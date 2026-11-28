@@ -594,6 +594,7 @@
 {"at":"2026-11-28T09:42:45Z","spec":"docs/superpowers/specs/2026-11-28-loopforge-scheduled-tasks-absorption.md","receipt":"4ef46157c9a5f2790f0f07811a47543852d162ce","commit":"0788cf41f"}
 {"at":"2026-11-28T10:14:17Z","spec":"docs/superpowers/specs/2026-11-28-sim-guard-rsi-absorption.md","receipt":"c652cda0889e43b3df92cf3711fe9980ee541bb9","commit":"e9a13c1db"}
 {"at":"2026-11-28T12:20:19Z","spec":"docs/superpowers/specs/2026-11-27-task-card-single-slot-return.md","receipt":"3abd6d11dd7399d71afb6dd9fc5c3ea3b97d0f0e","commit":"b5c79db9a"}
+{"at":"2026-11-28T12:37:08Z","spec":"docs/superpowers/specs/2026-11-28-manual-sync-recent-features.md","receipt":"bb1f4ebcf8b4b19be04d7018c6cecedf38c7da1a","commit":"e9a13c1db"}
 {"at":"2026-11-28T14:02:25Z","spec":"docs/superpowers/specs/2026-11-28-vendor-upgrade-agent-v0235.md","receipt":"4b627a7ec9cb65ee23c03616c07c8945e7e8d018","commit":"63577d1fd"}
 {"at":"2026-11-29T00:42:48Z","spec":"docs/superpowers/specs/2026-11-29-tech-ledger-latest-compat.md","receipt":"d395147ff745c6fa2af58001a044c5218dfcbc92","commit":"c38251354"}
 {"at":"2026-11-29T01:46:32Z","spec":"docs/superpowers/specs/2026-11-29-tech-ledger-latest-compat.md","receipt":"1ce136c0d1b9b1a165917092941f0b19c03ef526","commit":"8d248b7fb"}
