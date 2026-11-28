@@ -8,7 +8,7 @@ import { appendApprovalLog } from '../../approval-inbox/approval-log'
 import { listCandidates } from '../../expcandidates/exp-store'
 import type { ExpCandidate } from '../../expcandidates/exp-types'
 import { applyEnabled, applyProposalFile, fileDigest, rollbackProposalFile } from './apply'
-import { attachRegression, caseFlipsOf, failureClustersOf, readEvalEvidence, readRegressionEvidence } from './evidence'
+import { attachRegression, caseFlipsOf, failureClustersOf, predictionOutcomeOf, readEvalEvidence, readRegressionEvidence } from './evidence'
 import type { RegressionEvidence } from './types'
 import {
   DEFAULT_BUDGET_CAP_USD, MAX_VARIANTS, annealedEditBudget, behaviorContrast, candidateDiversity,
@@ -273,7 +273,7 @@ export async function recordProbe(id: string, probeId: string, input: RecordProb
     }
     if (!p.baseline) throw new ServiceError(400, '提案缺少基线，无法做行为对比')
     // 2026-11-26 Palantir 架构吸收轮：探针带失败根因分布，并与基线运行逐题比对错翻转
-    const clustered: ProbeMetrics = { ...metrics, failureClusters: failureClustersOf(input.evalRunId) }
+    const clustered: ProbeMetrics = { ...metrics, failureClusters: failureClustersOf(input.evalRunId, p.baselineRunId) }
     const withRegression: ProbeMetrics = {
       ...(regression ? attachRegression(clustered, regression) : clustered),
       ...(equalBudget ? { equalBudgetBaseline: equalBudget } : {}),
@@ -288,6 +288,8 @@ export async function recordProbe(id: string, probeId: string, input: RecordProb
     probe.evidence = withRegression
     probe.contrast = contrast
     probe.caseFlips = caseFlipsOf(p.baselineRunId, input.evalRunId)
+    // 2026-11-28 谷歌 SIM 吸收轮：拿提交时锁定的预测与基线、候选两份运行逐题核对；没有预测或运行取不到则为空。
+    probe.predictionOutcome = predictionOutcomeOf(p.prediction, p.baselineRunId, input.evalRunId)
     probe.note = String(input.note ?? '').slice(0, 500)
     probe.recordedBy = String(input.actor ?? 'operator')
     probe.recordedAt = nowIso()

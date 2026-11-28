@@ -34,6 +34,7 @@
 | L023 | 2026-11-27 | 《人类员工与AI员工协作下的组织管理研究报告（讨论稿）》（课题研究组 2026-11；总账建立前 2026-11-06 执行单元责任台账轮为其同源前轮） | 全文级 | AIStudio | 9/0/8/4/3 | 1/12/3 | 有 | `docs/superpowers/specs/2026-11-27-workunit-framework-align.md` | 2026-12-28 |
 | L024 | 2026-11-16 | 《腾讯开源 LoopForge：把 Coding Agent 编成研发团队工作流，告别团队内耗》（微信公众号文章），加 GitHub Tencent/LoopForge 源码；总账建立前执行的同源首轮，2026-11-28 回填 | 未声明 | AIStudio | 未声明 | 未声明 | 未声明 | `docs/superpowers/specs/2026-11-16-loopforge-sop-trust.md` | 2026-12-28 |
 | L025 | 2026-11-28 | 《用 LoopForge 迭代 LoopForge：手把手搭一套 24 小时运转的 AI 研发工作台》（微信公众号文章，加 GitHub Tencent/LoopForge 源码 fd039e5）；L024 的同源第二轮 | 源码级 | AIStudio | 3/0/12/9/3 | 1/1/1 | 有 | `docs/superpowers/specs/2026-11-28-loopforge-scheduled-tasks-absorption.md` | 2026-12-28 |
+| L026 | 2026-11-28 | 《谷歌又连发2篇RSI，自进化AI大爆发》（公众号 PaperAgent 文章，加 arXiv 2611.18856v1 SIM 与 2611.23476v1 GUARD 两篇论文全文） | 全文级 | AIStudio | 1/4/5/6/4 | 0/5/0 | 有 | `docs/superpowers/specs/2026-11-28-sim-guard-rsi-absorption.md` | 2026-12-28 |
 | L027 | 2026-11-29 | 技术组件台账 🔴 候选的第二轮，技术组件台账 🔴 候选的第二轮，10 份增量调研报告（addyosmani/agent-skills 0.6.17→0.6.18、Sage v2.2.0→main、os-taxonomy fc060c46→main、DeepInfer 5537415→nv-dev、element-web v1.12.35→v1.12.36、ARL-Next 移植基线 v1.3.0→v1.5.2、SkillOpt v0.2.0→main 456c、OpenSecurity 2.0→main 200c、OpenExecutive e22e9b23→main 83c、pi-harness v1.5.0→v1.7.0 1659c；存 `~/.hermes/shared/research/<组件>-delta-20261129/REPORT.md`） | 源码级 | AIStudio、hermes 智能体团队 | 27/0/1/50/53 | 17/7/3 | 有 | `docs/superpowers/specs/2026-11-29-ledger-delta-closeout.md` | 2026-12-29 |
 | L028 | 2026-11-29 | 无新材料：L027 留下的三项待裁决事项的执行（用户令「按建议完成」，L027 的接续轮）——ARL-Next 可选项 S3 静态接口候选提取落地、DeepInfer 必吸收 M1–M5 补进归档技能副本、决策分层规则提案递给维护角色 | 不适用 | AIStudio、hermes 智能体团队 | 6/0/0/0/0 | 5/0/1 | 无 | `docs/superpowers/specs/2026-11-29-arl-s3-deepinfer-landing.md` | 2026-12-29 |
 
@@ -76,6 +77,12 @@
 | P027 | L025 | 日常维护类定时任务：在途工作树巡检、补单测的存量基线、架构守护 | 2026-12-28 | 记档待定 |
 | P028 | L025 | 定时任务的排班总览与单次执行成本读数 | 2026-12-28 | 记档待定 |
 | P029 | L025 | 夜间循环按单一职责拆分（对象是 hermes 智能体团队，须在 `team/` 正本裁决） | 2026-12-28 | 记档待定 |
+| P030 | L026 | 把「平均提升大于新伤害」做成晋级门（GUARD 的 Soft-HURT）——需先豁免 2026-11-01 机制扩展停止裁定；GUARD 自己的零遗忘在一个基准上靠拒绝更新达成，规格「调研轮裁决矩阵」 | 2026-12-28 | 记档待定 |
+| P031 | L026 | 跨数据集、跨模型续跑的评测（SIM 的 CRSI 场景）——本仓没有这种场景与评测集，规格「调研轮裁决矩阵」 | 2026-12-28 | 记档待定 |
+| P032 | L026 | 持续漂移评测（GUARD 的 Drift Gauntlet）——需要多条任务流的评测集，本仓只有同一面上的时间序列诊断，规格「调研轮裁决矩阵」 | 2026-12-28 | 记档待定 |
+| P033 | L026 | 自动生成检查项（GUARD 4.1 节）——本仓原子断言由人写；自动判分相关性只有 0.37 到 0.43，缺实测，规格「调研轮裁决矩阵」 | 2026-12-28 | 记档待定 |
+| P034 | L026 | 经验条目带被测模型标识（SIM 的评估来源）——运行目标有 model 字段但自动探测不填，要先确定模型标识从哪来，规格「调研轮裁决矩阵」 | 2026-12-28 | 记档待定 |
+| P035 | L026 | 历史按根因归组（SIM 3.2 节）——可由探针的失败根因推导；等 L026 的预测与清单两项做完后看起草器是否需要，规格「调研轮裁决矩阵」 | 2026-12-28 | 记档待定 |
 | P036 | L027 | DeepInfer 必吸收 M1：P1 技能节补「batch-invariant 平台可用性」一句，NPU assert 加 SM120 引擎拒绝（sm120_support.py:79-80）。2026-11-29 由 L028 执行：已补进归档技能副本 `deepseek-production-inference`（v1.1.0；技能不恢复，经 skill-recall 按需查阅） | 2026-12-13 | 吸收 |
 | P037 | L027 | DeepInfer 必吸收 M2：P2 技能节补两条，草稿层独立 EPLB 调度与 Cake 权重 EPLB 原地搬移。2026-11-29 由 L028 执行：已补进归档技能副本（同 M1） | 2026-12-13 | 吸收 |
 | P038 | L027 | DeepInfer 必吸收 M3：P12 技能节补 YOCO compact 量化收益与 MoE dispatch 调度开关。2026-11-29 由 L028 执行：已补进归档技能副本（同 M1） | 2026-12-13 | 吸收 |

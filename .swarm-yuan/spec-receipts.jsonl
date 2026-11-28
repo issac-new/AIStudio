@@ -592,6 +592,7 @@
 {"at":"2026-11-28T06:04:28Z","spec":"docs/superpowers/specs/2026-11-27-task-card-single-slot-return.md","receipt":"403f840f512ba484fb36a3e498606b9ed5e2f147","commit":"741f220f2"}
 {"at":"2026-11-28T06:06:11Z","spec":"docs/superpowers/specs/2026-11-28-loopforge-scheduled-tasks-absorption.md","receipt":"f41ba17b6e3ea1c369594395dcb625ef965cb9e1","commit":"304a113c4"}
 {"at":"2026-11-28T09:42:45Z","spec":"docs/superpowers/specs/2026-11-28-loopforge-scheduled-tasks-absorption.md","receipt":"4ef46157c9a5f2790f0f07811a47543852d162ce","commit":"0788cf41f"}
+{"at":"2026-11-28T10:14:17Z","spec":"docs/superpowers/specs/2026-11-28-sim-guard-rsi-absorption.md","receipt":"c652cda0889e43b3df92cf3711fe9980ee541bb9","commit":"e9a13c1db"}
 {"at":"2026-11-28T12:20:19Z","spec":"docs/superpowers/specs/2026-11-27-task-card-single-slot-return.md","receipt":"3abd6d11dd7399d71afb6dd9fc5c3ea3b97d0f0e","commit":"b5c79db9a"}
 {"at":"2026-11-28T14:02:25Z","spec":"docs/superpowers/specs/2026-11-28-vendor-upgrade-agent-v0235.md","receipt":"4b627a7ec9cb65ee23c03616c07c8945e7e8d018","commit":"63577d1fd"}
 {"at":"2026-11-29T00:42:48Z","spec":"docs/superpowers/specs/2026-11-29-tech-ledger-latest-compat.md","receipt":"d395147ff745c6fa2af58001a044c5218dfcbc92","commit":"c38251354"}
@@ -605,3 +606,4 @@
 {"at":"2026-11-29T15:14:09Z","spec":"docs/superpowers/specs/2026-11-29-arl-s3-deepinfer-landing.md","receipt":"515b615f8cef7384307883ba4955836444402b33","commit":"a43ca3abb"}
 {"at":"2026-11-29T15:22:56Z","spec":"docs/superpowers/specs/2026-11-29-arl-s3-deepinfer-landing.md","receipt":"0a2c2c5bde9085a2481d29a6e20fe328da3342aa","commit":"ec6ee28ed"}
 {"at":"2026-11-29T15:32:11Z","spec":"docs/superpowers/specs/2026-11-29-arl-s3-deepinfer-landing.md","receipt":"16f3648c6444fe84ef1c93ddc747945183981dd8","commit":"a455b2fa0"}
+{"at":"2026-11-29T16:27:24Z","spec":"docs/superpowers/specs/2026-11-28-sim-guard-rsi-absorption.md","receipt":"c6374963678481f5ce912b14cd9a91550a88c12b","commit":"b6c13c5db"}

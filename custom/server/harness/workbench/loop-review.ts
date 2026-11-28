@@ -3,12 +3,59 @@
 // 来源：Palantir AIP Evolve 的提案视图要求同时给出验证结果、输出对比、支撑证据与置信评估；
 // 本仓的晋级门此前只返回通过、阻断与告警，审阅人看不到「结论有多可信、受什么限制」。
 // 纪律：置信档由固定规则推出，每条限制都指得到具体读数；不做加权评分（权重无法复核）。
-import type { ProbeMetrics, Proposal, ReviewAssessment, SelectionBiasAudit } from './types'
+import type { Probe, ProbeMetrics, Proposal, ReviewAssessment, SelectionBiasAudit } from './types'
 import { composedVariant } from './loop-core'
 import { evaluatorDiff } from './loop-joint-evidence'
 
 function pct(v: number): string {
   return `${(v * 100).toFixed(1)}%`
+}
+
+/** 逐题读数是两个比率的差，单位写「个百分点」，与比率本身的 % 区分。 */
+function pp(v: number): string {
+  return `${(v * 100).toFixed(1)} 个百分点`
+}
+
+/**
+ * 逐题读数（2026-11-28 谷歌 SIM 与 GUARD 吸收轮；GUARD 4.4 节式 11、12，SIM 附录 D.3）。只列事实，不下判断：
+ *   平均提升＝（修好题数 − 弄坏题数）÷ 对比题数；
+ *   新伤害＝被弄坏的题在基线与候选上的分差之和 ÷ 对比题数——每题只有通过与不通过两档，弄坏一道记一分。
+ * 两个数都按对比题数平均、同单位，可以直接比；GUARD 的放行条件是平均提升大于新伤害，本仓只列出，不据此拦截。
+ * 弄坏了题记进限制，没弄坏记进支撑；评估条件不同或无法比较时注明逐题对比仅供参考。
+ */
+export function perTaskReadings(
+  proposal: Pick<Proposal, 'prediction'>,
+  probe: Pick<Probe, 'caseFlips' | 'predictionOutcome'> | undefined,
+  comparability: ReviewAssessment['evaluatorComparability'],
+): { strengths: string[]; limitations: string[] } {
+  const strengths: string[] = []
+  const limitations: string[] = []
+  const caveat = comparability === 'changed'
+    ? '（评估条件不同，逐题对比仅供参考）'
+    : comparability === 'unknown' ? '（评估条件无法比较，逐题对比仅供参考）' : ''
+  const flips = probe?.caseFlips ?? null
+  if (flips) {
+    const n = flips.compared
+    const fixed = flips.fixed.length
+    const broken = flips.broken.length
+    const line = `逐题对比 ${n} 题（只看首样本）：修好 ${fixed} 题，弄坏 ${broken} 题；平均提升 ${pp((fixed - broken) / n)}，新伤害 ${pp(broken / n)}${caveat}`
+    ;(broken > 0 ? limitations : strengths).push(line)
+  }
+  const outcome = probe?.predictionOutcome ?? null
+  if (outcome) {
+    const predicted = proposal.prediction?.taskIds.length ?? 0
+    // 预测里写了、但既没算修好也没算没修到的题（两份运行没有都比到，或基线本来就能过）
+    const unverified = predicted - outcome.hit.length - outcome.missed.length
+    const text = [
+      `预计修好 ${predicted} 题，命中 ${outcome.hit.length} 题`,
+      outcome.missed.length > 0 ? `没修到 ${outcome.missed.length} 题` : '',
+      outcome.unexpected.length > 0 ? `没预计到却修好 ${outcome.unexpected.length} 题` : '',
+      unverified > 0 ? `另 ${unverified} 题没法核对` : '',
+    ].filter(Boolean).join('，')
+    const asPredicted = outcome.missed.length === 0 && outcome.unexpected.length === 0 && unverified === 0
+    ;(asPredicted ? strengths : limitations).push(`预测核对：${text}${caveat}`)
+  }
+  return { strengths, limitations }
 }
 
 /**
@@ -126,5 +173,12 @@ export function reviewAssessment(input: {
   else if (latencyDelta == null) soft.push('没有耗时读数：无法判断执行时间的变化')
 
   const confidence = hard.length > 0 ? 'insufficient' : soft.length > 0 ? 'limited' : 'sufficient'
-  return { confidence, ...comparability, strengths, limitations: [...hard, ...soft] }
+  // 逐题读数排在置信档算完之后追加——不改置信档，只多列几条事实。
+  const perTask = perTaskReadings(proposal, probe, comparability.evaluatorComparability)
+  return {
+    confidence,
+    ...comparability,
+    strengths: [...strengths, ...perTask.strengths],
+    limitations: [...hard, ...soft, ...perTask.limitations],
+  }
 }

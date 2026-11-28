@@ -40,6 +40,7 @@ const {
   freshnessLabel,
   probeOf,
   CAUSE_OPTIONS, reviewConfidenceLabel, reviewEvaluatorLabel, vetoCauseLabel, flipLine, clusterLine, clusterTitle,
+  predictionLine, predictionSummary, baselineFailedSamples, evaluatorLine,
   refresh,
   create,
   addVariant,
@@ -258,6 +259,7 @@ const {
             {{ L.donorsLabel }}：<code v-for="id in p.donorRefs" :key="id">{{ id }}</code>
           </div>
           <div v-if="p.targetPath" class="hi__meta">{{ L.formTarget }}：<code>{{ p.targetPath }}</code></div>
+          <div v-if="predictionSummary(p)" class="hi__meta" :data-testid="`hi-proposal-prediction-${p.id}`">{{ predictionSummary(p) }}</div>
           <div v-if="citedExperiencesOf(p).length" class="hi__meta" data-testid="hi-proposal-cited">
             {{ L.citedExperiences }}：<span v-for="e in citedExperiencesOf(p)" :key="e.id"><code>{{ e.domain || L.general }}/{{ e.statement.slice(0, 24) }}</code> </span>
           </div>
@@ -305,6 +307,7 @@ const {
                     <div v-if="v.deletions?.length" class="hi__del">-{{ v.deletions.length }} {{ L.deletionsCount }}</div>
                     <div v-if="flipLine(probeOf(p, v.id))" class="hi__meta" :data-testid="`hi-flips-${p.id}-${v.id}`">{{ flipLine(probeOf(p, v.id)) }}</div>
                     <div v-if="clusterLine(probeOf(p, v.id))" class="hi__meta" :data-testid="`hi-clusters-${p.id}-${v.id}`" :title="clusterTitle(probeOf(p, v.id))">{{ clusterLine(probeOf(p, v.id)) }}</div>
+                    <div v-if="predictionLine(probeOf(p, v.id))" class="hi__meta" :data-testid="`hi-prediction-${p.id}-${v.id}`">{{ predictionLine(probeOf(p, v.id)) }}</div>
                   </td>
                   <td><span class="hi__add">+{{ v.diffSummary.added }}</span> / <span class="hi__del">-{{ v.diffSummary.removed }}</span></td>
                   <td>
@@ -432,6 +435,13 @@ const {
                   <template v-if="p.constraints">{{ L.constraintRecorded }}（{{ p.constraints.checks.length }}，{{ p.constraints.actor }}）</template>
                   <template v-else>{{ L.constraintHint }}</template>
                 </span>
+              </div>
+
+              <div v-if="p.status === 'draft'" class="hi__row" :data-testid="`hi-prediction-form-${p.id}`">
+                <b>{{ L.predictionLabel }}</b>
+                <input v-model="formFor(p.id).predictionTaskIds" :placeholder="L.predictionIdsPlaceholder" :aria-label="L.predictionIdsPlaceholder" data-testid="hi-prediction-ids" />
+                <input v-model="formFor(p.id).predictionNote" style="min-width: 240px" :placeholder="L.predictionNotePlaceholder" :aria-label="L.predictionNotePlaceholder" data-testid="hi-prediction-note" />
+                <span v-if="baselineFailedSamples(p)" class="hi__meta">{{ L.predictionHint }}：<code>{{ baselineFailedSamples(p) }}</code></span>
               </div>
 
               <div v-if="p.status === 'draft'" class="hi__row">
@@ -784,6 +794,7 @@ const {
                   {{ freshnessLabel(exp.freshness) }}
                 </span>
               </span>
+              <span v-if="evaluatorLine(exp)" class="hi__meta" :title="exp.evaluator?.setHash ?? ''" :data-testid="`hi-exp-evaluator-${exp.id}`">{{ evaluatorLine(exp) }}</span>
               <span v-if="exp.cue" class="hi__meta">cue: {{ exp.cue }}</span>
               <span v-if="exp.lesson" class="hi__meta">lesson: {{ exp.lesson }}</span>
             </div>

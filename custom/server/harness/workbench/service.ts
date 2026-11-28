@@ -7,7 +7,7 @@ import { appendApprovalLog } from '../../approval-inbox/approval-log'
 import { listCandidates } from '../../expcandidates/exp-store'
 import type { ExpCandidate } from '../../expcandidates/exp-types'
 import { applyEnabled, applyProposalFile, fileDigest, rollbackProposalFile } from './apply'
-import { attachRegression, failureClustersOf, readEvalEvidence, readRegressionEvidence } from './evidence'
+import { attachRegression, failureClustersOf, firstSamplePassOf, readEvalEvidence, readRegressionEvidence } from './evidence'
 import {
   DEFAULT_BUDGET_CAP_USD, MAX_VARIANTS, annealedEditBudget, behaviorContrast, candidateDiversity,
   composedVariant, diffSummary, diffSummaryTree, evaluatePromotion, evolutionReport,
@@ -17,6 +17,7 @@ import {
   rsiConfig, sha256, stallDetection, submitReadiness,
   surfaceRound, treeDigest, validateTree, variantContent, variantSetDigest, vetoCauseOf,
 } from './loop'
+import { evaluatorDiff } from './loop-joint-evidence'
 import { behavioralDiversity, decomposeSearch, gainRetention, objectivePointsOf } from './multi-objective'
 import { createSet, getSet, splitOfSet } from '../../eval/store'
 import { runReplayEval } from '../../eval/runner'
@@ -486,15 +487,57 @@ export async function suggestProposal(input: SuggestProposalInput): Promise<Prop
   const vetoLine = (e: { proposalId: string; title: string; detail: string }) => `- ${e.proposalId}「${e.title}」：${e.detail}`
   const externalVetoes = history.entries.filter((e) => e.cause === 'external').map(vetoLine)
   const undeterminedVetoes = history.entries.filter((e) => e.cause === 'undetermined').map(vetoLine)
-  // 同面近期探测的失败根因分布：只汇总类别与数量，题号与断言原文不出评测域（泄漏批评者会拦）
-  const failureCounts = new Map<string, number>()
+  // E（谷歌 SIM 吸收轮）：现役冠军选中探针上的评估条件指纹——经验行据此标注与冠军的条件关系。
+  const championNow = currentChampionOf(store.champions, input.surfaceKey)
+  const championProposal = championNow ? store.proposals.find((x) => x.id === championNow.proposalId) : undefined
+  const championProbe = championNow ? championProposal?.probes.find((x) => x.variantId === championNow.variantId && x.status === 'recorded') : undefined
+  const currentChampionEvaluator = championProbe?.evidence?.evaluator ?? null
+  // B（GUARD 4.2 节，收缩）：同面已记录探测的逐题诊断——修好的题数，加上「弄坏」「仍没解决」两张按失败根因汇总的清单。
+  // 只给类别与数量，题号不出评测域（泄漏批评者会拦抄了题号的候选）。
+  // 「弄坏」＝基线通过而候选没通过（这次改坏的，优先修）；「没解决」＝基线与候选都没通过（一直不会的）。
+  const hurtCounts = new Map<string, number>()
+  const gapCounts = new Map<string, number>()
+  const unclassifiedCounts = new Map<string, number>()
+  const addCount = (m: Map<string, number>, cause: string, n: number) => m.set(cause, (m.get(cause) ?? 0) + n)
+  let fixedTotal = 0
+  let diagnosedProbes = 0
+  let mixedFixSeen = false
+  let unsplitProbes = 0
   for (const p of mine) {
     for (const probe of p.probes) {
       if (probe.status !== 'recorded') continue
-      for (const c of probe.evidence?.failureClusters ?? []) failureCounts.set(c.rootCause, (failureCounts.get(c.rootCause) ?? 0) + c.count)
+      const clusters = probe.evidence?.failureClusters ?? []
+      const flips = probe.caseFlips ?? null
+      if (clusters.length === 0 && !flips) continue
+      diagnosedProbes += 1
+      if (flips) {
+        fixedTotal += flips.fixed.length
+        // 一次探测里既修好了题又弄坏了题＝局部误伤（C 的触发条件）
+        if (flips.fixed.length > 0 && flips.broken.length > 0) mixedFixSeen = true
+      }
+      if (clusters.length === 0) continue
+      // 取数时已逐题对基线判过，弄坏与没解决各有确数。分不出来的有两种：较早的记录且这次弄坏过题，
+      // 以及没有逐题对比的探测（没有能比的基线运行）。较早的记录这次没弄坏任何题时，失败全是「没解决」，可以确定。
+      // 分不出来的不进两张清单；它们的失败根因总数另行列出并写明次数——引入本段之前提示词就有这份总数，不能丢。
+      const exact = clusters.every((c) => c.hurtCount != null && c.unresolvedCount != null)
+      const canSplit = exact || flips?.broken.length === 0
+      if (!canSplit) {
+        unsplitProbes += 1
+        for (const c of clusters) addCount(unclassifiedCounts, c.rootCause, c.count)
+        continue
+      }
+      for (const c of clusters) {
+        const hurt = c.hurtCount ?? 0
+        const gap = c.unresolvedCount ?? c.count
+        if (hurt > 0) addCount(hurtCounts, c.rootCause, hurt)
+        if (gap > 0) addCount(gapCounts, c.rootCause, gap)
+      }
     }
   }
-  const failureLines = [...failureCounts.entries()].sort((a, b) => b[1] - a[1]).map(([cause, count]) => `- ${cause}：${count} 题`)
+  const line = (m: Map<string, number>) => [...m.entries()].sort((a, b) => b[1] - a[1]).map(([cause, count]) => `- ${cause}：${count} 题`)
+  const hurtLines = line(hurtCounts)
+  const gapLines = line(gapCounts)
+  const failureLines = [...hurtLines, ...gapLines]
   // D10（2026-10-31 P2 批）：剪枝命中时给删除型提案模板（替代一句「优先做减法」）
   const deletion = deletionProposalTemplate(store.proposals, input.surfaceKey, cfg)
   // R8（2026-10-31 首批执行）：加权检索取代静态前 3——
@@ -512,7 +555,12 @@ export async function suggestProposal(input: SuggestProposalInput): Promise<Prop
     })
     .sort((a, b) => b.score - a.score)
     .slice(0, 3)
-    .map(({ e }) => `- ${e.statement.slice(0, 200)}`)
+    .map(({ e }) => {
+      // 2026-11-28 谷歌 SIM 吸收轮（附录 D.2 第 8 条）：条件已变的经验少给权重——以现役冠军的指纹为参照。
+      // 经验或冠军任一侧没有指纹时不标（无法比较，不按相同处理）。
+      const tag = evaluatorTag(e.evaluator, currentChampionEvaluator)
+      return `- ${e.statement.slice(0, 200)}${tag}`
+    })
 
   const baseContent = input.targetPath ? readHomeFileSafe(String(input.targetPath)) : null
   const sectionMode = baseContent != null
@@ -557,7 +605,18 @@ export async function suggestProposal(input: SuggestProposalInput): Promise<Prop
     `\n【该面进化全史（D7）】${history.summary}\n${history.entries.length ? history.entries.map((e) => `- [${e.kind === 'adopted' ? '已采纳' : e.kind === 'rejected' ? '被拒' : '已回滚'}] ${e.proposalId}「${e.title}」：${e.detail}`).join('\n') : '（该面尚无历史提案——首提案属结构性探索，带内增益可豁免）'}\n纪律：被拒/回滚假设禁止换皮重提（带［外部环境所致］或［原因未定］标注的除外，见下文两段）；低分祖先常是垫脚石，可显式改造其思路（注明来源 proposal id）。`,
     externalVetoes.length ? `\n【因外部环境被否决的假设（没有被证伪，可以重提；重提时写明这次如何排除该外部因素）】\n${externalVetoes.join('\n')}` : '',
     undeterminedVetoes.length ? `\n【原因未定的被否决假设（重提前先确认它被否决的原因）】\n${undeterminedVetoes.join('\n')}` : '',
-    failureLines.length ? `\n【同面近期探测的失败根因（评测域的确定性分类，只看首样本；这里只有类别与数量）】\n${failureLines.join('\n')}\n起草时优先针对占比最高的根因提出修改。` : '',
+    (failureLines.length > 0 || unsplitProbes > 0) ? [
+      `\n【同面 ${diagnosedProbes} 次已记录探测的逐题诊断（评测域的确定性分类，只看首样本；这里只有类别与数量，没有题号）】`,
+      `- 已修好：${fixedTotal} 题`,
+      unsplitProbes > 0
+        ? `- 其中 ${unsplitProbes} 次探测的失败题分不出「弄坏」还是「没解决」（较早的记录没有分过，或没有能比的基线运行），未计入下面两张清单；它们的失败根因总数：\n${line(unclassifiedCounts).join('\n')}`
+        : '',
+      hurtLines.length ? `- 这次弄坏的题（基线通过、候选没通过——优先修）：\n${hurtLines.join('\n')}` : '- 这次弄坏的题：无',
+      gapLines.length ? `- 仍没解决的题（基线与候选都没通过）：\n${gapLines.join('\n')}` : '- 仍没解决的题：无',
+      '起草时先修「这次弄坏的」，再攻「仍没解决的」；已修好的不要改回去。',
+      // C（GUARD 4.2 与 4.4 节，收缩）：局部误伤时给起草器一句提示，由人决定怎么改
+      mixedFixSeen ? '同面出现过「修好一些题、同时弄坏另一些题」的候选：遇到这种情况，优先给规则加触发前置条件缩小适用范围，而不是把整条规则丢掉。' : '',
+    ].filter(Boolean).join('\n') : '',
     adoptedExperiences.length ? `\n已采纳经验（按置信×保鲜×面域加权取 top3）：\n${adoptedExperiences.join('\n')}` : '',
     staleRefreshList.length ? `\n【记忆整理（D11）】以下 stale 采纳经验建议在本提案中引用以刷新验证：\n${staleRefreshList.slice(0, 5).join('\n')}` : '',
     deletion.suggested ? `\n${deletion.scaffold}` : '',
@@ -632,7 +691,10 @@ export async function deleteProposal(id: string): Promise<{ id: string }> {
   })
 }
 
-export async function submitProposal(id: string): Promise<ProposalView> {
+export async function submitProposal(
+  id: string,
+  opts: { prediction?: unknown } = {},
+): Promise<ProposalView> {
   return mutateStore((store) => {
     const p = requireProposal(store, id)
     if (p.status !== 'draft') throw new ServiceError(409, `当前状态 ${p.status} 不可提交`)
@@ -647,10 +709,77 @@ export async function submitProposal(id: string): Promise<ProposalView> {
     }
     blockers.push(...leakageForProposal(p))
     if (blockers.length > 0) throw new ServiceError(400, '提案条件不满足', blockers)
+    // 2026-11-28 谷歌 SIM 吸收轮：提交是探测之前人确认的最后一步——预测在这里锁定，之后不可改。
+    // 题号必须在基线所用的评测集里，否则无从与逐题对比核对。
+    const prediction = normalizePrediction(p, opts.prediction)
+    if (prediction) p.prediction = prediction
     p.status = 'submitted'
     p.updatedAt = nowIso()
     return view(store, p)
   })
+}
+
+const EVALUATOR_FIELD_ZH: Record<string, string> = { setHash: '试卷', setRevision: '试卷版本', judge: '裁判', evaluator: '评估条件' }
+const evaluatorFieldsZh = (fields: string[]) => fields.map((f) => EVALUATOR_FIELD_ZH[f] ?? f).join('、')
+
+/**
+ * 经验行的条件标注（谷歌 SIM 吸收轮，附录 D.2 第 8 条：基准与模型都变时少给任务专属的证据权重）。
+ * 以现役冠军选中探针的评估条件为参照——起草时提案还没有基线，冠军是「现行做法是在什么条件下验证的」。
+ * 只把真比过的项目说成相同或已变；没有指纹的项目明说没法比；一个项目都没比上就不标。
+ */
+export function evaluatorTag(experience: Experience['evaluator'], champion: Experience['evaluator']): string {
+  const diff = evaluatorDiff(experience ?? null, champion ?? null)
+  if (!diff.compared) return ''
+  if (diff.changed.length > 0) return `［条件已变（${evaluatorFieldsZh(diff.changed)}）：注意是否仍适用］`
+  const same = (['setHash', 'setRevision', 'judge'] as const).filter((f) => !diff.unknown.includes(f))
+  const parts = [`与现役冠军${evaluatorFieldsZh(same)}相同`]
+  if (diff.unknown.length > 0) parts.push(`${evaluatorFieldsZh(diff.unknown)}没有指纹、没法比`)
+  return `［${parts.join('；')}］`
+}
+
+/** 指纹里至少有一项真值才算带指纹；三项全空或整份缺席都算没有。 */
+function hasFingerprint(evaluator: NonNullable<Experience['evaluator']>): boolean {
+  if (!evaluator) return false
+  return evaluator.setHash != null || (evaluator.setRevision ?? null) != null || evaluator.judge != null
+}
+
+/**
+ * 预测入参校验（谷歌 SIM 吸收轮）：没给就没有预测（返回 null，行为与引入前一致）；题号给成空数组同样算没有。
+ * 给了但格式不对直接 400——人写了预测却被悄悄丢掉，比报错更糟（事后会误以为没有预测）。
+ * 题号去重；不在基线评测集里的题号返回 400 并指明是哪个。
+ */
+function normalizePrediction(p: Proposal, input: unknown): Proposal['prediction'] {
+  if (input == null) return null
+  if (typeof input !== 'object' || Array.isArray(input)) {
+    throw new ServiceError(400, '预测须为对象：{ taskIds: 题号数组, note?: 一句说明 }')
+  }
+  const { taskIds, note, actor } = input as { taskIds?: unknown; note?: unknown; actor?: unknown }
+  if (taskIds !== undefined && !Array.isArray(taskIds)) throw new ServiceError(400, '预测的题号须为数组')
+  const list = (taskIds as unknown[] | undefined) ?? []
+  if (list.some((t) => typeof t !== 'string')) throw new ServiceError(400, '预测的题号须为字符串')
+  const ids = [...new Set(list.map((t) => (t as string).trim()).filter(Boolean))]
+  if (ids.length === 0) return null
+  const setId = p.baseline?.setId ?? null
+  if (!setId) throw new ServiceError(400, '写预测前先绑定基线：题号要在基线所用的评测集里')
+  const set = getSet(setId)
+  if (!set) throw new ServiceError(400, `基线评测集不存在：${setId}`)
+  const known = new Set(set.tasks.map((t) => t.id))
+  const unknownIds = ids.filter((t) => !known.has(t))
+  if (unknownIds.length > 0) {
+    throw new ServiceError(400, `预测里的题号不在基线评测集 ${setId} 里：${unknownIds.slice(0, 5).join('、')}`)
+  }
+  // 基线运行读得到时再拦一道：基线首样本本来就能过的题算不成「修好」，预测写了也无法核对。读不到就不拦（无从判定）。
+  const baselinePass = p.baseline?.evalRunId ? firstSamplePassOf(p.baseline.evalRunId) : null
+  const notFailing = baselinePass ? ids.filter((t) => baselinePass.get(t) === true) : []
+  if (notFailing.length > 0) {
+    throw new ServiceError(400, `预测里的题在基线里本来就能过（逐题对比只看首样本），算不成「修好」：${notFailing.slice(0, 5).join('、')}`)
+  }
+  return {
+    taskIds: ids,
+    note: typeof note === 'string' ? note.trim().slice(0, 500) : '',
+    actor: typeof actor === 'string' && actor.trim() ? actor : 'operator',
+    at: nowIso(),
+  }
 }
 
 const DECISION_CAUSES: readonly DecisionCause[] = ['proposal', 'external', 'undetermined']
@@ -1117,6 +1246,8 @@ export async function promoteProposal(
     if (reflection && reflection.cue?.trim() && reflection.lesson?.trim() && reflection.evidence?.trim()) {
       const probe = p.probes.find((x) => x.variantId === selected.id && x.status === 'recorded')
       const refs = [p.id, ...(p.baselineRunId ? [`run:${p.baselineRunId}`] : []), ...(probe?.evalRunId ? [`run:${probe.evalRunId}`] : [])]
+      const probeEvaluator = probe?.evidence?.evaluator
+      const evaluator = probeEvaluator && hasFingerprint(probeEvaluator) ? probeEvaluator : undefined
       experience = {
         id: nextId(store2, 'exp'),
         surfaceKey: p.surfaceKey,
@@ -1128,6 +1259,9 @@ export async function promoteProposal(
         evidenceRefs: refs,
         confidence: reflection.confidence === 'high' || reflection.confidence === 'low' ? reflection.confidence : 'medium',
         status: 'adopted',
+        // 2026-11-28 谷歌 SIM 吸收轮：经验带上它是在哪份试卷、哪组裁判下得到的。
+        // 探针的指纹三项全空（评测运行没带指纹）时不带——空占位没有信息。
+        ...(evaluator ? { evaluator } : {}),
         sourceProposalId: p.id,
         snapshot: { variantId: selected.id, digest: selected.digest, targetPath: p.targetPath, content: variantContent(selected) },
         createdAt: now,

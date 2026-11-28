@@ -5,7 +5,7 @@ import { getRun, getSet, getSetRevision } from '../../eval/store'
 import { attemptPassed } from '../../eval/aggregate'
 import { classifyRootCause } from '../../eval/badcase-distill'
 import type { Attempt, EvalRun } from '../../eval/types'
-import type { CaseFlips, FailureCluster, ProbeMetrics, RegressionEvidence } from './types'
+import type { CaseFlips, FailureCluster, ProbeMetrics, ProposalPrediction, PredictionOutcome, RegressionEvidence } from './types'
 
 /**
  * 评估条件指纹（2026-11-26 可信 RSI 正文级轮）：取评测运行起跑时冻结的试卷指纹与裁判指纹。
@@ -71,28 +71,56 @@ function firstSampleAttemptsOf(runId: string | null | undefined): { run: EvalRun
 }
 
 /**
+ * 一份运行里每道题「首样本过没过」——逐题比较的唯一定义处（2026-11-28）。
+ * 逐题对比、失败根因里的弄坏与没解决、预测核对三处都用它，口径只有这一处：只看样本序号 1，只收试卷里有的题。
+ * 运行或试卷取不到返回 null。
+ */
+export function firstSamplePassOf(runId: string | null | undefined): Map<string, boolean> | null {
+  const found = firstSampleAttemptsOf(runId)
+  if (!found) return null
+  const tasks = new Map(getSet(found.run.setId)!.tasks.map((t) => [t.id, t]))
+  const passed = new Map<string, boolean>()
+  for (const [taskId, attempt] of found.first) {
+    const task = tasks.get(taskId)
+    if (task) passed.set(taskId, attemptPassed(task, attempt))
+  }
+  return passed
+}
+
+/**
  * 失败根因分布（2026-11-26 Palantir 架构吸收轮）：首样本未通过的题逐题调用评测域的确定性分类，
  * 按根因计数并留至多三个题号作样例。判定端离线导致无法归类的题记 undecidable。
  * null=运行或试卷取不到（未采集）；空数组=采集过且没有失败题。
+ * 给了基线运行时（2026-11-28 谷歌 GUARD 吸收轮），每个根因另带「这次弄坏」与「仍没解决」两个确数。
  */
-export function failureClustersOf(runId: string): FailureCluster[] | null {
+export function failureClustersOf(runId: string, baselineRunId?: string | null): FailureCluster[] | null {
   const found = firstSampleAttemptsOf(runId)
   if (!found) return null
-  const { run, first } = found
+  const { run } = found
   const set = getSet(run.setId)!
-  const buckets = new Map<string, { count: number; sampleTaskIds: string[] }>()
+  const cand = firstSamplePassOf(runId)!
+  // 给了基线运行就逐题判「基线过没过」，把每个根因里这次弄坏的题数在取数时算出来（不靠样例反推）。
+  const base = baselineRunId ? firstSamplePassOf(baselineRunId) : null
+  const buckets = new Map<string, { count: number; sampleTaskIds: string[]; hurt: number; gap: number }>()
   for (const task of set.tasks) {
-    const attempt = first.get(task.id)
-    if (!attempt || attemptPassed(task, attempt)) continue
+    const passed = cand.get(task.id)
+    if (passed === undefined || passed) continue
     const classified = classifyRootCause(set, run, task.id, 1)
     const rootCause = 'rootCause' in classified ? classified.rootCause : 'undecidable'
-    const bucket = buckets.get(rootCause) ?? { count: 0, sampleTaskIds: [] }
+    const bucket = buckets.get(rootCause) ?? { count: 0, sampleTaskIds: [], hurt: 0, gap: 0 }
     bucket.count += 1
     if (bucket.sampleTaskIds.length < 3) bucket.sampleTaskIds.push(task.id)
+    const before = base?.get(task.id)
+    if (before === true) bucket.hurt += 1
+    else if (before === false) bucket.gap += 1
     buckets.set(rootCause, bucket)
   }
   return [...buckets.entries()]
-    .map(([rootCause, b]) => ({ rootCause, count: b.count, sampleTaskIds: b.sampleTaskIds }))
+    .map(([rootCause, b]) => ({
+      rootCause, count: b.count, sampleTaskIds: b.sampleTaskIds,
+      // 只有基线运行取得到时才给这两个数；取不到就不填（无法判定不等于 0）。
+      ...(base ? { hurtCount: b.hurt, unresolvedCount: b.gap } : {}),
+    }))
     .sort((a, b) => b.count - a.count || (a.rootCause < b.rootCause ? -1 : a.rootCause > b.rootCause ? 1 : 0))
 }
 
@@ -102,21 +130,13 @@ export function failureClustersOf(runId: string): FailureCluster[] | null {
  * null=基线或候选运行取不到，或没有可比较的题。
  */
 export function caseFlipsOf(baselineRunId: string | null | undefined, candidateRunId: string): CaseFlips | null {
-  const base = firstSampleAttemptsOf(baselineRunId)
-  const cand = firstSampleAttemptsOf(candidateRunId)
+  const base = firstSamplePassOf(baselineRunId)
+  const cand = firstSamplePassOf(candidateRunId)
   if (!base || !cand) return null
-  const basePassed = new Map<string, boolean>()
-  for (const [taskId, attempt] of base.first) {
-    const task = getSet(base.run.setId)!.tasks.find((t) => t.id === taskId)
-    if (task) basePassed.set(taskId, attemptPassed(task, attempt))
-  }
   const flips: CaseFlips = { compared: 0, fixed: [], broken: [], bothPassed: 0, bothFailed: 0 }
-  for (const [taskId, attempt] of cand.first) {
-    const before = basePassed.get(taskId)
+  for (const [taskId, after] of cand) {
+    const before = base.get(taskId)
     if (before === undefined) continue
-    const task = getSet(cand.run.setId)!.tasks.find((t) => t.id === taskId)
-    if (!task) continue
-    const after = attemptPassed(task, attempt)
     flips.compared += 1
     if (before && after) flips.bothPassed += 1
     else if (!before && !after) flips.bothFailed += 1
@@ -124,6 +144,37 @@ export function caseFlipsOf(baselineRunId: string | null | undefined, candidateR
     else flips.broken.push(taskId)
   }
   return flips.compared > 0 ? flips : null
+}
+
+/**
+ * 预测核对（2026-11-28 谷歌 SIM 吸收轮；SIM 附录 D.3 的 predicted／fixed／missed）：
+ * 提交时锁定的预测，与基线、候选两份运行的逐题首样本结果核对，分三组互不重叠的题号。
+ *   hit＝预计修好且真修好；missed＝预计修好、基线与候选都没通过；unexpected＝没预计到却修好了。
+ * 预测里其余的题（两份运行没有都比到，或基线本来就能过）不算在任何一组，
+ * 调用方用「预测题数 − hit − missed」得到这部分的题数，不并进「没修到」。
+ * null=没有预测，或任一份运行取不到。
+ */
+export function predictionOutcomeOf(
+  prediction: ProposalPrediction | null | undefined,
+  baselineRunId: string | null | undefined,
+  candidateRunId: string | null | undefined,
+): PredictionOutcome | null {
+  if (!prediction || prediction.taskIds.length === 0) return null
+  const base = firstSamplePassOf(baselineRunId)
+  const cand = firstSamplePassOf(candidateRunId)
+  if (!base || !cand) return null
+  const predicted = new Set(prediction.taskIds)
+  const hit: string[] = []
+  const missed: string[] = []
+  const unexpected: string[] = []
+  for (const [taskId, after] of cand) {
+    const before = base.get(taskId)
+    // 基线没跑过的题不比；基线本来就通过的题谈不上「修好」。
+    if (before === undefined || before) continue
+    if (after) (predicted.has(taskId) ? hit : unexpected).push(taskId)
+    else if (predicted.has(taskId)) missed.push(taskId)
+  }
+  return { hit, missed, unexpected }
 }
 
 /**
