@@ -35,6 +35,7 @@
 | L024 | 2026-11-16 | 《腾讯开源 LoopForge：把 Coding Agent 编成研发团队工作流，告别团队内耗》（微信公众号文章），加 GitHub Tencent/LoopForge 源码；总账建立前执行的同源首轮，2026-11-28 回填 | 未声明 | AIStudio | 未声明 | 未声明 | 未声明 | `docs/superpowers/specs/2026-11-16-loopforge-sop-trust.md` | 2026-12-28 |
 | L025 | 2026-11-28 | 《用 LoopForge 迭代 LoopForge：手把手搭一套 24 小时运转的 AI 研发工作台》（微信公众号文章，加 GitHub Tencent/LoopForge 源码 fd039e5）；L024 的同源第二轮 | 源码级 | AIStudio | 3/0/12/9/3 | 1/1/1 | 有 | `docs/superpowers/specs/2026-11-28-loopforge-scheduled-tasks-absorption.md` | 2026-12-28 |
 | L027 | 2026-11-29 | 技术组件台账 🔴 候选的第二轮，技术组件台账 🔴 候选的第二轮，10 份增量调研报告（addyosmani/agent-skills 0.6.17→0.6.18、Sage v2.2.0→main、os-taxonomy fc060c46→main、DeepInfer 5537415→nv-dev、element-web v1.12.35→v1.12.36、ARL-Next 移植基线 v1.3.0→v1.5.2、SkillOpt v0.2.0→main 456c、OpenSecurity 2.0→main 200c、OpenExecutive e22e9b23→main 83c、pi-harness v1.5.0→v1.7.0 1659c；存 `~/.hermes/shared/research/<组件>-delta-20261129/REPORT.md`） | 源码级 | AIStudio、hermes 智能体团队 | 27/0/1/50/53 | 17/7/3 | 有 | `docs/superpowers/specs/2026-11-29-ledger-delta-closeout.md` | 2026-12-29 |
+| L028 | 2026-11-29 | 无新材料：L027 留下的三项待裁决事项的执行（用户令「按建议完成」，L027 的接续轮）——ARL-Next 可选项 S3 静态接口候选提取落地、DeepInfer 必吸收 M1–M5 补进归档技能副本、决策分层规则提案递给维护角色 | 不适用 | AIStudio、hermes 智能体团队 | 6/0/0/0/0 | 5/0/1 | 无 | `docs/superpowers/specs/2026-11-29-arl-s3-deepinfer-landing.md` | 2026-12-29 |
 
 ## 二、记档待定
 
@@ -75,11 +76,11 @@
 | P027 | L025 | 日常维护类定时任务：在途工作树巡检、补单测的存量基线、架构守护 | 2026-12-28 | 记档待定 |
 | P028 | L025 | 定时任务的排班总览与单次执行成本读数 | 2026-12-28 | 记档待定 |
 | P029 | L025 | 夜间循环按单一职责拆分（对象是 hermes 智能体团队，须在 `team/` 正本裁决） | 2026-12-28 | 记档待定 |
-| P036 | L027 | DeepInfer 必吸收 M1：P1 技能节补「batch-invariant 平台可用性」一句，NPU assert 加 SM120 引擎拒绝（sm120_support.py:79-80）；落点技能已归档在 `~/.hermes/skills-archive/`，待用户裁决是否复活落点 | 2026-12-13 | 记档待定 |
-| P037 | L027 | DeepInfer 必吸收 M2：P2 技能节补两条，草稿层独立 EPLB 调度与 Cake 权重 EPLB 原地搬移；阻塞同 M1 | 2026-12-13 | 记档待定 |
-| P038 | L027 | DeepInfer 必吸收 M3：P12 技能节补 YOCO compact 量化收益与 MoE dispatch 调度开关；阻塞同 M1 | 2026-12-13 | 记档待定 |
-| P039 | L027 | DeepInfer 必吸收 M4：O_TMPFILE 无名共享文件判例进工程判例库（rank0 创建、`/proc/<pid>/fd` 传递、每 rank 自己分片）；阻塞同 M1 | 2026-12-13 | 记档待定 |
-| P040 | L027 | DeepInfer 必吸收 M5：核内 fail-closed 标志加下次调用清零加层级 OR 累积的延迟一步错误上报模式；阻塞同 M1 | 2026-12-13 | 记档待定 |
+| P036 | L027 | DeepInfer 必吸收 M1：P1 技能节补「batch-invariant 平台可用性」一句，NPU assert 加 SM120 引擎拒绝（sm120_support.py:79-80）。2026-11-29 由 L028 执行：已补进归档技能副本 `deepseek-production-inference`（v1.1.0；技能不恢复，经 skill-recall 按需查阅） | 2026-12-13 | 吸收 |
+| P037 | L027 | DeepInfer 必吸收 M2：P2 技能节补两条，草稿层独立 EPLB 调度与 Cake 权重 EPLB 原地搬移。2026-11-29 由 L028 执行：已补进归档技能副本（同 M1） | 2026-12-13 | 吸收 |
+| P038 | L027 | DeepInfer 必吸收 M3：P12 技能节补 YOCO compact 量化收益与 MoE dispatch 调度开关。2026-11-29 由 L028 执行：已补进归档技能副本（同 M1） | 2026-12-13 | 吸收 |
+| P039 | L027 | DeepInfer 必吸收 M4：O_TMPFILE 无名共享文件判例进工程判例库（rank0 创建、`/proc/<pid>/fd` 传递、每 rank 自己分片）。2026-11-29 由 L028 执行：已补进归档技能副本（同 M1） | 2026-12-13 | 吸收 |
+| P040 | L027 | DeepInfer 必吸收 M5：核内 fail-closed 标志加下次调用清零加层级 OR 累积的延迟一步错误上报模式。2026-11-29 由 L028 执行：已补进归档技能副本（同 M1） | 2026-12-13 | 吸收 |
 | P041 | L027 | SkillOpt 必吸收 A4：反馈短语整词匹配加否定屏蔽加弯引号归一（harvest.py:163-200，#457）；本仓代码里没有「从用户反馈短语判定成败」的通道，出现该类通道时落地 | 2026-12-29 | 记档待定 |
 | P042 | L027 | SkillOpt 必吸收 A5：多话回复取第一个可解码 JSON（backend.py:364-377，#456）；`runtime/hermes_cli/goals.py:824-846` 近似等效，差别是取第一个花括号区间而不是第一个可解码值，首段截断时漏判；下次改该文件时带入按序扫描加 raw_decode | 2026-12-29 | 记档待定 |
 | P043 | L027 | addyosmani/agent-skills 可选：技能自带脚本须从技能目录解析出绝对路径再执行（accessibility-engineering/SKILL.md:43）；skill-packaging 下次修订时并入 | 2026-12-29 | 记档待定 |
@@ -99,7 +100,7 @@
 | P057 | L027 | element-web 可选：重建参照静态构建到 v1.12.36，一次拿到 18 个安全修复；注意 #35885 删除口令备份恢复，存量口令备份用户升级后只能走 recovery key | 2026-12-29 | 记档待定 |
 | P058 | L027 | element-web 可选：studio 侧 js-sdk 精确钉版，`vendor/hermes-studio/package.json` 的 `^41.8.0-rc.0` 是 RC 上的浮动范围 | 2026-12-29 | 记档待定 |
 | P059 | L027 | element-web 可选：#35888 主题修复吸收评估；只有挂载面配置自定义主题时才相关，当前未配 | 2026-12-29 | 记档待定 |
-| P060 | L027 | ARL-Next 可选 S3：静态 API 接口候选提取（f05d14dc，约 355 行加接线）；纯静态，无发包 | 2026-12-29 | 记档待定 |
+| P060 | L027 | ARL-Next 可选 S3：静态 API 接口候选提取（f05d14dc，约 355 行加接线）；纯静态，无发包。2026-11-29 由 L028 执行落地（wih-secret-hunter 1.2.0，规则 api_endpoint 默认关闭，守门测试 26 例） | 2026-12-29 | 吸收 |
 | P061 | L027 | ARL-Next 可选 S4：同源 API 可达性探测（e51b3d8d，约 208 行加接线）；属主动发包，会把工具从只读变成有限主动，须用户裁决 | 2026-12-13 | 记档待定 |
 | P062 | L027 | SkillOpt 可选 O1：配对 A/B evalkit，McNemar 检验加 bootstrap 加任务 id 配对强制（evalkit.py:165-313）；本集群样本量小，需先适配 | 2026-12-29 | 记档待定 |
 | P063 | L027 | SkillOpt 可选 O2：纵向轨迹预算加解析重试（slow_update.py:116-146；#470）；编辑预算在上下文侧的对偶 | 2026-12-29 | 记档待定 |
@@ -118,7 +119,7 @@
 | P076 | L027 | OpenExecutive 可选 O3：工具结果语言分层——写给模型的话不得进入人读的面（take_the_lead.py:4145、:4201，#1037）；worker 汇报与 kanban comment 混入给 agent 的指令语时 | 2026-12-29 | 记档待定 |
 | P077 | L027 | OpenExecutive 可选 O4：thought_signature 跨模型会话迁移——历史里别家模型的无签名调用用官方 placeholder 补齐（vendors.py:31、:139-147，#998）；cc-switch 故障切换与 MoA 槽位切换的会话兼容，provider 侧有官方等价物时才适用 | 2026-12-29 | 记档待定 |
 | P078 | L027 | OpenExecutive 可选 O5：按事不按词去重加分窗读——记主意不记措辞，清单类读取在条数上限处分窗（take_on.py:27-30，#1046）；建议与卡去重、read_file 分页与 API 列表上限 | 2026-12-29 | 记档待定 |
-| P079 | L027 | OpenExecutive 必吸收 M4 的 yaml 落点：`team/shared/decision-tiers.yaml` 增理由冲突消解——多理由取等待面更宽者、中间档只对显式白名单理由等待、先问后读次序跟踪（levels.py:101、:226-273、:343-358）；该文件按 change_rule 只由 platform 域以提案修改，须向 platform-ontology-curator 提案 | 2026-12-13 | 记档待定 |
+| P079 | L027 | OpenExecutive 必吸收 M4 的 yaml 落点：`team/shared/decision-tiers.yaml` 增理由冲突消解——多理由取等待面更宽者、中间档只对显式白名单理由等待、先问后读次序跟踪（levels.py:101、:226-273、:343-358）；该文件按 change_rule 只由 platform 域以提案修改，须向 platform-ontology-curator 提案。提案已于 2026-11-29 递交 platform 看板卡 t_24608696（执行人 platform-ontology-curator），等维护角色处理 | 2026-12-13 | 记档待定 |
 | P080 | L027 | pi-harness 可选 O1：chord 对象级准入（admit/denied/revocation，slices/04-admission.md:3-8）；子代理与工具网关参照。基线「无对应面」判定改「有部分对应面、观察」 | 2026-12-29 | 记档待定 |
 | P081 | L027 | pi-harness 可选 O2：waker 有界唤醒（AT_ONCE=4）加孤儿清扫逐项报告（waker.ts:16-17、sweep.ts:1-7）；dispatcher 派工风暴与孤儿 workspace 清理对照，已有 kanban-batch-closeout 作回归对照 | 2026-12-29 | 记档待定 |
 | P082 | L027 | pi-harness 可选 O3：发布目录兼容最低客户端版本纪律（catalog/README.md:45-51）；profile 配置分发与技能分发的向前兼容检查 | 2026-12-29 | 记档待定 |

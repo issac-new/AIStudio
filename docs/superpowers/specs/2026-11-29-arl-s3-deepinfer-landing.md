@@ -1,7 +1,7 @@
 # 2026-11-29 ARL-Next 静态接口提取、DeepInfer 五条落点与决策分层规则提案
 
 > 状态：实施中（实测结果随后回填到「验证」一节）。
-> 吸收总账：L027
+> 吸收总账：L028
 > 依据：用户对三项建议答复「按建议完成」（2026-11-29）。本批承接规格 `2026-11-29-ledger-delta-closeout` 留下的三件待裁决事项：ARL-Next 可选项 S3 做不做、DeepInfer 必吸收 M1–M5 写到哪里、OpenExecutive M4 的规则落点怎么递到维护方。
 
 ## 变更
@@ -14,7 +14,7 @@
    - 测试 `team/tests/test_wih_api_extractor.py`：提取器用例按上游 `test_wih_api_discovery.py` 移植，另加引擎开关、去重、容错与本机端到端用例。
 2. **DeepInfer M1–M5 落点**（调研报告 `~/.hermes/shared/research/deepinfer-delta-20261129/REPORT.md` 必吸收 M1–M5）：补进归档技能 `deepseek-production-inference`（宿主 `~/.hermes/skills-archive/aiteam-architecture/deepseek-production-inference/SKILL.md`）的对应小节，改前整目录备份。不恢复技能，理由见决策 D1。M1、M2、M3、M5 分别进第 1、2、5、3 节，M4 进第 4 节工程判例。
 3. **决策分层规则提案**：正文见本规格「提案」一节；递卡到 platform 看板，执行人 platform-ontology-curator（卡号见「验证」）。
-4. **账本联动**：吸收总账 L027 的裁决计数与成色计数随处置更新；待定行 P036–P040（DeepInfer 五条）与 ARL-Next S3 行的处置由「记档待定」改为「吸收」；OpenExecutive M4 规则落点行改为「提案已递交」。技术组件台账 ARL-Next、DeepInfer 两行与勘误第 15 条同步。
+4. **账本联动**：吸收总账新开接续轮 L028（无新材料；裁决计数 吸收 6，成色 语义 5、效力 1；默认行为变更为无，因为新规则默认关闭、归档技能只是补内容），L027 的计数保持收口时的原样。待定行 P036–P040（DeepInfer 五条）与 ARL-Next S3 行（提出处仍是 L027）的处置由「记档待定」改为「吸收」并注明由 L028 执行；OpenExecutive M4 规则落点行仍为「记档待定」，事项里记下提案已递交。技术组件台账 ARL-Next、DeepInfer 两行与勘误第 15 条同步。
 
 ## 决策记录
 
@@ -91,15 +91,17 @@ git、pytest、本机回环 HTTP 假站点（端到端用例自起自停）、`h
 
 ## 验证
 
-以下各项的实测输出在实施完成后回填。
+以下为 2026-11-29 实测回填。
 
-1. 提取器用例（移植自上游测试）与引擎用例（开关、去重、容错）的 pytest 结果；先写测试后实现，实现前应红。
-2. 本机端到端：回环假站点含内联 `fetch` 与外链 `axios.post`，开启 `api_endpoint` 跑 `--sites`，核对结果 JSON 与服务端收到的请求路径清单。
-3. 规则关闭时的回归：默认规则文件下，新旧引擎对同一批样本文本的输出一致。
-4. 归档技能：备份路径、改后节标题、frontmatter 可解析。
-5. 提案卡：卡号、看板、状态。
-6. 账本：吸收总账守门测试结果；技术组件台账两行与勘误第 15 条。
-7. 合并档回归与推送结果。
+1. **提取器与引擎用例**：`python3.14 -m pytest team/tests/test_wih_api_extractor.py` 共 26 例。实现前 8 败、16 错、2 过——16 个错是新模块文件还不存在，8 个败是引擎缺新能力；2 个过里，一个只测既有行为（留作回归守卫），另一个（排除规则）当时是空成立，已补一条非空断言。实现后 26 例全过，端到端用例确认真跑、未被跳过。团队包 `python3.14 -m pytest team/tests` 63 过（原 37 加新增 26）。
+2. **本机端到端**：回环假站点的页面内联 `fetch("/api/inline")`，外链脚本含 `axios.post("/v1/users", …)`、`axios.get("/items", {baseURL: "/api-gw"})`、`fetch("./me")`。真实命令行进程扫完后，结果 JSON 里有四条 `api_endpoint` 记录：`GET /api/inline`、`POST`（地址留空，原始路径 `/v1/users`）、`GET /api-gw/items`、`GET /me`，风险级全为 LOW、`verified` 全为 false。服务端收到的请求路径只有 `/` 与 `/static/app.js`。期望值第一版写错了（以为 axios 不写 baseURL 也会解析出地址），按上游的保守语义改正；这是用例作者的失误，不是与上游的差异。
+3. **变异探针**：四个，全部被对口的用例抓住——上限写死，被配额用例抓住；风险级不固定，被主扫描用例抓住；去重身份去掉请求方法，被同路径多方法用例抓住；提取时顺手请求候选接口，被「从不请求候选接口」用例抓住。探针脚本本身出过三次错（参数不识别、括号漏写、解释器选错）；第一次崩溃发生在恢复之前，引擎曾短暂停在改坏状态，下一条命令首先恢复并核对 md5，之后脚本改为无论成败都恢复。
+4. **规则关闭时的回归**：合并前的引擎（a43ca3abb）与新引擎在默认规则文件下，规则引擎层 300 个样本乘 3 种来源零差异，整站扫描层零差异，结果里没有 `api_endpoint`。
+5. **归档技能**：备份在 `~/.hermes/shared/research/20261026-deepseek-infer-recipe/backup-deepseek-production-inference-pre-20261129/SKILL.md`。改后 frontmatter 可解析，版本 1.1.0，6 个编号节，7 处「〔11-29 增补〕」标记（抬头 1 处，五条中 M2 占两条）；文件仍在归档目录，没有恢复。
+6. **提案卡**：t_24608696，platform 看板，状态 ready，执行人 platform-ontology-curator。建卡前核对的事实：在役副本在 `~/.hermes/shared/decision-tiers.yaml`，`~/.hermes/profiles/_shared/` 下没有这份文件（此前一次比对把「文件不存在」误读成「内容不同」）；在役副本与仓内 `team/shared/decision-tiers.yaml` 逐字节一致；该角色近三天有已完成的卡，说明能被派生。
+7. **账本**：吸收总账守门 `custom/__tests__/absorption-ledger.test.ts` 14 项全过。L028 为 L027 的接续轮，裁决计数 6/0/0/0/0、成色 5/0/1；L027 计数保持收口时的 27/0/1/50/53。第一次写法是把六条直接记进 L027 并改它的计数，守门以「一份轮次只能对应一份来源档」拦下，改为接续轮。技术组件台账里变更日志一处旧数字（49，订正时漏改）一并改正。
+
+8. **合并档回归与推送**：回归结果与推送提交号在完成后补记在本条。
 
 ## 设计文档影响
 
