@@ -1,5 +1,5 @@
 diff --git a/packages/server/src/modules/hermes/services/bridge/python/hermes_bridge.py b/packages/server/src/modules/hermes/services/bridge/python/hermes_bridge.py
-index 9a0f4cdd6..5ef5d0567 100755
+index 9fe813072..4fff8e6f7 100755
 --- a/packages/server/src/modules/hermes/services/bridge/python/hermes_bridge.py
 +++ b/packages/server/src/modules/hermes/services/bridge/python/hermes_bridge.py
 @@ -263,7 +263,11 @@ class BridgeBroker(_broker.BridgeBroker):
@@ -13,5 +13,5 @@ index 9a0f4cdd6..5ef5d0567 100755
 +    # _discover_agent_root() to fail before the import fallback could run.
 +    parser.add_argument("--agent-root", default=os.environ.get("HERMES_AGENT_ROOT"))
      parser.add_argument("--hermes-home", default=os.environ.get("HERMES_HOME", DEFAULT_HERMES_HOME))
-     parser.add_argument("--worker-profile", default=os.environ.get("HERMES_AGENT_BRIDGE_WORKER_PROFILE"))
+     parser.add_argument("--worker-profile", default=None)
      args = parser.parse_args(argv)

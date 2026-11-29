@@ -1,5 +1,12 @@
 # Changelog
 
+## [v2.104.0] - 2026-11-29
+R151 运行时刷新轮：15 行升基线＋diagram-design 2.6.181 物化刷新。门禁数不变（59），无新增 check_*。
+- **基线升位 15 行**（npm/PyPI/GitHub 多通道实核，2026-11-29）：claude-mem **17.0.2**（major）／openspec **2.2.0**／codex-security **0.11.0**／ocr **1.14.4**／gsd-core **1.23.0**／comet **0.5.7**／graphify **0.9.123**／ruflo **3.80.12**／impeccable **cli-v4.12.0**／gstack **v1.104.2.0**（tag 778934c0，src-pins 同步）／pi **1.7.0**／claude-code **2.1.332**／codex-cli **0.172.0**／semantica tip a71639c3（钉 v0.7.0 不变）；零移动 6 行；codegraph 未接线记档（上游 v1.6.5）。
+- **diagram-design 物化刷新 2.6.148→2.6.181**（6a7f19fcc→795eec47f，取用范围 49 文件）：新增类型参考七档（类型数 45→52）＋PlantUML 导入＋脚本三件（export_pdf/plantuml_extract/verify_geometry）＋示例 21 件；与上游逐文件一致（326 文件）；七锚面同步，test-r122 36/0/0。
+- **吸收判断**：必吸收 0。gstack「读截断输出的命令一律失败」「第二模型审查报告中止原因」与本仓 `not run` 不计为通过、折叠不等于删除同构，不吸收。可选 3 项挂触发条件（gsd-core deep-verify／codex-security 增量可利用性调查标记 breaking／ocr 行为与影响分析），见 `docs/research/R151-runtime-refresh.md`。
+- **随批**：`scripts/offline-manifest.conf` 九行进位；`upstream-changelog.md` R151 段；宿主克隆面六棵切到最新稳定 tag（claude-code/codex/dsh-context/element-web/kimi-code/multica）；宿主工具 codex 0.170.0→0.172.0 本机升级回读绿；其余本机安装面同日按用户裁决升级到位（openspec 2.2.0、comet 0.5.7、codex-security 0.11.0、ruflo 3.80.12、graphify 0.9.123、claude-mem 插件 17.0.2）。
+
 ## [v2.103.0] - 2026-11-22
 回归根治批技能面（AIStudio 2026-11-22 回归根治批 F5/F8 落地）。门禁数不变（59），无新增 check_*。
 - **三类门 vendor 盲区根治（F8）**：check_deps 依赖扫描排除 `vendor/`（钉版基线自有版本非本仓升级动作）/floor-guard 新增·删除·断言三循环排除 `vendor/`（注入态 diff 的上游自带 noqa 标注非本仓 diff 动作）/spec-first `_git_changed_files` 排除 `vendor/`（注入态脏文件不是「可写源码区改动」）——与仓法 L2 vendor 挡护同语义；干净 clone 判别实验定谳（主检出串扰红=环境态非技能缺陷）。

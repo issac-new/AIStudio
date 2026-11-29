@@ -4067,8 +4067,8 @@ index 85636bb70..7e8f2f57d 100644
 -
 -  // Group Chat
    groupChat: {
-     migrationNoticeTitle: "Group chat is being retired",
-     migrationNoticeMessage: "The group chat feature will be retired soon. We recommend reviewing your existing group tasks, Agent settings, and important context, and moving this work to Bot to continue there.",
+     messageAlreadySummarized: "Already summarized; cannot delete",
+     messageSummaryBoundaryUnknown: "Summary boundary unavailable; deletion disabled",
 @@ -3542,10 +5768,18 @@ export default {
      routingSuggested: 'JEV suggests {agent}',
      routingUseSuggestion: 'Assign',
@@ -9111,8 +9111,8 @@ index d4025c742..c5cf1c814 100644
 -
 -  // 群聊
    groupChat: {
-     migrationNoticeTitle: "群聊即将下架",
-     migrationNoticeMessage: "群聊功能即将下架。建议您提前整理现有群聊中的任务、Agent 配置和重要上下文，并将相关业务迁移到 Bot 中继续处理。",
+     messageAlreadySummarized: "已被总结，无法删除",
+     messageSummaryBoundaryUnknown: "无法确定总结边界，暂不可删除",
 @@ -3590,10 +5767,18 @@ export default {
      routingSuggested: 'JEV 建议交给 {agent}',
      routingUseSuggestion: '分派',

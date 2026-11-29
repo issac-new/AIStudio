@@ -1868,12 +1868,12 @@ Ycode 命令行入口的 `--version` 读的是 CLI 工作区自己的版本号�
 不追逐上游 main 分支漂移。**例外：zcode** 按上游 main 同步、不看版本 tag
 （2026-10-25 用户裁定，见 `vendor/VENDOR.md`）。
 
-当前基线（核实日 2026-11-26，v1.0.21-overlay 发版轮复核）：
+当前基线（核实日 2026-11-29，台账最新版与兼容升级批复核）：
 
 | 树 | 当前钉版 | 载体 |
 |---|---|---|
-| hermes-studio | v0.8.30 | `vendor/VENDOR.md` |
-| hermes-agent | v0.23.4 | `vendor/VENDOR.md` |
+| hermes-studio | v0.8.32 | `vendor/VENDOR.md` |
+| hermes-agent | v0.23.5 | `vendor/VENDOR.md` |
 | zcode | 包版本 4.0.0 | `vendor/zcode/package.json` |
 
 升级批次、补丁再生与退役记录归各自 spec 与 git 历史，不写入本节。

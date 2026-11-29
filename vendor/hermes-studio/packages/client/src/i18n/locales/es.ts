@@ -3299,9 +3299,6 @@ jobTriggered: 'Job ejecutado',
 
   // Registro de cambios
   groupChat: {
-    migrationNoticeTitle: "El chat de grupo dejará de estar disponible",
-    migrationNoticeMessage: "La función de chat de grupo se retirará próximamente. Te recomendamos revisar las tareas, la configuración de los Agents y el contexto importante de tus grupos, y trasladar este trabajo a Bot para continuarlo allí.",
-    migrationNoticeSaveFailed: "No se pudo guardar tu confirmación. Revisa el almacenamiento del navegador e inténtalo de nuevo.",
     messageAlreadySummarized: "Ya resumido; no se puede eliminar",
     messageSummaryBoundaryUnknown: "Límite del resumen no disponible; eliminación deshabilitada",
     messageSelectionHint: "Selecciona mensajes de miembros o ejecuciones completas del agente. No se pueden seleccionar mensajes resumidos.",
@@ -3544,6 +3541,16 @@ jobTriggered: 'Job ejecutado',
   },
 
   changelog: {
+    new_0_8_32_1: "Se corrigió la pérdida de los ajustes de caché de prompts al convertir protocolos en la pasarela de modelos para Claude, Qwen OAuth y OpenAI Chat oficial. Las solicitudes consecutivas de OpenCode Go y Zen pueden reutilizar el mismo ID de sesión. (#3913)",
+    new_0_8_32_2: "Se corrigió un problema que podía contabilizar como cero los aciertos de caché de Moonshot. Las respuestas con y sin streaming y las estadísticas de Ekko distinguen la entrada habitual, las lecturas y las escrituras de caché. (#3913)",
+    new_0_8_32_3: "Las instrucciones de salida de Studio en chino e inglés piden a los agentes que utilicen rutas absolutas para los enlaces a archivos locales en resúmenes de cambios y revisiones de código. (#3919)",
+    new_0_8_32_4: "Se corrigió un fallo al reanudar sesiones cuando Studio se inicia desde el entorno de un proceso de trabajo de Hermes y se conecta al Bridge equivocado. Studio detecta estos puntos de conexión heredados y usa el broker predeterminado. (#3915)",
+    new_0_8_31_1: "Algunos agentes de plugins muestran una guía en la lista de agentes cuando falta la herramienta de línea de comandos que necesitan. Studio vuelve a comprobar la instalación al regresar o pulsar Actualizar. (#3902)",
+    new_0_8_31_2: "El cuadro de chat actualiza el uso acumulado de tokens al terminar cada turno de un agente de plugin. En modo global se usa el consumo informado por el agente cuando está disponible y se estima en los demás casos. (#3905)",
+    new_0_8_31_3: "Se eliminó el aviso de retirada y migración que aparecía al abrir los chats grupales de Studio. (#3899)",
+    new_0_8_31_4: "El cuadro para añadir un dispositivo remoto se adapta a ventanas estrechas. El botón Eliminar y las confirmaciones para eliminar y cambiar de dispositivo usan el color principal del tema de Studio. (#3900)",
+    new_0_8_31_5: "Se corrigió un problema de macOS que podía impedir pulsar Reintentar o Cambiar a este equipo (reiniciar) después de fallar la conexión con el servicio de escritorio. (#3901)",
+    new_0_8_31_6: "Se corrigieron las capturas en segundo plano diminutas o vacías cuando se oculta el panel del navegador de escritorio. Studio y los plugins reutilizan el último tamaño de vista válido. (#3904)",
     new_0_8_30_1: "Los plugins pueden generar resúmenes de compresión de contexto para chats individuales normales de Hermes y Ekko, tanto en la compresión automática como en la manual. Studio usa el generador integrado cuando el plugin no proporciona un resumen válido. (#3891)",
     new_0_8_30_2: "Cuando un chat grupal genera un resumen acumulativo en segundo plano sin una cuenta asociada a la solicitud, Studio usa la cuenta autorizada del propietario de la sala para buscar el proveedor y mantiene separada la configuración de otras cuentas. (#3885)",
     new_0_8_30_3: "Para las solicitudes con OAuth oficial de Codex, la pasarela aísla los identificadores de sesión y las claves de caché de prompts por cuenta, perfil y sesión. El ID de la solicitud saliente coincide con la clave de caché final. (#3892)",
