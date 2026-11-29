@@ -1,30 +1,30 @@
 {
-  "taskId": "run32-plan-sync-20261126",
-  "statement": "run32 开跑前方案与程序同步：run31 后八天设计变更吸收（派单层 T1 逃生口/pristine 快照源/P2-P3 产品面供给＋探针组 18/开跑窗废止注记/台账回填）——用户指令「修订全流程推演方案及推演程序，启动新一轮推演」＋「无避让时段夜间正常跑」",
+  "taskId": "ledger-compat-studio-v0832-20261129",
+  "statement": "台账最新版与兼容升级批：技术组件台账 41 行按当日实测刷新；hermes-studio 基线 v0.8.30→v0.8.32（4 补丁上下文重锚、clean+inject 519/519）；swarm-yuan R151 运行时刷新轮（15 行升基线、diagram-design 2.6.181 物化刷新、技能进位 v2.104.0）；exa-mcp-server 3.4.3→3.5.1；驾驶舱随底座换血进位 0.8.32-studio.1；同日裁决执行（本机六件升级记档、升档候选 8 条派 delta 调研卡记档）——用户指令「更新台账中的组件版本到最新版」＋追加「依赖或调研的第三方组件或技能、工具的版本也同步更新」＋「推送，要升级，要」",
   "scope": [
+    "vendor/hermes-studio/**",
+    "vendor/VENDOR.md",
+    "patches/**",
+    "runtime/exa/**",
     "docs/**",
-    "simharness/**",
-    "custom/qgate/**",
+    "skills/swarm-yuan/**",
+    "team/**",
+    "custom/__tests__/**",
+    "custom/qgate/gate-packs/l0/gates/**",
     ".qgate/registers/**",
-    ".swarm-yuan/**"
+    ".swarm-yuan/**",
+    "RELEASE-MANIFEST.json",
+    "RELEASE-NOTES.md",
+    "README.md",
+    "AGENTS.md",
+    "scripts/offline-template/**"
   ],
   "acceptance": [
-    "When capability-probes.test.ts 跑 Then 十八组全绿",
-    "When jargon-source-gate 跑 Then HARD=0",
-    "When run-gates.sh 跑 Then 全过",
-    "When regress merge scope 跑 Then 全过",
+    "When 净基线 clean+inject 跑 Then 519/519 applied 零失败且二次注入幂等",
+    "When npm run regress -- --scope merge 跑 Then 15 面 15 通过",
+    "When npm run release:check 跑 Then 四模块对账全绿",
     "When 合入 main 推送 Then pre-push 门全过"
   ],
-  "confirmedBy": "用户 2026-11-26 指令",
-  "confirmedAt": "2026-11-28T00:03:47.652Z",
-  "revisions": [
-    {
-      "at": "2026-11-26T14:40:21.139Z",
-      "reason": "范围修订为实际变更集——设计索引重生成/门 pin 重绑/规格收据账本/任务卡注册文件属随批机械件"
-    },
-    {
-      "at": "2026-11-28T00:03:47.652Z",
-      "reason": "run32 同线程任务补记：2026-11-28 进位批 e30f56c43（方案 §5.18 四条＋mx-setup 4f 车道自检，七轮烧机实录修订）——范围仍在 docs/**/simharness/** 卡面内，补记验收锚"
-    }
-  ]
+  "confirmedBy": "任务由用户 2026-11-29 指令发起（更新台账组件版本到最新版并推送），范围与验收由执行会话 zcode 拟定",
+  "confirmedAt": "2026-11-29T02:38:32.795Z"
 }

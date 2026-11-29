@@ -347,4 +347,4 @@ npm/PyPI/GitHub/release notes 多通道实核（2026-11-19~20 采集），**12 �
 - **comet 0.5.7**（0.5.6/0.5.7 两连发，patch 跟进）、**ruflo v3.80.12**（156 提交，主体为产品页动画；机制面一条——balanced 模式下 SONA 返回当前精确匹配 #5044）、**semantica tip a71639c3**（钉 v0.7.0 口径不变，main 290 提交未发版）。
 - 零移动 6 行：GitNexus 1.6.12（license-risk）／superpowers v7.0.2／ECC v2.2.3／dsh dsh-v0.2.2-rc.5／pua v3.5.1／mattpocock 1.3.2（v1.3.2 后 main 19 提交，按 tag 纪律不刷镜像）；codegraph 未接线，上游 tag v1.6.5 记档。
 - 吸收：必吸收 0；gstack 的「读截断输出的命令一律失败」「第二模型审查报告中止原因」与本仓 `not run` 不计为通过、折叠不等于删除同构，不吸收；可选 3 项挂触发条件（见 R151 研究档）。
-- 宿主克隆面（仓外不入库）：claude-code v2.1.332／codex rust-v0.172.0／dsh-context v0.88.0／element-web v1.12.36／kimi-code 2.8.1／multica v0.13.0 六棵切到最新稳定 tag。宿主面：codex 0.170.0→0.172.0 本机升级回读绿（升级前确认无在途进程）。其余本机安装面未升级（记档）：openspec 1.16.0、comet 0.5.1、codex-security 0.8.3、claude-mem 15.11.0、ruflo 3.72.2、graphify 0.9.92 落后注册表基线。
+- 宿主克隆面（仓外不入库）：claude-code v2.1.332／codex rust-v0.172.0／dsh-context v0.88.0／element-web v1.12.36／kimi-code 2.8.1／multica v0.13.0 六棵切到最新稳定 tag。宿主面：codex 0.170.0→0.172.0 本机升级回读绿（升级前确认无在途进程）；用户同日裁决后其余本机安装面一并升级——openspec 2.2.0、comet 0.5.7、codex-security 0.11.0、ruflo 3.80.12、graphify 0.9.123、claude-mem 插件 17.0.2（此前登记 16.0.0 但安装目录缺失）。
