@@ -43,6 +43,10 @@
 
 同日 LoopForge 第二篇吸收批（规格 2026-11-28-loopforge-scheduled-tasks-absorption）推送时，槽位里仍是 `run32-plan-sync-20261126`（e9a13c1db 版本），而该批有四个文件在其范围之外（断言在位守门测试、存储测试、吸收总账、规程技能）。授权时点是用户答复「合并推送吧」之后，此前提交只留在特性分支上。按仓规第 14 条在特性分支上登记了 `loopforge-scheduled-absorb-20261128`，范围取实际变更集：九个变更文件加三份登记文件，逐个写出路径，没有用目录通配（卡片哈希 7654e602…，两道门绑定程序化取全 64 位哈希）。本地模拟两道门都判通过；另加一个范围外的文件做反向探针，判不通过，说明模拟不是空转。推送（合并提交 b5c79db9a）后在同一特性分支上把另一会话在 e9a13c1db 上的登记与两处绑定按字节归还，再合入主干。
 
+### 归还（2026-11-29，台账最新版与兼容升级批）
+
+台账最新版与兼容升级批（规格 2026-11-29-tech-ledger-latest-compat）推送时，槽位里仍是 `run32-plan-sync-20261126`（e9a13c1db 版本，卡片哈希 25601f97…）。这一批的时序与前几批不同：用户先令「更新台账中的组件版本到最新版」，执行会话把 6 个提交合入本地主干后汇报，用户看过汇报答复「推送，要升级，要」。按仓规第 14 条先用 `npm run clean` 复基线、`git reset --keep origin/main` 撤回本地主干上的合并，再重建工作区登记任务卡 `ledger-compat-studio-v0832-20261129`，范围取实际变更集（vendor/hermes-studio、vendor/VENDOR.md、patches、runtime/exa、docs、skills/swarm-yuan、team、custom/__tests__、两道门所在目录、注册文件目录、.swarm-yuan、RELEASE-MANIFEST、RELEASE-NOTES、README、AGENTS、scripts/offline-template），一次写全未修订（卡片哈希 36b9a167…，两道门绑定按带引号形态写全 64 位）；以 158 个推送文件本地模拟两道门都判通过。重新合入主干（合并提交 d1fefe261）后从干净工作区推送。推送后在同一分支上把另一会话在 e9a13c1db 上的登记与两处绑定按字节归还，再快进合入主干。
+
 ### 验收判据
 
 验收方式：提交前在工作树里逐项核对，命令与结果见「验证」一节。
@@ -57,6 +61,7 @@
 - 集群设计参照文档完善批的归还：三份文件与 304a113c4 上的版本逐字节一致。
 - 九项裁决落地批的归还：三份文件与 a0e8fdbbb 上的版本逐字节一致。
 - LoopForge 第二篇吸收批的归还：三份文件与 e9a13c1db 上的版本逐字节一致。
+- 台账最新版与兼容升级批的归还：三份文件与 e9a13c1db 上的版本逐字节一致。
 
 ## 决策记录
 
@@ -84,6 +89,7 @@
 - 登记与归还（loopforge-scheduled-absorb-20261128，2026-11-28）：推送 b5c79db9a 成功（合并前回归 15 个面 14 通过，全量测试面有 1 个宿主环境红：`custom/server/services/hermes/__tests__/kanban-title-edit.regression-1.test.ts`，主干单跑同红；推送前门的 L0 门全过，回归矩阵推送前档 5 个面 5 通过）后按字节恢复 run32-plan-sync-20261126 的三份文件（e9a13c1db 版本，卡片哈希 25601f97…，逐文件 `cmp` 与留底一致）；两道门以归还后的三份文件加本规格为变更集在本地判通过。
 
 - 登记与归还（vendor-upgrade-agent-v0235-20261128，2026-11-28）：登记范围取实际变更集（vendor/hermes-agent 换血＋patches/runtime/team/docs/custom/scripts/simharness/AGENTS/README/RELEASE-MANIFEST/VENDOR.md），一次写全未修订（卡片哈希 6c14242a…，两道门哈希同步时首版正则漏配带引号形态致绑定未生效，amend 并入后推送）；推送 ce8fed344 成功（prepush 5/5；main 本地含他会话在先 docs 提交 244719e6f 顺带推送，合并树与分支零差异）后按字节恢复 run32-plan-sync-20261126 的三份文件（5294f4315 版本=e9a13c1db 按字节，卡片哈希 25601f97…，逐文件 cmp 与留底一致）；两道门以归还后的三份文件加本规格为变更集在本地判通过。
+- 登记与归还（ledger-compat-studio-v0832-20261129，2026-11-29）：授权时点是用户看过汇报答复「推送，要升级，要」之后，此前 6 个提交已合入本地主干——先 clean 复基线、`git reset --keep origin/main` 撤回合并，再登记（卡片哈希 36b9a167…，范围一次写全未修订，以 158 个推送文件模拟两道门通过）；推送 d1fefe261 成功（推送前 qgate L0 门全过，回归矩阵推送前档 6 个面 6 通过）后按字节恢复 run32-plan-sync-20261126 的三份文件（c38251354 版本与 e9a13c1db 版本逐字节相同，卡片哈希 25601f97…，逐文件 `cmp` 一致）；两道门以归还后的三份文件加本规格为变更集在本地判通过。
 
 ## 设计文档影响
 

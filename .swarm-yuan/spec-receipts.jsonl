@@ -597,3 +597,4 @@
 {"at":"2026-11-29T00:42:48Z","spec":"docs/superpowers/specs/2026-11-29-tech-ledger-latest-compat.md","receipt":"d395147ff745c6fa2af58001a044c5218dfcbc92","commit":"c38251354"}
 {"at":"2026-11-29T01:46:32Z","spec":"docs/superpowers/specs/2026-11-29-tech-ledger-latest-compat.md","receipt":"1ce136c0d1b9b1a165917092941f0b19c03ef526","commit":"8d248b7fb"}
 {"at":"2026-11-29T02:39:12Z","spec":"docs/superpowers/specs/2026-11-29-tech-ledger-latest-compat.md","receipt":"60ccbef23770e24c56ef1a2f8346c1154bbe90e8","commit":"a737d45d5"}
+{"at":"2026-11-29T02:43:21Z","spec":"docs/superpowers/specs/2026-11-27-task-card-single-slot-return.md","receipt":"2306f9a7cc370a619d05ad59ab7e41b6e8d31da9","commit":"d1fefe261"}
