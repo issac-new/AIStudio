@@ -1,7 +1,7 @@
 ---
 name: cot-leakage-audit
 description: "审查文档中链式推理泄漏：版本痕迹、看板引用、时间锚。用 HEAD 读者测试判定。"
-version: 1.0.0
+version: 1.0.1
 metadata:
   hermes:
     tags: [devops, documentation, quality, governance, maintenance]
@@ -197,6 +197,7 @@ kanban_create(triage=True) 创建的卡 dispatcher 不会拾取。
 2. **误删 sanctioned keeps** — issue 引用、TODO 标记、反事实回归钉不是泄漏
 3. **只跑 batteries 不读散文** — batteries 是探针，漏报率高，必须辅以人工阅读
 4. **跨双语对忘记同步** — 如果有 zh/en 双版本，改了一个必须改另一个
+5. **审查报告自己摘录被标记行原文** — 本 skill 就是泄漏审计器，报告照抄命中行等于把泄漏面复制进日志。发现项写类别、`file:line` 与改写建议；确需举例时用脱敏后的概括，不贴原句（同 security-tool-acceptance-testing 配方六；来源 addyosmani/agent-skills #806，2026-11-29 融合）
 
 ## 与其他 skill 的关系
 

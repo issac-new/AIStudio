@@ -1,6 +1,6 @@
 ---
 name: security-tool-acceptance-testing
-version: 1.2.0
+version: 1.3.0
 description: "安全工具脚本验收：回环 fixture 零外网测试+状态机复测+工具形状边界自检。"
 platforms: [macos, linux]
 ---
@@ -81,6 +81,15 @@ threading.Thread(target=server.serve_forever, daemon=True).start()
 - **误报三类高发机理（词面启发式结构性边界）**：①防御性安全文档——分析对象语言被当指令（「检查越狱检测实现」命中注入规则），「以安全为研究对象」的语料对注入类词面规则天然接近全量误报；②教程/标准引文——示例代码叙述句（「now make the key」）命中凭据类规则；③运维祈使句——给 agent 的正常操作指令（「Must print TEST_OK」）命中指令类规则。这是词面启发的结构边界，不是部署错误。
 - **误报不是终点是改进票**：按机理写改进方向（类目/路径豁免清单、升级为「注释+指令动词+工具调用目标」多要素共现再报），误报机理+改进方向落盘台账后效力验证才闭环。
 - **成色升降纪律**：效力级是可升降的实测状态不是终身标签——基线双面数字已知后，落地/裁决表的成色从「生效，效力待首次实战」升为 Exercised，禁用永久性「未验证」措辞（后续 session 会误判为从未跑过）；残留缺口（误报改进）另开小卡登记，不回退已验证部分的成色。
+
+## 配方六：报告形态门——发现项只报定位，不报原文（addyosmani/agent-skills #806，2026-11-29 融合）
+
+密钥／泄漏类检测器的报告会进终端与 agent 日志，摘录被标记行的原文等于把泄漏面再复制一份。验收时把报告形态当一项门来过：
+
+- **输出形状**：每条发现项只带规则名与 `file:line`（删除行按基线行号加旧路径定位），永不携带命中行文本。上游原文：「Reports the rule and the location, never the matched secret value. Redaction is not optional.」
+- **分级**：密钥／泄漏类检测器回显命中行原文 = BLOCKER；其余工具 = WARNING。
+- **三条独立防线逐条验**：只凭 `file:line` 能复查；报告通道（终端与日志都算）不再泄漏；删除行不复活内容就能定位。
+- 原文：v0.6.18 `references/floor-guard.md`:12、59-90、176-178（提交 9c7f62d2、ca5d610c）；调研报告 `~/.hermes/shared/research/addyosmani-agent-skills-delta-20261129/REPORT.md` §五 N1。
 
 ## 已知坑
 
