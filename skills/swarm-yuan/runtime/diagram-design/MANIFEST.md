@@ -8,9 +8,9 @@
 | 项 | 值 |
 |---|---|
 | 上游仓库 | https://github.com/cathrynlavery/diagram-design （Cathryn Lavery，MIT，LICENSE 副本在本目录） |
-| 物化基线 | main `6a7f19fcc`（2026-11-09，plugin version 2.6.148；2.6.142→2.6.148 取用范围实质差异 12 提交：SKILL.md、references 五档（export/import-mermaid/layout-budget/type-dependency/type-scatter）、scripts 两件（export_svg/mermaid_extract）、assets arc-diagram 三示例新增；类型数 45 持平；R144 物化刷新） |
-| 物化日期 | 2026-10-20（R124 运行时例行刷新轮；R140 零差异升锚；R141 mermaid digest 刷新；R143 2.6.142 全量物化刷新；R144 2.6.148 物化刷新） |
-| 范围 | `skills/diagram-design/` 整目录（SKILL.md + 45 个 type-*.md + 共享 references + assets 模板/示例 + scripts 提取/导出/自检） |
+| 物化基线 | main `795eec47f`（2026-11-26，plugin version 2.6.181；2.6.148→2.6.181 取用范围实质差异 49 文件：新增类型参考七档（event-modeling/git-graph/requirement-traceability/sbgn/schedule-network/steps/unit-grid）＋import-plantuml 参考＋脚本三件（export_pdf/plantuml_extract/verify_geometry）＋示例 21 件；SKILL.md、references 12 档与 scripts 两件（mermaid_extract/self_check）更新；类型数 45→52；R151 物化刷新） |
+| 物化日期 | 2026-10-20（R124 运行时例行刷新轮；R140 零差异升锚；R141 mermaid digest 刷新；R143 2.6.142 全量物化刷新；R144 2.6.148 物化刷新；R151 2.6.181 物化刷新） |
+| 范围 | `skills/diagram-design/` 整目录（SKILL.md + 52 个 type-*.md + 共享 references + assets 模板/示例 + scripts 提取/导出/自检） |
 | 附加吸收 | `gates/verify-geometry.py`（上游仓库级几何门禁，原样拷贝；用于标签遮罩遮挡与连接线规则的辅助检查） |
 
 ## 不取清单与理由

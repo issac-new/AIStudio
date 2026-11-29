@@ -327,3 +327,24 @@ npm/PyPI/GitHub/release notes 多通道实核（2026-11-19~20 采集），**12 �
 - ruflo 3.74.1→**3.78.0**；pi 1.5.0→**1.5.2**
 - 零移动维持：gitnexus 1.6.12／superpowers 7.0.2／mattpocock 1.3.2／ECC 2.2.3／impeccable 4.8.1／semantica v0.7.0／pua 3.5.1／diagram-design 2.6.148
 - 宿主面：codex/dsh/dsh-tui 三件本机升级回读全绿（0.170.0/rc.5/0.20.2）。
+
+## 2026-11-29 R151 刷新（15 移动 / 6 零移动 / 1 未接线记档）
+
+> R150 后 9 天，点名刷新型（用户令「更新台账中的组件版本到最新版」，追加指令把 swarm-yuan 依赖或调研的第三方运行时一并纳入）。完整差异与吸收判断见 `docs/research/R151-runtime-refresh.md`；vendor studio v0.8.32 换血与技术组件台账批见 AIStudio 仓 spec `2026-11-29-tech-ledger-latest-compat.md`。npm 与 PyPI 通道的版本都与 GitHub 同名 tag 逐一对上。
+
+- **diagram-design v2.6.181 物化刷新**（6a7f19fcc→795eec47f，66 提交、取用范围 49 文件）：新增类型参考七档（event-modeling/git-graph/requirement-traceability/sbgn/schedule-network/steps/unit-grid），类型数 45→52；PlantUML 导入（时序图与类图重绘）；脚本三件（export_pdf/plantuml_extract/verify_geometry）；示例 21 件；几何校验器随技能包分发，自检新增「盒内文字超出宽度预算」。七锚面同步（MANIFEST／facts 版本与类型数／runtimes／capability-map／methodology／test-r122 基线断言 36/0/0）。
+- **claude-mem v17.0.2**（16.0.1 后 212 提交，跨 major）：观察席支持 Codex 作配额回退；chroma-mcp 在取消读之后等写入落定再重启、重建前对账歧义集合删除；Agent SDK 查询与语料路由加空闲与绝对期限；剪枝时为仍在运行的 Claude 进程保留缓存版本；未认证的 `/v1/info` 不再带出通道失败原因。
+- **graphify 0.9.123**（PyPI＝GitHub v0.9.123；409 提交）：解析修复群——Ruby/Swift/Kotlin/VB.NET/C++、Python 参数化基类的 inherits 与继承调用、Lombok @Getter 成员、PL/pgSQL 部分解析体；tsconfig extends 与精确路径指向被扫描文件；抽取/构建/更新管线提速，输出逐字节不变。
+- **gstack v1.104.2.0**（v1.98.0.0 后 415 提交；tag 提交 778934c0，tip a299100e 记档）：读取被截断输出的命令一律失败、不评判半截（GST-3086/3104）；辅助钩子默认开启，破坏性命令检查改为钩子并连续补齐解析缺口（GST-3110/3169/3190/3207）；第二模型审查保留已有结果并报告中止原因（GST-3181/3188）；提交前的 `/verify` 只跑快检（GST-3150）。
+- **codex-security 0.11.0**（npm-v0.11.0，55 提交）：依赖调查面——供给依赖栈的调查、仓库证据采集、独立复核的依赖检查、增量可利用性调查（提交标记 breaking）、可利用性报告的 Markdown 与交互 HTML 渲染、Continuum 校验从已存扫描续跑。
+- **openspec 2.2.0**（16 提交）：新增 `/openspec` 路由器，各技能保留为 Tab 补全快捷方式；技能改从 npm 包安装而非克隆；MODIFIED 需求超 500 字符告警；归档前先检查归档目标。
+- **gsd-core 1.23.0**（114 提交）：声明 executor_runtime 的计划可跨运行时派发；gsd-tools 可进程内调用（runCli）；默认关闭的 deep-verify 在 verify:pre 枚举并运行行为；执行器无条件禁止 `git reset --hard`；秘密读取守卫覆盖 find/xargs/watch 会再解释的字符串。
+- **ocr 1.14.4**（38 提交）：新增 CUDA/HIP 审查与 Ruby/Dhall/SQL 规则；可选的行为与影响分析；发现项按严重度排序；从钉定快照评审 GitHub PR。
+- **impeccable cli-v4.12.0**（1303 提交）：design-lookup 按需单查令牌/组件/DESIGN.md 节；design-compact 先给出长 DESIGN.md 的地图、经同意才写；font-fetch 一步自托管 Google 字体；行为测试工具把图片按图像交给模型。
+- **pi v1.7.0**（v1.5.2 后 1264 提交；中间另有 v1.6.1）：会话即工作区——只读者端到端可读、归档即停止且恢复不自动续跑、人员管理器的邀请链接与群组。
+- **claude-code 2.1.332**（83 提交；本机实测同版）：fork 仓库的 PR 不触发 @claude 提及（#111198）。
+- **codex-cli 0.172.0**（rust-v0.172.0）：Guardian V3 专责整理推理客户端与采样器；回合元数据按回合 ID 隔离；转向时保留聚合回合差分；被中断的回合关闭迟到的命令审批项；TUI 只读文档预览与源码链接的行列定位。
+- **comet 0.5.7**（0.5.6/0.5.7 两连发，patch 跟进）、**ruflo v3.80.12**（156 提交，主体为产品页动画；机制面一条——balanced 模式下 SONA 返回当前精确匹配 #5044）、**semantica tip a71639c3**（钉 v0.7.0 口径不变，main 290 提交未发版）。
+- 零移动 6 行：GitNexus 1.6.12（license-risk）／superpowers v7.0.2／ECC v2.2.3／dsh dsh-v0.2.2-rc.5／pua v3.5.1／mattpocock 1.3.2（v1.3.2 后 main 19 提交，按 tag 纪律不刷镜像）；codegraph 未接线，上游 tag v1.6.5 记档。
+- 吸收：必吸收 0；gstack 的「读截断输出的命令一律失败」「第二模型审查报告中止原因」与本仓 `not run` 不计为通过、折叠不等于删除同构，不吸收；可选 3 项挂触发条件（见 R151 研究档）。
+- 宿主克隆面（仓外不入库）：claude-code v2.1.332／codex rust-v0.172.0／dsh-context v0.88.0／element-web v1.12.36／kimi-code 2.8.1／multica v0.13.0 六棵切到最新稳定 tag。本机安装面未升级：openspec 1.16.0、comet 0.5.1、codex-security 0.8.3、claude-mem 15.11.0、ruflo 3.72.2、graphify 0.9.92、codex 0.170.0 落后注册表基线。

@@ -2,7 +2,7 @@
 # test-r122-diagram-capability.sh — R122 图表生产能力回归锁
 #
 # 锁面：
-#   ① 运行时物化完整性（MANIFEST/基线/LICENSE/45 类型/自检脚本）
+#   ① 运行时物化完整性（MANIFEST/基线/LICENSE/52 类型/自检脚本）
 #   ② 上游 self_check.py 正反两态（好例通过，缺 role=img 检出）
 #   ③ diagram-check.sh 正反两态（结构契约：可访问 SVG/远程资源/min-width/脚本策略）
 #   ④ precheck.sh --diagram 三态（好图通过 / 坏图阻断 / 无图给指引并通过）
@@ -38,8 +38,8 @@ echo "① 运行时物化完整性"
 [ -f "$RT/MANIFEST.md" ] && ok "MANIFEST.md 存在" || bad "MANIFEST.md 缺失"
 grep -q 'cathrynlavery/diagram-design' "$RT/MANIFEST.md" 2>/dev/null \
   && ok "MANIFEST 登记上游仓库" || bad "MANIFEST 未登记上游仓库"
-grep -q '6a7f19fcc' "$RT/MANIFEST.md" 2>/dev/null \
-  && ok "MANIFEST 登记物化基线 6a7f19fcc" || bad "MANIFEST 缺物化基线 6a7f19fcc"
+grep -q '795eec47f' "$RT/MANIFEST.md" 2>/dev/null \
+  && ok "MANIFEST 登记物化基线 795eec47f" || bad "MANIFEST 缺物化基线 795eec47f"
 grep -q 'MIT' "$RT/MANIFEST.md" 2>/dev/null \
   && ok "MANIFEST 登记 MIT 许可" || bad "MANIFEST 未登记 MIT 许可"
 grep -q 'MIT License' "$RT/LICENSE" 2>/dev/null && grep -q 'Cathryn Lavery' "$RT/LICENSE" 2>/dev/null \
@@ -48,7 +48,7 @@ grep -q 'MIT License' "$RT/LICENSE" 2>/dev/null && grep -q 'Cathryn Lavery' "$RT
 grep -q 'architecture' "$SKILL/SKILL.md" 2>/dev/null && grep -q 'flowchart' "$SKILL/SKILL.md" 2>/dev/null \
   && ok "SKILL.md 描述含类型触发词（architecture/flowchart）" || bad "SKILL.md 描述缺类型触发词"
 tcount=$(ls "$SKILL"/references/type-*.md 2>/dev/null | wc -l | xargs)
-[ "$tcount" -eq 45 ] && ok "type-*.md 45 份（实际 ${tcount}）" || bad "type-*.md 数量=${tcount}，期望 45"
+[ "$tcount" -eq 52 ] && ok "type-*.md 52 份（实际 ${tcount}）" || bad "type-*.md 数量=${tcount}，期望 52"
 [ -f "$SKILL/scripts/self_check.py" ] && ok "上游 self_check.py 随运行时" || bad "self_check.py 缺失"
 [ -f "$RT/gates/verify-geometry.py" ] && ok "几何门禁 verify-geometry.py 随运行时" || bad "verify-geometry.py 缺失"
 [ -x "$CHECK" ] && ok "diagram-check.sh 可执行" || bad "diagram-check.sh 缺失或不可执行"
@@ -190,16 +190,16 @@ _ref_true="$(find "$BASE/references" -maxdepth 1 -type f -name '*.md' | wc -l | 
 [[ -n "$_ref_decl" && "$_ref_decl" == "$_ref_true" ]] \
   && ok "facts FACT_REFERENCES=${_ref_decl} == references/*.md 实存" \
   || bad "FACT_REFERENCES 与实存篇数不符（声明=${_ref_decl} 实存=${_ref_true}）"
-grep -q '^FACT_DIAGRAM_DESIGN_VERSION=2.6.148' "$BASE/assets/facts.conf" \
-  && ok "facts FACT_DIAGRAM_DESIGN_VERSION=2.6.148" || bad "FACT_DIAGRAM_DESIGN_VERSION 漂移"
+grep -q '^FACT_DIAGRAM_DESIGN_VERSION=2.6.181' "$BASE/assets/facts.conf" \
+  && ok "facts FACT_DIAGRAM_DESIGN_VERSION=2.6.181" || bad "FACT_DIAGRAM_DESIGN_VERSION 漂移"
 
 # R141 第五锚面：diagram-production-methodology.md 头部物化基线行须与 facts 对账
 # （R141 实抓漏同步：四处已改此档漏改，test-doc-numbers 对其豁免、机器测不出——补锁）
-grep -q "plugin 2\.6\.148" "$BASE/references/diagram-production-methodology.md" \
-  && ok "methodology 物化基线行 2.6.148 与 facts 对账" \
+grep -q "plugin 2\.6\.181" "$BASE/references/diagram-production-methodology.md" \
+  && ok "methodology 物化基线行 2.6.181 与 facts 对账" \
   || bad "diagram-production-methodology.md 物化基线行漂移（第五锚面）"
-grep -q '^FACT_DIAGRAM_DESIGN_TYPES=45' "$BASE/assets/facts.conf" \
-  && ok "facts FACT_DIAGRAM_DESIGN_TYPES=45" || bad "FACT_DIAGRAM_DESIGN_TYPES 漂移"
+grep -q '^FACT_DIAGRAM_DESIGN_TYPES=52' "$BASE/assets/facts.conf" \
+  && ok "facts FACT_DIAGRAM_DESIGN_TYPES=52" || bad "FACT_DIAGRAM_DESIGN_TYPES 漂移"
 grep -q 'diagram-production-methodology' "$BASE/references/capability-map.md" \
   && ok "能力地图登记 diagram-production-methodology" || bad "能力地图未登记新档"
 grep -q 'diagram-design' "$BASE/references/capability-map.md" \
