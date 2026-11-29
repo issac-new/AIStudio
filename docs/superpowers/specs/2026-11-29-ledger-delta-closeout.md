@@ -65,7 +65,8 @@
 3. **宿主侧吸收卡**：t_d4effed4（k12edu 看板，执行人 orchestrator，os-taxonomy 数据面刷新 A1–A7）；t_d70ec25a（swarm 看板，执行人 worker-researcher，skill-packaging 第四查与 style-charter 生成标记）。完成状态与独立验收：ABSORB_CARDS_STATUS
 4. **记档待定**：DeepInfer 必吸收 5 项的落点技能已归档；五份报告的可选项共 17 条。入账情况：ABSORB_LEDGER_STATUS
 5. **环境与值守**：主机负载一度 29–36（10 核），叠加模型账户级限速（错误码 1302）。第一批卡累计多次限速重排队，3 张因「属主无响应」耗尽重试被置 blocked，负载回落到 12–16 后重放；worker 沙箱读不了外置盘（三通道 EPERM），已给两张基线在外置盘的卡补兜底评论。放卡守护是自终止脚本（全部终态或满 50 分钟退出），第一次随会话中断退出，13:58 重启。
-6. **第二批与推送**：CLOSEOUT_WAVE2_PLACEHOLDER
+6. **ARL-Next（第二批第一张，卡 t_07fd0511）**：报告 190 行，四件核验通过（D 项的「§7」是报告内部交叉引用，人工复核通过）。报告定出移植基线是上游 v1.3.0（4cd25ee3），wih 目录基线→v1.5.2 共 4 提交，解析器、去重、排除规则三个面语义零变化。必吸收 2 项落仓内正本 `team/skills/hack-team/wih-secret-hunter/scripts/wih_engine.py`：内置四规则补齐（源 v1.5.2 rule_engine.py:60-138、374）与会话恒不信任环境（源 hunter.py:87）。先写测试再实现：`team/tests/test_wih_engine_builtin.py` 5 例，实现前 3 败 2 过，实现后全过；团队包测试 37 过；默认规则文件下新旧引擎对 300 个样本文本输出零差异；端到端用本机临时页面打开 ip 规则跑 `--sites`，产出 1.2.3.4 与 10.20.30.40 两条 ip 记录，形似地址 192.168.1.256 未误报。可选 2 项（静态 API 接口候选提取、同源可达性探测）记档待定，后者会把工具从只读变成有限主动发包，须用户裁决。宿主安装副本的双写在合并后执行并核对 md5。
+7. **第二批其余与推送**：CLOSEOUT_WAVE2_PLACEHOLDER
 
 ## 设计文档影响
 

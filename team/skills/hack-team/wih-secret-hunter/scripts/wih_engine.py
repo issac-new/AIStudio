@@ -8,6 +8,10 @@ WIH Secret Hunter — 纯 Python Web 敏感信息提取引擎（自包含单文�
 剥离: MongoDB(WihRecord 内联化) / Celery 队列 / app.Config → CLI 参数 / ContextAware 线程池 → stdlib
 保留: 4 级瀑布 chunk 解析(HTML→Webpack/Vite/Next.js) / FNV-1a 按站点去重 /
       风险三级分级 / exclude_rules 反误报 / 零依赖 YAML fallback 解析器
+同步: 2026-11-29, ARL-Next v1.5.2 的 wih 目录差量（调研报告 arl-next-delta-20261129 §9）
+      9ab0d505 内置四规则补齐(ip/path/domain_url/ip_url，fix #75) /
+      426eaf49 会话恒不信任环境代理与 netrc；移植基线=上游 v1.3.0 (4cd25ee3)
+仍剥离: verifier.py(v1.3.0→v1.5.2 零变化，无增量) / API 接口候选提取与可达性探测(可选，待裁决)
 依赖: requests（其余全部标准库；PyYAML 可选，缺失时自动 fallback）
 
 用法:
@@ -20,6 +24,7 @@ WIH Secret Hunter — 纯 Python Web 敏感信息提取引擎（自包含单文�
 from __future__ import annotations
 
 import argparse
+import ipaddress
 import json
 import logging
 import os
@@ -28,7 +33,7 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any, Dict, List, Optional, Set, Tuple
-from urllib.parse import urljoin, urlparse
+from urllib.parse import urljoin, urlparse, urlsplit
 
 try:
     import requests
@@ -150,6 +155,87 @@ BUILTIN_SECRET_KEY_PATTERN = re.compile(
     r'(?i)(?:secret_?key|app_?secret|access_?secret|api_?secret|secret_?token|client_?secret|app_?key|private_?key)'
     r'\s*[:=]\s*[\'\"]([a-zA-Z0-9_\-]{20,80})[\'\"]'
 )
+
+# 内置四规则（源 v1.5.2 rule_engine.py:60-67，ARL-Next 9ab0d505）：规则文件里配了 id 却没配
+# pattern 时走这里的提取；配了 pattern 仍以自定义正则为准。
+BUILTIN_IP_PATTERN = re.compile(
+    r'(?<![\w.:])(?:[0-9a-fA-F]{0,4}:){2,8}[0-9a-fA-F.]{0,15}(?![\w:]|\.[\w.])'
+    r'|(?<![\w.:])(?:\d{1,3}\.){3}\d{1,3}(?!\w|\.[\w.])'
+)
+BUILTIN_URL_PATTERN = re.compile(r'''\bhttps?://[^\s'"`<>\\]+''', re.IGNORECASE)
+BUILTIN_PATH_PATTERN = re.compile(r'''(['"`])((?:/(?!/)|\./|\.\./)[^\s'"`<>\\]*)\1''')
+HOST_LABEL_PATTERN = re.compile(r'[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?')
+BUILTIN_EXTRA_RULES = {"ip", "path", "domain_url", "ip_url"}
+
+
+def _extract_builtin_matches(rule_id: str, text: str):
+    """内置四规则的逐项产出（源 v1.5.2 rule_engine.py:70-138）。"""
+    if rule_id == "ip":
+        for match in BUILTIN_IP_PATTERN.finditer(text):
+            value = match.group(0)
+            if value.endswith("."):
+                value = value[:-1]
+            try:
+                ipaddress.ip_address(value)
+            except ValueError:
+                continue
+            yield value
+        return
+
+    # 只对这几类内置规则还原 JSON/JavaScript 中的转义斜杠。
+    text = text.replace(r"\/", "/")
+    if rule_id == "path":
+        for match in BUILTIN_PATH_PATTERN.finditer(text):
+            yield match.group(2)
+        return
+
+    for match in BUILTIN_URL_PATTERN.finditer(text):
+        value = match.group(0)
+        if match.end() == len(text) or text[match.end()] not in "'\"`":
+            # 去除正文中的句末标点和多余闭括号，保留 URL 内成对的括号。
+            brackets = {")": "(", "]": "[", "}": "{"}
+            excess = {right: value.count(right) - value.count(left) for right, left in brackets.items()}
+            end = len(value)
+            while end:
+                char = value[end - 1]
+                if char in ".,;":
+                    end -= 1
+                elif excess.get(char, 0) > 0:
+                    excess[char] -= 1
+                    end -= 1
+                else:
+                    break
+            value = value[:end]
+        try:
+            parsed = urlsplit(value)
+            host = parsed.hostname
+            _ = parsed.port  # 同时校验非数字端口和端口范围。
+        except ValueError:
+            continue
+        if not host:
+            continue
+        authority = parsed.netloc.rsplit("@", 1)[-1]
+        if authority.startswith("["):
+            try:
+                ipaddress.IPv6Address(host)
+            except ValueError:
+                continue
+            suffix = authority.partition("]")[2]
+            if suffix and not suffix.startswith(":"):
+                continue
+
+        try:
+            ipaddress.ip_address(host)
+            url_type = "ip_url"
+        except ValueError:
+            # 不依赖固定 TLD 清单，也不把无效 IPv4 地址归为域名。
+            domain = host.rstrip(".")
+            if (len(domain) > 253 or re.fullmatch(r'[\d.]+', domain)
+                    or not all(HOST_LABEL_PATTERN.fullmatch(label) for label in domain.split("."))):
+                continue
+            url_type = "domain_url"
+        if url_type == rule_id:
+            yield value
 
 
 class ExcludeRuleMatcher:
@@ -341,6 +427,14 @@ class WihRuleEngine:
                         if key not in seen_matches and not self.is_excluded(rule_id, m_clean, target_site, source_url, source_tag):
                             seen_matches.add(key)
                             results.append(key)
+
+            # 内置四规则：规则未配 pattern 时才触发（源 v1.5.2 rule_engine.py:374，ARL-Next 9ab0d505）
+            elif rule_id in BUILTIN_EXTRA_RULES and compiled_re is None:
+                for m_clean in _extract_builtin_matches(rule_id, text):
+                    key = (rule_id, m_clean)
+                    if key not in seen_matches and not self.is_excluded(rule_id, m_clean, target_site, source_url, source_tag):
+                        seen_matches.add(key)
+                        results.append(key)
 
             elif compiled_re:  # 自定义正则规则
                 for match in compiled_re.finditer(text):
@@ -590,11 +684,12 @@ class WihSecretHunter:
     def _create_session(self) -> requests.Session:
         session = requests.Session()
         session.verify = False
+        # 恒不信任环境（源 v1.5.2 hunter.py:87，ARL-Next 426eaf49）：显式 --proxy 时，
+        # 环境里的 HTTP_PROXY 与 .netrc 不得隐式生效。
+        session.trust_env = False
         session.headers.update(self.headers)
         if self.proxy:
             session.proxies = {"http": self.proxy, "https": self.proxy}
-        else:
-            session.trust_env = False
         adapter = requests.adapters.HTTPAdapter(pool_connections=20, pool_maxsize=50, max_retries=1)
         session.mount("http://", adapter)
         session.mount("https://", adapter)
