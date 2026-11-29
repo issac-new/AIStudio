@@ -216,7 +216,11 @@ class _KanbanDispatcher:
     def tick_once(self) -> list[tuple[str, Optional[object]]]:
         """Run one dispatch_once per board. Returns (slug, result) pairs."""
         results = [(slug, self.tick_once_for_board(slug)) for slug in self._board_slugs()]
-        _record_tick(_log_spawn_results(results))
+        waiting_decisions = sum(
+            len(getattr(res, "needs_decision", ()) or ())
+            for _slug, res in results if res is not None
+        )
+        _record_tick(_log_spawn_results(results), waiting_decisions=waiting_decisions)
         return results
 
     def ready_nonempty(self) -> bool:
@@ -557,15 +561,18 @@ def _refusal_hint(kb: Any, settings: _DispatcherSettings, results: Optional[list
 # 数据面开展。消费方：cluster-inspector/哨兵/studio 运行中心（import 本模块调
 # dispatcher_health_snapshot()）；报警阈值 env DISPATCHER_STALL_ALARM_TICKS（缺省
 # 60 拍）。根因未明前不自动重排队列（识别不干预），只报警留痕。
-_HEALTH = {"last_spawn_ts": 0.0, "stall_ticks": 0, "last_tick_ts": 0.0, "total_ticks": 0}
+_HEALTH = {"last_spawn_ts": 0.0, "stall_ticks": 0, "last_tick_ts": 0.0, "total_ticks": 0, "waiting_decisions": 0}
 
 
-def _record_tick(any_spawned: bool) -> None:
+def _record_tick(any_spawned: bool, *, waiting_decisions: int = 0) -> None:
+    """Record progress separately from work intentionally waiting on HumanGate."""
     now = time.time()
     _HEALTH["last_tick_ts"] = now
     _HEALTH["total_ticks"] += 1
+    _HEALTH["waiting_decisions"] = waiting_decisions
     if any_spawned:
         _HEALTH["last_spawn_ts"] = now
+    if any_spawned or waiting_decisions:
         _HEALTH["stall_ticks"] = 0
     else:
         _HEALTH["stall_ticks"] += 1
@@ -608,5 +615,6 @@ def dispatcher_health_snapshot() -> dict:
         "ready_nonempty": bool(boards_with_ready),
         "seconds_since_last_spawn": round(now - last, 1) if last else None,
         "stall_ticks": _HEALTH["stall_ticks"],
+        "waiting_decisions": _HEALTH["waiting_decisions"],
         "total_ticks": _HEALTH["total_ticks"],
     }

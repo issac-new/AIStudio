@@ -3,6 +3,7 @@ import { readFileSync, existsSync, mkdirSync, writeFileSync, rmSync } from 'node
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { deriveAgentPatchTouchedFiles, touchedFilesFromPatchText } from '../platform/deploy/patch-touched.mjs';
+import { routePatchTarget } from '../platform/inject/planner.mjs';
 
 // N-1 守门（spec 2026-11-06-runtime-patch-touched-deploy）：补丁触碰面派生——
 // manifest 只收补丁新增文件的历史缺口由本派生根治，破坏派生＝接线再次只靠手工同步。
@@ -82,5 +83,34 @@ describe('deploy 器接线源码级断言', () => {
   });
   it('触碰面收口不触发 partial（防 inject 部署预检死锁回归）', () => {
     expect(src).not.toContain('deployPartial = kept > 0 || conflict > 0 || touchedConverge');
+  });
+});
+
+// 2026-11-29 实录：补丁 825 重新生成时，新建文件的 diff --git 头被写成字面 `a/\1 b/\2`。
+// git apply 按 ---/+++ 行仍能应用，注入与测试全绿；派生器按 diff --git 头取 b 侧路径得到垃圾，
+// 部署器判「触碰面源缺失」跳过整个补丁触碰面，状态仍是 complete。本例直接扫真实补丁序列。
+describe('真实补丁序列：diff --git 头两侧必须是真实路径', () => {
+  const root = join(import.meta.dirname, '..', '..');
+  const series = readFileSync(join(root, 'patches', 'series'), 'utf8');
+  const names = series.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'));
+  const realPath = /^[A-Za-z0-9_.\/-]+$/;
+
+  it('agent 面补丁的每个 diff --git 头，a/b 两侧都不含反斜杠或控制字符', () => {
+    const bad: string[] = [];
+    for (const name of names) {
+      const text = readFileSync(join(root, 'patches', name), 'utf8');
+      if (routePatchTarget(text) !== 'hermes-agent') continue;
+      for (const line of text.split('\n')) {
+        if (!line.startsWith('diff --git ')) continue;
+        const m = line.match(/^diff --git a\/(\S+) b\/(\S+)$/);
+        if (!m || ![m[1], m[2]].every(p => realPath.test(p))) bad.push(`${name}: ${line}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it('派生出的补丁触碰面里没有反斜杠路径', () => {
+    const d = deriveAgentPatchTouchedFiles(join(root, 'patches'), series);
+    expect([...d.files].filter(f => !realPath.test(f))).toEqual([]);
   });
 });

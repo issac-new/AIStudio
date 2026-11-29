@@ -46,9 +46,12 @@ def human_gate_store_path() -> Path:
     override = os.environ.get("HUMAN_GATE_STORE", "").strip()
     if override:
         return Path(override).expanduser().resolve()
-    from hermes_constants import get_hermes_home
+    from hermes_constants import get_default_hermes_root
 
-    return get_hermes_home() / "approvals" / "human-gate.json"
+    # Boards are shared across profiles, so their approvals share one authority too.
+    # A profile-local store makes the same valid grant alternately visible and invisible
+    # as the dispatcher changes profile scope.
+    return get_default_hermes_root() / "approvals" / "human-gate.json"
 
 
 def _task_value(task: Any, key: str, default: Any = None) -> Any:

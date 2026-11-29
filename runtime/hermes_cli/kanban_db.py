@@ -1488,7 +1488,7 @@ def _normalize_required_capabilities(tags: Optional[Iterable[str]]) -> Optional[
 def create_task(
     conn: sqlite3.Connection, *, title: str, body: Optional[str] = None,
     assignee: Optional[str] = None, created_by: Optional[str] = None,
-    workspace_kind: str = "worktree", workspace_path: Optional[str] = None,
+    workspace_kind: Optional[str] = None, workspace_path: Optional[str] = None,
     branch_name: Optional[str] = None, tenant: Optional[str] = None, priority: int = 0,
     parents: Iterable[str] = (), triage: bool = False, idempotency_key: Optional[str] = None,
     max_runtime_seconds: Optional[int] = None, skills: Optional[Iterable[str]] = None,
@@ -3556,6 +3556,12 @@ def complete_task(
     metadata = _merge_completion_prose_artifacts(
         conn, task_id, metadata, summary=summary, result=result,
     )
+    # >>> swarm:cq16_handoff_normalize >>>
+    # 归一位于 prose 提取之后：prose 发现的 scratch 工件落在 artifacts 键，
+    # 一并映射到 canonical artifacts_produced；artifacts 键保留（scratch 工件
+    # 持久化 _persist_scratch_completion_artifacts 依赖它）。
+    metadata = _normalize_handoff_metadata(metadata)
+    # <<< swarm:cq16_handoff_normalize <<<
     handoff_summary = summary if summary is not None else result
     # 批二：等级满足结果随完成留痕（standard 缺省不落——零噪音）。
     _ver_row = conn.execute("SELECT verification FROM tasks WHERE id = ?", (task_id,)).fetchone()
@@ -3755,12 +3761,37 @@ def _stage_completion_artifacts(
     re-raises."""
     _persist_scratch_completion_artifacts(conn, task_id, metadata)
     staged = [Path(stored_path) for stored_path in metadata.pop("_staged_artifacts", [])]
+    row = conn.execute(
+        "SELECT workspace_kind, workspace_path FROM tasks WHERE id = ?", (task_id,),
+    ).fetchone()
+    persistent_root = None
+    if row and row["workspace_kind"] in {"dir", "worktree"} and row["workspace_path"]:
+        persistent_root = Path(row["workspace_path"]).expanduser().resolve()
+    seen = {path.resolve() for path in staged}
     try:
         for path in staged:
             _insert_completion_attachment(
                 conn, task_id, filename=path.name, stored_path=str(path),
                 size=path.stat().st_size, created_at=now, uploaded_by=uploaded_by,
             )
+        if persistent_root is not None:
+            for artifact in _cleaned_artifact_paths(metadata):
+                src = Path(artifact).expanduser()
+                resolved = src.resolve()
+                if resolved in seen or not resolved.is_relative_to(persistent_root):
+                    continue
+                if not src.is_file():
+                    raise ArtifactPreservationError(
+                        f"declared workspace artifact is unavailable or not a regular file: {artifact}")
+                size = resolved.stat().st_size
+                if size > KANBAN_ATTACHMENT_MAX_BYTES:
+                    raise ArtifactPreservationError(
+                        f"declared workspace artifact exceeds the {KANBAN_ATTACHMENT_MAX_BYTES}-byte limit: {artifact}")
+                _insert_completion_attachment(
+                    conn, task_id, filename=resolved.name, stored_path=str(resolved),
+                    size=size, created_at=now, uploaded_by=uploaded_by,
+                )
+                seen.add(resolved)
     except Exception:
         # The caller's rollback cleanup cannot see these: its ``staged_copies``
         # is only assigned on a normal return. Deleting here is idempotent with
@@ -3859,6 +3890,52 @@ def _merge_completion_prose_artifacts(
             seen.add(path)
     updated["artifacts"] = merged
     return updated
+
+
+# >>> swarm:cq16_handoff_normalize >>>
+# t_44ed058b (2026-11-22, ontology §3.2 v1.5): CompletionHandoff 三支柱归一。
+# 根因 R1：平台自身把工件写 metadata["artifacts"]（kanban_tools 的 artifacts=
+# 参数、上面的 prose 提取路径），而契约/CQ16 查 artifacts_produced——worker 照
+# 工具 schema 传参反被判不合规（45/115 张 7d done 卡被误伤）。
+# 契约（ontology §3.2 v1.5）：三键必在，值可为空列表；artifacts_produced 元素
+# 须含 path/type/markings。本函数只做「别名映射 + 空骨架」，不伪造内容；
+# 每一项系统补写都记入 metadata["handoff_autofilled"]，供 CQ16 双口径计分
+# （原生合规 vs 归一后总口径）。
+_HANDOFF_PILLARS = ("artifacts_produced", "findings", "decisions")
+_HANDOFF_ALIASES = (("artifacts", "artifacts_produced"), ("decision", "decisions"))
+
+
+def _normalize_handoff_metadata(metadata: Optional[dict]) -> dict:
+    """补齐 CompletionHandoff 三支柱：别名映射 + 缺键补空列表。
+
+    别名只在 canonical 键缺席且值非空时映射（canonical 优先，空值等价缺席）。
+    返回值是新 dict，不就地修改入参。系统补写的每一项写入
+    ``handoff_autofilled``（形如 ``artifacts->artifacts_produced`` / ``findings=[]``），
+    使「原生合规」与「机械补全后合规」可分离计分。
+    """
+    normalized = dict(metadata) if isinstance(metadata, dict) else {}
+    autofilled: list[str] = []
+    for alias, canonical in _HANDOFF_ALIASES:
+        if canonical in normalized:
+            continue
+        value = normalized.get(alias)
+        if value:
+            normalized[canonical] = value
+            autofilled.append(f"{alias}->{canonical}")
+    for key in _HANDOFF_PILLARS:
+        if key in normalized:
+            continue
+        normalized[key] = []
+        autofilled.append(f"{key}=[]")
+    if autofilled:
+        prior = normalized.get("handoff_autofilled")
+        merged = list(prior) if isinstance(prior, (list, tuple)) else []
+        for item in autofilled:
+            if item not in merged:
+                merged.append(item)
+        normalized["handoff_autofilled"] = merged
+    return normalized
+# <<< swarm:cq16_handoff_normalize <<<
 
 
 def _persist_scratch_completion_artifacts(

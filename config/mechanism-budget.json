@@ -1,8 +1,8 @@
 {
-  "recordedAt": "2026-11-25",
+  "recordedAt": "2026-11-29",
   "limits": {
     "gates": 47,
-    "patches": 505,
+    "patches": 509,
     "zcodePatches": 14,
     "scripts": 78,
     "ledgers": 4,
@@ -503,6 +503,22 @@
         "retireWhen": "读数修复不属新增机制（是既有不变量「源缺席不猜数」的落实），无退役动作；本条目保留作登记。若场景准入面板连续两轮真实使用零签署且无消费方引用，bpa-admission 两模块与 obs-issues 三端点并入域退役判据复评"
       }
 
+    },
+    {
+      "at": "2026-11-29",
+      "delta": "+4 patches（823 完成交接三支柱归一、824 建卡默认工作区与工作区产物登记、825 两处宿主热修并卷、826 网关看门狗高负载容忍）/ +0 gates / +0 scripts / +0 ledgers / +0 npm scripts；limits.patches 505→509 对齐在册数",
+      "reason": "宿主修复回植批（spec 2026-11-29-host-hotfix-port-v0235）：宿主收口要求部署面与仓内产物一致，审计发现宿主上有仓里没有的功能（完成交接归一是 2026-11-22 用户拍板的本体 v1.5 行为；建卡默认工作区是宿主签名守卫 2026-10-09 立的口径，仓内补丁 814 带入的 \"worktree\" 默认值会让直接建卡得到没有路径的工作区型任务），直接部署会把它们冲掉。四份都是把宿主已在生产运行的内容收进仓，不新增门、脚本、账本或接口",
+      "pairedRemovals": [
+        "824 撤销了补丁 814 的一个差异块（create_task 的 workspace_kind 默认值 \"worktree\"）：该块是 2026-11-22 从一份被污染的模板固化进来的，宿主签名守卫每 10 分钟就会把它修回去——这一处由 824 取代",
+        "826 把 runtime/gateway/shutdown_watchdog.py 从「仅运行时模板承载、无补丁、无测试」降为普通镜像（模板等于注入结果），不再是特殊的模板承载件",
+        "823 随上游 hermes-agent 原生归一 CompletionHandoff 别名时从 series 退役，届时 limits.patches 同批下调",
+        "824 随上游原生提供动态默认工作区与工作区产物就地登记时退役；825 随上游原生共享人工审批存储并区分等人决策时退役；826 随上游循环看门狗原生容忍高负载时退役——每份退役都同批下调 limits.patches"
+      ],
+      "sunset": {
+        "owner": "宿主修复回植批（2026-11-29-host-hotfix-port-v0235）",
+        "reviewBy": "2027-02-28",
+        "retireWhen": "逐份核对上游 hermes-agent 是否已原生提供等价功能：已提供者从 series 移除并把 limits.patches 下调 1；四份都退役时回到 505"
+      }
     }
   ],
   "sunset": [

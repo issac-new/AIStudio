@@ -1041,10 +1041,11 @@ worker 报完成时，`kanban_complete` 的 summary 与 metadata 按完成交接
 字段定义在 `team/profiles/_shared/02-org-orchestration/ontology.md`：
 `artifacts_produced`（产出了什么）、`findings`（发现了什么）、`decisions`（决定了什么）
 是验收方判断「真做完还是自述做完」的三项依据。
-键名方面：集群契约把 `artifacts` 定为 `artifacts_produced` 的别名，由运行时归一并补空骨架。
-宿主上的运行时已实现这项归一（补丁 `hermes-cq16-handoff-normalize.patch`）；
-本仓的契约副本与构建都还没有，本仓构建里读取产物路径的是 `metadata.artifacts`
-（用来把产物作为附件上传、在清理临时工作区前保存）。
+键名方面：集群契约（本体 v1.5，2026-11-22 用户拍板）把 `artifacts` 定为 `artifacts_produced` 的别名，
+由运行时归一并补空骨架：`complete_task` 做别名映射，三个键缺哪个补空列表，补写了什么记在
+`metadata.handoff_autofilled` 里，验收方据此把「原生合规」与「归一后合规」分开计分
+（补丁 823，规格 2026-11-29-host-hotfix-port-v0235）。产物路径仍从 `metadata.artifacts` 读取，
+用来把产物作为附件登记、在清理临时工作区前保存。
 
 收尾解释的质量标准另见 `team/shared/completion-contract.md`：
 T2、T3 卡的 summary 至少分三步写清做了什么、为什么这么做、怎么验证的，

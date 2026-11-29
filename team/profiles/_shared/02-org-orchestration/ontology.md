@@ -264,20 +264,32 @@ fields:
 ```
 
 ### 3.2 CompletionHandoff（完成交接）
+
+> 版本：v1.5（2026-11-22，t_44ed058b 用户拍板）。v1.4 → v1.5 为语义澄清 + 一个新增可选字段，无破坏性变更；v1.4 时代产出的 metadata 按本版归一规则兼容。
+
 所有 kanban_complete 的 summary+metadata 应遵循此结构：
 
 ```yaml
 interface: CompletionHandoff
 summary: {type: string, desc: "1-3 句人话"}
 metadata:
-  artifacts_produced: {type: "list[ref:Artifact]"}
-  findings: {type: "list[ref:Finding]"}
-  decisions: {type: "list[ref:Decision]"}
+  artifacts_produced: {type: "list[Artifact]", required: true, desc: "工件清单；元素须含 path / type / markings；无工件写 []"}
+  findings: {type: "list[Finding] | dict", required: true, desc: "发现/缺陷/风险；无则 []"}
+  decisions: {type: "list[Decision]", required: true, desc: "决策记录（含 topic/choice/rationale）；无则 []"}
+  ontology_version: {type: string, required: false, desc: "产出时遵循的本体版本；由巡检单独核验，不参与 CQ16 达成率"}
   tests_run: {type: int}
   changed_files: {type: "list[string]"}
   acp_sessions: {type: "list[string]"}
   markings: {type: "list[string]"}
+  handoff_autofilled: {type: "list[string]", required: false, desc: "v1.5 新增：系统归一留痕，如 artifacts->artifacts_produced / findings=[]；带此标记的卡不计入 CQ16 原生合规"}
 ```
+
+**契约语义（v1.5 定稿）**
+
+1. **三键必在，值可为空列表**：`artifacts_produced` / `findings` / `decisions` 必须出现在 metadata 中；没有内容时写 `[]`。键缺席即违约（机械可验证，且不阻断纯执行卡）。
+2. **artifacts_produced 元素形状**：每个元素须含 `path`、`type`、`markings` 三键（`type` 取 code/report/data/config/script，`markings` 见 §四）。
+3. **运行时归一 ≠ 合规**：`complete_task` 会把别名 `artifacts`→`artifacts_produced`、`decision`→`decisions` 条件映射，并补空骨架；补写项记入 `handoff_autofilled`。CQ16 只把无 autofill 标记的卡计入「原生合规」，归一后的总口径单列、不作行为证据。
+4. **CQ16 口径**：分母剔除留痕卡（title 含「留痕 / dones」且零 run metadata）；判定阈值 = 原生合规率 ≥ 60%。
 
 ### 3.3 Provenance 规范（PROV-O）
 
@@ -325,8 +337,9 @@ kanban_complete(
     summary="...",
     metadata={
         "artifacts_produced": [{"path": "...", "type": "code", "markings": ["TLP:GREEN"]}],
-        "findings": [...],
-        "ontology_version": "1.3"
+        "findings": [...],          # 无则 []
+        "decisions": [...],         # 无则 []
+        "ontology_version": "1.5",
     }
 )
 ```
@@ -431,7 +444,7 @@ kanban_complete(
 - 7 board tasks 表 markings 列：7/7 存在、可写、事务回滚、NULL=0（C1 完成）
 - clearance fail-closed gate：`~/.hermes/bin/clearance_gate.py` hook 就绪，10/0 单测全绿，未触碰 kanban_tools.py 主路径（C2 完成）
 - swarm ontology_objects：Artifact=19, Finding=19, Decision=43（含 26 条 2026-08 错标改型）；object_links: derived_from=6, based_on=0（治理 t_1279d6ff 2026-10-10：26 错标改型 + 25 枚举字段归位 + 142 Quote 端点内嵌 evidence_quotes 后删链 + 20 Path 端点 2 文件入库重连/14 失证删链 + 24 Task 端点内嵌删链；2 个文件入库新对象 79→81；shapes 校验 [PASS] violations=0）
-- CQ16 metadata 合规基线：137 done 任务仅 25 全齐 = 24.3% 合规（6/7 board <50%）
+- CQ16 metadata 合规基线（2026-11-22 复算，双口径）：近 7d done 卡 94 张（分母剔除留痕卡 9 张）→ 原生合规 27 张 = 28.7%（v1.5 阈值 ≥60%）；归一后总口径与原生一致（归一只对 11-22 之后的收卡生效）。历史口径 24.3% 因 pay/aiteam/data 三个老库无 metadata 列被静默漏计，实际基线高于该值。
 - OEL 候选：3 行全 rejected（test data），无 pending 真实漂移
 
 ### 7.5 契约依据映射
@@ -487,3 +500,23 @@ kanban_complete(
 2. 下游任务开工前应确认已读 warn comment（ack 或 kanban_block 求澄清）。
 3. 本表条目变更本身 = 稳定单元变更，需 kanban_comment 声明。
 
+
+## 八、治理增补（2026-11-05 融合落地）
+
+> 本节为追加节（编号接最大号七+1），既有节零改动。来源：`~/.hermes/shared/research/20261105-org-rewrite-fusion/FUSION-VERDICT-20261105.md`（L4 批）。机制完整矩阵行见该正本；本节为语义落地文本。
+
+### 8.1 本体偏见审计（M-140）
+
+- 原文引文：「本体是测量框架，自带偏见」
+- 判定理由（正本原样）：本体/形状定义本身携带偏见并会流入所有下游推理；集群有 ontology-shapes.yaml 校验但「本体条目偏见审计」未成文。
+- 落地规则（收缩比≈50%）：本体定义（本文件与 ontology-shapes.yaml 的对象/链接/动作条目）须定期审计偏见——检查条目是否隐含未声明的假设、是否系统性偏袒某类工作流。审计发现记入本节附注。
+
+来源: M-140
+
+### 8.2 架构形状描述（M-67）
+
+- 原文引文：「判断层 3—8 人＋编排层若干＋执行层是数十到数百个智能体＋外加记忆层与约束层」（「3—8 人」「数十到数百」为源文企业样本经验数，未一手核验，参数不入落地规则）
+- 判定理由（正本原样）：三段分层与集群同构（orchestrator SOUL 判断/编排/执行）；可吸收的是「记忆层与约束层」构件提法。
+- 落地规则（收缩比≈40%）：集群架构形状描述=判断层＋编排层＋执行层三段，外加记忆层（hindsight/档案/_shared 持久层）与约束层（markings/decision-tiers/ontology-shapes）两个底座构件。架构叙述统一用此五件套口径。
+
+来源: M-67

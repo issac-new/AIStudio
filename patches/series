@@ -1421,3 +1421,14 @@
 # 822：交付版本过期校验——独立验收完成前核对卡片当前内容的校验和等于交付版本（送审后改正文、改验收
 # 条件措辞或增删附件即拒绝凭旧报告完成，拦截码 delivery_version_stale）。runtime 模板同批改动；须在 814 之后。
 822-agent-kanban-delivery-version-stale-guard.patch
+# 823：完成交接三支柱归一（别名映射＋空骨架，补写项记入 handoff_autofilled；工具说明与任务提示词同步）。
+# 来源＝宿主 cq16 三份补丁，清偿规格 2026-11-28-rulings-followup-cluster-doc 的 F2。须在 814、822 之后。
+823-agent-kanban-handoff-normalize.patch
+# 824：建卡默认工作区改回 Optional[str] = None（撤销 814 带入的 "worktree"）＋工作区产物按引用登记为附件。
+# 来源＝宿主 2026-11-18 提交 5b35f969ab0。须在 814、823 之后。
+824-agent-kanban-managed-taskdir-artifacts.patch
+# 825：两处宿主热修并卷——人工审批存储全 profile 共享；派单健康度区分「等人决策」与卡死。沿 813 先例。
+825-agent-host-hotfix-port-v0235.patch
+# 826：网关循环看门狗高负载容忍（负载 ≥ factor×核数时升级最多推迟 deferrals 次再杀）——由仅模板承载改为
+# 补丁承载，补齐配置字段与测试。来源＝宿主 gateway-loop-watchdog-hostile-load.patch。须在 372 之后。
+826-agent-loop-watchdog-hostile-load.patch
