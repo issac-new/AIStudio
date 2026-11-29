@@ -2,7 +2,7 @@
 
 > 唯一事实源（范围见 §一.5）。既往全部组件型调研线 × 上游版本差异 × 判级 × 处置，一表统管。
 > 建立日 2026-10-28，由三件分卷（主索引/动作验收卷/历史差异卷）整合而成（原件归档本目录 `archive/`）。
-> 上游状态实测锚：2026-10-27 全量批量 + 2026-10-28 🔴 面复测 + 2026-10-31 点名刷新 + 2026-11-13 点名刷新（gh api/npm/PyPI，见 §六）。
+> 上游状态实测锚：2026-10-27 全量批量 + 2026-10-28 🔴 面复测 + 2026-10-31 点名刷新 + 2026-11-13 点名刷新 + 2026-11-23 点名刷新 + 2026-11-29 点名刷新（gh api/npm/PyPI，见 §六）。
 > 口径：只收组件型调研线（有版本轴的 repo/CLI/框架）；方法论类（微信文/论文）不入本表，落地状态归设计文档附录 B。
 > 刷新程序权威源 = skill `tech-component-ledger-refresh-orch`（本文件即其产物契约所指的终态台账）。
 
@@ -32,6 +32,7 @@
 - **2026-11-13 裁决执行批注（同日深夜，用户令「完成未做」，spec `2026-11-13-ledger-judgment-followup`）**：①zcode v3.18.2 逐项裁定收口（13 主题 148 文件全随基线直放、必需 overlay 动作 **0**、Windows 离线包通道零影响、i18n zh-CN +17 行中文受益——报告 `research/zcode-3182-delta-assessment-20261113/`）；②CyberStrikeAI T2 深读重开收口（v1.8.0 基线，必吸收 3 项落 evidence-governed-execution v1.1.0，上表行同批更新）；③可选 7 项触发条件逐项复核——OpenExec B1 定谳**不吸收**（本仓 `vendor/hermes-agent/agent/runaway_guard.py` 三维度检测 exact_action_repeat/exact_result_repeat/polling_repeat 精确覆盖且超出 #752 启发式）、Cybermes B4 前批已完成、其余 5 项触发未满足维持挂起（复核证据逐项入 spec 附录 A）。
 - **2026-11-23 点名刷新批注（§一.2 触发，用户令「更新台账到最新版并完成兼容升级」，spec `2026-11-23-tech-ledger-latest-compat`）**：基线三树=**studio v0.8.30 本批升级**（8a51d1bcf，16c/117f，5 补丁适配 510/510 重放零失败幂等二连）／agent v0.23.3 持平（最新稳定，canary 不追）／**zcode 3.18.2 @fec97590 持平**（公开 main 与 Release 均停 3.18.2；本机安装版 3.19.1 为另账快照事实——catalog-check 7869 键一致，公开源码未发布不冒充基线；宿主 RPC 复制面同批同步 fec97590，旧 pin 872ad96 清偿）。本机常驻实测：**rea-agents 6.10.1**（npm latest 11-20 发，`rea --version`＋`npm ls -g` 双通道一致，已对齐；6.9→6.10 能力差异盘点挂下轮）、**DSH 0.2.2-rc.5**（=latest/next 已对齐；alpha 0.2.3-alpha.2 不追）、Ghidra 12.2 持平。🔴 4 条原线维持：semantica **276c**（v0.7.0 未发版）、OpenExecutive **v0.7.7**（11-18 发；v0.7.3...main 144c、30319d9...main 414c；org 改名 SenteLabsAI→ForeactLabs 重定向；delta 重跑待裁决）、better-harness 361c、pi-harness **v1.6.0 跨 minor**（11-20 发；v1.5.0...main 809c）。mattpocock 5→9c 降 🟡。**判级建议升 🔴 9 条（交用户裁决，本批只记档不派卡）**：addyosmani 0.6.13→**0.6.17**（11-18 发；基线后 164c，复活成势）、SkillOpt v0.2.0...main **429c**、Sage v2.2.0...main 48c（11 月以来 135c）、ARL-Next **v1.5.1 跨 minor**（11-21 发；v1.4.3 锚后 90c，本机移植件需复核）、OpenSecurity 2.0...main **200c**（本轮补测精确 compare 暴露，此前轮未跑）、os-taxonomy **214c**（**勘误：非本地快照，公开仓 withmarbleapp/os-taxonomy**，本地技能 manifest 字节哈希锚 fc060c4）、DeepInfer 集成分支 **nv-dev 29c**（main 仅 +1c；§一.6 集成分支立规面）、element-web **develop 282c**（stable v1.12.35，参考线）、CyberStrikeAI v1.8.0→**v1.8.1**（11-19 发；已发版增量 24c，v1.8.1=main 头零漂移——同 Cybermes 对齐锚口径，升档与否交裁决）。🟡 面：Cybermes v3.5.1 后 2c 微增（对齐完成）、Autopt 43c 静默 31 天、AgentENV v0.2.5 持平＋v0.3.0-rc.1 RC 不追、x402 npm 2.32.0/PyPI 2.29.0（11-20；11-22 delta 报告头 e35bf88 后零新增）、A2A rc 后 1c、HelixHarness ad6c1bff...main 16c（feature 线恰 20c 未破阈）、harness2 18c、lh-harness 基线进 0.1.8（tag 后 11c；原始锚 25c 备案）、MobileWorld 6c、Graph-Engineering main 09-09 后 15c（a2de779 compare 404 增量未知不猜数）。**RETIRED 复活 1 条**：openagentontology 11-17 push 1c（纯文档 CLAUDE.md，距今 6 天）→ 退出 RETIRED 回 🟢 复活观察；其余 RETIRED 6 线复核零复活（AP2 159/ACP 128/openclaw-sec 151/HexStrikeAI 112 天；Startlux 决策退役；laya 线）。临线观察：HarnessEval-W 静默 77 天（观察至 12-06）、sia 静默 89 天（观察至 11-24，届时零 push 即转 RETIRED）。ATT&CK v20.1 仍最新（技能面已引 v20.1，§3.6 行同批订正）。
 - **2026-11-23 ZCode 4.0.0 同步批注（用户令「Zcode 已升级至 4.0，同步完成 AIStudio 的相关升级」，spec `2026-11-23-zcode-400-upgrade-release`）**：基线三树＝studio v0.8.30 持平／agent v0.23.3 持平／**zcode 4.0.0 @a4b44451 本批升级**（上游 main、tag v4.0.0、缓存树 HEAD 三者同一提交；本机安装版 4.0.0，源码基线与安装版自本批起合一，上一批「安装版 3.19.1 另账快照」的口径作废；catalog-check 7870 键／110 命名空间，相对 3.19.1 新增 1 键）。补丁面 11 条零退役（004/006/009/011 随新基线重做，其余原样应用）；宿主 RPC 复制面同步 a4b44451（10 文件闭包仅 proxy-channel.ts 有差量）。CLI `--version` 读的是 CLI 工作区版本 0.18.0（旧基线 0.17.1），与仓根 4.0.0 分属两套版本号。未做：3.19.x 与 4.0 的新特性对本仓的功能级逐项对照（挂账）。
+- **2026-11-29 点名刷新批注（§一.2 触发，用户令「更新台账中的组件版本到最新版」＋追加「AIStudio 及 swarm-yuan skill 等依赖或调研的第三方组件或技能、工具的版本也同步更新」，spec `2026-11-29-tech-ledger-latest-compat`）**：基线三树＝**studio v0.8.32 本批升级**（f57b784f7，13c/62f +1070/−569，含 v0.8.31；4 枚补丁上下文重锚、0 退役，clean+inject 519/519 零失败幂等二连；入库树对象标识与上游 tag 树相同）／agent v0.23.5 持平（v0.23.6 只有 `rc.1-v0.23.6` 与 `abandoned-rc.1-v0.23.6` 两个预发布 tag；main 领先 403→409c，同日两次实测，canary 流持续推送，不追）／**zcode 4.0.0 @a4b44451 持平**（main 与钉版同提交）。本机常驻实测：rea-agents 6.10.1＝npm latest、DSH 0.2.2-rc.5＝latest/next（alpha 通道进 0.2.3-alpha.3，不追）、Ghidra 12.2，三项持平。🔴 4 条原线：semantica 276→**290c**（v0.7.0 仍未发版，末 push 11-28）、OpenExecutive v0.7.7→**v0.8.0 跨 minor**（11-27 发；v0.8.0...main 39c，30319d9...main 497c；末 push 11-29）、better-harness 361c 持平、pi-harness tag 顶 v1.6.0→**v1.7.0**（v1.7.0...main 28c）。mattpocock v1.3.2 仍 tag 顶、基线后 9→**19c**（镜像按 tag 纪律不动）。🔴 候选 9 条复核：addyosmani 0.6.17→**0.6.18**（11-24 发，39c/57 文件）、SkillOpt 429→**456c**、Sage v2.2.0 后 48→**64c**、ARL-Next v1.5.1→**v1.5.2**（11-25 发）、OpenSecurity 200c 持平、os-taxonomy 214→**215c**（末 push 11-29）、DeepInfer nv-dev 29c 持平、element-web stable v1.12.35→**v1.12.36**（11-24 发；v1.12.36...develop 106c，参考线）、CyberStrikeAI **上游仓不可达**（`AIPentest/CyberStrikeAI` 四接口均 404，同名搜索结果均非 fork、AIPentest 组织下无该仓——疑删除或转私有，原因未知；增量跟进与升档候选暂停，已落成果不受影响）。🟡 面：Cybermes v3.5.1 后 main 3c／dev 2c、Autopt 43c 静默 37 天、AgentENV tag 顶 v0.2.5→**v0.2.6**（论文型不派卡）、x402 npm 2.32.0／PyPI 2.29.0 持平但 e35bf884 后 main **61c**（11-22 delta 报告头之后的新增，未读）、A2A v1.0.1 累计 99→103c（tag 面仍 v1.1.0-rc）、HelixHarness 16→17c、harness2 18c、lh-harness PyPI 0.1.8 持平、MobileWorld 10-23 后 11c（末 push 11-25）。**RETIRED 复核零复活**：AP2 165 天／ACP 134／openclaw-sec-skills 157／HexStrikeAI 118／sia 95；Startlux 主仓 11-27 有 push（v1.1.0...main 21c），决策退役不改判。临线观察：HarnessEval-W 静默 83 天，观察至 12-06。其余持平：FIBO 3c、openagentontology 8c（复活观察，零新 push）、commerce-agents main 零新增、Qwen-Planner-Agent 零新增（末 push 09-26）、ModularRSI 零新增（末 push 10-19）、deepseek-recipe origin/main=935817c、ATT&CK v20.1 仍为 `mitre-attack/attack-stix-data` tag 顶（上游 CHANGELOG 已迁址 attack-data-model 站点）。**勘误三条**：行名「REAP」实为 `JoasASantos/REA-Prompts`（末 push 11-05）；lh-harness 仓名为 `AMAP-ML/LongHorizon-Harness`；deepseek-recipe 仓名 `deepseek-ai/deepseek-recipe`。**依赖钉版面**：exa-mcp-server 3.4.3→**3.5.1**（npm latest；本批升级，`runtime/exa` 正本＋补丁 396，stdio 初始化握手实测自报 3.5.1；两版 bin、engines、依赖清单、mcp.json 与打包文件清单全同）、semantica 钉 v0.7.0 不动、pua 钉 e6e6cd2＝上游 main 头（v3.5.1）不动。**范围延伸（用户追加指令）**：swarm-yuan 运行时注册表 22 行同批刷新（R151，`skills/swarm-yuan/docs/research/R151-runtime-refresh.md`）；14 棵参照树缓存的快照记在该轮文档「宿主克隆面」。**未复核 1 条**：RedEvoAgent（arXiv 与配套仓名均未登记）；Dream-RSI 同名仓多个，正主未锚定，同样未复核。
 
 ## 三、分域总表
 
@@ -39,71 +40,71 @@
 
 | 组件 | 基线（上次调研） | 上游现况（实测） | 判级/差异 | 处置与去向 |
 |------|------------------|------------------|-----------|------------|
-| REA MCP（rea-agents） | 6.10.1（11-23 本机对齐） | 6.10.1（npm 11-20 发；`rea --version`＋`npm ls -g` 双通道一致） | 🟢 已升级到位 | 11-23 实测本机已 6.10.1=latest；**6.9→6.10 能力差异已盘点（§4.5，同日 N33-2 清偿）**——Evidence rev2 无本仓持久化资产不适用、Ghidra 12.2+JDK25 前提已满足（repo main 领先 npm tag 2500c 属 monorepo 常态，不判级） |
-| Ghidra | 12.2（wrapper 实测已绑 `ghidra_12.2_PUBLIC`+JDK25，2026-11-07 订正） | 12.2 持平（releases/latest 仍 Ghidra_12.2_build；master 676c 为常态开发流，不按 repo commits 判级） | 🟢 已换绑 | 旧记录（12.1.4+temurin-21 待换绑）系台账滞后，§4.2 已订正 |
-| HexStrikeAI (0x4m4) | v6.0 源码深读立项（10-22） | 末 push 2026-08-03（11-23 复核静默 112 天，无复活） | 🟢 上游停滞 | RETIRED 2026-10-28（用户显式裁决豁免 85 天线；T1/T2 卡已收口，T3 融合卡 t_58855791 照常跑完） |
-| CyberStrikeAI (AIPentest) | v1.8.1（11-23 点名刷新） | **v1.8.1**（11-19 发）；v1.8.0...v1.8.1=24c；v1.8.1=main 头零漂移 | 🟡 release 密集；**升 🔴 候选交裁决**（已发版增量 24c>20，口径同 Cybermes 对齐锚） | 11-23 点名：24c 增量未读；delta 重跑与否交用户裁决。11-13 两报告（delta＋T2 深读）结论仍有效：引擎架构级更换存活、必吸收 3 项已落 evidence-governed-execution v1.1.0 |
-| Autopt (shiyeshu) | 06c834e（08-18，fixture 已落地 G9） | 43c 持平（11-23 复核零新 push，静默 31 天） | 🟡 delta 已完成 | G9 fixture 复跑全绿 70 passed（独立仿真与上游解耦）；fixture 的 Deputy 硬否决模型与上游有界谏言语义有差异，见 delta §5 |
-| Cybermes (Zyrexnn) | v3.5.1（11-13 delta 收口） | v3.5.1 后 main/dev 各 2c（纯文档，11-23 实测；末 push 11-16） | 🟢 对齐后微增 | §一.6 立规后观测口径健康；无动作 |
-| ARL-Next (owl234) | 已落地本机（wih_engine.py 移植） | **v1.5.1**（11-21 发，跨 minor）；v1.4.3...main 90c、v1.5.1...main 1c | 🟡→**🔴 候选交裁决**（跨 minor＋锚后 90c） | 本机移植件 wih_engine.py 需对 v1.5 线复核；派卡与否交用户裁决 |
-| REAP (JoasASantos) | 10-26 快照融合（skill v1.2.0） | main 10-27 后 2c 微增（11-23 实测） | 🟢 | 无动作 |
-| OpenSecurity (zylc369) | 2.0 源码分析+蓝军报告（10-17） | tag 2.0 不变；2.0...main **200c**（11-23 首次精确 compare，末 push 11-13） | 🟢→**🔴 候选交裁决**（200c>20，此前轮未跑 compare 未暴露） | delta 派卡与否交用户裁决 |
-| RedEvoAgent | arXiv v2（10-23 融合，llm-redteam v1.7.0） | arXiv 仍 v1/v2 无 v3；配套仓 main 零 push（11-23 复核） | 🟢 已完结 | 融合产物 v1.7.0 在位，无增量 |
+| REA MCP（rea-agents） | 6.10.1（11-23 本机对齐；11-29 复核＝npm latest） | 6.10.1（npm 11-20 发；`rea --version`＋`npm ls -g` 双通道一致） | 🟢 已升级到位 | 11-23 实测本机已 6.10.1=latest；**6.9→6.10 能力差异已盘点（§4.5，同日 N33-2 清偿）**——Evidence rev2 无本仓持久化资产不适用、Ghidra 12.2+JDK25 前提已满足（repo main 领先 npm tag 2500c 属 monorepo 常态，不判级） |
+| Ghidra | 12.2（wrapper 实测已绑 `ghidra_12.2_PUBLIC`+JDK25，2026-11-07 订正） | 12.2 持平（releases/latest 仍 Ghidra_12.2_build，11-29 复核；master 676c 为常态开发流，不按 repo commits 判级） | 🟢 已换绑 | 旧记录（12.1.4+temurin-21 待换绑）系台账滞后，§4.2 已订正 |
+| HexStrikeAI (0x4m4) | v6.0 源码深读立项（10-22） | 末 push 2026-08-03（11-29 复核静默 118 天，无复活） | 🟢 上游停滞 | RETIRED 2026-10-28（用户显式裁决豁免 85 天线；T1/T2 卡已收口，T3 融合卡 t_58855791 照常跑完） |
+| CyberStrikeAI (AIPentest) | v1.8.1（11-23 点名刷新；本仓无镜像，只有两份报告） | **上游仓不可达**（2026-11-29 实测 repos/tags/releases/compare 四接口均 404；11-23 尚可访问 v1.8.1；同名搜索结果均非 fork，AIPentest 组织下无该仓）——疑删除或转私有，原因未知 | ⏸ 跟进暂停（原 🟡／升 🔴 候选挂起，待上游可达后重判） | 11-29：增量跟进与升档候选暂停；11-13 两报告（delta＋T2 深读）结论保留，已落的 evidence-governed-execution v1.1.0 不受影响 |
+| Autopt (shiyeshu) | 06c834e（08-18，fixture 已落地 G9） | 43c 持平（11-29 复核零新 push，静默 37 天） | 🟡 delta 已完成 | G9 fixture 复跑全绿 70 passed（独立仿真与上游解耦）；fixture 的 Deputy 硬否决模型与上游有界谏言语义有差异，见 delta §5 |
+| Cybermes (Zyrexnn) | v3.5.1（11-13 delta 收口） | v3.5.1 后 main 3c／dev 2c（11-29 实测；11-23 为 2c/2c 纯文档） | 🟢 对齐后微增 | §一.6 立规后观测口径健康；无动作 |
+| ARL-Next (owl234) | 已落地本机（wih_engine.py 移植） | **v1.5.2**（11-25 发；v1.5.1 为 11-21 的跨 minor 版）；v1.5.1...main 13c、v1.4.3...main 102c | 🟡→**🔴 候选交裁决**（跨 minor＋锚后 90c） | 本机移植件 wih_engine.py 需对 v1.5 线复核；派卡与否交用户裁决 |
+| REAP（仓名勘误：实为 `JoasASantos/REA-Prompts`，11-29 订正） | 10-26 快照融合（skill v1.2.0） | main 10-27 后 2c 微增；末 push 2026-11-05，11-29 复核零新 push | 🟢 | 无动作 |
+| OpenSecurity (zylc369) | 2.0 源码分析+蓝军报告（10-17） | tag 2.0 不变；2.0...main **200c**（11-29 复核持平；11-23 首次精确 compare） | 🟢→**🔴 候选交裁决**（200c>20，此前轮未跑 compare 未暴露） | delta 派卡与否交用户裁决 |
+| RedEvoAgent | arXiv v2（10-23 融合，llm-redteam v1.7.0） | arXiv 仍 v1/v2 无 v3；配套仓 main 零 push（11-23 复核；11-29 未复核——配套仓名未登记） | 🟢 已完结 | 融合产物 v1.7.0 在位，无增量 |
 
 ### 3.2 Harness/Agent 运行时域（15 条）
 
 | 组件 | 基线 | 上游现况 | 判级/差异 | 处置 |
 |------|------|----------|-----------|------|
-| semantica (semantica-agi) | v0.7.0 / 2a9afec（09-23 源码分析） | v0.7.0 未发版，main **276c**（11-23 实测） | 🔴 大增量；本机有 semantica-runtime 常驻技能 | 最优先增量卡（运行时组件，过期风险实存）；10-28 delta 已收口，增量趋缓观察 |
-| OpenExecutive (ForeactLabs，旧名 SenteLabsAI 重定向) | v0.7.3（11-13 delta 收口） | **v0.7.7**（11-18 发）；v0.7.3...main 144c，30319d9...main **414c**，v0.7.7...main 24c | 🔴 高活跃（节奏未衰减） | 11-13 delta 结论覆盖至 v0.7.3；v0.7.4~7 增量 delta 重跑待用户裁决；可选 3 项触发条件与不吸收面不变 |
-| mattpocock/skills | v1.3.2（R143 镜像刷新基线） | v1.3.2 仍 tag 顶；v1.3.2...main **9c**（11-23 实测；changeset-release 线 10c） | 🟡 微增（无新 tag，11-23 自 🔴 降档） | **镜像跟 tag 纪律**——物化基线=v1.3.2 不动，等 v1.3.3+ 整刷 |
-| addyosmani/agent-skills | 0.6.13（10-18 delta） | **0.6.17**（11-18 发）；0.6.13...main **164c** | 🟢→**🔴 候选交裁决**（复活成势，四版连发） | review findings 验证主题与本仓独立审查节点同构；delta 派卡与否交用户裁决 |
-| DSH (@deepseek-ai/dsh) | 0.2.2-rc.5（11-23 本机对齐） | latest=next=**0.2.2-rc.5**；alpha=0.2.3-alpha.2（不追） | 🟢 已对齐 latest | 11-23 实测 `dsh --version`=0.2.2-rc.5 与 npm dist-tags 一致；正确仓=deepseek-ai/deepseek-harness（repo-wide compare 不作 CLI 判级口径） |
-| better-harness (QoderAI) | 0.6.4 深读（10 月初） | v0.7.0-alpha2 仍 tag 顶；v0.6.4...main **361c**（11-23 复核持平） | 🔴 大增量（11-09 用户裁决升档） | 观察线（无本机依赖，不派吸收卡） |
-| pi-harness (earendil-works/pi) | v1.5.0（R143 登记） | tag 顶 **v1.6.0**（11-20 发，跨 minor）；v1.5.0...main **809c** | 🔴 跨 minor＋大增量（11-09 用户裁决升档） | 无在役依赖，按需跟；runtimes.tsv source 行下轮随 R144+ 刷新 |
-| LongHorizon-Harness (lh-harness) | v0.1.8（PyPI 11-23 基线进位） | PyPI 0.1.8 持平；v0.1.8...main 11c（原始锚 a1dd9306...main 25c 备案） | 🟡 tag 后微增 | 无动作 |
-| HarnessEval-W (MirroS-Lab) | 深读+蓝军复核 | 末 push 09-07（11-23 静默 77 天，临线） | 🟢 观察至 2026-12-06 | 到线零 push 即按 §一.3 转 RETIRED |
-| Startlux-Decision (laya 线) | v1.1 模型+影子评测（10-17/19） | laya v0.4.15；主仓 v1.1.0 后 3c（决策退役不改判） | 🟢 已裁决退役（slux 关停，决策线非静默原因），仅留评测判例 | 无动作 |
-| HelixHarness (didi) | 2026-10-29 开源 1.0.0（单提交 ad6c1bff） | ad6c1bff...main 16c；feature 线 20c 恰未破阈（11-23 实测，末 push 11-21） | 🟡 微增 | 五项机制已吸收（spec 内容收据、四层上下文读取计量、F2P/P2P 校准合同、隐藏断言与澄清冻结、命令式验收）；见 `2026-10-30-helixharness-absorption.md` |
-| google-research/harness2 | 2026-10-31 首次调研（v0 免论文 2610.14224） | 基线 1cfe254 后 18c（11-23 实测） | 🟡 微增 | Propose–Probe–Compose＋八面组件＝本仓改进台同源上游；其同任务行为对比编排记入 R2 参考（报告 §三） |
-| microsoft/SkillOpt | 2026-10-31 首次调研（v0.2.0，论文 2605.23904） | v0.2.0...main **429c**（11-23 实测） | 🟢→**🔴 候选交裁决** | 技能文档=可训练状态＋验证集严格门＋夜间 Sleep 演化；文本学习率对应本仓编辑预算；增量卡派否交用户 |
-| hexo-ai/sia | 2026-10-31 首次调研 | v0.6.0 后 1c；末 push 08-26（11-25 复核静默 90 天，零新 push） | 🟢 RETIRED（11-25 复核未复活） | 调研档案保留，停上游跟进 |
-| ZHangZHengEric/Sage | 2026-10-31 首次调研 | tag 顶 **v2.2.0**（11-13 发）；v2.2.0...main 48c、11 月以来 135c | 🟢→**🔴 候选交裁决** | 「产出候选不激活」人审采纳＋声明式安全面＝与本仓定位最接近的安全门参照；增量卡派否交用户 |
+| semantica (semantica-agi) | v0.7.0 / 2a9afec（09-23 源码分析） | v0.7.0 未发版（GitHub release 与 PyPI 均 0.7.0），main **290c**（11-29 实测；末 push 11-28） | 🔴 大增量；本机有 semantica-runtime 常驻技能 | 最优先增量卡（运行时组件，过期风险实存）；10-28 delta 已收口，增量趋缓观察 |
+| OpenExecutive (ForeactLabs，旧名 SenteLabsAI 重定向) | v0.7.3（11-13 delta 收口） | **v0.8.0**（11-27 发，0.7→0.8 跨 minor）；v0.8.0...main 39c，v0.7.7...main 107c，30319d9...main **497c** | 🔴 高活跃（节奏未衰减） | 11-13 delta 结论覆盖至 v0.7.3；v0.7.4~v0.8.0 增量 delta 重跑待用户裁决；可选 3 项触发条件与不吸收面不变 |
+| mattpocock/skills | v1.3.2（R143 镜像刷新基线） | v1.3.2 仍 tag 顶；v1.3.2...main **19c**（11-29 实测） | 🟡 微增（无新 tag，11-23 自 🔴 降档） | **镜像跟 tag 纪律**——物化基线=v1.3.2 不动，等 v1.3.3+ 整刷 |
+| addyosmani/agent-skills | 0.6.13（10-18 delta） | **0.6.18**（11-24 发；0.6.17...0.6.18=39c/57 文件，0.6.18＝main 头） | 🟢→**🔴 候选交裁决**（复活成势，四版连发） | review findings 验证主题与本仓独立审查节点同构；delta 派卡与否交用户裁决 |
+| DSH (@deepseek-ai/dsh) | 0.2.2-rc.5（11-23 本机对齐） | latest=next=**0.2.2-rc.5**；alpha=0.2.3-alpha.3（不追；11-29 复核） | 🟢 已对齐 latest | 11-23 实测 `dsh --version`=0.2.2-rc.5 与 npm dist-tags 一致；正确仓=deepseek-ai/deepseek-harness（repo-wide compare 不作 CLI 判级口径） |
+| better-harness (QoderAI) | 0.6.4 深读（10 月初） | v0.7.0-alpha2 仍 tag 顶；v0.6.4...main **361c**（11-29 复核持平） | 🔴 大增量（11-09 用户裁决升档） | 观察线（无本机依赖，不派吸收卡） |
+| pi-harness (earendil-works/pi) | v1.5.0（R143 登记） | tag 顶 **v1.7.0**（另有 v1.6.1；11-29 实测）；v1.7.0...main 28c，v1.6.0...main 924c | 🔴 跨 minor＋大增量（11-09 用户裁决升档） | 无在役依赖，按需跟；runtimes.tsv source 行已随 R151 进位 v1.7.0 |
+| LongHorizon-Harness (lh-harness) | v0.1.8（PyPI 11-23 基线进位） | PyPI 0.1.8 持平；v0.1.8...main 11c（11-29 复核；仓名正名 `AMAP-ML/LongHorizon-Harness`，末 push 11-11；原始锚 a1dd9306...main 25c 备案） | 🟡 tag 后微增 | 无动作 |
+| HarnessEval-W (MirroS-Lab) | 深读+蓝军复核 | 末 push 09-07（11-29 静默 83 天，临线） | 🟢 观察至 2026-12-06 | 到线零 push 即按 §一.3 转 RETIRED |
+| Startlux-Decision (laya 线) | v1.1 模型+影子评测（10-17/19） | laya v0.4.15；主仓 v1.1.0 后 21c（11-29 实测，末 push 11-27；决策退役不改判） | 🟢 已裁决退役（slux 关停，决策线非静默原因），仅留评测判例 | 无动作 |
+| HelixHarness (didi) | 2026-10-29 开源 1.0.0（单提交 ad6c1bff） | ad6c1bff...main 17c（11-29 实测，末 push 11-27） | 🟡 微增 | 五项机制已吸收（spec 内容收据、四层上下文读取计量、F2P/P2P 校准合同、隐藏断言与澄清冻结、命令式验收）；见 `2026-10-30-helixharness-absorption.md` |
+| google-research/harness2 | 2026-10-31 首次调研（v0 免论文 2610.14224） | 基线 1cfe254 后 18c（11-29 复核持平） | 🟡 微增 | Propose–Probe–Compose＋八面组件＝本仓改进台同源上游；其同任务行为对比编排记入 R2 参考（报告 §三） |
+| microsoft/SkillOpt | 2026-10-31 首次调研（v0.2.0，论文 2605.23904） | v0.2.0...main **456c**（11-29 实测，末 push 11-28） | 🟢→**🔴 候选交裁决** | 技能文档=可训练状态＋验证集严格门＋夜间 Sleep 演化；文本学习率对应本仓编辑预算；增量卡派否交用户 |
+| hexo-ai/sia | 2026-10-31 首次调研 | v0.6.0 后 1c；末 push 08-26（11-29 复核静默 95 天，零新 push） | 🟢 RETIRED（11-29 复核未复活） | 调研档案保留，停上游跟进 |
+| ZHangZHengEric/Sage | 2026-10-31 首次调研 | tag 顶 **v2.2.0**（11-13 发）；v2.2.0...main 64c（11-29 实测）、11 月以来 135c | 🟢→**🔴 候选交裁决** | 「产出候选不激活」人审采纳＋声明式安全面＝与本仓定位最接近的安全门参照；增量卡派否交用户 |
 
 ### 3.3 Agent 编排/多智能体域（4 条，survey 型引用）
 
 | 组件 | 基线 | 上游现况 | 判级 | 处置 |
 |------|------|----------|------|------|
-| AgentENV (kvcache-ai) | 架构综述 | v0.2.5 稳定持平（11-06 发）；开发线 v0.3.0-rc.1 分支 118c（RC 不追） | 🟡 论文型，无本机依赖 | 观察线，不派卡 |
-| Dream-RSI / ModularRSI / Qwen-Planner / MobileWorld | 微信文+论文机制调研（10-23 证据矩阵） | Dream-RSI/ModularRSI/Qwen-Planner（Tongyi-MAI/Qwen-Planner-Agent）零新增；MobileWorld 6c（11-23 实测） | 🟢 机制结论不随小版本失效（MobileWorld 微增记档） | 无动作 |
-| Graph-Engineering 综述 (DEEP-JLU) | a2de779（09-08 融合） | 仓名已锚定 `DEEP-JLU/Awesome-Graph-Engineering`；a2de779...main compare 仍 404（疑历史重写），main 09-09 后 15c 活跃（11-23 实测） | 🟡 活跃微增（原始增量未知不猜数） | 精确增量留待下轮重锚基线 |
-| commerce-agents (anthropics) | 09-04 源码分析 | main 09-05 后 0 commits（11-16 pushed_at 系 dependabot 非 main） | 🟢 零增量 | 无动作 |
+| AgentENV (kvcache-ai) | 架构综述 | tag 顶 **v0.2.6**（11-29 实测；v0.2.5...main 45c，末 push 11-28）；开发线 v0.3.0-rc.1（RC 不追） | 🟡 论文型，无本机依赖 | 观察线，不派卡 |
+| Dream-RSI / ModularRSI / Qwen-Planner / MobileWorld | 微信文+论文机制调研（10-23 证据矩阵） | Qwen-Planner（Tongyi-MAI/Qwen-Planner-Agent）零新增（末 push 09-26）；ModularRSI（IQuestLab/ModularRSI）末 push 10-19 零新增；Dream-RSI 同名仓多个、正主未锚定未复核；MobileWorld（Tongyi-MAI/MobileWorld）10-23 后 11c（11-29 实测，末 push 11-25） | 🟢 机制结论不随小版本失效（MobileWorld 微增记档） | 无动作 |
+| Graph-Engineering 综述 (DEEP-JLU) | a2de779（09-08 融合） | 仓名已锚定 `DEEP-JLU/Awesome-Graph-Engineering`；a2de779...main compare 仍 404（疑历史重写），main 09-09 后 15c（11-29 复核持平，末 push 11-20） | 🟡 活跃微增（原始增量未知不猜数） | 精确增量留待下轮重锚基线 |
+| commerce-agents (anthropics) | 09-04 源码分析 | main 09-05 后 0 commits（11-29 复核；pushed_at 11-24 非 main） | 🟢 零增量 | 无动作 |
 
 ### 3.4 支付协议域（4 条，aipay 系列 08-25）
 
 | 组件 | 基线 | 上游现况 | 判级 | 处置 |
 |------|------|----------|------|------|
-| x402 (x402-foundation) | e35bf884（11-22 delta 报告头） | npm @x402/core **2.32.0**/PyPI 2.29.0/Go v2.32.0（11-20 tag）；报告头后 main **0c**（11-23 实测；报告头前窗口 31c 已由 11-22 delta 收口） | 🟡 delta 已完成 | STANDARDS-MATRIX 4 处刷新（含 auth-capture 第四 scheme 漏盘实缺口）；pay 域网关按需跟 |
-| A2A (a2aproject) | 同上 | 稳定 v1.0.1；v1.1.0-rc→dev-1.1 仅 1c（11-23 实测）；v1.0.1 累计 99c（机械套阈值会红——既有台账按稳定/RC 口径判黄，口径冲突留用户裁决） | 🟡 1.1 进 rc，稳定版仍 1.0.1 | pay 域按需；rc 破坏面未读，不提前升级 |
-| AP2 (google-agentic-commerce) | 同上 | v0.2.0，末 push 06-17（11-23 静默 159 天） | 🟢 RETIRED（11-23 复核未复活） | 调研档案保留，停上游跟进 |
-| ACP (agentic-commerce-protocol) | 同上 | 末 push 07-18（11-23 静默 128 天） | 🟢 RETIRED（11-23 复核未复活） | 同上 |
+| x402 (x402-foundation) | e35bf884（11-22 delta 报告头） | npm @x402/core **2.32.0**/PyPI 2.29.0/Go v2.32.0（11-20 tag）；报告头后 main **61c**（11-29 实测，增量未读；报告头前窗口 31c 已由 11-22 delta 收口） | 🟡 delta 已完成 | STANDARDS-MATRIX 4 处刷新（含 auth-capture 第四 scheme 漏盘实缺口）；pay 域网关按需跟 |
+| A2A (a2aproject) | 同上 | 稳定 v1.0.1；tag 面仍 v1.1.0-rc（11-29 实测）；v1.0.1 累计 103c（机械套阈值会红——既有台账按稳定/RC 口径判黄，口径冲突留用户裁决） | 🟡 1.1 进 rc，稳定版仍 1.0.1 | pay 域按需；rc 破坏面未读，不提前升级 |
+| AP2 (google-agentic-commerce) | 同上 | v0.2.0，末 push 06-17（11-29 静默 165 天） | 🟢 RETIRED（11-29 复核未复活） | 调研档案保留，停上游跟进 |
+| ACP (agentic-commerce-protocol) | 同上 | 末 push 07-18（11-29 静默 134 天） | 🟢 RETIRED（11-29 复核未复活） | 同上 |
 
 ### 3.5 知识工程/本体域（3 条）
 
 | 组件 | 基线 | 上游现况 | 判级 | 处置 |
 |------|------|----------|------|------|
-| FIBO (edmcouncil) | fibo-01..03 系列深读 | master_2026Q3...master 3c（11-23 实测） | 🟢 标准本体稳定 | 无动作 |
-| openagentontology (CWNApps) | v0.2.0 复刻报告（p1-2a） | **复活（11-23 实测）**：11-17 push 1c（纯文档 CLAUDE.md，距今 6 天）；v0.2.0...main 8c | 🟢 退出 RETIRED 回复活观察 | 复活条款触发回观察名单；后续增量按新增量重判级 |
-| os-taxonomy | fc060c4（本地技能 manifest 字节哈希锚定，11-23 正名） | 公开仓 **withmarbleapp/os-taxonomy**（v1.0.0 后 Unreleased 连发）；fc060c4...main **214c**（本体/课标/教学研究/player 大增量） | 🟢→**🔴 候选交裁决**（**勘误：非本地快照无公开源——本地技能明确指向该公开仓**） | 增量调研卡派否交用户裁决；k12edu 技能数据面随裁决复核 |
+| FIBO (edmcouncil) | fibo-01..03 系列深读 | master_2026Q3...master 3c（11-29 复核持平） | 🟢 标准本体稳定 | 无动作 |
+| openagentontology (CWNApps) | v0.2.0 复刻报告（p1-2a） | **复活（11-23 实测）**：11-17 push 1c（纯文档 CLAUDE.md）；v0.2.0...main 8c（11-29 复核零新 push） | 🟢 退出 RETIRED 回复活观察 | 复活条款触发回观察名单；后续增量按新增量重判级 |
+| os-taxonomy | fc060c4（本地技能 manifest 字节哈希锚定，11-23 正名） | 公开仓 **withmarbleapp/os-taxonomy**（v1.0.0 后 Unreleased 连发）；fc060c4...main **215c**（11-29 实测，末 push 11-29；本体/课标/教学研究/player 大增量） | 🟢→**🔴 候选交裁决**（**勘误：非本地快照无公开源——本地技能明确指向该公开仓**） | 增量调研卡派否交用户裁决；k12edu 技能数据面随裁决复核 |
 
 ### 3.6 工具链域（5 条，本机部署组件）
 
 | 组件 | 基线 | 上游现况 | 判级 | 处置 |
 |------|------|----------|------|------|
-| ATT&CK（方法论坐标系） | v20.1（11-09 技能面已刷） | v20.1 仍最新（无 v20.2；11-23 复核） | 🟢 已落地 | 技能面已引 v20.1（差异见 §4.3） |
-| DeepInfer | 5537415（10-25 快照） | main +1c；**集成分支 nv-dev 29c**（SM120/Cake MoE/NCCL 主题，11-23 实测；§一.6 立规面） | 🟢→**🔴 候选交裁决**（nv-dev 29c>20） | 欠账：调研未收口（目录无 VERDICT，见 §5；路径 `~/.hermes/shared/research/20261026-deepseek-infer-recipe/`）；nv-dev 增量卡派否交用户裁决 |
-| deepseek-recipe | 935817c（10-20 快照） | origin/main=935817c（identical，11-23 复核） | 🟢 快照新鲜 | 同上 |
-| openclaw-sec-skills (Batman0506) | 概念引用 | 末 push 06-25（11-23 静默 151 天） | 🟢 RETIRED（11-23 复核未复活） | 档案保留 |
+| ATT&CK（方法论坐标系） | v20.1（11-09 技能面已刷） | v20.1 仍最新（`mitre-attack/attack-stix-data` tag 顶 v20.1，11-29 复核；上游 CHANGELOG 已迁址 attack-data-model 站点） | 🟢 已落地 | 技能面已引 v20.1（差异见 §4.3） |
+| DeepInfer | 5537415（10-25 快照） | main +1c；**集成分支 nv-dev 29c**（SM120/Cake MoE/NCCL 主题；11-29 复核持平，末 push 11-19；§一.6 立规面） | 🟢→**🔴 候选交裁决**（nv-dev 29c>20） | 欠账：调研未收口（目录无 VERDICT，见 §5；路径 `~/.hermes/shared/research/20261026-deepseek-infer-recipe/`）；nv-dev 增量卡派否交用户裁决 |
+| deepseek-recipe | 935817c（10-20 快照） | origin/main=935817c（identical，11-29 复核；仓名 `deepseek-ai/deepseek-recipe`） | 🟢 快照新鲜 | 同上 |
+| openclaw-sec-skills (Batman0506) | 概念引用 | 末 push 06-25（11-29 静默 157 天） | 🟢 RETIRED（11-29 复核未复活） | 档案保留 |
 | Sonic Harness（蛙池） | 机制分析 S1-S12（10-22） | 无公开 repo（闭源产品） | 🟢 机制层已吸收 | 完结 |
 
 ## 四、已部署组件能力差异明细
@@ -244,6 +245,36 @@ npm run catalog-check                                                       # OK
 # 本机面：vendor/zcode/package.json=4.0.0；vendor/zcode/apps/zcode-cli/package.json=0.18.0（CLI --version）；custom/server/zcode/vendor/rpc pin=@a4b44451
 ```
 
+```bash
+# 2026-11-29 点名刷新（gh api/npm/PyPI/本机 git 四通道；compare 一律 compare 接口取精确值）
+gh api repos/EKKOLearnAI/ekko-studio/releases/latest --jq '{tag_name,published_at}'   # v0.8.32 / 2026-11-26
+git -C upstream/hermes-studio rev-parse --short 'v0.8.32^{commit}'                     # f57b784f7；v0.8.32^{tree}=ce75cce3d（入库 vendor/hermes-studio 树对象标识相同）
+git -C upstream/hermes-studio diff --shortstat v0.8.30 v0.8.32                         # 62 files changed, 1070 insertions(+), 569 deletions(-)
+gh api repos/NousResearch/hermes-agent/releases/latest --jq .tag_name                 # v0.23.5（持平；tag 面另有 rc.1-v0.23.6 / abandoned-rc.1-v0.23.6 两个预发布）
+gh api repos/NousResearch/hermes-agent/compare/v0.23.5...main --jq .ahead_by           # 403→409（同日两次实测，canary 流持续推送，不追）
+git -C upstream/zcode fetch origin && git -C upstream/zcode rev-parse --short origin/main   # a4b44451（4.0.0，持平）
+gh api repos/semantica-agi/semantica/compare/v0.7.0...main --jq .ahead_by              # 290
+gh api repos/ForeactLabs/OpenExecutive/releases/latest --jq .tag_name                  # v0.8.0（11-27，跨 minor）
+gh api repos/ForeactLabs/OpenExecutive/compare/v0.8.0...main --jq .ahead_by            # 39（v0.7.7...main 107；30319d9...main 497）
+gh api repos/mattpocock/skills/compare/v1.3.2...main --jq .ahead_by                    # 19（tag 顶仍 v1.3.2）
+gh api repos/addyosmani/agent-skills/releases/latest --jq .tag_name                    # 0.6.18（11-24；0.6.17...0.6.18=39c/57 文件）
+gh api repos/microsoft/SkillOpt/compare/v0.2.0...main --jq .ahead_by                   # 456
+gh api repos/ZHangZHengEric/Sage/compare/v2.2.0...main --jq .ahead_by                  # 64
+gh api repos/owl234/ARL-Next/releases/latest --jq .tag_name                            # v1.5.2（11-25；v1.5.1...main 13；v1.4.3...main 102）
+gh api repos/zylc369/OpenSecurity/compare/2.0...main --jq .ahead_by                    # 200（持平）
+gh api repos/withmarbleapp/os-taxonomy/compare/fc060c46aca8a8797bf23153a16e018100f6f901...main --jq .ahead_by  # 215
+gh api repos/earendil-works/pi/tags --jq '.[0:3].[].name'                              # v1.7.0 v1.6.1 v1.6.0（v1.7.0...main 28）
+gh api repos/kvcache-ai/AgentENV/tags --jq '.[0].name'                                 # v0.2.6（v0.2.5...main 45）
+gh api repos/deepseek-ai/DeepInfer/compare/553741557a57df44a46fb3ab72b6aafeaf945337...nv-dev --jq .ahead_by    # 29（持平）
+gh api repos/mitre-attack/attack-stix-data/tags --jq '.[0].name'                       # v20.1（持平；上游 CHANGELOG 已迁址）
+gh api repos/AIPentest/CyberStrikeAI --jq .full_name                                    # 404（上游仓不可达）
+gh api repos/AMAP-ML/LongHorizon-Harness/compare/v0.1.8...main --jq .ahead_by          # 11（持平；lh-harness 仓名正名）
+gh api repos/Tongyi-MAI/MobileWorld/commits?since=2026-10-23T00:00:00Z --jq length     # 11
+npm view rea-agents version                                                            # 6.10.1；本机 rea --version 同点
+npm view @deepseek-ai/dsh dist-tags --json                                             # latest=next=0.2.2-rc.5；alpha=0.2.3-alpha.3；本机 dsh --version 同点
+npm view exa-mcp-server version                                                        # 3.5.1（本批 3.4.3→3.5.1）
+# 本机面：vendor/hermes-studio/packages/desktop/package.json=0.8.32（pristine）；vendor/zcode/package.json=4.0.0；custom/server/zcode/vendor/rpc pin=@a4b44451
+```
 ## 七、整合勘误
 
 1. 剔除幽灵条目：原主索引列「AutoPT (Dizzy-K) 148 天 RETIRED」——30 线台账查无此线（唯一 Autopt 是 shiyeshu，🔴 活跃），判定为索引笔误，已删。
@@ -261,6 +292,7 @@ npm run catalog-check                                                       # OK
 
 ## 八、变更日志
 
+- 2026-11-29 点名刷新批（§一.2 触发，用户令「更新台账中的组件版本到最新版」＋追加「依赖或调研的第三方组件或技能、工具的版本也同步更新」，spec `2026-11-29-tech-ledger-latest-compat.md`）：全表点名＋RETIRED 复活检查实测；**vendor 单基线升级 studio v0.8.32**（f57b784f7，4 补丁上下文重锚、0 退役、clean+inject 519/519 零失败幂等二连，入库树对象标识与上游 tag 树相同）；agent v0.23.5／zcode 4.0.0 持平；exa-mcp-server 3.4.3→3.5.1；驾驶舱随底座换血进 0.8.32-studio.1。有新稳定版的线：OpenExecutive 跨 minor 到 v0.8.0、pi-harness 到 v1.7.0、ARL-Next 到 v1.5.2、addyosmani 到 0.6.18、AgentENV 到 v0.2.6、element-web 到 v1.12.36。异常 1 条：CyberStrikeAI 上游仓不可达，跟进暂停。仓名勘误三条（REAP／lh-harness／deepseek-recipe）。swarm-yuan 运行时注册表同批 R151 刷新。
 - 2026-11-26 全面复盘与发版批（spec `2026-11-26-full-retro-design-revision-batch.md`、`2026-11-26-release-v1.0.21-overlay.md`）：vendor 三基线持平（studio v0.8.30／agent v0.23.4／zcode 4.0.0 @a4b44451）；Ycode 补丁 11→14（013 生产依赖安全刷新、014 开发依赖安全刷新、015 独立服务端接入预装文档工具——合并期让号，全量重放后补选项类型声明）；补丁在册 518（patches 504＋zcode 14，v1.0.20 时为 510）；净基线全量重放 518/518 零失败；驾驶舱 0.8.30-studio.3、整体源码包 1.0.21-overlay。
 - 2026-11-25 sia 转 RETIRED（挂账 N35-4 与 N33-4 的到点复核）：实测 pushed_at=2026-08-26T17:02:30Z、零新 push，静默 90 天达线；§3.2 该行改 RETIRED，判级汇总的 RETIRED 计数 4→5（🟢 总数 28 不变，退役线仍计在 🟢）；档案保留，停上游跟进。
 - 2026-11-23 ZCode 4.0.0 同步发版批（spec `2026-11-23-zcode-400-upgrade-release.md`）：**zcode 基线 3.18.2 @fec97590→4.0.0 @a4b44451**（差量 2209 文件，含未发布源码的 3.19.x 全部变更；pristine 逐文件对账 19,354/19,355 相同，唯一差异为 gradlew.bat 换行符既有偏差；清掉 2 个混入基线的钩子留痕文件）；补丁 11 条零退役（004 接管哨兵分支／006 上下文重切／009 扩为两文件并配套上游新测试／011 补 live 入口回译语义；净基线 510/510 零失败幂等，四条变异探针配套用例必红）；宿主 RPC 复制面同步 a4b44451；词条快照 zcode-400；隔离真引擎会话导入→回读闭环通过；cockpit 0.8.30-studio.2／整体包 1.0.20-overlay。未做：3.19.x 与 4.0 的新特性对本仓的功能级逐项对照（挂账）。
