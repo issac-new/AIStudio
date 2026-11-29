@@ -1,7 +1,7 @@
 ---
 name: cybernetics-dual-lens
 description: Use when designing watchdogs, gates, or rejection policies.
-version: 1.0.0
+version: 1.5.0
 metadata:
   hermes:
     tags: [cybernetics, control-system, governance, design-lens]
@@ -44,6 +44,70 @@ metadata:
 | prompt 设计 | 金·黑箱认识论 | worker=黑箱：只谈输入输出，禁内部状态诛心断言（不可证伪） |
 | 预算估计 | 钱·摄动灵敏度 | 预估轮次=对复杂度估计误差的显式裕度 |
 | 规则防博弈 | 钱·多指标约束 / 金·Goodhart | 单指标必被博弈，Pareto 多指标 |
+| 设计降档/限流/退避/静默窗 | 金·超稳定系统 + 可观察变量 | 阻尼规则自身诱发饿死（见判例节二） |
+| 出审批卡/等待卡/block 卡 | 门可执行性四判据（判例节三） | 不可执行的卡永不出；等待理由必须引用触发值 |
+
+## 判例节：门禁唯一裁决点（检测/裁决分离）——2026-11-14 增 v1.1.0
+
+> 来源: OpenExecutive 增量调研必吸收 B1（上游为开源 agent 运行时 SenteLabs/OpenExecutive，main@f76e5095，2026-11-13；报告 `workspace/research/openexec-delta-20261113/openexec-delta-20261113.md` §四.1/§六 B1）。
+> 上游锚: `orchestrator/levels.py:1-36` docstring L20-22（「Nothing outside this module refuses or holds a step on its own … pr_checks.py fails a change that adds a refusal anywhere else」）+ `levels.py:192-215` decide() + commit #813@2525224f（「refusal or cap added outside levels.py」收编声明）。演进链: #706@e8919b31 → #733@8bff7077 → #813。
+
+设计或治理门禁（scan/gate/审计/watchdog/审批）时过三条判据：
+
+1. **检测器只上报不裁决**。一切 check（注入扫描、越权检测、审计钩子）的产物是「报告一个事实」。检测器自带拒绝权即裁决散布，门禁语义随实现处各自漂移。
+2. **裁决集中单模块，异常路径 fail-closed**。准/拒只有一个模块说了算。该模块 Never raises: 裁决路径任何异常一律按拒绝处理（转人审卡），不按放行。上游 decide() 四分支即此形态: STRANGER/NOT_OWNER→CARD；他人 AI app→CARD；否则 TRUST→RUN、其余→CARD。
+3. **「在裁决模块外新增拒绝」必须过一条显式检查**。上游用 CI 承载（pr_checks.py 对散布 refusal 直接判红）。本侧无此 CI 时用协议 lint 或评审 checklist 承载: 改动新增任何拒绝分支，须显式回答「裁决是否仍只在一处」。
+
+✗ 反例（本侧实证，报告 §六 B1 核验）: action-gate（yaml 门）、protected-file-approval、fail-closed gate、hooks 各自实现拒绝逻辑，无「裁决权只许一处 + 新增散布=机械红」约束。散布裁决的通病是一处语义漂移、全局门禁不可推理（action-gate-yaml-failclosed-triage 类排查卡即此病）。
+✓ 正例: 拒绝分支全部收口进一个 decide()，异常即 card（上游 levels.py 形态）。
+
+与速查表的关系: 本判例是「金·超稳定系统」行（修复机制自身失效=静默失稳→交叉互检）在门禁架构上的具体化。裁决点唯一且 fail-closed，门禁整体行为才可推理。
+
+**检测器形态: GATE_RE 门漂移扫描（判据 3 的机械执法）——2026-11-17 增 v1.3.0**
+
+判据 3「裁决模块外新增拒绝必须过一条显式检查」在上游是一条 CI 检查 `check_one_gate`: 对 diff 的**新增行**扫散布门模式，命中即 FAIL。要点:
+
+- **扫描范围**: 包内 `.py` 文件的**新增行**（非全文件重扫），**排除唯一裁决模块本身**（上游 `orchestrator/levels.py`）——检测的是「门新增在裁决文件之外」这一**门漂移**事件，不是「门存在」。
+- **正则模式清单**（上游 GATE_RE 原文，按语义四组——第 4 组 2026-11-22 v1.4.0 增）:
+  1. 拒绝语义: `status_code\s*=\s*403` / `\bnot (?:allowed|permitted)\b` / `\bisn't allowed\b`
+  2. 身份门槛: `\bprincipal_only\b` / `\bPRINCIPAL_ONLY\b` / `\bOWNER_ONLY\b` / `only the (?:account )?(?:owner|principal)\b`
+  3. 频率封顶: `_PER_DAY\b` / `_per_day\b` / `\b(?:daily|per-day|per day) (?:cap|limit)\b` / `\b(?:cap|limit) reached\b`
+  4. 功能自述限制语（字符串字面量）: `"…can only…"` / `'…may only…'`——字符串字面量里的 may/can only；上游注释原文「A 'can only' reason in a message a feature writes for itself」: 功能自己写给用户的限制文案（「此操作仅限所有者」类）同样是门，写它就要过豁免/waiver 通道
+- **豁免通道两条，均须显式**: ① 行尾 `# input-safety` marker——真输入校验（防注入/防畸形参数/防错地址）不是对人裁决，标注即豁免; ② `Gates: n/a - <理由>` waiver 行（写在 commit message 或 PR 描述，整行正则匹配）→ 直接 PASS（waived）。不存在无理由的静默豁免。
+- **FAIL 文案即指路**: 同时给出两条豁免通道写法与命中位置（file: 行内容截断 80 字符），逼加门者二选一——收口进裁决模块，或亮明豁免理由。
+
+上游锚: ForeactLabs/OpenExecutive `scripts/pr_checks.py:205`（GATE_MARKER 豁免 marker）+ `:210-222`（GATE_WAIVER_RE/GATE_RE 定义——v1.4.0 行号刷新自旧锚 :205-215，本窗口 +4 行扩入 may/can only 字面量族）+ `:447-467`（check_one_gate，刷新自旧锚 :449-464；随 #813@2525224f 落地入 v0.7.4）; HEAD 223fd38d（2026-11-17 调研 t_feb26cee）→ e22e9b23（2026-11-22 调研 t_f2d41f09，报告 `~/.hermes/shared/research/openexec-delta-20261122/REPORT.md` §6 N2 / §7 M4）。本侧无该 CI 时用 grep 脚本或评审 checklist 对新增行扫同族模式承载（判据 3 的本地等价物）。
+
+## 判例节二：阻尼规则防饿死（抑制器自身成为失稳源）——v1.2.0 增
+
+设计任何阻尼规则（降档/限流/退避/静默窗/打断预算）时配两件强制附件：
+
+1. **豁免底线**：设 never-suppress 类（安全/urgent/漏报不可承受的流量），绕过阻尼直达。阻尼规则运行起来必然向沉默漂移，没有底线就会把最不能丢的流量也压掉。
+2. **双向审计**：审计指标同时数过 firing（过吵）与欠 firing（该报未报=漏报）。沉默侧失稳没有自发信号——被静音的对象不会投诉，必须靠显式开变量才能观测（「可观察变量限制」行）。
+
+与速查表的关系：「金·超稳定系统」行（修复机制自身失效=静默失稳）在阻尼规则上的具体化——抑制器是新的失稳源，且其失稳方向恒为沉默，故审计必须双向。
+
+## 判例节三：门可执行性四判据（出卡/等待前先问这张卡能不能被执行）——2026-11-22 增 v1.4.0
+
+> 来源：OpenExecutive 增量调研必吸收 M3，上游锚 `orchestrator/levels.py:350-377`（TURN_OWN 不可挂卡集合）、`orchestrator/take_the_lead.py:706`（_reach_addresses）、`:1383`（says 语义载荷）、`:987`（_rule_hit 理由引用触发值）；#953@7025cb7f、#936@c74829be、#947@b03d14d6、#957@db1ea17d；报告 `~/.hermes/shared/research/openexec-delta-20261122/REPORT.md` §5.2 / §7 M3（2026-11-22 调研 t_f2d41f09）。
+> 上游动机：Approve 在无人说话的 tap 上必然被拒——「能出卡」不等于「卡能被执行」。出卡前先过四判据，判据不过的门根本不该出。
+
+1. **只由说话者本人能做的步骤，永不出卡**。tap（点按钮）无人说话，批准它必然失败——上游把 keep_figure / remember_fact / answer_card 等并入 TURN_OWN 集合，held 时直接告知该回合、不产卡（上游注释原文：「a tap carries it out with nobody speaking, so an Approve card for it could only fail」）。本侧映射：只有提问者/说话者本人能做的动作（确认本人意图、以本人身份执行的操作），不出成待批卡或 kanban_block 待人决定——出了也没人能批，属死卡。
+2. **空触达不算触达**。触达谁只由 share/send 的收件参数决定；正文里出现的邮箱/地址不算——网站文案里的联系行曾把公司内部文档误判成「对外发送」。本侧映射：判「已通知/已触达」只看发送参数与送达回执，不看正文是否提到某人。
+3. **只读「能花、能签、能决定人」的语义载荷**。金额、合同、人事类规则只读载荷里真正能花钱/签字/决定人的那部分——发给团队内部的日历/任务写「$100 Starter」不触发 500 美元等待规则。本侧映射：安全/金额/权限规则的触发判定读动作的实际效力面，不读文本字面命中。
+4. **等待理由必须引用触发值**。上游把「超限的最大金额」写进等待理由原文（「it says $1,284.50, and your rule about amounts of $500 or more says to wait」）。本侧缺口实证：block 卡理由常写「需要人决定」而不引用触发值——修正为理由必须点名触发它的那个值/事件/阈值（「X=1,284.50 超过 500 阈值，规则要求等待」），让人一眼能核对该不该等。
+
+与判例节一的关系：节一管「裁决权只许一处」，本节管「这一处出的卡/等待的理由本身可执行、可核对」。四判据是出卡侧的质量门：不可执行的卡、无触发值的等待理由，都是门的假动作。
+
+## 判例节四：理由分级与回合级未检跟踪——2026-11-29 增 v1.5.0
+
+来源：OpenExecutive `orchestrator/levels.py`（#982@7c504ec1；:101、:226-273、:343-358），是唯一裁决点教义在本窗口的三件增量。
+
+1. **中间信任档只对显式白名单里的理由等待**（BALANCED_WAITS frozenset，:101）：白名单之外的理由，在中间档放行、在严格档等待。等待面从「隐式枚举」变成代码里的一张清单。
+2. **多个理由命中同一步骤，取等待面更宽的**（`stronger()`，:343-358）：处处等待的理由（陌生人、非属主、只读）大于白名单理由，大于其余。带白名单理由的步骤，不会因为同时带另一个理由而在中间档放行。
+3. **回合级「先问后读」跟踪**（mark_round／end_round，:226-273）：记录上一轮遗留的未检邮件，以及本轮步骤是否在邮件被读之前提出；end_round 每回合结束无条件调用，失败或中止的回合也收尾。
+
+本侧落点：kanban 阻塞理由常多因并存，当前没有取宽规则。`team/shared/decision-tiers.yaml` 是分层的单一事实源，按文件头的 change_rule 只能由 platform 域以提案修改——本条只记判例，不动 yaml。
 
 ## 不可迁移边界（防过度映射）
 

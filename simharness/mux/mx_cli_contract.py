@@ -152,10 +152,13 @@ def _now_iso():
     return datetime.datetime.now().astimezone().isoformat(timespec="seconds")
 
 
+# 键名按后缀判定：github_token／db_password／openai_api_key 与裸 api_key 同样脱敏，
+# 所以不设前导边界；尾部 \b 保证 tokenizer、password_hint、*_tokens 不被误伤。
+# 语义来源：SkillOpt #454=1258c363 trainer.py:345-365（name.endswith(_SECRET_SUFFIXES)）。
 _SECRET_PATTERNS = (
     (re.compile(r"\bsk-[A-Za-z0-9_-]{8,}"), "sk-***"),
     (re.compile(r"\b(Bearer)\s+[A-Za-z0-9._~+/-]{8,}=*"), r"\1 ***"),
-    (re.compile(r"\b(api[_-]?key|token|secret|password|authorization|cookie)\b"
+    (re.compile(r"(api[_-]?key|token|secret|password|authorization|cookie)\b"
                 r"([\"']?\s*[:=]\s*[\"']?)([^\s\"',}]{4,})", re.IGNORECASE), r"\1\2***"),
 )
 

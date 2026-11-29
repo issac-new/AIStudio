@@ -171,11 +171,14 @@ export function emitEvent(event) {
   process.stdout.write(`${JSON.stringify(line)}\n`)
 }
 
+// 键名按后缀判定：github_token／db_password／openai_api_key 与裸 api_key 同样脱敏，
+// 所以不设前导边界；尾部 \b 保证 tokenizer、password_hint、*_tokens 不被误伤。
+// 语义来源：SkillOpt #454=1258c363 trainer.py:345-365（name.endswith(_SECRET_SUFFIXES)）。
 const SECRET_PATTERNS = [
   [/\bsk-[A-Za-z0-9_-]{8,}/g, 'sk-***'],
   [/\b(Bearer)\s+[A-Za-z0-9._~+/-]{8,}=*/g, '$1 ***'],
   [
-    /\b(api[_-]?key|token|secret|password|authorization|cookie)\b(["']?\s*[:=]\s*["']?)([^\s"',}]{4,})/gi,
+    /(api[_-]?key|token|secret|password|authorization|cookie)\b(["']?\s*[:=]\s*["']?)([^\s"',}]{4,})/gi,
     '$1$2***',
   ],
 ]
