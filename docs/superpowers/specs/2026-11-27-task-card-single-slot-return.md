@@ -47,6 +47,10 @@
 
 台账最新版与兼容升级批（规格 2026-11-29-tech-ledger-latest-compat）推送时，槽位里仍是 `run32-plan-sync-20261126`（e9a13c1db 版本，卡片哈希 25601f97…）。这一批的时序与前几批不同：用户先令「更新台账中的组件版本到最新版」，执行会话把 6 个提交合入本地主干后汇报，用户看过汇报答复「推送，要升级，要」。按仓规第 14 条先用 `npm run clean` 复基线、`git reset --keep origin/main` 撤回本地主干上的合并，再重建工作区登记任务卡 `ledger-compat-studio-v0832-20261129`，范围取实际变更集（vendor/hermes-studio、vendor/VENDOR.md、patches、runtime/exa、docs、skills/swarm-yuan、team、custom/__tests__、两道门所在目录、注册文件目录、.swarm-yuan、RELEASE-MANIFEST、RELEASE-NOTES、README、AGENTS、scripts/offline-template），一次写全未修订（卡片哈希 36b9a167…，两道门绑定按带引号形态写全 64 位）；以 158 个推送文件本地模拟两道门都判通过。重新合入主干（合并提交 d1fefe261）后从干净工作区推送。推送后在同一分支上把另一会话在 e9a13c1db 上的登记与两处绑定按字节归还，再快进合入主干。
 
+### 归还（2026-11-29，调研卡补派与收口批）
+
+调研卡补派与增量调研收口批（规格 2026-11-29-ledger-delta-closeout）推送时，槽位里仍是 `run32-plan-sync-20261126`（e12f82557 版本，卡片哈希 25601f97…）。授权时点是用户令「一起，完成所有」（含推送授权），登记在特性分支上随合并推送（卡片哈希 50877535…，范围 team/**、docs/**、simharness/mux/**、scripts/lib/**、custom/__tests__/**、custom/qgate/**、.qgate/registers/**、.swarm-yuan/** 一次写全未修订，以 29 个变更文件模拟两道门双 PASS）；变基撞上本批（host-hotfix-port-v0235）刚合入的收据与文档索引，按并集与重新生成解掉。推送 bd154af01 成功（合并档回归 15 面 15 通过；推送前 qgate L0 门全过、推送档 5 面 5 通过）后按字节恢复本批的三份文件。同批附带事故：清理挂死的 vitest 进程池时 pkill 误伤了 release-v1022 工作树另一会话的测试进程，该会话需重跑——清理进程按路径圈定，禁用宽模式。
+
 ### 验收判据
 
 验收方式：提交前在工作树里逐项核对，命令与结果见「验证」一节。
@@ -93,6 +97,7 @@
 
 - 登记与归还（host-hotfix-port-v0235-20261129，2026-11-29）：登记范围取实际变更集（patches、runtime、team、docs、config、custom、scripts、.qgate、.swarm-yuan），中途修订一次补 `scripts/**`（订正补丁 825 坏文件头时新增的守门用例），两道门绑定命令打印的哈希（9944ce87…→e3850ae4…）；分支变基后强制推送时范围门把主干新提交算进了变更面，删除远端旧分支后重推即过；推送 52a39c25e 成功（prepush 5/5）后按字节恢复 run32-plan-sync-20261126 的三份文件（9d2f7a1da 版本，卡片哈希 25601f97…，逐文件 `cmp` 与留底一致）；两道门以归还后的三份文件加本规格为变更集在本地判通过。
 
+- 登记与归还（ledger-delta-closeout-20261129，2026-11-29）：推送 bd154af01 成功（合并档回归 15 面 15 通过，两次环境红根治后过：worktree node_modules 空壳目录、影子目录过期差异；vitest 唯一红为 8647 端口临时 server 的守卫拒绝，端口释放后单文件复跑绿）后按字节恢复 run32-plan-sync-20261126 的三份文件（e12f82557 版本，卡片哈希 25601f97…，`git diff --quiet` 零差异双证）；卡片哈希与两处绑定一并归还。
 ## 设计文档影响
 
 DESIGN_SYNC: none
