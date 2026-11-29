@@ -542,17 +542,17 @@
 {"at":"2026-11-26T03:20:40Z","spec":"docs/superpowers/specs/2026-11-26-trustworthy-rsi-fulltext.md","receipt":"93bd314ac404000b10204c596eaaa1388f3209e6","commit":"a814feea1"}
 {"at":"2026-11-26T05:23:42Z","spec":"docs/superpowers/specs/2026-11-26-trustworthy-rsi-fulltext.md","receipt":"a4ae76f7705b7d0ffb6708fbf147e12b99c5183c","commit":"9503b1f07"}
 {"at":"2026-11-26T06:20:08Z","spec":"docs/superpowers/specs/2026-11-26-trustworthy-rsi-fulltext.md","receipt":"f33eaabfcd6aa26830e280c7b57cdf4a46cd1651","commit":"eb4b36d0a"}
-{"at":"2026-11-26T07:53:56Z","spec":"docs/superpowers/specs/2026-11-26-release-v1.0.21-overlay.md","receipt":"222e054b7114becf6e43d887592225250d48000c","commit":"a6440a9e2"}
 {"at":"2026-11-26T07:53:56Z","spec":"docs/superpowers/specs/2026-11-26-full-retro-design-revision-batch.md","receipt":"9c7b12d8c55d45c2b669b5293ae0bea1316933ce","commit":"a6440a9e2"}
 {"at":"2026-11-26T07:53:56Z","spec":"docs/superpowers/specs/2026-11-26-modelscope-full-package-policy.md","receipt":"ee10bcad1405b1add9edb7afc6492aa1addfc9e2","commit":"a6440a9e2"}
+{"at":"2026-11-26T07:53:56Z","spec":"docs/superpowers/specs/2026-11-26-release-v1.0.21-overlay.md","receipt":"222e054b7114becf6e43d887592225250d48000c","commit":"a6440a9e2"}
 {"at":"2026-11-26T14:22:38Z","spec":"docs/superpowers/specs/2026-11-26-run32-plan-sync.md","receipt":"a84b7cede35c62d62d7a0b89e36f4026f13af39c","commit":"16e9155b7"}
 {"at":"2026-11-26T15:22:56Z","spec":"docs/superpowers/specs/2026-11-26-docs-manual-refresh.md","receipt":"a51fb05c45624fd832b8bc17ad7375a896540551","commit":"16e9155b7"}
 {"at":"2026-11-26T15:23:15Z","spec":"docs/superpowers/specs/2026-10-19-harness2-improvement-workbench.md","receipt":"0ea02e3cfe2cf2e6c74ab0eae44016f737f8bc5f","commit":"16e9155b7"}
 {"at":"2026-11-26T15:24:11Z","spec":"docs/DESIGN.md","receipt":"9162e67e4203a0150a4df4c9952377b5add9bb01","commit":"b666bb6fa"}
-{"at":"2026-11-26T15:24:11Z","spec":"docs/superpowers/specs/2026-10-23-swarmstudio-design-ledger.md","receipt":"61a154792546ba5437e08c7dfbd697dc50d76256","commit":"b666bb6fa"}
+{"at":"2026-11-26T15:24:11Z","spec":"docs/superpowers/specs/2026-10-05-mux-v8-fullflow-plan.md","receipt":"a58272bce2d6f81f0610d977e5c15b4776e2119b","commit":"b666bb6fa"}
 {"at":"2026-11-26T15:24:11Z","spec":"docs/superpowers/specs/2026-10-19-harness2-improvement-workbench.md","receipt":"0ea02e3cfe2cf2e6c74ab0eae44016f737f8bc5f","commit":"b666bb6fa"}
 {"at":"2026-11-26T15:24:11Z","spec":"docs/superpowers/specs/2026-10-23-rrsi-regularized-workbench.md","receipt":"4f8ded6616557c98d61e7afce43060fe1a1555bd","commit":"b666bb6fa"}
-{"at":"2026-11-26T15:24:11Z","spec":"docs/superpowers/specs/2026-10-05-mux-v8-fullflow-plan.md","receipt":"a58272bce2d6f81f0610d977e5c15b4776e2119b","commit":"b666bb6fa"}
+{"at":"2026-11-26T15:24:11Z","spec":"docs/superpowers/specs/2026-10-23-swarmstudio-design-ledger.md","receipt":"61a154792546ba5437e08c7dfbd697dc50d76256","commit":"b666bb6fa"}
 {"at":"2026-11-26T15:24:12Z","spec":"docs/superpowers/specs/2026-11-26-v1021-release-pending-batch.md","receipt":"42f4c1c9f9d9ca9c886a0c7ce6331b03f2133ad7","commit":"b666bb6fa"}
 {"at":"2026-11-26T15:47:24Z","spec":"docs/superpowers/specs/2026-11-26-palantir-self-improvement-architecture.md","receipt":"6285df1b4c71b456a6d8108535b03e32ff2e67cb","commit":"6f2c3b7ed"}
 {"at":"2026-11-26T16:03:37Z","spec":"docs/superpowers/specs/2026-11-26-palantir-self-improvement-architecture.md","receipt":"f94d478551c002a726f51ce473e57e71916a828c","commit":"49ad79a62"}
@@ -596,5 +596,6 @@
 {"at":"2026-11-28T14:02:25Z","spec":"docs/superpowers/specs/2026-11-28-vendor-upgrade-agent-v0235.md","receipt":"4b627a7ec9cb65ee23c03616c07c8945e7e8d018","commit":"63577d1fd"}
 {"at":"2026-11-29T00:42:48Z","spec":"docs/superpowers/specs/2026-11-29-tech-ledger-latest-compat.md","receipt":"d395147ff745c6fa2af58001a044c5218dfcbc92","commit":"c38251354"}
 {"at":"2026-11-29T01:46:32Z","spec":"docs/superpowers/specs/2026-11-29-tech-ledger-latest-compat.md","receipt":"1ce136c0d1b9b1a165917092941f0b19c03ef526","commit":"8d248b7fb"}
+{"at":"2026-11-29T02:21:38Z","spec":"docs/superpowers/specs/2026-11-29-host-closeout-v0235.md","receipt":"b24c1ad6cba16b0b84697da842f222d7576e85c6","commit":"c38251354"}
 {"at":"2026-11-29T02:39:12Z","spec":"docs/superpowers/specs/2026-11-29-tech-ledger-latest-compat.md","receipt":"60ccbef23770e24c56ef1a2f8346c1154bbe90e8","commit":"a737d45d5"}
 {"at":"2026-11-29T02:43:21Z","spec":"docs/superpowers/specs/2026-11-27-task-card-single-slot-return.md","receipt":"2306f9a7cc370a619d05ad59ab7e41b6e8d31da9","commit":"d1fefe261"}

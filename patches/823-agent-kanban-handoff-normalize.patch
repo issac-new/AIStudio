@@ -1,0 +1,326 @@
+# 823（2026-11-29 宿主修复回植批，规格 2026-11-29-host-hotfix-port-v0235）：完成交接三支柱归一——
+# complete_task 把别名 artifacts→artifacts_produced、decision→decisions 归一，缺键补空列表，补写项记入
+# metadata["handoff_autofilled"]；kanban_complete 说明与看板任务提示词补三支柱文案（含验收报告绑定交付版本）。
+# 来源＝宿主 hermes-cq16-handoff-{normalize,instruction,normalize-tests}.patch（2026-11-22 用户拍板的
+# 本体 v1.5）；清偿规格 2026-11-28-rulings-followup-cluster-doc 的 F2。须在 814、822 之后（kanban_db 同文件）。
+diff --git a/agent/prompt_builder.py b/agent/prompt_builder.py
+index 8422fe7..bbf9037 100644
+--- a/agent/prompt_builder.py
++++ b/agent/prompt_builder.py
+@@ -283,7 +283,10 @@ KANBAN_GUIDANCE = (
+     "paywalled source, peer output you need first), call `kanban_block(reason=\"...\")` and stop. Don't guess. The "
+     "user will unblock with context and the dispatcher will respawn you.\n"
+     "5. **Finish with the review model encoded by the task graph.** Always include the structured handoff (`summary`, "
+-    "`metadata`) on the lifecycle transition itself; never put secrets, tokens, or raw PII in these durable fields. If "
++    "`metadata`) on the lifecycle transition itself; never put secrets, tokens, or raw PII in these durable fields. "
++    "`metadata` must always carry the CompletionHandoff triple — `artifacts_produced` (list of "
++    "`{path, type, markings}` dicts), `findings`, `decisions` — and write `[]` for a pillar with nothing to report: the "
++    "keys being present is what counts, not volume. If "
+     "`kanban_show()` lists child IDs, inspect those cards with `kanban_show(task_id=...)` before choosing the terminal "
+     "action. When any pre-created review, QA, or release child depends on your task, call `kanban_complete`: your "
+     "implementation phase is done, and completion is what releases those children. Never sticky-block that parent for "
+diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
+index a2c8610..986264d 100644
+--- a/hermes_cli/kanban_db.py
++++ b/hermes_cli/kanban_db.py
+@@ -3556,6 +3556,12 @@ def complete_task(
+     metadata = _merge_completion_prose_artifacts(
+         conn, task_id, metadata, summary=summary, result=result,
+     )
++    # >>> swarm:cq16_handoff_normalize >>>
++    # 归一位于 prose 提取之后：prose 发现的 scratch 工件落在 artifacts 键，
++    # 一并映射到 canonical artifacts_produced；artifacts 键保留（scratch 工件
++    # 持久化 _persist_scratch_completion_artifacts 依赖它）。
++    metadata = _normalize_handoff_metadata(metadata)
++    # <<< swarm:cq16_handoff_normalize <<<
+     handoff_summary = summary if summary is not None else result
+     # 批二：等级满足结果随完成留痕（standard 缺省不落——零噪音）。
+     _ver_row = conn.execute("SELECT verification FROM tasks WHERE id = ?", (task_id,)).fetchone()
+@@ -3861,6 +3867,52 @@ def _merge_completion_prose_artifacts(
+     return updated
+ 
+ 
++# >>> swarm:cq16_handoff_normalize >>>
++# t_44ed058b (2026-11-22, ontology §3.2 v1.5): CompletionHandoff 三支柱归一。
++# 根因 R1：平台自身把工件写 metadata["artifacts"]（kanban_tools 的 artifacts=
++# 参数、上面的 prose 提取路径），而契约/CQ16 查 artifacts_produced——worker 照
++# 工具 schema 传参反被判不合规（45/115 张 7d done 卡被误伤）。
++# 契约（ontology §3.2 v1.5）：三键必在，值可为空列表；artifacts_produced 元素
++# 须含 path/type/markings。本函数只做「别名映射 + 空骨架」，不伪造内容；
++# 每一项系统补写都记入 metadata["handoff_autofilled"]，供 CQ16 双口径计分
++# （原生合规 vs 归一后总口径）。
++_HANDOFF_PILLARS = ("artifacts_produced", "findings", "decisions")
++_HANDOFF_ALIASES = (("artifacts", "artifacts_produced"), ("decision", "decisions"))
++
++
++def _normalize_handoff_metadata(metadata: Optional[dict]) -> dict:
++    """补齐 CompletionHandoff 三支柱：别名映射 + 缺键补空列表。
++
++    别名只在 canonical 键缺席且值非空时映射（canonical 优先，空值等价缺席）。
++    返回值是新 dict，不就地修改入参。系统补写的每一项写入
++    ``handoff_autofilled``（形如 ``artifacts->artifacts_produced`` / ``findings=[]``），
++    使「原生合规」与「机械补全后合规」可分离计分。
++    """
++    normalized = dict(metadata) if isinstance(metadata, dict) else {}
++    autofilled: list[str] = []
++    for alias, canonical in _HANDOFF_ALIASES:
++        if canonical in normalized:
++            continue
++        value = normalized.get(alias)
++        if value:
++            normalized[canonical] = value
++            autofilled.append(f"{alias}->{canonical}")
++    for key in _HANDOFF_PILLARS:
++        if key in normalized:
++            continue
++        normalized[key] = []
++        autofilled.append(f"{key}=[]")
++    if autofilled:
++        prior = normalized.get("handoff_autofilled")
++        merged = list(prior) if isinstance(prior, (list, tuple)) else []
++        for item in autofilled:
++            if item not in merged:
++                merged.append(item)
++        normalized["handoff_autofilled"] = merged
++    return normalized
++# <<< swarm:cq16_handoff_normalize <<<
++
++
+ def _persist_scratch_completion_artifacts(
+     conn: sqlite3.Connection, task_id: str, metadata: dict,
+ ) -> None:
+diff --git a/tests/hermes_cli/test_handoff_normalize.py b/tests/hermes_cli/test_handoff_normalize.py
+new file mode 100644
+index 0000000..ecb2d09
+--- /dev/null
++++ b/tests/hermes_cli/test_handoff_normalize.py
+@@ -0,0 +1,154 @@
++"""Pure-function tests for the CompletionHandoff three-pillar normalizer.
++
++Covers the alias mapping + empty-skeleton contract introduced with the
++``swarm:cq16_handoff_normalize`` marker in ``hermes_cli/kanban_db.py``.
++No database, no fixtures — only ``_normalize_handoff_metadata``.
++"""
++
++from hermes_cli.kanban_db import _HANDOFF_PILLARS, _normalize_handoff_metadata
++
++
++def test_artifacts_alias_maps_to_artifacts_produced():
++    result = _normalize_handoff_metadata({"artifacts": [{"path": "out/report.md"}]})
++    assert result["artifacts_produced"] == [{"path": "out/report.md"}]
++    assert "artifacts->artifacts_produced" in result["handoff_autofilled"]
++
++
++def test_canonical_artifacts_produced_wins_over_alias():
++    canonical = [{"path": "canonical.txt"}]
++    result = _normalize_handoff_metadata(
++        {"artifacts": [{"path": "alias.txt"}], "artifacts_produced": canonical}
++    )
++    assert result["artifacts_produced"] == canonical
++    assert "artifacts->artifacts_produced" not in result["handoff_autofilled"]
++
++
++def test_empty_artifacts_alias_is_not_mapped():
++    result = _normalize_handoff_metadata({"artifacts": []})
++    assert result["artifacts_produced"] == []
++    assert "artifacts->artifacts_produced" not in result["handoff_autofilled"]
++    assert "artifacts_produced=[]" in result["handoff_autofilled"]
++
++
++def test_singular_decision_maps_to_decisions():
++    result = _normalize_handoff_metadata({"decision": "ship the patch"})
++    assert result["decisions"] == "ship the patch"
++    assert "decision->decisions" in result["handoff_autofilled"]
++
++
++def test_missing_pillars_filled_and_recorded():
++    result = _normalize_handoff_metadata({"artifacts_produced": [{"path": "a"}]})
++    assert result["findings"] == []
++    assert result["decisions"] == []
++    assert "findings=[]" in result["handoff_autofilled"]
++    assert "decisions=[]" in result["handoff_autofilled"]
++
++
++def test_native_full_handoff_untouched():
++    metadata = {
++        "artifacts_produced": [{"path": "a", "type": "report", "markings": []}],
++        "findings": ["f1"],
++        "decisions": ["d1"],
++    }
++    result = _normalize_handoff_metadata(dict(metadata))
++    assert result == metadata
++    assert "handoff_autofilled" not in result
++
++
++def test_none_input_returns_three_empty_pillars():
++    result = _normalize_handoff_metadata(None)
++    assert result["artifacts_produced"] == []
++    assert result["findings"] == []
++    assert result["decisions"] == []
++    assert set(result) == {
++        "artifacts_produced",
++        "findings",
++        "decisions",
++        "handoff_autofilled",
++    }
++
++
++def test_existing_autofilled_merged_without_duplicates():
++    result = _normalize_handoff_metadata(
++        {
++            "artifacts": ["x"],
++            "handoff_autofilled": ["artifacts->artifacts_produced", "legacy-entry"],
++        }
++    )
++    filled = result["handoff_autofilled"]
++    assert filled.count("artifacts->artifacts_produced") == 1
++    assert "legacy-entry" in filled
++    assert filled == [
++        "artifacts->artifacts_produced",
++        "legacy-entry",
++        "findings=[]",
++        "decisions=[]",
++    ]
++
++
++def test_input_dict_not_mutated():
++    original = {"artifacts": ["x"]}
++    _normalize_handoff_metadata(original)
++    assert original == {"artifacts": ["x"]}
++    assert "artifacts_produced" not in original
++    assert "handoff_autofilled" not in original
++
++
++def test_dict_shaped_findings_preserved():
++    result = _normalize_handoff_metadata(
++        {"artifacts_produced": [], "findings": {"summary": "ok"}, "decisions": []}
++    )
++    assert result["findings"] == {"summary": "ok"}
++    assert isinstance(result["findings"], dict)
++    assert "handoff_autofilled" not in result
++
++
++def test_handoff_pillars_match_contract():
++    assert isinstance(_HANDOFF_PILLARS, tuple)
++    assert len(_HANDOFF_PILLARS) == 3
++    assert _HANDOFF_PILLARS == ("artifacts_produced", "findings", "decisions")
++
++
++def test_complete_task_wires_normalizer_into_run_metadata(tmp_path):
++    """端到端走查（t_44ed058b AC-3）：别名键进 → closing run 上出现 canonical 三支柱。
++
++    这条测试就是「一次真实 kanban_complete 走查」的可复跑版本：走
++    ``hermes_cli.kanban_db.complete_task`` 真内核路径（工具/CLI/面板共用），
++    用一次性临时库，不触碰任何共享板。
++    """
++    import json
++
++    from hermes_cli import kanban_db as kdb
++    from hermes_cli import kanban_db_connect as kbc
++
++    conn = kbc.connect(tmp_path / "kanban.db")
++    try:
++        task_id = kdb.create_task(
++            conn,
++            title="CQ16 drill",
++            assignee="drill-worker",
++            workspace_kind="dir",
++            workspace_path=str(tmp_path),
++            initial_status="blocked",
++        )
++        ok = kdb.complete_task(
++            conn,
++            task_id,
++            summary="drill completion",
++            metadata={"artifacts": ["/tmp/drill.txt"], "decision": "ship it", "tests_run": 3},
++        )
++        assert ok is True
++        row = conn.execute(
++            "SELECT metadata FROM task_runs WHERE task_id = ? ORDER BY id DESC LIMIT 1",
++            (task_id,),
++        ).fetchone()
++        md = json.loads(row[0])
++        assert md["artifacts_produced"] == ["/tmp/drill.txt"]
++        assert md["decisions"] == "ship it"
++        assert md["findings"] == []
++        # 原键保留：scratch 工件持久化（_persist_scratch_completion_artifacts）依赖它
++        assert md["artifacts"] == ["/tmp/drill.txt"]
++        assert "artifacts->artifacts_produced" in md["handoff_autofilled"]
++        assert "findings=[]" in md["handoff_autofilled"]
++    finally:
++        conn.close()
+diff --git a/tests/tools/test_kanban_tools.py b/tests/tools/test_kanban_tools.py
+index c3cf4f6..1c4ad78 100644
+--- a/tests/tools/test_kanban_tools.py
++++ b/tests/tools/test_kanban_tools.py
+@@ -192,7 +192,12 @@ def test_complete_happy_path(worker_env):
+         run = kb.latest_run(conn, worker_env)
+         assert run.outcome == "completed"
+         assert run.summary == "got the thing done"
+-        assert run.metadata == {"files": 2}
++        # t_44ed058b: complete_task 恒补 CompletionHandoff 三支柱（值可为空列表），
++        # 系统补写记入 handoff_autofilled —— 调用方原有键原样保留。
++        assert run.metadata["files"] == 2
++        for pillar in ("artifacts_produced", "findings", "decisions"):
++            assert pillar in run.metadata
++        assert "handoff_autofilled" in run.metadata
+     finally:
+         conn.close()
+ 
+@@ -901,7 +906,10 @@ def test_worker_lifecycle_through_tools(worker_env):
+         assert parent.current_run_id is None
+         run = kb.latest_run(conn, worker_env)
+         assert run.outcome == "completed"
+-        assert run.metadata == {"child_task": child_out["task_id"]}
++        # t_44ed058b: 三支柱恒在（值可空），调用方键原样保留。
++        assert run.metadata["child_task"] == child_out["task_id"]
++        for pillar in ("artifacts_produced", "findings", "decisions"):
++            assert pillar in run.metadata
+         # Child is todo (parent just finished, but recompute_ready may
+         # have promoted it — complete_task runs recompute internally).
+         child = kb.get_task(conn, child_out["task_id"])
+diff --git a/tools/kanban_tools_schemas.py b/tools/kanban_tools_schemas.py
+index f3c5818..5b34421 100644
+--- a/tools/kanban_tools_schemas.py
++++ b/tools/kanban_tools_schemas.py
+@@ -93,8 +93,12 @@ KANBAN_COMPLETE_SCHEMA = _schema(
+     (
+         "Mark your current task done with a structured handoff for others. Prefer ``summary`` for a "
+         "human-readable 1-3 sentence description of what you did; put "
+-        "machine-readable facts in ``metadata`` (changed_files, "
+-        "tests_run, decisions, findings, etc). At least one of "
++        "machine-readable facts in ``metadata`` — it must always carry the "
++        "CompletionHandoff triple ``artifacts_produced`` (list of "
++        "{path, type, markings} dicts), ``findings`` and ``decisions``, "
++        "writing ``[]`` for any pillar with nothing to report (keys present "
++        "is what counts, not volume; ``ontology_version`` is optional). "
++        "At least one of "
+         "``summary`` or ``result`` is required. If you created new "
+         "tasks via ``kanban_create`` during this run, list their ids "
+         "in ``created_cards`` — the kernel verifies them so phantom "
+@@ -122,8 +126,23 @@ KANBAN_COMPLETE_SCHEMA = _schema(
+         "metadata": _prop("object", (
+                 "Free-form dict of structured facts about this "
+                 "attempt — {\"changed_files\": [...], \"tests_run\": 12, "
+-                "\"findings\": [...]}. Surfaced to downstream "
+-                "workers alongside ``summary``."
++                "\"findings\": [...]}. Must always include the CompletionHandoff "
++                "triple ``artifacts_produced`` (list of {path, type, markings}), "
++                "``findings`` and ``decisions`` — ``[]`` when a pillar has "
++                "nothing to report. Surfaced to downstream "
++                "workers alongside ``summary``. When the card has "
++                "verification=independent, this object MUST also carry "
++                "``acceptance_report``: {version:1, reviewer, reviewerKind:"
++                "agent|human, reviewRequestedEventId (optional), verdict:"
++                "pass|changes_requested, summary, checks:[{id:'AC-1', result:"
++                "'pass|fail|na', evidence:'command/output/path', note:'required "
++                "for fail/na'}]}. One check per contract AC; the reviewer must "
++                "differ from the implementer recorded on review_requested; "
++                "completion only accepts verdict=pass (use kanban_request_changes "
++                "to reject). When the card has an active delivery version, the "
++                "report MUST also carry ``deliveryVersionId`` and "
++                "``artifactChecksum`` exactly as shown in the rejection message; "
++                "the kernel binds the report to that immutable delivery snapshot."
+         )),
+         "result": _prop("string", (
+                 "Short result log line (legacy field, maps to "

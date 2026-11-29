@@ -1,0 +1,123 @@
+# 825（2026-11-29 宿主修复回植批，规格 2026-11-29-host-hotfix-port-v0235，沿 813 并卷先例）：两处宿主热修——
+# kanban_tools 人工审批存储改用 get_default_hermes_root()（看板跨 profile 共享，审批同源一份）；派单健康面新增
+# waiting_decisions，等人决策的拍不计入卡死。来源＝宿主 hermes-kanban-consolidated.patch 与
+# hermes-legacy-residue-20261121.patch。
+diff --git a/gateway/kanban_watchers_dispatcher.py b/gateway/kanban_watchers_dispatcher.py
+index 0c8e57d..09430c4 100644
+--- a/gateway/kanban_watchers_dispatcher.py
++++ b/gateway/kanban_watchers_dispatcher.py
+@@ -216,7 +216,11 @@ class _KanbanDispatcher:
+     def tick_once(self) -> list[tuple[str, Optional[object]]]:
+         """Run one dispatch_once per board. Returns (slug, result) pairs."""
+         results = [(slug, self.tick_once_for_board(slug)) for slug in self._board_slugs()]
+-        _record_tick(_log_spawn_results(results))
++        waiting_decisions = sum(
++            len(getattr(res, "needs_decision", ()) or ())
++            for _slug, res in results if res is not None
++        )
++        _record_tick(_log_spawn_results(results), waiting_decisions=waiting_decisions)
+         return results
+ 
+     def ready_nonempty(self) -> bool:
+@@ -557,15 +561,18 @@ def _refusal_hint(kb: Any, settings: _DispatcherSettings, results: Optional[list
+ # 数据面开展。消费方：cluster-inspector/哨兵/studio 运行中心（import 本模块调
+ # dispatcher_health_snapshot()）；报警阈值 env DISPATCHER_STALL_ALARM_TICKS（缺省
+ # 60 拍）。根因未明前不自动重排队列（识别不干预），只报警留痕。
+-_HEALTH = {"last_spawn_ts": 0.0, "stall_ticks": 0, "last_tick_ts": 0.0, "total_ticks": 0}
++_HEALTH = {"last_spawn_ts": 0.0, "stall_ticks": 0, "last_tick_ts": 0.0, "total_ticks": 0, "waiting_decisions": 0}
+ 
+ 
+-def _record_tick(any_spawned: bool) -> None:
++def _record_tick(any_spawned: bool, *, waiting_decisions: int = 0) -> None:
++    """Record progress separately from work intentionally waiting on HumanGate."""
+     now = time.time()
+     _HEALTH["last_tick_ts"] = now
+     _HEALTH["total_ticks"] += 1
++    _HEALTH["waiting_decisions"] = waiting_decisions
+     if any_spawned:
+         _HEALTH["last_spawn_ts"] = now
++    if any_spawned or waiting_decisions:
+         _HEALTH["stall_ticks"] = 0
+     else:
+         _HEALTH["stall_ticks"] += 1
+@@ -608,5 +615,6 @@ def dispatcher_health_snapshot() -> dict:
+         "ready_nonempty": bool(boards_with_ready),
+         "seconds_since_last_spawn": round(now - last, 1) if last else None,
+         "stall_ticks": _HEALTH["stall_ticks"],
++        "waiting_decisions": _HEALTH["waiting_decisions"],
+         "total_ticks": _HEALTH["total_ticks"],
+     }
+diff --git a/\1 b/\2
+new file mode 100644
+index 0000000..f97f023
+--- /dev/null
++++ b/tests/gateway/test_dispatcher_health_decision.py
+@@ -0,0 +1,32 @@
++"""HumanGate waits are visible, but are not dispatcher stalls."""
++
++from gateway import kanban_watchers_dispatcher as health
++
++
++def setup_function():
++    health._HEALTH.update(last_spawn_ts=0.0, stall_ticks=0, last_tick_ts=0.0, total_ticks=0)
++
++
++def test_waiting_for_human_decision_is_not_a_stall():
++    health._HEALTH["stall_ticks"] = 17
++    health._record_tick(False, waiting_decisions=5)
++
++    assert health._HEALTH["stall_ticks"] == 0
++    assert health._HEALTH["waiting_decisions"] == 5
++    assert health._HEALTH["last_spawn_ts"] == 0.0
++
++
++def test_zero_spawn_without_decision_wait_still_counts_as_stall():
++    health._record_tick(False, waiting_decisions=0)
++
++    assert health._HEALTH["stall_ticks"] == 1
++    assert health._HEALTH["waiting_decisions"] == 0
++
++
++def test_real_spawn_resets_stall_and_clears_decision_wait():
++    health._HEALTH.update(stall_ticks=9, waiting_decisions=4)
++    health._record_tick(True, waiting_decisions=0)
++
++    assert health._HEALTH["stall_ticks"] == 0
++    assert health._HEALTH["waiting_decisions"] == 0
++    assert health._HEALTH["last_spawn_ts"] > 0
+diff --git a/tests/tools/test_kanban_tools.py b/tests/tools/test_kanban_tools.py
+index f5e3f0d..de95c38 100644
+--- a/tests/tools/test_kanban_tools.py
++++ b/tests/tools/test_kanban_tools.py
+@@ -1530,3 +1530,12 @@ class TestDefaultTaskId:
+         assert kt._default_task_id("") == worker_env
+         assert kt._default_task_id("   ") == worker_env
+         assert kt._default_task_id(None) == worker_env
++
++
++def test_human_gate_store_is_shared_across_profile_homes(tmp_path, monkeypatch):
++    """Shared boards must not split one approval decision across profile stores."""
++    from tools.kanban_tools import human_gate_store_path
++
++    monkeypatch.delenv("HUMAN_GATE_STORE", raising=False)
++    monkeypatch.setenv("HERMES_HOME", str(tmp_path / "profiles" / "orchestrator"))
++    assert human_gate_store_path() == tmp_path / "approvals" / "human-gate.json"
+diff --git a/tools/kanban_tools.py b/tools/kanban_tools.py
+index e8201f4..19932a9 100644
+--- a/tools/kanban_tools.py
++++ b/tools/kanban_tools.py
+@@ -46,9 +46,12 @@ def human_gate_store_path() -> Path:
+     override = os.environ.get("HUMAN_GATE_STORE", "").strip()
+     if override:
+         return Path(override).expanduser().resolve()
+-    from hermes_constants import get_hermes_home
++    from hermes_constants import get_default_hermes_root
+ 
+-    return get_hermes_home() / "approvals" / "human-gate.json"
++    # Boards are shared across profiles, so their approvals share one authority too.
++    # A profile-local store makes the same valid grant alternately visible and invisible
++    # as the dispatcher changes profile scope.
++    return get_default_hermes_root() / "approvals" / "human-gate.json"
+ 
+ 
+ def _task_value(task: Any, key: str, default: Any = None) -> Any:
