@@ -91,6 +91,8 @@
 - 登记与归还（vendor-upgrade-agent-v0235-20261128，2026-11-28）：登记范围取实际变更集（vendor/hermes-agent 换血＋patches/runtime/team/docs/custom/scripts/simharness/AGENTS/README/RELEASE-MANIFEST/VENDOR.md），一次写全未修订（卡片哈希 6c14242a…，两道门哈希同步时首版正则漏配带引号形态致绑定未生效，amend 并入后推送）；推送 ce8fed344 成功（prepush 5/5；main 本地含他会话在先 docs 提交 244719e6f 顺带推送，合并树与分支零差异）后按字节恢复 run32-plan-sync-20261126 的三份文件（5294f4315 版本=e9a13c1db 按字节，卡片哈希 25601f97…，逐文件 cmp 与留底一致）；两道门以归还后的三份文件加本规格为变更集在本地判通过。
 - 登记与归还（ledger-compat-studio-v0832-20261129，2026-11-29）：授权时点是用户看过汇报答复「推送，要升级，要」之后，此前 6 个提交已合入本地主干——先 clean 复基线、`git reset --keep origin/main` 撤回合并，再登记（卡片哈希 36b9a167…，范围一次写全未修订，以 158 个推送文件模拟两道门通过）；推送 d1fefe261 成功（推送前 qgate L0 门全过，回归矩阵推送前档 6 个面 6 通过）后按字节恢复 run32-plan-sync-20261126 的三份文件（c38251354 版本与 e9a13c1db 版本逐字节相同，卡片哈希 25601f97…，逐文件 `cmp` 一致）；两道门以归还后的三份文件加本规格为变更集在本地判通过。
 
+- 登记与归还（host-hotfix-port-v0235-20261129，2026-11-29）：登记范围取实际变更集（patches、runtime、team、docs、config、custom、scripts、.qgate、.swarm-yuan），中途修订一次补 `scripts/**`（订正补丁 825 坏文件头时新增的守门用例），两道门绑定命令打印的哈希（9944ce87…→e3850ae4…）；分支变基后强制推送时范围门把主干新提交算进了变更面，删除远端旧分支后重推即过；推送 52a39c25e 成功（prepush 5/5）后按字节恢复 run32-plan-sync-20261126 的三份文件（9d2f7a1da 版本，卡片哈希 25601f97…，逐文件 `cmp` 与留底一致）；两道门以归还后的三份文件加本规格为变更集在本地判通过。
+
 ## 设计文档影响
 
 DESIGN_SYNC: none
