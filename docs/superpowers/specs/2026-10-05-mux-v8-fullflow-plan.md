@@ -95,7 +95,7 @@ AIStudio 是一个让 AI 像一家软件公司一样干活的桌面工作台。�
 > - 术语：产品面与推演域术语以总述词表为单一事实源。
 > - 文风验收线：正文散文长句清零（保留主句+必要参数括注形态），表格枚举与冻结面步条为公文合法保留形态。
 
-> **运行基面（2026-11-26 状态同步；模型车道线 2026-11-28 补）**：推演执行基线随仓内 vendor 基线进位至 hermes-agent v0.23.4（提交 8fc0374447）／hermes-studio v0.8.30／zcode 4.0.0／整体包 v1.0.21-overlay（数字总账 §C 同日核对）。宿主 `~/.hermes/hermes-agent` 基线已到 v0.23.4 但覆盖层 31 件滞后于仓内模板（H-1，spec `2026-11-25-manual-sync-host-v0234`，待用户裁决）——推演快照供给不受其影响：`HERMES_AGENT_SRC_PRISTINE=1` 时 mx-setup 从本仓基线导出纯净树再打补丁（§5.17 第 2 条），宿主源在 H-1 解决前不作 run32 供给源。SIM 实体环境维持 2026-11-18 归档轮拆除态；重建入口 `mux/mx-setup.sh`（agent 供给部署与 config 幂等盖章自带），run32 开跑前按本批条款重建。模型车道：cc-switch hermes 车道故障转移队列终态 CGLM 主／xglm 死钥待换／SGLM fallback（§5.18 第 2 条；mx-setup 4f 供给我检）。本文以下条款为重建后运行规则，不因拆除失效。
+> **运行基面（2026-11-30 状态同步）**：推演执行基线随仓内 vendor 基线进位至 hermes-agent v0.23.5／hermes-studio v0.8.32／zcode 4.0.0（v0.23.5 换血批 2026-11-29 完成，五坑实录见换血记忆；此前 v0.23.4/v0.8.30/整体包 v1.0.21-overlay 基面为 run32 首段运行态）。宿主 `~/.hermes/hermes-agent` 基线已到 v0.23.4 但覆盖层 31 件滞后于仓内模板（H-1，spec `2026-11-25-manual-sync-host-v0234`，待用户裁决）——推演快照供给不受其影响：`HERMES_AGENT_SRC_PRISTINE=1` 时 mx-setup 从本仓基线导出纯净树再打补丁（§5.17 第 2 条），宿主源在 H-1 解决前不作 run32 供给源。SIM 实体环境维持 2026-11-18 归档轮拆除态；重建入口 `mux/mx-setup.sh`（agent 供给部署与 config 幂等盖章自带），run32 开跑前按本批条款重建。模型车道：cc-switch hermes 车道故障转移队列终态 CGLM 主／xglm 死钥待换／SGLM fallback（§5.18 第 2 条；mx-setup 4f 供给我检）。**Matrix 通道锚五件套铁律（2026-11-29 凌晨定谳，§5.19 第 1 条）**：pm 代际环境重建后必须 uv 全量注入 matrix 锚五件再起网关。SIM_ROOT 已外移 NVMe（符号链接保路径，写入面转 NVMe）。本文以下条款为重建后运行规则，不因拆除失效。
 ## 一、方案目标
 
 > **本部分导读**：回答「为什么考、考什么、考不过的边界在哪」。先立三条总原则（§1.1），说明执行形态的终态方向（§1.1.1）与环境纪律（§1.1.2）。然后是要验证的三条假设（§1.2）、做完后应具备的能力清单（§1.3）、明确不考的内容（§1.4）与产品愿景双态声明（§1.5）。
@@ -3053,3 +3053,13 @@ run31 终局后八天（2026-11-18~26）共 88 份规格入库，hermes-agent �
 2. **模型车道队列成员资格与自检**：cc-switch 车道路由以故障转移队列为准（`providers.in_failover_queue=1`），仅建行不入队＝通道永不路由（11-27 恢复缺口实录，第七轮 a1 整试零成功 LLM 调用根因之一）。恢复/新增通道 checklist：写行含队列位＋`sort_index`＋`wal_checkpoint(TRUNCATE)`；生效判据＝`provider_health` 冒出该行且 `last_success_at` 刷新（代理热加载免重启）。车道终态（2026-11-28）：CGLM 主／xglm 死钥（cbac1062 双面 401，hermes 与 codex 两行同换待用户签发）／SGLM fallback（429 反复）。供给自检固化 mx-setup 4f（队列为空或无一健康即告警，不阻断）。
 3. **值守环实现模式**：值守优先 Bash 后台 until 环（120s 轮询；结果落盘/断摆即退，宿主通知唤醒值守会话）。Cron 巡检环两条实测限制：任务会话内不可再建定时任务（平台限制，CronCreate 拒绝）；长会话存在 compulsive 列表读取循环风险（同会话两次实证，17+ 连环同型调用）。Cron 仅限新会话创建，且 prompt 必须带自停条件（结果落盘即 CronPauseSelf）。
 4. **评审窗口预算总则**：评审/人闸类等待窗默认值按「夜间真评审实测耗时×3」校准，G2 为首处；run32 复盘对 G5 HumanGate（900s）、UAT 条件窗（900s）做同型核对，实测不足即随批修默认值。
+
+
+### 5.19 run32 中断复盘与供给固件条款（2026-11-30 立；run32 续跑起生效）
+
+run32 首段（2026-11-28 23:14 启动）遭遇模型车道双层故障与 SIM_ROOT 外移次生效应，03:46 通道复活后推进至系分复核段；11-29 用户停服令中断。续跑前吸收为四条（挂账 N32-11/12/13，spec 随本批）：
+
+1. **Matrix 锚五件套供给铁律**：pm extras 的 matrix 锚=五件（mautrix/asyncpg/aiosqlite/markdown/aiohttp_socks，`pm/extras.py` ANCHORS），任一缺席即平台门拒载全部 profile 适配器；网关 per-profile adopt 环境固定于启动时刻、import 失败不自愈——**mx-up 重建 pm 环境后必须 uv 全量注入五件再起网关**；活体判据用 `connected_platforms` 数与 `profiles/*/logs/gateway.log` inbound 增量（reconcile 行只证进程活）。
+2. **run32 断点语义**：state.env 已至 `g2_anchor_ts`＋`security_review_done=1`＋`g2_arch_fail_logged=1`（系分复核过、G2 安全 FAIL 在案待改判路径）——续跑 START_STEP 自动断点定位，不重放 smoke/register。
+3. **值守水位与盘判据**：值守环 df<4G 硬出口已实装；巡检四件套补「外置盘挂载态」项（NVMe 掉线 60 分钟 fsck 窗内 SIM 全停，8802 半死进程须按 pidfile 语义 SIGKILL——11-29 实录）。
+4. **N32-8/9（G2 判词入房断链与复审通知断链两项治理缺口）不在续跑前修**：两断点属治理服务行为面，改动需独立审查；run32 续跑按现有 fail-closed 语义执行（G2 若再遇安全 FAIL→复审改判窗，值守如实记证入复盘批）。
