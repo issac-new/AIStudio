@@ -51,6 +51,10 @@
 
 调研卡补派与增量调研收口批（规格 2026-11-29-ledger-delta-closeout）推送时，槽位里仍是 `run32-plan-sync-20261126`（e12f82557 版本，卡片哈希 25601f97…）。授权时点是用户令「一起，完成所有」（含推送授权），登记在特性分支上随合并推送（卡片哈希 50877535…，范围 team/**、docs/**、simharness/mux/**、scripts/lib/**、custom/__tests__/**、custom/qgate/**、.qgate/registers/**、.swarm-yuan/** 一次写全未修订，以 29 个变更文件模拟两道门双 PASS）；变基撞上本批（host-hotfix-port-v0235）刚合入的收据与文档索引，按并集与重新生成解掉。推送 bd154af01 成功（合并档回归 15 面 15 通过；推送前 qgate L0 门全过、推送档 5 面 5 通过）后按字节恢复本批的三份文件。同批附带事故：清理挂死的 vitest 进程池时 pkill 误伤了 release-v1022 工作树另一会话的测试进程，该会话需重跑——清理进程按路径圈定，禁用宽模式。
 
+### 归还（2026-11-29，按建议完成三项后续批）
+
+按建议完成三项后续批（规格 2026-11-29-arl-s3-deepinfer-landing）推送时，槽位里仍是 `run32-plan-sync-20261126`（a43ca3abb 版本，卡片哈希 25601f97…）。授权时点是用户答复「推送」。在特性分支上登记 `arl-s3-deepinfer-landing-20261129`（卡片哈希 614d7023…，范围 team/**、docs/**、.qgate/registers/**、custom/qgate/**、.swarm-yuan/** 一次写全未修订，以 13 个变更文件模拟两道门双 PASS）；推送 fabab9cd2 成功（合并档回归 15 面 15 通过；推送前 qgate L0 门全过、回归矩阵推送前档 5 面 5 通过）后按字节恢复本批的三份文件。推送时主检出里有维护角色（platform-ontology-curator，执行提案卡 t_24608696）未提交的 `team/shared/decision-tiers.yaml` 改动：本批的合并与推送不触及该文件，推送从本批工作区发出，没有携带他人改动。
+
 ### 验收判据
 
 验收方式：提交前在工作树里逐项核对，命令与结果见「验证」一节。
@@ -98,6 +102,7 @@
 - 登记与归还（host-hotfix-port-v0235-20261129，2026-11-29）：登记范围取实际变更集（patches、runtime、team、docs、config、custom、scripts、.qgate、.swarm-yuan），中途修订一次补 `scripts/**`（订正补丁 825 坏文件头时新增的守门用例），两道门绑定命令打印的哈希（9944ce87…→e3850ae4…）；分支变基后强制推送时范围门把主干新提交算进了变更面，删除远端旧分支后重推即过；推送 52a39c25e 成功（prepush 5/5）后按字节恢复 run32-plan-sync-20261126 的三份文件（9d2f7a1da 版本，卡片哈希 25601f97…，逐文件 `cmp` 与留底一致）；两道门以归还后的三份文件加本规格为变更集在本地判通过。
 
 - 登记与归还（ledger-delta-closeout-20261129，2026-11-29）：推送 bd154af01 成功（合并档回归 15 面 15 通过，两次环境红根治后过：worktree node_modules 空壳目录、影子目录过期差异；vitest 唯一红为 8647 端口临时 server 的守卫拒绝，端口释放后单文件复跑绿）后按字节恢复 run32-plan-sync-20261126 的三份文件（e12f82557 版本，卡片哈希 25601f97…，`git diff --quiet` 零差异双证）；卡片哈希与两处绑定一并归还。
+- 登记与归还（arl-s3-deepinfer-landing-20261129，2026-11-29）：推送 fabab9cd2 成功（合并档回归 15 面 15 通过；推送前 qgate L0 门全过、推送档 5 面 5 通过）后按字节恢复 run32-plan-sync-20261126 的三份文件（a43ca3abb 版本，卡片哈希 25601f97…，`git diff --quiet` 零差异）；卡片哈希与两处绑定一并归还。
 ## 设计文档影响
 
 DESIGN_SYNC: none
