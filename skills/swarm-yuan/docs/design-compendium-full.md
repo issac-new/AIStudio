@@ -3504,28 +3504,28 @@ Claude Code / Codex / Cursor / Windsurf / OpenCode / Gemini CLI / Kimi——自�
 <!-- >>> registry:runtimes >>> (generated from assets/registry/runtimes.tsv; do not edit) -->
 | 名称 | 仓库 | 许可证 | 当前基线 | 接入 | 证据 | 机器标记 |
 |---|---|---|---|---|---|---|
-| graphify | Graphify-Labs/graphify | Apache-2.0 | v0.9.105 | deep | M1 | baseline_status=synced |
+| graphify | Graphify-Labs/graphify | Apache-2.0 | v0.9.123 | deep | M1 | baseline_status=synced |
 | GitNexus | abhigyanpatwari/GitNexus | PolyForm Noncommercial 1.0.0 | npm 1.6.12 | deep | M1 | baseline_status=license-risk |
-| claude-mem | thedotmack/claude-mem | Apache-2.0 | v16.0.1 | deep | M1 | baseline_status=watch |
-| ocr | alibaba/open-code-review | Apache-2.0 | v1.13.13 | deep | M1 | baseline_status=synced |
-| openspec | Fission-AI/OpenSpec | MIT | v2.1.0 | cli | M1 | baseline_status=synced |
-| comet | rpamis/comet | MIT | 0.5.5 | cli | M1 | baseline_status=synced |
-| gsd-core | open-gsd/gsd-core | MIT | v1.22.0 | cli | M1 | baseline_status=synced |
-| codex-security | openai/codex-security | Apache-2.0 | npm-v0.10.1 | cli | M1 | baseline_status=synced |
+| claude-mem | thedotmack/claude-mem | Apache-2.0 | v17.0.2 | deep | M1 | baseline_status=watch |
+| ocr | alibaba/open-code-review | Apache-2.0 | v1.14.4 | deep | M1 | baseline_status=synced |
+| openspec | Fission-AI/OpenSpec | MIT | v2.2.0 | cli | M1 | baseline_status=synced |
+| comet | rpamis/comet | MIT | 0.5.7 | cli | M1 | baseline_status=synced |
+| gsd-core | open-gsd/gsd-core | MIT | v1.23.0 | cli | M1 | baseline_status=synced |
+| codex-security | openai/codex-security | Apache-2.0 | npm-v0.11.0 | cli | M1 | baseline_status=synced |
 | mattpocock-skills | mattpocock/skills | MIT | v1.3.2 | cli | M1 | baseline_status=synced |
-| diagram-design | cathrynlavery/diagram-design | MIT | v2.6.148 | cli | M1 | baseline_status=synced |
+| diagram-design | cathrynlavery/diagram-design | MIT | v2.6.181 | cli | M1 | baseline_status=synced |
 | superpowers | obra/superpowers | MIT | v7.0.2 | method | M1 | baseline_status=synced |
-| gstack | garrytan/gstack | MIT | v1.98.0.0 tip 350d4196 | method | M1 | baseline_status=synced |
-| ruflo | ruvnet/ruflo | MIT | v3.78.0 | method | M1 | baseline_status=synced |
+| gstack | garrytan/gstack | MIT | v1.104.2.0 tip a299100e | method | M1 | baseline_status=synced |
+| ruflo | ruvnet/ruflo | MIT | v3.80.12 | method | M1 | baseline_status=synced |
 | ECC | affaan-m/ECC | MIT | v2.2.3 | method | M1 | baseline_status=synced |
-| impeccable | pbakaus/impeccable | Apache-2.0 | cli-v4.8.1 | method | M1 | baseline_status=synced |
+| impeccable | pbakaus/impeccable | Apache-2.0 | cli-v4.12.0 | method | M1 | baseline_status=synced |
 | dsh | deepseek-ai/deepseek-harness | MIT | dsh-v0.2.2-rc.5 | source | M0 | baseline_status=synced |
 | pua | tanweai/pua | MIT | v3.5.1 | source | M0 | baseline_status=synced |
-| semantica | semantica-agi/semantica | MIT | main 39cf7216 | source | M0 | baseline_status=synced |
-| pi | earendil-works/pi | MIT | v1.5.2 | source | M0 | baseline_status=synced |
+| semantica | semantica-agi/semantica | MIT | main a71639c3 | source | M0 | baseline_status=synced |
+| pi | earendil-works/pi | MIT | v1.7.0 | source | M0 | baseline_status=synced |
 | codegraph | colbymchenry/codegraph | MIT | 未定 | none | M0 | baseline_status=watch |
-| claude-code | anthropics/claude-code | 专有（Anthropic Commercial Terms） | v2.1.328 | host | M3 | baseline_status=synced |
-| codex-cli | openai/codex | Apache-2.0 | rust-v0.170.0 | host | M3 | baseline_status=synced |
+| claude-code | anthropics/claude-code | 专有（Anthropic Commercial Terms） | v2.1.332 | host | M3 | baseline_status=synced |
+| codex-cli | openai/codex | Apache-2.0 | rust-v0.172.0 | host | M3 | baseline_status=synced |
 <!-- <<< registry:runtimes <<< -->
 
 列口径：`接入` = deep / cli / method / source / none / host；`证据` = M0–M4 五级记分；`机器标记` 供 `check_upstream_baseline` 与自检漂移检测消费。当前基线为最近一次核验后钉定的引用版本；tag 与 tip 的差异、逐版本变更说明一律进变更记录。
@@ -4212,8 +4212,8 @@ FACT_RUNTIMES_DEEP=4          # 深度接线（GitNexus/graphify/claude-mem/ocr�
 FACT_RUNTIMES_CLI=6           # CLI 接线（OpenSpec/comet/gsd-core/codex-security/mattpocock-skills/diagram-design——后两项为仓内物化型，非 command -v 型）
 FACT_RUNTIMES_METHOD=5        # 方法论引用（superpowers/gstack/ECC/Ruflo/impeccable）
 FACT_MATTPPOCOCK_SKILLS=27    # mattpocock 物化技能数（runtime/mattpocock-skills/：engineering 20 + productivity 7；self-check 对账上游刷新漂移）
-FACT_DIAGRAM_DESIGN_VERSION=2.6.148  # diagram-design 物化基线（runtime/diagram-design/MANIFEST.md；R124 刷新同步，R140 零差异升锚，R141 mermaid digest 刷新，R143 全量物化刷新，R144 物化刷新 12 提交——arc-diagram 三示例/references×5/scripts×2）
-FACT_DIAGRAM_DESIGN_TYPES=45  # 上游图表类型数（SKILL.md §3 选择表；描述词与类型表同步由上游 verify-docs-sync 守）
+FACT_DIAGRAM_DESIGN_VERSION=2.6.181  # diagram-design 物化基线（runtime/diagram-design/MANIFEST.md；R124 刷新同步，R140 零差异升锚，R141 mermaid digest 刷新，R143 全量物化刷新，R144 物化刷新 12 提交——arc-diagram 三示例/references×5/scripts×2，R151 物化刷新 49 文件——新增类型参考七档/import-plantuml/脚本三件/示例 21 件）
+FACT_DIAGRAM_DESIGN_TYPES=52  # 上游图表类型数（SKILL.md §3 选择表；描述词与类型表同步由上游 verify-docs-sync 守）
 
 # ===== 领域知识 =====
 FACT_DOMAINS=32               # 32 个领域（domain-knowledge.md）
@@ -4440,7 +4440,7 @@ unset _facts_dir
 | code-graph-tools | GitNexus/graphify/codegraph 调研（A） | 生成流程 Step 3 图谱优先【生成器侧】 | 图谱工具选型（目标技能不随之分发：选型是生成期决策） |
 | togaf-metamodel-methodology | TOGAF BDAT（B） | §D.0.6 四层视角 | 架构类变更探查 |
 | frontend-design-methodology | pbakaus/impeccable（B） | 生成流程 Step 7 + 开发工作流 ⑤ 前端 | 前端设计任务 |
-| diagram-production-methodology | cathrynlavery/diagram-design v2.6.148（A，MIT；版本真值=runtime/diagram-design/MANIFEST.md，facts.conf FACT_DIAGRAM_DESIGN_VERSION 对账） | 生成流程 Step 7 + 开发工作流 ③ spec/⑦ 审查/⑨ 发布 | 需要可发布架构/流程/时序/状态/ER/依赖/部署图 |
+| diagram-production-methodology | cathrynlavery/diagram-design v2.6.181（A，MIT；版本真值=runtime/diagram-design/MANIFEST.md，facts.conf FACT_DIAGRAM_DESIGN_VERSION 对账） | 生成流程 Step 7 + 开发工作流 ③ spec/⑦ 审查/⑨ 发布 | 需要可发布架构/流程/时序/状态/ER/依赖/部署图 |
 
 ### 族② 拼装与知识消费（开发工作流 ②⑤）
 

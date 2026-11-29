@@ -49,4 +49,5 @@
 - `runtime/diagram-design/` 物化刷新，与上游 `skills/diagram-design/` 逐文件一致（326 文件）；七锚面同步，`tests/test-r122-diagram-capability.sh` 36 过 0 败。
 - 技能版本进位 v2.104.0（`CHANGELOG.md`）。
 - 宿主克隆面（`upstream/`，仓外不入库）：6 棵切到最新稳定 tag——claude-code v2.1.332、codex rust-v0.172.0、dsh-context v0.88.0、element-web v1.12.36、kimi-code 2.8.1、multica v0.13.0；5 棵本就在稳定版未动（deepseek-harness dsh-v0.2.2-rc.5、dsh-TUI v0.20.2、fibo master_2026Q3、routa、minimax-code）；3 棵 vendor 钉版树未动。切换前逐棵确认工作树干净。
-- 本机安装面**未升级**（仓外全局工具，不在本批范围；记档供后续执行）：openspec 1.16.0、comet 0.5.1、codex-security 0.8.3、claude-mem 15.11.0、ruflo 3.72.2、graphify 0.9.92、codex 0.170.0 落后注册表基线；claude-code 2.1.332 与基线同版；gitnexus 1.6.12 同版。claude-mem 跨两个 major 且带本地数据库，升级前须单独评估。
+- 本机安装面**未升级**（仓外全局工具，不在本批范围；记档供后续执行）：openspec 1.16.0、comet 0.5.1、codex-security 0.8.3、claude-mem 15.11.0、ruflo 3.72.2、graphify 0.9.92 落后注册表基线；claude-code 2.1.332 与基线同版；gitnexus 1.6.12 同版。claude-mem 跨两个 major 且带本地数据库，升级前须单独评估。
+- 宿主接线工具（M3）本机升级：codex 0.170.0→0.172.0，升级前确认无 codex 进程在跑，升级后 `codex --version` 回读 `codex-cli 0.172.0`；claude-code 2.1.332 本机已同版，dsh 0.2.2-rc.5 持平。

@@ -5,7 +5,7 @@ R151 运行时刷新轮：15 行升基线＋diagram-design 2.6.181 物化刷新�
 - **基线升位 15 行**（npm/PyPI/GitHub 多通道实核，2026-11-29）：claude-mem **17.0.2**（major）／openspec **2.2.0**／codex-security **0.11.0**／ocr **1.14.4**／gsd-core **1.23.0**／comet **0.5.7**／graphify **0.9.123**／ruflo **3.80.12**／impeccable **cli-v4.12.0**／gstack **v1.104.2.0**（tag 778934c0，src-pins 同步）／pi **1.7.0**／claude-code **2.1.332**／codex-cli **0.172.0**／semantica tip a71639c3（钉 v0.7.0 不变）；零移动 6 行；codegraph 未接线记档（上游 v1.6.5）。
 - **diagram-design 物化刷新 2.6.148→2.6.181**（6a7f19fcc→795eec47f，取用范围 49 文件）：新增类型参考七档（类型数 45→52）＋PlantUML 导入＋脚本三件（export_pdf/plantuml_extract/verify_geometry）＋示例 21 件；与上游逐文件一致（326 文件）；七锚面同步，test-r122 36/0/0。
 - **吸收判断**：必吸收 0。gstack「读截断输出的命令一律失败」「第二模型审查报告中止原因」与本仓 `not run` 不计为通过、折叠不等于删除同构，不吸收。可选 3 项挂触发条件（gsd-core deep-verify／codex-security 增量可利用性调查标记 breaking／ocr 行为与影响分析），见 `docs/research/R151-runtime-refresh.md`。
-- **随批**：`scripts/offline-manifest.conf` 九行进位；`upstream-changelog.md` R151 段；宿主克隆面六棵切到最新稳定 tag（claude-code/codex/dsh-context/element-web/kimi-code/multica）。本机安装面未升级（openspec 1.16.0、comet 0.5.1、codex-security 0.8.3、claude-mem 15.11.0、ruflo 3.72.2、graphify 0.9.92、codex 0.170.0 落后基线），待执行清单见 R151 研究档。
+- **随批**：`scripts/offline-manifest.conf` 九行进位；`upstream-changelog.md` R151 段；宿主克隆面六棵切到最新稳定 tag（claude-code/codex/dsh-context/element-web/kimi-code/multica）；宿主工具 codex 0.170.0→0.172.0 本机升级回读绿。其余本机安装面未升级（openspec 1.16.0、comet 0.5.1、codex-security 0.8.3、claude-mem 15.11.0、ruflo 3.72.2、graphify 0.9.92 落后基线），待执行清单见 R151 研究档。
 
 ## [v2.103.0] - 2026-11-22
 回归根治批技能面（AIStudio 2026-11-22 回归根治批 F5/F8 落地）。门禁数不变（59），无新增 check_*。
