@@ -21,7 +21,7 @@ diff --git a/packages/client/src/views/hermes/GroupChatView.vue b/packages/clien
          return
      }
  
-@@ -100,13 +104,16 @@
+@@ -100,12 +104,15 @@
  </script>
  
  <template>
@@ -29,7 +29,6 @@ diff --git a/packages/client/src/views/hermes/GroupChatView.vue b/packages/clien
 -        <GroupChatPanel />
 +    <PageLoading :show="pageLoading" initial-only class="group-chat-view" :class="{ 'group-chat-view--standalone': isStandaloneEmbed }">
 +        <GroupChatPanel :standalone="isStandaloneEmbed" />
-         <GroupChatMigrationNotice />
      </PageLoading>
  </template>
  
