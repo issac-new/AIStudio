@@ -111,6 +111,33 @@ describe('parseArgv / 结果信封 / 脱敏 / 配置分层', () => {
     expect(text).toContain('sk-***')
   })
 
+  it('脱敏覆盖后缀式键名（github_token／db_password 等），且不误伤 token 预算与提示字段', () => {
+    // 来源：SkillOpt #454=1258c363 trainer.py:345-365（键名以后缀判定）；调研卡 t_9932ff6a 报告 A6
+    const leaking = [
+      'github_token=ghp_abcdefghijklmnop',
+      'db_password: "hunter2hunter2"',
+      'openai_api_key="AAAAAAAAAAAAAAAAAAAA"',
+      'MY_SECRET=zzzzzzzz',
+    ]
+    const kept = ['tokenizer=bert-base-cased', 'password_hint=your first pet', 'max_completion_tokens=4096']
+    for (const text of leaking) {
+      const out = contractLib.redactSecrets(text)
+      expect(out, text).toContain('***')
+      expect(out, text).not.toMatch(/ghp_abcdefghijklmnop|hunter2hunter2|AAAAAAAAAAAAAAAAAAAA|zzzzzzzz/)
+    }
+    for (const text of kept) expect(contractLib.redactSecrets(text), text).toBe(text)
+
+    // Python 镜像必须与 Node 实现逐字一致（漂移即红）
+    const r = spawnSync('python3', ['-c', [
+      'import json,sys',
+      `sys.path.insert(0, ${JSON.stringify(join(ROOT, 'simharness/mux'))})`,
+      'import mx_cli_contract as c',
+      'print(json.dumps([c.redact(s) for s in json.loads(sys.argv[1])]))',
+    ].join('\n'), JSON.stringify([...leaking, ...kept])], { encoding: 'utf8' })
+    expect(r.status, r.stderr).toBe(0)
+    expect(JSON.parse(r.stdout)).toEqual([...leaking, ...kept].map(contractLib.redactSecrets))
+  })
+
   it('configInspect 报告最终取值与来源层（CLI > env > default）', () => {
     const inspect = contractLib.configInspect([
       { source: 'cli:--base', value: undefined },

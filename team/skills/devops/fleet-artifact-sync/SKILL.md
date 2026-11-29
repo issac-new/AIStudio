@@ -1,6 +1,6 @@
 ---
 name: fleet-artifact-sync
-version: 1.0.0
+version: 1.1.0
 description: "Fleet 级批量同步/部署 profile 配置与插件后的产物核验纪律——md5 单哈希验收、源文件自证、回退检测。"
 metadata:
   hermes:
@@ -35,6 +35,11 @@ metadata:
    包含一次运行时冒烟（实际 resolve/spawn 一次新机制），不能只 grep 文本。
 5. **env 注入类改动改完必须 kill 存活子进程**：长驻 adapter 子进程沿用启动时的
    环境副本，config 热改不生效；`ps -wwE -o command= -p <pid>` 直查子进程实际 env。
+6. **漂移有三态，md5 单哈希验收只盖住两态**（addyosmani/agent-skills #670，2026-11-29 融合）：
+   stale（源变了、副本没跟）与 missing（引用悬空）由哈希组数暴露；**孤儿态**（物理副本还在、
+   但没有任何 profile／board 引用）要单独扫。软链共享单物理副本这条路在 Windows 检出与
+   不保符号链接的打包通道会退化成纯文本副本——分发到这类通道前须转生成副本或整目录打包
+   （见 skill-packaging 可移植性检查）。
 
 ## 验收清单（同步后顺序执行）
 
@@ -44,6 +49,7 @@ metadata:
 4. 运行时冒烟：import 新分支实际调用一次（如 `_resolve_provider('zcode')` 返回预期 cmd）
 5. 子进程 env 直证（env 注入类）：`ps -wwE` 看到注入的变量
 6. 结果记入 skill/memory 时写哈希值本身，不写「已同步」
+7. 孤儿态扫描：列出「物理副本存在、但没有任何 profile／board 引用」的产物实体，逐个判去向（保留／归档／删除）并留痕
 
 ## 经验教训模式
 

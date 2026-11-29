@@ -21,6 +21,7 @@
 | four-lenses-charter.md | 四论四问认知自检宪章 |
 | language-standard.md | 对外输出语言规范 |
 | acceptance-tri-state-protocol.md | 验收三态协议（PASS/BLOCKED/UNKNOWN 判据 + WAIVED 豁免出口六字段，2026-09-23 QGate 融合 v1.1） |
+| permission-semantics.md | 权限语义：并集减全域扣减（多身份取并集、全域扣减一票否决、对象级准入；2026-11-29 pi 融合 L027） |
 
 ## 03-evolution-memory/（进化记忆）
 | 文件 | 定位 |
@@ -52,6 +53,12 @@
 | agent-task-size-v1.md | 任务规模估算 v1（预算轮次推导依据） |
 | swarm-studio-contract.md | AIStudio 投影契约 |
 | skill-catalog.md | 目标 skill 生成状态目录 |
+
+## 根目录直挂
+| 文件 | 定位 |
+|---|---|
+| constraint-policy.md | hack team 统一约束策略层（Scope/风险/阶段/确认/执行资格五维；补登记，文件先于本索引存在） |
+| defensive-patterns.md | 防御模式判例集（首条：会话恢复不得提权，2026-11-29 pi 融合 L027） |
 
 ## 派工纪律（skill 载体，索引防漏）
 | skill | 定位 |

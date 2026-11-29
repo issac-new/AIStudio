@@ -1,6 +1,6 @@
 ---
 name: ccswitch-codex-provider-management
-version: 1.0.0
+version: 1.1.0
 description: Codex-side ccswitch provider add/reorder/model-mappings.
 triggers:
   - ccswitch codex provider
@@ -162,6 +162,37 @@ The marker alone does NOT disable anything at peak time. The actual
 enforcement requires the same cron-based toggle script as the claude side
 (see `ccswitch-failover-queue-management` in the default profile). The meta
 field is documentation/routing intent only.
+
+## Credential hygiene: six checks (v1.1.0, 2026-11-29)
+
+Scope: the cc-switch provider configuration surface and any direct fallback
+(custom base_url, self-supplied key). The six checks below were written
+upstream for multi-cloud direct routing, but they are routing-independent
+hygiene for keeping keys out of the wrong place. Source anchors:
+azure.py:90-96, 185-203, 229; cloud.py:98, 135-163, 166-183 (OpenExecutive
+#997@c4c819f4, #998@25375737, #999@dbfa5468, #1000@8c2a28ac).
+
+1. **Never echo the request body in an error.** On auth failure keep only the
+   status code and exception type. The body or the parsed input may carry the
+   key; it does not go into logs.
+2. **Clear key headers the SDK inherits from the environment.** Client
+   libraries read same-named key variables from the environment and send them
+   with every request. When pointing a client at a different endpoint, not
+   clearing them hands one vendor's key to another vendor's endpoint.
+3. **Do not follow redirects.** A redirect carries the key header to another
+   host or to plaintext http. Clients set `follow_redirects=False`.
+4. **Host comes from settings only.** base_url is derived from configuration
+   and is never overridden by an environment variable.
+5. **Pin the token endpoint allowlist.** A service-account file's `token_uri`
+   must equal the official value, otherwise refuse. A forged key file sends
+   the signed assertion to an endpoint it names itself.
+6. **No mapping means refuse.** A model id missing from the mapping table is
+   rejected outright, never sent under a default provider's name.
+
+Two sibling checks on the same surface: keep the model name stable
+everywhere and let only the request body carry the vendor-specific id; state
+capability downgrades explicitly (unsupported search, file, cache-control
+turned off on purpose, vendors.py:58-77).
 
 ## Pitfalls
 

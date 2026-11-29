@@ -1,7 +1,7 @@
 ---
 name: long-session-hygiene
-description: "Use when 长会话/goal-mode 卡/多轮任务的稳定性与指令遵循保障：状态外置落盘纪律、压缩后恢复、HIGH_RISK 会话收卡加严。"
-version: 1.0.0
+description: "Use when 长会话/goal-mode 卡/多轮任务的稳定性与指令遵循保障：状态外置落盘纪律、压缩后恢复、输出上限截断续跑、HIGH_RISK 会话收卡加严。"
+version: 1.1.0
 tags: [long-session, context-compression, discipline, kanban-acceptance]
 ---
 
@@ -22,6 +22,20 @@ tags: [long-session, context-compression, discipline, kanban-acceptance]
 3. **压缩后恢复靠文件**：察觉上下文被压缩（或不确定早期细节）时，第一步 re-read `task-state.md` 与关键产物文件，禁止凭记忆继续。
 4. **主动引导压缩**：会话变长时主动 `/compress <当前阶段目标>`，focus topic 写当前阶段——不等自动压缩随机丢。
 5. **拆卡优先于加预算**：预估超 60 轮的任务应拆成 2-3 张依赖卡，而非堆轮次。
+
+## 输出上限截断续跑语义（worker 一轮被截断如何续）——2026-11-22 增 v1.1.0
+
+> 来源：OpenExecutive 增量调研必吸收 M1，上游锚 `orchestrator/reading.py:58-98`（CUT_OFF_RESULT / CUT_OFF_NOTE / MAX_EMPTY_CUT_ROUNDS、says_something 压缩比判空转）、#914@13d08e53；报告 `~/.hermes/shared/research/openexec-delta-20261122/REPORT.md` §5.1/§7 M1（2026-11-22 调研 t_f2d41f09）。
+> v1.0.0 只讲状态外置与压缩恢复，无「worker 一轮输出被截断如何续」。上游语义：输出上限截断不结束回合，是续跑信号不是失败信号。
+
+截断轮按四条规则应对：
+
+1. **截断在工具调用中途 → 该调用不执行，改短重写**。被截断的那次调用视为未发生（不重放、不补发），下一轮把参数改短或拆成小步重写——禁止原样重发同样超长的调用再被截一次。
+2. **截断在文本中途 → 从断点续写，不重复**。续写从上一轮的断点直接接下去，已写内容一字不重复；续接处不加段落断行（不空行、不开新段头），保持同段连续。
+3. **空转截断连续 3 次才结束**。只有「什么都没写出」的空转截断计入上限（3 次）；已写出内容的截断不计入——长任务被截多次属正常，不因截断次数误判为死循环而放弃。
+4. **截断轮的实时标签改「分段写」**。向用户/看板汇报当前轮状态时，标签写「分段写」，不写「重试」或「失败」——语义是分批产出，不是出错重来。
+
+与既有节的关系：本节管「单轮输出超限」的续跑；「同一调用同样结果 ≥4 次判死循环」归 `goal-card-budget-recovery`（上游同构，不重复吸收）；压缩后的恢复仍按下文「新鲜会话读序」执行。
 
 ## 收卡加严（orchestrator/验收方侧）
 

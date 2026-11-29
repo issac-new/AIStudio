@@ -1,6 +1,7 @@
 ---
 name: acceptance-evidence-orch
-description: "Use when 验收 done 回执、写执行留痕、动共享回归基线：先跑后写、终态对照冻结验收、动基线即复跑。"
+description: "Use when 验收 done 回执、写执行留痕、动共享回归基线：先跑后写、终态对照冻结验收、动基线即复跑、证据出处前置断言。"
+version: 1.1.0
 tags: [verification, acceptance, orchestrator]
 ---
 
@@ -37,6 +38,15 @@ tags: [verification, acceptance, orchestrator]
 - **硬规则**：改动后必须立即复跑全套并看到预期 verdict（全绿/GUARDRAIL-EFFECTIVE）才能继续其他任务；出现 ANOMALY、探针报「无实现」、意外 SKIP 即停手先修基线。
 - **机制**：带着自己刚弄坏的基线继续干活 = 用坏尺子放行后续交付，故障在无人察觉时扩散到每张经它验收的卡。
 - **合入纪律**：新探针先在 scratch 副本里过全链（注册表、调用路径、fixture），确认可跑再合入常驻集并当场复跑全套。
+
+## 规则四：证据出处前置断言——先证环境与 ref，再取证据（2026-11-22 增 v1.1.0）
+
+自跑测试/探针取证据前，先确认两件事：① `git status --short` 为空（无残留改动）；② `git rev-parse HEAD` 等于受审 ref。两断言通过才动手取证据，并在验收留痕首行点名该受审 ref 与 HEAD 值。理由（上游原文语义）：工作副本可能带着另一会话的未提交改动，其对不上号的证据描述的可能不是这次变更里的代码。
+
+- **留痕首行格式**：`evidence@<HEAD 值>（== 受审 ref <ref>，git status 干净）`——出处可追溯，验收方复跑前先对齐到同一 ref。
+- **三条独立纪律**：证据生产环境须无残留（防串证）；证据须锚定被评对象的确切版本（ref 同一性）；证据出处须写进报告（出处可追溯）。
+- **与规则一的关系**：规则一管「数字必须来自真实回显」（编制红线），本条管「回显所属的代码版本」（证据归属）——证据真实但出自另一会话的脏工作副本，同样误导验收。
+- 上游锚：addyosmani/agent-skills #795@92499588（skills/code-review-and-quality/SKILL.md:209，v0.6.17；报告 `~/.hermes/shared/research/addyosmani-agent-skills-delta-20261122/REPORT.md` §五 N1）。
 
 ## 已在权威源覆盖、不在本件重复的
 
