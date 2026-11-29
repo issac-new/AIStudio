@@ -42,7 +42,7 @@
 //
 // 输出统一带 [面名] 前缀便于矩阵日志识别；仓库根以 process.cwd() 锚定（矩阵执行器以仓库根为
 // cwd 调起各面）。端口被占先 lsof -ti :8649 确认归属，属别人的不要杀。
-import { existsSync, mkdtempSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { spawn } from 'node:child_process'
 import { tmpdir } from 'node:os'
@@ -112,7 +112,9 @@ function makeTail() {
   }
 }
 
-async function httpStatus(url, timeoutMs = 1_500) {
+async function httpStatus(url, timeoutMs = 6_000) {
+  // 6s（2026-11-29 实录，原 1.5s）：v0.23.5 起 /health 的 snapshot 带 agent_bridge 健康
+  // 查询（走 broker RPC），桥首启后单次响应 2-3.2s——1.5s 判定全数超时即"永不就绪"。
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) })
     return res.status
@@ -231,6 +233,26 @@ async function main() {
       bootEnv = process.env.HERMES_WEB_UI_DEV_BOOTSTRAP === undefined ? { HERMES_WEB_UI_DEV_BOOTSTRAP: '1' } : {}
     } else {
       isolatedDbDir = mkdtempSync(join(tmpdir(), `${OPTS.face}-home-`))
+      // 自定义运行时启动器（v0.23.5 selection 适配，见 bootEnv 内注释）：shebang 指宿主
+      // 检出树 .venv python，功能上转发到 hermes_cli.main。selection 的 pythonFromLauncher
+      // 读 shebang 推导桥解释器，agentRoot 候选取 .venv 的上级目录（含 run_agent.py）。
+      // --version 快速路径（2026-11-29 实录）：后端 /health 每次请求都跑 hermes --version
+      // （runtime/cli.ts getVersion），shim 若走全量导入则单次 20-60s、/health 永不满足
+      // 1.5s 就绪轮询。版本号读 team/version.json 的 base（底座升级自动跟随）。
+      const teamBase = JSON.parse(readFileSync(resolve(root, 'team/version.json'), 'utf8')).base
+      const hermesBinShim = join(isolatedDbDir, 'hermes-bin')
+      writeFileSync(
+        hermesBinShim,
+        '#!/Users/cuishi/.hermes/hermes-agent/.venv/bin/python\n'
+        + 'import sys\n'
+        + 'if "--version" in sys.argv or "-V" in sys.argv:\n'
+        + `    print("Hermes Agent ${teamBase}")\n`
+        + '    raise SystemExit(0)\n'
+        + 'sys.path.insert(0, "/Users/cuishi/.hermes/hermes-agent")\n'
+        + 'from hermes_cli.main import main\n'
+        + 'sys.exit(main())\n',
+        { mode: 0o755 },
+      )
       // 加固（2026-11-26 发版后审查实锤）：只隔 WEB_UI 不够——
       // ① bootstrap 的技能注入器（skill-injector）按 detectHermesRootHome 探测真实 ~/.hermes，
       //    逐档位同步内置技能（实测扫了宿主 57 个技能目录；当次 injected=[] 属内容恰好一致，
@@ -246,6 +268,18 @@ async function main() {
         HERMES_KANBAN_HOME: isolatedDbDir,
         HERMES_WEB_UI_DISABLE_SKILL_INJECTION: '1',
         HERMES_WEB_UI_DISABLE_GATEWAY_AUTOSTART: '1',
+        // v0.23.5 借用契约（2026-11-29 实录）：隔离 HOME 借宿主检出时，hermes 的启动链会为
+        // 借用方做一次完整依赖同步（首次超过 150s 就绪线，且向内置盘写数百 MB）。
+        // HERMES_DISABLE_LAZY_INSTALLS=1 让 prepare_launch 直通（venv_sync.py:459）：
+        // 不修复、不选环境、不为借用方建环境——hermes 启动链对隔离 HOME 零写盘。
+        // agent-bridge 的 broker 需要能 import run_agent 的解释器。v0.23.5 的运行时选择
+        // （runtime/selection.ts）会在后端启动时清除并覆写外部预设的桥解释器——按它自己的
+        // 模型，这些变量是它发布的运行时事实。正解＝提供一个自定义运行时：HERMES_BIN 指向
+        // shebang 为宿主检出树 .venv python 的启动器（下方生成），selection 据此推导
+        // HERMES_AGENT_BRIDGE_PYTHON=.venv python（venv 解释器在 activate_dependencies 直接
+        // 放行，40s 探针 broker ready）。store python 在此场景会因无已提交依赖环境拒启。
+        HERMES_DISABLE_LAZY_INSTALLS: '1',
+        HERMES_BIN: hermesBinShim,
         ...(process.env.HERMES_WEB_UI_DEV_BOOTSTRAP === undefined ? { HERMES_WEB_UI_DEV_BOOTSTRAP: '1' } : {}),
         ...(OPTS.isolated
           ? { HERMES_HOME: join(isolatedDbDir, 'hermes'), HERMES_KANBAN_HOME: join(isolatedDbDir, 'kanban') }
