@@ -979,6 +979,71 @@ describe('文档结构检查（2026-11-26 文档刷新批）', () => {
     }
   })
 
+  it('功能清单：五个专题的页签数等于各主视图页签注册表的实数', () => {
+    // 2026-11-28 实证：流程架构页从 6 签加到 7 签（新增「场景准入」）时清单没跟上，
+    // 而上面那条断言只核对清单自身前后一致，对照不到代码，所以一直是绿的。
+    // 这里从代码数出实数再对照：评测页的页签是模板里逐个写的按钮，按 data-testid 数；其余四页按注册表数组数。
+    const tabsOfArray = (file: string, decl: RegExp): number => {
+      const line = readFileSync(resolve(root, file), 'utf8').split('\n').find(text => decl.test(text))
+      expect(line, `${file} 里找不到页签注册表`).toBeTruthy()
+      const items = line!.slice(line!.indexOf('[') + 1, line!.indexOf(']'))
+      return [...items.matchAll(/'([a-z][a-z-]*)'/g)].length
+    }
+    const evalView = readFileSync(resolve(root, 'custom/client/eval/views/EvalView.vue'), 'utf8')
+    const actual: Record<string, number> = {
+      '/app/eval': new Set([...evalView.matchAll(/data-testid="eval-tab-([a-z-]+)"/g)].map(m => m[1])).size,
+      '/app/skillgov': tabsOfArray('custom/client/skillgov/views/SkillgovView.vue', /^const SKILLGOV_TABS = \[/),
+      '/app/ontology': tabsOfArray('custom/client/ontology/views/OntologyView.vue', /^const ONTO_TABS = \[/),
+      '/app/bpa': tabsOfArray('custom/client/bpa/views/BpaView.vue', /^const BPA_TABS = \[/),
+      '/app/expdual': tabsOfArray('custom/client/expdual/views/ExpdualView.vue', /^const TABS = \[/),
+    }
+    expect(Object.values(actual).reduce((sum, n) => sum + n, 0)).toBeGreaterThan(20)
+    const chapterFive = feature.slice(feature.indexOf('## 五、'), feature.indexOf('## 六、'))
+    for (const [route, count] of Object.entries(actual)) {
+      const heading = new RegExp('^### 5\\.\\d [^\\n]*`' + route + '`，(\\d+) 签$', 'm').exec(chapterFive)
+      expect(heading, `功能清单第五章缺 ${route} 的页签数声明`).not.toBeNull()
+      expect(Number(heading![1]), `${route} 的页签数与代码不符`).toBe(count)
+    }
+    // 头部合计与分项说明都取清单里的五专题一行；分项数字逐一等于实数
+    const row = /\| 五专题页签 \| \*\*(\d+)\*\* \| ([^|]+) \|/.exec(feature)
+    expect(row, '功能清单缺「五专题页签」一行').not.toBeNull()
+    expect(Number(row![1]), '五专题页签合计与代码不符').toBe(Object.values(actual).reduce((sum, n) => sum + n, 0))
+    const parts = new Map([...row![2].matchAll(/([\u4e00-\u9fffA-Za-z ]+?) (\d+)/g)].map(m => [m[1].trim(), Number(m[2])]))
+    for (const [route, count] of Object.entries(actual)) {
+      const label = { '/app/eval': '评测', '/app/skillgov': '技能治理', '/app/ontology': '本体', '/app/bpa': '流程架构', '/app/expdual': '经验台账' }[route]!
+      expect(parts.get(label), `五专题页签一行的「${label} N」与代码不符`).toBe(count)
+    }
+  })
+
+  it('功能清单：三个大页签的条目写到了实际包含的块，四批新功能各有说法', () => {
+    // 2026-11-28 实证：11-27、28 两天的四批功能（Palantir 两批、德勤方法论批、执行单元框架批）合入后，
+    // 培训手册、功能清单、使用指南三份都没跟上；「环境与资产」「度量检查」两行还漏了大半个页签的内容。
+    const mustMention = (needle: string, where: string) => expect(feature.includes(needle), `功能清单缺「${needle}」（${where}）`).toBe(true)
+    // 环境与资产页签内嵌注册与规则页的十块
+    const registry = readFileSync(resolve(root, 'custom/client/ia2/views/gov/GovRegistryRulesView.vue'), 'utf8')
+    const blocks = [...registry.matchAll(/^import (\w+) from '@\/custom\/governance\/components\/(\w+)\.vue'/gm)].map(m => m[2])
+    expect(blocks.length, '注册与规则页的面板数异常').toBeGreaterThanOrEqual(10)
+    for (const block of blocks) {
+      const component = readFileSync(resolve(root, `custom/client/governance/components/${block}.vue`), 'utf8')
+      // 每块在界面上的中文标题：取内联字典或模板里的第一处中文标题
+      const title = /title:\s*'([^']*[\u4e00-\u9fff][^']*)'/.exec(component)?.[1]
+        ?? /<h[1-4][^>]*>\s*([^<{][^<]*[\u4e00-\u9fff][^<]*)\s*<\/h[1-4]>/.exec(component)?.[1]?.trim()
+      if (!title) continue // 标题走公共文案文件的块，这里不逐块核对
+      mustMention(title.replace(/（.*$/, '').split(' · ')[0], '环境与资产一行')
+    }
+    // 度量检查页签内嵌 Harness 工作台的十六块
+    const harness = readFileSync(resolve(root, 'custom/client/ia2/views/gov/GovHarnessView.vue'), 'utf8')
+    const harnessBlocks = [...harness.matchAll(/^import \w+ from '@\/custom\/governance\/components\/(\w+)\.vue'/gm)].map(m => m[1])
+    expect(harnessBlocks.length, 'Harness 工作台的面板数异常').toBeGreaterThanOrEqual(16)
+    mustMention('**Harness 工作台**（十六块：', '度量检查一行')
+    mustMention('九层运行体检', '度量检查一行')
+    mustMention('AI 虚拟损益表', '度量检查一行')
+    mustMention('AI Native 评分卡', '度量检查一行')
+    // 四批功能的关键说法
+    for (const needle of ['执行单元责任台账', '扩权就绪度', '顶岗型不得低于二级', '审阅结论', '原因归属', '失败根因',
+      '读数不造假', '无法评估', '场景准入', '四条排除规则', '签署', '人机团队成功率']) mustMention(needle, '四批新功能')
+  })
+
   it('团队说明：档位数等于 team/profiles 的实际档位目录数', () => {
     // 2026-11-26 蓝军实证：两份说明写 30 个，三个领域网关档位于 2026-11-18 并入主档位后实际是 27 个。
     const actual = readdirSync(resolve(root, 'team/profiles'), { withFileTypes: true })

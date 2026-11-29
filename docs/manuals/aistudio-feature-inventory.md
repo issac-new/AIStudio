@@ -19,7 +19,7 @@
 | 默认禁用的公开外链 | **2** | 路由记录存在，默认守卫送回 `/app`，不计入 84 个可用内容页 | `patches/523-client-s3-entries-gates.patch:15-18` |
 | 桌面桥条件页 | **2** | 浏览器与下载历史，仅 `hasDesktopBrowserBridge()` 为真时注册，不计入 84 | `vendor/hermes-studio/packages/client/src/router/index.ts:295-306` |
 | 六阶段页签 | **37** | ①6、②4、③4、④5、⑤6、⑥12 | `custom/client/ia2/stage-tabs.ts:30-89` |
-| 五专题页签 | **30** | 评测 8、技能治理 3、本体 9、流程架构 6、经验台账 4 | 各专题主视图里的页签注册表 |
+| 五专题页签 | **31** | 评测 8、技能治理 3、本体 9、流程架构 7、经验台账 4 | 各专题主视图里的页签注册表 |
 | IDE 辅助栏页签 | **23** | 编码 3、知识 3、观测 6、协作 4、工具与配置 7 | `custom/client/ide/views/IdeSidePane.vue:66-94` |
 
 **本次注入态实跑结果是 130 条路由、87 页、43 重定向。**87 页的构成是：84 个默认内容页 + 2 个默认被禁的公开外链 + 1 个空渲染的起始页 `/home`。桌面桥两页在无桌面桥的环境不注册，不提前计入默认 Web 页面。`route-manifest.ts` 另生成 37 个阶段页签，因此走查态总数为 167。
@@ -53,7 +53,7 @@
 | 7 | `/app/s/room/:roomId` Matrix 房间画布 | 房间消息读写、任务流解析，依赖 Matrix 凭据与 homeserver。`custom/client/ia2/routes.ts:298-303`；`custom/client/ia2/views/WorkbenchView.vue:276-294,336-356` |
 | 8 | `/app/s/group/:roomId` Hermes 群聊房间 | 群消息与多智能体协作真写；无 `roomId` 时上游群聊列表会规范到真实房间。`custom/client/ia2/routes.ts:304-313`；`vendor/hermes-studio/packages/client/src/views/hermes/GroupChatView.vue:40-59,61-84` |
 | 9 | `/app/l/:loopId` Legacy Loop 薄详情 | **只读** cron/自治/预算/停止条件与最新运行；写操作去运行详情或看板，禁止拿 Loop ID 查 Workflow Run API。`custom/client/ia2/routes.ts:314-323`；`custom/client/ia2/views/LegacyLoopView.vue:1-7,37-55` |
-| 10 | `/app/board` 全量看板 | 四个本地页签：看板、任务协同、协作与知识、交付效能。日常卡建改/批量操作是真写；推演卡只读并回推演区。`custom/client/ia2/routes.ts:324-329`；`custom/client/ia2/views/TasksView.vue:56-77,184-207`；`custom/client/kanban/views/SwarmKanbanView.vue:32-47,184-198` |
+| 10 | `/app/board` 全量看板 | 四个本地页签：看板、任务协同、协作与知识、交付效能。日常卡建改/批量操作是真写；推演卡只读并回推演区。“协作与知识”里的五流断点诊断读看板库的五条信号（台账建档、在途过载、未指派任务、打回滞留、打回跟进）自 2026-11-28 起在库打不开或一个库都没找到时整体给“未知”并写明原因——没有库不等于没有任务，不再显示成“均有台账档”“无过载”。`custom/client/ia2/routes.ts:324-329`；`custom/client/ia2/views/TasksView.vue:56-77,184-207`；`custom/client/kanban/views/SwarmKanbanView.vue:32-47,184-198`；`custom/server/governance/governance-analytics.ts:122-135` |
 | 11 | `/app/inbox` 审批收件箱 | 人工介入、命令/评审待审与历史，批准/打回是真写并留痕；10 秒轮询。`custom/client/ia2/routes.ts:330-335`；`custom/client/ia2/views/InboxView.vue:27-44` |
 | 12 | `/app/history` Hermes 会话历史 | 历史检索、阅读、导入、置顶、删除与取消归档；除检索与阅读外都是真写，依赖会话库和 profile 权限。本页没有“归档”动作，只有“取消归档”。`custom/client/ia2/routes.ts:505-509`；`vendor/hermes-studio/packages/client/src/views/hermes/HistoryView.vue:25-26,82-109,133-146,777-785` |
 | 13 | `/app/history/session/:sessionId` 指定历史会话 | 同上，深链加载指定会话和分页消息。`custom/client/ia2/routes.ts:510-514`；`vendor/hermes-studio/packages/client/src/views/hermes/HistoryView.vue:34-58,82-109,239-310,312-338` |
@@ -66,7 +66,7 @@
 
 **projects 与 records 不是同一类页面。**projects 面向项目生命周期和任务聚合，允许受控写操作；records 面向编码运行与委托执行的只读留痕，不提供项目完成或执行重跑按钮。二者路由、API 和完成判据分别验收。
 
-**看板本地四签不计入六阶段 37 签。**它们属于 `/app/board` 组件内部状态，证据是 `custom/client/ia2/views/TasksView.vue:56-77`。同理，SIM 四签和专题 30 签单独计数，不混入阶段页签。
+**看板本地四签不计入六阶段 37 签。**它们属于 `/app/board` 组件内部状态，证据是 `custom/client/ia2/views/TasksView.vue:56-77`。同理，SIM 四签和专题 31 签单独计数，不混入阶段页签。
 
 ---
 
@@ -91,7 +91,7 @@
 | `org` 组织 | 维护账号、角色、汇报线、团队、Matrix 绑定；离职移交/停用/审计 | **真写治理仓和 Synapse**；`super_admin` 才能调用管理维护端点，另需 Synapse 管理 token。admin 行变更要双人会签或紧急通道。`custom/client/ia2/components/gov/OrgEditor.vue:1-3,43-101`；`custom/server/governance/governance-controller.ts:578-618` |
 | `accounts` 账号 | 直建/邀请人类与 AI 助理账号，维护 roster | 真写，双闸为登录 `super_admin` + Synapse 管理 token；邀请口令只回一次、不落盘。`custom/client/ia2/views/AccountAdminView.vue:1-28,78-99`；`custom/server/governance/governance-controller.ts:661-689` |
 | `teams` 团队 | 注册房、团队自声明、领导邀请、值守分派、派发列表 | 真写 Matrix 状态事件；普通成员写自声明，领导由 leaders 状态判定后显示管理面，依赖 Matrix 在线。`custom/client/matrix-teams/views/TeamsManagePanel.vue:38-92,158-204`；`custom/client/matrix-teams/stores/team-registry.ts:50-67,153-174,234-266` |
-| `assets` 环境与资产 | 密钥轮换台账、应用资产规则、模型服务商、主动性策略 | 真写配置和治理仓；密钥只存环境变量名。模型目录保存可写穿 IDE 引擎，装载失败禁止空目录覆盖。`custom/client/ia2/views/stage/StageAssetsPanel.vue:1-23`；`custom/client/ia2/components/gov/GovModelProvidersSection.vue:1-5,73-119` |
+| `assets` 环境与资产 | 三段自上而下：密钥轮换台账；“注册与规则”页（内嵌十块：能力台账、状态-事件本体、决策规则闸、运行态、工具策略、Agent 身份与委托链、**执行单元责任台账**、人署名记录、自治阶梯、主动性两轴）；模型服务商 | 真写配置和治理仓；密钥只存环境变量名。模型目录保存可写穿 IDE 引擎，装载失败禁止空目录覆盖。**执行单元责任台账**（2026-11-27 批扩）每个 AI 执行单元一行：阶段、单元类型（助手型/顶岗型）、风险档（一级可独立执行、二级复核后生效、三级只提供线索和建议；顶岗型不得低于二级）、协作等级（1 人操作至 5 AI 管理循环）、结果责任人、复核人、缺口；责任卡编辑时显示“扩权就绪度”五项（净贡献核算、纠错通道、裁量保障、可靠性检验、用例维护，只记录不评分，净贡献今天恒为“未知”）；变更扩大了范围且五项未全就绪时，迁移表单出现豁免理由框，由当前登录人署名；顶岗型复核人必填且不得与主责任人同一人；未登录（单机）须设 `AISTUDIO_LOCAL_OPERATOR`。判定全在服务端，界面如实显示缺口。`custom/client/ia2/views/stage/StageAssetsPanel.vue:13-21`；`custom/client/ia2/views/gov/GovRegistryRulesView.vue:32-41`；`custom/client/governance/components/WorkUnitLedgerSection.vue:14-26,391,420-455,490`；`custom/client/governance/components/GovModelProvidersSection.vue:1-5,73-119` |
 | `agents` 智能体 | 档案列表、网关/运行时重启、模型绑定 | 真写 profile 配置与进程操作，重启后生效；普通账号只看到自己的授权 profile。`custom/client/ia2/views/agents/AgentsView.vue:1-5,36-65`；`custom/server/services/hermes/profile-access.ts:16-27` |
 
 ### ②需求：4 签
@@ -144,8 +144,8 @@
 | `audit` 审计与变更 | 四源审计、PROV-O、变更单、冻结窗口、事故/事件流 | 审计查询只读；变更草拟/提交/决议/实施和冻结窗口为真写，冻结冲突不能静默绕过。`custom/client/ia2/views/gov/GovAuditChangeView.vue:1-12`；`custom/client/governance/components/ChangeGovernanceSection.vue:1-18,130-180` |
 | `trust` 长程可信 | 主张审计、双准入、完整性栅栏、断点核对 | 真写检查案件与审计事件；页面不能直接改完成态，准入由服务端证据判定。`custom/client/ia2/views/gov/LongHorizonTrustPanel.vue:1-16,106-211` |
 | `reviewGov` 评审治理 | 风险分档、熔断、发现项、审批、夜间扫描、合并 | 真写案例和治理动作；PR 导入不主动回写 GitHub/GitLab。`custom/client/ia2/views/gov/ReviewGovPanel.vue:1-15,51-62,130-281` |
-| `improve` 改进实验 | 提案、探测、组合、晋级、回滚、经验库、后继轨迹 | 真写实验记录；**本页不跑模型**，探测只认 Eval Studio 真实运行，缺证据不放行。`custom/client/ia2/views/gov/HarnessImprovePanel.vue:1-5,230-360` |
-| `metrics` 度量检查 | 容量、六门/六域、AI 质量、评测运营、驾驭工程 | 以只读聚合为主；可显式运行六域体检并留痕，不能把历史台账当成本轮新结果。`custom/client/ia2/views/stage/StageMetricsPanel.vue:1-18`；`custom/client/ia2/views/gov/GovHealthSection.vue:60-80` |
+| `improve` 改进实验 | 提案、探测、组合、晋级、回滚、经验库、后继轨迹；2026-11-26、27 两批加：审阅结论（置信档四档、评估条件是否可比、支撑读数、限制）、逐题对比与失败根因、驳回与回滚的“原因归属” | 真写实验记录；**本页不跑模型**，探测只认 Eval Studio 真实运行，缺证据不放行。**审阅结论只披露、不参与通过与否的判定**：置信档分未知、不足、有限、充分（没有已记录探测是未知；评估条件有变更、质量判定未知或采样不足是不足；噪声未标定、未绑定留出、批准人与提出人同一人等任一限制是有限；没有限制才是充分）；成本或耗时相对基线下降写进支撑读数，耗时上升写进限制。**原因归属三值**（提案自身、外部环境、判不清），表单默认“提案自身”：只有它会进起草器的禁止重提清单，“外部环境”表示假设没有被证伪。失败根因取首样本未通过的题逐题归类，起草器只拿到类别与数量、不拿题号。树候选不得写入三个只建议面的领地（档案配置 `config.yaml`、共享约束策略、共享工具指导文件、档案下 `subagents` 目录），回滚恢复不受此限。`custom/client/ia2/views/gov/HarnessImprovePanel.vue:306-307,356-358,451-454,529-532,672`；`custom/client/ia2/views/gov/harness-improve-panel.ts`；`custom/server/harness/workbench/loop-review.ts`；`custom/server/harness/workbench/surface-registry.ts` |
+| `metrics` 度量检查 | 自上而下五段：容量灯；六门/六域健康；AI 产出质量；评测运营；**Harness 工作台**（十六块：度量纪律、能力供需、六问完成判据、运行时效率机制、统一能力目录、六类成本账、AI 虚拟损益表、L1-L5 成熟度自检、八工程原语对账、四层评估读模型、九层运行体检、AI Native 评分卡、观测信号与漂移告警、运行运维面、RSI 分级自检、RSI 生命周期审计） | 以只读聚合为主；可显式运行六域体检并留痕，不能把历史台账当成本轮新结果。**读数不造假（2026-11-28 批）**：九层体检把“机制在、只是窗口内没发生事件”的检查项判“无法评估”、不计入分数的分母并单列清单，整层无可评估项时显示“—”；虚拟损益表用量库缺席时成本显示“—”而不是 0；评分卡的“权限最小化”“权限不过宽”两项按治理姿态读数判定，不再写死；执法总闸的读数在执法门、治理姿态、九层体检三处同源（部署侧锁定优先，其次环境变量显式为 0 才关，否则默认开）；能力供需里的人机团队成功率按“同时含人与 Agent 成员、已结算且结论为达成的团队数 ÷ 同口径已结算团队数”计算，样本不足 2 支或结果工作台未启用时如实标不可用。`custom/client/ia2/views/stage/StageMetricsPanel.vue:11-17`；`custom/client/ia2/views/gov/GovHarnessView.vue:50-65`；`custom/client/governance/components/NineLayersSection.vue:1-6,57-72,139-142`；`custom/client/governance/components/VirtualPnlSection.vue:31-45,77`；`custom/server/harness/ai-native-scorecard.ts:63-114`；`custom/server/capabilitypool/metrics.ts:121-175` |
 | （度量检查内）RSI 生命周期段 | 生命周期七阶段覆盖、主张三层证据图 | **只读声明式盘点**：八组要求乘三层的格子各标已检查、部分检查或未评估，公平、隐私等多格为未评估，未评估不是通过。2026-11-20 与 2026-11-26 两批加入。`custom/client/governance/components/RsiLifecycleSection.vue`；`custom/server/harness/rsi-lifecycle.ts` |
 | `docs` 文档评审 | 治理工件和评审 | 与②同一实现、无 `g2` 限定，读写边界相同。`custom/client/ia2/stage-tabs.ts:83`；`custom/client/ia2/views/gov/GovDocsReviewView.vue:49-89,242-247` |
 | `gateLog` 质量门记录 | 全部六门修复单与历史 | 真写合法状态迁移，空 `gates` 表示全部门。`custom/client/ia2/stage-tabs.ts:84`；`custom/client/ia2/views/stage/StageGatePanel.vue:1-10` |
@@ -173,7 +173,7 @@ SIM 有导演图运行与 26 步 harness 两套运行体系，不能混用详情
 
 ---
 
-## 五、五个专题：5 个内容路由、30 个页签
+## 五、五个专题：5 个内容路由、31 个页签
 
 五路由始终注册，开关只控制导航与内容是否显示“未启用”；它们不关闭服务端能力或端点。统一壳实现：`custom/client/ia2/views/IaFeatureShell.vue:1-33`；注册口径：`registries/client/bootstrap.ts:51-77`。
 
@@ -220,18 +220,19 @@ SIM 有导演图运行与 26 步 harness 两套运行体系，不能混用详情
 | `fibo` FIBO 金融域 | 真实 IRI、关联 spec、官方域参照、导入 | 官方参照只读且含外链；导入 T-Box 是真写，EXMP/场景参照不自动入库。`custom/client/ontology/views/OntologyView.vue:62-132,472-536`；`custom/client/ontology/components/FiboReferencePanel.vue:1-7,64-129` |
 | `constraints` 约束卡 | 建卡、启停、删除、派单预演 | 真写约束卡；预演只计算命中和简报，不直接派单。`custom/client/ontology/components/ConstraintsPanel.vue:1-8,41-107,118-166` |
 
-### 5.4 流程架构 BPA：`/app/bpa`，6 签
+### 5.4 流程架构 BPA：`/app/bpa`，7 签
 
-路由：`custom/client/bpa/index.ts:7-15`。六签注册：`custom/client/bpa/views/BpaView.vue:25-26`。页面明确显示“本机”存储，见 `custom/client/bpa/views/BpaView.vue:67-71`。
+路由：`custom/client/bpa/index.ts:7-15`。七签注册：`custom/client/bpa/views/BpaView.vue:26`。页面明确显示“本机”存储，见 `custom/client/bpa/views/BpaView.vue:67-71`。
 
 | 页签 | 能做什么 | 实现与边界 |
 |---|---|---|
-| `registry` 架构清单 | L1-L6 节点、Owner/KPI/IO/驱动支撑、种子架构 | 真写本机架构，支持增改删和编号建议。`custom/client/bpa/components/BpaTreePanel.vue:1-4,84-126` |
+| `registry` 架构清单 | L1-L6 节点、Owner/KPI/IO/驱动支撑、种子架构；三级流程节点另可填触发条件、数据来源与新鲜度、数据合规结论、是否重大影响、复核人 | 真写本机架构，支持增改删和编号建议；场景准入用的五项字段只在三级节点上出现，编辑名称不会丢。`custom/client/bpa/components/BpaTreePanel.vue:27-28,120-124,231-238` |
 | `map` 流程地图 | OES/POS/MOS/O-MS 分区地图 | 分类法切换真写配置；地图本身由节点投影。`custom/client/bpa/components/BpaMapPanel.vue:1-4,28-43` |
 | `link` 端到端链路 | 关系图、逐跳交接物、孤岛/断头/环路 | 只读服务端 E2E 报告与客户端图形布局。`custom/client/bpa/components/BpaLinkPanel.vue:1-8,37-45,163-215` |
 | `pcf` APQC 对标 | PCF 差距、落地五步法、误区自检 | 只读当前架构与历史；名称启发匹配要人工确认，不能当显式映射。`custom/client/bpa/components/BpaPcfPanel.vue:1-4,17-46,73-128` |
 | `governance` 治理体检 | 八规则、覆盖率、复查、导出、治理参数 | 校验留痕和参数保存真写；报告可本地下载。`custom/client/bpa/components/BpaGovernancePanel.vue:1-7,33-89` |
-| `maturity` PEMM 成熟度 | 5 能动因素×4 能力、P0-P4、历史对比 | 自评提交真写历史；总分取最低短板，雷达/趋势是投影。`custom/client/bpa/components/BpaMaturityPanel.vue:1-4,25-60,143-207` |
+| `admission` 场景准入 | 对每个三级流程节点按四条排除规则（业务主责、可比基线、数据合规、重大影响复核）逐条给三态结论（命中、无法判定、未命中）；四条全清的节点由在岗自然人签署“可进入试点”或“暂缓” | 只披露不设门：命中不阻断结果合同创建，不打分不加权；签署人取服务端登录身份，追加式保存，理由至少 10 字；在岗自然人名单读不到时业务主责一项显示“无法判定”且不接受签署。规则在架构清单里节点的五项字段上判定。`custom/client/bpa/components/BpaAdmissionPanel.vue`；`custom/server/bpa/bpa-admission.ts` |
+| `maturity` PEMM 成熟度 | 5 能动因素×4 能力、P0-P4、历史对比 | 自评提交真写历史；九项全部打过分才画雷达图并给总体结论，未打齐显示“已打分 N/9”，不再把没打分的因素画成 0。`custom/client/bpa/components/BpaMaturityPanel.vue:1-5,91,159-182` |
 
 ### 5.5 双轨经验台账：`/app/expdual`，4 签
 
@@ -505,7 +506,7 @@ IDE 主壳负责任务/会话/工作区，`/ide` 与 `/ide/*` 只是兼容重定
 
 1. **“84 是仓库全部页面”不准确。**84 是默认 Web 配置下扣除两个禁公开外链与一个空渲染起始页后的内容路由，包含 projects 两页与 records 两页；桌面桥还条件增加 2 页，默认禁用外链也仍有 2 条注册记录。
 2. **“43 是组件内所有跳转”不准确。**43 只数 route record，含 pet=false 的 petdex 重定向；SIM 的 `beforeEnter` 和看板组件内旧签迁移另列，不重复计数。
-3. **“阶段 37 签包含看板、SIM、专题”不准确。**37 仅 `STAGE_TABS`；看板本地 4 签、SIM 4 签、专题 30 签、IDE 23 签分别计算。
+3. **“阶段 37 签包含看板、SIM、专题”不准确。**37 仅 `STAGE_TABS`；看板本地 4 签、SIM 4 签、专题 31 签、IDE 23 签分别计算。
 4. **“推演不碰真实数据”错误。**导演台启动明确创建真实看板任务并调用代理；只有模块拆解离线回退、红队规则评估、本地白板等标为模拟/离线的部分才可按离线讲。
 5. **“所有审批都写服务端”错误。**IDE `deliver` 的通过/退回只是 sessionStorage 本地标记；正式审批要去收件箱、G5 或治理面板。
 6. **“特性开关等于权限关闭”错误。**尤其 eval/skillgov/ontology/bpa 只藏入口，深链显示未启用，服务端能力仍在。agentManager 也只是不收编和隐藏入口。
