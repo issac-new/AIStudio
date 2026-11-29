@@ -99,7 +99,7 @@
 | hermes-studio 基线 | v0.8.32 | `vendor/VENDOR.md` |
 | hermes-agent 基线 | v0.23.5 | `vendor/VENDOR.md` |
 | zcode 基线谱系 | 4.0.0 线（包版本 4.0.0 @a4b44451，2026-11-23 同步批，与 tag v4.0.0 同一提交），同步跟随上游 main | `vendor/VENDOR.md` |
-| 驾驶舱模块 | 0.8.30-studio.3 | `RELEASE-NOTES.md` |
+| 驾驶舱模块 | 0.8.32-studio.1 | `RELEASE-NOTES.md` |
 | agent teams 模块 | v0.23.5-team.1 | `team/VERSION` |
 | Ycode 模块 | 4.0.0 | `vendor/zcode/package.json` |
 | Electron 桌面 runtime | 独立钉版，不与 agent teams 模块互推 | `vendor/hermes-studio/packages/desktop/build/runtime-release.json` |
