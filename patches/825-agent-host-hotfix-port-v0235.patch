@@ -47,7 +47,7 @@ index 0c8e57d..09430c4 100644
 +        "waiting_decisions": _HEALTH["waiting_decisions"],
          "total_ticks": _HEALTH["total_ticks"],
      }
-diff --git a/\1 b/\2
+diff --git a/tests/gateway/test_dispatcher_health_decision.py b/tests/gateway/test_dispatcher_health_decision.py
 new file mode 100644
 index 0000000..f97f023
 --- /dev/null
