@@ -8,6 +8,9 @@ rules:
   # 路径，内置规则
   - id: path
     enabled: false
+  # 静态提取 fetch / axios 调用里的接口候选，内置规则（不请求候选接口；需手动启用）
+  - id: api_endpoint
+    enabled: false
   # URL主机部分为域名，内置规则
   - id: domain_url
     enabled: false
