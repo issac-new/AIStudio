@@ -8,6 +8,7 @@
     "docs/**",
     "config/**",
     "custom/**",
+    "scripts/**",
     ".qgate/**",
     ".swarm-yuan/**"
   ],
@@ -21,5 +22,11 @@
     "When 回灌核对 Then 需回植四件的宿主独有行逐行覆盖"
   ],
   "confirmedBy": "用户 2026-11-29 指令「收口宿主，立刻重启，再发新版」",
-  "confirmedAt": "2026-11-29T02:23:06.662Z"
+  "confirmedAt": "2026-11-29T02:31:47.024Z",
+  "revisions": [
+    {
+      "at": "2026-11-29T02:31:47.024Z",
+      "reason": "范围修订为实际变更集——订正补丁 825 坏文件头时新增一条守门用例（scripts/__tests__/deploy-patch-touched.test.ts），scripts/__tests__ 属随批机械件"
+    }
+  ]
 }
