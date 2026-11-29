@@ -1,6 +1,6 @@
 ---
 name: kanban-crash-recovery
-version: 1.0.0
+version: 1.1.0
 description: Use when kanban worker crashes mid-task or retries exhaust.
 ---
 
@@ -26,6 +26,14 @@ description: Use when kanban worker crashes mid-task or retries exhaust.
 - [ ] 相关表行数各 1 条（防漏插）
 - [ ] 任务 body 关键原话锚点 grep 命中（防缩改）
 - [ ] 文件总行数变化合理，结构未破坏
+
+## 归档不变量与恢复不自动续跑（2026-11-29 增 v1.1.0，上游 pi，L027 轮）
+
+来源：earendil-works/pi v1.5.0→v1.7.0 调研（卡 t_ae1b1429 报告 §6 N1 吸收二；store.ts:276-279 注释原文「the row never says an archived session works, so the waker leaves it alone」；store.ts:249-250/302、waker.ts:1-6）。
+
+1. **归档＝行级标志＋唤起条件排除归档＋报告守卫拒绝「归档对象报 working」**。归档不是删除，但归档对象对一切自动唤起（waker／放卡守护／cron 轮询）不可见。
+2. **恢复只清标志，不自动续跑**。恢复动作仅解除归档态；继续执行必须显式 start（显式触发的 runner 出现）。本侧同构：unblock／restore 不等于续跑指令，续跑必须重新进入调度。
+3. 与本 skill 既有流程的关系：崩溃重试是显式调度行为，不在本条约束内；本条约束「归档对象被静默唤起」与「恢复动作夹带续跑」。
 
 ## 红线
 

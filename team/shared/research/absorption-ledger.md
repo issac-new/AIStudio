@@ -34,7 +34,7 @@
 | L023 | 2026-11-27 | 《人类员工与AI员工协作下的组织管理研究报告（讨论稿）》（课题研究组 2026-11；总账建立前 2026-11-06 执行单元责任台账轮为其同源前轮） | 全文级 | AIStudio | 9/0/8/4/3 | 1/12/3 | 有 | `docs/superpowers/specs/2026-11-27-workunit-framework-align.md` | 2026-12-28 |
 | L024 | 2026-11-16 | 《腾讯开源 LoopForge：把 Coding Agent 编成研发团队工作流，告别团队内耗》（微信公众号文章），加 GitHub Tencent/LoopForge 源码；总账建立前执行的同源首轮，2026-11-28 回填 | 未声明 | AIStudio | 未声明 | 未声明 | 未声明 | `docs/superpowers/specs/2026-11-16-loopforge-sop-trust.md` | 2026-12-28 |
 | L025 | 2026-11-28 | 《用 LoopForge 迭代 LoopForge：手把手搭一套 24 小时运转的 AI 研发工作台》（微信公众号文章，加 GitHub Tencent/LoopForge 源码 fd039e5）；L024 的同源第二轮 | 源码级 | AIStudio | 3/0/12/9/3 | 1/1/1 | 有 | `docs/superpowers/specs/2026-11-28-loopforge-scheduled-tasks-absorption.md` | 2026-12-28 |
-| L027 | 2026-11-29 | 技术组件台账 🔴 候选的第二轮，首批 9 份增量调研报告（OpenExecutive e22e9b23→main 83c、addyosmani/agent-skills 0.6.17→0.6.18、Sage v2.2.0→main、os-taxonomy fc060c46→main、DeepInfer 5537415→nv-dev、element-web v1.12.35→v1.12.36、ARL-Next 移植基线 v1.3.0→v1.5.2、SkillOpt v0.2.0→main 456c、OpenSecurity 2.0→main 200c；存 `~/.hermes/shared/research/<组件>-delta-20261129/REPORT.md`；OpenExecutive、pi-harness 两份在途，收口后补记） | 源码级 | AIStudio、hermes 智能体团队 | 23/0/1/44/49 | 13/7/3 | 有 | `docs/superpowers/specs/2026-11-29-ledger-delta-closeout.md` | 2026-12-29 |
+| L027 | 2026-11-29 | 技术组件台账 🔴 候选的第二轮，技术组件台账 🔴 候选的第二轮，10 份增量调研报告（addyosmani/agent-skills 0.6.17→0.6.18、Sage v2.2.0→main、os-taxonomy fc060c46→main、DeepInfer 5537415→nv-dev、element-web v1.12.35→v1.12.36、ARL-Next 移植基线 v1.3.0→v1.5.2、SkillOpt v0.2.0→main 456c、OpenSecurity 2.0→main 200c、OpenExecutive e22e9b23→main 83c、pi-harness v1.5.0→v1.7.0 1659c；存 `~/.hermes/shared/research/<组件>-delta-20261129/REPORT.md`） | 源码级 | AIStudio、hermes 智能体团队 | 27/0/1/49/53 | 17/7/3 | 有 | `docs/superpowers/specs/2026-11-29-ledger-delta-closeout.md` | 2026-12-29 |
 
 ## 二、记档待定
 
@@ -119,6 +119,12 @@
 | P077 | L027 | OpenExecutive 可选 O4：thought_signature 跨模型会话迁移——历史里别家模型的无签名调用用官方 placeholder 补齐（vendors.py:31、:139-147，#998）；cc-switch 故障切换与 MoA 槽位切换的会话兼容，provider 侧有官方等价物时才适用 | 2026-12-29 | 记档待定 |
 | P078 | L027 | OpenExecutive 可选 O5：按事不按词去重加分窗读——记主意不记措辞，清单类读取在条数上限处分窗（take_on.py:27-30，#1046）；建议与卡去重、read_file 分页与 API 列表上限 | 2026-12-29 | 记档待定 |
 | P079 | L027 | OpenExecutive 必吸收 M4 的 yaml 落点：`team/shared/decision-tiers.yaml` 增理由冲突消解——多理由取等待面更宽者、中间档只对显式白名单理由等待、先问后读次序跟踪（levels.py:101、:226-273、:343-358）；该文件按 change_rule 只由 platform 域以提案修改，须向 platform-ontology-curator 提案 | 2026-12-13 | 记档待定 |
+| P080 | L027 | pi-harness 可选 O1：chord 对象级准入（admit/denied/revocation，slices/04-admission.md:3-8）；子代理与工具网关参照。基线「无对应面」判定改「有部分对应面、观察」 | 2026-12-29 | 记档待定 |
+| P081 | L027 | pi-harness 可选 O2：waker 有界唤醒（AT_ONCE=4）加孤儿清扫逐项报告（waker.ts:16-17、sweep.ts:1-7）；dispatcher 派工风暴与孤儿 workspace 清理对照，已有 kanban-batch-closeout 作回归对照 | 2026-12-29 | 记档待定 |
+| P082 | L027 | pi-harness 可选 O3：发布目录兼容最低客户端版本纪律（catalog/README.md:45-51）；profile 配置分发与技能分发的向前兼容检查 | 2026-12-29 | 记档待定 |
+| P083 | L027 | pi-harness 可选 O4：crash log 写失败不得吞原始错误（tui-main-screen.ts:533-539）；诊断工具通用纪律 | 2026-12-29 | 记档待定 |
+| P084 | L027 | pi-harness 可选 O5：答案对象不可变加只通知变化（access.ts:6-8、answer.ts:1-3）；Gateway 事件流增量通知语义 | 2026-12-29 | 记档待定 |
+| P085 | L027 | pi-harness 观察：VIRTUAL_MODULES 之下新增的虚拟模型注册（loader.ts:514-527）单独观察，不改变整包不吸收判定（报告 §6 X4） | 2026-12-29 | 记档待定 |
 
 记档待定项的退役判据沿用域退役判据：多轮确认人与智能体都不用才退役，入站引用数只是静态证据。
 

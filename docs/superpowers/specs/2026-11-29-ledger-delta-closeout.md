@@ -1,6 +1,6 @@
 # 2026-11-29 调研卡补派与增量调研收口
 
-> 状态：进行中（10 张卡已收口 9 张，pi-harness 在途，收口后补记）。
+> 状态：已收口（10/10，pi-harness 报告 2026-11-29 15:08 落盘、15:10 卡终态；推送状态见验证第 12 条）。
 > 吸收总账：L027
 > 依据用户指令「一起，完成所有」，针对上一轮交付说明里的三项遗留：OpenExecutive 与 pi-harness 一并派增量调研卡；全部增量调研卡跑完后完成收口；上一批规格补任务卡段落。
 
@@ -15,6 +15,7 @@
    - ARL-Next 必吸收 2 项：`team/skills/hack-team/wih-secret-hunter/scripts/wih_engine.py` 同步上游 v1.5.2 的 wih 差量（内置四规则补齐、会话恒不信任环境代理），测试 `team/tests/test_wih_engine_builtin.py`。
    - SkillOpt 必吸收 6 项：机制级 3 项落 `docs/superpowers/specs/2026-10-31-rsi-improvement-plan.md` 第七节作外部锚；密钥后缀脱敏补进 CLI 契约库的两份实现（`scripts/lib/cli-contract.mjs`、`simharness/mux/mx_cli_contract.py`）并在 `custom/__tests__/cli-contract.test.ts` 增守门；另两小件记档待定（决策 D5）。
    - OpenExecutive 必吸收 4 项：`ccswitch-codex-provider-management` 1.0.0→1.1.0（凭证卫生判据六条）、`devops-worker/claim-check` 1.2.0→1.3.0（第 5 层）、`worker-completion-independence-verification` 1.11.1→1.12.0（回看评级）、`cybernetics-dual-lens` 1.4.0→1.5.0（判例节四）。
+   - pi-harness 必吸收 3 项：`team/profiles/_shared/02-org-orchestration/permission-semantics.md` 与 `team/profiles/_shared/defensive-patterns.md` 两个新文件、`kanban-crash-recovery` 1.0.0→1.1.0（归档不变量）；`shared-rules-reference.md` 索引同步登记；邀请链接五件套（N2）落点只在宿主 k12edu 技能，派卡 t_1fd54a71。
    - **正本回灌**：上一轮（11-22）吸收卡 t_474098c7 把五个技能直接改在宿主，仓内 `team/` 正本没有跟上（仓 1.0.0／宿主 1.2.0 等）。本批先把宿主版本复制回仓内正本再落新内容（决策 D6）。
 7. **吸收总账**：加轮次行 L027，记档待定项自 P036 起逐条入表二（决策 D8）。
 8. **宿主侧吸收的独立验收**：k12edu 吸收卡 t_d4effed4（os-taxonomy 数据面刷新）按七项验收条件在磁盘复跑，结果见「验证」第 7 条。
@@ -76,7 +77,7 @@
 1. **第一批 5 张卡**：t_ffc87059（addyosmani/agent-skills）、t_1b159ce7（Sage）、t_1febe051（os-taxonomy）、t_343d7f92（DeepInfer）、t_adaaf5b3（element-web）均 done。四件核验逐卡通过——报告 208／174／216／203／180 行；头部提交数与 compare 复跑值一致（Sage 的 main 头在派卡后由 64 走到 65，报告两个值都写了）；三档建议节齐；基线过期清单引用的节经人工对照真实存在（脚本的 D 项对三张报了假阴性，原因是报告内部的交叉引用与中文节号，人工复核后通过）。DeepInfer 卡附带产出 `VERDICT.md`，「调研未收口」欠账清偿。
 2. **仓内正本落地**：`docs/superpowers/specs/2026-10-31-rsi-improvement-plan.md` 第六节（Sage 四项外部锚，SPEC_REBIND 授权修订）；`security-tool-acceptance-testing` 1.2.0→1.3.0（配方六：报告形态门）；`cot-leakage-audit` 1.0.0→1.0.1（坑 5）；`fleet-artifact-sync` 1.0.0→1.1.0（铁律 6 与验收清单第 7 项）。三个技能的 frontmatter 解析通过；团队包测试 `python3.14 -m pytest team/tests` 32 过。
 3. **宿主侧吸收卡**：t_d4effed4（k12edu 看板，执行人 orchestrator，os-taxonomy 数据面刷新 A1–A7）；t_d70ec25a（swarm 看板，执行人 worker-researcher，skill-packaging 第四查与 style-charter 生成标记）。完成状态与独立验收：t_d70ec25a 已 done，编排侧按冻结四项独立复跑全过（grep 各 1、三个技能版本 1.0.0→1.1.0、上游锚行带 sha 3ed9f696、frontmatter 可解析），验收表已留言到卡上；t_d4effed4 状态见第 7 条。
-4. **记档待定**：DeepInfer 必吸收 5 项的落点技能已归档；五份报告的可选项共 17 条。入账情况：吸收总账 `team/shared/research/absorption-ledger.md` 加轮次行 L027，表二自 P036 起逐条入账，守门 `custom/__tests__/absorption-ledger.test.ts` 14 项全过。截至已收口的 9 张卡，L027 的裁决计数是 吸收 23／收缩吸收 0／等效印证 1／记档待定 44／不吸收 49，成色 语义 13／机制 7／效力 3，默认行为变更有；pi-harness 收口后补记。
+4. **记档待定**：DeepInfer 必吸收 5 项的落点技能已归档；五份报告的可选项共 17 条。入账情况：吸收总账 `team/shared/research/absorption-ledger.md` 加轮次行 L027，表二自 P036 起逐条入账，守门 `custom/__tests__/absorption-ledger.test.ts` 14 项全过。10 张卡全部收口后，L027 的裁决计数是 吸收 27／收缩吸收 0／等效印证 1／记档待定 49／不吸收 53，成色 语义 17／机制 7／效力 3，默认行为变更有。
 5. **环境与值守**：主机负载一度 29–36（10 核），叠加模型账户级限速（错误码 1302）。第一批卡累计多次限速重排队，3 张因「属主无响应」耗尽重试被置 blocked，负载回落到 12–16 后重放；worker 沙箱读不了外置盘（三通道 EPERM），已给两张基线在外置盘的卡补兜底评论。放卡守护是自终止脚本（全部终态或满 50 分钟退出），第一次随会话中断退出，13:58 重启。
 6. **ARL-Next（第二批第一张，卡 t_07fd0511）**：报告 190 行，四件核验通过（D 项的「§7」是报告内部交叉引用，人工复核通过）。报告定出移植基线是上游 v1.3.0（4cd25ee3），wih 目录基线→v1.5.2 共 4 提交，解析器、去重、排除规则三个面语义零变化。必吸收 2 项落仓内正本 `team/skills/hack-team/wih-secret-hunter/scripts/wih_engine.py`：内置四规则补齐（源 v1.5.2 rule_engine.py:60-138、374）与会话恒不信任环境（源 hunter.py:87）。先写测试再实现：`team/tests/test_wih_engine_builtin.py` 5 例，实现前 3 败 2 过，实现后全过；团队包测试 37 过；默认规则文件下新旧引擎对 300 个样本文本输出零差异；端到端用本机临时页面打开 ip 规则跑 `--sites`，产出 1.2.3.4 与 10.20.30.40 两条 ip 记录，形似地址 192.168.1.256 未误报。可选 2 项（静态 API 接口候选提取、同源可达性探测）记档待定，后者会把工具从只读变成有限主动发包，须用户裁决。宿主安装副本的双写在合并后执行并核对 md5。
 7. **k12edu 吸收卡 t_d4effed4 的独立验收**（卡 14:38 自报七项全过；编排侧逐项在磁盘复跑，不采信卡附的 TAP，验收记录已留言到卡上）：
@@ -89,7 +90,7 @@
 8. **SkillOpt（卡 t_9932ff6a）**：报告 689 行，四件核验通过。必吸收 6 项的处置：留一编辑消融、采纳事务化、逐夜证据档案三项落 RSI 改进计划第七节（对到 R5、R7、R9、R12，方案设计不变）；密钥后缀脱敏先写测试后实现——`custom/__tests__/cli-contract.test.ts` 新增一例，实现前红（`github_token=ghp_…` 原样输出），改 `scripts/lib/cli-contract.mjs` 与 `simharness/mux/mx_cli_contract.py` 两行正则后该文件 15 例全过，Python 与 Node 输出逐字一致；变异探针只把 Python 改回旧写法，对账断言报红后恢复。取首个可解码 JSON 与反馈整词匹配两项记档待定（P041、P042）。基线勘误两条入台账：OpenSecurity 判级口径、SkillOpt「全自动」标签。
 9. **OpenSecurity（卡 t_6308a89e）**：报告 182 行，四件核验通过。必吸收新增 0 项，必动作 1 项已落——协议层零漂移写进行内，标明不要再派同步卡。
 10. **OpenExecutive（卡 t_7a377538）**：报告 334 行，四件核验通过（两段提交数 44 与 83 同 compare 复跑值一致，84 个提交锚点）。必吸收 4 项落仓内正本，四个技能各升一个次版本，验收 grep 各命中一处、frontmatter 可解析，团队包测试 `python3.14 -m pytest team/tests` 37 过。正本回灌 5 个技能后仓与宿主逐字一致（`diff` 零差异）。
-11. **pi-harness（卡 t_ae1b1429）**：PI_VERIFY_PLACEHOLDER
+11. **pi-harness（卡 t_ae1b1429）**：报告 198 行，四件核验通过（D 项对「A:3（§0 包清单）」报假阴性——「9 个 workspace」清单原文在基线 A 第 3 行头部块，行号引用非节号，人工复核通过）。窗口实测 1659c 与 compare 复跑一致；卡面三条已知增量全部源码级核实（会话即工作区只读端到端可读、归档即停止且恢复不自动续跑、邀请链接与群组）。必吸收 3 项处置见「变更」第 6 条；可选 5 项加一条观察记档待定（P080–P085）。前两次 run（1078/1079）死于网关属主环境，数据采集成果留盘并经 run 1081 复核复用。
 12. **推送**：PUSH_RESULT_PLACEHOLDER
 
 ## 设计文档影响
