@@ -11,13 +11,16 @@ WIH Secret Hunter — 纯 Python Web 敏感信息提取引擎（自包含单文�
 同步: 2026-11-29, ARL-Next v1.5.2 的 wih 目录差量（调研报告 arl-next-delta-20261129 §9）
       9ab0d505 内置四规则补齐(ip/path/domain_url/ip_url，fix #75) /
       426eaf49 会话恒不信任环境代理与 netrc；移植基线=上游 v1.3.0 (4cd25ee3)
-仍剥离: verifier.py(v1.3.0→v1.5.2 零变化，无增量) / API 接口候选提取与可达性探测(可选，待裁决)
+新增: 2026-11-29, f05d14dc 静态接口候选提取——同目录 api_extractor.py 原样移植（上游 blob 85b946b3，
+      与 main 同版），规则 api_endpoint 默认关闭；只做词法分析，不执行脚本、不请求候选接口（调研报告可选项 S3）
+仍剥离: verifier.py(v1.3.0→v1.5.2 零变化，无增量) / 同源 API 可达性探测(S4：主动发包，未放行)
 依赖: requests（其余全部标准库；PyYAML 可选，缺失时自动 fallback）
 
 用法:
   python3 wih_engine.py --sites https://target.example.com [--rule-file wih_rules.yml]
       [--max-chunks 50] [--concurrency 6] [--timeout 15] [--proxy http://127.0.0.1:8080]
       [--output findings.json] [--min-risk CRITICAL]
+  开启接口候选提取: 规则文件里加两条 `- id: api_endpoint` / `enabled: true`，经 --rule-file 传入
 
 纪律: 仅用于授权范围内目标（配合 _shared/constraint-policy.md scope 门）。
 """
@@ -34,6 +37,21 @@ import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any, Dict, List, Optional, Set, Tuple
 from urllib.parse import urljoin, urlparse, urlsplit
+
+try:
+    from api_extractor import MAX_API_REQUESTS, document_base_url, extract_api_requests
+except ImportError:
+    # 按文件路径加载（而非从脚本目录启动）时从同目录显式加载，不依赖调用方的 sys.path
+    import importlib.util as _importlib_util
+    _api_spec = _importlib_util.spec_from_file_location(
+        "wih_api_extractor", os.path.join(os.path.dirname(os.path.abspath(__file__)), "api_extractor.py"))
+    if _api_spec is None or _api_spec.loader is None:
+        raise ImportError("api_extractor.py 缺失：它与 wih_engine.py 须同目录分发")
+    _api_module = _importlib_util.module_from_spec(_api_spec)
+    _api_spec.loader.exec_module(_api_module)
+    MAX_API_REQUESTS = _api_module.MAX_API_REQUESTS
+    document_base_url = _api_module.document_base_url
+    extract_api_requests = _api_module.extract_api_requests
 
 try:
     import requests
@@ -92,16 +110,20 @@ MEDIUM_RISK_TYPES = {
 class WihRecord:
     """敏感信息记录：fnv_hash+site 联合去重（跨域同文件不误去重）。"""
 
-    def __init__(self, record_type: str, content: str, source: str, site: str, fnv_hash):
+    def __init__(self, record_type: str, content: str, source: str, site: str, fnv_hash, api_request=None):
         self.recordType = record_type
         self.content = content
         self.source = source
         self.site = site
         self.fnv_hash = str(fnv_hash) if fnv_hash else ""
+        # 接口候选的请求明细（方法／原始路径／解析地址／客户端／行号／verified）；其余记录类型没有
+        self.api_request = api_request
 
     @property
     def risk_level(self) -> str:
         rtype = str(self.recordType).lower()
+        if rtype == "api_endpoint" and self.api_request is not None:
+            return "LOW"  # 只是静态发现的请求候选，可达性与漏洞都未验证
         if rtype in HIGH_RISK_TYPES or any(
             k in rtype for k in ["secret", "token", "appid", "corpid", "key", "jwt", "pass"]
         ):
@@ -117,7 +139,7 @@ class WihRecord:
         return hash((self.fnv_hash, self.site))
 
     def to_dict(self) -> dict:
-        return {
+        result = {
             "record_type": self.recordType,
             "content": self.content,
             "site": self.site,
@@ -125,6 +147,18 @@ class WihRecord:
             "fnv_hash": self.fnv_hash,
             "risk_level": self.risk_level,
         }
+        if self.api_request is not None:
+            result["api_request"] = dict(self.api_request)
+        return result
+
+
+class _FetchedText(str):
+    """抓取文本的原样载体，额外保留重定向后的页面地址（接口候选的相对路径以它为基准）。"""
+
+    def __new__(cls, value, response_url):
+        result = super().__new__(cls, value)
+        result.response_url = response_url
+        return result
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -671,6 +705,9 @@ class WihSecretHunter:
         self.concurrency = max(1, concurrency)
         self.max_chunks = max_chunks_per_site
         self.rule_engine = WihRuleEngine(rule_path)
+        # 规则 api_endpoint 存在、已启用且没配自定义正则时才做接口候选提取（源 f05d14dc hunter.py）
+        self.api_enabled = any(rule["id"] == "api_endpoint" and not rule.get("compiled")
+                               for rule in self.rule_engine.rules)
         self.chunk_parser = WebpackChunkParser(max_chunks_per_site=max_chunks_per_site)
         self.proxy = proxy
         self.timeout = timeout
@@ -697,6 +734,7 @@ class WihSecretHunter:
 
     def _safe_stream_get(self, session: requests.Session, url: str) -> Optional[str]:
         """流式 GET：5MB 截断防 OOM，30s 绝对超时防 Slowloris。"""
+        response_url = url
         try:
             with session.get(url, stream=True, timeout=self.timeout, allow_redirects=True) as resp:
                 if resp.status_code >= 400:
@@ -720,13 +758,43 @@ class WihSecretHunter:
                     if total_read >= MAX_JS_SIZE:
                         break
                 raw_bytes = b"".join(chunks)
+                # 重定向后的页面地址须在响应对象关闭前取出
+                response_url = getattr(resp, "url", None) or url
             try:
-                return raw_bytes.decode("utf-8")
+                text = raw_bytes.decode("utf-8")
             except UnicodeDecodeError:
-                return raw_bytes.decode("latin1", errors="ignore")
+                text = raw_bytes.decode("latin1", errors="ignore")
+            return _FetchedText(text, response_url) if self.api_enabled else text
         except Exception as e:
             logger.debug(f"Error fetching {url}: {e}")
             return None
+
+    def _collect_api_requests(self, code, site, source_url, source_tag, base_url, records, limit,
+                              source_label=None) -> int:
+        """静态提取 fetch／axios 调用里的接口候选；不执行脚本、不请求候选接口。返回新增条数。"""
+        if not self.api_enabled or limit <= 0:
+            return 0
+        added = 0
+        try:
+            for request in extract_api_requests(code, document_base=base_url, limit=limit):
+                content = f"{request['method']} {request['url'] or request['path']}"
+                if request["url"] and request["url"] != request["path"]:
+                    content += f" [path: {request['path']}]"
+                if self.rule_engine.is_excluded("api_endpoint", content, site, source_url, source_tag):
+                    continue
+                # 去重身份带类型前缀与请求方法，避免与 path 规则、其他方法的记录互相覆盖
+                identity = json.dumps(["api_endpoint", site, request["method"], request["path"], request["url"]])
+                record = WihRecord(
+                    record_type="api_endpoint", content=content,
+                    source=f"{source_url} [{source_label or source_tag}:line {request['line']}]",
+                    site=site, fnv_hash=fnv1a_64(identity), api_request=request)
+                if record not in records:
+                    records.add(record)
+                    added += 1
+        except Exception as error:
+            # 附加提取失败时，原有规则和脚本发现仍继续执行
+            logger.warning(f"WIH API candidate extraction failed for {source_url}: {error}")
+        return added
 
     def _scan_single_site(self, site: str) -> List[WihRecord]:
         site_records: Set[WihRecord] = set()
@@ -737,6 +805,15 @@ class WihSecretHunter:
             if not html_text:
                 return []
 
+            # 接口候选的相对路径以「重定向后的页面地址 + 首个 base href」为基准，不用 CDN 脚本目录补全
+            api_count = 0
+            base_url = None
+            if self.api_enabled:
+                try:
+                    base_url = document_base_url(html_text, getattr(html_text, "response_url", None) or site)
+                except Exception as error:
+                    logger.warning(f"WIH document base resolution failed for {site}: {error}")
+
             # 2. HTML 直接提取
             for r_type, content in self.rule_engine.extract_from_text(html_text, site, site, "page"):
                 site_records.add(WihRecord(r_type, content, f"{site} [page]", site, fnv1a_64(content)))
@@ -746,6 +823,9 @@ class WihSecretHunter:
             for idx, inline_code in enumerate(dom_data.get("inline_scripts", [])):
                 for r_type, content in self.rule_engine.extract_from_text(inline_code, site, site, "inline"):
                     site_records.add(WihRecord(r_type, content, f"{site} [inline-{idx + 1}]", site, fnv1a_64(content)))
+                api_count += self._collect_api_requests(
+                    inline_code, site, site, "inline", base_url,
+                    site_records, MAX_API_REQUESTS - api_count, source_label=f"inline-{idx + 1}")
 
             # 4. 脚本抓取 + chunk 瀑布扩展（配额内）
             to_fetch_scripts = list(dom_data.get("scripts", set()))
@@ -773,6 +853,9 @@ class WihSecretHunter:
 
                     for r_type, content in self.rule_engine.extract_from_text(js_text, site, script_url, "script"):
                         site_records.add(WihRecord(r_type, content, f"{script_url} [script]", site, fnv1a_64(content)))
+                    api_count += self._collect_api_requests(
+                        js_text, site, script_url, "script", base_url,
+                        site_records, MAX_API_REQUESTS - api_count)
 
                     if len(discovered_chunks) < self.max_chunks:
                         new_chunks = self.chunk_parser.extract_chunks_from_js(js_text, script_url)
