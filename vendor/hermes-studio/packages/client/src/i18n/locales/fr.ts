@@ -3299,9 +3299,6 @@ jobTriggered: 'Job declenche',
 
   // Journal des modifications
   groupChat: {
-    migrationNoticeTitle: "Fin prochaine des discussions de groupe",
-    migrationNoticeMessage: "La fonctionnalité de discussion de groupe sera bientôt retirée. Nous vous recommandons de faire le point sur vos tâches, les paramètres des Agents et le contexte important de vos groupes, puis de transférer ce travail vers Bot pour le poursuivre.",
-    migrationNoticeSaveFailed: "Votre confirmation n’a pas pu être enregistrée. Vérifiez le stockage du navigateur et réessayez.",
     messageAlreadySummarized: "Déjà résumé ; suppression impossible",
     messageSummaryBoundaryUnknown: "Limite du résumé indisponible ; suppression désactivée",
     messageSelectionHint: "Sélectionnez des messages de membres ou des exécutions complètes. Les messages résumés ne peuvent pas être sélectionnés.",
@@ -3544,6 +3541,16 @@ jobTriggered: 'Job declenche',
   },
 
   changelog: {
+    new_0_8_32_1: "Les réglages du cache des invites sont conservés lors de la conversion de protocole dans la passerelle de modèles pour Claude, Qwen OAuth et le service officiel OpenAI Chat. Les requêtes OpenCode Go et Zen successives peuvent réutiliser le même identifiant de session. (#3913)",
+    new_0_8_32_2: "Correction d’un problème qui pouvait compter à zéro les accès au cache de Moonshot. Les réponses avec ou sans streaming et les statistiques d’Ekko distinguent les entrées ordinaires, les lectures du cache et les écritures dans le cache. (#3913)",
+    new_0_8_32_3: "Les consignes de sortie de Studio en chinois et en anglais demandent aux agents d’utiliser des chemins absolus pour les liens de fichiers locaux dans les résumés de modifications et les revues de code. (#3919)",
+    new_0_8_32_4: "Correction d’un échec de reprise de session lorsque Studio démarre depuis un processus de travail Hermes et se connecte au mauvais Bridge. Studio détecte les points d’accès hérités des processus de travail et utilise le broker par défaut. (#3915)",
+    new_0_8_31_1: "Si l’outil en ligne de commande requis est absent, certains agents de plugins proposent un guide d’installation dans la liste des agents. Studio vérifie à nouveau l’installation au retour ou après un clic sur Actualiser. (#3902)",
+    new_0_8_31_2: "La zone de saisie du chat actualise l’utilisation cumulée des jetons dès qu’un agent de plugin termine son tour. Le mode global privilégie les valeurs fournies par l’agent et les estime si elles sont absentes. (#3905)",
+    new_0_8_31_3: "L’avis de retrait et de migration qui s’affichait à l’ouverture des chats de groupe de Studio a été supprimé. (#3899)",
+    new_0_8_31_4: "La fenêtre d’ajout d’un appareil distant s’adapte aux fenêtres étroites. Le bouton de suppression et les confirmations de suppression ou de changement d’appareil reprennent la couleur principale du thème Studio. (#3900)",
+    new_0_8_31_5: "Correction d’un problème sous macOS qui pouvait rendre les boutons Réessayer et Passer à cet ordinateur (redémarrer) inaccessibles après un échec de connexion au service. (#3901)",
+    new_0_8_31_6: "Correction des captures en arrière-plan minuscules ou vides quand le panneau du navigateur de bureau est masqué. Studio et les plugins réutilisent la dernière taille d’affichage valide. (#3904)",
     new_0_8_30_1: "Les plugins peuvent produire les résumés de compression du contexte pour les chats individuels standard de Hermes et Ekko, en mode automatique ou manuel. Studio utilise son moteur intégré si le plugin ne fournit aucun résumé valide. (#3891)",
     new_0_8_30_2: "Lorsqu’un chat de groupe génère un résumé continu en arrière-plan sans compte associé à la requête, Studio sélectionne le fournisseur via le compte autorisé du propriétaire du salon. Les réglages des autres comptes restent séparés. (#3885)",
     new_0_8_30_3: "Pour les requêtes avec OAuth officiel de Codex, la passerelle isole les identifiants de session et les clés de cache des invites par compte, profil et session. L’identifiant de la requête sortante correspond à la clé de cache finale. (#3892)",
