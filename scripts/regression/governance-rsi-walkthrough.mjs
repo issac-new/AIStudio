@@ -173,7 +173,10 @@ function buildSeed() {
       contrast: contrast(0.06), createdAt: '2026-11-26T11:30:00.000Z', recordedAt: '2026-11-26T11:30:00.000Z', recordedBy: 'walkthrough',
       // 2026-11-26 Palantir 架构吸收轮：记录探测时由服务端算出的两份逐题读数（这里直接种入）
       caseFlips: { compared: 5, fixed: ['t-3'], broken: ['t-9'], bothPassed: 3, bothFailed: 0 },
+      // 2026-11-28 谷歌 SIM 吸收轮：提交时的预测与记录探测时算出的核对结果（这里直接种入；审阅结论里的读数由服务端现算）
+      predictionOutcome: { hit: ['t-3'], missed: ['t-4'], unexpected: [] },
     }],
+    prediction: { taskIds: ['t-3', 't-4'], note: '写明完成判定后这两题应能修好', actor: 'operator', at: '2026-11-28T09:00:00.000Z' },
     approval: approved('reviewer', '2026-11-26T11:30:00.000Z', p5Variants),
     composition: composition('v1', ''),
     promotion: null, rollback: null, createdBy: 'operator', createdAt: '2026-11-26T11:30:00.000Z', updatedAt: '2026-11-26T11:30:00.000Z',
@@ -197,6 +200,23 @@ function buildSeed() {
     status: 'submitted', budgetCapUsd: 5, evidenceRefs: ['eval:run-base'], experienceIds: [], baselineRunId: 'run-base',
     baseline: metrics({ passAt1: 0.5 }), base: null, variants: p6Variants, probes: [], approval: null, composition: null,
     promotion: null, rollback: null, createdBy: 'operator', createdAt: seed.now, updatedAt: seed.now,
+    prediction: { taskIds: ['t-1'], note: '先列约束可修好格式类失败', actor: 'operator', at: '2026-11-28T09:10:00.000Z' },
+  })
+
+  // ⑦ 草稿提案（guardrails 面）：评测前预测录入行的走查对象；基线带失败根因样例，给人写题号时参考
+  proposal({
+    id: 'hw-0007', title: '护栏先判危险操作', hypothesis: '把危险操作的判定前置可减少误拦', surfaceKey: 'guardrails',
+    targetPath: null, risk: 'medium', mode: 'parallel', domain: 'general', editClass: 'invariant',
+    status: 'draft', budgetCapUsd: 5, evidenceRefs: ['eval:run-base'], experienceIds: [], baselineRunId: 'run-base',
+    baseline: {
+      ...metrics({ passAt1: 0.5 }),
+      failureClusters: [
+        { rootCause: 'result_defect', count: 4, sampleTaskIds: ['t-1', 't-2', 't-3'] },
+        { rootCause: 'risk_violation', count: 1, sampleTaskIds: ['t-9'] },
+      ],
+    },
+    base: null, variants: [variant('v1', 'A', '# 护栏：先判危险操作\n')], probes: [], approval: null, composition: null,
+    promotion: null, rollback: null, createdBy: 'operator', createdAt: '2026-11-28T09:20:00.000Z', updatedAt: '2026-11-28T09:20:00.000Z',
   })
   return seed
 }
@@ -283,7 +303,14 @@ function writeSeed(seed) {
   const backupPath = join(backupDir, `${seed.tree.proposalId}-tree-0.json`)
   writeFileSync(backupPath, JSON.stringify({ touched }, null, 2), { encoding: 'utf8', mode: 0o600 })
   treeProposal.promotion.backupPath = backupPath
-  const store = { version: 1, nextSeq: 5, proposals: seed.proposals, experiences: [], champions: seed.champions }
+  // 2026-11-28 谷歌 SIM 吸收轮：一条带评估来源（试卷指纹、版本、裁判）的已采纳经验
+  const experiences = [{
+    id: 'exp-walk-1', surfaceKey: 'skills', domain: 'general', statement: '走查用经验：先写完成判定再动笔',
+    cue: '完成判定缺失', lesson: '先写完成判定再动笔', evidenceText: 'run-base 与候选运行对比', evidenceRefs: ['run:run-base'],
+    confidence: 'medium', status: 'adopted', createdAt: '2026-11-28T09:30:00.000Z', updatedAt: '2026-11-28T09:30:00.000Z', lastValidatedAt: '2026-11-28T09:30:00.000Z',
+    evaluator: { setHash: 'paper-9f3a1c77d2e4b0a6', setRevision: 2, judge: { models: ['clef-flash-4bit'], backend: 'llm', tauYes: 0.7, tauNo: 0.3 } },
+  }]
+  const store = { version: 1, nextSeq: 8, proposals: seed.proposals, experiences, champions: seed.champions }
   writeFileSync(join(WORKBENCH_DIR, 'workbench.json'), JSON.stringify(store, null, 2))
   writeFileSync(join(WORKBENCH_DIR, 'components.json'), JSON.stringify(seed.library, null, 2))
   return store
@@ -480,6 +507,33 @@ async function main() {
       record('逐题对比一行读数带单位', flips === '逐题对比：修好 1 题 · 弄坏 1 题 · 都通过 3 题 · 都未通过 0 题', flips)
       const clusters = await text(page, '[data-testid="hi-clusters-hw-0005-v1"]')
       record('失败根因一行读数带单位', clusters === '失败根因：结果缺陷 2 题 · 动作死循环 1 题', clusters)
+
+      // 2026-11-28 谷歌 SIM 与 GUARD 吸收轮：审阅结论里的逐题读数由服务端现算（逐题对比是种入的）
+      const reviewLimits = await text(page, '[data-testid="hi-review-limitations-hw-0005"]')
+      record('审阅结论：逐题读数写明平均提升与新伤害（服务端现算）',
+        /逐题对比 5 题（只看首样本）：修好 1 题，弄坏 1 题；平均提升 0\.0 个百分点，新伤害 20\.0 个百分点/.test(reviewLimits), reviewLimits.slice(0, 260))
+      record('审阅结论：预测核对写明预计、命中与没修到', /预测核对：预计修好 2 题，命中 1 题，没修到 1 题/.test(reviewLimits), reviewLimits.slice(0, 260))
+      const predLine = await text(page, '[data-testid="hi-prediction-hw-0005-v1"]')
+      record('探测行：预测核对三组读数带单位', predLine === '预测核对：命中 1 题 · 没修到 1 题 · 没预计到却修好 0 题', predLine)
+      const predCard = await text(page, '[data-testid="hi-proposal-prediction-hw-0006"]')
+      record('提案卡：显示评测前预测的题数与那句话', predCard === '评测前预测：预计修好 1 题（先列约束可修好格式类失败）', predCard)
+      const expSource = await text(page, '[data-testid="hi-exp-evaluator-exp-walk-1"]')
+      record('经验库：评估来源写明试卷、版本与裁判', expSource === '评估来源：试卷 paper-9f (版本 2) · 裁判 clef-flash-4bit · llm', expSource)
+      await page.locator('[data-testid="hi-exp-evaluator-exp-walk-1"]').screenshot({ path: join(SHOTS, 'improve-experience-evaluator.png') }).catch(() => {})
+      // 草稿提案的预测录入：能输入；基线未通过的题号样例给人参考。
+      // 录入行在提案卡的「提交／批准／…」折叠区里，页面默认收起——像真人一样先点开，查完再收回去
+      const actions = page.locator('[data-testid="hi-actions-hw-0007"]')
+      const wasOpen = await actions.evaluate((el) => el.open)
+      if (!wasOpen) await actions.locator(':scope > summary').click()
+      record('草稿提案：操作折叠区默认收起，点开后展开', (await actions.evaluate((el) => el.open)) === true, `wasOpen=${wasOpen}`)
+      const predForm = (await text(page, '[data-testid="hi-prediction-form-hw-0007"]')).replace(/\s+/g, ' ')
+      record('草稿提案：预测录入行带基线未通过题号样例', /评测前预测（可选）/.test(predForm) && predForm.includes('t-1、t-2、t-3、t-9'), predForm.slice(0, 200))
+      const idsInput = page.locator('[data-testid="hi-proposal-hw-0007"] [data-testid="hi-prediction-ids"]')
+      await idsInput.fill('t-1，t-2  t-3')
+      const typed = await idsInput.inputValue()
+      record('草稿提案：题号输入框可输入（逗号与空格混排原样保留）', typed === 't-1，t-2  t-3', typed)
+      await page.locator('[data-testid="hi-prediction-form-hw-0007"]').screenshot({ path: join(SHOTS, 'improve-prediction-form.png') }).catch(() => {})
+      if (!wasOpen) await actions.locator(':scope > summary').click()
       const row2 = await text(page, '[data-testid="hi-theory-traj-row-2"] td')
       record('后继轨迹：回滚原因归属显示在轮次后', /外部环境/.test(row2), row2)
       const rejectCause = await page.locator('[data-testid="hi-reject-cause-hw-0006"]').inputValue().catch(() => '')
@@ -552,6 +606,10 @@ async function main() {
       record('英文：审阅结论标题与置信档切英文', /Review assessment：Confidence Limited/.test(reviewEn), reviewEn.slice(0, 120))
       const flipsEn = await text(page, '[data-testid="hi-flips-hw-0005-v1"]')
       record('英文：逐题对比一行切英文并带单位', flipsEn === 'Per-task comparison：Fixed 1 tasks · Broken 1 tasks · Both passed 3 tasks · Both failed 0 tasks', flipsEn)
+      const predEn = await text(page, '[data-testid="hi-prediction-hw-0005-v1"]')
+      record('英文：预测核对一行切英文（不带单位）', predEn === 'Prediction check：Hit 1 · Missed 1 · Fixed without being predicted 0', predEn)
+      const expEn = await text(page, '[data-testid="hi-exp-evaluator-exp-walk-1"]')
+      record('英文：经验的评估来源切英文', expEn === 'Evaluated under：Paper paper-9f (Revision 2) · Judge clef-flash-4bit · llm', expEn)
       const row2En = await text(page, '[data-testid="hi-theory-traj-row-2"] td')
       record('英文：回滚原因归属切英文', /External environment/.test(row2En), row2En)
       await page.locator('[data-testid="hi-rsi-theory"]').screenshot({ path: join(SHOTS, 'improve-en.png') }).catch(() => {})

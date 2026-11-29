@@ -232,6 +232,16 @@ export interface FailureCluster {
   rootCause: string
   count: number
   sampleTaskIds: string[]
+  /**
+   * 其中「这次弄坏」的题数（2026-11-28 谷歌 GUARD 吸收轮）：基线通过、这次没通过。
+   * 取数时逐题对基线判定，不靠样例反推。缺席＝没有给基线运行，无法判定（不按 0 处理）。
+   */
+  hurtCount?: number
+  /**
+   * 其中「仍没解决」的题数：基线也没通过。基线没跑过的题两边都不算，所以 hurtCount + unresolvedCount 可以小于 count。
+   * 与 hurtCount 同时出现、同时缺席。
+   */
+  unresolvedCount?: number
 }
 
 export type QualityVerdict = 'improved' | 'regressed' | 'neutral' | 'unknown'
@@ -287,6 +297,35 @@ export interface Probe {
    * null=未采集（基线运行取不到，或两份运行没有都带首样本的题）。
    */
   caseFlips?: CaseFlips | null
+  /**
+   * 预测核对（2026-11-28 谷歌 SIM 吸收轮）：记录探测时，拿提交提案时锁定的预测与基线、候选两份运行的逐题首样本结果核对。
+   * null=没有预测，或任一份运行取不到。
+   */
+  predictionOutcome?: PredictionOutcome | null
+}
+
+/**
+ * 提交提案时锁定的预测（2026-11-28 谷歌 SIM 吸收轮；SIM 附录 D.3 的 predicted）。
+ * 评测之前写下「预计修好哪些题」，评测之后逐题核对——假设因此可被证伪。
+ * 题号是评测集的标识，只存在提案上，不进候选文件。
+ */
+export interface ProposalPrediction {
+  /** 预计修好的题号，须在提案基线所用的评测集里。 */
+  taskIds: string[]
+  /** 一句话：预计改善什么。 */
+  note: string
+  actor: string
+  at: string
+}
+
+/** 预测核对的三组题号（SIM 的 fixed、missed，加本仓的 unexpected）。三组互不重叠。 */
+export interface PredictionOutcome {
+  /** 预计修好，评测后真修好的。 */
+  hit: string[]
+  /** 预计修好，评测后仍没修到的。 */
+  missed: string[]
+  /** 没预计到，评测后修好了的——说明假设没说全。 */
+  unexpected: string[]
 }
 
 /**
@@ -424,6 +463,8 @@ export interface Proposal {
   editClass?: EditClass | null
   /** 晋级豁免（Agnes 批一 a，2026-11-20）：min_k 等可豁免门的人工留痕；缺席=无豁免。 */
   waivers?: PromotionWaiver[]
+  /** 提交时锁定的预测（2026-11-28 谷歌 SIM 吸收轮）；提交后不可改，缺席=没有写预测。 */
+  prediction?: ProposalPrediction | null
   /** 采用的组件库 donor（W3，2026-11-05）：ComponentEntry.id 列表。 */
   donorRefs?: string[]
   /** 起草时被过滤掉的 donor（已在基线里/无正增益），留痕供审计。 */
@@ -471,6 +512,11 @@ export interface Experience {
   updatedAt: string
   /** 最近一次被采纳提案再验证的时刻（HarnessPro 轮保鲜 HP-7；缺席=以 createdAt 记龄）。 */
   lastValidatedAt?: string
+  /**
+   * 评估来源指纹（2026-11-28 谷歌 SIM 吸收轮）：这条经验是在哪份试卷、哪组裁判下得到的。
+   * 晋级时从选中候选的探针复制；探针的指纹三项全空时这里也没有。起草时据此区别对待条件已变的经验。
+   */
+  evaluator?: { setHash: string | null; setRevision?: number | null; judge?: { models: string[]; backend: string; tauYes: number; tauNo: number } | null } | null
 }
 
 export interface Champion {

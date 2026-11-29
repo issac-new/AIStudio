@@ -75,6 +75,9 @@ export function useHarnessImprovePanel() {
     autoRegressionSetId: string
     autoMaxTasks: number
     noiseRunIds: string
+    /** 评测前预测：预计修好的题号（逗号分隔的原文）与一句话说明；提交时随请求发出，之后不可改。 */
+    predictionTaskIds: string
+    predictionNote: string
   }
   const forms = reactive<Record<string, ProposalForm>>({})
   const probeInputs = reactive<Record<string, { evalRunId: string; regressionRunId: string; equalBudgetRunId: string; counterfactualRunId: string }>>({})
@@ -149,6 +152,7 @@ export function useHarnessImprovePanel() {
         baselineRunId: '', selectedVariant: '', rationale: '', rollbackReason: '', rejectCause: 'proposal', rollbackCause: 'proposal', actor: '', note: '',
         apply: false, cue: '', lesson: '', evidence: '', confidence: 'medium',
         autoSetId: '', autoRegressionSetId: '', autoMaxTasks: 5, noiseRunIds: '',
+        predictionTaskIds: '', predictionNote: '',
       }
     }
     return forms[id]
@@ -255,6 +259,46 @@ export function useHarnessImprovePanel() {
     const clusters = probe?.evidence?.failureClusters
     if (!clusters || clusters.length === 0) return ''
     return clusters.map((c) => `${rootCauseLabel(c.rootCause)}：${c.sampleTaskIds.join('、') || '—'}`).join('\n')
+  }
+
+  /** 预测核对一行（2026-11-28 谷歌 SIM 吸收轮）：三组都带单位；没有预测或没法核对返回空串（模板据此不渲染）。 */
+  function predictionLine(probe: ProbeDto | undefined): string {
+    const o = probe?.predictionOutcome
+    if (!o) return ''
+    const L0 = L.value
+    const unit = L0.predTaskUnit ? ` ${L0.predTaskUnit}` : ''
+    return `${L0.predictionCheck}：${L0.predHit} ${o.hit.length}${unit} · ${L0.predMissed} ${o.missed.length}${unit} · ${L0.predUnexpected} ${o.unexpected.length}${unit}`
+  }
+
+  /** 提案卡上的评测前预测：预计修好几题与那句话；没有预测返回空串。 */
+  function predictionSummary(p: ProposalDto): string {
+    const pred = p.prediction
+    if (!pred || pred.taskIds.length === 0) return ''
+    const note = (pred.note ?? '').trim()
+    return `${L.value.predictionRecorded}：${L.value.predictionFixed} ${pred.taskIds.length} ${L.value.taskUnit}${note ? `（${note}）` : ''}`
+  }
+
+  /** 草稿期给人参考：基线未通过的题号样例（取自基线的失败根因样例，每个根因至多三个）。 */
+  function baselineFailedSamples(p: ProposalDto): string {
+    const clusters = p.baseline?.failureClusters
+    if (!clusters || clusters.length === 0) return ''
+    return clusters.flatMap((c) => c.sampleTaskIds).slice(0, 12).join('、')
+  }
+
+  /** 预测题号的解析：逗号、中文逗号、空白都算分隔；不去重、不截断——人写了的题号要么原样发出，要么由服务端说明哪个不对。 */
+  function parsePredictionIds(raw: string): string[] {
+    return raw.split(/[,，\s]+/).map((s) => s.trim()).filter(Boolean)
+  }
+
+  /** 经验的评估来源（2026-11-28 谷歌 SIM 吸收轮）：试卷指纹取前 8 位、版本、裁判；没有指纹返回空串。 */
+  function evaluatorLine(exp: ExperienceDto): string {
+    const e = exp.evaluator
+    if (!e || (e.setHash == null && (e.setRevision ?? null) == null && !e.judge)) return ''
+    const L0 = L.value
+    const parts: string[] = []
+    if (e.setHash != null) parts.push(`${L0.evaluatorPaper} ${e.setHash.slice(0, 8)}${e.setRevision != null ? ` (${L0.evaluatorRevision} ${e.setRevision})` : ''}`)
+    parts.push(e.judge ? `${L0.evaluatorJudge} ${e.judge.models.join('/')} · ${e.judge.backend}` : L0.evaluatorJudgeMissing)
+    return `${L0.evaluatorSource}：${parts.join(' · ')}`
   }
 
   function verdictLabel(q: string | undefined): string {
@@ -402,7 +446,9 @@ export function useHarnessImprovePanel() {
   }
 
   async function submit(p: ProposalDto): Promise<void> {
-    await act(() => submitWorkbenchProposal(p.id))
+    const f = formFor(p.id)
+    const taskIds = parsePredictionIds(f.predictionTaskIds)
+    await act(() => submitWorkbenchProposal(p.id, taskIds.length ? { prediction: { taskIds, note: f.predictionNote.trim() } } : {}))
   }
 
   async function decide(p: ProposalDto, decision: 'approve' | 'reject'): Promise<void> {
@@ -772,6 +818,6 @@ export function useHarnessImprovePanel() {
   onMounted(() => void refresh())
 
   return {
-    L, data, busy, error, actionError, showCreate, CAUSE_OPTIONS, reviewConfidenceLabel, reviewEvaluatorLabel, vetoCauseLabel, flipLine, clusterLine, clusterTitle, constraintTexts, createForm, expForm, expDomainFilter, suggestForm, deletable, removeProposal, suggest, experienceDomains, filteredExperiences, formFor, probeInput, surfaceName, editClassLabel, statusLabel, contextLabel, riskLabel, verdictLabel, expStatusLabel, fmtPct, fmtDelta, fmtRatio, fmtNum, fmtUsd, short, paretoEntryOf, freshnessLabel, probeOf, refresh, create, addVariant, removeVariant, addFile, removeFile, attachBaseline, submit, decide, createProbes, autoProbe, autoStatusLabel, hasRunnableProbe, recordProbe, compose, promote, exportSurfaceArtifacts, markApplied, rollback, importExperiences, citeExperience, citedExperiencesOf, addExperience, setExperienceStatus, saveConstraints, archiveList, memoryPolicy, orphanChecked, staleChecked, toggleOrphan, toggleStale, retireCheckedOrphans, citeCheckedStale, calibrateNoise, evoSurfaceKey, evoSurfacesWithTimeline, selectedEvoKey, selectedEvo, theoryDecay, theoryUnconfirmed, theoryClassLabel, ceilingLabel, proxyVerdictLabel, theoryTrajectory, theoryResidue, TRAJECTORY_ROLES, trajectoryChip, trajectoryVerdictLabel, trustRoleLabel, trajectoryCellLabel, evaluatorDriftLabel, evaluatorDriftCount, CURVE_W, CURVE_H, CURVE_PAD, curve, curvePath, latestProposalOfSurface
+    L, data, busy, error, actionError, showCreate, CAUSE_OPTIONS, reviewConfidenceLabel, reviewEvaluatorLabel, vetoCauseLabel, flipLine, clusterLine, clusterTitle, predictionLine, predictionSummary, baselineFailedSamples, evaluatorLine, constraintTexts, createForm, expForm, expDomainFilter, suggestForm, deletable, removeProposal, suggest, experienceDomains, filteredExperiences, formFor, probeInput, surfaceName, editClassLabel, statusLabel, contextLabel, riskLabel, verdictLabel, expStatusLabel, fmtPct, fmtDelta, fmtRatio, fmtNum, fmtUsd, short, paretoEntryOf, freshnessLabel, probeOf, refresh, create, addVariant, removeVariant, addFile, removeFile, attachBaseline, submit, decide, createProbes, autoProbe, autoStatusLabel, hasRunnableProbe, recordProbe, compose, promote, exportSurfaceArtifacts, markApplied, rollback, importExperiences, citeExperience, citedExperiencesOf, addExperience, setExperienceStatus, saveConstraints, archiveList, memoryPolicy, orphanChecked, staleChecked, toggleOrphan, toggleStale, retireCheckedOrphans, citeCheckedStale, calibrateNoise, evoSurfaceKey, evoSurfacesWithTimeline, selectedEvoKey, selectedEvo, theoryDecay, theoryUnconfirmed, theoryClassLabel, ceilingLabel, proxyVerdictLabel, theoryTrajectory, theoryResidue, TRAJECTORY_ROLES, trajectoryChip, trajectoryVerdictLabel, trustRoleLabel, trajectoryCellLabel, evaluatorDriftLabel, evaluatorDriftCount, CURVE_W, CURVE_H, CURVE_PAD, curve, curvePath, latestProposalOfSurface
   }
 }

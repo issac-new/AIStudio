@@ -309,6 +309,23 @@ export interface ImproveCopy {
   caseBothFailed: string
   taskUnit: string
   failureClusters: string
+  predictionLabel: string
+  predictionIdsPlaceholder: string
+  predictionNotePlaceholder: string
+  predictionHint: string
+  predictionRecorded: string
+  predictionFixed: string
+  predictionCheck: string
+  predHit: string
+  predMissed: string
+  predUnexpected: string
+  /** 预测核对一行里的题数单位；英文不写单位（「Hit 1 tasks」读着别扭）。 */
+  predTaskUnit: string
+  evaluatorSource: string
+  evaluatorPaper: string
+  evaluatorRevision: string
+  evaluatorJudge: string
+  evaluatorJudgeMissing: string
   vetoCause: string
   vetoCauseHint: string
   vetoCauseProposal: string
@@ -637,6 +654,22 @@ export const improveMessages: Record<'zh' | 'en', ImproveCopy> = {
     caseBothFailed: '都未通过',
     taskUnit: '题',
     failureClusters: '失败根因',
+    predictionLabel: '评测前预测（可选）',
+    predictionIdsPlaceholder: '预计修好的题号，逗号分隔',
+    predictionNotePlaceholder: '预计改善什么（一句话）',
+    predictionHint: '基线未通过的题（样例）',
+    predictionRecorded: '评测前预测',
+    predictionFixed: '预计修好',
+    predictionCheck: '预测核对',
+    predHit: '命中',
+    predMissed: '没修到',
+    predUnexpected: '没预计到却修好',
+    predTaskUnit: '题',
+    evaluatorSource: '评估来源',
+    evaluatorPaper: '试卷',
+    evaluatorRevision: '版本',
+    evaluatorJudge: '裁判',
+    evaluatorJudgeMissing: '裁判未记录',
     vetoCause: '原因归属',
     vetoCauseHint: '只有「提案自身」会进入起草器的禁止重提清单；「外部环境」表示假设没有被证伪。',
     vetoCauseProposal: '提案自身',
@@ -963,6 +996,22 @@ export const improveMessages: Record<'zh' | 'en', ImproveCopy> = {
     caseBothFailed: 'Both failed',
     taskUnit: 'tasks',
     failureClusters: 'Failure root causes',
+    predictionLabel: 'Prediction before evaluation (optional)',
+    predictionIdsPlaceholder: 'Task IDs expected to be fixed, comma-separated',
+    predictionNotePlaceholder: 'What should improve (one sentence)',
+    predictionHint: 'Tasks the baseline failed (samples)',
+    predictionRecorded: 'Prediction made before evaluation',
+    predictionFixed: 'Expected to fix',
+    predictionCheck: 'Prediction check',
+    predHit: 'Hit',
+    predMissed: 'Missed',
+    predUnexpected: 'Fixed without being predicted',
+    predTaskUnit: '',
+    evaluatorSource: 'Evaluated under',
+    evaluatorPaper: 'Paper',
+    evaluatorRevision: 'Revision',
+    evaluatorJudge: 'Judge',
+    evaluatorJudgeMissing: 'Judge not recorded',
     vetoCause: 'Why it was vetoed',
     vetoCauseHint: 'Only "The proposal itself" goes into the drafter do-not-resubmit list; "External environment" means the hypothesis was not falsified.',
     vetoCauseProposal: 'The proposal itself',

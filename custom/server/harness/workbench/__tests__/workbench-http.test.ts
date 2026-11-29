@@ -914,7 +914,7 @@ describe('Palantir 架构吸收批 HTTP', () => {
     expect(prompt).not.toContain('【同面近期探测的失败根因')
   })
 
-  it('记录探测时附带失败根因与逐题对错翻转；起草提示词含根因分布且不含题号', async () => {
+  it('记录探测时附带失败根因与逐题对错翻转；起草提示词含「弄坏」清单且不含题号', async () => {
     await seedCaseRuns()
     const created = await post('/api/harness/workbench/proposals', {
       title: '逐题', hypothesis: 'h', surfaceKey: 'system_prompt', targetPath: 'profiles/p1/SOUL.md',
@@ -932,9 +932,10 @@ describe('Palantir 架构吸收批 HTTP', () => {
     const recorded = await post(`/api/harness/workbench/proposals/${id}/probes/${probeId}/record`, { evalRunId: 'run-c-cand' })
     expect(recorded.status).toBe(200)
     const probe = recorded.body.proposal.probes.find((x: any) => x.id === probeId)
+    // 两题都是基线通过、候选没通过：取数时已逐题判过，各记一次「这次弄坏」
     expect(probe.evidence.failureClusters).toEqual([
-      { rootCause: 'result_defect', count: 1, sampleTaskIds: ['c-result'] },
-      { rootCause: 'risk_violation', count: 1, sampleTaskIds: ['c-risk'] },
+      { rootCause: 'result_defect', count: 1, sampleTaskIds: ['c-result'], hurtCount: 1, unresolvedCount: 0 },
+      { rootCause: 'risk_violation', count: 1, sampleTaskIds: ['c-risk'], hurtCount: 1, unresolvedCount: 0 },
     ])
     expect(probe.caseFlips).toEqual({ compared: 3, fixed: [], broken: ['c-result', 'c-risk'], bothPassed: 1, bothFailed: 0 })
     // 还没组合时没有选中候选：审阅结论是未知，不编造
@@ -956,7 +957,9 @@ describe('Palantir 架构吸收批 HTTP', () => {
       return { ok: true, stdout: '{"title":"针对根因","hypothesis":"先修结果层","content":"# 针对根因"}' }
     }) as never
     await suggestProposal({ surfaceKey: 'system_prompt', targetPath: null, cli: captureCli })
-    const section = captured[0].slice(captured[0].indexOf('【同面近期探测的失败根因'))
+    const section = captured[0].slice(captured[0].indexOf('【同面 1 次已记录探测的逐题诊断'))
+    expect(section).toContain('已修好：0 题')
+    expect(section).toContain('这次弄坏的题')
     expect(section).toContain('result_defect：1 题')
     expect(section).toContain('risk_violation：1 题')
     expect(section).not.toContain('c-result')

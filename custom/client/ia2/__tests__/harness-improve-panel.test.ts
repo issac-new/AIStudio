@@ -806,3 +806,150 @@ describe('Palantir 架构吸收批（2026-11-26）：审阅结论、逐题对比
     }
   })
 })
+
+describe('谷歌 SIM 与 GUARD 吸收批（2026-11-28）：评测前预测、预测核对、经验的评估来源', () => {
+  const clone = () => JSON.parse(JSON.stringify(overview))
+  const clickSubmit = async (w: ReturnType<typeof mount>) => {
+    const btn = w.findAll('[data-testid="hi-proposal-hw-001"] button').find((b) => b.text() === '提交')
+    expect(btn, '草稿提案应有提交按钮').toBeTruthy()
+    await btn!.trigger('click')
+    await flushPromises()
+  }
+  /** 一份带失败根因样例的基线读数。 */
+  const draftWithBaseline = () => {
+    const data = clone()
+    data.proposals[0].status = 'draft'
+    data.proposals[0].baseline = {
+      ...data.proposals[0].probes[0].evidence,
+      failureClusters: [{ rootCause: 'result_defect', count: 5, sampleTaskIds: ['t-result', 't-only', 't-off'] }],
+    }
+    return data
+  }
+
+  it('草稿提案：可填预计修好的题号与一句话，基线未通过的题号样例给人参考；提交时端点收到预测', async () => {
+    const data = draftWithBaseline()
+    api.fetchWorkbenchOverview.mockResolvedValueOnce(data)
+    api.submitWorkbenchProposal.mockResolvedValueOnce({ ok: true, proposal: data.proposals[0] })
+    const w = mount(HarnessImprovePanel)
+    await flushPromises()
+    const form = w.find('[data-testid="hi-prediction-form-hw-001"]')
+    expect(form.exists()).toBe(true)
+    expect(form.text()).toContain('评测前预测（可选）')
+    expect(form.text()).toContain('基线未通过的题（样例）：t-result、t-only、t-off')
+    await w.find('[data-testid="hi-prediction-ids"]').setValue(' t-result，t-risk  t-only ')
+    await w.find('[data-testid="hi-prediction-note"]').setValue('  写明完成判定后应能修好  ')
+    await clickSubmit(w)
+    expect(api.submitWorkbenchProposal).toHaveBeenLastCalledWith('hw-001', {
+      prediction: { taskIds: ['t-result', 't-risk', 't-only'], note: '写明完成判定后应能修好' },
+    })
+    w.unmount()
+  })
+
+  it('不填预测时端点只收到提案号；非草稿提案不出预测录入行', async () => {
+    api.fetchWorkbenchOverview.mockResolvedValueOnce(draftWithBaseline())
+    const w = mount(HarnessImprovePanel)
+    await flushPromises()
+    await clickSubmit(w)
+    expect(api.submitWorkbenchProposal).toHaveBeenLastCalledWith('hw-001', {})
+    w.unmount()
+
+    const w2 = mount(HarnessImprovePanel)
+    await flushPromises()
+    expect(w2.find('[data-testid="hi-prediction-form-hw-001"]').exists()).toBe(false)
+    expect(w2.find('[data-testid="hi-proposal-prediction-hw-001"]').exists()).toBe(false)
+    expect(w2.find('[data-testid="hi-prediction-hw-001-v1"]').exists()).toBe(false)
+    expect(w2.find('[data-testid="hi-exp-evaluator-exp-001"]').exists()).toBe(false)
+    w2.unmount()
+  })
+
+  it('提案卡显示评测前预测：预计修好几题与那句话；没有那句话时只写题数', async () => {
+    const data = clone()
+    data.proposals[0].prediction = { taskIds: ['t-fix', 't-miss'], note: '写明完成判定后应能修好', actor: 'alice', at: 'now' }
+    api.fetchWorkbenchOverview.mockResolvedValueOnce(data)
+    const w = mount(HarnessImprovePanel)
+    await flushPromises()
+    expect(w.find('[data-testid="hi-proposal-prediction-hw-001"]').text()).toBe('评测前预测：预计修好 2 题（写明完成判定后应能修好）')
+    w.unmount()
+
+    const bare = clone()
+    bare.proposals[0].prediction = { taskIds: ['t-fix'], note: '', actor: 'alice', at: 'now' }
+    api.fetchWorkbenchOverview.mockResolvedValueOnce(bare)
+    const w2 = mount(HarnessImprovePanel)
+    await flushPromises()
+    expect(w2.find('[data-testid="hi-proposal-prediction-hw-001"]').text()).toBe('评测前预测：预计修好 1 题')
+    w2.unmount()
+  })
+
+  it('探测行的预测核对：三组都带单位；没有核对结果的候选不出这一行', async () => {
+    const data = clone()
+    data.proposals[0].probes[0].predictionOutcome = { hit: ['t-fix'], missed: ['t-miss', 't-off'], unexpected: [] }
+    data.proposals[0].probes[1].predictionOutcome = null
+    api.fetchWorkbenchOverview.mockResolvedValueOnce(data)
+    const w = mount(HarnessImprovePanel)
+    await flushPromises()
+    expect(w.find('[data-testid="hi-prediction-hw-001-v1"]').text()).toBe('预测核对：命中 1 题 · 没修到 2 题 · 没预计到却修好 0 题')
+    expect(w.find('[data-testid="hi-prediction-hw-001-v2"]').exists()).toBe(false)
+    w.unmount()
+  })
+
+  it('审阅结论块照常列出逐题读数（平均提升、新伤害）与预测核对；单位写在句子里', async () => {
+    const data = clone()
+    data.proposals[0].derived.gate.assessment = {
+      confidence: 'limited', evaluatorComparability: 'same', evaluatorChangedFields: [],
+      strengths: ['逐题对比 7 题（只看首样本）：修好 2 题，弄坏 0 题；平均提升 28.6 个百分点，新伤害 0.0 个百分点', '预测核对：预计修好 2 题，命中 2 题'],
+      limitations: ['噪声带未标定：增益无法与评测噪声区分'],
+    }
+    api.fetchWorkbenchOverview.mockResolvedValueOnce(data)
+    const w = mount(HarnessImprovePanel)
+    await flushPromises()
+    const strengths = w.find('[data-testid="hi-review-strengths-hw-001"]').text()
+    expect(strengths).toContain('平均提升 28.6 个百分点，新伤害 0.0 个百分点')
+    expect(strengths).toContain('预测核对：预计修好 2 题，命中 2 题')
+    expect(w.find('[data-testid="hi-review-limitations-hw-001"]').text()).not.toContain('逐题对比')
+    w.unmount()
+  })
+
+  it('经验库的评估来源：试卷（取前 8 位）、版本、裁判；裁判没有指纹时明说；没有指纹的经验不出这一行', async () => {
+    // 英文模式下预测核对那一行不带单位
+    const data = clone()
+    const base = { surfaceKey: null, evidenceRefs: [], confidence: 'medium', status: 'adopted', createdAt: 'now', updatedAt: 'now' }
+    data.experiences = [
+      { ...base, id: 'exp-001', statement: '带完整指纹', evaluator: { setHash: 'paper-a-1234567890', setRevision: 2, judge: { models: ['m1', 'm2'], backend: 'llm', tauYes: 0.7, tauNo: 0.3 } } },
+      { ...base, id: 'exp-002', statement: '只有试卷', evaluator: { setHash: 'paper-b', setRevision: null, judge: null } },
+      { ...base, id: 'exp-003', statement: '指纹全空', evaluator: { setHash: null, setRevision: null, judge: null } },
+    ]
+    api.fetchWorkbenchOverview.mockResolvedValueOnce(data)
+    const w = mount(HarnessImprovePanel)
+    await flushPromises()
+    const full = w.find('[data-testid="hi-exp-evaluator-exp-001"]')
+    expect(full.text()).toBe('评估来源：试卷 paper-a- (版本 2) · 裁判 m1/m2 · llm')
+    expect(full.attributes('title')).toBe('paper-a-1234567890')
+    expect(w.find('[data-testid="hi-exp-evaluator-exp-002"]').text()).toBe('评估来源：试卷 paper-b · 裁判未记录')
+    expect(w.find('[data-testid="hi-exp-evaluator-exp-003"]').exists()).toBe(false)
+    w.unmount()
+  })
+
+  it('英文：预测核对一行不带单位，评估来源切英文', async () => {
+    const { improveMessages } = await import('@/custom/governance/improve-i18n')
+    const data = clone()
+    data.proposals[0].probes[0].predictionOutcome = { hit: ['t-fix'], missed: ['t-miss'], unexpected: [] }
+    data.experiences = [{
+      id: 'exp-001', surfaceKey: null, statement: 's', evidenceRefs: [], confidence: 'medium', status: 'adopted', createdAt: 'now', updatedAt: 'now',
+      evaluator: { setHash: 'paper-a-1234567890', setRevision: 2, judge: { models: ['m1'], backend: 'llm', tauYes: 0.7, tauNo: 0.3 } },
+    }]
+    // 面板的文案字典按 locale 选；这里把中文字典临时换成英文字典，等同于英文界面
+    const originalZh = improveMessages.zh
+    improveMessages.zh = improveMessages.en
+    try {
+      api.fetchWorkbenchOverview.mockResolvedValueOnce(data)
+      const w = mount(HarnessImprovePanel)
+      await flushPromises()
+      expect(w.find('[data-testid="hi-prediction-hw-001-v1"]').text()).toBe('Prediction check：Hit 1 · Missed 1 · Fixed without being predicted 0')
+      expect(w.find('[data-testid="hi-exp-evaluator-exp-001"]').text()).toBe('Evaluated under：Paper paper-a- (Revision 2) · Judge m1 · llm')
+      w.unmount()
+    } finally {
+      improveMessages.zh = originalZh
+    }
+    expect(improveMessages.zh.predTaskUnit).toBe('题')
+  })
+})

@@ -69,6 +69,44 @@ export interface FailureClusterDto {
   rootCause: string
   count: number
   sampleTaskIds: string[]
+  /** 其中「这次弄坏」（基线通过、候选没通过）的题数。旧服务端，或没有基线运行可比时缺席。 */
+  hurtCount?: number
+  /** 其中「仍没解决」（基线与候选都没通过）的题数；与 hurtCount 同时出现。 */
+  unresolvedCount?: number
+}
+
+/** 与基线运行逐题比首样本的对错翻转。 */
+export interface CaseFlipsDto {
+  compared: number
+  fixed: string[]
+  broken: string[]
+  bothPassed: number
+  bothFailed: number
+}
+
+/** 提交提案时写下的预测（2026-11-28 谷歌 SIM 吸收轮）：预计修好哪些题。提交后不可改。 */
+export interface ProposalPredictionDto {
+  taskIds: string[]
+  note: string
+  actor: string
+  at: string
+}
+
+/** 预测与逐题对比的核对结果：三组题号互不重叠；没法核对的题不在任何一组。 */
+export interface PredictionOutcomeDto {
+  /** 预计修好，评测后真修好。 */
+  hit: string[]
+  /** 预计修好，评测后仍没通过。 */
+  missed: string[]
+  /** 没预计到，评测后修好了。 */
+  unexpected: string[]
+}
+
+/** 评估条件指纹：这份读数是在哪份试卷、哪组裁判下得到的。 */
+export interface EvaluatorFingerprintDto {
+  setHash: string | null
+  setRevision?: number | null
+  judge?: { models: string[]; backend: string; tauYes: number; tauNo: number } | null
 }
 
 /**
@@ -159,7 +197,9 @@ export interface ProbeDto {
   recordedAt?: string
   autoRun?: AutoRunStateDto
   /** 与基线运行逐题比首样本的对错翻转；null/缺席=未采集。 */
-  caseFlips?: { compared: number; fixed: string[]; broken: string[]; bothPassed: number; bothFailed: number } | null
+  caseFlips?: CaseFlipsDto | null
+  /** 提交时的预测与逐题对比的核对结果；null/缺席=没有预测，或没法核对。 */
+  predictionOutcome?: PredictionOutcomeDto | null
 }
 
 export interface ApprovalDto {
@@ -412,6 +452,8 @@ export interface ProposalDto {
   noise?: NoiseCalibrationDto | null
   /** 留出集上的基线通过率；与 heldout 一起才有增益保留率。 */
   heldoutBaselinePassRate?: number | null
+  /** 提交时写下的预测；提交之后不可改。 */
+  prediction?: ProposalPredictionDto | null
   variants: VariantDto[]
   probes: ProbeDto[]
   approval: ApprovalDto | null
@@ -479,6 +521,8 @@ export interface ExperienceDto {
   createdAt: string
   updatedAt: string
   lastValidatedAt?: string
+  /** 这条经验是在哪份试卷、哪组裁判下得到的（2026-11-28 谷歌 SIM 吸收轮）；没有指纹时缺席。 */
+  evaluator?: EvaluatorFingerprintDto | null
   /** HarnessPro 轮 HP-7：保鲜派生（服务端现算）。 */
   freshness?: {
     confidenceScore: number
@@ -570,8 +614,18 @@ export function deleteWorkbenchProposal(id: string): Promise<{ ok: boolean; id: 
   return request(`/api/harness/workbench/proposals/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }
 
-export function submitWorkbenchProposal(id: string): Promise<{ ok: boolean; proposal: ProposalDto }> {
-  return request(`/api/harness/workbench/proposals/${encodeURIComponent(id)}/submit`, { method: 'POST', body: '{}' })
+/**
+ * 提交提案。可带评测前的预测（预计修好哪些题）：提交之后不可改。
+ * 不带预测时请求体与引入前一致，服务端行为不变。
+ */
+export function submitWorkbenchProposal(
+  id: string,
+  opts: { prediction?: { taskIds: string[]; note?: string } } = {},
+): Promise<{ ok: boolean; proposal: ProposalDto }> {
+  const body = opts.prediction && opts.prediction.taskIds.length > 0
+    ? { prediction: { taskIds: opts.prediction.taskIds, note: opts.prediction.note ?? '' } }
+    : {}
+  return request(`/api/harness/workbench/proposals/${encodeURIComponent(id)}/submit`, { method: 'POST', body: JSON.stringify(body) })
 }
 
 export function decideWorkbenchProposal(

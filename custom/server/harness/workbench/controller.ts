@@ -174,8 +174,13 @@ router.post('/proposals/:id/noise', async (ctx) => {
 
 router.post('/proposals/:id/submit', async (ctx) => {
   if (writeDenied(ctx)) return
+  const b = bodyOf(ctx)
   try {
-    ctx.body = { ok: true, proposal: await submitProposal(ctx.params.id) }
+    // 评测前写预测（2026-11-28 谷歌 SIM 吸收轮）：随提交锁定。没给就没有预测；给了但格式不对由服务层拒绝，不悄悄丢掉。
+    const raw = b.prediction
+    const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+    const prediction = raw == null ? undefined : isRecord(raw) ? { ...raw, actor: actorOf(ctx, b) } : raw
+    ctx.body = { ok: true, proposal: await submitProposal(ctx.params.id, { prediction }) }
   } catch (e) {
     fail(ctx, e)
   }
