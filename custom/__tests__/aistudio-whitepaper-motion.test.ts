@@ -115,6 +115,10 @@ describe('AIStudio 技术白皮书动图演示', () => {
     expect(html).not.toContain('TODO')
   })
 
+  it('页面里没有「·」分隔点：用户明确说不喜欢各种点', () => {
+    expect(html.includes('·')).toBe(false)
+  })
+
   it('十三幕按路演顺序排列，每幕至少四步、每步有字幕', () => {
     expect(deck.scenes.map((scene) => scene.id)).toEqual(SCENE_ORDER)
     expect(deck.meta.canvas).toEqual([1600, 760])
