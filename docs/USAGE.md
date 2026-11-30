@@ -2,6 +2,8 @@
 
 本指南面向第一次启动 AIStudio 的用户。内容涵盖启动、三种工作模式、角色入口与排障。需要产品需求分析、项目管理、研发、测试、运维监控、安全合规及审计内控团队培训时，使用[《产品交付团队培训手册》](manuals/aistudio-training-and-user-guide.md)；研发核心工具技能使用[《swarm-yuan 技术说明》](manuals/aistudio-interactive-training.html#scene=development-swarm-yuan-tech)（[研发交付指南](manuals/aistudio-swarm-yuan-developer-guide.md)为可选来源）；查全部页面用[《全量功能清单》](manuals/aistudio-feature-inventory.md)，部署运维用[《管理员运维参考》](manuals/aistudio-operations-reference.md)，查设计依据用[《设计文档导读》](manuals/aistudio-design-document-guide.md)和[《全量索引》](manuals/aistudio-design-document-index.md)，读懂推演真实报告用[《run28 案例》](manuals/aistudio-interactive-training.html#scene=project-run28-case)（[完整 Markdown](manuals/aistudio-run28-simulation-case.md)为可选来源；run28 是证据链教学的主案例，其后 run29 至 run31 的对照见培训手册第 16 章）。需要交互拓扑导览时，运行 `npm run training`，或双击 `docs/manuals/start-training.command`（macOS）/ `start-training.bat`（Windows），打开[《14 幕交互拓扑培训》](manuals/aistudio-interactive-training.html)。安装与架构背景见 [README](../README.md)。设计事实见[《AIStudio 终态设计文档》](DESIGN.md)。
 
+想先用一条连续主线理解产品为什么这样设计、AI 怎样复用成熟组件、人与 AI 怎样协作，以及准确性与可靠性、安全性、可治理性怎样贯穿交付，先读[《AIStudio 技术白皮书》](manuals/aistudio-technical-whitepaper.md)；本指南继续承担启动与日常操作说明。
+
 ## 1、启动（浏览器 web 版）
 
 AIStudio 的日常验证与使用走浏览器 web 版，不需要安装桌面包。

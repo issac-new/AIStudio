@@ -830,6 +830,7 @@
 - [2026-11-29-ledger-delta-closeout.md](../superpowers/specs/2026-11-29-ledger-delta-closeout.md)
 - [2026-11-29-release-v1.0.22-overlay.md](../superpowers/specs/2026-11-29-release-v1.0.22-overlay.md)
 - [2026-11-29-tech-ledger-latest-compat.md](../superpowers/specs/2026-11-29-tech-ledger-latest-compat.md)
+- [2026-11-30-aistudio-whitepaper.md](../superpowers/specs/2026-11-30-aistudio-whitepaper.md)
 - [2026-11-30-docs-manual-sync-simguard-hostfix.md](../superpowers/specs/2026-11-30-docs-manual-sync-simguard-hostfix.md)
 - [2026-11-30-run32-resume-plan-sync.md](../superpowers/specs/2026-11-30-run32-resume-plan-sync.md)
 - [2026-11-30-tests-tmp-cleanup.md](../superpowers/specs/2026-11-30-tests-tmp-cleanup.md)
