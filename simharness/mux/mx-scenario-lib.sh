@@ -2563,8 +2563,8 @@ ${2:0:800}" "${3:-}"
   # 崩溃环防御（run21 15:57 实录：set -uo pipefail 下 mx_send 内 jq/管道瞬断→赋值
   # 非零→ERR trap 击杀驱动 11 连）。mx_send 本体已三试 SEND-FAILED 返 0——此层
   # 再兜一层，失败降级 SEND-FAILED 字面而非杀驱动。
-  m=$(mx_send "$(load_token "$1")" "$(sget room_analysis)" "$_body" "$3") || m="SEND-FAILED"
-  m=$(_verify_dispatch_delivery "$1" "$m" "$_body" "$3") || m="${m:-SEND-FAILED}"
+  m=$(mx_send "$(load_token "$1")" "$(sget room_analysis)" "$_body" "${3:-}") || m="SEND-FAILED"
+  m=$(_verify_dispatch_delivery "$1" "$m" "$_body" "${3:-}") || m="${m:-SEND-FAILED}"
   # N10（2026-11-04 台账清偿）：SEND-FAILED 退避重试一次并在案。run26 audit 两片派发
   # 首轮失败、靠后续重发补位——派发是任务生命线，失败不该只留一行日志等人工发现。
   if [[ "$m" == "SEND-FAILED" ]]; then
