@@ -2571,8 +2571,8 @@ ${2:0:800}" "${3:-}"
     echo "ISSUE|dispatch-send-retry|$1|首次派发 SEND-FAILED（Matrix 发送三试全败），退避 5s 重试一次" >> "${EVID_DIR:-/tmp}/issues.log"
     note "[$1] 派发 SEND-FAILED——退避 5s 重试一次（N10）"
     sleep 5
-    m=$(mx_send "$(load_token "$1")" "$(sget room_analysis)" "$_body" "$3") || m="SEND-FAILED"
-    m=$(_verify_dispatch_delivery "$1" "$m" "$_body" "$3") || m="${m:-SEND-FAILED}"
+    m=$(mx_send "$(load_token "$1")" "$(sget room_analysis)" "$_body" "${3:-}") || m="SEND-FAILED"
+    m=$(_verify_dispatch_delivery "$1" "$m" "$_body" "${3:-}") || m="${m:-SEND-FAILED}"
     if [[ "$m" == "SEND-FAILED" ]]; then
       echo "ISSUE|dispatch-send-failed|$1|派发退避重试仍失败（SEND-FAILED）——任务书未达，须人工/后续重派补位" >> "${EVID_DIR:-/tmp}/issues.log"
       note "[$1] 派发重试仍失败——已记 dispatch-send-failed（不静默）"
