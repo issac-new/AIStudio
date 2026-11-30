@@ -603,10 +603,13 @@
 {"at":"2026-11-29T02:43:21Z","spec":"docs/superpowers/specs/2026-11-27-task-card-single-slot-return.md","receipt":"2306f9a7cc370a619d05ad59ab7e41b6e8d31da9","commit":"d1fefe261"}
 {"at":"2026-11-29T06:02:30Z","spec":"docs/superpowers/specs/2026-11-29-host-closeout-v0235.md","receipt":"68f875a6b2b42980ab7785d1b0278cdbfd64bf06","commit":"017aa424f"}
 {"at":"2026-11-29T06:05:57Z","spec":"docs/superpowers/specs/2026-10-31-rsi-improvement-plan.md","receipt":"7644ec1d1c19c2415f206b1a0563e09e0c6ca29b","commit":"9d2f7a1da"}
+{"at":"2026-11-29T06:39:10Z","spec":"docs/superpowers/specs/2026-11-29-release-v1.0.22-overlay.md","receipt":"051ccc5056f50040815c63bafaeb86556e6b36a8","commit":"e12f82557"}
 {"at":"2026-11-29T06:57:30Z","spec":"docs/superpowers/specs/2026-10-31-rsi-improvement-plan.md","receipt":"79d6f1cfcdd7e45e63f6920e5c565c23144a5300","commit":"2b38ee190"}
 {"at":"2026-11-29T15:14:09Z","spec":"docs/superpowers/specs/2026-11-29-arl-s3-deepinfer-landing.md","receipt":"515b615f8cef7384307883ba4955836444402b33","commit":"a43ca3abb"}
 {"at":"2026-11-29T15:22:56Z","spec":"docs/superpowers/specs/2026-11-29-arl-s3-deepinfer-landing.md","receipt":"0a2c2c5bde9085a2481d29a6e20fe328da3342aa","commit":"ec6ee28ed"}
+{"at":"2026-11-29T15:26:12Z","spec":"docs/superpowers/specs/2026-11-29-release-v1.0.22-overlay.md","receipt":"c10a0128dd8bd0a53787f46f69a49e24e9bf6a69","commit":"d277fbb6e"}
 {"at":"2026-11-29T15:32:11Z","spec":"docs/superpowers/specs/2026-11-29-arl-s3-deepinfer-landing.md","receipt":"16f3648c6444fe84ef1c93ddc747945183981dd8","commit":"a455b2fa0"}
 {"at":"2026-11-29T16:27:24Z","spec":"docs/superpowers/specs/2026-11-28-sim-guard-rsi-absorption.md","receipt":"c6374963678481f5ce912b14cd9a91550a88c12b","commit":"b6c13c5db"}
 {"at":"2026-11-29T16:39:31Z","spec":"docs/superpowers/specs/2026-11-28-sim-guard-rsi-absorption.md","receipt":"0e4a3e19e1e96577f53dad18f600edab44092286","commit":"7652ba943"}
 {"at":"2026-11-29T16:54:18Z","spec":"docs/superpowers/specs/2026-11-28-manual-sync-recent-features.md","receipt":"16ae0d901a59d2afb2b9f725328e3eaa1588a03f","commit":"b2f1ae2c6"}
+{"at":"2026-11-30T01:13:08Z","spec":"docs/superpowers/specs/2026-11-29-release-v1.0.22-overlay.md","receipt":"d2d4c641e34871b0e735870ef19e53dcd903c40c","commit":"4ba4ae289"}
