@@ -575,7 +575,9 @@ trap mx_cleanup EXIT
 # ── Studio API（单实例多账号）──────────────────────────
 studio() { # <method> <path> [jwt] [json-body]
   local method="$1" path="$2" jwt="${3:-}" body="${4:-}"
-  local args=(-s -X "$method" "$(studio_url)$path" -o "/tmp/mx-api.$$" -w '%{http_code}')
+  # 请求必须带超时：产品后端半死（端口在监听但不应答）时会无限等待，调用方整条链被挂住
+  # （2026-11-29 实录：8802 卡死后，取治理闭环快照的用例一直等到用例时限）。同库其余 curl 都带 -m。
+  local args=(-s -m "${MX_STUDIO_TIMEOUT:-30}" -X "$method" "$(studio_url)$path" -o "/tmp/mx-api.$$" -w '%{http_code}')
   [[ -n "$jwt" ]] && args+=(-H "Authorization: Bearer $jwt")
   [[ -n "$body" ]] && args+=(-H 'Content-Type: application/json' -d "$body")
   local code

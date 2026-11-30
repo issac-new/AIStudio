@@ -375,6 +375,39 @@ describe('A. 提交提案时写预测', () => {
     expect(again.status).toBe(409)
     expect((await proposalOf(mine)).prediction).toMatchObject({ taskIds: ['k-fixed-pred'], note: '原预测' })
   })
+
+  it('预测锁定后换基线：新基线不含预测题号、或预测题在新基线首样本本就能过——都 400 且基线不变；同集仍不过的基线可换（2026-11-30 独立审查 finding 1）', async () => {
+    const id = await createProposal('system_prompt')
+    expect((await post(`${P}/${id}/baseline`, { evalRunId: 'run-sg-base' })).status).toBe(200)
+    expect((await post(`${P}/${id}/submit`, { prediction: { taskIds: ['k-fixed-pred', 'k-missed'] } })).status).toBe(200)
+
+    // 回归样本库的评测集不含预测题号 → 拒绝，基线不变
+    const other = await post(`${P}/${id}/baseline`, { evalRunId: 'run-reg' })
+    expect(other.status).toBe(400)
+    expect(JSON.stringify(other.body)).toContain('不含预测题号')
+    expect((await proposalOf(id)).baselineRunId).toBe('run-sg-base')
+
+    const store = await import('../../../eval/store')
+    // 同集、但预测题 k-fixed-pred 首样本已能过的运行 → 拒绝（算不成「修好」）
+    store.appendRun({
+      id: 'run-sg-swap-pass', setId, target: {}, k: 3, status: 'done', createdAt: Date.now(),
+      aggregates: aggregates(0.5), attempts: attempts({ ...BASE, 'k-fixed-pred': true }),
+    })
+    const passing = await post(`${P}/${id}/baseline`, { evalRunId: 'run-sg-swap-pass' })
+    expect(passing.status).toBe(400)
+    expect(JSON.stringify(passing.body)).toContain('本来就能过')
+    expect((await proposalOf(id)).baselineRunId).toBe('run-sg-base')
+
+    // 同集、预测题仍不过的另一条基线 → 允许更换，预测原样保留
+    store.appendRun({
+      id: 'run-sg-base2', setId, target: {}, k: 3, status: 'done', createdAt: Date.now(),
+      aggregates: aggregates(0.3), attempts: attempts(BASE),
+    })
+    const ok = await post(`${P}/${id}/baseline`, { evalRunId: 'run-sg-base2' })
+    expect(ok.status).toBe(200)
+    expect((await proposalOf(id)).baselineRunId).toBe('run-sg-base2')
+    expect((await proposalOf(id)).prediction.taskIds).toEqual(['k-fixed-pred', 'k-missed'])
+  })
 })
 
 describe('A. 记录探测时逐题核对', () => {
