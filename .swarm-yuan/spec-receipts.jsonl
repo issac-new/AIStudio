@@ -615,3 +615,4 @@
 {"at":"2026-11-30T01:13:08Z","spec":"docs/superpowers/specs/2026-11-29-release-v1.0.22-overlay.md","receipt":"d2d4c641e34871b0e735870ef19e53dcd903c40c","commit":"4ba4ae289"}
 {"at":"2026-11-30T02:27:59Z","spec":"docs/superpowers/specs/2026-11-29-release-v1.0.22-overlay.md","receipt":"c4d49d19a4e17847ba39f9c0f8eca76ade5626a4","commit":"6206df8fe"}
 {"at":"2026-11-30T02:27:59Z","spec":"docs/superpowers/specs/2026-11-27-task-card-single-slot-return.md","receipt":"708b7e2e3f098ea8254b5a538df382a059a1a5ac","commit":"6206df8fe"}
+{"at":"2026-11-30T03:54:27Z","spec":"docs/superpowers/specs/2026-11-30-tests-tmp-cleanup.md","receipt":"926b3fd155b674afae2a61f56bbc466f3c96b281","commit":"155204afe"}

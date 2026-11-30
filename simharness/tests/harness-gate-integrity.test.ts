@@ -12,6 +12,7 @@
 // 临时目录，不碰真实 sim 栈），断言函数行为本身而非复制实现。
 import { execFileSync } from 'child_process'
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, existsSync, statSync } from 'fs'
+import { createServer, type AddressInfo } from 'net'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { describe, expect, it, afterAll } from 'vitest'
@@ -33,8 +34,12 @@ function sandbox(): string {
   return root
 }
 
-/** 在隔离 SIM_ROOT 下 source 真实两库后执行 body；stdout 原样返回。 */
-function sh(body: string, root: string, env: Record<string, string> = {}): string {
+/**
+ * 在隔离 SIM_ROOT 下 source 真实两库后执行 body；stdout 原样返回。
+ * timeout 给「不得无限等待」类用例兜底；这类用例要同时传 killSignal='SIGKILL'——bash 等待前台子命令时
+ * 收到 SIGTERM 会等子命令结束才退出，子命令若永不结束，这次调用就一直阻塞。
+ */
+function sh(body: string, root: string, env: Record<string, string> = {}, timeout?: number, killSignal?: 'SIGTERM' | 'SIGKILL'): string {
   return execFileSync('bash', ['-c', `
 set -uo pipefail
 export AIPAY_SIM_ROOT="${root}"
@@ -42,7 +47,7 @@ ${Object.entries(env).map(([k, v]) => `export ${k}="${v}"`).join('\n')}
 source "${MX}/mx-lib.sh"
 source "${MX}/mx-scenario-lib.sh"
 source "${MX}/mx-delivery-lib.sh"
-${body}`], { encoding: 'utf8' })
+${body}`], { encoding: 'utf8', timeout, killSignal })
 }
 
 describe('① 单驱动锁判活（活锁不得被误接管）', () => {
@@ -1899,12 +1904,49 @@ echo "owners=$(grep -oE 'DISPATCH\\|[a-z]+' "$AIPAY_SIM_ROOT/prep.log" | cut -d'
     const outFile = join(root, 'evidence', 'governance-closure.json')
     execFileSync('bash', [join(MX, 'mx-closure-snapshot.sh'), '--run', 'run-x', '--out', outFile,
       '--token', 'invalid-jwt-for-test'], {
-      env: { ...process.env, AIPAY_SIM_ROOT: sim }, encoding: 'utf8',
+      // 测试专用小超时：快照连发 9 个请求，产品后端半死时按缺省 30 秒要等 270 秒，超过本例时限
+      env: { ...process.env, AIPAY_SIM_ROOT: sim, MX_STUDIO_TIMEOUT: '2' }, encoding: 'utf8',
     })
     expect(statSync(outFile).isFile()).toBe(true)
     expect(existsSync(join(root, 'evidence', 'governance-closure'))).toBe(false)  // 不再造同名目录
     const data = JSON.parse(readFileSync(outFile, 'utf8'))
     expect(data.run).toBe('run-x')
     expect(Array.isArray(data.failed)).toBe(true)   // 端点失败如实呈现（不伪造全绿）
+  })
+})
+
+describe('㉙ 产品后端半死时的请求超时（2026-11-30 残留清理批）', () => {
+  it('studio() 的请求带超时：对端只接受连接不应答时，在时限内以失败返回，不无限等待', async () => {
+    // 2026-11-29 实录：8802 的产品后端卡死（端口在监听但不应答），上面取治理闭环快照的用例一直等到
+    // 用例时限。同库其余 curl 都带 -m，唯独 studio() 漏了。
+    const sockets = new Set<import('net').Socket>()
+    const server = createServer((sock) => {   // 只完成握手：不读、不写、不关
+      sockets.add(sock)
+      sock.on('close', () => sockets.delete(sock))
+      sock.on('error', () => {})
+    })
+    await new Promise<void>((ready) => server.listen(0, '127.0.0.1', () => ready()))
+    const port = (server.address() as AddressInfo).port
+    try {
+      const started = Date.now()
+      // mx-scenario-lib 顶层 set -e：失败调用须接在 || 右侧，否则 bash 在它那里直接退出、后面的回显不执行
+      const out = sh(`
+S=$(date +%s); rc=0; studio GET "/api/harness/obs-signals?days=7" invalid-jwt-for-test >/dev/null 2>&1 || rc=$?
+echo "rc=$rc elapsed=$(( $(date +%s) - S ))"`, sandbox(), { MX_STUDIO_PORT: String(port), MX_STUDIO_TIMEOUT: '2' }, 15_000, 'SIGKILL')
+      expect(out).toMatch(/rc=1 elapsed=[0-3]\b/)
+      expect(Date.now() - started).toBeLessThan(12_000)
+    } finally {
+      // 兜底超时只杀得到 bash，它拉起的 curl 会成为孤儿并一直连着本桩，测试进程因此退不出去；
+      // 所以先断开本桩的所有连接，再关桩。
+      for (const sock of sockets) sock.destroy()
+      server.close()
+    }
+  }, 30_000)
+
+  it('超时上限缺省 30 秒，可用 MX_STUDIO_TIMEOUT 覆盖（防漂移）', () => {
+    const lib = readFileSync(join(MX, 'mx-lib.sh'), 'utf8')
+    const fn = lib.slice(lib.indexOf('\nstudio() {'), lib.indexOf('\nstudio_login()'))
+    expect(fn, '未找到 studio() 函数体').toContain('studio() {')
+    expect(fn).toContain('-m "${MX_STUDIO_TIMEOUT:-30}"')
   })
 })
