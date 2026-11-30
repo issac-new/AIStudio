@@ -1,0 +1,1167 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark" data-act="1">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AIStudio 技术白皮书 · 动图演示</title>
+<!--
+  单文件、离线可用、无外部依赖。
+  内容取自 docs/manuals/aistudio-technical-whitepaper.md；本页不另立事实，改口径先改白皮书。
+  操作：→ 或空格 逐步；← 上一步；P 自动播放；N 讲解要点；M 幕目录；F 全屏；T 深浅主题。
+  直达：地址加 #s=幕&st=步（都从 1 数起）；?static=1 直接显示某一步，供截图核对。
+  截图核对还可加 &s=幕&st=步（或 st=last）、&notes=1 展开讲解要点、&theme=light 用浅色主题。
+  场景数据在下方 id="motion-data" 的 JSON 块里；结构测试 custom/__tests__/aistudio-whitepaper-motion.test.ts 读同一块数据。
+
+  设计约定
+  主张：这是一场关于「交付」的演示。拒绝的默认做法是把白皮书画成一张多色线框流程图。
+  自有世界：深色作业地面，底色随剧情分五段缓慢变化；琥珀色只给与人的判断和关卡，珊瑚色只给拒收、缺口与未验证；
+    元素是带线描图标的深色牌，连线是持续流动的线，六道门是立柱加横梁的扫描关卡，结论是两条细线之间的大字。
+  故事：观众先看到交付在哪里断裂，再看到东西怎样沿关卡流下去、在哪里被拦下、凭证怎样留下，最后听到哪些还不能宣称。
+  首屏：左侧两行大标题（第二行琥珀色）与一句副题、三枚标签；右侧五条航线穿过三道关卡，方块不断流过。
+  形态：由数据驱动的通用绘图引擎（节点、连线、步骤），本页只定视觉，不另写每一幕。
+-->
+<style>
+:root{
+  --ink:#F4F0E7;
+  --ink-2:rgba(244,240,231,.68);
+  --ink-3:rgba(244,240,231,.46);
+  --rule:rgba(244,240,231,.16);
+  --amber:#FFB224;
+  --coral:#FF6A5C;
+  --card:rgba(255,255,255,.062);
+  --card-hi:rgba(255,255,255,.11);
+  --g1:#0F1620;
+  --g2:#182230;
+  --halo:color-mix(in srgb,var(--g1) 72%,var(--g2));
+  --panel-shadow:0 10px 26px rgba(0,0,0,.22);
+  --card-shadow:drop-shadow(0 12px 24px rgba(0,0,0,.30));
+  color-scheme:dark;
+}
+html[data-theme="light"]{
+  --ink:#14181F;
+  --ink-2:rgba(20,24,31,.68);
+  --ink-3:rgba(20,24,31,.46);
+  --rule:rgba(20,24,31,.15);
+  --amber:#9A5600;
+  --coral:#D6453F;
+  --card:rgba(255,255,255,.80);
+  --card-hi:#FFFFFF;
+  --panel-shadow:0 6px 16px rgba(20,24,31,.08);
+  --card-shadow:drop-shadow(0 6px 14px rgba(20,24,31,.10));
+  color-scheme:light;
+}
+
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:var(--g1);
+  color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Segoe UI",Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  overflow:hidden;
+}
+.ground{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;
+  background:radial-gradient(115% 85% at 16% -4%,var(--g2) 0%,var(--g1) 74%);
+  transition:opacity 1.2s ease}
+.ground.show{opacity:1}
+.app{position:relative;z-index:1;height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto}
+
+.top{padding:26px 56px 0}
+.crumb{margin:0;font-size:13px;letter-spacing:.1em;color:var(--ink-3)}
+.top h1{margin:10px 0 6px;font-size:clamp(26px,3vw,46px);line-height:1.18;font-weight:600;letter-spacing:-.01em;max-width:26em}
+.lead{margin:0;font-size:clamp(15px,1.25vw,20px);color:var(--ink-2);max-width:52em;min-height:1.4em}
+.progress{height:2px;margin-top:16px;background:var(--rule);border-radius:1px;overflow:hidden}
+.progress i{display:block;height:100%;width:0;background:var(--amber);transition:width .5s cubic-bezier(.2,.7,.2,1)}
+
+.stage{position:relative;min-height:0;padding:6px 56px 0;cursor:pointer}
+.stage svg{display:block;width:100%;height:100%;overflow:visible}
+
+/* ---------- 元素 ---------- */
+.node{opacity:0;transform:translateY(14px) scale(.965);transform-box:fill-box;transform-origin:center;
+  transition:opacity .5s ease,transform .65s cubic-bezier(.2,.9,.25,1.12)}
+.node.on{opacity:1;transform:none}
+.node .card{fill:var(--card);filter:var(--card-shadow)}
+.node .badge{fill:var(--card-hi)}
+.node .badge-ring{fill:var(--g1)}
+.node .glyph{fill:none;stroke:var(--ink-2);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.node .label{fill:var(--ink);font-weight:600}
+.node .sub{fill:var(--ink-2)}
+.node.label-only .label{fill:var(--ink-2);letter-spacing:.08em}
+.node.k-person .card,.node.k-gate .card{fill:color-mix(in srgb,var(--amber) 20%,var(--card))}
+.node.k-answer .card{fill:color-mix(in srgb,var(--ink) 9%,var(--card))}
+.node.k-person .glyph,.node.k-gate .glyph,.node.k-answer .glyph{stroke:var(--amber)}
+.node.k-gate .label{fill:color-mix(in srgb,var(--amber) 55%,var(--ink))}
+.node.k-warn .card{fill:color-mix(in srgb,var(--coral) 22%,var(--card))}
+.node.k-warn .glyph,.node.k-problem .glyph{stroke:var(--coral)}
+.node.k-warn .label{fill:color-mix(in srgb,var(--coral) 55%,var(--ink))}
+.node.k-problem .card,.node.k-weak .card{fill:var(--card);stroke:var(--coral);stroke-opacity:.72;stroke-width:1.6;stroke-dasharray:7 6}
+.node.focus .card{stroke:var(--amber);stroke-width:2.2;stroke-opacity:1}
+.node.k-warn.focus .card,.node.k-problem.focus .card,.node.k-weak.focus .card{stroke:var(--coral)}
+.node.dim{opacity:.42}
+.node.shake{animation:shake .6s ease}
+@keyframes shake{0%,100%{transform:translateX(0)}18%{transform:translateX(-9px)}36%{transform:translateX(8px)}54%{transform:translateX(-6px)}72%{transform:translateX(4px)}}
+
+/* 结论句：两条细线之间的大字，左端一小段琥珀色是标记 */
+.node.k-band .rule{stroke:var(--rule);stroke-width:1}
+.node.k-band .mark{stroke:var(--amber);stroke-width:2.5}
+.node.k-band .mark.warn{stroke:var(--coral)}
+.node.k-band .label{font-weight:600}
+
+/* 扫描关卡：立柱、横梁、指示灯 */
+.node.arch .post{fill:var(--amber)}
+.node.arch .lamp{fill:var(--amber)}
+.node.arch .beam{stroke:var(--amber);stroke-width:2.5;stroke-dasharray:5 9;animation:beam .9s linear infinite}
+@keyframes beam{to{stroke-dashoffset:-14}}
+.node.arch .alabel{fill:var(--amber);font-size:17px;font-weight:600}
+
+/* ---------- 连线 ---------- */
+.edge{opacity:0;transition:opacity .35s}
+.edge.on{opacity:1}
+.edge path{fill:none;stroke:var(--ink-3);stroke-width:2}
+.edge:not(.k-dash) .base{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .7s ease}
+.edge.on:not(.k-dash) .base{stroke-dashoffset:0}
+.edge.k-dash .base{stroke-dasharray:7 7}
+.edge.k-flow .base{stroke:var(--ink);stroke-opacity:.5}
+.edge.k-person .base{stroke:var(--amber)}
+.edge.k-warn .base{stroke:var(--coral)}
+.edge.k-evidence .base{stroke:var(--ink);stroke-opacity:.66}
+.edge .token{fill:var(--amber)}
+.edge.focus .base{stroke-width:3.4}
+.edge.dim{opacity:.28}
+.edge .elabel{fill:var(--ink-2);font-size:15px;paint-order:stroke;stroke:var(--halo);stroke-width:7px;stroke-linejoin:round}
+
+/* ---------- 封面 ---------- */
+.cover{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);align-items:center;gap:16px;padding:0 8px}
+.cover[hidden]{display:none}
+.cover-copy>*{opacity:0;transform:translateY(16px);transition:opacity .7s ease,transform .8s cubic-bezier(.2,.7,.2,1)}
+.cover-copy>.on{opacity:1;transform:none}
+.cover .kicker{font-size:14px;letter-spacing:.28em;color:var(--amber);margin:0 0 28px}
+.cover h2{font-size:clamp(36px,4.9vw,76px);line-height:1.18;margin:0;font-weight:600;letter-spacing:-.01em}
+.cover h2 span{display:block}
+.cover h2 .accent{color:var(--amber)}
+.cover .cover-sub{font-size:clamp(20px,2vw,31px);margin:28px 0 0}
+.cover .cover-tags{display:flex;gap:12px;flex-wrap:wrap;margin:34px 0 0}
+.cover .cover-tags span{font-size:clamp(15px,1.3vw,20px);padding:7px 18px;border:1.5px solid var(--amber);border-radius:999px}
+.cover .cover-foot{font-size:clamp(14px,1.1vw,17px);color:var(--ink-2);margin:38px 0 0}
+.cover-art{width:100%;height:100%;max-height:80vh}
+.cover-art .lane{fill:none;stroke:var(--ink);stroke-opacity:.18;stroke-width:2}
+.cover-art .gantry{fill:var(--amber)}
+.cover-art .gantry-light{fill:var(--amber)}
+.cover-art .cover-token{fill:var(--amber)}
+.cover-art .cover-token.alt{fill:var(--ink);fill-opacity:.9}
+
+/* ---------- 讲解要点、手册链接、目录 ---------- */
+.extras{display:flex;gap:16px;align-items:stretch;padding:0 56px 8px}
+.extras[hidden]{display:none}
+.panel{background:var(--card);border-radius:14px;padding:12px 18px;box-shadow:var(--panel-shadow)}
+.panel[hidden]{display:none}
+.extras .notes{flex:1 1 auto;min-width:0}
+.extras .links{flex:0 0 auto}
+.notes h3,.links h3{margin:0 0 4px;font-size:12px;letter-spacing:.14em;color:var(--amber)}
+.notes p{margin:0;font-size:15px;line-height:1.6}
+.links ul{margin:0;padding:0;list-style:none;display:flex;gap:8px;flex-wrap:wrap;align-items:center;min-height:38px}
+.links a{color:var(--ink);text-decoration:none;padding:7px 13px;border-radius:9px;background:var(--card-hi);font-size:14px;transition:color .2s}
+.links a:hover,.links a:focus-visible{color:var(--amber)}
+
+.menu{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:color-mix(in srgb,var(--g1) 95%,transparent)}
+.menu[hidden]{display:none}
+.menu ol{list-style:none;margin:0;padding:28px 36px;columns:2;column-gap:56px;max-height:84vh;overflow:auto;width:min(960px,92vw)}
+.menu li{break-inside:avoid}
+.menu li button{all:unset;display:flex;align-items:baseline;gap:18px;box-sizing:border-box;width:100%;cursor:pointer;color:var(--ink-2);font-size:clamp(18px,1.7vw,26px);padding:11px 8px;border-radius:10px;transition:color .2s}
+.menu li button:hover,.menu li button:focus-visible{color:var(--ink);background:var(--card)}
+.menu li.cur button{color:var(--amber)}
+.menu li .n{font-size:.72em;letter-spacing:.08em;min-width:2.2em;color:var(--amber)}
+
+/* ---------- 底部：字幕、进度、操作 ---------- */
+.bottom{padding:10px 56px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 24px;align-items:center}
+.caption{grid-column:1 / -1;display:flex;gap:16px;align-items:baseline;margin:0;font-size:clamp(18px,1.8vw,27px);line-height:1.45;font-weight:500;min-height:1.45em}
+.caption::before{content:"";flex:none;width:12px;height:12px;border-radius:3px;background:var(--amber);transform:translateY(1px)}
+.caption.swap{animation:cap .45s cubic-bezier(.2,.7,.2,1)}
+@keyframes cap{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.dots{grid-column:1;display:flex;gap:2px;align-items:center}
+.dots button{all:unset;position:relative;width:30px;height:26px;cursor:pointer;font-size:0;overflow:hidden}
+.dots button::after{content:"";position:absolute;left:2px;right:2px;top:11px;height:4px;border-radius:2px;background:var(--rule);transition:background .3s}
+.dots button.seen::after{background:var(--ink-3)}
+.dots button.cur::after{background:var(--amber)}
+.dots button:focus-visible::after{background:var(--amber);box-shadow:0 0 0 3px var(--card-hi)}
+.controls{grid-column:2;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.controls button{font:inherit;font-size:14px;color:var(--ink-2);background:transparent;border:1px solid var(--rule);border-radius:10px;padding:8px 13px;cursor:pointer;transition:color .2s,border-color .2s}
+.controls button:hover{color:var(--ink);border-color:var(--ink-3)}
+.controls button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.controls kbd{font:inherit;font-size:11px;color:var(--ink-3);margin-left:6px}
+.controls .ind{color:var(--ink-3);font-size:13px;margin-left:6px}
+.help{grid-column:1 / -1;margin:2px 0 0;font-size:12px;color:var(--ink-3)}
+
+html.static .token,html.static .cover-token,html.static .beam{display:none}
+html.static *,html.static *::before,html.static *::after{transition:none!important;animation:none!important}
+@media (prefers-reduced-motion:reduce){
+  .token,.cover-token,.beam{display:none}
+  *,*::before,*::after{transition:none!important;animation:none!important}
+}
+@media (max-width:900px){
+  .top{padding:14px 18px 0}.stage{padding:4px 10px 0}.bottom{padding:8px 18px 10px;grid-template-columns:1fr}
+  .caption,.dots,.controls,.help{grid-column:1}.controls{justify-content:flex-start}.dots{grid-row:auto}
+  .cover{grid-template-columns:1fr}.cover-art{display:none}
+  .extras{padding:0 18px 8px;flex-direction:column}
+}
+</style>
+</head>
+<body>
+<div class="ground" id="ground-a"></div>
+<div class="ground" id="ground-b"></div>
+<div class="app">
+  <header class="top">
+    <p class="crumb" id="crumb"></p>
+    <h1 id="title"></h1>
+    <p class="lead" id="lead"></p>
+    <div class="progress"><i id="bar"></i></div>
+  </header>
+
+  <main class="stage" id="stage">
+    <svg id="canvas" viewBox="0 0 1600 760" preserveAspectRatio="xMidYMid meet" aria-label="动图舞台"></svg>
+    <section id="cover" class="cover" hidden aria-label="封面">
+      <div class="cover-copy">
+        <p class="kicker on" id="cov-kicker"></p>
+        <h2 data-el="title" id="cov-title"></h2>
+        <p class="cover-sub" data-el="sub" id="cov-sub"></p>
+        <p class="cover-tags" data-el="tags" id="cov-tags"></p>
+        <p class="cover-foot" data-el="foot" id="cov-foot"></p>
+      </div>
+      <svg id="cover-art" class="cover-art" viewBox="0 0 800 560" aria-hidden="true"></svg>
+    </section>
+  </main>
+
+  <div class="extras" id="extras" hidden>
+    <aside id="notes" class="panel notes" hidden>
+      <h3>讲解要点</h3>
+      <p id="note-text"></p>
+    </aside>
+    <nav id="links" class="panel links" hidden>
+      <h3>相关手册</h3>
+      <ul id="link-list"></ul>
+    </nav>
+  </div>
+
+  <nav id="menu" class="menu" hidden aria-label="幕目录">
+    <ol id="menu-list"></ol>
+  </nav>
+
+  <footer class="bottom">
+    <p class="caption" id="caption"></p>
+    <div class="dots" id="dots"></div>
+    <div class="controls">
+      <button type="button" id="prev">上一步 <kbd>←</kbd></button>
+      <button type="button" id="play">自动播放 <kbd>P</kbd></button>
+      <button type="button" id="next">下一步 <kbd>→</kbd></button>
+      <button type="button" id="replay">重放本幕 <kbd>R</kbd></button>
+      <button type="button" id="notes-btn">讲解要点 <kbd>N</kbd></button>
+      <button type="button" id="menu-btn">目录 <kbd>M</kbd></button>
+      <button type="button" id="theme">主题 <kbd>T</kbd></button>
+      <button type="button" id="full">全屏 <kbd>F</kbd></button>
+      <span class="ind" id="step-ind"></span>
+    </div>
+    <p class="help">→ 或空格下一步 · ← 上一步 · P 自动播放 · N 讲解要点 · M 目录 · F 全屏 · T 主题 · 点击画面也可前进。地址加 #s=幕&amp;st=步 可直达某一步。</p>
+  </footer>
+</div>
+
+<script type="application/json" id="motion-data">
+{
+"meta": {"title": "AIStudio 技术白皮书 · 动图演示", "canvas": [1600, 760], "dwell": 4200},
+"scenes": [
+{
+ "id": "cover", "short": "封面", "ch": "开场", "layout": "cover", "title": "", "lead": "",
+ "cover": {
+  "kicker": "AIStudio · 路演示意",
+  "title": "让 AI 团队的交付\n可追踪、可授权、可验证、可追责",
+  "sub": "一套由人指挥 AI 团队交付软件的工作系统",
+  "tags": ["可测量", "可拦截", "可追责"],
+  "foot": "证据来自内部推演与仓内实现，不是生产认证"
+ },
+ "steps": [
+  {"show": ["title"], "cap": "这套系统由人指挥 AI 团队交付软件：人负责目标、授权和关键判断。", "note": "开场先说清系统是什么：不是聊天工具，也不是单个编码插件。", "dwell": 5200},
+  {"show": ["sub"], "cap": "AI 承担获得授权的执行工作；需求、任务、编码、测试、审批和证据在同一套契约下。", "dwell": 4800},
+  {"show": ["tags"], "cap": "今天只讲三件事：失控怎样被看见、在哪几种情况下会被拦下、怎样追到责任人。", "note": "开场先声明口径：不报总准确率、可用性，也不卖安全认证。", "dwell": 5200},
+  {"show": ["foot"], "cap": "证据来自内部推演和仓内实现，不是生产认证；没验证的地方在最后一幕主动说。", "note": "先自披露，别等人问。", "dwell": 5200}
+ ]
+},
+{
+ "id": "why", "short": "断裂", "ch": "白皮书第 1 章", "title": "交付在哪里断裂，系统就在哪里回答", "lead": "左列是交付阶段，中列是常见的断裂，右列是这套系统的回答",
+ "nodes": [
+  {"id": "st1", "x": 60, "y": 34, "w": 200, "h": 96, "k": "plain", "l": "需求", "mx": 24},
+  {"id": "br1", "x": 300, "y": 34, "w": 540, "h": 96, "k": "problem", "l": "范围和验收条件不断变化", "s": "群聊、文档、终端各说各话", "mx": 22},
+  {"id": "an1", "x": 880, "y": 34, "w": 660, "h": 96, "k": "answer", "l": "需求冻结 · 规格收据", "s": "验收条件与影响面形成可核验的制品", "mx": 22},
+  {"id": "st2", "x": 60, "y": 158, "w": 200, "h": 96, "k": "plain", "l": "设计", "mx": 24},
+  {"id": "br2", "x": 300, "y": 158, "w": 540, "h": 96, "k": "problem", "l": "实现走样，契约无人维护", "mx": 22},
+  {"id": "an2", "x": 880, "y": 158, "w": 660, "h": 96, "k": "answer", "l": "设计正本 · 跨域契约", "s": "架构评审与阶段交接键", "mx": 22},
+  {"id": "st3", "x": 60, "y": 282, "w": 200, "h": 96, "k": "plain", "l": "编码", "mx": 24},
+  {"id": "br3", "x": 300, "y": 282, "w": 540, "h": 96, "k": "problem", "l": "多个执行者争用工作区", "s": "成熟组件被重复实现", "mx": 22},
+  {"id": "an3", "x": 880, "y": 282, "w": 660, "h": 96, "k": "answer", "l": "独立工作区 · 组件目录", "s": "先查再造 · 分支测试", "mx": 22},
+  {"id": "st4", "x": 60, "y": 406, "w": 200, "h": 96, "k": "plain", "l": "测试", "mx": 24},
+  {"id": "br4", "x": 300, "y": 406, "w": 540, "h": 96, "k": "problem", "l": "AI 自己说自己完成", "s": "测试成了事后补证", "mx": 22},
+  {"id": "an4", "x": 880, "y": 406, "w": 660, "h": 96, "k": "answer", "l": "完成契约 · 独立验证", "s": "真实运行 · 缺失项显式列出", "mx": 22},
+  {"id": "st5", "x": 60, "y": 530, "w": 200, "h": 96, "k": "plain", "l": "发布", "mx": 24},
+  {"id": "br5", "x": 300, "y": 530, "w": 540, "h": 96, "k": "problem", "l": "审批与交付脱节", "s": "出了事找不到责任人", "mx": 22},
+  {"id": "an5", "x": 880, "y": 530, "w": 660, "h": 96, "k": "answer", "l": "人工介入点 · 审批留痕", "s": "问题单 · 发布观察与回滚资料", "mx": 22},
+  {"id": "creed", "x": 60, "y": 656, "w": 1480, "h": 72, "k": "band", "l": "三条判断：证据先于声明 · 真值只有一份 · 缺失必须显式出现", "mx": 24}
+ ],
+ "edges": [
+  {"f": "st1", "t": "br1"}, {"f": "br1", "t": "an1", "k": "flow"},
+  {"f": "st2", "t": "br2"}, {"f": "br2", "t": "an2", "k": "flow"},
+  {"f": "st3", "t": "br3"}, {"f": "br3", "t": "an3", "k": "flow"},
+  {"f": "st4", "t": "br4"}, {"f": "br4", "t": "an4", "k": "flow"},
+  {"f": "st5", "t": "br5"}, {"f": "br5", "t": "an5", "k": "flow"}
+ ],
+ "steps": [
+  {"show": ["st1", "br1", "an1"], "cap": "需求：范围和验收条件没有形成可核验的制品，后面每一步都在猜。", "note": "先讲病，不讲功能。五类断裂各对应交付的一个阶段。"},
+  {"show": ["st2", "br2", "an2"], "cap": "设计：契约没人维护，实现走样要到测试才暴露。"},
+  {"show": ["st3", "br3", "an3"], "cap": "编码：多个执行者争用工作区，成熟组件被重复实现。"},
+  {"show": ["st4", "br4", "an4"], "cap": "测试：AI 说“做完了”不是证据，测试不能成了事后补证。"},
+  {"show": ["st5", "br5", "an5"], "cap": "发布：审批与交付脱节，出了事找不到责任人。"},
+  {"show": ["creed"], "cap": "这三条是后面每一幕的判断标准：先看证据，再看声明；缺失的地方必须写出来。", "note": "这三条贯穿全场；后面每一幕都能回到它们。"}
+ ]
+},
+{
+ "id": "system", "short": "组成", "ch": "白皮书第 2 章", "title": "系统由哪些部分组成，谁指挥谁", "lead": "人只对驾驶舱下指令；执行全部经过网关；事实只有一份",
+ "nodes": [
+  {"id": "U", "x": 60, "y": 540, "w": 260, "h": 100, "k": "person", "l": "人与交付团队", "s": "目标 · 授权 · 验收", "mx": 24},
+  {"id": "S", "x": 60, "y": 300, "w": 260, "h": 130, "k": "product", "l": "AIStudio 驾驶舱", "s": "Koa + Vue 3\n六阶段工作台", "mx": 24},
+  {"id": "M", "x": 60, "y": 60, "w": 260, "h": 100, "k": "tool", "l": "Matrix", "s": "消息 · 房间 · 通知", "mx": 24},
+  {"id": "G", "x": 620, "y": 300, "w": 260, "h": 130, "k": "agent", "l": "Hermes 网关", "s": "路由 · 派单\n审批 · 记忆", "mx": 24},
+  {"id": "W", "x": 620, "y": 60, "w": 260, "h": 100, "k": "skill", "l": "swarm-yuan", "s": "项目专属开发技能", "mx": 24},
+  {"id": "Y", "x": 620, "y": 540, "w": 260, "h": 100, "k": "tool", "l": "Ycode", "s": "受控编码执行", "mx": 24},
+  {"id": "E", "x": 1180, "y": 300, "w": 260, "h": 130, "k": "evidence", "l": "任务 · 审批 · 证据", "s": "唯一的权威存储", "mx": 22},
+  {"id": "R", "x": 1180, "y": 60, "w": 260, "h": 100, "k": "plain", "l": "报告与读模型", "s": "可随时重建，不另立事实", "mx": 22},
+  {"id": "creed", "x": 60, "y": 680, "w": 1380, "h": 64, "k": "band", "l": "所有执行都经过网关；事实只有一份；报告可以随时重建。", "mx": 24}
+ ],
+ "edges": [
+  {"f": "U", "t": "S", "k": "person"},
+  {"f": "S", "t": "M", "both": true},
+  {"f": "S", "t": "G", "both": true},
+  {"f": "G", "t": "W", "both": true, "k": "skill"},
+  {"f": "G", "t": "Y", "both": true, "k": "flow"},
+  {"f": "G", "t": "E", "both": true, "k": "evidence"},
+  {"f": "S", "t": "W", "both": true, "k": "dash", "fs": "t", "ts": "b", "fa": [290, 300], "ta": [660, 160], "label": "受管入口", "lx": -10, "ly": -6},
+  {"f": "E", "t": "R", "k": "dash", "label": "可重建", "an": "start", "lx": 10}
+ ],
+ "steps": [
+  {"show": ["U", "S"], "cap": "人只通过驾驶舱下达目标、授权与判断；驾驶舱承接操作、审批与读数。", "note": "第一用户是交付主管，不是智能体。"},
+  {"show": ["G"], "cap": "执行交给 Hermes 网关：每个节点一个网关，复用多个角色，不另起绕过网关的执行线。"},
+  {"show": ["Y"], "cap": "编码经 Ycode 受控执行；配置里的插件默认值，不等于已经授权。"},
+  {"show": ["W"], "cap": "swarm-yuan 从仓库生成项目专属技能，让 AI 先查成熟组件再写新代码。"},
+  {"show": ["M"], "cap": "Matrix 负责消息、房间与通知。它是可选的协作通道，不保存任务真值。"},
+  {"show": ["E"], "cap": "任务、审批、证据只有一份权威存储；界面和报告都是读取结果。"},
+  {"show": ["R", "creed"], "cap": "报告与读模型可以随时重建，不另立第二份事实。", "note": "口径提醒：安全只讲可核验的缺口，不作数据边界承诺。"}
+ ]
+},
+{
+ "id": "delivery", "short": "交付", "ch": "白皮书第 4 章", "title": "一次交付怎样走完：六个阶段，夹着六道门", "lead": "琥珀色是门，由门禁或人裁决；虚线是下一轮；线上流过的小方块是被交付的东西",
+ "nodes": [
+  {"id": "setup", "x": 80, "y": 100, "w": 380, "h": 150, "k": "plain", "l": "搭台", "s": "身份 · 权限 · 执行单元", "mx": 26},
+  {"id": "req", "x": 610, "y": 100, "w": 380, "h": 150, "k": "plain", "l": "需求", "s": "冻结哈希 · 规格\n验收条件", "mx": 26},
+  {"id": "design", "x": 1140, "y": 100, "w": 380, "h": 150, "k": "plain", "l": "设计", "s": "设计正本 · 契约 · 交接键", "mx": 26},
+  {"id": "dev", "x": 1140, "y": 440, "w": 380, "h": 150, "k": "plain", "l": "开发", "s": "提交号 · 测试日志\n完成回执", "mx": 26},
+  {"id": "accept", "x": 610, "y": 440, "w": 380, "h": 150, "k": "plain", "l": "验收", "s": "独立评审 · UAT\nG5 判词", "mx": 26},
+  {"id": "govern", "x": 80, "y": 440, "w": 380, "h": 150, "k": "plain", "l": "治理", "s": "G6 复盘 · 问题单\n改进提案", "mx": 26},
+  {"id": "g1", "x": 998, "y": 205, "w": 134, "h": 40, "k": "gate", "shape": "arch", "l": "G1 需求冻结", "mx": 18},
+  {"id": "g2", "x": 1256, "y": 330, "w": 148, "h": 40, "k": "gate", "shape": "arch", "dir": "v", "l": "G2 架构评审", "mx": 18},
+  {"id": "g34", "x": 996, "y": 482, "w": 138, "h": 66, "k": "gate", "shape": "arch", "l": "G3 编码门禁\nG4 独立测试", "mx": 16},
+  {"id": "g5", "x": 466, "y": 495, "w": 138, "h": 40, "k": "gate", "shape": "arch", "l": "G5 发布准出", "mx": 18},
+  {"id": "band", "x": 80, "y": 650, "w": 1440, "h": 84, "k": "band", "l": "阶段内部靠门禁，阶段之间靠交接键；门再严，交接丢了就是白做。", "mx": 24}
+ ],
+ "edges": [
+  {"f": "setup", "t": "req", "k": "flow"}, {"f": "req", "t": "design", "k": "flow"}, {"f": "design", "t": "dev", "k": "flow"},
+  {"f": "dev", "t": "accept", "k": "flow"}, {"f": "accept", "t": "govern", "k": "flow"},
+  {"f": "govern", "t": "setup", "k": "dash", "label": "下一轮", "an": "start", "lx": 10}
+ ],
+ "steps": [
+  {"show": ["setup", "req"], "cap": "搭台登记身份、权限和执行单元；需求阶段把范围与验收条件写成可核验的规格。", "note": "至少写三条可判的验收条件；冻结之后改需求要重新评审。"},
+  {"show": ["g1", "design"], "cap": "G1 需求冻结：冻结之后改需求要重新评审，不能静默替换。"},
+  {"show": ["g2", "dev"], "cap": "G2 架构评审：讲清影响半径、至少两个备选方案、验证怎样前移。"},
+  {"show": ["g34", "accept"], "cap": "G3 编码门禁、G4 独立测试：测试者不是写码者，分支测试全过才能合入。", "note": "不要说“测试全绿所以没问题”。全绿只是准入。"},
+  {"show": ["g5", "govern"], "cap": "G5 发布准出由人裁决；G6 复盘把事故变成下一轮的机制。"},
+  {"show": ["band"], "cap": "记住这一句就好：门管阶段内部，交接键管阶段之间。", "note": "这句来自四性矩阵的结论，专家最认这一句。"}
+ ]
+},
+{
+ "id": "roles", "short": "介入", "ch": "白皮书第 4 章", "title": "谁在哪个点介入：人判断，机器检查，AI 执行", "lead": "每列一个阶段：上排是人做的判断，中排是机器检查，下排是 AI 的执行",
+ "nodes": [
+  {"id": "h1", "x": 40, "y": 40, "w": 272, "h": 40, "k": "plain", "l": "需求", "mx": 20, "rx": 20},
+  {"id": "h2", "x": 352, "y": 40, "w": 272, "h": 40, "k": "plain", "l": "设计", "mx": 20, "rx": 20},
+  {"id": "h3", "x": 664, "y": 40, "w": 272, "h": 40, "k": "plain", "l": "开发", "mx": 20, "rx": 20},
+  {"id": "h4", "x": 976, "y": 40, "w": 272, "h": 40, "k": "plain", "l": "验收", "mx": 20, "rx": 20},
+  {"id": "h5", "x": 1288, "y": 40, "w": 272, "h": 40, "k": "plain", "l": "治理", "mx": 20, "rx": 20},
+  {"id": "p1", "x": 40, "y": 104, "w": 272, "h": 176, "k": "person", "l": "确认目标与非目标\n影响面和敏感边界", "mx": 20},
+  {"id": "m1", "x": 40, "y": 308, "w": 272, "h": 56, "k": "gate", "l": "机器查：验收条件形式完备\n影响面 · 是否涉敏", "mx": 16},
+  {"id": "a1", "x": 40, "y": 392, "w": 272, "h": 176, "k": "agent", "l": "起草规格与验收条件\n指出待澄清的问题", "mx": 20},
+  {"id": "p2", "x": 352, "y": 104, "w": 272, "h": 176, "k": "person", "l": "选方案\n确认责任与权限边界", "mx": 20},
+  {"id": "m2", "x": 352, "y": 308, "w": 272, "h": 56, "k": "gate", "l": "机器查：架构评审\n契约一致 · 条件可追溯", "mx": 16},
+  {"id": "a2", "x": 352, "y": 392, "w": 272, "h": 176, "k": "agent", "l": "查同类实现、组件与依赖\n形成设计与交接键", "mx": 20},
+  {"id": "p3", "x": 664, "y": 104, "w": 272, "h": 176, "k": "person", "l": "指定负责人、工作区\n与授权范围", "mx": 20},
+  {"id": "m3", "x": 664, "y": 308, "w": 272, "h": 56, "k": "gate", "l": "机器查：分支测试\n提交锚点 · 完成契约", "mx": 16},
+  {"id": "a3", "x": 664, "y": 392, "w": 272, "h": 176, "k": "agent", "l": "在独立工作区复用组件\n编码并跑测试", "mx": 20},
+  {"id": "p4", "x": 976, "y": 104, "w": 272, "h": 176, "k": "person", "l": "处理打回与评审\nUAT 与发布判断", "mx": 20},
+  {"id": "m4", "x": 976, "y": 308, "w": 272, "h": 56, "k": "gate", "l": "机器查：独立验证\n交接键 · 审批记录", "mx": 16},
+  {"id": "a4", "x": 976, "y": 392, "w": 272, "h": 176, "k": "agent", "l": "整理测试、判词\n与未完成项", "mx": 20},
+  {"id": "p5", "x": 1288, "y": 104, "w": 272, "h": 176, "k": "person", "l": "决定例外，观察结果\n批准改进", "mx": 20},
+  {"id": "m5", "x": 1288, "y": 308, "w": 272, "h": 56, "k": "gate", "l": "机器查：发布观察\n问题单 · 读数真实", "mx": 16},
+  {"id": "a5", "x": 1288, "y": 392, "w": 272, "h": 176, "k": "agent", "l": "汇总证据\n形成经验与改进提案", "mx": 20},
+  {"id": "creed", "x": 40, "y": 608, "w": 1520, "h": 84, "k": "band", "l": "每一格都能回答四个问题：谁授权的、产物在哪、谁验证的、还缺什么。", "mx": 24}
+ ],
+ "edges": [
+  {"f": "p1", "t": "m1", "k": "person"}, {"f": "m1", "t": "a1", "k": "flow"},
+  {"f": "p2", "t": "m2", "k": "person"}, {"f": "m2", "t": "a2", "k": "flow"},
+  {"f": "p3", "t": "m3", "k": "person"}, {"f": "m3", "t": "a3", "k": "flow"},
+  {"f": "p4", "t": "m4", "k": "person"}, {"f": "m4", "t": "a4", "k": "flow"},
+  {"f": "p5", "t": "m5", "k": "person"}, {"f": "m5", "t": "a5", "k": "flow"}
+ ],
+ "steps": [
+  {"show": ["h1", "h2", "h3", "h4", "h5", "p1", "m1", "a1"], "cap": "需求：人确认范围与敏感边界，AI 起草规格，机器查验收条件的形式是否完备。", "note": "五列是五个阶段。先讲清三排的含义，再逐列走。"},
+  {"show": ["p2", "m2", "a2"], "cap": "设计：人选方案、定责任与权限；AI 查既有实现；机器查契约与追溯。"},
+  {"show": ["p3", "m3", "a3"], "cap": "开发：人指定负责人、工作区与授权；AI 在独立工作区编码；机器查分支测试与完成契约。"},
+  {"show": ["p4", "m4", "a4"], "cap": "验收：人处理打回、评审与发布判断；AI 整理证据；机器查独立验证与审批记录。"},
+  {"show": ["p5", "m5", "a5"], "cap": "治理：人决定例外、批准改进；AI 汇总证据；机器查读数是否真实。"},
+  {"show": ["creed"], "cap": "这张表的用法：任何一格答不上这四个问题，就是治理的缺口。", "note": "可治理性与采纳率有张力：团队不接受留痕，这套系统就不该上。这句自己先说。"}
+ ]
+},
+{
+ "id": "reuse", "short": "复用", "ch": "白皮书第 5 章", "title": "怎样复用成熟组件，少写新代码", "lead": "上排是四个复用层；中排是动手前先查再造的顺序；下排是仓库变化后的更新",
+ "nodes": [
+  {"id": "t1", "x": 40, "y": 60, "w": 340, "h": 110, "k": "plain", "l": "上游基线", "s": "钉版放入仓库\n定制经补丁注入", "mx": 24},
+  {"id": "t2", "x": 420, "y": 60, "w": 340, "h": 110, "k": "skill", "l": "项目技能", "s": "swarm-yuan 生成零件目录", "mx": 24},
+  {"id": "t3", "x": 800, "y": 60, "w": 340, "h": 110, "k": "tool", "l": "编码执行", "s": "经 ACP 委托成熟引擎", "mx": 24},
+  {"id": "t4", "x": 1180, "y": 60, "w": 340, "h": 110, "k": "evidence", "l": "技能与知识", "s": "已验证的规则、测试与文档", "mx": 24},
+  {"id": "A", "x": 40, "y": 260, "w": 220, "h": 120, "k": "plain", "l": "项目探查", "s": "组件 · 调用 · 关系", "mx": 24},
+  {"id": "B", "x": 310, "y": 260, "w": 330, "h": 120, "k": "skill", "l": "零件目录", "s": "组件库清单 · 调用链\n关系边集 · 任务配方", "mx": 24},
+  {"id": "C", "x": 700, "y": 260, "w": 280, "h": 120, "k": "plain", "l": "先查再造", "s": "同类功能与既有组件", "mx": 24},
+  {"id": "D", "x": 1030, "y": 260, "w": 240, "h": 120, "k": "plain", "l": "七层下探", "s": "找出可复用的零件", "mx": 24},
+  {"id": "E", "x": 1330, "y": 260, "w": 230, "h": 120, "k": "answer", "l": "最小新增", "s": "保留既有稳定单元", "mx": 22},
+  {"id": "G", "x": 310, "y": 500, "w": 330, "h": 100, "k": "skill", "l": "项目指纹变化", "s": "局部更新，骤降超阈值拒写", "mx": 22},
+  {"id": "F", "x": 1330, "y": 500, "w": 230, "h": 100, "k": "evidence", "l": "分支测试与变异检查", "s": "证明没弄坏旧行为", "mx": 18},
+  {"id": "band", "x": 40, "y": 640, "w": 1520, "h": 80, "k": "band", "l": "正确性无法机械判定：选型靠评审，行为靠契约测试。", "mx": 24}
+ ],
+ "edges": [
+  {"f": "A", "t": "B"}, {"f": "B", "t": "C", "k": "flow"}, {"f": "C", "t": "D", "k": "flow"}, {"f": "D", "t": "E", "k": "flow"},
+  {"f": "E", "t": "F"}, {"f": "B", "t": "G", "k": "dash"},
+  {"f": "G", "t": "C", "k": "dash", "fs": "t", "ts": "b", "fa": [600, 500], "ta": [780, 380], "label": "更新", "lx": 0, "ly": -8}
+ ],
+ "steps": [
+  {"show": ["t1", "t2", "t3", "t4"], "cap": "复用分四层：上游基线只钉版不改，项目技能由仓库生成，编码委托成熟引擎，规则与测试是已验证的知识。"},
+  {"show": ["A", "B"], "cap": "先探查仓库，生成零件目录：组件库清单、调用链、关系边集、任务配方。"},
+  {"show": ["C"], "cap": "先查再造：动手之前先找同类功能和既有组件。"},
+  {"show": ["D"], "cap": "七层下探：从界面一路查到运行时，找到能复用的零件。"},
+  {"show": ["E", "F"], "cap": "新写的只剩最小限度的胶水；分支测试和变异检查证明没弄坏旧行为。"},
+  {"show": ["G", "band"], "cap": "仓库变了，按指纹局部更新技能；更新后骤降超阈值就拒写。正确性无法机械判定，选型仍靠评审。", "note": "诚实边界：复用的正确性无法机械判定，选型仍靠评审和契约测试。"}
+ ]
+},
+{
+ "id": "evidence", "short": "证据", "ch": "白皮书第 4、10 章", "title": "AI 说“做完了”，算不算证据", "lead": "上排是一份合格证据要有的五样东西；下排是完成契约检查的两条出路",
+ "nodes": [
+  {"id": "c1", "x": 20, "y": 50, "w": 280, "h": 90, "k": "evidence", "l": "双凭证", "s": "任务卡号 + 真实提交号", "mx": 22},
+  {"id": "c2", "x": 340, "y": 50, "w": 280, "h": 90, "k": "evidence", "l": "可复跑的测试输出", "mx": 22},
+  {"id": "c3", "x": 660, "y": 50, "w": 280, "h": 90, "k": "evidence", "l": "当前提交的独立评审", "mx": 22},
+  {"id": "c4", "x": 980, "y": 50, "w": 280, "h": 90, "k": "evidence", "l": "UAT 与 G5 记录", "mx": 22},
+  {"id": "c5", "x": 1300, "y": 50, "w": 280, "h": 90, "k": "evidence", "l": "发布回执与观察窗", "mx": 22},
+  {"id": "ai", "x": 40, "y": 300, "w": 300, "h": 100, "k": "agent", "l": "AI：任务做完了", "s": "这是一句声明", "mx": 24},
+  {"id": "chk", "x": 420, "y": 290, "w": 420, "h": 120, "k": "gate", "l": "完成契约检查", "s": "回执路径 · 提交哈希 · 测试计数", "mx": 24},
+  {"id": "ok", "x": 940, "y": 236, "w": 280, "h": 84, "k": "evidence", "l": "证据齐全\n进入独立评审", "mx": 20},
+  {"id": "bad", "x": 940, "y": 380, "w": 280, "h": 84, "k": "warn", "l": "缺提交锚点", "mx": 22},
+  {"id": "reject", "x": 1300, "y": 380, "w": 260, "h": 84, "k": "warn", "l": "拒收\n留下问题单编号", "mx": 20},
+  {"id": "band", "x": 40, "y": 560, "w": 1520, "h": 110, "k": "band", "warn": true, "l": "完成契约只重算证据，不复跑测试：\n它证明证据齐备，不单独证明证据为真。", "mx": 24}
+ ],
+ "edges": [
+  {"f": "ai", "t": "chk", "k": "flow"},
+  {"f": "chk", "t": "ok", "fs": "r", "ts": "l"},
+  {"f": "chk", "t": "bad", "k": "warn", "fs": "r", "ts": "l"},
+  {"f": "bad", "t": "reject", "k": "warn"},
+  {"f": "c1", "t": "c2", "k": "evidence"}, {"f": "c2", "t": "c3", "k": "evidence"}, {"f": "c3", "t": "c4", "k": "evidence"}, {"f": "c4", "t": "c5", "k": "evidence"},
+  {"f": "ok", "t": "c3", "k": "evidence", "fs": "t", "ts": "b"}
+ ],
+ "steps": [
+  {"show": ["ai"], "cap": "AI 报告“任务做完了”。这句话是声明，不是证据。"},
+  {"show": ["chk"], "cap": "完成契约检查重算证据：回执路径对不对、提交哈希是不是当前提交、测试计数是否齐全。"},
+  {"show": ["bad", "reject"], "cap": "缺提交锚点就拒收，留下问题单编号。拒绝有记录，修复有去处。", "note": "这是路演必演的拒绝动作之一。", "focus": ["bad", "reject"], "fx": "shake", "dwell": 5600},
+  {"show": ["ok"], "cap": "另一条路：证据齐全，才进入独立评审。"},
+  {"show": ["c1", "c2"], "cap": "证据要有两道凭证：任务卡号加真实提交号；测试输出必须可复跑。"},
+  {"show": ["c3", "c4", "c5"], "cap": "独立评审针对当前提交；UAT 与 G5 记录、发布回执与观察窗，缺一样都不算完。"},
+  {"show": ["band"], "cap": "所以完成契约的结论只能读成“证据齐备”，不能读成“事情做对了”。", "note": "主动说缺口，比等人问出来强。"}
+ ]
+},
+{
+ "id": "four", "short": "四性", "ch": "白皮书第 7 章", "title": "四项性质与最弱的四格", "lead": "列是四项性质，行是三个阶段；珊瑚色虚线格是最弱的地方，要主动说",
+ "nodes": [
+  {"id": "h-acc", "x": 220, "y": 36, "w": 330, "h": 52, "k": "plain", "l": "准确性", "mx": 22, "rx": 12},
+  {"id": "h-rel", "x": 570, "y": 36, "w": 330, "h": 52, "k": "plain", "l": "可靠性", "mx": 22, "rx": 12},
+  {"id": "h-sec", "x": 920, "y": 36, "w": 330, "h": 52, "k": "plain", "l": "安全性", "mx": 22, "rx": 12},
+  {"id": "h-gov", "x": 1270, "y": 36, "w": 330, "h": 52, "k": "plain", "l": "可治理性", "mx": 22, "rx": 12},
+  {"id": "r-req", "x": 40, "y": 104, "w": 160, "h": 150, "k": "plain", "l": "需求\n分析", "mx": 22, "rx": 12},
+  {"id": "r-dev", "x": 40, "y": 274, "w": 160, "h": 150, "k": "plain", "l": "研发\n交付", "mx": 22, "rx": 12},
+  {"id": "r-test", "x": 40, "y": 444, "w": 160, "h": 150, "k": "plain", "l": "测试\n验证", "mx": 22, "rx": 12},
+  {"id": "c-req-acc", "x": 220, "y": 104, "w": 330, "h": 150, "k": "weak", "l": "冻结 + 规格形式检查\n+ 验收条件追溯", "mx": 20, "rx": 12},
+  {"id": "c-req-rel", "x": 570, "y": 104, "w": 330, "h": 150, "k": "plain", "l": "冻结后改写留痕\n不许静默替换", "mx": 20, "rx": 12},
+  {"id": "c-req-sec", "x": 920, "y": 104, "w": 330, "h": 150, "k": "plain", "l": "敏感任务\n须明示授权", "mx": 20, "rx": 12},
+  {"id": "c-req-gov", "x": 1270, "y": 104, "w": 330, "h": 150, "k": "plain", "l": "冻结哈希\n成为责任锚", "mx": 20, "rx": 12},
+  {"id": "c-dev-acc", "x": 220, "y": 274, "w": 330, "h": 150, "k": "plain", "l": "先查再造 + 完成契约\n+ 真实提交", "mx": 20, "rx": 12},
+  {"id": "c-dev-rel", "x": 570, "y": 274, "w": 330, "h": 150, "k": "plain", "l": "工作区隔离 + 分支测试\n+ 失败即停", "mx": 20, "rx": 12},
+  {"id": "c-dev-sec", "x": 920, "y": 274, "w": 330, "h": 150, "k": "weak", "l": "沙箱与执法门\n严格档要显式开", "mx": 20, "rx": 12},
+  {"id": "c-dev-gov", "x": 1270, "y": 274, "w": 330, "h": 150, "k": "plain", "l": "看板唯一真值\n审批留痕 · 审阅分离", "mx": 20, "rx": 12},
+  {"id": "c-test-acc", "x": 220, "y": 444, "w": 330, "h": 150, "k": "plain", "l": "契约测试 + 独立复跑\n+ 变异探针", "mx": 20, "rx": 12},
+  {"id": "c-test-rel", "x": 570, "y": 444, "w": 330, "h": 150, "k": "weak", "l": "失败可复现\n测试与写码可能同模型", "mx": 20, "rx": 12},
+  {"id": "c-test-sec", "x": 920, "y": 444, "w": 330, "h": 150, "k": "plain", "l": "安全用例\n红队揭示绕过边界", "mx": 20, "rx": 12},
+  {"id": "c-test-gov", "x": 1270, "y": 444, "w": 330, "h": 150, "k": "plain", "l": "G5 裁决 + UAT 判词\n+ 问题单", "mx": 20, "rx": 12},
+  {"id": "band", "x": 40, "y": 624, "w": 1560, "h": 96, "k": "band", "warn": true, "l": "最弱四格：需求理解没有机械判据 · 严格档默认不开 · 测试与写码可能同模型 · 阶段交接靠交接键。\n机制已实现、可拦截，未在真实运行的强制档验证。", "mx": 22, "rx": 12}
+ ],
+ "edges": [],
+ "steps": [
+  {"show": ["h-acc", "h-rel", "h-sec", "h-gov", "r-req", "r-dev", "r-test"], "cap": "四项性质是贯穿全流程的验收维度：准确性、可靠性、安全性、可治理性，各看需求、研发、测试三个阶段。"},
+  {"show": ["c-req-acc", "c-req-rel", "c-req-sec", "c-req-gov", "c-dev-acc", "c-dev-rel", "c-dev-sec", "c-dev-gov"], "cap": "每一格都写了机制。例如研发的可靠性：工作区隔离、分支测试、失败即停。"},
+  {"show": ["c-test-acc", "c-test-rel", "c-test-sec", "c-test-gov"], "cap": "测试阶段：契约测试、独立复跑、变异探针；G5 裁决与 UAT 判词都要留档。"},
+  {"show": ["band"], "cap": "最弱四格要主动说：机制已实现、可拦截，但未在真实运行的强制档验证。", "note": "口径：不能说“已达标”，也不能说“完全没有机制”。", "focus": ["band", "c-req-acc", "c-dev-sec", "c-test-rel"], "dwell": 7000}
+ ]
+},
+{
+ "id": "security", "short": "安全", "ch": "白皮书第 7 章", "title": "安全性要分三件讲：能做什么、默认怎样、实际是否启用", "lead": "能力、默认配置、实际运行是三回事；只认记录，不认宣称",
+ "nodes": [
+  {"id": "h1", "x": 80, "y": 56, "w": 460, "h": 56, "k": "plain", "l": "能力", "mx": 24, "rx": 12},
+  {"id": "h2", "x": 570, "y": 56, "w": 460, "h": 56, "k": "plain", "l": "默认配置", "mx": 24, "rx": 12},
+  {"id": "h3", "x": 1060, "y": 56, "w": 460, "h": 56, "k": "plain", "l": "实际运行", "mx": 24, "rx": 12},
+  {"id": "i11", "x": 80, "y": 136, "w": 460, "h": 92, "k": "plain", "l": "禁网 · 写目录白名单 · 净化环境", "mx": 24, "rx": 12},
+  {"id": "i12", "x": 80, "y": 248, "w": 460, "h": 92, "k": "plain", "l": "权限不足时拒绝执行", "mx": 24, "rx": 12},
+  {"id": "i13", "x": 80, "y": 360, "w": 460, "h": 92, "k": "plain", "l": "审批与人工介入点", "mx": 24, "rx": 12},
+  {"id": "i14", "x": 80, "y": 472, "w": 460, "h": 92, "k": "plain", "l": "审计记录可发现篡改", "mx": 24, "rx": 12},
+  {"id": "i21", "x": 570, "y": 136, "w": 460, "h": 92, "k": "plain", "l": "工具执法总闸默认开，设 0 才关", "mx": 24, "rx": 12},
+  {"id": "i22", "x": 570, "y": 248, "w": 460, "h": 92, "k": "plain", "l": "严格档要显式开启", "mx": 24, "rx": 12},
+  {"id": "i23", "x": 570, "y": 360, "w": 460, "h": 92, "k": "plain", "l": "动作契约闸默认只记录", "mx": 24, "rx": 12},
+  {"id": "i24", "x": 570, "y": 472, "w": 460, "h": 92, "k": "plain", "l": "主动性执法默认关闭", "mx": 24, "rx": 12},
+  {"id": "i31", "x": 1060, "y": 136, "w": 460, "h": 92, "k": "plain", "l": "只认记录：执法记录、沙箱租约", "mx": 24, "rx": 12},
+  {"id": "i32", "x": 1060, "y": 248, "w": 460, "h": 92, "k": "warn", "l": "记录为 0 就是没启用", "mx": 24, "rx": 12},
+  {"id": "i33", "x": 1060, "y": 360, "w": 460, "h": 92, "k": "plain", "l": "出域通道逐项核验", "mx": 24, "rx": 12},
+  {"id": "i34", "x": 1060, "y": 472, "w": 460, "h": 92, "k": "plain", "l": "模型上游 · Git 远端 · 观测插件", "mx": 24, "rx": 12},
+  {"id": "band", "x": 80, "y": 616, "w": 1440, "h": 110, "k": "band", "warn": true, "l": "不能把“有沙箱”说成“所有执行都在沙箱里”，\n也不能把“可设严格”说成“当前已经严格”。", "mx": 24}
+ ],
+ "edges": [
+  {"f": "h1", "t": "h2", "k": "dash"}, {"f": "h2", "t": "h3", "k": "dash"}
+ ],
+ "steps": [
+  {"show": ["h1", "i11", "i12", "i13", "i14"], "cap": "先讲能力：禁网、写目录白名单、净化环境；权限不足时拒绝执行；审计记录能发现篡改。"},
+  {"show": ["h2", "i21", "i22", "i23", "i24"], "cap": "再讲默认配置：工具执法总闸默认开，设 0 才关；严格档和主动性执法默认不开。", "note": "默认值要说准，别把“可配严格”说成“默认严格”。"},
+  {"show": ["h3", "i31", "i32", "i33", "i34"], "cap": "最后只认记录：执法记录、沙箱租约。记录为 0 就是没启用。出域通道逐项核验。", "note": "执法记录为 0 的那一轮就是没启用；出域通道要点名。"},
+  {"show": ["band"], "cap": "这两句是现场最容易说错的地方：有沙箱，不等于都在沙箱里；可设严格，不等于已经严格。"}
+ ]
+},
+{
+ "id": "deploy", "short": "部署", "ch": "白皮书第 8 章", "title": "部署成功，为什么不等于新代码生效", "lead": "从仓库到进程要经过五道手；最后一道靠进程的实际工作目录来核对",
+ "nodes": [
+  {"id": "V", "x": 40, "y": 60, "w": 250, "h": 90, "k": "plain", "l": "上游钉版基线", "s": "vendor 目录", "mx": 22},
+  {"id": "C", "x": 40, "y": 200, "w": 250, "h": 90, "k": "product", "l": "定制层", "s": "custom 目录", "mx": 22},
+  {"id": "P", "x": 40, "y": 340, "w": 250, "h": 90, "k": "plain", "l": "补丁", "s": "patches 目录", "mx": 22},
+  {"id": "I", "x": 380, "y": 170, "w": 240, "h": 150, "k": "gate", "l": "构建期注入", "s": "npm run inject", "mx": 24},
+  {"id": "T", "x": 700, "y": 170, "w": 240, "h": 150, "k": "plain", "l": "注入后的工作树", "s": "上游文件一行不改", "mx": 22},
+  {"id": "B", "x": 1010, "y": 60, "w": 250, "h": 90, "k": "tool", "l": "构建 · 测试 · 打包", "mx": 20},
+  {"id": "R", "x": 1330, "y": 60, "w": 230, "h": 90, "k": "evidence", "l": "发布清单与产物", "mx": 20},
+  {"id": "D", "x": 1010, "y": 350, "w": 250, "h": 90, "k": "tool", "l": "部署到安装目录", "mx": 20},
+  {"id": "S", "x": 1330, "y": 280, "w": 230, "h": 90, "k": "skill", "l": "环境快照", "s": "包管理器登记", "mx": 22},
+  {"id": "G", "x": 1330, "y": 450, "w": 230, "h": 90, "k": "agent", "l": "网关与 worker", "s": "实际加载的版本", "mx": 20},
+  {"id": "band", "x": 40, "y": 600, "w": 1520, "h": 120, "k": "band", "warn": true, "l": "只部署再重启，进程仍可能运行旧代码。\n核对：lsof -a -p <网关 PID> -Fn | grep environments/", "mx": 22}
+ ],
+ "edges": [
+  {"f": "V", "t": "I", "fs": "r", "ts": "l"}, {"f": "C", "t": "I", "fs": "r", "ts": "l"}, {"f": "P", "t": "I", "fs": "r", "ts": "l"},
+  {"f": "I", "t": "T"},
+  {"f": "T", "t": "B", "fs": "t", "ts": "l"}, {"f": "T", "t": "D", "fs": "b", "ts": "l"},
+  {"f": "B", "t": "R"},
+  {"f": "D", "t": "S", "fs": "r", "ts": "l"},
+  {"f": "S", "t": "G"}
+ ],
+ "steps": [
+  {"show": ["V", "C", "P"], "cap": "仓库只存源码：上游基线钉版存放，定制放在定制层，对上游的改动写成补丁。"},
+  {"show": ["I", "T"], "cap": "构建期注入：补丁与定制注入基线，得到注入后的工作树。上游文件一行不改。"},
+  {"show": ["B", "R"], "cap": "从工作树构建、测试、打包，产出发布清单与产物。"},
+  {"show": ["D", "S", "G"], "cap": "部署到安装目录之后，还要经环境快照登记，网关与 worker 才会实际加载。"},
+  {"show": ["band"], "cap": "只部署再重启，进程仍可能运行旧代码。核对办法：查网关进程的实际工作目录。", "note": "这一幕来自一次真实事故：清单显示部署成功，进程仍跑旧代码。", "dwell": 6000}
+ ]
+},
+{
+ "id": "verify", "short": "验证", "ch": "白皮书第 10 章", "title": "验证分六层，证据分五级，都不给总分", "lead": "左边是由内向外的六层验证；右边是证据从无到有的五级，每一级都有说不出的部分",
+ "nodes": [
+  {"id": "l1", "x": 60, "y": 30, "w": 520, "h": 80, "k": "plain", "l": "① 规格与结构检查", "s": "章节 · 链接 · 注册表 · 版本", "mx": 22, "rx": 12},
+  {"id": "l2", "x": 60, "y": 132, "w": 520, "h": 80, "k": "plain", "l": "② 目标测试", "s": "只跑本次改动直接相关的", "mx": 22, "rx": 12},
+  {"id": "l3", "x": 60, "y": 234, "w": 520, "h": 80, "k": "plain", "l": "③ 根测试与类型检查", "s": "npm test 不是全量", "mx": 22, "rx": 12},
+  {"id": "l4", "x": 60, "y": 336, "w": 520, "h": 80, "k": "plain", "l": "④ 合并档回归", "s": "构建 · Python · 推演 · 发布等测试面", "mx": 22, "rx": 12},
+  {"id": "l5", "x": 60, "y": 438, "w": 520, "h": 80, "k": "plain", "l": "⑤ 真实环境验证", "s": "浏览器 · 接口 · 进程 · 宿主", "mx": 22, "rx": 12},
+  {"id": "l6", "x": 60, "y": 540, "w": 520, "h": 80, "k": "plain", "l": "⑥ 发布观察与复盘", "s": "真实结果 · 问题单 · 回滚", "mx": 22, "rx": 12},
+  {"id": "r1", "x": 680, "y": 30, "w": 860, "h": 80, "k": "warn", "l": "missing / unobserved · 没有证据", "s": "不得交付，也不能写“零问题”", "mx": 22, "rx": 12},
+  {"id": "r2", "x": 680, "y": 152, "w": 860, "h": 80, "k": "warn", "l": "present · 产物存在", "s": "不能证明可用", "mx": 22, "rx": 12},
+  {"id": "r3", "x": 680, "y": 274, "w": 860, "h": 80, "k": "warn", "l": "wired · 已接入目标链", "s": "不能证明本轮真实用过", "mx": 22, "rx": 12},
+  {"id": "r4", "x": 680, "y": 396, "w": 860, "h": 80, "k": "plain", "l": "exercised · 本轮真实执行并留下结果", "s": "不能自动证明业务结果", "mx": 22, "rx": 12},
+  {"id": "r5", "x": 680, "y": 518, "w": 860, "h": 80, "k": "evidence", "l": "outcome-supported · 有后续结果支撑", "s": "仍受本轮范围与环境限制", "mx": 22, "rx": 12},
+  {"id": "band", "x": 60, "y": 640, "w": 1480, "h": 80, "k": "band", "l": "零用例、未知、源缺席、未执行，都不能算通过。", "mx": 24}
+ ],
+ "edges": [
+  {"f": "l1", "t": "l2", "k": "dash"}, {"f": "l2", "t": "l3", "k": "dash"}, {"f": "l3", "t": "l4", "k": "dash"}, {"f": "l4", "t": "l5", "k": "dash"}, {"f": "l5", "t": "l6", "k": "dash"},
+  {"f": "r1", "t": "r2", "k": "dash"}, {"f": "r2", "t": "r3", "k": "dash"}, {"f": "r3", "t": "r4", "k": "dash"}, {"f": "r4", "t": "r5", "k": "dash"}
+ ],
+ "steps": [
+  {"show": ["l1", "l2", "l3"], "cap": "验证分六层，由内向外：规格与结构检查、目标测试、根测试与类型检查。注意 npm test 不是全量。"},
+  {"show": ["l4", "l5", "l6"], "cap": "再往外：合并档回归、真实环境验证、发布观察与复盘。"},
+  {"show": ["r1", "r2"], "cap": "证据分五级。没有证据就不得交付，也不能写“零问题”；产物存在不能证明可用。"},
+  {"show": ["r3", "r4", "r5"], "cap": "已接入、真实执行、有后续结果支撑：每一级都比上一级多说一句话，也都有说不出的部分。"},
+  {"show": ["band"], "cap": "读验证报告时，先把这几类情况从“通过”里剔出去。"}
+ ]
+},
+{
+ "id": "disclose", "short": "披露", "ch": "白皮书第 7、10 章", "title": "哪些事现在不能宣称", "lead": "左边是已经在、可以拦的机制；右边是仍未验证的事。这一幕主动讲，不等提问",
+ "nodes": [
+  {"id": "hL", "x": 80, "y": 50, "w": 630, "h": 52, "k": "gate", "l": "机制已在，可以拦（默认只披露）", "mx": 22, "rx": 12},
+  {"id": "a1", "x": 80, "y": 136, "w": 300, "h": 112, "k": "plain", "l": "验收条件追溯", "s": "每条验收条件\n绑到用例与结果", "mx": 22, "rx": 12},
+  {"id": "a2", "x": 410, "y": 136, "w": 300, "h": 112, "k": "plain", "l": "治理姿态准入", "s": "report / require-for-gate\n/ strict", "mx": 22, "rx": 12},
+  {"id": "a3", "x": 80, "y": 276, "w": 300, "h": 112, "k": "plain", "l": "四把阶段交接键", "s": "需求冻结到验证完成\n没做的必须写明", "mx": 22, "rx": 12},
+  {"id": "a4", "x": 410, "y": 276, "w": 300, "h": 112, "k": "plain", "l": "审阅模型独立性", "s": "同一个模型时\n可以拒绝“已验证”", "mx": 22, "rx": 12},
+  {"id": "noteL", "x": 80, "y": 420, "w": 630, "h": 112, "k": "weak", "l": "默认 report 档只披露\n严格档未在真实运行的强制档验证", "mx": 20, "rx": 12},
+  {"id": "hR", "x": 880, "y": 50, "w": 640, "h": 52, "k": "warn", "l": "仍未验证", "mx": 22, "rx": 12},
+  {"id": "b1", "x": 880, "y": 136, "w": 305, "h": 100, "k": "warn", "l": "外部客户与生产环境", "mx": 20, "rx": 12},
+  {"id": "b2", "x": 1215, "y": 136, "w": 305, "h": 100, "k": "warn", "l": "真实运行的强制档", "mx": 20, "rx": 12},
+  {"id": "b3", "x": 880, "y": 258, "w": 305, "h": 100, "k": "warn", "l": "桌面与 Windows 实机", "mx": 20, "rx": 12},
+  {"id": "b4", "x": 1215, "y": 258, "w": 305, "h": 100, "k": "warn", "l": "多机、容量与长期运行", "mx": 20, "rx": 12},
+  {"id": "b5", "x": 880, "y": 380, "w": 305, "h": 100, "k": "warn", "l": "测试者与写码者\n模型级独立", "mx": 20, "rx": 12},
+  {"id": "b6", "x": 1215, "y": 380, "w": 305, "h": 100, "k": "warn", "l": "长期记忆全链", "mx": 20, "rx": 12},
+  {"id": "band", "x": 80, "y": 580, "w": 1440, "h": 110, "k": "band", "l": "四项性质能证明的是可测量、可拦截、可追责，不能证明已达标。\n问题单归零，更可能是停止了记录。", "mx": 24}
+ ],
+ "edges": [],
+ "steps": [
+  {"show": ["hL", "a1", "a2"], "cap": "先说已经在的：验收条件追溯，每条验收条件绑到用例与结果；治理姿态准入，三档可选。"},
+  {"show": ["a3", "a4", "noteL"], "cap": "四把阶段交接键；审阅模型独立性：测试者与写码者是同一个模型时，可以拒绝“已验证”。这些默认只披露。"},
+  {"show": ["hR", "b1", "b2", "b3", "b4", "b5", "b6"], "cap": "再说没验证的：外部客户与生产环境、真实运行的强制档、桌面与 Windows 实机、多机与长期运行、模型级独立、长期记忆全链。"},
+  {"show": ["band"], "cap": "所以这一场只讲机制和证据，不讲达标；问题单变少时，先问是不是停止了记录。", "note": "最后 60 秒主动披露，换其余全部主张的可信度。证据来自内部推演，不是生产认证。", "dwell": 7000}
+ ]
+},
+{
+ "id": "next", "short": "下一步", "ch": "白皮书第 9 章", "title": "下一步怎么开始", "lead": "三步，加一组事先约定的读数",
+ "links": [
+  {"href": "aistudio-technical-whitepaper.md", "text": "技术白皮书"},
+  {"href": "aistudio-training-and-user-guide.md", "text": "培训手册"},
+  {"href": "../USAGE.md", "text": "使用指南"},
+  {"href": "aistudio-operations-reference.md", "text": "运维参考"}
+ ],
+ "nodes": [
+  {"id": "n1", "x": 80, "y": 100, "w": 440, "h": 190, "k": "plain", "l": "① 读技术白皮书", "s": "按一条主线理解系统\n从理念、架构到验证边界", "mx": 26, "rx": 16},
+  {"id": "n2", "x": 580, "y": 100, "w": 440, "h": 190, "k": "plain", "l": "② 起一个培训环境", "s": "按使用指南跑通最小路径\n注入 → 启动 → 登录", "mx": 26, "rx": 16},
+  {"id": "n3", "x": 1080, "y": 100, "w": 440, "h": 190, "k": "plain", "l": "③ 选一类重复需求", "s": "现有流程与 AIStudio\n各做一组，事后对照", "mx": 26, "rx": 16},
+  {"id": "m1", "x": 80, "y": 350, "w": 340, "h": 84, "k": "evidence", "l": "交付周期", "mx": 22, "rx": 12},
+  {"id": "m2", "x": 440, "y": 350, "w": 340, "h": 84, "k": "evidence", "l": "每单人工介入时长", "mx": 20, "rx": 12},
+  {"id": "m3", "x": 800, "y": 350, "w": 340, "h": 84, "k": "evidence", "l": "验收后返工率", "mx": 22, "rx": 12},
+  {"id": "m4", "x": 1160, "y": 350, "w": 340, "h": 84, "k": "evidence", "l": "每需求模型成本", "mx": 22, "rx": 12},
+  {"id": "band", "x": 80, "y": 484, "w": 1420, "h": 150, "k": "band", "l": "细节回专项手册", "s": "技术白皮书看体系 · 培训手册查操作\n使用指南查入口 · 运维参考查部署与排障", "mx": 26, "rx": 16}
+ ],
+ "edges": [
+  {"f": "n1", "t": "n2", "k": "flow"}, {"f": "n2", "t": "n3", "k": "flow"}
+ ],
+ "steps": [
+  {"show": ["n1"], "cap": "第一步：读技术白皮书，按一条主线理解系统——从理念、架构到验证边界。"},
+  {"show": ["n2"], "cap": "第二步：按使用指南起一个培训环境，跑通最小路径：注入、启动、登录。"},
+  {"show": ["n3", "m1", "m2", "m3", "m4"], "cap": "第三步：选一类重复需求，现有流程与 AIStudio 各做一组，事先约定四个读数：交付周期、每单人工介入时长、验收后返工率、每需求模型成本。", "dwell": 7000},
+  {"show": ["band"], "cap": "要深入哪一块，就从画面下方的链接进对应的手册。", "note": "右下角的链接可以直接点开；用浏览器打开本页时按住修饰键在新标签页打开。", "dwell": 6000}
+ ]
+}
+]
+}
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var NS = 'http://www.w3.org/2000/svg';
+  var DATA = JSON.parse($('motion-data').textContent);
+  var SCENES = DATA.scenes;
+  var MARK = 13;          /* 箭头长度：连线两端按它收缩，避免压住方框 */
+  var LABEL_SIZES = [28, 26, 24, 22, 20, 19, 18, 17, 16];
+  var SUB_SIZES = [19, 18, 17, 16, 15, 14];
+
+  /*FIT-START*/
+  /* 文字宽度估算与字号选择。结构测试会取出这一段原样执行，改动时两边同步由测试把关。 */
+  function units(str) {
+    var u = 0;
+    for (var i = 0; i < str.length; i++) {
+      var c = str.charCodeAt(i);
+      var wide = c >= 0x2e80 || (c >= 0x2010 && c <= 0x206f) || (c >= 0x2190 && c <= 0x22ff) ||
+        (c >= 0x2460 && c <= 0x24ff) || (c >= 0x2500 && c <= 0x27bf) || (c >= 0xff00 && c <= 0xffef);
+      if (wide) { u += 1; continue; }
+      u += c < 48 ? 0.38 : c < 58 ? 0.58 : c < 65 ? 0.4 : c < 91 ? 0.66 : c < 97 ? 0.36 : c < 123 ? 0.54 : 0.5;
+    }
+    return u;
+  }
+  function fits(lines, fs, maxW) {
+    for (var i = 0; i < lines.length; i++) { if (units(lines[i]) * fs > maxW) { return false; } }
+    return true;
+  }
+  /* 在给定方框里选一对字号：主字与副字都要放得下，副字至少比主字小 3；放不下返回 null */
+  function fitBlock(label, sub, w, h, max) {
+    var padX = 18, padY = h < 60 ? 4 : 10, maxW = w - padX * 2, maxH = h - padY * 2;
+    var sizes = LABEL_SIZES.filter(function (v) { return !max || v <= max; });
+    for (var i = 0; i < sizes.length; i++) {
+      for (var j = 0; j < SUB_SIZES.length; j++) {
+        var ss = sub.length ? SUB_SIZES[j] : 0;
+        if (sub.length && ss > sizes[i] - 3) { continue; }
+        if (!fits(label, sizes[i], maxW) || (sub.length && !fits(sub, ss, maxW))) { continue; }
+        var total = label.length * sizes[i] * 1.28 + (sub.length ? 6 + sub.length * ss * 1.36 : 0);
+        if (total <= maxH) { return { fs: sizes[i], ss: ss }; }
+      }
+    }
+    return null;
+  }
+  /*FIT-END*/
+
+  /* 每类元素的线描图标，画在 24 格里 */
+  var GLYPHS = {
+    person: 'M12 12.6a3.7 3.7 0 1 0 0-7.4 3.7 3.7 0 0 0 0 7.4zM5 20c.6-3.9 3.4-5.7 7-5.7s6.4 1.8 7 5.7',
+    agent: 'M12 3.4l2 5.6 5.6 2-5.6 2-2 5.6-2-5.6-5.6-2 5.6-2z',
+    gate: 'M12 3l7 2.6v5.5c0 4.4-3 7.7-7 9.4-4-1.7-7-5-7-9.4V5.6zM9 11.6l2.2 2.2 4-4.2',
+    evidence: 'M7 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5zM14 3.5v4h4M9 13.6l2 2 3.8-4',
+    tool: 'M4.5 5.5h15v13h-15zM7.5 10l2.6 2-2.6 2M13 14h3.5',
+    skill: 'M9.5 4h5v4.5h-5zM4.5 15.5h5v4.5h-5zM14.5 15.5h5v4.5h-5zM12 8.5v3.5M7 15.5v-1.2A1.3 1.3 0 0 1 8.3 13h7.4a1.3 1.3 0 0 1 1.3 1.3v1.2',
+    product: 'M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM12 12l3.4-3.4M12 9.4V8M7.6 17.6h8.8',
+    answer: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM8.4 12.2l2.5 2.5 4.7-5',
+    problem: 'M9.6 14.4l4.8-4.8M8 12l-2.4 2.4a3.3 3.3 0 0 0 4.7 4.7l2.4-2.4M16 12l2.4-2.4a3.3 3.3 0 0 0-4.7-4.7l-1.4 1.4',
+    warn: 'M12 4.2l8.6 14.8H3.4zM12 10.4v3.8M12 17.2v.2'
+  };
+
+  /* 幕 → 段：同一段共用一片底色，段与段之间底色缓慢过渡 */
+  var ACT_OF = [1, 1, 2, 2, 2, 2, 3, 3, 3, 4, 4, 5, 5];
+  var GROUND = {
+    dark: { 1: ['#0F1620', '#182230'], 2: ['#0F1533', '#1B2452'], 3: ['#082227', '#0F3A3F'], 4: ['#15161B', '#24262E'], 5: ['#1B1511', '#2E2419'] },
+    light: { 1: ['#EDF0F3', '#F8FAFB'], 2: ['#ECEFF8', '#F9FAFD'], 3: ['#E8F1F0', '#F6FAF9'], 4: ['#F0F0F2', '#FAFAFB'], 5: ['#F4EFE9', '#FCFAF7'] }
+  };
+  var groundFlip = false;
+  function applyGround() {
+    var theme = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+    var g = GROUND[theme][ACT_OF[s]] || GROUND[theme][1];
+    var show = $(groundFlip ? 'ground-b' : 'ground-a'), hide = $(groundFlip ? 'ground-a' : 'ground-b');
+    groundFlip = !groundFlip;
+    show.style.setProperty('--g1', g[0]);
+    show.style.setProperty('--g2', g[1]);
+    show.classList.add('show');
+    hide.classList.remove('show');
+    document.documentElement.style.setProperty('--g1', g[0]);
+    document.documentElement.style.setProperty('--g2', g[1]);
+    document.body.style.backgroundColor = g[0];
+  }
+
+  function el(name, attrs, parent) {
+    var node = document.createElementNS(NS, name);
+    for (var k in attrs) { node.setAttribute(k, attrs[k]); }
+    if (parent) { parent.appendChild(node); }
+    return node;
+  }
+  function lines(v) { return v ? String(v).split('\n') : []; }
+
+  function drawText(g, n, start) {
+    var label = lines(n.l), sub = lines(n.s);
+    var pick = fitBlock(label, sub, n.w, n.h, n.mx) || { fs: 16, ss: sub.length ? 14 : 0 };
+    var lh = pick.fs * 1.28, sh = pick.ss * 1.36, gap = 6;
+    var total = label.length * lh + (sub.length ? gap + sub.length * sh : 0);
+    var x = n.x + (start ? 6 : n.w / 2);
+    var y = n.y + n.h / 2 - total / 2 + lh * 0.76;
+    var t = el('text', { x: x, y: 0, 'text-anchor': start ? 'start' : 'middle', 'class': 'label' }, g);
+    t.setAttribute('font-size', pick.fs);
+    label.forEach(function (line) { el('tspan', { x: x, y: y }, t).textContent = line; y += lh; });
+    if (!sub.length) { return; }
+    y += gap - lh + sh * 0.78;
+    var t2 = el('text', { x: x, y: 0, 'text-anchor': start ? 'start' : 'middle', 'class': 'sub' }, g);
+    t2.setAttribute('font-size', pick.ss);
+    sub.forEach(function (line) { el('tspan', { x: x, y: y }, t2).textContent = line; y += sh; });
+  }
+
+  /* 结论句：上下两条细线，左端一小段琥珀色，文字靠左 */
+  function drawBand(g, n) {
+    el('line', { 'class': 'rule', x1: n.x, y1: n.y - 14, x2: n.x + n.w, y2: n.y - 14 }, g);
+    el('line', { 'class': 'rule', x1: n.x, y1: n.y + n.h + 12, x2: n.x + n.w, y2: n.y + n.h + 12 }, g);
+    el('line', { 'class': 'mark' + (n.warn ? ' warn' : ''), x1: n.x, y1: n.y - 14, x2: n.x + 56, y2: n.y - 14 }, g);
+    drawText(g, n, true);
+  }
+
+  /* 扫描关卡：两根立柱夹着轨道，横梁横跨轨道并流动，顶上一盏灯 */
+  function drawArch(g, n) {
+    g.classList.add('arch');
+    var cx = n.x + n.w / 2, cy = n.y + n.h / 2, t, y;
+    if (n.dir === 'v') {
+      el('rect', { 'class': 'post', x: cx - 46, y: cy - 3, width: 28, height: 6, rx: 3 }, g);
+      el('rect', { 'class': 'post', x: cx + 18, y: cy - 3, width: 28, height: 6, rx: 3 }, g);
+      el('line', { 'class': 'beam', x1: cx - 18, y1: cy, x2: cx + 18, y2: cy }, g);
+      el('circle', { 'class': 'lamp', cx: cx + 50, cy: cy, r: 4 }, g);
+      t = el('text', { x: cx + 62, y: cy + 6, 'text-anchor': 'start', 'class': 'alabel' }, g);
+      t.textContent = n.l;
+      return;
+    }
+    el('rect', { 'class': 'post', x: cx - 3, y: cy - 46, width: 6, height: 28, rx: 3 }, g);
+    el('rect', { 'class': 'post', x: cx - 3, y: cy + 18, width: 6, height: 28, rx: 3 }, g);
+    el('line', { 'class': 'beam', x1: cx, y1: cy - 18, x2: cx, y2: cy + 18 }, g);
+    el('circle', { 'class': 'lamp', cx: cx, cy: cy - 51, r: 4 }, g);
+    t = el('text', { x: cx, y: 0, 'text-anchor': 'middle', 'class': 'alabel' }, g);
+    y = cy + 74;
+    lines(n.l).forEach(function (line) { el('tspan', { x: cx, y: y }, t).textContent = line; y += 22; });
+  }
+
+  function drawNode(n) {
+    var kind = n.k || 'plain';
+    var g = el('g', { 'class': 'node k-' + kind }, svg);
+    if (n.shape === 'arch') { drawArch(g, n); return g; }
+    if (kind === 'band') { drawBand(g, n); return g; }
+    if (kind === 'plain' && n.h <= 56) { g.classList.add('label-only'); drawText(g, n, false); return g; }
+    var rx = n.rx == null ? 16 : n.rx;
+    el('rect', { 'class': 'card', x: n.x, y: n.y, width: n.w, height: n.h, rx: rx, ry: rx }, g);
+    if (GLYPHS[kind] && n.w >= 180 && n.h >= 90) {
+      el('circle', { 'class': 'badge-ring', cx: n.x, cy: n.y, r: 23 }, g);
+      el('circle', { 'class': 'badge', cx: n.x, cy: n.y, r: 19 }, g);
+      el('path', { 'class': 'glyph', d: GLYPHS[kind], transform: 'translate(' + (n.x - 11) + ',' + (n.y - 11) + ') scale(0.92)' }, g);
+    }
+    drawText(g, n, false);
+    return g;
+  }
+
+  function center(n) { return [n.x + n.w / 2, n.y + n.h / 2]; }
+  function sidePoint(n, side) {
+    if (side === 'r') { return [n.x + n.w, n.y + n.h / 2]; }
+    if (side === 'l') { return [n.x, n.y + n.h / 2]; }
+    if (side === 't') { return [n.x + n.w / 2, n.y]; }
+    return [n.x + n.w / 2, n.y + n.h];
+  }
+  function autoSides(a, b) {
+    var ca = center(a), cb = center(b), dx = cb[0] - ca[0], dy = cb[1] - ca[1];
+    if (Math.abs(dx) >= Math.abs(dy) * 1.2) { return dx > 0 ? ['r', 'l'] : ['l', 'r']; }
+    return dy > 0 ? ['b', 't'] : ['t', 'b'];
+  }
+  /* 从 p 朝 q 的方向收缩 d */
+  function pull(p, q, d) {
+    var dx = q[0] - p[0], dy = q[1] - p[1], len = Math.hypot(dx, dy) || 1;
+    return [p[0] + dx / len * d, p[1] + dy / len * d];
+  }
+  function pt(p) { return p[0] + ',' + p[1]; }
+
+  /* 沿连线取点，给流动的小方块当关键帧 */
+  function tokenFrames(path, count) {
+    var len = path.getTotalLength(), frames = [], i, p;
+    for (i = 0; i <= count; i++) {
+      p = path.getPointAtLength(len * i / count);
+      frames.push({ transform: 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px)' });
+    }
+    return frames;
+  }
+
+  var flowIndex = 0;
+  function drawEdge(e, byId) {
+    var a = byId[e.f], b = byId[e.t];
+    var sides = e.fs && e.ts ? [e.fs, e.ts] : autoSides(a, b);
+    var p1 = e.fa ? [e.fa[0], e.fa[1]] : sidePoint(a, sides[0]);
+    var p2 = e.ta ? [e.ta[0], e.ta[1]] : sidePoint(b, sides[1]);
+    var d, mid, s0, e0, c1, c2, k;
+    if (e.via) {
+      var pts = [p1].concat(e.via, [p2]);
+      s0 = e.both ? pull(pts[0], pts[1], MARK) : pts[0];
+      e0 = pull(pts[pts.length - 1], pts[pts.length - 2], MARK);
+      d = 'M' + pt(s0) + pts.slice(1, -1).map(function (p) { return 'L' + pt(p); }).join('') + 'L' + pt(e0);
+      mid = pts.length > 3 ? pts[Math.floor(pts.length / 2)] : [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2];
+    } else {
+      s0 = e.both ? pull(p1, p2, MARK) : p1;
+      e0 = pull(p2, p1, MARK);
+      k = Math.min(110, Math.hypot(e0[0] - s0[0], e0[1] - s0[1]) * 0.5);
+      if (sides[0] === 'r' || sides[0] === 'l') {
+        c1 = [s0[0] + (sides[0] === 'r' ? k : -k), s0[1]];
+        c2 = [e0[0] + (sides[1] === 'l' ? -k : k), e0[1]];
+      } else {
+        c1 = [s0[0], s0[1] + (sides[0] === 'b' ? k : -k)];
+        c2 = [e0[0], e0[1] + (sides[1] === 't' ? -k : k)];
+      }
+      d = 'M' + pt(s0) + ' C' + pt(c1) + ' ' + pt(c2) + ' ' + pt(e0);
+      mid = [(s0[0] + 3 * c1[0] + 3 * c2[0] + e0[0]) / 8, (s0[1] + 3 * c1[1] + 3 * c2[1] + e0[1]) / 8];
+    }
+    var g = el('g', { 'class': 'edge' + (e.k ? ' k-' + e.k : '') }, svg);
+    /* 实线用 pathLength=1 做“画出来”的过渡；虚线不能用它，否则虚线间距按整条路径长度放大 */
+    var base = e.k === 'dash' ? el('path', { 'class': 'base', d: d }, g) : el('path', { 'class': 'base', d: d, pathLength: '1' }, g);
+    /* 箭头按连线颜色各取一对（终点、起点） */
+    var arrow = 'arrow' + (e.k === 'person' ? '-person' : e.k === 'warn' ? '-warn' : '');
+    base.setAttribute('marker-end', 'url(#' + arrow + ')');
+    if (e.both) { base.setAttribute('marker-start', 'url(#' + arrow + '-start)'); }
+    if (e.label) {
+      var t = el('text', { x: mid[0] + (e.lx || 0), y: mid[1] + (e.ly == null ? -9 : e.ly), 'text-anchor': e.an || 'middle', 'class': 'elabel' }, g);
+      t.textContent = e.label;
+    }
+    var anim = null;
+    if (e.k === 'flow' && !STATIC && !REDUCED) {
+      /* 表示执行的连线上有一个小方块持续流过；连线出场后才播放 */
+      var token = el('rect', { 'class': 'token', x: -6, y: -6, width: 12, height: 12, rx: 3.5 }, g);
+      anim = token.animate(tokenFrames(base, 28), { duration: 2600, iterations: Infinity, easing: 'linear', delay: -(flowIndex++ * 430) });
+      anim.pause();
+    }
+    return { g: g, e: e, anim: anim };
+  }
+
+  var nodeEls = {}, edgeEls = {};
+  function renderScene() {
+    var sc = SCENES[s];
+    $('title').textContent = sc.layout === 'cover' ? '' : sc.title;
+    $('lead').textContent = sc.lead || '';
+    $('crumb').textContent = '第 ' + (s + 1) + ' / ' + SCENES.length + ' 幕 · ' + sc.short + ' · ' + sc.ch;
+    nodeEls = {}; edgeEls = {}; flowIndex = 0;
+    var list = $('link-list');
+    while (list.firstChild) { list.removeChild(list.firstChild); }
+    $('links').hidden = !sc.links;
+    (sc.links || []).forEach(function (l) {
+      var li = document.createElement('li'), a = document.createElement('a');
+      a.href = l.href; a.textContent = l.text; a.title = l.href;
+      li.appendChild(a); list.appendChild(li);
+    });
+    document.documentElement.setAttribute('data-act', ACT_OF[s]);
+    applyGround();
+    while (svg.firstChild) { svg.removeChild(svg.firstChild); }
+    if (sc.layout === 'cover') {
+      svg.style.display = 'none'; cover.hidden = false;
+      fillCover(sc);
+      buildCoverArt();
+      return;
+    }
+    svg.style.display = ''; cover.hidden = true;
+    var defs = el('defs', {}, svg);
+    var arrowColors = { '': 'ink-3', person: 'amber', warn: 'coral' };
+    Object.keys(arrowColors).forEach(function (kind) {
+      ['arrow', 'arrow-start'].forEach(function (base) {
+        var id = base + (kind ? '-' + kind : '');
+        var mk = el('marker', { id: id, viewBox: '0 0 12 12', refX: '10.5', refY: '6', markerWidth: '12', markerHeight: '12', markerUnits: 'userSpaceOnUse', orient: base === 'arrow' ? 'auto' : 'auto-start-reverse' }, defs);
+        el('path', { d: 'M1,1.5 L11,6 L1,10.5 z', style: 'fill:var(--' + arrowColors[kind] + ')' }, mk);
+      });
+    });
+    var byId = {};
+    sc.nodes.forEach(function (n) { byId[n.id] = n; });
+    /* 连线先画、方框后画：连线被方框盖住的部分正好是伸缩留白 */
+    (sc.edges || []).forEach(function (e) { edgeEls[e.f + '>' + e.t] = drawEdge(e, byId); });
+    sc.nodes.forEach(function (n) { nodeEls[n.id] = drawNode(n); });
+  }
+
+  function fillCover(sc) {
+    var c = sc.cover;
+    $('cov-kicker').textContent = c.kicker;
+    var title = $('cov-title');
+    title.textContent = '';
+    /* 第二行的四个词排成两行、每行两个，避免在大字号下从词中间折断 */
+    c.title.split('\n').forEach(function (line, i) {
+      var rows = [line], words;
+      if (i > 0) {
+        words = line.split('、');
+        if (words.length >= 4) {
+          rows = [words.slice(0, Math.ceil(words.length / 2)).join('、'), words.slice(Math.ceil(words.length / 2)).join('、')];
+        }
+      }
+      rows.forEach(function (row) {
+        var sp = document.createElement('span');
+        sp.textContent = row;
+        if (i > 0) { sp.className = 'accent'; }
+        title.appendChild(sp);
+      });
+    });
+    $('cov-sub').textContent = c.sub;
+    $('cov-foot').textContent = c.foot;
+    $('cov-tags').textContent = '';
+    c.tags.forEach(function (tag) {
+      var sp = document.createElement('span'); sp.textContent = tag; $('cov-tags').appendChild(sp);
+    });
+  }
+
+  /* 封面右图：五条航线汇成一股，穿过三道关卡，方块持续流过 */
+  function buildCoverArt() {
+    var art = $('cover-art');
+    while (art.firstChild) { art.removeChild(art.firstChild); }
+    var lanes = [], i, d;
+    for (i = 0; i < 5; i++) {
+      d = 'M0,' + (256 + i * 24) + ' C260,' + (256 + i * 24) + ' 540,' + (104 + i * 86) + ' 800,' + (104 + i * 86);
+      lanes.push(el('path', { 'class': 'lane', d: d }, art));
+    }
+    [268, 466, 656].forEach(function (x, k) {
+      el('rect', { 'class': 'gantry', x: x - 2.5, y: 66 + k * 10, width: 5, height: 424 - k * 20, rx: 2.5 }, art);
+      el('circle', { 'class': 'gantry-light', cx: x, cy: 56 + k * 10, r: 5 }, art);
+    });
+    if (STATIC || REDUCED) { return; }
+    for (i = 0; i < 14; i++) {
+      var tok = el('rect', { 'class': 'cover-token' + (i % 3 === 1 ? ' alt' : ''), x: -6, y: -6, width: 12, height: 12, rx: 3.5 }, art);
+      tok.animate(tokenFrames(lanes[i % 5], 32), { duration: 5200 + (i % 4) * 900, iterations: Infinity, easing: 'linear', delay: -(i * 670) });
+    }
+  }
+
+  function apply() {
+    var sc = SCENES[s], shown = {}, i, j;
+    for (i = 0; i <= st; i++) { for (j = 0; j < (sc.steps[i].show || []).length; j++) { shown[sc.steps[i].show[j]] = true; } }
+    var step = sc.steps[st] || null;
+    var focus = {}, hasFocus = !!(step && step.focus && step.focus.length);
+    if (hasFocus) { for (j = 0; j < step.focus.length; j++) { focus[step.focus[j]] = true; } }
+    if (sc.layout === 'cover') {
+      var els = cover.querySelectorAll('[data-el]');
+      for (i = 0; i < els.length; i++) { els[i].classList.toggle('on', !!shown[els[i].getAttribute('data-el')]); }
+    }
+    /* 变暗只作用于已出场的元素；未出场的保持隐藏 */
+    Object.keys(nodeEls).forEach(function (id) {
+      nodeEls[id].classList.toggle('on', !!shown[id]);
+      nodeEls[id].classList.toggle('focus', hasFocus && !!focus[id]);
+      nodeEls[id].classList.toggle('dim', hasFocus && !focus[id] && !!shown[id]);
+    });
+    Object.keys(edgeEls).forEach(function (id) {
+      var rec = edgeEls[id], e = rec.e, on = !!shown[e.f] && !!shown[e.t];
+      rec.g.classList.toggle('on', on);
+      rec.g.classList.toggle('focus', hasFocus && (!!focus[e.f] || !!focus[e.t]));
+      rec.g.classList.toggle('dim', hasFocus && !focus[e.f] && !focus[e.t] && on);
+      if (rec.anim) {
+        if (on) { if (rec.anim.playState === 'paused') { rec.anim.play(); } }
+        else if (rec.anim.playState === 'running') { rec.anim.pause(); }
+      }
+    });
+    if (step && step.fx === 'shake') {
+      (step.focus || step.show || []).forEach(function (id) {
+        var g = nodeEls[id]; if (!g) { return; }
+        g.classList.remove('shake'); void g.getBoundingClientRect(); g.classList.add('shake');
+        setTimeout(function () { g.classList.remove('shake'); }, 700);
+      });
+    }
+    var cap = $('caption'), text = step ? step.cap : (sc.lead || '');
+    if (cap.textContent !== text) {
+      cap.textContent = text;
+      cap.classList.remove('swap'); void cap.offsetWidth; cap.classList.add('swap');
+    }
+    var note = (step && step.note) || sc.note || '';
+    $('note-text').textContent = note || '这一步没有额外的提示。';
+    $('notes').hidden = !notesOpen;
+    $('extras').hidden = !notesOpen && !SCENES[s].links;
+    var items = $('menu-list').children;
+    for (i = 0; i < items.length; i++) { items[i].classList.toggle('cur', i === s); }
+    schedule();
+    syncChrome();
+  }
+
+  function syncChrome() {
+    var sc = SCENES[s], buttons = $('dots').children, i, done = 0, total = 0;
+    for (i = 0; i < buttons.length; i++) {
+      buttons[i].classList.toggle('cur', i === s);
+      buttons[i].classList.toggle('seen', i < s);
+    }
+    for (i = 0; i < SCENES.length; i++) {
+      total += SCENES[i].steps.length;
+      if (i < s) { done += SCENES[i].steps.length; } else if (i === s) { done += st + 1; }
+    }
+    $('bar').style.width = (done / total * 100) + '%';
+    $('play').textContent = playing ? '暂停' : '自动播放';
+    $('step-ind').textContent = (st + 1) + ' / ' + sc.steps.length + ' 步';
+    var hash = '#s=' + (s + 1) + '&st=' + (st + 1);
+    /* 只改地址的 # 后半段，不新增历史记录；file 协议下个别浏览器拒绝 replaceState，退到 location.replace */
+    if (location.hash !== hash) {
+      try { history.replaceState(null, '', hash); } catch (err) { location.replace(hash); }
+    }
+  }
+
+  function go(si, sti) {
+    si = Math.max(0, Math.min(SCENES.length - 1, si));
+    sti = Math.max(0, Math.min(SCENES[si].steps.length - 1, sti));
+    var changed = si !== s;
+    s = si; st = sti;
+    if (changed) { renderScene(); }
+    apply();
+  }
+  function atEnd() { return s === SCENES.length - 1 && st === SCENES[s].steps.length - 1; }
+  function next() {
+    if (st < SCENES[s].steps.length - 1) { st++; apply(); }
+    else if (s < SCENES.length - 1) { go(s + 1, 0); }
+    else { stopPlay(); }
+  }
+  function prev() {
+    if (st > 0) { st--; apply(); }
+    else if (s > 0) { go(s - 1, SCENES[s - 1].steps.length - 1); }
+  }
+  function stopPlay() { playing = false; clearTimeout(timer); syncChrome(); }
+  function togglePlay() {
+    playing = !playing;
+    if (playing) { if (atEnd()) { go(0, 0); } schedule(); } else { clearTimeout(timer); }
+    syncChrome();
+  }
+  /* 自动播放：每步停留时长取 步 > 幕 > 全局 */
+  function schedule() {
+    clearTimeout(timer);
+    if (!playing) { return; }
+    if (atEnd()) { stopPlay(); return; }
+    var step = SCENES[s].steps[st];
+    timer = setTimeout(next, (step && step.dwell) || SCENES[s].dwell || DATA.meta.dwell);
+  }
+  function parseTarget(q) {
+    var si = parseInt(q.get('s'), 10), raw = q.get('st');
+    if (!(si >= 1 && si <= SCENES.length)) { return null; }
+    var last = SCENES[si - 1].steps.length - 1;
+    return [si - 1, raw === 'last' ? last : Math.max(0, (parseInt(raw, 10) || 1) - 1)];
+  }
+
+  var s = 0, st = 0, playing = false, timer = 0, notesOpen = false;
+  var svg = $('canvas'), cover = $('cover');
+  var params = new URLSearchParams(location.search);
+  var STATIC = params.get('static') === '1';
+  var REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  if (STATIC) { document.documentElement.classList.add('static'); }
+
+  SCENES.forEach(function (sc, i) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.textContent = String(i + 1); b.title = (i + 1) + ' ' + sc.short + '：' + (sc.layout === 'cover' ? sc.cover.kicker : sc.title);
+    b.setAttribute('aria-label', b.title);
+    b.addEventListener('click', function (ev) { ev.stopPropagation(); b.blur(); stopPlay(); go(i, 0); });
+    $('dots').appendChild(b);
+    var li = document.createElement('li'), mb = document.createElement('button'), n = document.createElement('span');
+    mb.type = 'button'; n.className = 'n'; n.textContent = (i + 1 < 10 ? '0' : '') + (i + 1);
+    mb.appendChild(n); mb.appendChild(document.createTextNode(sc.layout === 'cover' ? sc.cover.kicker : sc.title));
+    mb.addEventListener('click', function () { $('menu').hidden = true; stopPlay(); go(i, 0); });
+    li.appendChild(mb); $('menu-list').appendChild(li);
+  });
+
+  function bind(id, fn) { $(id).addEventListener('click', function (ev) { ev.stopPropagation(); this.blur(); fn(); }); }
+  bind('next', function () { stopPlay(); next(); });
+  bind('prev', function () { stopPlay(); prev(); });
+  bind('play', togglePlay);
+  bind('replay', function () { stopPlay(); go(s, 0); });
+  bind('notes-btn', function () { notesOpen = !notesOpen; apply(); });
+  bind('menu-btn', function () { $('menu').hidden = !$('menu').hidden; });
+  bind('theme', function () {
+    var root = document.documentElement;
+    var to = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', to);
+    applyGround();
+    try { localStorage.setItem('aistudio-motion-theme', to); } catch (err) { /* 隐私模式下不可写，忽略 */ }
+  });
+  bind('full', function () {
+    if (!document.fullscreenElement) {
+      if (document.documentElement.requestFullscreen) { document.documentElement.requestFullscreen().catch(function () {}); }
+    } else if (document.exitFullscreen) { document.exitFullscreen(); }
+  });
+  $('menu').addEventListener('click', function () { $('menu').hidden = true; });
+  $('stage').addEventListener('click', function (ev) { if (!ev.target.closest('a, button')) { stopPlay(); next(); } });
+
+  document.addEventListener('keydown', function (ev) {
+    if (ev.metaKey || ev.ctrlKey || ev.altKey) { return; }
+    var k = ev.key;
+    if ((k === ' ' || k === 'Enter') && ev.target && ev.target.tagName === 'BUTTON') { return; }
+    if (k === 'ArrowRight' || k === 'ArrowDown' || k === ' ' || k === 'Enter' || k === 'PageDown') { ev.preventDefault(); stopPlay(); next(); }
+    else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp' || k === 'Backspace') { ev.preventDefault(); stopPlay(); prev(); }
+    else if (k === 'Home') { stopPlay(); go(0, 0); }
+    else if (k === 'End') { stopPlay(); go(SCENES.length - 1, SCENES[SCENES.length - 1].steps.length - 1); }
+    else if (k === 'p' || k === 'P') { ev.preventDefault(); togglePlay(); }
+    else if (k === 'n' || k === 'N') { notesOpen = !notesOpen; apply(); }
+    else if (k === 'm' || k === 'M') { $('menu').hidden = !$('menu').hidden; }
+    else if (k === 'f' || k === 'F') { $('full').click(); }
+    else if (k === 't' || k === 'T') { $('theme').click(); }
+    else if (k === 'r' || k === 'R') { stopPlay(); go(s, 0); }
+    else if (k === 'Escape') { $('menu').hidden = true; }
+  });
+  window.addEventListener('hashchange', function () {
+    var p = parseTarget(new URLSearchParams(location.hash.replace(/^#/, '')));
+    if (p && !(p[0] === s && p[1] === st)) { stopPlay(); go(p[0], p[1]); }
+  });
+
+  var themeParam = params.get('theme');
+  if (themeParam === 'light' || themeParam === 'dark') { document.documentElement.setAttribute('data-theme', themeParam); }
+  else { try { var saved = localStorage.getItem('aistudio-motion-theme'); if (saved) { document.documentElement.setAttribute('data-theme', saved); } } catch (err) { /* 忽略 */ } }
+  notesOpen = params.get('notes') === '1'; /* 讲解要点默认收起；地址加 notes=1 可在打开时就展开 */
+  var init = parseTarget(params) || parseTarget(new URLSearchParams(location.hash.replace(/^#/, ''))) || [0, 0];
+  renderScene();
+  go(init[0], init[1]);
+})();
+</script>
+</body>
+</html>

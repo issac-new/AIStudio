@@ -7,6 +7,7 @@
 | 用途 | 文档 |
 |---|---|
 | 综合阅读入口 | [AIStudio 技术白皮书](manuals/aistudio-technical-whitepaper.md)：从理念、架构、组件复用和四性保障到使用与验证边界的完整体系化导读；不替代设计正本 |
+| 路演与汇报用的动图演示 | [技术白皮书动图演示](manuals/aistudio-whitepaper-motion.html)：把白皮书按路演叙事排成 13 幕，离线单文件，方向键逐步、`P` 自动播放、`N` 展开讲解要点；字幕按路演口径写，禁说句由结构测试把关 |
 | 唯一设计正本（终稿） | [DESIGN.md](DESIGN.md)（文件名固定不带日期；specs 下同名路径为旧址指针） |
 | AI 集群的设计正本 | [Hermes Agent 集群设计文档](../team/profiles/orchestrator/references/design-doc/hermes-complete-design-doc.md)：讲 AI 集群的组织、派单规则、技能手册库治理、看门狗与备份时读它；与整合正本的分工见 DESIGN.md 1.1 节 |
 | 上手与日常使用 | [USAGE.md](USAGE.md) |
