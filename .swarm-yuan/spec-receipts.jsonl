@@ -613,3 +613,5 @@
 {"at":"2026-11-29T16:39:31Z","spec":"docs/superpowers/specs/2026-11-28-sim-guard-rsi-absorption.md","receipt":"0e4a3e19e1e96577f53dad18f600edab44092286","commit":"7652ba943"}
 {"at":"2026-11-29T16:54:18Z","spec":"docs/superpowers/specs/2026-11-28-manual-sync-recent-features.md","receipt":"16ae0d901a59d2afb2b9f725328e3eaa1588a03f","commit":"b2f1ae2c6"}
 {"at":"2026-11-30T01:13:08Z","spec":"docs/superpowers/specs/2026-11-29-release-v1.0.22-overlay.md","receipt":"d2d4c641e34871b0e735870ef19e53dcd903c40c","commit":"4ba4ae289"}
+{"at":"2026-11-30T02:27:59Z","spec":"docs/superpowers/specs/2026-11-29-release-v1.0.22-overlay.md","receipt":"c4d49d19a4e17847ba39f9c0f8eca76ade5626a4","commit":"6206df8fe"}
+{"at":"2026-11-30T02:27:59Z","spec":"docs/superpowers/specs/2026-11-27-task-card-single-slot-return.md","receipt":"708b7e2e3f098ea8254b5a538df382a059a1a5ac","commit":"6206df8fe"}

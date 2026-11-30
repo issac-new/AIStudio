@@ -55,6 +55,10 @@
 
 按建议完成三项后续批（规格 2026-11-29-arl-s3-deepinfer-landing）推送时，槽位里仍是 `run32-plan-sync-20261126`（a43ca3abb 版本，卡片哈希 25601f97…）。授权时点是用户答复「推送」。在特性分支上登记 `arl-s3-deepinfer-landing-20261129`（卡片哈希 614d7023…，范围 team/**、docs/**、.qgate/registers/**、custom/qgate/**、.swarm-yuan/** 一次写全未修订，以 13 个变更文件模拟两道门双 PASS）；推送 fabab9cd2 成功（合并档回归 15 面 15 通过；推送前 qgate L0 门全过、回归矩阵推送前档 5 面 5 通过）后按字节恢复本批的三份文件。推送时主检出里有维护角色（platform-ontology-curator，执行提案卡 t_24608696）未提交的 `team/shared/decision-tiers.yaml` 改动：本批的合并与推送不触及该文件，推送从本批工作区发出，没有携带他人改动。
 
+### 归还（2026-11-30，v1.0.22 发版批）
+
+v1.0.22-overlay 发版批（规格 2026-11-29-release-v1.0.22-overlay）推送时，槽位里仍是 `run32-plan-sync-20261126`（a43ca3abb 版本，卡片哈希 25601f97…）。授权时点是用户 2026-11-29 令「收口宿主，立刻重启，再发新版」（含发布与推送授权），其后「推动所有任务完成」与「继续」。在发版分支上登记 `release-v1022-20261129`（卡片哈希 f8fe98df…，范围 package.json、package-lock.json、RELEASE-MANIFEST.json、RELEASE-NOTES.md、docs/**、custom/**、scripts/**、team/**、config/**、.qgate/**、.swarm-yuan/**，以 27 个变更文件模拟两道门双 PASS）；变基撞上调研卡收口批合入的收据与文档索引，按并集与重新生成解掉。推送时主干在前一批归还版本之上又前进过，留底改取推送前本地主干 61c5e56c5 上的版本（同一张卡、同一哈希 25601f97…）。推送 ee194e513 成功（合并后的树上合并档 15 面 15 通过；推送前 qgate L0 门全过、回归矩阵推送前档 5 面 5 通过）——这一批按用户 2026-11-30 裁决「连同那 7 个提交一起推」，带上另一会话 7 个「等指令」未推送的提交（谷歌 SIM 与 GUARD 吸收批、培训手册同步批）；随后 6206df8fe 回填发布证据与发布批次记录（槽位仍是本批卡时推送，因 RELEASE-MANIFEST.json 不在对方卡范围内），再按字节恢复本批的三份文件。推送时主检出里仍有维护角色（platform-ontology-curator）未提交的 `team/shared/decision-tiers.yaml` 改动：本批的合并与推送不触及该文件，推送从本批工作区发出，没有携带他人改动。
+
 ### 验收判据
 
 验收方式：提交前在工作树里逐项核对，命令与结果见「验证」一节。
