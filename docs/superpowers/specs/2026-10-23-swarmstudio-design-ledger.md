@@ -1,7 +1,7 @@
 # AIStudio 设计事实与容量基线
 
 > 本文是《AIStudio 终态设计文档》的数字附录，不是独立设计正本。
-> 核实日：2026-11-28（谷歌 SIM 与 GUARD 吸收批——§A 增评测前预测、起草器逐题诊断与逐题读数两行，spec `2026-11-28-sim-guard-rsi-absorption.md`；§A 跨域契约条数与团队档数是 2026-11-27 文档刷新批订正的值（`2026-11-26-docs-manual-refresh.md`）；§C 各行随 11-26 发版批核对进位，2026-11-27 未再变动（`2026-11-26-run32-plan-sync.md`））。
+> 核实日：2026-11-30（文档同步批——§A 增派单器卡死告警、网关循环看门狗两行，spec `2026-11-30-docs-manual-sync-simguard-hostfix.md`；§C 各行随 2026-11-29 v1.0.22 发版批核对进位）；上一轮 2026-11-28（谷歌 SIM 与 GUARD 吸收批——§A 增评测前预测、起草器逐题诊断与逐题读数两行，spec `2026-11-28-sim-guard-rsi-absorption.md`）；§A 跨域契约条数与团队档数是 2026-11-27 文档刷新批订正的值（`2026-11-26-docs-manual-refresh.md`）。
 > 口径：区分稳定设计参数、参考部署和版本快照。
 > 用途：防止同一数字在多处定义，不滚动记录开发轮次。
 
@@ -67,6 +67,8 @@
 | 延迟工具调用 TTL | 24h；仅无人值守 principal 默认 defer | 超时→挂起落 `deferred.jsonl`→结束本轮；用户回复经 `responses/<request_id>.json` 唤醒（同上 P6） |
 | 卡级验证三档 | standard／independent／strict:pr | 等级不满足 fail-closed 拒完成（判定器异常也拒）；行级乐观锁 `expected_version` CAS 不匹配 409 `version_conflict`；迁移 envelope 五字段事务级落账（`2026-11-14-superagent-contract-batch2.md`） |
 | 吸收制度 | 规程 1 份；总账 1 本；判定词 5 个；成色 3 档；深度 3 档 | `team/skills/devops/article-methodology-fusion`（规程正本）与 `team/shared/research/absorption-ledger.md`（总账）；守门 `custom/__tests__/absorption-ledger.test.ts`（`2026-11-27-absorption-regime-unify.md`） |
+| 派单器卡死告警 | 连续 60 拍 | 连续 60 拍零孵化且没有卡在等人决策时写告警日志，只报警留痕、不自动重新排队；有卡等人决策的拍不计入并清零连续计数；`DISPATCHER_STALL_ALARM_TICKS` 可调，缺省 60（`runtime/gateway/kanban_watchers_dispatcher.py:564-580`，`2026-11-29-host-hotfix-port-v0235.md`） |
+| 网关循环看门狗 | 30 秒一探；连续 3 次；高负载延后至多 10 次 | 事件循环连续 3 次探测（间隔 30 秒）没回应即取证并退出重启；1 分钟负载不低于 CPU 核数的 2.0 倍判高负载，此时延后处置并清零计数，同一段连续失联里至多延后 10 次，有一次正常回应即恢复；`gateway.loop_watchdog_hostile_load_factor`（默认 2.0，0 关闭）与 `gateway.loop_watchdog_hostile_load_deferrals`（默认 10）可调（`runtime/gateway/shutdown_watchdog.py:41-57`，同上） |
 
 页签、路由、工具、检测器和专题页面属于实现清单。
 其数量由注册表、代码和守门测试给出，不在本文手工维护。

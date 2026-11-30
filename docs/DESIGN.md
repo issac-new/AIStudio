@@ -965,6 +965,9 @@ Hermes `AIAgent` 是唯一会话/审批/记忆/事件所有者；通用对话内
 其余具名后端承接结清后逐家退役。权限统一为 ZCode 四挡（build/guarded/plan/yolo），
 单一事实源=`zcode-agent-model-state.ts` 的模式目录；`edit` 保留历史映射不删。
 本机执行准入由 Hermes 审批链合流裁决（含 yolo 挡免审记录）；跨机 HumanGate 裁决保持独立，不并入单机库。
+人工审批（HumanGate）的记录存在默认 Hermes 根目录的 `approvals/human-gate.json`，
+各档位共用一份：看板本来就跨档位共享，审批跟着共享，同一张有效授权才不会随派单档位的变化时隐时现
+（`runtime/tools/kanban_tools.py:49-54`，补丁 825）。
 活会话事实源=Hermes `state.db`，Studio 侧为可重建投影。
 长期记忆统一在 Hermes MemoryProvider 链上、唯一 provider=Hindsight（local_external 单守护，
 spec 见 `superpowers/specs/2026-11-10-memory-unification-hindsight.md`）；Ekko 双记忆面
@@ -991,6 +994,9 @@ dispatcher 按名册派发，worker 隔离执行，独立验证收口。
 测试分片各自写 testlog，聚合必须幂等。
 长任务按里程碑报进度：开发按节点、测试首个用例即报、报告先出首片。
 卡住先唤醒，再要验证账本，三次不交付建议换人。
+派单器自带卡死告警：连续多拍一张卡也没派出去时写一条告警日志，只报警留痕，不自动重新排队；
+有卡在等人批准的那些拍不算卡死，连续计数清零，健康快照里以 `waiting_decisions` 列出等决策的卡数
+（`runtime/gateway/kanban_watchers_dispatcher.py:564-580`，补丁 825；拍数阈值见设计总账 §A）。
 
 分解时命名、schema、接口形态等设计决策收归 orchestrator，
 派单前写进子卡。依赖沿用同板 `parents` 规则。
@@ -1046,6 +1052,9 @@ worker 报完成时，`kanban_complete` 的 summary 与 metadata 按完成交接
 `metadata.handoff_autofilled` 里，验收方据此把「原生合规」与「归一后合规」分开计分
 （补丁 823，规格 2026-11-29-host-hotfix-port-v0235）。产物路径仍从 `metadata.artifacts` 读取，
 用来把产物作为附件登记、在清理临时工作区前保存。
+任务落在持久工作区（`dir` 或 `worktree`）时，交接里声明在工作区目录内的产物文件按引用登记为附件，不复制；
+文件不存在、不是普通文件或超过附件大小上限时，完成被拒并整体回滚
+（`runtime/hermes_cli/kanban_db.py:3753-3790`，补丁 824）。
 
 收尾解释的质量标准另见 `team/shared/completion-contract.md`：
 T2、T3 卡的 summary 至少分三步写清做了什么、为什么这么做、怎么验证的，
@@ -1211,6 +1220,10 @@ PASS/FAIL 是通过/失败的同义标记，不另立第三套状态。
 持续监测采用双雷达：外部领域雷达和内部摩擦雷达，异常进入差距台账，
 高严重度自动派卡。
 看门狗分层值守并互相检查，防止监督层自身失效。
+网关进程内另有一个循环看门狗：定期探测事件循环，连续几次没回应就取证并退出，由监管进程重启。
+机器 1 分钟负载不低于 CPU 核数的某个倍数时判为高负载，此时延后处置并把连续计数清零，
+同一段连续失联里最多延后若干次，有一次正常回应就恢复额度——重启进同一台过载的机器只会反复重启。
+探测周期、次数与两个阈值见设计总账 §A（`runtime/gateway/shutdown_watchdog.py:41-57`，补丁 826）。
 
 事件回顾依次保留时间线、关联方补充、根因与整改、调度审议和独立效果验证。
 根因要写到文件或行级锚点，提出多个候选假设逐一证实或证伪，
@@ -1866,7 +1879,11 @@ Shell 与 Python 只做词表镜像，并由一致性测试断言。
 依赖声明的权威位置由仓库工作规则定义，不重复维护第二份清单。
 
 hermes-agent 基线已经随仓保存。
-运行时扩展通过 `runtime-manifest.json` 和注册脚本部署。
+运行时扩展通过 `runtime-manifest.json` 和注册脚本部署，写入的是安装目录。
+以本机现行的安装形态（包管理器登记环境）为准，正在运行的网关不从安装目录加载代码，
+而是从包管理器登记的环境快照加载；快照是安装目录工作区的一份拷贝，
+只在真正做依赖安装、修复或更新收尾时重建。所以只部署再重启网关，运行的仍是旧代码；
+仓内没有刷新快照的脚本（实测记录与做法见规格 2026-11-29-host-closeout-v0235）。
 Ycode 通过受管构建与安装脚本落到部署位。
 构建产物按指纹对齐基线与补丁（`scripts/zcode-engine.mjs` 的 `.aistudio-stamp`，
 指纹＝`vendor/zcode` 在 HEAD 的树对象＋`zcode-patches/` 逐文件内容；不符即重建），
