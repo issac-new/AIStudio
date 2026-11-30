@@ -340,6 +340,24 @@ export async function attachBaseline(id: string, evalRunId: string): Promise<Pro
     if (p.status !== 'draft' && p.status !== 'submitted') {
       throw new ServiceError(409, '只有草稿/已提交提案可以更换基线')
     }
+    // 预测在提交时锁定后不可改：换基线不得把预测架空——新基线的评测集须覆盖全部预测题号，
+    // 且这些题在新基线首样本里仍须不过（与提交时 normalizePrediction 的两道校验同口径）。
+    // 2026-11-30 独立审查 finding 1：此前无条件换基线，预测题号可能不在新基线集合里，
+    // 「题号必须在基线评测集里」的不变量只在提交瞬间成立。
+    if (p.prediction) {
+      const newSet = metrics.setId ? getSet(metrics.setId) : null
+      if (!newSet) throw new ServiceError(400, `新基线的评测集不存在：${metrics.setId ?? '（缺失）'}`)
+      const known = new Set(newSet.tasks.map((t) => t.id))
+      const missing = p.prediction.taskIds.filter((t) => !known.has(t))
+      if (missing.length > 0) {
+        throw new ServiceError(400, `提案已锁定预测，新基线评测集不含预测题号：${missing.slice(0, 5).join('、')}（预测不可改，只能换到仍含这些题的基线）`)
+      }
+      const newPass = firstSamplePassOf(metrics.evalRunId)
+      const nowPassing = newPass ? p.prediction.taskIds.filter((t) => newPass.get(t) === true) : []
+      if (nowPassing.length > 0) {
+        throw new ServiceError(400, `提案已锁定预测，这些题在新基线首样本里本来就能过，算不成「修好」：${nowPassing.slice(0, 5).join('、')}`)
+      }
+    }
     p.baselineRunId = metrics.evalRunId
     // 2026-11-26 Palantir 架构吸收轮：基线也带失败根因分布，审阅人能看到候选把哪一类失败修好了
     p.baseline = { ...metrics, failureClusters: failureClustersOf(metrics.evalRunId) }
