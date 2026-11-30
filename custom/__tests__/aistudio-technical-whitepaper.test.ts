@@ -104,4 +104,72 @@ describe('AIStudio 技术白皮书', () => {
       expect(read(file).includes(link), `${file} 没有白皮书入口`).toBe(true)
     }
   })
+
+  it('证据出处里每条引用的起始行都落在对应的标题或定义上', () => {
+    // 2026-11-30 实证：白皮书自己在使用指南顶部加了两行指路，就把引用使用指南的三段行号顶偏了；
+    // 另一批修复在 service.ts 第 343 行后加了 18 行，功能清单的行号随之偏移。行号引用必须有落点检查。
+    const text = readFileSync(whitepaperPath, 'utf8')
+    const pattern = /`((?:docs|custom|runtime|skills|config|simharness)\/[\w./\-]+\.(?:md|ts|py|json|sh)):([0-9]+(?:-[0-9]+)?(?:,[0-9]+(?:-[0-9]+)?)*)`/g
+    const landing: Record<string, string> = {
+      'docs/DESIGN.md:68-96': '### 1.3 要解决的外部',
+      'docs/DESIGN.md:98-121': '### 1.5 设计原则与公',
+      'docs/DESIGN.md:153-164': '### 1.7 事实优先级',
+      'docs/DESIGN.md:903-914': '### 3.10 五类治理接',
+      'docs/DESIGN.md:504-594': '### 3.1 分层协作与总',
+      'docs/DESIGN.md:711-758': '### 3.6 编排域（su',
+      'docs/DESIGN.md:855-900': '### 3.9 权威数据源与',
+      'custom/server/orchestrator/admission.ts:21-35': '/** 缺省单元：名单内且明',
+      'docs/DESIGN.md:289-341': '### 2.5 全流程推演',
+      'docs/USAGE.md:55-61': '## 2、三种工作模式怎么走',
+      'custom/server/governance/lifecycle/release-state.ts:17-19': 'export type Re',
+      'simharness/mux/frame-verify.py:179-195': 'frame = steps_',
+      'docs/DESIGN.md:953-1073': '### 4.2 消息、调度与',
+      'runtime/hermes_cli/kanban_db.py:3753-3790': 'def _stage_com',
+      'docs/manuals/aistudio-training-and-user-guide.md:190-207': '### 2.6 完成交接要带',
+      'docs/manuals/aistudio-training-and-user-guide.md:694-705': '3. **验收报告绑定送审时',
+      'docs/DESIGN.md:760-812': '#### 3.6.1 Alw',
+      'skills/swarm-yuan/SKILL.md:31': '- **拼装式开发**：新功',
+      'skills/swarm-yuan/SKILL.md:69-73': '| 3 | 探查仓库 | 三',
+      'skills/swarm-yuan/SKILL.md:117-121': '② 探查      先查 r',
+      'docs/DESIGN.md:1075-1128': '### 4.3 编码执行与模',
+      'custom/server/harness/workbench/loop-review.ts:20-53': '* 逐题读数（2026-11',
+      'custom/server/expcandidates/probation.ts:4-29': '// 缺省 20/5）；到期',
+      'custom/server/bpa/bpa-admission.ts:17-43': '/** 三态：hit=命中排',
+      'docs/DESIGN.md:343-452': '### 2.6 专题工作台与',
+      'docs/DESIGN.md:489-497': '### 2.9 全局视觉皮肤',
+      'custom/server/governance/lifecycle/ac-trace.ts:87-99': '/** 解析 spec 的 ',
+      'custom/server/governance/posture-admission.ts:7-15': '// 策略三档（env HE',
+      'custom/server/handoff/stage-keys.ts:15-41': 'export const S',
+      'custom/server/trust/independence.ts:8-18': '// 三态：',
+      'docs/DESIGN.md:1655-1735': '### 4.9 安全、自主与',
+      'docs/DESIGN.md:1800-1958': '### 5.1 两类改造与注',
+      'docs/manuals/aistudio-operations-reference.md:114-124': '默认保留安装树中与模板不同的',
+      'runtime/gateway/shutdown_watchdog.py:41-57': 'DEFAULT_LOOP_W',
+      'config/cli-contract.json:2-28': '"contract_vers',
+      'docs/USAGE.md:7-52': '## 1、启动（浏览器 we',
+      'docs/USAGE.md:113-157': '## 3、角色旅程：从哪里入',
+      'docs/DESIGN.md:1965-2006': '### 6.1 最小使用路径',
+      'docs/DESIGN.md:2008-2135': '### 6.3 验证分层',
+      'docs/manuals/aistudio-training-and-user-guide.md:60-76': '### 1.4 事实和证据怎',
+      'docs/manuals/aistudio-training-and-user-guide.md:1204-1266': '## 16. 推演真实案例：',
+    }
+    const cited = new Set<string>()
+    for (const line of text.split('\n')) {
+      if (!line.includes('**证据出处**')) continue
+      for (const match of line.matchAll(pattern)) {
+        for (const part of match[2]!.split(',')) cited.add(`${match[1]}:${part}`)
+      }
+    }
+    expect(cited.size).toBeGreaterThanOrEqual(40)
+    // 新增一条证据出处就必须登记它的落点，不能只写一个行号
+    expect([...cited].filter(key => !(key in landing))).toEqual([])
+    const linesOf = new Map<string, string[]>()
+    for (const [key, prefix] of Object.entries(landing)) {
+      const path = key.slice(0, key.lastIndexOf(':'))
+      const first = Number(key.slice(key.lastIndexOf(':') + 1).split('-')[0])
+      if (!linesOf.has(path)) linesOf.set(path, readFileSync(resolve(root, path), 'utf8').split('\n'))
+      const actual = linesOf.get(path)![first - 1]?.trim() ?? ''
+      expect(actual.startsWith(prefix), `证据出处 ${key} 的起始行是「${actual.slice(0, 30)}」，不是「${prefix}」：被引用文件改了行`).toBe(true)
+    }
+  })
 })

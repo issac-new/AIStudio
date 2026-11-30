@@ -1389,5 +1389,20 @@ describe('文档结构检查（2026-11-26 文档刷新批）', () => {
       expect(cited.has(line), '功能清单改进实验行没有引用第 ' + line + ' 行').toBe(true)
       expect(lines[Number(line) - 1]?.includes(marker), '改进实验面板第 ' + line + ' 行里没有「' + marker + '」，功能清单的锚点偏了').toBe(true)
     }
+    // 同日第二次实证：主干另一批修复在 service.ts 第 343 行后加了 18 行，同一行引用它的两段行号整体后移。
+    const serviceAnchor = /`custom\/server\/harness\/workbench\/service\.ts:([^`]+)`/.exec(feature)
+    expect(serviceAnchor, '功能清单缺改进实验服务端的行号锚点').not.toBeNull()
+    const serviceLines = readFileSync(resolve(root, 'custom/server/harness/workbench/service.ts'), 'utf8').split('\n')
+    const serviceMarkers: Record<string, string> = {
+      347: 'if (p.prediction)', 627: 'diagnosedProbes', 636: '触发前置条件', 746: '只把真比过的项目说成相同',
+    }
+    const serviceCited = new Set(serviceAnchor![1]!.split(',').flatMap((part) => {
+      const [lo, hi] = part.split('-').map(Number)
+      return Array.from({ length: (hi ?? lo) - lo + 1 }, (_, index) => String(lo + index))
+    }))
+    for (const [line, marker] of Object.entries(serviceMarkers)) {
+      expect(serviceCited.has(line), '功能清单改进实验行没有引用 service.ts 第 ' + line + ' 行').toBe(true)
+      expect(serviceLines[Number(line) - 1]?.includes(marker), 'service.ts 第 ' + line + ' 行里没有「' + marker + '」，功能清单的锚点偏了').toBe(true)
+    }
   })
 })

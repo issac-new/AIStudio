@@ -185,7 +185,7 @@ flowchart TD
 - 黄金集用于校准判分器本身，未校准时只观察，不把判分器自评当质量证明；同一输入要重复验证稳定性。
 - 组织自派发与代偿分别记账。脚本可以提供草稿和框架指令，失败降级也不能退回脚本预写任务书；净额结果不含代理代做。
 
-**证据出处**：`docs/DESIGN.md:289-341`（26 步与六道质量门）、`docs/USAGE.md:53-59`（三种工作模式）、`custom/server/governance/lifecycle/release-state.ts:17-19`（发布状态）、`simharness/mux/frame-verify.py:179-195`（证据帧校验）。
+**证据出处**：`docs/DESIGN.md:289-341`（26 步与六道质量门）、`docs/USAGE.md:55-61`（三种工作模式）、`custom/server/governance/lifecycle/release-state.ts:17-19`（发布状态）、`simharness/mux/frame-verify.py:179-195`（证据帧校验）。
 
 ---
 
@@ -365,7 +365,7 @@ BPA、本体、评测、技能治理是四类专题工作台，其他治理视�
 
 ### 6.2 改进实验怎样避免“越改越好”的自证
 
-改进实验先记录提案，再用真实评测探测，最后由人决定是否组合、晋级或回滚。草稿提案可以填写“评测前预测（可选）”：预计修好哪些题、预计改善什么。提交后不可改，题号必须属于基线评测集。
+改进实验先记录提案，再用真实评测探测，最后由人决定是否组合、晋级或回滚。草稿提案可以填写“评测前预测（可选）”：预计修好哪些题、预计改善什么。提交后不可改，题号必须属于基线评测集。锁定之后仍然可以更换基线，但新基线的评测集必须包含全部预测题号，且这些题在新基线首样本里仍然不过，否则被拒——换基线不能把预测架空。
 
 探测后，系统给出三组预测核对：命中、没修到、没预计到却修好。审阅结论另列逐题读数：
 
@@ -460,7 +460,7 @@ AL 的 60 分线必须有验收判据、真实样例和停止条件；停止条�
 
 如果一份报告永远显示零问题，首先要检查它是否停止记录，而不是直接认定系统变好。
 
-**证据出处**：`custom/server/governance/lifecycle/ac-trace.ts:87-99`（AC 解析与绑定）、`custom/server/governance/posture-admission.ts:7-15`（姿态三档）、`custom/server/handoff/stage-keys.ts:15-41`（阶段键结构）、`custom/server/trust/independence.ts:8-18`（模型独立性）、`docs/DESIGN.md:1678-1734`（自主与安全边界）。
+**证据出处**：`custom/server/governance/lifecycle/ac-trace.ts:87-99`（AC 解析与绑定）、`custom/server/governance/posture-admission.ts:7-15`（姿态三档）、`custom/server/handoff/stage-keys.ts:15-41`（阶段键结构）、`custom/server/trust/independence.ts:8-18`（模型独立性）、`docs/DESIGN.md:1655-1735`（自主与安全边界）。
 
 ---
 
@@ -528,7 +528,7 @@ lsof -a -p <网关的 python 进程 PID> -Fn | grep environments/
 
 长期记忆的目标正身是 Hindsight，bank 按机器与 profile 分区；Ekko 双记忆退役与存量迁移仍是目标，不把“统一记忆”写成已经完成。记忆写入、保留、受控注入和模型换代后的复验各有边界，未登记或未批准的内容不得作为事实注入。
 
-**证据出处**：`docs/DESIGN.md:1787-1957`（工程实施与发布）、`docs/manuals/aistudio-operations-reference.md:114-124`（环境快照核对）、`runtime/gateway/shutdown_watchdog.py:41-57`（循环看门狗）、`config/cli-contract.json:2-28`（命令行契约）。
+**证据出处**：`docs/DESIGN.md:1800-1958`（工程实施与发布）、`docs/manuals/aistudio-operations-reference.md:114-124`（环境快照核对）、`runtime/gateway/shutdown_watchdog.py:41-57`（循环看门狗）、`config/cli-contract.json:2-28`（命令行契约）。
 
 ---
 
@@ -587,7 +587,7 @@ node vendor/hermes-studio/bin/hermes-web-ui.mjs reset-default-login
 
 完整的启动、排障、运维命令见[《使用指南》](../USAGE.md)与[《管理员运维参考》](aistudio-operations-reference.md)。
 
-**证据出处**：`docs/USAGE.md:5-50`（启动）、`docs/USAGE.md:111-153`（角色与排障）、`docs/DESIGN.md:1965-2006`（最小使用路径与角色阅读路径）。
+**证据出处**：`docs/USAGE.md:7-52`（启动）、`docs/USAGE.md:113-157`（角色与排障）、`docs/DESIGN.md:1965-2006`（最小使用路径与角色阅读路径）。
 
 ---
 
