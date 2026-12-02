@@ -1,6 +1,7 @@
 <script setup lang="ts">
-// IdeCuaFloat — Cua 截图证据浮窗：会话里 agent 经电脑操作截的图（CUA complete
-// loop 证据面）。数据=utils/cuaEvidence 从 node_repl 工具结果提取的 image content。
+// IdeCuaFloat — CUA 现场 + 截图证据浮窗：上段是现场面板（帧/动作/接管），
+// 下段是会话里 agent 经电脑操作截的图（CUA complete loop 证据面）。
+// 数据=utils/cuaEvidence 从 node_repl 工具结果提取的 image content。
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useChatStore } from '@/stores/hermes/chat'
@@ -8,7 +9,10 @@ import { useIdeStore } from '../store/ide'
 import { collectCuaEvidence, type CuaEvidence } from '../utils/cuaEvidence'
 import { IDE_LOCAL_TEXT, ideLocaleOf } from '../i18n'
 import IdeFloatPanel from './IdeFloatPanel.vue'
+import IdeCuaScene from './IdeCuaScene.vue'
+import type { CuaControl } from '../api/cua'
 
+const emit = defineEmits<{ (e: 'control-change', control: CuaControl): void }>()
 const { locale } = useI18n()
 const chat = useChatStore()
 const ide = useIdeStore()
@@ -37,37 +41,43 @@ function save(shot: CuaEvidence): void {
 </script>
 
 <template>
-  <IdeFloatPanel :title="`${tx.title}${shots.length ? ` · ${shots.length}` : ''}`" testid="ide-cua-float" @close="ide.floats.cua = false">
-    <template v-if="shots.length">
-      <div class="ide-cua__list">
-        <button
-          v-for="s in shots"
-          :key="s.id"
-          type="button"
-          class="ide-cua__thumb"
-          :class="{ 'is-active': selected?.id === s.id }"
-          :data-testid="`ide-cua-shot-${s.id}`"
-          :title="s.note || s.toolName"
-          @click="pick(s)"
-        >
-          <img :src="s.data" :alt="tx.shot" loading="lazy">
-        </button>
-      </div>
-      <div v-if="selected" class="ide-cua__view" :class="{ 'is-zoom': zoom }" data-testid="ide-cua-view">
-        <div class="ide-cua__bar">
-          <span class="ide-cua__meta">{{ new Date(selected.at || Date.now()).toLocaleString() }} · {{ selected.toolName }}</span>
-          <button type="button" class="ide-cua__btn" data-testid="ide-cua-zoom" @click="zoom = !zoom">{{ zoom ? tx.shrink : tx.enlarge }}</button>
-          <button type="button" class="ide-cua__btn" data-testid="ide-cua-save" @click="save(selected)">{{ tx.save }}</button>
+  <IdeFloatPanel :title="tx.sceneTitle" testid="ide-cua-float" @close="ide.floats.cua = false">
+    <IdeCuaScene :session-id="chat.activeSessionId ?? ''" @control-change="emit('control-change', $event)" />
+    <section class="ide-cua__evidence">
+      <h4 class="ide-cua__subtitle">{{ tx.evidenceTitle }}</h4>
+      <template v-if="shots.length">
+        <div class="ide-cua__list">
+          <button
+            v-for="s in shots"
+            :key="s.id"
+            type="button"
+            class="ide-cua__thumb"
+            :class="{ 'is-active': selected?.id === s.id }"
+            :data-testid="`ide-cua-shot-${s.id}`"
+            :title="s.note || s.toolName"
+            @click="pick(s)"
+          >
+            <img :src="s.data" :alt="tx.shot" loading="lazy">
+          </button>
         </div>
-        <p v-if="selected.note" class="ide-cua__note">{{ selected.note }}</p>
-        <img class="ide-cua__img" :src="selected.data" :alt="tx.shot" @click="zoom = !zoom">
-      </div>
-    </template>
-    <p v-else class="ide-cua__empty" data-testid="ide-cua-empty">{{ tx.empty }}</p>
+        <div v-if="selected" class="ide-cua__view" :class="{ 'is-zoom': zoom }" data-testid="ide-cua-view">
+          <div class="ide-cua__bar">
+            <span class="ide-cua__meta">{{ new Date(selected.at || Date.now()).toLocaleString() }} · {{ selected.toolName }}</span>
+            <button type="button" class="ide-cua__btn" data-testid="ide-cua-zoom" @click="zoom = !zoom">{{ zoom ? tx.shrink : tx.enlarge }}</button>
+            <button type="button" class="ide-cua__btn" data-testid="ide-cua-save" @click="save(selected)">{{ tx.save }}</button>
+          </div>
+          <p v-if="selected.note" class="ide-cua__note">{{ selected.note }}</p>
+          <img class="ide-cua__img" :src="selected.data" :alt="tx.shot" @click="zoom = !zoom">
+        </div>
+      </template>
+      <p v-else class="ide-cua__empty" data-testid="ide-cua-empty">{{ tx.empty }}</p>
+    </section>
   </IdeFloatPanel>
 </template>
 
 <style scoped lang="scss">
+.ide-cua__evidence { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border-color); }
+.ide-cua__subtitle { margin: 0 0 4px; font-size: 11px; color: var(--text-primary); }
 .ide-cua__list { display: flex; flex-wrap: wrap; gap: 6px; }
 .ide-cua__thumb {
   width: 96px; height: 64px; padding: 0; border: 1px solid var(--border-color);

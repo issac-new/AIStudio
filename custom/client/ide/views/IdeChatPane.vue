@@ -54,7 +54,7 @@ import IdeSecurityBoostBar from '../components/IdeSecurityBoostBar.vue'
 import IdeImportHistory from '../components/IdeImportHistory.vue'
 import IdeKnowledgeBar from '../components/IdeKnowledgeBar.vue'
 import { ideRunsApi } from '../api/runs'
-import { ideCuaApi } from '../api/cua'
+import { ideCuaApi, type CuaControl } from '../api/cua'
 import IdeContextBar from '../components/IdeContextBar.vue'
 import IdeCompactionCard from '../components/IdeCompactionCard.vue'
 import {
@@ -158,6 +158,8 @@ const {
   onManageSaved,
   computerUseOn,
   toggleComputerUse,
+  cuaControl,
+  toggleCuaControl,
   effortOpen,
   effortLevelLabel,
   effortDefaultLabel,
@@ -184,6 +186,11 @@ const {
 
 // 工具栏清晰化批（2026-11-16）：高频动作短文字（tx 绑 composer，此处单取 chatActions）。
 const chatActionLabels = computed(() => IDE_LOCAL_TEXT[ideLocaleOf(locale)].chatActions)
+
+// CUA 现场面板的接管/交还事件（浮窗 → 工具条横幅联动）
+function onCuaControlChange(control: CuaControl): void {
+  cuaControl.value = control
+}
 </script>
 
 
@@ -423,6 +430,11 @@ const chatActionLabels = computed(() => IDE_LOCAL_TEXT[ideLocaleOf(locale)].chat
     </IdeModBand>
 
     <div ref="mediaRoot" class="ide-chat__body">
+      <div
+        v-if="computerUseOn && cuaControl?.owner === 'human'"
+        class="ide-chat__cua-banner"
+        data-testid="ide-cua-banner"
+      >{{ tx.cuaHumanBanner }}</div>
       <div class="ide-chat__messages-anchor" :style="sideSessionOpen ? { paddingRight: '348px' } : undefined">
         <div v-if="showWorkEmpty" class="ide-work-empty" data-testid="ide-work-empty">
           <h3 class="ide-work-empty__title">{{ modeText.workEmptyTitle }}</h3>
@@ -498,6 +510,15 @@ const chatActionLabels = computed(() => IDE_LOCAL_TEXT[ideLocaleOf(locale)].chat
             :title="tx.computerUseTip"
             @click="toggleComputerUse"
           ><span class="ide-chat__cb-dot" />{{ tx.computerUse }}</button>
+          <button
+            v-if="computerUseOn"
+            type="button"
+            class="ide-chat__cb-btn"
+            :class="{ 'is-on': cuaControl?.owner === 'human' }"
+            data-testid="ide-cua-takeover"
+            :title="tx.cuaTakeoverTip"
+            @click="toggleCuaControl"
+          >{{ cuaControl?.owner === 'human' ? tx.cuaRelease : tx.cuaTakeover }}</button>
           <IdeContextBar />
           <!-- 2026-11-04 走查修复（模型清单割裂）：清单原挂在大锚（整个输入区）
                顶部 bottom:100%+right:12px，按钮却在输入区底部左侧——清单飘到
@@ -666,7 +687,7 @@ const chatActionLabels = computed(() => IDE_LOCAL_TEXT[ideLocaleOf(locale)].chat
       <!-- 浮窗（对标 zcode：任务计划 / 子代理名册，拖拽壳见 IdeFloatPanel） -->
       <IdePlanFloat v-if="ide.floats.plan" />
       <IdeSubagentsFloat v-if="ide.floats.agents" :focus-id="pendingSubagentId" />
-      <IdeCuaFloat v-if="ide.floats.cua" />
+      <IdeCuaFloat v-if="ide.floats.cua" @control-change="onCuaControlChange" />
     </div>
   </section>
 </template>
@@ -1048,6 +1069,15 @@ const chatActionLabels = computed(() => IDE_LOCAL_TEXT[ideLocaleOf(locale)].chat
 // 电脑操作错误态（引擎不可达/插件缺失）：红点提示，点击无动作（title 给详情）。
 .ide-chat__cb-btn.is-error { color: var(--ia-stale); border-color: color-mix(in srgb, var(--ia-stale) 45%, transparent); }
 .ide-chat__cb-btn.is-error .ide-chat__cb-dot { background: var(--ia-stale); }
+.ide-chat__cua-banner {
+  margin: 8px 12px 0;
+  padding: 5px 10px;
+  border: 1px solid color-mix(in srgb, var(--ia-stale, #e0a04c) 45%, transparent);
+  border-radius: 6px;
+  color: var(--ia-stale, #e0a04c);
+  font-size: 11.5px;
+  background: color-mix(in srgb, var(--ia-stale, #e0a04c) 8%, transparent);
+}
 .ide-chat__cb-model {
   max-width: 260px;
 }
