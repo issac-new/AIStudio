@@ -9,6 +9,7 @@
  *   GET/POST /api/bpa/maturity   PEMM 成熟度：历史 / 提交自评
  *   GET  /api/bpa/admission      场景准入：四条排除规则三态判定 + 各节点最新签署结论（2026-11-28）
  *   POST /api/bpa/admission/:nodeId/sign  签署「可进入试点/暂缓」（登录身份；pilot 须四条全清）
+ *   GET  /api/bpa/admission/:nodeId/kpi-draft  单条 KPI 转 Outcome 度量草稿（只读，人工确认后落 Outcome）
  */
 import Router from '@koa/router'
 import type { Context } from 'koa'
@@ -28,6 +29,7 @@ import { readTaskLinks, upsertTaskLink, removeTaskLink, groupByProcess } from '.
 import { assessAdmission, ADMISSION_RULES } from './bpa-admission'
 import { appendAdmissionRecord, readAdmissionStore, type BpaAdmissionRecord } from './bpa-admission-store'
 import { deriveAdmissionSignatureState } from './bpa-admission-status'
+import { buildKpiMeasureDraft } from './bpa-kpi-draft'
 import { listPeople } from '../agentidentity/people'
 import { requireAuthenticatedActor } from '../approval-inbox/human-gate'
 import { ok, fail, bodyOf } from '../lib/http'
@@ -333,6 +335,39 @@ router.post('/admission/:nodeId/sign', async (ctx: Context) => {
     return
   }
   ok(ctx, { record, assessment })
+})
+
+// —— KPI → 合同度量草稿（2026-12-02 批一）：只读 BPA 正本，不写 Outcome、不改 BPA ——
+router.get('/admission/:nodeId/kpi-draft', async (ctx: Context) => {
+  const kpiId = typeof ctx.query.kpiId === 'string' ? ctx.query.kpiId.trim() : ''
+  if (!kpiId) {
+    fail(ctx, 400, 'kpiId 必填（KPI 名称）', { code: 'invalid_input', problems: ['kpiId 缺失或为空'] })
+    return
+  }
+  // 源不可用与节点不存在必须分开：坏档时 404 会误导操作者重建数据（同签署面口径）
+  const archRead = readArchitectureDetail()
+  if (!archRead.available) {
+    fail(ctx, 503, `架构存储不可用，无法读取节点 ${ctx.params.nodeId}：${archRead.problem}`, { code: 'bpa_store_unavailable' })
+    return
+  }
+  const node = archRead.architecture.nodes.find((n) => n.id === ctx.params.nodeId)
+  if (!node) {
+    fail(ctx, 404, `节点 ${ctx.params.nodeId} 不存在`, { code: 'not_found' })
+    return
+  }
+  // 与准入面板只列 L3 一致：度量草稿只服务 L3 场景主体
+  if (node.level !== 3) {
+    fail(ctx, 422, `节点 ${node.id} 不是 L3 场景节点，不能转度量草稿`, { code: 'not_scenario', problems: ['只有 L3 场景节点支持度量草稿'] })
+    return
+  }
+  const draft = buildKpiMeasureDraft(node, kpiId)
+  if (!draft.ok) {
+    const status = draft.code === 'kpi_not_found' ? 404 : draft.code === 'kpi_ambiguous' ? 409 : 422
+    const code = draft.code === 'kpi_not_found' || draft.code === 'kpi_ambiguous' ? draft.code : 'invalid_measure_target'
+    fail(ctx, status, draft.problem, { code, problems: [draft.problem] })
+    return
+  }
+  ok(ctx, { measure: draft.measure })
 })
 
 export default router

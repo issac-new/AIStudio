@@ -73,6 +73,17 @@ export interface AdmissionRecordDto {
   signedAt: number
 }
 
+/** KPI 度量草稿（2026-12-02 批一；与服务端 bpa-kpi-draft.ts 逐字一致）。 */
+export interface KpiMeasureDraftDto {
+  name: string
+  definition: string
+  unit: string
+  operator: 'gte' | 'lte' | 'eq'
+  baseline: null
+  target: number
+  sourceRef: string
+}
+
 export interface BpaConfig {
   framework: BpaFramework
   mapSections: BpaSection[]
@@ -217,6 +228,11 @@ export const bpaApi = {
       method: 'POST',
       body: JSON.stringify({ conclusion, reason }),
     }),
+  /** 单条 KPI 转度量草稿（版本化 sourceRef；不含 measureId，由 Outcome 表单人工确认后分配） */
+  kpiDraft: (nodeId: string, kpiId: string) =>
+    req<{ ok: boolean; measure: KpiMeasureDraftDto }>(
+      `/api/bpa/admission/${encodeURIComponent(nodeId)}/kpi-draft?kpiId=${encodeURIComponent(kpiId)}`,
+    ),
   e2e: () => req<{ ok: boolean; e2e: E2eReport }>('/api/bpa/e2e'),
   pcf: () => req<{ ok: boolean; reference: PcfCategoryDto[]; gap: PcfGapReportDto }>('/api/bpa/pcf'),
   audit: () => req<{ ok: boolean; history: BpaAuditEntry[]; reviewDue: ReviewDue }>('/api/bpa/audit'),

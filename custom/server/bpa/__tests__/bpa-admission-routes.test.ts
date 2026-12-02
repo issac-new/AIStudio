@@ -393,3 +393,131 @@ describe('B3 节点新字段透传', () => {
     } finally { close() }
   })
 })
+
+// —— KPI → 度量草稿（Task 2，2026-12-02）：BPA 仍是 KPI 正本，这里只读不写 ——
+
+/** 草稿路由夹具：可转换的 L3，以及不可机读/缺单位/单位冲突/重名/非 L3 节点。 */
+function seedKpiArch(): void {
+  writeArchitecture([
+    node({ id: 'L1-01', name: '运营', level: 1, parentId: null, section: 'OPERATING' }),
+    node({ id: 'L2-01', name: '需求管理', level: 2, parentId: 'L1-01' }),
+    node({
+      id: 'L3-02-01-01', name: '交付闭环', level: 3, parentId: 'L2-01', updatedAt: 42,
+      kpis: [{ name: '交付周期', target: '≤24', unit: 'h' }],
+    }),
+    node({ id: 'L3-02-02-01', name: '模糊目标', level: 3, parentId: 'L2-01', kpis: [{ name: '响应速度', target: '尽快', unit: 'h' }] }),
+    node({ id: 'L3-02-03-01', name: '缺单位', level: 3, parentId: 'L2-01', kpis: [{ name: '交付周期', target: '≤24' }] }),
+    node({ id: 'L3-02-04-01', name: '单位冲突', level: 3, parentId: 'L2-01', kpis: [{ name: '交付周期', target: '≤24h', unit: 'min' }] }),
+    node({
+      id: 'L3-02-05-01', name: '重名指标', level: 3, parentId: 'L2-01',
+      kpis: [
+        { name: '交付周期', target: '≤24', unit: 'h' },
+        { name: '交付周期', target: '≤48', unit: 'h' },
+      ],
+    }),
+  ], CONFIG)
+}
+
+describe('GET /api/bpa/admission/:nodeId/kpi-draft（度量草稿面）', () => {
+  it('成功：字段逐字复制 BPA 正本，sourceRef 带节点版本，不含 measureId', async () => {
+    seedKpiArch()
+    const { port, close } = await listen()
+    try {
+      const { status, body } = await req(port, 'GET',
+        `/api/bpa/admission/L3-02-01-01/kpi-draft?kpiId=${encodeURIComponent('交付周期')}`)
+      expect(status).toBe(200)
+      expect(body).toEqual({
+        ok: true,
+        measure: {
+          name: '交付周期',
+          definition: '交付闭环 / 交付周期：≤24',
+          unit: 'h',
+          operator: 'lte',
+          baseline: null,
+          target: 24,
+          sourceRef: 'bpa://L3-02-01-01/kpis/%E4%BA%A4%E4%BB%98%E5%91%A8%E6%9C%9F?version=42',
+        },
+      })
+      // measureId 由 Outcome 表单在人工确认后分配，草稿不预先占用
+      expect((body.measure as Record<string, unknown>).measureId).toBeUndefined()
+    } finally { close() }
+  })
+
+  it('kpiId 缺失或 trim 后为空：400 invalid_input', async () => {
+    seedKpiArch()
+    const { port, close } = await listen()
+    try {
+      const missing = await req(port, 'GET', '/api/bpa/admission/L3-02-01-01/kpi-draft')
+      expect(missing.status).toBe(400)
+      expect(missing.body.code).toBe('invalid_input')
+      const blank = await req(port, 'GET', '/api/bpa/admission/L3-02-01-01/kpi-draft?kpiId=%20%20')
+      expect(blank.status).toBe(400)
+      expect(blank.body.code).toBe('invalid_input')
+    } finally { close() }
+  })
+
+  it('架构坏档：503 bpa_store_unavailable（不混同节点不存在）', async () => {
+    writeFileSync(process.env.BPA_STORE!, '{ broken json', 'utf8')
+    const { port, close } = await listen()
+    try {
+      const { status, body } = await req(port, 'GET',
+        `/api/bpa/admission/L3-02-01-01/kpi-draft?kpiId=${encodeURIComponent('交付周期')}`)
+      expect(status).toBe(503)
+      expect(body.code).toBe('bpa_store_unavailable')
+    } finally { close() }
+  })
+
+  it('节点不存在 404 not_found；KPI 不存在 404 kpi_not_found（两者分开）', async () => {
+    seedKpiArch()
+    const { port, close } = await listen()
+    try {
+      const noNode = await req(port, 'GET', `/api/bpa/admission/L3-99-99-99/kpi-draft?kpiId=${encodeURIComponent('交付周期')}`)
+      expect(noNode.status).toBe(404)
+      expect(noNode.body.code).toBe('not_found')
+      const noKpi = await req(port, 'GET', `/api/bpa/admission/L3-02-01-01/kpi-draft?kpiId=${encodeURIComponent('不存在')}`)
+      expect(noKpi.status).toBe(404)
+      expect(noKpi.body.code).toBe('kpi_not_found')
+    } finally { close() }
+  })
+
+  it('同名 KPI：409 kpi_ambiguous，不取第一条', async () => {
+    seedKpiArch()
+    const { port, close } = await listen()
+    try {
+      const { status, body } = await req(port, 'GET',
+        `/api/bpa/admission/L3-02-05-01/kpi-draft?kpiId=${encodeURIComponent('交付周期')}`)
+      expect(status).toBe(409)
+      expect(body.code).toBe('kpi_ambiguous')
+    } finally { close() }
+  })
+
+  it('目标不可机读/缺单位/单位冲突：422 invalid_measure_target，problems 带纯函数原因', async () => {
+    seedKpiArch()
+    const { port, close } = await listen()
+    try {
+      const fuzzy = await req(port, 'GET', `/api/bpa/admission/L3-02-02-01/kpi-draft?kpiId=${encodeURIComponent('响应速度')}`)
+      expect(fuzzy.status).toBe(422)
+      expect(fuzzy.body.code).toBe('invalid_measure_target')
+      expect(fuzzy.body.problems).toEqual(['目标须为比较符＋数值＋可选单位，其他文本请人工建模'])
+      const noUnit = await req(port, 'GET', `/api/bpa/admission/L3-02-03-01/kpi-draft?kpiId=${encodeURIComponent('交付周期')}`)
+      expect(noUnit.status).toBe(422)
+      expect(noUnit.body.code).toBe('invalid_measure_target')
+      expect(noUnit.body.problems).toEqual(['KPI 未登记单位，不能猜测'])
+      const mismatch = await req(port, 'GET', `/api/bpa/admission/L3-02-04-01/kpi-draft?kpiId=${encodeURIComponent('交付周期')}`)
+      expect(mismatch.status).toBe(422)
+      expect(mismatch.body.code).toBe('invalid_measure_target')
+      expect((mismatch.body.problems as string[]).join()).toContain('不一致')
+    } finally { close() }
+  })
+
+  it('非 L3 节点：422 not_scenario（与准入面板只列 L3 一致）', async () => {
+    seedKpiArch()
+    const { port, close } = await listen()
+    try {
+      const { status, body } = await req(port, 'GET',
+        `/api/bpa/admission/L2-01/kpi-draft?kpiId=${encodeURIComponent('一次通过率')}`)
+      expect(status).toBe(422)
+      expect(body.code).toBe('not_scenario')
+    } finally { close() }
+  })
+})
