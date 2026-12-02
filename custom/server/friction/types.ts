@@ -125,6 +125,25 @@ export interface ReviewOutcome {
   thresholds: { tauYes: number; tauNo: number }
 }
 
+// Task 5（知识落盘）产出类型：四档去重判定与写入结果。
+// 阈值固定 duplicate>=0.92、review>=0.70、决策知识覆盖 migrate>=0.5
+// （docs/superpowers/specs/2026-12-02-qianwen-friction-knowledge-evolution-design.md E5/M09）。
+export interface DuplicateClass {
+  action: 'fresh' | 'duplicate' | 'review' | 'migrate'
+  /** 命中的已有知识条目 id（fresh 时缺省）。 */
+  matchId?: string
+  /** 与命中条目的二元组 Dice 相似度（fresh 与同 id 冲突时缺省）。 */
+  similarity?: number
+  reason: string
+}
+
+// 写入结果：duplicate=true 表示来源指纹重放，path 指向已存在的原文件（不新写）。
+export interface KnowledgeWriteResult {
+  id: string
+  path: string
+  duplicate: boolean
+}
+
 // 生成结果不保留原文响应：raw 恒为 undefined（JSON.stringify 丢弃，占位锁定契约）。
 export interface GenerationResult {
   assessments: TurnAssessment[]
