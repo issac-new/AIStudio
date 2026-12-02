@@ -319,6 +319,73 @@ describe('validateGenerationPayload：候选级失败只降级进 rejected', () 
     expect(result.rejected[0].reasons.join(';')).toContain('knowledgeSubtype')
   })
 
+  it('boundary 为空的候选降级并记原因', () => {
+    const result = validateGenerationPayload(
+      { assessments: validPayload.assessments, candidates: [{ ...validCandidate, id: 'k-boundary', boundary: '' }] },
+      turns,
+      [],
+    )
+    expect(result.candidates).toHaveLength(0)
+    expect(result.rejected).toHaveLength(1)
+    expect(result.rejected[0].id).toBe('k-boundary')
+    expect(result.rejected[0].reasons.join(';')).toMatch(/boundary/)
+  })
+
+  it('problemFingerprint 为空的候选降级并记原因', () => {
+    const result = validateGenerationPayload(
+      { assessments: validPayload.assessments, candidates: [{ ...validCandidate, id: 'k-fingerprint', problemFingerprint: '' }] },
+      turns,
+      [],
+    )
+    expect(result.candidates).toHaveLength(0)
+    expect(result.rejected[0].id).toBe('k-fingerprint')
+    expect(result.rejected[0].reasons.join(';')).toMatch(/problemFingerprint/)
+  })
+
+  it('kind 值域外的候选降级并记原因', () => {
+    const result = validateGenerationPayload(
+      { assessments: validPayload.assessments, candidates: [{ ...validCandidate, id: 'k-kind', kind: 'prompt_library' }] },
+      turns,
+      [],
+    )
+    expect(result.candidates).toHaveLength(0)
+    expect(result.rejected[0].id).toBe('k-kind')
+    expect(result.rejected[0].reasons.join(';')).toMatch(/kind 值域外/)
+  })
+
+  it('evidenceTurnIds 空数组的候选降级并记原因', () => {
+    const result = validateGenerationPayload(
+      { assessments: validPayload.assessments, candidates: [{ ...validCandidate, id: 'k-evidence', evidenceTurnIds: [] }] },
+      turns,
+      [],
+    )
+    expect(result.candidates).toHaveLength(0)
+    expect(result.rejected[0].id).toBe('k-evidence')
+    expect(result.rejected[0].reasons.join(';')).toMatch(/evidenceTurnIds/)
+  })
+
+  it('target 缺失或 profile/path 非 string|null 的候选降级并记原因', () => {
+    const missing = validateGenerationPayload(
+      { assessments: validPayload.assessments, candidates: [{ ...validCandidate, id: 'k-target-missing', target: undefined }] },
+      turns,
+      [],
+    )
+    expect(missing.candidates).toHaveLength(0)
+    expect(missing.rejected[0].id).toBe('k-target-missing')
+    expect(missing.rejected[0].reasons.join(';')).toMatch(/target/)
+    const badProfile = validateGenerationPayload(
+      {
+        assessments: validPayload.assessments,
+        candidates: [{ ...validCandidate, id: 'k-target-profile', target: { profile: 42, path: null } }],
+      },
+      turns,
+      [],
+    )
+    expect(badProfile.candidates).toHaveLength(0)
+    expect(badProfile.rejected[0].id).toBe('k-target-profile')
+    expect(badProfile.rejected[0].reasons.join(';')).toMatch(/target/)
+  })
+
   it('候选不是对象时以序号占位降级', () => {
     const result = validateGenerationPayload(
       { assessments: validPayload.assessments, candidates: ['oops'] },
