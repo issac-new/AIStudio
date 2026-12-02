@@ -140,7 +140,7 @@ metricPolicyRoutes.get('/unit-cost-availability', (ctx) => {
   ok(ctx, { reading: unitCostAvailability(days) })
 })
 
-/** 能力组指标（批二点五）：供给时效/复用率/人机团队成功率；未落地项 available:false。 */
+/** 能力组指标（批二点五）：供给时效/需求标签跨板覆盖/人机团队成功率；未落地项 available:false。 */
 metricPolicyRoutes.get('/capability', async (ctx) => {
   try {
     ok(ctx, { readings: await capabilityMetrics() })

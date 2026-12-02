@@ -1,11 +1,11 @@
 // capabilitypool/metrics.ts —— 三项能力指标读数（批二点五 Task 9）
 //
-// 只读派生：供给时效与复用率取 kanban 任务 skills 声明；人机团队成功率取结果域
+// 只读派生：供给时效与需求标签跨板覆盖取 kanban 任务 skills 声明；人机团队成功率取结果域
 // （OutcomeTeam × Settlement）的已结算结果。源缺席返回 unavailable 并写明原因，不写 0 或 100。
 import { readdirSync } from 'node:fs'
 import { collectDemands } from './collect'
 import {
-  CAPABILITY_REUSE_RATE_DEFINITION,
+  CAPABILITY_DEMAND_BOARD_COVERAGE_DEFINITION,
   CAPABILITY_SUPPLY_LEAD_TIME_DEFINITION,
   HUMAN_AI_TEAM_SUCCESS_DEFINITION,
 } from './metric-defs'
@@ -20,7 +20,7 @@ import {
 import type { OutcomeTeamMember } from '../outcome/types'
 
 export {
-  CAPABILITY_REUSE_RATE_DEFINITION,
+  CAPABILITY_DEMAND_BOARD_COVERAGE_DEFINITION,
   CAPABILITY_SUPPLY_LEAD_TIME_DEFINITION,
   HUMAN_AI_TEAM_SUCCESS_DEFINITION,
 } from './metric-defs'
@@ -32,8 +32,8 @@ function median(values: readonly number[]): number {
   return sorted.length % 2 === 1 ? sorted[mid] : Math.round((sorted[mid - 1] + sorted[mid]) / 2)
 }
 
-/** 复用率样本下限：分母标签数 <2 时 0%/100% 都是单点误导，按既有指标纪律报 unavailable。 */
-const REUSE_MIN_SAMPLE = 2
+/** 跨板覆盖样本下限：分母标签数 <2 时 0%/100% 都是单点误导，按既有指标纪律报 unavailable。 */
+const DEMAND_BOARD_COVERAGE_MIN_SAMPLE = 2
 
 /** 能力供给时效：创建 → 首次 run started 的中位时长。分母=同口径任务数。 */
 export async function capabilitySupplyLeadTime(): Promise<DerivedReading> {
@@ -66,8 +66,9 @@ export async function capabilitySupplyLeadTime(): Promise<DerivedReading> {
   }
 }
 
-/** 能力复用率：同一标签被多少个看板调用；分子=被 ≥2 板调用的标签数。 */
-export async function capabilityReuseRate(): Promise<DerivedReading> {
+/** 需求标签跨板覆盖：同一标签被多少个看板声明为需求；分子=被 ≥2 板声明的标签数。
+ *  只表示需求声明的分布，不表示资产实际召回或采用。 */
+export async function capabilityDemandBoardCoverage(): Promise<DerivedReading> {
   const demands = await collectDemands()
   const boardsByTag = new Map<string, Set<string>>()
   for (const task of demands) {
@@ -77,48 +78,48 @@ export async function capabilityReuseRate(): Promise<DerivedReading> {
       boardsByTag.set(tag, boards)
     }
   }
-  const usedTags = boardsByTag.size
-  const reusedTags = [...boardsByTag.values()].filter((boards) => boards.size >= 2).length
-  if (usedTags === 0) {
+  const declaredTags = boardsByTag.size
+  const multiBoardTags = [...boardsByTag.values()].filter((boards) => boards.size >= 2).length
+  if (declaredTags === 0) {
     return {
-      key: 'measure/capability-reuse-rate',
-      title: '能力复用率',
+      key: 'measure/capability-demand-board-coverage',
+      title: '需求标签跨板覆盖',
       value: null,
       unit: '%',
       sample: 0,
       available: false,
       gap: '未找到带 skills 声明的任务',
-      definition: CAPABILITY_REUSE_RATE_DEFINITION,
+      definition: CAPABILITY_DEMAND_BOARD_COVERAGE_DEFINITION,
       sources: ['kanban tasks.skills', 'kanban boards'],
     }
   }
-  if (usedTags < REUSE_MIN_SAMPLE) {
+  if (declaredTags < DEMAND_BOARD_COVERAGE_MIN_SAMPLE) {
     return {
-      key: 'measure/capability-reuse-rate',
-      title: '能力复用率',
+      key: 'measure/capability-demand-board-coverage',
+      title: '需求标签跨板覆盖',
       value: null,
       unit: '%',
-      sample: usedTags,
+      sample: declaredTags,
       available: false,
-      gap: `有需求的标签仅 ${usedTags} 个，低于样本下限 ${REUSE_MIN_SAMPLE}——单标签 0%/100% 是单点误导`,
-      definition: CAPABILITY_REUSE_RATE_DEFINITION,
+      gap: `有需求的标签仅 ${declaredTags} 个，低于样本下限 ${DEMAND_BOARD_COVERAGE_MIN_SAMPLE}——单标签 0%/100% 是单点误导`,
+      definition: CAPABILITY_DEMAND_BOARD_COVERAGE_DEFINITION,
       sources: ['kanban tasks.skills', 'kanban boards'],
     }
   }
   return {
-    key: 'measure/capability-reuse-rate',
-    title: '能力复用率',
+    key: 'measure/capability-demand-board-coverage',
+    title: '需求标签跨板覆盖',
     // 与既有 % 读数约定一致：value 返回 0-1 分数，界面乘 100 显示。
-    value: Number((reusedTags / usedTags).toFixed(4)),
+    value: Number((multiBoardTags / declaredTags).toFixed(4)),
     unit: '%',
-    sample: usedTags,
+    sample: declaredTags,
     available: true,
-    definition: CAPABILITY_REUSE_RATE_DEFINITION,
+    definition: CAPABILITY_DEMAND_BOARD_COVERAGE_DEFINITION,
     sources: ['kanban tasks.skills', 'kanban boards'],
   }
 }
 
-/** 人机团队成功率的样本下限：单支团队的 0%/100% 是单点误导，与复用率同一纪律。 */
+/** 人机团队成功率的样本下限：单支团队的 0%/100% 是单点误导，与跨板覆盖同一纪律。 */
 const TEAM_SUCCESS_MIN_SAMPLE = 2
 
 /** 团队是否同时含人与 Agent 成员——口径的进口条件。 */
@@ -220,6 +221,6 @@ export function humanAiTeamSuccess(): DerivedReading {
 
 /** 三项一次取齐（metricpolicy REST 用）。 */
 export async function capabilityMetrics(): Promise<DerivedReading[]> {
-  const [leadTime, reuse] = await Promise.all([capabilitySupplyLeadTime(), capabilityReuseRate()])
-  return [leadTime, reuse, humanAiTeamSuccess()]
+  const [leadTime, demandCoverage] = await Promise.all([capabilitySupplyLeadTime(), capabilityDemandBoardCoverage()])
+  return [leadTime, demandCoverage, humanAiTeamSuccess()]
 }

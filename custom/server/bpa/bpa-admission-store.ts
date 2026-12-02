@@ -26,6 +26,8 @@ export interface BpaAdmissionRecord {
   /** 服务端登录身份（请求体同名字段不采纳） */
   signedBy: string
   signedAt: number
+  /** 签署绑定的节点 updatedAt；存量记录无此字段、不回填（2026-12-02 FDE 批一） */
+  nodeUpdatedAt?: number
 }
 
 export function admissionStoreFile(): string {
@@ -36,41 +38,53 @@ export function admissionStoreFile(): string {
 
 interface StoreShape { records: BpaAdmissionRecord[] }
 
-/** fail-soft 读：文件缺失/损坏 → 空账（与 bpa-store 同款纪律；损坏不隔离原档，下次写入即覆盖，
- *  准入结论是治理记录——损坏时由控制器在响应里如实标注？v1 从简：空账即「无签署记录」。） */
-export function readAdmissionRecords(): BpaAdmissionRecord[] {
+/** 稳定问题码：响应会出站到 metadata 读面，不得携带解析原文（原文可能引用文件片段）。 */
+const ADMISSION_PARSE_PROBLEM = '准入签署账解析失败（内容不是合法 JSON 或缺少 records 数组）'
+
+/** 带可用性的读：缺文件是合法空账；解析或读取失败不是空账（2026-12-02 FDE 批一，裁定不回退吞异常）。 */
+export type AdmissionStoreRead =
+  | { available: true; records: BpaAdmissionRecord[] }
+  | { available: false; problem: string }
+
+export function readAdmissionStore(): AdmissionStoreRead {
   const file = admissionStoreFile()
-  if (!existsSync(file)) return []
+  if (!existsSync(file)) return { available: true, records: [] }
   try {
     const raw = JSON.parse(readFileSync(file, 'utf8')) as Partial<StoreShape>
-    return Array.isArray(raw.records) ? raw.records.filter((r) => r && typeof r.recordId === 'string') : []
-  } catch {
-    return []
+    if (!Array.isArray(raw.records)) {
+      // 形状失败同样只给稳定问题码：原因留在服务端日志
+      console.warn('[bpa-admission-store] 准入签署账读取失败：缺少 records 数组')
+      return { available: false, problem: ADMISSION_PARSE_PROBLEM }
+    }
+    return { available: true, records: raw.records.filter((r) => r && typeof r.recordId === 'string') }
+  } catch (e) {
+    // 解析错误可能引用文件片段（如签署理由），原文只进服务端日志，不进响应
+    console.warn('[bpa-admission-store] 准入签署账读取失败：', e instanceof Error ? e.message : String(e))
+    return { available: false, problem: ADMISSION_PARSE_PROBLEM }
   }
 }
 
-/** 追加一条签署结论（追加式：同节点重复签署产生新记录，不覆盖；latest 取 signedAt 最大）。 */
+/** 某节点最新签署（signedAt 最大）；账不可读时没有「最新」，返回 null 由调用方标 unknown。 */
+export function latestAdmissionFrom(read: AdmissionStoreRead, nodeId: string): BpaAdmissionRecord | null {
+  if (!read.available) return null
+  return read.records.filter((r) => r.nodeId === nodeId)
+    .sort((a, b) => a.signedAt - b.signedAt).at(-1) ?? null
+}
+
+/** 追加一条签署结论（追加式：同节点重复签署产生新记录，不覆盖）。
+ *  账不可读时拒绝写入——否则「空账 + 新记录」会覆盖坏档，把读失败伪装成从未签署。 */
 export function appendAdmissionRecord(
   input: Omit<BpaAdmissionRecord, 'recordId' | 'signedAt'> & { signedAt?: number },
 ): BpaAdmissionRecord {
+  const read = readAdmissionStore()
+  if (!read.available) throw new Error('无法读取准入账，拒绝追加覆盖')
   const record: BpaAdmissionRecord = {
     ...input,
     recordId: `adm-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
     signedAt: input.signedAt ?? Date.now(),
   }
-  const records = [...readAdmissionRecords(), record]
-  atomicWriteJson(admissionStoreFile(), { records })
+  atomicWriteJson(admissionStoreFile(), { records: [...read.records, record] })
   return record
-}
-
-/** 某节点当前有效的签署结论（signedAt 最大的一条；平局取数组靠后者=后写覆盖）。 */
-export function latestAdmissionOf(nodeId: string): BpaAdmissionRecord | null {
-  let latest: BpaAdmissionRecord | null = null
-  for (const r of readAdmissionRecords()) {
-    if (r.nodeId !== nodeId) continue
-    if (latest === null || r.signedAt >= latest.signedAt) latest = r
-  }
-  return latest
 }
 
 /** 节点名快照用（签署时记下当时的节点名，节点后来改名历史仍可读）。 */

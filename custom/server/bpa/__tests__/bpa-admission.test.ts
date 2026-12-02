@@ -1,22 +1,24 @@
 // 场景准入守门测试（B1/B2，2026-11-28）：四条排除规则的三态判定、结论推导、追加式账本。
 // 规则语义来自《德勤AI落地方法论拆解》场景排除清单；不打分、不加权——评分类断言一律不出现。
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
-import { mkdtempSync, rmSync, existsSync, readFileSync } from 'node:fs'
+import { mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
   ADMISSION_RULES,
   assessAdmission,
   assessRule,
+  type AdmissionAssessment,
   type AdmissionDeps,
 } from '../bpa-admission'
 import {
   admissionStoreFile,
   appendAdmissionRecord,
-  latestAdmissionOf,
-  readAdmissionRecords,
+  latestAdmissionFrom,
+  readAdmissionStore,
   type BpaAdmissionRecord,
 } from '../bpa-admission-store'
+import { deriveAdmissionSignatureState } from '../bpa-admission-status'
 import type { BpaNode } from '../bpa-types'
 
 const PEOPLE: NonNullable<AdmissionDeps['activePeople']> = [
@@ -138,16 +140,23 @@ describe('签署结论账本（B2 后半：人签的可进试点/暂缓，追加
 
   const snapshot = assessAdmission(node(), deps)
 
+  /** 测试侧取账：坏档直接抛，避免把「读不到」当成空账。 */
+  function storeRecords(): BpaAdmissionRecord[] {
+    const read = readAdmissionStore()
+    if (!read.available) throw new Error(`准入账不可读：${read.problem}`)
+    return read.records
+  }
+
   it('追加后可读回；同节点重复签署产生两条记录，latest 取后签的', () => {
     const r1 = appendAdmissionRecord({ nodeId: 'L3-01-01-01', nodeName: '需求澄清', conclusion: 'pilot', reason: '四条全清且试点价值高', rulesSnapshot: snapshot.rules, pendingItems: [], signedBy: 'p-1', signedAt: 1000 })
     const r2 = appendAdmissionRecord({ nodeId: 'L3-01-01-01', nodeName: '需求澄清', conclusion: 'deferred', reason: '预算没批，暂缓', rulesSnapshot: snapshot.rules, pendingItems: [], signedBy: 'p-1', signedAt: 2000 })
     appendAdmissionRecord({ nodeId: 'L3-02-01-01', nodeName: '另一条', conclusion: 'deferred', reason: 'x', rulesSnapshot: snapshot.rules, pendingItems: [], signedBy: 'p-2', signedAt: 3000 })
-    expect(readAdmissionRecords()).toHaveLength(3)
-    const latest = latestAdmissionOf('L3-01-01-01')!
+    expect(storeRecords()).toHaveLength(3)
+    const latest = latestAdmissionFrom(readAdmissionStore(), 'L3-01-01-01')!
     expect(latest.recordId).toBe(r2.recordId)
     expect(latest.conclusion).toBe('deferred')
     expect(latest.recordId).not.toBe(r1.recordId)
-    expect(latestAdmissionOf('L3-99-99-99')).toBeNull()
+    expect(latestAdmissionFrom(readAdmissionStore(), 'L3-99-99-99')).toBeNull()
   })
 
   it('存储是原子写产物（tmp → rename）：落盘后目录里不残留 tmp 文件', () => {
@@ -168,20 +177,104 @@ describe('签署结论账本（B2 后半：人签的可进试点/暂缓，追加
     expect(saved.pendingItems.join()).toContain('未登记任何指标')
     // 改节点（内存对象）不影响已存快照
     node({ kpis: [{ name: 'x', target: '1' }] })
-    const reread = latestAdmissionOf('L3-01-01-01')!
+    const reread = latestAdmissionFrom(readAdmissionStore(), 'L3-01-01-01')!
     expect(reread.pendingItems.join()).toContain('未登记任何指标')
   })
 
-  it('存储文件损坏按空账读（fail-soft），不抛错', () => {
-    const { writeFileSync } = require('node:fs') as typeof import('node:fs')
-    writeFileSync(admissionStoreFile(), '{ not json')
-    expect(readAdmissionRecords()).toEqual([])
-    expect(latestAdmissionOf('x')).toBeNull()
+  it('缺文件是合法空账，不是坏档', () => {
+    expect(readAdmissionStore()).toEqual({ available: true, records: [] })
+  })
+
+  it('坏档与空账分开；坏档时禁止追加覆盖', () => {
+    writeFileSync(admissionStoreFile(), '{broken', 'utf8')
+    expect(readAdmissionStore()).toMatchObject({ available: false })
+    expect(() => appendAdmissionRecord({
+      nodeId: 'L3-01-01-01', nodeName: '需求澄清', conclusion: 'pilot',
+      reason: '四条规则均已核清，可以进入试点', rulesSnapshot: [], pendingItems: [],
+      signedBy: 'p-1', nodeUpdatedAt: 100,
+    })).toThrow(/无法读取准入账/)
+    // 坏档原样保留，不被「空账 + 新记录」覆盖
+    expect(readFileSync(admissionStoreFile(), 'utf8')).toBe('{broken')
   })
 
   it('签署记录的 JSON 含 signedBy 与 signedAt（审计最小字段），落盘可对账', () => {
     appendAdmissionRecord({ nodeId: 'n1', nodeName: 'n', conclusion: 'pilot', reason: 'r', rulesSnapshot: snapshot.rules, pendingItems: [], signedBy: 'p-1', signedAt: 12345 })
     const raw = JSON.parse(readFileSync(admissionStoreFile(), 'utf8')) as { records: BpaAdmissionRecord[] }
     expect(raw.records[0]).toMatchObject({ signedBy: 'p-1', signedAt: 12345, conclusion: 'pilot' })
+  })
+})
+
+describe('签署状态判定（BPA 路由与 Outcome 投影共用的单一函数）', () => {
+  const current = { derived: 'eligible' } as AdmissionAssessment
+  const signedPilot = { conclusion: 'pilot', nodeUpdatedAt: 200 } as BpaAdmissionRecord
+
+  it('签署状态只认当前 eligible、当前节点版本和匹配的合同定义版本', () => {
+    expect(deriveAdmissionSignatureState({
+      current, latest: signedPilot, nodeUpdatedAt: 200, contractDefinitionVersion: '200', sourcesAvailable: true,
+    })).toBe('valid')
+    expect(deriveAdmissionSignatureState({
+      current, latest: signedPilot, nodeUpdatedAt: 201, contractDefinitionVersion: '200', sourcesAvailable: true,
+    })).toBe('stale')
+    expect(deriveAdmissionSignatureState({
+      current, latest: { ...signedPilot, nodeUpdatedAt: undefined }, nodeUpdatedAt: 200,
+      contractDefinitionVersion: '200', sourcesAvailable: true,
+    })).toBe('unknown')
+  })
+
+  it('判定次序固定：缺源→unknown、未签→missing、暂缓→deferred、规则不再全清→stale', () => {
+    // 合同未携带定义版本时只按节点版本判定
+    expect(deriveAdmissionSignatureState({
+      current, latest: signedPilot, nodeUpdatedAt: 200, sourcesAvailable: true,
+    })).toBe('valid')
+    expect(deriveAdmissionSignatureState({
+      current, latest: signedPilot, nodeUpdatedAt: 200, contractDefinitionVersion: '201', sourcesAvailable: true,
+    })).toBe('stale')
+    expect(deriveAdmissionSignatureState({
+      current, latest: signedPilot, nodeUpdatedAt: 200, sourcesAvailable: false,
+    })).toBe('unknown')
+    expect(deriveAdmissionSignatureState({
+      current: null, latest: signedPilot, nodeUpdatedAt: 200, sourcesAvailable: true,
+    })).toBe('unknown')
+    expect(deriveAdmissionSignatureState({
+      current, latest: signedPilot, nodeUpdatedAt: null, sourcesAvailable: true,
+    })).toBe('unknown')
+    expect(deriveAdmissionSignatureState({
+      current, latest: null, nodeUpdatedAt: 200, sourcesAvailable: true,
+    })).toBe('missing')
+    expect(deriveAdmissionSignatureState({
+      current, latest: { ...signedPilot, conclusion: 'deferred' }, nodeUpdatedAt: 200, sourcesAvailable: true,
+    })).toBe('deferred')
+    expect(deriveAdmissionSignatureState({
+      current: { derived: 'blocked' } as AdmissionAssessment, latest: signedPilot, nodeUpdatedAt: 200, sourcesAvailable: true,
+    })).toBe('stale')
+  })
+
+  it('结论值被手改成第三种取值：版本全匹配也判 unknown，不得读成 valid', () => {
+    expect(deriveAdmissionSignatureState({
+      current, latest: { ...signedPilot, conclusion: 'approved' as never }, nodeUpdatedAt: 200,
+      contractDefinitionVersion: '200', sourcesAvailable: true,
+    })).toBe('unknown')
+    // 缺结论字段（坏档手造）同样不得落到 valid
+    expect(deriveAdmissionSignatureState({
+      current, latest: { ...signedPilot, conclusion: undefined as never }, nodeUpdatedAt: 200,
+      contractDefinitionVersion: '200', sourcesAvailable: true,
+    })).toBe('unknown')
+  })
+
+  it('节点版本比较独立生效：合同版本检查不触发时，节点版本落后仍判 stale', () => {
+    // 合同定义版本与签署版本一致（200）、当前节点已到 201：合同版本检查同样返回 stale，
+    // 单凭这一条无法证明节点版本比较在起作用（诊断见 task-9-report F1）。
+    expect(deriveAdmissionSignatureState({
+      current, latest: signedPilot, nodeUpdatedAt: 201, contractDefinitionVersion: '200', sourcesAvailable: true,
+    })).toBe('stale')
+    // 合同定义版本与当前节点一致（201）时合同版本检查通过，只有节点版本比较能判 stale；
+    // 删除该比较会误判 valid，本断言锁定比较独立存在。
+    expect(deriveAdmissionSignatureState({
+      current, latest: signedPilot, nodeUpdatedAt: 201, contractDefinitionVersion: '201', sourcesAvailable: true,
+    })).toBe('stale')
+    // 旧合同未携带定义版本时同理：节点版本落后是唯一判定依据。
+    expect(deriveAdmissionSignatureState({
+      current, latest: signedPilot, nodeUpdatedAt: 201, sourcesAvailable: true,
+    })).toBe('stale')
   })
 })

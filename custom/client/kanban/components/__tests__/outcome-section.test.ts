@@ -7,9 +7,11 @@
 // （组件 instanceof 判定依赖同一类身份——drawer-room-actions.test.ts 同范式）。
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
+import { nextTick } from 'vue'
 
 const apiMocks = vi.hoisted(() => ({
   fetchOutcomeByRoot: vi.fn(),
+  fetchOutcomeDetail: vi.fn(),
   fetchOutcomeSnapshots: vi.fn(),
   fetchOutcomeMeasurements: vi.fn(),
   fetchOutcomeSettlement: vi.fn(),
@@ -25,6 +27,12 @@ vi.mock('@/custom/kanban/api/outcome', async (importOriginal) => {
 })
 const auth = vi.hoisted(() => ({ actor: { value: 'alice' } }))
 vi.mock('@/api/client', () => ({ getStoredUsername: () => auth.actor.value }))
+// 批一 T5：合同详情读取准入投影与 BPA 深链；场景/KPI 草稿走 BPA 客户端。
+// 路由 mock 只给 push（组件按可空调用，无路由时不跳转）。
+const routerPush = vi.hoisted(() => vi.fn())
+vi.mock('vue-router', () => ({ useRouter: () => ({ push: routerPush }) }))
+const bpaMocks = vi.hoisted(() => ({ architecture: vi.fn(), kpiDraft: vi.fn() }))
+vi.mock('@/custom/bpa/api', () => ({ bpaApi: bpaMocks }))
 
 import OutcomeSection from '../OutcomeSection.vue'
 import { OutcomeApiError, OutcomeWorkbenchDisabledError, type OutcomeContract } from '../../api/outcome'
@@ -73,7 +81,9 @@ beforeEach(() => {
   vi.clearAllMocks()
   auth.actor.value = 'alice'
   apiMocks.fetchOutcomeByRoot.mockResolvedValue(null)
+  apiMocks.fetchOutcomeDetail.mockResolvedValue({ contract: makeContract() })
   apiMocks.fetchOutcomeComparison.mockResolvedValue(null)
+  bpaMocks.architecture.mockResolvedValue({ nodes: [] })
   apiMocks.fetchOutcomeSnapshots.mockResolvedValue([])
   apiMocks.fetchOutcomeMeasurements.mockResolvedValue({
     outcomeId: 'oc-test1', contractVersion: 2, measurements: [], latest: {},
@@ -190,6 +200,84 @@ describe('OutcomeSection — 测量/结算读面（Task 15）', () => {
     expect(w.find('[data-testid="outcome-actual-m1"]').text()).toBe('—')
     expect(w.find('[data-testid="outcome-actual-hint"]').text()).toContain('读取不可用，仅回显本面板提交')
     expect(w.find('[data-testid="outcome-settlement-summary"]').exists()).toBe(false)
+  })
+})
+
+// ---- 批一 T5：场景准入展示与 BPA 深链 ----
+describe('OutcomeSection — 场景准入展示与深链（批一 T5）', () => {
+  function makeAdmission(over: Record<string, unknown> = {}) {
+    return {
+      available: true, nodeId: 'L3-01-01-01', signatureState: 'valid' as const,
+      current: null, latestSignature: null, problems: [], ...over,
+    }
+  }
+
+  function withProcessRef(over: Partial<OutcomeContract> = {}): OutcomeContract {
+    return makeContract({
+      processRef: { processId: 'L3-01-01-01', definitionVersion: '200' },
+      ...over,
+    })
+  }
+
+  it('展示版本化准入状态，并链接到对应 BPA 节点', async () => {
+    apiMocks.fetchOutcomeByRoot.mockResolvedValue(withProcessRef())
+    apiMocks.fetchOutcomeDetail.mockResolvedValue({
+      contract: withProcessRef(), admission: makeAdmission(),
+    })
+    const w = await mountSection()
+    expect(apiMocks.fetchOutcomeDetail).toHaveBeenCalledWith('oc-test1')
+    expect(w.find('[data-testid="outcome-admission-state"]').text()).toContain('签署有效')
+    expect(w.find('[data-testid="outcome-admission-state"]').classes()).toContain('is-valid')
+    await w.find('[data-testid="outcome-admission-link"]').trigger('click')
+    expect(routerPush).toHaveBeenCalledWith({
+      path: '/app/bpa', query: { tab: 'admission', node: 'L3-01-01-01' },
+    })
+  })
+
+  it('missing/stale 等状态不得用绿色；metadata 作用域（current/latest 为 null）不显示规则明细', async () => {
+    apiMocks.fetchOutcomeByRoot.mockResolvedValue(withProcessRef())
+    apiMocks.fetchOutcomeDetail.mockResolvedValue({
+      contract: withProcessRef(),
+      admission: makeAdmission({ signatureState: 'stale', problems: ['节点版本已变化'] }),
+    })
+    const w = await mountSection()
+    const state = w.find('[data-testid="outcome-admission-state"]')
+    expect(state.text()).toContain('签署已过期')
+    expect(state.classes()).not.toContain('is-valid')
+    // metadata 作用域不披露规则明细，只显示状态与问题清单
+    expect(w.find('[data-testid="outcome-admission-detail"]').exists()).toBe(false)
+    expect(w.find('[data-testid="outcome-admission-problems"]').text()).toContain('节点版本已变化')
+  })
+
+  it('来源不可读（available:false）如实显示并列出 problems，不写成已签署', async () => {
+    apiMocks.fetchOutcomeByRoot.mockResolvedValue(withProcessRef())
+    apiMocks.fetchOutcomeDetail.mockResolvedValue({
+      contract: withProcessRef(),
+      admission: makeAdmission({
+        available: false, signatureState: 'unknown', problems: ['准入签署账不可读', '在岗自然人名单不可读'],
+      }),
+    })
+    const w = await mountSection()
+    const state = w.find('[data-testid="outcome-admission-state"]')
+    expect(state.text()).toContain('来源不可读')
+    expect(state.classes()).not.toContain('is-valid')
+    expect(w.find('[data-testid="outcome-admission-problems"]').text()).toContain('准入签署账不可读')
+    expect(w.find('[data-testid="outcome-admission"]').text()).not.toContain('签署有效')
+  })
+
+  it('准入详情读取失败只降级准入区，面板其余部分照常渲染', async () => {
+    apiMocks.fetchOutcomeByRoot.mockResolvedValue(withProcessRef())
+    apiMocks.fetchOutcomeDetail.mockRejectedValue(new Error('详情读取失败（503）'))
+    const w = await mountSection()
+    expect(w.find('[data-testid="outcome-admission-error"]').text()).toContain('准入信息不可用')
+    expect(w.find('[data-testid="outcome-measure-m1"]').exists()).toBe(true)
+  })
+
+  it('无 processRef 合同不请求详情、不渲染准入区', async () => {
+    apiMocks.fetchOutcomeByRoot.mockResolvedValue(makeContract())
+    const w = await mountSection()
+    expect(apiMocks.fetchOutcomeDetail).not.toHaveBeenCalled()
+    expect(w.find('[data-testid="outcome-admission"]').exists()).toBe(false)
   })
 })
 
@@ -597,5 +685,203 @@ describe('OutcomeSection — 建模表单（批四 T1）', () => {
     expect(apiMocks.createOutcome).toHaveBeenCalledTimes(1)
     expect(apiMocks.createOutcome.mock.calls[0]![0].riskTier).toBe('high')
     expect(apiMocks.createOutcome.mock.calls[0]![0].defaultReversibility).toBe('one-way')
+  })
+
+  // ---- 批一 T5：场景选择与 KPI 度量草稿确认 ----
+  const scenarioNodes = [
+    { id: 'L1-01', name: '交付域', level: 1, parentId: null, updatedAt: 100 },
+    {
+      id: 'L3-01-01-01', name: '工单处理', level: 3, parentId: 'L2-01', updatedAt: 200,
+      kpis: [{ name: '积压量', target: '≤50张', unit: '张' }],
+    },
+    {
+      id: 'L3-01-01-02', name: '对账', level: 3, parentId: 'L2-01', updatedAt: 300,
+      kpis: [{ name: '差错率', target: '≤0.5%', unit: '%' }],
+    },
+  ]
+
+  async function openScopedForm() {
+    bpaMocks.architecture.mockResolvedValue({ nodes: scenarioNodes })
+    const w = await openForm(await mountEmptyRoot('降低工单积压'))
+    await flushPromises()
+    return w
+  }
+
+  function kpiDraftOf(over: Record<string, unknown> = {}) {
+    return {
+      ok: true,
+      measure: {
+        name: '积压量', definition: '工单处理 / 积压量：≤50张', unit: '张', operator: 'lte',
+        baseline: null, target: 50, sourceRef: 'bpa://L3-01-01-01/kpis/%E7%A7%AF%E5%8E%8B%E9%87%8F?version=200',
+        ...over,
+      },
+    }
+  }
+
+  /** KPI 草稿挂起：返回 resolve 供测试控制返回时点（模拟迟返竞态）。 */
+  function deferredKpiDraft() {
+    let resolve!: (value: unknown) => void
+    const promise = new Promise((r) => { resolve = r })
+    bpaMocks.kpiDraft.mockReturnValue(promise)
+    return { resolve }
+  }
+
+  it('场景选择只列 L3；未选不带 processRef，选中携带节点当前版本', async () => {
+    const w = await openScopedForm()
+    expect(bpaMocks.architecture).toHaveBeenCalledTimes(1)
+    const select = w.find('[data-testid="outcome-process-select"]')
+    expect(select.exists()).toBe(true)
+    const labels = select.findAll('option').map((o) => o.text())
+    expect(labels.some((l) => l.includes('工单处理'))).toBe(true)
+    expect(labels.some((l) => l.includes('对账'))).toBe(true)
+    expect(labels.some((l) => l.includes('交付域'))).toBe(false)
+    // 未选场景：载荷完全不含 processRef 键（先让创建失败，保持表单可继续操作）
+    await fillRequired(w, '积压 ≤50 张')
+    apiMocks.createOutcome.mockRejectedValueOnce(new Error('暂不创建'))
+    await w.find('[data-testid="outcome-create-submit"]').trigger('click')
+    await flushPromises()
+    expect(apiMocks.createOutcome.mock.calls[0]![0]).not.toHaveProperty('processRef')
+    // 选中场景：definitionVersion=节点 updatedAt 字符串
+    await select.setValue('L3-01-01-01')
+    await w.find('[data-testid="outcome-create-submit"]').trigger('click')
+    await flushPromises()
+    expect(apiMocks.createOutcome.mock.calls[1]![0].processRef).toEqual({
+      processId: 'L3-01-01-01', definitionVersion: '200',
+    })
+  })
+
+  it('场景列表拉取失败：选择器位置显示不可用，仍可不选场景创建', async () => {
+    bpaMocks.architecture.mockRejectedValue(new Error('架构读取失败（503）'))
+    const w = await openForm(await mountEmptyRoot('降低工单积压'))
+    await flushPromises()
+    expect(w.find('[data-testid="outcome-process-unavailable"]').text()).toContain('场景列表不可用')
+    await fillRequired(w, '积压 ≤50 张')
+    await w.find('[data-testid="outcome-create-submit"]').trigger('click')
+    await flushPromises()
+    expect(apiMocks.createOutcome.mock.calls[0]![0]).not.toHaveProperty('processRef')
+  })
+
+  it('KPI 加入：服务端草稿进入可编辑行，用户修改后才随创建提交（含 processRef）', async () => {
+    bpaMocks.kpiDraft.mockResolvedValue(kpiDraftOf())
+    const w = await openScopedForm()
+    await w.find('[data-testid="outcome-process-select"]').setValue('L3-01-01-01')
+    const kpiSelect = w.find('[data-testid="outcome-kpi-select"]')
+    expect(kpiSelect.findAll('option').map((o) => o.text()).some((l) => l.includes('积压量'))).toBe(true)
+    await kpiSelect.setValue('积压量')
+    await w.find('[data-testid="outcome-kpi-add"]').trigger('click')
+    await flushPromises()
+    expect(bpaMocks.kpiDraft).toHaveBeenCalledWith('L3-01-01-01', '积压量')
+    // 草稿字段落到可编辑表格：target 字符串、baseline 空、算子按服务端；measureId 由表单分配
+    expect((w.find('[data-testid="outcome-create-measure-measureid"]').element as HTMLInputElement).value).toBe('m1')
+    expect((w.find('[data-testid="outcome-create-measure-name"]').element as HTMLInputElement).value).toBe('积压量')
+    expect((w.find('[data-testid="outcome-create-measure-target"]').element as HTMLInputElement).value).toBe('50')
+    expect((w.find('[data-testid="outcome-create-measure-baseline"]').element as HTMLInputElement).value).toBe('')
+    expect((w.find('[data-testid="outcome-create-measure-operator"]').element as HTMLSelectElement).value).toBe('lte')
+    expect((w.find('[data-testid="outcome-create-measure-sourceref"]').element as HTMLInputElement).value)
+      .toBe('bpa://L3-01-01-01/kpis/%E7%A7%AF%E5%8E%8B%E9%87%8F?version=200')
+    // 用户改后可提交：草稿不是直写合同
+    await w.find('[data-testid="outcome-create-measure-name"]').setValue('工单积压量')
+    await fillRequired(w, '')
+    expect(apiMocks.createOutcome).not.toHaveBeenCalled()
+    await w.find('[data-testid="outcome-create-submit"]').trigger('click')
+    await flushPromises()
+    const payload = apiMocks.createOutcome.mock.calls[0]![0]
+    expect(payload.processRef).toEqual({
+      processId: 'L3-01-01-01', definitionVersion: '200', kpiId: '积压量',
+    })
+    expect(payload.measures).toHaveLength(1)
+    expect(payload.measures[0]).toMatchObject({
+      measureId: 'm1', name: '工单积压量', unit: '张', operator: 'lte', target: 50, baseline: null,
+    })
+  })
+
+  it('KPI 草稿行可删除；切换场景清空已选 KPI 与草稿行，不跨节点串用', async () => {
+    bpaMocks.kpiDraft.mockResolvedValue(kpiDraftOf())
+    const w = await openScopedForm()
+    await w.find('[data-testid="outcome-process-select"]').setValue('L3-01-01-01')
+    await w.find('[data-testid="outcome-kpi-select"]').setValue('积压量')
+    await w.find('[data-testid="outcome-kpi-add"]').trigger('click')
+    await flushPromises()
+    // 另加一条手工行（m2）
+    await w.find('[data-testid="outcome-create-measure-add"]').trigger('click')
+    expect(w.findAll('.outcome-create-measure-row')).toHaveLength(2)
+    // 切换场景 → 已选 KPI 清空、KPI 草稿行（m1）移除、手工行（m2）保留
+    await w.find('[data-testid="outcome-process-select"]').setValue('L3-01-01-02')
+    expect((w.find('[data-testid="outcome-kpi-select"]').element as HTMLSelectElement).value).toBe('')
+    expect(w.findAll('.outcome-create-measure-row')).toHaveLength(1)
+    expect((w.find('[data-testid="outcome-create-measure-measureid"]').element as HTMLInputElement).value).toBe('m2')
+    // 删除草稿行后不随创建提交
+    await w.find('[data-testid="outcome-create-measure-remove-0"]').trigger('click')
+    expect(w.findAll('.outcome-create-measure-row')).toHaveLength(0)
+  })
+
+  it('KPI 草稿失败：选择器旁显示错误码文案，不写入度量行', async () => {
+    bpaMocks.kpiDraft.mockRejectedValue(Object.assign(new Error('目标须为比较符＋数值＋可选单位'), {
+      status: 422, code: 'invalid_measure_target',
+    }))
+    const w = await openScopedForm()
+    await w.find('[data-testid="outcome-process-select"]').setValue('L3-01-01-01')
+    await w.find('[data-testid="outcome-kpi-select"]').setValue('积压量')
+    await w.find('[data-testid="outcome-kpi-add"]').trigger('click')
+    await flushPromises()
+    const err = w.find('[data-testid="outcome-kpi-error"]')
+    expect(err.text()).toContain('invalid_measure_target')
+    expect(err.text()).toContain('目标须为比较符')
+    expect(w.findAll('.outcome-create-measure-row')).toHaveLength(0)
+  })
+
+  // ---- 修复轮：KPI 草稿迟返不得跨场景串用（Important） ----
+  it('KPI 草稿迟返：等待期间切换场景 → 丢弃草稿并提示，不追加行', async () => {
+    const { resolve } = deferredKpiDraft()
+    const w = await openScopedForm()
+    const scenarioSelect = w.find('[data-testid="outcome-process-select"]')
+    await scenarioSelect.setValue('L3-01-01-01')
+    await w.find('[data-testid="outcome-kpi-select"]').setValue('积压量')
+    await w.find('[data-testid="outcome-kpi-add"]').trigger('click')
+    await flushPromises()
+    // 草稿在途时场景选择被禁用（UI 防误操作）；直接派发原生 change 模拟程序化/竞态切换，
+    // 验证组件侧防御检查仍能兜住（test-utils 对 disabled 元素不派发事件）
+    expect((scenarioSelect.element as HTMLSelectElement).disabled).toBe(true)
+    const selectEl = scenarioSelect.element as HTMLSelectElement
+    selectEl.value = 'L3-01-01-02'
+    selectEl.dispatchEvent(new Event('change'))
+    await nextTick()
+    expect(selectEl.value).toBe('L3-01-01-02')
+    expect(w.find('[data-testid="outcome-scenario-version"]').text()).toContain('300')
+    expect(w.find('[data-testid="outcome-kpi-error"]').exists()).toBe(false)
+    resolve(kpiDraftOf())
+    await flushPromises()
+    expect(w.findAll('.outcome-create-measure-row')).toHaveLength(0)
+    expect(w.find('[data-testid="outcome-kpi-error"]').text()).toContain('场景已切换，草稿已丢弃')
+  })
+
+  it('KPI 草稿迟返：等待期间关闭并重开表单 → 不泄漏到新会话', async () => {
+    const { resolve } = deferredKpiDraft()
+    const w = await openScopedForm()
+    await w.find('[data-testid="outcome-process-select"]').setValue('L3-01-01-01')
+    await w.find('[data-testid="outcome-kpi-select"]').setValue('积压量')
+    await w.find('[data-testid="outcome-kpi-add"]').trigger('click')
+    await flushPromises()
+    // 关闭再重开：表单会话与场景选择均已重置
+    await w.find('[data-testid="outcome-create-toggle"]').trigger('click')
+    await w.find('[data-testid="outcome-create-toggle"]').trigger('click')
+    await flushPromises()
+    expect((w.find('[data-testid="outcome-process-select"]').element as HTMLSelectElement).value).toBe('')
+    resolve(kpiDraftOf())
+    await flushPromises()
+    expect(w.findAll('.outcome-create-measure-row')).toHaveLength(0)
+  })
+
+  it('KPI 草稿正常路径：只追加一行，sourceRef 指向捕获节点', async () => {
+    bpaMocks.kpiDraft.mockResolvedValue(kpiDraftOf())
+    const w = await openScopedForm()
+    await w.find('[data-testid="outcome-process-select"]').setValue('L3-01-01-01')
+    await w.find('[data-testid="outcome-kpi-select"]').setValue('积压量')
+    await w.find('[data-testid="outcome-kpi-add"]').trigger('click')
+    await flushPromises()
+    expect(w.findAll('.outcome-create-measure-row')).toHaveLength(1)
+    expect((w.find('[data-testid="outcome-create-measure-sourceref"]').element as HTMLInputElement).value)
+      .toBe('bpa://L3-01-01-01/kpis/%E7%A7%AF%E5%8E%8B%E9%87%8F?version=200')
+    expect(w.find('[data-testid="outcome-kpi-error"]').exists()).toBe(false)
   })
 })

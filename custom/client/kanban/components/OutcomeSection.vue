@@ -13,13 +13,17 @@
 // 服务端另有 owner/verifier 须在人员名单 active 的守卫，前端无从判断，
 // 只按登录名比对禁用并示因，终裁以服务端 403 为准。
 import { computed, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { getStoredUsername } from '@/api/client'
+import { bpaApi, type BpaNode } from '@/custom/bpa/api'
 import {
   createOutcome,
   fetchOutcomeByRoot,
+  fetchOutcomeDetail,
   fetchOutcomeMeasurements,
   fetchOutcomeSettlement,
   fetchOutcomeComparison,
+  type OutcomeAdmissionViewDto,
   type OutcomeComparison,
   fetchOutcomeSnapshots,
   settleOutcome,
@@ -51,15 +55,64 @@ const VERDICT_LABEL: Record<string, string> = {
   achieved: '达成', partial: '部分达成', missed: '未达成', unknown: '无法判定（证据缺口）',
 }
 const OPERATOR_LABEL: Record<string, string> = { gte: '≥', lte: '≤', eq: '＝' }
+const ADMISSION_STATE_LABEL: Record<string, string> = {
+  valid: '签署有效',
+  missing: '尚未签署',
+  deferred: '已签署暂缓',
+  stale: '签署已过期',
+  unknown: '签署状态未知',
+}
+const ADMISSION_RULE_LABEL: Record<string, string> = {
+  OWNER_MISSING: '业务主责', NO_BASELINE: '可比基线',
+  DATA_UNLAWFUL: '数据合规', MAJOR_UNREVIEWED: '重大影响复核',
+}
+const ADMISSION_VERDICT_LABEL: Record<string, string> = {
+  hit: '命中', clear: '未命中', undetermined: '无法判定',
+}
+/** KPI 草稿失败码的中文短释（码本身随文案展示，便于按码排查）。 */
+const KPI_DRAFT_ERROR_LABEL: Record<string, string> = {
+  kpi_not_found: 'KPI 不存在',
+  kpi_ambiguous: 'KPI 重名，先消除歧义',
+  invalid_measure_target: 'KPI 目标不可机读或单位缺失',
+  not_scenario: '仅 L3 场景节点支持度量草稿',
+  bpa_store_unavailable: '架构存储不可读',
+  invalid_input: 'KPI 参数缺失',
+}
 
 // 登录名即 actor（服务端 actorOf 同口径：ctx.state.user.username）。
 const actor = getStoredUsername() ?? ''
+// 深链跳转按可空路由调用：测试/嵌板无路由时只降级为不跳转，不报错。
+const router = useRouter() as ReturnType<typeof useRouter> | undefined
 
 const loading = ref(false)
 const gateOff = ref(false)
 const loadError = ref('')
 const contract = ref<OutcomeContract | null>(null)
 const snapshotCount = ref<number | null>(null)
+// 准入投影（批一 T5）：合同详情附带；读取失败只降级本区，不炸整个面板
+const admission = ref<OutcomeAdmissionViewDto | null>(null)
+const admissionError = ref('')
+const admissionNodeId = computed(
+  () => admission.value?.nodeId || contract.value?.processRef?.processId || '',
+)
+const admissionStateLabel = computed(() => {
+  if (!admission.value) return ''
+  return admission.value.available
+    ? ADMISSION_STATE_LABEL[admission.value.signatureState] ?? '签署状态未知'
+    : '来源不可读'
+})
+const admissionStateClass = computed(() => {
+  if (!admission.value?.available) return 'is-unavailable'
+  return `is-${admission.value.signatureState}`
+})
+
+function gotoAdmission(): void {
+  if (!router || !admissionNodeId.value) return
+  void router.push({
+    path: '/app/bpa',
+    query: { tab: 'admission', node: admissionNodeId.value },
+  })
+}
 
 // 服务端读面（Task 15）：latest=每 measure 当前版本最新摘要；settlement=最新有效结算
 const serverLatest = ref<Record<string, OutcomeMeasurement>>({})
@@ -80,6 +133,8 @@ async function load(): Promise<void> {
   loadError.value = ''
   contract.value = null
   snapshotCount.value = null
+  admission.value = null
+  admissionError.value = ''
   serverLatest.value = {}
   serverSettlement.value = null
   supersededChain.value = []
@@ -96,6 +151,16 @@ async function load(): Promise<void> {
     loading.value = false
   }
   if (contract.value) {
+    // 准入投影：仅在合同挂有场景锚点时读取；失败只标本区不可用（下面模板分支）
+    if (contract.value.processRef) {
+      try {
+        const detail = await fetchOutcomeDetail(contract.value.outcomeId)
+        admission.value = detail.admission ?? null
+      } catch (err) {
+        if (err instanceof OutcomeWorkbenchDisabledError) gateOff.value = true
+        else admissionError.value = err instanceof Error ? err.message : String(err)
+      }
+    }
     try {
       const snaps = await fetchOutcomeSnapshots(contract.value.outcomeId)
       snapshotCount.value = snaps.length
@@ -352,6 +417,8 @@ interface MeasureRow {
   baseline: string
   definition: string
   sourceRef: string
+  /** true=由 BPA KPI 草稿加入；切换场景时随 KPI 选择一并清空（不跨节点串用） */
+  fromKpi?: boolean
 }
 
 const createOpen = ref(false)
@@ -375,6 +442,91 @@ const createErr = ref('')
 const createProblems = ref<string[]>([])
 /** 409（root_task_taken/outcome_exists）：提示刷新而非重试（重试同键仍 409）。 */
 const createConflict = ref(false)
+// 场景选择（批一 T5）：只在打开表单时拉一次架构，只列 L3；KPI 草稿需用户确认后入表
+const scenarioOptions = ref<BpaNode[]>([])
+const scenarioLoading = ref(false)
+const scenarioUnavailable = ref(false)
+const createProcessId = ref('')
+const createKpiId = ref('')
+const kpiBusy = ref(false)
+const kpiErr = ref('')
+// 表单会话/场景纪元：迟返的 KPI 草稿只在同一会话同一场景下才允许入表
+const createSessionEpoch = ref(0)
+const selectedScenario = computed(
+  () => scenarioOptions.value.find((n) => n.id === createProcessId.value) ?? null,
+)
+const scenarioKpis = computed(() => selectedScenario.value?.kpis ?? [])
+
+async function loadScenarios(): Promise<void> {
+  scenarioLoading.value = true
+  scenarioUnavailable.value = false
+  try {
+    const arch = await bpaApi.architecture()
+    scenarioOptions.value = arch.nodes.filter((n) => n.level === 3)
+  } catch {
+    // 场景列表是增益面：失败不阻断创建，只在本位置如实标注
+    scenarioOptions.value = []
+    scenarioUnavailable.value = true
+  } finally {
+    scenarioLoading.value = false
+  }
+}
+
+/** 选择变化即换场景语义：KPI 选择与 KPI 草稿行不得跨节点串用。 */
+watch(createProcessId, () => {
+  createSessionEpoch.value += 1
+  createKpiId.value = ''
+  kpiErr.value = ''
+  createMeasures.value = createMeasures.value.filter((row) => !row.fromKpi)
+})
+
+/** 空位编号：删除中间行后也不重号（measureId 是合同内唯一键）。 */
+function nextMeasureId(rows: MeasureRow[]): string {
+  let n = 1
+  while (rows.some((row) => row.measureId === `m${n}`)) n += 1
+  return `m${n}`
+}
+
+async function addKpiDraft(): Promise<void> {
+  const node = selectedScenario.value
+  if (!node || !createKpiId.value || kpiBusy.value) return
+  // 捕获请求发起时的会话/场景；返回后任一变化即丢弃（迟返不得跨节点串用）
+  const epoch = createSessionEpoch.value
+  const processId = node.id
+  const kpiId = createKpiId.value
+  kpiBusy.value = true
+  kpiErr.value = ''
+  try {
+    const r = await bpaApi.kpiDraft(processId, kpiId)
+    if (epoch !== createSessionEpoch.value || createProcessId.value !== processId || !createOpen.value) {
+      kpiErr.value = '场景已切换，草稿已丢弃'
+      return
+    }
+    const d = r.measure
+    createMeasures.value.push({
+      measureId: nextMeasureId(createMeasures.value),
+      name: d.name,
+      unit: d.unit,
+      operator: d.operator,
+      target: String(d.target),
+      baseline: '',
+      definition: d.definition,
+      sourceRef: d.sourceRef,
+      fromKpi: true,
+    })
+  } catch (err) {
+    const code = typeof (err as { code?: unknown })?.code === 'string'
+      ? (err as { code: string }).code
+      : ''
+    const label = code ? KPI_DRAFT_ERROR_LABEL[code] ?? '' : ''
+    const message = err instanceof Error ? err.message : String(err)
+    kpiErr.value = code
+      ? `KPI 草稿不可用（${code}${label ? `：${label}` : ''}）：${message}`
+      : `KPI 草稿不可用：${message}`
+  } finally {
+    kpiBusy.value = false
+  }
+}
 
 /** 高风险/不可逆预警（警示色，不用绿色）：只提示不阻断，服务端终裁。 */
 const createRiskHint = computed(() => {
@@ -393,6 +545,8 @@ watch(() => props.taskId, () => { createOpen.value = false })
 function toggleCreateForm(): void {
   createOpen.value = !createOpen.value
   if (!createOpen.value) return
+  // 新表单会话：在途 KPI 草稿（上一次会话发起的）返回后一律丢弃
+  createSessionEpoch.value += 1
   createClientRequestId.value = `creq-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
   // 预填不伪造：title=卡标题（可改）、owner=当前登录人（可改），其余留空
   createTitle.value = (props.taskTitle ?? '').trim()
@@ -408,11 +562,17 @@ function toggleCreateForm(): void {
   createErr.value = ''
   createProblems.value = []
   createConflict.value = false
+  // 场景选择每次打开重新拉取（架构可能在页外被编辑）；只拉一次，不轮询
+  createProcessId.value = ''
+  createKpiId.value = ''
+  kpiErr.value = ''
+  scenarioOptions.value = []
+  void loadScenarios()
 }
 
 function addMeasureRow(): void {
   createMeasures.value.push({
-    measureId: `m${createMeasures.value.length + 1}`,
+    measureId: nextMeasureId(createMeasures.value),
     name: '', unit: '', operator: 'gte', target: '', baseline: '', definition: '', sourceRef: '',
   })
 }
@@ -468,12 +628,20 @@ async function doCreateOutcome(): Promise<void> {
   }
   createBusy.value = true
   try {
+    // processRef 只在选中场景时携带：未选择时载荷完全不含该键（旧行为不变）
+    const selected = scenarioOptions.value.find((n) => n.id === createProcessId.value)
+    const processRef = selected ? {
+      processId: selected.id,
+      definitionVersion: String(selected.updatedAt),
+      ...(createKpiId.value ? { kpiId: createKpiId.value } : {}),
+    } : undefined
     await createOutcome({
       rootTaskId: props.taskId,
       title: createTitle.value.trim(),
       valueStatement: createValue.value.trim(),
       ownerPersonId: createOwner.value.trim(),
       verificationOwnerId: createVerifier.value.trim(),
+      ...(processRef ? { processRef } : {}),
       riskTier: createRiskTier.value as 'low' | 'medium' | 'high',
       defaultReversibility: createReversibility.value as 'reversible' | 'costly' | 'one-way' | 'unknown',
       learningOptIn: createLearningOptIn.value,
@@ -536,6 +704,51 @@ async function doCreateOutcome(): Promise<void> {
         <span>责任人 {{ contract.ownerPersonId }}</span>
         <span>验证 {{ contract.verificationOwnerId }}</span>
         <span>风险 {{ contract.riskTier }} / 可逆性 {{ contract.defaultReversibility }}</span>
+      </div>
+
+      <!-- 场景准入（批一 T5）：只读展示合同绑定的 BPA 节点签署状态；无 processRef 不渲染 -->
+      <div v-if="contract.processRef" class="outcome-admission" data-testid="outcome-admission">
+        <div class="outcome-admission__head">
+          <span class="outcome-title">场景准入 · {{ contract.processRef.processId }}</span>
+          <span
+            v-if="admission"
+            class="outcome-admission__state"
+            :class="admissionStateClass"
+            data-testid="outcome-admission-state"
+          >{{ admissionStateLabel }}</span>
+          <span
+            v-else-if="!admissionError"
+            class="outcome-admission__state is-unavailable"
+            data-testid="outcome-admission-state"
+          >准入信息不可用</span>
+          <button
+            type="button"
+            class="outcome-btn"
+            data-testid="outcome-admission-link"
+            :disabled="!admissionNodeId"
+            @click="gotoAdmission"
+          >查看准入</button>
+        </div>
+        <p v-if="admissionError" class="outcome-err" data-testid="outcome-admission-error">
+          准入信息不可用：{{ admissionError }}
+        </p>
+        <template v-else-if="admission">
+          <ul v-if="admission.problems.length" class="outcome-problems" data-testid="outcome-admission-problems">
+            <li v-for="(p, i) in admission.problems" :key="i">{{ p }}</li>
+          </ul>
+          <!-- metadata 读作用域下 current/latestSignature 为 null：只给状态，不披露规则明细与签署理由 -->
+          <div v-if="admission.current || admission.latestSignature" class="outcome-admission__detail" data-testid="outcome-admission-detail">
+            <ul v-if="admission.current" class="outcome-admission__rules">
+              <li v-for="r in admission.current.rules" :key="r.rule">
+                {{ ADMISSION_RULE_LABEL[r.rule] ?? r.rule }}：{{ ADMISSION_VERDICT_LABEL[r.verdict] ?? r.verdict }}（{{ r.detail }}）
+              </li>
+            </ul>
+            <p v-if="admission.latestSignature" class="outcome-hint">
+              最新签署：{{ admission.latestSignature.conclusion === 'pilot' ? '可进入试点' : '暂缓' }}
+              · {{ admission.latestSignature.signedBy }} · {{ fmtTs(admission.latestSignature.signedAt) }}
+            </p>
+          </div>
+        </template>
       </div>
 
       <!-- 度量表：定义来自合同；最新实际值/可用性来自服务端测量读面（当前版本口径） -->
@@ -796,6 +1009,43 @@ async function doCreateOutcome(): Promise<void> {
           <input v-model="createScopeIncluded" type="text" data-testid="outcome-create-scope-included" />
         </label>
 
+        <!-- 场景选择（批一 T5）：可选；选中后 KPI 草稿需人工确认才入度量表 -->
+        <div class="outcome-scenario" data-testid="outcome-scenario">
+          <label class="outcome-field">
+            关联 BPA 场景（L3，可选）
+            <select v-model="createProcessId" data-testid="outcome-process-select" :disabled="kpiBusy">
+              <option value="">不关联场景</option>
+              <option v-for="n in scenarioOptions" :key="n.id" :value="n.id">{{ n.name }}（{{ n.id }}）</option>
+            </select>
+          </label>
+          <p v-if="scenarioLoading" class="outcome-hint" data-testid="outcome-process-loading">场景列表加载中…</p>
+          <p v-else-if="scenarioUnavailable" class="outcome-warn" data-testid="outcome-process-unavailable">
+            场景列表不可用；可不选场景继续创建。
+          </p>
+          <template v-if="selectedScenario">
+            <label class="outcome-field">
+              KPI（可选，加入后成为可编辑度量）
+              <select v-model="createKpiId" data-testid="outcome-kpi-select">
+                <option value="">{{ scenarioKpis.length ? '请选择 KPI' : '该场景未登记 KPI' }}</option>
+                <option v-for="k in scenarioKpis" :key="k.name" :value="k.name">{{ k.name }}（目标 {{ k.target }}）</option>
+              </select>
+            </label>
+            <div class="outcome-scenario__actions">
+              <button
+                type="button"
+                class="outcome-btn"
+                data-testid="outcome-kpi-add"
+                :disabled="!createKpiId || kpiBusy"
+                @click="addKpiDraft"
+              >{{ kpiBusy ? '加入中…' : '加入 KPI 草稿' }}</button>
+              <span class="outcome-hint" data-testid="outcome-scenario-version">
+                节点版本 {{ selectedScenario.updatedAt }}（随 processRef.definitionVersion 提交）
+              </span>
+            </div>
+            <p v-if="kpiErr" class="outcome-err" data-testid="outcome-kpi-error">{{ kpiErr }}</p>
+          </template>
+        </div>
+
         <div class="outcome-create-measures" data-testid="outcome-create-measures">
           <div class="outcome-create-measures__head">度量（行可增删；与验收陈述至少其一非空）</div>
           <div
@@ -874,6 +1124,24 @@ async function doCreateOutcome(): Promise<void> {
 .outcome-version { font-family: monospace; font-size: 11px; color: var(--text-muted, #999); }
 .outcome-snapshots { font-size: 11px; color: var(--text-muted, #999); margin-left: auto; }
 .outcome-meta { display: flex; gap: 12px; flex-wrap: wrap; color: var(--text-muted, #999); font-size: 11px; }
+/* 准入状态：绿色只用于 valid；缺源/缺签/暂缓/过期/未知一律警示色（不得读成已通过） */
+.outcome-admission {
+  display: flex; flex-direction: column; gap: 6px;
+  border-top: 1px dashed var(--border-color, #eee); padding-top: 6px;
+  &__head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  &__state {
+    font-size: 10px; border: 1px solid var(--border-color, #ddd); border-radius: 8px; padding: 0 6px;
+    &.is-valid { color: var(--success-color, #208040); border-color: var(--success-color, #208040); }
+    &.is-deferred { color: var(--warning-color, #f0a020); border-color: var(--warning-color, #f0a020); }
+    &.is-missing, &.is-stale, &.is-unknown, &.is-unavailable {
+      color: var(--error-color, #c0392b); border-color: var(--error-color, #c0392b);
+    }
+  }
+  &__detail { display: flex; flex-direction: column; gap: 4px; }
+  &__rules { margin: 0; padding-left: 16px; font-size: 11px; color: var(--text-secondary, #555); }
+}
+.outcome-scenario { display: flex; flex-direction: column; gap: 6px; }
+.outcome-scenario__actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .outcome-measures {
   width: 100%; border-collapse: collapse; font-size: 12px;
   th, td { border: 1px solid var(--border-color, #eee); padding: 3px 6px; text-align: left; }

@@ -8,9 +8,9 @@ import { join } from 'node:path'
 import Koa from 'koa'
 import bodyParser from '@koa/bodyparser'
 import bpaRoutes from '../bpa-controller'
-import { readAdmissionRecords } from '../bpa-admission-store'
+import { readAdmissionStore, type BpaAdmissionRecord } from '../bpa-admission-store'
 import { writeArchitecture } from '../bpa-store'
-import type { BpaNode } from '../bpa-types'
+import type { BpaConfig, BpaNode } from '../bpa-types'
 
 let dir: string
 
@@ -50,6 +50,8 @@ function node(partial: Partial<BpaNode> & { id: string; name: string; level: 1 |
   } as BpaNode
 }
 
+const CONFIG: BpaConfig = { framework: 'OES+PCF6', mapSections: ['OPERATING'], maxDepth: 6, forbidSkippingLevel: true, requireEndToEnd: false, requireL3Owner: true, requireL3Kpi: true, reviewCycleDays: 180 }
+
 function seedArch(): void {
   writeArchitecture([
     node({ id: 'L1-01', name: '运营', level: 1, parentId: null, section: 'OPERATING' }),
@@ -57,7 +59,23 @@ function seedArch(): void {
     node({ id: 'L3-01-01-01', name: '全清节点', level: 3, parentId: 'L2-01' }),
     node({ id: 'L3-02-01-01', name: '缺指标节点', level: 3, parentId: 'L2-01', kpis: [] }),
     node({ id: 'L3-03-01-01', name: '合规待核节点', level: 3, parentId: 'L2-01', dataCompliance: 'pending' }),
-  ], { framework: 'OES+PCF6', mapSections: ['OPERATING'], maxDepth: 6, forbidSkippingLevel: true, requireEndToEnd: false, requireL3Owner: true, requireL3Kpi: true, reviewCycleDays: 180 })
+  ], CONFIG)
+}
+
+/** 带版本的全清节点架构：用于验证签署与节点 updatedAt 的绑定。 */
+function seedVersionedArch(): void {
+  writeArchitecture([
+    node({ id: 'L1-01', name: '运营', level: 1, parentId: null, section: 'OPERATING', updatedAt: 10 }),
+    node({ id: 'L2-01', name: '需求管理', level: 2, parentId: 'L1-01', updatedAt: 20 }),
+    node({ id: 'L3-01-01-01', name: '全清节点', level: 3, parentId: 'L2-01', updatedAt: 100 }),
+  ], CONFIG)
+}
+
+/** 测试侧取账：坏档直接抛，避免把「读不到」当成空账。 */
+function storeRecords(): BpaAdmissionRecord[] {
+  const read = readAdmissionStore()
+  if (!read.available) throw new Error(`准入账不可读：${read.problem}`)
+  return read.records
 }
 
 async function listen(): Promise<{ port: number; close: () => void }> {
@@ -97,10 +115,17 @@ describe('GET /api/bpa/admission（读取面）', () => {
       expect(status).toBe(200)
       expect(body.ok).toBe(true)
       expect(body.peopleAvailable).toBe(true)
+      expect(body.architectureAvailable).toBe(true)
+      expect(body.storeAvailable).toBe(true)
+      // 可用时不出现原因字段（omit when available）
+      expect(body.architectureProblem).toBeUndefined()
+      expect(body.storeProblem).toBeUndefined()
       const nodes = body.nodes as Array<Record<string, unknown>>
       expect(nodes).toHaveLength(5)
       const byId = new Map(nodes.map((n) => [n.nodeId as string, n]))
       expect((byId.get('L3-01-01-01')!)).toMatchObject({ derived: 'eligible', pendingItems: [] })
+      // 未签署且节点无有效版本（updatedAt=0）：状态未知，不伪装成 missing/valid
+      expect(byId.get('L3-01-01-01')!).toMatchObject({ nodeUpdatedAt: 0, signatureState: 'unknown', latest: null })
       const noKpi = byId.get('L3-02-01-01')!
       expect(noKpi.derived).toBe('blocked')
       expect((noKpi.pendingItems as string[]).join()).toContain('未登记任何指标')
@@ -122,6 +147,49 @@ describe('GET /api/bpa/admission（读取面）', () => {
       const owner = (first.rules as Array<{ rule: string; verdict: string; detail: string }>).find((r) => r.rule === 'OWNER_MISSING')!
       expect(owner.verdict).toBe('undetermined')
       expect(owner.detail).toContain('读不到')
+    } finally { close() }
+  })
+
+  it('坏档：storeAvailable=false、签署状态 unknown；追加写 500 且不返回成功', async () => {
+    seedVersionedArch()
+    writeFileSync(process.env.BPA_ADMISSION_STORE!, '{ broken json', 'utf8')
+    const { port, close } = await listen()
+    try {
+      const get = await req(port, 'GET', '/api/bpa/admission')
+      expect(get.status).toBe(200)
+      expect(get.body.architectureAvailable).toBe(true)
+      expect(get.body.storeAvailable).toBe(false)
+      expect(typeof get.body.storeProblem).toBe('string')
+      expect(get.body.storeProblem).toBe('准入签署账解析失败（内容不是合法 JSON 或缺少 records 数组）')
+      expect(get.body.architectureProblem).toBeUndefined()
+      const nodes = get.body.nodes as Array<Record<string, unknown>>
+      expect(nodes).toHaveLength(3)
+      for (const row of nodes) {
+        // 节点有有效版本，但账读不到 → unknown（不是 missing，更不能是 valid）
+        expect(row.latest).toBeNull()
+        expect(row.signatureState).toBe('unknown')
+      }
+      const sign = await req(port, 'POST', '/api/bpa/admission/L3-01-01-01/sign',
+        { conclusion: 'pilot', reason: '四条全清，试点价值高' }, 'p-1')
+      expect(sign.status).toBe(500)
+      expect(sign.body.ok).toBe(false)
+      // 坏档原样保留，没有被「空账 + 新记录」覆盖
+      expect(readFileSync(process.env.BPA_ADMISSION_STORE!, 'utf8')).toBe('{ broken json')
+    } finally { close() }
+  })
+
+  it('架构坏档：architectureAvailable=false、原因可见，节点不可评估（不伪装成空架构可用）', async () => {
+    writeFileSync(process.env.BPA_STORE!, '{ broken json', 'utf8')
+    const { port, close } = await listen()
+    try {
+      const { status, body } = await req(port, 'GET', '/api/bpa/admission')
+      expect(status).toBe(200)
+      expect(body.architectureAvailable).toBe(false)
+      expect(typeof body.architectureProblem).toBe('string')
+      expect(body.architectureProblem).toBe('BPA 架构文件解析失败（不是合法 JSON 或 nodes 不是数组）')
+      expect(body.storeAvailable).toBe(true)
+      expect(body.storeProblem).toBeUndefined()
+      expect(body.nodes).toEqual([])
     } finally { close() }
   })
 })
@@ -163,7 +231,7 @@ describe('POST /api/bpa/admission/:nodeId/sign（签署面）', () => {
       expect((body as { code?: string }).code).toBe('admission_blocked')
       expect((body.problems as string[]).join()).toContain('未登记任何指标')
       // 拒签不落账
-      expect(readAdmissionRecords()).toHaveLength(0)
+      expect(storeRecords()).toHaveLength(0)
     } finally { close() }
   })
 
@@ -187,7 +255,7 @@ describe('POST /api/bpa/admission/:nodeId/sign（签署面）', () => {
     try {
       await req(port, 'POST', '/api/bpa/admission/L3-01-01-01/sign', { conclusion: 'deferred', reason: '先等预算批复到位，暂缓推进' }, 'p-1')
       await req(port, 'POST', '/api/bpa/admission/L3-01-01-01/sign', { conclusion: 'pilot', reason: '预算已批复到位，现在可以进入试点' }, 'p-2')
-      expect(readAdmissionRecords()).toHaveLength(2)
+      expect(storeRecords()).toHaveLength(2)
       const { body } = await req(port, 'GET', '/api/bpa/admission')
       const first = (body.nodes as Array<Record<string, unknown>>).find((n) => n.nodeId === 'L3-01-01-01')!
       const latest = first.latest as Record<string, unknown>
@@ -196,7 +264,33 @@ describe('POST /api/bpa/admission/:nodeId/sign（签署面）', () => {
     } finally { close() }
   })
 
-  it('reason 过短 400；conclusion 非法 400；节点不存在 404', async () => {
+  it('签署绑定节点版本：记录带 nodeUpdatedAt；节点改版后 signatureState 变 stale', async () => {
+    seedVersionedArch()
+    const { port, close } = await listen()
+    try {
+      const sign = await req(port, 'POST', '/api/bpa/admission/L3-01-01-01/sign',
+        { conclusion: 'pilot', reason: '四条全清，试点价值高' }, 'p-1')
+      expect(sign.status).toBe(200)
+      expect((sign.body.record as Record<string, unknown>).nodeUpdatedAt).toBe(100)
+
+      const before = await req(port, 'GET', '/api/bpa/admission')
+      const rowBefore = (before.body.nodes as Array<Record<string, unknown>>).find((n) => n.nodeId === 'L3-01-01-01')!
+      expect(rowBefore).toMatchObject({ nodeUpdatedAt: 100, signatureState: 'valid' })
+
+      // 节点内容改版：upsert 会刷新 updatedAt，旧签署不再代表当前节点
+      const put = await req(port, 'PUT', '/api/bpa/node', {
+        node: node({ id: 'L3-01-01-01', name: '全清节点', level: 3, parentId: 'L2-01' }),
+      }, 'p-1')
+      expect(put.status).toBe(200)
+
+      const after = await req(port, 'GET', '/api/bpa/admission')
+      const rowAfter = (after.body.nodes as Array<Record<string, unknown>>).find((n) => n.nodeId === 'L3-01-01-01')!
+      expect(rowAfter.signatureState).toBe('stale')
+      expect(rowAfter.nodeUpdatedAt as number).toBeGreaterThan(100)
+    } finally { close() }
+  })
+
+  it('reason 过短 400；conclusion 非法 400', async () => {
     seedArch()
     const { port, close } = await listen()
     try {
@@ -204,9 +298,32 @@ describe('POST /api/bpa/admission/:nodeId/sign（签署面）', () => {
       expect(short.status).toBe(400)
       const bad = await req(port, 'POST', '/api/bpa/admission/L3-01-01-01/sign', { conclusion: 'maybe', reason: '理由写够十个字以上' }, 'p-1')
       expect(bad.status).toBe(400)
-      const missing = await req(port, 'POST', '/api/bpa/admission/L3-99-99-99/sign', { conclusion: 'pilot', reason: '这里的理由写得足够长，能够通过长度校验' }, 'p-1')
+      expect(storeRecords()).toHaveLength(0)
+    } finally { close() }
+  })
+
+  it('架构坏档签署：503 bpa_store_unavailable 且不落账（不混同节点不存在）', async () => {
+    writeFileSync(process.env.BPA_STORE!, '{ broken json', 'utf8')
+    const { port, close } = await listen()
+    try {
+      const sign = await req(port, 'POST', '/api/bpa/admission/L3-01-01-01/sign',
+        { conclusion: 'pilot', reason: '四条全清，试点价值高' }, 'p-1')
+      expect(sign.status).toBe(503)
+      expect(sign.body.ok).toBe(false)
+      expect(sign.body.code).toBe('bpa_store_unavailable')
+      expect(storeRecords()).toHaveLength(0)
+    } finally { close() }
+  })
+
+  it('架构可读但节点不存在：404 not_found（源可用时才报节点缺失）', async () => {
+    seedArch()
+    const { port, close } = await listen()
+    try {
+      const missing = await req(port, 'POST', '/api/bpa/admission/L3-99-99-99/sign',
+        { conclusion: 'pilot', reason: '这里的理由写得足够长，能够通过长度校验' }, 'p-1')
       expect(missing.status).toBe(404)
-      expect(readAdmissionRecords()).toHaveLength(0)
+      expect(missing.body.code).toBe('not_found')
+      expect(storeRecords()).toHaveLength(0)
     } finally { close() }
   })
 
@@ -220,7 +337,7 @@ describe('POST /api/bpa/admission/:nodeId/sign（签署面）', () => {
       // 完全不在名单的人同样拒
       const r2 = await req(port, 'POST', '/api/bpa/admission/L3-01-01-01/sign', { conclusion: 'pilot', reason: '四条全清，试点价值高' }, 'ghost')
       expect(r2.status).toBe(400)
-      expect(readAdmissionRecords()).toHaveLength(0)
+      expect(storeRecords()).toHaveLength(0)
     } finally { close() }
   })
 })
@@ -273,6 +390,134 @@ describe('B3 节点新字段透传', () => {
       const { body } = await req(port, 'GET', '/api/bpa/admission')
       const first = (body.nodes as Array<Record<string, unknown>>).find((n) => n.nodeId === 'L3-01-01-01')!
       expect(first.derived).toBe('blocked')
+    } finally { close() }
+  })
+})
+
+// —— KPI → 度量草稿（Task 2，2026-12-02）：BPA 仍是 KPI 正本，这里只读不写 ——
+
+/** 草稿路由夹具：可转换的 L3，以及不可机读/缺单位/单位冲突/重名/非 L3 节点。 */
+function seedKpiArch(): void {
+  writeArchitecture([
+    node({ id: 'L1-01', name: '运营', level: 1, parentId: null, section: 'OPERATING' }),
+    node({ id: 'L2-01', name: '需求管理', level: 2, parentId: 'L1-01' }),
+    node({
+      id: 'L3-02-01-01', name: '交付闭环', level: 3, parentId: 'L2-01', updatedAt: 42,
+      kpis: [{ name: '交付周期', target: '≤24', unit: 'h' }],
+    }),
+    node({ id: 'L3-02-02-01', name: '模糊目标', level: 3, parentId: 'L2-01', kpis: [{ name: '响应速度', target: '尽快', unit: 'h' }] }),
+    node({ id: 'L3-02-03-01', name: '缺单位', level: 3, parentId: 'L2-01', kpis: [{ name: '交付周期', target: '≤24' }] }),
+    node({ id: 'L3-02-04-01', name: '单位冲突', level: 3, parentId: 'L2-01', kpis: [{ name: '交付周期', target: '≤24h', unit: 'min' }] }),
+    node({
+      id: 'L3-02-05-01', name: '重名指标', level: 3, parentId: 'L2-01',
+      kpis: [
+        { name: '交付周期', target: '≤24', unit: 'h' },
+        { name: '交付周期', target: '≤48', unit: 'h' },
+      ],
+    }),
+  ], CONFIG)
+}
+
+describe('GET /api/bpa/admission/:nodeId/kpi-draft（度量草稿面）', () => {
+  it('成功：字段逐字复制 BPA 正本，sourceRef 带节点版本，不含 measureId', async () => {
+    seedKpiArch()
+    const { port, close } = await listen()
+    try {
+      const { status, body } = await req(port, 'GET',
+        `/api/bpa/admission/L3-02-01-01/kpi-draft?kpiId=${encodeURIComponent('交付周期')}`)
+      expect(status).toBe(200)
+      expect(body).toEqual({
+        ok: true,
+        measure: {
+          name: '交付周期',
+          definition: '交付闭环 / 交付周期：≤24',
+          unit: 'h',
+          operator: 'lte',
+          baseline: null,
+          target: 24,
+          sourceRef: 'bpa://L3-02-01-01/kpis/%E4%BA%A4%E4%BB%98%E5%91%A8%E6%9C%9F?version=42',
+        },
+      })
+      // measureId 由 Outcome 表单在人工确认后分配，草稿不预先占用
+      expect((body.measure as Record<string, unknown>).measureId).toBeUndefined()
+    } finally { close() }
+  })
+
+  it('kpiId 缺失或 trim 后为空：400 invalid_input', async () => {
+    seedKpiArch()
+    const { port, close } = await listen()
+    try {
+      const missing = await req(port, 'GET', '/api/bpa/admission/L3-02-01-01/kpi-draft')
+      expect(missing.status).toBe(400)
+      expect(missing.body.code).toBe('invalid_input')
+      const blank = await req(port, 'GET', '/api/bpa/admission/L3-02-01-01/kpi-draft?kpiId=%20%20')
+      expect(blank.status).toBe(400)
+      expect(blank.body.code).toBe('invalid_input')
+    } finally { close() }
+  })
+
+  it('架构坏档：503 bpa_store_unavailable（不混同节点不存在）', async () => {
+    writeFileSync(process.env.BPA_STORE!, '{ broken json', 'utf8')
+    const { port, close } = await listen()
+    try {
+      const { status, body } = await req(port, 'GET',
+        `/api/bpa/admission/L3-02-01-01/kpi-draft?kpiId=${encodeURIComponent('交付周期')}`)
+      expect(status).toBe(503)
+      expect(body.code).toBe('bpa_store_unavailable')
+    } finally { close() }
+  })
+
+  it('节点不存在 404 not_found；KPI 不存在 404 kpi_not_found（两者分开）', async () => {
+    seedKpiArch()
+    const { port, close } = await listen()
+    try {
+      const noNode = await req(port, 'GET', `/api/bpa/admission/L3-99-99-99/kpi-draft?kpiId=${encodeURIComponent('交付周期')}`)
+      expect(noNode.status).toBe(404)
+      expect(noNode.body.code).toBe('not_found')
+      const noKpi = await req(port, 'GET', `/api/bpa/admission/L3-02-01-01/kpi-draft?kpiId=${encodeURIComponent('不存在')}`)
+      expect(noKpi.status).toBe(404)
+      expect(noKpi.body.code).toBe('kpi_not_found')
+    } finally { close() }
+  })
+
+  it('同名 KPI：409 kpi_ambiguous，不取第一条', async () => {
+    seedKpiArch()
+    const { port, close } = await listen()
+    try {
+      const { status, body } = await req(port, 'GET',
+        `/api/bpa/admission/L3-02-05-01/kpi-draft?kpiId=${encodeURIComponent('交付周期')}`)
+      expect(status).toBe(409)
+      expect(body.code).toBe('kpi_ambiguous')
+    } finally { close() }
+  })
+
+  it('目标不可机读/缺单位/单位冲突：422 invalid_measure_target，problems 带纯函数原因', async () => {
+    seedKpiArch()
+    const { port, close } = await listen()
+    try {
+      const fuzzy = await req(port, 'GET', `/api/bpa/admission/L3-02-02-01/kpi-draft?kpiId=${encodeURIComponent('响应速度')}`)
+      expect(fuzzy.status).toBe(422)
+      expect(fuzzy.body.code).toBe('invalid_measure_target')
+      expect(fuzzy.body.problems).toEqual(['目标须为比较符＋数值＋可选单位，其他文本请人工建模'])
+      const noUnit = await req(port, 'GET', `/api/bpa/admission/L3-02-03-01/kpi-draft?kpiId=${encodeURIComponent('交付周期')}`)
+      expect(noUnit.status).toBe(422)
+      expect(noUnit.body.code).toBe('invalid_measure_target')
+      expect(noUnit.body.problems).toEqual(['KPI 未登记单位，不能猜测'])
+      const mismatch = await req(port, 'GET', `/api/bpa/admission/L3-02-04-01/kpi-draft?kpiId=${encodeURIComponent('交付周期')}`)
+      expect(mismatch.status).toBe(422)
+      expect(mismatch.body.code).toBe('invalid_measure_target')
+      expect((mismatch.body.problems as string[]).join()).toContain('不一致')
+    } finally { close() }
+  })
+
+  it('非 L3 节点：422 not_scenario（与准入面板只列 L3 一致）', async () => {
+    seedKpiArch()
+    const { port, close } = await listen()
+    try {
+      const { status, body } = await req(port, 'GET',
+        `/api/bpa/admission/L2-01/kpi-draft?kpiId=${encodeURIComponent('一次通过率')}`)
+      expect(status).toBe(422)
+      expect(body.code).toBe('not_scenario')
     } finally { close() }
   })
 })

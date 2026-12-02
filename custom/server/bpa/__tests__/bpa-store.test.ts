@@ -4,10 +4,10 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
-  readArchitecture, writeArchitecture, upsertNode, deleteNodeCascade,
+  readArchitecture, readArchitectureDetail, writeArchitecture, upsertNode, deleteNodeCascade,
   isValidNodeId, BpaUpsertError, appendMaturity, readMaturityHistory, pemmOverall, pemmProgress,
 } from '../bpa-store'
-import { PEMM_FACTORS, type BpaNode, type PemmFactorKey } from '../bpa-types'
+import { BPA_DEFAULT_CONFIG, PEMM_FACTORS, type BpaNode, type PemmFactorKey } from '../bpa-types'
 
 let dir: string
 const archFile = () => join(dir, 'arch.json')
@@ -39,6 +39,40 @@ describe('bpa-store', () => {
   it('fail-soft：文件损坏 → 空架构（不抛）', () => {
     writeFileSync(archFile(), '{broken json', 'utf8')
     expect(readArchitecture().nodes).toEqual([])
+  })
+
+  it('读取可用性：缺文件/坏 JSON/非法 nodes 返回 available:false 与稳定问题码，旧 readArchitecture 仍按空架构兼容', () => {
+    expect(readArchitectureDetail()).toEqual({ available: false, problem: 'BPA 架构文件不存在' })
+    expect(readArchitecture().nodes).toEqual([])
+
+    writeFileSync(archFile(), '{broken json', 'utf8')
+    expect(readArchitectureDetail()).toEqual({
+      available: false,
+      problem: 'BPA 架构文件解析失败（不是合法 JSON 或 nodes 不是数组）',
+    })
+    expect(readArchitecture().nodes).toEqual([])
+
+    writeFileSync(archFile(), JSON.stringify({ nodes: 'not-an-array' }), 'utf8')
+    expect(readArchitectureDetail()).toEqual({
+      available: false,
+      problem: 'BPA 架构文件解析失败（不是合法 JSON 或 nodes 不是数组）',
+    })
+    expect(readArchitecture().nodes).toEqual([])
+  })
+
+  it('读取可用性：合法文件返回架构，与 writeArchitecture 落盘同构', () => {
+    const saved = writeArchitecture(
+      [n({ id: 'L1-01', level: 1, parentId: null, section: 'OPERATING', owner: '甲' })],
+      { ...BPA_DEFAULT_CONFIG },
+    )
+    const read = readArchitectureDetail()
+    expect(read).toMatchObject({ available: true })
+    if (read.available) {
+      expect(read.architecture.nodes).toHaveLength(1)
+      expect(read.architecture.nodes[0]?.id).toBe('L1-01')
+      expect(read.architecture.updatedAt).toBe(saved.updatedAt)
+      expect(read.architecture.config.maxDepth).toBe(BPA_DEFAULT_CONFIG.maxDepth)
+    }
   })
 
   it('编号字典：层级与编号前缀一致性', () => {

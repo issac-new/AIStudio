@@ -9,13 +9,14 @@
  *   GET/POST /api/bpa/maturity   PEMM 成熟度：历史 / 提交自评
  *   GET  /api/bpa/admission      场景准入：四条排除规则三态判定 + 各节点最新签署结论（2026-11-28）
  *   POST /api/bpa/admission/:nodeId/sign  签署「可进入试点/暂缓」（登录身份；pilot 须四条全清）
+ *   GET  /api/bpa/admission/:nodeId/kpi-draft  单条 KPI 转 Outcome 度量草稿（只读，人工确认后落 Outcome）
  */
 import Router from '@koa/router'
 import type { Context } from 'koa'
 import type { BpaConfig, BpaFramework, BpaNode, PemmAssessment, PemmFactorKey } from './bpa-types'
 import { BPA_FRAMEWORK_SECTIONS, BPA_DEFAULT_CONFIG, PEMM_FACTORS } from './bpa-types'
 import {
-  architectureFile, readArchitecture, writeArchitecture, upsertNode, deleteNodeCascade,
+  architectureFile, readArchitecture, readArchitectureDetail, writeArchitecture, upsertNode, deleteNodeCascade,
   BpaUpsertError, readMaturityHistory, appendMaturity, pemmOverall,
 } from './bpa-store'
 import { validateArchitecture } from './bpa-validate'
@@ -26,7 +27,9 @@ import { readAudit, recordAudit, reviewDue } from './bpa-audit'
 import { exportArchitectureMarkdown } from './bpa-export'
 import { readTaskLinks, upsertTaskLink, removeTaskLink, groupByProcess } from './bpa-task-link'
 import { assessAdmission, ADMISSION_RULES } from './bpa-admission'
-import { appendAdmissionRecord, readAdmissionRecords, type BpaAdmissionRecord } from './bpa-admission-store'
+import { appendAdmissionRecord, readAdmissionStore, type BpaAdmissionRecord } from './bpa-admission-store'
+import { deriveAdmissionSignatureState } from './bpa-admission-status'
+import { buildKpiMeasureDraft } from './bpa-kpi-draft'
 import { listPeople } from '../agentidentity/people'
 import { requireAuthenticatedActor } from '../approval-inbox/human-gate'
 import { ok, fail, bodyOf } from '../lib/http'
@@ -227,21 +230,40 @@ router.post('/maturity', async (ctx: Context) => {
 // —— 场景准入（B1/B2，2026-11-28）：四条排除规则三态判定 + 人签署的可进试点/暂缓 ——
 // 只披露不设门（2026-11-01「机制扩展停止」）：结果合同创建不被这里阻断，缺口在这里可见。
 router.get('/admission', async (ctx: Context) => {
-  const arch = readArchitecture()
+  const archRead = readArchitectureDetail()
+  const storeRead = readAdmissionStore()
   const activePeople = activePeopleOrNull()
-  // 每节点取最新签署记录：一次读账折叠成 Map（不逐节点重读文件）
+  // 每节点取最新签署记录：一次读账折叠成 Map（不逐节点重读文件）；坏档时没有「最新」
   const latestByNode = new Map<string, BpaAdmissionRecord>()
-  for (const r of readAdmissionRecords()) {
-    const cur = latestByNode.get(r.nodeId)
-    if (!cur || r.signedAt >= cur.signedAt) latestByNode.set(r.nodeId, r)
+  if (storeRead.available) {
+    for (const r of storeRead.records) {
+      const cur = latestByNode.get(r.nodeId)
+      if (!cur || r.signedAt >= cur.signedAt) latestByNode.set(r.nodeId, r)
+    }
   }
+  // 架构读不到就没有可评估的节点；人员名单读不到则最新签署不得判为有效（规则含无法判定）
+  const nodes = archRead.available ? archRead.architecture.nodes : []
+  const sourcesAvailable = archRead.available && storeRead.available && activePeople !== null
   ok(ctx, {
     rules: ADMISSION_RULES,
     peopleAvailable: activePeople !== null,
-    nodes: arch.nodes.map((n) => ({
-      ...assessAdmission(n, { activePeople }),
-      latest: latestByNode.get(n.id) ?? null,
-    })),
+    architectureAvailable: archRead.available,
+    storeAvailable: storeRead.available,
+    // 可用时不带原因字段；不可用时把读取器给出的原因原样披露（缺文件≠坏档）
+    ...(archRead.available ? {} : { architectureProblem: archRead.problem }),
+    ...(storeRead.available ? {} : { storeProblem: storeRead.problem }),
+    nodes: nodes.map((n) => {
+      const current = assessAdmission(n, { activePeople })
+      const latest = latestByNode.get(n.id) ?? null
+      // 展示用 0 只表示存量节点缺版本；状态判定传 null，避免把 0 当有效版本
+      const nodeUpdatedAt = typeof n.updatedAt === 'number' && n.updatedAt > 0 ? n.updatedAt : null
+      return {
+        ...current,
+        latest,
+        nodeUpdatedAt: typeof n.updatedAt === 'number' ? n.updatedAt : 0,
+        signatureState: deriveAdmissionSignatureState({ current, latest, nodeUpdatedAt, sourcesAvailable }),
+      }
+    }),
     checkedAt: Date.now(),
   })
 })
@@ -277,8 +299,13 @@ router.post('/admission/:nodeId/sign', async (ctx: Context) => {
       : `签署人 ${actor.username} 不是在岗自然人（准入结论须由在岗自然人签署）`, { code: 'signer_not_active' })
     return
   }
-  const arch = readArchitecture()
-  const node = arch.nodes.find((n) => n.id === ctx.params.nodeId)
+  // 架构源不可用与节点不存在必须分开：坏档时 404 会误导操作者重建数据
+  const archRead = readArchitectureDetail()
+  if (!archRead.available) {
+    fail(ctx, 503, `架构存储不可用，无法确认节点 ${ctx.params.nodeId}：${archRead.problem}`, { code: 'bpa_store_unavailable' })
+    return
+  }
+  const node = archRead.architecture.nodes.find((n) => n.id === ctx.params.nodeId)
   if (!node) {
     fail(ctx, 404, `节点 ${ctx.params.nodeId} 不存在`, { code: 'not_found' })
     return
@@ -291,16 +318,56 @@ router.post('/admission/:nodeId/sign', async (ctx: Context) => {
     })
     return
   }
-  const record = appendAdmissionRecord({
-    nodeId: node.id,
-    nodeName: node.name,
-    conclusion,
-    reason,
-    rulesSnapshot: assessment.rules,
-    pendingItems: assessment.pendingItems,
-    signedBy: actor.username,
-  })
+  let record: BpaAdmissionRecord
+  try {
+    record = appendAdmissionRecord({
+      nodeId: node.id,
+      nodeName: node.name,
+      conclusion,
+      reason,
+      rulesSnapshot: assessment.rules,
+      pendingItems: assessment.pendingItems,
+      signedBy: actor.username,
+      nodeUpdatedAt: node.updatedAt,
+    })
+  } catch (e) {
+    fail(ctx, 500, e instanceof Error ? e.message : String(e), { code: 'admission_store_unavailable' })
+    return
+  }
   ok(ctx, { record, assessment })
+})
+
+// —— KPI → 合同度量草稿（2026-12-02 批一）：只读 BPA 正本，不写 Outcome、不改 BPA ——
+router.get('/admission/:nodeId/kpi-draft', async (ctx: Context) => {
+  const kpiId = typeof ctx.query.kpiId === 'string' ? ctx.query.kpiId.trim() : ''
+  if (!kpiId) {
+    fail(ctx, 400, 'kpiId 必填（KPI 名称）', { code: 'invalid_input', problems: ['kpiId 缺失或为空'] })
+    return
+  }
+  // 源不可用与节点不存在必须分开：坏档时 404 会误导操作者重建数据（同签署面口径）
+  const archRead = readArchitectureDetail()
+  if (!archRead.available) {
+    fail(ctx, 503, `架构存储不可用，无法读取节点 ${ctx.params.nodeId}：${archRead.problem}`, { code: 'bpa_store_unavailable' })
+    return
+  }
+  const node = archRead.architecture.nodes.find((n) => n.id === ctx.params.nodeId)
+  if (!node) {
+    fail(ctx, 404, `节点 ${ctx.params.nodeId} 不存在`, { code: 'not_found' })
+    return
+  }
+  // 与准入面板只列 L3 一致：度量草稿只服务 L3 场景主体
+  if (node.level !== 3) {
+    fail(ctx, 422, `节点 ${node.id} 不是 L3 场景节点，不能转度量草稿`, { code: 'not_scenario', problems: ['只有 L3 场景节点支持度量草稿'] })
+    return
+  }
+  const draft = buildKpiMeasureDraft(node, kpiId)
+  if (!draft.ok) {
+    const status = draft.code === 'kpi_not_found' ? 404 : draft.code === 'kpi_ambiguous' ? 409 : 422
+    const code = draft.code === 'kpi_not_found' || draft.code === 'kpi_ambiguous' ? draft.code : 'invalid_measure_target'
+    fail(ctx, status, draft.problem, { code, problems: [draft.problem] })
+    return
+  }
+  ok(ctx, { measure: draft.measure })
 })
 
 export default router

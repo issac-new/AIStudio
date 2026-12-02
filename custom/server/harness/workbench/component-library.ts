@@ -76,20 +76,43 @@ function sanitize(raw: unknown): ComponentLibrary {
   return { version: 1, entries: Array.isArray(obj.entries) ? (obj.entries as ComponentEntry[]) : [] }
 }
 
-/** 读库：坏档改名隔离（`.corrupt-<ts>`），按空库继续，不静默覆写。 */
-export function readLibrary(): ComponentLibrary {
+/**
+ * 读库并保留可读性：文件缺席=合法空库（全新安装）；解析/结构坏档沿用改名隔离
+ * （`.corrupt-<ts>`）后报不可用，不静默覆写。消费方据此区分「库空」与「库读不出」——
+ * 两者不都能显示成零条数据。
+ */
+export function readLibraryDetail():
+  | { available: true; entries: ComponentEntry[] }
+  | { available: false; problem: string } {
   const file = libraryFile()
-  if (!existsSync(file)) return emptyLibrary()
+  if (!existsSync(file)) return { available: true, entries: [] }
   try {
-    return sanitize(JSON.parse(readFileSync(file, 'utf8')))
-  } catch {
+    const raw: unknown = JSON.parse(readFileSync(file, 'utf8'))
+    if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+      throw new Error('组件库结构无效：顶层不是对象')
+    }
+    const entries = (raw as { entries?: unknown }).entries
+    if (entries !== undefined && !Array.isArray(entries)) {
+      throw new Error('组件库结构无效：entries 不是数组')
+    }
+    return { available: true, entries: sanitize(raw).entries }
+  } catch (error) {
     try {
       renameSync(file, `${file}.corrupt-${Date.now()}`)
     } catch {
       /* 隔离失败也不覆写 */
     }
-    return emptyLibrary()
+    return {
+      available: false,
+      problem: `组件库读取失败：${error instanceof Error ? error.message : String(error)}`,
+    }
   }
+}
+
+/** 读库：坏档改名隔离（`.corrupt-<ts>`），按空库继续，不静默覆写。 */
+export function readLibrary(): ComponentLibrary {
+  const detail = readLibraryDetail()
+  return { version: 1, entries: detail.available ? detail.entries : [] }
 }
 
 function writeLibrary(lib: ComponentLibrary): void {
