@@ -6,6 +6,46 @@
 
 ---
 
+## gap-20261202-design-doc-sync：1129-1202 窗口复盘与口径刷新（正文）
+
+> 收口轮：2026-12-02（晚）。窗口 = 上次收口点 `gap-20261128-design-doc-sync`（1121-1128）之后至本日。改前快照 `hermes-complete-design-doc.md.stale-pre-20261202-sync-1859`（498,140 字节）随卷。变更源三层：git 15 提交（11-28~12-02，`git -C ~/lab/AIStudio log --since=2026-11-28 --oneline -- team/`）＋看板 done 卡（deliverable 落 research 目录）＋research 正本。
+
+### 底座与规模
+
+- 底座三件套：swarm-yuan v2.103.0→**v2.104.0**（2026-11-29 R151：运行时注册表 22 行同批刷新，`skills/swarm-yuan/docs/research/R151-runtime-refresh.md`；版本与口径真值源＝分发副本 CHANGELOG/`assets/facts.conf`）；hermes agent **v0.23.5 维持**（载体链 v0.23.5-team.2 补丁 822-826，11-29 发版轮）；SwarmStudio 上游 v0.8.30→**v0.8.32**（2026-11-29 台账点名刷新批：f57b784f7，13 提交/62 文件 +1070/−569，4 枚补丁上下文重锚 0 退役，clean+inject 519/519 重放零失败幂等二连，入库树对象标识＝上游 tag 树 ce75cce3d；spec `2026-11-29-tech-ledger-latest-compat`）；zcode 4.0.0 @a4b44451 持平。
+- 规模计数（12-02 复测，命令见设计文档 §2.0）：skill 921→**925**（新生 5：aboutsecurity-arsenal、exposure-priority-engine、article-methodology-fusion-orch、macos-launchd-resident-service-ops-orch、llm-wiki；apple 类目 apple-notes/apple-reminders 出库消长）；治理规则 99→**101**（`permission-semantics.md`、`defensive-patterns.md`，11-29 pi-harness 收口件）；bin 83 维持；全磁盘 SOUL 53 维持（在册 27＋域外 22＋临时 4）；编制 27 agent/26 worker 维持（11-26 后零新 profile）。
+
+### 新增机制节 §4.49–§4.53
+
+1. §4.49 派单生命周期守门与重派幂等（tujie 微信融合 G1/G2/G3）：`agent-lifecycle.yaml` v1.0 四态状态机＋states 台账＋`capability-graph.yaml` 数据面＋`shared/bin/agent-lifecycle-check.py` 派单机械校验（rc=2 禁派）；`action-risk.md` §1.0b 重派幂等三档；`output-contract.md` §1.7 Episode 证据扩展键（可选 `evidence` 键，`verify_replay` 只录实际复跑禁补写）。报告载 G2 落点笔误（02-org），实测在 03-evolution-memory，以实测为准。
+2. §4.50 经验入库门禁（agent-teams 四文融合，t_1692b139）：`learning-lifecycle.md` v1.0→v1.1（§七 E1-E6 六关判定＋去重四档权威顺序：SOUL/共享规则＞skill＞设计文档＞research 报告＞hindsight/memory）；34 项裁决（吸收 2／收缩吸收 2／等效印证 26／显式不吸收 4）；fleet 自评 L2-L3；a2 信通院 210 条细则标准未发布禁引（2026-12-15 后回源）；「72% 缺领域知识」勘误为直推口径 43%（656/1518）。
+3. §4.51 暴露面优先范式（vm-ai-paradigm 融合，t_95802ee1）：新技能 exposure-priority-engine v1.0.0（EL=P×Impact×Exposure×(1−CC)＋EPSS/KEV＋P0-P3＋可达性漏斗 L1-L4）；patch-diff-exploit 1.1.0（FLAWED 三判）；agentic-soc-defense 1.2.3（AI 威胁两行）；ai-vuln-mgmt-benchmarks＋INDEX 22→23；skill_routing 47→48；run_regression.py 52/52。
+4. §4.52 安全资产索引与配置中心观察：aboutsecurity-arsenal（5 文件＋as-search.py＋6 profile symlink，routing #47，resolver 0.8）；nacos 3.3.1 Docker 实测全链打通但不引入（管理粒度低于 profiles.yaml＋owner-registry＋capability-ontology），登记技术雷达观察项，三机制挂账待吸收判卡。
+5. §4.53 权限语义与防御判例（pi-harness 收口件，11-29）：`permission-semantics.md` 三律（有效权限＝身份并集−全域扣减；显式扣减全域生效；对象级一票否决）；`defensive-patterns.md` 判例一「会话恢复不得提权」。
+
+### 订正与运行态注
+
+- decision-tiers.yaml v1.1→v1.2（2026-11-29 理由冲突消解节：OpenExecutive M4′ 混合理由禁同叠＋消解原则；提案卡 t_24608696；工作区改动本轮补提交）。
+- §4.40 三订正：DeepInfer 显式不吸收第 3 条撤销（11-29 d7b407089：M1-M5 补进归档区副本 `skills-archive/aiteam-architecture/deepseek-production-inference/` v1.1.0）；Ghidra 12.2 待裁决→已了结（11-07 台账批注 wrapper 已绑）；补 11-29 点名刷新批注口径（基线三树/CyberStrikeAI 不可达/勘误三条）。
+- §4.10 运行态注（2026-12-02）：夜间 Loop 用户裁决停止→同日反转恢复 v4.2（launchd enabled、看门狗 922320a901e3 active、白名单回挂），剩一步用户侧 `launchctl bootstrap`（守卫 #30719 禁 agent 代跑）。
+- §4.35 运行态复核（2026-12-02）：决策服务 LaunchAgent 在位未加载（`launchctl print` 报 not found），`clef-decisions.jsonl` 末条 2026-10-17——停摆态；非热路径依赖（主 LLM 兜底在），恢复入口用户侧。
+- 附录 A 术语＋5 行；附录 B 索引行 `gap-20261202-design-doc-sync`。
+
+### 挂账（未闭环项）
+
+1. nacos 三机制（资源注册审核流／托管块原子替换／单需求发现预算≤3）待吸收判卡。
+2. vm 融合残余五数字（TTE 23.5d／CMS KEV 1/3／VulnCheck 1%／Glasswing／GPT-4 87%）未回源，引用前先回源。
+3. a2 信通院 210 条细则 2026-12-15 发布后回源补判。
+4. 夜间 Loop 用户侧 `launchctl bootstrap` 一步未执行。
+5. CyberStrikeAI 上游仓不可达（四接口 404），增量跟进暂停待上游恢复。
+6. 仓内镜像 team/skills 854 vs live 925 落后 71（11-29 后融合未镜像），下轮 aistudio-incremental-sync 补。
+
+### 补记：gap-20261128 正文未落卷核实
+
+本轮插卷首前核实：本卷全文无「gap-20261128」字样——11-28 收口轮只落了设计文档附录 B 索引行与改前快照，未按拆卷纪律把 gap 正文插卷。正文内容以附录 B `gap-20261128-design-doc-sync` 索引行（订正 32 处明细）＋快照 `stale-pre-stale-values-20261128-1112`＋git 提交 374b505b5 为线索可完整恢复；按「只增不改」纪律，本轮不以补写方式追认旧条目，留此补记说明原委，后续收口轮严格执行插卷步骤。
+
+---
+
 ## gap-20261120-design-doc-sync：1103-1120 窗口复盘 → 设计文档口径刷新（编制 30→27 + 六融合节）
 
 - **来源**：用户令「依据近期调研及更新等，更新整体设计文档」。窗口起点 = 上次同步 `gap-20261102-design-doc-sync`（正文尾批 commit 9b09fe4c5，11-02）。方法 = design-doc-sync-audit 五件套 + 6 路 digest 子代理全文消化（微信簇/1117 簇/hack 簇/知识栈簇/公文簇/科学技能簇，18 分钟并行回执）。
