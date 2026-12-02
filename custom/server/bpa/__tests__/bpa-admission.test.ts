@@ -248,4 +248,21 @@ describe('签署状态判定（BPA 路由与 Outcome 投影共用的单一函数
       current: { derived: 'blocked' } as AdmissionAssessment, latest: signedPilot, nodeUpdatedAt: 200, sourcesAvailable: true,
     })).toBe('stale')
   })
+
+  it('节点版本比较独立生效：合同版本检查不触发时，节点版本落后仍判 stale', () => {
+    // 合同定义版本与签署版本一致（200）、当前节点已到 201：合同版本检查同样返回 stale，
+    // 单凭这一条无法证明节点版本比较在起作用（诊断见 task-9-report F1）。
+    expect(deriveAdmissionSignatureState({
+      current, latest: signedPilot, nodeUpdatedAt: 201, contractDefinitionVersion: '200', sourcesAvailable: true,
+    })).toBe('stale')
+    // 合同定义版本与当前节点一致（201）时合同版本检查通过，只有节点版本比较能判 stale；
+    // 删除该比较会误判 valid，本断言锁定比较独立存在。
+    expect(deriveAdmissionSignatureState({
+      current, latest: signedPilot, nodeUpdatedAt: 201, contractDefinitionVersion: '201', sourcesAvailable: true,
+    })).toBe('stale')
+    // 旧合同未携带定义版本时同理：节点版本落后是唯一判定依据。
+    expect(deriveAdmissionSignatureState({
+      current, latest: signedPilot, nodeUpdatedAt: 201, sourcesAvailable: true,
+    })).toBe('stale')
+  })
 })
