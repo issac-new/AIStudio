@@ -4,6 +4,8 @@
 // 新验证器 = 注册一个 entry，REST /verifiers 自动透出；零代码分发的面留给
 // 后续装配层（当前进程内注册，先让「能力可枚举」成立）。
 
+import type { RequiredEvidenceKind } from '../delivery-contract/delivery-contract'
+
 export interface VerifierProbe {
   installed: boolean
   detail: string
@@ -13,8 +15,8 @@ export interface VerifierProbe {
 export interface VerifierEntry {
   /** 稳定 id（REST 引用键；kebab-case） */
   id: string
-  /** 证据种类（delivery-contract 的 kind 口径；当前仅 runtime-proof） */
-  kind: 'runtime-proof'
+  /** 证据种类（单一事实源=delivery-contract 的 RequiredEvidenceKind） */
+  kind: RequiredEvidenceKind
   title: string
   /** 在位性探针（纯只读，如实报告） */
   probe: () => VerifierProbe

@@ -1,5 +1,9 @@
 // overlay/custom/client/loop/__tests__/verifier.test.ts
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { Verifier } from '../../../server/loop/engine/verifier'
 import { isJudgeFailed } from '../types'
 import type { TaskContract, LoopInstance, VerificationRecord } from '../types'
@@ -266,5 +270,97 @@ describe('isJudgeFailed (old-data compat: missing status reads as skipped)', () 
   it('old records without status: fall back to the legacy passed boolean', () => {
     expect(isJudgeFailed({ passed: false })).toBe(true)
     expect(isJudgeFailed({ passed: true })).toBe(false)
+  })
+})
+
+// ── 运行证据闭环（2026-12-02）：合同显式 enforce 才核验 ─────────────────────
+
+describe('runtime evidence gate', () => {
+  const bases: string[] = []
+  const prevLoopDir = process.env.HERMES_LOOP_DIR
+
+  function git(cwd: string, args: string[]): void {
+    execFileSync('git', args, { cwd, stdio: 'pipe' })
+  }
+
+  /** 建一个带 main 基线、一次 web 变更、可选证据记录的 loop worktree。 */
+  function setupWorktree(opts: { evidence: boolean }): string {
+    const base = mkdtempSync(join(tmpdir(), 'loop-rtevidence-'))
+    bases.push(base)
+    process.env.HERMES_LOOP_DIR = base
+    const wt = join(base, 'worktrees', 'wt1')
+    mkdirSync(wt, { recursive: true })
+    git(wt, ['init', '-b', 'main'])
+    git(wt, ['config', 'user.email', 'test@example.com'])
+    git(wt, ['config', 'user.name', 'test'])
+    writeFileSync(join(wt, 'README.md'), 'base\n', 'utf-8')
+    git(wt, ['add', '.'])
+    git(wt, ['commit', '-m', 'base'])
+    // 模拟真实 loop：main 停在基线，任务在独立分支上提交（merge-base main HEAD 才是变更基线）。
+    git(wt, ['checkout', '-b', 'work'])
+    writeFileSync(join(wt, 'index.html'), '<html><body>hello</body></html>\n', 'utf-8')
+    git(wt, ['add', '.'])
+    git(wt, ['commit', '-m', 'web change'])
+    if (opts.evidence) {
+      mkdirSync(join(wt, 'docs', 'evidence'), { recursive: true })
+      writeFileSync(
+        join(wt, 'docs', 'evidence', 'walkthrough.json'),
+        JSON.stringify({ kind: 'browser-walkthrough', launchOk: true, checkedAt: new Date().toISOString() }),
+        'utf-8',
+      )
+    }
+    return wt
+  }
+
+  function evidenceIntent(enforce: boolean): TaskContract['verificationIntent'] {
+    return {
+      programmatic: [{ command: 'node -e "process.exit(0)"', expectedExitCode: 0, timeout: 5000 }],
+      judge: null,
+      human: null,
+      runtimeEvidence: { enforce },
+    }
+  }
+
+  afterEach(() => {
+    for (const base of bases.splice(0)) rmSync(base, { recursive: true, force: true })
+    if (prevLoopDir === undefined) delete process.env.HERMES_LOOP_DIR
+    else process.env.HERMES_LOOP_DIR = prevLoopDir
+  })
+
+  it('启用+证据在档：runtimeEvidence ok，整体通过', async () => {
+    setupWorktree({ evidence: true })
+    const contract = makeContract({ worktreeId: 'wt1', verificationIntent: evidenceIntent(true) })
+    const record = await new Verifier().verify(contract, makeLoop('L1'))
+    expect(record.results.runtimeEvidence?.ok).toBe(true)
+    expect(record.results.runtimeEvidence?.types).toContain('web-frontend')
+    expect(record.results.runtimeEvidence?.presentKinds).toContain('browser-walkthrough')
+    expect(record.overall).toBe('passed')
+  })
+
+  it('启用+缺证据：failed + runtime_evidence_missing + repair', async () => {
+    setupWorktree({ evidence: false })
+    const contract = makeContract({ worktreeId: 'wt1', verificationIntent: evidenceIntent(true) })
+    const record = await new Verifier().verify(contract, makeLoop('L1'))
+    expect(record.overall).toBe('failed')
+    expect(record.blocker?.code).toBe('runtime_evidence_missing')
+    expect(record.blocker?.action).toBe('repair')
+    expect(record.results.runtimeEvidence?.missingKinds).toContain('browser-walkthrough')
+  })
+
+  it('未声明 enforce：不检查，存量行为不变', async () => {
+    setupWorktree({ evidence: false })
+    const intent = evidenceIntent(false)
+    const contract = makeContract({ worktreeId: 'wt1', verificationIntent: intent })
+    const record = await new Verifier().verify(contract, makeLoop('L1'))
+    expect(record.results.runtimeEvidence).toBeNull()
+    expect(record.overall).toBe('passed')
+  })
+
+  it('启用但无 worktree：runtime_evidence_unavailable + escalate', async () => {
+    const contract = makeContract({ worktreeId: null, verificationIntent: evidenceIntent(true) })
+    const record = await new Verifier().verify(contract, makeLoop('L1'))
+    expect(record.overall).toBe('failed')
+    expect(record.blocker?.code).toBe('runtime_evidence_unavailable')
+    expect(record.blocker?.action).toBe('escalate')
   })
 })

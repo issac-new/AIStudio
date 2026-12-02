@@ -20,6 +20,7 @@ function fakeToolsDir(withCli: boolean): string {
 }
 
 const GOOD_RECORD = {
+  kind: 'devtools-proof',
   tool: 'wechat-devtools',
   projectPath: '/x/wechat',
   appid: null,
@@ -65,16 +66,20 @@ describe('runtime-verify：目标运行时验证能力（真工具演示轮根�
 // ── 长会话治理 B5：注册表 ────────────────────────────────────────────────────
 
 describe('verifier registry (B5)', () => {
-  it('miniprogram is registered and enumerable via describeVerifiers', async () => {
+  it('三个生产者登记可枚举，kind 全在交付契约词表内', async () => {
     // runtime-verify 模块加载即完成登记（副作用 import）
     await import('../runtime-verify')
     const { describeVerifiers, getVerifier } = await import('../verifier-registry')
+    const { DELIVERY_EVIDENCE_KINDS } = await import('../../delivery-contract/delivery-contract')
     const list = describeVerifiers()
-    const mp = list.find((v) => v.id === 'miniprogram-wechat')
-    expect(mp).toBeDefined()
-    expect(mp!.kind).toBe('runtime-proof')
-    expect(typeof mp!.probe.installed).toBe('boolean')
-    expect(typeof mp!.probe.detail).toBe('string')
-    expect(typeof getVerifier('miniprogram-wechat')!.verify).toBe('function')
+    for (const id of ['miniprogram-wechat', 'browser-walkthrough', 'service-smoke']) {
+      const entry = list.find((v) => v.id === id)
+      expect(entry, `${id} 未登记`).toBeDefined()
+      expect((DELIVERY_EVIDENCE_KINDS as readonly string[]).includes(entry!.kind)).toBe(true)
+      expect(typeof entry!.probe.installed).toBe('boolean')
+      expect(typeof entry!.probe.detail).toBe('string')
+      expect(typeof getVerifier(id)!.verify).toBe('function')
+    }
+    expect(list.find((v) => v.id === 'miniprogram-wechat')!.kind).toBe('devtools-proof')
   })
 })

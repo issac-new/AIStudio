@@ -31,6 +31,8 @@ Koa 服务端扩展层。每个域一个目录，`*-controller.ts` 挂 REST，�
 | `approval-rules/` | 审批规则与决策（candidates/evaluate/decide/rules；patch 402 挂载） |
 | `approval-inbox/` | 审批收件箱与历史（pending 聚合/就地裁决/history；patch 488 挂载） |
 | `eval/` | 评测集、回放判定、发布门 |
+| `delivery-contract/` | 交付六型×每型运行证据要求的单一事实源；证据种类词表与 `docs/evidence/` 目录核验（2026-12-02 运行证据闭环） |
+| `runtime-verify/` | 运行证据生产者注册表：小程序真开发者工具、浏览器走查（Playwright）、服务冒烟（spawn+健康检查）；`/api/hermes/runtime-verify/*` |
 | `govbus/` | 治理事件总线（append-only JSONL） |
 | `evidence/` | 任务证据台账（hash 链防篡改） |
 | `trust/` | 长程任务可信执行（主张三态审计/完成态双准入/工作区完整性栅栏/原子断点，fail-closed） |

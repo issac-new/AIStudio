@@ -156,10 +156,22 @@ export interface HumanCheck {
   approvers: string[]
 }
 
+export interface RuntimeEvidenceCheck {
+  /** 只有显式 true 才检查；未声明/ false 时完全跳过（存量循环行为不变）。 */
+  enforce: boolean
+  /** 证据目录，worktree 相对路径；默认 docs/evidence。 */
+  evidenceDir?: string
+  /** 证据有效期，默认 168h（与 qgate 运行证据门一致）。 */
+  maxAgeHours?: number
+}
+
 export interface VerificationSpec {
   programmatic: ProgrammaticCheck[]
   judge: JudgeCheck | null
   human: HumanCheck | null
+  /** 交付形态运行证据核验（2026-12-02 运行证据闭环批）：合同显式开启后，
+   *  按变更文件判定交付形态，要求 docs/evidence/ 下有对应 kind 的新鲜证据。 */
+  runtimeEvidence?: RuntimeEvidenceCheck
 }
 
 export interface ResultTemplate {
@@ -202,6 +214,7 @@ export type VerificationBlockerCode =
   | 'judge_unavailable' | 'human_approval_required' | 'human_gateway_unavailable'
   | 'programmatic_failed' | 'judge_failed' | 'human_rejected'
   | 'required_files_missing' | 'push_failed'
+  | 'runtime_evidence_missing' | 'runtime_evidence_unavailable'
 
 export interface VerificationBlocker {
   code: VerificationBlockerCode
@@ -229,6 +242,18 @@ export interface VerificationRecord {
      *  ok=false → overall 强制 failed（not-pushed/diverged/offline），repair 路由
      *  failType='push'。旧记录无此字段，读取方按 null（未启用）处理。 */
     pushEvidence?: { ok: boolean; reason: 'not-pushed' | 'diverged' | 'offline' | null; detail: string } | null
+    /** 交付形态运行证据核验（2026-12-02）：合同显式开启时才有值。
+     *  ok=false → overall 强制 failed（缺证据 repair；无法判定 escalate）。 */
+    runtimeEvidence?: {
+      ok: boolean
+      /** true=无法判定（无 worktree / git 失败），走升级而不是返工。 */
+      unavailable?: boolean
+      types: string[]
+      requiredKinds: string[]
+      presentKinds: string[]
+      missingKinds: string[]
+      detail: string
+    } | null
   }
   overall: 'passed' | 'failed' | 'pending'
   finalResponseGuard: boolean

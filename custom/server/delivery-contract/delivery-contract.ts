@@ -4,9 +4,9 @@
  * 根因回顾：run14 的场景技能（aipaydev-dev）只是实例——真正缺的是生成它的平台层没有
  * 「交付形态」概念：swarm yuan 骨架不按形态约束 DoD、QGate 无形态门、任务协议无运行
  * 证据字段，于是「单测全绿=可运行」的错觉在每个新场景复刻。本模块是**单一事实源**：
- * 交付六型清单×每型运行证据要求，被四方消费——QGate 形态门（gate-packs/delivery/
- * runtime-evidence.yaml）、看板列证据契约（column-automation requiredArtifacts）、
- * swarm yuan 生成器盖章（生成技能时按形态写入 DoD）、hermes 任务书字段（pm-planning）。
+ * 交付六型清单×每型运行证据要求。现行消费者三处：QGate 形态门（gate-packs/delivery/
+ * runtime-evidence.yaml，只覆盖小程序）、runtime-verify 的验证器登记（kind 词表）、
+ * 循环验证器的 runtimeEvidenceGate（合同显式开启时核验 docs/evidence/ 记录）。
  */
 export type DeliveryType =
   | 'backend-service'
@@ -16,9 +16,20 @@ export type DeliveryType =
   | 'library-sdk'
   | 'governance-doc'
 
+/** 证据种类词表（单一事实源：runtime-verify 的验证器登记、证据目录核验都从这里取）。 */
+export const DELIVERY_EVIDENCE_KINDS = [
+  'devtools-proof',
+  'browser-walkthrough',
+  'service-smoke',
+  'idempotent-exec',
+] as const
+
+export type RequiredEvidenceKind = (typeof DELIVERY_EVIDENCE_KINDS)[number]
+export type DeliveryEvidenceKind = RequiredEvidenceKind | 'none-required'
+
 export interface RuntimeEvidenceSpec {
   /** 证据形态（与 runtime-verify/采集器产物对应） */
-  kind: 'devtools-proof' | 'browser-walkthrough' | 'service-smoke' | 'idempotent-exec' | 'none-required'
+  kind: DeliveryEvidenceKind
   /** 证据工件 glob（docs/evidence/ 语境） */
   artifactGlob: string
   description: string
