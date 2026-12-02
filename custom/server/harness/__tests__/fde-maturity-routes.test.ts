@@ -406,18 +406,25 @@ describe('FDE 自评路由：读源不可用与身份来源', () => {
     }
   }
 
-  it('eval 账损坏：该项 availability=unavailable 照常保存（claimedLevel=null）', async () => {
+  it('eval 账损坏：该项 availability=unavailable 且带 detail=read_failed 照常保存（claimedLevel=null）', async () => {
     writeFileSync(join(root, 'eval', 'eval-store.json'), '{ 损坏的评测账', 'utf8')
     const evidence = items((key) => (key === 'scenario_value' ? ['eval:run-1'] : ['evidence:t1:e1']))
     const res = await postAssessment(validBody({ itemEvidence: evidence }))
     expect(res.status).toBe(201)
     const assessment = res.body.assessment as {
-      itemEvidence: Array<{ itemKey: string; refs: string[]; availability: string }>
+      itemEvidence: Array<{ itemKey: string; refs: string[]; availability: string; detail?: string }>
     }
+    // 不可读项带原因码；可读项不带 detail（原因码只服务不可读态）。
     expect(assessment.itemEvidence.find((entry) => entry.itemKey === 'scenario_value')).toEqual({
       itemKey: 'scenario_value',
       refs: ['eval:run-1'],
       availability: 'unavailable',
+      detail: 'read_failed',
+    })
+    expect(assessment.itemEvidence.find((entry) => entry.itemKey === 'process_design')).toEqual({
+      itemKey: 'process_design',
+      refs: ['evidence:t1:e1'],
+      availability: 'available',
     })
   })
 

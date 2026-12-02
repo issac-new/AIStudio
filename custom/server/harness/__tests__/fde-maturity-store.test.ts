@@ -213,3 +213,18 @@ describe('getFdeAssessment 幂等键单条读', () => {
     expect(getFdeAssessment('j-1')).toBeNull()
   })
 })
+
+describe('itemEvidence[].detail 原因码（可选字段）', () => {
+  it('不可读项的原因码原样往返；无 detail 的旧记录仍可读', () => {
+    const withDetail = recordOf({
+      assessmentId: 'fde-detail-1',
+      itemEvidence: [
+        { itemKey: 'scenario_value', refs: ['eval:run-1'], availability: 'unavailable', detail: 'read_failed' },
+        { itemKey: 'process_design', refs: ['task:t1'], availability: 'available' },
+      ],
+    })
+    expect(appendFdeAssessment(withDetail)).toMatchObject({ ok: true, replayed: false })
+    expect(listFdeAssessments()).toEqual([withDetail])
+    expect(getFdeAssessment('fde-detail-1')).toEqual(withDetail)
+  })
+})

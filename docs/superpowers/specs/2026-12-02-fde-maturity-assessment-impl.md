@@ -11,6 +11,7 @@
 - `custom/server/harness/harness-controller.ts` 增加三个端点：`GET /api/harness/fde-maturity`、`GET /api/harness/fde-maturity/assessments`、`POST /api/harness/fde-maturity/assessments`；门 `FDE_SELF_ASSESSMENT=1`（关闭时 404 `fde_self_assessment_disabled`）。
 - `POST` 的 `assessmentId` 为可选幂等键：出现时必须是 trim 后匹配 `^[A-Za-z0-9._-]{1,128}$` 的字符串，否则 422 `invalid_input` 并点名；合法 id 落库前统一 trim，未提供才生成。同 id 再次提交在幂等键语法通过后、结构校验与证据重算之前命中既有记录，返回 200 `replayed:true` 与原记录（不重校验、不重算、不覆盖）；append 后命中的分支保留为并发竞态兜底。
 - 201 响应不签发 `Location` 头（本批没有 GET-by-id 路由）。写入路径异常与两个 GET 的账本读取异常均回固定文案，不透传异常原文或服务器路径。
+- 自评记录 `itemEvidence[]` 元素携带可选 `detail`（原因码 `read_failed` / `unparsable`，由服务端重算产出）：不可读项记录首个原因码，可读与常规缺失项不带；读侧判别不强制该字段（兼容既有记录）。
 - 客户端新增 `custom/client/governance/api/fde-maturity.ts` 与 `FdeMaturitySection.vue`，接入治理成熟度区域。
 - 不新增数据库、补丁、门、脚本或环境开关（除既有功能门）。
 
@@ -37,6 +38,7 @@
 - 适配层：追加式写入 judgments.jsonl、读回过滤 `kind`、坏行跳过、同 assessmentId 幂等。
 - 路由：门关闭 404；未登录 401；非在岗 400；缺失证据与读源抛错分别回报（坏档按各账本 fail-soft 语义归 missing，见 D9）；L5 缺外部证据 422；成功 201 并返回服务端重算的可用性。
 - 路由（Task 3 修复回填）：畸形 `assessmentId`（非字符串、空白、超长、控制字符/中文）422 `invalid_input`；合法 id trim 后原样落库并可重放；201 无 `Location` 头；同 id 不同 body 重放 200 原记录；首次成功后证据源消失（或 eval 账损坏）再同 id 仍 200 原记录；读源抛错项 availability=`unavailable` 仍可保存；空账 latest 为 null；limit 100/101 边界按契约取值。
+- 路由（Task 3 契约缺口回填）：写坏 `eval-store.json` 后以 `claimedLevel=null` 提交，201 记录中该项 availability=`unavailable` 且 `detail='read_failed'`，可读项不带 `detail`；不可解析引用在结构校验阶段 422，不进入重算。
 - 客户端：18 项勾选与证据输入、服务端错误展示、L5 提示、无总分/徽章。
 - 隔离走查：保存一份全项证据自评并重开可见；删一条证据后该项显示缺失；L5 无外部证据被拒。
 - 合并档回归：除已登记两项环境红外全绿；独立审查与修复记录回填。

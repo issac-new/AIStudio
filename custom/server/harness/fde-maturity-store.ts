@@ -19,7 +19,13 @@ export interface FdeAssessmentRecord {
   assessmentId: string
   kind: 'fde_self_assessment'
   sourceRevision: string
-  itemEvidence: Array<{ itemKey: string; refs: string[]; availability: FdeEvidenceAvailability }>
+  itemEvidence: Array<{
+    itemKey: string
+    refs: string[]
+    availability: FdeEvidenceAvailability
+    /** 不可读原因码（read_failed / unparsable），服务端重算时产出；读判别不强制。 */
+    detail?: string
+  }>
   claimedLevel: number | null
   rationale: string
   signedBy: string

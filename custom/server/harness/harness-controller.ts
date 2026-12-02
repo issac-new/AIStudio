@@ -241,12 +241,16 @@ router.post('/fde-maturity/assessments', (ctx) => {
 
     // 服务端重算：逐项逐 ref 调读源判定，客户端自报的 availability 一律忽略。
     // 结构校验已保证 itemEvidence 覆盖 18 项各一次且 refs 均为可解析字符串。
+    // detail 只记录首个原因码（read_failed / unparsable），供前端区分不可读与缺失；
+    // available 与常规 missing 不带 detail。
     const itemEvidence = (input.itemEvidence as FdeEvidenceInput[]).map((entry) => {
-      const statuses = entry.refs.map((ref) => resolveEvidenceRef(ref).status)
+      const resolutions = entry.refs.map((ref) => resolveEvidenceRef(ref))
+      const detail = resolutions.map((r) => r.detail).find((d) => typeof d === 'string' && d)
       return {
         itemKey: entry.itemKey,
         refs: [...entry.refs],
-        availability: deriveEvidenceStatus(statuses),
+        availability: deriveEvidenceStatus(resolutions.map((r) => r.status)),
+        ...(detail ? { detail } : {}),
       }
     })
     const evidenceStatusByKey: Record<string, FdeEvidenceAvailability> = {}
