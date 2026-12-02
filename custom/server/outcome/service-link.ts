@@ -192,6 +192,16 @@ function latestRunIdOf(context: ServiceLinkProjectionContext, taskId: string): s
   }
 }
 
+/** 任务状态读取同款 fail-soft：读不到按 null（非终态）处理——不猜任务已完成。 */
+function taskStatusOf(context: ServiceLinkProjectionContext, taskId: string): string | null {
+  try {
+    const status = context?.taskStatusOf?.(taskId)
+    return typeof status === 'string' ? status : null
+  } catch {
+    return null
+  }
+}
+
 // ---------- 只读投影 ----------
 
 /**
@@ -299,16 +309,32 @@ export function projectServiceLinks(
     // 不再让历史上的旧 run 签名永久污染；无签名或最新签名属当前 run 即不 stale。
     const latestSignature = signatures.length ? signatures[signatures.length - 1] : null
     const stale = latestSignature !== null && latestSignature.runId !== currentRunId
-    const reviewed = requiredRolesOf(link.executorUnitType).every((role) =>
-      signatures.some((s) => s.role === role && s.runId === currentRunId),
-    )
+    // 当前 run 内按角色取首位签署人。post 型双签必须由不同自然人完成：同一人先后签
+    // primary 与 reviewer（责任卡换人可造成角色漂移）不构成复核。
+    const signerByRole = new Map<ServiceLinkReviewRole, string>()
+    for (const s of signatures) {
+      if (s.runId !== currentRunId) continue
+      if (!signerByRole.has(s.role)) signerByRole.set(s.role, s.personId)
+    }
+    const requiredRoles = requiredRolesOf(link.executorUnitType)
+    const signerIds = requiredRoles.map((role) => signerByRole.get(role))
+    const reviewed =
+      signerIds.every((id): id is string => typeof id === 'string' && id.length > 0) &&
+      new Set(signerIds).size === signerIds.length
     // 多次接受取最后一条：旧 run 的接受被新交付覆盖，只有当前 run 的接受可成立。
     const acceptanceRecord = link.acceptances.length
       ? link.acceptances[link.acceptances.length - 1]
       : null
+    // 任务重开（status 离开 done/archived）使旧接受失效：接受是「已完成交付」的确认，
+    // 同 run 重新打开任务后必须重新接受，不能沿用旧账宣称 accepted。
+    const status = taskStatusOf(context, link.taskId)
+    const terminal = status === 'done' || status === 'archived'
+    const invalidAcceptance =
+      acceptanceRecord !== null &&
+      (acceptanceRecord.runId !== currentRunId || !terminal)
     const accepted =
       acceptanceRecord !== null &&
-      acceptanceRecord.runId === currentRunId &&
+      !invalidAcceptance &&
       reviewed &&
       !stale
     const state = link.cancellation
@@ -342,7 +368,7 @@ export function projectServiceLinks(
       signatures: signatures.map((s) => ({ ...s })),
       acceptance: acceptanceRecord ? { ...acceptanceRecord } : null,
       cancellation: link.cancellation ? { ...link.cancellation } : null,
-      invalidAcceptance: !accepted && acceptanceRecord !== null,
+      invalidAcceptance,
     })
   }
   return views

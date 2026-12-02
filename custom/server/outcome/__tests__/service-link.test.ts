@@ -41,9 +41,10 @@ function createdPayload(overrides: Record<string, unknown> = {}): Record<string,
   }
 }
 
-const ctx = (run: string | null) => ({
+/** 投影上下文：缺省任务已终态（done）——接受用例需要 done/archived 才成立。 */
+const ctx = (run: string | null, status: string | null = 'done') => ({
   latestRunIdOf: () => run,
-  taskStatusOf: () => 'running',
+  taskStatusOf: () => status,
 })
 
 describe('projectServiceLinks 状态推导', () => {
@@ -217,7 +218,7 @@ describe('projectServiceLinks 状态推导', () => {
     })
   })
 
-  it('复核未齐时 business_accepted 投影为 pending_review 且 invalidAcceptance=true', () => {
+  it('复核未齐且任务未终态时 business_accepted 投影为 pending_review 且 invalidAcceptance=true', () => {
     const events = [
       evt('service_link_created', createdPayload({ executorUnitType: 'post' }), 1),
       evt('service_link_delivery_reviewed', {
@@ -235,10 +236,72 @@ describe('projectServiceLinks 状态推导', () => {
         runId: 'run-1',
       }, 5000),
     ]
-    expect(projectServiceLinks(events, ctx('run-1'), 6000)[0]).toMatchObject({
+    expect(projectServiceLinks(events, ctx('run-1', 'running'), 6000)[0]).toMatchObject({
       state: 'pending_review',
       invalidAcceptance: true,
       acceptance: { acceptedBy: 'owner-1', runId: 'run-1', acceptedAt: 5000 },
+    })
+  })
+
+  it('post 型同人签 primary 与 reviewer（同 run）不构成复核：reviewed 要求不同自然人', () => {
+    const events = [
+      evt('service_link_created', createdPayload({ executorUnitType: 'post' }), 1),
+      evt('service_link_delivery_reviewed', {
+        linkId: 'lnk-1',
+        reviewId: 'r1',
+        personId: 'p-2',
+        role: 'primary',
+        runId: 'run-1',
+        signedAt: 100,
+      }, 100),
+      evt('service_link_delivery_reviewed', {
+        linkId: 'lnk-1',
+        reviewId: 'r2',
+        personId: 'p-2',
+        role: 'reviewer',
+        runId: 'run-1',
+        signedAt: 110,
+      }, 110),
+    ]
+    const view = projectServiceLinks(events, ctx('run-1'), 200)[0]
+    expect(view.state).toBe('pending_review')
+    expect(view.stale).toBe(false)
+    expect(view.signatures).toHaveLength(2)
+  })
+
+  it('任务重开使旧接受失效：同 run 下 status 脱离终态 → 非 accepted 且 invalidAcceptance=true', () => {
+    let status: string | null = 'done'
+    const context = { latestRunIdOf: () => 'run-1', taskStatusOf: () => status }
+    const events = [
+      evt('service_link_created', createdPayload(), 1),
+      evt('service_link_delivery_reviewed', {
+        linkId: 'lnk-1',
+        reviewId: 'r1',
+        personId: 'p-1',
+        role: 'primary',
+        runId: 'run-1',
+        signedAt: 100,
+      }, 100),
+      evt('service_link_business_accepted', {
+        linkId: 'lnk-1',
+        acceptanceId: 'a1',
+        acceptedBy: 'owner-1',
+        runId: 'run-1',
+      }, 5000),
+    ]
+    expect(projectServiceLinks(events, context, 6000)[0]).toMatchObject({
+      state: 'accepted',
+      invalidAcceptance: false,
+    })
+    status = 'todo' // 任务重开：接受记录仍在，但任务不再处于终态
+    expect(projectServiceLinks(events, context, 6000)[0]).toMatchObject({
+      state: 'reviewed',
+      invalidAcceptance: true,
+    })
+    status = 'done' // 重新完成：同一接受记录恢复有效
+    expect(projectServiceLinks(events, context, 6000)[0]).toMatchObject({
+      state: 'accepted',
+      invalidAcceptance: false,
     })
   })
 

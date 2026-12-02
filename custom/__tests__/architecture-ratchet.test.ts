@@ -74,9 +74,9 @@ describe('架构棘轮：只许减少', () => {
     //   的字面量（前者响应断言用 expect(body.ok).toBe(false)，不走 ok:false 字面量）。
     // 全部为纯函数判别联合与测试断言字面量，本批没有新增手写 HTTP 失败体（HTTP 出口仍走 fail()）。
     // 下批清偿方向：把 bpa-kpi-draft.ts 的失败联合改成不含 ok 字面量的形状后再把上限降回去。
-    // 批二归因（2026-12-02 FDE 跨团队服务链接，叠加在会话摩擦批 1048 之后；合并树实测 1065＝1048+17，零余量）：service-link-resolution.ts
-    // 的 Result 联合 +2，其余为 service-link-resolution.test.ts / kanban-bind.test.ts /
-    // kanban-resolution.test.ts 的断言与夹具字面量；本批无新增手写 HTTP 失败体（出口仍走 fail()）。
+    // 批二归因（2026-12-02 FDE 跨团队服务链接，叠加在会话摩擦批 1048 之后；合并树实测 1065＝1048+17，零余量）：生产代码
+    // service-link-resolution.ts 的 Result 联合 +2；测试 service-link-resolution.test.ts
+    // 的断言与夹具字面量 +15；本批无新增手写 HTTP 失败体（出口仍走 fail()）。
     expect(n, `新增了手写 ok:false——请改用 fail()/unavailable()`).toBeLessThanOrEqual(1065)
   })
 
