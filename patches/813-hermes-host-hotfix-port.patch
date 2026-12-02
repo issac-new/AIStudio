@@ -1,28 +1,28 @@
-diff --git a/tools/approval.py b/tools/approval.py
---- a/tools/approval.py
-+++ b/tools/approval.py
-@@ -1145,6 +1145,21 @@
+diff --git a/approval/gate.py b/approval/gate.py
+--- a/approval/gate.py
++++ b/approval/gate.py
+@@ -1149,6 +1149,21 @@ def _smart_gate(spec: _GateSpec, command: str, description: str, pattern_key: st
+     counts toward the denial breaker even when an owner may override it. ESCALATE follows the
+     normal, potentially persistent manual behavior.
+     """
++    # >>> swarm:smart-approve-session-cache >>>
++    # 2026-09-23 频率治理: smart APPROVE 后把 pattern 写入 session cache,
++    # 同一会话同一 pattern 只判决 1 次 (此前每条被 flag 命令都重发守门 LLM,
++    # 舰队夜间实测 ~4500 次/天微型请求)。DENY/ESCALATE 不缓存, 危险命令仍逐条审。
++    # 开关: approvals.smart_cache (默认开, 设 false 回到逐条判决)。
++    try:
++        from approval.context import _get_approval_config
++        _sc = _get_approval_config().get("smart_cache", True)
++    except Exception:
++        _sc = True
++    if _sc:
++        approve_session(session_key, pattern_key)
++        logger.debug("Smart approval: cached APPROVE for pattern %s (session %s)",
++                     pattern_key, session_key)
++    # <<< swarm:smart-approve-session-cache <<<
      verdict = _smart_verdict(command, description, pattern_key, pattern_keys, session_key)
      if verdict == "approve":
          _reset_denials(session_key)
-+        # >>> swarm:smart-approve-session-cache >>>
-+        # 2026-09-23 频率治理: smart APPROVE 后把 pattern 写入 session cache,
-+        # 同一会话同一 pattern 只判决 1 次 (此前每条被 flag 命令都重发守门 LLM,
-+        # 舰队夜间实测 ~4500 次/天微型请求)。DENY/ESCALATE 不缓存, 危险命令仍逐条审。
-+        # 开关: approvals.smart_cache (默认开, 设 false 回到逐条判决)。
-+        try:
-+            from tools.approval_context import _get_approval_config
-+            _sc = _get_approval_config().get("smart_cache", True)
-+        except Exception:
-+            _sc = True
-+        if _sc:
-+            approve_session(session_key, pattern_key)
-+            logger.debug("Smart approval: cached APPROVE for pattern %s (session %s)",
-+                         pattern_key, session_key)
-+        # <<< swarm:smart-approve-session-cache <<<
-         logger.debug(spec.smart_log.format(command=command[:60], description=description, session_key=session_key))
-         return {"approved": True, "message": None, "smart_approved": True, "description": description}, False
-     if verdict != "deny":
 diff --git a/gateway/run.py b/gateway/run.py
 --- a/gateway/run.py
 +++ b/gateway/run.py
@@ -70,13 +70,13 @@ diff --git a/gateway/run.py b/gateway/run.py
                      continue
                  scopes.append((name, home))
      except Exception:
-diff --git a/model_tools.py b/model_tools.py
---- a/model_tools.py
-+++ b/model_tools.py
-@@ -846,6 +846,28 @@
-         if block_message is not None:
-             return function_args, (tool_error(block_message), "plugin_block", block_message)
- 
+diff --git a/tools/calls.py b/tools/calls.py
+--- a/tools/calls.py
++++ b/tools/calls.py
+@@ -199,6 +199,27 @@ def _pre_dispatch_guards(function_name: str, function_args: dict[str, Any], skip
+                 function_args = modified_args
+         except Exception as _hook_err:
+             logger.debug("pre_tool_call hook error: %s", _hook_err)
 +    # Action 契约确定性门禁 (P1-2b impl-3, kanban t_cc655ecb)。落点 A:
 +    # plugin pre_tool_call hook 之后、ACP edit approval 之前。gate_tool_call
 +    # 内部按 action_gate.mode 分流: enforce -> 返回 block message 真实阻断;
@@ -98,10 +98,9 @@ diff --git a/model_tools.py b/model_tools.py
 +            # fail-closed: 校验器自身异常 -> block (借鉴 plugins.py:6354-6357)
 +            _gate_block = f"action-gate: gate error: {_gate_err} — blocked (fail-closed)"
 +            return function_args, (tool_error(_gate_block), "action_gate_block", _gate_block)
-+
-     # ACP/Zed edit approval before any file mutation. The requester is bound
-     # via ContextVar only for ACP sessions, so CLI/gateway paths are unaffected.
-     try:
+         if block_message is not None:
+             return function_args, (tool_error(block_message), "plugin_block", block_message)
+ 
 diff --git a/hermes_cli/followups.py b/hermes_cli/followups.py
 --- a/hermes_cli/followups.py
 +++ b/hermes_cli/followups.py
