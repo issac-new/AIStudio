@@ -22,6 +22,7 @@ import {
   resolveDispatchOutcome,
   rootTaskSummary,
   tasksByOutcome,
+  tasksByOutcomeStrict,
   tasksTerminalOf,
   verifyRootTask,
 } from '../kanban-resolution'
@@ -187,6 +188,47 @@ describe('tasksByOutcome / rootTaskSummary（只读投影）', () => {
     addTask('tk-sum', 'review', null, '根任务标题')
     expect(rootTaskSummary('tk-sum')).toEqual({ id: 'tk-sum', title: '根任务标题', status: 'review' })
     expect(rootTaskSummary('tk-absent')).toBeNull()
+  })
+})
+
+describe('tasksByOutcomeStrict（坏档/缺列严格化，终审 I2）', () => {
+  it('全部可读：rows 聚合、available=true、零缺口', () => {
+    addTask('tk-a', 'done', 'oc-strict')
+    addTask('tk-b', 'todo', 'oc-strict')
+    expect(tasksByOutcomeStrict('oc-strict')).toEqual({
+      rows: [{ id: 'tk-a', status: 'done' }, { id: 'tk-b', status: 'todo' }],
+      available: true,
+      unreadable: 0,
+      schemaMissing: 0,
+    })
+  })
+
+  it('某板 tasks 表缺 outcome_id 列 → schemaMissing=1、available=false（仍返回可读板行）', () => {
+    addTask('tk-a', 'done', 'oc-strict')
+    const legacyDir = join(home, 'kanban', 'boards', 'legacy')
+    mkdirSync(legacyDir, { recursive: true })
+    const legacy = new DatabaseSync(join(legacyDir, 'kanban.db'))
+    legacy.exec('CREATE TABLE tasks (id TEXT PRIMARY KEY, title TEXT, status TEXT)')
+    legacy.close()
+    const scan = tasksByOutcomeStrict('oc-strict')
+    expect(scan.rows).toEqual([{ id: 'tk-a', status: 'done' }])
+    expect(scan.schemaMissing).toBe(1)
+    expect(scan.unreadable).toBe(0)
+    expect(scan.available).toBe(false)
+    // 既有 fail-soft 口径不变：tasksByOutcome 仍返回可读板行（不因坏板整体清空）
+    expect(tasksByOutcome('oc-strict')).toEqual([{ id: 'tk-a', status: 'done' }])
+  })
+
+  it('坏板库 → unreadable=1、available=false（与缺列分开计数）', () => {
+    addTask('tk-a', 'done', 'oc-strict')
+    const brokenDir = join(home, 'kanban', 'boards', 'broken')
+    mkdirSync(brokenDir, { recursive: true })
+    writeFileSync(join(brokenDir, 'kanban.db'), 'not a sqlite database', 'utf8')
+    const scan = tasksByOutcomeStrict('oc-strict')
+    expect(scan.rows).toEqual([{ id: 'tk-a', status: 'done' }])
+    expect(scan.unreadable).toBe(1)
+    expect(scan.schemaMissing).toBe(0)
+    expect(scan.available).toBe(false)
   })
 })
 

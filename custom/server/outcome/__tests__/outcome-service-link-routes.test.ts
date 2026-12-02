@@ -20,6 +20,7 @@ import { tmpdir } from 'os'
 import { join } from 'path'
 import { createRequire } from 'node:module'
 import type { PlatformPrincipal } from '../../../platform/contracts/identity'
+import { appendEvidence } from '../../evidence/evidence-store'
 
 const nodeRequire = createRequire('/index.js')
 type BoardDb = {
@@ -146,6 +147,7 @@ describe('Outcome 服务链接路由（/api/hermes/outcomes/:id/service-links）
   let home: string
   let registryPath: string
   let identityDir: string
+  let tmpEvidence: string
   let boardDb: BoardDb
   let currentUser: PlatformPrincipal | undefined
   let routes: Router
@@ -187,6 +189,18 @@ describe('Outcome 服务链接路由（/api/hermes/outcomes/:id/service-links）
     )
   }
 
+  /** 交付证据：复核前置（终审 I5）；写临时证据目录，隔离真实 ~/.hermes-web-ui。 */
+  const addEvidence = (taskId: string, evidenceId = 'ev-1') => {
+    const res = appendEvidence({
+      evidenceId,
+      taskId,
+      kind: 'artifact',
+      at: Date.now(),
+      ref: `evidence://${taskId}/${evidenceId}`,
+    })
+    expect(res.added).toBe(true)
+  }
+
   const linkBody = (overrides: Record<string, unknown> = {}) => ({
     taskId: 'task-child-1',
     executorDomain: 'ops',
@@ -199,13 +213,22 @@ describe('Outcome 服务链接路由（/api/hermes/outcomes/:id/service-links）
 
   // ---------- Task 4 写端点夹具 ----------
 
-  /** 建链夹具：种合同＋同 outcome 任务（可带状态与 run），以 owner 建 linkId=lnk-1 的链接。 */
+  /** 建链夹具：种合同＋同 outcome 任务（可带状态与 run/证据），以 owner 建 linkId=lnk-1。 */
   const seedLink = async (
-    opts: { status?: string; runId?: string; linkOverrides?: Record<string, unknown> } = {},
+    opts: {
+      status?: string
+      runId?: string
+      /** 是否种交付证据（缺省 true；复核端点要求 evidenceCount>0）。 */
+      evidence?: boolean
+      linkOverrides?: Record<string, unknown>
+    } = {},
   ) => {
     const id = await seedContract()
     seedTask('task-child-1', id, opts.status ?? 'todo')
-    if (opts.runId) addRun(opts.runId, 'task-child-1', 100)
+    if (opts.runId) {
+      addRun(opts.runId, 'task-child-1', 100)
+      if (opts.evidence !== false) addEvidence('task-child-1')
+    }
     asUser('owner-1')
     const created = await post(base, `/api/hermes/outcomes/${id}/service-links`, linkBody({
       linkId: 'lnk-1',
@@ -278,6 +301,7 @@ describe('Outcome 服务链接路由（/api/hermes/outcomes/:id/service-links）
   beforeEach(async () => {
     tmpOutcome = mkdtempSync(join(tmpdir(), 'outcome-link-store-'))
     tmpPeople = mkdtempSync(join(tmpdir(), 'outcome-link-people-'))
+    tmpEvidence = mkdtempSync(join(tmpdir(), 'outcome-link-evidence-'))
     home = mkdtempSync(join(tmpdir(), 'outcome-link-home-'))
     identityDir = join(home, 'identity')
     registryPath = join(home, 'domain-registry.yaml')
@@ -290,6 +314,7 @@ describe('Outcome 服务链接路由（/api/hermes/outcomes/:id/service-links）
     )
 
     process.env.HERMES_HOME = home
+    process.env.HERMES_EVIDENCE_DIR = tmpEvidence
     delete process.env.HERMES_KANBAN_HOME // 既有用例走 HERMES_HOME 回落（向后默认）
     process.env.DOMAIN_REGISTRY_PATH = registryPath
     process.env.OUTCOME_WORKBENCH = '1'
@@ -338,8 +363,10 @@ describe('Outcome 服务链接路由（/api/hermes/outcomes/:id/service-links）
     rmSync(home, { recursive: true, force: true })
     rmSync(tmpOutcome, { recursive: true, force: true })
     rmSync(tmpPeople, { recursive: true, force: true })
+    rmSync(tmpEvidence, { recursive: true, force: true })
     delete process.env.HERMES_HOME
     delete process.env.HERMES_KANBAN_HOME
+    delete process.env.HERMES_EVIDENCE_DIR
     delete process.env.DOMAIN_REGISTRY_PATH
     delete process.env.OUTCOME_WORKBENCH
     const { _useOutcomeStoreForTests } = await import('../outcome-store')
@@ -644,6 +671,38 @@ describe('Outcome 服务链接路由（/api/hermes/outcomes/:id/service-links）
       expect(afterLink.stale).toBe(true) // 签名绑定旧 run → 即时过期
     })
 
+    it('读面 authz：非 owner metadata 脱验收陈述与取消理由（状态/签名保留），owner 全量', async () => {
+      const id = await seedLink({ status: 'done', runId: 'run-1' })
+      await signBoth(id, ['rev-1', 'rev-2'])
+      asUser('owner-1')
+      expect((await post(base, cancelUrl(id), {
+        cancellationId: 'can-1',
+        reason: '需求方撤回本次跨团队服务请求',
+      })).status).toBe(201)
+
+      asUser('owner-1')
+      const full = await fetchJson(base, `/api/hermes/outcomes/${id}/service-links`)
+      expect(full.body.readScope).toBe('full')
+      const fullLink = (full.body.links as Array<Record<string, unknown>>)[0]!
+      expect(fullLink.acceptanceStatements).toEqual(['接口文档齐备', '回归通过'])
+      expect((fullLink.cancellation as Record<string, unknown>).reason).toBe('需求方撤回本次跨团队服务请求')
+
+      asUser('other-1') // 非 owner/verifier：链接事实可见，业务内容脱敏
+      const meta = await fetchJson(base, `/api/hermes/outcomes/${id}/service-links`)
+      expect(meta.body.readScope).toBe('metadata')
+      const metaLink = (meta.body.links as Array<Record<string, unknown>>)[0]!
+      expect(metaLink.acceptanceStatements).toEqual([])
+      expect(metaLink.state).toBe('cancelled')
+      expect(metaLink.cancellation).toMatchObject({ cancelledBy: 'owner-1' })
+      expect((metaLink.cancellation as Record<string, unknown>).reason).toBeUndefined()
+      const sigs = metaLink.signatures as Array<Record<string, unknown>>
+      expect(sigs.map((s) => [s.personId, s.role, s.runId])).toEqual([
+        ['p-1', 'primary', 'run-1'],
+        ['p-2', 'reviewer', 'run-1'],
+      ])
+      expect(sigs.every((s) => typeof s.signedAt === 'number')).toBe(true)
+    })
+
     it('未登录 401；未知 outcome 404', async () => {
       const id = await seedContract()
       currentUser = undefined
@@ -719,6 +778,32 @@ describe('Outcome 服务链接路由（/api/hermes/outcomes/:id/service-links）
       expect(create.status).toBe(503)
       expect(create.body.code).toBe('board_unavailable')
       expect(create.body.problems).toEqual(['没有可读看板库'])
+    })
+
+    it('tasks 表缺 outcome_id 列 → 候选 source=false＋boardProblem；创建 503（不报 task_not_in_outcome）', async () => {
+      const id = await seedContract()
+      seedTask('task-child-1', id)
+      // 旧布局板：tasks 表存在但缺 outcome_id 列（可读性探针通过，严格扫描必报缺列）
+      const legacyDir = join(home, 'kanban', 'boards', 'legacy')
+      mkdirSync(legacyDir, { recursive: true })
+      const legacyDb = new DatabaseSync(join(legacyDir, 'kanban.db'))
+      legacyDb.exec('CREATE TABLE tasks (id TEXT PRIMARY KEY, title TEXT, status TEXT)')
+      legacyDb.close()
+
+      const cand = await fetchJson(base, `/api/hermes/outcomes/${id}/service-links/candidates`)
+      expect(cand.status).toBe(200)
+      expect(cand.body.tasks).toEqual([])
+      expect((cand.body.sources as Record<string, boolean>).board).toBe(false)
+      expect(String(cand.body.boardProblem)).toContain('outcome_id')
+
+      const create = await post(base, `/api/hermes/outcomes/${id}/service-links`, linkBody({
+        linkId: 'lnk-legacy-board',
+      }))
+      expect(create.status).toBe(503)
+      expect(create.body.code).toBe('board_unavailable')
+      expect(create.body.code).not.toBe('task_not_in_outcome')
+      expect(String((create.body.problems as string[])[0])).toContain('outcome_id')
+      expect(storeMod.listEvents(id, 'service_link_created')).toEqual([])
     })
   })
 
@@ -948,6 +1033,53 @@ describe('Outcome 服务链接路由（/api/hermes/outcomes/:id/service-links）
       expect(res.body.code).toBe('unit_changed')
       expect((res.body.problems as string[])[0]).toContain('重建服务链接')
       expect(storeMod.listEvents(id, 'service_link_delivery_reviewed')).toEqual([])
+    })
+
+    it('任务无交付证据 → 409 no_delivery_evidence；补证据后可签署', async () => {
+      const id = await seedLink({ runId: 'run-1', evidence: false })
+      asUser('p-1')
+      const denied = await post(base, reviewUrl(id), { reviewId: 'rev-1' })
+      expect(denied.status).toBe(409)
+      expect(denied.body.code).toBe('no_delivery_evidence')
+      expect((denied.body.problems as string[])[0]).toContain('交付证据')
+      expect(storeMod.listEvents(id, 'service_link_delivery_reviewed')).toEqual([])
+
+      addEvidence('task-child-1', 'ev-after-review')
+      const okRes = await post(base, reviewUrl(id), { reviewId: 'rev-2' })
+      expect(okRes.status).toBe(201)
+      expect((okRes.body.link as Record<string, unknown>).signatures).toHaveLength(1)
+    })
+
+    it('顶岗双签独立性：同一人换角色再签 → 409 not_independent_signer，投影不复核', async () => {
+      const id = await seedLink({ runId: 'run-1' })
+      // 原卡（主责 p-1 / 复核 p-2）：p-2 先签 reviewer
+      asUser('p-2')
+      expect((await post(base, reviewUrl(id), { reviewId: 'rev-reviewer' })).status).toBe(201)
+      // 责任卡换人：主责改 p-2、复核改 p-3（p-3 须在岗才可通过责任卡解析）
+      const people = await import('../../agentidentity/people')
+      people.activatePerson('p-3', 'seed')
+      updateIdentityCard('aid-ops', { primaryOwner: 'p-2', reviewer: 'p-3' })
+      // p-2 现解析为主责，但同一 run 上已用 reviewer 角色签过：不得再签
+      const second = await post(base, reviewUrl(id), { reviewId: 'rev-primary' })
+      expect(second.status).toBe(409)
+      expect(second.body.code).toBe('not_independent_signer')
+      expect((second.body.problems as string[])[0]).toContain('同一自然人')
+      expect(storeMod.listEvents(id, 'service_link_delivery_reviewed')).toHaveLength(1)
+      const link = await listLink(id)
+      expect(link.state).toBe('pending_review')
+      expect(link.stale).toBe(false)
+    })
+
+    it('顶岗双签独立性（反向换人）：主责改签复核 → 409 not_independent_signer', async () => {
+      const id = await seedLink({ runId: 'run-1' })
+      asUser('p-1')
+      expect((await post(base, reviewUrl(id), { reviewId: 'rev-primary' })).status).toBe(201)
+      updateIdentityCard('aid-ops', { primaryOwner: 'p-2', reviewer: 'p-1' })
+      const second = await post(base, reviewUrl(id), { reviewId: 'rev-reviewer' })
+      expect(second.status).toBe(409)
+      expect(second.body.code).toBe('not_independent_signer')
+      expect(storeMod.listEvents(id, 'service_link_delivery_reviewed')).toHaveLength(1)
+      expect((await listLink(id)).state).toBe('pending_review')
     })
 
     it('签名事件写失败 → 500 write_failed，不返回 link', async () => {
@@ -1232,6 +1364,117 @@ describe('Outcome 服务链接路由（/api/hermes/outcomes/:id/service-links）
     })
   })
 
+  // ---------- 写路径快照竞态（终审 I1） ----------
+
+  describe('写路径快照竞态：await 期间的并发写不得被旧快照覆盖', () => {
+    /** 注入只替换看板可读性探针（其余解析/运行事实走真实现），在探针内制造并发落账。 */
+    const makeInjected = async (
+      readability: (home: string) => Promise<{ state: string; unreadable?: number }>,
+    ) => {
+      const controller = await import('../outcome-controller')
+      const resolution = await import('../service-link-resolution')
+      return controller.createOutcomeRoutes({
+        verifyRootTask: () => ({ ok: true }),
+        serviceLinkDeps: {
+          resolveRequesterDomain: resolution.resolveRequesterDomain,
+          resolveExecutorUnit: resolution.resolveExecutorUnit,
+          serviceLinkContext: resolution.serviceLinkContext,
+          taskRunFacts: resolution.taskRunFacts,
+          kanbanReadability: readability,
+        },
+      })
+    }
+
+    it('接受请求在看板等待期间被并发取消 → 409 link_cancelled，不追加接受', async () => {
+      const id = await seedLink({ status: 'done', runId: 'run-1' })
+      await signBoth(id, ['rev-1', 'rev-2'])
+      let raced = false
+      const injected = await makeInjected(async () => {
+        if (!raced) {
+          raced = true
+          storeMod.appendEvent(id, 'service_link_cancelled', {
+            linkId: 'lnk-1',
+            cancellationId: 'can-race',
+            reason: '并发取消竞争用例理由',
+          }, 'owner-1', 1)
+        }
+        return { state: 'readable', found: 1, unreadable: 0 }
+      })
+      const mounted = await mountRoutes(injected)
+      try {
+        asUser('owner-1')
+        const res = await post(mounted.url, acceptUrl(id), { acceptanceId: 'acc-1' })
+        expect(res.status).toBe(409)
+        expect(res.body.code).toBe('link_cancelled')
+        expect(storeMod.listEvents(id, 'service_link_business_accepted')).toEqual([])
+      } finally {
+        await new Promise<void>((r) => mounted.srv.close(() => r()))
+      }
+    })
+
+    it('复核请求在看板等待期间同 reviewId 已落账 → 200 replayed，不重复追加', async () => {
+      const id = await seedLink({ runId: 'run-1' })
+      let raced = false
+      const injected = await makeInjected(async () => {
+        if (!raced) {
+          raced = true
+          storeMod.appendEvent(id, 'service_link_delivery_reviewed', {
+            linkId: 'lnk-1',
+            reviewId: 'rev-race',
+            personId: 'p-1',
+            role: 'primary',
+            runId: 'run-1',
+            signedAt: Date.now(),
+          }, 'p-1', 1)
+        }
+        return { state: 'readable', found: 1, unreadable: 0 }
+      })
+      const mounted = await mountRoutes(injected)
+      try {
+        asUser('p-1')
+        const res = await post(mounted.url, reviewUrl(id), { reviewId: 'rev-race' })
+        expect(res.status).toBe(200)
+        expect(res.body.replayed).toBe(true)
+        const events = storeMod.listEvents(id, 'service_link_delivery_reviewed')
+        expect(events.filter(
+          (e) => (e.payload as { reviewId?: string }).reviewId === 'rev-race',
+        )).toHaveLength(1)
+      } finally {
+        await new Promise<void>((r) => mounted.srv.close(() => r()))
+      }
+    })
+
+    it('取消请求在看板等待期间已有并发取消 → 200 replayed，不追加第二次取消', async () => {
+      const id = await seedLink({ status: 'in_progress' })
+      let raced = false
+      const injected = await makeInjected(async () => {
+        if (!raced) {
+          raced = true
+          storeMod.appendEvent(id, 'service_link_cancelled', {
+            linkId: 'lnk-1',
+            cancellationId: 'can-race',
+            reason: '并发取消竞争用例理由',
+          }, 'owner-1', 1)
+        }
+        return { state: 'readable', found: 1, unreadable: 0 }
+      })
+      const mounted = await mountRoutes(injected)
+      try {
+        asUser('owner-1')
+        const res = await post(mounted.url, cancelUrl(id), {
+          cancellationId: 'can-1',
+          reason: '需求方撤回本次跨团队服务请求',
+        })
+        expect(res.status).toBe(200)
+        expect(res.body.replayed).toBe(true)
+        expect((res.body.link as Record<string, unknown>).state).toBe('cancelled')
+        expect(storeMod.listEvents(id, 'service_link_cancelled')).toHaveLength(1)
+      } finally {
+        await new Promise<void>((r) => mounted.srv.close(() => r()))
+      }
+    })
+  })
+
   // ---------- 注入面 ----------
 
   describe('serviceLinkDeps 注入', () => {
@@ -1305,7 +1548,7 @@ describe('Outcome 服务链接路由（/api/hermes/outcomes/:id/service-links）
             latestRunIdOf: () => 'run-injected',
             taskStatusOf: () => 'done',
           }),
-          taskRunFacts: () => ({ latestRunId: 'run-injected', status: 'done', evidenceCount: 0 }),
+          taskRunFacts: () => ({ latestRunId: 'run-injected', status: 'done', evidenceCount: 1 }),
         },
       })
       const mounted = await mountRoutes(injected)

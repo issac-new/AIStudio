@@ -166,6 +166,69 @@ export function tasksByOutcome(outcomeId: string, opts: KanbanResolutionOptions 
   return rows.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
 }
 
+/** 严格扫描结果：rows 仍聚合可读板的任务，但任何一板不可读/缺 outcome_id 列都
+ *  使 available=false——调用方据此把「读不到」与「本结果无任务」分开报。 */
+export interface TasksByOutcomeScan {
+  rows: TaskOutcomeRef[]
+  available: boolean
+  unreadable: number
+  schemaMissing: number
+}
+
+/**
+ * tasksByOutcome 的严格变体（FDE 批二终审 I2）：坏板/缺列不再静默吞成空集。
+ * 逐板区分「读失败」（unreadable）与「tasks 表缺 outcome_id 列」（schemaMissing）；
+ * available 仅当两类计数都为 0。既有 tasksByOutcome 保持 fail-soft 原行为不变。
+ */
+export function tasksByOutcomeStrict(
+  outcomeId: string,
+  opts: KanbanResolutionOptions = {},
+): TasksByOutcomeScan {
+  if (!nonEmpty(outcomeId)) {
+    return { rows: [], available: true, unreadable: 0, schemaMissing: 0 }
+  }
+  const rows: TaskOutcomeRef[] = []
+  let unreadable = 0
+  let schemaMissing = 0
+  for (const { slug, dbPath } of allBoardDbsOf(homeOf(opts), { skipUnderscored: true })) {
+    let db: Db | null = null
+    try {
+      db = openReadonly(dbPath)
+      if (!db) {
+        // 读通道整体关闭：无法打开任何板库，按不可读计数（不冒充空集）。
+        unreadable += 1
+        continue
+      }
+      const found = db.prepare('SELECT id, status FROM tasks WHERE outcome_id = ?').all(outcomeId) as Array<{
+        id?: unknown
+        status?: unknown
+      }>
+      for (const r of found) {
+        if (nonEmpty(r.id)) {
+          rows.push({ id: r.id, status: typeof r.status === 'string' ? r.status : '' })
+        }
+      }
+    } catch (err) {
+      if (/no such column:\s*outcome_id/i.test(describeErr(err))) {
+        schemaMissing += 1
+        console.warn(`[kanban-resolution] 读板 ${slug} 失败（schema_missing：tasks 表缺 outcome_id 列）：${describeErr(err)}`)
+      } else {
+        unreadable += 1
+        console.warn(`[kanban-resolution] 读板 ${slug} 失败（strict 计数 unreadable）：${describeErr(err)}`)
+      }
+    } finally {
+      try { db?.close() } catch { /* noop */ }
+    }
+  }
+  rows.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+  return {
+    rows,
+    available: unreadable === 0 && schemaMissing === 0,
+    unreadable,
+    schemaMissing,
+  }
+}
+
 /** 根任务摘要（snapshot resolve.task 契约面）：id/title/status 只读投影；查无 null。 */
 export function rootTaskSummary(taskId: string, opts: KanbanResolutionOptions = {}): SnapshotTaskSummary | null {
   if (!nonEmpty(taskId)) return null
