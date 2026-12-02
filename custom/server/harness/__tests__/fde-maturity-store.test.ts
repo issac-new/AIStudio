@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { _useJudgmentStoreForTests, judgmentFilePath } from '../../agentidentity/judgments'
 import { appendJsonl } from '../../lib/fs-store'
-import { appendFdeAssessment, listFdeAssessments, type FdeAssessmentRecord } from '../fde-maturity-store'
+import { appendFdeAssessment, getFdeAssessment, listFdeAssessments, type FdeAssessmentRecord } from '../fde-maturity-store'
 
 let dir = ''
 
@@ -176,5 +176,40 @@ describe('appendFdeAssessment / listFdeAssessments', () => {
     expect(appendFdeAssessment(noRationale as unknown as FdeAssessmentRecord)).toMatchObject({ ok: false })
 
     expect(listFdeAssessments()).toEqual([])
+  })
+})
+
+describe('getFdeAssessment 幂等键单条读', () => {
+  it('按 trim 后 id 命中返回既有记录；未知 id、空 id、非字符串回 null', () => {
+    appendFdeAssessment(recordOf({ assessmentId: 'fde-a-1' }))
+    appendFdeAssessment(recordOf({ assessmentId: 'fde-a-2', signedAt: 2 }))
+    expect(getFdeAssessment('fde-a-1')).toMatchObject({ assessmentId: 'fde-a-1' })
+    expect(getFdeAssessment('  fde-a-2  ')).toMatchObject({ assessmentId: 'fde-a-2', signedAt: 2 })
+    expect(getFdeAssessment('fde-unknown')).toBeNull()
+    expect(getFdeAssessment('')).toBeNull()
+    expect(getFdeAssessment('   ')).toBeNull()
+    expect(getFdeAssessment(42 as unknown as string)).toBeNull()
+  })
+
+  it('schema 不完整的同 id 半行不算命中，也不遮挡后续完整记录', () => {
+    appendJsonl(judgmentFilePath(), { kind: 'fde_self_assessment', assessmentId: 'fde-a-1' })
+    expect(getFdeAssessment('fde-a-1')).toBeNull()
+    appendFdeAssessment(recordOf({ assessmentId: 'fde-a-1' }))
+    expect(getFdeAssessment('fde-a-1')).toMatchObject({ assessmentId: 'fde-a-1' })
+  })
+
+  it('旧六 kind 行与 contribution_review 行不被命中', () => {
+    appendJsonl(judgmentFilePath(), {
+      id: 'j-1',
+      unitId: 'u-1',
+      kind: 'acceptance',
+      subjectRef: 'task:t1',
+      rationale: '旧形态判断',
+      evidenceRefs: [],
+      signedBy: 'p-1',
+      signedAt: 1,
+      source: 'human-entry',
+    })
+    expect(getFdeAssessment('j-1')).toBeNull()
   })
 })

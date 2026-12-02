@@ -13,6 +13,13 @@
 
 export const FDE_SOURCE_REVISION = 'announcement-2026-12-01'
 
+/** L5 缺外部组织持续采用证据的公告口径 problem（derive 与端点共用，禁止中文子串匹配）。 */
+export const L5_EXTERNAL_ADOPTION_PROBLEM =
+  'L5 需要外部组织持续采用证据（artifactType=external-adoption）'
+
+/** 自评幂等键语法：trim 后 1-128 位字母、数字、点、下划线或连字符。 */
+export const ASSESSMENT_ID_PATTERN = /^[A-Za-z0-9._-]{1,128}$/
+
 export interface FdeDomain {
   key: string
   name: string
@@ -154,9 +161,30 @@ function characterLength(value: string): number {
 }
 
 /**
+ * assessmentId 语法校验（validateAssessmentInput 与端点共用，单一事实源）：
+ * undefined=未提供，由端点生成；其余必须是 trim 后匹配 ASSESSMENT_ID_PATTERN 的字符串。
+ * 通过时返回 trim 后的 id，调用方不得再自行 trim 或另写正则。
+ */
+export function normalizeAssessmentId(
+  value: unknown,
+): { ok: true; id: string | null } | { ok: false; problem: string } {
+  if (value === undefined) return { ok: true, id: null }
+  if (typeof value !== 'string') return { ok: false, problem: 'assessmentId 必须是字符串' }
+  const id = value.trim()
+  if (!ASSESSMENT_ID_PATTERN.test(id)) {
+    return {
+      ok: false,
+      problem: 'assessmentId 必须是 1-128 位字母、数字、点、下划线或连字符（trim 后非空）',
+    }
+  }
+  return { ok: true, id }
+}
+
+/**
  * 校验自评输入结构（纯函数，不判定等级）：18 项各一次；每项 refs 必须是
  * 数组，空数组=显式 missing，非空则每条引用必须可解析；理由 trim 后 ≥50
- * 字；claimedLevel 为 1..5 整数或 null。等级前置由 deriveLevelEligibility
+ * 字；claimedLevel 为 1..5 整数或 null；assessmentId 若出现须满足
+ * normalizeAssessmentId 语法。等级前置由 deriveLevelEligibility
  * 负责，L5 外部采用证据也在那里检查（第二参数仅为调用点兼容保留）。
  */
 export function validateAssessmentInput(
@@ -166,6 +194,9 @@ export function validateAssessmentInput(
   void opts
   const problems: string[] = []
   if (!isRecord(input)) return { problems: ['输入必须是对象'] }
+
+  const assessmentId = normalizeAssessmentId((input as unknown as Record<string, unknown>).assessmentId)
+  if (!assessmentId.ok) problems.push(assessmentId.problem)
 
   const itemEvidence = (input as unknown as Record<string, unknown>).itemEvidence
   const coveredKeys = new Set<string>()
@@ -271,7 +302,7 @@ export function deriveLevelEligibility(
     const externalRefs = Array.isArray(opts?.externalAdoptionRefs) ? opts.externalAdoptionRefs : []
     const hasExternalAdoption = externalRefs.some((ref) => parseEvidenceRef(ref)?.kind === 'evidence')
     if (!hasExternalAdoption) {
-      problems.push('L5 需要外部组织持续采用证据（artifactType=external-adoption）')
+      problems.push(L5_EXTERNAL_ADOPTION_PROBLEM)
     }
   }
 

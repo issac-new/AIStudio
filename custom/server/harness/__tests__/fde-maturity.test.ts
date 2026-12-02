@@ -8,6 +8,7 @@ import {
   FDE_ITEMS,
   FDE_LEVELS,
   FDE_SOURCE_REVISION,
+  L5_EXTERNAL_ADOPTION_PROBLEM,
   parseEvidenceRef,
   validateAssessmentInput,
   type FdeAssessmentInput,
@@ -230,6 +231,57 @@ describe('validateAssessmentInput 覆盖与证据下限', () => {
       expect(() => validateAssessmentInput(input as unknown as FdeAssessmentInput)).not.toThrow()
       expect(validateAssessmentInput(input as unknown as FdeAssessmentInput).problems.length).toBeGreaterThan(0)
     }
+  })
+
+  it('未提供 assessmentId 合法（由端点生成）', () => {
+    expect(validateAssessmentInput(validInput()).problems).toEqual([])
+  })
+
+  it('assessmentId 合法形态放行：1-128 位字母/数字/点/下划线/连字符，trim 后匹配', () => {
+    for (const assessmentId of [
+      'fde-1',
+      'FDE.Assessment_1-a',
+      'a'.repeat(128),
+      '  fde-trim-1  ',
+      'fde-1\n',
+    ]) {
+      expect(validateAssessmentInput(validInput({ assessmentId })), JSON.stringify(assessmentId)).toEqual({
+        problems: [],
+      })
+    }
+  })
+
+  it('assessmentId 非字符串/空白/超长/含非法字符一律点名', () => {
+    const invalid: unknown[] = [
+      123,
+      '',
+      '   ',
+      ['fde-1'],
+      null,
+      'a'.repeat(129),
+      '自评-1',
+      'fde-\u0001bad',
+      'fde/1',
+      'fde 1',
+    ]
+    for (const assessmentId of invalid) {
+      const { problems } = validateAssessmentInput(
+        validInput({ assessmentId: assessmentId as unknown as string }),
+      )
+      expect(problems.length, JSON.stringify(assessmentId)).toBeGreaterThan(0)
+      expect(problems.some((problem) => problem.includes('assessmentId')), JSON.stringify(assessmentId)).toBe(true)
+    }
+  })
+})
+
+describe('L5 外部采用口径单一事实源', () => {
+  it('L5_EXTERNAL_ADOPTION_PROBLEM 为公告口径原句，derive 直接复用它', () => {
+    expect(L5_EXTERNAL_ADOPTION_PROBLEM).toBe('L5 需要外部组织持续采用证据（artifactType=external-adoption）')
+    const allAvailable = Object.fromEntries(FDE_ITEMS.map((item) => [item.key, 'available' as const]))
+    const result = deriveLevelEligibility(validInput({ claimedLevel: 5 }), {
+      evidenceStatusByKey: allAvailable,
+    })
+    expect(result.problems).toContain(L5_EXTERNAL_ADOPTION_PROBLEM)
   })
 })
 

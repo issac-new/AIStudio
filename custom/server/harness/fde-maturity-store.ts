@@ -90,6 +90,20 @@ export function appendFdeAssessment(record: FdeAssessmentRecord): AppendFdeAsses
 }
 
 /**
+ * 按幂等键读单条自评（trim 后精确匹配；schema 判别与 list 共用）。
+ * 未知 id、空白 id、畸形半行一律 null；供端点把重放判定前移到结构校验之前。
+ */
+export function getFdeAssessment(assessmentId: string): FdeAssessmentRecord | null {
+  if (typeof assessmentId !== 'string') return null
+  const id = assessmentId.trim()
+  if (!id) return null
+  const match = readAssessmentLedger().rows.find(
+    (row) => isFdeAssessment(row) && row.assessmentId.trim() === id,
+  )
+  return match ?? null
+}
+
+/**
  * 读自评记录（文件序=追加序，旧在前）。limit 为有限数时取最新 N 条，
  * 窗口内仍保持文件序；非有限数（缺省/NaN/Infinity）返回全部。
  */

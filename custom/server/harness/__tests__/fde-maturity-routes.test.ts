@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { appendEvidence } from '../../evidence/evidence-store'
 import { FDE_DOMAINS, FDE_ITEMS, FDE_LEVELS, FDE_SOURCE_REVISION } from '../fde-maturity'
+import { appendFdeAssessment, type FdeAssessmentRecord } from '../fde-maturity-store'
 
 const ENV_KEYS = [
   'HERMES_HOME',
@@ -30,6 +31,8 @@ let root = ''
 let server: Server
 let port = 0
 let savedEnv: Record<string, string | undefined> = {}
+/** 非 null 时测试中间件把它注入 ctx.state.user（鉴权路径走上游认证主体）。 */
+let stateUser: { id: string; username: string; role: string } | null = null
 
 /** 18 项逐项证据；refsFor 缺省统一指向可用证据。 */
 function items(refsFor: (itemKey: string, index: number) => string[] = () => ['evidence:t1:e1']): ItemEvidence[] {
@@ -39,17 +42,19 @@ function items(refsFor: (itemKey: string, index: number) => string[] = () => ['e
 async function request(
   path: string,
   init?: { method?: string; body?: unknown },
-): Promise<{ status: number; body: Record<string, unknown> }> {
+): Promise<{ status: number; body: Record<string, unknown>; headers: Headers }> {
   const res = await fetch(`http://127.0.0.1:${port}${path}`, {
     method: init?.method ?? 'GET',
     ...(init?.body === undefined
       ? {}
       : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(init.body) }),
   })
-  return { status: res.status, body: (await res.json()) as Record<string, unknown> }
+  return { status: res.status, body: (await res.json()) as Record<string, unknown>, headers: res.headers }
 }
 
-function postAssessment(body: unknown): Promise<{ status: number; body: Record<string, unknown> }> {
+function postAssessment(
+  body: unknown,
+): Promise<{ status: number; body: Record<string, unknown>; headers: Headers }> {
   return request('/api/harness/fde-maturity/assessments', { method: 'POST', body })
 }
 
@@ -59,6 +64,7 @@ function validBody(over: Record<string, unknown> = {}): Record<string, unknown> 
 
 beforeEach(async () => {
   savedEnv = {}
+  stateUser = null
   for (const key of ENV_KEYS) savedEnv[key] = process.env[key]
   root = mkdtempSync(join(tmpdir(), 'fde-maturity-routes-'))
   const agentIdentity = join(root, 'agent-identity')
@@ -97,6 +103,11 @@ beforeEach(async () => {
   const Koa = (await import('koa')).default
   const { harnessRoutes } = await import('../harness-controller')
   const app = new Koa()
+  // 鉴权路径测试：按需注入上游认证主体（生产中由会话中间件写入 ctx.state.user）。
+  app.use(async (ctx: any, next: () => Promise<unknown>) => {
+    if (stateUser) ctx.state.user = stateUser
+    await next()
+  })
   // 测试用 JSON body 解析（生产由 bootstrap 的 createRequestBodyParser 承担）。
   app.use(async (ctx: any, next: () => Promise<unknown>) => {
     if (ctx.method === 'POST') {
@@ -113,8 +124,10 @@ beforeEach(async () => {
   port = (server.address() as { port: number }).port
 })
 
-afterEach(() => {
-  server.close()
+afterEach(async () => {
+  await new Promise<void>((resolve, reject) => {
+    server.close((error) => (error ? reject(error) : resolve()))
+  })
   for (const key of ENV_KEYS) {
     if (savedEnv[key] === undefined) delete process.env[key]
     else process.env[key] = savedEnv[key]
@@ -295,5 +308,159 @@ describe('FDE 自评路由：成功写入与服务端重算', () => {
     ])
     const outOfRange = await request('/api/harness/fde-maturity/assessments?limit=0')
     expect((outOfRange.body.assessments as unknown[]).length).toBe(2)
+  })
+})
+
+describe('FDE 自评路由：assessmentId 幂等键契约', () => {
+  it('畸形 assessmentId：422 invalid_input 且 problems 点名 assessmentId', async () => {
+    const malformed: unknown[] = [123, '', '   ', ['fde-1'], '自评-1', 'fde-\u0001bad', 'fde/1']
+    for (const assessmentId of malformed) {
+      const res = await postAssessment(validBody({ assessmentId }))
+      expect(res.status, JSON.stringify(assessmentId)).toBe(422)
+      expect(res.body.code).toBe('invalid_input')
+      expect(
+        (res.body.problems as string[]).some((problem) => problem.includes('assessmentId')),
+        JSON.stringify(assessmentId),
+      ).toBe(true)
+    }
+    const list = await request('/api/harness/fde-maturity/assessments')
+    expect(list.body.assessments).toEqual([])
+  })
+
+  it('合法 id trim 后原样落库、可重放；201 响应不带 Location 头（无 GET-by-id 路由）', async () => {
+    const id = 'FDE.assessment_1-a'
+    const first = await postAssessment(validBody({ assessmentId: `  ${id}  ` }))
+    expect(first.status).toBe(201)
+    expect(first.headers.get('location')).toBeNull()
+    expect((first.body.assessment as { assessmentId: string }).assessmentId).toBe(id)
+
+    const second = await postAssessment(validBody({ assessmentId: id }))
+    expect(second.status).toBe(200)
+    expect(second.body.replayed).toBe(true)
+    expect((second.body.assessment as { assessmentId: string }).assessmentId).toBe(id)
+
+    const list = await request('/api/harness/fde-maturity/assessments')
+    expect(list.body.assessments).toHaveLength(1)
+  })
+})
+
+describe('FDE 自评路由：重放先于结构校验与证据重算', () => {
+  it('同 id 不同 body：200 原记录，不重新校验（差异 body 本应 422）', async () => {
+    const first = await postAssessment(validBody({ assessmentId: 'fde-idem-1' }))
+    expect(first.status).toBe(201)
+
+    const different = await postAssessment(
+      validBody({
+        assessmentId: 'fde-idem-1',
+        claimedLevel: 5,
+        rationale: '第二次提交换了理由与证据，按幂等键语义不得覆盖首条记录。',
+        itemEvidence: items(() => ['evidence:t1:missing']),
+      }),
+    )
+    expect(different.status).toBe(200)
+    expect(different.body.replayed).toBe(true)
+    expect(different.body.assessment).toEqual(first.body.assessment)
+
+    const list = await request('/api/harness/fde-maturity/assessments')
+    expect(list.body.assessments).toHaveLength(1)
+    expect((list.body.assessments as Array<{ rationale: string }>)[0].rationale).toBe(LONG_RATIONALE)
+  })
+
+  it('首次成功后证据源消失，同 id 仍 200 原记录（不重算可用性）', async () => {
+    const body = validBody({ assessmentId: 'fde-idem-2', claimedLevel: 2 })
+    const first = await postAssessment(body)
+    expect(first.status).toBe(201)
+
+    rmSync(join(root, 'evidence'), { recursive: true, force: true })
+    writeFileSync(join(root, 'eval', 'eval-store.json'), '{ 损坏的评测账', 'utf8')
+
+    const replay = await postAssessment(body)
+    expect(replay.status).toBe(200)
+    expect(replay.body.replayed).toBe(true)
+    expect(replay.body.assessment).toEqual(first.body.assessment)
+  })
+
+  it('新 id 同 body：正常 201 并追加第二条', async () => {
+    const first = await postAssessment(validBody({ assessmentId: 'fde-idem-3' }))
+    expect(first.status).toBe(201)
+    const second = await postAssessment(validBody({ assessmentId: 'fde-idem-4' }))
+    expect(second.status).toBe(201)
+    expect(second.body.replayed).toBe(false)
+    const list = await request('/api/harness/fde-maturity/assessments')
+    expect(list.body.assessments).toHaveLength(2)
+  })
+})
+
+describe('FDE 自评路由：读源不可用与身份来源', () => {
+  function storedAssessment(assessmentId: string, signedAt: number): FdeAssessmentRecord {
+    return {
+      assessmentId,
+      kind: 'fde_self_assessment',
+      sourceRevision: FDE_SOURCE_REVISION,
+      itemEvidence: [{ itemKey: 'scenario_value', refs: [], availability: 'missing' }],
+      claimedLevel: null,
+      rationale: LONG_RATIONALE,
+      signedBy: 'person-1',
+      signedAt,
+      source: 'human-entry',
+    }
+  }
+
+  it('eval 账损坏：该项 availability=unavailable 照常保存（claimedLevel=null）', async () => {
+    writeFileSync(join(root, 'eval', 'eval-store.json'), '{ 损坏的评测账', 'utf8')
+    const evidence = items((key) => (key === 'scenario_value' ? ['eval:run-1'] : ['evidence:t1:e1']))
+    const res = await postAssessment(validBody({ itemEvidence: evidence }))
+    expect(res.status).toBe(201)
+    const assessment = res.body.assessment as {
+      itemEvidence: Array<{ itemKey: string; refs: string[]; availability: string }>
+    }
+    expect(assessment.itemEvidence.find((entry) => entry.itemKey === 'scenario_value')).toEqual({
+      itemKey: 'scenario_value',
+      refs: ['eval:run-1'],
+      availability: 'unavailable',
+    })
+  })
+
+  it('伪造 signedBy/signedAt/sourceRevision 被忽略：取登录身份、当前时间与常量', async () => {
+    const before = Date.now()
+    const res = await postAssessment(
+      validBody({ signedBy: 'forged', signedAt: 1, sourceRevision: 'forged-revision' }),
+    )
+    expect(res.status).toBe(201)
+    const assessment = res.body.assessment as { signedBy: string; signedAt: number; sourceRevision: string }
+    expect(assessment.signedBy).toBe('person-1')
+    expect(assessment.signedAt).toBeGreaterThanOrEqual(before)
+    expect(assessment.signedAt).toBeLessThanOrEqual(Date.now())
+    expect(assessment.sourceRevision).toBe(FDE_SOURCE_REVISION)
+  })
+
+  it('ctx.state.user 认证主体路径：签署人取 username，people 在岗校验通过', async () => {
+    delete process.env.AISTUDIO_LOCAL_OPERATOR
+    stateUser = { id: 'person-1', username: 'person-1', role: 'user' }
+    const res = await postAssessment(validBody())
+    expect(res.status).toBe(201)
+    expect((res.body.assessment as { signedBy: string }).signedBy).toBe('person-1')
+  })
+
+  it('空账：GET 目录 latest 为 null', async () => {
+    const catalog = await request('/api/harness/fde-maturity')
+    expect(catalog.status).toBe(200)
+    expect(catalog.body.latest).toBeNull()
+  })
+
+  it('limit 边界：100 生效，101 回缺省 20，均新在前', async () => {
+    for (let i = 1; i <= 101; i += 1) {
+      expect(appendFdeAssessment(storedAssessment(`fde-limit-${i}`, i)).ok).toBe(true)
+    }
+    const hundred = await request('/api/harness/fde-maturity/assessments?limit=100')
+    const hundredIds = (hundred.body.assessments as Array<{ assessmentId: string }>).map((row) => row.assessmentId)
+    expect(hundredIds).toHaveLength(100)
+    expect(hundredIds[0]).toBe('fde-limit-101')
+    expect(hundredIds[99]).toBe('fde-limit-2')
+
+    const over = await request('/api/harness/fde-maturity/assessments?limit=101')
+    const overIds = (over.body.assessments as Array<{ assessmentId: string }>).map((row) => row.assessmentId)
+    expect(overIds).toHaveLength(20)
+    expect(overIds[0]).toBe('fde-limit-101')
   })
 })

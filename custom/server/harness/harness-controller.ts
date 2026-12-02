@@ -77,8 +77,10 @@ import {
   FDE_ITEMS,
   FDE_LEVELS,
   FDE_SOURCE_REVISION,
+  L5_EXTERNAL_ADOPTION_PROBLEM,
   deriveEvidenceStatus,
   deriveLevelEligibility,
+  normalizeAssessmentId,
   parseEvidenceRef,
   validateAssessmentInput,
   type FdeAssessmentInput,
@@ -88,6 +90,7 @@ import {
 import { externalAdoptionRefs, resolveEvidenceRef } from './fde-evidence'
 import {
   appendFdeAssessment,
+  getFdeAssessment,
   listFdeAssessments,
   type FdeAssessmentRecord,
 } from './fde-maturity-store'
@@ -177,8 +180,9 @@ router.get('/fde-maturity', (ctx) => {
       },
       latest,
     })
-  } catch (e) {
-    fail(ctx, 500, e instanceof Error ? e.message : String(e))
+  } catch {
+    // 固定文案：账本路径/异常原文不出站。
+    fail(ctx, 500, '自评账读取失败')
   }
 })
 
@@ -188,8 +192,8 @@ router.get('/fde-maturity/assessments', (ctx) => {
     const limit = fdeAssessmentsLimit(ctx.query.limit)
     // 账本旧在前，接口契约新在前。
     ok(ctx, { assessments: listFdeAssessments(limit).reverse() })
-  } catch (e) {
-    fail(ctx, 500, e instanceof Error ? e.message : String(e))
+  } catch {
+    fail(ctx, 500, '自评账读取失败')
   }
 })
 
@@ -204,99 +208,114 @@ router.post('/fde-maturity/assessments', (ctx) => {
     })
     return
   }
-  if (!activePersonIds().has(actor)) {
-    fail(ctx, 400, '签署人必须是在岗自然人', { code: 'signer_not_active' })
-    return
-  }
 
-  const body = bodyOf(ctx)
-  const input = body as unknown as FdeAssessmentInput
-  const validation = validateAssessmentInput(input)
-  if (validation.problems.length > 0) {
-    fail(ctx, 422, '自评输入不合法', { code: 'invalid_input', problems: validation.problems })
-    return
-  }
-
-  // 服务端重算：逐项逐 ref 调读源判定，客户端自报的 availability 一律忽略。
-  // 结构校验已保证 itemEvidence 覆盖 18 项各一次且 refs 均为可解析字符串。
-  const itemEvidence = (input.itemEvidence as FdeEvidenceInput[]).map((entry) => {
-    const statuses = entry.refs.map((ref) => resolveEvidenceRef(ref).status)
-    return {
-      itemKey: entry.itemKey,
-      refs: [...entry.refs],
-      availability: deriveEvidenceStatus(statuses),
+  try {
+    if (!activePersonIds().has(actor)) {
+      fail(ctx, 400, '签署人必须是在岗自然人', { code: 'signer_not_active' })
+      return
     }
-  })
-  const evidenceStatusByKey: Record<string, FdeEvidenceAvailability> = {}
-  for (const entry of itemEvidence) evidenceStatusByKey[entry.itemKey] = entry.availability
 
-  // L5 外部采用证据：只认「本自评引用过」∩「该 task 下 artifactType='external-adoption'」
-  // 的交集；仅归档未引用或仅引用未归类的都不算。
-  const refsByTask = new Map<string, string[]>()
-  for (const entry of itemEvidence) {
-    for (const ref of entry.refs) {
-      const parsed = parseEvidenceRef(ref)
-      if (parsed?.kind !== 'evidence') continue
-      const list = refsByTask.get(parsed.taskId)
-      if (list) list.push(ref)
-      else refsByTask.set(parsed.taskId, [ref])
+    const body = bodyOf(ctx)
+    // I1：id 语法先于一切结构校验；未提供才生成。trim 语义只在这里定义。
+    const idResult = normalizeAssessmentId(body.assessmentId)
+    if (!idResult.ok) {
+      fail(ctx, 422, '自评输入不合法', { code: 'invalid_input', problems: [idResult.problem] })
+      return
     }
-  }
-  const externalRefs: string[] = []
-  for (const [taskId, refs] of refsByTask) {
-    const allowed = new Set(externalAdoptionRefs(taskId))
-    for (const ref of refs) if (allowed.has(ref)) externalRefs.push(ref)
-  }
+    // I2：幂等键命中即回原记录——先于结构校验与证据重算，不重校验/不重算/
+    // 不覆盖（即使本次 body 不同或证据已消失）。
+    if (idResult.id !== null) {
+      const existing = getFdeAssessment(idResult.id)
+      if (existing) {
+        ok(ctx, { replayed: true, assessment: existing })
+        return
+      }
+    }
 
-  const eligibility = deriveLevelEligibility(input, {
-    evidenceStatusByKey,
-    externalAdoptionRefs: externalRefs,
-  })
-  if (eligibility.problems.length > 0) {
-    const externalMissing = eligibility.problems.some((p) =>
-      p.includes('L5 需要外部组织持续采用证据'),
-    )
-    fail(
-      ctx,
-      422,
-      externalMissing
-        ? 'L5 需要外部组织持续采用证据（artifactType=external-adoption）'
-        : '等级申报证据不完整',
-      {
-        code: externalMissing ? 'external_adoption_required' : 'evidence_incomplete',
-        problems: eligibility.problems,
-      },
-    )
-    return
-  }
+    const input = body as unknown as FdeAssessmentInput
+    const validation = validateAssessmentInput(input)
+    if (validation.problems.length > 0) {
+      fail(ctx, 422, '自评输入不合法', { code: 'invalid_input', problems: validation.problems })
+      return
+    }
 
-  const providedId = typeof body.assessmentId === 'string' ? body.assessmentId.trim() : ''
-  const record: FdeAssessmentRecord = {
-    assessmentId: providedId || `fde-${Date.now()}-${randomBytes(4).toString('hex')}`,
-    kind: 'fde_self_assessment',
-    sourceRevision: FDE_SOURCE_REVISION,
-    itemEvidence,
-    claimedLevel: input.claimedLevel,
-    rationale: input.rationale,
-    signedBy: actor,
-    signedAt: Date.now(),
-    source: 'human-entry',
+    // 服务端重算：逐项逐 ref 调读源判定，客户端自报的 availability 一律忽略。
+    // 结构校验已保证 itemEvidence 覆盖 18 项各一次且 refs 均为可解析字符串。
+    const itemEvidence = (input.itemEvidence as FdeEvidenceInput[]).map((entry) => {
+      const statuses = entry.refs.map((ref) => resolveEvidenceRef(ref).status)
+      return {
+        itemKey: entry.itemKey,
+        refs: [...entry.refs],
+        availability: deriveEvidenceStatus(statuses),
+      }
+    })
+    const evidenceStatusByKey: Record<string, FdeEvidenceAvailability> = {}
+    for (const entry of itemEvidence) evidenceStatusByKey[entry.itemKey] = entry.availability
+
+    // L5 外部采用证据：只认「本自评引用过」∩「该 task 下 artifactType='external-adoption'」
+    // 的交集；仅归档未引用或仅引用未归类的都不算。Set 去重不改变 presence 语义。
+    const refsByTask = new Map<string, string[]>()
+    for (const entry of itemEvidence) {
+      for (const ref of entry.refs) {
+        const parsed = parseEvidenceRef(ref)
+        if (parsed?.kind !== 'evidence') continue
+        const list = refsByTask.get(parsed.taskId)
+        if (list) list.push(ref)
+        else refsByTask.set(parsed.taskId, [ref])
+      }
+    }
+    const externalRefs = new Set<string>()
+    for (const [taskId, refs] of refsByTask) {
+      const allowed = new Set(externalAdoptionRefs(taskId))
+      for (const ref of refs) if (allowed.has(ref)) externalRefs.add(ref)
+    }
+
+    const eligibility = deriveLevelEligibility(input, {
+      evidenceStatusByKey,
+      externalAdoptionRefs: [...externalRefs],
+    })
+    if (eligibility.problems.length > 0) {
+      const externalMissing = eligibility.problems.includes(L5_EXTERNAL_ADOPTION_PROBLEM)
+      fail(
+        ctx,
+        422,
+        externalMissing ? L5_EXTERNAL_ADOPTION_PROBLEM : '等级申报证据不完整',
+        {
+          code: externalMissing ? 'external_adoption_required' : 'evidence_incomplete',
+          problems: eligibility.problems,
+        },
+      )
+      return
+    }
+
+    const record: FdeAssessmentRecord = {
+      assessmentId: idResult.id ?? `fde-${Date.now()}-${randomBytes(4).toString('hex')}`,
+      kind: 'fde_self_assessment',
+      sourceRevision: FDE_SOURCE_REVISION,
+      itemEvidence,
+      claimedLevel: input.claimedLevel,
+      rationale: input.rationale,
+      signedBy: actor,
+      signedAt: Date.now(),
+      source: 'human-entry',
+    }
+    const result = appendFdeAssessment(record)
+    if (!result.ok) {
+      // 结构校验后不应到达；防御写前判别（record 恒有值，不会出现无记录的成功）。
+      fail(ctx, 422, '自评记录不合法', { code: 'invalid_input', problems: result.problems })
+      return
+    }
+    if (result.replayed) {
+      // 追加竞态兜底：查询后、追加前同 id 已被并发写入。
+      ok(ctx, { replayed: true, assessment: result.record })
+      return
+    }
+    // 本批没有 GET-by-id 路由，不签发 Location（避免指向 404）。
+    created(ctx, { replayed: false, assessment: result.record })
+  } catch {
+    // 固定文案：异常原文/服务器路径不出站。
+    fail(ctx, 500, '自评写入失败', { code: 'write_failed' })
   }
-  const result = appendFdeAssessment(record)
-  if (!result.ok) {
-    // 结构校验后不应到达；防御写前判别（record 恒有值，不会出现无记录的成功）。
-    fail(ctx, 422, '自评记录不合法', { code: 'invalid_input', problems: result.problems })
-    return
-  }
-  if (result.replayed) {
-    ok(ctx, { replayed: true, assessment: result.record })
-    return
-  }
-  created(
-    ctx,
-    { replayed: false, assessment: result.record },
-    `/api/harness/fde-maturity/assessments/${record.assessmentId}`,
-  )
 })
 
 router.get('/capability-catalog', async (ctx) => {
