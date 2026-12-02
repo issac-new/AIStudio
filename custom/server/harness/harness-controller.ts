@@ -283,7 +283,7 @@ router.post('/fde-maturity/assessments', (ctx) => {
       fail(
         ctx,
         422,
-        externalMissing ? L5_EXTERNAL_ADOPTION_PROBLEM : '等级申报证据不完整',
+        '等级申报证据不完整',
         {
           code: externalMissing ? 'external_adoption_required' : 'evidence_incomplete',
           problems: eligibility.problems,

@@ -377,6 +377,9 @@ onMounted(() => void load())
 .fdm__itemname { font-size: 12px; }
 .fdm__key { font-size: 10.5px; opacity: 0.6; }
 .fdm__refs { width: 100%; resize: vertical; font-size: 11.5px; font-family: inherit; border: 1px solid var(--border-color); border-radius: 4px; padding: 3px 6px; box-sizing: border-box; }
+/* 表单控件显式取主题前景/背景：全局只设 color，深色主题下原生控件白底浅字（走查实测 1.3:1）。 */
+.fdm__refs, .fdm__rationale, #fde-level-select { background: var(--bg-secondary); color: var(--text-primary); }
+#fde-level-select { border: 1px solid var(--border-color); border-radius: 4px; padding: 2px 6px; font-size: 12px; }
 .fdm__levelrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .fdm__label { font-size: 11.5px; color: var(--text-secondary); }
 .fdm__leveldef { font-size: 11px; color: var(--text-muted); flex-basis: 100%; }

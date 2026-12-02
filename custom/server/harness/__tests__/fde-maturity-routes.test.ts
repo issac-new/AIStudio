@@ -202,7 +202,10 @@ describe('FDE 自评路由：输入校验与等级前置', () => {
     const res = await postAssessment(validBody({ claimedLevel: 5 }))
     expect(res.status).toBe(422)
     expect(res.body.code).toBe('external_adoption_required')
-    expect((res.body.problems as string[]).some((p) => p.includes('L5 需要外部组织持续采用证据'))).toBe(true)
+    // base error 固定为通用句，公告口径只出现在 problems 一次（前端两处都渲染，避免同句重复）。
+    expect(res.body.error).toBe('等级申报证据不完整')
+    const l5Problems = (res.body.problems as string[]).filter((p) => p.includes('L5 需要外部组织持续采用证据'))
+    expect(l5Problems).toHaveLength(1)
   })
 })
 
