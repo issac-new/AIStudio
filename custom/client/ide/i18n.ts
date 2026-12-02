@@ -32,6 +32,8 @@ export const IDE_LOCAL_TEXT = {
       autoTitle: '按任务复杂度选成本档（0.5×/1×/2×）——判定理由见点击后提示',
       computerUseTip: '会话级电脑操作闸（真实生效）：开启后本会话的编码引擎放行 computer-use 工具面（鼠标/键盘/截图，受权限档约束）；默认关闭=运行时不可用（fail-closed）。',
       cuaFloatTitle: '电脑操作截图证据',
+      cuaTakeover: '接管', cuaRelease: '交还', cuaHumanBanner: '人工接管中，Agent 电脑操作已阻断',
+      cuaTakeoverTip: '接管电脑操作：接管期间 Agent 的鼠标/键盘动作会被服务端拒绝；交还后恢复。',
     },
     // 会话头部工具栏清晰化批（2026-11-16）：高频动作短文字 + 分组名。
     chatActions: {
@@ -40,6 +42,15 @@ export const IDE_LOCAL_TEXT = {
     cua: {
       title: 'CUA 截图', empty: '本会话还没有电脑操作截图。开启电脑操作后，让 agent「截个图」即可在此查看证据。',
       shot: '截图', enlarge: '放大', shrink: '缩小', save: '保存',
+      sceneTitle: '电脑操作现场', evidenceTitle: '截图证据',
+      takeover: '接管', release: '交还',
+      agentControl: 'Agent 控制中', humanControl: '人工接管中', controlUnreadable: '控制态不可读',
+      refresh: '刷新', pureCapture: '纯净抓帧', openWindow: '在新窗口打开', openWindowCopied: '新窗口被拦截，链接已复制',
+      actionsTitle: '最近动作', noActions: '还没有动作记录',
+      disabled: '先开启本会话的电脑操作', screenDenied: '未授权屏幕录制：系统设置 → 隐私与安全性 → 屏幕录制',
+      brokerDown: 'CUA 服务未启动', frameTimeout: '截图超时', unsupported: '当前平台不支持截图',
+      noFrame: '暂无画面', needSession: '先选择一个会话',
+      limitNote: '全屏截图可能含本面板；动作点是最近位置，不是实时光标。',
     },
     mode: {
       coding: '编程模式', work: '工作模式', codingShort: '编程', workShort: '工作',
@@ -190,6 +201,8 @@ export const IDE_LOCAL_TEXT = {
       autoTitle: 'Pick a cost tier by task complexity (0.5×/1×/2×) — rationale shown after click',
       computerUseTip: 'Real per-session computer-use gate: when on, this session\'s coding engine exposes the computer-use toolset (mouse/keyboard/screenshot, gated by permission mode); default off = runtime unavailable (fail-closed).',
       cuaFloatTitle: 'Computer-use screenshots',
+      cuaTakeover: 'Take over', cuaRelease: 'Hand back', cuaHumanBanner: 'Human in control; agent computer input is blocked',
+      cuaTakeoverTip: 'Take over computer use: the agent\'s mouse/keyboard actions are rejected by the server until you hand back.',
     },
     // Chat header toolbar clarity batch (2026-11-16): high-frequency short labels.
     chatActions: {
@@ -198,6 +211,15 @@ export const IDE_LOCAL_TEXT = {
     cua: {
       title: 'CUA shots', empty: 'No computer-use screenshots yet. Turn computer use on and ask the agent to take one.',
       shot: 'screenshot', enlarge: 'Zoom in', shrink: 'Zoom out', save: 'Save',
+      sceneTitle: 'Computer-use scene', evidenceTitle: 'Screenshot evidence',
+      takeover: 'Take over', release: 'Hand back',
+      agentControl: 'Agent in control', humanControl: 'Human in control', controlUnreadable: 'Control state unreadable',
+      refresh: 'Refresh', pureCapture: 'Clean capture', openWindow: 'Open in new window', openWindowCopied: 'Popup blocked; link copied',
+      actionsTitle: 'Recent actions', noActions: 'No actions yet',
+      disabled: 'Turn on computer use for this session first', screenDenied: 'Screen Recording not granted: System Settings → Privacy & Security → Screen Recording',
+      brokerDown: 'CUA service not started', frameTimeout: 'Screenshot timed out', unsupported: 'Screenshot unsupported on this platform',
+      noFrame: 'No frame', needSession: 'Select a session first',
+      limitNote: 'Full-screen capture may include this panel; points are the latest action position, not a live cursor.',
     },
     mode: {
       coding: 'Coding mode', work: 'Work mode', codingShort: 'Code', workShort: 'Work',
