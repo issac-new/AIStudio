@@ -630,3 +630,4 @@
 {"at":"2026-12-02T06:29:40Z","spec":"docs/superpowers/specs/2026-12-02-agent-scene-takeover.md","receipt":"9771153fb91cd66551ecd01358b9192a91d05826","commit":"6e027dd1b"}
 {"at":"2026-12-02T07:32:33Z","spec":"docs/superpowers/specs/2026-12-02-runtime-evidence-loop.md","receipt":"31052190e0ef230eb5e83281dc26bf2d290b7d9d","commit":"614fa908f"}
 {"at":"2026-12-02T07:47:39Z","spec":"docs/superpowers/specs/2026-12-02-runtime-evidence-loop.md","receipt":"ef5643a0b59cf0b39eebe8b08e20818e300e32db","commit":"42606c2c9"}
+{"at":"2026-12-02T07:56:57Z","spec":"docs/superpowers/specs/2026-12-02-runtime-evidence-loop.md","receipt":"e9fda10dee3cf3b75fb245162555a4a9aacef6cc","commit":"1f3b4fee5"}

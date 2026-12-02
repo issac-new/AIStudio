@@ -169,6 +169,8 @@ npx vitest run \
   custom/server/runtime-verify/__tests__/service-smoke.test.ts \
   custom/client/loop/__tests__/verifier.test.ts \
   scripts/__tests__/regression-matrix.test.ts
+# 真浏览器端到端单独开（默认跳过，避免全量并行下启动 30s+ 拖慢/超时）
+RUNTIME_VERIFY_BROWSER_E2E=1 npx vitest run custom/server/runtime-verify/__tests__/browser-walkthrough.test.ts
 npm run typecheck:harness
 ```
 
@@ -188,7 +190,7 @@ npm run typecheck:harness
 
 已完成：
 
-- 目标测试：5 个文件、42 通过、1 跳过（跳过的是小程序真工具 E2E，需 `RUNTIME_VERIFY_E2E=1` 且本机安装微信开发者工具与 automator SDK）。浏览器走查三条用例真实启动浏览器：`bundled-chromium` 构建在本机缺失，系统 Chrome 启动即崩，按回退链落到 `msedge` 后成功；点击、等待、expectText 命中、控制台 error、404 失败请求、前后截图均落盘。
+- 目标测试：5 个文件、39 通过、4 跳过（小程序真工具 E2E 与三条真浏览器用例默认跳过，均需显式开关）。浏览器走查另用 `RUNTIME_VERIFY_BROWSER_E2E=1` 实跑通过：`bundled-chromium` 构建在本机缺失，系统 Chrome 启动即崩，按回退链落到 `msedge` 后成功；点击、等待、expectText 命中、控制台 error、404 失败请求、前后截图均落盘。全量并行下系统浏览器启动可达 30s+，故默认跳过，避免拖慢 vitest 全量面。
 - 服务冒烟真实启动：`node -e` HTTP 服务健康检查返回 200，启动日志落盘，进程组被清理；提前退出的坏样本落 `launchOk:false`、exitCode=3。
 - `npm run typecheck:harness` 通过。
 - 三组变异探针全部变红并按字节还原（SHA-256 前后一致）：去掉 `launchOk` 的 expectText 条件、去掉证据过期判断、把缺证据动作从 repair 改成 escalate。

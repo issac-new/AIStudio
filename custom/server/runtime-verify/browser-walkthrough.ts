@@ -241,6 +241,8 @@ export async function verifyBrowserWalkthrough(opts: {
   expectText?: string
   waitMs?: number
   timeoutMs?: number
+  /** 单步 click/fill 超时，默认 8000ms；步骤失败用例可调小。 */
+  stepTimeoutMs?: number
 }): Promise<BrowserWalkthroughRecord> {
   if (typeof opts.url !== 'string' || !opts.url.trim()) throw new RuntimeVerifyError('INVALID_INPUT', 'url 必填')
   assertUrl(opts.url)
@@ -253,6 +255,10 @@ export async function verifyBrowserWalkthrough(opts: {
   const timeoutMs = opts.timeoutMs ?? 20_000
   if (!Number.isFinite(timeoutMs) || timeoutMs < 1000 || timeoutMs > MAX_NAV_MS) {
     throw new RuntimeVerifyError('INVALID_INPUT', `timeoutMs 须在 1000..${MAX_NAV_MS}`)
+  }
+  const stepTimeoutMs = opts.stepTimeoutMs ?? 8000
+  if (!Number.isFinite(stepTimeoutMs) || stepTimeoutMs < 100 || stepTimeoutMs > MAX_NAV_MS) {
+    throw new RuntimeVerifyError('INVALID_INPUT', `stepTimeoutMs 须在 100..${MAX_NAV_MS}`)
   }
 
   mkdirSync(opts.outDir, { recursive: true })
@@ -334,8 +340,8 @@ export async function verifyBrowserWalkthrough(opts: {
         ok: true,
       }
       try {
-        if (step.action === 'click') await page.click(step.selector!, { timeout: 8000 })
-        else if (step.action === 'fill') await page.fill(step.selector!, step.value!, { timeout: 8000 })
+        if (step.action === 'click') await page.click(step.selector!, { timeout: stepTimeoutMs })
+        else if (step.action === 'fill') await page.fill(step.selector!, step.value!, { timeout: stepTimeoutMs })
         else await page.waitForTimeout(step.ms!)
       } catch (e) {
         receipt.ok = false

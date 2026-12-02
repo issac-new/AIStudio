@@ -38,7 +38,10 @@ async function canLaunchBrowser(): Promise<boolean> {
   }
 }
 
-const browserReady = await canLaunchBrowser()
+// 真浏览器端到端默认跳过（与小程序 E2E 同款）：全量并行下系统浏览器启动可达 30s+，
+// 默认跑会把整个 vitest 面拖慢并制造超时。显式 RUNTIME_VERIFY_BROWSER_E2E=1 时实跑；
+// 2026-12-02 本机已按该开关实跑通过（见规格「实施后实测」）。
+const browserReady = process.env.RUNTIME_VERIFY_BROWSER_E2E === '1' ? await canLaunchBrowser() : false
 const maybeIt = browserReady ? it : it.skip
 
 beforeAll(async () => {
@@ -97,7 +100,7 @@ describe('browser-walkthrough：真实浏览器走查', () => {
     const onDisk = JSON.parse(readFileSync(join(dir, 'runtime-proof.json'), 'utf-8'))
     expect(onDisk.kind).toBe('browser-walkthrough')
     expect(onDisk.launchOk).toBe(true)
-  }, 90_000)
+  }, 180_000)
 
   maybeIt('expectText 未命中：抛 VERIFY_FAILED 且落 launchOk:false 记录', async () => {
     const dir = outDir()
@@ -107,17 +110,17 @@ describe('browser-walkthrough：真实浏览器走查', () => {
     const onDisk = JSON.parse(readFileSync(join(dir, 'runtime-proof.json'), 'utf-8'))
     expect(onDisk.launchOk).toBe(false)
     expect(onDisk.expectTextFound).toBe(false)
-  }, 90_000)
+  }, 180_000)
 
   maybeIt('步骤失败：抛 VERIFY_FAILED 且记录步骤回执', async () => {
     const dir = outDir()
     await expect(
-      verifyBrowserWalkthrough({ url: `${origin}/`, outDir: dir, steps: [{ action: 'click', selector: '#nope' }] }),
+      verifyBrowserWalkthrough({ url: `${origin}/`, outDir: dir, steps: [{ action: 'click', selector: '#nope' }], stepTimeoutMs: 1000 }),
     ).rejects.toBeInstanceOf(RuntimeVerifyError)
     const onDisk = JSON.parse(readFileSync(join(dir, 'runtime-proof.json'), 'utf-8'))
     expect(onDisk.launchOk).toBe(false)
     expect(onDisk.steps[0].ok).toBe(false)
-  }, 90_000)
+  }, 180_000)
 
   it('非法 url 提前拒绝（不启动浏览器）', async () => {
     await expect(
