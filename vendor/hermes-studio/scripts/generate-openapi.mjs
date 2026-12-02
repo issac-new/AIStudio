@@ -327,6 +327,16 @@ function addEndpoint(paths, method, path, controllerMethod, tagInfo, content, ma
   }
 
   const parameters = generateParameters(openapiPath, controllerSource)
+  if (['/api/coding-agents/telemetry', '/api/studio/agents/{id}/telemetry'].includes(openapiPath)) {
+    operation.description = 'Read the last account and quota snapshot. Repeated requests within five minutes share the result, including ordinary refresh requests. The next request after expiry checks again.'
+    const query = []
+    if (openapiPath === '/api/coding-agents/telemetry') query.push({ name: 'agent', in: 'query', schema: { type: 'string' }, description: 'Optional runtime ID. Omit to read all supported runtimes.' })
+    query.push(
+      { name: 'refresh', in: 'query', schema: { type: 'boolean' }, description: 'Request fresh provider data when collecting a new snapshot.' },
+      { name: 'afterLogin', in: 'query', schema: { type: 'boolean' }, description: 'Recheck a single agent after closing its local login terminal.' },
+    )
+    parameters.splice(0, parameters.length, ...parameters.filter(p => p.in === 'path'), ...query)
+  }
   if (openapiPath === '/api/studio/agents/{id}/remove' && method === 'post') {
     operation.summary = 'Remove an Agent engine'
     operation.description = 'Interactive super administrator only. Remove the managed Agent engine, retaining the plugin, configuration and conversation data. Active runs, concurrent maintenance and stale versions are rejected.'
@@ -1699,6 +1709,15 @@ const nativeModelSchema = {
     inputModalities: { type: 'array', items: { type: 'string' } },
   },
 }
+const permissionOperation = openapi.paths['/api/studio/sessions/{id}/permission-mode'].post
+permissionOperation.summary = 'Change the permission mode for future turns in a direct chat'
+permissionOperation.description = 'An interactive Studio user may change the mode on a direct chat in their Profile. A running turn keeps the permission mode it started with.'
+permissionOperation.requestBody = shareBody({ type: 'object', required: ['permission_mode'], properties: {
+  permission_mode: { type: 'string', enum: ['full_access', 'ask'] },
+} })
+permissionOperation.responses['400'] = { description: 'Unsupported mode or session type' }
+permissionOperation.responses['403'] = { description: 'Interactive login and access to the Profile are required' }
+permissionOperation.responses['404'] = { description: 'Session not found' }
 const reasoningOperation = openapi.paths['/api/studio/sessions/{id}/reasoning-effort']?.post
 if (reasoningOperation) {
   reasoningOperation.requestBody = { required: true, content: { 'application/json': { schema: {

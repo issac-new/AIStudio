@@ -60,10 +60,10 @@ async function setup(page: Page, installed = true) {
   return { tool, policy, calls, state, errors, card, open, drawer }
 }
 
-async function expectEqualCards(page: Page) {
-  const sizes = await page.locator('.coding-agent-grid > .agent-card').evaluateAll(cards => cards.map(card => card.getBoundingClientRect().height))
+async function expectCompactRows(page: Page, maxHeight = 220) {
+  const sizes = await page.locator('.agent-list-surface > .agent-card').evaluateAll(cards => cards.map(card => card.getBoundingClientRect().height))
   expect(sizes.length).toBeGreaterThan(10)
-  expect(Math.max(...sizes) - Math.min(...sizes)).toBeLessThan(1)
+  expect(Math.max(...sizes)).toBeLessThan(maxHeight)
   return Math.max(...sizes)
 }
 
@@ -74,7 +74,7 @@ test('keeps all rows equally compact, opens a keyboard-accessible drawer, and pr
   await expect(card).toContainText('已验证')
   await expect(card).toContainText('v0.2.2-rc.1')
   await expect(card.getByRole('textbox')).toHaveCount(0)
-  expect(await expectEqualCards(page)).toBeLessThan(300)
+  expect(await expectCompactRows(page)).toBeLessThan(300)
   await open.focus(); await page.keyboard.press('Enter')
   await expect(drawer).toBeVisible()
   await expect(drawer).toContainText('ACP 适配器 5 · 已测试')
@@ -94,11 +94,15 @@ test('keeps all rows equally compact, opens a keyboard-accessible drawer, and pr
 
 test('keeps check-update read-only and preserves pin, latest-unpin, rollback, automatic updates and delete confirmation', async ({ page }) => {
   const { card, open, drawer, calls, errors } = await setup(page)
-  await card.getByRole('button', { name: '检查更新', exact: true }).click()
-  await expect(card.getByRole('button', { name: '检查更新', exact: true })).toBeEnabled()
+  await card.getByRole('button', { name: '更多', exact: true }).click()
+  await page.getByRole('menuitem', { name: '检查更新', exact: true }).click()
+  await expect(card.getByRole('button', { name: '更多', exact: true })).toBeEnabled()
   expect(calls.map(call => call.path)).toEqual(['/api/studio/agents/dsh/check-update'])
-  await card.getByRole('switch').click()
-  await expect(card.getByRole('switch')).toBeChecked()
+  await card.getByRole('button', { name: '更多', exact: true }).click()
+  await page.getByRole('menuitem', { name: '自动更新：关', exact: true }).click()
+  await card.getByRole('button', { name: '更多', exact: true }).click()
+  await expect(page.getByRole('menuitem', { name: '自动更新：开', exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
   await open.click()
   await drawer.getByRole('textbox').fill('0.2.3-rc.1')
   await drawer.getByRole('button', { name: '安装并固定', exact: true }).click()
@@ -122,7 +126,7 @@ test('keeps check-update read-only and preserves pin, latest-unpin, rollback, au
   await page.getByRole('menuitem', { name: '删除', exact: true }).click()
   expect(calls.filter(call => call.path === '/api/coding-agents/dsh')).toHaveLength(0)
   await page.getByRole('button', { name: '取消', exact: true }).click()
-  await expect(card).toContainText('已安装')
+  await expect(card).toContainText('v0.2.3-rc.1')
   await card.getByRole('button', { name: '更多', exact: true }).click()
   await page.getByRole('menuitem', { name: '删除', exact: true }).click()
   await page.getByRole('button', { name: '确定', exact: true }).click()
@@ -144,8 +148,7 @@ test('preserves drafts and synchronizes in-flight and failed operations when the
   await expect(drawer.getByRole('textbox')).toBeDisabled()
   await page.keyboard.press('Escape')
   await expect(card.getByRole('status')).toHaveText('安装中')
-  await expect(card.getByRole('switch')).toBeDisabled()
-  await expect(card.getByRole('button', { name: '检查更新', exact: true })).toBeDisabled()
+  await expect(card.getByRole('button', { name: '更多', exact: true })).toBeDisabled()
   await open.click()
   await expect(drawer.getByRole('textbox')).toHaveValue('0.2.3-rc.1')
   await expect(drawer.getByRole('status')).toHaveText('安装中')
@@ -157,7 +160,7 @@ test('preserves drafts and synchronizes in-flight and failed operations when the
   await expect(drawer.getByRole('textbox')).toBeEnabled()
   await page.screenshot({ path: testInfo.outputPath('versions-drawer-failure.png') })
   await page.keyboard.press('Escape')
-  await expectEqualCards(page)
+  await expectCompactRows(page)
   await open.click()
   await expect(drawer.getByRole('alert')).toContainText('previous installation preserved')
   state.reject = false
@@ -174,7 +177,7 @@ test('supports first installation and no rollback on mobile, with themed overlay
   await expect(card).toContainText('未固定')
   await expect(card).toContainText('待验证')
   await expect(card.getByRole('button', { name: '一键安装', exact: true })).toBeVisible()
-  await expectEqualCards(page)
+  await expectCompactRows(page)
   await open.click()
   await expect(drawer.getByRole('button', { name: '恢复 —', exact: true })).toBeDisabled()
   await expect(drawer).toContainText('没有可恢复的版本')
