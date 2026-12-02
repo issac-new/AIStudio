@@ -27,7 +27,12 @@ import { handleCliSessions, handleDevtoolsLaunch, handleDevtoolsList } from './d
 import { handleUsageContext, handleUsageRounds, handleUsageSessions, handleUsageSummary, handleUsageTools, matchZcodeUsageRoute } from './zcode-usage'
 import { atomicWriteJson } from '../../lib/fs-store'
 import { underHermes } from '../../lib/paths'
-import { fail } from '../../lib/http'
+import { fail, ok } from '../../lib/http'
+import { cuaBrokerHost, cuaBrokerHostFor } from '../../cua/broker'
+import { ControlStateUnreadableError, getControl, release, takeOver } from '../../cua/control'
+import { cuaAvailability, isSessionCuaEnabled, readPolicy, sessionBroker, setSessionBroker, setSessionCua } from '../../cua/policy'
+import { captureFrame, readDisplay, readPermissions, recentActions } from '../../cua/scene'
+import { requireAuthenticatedActor } from '../../approval-inbox/human-gate'
 
 interface EngineModelEntry { modelId: string; reasoningLevels?: string[] }
 interface EngineProviderEntry { providerId: string; baseURL: string; apiKeyEnv?: string; models: EngineModelEntry[] }
@@ -131,6 +136,15 @@ export function ideNativeRoutes(): (ctx: Context, next: Next) => Promise<void> {
     if (method === 'PUT' && /^\/api\/ide\/cua\/session\/[^/]+$/.test(path)) {
       await handleCuaSessionPut(ctx, decodeURIComponent(path.slice('/api/ide/cua/session/'.length)))
       return
+    }
+    // ── CUA 现场/接管（批一）：scene 只读现场；takeover/release 真写控制权 ──
+    const cuaSceneMatch = path.match(/^\/api\/ide\/cua\/session\/([^/]+)\/(scene|takeover|release)$/)
+    if (cuaSceneMatch) {
+      const id = decodeURIComponent(cuaSceneMatch[1]!)
+      const action = cuaSceneMatch[2]
+      if (method === 'GET' && action === 'scene') { await handleCuaSceneGet(ctx, id); return }
+      if (method === 'POST' && action === 'takeover') { await handleCuaTakeover(ctx, id); return }
+      if (method === 'POST' && action === 'release') { await handleCuaRelease(ctx, id); return }
     }
     await next()
   }
@@ -442,14 +456,18 @@ async function handleZcodePlugins(ctx: Context): Promise<void> {
 // fail-closed 默认（未开启的 zcode 会话 spawn 时带 ZCODE_CUA_DISABLE=1，patch 664）。
 async function handleCuaStatus(ctx: Context): Promise<void> {
   ctx.set('Cache-Control', 'no-store')
-  const { cuaAvailability, brokerTransport } = await import('../../cua/policy')
   const availability = cuaAvailability()
-  const broker = brokerTransport()
+  const policy = readPolicy()
+  const legacy = policy.broker ?? null
+  const sessionIds = Object.keys(policy.brokers)
   let brokerHealthy = false
   let brokerDetail = 'not started'
-  if (broker) {
+  if (sessionIds.length > 0) {
+    const h = await cuaBrokerHostFor(sessionIds[0]!).health()
+    brokerHealthy = h.ok
+    brokerDetail = h.ok ? 'ok' : (h.detail ?? 'unhealthy')
+  } else if (legacy) {
     try {
-      const { cuaBrokerHost } = await import('../../cua/broker')
       const h = await cuaBrokerHost().health()
       brokerHealthy = h.ok
       brokerDetail = h.ok ? 'ok' : (h.detail ?? 'unhealthy')
@@ -460,17 +478,22 @@ async function handleCuaStatus(ctx: Context): Promise<void> {
   ctx.body = {
     ok: true,
     ...availability,
-    broker: broker ? { authority: broker.authority, healthy: brokerHealthy, detail: brokerDetail } : null,
+    broker: legacy ? { authority: legacy.authority, healthy: brokerHealthy, detail: brokerDetail } : null,
+    sessionsWithBroker: sessionIds.length,
     note: availability.available
-      ? '官方 computer-use 插件已 seed；开启会话时自动拉起 AIStudio 自有 broker（upstream/zcode 补丁源码 Node 后端，003/006 协议对齐）'
+      ? '官方 computer-use 插件已 seed；开启会话时自动拉起该会话的 broker（Node 后端，003/006 协议对齐）'
       : '插件缓存未 seed：跑一次 zcode plugins list（或桌面端装一次插件）后可用',
   }
 }
 
 async function handleCuaSessionGet(ctx: Context, sessionId: string): Promise<void> {
   ctx.set('Cache-Control', 'no-store')
-  const { isSessionCuaEnabled } = await import('../../cua/policy')
-  ctx.body = { ok: true, sessionId, enabled: isSessionCuaEnabled(sessionId) }
+  ctx.body = {
+    ok: true,
+    sessionId,
+    enabled: isSessionCuaEnabled(sessionId),
+    brokerReady: Boolean(sessionBroker(sessionId)),
+  }
 }
 
 async function handleCuaSessionPut(ctx: Context, sessionId: string): Promise<void> {
@@ -480,18 +503,107 @@ async function handleCuaSessionPut(ctx: Context, sessionId: string): Promise<voi
     fail(ctx, 400, 'enabled (boolean) is required', { extra: { detail: 'enabled (boolean) is required' } })
     return
   }
-  const { setSessionCua, setBrokerTransport } = await import('../../cua/policy')
   let brokerError: string | undefined
   if (body.enabled) {
-    // 开启即拉起自有 broker 并把凭据对写入策略文件（chat-turn 补丁 664 同步读取注入）
+    // 开启即拉起本会话 broker 并把凭据对写入策略文件（chat-turn 补丁 664 同步读取注入）
     try {
-      const { cuaBrokerHost } = await import('../../cua/broker')
-      const t = await cuaBrokerHost().start()
-      setBrokerTransport({ socket: t.socket, authority: t.authority })
+      const t = await cuaBrokerHostFor(sessionId).start()
+      setSessionBroker(sessionId, { socket: t.socket, authority: t.authority })
     } catch (e) {
       brokerError = e instanceof Error ? e.message : String(e)
     }
+  } else {
+    try {
+      await cuaBrokerHostFor(sessionId).stop()
+    } catch { /* 停止失败不阻断关闭；env 注入已关闭 */ }
+    setSessionBroker(sessionId, null)
   }
   const enabled = setSessionCua(sessionId, body.enabled && !brokerError)
   ctx.body = { ok: true, sessionId, enabled, ...(brokerError ? { brokerError } : {}) }
+}
+
+async function handleCuaSceneGet(ctx: Context, sessionId: string): Promise<void> {
+  ctx.set('Cache-Control', 'no-store')
+  const wantFrame = String((ctx.query as Record<string, unknown>)?.frame ?? '1') !== '0'
+  const socket = sessionBroker(sessionId)?.socket ?? null
+  if (!isSessionCuaEnabled(sessionId)) {
+    ok(ctx, {
+      sessionId, available: false, reason: 'cua-disabled', actions: [],
+      control: getControl(sessionId), permissions: null, display: null,
+      notes: ['先开启本会话的电脑操作'],
+    })
+    return
+  }
+  const [frame, permissions, display] = await Promise.all([
+    wantFrame ? captureFrame(sessionId, { socket }) : Promise.resolve(null),
+    readPermissions(sessionId, { socket }),
+    readDisplay(sessionId, { socket }),
+  ])
+  ok(ctx, {
+    sessionId,
+    available: frame?.available ?? false,
+    ...(frame?.available ? {
+      frame: {
+        dataUrl: frame.dataUrl, bytes: frame.bytes, capturedAt: frame.capturedAt,
+        cached: frame.cached === true,
+      },
+    } : {}),
+    ...(frame?.reason ? { reason: frame.reason } : (!wantFrame ? { reason: 'frame-not-requested' } : {})),
+    actions: recentActions(sessionId, 20),
+    control: getControl(sessionId),
+    permissions,
+    display,
+    notes: [
+      '全屏截图，可能包含 AIStudio 自身窗口',
+      '动作点是最近动作位置，不是实时系统光标',
+    ],
+  })
+}
+
+async function handleCuaTakeover(ctx: Context, sessionId: string): Promise<void> {
+  await handleCuaControlChange(ctx, sessionId, 'takeover')
+}
+
+async function handleCuaRelease(ctx: Context, sessionId: string): Promise<void> {
+  await handleCuaControlChange(ctx, sessionId, 'release')
+}
+
+async function handleCuaControlChange(
+  ctx: Context,
+  sessionId: string,
+  kind: 'takeover' | 'release',
+): Promise<void> {
+  ctx.set('Cache-Control', 'no-store')
+  if (!isSessionCuaEnabled(sessionId)) {
+    fail(ctx, 409, 'CUA 未开启，不能接管或交还', { code: 'cua-disabled' })
+    return
+  }
+  let actor: { username: string }
+  try {
+    actor = requireAuthenticatedActor(ctx)
+  } catch (e) {
+    fail(ctx, 401, e instanceof Error ? e.message : String(e), { code: 'authenticated_actor_required' })
+    return
+  }
+  const body = (ctx.request.body ?? {}) as { reason?: unknown }
+  const reason = typeof body.reason === 'string' && body.reason.trim()
+    ? body.reason.trim().slice(0, 200)
+    : (kind === 'takeover' ? 'manual takeover' : 'hand back')
+  try {
+    const result = kind === 'takeover'
+      ? takeOver(sessionId, actor.username, reason)
+      : release(sessionId, actor.username, reason)
+    ok(ctx, {
+      sessionId,
+      control: result.entry,
+      already: result.already,
+      ...(result.warning ? { warnings: [result.warning] } : {}),
+    })
+  } catch (e) {
+    if (e instanceof ControlStateUnreadableError) {
+      fail(ctx, 409, '控制态不可读，已保持阻断', { code: 'control-state-unreadable' })
+      return
+    }
+    fail(ctx, 500, e instanceof Error ? e.message : String(e), { code: 'control-transition-failed' })
+  }
 }

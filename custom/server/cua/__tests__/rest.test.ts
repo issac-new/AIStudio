@@ -56,23 +56,23 @@ describe('Cua REST（native-routes）', () => {
     expect(g.body).toMatchObject({ ok: true, sessionId: 's1', enabled: false })
   })
 
-  it('PUT 开（broker 桩就绪）→凭据对落策略→env 注入 socket+authority；再关回落', async () => {
-    const { setBrokerTransport } = await import('../../cua/policy')
-    const { cuaBrokerHost } = await import('../../cua/broker')
-    // 桩化 broker host：真拉起 broker 的行为由 broker 专测/E2E 覆盖
-    ;(cuaBrokerHost() as unknown as { start: () => Promise<{ socket: string; authority: string }> }).start =
+  it('PUT 开（broker 桩就绪）→本会话凭据落策略→env 注入 socket+authority；再关回落', async () => {
+    const { sessionBroker, cuaEnvForSession } = await import('../../cua/policy')
+    const { cuaBrokerHostFor } = await import('../../cua/broker')
+    // 桩化本会话 broker host：真拉起 broker 的行为由 broker 专测/E2E 覆盖
+    ;(cuaBrokerHostFor('s1') as unknown as { start: () => Promise<{ socket: string; authority: string }> }).start =
       async () => ({ socket: '/tmp/stub-cua.sock', authority: 'node-backend' })
     const put = await req('PUT', '/api/ide/cua/session/s1', { enabled: true })
     expect(put.body).toMatchObject({ ok: true, sessionId: 's1', enabled: true })
-    const { cuaEnvForSession } = await import('../../cua/policy')
+    expect(sessionBroker('s1')).toMatchObject({ socket: '/tmp/stub-cua.sock', authority: 'node-backend' })
     expect(cuaEnvForSession('s1')).toEqual({
       ZCODE_CUA_PERMISSION_BROKER_SOCKET: '/tmp/stub-cua.sock',
       ZCODE_CUA_PLUGIN_AUTHORITY: 'node-backend',
     })
     const off = await req('PUT', '/api/ide/cua/session/s1', { enabled: false })
     expect(off.body.enabled).toBe(false)
+    expect(sessionBroker('s1')).toBeNull()
     expect(cuaEnvForSession('s1')).toEqual({ ZCODE_CUA_DISABLE: '1' })
-    setBrokerTransport(null)
   })
 
   it('PUT 参数校验：enabled 非布尔 → 400', async () => {

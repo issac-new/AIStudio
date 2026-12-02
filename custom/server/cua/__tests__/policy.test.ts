@@ -8,8 +8,10 @@ const storeDir = mkdtempSync(join(tmpdir(), 'ide-cua-'))
 process.env.IDE_CUA_POLICY_FILE = join(storeDir, 'ide-cua.json')
 
 const policy = await import('../policy')
-const { setBrokerTransport } = policy as typeof import('../policy')
-const { isSessionCuaEnabled, setSessionCua, cuaEnvForSession, cuaAvailability, CUA_DISABLE_ENV } = policy as typeof import('../policy')
+const {
+  isSessionCuaEnabled, setSessionCua, cuaEnvForSession, cuaAvailability,
+  CUA_DISABLE_ENV, setSessionBroker, sessionBroker, setBrokerTransport,
+} = policy as typeof import('../policy')
 
 describe('cua policy（fail-closed 默认）', () => {
   beforeEach(() => {
@@ -23,15 +25,23 @@ describe('cua policy（fail-closed 默认）', () => {
     expect(isSessionCuaEnabled('s1')).toBe(false)
   })
 
-  it('开启但无 broker 凭据 → 仍 fail-closed；配对后注入 socket+authority；关闭回落', () => {
+  it('开启但无本会话 broker → 仍 fail-closed；配对后注入本会话 socket；关闭回落', () => {
     expect(setSessionCua('s1', true)).toBe(true)
     expect(cuaEnvForSession('s1')).toEqual({ [CUA_DISABLE_ENV]: '1' })
-    setBrokerTransport({ socket: '/tmp/cua.sock', authority: 'node-backend' })
+    setSessionBroker('s1', { socket: '/tmp/s1.sock', authority: 'node-backend' })
+    expect(sessionBroker('s1')).toMatchObject({ socket: '/tmp/s1.sock', authority: 'node-backend' })
     expect(cuaEnvForSession('s1')).toEqual({
-      ZCODE_CUA_PERMISSION_BROKER_SOCKET: '/tmp/cua.sock',
+      ZCODE_CUA_PERMISSION_BROKER_SOCKET: '/tmp/s1.sock',
       ZCODE_CUA_PLUGIN_AUTHORITY: 'node-backend',
     })
     expect(setSessionCua('s1', false)).toBe(false)
+    expect(cuaEnvForSession('s1')).toEqual({ [CUA_DISABLE_ENV]: '1' })
+    setSessionBroker('s1', null)
+  })
+
+  it('旧全局 broker 不再注入 env（无法按会话区分）', () => {
+    setSessionCua('s1', true)
+    setBrokerTransport({ socket: '/tmp/global.sock', authority: 'node-backend' })
     expect(cuaEnvForSession('s1')).toEqual({ [CUA_DISABLE_ENV]: '1' })
     setBrokerTransport(null)
   })
