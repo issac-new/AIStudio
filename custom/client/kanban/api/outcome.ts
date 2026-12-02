@@ -14,6 +14,11 @@
 //   「最新实际值」「结算摘要」从服务端真实读取（latest 只认当前版本口径，
 //   superseded 链如实下发）；读失败仍 fail-soft 回退会话内回显并标注。
 import { authFetch } from '@/custom/shared/http'
+import type {
+  AdmissionAssessmentDto,
+  AdmissionRecordDto,
+  AdmissionSignatureStateDto,
+} from '@/custom/bpa/api'
 
 export type OutcomeStatus = 'draft' | 'active' | 'observing' | 'settled' | 'cancelled'
 export type OutcomeVerdict = 'achieved' | 'partial' | 'missed' | 'unknown'
@@ -40,6 +45,8 @@ export interface OutcomeContract {
   title: string
   valueStatement: string
   ownerPersonId: string
+  /** 场景锚点（批一 T5）：关联 BPA L3 节点；缺省=通用业务结果，行为与旧合同一致。 */
+  processRef?: { processId: string; kpiId?: string; definitionVersion: string }
   measures: OutcomeMeasure[]
   acceptance: { statements: string[]; requiredEvidenceKinds: string[] }
   scope: { included: string[]; excluded: string[] }
@@ -150,6 +157,30 @@ export async function fetchOutcomeByRoot(rootTaskId: string): Promise<OutcomeCon
   return items.length > 0 ? items[0]! : null
 }
 
+/** 合同详情附带的准入投影（客户端镜像服务端 admission-view.ts 的响应形状）。
+ *  metadata 读作用域下 current/latestSignature 为 null——只给状态不给明细。 */
+export interface OutcomeAdmissionViewDto {
+  available: boolean
+  nodeId: string
+  current: AdmissionAssessmentDto | null
+  latestSignature: AdmissionRecordDto | null
+  signatureState: AdmissionSignatureStateDto
+  problems: string[]
+}
+
+/** 合同详情（GET /:id）：读作用域内的合同副本 + 可选准入投影。
+ *  无 processRef 的合同服务端不返回 admission 键（不是 null）。 */
+export async function fetchOutcomeDetail(outcomeId: string): Promise<{
+  contract: OutcomeContract
+  admission?: OutcomeAdmissionViewDto
+}> {
+  const j = await requestOutcome(`/api/hermes/outcomes/${encodeURIComponent(outcomeId)}`)
+  return {
+    contract: j.contract as OutcomeContract,
+    ...(j.admission ? { admission: j.admission as OutcomeAdmissionViewDto } : {}),
+  }
+}
+
 // ---------- 建模创建（批四 T1：POST / 由 UI 接线） ----------
 // 服务端控制器白名单（CONTRACT_INPUT_FIELDS）：schemaVersion/version/status/时间戳/
 // outcomeId 由服务端定——客户端不传管理面字段；身份面（signedBy 等）一律不传。
@@ -172,6 +203,8 @@ export interface CreateOutcomeInput {
   valueStatement: string
   ownerPersonId: string
   verificationOwnerId: string
+  /** 仅选中 BPA 场景时携带；未选不出现该键（服务端无此键行为不变）。 */
+  processRef?: { processId: string; kpiId?: string; definitionVersion: string }
   riskTier: 'low' | 'medium' | 'high'
   defaultReversibility: 'reversible' | 'costly' | 'one-way' | 'unknown'
   learningOptIn: boolean

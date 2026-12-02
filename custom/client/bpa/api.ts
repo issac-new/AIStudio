@@ -71,6 +71,32 @@ export interface AdmissionRecordDto {
   pendingItems: string[]
   signedBy: string
   signedAt: number
+  /** 签署时绑定的节点版本（存量记录可缺；缺版本不参与有效性判定） */
+  nodeUpdatedAt?: number
+}
+
+/** 签署有效性（与服务端 bpa-admission-status.ts 同序判定，客户端只展示）。 */
+export type AdmissionSignatureStateDto = 'valid' | 'missing' | 'deferred' | 'stale' | 'unknown'
+
+/** 准入面逐节点行：评估 + 最新签署 + 展示版本 + 签署状态。 */
+export interface BpaAdmissionNodeDto extends AdmissionAssessmentDto {
+  latest: AdmissionRecordDto | null
+  /** 展示用 0=存量节点缺版本（判定侧按无版本处理，不把 0 当有效版本） */
+  nodeUpdatedAt: number
+  signatureState: AdmissionSignatureStateDto
+}
+
+export interface BpaAdmissionResponseDto {
+  ok: boolean
+  peopleAvailable: boolean
+  /** 架构源不可读时为 false（旧服务无此字段，按可用处理） */
+  architectureAvailable: boolean
+  /** 准入签署账不可读时为 false（旧服务无此字段，按可用处理） */
+  storeAvailable: boolean
+  architectureProblem?: string
+  storeProblem?: string
+  nodes: BpaAdmissionNodeDto[]
+  checkedAt: number
 }
 
 /** KPI 度量草稿（2026-12-02 批一；与服务端 bpa-kpi-draft.ts 逐字一致）。 */
@@ -219,9 +245,8 @@ export const bpaApi = {
       method: 'POST',
       body: JSON.stringify({ scores, note }),
     }),
-  /** 场景准入读取面：逐节点四条规则三态 + 最新签署结论（2026-11-28） */
-  admission: () =>
-    req<{ ok: boolean; peopleAvailable: boolean; nodes: Array<AdmissionAssessmentDto & { latest: AdmissionRecordDto | null }>; checkedAt: number }>('/api/bpa/admission'),
+  /** 场景准入读取面：逐节点四条规则三态 + 最新签署结论（2026-11-28；2026-12-02 补来源可用性/版本/签署状态） */
+  admission: () => req<BpaAdmissionResponseDto>('/api/bpa/admission'),
   /** 场景准入签署：conclusion=pilot|deferred；署名由服务端取登录身份，请求体不传 signedBy */
   signAdmission: (nodeId: string, conclusion: 'pilot' | 'deferred', reason: string) =>
     req<{ ok: boolean; record: AdmissionRecordDto; assessment: AdmissionAssessmentDto }>(`/api/bpa/admission/${encodeURIComponent(nodeId)}/sign`, {

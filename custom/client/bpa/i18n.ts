@@ -206,6 +206,9 @@ export const bpaMessages = {
       admission: {
         hint: '场景准入：四条排除规则（业务主责、可比基线、数据合规、重大影响复核）逐条三态判定；不打分、不加权。命中或判不了的节点先补缺口；四条全清的节点由在岗自然人签署「可进入试点」或「暂缓」。签署是追加式记录，可被后来的签署取代（历史保留）。',
         peopleMissing: '在岗自然人名单读不到：业务主责一项显示「无法判定」，签署暂不接受（名单恢复后重试）。',
+        architectureUnavailable: '流程架构不可读',
+        storeUnavailable: '准入签署账不可读',
+        sourceUnavailable: '来源不可读',
         loadFailed: '读取失败',
         ruleOwner: '业务主责',
         ruleBaseline: '可比基线',
@@ -433,6 +436,9 @@ export const bpaMessages = {
       admission: {
         hint: 'Scenario admission: four exclusion rules (accountable owner, comparable baseline, data lawfulness, major-impact review) judged per node in three states — no scoring, no weighting. Remediate gaps before signing "enter pilot" or "deferred"; signing requires an active person and is append-only.',
         peopleMissing: 'Active-people roster unreadable: the owner rule shows "undetermined" and signing is refused until it recovers.',
+        architectureUnavailable: 'Process architecture unreadable',
+        storeUnavailable: 'Admission signing ledger unreadable',
+        sourceUnavailable: 'Source unreadable',
         loadFailed: 'Load failed',
         ruleOwner: 'Owner',
         ruleBaseline: 'Baseline',
