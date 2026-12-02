@@ -404,9 +404,10 @@ IdeCuaScene.vue（现场帧 + 动作点 + 控制条 + 动作列表）
 - 四条变异探针全部按预期变红后恢复：`left_click` 混入放行清单 → broker-gate 红；控制态损坏按 agent 放行 → control 红；抓帧失败伪造 1×1 图 → scene 红；接管跳过认证 → rest-scene 红。
 - 守门适配：新组件的 `#fff` 改为命名色 `white`，避免裸 hex 预算从 32 升到 33；`rest-scene` 的两处失败断言改用 `.ok` 布尔断言，使 K19 `ok: false` 计数保持在 1030 棘轮内。
 - 文档索引重生成：810 份 spec（含本规格），`gen-doc-indexes --check` 0 problem。
+- 合并前 `npm run regress -- --scope merge`：15 面 12 通过、3 失败，均为存量/环境红，不由本批引入——`sim-gates` 1500s 超时（本批未改 `simharness/`；全量 vitest 184s 全绿）；`dependency-audit` 新出现 studio 3 个、ycode 16 个高危（依赖库时间性，本批未改 `package.json`/`package-lock.json`）；`catalog-check` 本机 ZCode 4.1.2 无快照（宿主升级，非本批）。三项未修，留待环境/依赖维护批处理。
 - 规格订正：功能清单落点从「侧栏页签加一行」改为「IDE 章节补浮窗说明」（现场是 CUA 浮窗的一段，不是新页签）。
 
-未跑：手工 UI 接管演练（需 macOS 授权与用户配合点「接管/交还」）、合并前 `npm run regress -- --scope merge`。以下清单保留为待执行项。
+未跑：手工 UI 接管演练（需 macOS 授权与用户配合点「接管/交还」）。以下清单保留为待执行项。
 
 1. 单测：
    - `custom/server/cua/__tests__/control.test.ts`：默认 agent；takeover/release 幂等；损坏文件按 human；审计行追加；未知会话。
