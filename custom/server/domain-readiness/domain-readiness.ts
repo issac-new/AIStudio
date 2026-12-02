@@ -75,17 +75,21 @@ function str(value: unknown): string | null {
   return typeof value === 'string' && value.trim() ? value.trim() : null
 }
 
-/** 纯解析：只读本模块需要的六栏，行残缺不猜。 */
-export function parseDomainRegistry(text: string): { ok: true; updated: string | null; domains: RegistryDomain[] } | { ok: false; reason: string } {
+export type RegistryParseResult =
+  | { updated: string | null; domains: RegistryDomain[] }
+  | { reason: string }
+
+/** 纯解析：只读本模块需要的六栏，行残缺不猜。失败用 reason 判别（不写手写失败信封）。 */
+export function parseDomainRegistry(text: string): RegistryParseResult {
   let parsed: { updated?: unknown; domains?: unknown }
   try {
     const { parse } = require('yaml') as typeof import('yaml')
     parsed = parse(text) as { updated?: unknown; domains?: unknown }
   } catch (e) {
-    return { ok: false, reason: `domain-registry.yaml 解析失败：${e instanceof Error ? e.message : String(e)}` }
+    return { reason: `domain-registry.yaml 解析失败：${e instanceof Error ? e.message : String(e)}` }
   }
   if (!parsed || !Array.isArray(parsed.domains)) {
-    return { ok: false, reason: 'domain-registry.yaml 缺 domains 数组（结构不符）' }
+    return { reason: 'domain-registry.yaml 缺 domains 数组（结构不符）' }
   }
   const domains: RegistryDomain[] = []
   for (const raw of parsed.domains as Array<Record<string, unknown>>) {
@@ -106,7 +110,7 @@ export function parseDomainRegistry(text: string): { ok: true; updated: string |
       owner: str(raw?.owner_of_domain) ?? str(raw?.owner_label),
     })
   }
-  return { ok: true, updated: str(parsed.updated), domains }
+  return { updated: str(parsed.updated), domains }
 }
 
 /** 指针分类：像路径才检查存在；含空白/中文括号/逗号/冒号的纯描述记 unverified。 */
@@ -329,7 +333,7 @@ export function readDomainReadiness(opts: ReadinessOptions = {}): DomainReadines
     }
   }
   const parsed = parseDomainRegistry(text)
-  if (!parsed.ok) {
+  if ('reason' in parsed) {
     return {
       available: false,
       source,

@@ -49,8 +49,8 @@ domains:
     owner_of_domain: orchestrator
   - board: broken
 `)
-    expect(parsed.ok).toBe(true)
-    if (!parsed.ok) return
+    expect('domains' in parsed).toBe(true)
+    if (!('domains' in parsed)) return
     expect(parsed.updated).toBe('2026-09-17')
     expect(parsed.domains).toHaveLength(1)
     expect(parsed.domains[0]).toMatchObject({
@@ -64,10 +64,10 @@ domains:
   })
 
   it('坏 YAML 与缺 domains 都如实报错', () => {
-    expect(parseDomainRegistry('domains: [').ok).toBe(false)
+    expect('reason' in parseDomainRegistry('domains: [')).toBe(true)
     const noDomains = parseDomainRegistry('foo: bar')
-    expect(noDomains.ok).toBe(false)
-    if (!noDomains.ok) expect(noDomains.reason).toContain('domains')
+    expect('reason' in noDomains).toBe(true)
+    if ('reason' in noDomains) expect(noDomains.reason).toContain('domains')
   })
 })
 
