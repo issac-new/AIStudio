@@ -129,8 +129,11 @@ function seedIdentities(): void {
         return rest
       })(),
     }),
-    // 单元名不在 profiles、但名字等于 unitId：按 id 匹配接受
+    // 单元名不在 profiles 且 id 也不在 profiles：即使 id === name 也必须被域围栏拒
     identity('aid-odd', 'aid-odd', { responsibilityCard: { ...CARD } }),
+    // 同名身份两条：按名称引用须报歧义（unit_unknown），不得任选一条
+    identity('aid-dup-1', 'dup-bot'),
+    identity('aid-dup-2', 'dup-bot'),
     identity('aid-retired', 'retired-bot', { lifecycle: { stage: 'retired', history: [] } }),
     identity('aid-nocard', 'nocard-bot'),
     identity('aid-owner-inactive', 'inactive-owner-bot', {
@@ -268,11 +271,28 @@ describe('resolveExecutorUnit（执行单元）', () => {
     })
   })
 
-  it('单元名等于 unitId 时按 id 匹配接受', () => {
-    expect(resolveExecutorUnit('ops', 'aid-odd')).toMatchObject({
+  it('按名称引用解析（注册表 profile 名），按 id 引用同样可用', () => {
+    expect(resolveExecutorUnit('ops', 'ops-devops')).toMatchObject({
       ok: true,
-      unit: { unitId: 'aid-odd', name: 'aid-odd' },
+      unit: { unitId: 'aid-ops', name: 'ops-devops' },
     })
+    expect(resolveExecutorUnit('ops', 'aid-ops')).toMatchObject({
+      ok: true,
+      unit: { unitId: 'aid-ops', name: 'ops-devops' },
+    })
+  })
+
+  it('unit_not_in_domain：名字与 id 均不在 profiles 时拒（即使 id === name）', () => {
+    expect(resolveExecutorUnit('ops', 'aid-odd')).toMatchObject({
+      ok: false,
+      code: 'unit_not_in_domain',
+    })
+  })
+
+  it('unit_unknown：同名身份多条按歧义拒，不猜一个', () => {
+    const result = resolveExecutorUnit('ops', 'dup-bot')
+    expect(result).toMatchObject({ ok: false, code: 'unit_unknown' })
+    expect(result.ok === false && result.problem).toContain('歧义')
   })
 
   it('domain_unknown：域不存在/注册表缺席/坏档', () => {

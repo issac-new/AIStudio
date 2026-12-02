@@ -18,7 +18,7 @@
 //   - 不缓存：serviceLinkContext 的读取器每次调用都重新读盘（评审后新 run 立即可见）。
 import { createRequire } from 'node:module'
 import { loadBoardOwnership, type BoardOwnershipEntry } from '../a2a/board-ownership'
-import { getIdentity, type AgentIdentity } from '../agentidentity/agent-identity'
+import { getIdentity, listIdentities, type AgentIdentity } from '../agentidentity/agent-identity'
 import { stageOf } from '../agentidentity/lifecycle'
 import { activePersonIds } from '../agentidentity/people'
 import { listEvidence } from '../evidence/evidence-store'
@@ -171,9 +171,39 @@ function unitTypeOf(identity: AgentIdentity): ServiceLinkUnitType {
   return raw === 'assistant' || raw === 'post' ? raw : 'post'
 }
 
+type UnitIdentityLookup = { identity: AgentIdentity } | { failure: string }
+
 /**
- * 解析执行单元（domain 内 unitId）：归属按注册表 profiles 与身份名/身份 id 匹配，
- * 也接受名字与 unitId 相同（调用方以名字引用）的显式匹配。
+ * 单元身份解析：先按主键 id（getIdentity），未命中再按名称（id 或 name 等于 unitId）。
+ * 名称命中多条=无法确定信谁，按 unit_unknown 拒并给出歧义说明——不猜一个。
+ */
+function lookupUnitIdentity(uid: string): UnitIdentityLookup {
+  let byId: AgentIdentity | null
+  try {
+    byId = getIdentity(uid)
+  } catch (err) {
+    return { failure: `身份册不可读：${describeErr(err)}` }
+  }
+  if (byId) return { identity: byId }
+  let matches: AgentIdentity[]
+  try {
+    matches = listIdentities().filter((i) => i.id === uid || i.name === uid)
+  } catch (err) {
+    return { failure: `身份册不可读：${describeErr(err)}` }
+  }
+  if (matches.length === 0) return { failure: `执行单元不存在：${uid}` }
+  if (matches.length > 1) {
+    return {
+      failure: `执行单元引用歧义：${uid} 命中 ${matches.length} 个身份（${matches.map((i) => i.id).join('、')}），无法确定信谁`,
+    }
+  }
+  return { identity: matches[0]! }
+}
+
+/**
+ * 解析执行单元（domain 内 unitId，可传身份 id 或身份名）：域围栏只认注册表
+ * `profiles` 的名称或身份 id——不设「名字等于 unitId」旁路，身份只能属于 profiles
+ * 列出的域。按名称引用先按主键、再按名称解析（歧义拒，不猜）。
  * 校验顺序与失败码：domain_unknown → unit_unknown → unit_not_in_domain → unit_retired
  * → card_missing → owner_inactive → reviewer_required（仅 post）。
  * 任一读源失败都归入最近的可归口失败码，不抛异常、不编造在岗或复核事实。
@@ -191,18 +221,12 @@ export function resolveExecutorUnit(domain: string, unitId: string): ExecutorUni
   const entry = found.entry
 
   if (!uid) return fail('unit_unknown', '执行单元标识缺失')
-  let identity: AgentIdentity | null
-  try {
-    identity = getIdentity(uid)
-  } catch (err) {
-    return fail('unit_unknown', `身份册不可读：${describeErr(err)}`)
-  }
-  if (!identity) return fail('unit_unknown', `执行单元不存在：${uid}`)
+  const lookup = lookupUnitIdentity(uid)
+  if ('failure' in lookup) return fail('unit_unknown', lookup.failure)
+  const identity = lookup.identity
 
   const inDomain =
-    entry.profiles.includes(identity.name)
-    || entry.profiles.includes(identity.id)
-    || identity.name === uid
+    entry.profiles.includes(identity.name) || entry.profiles.includes(identity.id)
   if (!inDomain) {
     return fail('unit_not_in_domain', `执行单元 ${identity.name}（${identity.id}）不在执行域 ${d} 的 profiles 内`)
   }
