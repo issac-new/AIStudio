@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   deriveEvidenceStatus,
+  deriveLevelEligibility,
   FDE_DOMAINS,
   FDE_ITEMS,
   FDE_LEVELS,
@@ -10,6 +11,7 @@ import {
   parseEvidenceRef,
   validateAssessmentInput,
   type FdeAssessmentInput,
+  type FdeEvidenceAvailability,
 } from '../fde-maturity'
 
 /** 长度充足的自评理由（trim 后 ≥50 字）。 */
@@ -58,7 +60,7 @@ describe('公告版静态清单', () => {
       ['env_compat', '跨环境兼容与适配'],
       ['project_quality', '项目管理与质量管控'],
       ['resource_cost', '资源配置与成本管控'],
-      ['security_ai_gov', '安全合规与 AI 治理'],
+      ['security_ai_gov', '安全合规与AI治理'],
       ['customer_ops', '客户经营与项目运营'],
       ['product_iteration', '产品迭代与服务优化'],
       ['value_measurement', '价值度量与效能分析'],
@@ -95,11 +97,11 @@ describe('公告版静态清单', () => {
       '智能引领级',
     ])
     expect(FDE_LEVELS.map((level) => level.definition)).toEqual([
-      '针对边界明确的业务问题开展需求探索、方案构建和应用验证，形成可检查的交付结果，交付主要依赖项目成员经验。',
-      '将已验证经验转化为可重复执行的方法，交付结果具有基本一致性。',
-      '形成组织级、可复用的交付方法和质量控制能力，支持跨团队、跨项目复用。',
-      '基于交付和运行数据解释不同业务条件下的效果差异，实施差异化配置与精细化运营。',
-      '将智能化技术、行业知识与工程实践融合，形成经实际应用验证、可被外部组织持续采用的新型交付模式。',
+      '企业能够针对边界明确的业务问题开展需求探索、方案构建和应用验证，形成可检查的交付结果，交付主要依赖项目成员经验；',
+      '企业将已验证经验转化为可重复执行的方法，交付结果具有基本一致性；',
+      '企业形成组织级、可复用的交付方法和质量控制能力，支持跨团队、跨项目复用；',
+      '企业能够基于交付和运行数据解释不同业务条件下的效果差异，实施差异化配置与精细化运营；',
+      '企业将智能化技术、行业知识与工程实践融合，形成经实际应用验证、可被外部组织持续采用的新型交付模式。',
     ])
     const keywords = ['试点', '可重复', '组织级', '数据', '外部组织']
     FDE_LEVELS.forEach((level, index) => {
@@ -175,12 +177,22 @@ describe('validateAssessmentInput 覆盖与证据下限', () => {
     expect(problems).toContain('缺少能力项证据：process_design')
   })
 
-  it('每项 refs 至少一条', () => {
+  it('空 refs 视为显式 missing，结构校验放行（等级前置另行判定）', () => {
     const input = validInput()
     input.itemEvidence = input.itemEvidence.map((item) =>
       item.itemKey === 'process_design' ? { itemKey: item.itemKey, refs: [] } : item,
     )
-    expect(validateAssessmentInput(input).problems).toContain('能力项 process_design 至少需要一条证据引用')
+    expect(validateAssessmentInput(input).problems).toEqual([])
+  })
+
+  it('refs 不是数组时仍属结构错误', () => {
+    const input = validInput()
+    input.itemEvidence = input.itemEvidence.map((item) =>
+      item.itemKey === 'process_design'
+        ? ({ itemKey: item.itemKey, refs: 'https://example.com' } as unknown as typeof item)
+        : item,
+    )
+    expect(validateAssessmentInput(input).problems).toContain('能力项 process_design 的 refs 必须是数组')
   })
 
   it('任一条引用不可解析即点名', () => {
@@ -221,25 +233,78 @@ describe('validateAssessmentInput 覆盖与证据下限', () => {
   })
 })
 
-describe('L5 外部组织持续采用证据', () => {
-  it('L5 缺外部采用证据时给出公告口径 problem', () => {
-    const { problems } = validateAssessmentInput(validInput({ claimedLevel: 5 }))
-    expect(problems).toContain('L5 需要外部组织持续采用证据（artifactType=external-adoption）')
+describe('deriveLevelEligibility 等级前置', () => {
+  const allAvailable = (): Record<string, FdeEvidenceAvailability> =>
+    Object.fromEntries(FDE_ITEMS.map((item) => [item.key, 'available' as const]))
+
+  it('claimedLevel 为 null 时可保存差距记录', () => {
+    expect(deriveLevelEligibility(validInput({ claimedLevel: null }), { evidenceStatusByKey: {} })).toEqual({
+      eligible: true,
+      problems: [],
+    })
+  })
+
+  it('1-4 级要求 18 项全部 available，缺项点名', () => {
+    expect(
+      deriveLevelEligibility(validInput({ claimedLevel: 3 }), { evidenceStatusByKey: allAvailable() }),
+    ).toEqual({ eligible: true, problems: [] })
+    const oneMissing = { ...allAvailable(), scenario_value: 'missing' as const }
+    const result = deriveLevelEligibility(validInput({ claimedLevel: 3 }), { evidenceStatusByKey: oneMissing })
+    expect(result.eligible).toBe(false)
+    expect(result.problems).toContain('能力项 scenario_value 证据状态为 missing，不满足等级申报前置')
+    expect(result.problems).toHaveLength(1)
+  })
+
+  it('claimedLevel 非法时返回 eligible false', () => {
+    const result = deriveLevelEligibility(validInput({ claimedLevel: 0 as never }), {
+      evidenceStatusByKey: allAvailable(),
+    })
+    expect(result.eligible).toBe(false)
+    expect(result.problems).toContain('claimedLevel 必须是 1-5 的整数或 null')
+  })
+
+  it('L5 缺外部采用证据时给出公告口径 problem（validate 只做结构校验）', () => {
+    expect(validateAssessmentInput(validInput({ claimedLevel: 5 })).problems).toEqual([])
+    const result = deriveLevelEligibility(validInput({ claimedLevel: 5 }), {
+      evidenceStatusByKey: allAvailable(),
+    })
+    expect(result.eligible).toBe(false)
+    expect(result.problems).toContain('L5 需要外部组织持续采用证据（artifactType=external-adoption）')
   })
 
   it('外部采用证据列表只有非 evidence 引用时仍拒绝', () => {
-    const { problems } = validateAssessmentInput(validInput({ claimedLevel: 5 }), {
+    const result = deriveLevelEligibility(validInput({ claimedLevel: 5 }), {
+      evidenceStatusByKey: allAvailable(),
       externalAdoptionRefs: ['task:t1', 'https://example.com'],
     })
-    expect(problems).toContain('L5 需要外部组织持续采用证据（artifactType=external-adoption）')
+    expect(result.problems).toContain('L5 需要外部组织持续采用证据（artifactType=external-adoption）')
   })
 
-  it('至少一条合法 evidence 引用时通过', () => {
+  it('L5 全项可用且至少一条 evidence 引用时 eligible', () => {
     expect(
-      validateAssessmentInput(validInput({ claimedLevel: 5 }), {
+      deriveLevelEligibility(validInput({ claimedLevel: 5 }), {
+        evidenceStatusByKey: allAvailable(),
         externalAdoptionRefs: ['task:t1', 'evidence:t1:ev1'],
-      }).problems,
-    ).toEqual([])
+      }),
+    ).toEqual({ eligible: true, problems: [] })
+  })
+
+  it('L5 有外部采用证据但存在不可用项时仍拒绝', () => {
+    const oneMissing = { ...allAvailable(), value_measurement: 'unavailable' as const }
+    const result = deriveLevelEligibility(validInput({ claimedLevel: 5 }), {
+      evidenceStatusByKey: oneMissing,
+      externalAdoptionRefs: ['evidence:t1:ev1'],
+    })
+    expect(result.eligible).toBe(false)
+    expect(result.problems).toContain('能力项 value_measurement 证据状态为 unavailable，不满足等级申报前置')
+  })
+
+  it('L5 调用方不传 opts 时不抛异常且拒绝', () => {
+    expect(() =>
+      deriveLevelEligibility(validInput({ claimedLevel: 5 }), undefined as never),
+    ).not.toThrow()
+    const result = deriveLevelEligibility(validInput({ claimedLevel: 5 }), undefined as never)
+    expect(result.eligible).toBe(false)
   })
 })
 

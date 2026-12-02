@@ -5,6 +5,11 @@
 // 出处：FDE 能力框架公告（2026-12-01 版，`announcement-2026-12-01`）。
 // 纪律：公告不含 210 条条款级要求，等级定义与能力项名称逐字转写，不自拟
 // 评分线；纯函数不读盘、不取时钟、不抛异常，读取与端点编排由调用方负责。
+//
+// 职责划分：`validateAssessmentInput` 只做结构校验（18 项各一次、显式
+// missing 或可解析引用、理由下限、等级形态）；等级前置由
+// `deriveLevelEligibility` 负责（18 项证据全部 available、L5 外部组织持续
+// 采用证据）。空 refs 是合法的显式 missing，允许在未申报等级时保存差距记录。
 
 export const FDE_SOURCE_REVISION = 'announcement-2026-12-01'
 
@@ -50,40 +55,40 @@ export const FDE_ITEMS: FdeItem[] = [
   { key: 'env_compat', name: '跨环境兼容与适配', domain: 'asset' },
   { key: 'project_quality', name: '项目管理与质量管控', domain: 'governance' },
   { key: 'resource_cost', name: '资源配置与成本管控', domain: 'governance' },
-  { key: 'security_ai_gov', name: '安全合规与 AI 治理', domain: 'governance' },
+  { key: 'security_ai_gov', name: '安全合规与AI治理', domain: 'governance' },
   { key: 'customer_ops', name: '客户经营与项目运营', domain: 'customer' },
   { key: 'product_iteration', name: '产品迭代与服务优化', domain: 'customer' },
   { key: 'value_measurement', name: '价值度量与效能分析', domain: 'customer' },
 ]
 
-/** 公告 L1-L5 定义逐字（名称与定义均不加工）。 */
+/** 公告 L1-L5 定义逐字（保留「企业能够/企业将」主语与公告原标点）。 */
 export const FDE_LEVELS: FdeLevel[] = [
   {
     level: 1,
     name: '基础试点级',
     definition:
-      '针对边界明确的业务问题开展需求探索、方案构建和应用验证，形成可检查的交付结果，交付主要依赖项目成员经验。',
+      '企业能够针对边界明确的业务问题开展需求探索、方案构建和应用验证，形成可检查的交付结果，交付主要依赖项目成员经验；',
   },
   {
     level: 2,
     name: '规范交付级',
-    definition: '将已验证经验转化为可重复执行的方法，交付结果具有基本一致性。',
+    definition: '企业将已验证经验转化为可重复执行的方法，交付结果具有基本一致性；',
   },
   {
     level: 3,
     name: '卓越服务级',
-    definition: '形成组织级、可复用的交付方法和质量控制能力，支持跨团队、跨项目复用。',
+    definition: '企业形成组织级、可复用的交付方法和质量控制能力，支持跨团队、跨项目复用；',
   },
   {
     level: 4,
     name: '精益运营级',
-    definition: '基于交付和运行数据解释不同业务条件下的效果差异，实施差异化配置与精细化运营。',
+    definition: '企业能够基于交付和运行数据解释不同业务条件下的效果差异，实施差异化配置与精细化运营；',
   },
   {
     level: 5,
     name: '智能引领级',
     definition:
-      '将智能化技术、行业知识与工程实践融合，形成经实际应用验证、可被外部组织持续采用的新型交付模式。',
+      '企业将智能化技术、行业知识与工程实践融合，形成经实际应用验证、可被外部组织持续采用的新型交付模式。',
   },
 ]
 
@@ -149,13 +154,16 @@ function characterLength(value: string): number {
 }
 
 /**
- * 校验自评输入（纯函数）：18 项各一次、每项至少一条可解析引用、
- * 理由 trim 后 ≥50 字、等级为 1..5 整数或 null；L5 另需外部采用证据。
+ * 校验自评输入结构（纯函数，不判定等级）：18 项各一次；每项 refs 必须是
+ * 数组，空数组=显式 missing，非空则每条引用必须可解析；理由 trim 后 ≥50
+ * 字；claimedLevel 为 1..5 整数或 null。等级前置由 deriveLevelEligibility
+ * 负责，L5 外部采用证据也在那里检查（第二参数仅为调用点兼容保留）。
  */
 export function validateAssessmentInput(
   input: FdeAssessmentInput,
   opts: { externalAdoptionRefs?: string[] } = {},
 ): { problems: string[] } {
+  void opts
   const problems: string[] = []
   if (!isRecord(input)) return { problems: ['输入必须是对象'] }
 
@@ -184,10 +192,11 @@ export function validateAssessmentInput(
       }
       coveredKeys.add(key)
       const refs = entry.refs
-      if (!Array.isArray(refs) || refs.length === 0) {
-        problems.push(`能力项 ${key} 至少需要一条证据引用`)
+      if (!Array.isArray(refs)) {
+        problems.push(`能力项 ${key} 的 refs 必须是数组`)
         continue
       }
+      // 空数组是合法的显式 missing：未申报等级时允许保存差距记录。
       for (const ref of refs) {
         if (parseEvidenceRef(ref) === null) {
           problems.push(`能力项 ${key} 的证据引用无法解析：${String(ref)}`)
@@ -214,16 +223,59 @@ export function validateAssessmentInput(
       claimedLevel > 5
     ) {
       problems.push('claimedLevel 必须是 1-5 的整数或 null')
-    } else if (claimedLevel === 5) {
-      const externalRefs = Array.isArray(opts.externalAdoptionRefs) ? opts.externalAdoptionRefs : []
-      const hasExternalAdoption = externalRefs.some((ref) => parseEvidenceRef(ref)?.kind === 'evidence')
-      if (!hasExternalAdoption) {
-        problems.push('L5 需要外部组织持续采用证据（artifactType=external-adoption）')
-      }
     }
   }
 
   return { problems }
+}
+
+/**
+ * 推导等级申报前置（纯函数）：
+ * - claimedLevel=null：可保存差距记录，直接 eligible；
+ * - 1..5：18 项证据必须全部 available，否则逐项点名；
+ * - 5：另需至少一条外部组织持续采用证据引用。
+ */
+export function deriveLevelEligibility(
+  input: FdeAssessmentInput,
+  opts: {
+    evidenceStatusByKey: Record<string, FdeEvidenceAvailability>
+    externalAdoptionRefs?: string[]
+  },
+): { eligible: boolean; problems: string[] } {
+  if (!isRecord(input)) return { eligible: false, problems: ['输入必须是对象'] }
+  const claimedLevel = input.claimedLevel
+  if (claimedLevel === null) return { eligible: true, problems: [] }
+  if (
+    typeof claimedLevel !== 'number' ||
+    !Number.isInteger(claimedLevel) ||
+    claimedLevel < 1 ||
+    claimedLevel > 5
+  ) {
+    return { eligible: false, problems: ['claimedLevel 必须是 1-5 的整数或 null'] }
+  }
+
+  const statusByKey = isRecord(opts?.evidenceStatusByKey) ? opts.evidenceStatusByKey : {}
+  const problems: string[] = []
+  for (const item of FDE_ITEMS) {
+    const status = statusByKey[item.key]
+    if (status !== 'available') {
+      problems.push(
+        `能力项 ${item.key} 证据状态为 ${typeof status === 'string' ? status : 'missing'}，不满足等级申报前置`,
+      )
+    }
+  }
+
+  if (claimedLevel === 5) {
+    // externalAdoptionRefs 必须是调用方已按 artifactType='external-adoption'
+    // 过滤后的证据引用；此处只认 evidence:<taskId>:<evidenceId> 形态。
+    const externalRefs = Array.isArray(opts?.externalAdoptionRefs) ? opts.externalAdoptionRefs : []
+    const hasExternalAdoption = externalRefs.some((ref) => parseEvidenceRef(ref)?.kind === 'evidence')
+    if (!hasExternalAdoption) {
+      problems.push('L5 需要外部组织持续采用证据（artifactType=external-adoption）')
+    }
+  }
+
+  return { eligible: problems.length === 0, problems }
 }
 
 /**
