@@ -29,23 +29,60 @@
 | D8 | 页面标注「内部自评，不是官方认证」，不输出总分/排名/徽章 | 成熟度总分与等级徽章 | 全文未取得，认证口径不存在 |
 | D9 | 缺失/不可读口径：outcome/evidence/task 三源坏档由各账本既有 fail-soft 语义隔离回空，FDE 层按 missing 回报；unavailable 仅覆盖读源抛错（当前可稳定构造的是 eval 账损坏） | FDE 层重读原始文件区分坏档 | 重读会复制各账本内部格式；「缺失/不可读」以各账本自身语义为准，避免第二套解析 |
 | D10 | 同 assessmentId 无条件返回原记录（幂等键语义）：语法通过后先于结构校验与证据重算查既有记录，命中即 200 `replayed:true`，不重新校验、不重算、不覆盖；append 后命中保留为并发竞态兜底 | 重放前重新校验并允许覆盖更新 | 幂等键表示「同一次提交」；重算会因证据后续消失把已成功提交变成 422，覆盖则毁掉人署名历史 |
+| D11 | 客户端表单控件显式设置主题前景与背景 | 只依赖全局 `color` | 全局只设 `color`，深色主题原生控件呈白底浅字；走查实测 1.35:1，修复后计算样式前景 rgb(224,224,224)/背景 rgb(37,37,37)，≥11:1 |
 
 已记档限制：证据引用语法不支持含冒号 id，属已知限制，记档待定。
 
+## 任务卡
+
+### 完成条件
+
+三个端点可用且受 `FDE_SELF_ASSESSMENT=1` 门控；18 项证据引用由服务端逐条核验并重算三态；等级申报需全项可核验证据、L5 另需被本自评引用的外部采用证据；自评写入既有 `judgments.jsonl` 并可由治理页保存、重开、复核；页面明示「内部自评，不是官方认证」，不输出总分/排名/徽章。
+
+### 输入与来源
+
+公告框架图的 5 域、18 项与 L1–L5 定义（`sourceRevision='announcement-2026-12-01'`）；四类证据引用（`task:`/`outcome:`/`eval:`/`evidence:`）分别读既有看板、结果合同、评测运行与证据账；外部采用证据读证据账 `artifactType='external-adoption'`；签署人取登录身份（`ctx.state.user` 或 `AISTUDIO_LOCAL_OPERATOR`）。
+
+### 工作流边界
+
+只做内部自评与证据核验：不做官方认证、不生成总分/排名/徽章、不设按级评分线；不新建数据库/字典/账本/门/脚本；不改上游基线（`vendor/**`）与其他治理面板；客户端不 import 服务端模块。
+
+### 工具与副作用
+
+写面副作用限于向 `agent-identity/judgments.jsonl` 追加一行 `kind='fde_self_assessment'`；读面只读四类既有账本。不发起外部网络请求；门关闭时三端点 404 且不暴露鉴权要求。写入/读取异常回固定文案，不透传异常原文与服务器路径。
+
+### 结果与证据
+
+成功 201 返回服务端重算后的完整记录（18 项 availability 与可选 `detail`）；重放 200 返回原记录；422 返回 `invalid_input`/`evidence_incomplete`/`external_adoption_required` 与 problems。验证证据：纯函数、适配层、路由、客户端四组测试；7 条变异探针全红并逐字节还原；隔离环境 HTTP 与浏览器走查；合并档回归读数。
+
+### 异常与恢复
+
+账本坏行跳过并告警；坏档按各账本既有 fail-soft 语义归 missing，读源抛错归 unavailable；POST 写盘或读账异常回 500 `write_failed` 固定文案；客户端网络异常回中文兜底、2xx 非 JSON 报错；门关时面板整段隐藏，非门关错误照常展示。重复提交同 `assessmentId` 幂等重放，不产生重复自评。
+
+### 验收反例
+
+只改客户端 availability 而不改服务端重算：伪造可用性的请求必须仍被服务端判为缺失；删除 18 项覆盖或 L5 外部采用前置：对应 422 用例必须变红；把 unavailable 并入 missing：三态区分用例必须变红；绕过在岗校验或把重放置于鉴权之前：401/400 用例必须变红；页面出现总分/排名/徽章或「官方认证」字样：反目标断言必须失败。
+
 ## 验证
 
-- 纯函数：18 项/5 域/等级定义快照与来源版本锁定；证据引用解析、可用性三态、等级前置（全项证据、L5 外部采用）与 rationale 下限。
-- 适配层：追加式写入 judgments.jsonl、读回过滤 `kind`、坏行跳过、同 assessmentId 幂等。
-- 路由：门关闭 404；未登录 401；非在岗 400；缺失证据与读源抛错分别回报（坏档按各账本 fail-soft 语义归 missing，见 D9）；L5 缺外部证据 422；成功 201 并返回服务端重算的可用性。
-- 路由（Task 3 修复回填）：畸形 `assessmentId`（非字符串、空白、超长、控制字符/中文）422 `invalid_input`；合法 id trim 后原样落库并可重放；201 无 `Location` 头；同 id 不同 body 重放 200 原记录；首次成功后证据源消失（或 eval 账损坏）再同 id 仍 200 原记录；读源抛错项 availability=`unavailable` 仍可保存；空账 latest 为 null；limit 100/101 边界按契约取值。
-- 路由（Task 3 契约缺口回填）：写坏 `eval-store.json` 后以 `claimedLevel=null` 提交，201 记录中该项 availability=`unavailable` 且 `detail='read_failed'`，可读项不带 `detail`；不可解析引用在结构校验阶段 422，不进入重算。
-- 客户端：18 项勾选与证据输入、服务端错误展示、L5 提示、无总分/徽章。
-- 客户端（审查修复回填）：目录按真实 wire shape 解析（domains 对象数组、item.domain=域 key、levels 含 name），旧字符串域数组判形状非法；门关 404 抛专用错；非门关 404 与 422 problems 走 ApiError（message 不拼 problems）；POST 载荷只含 assessmentId/itemEvidence/claimedLevel/rationale 且 itemEvidence 18 项；2xx 非 JSON 与 fetch reject（网络异常中文兜底）分别报错；证据输入带 aria-label；切分支持全角逗号/分号；理由不足 50 字前端拦截；提交成功换新 assessmentId；重放不报错；不可读项展示服务端 `read_failed`；目录与历史错误分列展示、刷新成功清目录错误。
-- 隔离走查：保存一份全项证据自评并重开可见；删一条证据后该项显示缺失；L5 无外部证据被拒。
+- 纯函数与适配层：`fde-maturity.test.ts` 33 例、`fde-evidence.test.ts` 19 例、`fde-maturity-store.test.ts` 18 例全绿；覆盖 18 项/5 域/等级定义快照与来源版本、证据引用解析、可用性三态、等级前置（全项证据、L5 外部采用）、rationale 下限、追加式写入 judgments.jsonl、坏行跳过与同 assessmentId 幂等。
+- 路由：`fde-maturity-routes.test.ts` 24 例、`fde-maturity-api.test.ts` 10 例全绿；覆盖门关 404、未登录 401、非在岗 400、畸形 `assessmentId`（非字符串、空白、超长、控制字符/中文）422 `invalid_input`、缺证据 422 `evidence_incomplete`、L5 缺外部证据 422 `external_adoption_required`、坏档按各账本 fail-soft 语义归 missing（见 D9）、读源抛错 `unavailable` 且 `detail='read_failed'`、201 无 `Location`、同 id 不同 body 重放 200 原记录、首次成功后证据源消失再同 id 仍 200、空账 latest=null 与 limit 100/101 边界。
+- 客户端：`fde-maturity-section.test.ts` 15 例全绿；覆盖 18 项勾选与证据输入、服务端 problems 逐条展示、L5 提示、门关不渲染、无总分/徽章、目录 wire shape 与门关专用错、POST 载荷 18 项、网络异常中文兜底、证据输入 aria-label、全角逗号/分号切分、理由不足 50 字前端拦截、不可读项展示 `read_failed`。
+- 邻居回归：`harness-controller.test.ts` 14 例、`autonomygov/__tests__` 65 例与 `judgments.test.ts` 相关回归全绿。
+- 类型检查：`npm run typecheck:harness` 0 错；`npm run typecheck:client:ratchet` 17≤19。
+- 变异探针 7/7 按预期变红并逐字节还原（sha256 一致）：P1 删 18 项覆盖（4 红）、P2 删 L5 外部前置（4 红）、P3 采信客户端 availability（1 红）、P4 三态合并（2 红；`fde-evidence` 单项测试不经聚合故不红属预期）、P5 删在岗校验（2 红）、P6 删早重放（2 红）、P7 放宽 L5 交集（1 红）。
+- 隔离 HTTP 走查 16/16 PASS（脚本 `/tmp/fde-batch3-walk.mjs`，现场 `/tmp/fde-b3-walk-IQBYW1`）：目录 5 域 18 项且 latest=null；L2 自评 201 且 18 项全 available；同 id 重放 200 原记录；缺证据 422 `evidence_incomplete` 点名；L5 无外部证据 422 `external_adoption_required`；补 `evidence:walk-t1:ext1` 后 201；证据账改名后新提交该项 `missing`（非 unavailable）；门关三端点 404。
+- 隔离浏览器走查 W1–W8 全 PASS（Edge 无头、三 HOME 隔离、1600×1000、zh-CN、深色主题）：渲染 5 域/18 项/6 档；L2 提交成功且 latest/history 更新；422 problems 逐条；L5 两态；删证据后显示缺失；门关面板消失而其他治理区保留；前端 50 字拦截与 aria-label。
+- 走查发现并修复 2 个缺陷（`fe28f576`）：深色主题表单控件白底浅字（修复后计算样式前景 rgb(224,224,224)/背景 rgb(37,37,37)）；L5 错误同句重复（base 改固定「等级申报证据不完整」，公告口径只在 problems 一次）。
+- 吸收成色：L030 由 1/1/1 回填为 3/6/3（语义 +2：公告 5 域 18 项与 L1–L5 逐字、210 条未取得不补评分线；机制 +5：三端点、门、服务端重算、幂等键、共享人署名账；效力 +2：自评可保存/重开/复核、L5 仅在有外部采用证据时通过），限隔离环境实测，非官方认证。
 - 合并档回归：除已登记两项环境红外全绿；独立审查与修复记录回填。
 
 ## 设计文档影响
 
-DESIGN_SYNC: none
+DESIGN_SYNC: touched
 
-理由：本提交只入库规格与计划，没有改变产品行为；设计正本与成色回填随批三实施收口提交同批完成（届时本文件改为 touched）。
+理由：批三实施收口（2026-12-02），设计正本与规格同批回填。
+
+- `docs/DESIGN.md` §2.6「FDE 能力证据」：删去「批三设计，未实施」，按实现结果重述三端点、`FDE_SELF_ASSESSMENT=1` 门、18 项证据自评、L5 外部采用前置与「内部自评，不是官方认证」边界。
+- `docs/superpowers/specs/2026-12-02-fde-ai-native-organization-design.md`：状态行改为批一至批三均已实施并回填验证；验证节把批二、批三验收记录指向各自增量规格；§4 批三补实施状态行，并统一公告原文「安全合规与AI治理」。
+- `team/shared/research/absorption-ledger.md`：L030 成色按批三证据回填为 3/6/3，P087 保持记档待定。文档改动后运行 `node scripts/maintenance/gen-doc-indexes.mjs --write` 重生成索引，不手改数量。
