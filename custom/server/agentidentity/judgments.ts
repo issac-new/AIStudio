@@ -102,15 +102,29 @@ function filePath(): string {
   return join(storeDir(), 'judgments.jsonl')
 }
 
+/** 物理路径（FDE 自评适配层共用同一账本；只导出路径，不改读取与判别语义）。 */
+export function judgmentFilePath(): string {
+  return filePath()
+}
+
 /** 新形态判别（读侧）：kind==='contribution_review' 即贡献评价；其余（含历史行）旧形态。 */
 const isContributionReview = (r: JudgmentRecord): r is ContributionReviewRecord =>
   (r as { kind?: unknown }).kind === 'contribution_review'
 
+/** 人署名读面的已知 kind：旧六 kind + contribution_review。同账共存的 FDE 自评行
+ *  等未知 kind 一律过滤——否则无参 listJudgments() 会把 FDE 行当旧形态返回，
+ *  autonomygov 六问 Q6 会被它抬成 yes。 */
+const isKnownJudgment = (r: JudgmentRecord): r is JudgmentRecord => {
+  const kind = (r as { kind?: unknown } | null)?.kind
+  return typeof kind === 'string' && (kind === 'contribution_review' || KINDS.includes(kind as JudgmentKind))
+}
+
 export function listJudgments(unitId?: string): JudgmentRecord[] {
   const { rows } = readJsonl<JudgmentRecord>(filePath())
-  if (!unitId) return rows
+  const known = rows.filter(isKnownJudgment)
+  if (!unitId) return known
   // unitId 过滤只命中旧形态：贡献评价无 unitId（判别读，不猜归属）
-  return rows.filter((r) => !isContributionReview(r) && r.unitId === unitId)
+  return known.filter((r) => !isContributionReview(r) && r.unitId === unitId)
 }
 
 /** 贡献评价反查（批三 T5 贡献面消费）：按 outcomeId 过滤 contribution_review 行。 */

@@ -13,12 +13,16 @@
  *   GET  /api/harness/run-manifests?days=            运行清单与运行级成本（P1-3）
  *   GET  /api/harness/obs-signals?days=7           观测信号聚合（2026-10-19：请求量/token拆分/TTFT/429 率，按日分桶）
  *   GET  /api/harness/obs-alerts?days=7            基线漂移四类告警（2026-10-19：成本/延迟/错误率/质量，24h vs N 天基线）
+ *   GET  /api/harness/fde-maturity                 FDE 公告版 5 域/18 项目录与最近一次内部自评（门 FDE_SELF_ASSESSMENT=1）
+ *   GET  /api/harness/fde-maturity/assessments     自评历史（新在前；?limit=1..100，缺省 20）
+ *   POST /api/harness/fde-maturity/assessments     人署名内部自评（服务端重算证据可用性，不采信客户端自报）
  *
  * 四职能映射：统筹协同（L2/L4 指标）· 规范治理（B1 目录/B4 原语）· 效率提升
- * （B2 成本账）· 安全保障（安全治理账+审计完整率）。全部只读聚合，fail-soft：
- * 源缺席标 available:false / value:null，不猜数。
+ * （B2 成本账）· 安全保障（安全治理账+审计完整率）。除 FDE 自评写面外均为只读聚合，
+ * fail-soft：源缺席标 available:false / value:null，不猜数。
  * 挂载：patch 543 在 bootstrap/routes.ts（与 403 同款两行，series 台账惯例）。
  */
+import { randomBytes } from 'node:crypto'
 import Router from '@koa/router'
 import type { Context } from 'koa'
 import { collectCapabilityCatalog, parseCapabilitySource } from './capability-catalog'
@@ -62,9 +66,34 @@ import { collectLineage } from '../lineage/lineage'
 import { workbenchRoutes } from './workbench/controller'
 import { teamLibraryRoutes } from '../team-library/controller'
 import { capabilityPoolRoutes } from '../capabilitypool/controller'
-import { fail, ok } from '../lib/http'
+import { bodyOf, created, fail, ok } from '../lib/http'
 import { createSignalIssue, closeSignalIssue, listSignalIssues } from '../obsalerts/issue-store'
 import { requireAuthenticatedActor } from '../approval-inbox/human-gate'
+import { activePersonIds } from '../agentidentity/people'
+// FDE 内部自评（2026-12-02 批三规格；计划 Task 3）：公告版目录只读、自评历史、人署名写入。
+// 可用性一律服务端重算（客户端自报 availability 不采信），不新建账本（写既有 judgments.jsonl）。
+import {
+  FDE_DOMAINS,
+  FDE_ITEMS,
+  FDE_LEVELS,
+  FDE_SOURCE_REVISION,
+  L5_EXTERNAL_ADOPTION_PROBLEM,
+  deriveEvidenceStatus,
+  deriveLevelEligibility,
+  normalizeAssessmentId,
+  parseEvidenceRef,
+  validateAssessmentInput,
+  type FdeAssessmentInput,
+  type FdeEvidenceAvailability,
+  type FdeEvidenceInput,
+} from './fde-maturity'
+import { externalAdoptionRefs, resolveEvidenceRef } from './fde-evidence'
+import {
+  appendFdeAssessment,
+  getFdeAssessment,
+  listFdeAssessments,
+  type FdeAssessmentRecord,
+} from './fde-maturity-store'
 // 融合批四（D7）：启动器上移 simcenter（推演运行域）；路由前缀冻结——本域只保留装配位。
 import { simLaunchRoutes } from '../simcenter/sim-launch'
 // 长程任务可信执行层（2026-10-22）：逐条主张审计、完成态双准入、完整性栅栏、原子断点。
@@ -120,6 +149,178 @@ function writeDenied(ctx: Context): boolean {
   }
   return false
 }
+
+// —— FDE 内部自评（2026-12-02 批三规格；计划 Task 3）——
+// 门先于鉴权：关闭时三个端点一律 404，不暴露登录态要求。env 每请求读、不缓存。
+function fdeSelfAssessmentClosed(ctx: Context): boolean {
+  if (process.env.FDE_SELF_ASSESSMENT === '1') return false
+  fail(ctx, 404, 'FDE 内部自评未启用（需 FDE_SELF_ASSESSMENT=1）', {
+    code: 'fde_self_assessment_disabled',
+  })
+  return true
+}
+
+/** limit 只接受 1..100 的有限整数；缺省与越界都回 20（不报错）。 */
+function fdeAssessmentsLimit(raw: unknown): number {
+  const n = Number(raw)
+  return Number.isFinite(n) && Number.isInteger(n) && n >= 1 && n <= 100 ? n : 20
+}
+
+router.get('/fde-maturity', (ctx) => {
+  if (fdeSelfAssessmentClosed(ctx)) return
+  try {
+    // 文件序=追加序，最后一条即最近一次自评。
+    const latest = listFdeAssessments(1)[0] ?? null
+    ok(ctx, {
+      catalog: {
+        domains: FDE_DOMAINS,
+        items: FDE_ITEMS,
+        levels: FDE_LEVELS,
+        sourceRevision: FDE_SOURCE_REVISION,
+      },
+      latest,
+    })
+  } catch {
+    // 固定文案：账本路径/异常原文不出站。
+    fail(ctx, 500, '自评账读取失败')
+  }
+})
+
+router.get('/fde-maturity/assessments', (ctx) => {
+  if (fdeSelfAssessmentClosed(ctx)) return
+  try {
+    const limit = fdeAssessmentsLimit(ctx.query.limit)
+    // 账本旧在前，接口契约新在前。
+    ok(ctx, { assessments: listFdeAssessments(limit).reverse() })
+  } catch {
+    fail(ctx, 500, '自评账读取失败')
+  }
+})
+
+router.post('/fde-maturity/assessments', (ctx) => {
+  if (fdeSelfAssessmentClosed(ctx)) return
+  let actor: string
+  try {
+    actor = requireAuthenticatedActor(ctx).username
+  } catch (e) {
+    fail(ctx, 401, e instanceof Error ? e.message : '关键决策需要认证用户', {
+      code: 'authenticated_actor_required',
+    })
+    return
+  }
+
+  try {
+    if (!activePersonIds().has(actor)) {
+      fail(ctx, 400, '签署人必须是在岗自然人', { code: 'signer_not_active' })
+      return
+    }
+
+    const body = bodyOf(ctx)
+    // I1：id 语法先于一切结构校验；未提供才生成。trim 语义只在这里定义。
+    const idResult = normalizeAssessmentId(body.assessmentId)
+    if (!idResult.ok) {
+      fail(ctx, 422, '自评输入不合法', { code: 'invalid_input', problems: [idResult.problem] })
+      return
+    }
+    // I2：幂等键命中即回原记录——先于结构校验与证据重算，不重校验/不重算/
+    // 不覆盖（即使本次 body 不同或证据已消失）。
+    if (idResult.id !== null) {
+      const existing = getFdeAssessment(idResult.id)
+      if (existing) {
+        ok(ctx, { replayed: true, assessment: existing })
+        return
+      }
+    }
+
+    const input = body as unknown as FdeAssessmentInput
+    const validation = validateAssessmentInput(input)
+    if (validation.problems.length > 0) {
+      fail(ctx, 422, '自评输入不合法', { code: 'invalid_input', problems: validation.problems })
+      return
+    }
+
+    // 服务端重算：逐项逐 ref 调读源判定，客户端自报的 availability 一律忽略。
+    // 结构校验已保证 itemEvidence 覆盖 18 项各一次且 refs 均为可解析字符串。
+    // detail 只记录首个原因码（read_failed / unparsable），供前端区分不可读与缺失；
+    // available 与常规 missing 不带 detail。
+    const itemEvidence = (input.itemEvidence as FdeEvidenceInput[]).map((entry) => {
+      const resolutions = entry.refs.map((ref) => resolveEvidenceRef(ref))
+      const detail = resolutions.map((r) => r.detail).find((d) => typeof d === 'string' && d)
+      return {
+        itemKey: entry.itemKey,
+        refs: [...entry.refs],
+        availability: deriveEvidenceStatus(resolutions.map((r) => r.status)),
+        ...(detail ? { detail } : {}),
+      }
+    })
+    const evidenceStatusByKey: Record<string, FdeEvidenceAvailability> = {}
+    for (const entry of itemEvidence) evidenceStatusByKey[entry.itemKey] = entry.availability
+
+    // L5 外部采用证据：只认「本自评引用过」∩「该 task 下 artifactType='external-adoption'」
+    // 的交集；仅归档未引用或仅引用未归类的都不算。Set 去重不改变 presence 语义。
+    const refsByTask = new Map<string, string[]>()
+    for (const entry of itemEvidence) {
+      for (const ref of entry.refs) {
+        const parsed = parseEvidenceRef(ref)
+        if (parsed?.kind !== 'evidence') continue
+        const list = refsByTask.get(parsed.taskId)
+        if (list) list.push(ref)
+        else refsByTask.set(parsed.taskId, [ref])
+      }
+    }
+    const externalRefs = new Set<string>()
+    for (const [taskId, refs] of refsByTask) {
+      const allowed = new Set(externalAdoptionRefs(taskId))
+      for (const ref of refs) if (allowed.has(ref)) externalRefs.add(ref)
+    }
+
+    const eligibility = deriveLevelEligibility(input, {
+      evidenceStatusByKey,
+      externalAdoptionRefs: [...externalRefs],
+    })
+    if (eligibility.problems.length > 0) {
+      const externalMissing = eligibility.problems.includes(L5_EXTERNAL_ADOPTION_PROBLEM)
+      fail(
+        ctx,
+        422,
+        '等级申报证据不完整',
+        {
+          code: externalMissing ? 'external_adoption_required' : 'evidence_incomplete',
+          problems: eligibility.problems,
+        },
+      )
+      return
+    }
+
+    const record: FdeAssessmentRecord = {
+      assessmentId: idResult.id ?? `fde-${Date.now()}-${randomBytes(4).toString('hex')}`,
+      kind: 'fde_self_assessment',
+      sourceRevision: FDE_SOURCE_REVISION,
+      itemEvidence,
+      claimedLevel: input.claimedLevel,
+      rationale: input.rationale,
+      signedBy: actor,
+      signedAt: Date.now(),
+      source: 'human-entry',
+    }
+    const result = appendFdeAssessment(record)
+    if (!result.ok) {
+      // 结构校验后不应到达；防御写前判别（record 恒有值，不会出现无记录的成功）。
+      fail(ctx, 422, '自评记录不合法', { code: 'invalid_input', problems: result.problems })
+      return
+    }
+    if (result.replayed) {
+      // 追加竞态兜底：查询后、追加前同 id 已被并发写入。
+      ok(ctx, { replayed: true, assessment: result.record })
+      return
+    }
+    // 本批没有 GET-by-id 路由，不签发 Location（避免指向 404）。
+    created(ctx, { replayed: false, assessment: result.record })
+  } catch {
+    // 固定文案：异常原文/服务器路径不出站。
+    fail(ctx, 500, '自评写入失败', { code: 'write_failed' })
+  }
+})
 
 router.get('/capability-catalog', async (ctx) => {
   try {

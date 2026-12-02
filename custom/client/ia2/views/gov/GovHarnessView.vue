@@ -11,6 +11,8 @@ import CostAccountsSection from '@/custom/governance/components/CostAccountsSect
 import EfficiencyRuntimeSection from '@/custom/governance/components/EfficiencyRuntimeSection.vue'
 import VirtualPnlSection from '@/custom/governance/components/VirtualPnlSection.vue'
 import MaturitySection from '@/custom/governance/components/MaturitySection.vue'
+// 2026-12-02 FDE 批三：公告版 5 域 18 项证据自评（内部自评，非官方认证）
+import FdeMaturitySection from '@/custom/governance/components/FdeMaturitySection.vue'
 import PrimitivesSection from '@/custom/governance/components/PrimitivesSection.vue'
 import EvalLayersSection from '@/custom/governance/components/EvalLayersSection.vue'
 import RsiMaturitySection from '@/custom/governance/components/RsiMaturitySection.vue'
@@ -57,6 +59,7 @@ const L = computed(() => {
       <CostAccountsSection />
       <VirtualPnlSection />
       <MaturitySection />
+      <FdeMaturitySection />
       <PrimitivesSection />
       <EvalLayersSection />
       <NineLayersSection />

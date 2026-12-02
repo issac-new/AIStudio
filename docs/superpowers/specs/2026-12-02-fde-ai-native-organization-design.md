@@ -1,6 +1,6 @@
 # AI Native 组织与企业级 FDE 吸收：交付闭环、跨团队责任与能力证据设计
 
-> 状态：设计已获用户分节批准；批一、批二已实施并回填验证；批三未实施。
+> 状态：设计已获用户分节批准；批一、批三已实施并回填验证，批二已实施（其 CUA 复核待执行，见增量规格）。
 > 来源一：公众号「飞翔的艾瑞斯」《AI Native IT 组织》，2026-12-01 23:30:42，`https://mp.weixin.qq.com/s/eGHcjfTxN7wFXSG1BNuPQA`。
 > 来源二：公众号「大数据技术标准推进委员会」《〈企业级前线部署工程（FDE）能力成熟度模型〉技术规范正式发布》，2026-12-01 10:01:00，`https://mp.weixin.qq.com/s/xHPKxl6FQolhbh1_u7jy_g`。
 > 采集深度：全文级。两篇正文与全部 10 张正文图片均已读取；第二篇的 210 条能力要求全文未取得。
@@ -34,7 +34,7 @@
 | 工程服务能力 | 场景识别与价值定义；流程重塑与方案设计；快速原型与关键验证；数据治理与语义工程；能力构建与系统集成；评测验证与交付上线 |
 | 组织人才能力 | 组织定位与战略实施；岗位能力与绩效考核；人才规划与梯队建设 |
 | 资产工具能力 | 资产沉淀与能力复用；研发与编排工具链；跨环境兼容与适配 |
-| 治理保障能力 | 项目管理与质量管控；资源配置与成本管控；安全合规与 AI 治理 |
+| 治理保障能力 | 项目管理与质量管控；资源配置与成本管控；安全合规与AI治理 |
 | 客户服务运营 | 客户经营与项目运营；产品迭代与服务优化；价值度量与效能分析 |
 
 五个 L 级只保留公告定义：L1 是边界明确场景的可检查试点，L2 是可重复且基本一致的交付，L3 是组织级复用与质量控制，L4 是用运行数据解释差异并精细运营，L5 是经外部组织持续采用的新型交付模式。没有全文时，不补写每级的隐藏评分线。
@@ -223,27 +223,33 @@ interface OutcomeServiceLink {
 
 ### 4. 批三：FDE 能力证据与内部自评
 
+实施状态：已按 `docs/superpowers/specs/2026-12-02-fde-maturity-assessment-impl.md` 落地（三个端点、`FDE_SELF_ASSESSMENT=1` 门、18 项证据自评、L5 外部采用前置；页面明示「内部自评，不是官方认证」，不输出总分/排名/徽章）。
+
 `custom/server/harness/fde-maturity.ts` 保存本公告版 5 域、18 项和公开 L1–L5 定义，作为唯一静态事实源。`fde-maturity-store.ts` 是既有人署名判断账的适配层，物理历史复用 `agentidentity/judgments.jsonl`，以 `kind='fde_self_assessment'` 判别，不新建独立账本；`harness-controller.ts` 复用 `/api/harness` 挂载，不新增 bootstrap 补丁。
 
 ```ts
 interface FdeSelfAssessment {
   assessmentId: string
+  kind: 'fde_self_assessment'
+  sourceRevision: 'announcement-2026-12-01'
   itemEvidence: Array<{
     itemKey: string
-    evidenceRefs: string[]
+    refs: string[]
     availability: 'available' | 'missing' | 'unavailable'
+    /** 可选原因码：read_failed / unparsable（服务端重算产出，读侧不强制） */
+    detail?: string
   }>
   claimedLevel: 1 | 2 | 3 | 4 | 5 | null
   rationale: string
   signedBy: string
   signedAt: number
-  sourceRevision: 'announcement-2026-12-01'
+  source: 'human-entry'
 }
 ```
 
 - 写入时忽略客户端自报的 `availability`，由服务端按证据源重算。
 - 本地证据使用 `task:<id>`、`outcome:<id>`、`eval:<id>`、`evidence:<taskId>:<evidenceId>` 引用既有任务、结果、评测或证据账；外部采用证据须先以既有 `artifact` 证据记录归档，裸 URL 不算已核验。
-- 等级逐级递进，申报某级须给出本级及全部较低级证据与理由。系统只核验引用和前提，不用模型推断企业等级。
+- 官方 210 条要求取得前，任一等级申报都要求 18 项全部有可核验证据，不按级拆分评分线；L5 另需被本自评引用的外部组织持续采用证据。系统只核验引用和前提，不用模型推断企业等级。
 - 证据不齐时可保存差距记录，但不得显示「已达到」。L5 必须有外部组织持续采用的证据，仓内测试和本机使用不能替代。
 - 页面明确标注「内部自评，不是官方认证」，不输出总分、排名或自动合格徽章。
 - 新全文另建 `sourceRevision`，历史公告版自评不覆盖、不改写。
@@ -275,7 +281,7 @@ interface FdeSelfAssessment {
 
 ## 验证
 
-本节是批一的验收记录。批二、批三仍未实施；批一的实现、目标测试、六个变异探针、全量回归分诊与隔离浏览器走查已在 2026-12-02 执行，结果见本节第 6 小节。
+本节是批一的验收记录。批二、批三已实施，验收记录见各自增量规格；批一的实现、目标测试、六个变异探针、全量回归分诊与隔离浏览器走查已在 2026-12-02 执行，结果见本节第 6 小节。
 
 ### 1. 批一功能与负面用例
 
@@ -303,7 +309,7 @@ interface FdeSelfAssessment {
 ### 3. 批三功能与负面用例
 
 - 守门测试锁定 5 域、18 项的名称与归属，以及公开 L1–L5 定义的来源版本。
-- 18 项缺证据时不给等级；逐级证据缺失时高等级申报被拒。
+- 任一等级申报缺 18 项中的可核验证据即被拒；L5 另需外部组织持续采用证据。
 - 裸外部 URL、只有本仓测试或本机使用不能支撑 L5。
 - 自评署名必须是当前登录的在岗自然人，请求体冒填无效。
 - 历史公告版自评只读保留；新规范版本不覆盖历史。
@@ -343,13 +349,11 @@ interface FdeSelfAssessment {
 
 **规格勘误（实现按更保守口径）。** §2.1 状态判定次序把「没有签署」列在版本检查之前；实现遇到「无签署且节点无有效版本」时返回 `unknown` 而不是 `missing`，因为两者都不能证明签署状态。按实现口径为准，后续不要按字面改回。
 
-**未做与未验证。** 批三未实施；批二已验证部分见增量规格 `2026-12-02-fde-service-links-impl.md`，其走查补跑与合并后 CUA 复核在批二收口时回填。本批未推送远端、未部署宿主；推送前须按仓规第 14 条登记任务卡并同步两处 `acknowledgedSha256`。终审列出的其余延后项（资产条目 schema、版本 0/undefined 的展示、跨文件重复派生、场景选择器对坏架构的提示、指标持久旧键迁移、`PUT /node` 坏档覆盖风险等）保留在 SDD 台账，未在本批处理。
+**未做与未验证。** 批三验证见增量规格 `2026-12-02-fde-maturity-assessment-impl.md`；批二已验证部分见增量规格 `2026-12-02-fde-service-links-impl.md`，其走查补跑与合并后 CUA 复核在批二收口时回填。本批未推送远端、未部署宿主；推送前须按仓规第 14 条登记任务卡并同步两处 `acknowledgedSha256`。终审列出的其余延后项（资产条目 schema、版本 0/undefined 的展示、跨文件重复派生、场景选择器对坏架构的提示、指标持久旧键迁移、`PUT /node` 坏档覆盖风险等）保留在 SDD 台账，未在本批处理。
 
 ## 设计文档影响
 
-DESIGN_SYNC: touched
+DESIGN_SYNC: none
 
-- `docs/DESIGN.md` 同批补入场景准入与结果合同的版本化投影、跨团队服务责任、资产证据分层和 FDE 内部自评边界；机制细节只在本规格维护。
-- `team/shared/research/absorption-ledger.md` 登记 L030 与 P087。规格阶段成色为 0/0/0；默认行为变更记「有」，因为批一会纠正一个现行读数的名称与语义，新写入面仍默认关闭。
-- 新增规格后运行 `node scripts/maintenance/gen-doc-indexes.mjs --write`，索引作为派生物重生成，不手改数量。
+批三实施与设计文档回填已在 2026-12-02 收口批（`1720be9`、`1f3995c`）与 `docs/DESIGN.md`、吸收总账同批完成；本次仅校正验证读数、用例与状态文字措辞，不改变产品行为，无需再次修订设计文档。
 - 实施每批后按真实结果回填成色与验证，不把设计入库写成机制或效力已经落地。

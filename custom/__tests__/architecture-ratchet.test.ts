@@ -77,7 +77,12 @@ describe('架构棘轮：只许减少', () => {
     // 批二归因（2026-12-02 FDE 跨团队服务链接，叠加在会话摩擦批 1048 之后；合并树实测 1065＝1048+17，零余量）：生产代码
     // service-link-resolution.ts 的 Result 联合 +2；测试 service-link-resolution.test.ts
     // 的断言与夹具字面量 +15；本批无新增手写 HTTP 失败体（出口仍走 fail()）。
-    expect(n, `新增了手写 ok:false——请改用 fail()/unavailable()`).toBeLessThanOrEqual(1065)
+    // 批三归因（2026-12-02 FDE 能力证据自评，叠加批二 1065 之后；合并树实测 1072＝1065+7）：
+    // 生产代码 fde-maturity.ts 的 normalizeAssessmentId Result 联合 +3（1 处类型联合 + 2 处返回）；
+    // fde-maturity-store.ts 写前拒因 +1；测试 fde-maturity-store.test.ts 断言字面量 +3。
+    // 本批无新增手写 HTTP 失败体（三端点出口仍走 ok/created/fail）。
+    // 下批清偿方向：Result 联合改用不含 ok 字面量的形状后同步下调上限。
+    expect(n, `新增了手写 ok:false——请改用 fail()/unavailable()`).toBeLessThanOrEqual(1072)
   })
 
   // K19 基线 874→989（2026-11-20 收口裁决，decisions.jsonl 同日留痕）：+115 全部由

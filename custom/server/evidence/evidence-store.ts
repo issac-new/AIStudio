@@ -75,7 +75,7 @@ export interface AppendEvidenceResult {
   code?: 'identity_mismatch' | 'write_failed'
 }
 
-const MAX_RECORDS = 500
+export const MAX_RECORDS = 500
 /** 字段上限（超限截断）：自由文本 4000、ref 路径/URL 200。 */
 const TEXT_CAP = 4000
 const REF_CAP = 200
