@@ -92,6 +92,39 @@ export interface RejectedCandidate {
   reasons: string[]
 }
 
+// Task 4（E 门与 Eval 独立复核）产出类型：晋升门结果、评审三态与批复条目。
+// 下游 Task 5/6 只消费这些名字，不得另立重复定义。
+export interface GateResult {
+  gate: string
+  ok: boolean
+  reason: string
+}
+
+export interface PromotionEvaluation {
+  ok: boolean
+  results: GateResult[]
+  reasons: string[]
+}
+
+export type ReviewStatus = 'draft' | 'approved' | 'review_rejected' | 'review_unknown'
+
+export interface ReviewAnswer {
+  dim: string
+  /** noul P(yes)；答案缺失/非数值为 null（按 unknown 处理）。 */
+  p: number | null
+  model: string
+}
+
+// 评审批复：model 与 thresholds 随报告留痕（审计口径：保存 model、每个 p、阈值和状态，不保存密钥）。
+export interface ReviewOutcome {
+  id: string
+  status: ReviewStatus
+  answers: ReviewAnswer[]
+  reasons: string[]
+  model: string
+  thresholds: { tauYes: number; tauNo: number }
+}
+
 // 生成结果不保留原文响应：raw 恒为 undefined（JSON.stringify 丢弃，占位锁定契约）。
 export interface GenerationResult {
   assessments: TurnAssessment[]
