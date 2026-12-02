@@ -29,8 +29,11 @@ describe('parseLsofNetwork', () => {
 })
 
 describe('parseLsofFiles', () => {
-  it('只留绝对路径与写/更新模式', () => {
+  it('留绝对路径与 r/w/u 模式（写线索只取 w/u）', () => {
     const out = parseLsofFiles('node 101 user 20w REG 1,2 0 123 /tmp/a.log\nnode 101 user 21r REG 1,2 0 124 /tmp/b.log\n', 101)
-    expect(out).toEqual([{ pid: 101, path: '/tmp/a.log', mode: 'w' }])
+    expect(out).toEqual([
+      { pid: 101, path: '/tmp/a.log', mode: 'w' },
+      { pid: 101, path: '/tmp/b.log', mode: 'r' },
+    ])
   })
 })

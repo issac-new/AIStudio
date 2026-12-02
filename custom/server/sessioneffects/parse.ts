@@ -55,7 +55,7 @@ export function parseLsofFiles(stdout: string, pid: number): OpenFileRow[] {
     const fd = tokens.find(t => /^\d+[rwu]$/.test(t))
     if (!fd) continue
     const mode = fd.slice(-1)
-    if (mode !== 'w' && mode !== 'u') continue
+    if (mode !== 'w' && mode !== 'u' && mode !== 'r') continue
     const path = tokens.find(t => t.startsWith('/'))
     if (!path) continue
     out.push({ pid, path, mode })

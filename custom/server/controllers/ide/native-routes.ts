@@ -33,6 +33,7 @@ import { ControlStateUnreadableError, getControl, release, takeOver } from '../.
 import { cuaAvailability, isSessionCuaEnabled, readPolicy, sessionBroker, setSessionBroker, setSessionCua } from '../../cua/policy'
 import { captureFrame, readDisplay, readPermissions, recentActions } from '../../cua/scene'
 import { requireAuthenticatedActor } from '../../approval-inbox/human-gate'
+import { handleSessionEffects } from '../../sessioneffects/controller'
 
 interface EngineModelEntry { modelId: string; reasoningLevels?: string[] }
 interface EngineProviderEntry { providerId: string; baseURL: string; apiKeyEnv?: string; models: EngineModelEntry[] }
@@ -145,6 +146,12 @@ export function ideNativeRoutes(): (ctx: Context, next: Next) => Promise<void> {
       if (method === 'GET' && action === 'scene') { await handleCuaSceneGet(ctx, id); return }
       if (method === 'POST' && action === 'takeover') { await handleCuaTakeover(ctx, id); return }
       if (method === 'POST' && action === 'release') { await handleCuaRelease(ctx, id); return }
+    }
+    // ── 效果摘要（批三）：git 改动/进程树/端点/打开文件/风险线索，只读采样 ──
+    const effectsMatch = path.match(/^\/api\/ide\/session\/([^/]+)\/effects$/)
+    if (method === 'GET' && effectsMatch) {
+      await handleSessionEffects(ctx, decodeURIComponent(effectsMatch[1]!))
+      return
     }
     await next()
   }
