@@ -19,6 +19,8 @@ export function deriveAdmissionSignatureState(input: {
   if (!input.sourcesAvailable || !input.current || input.nodeUpdatedAt === null) return 'unknown'
   if (!input.latest) return 'missing'
   if (input.latest.conclusion === 'deferred') return 'deferred'
+  // 结论只认 pilot：账本可被手改/损坏，第三种取值不得因版本匹配落到 valid（spec §2.1）
+  if ((input.latest.conclusion as string) !== 'pilot') return 'unknown'
   if (typeof input.latest.nodeUpdatedAt !== 'number') return 'unknown'
   if (input.latest.nodeUpdatedAt !== input.nodeUpdatedAt) return 'stale'
   if (input.contractDefinitionVersion !== undefined

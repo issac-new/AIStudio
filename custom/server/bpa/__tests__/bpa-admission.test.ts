@@ -249,6 +249,18 @@ describe('签署状态判定（BPA 路由与 Outcome 投影共用的单一函数
     })).toBe('stale')
   })
 
+  it('结论值被手改成第三种取值：版本全匹配也判 unknown，不得读成 valid', () => {
+    expect(deriveAdmissionSignatureState({
+      current, latest: { ...signedPilot, conclusion: 'approved' as never }, nodeUpdatedAt: 200,
+      contractDefinitionVersion: '200', sourcesAvailable: true,
+    })).toBe('unknown')
+    // 缺结论字段（坏档手造）同样不得落到 valid
+    expect(deriveAdmissionSignatureState({
+      current, latest: { ...signedPilot, conclusion: undefined as never }, nodeUpdatedAt: 200,
+      contractDefinitionVersion: '200', sourcesAvailable: true,
+    })).toBe('unknown')
+  })
+
   it('节点版本比较独立生效：合同版本检查不触发时，节点版本落后仍判 stale', () => {
     // 合同定义版本与签署版本一致（200）、当前节点已到 201：合同版本检查同样返回 stale，
     // 单凭这一条无法证明节点版本比较在起作用（诊断见 task-9-report F1）。
