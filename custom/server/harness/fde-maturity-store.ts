@@ -11,7 +11,7 @@
 // - 坏行由 readJsonl 跳过并计数（不静默吞整个账本）。
 import { judgmentFilePath } from '../agentidentity/judgments'
 import { appendJsonl, readJsonl } from '../lib/fs-store'
-import type { FdeEvidenceAvailability } from './fde-maturity'
+import { normalizeAssessmentId, type FdeEvidenceAvailability } from './fde-maturity'
 
 export type { FdeEvidenceAvailability } from './fde-maturity'
 
@@ -73,9 +73,12 @@ function readAssessmentLedger(): { rows: FdeAssessmentRecord[]; skipped: number 
 export function appendFdeAssessment(record: FdeAssessmentRecord): AppendFdeAssessmentResult {
   const problems: string[] = []
   const candidate = (record ?? {}) as Partial<FdeAssessmentRecord>
-  const assessmentId =
-    typeof candidate.assessmentId === 'string' ? candidate.assessmentId.trim() : ''
-  if (!assessmentId) problems.push('assessmentId 必填')
+  // 幂等键语法与端点共用 normalizeAssessmentId（单一事实源）：直接调用本层也不能
+  // 写入路由永远重放不到的 id。
+  const idCheck = normalizeAssessmentId(candidate.assessmentId)
+  if (!idCheck.ok) problems.push(idCheck.problem)
+  else if (idCheck.id === null) problems.push('assessmentId 必填')
+  const assessmentId = idCheck.ok && idCheck.id ? idCheck.id : ''
   if (candidate.kind !== FDE_KIND) problems.push(`kind 必须是 ${FDE_KIND}`)
   if (!Array.isArray(candidate.itemEvidence)) problems.push('itemEvidence 必须是数组')
   if (candidate.claimedLevel !== null && typeof candidate.claimedLevel !== 'number') {
@@ -100,9 +103,9 @@ export function appendFdeAssessment(record: FdeAssessmentRecord): AppendFdeAsses
  * 未知 id、空白 id、畸形半行一律 null；供端点把重放判定前移到结构校验之前。
  */
 export function getFdeAssessment(assessmentId: string): FdeAssessmentRecord | null {
-  if (typeof assessmentId !== 'string') return null
-  const id = assessmentId.trim()
-  if (!id) return null
+  const idCheck = normalizeAssessmentId(assessmentId)
+  if (!idCheck.ok || idCheck.id === null) return null
+  const id = idCheck.id
   const match = readAssessmentLedger().rows.find(
     (row) => isFdeAssessment(row) && row.assessmentId.trim() === id,
   )

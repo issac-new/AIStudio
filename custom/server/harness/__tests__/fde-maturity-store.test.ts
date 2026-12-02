@@ -198,6 +198,14 @@ describe('getFdeAssessment 幂等键单条读', () => {
     expect(getFdeAssessment('fde-a-1')).toMatchObject({ assessmentId: 'fde-a-1' })
   })
 
+  it('语法非法的 id 存储层直接拒写且读不到（与端点共用 normalizeAssessmentId）', () => {
+    const result = appendFdeAssessment(recordOf({ assessmentId: 'bad id' }))
+    expect(result.ok).toBe(false)
+    expect(result.problems.join('')).toContain('assessmentId')
+    expect(getFdeAssessment('bad id')).toBeNull()
+    expect(listFdeAssessments()).toEqual([])
+  })
+
   it('旧六 kind 行与 contribution_review 行不被命中', () => {
     appendJsonl(judgmentFilePath(), {
       id: 'j-1',

@@ -471,3 +471,41 @@ describe('FDE 自评路由：读源不可用与身份来源', () => {
     expect(overIds[0]).toBe('fde-limit-101')
   })
 })
+
+describe('FDE 自评路由：重放前鉴权与账本故障', () => {
+  it('既有 id 也不绕过鉴权与在岗校验：401 先于重放，非在岗 400 先于重放', async () => {
+    expect((await postAssessment(validBody({ assessmentId: 'fde-order-1' }))).status).toBe(201)
+
+    delete process.env.AISTUDIO_LOCAL_OPERATOR
+    const anonymous = await postAssessment(validBody({ assessmentId: 'fde-order-1' }))
+    expect(anonymous.status).toBe(401)
+    expect(anonymous.body.code).toBe('authenticated_actor_required')
+
+    process.env.AISTUDIO_LOCAL_OPERATOR = 'ghost'
+    const inactive = await postAssessment(validBody({ assessmentId: 'fde-order-1' }))
+    expect(inactive.status).toBe(400)
+    expect(inactive.body.code).toBe('signer_not_active')
+  })
+
+  it('ctx.state.user 取 username 而非 id：id 不在人员名册，仍按 username 通过', async () => {
+    delete process.env.AISTUDIO_LOCAL_OPERATOR
+    stateUser = { id: 'not-in-people', username: 'person-1', role: 'user' }
+    const res = await postAssessment(validBody())
+    expect(res.status).toBe(201)
+    expect((res.body.assessment as { signedBy: string }).signedBy).toBe('person-1')
+  })
+
+  it('自评账读失败：GET 500 固定文案、POST 500 write_failed，且不冒充门关', async () => {
+    mkdirSync(join(process.env.AGENT_IDENTITY_STORE as string, 'judgments.jsonl'), { recursive: true })
+
+    const catalog = await request('/api/harness/fde-maturity')
+    expect(catalog.status).toBe(500)
+    expect(catalog.body.code).toBeUndefined()
+    expect(catalog.body.error).toBe('自评账读取失败')
+
+    const post = await postAssessment(validBody())
+    expect(post.status).toBe(500)
+    expect(post.body.code).toBe('write_failed')
+    expect(post.body.error).toBe('自评写入失败')
+  })
+})

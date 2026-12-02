@@ -140,6 +140,17 @@ describe('功能门与 HTTP 错误映射', () => {
     expect(err).not.toBeInstanceOf(FdeSelfAssessmentDisabledError)
   })
 
+  it('服务端 500：抛 ApiError，不误判为门关（门只认 404+code）', async () => {
+    fetchMock().mockResolvedValueOnce(
+      jsonResponse({ ok: false, error: '自评账读取失败' }, 500),
+    )
+
+    const err = await fetchFdeMaturity().catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(ApiError)
+    expect(err).not.toBeInstanceOf(FdeSelfAssessmentDisabledError)
+    expect(err).toMatchObject({ status: 500, message: '自评账读取失败' })
+  })
+
   it('422 problems 解析：message 只放基础错误（不拼 problems），problems 过滤非字符串', async () => {
     fetchMock().mockResolvedValueOnce(
       jsonResponse(
