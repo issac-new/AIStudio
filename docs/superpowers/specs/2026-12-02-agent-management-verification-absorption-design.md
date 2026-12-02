@@ -1,6 +1,6 @@
 # Agent 管理十条吸收：循环任务验证证据闭环设计
 
-> 状态：方案 A 已获用户批准（2026-12-02「按方案A实施」）；规格待书面审阅；代码未实施。
+> 状态：已实施（2026-12-02，方案 A；用户「规格通过，继续实施」审阅；停留在特性分支 feat/agent-management-verification，未合入主干、未推送）；验证读数见「验证」；独立冷读未执行（子代理配额限制至 2026-12-03 11:15）。
 > 来源：公众号「AI组织进化论」《你不需要当经理，但必须学会管理｜Claude工程师给的十条AI管理原则（建议收藏）》，`https://mp.weixin.qq.com/s/XQxCi7k1gBf0pJoFEy9ing`；一手原文 Addy Osmani《Your coding agents made you a manager》，`https://x.com/addyosmani/article/2119332146485891501`，首发时间 2026-11-08 07:32:13 UTC。
 > 采集深度：全文级。微信正文 8,826 字符与 12 张图全部读取；X 原文 21,544 字符、104 行逐字提取并全文读取，十条原则、「Where the analogy breaks」和结语 12 个章节全部校验在位。
 > 吸收总账：L029
@@ -93,7 +93,7 @@ blocker?: {
 |---|---|---|---|
 | 未配置任何自检 | failed | escalate | 配置错误直接升级，不进入 Agent 返工 |
 | 自检在成功路径上不会执行 | failed | escalate | 同上 |
-| 独立评审无调用方或 pending | pending | escalate | 阻断正常交付，等待修配置或重试，不烧返工次数 |
+| 独立评审无调用方或 pending | pending | escalate | 阻断正常交付，升级为终态；不进入返工回边（尝试序号照常记录一次，但不会再次派发） |
 | 需要人工批准 | pending | wait | 走现有审批中断或 submitted 等待 |
 | 人工审批通道缺失 | pending | escalate | 明确报配置错误，不静默跳过 |
 | 自检实际执行且失败 | failed | repair | 走既有返工与次数上限 |
@@ -199,22 +199,38 @@ npm run typecheck:harness
 
 ### 3. 变异探针与实物走查
 
-至少做四个变异：移除空验证拦截、移除 expectedExitCode 比较、把 escalate 改回 repair、审批恢复不再重跑自检。每个变异必须让对应测试变红，随后按字节还原并核对摘要。
+四个变异全部执行（2026-12-02，仓外脚本 `/tmp/aistudio-loop-mutation.cjs`）：移除空验证早退、把退出码比较改回只认 0、把 graph 的 escalate 分支改回 repair、去掉审批恢复的 pending 保留。四次都让对应用例变红（用例名逐条命中），随后按字节还原，四个目标文件 SHA-256 与探针前一致。
 
-隔离浏览器用 Edge 走查两件事：空配置创建被拒；有效配置创建后合同带相同验证要求。图引擎用合成合同验证空验证不能 persistence，不写真实看板、不推远端。
+隔离浏览器走查用本仓 `scripts/regression/run-ide-smoke-face.mjs`（一次性空 HOME、空看板、独立 `HERMES_LOOP_DIR`）：
 
-合并前执行 `npm run regress -- --scope merge`。子代理独立冷读在 2026-12-03 11:15 前受配额限制；若届时仍未恢复，交付必须明确标为未做独立审查，不能用作者自审冒充。
+- 空自检时「创建」按钮为 disabled；填入 `node -e process.exit(0)` 后解除禁用。
+- 创建成功进入循环详情；`GET /api/loop/loops/<id>` 返回同一 `verificationIntent`（程序化检查、on-fail、assignee）。
+- 直接 POST 空验证返回 400 `verificationIntent 必填：新循环必须声明自检`。
+- 环境准备记录：隔离库空库首登被 Matrix 一键入口建立禁用账号后失效，用 `reset-default-login` 在隔离 HOME 创建测试管理员，并经 localStorage 注入该隔离会话完成预登录；未读取或改动任何真实账号。
+- 图引擎活体合成合同走查未做（会触发真实 Agent 派发）；空验证不交付、judge pending 不交付与审批恢复语义由 `phase-nodes` / `graph-e2e` 自动化用例覆盖。
 
-### 4. 当前已验证与未验证
+合并档回归 `npm run regress -- --scope merge`：15 面 13 通过、2 失败。失败面 `dependency-audit`（studio 新出现 3 条高危、ycode 新出现 19 条其中 16 条高危）与 `catalog-check`（本机 ZCode 4.1.2 无 `docs/superpowers/notes/zcode-412` 快照）在主干 8268a2d46 单跑同红，判存量环境红，非本批引入；未修改依赖清单或快照基线。
 
-已验证：原文与图片全文读取；章节完整性与 SHA-256；现有验证器和调度测试 16/16；两个默认数据根的只读扫描。
+### 4. 实施后实测（2026-12-02）
 
-未验证：本规格所述代码改动、测试、类型检查、走查、变异探针和独立审查均未执行。规格入库不写成已落地。
+已完成：
+
+- 目标测试：`custom/client/loop/__tests__`、`custom/server/loop/graph/__tests__`、`custom/server/loop/engine/__tests__` 加吸收总账与回归矩阵守门，共 86 个文件 836 个用例全过。
+- `npm run typecheck:harness` 通过。
+- 变异探针 4/4 有效并按字节还原（见上）。
+- 隔离浏览器与 API 走查完成（见上）；设计正本三条约束与吸收总账 L029 已入库。
+
+未做 / 未验证：
+
+- 独立冷读审查未执行：子代理配额在 2026-12-03 11:15 前受限，按项目记忆不派发；作者自审不能冒充独立审查。
+- 图引擎活体走查未做（见上）。
+- 未合入主干、未推送；未操作真实生产循环或真实看板。
+- 存量循环未做真实数据迁移演练：本机两个默认数据根无循环记录，SaaS 列迁移只由夹具覆盖。
 
 ## 设计文档影响
 
 DESIGN_SYNC: touched
 
 - `docs/DESIGN.md` 的 loop-graph 契约段补入正常通过与人工判断的分层、blocker 三类后续动作、创建合同必须有自检三条设计约束。
-- `team/shared/research/absorption-ledger.md` 登记 L029 与 P086。规格阶段的成色为 0/0/0、默认行为变更为「无」；实施后按真实结果回填，不提前写成已生效。
+- `team/shared/research/absorption-ledger.md` 登记 L029 与 P086；实施后成色回填为 `0/1/2`、默认行为变更为「有」。
 - 新规格入库后重跑 `node scripts/maintenance/gen-doc-indexes.mjs --write`，索引为派生物，不手改计数。
