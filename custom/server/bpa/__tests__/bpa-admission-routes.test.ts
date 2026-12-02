@@ -117,6 +117,9 @@ describe('GET /api/bpa/admission（读取面）', () => {
       expect(body.peopleAvailable).toBe(true)
       expect(body.architectureAvailable).toBe(true)
       expect(body.storeAvailable).toBe(true)
+      // 可用时不出现原因字段（omit when available）
+      expect(body.architectureProblem).toBeUndefined()
+      expect(body.storeProblem).toBeUndefined()
       const nodes = body.nodes as Array<Record<string, unknown>>
       expect(nodes).toHaveLength(5)
       const byId = new Map(nodes.map((n) => [n.nodeId as string, n]))
@@ -156,6 +159,9 @@ describe('GET /api/bpa/admission（读取面）', () => {
       expect(get.status).toBe(200)
       expect(get.body.architectureAvailable).toBe(true)
       expect(get.body.storeAvailable).toBe(false)
+      expect(typeof get.body.storeProblem).toBe('string')
+      expect((get.body.storeProblem as string).length).toBeGreaterThan(0)
+      expect(get.body.architectureProblem).toBeUndefined()
       const nodes = get.body.nodes as Array<Record<string, unknown>>
       expect(nodes).toHaveLength(3)
       for (const row of nodes) {
@@ -172,14 +178,17 @@ describe('GET /api/bpa/admission（读取面）', () => {
     } finally { close() }
   })
 
-  it('架构坏档：architectureAvailable=false，节点不可评估（不伪装成空架构可用）', async () => {
+  it('架构坏档：architectureAvailable=false、原因可见，节点不可评估（不伪装成空架构可用）', async () => {
     writeFileSync(process.env.BPA_STORE!, '{ broken json', 'utf8')
     const { port, close } = await listen()
     try {
       const { status, body } = await req(port, 'GET', '/api/bpa/admission')
       expect(status).toBe(200)
       expect(body.architectureAvailable).toBe(false)
+      expect(typeof body.architectureProblem).toBe('string')
+      expect((body.architectureProblem as string).length).toBeGreaterThan(0)
       expect(body.storeAvailable).toBe(true)
+      expect(body.storeProblem).toBeUndefined()
       expect(body.nodes).toEqual([])
     } finally { close() }
   })
@@ -281,7 +290,7 @@ describe('POST /api/bpa/admission/:nodeId/sign（签署面）', () => {
     } finally { close() }
   })
 
-  it('reason 过短 400；conclusion 非法 400；节点不存在 404', async () => {
+  it('reason 过短 400；conclusion 非法 400', async () => {
     seedArch()
     const { port, close } = await listen()
     try {
@@ -289,8 +298,31 @@ describe('POST /api/bpa/admission/:nodeId/sign（签署面）', () => {
       expect(short.status).toBe(400)
       const bad = await req(port, 'POST', '/api/bpa/admission/L3-01-01-01/sign', { conclusion: 'maybe', reason: '理由写够十个字以上' }, 'p-1')
       expect(bad.status).toBe(400)
-      const missing = await req(port, 'POST', '/api/bpa/admission/L3-99-99-99/sign', { conclusion: 'pilot', reason: '这里的理由写得足够长，能够通过长度校验' }, 'p-1')
+      expect(storeRecords()).toHaveLength(0)
+    } finally { close() }
+  })
+
+  it('架构坏档签署：503 bpa_store_unavailable 且不落账（不混同节点不存在）', async () => {
+    writeFileSync(process.env.BPA_STORE!, '{ broken json', 'utf8')
+    const { port, close } = await listen()
+    try {
+      const sign = await req(port, 'POST', '/api/bpa/admission/L3-01-01-01/sign',
+        { conclusion: 'pilot', reason: '四条全清，试点价值高' }, 'p-1')
+      expect(sign.status).toBe(503)
+      expect(sign.body.ok).toBe(false)
+      expect(sign.body.code).toBe('bpa_store_unavailable')
+      expect(storeRecords()).toHaveLength(0)
+    } finally { close() }
+  })
+
+  it('架构可读但节点不存在：404 not_found（源可用时才报节点缺失）', async () => {
+    seedArch()
+    const { port, close } = await listen()
+    try {
+      const missing = await req(port, 'POST', '/api/bpa/admission/L3-99-99-99/sign',
+        { conclusion: 'pilot', reason: '这里的理由写得足够长，能够通过长度校验' }, 'p-1')
       expect(missing.status).toBe(404)
+      expect(missing.body.code).toBe('not_found')
       expect(storeRecords()).toHaveLength(0)
     } finally { close() }
   })

@@ -247,6 +247,9 @@ router.get('/admission', async (ctx: Context) => {
     peopleAvailable: activePeople !== null,
     architectureAvailable: archRead.available,
     storeAvailable: storeRead.available,
+    // 可用时不带原因字段；不可用时把读取器给出的原因原样披露（缺文件≠坏档）
+    ...(archRead.available ? {} : { architectureProblem: archRead.problem }),
+    ...(storeRead.available ? {} : { storeProblem: storeRead.problem }),
     nodes: nodes.map((n) => {
       const current = assessAdmission(n, { activePeople })
       const latest = latestByNode.get(n.id) ?? null
@@ -294,8 +297,13 @@ router.post('/admission/:nodeId/sign', async (ctx: Context) => {
       : `签署人 ${actor.username} 不是在岗自然人（准入结论须由在岗自然人签署）`, { code: 'signer_not_active' })
     return
   }
-  const arch = readArchitecture()
-  const node = arch.nodes.find((n) => n.id === ctx.params.nodeId)
+  // 架构源不可用与节点不存在必须分开：坏档时 404 会误导操作者重建数据
+  const archRead = readArchitectureDetail()
+  if (!archRead.available) {
+    fail(ctx, 503, `架构存储不可用，无法确认节点 ${ctx.params.nodeId}：${archRead.problem}`, { code: 'bpa_store_unavailable' })
+    return
+  }
+  const node = archRead.architecture.nodes.find((n) => n.id === ctx.params.nodeId)
   if (!node) {
     fail(ctx, 404, `节点 ${ctx.params.nodeId} 不存在`, { code: 'not_found' })
     return
