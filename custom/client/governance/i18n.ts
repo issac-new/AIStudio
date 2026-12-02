@@ -89,6 +89,8 @@ export const governanceMessages = {
         // 域上下文就绪度（2026-12-02 吸收 L032 批二）
         domainReadinessTitle: '域上下文就绪度',
         domainReadinessSub: '按域读入口/知识/技能三轴的指针可达性；描述文字标未验证，不评内容质量',
+        domainColumn: '业务域',
+        domainUnit: '个域',
         domainAxisEntry: '团队与研发入口',
         domainAxisKnowledge: '业务与架构全景指针',
         domainAxisSkill: '工程规范与实践经验载体',
@@ -746,6 +748,8 @@ export const governanceMessages = {
         // Domain context readiness (2026-12-02 absorption L032 batch 2)
         domainReadinessTitle: 'Domain Context Readiness',
         domainReadinessSub: 'Per-domain pointer reachability across entry / knowledge / skill; descriptive text stays unverified, content quality is not scored',
+        domainColumn: 'Domain',
+        domainUnit: 'domains',
         domainAxisEntry: 'Team & dev entry',
         domainAxisKnowledge: 'Business & architecture pointers',
         domainAxisSkill: 'Engineering norms & practice carrier',

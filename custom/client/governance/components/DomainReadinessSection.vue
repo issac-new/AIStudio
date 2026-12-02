@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n'
 import { governanceMessages } from '@/custom/governance/i18n'
 import {
   fetchDomainReadiness,
+  type DomainAxisDto,
   type DomainAxisKeyDto,
   type DomainAxisStatusDto,
   type DomainReadinessReportDto,
@@ -50,6 +51,11 @@ function statusLabel(status: DomainAxisStatusDto): string {
 const report = computed(() => data.value?.report ?? null)
 const visibleGaps = (gaps: string[]): string[] => gaps.slice(0, 3)
 const hiddenGapCount = (gaps: string[]): number => Math.max(0, gaps.length - 3)
+/** 证据首行截断到 80 字：完整注记留在 API 回包里，表格只放一眼能扫的指针。 */
+function shortEvidence(axis: DomainAxisDto): string {
+  const text = axis.evidence[0] ?? ''
+  return text.length > 80 ? text.slice(0, 80) + '…' : text
+}
 
 onMounted(() => void refresh())
 </script>
@@ -71,8 +77,8 @@ onMounted(() => void refresh())
       </div>
       <template v-else>
         <div class="dr__summary" data-testid="harness-domain-summary">
-          <span>{{ L.domainReadinessTitle }}</span>
           <span class="dr__count">{{ report.summary.total }}</span>
+          <span>{{ L.domainUnit }}</span>
           <span class="dr__chip dr__chip--ready">{{ L.domainStatusReady }} {{ report.summary.ready }}</span>
           <span class="dr__chip dr__chip--partial">{{ L.domainStatusPartial }} {{ report.summary.partial }}</span>
           <span class="dr__chip dr__chip--missing">{{ L.domainStatusMissing }} {{ report.summary.missing }}</span>
@@ -81,7 +87,7 @@ onMounted(() => void refresh())
         <table class="dr__table">
           <thead>
             <tr>
-              <th>{{ L.domainReadinessTitle }}</th>
+              <th>{{ L.domainColumn }}</th>
               <th v-for="axis in (['entry', 'knowledge', 'skill'] as const)" :key="axis">{{ axisLabel(axis) }}</th>
               <th>{{ L.domainGaps }}</th>
             </tr>
@@ -94,7 +100,7 @@ onMounted(() => void refresh())
               </td>
               <td v-for="axis in domain.axes" :key="axis.key">
                 <span class="dr__badge" :class="`dr__badge--${axis.status}`">{{ statusLabel(axis.status) }}</span>
-                <div class="dr__meta">{{ axis.evidence.slice(0, 1).join('') }}</div>
+                <div class="dr__meta">{{ shortEvidence(axis) }}</div>
               </td>
               <td>
                 <div v-if="domain.gaps.length === 0" class="dr__ok">{{ L.domainNoGaps }}</div>
