@@ -154,7 +154,7 @@ export function deriveLiveState(input: LiveStateInput): LiveSessionRow['state'] 
 
 实测（2026-12-02）：
 
-- `custom/server/livesessions` 4 个文件、11 例全过（derive 3、process-resources 4、collect 2、controller 2）。
+- `custom/server/livesessions` 4 个文件、13 例全过（derive 3、process-resources 4、collect 4、controller 2）。
 - `custom/client/governance/__tests__` 18 个文件、122 例全过（含 live-sessions-section 2 例）。
 - `custom/server/controllers/ide/__tests__/zcode-usage.test.ts` 15 例全过（读取函数重构未破坏既有处理器）。
 - `custom/client/ia2/__tests__/governance-view.test.ts` 9 例全过（RuntimeSection 挂载新子组件）。

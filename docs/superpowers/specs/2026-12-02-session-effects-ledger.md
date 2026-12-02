@@ -121,7 +121,7 @@ export function deriveClues(input: { workspace: string; processes: ProcessRow[];
 
 实测（2026-12-02）：
 
-- `custom/server/sessioneffects` 4 个文件、12 例全过（parse 4、clues 3、collect 3、controller 2）。
+- `custom/server/sessioneffects` 4 个文件、13 例全过（parse 4、clues 3、collect 4、controller 2）。
 - `custom/client/ide/__tests__/session-effects-section.test.ts` 3 例全过。
 - `npm run typecheck:harness` → 0 错误。
 - 真实冒烟（ts-node 临时脚本，workspace=本工作树）：git 可用、分支 `feat/agent-scene-takeover`、502 条改动（vendor 注入脏态）；process 2 个；打开文件 5 个；network 源 false（lsof 对该进程无网络套接字/失败）；线索空；未造假 0。
