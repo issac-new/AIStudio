@@ -127,6 +127,25 @@ describe('经验证据行：召回、合格与效果', () => {
     expect(rows[0].evidenceRefs).toEqual(['task:t1'])
   })
 
+  it('回执 ids 非数组：视为无召回（字符串 includes 不得冒充数组），其他行照常', () => {
+    const rows = experienceEvidenceRows(
+      [candidateOf('exp-1', 'approved'), candidateOf('exp-2', 'approved')],
+      [
+        injectionOf({ runLabel: 'r1', taskId: 't1', ids: ['exp-1'], at: 1 }),
+        // 坏档：ids 是字符串（恰好包含 candidate.id），不得按数组 includes 计入
+        injectionOf({ runLabel: 'bad-string', taskId: 't2', ids: 'exp-1' as unknown as string[], at: 2 }),
+        // 坏档：完全无关的字符串
+        injectionOf({ runLabel: 'bad-oops', taskId: 't3', ids: 'oops' as unknown as string[], at: 3 }),
+      ],
+      [],
+    )
+    expect(rows.map((row) => [row.assetId, row.recallCount])).toEqual([
+      ['exp-1', 1],
+      ['exp-2', 0],
+    ])
+    expect(rows[0].evidenceRefs).toEqual(['task:t1'])
+  })
+
   it('效果只认同 (kind=exp, recordId) 的行，duplicate 通道行不冒充', () => {
     const rows = experienceEvidenceRows([candidateOf('exp-1', 'approved')], [], [
       effectOf('exp-1', 'improved', { kind: 'dual', note: '双轨经验改善' }),
@@ -258,6 +277,41 @@ describe('组件证据行：版本、采用与回滚例外', () => {
     expect(rows[0].evidenceRefs).toEqual(['proposal:p-next', 'proposal:p-source'])
   })
 
+  it('条目形状损坏：null / evidence 非对象 / proposalId 非空串的条目跳过，合法条目照常', () => {
+    const noEvidence = componentOf({
+      id: 'memory:no-evidence@d7', kind: 'memory', name: 'no-evidence', digest: 'd7', version: 1, promotedAt: '2026-01-01',
+      evidence: null as unknown as ComponentEntry['evidence'],
+    })
+    const blankProposal = componentOf({
+      id: 'memory:blank-proposal@d8', kind: 'memory', name: 'blank-proposal', digest: 'd8', version: 1, promotedAt: '2026-01-01',
+      evidence: { proposalId: '  ', variantId: 'v1', passAt1: 1, delta: 0.1 },
+    })
+    const entries = [null, noEvidence, blankProposal, componentV2] as unknown as ComponentEntry[]
+    const rows = componentEvidenceRows(entries, {
+      available: true,
+      proposals: [],
+      liveDigests: [],
+      rolledBackSources: [],
+    })
+    expect(rows.map((row) => row.assetId)).toEqual([componentV2.id])
+  })
+
+  it('delta 非有限数按 0 处理：条目不抛错、仍列出但不合格', () => {
+    const weirdDelta = componentOf({
+      id: 'memory:weird@d9', kind: 'memory', name: 'weird', digest: 'd9', version: 1, promotedAt: '2026-01-01',
+      evidence: { proposalId: 'p-source', variantId: 'v1', passAt1: 1, delta: 'x' as unknown as number },
+    })
+    const rows = componentEvidenceRows([weirdDelta], {
+      available: true,
+      proposals: [],
+      liveDigests: [],
+      rolledBackSources: [],
+    })
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({ assetId: 'memory:weird@d9', eligible: false })
+    expect(rows[0].evidenceRefs).toEqual(['proposal:p-source'])
+  })
+
   it('采用源不可用：adoptionCount=null、不合格、gap 用 problem', () => {
     const rows = componentEvidenceRows([componentV2], { available: false, problem: '工作台读取失败：boom' })
     expect(rows[0]).toMatchObject({
@@ -359,6 +413,26 @@ describe('collectAssetReuseEvidence：四源分别采集与降级', () => {
     const live = report.rows.find((row) => row.assetId === 'memory:live@d6')
     expect(rolled?.eligible).toBe(false)
     expect(live?.eligible).toBe(true)
+  })
+
+  it('组件库含 null 条目与合法条目：不整体抛错，合法条目照常产行', async () => {
+    mockAllReadable()
+    writeLibrary([null, componentV2] as unknown as ComponentEntry[])
+    const report = await collectAssetReuseEvidence()
+    expect(report.sources.components.available).toBe(true)
+    expect(report.rows.find((row) => row.assetId === componentV2.id)).toBeTruthy()
+    expect(report.rows.some((row) => row.assetKind === 'experience')).toBe(true)
+  })
+
+  it('经验行构建意外抛错：只降级经验源，组件行保留', async () => {
+    mockAllReadable()
+    const exploding = candidateOf('exp-boom', 'approved')
+    Object.defineProperty(exploding, 'id', { get() { throw new Error('boom') } })
+    readExpStoreMock.mockReturnValue({ candidates: [exploding], nextSeq: 2, injectionLog: [] })
+    const report = await collectAssetReuseEvidence()
+    expect(report.sources.experience).toEqual({ available: false, note: '资产条目解析失败' })
+    expect(report.rows.some((row) => row.assetKind === 'component')).toBe(true)
+    expect(report.rows.some((row) => row.assetKind === 'experience')).toBe(false)
   })
 
   it('经验库失败：经验行空、组件行照常、只标经验源不可用', async () => {

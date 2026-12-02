@@ -5,7 +5,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { bpaApi, type AdmissionAssessmentDto, type AdmissionRecordDto, type AdmissionRuleVerdict } from '@/custom/bpa/api'
+import { bpaApi, type AdmissionRuleVerdict, type BpaAdmissionNodeDto } from '@/custom/bpa/api'
 import type { BpaMessages } from '@/custom/bpa/i18n'
 
 const props = defineProps<{ L: BpaMessages; active?: boolean }>()
@@ -19,7 +19,7 @@ const focusNodeId = computed(() => {
 })
 const panelEl = ref<HTMLElement | null>(null)
 
-const nodes = ref<Array<AdmissionAssessmentDto & { latest: AdmissionRecordDto | null }>>([])
+const nodes = ref<BpaAdmissionNodeDto[]>([])
 const peopleAvailable = ref(true)
 // 来源可读性（批一 T5）：旧服务没有这两个字段时按可用处理（!== false）
 const architectureAvailable = ref(true)
@@ -87,6 +87,24 @@ function conclusionLabel(c: string): string {
   return c === 'pilot' ? props.L.admission.conclusionPilot : props.L.admission.conclusionDeferred
 }
 
+/** 签署状态徽标：旧服务缺字段时按「无法判定」展示，绝不冒充签署有效。 */
+function signatureLabel(state: string | undefined): string {
+  switch (state) {
+    case 'valid': return props.L.admission.signatureValid
+    case 'missing': return props.L.admission.signatureMissing
+    case 'deferred': return props.L.admission.signatureDeferred
+    case 'stale': return props.L.admission.signatureStale
+    default: return props.L.admission.signatureUnknown
+  }
+}
+
+/** 只有 valid 用绿色；stale/deferred 用警示色，missing/unknown 用弱化色。 */
+function signatureClass(state: string | undefined): string {
+  if (state === 'valid') return 'sig--valid'
+  if (state === 'stale' || state === 'deferred') return 'sig--warn'
+  return 'sig--muted'
+}
+
 async function sign(nodeId: string, conclusion: 'pilot' | 'deferred'): Promise<void> {
   signingId.value = nodeId
   signError.value = ''
@@ -152,6 +170,9 @@ watch(() => props.active, (now, prev) => {
 
       <div v-if="n.latest" class="latest" :data-testid="`bpa-admission-latest-${n.nodeId}`">
         <span class="latest__conclusion" :class="n.latest.conclusion === 'pilot' ? 'is-pilot' : 'is-deferred'">{{ conclusionLabel(n.latest.conclusion) }}</span>
+        <span class="latest__state" :class="signatureClass(n.signatureState)" :data-testid="`bpa-admission-state-${n.nodeId}`">
+          {{ signatureLabel(n.signatureState) }}
+        </span>
         <span class="muted">{{ L.admission.signedBy }}：{{ n.latest.signedBy }} · {{ new Date(n.latest.signedAt).toLocaleString() }}</span>
         <span class="muted small">{{ n.latest.reason }}</span>
       </div>
@@ -205,7 +226,11 @@ watch(() => props.active, (now, prev) => {
   &.is-clear .rule__verdict { color: var(--success); } }
 .pending { margin: 0; padding-left: 18px; font-size: 11.5px; color: var(--warning); }
 .latest { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; border-top: 1px dashed var(--border-color); padding-top: 6px;
-  .latest__conclusion { font-weight: 600; &.is-pilot { color: var(--success); } &.is-deferred { color: var(--warning); } } }
+  .latest__conclusion { font-weight: 600; &.is-pilot { color: var(--success); } &.is-deferred { color: var(--warning); } }
+  .latest__state { font-size: 11px; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--border-color);
+    &.sig--valid { color: var(--success); }
+    &.sig--warn { color: var(--warning); }
+    &.sig--muted { opacity: 0.7; } } }
 .sign-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
   .reason { flex: 1; min-width: 240px; border: 1px solid var(--border-color); border-radius: 8px; padding: 6px 10px; font-size: 12px; background: var(--bg-primary); color: inherit; } }
 button.primary { background: var(--accent-primary); color: var(--text-on-accent); border: none; border-radius: 8px; padding: 6px 14px; cursor: pointer; font-size: 12px;

@@ -67,6 +67,7 @@ export function experienceEvidenceRows(
       ...new Set(
         log
           .filter((record) => (record.kind ?? 'exp') === 'exp'
+            && Array.isArray(record.ids)
             && record.ids.includes(candidate.id)
             && typeof record.taskId === 'string'
             && record.taskId.trim())
@@ -97,14 +98,24 @@ export function componentEvidenceRows(
 ): AssetReuseEvidence[] {
   const latest = new Map<string, ComponentEntry>()
   for (const entry of entries) {
+    // 条目外形状损坏（null / evidence 非对象 / 缺 proposalId）：跳过该条，不拖垮整库
+    if (!entry || typeof entry !== 'object') continue
+    const evidence = (entry as { evidence?: unknown }).evidence
+    if (!evidence || typeof evidence !== 'object') continue
+    const proposalId = (evidence as { proposalId?: unknown }).proposalId
+    if (typeof proposalId !== 'string' || !proposalId.trim()) continue
     const key = `${entry.kind}::${entry.name}`
     if ((latest.get(key)?.version ?? 0) < entry.version) latest.set(key, entry)
   }
   return [...latest.values()].map((entry) => {
+    // 非有限 delta 按 0（不是正增益）：'x'/NaN/Infinity 不得被比较运算当成合格
+    const delta = typeof entry.evidence.delta === 'number' && Number.isFinite(entry.evidence.delta)
+      ? entry.evidence.delta
+      : 0
     const rolled = adoption.available
       && adoption.rolledBackSources.some((source) => source.proposalId === entry.evidence.proposalId)
     const live = adoption.available && adoption.liveDigests.includes(entry.digest)
-    const eligible = adoption.available && (entry.evidence.delta ?? 0) > 0 && (!rolled || live)
+    const eligible = adoption.available && delta > 0 && (!rolled || live)
     const adoptedIds = adoption.available
       ? adoption.proposals
         .filter((proposal) => proposal.id !== entry.evidence.proposalId
@@ -170,7 +181,15 @@ export async function collectAssetReuseEvidence(): Promise<AssetReuseReport> {
     sources.effects = { available: false, note: `效果源读取失败：${errorNote(error)}` }
   }
 
-  const rows = experienceEvidenceRows(candidates, injectionLog, effectRows)
+  // 行构建放在逐源 try/catch 里：单条坏数据不得把整份报告打成 500
+  let rows: AssetReuseEvidence[]
+  try {
+    rows = experienceEvidenceRows(candidates, injectionLog, effectRows)
+  } catch (error) {
+    console.warn('[asset-reuse] 经验条目解析失败：', errorNote(error))
+    sources.experience = { available: false, note: '资产条目解析失败' }
+    rows = []
+  }
 
   let entries: ComponentEntry[] = []
   try {
@@ -208,6 +227,11 @@ export async function collectAssetReuseEvidence(): Promise<AssetReuseReport> {
     sources.adoptions = { available: false, note: problem }
   }
 
-  rows.push(...componentEvidenceRows(entries, adoption))
+  try {
+    rows.push(...componentEvidenceRows(entries, adoption))
+  } catch (error) {
+    console.warn('[asset-reuse] 组件条目解析失败：', errorNote(error))
+    sources.components = { available: false, note: '资产条目解析失败' }
+  }
   return { generatedAt: new Date().toISOString(), rows, sources }
 }

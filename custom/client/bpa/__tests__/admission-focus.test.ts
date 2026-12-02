@@ -64,6 +64,45 @@ describe('BpaAdmissionPanel — 深链聚焦', () => {
   })
 })
 
+describe('BpaAdmissionPanel — 签署状态徽标', () => {
+  const latest = {
+    recordId: 'adm-1', nodeId: 'L3-01-01-01', nodeName: '工单处理', conclusion: 'pilot',
+    reason: '四条全清，可以进入试点', rulesSnapshot: [], pendingItems: [], signedBy: 'p-1',
+    signedAt: 1, nodeUpdatedAt: 200,
+  }
+  const badge = (w: Awaited<ReturnType<typeof mountPanel>>) =>
+    w.find('[data-testid="bpa-admission-state-L3-01-01-01"]')
+
+  it('signatureState=stale → 签署已过期（节点已变更），且不用有效态样式', async () => {
+    admissionMock.mockResolvedValue(response({
+      nodes: [node({ signatureState: 'stale', latest })],
+    }))
+    const w = await mountPanel()
+    expect(badge(w).exists()).toBe(true)
+    expect(badge(w).text()).toContain('签署已过期')
+    expect(badge(w).text()).not.toContain('签署有效')
+    expect(badge(w).classes()).not.toContain('sig--valid')
+  })
+
+  it('signatureState=valid → 签署有效', async () => {
+    admissionMock.mockResolvedValue(response({
+      nodes: [node({ signatureState: 'valid', latest })],
+    }))
+    const w = await mountPanel()
+    expect(badge(w).text()).toContain('签署有效')
+  })
+
+  it('旧服务缺少 signatureState → 签署状态无法判定，不冒充有效', async () => {
+    admissionMock.mockResolvedValue(response({
+      nodes: [node({ signatureState: undefined, latest })],
+    }))
+    const w = await mountPanel()
+    expect(badge(w).exists()).toBe(true)
+    expect(badge(w).text()).toContain('签署状态无法判定')
+    expect(badge(w).text()).not.toContain('签署有效')
+  })
+})
+
 describe('BpaAdmissionPanel — 来源不可读', () => {
   it('storeAvailable:false → 显示「准入签署账不可读」与原因，不显示成无记录', async () => {
     admissionMock.mockResolvedValue(response({
