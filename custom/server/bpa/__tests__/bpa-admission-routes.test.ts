@@ -8,9 +8,9 @@ import { join } from 'node:path'
 import Koa from 'koa'
 import bodyParser from '@koa/bodyparser'
 import bpaRoutes from '../bpa-controller'
-import { readAdmissionRecords } from '../bpa-admission-store'
+import { readAdmissionStore, type BpaAdmissionRecord } from '../bpa-admission-store'
 import { writeArchitecture } from '../bpa-store'
-import type { BpaNode } from '../bpa-types'
+import type { BpaConfig, BpaNode } from '../bpa-types'
 
 let dir: string
 
@@ -50,6 +50,8 @@ function node(partial: Partial<BpaNode> & { id: string; name: string; level: 1 |
   } as BpaNode
 }
 
+const CONFIG: BpaConfig = { framework: 'OES+PCF6', mapSections: ['OPERATING'], maxDepth: 6, forbidSkippingLevel: true, requireEndToEnd: false, requireL3Owner: true, requireL3Kpi: true, reviewCycleDays: 180 }
+
 function seedArch(): void {
   writeArchitecture([
     node({ id: 'L1-01', name: '运营', level: 1, parentId: null, section: 'OPERATING' }),
@@ -57,7 +59,23 @@ function seedArch(): void {
     node({ id: 'L3-01-01-01', name: '全清节点', level: 3, parentId: 'L2-01' }),
     node({ id: 'L3-02-01-01', name: '缺指标节点', level: 3, parentId: 'L2-01', kpis: [] }),
     node({ id: 'L3-03-01-01', name: '合规待核节点', level: 3, parentId: 'L2-01', dataCompliance: 'pending' }),
-  ], { framework: 'OES+PCF6', mapSections: ['OPERATING'], maxDepth: 6, forbidSkippingLevel: true, requireEndToEnd: false, requireL3Owner: true, requireL3Kpi: true, reviewCycleDays: 180 })
+  ], CONFIG)
+}
+
+/** 带版本的全清节点架构：用于验证签署与节点 updatedAt 的绑定。 */
+function seedVersionedArch(): void {
+  writeArchitecture([
+    node({ id: 'L1-01', name: '运营', level: 1, parentId: null, section: 'OPERATING', updatedAt: 10 }),
+    node({ id: 'L2-01', name: '需求管理', level: 2, parentId: 'L1-01', updatedAt: 20 }),
+    node({ id: 'L3-01-01-01', name: '全清节点', level: 3, parentId: 'L2-01', updatedAt: 100 }),
+  ], CONFIG)
+}
+
+/** 测试侧取账：坏档直接抛，避免把「读不到」当成空账。 */
+function storeRecords(): BpaAdmissionRecord[] {
+  const read = readAdmissionStore()
+  if (!read.available) throw new Error(`准入账不可读：${read.problem}`)
+  return read.records
 }
 
 async function listen(): Promise<{ port: number; close: () => void }> {
@@ -97,10 +115,14 @@ describe('GET /api/bpa/admission（读取面）', () => {
       expect(status).toBe(200)
       expect(body.ok).toBe(true)
       expect(body.peopleAvailable).toBe(true)
+      expect(body.architectureAvailable).toBe(true)
+      expect(body.storeAvailable).toBe(true)
       const nodes = body.nodes as Array<Record<string, unknown>>
       expect(nodes).toHaveLength(5)
       const byId = new Map(nodes.map((n) => [n.nodeId as string, n]))
       expect((byId.get('L3-01-01-01')!)).toMatchObject({ derived: 'eligible', pendingItems: [] })
+      // 未签署且节点无有效版本（updatedAt=0）：状态未知，不伪装成 missing/valid
+      expect(byId.get('L3-01-01-01')!).toMatchObject({ nodeUpdatedAt: 0, signatureState: 'unknown', latest: null })
       const noKpi = byId.get('L3-02-01-01')!
       expect(noKpi.derived).toBe('blocked')
       expect((noKpi.pendingItems as string[]).join()).toContain('未登记任何指标')
@@ -122,6 +144,43 @@ describe('GET /api/bpa/admission（读取面）', () => {
       const owner = (first.rules as Array<{ rule: string; verdict: string; detail: string }>).find((r) => r.rule === 'OWNER_MISSING')!
       expect(owner.verdict).toBe('undetermined')
       expect(owner.detail).toContain('读不到')
+    } finally { close() }
+  })
+
+  it('坏档：storeAvailable=false、签署状态 unknown；追加写 500 且不返回成功', async () => {
+    seedVersionedArch()
+    writeFileSync(process.env.BPA_ADMISSION_STORE!, '{ broken json', 'utf8')
+    const { port, close } = await listen()
+    try {
+      const get = await req(port, 'GET', '/api/bpa/admission')
+      expect(get.status).toBe(200)
+      expect(get.body.architectureAvailable).toBe(true)
+      expect(get.body.storeAvailable).toBe(false)
+      const nodes = get.body.nodes as Array<Record<string, unknown>>
+      expect(nodes).toHaveLength(3)
+      for (const row of nodes) {
+        // 节点有有效版本，但账读不到 → unknown（不是 missing，更不能是 valid）
+        expect(row.latest).toBeNull()
+        expect(row.signatureState).toBe('unknown')
+      }
+      const sign = await req(port, 'POST', '/api/bpa/admission/L3-01-01-01/sign',
+        { conclusion: 'pilot', reason: '四条全清，试点价值高' }, 'p-1')
+      expect(sign.status).toBe(500)
+      expect(sign.body.ok).toBe(false)
+      // 坏档原样保留，没有被「空账 + 新记录」覆盖
+      expect(readFileSync(process.env.BPA_ADMISSION_STORE!, 'utf8')).toBe('{ broken json')
+    } finally { close() }
+  })
+
+  it('架构坏档：architectureAvailable=false，节点不可评估（不伪装成空架构可用）', async () => {
+    writeFileSync(process.env.BPA_STORE!, '{ broken json', 'utf8')
+    const { port, close } = await listen()
+    try {
+      const { status, body } = await req(port, 'GET', '/api/bpa/admission')
+      expect(status).toBe(200)
+      expect(body.architectureAvailable).toBe(false)
+      expect(body.storeAvailable).toBe(true)
+      expect(body.nodes).toEqual([])
     } finally { close() }
   })
 })
@@ -163,7 +222,7 @@ describe('POST /api/bpa/admission/:nodeId/sign（签署面）', () => {
       expect((body as { code?: string }).code).toBe('admission_blocked')
       expect((body.problems as string[]).join()).toContain('未登记任何指标')
       // 拒签不落账
-      expect(readAdmissionRecords()).toHaveLength(0)
+      expect(storeRecords()).toHaveLength(0)
     } finally { close() }
   })
 
@@ -187,12 +246,38 @@ describe('POST /api/bpa/admission/:nodeId/sign（签署面）', () => {
     try {
       await req(port, 'POST', '/api/bpa/admission/L3-01-01-01/sign', { conclusion: 'deferred', reason: '先等预算批复到位，暂缓推进' }, 'p-1')
       await req(port, 'POST', '/api/bpa/admission/L3-01-01-01/sign', { conclusion: 'pilot', reason: '预算已批复到位，现在可以进入试点' }, 'p-2')
-      expect(readAdmissionRecords()).toHaveLength(2)
+      expect(storeRecords()).toHaveLength(2)
       const { body } = await req(port, 'GET', '/api/bpa/admission')
       const first = (body.nodes as Array<Record<string, unknown>>).find((n) => n.nodeId === 'L3-01-01-01')!
       const latest = first.latest as Record<string, unknown>
       expect(latest.conclusion).toBe('pilot')
       expect(latest.signedBy).toBe('p-2')
+    } finally { close() }
+  })
+
+  it('签署绑定节点版本：记录带 nodeUpdatedAt；节点改版后 signatureState 变 stale', async () => {
+    seedVersionedArch()
+    const { port, close } = await listen()
+    try {
+      const sign = await req(port, 'POST', '/api/bpa/admission/L3-01-01-01/sign',
+        { conclusion: 'pilot', reason: '四条全清，试点价值高' }, 'p-1')
+      expect(sign.status).toBe(200)
+      expect((sign.body.record as Record<string, unknown>).nodeUpdatedAt).toBe(100)
+
+      const before = await req(port, 'GET', '/api/bpa/admission')
+      const rowBefore = (before.body.nodes as Array<Record<string, unknown>>).find((n) => n.nodeId === 'L3-01-01-01')!
+      expect(rowBefore).toMatchObject({ nodeUpdatedAt: 100, signatureState: 'valid' })
+
+      // 节点内容改版：upsert 会刷新 updatedAt，旧签署不再代表当前节点
+      const put = await req(port, 'PUT', '/api/bpa/node', {
+        node: node({ id: 'L3-01-01-01', name: '全清节点', level: 3, parentId: 'L2-01' }),
+      }, 'p-1')
+      expect(put.status).toBe(200)
+
+      const after = await req(port, 'GET', '/api/bpa/admission')
+      const rowAfter = (after.body.nodes as Array<Record<string, unknown>>).find((n) => n.nodeId === 'L3-01-01-01')!
+      expect(rowAfter.signatureState).toBe('stale')
+      expect(rowAfter.nodeUpdatedAt as number).toBeGreaterThan(100)
     } finally { close() }
   })
 
@@ -206,7 +291,7 @@ describe('POST /api/bpa/admission/:nodeId/sign（签署面）', () => {
       expect(bad.status).toBe(400)
       const missing = await req(port, 'POST', '/api/bpa/admission/L3-99-99-99/sign', { conclusion: 'pilot', reason: '这里的理由写得足够长，能够通过长度校验' }, 'p-1')
       expect(missing.status).toBe(404)
-      expect(readAdmissionRecords()).toHaveLength(0)
+      expect(storeRecords()).toHaveLength(0)
     } finally { close() }
   })
 
@@ -220,7 +305,7 @@ describe('POST /api/bpa/admission/:nodeId/sign（签署面）', () => {
       // 完全不在名单的人同样拒
       const r2 = await req(port, 'POST', '/api/bpa/admission/L3-01-01-01/sign', { conclusion: 'pilot', reason: '四条全清，试点价值高' }, 'ghost')
       expect(r2.status).toBe(400)
-      expect(readAdmissionRecords()).toHaveLength(0)
+      expect(storeRecords()).toHaveLength(0)
     } finally { close() }
   })
 })

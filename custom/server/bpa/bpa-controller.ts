@@ -15,7 +15,7 @@ import type { Context } from 'koa'
 import type { BpaConfig, BpaFramework, BpaNode, PemmAssessment, PemmFactorKey } from './bpa-types'
 import { BPA_FRAMEWORK_SECTIONS, BPA_DEFAULT_CONFIG, PEMM_FACTORS } from './bpa-types'
 import {
-  architectureFile, readArchitecture, writeArchitecture, upsertNode, deleteNodeCascade,
+  architectureFile, readArchitecture, readArchitectureDetail, writeArchitecture, upsertNode, deleteNodeCascade,
   BpaUpsertError, readMaturityHistory, appendMaturity, pemmOverall,
 } from './bpa-store'
 import { validateArchitecture } from './bpa-validate'
@@ -26,7 +26,8 @@ import { readAudit, recordAudit, reviewDue } from './bpa-audit'
 import { exportArchitectureMarkdown } from './bpa-export'
 import { readTaskLinks, upsertTaskLink, removeTaskLink, groupByProcess } from './bpa-task-link'
 import { assessAdmission, ADMISSION_RULES } from './bpa-admission'
-import { appendAdmissionRecord, readAdmissionRecords, type BpaAdmissionRecord } from './bpa-admission-store'
+import { appendAdmissionRecord, readAdmissionStore, type BpaAdmissionRecord } from './bpa-admission-store'
+import { deriveAdmissionSignatureState } from './bpa-admission-status'
 import { listPeople } from '../agentidentity/people'
 import { requireAuthenticatedActor } from '../approval-inbox/human-gate'
 import { ok, fail, bodyOf } from '../lib/http'
@@ -227,21 +228,37 @@ router.post('/maturity', async (ctx: Context) => {
 // —— 场景准入（B1/B2，2026-11-28）：四条排除规则三态判定 + 人签署的可进试点/暂缓 ——
 // 只披露不设门（2026-11-01「机制扩展停止」）：结果合同创建不被这里阻断，缺口在这里可见。
 router.get('/admission', async (ctx: Context) => {
-  const arch = readArchitecture()
+  const archRead = readArchitectureDetail()
+  const storeRead = readAdmissionStore()
   const activePeople = activePeopleOrNull()
-  // 每节点取最新签署记录：一次读账折叠成 Map（不逐节点重读文件）
+  // 每节点取最新签署记录：一次读账折叠成 Map（不逐节点重读文件）；坏档时没有「最新」
   const latestByNode = new Map<string, BpaAdmissionRecord>()
-  for (const r of readAdmissionRecords()) {
-    const cur = latestByNode.get(r.nodeId)
-    if (!cur || r.signedAt >= cur.signedAt) latestByNode.set(r.nodeId, r)
+  if (storeRead.available) {
+    for (const r of storeRead.records) {
+      const cur = latestByNode.get(r.nodeId)
+      if (!cur || r.signedAt >= cur.signedAt) latestByNode.set(r.nodeId, r)
+    }
   }
+  // 架构读不到就没有可评估的节点；人员名单读不到则最新签署不得判为有效（规则含无法判定）
+  const nodes = archRead.available ? archRead.architecture.nodes : []
+  const sourcesAvailable = archRead.available && storeRead.available && activePeople !== null
   ok(ctx, {
     rules: ADMISSION_RULES,
     peopleAvailable: activePeople !== null,
-    nodes: arch.nodes.map((n) => ({
-      ...assessAdmission(n, { activePeople }),
-      latest: latestByNode.get(n.id) ?? null,
-    })),
+    architectureAvailable: archRead.available,
+    storeAvailable: storeRead.available,
+    nodes: nodes.map((n) => {
+      const current = assessAdmission(n, { activePeople })
+      const latest = latestByNode.get(n.id) ?? null
+      // 展示用 0 只表示存量节点缺版本；状态判定传 null，避免把 0 当有效版本
+      const nodeUpdatedAt = typeof n.updatedAt === 'number' && n.updatedAt > 0 ? n.updatedAt : null
+      return {
+        ...current,
+        latest,
+        nodeUpdatedAt: typeof n.updatedAt === 'number' ? n.updatedAt : 0,
+        signatureState: deriveAdmissionSignatureState({ current, latest, nodeUpdatedAt, sourcesAvailable }),
+      }
+    }),
     checkedAt: Date.now(),
   })
 })
@@ -291,15 +308,22 @@ router.post('/admission/:nodeId/sign', async (ctx: Context) => {
     })
     return
   }
-  const record = appendAdmissionRecord({
-    nodeId: node.id,
-    nodeName: node.name,
-    conclusion,
-    reason,
-    rulesSnapshot: assessment.rules,
-    pendingItems: assessment.pendingItems,
-    signedBy: actor.username,
-  })
+  let record: BpaAdmissionRecord
+  try {
+    record = appendAdmissionRecord({
+      nodeId: node.id,
+      nodeName: node.name,
+      conclusion,
+      reason,
+      rulesSnapshot: assessment.rules,
+      pendingItems: assessment.pendingItems,
+      signedBy: actor.username,
+      nodeUpdatedAt: node.updatedAt,
+    })
+  } catch (e) {
+    fail(ctx, 500, e instanceof Error ? e.message : String(e), { code: 'admission_store_unavailable' })
+    return
+  }
   ok(ctx, { record, assessment })
 })
 

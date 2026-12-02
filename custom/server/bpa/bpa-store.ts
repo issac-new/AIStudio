@@ -38,15 +38,37 @@ export interface BpaArchitecture {
   updatedAt: number
 }
 
+/** 归一化落盘形状（缺失字段按默认值补；nodes 非法项丢弃）——两个读取入口共用同一事实源。 */
+function normalizeArchitecture(raw: Partial<BpaArchitecture>): BpaArchitecture {
+  const nodes = Array.isArray(raw.nodes) ? raw.nodes.filter((n) => n && typeof n.id === 'string' && typeof n.name === 'string' && typeof n.level === 'number') : []
+  const config = { ...BPA_DEFAULT_CONFIG, ...(raw.config && typeof raw.config === 'object' ? raw.config : {}) }
+  return { config, nodes: nodes as BpaNode[], updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : 0 }
+}
+
 /** fail-soft 读：文件缺失/损坏 → 空架构 + 默认配置（产品面呈现「尚未搭建」态）。 */
 export function readArchitecture(): BpaArchitecture {
   try {
-    const raw = JSON.parse(readFileSync(architectureFile(), 'utf8')) as Partial<BpaArchitecture>
-    const nodes = Array.isArray(raw.nodes) ? raw.nodes.filter((n) => n && typeof n.id === 'string' && typeof n.name === 'string' && typeof n.level === 'number') : []
-    const config = { ...BPA_DEFAULT_CONFIG, ...(raw.config && typeof raw.config === 'object' ? raw.config : {}) }
-    return { config, nodes: nodes as BpaNode[], updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : 0 }
+    return normalizeArchitecture(JSON.parse(readFileSync(architectureFile(), 'utf8')) as Partial<BpaArchitecture>)
   } catch {
     return { config: { ...BPA_DEFAULT_CONFIG }, nodes: [], updatedAt: 0 }
+  }
+}
+
+/** 带可用性的架构读取：缺文件、坏 JSON、非法 nodes 与「空架构」分开（2026-12-02 FDE 批一）。
+ *  旧 readArchitecture() 保持 fail-soft 返回形状，供既有页面继续使用。 */
+export type ArchitectureRead =
+  | { available: true; architecture: BpaArchitecture }
+  | { available: false; problem: string }
+
+export function readArchitectureDetail(): ArchitectureRead {
+  const file = architectureFile()
+  if (!existsSync(file)) return { available: false, problem: '架构文件不存在' }
+  try {
+    const raw = JSON.parse(readFileSync(file, 'utf8')) as Partial<BpaArchitecture>
+    if (!Array.isArray(raw.nodes)) return { available: false, problem: '架构缺 nodes 数组' }
+    return { available: true, architecture: normalizeArchitecture(raw) }
+  } catch (e) {
+    return { available: false, problem: e instanceof Error ? e.message : String(e) }
   }
 }
 
