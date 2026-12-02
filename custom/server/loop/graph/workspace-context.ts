@@ -111,15 +111,17 @@ export function makeInjectWorkspaceContext(opts: {
     // worktree 目录尚不存在时先建（幂等）：注入顺序不应依赖 worktreeManager 的目录布局
     await fs.mkdir(workspacePath, { recursive: true })
     const progCommands = contract.verificationIntent.programmatic.map(p => p.command)
+    const stop = loop?.stopCondition?.trim()
+    const evidence = contract.resultTemplate.requiredFiles.length > 0
+      ? `required files: ${contract.resultTemplate.requiredFiles.join(', ')}`
+      : (progCommands.length > 0 ? progCommands.join(' && ') : `complete contract ${contract.id}`)
     await writeGraphContext(workspacePath, {
       goal: loop?.goal ?? contract.source.summary,
       nodeId: 'handoff',
       nodeLabel: `${loop?.name ?? contract.loopId}:handoff`,
       iteration: loop?.stats.currentIteration ?? 0,
       upstreamSummary: contract.source.summary,
-      completionCriteria: contract.resultTemplate.requiredFiles.length > 0
-        ? `required files: ${contract.resultTemplate.requiredFiles.join(', ')}`
-        : (progCommands.length > 0 ? progCommands.join(' && ') : `complete contract ${contract.id}`),
+      completionCriteria: stop ? `${stop}；验证：${evidence}` : evidence,
       budgetLeft: {
         cost: loop ? Math.max(0, loop.budget.maxCostTotal - loop.stats.totalCost) : undefined,
       },
