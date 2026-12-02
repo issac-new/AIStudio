@@ -13,7 +13,8 @@ import { collectEffectReport } from '../expcandidates/effect-report'
 import type { EffectReportRow } from '../expcandidates/effect-report'
 import { readExpStore } from '../expcandidates/exp-store'
 import type { ExpCandidate, ExpInjectionRecord } from '../expcandidates/exp-types'
-import { readLibrary } from '../harness/workbench/component-library'
+import { kanbanReadability } from '../governance/governance-analytics'
+import { readLibraryDetail } from '../harness/workbench/component-library'
 import type { ComponentEntry } from '../harness/workbench/component-library'
 import { readStore } from '../harness/workbench/store'
 import type { Proposal } from '../harness/workbench/types'
@@ -152,7 +153,19 @@ export async function collectAssetReuseEvidence(): Promise<AssetReuseReport> {
 
   let effectRows: EffectReportRow[] | null = null
   try {
-    effectRows = (await collectEffectReport()).rows
+    // collectEffectReport 在单板读取失败时静默跳过、返回空/残行——先探看板库可读性，
+    // 只有全部可读才采信其输出；否则效果源如实标不可用（不把「读不到」显示成「没有对照」）。
+    const readability = await kanbanReadability()
+    if (readability.state === 'readable') {
+      effectRows = (await collectEffectReport()).rows
+    } else {
+      sources.effects = {
+        available: false,
+        note: readability.state === 'no_db'
+          ? '没有可读看板库（no_db）'
+          : `有 ${readability.unreadable} 个看板库打不开（unreadable）`,
+      }
+    }
   } catch (error) {
     sources.effects = { available: false, note: `效果源读取失败：${errorNote(error)}` }
   }
@@ -161,7 +174,15 @@ export async function collectAssetReuseEvidence(): Promise<AssetReuseReport> {
 
   let entries: ComponentEntry[] = []
   try {
-    entries = readLibrary().entries
+    const detail = readLibraryDetail()
+    if (detail.available) {
+      entries = detail.entries
+      if (entries.length === 0) {
+        sources.components = { available: true, note: '组件库为空（尚未有晋级组件）' }
+      }
+    } else {
+      sources.components = { available: false, note: detail.problem }
+    }
   } catch (error) {
     sources.components = { available: false, note: `组件库读取失败：${errorNote(error)}` }
   }

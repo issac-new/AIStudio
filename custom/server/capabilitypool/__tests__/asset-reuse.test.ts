@@ -1,7 +1,10 @@
 // 资产复用证据投影测试（2026-12-02 批一 Task 7）。
 // 分层纪律：经验召回 ≠ Agent 采用；组件 donorRefs ≠ 业务有效；效果未知不写成 0；
 // 单源不可读只标该源并降级，不抹掉其他可读证据。
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 import type { ExpCandidate, ExpInjectionRecord } from '../../expcandidates/exp-types'
 import type { EffectReportRow } from '../../expcandidates/effect-report'
@@ -10,7 +13,7 @@ import type { WorkbenchStore } from '../../harness/workbench/types'
 
 import { readExpStore } from '../../expcandidates/exp-store'
 import { collectEffectReport } from '../../expcandidates/effect-report'
-import { readLibrary } from '../../harness/workbench/component-library'
+import { kanbanReadability } from '../../governance/governance-analytics'
 import { readStore } from '../../harness/workbench/store'
 import {
   collectAssetReuseEvidence,
@@ -21,12 +24,12 @@ import {
 
 vi.mock('../../expcandidates/exp-store', () => ({ readExpStore: vi.fn() }))
 vi.mock('../../expcandidates/effect-report', () => ({ collectEffectReport: vi.fn() }))
-vi.mock('../../harness/workbench/component-library', () => ({ readLibrary: vi.fn() }))
+vi.mock('../../governance/governance-analytics', () => ({ kanbanReadability: vi.fn() }))
 vi.mock('../../harness/workbench/store', () => ({ readStore: vi.fn() }))
 
 const readExpStoreMock = vi.mocked(readExpStore)
 const collectEffectReportMock = vi.mocked(collectEffectReport)
-const readLibraryMock = vi.mocked(readLibrary)
+const kanbanReadabilityMock = vi.mocked(kanbanReadability)
 const readStoreMock = vi.mocked(readStore)
 
 function candidateOf(id: string, status: ExpCandidate['status']): ExpCandidate {
@@ -272,6 +275,23 @@ describe('collectAssetReuseEvidence：四源分别采集与降级', () => {
   const componentV2 = componentOf({
     id: 'memory:reuse@d2', kind: 'memory', name: 'reuse', digest: 'd2', version: 2, promotedAt: '2026-01-02',
   })
+  let dir = ''
+  let libraryFile = ''
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'asset-reuse-'))
+    libraryFile = join(dir, 'components.json')
+    process.env.HARNESS2_COMPONENT_LIBRARY = libraryFile
+  })
+
+  afterEach(() => {
+    delete process.env.HARNESS2_COMPONENT_LIBRARY
+    rmSync(dir, { recursive: true, force: true })
+  })
+
+  function writeLibrary(entries: ComponentEntry[]): void {
+    writeFileSync(libraryFile, JSON.stringify({ version: 1, entries }))
+  }
 
   function mockAllReadable(): void {
     readExpStoreMock.mockReturnValue({
@@ -279,11 +299,12 @@ describe('collectAssetReuseEvidence：四源分别采集与降级', () => {
       nextSeq: 2,
       injectionLog: [injectionOf({ runLabel: 'r1', taskId: 't1', ids: ['exp-1'], at: 1 })],
     })
+    kanbanReadabilityMock.mockResolvedValue({ state: 'readable', found: 1, unreadable: 0 })
     collectEffectReportMock.mockResolvedValue({
       generatedAt: '2026-01-01T00:00:00.000Z',
       rows: [effectOf('exp-1', 'improved', { note: '处置组 5/5 vs 同列基线 3/5' })],
     })
-    readLibraryMock.mockReturnValue({ version: 1, entries: [componentV2] })
+    writeLibrary([componentV2])
     readStoreMock.mockReturnValue(workbenchOf([
       { id: 'p-source', createdAt: '2026-01-01', donorRefs: [], status: 'promoted', promotion: { digest: 'd-source' } },
       { id: 'p-next', createdAt: '2026-01-03', donorRefs: [componentV2.id], status: 'draft' },
@@ -318,6 +339,7 @@ describe('collectAssetReuseEvidence：四源分别采集与降级', () => {
 
   it('工作台提案按既有取件口径推导回滚来源与现存冠军摘要', async () => {
     readExpStoreMock.mockReturnValue({ candidates: [], nextSeq: 1, injectionLog: [] })
+    kanbanReadabilityMock.mockResolvedValue({ state: 'readable', found: 1, unreadable: 0 })
     collectEffectReportMock.mockResolvedValue({ generatedAt: '2026-01-01T00:00:00.000Z', rows: [] })
     const rolledDigest = componentOf({
       id: 'memory:rolled@d5', kind: 'memory', name: 'rolled', digest: 'd5', version: 1, promotedAt: '2026-01-01',
@@ -327,7 +349,7 @@ describe('collectAssetReuseEvidence：四源分别采集与降级', () => {
       id: 'memory:live@d6', kind: 'memory', name: 'live', digest: 'd6', version: 1, promotedAt: '2026-01-01',
       evidence: { proposalId: 'p-source', variantId: 'v2', passAt1: 1, delta: 0.1 },
     })
-    readLibraryMock.mockReturnValue({ version: 1, entries: [rolledDigest, liveDigest] })
+    writeLibrary([rolledDigest, liveDigest])
     readStoreMock.mockReturnValue(workbenchOf([
       { id: 'p-source', createdAt: '2026-01-01', donorRefs: [], status: 'rolled_back', rollback: { reason: '回归' } },
       { id: 'p-live', createdAt: '2026-01-02', donorRefs: [], status: 'promoted', promotion: { digest: 'd6' } },
@@ -361,14 +383,55 @@ describe('collectAssetReuseEvidence：四源分别采集与降级', () => {
     expect(report.rows.some((row) => row.assetKind === 'component')).toBe(true)
   })
 
-  it('组件库失败：组件行空、经验行照常', async () => {
+  it('看板库不存在（no_db）：不调用效果采集，经验行仍列出且效果未知', async () => {
+    readExpStoreMock.mockReturnValue({
+      candidates: [candidateOf('exp-1', 'approved')],
+      nextSeq: 2,
+      injectionLog: [injectionOf({ runLabel: 'r1', taskId: 't1', ids: ['exp-1'], at: 1 })],
+    })
+    kanbanReadabilityMock.mockResolvedValue({ state: 'no_db', found: 0, unreadable: 0 })
+    readStoreMock.mockReturnValue(workbenchOf([]))
+    const report = await collectAssetReuseEvidence()
+    expect(collectEffectReportMock).not.toHaveBeenCalled()
+    expect(report.sources.effects).toEqual({ available: false, note: '没有可读看板库（no_db）' })
+    const experience = report.rows.filter((row) => row.assetKind === 'experience')
+    expect(experience).toHaveLength(1)
+    expect(experience[0]).toMatchObject({ effect: 'unknown', gap: '效果源不可用' })
+  })
+
+  it('看板库打不开（unreadable）：不调用效果采集，缺口写明打不开的数量', async () => {
+    readExpStoreMock.mockReturnValue({
+      candidates: [candidateOf('exp-1', 'approved')],
+      nextSeq: 2,
+      injectionLog: [injectionOf({ runLabel: 'r1', taskId: 't1', ids: ['exp-1'], at: 1 })],
+    })
+    kanbanReadabilityMock.mockResolvedValue({ state: 'unreadable', found: 2, unreadable: 1 })
+    readStoreMock.mockReturnValue(workbenchOf([]))
+    const report = await collectAssetReuseEvidence()
+    expect(collectEffectReportMock).not.toHaveBeenCalled()
+    expect(report.sources.effects).toEqual({ available: false, note: '有 1 个看板库打不开（unreadable）' })
+    const experience = report.rows.filter((row) => row.assetKind === 'experience')
+    expect(experience[0]).toMatchObject({ effect: 'unknown', gap: '效果源不可用' })
+  })
+
+  it('组件库坏档：来源标不可用并带问题，组件行空、经验行照常', async () => {
     mockAllReadable()
-    readLibraryMock.mockImplementation(() => { throw new Error('组件库损坏') })
+    writeFileSync(libraryFile, '{oops')
     const report = await collectAssetReuseEvidence()
     expect(report.rows.map((row) => row.assetKind)).toEqual(['experience'])
     expect(report.sources.components.available).toBe(false)
-    expect(report.sources.components.note).toContain('组件库损坏')
+    expect(report.sources.components.note).toMatch(/^组件库读取失败：/)
     expect(report.sources.adoptions.available).toBe(true)
+    expect(report.sources.effects.available).toBe(true)
+  })
+
+  it('组件库文件不存在：空库可用、零组件行并注明空库（全新安装是合法空库）', async () => {
+    mockAllReadable()
+    rmSync(libraryFile, { force: true })
+    const report = await collectAssetReuseEvidence()
+    expect(report.sources.components).toEqual({ available: true, note: '组件库为空（尚未有晋级组件）' })
+    expect(report.rows.some((row) => row.assetKind === 'component')).toBe(false)
+    expect(report.rows.some((row) => row.assetKind === 'experience')).toBe(true)
   })
 
   it('工作台失败：组件行仍列出但采用未知、不合格，问题写入 gap', async () => {
@@ -389,10 +452,11 @@ describe('collectAssetReuseEvidence：四源分别采集与降级', () => {
 
   it('四个源同时失败也不整体抛错：各自标不可用，行集为空', async () => {
     readExpStoreMock.mockImplementation(() => { throw new Error('经验库损坏') })
-    collectEffectReportMock.mockRejectedValue(new Error('板库打不开'))
-    readLibraryMock.mockImplementation(() => { throw new Error('组件库损坏') })
+    kanbanReadabilityMock.mockResolvedValue({ state: 'unreadable', found: 1, unreadable: 1 })
+    writeFileSync(libraryFile, '{oops')
     readStoreMock.mockImplementation(() => { throw new Error('workbench 损坏') })
     const report = await collectAssetReuseEvidence()
+    expect(collectEffectReportMock).not.toHaveBeenCalled()
     expect(report.rows).toEqual([])
     expect(report.sources.experience.available).toBe(false)
     expect(report.sources.effects.available).toBe(false)
