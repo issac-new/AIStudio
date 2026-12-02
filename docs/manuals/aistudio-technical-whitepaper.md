@@ -82,7 +82,7 @@ AIStudio 是一套由人指挥 AI 团队交付软件的工作系统。它把需�
 
 治理也不止审批按钮，它有五类接口：决策接口管优先级与流程变更，使用接口管执行与审核成本，数据接口管口径与访问授权，系统接口管环境与上线窗口，风险接口管安全合规和业务后果。机器检查技术规则，人判断业务后果。
 
-**证据出处**：`docs/DESIGN.md:68-96`（外部问题与产品边界）、`docs/DESIGN.md:98-121`（设计原则）、`docs/DESIGN.md:153-164`（事实优先级）、`docs/DESIGN.md:903-914`（五类治理接口）。
+**证据出处**：`docs/DESIGN.md:68-96`（外部问题与产品边界）、`docs/DESIGN.md:98-121`（设计原则）、`docs/DESIGN.md:153-164`（事实优先级）、`docs/DESIGN.md:930-941`（五类治理接口）。
 
 ---
 
@@ -151,7 +151,7 @@ Source（来源声明）
 
 接入方式分 `off`、`observe`、`auto`，默认 `observe`。订阅只给上下文，不授权；只有明确准入且 `accept` 才进入工单引用。看板管工单与执行，loop 管单工单内部图，编排层不复制这两套状态机。
 
-**证据出处**：`docs/DESIGN.md:504-594`（三层职责）、`docs/DESIGN.md:711-758`（编排对象链）、`docs/DESIGN.md:855-900`（权威数据与跨域契约）、`custom/server/orchestrator/admission.ts:21-35`（准入方式）。
+**证据出处**：`docs/DESIGN.md:531-621`（三层职责）、`docs/DESIGN.md:738-785`（编排对象链）、`docs/DESIGN.md:882-927`（权威数据与跨域契约）、`custom/server/orchestrator/admission.ts:21-35`（准入方式）。
 
 ---
 
@@ -185,7 +185,7 @@ flowchart TD
 - 黄金集用于校准判分器本身，未校准时只观察，不把判分器自评当质量证明；同一输入要重复验证稳定性。
 - 组织自派发与代偿分别记账。脚本可以提供草稿和框架指令，失败降级也不能退回脚本预写任务书；净额结果不含代理代做。
 
-**证据出处**：`docs/DESIGN.md:289-341`（26 步与六道质量门）、`docs/USAGE.md:55-61`（三种工作模式）、`custom/server/governance/lifecycle/release-state.ts:17-19`（发布状态）、`simharness/mux/frame-verify.py:179-195`（证据帧校验）。
+**证据出处**：`docs/DESIGN.md:295-347`（26 步与六道质量门）、`docs/USAGE.md:55-61`（三种工作模式）、`custom/server/governance/lifecycle/release-state.ts:17-19`（发布状态）、`simharness/mux/frame-verify.py:179-195`（证据帧校验）。
 
 ---
 
@@ -275,7 +275,7 @@ UAT 按 AC 逐条记录 `pending`、`pass`、`conditional`、`reject`，追加�
 
 standing agenda 必须有委托目标和证据锚，只产生恢复建议，不直接改看板或唤醒 agent，恢复由人确认。接受、拒绝、忽略、修改、接管和稍后处理都追加留痕；用户拒绝后退避，不换说法反复劝说，反馈不自动改写用户显式配置。
 
-**证据出处**：`docs/DESIGN.md:953-1073`（调度与看板状态机）、`runtime/hermes_cli/kanban_db.py:3753-3790`（工作区产物登记）、`docs/manuals/aistudio-training-and-user-guide.md:190-207`（完成交接）、`docs/manuals/aistudio-training-and-user-guide.md:694-705`（交付版本失效）、`docs/DESIGN.md:760-812`（常驻运行）。
+**证据出处**：`docs/DESIGN.md:1017-1137`（调度与看板状态机）、`runtime/hermes_cli/kanban_db.py:3753-3790`（工作区产物登记）、`docs/manuals/aistudio-training-and-user-guide.md:190-207`（完成交接）、`docs/manuals/aistudio-training-and-user-guide.md:694-705`（交付版本失效）、`docs/DESIGN.md:787-839`（常驻运行）。
 
 ---
 
@@ -330,7 +330,7 @@ AI 贡献也不靠估算。任务按 AI profile 归属，人工介入单独归�
 
 技能也要区分五个事实：生成器已经安装、技能已经生成、标记为 active、宿主能够发现、当次执行实际读取。发现不等于验证，验证不等于参与编码；首次编码前的真实 ACP 回合仍需单独核验。
 
-**证据出处**：`skills/swarm-yuan/SKILL.md:31`（拼装原则）、`skills/swarm-yuan/SKILL.md:69-73`（探查与配方）、`skills/swarm-yuan/SKILL.md:117-121`（先查与七层下探）、`docs/DESIGN.md:1075-1128`（编码执行与模型路由）。
+**证据出处**：`skills/swarm-yuan/SKILL.md:31`（拼装原则）、`skills/swarm-yuan/SKILL.md:69-73`（探查与配方）、`skills/swarm-yuan/SKILL.md:117-121`（先查与七层下探）、`docs/DESIGN.md:1139-1192`（编码执行与模型路由）。
 
 ---
 
@@ -384,7 +384,7 @@ BPA、本体、评测、技能治理是四类专题工作台，其他治理视�
 
 组织工作台默认关闭，只有显式设置 `OUTCOME_WORKBENCH=1` 才开放。可选能力未配置时返回 503 或 `available:false`，属于设计行为，不应被解释成已经启用。
 
-**证据出处**：`custom/server/harness/workbench/loop-review.ts:20-53`（逐题读数）、`custom/server/expcandidates/probation.ts:4-29`（经验试用）、`custom/server/bpa/bpa-admission.ts:17-43`（场景准入）、`docs/DESIGN.md:343-452`（专题工作台与治理读数）、`docs/DESIGN.md:489-497`（视觉归属）。
+**证据出处**：`custom/server/harness/workbench/loop-review.ts:20-53`（逐题读数）、`custom/server/expcandidates/probation.ts:4-29`（经验试用）、`custom/server/bpa/bpa-admission.ts:17-43`（场景准入）、`docs/DESIGN.md:349-458`（专题工作台与治理读数）、`docs/DESIGN.md:516-524`（视觉归属）。
 
 ---
 
@@ -457,7 +457,7 @@ AL 的 60 分线必须有验收判据、真实样例和停止条件；停止条�
 
 如果一份报告永远显示零问题，首先要检查它是否停止记录，而不是直接认定系统变好。
 
-**证据出处**：`custom/server/governance/lifecycle/ac-trace.ts:87-99`（AC 解析与绑定）、`custom/server/governance/posture-admission.ts:7-15`（姿态三档）、`custom/server/handoff/stage-keys.ts:15-41`（阶段键结构）、`custom/server/trust/independence.ts:8-18`（模型独立性）、`docs/DESIGN.md:1655-1735`（自主与安全边界）。
+**证据出处**：`custom/server/governance/lifecycle/ac-trace.ts:87-99`（AC 解析与绑定）、`custom/server/governance/posture-admission.ts:7-15`（姿态三档）、`custom/server/handoff/stage-keys.ts:15-41`（阶段键结构）、`custom/server/trust/independence.ts:8-18`（模型独立性）、`docs/DESIGN.md:1769-1849`（自主与安全边界）。
 
 ---
 
@@ -525,7 +525,7 @@ lsof -a -p <网关的 python 进程 PID> -Fn | grep environments/
 
 长期记忆的目标正身是 Hindsight，bank 按机器与 profile 分区；Ekko 双记忆退役与存量迁移仍是目标，不把“统一记忆”写成已经完成。记忆写入、保留、受控注入和模型换代后的复验各有边界，未登记或未批准的内容不得作为事实注入。
 
-**证据出处**：`docs/DESIGN.md:1800-1958`（工程实施与发布）、`docs/manuals/aistudio-operations-reference.md:114-124`（环境快照核对）、`runtime/gateway/shutdown_watchdog.py:41-57`（循环看门狗）、`config/cli-contract.json:2-28`（命令行契约）。
+**证据出处**：`docs/DESIGN.md:1919-2077`（工程实施与发布）、`docs/manuals/aistudio-operations-reference.md:114-124`（环境快照核对）、`runtime/gateway/shutdown_watchdog.py:41-57`（循环看门狗）、`config/cli-contract.json:2-28`（命令行契约）。
 
 ---
 
@@ -584,7 +584,7 @@ node vendor/hermes-studio/bin/hermes-web-ui.mjs reset-default-login
 
 完整的启动、排障、运维命令见[《使用指南》](../USAGE.md)与[《管理员运维参考》](aistudio-operations-reference.md)。
 
-**证据出处**：`docs/USAGE.md:7-52`（启动）、`docs/USAGE.md:113-157`（角色与排障）、`docs/DESIGN.md:1965-2006`（最小使用路径与角色阅读路径）。
+**证据出处**：`docs/USAGE.md:7-52`（启动）、`docs/USAGE.md:113-157`（角色与排障）、`docs/DESIGN.md:2084-2125`（最小使用路径与角色阅读路径）。
 
 ---
 
@@ -670,7 +670,7 @@ run29 六门全过，但总监派发 51 次只有 5 次走通；run30 六门全�
 - 浏览器走查通道可配置，不能把某个默认浏览器或一次走查结果当成所有环境的证明；
 - 本白皮书是静态整合，编写过程没有重新执行真实模型调用、生产发布或宿主升级。
 
-**证据出处**：`docs/DESIGN.md:2008-2135`（验证分层与开放边界）、`docs/manuals/aistudio-training-and-user-guide.md:60-76`（证据分级）、`docs/manuals/aistudio-training-and-user-guide.md:1204-1266`（run28 及后续对照）、`config/regression-matrix.json`（测试面与关口正本）。观测读数只用于判断与改进，不作个人评分、排名或未经证实的因果信用分配。
+**证据出处**：`docs/DESIGN.md:2127-2254`（验证分层与开放边界）、`docs/manuals/aistudio-training-and-user-guide.md:60-76`（证据分级）、`docs/manuals/aistudio-training-and-user-guide.md:1204-1266`（run28 及后续对照）、`config/regression-matrix.json`（测试面与关口正本）。观测读数只用于判断与改进，不作个人评分、排名或未经证实的因果信用分配。
 
 ---
 

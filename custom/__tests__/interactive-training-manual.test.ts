@@ -1377,9 +1377,9 @@ describe('文档结构检查（2026-11-26 文档刷新批）', () => {
     expect(anchor, '功能清单缺改进实验面板的行号锚点').not.toBeNull()
     const lines = readFileSync(resolve(root, 'custom/client/ia2/views/gov/HarnessImprovePanel.vue'), 'utf8').split('\n')
     const markers: Record<string, string> = {
-      262: 'hi-proposal-prediction', 308: 'hi-flips', 309: 'hi-clusters', 310: 'hi-prediction',
-      359: 'reviewConfidenceLabel', 361: 'hi-review-confidence', 440: 'hi-prediction-form', 442: 'hi-prediction-ids',
-      461: 'rejectCause', 539: 'rollbackCause', 682: 'rollbackCause', 797: 'hi-exp-evaluator',
+      270: 'hi-proposal-prediction', 316: 'hi-flips', 317: 'hi-clusters', 318: 'hi-prediction',
+      367: 'reviewConfidenceLabel', 369: 'hi-review-confidence', 448: 'hi-prediction-form', 450: 'hi-prediction-ids',
+      469: 'rejectCause', 547: 'rollbackCause', 690: 'rollbackCause', 805: 'hi-exp-evaluator',
     }
     const cited = new Set(anchor![1]!.split(',').flatMap((part) => {
       const [lo, hi] = part.split('-').map(Number)
@@ -1394,7 +1394,7 @@ describe('文档结构检查（2026-11-26 文档刷新批）', () => {
     expect(serviceAnchor, '功能清单缺改进实验服务端的行号锚点').not.toBeNull()
     const serviceLines = readFileSync(resolve(root, 'custom/server/harness/workbench/service.ts'), 'utf8').split('\n')
     const serviceMarkers: Record<string, string> = {
-      347: 'if (p.prediction)', 627: 'diagnosedProbes', 636: '触发前置条件', 746: '只把真比过的项目说成相同',
+      352: 'if (p.prediction)', 632: 'diagnosedProbes', 641: '触发前置条件', 751: '只把真比过的项目说成相同',
     }
     const serviceCited = new Set(serviceAnchor![1]!.split(',').flatMap((part) => {
       const [lo, hi] = part.split('-').map(Number)

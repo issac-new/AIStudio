@@ -79,7 +79,7 @@ describe('AIStudio 技术白皮书', () => {
 
   it('三份源文档的每个二、三级章节都在覆盖表中有去向', () => {
     const coverage = readFileSync(coverageSpecPath, 'utf8')
-    expect(coverage).toContain('### 原文覆盖表（197 个二、三级章节）')
+    expect(coverage).toContain('### 原文覆盖表（199 个二、三级章节）')
     let total = 0
     for (const source of sourcePaths) {
       const headings = [...read(source).matchAll(/^(#{2,3}) (.+)$/gm)]
@@ -89,7 +89,7 @@ describe('AIStudio 技术白皮书', () => {
         expect(coverage.includes(`\`${source}#${heading}\``), `覆盖表遗漏 ${source}#${heading}`).toBe(true)
       }
     }
-    expect(total).toBe(197)
+    expect(total).toBe(199)
     expect(coverage).toContain('指定会话的补充去向：组件复用与人机交互')
   })
 
@@ -114,42 +114,42 @@ describe('AIStudio 技术白皮书', () => {
       'docs/DESIGN.md:68-96': '### 1.3 要解决的外部',
       'docs/DESIGN.md:98-121': '### 1.5 设计原则与公',
       'docs/DESIGN.md:153-164': '### 1.7 事实优先级',
-      'docs/DESIGN.md:903-914': '### 3.10 五类治理接',
-      'docs/DESIGN.md:504-594': '### 3.1 分层协作与总',
-      'docs/DESIGN.md:711-758': '### 3.6 编排域（su',
-      'docs/DESIGN.md:855-900': '### 3.9 权威数据源与',
+      'docs/DESIGN.md:930-941': '### 3.10 五类治理接',
+      'docs/DESIGN.md:531-621': '### 3.1 分层协作与总',
+      'docs/DESIGN.md:738-785': '### 3.6 编排域（su',
+      'docs/DESIGN.md:882-927': '### 3.9 权威数据源与',
       'custom/server/orchestrator/admission.ts:21-35': '/** 缺省单元：名单内且明',
-      'docs/DESIGN.md:289-341': '### 2.5 全流程推演',
+      'docs/DESIGN.md:295-347': '### 2.5 全流程推演',
       'docs/USAGE.md:55-61': '## 2、三种工作模式怎么走',
       'custom/server/governance/lifecycle/release-state.ts:17-19': 'export type Re',
       'simharness/mux/frame-verify.py:179-195': 'frame = steps_',
-      'docs/DESIGN.md:953-1073': '### 4.2 消息、调度与',
+      'docs/DESIGN.md:1017-1137': '### 4.2 消息、调度与',
       'runtime/hermes_cli/kanban_db.py:3753-3790': 'def _stage_com',
       'docs/manuals/aistudio-training-and-user-guide.md:190-207': '### 2.6 完成交接要带',
       'docs/manuals/aistudio-training-and-user-guide.md:694-705': '3. **验收报告绑定送审时',
-      'docs/DESIGN.md:760-812': '#### 3.6.1 Alw',
+      'docs/DESIGN.md:787-839': '#### 3.6.1 Alw',
       'skills/swarm-yuan/SKILL.md:31': '- **拼装式开发**：新功',
       'skills/swarm-yuan/SKILL.md:69-73': '| 3 | 探查仓库 | 三',
       'skills/swarm-yuan/SKILL.md:117-121': '② 探查      先查 r',
-      'docs/DESIGN.md:1075-1128': '### 4.3 编码执行与模',
+      'docs/DESIGN.md:1139-1192': '### 4.3 编码执行与模',
       'custom/server/harness/workbench/loop-review.ts:20-53': '* 逐题读数（2026-11',
       'custom/server/expcandidates/probation.ts:4-29': '// 缺省 20/5）；到期',
       'custom/server/bpa/bpa-admission.ts:17-43': '/** 三态：hit=命中排',
-      'docs/DESIGN.md:343-452': '### 2.6 专题工作台与',
-      'docs/DESIGN.md:489-497': '### 2.9 全局视觉皮肤',
+      'docs/DESIGN.md:349-458': '### 2.6 专题工作台与',
+      'docs/DESIGN.md:516-524': '### 2.9 全局视觉皮肤',
       'custom/server/governance/lifecycle/ac-trace.ts:87-99': '/** 解析 spec 的 ',
       'custom/server/governance/posture-admission.ts:7-15': '// 策略三档（env HE',
       'custom/server/handoff/stage-keys.ts:15-41': 'export const S',
       'custom/server/trust/independence.ts:8-18': '// 三态：',
-      'docs/DESIGN.md:1655-1735': '### 4.9 安全、自主与',
-      'docs/DESIGN.md:1800-1958': '### 5.1 两类改造与注',
+      'docs/DESIGN.md:1769-1849': '### 4.9 安全、自主与',
+      'docs/DESIGN.md:1919-2077': '### 5.1 两类改造与注',
       'docs/manuals/aistudio-operations-reference.md:114-124': '默认保留安装树中与模板不同的',
       'runtime/gateway/shutdown_watchdog.py:41-57': 'DEFAULT_LOOP_W',
       'config/cli-contract.json:2-28': '"contract_vers',
       'docs/USAGE.md:7-52': '## 1、启动（浏览器 we',
       'docs/USAGE.md:113-157': '## 3、角色旅程：从哪里入',
-      'docs/DESIGN.md:1965-2006': '### 6.1 最小使用路径',
-      'docs/DESIGN.md:2008-2135': '### 6.3 验证分层',
+      'docs/DESIGN.md:2084-2125': '### 6.1 最小使用路径',
+      'docs/DESIGN.md:2127-2254': '### 6.3 验证分层',
       'docs/manuals/aistudio-training-and-user-guide.md:60-76': '### 1.4 事实和证据怎',
       'docs/manuals/aistudio-training-and-user-guide.md:1204-1266': '## 16. 推演真实案例：',
     }
