@@ -149,6 +149,29 @@ describe('OutcomeServiceLinksSection — 加载与列表', () => {
     expect(w.find('[data-testid="osl-state-lnk-a"]').classes()).toContain('is-accepted')
   })
 
+  it('invalidAcceptance 链接显示失效提示、旧接受不作为当前接受、状态不着绿', async () => {
+    apiMocks.fetchServiceLinks.mockResolvedValue({
+      links: [
+        makeLink({
+          linkId: 'lnk-inv',
+          state: 'reviewed',
+          invalidAcceptance: true,
+          acceptance: { acceptedBy: 'alice', runId: 'run-1', acceptedAt: 2 },
+        }),
+      ],
+      sources: makeSources(),
+    })
+    const w = await mountSection()
+    const notice = w.find('[data-testid="osl-invalid-acceptance-lnk-inv"]')
+    expect(notice.exists()).toBe(true)
+    expect(notice.text()).toBe('业务接受已失效，需重新接受')
+    const state = w.find('[data-testid="osl-state-lnk-inv"]')
+    expect(state.classes()).not.toContain('is-accepted')
+    expect(state.classes()).toContain('is-invalid-acceptance')
+    // 旧接受记录不作为「当前接受」展示
+    expect(w.find('[data-testid="osl-link-lnk-inv"]').text()).not.toContain('接受 alice')
+  })
+
   it('空列表且源可用才显示「暂无服务链接」；源不可用显示缺口不显示空态', async () => {
     apiMocks.fetchServiceLinks.mockResolvedValue({ links: [], sources: makeSources() })
     let w = await mountSection()

@@ -316,7 +316,10 @@ async function doCancel(link: ServiceLinkView): Promise<void> {
 }
 
 function stateText(link: ServiceLinkView): string {
-  const parts = [STATE_LABEL[link.state] ?? link.state]
+  // 失效接受不得再以「业务已接受」示人；投影正常不会产出 accepted+invalid 组合，
+  // 客户端按事实防御（状态色同一口径，见模板 is-invalid-acceptance）。
+  const state = link.invalidAcceptance && link.state === 'accepted' ? 'reviewed' : link.state
+  const parts = [STATE_LABEL[state] ?? state]
   if (link.stale) parts.push('签署已过期')
   if (link.overdue) parts.push('已逾期')
   return parts.join(' · ')
@@ -437,7 +440,10 @@ function formatTime(ms: number): string {
           </span>
           <span
             class="osl__state"
-            :class="[`is-${link.state}`, { 'is-stale': link.stale, 'is-overdue': link.overdue }]"
+            :class="[
+              link.invalidAcceptance ? 'is-invalid-acceptance' : `is-${link.state}`,
+              { 'is-stale': link.stale, 'is-overdue': link.overdue },
+            ]"
             :data-testid="`osl-state-${link.linkId}`"
           >{{ stateText(link) }}</span>
         </div>
@@ -450,9 +456,16 @@ function formatTime(ms: number): string {
           <span>任务 {{ link.taskId }}</span>
           <span v-if="link.responseDueAt">期限 {{ formatTime(link.responseDueAt) }}</span>
           <span v-if="link.signatures.length">复核 {{ signatureText(link) }}</span>
-          <span v-if="link.acceptance">接受 {{ link.acceptance.acceptedBy }}</span>
+          <span v-if="link.acceptance && !link.invalidAcceptance">接受 {{ link.acceptance.acceptedBy }}</span>
           <span v-if="link.cancellation">取消理由：{{ link.cancellation.reason }}</span>
         </p>
+
+        <!-- 接受已失效（任务重开/run 漂移）：旧接受不作为当前接受展示，提示重新接受 -->
+        <p
+          v-if="link.invalidAcceptance"
+          class="osl__warn"
+          :data-testid="`osl-invalid-acceptance-${link.linkId}`"
+        >业务接受已失效，需重新接受</p>
 
         <div class="osl__actions">
           <button
@@ -557,6 +570,7 @@ function formatTime(ms: number): string {
 .osl__state.is-accepted { color: var(--success, #18a058); border-color: var(--success, #18a058); }
 .osl__state.is-stale,
 .osl__state.is-overdue { color: var(--danger, #d03050); border-color: var(--danger, #d03050); }
+.osl__state.is-invalid-acceptance { color: var(--danger, #d03050); border-color: var(--danger, #d03050); }
 .osl__statements { margin: 0; padding-left: 16px; font-size: 11px; }
 .osl__meta { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; font-size: 11px; color: var(--text-muted, #999); }
 .osl__actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
