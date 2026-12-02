@@ -173,7 +173,7 @@ SIM 有导演图运行与 26 步 harness 两套运行体系，不能混用详情
 
 ---
 
-## 五、五个专题：5 个内容路由、31 个页签
+## 五、五个专题：5 个内容路由、32 个页签
 
 五路由始终注册，开关只控制导航与内容是否显示“未启用”；它们不关闭服务端能力或端点。统一壳实现：`custom/client/ia2/views/IaFeatureShell.vue:1-33`；注册口径：`registries/client/bootstrap.ts:51-77`。
 

@@ -226,7 +226,7 @@ Eval Studio 新增「会话摩擦」页签，操作顺序为：选择来源和�
 1. **轮重组**：真实 user、工具结果伪装 user、assistant/tool 混合、重复 span、编排噪音和边界截断各有夹具；证据锚逐条可回查。
    - 实测：`custom/server/friction/__tests__/turns.test.ts` 11 例全过（真实用户开轮、tool_result 伪装行入噪音、同 eventId 去重、编排标记过滤、截断轮失锚）；走查实测同一请求 `noiseRows:1` 与夹具伪装行数一致。
 2. **语义分类**：短确认与真催促有对照样本；坏 JSON、缺锚、跨轴推导和无法判断均被拒绝；无候选时评审端零调用，同身份时只产草案。
-   - 实测：`model-client.test.ts` 32 例全过（严格 JSON 拒绝、枚举值域、证据锚越界、`layer=context` 缺 layerReason 拒）；`review.test.ts` 17 例全过（无候选零 ask、同身份 draft、p 三态映射）；`service.test.ts` 14 例含零候选零评审。变异探针锚点以注释标注于 review.ts:80 与 controller.ts:117；Task 9 未重放全部变异（如实记录）。
+   - 实测：`model-client.test.ts` 32 例全过（严格 JSON 拒绝、枚举值域、证据锚越界、`layer=context` 缺 layerReason 拒）；`review.test.ts` 17 例全过（无候选零 ask、同身份 draft、p 三态映射）；`service.test.ts` 14 例含零候选零评审。变异探针锚点以注释标注于 review.ts:80 与 controller.ts:10（其注解的额外键检查 fail() 在 :117）；Task 9 未重放全部变异（如实记录）。
 3. **E 门有效性**：每项至少一个坏样本；逐项移除守门逻辑时对应测试必须变红。
    - 实测：`promotion.test.ts` 19 例全过，每门有坏样本（键缺失、证据短于 8 字、none/unclassified 轮支撑、progression 单指纹拒）。逐项移除守门逻辑的变异重放未在本轮执行（如实记录；负例在册）。
 4. **去重与编号**：新增、重复、疑似重复、高权威迁移四路全过；两个并发写入不能取得同号或互相覆盖。
@@ -251,7 +251,7 @@ Eval Studio 新增「会话摩擦」页签，操作顺序为：选择来源和�
 ## 未做与未验证
 
 - 浏览器点击级走查未执行：本分支实施环境无浏览器工具，已用 dev 壳页 HTTP 200＋构建产物断言（`eval-tab-friction`、`Session friction` 入 bundle）＋静态 i18n 核验替代；界面真实点击链路仍待补走查（挂账，待控制器安排补偿）。
-- Task 8 审查遗留：FrictionPanel 改进实验深链的 `query.proposal` 参数（`{ name: 'ia2.stage6', query: { tab: 'improve', proposal: … } }`）在 `HarnessImprovePanel` 侧无对应消费逻辑，深链打开后 proposal 参数悬空——要么补消费要么去参，挂账待裁决（挂账，待裁决）。
+- Task 8 审查遗留：FrictionPanel 改进实验深链的 `query.proposal` 参数（`{ name: 'ia2.stage6', query: { tab: 'improve', proposal: … } }`）在 `HarnessImprovePanel` 侧无对应消费逻辑，深链打开后 proposal 参数悬空——要么补消费要么去参，挂账待裁决。
 - 复发观察读数未落地：规格 §7 的「同 profile、同问题指纹复发数与每会话率」没有跨分析统计面（本批只有批内推进类同指纹判定，promotion.ts）；总账 M20 按语义档计数。
 - 尚未用真实评判模型分析任何真实会话；走查与测试全部走合成 stub；没有生成或修改真实知识、Agent、技能文件。
 - 没有改宿主，没有推送或创建 PR；Agent/技能提案只在测试中验证，未产生真实工作台提案文件。
