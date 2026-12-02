@@ -140,11 +140,11 @@ export interface JudgeCheck {
 export type JudgeStatus = 'passed' | 'failed' | 'pending' | 'skipped'
 
 /** judge 依赖的返回联合：真实打分，或暂无法裁决（如模型不可用）时显式 pending。
- *  pending 由 verifier 记录为 status='pending'，语义与无 judge 相同（不阻断 overall）。 */
+ *  pending 由 verifier 记录并阻断正常 passed；isJudgeFailed 只区分实际低分，不把降级当失败。 */
 export type JudgeVerdict = { score: number; reasoning: string } | { status: 'pending'; reason: string }
 
 /** 读取兼容判定：新记录只认 status==='failed'；旧记录（无 status）回退 legacy passed 布尔。
- *  pending / skipped 不算失败——pending 项跳过，overall 由其余项决定。 */
+ *  pending / skipped 不算实际失败；pending 是否允许交付由 verifier 另行判定。 */
 export function isJudgeFailed(judge: { status?: JudgeStatus; passed?: boolean } | null | undefined): boolean {
   if (!judge) return false
   if (judge.status !== undefined) return judge.status === 'failed'

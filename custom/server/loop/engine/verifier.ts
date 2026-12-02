@@ -11,13 +11,14 @@ import type { JudgeVerdict } from '../types'
 import { loopWorktreeDir } from '../paths'
 import { execTemplateCommand } from '../../runtime/platform-exec'
 import { verifyPushResult } from './push-verify'
+import { hasDeclaredSelfCheck, hasExecutedSelfCheck, makeVerificationBlocker } from './verification-policy'
 
 const execFileAsync = promisify(execFile)
 
 export interface VerifierDeps {
   // Judge: call an independent model (different model family from maker).
   // 可返回 { status: 'pending', reason }：judge 暂无法裁决（如模型不可用）——
-  // verifier 记 status='pending'，该项按跳过处理（overall 由其余项决定），不烧穿 repair。
+  // verifier 记 pending 并阻断正常 passed，不把降级折算成成功，也不烧穿 repair。
   callJudge?: (model: string, diff: string, rubric: string) => Promise<JudgeVerdict>
   /** 缺省 judge 意图（2026-11-19 调度智能批）：合同未显式声明 judge 时使用；
    *  仅在显式开启（GRAPH_JUDGE_ENFORCE=1）且模型可用时由装配方注入。 */
@@ -32,8 +33,20 @@ export class Verifier {
   async verify(contract: TaskContract, loop: LoopInstance): Promise<VerificationRecord> {
     const level = loop.autonomyLevel
     const spec = contract.verificationIntent
+    const requiredFiles = contract.resultTemplate.requiredFiles
+    // 合同显式 judge 优先；否则用装配方注入的 defaultJudge（需显式 env 开启）。
+    const judgeSpec = spec.judge ?? this.deps.defaultJudge ?? null
+    const declaredSelfCheck = hasDeclaredSelfCheck(spec, requiredFiles) || judgeSpec !== null
+    if (!declaredSelfCheck) {
+      return {
+        contractId: contract.id,
+        results: { programmatic: [], judge: null, human: null },
+        overall: 'failed',
+        finalResponseGuard: false,
+        blocker: makeVerificationBlocker('verification_not_configured', '未配置任何自检；人工批准不能替代自检'),
+      }
+    }
 
-    // --- Programmatic ---
     const progResults: Array<{ command: string; exitCode: number; stdout: string; passed: boolean }> = []
     let progFailed = false
     for (const check of spec.programmatic) {
@@ -42,27 +55,24 @@ export class Verifier {
       if (!result.passed) progFailed = true
     }
 
-    // Short-circuit: L1/L2/L3 all short-circuit Judge if Programmatic fails
     if (progFailed) {
       return {
         contractId: contract.id,
         results: { programmatic: progResults, judge: null, human: null },
         overall: 'failed',
         finalResponseGuard: false,
+        blocker: makeVerificationBlocker('programmatic_failed', '程序化检查未满足声明的退出码'),
       }
     }
 
-    // --- Judge (skip if not configured) ---
-    // 合同显式 judge 优先；否则用装配方注入的 defaultJudge（需显式 env 开启）。
-    const judgeSpec = spec.judge ?? this.deps.defaultJudge ?? null
     let judgeResult: VerificationRecord['results']['judge'] = null
-    if (judgeSpec && this.deps.callJudge) {
+    if (judgeSpec && !this.deps.callJudge) {
+      judgeResult = { model: judgeSpec.model, status: 'pending', reason: 'judge unavailable: callJudge is not configured' }
+    } else if (judgeSpec && this.deps.callJudge) {
       // Judge only sees the diff, not maker's reasoning trace
       const diff = await this.getWorktreeDiff(contract.worktreeId)
       const jr = await this.deps.callJudge(judgeSpec.model, diff, judgeSpec.rubric)
       if ('status' in jr) {
-        // P2 台账③前置：judge 暂无法裁决 → 记 pending（为 P3 真实 LLM judge 留结构），
-        // 语义与无 judge 相同：跳过该项，overall 由其余项决定；不烧穿 repair 循环
         judgeResult = { model: judgeSpec.model, status: 'pending', reason: jr.reason }
       } else {
         const passed = jr.score >= judgeSpec.minScore
@@ -77,21 +87,11 @@ export class Verifier {
     }
 
     const judgeFailed = isJudgeFailed(judgeResult)
-
-    // --- Human gate ---
+    const needsHuman = spec.human ? this.needsHumanGate(level, spec.human.gate, progFailed, judgeFailed) : false
     let humanResult: VerificationRecord['results']['human'] = null
-    if (spec.human) {
-      const needsHuman = this.needsHumanGate(level, spec.human.gate, progFailed, judgeFailed)
-      if (needsHuman && this.deps.requestHumanApproval) {
-        const decision = await this.deps.requestHumanApproval(contract.id, spec.human.approvers)
-        if (decision === 'pending') {
-          return {
-            contractId: contract.id,
-            results: { programmatic: progResults, judge: judgeResult, human: null },
-            overall: 'pending',
-            finalResponseGuard: true,
-          }
-        }
+    if (needsHuman && spec.human && this.deps.requestHumanApproval) {
+      const decision = await this.deps.requestHumanApproval(contract.id, spec.human.approvers)
+      if (decision !== 'pending') {
         humanResult = {
           approver: spec.human.approvers[0] ?? 'unknown',
           decision,
@@ -101,23 +101,39 @@ export class Verifier {
       }
     }
 
-    // --- Determine overall ---
-    // judgeFailed 已含读取兼容（旧数据无 status 回退 passed 布尔；pending/skipped 不阻断）
-    const allPassed = !progFailed && !judgeFailed
-      && (!humanResult || humanResult.decision === 'approved')
-
-    // --- finalResponseGuard ---
     const guardPassed = await this.finalResponseGuard(contract)
-
-    // --- push 硬闸门（dev-branch-missing）：声明 pushBranch 的交付必须带远端 ref 证据 ---
     const pushEvidence = await this.pushEvidenceGate(contract)
-
-    return {
+    const record: VerificationRecord = {
       contractId: contract.id,
       results: { programmatic: progResults, judge: judgeResult, human: humanResult, pushEvidence },
-      overall: allPassed && guardPassed && (!pushEvidence || pushEvidence.ok) ? 'passed' : 'failed',
+      overall: 'failed',
       finalResponseGuard: guardPassed,
     }
+
+    // 实际失败优先；judge pending 与人工等待都不能被人工批准覆盖成 passed。
+    if (judgeFailed) {
+      record.blocker = makeVerificationBlocker('judge_failed', '独立评审评分低于声明阈值')
+    } else if (humanResult && humanResult.decision !== 'approved') {
+      record.blocker = makeVerificationBlocker('human_rejected', '人工审批未批准交付')
+    } else if (!guardPassed) {
+      record.blocker = makeVerificationBlocker('required_files_missing', '声明的交付文件缺失或为空')
+    } else if (pushEvidence && !pushEvidence.ok) {
+      record.blocker = makeVerificationBlocker('push_failed', pushEvidence.detail)
+    } else if (judgeSpec && judgeResult?.status === 'pending') {
+      record.overall = 'pending'
+      record.blocker = makeVerificationBlocker('judge_unavailable', judgeResult.reason ?? 'judge unavailable')
+    } else if (!hasExecutedSelfCheck(record, requiredFiles)) {
+      record.blocker = makeVerificationBlocker('verification_not_executed', '声明的自检没有产生可采信的执行证据')
+    } else if (needsHuman && !this.deps.requestHumanApproval) {
+      record.overall = 'pending'
+      record.blocker = makeVerificationBlocker('human_gateway_unavailable', '需要人工审批，但审批调用方未配置')
+    } else if (needsHuman && !humanResult) {
+      record.overall = 'pending'
+      record.blocker = makeVerificationBlocker('human_approval_required', '等待人工审批')
+    } else {
+      record.overall = 'passed'
+    }
+    return record
   }
 
   private needsHumanGate(level: AutonomyLevel, gate: 'always' | 'on-fail', progFailed: boolean, judgeFailed: boolean): boolean {
@@ -141,10 +157,11 @@ export class Verifier {
         maxBuffer: 1024 * 1024,
       })
       const stdoutTrimmed = stdout.length > 10240 ? stdout.slice(-10240) + `\n... (${stdout.length} bytes total)` : stdout
-      return { command: check.command, exitCode: 0, stdout: stdoutTrimmed, passed: true }
+      return { command: check.command, exitCode: 0, stdout: stdoutTrimmed, passed: check.expectedExitCode === 0 }
     } catch (err: any) {
       const stdout = err.stdout ?? err.message ?? ''
-      return { command: check.command, exitCode: err.code ?? 1, stdout, passed: false }
+      const exitCode = typeof err?.code === 'number' ? err.code : 1
+      return { command: check.command, exitCode, stdout, passed: exitCode === check.expectedExitCode }
     }
   }
 

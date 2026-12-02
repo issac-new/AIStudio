@@ -28,7 +28,10 @@ function mkContract(over: Partial<TaskContract> = {}): TaskContract {
     source: { summary: 's' } as never,
     readPlan: { requiredReads: [] } as never,
     writeBoundary: [],
-    verificationIntent: { programmatic: [], judge: null, human: null } as never,
+    verificationIntent: {
+      programmatic: [{ command: 'node -e process.exit(0)', expectedExitCode: 0, timeout: 5000 }],
+      judge: null, human: null,
+    } as never,
     resultTemplate: { artifactType: 'pr', requiredFiles: [] },
     worktreeId: null, assignee: 'maker', status: 'queued', attempts: 0, maxAttempts: 3,
     ...over,
