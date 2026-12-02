@@ -1,25 +1,225 @@
 <script setup lang="ts">
-defineProps<{ name: string; logo: string; version?: string; description?: string }>()
+import { computed, useSlots } from 'vue'
+import { useI18n } from 'vue-i18n'
+import type { AgentAccountSummary, AgentQuotaSummary, AgentQuotaWindow } from './agent-manager-types'
+
+const props = defineProps<{
+  name: string
+  logo: string
+  vendor?: string
+  version?: string
+  description?: string
+  installed?: boolean
+  builtIn?: boolean
+  aligned?: boolean
+  account?: AgentAccountSummary
+  quota?: AgentQuotaSummary
+}>()
+
+defineEmits<{
+  'sign-in': []
+  'open-quota': []
+}>()
+
+const slots = useSlots()
+const { t } = useI18n()
+
+const displayVendor = computed(() => {
+  const v = props.vendor?.trim()
+  if (!v) return ''
+  return v.toLowerCase() === props.name.trim().toLowerCase() ? '' : v
+})
+
+const IGNORED_PLAN_LABELS = new Set(['none', 'null', 'undefined', 'unknown', 'n/a', 'default'])
+
+const displayPlan = computed(() => {
+  const p = props.account?.plan?.trim()
+  if (!p) return ''
+  return IGNORED_PLAN_LABELS.has(p.toLowerCase()) ? '' : p
+})
+
+const hasTelemetry = computed(() =>
+  Boolean(props.account || props.quota || slots.account || slots.quota),
+)
+
+const statusTone = computed<'active' | 'idle'>(() =>
+  props.builtIn || props.installed ? 'active' : 'idle',
+)
+
+function clampPercent(value: number): number {
+  if (!Number.isFinite(value)) return 0
+  return Math.max(0, Math.min(100, Math.round(value)))
+}
+
+const peakWindow = computed<AgentQuotaWindow | null>(() => {
+  const list = props.quota?.windows || []
+  if (!list.length) return null
+  return list.reduce((best, item) => (item.usedPercent > best.usedPercent ? item : best), list[0]!)
+})
+
+const quotaSummaryText = computed<string>(() => {
+  if (peakWindow.value) {
+    return peakWindow.value.displayText || `${clampPercent(peakWindow.value.usedPercent)}%`
+  }
+  if (props.quota?.balanceText) return props.quota.balanceText
+  return ''
+})
+
+const quotaTone = computed<'normal' | 'warning' | 'danger'>(() => {
+  if (peakWindow.value) {
+    if (peakWindow.value.usedPercent >= 90) return 'danger'
+    if (peakWindow.value.usedPercent >= 75) return 'warning'
+    return 'normal'
+  }
+  if (props.quota?.error) return 'warning'
+  return 'normal'
+})
+
+const quotaTooltip = computed<string | undefined>(() => {
+  const list = props.quota?.windows || []
+  if (list.length) {
+    return list
+      .map(win => `${win.label} ${win.displayText || `${clampPercent(win.usedPercent)}%`}`)
+      .join(' · ')
+  }
+  if (props.quota?.balanceText) return props.quota.balanceText
+  if (props.quota?.error) return props.quota.error
+  return undefined
+})
+
+const showSignInButton = computed(() =>
+  Boolean(props.account && props.account.canSignIn !== false && (!props.account.signedIn || props.account.expired)),
+)
 </script>
 
 <template>
-  <section class="agent-card coding-agent-card" data-theme-surface="card">
-    <header class="agent-card-header">
+  <section
+    class="agent-card coding-agent-card"
+    :class="{
+      'agent-card--installed': builtIn || installed,
+      'agent-card--absent': !builtIn && !installed,
+      'agent-card--aligned': aligned,
+      'agent-card--with-telemetry': hasTelemetry,
+    }"
+  >
+    <div class="agent-row-main">
       <div class="agent-identity">
         <img :src="logo" alt="" class="agent-logo" />
         <div class="agent-identity-text">
           <div class="agent-name-row">
             <h3>{{ name }}</h3>
-            <slot name="badges" />
+            <span v-if="displayVendor" class="agent-vendor">{{ displayVendor }}</span>
+            <span v-if="$slots.badges" class="agent-badges">
+              <slot name="badges" />
+            </span>
           </div>
-          <p v-if="version" class="agent-version">{{ version }}</p>
-          <p v-else-if="description">{{ description }}</p>
-          <slot name="summary" />
+
+          <div v-if="version || description || $slots.summary" class="agent-meta-row">
+            <span
+              v-if="!builtIn && !installed"
+              class="agent-status-dot"
+              :class="`agent-status-dot--${statusTone}`"
+              aria-hidden="true"
+            />
+            <span v-if="version" class="agent-version">{{ version }}</span>
+            <p v-else-if="description" class="agent-description">{{ description }}</p>
+            <slot name="summary" />
+          </div>
         </div>
       </div>
-    </header>
-    <div class="agent-actions"><slot name="actions" /></div>
-    <slot />
+
+      <div
+        v-if="aligned || hasTelemetry"
+        class="agent-telemetry"
+        :class="{ 'agent-telemetry--empty': !hasTelemetry }"
+        data-slot="agent-telemetry"
+      >
+        <div class="agent-col-account">
+          <slot name="account">
+            <div v-if="account" class="agent-account-line">
+              <span
+                class="agent-account-dot"
+                :class="{
+                  'agent-account-dot--signed': account.signedIn && !account.expired,
+                  'agent-account-dot--expired': account.expired,
+                }"
+                aria-hidden="true"
+              />
+              <span
+                class="agent-account-label"
+                :class="{ 'agent-account-label--muted': !account.signedIn }"
+                :title="account.label"
+              >
+                {{ account.signedIn ? (account.label || t('agentManager.accountSignIn')) : t('agentManager.accountNotSignedIn') }}
+              </span>
+              <span v-if="displayPlan" class="agent-plan-chip">{{ displayPlan }}</span>
+              <span v-if="account.expired" class="agent-account-expired">
+                {{ t('agentManager.accountExpired') }}
+              </span>
+            </div>
+          </slot>
+        </div>
+
+        <div class="agent-col-quota">
+          <button
+            v-if="showSignInButton"
+            type="button"
+            class="agent-signin-pill"
+            data-testid="agent-sign-in-btn"
+            @click="$emit('sign-in')"
+          >
+            {{ account?.actionLabel || (account?.expired ? t('agentManager.accountReSignIn') : t('agentManager.accountSignIn')) }}
+          </button>
+
+          <slot name="quota">
+            <button
+              v-if="quota && !showSignInButton"
+              type="button"
+              class="agent-quota-trigger"
+              :class="`agent-quota-trigger--${quotaTone}`"
+              :title="quotaTooltip"
+              data-testid="agent-quota-btn"
+              @click="$emit('open-quota')"
+            >
+              <span
+                class="agent-quota-trigger-dot"
+                :class="`agent-quota-trigger-dot--${quotaTone}`"
+                aria-hidden="true"
+              />
+              <span class="agent-quota-trigger-label">{{ t('agentManager.quotaUsage') }}</span>
+              <span v-if="quotaSummaryText" class="agent-quota-trigger-value">{{ quotaSummaryText }}</span>
+              <svg
+                class="agent-quota-trigger-chevron"
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </button>
+          </slot>
+        </div>
+      </div>
+
+      <div class="agent-row-end">
+        <div v-if="$slots.controls" class="agent-controls">
+          <slot name="controls" />
+        </div>
+        <div v-if="$slots.actions" class="agent-actions">
+          <slot name="actions" />
+        </div>
+      </div>
+    </div>
+
+    <div v-if="$slots.default" class="agent-row-extra">
+      <slot />
+    </div>
   </section>
 </template>
 
@@ -27,52 +227,406 @@ defineProps<{ name: string; logo: string; version?: string; description?: string
 @use '@/styles/variables' as *;
 
 .agent-card {
+  container-type: inline-size;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: calc(15px * var(--spacing-scale, 1));
-  padding: calc(18px * var(--spacing-scale, 1));
-  border: var(--border-width, 1px) solid $border-color;
-  border-radius: var(--radius-component, 14px);
-  background: $bg-card;
+  gap: calc(8px * var(--spacing-scale, 1));
+  padding: calc(12px * var(--spacing-scale, 1)) calc(18px * var(--spacing-scale, 1));
   color: $text-primary;
-  box-shadow: 0 5px 18px rgba(var(--text-primary-rgb), 0.05);
+  transition: background-color 150ms ease;
+
+  &:hover {
+    background: rgba(var(--text-primary-rgb), 0.025);
+  }
 }
 
-.agent-card-header { display: flex; align-items: center; }
-.agent-identity-text { min-width: 0; overflow-wrap: anywhere; }
+.agent-card--absent .agent-logo {
+  filter: saturate(0.7);
+}
+
+.agent-row-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(10px * var(--spacing-scale, 1)) calc(16px * var(--spacing-scale, 1));
+}
+
+.agent-card--with-telemetry .agent-row-main {
+  grid-template-columns: minmax(190px, 1.05fr) minmax(240px, 1.25fr) auto;
+}
+
+.agent-card--aligned .agent-row-main {
+  grid-template-columns: minmax(190px, 1.1fr) minmax(260px, 1.35fr) 196px;
+}
+
 .agent-identity {
-  display: flex;
   min-width: 0;
-  align-items: flex-start;
+  display: flex;
+  align-items: center;
   gap: calc(12px * var(--spacing-scale, 1));
-
-  h3 { margin: 0; font-size: calc(var(--font-size-base, 14px) * 17 / 14); }
-  p {
-    max-width: 720px;
-    margin: 5px 0 0;
-    color: $text-secondary;
-    font-size: calc(var(--font-size-base, 14px) * 12 / 14);
-    line-height: var(--line-height, 1.55);
-  }
-  .agent-version {
-    color: $text-primary;
-    font-size: calc(var(--font-size-base, 14px) * 13 / 14);
-    font-weight: 650;
-    letter-spacing: 0.01em;
-  }
 }
-.agent-name-row { display: flex; align-items: center; flex-wrap: wrap; gap: calc(8px * var(--spacing-scale, 1)); }
+
 .agent-logo {
-  width: 42px;
-  height: 42px;
+  width: 34px;
+  height: 34px;
   flex: 0 0 auto;
   padding: calc(4px * var(--spacing-scale, 1));
-  border: var(--border-width, 1px) solid $border-color;
-  border-radius: var(--radius-component, 11px);
+  border: var(--border-width, 1px) solid $border-light;
+  border-radius: calc(var(--radius-component, 10px) * 0.85);
   /* theme-exception: artwork -- A light backplate preserves the existing Agent logos in both brightness presets. */
   background: rgba(255, 255, 255, 0.92);
   object-fit: contain;
 }
-.agent-actions { display: flex; align-items: center; flex-wrap: wrap; gap: calc(8px * var(--spacing-scale, 1)); margin-top: auto; }
+
+.agent-identity-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(2px * var(--spacing-scale, 1));
+}
+
+.agent-name-row {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: calc(5px * var(--spacing-scale, 1)) calc(7px * var(--spacing-scale, 1));
+
+  h3 {
+    margin: 0;
+    font-size: calc(var(--font-size-base, 14px) * 14 / 14);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+    color: $text-primary;
+  }
+}
+
+.agent-status-dot {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+}
+
+.agent-status-dot--active {
+  background: $success;
+}
+
+.agent-status-dot--idle {
+  border: 1.5px solid $text-muted;
+  background: transparent;
+}
+
+.agent-vendor {
+  font-size: calc(var(--font-size-base, 14px) * 12 / 14);
+  color: $text-muted;
+  line-height: 1.3;
+}
+
+.agent-badges {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: calc(5px * var(--spacing-scale, 1));
+}
+
+.agent-meta-row {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: calc(4px * var(--spacing-scale, 1)) calc(7px * var(--spacing-scale, 1));
+  font-size: calc(var(--font-size-base, 14px) * 12 / 14);
+  color: $text-muted;
+  line-height: 1.35;
+}
+
+.agent-version {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  color: $text-muted;
+}
+
+.agent-description {
+  margin: 0;
+  min-width: 0;
+  max-width: 58ch;
+  color: $text-secondary;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agent-telemetry {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 114px;
+  align-items: center;
+  gap: calc(10px * var(--spacing-scale, 1));
+}
+
+.agent-col-account {
+  min-width: 0;
+}
+
+.agent-col-quota {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-width: 0;
+}
+
+.agent-account-line {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: calc(6px * var(--spacing-scale, 1));
+  font-size: calc(var(--font-size-base, 14px) * 12.5 / 14);
+  color: $text-secondary;
+}
+
+.agent-account-dot {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: $text-muted;
+  opacity: 0.55;
+}
+
+.agent-account-dot--signed {
+  background: $success;
+  opacity: 1;
+}
+
+.agent-account-dot--expired {
+  background: $warning;
+  opacity: 1;
+}
+
+.agent-account-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: $text-primary;
+  font-weight: 500;
+}
+
+.agent-account-label--muted {
+  color: $text-muted;
+  font-weight: 400;
+}
+
+.agent-plan-chip {
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: var(--border-width, 1px) solid $border-light;
+  background: rgba(var(--text-primary-rgb), 0.04);
+  font-size: calc(var(--font-size-base, 14px) * 11 / 14);
+  color: $text-secondary;
+  line-height: 1.4;
+}
+
+.agent-account-expired {
+  flex: 0 0 auto;
+  font-size: calc(var(--font-size-base, 14px) * 11 / 14);
+  color: $warning;
+}
+
+.agent-signin-pill {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(3px * var(--spacing-scale, 1)) calc(11px * var(--spacing-scale, 1));
+  border: var(--border-width, 1px) solid $border-color;
+  border-radius: 999px;
+  background: transparent;
+  color: $text-primary;
+  font-family: inherit;
+  font-size: calc(var(--font-size-base, 14px) * 12 / 14);
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+
+  &:hover {
+    border-color: $accent-primary;
+    background: rgba(var(--text-primary-rgb), 0.05);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $accent-primary;
+    outline-offset: 1px;
+  }
+}
+
+.agent-quota-trigger {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: calc(5px * var(--spacing-scale, 1));
+  padding: calc(3px * var(--spacing-scale, 1)) calc(8px * var(--spacing-scale, 1));
+  border: var(--border-width, 1px) solid $border-light;
+  border-radius: 999px;
+  background: rgba(var(--text-primary-rgb), 0.035);
+  color: $text-primary;
+  font-family: inherit;
+  font-size: calc(var(--font-size-base, 14px) * 11.5 / 14);
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+
+  &:hover {
+    border-color: $border-color;
+    background: rgba(var(--text-primary-rgb), 0.065);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $accent-primary;
+    outline-offset: 1px;
+  }
+}
+
+.agent-quota-trigger--warning {
+  border-color: rgba(var(--warning-rgb), 0.35);
+  background: rgba(var(--warning-rgb), 0.08);
+}
+
+.agent-quota-trigger--danger {
+  border-color: rgba(var(--error-rgb), 0.35);
+  background: rgba(var(--error-rgb), 0.08);
+}
+
+.agent-quota-trigger-dot {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: $accent-primary;
+}
+
+.agent-quota-trigger-dot--warning {
+  background: $warning;
+}
+
+.agent-quota-trigger-dot--danger {
+  background: $error;
+}
+
+.agent-quota-trigger-label {
+  color: $text-secondary;
+}
+
+.agent-quota-trigger-value {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.agent-quota-trigger--warning .agent-quota-trigger-value {
+  color: $warning;
+}
+
+.agent-quota-trigger--danger .agent-quota-trigger-value {
+  color: $error;
+}
+
+.agent-quota-trigger-chevron {
+  flex: 0 0 auto;
+  color: $text-muted;
+}
+
+.agent-row-end {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+  gap: calc(6px * var(--spacing-scale, 1));
+
+  &:not(:has(button, a, .n-switch)) {
+    display: none;
+  }
+}
+
+.agent-controls {
+  display: flex;
+  align-items: center;
+  padding-right: calc(4px * var(--spacing-scale, 1));
+}
+
+.agent-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: calc(6px * var(--spacing-scale, 1));
+}
+
+.agent-row-extra {
+  padding-left: calc(46px * var(--spacing-scale, 1));
+  display: flex;
+  flex-direction: column;
+  gap: calc(8px * var(--spacing-scale, 1));
+
+  &:empty {
+    display: none;
+  }
+}
+
+@container (max-width: 740px) {
+  .agent-row-main,
+  .agent-card--with-telemetry .agent-row-main,
+  .agent-card--aligned .agent-row-main {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    gap: calc(10px * var(--spacing-scale, 1));
+  }
+
+  .agent-telemetry {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: calc(6px * var(--spacing-scale, 1)) calc(10px * var(--spacing-scale, 1));
+    border-radius: calc(var(--radius-component, 10px) * 0.8);
+    background: rgba(var(--text-primary-rgb), 0.03);
+  }
+
+  .agent-telemetry--empty {
+    display: none;
+  }
+
+  .agent-col-quota {
+    flex: 0 0 auto;
+    justify-content: flex-end;
+  }
+
+  .agent-description {
+    white-space: normal;
+  }
+
+  .agent-row-end {
+    justify-content: space-between;
+    flex-wrap: wrap;
+    padding-top: calc(6px * var(--spacing-scale, 1));
+    border-top: var(--border-width, 1px) solid $border-light;
+  }
+
+  .agent-controls {
+    padding-right: 0;
+  }
+
+  .agent-actions {
+    flex-wrap: wrap;
+  }
+
+  .agent-row-extra {
+    padding-left: 0;
+  }
+}
 </style>

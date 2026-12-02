@@ -12,9 +12,13 @@ This repository distributes a multi-agent team configuration for Hermes Agent. E
 
 ### Version
 
-Current: **v0.23.5-team.2** (extension release 2026-11-29 with the AIStudio 1.0.22-overlay release; base stays hermes-agent v0.23.5 — full 3-segment base tracks vendor/VENDOR.md, `-team.N` is our extension release count; truth source: [VERSION](VERSION)). Previous line: v0.23.5-team.1.
+Current: **v0.23.6-team.1** (base bump 2026-12-02: hermes-agent v0.23.5 → v0.23.6, extension counter reset to 1 — full 3-segment base tracks vendor/VENDOR.md, `-team.N` is our extension release count; truth source: [VERSION](VERSION)). Previous line: v0.23.5-team.2.
 
-### What changed in this release (v0.23.5-team.2)
+### What changed in this release (v0.23.6-team.1)
+
+Upstream base bumped hermes-agent **v0.23.5 → v0.23.6** (`a6d60eda2a`, released 2026-12-02; 2545 commits / 4998 files — the largest single-version delta so far). No profile content changes; overlay patches re-anchored onto the new baseline (per-patch dispositions in the AIStudio ledger spec). Replay numbers are recorded in the AIStudio spec `docs/superpowers/specs/2026-12-02-tech-ledger-latest-compat.md`.
+
+### What changed in v0.23.5-team.2 (2026-11-29)
 
 Upstream base stays hermes-agent **v0.23.5** (`a428f5344f`). This extension release adds five overlay patches on the agent side: **822** delivery-version stale guard — a review report copied from before the card was edited can no longer complete the card; **823** CompletionHandoff three-pillar normalization — `complete_task` maps the `artifacts`/`decision` aliases onto `artifacts_produced`/`decisions`, fills the three pillars with empty lists and records every autofill in `metadata.handoff_autofilled` (contract: ontology v1.5); **824** task directory default — a card created without a workspace kind gets a managed per-task dir instead of a forced worktree with no path, and declared workspace artifacts are registered in place; **825** one shared human-gate approval store across profiles, and dispatcher health that separates "waiting on a human decision" from a stall; **826** loop-liveness watchdog hostile-load tolerance, now patch-carried with its config fields and tests. Replay: **523/523 patches applied (agent 119 + studio 390 + zcode 14)**. The ontology file rises to v1.5. Specs `docs/superpowers/specs/2026-11-27-delivery-version-stale-guard.md`, `2026-11-29-host-hotfix-port-v0235.md`. The team tree also carries the 2026-11-29 research-card closeout (nine skill texts re-versioned, the wih engine synced to the upstream v1.5.2 delta, six skill sources refreshed from the host; spec `docs/superpowers/specs/2026-11-29-ledger-delta-closeout.md`).
 
@@ -33,7 +37,7 @@ Upstream base hermes-agent **v0.23.2 → v0.23.3** (`caafe5389a`, 1675 commits /
 - Previous releases in the 0.23.0 base line: v0.23.0-team.1..team.2 (below).
 
 ### What changed in v0.23.0-team.1 (2026-11-06)
-The current AIStudio **1.0.22-overlay** distribution carries agent teams **v0.23.5-team.2** (repo head; published assets: 1.0.18–1.0.20 carried v0.23.3-team.2, 1.0.21 carried v0.23.4-team.1), hermes-agent upstream **0.23.5** (repo head), yuan **v2.104.0**, and Ycode **4.0.0** (repo head; the published 1.0.18 and 1.0.19 assets carried 3.18.2). These module versions are independent; the yuan and Ycode versions are not part of the team extension counter.
+The current AIStudio **1.0.22-overlay** distribution carries agent teams **v0.23.6-team.1** (repo head; published assets: 1.0.18–1.0.20 carried v0.23.3-team.2, 1.0.21 carried v0.23.4-team.1, 1.0.22 carried v0.23.5-team.2), hermes-agent upstream **0.23.6** (repo head), yuan **v2.105.0**, and Ycode **4.0.0** (repo head; the published 1.0.18 and 1.0.19 assets carried 3.18.2). These module versions are independent; the yuan and Ycode versions are not part of the team extension counter.
 
 - **Base bump only**: hermes-agent base v0.22.7 → v0.23.0 (vendor upgrade 2026-11-06, spec `docs/superpowers/specs/2026-11-06-vendor-upgrade-agent-v0230.md`); extension counter reset to 1. No profile content changes.
 

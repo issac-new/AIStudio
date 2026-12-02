@@ -221,6 +221,15 @@ export const HERMES_AGENT_PATCH_PREFIXES = [
   // tests/agent/),首段 tests/ 落 studio 桶"No such file"硬死——run19 根治件 620
   // 首次触发;文件级条目先例同 model_tools.py/toolsets.py。
   'tests/home_io_guard.py',
+  // approval/ 顶层包与 tests/approval/（v0.23.6 起，patch 490/633/763/806 改道落位）:
+  // 上游把 tools/approval*.py 族正身迁入 approval/ 包并 shim 化旧路径,不扩则这些
+  // 补丁误路由 studio 硬死并连带整 lane 回滚（2026-12-02 换血轮实录:490 误路由
+  // 触发 studio lane 回滚 259 文件）。先例同 persistence/（v0.23.3）。
+  'approval/', 'tests/approval/',
+  // 根层 completion_contract.py（v0.23.6 新增,patch 741 起）:同上——741 首段误路由
+  // studio 后被 studio lane 失败连带阻塞,其 kanban.py receipt/workspace 插入从未
+  // 落地,下游 775 断锚（2026-12-02 换血轮实录）。文件级条目先例同 model_tools.py。
+  'completion_contract.py',
 ];
 
 /** patch 目标路径(---/+++ 后的首段)是否路由到 hermes-agent。 */

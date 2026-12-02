@@ -1,12 +1,12 @@
 diff --git a/tests/tools/test_observation_pack_recall.py b/tests/tools/test_observation_pack_recall.py
 new file mode 100644
-index 0000000..d859320
+index 00000000..a2fa7ad9
 --- /dev/null
 +++ b/tests/tools/test_observation_pack_recall.py
 @@ -0,0 +1,132 @@
 +"""Tests for SoL-Pi ObservationPack parity: tail excerpt, obs_recall paging, ledger.
 +
-+Covers ``tools/tool_result_storage.py`` (head+tail persisted message with the recall
++Covers ``tools/results.py`` (head+tail persisted message with the recall
 +id) and ``tools/obs_recall_tool.py`` (id/path resolution confinement + pagination)
 +plus the ``tools/efficiency_ledger.py`` JSONL trail.
 +"""
@@ -18,7 +18,7 @@ index 0000000..d859320
 +
 +from hermes_constants import reset_hermes_home_override, set_hermes_home_override
 +from tools.efficiency_ledger import ledger_path, record_efficiency_event
-+from tools.tool_result_storage import (
++from tools.results import (
 +    PERSISTED_OUTPUT_TAG,
 +    generate_tail_excerpt,
 +    maybe_persist_tool_result,
@@ -61,7 +61,7 @@ index 0000000..d859320
 +        assert "line-1 diagnostic" in msg            # head survives too
 +
 +    def test_extract_persisted_path_still_parses(self):
-+        from tools.tool_result_storage import extract_persisted_path
++        from tools.results import extract_persisted_path
 +        msg = maybe_persist_tool_result(
 +            content=_big_log(), tool_name="terminal",
 +            tool_use_id="toolu_tail_2", env=None, threshold=1000)
@@ -138,7 +138,7 @@ index 0000000..d859320
 +        assert record_efficiency_event("deep", nested={"a": {"b": {"c": {"d": {"e": "x"}}}}}) is True
 diff --git a/tools/efficiency_ledger.py b/tools/efficiency_ledger.py
 new file mode 100644
-index 0000000..078dde6
+index 00000000..078dde69
 --- /dev/null
 +++ b/tools/efficiency_ledger.py
 @@ -0,0 +1,79 @@
@@ -223,13 +223,13 @@ index 0000000..078dde6
 +        return False
 diff --git a/tools/obs_recall_tool.py b/tools/obs_recall_tool.py
 new file mode 100644
-index 0000000..cccbe48
+index 00000000..5b8761f0
 --- /dev/null
 +++ b/tools/obs_recall_tool.py
 @@ -0,0 +1,148 @@
 +"""``obs_recall`` — paged recall of archived tool observations (SoL-Pi ObservationPack parity).
 +
-+The spillover layer (``tools/tool_result_storage.py``) archives oversized tool results and
++The spillover layer (``tools/results.py``) archives oversized tool results and
 +leaves the model a handle + excerpt. Recall used to require ``read_file`` with the archive
 +PATH — which the model loses under context pressure exactly when it needs the data, and
 +which bypasses none of read_file's own guards when it guesses wrong. ``obs_recall`` keys on
@@ -249,7 +249,7 @@ index 0000000..cccbe48
 +import os
 +
 +from tools.registry import registry, tool_error, tool_result
-+from tools.tool_result_storage import _safe_result_filename, get_spillover_dir
++from tools.results import _safe_result_filename, get_spillover_dir
 +
 +logger = logging.getLogger(__name__)
 +
@@ -344,7 +344,7 @@ index 0000000..cccbe48
 +                          "result or the path from its <persisted-output> block.")
 +    env = None
 +    try:
-+        from tools.terminal_tool_lifecycle import get_active_env
++        from terminal_backends.lifecycle import get_active_env
 +        env = get_active_env(kw.get("task_id") or "default")
 +    except Exception:
 +        env = None
@@ -375,12 +375,12 @@ index 0000000..cccbe48
 +
 +registry.register(name="obs_recall", toolset="file", schema=OBS_RECALL_SCHEMA,
 +                  handler=_handle_obs_recall, emoji="🗃️", max_result_size_chars=100_000)
-diff --git a/tools/tool_result_storage.py b/tools/tool_result_storage.py
-index f75efbeb62..88762fb2bb 100644
---- a/tools/tool_result_storage.py
-+++ b/tools/tool_result_storage.py
-@@ -23,6 +23,9 @@
- logger = logging.getLogger(__name__)
+diff --git a/tools/results.py b/tools/results.py
+index 2796527c..2351aa17 100644
+--- a/tools/results.py
++++ b/tools/results.py
+@@ -247,6 +247,9 @@ def truncate_head_tail(text: str, max_chars: int, *, label: str = "OUTPUT") -> s
+ 
  PERSISTED_OUTPUT_TAG = "<persisted-output>"
  PERSISTED_OUTPUT_CLOSING_TAG = "</persisted-output>"
 +# ObservationPack tail excerpt (SoL-Pi: head+tail beats head-only — diagnostics live at
@@ -389,12 +389,10 @@ index f75efbeb62..88762fb2bb 100644
  STORAGE_DIR = os.path.join(tempfile.gettempdir(), "hermes-results")
  _ARCHIVE_SUBDIRS = (SPILLOVER_SUBDIR, PRUNED_SUBDIR)
  # Fallback spillover age only (unreadable config); the real default is the session
-@@ -520,7 +523,20 @@
-         return content, False
-     last_nl = content.rfind("\n", 0, max_chars)
+@@ -756,6 +759,19 @@ def generate_preview(content: str, max_chars: int = DEFAULT_PREVIEW_SIZE_CHARS)
      return content[:last_nl + 1 if last_nl > max_chars // 2 else max_chars], True
-+
-+
+ 
+ 
 +def generate_tail_excerpt(content: str, max_chars: int = DEFAULT_TAIL_EXCERPT_CHARS) -> str:
 +    """Last *max_chars* of *content* on a line boundary (SoL-Pi ObservationPack head+tail
 +    excerpt). Diagnostics concentrate at the END of logs — stack traces, test summaries,
@@ -406,11 +404,12 @@ index f75efbeb62..88762fb2bb 100644
 +    if 0 < first_nl < max_chars // 2:
 +        tail = tail[first_nl + 1:]
 +    return tail
- 
- 
++
++
  class _Pageable(NamedTuple):
      """A spill file laid out as ``lead + text + trail``; only ``text`` is the result's own text."""
-@@ -666,22 +682,31 @@
+ 
+@@ -949,22 +965,31 @@ def _write_to_sandbox(content: str, remote_path: str, env) -> bool:
  
  
  def _build_persisted_message(preview: str, has_more: bool, original_size: int,
@@ -447,9 +446,7 @@ index f75efbeb62..88762fb2bb 100644
          + f"\n{PERSISTED_OUTPUT_CLOSING_TAG}")
  
  
-@@ -711,13 +736,21 @@
-     page = _pageable_text(content)
-     persisted_content = page.content
+@@ -996,11 +1021,19 @@ def maybe_persist_tool_result(content: str, tool_name: str, tool_use_id: str, en
      filename = _safe_result_filename(tool_use_id)
      preview, has_more = _head_tail_preview(page, config.preview_size) or generate_preview(
          persisted_content, max_chars=config.preview_size)

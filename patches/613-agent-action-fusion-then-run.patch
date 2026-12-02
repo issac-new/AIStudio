@@ -1,6 +1,6 @@
 diff --git a/tests/tools/test_action_fusion_then_run.py b/tests/tools/test_action_fusion_then_run.py
 new file mode 100644
-index 0000000000..32460b6162
+index 00000000..32460b61
 --- /dev/null
 +++ b/tests/tools/test_action_fusion_then_run.py
 @@ -0,0 +1,134 @@
@@ -139,10 +139,10 @@ index 0000000000..32460b6162
 +        outcomes = {e.get("outcome") for e in events if e["kind"] == "action_fusion"}
 +        assert {"skipped_guard", "ran"} <= outcomes
 diff --git a/tools/file_tools.py b/tools/file_tools.py
-index 237d97d87e..bb8215933a 100644
+index feac6183..d95329c0 100644
 --- a/tools/file_tools.py
 +++ b/tools/file_tools.py
-@@ -859,14 +859,87 @@ def _whole_file_rewrite_hint(task_id: str, resolved: str | None, new_content: st
+@@ -916,14 +916,87 @@ def _whole_file_rewrite_hint(task_id: str, resolved: str | None, new_content: st
      )
  
  
@@ -231,7 +231,7 @@ index 237d97d87e..bb8215933a 100644
      """
      # write_file checks the binary-document guard before the mirror guard.
      err = (_check_sensitive_path(path, task_id)
-@@ -917,6 +990,11 @@ def write_file_tool(path: str, content: str, task_id: str = "default",
+@@ -974,6 +1047,11 @@ def write_file_tool(path: str, content: str, task_id: str = "default",
                      # same-task writes stay unblocked (patch_tool carries it).
                      _mark_full_write_baseline(_resolved, task_id, getattr(result, "_content_sha256", None))
                  _note_edited(task_id, [path], path_to_resolved, session_id)
@@ -243,22 +243,24 @@ index 237d97d87e..bb8215933a 100644
          return json.dumps(result_dict, ensure_ascii=False)
      except Exception as e:
          if _is_expected_write_exception(e):
-@@ -958,11 +1036,12 @@ def _collect_v4a_header_paths(patch: str) -> tuple[list[str], list[str], list[st
- def patch_tool(mode: str = "replace", path: str | None = None, old_string: str | None = None,
+@@ -1015,13 +1093,14 @@ def _collect_v4a_header_paths(patch: str) -> tuple[list[str], list[str], list[st
+ def patch_tool(mode: str | None = None, path: str | None = None, old_string: str | None = None,
                 new_string: str | None = None, replace_all: bool = False, patch: str | None = None,
                 task_id: str = "default", cross_profile: bool = False,
 -               session_id: str | None = None) -> str:
 +               session_id: str | None = None, then_run: str | None = None) -> str:
-     """Patch a file using replace mode or V4A patch format.
+     """Patch files with a find-and-replace or a V4A patch, told apart by the arguments
+     (``patch_shape``).
  
-     ``cross_profile``: same semantics as ``write_file``'s flag (mirror-guard
--    bypass only; unadvertised).
-+    bypass only; unadvertised). ``then_run``: fused validation command (Action
-+    Fusion — see ``write_file_tool``).
+     ``mode`` and ``cross_profile`` are unadvertised: ``mode`` only breaks a tie when a call
+     carries both shapes, and ``cross_profile`` has ``write_file``'s semantics (mirror-guard
+-    bypass only).
++    bypass only). ``then_run``: fused validation command (Action Fusion — see
++    ``write_file_tool``).
      """
-     _paths_to_check = [path] if path else []
-     _content_write_paths = list(_paths_to_check)
-@@ -1024,6 +1103,13 @@ def patch_tool(mode: str = "replace", path: str | None = None, old_string: str |
+     shape = patch_shape({"mode": mode, "path": path, "old_string": old_string, "patch": patch})
+     if shape is None:
+@@ -1082,6 +1161,13 @@ def patch_tool(mode: str | None = None, path: str | None = None, old_string: str
                  _carry_full_write_baselines(task_id, _known, getattr(result, "_writes", ()), _path_to_resolved)
                  # Clear failure counters so a future miss starts a fresh count.
                  _reset_patch_failures(task_id, [_r for _r in _path_to_resolved.values() if _r])
@@ -269,10 +271,10 @@ index 237d97d87e..bb8215933a 100644
 +                        file_ops, then_run,
 +                        [(_w[0], _w[2]) for _w in getattr(result, "_writes", ())],
 +                        session_id=session_id)
-         # old_string-not-found hint. Failure escalation is tracked for replace
-         # mode only (V4A misses are rare); the generic hint is suppressed when
+         # old_string-not-found hint. Failure escalation is tracked for
+         # find-and-replace only (V4A misses are rare); the generic hint is suppressed when
          # patch_replace already attached a richer "Did you mean?" snippet.
-@@ -1178,6 +1264,7 @@ WRITE_FILE_SCHEMA = {
+@@ -1286,6 +1372,7 @@ WRITE_FILE_SCHEMA = {
          "properties": {
              "path": {"type": "string", "description": "Path to the file to write (will be created if it doesn't exist, overwritten if it does)"},
              "content": {"type": "string", "description": "Complete content to write to the file"},
@@ -280,15 +282,15 @@ index 237d97d87e..bb8215933a 100644
              # NOTE: the handler still accepts `cross_profile` (bool) — it now
              # bypasses only the #32049 sandbox-mirror lost-write guards, whose
              # rejection error teaches it. Unadvertised: the cross-PROFILE
-@@ -1224,6 +1311,7 @@ PATCH_SCHEMA = {
-                 "description": "Replace all occurrences instead of requiring a unique match (default: false)",
+@@ -1331,6 +1418,7 @@ PATCH_SCHEMA = {
+                 "description": "Replace all occurrences instead of requiring a unique match",
                  "default": False,
              },
 +            "then_run": {"type": "string", "description": "Optional validation command fused into this call (runs in the current working directory, like the terminal tool): executed immediately after a successful edit, guarded by a content-hash check that the edited file is unchanged. Its exit code and output are merged into this result — collapses the edit→verify cycle into one call."},
              # NOTE: handler still accepts `cross_profile` — see write_file's
              # NOTE (mirror-guard bypass only; unadvertised by design).
-             # NOTE: handler still accepts `mode` + `patch` (V4A) from ANY
-@@ -1337,6 +1425,7 @@ def _handle_write_file(args, **kw):
+             # NOTE: handler still accepts `patch` (V4A) from ANY model — the
+@@ -1437,6 +1525,7 @@ def _handle_write_file(args, **kw):
          path=args["path"], content=args["content"], task_id=tid,
          cross_profile=bool(args.get("cross_profile", False)),
          session_id=kw.get("session_id"),
@@ -296,7 +298,7 @@ index 237d97d87e..bb8215933a 100644
      ))
  
  
-@@ -1351,6 +1440,7 @@ def _handle_patch(args, **kw):
+@@ -1459,6 +1548,7 @@ def _handle_patch(args, **kw):
          replace_all=args.get("replace_all", False), patch=args.get("patch"), task_id=tid,
          cross_profile=bool(args.get("cross_profile", False)),
          session_id=kw.get("session_id"),

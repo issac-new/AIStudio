@@ -1,8 +1,8 @@
 diff --git a/packages/server/src/modules/studio/middleware/auth.ts b/packages/server/src/modules/studio/middleware/auth.ts
-index d29d18606..d0f797fc5 100644
+index 961319e..13e6739 100644
 --- a/packages/server/src/modules/studio/middleware/auth.ts
 +++ b/packages/server/src/modules/studio/middleware/auth.ts
-@@ -23,6 +23,7 @@ export interface AuthenticatedUser {
+@@ -31,6 +31,7 @@ export interface AuthenticatedUser {
    username: string
    role: UserRole
    profiles?: string[]
@@ -10,7 +10,7 @@ index d29d18606..d0f797fc5 100644
  }
  
  export interface RequestProfile {
-@@ -159,16 +160,17 @@ function isProtectedHttpPath(path: string): boolean {
+@@ -172,17 +173,18 @@ function isProtectedHttpPath(path: string): boolean {
  }
  
  export function signUserJwt(
@@ -19,6 +19,7 @@ index d29d18606..d0f797fc5 100644
    secret: string,
    now = Date.now(),
    expiresSeconds = DEFAULT_EXPIRES_SECONDS,
+   purpose: 'interactive' | 'model_run' = 'interactive',
  ): string {
    const iat = Math.floor(now / 1000)
 -  const payload: JwtPayload = {
@@ -28,9 +29,9 @@ index d29d18606..d0f797fc5 100644
      role: user.role,
 +    matrix_user_id: user.matrix_user_id || null,
      type: 'access',
+     purpose,
      aud: JWT_AUDIENCE,
-     iat,
-@@ -240,7 +242,7 @@ export function verifyUserJwt(token: string, secret: string, now = Date.now()):
+@@ -255,7 +257,7 @@ export function verifyUserJwt(token: string, secret: string, now = Date.now()):
    return verifyUserJwtPayload(token, secret, now, false)
  }
  
@@ -39,14 +40,14 @@ index d29d18606..d0f797fc5 100644
    const secret = await getJwtSecret()
    return signUserJwt(user, secret, Date.now(), getUserJwtExpiresSeconds())
  }
-@@ -254,16 +256,17 @@ export async function issueAppJwt(
+@@ -269,16 +271,17 @@ export async function issueAppJwt(
    return signAppJwt(user, deviceCode, connectionType, secret, Date.now(), getUserJwtExpiresSeconds())
  }
  
 -export async function issueModelRunJwt(user: Pick<UserRecord, 'id' | 'username' | 'role'>): Promise<string> {
 +export async function issueModelRunJwt(user: Pick<UserRecord, 'id' | 'username' | 'role' | 'matrix_user_id'>): Promise<string> {
    const secret = await getJwtSecret()
-   return signUserJwt(user, secret, Date.now(), getModelRunJwtExpiresSeconds())
+   return signUserJwt(user, secret, Date.now(), getModelRunJwtExpiresSeconds(), 'model_run')
  }
  
 -export function toAuthenticatedUser(user: Pick<UserRecord, 'id' | 'username' | 'role'>): AuthenticatedUser {

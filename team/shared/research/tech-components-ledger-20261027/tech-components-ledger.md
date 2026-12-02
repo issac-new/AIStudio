@@ -2,7 +2,7 @@
 
 > 唯一事实源（范围见 §一.5）。既往全部组件型调研线 × 上游版本差异 × 判级 × 处置，一表统管。
 > 建立日 2026-10-28，由三件分卷（主索引/动作验收卷/历史差异卷）整合而成（原件归档本目录 `archive/`）。
-> 上游状态实测锚：2026-10-27 全量批量 + 2026-10-28 🔴 面复测 + 2026-10-31 点名刷新 + 2026-11-13 点名刷新 + 2026-11-23 点名刷新 + 2026-11-29 点名刷新（gh api/npm/PyPI，见 §六）。
+> 上游状态实测锚：2026-10-27 全量批量 + 2026-10-28 🔴 面复测 + 2026-10-31 点名刷新 + 2026-11-13 点名刷新 + 2026-11-23 点名刷新 + 2026-11-29 点名刷新 + 2026-12-02 点名刷新（gh api/npm/PyPI/uv，见 §六）。
 > 口径：只收组件型调研线（有版本轴的 repo/CLI/框架）；方法论类（微信文/论文）不入本表，落地状态归设计文档附录 B。
 > 刷新程序权威源 = skill `tech-component-ledger-refresh-orch`（本文件即其产物契约所指的终态台账）。
 
@@ -39,77 +39,79 @@
 - **2026-11-29 收口批注（第二批：ARL-Next、SkillOpt、OpenSecurity 三张已核验；OpenExecutive、pi-harness 在途）**：ARL-Next 报告 190 行、SkillOpt 689 行、OpenSecurity 182 行，四件核验逐卡通过（脚本 D 项报的「§7」「§3.1」是报告内部交叉引用，人工复核通过）。三行改「delta 已完成」并降 🟡。ARL-Next 必吸收 2 项落仓内正本（wih 引擎同步上游 v1.5.2 的 wih 差量，先测试后实现）；SkillOpt 必吸收 6 项（机制级 3 项作 RSI 改进计划第七节的外部锚；密钥后缀脱敏补进 CLI 契约库的两份实现；取首个可解码 JSON 与反馈整词匹配两项记档待定）；OpenSecurity 必吸收 0 项、必动作 1 项已落（协议层零漂移写入行内，不再派同步卡）。**OpenExecutive**（报告 334 行，四件核验通过；行改「delta 已完成」并降 🟡）：必吸收 4 项落仓内正本，四个技能各升一个次版本；上一轮吸收卡直接改在宿主的五个技能（claim-check、long-session-hygiene、cybernetics-dual-lens、acceptance-evidence-orch、worker-completion-independence-verification）已回灌仓内正本，仓与宿主逐字一致（仓规第 15 条：先改正本）。**pi-harness**（报告 198 行，四件核验通过；行改「delta 已完成」并降 🟡）：必吸收 3 项，两项新文件落 `_shared`（permission-semantics、defensive-patterns）、一节落 kanban-crash-recovery 1.1.0，`shared-rules-reference` 索引同步（顺带补登记 constraint-policy）；邀请链接五件套派 k12edu 卡 t_1fd54a71；基线三锚（外置盘）本轮实测可读未触发 EPERM 兜底；核验脚本对「A:3（§0 包清单）」报假阴性——「9 个 workspace」清单原文在基线 A（pi-deep-dive.md）第 3 行头部块，行号引用非节号，人工复核通过。10/10 收口。
 - **2026-11-29 后续批（用户对三项建议答复「按建议完成」；规格 `2026-11-29-arl-s3-deepinfer-landing`；吸收总账 L028，L027 的接续轮）**：①ARL-Next 可选项 S3 静态接口候选提取落地——`wih-secret-hunter` 1.2.0，新模块与上游同版原样移植，规则 `api_endpoint` 默认关闭，守门 26 例（实现前 8 败 16 错，实现后全过；四个变异探针全被抓住；规则关闭时新旧引擎 300 样本零差异），本机端到端证明不向候选接口发请求；同批补记上午漏记的内置四规则说明书。②DeepInfer 必吸收 5 项补进归档技能副本（技能不恢复，见 §七.15）。③决策分层规则「理由冲突消解」以提案卡 t_24608696 递给 platform-ontology-curator（在役副本 `~/.hermes/shared/decision-tiers.yaml` 与仓内 `team/shared/decision-tiers.yaml` 当前逐字节一致；本批不改该文件）。
 
+- **2026-12-02 点名刷新批注（§一.2 触发，用户令「更新台账中的所有清单组件到最新版，然后完成全功能回归测试，最后发版及发布」，spec `2026-12-02-tech-ledger-latest-compat`）**：基线三树＝**studio v0.8.35 本批升级**（1692c0a1d，12-02 发，16c/164f +12,931/−865，含 v0.8.33/v0.8.34；入库树对象标识与上游 tag 树相同；016/042 两枚重锚——042 版本锚进位、016 auth.ts 因上游 purpose/interactiveLogin 面重生成）／**agent v0.23.6 本批升级**（a6d60eda2a，12-02 发，**2545c/4998f +165,466/−103,936 本仓换血史上最大单版差量**；上游把 tools/ 大批迁入 agent/subagents/、approval/ 并 shim 化旧路径，agent 面重锚批 47 枚，逐枚判型见 spec）／zcode 4.0.0 @a4b44451 持平（main 同点）。npm 面：exa-mcp-server 3.5.1 持平、semantica 钉 v0.7.0 不动、pua 钉 e6e6cd2 不动。🔴 4 条原线：semantica 290c 持平（趋缓观察）、better-harness 361c 持平、CyberStrikeAI 上游仍 404（12-02 复测）。**新判🔴候选 4 条（只记档交用户裁决，本批未派卡——派卡须放行，问询未获答复按保守侧执行）**：pi-harness（v1.7.0 后 main 28→1034c，apps/ 整树高速演进）、OpenExecutive（新发 v0.8.1，v0.8.0...v0.8.1=81c，11-29 delta 基线过期）、Sage（v2.2.0 后 65→95c，delta 后又 +30c）、x402（11-22 报告头后 61→75c 未读）。🟡 面复核持平：Autopt 43c／Cybermes 3c+2c／OpenSecurity 200c／DeepInfer nv-dev 29c／HelixHarness 17c／harness2 18c／AgentENV v0.2.6／MobileWorld 11c／Graph-Engineering 15c／SkillOpt 459c／os-taxonomy 220c／ARL-Next v1.5.2 后 4c／lh-harness 12c／mattpocock 25c（镜像跟 tag 不动）；A2A 103→108c（稳定/RC 口径不变）；element-web stable v1.12.36 持平、develop 106→144c（参考线）。**RETIRED 零复活**：AP2 168／ACP 137／openclaw-sec 160／HexStrikeAI 121／sia 98 天；openagentontology 11-17 后零新 push。临线：HarnessEval-W 静默 86 天，观察至 12-06。**本机面**：rea-agents 6.10.1→**7.0.0 跨 major 本批升级**（能力盘点 §4.6；3 breaking 均为 detail 选择器语义，接线不变）／ruflo 3.80.12→3.82.0／graphify 0.9.123→0.9.125（uv 镜像索引滞后，经官方源安装）／codex 0.172.0→0.173.0／comet 0.5.7→0.5.8／claude-mem 插件 17.0.2→17.2.0（市场副本增量配方，缓存目录再现缺失已修复；bun 依赖安装超时挂账）／claude-code 本机自动更新 2.1.334＝npm latest；openspec 2.2.0（npm registry 裸名 `latest` 显示 0.0.0 为占位包，scoped 名 @fission-ai/openspec 实际 2.2.0 持平）／Ghidra 12.2／DSH 0.2.2-rc.5 持平。swarm-yuan 运行时注册表同批 R152 刷新（10 行进位、技能进位 v2.105.0）。
+
 ## 三、分域总表
 
 ### 3.1 hack/安全域（10 条）
 
 | 组件 | 基线（上次调研） | 上游现况（实测） | 判级/差异 | 处置与去向 |
 |------|------------------|------------------|-----------|------------|
-| REA MCP（rea-agents） | 6.10.1（11-23 本机对齐；11-29 复核＝npm latest） | 6.10.1（npm 11-20 发；`rea --version`＋`npm ls -g` 双通道一致） | 🟢 已升级到位 | 11-23 实测本机已 6.10.1=latest；**6.9→6.10 能力差异已盘点（§4.5，同日 N33-2 清偿）**——Evidence rev2 无本仓持久化资产不适用、Ghidra 12.2+JDK25 前提已满足（repo main 领先 npm tag 2500c 属 monorepo 常态，不判级） |
+| REA MCP（rea-agents） | **7.0.0**（12-02 本机升级；11-29 前基线 6.10.1） | **7.0.0**（npm 11-30 发 major；`rea --version` 回读一致；能力盘点见 §4.6） | 🟢 已升级到位（跨 major 7.0） | 11-23 实测本机已 6.10.1=latest；**6.9→6.10 能力差异已盘点（§4.5，同日 N33-2 清偿）**——Evidence rev2 无本仓持久化资产不适用、Ghidra 12.2+JDK25 前提已满足（repo main 领先 npm tag 2500c 属 monorepo 常态，不判级） |
 | Ghidra | 12.2（wrapper 实测已绑 `ghidra_12.2_PUBLIC`+JDK25，2026-11-07 订正） | 12.2 持平（releases/latest 仍 Ghidra_12.2_build，11-29 复核；master 676c 为常态开发流，不按 repo commits 判级） | 🟢 已换绑 | 旧记录（12.1.4+temurin-21 待换绑）系台账滞后，§4.2 已订正 |
-| HexStrikeAI (0x4m4) | v6.0 源码深读立项（10-22） | 末 push 2026-08-03（11-29 复核静默 118 天，无复活） | 🟢 上游停滞 | RETIRED 2026-10-28（用户显式裁决豁免 85 天线；T1/T2 卡已收口，T3 融合卡 t_58855791 照常跑完） |
+| HexStrikeAI (0x4m4) | v6.0 源码深读立项（10-22） | 末 push 2026-08-03（12-02 复核静默 121 天，无复活） | 🟢 上游停滞 | RETIRED 2026-10-28（用户显式裁决豁免 85 天线；T1/T2 卡已收口，T3 融合卡 t_58855791 照常跑完） |
 | CyberStrikeAI (AIPentest) | v1.8.1（11-23 点名刷新；本仓无镜像，只有两份报告） | **上游仓不可达**（2026-11-29 实测 repos/tags/releases/compare 四接口均 404；11-23 尚可访问 v1.8.1；同名搜索结果均非 fork，AIPentest 组织下无该仓）——疑删除或转私有，原因未知 | ⏸ 跟进暂停（原 🟡／升 🔴 候选挂起，待上游可达后重判） | 11-29：增量跟进与升档候选暂停；11-13 两报告（delta＋T2 深读）结论保留，已落的 evidence-governed-execution v1.1.0 不受影响 |
-| Autopt (shiyeshu) | 06c834e（08-18，fixture 已落地 G9） | 43c 持平（11-29 复核零新 push，静默 37 天） | 🟡 delta 已完成 | G9 fixture 复跑全绿 70 passed（独立仿真与上游解耦）；fixture 的 Deputy 硬否决模型与上游有界谏言语义有差异，见 delta §5 |
-| Cybermes (Zyrexnn) | v3.5.1（11-13 delta 收口） | v3.5.1 后 main 3c／dev 2c（11-29 实测；11-23 为 2c/2c 纯文档） | 🟢 对齐后微增 | §一.6 立规后观测口径健康；无动作 |
-| ARL-Next (owl234) | 移植基线＝上游 v1.3.0（4cd25ee3，2026-09-01；11-29 报告定位），已同步 v1.5.2 的 wih 目录差量 | **v1.5.2**（11-25 发；v1.5.1 为 11-21 的跨 minor 版）；v1.5.1...main 13c、v1.4.3...main 102c；wih 目录基线→v1.5.2 共 4 提交 | 🟡 **delta 已完成**（卡 t_07fd0511；报告 `~/.hermes/shared/research/arl-next-delta-20261129/REPORT.md`，190 行） | 必吸收 2 项已同步进 `team/skills/hack-team/wih-secret-hunter/scripts/wih_engine.py`（内置四规则补齐 9ab0d505＋会话恒不信任环境 426eaf49；守门 `team/tests/test_wih_engine_builtin.py` 5 例；默认规则下新旧引擎 300 样本零差异）；可选 2 项：静态 API 接口候选提取已于 11-29 晚落地（用户裁决只做这一项；`scripts/api_extractor.py` 与上游同版原样移植＋引擎接线，规则 `api_endpoint` 默认关闭，`wih-secret-hunter` 1.2.0，守门 `team/tests/test_wih_api_extractor.py` 26 例，含本机端到端「不向候选接口发请求」断言）；同源可达性探测记档待定（会让工具主动发包，未放行） |
-| REAP（仓名勘误：实为 `JoasASantos/REA-Prompts`，11-29 订正） | 10-26 快照融合（skill v1.2.0） | main 10-27 后 2c 微增；末 push 2026-11-05，11-29 复核零新 push | 🟢 | 无动作 |
-| OpenSecurity (zylc369) | 2.0 源码分析+蓝军报告（10-17）；11-29 delta 调研（卡 t_6308a89e，报告 `~/.hermes/shared/research/opensecurity-delta-20261129/REPORT.md`，182 行） | tag 2.0 不变；2.0...main **200c**（11-29 复核持平；11-23 首次精确 compare；main 末 push 11-13，仓库级 pushed_at 11-28 来自 cybergym 分支） | 🟡 **delta 已完成**（11-29；必吸收新增 0 项） | 基线报告 `~/workspace/research/opensecurity-2.0-20261017/`。**协议层零漂移**：七份融合底本 2.0 与 main 行数逐字一致，已落的 3 个技能／4 个规则节／4 个 SOUL 节无需同步返工，**不要再派同步卡**。窗口性质是平台层工程（TTS 听书 60c、控制台前端 21c、远程节点组网 59c、模型治理 11c、类型门禁 10c、前端构建 9c、文档 27c、仓库管理 3c），`.opencode/{agents,agents-rules,skills,plugins}` 定向差异只有 binary-analysis.md 一个文件 4+/1-。可选 5 项（K1–K5）记档待定。判级口径见 §七.16 |
-| RedEvoAgent | arXiv v2（10-23 融合，llm-redteam v1.7.0） | arXiv 仍 v1/v2 无 v3；配套仓 main 零 push（11-23 复核；11-29 未复核——配套仓名未登记） | 🟢 已完结 | 融合产物 v1.7.0 在位，无增量 |
+| Autopt (shiyeshu) | 06c834e（08-18，fixture 已落地 G9） | 43c 持平（12-02 复核零新 push，静默 40 天） | 🟡 delta 已完成 | G9 fixture 复跑全绿 70 passed（独立仿真与上游解耦）；fixture 的 Deputy 硬否决模型与上游有界谏言语义有差异，见 delta §5 |
+| Cybermes (Zyrexnn) | v3.5.1（11-13 delta 收口） | v3.5.1 后 main 3c／dev 2c（12-02 复核持平） | 🟢 对齐后微增 | §一.6 立规后观测口径健康；无动作 |
+| ARL-Next (owl234) | 移植基线＝上游 v1.3.0（4cd25ee3，2026-09-01；11-29 报告定位），已同步 v1.5.2 的 wih 目录差量 | **v1.5.2**（11-25 发，仍 tag 顶）；v1.5.2...main 4c（12-02 实测；11-29 记 v1.5.1...main 13c） | 🟡 **delta 已完成**（卡 t_07fd0511；报告 `~/.hermes/shared/research/arl-next-delta-20261129/REPORT.md`，190 行） | 必吸收 2 项已同步进 `team/skills/hack-team/wih-secret-hunter/scripts/wih_engine.py`（内置四规则补齐 9ab0d505＋会话恒不信任环境 426eaf49；守门 `team/tests/test_wih_engine_builtin.py` 5 例；默认规则下新旧引擎 300 样本零差异）；可选 2 项：静态 API 接口候选提取已于 11-29 晚落地（用户裁决只做这一项；`scripts/api_extractor.py` 与上游同版原样移植＋引擎接线，规则 `api_endpoint` 默认关闭，`wih-secret-hunter` 1.2.0，守门 `team/tests/test_wih_api_extractor.py` 26 例，含本机端到端「不向候选接口发请求」断言）；同源可达性探测记档待定（会让工具主动发包，未放行） |
+| REAP（仓名勘误：实为 `JoasASantos/REA-Prompts`，11-29 订正） | 10-26 快照融合（skill v1.2.0） | main 10-27 后 2c 微增；末 push 2026-11-05，12-02 复核零新 push | 🟢 | 无动作 |
+| OpenSecurity (zylc369) | 2.0 源码分析+蓝军报告（10-17）；11-29 delta 调研（卡 t_6308a89e，报告 `~/.hermes/shared/research/opensecurity-delta-20261129/REPORT.md`，182 行） | tag 2.0 不变；2.0...main **200c**（12-02 复核持平；11-23 首次精确 compare；main 末 push 11-13，仓库级 pushed_at 11-28 来自 cybergym 分支） | 🟡 **delta 已完成**（11-29；必吸收新增 0 项） | 基线报告 `~/workspace/research/opensecurity-2.0-20261017/`。**协议层零漂移**：七份融合底本 2.0 与 main 行数逐字一致，已落的 3 个技能／4 个规则节／4 个 SOUL 节无需同步返工，**不要再派同步卡**。窗口性质是平台层工程（TTS 听书 60c、控制台前端 21c、远程节点组网 59c、模型治理 11c、类型门禁 10c、前端构建 9c、文档 27c、仓库管理 3c），`.opencode/{agents,agents-rules,skills,plugins}` 定向差异只有 binary-analysis.md 一个文件 4+/1-。可选 5 项（K1–K5）记档待定。判级口径见 §七.16 |
+| RedEvoAgent | arXiv v2（10-23 融合，llm-redteam v1.7.0） | arXiv 仍 v1/v2 无 v3；配套仓 main 零 push（11-23 复核；12-02 未复核——配套仓名未登记） | 🟢 已完结 | 融合产物 v1.7.0 在位，无增量 |
 
 ### 3.2 Harness/Agent 运行时域（15 条）
 
 | 组件 | 基线 | 上游现况 | 判级/差异 | 处置 |
 |------|------|----------|-----------|------|
-| semantica (semantica-agi) | v0.7.0 / 2a9afec（09-23 源码分析） | v0.7.0 未发版（GitHub release 与 PyPI 均 0.7.0），main **290c**（11-29 实测；末 push 11-28） | 🔴 大增量；本机有 semantica-runtime 常驻技能 | 最优先增量卡（运行时组件，过期风险实存）；10-28 delta 已收口，增量趋缓观察 |
-| OpenExecutive (ForeactLabs，旧名 SenteLabsAI 重定向) | **main@85e2fd78**（11-29 delta 收口，卡 t_7a377538，报告头 e22e9b23；v0.8.0＝d1ee533a） | **v0.8.0**（11-27 发，0.7→0.8 跨 minor，带 BREAKING CHANGES：#986 委派代发统一走唯一裁决门）；e22e9b23...v0.8.0 **44c**（窗口内两个发版：v0.7.8 13c 加 v0.8.0 31c）、e22e9b23...main **83c**（379 文件），v0.8.0 后 39c；main 末 push 11-29T00:42Z | 🟡 **delta 已完成、必吸收已落地**（11-29） | 11-22 报告必吸收 M1–M4 已由吸收卡 t_474098c7 落在宿主，五项产物在位；本轮必吸收 4 项落仓内正本：`ccswitch-codex-provider-management` v1.1.0（凭证卫生判据六条）、`claim-check` v1.3.0（第 5 层：消息动词族、挂卡不等于已发出、催办三分支）、`worker-completion-independence-verification` v1.12.0（回看评级）、`cybernetics-dual-lens` v1.5.0（判例节四：理由分级）；`decision-tiers.yaml` 的理由冲突消解须向 platform 域提提案（待定）。基线勘误一条：「渐进放权」的判定要修正——提议加人点选的放行早已存在（go_on_its_own.py）并已吸收本侧，「无人点选的自动转自主」上游仍不存在。可选 5 项、不吸收 5 组 |
-| mattpocock/skills | v1.3.2（R143 镜像刷新基线） | v1.3.2 仍 tag 顶；v1.3.2...main **19c**（11-29 实测） | 🟡 微增（无新 tag，11-23 自 🔴 降档） | **镜像跟 tag 纪律**——物化基线=v1.3.2 不动，等 v1.3.3+ 整刷 |
-| addyosmani/agent-skills | 0.6.18＝e997ac5b（11-29 delta 收口，报告 `~/.hermes/shared/research/addyosmani-agent-skills-delta-20261129/REPORT.md`，208 行） | **0.6.18**（11-24 发；0.6.17...0.6.18=39c/57 文件，0.6.18＝main 头）；性质＝分发机制重构＋门禁报告形态修复，技能目录 26 冻结一窗口 | 🟡 **delta 已完成**（卡 t_ffc87059；必吸收 2 项：检测器发现项只报定位不报原文、生成副本按受控生成物管理；可选 3 项记档待定） | 必吸收 2 项：仓内正本三处已落（security-tool-acceptance-testing 1.3.0（报告形态门；后与宿主 v1.3.0/v1.4.0 增量合并改配方八，正本 1.5.0）／cot-leakage-audit 1.0.1／fleet-artifact-sync 1.1.0），宿主侧三处吸收卡 t_d70ec25a 已落地并经独立验收（skill-packaging 1.1.0／shared-charter-propagation 1.1.0／soul-charter-propagation 1.1.0）；下次触发＝tag 顶超过 0.6.18 或 0.6.18...main 多于 20 提交；后续轮解读 diff 须先扣除 references/shared/ 生成副本面 |
-| DSH (@deepseek-ai/dsh) | 0.2.2-rc.5（11-23 本机对齐） | latest=next=**0.2.2-rc.5**；alpha=0.2.3-alpha.3（不追；11-29 复核） | 🟢 已对齐 latest | 11-23 实测 `dsh --version`=0.2.2-rc.5 与 npm dist-tags 一致；正确仓=deepseek-ai/deepseek-harness（repo-wide compare 不作 CLI 判级口径） |
-| better-harness (QoderAI) | 0.6.4 深读（10 月初） | v0.7.0-alpha2 仍 tag 顶；v0.6.4...main **361c**（11-29 复核持平） | 🔴 大增量（11-09 用户裁决升档） | 观察线（无本机依赖，不派吸收卡） |
-| pi-harness (earendil-works/pi) | **main@窗口末**（基线 v1.5.0，R143 登记）；11-29 delta 调研（卡 t_ae1b1429，报告 `~/.hermes/shared/research/pi-harness-delta-20261129/REPORT.md`，198 行） | tag 顶 **v1.7.0**（另有 v1.6.1）；v1.5.0...v1.7.0 **1659c**（compare 三源一致）；v1.7.0...main 28c | 🟡 **delta 已完成、必吸收已落地**（11-29） | 实质增量是新增 apps/ 整树（p2 移动原型、p2-mac、p3 一人一 Pi 的 server＋每会话一 worker），文件数 2949→5244。必吸收 3 项落仓内正本：`_shared/02-org-orchestration/permission-semantics.md`（新文件：权限语义并集减全域扣减）、`_shared/defensive-patterns.md`（新文件：会话恢复不得提权）、`kanban-crash-recovery` 1.1.0（归档不变量与恢复不自动续跑）；`_shared` 索引同步登记。p3「会话即工作区」整体架构**不移植**（单机单用户 OS-user 信任边界，蓝军判定维持）；邀请链接五件套派 k12edu 卡 t_1fd54a71（N2）。可选 5 项与一条观察记档待定，不吸收 4 项；无在役依赖，runtimes.tsv source 行已随 R151 进位 v1.7.0 |
-| LongHorizon-Harness (lh-harness) | v0.1.8（PyPI 11-23 基线进位） | PyPI 0.1.8 持平；v0.1.8...main 11c（11-29 复核；仓名正名 `AMAP-ML/LongHorizon-Harness`，末 push 11-11；原始锚 a1dd9306...main 25c 备案） | 🟡 tag 后微增 | 无动作 |
-| HarnessEval-W (MirroS-Lab) | 深读+蓝军复核 | 末 push 09-07（11-29 静默 83 天，临线） | 🟢 观察至 2026-12-06 | 到线零 push 即按 §一.3 转 RETIRED |
+| semantica (semantica-agi) | v0.7.0 / 2a9afec（09-23 源码分析） | v0.7.0 未发版（GitHub release 与 PyPI 均 0.7.0），main **290c**（12-02 复核持平；末 push 11-28） | 🔴 大增量；本机有 semantica-runtime 常驻技能 | 最优先增量卡（运行时组件，过期风险实存）；10-28 delta 已收口，增量趋缓观察 |
+| OpenExecutive (ForeactLabs，旧名 SenteLabsAI 重定向) | **main@85e2fd78**（11-29 delta 收口，卡 t_7a377538，报告头 e22e9b23；v0.8.0＝d1ee533a） | **v0.8.1**（12-01 发；v0.8.0...v0.8.1 **81c**、v0.8.1...main 19c，12-02 实测）；e22e9b23...main 自 11-29 报告头后新增超阈 | 🟡 delta 已完成（11-29）→ **12-02 记档🔴候选待裁决**（新发 v0.8.1 跨版 81c，delta 重跑候选） | 11-22 报告必吸收 M1–M4 已由吸收卡 t_474098c7 落在宿主，五项产物在位；本轮必吸收 4 项落仓内正本：`ccswitch-codex-provider-management` v1.1.0（凭证卫生判据六条）、`claim-check` v1.3.0（第 5 层：消息动词族、挂卡不等于已发出、催办三分支）、`worker-completion-independence-verification` v1.12.0（回看评级）、`cybernetics-dual-lens` v1.5.0（判例节四：理由分级）；`decision-tiers.yaml` 的理由冲突消解须向 platform 域提提案（待定）。基线勘误一条：「渐进放权」的判定要修正——提议加人点选的放行早已存在（go_on_its_own.py）并已吸收本侧，「无人点选的自动转自主」上游仍不存在。可选 5 项、不吸收 5 组 |
+| mattpocock/skills | v1.3.2（R143 镜像刷新基线） | v1.3.2 仍 tag 顶；v1.3.2...main **25c**（12-02 实测） | 🟡 微增（无新 tag，镜像跟 tag 纪律不动） | **镜像跟 tag 纪律**——物化基线=v1.3.2 不动，等 v1.3.3+ 整刷 |
+| addyosmani/agent-skills | 0.6.18＝e997ac5b（11-29 delta 收口，报告 `~/.hermes/shared/research/addyosmani-agent-skills-delta-20261129/REPORT.md`，208 行） | **0.6.18**（12-02 复核仍 tag 顶＝main 头，持平）；性质＝分发机制重构＋门禁报告形态修复，技能目录 26 冻结一窗口 | 🟡 **delta 已完成**（卡 t_ffc87059；必吸收 2 项：检测器发现项只报定位不报原文、生成副本按受控生成物管理；可选 3 项记档待定） | 必吸收 2 项：仓内正本三处已落（security-tool-acceptance-testing 1.3.0（报告形态门；后与宿主 v1.3.0/v1.4.0 增量合并改配方八，正本 1.5.0）／cot-leakage-audit 1.0.1／fleet-artifact-sync 1.1.0），宿主侧三处吸收卡 t_d70ec25a 已落地并经独立验收（skill-packaging 1.1.0／shared-charter-propagation 1.1.0／soul-charter-propagation 1.1.0）；下次触发＝tag 顶超过 0.6.18 或 0.6.18...main 多于 20 提交；后续轮解读 diff 须先扣除 references/shared/ 生成副本面 |
+| DSH (@deepseek-ai/dsh) | 0.2.2-rc.5（11-23 本机对齐） | latest=next=**0.2.2-rc.5**；alpha=0.2.3-alpha.3（不追；12-02 复核持平） | 🟢 已对齐 latest | 11-23 实测 `dsh --version`=0.2.2-rc.5 与 npm dist-tags 一致；正确仓=deepseek-ai/deepseek-harness（repo-wide compare 不作 CLI 判级口径） |
+| better-harness (QoderAI) | 0.6.4 深读（10 月初） | v0.7.0-alpha2 仍 tag 顶；v0.6.4...main **361c**（12-02 复核持平） | 🔴 大增量（11-09 用户裁决升档） | 观察线（无本机依赖，不派吸收卡） |
+| pi-harness (earendil-works/pi) | **main@窗口末**（基线 v1.5.0，R143 登记）；11-29 delta 调研（卡 t_ae1b1429，报告 `~/.hermes/shared/research/pi-harness-delta-20261129/REPORT.md`，198 行） | tag 顶 **v1.7.0**（12-02 复核仍顶；另有 v1.6.1）；v1.5.0...v1.7.0 **1659c**（compare 三源一致）；v1.7.0...main 28→**1034c**（12-02 实测，apps/ 整树高速演进） | 🟡 delta 已完成（11-29）→ **12-02 记档🔴候选待裁决**（3 天 +1006c） | 实质增量是新增 apps/ 整树（p2 移动原型、p2-mac、p3 一人一 Pi 的 server＋每会话一 worker），文件数 2949→5244。必吸收 3 项落仓内正本：`_shared/02-org-orchestration/permission-semantics.md`（新文件：权限语义并集减全域扣减）、`_shared/defensive-patterns.md`（新文件：会话恢复不得提权）、`kanban-crash-recovery` 1.1.0（归档不变量与恢复不自动续跑）；`_shared` 索引同步登记。p3「会话即工作区」整体架构**不移植**（单机单用户 OS-user 信任边界，蓝军判定维持）；邀请链接五件套派 k12edu 卡 t_1fd54a71（N2）。可选 5 项与一条观察记档待定，不吸收 4 项；无在役依赖，runtimes.tsv source 行已随 R151 进位 v1.7.0 |
+| LongHorizon-Harness (lh-harness) | v0.1.8（PyPI 11-23 基线进位） | PyPI 0.1.8 持平；v0.1.8...main 11→**12c**（12-02 实测；仓名正名 `AMAP-ML/LongHorizon-Harness`，末 push 11-11） | 🟡 tag 后微增 | 无动作 |
+| HarnessEval-W (MirroS-Lab) | 深读+蓝军复核 | 末 push 09-07（12-02 静默 86 天，临线） | 🟢 观察至 2026-12-06（4 天后到线零 push 即转 RETIRED） | 到线零 push 即按 §一.3 转 RETIRED |
 | Startlux-Decision (laya 线) | v1.1 模型+影子评测（10-17/19） | laya v0.4.15；主仓 v1.1.0 后 21c（11-29 实测，末 push 11-27；决策退役不改判） | 🟢 已裁决退役（slux 关停，决策线非静默原因），仅留评测判例 | 无动作 |
-| HelixHarness (didi) | 2026-10-29 开源 1.0.0（单提交 ad6c1bff） | ad6c1bff...main 17c（11-29 实测，末 push 11-27） | 🟡 微增 | 五项机制已吸收（spec 内容收据、四层上下文读取计量、F2P/P2P 校准合同、隐藏断言与澄清冻结、命令式验收）；见 `2026-10-30-helixharness-absorption.md` |
-| google-research/harness2 | 2026-10-31 首次调研（v0 免论文 2610.14224） | 基线 1cfe254 后 18c（11-29 复核持平） | 🟡 微增 | Propose–Probe–Compose＋八面组件＝本仓改进台同源上游；其同任务行为对比编排记入 R2 参考（报告 §三） |
-| microsoft/SkillOpt | 2026-10-31 首次调研（v0.2.0，论文 2605.23904）；11-29 delta 调研（卡 t_9932ff6a，报告 `~/.hermes/shared/research/skillopt-delta-20261129/REPORT.md`，689 行） | v0.2.0...main **456c**（11-29 实测，末 push 11-28；无新 tag，全部增量在 CHANGELOG 未发布段） | 🟡 **delta 已完成**（11-29；必吸收 6 项：3 项机制级已落 RSI 改进计划第七节作外部锚，3 项小件 1 落 2 记档） | 技能文档=可训练状态＋验证集严格门＋夜间 Sleep 演化（窗口内 Sleep 子系统 209c，占 46%，模块 26→37）；文本学习率对应本仓编辑预算。**采纳面不是全自动**：v0.2.0 起 `auto_adopt` 默认 False，先暂存再显式采纳，全自动的只是核心训练环（§七.17）。星标 18.8k→19358。可选 7 项、不吸收 5 类记档待定 |
-| hexo-ai/sia | 2026-10-31 首次调研 | v0.6.0 后 1c；末 push 08-26（11-29 复核静默 95 天，零新 push） | 🟢 RETIRED（11-29 复核未复活） | 调研档案保留，停上游跟进 |
+| HelixHarness (didi) | 2026-10-29 开源 1.0.0（单提交 ad6c1bff） | ad6c1bff...main 17c（12-02 复核持平，末 push 11-27） | 🟡 微增 | 五项机制已吸收（spec 内容收据、四层上下文读取计量、F2P/P2P 校准合同、隐藏断言与澄清冻结、命令式验收）；见 `2026-10-30-helixharness-absorption.md` |
+| google-research/harness2 | 2026-10-31 首次调研（v0 免论文 2610.14224） | 基线 1cfe254 后 18c（12-02 复核持平） | 🟡 微增 | Propose–Probe–Compose＋八面组件＝本仓改进台同源上游；其同任务行为对比编排记入 R2 参考（报告 §三） |
+| microsoft/SkillOpt | 2026-10-31 首次调研（v0.2.0，论文 2605.23904）；11-29 delta 调研（卡 t_9932ff6a，报告 `~/.hermes/shared/research/skillopt-delta-20261129/REPORT.md`，689 行） | v0.2.0...main 456→**459c**（12-02 实测；无新 tag） | 🟡 **delta 已完成**（11-29；必吸收 6 项：3 项机制级已落 RSI 改进计划第七节作外部锚，3 项小件 1 落 2 记档） | 技能文档=可训练状态＋验证集严格门＋夜间 Sleep 演化（窗口内 Sleep 子系统 209c，占 46%，模块 26→37）；文本学习率对应本仓编辑预算。**采纳面不是全自动**：v0.2.0 起 `auto_adopt` 默认 False，先暂存再显式采纳，全自动的只是核心训练环（§七.17）。星标 18.8k→19358。可选 7 项、不吸收 5 类记档待定 |
+| hexo-ai/sia | 2026-10-31 首次调研 | v0.6.0 后 1c；末 push 08-26（12-02 复核静默 98 天，零新 push） | 🟢 RETIRED（12-02 复核未复活） | 调研档案保留，停上游跟进 |
 | ZHangZHengEric/Sage | v2.2.0（11-29 delta 收口，报告 `~/.hermes/shared/research/sage-delta-20261129/REPORT.md`，174 行） | tag 顶 **v2.2.0**（11-13 发）；v2.2.0...main **65c**（11-29 报告复跑；此前记 64c，差 1 提交 33c48de502） | 🟡 **delta 已完成**（卡 t_1b159ce7；RSI 引擎代码与「候选不激活」机制句零变化，65 个提交的主线在会话恢复与 server 工作区） | 必吸收 4 项为设计参照（已存档评测产物的离线复现检查／事务性文件替换门／批量审批的等价条件／增量 Run 恢复与预算化历史读取），锚进规格 2026-10-31-rsi-improvement-plan 的 R2／R7／R11／R12 行；综述底稿 survey-rsi-reviews.md 没有 Sage 小节，Sage 的基线实在该规格 R2/R6/R7 与 docs/reports/2026-10-31-rsi-frontier-survey.md 第 32、98 行 |
 
 ### 3.3 Agent 编排/多智能体域（4 条，survey 型引用）
 
 | 组件 | 基线 | 上游现况 | 判级 | 处置 |
 |------|------|----------|------|------|
-| AgentENV (kvcache-ai) | 架构综述 | tag 顶 **v0.2.6**（11-29 实测；v0.2.5...main 45c，末 push 11-28）；开发线 v0.3.0-rc.1（RC 不追） | 🟡 论文型，无本机依赖 | 观察线，不派卡 |
-| Dream-RSI / ModularRSI / Qwen-Planner / MobileWorld | 微信文+论文机制调研（10-23 证据矩阵） | Qwen-Planner（Tongyi-MAI/Qwen-Planner-Agent）零新增（末 push 09-26）；ModularRSI（IQuestLab/ModularRSI）末 push 10-19 零新增；Dream-RSI 同名仓多个、正主未锚定未复核；MobileWorld（Tongyi-MAI/MobileWorld）10-23 后 11c（11-29 实测，末 push 11-25） | 🟢 机制结论不随小版本失效（MobileWorld 微增记档） | 无动作 |
-| Graph-Engineering 综述 (DEEP-JLU) | a2de779（09-08 融合） | 仓名已锚定 `DEEP-JLU/Awesome-Graph-Engineering`；a2de779...main compare 仍 404（疑历史重写），main 09-09 后 15c（11-29 复核持平，末 push 11-20） | 🟡 活跃微增（原始增量未知不猜数） | 精确增量留待下轮重锚基线 |
-| commerce-agents (anthropics) | 09-04 源码分析 | main 09-05 后 0 commits（11-29 复核；pushed_at 11-24 非 main） | 🟢 零增量 | 无动作 |
+| AgentENV (kvcache-ai) | 架构综述 | tag 顶 **v0.2.6**（12-02 复核持平） | 🟡 论文型，无本机依赖 | 观察线，不派卡 |
+| Dream-RSI / ModularRSI / Qwen-Planner / MobileWorld | 微信文+论文机制调研（10-23 证据矩阵） | Qwen-Planner（Tongyi-MAI/Qwen-Planner-Agent）零新增（末 push 09-26）；ModularRSI（IQuestLab/ModularRSI）末 push 10-19 零新增；Dream-RSI 同名仓多个、正主未锚定未复核；MobileWorld（Tongyi-MAI/MobileWorld）10-23 后 11c（12-02 复核持平，末 push 11-25） | 🟢 机制结论不随小版本失效（MobileWorld 微增记档） | 无动作 |
+| Graph-Engineering 综述 (DEEP-JLU) | a2de779（09-08 融合） | 仓名已锚定 `DEEP-JLU/Awesome-Graph-Engineering`；a2de779...main compare 仍 404（疑历史重写），main 09-09 后 15c（12-02 复核持平，末 push 11-20） | 🟡 活跃微增（原始增量未知不猜数） | 精确增量留待下轮重锚基线 |
+| commerce-agents (anthropics) | 09-04 源码分析 | main 09-05 后 0 commits（12-02 复核；pushed_at 11-24 非 main） | 🟢 零增量 | 无动作 |
 
 ### 3.4 支付协议域（4 条，aipay 系列 08-25）
 
 | 组件 | 基线 | 上游现况 | 判级 | 处置 |
 |------|------|----------|------|------|
-| x402 (x402-foundation) | e35bf884（11-22 delta 报告头） | npm @x402/core **2.32.0**/PyPI 2.29.0/Go v2.32.0（11-20 tag）；报告头后 main **61c**（11-29 实测，增量未读；报告头前窗口 31c 已由 11-22 delta 收口） | 🟡 delta 已完成 | STANDARDS-MATRIX 4 处刷新（含 auth-capture 第四 scheme 漏盘实缺口）；pay 域网关按需跟 |
-| A2A (a2aproject) | 同上 | 稳定 v1.0.1；tag 面仍 v1.1.0-rc（11-29 实测）；v1.0.1 累计 103c（机械套阈值会红——既有台账按稳定/RC 口径判黄，口径冲突留用户裁决） | 🟡 1.1 进 rc，稳定版仍 1.0.1 | pay 域按需；rc 破坏面未读，不提前升级 |
-| AP2 (google-agentic-commerce) | 同上 | v0.2.0，末 push 06-17（11-29 静默 165 天） | 🟢 RETIRED（11-29 复核未复活） | 调研档案保留，停上游跟进 |
-| ACP (agentic-commerce-protocol) | 同上 | 末 push 07-18（11-29 静默 134 天） | 🟢 RETIRED（11-29 复核未复活） | 同上 |
+| x402 (x402-foundation) | e35bf884（11-22 delta 报告头） | npm @x402/core **2.32.0**/PyPI 2.29.0（12-02 复核持平）；报告头后 main 61→**75c**（12-02 实测，增量未读） | 🟡 delta 已完成 → **12-02 记档🔴候选待裁决**（报告头后 75c 未读） | STANDARDS-MATRIX 4 处刷新（含 auth-capture 第四 scheme 漏盘实缺口）；pay 域网关按需跟 |
+| A2A (a2aproject) | 同上 | 稳定 v1.0.1；tag 面仍 v1.1.0-rc（12-02 实测）；v1.0.1 累计 103→**108c**（12-02 实测；按稳定/RC 口径判黄不变） | 🟡 1.1 进 rc，稳定版仍 1.0.1 | pay 域按需；rc 破坏面未读，不提前升级 |
+| AP2 (google-agentic-commerce) | 同上 | v0.2.0，末 push 06-17（12-02 静默 168 天） | 🟢 RETIRED（12-02 复核未复活） | 调研档案保留，停上游跟进 |
+| ACP (agentic-commerce-protocol) | 同上 | 末 push 07-18（12-02 静默 137 天） | 🟢 RETIRED（12-02 复核未复活） | 同上 |
 
 ### 3.5 知识工程/本体域（3 条）
 
 | 组件 | 基线 | 上游现况 | 判级 | 处置 |
 |------|------|----------|------|------|
-| FIBO (edmcouncil) | fibo-01..03 系列深读 | master_2026Q3...master 3c（11-29 复核持平） | 🟢 标准本体稳定 | 无动作 |
-| openagentontology (CWNApps) | v0.2.0 复刻报告（p1-2a） | **复活（11-23 实测）**：11-17 push 1c（纯文档 CLAUDE.md）；v0.2.0...main 8c（11-29 复核零新 push） | 🟢 退出 RETIRED 回复活观察 | 复活条款触发回观察名单；后续增量按新增量重判级 |
-| os-taxonomy | **main@32ac0219**（11-29 吸收卡 t_d4effed4 刷新；本机 5 个随附数据文件 sha256 与上游 manifest 逐条一致，编排侧独立验收） | 公开仓 **withmarbleapp/os-taxonomy**；fc060c46...main **215c**（11-29 实测，末 push 11-29）：微话题 1,590→1,845、前置依赖 3,221→3,895、家长摘要 183→177、课标 7→21 套、学科 8→12；新增教学研究层 1,842 条；退役 72 个数学话题 ID | 🟡 **delta 已完成、必吸收已落地**（卡 t_1febe051；基线报告在外置盘，worker 沙箱读不了，按卡内兜底条款改以台账行与本机数据面为基线） | 必吸收 7 项＝k12edu 技能 `os-taxonomy-navigator` 数据面刷新，已由卡 t_d4effed4 完成并通过编排侧独立验收（1,845 话题／3,895 条边／177 条摘要／1,842 条教学研究；新增 `research` 子命令；全边无环；k12edu 面 1212 个 md 文件里没有 `os-taxonomy:` 锚点，也没有裸话题 ID 引用，迁移核对为空集）；课标对照两个文件按「不随附」决策未带；教学研究是 agent 撰写、未经实证的提案，输出不得升格为「经验证教学法」 |
+| FIBO (edmcouncil) | fibo-01..03 系列深读 | master_2026Q3...master 3c（12-02 复核持平） | 🟢 标准本体稳定 | 无动作 |
+| openagentontology (CWNApps) | v0.2.0 复刻报告（p1-2a） | **复活（11-23 实测）**：11-17 push 1c（纯文档 CLAUDE.md）；v0.2.0...main 8c（12-02 复核零新 push） | 🟢 退出 RETIRED 回复活观察 | 复活条款触发回观察名单；后续增量按新增量重判级 |
+| os-taxonomy | **main@32ac0219**（11-29 吸收卡 t_d4effed4 刷新；本机 5 个随附数据文件 sha256 与上游 manifest 逐条一致，编排侧独立验收） | 公开仓 **withmarbleapp/os-taxonomy**；fc060c46...main 215→**220c**（12-02 实测）：微话题 1,590→1,845、前置依赖 3,221→3,895、家长摘要 183→177、课标 7→21 套、学科 8→12；新增教学研究层 1,842 条；退役 72 个数学话题 ID | 🟡 **delta 已完成、必吸收已落地**（卡 t_1febe051；基线报告在外置盘，worker 沙箱读不了，按卡内兜底条款改以台账行与本机数据面为基线） | 必吸收 7 项＝k12edu 技能 `os-taxonomy-navigator` 数据面刷新，已由卡 t_d4effed4 完成并通过编排侧独立验收（1,845 话题／3,895 条边／177 条摘要／1,842 条教学研究；新增 `research` 子命令；全边无环；k12edu 面 1212 个 md 文件里没有 `os-taxonomy:` 锚点，也没有裸话题 ID 引用，迁移核对为空集）；课标对照两个文件按「不随附」决策未带；教学研究是 agent 撰写、未经实证的提案，输出不得升格为「经验证教学法」 |
 
 ### 3.6 工具链域（5 条，本机部署组件）
 
 | 组件 | 基线 | 上游现况 | 判级 | 处置 |
 |------|------|----------|------|------|
-| ATT&CK（方法论坐标系） | v20.1（11-09 技能面已刷） | v20.1 仍最新（`mitre-attack/attack-stix-data` tag 顶 v20.1，11-29 复核；上游 CHANGELOG 已迁址 attack-data-model 站点） | 🟢 已落地 | 技能面已引 v20.1（差异见 §4.3） |
-| DeepInfer | 5537415（10-25 快照；11-29 delta 收口，报告 `~/.hermes/shared/research/deepinfer-delta-20261129/REPORT.md`，203 行；VERDICT.md 已落基线目录） | main +1c；**集成分支 nv-dev 29c**（SM120／Cake MegaMoE／NCCL 主题；末 push 11-19；§一.6 立规面） | 🟡 **delta 已完成**（卡 t_343d7f92；「调研未收口」欠账清偿） | 必吸收 5 项已于 11-29 晚补进归档技能副本 `deepseek-production-inference`（v1.1.0）。两个落点技能属 11-21 全队「技能清单收敛」治理的归档区，经 skill-recall 按需查阅，不恢复（恢复与否是治理裁决，不随本批做）。改前备份在 `~/.hermes/shared/research/20261026-deepseek-infer-recipe/backup-deepseek-production-inference-pre-20261129/` |
-| deepseek-recipe | 935817c（10-20 快照） | origin/main=935817c（identical，11-29 复核；仓名 `deepseek-ai/deepseek-recipe`） | 🟢 快照新鲜 | 同上 |
-| openclaw-sec-skills (Batman0506) | 概念引用 | 末 push 06-25（11-29 静默 157 天） | 🟢 RETIRED（11-29 复核未复活） | 档案保留 |
+| ATT&CK（方法论坐标系） | v20.1（11-09 技能面已刷） | v20.1 仍最新（`mitre-attack/attack-stix-data` tag 顶 v20.1，12-02 复核持平） | 🟢 已落地 | 技能面已引 v20.1（差异见 §4.3） |
+| DeepInfer | 5537415（10-25 快照；11-29 delta 收口，报告 `~/.hermes/shared/research/deepinfer-delta-20261129/REPORT.md`，203 行；VERDICT.md 已落基线目录） | main +1c；**集成分支 nv-dev 29c**（12-02 复核持平；末 push 11-19） | 🟡 **delta 已完成**（卡 t_343d7f92；「调研未收口」欠账清偿） | 必吸收 5 项已于 11-29 晚补进归档技能副本 `deepseek-production-inference`（v1.1.0）。两个落点技能属 11-21 全队「技能清单收敛」治理的归档区，经 skill-recall 按需查阅，不恢复（恢复与否是治理裁决，不随本批做）。改前备份在 `~/.hermes/shared/research/20261026-deepseek-infer-recipe/backup-deepseek-production-inference-pre-20261129/` |
+| deepseek-recipe | 935817c（10-20 快照） | origin/main=935817c（identical，12-02 复核；仓名 `deepseek-ai/deepseek-recipe`） | 🟢 快照新鲜 | 同上 |
+| openclaw-sec-skills (Batman0506) | 概念引用 | 末 push 06-25（12-02 静默 160 天） | 🟢 RETIRED（12-02 复核未复活） | 档案保留 |
 | Sonic Harness（蛙池） | 机制分析 S1-S12（10-22） | 无公开 repo（闭源产品） | 🟢 机制层已吸收 | 完结 |
 
 ## 四、已部署组件能力差异明细
@@ -156,6 +158,28 @@ breaking changes（已核对本机面）：`analyze_function` 默认 retained su
 本机核验（2026-11-23）：`rea --version`=6.10.1；新面 --help 实测在位（extract-uefi-firmware/inspect-maven-gradle-metadata/inspect-nuget-nupkg/inspect-android-* 族）；wrapper `GHIDRA 12.2＋JDK25` 绑定不变且恰好满足 6.10 的 Ghidra 前提（无需动作）。
 
 **对本仓影响判定**：本仓对 REA 为实时调用型消费、无持久化 Evidence 资产——Evidence rev2 的「重建义务」不适用；Node 前提未见变化（沿用 6.8 口径 v24.22.1 ✓）。无迁移动作。
+
+
+### 4.6 REA 6.10.1 → 7.0.0（2026-11-30 发布 major，12-02 本机升级）
+
+发布主题（官方 release notes，tag `rea-agents-7.0.0`，2026-11-30）：
+
+1. **大分析可分页**：REA 可返回紧凑答案并把完整 Evidence 留存供翻页（含失败调用的部分观测）。
+2. **启动减载**：聚焦 CLI 命令与 MCP 会话少加载；原生读取器用有界文件读；JavaScript 分析跨轮次复用索引。
+3. **新离线格式**：macOS 安装器、Debian 包、VS Code 扩展、OCI image layout、控制台 ROM、系统审计日志。
+4. **固件离线**：Apple Image4 与 Qualcomm MBN 读取、UBI 卷与 Android DTBO 提取、ARM M-profile 与 RISC-V 中断向量解码、ESP-IDF NVS 分区、EDK2 UEFI 变量存储。
+5. **Ghidra 嵌入式目标**：8051 裸镜像、ARM M-profile 显式加载地址、RISC-V `ilp32f` ELF、MIPS32 `o32` 缺表镜像。
+6. **Hex-Rays 官方 IDA MCP headless**（`"protocol":"hexrays"` 私库租约）＋Kuna 分析 x86-64 PE（`KUNA_SPECS`/`SLEIGHHOME` 源构建引擎）。
+7. **发布目录直比**：两个 release 目录直接比对变更成员，完整树得可复现内容摘要。
+8. **Ghidra 工程内签名/类型定义**＋长批反编译预取＋已确认的读取消可保留会话。
+9. **恢复自动化**：结构化目标错误、重试提示、可配置预算的精确调整控制。
+10. **Provider 偏好统一**：CLI 与 MCP 一处设置；doctor 可发现项目级注册并读取更多客户端原生配置。
+
+**⚠ BREAKING（3 条，均为 detail 选择器语义）**：①带 `detail` 选择器的工具省略时可能返回超过 32 KiB 投递预算的保留摘要，完整 Evidence 需 `detail:"complete"`（CLI `--detail complete`）或跟 `delivery.next` 翻页——覆盖原生盘点/trace/xrefs/NuGet/制品提取；受管 `type_names` 同时收窄成员引用与导出类型。②浏览器页面/执行捕获省略 detail 时返回保留摘要（翻页、传引用给 compare_web_captures、或要 complete）。③CLI 超预算结果无显式输出路径时会写完整 Evidence 进 REA 私有缓存（`--no-retain` 或 `REA_CLI_RETAINED_EVIDENCE_BYTES=0` 关闭）；超预算失败操作读 `details.partial_observation_delivery`。
+
+本机核验（2026-12-02）：`rea --version`=7.0.0；Node 前提不变（^22.23.4/^24.22.1/>=26.12.1，本机 v24.22.1 ✓）；wrapper（`~/lab/tools/rea-mcp-wrapper.sh`）GHIDRA 12.2＋JDK25 绑定不变——注意裸 shell 的会话环境带旧导出（GHIDRA_INSTALL_DIR=12.1.4、JAVA_HOME=jdk-17），`rea doctor` 裸跑会误报 unhealthy，经 wrapper 等价环境实测 ghidra provider available/12.2 healthy。升级后按 doctor remediation 刷新：`rea setup --skill-client {shared,claude_code,hermes,zcode} --skill --yes` 四份 reverse-engineer-anything 技能副本＋`rea setup --yes` 注册刷新（hermes orchestrator profile 与 zcode cli config 两处），复验 `rea doctor` **healthy: true**（余下 ida-registration not_configured 为存量未配置态，非本批回归）。升级时 3 个在途 `rea mcp` 进程（6:07PM 起）不受磁盘升级影响，新会话起走 7.0。
+
+**对本仓影响判定**：本仓对 REA 为实时调用型消费、无持久化 Evidence 资产——3 条 breaking 均不改接线（wrapper/profiles 不动），只改调用语义：需要完整结果的分析须显式 `detail:"complete"`，超预算结果默认留私有缓存面（合规视角属本机临时目录，不外发）。无迁移动作；6.10 的 Evidence rev2「重建义务」判定延续（§4.5）。
 
 ## 五、欠账与缺口登记
 
@@ -251,6 +275,34 @@ npm run catalog-check                                                       # OK
 ```
 
 ```bash
+# 2026-12-02 点名刷新（gh api/npm/PyPI/uv/本机 git 五通道；compare 一律 compare 接口取精确值）
+gh api repos/EKKOLearnAI/ekko-studio/releases/latest --jq '{tag_name,published_at}'   # v0.8.35 / 2026-12-02T12:19:30Z
+git -C upstream/hermes-studio rev-parse --short 'v0.8.35^{commit}'                     # 1692c0a1d；v0.8.35^{tree}=7083a05b（入库树对象标识相同）
+git -C upstream/hermes-studio diff --shortstat v0.8.32 v0.8.35                         # 164 files changed, 12931 insertions(+), 865 deletions(-)
+gh api repos/NousResearch/hermes-agent/releases/latest --jq '{tag_name,published_at}'  # v0.23.6 / 2026-12-02T05:35:59Z
+git -C upstream/hermes-agent rev-parse --short 'v0.23.6^{commit}'                      # a6d60eda2a；v0.23.6^{tree}=2ff79868（入库树对象标识相同）
+git -C upstream/hermes-agent diff --shortstat v0.23.5 v0.23.6                          # 4998 files changed, 165466 insertions(+), 103936 deletions(-)
+git -C upstream/zcode fetch origin && git -C upstream/zcode rev-parse --short origin/main   # a4b44451（4.0.0，持平）
+gh api repos/semantica-agi/semantica/compare/v0.7.0...main --jq .ahead_by              # 290（持平）
+gh api repos/ForeactLabs/OpenExecutive/releases/latest --jq .tag_name                  # v0.8.1（12-01）；v0.8.0...v0.8.1=81；v0.8.1...main=19
+gh api repos/mattpocock/skills/compare/v1.3.2...main --jq .ahead_by                    # 25（tag 顶仍 v1.3.2）
+gh api repos/earendil-works/pi/compare/v1.7.0...main --jq .ahead_by                    # 1034（11-29 记 28；tag 顶仍 v1.7.0）
+gh api repos/microsoft/SkillOpt/compare/v0.2.0...main --jq .ahead_by                   # 459
+gh api repos/ZHangZHengEric/Sage/compare/v2.2.0...main --jq .ahead_by                  # 95
+gh api repos/owl234/ARL-Next/compare/v1.5.2...main --jq .ahead_by                      # 4
+gh api repos/zylc369/OpenSecurity/compare/2.0...main --jq .ahead_by                    # 200（持平）
+gh api repos/withmarbleapp/os-taxonomy/compare/fc060c46...main --jq .ahead_by          # 220
+gh api repos/deepseek-ai/DeepInfer/compare/5537415...nv-dev --jq .ahead_by             # 29（持平）
+gh api repos/x402-foundation/x402/compare/e35bf884...main --jq .ahead_by               # 75
+gh api repos/a2aproject/A2A/compare/v1.0.1...main --jq .ahead_by                       # 108
+gh api repos/element-hq/element-web/compare/v1.12.36...develop --jq .ahead_by          # 144（stable v1.12.36 持平）
+gh api repos/AIPentest/CyberStrikeAI --jq .full_name                                    # 404（上游仓持续不可达）
+npm view rea-agents version                                                            # 7.0.0；本机 rea --version 同点（12-02 升级）
+npm view ruflo version; npm view @rpamis/comet version; npm view @openai/codex version  # 3.82.0 / 0.5.8 / 0.173.0（本机三件升级回读一致）
+npm view exa-mcp-server version                                                        # 3.5.1（持平）
+# 本机面：vendor/hermes-studio/packages/desktop/package.json=0.8.35（pristine）；vendor/zcode/package.json=4.0.0
+```
+```bash
 # 2026-11-29 点名刷新（gh api/npm/PyPI/本机 git 四通道；compare 一律 compare 接口取精确值）
 gh api repos/EKKOLearnAI/ekko-studio/releases/latest --jq '{tag_name,published_at}'   # v0.8.32 / 2026-11-26
 git -C upstream/hermes-studio rev-parse --short 'v0.8.32^{commit}'                     # f57b784f7；v0.8.32^{tree}=ce75cce3d（入库 vendor/hermes-studio 树对象标识相同）
@@ -303,6 +355,7 @@ npm view exa-mcp-server version                                                 
 
 ## 八、变更日志
 
+- 2026-12-02 点名刷新＋双底座换血批（§一.2 触发，用户令「更新台账中的所有清单组件到最新版，然后完成全功能回归测试，最后发版及发布」，spec `2026-12-02-tech-ledger-latest-compat.md`）：全表点名＋RETIRED 复活检查实测；**vendor 双基线同批升级 studio v0.8.35（1692c0a1d，16c/164f）＋hermes-agent v0.23.6（a6d60eda2a，2545c/4998f 本仓换血史上最大差量）**，入库树对象标识与上游 tag 树双一致；zcode 4.0.0 持平；agent 面重锚批 47 枚＋studio 面 37 枚（016/042 主会话手修两枚计入 studio 面），逐枚判型见 spec；本机 rea-agents 7.0.0 跨 major 升级（§4.6 盘点，3 breaking 均为 detail 语义）、ruflo 3.82.0、graphify 0.9.125、codex 0.173.0、comet 0.5.8、claude-mem 17.2.0、claude-code 2.1.334；新判🔴候选 4 条（pi-harness/OpenExecutive/Sage/x402）只记档未派卡（未获放行）；swarm-yuan R152 十行进位、技能进位 v2.105.0。
 - 2026-11-29 点名刷新批（§一.2 触发，用户令「更新台账中的组件版本到最新版」＋追加「依赖或调研的第三方组件或技能、工具的版本也同步更新」，spec `2026-11-29-tech-ledger-latest-compat.md`）：全表点名＋RETIRED 复活检查实测；**vendor 单基线升级 studio v0.8.32**（f57b784f7，4 补丁上下文重锚、0 退役、clean+inject 519/519 零失败幂等二连，入库树对象标识与上游 tag 树相同）；agent v0.23.5／zcode 4.0.0 持平；exa-mcp-server 3.4.3→3.5.1；驾驶舱随底座换血进 0.8.32-studio.1。有新稳定版的线：OpenExecutive 跨 minor 到 v0.8.0、pi-harness 到 v1.7.0、ARL-Next 到 v1.5.2、addyosmani 到 0.6.18、AgentENV 到 v0.2.6、element-web 到 v1.12.36。异常 1 条：CyberStrikeAI 上游仓不可达，跟进暂停。仓名勘误三条（REAP／lh-harness／deepseek-recipe）。swarm-yuan 运行时注册表同批 R151 刷新。同日裁决执行（用户答复「推送，要升级，要」）：升档候选 8 条已派 delta 调研卡（卡号见 §二 裁决执行批注），CyberStrikeAI 因上游不可达不派；本机六个落后工具升级到位（claude-mem 插件 16.0.0→17.0.2、openspec 2.2.0、codex-security 0.11.0 等）。同日收口批（规格 `2026-11-29-ledger-delta-closeout.md`）：第一批 5 张 delta 卡完成并通过四件核验（addyosmani／Sage／os-taxonomy／DeepInfer 四行改「delta 已完成」降 🟡，element-web 必吸收 0 项；DeepInfer「调研未收口」欠账清偿）；补派 OpenExecutive、pi-harness 两张；勘误三条（element-web 许可、外置盘对 worker 不可读、DeepInfer 落点归档）。第二批：ARL-Next、SkillOpt、OpenSecurity 三张完成并通过四件核验，三行改「delta 已完成」降 🟡；ARL-Next 引擎同步落仓内正本，SkillOpt 机制级三项入 RSI 改进计划第七节、密钥后缀脱敏补进 CLI 契约库，OpenSecurity 协议层零漂移写入行内；勘误两条（OpenSecurity 判级口径、SkillOpt 全自动标签）。OpenExecutive 完成（334 行）并落四项于仓内正本；五个技能的正本自宿主回灌；勘误一条（渐进放权判定）。pi-harness 完成（198 行，1659c）并落 3 项于仓内正本（两新文件＋kanban-crash-recovery 1.1.0）；_shared 索引同步并补登记 constraint-policy；邀请链接五件套派 k12edu 卡 t_1fd54a71。至全 10 张卡收口，L027 裁决计数 27/0/1/50/53（原文写 49，是订正时漏改，本次一并改正）。同日晚后续批（规格 `2026-11-29-arl-s3-deepinfer-landing.md`，吸收总账 L028）：ARL-Next 可选项 S3 落地（wih-secret-hunter 1.2.0）、DeepInfer 必吸收 5 项补进归档技能副本（不恢复）、决策分层规则提案递卡 t_24608696。
 - 2026-11-26 全面复盘与发版批（spec `2026-11-26-full-retro-design-revision-batch.md`、`2026-11-26-release-v1.0.21-overlay.md`）：vendor 三基线持平（studio v0.8.30／agent v0.23.4／zcode 4.0.0 @a4b44451）；Ycode 补丁 11→14（013 生产依赖安全刷新、014 开发依赖安全刷新、015 独立服务端接入预装文档工具——合并期让号，全量重放后补选项类型声明）；补丁在册 518（patches 504＋zcode 14，v1.0.20 时为 510）；净基线全量重放 518/518 零失败；驾驶舱 0.8.30-studio.3、整体源码包 1.0.21-overlay。
 - 2026-11-25 sia 转 RETIRED（挂账 N35-4 与 N33-4 的到点复核）：实测 pushed_at=2026-08-26T17:02:30Z、零新 push，静默 90 天达线；§3.2 该行改 RETIRED，判级汇总的 RETIRED 计数 4→5（🟢 总数 28 不变，退役线仍计在 🟢）；档案保留，停上游跟进。

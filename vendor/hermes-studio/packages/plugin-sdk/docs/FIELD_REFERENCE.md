@@ -159,17 +159,20 @@ secret=true 从前端配置移除；前端未提交该字段时保存旧密钥�
 | 结构 | 字段与约束 |
 | --- | --- |
 | AgentDefinition | id（局部标识符）、name/vendor（非空，最多 160）、agentApiVersion:1、getStatus、management、modes、features、runtime 必填；description/icon 可选字符串 |
-| management | settings/checkUpdate/upgrade/remove/supportsAutoUpdate 均可选；upgrade 要求 checkUpdate，supportsAutoUpdate 要求两者；无支持函数默认 false |
+| management | settings/checkUpdate/upgrade/remove/supportsAutoUpdate/getAccount/getQuota/login 均可选；upgrade 要求 checkUpdate，supportsAutoUpdate 要求两者；login 若提供则 start 与 poll 必填；无支持函数默认 false。旧宿主忽略新增可选字段 |
+| management.getAccount | 返回 `{ signedIn:boolean, label?, plan?, expired?, canLogin?, loginMode?:'oauth'\|'device'\|'cli'\|'terminal', terminalCommand?, terminalHint?, source?, checkedAt? }`；严禁返回原始凭证。提供 `loginMode:'terminal'` 时由宿主终端抽屉执行 `terminalCommand` 并在关闭后自动刷新 |
+| management.getQuota | 接收 `{ ...ctx, refresh:boolean }`，返回 `{ windows:{ id, label, usedPercent(0-100), resetsAt?, displayText? }[], balanceText?, plan?, asOf?, checkedAt?, error? }`；用于 Agent 卡片紧凑用量入口与详情弹窗 可选 dashboardUrl 打开供应商用量页；terminalCommand 和 terminalHint 供超级管理员在内嵌终端主动查看原生用量。 |
+| management.login | `{ start, poll, submitInput?, cancel? }`；返回 `{ id, mode, state:'waiting'\|'done'\|'failed'\|'canceled', url?, code?, pasteCallback?, instructions?, user?, plan?, error? }`；`url` 若存在须为合法 HTTP(S) 链接 |
 | management.installGuideUrl | 可选的 HTTP(S) 文档地址，最多 2048 字符，禁止 URL 内嵌账号或密码。外部引擎缺失时 getStatus 返回 installed:false、source:'not-installed'，宿主在 Agent 卡片显示安装指引 |
 | modes | global/scoped 至少一个；global.listModels 必需；scoped.protocols 是非空数组，只能含 chat_completions/codex_responses/anthropic_messages |
-| features | surfaces 非空数组，只能含 chat/group-chat/workflow/api；streaming/resume 为必填 boolean；图片文件不是开关 |
+| features | surfaces 非空数组，只能含 chat/group-chat/workflow/api；streaming/resume 为必填 boolean；permissionModes? 可选非空数组，元素只能含 full_access/ask（缺省按 ['full_access','ask'] 处理）；图片文件不是开关 |
 | runtime.createSession | 返回含 run、dispose 的实例；resume=true 时 checkpoint 必需；同实例串行运行 |
 | AgentRunInput | input:AgentContent[] 本轮输入；history:AgentMessage[] 不含本轮；instructions:{kind,text}[]，kind=system/role/task/workspace；options 为引擎自定义 JSON 对象，当前宿主通常传 {} |
 | AgentMessage | role=system/user/assistant/tool，content 为内容块数组；toolCallId? 是工具关联 ID，不是新运行 ID |
 | AgentContent | text 分支必填 type:'text'/text:string；image/file 分支必填 type/assetId/name/mediaType 字符串且后三项非空。附件凭 assetId 经宿主授权，不传任意本地路径作为附件 |
 | scoped model | provider/model/apiMode/baseUrl/token 必填字符串；apiMode 取 scoped.protocols 支持值；reasoningEffort? 字符串；contextWindow/outputLimit 为必填 number 或 null（未知），表示 token 容量；token 是短期宿主代理凭证 |
 | global model | model?/reasoningEffort? 字符串，缺省使用插件原生默认；不注入 scoped 凭证 |
-| approve 输入 | operationId/title/details 为必填字符串，input? 为 JSON；返回 outcome=approved/denied/cancelled/timeout，只有 approved 允许继续操作 |
+| approve 输入 | `operationId`、`title`、`details` 为必填字符串。`input` 可传结构化 JSON，`scopeKey` 可传最长 256 字符的完整操作摘要。单聊可按该摘要复用会话授权。返回 `outcome` 为 `approved`、`denied`、`cancelled` 或 `timeout`，只有 `approved` 允许继续。完全授权模式直接返回 `approved`。 |
 | clarify 输入 | question 必填字符串，choices? 字符串数组；返回 answered+text，或 dismissed/cancelled/timeout，不以超时当默认答案 |
 | AgentStatus | installed:boolean、version:string 必填；未安装可用空 version；source/path/error? 必须为字符串，表示安装来源、本地路径和诊断。缺省不是 null |
 | AgentSettingsTarget | viewId:string 必填，本插件 agent-settings 视图；query? 为字符串键值对象，不得用作权限身份 |
@@ -180,6 +183,8 @@ secret=true 从前端配置移除；前端未提交该字段时保存旧密钥�
 | AgentRunResult | content:AgentContent[]、finishReason:stop/length/tool_limit 必填；usage?/checkpoint? 可选；content 是完整最终回复，不仅是最后一段增量 |
 | usage | inputTokens/outputTokens 必填，可为 null 或非负安全整数；cacheReadTokens? 同规则；costUsd? null 或非负有限数，单位美元；isEstimated:boolean 必填。未知数量用 null，不编造 0 |
 | AgentCheckpoint | schemaVersion 必填正安全整数；data 必填 JSON（允许 null），不允许缺失；插件负责格式迁移。resume=false 时也可回传，但宿主不注入恢复状态 |
+
+Studio 后端按插件 Agent、用户和配置档缓存账号与用量五分钟。桌面端和 App 同时打开或刷新时会共用结果，过期后的下一次读取才会调用钩子。Studio 登录完成或关闭登录终端时会重新检查。
 
 宿主拥有的上述返回对象拒绝未声明字段；开放业务 JSON（options、data、工具 result 等）则按其业务契约校验。
 模型目录 ready 表示已取得可选目录，empty 表示目录为空，not_installed 表示原生引擎未安装，

@@ -1,8 +1,8 @@
-diff --git a/tools/approval.py b/tools/approval.py
-index 1e3dccbbae..c6e1549341 100644
---- a/tools/approval.py
-+++ b/tools/approval.py
-@@ -1163,6 +1163,27 @@ def check_all_command_guards(command: str, env_type: str,
+diff --git a/approval/gate.py b/approval/gate.py
+index 33239515..91b55132 100644
+--- a/approval/gate.py
++++ b/approval/gate.py
+@@ -1467,6 +1467,27 @@ def check_all_command_guards(command: str, env_type: str,
          for ctx in _unattended_contexts():
              result = _unattended_deny(command, ctx)
              if result is not None:

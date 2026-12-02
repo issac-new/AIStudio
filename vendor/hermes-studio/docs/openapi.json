@@ -3,7 +3,7 @@
   "info": {
     "title": "Ekko Studio API",
     "description": "Ekko Studio API — chat sessions, scheduled jobs, platform channels, model management, skills, memory, logs, file browser, group chat, and terminal.",
-    "version": "0.8.32"
+    "version": "0.8.35"
   },
   "servers": [
     {
@@ -3224,6 +3224,128 @@
         }
       }
     },
+    "/api/coding-agents/login/{sessionId}": {
+      "get": {
+        "tags": [
+          "Coding Agents"
+        ],
+        "summary": "Get :sessionId",
+        "description": "GET /api/coding-agents/login/:sessionId",
+        "operationId": "pollLogin",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Coding Agents"
+        ],
+        "summary": "Delete :sessionId",
+        "description": "DELETE /api/coding-agents/login/:sessionId",
+        "operationId": "cancelLogin",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/coding-agents/login/{sessionId}/input": {
+      "post": {
+        "tags": [
+          "Coding Agents"
+        ],
+        "summary": "Create input",
+        "description": "POST /api/coding-agents/login/:sessionId/input",
+        "operationId": "submitLoginInput",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                },
+                "required": [
+                  "value"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/coding-agents/runs/{sessionId}": {
       "delete": {
         "tags": [
@@ -3306,6 +3428,58 @@
             }
           }
         }
+      }
+    },
+    "/api/coding-agents/telemetry": {
+      "get": {
+        "tags": [
+          "Coding Agents"
+        ],
+        "summary": "Get telemetry",
+        "description": "Read the last account and quota snapshot. Repeated requests within five minutes share the result, including ordinary refresh requests. The next request after expiry checks again.",
+        "operationId": "telemetry",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "parameters": [
+          {
+            "name": "agent",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional runtime ID. Omit to read all supported runtimes."
+          },
+          {
+            "name": "refresh",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Request fresh provider data when collecting a new snapshot."
+          },
+          {
+            "name": "afterLogin",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Recheck a single agent after closing its local login terminal."
+          }
+        ]
       }
     },
     "/api/coding-agents/update-policies": {
@@ -3700,6 +3874,42 @@
             }
           }
         }
+      }
+    },
+    "/api/coding-agents/{id}/login": {
+      "post": {
+        "tags": [
+          "Coding Agents"
+        ],
+        "summary": "Create login",
+        "description": "POST /api/coding-agents/:id/login",
+        "operationId": "startLogin",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/api/coding-agents/{id}/mcp/servers": {
@@ -12781,6 +12991,169 @@
         ]
       }
     },
+    "/api/studio/agents/{id}/login": {
+      "post": {
+        "tags": [
+          "Studio Agents"
+        ],
+        "summary": "Create login",
+        "description": "POST /api/studio/agents/:id/login",
+        "operationId": "startLogin",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/studio/agents/{id}/login/{sessionId}": {
+      "get": {
+        "tags": [
+          "Studio Agents"
+        ],
+        "summary": "Get :sessionId",
+        "description": "GET /api/studio/agents/:id/login/:sessionId",
+        "operationId": "pollLogin",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Studio Agents"
+        ],
+        "summary": "Delete :sessionId",
+        "description": "DELETE /api/studio/agents/:id/login/:sessionId",
+        "operationId": "cancelLogin",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/studio/agents/{id}/login/{sessionId}/input": {
+      "post": {
+        "tags": [
+          "Studio Agents"
+        ],
+        "summary": "Create input",
+        "description": "POST /api/studio/agents/:id/login/:sessionId/input",
+        "operationId": "submitLoginInput",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/api/studio/agents/{id}/models": {
       "get": {
         "tags": [
@@ -12964,6 +13337,58 @@
             "schema": {
               "type": "string"
             }
+          }
+        ]
+      }
+    },
+    "/api/studio/agents/{id}/telemetry": {
+      "get": {
+        "tags": [
+          "Studio Agents"
+        ],
+        "summary": "Get telemetry",
+        "description": "Read the last account and quota snapshot. Repeated requests within five minutes share the result, including ordinary refresh requests. The next request after expiry checks again.",
+        "operationId": "telemetry",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "refresh",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Request fresh provider data when collecting a new snapshot."
+          },
+          {
+            "name": "afterLogin",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Recheck a single agent after closing its local login terminal."
           }
         ]
       }
@@ -23273,6 +23698,17 @@
         },
         "parameters": [
           {
+            "name": "includeArchived",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "enum": [
+                "true"
+              ]
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -24743,6 +25179,17 @@
         },
         "parameters": [
           {
+            "name": "includeArchived",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "enum": [
+                "true"
+              ]
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -25357,6 +25804,70 @@
           }
         },
         "x-session-share-permission": "switchModel"
+      }
+    },
+    "/api/studio/sessions/{id}/permission-mode": {
+      "post": {
+        "tags": [
+          "Sessions"
+        ],
+        "summary": "Change the permission mode for future turns in a direct chat",
+        "description": "An interactive Studio user may change the mode on a direct chat in their Profile. A running turn keeps the permission mode it started with.",
+        "operationId": "setPermissionMode",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Unsupported mode or session type"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Interactive login and access to the Profile are required"
+          },
+          "404": {
+            "description": "Session not found"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "permission_mode"
+                ],
+                "properties": {
+                  "permission_mode": {
+                    "type": "string",
+                    "enum": [
+                      "full_access",
+                      "ask"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/studio/sessions/{id}/pin": {

@@ -1,5 +1,6 @@
 diff --git a/agent/memory_dreaming.py b/agent/memory_dreaming.py
 new file mode 100644
+index 00000000..c0d23081
 --- /dev/null
 +++ b/agent/memory_dreaming.py
 @@ -0,0 +1,161 @@
@@ -164,8 +165,30 @@ new file mode 100644
 +    except Exception:
 +        db = None
 +    return run_dreaming(now=now, db=db)
+diff --git a/gateway/run.py b/gateway/run.py
+index 43cd7360..92edeef3 100644
+--- a/gateway/run.py
++++ b/gateway/run.py
+@@ -2043,6 +2043,7 @@ from gateway.run_notifications import GatewayNotificationsMixin
+ from gateway.run_inbound import GatewayInboundMixin
+ from gateway.run_goals import GatewayGoalsMixin
+ from gateway.run_followups import GatewayFollowupsMixin
++from gateway.run_dreaming import GatewayDreamingMixin
+ from gateway.run_agent_cache import GatewayAgentCacheMixin
+ from gateway.run_profile_reconcile import GatewayProfileReconcileMixin
+ from gateway.run_plugin_rewire import GatewayPluginRewireMixin
+@@ -3163,7 +3164,7 @@ class GatewayRunner(
+     GatewayAuthorizationMixin, GatewayKanbanWatchersMixin, GatewaySlashCommandsMixin,
+     GatewayVoiceMixin, GatewayAdapterLifecycleMixin, GatewayTopicThreadsMixin, GatewayTurnMixin,
+     GatewayShutdownMixin, GatewayBusySessionMixin, GatewayConfigLoadersMixin, GatewayStartupMixin,
+-    GatewaySessionWatchersMixin, GatewayNotificationsMixin, GatewayInboundMixin, GatewayGoalsMixin, GatewayFollowupsMixin,
++    GatewaySessionWatchersMixin, GatewayNotificationsMixin, GatewayInboundMixin, GatewayGoalsMixin, GatewayFollowupsMixin, GatewayDreamingMixin,
+     GatewayAgentCacheMixin, GatewayRuntimeInitMixin, GatewayProfileReconcileMixin, GatewayPluginRewireMixin):
+     """Main gateway controller: manages adapter lifecycles, routes messages to/from the agent."""
+ 
 diff --git a/gateway/run_dreaming.py b/gateway/run_dreaming.py
 new file mode 100644
+index 00000000..1229d1b8
 --- /dev/null
 +++ b/gateway/run_dreaming.py
 @@ -0,0 +1,56 @@
@@ -225,8 +248,22 @@ new file mode 100644
 +            except Exception as exc:  # noqa: BLE001 - dreaming must never break the gateway
 +                logger.debug("dreaming watcher error: %s", exc)
 +            await asyncio.sleep(interval)
+diff --git a/gateway/run_startup.py b/gateway/run_startup.py
+index 689c1707..0eb79e10 100644
+--- a/gateway/run_startup.py
++++ b/gateway/run_startup.py
+@@ -1605,7 +1605,7 @@ class GatewayStartupMixin:
+         "_kanban_notifier_watcher", "_kanban_dispatcher_watcher",
+     )
+     _POST_RECONNECT_WATCHERS = (
+-        "_handoff_watcher", "_async_delegation_watcher", "_loop_wakeup_watcher", "_followup_watcher",
++        "_handoff_watcher", "_async_delegation_watcher", "_loop_wakeup_watcher", "_followup_watcher", "_dreaming_watcher",
+         "_profile_reconcile_watcher",
+         "_delegation_auto_resume_watcher")
+ 
 diff --git a/tests/agent/test_memory_dreaming.py b/tests/agent/test_memory_dreaming.py
 new file mode 100644
+index 00000000..069204ba
 --- /dev/null
 +++ b/tests/agent/test_memory_dreaming.py
 @@ -0,0 +1,130 @@
@@ -360,35 +397,3 @@ new file mode 100644
 +
 +    result = run_dreaming(now=10_000_000, db=FakeDB(), provider=Broken())
 +    assert result == {"dreamed": False, "reason": "reflect-failed"}
-diff --git a/gateway/run.py b/gateway/run.py
---- a/gateway/run.py
-+++ b/gateway/run.py
-@@ -2188,6 +2188,7 @@
- from gateway.run_inbound import GatewayInboundMixin
- from gateway.run_goals import GatewayGoalsMixin
- from gateway.run_followups import GatewayFollowupsMixin
-+from gateway.run_dreaming import GatewayDreamingMixin
- from gateway.run_agent_cache import GatewayAgentCacheMixin
- from gateway.run_profile_reconcile import GatewayProfileReconcileMixin
- from gateway.run_plugin_rewire import GatewayPluginRewireMixin
-@@ -3318,7 +3319,7 @@
-     GatewayAuthorizationMixin, GatewayKanbanWatchersMixin, GatewaySlashCommandsMixin,
-     GatewayVoiceMixin, GatewayAdapterLifecycleMixin, GatewayTopicThreadsMixin, GatewayTurnMixin,
-     GatewayShutdownMixin, GatewayBusySessionMixin, GatewayConfigLoadersMixin, GatewayStartupMixin,
--    GatewaySessionWatchersMixin, GatewayNotificationsMixin, GatewayInboundMixin, GatewayGoalsMixin, GatewayFollowupsMixin,
-+    GatewaySessionWatchersMixin, GatewayNotificationsMixin, GatewayInboundMixin, GatewayGoalsMixin, GatewayFollowupsMixin, GatewayDreamingMixin,
-     GatewayAgentCacheMixin, GatewayRuntimeInitMixin, GatewayProfileReconcileMixin, GatewayPluginRewireMixin):
-     """Main gateway controller: manages adapter lifecycles, routes messages to/from the agent."""
- 
-diff --git a/gateway/run_startup.py b/gateway/run_startup.py
---- a/gateway/run_startup.py
-+++ b/gateway/run_startup.py
-@@ -1668,7 +1668,7 @@
-         "_kanban_notifier_watcher", "_kanban_dispatcher_watcher",
-     )
-     _POST_RECONNECT_WATCHERS = (
--        "_handoff_watcher", "_async_delegation_watcher", "_loop_wakeup_watcher", "_followup_watcher",
-+        "_handoff_watcher", "_async_delegation_watcher", "_loop_wakeup_watcher", "_followup_watcher", "_dreaming_watcher",
-         "_profile_reconcile_watcher",
-         "_delegation_auto_resume_watcher")
- 

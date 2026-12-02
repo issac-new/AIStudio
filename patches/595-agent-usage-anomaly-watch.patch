@@ -1,10 +1,10 @@
 diff --git a/agent/conversation_loop.py b/agent/conversation_loop.py
-index f0155c7ad2..805a7081c2 100644
+index 48d00e0a..baf4193b 100644
 --- a/agent/conversation_loop.py
 +++ b/agent/conversation_loop.py
-@@ -1721,6 +1721,54 @@ def _run_conversation_turn(
+@@ -1816,6 +1816,53 @@ def _run_conversation_turn(
+         result.update(error=_COMPRESSION_TIMEOUT_FINAL_RESPONSE, partial=True, compression_exhausted=True)
      return result
- 
  
 +def _profile_usage_watch(agent) -> None:
 +    """Usage anomaly watch: statistics surface + warnings only — never blocks a turn
@@ -53,11 +53,10 @@ index f0155c7ad2..805a7081c2 100644
 +    except Exception:
 +        return
 +
-+
+ 
  def run_conversation(
      agent,
-     user_message: Any,
-@@ -1751,6 +1799,11 @@ def run_conversation(
+@@ -1850,6 +1897,11 @@ def run_conversation(
  
      # Steer / redirect / interrupt set this mid-turn; the result reports whether the turn ran untouched.
      agent._turn_user_intervened = False
@@ -66,6 +65,6 @@ index f0155c7ad2..805a7081c2 100644
 +    # 预警到 state/usage-anomalies.jsonl 并 logger.warning（同档幂等只记一次）。
 +    # 无参考线文件=不作任何判定——累计用量统计由 state DB（usage_totals）原生承载。
 +    _profile_usage_watch(agent)
+     turn_tool_tally.reset(agent)
      # Images attached natively to this user turn stay visible to vision_analyze for the turn, so
      # it does not embed the same pixels a second time into the same request (#76411).
-     with native_turn_images(user_message):

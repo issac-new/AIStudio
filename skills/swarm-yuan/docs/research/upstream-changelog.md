@@ -348,3 +348,5 @@ npm/PyPI/GitHub/release notes 多通道实核（2026-11-19~20 采集），**12 �
 - 零移动 6 行：GitNexus 1.6.12（license-risk）／superpowers v7.0.2／ECC v2.2.3／dsh dsh-v0.2.2-rc.5／pua v3.5.1／mattpocock 1.3.2（v1.3.2 后 main 19 提交，按 tag 纪律不刷镜像）；codegraph 未接线，上游 tag v1.6.5 记档。
 - 吸收：必吸收 0；gstack 的「读截断输出的命令一律失败」「第二模型审查报告中止原因」与本仓 `not run` 不计为通过、折叠不等于删除同构，不吸收；可选 3 项挂触发条件（见 R151 研究档）。
 - 宿主克隆面（仓外不入库）：claude-code v2.1.332／codex rust-v0.172.0／dsh-context v0.88.0／element-web v1.12.36／kimi-code 2.8.1／multica v0.13.0 六棵切到最新稳定 tag。宿主面：codex 0.170.0→0.172.0 本机升级回读绿（升级前确认无在途进程）；用户同日裁决后其余本机安装面一并升级——openspec 2.2.0、comet 0.5.7、codex-security 0.11.0、ruflo 3.80.12、graphify 0.9.123、claude-mem 插件 17.0.2（此前登记 16.0.0 但安装目录缺失）。
+
+# 2026-12-02 R152 复扫：npm/PyPI 九通道实核（npm view / PyPI json / GitHub tag），七行升基线且 npm=GitHub 同版——claude-mem 17.2.0/gsd-core 1.24.0/graphify 0.9.125（镜像索引滞后经官方源）/claude-code-host 2.1.334/codex-host 0.173.0/comet 0.5.8/ocr 1.14.7；gitnexus 1.6.12 零移动维持；openspec 2.2.0 与 codex-security 0.11.0 持平（探针 drift 为格式假象）；gstack v1.106.1.0（src-pins 随 tag 78af2aa2）；ruflo 3.82.0/impeccable cli-v4.13.0 为非离线清单行随 runtimes.tsv 进位。

@@ -1,8 +1,7 @@
 diff --git a/packages/server/src/modules/coding-agents/services/zcode/chat-turn.ts b/packages/server/src/modules/coding-agents/services/zcode/chat-turn.ts
-index 9e20565..cbda77d 100644
 --- a/packages/server/src/modules/coding-agents/services/zcode/chat-turn.ts
 +++ b/packages/server/src/modules/coding-agents/services/zcode/chat-turn.ts
-@@ -5,6 +5,10 @@ import { startNativeTurnProcess } from '../runtime/native-turn-process'
+@@ -6,12 +6,19 @@ import { startZcodeApprovalTurn } from './approval-turn'
  import { applyZcodeEvent } from './event-adapter'
  import type { CodingAgentImageInput } from '../../protocol/types'
  import { prepareZcodePrompt } from './prompt'
@@ -13,12 +12,12 @@ index 9e20565..cbda77d 100644
  
  // Read the prompt before executing the CJS entrypoint as Node's main module.
  // Windows command lines cannot carry arbitrary multiline/long chat content.
-@@ -12,6 +16,8 @@ const WINDOWS_PROMPT_BRIDGE = "let input='';process.stdin.setEncoding('utf8');pr
+ const WINDOWS_PROMPT_BRIDGE = "let input='';process.stdin.setEncoding('utf8');process.stdin.on('data',chunk=>input+=chunk);process.stdin.on('end',()=>{process.argv=[process.execPath,...JSON.parse(input)];require('node:module').runMain()})"
  
  export function startZcodeChatTurn(definition: { name: string }, run: ManagedCodingAgentRun, input: string, systemPrompt: string, host: NativeTurnHost, images: CodingAgentImageInput[] = []) {
-   const bridge = process.platform === 'win32' && run.launch.command === process.execPath && /\.cjs$/i.test(run.launch.args[0] || '')
-+  // overlay[cua-gate]：闸门 env 合并进本次 spawn（不改 launch 持久面，per-turn 生效）
++  // overlay[cua-gate]：闸门 env 合并进本次 spawn（不改 launch 持久面，per-turn 生效）；
++  // 置于上游 v0.8.35 ask 档早退分支之前，两条 spawn 路径都过闸。
 +  run.launch.env = { ...run.launch.env, ...cuaEnvForSession(run.launch.sessionId) }
-   const baseArgs = [...run.launch.args, '--output-format', 'stream-json', '--mode', run.launch.approvalRequired ? 'plan' : 'yolo',
-     ...(run.nativeResumeReady && run.launch.agentNativeSessionId ? ['--resume', run.launch.agentNativeSessionId] : []),
-     ...images.flatMap(image => ['--attach', image.path])]
+   if (run.launch.permissionMode === 'ask') {
+     const nativeSessionId = run.nativeResumeReady ? run.launch.agentNativeSessionId : undefined
+     const { child, text, session, finish } = startNativeTurnProcess(run, input, systemPrompt, host, {

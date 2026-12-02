@@ -1,7 +1,8 @@
 diff --git a/tools/followup_tool.py b/tools/followup_tool.py
+index a6ba2c00..5da96a80 100644
 --- a/tools/followup_tool.py
 +++ b/tools/followup_tool.py
-@@ -19,8 +19,8 @@
+@@ -19,8 +19,8 @@ from tools.registry import registry, tool_error
  FOLLOWUP_SCHEMA = {
      "name": "followup_manage",
      "description": (

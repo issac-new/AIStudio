@@ -1,19 +1,22 @@
 diff --git a/agent/context_compressor.py b/agent/context_compressor.py
-index 50060901cd..72f486a813 100644
+index 38330f78..fbb116de 100644
 --- a/agent/context_compressor.py
 +++ b/agent/context_compressor.py
-@@ -3289,9 +3289,38 @@ class ContextCompressor(
-         hard_share = int(input_window * TAIL_MAX_CONTEXT_FRACTION)
-         return pending if sum(_estimate_msg_budget_tokens(messages[i]) for i in pending) <= hard_share else range(0)
+@@ -3081,9 +3081,42 @@ class ContextCompressor(
+             ceiling = min(ceiling, int(ctx * TAIL_MAX_CONTEXT_FRACTION))
+         return max(ceiling, token_budget)
  
 +    def _demote_size_ordered(
 +        self, result: list[dict[str, Any]], boundary: int,
 +        call_id_to_tool: dict[str, tuple[str, str]], min_prune_chars: int,
 +        protected_skills: Optional[set[str]], shed_target_chars: Optional[int],
++        unread: range = range(0),
 +    ) -> int:
 +        """Demote eligible old tool results largest-first; early-stop once the char
 +        reduction meets ``shed_target_chars`` (None = demote all eligible). Size order
-+        only matters for the early-stop path — full demotion is order-invariant."""
++        only matters for the early-stop path — full demotion is order-invariant.
++        ``unread`` rows (the pending round the model has not answered yet) take the
++        excerpt-preserving ``_demote_unread_at`` instead of the plain stub (#137105)."""
 +        def _content_len(i: int) -> int:
 +            c = result[i].get("content", "")
 +            return len(c) if isinstance(c, str) else _content_length_for_budget(c)
@@ -29,7 +32,8 @@ index 50060901cd..72f486a813 100644
 +            if shed_target_chars is not None and reclaimed >= shed_target_chars:
 +                break
 +            before = _content_len(i)
-+            if self._demote_tool_result_at(result, i, call_id_to_tool, min_prune_chars, protected_skills):
++            if (self._demote_unread_at if i in unread else self._demote_tool_result_at)(
++                    result, i, call_id_to_tool, min_prune_chars, protected_skills):
 +                demoted += 1
 +                reclaimed += max(0, before - _content_len(i))
 +        return demoted
@@ -41,23 +45,25 @@ index 50060901cd..72f486a813 100644
      ) -> tuple[list[dict[str, Any]], int]:
          """Project old tool-result bodies to bounded summaries without rewriting tool-call arguments.
          Returns ``(messages, count)``; token budget (when given) takes priority over the
-@@ -3315,9 +3344,8 @@ class ContextCompressor(
-         # Pass 2: summarize old tool results. Tool-call arguments are canonical execution
-         # records and are never rewritten; summary input is bounded separately by
-         # _render_tool_call_for_summary().
+@@ -3109,10 +3142,9 @@ class ContextCompressor(
+         # _render_tool_call_for_summary(). An unread round too big to spare can straddle the boundary: its
+         # rows before it keep the same head/tail excerpt the pressure pass gives the rest (#137105).
+         unread = _pending_tool_round(result)
 -        pruned += sum(
--            self._demote_tool_result_at(result, i, call_id_to_tool, min_prune_chars, protected_skills)
+-            (self._demote_unread_at if i in unread else self._demote_tool_result_at)(
+-                result, i, call_id_to_tool, min_prune_chars, protected_skills)
 -            for i in range(max(0, prune_boundary))
 +        pruned += self._demote_size_ordered(
 +            result, max(0, prune_boundary), call_id_to_tool, min_prune_chars, protected_skills, shed_target_chars,
++            unread,
          )
          # Pass 3: retire image payloads inside the protected tail; re-sent embeds otherwise make
          # compression look ineffective and trip anti-thrash. Newest frames stay live.
 diff --git a/agent/context_compressor_prune.py b/agent/context_compressor_prune.py
-index 38cc53b53a..cb93501372 100644
+index f177d5f7..a1f9e706 100644
 --- a/agent/context_compressor_prune.py
 +++ b/agent/context_compressor_prune.py
-@@ -160,8 +160,12 @@ class ProactivePruneMixin:
+@@ -211,8 +211,12 @@ class ProactivePruneMixin:
          if 0 < boundary < len(messages) and messages[boundary].get("role") == "tool":
              boundary = self._align_boundary_backward(messages, boundary)
          protect_tail = len(messages) - boundary
@@ -72,7 +78,7 @@ index 38cc53b53a..cb93501372 100644
          if kept is None:
 diff --git a/tests/agent/test_shed_size_order.py b/tests/agent/test_shed_size_order.py
 new file mode 100644
-index 0000000000..1d2849c054
+index 00000000..1d2849c0
 --- /dev/null
 +++ b/tests/agent/test_shed_size_order.py
 @@ -0,0 +1,74 @@

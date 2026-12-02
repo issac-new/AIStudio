@@ -1,11 +1,11 @@
 diff --git a/gateway/run_busy.py b/gateway/run_busy.py
+index e51aadc2..b4171e76 100644
 --- a/gateway/run_busy.py
 +++ b/gateway/run_busy.py
-@@ -341,6 +341,29 @@
-     CAPACITY_RETRY_POLL_SEC = 2.0
+@@ -399,6 +399,29 @@ class GatewayBusySessionMixin:
      CAPACITY_RETRY_MAX_AGE_SEC = 20 * 60.0
      CAPACITY_RETRY_MAX_PENDING = 64
-+
+ 
 +    _CAPACITY_SIDECAR_MIN_INTERVAL_S = 2.0
 +
 +    def _write_capacity_sidecar(self) -> None:
@@ -28,10 +28,11 @@ diff --git a/gateway/run_busy.py b/gateway/run_busy.py
 +                            "cap": self.CAPACITY_RETRY_MAX_PENDING}), encoding="utf-8")
 +        except Exception:
 +            pass
- 
++
      def _queue_capacity_retry(self, event: MessageEvent, source: SessionSource, session_key: str) -> bool:
          """Hold *event* for a silent retry when a session slot frees; False when the
-@@ -374,6 +397,7 @@
+         bounded queue is full (then the event is dropped WITH a log line, not silently)."""
+@@ -431,6 +454,7 @@ class GatewayBusySessionMixin:
              for k in [k for k, v in since_map.items() if now - v > self.CAPACITY_RETRY_MAX_AGE_SEC]:
                  since_map.pop(k, None)
          pending.append((first_seen if first_seen is not None else now, event, source, session_key, not_before))
@@ -39,7 +40,7 @@ diff --git a/gateway/run_busy.py b/gateway/run_busy.py
          pump = getattr(self, "_capacity_retry_task", None)
          if pump is None or pump.done():
              if pump is not None and not pump.cancelled():
-@@ -395,6 +419,7 @@
+@@ -452,6 +476,7 @@ class GatewayBusySessionMixin:
                  logger.warning(
                      "Capacity retry for %s expired after %.0fs; dropping",
                      session_key, self.CAPACITY_RETRY_MAX_AGE_SEC)
@@ -47,7 +48,7 @@ diff --git a/gateway/run_busy.py b/gateway/run_busy.py
                  continue
              if now < not_before:
                  await asyncio.sleep(min(self.CAPACITY_RETRY_POLL_SEC, not_before - now))
-@@ -410,6 +435,7 @@
+@@ -467,6 +492,7 @@ class GatewayBusySessionMixin:
                      logger.warning("Capacity retry for %s has no delivery adapter; dropping", session_key)
                      continue
                  await adapter.handle_message(event)

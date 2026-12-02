@@ -1,5 +1,10 @@
 # Changelog
 
+## [v2.105.0] - 2026-12-02
+R152 运行时刷新轮：10 行升基线。门禁数不变（59），无新增 check_*。
+- **基线升位 10 行**（npm/PyPI/GitHub 多通道实核，2026-12-02）：graphify **0.9.125**（镜像索引滞后，经官方源安装）／claude-mem **17.2.0**（插件缓存目录再现缺失，按 11-29 市场副本增量配方修复）／ocr **1.14.7**／comet **0.5.8**（本机升级回读）／gsd-core **1.24.0**／impeccable **cli-v4.13.0**／gstack **v1.106.1.0**（tag 78af2aa2，src-pins 随进）／ruflo **3.82.0**（本机升级回读；MCP 工具拒 `..` 路径段）／claude-code **2.1.334**（本机自动更新同版）／codex-cli **0.173.0**（本机升级回读）；零移动 11 行；codegraph 未接线记档（上游 v1.6.7）。
+- **吸收判断**：必吸收 0。可选 1 项挂触发条件：ruflo MCP 路径段校验，触发＝zcode-patches 011 下次适配时对照消毒面，见 `docs/research/R152-runtime-refresh.md`。
+- **随批**：`scripts/offline-manifest.conf` 七行进位＋R152 记档行；`scripts/src-pins.conf` gstack 78af2aa2；`docs/upstream-baseline.md` 重渲。
 ## [v2.104.0] - 2026-11-29
 R151 运行时刷新轮：15 行升基线＋diagram-design 2.6.181 物化刷新。门禁数不变（59），无新增 check_*。
 - **基线升位 15 行**（npm/PyPI/GitHub 多通道实核，2026-11-29）：claude-mem **17.0.2**（major）／openspec **2.2.0**／codex-security **0.11.0**／ocr **1.14.4**／gsd-core **1.23.0**／comet **0.5.7**／graphify **0.9.123**／ruflo **3.80.12**／impeccable **cli-v4.12.0**／gstack **v1.104.2.0**（tag 778934c0，src-pins 同步）／pi **1.7.0**／claude-code **2.1.332**／codex-cli **0.172.0**／semantica tip a71639c3（钉 v0.7.0 不变）；零移动 6 行；codegraph 未接线记档（上游 v1.6.5）。

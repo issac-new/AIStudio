@@ -1,8 +1,8 @@
-diff --git a/tools/approval.py b/tools/approval.py
-index d8d6b718e..7be8f6f79 100644
---- a/tools/approval.py
-+++ b/tools/approval.py
-@@ -1417,3 +1438,25 @@ def check_execute_code_guard(code: str, env_type: str, has_host_access: bool = F
+diff --git a/approval/gate.py b/approval/gate.py
+index 91b55132..91ed7027 100644
+--- a/approval/gate.py
++++ b/approval/gate.py
+@@ -1604,3 +1604,24 @@ def check_execute_code_guard(code: str, env_type: str, has_host_access: bool = F
  
  # Load permanent allowlist from config on module import
  load_permanent_allowlist()
@@ -27,10 +27,9 @@ index d8d6b718e..7be8f6f79 100644
 +check_all_command_guards = _ledgered_guard(tool="terminal", mode=_approval_ledger_mode)(check_all_command_guards)
 +check_execute_code_guard = _ledgered_guard(tool="execute_code", mode=_approval_ledger_mode)(check_execute_code_guard)
 +check_dangerous_command = _ledgered_guard(tool="terminal", mode=_approval_ledger_mode)(check_dangerous_command)
-+
 diff --git a/tests/tools/test_approval_ledger.py b/tests/tools/test_approval_ledger.py
 new file mode 100644
-index 000000000..b4d5c7750
+index 00000000..b4d5c775
 --- /dev/null
 +++ b/tests/tools/test_approval_ledger.py
 @@ -0,0 +1,179 @@
@@ -215,7 +214,7 @@ index 000000000..b4d5c7750
 +        assert _records(tmp_path) == []
 diff --git a/tools/approval_ledger.py b/tools/approval_ledger.py
 new file mode 100644
-index 000000000..3d849c785
+index 00000000..3d849c78
 --- /dev/null
 +++ b/tools/approval_ledger.py
 @@ -0,0 +1,148 @@
