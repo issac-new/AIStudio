@@ -364,6 +364,41 @@ describe('bindOutcomeFamily（激活即绑定，审查修复轮二 I2）', () =>
     expect((r.problems ?? []).join('\n')).toContain('outcome_id')
     expect((r.problems ?? []).join('\n')).not.toContain('不存在')
   })
+
+  // 2026-12-02 隔离走查：部署把看板根放到 HERMES_KANBAN_HOME（与 HERMES_HOME 分离）时，
+  // 激活绑定必须落到共享看板根——此前 homeOf 只看 hermesHome()，激活报
+  // 「hermes home 下无看板库（激活绑定无从落位）」。
+  it('HERMES_KANBAN_HOME 独立于 HERMES_HOME：激活绑定写到共享看板根（2026-12-02 隔离走查）', () => {
+    const savedHermes = process.env.HERMES_HOME
+    const savedKanban = process.env.HERMES_KANBAN_HOME
+    const emptyHermes = mkdtempSync(join(tmpdir(), 'kanban-res-hermes-empty-'))
+    const kanbanRootDir = mkdtempSync(join(tmpdir(), 'kanban-res-kh-'))
+    let khDb: Db | null = null
+    try {
+      const boardDir = join(kanbanRootDir, 'kanban', 'boards', 'prod')
+      mkdirSync(boardDir, { recursive: true })
+      khDb = openBoard(join(boardDir, 'kanban.db'))
+      khDb
+        .prepare('INSERT INTO tasks (id, title, status, outcome_id) VALUES (?, ?, ?, ?)')
+        .run('tk-kh', '根卡', 'todo', null)
+      process.env.HERMES_HOME = emptyHermes
+      process.env.HERMES_KANBAN_HOME = kanbanRootDir
+      const r = bindOutcomeFamily('oc-kh', 'tk-kh')
+      expect(r).toMatchObject({ ok: true, bound: ['tk-kh'] })
+      const root = khDb.prepare('SELECT outcome_id FROM tasks WHERE id = ?').get('tk-kh') as {
+        outcome_id: string | null
+      }
+      expect(root.outcome_id).toBe('oc-kh')
+    } finally {
+      try { khDb?.close() } catch { /* noop */ }
+      if (savedHermes === undefined) delete process.env.HERMES_HOME
+      else process.env.HERMES_HOME = savedHermes
+      if (savedKanban === undefined) delete process.env.HERMES_KANBAN_HOME
+      else process.env.HERMES_KANBAN_HOME = savedKanban
+      rmSync(emptyHermes, { recursive: true, force: true })
+      rmSync(kanbanRootDir, { recursive: true, force: true })
+    }
+  })
 })
 
 // ---- 批二 T5：召回留痕反查（EXPERIENCE_INJECT 双闸） ----

@@ -22,7 +22,7 @@
 //   绑定指向失联合同）时按 rootTaskId 扫台账反查，命中即守卫生效并由派发门幂等
 //   补绑定（bindOutcomeToTask 三态契约：同值幂等零写入）——守卫不因绑定缺口失明。
 import { createRequire } from 'node:module'
-import { hermesHome } from '../lib/paths'
+import { kanbanHome } from '../lib/paths'
 import { allBoardDbsOf } from '../services/hermes/kanban-layout'
 import { bindOutcomeToTask } from './kanban-bind'
 import { findByRootTask, getContract, appendSnapshot } from './outcome-store'
@@ -63,13 +63,14 @@ const describeErr = (err: unknown): string =>
   err instanceof Error ? err.message : String(err)
 
 export interface KanbanResolutionOptions {
-  /** 覆写 hermes home（测试注入；缺省 lib/paths hermesHome，含 HERMES_HOME env）。 */
+  /** 覆写看板根（测试注入；缺省 lib/paths kanbanHome：HERMES_KANBAN_HOME 优先，
+   *  回落 HERMES_HOME/~/.hermes——与上游共享看板根语义同序）。 */
   home?: string
   /** 批二 T5 经验召回作用域（派单列；EXPERIENCE_INJECT=1 时供 selectableExperiences 过滤）。 */
   experienceScope?: { column?: string }
 }
 
-const homeOf = (opts: KanbanResolutionOptions): string => opts.home ?? hermesHome()
+const homeOf = (opts: KanbanResolutionOptions): string => opts.home ?? kanbanHome()
 
 /** 读出面把 '' 归一为 null（kanban-bind 同口径：空串语义=未挂靠）。 */
 function normalize(v: unknown): string | null {

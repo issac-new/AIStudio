@@ -15,6 +15,12 @@ export function hermesHome(env: NodeJS.ProcessEnv = process.env): string {
   return explicit || join(homedir(), '.hermes')
 }
 
+/** 看板根：HERMES_KANBAN_HOME（上游共享 Hermes 根语义）优先，回落 hermesHome()。 */
+export function kanbanHome(env: NodeJS.ProcessEnv = process.env): string {
+  const explicit = pick(env.HERMES_KANBAN_HOME)
+  return explicit || hermesHome(env)
+}
+
 /** hermes-web-ui 状态根（HERMES_WEB_UI_HOME），缺省 ~/.hermes-web-ui */
 export function hermesWebUiHome(env: NodeJS.ProcessEnv = process.env): string {
   const explicit = pick(env.HERMES_WEB_UI_HOME)
