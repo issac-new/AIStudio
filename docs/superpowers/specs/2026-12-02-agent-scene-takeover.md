@@ -1,6 +1,6 @@
 # Agent 现场与接管（2026-12-02）
 
-> 状态：已实施（2026-12-02，批一代码与自动测试完成；手工接管演练待补）。批二、批三另立规格。
+> 状态：已实施（2026-12-02，批一代码、自动测试与隔离界面手工接管演练均完成）。批二、批三另立规格。
 > 来源：《面向多 Agent 并发协作的桌面工作站：OC AgentSpace 正式发布！》（微信公众号「腾讯云开发者」，2026-12-01 08:45 发布，https://mp.weixin.qq.com/s/5gEHoNyDrk_NzJgOqYr9Vw）。
 > 采集深度：全文级。正文纯文本 4,358 字符与 28 张正文原图逐张核验；同源产品以 ISO/qcow2 镜像分发，源码未公开；文中观测面板 AgentSight 是独立 MIT 项目（eunomia-bpf/agentsight v1.0.36，arXiv 2508.02736），按一手 README 另核。
 > 吸收总账：L029
@@ -396,7 +396,7 @@ IdeCuaScene.vue（现场帧 + 动作点 + 控制条 + 动作列表）
 2. 抬头 `吸收总账：L029` 与总账表一互相指向；`declaredId` 能解析。
 3. `git diff --check` 无空白错误；规格四段（变更/决策记录/验证/设计文档影响）齐全。
 
-### 实施批（2026-12-02 实测，手工 UI 演练待补）
+### 实施批（2026-12-02 实测，含手工 UI 接管演练）
 
 已跑：
 
@@ -412,7 +412,7 @@ IdeCuaScene.vue（现场帧 + 动作点 + 控制条 + 动作列表）
 - 合并前 `npm run regress -- --scope merge`：15 面 12 通过、3 失败，均为存量/环境红，不由本批引入——`sim-gates` 1500s 超时（本批未改 `simharness/`；全量 vitest 184s 全绿）；`dependency-audit` 新出现 studio 3 个、ycode 16 个高危（依赖库时间性，本批未改 `package.json`/`package-lock.json`）；`catalog-check` 本机 ZCode 4.1.2 无快照（宿主升级，非本批）。三项未修，留待环境/依赖维护批处理。
 - 规格订正：功能清单落点从「侧栏页签加一行」改为「IDE 章节补浮窗说明」（现场是 CUA 浮窗的一段，不是新页签）。
 
-未跑：手工 UI 接管演练（需 macOS 授权与用户配合点「接管/交还」）。以下清单保留为待执行项。
+手工 UI 接管演练（2026-12-02 补跑，隔离界面）：临时 `HERMES_WEB_UI_HOME`＋种子会话 `walk-effects-1` 打开 `/app/ide`，开启该会话 CUA 后，在 CUA 浮窗内真实点击「接管」——控制态文件变为 `owner:human`（actor=admin，reason=`scene panel`），浮窗徽标变「人工接管中」、按钮变「交还」，审计追加 `agent→human` 行；随后直接向该会话 broker socket 发 `click`，返回 `human control: click blocked`（`code=not_authorized`），浮窗动作列表出现红色 `click 100,100 human-control`；再点「交还」——控制态回 `owner:agent`，审计追加 `human→agent` 行；同一 socket 发未列出的探测方法返回 `unknown broker method`（闸门已放行），未执行真实鼠标点击。屏幕录制权限已授予，现场帧可显示真实桌面。首次演练中隔离后端曾因 `EPIPE` 未捕获异常退出一次，重启后同一路径复跑通过，未复现；按宿主管道异常记录，不记为本批缺陷。以下清单为自动测试执行项。
 
 1. 单测：
    - `custom/server/cua/__tests__/control.test.ts`：默认 agent；takeover/release 幂等；损坏文件按 human；审计行追加；未知会话。

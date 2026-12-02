@@ -125,7 +125,8 @@ export function deriveClues(input: { workspace: string; processes: ProcessRow[];
 - `custom/client/ide/__tests__/session-effects-section.test.ts` 3 例全过。
 - `npm run typecheck:harness` → 0 错误。
 - 真实冒烟（ts-node 临时脚本，workspace=本工作树）：git 可用、分支 `feat/agent-scene-takeover`、502 条改动（vendor 注入脏态）；process 2 个；打开文件 5 个；network 源 false（lsof 对该进程无网络套接字/失败）；线索空；未造假 0。
-- 真实路由走查（隔离后端，workspace=本工作树）：`/api/ide/session/z1/effects` 返回 git 分支、498 条改动、10 个匹配进程、20 个端点、51 个打开文件、5 条 `outside-write`（高）线索；四个源均 available，证据带真实路径。CUA 浮窗内的效果段需要 IDE 会话，未做实物展开；组件测试覆盖折叠/渲染/空态。
+- 真实路由走查（隔离后端，workspace=本工作树）：`/api/ide/session/z1/effects` 返回 git 分支、498 条改动、10 个匹配进程、20 个端点、51 个打开文件、5 条 `outside-write`（高）线索；四个源均 available，证据带真实路径。
+- 真实界面走查（2026-12-02 补跑，隔离界面＋种子会话 `walk-effects-1`）：在 CUA 浮窗内展开「效果摘要」，显示 `feat/agent-scene-takeover` 分支与 vendor 注入改动、10 个匹配进程、25 个网络端点、5 条风险线索（首条 `outside-write` 指向 `~/.hermes/installs/...` 的 lease 文件），git/process/network/files 四个源 chip 全部在场；折叠段可展开、可「刷新」，数据来自真实 `/effects` 调用而非夹具。
 - 全量 `npx vitest run` → 1299 个文件通过、6 个跳过；10743 例通过、11 例跳过；退出码 0。
 - 变异探针：去掉 outside-write 的 workspace 前缀判断、把临时面当线索、lsof 全失败仍标 network available，三条均按预期变红后恢复。
 - 合并前回归未复跑；批一实测的三项存量/环境红与本批无关。
