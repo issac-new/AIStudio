@@ -242,11 +242,11 @@ Eval Studio 新增「会话摩擦」页签，操作顺序为：选择来源和�
 9. **故障语义**：数据库缺席与无数据明确区分；写操作失败非 2xx；客户端断连取消在途模型请求，不留下半份成功产物。
    - 实测：`controller.test.ts` source_unavailable 映射 502、读模型降级 200+`available:false`；`model-client.test.ts` 32 例含超时/abort（504）与半产物不存在；`service.test.ts` 失败通道落 failed 存档并带 analysisId。断连取消的在线服务实测未执行（如实记录）。
 10. **界面**：覆盖、双轴、拒绝原因和产物链接均走真实 API；零命中探针必须判失败，不能用元素存在冒充数据正确。
-    - 实测：`friction-panel.test.ts` 10 例＋`friction-tab.test.ts` 5 例全过（降级文案、双轴计数直读 DTO、错误与 analysisId 呈现）；HTTP 层读数见「实施验证（Task 9）」。浏览器点击级补偿走查已完成（2026-12-02，隔离端口 18447/18449，ZCode 内嵌浏览器 dev 引导登录）：九项全部通过——页签与面板出现、会话列表非零可勾选、模型披露提示形态、授权门拦截（未勾选零请求，stub GRAPH 计数保持 0）、授权后运行（stub 计数 0→1、双轴计数与产物行呈现）、`KB-CANDIDATE-FRICTION-001.md` 落盘（status CANDIDATE、confidence medium）、幂等重放（stub 计数不增、文件数不变）、英文切换面板无中文 UI 残留、交互期控制台 0 错误；读数正本 `.superpowers/sdd/2026-12-02-qianwen-friction-evolution/walkthrough-report.md`（不入仓）。
+    - 实测：`friction-panel.test.ts` 10 例＋`friction-tab.test.ts` 5 例全过（降级文案、双轴计数直读 DTO、错误与 analysisId 呈现）；HTTP 层读数见「实施验证（Task 9）」。浏览器点击级补偿走查已完成（2026-12-02，隔离端口 18447/18449，ZCode 内嵌浏览器 dev 引导登录）：九项全部通过——页签与面板出现、会话列表非零可勾选、模型披露提示形态、授权门拦截（未勾选零请求，stub GRAPH 计数保持 0）、授权后运行（stub 计数 0→1、双轴计数与产物行呈现）、`KB-CANDIDATE-FRICTION-001.md` 落盘（status CANDIDATE、confidence medium）、幂等重放（stub 计数不增、文件数不变）、英文切换面板无中文 UI 残留、交互期控制台 0 错误；读数正本 `~/.hermes/shared/research/20261202-qianwen-friction-knowledge/walkthrough-report.md`（不入仓）。
 11. **回归**：目标 vitest、`npm run typecheck:harness`、Eval/Harness/知识相邻测试面与 `npm run regress -- --scope merge` 全跑；新增测试文件登记 `config/regression-matrix.json`。
     - 实测：五条命令读数见「实施验证（Task 9）」；`friction-evolution` 轴已登记（prepush=paths，先失败断言后登记，执行器实跑 14 文件 199 例通过）。
 12. **实物走查**：隔离 `HERMES_HOME`、临时知识库和 stub 模型下，用内置浏览器热更新完成全链；真实模型与真实会话只在用户主动点击后运行，不作为测试副作用。
-    - 实测：隔离环境与 stub 全链走查完成（HTTP 层读数见「实施验证（Task 9）」）；浏览器点击级补偿走查同日补齐——九项通过，授权门零请求、幂等重放 stub 计数不增（存档与知识文件数均不变）、`KB-CANDIDATE-FRICTION-001.md` 落盘（status CANDIDATE、confidence medium、frictionSourceHash 64 位十六进制）、交互期控制台 0 错误，隔离端口 18447/18449（后端/vite；stub 19091/19092）；读数见验收 #10 与 walkthrough-report.md。真实模型与真实会话未触碰（浏览器走查同样全 stub）。
+    - 实测：隔离环境与 stub 全链走查完成（HTTP 层读数见「实施验证（Task 9）」）；浏览器点击级补偿走查同日补齐——九项通过，授权门零请求、幂等重放 stub 计数不增（存档与知识文件数均不变）、`KB-CANDIDATE-FRICTION-001.md` 落盘（status CANDIDATE、confidence medium、frictionSourceHash 64 位十六进制）、交互期控制台 0 错误，隔离端口 18447/18449（后端/vite；stub 19091/19092）；读数见验收 #10 与 walkthrough-report.md（归档于 ~/.hermes/shared/research/20261202-qianwen-friction-knowledge/）。真实模型与真实会话未触碰（浏览器走查同样全 stub）。
 
 ## 未做与未验证
 
