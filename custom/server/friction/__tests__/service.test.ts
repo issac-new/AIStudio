@@ -15,7 +15,7 @@ import {
   releaseLease,
 } from '../analysis-store'
 import { loadFrictionConfig } from '../config'
-import { locateCanonical, runAnalysis, getAnalysis, type RunAnalysisDeps } from '../service'
+import { locateCanonical, reviewRejectedError, runAnalysis, getAnalysis, type RunAnalysisDeps } from '../service'
 import type {
   AssetCandidateDraft,
   FrictionConfig,
@@ -37,6 +37,8 @@ let repoRoot: string
 const ENV = {
   GRAPH_JUDGE_BASE_URL: 'http://127.0.0.1:9101',
   GRAPH_JUDGE_MODEL: 'gen-model',
+  // 终审②：密钥接线守门用（透传断言 + 不入档断言）；analysisKey 不含密钥，幂等键不受影响
+  GRAPH_JUDGE_API_KEY: 'sk-gen-secret',
   GRAPH_JUDGE_PROTOCOL: '',
 } as NodeJS.ProcessEnv
 const EVAL = { ...loadEvalConfig(), judgeBaseUrl: 'http://127.0.0.1:9102', judgeModel: 'judge-model' }
@@ -353,6 +355,8 @@ describe('失败落档与越权', () => {
       expect.objectContaining({ kind: 'system_prompt', action: 'review_rejected', created: false }),
     ])
     expect(record.reviewStatus).toBe('review_rejected')
+    // 422 错误对象（controller 组文案单一事实源）：零写入形态计数 (0, 2)
+    expect(reviewRejectedError(record).extra).toEqual({ writtenCount: 0, rejectedCount: 2 })
     expect(existsSync(join(knowledgeRoot, 'candidate'))).toBe(false)
     expect(fns.createProposal).not.toHaveBeenCalled()
     // 终态缓存：再跑同输入直接回放，评审不再调用
@@ -362,6 +366,41 @@ describe('失败落档与越权', () => {
     expect(fns.review.mock.calls.length).toBe(reviewCalls)
   })
 
+  it('混合评审：approved 已写入 + rejected 拒绝 → outputs 两类条目如实、错误对象带正确计数（终审①）', async () => {
+    const fns = makeFns({
+      review: vi.fn(async (drafts: AssetCandidateDraft[]) => drafts.map(d => d.kind === 'knowledge'
+        ? approvedOutcome(d.id)
+        : {
+            ...approvedOutcome(d.id),
+            status: 'review_rejected' as const,
+            reasons: ['「correctness」评审未通过（p=0.1 ≤ tauNo=0.25）'],
+          })),
+    })
+    const deps = depsOf(fns)
+    const record = await runAnalysis(validInput, deps)
+    // 混合场景 outputs 同时含 created:true 与 review_rejected 两类条目（终审指出该场景零测试）
+    expect(record.status).toBe('review_rejected')
+    expect(record.outputs).toEqual([
+      expect.objectContaining({ kind: 'knowledge', action: 'fresh', created: true }),
+      expect.objectContaining({ kind: 'system_prompt', action: 'review_rejected', created: false }),
+    ])
+    // approved 候选已真写入：混合场景不得谎称零写入
+    expect(readdirSync(join(knowledgeRoot, 'candidate', 'auto'))).toEqual(['KB-CANDIDATE-FRICTION-001.md'])
+    // 422 错误对象带正确计数：n=1 已写入、m=1 评审拒绝
+    const err = reviewRejectedError(record)
+    expect(err).toMatchObject({
+      status: 422,
+      code: 'review_rejected',
+      analysisId: record.analysisId,
+      extra: { writtenCount: 1, rejectedCount: 1 },
+    })
+    // 重试幂等：终态回放同 record（outputs 可查已写入内容，不会重复写入）
+    const replay = await runAnalysis(validInput, deps)
+    expect(replay.analysisId).toBe(record.analysisId)
+    expect(replay.outputs).toEqual(record.outputs)
+    expect(fns.generate).toHaveBeenCalledTimes(1)
+  })
+
   it('无候选：评审端零调用、completed、outputs 空', async () => {
     const fns = makeFns({ generate: vi.fn(async () => generationFixture([])) })
     const record = await runAnalysis(validInput, depsOf(fns))
@@ -369,6 +408,35 @@ describe('失败落档与越权', () => {
     expect(record.outputs).toEqual([])
     expect(fns.review).not.toHaveBeenCalled()
     expect(fns.createProposal).not.toHaveBeenCalled()
+  })
+})
+
+describe('生成端密钥接线（终审②）', () => {
+  it('env 有值 → deps.apiKey 透传 generate；无值 → undefined；密钥不入存档、不参与幂等键', async () => {
+    const fns = makeFns()
+    const record = await runAnalysis(validInput, depsOf(fns))
+    expect(fns.generate).toHaveBeenCalledTimes(1)
+    expect(fns.generate.mock.calls[0][2]).toEqual({ apiKey: 'sk-gen-secret' })
+    // 密钥不得出现在任何存档（generator 字段只留 {baseUrl, model}）
+    const raw = readFileSync(join(storeRoot, `${record.analysisId}.json`), 'utf8')
+    expect(raw).not.toContain('sk-gen-secret')
+
+    // 无 key env（同端点同模型）：deps.apiKey undefined
+    const fnsNoKey = makeFns()
+    const envNoKey = { ...ENV } as NodeJS.ProcessEnv
+    delete envNoKey.GRAPH_JUDGE_API_KEY
+    const otherInput = { ...validInput, sessions: [{ sessionId: 's2' }] }
+    await runAnalysis(otherInput, { ...depsOf(fnsNoKey), env: envNoKey })
+    expect(fnsNoKey.generate.mock.calls[0][2]).toEqual({ apiKey: undefined })
+    // 密钥缺失不改变幂等键（同端点同模型同会话 → 同 analysisId）
+    expect(analysisKey({ actor, source: 'studio', profile: null, sessions: otherInput.sessions, config: CONFIG }))
+      .toBe(analysisKey({
+        actor,
+        source: 'studio',
+        profile: null,
+        sessions: otherInput.sessions,
+        config: loadFrictionConfig(envNoKey, EVAL),
+      }))
   })
 })
 

@@ -91,6 +91,13 @@ describe('analysisKey 租户隔离', () => {
     ]))
     expect(shuffled).toBe(ordered)
   })
+
+  it('generator 密钥不参与 analysisKey：同端点不同钥同键（终审②，identityOf 投影）', () => {
+    const keyed = loadFrictionConfig({ ...ENV, GRAPH_JUDGE_API_KEY: 'sk-x' }, EVAL)
+    expect(keyed.generator.apiKey).toBe('sk-x')
+    expect(analysisKey({ ...keyInput(actorOf('u-1')), config: keyed }))
+      .toBe(analysisKey(keyInput(actorOf('u-1'))))
+  })
 })
 
 describe('存档读写', () => {

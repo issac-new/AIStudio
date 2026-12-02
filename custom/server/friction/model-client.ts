@@ -2,6 +2,7 @@
 // 请求形态与 loop/graph/judge-client.ts 同源（URL 规则、协议分叉、头），但解析完全相反：
 // 不剥 markdown fence、不截取花括号——非严格 JSON 一律拒绝（此处 fail-fast，fail-soft 留给上层调用方）。
 // env 不在此读取：协议与身份一律来自 config.ts（配置单点纪律）。
+import { identityOf } from './config'
 import { projectTurnsForModel } from './turns'
 import type {
   AssetCandidateDraft,
@@ -113,6 +114,10 @@ function buildUserPayload(turns: ConversationTurn[], modelTurns: ModelTurn[]): s
       + 'problemFingerprint（非空字符串，形如 "<layer>:<短语>"）、'
       + 'target（对象：profile 为字符串或 null，path 为字符串或 null，shared 可选布尔）；'
       + 'kind 为 knowledge 时必填 knowledgeSubtype（domain|decision）。没有候选时给空数组。',
+    // 脱敏纪律（终审④修复，红线「会话正文不进产物」的提示词面）：statement/boundary 必须
+    // 改写为通用规则陈述，不得复制用户原话或携带可识别私人数据。
+    '脱敏纪律：statement 与 boundary 必须是改写后的通用规则陈述，不得复制用户原话，'
+      + '不得出现真实人名、路径、凭证或任何可识别私人数据。',
   ].join('\n')
 }
 
@@ -356,7 +361,8 @@ export async function generateFrictionDraft(
       turns,
       projection.truncatedIds,
     )
-    return { ...validated, model: config.generator, raw: undefined }
+    // model 只留纯身份（identityOf 剥掉可选 apiKey）：密钥只进请求头，不进任何返回值/存档面。
+    return { ...validated, model: identityOf(config.generator), raw: undefined }
   } catch (err) {
     if (controller.signal.aborted || (err instanceof Error && err.name === 'AbortError')) {
       throw new FrictionModelError('生成端超时或被取消', 504)

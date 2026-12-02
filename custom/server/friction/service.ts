@@ -13,7 +13,7 @@ import { join, resolve } from 'node:path'
 import { hermesHome, underWebUi } from '../lib/paths'
 import { loadEvalConfig } from '../eval/types'
 import type { EvalConfig } from '../eval/types'
-import { loadFrictionConfig } from './config'
+import { identityOf, loadFrictionConfig } from './config'
 import {
   acquireLease,
   analysisKey,
@@ -85,6 +85,33 @@ export interface RunAnalysisDeps {
 // 带 HTTP 形状态的错误：controller 按 status/code/analysisId 映射响应。
 function failError(status: number, code: string, message: string, analysisId?: string): Error {
   return Object.assign(new Error(message), { status, code, ...(analysisId ? { analysisId } : {}) })
+}
+
+// review_rejected 的 422 错误对象（终审①修复）：计数从存档 outputs 实况统计，随 extra 交
+// controller 组文案。混合评审（approved+rejected）时 approved 候选已写入（created:true），
+// 文案不得谎称零写入；重试走终态幂等回放，不会重复写入。
+// 计数单一事实源：n = created:true 条数（已写入）；m = action==='review_rejected' 条数（评审拒绝）。
+export interface ReviewRejectedExtra {
+  writtenCount: number
+  rejectedCount: number
+}
+
+export function reviewRejectedError(record: AnalysisRecord): Error & {
+  status: number
+  code: string
+  analysisId: string
+  extra: ReviewRejectedExtra
+} {
+  const extra: ReviewRejectedExtra = {
+    writtenCount: record.outputs.filter(o => o.created === true).length,
+    rejectedCount: record.outputs.filter(o => o.action === 'review_rejected').length,
+  }
+  return Object.assign(new Error('独立复核未通过'), {
+    status: 422,
+    code: 'review_rejected',
+    analysisId: record.analysisId,
+    extra,
+  })
 }
 
 // ---------- team/ 正本定位 ----------
@@ -259,7 +286,7 @@ export async function runAnalysis(input: RunAnalysisInput, deps: RunAnalysisDeps
       approvedCount: 0, reviewRejectedCount: 0, reviewUnknownCount: 0, draftCount: 0,
     },
     outputs: [],
-    generator: config.generator,
+    generator: identityOf(config.generator),
     reviewer: config.reviewer,
     rejectedCount: 0,
     reviewStatus: 'draft',
@@ -300,10 +327,11 @@ export async function runAnalysis(input: RunAnalysisInput, deps: RunAnalysisDeps
       throw failError(400, 'too_many_turns', `对话轮数 ${turns.length} 超过上限 ${config.maxTurns}`, analysisId)
     }
 
-    // ⑦ 生成（模型异常 → failed 存档 + 502 generation_failed）
+    // ⑦ 生成（模型异常 → failed 存档 + 502 generation_failed）；apiKey 从 config 单点透传
+    // 给生成端（终审②修复：生产通道此前永不带鉴权头，真实端点首调即 503）。
     let generation: GenerationResult
     try {
-      generation = await generate(turns, config, {})
+      generation = await generate(turns, config, { apiKey: config.generator.apiKey })
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
       throw failError(502, 'generation_failed', `生成端失败：${message}`, analysisId)

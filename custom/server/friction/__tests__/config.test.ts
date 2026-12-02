@@ -54,6 +54,30 @@ describe('loadFrictionConfig', () => {
     expect(config.reviewer).toEqual({ baseUrl: 'http://eval.example.com', model: 'judge-model' })
   })
 
+  it('GRAPH_JUDGE_API_KEY：有值（trim）进 generator.apiKey，缺省/空白 undefined（终审②）', () => {
+    const keyed = loadFrictionConfig(
+      { GRAPH_JUDGE_BASE_URL: 'http://g.example.com', GRAPH_JUDGE_MODEL: 'm', GRAPH_JUDGE_API_KEY: '  sk-secret  ' },
+      evalConfig,
+    )
+    expect(keyed.generator).toEqual({ baseUrl: 'http://g.example.com', model: 'm', apiKey: 'sk-secret' })
+    expect(loadFrictionConfig({ GRAPH_JUDGE_BASE_URL: 'http://g.example.com', GRAPH_JUDGE_MODEL: 'm' }, evalConfig).generator.apiKey).toBeUndefined()
+    expect(loadFrictionConfig({ GRAPH_JUDGE_API_KEY: '   ' }, evalConfig).generator.apiKey).toBeUndefined()
+  })
+
+  it('apiKey 不参与身份比较：同端点同模型不同钥判同身份（终审②）', () => {
+    const keyed = loadFrictionConfig(
+      { GRAPH_JUDGE_BASE_URL: 'http://g.example.com', GRAPH_JUDGE_MODEL: 'm', GRAPH_JUDGE_API_KEY: 'sk-a' },
+      evalConfig,
+    )
+    const otherKey = loadFrictionConfig(
+      { GRAPH_JUDGE_BASE_URL: 'http://g.example.com', GRAPH_JUDGE_MODEL: 'm', GRAPH_JUDGE_API_KEY: 'sk-b' },
+      evalConfig,
+    )
+    expect(sameIdentity(keyed.generator, otherKey.generator)).toBe(true)
+    expect(sameIdentity(keyed.generator, { baseUrl: 'http://g.example.com', model: 'm' })).toBe(true)
+    expect(sameIdentity(keyed.generator, { baseUrl: 'http://g.example.com', model: 'other' })).toBe(false)
+  })
+
   it('同一 URL 尾斜杠归一后判同身份，模型不同判异', () => {
     const config = loadFrictionConfig(
       { GRAPH_JUDGE_BASE_URL: 'http://g.example.com/', GRAPH_JUDGE_MODEL: 'm' },

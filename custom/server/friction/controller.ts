@@ -10,14 +10,15 @@
 //     （变异探针锚点：删额外键检查则该用例必须 FAIL）——配置只来自服务端 config.ts env 单点；
 //   - service 错误按 status 映射，失败体带 analysisId（当有）；读取层 source_unavailable
 //     映射 502（Task 2 concern ①收口：不得当 500 裸抛）；
-//   - review_rejected 请求本身成功但未产生写入 → 422 + analysisId（completed 且仅产草案仍 2xx）。
+//   - review_rejected 请求本身成功 → 422 + analysisId；文案按 outputs 实况区分
+//     （零写入维持旧文案；混合评审如实告知已写入 n 项——终审①修复，completed 且仅产草案仍 2xx）。
 import Router from '@koa/router'
 import type { Context } from 'koa'
 import { requireAuthenticatedActor } from '../approval-inbox/human-gate'
 import { created, fail, ok, unavailable } from '../lib/http'
 import { assertProfileName, listAccessibleSessions, type FrictionActor } from './source'
 import type { SessionSource } from './types'
-import { getAnalysis, runAnalysis, type RunAnalysisInput } from './service'
+import { getAnalysis, reviewRejectedError, runAnalysis, type ReviewRejectedExtra, type RunAnalysisInput } from './service'
 
 export const frictionRoutes = new Router()
 
@@ -40,6 +41,17 @@ function actorOf(ctx: Context): FrictionActor {
 
 function codedError(error: unknown): Error & { status?: number; code?: string; analysisId?: string } {
   return error as Error & { status?: number; code?: string; analysisId?: string }
+}
+
+// review_rejected 422 文案按 outputs 实况两形态（终审①修复，变异探针锚点：删 n>0 分支
+// 则「混合评审文案」测试必须 FAIL）：
+//   n===0（零写入）→ 维持旧文案「独立复核未通过，未产生任何写入或提案」；
+//   n>0（混合评审，approved 候选已写入）→ 如实告知拒绝 m 项、已写入 n 项，重试不会重复写入。
+function reviewRejectedMessage(extra: ReviewRejectedExtra): string {
+  if (extra.writtenCount > 0) {
+    return `评审拒绝 ${extra.rejectedCount} 项，但已写入 ${extra.writtenCount} 项（见 outputs；重试不会重复写入）`
+  }
+  return '独立复核未通过，未产生任何写入或提案'
 }
 
 // service 错误 → HTTP：source_unavailable 特判 502（Task 2 concern ①收口）；
@@ -135,8 +147,14 @@ frictionRoutes.post('/analyses', async (ctx) => {
   try {
     const record = await runAnalysis(input)
     if (record.status === 'review_rejected') {
-      // 写入门未过：非 2xx 且带 analysisId（completed 且仅产草案仍走 201 成功面）
-      fail(ctx, 422, '独立复核未通过，未产生任何写入或提案', { code: 'review_rejected', extra: { analysisId: record.analysisId } })
+      // 写入门未过：非 2xx 且带 analysisId（completed 且仅产草案仍走 201 成功面）。
+      // 文案按 outputs 实况区分两形态：混合评审时 approved 候选已写入，不得谎称零写入；
+      // 计数由 service.reviewRejectedError 从存档 outputs 统计（单一事实源）。
+      const rejectedError = reviewRejectedError(record)
+      fail(ctx, 422, reviewRejectedMessage(rejectedError.extra), {
+        code: 'review_rejected',
+        extra: { analysisId: record.analysisId, ...rejectedError.extra },
+      })
       return
     }
     created(ctx, { ...record }, `/api/harness/friction/analyses/${record.analysisId}`)

@@ -17,7 +17,7 @@ let server: import('node:http').Server
 let port: number
 let currentActor: Record<string, unknown>
 
-const ENV_KEYS = ['HERMES_HOME', 'HERMES_WEB_UI_HOME', 'HERMES_INCIDENT_DB', 'GRAPH_JUDGE_BASE_URL', 'GRAPH_JUDGE_MODEL', 'EVAL_JUDGE_BASE_URL', 'EVAL_JUDGE_MODEL'] as const
+const ENV_KEYS = ['HERMES_HOME', 'HERMES_WEB_UI_HOME', 'HERMES_INCIDENT_DB', 'GRAPH_JUDGE_BASE_URL', 'GRAPH_JUDGE_MODEL', 'GRAPH_JUDGE_API_KEY', 'EVAL_JUDGE_BASE_URL', 'EVAL_JUDGE_MODEL'] as const
 const savedEnv: Record<string, string | undefined> = {}
 
 const SECRET = 'secret-user-text'
@@ -259,6 +259,69 @@ describe('POST /analyses 写面', () => {
     } finally {
       releaseLease(storeRoot(), id)
     }
+  })
+
+  // 终审①：预置终态 review_rejected 存档后重放同请求，断言 422 文案按 outputs 实况两形态。
+  function rejectedArchiveFixture(analysisId: string, outputs: AnalysisRecord['outputs']): AnalysisRecord {
+    const config = currentConfig()
+    return {
+      analysisId,
+      status: 'review_rejected',
+      createdAt: 1,
+      actorId: 'u-alice',
+      source: 'profile',
+      profile: 'alpha',
+      sessionCount: 1,
+      turnCount: 1,
+      stats: { duplicateEvents: 0, noiseRows: 0, crossSessionRows: 0 },
+      interventionCounts: { correction: 1, supplementation: 0, progression: 0, none: 0, unclassified: 0 },
+      layerCounts: { context: 0, tool_capability: 1, workflow: 0, project_memory: 0, evaluation_observability: 0, constraint_recovery: 0, unclassified: 0 },
+      findings: { assessmentCount: 1, candidateCount: 2, promotedCount: 2, approvedCount: 1, reviewRejectedCount: 1, reviewUnknownCount: 0, draftCount: 0 },
+      outputs,
+      generator: config.generator,
+      reviewer: config.reviewer,
+      rejectedCount: 0,
+      reviewStatus: 'review_rejected',
+    }
+  }
+
+  function saveRejectedArchive(outputs: AnalysisRecord['outputs']): string {
+    const id = analysisKey({
+      actor: { id: 'u-alice', username: 'alice', role: 'user', profiles: ['alpha'], status: 'active' },
+      source: 'profile', profile: 'alpha', sessions: [{ sessionId: 'ps1' }], config: currentConfig(),
+    })
+    saveAnalysis(storeRoot(), rejectedArchiveFixture(id, outputs))
+    return id
+  }
+
+  it('review_rejected 回放（零写入）→ 422 维持旧文案', async () => {
+    const id = saveRejectedArchive([
+      { kind: 'knowledge', action: 'review_rejected', created: false, reasons: ['评审拒绝'] },
+    ])
+    const res = await post(validBody)
+    expect(res.status).toBe(422)
+    expect(res.body.code).toBe('review_rejected')
+    expect(res.body.error).toBe('独立复核未通过，未产生任何写入或提案')
+    expect(res.body.analysisId).toBe(id)
+    expect(res.body.writtenCount).toBe(0)
+  })
+
+  it('review_rejected 回放（混合评审已写入）→ 422 新文案如实区分（终审①）', async () => {
+    const id = saveRejectedArchive([
+      { kind: 'knowledge', action: 'fresh', created: true, pathOrProposalId: '/tmp/kb/KB-CANDIDATE-FRICTION-001.md', reasons: ['全库无显著相似条目'] },
+      { kind: 'system_prompt', action: 'review_rejected', created: false, reasons: ['评审拒绝'] },
+    ])
+    const res = await post(validBody)
+    expect(res.status).toBe(422)
+    expect(res.body.code).toBe('review_rejected')
+    expect(res.body.error).toBe('评审拒绝 1 项，但已写入 1 项（见 outputs；重试不会重复写入）')
+    expect(res.body.analysisId).toBe(id)
+    expect(res.body.writtenCount).toBe(1)
+    expect(res.body.rejectedCount).toBe(1)
+    // 已写入内容可经 GET 存档确认（API 面不再只有 422 一个信号）
+    const got = await get(`/analyses/${id}`)
+    expect(got.status).toBe(200)
+    expect(got.body.record.outputs[0]).toMatchObject({ created: true, action: 'fresh' })
   })
 })
 

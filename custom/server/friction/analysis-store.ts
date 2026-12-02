@@ -10,6 +10,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { atomicWriteJson } from '../lib/fs-store'
+import { identityOf } from './config'
 import type { FrictionActor } from './source'
 import type { AnalysisRecord, FrictionConfig, SessionSource } from './types'
 
@@ -26,13 +27,15 @@ export interface AnalysisKeyInput {
 
 // 简报代码逐字：sha256 of {tenantId:actor.id, source, profile, sessions:[[id,revision]…] sorted,
 // generator, reviewer} 截 24 位。sessions 排序让输入顺序不影响键；tenantId 保证跨租户不同键。
+// generator 经 identityOf 只取 {baseUrl, model}：密钥（config.generator.apiKey）不参与键——
+// 换钥不得孤儿化在途存档，且密钥不进哈希输入面。
 export function analysisKey(input: AnalysisKeyInput): string {
   return createHash('sha256').update(JSON.stringify({
     tenantId: input.actor.id,
     source: input.source,
     profile: input.profile,
     sessions: input.sessions.map(s => [s.sessionId, s.revision]).sort(),
-    generator: input.config.generator,
+    generator: identityOf(input.config.generator),
     reviewer: input.config.reviewer,
   })).digest('hex').slice(0, 24)
 }

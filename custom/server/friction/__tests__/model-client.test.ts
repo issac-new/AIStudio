@@ -126,6 +126,19 @@ describe('OpenAI 正常路径', () => {
     expect(init.headers.Authorization).toBe('Bearer sk-secret')
     expect(init.body).not.toContain('sk-secret')
   })
+
+  it('生成载荷携带脱敏指令：statement/boundary 必须改写为通用陈述（终审④）', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(jsonResponse({
+      choices: [{ message: { content: JSON.stringify(validPayload) } }],
+    }))
+    await generateFrictionDraft(turns, baseConfig(), { fetchImpl: fetchImpl as unknown as typeof fetch })
+    const init = fetchImpl.mock.calls[0][1] as { body: string }
+    const body = JSON.parse(init.body) as { messages: Array<{ role: string; content: string }> }
+    const userContent = body.messages[1].content
+    expect(userContent).toContain('脱敏纪律')
+    expect(userContent).toContain('不得复制用户原话')
+    expect(userContent).toContain('可识别私人数据')
+  })
 })
 
 describe('Anthropic 协议', () => {

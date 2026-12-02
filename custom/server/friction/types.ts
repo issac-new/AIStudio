@@ -61,6 +61,12 @@ export interface ModelIdentity {
   model: string
 }
 
+// 生成端配置身份：在 ModelIdentity 之上携带可选鉴权密钥（GRAPH_JUDGE_API_KEY 单点读取在 config.ts）。
+// 密钥只进请求头：不参与身份比较（sameIdentity/analysisKey 只看 baseUrl/model），不入存档/日志/错误体。
+export interface GeneratorIdentity extends ModelIdentity {
+  apiKey?: string
+}
+
 // 生成端协议：openai=/chat/completions（system 在 messages），anthropic=/v1/messages（system 顶层）。
 export type ModelProtocol = 'openai' | 'anthropic'
 
@@ -244,7 +250,7 @@ export interface FrictionConfig {
   maxTurns: number
   maxInputChars: number
   timeoutMs: number
-  generator: ModelIdentity
+  generator: GeneratorIdentity
   generatorProtocol: ModelProtocol
   reviewer: ModelIdentity
 }
