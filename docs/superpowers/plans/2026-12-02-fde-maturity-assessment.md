@@ -79,11 +79,11 @@ expect(parseEvidenceRef('https://example.com')).toBeNull()
 - `externalAdoptionRefs(taskId): string[]`：`listEvidence(taskId,'artifact')` 中 `artifactType==='external-adoption'` 的 `evidence:<taskId>:<id>`。
 - Store：`appendFdeAssessment(record)`（追加 judgments.jsonl，同 assessmentId 幂等）、`listFdeAssessments(limit?)`（过滤 `kind==='fde_self_assessment'`，坏行跳过）。
 
-- [ ] **Step 1: 失败测试**：真实临时 HOME/证据账/outcome store；四类引用各一命中；缺任务/缺结果/缺运行/缺证据→missing；损坏台账→unavailable；外部采用证据过滤；append 两次同 id 只一行；坏行跳过。
-- [ ] **Step 2: RED**。
-- [ ] **Step 3: 实现**；`judgmentFilePath()` 只导出既有路径函数，不改读取逻辑。
-- [ ] **Step 4: 复跑** + `typecheck:harness`。
-- [ ] **Step 5: 提交** `feat(harness): FDE 证据解析与自评账适配`
+- [x] **Step 1: 失败测试**：真实临时 HOME/证据账/outcome store；四类引用各一命中；缺任务/缺结果/缺运行/缺证据→missing；损坏台账→unavailable；外部采用证据过滤；append 两次同 id 只一行；坏行跳过。
+- [x] **Step 2: RED**。
+- [x] **Step 3: 实现**；`judgmentFilePath()` 只导出既有路径函数，不改读取逻辑。
+- [x] **Step 4: 复跑** + `typecheck:harness`。
+- [x] **Step 5: 提交** `feat(harness): FDE 证据解析与自评账适配`
 
 ---
 
