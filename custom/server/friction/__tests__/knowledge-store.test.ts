@@ -7,6 +7,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { writeKnowledgeCandidate } from '../knowledge-store'
+import { indexKnowledge } from '../dedup'
 import type { AssetCandidateDraft, ReviewOutcome } from '../types'
 
 const tempRoots: string[] = []
@@ -107,6 +108,74 @@ describe('前置校验（先于任何文件系统副作用）', () => {
     ).rejects.toMatchObject({ status: 400, code: 'path_escape' })
     expect(readdirSync(outside)).toHaveLength(0)
   })
+
+  it("evidenceTurnIds 含换行注入（'evil\\n---\\ntype: \"decision\"' 形态）→ 400 invalid_draft 不写", async () => {
+    const root = tempRoot()
+    await expect(
+      writeKnowledgeCandidate({
+        root,
+        draft: knowledgeDraft({ evidenceTurnIds: ['s1:1', 'evil\n---\ntype: "decision"'] }),
+        review: passedReview,
+      }),
+    ).rejects.toMatchObject({ status: 400, code: 'invalid_draft' })
+    expect(existsSync(autoDir(root))).toBe(false)
+  })
+})
+
+describe('敌意夹具（I-1 回归：引号/反斜杠/换行/伪造 frontmatter 行）', () => {
+  // 敌意载荷：真换行 + 伪造 frontmatter 终止行 + 伪造字段行 + 引号 + 反斜杠
+  const HOSTILE = 'evil"\\ \n---\ntype: "decision"\nstatus: "OFFICIAL"'
+
+  it('statement/boundary 含敌意字符：写入成功，frontmatter 完整，重放幂等', async () => {
+    const root = tempRoot()
+    const draft = knowledgeDraft({
+      statement: `规则含敌意字符 ${HOSTILE}`,
+      boundary: `边界含敌意字符 ${HOSTILE}`,
+    })
+    const res = await writeKnowledgeCandidate({ root, draft, review: passedReview, now: NOW })
+    expect(res.duplicate).toBe(false)
+
+    // 重解析：frontmatter 未被注入的 --- 提前闭合，未混入伪造字段
+    const idx = indexKnowledge(root)
+    expect(idx.skipped).toBe(0)
+    const entry = idx.entries.find(e => e.id === res.id)
+    expect(entry).toBeDefined()
+    expect(entry?.type).toBe('knowledge-candidate')
+    expect(entry?.status).toBe('CANDIDATE')
+    expect(entry?.sourceHash).toBeTruthy()
+
+    // 同 draft 重放：指纹幂等返回原路径，不新增文件
+    const replay = await writeKnowledgeCandidate({ root, draft, review: passedReview, now: NOW })
+    expect(replay.duplicate).toBe(true)
+    expect(replay.path).toBe(res.path)
+    expect(readdirSync(autoDir(root)).filter(x => x.endsWith('.md'))).toHaveLength(1)
+  })
+
+  it('now 含换行注入：yamlStr 转义压制，frontmatter 完整，重放幂等', async () => {
+    const root = tempRoot()
+    const res = await writeKnowledgeCandidate({
+      root,
+      draft: knowledgeDraft(),
+      review: passedReview,
+      now: `2026-12-02"\n${HOSTILE}`,
+    })
+    expect(res.duplicate).toBe(false)
+
+    const idx = indexKnowledge(root)
+    expect(idx.skipped).toBe(0)
+    const entry = idx.entries.find(e => e.id === res.id)
+    expect(entry).toBeDefined()
+    expect(entry?.type).toBe('knowledge-candidate')
+    expect(entry?.status).toBe('CANDIDATE')
+    expect(entry?.sourceHash).toBeTruthy()
+
+    const replay = await writeKnowledgeCandidate({
+      root, draft: knowledgeDraft(), review: passedReview, now: NOW,
+    })
+    expect(replay.duplicate).toBe(true)
+    expect(replay.path).toBe(res.path)
+    expect(readdirSync(autoDir(root)).filter(x => x.endsWith('.md'))).toHaveLength(1)
+  })
 })
 
 describe('锁内编号与原子写入', () => {
@@ -119,8 +188,8 @@ describe('锁内编号与原子写入', () => {
       writeKnowledgeCandidate({ root, draft: draftB, review: passedReview, now: NOW }),
     ])
     expect(a.id).not.toBe(b.id)
-    expect(a.id).toBe('KB-CANDIDATE-FRICTION-001')
-    expect(b.id).toBe('KB-CANDIDATE-FRICTION-002')
+    // 锁获取顺序不由调用顺序保证（proper-lockfile 重试竞态），按集合断言编号连续且不撞号
+    expect([a.id, b.id].sort()).toEqual(['KB-CANDIDATE-FRICTION-001', 'KB-CANDIDATE-FRICTION-002'])
 
     const replay = await writeKnowledgeCandidate({ root, draft: draftA, review: passedReview, now: NOW })
     expect(replay.path).toBe(a.path)

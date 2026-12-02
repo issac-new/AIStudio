@@ -57,9 +57,9 @@ const DECISION_COVER_THRESHOLD = 0.5
  * 仅返回判定结果，不落盘；调用方（写入编排层）据此决定是否自动写。
  */
 export function classifyDuplicate(draft: AssetCandidateDraft, entries: KnowledgeIndexEntry[]): DuplicateClass {
-  // 同 id 已存在：身份冲突按 duplicate 处理（相似度无关）
+  // 同 id 已存在：身份冲突按 duplicate 处理（相似度满档，语义=完全同一目标）
   const sameId = entries.find(e => e.id !== '' && e.id === draft.id)
-  if (sameId) return { action: 'duplicate', matchId: sameId.id, reason: '同 id 知识已存在' }
+  if (sameId) return { action: 'duplicate', matchId: sameId.id, similarity: 1, reason: '同 id 知识已存在' }
 
   // 决策知识覆盖：domain 候选命中正式 decision 知识 → migrate（只生成迁移建议，不自动写）
   if (draft.knowledgeSubtype === 'domain') {

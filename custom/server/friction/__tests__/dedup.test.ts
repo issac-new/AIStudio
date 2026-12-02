@@ -122,11 +122,12 @@ describe('classifyDuplicate 四档', () => {
     expect(result.action).not.toBe('migrate')
   })
 
-  it('同 id 已存在按 duplicate 处理，与正文相似度无关', () => {
+  it('同 id 已存在按 duplicate 处理，与正文相似度无关（similarity 满档 1）', () => {
     const d = draft({ id: 'KB-CANDIDATE-FRICTION-001', statement: '完全不相干的一段话。' })
     const result = classifyDuplicate(d, [entry({ id: 'KB-CANDIDATE-FRICTION-001', excerpt: '另一段无关内容。' })])
     expect(result.action).toBe('duplicate')
     expect(result.matchId).toBe('KB-CANDIDATE-FRICTION-001')
+    expect(result.similarity).toBe(1)
   })
 })
 
@@ -211,5 +212,32 @@ describe('indexKnowledge 四层索引', () => {
 
   it('root 不存在时返回空索引（fail-soft）', () => {
     expect(indexKnowledge(join(tmpdir(), 'friction-dedup-missing-xyz'))).toEqual({ entries: [], skipped: 0 })
+  })
+
+  it('敌意夹具：frontmatter 值内转义换行（yamlStr 产物）按单行解析，不产生伪造字段或 skipped', () => {
+    const root = tempRoot()
+    mkdirSync(join(root, 'candidate', 'auto'), { recursive: true })
+    writeFileSync(join(root, 'candidate', 'auto', 'hostile.md'), [
+      '---',
+      'id: "KB-CANDIDATE-FRICTION-001"',
+      'type: "knowledge-candidate"',
+      'status: "CANDIDATE"',
+      // yamlStr 输出形态：\n 为字面量反斜杠+n（两字符），真实换行不存在
+      'updatedAt: "2026-12-02\\n---\\ntype: \\"decision\\""',
+      'frictionSourceHash: "abc123"',
+      '---',
+      '',
+      '# 标题',
+      '',
+      '正文。',
+    ].join('\n'), 'utf8')
+
+    const idx = indexKnowledge(root)
+    expect(idx.skipped).toBe(0)
+    expect(idx.entries).toHaveLength(1)
+    expect(idx.entries[0]?.id).toBe('KB-CANDIDATE-FRICTION-001')
+    expect(idx.entries[0]?.type).toBe('knowledge-candidate')
+    expect(idx.entries[0]?.status).toBe('CANDIDATE')
+    expect(idx.entries[0]?.sourceHash).toBe('abc123')
   })
 })

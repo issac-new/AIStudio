@@ -48,9 +48,10 @@ function sourceFingerprintHash(draft: AssetCandidateDraft): string {
     .digest('hex')
 }
 
-// YAML 字符串值一律双引号包裹，内部反斜杠与双引号转义（不引入 yaml 依赖）。
+// YAML 字符串值一律双引号包裹，内部反斜杠与双引号转义，并转义换行（I-1：原始 \n/\r
+// 会在 frontmatter 注入伪造的 `---` 行提前闭合字段面，必须压成字面量 \n/\r）。
 function yamlStr(value: string): string {
-  return `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`
+  return `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\r/g, '\\r').replace(/\n/g, '\\n')}"`
 }
 
 // 检索关键词停用词：拉丁虚词与高频中文功能字（小集合，命中即弃）。
@@ -162,6 +163,12 @@ export async function writeKnowledgeCandidate(input: WriteKnowledgeCandidateInpu
   }
   if (!Array.isArray(draft.evidenceTurnIds) || draft.evidenceTurnIds.length === 0) {
     throw fail(400, 'invalid_draft', '知识候选必须携带至少一条证据轮次（evidence 至少 1 条）')
+  }
+  // I-1 修复第 2 层：证据轮次 id 白名单（换行/引号/空白禁止进入 frontmatter 派生面）
+  for (const turnId of draft.evidenceTurnIds) {
+    if (!/^[\w:.-]+$/.test(turnId)) {
+      throw fail(400, 'invalid_draft', `evidenceTurnIds 含非法字符：${JSON.stringify(turnId)}`)
+    }
   }
   // 2. 路径防逃逸：指纹域段白名单 + root 绝对路径 + realpath 符号链接比对
   const domainSegment = draft.problemFingerprint.split(':')[0] ?? ''
