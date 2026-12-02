@@ -53,6 +53,9 @@ import { TOOL_CONTRACT_VERSION, BUILTIN_CONTRACTS } from '../toolcontract/contra
 import { buildNineLayers, collectNineLayersInputs, type NineLayersReport } from './nine-layers'
 import { PROFILE_PRESETS, presetsValid, routeTaskProfile, type TaskFacts } from '../goalbudget/task-router'
 import { handoffRoutes } from '../handoff/handoff-controller'
+// 会话摩擦分析（2026-12-02）：显式授权会话的对话轮分析、知识候选与 Agent/技能提案。
+// 写面 fail-closed（confirmModelUse 闸 + 请求体白名单），无定时扫描；子路由自带归属复查。
+import { frictionRoutes } from '../friction/controller'
 import { collectLineage } from '../lineage/lineage'
 import { workbenchRoutes } from './workbench/controller'
 import { teamLibraryRoutes } from '../team-library/controller'
@@ -75,6 +78,8 @@ const router = new Router({ prefix: '/api/harness' })
 // 不新增 bootstrap patch。子路由自带写面权限校验（super_admin）。
 router.use('/workbench', workbenchRoutes.routes(), workbenchRoutes.allowedMethods())
 router.use('/handoff', handoffRoutes.routes(), handoffRoutes.allowedMethods())
+// 会话摩擦分析（2026-12-02）：GET /friction/sessions、POST /friction/analyses、GET /friction/analyses/:id
+router.use('/friction', frictionRoutes.routes(), frictionRoutes.allowedMethods())
 
 // 会话溯源（2026-11-15）：sessionId/taskId → 决策轨迹＋持久意图＋交付证据与 diff（只读聚合）。
 router.get('/lineage', (ctx) => {

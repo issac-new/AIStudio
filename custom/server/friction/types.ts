@@ -182,6 +182,57 @@ export interface GenerationResult {
   raw?: undefined
 }
 
+// Task 7（分析存档）：存档输出条目。纪律（规格 §5）：任何字段不得携带用户正文或
+// 模型原始响应（rootCause/layerReason/userText 均不入档）；证据只到 sessionId+turnId 引用。
+// bindings 与 patch 必须随档持久化（Task 6 contract：两者只在 createFrictionProposal 返回值里）。
+export interface AnalysisOutputEntry {
+  kind: AssetKind
+  /** knowledge 面=去重判定档（fresh/duplicate/review/migrate）或评审档；提案面=proposal 输出档 */
+  action: string
+  created: boolean
+  /** knowledge fresh=新写文件路径；duplicate/migrate/review=已有条目路径或 id；提案=proposalId */
+  pathOrProposalId?: string
+  reasons: string[]
+  bindings?: CanonicalBinding[]
+  patch?: CanonicalPatch[]
+  /** 仅 new_skill_draft：新技能草案全文（渲染产物，非模型原始响应） */
+  skillDraft?: string
+}
+
+// findings 数量摘要：只留计数，不留任何正文（含 rootCause/layerReason/陈述原值）。
+export interface AnalysisFindings {
+  assessmentCount: number
+  candidateCount: number
+  promotedCount: number
+  approvedCount: number
+  reviewRejectedCount: number
+  reviewUnknownCount: number
+  draftCount: number
+}
+
+// 分析存档正身（<storeRoot>/<analysisId>.json，0600）。stats.crossSessionRows：编排层逐会话
+// 调 buildTurns，跨会话混入结构上不可能（turns.ts 把混入行折入 noiseRows），恒 0 如实记录。
+export interface AnalysisRecord {
+  analysisId: string
+  status: 'running' | 'completed' | 'review_rejected' | 'failed'
+  createdAt: number
+  finishedAt?: number
+  actorId: string
+  source: SessionSource
+  profile: string | null
+  sessionCount: number
+  turnCount: number
+  stats: { duplicateEvents: number; noiseRows: number; crossSessionRows: number }
+  interventionCounts: Record<InterventionType, number>
+  layerCounts: Record<ProblemLayer, number>
+  findings: AnalysisFindings
+  outputs: AnalysisOutputEntry[]
+  generator: ModelIdentity
+  reviewer: ModelIdentity
+  rejectedCount: number
+  reviewStatus: ReviewStatus
+}
+
 // EvalConfig 的最小面：独立复核只读 judge 两个字段，不冒充生成端。
 export interface EvalJudgeConfig {
   judgeBaseUrl: string
