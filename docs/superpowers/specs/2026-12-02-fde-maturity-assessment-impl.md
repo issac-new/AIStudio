@@ -7,7 +7,7 @@
 
 - 新增 `custom/server/harness/fde-maturity.ts`：公告版 5 域、18 项与公开 L1–L5 定义的唯一静态事实源（`sourceRevision='announcement-2026-12-01'`）；证据引用解析与可用性校验纯函数。
 - 新增 `custom/server/harness/fde-maturity-store.ts`：自评记录适配层，物理历史写既有 `agent-identity/judgments.jsonl`（`kind='fde_self_assessment'`），不新建账本。
-- `custom/server/agentidentity/judgments.ts` 仅新增导出 `judgmentFilePath()` 与 FDE 记录类型（追加，不改旧形态读取）。
+- `custom/server/agentidentity/judgments.ts` 新增导出 `judgmentFilePath()`；`listJudgments` 增加已知 kind 白名单（旧六 kind 与 `contribution_review`），FDE 自评行（`kind='fde_self_assessment'`）不进旧读面。
 - `custom/server/harness/harness-controller.ts` 增加三个端点：`GET /api/harness/fde-maturity`、`GET /api/harness/fde-maturity/assessments`、`POST /api/harness/fde-maturity/assessments`；门 `FDE_SELF_ASSESSMENT=1`（关闭时 404 `fde_self_assessment_disabled`）。
 - 客户端新增 `custom/client/governance/api/fde-maturity.ts` 与 `FdeMaturitySection.vue`，接入治理成熟度区域。
 - 不新增数据库、补丁、门、脚本或环境开关（除既有功能门）。

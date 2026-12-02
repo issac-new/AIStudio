@@ -39,19 +39,20 @@ afterEach(() => {
 })
 
 describe('appendFdeAssessment / listFdeAssessments', () => {
-  it('追加后可读回，字段完整', () => {
+  it('追加后可读回，字段完整，且返回新记录', () => {
     const record = recordOf()
-    expect(appendFdeAssessment(record)).toEqual({ ok: true, replayed: false, problems: [] })
+    expect(appendFdeAssessment(record)).toEqual({ ok: true, replayed: false, problems: [], record })
     expect(listFdeAssessments()).toEqual([record])
   })
 
-  it('同 assessmentId 追加两次只有一行且第二次 replayed（不覆盖首条）', () => {
+  it('同 assessmentId 追加两次只有一行且第二次 replayed（不覆盖首条，返回既有记录）', () => {
     appendFdeAssessment(recordOf())
     const second = appendFdeAssessment(recordOf({ rationale: '第二次提交的不同理由不得覆盖首条记录。' }))
-    expect(second).toEqual({ ok: true, replayed: true, problems: [] })
+    expect(second).toMatchObject({ ok: true, replayed: true, problems: [] })
     const rows = listFdeAssessments()
     expect(rows).toHaveLength(1)
     expect(rows[0].rationale).toContain('任务与结果材料可追溯')
+    expect(second.record).toEqual(rows[0])
   })
 
   it('混杂旧六 kind 行与 contribution_review 行时只回 FDE 行（保持文件序）', () => {
@@ -109,7 +110,7 @@ describe('appendFdeAssessment / listFdeAssessments', () => {
 
   it('kind+id-only 行不阻断合法追加（同 assessmentId 仍照常落盘）', () => {
     appendJsonl(judgmentFilePath(), { kind: 'fde_self_assessment', assessmentId: 'fde-a-1' })
-    expect(appendFdeAssessment(recordOf({ assessmentId: 'fde-a-1' }))).toEqual({
+    expect(appendFdeAssessment(recordOf({ assessmentId: 'fde-a-1' }))).toMatchObject({
       ok: true,
       replayed: false,
       problems: [],
@@ -118,12 +119,10 @@ describe('appendFdeAssessment / listFdeAssessments', () => {
   })
 
   it('assessmentId 写入与比较前 trim：" id " 与 "id" 是同一幂等键', () => {
-    expect(appendFdeAssessment(recordOf({ assessmentId: ' fde-a-1 ' }))).toEqual({
-      ok: true,
-      replayed: false,
-      problems: [],
-    })
-    expect(appendFdeAssessment(recordOf({ assessmentId: 'fde-a-1' }))).toEqual({
+    const first = appendFdeAssessment(recordOf({ assessmentId: ' fde-a-1 ' }))
+    expect(first).toMatchObject({ ok: true, replayed: false, problems: [] })
+    expect(first.record?.assessmentId).toBe('fde-a-1')
+    expect(appendFdeAssessment(recordOf({ assessmentId: 'fde-a-1' }))).toMatchObject({
       ok: true,
       replayed: true,
       problems: [],
@@ -161,6 +160,21 @@ describe('appendFdeAssessment / listFdeAssessments', () => {
     expect(
       appendFdeAssessment(recordOf({ itemEvidence: null as unknown as FdeAssessmentRecord['itemEvidence'] })).ok,
     ).toBe(false)
+    expect(listFdeAssessments()).toEqual([])
+  })
+
+  it('半记录写入被拒：写前校验与读侧判别对齐，不产生「写成功但读不出」的行', () => {
+    const noLevel = recordOf() as unknown as Record<string, unknown>
+    delete noLevel.claimedLevel
+    expect(appendFdeAssessment(noLevel as unknown as FdeAssessmentRecord)).toMatchObject({ ok: false })
+
+    const badLevel = recordOf({ claimedLevel: '2' as unknown as number })
+    expect(appendFdeAssessment(badLevel)).toMatchObject({ ok: false })
+
+    const noRationale = recordOf() as unknown as Record<string, unknown>
+    delete noRationale.rationale
+    expect(appendFdeAssessment(noRationale as unknown as FdeAssessmentRecord)).toMatchObject({ ok: false })
+
     expect(listFdeAssessments()).toEqual([])
   })
 })

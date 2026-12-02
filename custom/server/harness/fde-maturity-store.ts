@@ -5,8 +5,9 @@
 //
 // 纪律：
 // - 幂等键 assessmentId：命中即重放，不追加、不覆盖（appendContributionReview 同款）。
-// - 只做最低结构防御（assessmentId 非空 / kind 正确 / itemEvidence 是数组）；
-//   业务规格校验归 validateAssessmentInput 与端点（Task 3），本层不重复。
+// - 写前校验与读侧 isFdeAssessment 判别对齐（kind / assessmentId / itemEvidence /
+//   claimedLevel / rationale）：否则会落进「写成功但读不出」的半记录。业务规格校验
+//   （18 项覆盖、理由字数、等级前置）仍归 validateAssessmentInput 与端点，本层不重复。
 // - 坏行由 readJsonl 跳过并计数（不静默吞整个账本）。
 import { judgmentFilePath } from '../agentidentity/judgments'
 import { appendJsonl, readJsonl } from '../lib/fs-store'
@@ -28,9 +29,11 @@ export interface FdeAssessmentRecord {
 
 export interface AppendFdeAssessmentResult {
   ok: boolean
-  /** true=assessmentId 命中重放，未追加（原记录经 listFdeAssessments 读取）。 */
+  /** true=assessmentId 命中重放，未追加（返回既有记录）。 */
   replayed: boolean
   problems: string[]
+  /** 追加成功返回新记录，重放返回既有记录；半记录被拒时缺席。 */
+  record?: FdeAssessmentRecord
 }
 
 const FDE_KIND = 'fde_self_assessment'
@@ -57,7 +60,10 @@ function readAssessmentLedger(): { rows: FdeAssessmentRecord[]; skipped: number 
   return result
 }
 
-/** 追加自评记录（human-entry 唯一写面由端点保证）；同 assessmentId 重放不追加。 */
+/** 追加自评记录（human-entry 唯一写面由端点保证）；同 assessmentId 重放不追加。
+ *  写前校验与 isFdeAssessment 对齐：kind / 非空 assessmentId / itemEvidence 数组 /
+ *  claimedLevel 为 number|null / rationale 为 string——五项任一不符即拒绝，避免
+ *  「写成功但读不出」且半行长期占住幂等键。 */
 export function appendFdeAssessment(record: FdeAssessmentRecord): AppendFdeAssessmentResult {
   const problems: string[] = []
   const candidate = (record ?? {}) as Partial<FdeAssessmentRecord>
@@ -66,15 +72,21 @@ export function appendFdeAssessment(record: FdeAssessmentRecord): AppendFdeAsses
   if (!assessmentId) problems.push('assessmentId 必填')
   if (candidate.kind !== FDE_KIND) problems.push(`kind 必须是 ${FDE_KIND}`)
   if (!Array.isArray(candidate.itemEvidence)) problems.push('itemEvidence 必须是数组')
+  if (candidate.claimedLevel !== null && typeof candidate.claimedLevel !== 'number') {
+    problems.push('claimedLevel 必须是数字或 null')
+  }
+  if (typeof candidate.rationale !== 'string') problems.push('rationale 必须是字符串')
   if (problems.length) return { ok: false, replayed: false, problems }
 
   const existing = readAssessmentLedger().rows
-  if (existing.some((row) => isFdeAssessment(row) && row.assessmentId.trim() === assessmentId)) {
-    return { ok: true, replayed: true, problems: [] }
-  }
+  const replay = existing.find(
+    (row) => isFdeAssessment(row) && row.assessmentId.trim() === assessmentId,
+  )
+  if (replay) return { ok: true, replayed: true, problems: [], record: replay }
   // 幂等键统一 trim 后落盘：" id " 与 "id" 是同一键。
-  appendJsonl(judgmentFilePath(), { ...record, assessmentId })
-  return { ok: true, replayed: false, problems: [] }
+  const stored: FdeAssessmentRecord = { ...record, assessmentId }
+  appendJsonl(judgmentFilePath(), stored)
+  return { ok: true, replayed: false, problems: [], record: stored }
 }
 
 /**
