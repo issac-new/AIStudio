@@ -68,10 +68,18 @@ function warnBoard(slug: string, err: unknown): void {
   console.warn(`[service-link-resolution] 读板 ${slug} 失败（fail-soft 试下一板）：${describeErr(err)}`)
 }
 
+/** 看板根解析序（2026-12-02 隔离走查）：HERMES_KANBAN_HOME → hermesHome()（HERMES_HOME
+ *  → ~/.hermes），与 runtime/hermes_cli/kanban_db.py 的 kanban_home() 同序。部署把看板
+ *  单独放到 HERMES_KANBAN_HOME 时必须走本函数——只看 HERMES_HOME 会把任务/运行事实整体
+ *  读空，进而把「读不到」误报成「任务不存在/签名过期」。 */
+export function kanbanRoot(): string {
+  return process.env.HERMES_KANBAN_HOME?.trim() || hermesHome()
+}
+
 /** 当前部署全部看板库（业务枚举跳 `_` 归档目录；布局解析单一事实源）。 */
 function boardDbs(): Array<{ slug: string; dbPath: string }> {
   try {
-    return allBoardDbsOf(hermesHome(), { skipUnderscored: true })
+    return allBoardDbsOf(kanbanRoot(), { skipUnderscored: true })
   } catch {
     return []
   }

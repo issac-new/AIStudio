@@ -113,6 +113,7 @@ import type {
   ServiceLinkView,
 } from './service-link'
 import {
+  kanbanRoot,
   resolveExecutorUnit,
   resolveRequesterDomain,
   serviceLinkContext,
@@ -175,15 +176,15 @@ export interface ServiceLinkCandidates {
 
 /** 服务链接解析/投影注入面：生产缺省 import service-link-resolution 真实现；
  *  测试可注入最小 deps（candidates 可选，缺省走真实候选投影；kanbanReadability
- *  可选，缺省走 governance-analytics 真实三态探针；taskRunFacts 可选，缺省走
- *  service-link-resolution 真实现——复核绑定 run、接受校验任务终态）。 */
+ *  可选，缺省走 governance-analytics 真实三态探针，入参为看板根；taskRunFacts
+ *  可选，缺省走 service-link-resolution 真实现——复核绑定 run、接受校验任务终态）。 */
 export interface ServiceLinkDeps {
   resolveRequesterDomain: (rootTaskId: string) => RequesterDomainFacts | null
   resolveExecutorUnit: (domain: string, unitId: string) => ExecutorUnitResolution
   serviceLinkContext: () => ServiceLinkProjectionContext
   taskRunFacts?: (taskId: string) => TaskRunFacts
   candidates?: () => ServiceLinkCandidates
-  kanbanReadability?: () => Promise<ServiceLinkReadabilityResult>
+  kanbanReadability?: (home: string) => Promise<ServiceLinkReadabilityResult>
 }
 
 /** 服务链接写端点公共前导选项（批二 T4 审查修复）：三条写路由共用同一 gate 序列，
@@ -390,7 +391,7 @@ function buildServiceLinkCandidates(
   let tasks: Array<{ id: string; status: string }> = []
   if (boardReadable) {
     try {
-      tasks = tasksByOutcome(outcomeId).map((t) => ({ id: t.id, status: t.status }))
+      tasks = tasksByOutcome(outcomeId, { home: kanbanRoot() }).map((t) => ({ id: t.id, status: t.status }))
     } catch {
       // 探针言可读但本 outcome 任务查询仍失败（竞态/单板坏）：不冒充零任务
       tasks = []
@@ -558,10 +559,11 @@ export function createOutcomeRoutes(opts: OutcomeControllerOptions = {}): Router
 
   // 服务链接解析/投影依赖（FDE 批二 Task 3/4）：缺省走 service-link-resolution 真实现，
   // 测试可注入最小 deps；candidates 缺省走 buildServiceLinkCandidates 生产投影；
-  // kanbanReadability 缺省走 governance-analytics 三态探针（坏档不可见即误报事实）；
-  // taskRunFacts 缺省走真实任务运行事实（复核绑定最新 run、接受校验任务终态）。
+  // kanbanReadability 缺省走 governance-analytics 三态探针（入参看板根 kanbanRoot()：
+  // HERMES_KANBAN_HOME 独立于 HERMES_HOME 时不得读空）；taskRunFacts 缺省走真实任务
+  // 运行事实（复核绑定最新 run、接受校验任务终态）。
   const linkDeps: ServiceLinkDeps & {
-    kanbanReadability: () => Promise<ServiceLinkReadabilityResult>
+    kanbanReadability: (home: string) => Promise<ServiceLinkReadabilityResult>
     taskRunFacts: (taskId: string) => TaskRunFacts
   } = {
     resolveRequesterDomain: opts.serviceLinkDeps?.resolveRequesterDomain ?? resolveRequesterDomain,
@@ -569,7 +571,7 @@ export function createOutcomeRoutes(opts: OutcomeControllerOptions = {}): Router
     serviceLinkContext: opts.serviceLinkDeps?.serviceLinkContext ?? serviceLinkContext,
     taskRunFacts: opts.serviceLinkDeps?.taskRunFacts ?? taskRunFacts,
     candidates: opts.serviceLinkDeps?.candidates,
-    kanbanReadability: opts.serviceLinkDeps?.kanbanReadability ?? (() => kanbanReadability()),
+    kanbanReadability: opts.serviceLinkDeps?.kanbanReadability ?? ((home) => kanbanReadability(home)),
   }
 
   /** 事件账 → 单链接投影（读失败/缺失返回 null，由调用方按上下文报 500）。 */
@@ -703,7 +705,7 @@ export function createOutcomeRoutes(opts: OutcomeControllerOptions = {}): Router
     }
     // 已取消的链接走幂等终态（取消端点），不再探测看板：终态读取不依赖运行事实。
     if (!cancelled) {
-      const readability = await linkDeps.kanbanReadability()
+      const readability = await linkDeps.kanbanReadability(kanbanRoot())
       if (readability.state !== 'readable') {
         fail(ctx, 503, opts.boardMessage, {
           code: 'board_unavailable',
@@ -1731,7 +1733,7 @@ export function createOutcomeRoutes(opts: OutcomeControllerOptions = {}): Router
     }
     const candidates = linkDeps.candidates
       ? linkDeps.candidates()
-      : buildServiceLinkCandidates(id, await linkDeps.kanbanReadability())
+      : buildServiceLinkCandidates(id, await linkDeps.kanbanReadability(kanbanRoot()))
     ok(ctx, { ...candidates })
   })
 
@@ -1754,7 +1756,7 @@ export function createOutcomeRoutes(opts: OutcomeControllerOptions = {}): Router
     }
     // 0) 看板三态先于任务归属判定：坏板/读通道关闭时「无法证明任务归属」不得说成
     //    task_not_in_outcome（缺源与事实分开报）。
-    const readability = await linkDeps.kanbanReadability()
+    const readability = await linkDeps.kanbanReadability(kanbanRoot())
     if (readability.state !== 'readable') {
       fail(ctx, 503, '看板库不可用（无法校验任务归属）', {
         code: 'board_unavailable',
@@ -1776,7 +1778,7 @@ export function createOutcomeRoutes(opts: OutcomeControllerOptions = {}): Router
     // 查询失败（探针后竞态/单板坏）仍按源不可用 503，不冒充「任务不属于」。
     let outcomeTaskIds: Set<string>
     try {
-      outcomeTaskIds = new Set(tasksByOutcome(contract.outcomeId).map((t) => t.id))
+      outcomeTaskIds = new Set(tasksByOutcome(contract.outcomeId, { home: kanbanRoot() }).map((t) => t.id))
     } catch {
       fail(ctx, 503, '看板任务查询失败（无法校验任务归属）', {
         code: 'board_unavailable',
@@ -1910,7 +1912,7 @@ export function createOutcomeRoutes(opts: OutcomeControllerOptions = {}): Router
       return
     }
     // 看板不可读时 runId 事实缺席，stale 会被误报成 true：整面 503，不返回误导读数。
-    const readability = await linkDeps.kanbanReadability()
+    const readability = await linkDeps.kanbanReadability(kanbanRoot())
     if (readability.state !== 'readable') {
       fail(ctx, 503, '看板库不可用（无法判定签名时效）', {
         code: 'board_unavailable',

@@ -14,6 +14,7 @@ import { createRequire } from 'node:module'
 import { appendEvidence } from '../../evidence/evidence-store'
 import {
   boardOfTask,
+  kanbanRoot,
   resolveExecutorUnit,
   resolveRequesterDomain,
   serviceLinkContext,
@@ -196,6 +197,7 @@ afterEach(() => {
   vi.restoreAllMocks()
   rmSync(home, { recursive: true, force: true })
   delete process.env.HERMES_HOME
+  delete process.env.HERMES_KANBAN_HOME
   delete process.env.DOMAIN_REGISTRY_PATH
   delete process.env.AGENT_IDENTITY_STORE
   delete process.env.HERMES_EVIDENCE_DIR
@@ -204,6 +206,24 @@ afterEach(() => {
 describe('boardOfTask（跨板定位）', () => {
   it('按任务 id 命中看板 slug', () => {
     expect(boardOfTask('t1')).toBe('swarm')
+  })
+
+  it('HERMES_KANBAN_HOME 独立于 HERMES_HOME 时仍解析任务与运行事实（2026-12-02 隔离走查）', () => {
+    const emptyHermes = mkdtempSync(join(tmpdir(), 'service-link-hermes-empty-'))
+    process.env.HERMES_HOME = emptyHermes
+    process.env.HERMES_KANBAN_HOME = home
+    try {
+      expect(kanbanRoot()).toBe(home)
+      expect(boardOfTask('t1')).toBe('swarm')
+      expect(taskRunFacts('t1')).toMatchObject({
+        latestRunId: 'run-2',
+        status: 'running',
+        evidenceCount: 1,
+      })
+    } finally {
+      delete process.env.HERMES_KANBAN_HOME
+      rmSync(emptyHermes, { recursive: true, force: true })
+    }
   })
 
   it('未知任务与空 id 返回 null', () => {

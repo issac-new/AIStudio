@@ -290,6 +290,7 @@ describe('Outcome 服务链接路由（/api/hermes/outcomes/:id/service-links）
     )
 
     process.env.HERMES_HOME = home
+    delete process.env.HERMES_KANBAN_HOME // 既有用例走 HERMES_HOME 回落（向后默认）
     process.env.DOMAIN_REGISTRY_PATH = registryPath
     process.env.OUTCOME_WORKBENCH = '1'
     boardDb = new DatabaseSync(join(home, 'kanban.db'))
@@ -338,6 +339,7 @@ describe('Outcome 服务链接路由（/api/hermes/outcomes/:id/service-links）
     rmSync(tmpOutcome, { recursive: true, force: true })
     rmSync(tmpPeople, { recursive: true, force: true })
     delete process.env.HERMES_HOME
+    delete process.env.HERMES_KANBAN_HOME
     delete process.env.DOMAIN_REGISTRY_PATH
     delete process.env.OUTCOME_WORKBENCH
     const { _useOutcomeStoreForTests } = await import('../outcome-store')
@@ -717,6 +719,43 @@ describe('Outcome 服务链接路由（/api/hermes/outcomes/:id/service-links）
       expect(create.status).toBe(503)
       expect(create.body.code).toBe('board_unavailable')
       expect(create.body.problems).toEqual(['没有可读看板库'])
+    })
+  })
+
+  // ---------- 看板根解析（HERMES_KANBAN_HOME） ----------
+
+  describe('看板根解析：HERMES_KANBAN_HOME 独立于 HERMES_HOME', () => {
+    it('板树只挂在 HERMES_KANBAN_HOME 时创建 201、候选列出任务（2026-12-02 隔离走查）', async () => {
+      const id = await seedContract()
+      seedTask('task-child-1', id)
+      const emptyHermes = mkdtempSync(join(tmpdir(), 'outcome-link-hermes-empty-'))
+      try {
+        process.env.HERMES_KANBAN_HOME = home // 板树根（default 板 <root>/kanban.db）
+        process.env.HERMES_HOME = emptyHermes // 与板树分离：只看 HERMES_HOME 会读空
+        const created = await post(base, `/api/hermes/outcomes/${id}/service-links`, linkBody({
+          linkId: 'lnk-kanban-home',
+        }))
+        expect(created.status).toBe(201)
+        expect((created.body.link as Record<string, unknown>).requesterDomain).toBe('requester')
+
+        const cand = await fetchJson(base, `/api/hermes/outcomes/${id}/service-links/candidates`)
+        expect(cand.status).toBe(200)
+        expect(cand.body.tasks).toEqual([{ id: 'task-child-1', status: 'todo' }])
+        expect((cand.body.sources as Record<string, boolean>).board).toBe(true)
+        expect(cand.body.boardProblem).toBeUndefined()
+
+        // 列表同根：运行事实可读，不因 HERMES_HOME 为空而 503/误报 stale
+        const list = await fetchJson(base, `/api/hermes/outcomes/${id}/service-links`)
+        expect(list.status).toBe(200)
+        const link = (list.body.links as Array<Record<string, unknown>>).find(
+          (l) => l.linkId === 'lnk-kanban-home',
+        )!
+        expect(link.stale).toBe(false)
+      } finally {
+        delete process.env.HERMES_KANBAN_HOME
+        process.env.HERMES_HOME = home // 交还 afterEach 统一清理
+        rmSync(emptyHermes, { recursive: true, force: true })
+      }
     })
   })
 
