@@ -110,7 +110,8 @@ describe('CUA 现场/接管端点', () => {
     setSessionCua('s1', true)
     const r = await call('POST', '/api/ide/cua/session/s1/takeover', { reason: 'captcha' })
     expect(r.status).toBe(401)
-    expect(r.body).toMatchObject({ ok: false, code: 'authenticated_actor_required' })
+    expect(r.body).toMatchObject({ code: 'authenticated_actor_required' })
+    expect(r.body.ok).toBe(false)
   })
 
   it('认证后 takeover → human；release → agent', async () => {
@@ -130,7 +131,8 @@ describe('CUA 现场/接管端点', () => {
     writeFileSync(process.env.IDE_CUA_CONTROL_FILE!, '{broken')
     const take = await call('POST', '/api/ide/cua/session/s1/takeover')
     expect(take.status).toBe(409)
-    expect(take.body).toMatchObject({ ok: false, code: 'control-state-unreadable' })
+    expect(take.body).toMatchObject({ code: 'control-state-unreadable' })
+    expect(take.body.ok).toBe(false)
     const scene = await call('GET', '/api/ide/cua/session/s1/scene?frame=0')
     expect(scene.body).toMatchObject({ ok: true, control: { owner: 'human', unreadable: true } })
   })

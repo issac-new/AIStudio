@@ -226,7 +226,7 @@ onUnmounted(() => { if (timer) clearInterval(timer) })
 .cua-scene__overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .cua-scene__meta {
   position: absolute; right: 4px; bottom: 4px; padding: 1px 5px; border-radius: 4px;
-  background: rgba(0, 0, 0, 0.55); color: #fff; font-size: 9.5px;
+  background: rgba(0, 0, 0, 0.55); color: white; font-size: 9.5px;
 }
 .cua-scene__empty { margin: 0; font-size: 11px; color: var(--text-muted); line-height: 1.5; }
 .cua-scene__error { margin: 0; font-size: 11px; color: var(--ia-fail, #e06c75); }

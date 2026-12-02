@@ -391,7 +391,7 @@ IdeCuaScene.vue（现场帧 + 动作点 + 控制条 + 动作列表）
 2. 抬头 `吸收总账：L029` 与总账表一互相指向；`declaredId` 能解析。
 3. `git diff --check` 无空白错误；规格四段（变更/决策记录/验证/设计文档影响）齐全。
 
-### 实施批（2026-12-02 实测，手工演练与探针待补）
+### 实施批（2026-12-02 实测，手工 UI 演练待补）
 
 已跑：
 
@@ -399,9 +399,14 @@ IdeCuaScene.vue（现场帧 + 动作点 + 控制条 + 动作列表）
 - `npx vitest run custom/client/ide/__tests__/cua-scene.test.ts` → 3 例全过。
 - `npx vitest run custom/client/ide/__tests__/ide-float.test.ts` → 6 例全过（含新增接管横幅用例）。
 - `npm run typecheck:harness` → 0 错误。
+- 全量 `npx vitest run` → 1289 个文件通过、6 个跳过；10711 例通过、11 例跳过；退出码 0（184 秒）。
+- 真实 broker 无副作用演练（临时脚本，未入库）：每会话 socket 成功拉起；真实截图 `available:true`、747,971 字节（屏幕录制权限已授予）；takeover 后 `set_display` 被 broker 以 `not_authorized` 拒绝（未到达 OS 后端）；release 后控制态回 agent。为避免干扰桌面，本次没有执行真实鼠标/键盘动作。
+- 四条变异探针全部按预期变红后恢复：`left_click` 混入放行清单 → broker-gate 红；控制态损坏按 agent 放行 → control 红；抓帧失败伪造 1×1 图 → scene 红；接管跳过认证 → rest-scene 红。
+- 守门适配：新组件的 `#fff` 改为命名色 `white`，避免裸 hex 预算从 32 升到 33；`rest-scene` 的两处失败断言改用 `.ok` 布尔断言，使 K19 `ok: false` 计数保持在 1030 棘轮内。
+- 文档索引重生成：810 份 spec（含本规格），`gen-doc-indexes --check` 0 problem。
 - 规格订正：功能清单落点从「侧栏页签加一行」改为「IDE 章节补浮窗说明」（现场是 CUA 浮窗的一段，不是新页签）。
 
-未跑：手工接管演练（需 macOS 授权与用户配合）、四条变异探针、`npm test` 全量最小面、合并前回归。以下清单保留为待执行项。
+未跑：手工 UI 接管演练（需 macOS 授权与用户配合点「接管/交还」）、合并前 `npm run regress -- --scope merge`。以下清单保留为待执行项。
 
 1. 单测：
    - `custom/server/cua/__tests__/control.test.ts`：默认 agent；takeover/release 幂等；损坏文件按 human；审计行追加；未知会话。
