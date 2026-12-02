@@ -61,9 +61,16 @@ describe('架构棘轮：只许减少', () => {
     //   046c74a74 任务 7 +1：governance-controller /matrix-offboard 被拦分支手写 HTTP 失败体
     //   （真实 HTTP 面），由 d7fed4112 −1 改走 fail() 清零；
     //   99bd9efd1 终审修复 +1：people.ts upsertPerson 邮箱属他人拒合并。
-    // 除已清的那 1 处外均为纯函数 Result 联合，HTTP 信封出口仍走 fail()/ok()；同型先例见
-    // 上文 K19 874→989 与批三归因。
-    expect(n, `新增了手写 ok:false——请改用 fail()/unavailable()`).toBeLessThanOrEqual(1030)
+    // 批六归因（2026-12-02 会话摩擦链，逐提交实测，口径＝本测试同一条 git grep 逐提交计数）：
+    //   1030→1035＝净 +7（main 实数 1028，余量 2 被吃满）——
+    //   622cbb270 任务 2 +1：source.test.ts 断言字面量（terminal_exec 失败）；
+    //   8ceabbc96 任务 3 +1：model-client.test.ts 测试替身（fetch 错误响应形状）；
+    //   3978e3451 任务 6 +1：proposals.test.ts mock（本链禁止应用的 Result 形状）；
+    //   910f6a259 任务 7 +4：analysis-store.ts 租约纯函数 Result 联合 2 处（id 校验、在租
+    //   返回）＋注释 1 处＋analysis-store.test.ts 断言标题 1 处。
+    // 全部为纯函数 Result 联合/测试断言/注释，HTTP 信封出口仍走 fail()/ok()
+    // （friction/controller.ts 全部经 fail()/ok()）；同型先例见上文批三/批五归因。
+    expect(n, `新增了手写 ok:false——请改用 fail()/unavailable()`).toBeLessThanOrEqual(1035)
   })
 
   // K19 基线 874→989（2026-11-20 收口裁决，decisions.jsonl 同日留痕）：+115 全部由

@@ -545,6 +545,37 @@
       }
     },
     {
+      "id": "friction-evolution",
+      "title": "会话摩擦到知识、Agent与技能改进",
+      "scopes": [
+        "prepush",
+        "merge",
+        "full"
+      ],
+      "prepush": "paths",
+      "paths": [
+        "custom/server/friction/**",
+        "custom/client/eval/**",
+        "custom/server/harness/workbench/**"
+      ],
+      "run": {
+        "argv": [
+          "npx",
+          "vitest",
+          "run",
+          "custom/server/friction",
+          "custom/client/eval/__tests__/friction-panel.test.ts",
+          "custom/client/eval/__tests__/friction-tab.test.ts"
+        ],
+        "timeoutMs": 600000
+      },
+      "covers": [
+        "custom/server/friction/**/*.test.ts",
+        "custom/client/eval/__tests__/friction-*.test.ts"
+      ],
+      "ci": null
+    },
+    {
       "id": "dependency-audit",
       "title": "依赖漏洞审计（studio 与 Ycode 生产依赖，清单外的高危或严重才失败）",
       "scopes": [

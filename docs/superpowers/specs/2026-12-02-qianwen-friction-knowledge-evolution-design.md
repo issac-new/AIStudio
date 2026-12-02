@@ -2,7 +2,7 @@
 
 > 吸收总账：L029
 >
-> 状态：设计已经用户分段确认；本提交只落设计、整合设计正本与总账开工行，产品代码未实施。
+> 状态：已实施（本分支 feat/qianwen-friction-assets，未合入主干）；实施验收逐条实测见「实施验收标准」回填与「实施验证（Task 9）」节。
 >
 > 读者：负责会话观测、评测、知识治理、Harness 工作台与 Agent teams 正本的开发者。主旨是让真实会话中的纠正、补充与推进成为可追溯的改进输入，同时不让模型误判直接污染正式知识和 Agent 行为。
 
@@ -194,28 +194,69 @@ Eval Studio 新增「会话摩擦」页签，操作顺序为：选择来源和�
 - 原文档 `shasum -a 256 -c SHA256SUMS` 全部通过，图片目录确为 23 张。
 - 上述结果只验证设计文档与总账，不代表任何产品实施验收已经执行。
 
+### 实施验证（Task 9，2026-12-02）
+
+以下为本分支实测读数（HEAD b44b8c77a + Task 9 修复提交；环境隔离约束见验收标准第 12 条回填）。
+
+**全量验证命令（Step 3）**
+
+1. `npx vitest run custom/server/friction custom/client/eval custom/server/harness/workbench custom/server/incident custom/server/knowledge`：64 份文件、682 例，全部通过、0 跳过（修复后复跑读数）。
+2. `npm run typecheck:harness`：exit 0。
+3. `npm run typecheck:client:ratchet`：exit 0（client 棘轮 17 ≤ 基线 19）。
+4. `npm run build`：exit 0，verify-dist 出厂默认口令扫描零命中、index.html 4904B、assets/js 6 个。
+5. `npm run regress -- --scope merge`：16 面，13 通过、3 失败、0 未执行。3 个失败全部非本批引入：`vitest` 面败于 overlay-pristine-replay（`npm run clean` 检测到 8647 端口被另一在途 worktree agent-scene-1202 的 server 占用而拒绝执行——环境受阻；该测试在本轮 13:57 首次全量时通过）；`dependency-audit` 与 `catalog-check` 在 origin/main 主工作区同命令同样 exit 1 且输出逐字节同型（studio 4 漏洞/新增 3 高危、ycode 31/新增 16 高危；本机 ZCode 4.1.2 无快照），均为存量红。
+
+**隔离实物走查（Step 4）**
+
+环境：临时 `HERMES_HOME=/tmp/aistudio-friction-walkthrough-home.Xi11`、`HERMES_WEB_UI_HOME=/tmp/aistudio-friction-walkthrough-webui.SSIs`（无 `FRICTION_STORE` env——storeRoot 实际为 `<HERMES_WEB_UI_HOME>/friction`，代码 custom/server/friction/service.ts:211）；合成 `hermes-web-ui.db`（2 会话×3 消息：真实纠正＋assistant＋tool_result 伪装 user 行）；GRAPH stub 19091（严格 JSON、每轮恰一 assessment、E 门四键候选）、Eval stub 19092（`/v1/systemone` noul 三问）。真实 8647/8649 被占，服务改 18647/18649。鉴权走 `HERMES_WEB_UI_DEV_BOOTSTRAP=1` 引导账换 JWT（全局鉴权中间件先于 controller，`AISTUDIO_LOCAL_OPERATOR` 不经 HTTP 直通）。
+
+逐项实测：
+
+1. 会话列表非零：`GET /sessions` → `available:true, total:2`，`modelDisclosure` 字段缺席（面板显示配置提示，与 DESIGN.md §4.8 一致）。
+2. 未勾确认零请求：`confirmModelUse:false` → 400 `model_use_not_confirmed`，GRAPH/Eval stub 命中均 0。
+3. 全链分析：`POST /analyses`（sess-1）→ 201，`analysisId=8b0ead33f1ebfc6c0708290f`，`turnCount:1`、`noiseRows:1`（伪装行正确入噪音）、interventionCounts `correction:1`、layerCounts `workflow:1`、outputs `knowledge action=fresh created:true`；stub 命中 generate=1、review=1。
+4. 落盘与脱敏：`<storeRoot>/8b0ead33….json` 存在（0600），正文探针（用户原话片段）零命中；`$HERMES_HOME/knowledge/candidate/auto/KB-CANDIDATE-FRICTION-001.md` 落盘，`status: "CANDIDATE"`、confidence medium、evidence `friction:turn=sess-1:1`。
+5. 重放幂等：同请求重放 → 201 且返回同一 `analysisId`，知识文件数与存档数不变；且 stub 命中保持 generate=1、review=1——终态存档直接回放，连生成端都不二次调用（强于「重放零新增」的验收线）。
+6. 拒绝样本：评审 stub 改 p=0.1（≤tauNo 0.25）→ sess-2 分析返回 422 `review_rejected` 带 `analysisId=588328d0562c110a81d9f1fb`；知识目录文件数不变；存档多一份 `review_rejected` 档（分析存档，非知识候选）。
+7. 读取复查：`GET /analyses/:id` → 200，读回同 analysisId、status completed。
+8. 浏览器层（降级替代）：本环境无浏览器工具，点击级走查未执行（如实记入「未做与未验证」）。替代断言全部通过——dev 壳页 `http://[::1]:18649/app/eval` 200；构建产物 `vendor/hermes-studio/dist/client/assets/js/index-D2_sCG1z.js` 含 `eval-tab-friction` 与英文文案 `Session friction`；`i18n.ts` en.friction 块中文字符零残留；面板改进实验链接目标 `ia2.stage6` 的 `improve` 页签在 stage-tabs.ts:81 真实存在。
+
 ### 实施验收标准
 
 1. **轮重组**：真实 user、工具结果伪装 user、assistant/tool 混合、重复 span、编排噪音和边界截断各有夹具；证据锚逐条可回查。
+   - 实测：`custom/server/friction/__tests__/turns.test.ts` 11 例全过（真实用户开轮、tool_result 伪装行入噪音、同 eventId 去重、编排标记过滤、截断轮失锚）；走查实测同一请求 `noiseRows:1` 与夹具伪装行数一致。
 2. **语义分类**：短确认与真催促有对照样本；坏 JSON、缺锚、跨轴推导和无法判断均被拒绝；无候选时评审端零调用，同身份时只产草案。
+   - 实测：`model-client.test.ts` 32 例全过（严格 JSON 拒绝、枚举值域、证据锚越界、`layer=context` 缺 layerReason 拒）；`review.test.ts` 17 例全过（无候选零 ask、同身份 draft、p 三态映射）；`service.test.ts` 14 例含零候选零评审。变异探针锚点以注释标注于 review.ts:80 与 controller.ts:117；Task 9 未重放全部变异（如实记录）。
 3. **E 门有效性**：每项至少一个坏样本；逐项移除守门逻辑时对应测试必须变红。
+   - 实测：`promotion.test.ts` 19 例全过，每门有坏样本（键缺失、证据短于 8 字、none/unclassified 轮支撑、progression 单指纹拒）。逐项移除守门逻辑的变异重放未在本轮执行（如实记录；负例在册）。
 4. **去重与编号**：新增、重复、疑似重复、高权威迁移四路全过；两个并发写入不能取得同号或互相覆盖。
+   - 实测：`dedup.test.ts` 10 例（四档判定）＋`knowledge-store.test.ts` 11 例（锁内重扫编号、原子写、来源指纹重放幂等、`..`/绝对路径/符号链接逃逸拒）全过。
 5. **独立评审**：报告缺失、同身份、unknown、拒绝时知识文件与工作台合格提案均不得生成。
+   - 实测：`review.test.ts` 17 例覆盖评审端不可用 fail-open 为 unknown、同身份只草案、fail 优先；走查实测拒绝场景 422 且知识目录零新增。
 6. **知识端到端**：合成纠正对话经过 GRAPH 生成 stub 与 Eval noul 复核 stub 后生成符合模板的候选；重放返回同一路径，评审拒绝时目录保持不变。
+   - 实测：走查③④⑤⑥——201、`KB-CANDIDATE-FRICTION-001.md` status CANDIDATE、重放同 analysisId 且文件数与 stub 命中数均不变、拒绝场景目录不变。
 7. **Agent/技能端到端**：生成真实工作台 draft 提案、运行时/正本绑定和补丁；不能自动应用，多个同名技能与不存在目标必须转人工。
+   - 实测：`proposals.test.ts` 25 例全过（draft 起草、`runtimePath→canonicalPath` 绑定、补丁产物、`applyProposalFile` mock 禁止、多同名/缺目标转人工）。走查未覆盖 Agent/技能分支（stub 只产 knowledge 候选，如实记录）。
 8. **权限与安全**：跨用户、越权 profile、任意数据库路径、任意模型地址、路径穿越和符号链接逃逸均被拒；日志与响应不含密钥和原始会话正文。
+   - 实测：`source.test.ts` 16 例（归属过滤、profile 名 400、越权 403、读时二次归属复查）＋`controller.test.ts` 10 例（额外配置键 400 `client_config_forbidden`）全过；走查实测无 token 请求 401、存档正文探针零命中。日志面的密钥扫描未专项执行（如实记录）。
 9. **故障语义**：数据库缺席与无数据明确区分；写操作失败非 2xx；客户端断连取消在途模型请求，不留下半份成功产物。
+   - 实测：`controller.test.ts` source_unavailable 映射 502、读模型降级 200+`available:false`；`model-client.test.ts` 32 例含超时/abort（504）与半产物不存在；`service.test.ts` 失败通道落 failed 存档并带 analysisId。断连取消的在线服务实测未执行（如实记录）。
 10. **界面**：覆盖、双轴、拒绝原因和产物链接均走真实 API；零命中探针必须判失败，不能用元素存在冒充数据正确。
+    - 实测：`friction-panel.test.ts` 10 例＋`friction-tab.test.ts` 5 例全过（降级文案、双轴计数直读 DTO、错误与 analysisId 呈现）；走查 HTTP 层读数见「实施验证（Task 9）」。点击级浏览器走查未执行（无浏览器工具，见「未做与未验证」）。
 11. **回归**：目标 vitest、`npm run typecheck:harness`、Eval/Harness/知识相邻测试面与 `npm run regress -- --scope merge` 全跑；新增测试文件登记 `config/regression-matrix.json`。
+    - 实测：五条命令读数见「实施验证（Task 9）」；`friction-evolution` 轴已登记（prepush=paths，先失败断言后登记，执行器实跑 14 文件 199 例通过）。
 12. **实物走查**：隔离 `HERMES_HOME`、临时知识库和 stub 模型下，用内置浏览器热更新完成全链；真实模型与真实会话只在用户主动点击后运行，不作为测试副作用。
+    - 实测：隔离环境与 stub 全链走查完成（读数见「实施验证（Task 9）」）；「内置浏览器热更新」降级为 dev 壳页 HTTP 200＋构建产物断言——本执行环境无浏览器工具，点击级走查未执行并挂账。真实模型与真实会话未触碰。
 
 ## 未做与未验证
 
-- 产品代码、API、界面、知识写入和工作台接线均未实施。
-- 尚未用真实评判模型分析任何真实会话；没有生成或修改知识、Agent、技能文件。
-- 没有改宿主，没有生成 Agent/技能正本补丁，没有推送或创建 PR。
+- 浏览器点击级走查未执行：本分支实施环境无浏览器工具，已用 dev 壳页 HTTP 200＋构建产物断言（`eval-tab-friction`、`Session friction` 入 bundle）＋静态 i18n 核验替代；界面真实点击链路仍待补走查（挂账，待控制器安排补偿）。
+- Task 8 审查遗留：FrictionPanel 改进实验深链的 `query.proposal` 参数（`{ name: 'ia2.stage6', query: { tab: 'improve', proposal: … } }`）在 `HarnessImprovePanel` 侧无对应消费逻辑，深链打开后 proposal 参数悬空——要么补消费要么去参，挂账待裁决（挂账，待裁决）。
+- 复发观察读数未落地：规格 §7 的「同 profile、同问题指纹复发数与每会话率」没有跨分析统计面（本批只有批内推进类同指纹判定，promotion.ts）；总账 M20 按语义档计数。
+- 尚未用真实评判模型分析任何真实会话；走查与测试全部走合成 stub；没有生成或修改真实知识、Agent、技能文件。
+- 没有改宿主，没有推送或创建 PR；Agent/技能提案只在测试中验证，未产生真实工作台提案文件。
 - 原文作者团队的 38/15 与 20+→≤5 未获独立复算材料，本规格只作转述并明确其限制。
-- 本轮只有主会话设计研究，独立冷读审查在计划与实施后仍需执行。
+- P086（云端无状态 7×24）保持记档待定，回看日 2026-12-30。
 
 ## 设计文档影响
 
@@ -225,7 +266,7 @@ DESIGN_DOCS: docs/DESIGN.md
 
 - `docs/DESIGN.md` §2.6：评测工作台职责补「会话摩擦到资产改进」入口。
 - `docs/DESIGN.md` §4.8：新增对话轮、双轴分类、显式模型授权、E 门与独立身份、知识候选和 Agent/技能提案、团队正本回灌、观察性复发读数的统一设计。
-- `team/shared/research/absorption-ledger.md`：登记 L029 开工行与 P086；当前成色 0/0/0、默认行为变更是无，实施收口时按实测回填。
+- `team/shared/research/absorption-ledger.md`：登记 L029 开工行与 P086；成色已按实施实测回填 5/12/11（语义/机制/效力），默认行为变更为「有」（会话摩擦页签随 /app/eval 默认渲染，无独立 env 门，走查与测试证实）。
 - 数字总账本提交不改：尚无已实现能力、指标或数量可登记；实施新增读数时再按实际契约同步。
 
 ## 参考资料

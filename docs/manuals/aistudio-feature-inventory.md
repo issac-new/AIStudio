@@ -19,7 +19,7 @@
 | 默认禁用的公开外链 | **2** | 路由记录存在，默认守卫送回 `/app`，不计入 84 个可用内容页 | `patches/523-client-s3-entries-gates.patch:15-18` |
 | 桌面桥条件页 | **2** | 浏览器与下载历史，仅 `hasDesktopBrowserBridge()` 为真时注册，不计入 84 | `vendor/hermes-studio/packages/client/src/router/index.ts:295-306` |
 | 六阶段页签 | **37** | ①6、②4、③4、④5、⑤6、⑥12 | `custom/client/ia2/stage-tabs.ts:30-89` |
-| 五专题页签 | **31** | 评测 8、技能治理 3、本体 9、流程架构 7、经验台账 4 | 各专题主视图里的页签注册表 |
+| 五专题页签 | **32** | 评测 9、技能治理 3、本体 9、流程架构 7、经验台账 4 | 各专题主视图里的页签注册表 |
 | IDE 辅助栏页签 | **23** | 编码 3、知识 3、观测 6、协作 4、工具与配置 7 | `custom/client/ide/views/IdeSidePane.vue:66-94` |
 
 **本次注入态实跑结果是 130 条路由、87 页、43 重定向。**87 页的构成是：84 个默认内容页 + 2 个默认被禁的公开外链 + 1 个空渲染的起始页 `/home`。桌面桥两页在无桌面桥的环境不注册，不提前计入默认 Web 页面。`route-manifest.ts` 另生成 37 个阶段页签，因此走查态总数为 167。
@@ -66,7 +66,7 @@
 
 **projects 与 records 不是同一类页面。**projects 面向项目生命周期和任务聚合，允许受控写操作；records 面向编码运行与委托执行的只读留痕，不提供项目完成或执行重跑按钮。二者路由、API 和完成判据分别验收。
 
-**看板本地四签不计入六阶段 37 签。**它们属于 `/app/board` 组件内部状态，证据是 `custom/client/ia2/views/TasksView.vue:56-77`。同理，SIM 四签和专题 31 签单独计数，不混入阶段页签。
+**看板本地四签不计入六阶段 37 签。**它们属于 `/app/board` 组件内部状态，证据是 `custom/client/ia2/views/TasksView.vue:56-77`。同理，SIM 四签和专题 32 签单独计数，不混入阶段页签。
 
 ---
 
@@ -177,7 +177,7 @@ SIM 有导演图运行与 26 步 harness 两套运行体系，不能混用详情
 
 五路由始终注册，开关只控制导航与内容是否显示“未启用”；它们不关闭服务端能力或端点。统一壳实现：`custom/client/ia2/views/IaFeatureShell.vue:1-33`；注册口径：`registries/client/bootstrap.ts:51-77`。
 
-### 5.1 Eval Studio 评测：`/app/eval`，8 签
+### 5.1 Eval Studio 评测：`/app/eval`，9 签
 
 路由：`custom/client/eval/index.ts:8-16`。
 
@@ -190,9 +190,10 @@ SIM 有导演图运行与 26 步 harness 两套运行体系，不能混用详情
 | `oracle` UI Oracle | 建 UI 用例，比较预测变化与真实 DOM/像素变化 | 真写用例并操作目标浏览器；外部目标 URL 和可选视觉判定依赖运行环境，离线状态明示。`custom/client/eval/components/EvalOraclePanel.vue:15-33,61-108` |
 | `advice` 优化建议 | 烧钱会话、慢阶段、门禁错误、交付瀑布 | 只读分析，数据源可用性逐项展示，无数据不造 Top-N。`custom/client/eval/components/EvalAdvicePanel.vue:1-4,21-54,70-121` |
 | `flywheel` 数据飞轮 | 转化漏斗、根因、退化门、变体扩产、合入门、Few-shot | 读数与真实写变体/试算；合入门是回放评估，不是直接合并生产代码。`custom/client/eval/components/FlywheelPanel.vue:1-4,35-99,196-217` |
+| `friction` 会话摩擦 | 选会话→确认模型使用→运行分析，干预/分层双轴计数，知识候选、Agent/技能提案与产物链接 | 显式授权才有写入：未勾确认零请求，服务端同样拒绝；知识候选落盘 CANDIDATE 不自动晋升，提案只起草不 apply；重放同请求幂等返回同一 analysisId。`custom/client/eval/components/FrictionPanel.vue:1-4,63-90`；`custom/client/eval/views/EvalView.vue:532` |
 | `skill-grade` 技能评估 | spec 测试设计段的 S0 四判、S1 四维、基线对比 | 真调用评分服务，可写基线快照；S1 不可用时 CONDITIONAL 合法，unknown 不等于接口错误。`custom/client/eval/components/SkillGradePanel.vue:1-6,28-50,68-76` |
 
-主视图八签按钮：`custom/client/eval/views/EvalView.vue:252-263`。
+主视图九签按钮：`custom/client/eval/views/EvalView.vue:256-264`。
 
 ### 5.2 技能治理：`/app/skillgov`，3 签
 
@@ -506,7 +507,7 @@ IDE 主壳负责任务/会话/工作区，`/ide` 与 `/ide/*` 只是兼容重定
 
 1. **“84 是仓库全部页面”不准确。**84 是默认 Web 配置下扣除两个禁公开外链与一个空渲染起始页后的内容路由，包含 projects 两页与 records 两页；桌面桥还条件增加 2 页，默认禁用外链也仍有 2 条注册记录。
 2. **“43 是组件内所有跳转”不准确。**43 只数 route record，含 pet=false 的 petdex 重定向；SIM 的 `beforeEnter` 和看板组件内旧签迁移另列，不重复计数。
-3. **“阶段 37 签包含看板、SIM、专题”不准确。**37 仅 `STAGE_TABS`；看板本地 4 签、SIM 4 签、专题 31 签、IDE 23 签分别计算。
+3. **“阶段 37 签包含看板、SIM、专题”不准确。**37 仅 `STAGE_TABS`；看板本地 4 签、SIM 4 签、专题 32 签、IDE 23 签分别计算。
 4. **“推演不碰真实数据”错误。**导演台启动明确创建真实看板任务并调用代理；只有模块拆解离线回退、红队规则评估、本地白板等标为模拟/离线的部分才可按离线讲。
 5. **“所有审批都写服务端”错误。**IDE `deliver` 的通过/退回只是 sessionStorage 本地标记；正式审批要去收件箱、G5 或治理面板。
 6. **“特性开关等于权限关闭”错误。**尤其 eval/skillgov/ontology/bpa 只藏入口，深链显示未启用，服务端能力仍在。agentManager 也只是不收编和隐藏入口。

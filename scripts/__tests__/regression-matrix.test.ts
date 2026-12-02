@@ -62,6 +62,27 @@ describe('矩阵自身合法', () => {
     expect(badManual, 'manual 面必须 scopes 恰为 ["full"] 且带 note 说明为何不进自动关口').toEqual([])
   })
 
+  // 2026-12-02 会话摩擦链（qianwen-friction 九任务收口）：分析→知识→提案→API→界面的
+  // 全链测试必须有一个真实登记、可被推送前路径触发的测试面承接，防「测试游离在关口外」。
+  it('friction-evolution 轴已登记且由推送前路径触发', async () => {
+    const { loadMatrix } = await mod()
+    const axis = loadMatrix(ROOT).axes.find((a: any) => a.id === 'friction-evolution')
+    expect(axis, 'friction-evolution 轴未登记到 config/regression-matrix.json').toBeTruthy()
+    expect(axis.run.argv).toEqual([
+      'npx', 'vitest', 'run',
+      'custom/server/friction',
+      'custom/client/eval/__tests__/friction-panel.test.ts',
+      'custom/client/eval/__tests__/friction-tab.test.ts',
+    ])
+    expect(axis.prepush).toBe('paths')
+    for (const p of ['custom/server/friction/**', 'custom/client/eval/**', 'custom/server/harness/workbench/**']) {
+      expect(axis.paths, `paths 缺 ${p}`).toContain(p)
+    }
+    for (const g of ['custom/server/friction/**/*.test.ts', 'custom/client/eval/__tests__/friction-*.test.ts']) {
+      expect(axis.covers, `covers 缺 ${g}`).toContain(g)
+    }
+  })
+
   it('非测试面的检查项至少归属一个人工或自动关口', async () => {
     const { loadMatrix } = await mod()
     const matrix = loadMatrix(ROOT)

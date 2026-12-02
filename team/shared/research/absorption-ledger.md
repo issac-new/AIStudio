@@ -37,7 +37,7 @@
 | L026 | 2026-11-28 | 《谷歌又连发2篇RSI，自进化AI大爆发》（公众号 PaperAgent 文章，加 arXiv 2611.18856v1 SIM 与 2611.23476v1 GUARD 两篇论文全文） | 全文级 | AIStudio | 1/4/5/6/4 | 0/5/0 | 有 | `docs/superpowers/specs/2026-11-28-sim-guard-rsi-absorption.md` | 2026-12-28 |
 | L027 | 2026-11-29 | 技术组件台账 🔴 候选的第二轮，技术组件台账 🔴 候选的第二轮，10 份增量调研报告（addyosmani/agent-skills 0.6.17→0.6.18、Sage v2.2.0→main、os-taxonomy fc060c46→main、DeepInfer 5537415→nv-dev、element-web v1.12.35→v1.12.36、ARL-Next 移植基线 v1.3.0→v1.5.2、SkillOpt v0.2.0→main 456c、OpenSecurity 2.0→main 200c、OpenExecutive e22e9b23→main 83c、pi-harness v1.5.0→v1.7.0 1659c；存 `~/.hermes/shared/research/<组件>-delta-20261129/REPORT.md`） | 源码级 | AIStudio、hermes 智能体团队 | 27/0/1/50/53 | 17/7/3 | 有 | `docs/superpowers/specs/2026-11-29-ledger-delta-closeout.md` | 2026-12-29 |
 | L028 | 2026-11-29 | 无新材料：L027 留下的三项待裁决事项的执行（用户令「按建议完成」，L027 的接续轮）——ARL-Next 可选项 S3 静态接口候选提取落地、DeepInfer 必吸收 M1–M5 补进归档技能副本、决策分层规则提案递给维护角色 | 不适用 | AIStudio、hermes 智能体团队 | 6/0/0/0/0 | 5/0/1 | 无 | `docs/superpowers/specs/2026-11-29-arl-s3-deepinfer-landing.md` | 2026-12-29 |
-| L029 | 2026-12-02 | 《AI知识库自进化实践：从对话轨迹到领域资产》（千问AI平台微信公众号文章，全文加 23 张图，另核对 Anthropic 两篇官方参照） | 全文级 | AIStudio、hermes 智能体团队 | 10/3/3/1/3 | 0/0/0 | 无 | `docs/superpowers/specs/2026-12-02-qianwen-friction-knowledge-evolution-design.md` | 2026-12-30 |
+| L029 | 2026-12-02 | 《AI知识库自进化实践：从对话轨迹到领域资产》（千问AI平台微信公众号文章，全文加 23 张图，另核对 Anthropic 两篇官方参照；限制：无定时扫描、无环境事件监听，只有选中会话后的显式分析——规格 §2） | 全文级 | AIStudio、hermes 智能体团队 | 10/3/3/1/3 | 5/12/11 | 有 | `docs/superpowers/specs/2026-12-02-qianwen-friction-knowledge-evolution-design.md` | 2026-12-30 |
 
 ## 二、记档待定
 
