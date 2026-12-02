@@ -1,79 +1,147 @@
 // custom/server/cua/broker.ts（AIStudio 仓）
-// AIStudio 自有 CUA broker 宿主：用 zcode 补丁源码（vendor/zcode
-// packages/zcode-cua/broker-server.js，zcode-patches/003 活体）在服务进程内起
-// createProductCuaHelperHost 单例——Node 后端（mac=JXA+screencapture），无
-// 桌面 Helper 的 peer-verification（那是 dev.zcode.app 专属，第三方宿主
-// 按设计被拒，2026-10-18 实测 "peer verification failed"）。
-//
-// 生命周期：首个会话开启 CUA 时惰性 start；socket 常驻至进程退出。
-// 凭据对（socket+pluginAuthority）写入策略文件 broker 段，chat-turn 补丁
-// （664）在 spawn 前同步读取注入——与 zcode runtimeEnv 的成对捕获约定一致。
+// AIStudio 自有 CUA broker 宿主：每个会话一个 socket，共享 Node 后端
+// （mac=JXA+screencapture），用代理后端在方法调用前做控制权硬判定。
+// 不再使用 createProductCuaHelperHost 单例——它只给一个 socket，无法按会话区分。
 import { existsSync } from 'fs'
-import { join, resolve } from 'path'
+import { cuaModulePath } from './source'
+import { isHumanControl, isMethodAllowedDuringHuman, OBSERVE_METHODS, SAFE_METHODS } from './control'
+import { loadBrokerCall, normalizePoint, recordAction } from './scene'
 
 export interface CuaBrokerTransport { socket: string; authority: string; pid: number | null }
+
 export interface CuaBrokerHandle {
-  transport: CuaBrokerTransport | null
+  readonly transport: CuaBrokerTransport | null
   start(): Promise<CuaBrokerTransport>
+  stop(): Promise<void>
   health(): Promise<{ ok: boolean; detail?: string }>
 }
 
-interface ProductHost {
-  waitForTransport(timeoutMs?: number): Promise<{ socketPath: string; pluginAuthority?: string }>
-  checkHealth(timeoutMs?: number): Promise<unknown>
-  running: boolean
-  socketPath: string | null
+export type CuaBackend = Record<string, (params?: Record<string, unknown>) => Promise<unknown>>
+
+interface BrokerServerHandle { socketPath: string; stop(): Promise<void> }
+interface BrokerServerModule {
+  startBrokerServer(opts: { socketPath: string; backend: CuaBackend }): Promise<BrokerServerHandle>
+}
+interface NodeBackendModule { createNodeAutomationBackend(): CuaBackend }
+interface BrokerClientModule {
+  mintBrokerSocketPath(): string
+  callBrokerMethod: (args: { socketPath: string; method: string; params?: Record<string, unknown>; timeoutMs?: number }) => Promise<unknown>
 }
 
-/** 补丁源码路径：优先 ZCODE_CUA_SOURCE_ROOT，缺省 ncwk 共享树（符号链接布局由调用方保证） */
-function brokerServerPath(): string {
-  const explicit = process.env.ZCODE_CUA_SOURCE_ROOT?.trim()
-  if (explicit) return join(explicit, 'packages', 'zcode-cua', 'broker-server.js')
-  const fromHere = resolve(__dirname, '..', '..', '..', '..', 'upstream', 'zcode', 'packages', 'zcode-cua', 'broker-server.js')
-  if (existsSync(fromHere)) return fromHere
-  return join(process.env.HOME ?? '~', 'lab', 'ncwk', 'upstream', 'zcode', 'packages', 'zcode-cua', 'broker-server.js')
+interface SessionHost { socket: string; authority: string; stop(): Promise<void> }
+
+const hosts = new Map<string, SessionHost>()
+const starting = new Map<string, Promise<CuaBrokerTransport>>()
+const handles = new Map<string, CuaBrokerHandle>()
+let modules: Promise<{
+  startBrokerServer: BrokerServerModule['startBrokerServer']
+  createNodeAutomationBackend: NodeBackendModule['createNodeAutomationBackend']
+  mintBrokerSocketPath: BrokerClientModule['mintBrokerSocketPath']
+}> | null = null
+
+async function loadModules(): Promise<{
+  startBrokerServer: BrokerServerModule['startBrokerServer']
+  createNodeAutomationBackend: NodeBackendModule['createNodeAutomationBackend']
+  mintBrokerSocketPath: BrokerClientModule['mintBrokerSocketPath']
+}> {
+  if (modules) return modules
+  modules = (async () => {
+    for (const name of ['broker-server.js', 'node-backend.js', 'broker.js']) {
+      if (!existsSync(cuaModulePath(name))) {
+        throw Object.assign(new Error(`${name} 不存在（${cuaModulePath(name)}）——vendor/upstream 未注入 overlay 补丁`), { code: 'source_missing' })
+      }
+    }
+    const server = await import(/* @vite-ignore */ cuaModulePath('broker-server.js')) as BrokerServerModule
+    const backend = await import(/* @vite-ignore */ cuaModulePath('node-backend.js')) as NodeBackendModule
+    const client = await import(/* @vite-ignore */ cuaModulePath('broker.js')) as BrokerClientModule
+    return {
+      startBrokerServer: server.startBrokerServer,
+      createNodeAutomationBackend: backend.createNodeAutomationBackend,
+      mintBrokerSocketPath: client.mintBrokerSocketPath,
+    }
+  })()
+  modules.catch(() => { modules = null })
+  return modules
 }
 
-let singleton: CuaBrokerHandle | null = null
+/** 代理后端：人工接管时拦截输入；只记录有副作用的动作，不记录观察调用。 */
+export function guardBackend(sessionId: string, backend: CuaBackend): CuaBackend {
+  return new Proxy(backend, {
+    get(target, prop, receiver) {
+      if (typeof prop !== 'string') return Reflect.get(target, prop, receiver)
+      const original = Reflect.get(target, prop, receiver)
+      if (typeof original !== 'function') return original
+      return async (params?: Record<string, unknown>) => {
+        const at = Date.now()
+        const point = normalizePoint(prop, params)
+        const tracked = !OBSERVE_METHODS.has(prop) && !SAFE_METHODS.has(prop)
+        if (!isMethodAllowedDuringHuman(prop) && isHumanControl(sessionId)) {
+          if (tracked) recordAction(sessionId, { at, method: prop, ...point, ok: false, reason: 'human-control' })
+          const error = new Error(`human control: ${prop} blocked`) as Error & { code?: string }
+          error.code = 'not_authorized'
+          throw error
+        }
+        try {
+          const result = await original.call(target, params)
+          if (tracked) recordAction(sessionId, { at, method: prop, ...point, ok: true })
+          return result
+        } catch (e) {
+          if (tracked) recordAction(sessionId, { at, method: prop, ...point, ok: false, reason: e instanceof Error ? e.message : String(e) })
+          throw e
+        }
+      }
+    },
+  })
+}
 
-export function cuaBrokerHost(): CuaBrokerHandle {
-  if (singleton) return singleton
-  let host: ProductHost | null = null
-  const transportOf = (): CuaBrokerTransport | null =>
-    host?.socketPath ? { socket: host.socketPath, authority: 'node-backend', pid: null } : null
-  let starting: Promise<CuaBrokerTransport> | null = null
-  singleton = {
+export function cuaBrokerHostFor(sessionId: string): CuaBrokerHandle {
+  const id = String(sessionId || '').trim()
+  const cached = handles.get(id)
+  if (cached) return cached
+  const handle: CuaBrokerHandle = {
     get transport() {
-      return transportOf()
+      const host = hosts.get(id)
+      return host ? { socket: host.socket, authority: host.authority, pid: null } : null
     },
     async start() {
-      const existing = transportOf()
-      if (existing) return existing
-      if (!starting) {
-        starting = (async () => {
-          const path = brokerServerPath()
-          if (!existsSync(path)) {
-            throw Object.assign(new Error(`broker-server.js 不存在（${path}）——upstream/zcode 未注入 overlay 补丁`), { code: 'source_missing' })
-          }
-          const mod = await import(/* @vite-ignore */ path) as { createProductCuaHelperHost(): ProductHost }
-          const h = mod.createProductCuaHelperHost()
-          const t = await h.waitForTransport(15_000)
-          host = h
-          return { socket: t.socketPath, authority: t.pluginAuthority ?? 'node-backend', pid: null }
-        })()
-        starting.catch(() => { starting = null })
-      }
-      return await starting
+      const existing = hosts.get(id)
+      if (existing) return { socket: existing.socket, authority: existing.authority, pid: null }
+      const pending = starting.get(id)
+      if (pending) return pending
+      const p = (async () => {
+        const mod = await loadModules()
+        const socket = mod.mintBrokerSocketPath()
+        const backend = guardBackend(id, mod.createNodeAutomationBackend())
+        const server = await mod.startBrokerServer({ socketPath: socket, backend })
+        hosts.set(id, { socket, authority: 'node-backend', stop: () => server.stop() })
+        return { socket, authority: 'node-backend', pid: null }
+      })()
+      starting.set(id, p)
+      try { return await p } finally { starting.delete(id) }
+    },
+    async stop() {
+      const host = hosts.get(id)
+      if (!host) return
+      hosts.delete(id)
+      await host.stop()
     },
     async health() {
+      const host = hosts.get(id)
+      if (!host) return { ok: false, detail: 'not started' }
       try {
-        if (!host?.socketPath) return { ok: false, detail: 'not started' }
-        await host.checkHealth(5_000)
+        const call = await loadBrokerCall()
+        await call({ socketPath: host.socket, method: 'health', timeoutMs: 5000 })
         return { ok: true }
       } catch (e) {
         return { ok: false, detail: e instanceof Error ? e.message : String(e) }
       }
     },
   }
-  return singleton
+  handles.set(id, handle)
+  return handle
+}
+
+/** 兼容入口：默认会话。旧调用方（status/测试）继续可用。 */
+export function cuaBrokerHost(): CuaBrokerHandle {
+  return cuaBrokerHostFor('__default__')
 }
