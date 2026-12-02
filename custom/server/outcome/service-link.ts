@@ -198,11 +198,12 @@ function latestRunIdOf(context: ServiceLinkProjectionContext, taskId: string): s
  * 按 linkId 聚合服务链接事件为视图数组（created 出现顺序）。
  * 状态推导见 spec 批二节与用户裁决：cancelled 覆盖一切；accepted 仅当当前 run 复核齐备、
  * 未 stale 且接受事件 runId 一致；其余按 reviewed/pending_review 区分。
+ * now 可选：缺省不读墙钟（overdue 恒 false），需要逾期标记的调用方显式传入当前时刻。
  */
 export function projectServiceLinks(
   events: readonly ServiceLinkEvent[],
   context: ServiceLinkProjectionContext,
-  now: number = Date.now(),
+  now?: number,
 ): ServiceLinkView[] {
   const links = new Map<string, LinkAccrual>()
 
@@ -261,6 +262,8 @@ export function projectServiceLinks(
       case 'service_link_business_accepted': {
         const link = typeof payload.linkId === 'string' ? links.get(payload.linkId) : undefined
         if (!link) break
+        // 取消是终止态：取消后的接受事件不再记为有效接受（不计入 acceptances）。
+        if (link.cancellation) break
         const runId = payload.runId
         if (!nonEmpty(runId)) break
         link.acceptances.push({
@@ -292,9 +295,10 @@ export function projectServiceLinks(
   for (const link of links.values()) {
     const currentRunId = latestRunIdOf(context, link.taskId)
     const signatures = link.signatures
-    const stale =
-      signatures.length > 0 &&
-      (currentRunId === null || signatures.some((s) => s.runId !== currentRunId))
+    // stale 按最新一条签名判定（数组按事件顺序追加）：新交付重新签署后旧签名自然失效，
+    // 不再让历史上的旧 run 签名永久污染；无签名或最新签名属当前 run 即不 stale。
+    const latestSignature = signatures.length ? signatures[signatures.length - 1] : null
+    const stale = latestSignature !== null && latestSignature.runId !== currentRunId
     const reviewed = requiredRolesOf(link.executorUnitType).every((role) =>
       signatures.some((s) => s.role === role && s.runId === currentRunId),
     )
@@ -314,10 +318,13 @@ export function projectServiceLinks(
         : reviewed
           ? 'reviewed'
           : 'pending_review'
+    // now 缺省=不做逾期判定（纯投影不读墙钟）；调用方要用逾期标记必须显式传入时刻。
     const overdue =
       !accepted &&
       !link.cancellation &&
       link.responseDueAt !== null &&
+      typeof now === 'number' &&
+      Number.isFinite(now) &&
       now > link.responseDueAt
 
     views.push({

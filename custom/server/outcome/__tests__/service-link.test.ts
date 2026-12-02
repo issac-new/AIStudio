@@ -1,7 +1,8 @@
 // service-link 测试（FDE 批二 Task 1；spec 2026-12-02-fde-service-links-impl.md）。
 // 覆盖：按 linkId 的只读投影（状态/签名去重/stale/reviewed/accepted/invalidAcceptance/
 // cancelled/overdue）、无 created 的孤儿事件不造链接、输入校验的问题码。
-// 纯函数：now 固定传入，上下文由调用方注入，测试不触盘。
+// 纯函数：上下文由调用方注入、测试不触盘；需要 overdue 标记的用例显式传固定 now，
+// 缺省 now 不读墙钟（overdue 恒 false）。
 import { describe, expect, it } from 'vitest'
 import { OUTCOME_EVENT_TYPES } from '../outcome-store'
 import {
@@ -159,6 +160,63 @@ describe('projectServiceLinks 状态推导', () => {
     })
   })
 
+  it('重交付后新 run 重新双签：stale 按最新签名判定为 false，run-2 接受得到 accepted', () => {
+    const events = [
+      evt('service_link_created', createdPayload({ executorUnitType: 'post' }), 1),
+      evt('service_link_delivery_reviewed', {
+        linkId: 'lnk-1',
+        reviewId: 'r1',
+        personId: 'p-1',
+        role: 'primary',
+        runId: 'run-1',
+        signedAt: 100,
+      }, 100),
+      evt('service_link_delivery_reviewed', {
+        linkId: 'lnk-1',
+        reviewId: 'r2',
+        personId: 'p-2',
+        role: 'reviewer',
+        runId: 'run-1',
+        signedAt: 110,
+      }, 110),
+    ]
+    // 新交付 run-2 出现但尚未重签：最新签名仍属旧 run → stale。
+    expect(projectServiceLinks(events, ctx('run-2'), 200)[0]).toMatchObject({
+      state: 'pending_review',
+      stale: true,
+    })
+
+    events.push(
+      evt('service_link_delivery_reviewed', {
+        linkId: 'lnk-1',
+        reviewId: 'r3',
+        personId: 'p-1',
+        role: 'primary',
+        runId: 'run-2',
+        signedAt: 300,
+      }, 300),
+      evt('service_link_delivery_reviewed', {
+        linkId: 'lnk-1',
+        reviewId: 'r4',
+        personId: 'p-2',
+        role: 'reviewer',
+        runId: 'run-2',
+        signedAt: 310,
+      }, 310),
+      evt('service_link_business_accepted', {
+        linkId: 'lnk-1',
+        acceptanceId: 'a1',
+        acceptedBy: 'owner-1',
+        runId: 'run-2',
+      }, 400),
+    )
+    expect(projectServiceLinks(events, ctx('run-2'), 500)[0]).toMatchObject({
+      state: 'accepted',
+      stale: false,
+      invalidAcceptance: false,
+    })
+  })
+
   it('复核未齐时 business_accepted 投影为 pending_review 且 invalidAcceptance=true', () => {
     const events = [
       evt('service_link_created', createdPayload({ executorUnitType: 'post' }), 1),
@@ -272,8 +330,40 @@ describe('projectServiceLinks 状态推导', () => {
     })
   })
 
-  it('overdue 只做只读标记，不改状态（严格 now > dueAt）', () => {
+  it('取消后的 business_accepted 不记为有效接受', () => {
+    const events = [
+      evt('service_link_created', createdPayload(), 1),
+      evt('service_link_delivery_reviewed', {
+        linkId: 'lnk-1',
+        reviewId: 'r1',
+        personId: 'p-1',
+        role: 'primary',
+        runId: 'run-1',
+        signedAt: 100,
+      }, 100),
+      evt('service_link_cancelled', {
+        linkId: 'lnk-1',
+        cancellationId: 'c1',
+        reason: '需求方撤回，服务关系终止',
+      }, 200, 'owner-1'),
+      evt('service_link_business_accepted', {
+        linkId: 'lnk-1',
+        acceptanceId: 'a1',
+        acceptedBy: 'owner-1',
+        runId: 'run-1',
+      }, 300),
+    ]
+    expect(projectServiceLinks(events, ctx('run-1'), 400)[0]).toMatchObject({
+      state: 'cancelled',
+      acceptance: null,
+      invalidAcceptance: false,
+    })
+  })
+
+  it('overdue 只做只读标记，不改状态（严格 now > dueAt；缺省 now 不读墙钟）', () => {
     const events = [evt('service_link_created', createdPayload({ responseDueAt: 1000 }), 1)]
+    // 缺省 now：即便 dueAt 早已过去也不得读墙钟标记逾期。
+    expect(projectServiceLinks(events, ctx('run-1'))[0].overdue).toBe(false)
     expect(projectServiceLinks(events, ctx('run-1'), 1000)[0]).toMatchObject({
       state: 'pending_review',
       overdue: false,
@@ -398,15 +488,21 @@ describe('validateServiceLinkInput 校验', () => {
 })
 
 describe('结果事件类型登记', () => {
-  it('四类服务链接事件追加在 team_confirmed 之后', () => {
-    const idx = OUTCOME_EVENT_TYPES.indexOf('team_confirmed')
-    expect(idx).toBeGreaterThanOrEqual(0)
-    expect(OUTCOME_EVENT_TYPES.slice(idx + 1)).toEqual([
+  it('四类服务链接事件登记且位于 team_confirmed 之后', () => {
+    const types = OUTCOME_EVENT_TYPES as readonly string[]
+    const teamIdx = types.indexOf('team_confirmed')
+    expect(teamIdx).toBeGreaterThanOrEqual(0)
+    const serviceLinkTypes = [
       'service_link_created',
       'service_link_delivery_reviewed',
       'service_link_business_accepted',
       'service_link_cancelled',
-    ])
+    ]
+    // 用包含关系与相对位置断言：后续批次可在队尾继续追加类型而不误报。
+    expect(types).toEqual(expect.arrayContaining(serviceLinkTypes))
+    for (const type of serviceLinkTypes) {
+      expect(types.indexOf(type)).toBeGreaterThan(teamIdx)
+    }
   })
 
   it('SERVICE_LINK_KINDS 与规格一致', () => {
