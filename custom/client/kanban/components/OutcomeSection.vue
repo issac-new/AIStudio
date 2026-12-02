@@ -450,6 +450,8 @@ const createProcessId = ref('')
 const createKpiId = ref('')
 const kpiBusy = ref(false)
 const kpiErr = ref('')
+// 表单会话/场景纪元：迟返的 KPI 草稿只在同一会话同一场景下才允许入表
+const createSessionEpoch = ref(0)
 const selectedScenario = computed(
   () => scenarioOptions.value.find((n) => n.id === createProcessId.value) ?? null,
 )
@@ -472,6 +474,7 @@ async function loadScenarios(): Promise<void> {
 
 /** 选择变化即换场景语义：KPI 选择与 KPI 草稿行不得跨节点串用。 */
 watch(createProcessId, () => {
+  createSessionEpoch.value += 1
   createKpiId.value = ''
   kpiErr.value = ''
   createMeasures.value = createMeasures.value.filter((row) => !row.fromKpi)
@@ -487,10 +490,18 @@ function nextMeasureId(rows: MeasureRow[]): string {
 async function addKpiDraft(): Promise<void> {
   const node = selectedScenario.value
   if (!node || !createKpiId.value || kpiBusy.value) return
+  // 捕获请求发起时的会话/场景；返回后任一变化即丢弃（迟返不得跨节点串用）
+  const epoch = createSessionEpoch.value
+  const processId = node.id
+  const kpiId = createKpiId.value
   kpiBusy.value = true
   kpiErr.value = ''
   try {
-    const r = await bpaApi.kpiDraft(node.id, createKpiId.value)
+    const r = await bpaApi.kpiDraft(processId, kpiId)
+    if (epoch !== createSessionEpoch.value || createProcessId.value !== processId || !createOpen.value) {
+      kpiErr.value = '场景已切换，草稿已丢弃'
+      return
+    }
     const d = r.measure
     createMeasures.value.push({
       measureId: nextMeasureId(createMeasures.value),
@@ -534,6 +545,8 @@ watch(() => props.taskId, () => { createOpen.value = false })
 function toggleCreateForm(): void {
   createOpen.value = !createOpen.value
   if (!createOpen.value) return
+  // 新表单会话：在途 KPI 草稿（上一次会话发起的）返回后一律丢弃
+  createSessionEpoch.value += 1
   createClientRequestId.value = `creq-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
   // 预填不伪造：title=卡标题（可改）、owner=当前登录人（可改），其余留空
   createTitle.value = (props.taskTitle ?? '').trim()
@@ -1000,7 +1013,7 @@ async function doCreateOutcome(): Promise<void> {
         <div class="outcome-scenario" data-testid="outcome-scenario">
           <label class="outcome-field">
             关联 BPA 场景（L3，可选）
-            <select v-model="createProcessId" data-testid="outcome-process-select">
+            <select v-model="createProcessId" data-testid="outcome-process-select" :disabled="kpiBusy">
               <option value="">不关联场景</option>
               <option v-for="n in scenarioOptions" :key="n.id" :value="n.id">{{ n.name }}（{{ n.id }}）</option>
             </select>

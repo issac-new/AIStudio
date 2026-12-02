@@ -7,6 +7,7 @@
 // （组件 instanceof 判定依赖同一类身份——drawer-room-actions.test.ts 同范式）。
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
+import { nextTick } from 'vue'
 
 const apiMocks = vi.hoisted(() => ({
   fetchOutcomeByRoot: vi.fn(),
@@ -717,6 +718,14 @@ describe('OutcomeSection — 建模表单（批四 T1）', () => {
     }
   }
 
+  /** KPI 草稿挂起：返回 resolve 供测试控制返回时点（模拟迟返竞态）。 */
+  function deferredKpiDraft() {
+    let resolve!: (value: unknown) => void
+    const promise = new Promise((r) => { resolve = r })
+    bpaMocks.kpiDraft.mockReturnValue(promise)
+    return { resolve }
+  }
+
   it('场景选择只列 L3；未选不带 processRef，选中携带节点当前版本', async () => {
     const w = await openScopedForm()
     expect(bpaMocks.architecture).toHaveBeenCalledTimes(1)
@@ -819,5 +828,60 @@ describe('OutcomeSection — 建模表单（批四 T1）', () => {
     expect(err.text()).toContain('invalid_measure_target')
     expect(err.text()).toContain('目标须为比较符')
     expect(w.findAll('.outcome-create-measure-row')).toHaveLength(0)
+  })
+
+  // ---- 修复轮：KPI 草稿迟返不得跨场景串用（Important） ----
+  it('KPI 草稿迟返：等待期间切换场景 → 丢弃草稿并提示，不追加行', async () => {
+    const { resolve } = deferredKpiDraft()
+    const w = await openScopedForm()
+    const scenarioSelect = w.find('[data-testid="outcome-process-select"]')
+    await scenarioSelect.setValue('L3-01-01-01')
+    await w.find('[data-testid="outcome-kpi-select"]').setValue('积压量')
+    await w.find('[data-testid="outcome-kpi-add"]').trigger('click')
+    await flushPromises()
+    // 草稿在途时场景选择被禁用（UI 防误操作）；直接派发原生 change 模拟程序化/竞态切换，
+    // 验证组件侧防御检查仍能兜住（test-utils 对 disabled 元素不派发事件）
+    expect((scenarioSelect.element as HTMLSelectElement).disabled).toBe(true)
+    const selectEl = scenarioSelect.element as HTMLSelectElement
+    selectEl.value = 'L3-01-01-02'
+    selectEl.dispatchEvent(new Event('change'))
+    await nextTick()
+    expect(selectEl.value).toBe('L3-01-01-02')
+    expect(w.find('[data-testid="outcome-scenario-version"]').text()).toContain('300')
+    expect(w.find('[data-testid="outcome-kpi-error"]').exists()).toBe(false)
+    resolve(kpiDraftOf())
+    await flushPromises()
+    expect(w.findAll('.outcome-create-measure-row')).toHaveLength(0)
+    expect(w.find('[data-testid="outcome-kpi-error"]').text()).toContain('场景已切换，草稿已丢弃')
+  })
+
+  it('KPI 草稿迟返：等待期间关闭并重开表单 → 不泄漏到新会话', async () => {
+    const { resolve } = deferredKpiDraft()
+    const w = await openScopedForm()
+    await w.find('[data-testid="outcome-process-select"]').setValue('L3-01-01-01')
+    await w.find('[data-testid="outcome-kpi-select"]').setValue('积压量')
+    await w.find('[data-testid="outcome-kpi-add"]').trigger('click')
+    await flushPromises()
+    // 关闭再重开：表单会话与场景选择均已重置
+    await w.find('[data-testid="outcome-create-toggle"]').trigger('click')
+    await w.find('[data-testid="outcome-create-toggle"]').trigger('click')
+    await flushPromises()
+    expect((w.find('[data-testid="outcome-process-select"]').element as HTMLSelectElement).value).toBe('')
+    resolve(kpiDraftOf())
+    await flushPromises()
+    expect(w.findAll('.outcome-create-measure-row')).toHaveLength(0)
+  })
+
+  it('KPI 草稿正常路径：只追加一行，sourceRef 指向捕获节点', async () => {
+    bpaMocks.kpiDraft.mockResolvedValue(kpiDraftOf())
+    const w = await openScopedForm()
+    await w.find('[data-testid="outcome-process-select"]').setValue('L3-01-01-01')
+    await w.find('[data-testid="outcome-kpi-select"]').setValue('积压量')
+    await w.find('[data-testid="outcome-kpi-add"]').trigger('click')
+    await flushPromises()
+    expect(w.findAll('.outcome-create-measure-row')).toHaveLength(1)
+    expect((w.find('[data-testid="outcome-create-measure-sourceref"]').element as HTMLInputElement).value)
+      .toBe('bpa://L3-01-01-01/kpis/%E7%A7%AF%E5%8E%8B%E9%87%8F?version=200')
+    expect(w.find('[data-testid="outcome-kpi-error"]').exists()).toBe(false)
   })
 })
