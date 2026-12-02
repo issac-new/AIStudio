@@ -2,7 +2,7 @@
 import { CronExpressionParser } from 'cron-parser'
 import type {
   LoopInstance, TaskContract, LoopEvent, LoopStage, LoopStats,
-  VerificationRecord,
+  VerificationRecord, VerificationBlockerAction,
 } from '../types'
 import { isJudgeFailed } from '../types'
 import type { LoopStateStore } from '../store/state-store'
@@ -114,8 +114,24 @@ export class LoopEngine {
 
         // Repair routing (for failed contracts)
         const failed = validations.filter(v => !v.passed)
-        for (const f of failed) {
-          await this.routeRepair(loop, f.contractId, f.failType)
+        for (const failure of failed) {
+          if (failure.action === 'wait') {
+            await this.deps.store.updateContract(failure.contractId, { status: 'submitted' } as never)
+            this.deps.emitEvent({
+              type: 'loop.dispatch-blocked', loopId: loop.id, contractId: failure.contractId,
+              reason: 'gate_pending_human', detail: failure.failType ?? 'human_approval_required',
+              ts: new Date().toISOString(),
+            })
+            continue
+          }
+          if (failure.action === 'escalate') {
+            const contract = await this.deps.store.getContract(failure.contractId)
+            const attempts = (contract?.attempts ?? 0) + 1
+            await this.deps.store.updateContract(failure.contractId, { status: 'escalated', attempts })
+            loop.stats.tasksBlocked++
+            continue
+          }
+          await this.routeRepair(loop, failure.contractId, failure.failType)
         }
 
         if (passed.length > 0 || passedRaw.some((p) => validations.find((v) => v.contractId === p.contractId)?.passed)) {
@@ -232,8 +248,8 @@ export class LoopEngine {
     return results
   }
 
-  private async runValidation(loop: LoopInstance, results: Array<{ contractId: string; worktreeId: string }>): Promise<Array<{ contractId: string; passed: boolean; failType?: string }>> {
-    const validations: Array<{ contractId: string; passed: boolean; failType?: string }> = []
+  private async runValidation(loop: LoopInstance, results: Array<{ contractId: string; worktreeId: string }>): Promise<Array<{ contractId: string; passed: boolean; failType?: string; action?: VerificationBlockerAction }>> {
+    const validations: Array<{ contractId: string; passed: boolean; failType?: string; action?: VerificationBlockerAction }> = []
     for (const r of results) {
       const contract = await this.deps.store.getContract(r.contractId)
       if (!contract) continue
@@ -242,13 +258,14 @@ export class LoopEngine {
       this.lastValidationRecords.set(r.contractId, record)
       this.deps.emitEvent({
         type: 'loop.verification-complete', contractId: r.contractId,
-        passed: record.overall === 'passed', ts: new Date().toISOString(),
+        passed: record.overall === 'passed', overall: record.overall, blocker: record.blocker,
+        ts: new Date().toISOString(),
       })
       if (record.overall === 'passed') {
         validations.push({ contractId: r.contractId, passed: true })
       } else {
         const failType = this.determineFailType(record)
-        validations.push({ contractId: r.contractId, passed: false, failType })
+        validations.push({ contractId: r.contractId, passed: false, failType, action: record.blocker?.action })
       }
     }
     return validations
@@ -326,6 +343,7 @@ export class LoopEngine {
   }
 
   private determineFailType(record: VerificationRecord): string {
+    if (record.blocker) return record.blocker.code
     const progFailed = record.results.programmatic.some(p => !p.passed)
     if (progFailed) return 'programmatic'
     // push 硬闸门（dev-branch-missing）：本地已 commit 未 push 的交付不算完成，

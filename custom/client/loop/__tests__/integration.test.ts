@@ -21,6 +21,10 @@ function makeLoop(): LoopInstance {
     stopCondition: 'all done', pattern: 'daily-triage',
     schedule: { mode: 'manual', timezone: 'UTC' },
     stage: 'discovery', status: 'idle', autonomyLevel: 'L1', stateAdapter: 'local',
+    verificationIntent: {
+      programmatic: [{ command: 'node -e process.exit(0)', expectedExitCode: 0, timeout: 5000 }],
+      judge: null, human: { gate: 'on-fail', approvers: ['alice'] },
+    },
     createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
     lastTickAt: null, nextTickAt: null,
     budget: { maxCostPerTick: 50, maxCostTotal: 200, killMode: 'throw', warningThreshold: 0.8 },

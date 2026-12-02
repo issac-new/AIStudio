@@ -174,7 +174,8 @@ describe('E2E: HITL approval via assembly bridge', () => {
     vi.spyOn(verifier, 'verify').mockImplementation(async (c: TaskContract) => {
       verifyCalls++
       return verifyCalls === 1
-        ? { contractId: c.id, results: { programmatic: [], judge: null, human: null }, overall: 'pending' as const, finalResponseGuard: true }
+        ? { contractId: c.id, results: { programmatic: [], judge: null, human: null }, overall: 'pending' as const, finalResponseGuard: true,
+      blocker: { code: 'human_approval_required', detail: '等待人工审批', action: 'wait' } }
         : {
             contractId: c.id,
             results: {
@@ -390,6 +391,7 @@ describe('E2E: interrupt timeout fail policy via assembly scanner', () => {
     vi.spyOn(verifier, 'verify').mockImplementation(async (c: TaskContract) => ({
       contractId: c.id, results: { programmatic: [], judge: null, human: null },
       overall: 'pending' as const, finalResponseGuard: true,
+      blocker: { code: 'human_approval_required', detail: '等待人工审批', action: 'wait' },
     }))
 
     const assembly = createGraphAssembly({

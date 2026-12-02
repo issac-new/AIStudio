@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS loops (
   stage TEXT NOT NULL,
   status TEXT NOT NULL,
   autonomy_level TEXT NOT NULL,
+  verification_intent JSONB,
   budget JSONB NOT NULL,
   stats JSONB NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -30,6 +31,7 @@ CREATE TABLE IF NOT EXISTS loops (
   last_tick_at TIMESTAMPTZ,
   next_tick_at TIMESTAMPTZ
 );
+ALTER TABLE loops ADD COLUMN IF NOT EXISTS verification_intent JSONB;
 
 CREATE TABLE IF NOT EXISTS loop_contracts (
   id TEXT PRIMARY KEY,
@@ -120,10 +122,11 @@ export class SaaSStore implements LoopStateStore {
 
   async createLoop(loop: LoopInstance): Promise<void> {
     await this.query(
-      `INSERT INTO loops (id, tenant_id, name, goal, stop_condition, pattern, schedule, stage, status, autonomy_level, budget, stats)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+      `INSERT INTO loops (id, tenant_id, name, goal, stop_condition, pattern, schedule, stage, status, autonomy_level, verification_intent, budget, stats)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
       [loop.id, this.tenantId, loop.name, loop.goal, loop.stopCondition, loop.pattern,
        JSON.stringify(loop.schedule), loop.stage, loop.status, loop.autonomyLevel,
+       loop.verificationIntent ? JSON.stringify(loop.verificationIntent) : null,
        JSON.stringify(loop.budget), JSON.stringify(loop.stats)],
     )
   }
@@ -156,6 +159,8 @@ export class SaaSStore implements LoopStateStore {
     if (patch.stage) { sets.push(`stage = $${idx++}`); params.push(patch.stage) }
     if (patch.status) { sets.push(`status = $${idx++}`); params.push(patch.status) }
     if (patch.autonomyLevel) { sets.push(`autonomy_level = $${idx++}`); params.push(patch.autonomyLevel) }
+    if (patch.stopCondition !== undefined) { sets.push(`stop_condition = $${idx++}`); params.push(patch.stopCondition) }
+    if (patch.verificationIntent !== undefined) { sets.push(`verification_intent = $${idx++}`); params.push(JSON.stringify(patch.verificationIntent)) }
     if (patch.budget) { sets.push(`budget = $${idx++}`); params.push(JSON.stringify(patch.budget)) }
     if (patch.stats) { sets.push(`stats = $${idx++}`); params.push(JSON.stringify(patch.stats)) }
     if (patch.nextTickAt) { sets.push(`next_tick_at = $${idx++}`); params.push(patch.nextTickAt) }
@@ -273,6 +278,7 @@ export class SaaSStore implements LoopStateStore {
       stage: row.stage,
       status: row.status,
       autonomyLevel: row.autonomy_level,
+      verificationIntent: row.verification_intent ?? undefined,
       stateAdapter: 'saas',
       createdAt: row.created_at.toISOString(),
       updatedAt: row.updated_at.toISOString(),

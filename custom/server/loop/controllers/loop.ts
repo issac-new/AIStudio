@@ -27,6 +27,7 @@ import type { WebhookConnector } from '../connectors/webhook-connector'
 import type { LoopInstance } from '../types'
 import { PATTERN_TEMPLATES } from '../types'
 import type { GraphSpecMeta } from '../graph/graph-spec'
+import { newLoopVerificationError, verificationIntentFromGateCommands } from '../engine/verification-policy'
 
 /** 图引擎审批桥接（P1 Task 7）：契约 id → graph interrupt resume。缺省走旧 stub。
  *  approver（2026-09-10 风险审查 #1）：REST 层从 ctx.state.user 注入的认证用户名，
@@ -109,12 +110,29 @@ export function createLoopRouter(
     if (!validateLoopId(body.id)) {
       ctx.status = 400; ctx.body = { error: 'Invalid loop id' }; return
     }
+    const pattern = body.pattern ?? 'daily-triage'
+    if (!PATTERN_TEMPLATES[pattern]) {
+      ctx.status = 400; ctx.body = { error: `Unknown loop pattern: ${String(pattern)}` }; return
+    }
+    const stopCondition = body.stopCondition === undefined
+      ? PATTERN_TEMPLATES[pattern].stopConditionTemplate
+      : (typeof body.stopCondition === 'string' ? body.stopCondition.trim() : '')
+    if (!stopCondition) {
+      ctx.status = 400; ctx.body = { error: 'stopCondition must not be blank' }; return
+    }
+    const verificationIntent = body.verificationIntent
+      ?? (templateMeta?.gateCommands ? verificationIntentFromGateCommands(templateMeta.gateCommands) : undefined)
+    const verificationError = newLoopVerificationError(verificationIntent)
+    if (verificationError) {
+      ctx.status = 400; ctx.body = { error: verificationError }; return
+    }
     const loop: LoopInstance = {
       id: body.id,
       name: body.name,
       goal,
-      stopCondition: body.stopCondition ?? '',
-      pattern: body.pattern ?? 'daily-triage',
+      stopCondition,
+      pattern,
+      verificationIntent,
       schedule: body.schedule ?? { mode: 'manual', timezone: 'UTC' },
       stage: 'discovery',
       status: 'idle',
@@ -151,6 +169,15 @@ export function createLoopRouter(
       ctx.status = 400; ctx.body = { error: 'Invalid loop id' }; return
     }
     const patch = ctx.request.body as Partial<LoopInstance>
+    if (patch.stopCondition !== undefined && (typeof patch.stopCondition !== 'string' || !patch.stopCondition.trim())) {
+      ctx.status = 400; ctx.body = { error: 'stopCondition must not be blank' }; return
+    }
+    if (patch.verificationIntent !== undefined) {
+      const verificationError = newLoopVerificationError(patch.verificationIntent)
+      if (verificationError) {
+        ctx.status = 400; ctx.body = { error: verificationError }; return
+      }
+    }
     await store.updateLoop(ctx.params.id, patch)
     const loop = await store.getLoop(ctx.params.id)
     if (loop) scheduler.scheduleLoop(loop)

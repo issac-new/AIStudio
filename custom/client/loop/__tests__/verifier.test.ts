@@ -29,12 +29,43 @@ function makeLoop(level: 'L1' | 'L2' | 'L3' = 'L1'): LoopInstance {
 }
 
 describe('Verifier', () => {
-  it('passes with empty verification spec and guard', async () => {
-    const v = new Verifier()
-    // finalResponseGuard returns false when no worktreeId, so set requiredFiles=[]
-    const contract = makeContract({ worktreeId: null, resultTemplate: { artifactType: 'report', requiredFiles: [] } })
-    const record = await v.verify(contract, makeLoop())
+  it('rejects an empty verification contract without calling for human approval', async () => {
+    const requestApproval = vi.fn()
+    const record = await new Verifier({ requestHumanApproval: requestApproval }).verify(makeContract(), makeLoop())
+    expect(record.overall).toBe('failed')
+    expect(record.blocker).toMatchObject({ code: 'verification_not_configured', action: 'escalate' })
+    expect(requestApproval).not.toHaveBeenCalled()
+  })
+
+  it('honors a declared non-zero exit code', async () => {
+    const command = 'node -e process.exit(7)'
+    const contract = makeContract({ verificationIntent: {
+      programmatic: [{ command, expectedExitCode: 7, timeout: 5000 }], judge: null, human: null,
+    } })
+    const record = await new Verifier().verify(contract, makeLoop('L3'))
+    expect(record.results.programmatic[0]).toMatchObject({ exitCode: 7, passed: true })
     expect(record.overall).toBe('passed')
+  })
+
+  it('keeps judge pending out of normal passed', async () => {
+    const contract = makeContract({ verificationIntent: {
+      programmatic: [], judge: { model: 'judge-x', rubric: 'r', minScore: 50 }, human: null,
+    } })
+    const record = await new Verifier({ callJudge: async () => ({ status: 'pending', reason: 'degraded' }) })
+      .verify(contract, makeLoop('L3'))
+    expect(record.overall).toBe('pending')
+    expect(record.blocker).toMatchObject({ code: 'judge_unavailable', action: 'escalate' })
+  })
+
+  it('does not treat human-only approval as self verification', async () => {
+    const requestApproval = vi.fn().mockResolvedValue('approved')
+    const contract = makeContract({ verificationIntent: {
+      programmatic: [], judge: null, human: { gate: 'always', approvers: ['alice'] },
+    } })
+    const record = await new Verifier({ requestHumanApproval: requestApproval }).verify(contract, makeLoop('L1'))
+    expect(record.overall).toBe('failed')
+    expect(record.blocker?.code).toBe('verification_not_configured')
+    expect(requestApproval).not.toHaveBeenCalled()
   })
 
   it('fails when programmatic check fails', async () => {
@@ -72,7 +103,7 @@ describe('Verifier', () => {
     const v = new Verifier({ requestHumanApproval: requestApproval })
     const contract = makeContract({
       verificationIntent: {
-        programmatic: [],
+        programmatic: [{ command: 'node -e process.exit(0)', expectedExitCode: 0, timeout: 5000 }],
         judge: null,
         human: { gate: 'on-fail', approvers: ['alice'] },
       },
@@ -89,7 +120,7 @@ describe('Verifier', () => {
     const v = new Verifier({ requestHumanApproval: requestApproval })
     const contract = makeContract({
       verificationIntent: {
-        programmatic: [],
+        programmatic: [{ command: 'node -e process.exit(0)', expectedExitCode: 0, timeout: 5000 }],
         judge: null,
         human: { gate: 'on-fail', approvers: ['alice'] },
       },
@@ -106,7 +137,7 @@ describe('Verifier', () => {
     const v = new Verifier({ requestHumanApproval: requestApproval })
     const contract = makeContract({
       verificationIntent: {
-        programmatic: [],
+        programmatic: [{ command: 'node -e process.exit(0)', expectedExitCode: 0, timeout: 5000 }],
         judge: null,
         human: { gate: 'always', approvers: ['alice'] },
       },
@@ -121,7 +152,7 @@ describe('Verifier', () => {
     const v = new Verifier({ requestHumanApproval: requestApproval })
     const contract = makeContract({
       verificationIntent: {
-        programmatic: [],
+        programmatic: [{ command: 'node -e process.exit(0)', expectedExitCode: 0, timeout: 5000 }],
         judge: null,
         human: { gate: 'always', approvers: ['alice'] },
       },
@@ -131,9 +162,19 @@ describe('Verifier', () => {
     expect(record.overall).toBe('pending')
   })
 
+  it('reports a missing human approval gateway instead of silently passing', async () => {
+    const contract = makeContract({ verificationIntent: {
+      programmatic: [{ command: 'node -e process.exit(0)', expectedExitCode: 0, timeout: 5000 }],
+      judge: null, human: { gate: 'always', approvers: ['alice'] },
+    } })
+    const record = await new Verifier().verify(contract, makeLoop('L3'))
+    expect(record.overall).toBe('pending')
+    expect(record.blocker).toMatchObject({ code: 'human_gateway_unavailable', action: 'escalate' })
+  })
+
   // --- P2 台账③前置：judge pending 结构（为 P3 真实 LLM judge 预留） ---
 
-  it('judge pending: records status/reason, does not block overall (skipped-item semantics)', async () => {
+  it('judge pending: records status/reason and blocks normal passed', async () => {
     const callJudge = vi.fn().mockResolvedValue({ status: 'pending' as const, reason: 'judge model unavailable' })
     const v = new Verifier({ callJudge })
     const contract = makeContract({
@@ -150,8 +191,8 @@ describe('Verifier', () => {
     expect(judge.status).toBe('pending')
     expect((judge as { reason?: string }).reason).toBe('judge model unavailable')
     expect(judge.passed).toBeUndefined()
-    // pending = 跳过该项，overall 由其余项（程序化 + guard）决定
-    expect(record.overall).toBe('passed')
+    expect(record.overall).toBe('pending')
+    expect(record.blocker).toMatchObject({ code: 'judge_unavailable', action: 'escalate' })
   })
 
   it('judge pending does not trigger on-fail human gate in L3 (same as no-judge)', async () => {
@@ -171,7 +212,8 @@ describe('Verifier', () => {
     const record = await v.verify(contract, makeLoop('L3'))
     expect(requestApproval).not.toHaveBeenCalled()
     expect(record.results.judge!.status).toBe('pending')
-    expect(record.overall).toBe('passed')
+    expect(record.overall).toBe('pending')
+    expect(record.blocker?.code).toBe('judge_unavailable')
   })
 
   it('judge scoring path writes both status and legacy passed flag', async () => {

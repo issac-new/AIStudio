@@ -1,9 +1,8 @@
 // P1 修复波（终审 Important 5）— Verifier 生产依赖桥接
 // 断言：human 门禁经 requestHumanApproval → 'pending' → verifier overall='pending'
 // （validation 节点据此发 approval interrupt → run awaiting-input → REST resume 闭环）；
-// judge 显式声明降级（不注入假 judge——VerificationRecord 无 judge pending 态，
-// 恒失败的假 judge 会让 judge 意图契约永远 fail → repair 烧穿 escalated，生产死锁）。
-// 全程 mock，不跑真实子进程（programmatic checks 留空数组即不执行命令）。
+// judge 降级写 pending：不注入恒失败的假 judge 烧穿 repair，也不允许 pending 折算 passed。
+// 外部 judge 与环境走 mock；人工门禁用例以本地 node 命令提供真实自检。
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { createProductionVerifierDeps } from '../verifier-bridge'
 import { Verifier } from '../../engine/verifier'
@@ -45,7 +44,10 @@ describe('createProductionVerifierDeps (I5)', () => {
   it('closes the human approval loop at the verifier level: human gate → overall pending', async () => {
     const verifier = new Verifier(createProductionVerifierDeps({ log: () => {} }))
     const contract = makeContract({
-      verificationIntent: { programmatic: [], judge: null, human: { gate: 'always', approvers: ['alice'] } },
+      verificationIntent: {
+        programmatic: [{ command: 'node -e process.exit(0)', expectedExitCode: 0, timeout: 5000 }],
+        judge: null, human: { gate: 'always', approvers: ['alice'] },
+      },
     })
     const record = await verifier.verify(contract, makeLoop())
     // overall='pending' 是 phase-nodes validation 节点发 approval:<id>@<n> interrupt 的触发条件
@@ -113,13 +115,14 @@ describe('createProductionVerifierDeps (I5)', () => {
     expect(record.overall).toBe('passed')
   })
 
-  it('judge-intent contract without callJudge skips judge and passes on programmatic+guard (documented P1 posture)', async () => {
+  it('judge-intent contract without callJudge stays pending instead of passing', async () => {
     const verifier = new Verifier(createProductionVerifierDeps({ log: () => {} }))
     const contract = makeContract({
       verificationIntent: { programmatic: [], judge: { model: 'm', rubric: 'r', minScore: 0.8 }, human: null },
     })
     const record = await verifier.verify(contract, makeLoop())
-    expect(record.results.judge).toBeNull() // judge 项跳过（README caveat 声明的 P1 语义）
-    expect(record.overall).toBe('passed')
+    expect(record.results.judge).toMatchObject({ model: 'm', status: 'pending' })
+    expect(record.overall).toBe('pending')
+    expect(record.blocker).toMatchObject({ code: 'judge_unavailable', action: 'escalate' })
   })
 })

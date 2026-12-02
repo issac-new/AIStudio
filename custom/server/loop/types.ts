@@ -84,6 +84,8 @@ export interface LoopInstance {
    *  repair 回边 guard.maxIterations = max(该值, 3)，消除"契约配 ≥5 时回边先耗尽"边界。
    *  缺省时编译器回退 3 并 warn 一次。 */
   maxAttempts?: number
+  /** 新发现合同的默认验证要求；旧数据可缺席，新建循环由控制器强制校验。 */
+  verificationIntent?: VerificationSpec
   /** 模板实例化溯源（可选，T5）：body.template（specId）携带的模板 meta 持久化，
    *  编译产物透传（见 LoopTemplateRef 注释） */
   template?: LoopTemplateRef
@@ -138,11 +140,11 @@ export interface JudgeCheck {
 export type JudgeStatus = 'passed' | 'failed' | 'pending' | 'skipped'
 
 /** judge 依赖的返回联合：真实打分，或暂无法裁决（如模型不可用）时显式 pending。
- *  pending 由 verifier 记录为 status='pending'，语义与无 judge 相同（不阻断 overall）。 */
+ *  pending 由 verifier 记录并阻断正常 passed；isJudgeFailed 只区分实际低分，不把降级当失败。 */
 export type JudgeVerdict = { score: number; reasoning: string } | { status: 'pending'; reason: string }
 
 /** 读取兼容判定：新记录只认 status==='failed'；旧记录（无 status）回退 legacy passed 布尔。
- *  pending / skipped 不算失败——pending 项跳过，overall 由其余项决定。 */
+ *  pending / skipped 不算实际失败；pending 是否允许交付由 verifier 另行判定。 */
 export function isJudgeFailed(judge: { status?: JudgeStatus; passed?: boolean } | null | undefined): boolean {
   if (!judge) return false
   if (judge.status !== undefined) return judge.status === 'failed'
@@ -194,6 +196,19 @@ export interface TaskContract {
   dispatchReasonDetail?: string | null
 }
 
+export type VerificationBlockerAction = 'repair' | 'escalate' | 'wait'
+export type VerificationBlockerCode =
+  | 'verification_not_configured' | 'verification_not_executed'
+  | 'judge_unavailable' | 'human_approval_required' | 'human_gateway_unavailable'
+  | 'programmatic_failed' | 'judge_failed' | 'human_rejected'
+  | 'required_files_missing' | 'push_failed'
+
+export interface VerificationBlocker {
+  code: VerificationBlockerCode
+  detail: string
+  action: VerificationBlockerAction
+}
+
 export interface VerificationRecord {
   contractId: string
   results: {
@@ -217,6 +232,7 @@ export interface VerificationRecord {
   }
   overall: 'passed' | 'failed' | 'pending'
   finalResponseGuard: boolean
+  blocker?: VerificationBlocker
 }
 
 export type LoopEvent =
@@ -226,7 +242,8 @@ export type LoopEvent =
   | { type: 'loop.task-handed-off'; loopId: string; contractId: string; worktreeId: string; ts: string }
   | { type: 'loop.dispatch-blocked'; loopId: string; contractId: string; reason: string; detail: string; ts: string }
   | { type: 'loop.verification-progress'; contractId: string; record: Partial<VerificationRecord>; ts: string }
-  | { type: 'loop.verification-complete'; contractId: string; passed: boolean; ts: string }
+  | { type: 'loop.verification-complete'; contractId: string; passed: boolean;
+      overall?: 'passed' | 'failed' | 'pending'; blocker?: VerificationBlocker; ts: string }
   | { type: 'loop.persisted'; loopId: string; contractId: string; artifact: string;
       /** P3 Task 7 显式关联：产物 kanban 任务 id（KanbanPersistenceAdapter createTask 返回 id
        *  透传；旧数据/legacy 引擎无此字段，读取方按缺失处理，不回退标题正则） */

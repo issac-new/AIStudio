@@ -201,6 +201,23 @@ describe('makeInjectWorkspaceContext (I6)', () => {
     expect(content).not.toContain('剩余预算')  // 无 loop 台账 → 预算行省略
   })
 
+  it('includes the declared stop condition alongside programmatic verification', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'gctx-factory-'))
+    const loop = loopFixture()
+    loop.stopCondition = '目标分支 CI 全绿'
+    const contract = contractFixture()
+    contract.resultTemplate.requiredFiles = []
+    contract.verificationIntent.programmatic = [{ command: 'npm test', expectedExitCode: 0, timeout: 60_000 }]
+    const inject = makeInjectWorkspaceContext({
+      store: { getLoop: async () => loop },
+      worktreeRoot: dir,
+    })
+    await inject(contract, 'wt-stop')
+    const content = await readFile(join(dir, 'wt-stop', 'GRAPH-CONTEXT.md'), 'utf-8')
+    expect(content).toContain('目标分支 CI 全绿')
+    expect(content).toContain('npm test')
+  })
+
   it('completionCriteria falls back to programmatic commands when no requiredFiles', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'gctx-factory-'))
     const contract = contractFixture()

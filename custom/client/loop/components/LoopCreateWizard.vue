@@ -4,7 +4,7 @@
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLoopStore } from '@/custom/loop/store/loop'
-import { PATTERN_TEMPLATES, type LoopPattern } from '@/custom/loop/types'
+import { PATTERN_TEMPLATES, type LoopPattern, type VerificationSpec } from '@/custom/loop/types'
 import CockpitIcon from '@/custom/shared/components/CockpitIcon.vue'
 
 const store = useLoopStore()
@@ -22,6 +22,13 @@ const form = ref({
   cron: '0 9 * * *',
   autonomyLevel: 'L1' as 'L1' | 'L2' | 'L3',
   budget: 50,
+  verificationCommands: '',
+  useJudge: false,
+  judgeModel: '',
+  judgeRubric: 'Check correctness, missing tests, scope creep, and unverified claims.',
+  judgeMinScore: 0.7,
+  humanGate: 'on-fail' as 'always' | 'on-fail',
+  approvers: 'assignee',
 })
 
 // 场景卡片（中文场景描述，不是英文术语）
@@ -53,16 +60,39 @@ function selectScenario(s: Scenario) {
   step.value = 'config'
 }
 
-const canCreate = computed(() => form.value.name.trim().length > 0)
+const hasVerificationCommand = computed(() => form.value.verificationCommands.split('\n').some(s => s.trim().length > 0))
+const hasJudge = computed(() => form.value.useJudge
+  && form.value.judgeModel.trim().length > 0
+  && form.value.judgeRubric.trim().length > 0
+  && Number.isFinite(form.value.judgeMinScore))
+const canCreate = computed(() => form.value.name.trim().length > 0
+  && form.value.goal.trim().length > 0
+  && form.value.stopCondition.trim().length > 0
+  && form.value.approvers.split(',').some(s => s.trim().length > 0)
+  && (hasVerificationCommand.value || hasJudge.value))
 
 async function create() {
-  if (!selectedPattern.value) return
+  if (!selectedPattern.value || !canCreate.value) return
+  const programmatic = form.value.verificationCommands.split('\n').map(s => s.trim()).filter(Boolean)
+    .map(command => ({ command, expectedExitCode: 0, timeout: 60_000 }))
+  const judge = form.value.useJudge ? {
+    model: form.value.judgeModel.trim(), rubric: form.value.judgeRubric.trim(),
+    minScore: form.value.judgeMinScore,
+  } : null
+  const verificationIntent: VerificationSpec = {
+    programmatic, judge,
+    human: {
+      gate: form.value.humanGate,
+      approvers: form.value.approvers.split(',').map(s => s.trim()).filter(Boolean),
+    },
+  }
   const loopId = `loop-${form.value.name.toLowerCase().replace(/[^a-z0-9._-]+/g, '-')}-${Date.now()}`
   await store.createLoop({
     id: loopId,
     name: form.value.name,
     goal: form.value.goal,
     stopCondition: form.value.stopCondition,
+    verificationIntent,
     pattern: selectedPattern.value,
     schedule: { mode: 'cron', cron: form.value.cron, timezone: 'Asia/Shanghai' },
     autonomyLevel: form.value.autonomyLevel,
@@ -116,7 +146,54 @@ function back() {
 
         <label class="loop-wizard__field">
           {{ t('loop.wizard.goal') }}
-          <textarea v-model="form.goal" rows="3" />
+          <textarea v-model="form.goal" rows="3" data-testid="loop-goal" />
+        </label>
+
+        <label class="loop-wizard__field">
+          {{ t('loop.wizard.stopCondition') }}
+          <input v-model="form.stopCondition" data-testid="loop-stop-condition" />
+        </label>
+
+        <label class="loop-wizard__field">
+          {{ t('loop.wizard.verificationCommands') }}
+          <textarea
+            v-model="form.verificationCommands" rows="3"
+            data-testid="loop-verification-commands"
+            :placeholder="t('loop.wizard.verificationPlaceholder')"
+          />
+          <small class="loop-wizard__hint">{{ t('loop.wizard.verificationHint') }}</small>
+        </label>
+
+        <label class="loop-wizard__check">
+          <input v-model="form.useJudge" type="checkbox" data-testid="loop-use-judge" />
+          {{ t('loop.wizard.useJudge') }}
+        </label>
+        <template v-if="form.useJudge">
+          <label class="loop-wizard__field">
+          {{ t('loop.wizard.judgeModel') }}
+            <input v-model="form.judgeModel" data-testid="loop-judge-model" />
+          </label>
+          <label class="loop-wizard__field">
+            {{ t('loop.wizard.judgeRubric') }}
+            <textarea v-model="form.judgeRubric" rows="2" data-testid="loop-judge-rubric" />
+          </label>
+          <label class="loop-wizard__field">
+            {{ t('loop.wizard.judgeMinScore') }}
+            <input v-model.number="form.judgeMinScore" type="number" min="0" max="1" step="0.1" data-testid="loop-judge-min-score" />
+          </label>
+          <small class="loop-wizard__hint">{{ t('loop.wizard.judgeUnavailableHint') }}</small>
+        </template>
+
+        <label class="loop-wizard__field">
+          {{ t('loop.wizard.humanGate') }}
+          <select v-model="form.humanGate" data-testid="loop-human-gate">
+            <option value="on-fail">{{ t('loop.wizard.onFail') }}</option>
+            <option value="always">{{ t('loop.wizard.always') }}</option>
+          </select>
+        </label>
+        <label class="loop-wizard__field">
+          {{ t('loop.wizard.approvers') }}
+          <input v-model="form.approvers" data-testid="loop-approvers" />
         </label>
 
         <label class="loop-wizard__field">
@@ -130,10 +207,6 @@ function back() {
             {{ showAdvanced ? '▾' : '▸' }} {{ t('loop.wizard.advanced') }}
           </button>
           <template v-if="showAdvanced">
-            <label class="loop-wizard__field">
-              {{ t('loop.wizard.stopCondition') }}
-              <input v-model="form.stopCondition" />
-            </label>
             <label class="loop-wizard__field">
               {{ t('loop.wizard.cron') }}
               <input v-model="form.cron" />
@@ -155,7 +228,7 @@ function back() {
         <div class="loop-wizard__actions">
           <button class="loop-wizard__btn loop-wizard__btn--back" @click="back">← {{ t('loop.wizard.back') }}</button>
           <button class="loop-wizard__btn loop-wizard__btn--cancel" @click="emit('close')">{{ t('loop.wizard.cancel') }}</button>
-          <button class="loop-wizard__btn loop-wizard__btn--primary" :disabled="!canCreate" @click="create">
+          <button class="loop-wizard__btn loop-wizard__btn--primary" :disabled="!canCreate" data-testid="loop-create-submit" @click="create">
             {{ t('loop.wizard.create') }}
           </button>
         </div>
@@ -188,6 +261,7 @@ function back() {
 .loop-wizard__scenario-meta { font-size: 0.8rem; opacity: 0.6; }
 
 .loop-wizard__field { display: block; margin-bottom: 0.75rem; font-size: 0.9rem; }
+.loop-wizard__check { display: flex; align-items: center; gap: 0.4rem; margin: 0.5rem 0 0.75rem; font-size: 0.9rem; }
 .loop-wizard__field input, .loop-wizard__field textarea, .loop-wizard__field select {
   width: 100%; padding: 0.5rem; margin-top: 0.25rem;
   border: 1px solid var(--border-color); border-radius: 3px;

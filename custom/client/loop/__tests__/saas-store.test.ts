@@ -16,6 +16,25 @@ vi.mock('pg', () => {
 })
 
 import { SaaSStore } from '../../../server/loop/store/saas-store'
+import type { LoopInstance } from '../types'
+
+const verificationIntent: NonNullable<LoopInstance['verificationIntent']> = {
+  programmatic: [{ command: 'npm test', expectedExitCode: 0, timeout: 60_000 }],
+  judge: null,
+  human: { gate: 'on-fail', approvers: ['alice'] },
+}
+
+function makeLoop(): LoopInstance {
+  return {
+    id: 'loop-1', name: 'Loop', goal: 'g', stopCondition: 'done', pattern: 'daily-triage',
+    schedule: { mode: 'manual', timezone: 'UTC' }, stage: 'discovery', status: 'idle',
+    autonomyLevel: 'L1', stateAdapter: 'saas', verificationIntent,
+    createdAt: '2026-12-02T00:00:00.000Z', updatedAt: '2026-12-02T00:00:00.000Z',
+    lastTickAt: null, nextTickAt: null,
+    budget: { maxCostPerTick: 1, maxCostTotal: 4, killMode: 'throw', warningThreshold: 0.8 },
+    stats: { totalIterations: 0, tasksDiscovered: 0, tasksCompleted: 0, tasksBlocked: 0, totalCost: 0, currentIteration: 0 },
+  }
+}
 
 describe('SaaSStore', () => {
   it('constructs with connection string and tenant ID', () => {
@@ -39,6 +58,52 @@ describe('SaaSStore', () => {
       expect(queries).toContain(`ALTER TABLE ${table} ENABLE ROW LEVEL SECURITY`)
     }
     expect(queries.filter((sql) => sql.includes('CREATE POLICY IF NOT EXISTS'))).toHaveLength(4)
+    expect(queries[0]).toContain('verification_intent JSONB')
+    expect(queries[0]).toContain('ALTER TABLE loops ADD COLUMN IF NOT EXISTS verification_intent JSONB;')
+  })
+
+  it('persists verificationIntent through INSERT and row mapping', async () => {
+    const store = new SaaSStore({ connectionString: 'postgres://localhost/test', tenantId: 'tenant-a' })
+    const loop = makeLoop()
+    const queries: Array<{ text: string; params?: unknown[] }> = []
+    const row = {
+      id: loop.id, tenant_id: 'tenant-a', name: loop.name, goal: loop.goal,
+      stop_condition: loop.stopCondition, pattern: loop.pattern, schedule: loop.schedule,
+      stage: loop.stage, status: loop.status, autonomy_level: loop.autonomyLevel,
+      verification_intent: verificationIntent,
+      created_at: new Date(loop.createdAt), updated_at: new Date(loop.updatedAt),
+      last_tick_at: null, next_tick_at: null, budget: loop.budget, stats: loop.stats,
+    }
+    const client = {
+      query: async (text: string, params?: unknown[]) => {
+        queries.push({ text, params })
+        return { rows: text.startsWith('SELECT') ? [row] : [] }
+      },
+      release: () => {},
+    }
+    ;(store as unknown as { pool: unknown }).pool = { connect: async () => client }
+    await store.createLoop(loop)
+    const insert = queries.find(q => q.text.startsWith('INSERT INTO loops'))!
+    expect(insert.text).toContain('verification_intent')
+    expect(insert.params?.[10]).toBe(JSON.stringify(verificationIntent))
+    const restored = await store.getLoop(loop.id)
+    expect(restored?.verificationIntent).toEqual(verificationIntent)
+  })
+
+  it('persists stopCondition and verificationIntent through UPDATE', async () => {
+    const store = new SaaSStore({ connectionString: 'postgres://localhost/test', tenantId: 'tenant-a' })
+    const queries: Array<{ text: string; params?: unknown[] }> = []
+    const client = {
+      query: async (text: string, params?: unknown[]) => { queries.push({ text, params }); return { rows: [] } },
+      release: () => {},
+    }
+    ;(store as unknown as { pool: unknown }).pool = { connect: async () => client }
+    await store.updateLoop('loop-1', { stopCondition: 'all green', verificationIntent })
+    const update = queries.find(q => q.text.startsWith('UPDATE loops'))!
+    expect(update.text).toContain('stop_condition')
+    expect(update.text).toContain('verification_intent')
+    expect(update.params).toContain('all green')
+    expect(update.params).toContain(JSON.stringify(verificationIntent))
   })
 
   it('getLoop returns null for non-existent', async () => {
