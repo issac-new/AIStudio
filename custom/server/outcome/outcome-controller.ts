@@ -52,10 +52,9 @@ import { readdirSync } from 'fs'
 import { join } from 'path'
 import { atomicWriteJson } from '../lib/fs-store'
 import { bodyOf, created, fail, ok } from '../lib/http'
-import { hermesHome } from '../lib/paths'
 import { loadBoardOwnership } from '../a2a/board-ownership'
 import type { BoardOwnershipEntry } from '../a2a/board-ownership'
-import { allBoardDbsOf } from '../services/hermes/kanban-layout'
+import { kanbanReadability } from '../governance/governance-analytics'
 import { activePersonIds, listPeople } from '../agentidentity/people'
 import { getIdentity, listIdentities, rosterStatus } from '../agentidentity/agent-identity'
 import type { AgentIdentity } from '../agentidentity/agent-identity'
@@ -143,21 +142,33 @@ export interface ServiceLinkCandidateUnit {
   stage: string
 }
 
-/** 候选端点载荷：域/单元来自注册表与身份册，任务来自本 outcome 关联看板任务。 */
+/** 看板库可读性三态探针结果（governance-analytics.kanbanReadability 的注入面形状）：
+ *  readable=全部库可查；no_db=一个库都没找到；unreadable=找到但至少一个打不开。 */
+export interface ServiceLinkReadabilityResult {
+  state: string
+  unreadable?: number
+}
+
+/** 候选端点载荷：域/单元来自注册表与身份册，任务来自本 outcome 关联看板任务。
+ *  看板库不可读时 sources.board=false、tasks=[] 并附非空 boardProblem——缺源与
+ *  「本结果确实没有任务」分开报，不拿空集冒充读成功。 */
 export interface ServiceLinkCandidates {
   domains: Array<{ domain: string; board: string }>
   unitsByDomain: Record<string, ServiceLinkCandidateUnit[]>
   tasks: Array<{ id: string; status: string }>
   sources: ServiceLinkSources
+  boardProblem?: string
 }
 
 /** 服务链接解析/投影注入面：生产缺省 import service-link-resolution 真实现；
- *  测试可注入最小 deps（candidates 可选，缺省走真实候选投影）。 */
+ *  测试可注入最小 deps（candidates 可选，缺省走真实候选投影；kanbanReadability
+ *  可选，缺省走 governance-analytics 真实三态探针）。 */
 export interface ServiceLinkDeps {
   resolveRequesterDomain: (rootTaskId: string) => RequesterDomainFacts | null
   resolveExecutorUnit: (domain: string, unitId: string) => ExecutorUnitResolution
   serviceLinkContext: () => ServiceLinkProjectionContext
   candidates?: () => ServiceLinkCandidates
+  kanbanReadability?: () => Promise<ServiceLinkReadabilityResult>
 }
 
 /** 控制器注入面：observing 迁移的 allTasksTerminal 守卫由 Task 10 的 tasksByOutcome
@@ -251,8 +262,9 @@ const SERVICE_LINK_EVENT_TYPES: readonly ServiceLinkEventType[] = [
 ]
 const SERVICE_LINK_EVENT_TYPE_SET = new Set<string>(SERVICE_LINK_EVENT_TYPES)
 
-/** 读源可用性三面：注册表/身份册/看板库。各自独立探测，任一面失败只影响本面。 */
-function serviceLinkSources(): ServiceLinkSources {
+/** 读源可用性三面：注册表/身份册/看板库。注册表与身份册各自独立探测；看板面取
+ *  kanbanReadability 三态探针（文件存在≠可读——坏档必须显式报 false）。 */
+function serviceLinkSources(boardReadable: boolean): ServiceLinkSources {
   let registry = false
   try {
     registry = loadBoardOwnership().available
@@ -265,13 +277,20 @@ function serviceLinkSources(): ServiceLinkSources {
   } catch {
     identity = false
   }
-  let board = false
-  try {
-    board = allBoardDbsOf(hermesHome(), { skipUnderscored: true }).length > 0
-  } catch {
-    board = false
+  return { registry, identity, board: boardReadable }
+}
+
+/** 看板不可读的对外文案（no_db 与 unreadable 分开报，不拿「无任务」冒充）。 */
+function boardProblemOf(readability: ServiceLinkReadabilityResult): string {
+  if (readability.state === 'no_db') return '没有可读看板库'
+  if (readability.state === 'unreadable') {
+    const count =
+      typeof readability.unreadable === 'number' && readability.unreadable > 0
+        ? readability.unreadable
+        : 1
+    return `${count} 个看板库打不开`
   }
-  return { registry, identity, board }
+  return `看板库不可读（${readability.state}）`
 }
 
 /** 身份册声明值（assistant/post）；缺省/未知一律 null——候选面如实报缺口，不替卡主补声明。 */
@@ -281,9 +300,16 @@ function declaredUnitTypeOf(identity: AgentIdentity): 'assistant' | 'post' | nul
 }
 
 /** 候选投影（生产缺省）：注册表域 → profiles 关联身份册单元；任务取本 outcome 关联任务。
- *  全部 fail-soft：单源失败返回空集并在 sources 标记 false，不猜数不 500。 */
-function buildServiceLinkCandidates(outcomeId: string): ServiceLinkCandidates {
-  const sources = serviceLinkSources()
+ *  看板三态非 readable 时 tasks=[]、sources.board=false 并附 boardProblem——空集不是
+ *  「本结果无任务」的证据。注册表/身份册单源失败同样返回空集并在 sources 标记 false，
+ *  不猜数不 500。 */
+function buildServiceLinkCandidates(
+  outcomeId: string,
+  readability: ServiceLinkReadabilityResult,
+): ServiceLinkCandidates {
+  const boardReadable = readability.state === 'readable'
+  const sources = serviceLinkSources(boardReadable)
+  let boardProblem = boardReadable ? undefined : boardProblemOf(readability)
   let entries: BoardOwnershipEntry[] = []
   if (sources.registry) {
     try {
@@ -314,12 +340,17 @@ function buildServiceLinkCandidates(outcomeId: string): ServiceLinkCandidates {
       }))
   }
   let tasks: Array<{ id: string; status: string }> = []
-  try {
-    tasks = tasksByOutcome(outcomeId).map((t) => ({ id: t.id, status: t.status }))
-  } catch {
-    tasks = []
+  if (boardReadable) {
+    try {
+      tasks = tasksByOutcome(outcomeId).map((t) => ({ id: t.id, status: t.status }))
+    } catch {
+      // 探针言可读但本 outcome 任务查询仍失败（竞态/单板坏）：不冒充零任务
+      tasks = []
+      sources.board = false
+      boardProblem = '看板任务读取失败'
+    }
   }
-  return { domains, unitsByDomain, tasks, sources }
+  return { domains, unitsByDomain, tasks, sources, ...(boardProblem ? { boardProblem } : {}) }
 }
 
 // ---------- 场景准入投影挂接（批一 Task 4，spec 2026-12-02 §2.1） ----------
@@ -478,12 +509,16 @@ export function createOutcomeRoutes(opts: OutcomeControllerOptions = {}): Router
   const router = new Router({ prefix: '/api/hermes/outcomes' })
 
   // 服务链接解析/投影依赖（FDE 批二 Task 3）：缺省走 service-link-resolution 真实现，
-  // 测试可注入最小 deps；candidates 缺省走 buildServiceLinkCandidates 生产投影。
-  const linkDeps: ServiceLinkDeps = {
+  // 测试可注入最小 deps；candidates 缺省走 buildServiceLinkCandidates 生产投影；
+  // kanbanReadability 缺省走 governance-analytics 三态探针（坏档不可见即误报事实）。
+  const linkDeps: ServiceLinkDeps & {
+    kanbanReadability: () => Promise<ServiceLinkReadabilityResult>
+  } = {
     resolveRequesterDomain: opts.serviceLinkDeps?.resolveRequesterDomain ?? resolveRequesterDomain,
     resolveExecutorUnit: opts.serviceLinkDeps?.resolveExecutorUnit ?? resolveExecutorUnit,
     serviceLinkContext: opts.serviceLinkDeps?.serviceLinkContext ?? serviceLinkContext,
     candidates: opts.serviceLinkDeps?.candidates,
+    kanbanReadability: opts.serviceLinkDeps?.kanbanReadability ?? (() => kanbanReadability()),
   }
 
   // 功能门（每请求动态读 env，测试与运行时切换即时生效）
@@ -1490,7 +1525,9 @@ export function createOutcomeRoutes(opts: OutcomeControllerOptions = {}): Router
       fail(ctx, 403, '仅 owner 或验证责任人可读服务链接候选', { code: 'forbidden' })
       return
     }
-    const candidates = linkDeps.candidates ? linkDeps.candidates() : buildServiceLinkCandidates(id)
+    const candidates = linkDeps.candidates
+      ? linkDeps.candidates()
+      : buildServiceLinkCandidates(id, await linkDeps.kanbanReadability())
     ok(ctx, { ...candidates })
   })
 
@@ -1511,6 +1548,16 @@ export function createOutcomeRoutes(opts: OutcomeControllerOptions = {}): Router
       fail(ctx, 403, '仅结果责任人（ownerPersonId）可创建服务链接', { code: 'forbidden' })
       return
     }
+    // 0) 看板三态先于任务归属判定：坏板/读通道关闭时「无法证明任务归属」不得说成
+    //    task_not_in_outcome（缺源与事实分开报）。
+    const readability = await linkDeps.kanbanReadability()
+    if (readability.state !== 'readable') {
+      fail(ctx, 503, '看板库不可用（无法校验任务归属）', {
+        code: 'board_unavailable',
+        problems: [boardProblemOf(readability)],
+      })
+      return
+    }
     const body = bodyOf(ctx)
     // 幂等键是客户端语义的一部分：传入即须为非空字符串，畸形显式 422（不静默换键）
     if (body.linkId !== undefined && (typeof body.linkId !== 'string' || !body.linkId.trim())) {
@@ -1521,12 +1568,17 @@ export function createOutcomeRoutes(opts: OutcomeControllerOptions = {}): Router
       return
     }
     const taskId = typeof body.taskId === 'string' ? body.taskId.trim() : ''
-    // 1) 任务必须属于本 outcome（任务真值属原看板，链接只挂本结果关联任务）
+    // 1) 任务必须属于本 outcome（任务真值属原看板，链接只挂本结果关联任务）。
+    // 查询失败（探针后竞态/单板坏）仍按源不可用 503，不冒充「任务不属于」。
     let outcomeTaskIds: Set<string>
     try {
       outcomeTaskIds = new Set(tasksByOutcome(contract.outcomeId).map((t) => t.id))
     } catch {
-      outcomeTaskIds = new Set()
+      fail(ctx, 503, '看板任务查询失败（无法校验任务归属）', {
+        code: 'board_unavailable',
+        problems: ['本结果关联任务读取失败'],
+      })
+      return
     }
     if (!taskId || !outcomeTaskIds.has(taskId)) {
       fail(ctx, 422, '任务不属于本结果', {
@@ -1653,10 +1705,19 @@ export function createOutcomeRoutes(opts: OutcomeControllerOptions = {}): Router
       fail(ctx, 401, '服务链接列表需要登录用户（服务端身份）', { code: 'authenticated_actor_required' })
       return
     }
+    // 看板不可读时 runId 事实缺席，stale 会被误报成 true：整面 503，不返回误导读数。
+    const readability = await linkDeps.kanbanReadability()
+    if (readability.state !== 'readable') {
+      fail(ctx, 503, '看板库不可用（无法判定签名时效）', {
+        code: 'board_unavailable',
+        problems: [boardProblemOf(readability)],
+      })
+      return
+    }
     const events = listEvents(id).filter((e) => SERVICE_LINK_EVENT_TYPE_SET.has(e.type))
     const links = projectServiceLinks(events, linkDeps.serviceLinkContext(), Date.now())
     links.sort((a, b) => (a.linkId < b.linkId ? -1 : a.linkId > b.linkId ? 1 : 0))
-    ok(ctx, { links, sources: serviceLinkSources() })
+    ok(ctx, { links, sources: serviceLinkSources(true) })
   })
 
   return router

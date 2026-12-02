@@ -602,6 +602,70 @@ describe('Outcome 服务链接路由（/api/hermes/outcomes/:id/service-links）
     })
   })
 
+  // ---------- 看板缺源/坏档 ----------
+
+  describe('看板源不可用：缺源与坏档分别可见', () => {
+    /** 关闭写连接后把主库写成非 sqlite 内容：可读性探针应报 unreadable。 */
+    const corruptBoard = () => {
+      try { boardDb.close() } catch { /* 已关 */ }
+      writeFileSync(join(home, 'kanban.db'), 'not a sqlite database', 'utf8')
+    }
+    /** 关闭写连接后删除主库：可读性探针应报 no_db。 */
+    const dropBoard = () => {
+      try { boardDb.close() } catch { /* 已关 */ }
+      rmSync(join(home, 'kanban.db'), { force: true })
+    }
+
+    it('坏看板库 → 候选 200：tasks=[]、sources.board=false、boardProblem 非空', async () => {
+      const id = await seedContract()
+      seedTask('task-child-1', id)
+      corruptBoard()
+      const res = await fetchJson(base, `/api/hermes/outcomes/${id}/service-links/candidates`)
+      expect(res.status).toBe(200)
+      expect(res.body.tasks).toEqual([])
+      expect((res.body.sources as Record<string, boolean>).board).toBe(false)
+      expect(typeof res.body.boardProblem).toBe('string')
+      expect((res.body.boardProblem as string).length).toBeGreaterThan(0)
+      expect(res.body.boardProblem).toContain('打不开')
+    })
+
+    it('坏看板库 → 创建 503 board_unavailable 且零服务事件（不冒充 task_not_in_outcome）', async () => {
+      const id = await seedContract()
+      seedTask('task-child-1', id)
+      corruptBoard()
+      const res = await post(base, `/api/hermes/outcomes/${id}/service-links`, linkBody({ linkId: 'lnk-bad-board' }))
+      expect(res.status).toBe(503)
+      expect(res.body.code).toBe('board_unavailable')
+      expect((res.body.problems as string[])[0]).toBeTruthy()
+      expect(res.body.code).not.toBe('task_not_in_outcome')
+      expect(storeMod.listEvents(id, 'service_link_created')).toEqual([])
+    })
+
+    it('坏看板库 → 列表 503 board_unavailable（不返回误导 stale 读数）', async () => {
+      const id = await seedContract()
+      corruptBoard()
+      const res = await fetchJson(base, `/api/hermes/outcomes/${id}/service-links`)
+      expect(res.status).toBe(503)
+      expect(res.body.code).toBe('board_unavailable')
+      expect(res.body.links).toBeUndefined()
+    })
+
+    it('无看板库 → 候选 boardProblem=没有可读看板库；创建 503 同文案', async () => {
+      const id = await seedContract()
+      seedTask('task-child-1', id)
+      dropBoard()
+      const cand = await fetchJson(base, `/api/hermes/outcomes/${id}/service-links/candidates`)
+      expect(cand.status).toBe(200)
+      expect(cand.body.tasks).toEqual([])
+      expect((cand.body.sources as Record<string, boolean>).board).toBe(false)
+      expect(cand.body.boardProblem).toBe('没有可读看板库')
+      const create = await post(base, `/api/hermes/outcomes/${id}/service-links`, linkBody({ linkId: 'lnk-no-board' }))
+      expect(create.status).toBe(503)
+      expect(create.body.code).toBe('board_unavailable')
+      expect(create.body.problems).toEqual(['没有可读看板库'])
+    })
+  })
+
   // ---------- 注入面 ----------
 
   describe('serviceLinkDeps 注入', () => {
