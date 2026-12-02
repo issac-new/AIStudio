@@ -12,7 +12,7 @@
 - `POST` 的 `assessmentId` 为可选幂等键：出现时必须是 trim 后匹配 `^[A-Za-z0-9._-]{1,128}$` 的字符串，否则 422 `invalid_input` 并点名；合法 id 落库前统一 trim，未提供才生成。同 id 再次提交在幂等键语法通过后、结构校验与证据重算之前命中既有记录，返回 200 `replayed:true` 与原记录（不重校验、不重算、不覆盖）；append 后命中的分支保留为并发竞态兜底。
 - 201 响应不签发 `Location` 头（本批没有 GET-by-id 路由）。写入路径异常与两个 GET 的账本读取异常均回固定文案，不透传异常原文或服务器路径。
 - 自评记录 `itemEvidence[]` 元素携带可选 `detail`（原因码 `read_failed` / `unparsable`，由服务端重算产出）：不可读项记录首个原因码，可读与常规缺失项不带；读侧判别不强制该字段（兼容既有记录）。
-- 客户端新增 `custom/client/governance/api/fde-maturity.ts` 与 `FdeMaturitySection.vue`，接入治理成熟度区域。
+- 客户端新增 `custom/client/governance/api/fde-maturity.ts` 与 `FdeMaturitySection.vue`，接入治理成熟度区域。客户端 DTO 与服务端 wire shape 一一对应（domains 对象数组、item.domain=key、levels 含 name）；客户端不维护双形态兼容，形状非法抛 `ApiError('目录结构非法')`，不静默降级成 0 项。
 - 不新增数据库、补丁、门、脚本或环境开关（除既有功能门）。
 
 ## 决策记录
@@ -40,6 +40,7 @@
 - 路由（Task 3 修复回填）：畸形 `assessmentId`（非字符串、空白、超长、控制字符/中文）422 `invalid_input`；合法 id trim 后原样落库并可重放；201 无 `Location` 头；同 id 不同 body 重放 200 原记录；首次成功后证据源消失（或 eval 账损坏）再同 id 仍 200 原记录；读源抛错项 availability=`unavailable` 仍可保存；空账 latest 为 null；limit 100/101 边界按契约取值。
 - 路由（Task 3 契约缺口回填）：写坏 `eval-store.json` 后以 `claimedLevel=null` 提交，201 记录中该项 availability=`unavailable` 且 `detail='read_failed'`，可读项不带 `detail`；不可解析引用在结构校验阶段 422，不进入重算。
 - 客户端：18 项勾选与证据输入、服务端错误展示、L5 提示、无总分/徽章。
+- 客户端（审查修复回填）：目录按真实 wire shape 解析（domains 对象数组、item.domain=域 key、levels 含 name），旧字符串域数组判形状非法；门关 404 抛专用错；非门关 404 与 422 problems 走 ApiError（message 不拼 problems）；POST 载荷只含 assessmentId/itemEvidence/claimedLevel/rationale 且 itemEvidence 18 项；2xx 非 JSON 与 fetch reject（网络异常中文兜底）分别报错；证据输入带 aria-label；切分支持全角逗号/分号；理由不足 50 字前端拦截；提交成功换新 assessmentId；重放不报错；不可读项展示服务端 `read_failed`；目录与历史错误分列展示、刷新成功清目录错误。
 - 隔离走查：保存一份全项证据自评并重开可见；删一条证据后该项显示缺失；L5 无外部证据被拒。
 - 合并档回归：除已登记两项环境红外全绿；独立审查与修复记录回填。
 

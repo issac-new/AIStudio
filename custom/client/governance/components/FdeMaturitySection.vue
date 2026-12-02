@@ -3,9 +3,9 @@
      选申报等级、写理由后人署名提交；展示服务端重算的逐项可用性三态与历史自评。
      纪律：
      - 内部自评，不是官方认证：不输出汇总评分/展示性标识；等级只申报不对照评分线。
-     - 证据引用前端只做换行/逗号切分与 trim，合法性与 availability 一律由服务端判定，
-       客户端不冒报可用性。
-     - 功能门关闭（FdeSelfAssessmentDisabledError）整段不渲染，不显示报错。
+     - 证据引用前端只做换行/半角全角逗号/半角全角分号切分与 trim，合法性与
+       availability 一律由服务端判定，客户端不冒报可用性。
+     - 功能门关闭（FdeSelfAssessmentDisabledError）整段不渲染，不显示报错；提交阶段暴露同样隐藏。
      - rationale ≥50 字前端提示并拦截（服务端同口径 422 兜底）；422 problems 逐条展示。 -->
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
@@ -31,6 +31,8 @@ const latest = ref<FdeAssessmentDto | null>(null)
 const history = ref<FdeAssessmentDto[]>([])
 const loading = ref(false)
 const loadError = ref('')
+/** 历史自评读取失败单独一列：不覆盖目录错误，反之亦然。 */
+const historyError = ref('')
 
 /** 同一表单重试复用同一个幂等键；提交成功后换新。 */
 const formId = ref(newAssessmentId())
@@ -50,10 +52,10 @@ const AVAILABILITY_LABEL: Record<FdeEvidenceAvailability, string> = {
 
 const refPlaceholder = '证据引用，每行一条：task:<id> / outcome:<id> / eval:<id> / evidence:<taskId>:<evidenceId>；裸 URL 不算'
 
-/** 只按换行/逗号切分，trim 后去空。合法性（四类前缀）交给服务端 422。 */
+/** 按换行、半角/全角逗号、半角/全角分号切分，trim 后去空。合法性（四类前缀）交给服务端 422。 */
 function splitRefs(raw: string): string[] {
   return raw
-    .split(/[\n,]/)
+    .split(/[\n,，;；]/)
     .map((part) => part.trim())
     .filter(Boolean)
 }
@@ -62,15 +64,16 @@ function errorText(err: unknown): string {
   return err instanceof Error ? err.message : String(err)
 }
 
+/** 按域 key 分组；显示名取 domains 的 key→name 映射（wire shape：item.domain=域 key）。 */
 const groups = computed(() => {
   const data = catalog.value
   if (!data) return []
-  const names = [...data.domains]
-  for (const item of data.items) {
-    if (item.domain && !names.includes(item.domain)) names.push(item.domain)
-  }
-  return names
-    .map((name) => ({ name, items: data.items.filter((item) => item.domain === name) }))
+  return data.domains
+    .map((domain) => ({
+      key: domain.key,
+      name: domain.name,
+      items: data.items.filter((item) => item.domain === domain.key),
+    }))
     .filter((group) => group.items.length > 0)
 })
 
@@ -134,6 +137,7 @@ async function load(): Promise<void> {
   if (loading.value) return
   loading.value = true
   loadError.value = ''
+  historyError.value = ''
   try {
     const [maturity, assessments] = await Promise.allSettled([
       fetchFdeMaturity(),
@@ -145,10 +149,11 @@ async function load(): Promise<void> {
         return
       }
     }
+    // 先记录历史结果再抛目录错误：两个失败面分列展示，互不覆盖。
+    if (assessments.status === 'fulfilled') history.value = assessments.value
+    else historyError.value = `历史自评加载失败：${errorText(assessments.reason)}`
     if (maturity.status === 'rejected') throw maturity.reason
     applyMaturity(maturity.value)
-    if (assessments.status === 'fulfilled') history.value = assessments.value
-    else loadError.value = `历史自评加载失败：${errorText(assessments.reason)}`
   } catch (err) {
     if (err instanceof FdeSelfAssessmentDisabledError) gateOff.value = true
     else loadError.value = errorText(err)
@@ -169,8 +174,18 @@ async function refresh(): Promise<void> {
       return
     }
   }
-  if (maturity.status === 'fulfilled') applyMaturity(maturity.value)
-  if (assessments.status === 'fulfilled') history.value = assessments.value
+  if (maturity.status === 'fulfilled') {
+    applyMaturity(maturity.value)
+    loadError.value = ''
+  } else if (!(maturity.reason instanceof FdeSelfAssessmentDisabledError)) {
+    loadError.value = errorText(maturity.reason)
+  }
+  if (assessments.status === 'fulfilled') {
+    history.value = assessments.value
+    historyError.value = ''
+  } else if (!(assessments.reason instanceof FdeSelfAssessmentDisabledError)) {
+    historyError.value = `历史自评加载失败：${errorText(assessments.reason)}`
+  }
 }
 
 async function submit(): Promise<void> {
@@ -204,6 +219,11 @@ async function submit(): Promise<void> {
     resetForm()
     await refresh()
   } catch (err) {
+    // 提交阶段才暴露门关（例如中途关闸）：与 load 一致整段隐藏，不显示报错。
+    if (err instanceof FdeSelfAssessmentDisabledError) {
+      gateOff.value = true
+      return
+    }
     if (err instanceof ApiError) {
       submitError.value = err.message
       submitProblems.value = err.problems.length ? err.problems : []
@@ -232,11 +252,12 @@ onMounted(() => void load())
     </p>
 
     <p v-if="loadError" class="fdm__err" data-testid="fde-load-error">{{ loadError }}</p>
+    <p v-if="historyError" class="fdm__err" data-testid="fde-history-error">{{ historyError }}</p>
 
     <template v-if="catalog">
       <!-- 自评表单 -->
       <div class="fdm__form">
-        <div v-for="group in groups" :key="group.name" class="fdm__domain" data-testid="fde-domain">
+        <div v-for="group in groups" :key="group.key" class="fdm__domain" data-testid="fde-domain">
           <h4 class="fdm__domain-title">{{ group.name }}</h4>
           <div
             v-for="item in group.items" :key="item.key"
@@ -248,6 +269,7 @@ onMounted(() => void load())
             </div>
             <textarea
               v-model="refsByKey[item.key]" rows="2" class="fdm__refs"
+              :aria-label="item.name + ' 证据引用'"
               :placeholder="refPlaceholder"
             />
           </div>
