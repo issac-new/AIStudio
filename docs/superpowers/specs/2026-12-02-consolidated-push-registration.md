@@ -53,7 +53,7 @@ pre-push 任一面失败→按输出定位，属本批问题先修再推；属�
 
 - 登记：`node custom/qgate/dist/cli.js intent …` 输出卡哈希 `edc67ba7cae02812a4b7f3c195718962f860fb5a28809369f0416795fd699e18`；两处 yaml `acknowledgedSha256` 与之一致。
 - 变更集核对：`git diff --name-only origin/main..main` 顶层分布 custom 204／docs 32／config 2／.swarm-yuan 2／team、simharness、scripts、patches、README、.gitignore 各 1，全部落在卡范围内。
-- 推送与归还：见「结果与证据」，推送完成后回填。
+- 推送与归还：推送成功——`origin/main e8c2e179f..2ab2dcb58`（2026-12-02 20:01），pre-push 门 `L0 9/9 PASS`＋推送档回归 6 面 6 过；归还提交三文件 sha256 与 `25601f97…/a751a2b9…/ade4ad2a…` 逐字一致（task-intent.json＝25601f97…）。归还提交在本地 main，随下一次推送上远端（先例 e8c2e179f 同型）。
 
 ## 设计文档影响
 
