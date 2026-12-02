@@ -11,6 +11,7 @@ import {
 } from '@/custom/governance/api/governance'
 import { fetchCredentialProviders, fetchCronRuns, fetchGatewayStatus, type CredentialProviderRow, type CronRunRow, type GatewayStatus } from '@/custom/shared/api/runtime-caps'
 import { governanceMessages } from '@/custom/governance/i18n'
+import LiveSessionsSection from './LiveSessionsSection.vue'
 
 const i18nCtx = useI18n()
 const L = computed(() => {
@@ -285,6 +286,7 @@ onMounted(() => void refresh())
         </div>
       </section>
     </div>
+    <LiveSessionsSection />
   </div>
 </template>
 
