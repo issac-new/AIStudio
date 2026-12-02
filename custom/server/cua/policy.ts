@@ -18,11 +18,14 @@ import { atomicWriteJson } from '../lib/fs-store'
 /** fail-closed 哨兵 env：zcode-cua 侧识别并整体禁用运行时 */
 export const CUA_DISABLE_ENV = 'ZCODE_CUA_DISABLE' as const
 
-interface CuaBrokerSection { socket: string; authority: string; startedAt: number }
+export interface CuaBrokerSection { socket: string; authority: string; startedAt: number }
 
 interface CuaPolicyFile {
   version: 1
   sessions: Record<string, boolean>
+  /** 每会话 broker：env 注入只认这里；旧全局 broker 不再注入 */
+  brokers: Record<string, CuaBrokerSection>
+  /** 旧版全局 broker：只读展示，不再注入 env */
   broker?: CuaBrokerSection | null
 }
 
@@ -34,7 +37,7 @@ function policyPath(): string {
 }
 
 function emptyPolicy(): CuaPolicyFile {
-  return { version: 1, sessions: {} }
+  return { version: 1, sessions: {}, brokers: {} }
 }
 
 export function readPolicy(): CuaPolicyFile {
@@ -51,7 +54,14 @@ export function readPolicy(): CuaPolicyFile {
     const broker = b && typeof b === 'object' && typeof b.socket === 'string' && typeof b.authority === 'string'
       ? { socket: b.socket, authority: b.authority, startedAt: Number(b.startedAt) || 0 }
       : null
-    return { version: 1, sessions, broker }
+    const brokers: Record<string, CuaBrokerSection> = {}
+    for (const [k, v] of Object.entries((parsed.brokers ?? {}) as Record<string, unknown>)) {
+      if (!v || typeof v !== 'object') continue
+      const item = v as { socket?: unknown; authority?: unknown; startedAt?: unknown }
+      if (typeof item.socket !== 'string' || typeof item.authority !== 'string') continue
+      brokers[k] = { socket: item.socket, authority: item.authority, startedAt: Number(item.startedAt) || 0 }
+    }
+    return { version: 1, sessions, brokers, broker }
   } catch {
     return emptyPolicy()
   }
@@ -65,6 +75,25 @@ export function setBrokerTransport(t: { socket: string; authority: string } | nu
 
 export function brokerTransport(): CuaBrokerSection | null {
   return readPolicy().broker ?? null
+}
+
+/** 写/清一个会话的 broker；写入失败保持旧值，spawn 侧 fail-closed 兜底。 */
+export function setSessionBroker(
+  sessionId: string,
+  t: { socket: string; authority: string } | null,
+): void {
+  const id = String(sessionId || '').trim()
+  if (!id) return
+  const policy = readPolicy()
+  if (t) policy.brokers[id] = { socket: t.socket, authority: t.authority, startedAt: Date.now() }
+  else delete policy.brokers[id]
+  try { writePolicy(policy) } catch { /* 写失败保持旧值；spawn 侧 fail-closed 兜底 */ }
+}
+
+export function sessionBroker(sessionId: string): CuaBrokerSection | null {
+  const id = String(sessionId || '').trim()
+  if (!id) return null
+  return readPolicy().brokers[id] ?? null
 }
 
 function writePolicy(policy: CuaPolicyFile): void {
@@ -100,8 +129,8 @@ export function setSessionCua(sessionId: string, enabled: boolean): boolean {
  */
 export function cuaEnvForSession(sessionId: string | null | undefined): Record<string, string> {
   if (!isSessionCuaEnabled(sessionId)) return { [CUA_DISABLE_ENV]: '1' }
-  // 开启：注入自有 broker 凭据对（runtimeEnv 成对捕获约定）；无凭据=fail-closed
-  const t = brokerTransport()
+  // 开启：只注入本会话 broker 凭据对（旧全局 broker 无法按会话区分，不再注入）
+  const t = sessionBroker(sessionId as string)
   if (!t?.socket || !t.authority) return { [CUA_DISABLE_ENV]: '1' }
   return {
     ZCODE_CUA_PERMISSION_BROKER_SOCKET: t.socket,

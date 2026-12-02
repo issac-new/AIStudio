@@ -39,6 +39,7 @@
 | L028 | 2026-11-29 | 无新材料：L027 留下的三项待裁决事项的执行（用户令「按建议完成」，L027 的接续轮）——ARL-Next 可选项 S3 静态接口候选提取落地、DeepInfer 必吸收 M1–M5 补进归档技能副本、决策分层规则提案递给维护角色 | 不适用 | AIStudio、hermes 智能体团队 | 6/0/0/0/0 | 5/0/1 | 无 | `docs/superpowers/specs/2026-11-29-arl-s3-deepinfer-landing.md` | 2026-12-29 |
 | L029 | 2026-12-02 | 《你不需要当经理，但必须学会管理｜Claude工程师给的十条AI管理原则（建议收藏）》（公众号 AI组织进化论），加 Addy Osmani《Your coding agents made you a manager》X 一手原文 | 全文级 | AIStudio | 2/1/7/1/1 | 0/1/2 | 有 | `docs/superpowers/specs/2026-12-02-agent-management-verification-absorption-design.md` | 2027-01-01 |
 | L030 | 2026-12-02 | 《AI Native IT 组织》与《企业级前线部署工程（FDE）能力成熟度模型》发布前公告两篇微信文章；全文与全部图片已读，210 条要求全文未取得 | 全文级 | AIStudio | 8/5/8/1/3 | 1/1/1 | 有 | `docs/superpowers/specs/2026-12-02-fde-ai-native-organization-design.md` | 2027-01-01 |
+| L031 | 2026-12-02 | 《面向多 Agent 并发协作的桌面工作站：OC AgentSpace 正式发布！》（微信公众号文章，腾讯云开发者，2026-12-01；文中观测面板 AgentSight 为独立 MIT 项目 eunomia-bpf/agentsight v1.0.36） | 全文级 | AIStudio | 2/6/3/1/5 | 4/12/1 | 有 | `docs/superpowers/specs/2026-12-02-agent-scene-takeover.md` | 2027-01-01 |
 
 ## 二、记档待定
 
@@ -137,6 +138,7 @@
 | P085 | L027 | pi-harness 观察：VIRTUAL_MODULES 之下新增的虚拟模型注册（loader.ts:514-527）单独观察，不改变整包不吸收判定（报告 §6 X4） | 2026-12-29 | 记档待定 |
 | P086 | L029 | 循环任务的小批试点与前几次运行观察期：新自动流程先跑有限样本，确认完成判定、自检、边界、预算和人工审批稳定后再扩大；与 P025 的排班授权判定分开设计 | 2027-01-01 | 记档待定 |
 | P087 | L030 | FDE 能力成熟度模型 210 条能力要求逐条对账；公告只含 5 域、18 项与 L1–L5 公开定义，正式全文未取得，取得后另建来源版本，不改写公告版历史自评 | 2026-12-16 | 记档待定 |
+| P088 | L031 | 持久化浏览器 Profile（按 Bot 隔离登录态）：文章用它保留登录态；本仓无多账号浏览器自动化场景，先记档，触发条件＝真做多账号浏览器自动化时再评估 | 2027-01-01 | 记档待定 |
 
 记档待定项的退役判据沿用域退役判据：多轮确认人与智能体都不用才退役，入站引用数只是静态证据。
 

@@ -41,6 +41,7 @@ import { buildAiNativeScorecard } from './ai-native-scorecard'
 import { loadManagedSettings } from '../managedsettings/managed-settings'
 import { masterSwitchOn } from '../toolpipeline/enforce-gate'
 import { collectObsSignals } from '../obssignals/collect'
+import { handleLiveSessions } from '../livesessions/controller'
 import { collectObsAlerts } from '../obsalerts/collect'
 import { overlayCallgate, parseCallgateRule } from '../callgate/registry'
 import { loadBoardOwnership } from '../a2a/board-ownership'
@@ -362,6 +363,12 @@ router.get('/terminations', async (ctx) => {
   } catch (e) {
     fail(ctx, 500, e instanceof Error ? e.message : String(e))
   }
+})
+
+// 实时会话台账（批二，2026-12-02）：hermes/zcode 会话、父子、看板阻塞、进程资源、
+// 观测信号六源只读聚合；源缺席如实 available:false，不填 0。
+router.get('/live-sessions', async (ctx) => {
+  await handleLiveSessions(ctx)
 })
 
 // 观测信号聚合（2026-10-19 观测层轮）：请求量/token 拆分/TTFT 分布/工具成功率/

@@ -17,6 +17,22 @@ vi.mock('vue-router', () => ({
   createWebHashHistory: () => ({}),
 }))
 
+// CUA 现场/接管：工具条只读控制态（frame=0），不抓帧；mock 返回人工接管态
+const { cuaApi } = vi.hoisted(() => ({
+  cuaApi: {
+    status: vi.fn(async () => ({ ok: true, available: true, seededAt: '0.6.5', note: '' })),
+    session: vi.fn(async () => ({ ok: true, sessionId: 's-1', enabled: true })),
+    setSession: vi.fn(async () => ({ ok: true, sessionId: 's-1', enabled: true })),
+    scene: vi.fn(async () => ({
+      ok: true, sessionId: 's-1', available: false, reason: 'frame-not-requested',
+      actions: [], control: { owner: 'human', since: 1, actor: 'tester', reason: 'capture' },
+    })),
+    takeover: vi.fn(),
+    release: vi.fn(),
+  },
+}))
+vi.mock('../api/cua', () => ({ ideCuaApi: cuaApi }))
+
 // ── chat store：当前会话消息（含两代任务计划）+ 三条子代理流（两条属当前会话）──
 // vi.mock 工厂被提升执行，数据须经 vi.hoisted 才能在工厂内引用
 const { planOld, planNew, subagentStreams } = vi.hoisted(() => {
@@ -148,5 +164,15 @@ describe('IdeChatPane 浮窗（任务计划/子代理，对标 zcode）', () => 
     ide.floats.agents = false
     await flushPromises()
     expect(w.find('[data-testid="ide-float-agents"]').exists()).toBe(false)
+  })
+
+  it('CUA 开启且人工接管时，工具条显示交还、聊天区显示横幅', async () => {
+    // 初始值读 default 键；会话 watch 读会话键——两处都置 on，避免依赖 watch 是否触发
+    localStorage.setItem('ide-computer-use:default', 'on')
+    localStorage.setItem('ide-computer-use:s-1', 'on')
+    const w = await mountPane()
+    await flushPromises()
+    expect(w.find('[data-testid="ide-cua-takeover"]').text()).toContain('交还')
+    expect(w.find('[data-testid="ide-cua-banner"]').exists()).toBe(true)
   })
 })

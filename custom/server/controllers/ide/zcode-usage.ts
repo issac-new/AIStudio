@@ -199,6 +199,11 @@ function defaultDbPath(): string {
   return process.env.ZCODE_CLI_DB?.trim() || join(homedir(), '.zcode', 'cli', 'db', 'db.sqlite')
 }
 
+/** 库路径单一事实源（livesessions 域复用；不复制第二套默认路径）。 */
+export function zcodeUsageDbPath(): string {
+  return defaultDbPath()
+}
+
 function openDefault(path: string): SqliteDb {
   // 局部 require：node:sqlite 实验特性，缺失环境（旧 node）如实降级
   // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -384,61 +389,64 @@ export function handleUsageSummary(ctx: Context, deps: ZcodeUsageDeps = {}): voi
 
 // ── GET /sessions ────────────────────────────────────────────────────────────
 
+/** 会话聚合查询（DB 句柄层）：handler 与 livesessions 域共用，避免 SQL 双份。 */
+export function readUsageSessions(db: SqliteDb, limit: number, offset: number): UsageSessionRow[] {
+  const rows = db.prepare(
+    `select s.id, s.title, s.directory, s.task_type, s.parent_id, s.time_created, s.time_updated,
+            tu.turns, tu.turn_errors, tu.first_at, tu.last_at,
+            coalesce(mu.calls, 0) model_calls,
+            coalesce(tu.input_tokens, 0) input_tokens, coalesce(tu.output_tokens, 0) output_tokens,
+            coalesce(tu.reasoning_tokens, 0) reasoning_tokens,
+            coalesce(tu.cache_creation_input_tokens, 0) cache_creation_input_tokens,
+            coalesce(tu.cache_read_input_tokens, 0) cache_read_input_tokens,
+            coalesce(tools.n, 0) tool_calls
+     from (
+       select session_id, count(*) turns,
+              sum(case when status='error' then 1 else 0 end) turn_errors,
+              min(started_at) first_at, max(started_at) last_at,
+              sum(input_tokens) input_tokens, sum(output_tokens) output_tokens,
+              sum(reasoning_tokens) reasoning_tokens,
+              sum(cache_creation_input_tokens) cache_creation_input_tokens,
+              sum(cache_read_input_tokens) cache_read_input_tokens
+       from turn_usage group by session_id
+     ) tu
+     join session s on s.id = tu.session_id
+     left join (
+       select session_id, count(*) calls from model_usage group by session_id
+     ) mu on mu.session_id = tu.session_id
+     left join (
+       select session_id, count(*) n from tool_usage group by session_id
+     ) tools on tools.session_id = tu.session_id
+     order by tu.last_at desc limit ? offset ?`,
+  ).all(limit, offset) as Array<Record<string, unknown>>
+
+  return rows.map(r => {
+    const t = shapeTokenSums(r)
+    return {
+      id: str(r.id),
+      title: str(r.title).trim() || '（未命名会话）',
+      directory: str(r.directory),
+      taskType: str(r.task_type),
+      parentId: r.parent_id == null ? null : str(r.parent_id),
+      isSubagent: str(r.id).startsWith('sess_subagent'),
+      timeCreated: num(r.time_created),
+      timeUpdated: num(r.time_updated),
+      turns: num(r.turns),
+      modelCalls: num(r.model_calls),
+      toolCalls: num(r.tool_calls),
+      turnErrors: num(r.turn_errors),
+      firstAt: optNum(r.first_at),
+      lastAt: optNum(r.last_at),
+      ...withBilled(t),
+    }
+  })
+}
+
 export function handleUsageSessions(ctx: Context, deps: ZcodeUsageDeps = {}): void {
   const limit = clampLimit(q(ctx, 'limit'), 30, 100)
   const offset = clampOffset(q(ctx, 'offset'))
   withDb<{ sessions: UsageSessionRow[]; note?: string }>(ctx, deps, () => ({ sessions: [], note: '未找到 zcode CLI 会话库（本机没有 zcode 使用记录）' }), db => {
-    // turn_usage 仅数千行：全表按会话聚合走主键前缀，再 join session 元数据与两侧计数
-    const rows = db.prepare(
-      `select s.id, s.title, s.directory, s.task_type, s.parent_id, s.time_created, s.time_updated,
-              tu.turns, tu.turn_errors, tu.first_at, tu.last_at,
-              coalesce(mu.calls, 0) model_calls,
-              coalesce(tu.input_tokens, 0) input_tokens, coalesce(tu.output_tokens, 0) output_tokens,
-              coalesce(tu.reasoning_tokens, 0) reasoning_tokens,
-              coalesce(tu.cache_creation_input_tokens, 0) cache_creation_input_tokens,
-              coalesce(tu.cache_read_input_tokens, 0) cache_read_input_tokens,
-              coalesce(tools.n, 0) tool_calls
-       from (
-         select session_id, count(*) turns,
-                sum(case when status='error' then 1 else 0 end) turn_errors,
-                min(started_at) first_at, max(started_at) last_at,
-                sum(input_tokens) input_tokens, sum(output_tokens) output_tokens,
-                sum(reasoning_tokens) reasoning_tokens,
-                sum(cache_creation_input_tokens) cache_creation_input_tokens,
-                sum(cache_read_input_tokens) cache_read_input_tokens
-         from turn_usage group by session_id
-       ) tu
-       join session s on s.id = tu.session_id
-       left join (
-         select session_id, count(*) calls from model_usage group by session_id
-       ) mu on mu.session_id = tu.session_id
-       left join (
-         select session_id, count(*) n from tool_usage group by session_id
-       ) tools on tools.session_id = tu.session_id
-       order by tu.last_at desc limit ? offset ?`,
-    ).all(limit, offset) as Array<Record<string, unknown>>
-
-    const sessions: UsageSessionRow[] = rows.map(r => {
-      const t = shapeTokenSums(r)
-      return {
-        id: str(r.id),
-        title: str(r.title).trim() || '（未命名会话）',
-        directory: str(r.directory),
-        taskType: str(r.task_type),
-        parentId: r.parent_id == null ? null : str(r.parent_id),
-        isSubagent: str(r.id).startsWith('sess_subagent'),
-        timeCreated: num(r.time_created),
-        timeUpdated: num(r.time_updated),
-        turns: num(r.turns),
-        modelCalls: num(r.model_calls),
-        toolCalls: num(r.tool_calls),
-        turnErrors: num(r.turn_errors),
-        firstAt: optNum(r.first_at),
-        lastAt: optNum(r.last_at),
-        ...withBilled(t),
-      }
-    })
-    return { sessions }
+    return { sessions: readUsageSessions(db, limit, offset) }
   })
 }
 

@@ -615,6 +615,34 @@ export function useIdeChatPane() {
   function cuStorageKey(): string { return CU_KEY + (chatStore.activeSessionId ?? 'default') }
   const computerUseOn = ref(localStorage.getItem(CU_KEY + 'default') === 'on')
   const cuaUnavailable = ref(false)
+  // 批一现场/接管：工具条只读控制态（frame=0），不抓帧；5s 轮询一次
+  const cuaControl = ref<import('../api/cua').CuaControl | null>(null)
+  let cuaPoll: ReturnType<typeof setInterval> | null = null
+
+  async function refreshCuaControl(): Promise<void> {
+    const sid = chatStore.activeSessionId
+    if (!sid || !computerUseOn.value) { cuaControl.value = null; return }
+    try {
+      const state = await ideCuaApi.scene(sid, { frame: false })
+      cuaControl.value = state.control
+    } catch { /* 网络失败保留上次值；不阻断聊天 */ }
+  }
+
+  async function toggleCuaControl(): Promise<void> {
+    const sid = chatStore.activeSessionId
+    if (!sid) return
+    const target = cuaControl.value?.owner === 'human' ? 'release' : 'takeover'
+    try {
+      const r = target === 'takeover'
+        ? await ideCuaApi.takeover(sid, 'scene toolbar')
+        : await ideCuaApi.release(sid, 'scene toolbar')
+      cuaControl.value = r.control
+      ide.floats.cua = true
+    } catch (e) {
+      showToast(`电脑操作接管失败：${e instanceof Error ? e.message : String(e)}`, 'error', 4000)
+    }
+  }
+
   watch(() => chatStore.activeSessionId, async (sid, prev) => {
     if (sid === prev) return
     computerUseOn.value = localStorage.getItem(cuStorageKey()) === 'on'
@@ -622,6 +650,10 @@ export function useIdeChatPane() {
       try {
         const state = await ideCuaApi.session(sid)
         computerUseOn.value = state.enabled
+        if (state.enabled && state.brokerReady === false) {
+          showToast('本会话的电脑操作服务需重新开启（旧全局 broker 已停用）', 'warning', 5000)
+        }
+        void refreshCuaControl()
       } catch { /* 服务端不可达保持本地态 */ }
     }
   })
@@ -642,15 +674,20 @@ export function useIdeChatPane() {
       computerUseOn.value = !target
       return
     }
+    if (computerUseOn.value) void refreshCuaControl()
+    else cuaControl.value = null
     await chatStore.sendMessage(
       `[computer-use-policy] enabled=${computerUseOn.value} —— ${computerUseOn.value ? '已开启电脑操作：agent 可经 computer-use 技能驱动鼠标/键盘/截图（受会话权限档约束）。' : '已关闭电脑操作：CUA 运行时不可用（fail-closed）。'}`,
     )
   }
   onMounted(() => {
+    void refreshCuaControl()
+    cuaPoll = setInterval(() => { void refreshCuaControl() }, 5000)
     void ideCuaApi.status()
       .then((s) => { cuaUnavailable.value = !s.available })
       .catch(() => { cuaUnavailable.value = false })
   })
+  onUnmounted(() => { if (cuaPoll) clearInterval(cuaPoll) })
 
 
   // ── Ycode 思考档（2026-10-18 用户指令：档位与 ZCode 一致，不用 Hermes 配置）──
@@ -740,7 +777,7 @@ export function useIdeChatPane() {
   watch(() => chatStore.activeSessionId, syncPermMode)
 
   return {
-    ide, chatStore, mediaRoot, filesStore, toolPanelStore, tx, modeText, workStarters, showWorkEmpty, startWork, band, modBandSpecs, ready, modelInvalidDismissed, showModelInvalid, goReselectModel, fallbackModelTarget, onFallbackModel, approvalMemoryHint, debugOpen, debugInfo, debugCopied, running, runElapsed, lastCompletedSummary, copyDebugInfo, pendingSubagentId, showOverlay, closeOverlay, newSession, canOpenTrace, openRunTrace, sessionTitle, modelGroupsView, modelDisabled, modelPickerOpen, recoveryOpen, videoFramesOpen, chatInputEl, onVideoFrames, findOpen, findRef, openFind, btwOpen, bgTasksOpen, historyOpen, sideSessionOpen, latestDiff, latestDiffUndoCtx, modelLabel, reselectLabel, onModelClick, pickModel, pickAuto, manageOpen, onManageSaved, computerUseOn, toggleComputerUse, effortOpen, effortLevelLabel, effortDefaultLabel, effortLevels, sessionEffort, effortLabelShort, pickEffort, composerSettingsOpen, zcodeModeState, commitZcodeMode, permModeLabel, labels, t, locale,
+    ide, chatStore, mediaRoot, filesStore, toolPanelStore, tx, modeText, workStarters, showWorkEmpty, startWork, band, modBandSpecs, ready, modelInvalidDismissed, showModelInvalid, goReselectModel, fallbackModelTarget, onFallbackModel, approvalMemoryHint, debugOpen, debugInfo, debugCopied, running, runElapsed, lastCompletedSummary, copyDebugInfo, pendingSubagentId, showOverlay, closeOverlay, newSession, canOpenTrace, openRunTrace, sessionTitle, modelGroupsView, modelDisabled, modelPickerOpen, recoveryOpen, videoFramesOpen, chatInputEl, onVideoFrames, findOpen, findRef, openFind, btwOpen, bgTasksOpen, historyOpen, sideSessionOpen, latestDiff, latestDiffUndoCtx, modelLabel, reselectLabel, onModelClick, pickModel, pickAuto, manageOpen, onManageSaved, computerUseOn, toggleComputerUse, cuaControl, toggleCuaControl, effortOpen, effortLevelLabel, effortDefaultLabel, effortLevels, sessionEffort, effortLabelShort, pickEffort, composerSettingsOpen, zcodeModeState, commitZcodeMode, permModeLabel, labels, t, locale,
     // IdeChatPane 模板直引的成员：会话钩子（recap/反注入）、工具轨迹开关、工作区根
     recap, dismissRecap, flaggedSubagents, toolTraceVisible, toggleToolTraceVisible, root,
   }

@@ -10,14 +10,14 @@ import { EventEmitter } from 'node:events'
 const storeDir = mkdtempSync(join(tmpdir(), 'ide-cua-gate-'))
 process.env.IDE_CUA_POLICY_FILE = join(storeDir, 'ide-cua.json')
 
-const { setSessionCua, setBrokerTransport } = await import('../policy')
+const { setSessionCua, setSessionBroker } = await import('../policy')
 
-// 上游根取法与 zcode-002 集成测试同款：优先 OVERLAY_UPSTREAM_ROOT（私有注入克隆），
-// 缺省共享 upstream。chat-turn 是 patch 664 的落点——旧注入树（无 overlay[cua-gate]
-// 标记）按「旧引擎」跳过，不误报。
+// 上游根取法按仓规第 9 条：显式 OVERLAY_UPSTREAM_ROOT → 仓内 vendor/ → 旧兄弟 upstream/。
+// 优先 vendor/ 是因为注入树的 custom 符号链指向本检出；共享 upstream 的 custom 可能
+// 指向主检出，会读到另一份 policy 代码（2026-12-02 实测：gate 测试假红）。
 const upstreamRoot = process.env.OVERLAY_UPSTREAM_ROOT?.trim()
   ? await import('node:path').then(m => m.resolve(process.env.OVERLAY_UPSTREAM_ROOT!.trim(), 'hermes-studio'))
-  : (await import('node:path')).resolve(import.meta.dirname, '../../../../../upstream/hermes-studio')
+  : (await import('node:path')).resolve(import.meta.dirname, '../../../../vendor/hermes-studio')
 let startZcodeChatTurn: ((d: { name: string }, run: any, input: string, sys: string, host: any, images?: any[]) => void) | null = null
 let patched = false
 try {
@@ -76,12 +76,12 @@ describe.skipIf(!startZcodeChatTurn || !patched)('patch 664：zcode spawn 前合
     let captured: Captured = {}
     startZcodeChatTurn({ name: 'ZCode' }, fakeRun('sess-open'), 'hi', '', captureHost(captured))
     expect(captured.env?.ZCODE_CUA_DISABLE).toBe('1') // 无凭据对：仍 fail-closed
-    setBrokerTransport({ socket: '/tmp/cua.sock', authority: 'node-backend' })
+    setSessionBroker('sess-open', { socket: '/tmp/cua.sock', authority: 'node-backend' })
     captured = {}
     startZcodeChatTurn({ name: 'ZCode' }, fakeRun('sess-open'), 'hi', '', captureHost(captured))
     expect(captured.env?.ZCODE_CUA_PERMISSION_BROKER_SOCKET).toBe('/tmp/cua.sock')
     expect(captured.env?.ZCODE_CUA_PLUGIN_AUTHORITY).toBe('node-backend')
     expect(captured.env?.ZCODE_CUA_DISABLE).toBeUndefined()
-    setBrokerTransport(null)
+    setSessionBroker('sess-open', null)
   })
 })
