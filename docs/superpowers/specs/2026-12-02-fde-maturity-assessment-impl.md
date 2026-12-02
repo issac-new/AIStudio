@@ -1,0 +1,41 @@
+# FDE 批三增量规格：能力证据与内部自评
+
+> 状态：实施规格（设计已批准，用户 2026-12-02 指令「继续剩余批次」）。上游设计：`docs/superpowers/specs/2026-12-02-fde-ai-native-organization-design.md` §4 批三。上游吸收轮：L030（来源档为设计规格，本文件不另立轮次）。
+> 读者：批三实现、审查与验收会话。
+
+## 变更
+
+- 新增 `custom/server/harness/fde-maturity.ts`：公告版 5 域、18 项与公开 L1–L5 定义的唯一静态事实源（`sourceRevision='announcement-2026-12-01'`）；证据引用解析与可用性校验纯函数。
+- 新增 `custom/server/harness/fde-maturity-store.ts`：自评记录适配层，物理历史写既有 `agent-identity/judgments.jsonl`（`kind='fde_self_assessment'`），不新建账本。
+- `custom/server/agentidentity/judgments.ts` 仅新增导出 `judgmentFilePath()` 与 FDE 记录类型（追加，不改旧形态读取）。
+- `custom/server/harness/harness-controller.ts` 增加三个端点：`GET /api/harness/fde-maturity`、`GET /api/harness/fde-maturity/assessments`、`POST /api/harness/fde-maturity/assessments`；门 `FDE_SELF_ASSESSMENT=1`（关闭时 404 `fde_self_assessment_disabled`）。
+- 客户端新增 `custom/client/governance/api/fde-maturity.ts` 与 `FdeMaturitySection.vue`，接入治理成熟度区域。
+- 不新增数据库、补丁、门、脚本或环境开关（除既有功能门）。
+
+## 决策记录
+
+| 编号 | 决策 | 备选 | 理由 |
+|---|---|---|---|
+| D1 | 18 项名称与 5 域逐字取公告框架图，L1–L5 只保留公告定义 | 按正文缩写或自拟评分线 | 公告不含 210 条要求；自拟评分线等于编造标准 |
+| D2 | 等级申报在官方 210 条要求取得前要求 18 项全部有可核验证据 | 按域或按级自拟映射 | 没有条款级映射时按级拆分会造第二套标准；P087 取得全文后再建版本 |
+| D3 | 证据引用只认 `task:<id>`、`outcome:<id>`、`eval:<id>`、`evidence:<taskId>:<evidenceId>`；外部采用证据须先以 `artifact` 证据归档（`artifactType='external-adoption'`） | 接受裸 URL | 裸 URL 无法核验；证据账是既有单一事实源 |
+| D4 | 服务端重算每项 `availability`，客户端自报忽略 | 信任客户端状态 | 自评可被伪造；缺失与不可读必须分开 |
+| D5 | 自评写既有 judgments.jsonl，不新建物理账本 | 新建 fde-assessments.jsonl | 复用已有人署名账与其追加纪律；机制预算不增 |
+| D6 | 申报等级由在岗自然人签署，服务端取登录身份 | 请求体传 signedBy | 与批一/批二署名同纪律 |
+| D7 | L5 另需外部组织持续采用证据（`external-adoption` 证据） | 用本仓测试或本机使用替代 | 公告定义要求外部组织持续采用 |
+| D8 | 页面标注「内部自评，不是官方认证」，不输出总分/排名/徽章 | 成熟度总分与等级徽章 | 全文未取得，认证口径不存在 |
+
+## 验证
+
+- 纯函数：18 项/5 域/等级定义快照与来源版本锁定；证据引用解析、可用性三态、等级前置（全项证据、L5 外部采用）与 rationale 下限。
+- 适配层：追加式写入 judgments.jsonl、读回过滤 `kind`、坏行跳过、同 assessmentId 幂等。
+- 路由：门关闭 404；未登录 401；非在岗 400；缺失/不可读证据分别回报；L5 缺外部证据 422；成功 201 并返回服务端重算的可用性。
+- 客户端：18 项勾选与证据输入、服务端错误展示、L5 提示、无总分/徽章。
+- 隔离走查：保存一份全项证据自评并重开可见；删一条证据后该项显示缺失；L5 无外部证据被拒。
+- 合并档回归：除已登记两项环境红外全绿；独立审查与修复记录回填。
+
+## 设计文档影响
+
+DESIGN_SYNC: none
+
+理由：本提交只入库规格与计划，没有改变产品行为；设计正本与成色回填随批三实施收口提交同批完成（届时本文件改为 touched）。
