@@ -37,6 +37,7 @@
 | L026 | 2026-11-28 | 《谷歌又连发2篇RSI，自进化AI大爆发》（公众号 PaperAgent 文章，加 arXiv 2611.18856v1 SIM 与 2611.23476v1 GUARD 两篇论文全文） | 全文级 | AIStudio | 1/4/5/6/4 | 0/5/0 | 有 | `docs/superpowers/specs/2026-11-28-sim-guard-rsi-absorption.md` | 2026-12-28 |
 | L027 | 2026-11-29 | 技术组件台账 🔴 候选的第二轮，技术组件台账 🔴 候选的第二轮，10 份增量调研报告（addyosmani/agent-skills 0.6.17→0.6.18、Sage v2.2.0→main、os-taxonomy fc060c46→main、DeepInfer 5537415→nv-dev、element-web v1.12.35→v1.12.36、ARL-Next 移植基线 v1.3.0→v1.5.2、SkillOpt v0.2.0→main 456c、OpenSecurity 2.0→main 200c、OpenExecutive e22e9b23→main 83c、pi-harness v1.5.0→v1.7.0 1659c；存 `~/.hermes/shared/research/<组件>-delta-20261129/REPORT.md`） | 源码级 | AIStudio、hermes 智能体团队 | 27/0/1/50/53 | 17/7/3 | 有 | `docs/superpowers/specs/2026-11-29-ledger-delta-closeout.md` | 2026-12-29 |
 | L028 | 2026-11-29 | 无新材料：L027 留下的三项待裁决事项的执行（用户令「按建议完成」，L027 的接续轮）——ARL-Next 可选项 S3 静态接口候选提取落地、DeepInfer 必吸收 M1–M5 补进归档技能副本、决策分层规则提案递给维护角色 | 不适用 | AIStudio、hermes 智能体团队 | 6/0/0/0/0 | 5/0/1 | 无 | `docs/superpowers/specs/2026-11-29-arl-s3-deepinfer-landing.md` | 2026-12-29 |
+| L029 | 2026-12-02 | 《AI知识库自进化实践：从对话轨迹到领域资产》（千问AI平台微信公众号文章，全文加 23 张图，另核对 Anthropic 两篇官方参照） | 全文级 | AIStudio、hermes 智能体团队 | 10/3/3/1/3 | 0/0/0 | 无 | `docs/superpowers/specs/2026-12-02-qianwen-friction-knowledge-evolution-design.md` | 2026-12-30 |
 
 ## 二、记档待定
 
@@ -133,6 +134,7 @@
 | P083 | L027 | pi-harness 可选 O4：crash log 写失败不得吞原始错误（tui-main-screen.ts:533-539）；诊断工具通用纪律 | 2026-12-29 | 记档待定 |
 | P084 | L027 | pi-harness 可选 O5：答案对象不可变加只通知变化（access.ts:6-8、answer.ts:1-3）；Gateway 事件流增量通知语义 | 2026-12-29 | 记档待定 |
 | P085 | L027 | pi-harness 观察：VIRTUAL_MODULES 之下新增的虚拟模型注册（loader.ts:514-527）单独观察，不改变整包不吸收判定（报告 §6 X4） | 2026-12-29 | 记档待定 |
+| P086 | L029 | 云端无状态 Agent Loop＋daemon 的 7×24 在线：首轮授权边界是选中会话后显式分析，已有 loop-graph 事件日志与检查点可复用；回看是否存在确需跨机器长时运行且现有承载不足的任务 | 2026-12-30 | 记档待定 |
 
 记档待定项的退役判据沿用域退役判据：多轮确认人与智能体都不用才退役，入站引用数只是静态证据。
 
