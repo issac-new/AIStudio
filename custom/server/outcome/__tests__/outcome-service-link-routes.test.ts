@@ -239,6 +239,18 @@ describe('Outcome 服务链接路由（/api/hermes/outcomes/:id/service-links）
     return link!
   }
 
+  /** 改写身份册责任卡（模拟责任卡类型漂移）。 */
+  const updateIdentityCard = (identityId: string, patch: Record<string, unknown>) => {
+    const storeFile = join(identityDir, 'identities.json')
+    const store = JSON.parse(readFileSync(storeFile, 'utf8')) as {
+      identities: Array<{ id: string; responsibilityCard?: Record<string, unknown> }>
+    }
+    const target = store.identities.find((i) => i.id === identityId)
+    expect(target).toBeTruthy()
+    target!.responsibilityCard = { ...(target!.responsibilityCard ?? {}), ...patch }
+    writeFileSync(storeFile, JSON.stringify(store), 'utf8')
+  }
+
   const mountRoutes = async (mounted: Router) => {
     const app = new Koa()
     app.use(async (ctx, next) => {
@@ -873,6 +885,32 @@ describe('Outcome 服务链接路由（/api/hermes/outcomes/:id/service-links）
       expect(storeMod.listEvents(id, 'service_link_delivery_reviewed')).toEqual([])
     })
 
+    it('责任卡类型漂移 assistant→post → 422 unit_changed（投影口径与签署口径不可分叉）', async () => {
+      const id = await seedLink({
+        runId: 'run-1',
+        linkOverrides: { executorDomain: 'assist', executorUnitId: 'aid-assist' },
+      })
+      // 创建时为 assistant（单签）；卡改成 post（双签）后签署不得按旧口径放行
+      updateIdentityCard('aid-assist', { unitType: 'post', reviewer: 'p-2' })
+      asUser('p-1')
+      const res = await post(base, reviewUrl(id), { reviewId: 'rev-1' })
+      expect(res.status).toBe(422)
+      expect(res.body.code).toBe('unit_changed')
+      expect((res.body.problems as string[])[0]).toContain('重建服务链接')
+      expect(storeMod.listEvents(id, 'service_link_delivery_reviewed')).toEqual([])
+    })
+
+    it('责任卡类型漂移 post→assistant → 422 unit_changed（不落签名）', async () => {
+      const id = await seedLink({ runId: 'run-1' }) // aid-ops 创建时为 post
+      updateIdentityCard('aid-ops', { unitType: 'assistant' })
+      asUser('p-1')
+      const res = await post(base, reviewUrl(id), { reviewId: 'rev-1' })
+      expect(res.status).toBe(422)
+      expect(res.body.code).toBe('unit_changed')
+      expect((res.body.problems as string[])[0]).toContain('重建服务链接')
+      expect(storeMod.listEvents(id, 'service_link_delivery_reviewed')).toEqual([])
+    })
+
     it('签名事件写失败 → 500 write_failed，不返回 link', async () => {
       const id = await seedLink({ runId: 'run-1' })
       const eventsFile = join(tmpOutcome, id, 'events.jsonl')
@@ -979,12 +1017,13 @@ describe('Outcome 服务链接路由（/api/hermes/outcomes/:id/service-links）
       expect(res.body.code).toBe('review_incomplete')
     })
 
-    it('无 run → 409 no_run；链接不存在 404；acceptanceId 畸形 422', async () => {
-      const id = await seedLink({ status: 'done' }) // 无 runId
+    it('无 run 且未复核 → 409 review_incomplete（复核门先于运行事实）；链接不存在 404；acceptanceId 畸形 422', async () => {
+      const id = await seedLink({ status: 'done' }) // 无 runId，也无签名
       asUser('owner-1')
       const noRun = await post(base, acceptUrl(id), { acceptanceId: 'acc-1' })
       expect(noRun.status).toBe(409)
-      expect(noRun.body.code).toBe('no_run')
+      // 无 run 的链接投影本就是 pending_review：走复核门，不返回合同未列的 no_run
+      expect(noRun.body.code).toBe('review_incomplete')
 
       const ghost = await post(base, acceptUrl(id, 'lnk-ghost'), { acceptanceId: 'acc-2' })
       expect(ghost.status).toBe(404)
@@ -1058,6 +1097,27 @@ describe('Outcome 服务链接路由（/api/hermes/outcomes/:id/service-links）
       expect(other.status).toBe(200)
       expect(other.body.replayed).toBe(true)
       expect(storeMod.listEvents(id, 'service_link_cancelled')).toHaveLength(1)
+    })
+
+    it('已业务接受的链接不可取消：409 link_accepted，零新事件，投影仍 accepted', async () => {
+      const id = await seedLink({ status: 'done', runId: 'run-1' })
+      await signBoth(id, ['rev-1', 'rev-2'])
+      asUser('owner-1')
+      expect((await post(base, acceptUrl(id), { acceptanceId: 'acc-1' })).status).toBe(201)
+
+      const res = await post(base, cancelUrl(id), {
+        cancellationId: 'can-1',
+        reason: '需求方撤回本次跨团队服务请求',
+      })
+      expect(res.status).toBe(409)
+      expect(res.body.code).toBe('link_accepted')
+      expect((res.body.problems as string[])[0]).toContain('不可取消')
+      expect(storeMod.listEvents(id, 'service_link_cancelled')).toEqual([])
+
+      const link = await listLink(id)
+      expect(link.state).toBe('accepted')
+      expect(link.acceptance).not.toBeNull()
+      expect(link.invalidAcceptance).toBe(false)
     })
 
     it('取消后复核/接受 → 409 link_cancelled；不追加事件', async () => {
