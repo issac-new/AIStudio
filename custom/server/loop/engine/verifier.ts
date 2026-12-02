@@ -2,7 +2,7 @@
 import { execFile } from 'child_process'
 import { promisify } from 'util'
 import { existsSync, statSync } from 'fs'
-import { resolve } from 'path'
+import { resolve, sep } from 'path'
 import type {
   TaskContract, LoopInstance, VerificationRecord, AutonomyLevel, JudgeCheck,
 } from '../types'
@@ -12,6 +12,7 @@ import { loopWorktreeDir } from '../paths'
 import { execTemplateCommand } from '../../runtime/platform-exec'
 import { verifyPushResult } from './push-verify'
 import { hasDeclaredSelfCheck, hasExecutedSelfCheck, makeVerificationBlocker } from './verification-policy'
+import { evaluateDeliveryEvidence } from '../../delivery-contract/evidence'
 
 const execFileAsync = promisify(execFile)
 
@@ -103,9 +104,10 @@ export class Verifier {
 
     const guardPassed = await this.finalResponseGuard(contract)
     const pushEvidence = await this.pushEvidenceGate(contract)
+    const runtimeEvidence = await this.runtimeEvidenceGate(contract)
     const record: VerificationRecord = {
       contractId: contract.id,
-      results: { programmatic: progResults, judge: judgeResult, human: humanResult, pushEvidence },
+      results: { programmatic: progResults, judge: judgeResult, human: humanResult, pushEvidence, runtimeEvidence },
       overall: 'failed',
       finalResponseGuard: guardPassed,
     }
@@ -119,6 +121,11 @@ export class Verifier {
       record.blocker = makeVerificationBlocker('required_files_missing', '声明的交付文件缺失或为空')
     } else if (pushEvidence && !pushEvidence.ok) {
       record.blocker = makeVerificationBlocker('push_failed', pushEvidence.detail)
+    } else if (runtimeEvidence && !runtimeEvidence.ok) {
+      record.blocker = makeVerificationBlocker(
+        runtimeEvidence.unavailable ? 'runtime_evidence_unavailable' : 'runtime_evidence_missing',
+        runtimeEvidence.detail,
+      )
     } else if (judgeSpec && judgeResult?.status === 'pending') {
       record.overall = 'pending'
       record.blocker = makeVerificationBlocker('judge_unavailable', judgeResult.reason ?? 'judge unavailable')
@@ -202,6 +209,87 @@ export class Verifier {
     return verdict.ok === true
       ? { ok: true, reason: null, detail: `remote refs/heads/${branch} @ ${verdict.sha.slice(0, 12)}` }
       : { ok: false, reason: verdict.reason, detail: `refs/heads/${branch}: ${verdict.detail}` }
+  }
+
+  /** 交付形态运行证据核验（2026-12-02）：合同显式 enforce 才检查。
+   *  变更文件取三源并集（未暂存/已暂存/未跟踪）再加 merge-base..HEAD 的已提交改动；
+   *  找不到基线或 worktree 缺席时标 unavailable（升级），不静默放行。 */
+  private async runtimeEvidenceGate(contract: TaskContract): Promise<VerificationRecord['results']['runtimeEvidence']> {
+    const spec = contract.verificationIntent.runtimeEvidence
+    if (!spec?.enforce) return null
+    if (!contract.worktreeId) {
+      return {
+        ok: false, unavailable: true, types: [], requiredKinds: [], presentKinds: [], missingKinds: [],
+        detail: '未声明 worktree，无法判定交付形态与证据目录',
+      }
+    }
+    const wt = loopWorktreeDir(contract.worktreeId)
+    if (!existsSync(wt)) {
+      return {
+        ok: false, unavailable: true, types: [], requiredKinds: [], presentKinds: [], missingKinds: [],
+        detail: `worktree 不存在：${wt}`,
+      }
+    }
+    const evidenceDir = resolve(wt, spec.evidenceDir ?? 'docs/evidence')
+    if (!evidenceDir.startsWith(wt.endsWith(sep) ? wt : wt + sep)) {
+      return {
+        ok: false, unavailable: true, types: [], requiredKinds: [], presentKinds: [], missingKinds: [],
+        detail: `证据目录越出 worktree：${evidenceDir}`,
+      }
+    }
+
+    const runGit = async (args: string[]): Promise<string | null> => {
+      try {
+        const { stdout } = await execFileAsync('git', ['-C', wt, ...args], { windowsHide: true })
+        return stdout
+      } catch {
+        return null
+      }
+    }
+    const files = new Set<string>()
+    for (const args of [
+      ['diff', '--name-only'],
+      ['diff', '--name-only', '--cached'],
+      ['ls-files', '--others', '--exclude-standard'],
+    ]) {
+      const stdout = await runGit(args)
+      if (stdout) for (const line of stdout.split('\n')) if (line.trim()) files.add(line.trim())
+    }
+    let base: string | null = null
+    for (const ref of ['origin/main', 'main']) {
+      const mergeBase = await runGit(['merge-base', ref, 'HEAD'])
+      if (mergeBase?.trim()) {
+        base = mergeBase.trim()
+        break
+      }
+    }
+    if (!base) {
+      return {
+        ok: false, unavailable: true, types: [], requiredKinds: [], presentKinds: [], missingKinds: [],
+        detail: '找不到 origin/main 或 main 的合并基线，无法判定本次变更范围',
+      }
+    }
+    const committed = await runGit(['diff', '--name-only', `${base}..HEAD`])
+    if (committed) for (const line of committed.split('\n')) if (line.trim()) files.add(line.trim())
+
+    const verdict = evaluateDeliveryEvidence({
+      changedFiles: [...files],
+      evidenceDir,
+      maxAgeHours: spec.maxAgeHours,
+    })
+    const detail = verdict.ok
+      ? `形态 ${verdict.types.join('/') || '无'}；在档证据 ${verdict.presentKinds.join('/') || '无'}`
+      : `缺运行证据 ${verdict.missingKinds.join('/')}（形态 ${verdict.types.join('/')}；目录 ${evidenceDir}）` +
+        (verdict.problems.length > 0 ? `；问题：${verdict.problems.join('；')}` : '')
+    return {
+      ok: verdict.ok,
+      unavailable: false,
+      types: verdict.types,
+      requiredKinds: verdict.requiredKinds,
+      presentKinds: verdict.presentKinds,
+      missingKinds: verdict.missingKinds,
+      detail,
+    }
   }
 
   private async finalResponseGuard(contract: TaskContract): Promise<boolean> {    // Trivially passes when no required files were declared (nothing to verify).

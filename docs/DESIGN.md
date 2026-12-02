@@ -895,7 +895,7 @@ Electron 桌面构建是可选发布能力。
 | 标注数据 | 业务地图标注存储（按需求指纹） | 通过标注端点写入，LWW 合并 |
 | 策略配置 | 工具策略与主动性策略存储 | 通过策略域写入，执行面读取 |
 | 产品配置 | 设置域配置存储 | 个人、组织、引擎分层，单一编辑归属 |
-| 运行证据 | 运行目录中的事件、日志和证据文件 | 按任务或运行标识读取 |
+| 运行证据 | 运行目录中的事件、日志和证据文件；交付形态与证据种类见 `custom/server/delivery-contract/`，生产者在 `custom/server/runtime-verify/` | 按任务或运行标识读取；证据目录核验见 3.11 |
 | 设计决策 | `docs/superpowers/specs/` 与组件 ADR | 作为设计与审计索引 |
 | 项目技能 | 目标项目技能目录与受管发现链接 | 生成、验证和装载，不双写 |
 | 上游基线 | `vendor/VENDOR.md` | 升级与注入对账 |
@@ -939,6 +939,26 @@ Electron 桌面构建是可选发布能力。
 | 数据接口 | 数据口径、质量和访问授权 | 按领域维护口径，按能力圈控制访问 |
 | 系统接口 | 环境、身份、接口和上线窗口 | 保留变更记录，按风险进入对应部署通道 |
 | 风险接口 | 安全、合规和业务后果，何时暂停 | 机器检查技术风险，人判断后果并保留暂停权 |
+
+### 3.11 运行证据闭环（2026-12-02）
+
+交付形态与运行证据的单一事实源是 `custom/server/delivery-contract/`。
+六种交付形态各要求一种证据种类：小程序要 `devtools-proof`，Web 要
+`browser-walkthrough`，后端服务要 `service-smoke`，类库要 `idempotent-exec`。
+证据种类词表 `DELIVERY_EVIDENCE_KINDS` 只在这里定义，验证器登记与证据核验都从
+这里取，不再各写一套。
+
+证据由 `custom/server/runtime-verify/` 的生产者真实跑出来：小程序走微信开发者
+工具自动化通道，Web 走无头 Chromium（默认构建缺失时依次回落系统 Chrome、Edge），
+后端走 spawn 启动加健康检查。每个生产者写出 `docs/evidence/runtime-proof.json`，
+记录证据种类、`launchOk`、截图或日志、`checkedAt`；失败也先落一条
+`launchOk:false` 的记录再报错。
+
+核验点有两处。qgate 的 `delivery.runtime-evidence` 门只在变更命中小程序标记时
+检查文件在档；循环验证器的 `verificationIntent.runtimeEvidence` 默认关闭，
+合同显式 `enforce: true` 时按变更文件判定交付形态，要求对应证据在档且不超过
+168 小时。缺证据判 `runtime_evidence_missing`，走返工；无法判定变更范围判
+`runtime_evidence_unavailable`，走升级。单测全绿不等于可运行，证据先于声明。
 
 ## 4、实现
 

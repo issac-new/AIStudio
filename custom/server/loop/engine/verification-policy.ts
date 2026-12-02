@@ -11,6 +11,7 @@ const ACTIONS: Record<VerificationBlockerCode, VerificationBlockerAction> = {
   human_gateway_unavailable: 'escalate', programmatic_failed: 'repair',
   judge_failed: 'repair', human_rejected: 'repair',
   required_files_missing: 'repair', push_failed: 'repair',
+  runtime_evidence_missing: 'repair', runtime_evidence_unavailable: 'escalate',
 }
 
 export function makeVerificationBlocker(
@@ -46,7 +47,13 @@ export function newLoopVerificationError(value: unknown): string | null {
     && Array.isArray(intent.human.approvers)
     && intent.human.approvers.length > 0
     && intent.human.approvers.every(a => typeof a === 'string' && a.trim().length > 0))
-  if (!commandsOk || !judgeOk || !humanOk) return 'verificationIntent 形状非法'
+  const runtimeOk = intent.runtimeEvidence === undefined || intent.runtimeEvidence === null || (
+    typeof intent.runtimeEvidence === 'object'
+    && typeof intent.runtimeEvidence.enforce === 'boolean'
+    && (intent.runtimeEvidence.evidenceDir === undefined || (typeof intent.runtimeEvidence.evidenceDir === 'string' && intent.runtimeEvidence.evidenceDir.trim().length > 0))
+    && (intent.runtimeEvidence.maxAgeHours === undefined || (Number.isFinite(intent.runtimeEvidence.maxAgeHours) && intent.runtimeEvidence.maxAgeHours > 0))
+  )
+  if (!commandsOk || !judgeOk || !humanOk || !runtimeOk) return 'verificationIntent 形状非法'
   if (intent.programmatic.length === 0 && intent.judge === null) return '新循环必须至少声明一项自检'
   return null
 }
@@ -66,5 +73,6 @@ export function cloneVerificationIntent(intent?: LoopInstance['verificationInten
     programmatic: (intent?.programmatic ?? []).map(check => ({ ...check })),
     judge: intent?.judge ? { ...intent.judge } : null,
     human: intent?.human ? { ...intent.human, approvers: [...(intent.human.approvers ?? [])] } : null,
+    runtimeEvidence: intent?.runtimeEvidence ? { ...intent.runtimeEvidence } : undefined,
   }
 }
