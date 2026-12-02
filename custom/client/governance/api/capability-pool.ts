@@ -72,3 +72,26 @@ export function fetchCapabilityCandidates(
     `/api/harness/capabilitypool/candidates?${params.toString()}`,
   )
 }
+
+/** 与服务端 capabilitypool/asset-reuse.ts 的 AssetReuseEvidence 逐字段对齐。 */
+export interface AssetReuseEvidenceDto {
+  assetKind: 'experience' | 'component'
+  assetId: string
+  eligible: boolean
+  recallCount: number | null
+  adoptionCount: number | null
+  effect: 'improved' | 'degraded' | 'neutral' | 'unknown'
+  evidenceRefs: string[]
+  gap: string | null
+}
+
+export interface AssetReuseReportDto {
+  generatedAt: string
+  rows: AssetReuseEvidenceDto[]
+  sources: Record<'experience' | 'components' | 'effects' | 'adoptions', CapabilitySourceAvailabilityDto>
+}
+
+/** 资产召回/采用/效果证据（只读投影，四源各自降级）。 */
+export function fetchAssetReuseEvidence(): Promise<{ ok: boolean; report: AssetReuseReportDto }> {
+  return request<{ ok: boolean; report: AssetReuseReportDto }>('/api/harness/capabilitypool/asset-reuse')
+}

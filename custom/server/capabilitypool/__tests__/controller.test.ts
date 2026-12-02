@@ -1,10 +1,14 @@
-// 能力池只读面契约：供需派生、候选准入、非法标签、源缺席降级。
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+// 能力池只读面契约：供需派生、候选准入、非法标签、源缺席降级、资产证据端点。
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createServer, type Server } from 'node:http'
 import { DatabaseSync } from 'node:sqlite'
+
+// 资产证据采集走真实文件系统，端点契约只关心投影结果与抛错语义——此处替身化投影函数。
+const assetReuse = vi.hoisted(() => ({ collectAssetReuseEvidence: vi.fn() }))
+vi.mock('../asset-reuse', () => assetReuse)
 
 let root = ''
 let server: Server | undefined
@@ -195,5 +199,57 @@ describe('GET /candidates', () => {
 
     const empty = await fetch(`${base}/candidates`)
     expect(empty.status).toBe(400)
+  })
+})
+
+describe('GET /asset-reuse', () => {
+  const report = {
+    generatedAt: '2026-12-02T00:00:00.000Z',
+    rows: [{
+      assetKind: 'experience' as const,
+      assetId: 'exp-1',
+      eligible: true,
+      recallCount: 2,
+      adoptionCount: null,
+      effect: 'improved' as const,
+      evidenceRefs: ['task:t1', 'task:t2'],
+      gap: null,
+    }],
+    sources: {
+      experience: { available: true },
+      components: { available: false, note: '组件库读取失败：EACCES' },
+      effects: { available: true },
+      adoptions: { available: false, note: '工作台读取失败：EBUSY' },
+    },
+  }
+
+  it('返回资产行与逐源可用性', async () => {
+    assetReuse.collectAssetReuseEvidence.mockResolvedValue(report)
+    const res = await fetch(`${base}/asset-reuse`)
+    const body = await res.json() as {
+      ok: boolean
+      report: {
+        generatedAt: string
+        rows: Array<Record<string, unknown>>
+        sources: Record<string, { available: boolean; note?: string }>
+      }
+    }
+    expect(res.status).toBe(200)
+    expect(body.ok).toBe(true)
+    expect(body.report.rows[0]).toMatchObject({
+      assetKind: 'experience', assetId: 'exp-1', recallCount: 2, adoptionCount: null,
+    })
+    expect(body.report.sources).toEqual(report.sources)
+  })
+
+  it('采集抛错返回 500，不把错误写成空报告', async () => {
+    assetReuse.collectAssetReuseEvidence.mockRejectedValue(new Error('磁盘故障'))
+    const res = await fetch(`${base}/asset-reuse`)
+    const body = await res.json() as { ok: boolean; error: string; code: string; report?: unknown }
+    expect(res.status).toBe(500)
+    expect(body.ok).toBe(false)
+    expect(body.code).toBe('asset_reuse_failed')
+    expect(body.error).toContain('磁盘故障')
+    expect(body.report).toBeUndefined()
   })
 })

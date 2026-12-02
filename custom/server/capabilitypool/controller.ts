@@ -5,6 +5,7 @@ import Router from '@koa/router'
 import type { Context } from 'koa'
 
 import { fail, ok } from '../lib/http'
+import { collectAssetReuseEvidence } from './asset-reuse'
 import { assessCapabilityReadiness } from './derive'
 import { collectAgentLoads, collectCapabilityPoolReport, collectGraph } from './collect'
 import { validateCapabilityTags } from './types'
@@ -23,6 +24,16 @@ capabilityPoolRoutes.get('/supply-demand', async (ctx) => {
     ok(ctx, { report })
   } catch (e) {
     fail(ctx, 500, e instanceof Error ? e.message : String(e), { code: 'capability_pool_failed' })
+  }
+})
+
+// 资产证据投影自带四源降级：正常返回时单源不可用写在 report.sources；
+// 只有投影本身意外抛错才是 500，且不拿空报告掩盖失败。
+capabilityPoolRoutes.get('/asset-reuse', async (ctx) => {
+  try {
+    ok(ctx, { report: await collectAssetReuseEvidence() })
+  } catch (e) {
+    fail(ctx, 500, e instanceof Error ? e.message : String(e), { code: 'asset_reuse_failed' })
   }
 })
 
