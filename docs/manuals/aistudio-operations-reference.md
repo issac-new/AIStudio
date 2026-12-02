@@ -113,6 +113,16 @@ node scripts/deploy-agent-runtime.mjs
 
 默认保留安装树中与模板不同的文件并报告 `kept`，只有显式 `--force` 才备份后覆盖。出现 `kept>0` 时，要人工比对并决定回灌模板还是保留宿主修复，不要把 inject 成功等同于运行时已经完全同步。`scripts/deploy-agent-runtime.mjs:1-10,78-120`。
 
+部署写入的是安装目录，运行中的网关不从安装目录加载代码。网关从包管理器登记的环境快照加载代码；快照是安装目录工作区的一份拷贝，只在真正做依赖安装、修复或更新收尾时重建。所以只部署再重启网关，运行的仍是旧代码。2026-11-29 的实测：快照自 11-25 建好后没有刷新过；让包管理器修复出来的新一代，源码也是旧代码的副本，有 473 个文件与安装目录不同（`docs/superpowers/specs/2026-11-29-host-closeout-v0235.md`）。仓内没有刷新快照的脚本；那一轮的做法是先让包管理器新建一代环境，再把安装目录镜像进去，最后重启网关。
+
+**【只读】判断网关加载的是不是新代码：**
+
+```bash
+lsof -a -p <网关的 python 进程 PID> -Fn | grep environments/
+```
+
+列出的路径是网关实际加载代码的环境代际目录。把它和安装目录逐文件比对，不同就说明还在运行旧快照。
+
 **【只读】运行基础 doctor：**
 
 ```bash
@@ -171,7 +181,7 @@ cd <本仓根目录>
 npm run dev
 ```
 
-`npm run dev` 使用 8649 并代理到 8647；`predev` 先运行 `ensure-injected`。`package.json:14-21`。自动补套补丁会更新 manifest，差量失败不能当成功。`scripts/ensure-injected.mjs:215-253`。
+`npm run dev` 使用 8649 并代理到 8647；`predev` 先运行 `ensure-injected`。`package.json:14-21`。自动补套补丁会更新 manifest，差量失败不能当成功。`scripts/ensure-injected.mjs:221-227`。
 
 ### 3.4 启动 gateway、worker 链和 Ycode
 
@@ -186,7 +196,7 @@ curl --fail --silent --show-error http://127.0.0.1:8650/health
 
 前台 `gateway run` 便于预演观察；`gateway start` 是服务化启动。命令入口见 `vendor/hermes-agent/hermes_cli/gateway.py:5060-5092`。当前团队配置把 API 地址从上游缺省 8642 改为 `127.0.0.1:8650`。`team/config.yaml:521-533`、`vendor/hermes-agent/gateway/platforms/api_server.py:218-234`。
 
-`API_SERVER_KEY` 缺失、占位、短于 16 字符或强度无法校验时，API server 即使只绑回环也拒绝启动。`vendor/hermes-agent/gateway/platforms/api_server.py:4405-4464`。basic `/health` 只证明 API adapter 可响应，不证明模型、dispatcher 或 worker 已完成任务。`vendor/hermes-agent/gateway/platforms/api_server.py:2365-2373`。
+`API_SERVER_KEY` 缺失、占位、短于 16 字符或强度无法校验时，API server 即使只绑回环也拒绝启动。`vendor/hermes-agent/gateway/platforms/api_server.py:3896-3925`（注入态行号）。basic `/health` 只证明 API adapter 可响应，不证明模型、dispatcher 或 worker 已完成任务。`vendor/hermes-agent/gateway/platforms/api_server.py:2270-2273`（注入态行号）。
 
 **【写】安装并启动 Ycode：**
 
@@ -235,6 +245,8 @@ npm run serve
 
 `custom/server`、补丁和 runtime 修改后重启对应后端或 profile gateway；dispatcher 的多数配置在启动时读取。`runtime/gateway/kanban_watchers_dispatcher.py:33-55`。`kanban.auto_decompose` 是例外，会在每拍重读。`runtime/gateway/kanban_watchers_common.py:72-87`。
 
+runtime 改动部署到安装目录后，只重启网关不会加载新代码，原因与核对命令见 3.2 节。另外，机器高负载时网关进程内的循环看门狗会延后重启卡死的网关（规则见 16.1 节末），高负载期间“网关卡住却没有被重启”不一定是看门狗失效。
+
 ## 4. 端口、绑定地址和访问边界
 
 | 端口 | 当前用途与默认绑定 | 管理员判读 | 证据 |
@@ -262,7 +274,7 @@ npm run serve
 
 - 它保护 gateway API，包括能够发起终端工作的端点；Studio 的 runtime-caps 和 orchestrator 也用同一值访问本机 gateway。`custom/server/runtimecaps/runtime-caps-controller.ts:120-167`、`custom/server/orchestrator/evaluator.ts:23-31,130-137`。
 - `serve-server.mjs` 优先使用进程环境中的值，缺省时只从 `${HERMES_HOME:-~/.hermes}/.env` 读取 `API_SERVER_KEY`，不会把密钥写入 `config/orchestrator.env`。`scripts/serve-server.mjs:61-83`。
-- 生成和轮换属于【写】。使用至少 16 字符的强随机值，实践上可用 `openssl rand -hex 32` 生成 64 位十六进制串，再通过受控 secret 渠道配置；不要生成后贴进培训群。强度门见 `vendor/hermes-agent/gateway/platforms/api_server.py:4407-4436`。
+- 生成和轮换属于【写】。使用至少 16 字符的强随机值，实践上可用 `openssl rand -hex 32` 生成 64 位十六进制串，再通过受控 secret 渠道配置；不要生成后贴进培训群。强度门见 `vendor/hermes-agent/gateway/platforms/api_server.py:3896-3925`（注入态行号）。
 - 改 key 后要同步 gateway、`~/.hermes/.env`、使用该 key 的 Studio 进程和调用方，并重启相关服务。runtime-caps 对配置有 60 秒缓存，不能仅凭一次 401 判断轮换未完成。`custom/server/runtimecaps/runtime-caps-controller.ts:127-149`。
 
 ### 5.3 Synapse 管理员 token 与 Matrix 业务 token
@@ -329,7 +341,7 @@ npm run serve
 | 数据族 | 当前配置 | 不能怎样误读 | 证据 |
 |---|---|---|---|
 | hermes 会话 | `retention_days: 90`，但 `auto_prune: false` | 90 天不是当前自动删除承诺；只有开启 auto_prune 才按周期清理，VACUUM 也随该路径执行 | `team/config.yaml:484-489`、`vendor/hermes-agent/hermes_cli/cli_auto_maintenance.py:54-71` |
-| checkpoints | 开启，保留 7 天，最多 50 份、总 500MB、单文件 10MB，auto_prune=true | `delete_orphans: true` 不代表无人值守会删孤儿；自动维护强制按 false 处理，孤儿清理由显式 prune 执行 | `team/config.yaml:83-91`、`vendor/hermes-agent/tools/checkpoint_maintenance.py:425-442` |
+| checkpoints | 开启，保留 7 天，最多 50 份、总 500MB、单文件 10MB，auto_prune=true | `delete_orphans: true` 不代表无人值守会删孤儿；自动维护强制按 false 处理，孤儿清理由显式 prune 执行 | `team/config.yaml:83-91`、`vendor/hermes-agent/agent/checkpoints/maintenance.py:426-443` |
 | 看板通知订阅 | `done_sub_retention_days` 缺省 30 天，0 禁用 | 清理的是 done/blocked 任务的通知订阅，不是删除看板卡 | `runtime/gateway/kanban_watchers_common.py:90-97`、`vendor/hermes-agent/gateway/kanban_watchers_notifier.py:290-299` |
 | 运行日志 | 常规日志 5MB、3 份；worker 日志 2MiB、1 份 | 这是大小轮转，不是按天保留，也不是审计归档策略 | `team/config.yaml:432-434,452-455` |
 | chat bridge 游标 | sent ids 500、seen events 1000、assign handled 1000 | 环形上限只控制游标内存，不是 Matrix 消息保留期 | `custom/server/matrix/chat-bridge.ts:178-191,308-314,326-337,399-400` |
@@ -670,6 +682,8 @@ commit / 版本：
 
 三类都是启用状态。三行的核实深度不同：并发看门狗和暂停巡检的脚本正文都在仓里，表中数字取自脚本常量；卡死巡检在仓里只有转发脚本。并发看门狗还要知道三点。降到低档立即执行，从 L2 回到 L1 也立即执行，只有回到 L0 才要求近 5 分钟零错误且不少于 5 条真实请求，上一次回升失败后还要等退避时间，退避时长按 10、20、40 分钟递增，40 分钟封顶。降档那一刻，脚本读出配置里的当前值记作基线，回升时写回的是这个基线。文件头、L0 常量与配置模板里的 L0 都是 8 和 5；常量只在配置读不到时兜底，正常运行时脚本在降档那一刻从配置里读出当前值记作基线，回升时写回这个基线。
 
+还有一类看门狗不在定时任务里，在网关进程内，叫循环看门狗：每 30 秒探测一次网关的事件循环，连续 3 次没回应就取证并退出，由监管进程重启。机器 1 分钟负载不低于 CPU 核数的 2 倍时判为高负载：这时延后处置并把连续计数清零，同一段连续失联里最多延后 10 次，有一次正常回应就恢复额度；日志里会出现“deferring watchdog kill N/10”。这样设计是因为重启进同一台过载的机器只会反复重启。两个值在 `config.yaml` 的 `gateway` 段：`loop_watchdog_hostile_load_factor`（倍数，默认 2.0，填 0 关闭）与 `loop_watchdog_hostile_load_deferrals`（默认 10）。`runtime/gateway/shutdown_watchdog.py:41-57`，阈值登记在设计总账 §A。
+
 | 登记名 | 周期 | 用途（核实到的一层） | 本仓载体 |
 |---|---|---|---|
 | `邮箱检查 (bot-mail@example.com)` | 每 30 分钟 | 用邮件命令行工具取未读邮件，有未读才输出摘要，没有就不输出。 | `team/profiles/orchestrator/scripts/check-email.sh` |
@@ -731,6 +745,8 @@ HERMES_HOME=<profile 目录> hermes cron update ttvv-monthly-report --schedule 3
 - 本地打在源码上的改动会被冲掉。看板写护栏的注册代码丢失后，所有新连接的写入都会失败，技能文件记录这个问题已三次复发（`team/skills/devops/hermes-fleet-ops-lessons/SKILL.md`）。
 - 更新后的同步可能把技能目录换成空壳，只能靠对比技能数量发现（`team/skills/devops/update-skill-library-repair/SKILL.md`）。
 - 无人值守时，更新可能停在「是否恢复本地改动」的交互提示上一直挂着；更新进行中手工补的源码会被反复重置（同 `hermes-fleet-ops-lessons`）。
+- 2026-11-29 实测到同一种卡法：安装目录带本地提交时，`hermes update` 认定「本检出更新」而不升级，却会先把带补丁的已跟踪文件自动暂存，再停在“Restore local changes now? [Y/n]”等人按键；停在提问期间，安装目录处于补丁被剥掉的状态。动手前先看安装目录里有没有 `.hermes-update-in-progress` 与 `.git/hermes-update.lock` 两个标记（`docs/superpowers/specs/2026-11-29-host-closeout-v0235.md`、`vendor/hermes-agent/hermes_cli/update_lock.py:59-61`）。
+- 更新收尾阶段会给每个档位再建一代环境。2026-11-28 的一次收尾建了 107 代：一代的目录体积约 515 MB、真实占用约 270 MB，盘紧时会把盘写满。旧代由 `hermes pm gc` 按规则回收——不是登记选中的那一代、带租约标记且已满 24 小时、没有进程持有租约，全部满足才收；回收前不要手工删目录（`vendor/hermes-agent/hermes_cli/runtime_state.py:199-225`，同上规格）。
 
 补丁成批重放的入口是 `team/patches/apply-source-patches.sh`：每个补丁先查是否已在，不在才应用，冲突时写日志留给人工。升级后要读该登记项的最近一次输出，出现「需人工处理项」就逐条处理，不要把任务跑完当成升级成功。本地源码补丁的留档位置见 16.4。
 
@@ -793,5 +809,6 @@ HERMES_HOME=<profile 目录> hermes cron update ttvv-monthly-report --schedule 3
 - 未执行 clean/inject，避免改变当前工作树和共享 runtime。
 - 未做 Windows 实机、完全断网、跨机、高可用或故障切换验证。
 - 未上传 full、yuan everything 或任何其他文件。
+- 运行快照机制（网关从环境代际加载代码、只重启不生效）、`hermes update` 卡在提问、`hermes pm gc` 的回收规则三项，只核对了规格记录与仓内源码，本轮没有在宿主上重新实测。
 
 因此，讲师仍须按第 13、14 节在目标培训环境采集真实结果。静态证据只能证明当前实现与配置口径，不能替代目标环境的运行验收。

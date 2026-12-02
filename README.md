@@ -162,6 +162,7 @@ npm run dev                                       # 4. 前端 :8649（vite，改
 
 ## 文档
 
+- [AIStudio 技术白皮书](docs/manuals/aistudio-technical-whitepaper.md)：从理念、架构、组件复用和四性保障到使用与验证边界的完整体系化导读。
 - [交互式介绍页](docs/intro.html)：一页看懂 AIStudio 与五件套体系，分屏滚动叙事，离线单文件。
 - [使用指南](docs/USAGE.md)：启动、三种工作模式走法、角色旅程、重启与排障。
 - [六团队培训手册](docs/manuals/aistudio-training-and-user-guide.md)：产品需求分析、项目管理、研发、测试、运维监控、安全合规及审计内控的独立交付路径。

@@ -6,6 +6,7 @@
 
 | 用途 | 文档 |
 |---|---|
+| 综合阅读入口 | [AIStudio 技术白皮书](manuals/aistudio-technical-whitepaper.md)：从理念、架构、组件复用和四性保障到使用与验证边界的完整体系化导读；不替代设计正本 |
 | 唯一设计正本（终稿） | [DESIGN.md](DESIGN.md)（文件名固定不带日期；specs 下同名路径为旧址指针） |
 | AI 集群的设计正本 | [Hermes Agent 集群设计文档](../team/profiles/orchestrator/references/design-doc/hermes-complete-design-doc.md)：讲 AI 集群的组织、派单规则、技能手册库治理、看门狗与备份时读它；与整合正本的分工见 DESIGN.md 1.1 节 |
 | 上手与日常使用 | [USAGE.md](USAGE.md) |
@@ -46,7 +47,7 @@
 
 ## 归档与命名规则
 
-1. **新文档只进 `superpowers/specs/`**（带日期前缀），不再直接放在 `docs/` 根。`docs/` 根只保留本索引与现行入口。
+1. **新增 spec 只进 `superpowers/specs/`**（带日期前缀），不再直接放在 `docs/` 根。面向人的活体手册与规范进 `manuals/`（不带日期）；历史报告进 `reports/`。`docs/` 根只保留本索引与现行入口。
 2. **历史报告进 `reports/`**：文件名保持 `YYYY-MM-DD-<主题>.md`；同一报告的多格式产物（如 docx、pdf）与 md 同目录同批存放。
 3. **历史文档里的旧路径按当时事实保留**：`reports/` 与 `specs/` 中出现的 `docs/2026-*`、`scripts/xxx` 等字样代表当时的仓内位置，不随目录调整回写。
 4. **活体入口必须同步**：本文件、根 `README.md`、根 `AGENTS.md` 中指向文档的链接，在文件迁移时必须同批更新。

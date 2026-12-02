@@ -1300,4 +1300,109 @@ describe('文档结构检查（2026-11-26 文档刷新批）', () => {
     expect(clusterChapter).toContain('这项检查现在已不存在')
     expect(reference).toContain('名册存在但读不出来时，这张板一张卡也不派')
   })
+
+  it('谷歌 SIM 与 GUARD 吸收批与宿主修复回植批在手册与设计正本里各有说法，被推翻的说法不再出现', () => {
+    // 2026-11-30 实证：谷歌 SIM 与 GUARD 吸收批（合并 48993ca95）只改了 docs/DESIGN.md，三份使用者文档零覆盖；
+    // 宿主修复回植批（补丁 823 至 826）只在设计正本里写了 823；培训手册 2.6 节还写着交接归一「本仓构建里还没有」。
+    const read = (file: string) => readFileSync(resolve(root, file), 'utf8')
+    const feature = read('docs/manuals/aistudio-feature-inventory.md')
+    const manual = read('docs/manuals/aistudio-training-and-user-guide.md')
+    const usage = read('docs/USAGE.md')
+    const operations = read('docs/manuals/aistudio-operations-reference.md')
+    const design = read('docs/DESIGN.md')
+    const ledger = read('docs/superpowers/specs/2026-10-23-swarmstudio-design-ledger.md')
+    const userDocs: Array<[string, string]> = [['功能清单', feature], ['培训手册', manual], ['使用指南', usage]]
+    // 界面原话以文案字典为准：字典里的标签，三份使用者文档写的必须是同一个写法
+    const messages = read('custom/client/governance/improve-i18n.ts')
+    for (const label of ['评测前预测（可选）', '预测核对', '没预计到却修好', '评估来源']) {
+      expect(messages.includes("'" + label + "'"), '改进实验文案字典缺「' + label + '」').toBe(true)
+      for (const [name, text] of userDocs) expect(text.includes(label), name + '没有界面原话「' + label + '」').toBe(true)
+    }
+    for (const needle of ['平均提升', '新伤害']) {
+      for (const [name, text] of userDocs) expect(text.includes(needle), name + '没有逐题读数「' + needle + '」').toBe(true)
+    }
+    // 审阅结论那一行的写法取自服务端拼接语句
+    for (const text of [feature, manual]) expect(text).toContain('逐题对比 N 题（只看首样本）：修好 X 题，弄坏 Y 题；平均提升')
+    // 被补丁 823 推翻的说法（规格 2026-11-29-host-hotfix-port-v0235）
+    expect(manual.includes('本仓构建里还没有'), '培训手册又出现「本仓构建里还没有」').toBe(false)
+    expect(manual).toContain('handoff_autofilled')
+    expect(manual).toContain('按引用登记为附件')
+    expect(manual).toContain('approvals/human-gate.json')
+    // 运行快照机制（规格 2026-11-29-host-closeout-v0235）：只部署再重启，网关仍是旧代码
+    for (const [name, text] of [['培训手册', manual], ['运维参考', operations], ['设计正本', design]] as Array<[string, string]>) {
+      expect(text.includes('环境快照'), name + '没有写运行快照机制').toBe(true)
+    }
+    expect(operations).toContain('lsof -a -p <网关的 python 进程 PID> -Fn | grep environments/')
+    // 设计正本与设计总账：824 至 826 三处行为
+    for (const needle of ['approvals/human-gate.json', 'waiting_decisions', '按引用登记为附件', '循环看门狗']) {
+      expect(design.includes(needle), '设计正本缺「' + needle + '」').toBe(true)
+    }
+    expect(ledger).toContain('| 派单器卡死告警 |')
+    expect(ledger).toContain('| 网关循环看门狗 |')
+  })
+
+  it('文档里的看门狗与派单器阈值等于运行时模板里的常量', () => {
+    // 2026-11-30 实证：补丁 826 把看门狗高负载容忍改由补丁承载，阈值在运行时模板里；文档里的数字必须跟着常量走。
+    const read = (file: string) => readFileSync(resolve(root, file), 'utf8')
+    const watchdog = read('runtime/gateway/shutdown_watchdog.py')
+    const constant = (name: string): number => {
+      const match = new RegExp('^' + name + ' = ([0-9.]+)$', 'm').exec(watchdog)
+      expect(match, '看门狗模板缺常量 ' + name).not.toBeNull()
+      return Number(match![1])
+    }
+    const interval = constant('DEFAULT_LOOP_WATCHDOG_INTERVAL_S')
+    const strikes = constant('DEFAULT_LOOP_WATCHDOG_MAX_STRIKES')
+    const factor = constant('DEFAULT_LOOP_WATCHDOG_HOSTILE_LOAD_FACTOR')
+    const deferrals = constant('DEFAULT_LOOP_WATCHDOG_HOSTILE_LOAD_DEFERRALS')
+    const ticks = Number(/DISPATCHER_STALL_ALARM_TICKS", "(\d+)"/.exec(read('runtime/gateway/kanban_watchers_dispatcher.py'))?.[1])
+    expect(ticks, '派单器模板缺卡死告警阈值的缺省值').toBeGreaterThan(0)
+    const ledger = read('docs/superpowers/specs/2026-10-23-swarmstudio-design-ledger.md')
+    expect(ledger).toContain('| 网关循环看门狗 | ' + interval + ' 秒一探；连续 ' + strikes + ' 次；高负载延后至多 ' + deferrals + ' 次 |')
+    expect(ledger).toContain('| 派单器卡死告警 | 连续 ' + ticks + ' 拍 |')
+    expect(ledger).toContain('CPU 核数的 ' + factor.toFixed(1) + ' 倍判高负载')
+    expect(ledger).toContain('（默认 ' + factor.toFixed(1) + '，0 关闭）与 `gateway.loop_watchdog_hostile_load_deferrals`（默认 ' + deferrals + '）')
+    const operations = read('docs/manuals/aistudio-operations-reference.md')
+    expect(operations).toContain('每 ' + interval + ' 秒探测一次网关的事件循环，连续 ' + strikes + ' 次没回应')
+    expect(operations).toContain('不低于 CPU 核数的 ' + factor + ' 倍时判为高负载')
+    expect(operations).toContain('最多延后 ' + deferrals + ' 次')
+    expect(operations).toContain('（倍数，默认 ' + factor.toFixed(1) + '，填 0 关闭）与 `loop_watchdog_hostile_load_deferrals`（默认 ' + deferrals + '）')
+    expect(read('docs/manuals/aistudio-training-and-user-guide.md')).toContain('连续 ' + ticks + ' 拍一张卡也没派出去')
+  })
+
+  it('功能清单改进实验行的行号锚点落在对应的界面标记上', () => {
+    // 2026-11-30 实证：谷歌 SIM 与 GUARD 吸收批改了改进实验面板，这一行的 5 个锚点偏了 2 到 10 行，没有任何检查发现。
+    // 把锚点钉在只在该行出现的界面标记上：面板源码一变，这里就指出哪个锚点不再落在标记上。
+    const feature = readFileSync(resolve(root, 'docs/manuals/aistudio-feature-inventory.md'), 'utf8')
+    const anchor = /`custom\/client\/ia2\/views\/gov\/HarnessImprovePanel\.vue:([^`]+)`/.exec(feature)
+    expect(anchor, '功能清单缺改进实验面板的行号锚点').not.toBeNull()
+    const lines = readFileSync(resolve(root, 'custom/client/ia2/views/gov/HarnessImprovePanel.vue'), 'utf8').split('\n')
+    const markers: Record<string, string> = {
+      262: 'hi-proposal-prediction', 308: 'hi-flips', 309: 'hi-clusters', 310: 'hi-prediction',
+      359: 'reviewConfidenceLabel', 361: 'hi-review-confidence', 440: 'hi-prediction-form', 442: 'hi-prediction-ids',
+      461: 'rejectCause', 539: 'rollbackCause', 682: 'rollbackCause', 797: 'hi-exp-evaluator',
+    }
+    const cited = new Set(anchor![1]!.split(',').flatMap((part) => {
+      const [lo, hi] = part.split('-').map(Number)
+      return Array.from({ length: (hi ?? lo) - lo + 1 }, (_, index) => String(lo + index))
+    }))
+    for (const [line, marker] of Object.entries(markers)) {
+      expect(cited.has(line), '功能清单改进实验行没有引用第 ' + line + ' 行').toBe(true)
+      expect(lines[Number(line) - 1]?.includes(marker), '改进实验面板第 ' + line + ' 行里没有「' + marker + '」，功能清单的锚点偏了').toBe(true)
+    }
+    // 同日第二次实证：主干另一批修复在 service.ts 第 343 行后加了 18 行，同一行引用它的两段行号整体后移。
+    const serviceAnchor = /`custom\/server\/harness\/workbench\/service\.ts:([^`]+)`/.exec(feature)
+    expect(serviceAnchor, '功能清单缺改进实验服务端的行号锚点').not.toBeNull()
+    const serviceLines = readFileSync(resolve(root, 'custom/server/harness/workbench/service.ts'), 'utf8').split('\n')
+    const serviceMarkers: Record<string, string> = {
+      347: 'if (p.prediction)', 627: 'diagnosedProbes', 636: '触发前置条件', 746: '只把真比过的项目说成相同',
+    }
+    const serviceCited = new Set(serviceAnchor![1]!.split(',').flatMap((part) => {
+      const [lo, hi] = part.split('-').map(Number)
+      return Array.from({ length: (hi ?? lo) - lo + 1 }, (_, index) => String(lo + index))
+    }))
+    for (const [line, marker] of Object.entries(serviceMarkers)) {
+      expect(serviceCited.has(line), '功能清单改进实验行没有引用 service.ts 第 ' + line + ' 行').toBe(true)
+      expect(serviceLines[Number(line) - 1]?.includes(marker), 'service.ts 第 ' + line + ' 行里没有「' + marker + '」，功能清单的锚点偏了').toBe(true)
+    }
+  })
 })
