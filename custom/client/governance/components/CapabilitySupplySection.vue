@@ -71,10 +71,15 @@ const assetSourcesDegraded = computed(() => {
   return !sources || !sources.experience.available || !sources.components.available
 })
 
-// 合格判定只认资产类型对应的来源：来源不可用时不拿 eligible 猜。
+// 合格判定只认资产类型对应的来源；组件的 eligible 还依赖采用证据（工作台提案）：
+// 采用源不可读时 Task 7 的 eligible=false 是保守缺省，不能渲染成确定“未满足”。
 function assetEligibility(row: AssetReuseEvidenceDto): string {
-  const source = assetReport.value?.sources[row.assetKind === 'experience' ? 'experience' : 'components']
-  if (!source?.available) return '无法判定'
+  const sources = assetReport.value?.sources
+  if (row.assetKind === 'experience') {
+    if (!sources?.experience.available) return '无法判定'
+    return row.eligible ? '满足' : '未满足'
+  }
+  if (!sources?.components.available || !sources.adoptions.available) return '无法判定'
   return row.eligible ? '满足' : '未满足'
 }
 

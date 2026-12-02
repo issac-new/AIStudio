@@ -152,7 +152,7 @@ describe('CapabilitySupplySection', () => {
           },
           {
             assetKind: 'component', assetId: 'memory-1', eligible: false, recallCount: null,
-            adoptionCount: null, effect: 'unknown', evidenceRefs: ['proposal:p1'],
+            adoptionCount: 3, effect: 'unknown', evidenceRefs: ['proposal:p1'],
             gap: '组件采用后的独立效果对照未建立',
           },
         ],
@@ -178,8 +178,9 @@ describe('CapabilitySupplySection', () => {
 
     const componentRow = w.find('[data-testid="cp-asset-component-memory-1"]')
     expect(componentRow.text()).toContain('效果 未知')
+    // 采用源不可读时 eligible=false 只是保守缺省，不构成“未满足”的确定判定
     expect(componentRow.text()).toContain('采用 未知')
-    expect(componentRow.text()).toContain('未满足')
+    expect(componentRow.text()).toContain('无法判定')
 
     // 不可用来源必须显式出现并带 note，不隐藏也不渲染成 0
     const sources = w.find('[data-testid="cp-asset-sources"]')
@@ -206,6 +207,10 @@ describe('CapabilitySupplySection', () => {
             assetKind: 'component', assetId: 'comp-2', eligible: true, recallCount: null,
             adoptionCount: 3, effect: 'unknown', evidenceRefs: [], gap: '组件采用后的独立效果对照未建立',
           },
+          {
+            assetKind: 'component', assetId: 'comp-3', eligible: false, recallCount: null,
+            adoptionCount: 0, effect: 'unknown', evidenceRefs: [], gap: '组件采用后的独立效果对照未建立',
+          },
         ],
         sources: {
           experience: { available: false, note: '经验库读取失败：EACCES' },
@@ -224,9 +229,83 @@ describe('CapabilitySupplySection', () => {
     expect(expRow.text()).toContain('无法判定')
     expect(expRow.text()).toContain('召回 未知')
     expect(w.find('[data-testid="cp-asset-component-comp-2"]').text()).toContain('无法判定')
+    // 组件源不可读时，eligible 无论真假都不可采信
+    expect(w.find('[data-testid="cp-asset-component-comp-3"]').text()).toContain('无法判定')
     // 来源不可用时不冒充空资产：来源缺口照常显示，不给“暂无”结论
     expect(w.find('[data-testid="cp-asset-sources"]').text()).toContain('经验库读取失败：EACCES')
     expect(w.find('[data-testid="cp-asset-empty"]').exists()).toBe(false)
+  })
+
+  it('组件与采用源均可用、效果源缺席时仍按 eligible 判满足/未满足', async () => {
+    api.fetchCapabilitySupplyDemand.mockResolvedValue(supplyPayload)
+    api.fetchCapabilityMetrics.mockResolvedValue(metricsPayload)
+    api.fetchAssetReuseEvidence.mockResolvedValue({
+      ok: true,
+      report: {
+        generatedAt: '2026-12-02T00:00:00.000Z',
+        rows: [
+          {
+            assetKind: 'component', assetId: 'comp-ok', eligible: true, recallCount: null,
+            adoptionCount: 1, effect: 'unknown', evidenceRefs: [], gap: '组件采用后的独立效果对照未建立',
+          },
+          {
+            assetKind: 'component', assetId: 'comp-bad', eligible: false, recallCount: null,
+            adoptionCount: 0, effect: 'unknown', evidenceRefs: [], gap: '组件采用后的独立效果对照未建立',
+          },
+        ],
+        sources: {
+          experience: { available: true },
+          components: { available: true },
+          effects: { available: false, note: '没有可读看板库（no_db）' },
+          adoptions: { available: true },
+        },
+      },
+    })
+
+    const { default: Section } = await import('../components/CapabilitySupplySection.vue')
+    const w = mount(Section)
+    await flushPromises()
+
+    expect(w.find('[data-testid="cp-asset-component-comp-ok"]').text()).toContain('满足')
+    expect(w.find('[data-testid="cp-asset-component-comp-ok"]').text()).not.toContain('无法判定')
+    expect(w.find('[data-testid="cp-asset-component-comp-bad"]').text()).toContain('未满足')
+    expect(w.find('[data-testid="cp-asset-component-comp-bad"]').text()).not.toContain('无法判定')
+  })
+
+  it('经验合格只由经验源决定，不受采用源与效果源缺席影响', async () => {
+    api.fetchCapabilitySupplyDemand.mockResolvedValue(supplyPayload)
+    api.fetchCapabilityMetrics.mockResolvedValue(metricsPayload)
+    api.fetchAssetReuseEvidence.mockResolvedValue({
+      ok: true,
+      report: {
+        generatedAt: '2026-12-02T00:00:00.000Z',
+        rows: [
+          {
+            assetKind: 'experience', assetId: 'exp-ok', eligible: true, recallCount: 1,
+            adoptionCount: null, effect: 'improved', evidenceRefs: [], gap: '效果源不可用',
+          },
+          {
+            assetKind: 'experience', assetId: 'exp-bad', eligible: false, recallCount: 0,
+            adoptionCount: null, effect: 'unknown', evidenceRefs: [], gap: '效果源不可用',
+          },
+        ],
+        sources: {
+          experience: { available: true },
+          components: { available: true },
+          effects: { available: false, note: '没有可读看板库（no_db）' },
+          adoptions: { available: false, note: '工作台读取失败：EBUSY' },
+        },
+      },
+    })
+
+    const { default: Section } = await import('../components/CapabilitySupplySection.vue')
+    const w = mount(Section)
+    await flushPromises()
+
+    expect(w.find('[data-testid="cp-asset-experience-exp-ok"]').text()).toContain('满足')
+    expect(w.find('[data-testid="cp-asset-experience-exp-bad"]').text()).toContain('未满足')
+    // 效果源缺席只影响效果列，不改合格判定
+    expect(w.find('[data-testid="cp-asset-experience-exp-bad"]').text()).toContain('效果 未知')
   })
 
   it('资产接口失败时原供需表与指标卡照常渲染，资产区单独报错', async () => {
