@@ -3,6 +3,7 @@ import { execFile } from 'child_process'
 import { promisify } from 'util'
 import type { LoopInstance, TaskContract } from '../types'
 import { createContract } from '../engine/task-contract'
+import { cloneVerificationIntent } from '../engine/verification-policy'
 
 const execFileAsync = promisify(execFile)
 
@@ -20,7 +21,7 @@ export class LocalGitConnector {
         source: { type: 'git-commit', ref: commit.sha, summary: `Unpushed: ${commit.message}`, rawPayload: commit },
         readPlan: { requiredReads: [] },
         writeBoundary: [],
-        verificationIntent: { programmatic: [], judge: null, human: null },
+        verificationIntent: cloneVerificationIntent(loop.verificationIntent),
         resultTemplate: { artifactType: 'report', requiredFiles: [] },
       }))
     }

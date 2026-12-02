@@ -1,6 +1,7 @@
 // overlay/custom/server/loop/connectors/webhook-connector.ts
 import type { LoopInstance, TaskContract } from '../types'
 import { createContract } from '../engine/task-contract'
+import { cloneVerificationIntent } from '../engine/verification-policy'
 
 export interface WebhookPayload {
   source: string
@@ -27,7 +28,7 @@ export class WebhookConnector {
       source: { type: 'webhook', ref: `${p.source}:${p.eventType}`, summary: `${p.eventType} from ${p.source}`, rawPayload: p.payload },
       readPlan: { requiredReads: [] },
       writeBoundary: ['packages/**'],
-      verificationIntent: { programmatic: [], judge: null, human: null },
+      verificationIntent: cloneVerificationIntent(loop.verificationIntent),
       resultTemplate: { artifactType: 'patch', requiredFiles: [] },
     }))
     this.pendingPayloads.delete(loop.id)

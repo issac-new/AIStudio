@@ -3,6 +3,7 @@ import { execFile } from 'child_process'
 import { promisify } from 'util'
 import type { LoopInstance, TaskContract } from '../types'
 import { createContract } from '../engine/task-contract'
+import { cloneVerificationIntent } from '../engine/verification-policy'
 
 const execFileAsync = promisify(execFile)
 
@@ -35,7 +36,7 @@ export class GithubConnector {
         source: { type: 'github-issue', ref: `#${issue.number}`, summary: issue.title, rawPayload: issue },
         readPlan: { requiredReads: ['packages/**'] },
         writeBoundary: ['packages/**'],
-        verificationIntent: { programmatic: [], judge: null, human: null },
+        verificationIntent: cloneVerificationIntent(loop.verificationIntent),
         resultTemplate: { artifactType: 'patch', requiredFiles: [] },
       }))
     }
@@ -46,7 +47,7 @@ export class GithubConnector {
         source: { type: 'github-ci', ref: ci.workflowName, summary: `CI failure: ${ci.workflowName}`, rawPayload: ci },
         readPlan: { requiredReads: ['.github/workflows/**'] },
         writeBoundary: ['.github/workflows/**', 'packages/**'],
-        verificationIntent: { programmatic: [], judge: null, human: null },
+        verificationIntent: cloneVerificationIntent(loop.verificationIntent),
         resultTemplate: { artifactType: 'patch', requiredFiles: [] },
       }))
     }
@@ -57,7 +58,7 @@ export class GithubConnector {
         source: { type: 'git-commit', ref: commit.sha, summary: commit.message, rawPayload: commit },
         readPlan: { requiredReads: [] },
         writeBoundary: [],
-        verificationIntent: { programmatic: [], judge: null, human: null },
+        verificationIntent: cloneVerificationIntent(loop.verificationIntent),
         resultTemplate: { artifactType: 'report', requiredFiles: [] },
       }))
     }

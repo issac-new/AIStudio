@@ -35,4 +35,19 @@ describe('GithubConnector', () => {
     const result = await connector.discover(makeLoop())
     expect(result).toEqual([])
   })
+
+  it('inherits loop verification intent into issue contracts', async () => {
+    vi.mocked(fetch)
+      .mockResolvedValueOnce({ ok: true, json: async () => [{ number: 7, title: 'broken build' }] } as Response)
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ workflow_runs: [] }) } as Response)
+    const connector = new GithubConnector({ repo: 'example/repo' })
+    const loop = makeLoop()
+    loop.verificationIntent = {
+      programmatic: [{ command: 'npm test', expectedExitCode: 0, timeout: 60_000 }],
+      judge: null, human: { gate: 'on-fail', approvers: ['alice'] },
+    }
+    const contracts = await connector.discover(loop)
+    expect(contracts).toHaveLength(1)
+    expect(contracts[0]?.verificationIntent).toEqual(loop.verificationIntent)
+  })
 })

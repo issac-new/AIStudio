@@ -10,6 +10,12 @@
 import { describe, it, expect, vi } from 'vitest'
 // Note: server tests can't use @ alias; use relative imports
 
+const validIntent = {
+  programmatic: [{ command: 'npm test', expectedExitCode: 0, timeout: 60_000 }],
+  judge: null,
+  human: { gate: 'on-fail', approvers: ['alice'] },
+}
+
 describe('Loop Controller (integration)', () => {
   it('createLoopRouter returns a Router', async () => {
     const { createLoopRouter } = await import('../../../server/loop/controllers/loop')
@@ -68,18 +74,18 @@ describe('Loop Controller (integration)', () => {
       })
 
       const withTenant = await post({
-        id: 'loop-tenant', name: 'T', goal: 'g',
+        id: 'loop-tenant', name: 'T', goal: 'g', verificationIntent: validIntent,
         tenant: '跨团队协作群01:记忆服务讨论:@testuser3:!room:$sess:matrix',
       })
       expect(withTenant.status).toBe(200)
       expect(created[0]?.tenant).toBe('跨团队协作群01:记忆服务讨论:@testuser3:!room:$sess:matrix')
       expect(mockSched.scheduleLoop).toHaveBeenCalled()
 
-      const blank = await post({ id: 'loop-blank', name: 'T', goal: 'g', tenant: '   ' })
+      const blank = await post({ id: 'loop-blank', name: 'T', goal: 'g', verificationIntent: validIntent, tenant: '   ' })
       expect(blank.status).toBe(200)
       expect(created[1]?.tenant).toBeNull()
 
-      const absent = await post({ id: 'loop-absent', name: 'T', goal: 'g' })
+      const absent = await post({ id: 'loop-absent', name: 'T', goal: 'g', verificationIntent: validIntent })
       expect(absent.status).toBe(200)
       expect(created[2]?.tenant).toBeNull()
     } finally {
@@ -125,19 +131,19 @@ describe('Loop Controller (integration)', () => {
         body: JSON.stringify(body),
       })
 
-      const withMax = await post({ id: 'loop-max', name: 'T', goal: 'g', maxAttempts: 5 })
+      const withMax = await post({ id: 'loop-max', name: 'T', goal: 'g', verificationIntent: validIntent, maxAttempts: 5 })
       expect(withMax.status).toBe(200)
       expect(created[0]?.maxAttempts).toBe(5)
 
-      const floatMax = await post({ id: 'loop-float', name: 'T', goal: 'g', maxAttempts: 4.8 })
+      const floatMax = await post({ id: 'loop-float', name: 'T', goal: 'g', verificationIntent: validIntent, maxAttempts: 4.8 })
       expect(floatMax.status).toBe(200)
       expect(created[1]?.maxAttempts).toBe(4) // 截断为正整数
 
-      const invalid = await post({ id: 'loop-invalid', name: 'T', goal: 'g', maxAttempts: 0 })
+      const invalid = await post({ id: 'loop-invalid', name: 'T', goal: 'g', verificationIntent: validIntent, maxAttempts: 0 })
       expect(invalid.status).toBe(200)
       expect(created[2]?.maxAttempts).toBeUndefined() // 非法 → 缺省（编译器回退 3）
 
-      const absent = await post({ id: 'loop-no-max', name: 'T', goal: 'g' })
+      const absent = await post({ id: 'loop-no-max', name: 'T', goal: 'g', verificationIntent: validIntent })
       expect(absent.status).toBe(200)
       expect(created[3]?.maxAttempts).toBeUndefined()
     } finally {
@@ -199,6 +205,9 @@ describe('Loop Controller (integration)', () => {
       const withTemplate = await post({ id: 'loop-tpl', name: 'T', template: 'spec-tpl' })
       expect(withTemplate.status).toBe(200)
       expect(created[0]?.goal).toBe('模板目标：清偿技术债')
+      expect(created[0]?.verificationIntent).toMatchObject({
+        programmatic: [{ command: 'npm test', expectedExitCode: 0, timeout: 60_000 }],
+      })
       expect(created[0]?.template).toEqual({
         specId: 'spec-tpl',
         meta: {
@@ -269,10 +278,63 @@ describe('Loop Controller (integration)', () => {
       const plain = await fetch(`http://127.0.0.1:${port}/api/loop/loops`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ id: 'loop-plain', name: 'T', goal: 'g' }),
+        body: JSON.stringify({ id: 'loop-plain', name: 'T', goal: 'g', verificationIntent: validIntent }),
       })
       expect(plain.status).toBe(200)
       expect(created).toHaveLength(1)
+    } finally {
+      server.close()
+    }
+  })
+
+  it('rejects invalid verification configuration across POST and PATCH', async () => {
+    const { createLoopRouter } = await import('../../../server/loop/controllers/loop')
+    const { default: Koa } = await import('koa')
+    const created: Array<Record<string, unknown>> = []
+    const mockStore = {
+      listLoops: vi.fn().mockResolvedValue([]), getLoop: vi.fn(), deleteLoop: vi.fn(),
+      createLoop: vi.fn(async (l: Record<string, unknown>) => { created.push(l) }),
+      updateLoop: vi.fn(), appendContract: vi.fn(), getContract: vi.fn(),
+      queryContracts: vi.fn().mockResolvedValue([]), updateContract: vi.fn(),
+      appendVerification: vi.fn(), appendEvent: vi.fn(),
+      queryEvents: vi.fn().mockResolvedValue([]), detectDrift: vi.fn(),
+    }
+    const mockSched = { scheduleLoop: vi.fn(), manualTick: vi.fn(), handleWebhook: vi.fn() }
+    const router = createLoopRouter(mockStore as any, mockSched as any, { enqueue: vi.fn() } as any)
+    const app = new Koa()
+    app.use(async (ctx, next) => {
+      if (ctx.method === 'POST' || ctx.method === 'PATCH') {
+        const chunks: Buffer[] = []
+        for await (const chunk of ctx.req) chunks.push(chunk as Buffer)
+        ctx.request.body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')
+      }
+      await next()
+    })
+    app.use(router.routes())
+    const server = app.listen(0)
+    const port = (server.address() as { port: number }).port
+    try {
+      const post = (body: Record<string, unknown>) => fetch(`http://127.0.0.1:${port}/api/loop/loops`, {
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+      })
+      const patch = (body: Record<string, unknown>) => fetch(`http://127.0.0.1:${port}/api/loop/loops/loop-existing`, {
+        method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+      })
+
+      const empty = await post({ id: 'loop-empty', name: 'T', goal: 'g' })
+      expect(empty.status).toBe(400)
+      expect(await empty.json()).toMatchObject({ error: expect.stringContaining('自检') })
+
+      const blankStop = await post({ id: 'loop-blank-stop', name: 'T', goal: 'g', stopCondition: '   ', verificationIntent: validIntent })
+      expect(blankStop.status).toBe(400)
+
+      const badPattern = await post({ id: 'loop-bad-pattern', name: 'T', goal: 'g', pattern: 'not-a-pattern', verificationIntent: validIntent })
+      expect(badPattern.status).toBe(400)
+
+      const badPatch = await patch({ verificationIntent: { programmatic: [], judge: null, human: null } })
+      expect(badPatch.status).toBe(400)
+      expect(mockStore.updateLoop).not.toHaveBeenCalled()
+      expect(created).toHaveLength(0)
     } finally {
       server.close()
     }

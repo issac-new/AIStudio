@@ -25,4 +25,16 @@ describe('WebhookConnector', () => {
     const result2 = await connector.discover(makeLoop())
     expect(result2).toEqual([])
   })
+
+  it('inherits loop verification intent into discovered contracts', async () => {
+    const connector = new WebhookConnector()
+    const loop = makeLoop()
+    loop.verificationIntent = {
+      programmatic: [{ command: 'npm test', expectedExitCode: 0, timeout: 60_000 }],
+      judge: null, human: { gate: 'always', approvers: ['alice'] },
+    }
+    connector.enqueue(loop.id, { source: 'ci', eventType: 'failure', payload: {} })
+    const [contract] = await connector.discover(loop)
+    expect(contract?.verificationIntent).toEqual(loop.verificationIntent)
+  })
 })
