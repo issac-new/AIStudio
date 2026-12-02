@@ -5,6 +5,7 @@
 > 采集深度：全文级。正文纯文本 4,358 字符与 28 张正文原图逐张核验；同源产品以 ISO/qcow2 镜像分发，源码未公开；文中观测面板 AgentSight 是独立 MIT 项目（eunomia-bpf/agentsight v1.0.36，arXiv 2508.02736），按一手 README 另核。
 > 吸收总账：L029
 > 同源前轮：无。总账 L001–L028、`docs/superpowers/specs/`、`skills/swarm-yuan/docs/research/`、`~/.hermes/shared/research/` 按链接、标题、AgentSpace、AgentSight 关键词查重均零命中。
+> 编号说明：L029/P086 与 Addy 批（`agent-verify-1202`）、Qwen 批（`qianwen-friction-assets`）三树撞号；FDE 批占 L030。合并顺序决定归属，未合并前不单方改号；后合者按 main 当时最大号顺延，并在同批改规格抬头、总账行与 P 编号。
 > 写给谁看：决定这一轮做哪些、不做哪些的 AIStudio 维护者，以及后续实现、审查和验收的人。
 
 结论先说：这篇文章不值得照抄成一个 Linux 桌面产品，但它的「看得见、接得住」值得吸收。AIStudio 已有七成观测与成本能力，真空白是每个会话的现场画面与人工接管。批一只补这一块：近实时画面、Agent 动作位置、控制权状态机、接管期间电脑操作硬阻断、审计。批二做统一会话台账，批三做效果摘要；每 Bot 独立 X11/VNC 桌面、IM 调度、ISO 分发判不吸收。
