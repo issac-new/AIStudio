@@ -6,7 +6,8 @@
 // X1 收口：/projection/watch|unwatch 同归属闸（403 invocation_not_allowed，引擎侧零调用）。
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { homedir, tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { rmSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 
 const runtimeMock = vi.hoisted(() => {
   const state = {
@@ -135,23 +136,43 @@ describe('测试隔离', () => {
     // 真实台账 (~/.hermes-web-ui/overlay/dispatch-ledger.jsonl) 不得被测试写入。
     const { dispatchLedgerPath } = await import('../governance/dispatch-ledger')
     const saved = { ledger: process.env.GOVERNANCE_DISPATCH_LEDGER, home: process.env.HERMES_WEB_UI_HOME }
+    let fallbackDir: string | null = null
     try {
       delete process.env.GOVERNANCE_DISPATCH_LEDGER
       delete process.env.HERMES_WEB_UI_HOME
       expect(process.env.VITEST, '本用例须在 vitest 进程内运行').toBeTruthy()
       const p = dispatchLedgerPath()
       expect(p.startsWith(tmpdir()), `应落临时目录，实际 ${p}`).toBe(true)
+      fallbackDir = dirname(p)
       expect(p.endsWith('dispatch-ledger.jsonl')).toBe(true)
       expect(dispatchLedgerPath()).toBe(p) // 同进程稳定，不每次新建目录
       // 显式隔离目录仍被尊重（只设 HERMES_WEB_UI_HOME 的用例沿用其隔离目录）
       process.env.HERMES_WEB_UI_HOME = join(tmpdir(), 'aistudio-isolated-webui-probe')
       expect(dispatchLedgerPath()).toBe(join(tmpdir(), 'aistudio-isolated-webui-probe', 'overlay', 'dispatch-ledger.jsonl'))
     } finally {
+      // 第二道防线为触发它的进程建了一个临时目录；根测试项目里只有本例会触发它，由本例自己清掉。
+      if (fallbackDir) rmSync(fallbackDir, { recursive: true, force: true })
       if (saved.ledger === undefined) delete process.env.GOVERNANCE_DISPATCH_LEDGER
       else process.env.GOVERNANCE_DISPATCH_LEDGER = saved.ledger
       if (saved.home === undefined) delete process.env.HERMES_WEB_UI_HOME
       else process.env.HERMES_WEB_UI_HOME = saved.home
     }
+  })
+
+  it('全局设置文件只给临时台账路径、不预建目录，并随测试文件结束清理（此前只建不清，系统临时目录累积七万多个）', async () => {
+    const { readFileSync } = await import('node:fs')
+    const setup = readFileSync(join(__dirname, '../../client/test/setup.ts'), 'utf8')
+    // 不预建目录：写入口追加前自己建父目录，用例整体被跳过的文件才不会留下目录。
+    expect(setup, '设置文件不得预建目录').not.toMatch(/mkdtempSync\(/)
+    expect(setup).toMatch(/join\(tmpdir\(\), `aistudio-vitest-ledger-\$\{process\.pid\}`\)/)
+    // 每个测试文件各起一个进程、进程被直接终止，退出钩子不触发（2026-11-30 实测），
+    // 清理点只能是本测试文件的 afterAll。
+    expect(setup, '不得改用退出钩子清理').not.toMatch(/process\.on\('exit'/)
+    const pathAt = setup.indexOf('const ledgerDir = ')
+    expect(pathAt, '设置文件应给出临时台账目录路径').toBeGreaterThan(-1)
+    const cleanupAt = setup.indexOf('afterAll(', pathAt)
+    expect(cleanupAt, '给出路径之后须注册 afterAll 清理').toBeGreaterThan(pathAt)
+    expect(setup.slice(cleanupAt, cleanupAt + 200)).toMatch(/rmSync\(ledgerDir, \{ recursive: true, force: true \}\)/)
   })
 })
 

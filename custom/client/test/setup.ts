@@ -1,15 +1,21 @@
-import { vi } from 'vitest'
-import { mkdtempSync } from 'node:fs'
+import { afterAll, vi } from 'vitest'
+import { rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 // 派单台账默认落 ~/.hermes-web-ui（真实数据）。测试未显式指定台账路径时改落一次性临时
 // 文件，避免用例把派发结果写进真实台账（2026-11-24 实录：真实台账 3485 行里 3034 行是
 // 测试写入的 /w/anywhere）。显式设置了 HERMES_WEB_UI_HOME 的用例沿用其隔离目录。
-// 守门：custom/server/__tests__/zcode-engine-controller.test.ts「测试隔离」两例。第二道防线在
+// 守门：custom/server/__tests__/zcode-engine-controller.test.ts「测试隔离」三例。第二道防线在
 // dispatch-ledger.ts 的 dispatchLedgerPath（vitest 进程自判），不依赖本设置文件是否被加载。
 if (!process.env.GOVERNANCE_DISPATCH_LEDGER?.trim() && !process.env.HERMES_WEB_UI_HOME?.trim()) {
-  process.env.GOVERNANCE_DISPATCH_LEDGER = join(mkdtempSync(join(tmpdir(), 'aistudio-vitest-ledger-')), 'dispatch-ledger.jsonl')
+  // 只给路径、不预建目录：写入口追加前自己建父目录（dispatch-ledger.ts），所以从不写台账的
+  // 测试文件不留任何东西。根测试项目里每个测试文件各起一个进程、各执行一遍本文件；此前每个
+  // 进程都建一个临时目录且从不清理（2026-11-30 实录：系统临时目录累积 70,474 个）。进程结束
+  // 时不走正常退出、退出钩子不触发（同日实测），所以清理点只能是本测试文件的 afterAll。
+  const ledgerDir = join(tmpdir(), `aistudio-vitest-ledger-${process.pid}`)
+  process.env.GOVERNANCE_DISPATCH_LEDGER = join(ledgerDir, 'dispatch-ledger.jsonl')
+  afterAll(() => rmSync(ledgerDir, { recursive: true, force: true }))
 }
 
 // jsdom does not provide ResizeObserver. Components using chart/terminal sizing
