@@ -15,7 +15,7 @@ import { createServer } from 'http'
 import Koa from 'koa'
 import type Router from '@koa/router'
 import type { AddressInfo } from 'net'
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs'
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { createRequire } from 'node:module'
@@ -196,6 +196,48 @@ describe('Outcome 服务链接路由（/api/hermes/outcomes/:id/service-links）
     responseDueAt: null,
     ...overrides,
   })
+
+  // ---------- Task 4 写端点夹具 ----------
+
+  /** 建链夹具：种合同＋同 outcome 任务（可带状态与 run），以 owner 建 linkId=lnk-1 的链接。 */
+  const seedLink = async (
+    opts: { status?: string; runId?: string; linkOverrides?: Record<string, unknown> } = {},
+  ) => {
+    const id = await seedContract()
+    seedTask('task-child-1', id, opts.status ?? 'todo')
+    if (opts.runId) addRun(opts.runId, 'task-child-1', 100)
+    asUser('owner-1')
+    const created = await post(base, `/api/hermes/outcomes/${id}/service-links`, linkBody({
+      linkId: 'lnk-1',
+      ...(opts.linkOverrides ?? {}),
+    }))
+    expect(created.status).toBe(201)
+    return id
+  }
+
+  const reviewUrl = (id: string, linkId = 'lnk-1') =>
+    `/api/hermes/outcomes/${id}/service-links/${linkId}/delivery-review`
+  const acceptUrl = (id: string, linkId = 'lnk-1') =>
+    `/api/hermes/outcomes/${id}/service-links/${linkId}/business-acceptance`
+  const cancelUrl = (id: string, linkId = 'lnk-1') =>
+    `/api/hermes/outcomes/${id}/service-links/${linkId}/cancellation`
+
+  /** post 型双方签署：p-1 primary＋p-2 reviewer（均以服务端身份请求）。 */
+  const signBoth = async (id: string, reviewIds: [string, string]) => {
+    asUser('p-1')
+    expect((await post(base, reviewUrl(id), { reviewId: reviewIds[0] })).status).toBe(201)
+    asUser('p-2')
+    expect((await post(base, reviewUrl(id), { reviewId: reviewIds[1] })).status).toBe(201)
+  }
+
+  /** 从列表读单条链接（stale/state 现算）。 */
+  const listLink = async (id: string, linkId = 'lnk-1') => {
+    const res = await fetchJson(base, `/api/hermes/outcomes/${id}/service-links`)
+    expect(res.status).toBe(200)
+    const link = (res.body.links as Array<Record<string, unknown>>).find((l) => l.linkId === linkId)
+    expect(link).toBeTruthy()
+    return link!
+  }
 
   const mountRoutes = async (mounted: Router) => {
     const app = new Koa()
@@ -666,6 +708,431 @@ describe('Outcome 服务链接路由（/api/hermes/outcomes/:id/service-links）
     })
   })
 
+  // ---------- 专业复核 ----------
+
+  describe('POST /:id/service-links/:linkId/delivery-review 专业复核', () => {
+    it('主责任人签 primary 成功 201：runId 绑定服务端最新 run，冒填身份/角色/时间被忽略', async () => {
+      const id = await seedLink({ runId: 'run-1' })
+      asUser('p-1')
+      const res = await post(base, reviewUrl(id), {
+        reviewId: 'rev-1',
+        note: '   ', // 空白 note 不落账
+        // 伪造字段：签署人/角色/时间只能由服务端判定
+        personId: 'p-2',
+        role: 'reviewer',
+        signedAt: 1,
+      })
+      expect(res.status).toBe(201)
+      const link = res.body.link as Record<string, unknown>
+      expect(link.state).toBe('pending_review') // post 型还差复核人签署
+      expect(link.stale).toBe(false)
+      const signatures = link.signatures as Array<Record<string, unknown>>
+      expect(signatures).toHaveLength(1)
+      expect(signatures[0]).toMatchObject({ personId: 'p-1', role: 'primary', runId: 'run-1' })
+      expect(signatures[0]!.signedAt).not.toBe(1)
+
+      const events = storeMod.listEvents(id, 'service_link_delivery_reviewed')
+      expect(events).toHaveLength(1)
+      expect(events[0]!.actor).toBe('p-1')
+      expect(events[0]!.payload).toMatchObject({
+        linkId: 'lnk-1',
+        reviewId: 'rev-1',
+        personId: 'p-1',
+        role: 'primary',
+        runId: 'run-1',
+      })
+      expect((events[0]!.payload as Record<string, unknown>).note).toBeUndefined()
+    })
+
+    it('复核人签 reviewer 后 reviewed；请求体冒填 personId 无效', async () => {
+      const id = await seedLink({ runId: 'run-1' })
+      asUser('p-1')
+      expect((await post(base, reviewUrl(id), { reviewId: 'rev-1' })).status).toBe(201)
+      asUser('p-2')
+      const res = await post(base, reviewUrl(id), {
+        reviewId: 'rev-2',
+        personId: 'owner-1', // 冒填：落账须为服务端身份 p-2
+        role: 'primary',
+      })
+      expect(res.status).toBe(201)
+      expect((res.body.link as Record<string, unknown>).state).toBe('reviewed')
+
+      const link = await listLink(id)
+      expect(link.state).toBe('reviewed')
+      expect(link.stale).toBe(false)
+      const sigs = link.signatures as Array<Record<string, unknown>>
+      expect(sigs.map((s) => [s.personId, s.role, s.runId])).toEqual([
+        ['p-1', 'primary', 'run-1'],
+        ['p-2', 'reviewer', 'run-1'],
+      ])
+      const events = storeMod.listEvents(id, 'service_link_delivery_reviewed')
+      expect((events[1]!.payload as Record<string, unknown>).personId).toBe('p-2')
+      expect((events[1]!.payload as Record<string, unknown>).role).toBe('reviewer')
+    })
+
+    it('非责任卡人员 403 not_responsible_signer（结果 owner/verifier/普通用户都不行）；不落事件', async () => {
+      const id = await seedLink({ runId: 'run-1' })
+      for (const who of ['owner-1', 'verifier-1', 'other-1']) {
+        asUser(who)
+        const res = await post(base, reviewUrl(id), { reviewId: `rev-${who}` })
+        expect(res.status).toBe(403)
+        expect(res.body.code).toBe('not_responsible_signer')
+      }
+      expect(storeMod.listEvents(id, 'service_link_delivery_reviewed')).toEqual([])
+    })
+
+    it('assistant 型单元：主责单签即 reviewed，复核人字段不得代签（403）', async () => {
+      // 追加一个 assistant 型仍带 reviewer 字段的单元，并纳入 assist 域 profiles
+      const storeFile = join(identityDir, 'identities.json')
+      const store = JSON.parse(readFileSync(storeFile, 'utf8')) as {
+        identities: Array<Record<string, unknown>>
+      }
+      store.identities.push(identity('aid-assist-rev', 'assist-rev-bot', {
+        ...CARD_BASE,
+        unitType: 'assistant',
+      }))
+      writeFileSync(storeFile, JSON.stringify(store), 'utf8')
+      writeFileSync(registryPath, REGISTRY.replace(
+        '  - aid-assist\n  - assist-bot\n',
+        '  - aid-assist\n  - aid-assist-rev\n  - assist-bot\n',
+      ), 'utf8')
+
+      const id = await seedLink({
+        runId: 'run-1',
+        linkOverrides: { executorDomain: 'assist', executorUnitId: 'aid-assist-rev' },
+      })
+      asUser('p-2') // 复核人字段填了 p-2，但 assistant 型只认主责单签
+      const denied = await post(base, reviewUrl(id), { reviewId: 'rev-r' })
+      expect(denied.status).toBe(403)
+      expect(denied.body.code).toBe('not_responsible_signer')
+
+      asUser('p-1')
+      const res = await post(base, reviewUrl(id), { reviewId: 'rev-p' })
+      expect(res.status).toBe(201)
+      expect((res.body.link as Record<string, unknown>).state).toBe('reviewed')
+    })
+
+    it('同 reviewId 重放 200 幂等不追加；新 run 后旧签名 stale，重签后恢复 reviewed', async () => {
+      const id = await seedLink({ runId: 'run-1' })
+      await signBoth(id, ['rev-1', 'rev-2'])
+      expect((await listLink(id)).state).toBe('reviewed')
+
+      asUser('p-1')
+      const replay = await post(base, reviewUrl(id), { reviewId: 'rev-1' })
+      expect(replay.status).toBe(200)
+      expect(replay.body.replayed).toBe(true)
+      expect((replay.body.link as Record<string, unknown>).state).toBe('reviewed')
+      expect(storeMod.listEvents(id, 'service_link_delivery_reviewed')).toHaveLength(2)
+
+      addRun('run-2', 'task-child-1', 200) // 新交付 run 出现
+      const stale = await listLink(id)
+      expect(stale.stale).toBe(true)
+      expect(stale.state).toBe('pending_review')
+
+      await signBoth(id, ['rev-3', 'rev-4'])
+      const fresh = await listLink(id)
+      expect(fresh.stale).toBe(false)
+      expect(fresh.state).toBe('reviewed')
+    })
+
+    it('无 run → 409 no_run；不落签名事件', async () => {
+      const id = await seedLink()
+      asUser('p-1')
+      const res = await post(base, reviewUrl(id), { reviewId: 'rev-1' })
+      expect(res.status).toBe(409)
+      expect(res.body.code).toBe('no_run')
+      expect(storeMod.listEvents(id, 'service_link_delivery_reviewed')).toEqual([])
+    })
+
+    it('链接不存在 404 link_not_found；reviewId 畸形 422；未登录 401', async () => {
+      const id = await seedLink({ runId: 'run-1' })
+      asUser('p-1')
+      const ghost = await post(base, reviewUrl(id, 'lnk-ghost'), { reviewId: 'rev-1' })
+      expect(ghost.status).toBe(404)
+      expect(ghost.body.code).toBe('link_not_found')
+
+      const bad = await post(base, reviewUrl(id), { reviewId: '   ' })
+      expect(bad.status).toBe(422)
+      expect(bad.body.code).toBe('invalid_input')
+
+      currentUser = undefined
+      const unauth = await post(base, reviewUrl(id), { reviewId: 'rev-2' })
+      expect(unauth.status).toBe(401)
+      expect(unauth.body.code).toBe('authenticated_actor_required')
+    })
+
+    it('执行单元按最新责任卡重新解析：主责被停用 → 422 unit_unresolved（不信任创建时快照）', async () => {
+      const id = await seedLink({ runId: 'run-1' })
+      const people = await import('../../agentidentity/people')
+      expect((await people.deactivatePerson('p-1', 'seed', '测试停用')).ok).toBe(true)
+      asUser('p-1')
+      const res = await post(base, reviewUrl(id), { reviewId: 'rev-1' })
+      expect(res.status).toBe(422)
+      expect(res.body.code).toBe('unit_unresolved')
+      expect((res.body.problems as string[])[0]).toBeTruthy()
+      expect(storeMod.listEvents(id, 'service_link_delivery_reviewed')).toEqual([])
+    })
+
+    it('签名事件写失败 → 500 write_failed，不返回 link', async () => {
+      const id = await seedLink({ runId: 'run-1' })
+      const eventsFile = join(tmpOutcome, id, 'events.jsonl')
+      chmodSync(eventsFile, 0o444) // 可读但不可追加
+      try {
+        asUser('p-1')
+        const res = await post(base, reviewUrl(id), { reviewId: 'rev-1' })
+        expect(res.status).toBe(500)
+        expect(res.body.code).toBe('write_failed')
+        expect(res.body.link).toBeUndefined()
+      } finally {
+        chmodSync(eventsFile, 0o644)
+      }
+    })
+  })
+
+  // ---------- 业务接受 ----------
+
+  describe('POST /:id/service-links/:linkId/business-acceptance 业务接受', () => {
+    /** 已双签（run-1）的链接，任务状态由调用方定。 */
+    const seedReviewedLink = async (status: string) => {
+      const id = await seedLink({ status, runId: 'run-1' })
+      await signBoth(id, ['rev-1', 'rev-2'])
+      return id
+    }
+
+    it('非 owner 403（verifier/普通用户/执行单元主责）；不落事件', async () => {
+      const id = await seedReviewedLink('done')
+      for (const who of ['verifier-1', 'other-1', 'p-1']) {
+        asUser(who)
+        const res = await post(base, acceptUrl(id), { acceptanceId: `acc-${who}` })
+        expect(res.status).toBe(403)
+        expect(res.body.code).toBe('forbidden')
+      }
+      expect(storeMod.listEvents(id, 'service_link_business_accepted')).toEqual([])
+    })
+
+    it('复核未齐 → 409 review_incomplete（无签名/仅主责签名）', async () => {
+      const id = await seedLink({ status: 'done', runId: 'run-1' })
+      asUser('owner-1')
+      const none = await post(base, acceptUrl(id), { acceptanceId: 'acc-0' })
+      expect(none.status).toBe(409)
+      expect(none.body.code).toBe('review_incomplete')
+
+      asUser('p-1')
+      expect((await post(base, reviewUrl(id), { reviewId: 'rev-1' })).status).toBe(201)
+      asUser('owner-1')
+      const half = await post(base, acceptUrl(id), { acceptanceId: 'acc-1' })
+      expect(half.status).toBe(409)
+      expect(half.body.code).toBe('review_incomplete')
+      expect(storeMod.listEvents(id, 'service_link_business_accepted')).toEqual([])
+    })
+
+    it('任务非终态 → 409 task_not_terminal（in_progress）', async () => {
+      const id = await seedReviewedLink('in_progress')
+      asUser('owner-1')
+      const res = await post(base, acceptUrl(id), { acceptanceId: 'acc-1' })
+      expect(res.status).toBe(409)
+      expect(res.body.code).toBe('task_not_terminal')
+      expect(storeMod.listEvents(id, 'service_link_business_accepted')).toEqual([])
+    })
+
+    it('owner 接受成功 201：acceptedBy/runId 服务端定；同 acceptanceId 重放 200 幂等', async () => {
+      const id = await seedReviewedLink('done')
+      asUser('owner-1')
+      const res = await post(base, acceptUrl(id), {
+        acceptanceId: 'acc-1',
+        note: '业务验收通过',
+        // 伪造字段：接受人/时间/run 只能由服务端解析
+        acceptedBy: 'p-1',
+        runId: 'run-fake',
+        acceptedAt: 1,
+      })
+      expect(res.status).toBe(201)
+      const link = res.body.link as Record<string, unknown>
+      expect(link.state).toBe('accepted')
+      expect(link.acceptance).toMatchObject({ acceptedBy: 'owner-1', runId: 'run-1' })
+      expect((link.acceptance as Record<string, unknown>).acceptedAt).not.toBe(1)
+
+      const events = storeMod.listEvents(id, 'service_link_business_accepted')
+      expect(events).toHaveLength(1)
+      expect(events[0]!.actor).toBe('owner-1')
+      expect(events[0]!.payload).toMatchObject({
+        linkId: 'lnk-1',
+        acceptanceId: 'acc-1',
+        acceptedBy: 'owner-1',
+        runId: 'run-1',
+        note: '业务验收通过',
+      })
+
+      const again = await post(base, acceptUrl(id), { acceptanceId: 'acc-1' })
+      expect(again.status).toBe(200)
+      expect(again.body.replayed).toBe(true)
+      expect((again.body.link as Record<string, unknown>).state).toBe('accepted')
+      expect(storeMod.listEvents(id, 'service_link_business_accepted')).toHaveLength(1)
+    })
+
+    it('签名绑定旧 run（新 run 出现后 stale）→ 409 review_incomplete', async () => {
+      const id = await seedReviewedLink('done')
+      addRun('run-2', 'task-child-1', 200)
+      asUser('owner-1')
+      const res = await post(base, acceptUrl(id), { acceptanceId: 'acc-1' })
+      expect(res.status).toBe(409)
+      expect(res.body.code).toBe('review_incomplete')
+    })
+
+    it('无 run → 409 no_run；链接不存在 404；acceptanceId 畸形 422', async () => {
+      const id = await seedLink({ status: 'done' }) // 无 runId
+      asUser('owner-1')
+      const noRun = await post(base, acceptUrl(id), { acceptanceId: 'acc-1' })
+      expect(noRun.status).toBe(409)
+      expect(noRun.body.code).toBe('no_run')
+
+      const ghost = await post(base, acceptUrl(id, 'lnk-ghost'), { acceptanceId: 'acc-2' })
+      expect(ghost.status).toBe(404)
+      expect(ghost.body.code).toBe('link_not_found')
+
+      const bad = await post(base, acceptUrl(id), { acceptanceId: '' })
+      expect(bad.status).toBe(422)
+      expect(bad.body.code).toBe('invalid_input')
+    })
+  })
+
+  // ---------- 取消 ----------
+
+  describe('POST /:id/service-links/:linkId/cancellation 取消', () => {
+    it('owner only：verifier/普通用户/执行主责 403；不落事件', async () => {
+      const id = await seedLink()
+      for (const who of ['verifier-1', 'other-1', 'p-1']) {
+        asUser(who)
+        const res = await post(base, cancelUrl(id), {
+          cancellationId: `can-${who}`,
+          reason: '需求方撤回本次跨团队服务请求',
+        })
+        expect(res.status).toBe(403)
+        expect(res.body.code).toBe('forbidden')
+      }
+      expect(storeMod.listEvents(id, 'service_link_cancelled')).toEqual([])
+    })
+
+    it('reason 少于 10 字（含纯空白）→ 422 invalid_input；不落事件', async () => {
+      const id = await seedLink()
+      asUser('owner-1')
+      const short = await post(base, cancelUrl(id), { cancellationId: 'can-1', reason: '太短' })
+      expect(short.status).toBe(422)
+      expect(short.body.code).toBe('invalid_input')
+      const blank = await post(base, cancelUrl(id), { cancellationId: 'can-2', reason: '          ' })
+      expect(blank.status).toBe(422)
+      expect(storeMod.listEvents(id, 'service_link_cancelled')).toEqual([])
+    })
+
+    it('取消成功 201：理由/取消人落账，任务状态不变；同/异 cancellationId 重放 200 不追加', async () => {
+      const id = await seedLink({ status: 'in_progress' })
+      asUser('owner-1')
+      const res = await post(base, cancelUrl(id), {
+        cancellationId: 'can-1',
+        reason: '需求方撤回本次跨团队服务请求',
+        cancelledBy: 'p-1', // 冒填：取消人取服务端身份
+      })
+      expect(res.status).toBe(201)
+      const link = res.body.link as Record<string, unknown>
+      expect(link.state).toBe('cancelled')
+      expect(link.cancellation).toMatchObject({
+        reason: '需求方撤回本次跨团队服务请求',
+        cancelledBy: 'owner-1',
+      })
+      // 取消只终止服务关系：任务状态仍为原看板真值
+      const row = boardDb.prepare('SELECT status FROM tasks WHERE id = ?').get('task-child-1') as {
+        status?: string
+      }
+      expect(row.status).toBe('in_progress')
+
+      const same = await post(base, cancelUrl(id), {
+        cancellationId: 'can-1',
+        reason: '需求方撤回本次跨团队服务请求',
+      })
+      expect(same.status).toBe(200)
+      expect(same.body.replayed).toBe(true)
+      const other = await post(base, cancelUrl(id), {
+        cancellationId: 'can-2',
+        reason: '另一个足够长的取消理由说明',
+      })
+      expect(other.status).toBe(200)
+      expect(other.body.replayed).toBe(true)
+      expect(storeMod.listEvents(id, 'service_link_cancelled')).toHaveLength(1)
+    })
+
+    it('取消后复核/接受 → 409 link_cancelled；不追加事件', async () => {
+      const id = await seedLink({ status: 'done', runId: 'run-1' })
+      asUser('owner-1')
+      expect((await post(base, cancelUrl(id), {
+        cancellationId: 'can-1',
+        reason: '需求方撤回本次跨团队服务请求',
+      })).status).toBe(201)
+
+      asUser('p-1')
+      const review = await post(base, reviewUrl(id), { reviewId: 'rev-1' })
+      expect(review.status).toBe(409)
+      expect(review.body.code).toBe('link_cancelled')
+
+      asUser('owner-1')
+      const accept = await post(base, acceptUrl(id), { acceptanceId: 'acc-1' })
+      expect(accept.status).toBe(409)
+      expect(accept.body.code).toBe('link_cancelled')
+
+      expect(storeMod.listEvents(id, 'service_link_delivery_reviewed')).toEqual([])
+      expect(storeMod.listEvents(id, 'service_link_business_accepted')).toEqual([])
+    })
+
+    it('链接不存在 → 404 link_not_found；cancellationId 畸形 422', async () => {
+      const id = await seedLink()
+      asUser('owner-1')
+      const ghost = await post(base, cancelUrl(id, 'lnk-ghost'), {
+        cancellationId: 'can-1',
+        reason: '需求方撤回本次跨团队服务请求',
+      })
+      expect(ghost.status).toBe(404)
+      expect(ghost.body.code).toBe('link_not_found')
+
+      const bad = await post(base, cancelUrl(id), {
+        cancellationId: '   ',
+        reason: '需求方撤回本次跨团队服务请求',
+      })
+      expect(bad.status).toBe(422)
+      expect(bad.body.code).toBe('invalid_input')
+    })
+  })
+
+  // ---------- 三写端点的看板不可读 ----------
+
+  describe('写端点看板不可读：503 board_unavailable', () => {
+    it('复核/接受/取消在看板坏档时均 503，且不追加事件', async () => {
+      const id = await seedLink({ status: 'done', runId: 'run-1' })
+      try { boardDb.close() } catch { /* 已关 */ }
+      writeFileSync(join(home, 'kanban.db'), 'not a sqlite database', 'utf8')
+
+      asUser('p-1')
+      const review = await post(base, reviewUrl(id), { reviewId: 'rev-1' })
+      expect(review.status).toBe(503)
+      expect(review.body.code).toBe('board_unavailable')
+      expect((review.body.problems as string[])[0]).toBeTruthy()
+
+      asUser('owner-1')
+      const accept = await post(base, acceptUrl(id), { acceptanceId: 'acc-1' })
+      expect(accept.status).toBe(503)
+      expect(accept.body.code).toBe('board_unavailable')
+
+      const cancel = await post(base, cancelUrl(id), {
+        cancellationId: 'can-1',
+        reason: '需求方撤回本次跨团队服务请求',
+      })
+      expect(cancel.status).toBe(503)
+      expect(cancel.body.code).toBe('board_unavailable')
+
+      expect(storeMod.listEvents(id, 'service_link_delivery_reviewed')).toEqual([])
+      expect(storeMod.listEvents(id, 'service_link_business_accepted')).toEqual([])
+      expect(storeMod.listEvents(id, 'service_link_cancelled')).toEqual([])
+    })
+  })
+
   // ---------- 注入面 ----------
 
   describe('serviceLinkDeps 注入', () => {
@@ -711,6 +1178,52 @@ describe('Outcome 服务链接路由（/api/hermes/outcomes/:id/service-links）
         expect(cand.status).toBe(200)
         expect(cand.body.domains).toEqual([{ domain: 'mocked-domain', board: 'mocked-board' }])
         expect(cand.body.sources).toEqual({ registry: false, identity: false, board: false })
+      } finally {
+        await new Promise<void>((r) => mounted.srv.close(() => r()))
+      }
+    })
+
+    it('taskRunFacts 可注入：复核绑定注入的 runId 事实，不读真实看板', async () => {
+      const id = await seedContract()
+      seedTask('task-child-1', id)
+      const controller = await import('../outcome-controller')
+      const injected = controller.createOutcomeRoutes({
+        verifyRootTask: () => ({ ok: true }),
+        serviceLinkDeps: {
+          resolveRequesterDomain: () => ({ requesterDomain: 'mocked-domain', board: 'mocked-board' }),
+          resolveExecutorUnit: () => ({
+            ok: true,
+            unit: {
+              unitId: 'mock-unit',
+              name: 'mock-unit-name',
+              unitType: 'assistant',
+              primaryOwner: 'p-1',
+              reviewer: null,
+              requiredRoles: ['primary'],
+            },
+          }),
+          serviceLinkContext: () => ({
+            latestRunIdOf: () => 'run-injected',
+            taskStatusOf: () => 'done',
+          }),
+          taskRunFacts: () => ({ latestRunId: 'run-injected', status: 'done', evidenceCount: 0 }),
+        },
+      })
+      const mounted = await mountRoutes(injected)
+      try {
+        asUser('owner-1')
+        expect((await post(mounted.url, `/api/hermes/outcomes/${id}/service-links`, linkBody({
+          linkId: 'lnk-injected-run',
+        }))).status).toBe(201)
+        asUser('p-1')
+        const res = await post(
+          mounted.url,
+          `/api/hermes/outcomes/${id}/service-links/lnk-injected-run/delivery-review`,
+          { reviewId: 'rev-injected' },
+        )
+        expect(res.status).toBe(201)
+        const sigs = (res.body.link as Record<string, unknown>).signatures as Array<Record<string, unknown>>
+        expect(sigs[0]).toMatchObject({ personId: 'p-1', role: 'primary', runId: 'run-injected' })
       } finally {
         await new Promise<void>((r) => mounted.srv.close(() => r()))
       }
