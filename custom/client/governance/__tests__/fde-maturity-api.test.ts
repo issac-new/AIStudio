@@ -152,6 +152,11 @@ describe('fetchFdeMaturity：目录 wire shape', () => {
     expect(err).toBeInstanceOf(ApiError)
     expect((err as ApiError).message).toBe('自评记录结构非法')
   })
+
+  it('空历史数组是合法成功路径：返回 []，不抛错', async () => {
+    fetchMock().mockResolvedValueOnce(jsonResponse({ ok: true, assessments: [] }))
+    await expect(fetchFdeAssessments()).resolves.toEqual([])
+  })
 })
 
 describe('功能门与 HTTP 错误映射', () => {

@@ -399,8 +399,10 @@ onMounted(() => void load())
 .fdm__evname { min-width: 150px; }
 .fdm__evstate { font-weight: 600; }
 .fdm__ev--available .fdm__evstate { color: var(--success); }
-.fdm__ev--missing .fdm__evstate { color: var(--danger); }
-.fdm__ev--unavailable .fdm__evstate { color: var(--warning, var(--text-secondary)); }
+/* 状态文字统一取 text-primary：danger/warning 压在同色混合底上浅色主题仅约 2.2–4.5:1；
+   状态区分由底色与中文标签承担，不牺牲可读性。 */
+.fdm__ev--missing .fdm__evstate { color: var(--text-primary); }
+.fdm__ev--unavailable .fdm__evstate { color: var(--text-primary); }
 .fdm__evdetail { font-family: monospace; font-size: 10.5px; opacity: 0.85; }
 .fdm__evrefs { margin-left: auto; opacity: 0.6; }
 .fdm__histrow { display: flex; gap: 10px; font-size: 11.5px; }

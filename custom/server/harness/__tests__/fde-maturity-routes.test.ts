@@ -213,6 +213,16 @@ describe('FDE 自评路由：输入校验与等级前置', () => {
     const l5Problems = (res.body.problems as string[]).filter((p) => p.includes('L5 需要外部组织持续采用证据'))
     expect(l5Problems).toHaveLength(1)
   })
+
+  it('L5 外部采用与 18 项缺项同时存在：code 优先 external_adoption_required，problems 两类都列（D12）', async () => {
+    const evidence = items((key) => (key === 'process_design' ? ['evidence:t1:missing'] : ['evidence:t1:e1']))
+    const res = await postAssessment(validBody({ itemEvidence: evidence, claimedLevel: 5 }))
+    expect(res.status).toBe(422)
+    expect(res.body.code).toBe('external_adoption_required')
+    const problems = res.body.problems as string[]
+    expect(problems.some((p) => p.includes('process_design'))).toBe(true)
+    expect(problems.some((p) => p.includes('L5 需要外部组织持续采用证据'))).toBe(true)
+  })
 })
 
 describe('FDE 自评路由：成功写入与服务端重算', () => {

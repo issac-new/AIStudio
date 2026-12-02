@@ -66,8 +66,8 @@
 
 ## 验证
 
-- 纯函数与适配层：`fde-maturity.test.ts` 33 例、`fde-evidence.test.ts` 19 例、`fde-maturity-store.test.ts` 18 例全绿；覆盖 18 项/5 域/等级定义快照与来源版本、证据引用解析、可用性三态、等级前置（全项证据、L5 外部采用）、rationale 下限、追加式写入 judgments.jsonl、坏行跳过与同 assessmentId 幂等。
-- 路由：`fde-maturity-routes.test.ts` 24 例、`fde-maturity-api.test.ts` 10 例全绿；覆盖门关 404、未登录 401、非在岗 400、畸形 `assessmentId`（非字符串、空白、超长、控制字符/中文）422 `invalid_input`、缺证据 422 `evidence_incomplete`、L5 缺外部证据 422 `external_adoption_required`、坏档按各账本 fail-soft 语义归 missing（见 D9）、读源抛错 `unavailable` 且 `detail='read_failed'`、201 无 `Location`、同 id 不同 body 重放 200 原记录、首次成功后证据源消失再同 id 仍 200、空账 latest=null 与 limit 100/101 边界。
+- 纯函数与适配层：`fde-maturity.test.ts` 33 例、`fde-evidence.test.ts` 19 例、`fde-maturity-store.test.ts` 19 例全绿；覆盖 18 项/5 域/等级定义快照与来源版本、证据引用解析、可用性三态、等级前置（全项证据、L5 外部采用）、rationale 下限、追加式写入 judgments.jsonl、坏行跳过、元素级 schema 与同 assessmentId 幂等。
+- 路由与客户端契约：`fde-maturity-routes.test.ts` 24 例、`fde-maturity-api.test.ts` 13 例全绿；覆盖门关 404、未登录 401、非在岗 400、畸形 `assessmentId`（非字符串、空白、超长、控制字符/中文）422 `invalid_input`、缺证据 422 `evidence_incomplete`、L5 缺外部证据 422 `external_adoption_required`、坏档按各账本 fail-soft 语义归 missing（见 D9）、读源抛错 `unavailable` 且 `detail='read_failed'`、201 无 `Location`、同 id 不同 body 重放 200 原记录、首次成功后证据源消失再同 id 仍 200、空账 latest=null 与 limit 100/101 边界；目录/记录形状非法与空目录、网络异常、2xx 非 JSON 均报错不静默降级，空历史数组正常返回。
 - 客户端：`fde-maturity-section.test.ts` 15 例全绿；覆盖 18 项勾选与证据输入、服务端 problems 逐条展示、L5 提示、门关不渲染、无总分/徽章、目录 wire shape 与门关专用错、POST 载荷 18 项、网络异常中文兜底、证据输入 aria-label、全角逗号/分号切分、理由不足 50 字前端拦截、不可读项展示 `read_failed`。
 - 邻居回归：`harness-controller.test.ts` 14 例、`autonomygov/__tests__` 65 例与 `judgments.test.ts` 相关回归全绿。
 - 类型检查：`npm run typecheck:harness` 0 错；`npm run typecheck:client:ratchet` 17≤19。
