@@ -232,6 +232,21 @@ describe('listAccessibleSessions: profile 源', () => {
       .rejects.toMatchObject({ status: 403, code: 'profile_forbidden' })
   })
 
+  it('status disabled 的 actor 即使 profiles 含同名 profile 也拒（403），库存在仍拒', async () => {
+    const root = tempDir('friction-disabled-')
+    // 库真实存在且有会话：证明拒绝来自 status 判定而非缺库（修复前 OR 兜底会放行）
+    const stateDb = join(root, 'worker-coder', 'state.db')
+    mkdirSync(join(root, 'worker-coder'), { recursive: true })
+    makeDb(stateDb, [{ id: 'run-a' }], [
+      { sessionId: 'run-a', role: 'user', content: '问题', timestamp: 1699980000 },
+    ])
+    const disabled: FrictionActor = { id: 'u1', username: 'alice', role: 'user', profiles: ['worker-coder'], status: 'disabled' }
+    await expect(listAccessibleSessions(disabled, 'profile', 'worker-coder', { profilesRoot: root, ...WINDOW_OPTS }))
+      .rejects.toMatchObject({ status: 403, code: 'profile_forbidden' })
+    await expect(readSelectedMessages(disabled, [{ sessionId: 'run-a' }], { source: 'profile', profile: 'worker-coder', profilesRoot: root }))
+      .rejects.toMatchObject({ status: 403, code: 'profile_forbidden' })
+  })
+
   it('profile 缺库返回 available:false', async () => {
     const root = tempDir('friction-profile-missing-')
     mkdirSync(join(root, 'worker-coder'), { recursive: true })

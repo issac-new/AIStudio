@@ -87,17 +87,21 @@ function normalizeActor(actor: FrictionActor): NormalizedActor {
   }
 }
 
-// profile 授权：复用平台 canAccessProfile，并以归一后的 profiles 命中兜底（简报口径：两者取或）。
+// profile 授权：单一口径走平台 canAccessProfile（status==='active' 且 profiles 命中）。
+// 不做 profiles 命中兜底——那会给 status 非 active 的 actor 放行整库（2026-12-02 审查修复）；
+// middleware 先例回填后也只调 canAccessProfile，无 OR 兜底。
 function profileAllowed(actor: NormalizedActor, profile: string): boolean {
   if (actor.role === 'super_admin') return true
   const principal: PlatformPrincipal = {
     id: actor.id,
     username: actor.username,
     role: actor.role === 'super_admin' ? 'super_admin' : undefined,
-    status: actor.status === 'disabled' ? 'disabled' : 'active',
+    // 归一只做「缺场=在役」（middleware N29-17 先例）；显式 disabled 或未知值交由
+    // canAccessProfile 的 ==='active' 判定拒绝，不在此放大。
+    status: actor.status as PlatformPrincipal['status'],
     profiles: actor.profiles,
   }
-  return canAccessProfile(principal, profile) || actor.profiles.includes(profile)
+  return canAccessProfile(principal, profile)
 }
 
 function frictionError(status: number, code: string, message: string): Error {
