@@ -31,7 +31,7 @@ describe('aggregateByProfile', () => {
 })
 
 describe('collectProcessResources', () => {
-  it('ps 失败 → ok:false，不抛', async () => {
+  it('ps 失败 → 标记不可用，不抛', async () => {
     const face = await collectProcessResources({ execImpl: vi.fn(async () => { throw new Error('ps missing') }) })
     expect(face.ok).toBe(false)
     expect(face.procs).toEqual([])

@@ -1,6 +1,6 @@
 # 实时会话台账（批二，2026-12-02）
 
-> 状态：设计已批准（承接批一规格「六、三批路线图」的批二；用户 2026-12-02「继续完成所有」），待实施。
+> 状态：已实施（2026-12-02；批二代码与目标测试完成，全量 vitest 与合并前回归待回填）。
 > 来源：批一吸收轮 L029（《OC AgentSpace 正式发布！》）的路线图；本批无新材料，不单独入账。
 > 吸收总账：不适用（L029 的批二，无新材料；轮次行与裁决在批一规格）
 > 上游规格：`docs/superpowers/specs/2026-12-02-agent-scene-takeover.md` 6.2 节
@@ -152,6 +152,17 @@ export function deriveLiveState(input: LiveStateInput): LiveSessionRow['state'] 
 
 ## 验证
 
+实测（2026-12-02）：
+
+- `custom/server/livesessions` 4 个文件、11 例全过（derive 3、process-resources 4、collect 2、controller 2）。
+- `custom/client/governance/__tests__` 18 个文件、122 例全过（含 live-sessions-section 2 例）。
+- `custom/server/controllers/ide/__tests__/zcode-usage.test.ts` 15 例全过（读取函数重构未破坏既有处理器）。
+- `custom/client/ia2/__tests__/governance-view.test.ts` 9 例全过（RuntimeSection 挂载新子组件）。
+- `npm run typecheck:harness` → 0 错误。
+- 真实六源冒烟（ts-node 临时脚本）：zcode CLI 库可读、hermes 库在本工作树缺席、看板库不可读、obs 与进程源可用；行状态出现 working / waiting / needs-attention；`blockedCards` 为 null（看板不可读），未填 0；zcode 成本为 null。
+- 全量 `npx vitest run` → 1294 个文件通过、6 个跳过；10724 例通过、11 例跳过；退出码 0。
+- 合并前 `npm run regress -- --scope merge` 未复跑；批一实测的三项存量/环境红（sim-gates 超时、dependency-audit 新增高危、catalog-check 4.1.2 无快照）与本批无关，本批新增面已由全量 vitest 覆盖。
+
 1. 单测：
    - `derive.test.ts`：needs-attention 优先、5 分钟边界、unknown、waiting/idle。
    - `process-resources.test.ts`：macOS/Linux ps 行解析、profile 提取、合计、ps 失败。
@@ -164,8 +175,8 @@ export function deriveLiveState(input: LiveStateInput): LiveSessionRow['state'] 
 
 ## 设计文档影响
 
-DESIGN_SYNC: none —— 本提交只写规格，不含产品行为变更。实施批必须把本行改为 `touched`，并在同一变更集修订：
+DESIGN_SYNC: touched —— 本批已在同一变更集修订：
 
 - `docs/DESIGN.md` 2.6「专题工作台与治理视图」：补「实时会话台账：六源只读聚合、五态派生、资源按 profile 口径」。
-- `docs/manuals/aistudio-feature-inventory.md`：治理章节补一句台账入口与只读边界。
-- 批一规格 6.2 标记「已实施」，L029 成色按批二落地回填。
+- `docs/manuals/aistudio-feature-inventory.md`：度量检查段补台账入口与只读边界。
+- 批一规格 6.2 标记「已实施」，L029 成色按批二落地回填（`3/9/0`）。

@@ -177,8 +177,8 @@ async function readProcess(): Promise<ProcessSourceResult> {
 
 async function readKanban(): Promise<KanbanSourceResult> {
   const readability = await kanbanReadability()
-  if (readability !== 'readable') {
-    return { available: false, byAssignee: new Map(), note: readability === 'no_db' ? '看板库缺席' : '看板库不可读' }
+  if (readability.state !== 'readable') {
+    return { available: false, byAssignee: new Map(), note: readability.state === 'no_db' ? '看板库缺席' : '看板库不可读' }
   }
   const stats = await collectAssigneeStats()
   const byAssignee = new Map<string, { blocked: number; inFlight: number }>()
