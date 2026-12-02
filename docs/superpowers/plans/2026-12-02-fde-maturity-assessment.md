@@ -31,7 +31,7 @@
 - Produces `FDE_DOMAINS`（5 域）、`FDE_ITEMS`（18 项：`{key, name, domain}`）、`FDE_LEVELS`（L1–L5 公告定义）、`FDE_SOURCE_REVISION`。
 - Produces `parseEvidenceRef(ref): {kind:'task'|'outcome'|'eval'|'evidence', ...} | null`、`validateAssessmentInput(input, opts?: { externalAdoptionRefs?: string[] })`（只做结构校验：18 项各一次、空 refs 为显式 missing、非空引用可解析、理由下限、等级形态）、`deriveLevelEligibility(input, opts: { evidenceStatusByKey: Record<string,'available'|'missing'|'unavailable'>; externalAdoptionRefs?: string[] })`（等级前置：1–5 要求 18 项全部 available，L5 另需外部采用证据）。
 
-- [ ] **Step 1: 失败测试**
+- [x] **Step 1: 失败测试**
 
 ```ts
 expect(FDE_DOMAINS.map((d) => d.name)).toEqual([
@@ -47,9 +47,9 @@ expect(parseEvidenceRef('https://example.com')).toBeNull()
 
 再覆盖：重复 itemKey 拒绝；未知 key 拒绝；rationale <50 字拒绝；空 refs 作为显式 missing 可保存差距记录；`deriveLevelEligibility` 对 claimedLevel 非 null 要求 18 项全部 available、L5 另需外部采用证据；`availability` 三态推导（available/missing/unavailable）。
 
-- [ ] **Step 2: 运行 RED** `.claude/worktrees/fde-b3-1202` 下 `npx vitest run custom/server/harness/__tests__/fde-maturity.test.ts`。
+- [x] **Step 2: 运行 RED** `.claude/worktrees/fde-b3-1202` 下 `npx vitest run custom/server/harness/__tests__/fde-maturity.test.ts`。
 
-- [ ] **Step 3: 实现**
+- [x] **Step 3: 实现**
 
 18 项 key 与名称（逐字）：
 `scenario_value` 场景识别与价值定义；`process_design` 流程重塑与方案设计；`prototype_validation` 快速原型与关键验证；`data_semantics` 数据治理与语义工程；`capability_integration` 能力构建与系统集成；`eval_release` 评测验证与交付上线；
@@ -60,8 +60,8 @@ expect(parseEvidenceRef('https://example.com')).toBeNull()
 
 等级定义逐字取公告（L1 企业能够针对边界明确场景开展可检查试点 … L5 企业将能力融合为经外部组织持续采用的新型交付模式）。校验规则：itemEvidence 必须恰好覆盖 18 项各一次；每项为空 refs（显式 `missing`）或全部引用可解析；rationale trim ≥50；claimedLevel ∈ 1..5 或 null。等级前置（18 项全部 available、L5 外部采用证据）由 `deriveLevelEligibility` 判定。
 
-- [ ] **Step 4: 复跑** 新测试 + `npm run typecheck:harness`。
-- [ ] **Step 5: 提交** `feat(harness): FDE 公告版能力清单与纯校验`
+- [x] **Step 4: 复跑** 新测试 + `npm run typecheck:harness`。
+- [x] **Step 5: 提交** `feat(harness): FDE 公告版能力清单与纯校验`
 
 ---
 
