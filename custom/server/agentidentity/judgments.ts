@@ -102,6 +102,11 @@ function filePath(): string {
   return join(storeDir(), 'judgments.jsonl')
 }
 
+/** 物理路径（FDE 自评适配层共用同一账本；只导出路径，不改读取与判别语义）。 */
+export function judgmentFilePath(): string {
+  return filePath()
+}
+
 /** 新形态判别（读侧）：kind==='contribution_review' 即贡献评价；其余（含历史行）旧形态。 */
 const isContributionReview = (r: JudgmentRecord): r is ContributionReviewRecord =>
   (r as { kind?: unknown }).kind === 'contribution_review'
