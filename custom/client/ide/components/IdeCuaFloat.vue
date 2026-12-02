@@ -10,6 +10,7 @@ import { collectCuaEvidence, type CuaEvidence } from '../utils/cuaEvidence'
 import { IDE_LOCAL_TEXT, ideLocaleOf } from '../i18n'
 import IdeFloatPanel from './IdeFloatPanel.vue'
 import IdeCuaScene from './IdeCuaScene.vue'
+import SessionEffectsSection from './SessionEffectsSection.vue'
 import type { CuaControl } from '../api/cua'
 
 const emit = defineEmits<{ (e: 'control-change', control: CuaControl): void }>()
@@ -72,6 +73,11 @@ function save(shot: CuaEvidence): void {
       </template>
       <p v-else class="ide-cua__empty" data-testid="ide-cua-empty">{{ tx.empty }}</p>
     </section>
+    <SessionEffectsSection
+      :session-id="chat.activeSessionId ?? ''"
+      :workspace="chat.activeSession?.workspace ?? ''"
+      :profile="chat.activeSession?.agent ?? ''"
+    />
   </IdeFloatPanel>
 </template>
 
