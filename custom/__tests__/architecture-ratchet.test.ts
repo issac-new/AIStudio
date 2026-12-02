@@ -42,7 +42,7 @@ describe('架构棘轮：只许减少', () => {
     expect(n, `新增了直接 ctx.body 赋值——请改用 custom/server/lib/http.ts（当前 ${n}）`).toBeLessThanOrEqual(1193)
   })
 
-  it('K19 `ok: false` 字面量不超过 1048 处（新失败体请用 fail()）', () => {
+  it('K19 `ok: false` 字面量不超过 1065 处（新失败体请用 fail()）', () => {
     const n = grepCount('ok:\\s*false', ['custom/server'])
     // 批三归因（2026-11-21）：996→1012＝+16，全部为纯函数 Result 形状（agenda.ts runSource
     // 三处、judgments/team 约束校验、outcome-controller 迁移助手等内部 result 联合），HTTP
@@ -74,19 +74,10 @@ describe('架构棘轮：只许减少', () => {
     //   的字面量（前者响应断言用 expect(body.ok).toBe(false)，不走 ok:false 字面量）。
     // 全部为纯函数判别联合与测试断言字面量，本批没有新增手写 HTTP 失败体（HTTP 出口仍走 fail()）。
     // 下批清偿方向：把 bpa-kpi-draft.ts 的失败联合改成不含 ok 字面量的形状后再把上限降回去。
-    expect(n, `新增了手写 ok:false——请改用 fail()/unavailable()`).toBeLessThanOrEqual(1048)
-    // 批六归因（2026-12-02 会话摩擦链，逐提交实测，口径＝本测试同一条 git grep 逐提交计数）：
-    //   1030→1035＝净 +7（main 实数 1028，余量 2 被吃满）——
-    //   622cbb270 任务 2 +1：source.test.ts 断言字面量（terminal_exec 失败）；
-    //   8ceabbc96 任务 3 +1：model-client.test.ts 测试替身（fetch 错误响应形状）；
-    //   3978e3451 任务 6 +1：proposals.test.ts mock（本链禁止应用的 Result 形状）；
-    //   910f6a259 任务 7 +4：analysis-store.ts 租约纯函数 Result 联合 2 处（id 校验、在租
-    //   返回）＋注释 1 处＋analysis-store.test.ts 断言标题 1 处。
-    // 全部为纯函数 Result 联合/测试断言/注释，HTTP 信封出口仍走 fail()/ok()
-    // （friction/controller.ts 全部经 fail()/ok()）；同型先例见上文批三/批五归因。
-    
-    // 合并归因（2026-12-02 本地合并 runtime-evidence-loop×会话摩擦）：两侧文件集不相交，
-    // 各自 +13（FDE 批）/ +7（摩擦批），合并树按同口径实测后取和（见下方断言）。
+    // 批二归因（2026-12-02 FDE 跨团队服务链接，叠加在会话摩擦批 1048 之后；合并树实测 1065＝1048+17，零余量）：service-link-resolution.ts
+    // 的 Result 联合 +2，其余为 service-link-resolution.test.ts / kanban-bind.test.ts /
+    // kanban-resolution.test.ts 的断言与夹具字面量；本批无新增手写 HTTP 失败体（出口仍走 fail()）。
+    expect(n, `新增了手写 ok:false——请改用 fail()/unavailable()`).toBeLessThanOrEqual(1065)
   })
 
   // K19 基线 874→989（2026-11-20 收口裁决，decisions.jsonl 同日留痕）：+115 全部由

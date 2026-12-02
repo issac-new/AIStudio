@@ -1,7 +1,7 @@
 # FDE 批二增量规格：跨团队服务责任
 
-> 状态：实施规格（设计已批准，用户 2026-12-02 指令「继续剩余批次」）。上游设计：`docs/superpowers/specs/2026-12-02-fde-ai-native-organization-design.md` §3 批二。
-> 吸收总账：L030。读者：批二实现、审查与验收会话。
+> 状态：实施规格（设计已批准，用户 2026-12-02 指令「继续剩余批次」）。上游设计：`docs/superpowers/specs/2026-12-02-fde-ai-native-organization-design.md` §3 批二。上游吸收轮：L030（来源档为设计规格，本文件不另立轮次）。
+> 读者：批二实现、审查与验收会话。
 
 ## 变更
 
