@@ -45,6 +45,7 @@ import { handleLiveSessions } from '../livesessions/controller'
 import { collectObsAlerts } from '../obsalerts/collect'
 import { overlayCallgate, parseCallgateRule } from '../callgate/registry'
 import { loadBoardOwnership } from '../a2a/board-ownership'
+import { readDomainReadiness } from '../domain-readiness/domain-readiness'
 import { scanExternalSessions } from '../sessionarchive/external-cli-sessions'
 import { ledgerPathForDisplay, listEntries, registerEntry } from '../taskledger/taskledger-store'
 import { summarizeLedger } from '../taskledger/taskledger'
@@ -560,6 +561,12 @@ router.post('/callgate/rule', async (ctx) => {
 // fail-soft 缺席 available:false；账号原值不透出，只报环境变量名与已配置与否）。
 router.get('/board-ownership', async (ctx) => {
   ctx.body = { ok: true, ownership: loadBoardOwnership() }
+})
+
+// 域上下文就绪度（2026-12-02 吸收 L032 批二）：domain-registry.yaml 三轴指针可达性。
+// 只读、fail-soft；正本缺席/坏 YAML 走 available:false，不造空域。
+router.get('/domain-readiness', (ctx) => {
+  ok(ctx, { report: readDomainReadiness() })
 })
 
 // 外部 CLI 会话索引（2026-10-27 版本差异吸收：kimi-code 2.3.3「导入 Claude Code 与

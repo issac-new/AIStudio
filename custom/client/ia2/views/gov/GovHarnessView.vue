@@ -6,6 +6,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CapabilityCatalogSection from '@/custom/governance/components/CapabilityCatalogSection.vue'
+import DomainReadinessSection from '@/custom/governance/components/DomainReadinessSection.vue'
 import CostAccountsSection from '@/custom/governance/components/CostAccountsSection.vue'
 import EfficiencyRuntimeSection from '@/custom/governance/components/EfficiencyRuntimeSection.vue'
 import VirtualPnlSection from '@/custom/governance/components/VirtualPnlSection.vue'
@@ -52,6 +53,7 @@ const L = computed(() => {
       <SixQuestionsSection />
       <EfficiencyRuntimeSection />
       <CapabilityCatalogSection />
+      <DomainReadinessSection />
       <CostAccountsSection />
       <VirtualPnlSection />
       <MaturitySection />

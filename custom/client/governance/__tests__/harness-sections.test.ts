@@ -231,6 +231,37 @@ vi.mock('@/custom/governance/api/harness', () => ({
       facts: { graph: { found: true, superStep: 8, pendingInterrupts: 0, ageMs: 60000 }, handoff: { found: false }, progress: { found: false } },
     },
   })),
+  fetchDomainReadiness: vi.fn(async () => ({
+    ok: true,
+    report: {
+      available: true,
+      source: '/repo/team/shared/domain-registry.yaml',
+      updated: '2026-09-17',
+      domains: [
+        {
+          domain: 'pay', board: 'pay', owner: 'orchestrator', profiles: ['pay-fintech'],
+          axes: [
+            { key: 'entry', label: '团队与研发入口', status: 'ready', present: ['看板 pay'], gaps: [], evidence: ['看板：pay'] },
+            { key: 'knowledge', label: '业务与架构全景指针', status: 'ready', present: ['~/kb/pay'], gaps: [], evidence: ['存在：~/kb/pay'] },
+            { key: 'skill', label: '工程规范与实践经验载体', status: 'ready', present: ['~/skills/pay-team'], gaps: [], evidence: ['存在：~/skills/pay-team'] },
+          ],
+          readyAxes: 3, totalAxes: 3, gaps: [],
+        },
+        {
+          domain: 'data', board: 'data', owner: 'orchestrator', profiles: ['data-arch'],
+          axes: [
+            { key: 'entry', label: '团队与研发入口', status: 'partial', present: ['看板 data'], gaps: ['岗位目录不存在：data-arch'], evidence: ['看板：data'] },
+            { key: 'knowledge', label: '业务与架构全景指针', status: 'missing', present: [], gaps: ['knowledge 为空：没有登记任何业务/架构知识指针'], evidence: ['knowledge: []'] },
+            { key: 'skill', label: '工程规范与实践经验载体', status: 'missing', present: [], gaps: ['target_skill 仍为 pending：目标技能尚未生成'], evidence: ['target_skill: pending'] },
+          ],
+          readyAxes: 0, totalAxes: 3,
+          gaps: ['岗位目录不存在：data-arch', 'knowledge 为空：没有登记任何业务/架构知识指针', 'target_skill 仍为 pending：目标技能尚未生成'],
+        },
+      ],
+      summary: { total: 2, ready: 1, partial: 1, missing: 0, unverified: 0 },
+      problems: [],
+    },
+  })),
 }))
 
 const i18n = createI18n({ legacy: false, locale: 'zh-CN', messages: {} })
@@ -406,11 +437,44 @@ describe('驾驭工程四 Section 挂载渲染', () => {
     expect(w.find('[data-testid="runops-resume-result"]').text()).toContain('step9')
   })
 
+  it('域上下文就绪度：三轴徽标 + 缺口折叠 + 汇总计数', async () => {
+    const w = await mountComp('@/custom/governance/components/DomainReadinessSection.vue')
+    await flushPromises()
+    expect(w.find('[data-testid="harness-domain-readiness"]').exists()).toBe(true)
+    expect(w.find('[data-testid="harness-domain-summary"]').text()).toContain('就绪 1')
+    const pay = w.find('[data-testid="harness-domain-row-pay"]')
+    expect(pay.findAll('.dr__badge--ready')).toHaveLength(3)
+    const data = w.find('[data-testid="harness-domain-row-data"]')
+    expect(data.find('.dr__badge--partial').exists()).toBe(true)
+    expect(data.find('.dr__badge--missing').exists()).toBe(true)
+    expect(data.text()).toContain('knowledge 为空')
+  })
+
+  it('域上下文就绪度：读模型缺席显示原因，不显示零值假象', async () => {
+    const api = await import('@/custom/governance/api/harness')
+    vi.mocked(api.fetchDomainReadiness).mockResolvedValueOnce({
+      ok: true,
+      report: {
+        available: false,
+        source: '/missing/domain-registry.yaml',
+        updated: null,
+        domains: [],
+        summary: { total: 0, ready: 0, partial: 0, missing: 0, unverified: 0 },
+        problems: ['注册表不存在：/missing/domain-registry.yaml'],
+      },
+    })
+    const w = await mountComp('@/custom/governance/components/DomainReadinessSection.vue')
+    await flushPromises()
+    expect(w.find('[data-testid="harness-domain-unavailable"]').text()).toContain('注册表不存在')
+    expect(w.find('[data-testid="harness-domain-summary"]').exists()).toBe(false)
+  })
+
   it('GovHarnessView 聚合四板块（页签面板壳）', async () => {
     const w = await mountComp('@/custom/ia2/views/gov/GovHarnessView.vue')
     await flushPromises()
     expect(w.find('[data-testid="ia-tasks-panel-gov-harness"]').exists()).toBe(true)
     expect(w.find('[data-testid="harness-catalog"]').exists()).toBe(true)
+    expect(w.find('[data-testid="harness-domain-readiness"]').exists()).toBe(true)
     expect(w.find('[data-testid="harness-cost"]').exists()).toBe(true)
     expect(w.find('[data-testid="harness-maturity"]').exists()).toBe(true)
     expect(w.find('[data-testid="harness-primitives"]').exists()).toBe(true)
