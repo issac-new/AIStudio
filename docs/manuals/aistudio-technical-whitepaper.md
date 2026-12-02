@@ -687,6 +687,7 @@ run29 六门全过，但总监派发 51 次只有 5 次走通；run30 六门全�
 | 要查全部专题规格与决策记录 | [《设计文档全量索引》](aistudio-design-document-index.md) |
 | 要查集群内部组织与运行机制 | [《Hermes Agent 集群设计文档》](../../team/profiles/orchestrator/references/design-doc/hermes-complete-design-doc.md) |
 | 要做交互式培训 | `npm run training`，或打开[交互培训页](aistudio-interactive-training.html) |
+| 要在路演或汇报里按幕讲这套体系 | [技术白皮书动图演示](aistudio-whitepaper-motion.html)：把白皮书按路演叙事排成 13 幕，离线单文件，方向键逐步、`P` 自动播放、`N` 展开讲解要点；字幕按路演口径写，禁说句由结构测试把关 |
 
 ## 附录 B：本白皮书的阅读纪律
 

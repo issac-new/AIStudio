@@ -622,6 +622,8 @@
 {"at":"2026-11-30T10:22:11Z","spec":"docs/superpowers/specs/2026-11-30-aistudio-whitepaper.md","receipt":"e5dbfb995da58629ad93ee132c2cd8cf7902f276","commit":"bb2bb4a8d"}
 {"at":"2026-11-30T10:42:01Z","spec":"docs/superpowers/specs/2026-11-30-aistudio-whitepaper.md","receipt":"6a2571ec656f70804b6064524a1dd054f86a6484","commit":"f5568c096"}
 {"at":"2026-11-30T11:19:08Z","spec":"docs/superpowers/specs/2026-11-30-aistudio-whitepaper.md","receipt":"9724f0e56ac5e4721097a33be5bce80547ae29a4","commit":"9e014534a"}
+{"at":"2026-11-30T12:59:18Z","spec":"docs/superpowers/specs/2026-11-30-whitepaper-motion-html.md","receipt":"d96548c0575dc46643ef7f8fd6d5754dfbf8208b","commit":"d147bb29e"}
+{"at":"2026-11-30T14:04:13Z","spec":"docs/superpowers/specs/2026-11-30-whitepaper-motion-html.md","receipt":"3bffe11975f1e04623fe9d872f36019ca1b0f5c4","commit":"62eb6a9a5"}
 {"at":"2026-12-02T03:33:51Z","spec":"docs/superpowers/specs/2026-12-02-agent-scene-takeover.md","receipt":"5df536d0a9ea0a010e3038d81a22a7d26c30c165","commit":"8268a2d46"}
 {"at":"2026-12-02T03:43:24Z","spec":"docs/superpowers/specs/2026-12-02-agent-scene-takeover.md","receipt":"ef400ed7174c766831d01adcd1727a9ffbf4df94","commit":"2c2e3d4e1"}
 {"at":"2026-12-02T03:50:25Z","spec":"docs/superpowers/specs/2026-12-02-agent-scene-takeover.md","receipt":"69985e861e3c18f18c2ee71475ae7084bd06b2ff","commit":"3a7d3fc56"}
