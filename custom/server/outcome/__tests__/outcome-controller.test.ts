@@ -4,7 +4,7 @@
 // ＋幂等键（clientRequestId/eventId/measurementId/settlementId/快照 sha256）＋移交项
 // （version=1 服务端补、stale_contract、nextReviewAt 晚于签署时刻、reopen 函数面）。
 // 挂载范式跟随 approval-inbox/__tests__/pending-controller.test.ts（Koa + createServer + fetch）。
-import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { createServer } from 'http'
 import Koa from 'koa'
 import type { AddressInfo } from 'net'
@@ -13,6 +13,8 @@ import { tmpdir } from 'os'
 import { join } from 'path'
 import { createRequire } from 'node:module'
 import type { PlatformPrincipal } from '../../../platform/contracts/identity'
+import type { OutcomeAdmissionView } from '../admission-view'
+import type { BpaAdmissionRecord } from '../../bpa/bpa-admission-store'
 
 // I2（审查修复轮二）激活即绑定的看板夹具：node:sqlite 建板库（kanban-bind.test.ts 同款表结构＋task_links）
 const nodeRequire: NodeRequire = (() => {
@@ -84,6 +86,9 @@ describe('Outcome REST 控制器（/api/hermes/outcomes）', () => {
   let currentUser: PlatformPrincipal | undefined
   let allTasksTerminal = false
   let rootTaskOwnership: 'proved' | 'null' | 'false' = 'proved'
+  // 场景准入投影注入面（批一 Task 4）：缺省 mockReset 后无实现，无 processRef 的
+  // 既有合同不进入投影路径；专项用例各自装填实现。
+  const admissionOf = vi.fn()
   const taskSummary = { id: 'task-root-1', title: '根任务', status: 'done' }
   // 动态导入的模块引用（beforeEach 完成后各用例使用）
   let routes: import('@koa/router').default<Koa.DefaultState, Koa.DefaultContext>
@@ -94,14 +99,19 @@ describe('Outcome REST 控制器（/api/hermes/outcomes）', () => {
     currentUser = { id: 1, username, role: 'super_admin', status: 'active' }
   }
 
-  /** 建合同并推进到指定状态（owner 视角，全链走 REST 端点）。 */
-  const seedContract = async (to: 'draft' | 'active' | 'observing' | 'settled', rootTaskId = 'task-root-1') => {
+  /** 建合同并推进到指定状态（owner 视角，全链走 REST 端点）。overrides 供专项用例
+   *  追加合同入参（如 processRef），既有调用不受影响。 */
+  const seedContract = async (
+    to: 'draft' | 'active' | 'observing' | 'settled',
+    rootTaskId = 'task-root-1',
+    overrides: Record<string, unknown> = {},
+  ) => {
     asUser('owner-1')
     // 激活即绑定（I2）真实现要求根卡在板：按需补插（幂等；无 task_links → 只绑根卡）
     ctlBoard
       .prepare('INSERT OR IGNORE INTO tasks (id, title, status, outcome_id) VALUES (?, ?, ?, ?)')
       .run(rootTaskId, `根任务-${rootTaskId}`, 'todo', null)
-    const created = await post(base, '/api/hermes/outcomes', contractBody({ rootTaskId }))
+    const created = await post(base, '/api/hermes/outcomes', contractBody({ rootTaskId, ...overrides }))
     expect(created.status).toBe(201)
     const id = (created.body.contract as { outcomeId: string }).outcomeId
     if (to === 'draft') return id
@@ -160,12 +170,14 @@ describe('Outcome REST 控制器（/api/hermes/outcomes）', () => {
     }
 
     const controller = await import('../outcome-controller')
+    admissionOf.mockReset()
     routes = controller.createOutcomeRoutes({
       tasksTerminalOf: () => allTasksTerminal,
       taskSummaryOf: (rootTaskId) =>
         rootTaskId === taskSummary.id ? { ...taskSummary } : null,
       verifyRootTask: () =>
         rootTaskOwnership === 'proved' ? { ok: true } : rootTaskOwnership === 'false' ? { ok: false } : null,
+      admissionOf,
     })
     reopenOutcome = controller.reopenOutcome
 
@@ -350,6 +362,111 @@ describe('Outcome REST 控制器（/api/hermes/outcomes）', () => {
       const o = await put(base, `/api/hermes/outcomes/${id}`, { expectedVersion: 1, title: '越权修订' })
       expect(o.status).toBe(403)
       expect(o.body.code).toBe('forbidden')
+    })
+  })
+
+  // 批一 Task 4（spec 2026-12-02-fde-ai-native-organization-design.md §2.1）：创建、修订与
+  // 详情接入场景准入投影；投影只读挂接，状态/测量/结算/快照/团队端点响应不变。
+  describe('场景准入投影（admission）', () => {
+    const processRef = { processId: 'L3-01-01-01', definitionVersion: '200' }
+    const admissionValid: OutcomeAdmissionView = {
+      available: true, nodeId: processRef.processId, current: null, latestSignature: null,
+      signatureState: 'valid', problems: [],
+    }
+    const admissionStale: OutcomeAdmissionView = {
+      ...admissionValid, signatureState: 'stale',
+      latestSignature: { reason: '这段理由不得进入 metadata' } as BpaAdmissionRecord,
+    }
+
+    it('创建与详情返回同一准入投影；无 processRef 不带 admission', async () => {
+      admissionOf.mockImplementation((c) => (c.processRef ? admissionValid : null))
+      const created = await post(base, '/api/hermes/outcomes', contractBody({
+        processRef, clientRequestId: 'req-admission-1',
+      }))
+      expect(created.status).toBe(201)
+      expect(created.body.admission).toMatchObject({ signatureState: 'valid' })
+      const id = (created.body.contract as { outcomeId: string }).outcomeId
+      const replay = await post(base, '/api/hermes/outcomes', contractBody({
+        processRef, clientRequestId: 'req-admission-1',
+      }))
+      expect(replay.status).toBe(200)
+      expect(replay.body.replayed).toBe(true)
+      expect(replay.body.admission).toMatchObject({ signatureState: 'valid' })
+      const detail = await fetchJson(base, `/api/hermes/outcomes/${id}`)
+      expect(detail.body.admission).toMatchObject({ signatureState: 'valid' })
+      const plain = await post(base, '/api/hermes/outcomes', contractBody({ rootTaskId: 'task-root-2' }))
+      expect(plain.status).toBe(201)
+      expect(Object.hasOwn(plain.body, 'admission')).toBe(false)
+    })
+
+    it('准入 stale 不阻断激活；metadata 不泄露签署理由', async () => {
+      admissionOf.mockImplementation((c) => (c.processRef ? admissionStale : null))
+      const id = await seedContract('draft', 'task-stale', { processRef })
+      const activated = await post(base, `/api/hermes/outcomes/${id}/transitions`, { to: 'active' })
+      expect(activated.status).toBe(201)
+      // 状态迁移端点不新增 admission 面（只读挂接范围限定创建/修订/详情）
+      expect(Object.hasOwn(activated.body, 'admission')).toBe(false)
+      asUser('other-1')
+      const detail = await fetchJson(base, `/api/hermes/outcomes/${id}`)
+      expect(detail.body.readScope).toBe('metadata')
+      // metadata 只有四字段＋签名状态；签署理由（latestSignature.reason）不得出站
+      expect(detail.body.admission).toEqual({
+        available: true,
+        nodeId: 'L3-01-01-01',
+        current: null,
+        latestSignature: null,
+        signatureState: 'stale',
+        problems: [],
+      })
+    })
+
+    it('PUT 改 processRef 后按新合同重算 admission', async () => {
+      const id = await seedContract('draft', 'task-put-admission')
+      admissionOf.mockImplementation((c) => (c.processRef ? admissionStale : null))
+      const result = await put(base, `/api/hermes/outcomes/${id}`, {
+        expectedVersion: 1,
+        processRef: { processId: 'L3-01-01-02', definitionVersion: '201' },
+      })
+      expect(result.status).toBe(200)
+      expect(result.body.admission).toMatchObject({ signatureState: 'stale' })
+      expect(admissionOf).toHaveBeenCalledWith(expect.objectContaining({
+        processRef: { processId: 'L3-01-01-02', definitionVersion: '201' },
+      }))
+    })
+
+    it('投影抛异常就地降级，不把创建与详情整体打成 500', async () => {
+      admissionOf.mockImplementation(() => {
+        throw new Error('BPA 架构账坏档')
+      })
+      const created = await post(base, '/api/hermes/outcomes', contractBody({
+        processRef, rootTaskId: 'task-degrade',
+      }))
+      expect(created.status).toBe(201)
+      expect(created.body.admission).toMatchObject({
+        available: false,
+        nodeId: 'L3-01-01-01',
+        current: null,
+        latestSignature: null,
+        signatureState: 'unknown',
+      })
+      expect((created.body.admission as { problems: string[] }).problems.join())
+        .toContain('准入投影失败：BPA 架构账坏档')
+      const id = (created.body.contract as { outcomeId: string }).outcomeId
+      const detail = await fetchJson(base, `/api/hermes/outcomes/${id}`)
+      expect(detail.status).toBe(200)
+      expect(detail.body.admission).toMatchObject({ available: false, signatureState: 'unknown' })
+    })
+
+    it('有 processRef 但投影返回 null → 诚实降级「准入投影不可用」', async () => {
+      admissionOf.mockReturnValue(null)
+      const created = await post(base, '/api/hermes/outcomes', contractBody({
+        processRef, rootTaskId: 'task-null-view',
+      }))
+      expect(created.status).toBe(201)
+      expect(created.body.admission).toMatchObject({
+        available: false, nodeId: 'L3-01-01-01', signatureState: 'unknown',
+      })
+      expect((created.body.admission as { problems: string[] }).problems).toEqual(['准入投影不可用'])
     })
   })
 

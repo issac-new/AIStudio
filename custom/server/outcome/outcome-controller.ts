@@ -77,6 +77,8 @@ import { listAllContracts,
 import { applyReopen, transitionGuards } from './state-machine'
 import { buildMinimalSnapshot, DEFAULT_DECISION_POLICY_VERSION } from './snapshot'
 import type { SnapshotTaskSummary } from './snapshot'
+import { collectOutcomeAdmission } from './admission-view'
+import type { OutcomeAdmissionView } from './admission-view'
 import {
   bindOutcomeFamily,
   rootTaskSummary,
@@ -108,6 +110,9 @@ export interface OutcomeControllerOptions {
   verifyRootTask?: (rootTaskId: string) => { ok: boolean } | null
   /** 政策版本标识：批一无政策存储，缺省固定标识；接正身后由调用方注入。 */
   decisionPolicyVersion?: string
+  /** 场景准入只读投影注入面（批一 Task 4）：缺省走 collectOutcomeAdmission
+   *  （唯一 IO 入口，源失败不抛）；测试可注入确定性投影。 */
+  admissionOf?: (contract: OutcomeContract) => OutcomeAdmissionView | null
 }
 
 /** 服务端身份（pending-controller actorOf 先例）：登录名即 person id 命名空间。 */
@@ -169,6 +174,52 @@ type OutcomeReadScope = 'full' | 'metadata'
  *  owner/verifier 得 'full'；其他登录用户（含未登录降级 anonymous）得 'metadata'。 */
 const readScopeOf = (contract: OutcomeContract, actor: string): OutcomeReadScope =>
   authz(contract, actor, 'owner-or-verifier') ? 'full' : 'metadata'
+
+// ---------- 场景准入投影挂接（批一 Task 4，spec 2026-12-02 §2.1） ----------
+
+/** 降级对象：投影抛异常或不可用时的诚实形态（不伪装成空账可用的成功读数）。 */
+function degradedAdmission(nodeId: string, problem: string): OutcomeAdmissionView {
+  return {
+    available: false,
+    nodeId,
+    current: null,
+    latestSignature: null,
+    signatureState: 'unknown',
+    problems: [problem],
+  }
+}
+
+/** 合同附带的准入投影（POST 成功/重放、PUT 成功、GET 详情共用）。无 processRef
+ *  不返回 admission 键；投影异常或 null 就地降级，不把合同读写整体打成 500。
+ *  scope='metadata' 只给 available/nodeId/signatureState/problems 四字段——签署记录
+ *  （含自然人理由）与规则明细不出站。 */
+function admissionPayload(
+  contract: OutcomeContract,
+  opts: OutcomeControllerOptions,
+  scope: OutcomeReadScope,
+): { admission?: OutcomeAdmissionView } {
+  const ref = contract.processRef
+  if (!ref) return {}
+  let view: OutcomeAdmissionView | null
+  try {
+    view = (opts.admissionOf ?? collectOutcomeAdmission)(contract)
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err)
+    return { admission: degradedAdmission(ref.processId, `准入投影失败：${message}`) }
+  }
+  if (!view) return { admission: degradedAdmission(ref.processId, '准入投影不可用') }
+  if (scope === 'full') return { admission: view }
+  return {
+    admission: {
+      available: view.available,
+      nodeId: view.nodeId,
+      current: null,
+      latestSignature: null,
+      signatureState: view.signatureState,
+      problems: view.problems,
+    },
+  }
+}
 
 /** metadata 态合同脱敏（批二 T1 敏感度最小集）：measures[].definition（度量口径
  *  文本）整体脱去；度量骨架（measureId/name/unit/operator/baseline/target/sourceRef）
@@ -380,10 +431,17 @@ export function createOutcomeRoutes(opts: OutcomeControllerOptions = {}): Router
       return
     }
     if (result.replayed) {
-      ok(ctx, { contract: result.contract, replayed: true })
+      ok(ctx, {
+        contract: result.contract,
+        replayed: true,
+        ...admissionPayload(result.contract, opts, readScopeOf(result.contract, actor)),
+      })
       return
     }
-    created(ctx, { contract: result.contract }, `/api/hermes/outcomes/${result.contract.outcomeId}`)
+    created(ctx, {
+      contract: result.contract,
+      ...admissionPayload(result.contract, opts, readScopeOf(result.contract, actor)),
+    }, `/api/hermes/outcomes/${result.contract.outcomeId}`)
   })
 
   // GET /:id：详情（读面 authz：owner/verifier 全量；他人 metadata 脱 measures[].definition；
@@ -401,6 +459,7 @@ export function createOutcomeRoutes(opts: OutcomeControllerOptions = {}): Router
       contract: scope === 'full' ? contract : contractMetadata(contract),
       team: team === null ? null : scope === 'full' ? team : teamMetadata(team),
       readScope: scope,
+      ...admissionPayload(contract, opts, scope),
     })
   })
 
@@ -440,7 +499,10 @@ export function createOutcomeRoutes(opts: OutcomeControllerOptions = {}): Router
       })
       return
     }
-    ok(ctx, { contract: result.contract })
+    ok(ctx, {
+      contract: result.contract,
+      ...admissionPayload(result.contract, opts, readScopeOf(result.contract, actor)),
+    })
   })
 
   // PUT /:id/team：团队确认（批三 T2，spec 2026-11-21 批三 §二）。幂等在端点层实现——
