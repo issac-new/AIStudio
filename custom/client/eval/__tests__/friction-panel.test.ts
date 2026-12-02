@@ -240,3 +240,71 @@ describe('FrictionPanel 主链路', () => {
     expect(wrapper.find('.eval-friction__models').text()).toContain('Model disclosure')
   })
 })
+
+// 出站文案归一（2026-12-02 挂账清偿）：action 是固定词表，客户端按 locale 本地化；
+// reason 是自由事实串保留服务端原文作次要详情（前缀微标签 reasonHint）；
+// 会话 title 等用户数据保持原样是有意口径，不翻译。
+describe('FrictionPanel 出站文案归一（action 词表本地化）', () => {
+  /** 跑一次分析并渲染产物区，返回 wrapper。 */
+  const runWithOutputs = async (outputs: FrictionAnalysisRecordDto['outputs']) => {
+    vi.mocked(frictionApi.analyze).mockResolvedValue({ ...analysisResult, outputs } as never)
+    const wrapper = mountPanel()
+    await flushPromises()
+    await wrapper.find('[data-testid="eval-friction-session-s1"]').setValue(true)
+    await wrapper.find('[data-testid="eval-friction-consent"]').setValue(true)
+    await wrapper.find('[data-testid="eval-friction-run"]').trigger('click')
+    await flushPromises()
+    return wrapper
+  }
+  const actionText = (wrapper: ReturnType<typeof mount>, key: string) =>
+    wrapper.find(`[data-testid="eval-friction-output-${key}"] .eval-friction__output-action`).text()
+
+  it('zh locale：action=fresh 显示「新增写入」；en locale 显示英文案', async () => {
+    const zh = await runWithOutputs(analysisResult.outputs)
+    expect(actionText(zh, 'kb-1')).toBe('新增写入')
+    expect(actionText(zh, 'fp-7')).toBe('已生成改进提案')
+    zh.unmount()
+
+    i18nState.locale = 'en'
+    const en = await runWithOutputs(analysisResult.outputs)
+    expect(actionText(en, 'kb-1')).toBe('Newly written')
+    expect(actionText(en, 'fp-7')).toBe('Improvement proposal created')
+    en.unmount()
+    i18nState.locale = 'zh'
+  })
+
+  it('未知 action 值原样回显不炸（?? action 兜底）', async () => {
+    const wrapper = await runWithOutputs([
+      { kind: 'knowledge', action: 'weird_action', created: false, reasons: ['未知词表值'] },
+    ])
+    expect(actionText(wrapper, 'weird_action')).toBe('weird_action')
+    wrapper.unmount()
+  })
+
+  it('reason 前缀微标签（事实详情/服务端原文）两种 locale 都出现', async () => {
+    const zh = await runWithOutputs(analysisResult.outputs)
+    const zhReason = zh.find('[data-testid="eval-friction-output-kb-1"] .eval-friction__reason')
+    expect(zhReason.exists()).toBe(true)
+    expect(zhReason.text()).toContain('事实详情（服务端原文）')
+    expect(zhReason.text()).toContain('知识候选已写入（status: CANDIDATE）')
+    zh.unmount()
+
+    i18nState.locale = 'en'
+    const en = await runWithOutputs(analysisResult.outputs)
+    const enReason = en.find('[data-testid="eval-friction-output-kb-1"] .eval-friction__reason')
+    expect(enReason.exists()).toBe(true)
+    expect(enReason.text()).toContain('Fact detail (server-side)')
+    en.unmount()
+    i18nState.locale = 'zh'
+  })
+
+  it('en 与 zh 的 friction.actions 键集一致（词表成对守门）', () => {
+    expect(Object.keys(evalMessages.zh.eval.friction.actions).sort())
+      .toEqual(Object.keys(evalMessages.en.eval.friction.actions).sort())
+    // 词表覆盖服务端 action 全值域（service.ts 赋值点枚举：去重四档+评审三态+提案三态）
+    for (const key of ['fresh', 'duplicate', 'review', 'migrate', 'proposal', 'manual_target_required', 'new_skill_draft', 'review_rejected', 'review_unknown', 'draft']) {
+      expect(evalMessages.zh.eval.friction.actions[key]).toBeTruthy()
+      expect(evalMessages.en.eval.friction.actions[key]).toBeTruthy()
+    }
+  })
+})

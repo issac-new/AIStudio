@@ -23,6 +23,8 @@ export interface ImproveCopy {
   proposalsTitle: string
   proposalsSub: string
   emptyProposals: string
+  /** 提案深链定位提示（2026-12-02 挂账）：?proposal=<id> 命中后显示，{id}=提案 id */
+  targeted: string
   newProposal: string
   formTitle: string
   formHypothesis: string
@@ -367,6 +369,7 @@ export const improveMessages: Record<'zh' | 'en', ImproveCopy> = {
     proposalsTitle: '改进提案',
     proposalsSub: '一个提案 = 一个假设 + K 个候选；每个候选必须绑定真实评测运行，回归通过且批准有效才能晋级。',
     emptyProposals: '还没有提案。先选一个面，写清假设和候选内容。',
+    targeted: '已定位摩擦改进提案 {id}',
     newProposal: '新建提案',
     formTitle: '标题',
     formHypothesis: '改进假设（改什么、预期改善什么）',
@@ -709,6 +712,7 @@ export const improveMessages: Record<'zh' | 'en', ImproveCopy> = {
     proposalsTitle: 'Proposals',
     proposalsSub: 'A proposal is one hypothesis plus K candidates; each candidate must bind a real eval run, and promotion needs a clean regression and valid approval.',
     emptyProposals: 'No proposals yet. Pick a surface, state the hypothesis, add candidates.',
+    targeted: 'Targeted friction proposal {id}',
     newProposal: 'New proposal',
     formTitle: 'Title',
     formHypothesis: 'Hypothesis (what changes, what should improve)',

@@ -133,6 +133,14 @@ function outputKey(o: FrictionAnalysisOutputDto): string {
 function isProposal(o: FrictionAnalysisOutputDto): boolean {
   return o.action === 'proposal' && !!o.pathOrProposalId
 }
+
+// 出站文案归一（2026-12-02 挂账）：action 是固定词表，客户端按 locale 本地化；
+// 未知值原样回显不炸（?? action 兜底）。reason 是自由事实串，保留服务端原文作
+// 次要详情（前缀微标签=reasonHint）；会话 title 等用户数据保持原样是有意口径，不翻译。
+function actionLabel(action: string): string {
+  const table = L.value.friction.actions as Record<string, string>
+  return table[action] ?? action
+}
 </script>
 
 <template>
@@ -240,7 +248,7 @@ function isProposal(o: FrictionAnalysisOutputDto): boolean {
         <li v-for="(o, i) in result.outputs" :key="i" :data-testid="`eval-friction-output-${outputKey(o)}`">
           <div class="eval-friction__output-head">
             <span class="eval-friction__output-kind">{{ o.kind }}</span>
-            <span class="eval-friction__output-action">{{ o.action }}</span>
+            <span class="eval-friction__output-action">{{ actionLabel(o.action) }}</span>
             <span v-if="o.pathOrProposalId" class="eval-friction__output-id">{{ o.pathOrProposalId }}</span>
             <span v-if="isProposal(o)">
               ·
@@ -248,7 +256,10 @@ function isProposal(o: FrictionAnalysisOutputDto): boolean {
             </span>
           </div>
           <ul v-if="o.reasons.length > 0" class="eval-friction__output-reasons">
-            <li v-for="(r, ri) in o.reasons" :key="ri">{{ r }}</li>
+            <li v-for="(r, ri) in o.reasons" :key="ri" class="eval-friction__reason">
+              <span class="eval-friction__reason-hint">{{ L.friction.reasonHint }}</span>
+              {{ r }}
+            </li>
           </ul>
         </li>
       </ul>
@@ -275,4 +286,6 @@ function isProposal(o: FrictionAnalysisOutputDto): boolean {
 .eval-friction__output-action { color: var(--text-muted); font-size: 12px; }
 .eval-friction__output-id { font-size: 12px; }
 .eval-friction__output-reasons { list-style: disc; padding-left: 20px; margin: 6px 0 0; color: var(--text-muted); font-size: 12px; }
+/* reason 行=次要详情：微标签再弱一档，事实串本体保持可读 */
+.eval-friction__reason-hint { opacity: 0.72; margin-right: 6px; font-size: 11px; }
 </style>

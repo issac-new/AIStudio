@@ -250,8 +250,8 @@ Eval Studio 新增「会话摩擦」页签，操作顺序为：选择来源和�
 
 ## 未做与未验证
 
-- 浏览器点击级走查：实施轮曾因无浏览器工具挂账（以 dev 壳页 HTTP 200＋构建产物断言＋静态 i18n 核验替代），2026-12-02 补偿走查已完成、九项全部通过（隔离端口 18447/18449，读数见验收 #10/#12）。走查未覆盖面如实保留：首屏启动期控制台错误未采集（钩子无法早于首屏注入）、profile 源与负路径未走浏览器面（负路径由单测覆盖）；会话 title 与 outputs reason 属数据/服务端文案，不随前端 locale 切换，是否出站归一待产品裁决。
-- Task 8 审查遗留：FrictionPanel 改进实验深链的 `query.proposal` 参数（`{ name: 'ia2.stage6', query: { tab: 'improve', proposal: … } }`）在 `HarnessImprovePanel` 侧无对应消费逻辑，深链打开后 proposal 参数悬空——要么补消费要么去参，挂账待裁决。
+- 浏览器点击级走查：实施轮曾因无浏览器工具挂账（以 dev 壳页 HTTP 200＋构建产物断言＋静态 i18n 核验替代），2026-12-02 补偿走查已完成、九项全部通过（隔离端口 18447/18449，读数见验收 #10/#12）。走查未覆盖面如实保留：首屏启动期控制台错误未采集（钩子无法早于首屏注入）、profile 源与负路径未走浏览器面（负路径由单测覆盖）。出站文案口径已裁决并落地（2026-12-02 终审挂账收口）：outputs 的 action 是固定词表，客户端按 locale 本地化（eval i18n `friction.actions` 十键 zh/en 成对，未知值原样回显不炸）；reason 保留服务端原文作次要详情（行首微标签「事实详情（服务端原文）」）；会话 title 是用户数据，保持原样不翻译——均为有意口径。测试锚：`custom/client/eval/__tests__/friction-panel.test.ts`「出站文案归一」组（词表渲染/未知值兜底/微标签双 locale/键集成对守门；变异探针删 `?? action` 兜底即红）。
+- Task 8 审查遗留（2026-12-02 已清偿）：FrictionPanel 改进实验深链的 `query.proposal` 参数已由 `HarnessImprovePanel` 消费——面板直接读 `route.query.proposal`（string/string[] 兼容），提案列表就绪且 id 命中时自动定位：提案卡加 `hi__proposal--targeted` 高亮、滚动到该卡、显示定位提示（data-testid `hi-targeted-note`，「已定位摩擦改进提案 {id}」）；提案列表异步晚到时经 watch 在列表首次就绪后应用一次（applied 标记防重复，不用 router.replace 清参——stage6 query 为共享面，刷新后按残留参数重定位无害）；id 不在列表＝提案可能已被清理，静默不动作不报错。测试锚：`custom/client/ia2/__tests__/harness-improve-panel.test.ts`「提案深链定位（route.query.proposal）」组（命中/异步晚到/不存在静默/无参数不变/只应用一次五例；变异探针删 query 读取即红）。
 - 复发观察读数未落地：规格 §7 的「同 profile、同问题指纹复发数与每会话率」没有跨分析统计面（本批只有批内推进类同指纹判定，promotion.ts）；总账 M20 按语义档计数。
 - 尚未用真实评判模型分析任何真实会话；走查与测试全部走合成 stub；没有生成或修改真实知识、Agent、技能文件。
 - 没有改宿主，没有推送或创建 PR；Agent/技能提案只在测试中验证，未产生真实工作台提案文件。

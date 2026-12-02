@@ -276,6 +276,22 @@ export const evalMessages = {
         outputsTitle: '产物',
         reviewRejected: '独立复核未通过',
         improveLink: '改进实验',
+        // —— 出站文案归一（2026-12-02 挂账）：action 是固定词表，客户端本地化；未知值原样回显。
+        // reason 是自由事实串，保留服务端原文作次要详情（reasonHint 只作前缀微标签）；
+        // 会话 title 等用户数据保持原样是有意口径，不翻译。
+        reasonHint: '事实详情（服务端原文）',
+        actions: {
+          fresh: '新增写入',
+          duplicate: '已存在，跳过',
+          review: '疑似重复，转人工',
+          migrate: '已有更高权威落点，建议迁移',
+          proposal: '已生成改进提案',
+          manual_target_required: '需人工定位目标',
+          new_skill_draft: '新技能草案',
+          review_rejected: '独立评审拒绝',
+          review_unknown: '独立评审未判定',
+          draft: '仅草案（未自动写入）',
+        },
       },
       flywheel: {
         title: '数据飞轮（Bad Case → 三种资产 → 通过率门）',
@@ -794,6 +810,22 @@ export const evalMessages = {
         outputsTitle: 'Outputs',
         reviewRejected: 'Independent review rejected',
         improveLink: 'Improvement experiment',
+        // Outbound copy normalization (2026-12-02): action is a fixed vocabulary localized client-side;
+        // unknown values echo through. Reasons stay verbatim as secondary detail (reasonHint is a
+        // prefix micro-label). Session titles are user data and intentionally not translated.
+        reasonHint: 'Fact detail (server-side)',
+        actions: {
+          fresh: 'Newly written',
+          duplicate: 'Already exists, skipped',
+          review: 'Suspected duplicate, sent for human review',
+          migrate: 'Higher-authority entry exists, migration suggested',
+          proposal: 'Improvement proposal created',
+          manual_target_required: 'Manual target location required',
+          new_skill_draft: 'New skill draft',
+          review_rejected: 'Rejected by independent review',
+          review_unknown: 'Review inconclusive',
+          draft: 'Draft only (not auto-written)',
+        },
       },
       flywheel: {
         title: 'Data flywheel (Bad Case → 3 assets → pass-rate gate)',

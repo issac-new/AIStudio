@@ -99,6 +99,8 @@ const {
   curve,
   curvePath,
   latestProposalOfSurface,
+  targetedProposalId,
+  targetedNote,
   editClassLabel,
 } = useHarnessImprovePanel()
 </script>
@@ -246,8 +248,14 @@ const {
         </form>
 
         <p v-if="data.proposals.length === 0" class="hi__empty">{{ L.emptyProposals }}</p>
+        <!-- 提案深链定位（2026-12-02 挂账）：?proposal=<id> 命中后滚动定位到该卡并高亮 -->
+        <p v-if="targetedNote" class="hi__targeted" data-testid="hi-targeted-note">{{ targetedNote }}</p>
 
-        <article v-for="p in data.proposals" :key="p.id" class="hi__proposal" :data-testid="`hi-proposal-${p.id}`">
+        <article
+          v-for="p in data.proposals" :key="p.id" class="hi__proposal"
+          :class="{ 'hi__proposal--targeted': p.id === targetedProposalId }"
+          :data-testid="`hi-proposal-${p.id}`"
+        >
           <header class="hi__proposalHead">
             <strong>{{ p.title }}</strong>
             <span class="hi__chip" :class="`hi__chip--status-${p.status}`">{{ statusLabel(p.status) }}</span>
@@ -915,6 +923,9 @@ const {
 .hi__variantForm textarea { width: 100%; }
 .hi__empty { font-size: 12px; opacity: 0.65; margin: 0; }
 .hi__proposal { border: 1px solid var(--border-color); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 5px; }
+/* 深链定位卡：用主题色描边高亮，样式只用既有色变量（同 chip 纪律） */
+.hi__proposal--targeted { border-color: var(--accent); }
+.hi__targeted { margin: 0; font-size: 12px; color: var(--accent); }
 .hi__proposalHead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .hi__proposalHead strong { font-size: 13px; }
 .hi__hyp { margin: 0; font-size: 11.5px; opacity: 0.8; }
