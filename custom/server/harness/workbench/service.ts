@@ -32,7 +32,7 @@ import { ensureScheduleFile, readSchedulePolicy, validateSchedulePolicy, normali
 import { collectSurfaces, hermesHome, resolveManagedTarget, surfaceDef } from './surface-registry'
 import { experienceFreshness, memoryConsolidationPolicy, type ExperienceFreshness } from './experience-freshness'
 import type {
-  BehaviorContrast, Champion, DecisionCause, EditableSurface, EditClass, EvolutionReport, Experience, ExperienceStatus,
+  BehaviorContrast, CanonicalBinding, Champion, DecisionCause, EditableSurface, EditClass, EvolutionReport, Experience, ExperienceStatus,
   ConstraintCheck, GateBlocker, ParetoReport, Probe, ProbeMetrics, Proposal, ProposalStatus, PromotionGateReport,
   RegularizationDerived, SurfaceKey, Variant,
 } from './types'
@@ -181,6 +181,8 @@ export interface CreateProposalInput {
   experienceIds?: string[]
   variants: Array<{ label?: string; content?: string; files?: Array<{ path: string; content: string }>; deletions?: string[] }>
   profile?: string | null
+  /** 摩擦链正本绑定（2026-12-02）：原样透传保存到提案，不做校验改写；缺席=非摩擦提案。 */
+  canonicalBindings?: CanonicalBinding[]
   createdBy?: string
 }
 
@@ -323,6 +325,9 @@ export async function createProposal(input: CreateProposalInput): Promise<Propos
       composition: null,
       promotion: null,
       rollback: null,
+      ...(Array.isArray(input.canonicalBindings) && input.canonicalBindings.length > 0
+        ? { canonicalBindings: input.canonicalBindings }
+        : {}),
       createdBy: input.createdBy || 'operator',
       createdAt: now,
       updatedAt: now,

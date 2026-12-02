@@ -144,6 +144,35 @@ export interface KnowledgeWriteResult {
   duplicate: boolean
 }
 
+// Task 6（追加式 Agent/技能提案）产出类型：正本绑定、结构化补丁与提案结果。
+// 下游 Task 7 只消费这些名字，不得另立重复定义。补丁是纯数据（人工审查输入），本链不写盘。
+export interface CanonicalBinding {
+  runtimePath: string
+  canonicalPath: string
+  patchRef: string
+  baseDigest: string | null
+}
+
+export interface CanonicalPatch {
+  version: 1
+  operation: 'append'
+  canonicalPath: string
+  marker: string
+  block: string
+  baseDigest: string | null
+}
+
+export interface FrictionProposalResult {
+  proposalId: string | null
+  output: 'proposal' | 'manual_target_required' | 'new_skill_draft'
+  variantContent: string | null
+  patch: CanonicalPatch | null
+  bindings: CanonicalBinding[]
+  reasons: string[]
+  /** 新技能草案全文（SKILL.md 完整文本）；仅 output='new_skill_draft' 时产出。 */
+  skillDraft?: string
+}
+
 // 生成结果不保留原文响应：raw 恒为 undefined（JSON.stringify 丢弃，占位锁定契约）。
 export interface GenerationResult {
   assessments: TurnAssessment[]
