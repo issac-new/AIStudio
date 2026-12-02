@@ -160,7 +160,8 @@ export function deriveLiveState(input: LiveStateInput): LiveSessionRow['state'] 
 - `custom/client/ia2/__tests__/governance-view.test.ts` 9 例全过（RuntimeSection 挂载新子组件）。
 - `npm run typecheck:harness` → 0 错误。
 - 真实六源冒烟（ts-node 临时脚本）：zcode CLI 库可读、hermes 库在本工作树缺席、看板库不可读、obs 与进程源可用；行状态出现 working / waiting / needs-attention；`blockedCards` 为 null（看板不可读），未填 0；zcode 成本为 null。
-- 全量 `npx vitest run` → 1294 个文件通过、6 个跳过；10724 例通过、11 例跳过；退出码 0。
+- 全量 `npx vitest run` → 1299 个文件通过、6 个跳过；10743 例通过、11 例跳过；退出码 0（含批三）。
+- 变异探针：derive 把 needs-attention 移到 working 之后、blocked 读失败填 0、zcode 成本填 0，三条均按预期变红后恢复。
 - 合并前 `npm run regress -- --scope merge` 未复跑；批一实测的三项存量/环境红（sim-gates 超时、dependency-audit 新增高危、catalog-check 4.1.2 无快照）与本批无关，本批新增面已由全量 vitest 覆盖。
 
 1. 单测：

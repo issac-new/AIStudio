@@ -59,7 +59,23 @@ describe('collectSessionEffects', () => {
     expect(r.available).toBe(false)
     expect(r.sources.find(s => s.id === 'git')?.available).toBe(false)
     expect(r.sources.find(s => s.id === 'process')?.available).toBe(false)
+    expect(r.sources.find(s => s.id === 'network')?.available).toBe(false)
+    expect(r.sources.find(s => s.id === 'files')?.available).toBe(false)
     expect(r.git.changes).toEqual([])
+  })
+
+  it('ps 有匹配但 lsof 全失败 → network/files 源 false', async () => {
+    const exec = vi.fn(async (cmd: string) => {
+      if (cmd === 'git') return { stdout: '' }
+      if (cmd === 'ps') return { stdout: '  1 0 0.1 0.2 node /lab/ws/x\n' }
+      throw new Error('lsof missing')
+    })
+    const r = await collectSessionEffects(
+      { sessionId: 's1', workspace: '/lab/ws' },
+      { exec: exec as never },
+    )
+    expect(r.sources.find(s => s.id === 'network')?.available).toBe(false)
+    expect(r.sources.find(s => s.id === 'files')?.available).toBe(false)
   })
 
   it('workspace 为空 → 全源 false、notes 提示，不猜', async () => {

@@ -281,6 +281,7 @@ IDE 主壳负责任务/会话/工作区，`/ide` 与 `/ide/*` 只是兼容重定
 分组只是过滤，不新增能力。默认显示编码组；工作模式会隐藏终端和审查，当前签被隐藏时回默认签。`custom/client/ide/views/IdeSidePane.vue:130-163`。
 
 CUA 浮窗在截图证据之上增加「现场/接管」：按需 1 fps 抓帧、最近动作坐标、人工接管/交还；接管期间 Agent 键鼠动作由 broker 拒绝并留审计。实现 `custom/client/ide/components/IdeCuaScene.vue`；不新增侧栏页签。
+CUA 浮窗另有「效果摘要」折叠段：按需拉取 git 改动、匹配进程、端点与四类风险线索；只读采样，不引 eBPF。实现 `custom/client/ide/components/SessionEffectsSection.vue`。
 
 ---
 

@@ -1,6 +1,6 @@
 # 会话效果摘要（批三，2026-12-02）
 
-> 状态：设计已批准（承接批一规格「六、三批路线图」的批三；用户 2026-12-02「继续完成所有」），待实施。
+> 状态：已实施（2026-12-02；代码、目标测试与全量 vitest 完成）。
 > 来源：批一吸收轮 L029（《OC AgentSpace 正式发布！》）的路线图；本批无新材料，不单独入账。
 > 吸收总账：不适用（L029 的批三，无新材料；轮次行与裁决在批一规格）
 > 上游规格：`docs/superpowers/specs/2026-12-02-agent-scene-takeover.md` 6.3 节
@@ -119,6 +119,16 @@ export function deriveClues(input: { workspace: string; processes: ProcessRow[];
 
 ## 验证
 
+实测（2026-12-02）：
+
+- `custom/server/sessioneffects` 4 个文件、12 例全过（parse 4、clues 3、collect 3、controller 2）。
+- `custom/client/ide/__tests__/session-effects-section.test.ts` 3 例全过。
+- `npm run typecheck:harness` → 0 错误。
+- 真实冒烟（ts-node 临时脚本，workspace=本工作树）：git 可用、分支 `feat/agent-scene-takeover`、502 条改动（vendor 注入脏态）；process 2 个；打开文件 5 个；network 源 false（lsof 对该进程无网络套接字/失败）；线索空；未造假 0。
+- 全量 `npx vitest run` → 1299 个文件通过、6 个跳过；10743 例通过、11 例跳过；退出码 0。
+- 变异探针：去掉 outside-write 的 workspace 前缀判断、把临时面当线索、lsof 全失败仍标 network available，三条均按预期变红后恢复。
+- 合并前回归未复跑；批一实测的三项存量/环境红与本批无关。
+
 1. 单测：parse 四类行、clues 四类规则与边界（workspace 前缀、临时面、敏感前缀、截断）、collect 注入 exec 的降级、controller 形状。
 2. 组件：折叠/展开拉取、源 chips、线索颜色、空 workspace/无源空态。
 3. 现有回归：`architecture-ratchet`（新代码走 `ok/fail`，不新增字面量）、`raw-hex-budget`（只用 token）。
@@ -127,7 +137,7 @@ export function deriveClues(input: { workspace: string; processes: ProcessRow[];
 
 ## 设计文档影响
 
-DESIGN_SYNC: none —— 本提交只写规格。实施批改为 `touched`，同批修订：
+DESIGN_SYNC: touched —— 本批已在同一变更集修订：
 
 - `docs/DESIGN.md` 2.4「IDE 工作区」补「效果摘要只读采样口径」；4.9 补「不引 eBPF、线索只披露不阻断」。
 - `docs/manuals/aistudio-feature-inventory.md` IDE 章节补一句效果摘要入口。
