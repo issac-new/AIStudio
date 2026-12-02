@@ -52,8 +52,14 @@ import { readdirSync } from 'fs'
 import { join } from 'path'
 import { atomicWriteJson } from '../lib/fs-store'
 import { bodyOf, created, fail, ok } from '../lib/http'
+import { hermesHome } from '../lib/paths'
+import { loadBoardOwnership } from '../a2a/board-ownership'
+import type { BoardOwnershipEntry } from '../a2a/board-ownership'
+import { allBoardDbsOf } from '../services/hermes/kanban-layout'
 import { activePersonIds, listPeople } from '../agentidentity/people'
-import { getIdentity, rosterStatus } from '../agentidentity/agent-identity'
+import { getIdentity, listIdentities, rosterStatus } from '../agentidentity/agent-identity'
+import type { AgentIdentity } from '../agentidentity/agent-identity'
+import { stageOf } from '../agentidentity/lifecycle'
 import { al5Configured } from '../agentidentity/roster-gaps'
 import { assessUnitDispatchGate, DISPATCH_GATE_MODE_ENV } from '../agentidentity/dispatch-gate'
 import { appendContributionReview, listContributionReviews } from '../agentidentity/judgments'
@@ -83,9 +89,29 @@ import {
   bindOutcomeFamily,
   rootTaskSummary,
   snapshotPeopleRows,
+  tasksByOutcome,
   tasksTerminalOf,
   verifyRootTask,
 } from './kanban-resolution'
+import {
+  projectServiceLinks,
+  validateServiceLinkInput,
+} from './service-link'
+import type {
+  ServiceLinkCreatedPayload,
+  ServiceLinkEventType,
+  ServiceLinkKind,
+  ServiceLinkProjectionContext,
+} from './service-link'
+import {
+  resolveExecutorUnit,
+  resolveRequesterDomain,
+  serviceLinkContext,
+} from './service-link-resolution'
+import type {
+  ExecutorUnitResolution,
+  RequesterDomainFacts,
+} from './service-link-resolution'
 import { suggestVerdict, validateSettlementInput, latestCurrentMeasurement } from './settlement'
 import { validateTeam } from './team-validate'
 import { OUTCOME_STATUSES } from './types'
@@ -97,6 +123,42 @@ import type {
   OutcomeTeamMember,
   OutcomeTeamStatus,
 } from './types'
+
+// ---------- 服务链接注入面（FDE 批二 Task 3） ----------
+
+/** 三处读源可用性（候选/列表共用）：false=源缺席或不可读，调用方如实展示缺口，
+ *  不得把空集当「零数据」或反过来编造候选。 */
+export interface ServiceLinkSources {
+  registry: boolean
+  identity: boolean
+  board: boolean
+}
+
+/** 候选执行单元：unitType 只报身份册声明值（缺省 null）；解析侧对缺省值按 post
+ *  保守处理，候选面不替卡主补声明。 */
+export interface ServiceLinkCandidateUnit {
+  unitId: string
+  name: string
+  unitType: 'assistant' | 'post' | null
+  stage: string
+}
+
+/** 候选端点载荷：域/单元来自注册表与身份册，任务来自本 outcome 关联看板任务。 */
+export interface ServiceLinkCandidates {
+  domains: Array<{ domain: string; board: string }>
+  unitsByDomain: Record<string, ServiceLinkCandidateUnit[]>
+  tasks: Array<{ id: string; status: string }>
+  sources: ServiceLinkSources
+}
+
+/** 服务链接解析/投影注入面：生产缺省 import service-link-resolution 真实现；
+ *  测试可注入最小 deps（candidates 可选，缺省走真实候选投影）。 */
+export interface ServiceLinkDeps {
+  resolveRequesterDomain: (rootTaskId: string) => RequesterDomainFacts | null
+  resolveExecutorUnit: (domain: string, unitId: string) => ExecutorUnitResolution
+  serviceLinkContext: () => ServiceLinkProjectionContext
+  candidates?: () => ServiceLinkCandidates
+}
 
 /** 控制器注入面：observing 迁移的 allTasksTerminal 守卫由 Task 10 的 tasksByOutcome
  *  提供，批一以注入接口承接（缺省 fail-closed 返回 false）；taskSummaryOf 供快照
@@ -113,6 +175,9 @@ export interface OutcomeControllerOptions {
   /** 场景准入只读投影注入面（批一 Task 4）：缺省走 collectOutcomeAdmission
    *  （唯一 IO 入口，源失败不抛）；测试可注入确定性投影。 */
   admissionOf?: (contract: OutcomeContract) => OutcomeAdmissionView | null
+  /** 服务链接解析/投影注入面（FDE 批二 Task 3）：缺省走 service-link-resolution
+   *  真实现；测试注入可避免依赖真实注册表/身份册/看板。 */
+  serviceLinkDeps?: ServiceLinkDeps
 }
 
 /** 服务端身份（pending-controller actorOf 先例）：登录名即 person id 命名空间。 */
@@ -174,6 +239,88 @@ type OutcomeReadScope = 'full' | 'metadata'
  *  owner/verifier 得 'full'；其他登录用户（含未登录降级 anonymous）得 'metadata'。 */
 const readScopeOf = (contract: OutcomeContract, actor: string): OutcomeReadScope =>
   authz(contract, actor, 'owner-or-verifier') ? 'full' : 'metadata'
+
+// ---------- 服务链接候选与读源可用性（FDE 批二 Task 3） ----------
+
+/** 本域四类服务事件：列表端点只取这四型投影，其他事件不进链接视图。 */
+const SERVICE_LINK_EVENT_TYPES: readonly ServiceLinkEventType[] = [
+  'service_link_created',
+  'service_link_delivery_reviewed',
+  'service_link_business_accepted',
+  'service_link_cancelled',
+]
+const SERVICE_LINK_EVENT_TYPE_SET = new Set<string>(SERVICE_LINK_EVENT_TYPES)
+
+/** 读源可用性三面：注册表/身份册/看板库。各自独立探测，任一面失败只影响本面。 */
+function serviceLinkSources(): ServiceLinkSources {
+  let registry = false
+  try {
+    registry = loadBoardOwnership().available
+  } catch {
+    registry = false
+  }
+  let identity = true
+  try {
+    listIdentities()
+  } catch {
+    identity = false
+  }
+  let board = false
+  try {
+    board = allBoardDbsOf(hermesHome(), { skipUnderscored: true }).length > 0
+  } catch {
+    board = false
+  }
+  return { registry, identity, board }
+}
+
+/** 身份册声明值（assistant/post）；缺省/未知一律 null——候选面如实报缺口，不替卡主补声明。 */
+function declaredUnitTypeOf(identity: AgentIdentity): 'assistant' | 'post' | null {
+  const raw = identity.responsibilityCard?.unitType
+  return raw === 'assistant' || raw === 'post' ? raw : null
+}
+
+/** 候选投影（生产缺省）：注册表域 → profiles 关联身份册单元；任务取本 outcome 关联任务。
+ *  全部 fail-soft：单源失败返回空集并在 sources 标记 false，不猜数不 500。 */
+function buildServiceLinkCandidates(outcomeId: string): ServiceLinkCandidates {
+  const sources = serviceLinkSources()
+  let entries: BoardOwnershipEntry[] = []
+  if (sources.registry) {
+    try {
+      const report = loadBoardOwnership()
+      if (report.available) entries = report.entries
+    } catch {
+      entries = []
+    }
+  }
+  let identities: AgentIdentity[] = []
+  if (sources.identity) {
+    try {
+      identities = listIdentities()
+    } catch {
+      identities = []
+    }
+  }
+  const domains = entries.map((e) => ({ domain: e.domain, board: e.board }))
+  const unitsByDomain: Record<string, ServiceLinkCandidateUnit[]> = {}
+  for (const entry of entries) {
+    unitsByDomain[entry.domain] = identities
+      .filter((i) => entry.profiles.includes(i.name) || entry.profiles.includes(i.id))
+      .map((i) => ({
+        unitId: i.id,
+        name: i.name,
+        unitType: declaredUnitTypeOf(i),
+        stage: stageOf(i),
+      }))
+  }
+  let tasks: Array<{ id: string; status: string }> = []
+  try {
+    tasks = tasksByOutcome(outcomeId).map((t) => ({ id: t.id, status: t.status }))
+  } catch {
+    tasks = []
+  }
+  return { domains, unitsByDomain, tasks, sources }
+}
 
 // ---------- 场景准入投影挂接（批一 Task 4，spec 2026-12-02 §2.1） ----------
 
@@ -329,6 +476,15 @@ export function reopenOutcome(outcomeId: string, actor: string): ReopenOutcomeRe
 
 export function createOutcomeRoutes(opts: OutcomeControllerOptions = {}): Router {
   const router = new Router({ prefix: '/api/hermes/outcomes' })
+
+  // 服务链接解析/投影依赖（FDE 批二 Task 3）：缺省走 service-link-resolution 真实现，
+  // 测试可注入最小 deps；candidates 缺省走 buildServiceLinkCandidates 生产投影。
+  const linkDeps: ServiceLinkDeps = {
+    resolveRequesterDomain: opts.serviceLinkDeps?.resolveRequesterDomain ?? resolveRequesterDomain,
+    resolveExecutorUnit: opts.serviceLinkDeps?.resolveExecutorUnit ?? resolveExecutorUnit,
+    serviceLinkContext: opts.serviceLinkDeps?.serviceLinkContext ?? serviceLinkContext,
+    candidates: opts.serviceLinkDeps?.candidates,
+  }
 
   // 功能门（每请求动态读 env，测试与运行时切换即时生效）
   router.use(async (ctx, next) => {
@@ -1316,6 +1472,191 @@ export function createOutcomeRoutes(opts: OutcomeControllerOptions = {}): Router
       })),
       readScope: scope,
     })
+  })
+
+  // ---------- FDE 批二 Task 3：跨团队服务链接（创建/列表/候选，spec 2026-12-02） ----------
+
+  // GET /:id/service-links/candidates：创建表单只读候选。authz owner-or-verifier；
+  // 注册表/身份册/看板任一面不可用都返回 200 + 空集 + sources 缺口（fail-soft，不 500、
+  // 不编造候选）。unitsByDomain 只认 profiles 围栏内的身份（与解析侧同一围栏口径）。
+  router.get('/:id/service-links/candidates', async (ctx) => {
+    const id = String(ctx.params.id ?? '')
+    const contract = getContract(id)
+    if (!contract) {
+      fail(ctx, 404, '合同不存在', { code: 'not_found' })
+      return
+    }
+    if (!authz(contract, actorOf(ctx), 'owner-or-verifier')) {
+      fail(ctx, 403, '仅 owner 或验证责任人可读服务链接候选', { code: 'forbidden' })
+      return
+    }
+    const candidates = linkDeps.candidates ? linkDeps.candidates() : buildServiceLinkCandidates(id)
+    ok(ctx, { ...candidates })
+  })
+
+  // POST /:id/service-links：创建服务链接（owner only）。服务端解析序（用户裁决）：
+  // 任务归属本 outcome → 发起域（根任务看板→注册表；请求体 requesterDomain 一律忽略）
+  // → 执行单元（域围栏/责任卡/在岗）→ validateServiceLinkInput。linkId 由客户端作幂等键
+  // （缺省生成）；同 linkId 已落 created 事件则 200 replayed 不重复落账；写事件失败 500
+  // 不返回成功。事件只承载事实，不建第二状态机、不改任务状态。
+  router.post('/:id/service-links', async (ctx) => {
+    const id = String(ctx.params.id ?? '')
+    const contract = getContract(id)
+    if (!contract) {
+      fail(ctx, 404, '合同不存在', { code: 'not_found' })
+      return
+    }
+    const actor = actorOf(ctx)
+    if (!authz(contract, actor, 'owner')) {
+      fail(ctx, 403, '仅结果责任人（ownerPersonId）可创建服务链接', { code: 'forbidden' })
+      return
+    }
+    const body = bodyOf(ctx)
+    // 幂等键是客户端语义的一部分：传入即须为非空字符串，畸形显式 422（不静默换键）
+    if (body.linkId !== undefined && (typeof body.linkId !== 'string' || !body.linkId.trim())) {
+      fail(ctx, 422, '服务链接入参非法', {
+        code: 'invalid_input',
+        problems: ['linkId 须为非空字符串'],
+      })
+      return
+    }
+    const taskId = typeof body.taskId === 'string' ? body.taskId.trim() : ''
+    // 1) 任务必须属于本 outcome（任务真值属原看板，链接只挂本结果关联任务）
+    let outcomeTaskIds: Set<string>
+    try {
+      outcomeTaskIds = new Set(tasksByOutcome(contract.outcomeId).map((t) => t.id))
+    } catch {
+      outcomeTaskIds = new Set()
+    }
+    if (!taskId || !outcomeTaskIds.has(taskId)) {
+      fail(ctx, 422, '任务不属于本结果', {
+        code: 'task_not_in_outcome',
+        problems: [`taskId ${taskId || '(空)'} 不在结果 ${contract.outcomeId} 的任务集内`],
+      })
+      return
+    }
+    // 2) 发起域：根任务所属看板 → 注册表领域；解析不出即 409（不拿请求体伪造值兜底）
+    const requester = linkDeps.resolveRequesterDomain(contract.rootTaskId)
+    if (!requester) {
+      fail(ctx, 409, '发起域不可解析（根任务不在已登记看板内）', {
+        code: 'requester_domain_unresolved',
+        problems: [`根任务 ${contract.rootTaskId} 无法映射到注册表领域`],
+      })
+      return
+    }
+    // 3) 执行单元：域围栏 + 责任卡 + 在岗校验；失败码原样回传（统一 422，problem 带原因）
+    const executorDomain = typeof body.executorDomain === 'string' ? body.executorDomain.trim() : ''
+    const executorUnitId = typeof body.executorUnitId === 'string' ? body.executorUnitId.trim() : ''
+    const resolution = linkDeps.resolveExecutorUnit(executorDomain, executorUnitId)
+    if (!resolution.ok) {
+      fail(ctx, 422, `执行单元解析失败（${resolution.code}）`, {
+        code: resolution.code,
+        problems: [resolution.problem],
+      })
+      return
+    }
+    // 4) 输入校验：发起域/单元类型取服务端解析事实，客户端不可冒填
+    const input = {
+      taskId,
+      executorDomain,
+      executorUnitId,
+      kind: body.kind,
+      acceptanceStatements: body.acceptanceStatements,
+      responseDueAt: body.responseDueAt === undefined ? null : body.responseDueAt,
+    }
+    const validation = validateServiceLinkInput(input, {
+      requesterDomain: requester.requesterDomain,
+      executorUnitType: resolution.unit.unitType,
+    })
+    if (validation.problems.length) {
+      fail(ctx, 422, '服务链接入参非法', { code: 'invalid_input', problems: validation.problems })
+      return
+    }
+    const linkId = typeof body.linkId === 'string' && body.linkId.trim()
+      ? body.linkId.trim()
+      : `lnk-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+    // 5) 幂等：同 linkId 的 created 事件已在账 → 200 replayed，不重复追加。
+    // 事件账不可读（坏档/权限）时无法安全计算链哈希落账：fail-closed 500，不盲写。
+    let events: ReturnType<typeof listEvents>
+    try {
+      events = listEvents(id)
+    } catch {
+      fail(ctx, 500, '服务链接事件账不可读（无法安全落账）', { code: 'write_failed' })
+      return
+    }
+    const existing = events.find(
+      (e) =>
+        e.type === 'service_link_created' &&
+        (e.payload as { linkId?: unknown }).linkId === linkId,
+    )
+    if (existing) {
+      const replay = projectServiceLinks(events, linkDeps.serviceLinkContext(), Date.now()).find(
+        (l) => l.linkId === linkId,
+      )
+      if (!replay) {
+        fail(ctx, 500, '服务链接重放投影失败（事件在账但无法投影）', { code: 'write_failed' })
+        return
+      }
+      ok(ctx, { link: replay, replayed: true })
+      return
+    }
+    const payload: ServiceLinkCreatedPayload = {
+      linkId,
+      taskId,
+      requesterDomain: requester.requesterDomain,
+      executorDomain,
+      executorUnitId: resolution.unit.unitId, // 落身份主键（客户端按名称引用也规范化）
+      executorUnitType: resolution.unit.unitType,
+      kind: input.kind as ServiceLinkKind,
+      acceptanceStatements: (input.acceptanceStatements as unknown[]).filter(nonEmpty),
+      responseDueAt: input.responseDueAt as number | null,
+    }
+    const appended = appendEvent(
+      id,
+      'service_link_created',
+      payload as unknown as Record<string, unknown>,
+      actor,
+      contract.version,
+    )
+    if (!appended.ok) {
+      fail(ctx, 500, '服务链接事件写入失败', { code: 'write_failed' })
+      return
+    }
+    let link: ReturnType<typeof projectServiceLinks>[number] | undefined
+    try {
+      link = projectServiceLinks(listEvents(id), linkDeps.serviceLinkContext(), Date.now()).find(
+        (l) => l.linkId === linkId,
+      )
+    } catch {
+      fail(ctx, 500, '服务链接事件已入账但投影读取失败（读侧可重试）', { code: 'write_failed' })
+      return
+    }
+    if (!link) {
+      fail(ctx, 500, '服务链接投影失败（事件已入账，读侧可重试）', { code: 'write_failed' })
+      return
+    }
+    created(ctx, { link })
+  })
+
+  // GET /:id/service-links：服务链接列表（与详情同读权限：任意登录用户可读；未登录 401）。
+  // 四类服务事件投影后按 linkId 排序；stale/overdue 每次现算（runId 与墙钟即时反映）。
+  // sources 报注册表/身份册/看板三面可用性，缺源可见但不阻断链接事实读取。
+  router.get('/:id/service-links', async (ctx) => {
+    const id = String(ctx.params.id ?? '')
+    const contract = getContract(id)
+    if (!contract) {
+      fail(ctx, 404, '合同不存在', { code: 'not_found' })
+      return
+    }
+    const user = ctx.state?.user as { username?: unknown } | undefined
+    if (!user || typeof user.username !== 'string' || !user.username.trim()) {
+      fail(ctx, 401, '服务链接列表需要登录用户（服务端身份）', { code: 'authenticated_actor_required' })
+      return
+    }
+    const events = listEvents(id).filter((e) => SERVICE_LINK_EVENT_TYPE_SET.has(e.type))
+    const links = projectServiceLinks(events, linkDeps.serviceLinkContext(), Date.now())
+    links.sort((a, b) => (a.linkId < b.linkId ? -1 : a.linkId > b.linkId ? 1 : 0))
+    ok(ctx, { links, sources: serviceLinkSources() })
   })
 
   return router
