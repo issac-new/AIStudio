@@ -172,13 +172,17 @@ describe('projectOutcomeAdmission 纯投影', () => {
 
   it('多源不可用 → problems 逐条收集，不合并成一句「不可用」', () => {
     const view = projectOutcomeAdmission(contract, {
-      architecture: { available: false, problem: '架构文件不存在' },
-      admissions: { available: false, problem: '准入账缺 records 数组' },
+      architecture: { available: false, problem: 'BPA 架构文件不存在' },
+      admissions: { available: false, problem: '准入签署账解析失败（内容不是合法 JSON 或缺少 records 数组）' },
       activePeople: null,
     })
     expect(view).toMatchObject({
       available: false, current: null, signatureState: 'unknown',
-      problems: ['架构文件不存在', '准入账缺 records 数组', '在岗自然人名单不可读'],
+      problems: [
+        'BPA 架构文件不存在',
+        '准入签署账解析失败（内容不是合法 JSON 或缺少 records 数组）',
+        '在岗自然人名单不可读',
+      ],
     })
   })
 })
@@ -242,19 +246,21 @@ describe('collectOutcomeAdmission IO 适配', () => {
     writePeople([person()])
     expect(collectOutcomeAdmission(contract)).toMatchObject({
       available: false, current: null, signatureState: 'unknown',
-      problems: ['架构文件不存在'],
+      problems: ['BPA 架构文件不存在'],
     })
   })
 
-  it('准入账坏档 → available:false，保留解析错误', () => {
+  it('准入账坏档 → available:false，问题码固定，不透传解析原文', () => {
     writeJson(archFile(), { config: BPA_DEFAULT_CONFIG, nodes: [node], updatedAt: 200 })
-    writeFileSync(admissionFile(), '{', 'utf8')
+    writeFileSync(admissionFile(), '{ "records": [ "SECRET-SIGNATURE-REASON"', 'utf8')
     writePeople([person()])
     const view = collectOutcomeAdmission(contract)
     expect(view).toMatchObject({ available: false, signatureState: 'unknown' })
     expect(view?.latestSignature).toBeNull()
-    expect(view?.problems).toHaveLength(1)
-    expect(view?.problems[0]).toContain('JSON')
+    expect(view?.problems).toEqual(['准入签署账解析失败（内容不是合法 JSON 或缺少 records 数组）'])
+    expect(view?.problems.join()).not.toContain('SECRET-SIGNATURE-REASON')
+    expect(view?.problems.join()).not.toContain('JSON.parse')
+    expect(view?.problems.join()).not.toContain('Unexpected')
   })
 
   it('停用的自然人不在在岗名单里 → 主责无法核实，投影 blocked/stale', () => {

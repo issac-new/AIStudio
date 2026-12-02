@@ -160,7 +160,7 @@ describe('GET /api/bpa/admission（读取面）', () => {
       expect(get.body.architectureAvailable).toBe(true)
       expect(get.body.storeAvailable).toBe(false)
       expect(typeof get.body.storeProblem).toBe('string')
-      expect((get.body.storeProblem as string).length).toBeGreaterThan(0)
+      expect(get.body.storeProblem).toBe('准入签署账解析失败（内容不是合法 JSON 或缺少 records 数组）')
       expect(get.body.architectureProblem).toBeUndefined()
       const nodes = get.body.nodes as Array<Record<string, unknown>>
       expect(nodes).toHaveLength(3)
@@ -186,7 +186,7 @@ describe('GET /api/bpa/admission（读取面）', () => {
       expect(status).toBe(200)
       expect(body.architectureAvailable).toBe(false)
       expect(typeof body.architectureProblem).toBe('string')
-      expect((body.architectureProblem as string).length).toBeGreaterThan(0)
+      expect(body.architectureProblem).toBe('BPA 架构文件解析失败（不是合法 JSON 或 nodes 不是数组）')
       expect(body.storeAvailable).toBe(true)
       expect(body.storeProblem).toBeUndefined()
       expect(body.nodes).toEqual([])

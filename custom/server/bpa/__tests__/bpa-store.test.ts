@@ -41,18 +41,22 @@ describe('bpa-store', () => {
     expect(readArchitecture().nodes).toEqual([])
   })
 
-  it('读取可用性：缺文件/坏 JSON/非法 nodes 返回 available:false，旧 readArchitecture 仍按空架构兼容', () => {
-    expect(readArchitectureDetail()).toMatchObject({ available: false })
+  it('读取可用性：缺文件/坏 JSON/非法 nodes 返回 available:false 与稳定问题码，旧 readArchitecture 仍按空架构兼容', () => {
+    expect(readArchitectureDetail()).toEqual({ available: false, problem: 'BPA 架构文件不存在' })
     expect(readArchitecture().nodes).toEqual([])
 
     writeFileSync(archFile(), '{broken json', 'utf8')
-    const broken = readArchitectureDetail()
-    expect(broken).toMatchObject({ available: false })
-    if (!broken.available) expect(broken.problem.length).toBeGreaterThan(0)
+    expect(readArchitectureDetail()).toEqual({
+      available: false,
+      problem: 'BPA 架构文件解析失败（不是合法 JSON 或 nodes 不是数组）',
+    })
     expect(readArchitecture().nodes).toEqual([])
 
     writeFileSync(archFile(), JSON.stringify({ nodes: 'not-an-array' }), 'utf8')
-    expect(readArchitectureDetail()).toMatchObject({ available: false })
+    expect(readArchitectureDetail()).toEqual({
+      available: false,
+      problem: 'BPA 架构文件解析失败（不是合法 JSON 或 nodes 不是数组）',
+    })
     expect(readArchitecture().nodes).toEqual([])
   })
 

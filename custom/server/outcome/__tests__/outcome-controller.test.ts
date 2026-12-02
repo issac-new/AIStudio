@@ -468,6 +468,61 @@ describe('Outcome REST 控制器（/api/hermes/outcomes）', () => {
       })
       expect((created.body.admission as { problems: string[] }).problems).toEqual(['准入投影不可用'])
     })
+
+    it('metadata 准入问题码不含坏档原文；全量视角返回同一稳定问题码', async () => {
+      const bpaDir = mkdtempSync(join(tmpdir(), 'outcome-admission-corrupt-'))
+      const secret = 'SECRET-SIGNATURE-REASON-7f3a'
+      process.env.BPA_STORE = join(bpaDir, 'arch.json')
+      process.env.BPA_ADMISSION_STORE = join(bpaDir, 'admission.json')
+      writeFileSync(process.env.BPA_STORE, JSON.stringify({
+        config: {
+          framework: 'OES+PCF6', mapSections: ['OPERATING'], maxDepth: 6, forbidSkippingLevel: true,
+          requireEndToEnd: false, requireL3Owner: true, requireL3Kpi: true, reviewCycleDays: 180,
+        },
+        nodes: [{
+          id: processRef.processId, name: '工单处理', level: 3, parentId: 'L2-01', owner: 'owner-1',
+          kpis: [{ name: '一次通过率', target: '≥90%' }], dataCompliance: 'cleared',
+          majorImpact: false, updatedAt: 200,
+        }],
+        updatedAt: 200,
+      }), 'utf8')
+      // 坏档原文里埋一段可识别秘密：错误信息可能引用文件片段，响应不得回显
+      writeFileSync(process.env.BPA_ADMISSION_STORE, `{ "records": [ "${secret}"`, 'utf8')
+      // 真实投影实例（不注入 admissionOf）：验证默认 collectOutcomeAdmission 的脱敏
+      const realController = await import('../outcome-controller')
+      const realApp = new Koa()
+      realApp.use(async (ctx, next) => {
+        if (currentUser) (ctx.state as { user?: PlatformPrincipal }).user = currentUser
+        await next()
+      })
+      realApp.use(realController.createOutcomeRoutes({}).routes())
+      const realServer = createServer(realApp.callback())
+      await new Promise<void>((r) => realServer.listen(0, '127.0.0.1', r))
+      const realBase = `http://127.0.0.1:${(realServer.address() as AddressInfo).port}`
+      try {
+        const id = await seedContract('draft', 'task-admission-corrupt', { processRef })
+        asUser('other-1')
+        const detail = await fetchJson(realBase, `/api/hermes/outcomes/${id}`)
+        expect(detail.status).toBe(200)
+        expect(detail.body.readScope).toBe('metadata')
+        const metadataProblems = (detail.body.admission as { problems: string[] }).problems
+        expect(metadataProblems.length).toBeGreaterThan(0)
+        const joined = metadataProblems.join('\n')
+        expect(joined).not.toContain(secret)
+        expect(joined).not.toContain('JSON.parse')
+        expect(joined).not.toContain('Unexpected')
+        asUser('owner-1')
+        const full = await fetchJson(realBase, `/api/hermes/outcomes/${id}`)
+        expect(full.body.readScope).toBe('full')
+        expect((full.body.admission as { problems: string[] }).problems)
+          .toEqual(['准入签署账解析失败（内容不是合法 JSON 或缺少 records 数组）'])
+      } finally {
+        await new Promise<void>((r) => realServer.close(() => r()))
+        delete process.env.BPA_STORE
+        delete process.env.BPA_ADMISSION_STORE
+        rmSync(bpaDir, { recursive: true, force: true })
+      }
+    })
   })
 
   describe('POST /:id/transitions 状态迁移', () => {

@@ -38,6 +38,9 @@ export function admissionStoreFile(): string {
 
 interface StoreShape { records: BpaAdmissionRecord[] }
 
+/** 稳定问题码：响应会出站到 metadata 读面，不得携带解析原文（原文可能引用文件片段）。 */
+const ADMISSION_PARSE_PROBLEM = '准入签署账解析失败（内容不是合法 JSON 或缺少 records 数组）'
+
 /** 带可用性的读：缺文件是合法空账；解析或读取失败不是空账（2026-12-02 FDE 批一，裁定不回退吞异常）。 */
 export type AdmissionStoreRead =
   | { available: true; records: BpaAdmissionRecord[] }
@@ -48,10 +51,16 @@ export function readAdmissionStore(): AdmissionStoreRead {
   if (!existsSync(file)) return { available: true, records: [] }
   try {
     const raw = JSON.parse(readFileSync(file, 'utf8')) as Partial<StoreShape>
-    if (!Array.isArray(raw.records)) return { available: false, problem: '准入账缺 records 数组' }
+    if (!Array.isArray(raw.records)) {
+      // 形状失败同样只给稳定问题码：原因留在服务端日志
+      console.warn('[bpa-admission-store] 准入签署账读取失败：缺少 records 数组')
+      return { available: false, problem: ADMISSION_PARSE_PROBLEM }
+    }
     return { available: true, records: raw.records.filter((r) => r && typeof r.recordId === 'string') }
   } catch (e) {
-    return { available: false, problem: e instanceof Error ? e.message : String(e) }
+    // 解析错误可能引用文件片段（如签署理由），原文只进服务端日志，不进响应
+    console.warn('[bpa-admission-store] 准入签署账读取失败：', e instanceof Error ? e.message : String(e))
+    return { available: false, problem: ADMISSION_PARSE_PROBLEM }
   }
 }
 
