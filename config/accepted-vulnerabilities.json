@@ -98,6 +98,132 @@
       "reason": "Ycode 面中危：basic-ftp 5.3.1 的第三条通告（同经 get-uri 引入），修复线 ≥6.2.3。",
       "tracking": "N35-10",
       "retireWhen": "上游基线升级后 basic-ftp ≥6.2.3，新基线复扫该条消失即移除。"
+    },
+    {
+      "id": "GHSA-3wwj-8j6r-q339",
+      "package": "tar",
+      "reason": "Ycode 面高危：npm 通告库 2026-12 前后新增的 tar GHSA 批（符号链接/解包竞争类），tar 为传递依赖，修复需升 tar 大版本——随上游 zcode 基线升级清偿（N35-10 同类扩容）。",
+      "tracking": "N35-10",
+      "retireWhen": "上游 zcode 基线升级后 pnpm audit 复扫不再报本条"
+    },
+    {
+      "id": "GHSA-4pf9-5fpx-xmr6",
+      "package": "tar",
+      "reason": "Ycode 面高危：npm 通告库 2026-12 前后新增的 tar GHSA 批（符号链接/解包竞争类），tar 为传递依赖，修复需升 tar 大版本——随上游 zcode 基线升级清偿（N35-10 同类扩容）。",
+      "tracking": "N35-10",
+      "retireWhen": "上游 zcode 基线升级后 pnpm audit 复扫不再报本条"
+    },
+    {
+      "id": "GHSA-7c32-79xj-j3jp",
+      "package": "tar",
+      "reason": "Ycode 面高危：npm 通告库 2026-12 前后新增的 tar GHSA 批（符号链接/解包竞争类），tar 为传递依赖，修复需升 tar 大版本——随上游 zcode 基线升级清偿（N35-10 同类扩容）。",
+      "tracking": "N35-10",
+      "retireWhen": "上游 zcode 基线升级后 pnpm audit 复扫不再报本条"
+    },
+    {
+      "id": "GHSA-ffhw-4r4q-5cwv",
+      "package": "tar",
+      "reason": "Ycode 面高危：npm 通告库 2026-12 前后新增的 tar GHSA 批（符号链接/解包竞争类），tar 为传递依赖，修复需升 tar 大版本——随上游 zcode 基线升级清偿（N35-10 同类扩容）。",
+      "tracking": "N35-10",
+      "retireWhen": "上游 zcode 基线升级后 pnpm audit 复扫不再报本条"
+    },
+    {
+      "id": "GHSA-gvrf-jx37-rjv5",
+      "package": "tar",
+      "reason": "Ycode 面高危：npm 通告库 2026-12 前后新增的 tar GHSA 批（符号链接/解包竞争类），tar 为传递依赖，修复需升 tar 大版本——随上游 zcode 基线升级清偿（N35-10 同类扩容）。",
+      "tracking": "N35-10",
+      "retireWhen": "上游 zcode 基线升级后 pnpm audit 复扫不再报本条"
+    },
+    {
+      "id": "GHSA-hqgx-p3r3-2cfg",
+      "package": "tar",
+      "reason": "Ycode 面高危：npm 通告库 2026-12 前后新增的 tar GHSA 批（符号链接/解包竞争类），tar 为传递依赖，修复需升 tar 大版本——随上游 zcode 基线升级清偿（N35-10 同类扩容）。",
+      "tracking": "N35-10",
+      "retireWhen": "上游 zcode 基线升级后 pnpm audit 复扫不再报本条"
+    },
+    {
+      "id": "GHSA-jmj2-9c5q-vw73",
+      "package": "tar",
+      "reason": "Ycode 面高危：npm 通告库 2026-12 前后新增的 tar GHSA 批（符号链接/解包竞争类），tar 为传递依赖，修复需升 tar 大版本——随上游 zcode 基线升级清偿（N35-10 同类扩容）。",
+      "tracking": "N35-10",
+      "retireWhen": "上游 zcode 基线升级后 pnpm audit 复扫不再报本条"
+    },
+    {
+      "id": "GHSA-mhqm-9wj8-w7r4",
+      "package": "tar",
+      "reason": "Ycode 面高危：npm 通告库 2026-12 前后新增的 tar GHSA 批（符号链接/解包竞争类），tar 为传递依赖，修复需升 tar 大版本——随上游 zcode 基线升级清偿（N35-10 同类扩容）。",
+      "tracking": "N35-10",
+      "retireWhen": "上游 zcode 基线升级后 pnpm audit 复扫不再报本条"
+    },
+    {
+      "id": "GHSA-mpg7-vg3p-wc3m",
+      "package": "tar",
+      "reason": "Ycode 面高危：npm 通告库 2026-12 前后新增的 tar GHSA 批（符号链接/解包竞争类），tar 为传递依赖，修复需升 tar 大版本——随上游 zcode 基线升级清偿（N35-10 同类扩容）。",
+      "tracking": "N35-10",
+      "retireWhen": "上游 zcode 基线升级后 pnpm audit 复扫不再报本条"
+    },
+    {
+      "id": "GHSA-ph3c-p786-j4rp",
+      "package": "tar",
+      "reason": "Ycode 面高危：npm 通告库 2026-12 前后新增的 tar GHSA 批（符号链接/解包竞争类），tar 为传递依赖，修复需升 tar 大版本——随上游 zcode 基线升级清偿（N35-10 同类扩容）。",
+      "tracking": "N35-10",
+      "retireWhen": "上游 zcode 基线升级后 pnpm audit 复扫不再报本条"
+    },
+    {
+      "id": "GHSA-qv2w-fc3h-pm27",
+      "package": "tar",
+      "reason": "Ycode 面高危：npm 通告库 2026-12 前后新增的 tar GHSA 批（符号链接/解包竞争类），tar 为传递依赖，修复需升 tar 大版本——随上游 zcode 基线升级清偿（N35-10 同类扩容）。",
+      "tracking": "N35-10",
+      "retireWhen": "上游 zcode 基线升级后 pnpm audit 复扫不再报本条"
+    },
+    {
+      "id": "GHSA-rgjp-p5j7-w36x",
+      "package": "tar",
+      "reason": "Ycode 面高危：npm 通告库 2026-12 前后新增的 tar GHSA 批（符号链接/解包竞争类），tar 为传递依赖，修复需升 tar 大版本——随上游 zcode 基线升级清偿（N35-10 同类扩容）。",
+      "tracking": "N35-10",
+      "retireWhen": "上游 zcode 基线升级后 pnpm audit 复扫不再报本条"
+    },
+    {
+      "id": "GHSA-wpwg-r92p-fjjh",
+      "package": "tar",
+      "reason": "Ycode 面高危：npm 通告库 2026-12 前后新增的 tar GHSA 批（符号链接/解包竞争类），tar 为传递依赖，修复需升 tar 大版本——随上游 zcode 基线升级清偿（N35-10 同类扩容）。",
+      "tracking": "N35-10",
+      "retireWhen": "上游 zcode 基线升级后 pnpm audit 复扫不再报本条"
+    },
+    {
+      "id": "GHSA-37g9-w4hg-h9qr",
+      "package": "ws",
+      "reason": "Ycode 面高危：ws 8.x 通告（DoS 头部处理），传递依赖，随上游 zcode 基线升级清偿。",
+      "tracking": "N35-10",
+      "retireWhen": "上游 zcode 基线升级后 pnpm audit 复扫不再报本条"
+    },
+    {
+      "id": "GHSA-ghv9-86vm-4v8m",
+      "package": "cross-spawn",
+      "reason": "Ycode 面严重：cross-spawn 通告（ReDoS），传递依赖，修复线 ≥7.0.7，随上游 zcode 基线升级清偿。",
+      "tracking": "N35-10",
+      "retireWhen": "上游 zcode 基线升级后 pnpm audit 复扫不再报本条"
+    },
+    {
+      "id": "cross-spawn@7.0.0 - 7.0.6",
+      "package": "cross-spawn",
+      "reason": "studio 面严重：npm 通告库新增 cross-spawn ReDoS 类通告；vendor 两树依赖本批核实零变化，属通告库漂移非本轮引入。",
+      "tracking": "N37-1",
+      "retireWhen": "下次 hermes-studio 基线换血后 npm audit 复扫不再报本条"
+    },
+    {
+      "id": "engine.io@<=6.6.12",
+      "package": "engine.io",
+      "reason": "studio 面高危：npm 通告库新增 engine.io 通告（socket 层），传递依赖，随上游基线升级清偿。",
+      "tracking": "N37-1",
+      "retireWhen": "下次 hermes-studio 基线换血后 npm audit 复扫不再报本条"
+    },
+    {
+      "id": "ws@8.0.0 - 8.22.2",
+      "package": "ws",
+      "reason": "studio 面高危：npm 通告库新增 ws DoS 通告，传递依赖，随上游基线升级清偿。",
+      "tracking": "N37-1",
+      "retireWhen": "下次 hermes-studio 基线换血后 npm audit 复扫不再报本条"
     }
   ]
 }

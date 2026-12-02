@@ -2,7 +2,7 @@
 
 本手册面向第一次接触 swarm-yuan 的研发、测试、技术负责人和技能维护者。全书以**研发人员能力的 SOP 化**为总主线：把行业标准与项目经验转化为可查询的组织资产、可执行的研发流程和可复核的交付证据。学员最终应能生成可信的项目技能，用它约束日常研发，判读门禁与测试证据，并在项目变化后更新技能。
 
-- **当前版本**：v2.104.0，依据 `RELEASE-MANIFEST.json` 的 `modules.yuan-skill.version` 与 `skills/swarm-yuan/CHANGELOG.md:3-8`。
+- **当前版本**：v2.105.0，依据 `RELEASE-MANIFEST.json` 的 `modules.yuan-skill.version` 与 `skills/swarm-yuan/CHANGELOG.md:3-8`。
 - **事实优先级**：当前脚本、配置和测试优先于有效 spec 与设计 README；历史案例只证明其所属版本和场景。易变数字以 `skills/swarm-yuan/assets/facts.conf` 为正本。
 - **编写范围**：本手册核对了当前源码与有效文档，没有在本轮执行安装、生成、激活、真实项目研发、真实 ACP 编码回合或其他真实模型编码。文中的历史数字均标明版本，不能当作本轮复测结果。
 - **核心分工**：生成器产出目标技能，目标技能约束研发；门禁检查过程与结构，真实测试和独立审查核验业务结果。

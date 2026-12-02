@@ -42,7 +42,7 @@ describe('patch 539：/hermes/history 悬空链接根治', () => {
   it('patch 541 死导航清族：PageSidebarNav/Rail 零 hermes.history 导航（走查复现修复）', () => {
     const patch541 = readFileSync(resolve(OVERLAY_ROOT, 'patches/541-history-deadnav-family-fix.patch'), 'utf8')
     expect(readFileSync(resolve(OVERLAY_ROOT, 'patches/series'), 'utf8')).toContain('541-history-deadnav-family-fix.patch')
-    expect(patch541).toContain("router.push('/app/history')")
+    expect(patch541).toContain("router.push({ path: '/app/history'")
     expect(patch541).toContain("route: 'ia2.collabHistory'")
     const nav = read('packages/client/src/components/layout/PageSidebarNav.vue')
     expect(nav).not.toContain("name: 'hermes.history'")

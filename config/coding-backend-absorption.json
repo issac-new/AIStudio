@@ -33,7 +33,7 @@
     "git-worktree": {
       "status": "implemented",
       "evidence": [
-        "vendor/hermes-agent/tools/subagent_worktree.py"
+        "vendor/hermes-agent/agent/subagents/worktree.py"
       ],
       "absorbedBy": "hermes-tools"
     },
@@ -85,7 +85,7 @@
         "git-worktree": {
           "status": "implemented",
           "evidence": [
-            "vendor/hermes-agent/tools/subagent_worktree.py"
+            "vendor/hermes-agent/agent/subagents/worktree.py"
           ],
           "absorbedBy": "hermes-tools"
         },
@@ -137,7 +137,7 @@
         "git-worktree": {
           "status": "implemented",
           "evidence": [
-            "vendor/hermes-agent/tools/subagent_worktree.py"
+            "vendor/hermes-agent/agent/subagents/worktree.py"
           ],
           "absorbedBy": "hermes-tools"
         },
@@ -189,7 +189,7 @@
         "git-worktree": {
           "status": "implemented",
           "evidence": [
-            "vendor/hermes-agent/tools/subagent_worktree.py"
+            "vendor/hermes-agent/agent/subagents/worktree.py"
           ],
           "absorbedBy": "hermes-tools"
         },
@@ -241,7 +241,7 @@
         "git-worktree": {
           "status": "implemented",
           "evidence": [
-            "vendor/hermes-agent/tools/subagent_worktree.py"
+            "vendor/hermes-agent/agent/subagents/worktree.py"
           ],
           "absorbedBy": "hermes-tools"
         },
@@ -293,7 +293,7 @@
         "git-worktree": {
           "status": "implemented",
           "evidence": [
-            "vendor/hermes-agent/tools/subagent_worktree.py"
+            "vendor/hermes-agent/agent/subagents/worktree.py"
           ],
           "absorbedBy": "hermes-tools"
         },
@@ -345,7 +345,7 @@
         "git-worktree": {
           "status": "implemented",
           "evidence": [
-            "vendor/hermes-agent/tools/subagent_worktree.py"
+            "vendor/hermes-agent/agent/subagents/worktree.py"
           ],
           "absorbedBy": "hermes-tools"
         },
@@ -397,7 +397,7 @@
         "git-worktree": {
           "status": "implemented",
           "evidence": [
-            "vendor/hermes-agent/tools/subagent_worktree.py"
+            "vendor/hermes-agent/agent/subagents/worktree.py"
           ],
           "absorbedBy": "hermes-tools"
         },
@@ -449,7 +449,7 @@
         "git-worktree": {
           "status": "implemented",
           "evidence": [
-            "vendor/hermes-agent/tools/subagent_worktree.py"
+            "vendor/hermes-agent/agent/subagents/worktree.py"
           ],
           "absorbedBy": "hermes-tools"
         },
@@ -501,7 +501,7 @@
         "git-worktree": {
           "status": "implemented",
           "evidence": [
-            "vendor/hermes-agent/tools/subagent_worktree.py"
+            "vendor/hermes-agent/agent/subagents/worktree.py"
           ],
           "absorbedBy": "hermes-tools"
         },
@@ -553,7 +553,7 @@
         "git-worktree": {
           "status": "implemented",
           "evidence": [
-            "vendor/hermes-agent/tools/subagent_worktree.py"
+            "vendor/hermes-agent/agent/subagents/worktree.py"
           ],
           "absorbedBy": "hermes-tools"
         },
@@ -605,7 +605,7 @@
         "git-worktree": {
           "status": "implemented",
           "evidence": [
-            "vendor/hermes-agent/tools/subagent_worktree.py"
+            "vendor/hermes-agent/agent/subagents/worktree.py"
           ],
           "absorbedBy": "hermes-tools"
         },
@@ -657,7 +657,7 @@
         "git-worktree": {
           "status": "implemented",
           "evidence": [
-            "vendor/hermes-agent/tools/subagent_worktree.py"
+            "vendor/hermes-agent/agent/subagents/worktree.py"
           ],
           "absorbedBy": "hermes-tools"
         },
@@ -709,7 +709,7 @@
         "git-worktree": {
           "status": "implemented",
           "evidence": [
-            "vendor/hermes-agent/tools/subagent_worktree.py"
+            "vendor/hermes-agent/agent/subagents/worktree.py"
           ],
           "absorbedBy": "hermes-tools"
         },

@@ -49,7 +49,7 @@ describe('① 语义归一：upstream 验证器存在性实证', () => {
   })
 
   it('delegate output_schema 验证器在（output_schema + schema_valid）', () => {
-    upstreamContains('hermes-agent/tools/delegate_tool.py', ['output_schema', 'schema_valid'])
+    upstreamContains('hermes-agent/tools/delegate_task_tool.py', ['output_schema', 'schema_valid'])
   })
 
   it('列门禁四件套在（requiredHumanApproval/requiredChecklist/validatorCommand/gateMode）', () => {

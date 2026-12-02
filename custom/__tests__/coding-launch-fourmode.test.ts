@@ -27,16 +27,16 @@ describe('补丁 766 接线锁（四挡启动贯通）', () => {
     expect(readFileSync(join(repoRoot, 'patches/series'), 'utf8')).toContain('766-server-coding-launch-fourmode.patch')
   })
 
-  it('run-manager 增 permissionMode 可选档；zcode --mode 优先四挡（未配置回落现状二值）；dsh 按四挡推导', () => {
+  it('run-manager 增 nativePermissionMode 可选档（避让上游 v0.8.35 permissionMode）；zcode --mode 优先四挡（未配置回落现状二值）；dsh 按四挡推导', () => {
     const p = patch()
-    expect(p).toContain('permissionMode?:')
-    expect(p).toContain('run.launch.permissionMode ?? (run.launch.approvalRequired ? \'plan\' : \'yolo\')')
+    expect(p).toContain('nativePermissionMode?:')
+    expect(p).toContain('dshPermissionRequired(run.launch.nativePermissionMode, run.launch.approvalRequired)')
     expect(p).toContain("permissionRequired: dshPermissionRequired(")
     expect(p).toContain("from '../../../../custom/executioncontract/mode-policy'")
     // 启动侧注入恰两处且分工明确：765 给账本调用、766 给 manager.start——各一枚补丁一处
     const p765 = readFileSync(join(repoRoot, 'patches/765-server-coding-launch-approval-ledger.patch'), 'utf8')
     expect((p765.split('permissionMode: sessionMode ? zcodeNativeMode(sessionMode) : undefined').length - 1)).toBe(1)
-    expect((p.split('permissionMode: sessionMode ? zcodeNativeMode(sessionMode) : undefined').length - 1)).toBe(1)
+    expect((p.split('nativePermissionMode: sessionMode ? zcodeNativeMode(sessionMode) : undefined').length - 1)).toBe(1)
   })
 
   it('默认行为不变：未配置会话档不传 permissionMode（回落 yolo/plan 二值）', () => {

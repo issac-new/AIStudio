@@ -60,11 +60,11 @@ contracts:
     errors: [schema_invalid, depth_exceeded, concurrency_exceeded, subagent_failed]
     verdictCarrier: output_schema 验证结果（schema_valid 结构化布尔，判定词引 metrics.yaml verdicts）
     verdictVocabulary: metrics.yaml
-    owner: hermes-agent（tools/delegate_tool.py）
+    owner: hermes-agent（tools/delegate_task_tool.py）
     version: "1"
     changeNotice: schema 变更须父代子代同轮评审
     refs:
-      upstream: hermes-agent/tools/delegate_tool.py
+      upstream: hermes-agent/tools/delegate_task_tool.py
 
   - id: mention.dispatch
     purpose: "@mention 评论驱动派单（agent/squad/member 三类路由）"
