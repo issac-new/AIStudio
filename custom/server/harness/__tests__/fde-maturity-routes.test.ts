@@ -2,7 +2,7 @@
 // 真 Koa + fetch；临时 HERMES_HOME 与四类账本目录，people.json 预置在岗 person-1，
 // AISTUDIO_LOCAL_OPERATOR=person-1；测试后恢复全部 env 原值（不触真 home/真仓）。
 // 断言口径：门→鉴权→输入→服务端重算的顺序与错误码；客户端自报 availability 一律不采信。
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import { tmpdir } from 'node:os'
@@ -124,10 +124,16 @@ beforeEach(async () => {
   port = (server.address() as { port: number }).port
 })
 
+// 本文件每例起真实 Koa + 临时账本；并行回归负载下 10s 默认 hook 超时会误报
+// （终审实测：与另一处 regress 并行时两次超时，空载复跑全绿）。
+vi.setConfig({ hookTimeout: 30000 })
+
 afterEach(async () => {
-  await new Promise<void>((resolve, reject) => {
-    server.close((error) => (error ? reject(error) : resolve()))
-  })
+  if (server?.listening) {
+    await new Promise<void>((resolve, reject) => {
+      server.close((error) => (error ? reject(error) : resolve()))
+    })
+  }
   for (const key of ENV_KEYS) {
     if (savedEnv[key] === undefined) delete process.env[key]
     else process.env[key] = savedEnv[key]

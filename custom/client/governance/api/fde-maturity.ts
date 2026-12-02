@@ -216,7 +216,67 @@ function parseCatalog(raw: unknown): FdeCatalogDto {
   })
 
   if (typeof raw.sourceRevision !== 'string') throw invalidCatalog()
+  // 空目录会让页面退化成 0 项表单；公告框架至少各有一项。
+  if (domains.length === 0 || items.length === 0 || levels.length === 0) throw invalidCatalog()
   return { domains, items, levels, sourceRevision: raw.sourceRevision }
+}
+
+const EVIDENCE_AVAILABILITIES = new Set(['available', 'missing', 'unavailable'])
+
+function invalidAssessment(): ApiError {
+  return new ApiError('自评记录结构非法', 0, 'invalid_assessment')
+}
+
+/**
+ * 严格解析自评记录（GET latest / GET 列表 / POST 回包共用）：目录解析很严，
+ * 记录面同样不静默降级——形状不符抛 ApiError，避免「暂无记录」掩盖契约漂移。
+ */
+function parseAssessment(raw: unknown): FdeAssessmentDto {
+  if (!isRecord(raw)) throw invalidAssessment()
+  const itemEvidence = raw.itemEvidence
+  if (
+    !nonEmptyString(raw.assessmentId) ||
+    raw.kind !== 'fde_self_assessment' ||
+    typeof raw.sourceRevision !== 'string' ||
+    !Array.isArray(itemEvidence) ||
+    (raw.claimedLevel !== null && typeof raw.claimedLevel !== 'number') ||
+    typeof raw.rationale !== 'string' ||
+    !nonEmptyString(raw.signedBy) ||
+    typeof raw.signedAt !== 'number' ||
+    raw.source !== 'human-entry'
+  ) {
+    throw invalidAssessment()
+  }
+  const entries: FdeItemEvidenceDto[] = itemEvidence.map((entry) => {
+    if (
+      !isRecord(entry) ||
+      !nonEmptyString(entry.itemKey) ||
+      !Array.isArray(entry.refs) ||
+      !entry.refs.every((ref) => typeof ref === 'string') ||
+      typeof entry.availability !== 'string' ||
+      !EVIDENCE_AVAILABILITIES.has(entry.availability) ||
+      (entry.detail !== undefined && typeof entry.detail !== 'string')
+    ) {
+      throw invalidAssessment()
+    }
+    return {
+      itemKey: entry.itemKey,
+      refs: [...entry.refs] as string[],
+      availability: entry.availability as FdeItemEvidenceDto['availability'],
+      ...(typeof entry.detail === 'string' && entry.detail ? { detail: entry.detail } : {}),
+    }
+  })
+  return {
+    assessmentId: raw.assessmentId,
+    kind: 'fde_self_assessment',
+    sourceRevision: raw.sourceRevision,
+    itemEvidence: entries,
+    claimedLevel: raw.claimedLevel as number | null,
+    rationale: raw.rationale,
+    signedBy: raw.signedBy,
+    signedAt: raw.signedAt,
+    source: 'human-entry',
+  }
 }
 
 // ── 端点 ──
@@ -226,7 +286,7 @@ export async function fetchFdeMaturity(): Promise<FdeMaturityRead> {
   const j = await request('/api/harness/fde-maturity')
   return {
     catalog: parseCatalog(j.catalog),
-    latest: (j.latest as FdeAssessmentDto | null | undefined) ?? null,
+    latest: j.latest == null ? null : parseAssessment(j.latest),
   }
 }
 
@@ -234,7 +294,8 @@ export async function fetchFdeMaturity(): Promise<FdeMaturityRead> {
 export async function fetchFdeAssessments(limit = 20): Promise<FdeAssessmentDto[]> {
   const n = Number.isInteger(limit) && limit >= 1 && limit <= 100 ? limit : 20
   const j = await request(`/api/harness/fde-maturity/assessments?limit=${n}`)
-  return Array.isArray(j.assessments) ? (j.assessments as FdeAssessmentDto[]) : []
+  if (!Array.isArray(j.assessments)) throw invalidAssessment()
+  return j.assessments.map(parseAssessment)
 }
 
 /** POST /api/harness/fde-maturity/assessments：人署名自评（服务端取登录身份）。 */
@@ -253,7 +314,7 @@ export async function submitFdeAssessment(input: FdeAssessmentInput): Promise<Fd
     }),
   })
   return {
-    assessment: j.assessment as FdeAssessmentDto,
+    assessment: parseAssessment(j.assessment),
     replayed: j.replayed === true,
   }
 }

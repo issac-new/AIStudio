@@ -44,15 +44,30 @@ export interface AppendFdeAssessmentResult {
 
 const FDE_KIND = 'fde_self_assessment'
 
-/** 判别读：schema 完整才认（kind + 非空 assessmentId + itemEvidence 数组 + 字段类型）。
- *  只看 kind 会把 {"kind":"fde_self_assessment"} 当合法记录返回，并让仅有 id 的
- *  半行阻断后续完整记录（判重放），故重放扫描与 list 共用本判别。 */
+/** 单项证据判别：顶层数组合法但元素非法（如 [null]）不得进读面——
+ *  客户端按 availability 聚合，元素缺字段会直接抛错。 */
+const isItemEvidence = (entry: unknown): entry is FdeAssessmentRecord['itemEvidence'][number] => {
+  if (typeof entry !== 'object' || entry === null) return false
+  const e = entry as Record<string, unknown>
+  return (
+    typeof e.itemKey === 'string' &&
+    e.itemKey.trim().length > 0 &&
+    Array.isArray(e.refs) &&
+    e.refs.every((ref) => typeof ref === 'string') &&
+    (e.availability === 'available' || e.availability === 'missing' || e.availability === 'unavailable') &&
+    (e.detail === undefined || typeof e.detail === 'string')
+  )
+}
+
+/** 判别读：schema 完整才认（kind + 非空 assessmentId + itemEvidence 数组及其元素形状 +
+ *  字段类型）。只看 kind 会把 {"kind":"fde_self_assessment"} 当合法记录返回，并让仅有
+ *  id 的半行阻断后续完整记录（判重放），故重放扫描与 list 共用本判别。 */
 const isFdeAssessment = (row: unknown): row is FdeAssessmentRecord => {
   if (typeof row !== 'object' || row === null) return false
   const r = row as Record<string, unknown>
   if (r.kind !== FDE_KIND) return false
   if (typeof r.assessmentId !== 'string' || !r.assessmentId.trim()) return false
-  if (!Array.isArray(r.itemEvidence)) return false
+  if (!Array.isArray(r.itemEvidence) || !r.itemEvidence.every(isItemEvidence)) return false
   if (r.claimedLevel !== null && typeof r.claimedLevel !== 'number') return false
   return typeof r.rationale === 'string'
 }
@@ -81,6 +96,7 @@ export function appendFdeAssessment(record: FdeAssessmentRecord): AppendFdeAsses
   const assessmentId = idCheck.ok && idCheck.id ? idCheck.id : ''
   if (candidate.kind !== FDE_KIND) problems.push(`kind 必须是 ${FDE_KIND}`)
   if (!Array.isArray(candidate.itemEvidence)) problems.push('itemEvidence 必须是数组')
+  else if (!candidate.itemEvidence.every(isItemEvidence)) problems.push('itemEvidence 元素结构不合法')
   if (candidate.claimedLevel !== null && typeof candidate.claimedLevel !== 'number') {
     problems.push('claimedLevel 必须是数字或 null')
   }

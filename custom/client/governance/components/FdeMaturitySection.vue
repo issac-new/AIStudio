@@ -366,7 +366,9 @@ onMounted(() => void load())
 .fdm__btn--primary { background: var(--accent-primary); color: var(--text-on-accent); border-color: transparent; }
 .fdm__btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .fdm__bar .fdm__btn { margin-left: auto; }
-.fdm__sub { margin: 0; font-size: 12px; color: var(--text-muted); background: rgb(254 243 199); border-radius: 6px; padding: 4px 8px; }
+/* 边界声明条与状态行：底色由主题 token 混合生成，前景用 text-primary——
+   固定浅色底 + text-muted 在深色主题只有约 2.5:1（终审实测）。 */
+.fdm__sub { margin: 0; font-size: 12px; color: var(--text-primary); background: color-mix(in srgb, var(--warning) 18%, var(--bg-primary)); border-radius: 6px; padding: 4px 8px; }
 .fdm__err { color: var(--danger); font-size: 12px; }
 .fdm__problems { margin: 2px 0 0; padding-left: 18px; }
 .fdm__form { display: flex; flex-direction: column; gap: 8px; }
@@ -392,8 +394,8 @@ onMounted(() => void load())
 .fdm__rationale-text { margin: 0; font-size: 11.5px; opacity: 0.8; }
 .fdm__evlist, .fdm__histlist { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 3px; }
 .fdm__ev { display: flex; align-items: baseline; gap: 8px; font-size: 11.5px; padding: 1px 4px; border-radius: 4px; }
-.fdm__ev--missing { background: rgb(254 226 226); font-weight: 600; }
-.fdm__ev--unavailable { background: rgb(254 243 199); }
+.fdm__ev--missing { background: color-mix(in srgb, var(--danger) 12%, var(--bg-primary)); font-weight: 600; }
+.fdm__ev--unavailable { background: color-mix(in srgb, var(--warning) 16%, var(--bg-primary)); }
 .fdm__evname { min-width: 150px; }
 .fdm__evstate { font-weight: 600; }
 .fdm__ev--available .fdm__evstate { color: var(--success); }

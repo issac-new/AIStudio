@@ -105,11 +105,11 @@ expect(parseEvidenceRef('https://example.com')).toBeNull()
 - 记录：`assessmentId`（客户端幂等键，缺省生成）、`itemEvidence`（服务端重算后）、`claimedLevel`、`rationale`、`signedBy=actorOf`、`signedAt`、`sourceRevision`；请求体 signedBy/availability 忽略。
 - 同 assessmentId 重放 200 `replayed:true`。
 
-- [ ] **Step 1: 失败测试**（真实 Koa + 临时 HOME）：门 404、401、非在岗 400、缺项/未知 key 422、缺证据 422、L5 无外部 422、成功 201 且 availability 服务端值、重放 200 不追加。
-- [ ] **Step 2: RED**。
-- [ ] **Step 3: 实现**（复用 `requireAuthenticatedActor`、`ok/fail/bodyOf`、`activePersonIds`）。
-- [ ] **Step 4: 复跑** + `typecheck:harness`。
-- [ ] **Step 5: 提交** `feat(harness): FDE 自评端点与等级前置`
+- [x] **Step 1: 失败测试**（真实 Koa + 临时 HOME）：门 404、401、非在岗 400、缺项/未知 key 422、缺证据 422、L5 无外部 422、成功 201 且 availability 服务端值、重放 200 不追加。
+- [x] **Step 2: RED**。
+- [x] **Step 3: 实现**（复用 `requireAuthenticatedActor`、`ok/fail/bodyOf`、`activePersonIds`）。
+- [x] **Step 4: 复跑** + `typecheck:harness`。
+- [x] **Step 5: 提交** `feat(harness): FDE 自评端点与等级前置`
 
 ---
 
@@ -122,11 +122,11 @@ expect(parseEvidenceRef('https://example.com')).toBeNull()
 
 **Interfaces：** 五个域分组、18 项逐项证据输入（每行一个引用）、等级下拉（不申报/1–5）、reason 文本域、提交；历史列表；门关闭整段不渲染。锚点：`fde-maturity`、`fde-item-<key>`、`fde-level-select`、`fde-rationale`、`fde-submit`、`fde-error`、`fde-latest`、`fde-history`。
 
-- [ ] **Step 1: 失败测试**：五域 18 行；提交载荷 18 项；服务端 problems 逐条显示；成功刷新 latest；门关不渲染；页面文案含「内部自评，不是官方认证」；无总分/徽章。
-- [ ] **Step 2: RED**。
-- [ ] **Step 3: 实现**（客户端 DTO 自持，不 import 服务端；样式用现有 token）。
-- [ ] **Step 4: 复跑** + `typecheck:client:ratchet`。
-- [ ] **Step 5: 提交** `feat(client): FDE 证据自评面板`
+- [x] **Step 1: 失败测试**：五域 18 行；提交载荷 18 项；服务端 problems 逐条显示；成功刷新 latest；门关不渲染；页面文案含「内部自评，不是官方认证」；无总分/徽章。
+- [x] **Step 2: RED**。
+- [x] **Step 3: 实现**（客户端 DTO 自持，不 import 服务端；样式用现有 token）。
+- [x] **Step 4: 复跑** + `typecheck:client:ratchet`。
+- [x] **Step 5: 提交** `feat(client): FDE 证据自评面板`
 
 ---
 
@@ -134,8 +134,8 @@ expect(parseEvidenceRef('https://example.com')).toBeNull()
 
 **Files:** `custom/client/governance/components/GovernancePanel.vue`（或现行成熟度容器）、`docs/superpowers/specs/2026-12-02-fde-maturity-assessment-impl.md`、`docs/DESIGN.md`、`team/shared/research/absorption-ledger.md`
 
-- [ ] **Step 1: 接线**：把 `FdeMaturitySection` 放在既有成熟度区之后；组件自身处理门关；不改其他治理面板。
-- [ ] **Step 2: 目标测试与类型检查**：`npx vitest run custom/server/harness/__tests__/fde-*.test.ts custom/client/governance/__tests__/fde-maturity-section.test.ts`；`npm run typecheck:harness`；`npm run typecheck:client:ratchet`。
-- [ ] **Step 3: 变异探针**（至少四条）：删 18 项覆盖前置、删 L5 外部证据前置、客户端自报 availability 被采信、缺失/不可读合并。每条必须让对应用例变红并逐字节还原。
-- [ ] **Step 4: 隔离走查**：保存全项证据自评并重开可见；删一条证据后该项 missing；L5 无外部证据 422。用 `run-ide-smoke-face.mjs --isolated` 或手动长等待隔离环境。
-- [ ] **Step 5: 合并档回归与回填**：`npm run regress -- --scope merge`；规格补「实施验证」；DESIGN 去「批三设计，未实施」；L030 成色按证据回填；索引重生成；整支终审后合并。
+- [x] **Step 1: 接线**：把 `FdeMaturitySection` 放在既有成熟度区之后；组件自身处理门关；不改其他治理面板。
+- [x] **Step 2: 目标测试与类型检查**：`npx vitest run custom/server/harness/__tests__/fde-*.test.ts custom/client/governance/__tests__/fde-maturity-section.test.ts`；`npm run typecheck:harness`；`npm run typecheck:client:ratchet`。
+- [x] **Step 3: 变异探针**（至少四条）：删 18 项覆盖前置、删 L5 外部证据前置、客户端自报 availability 被采信、缺失/不可读合并。每条必须让对应用例变红并逐字节还原。
+- [x] **Step 4: 隔离走查**：保存全项证据自评并重开可见；删一条证据后该项 missing；L5 无外部证据 422。用 `run-ide-smoke-face.mjs --isolated` 或手动长等待隔离环境。
+- [x] **Step 5: 合并档回归与回填**：`npm run regress -- --scope merge`；规格补「实施验证」；DESIGN 去「批三设计，未实施」；L030 成色按证据回填；索引重生成；整支终审后合并。

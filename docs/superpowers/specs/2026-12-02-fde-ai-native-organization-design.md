@@ -1,6 +1,6 @@
 # AI Native 组织与企业级 FDE 吸收：交付闭环、跨团队责任与能力证据设计
 
-> 状态：设计已获用户分节批准；批一、批二、批三均已实施并回填验证。
+> 状态：设计已获用户分节批准；批一、批三已实施并回填验证，批二已实施（其 CUA 复核待执行，见增量规格）。
 > 来源一：公众号「飞翔的艾瑞斯」《AI Native IT 组织》，2026-12-01 23:30:42，`https://mp.weixin.qq.com/s/eGHcjfTxN7wFXSG1BNuPQA`。
 > 来源二：公众号「大数据技术标准推进委员会」《〈企业级前线部署工程（FDE）能力成熟度模型〉技术规范正式发布》，2026-12-01 10:01:00，`https://mp.weixin.qq.com/s/xHPKxl6FQolhbh1_u7jy_g`。
 > 采集深度：全文级。两篇正文与全部 10 张正文图片均已读取；第二篇的 210 条能力要求全文未取得。
@@ -230,22 +230,26 @@ interface OutcomeServiceLink {
 ```ts
 interface FdeSelfAssessment {
   assessmentId: string
+  kind: 'fde_self_assessment'
+  sourceRevision: 'announcement-2026-12-01'
   itemEvidence: Array<{
     itemKey: string
-    evidenceRefs: string[]
+    refs: string[]
     availability: 'available' | 'missing' | 'unavailable'
+    /** 可选原因码：read_failed / unparsable（服务端重算产出，读侧不强制） */
+    detail?: string
   }>
   claimedLevel: 1 | 2 | 3 | 4 | 5 | null
   rationale: string
   signedBy: string
   signedAt: number
-  sourceRevision: 'announcement-2026-12-01'
+  source: 'human-entry'
 }
 ```
 
 - 写入时忽略客户端自报的 `availability`，由服务端按证据源重算。
 - 本地证据使用 `task:<id>`、`outcome:<id>`、`eval:<id>`、`evidence:<taskId>:<evidenceId>` 引用既有任务、结果、评测或证据账；外部采用证据须先以既有 `artifact` 证据记录归档，裸 URL 不算已核验。
-- 等级逐级递进，申报某级须给出本级及全部较低级证据与理由。系统只核验引用和前提，不用模型推断企业等级。
+- 官方 210 条要求取得前，任一等级申报都要求 18 项全部有可核验证据，不按级拆分评分线；L5 另需被本自评引用的外部组织持续采用证据。系统只核验引用和前提，不用模型推断企业等级。
 - 证据不齐时可保存差距记录，但不得显示「已达到」。L5 必须有外部组织持续采用的证据，仓内测试和本机使用不能替代。
 - 页面明确标注「内部自评，不是官方认证」，不输出总分、排名或自动合格徽章。
 - 新全文另建 `sourceRevision`，历史公告版自评不覆盖、不改写。
@@ -351,7 +355,7 @@ interface FdeSelfAssessment {
 
 DESIGN_SYNC: touched
 
-- `docs/DESIGN.md` 同批补入场景准入与结果合同的版本化投影、跨团队服务责任、资产证据分层和 FDE 内部自评边界；机制细节只在本规格维护。
-- `team/shared/research/absorption-ledger.md` 登记 L030 与 P087。成色按批回填：批一 +1/+1/+1，批二无新增，批三 +2/+5/+2（语义：公告 5 域 18 项与 L1–L5 逐字、210 条未取得不补评分线；机制：三端点、功能门、服务端重算、幂等键、共享人署名账；效力：自评保存/重开/复核与 L5 外部采用前置，经隔离 HTTP 与浏览器走查），当前 L030 成色 3/6/3。默认行为变更记「有」，因为批一会纠正一个现行读数的名称与语义，新写入面仍默认关闭。
-- 新增规格后运行 `node scripts/maintenance/gen-doc-indexes.mjs --write`，索引作为派生物重生成，不手改数量。
+- `docs/DESIGN.md` 本批补入证据三态与原因码、以及「210 条要求取得前任一等级都要求 18 项全部证据」的措辞校正；机制细节只在本规格维护。
+- 吸收总账 L030 成色与 P087 已在前批（2026-12-02 实施回填批）登记，本批不涉及；成色按批为批一 +1/+1/+1、批二无新增、批三 +2/+5/+2，当前 3/6/3。默认行为变更记「有」，因为批一纠正了一个现行读数的名称与语义，新写入面仍默认关闭。
+- 索引作为派生物重生成，不手改数量；本批未新增 spec，索引计数不变。
 - 实施每批后按真实结果回填成色与验证，不把设计入库写成机制或效力已经落地。

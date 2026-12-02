@@ -12,6 +12,7 @@ import {
 import {
   ApiError,
   FdeSelfAssessmentDisabledError,
+  fetchFdeAssessments,
   fetchFdeMaturity,
   submitFdeAssessment,
 } from '../api/fde-maturity'
@@ -114,6 +115,42 @@ describe('fetchFdeMaturity：目录 wire shape', () => {
     const err = await fetchFdeMaturity().catch((e: unknown) => e)
     expect(err).toBeInstanceOf(ApiError)
     expect((err as ApiError).message).toBe('目录结构非法')
+  })
+
+  it('空目录（0 域/项/级）判形状非法，不静默降级成 0 项表单', async () => {
+    fetchMock().mockResolvedValueOnce(
+      jsonResponse({
+        ok: true,
+        catalog: { domains: [], items: [], levels: [], sourceRevision: FDE_SOURCE_REVISION },
+        latest: null,
+      }),
+    )
+
+    const err = await fetchFdeMaturity().catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(ApiError)
+    expect((err as ApiError).message).toBe('目录结构非法')
+  })
+
+  it('latest 记录形状非法（itemEvidence 元素非对象）：抛 ApiError，不渲染坏记录', async () => {
+    fetchMock().mockResolvedValueOnce(
+      jsonResponse({
+        ok: true,
+        catalog: CATALOG,
+        latest: { ...assessmentFixture(), itemEvidence: [null] },
+      }),
+    )
+
+    const err = await fetchFdeMaturity().catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(ApiError)
+    expect((err as ApiError).message).toBe('自评记录结构非法')
+  })
+
+  it('历史列表不是数组：抛 ApiError，不静默回空列表', async () => {
+    fetchMock().mockResolvedValueOnce(jsonResponse({ ok: true, assessments: 'nope' }))
+
+    const err = await fetchFdeAssessments().catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(ApiError)
+    expect((err as ApiError).message).toBe('自评记录结构非法')
   })
 })
 

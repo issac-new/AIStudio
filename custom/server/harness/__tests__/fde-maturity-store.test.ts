@@ -206,6 +206,21 @@ describe('getFdeAssessment 幂等键单条读', () => {
     expect(listFdeAssessments()).toEqual([])
   })
 
+  it('itemEvidence 元素非法（[null]、availability 非三态、refs 非字符串数组）拒写且不进读面', () => {
+    const cases: unknown[][] = [
+      [null],
+      [{ itemKey: 'scenario_value', refs: [], availability: 'weird' }],
+      [{ itemKey: 'scenario_value', refs: [1], availability: 'missing' }],
+    ]
+    for (const itemEvidence of cases) {
+      const result = appendFdeAssessment(
+        recordOf({ assessmentId: 'fde-bad-item', itemEvidence: itemEvidence as never }),
+      )
+      expect(result.ok, JSON.stringify(itemEvidence)).toBe(false)
+    }
+    expect(listFdeAssessments()).toEqual([])
+  })
+
   it('旧六 kind 行与 contribution_review 行不被命中', () => {
     appendJsonl(judgmentFilePath(), {
       id: 'j-1',

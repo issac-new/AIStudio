@@ -18,8 +18,8 @@
  *   POST /api/harness/fde-maturity/assessments     人署名内部自评（服务端重算证据可用性，不采信客户端自报）
  *
  * 四职能映射：统筹协同（L2/L4 指标）· 规范治理（B1 目录/B4 原语）· 效率提升
- * （B2 成本账）· 安全保障（安全治理账+审计完整率）。全部只读聚合，fail-soft：
- * 源缺席标 available:false / value:null，不猜数。
+ * （B2 成本账）· 安全保障（安全治理账+审计完整率）。除 FDE 自评写面外均为只读聚合，
+ * fail-soft：源缺席标 available:false / value:null，不猜数。
  * 挂载：patch 543 在 bootstrap/routes.ts（与 403 同款两行，series 台账惯例）。
  */
 import { randomBytes } from 'node:crypto'
