@@ -97,7 +97,7 @@ describe('browser-walkthrough：真实浏览器走查', () => {
     const onDisk = JSON.parse(readFileSync(join(dir, 'runtime-proof.json'), 'utf-8'))
     expect(onDisk.kind).toBe('browser-walkthrough')
     expect(onDisk.launchOk).toBe(true)
-  })
+  }, 90_000)
 
   maybeIt('expectText 未命中：抛 VERIFY_FAILED 且落 launchOk:false 记录', async () => {
     const dir = outDir()
@@ -107,7 +107,7 @@ describe('browser-walkthrough：真实浏览器走查', () => {
     const onDisk = JSON.parse(readFileSync(join(dir, 'runtime-proof.json'), 'utf-8'))
     expect(onDisk.launchOk).toBe(false)
     expect(onDisk.expectTextFound).toBe(false)
-  })
+  }, 90_000)
 
   maybeIt('步骤失败：抛 VERIFY_FAILED 且记录步骤回执', async () => {
     const dir = outDir()
@@ -117,7 +117,7 @@ describe('browser-walkthrough：真实浏览器走查', () => {
     const onDisk = JSON.parse(readFileSync(join(dir, 'runtime-proof.json'), 'utf-8'))
     expect(onDisk.launchOk).toBe(false)
     expect(onDisk.steps[0].ok).toBe(false)
-  })
+  }, 90_000)
 
   it('非法 url 提前拒绝（不启动浏览器）', async () => {
     await expect(
