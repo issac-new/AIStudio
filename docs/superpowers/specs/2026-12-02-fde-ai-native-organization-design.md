@@ -1,6 +1,6 @@
 # AI Native 组织与企业级 FDE 吸收：交付闭环、跨团队责任与能力证据设计
 
-> 状态：设计已获用户分节批准；规格待书面审阅；代码未实施。
+> 状态：设计已获用户分节批准；批一、批二已实施并回填验证；批三未实施。
 > 来源一：公众号「飞翔的艾瑞斯」《AI Native IT 组织》，2026-12-01 23:30:42，`https://mp.weixin.qq.com/s/eGHcjfTxN7wFXSG1BNuPQA`。
 > 来源二：公众号「大数据技术标准推进委员会」《〈企业级前线部署工程（FDE）能力成熟度模型〉技术规范正式发布》，2026-12-01 10:01:00，`https://mp.weixin.qq.com/s/xHPKxl6FQolhbh1_u7jy_g`。
 > 采集深度：全文级。两篇正文与全部 10 张正文图片均已读取；第二篇的 210 条能力要求全文未取得。
@@ -114,7 +114,7 @@ OutcomeContract 业务结果合同
 FDE 5 域 18 项证据映射与 L1–L5 自评
 ```
 
-三批各自立项、实施、测试和审查。批一沿用 `OUTCOME_WORKBENCH`，批二由 `OUTCOME_SERVICE_LINKS=1` 开启，批三由 `FDE_SELF_ASSESSMENT=1` 开启。默认不开启新写入面。
+三批各自立项、实施、测试和审查。批一、批二均沿用 `OUTCOME_WORKBENCH`（批二未新增独立开关，避免同一结果面两个开关分叉），批三由 `FDE_SELF_ASSESSMENT=1` 开启。默认不开启新写入面。
 
 ### 2. 批一：交付闭环与真实复用
 
@@ -212,6 +212,7 @@ interface OutcomeServiceLink {
 
 | 方法 | 路径 | 用途 |
 |---|---|---|
+| GET | `/api/hermes/outcomes/:id/service-links/candidates` | 只读候选：注册域、执行单元与合同任务（批二实施补充） |
 | POST | `/api/hermes/outcomes/:id/service-links` | 创建服务链接，按 `linkId` 幂等 |
 | GET | `/api/hermes/outcomes/:id/service-links` | 读取链接、双方签署和逾期状态 |
 | POST | `/api/hermes/outcomes/:id/service-links/:linkId/delivery-review` | 专业交付复核 |
@@ -342,7 +343,7 @@ interface FdeSelfAssessment {
 
 **规格勘误（实现按更保守口径）。** §2.1 状态判定次序把「没有签署」列在版本检查之前；实现遇到「无签署且节点无有效版本」时返回 `unknown` 而不是 `missing`，因为两者都不能证明签署状态。按实现口径为准，后续不要按字面改回。
 
-**未做与未验证。** 批二、批三未实施；本批未推送远端、未合并主干、未部署宿主；推送前须按仓规第 14 条登记任务卡并同步两处 `acknowledgedSha256`。终审列出的其余延后项（资产条目 schema、版本 0/undefined 的展示、跨文件重复派生、场景选择器对坏架构的提示、指标持久旧键迁移、`PUT /node` 坏档覆盖风险等）保留在 SDD 台账，未在本批处理。
+**未做与未验证。** 批三未实施；批二已验证部分见增量规格 `2026-12-02-fde-service-links-impl.md`，其走查补跑与合并后 CUA 复核在批二收口时回填。本批未推送远端、未部署宿主；推送前须按仓规第 14 条登记任务卡并同步两处 `acknowledgedSha256`。终审列出的其余延后项（资产条目 schema、版本 0/undefined 的展示、跨文件重复派生、场景选择器对坏架构的提示、指标持久旧键迁移、`PUT /node` 坏档覆盖风险等）保留在 SDD 台账，未在本批处理。
 
 ## 设计文档影响
 

@@ -638,3 +638,4 @@
 {"at":"2026-12-02T07:47:39Z","spec":"docs/superpowers/specs/2026-12-02-runtime-evidence-loop.md","receipt":"ef5643a0b59cf0b39eebe8b08e20818e300e32db","commit":"42606c2c9"}
 {"at":"2026-12-02T07:54:19Z","spec":"docs/superpowers/specs/2026-12-02-fde-service-links-impl.md","receipt":"5fcdf7763c81dda802bd6eb54a2774b17191a0ad","commit":"c77f53d2e"}
 {"at":"2026-12-02T07:56:57Z","spec":"docs/superpowers/specs/2026-12-02-runtime-evidence-loop.md","receipt":"e9fda10dee3cf3b75fb245162555a4a9aacef6cc","commit":"1f3b4fee5"}
+{"at":"2026-12-02T08:37:12Z","spec":"docs/superpowers/specs/2026-12-02-fde-service-links-impl.md","receipt":"5197f9b16c843f70cec049cf56ff451a94cbf410","commit":"d9d38a376"}
