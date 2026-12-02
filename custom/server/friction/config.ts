@@ -31,6 +31,8 @@ export function loadFrictionConfig(env: NodeJS.ProcessEnv, evalConfig: EvalJudge
     maxInputChars: boundedNumber(env.FRICTION_MAX_INPUT_CHARS, 20000, 1, 60000),
     timeoutMs: boundedNumber(env.FRICTION_MODEL_TIMEOUT_MS, 30000, 1000, 120000),
     generator: modelIdentity(env.GRAPH_JUDGE_BASE_URL ?? '', env.GRAPH_JUDGE_MODEL ?? ''),
+    // 仅显式 'anthropic'（trim+小写归一）走 messages 协议，其余一律 openai。
+    generatorProtocol: (env.GRAPH_JUDGE_PROTOCOL ?? '').trim().toLowerCase() === 'anthropic' ? 'anthropic' : 'openai',
     reviewer: modelIdentity(evalConfig.judgeBaseUrl, evalConfig.judgeModel),
   }
 }

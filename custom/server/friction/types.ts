@@ -61,6 +61,46 @@ export interface ModelIdentity {
   model: string
 }
 
+// 生成端协议：openai=/chat/completions（system 在 messages），anthropic=/v1/messages（system 顶层）。
+export type ModelProtocol = 'openai' | 'anthropic'
+
+// Task 3（GRAPH 严格 JSON 起草）产出类型：模型逐轮评估与资产候选草案。
+export interface TurnAssessment {
+  turnId: string
+  intervention: InterventionType
+  layer: ProblemLayer
+  rootCause: string
+  confidence: string
+  evidenceMessageIds: number[]
+  layerReason?: string
+}
+
+export interface AssetCandidateDraft {
+  id: string
+  kind: AssetKind
+  knowledgeSubtype?: 'domain' | 'decision'
+  statement: string
+  boundary: string
+  gateEvidence: Record<string, string>
+  evidenceTurnIds: string[]
+  problemFingerprint: string
+  target: { profile: string | null; path: string | null; shared?: boolean }
+}
+
+export interface RejectedCandidate {
+  id: string
+  reasons: string[]
+}
+
+// 生成结果不保留原文响应：raw 恒为 undefined（JSON.stringify 丢弃，占位锁定契约）。
+export interface GenerationResult {
+  assessments: TurnAssessment[]
+  candidates: AssetCandidateDraft[]
+  rejected: RejectedCandidate[]
+  model: ModelIdentity
+  raw?: undefined
+}
+
 // EvalConfig 的最小面：独立复核只读 judge 两个字段，不冒充生成端。
 export interface EvalJudgeConfig {
   judgeBaseUrl: string
@@ -73,5 +113,6 @@ export interface FrictionConfig {
   maxInputChars: number
   timeoutMs: number
   generator: ModelIdentity
+  generatorProtocol: ModelProtocol
   reviewer: ModelIdentity
 }
