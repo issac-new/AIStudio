@@ -6,11 +6,11 @@ import { DatabaseSync } from 'node:sqlite'
 
 import { BUILTIN_METRICS } from '../../metricpolicy/store'
 import {
-  CAPABILITY_REUSE_RATE_DEFINITION,
+  CAPABILITY_DEMAND_BOARD_COVERAGE_DEFINITION,
   CAPABILITY_SUPPLY_LEAD_TIME_DEFINITION,
   HUMAN_AI_TEAM_SUCCESS_DEFINITION,
+  capabilityDemandBoardCoverage,
   capabilityMetrics,
-  capabilityReuseRate,
   capabilitySupplyLeadTime,
   humanAiTeamSuccess,
 } from '../metrics'
@@ -67,19 +67,18 @@ describe('能力组指标', () => {
     })
   })
 
-  it('复用率按“被 ≥2 个看板调用”的标签数 / 有需求标签数计算', async () => {
-    const reading = await capabilityReuseRate()
+  it('需求覆盖只描述标签跨板，不冒充资产实际复用', async () => {
+    const reading = await capabilityDemandBoardCoverage()
     expect(reading).toMatchObject({
-      key: 'measure/capability-reuse-rate',
+      key: 'measure/capability-demand-board-coverage',
+      title: '需求标签跨板覆盖',
       value: 0.5,
-      unit: '%',
-      sample: 2,
-      available: true,
-      definition: CAPABILITY_REUSE_RATE_DEFINITION,
+      definition: CAPABILITY_DEMAND_BOARD_COVERAGE_DEFINITION,
     })
+    expect(BUILTIN_METRICS.some((m) => m.key === ['measure/capability', 'reuse-rate'].join('-'))).toBe(false)
   })
 
-  it('复用率样本低于下限时 unavailable——单标签 0%/100% 是单点误导（审查 S3 修复）', async () => {
+  it('跨板覆盖样本低于下限时 unavailable——单标签 0%/100% 是单点误导（审查 S3 修复）', async () => {
     const singleHome = mkdtempSync(join(tmpdir(), 'capability-metrics-single-'))
     const db = new DatabaseSync(join(singleHome, 'kanban.db'))
     db.exec('CREATE TABLE tasks (id TEXT PRIMARY KEY, status TEXT, created_at INTEGER, skills TEXT)')
@@ -89,7 +88,7 @@ describe('能力组指标', () => {
     const prev = process.env.HERMES_HOME
     process.env.HERMES_HOME = singleHome
     try {
-      const reading = await capabilityReuseRate()
+      const reading = await capabilityDemandBoardCoverage()
       expect(reading.available).toBe(false)
       expect(reading.value).toBeNull()
       expect(reading.sample).toBe(1)
@@ -264,7 +263,7 @@ describe('人机团队成功率：按结果团队的结算计算', () => {
     expect(reading.gap).not.toContain('批三未落地')
   })
 
-  it('样本不足 2：算得出也不给单点比例（沿用复用率的样本纪律）', () => {
+  it('样本不足 2：算得出也不给单点比例（沿用跨板覆盖的样本纪律）', () => {
     settled('achieved')
     const reading = humanAiTeamSuccess()
     expect(reading).toMatchObject({ value: null, available: false, sample: 1 })

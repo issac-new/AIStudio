@@ -150,7 +150,7 @@ describe('内置登记簿：口径完整且全部如实标为装饰', () => {
   it('能力组三项登记计划消费者，但未发生实际决策前仍算装饰', () => {
     const keys = [
       'measure/capability-supply-lead-time',
-      'measure/capability-reuse-rate',
+      'measure/capability-demand-board-coverage',
       'measure/human-ai-team-success',
     ]
     for (const key of keys) {
@@ -161,6 +161,22 @@ describe('内置登记簿：口径完整且全部如实标为装饰', () => {
       expect(metric?.consumerPlan?.threshold).toBeTruthy()
       expect(metric?.consumerPlan?.owner).toBeTruthy()
     }
+  })
+
+  it('跨板覆盖按需求标签登记，旧复用键不再存在且指标总数不变', () => {
+    expect(BUILTIN_METRICS.some((m) => m.key === 'measure/capability-demand-board-coverage')).toBe(true)
+    expect(BUILTIN_METRICS.some((m) => m.key === ['measure/capability', 'reuse-rate'].join('-'))).toBe(false)
+    expect(BUILTIN_METRICS.length).toBe(10)
+  })
+
+  it('跨板覆盖的计划消费者是需求分派复核，不再把读数当资产退役依据', () => {
+    const metric = BUILTIN_METRICS.find((m) => m.key === 'measure/capability-demand-board-coverage')
+    expect(metric?.consumerPlan).toEqual({
+      decision: '需求分派复核',
+      threshold: '跨板覆盖 < 20%',
+      owner: 'orchestrator',
+    })
+    expect(JSON.stringify(metric?.consumerPlan)).not.toContain('退役')
   })
 
   it('内置指标 consumers 全为空——这是如实登记，不是遗漏', () => {

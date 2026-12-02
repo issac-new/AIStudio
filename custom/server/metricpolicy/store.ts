@@ -8,7 +8,7 @@ import { join, resolve } from 'node:path'
 import { atomicWriteJson } from '../lib/fs-store'
 import { underWebUi } from '../lib/paths'
 import {
-  CAPABILITY_REUSE_RATE_DEFINITION,
+  CAPABILITY_DEMAND_BOARD_COVERAGE_DEFINITION,
   CAPABILITY_SUPPLY_LEAD_TIME_DEFINITION,
   HUMAN_AI_TEAM_SUCCESS_DEFINITION,
 } from '../capabilitypool/metric-defs'
@@ -111,15 +111,15 @@ export const BUILTIN_METRICS: MetricDef[] = [
     builtin: true,
   },
   {
-    key: 'measure/capability-reuse-rate',
+    key: 'measure/capability-demand-board-coverage',
     namespace: 'measure',
-    title: '能力复用率',
-    definition: CAPABILITY_REUSE_RATE_DEFINITION,
+    title: '需求标签跨板覆盖',
+    definition: CAPABILITY_DEMAND_BOARD_COVERAGE_DEFINITION,
     sources: ['kanban tasks.skills', 'kanban boards'],
     consumers: [],
     consumerPlan: {
-      decision: '能力退役复核（零调用或低复用标签进入复核）',
-      threshold: '复用率 < 20%',
+      decision: '需求分派复核',
+      threshold: '跨板覆盖 < 20%',
       owner: 'orchestrator',
     },
     version: 1,

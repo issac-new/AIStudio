@@ -32,9 +32,9 @@ describe('CapabilitySupplySection', () => {
           sample: 2, available: true, definition: '中位时长 / 同口径任务数', sources: [],
         },
         {
-          // 0-1 分数 × 100 渲染守门（审查 S3：复用率口径与 autonomy-rate 同约定）
-          key: 'measure/capability-reuse-rate', title: '能力复用率', value: 0.5, unit: '%',
-          sample: 2, available: true, definition: '被 ≥2 板调用的标签数 / 有需求标签数', sources: [],
+          // 0-1 分数 × 100 渲染守门（审查 S3：需求标签跨板覆盖与 autonomy-rate 同约定）
+          key: 'measure/capability-demand-board-coverage', title: '需求标签跨板覆盖', value: 0.5, unit: '%',
+          sample: 2, available: true, definition: '被 ≥2 板声明为需求的标签数 / 至少被声明一次的标签数', sources: [],
         },
         {
           key: 'measure/human-ai-team-success', title: '人机团队成功率', value: null, unit: '%',

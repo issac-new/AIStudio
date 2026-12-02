@@ -1,5 +1,5 @@
 <!-- overlay/custom/client/governance/components/CapabilitySupplySection.vue -->
-<!-- 能力供需（批二点五）：能力标签是否进入派单决策——需求/供给/缺口/跨板复用/供给时效。
+<!-- 能力供需（批二点五）：能力标签是否进入派单决策——需求/供给/缺口/跨板覆盖/供给时效。
      纪律：源缺席显示 available:false 与 note，不把未知渲染成 0；缺口只标“有需求但完全无供给”。 -->
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
