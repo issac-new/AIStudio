@@ -1,3 +1,36 @@
+diff --git a/hermes_cli/kanban.py b/hermes_cli/kanban.py
+--- a/hermes_cli/kanban.py
++++ b/hermes_cli/kanban.py
+@@ -387,6 +387,7 @@
+         task_id = kb.create_task(
+             conn, title=args.title, body=body, assignee=args.assignee,
+             created_by=args.created_by or _profile_author(),
++            verification=getattr(args, "verification", None),
+             workspace_kind=ws_kind, workspace_path=ws_path, branch_name=branch_name,
+             project_id=getattr(args, "project", None), tenant=args.tenant, priority=args.priority,
+             parents=tuple(args.parent or ()), triage=bool(getattr(args, "triage", False)),
+@@ -1136,7 +1137,8 @@
+                                         expected_run_id=_worker_run_id_for(tid),
+                                         force=bool(getattr(args, "force", False)),
+                                         receipt=receipt,
+-                                        workspace=os.environ.get("HERMES_KANBAN_WORKSPACE"))
++                                        workspace=os.environ.get("HERMES_KANBAN_WORKSPACE"),
++                                        expected_version=getattr(args, "expected_version", None))
+             except kb.LiveClaimError:
+                 fail_msg[tid] = (f"cannot complete {tid}: a live worker is running it. Wait for the "
+                                  f"worker, `hermes kanban reclaim {tid}` to release it, or re-run with "
+@@ -1220,8 +1222,10 @@
+                 return f"{tid} → triage (unblock loop detected — {verdict}){suffix}"
+             return f"Blocked {tid}{suffix}"
+ 
++        _ev = getattr(args, "expected_version", None)
+         op = _commented(conn, reason, author, "BLOCKED", lambda tid: kb.block_task(
+-            conn, tid, reason=reason, kind=kind, expected_run_id=_worker_run_id_for(tid)))
++            conn, tid, reason=reason, kind=kind, expected_run_id=_worker_run_id_for(tid),
++            expected_version=_ev))
+         return _bulk_apply(ids, op, ok_msg, lambda tid: f"cannot block {tid}")
+ 
+ 
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
@@ -453,39 +486,6 @@ diff --git a/hermes_cli/kanban_db_connect.py b/hermes_cli/kanban_db_connect.py
          # Post-commit torn-extend check — raise now rather than silently corrupt.
          _check_file_length_invariant(conn)
  
-diff --git a/hermes_cli/kanban.py b/hermes_cli/kanban.py
---- a/hermes_cli/kanban.py
-+++ b/hermes_cli/kanban.py
-@@ -387,6 +387,7 @@
-         task_id = kb.create_task(
-             conn, title=args.title, body=body, assignee=args.assignee,
-             created_by=args.created_by or _profile_author(),
-+            verification=getattr(args, "verification", None),
-             workspace_kind=ws_kind, workspace_path=ws_path, branch_name=branch_name,
-             project_id=getattr(args, "project", None), tenant=args.tenant, priority=args.priority,
-             parents=tuple(args.parent or ()), triage=bool(getattr(args, "triage", False)),
-@@ -1136,7 +1137,8 @@
-                                         expected_run_id=_worker_run_id_for(tid),
-                                         force=bool(getattr(args, "force", False)),
-                                         receipt=receipt,
--                                        workspace=os.environ.get("HERMES_KANBAN_WORKSPACE"))
-+                                        workspace=os.environ.get("HERMES_KANBAN_WORKSPACE"),
-+                                        expected_version=getattr(args, "expected_version", None))
-             except kb.LiveClaimError:
-                 fail_msg[tid] = (f"cannot complete {tid}: a live worker is running it. Wait for the "
-                                  f"worker, `hermes kanban reclaim {tid}` to release it, or re-run with "
-@@ -1220,8 +1222,10 @@
-                 return f"{tid} → triage (unblock loop detected — {verdict}){suffix}"
-             return f"Blocked {tid}{suffix}"
- 
-+        _ev = getattr(args, "expected_version", None)
-         op = _commented(conn, reason, author, "BLOCKED", lambda tid: kb.block_task(
--            conn, tid, reason=reason, kind=kind, expected_run_id=_worker_run_id_for(tid)))
-+            conn, tid, reason=reason, kind=kind, expected_run_id=_worker_run_id_for(tid),
-+            expected_version=_ev))
-         return _bulk_apply(ids, op, ok_msg, lambda tid: f"cannot block {tid}")
- 
- 
 diff --git a/hermes_cli/kanban_parser.py b/hermes_cli/kanban_parser.py
 --- a/hermes_cli/kanban_parser.py
 +++ b/hermes_cli/kanban_parser.py
@@ -520,100 +520,167 @@ diff --git a/hermes_cli/kanban_parser.py b/hermes_cli/kanban_parser.py
      ], help="Mark one or more tasks blocked"),
      _cmd("schedule", [
          _TASK_ID,
-diff --git a/tools/kanban_tools.py b/tools/kanban_tools.py
---- a/tools/kanban_tools.py
-+++ b/tools/kanban_tools.py
-@@ -944,7 +944,8 @@
-                 created_cards=created_cards, expected_run_id=_worker_run_id(tid),
-                 receipt=args.get("receipt"),
-                 workspace=os.environ.get("HERMES_KANBAN_WORKSPACE")
--                or _task_value(task, "workspace_path"))
-+                or _task_value(task, "workspace_path"),
-+                expected_version=args.get("expected_version"))
-         except kb.ArtifactPreservationError as artifact_err:
-             # Structured rejection — surface the phantom ids so the worker can retry with a corrected list
-             # or drop the field. Audit event already landed in the DB. The task itself was NOT mutated (the
-@@ -979,6 +980,16 @@
-                 f"kanban_complete blocked: {empty_err}. Your task is still in-flight (no state "
-                 f"change). Retry kanban_complete with a non-empty summary or result describing "
-                 f"what was done.")
-+        except kb.VersionConflictError as ver_err:
-+            # 批二：旧快照覆盖被拒——任务被并发方推进，重读再试。
-+            return tool_error(
-+                f"kanban_complete refused: {ver_err}. Nothing changed. Re-read the task "
-+                f"(kanban_get) and retry with its current version.")
-+        except kb.VerificationLevelBlocked as ver_gate:
-+            # 批二：卡声明的验证等级未满足——按等级给下一步，不自动改状态。
-+            return tool_error(
-+                f"kanban_complete blocked by verification level: {ver_gate}. Nothing changed. "
-+                f"{ver_gate.detail}")
-         task = kb.get_task(conn, tid)
-         if not ok:
-             # complete_task reports every refusal as bare False; a reopened or
-@@ -1029,7 +1040,13 @@
-                f"{sorted(_GOAL_MODE_BLOCK_ALLOWED_KINDS)} (got {kind!r}). If the task is actually "
-                f"finished or cannot proceed for another reason, call kanban_complete instead — "
-                f"the completion judge will evaluate it.")
--        ok = kb.block_task(conn, tid, reason=reason, kind=kind, expected_run_id=_worker_run_id(tid))
-+        try:
-+            ok = kb.block_task(conn, tid, reason=reason, kind=kind, expected_run_id=_worker_run_id(tid),
-+                               expected_version=args.get("expected_version"))
-+        except kb.VersionConflictError as ver_err:
-+            return tool_error(
-+                f"kanban_block refused: {ver_err}. Nothing changed. Re-read the task "
-+                f"(kanban_get) and retry with its current version.")
-         _check(ok, f"could not block {tid} (unknown id or not in running/ready)")
-         landed_kind = kb.get_task(conn, tid).block_kind
-         extra: dict = {"block_kind": landed_kind}
-@@ -1363,6 +1380,7 @@
-             completion_contract=args.get("completion_contract"),
-             raci=(args.get("raci") if isinstance(args.get("raci"), dict) else None),
-             initial_status=str(args.get("initial_status") or "running"),
-+            verification=args.get("verification"),
-             created_by=_persisted_identity(), session_id=session_id)
-         landed = _fields(kb.get_task(conn, new_tid), _CREATED_FIELDS)
-         wait = [e for e in kb.list_events(conn, new_tid) if e.kind == "dependency_wait"]
-diff --git a/tools/kanban_tools_schemas.py b/tools/kanban_tools_schemas.py
---- a/tools/kanban_tools_schemas.py
-+++ b/tools/kanban_tools_schemas.py
-@@ -106,6 +106,12 @@
-     ),
-     {
-         "task_id": _prop("string", _DESC_TASK_ID_DEFAULT),
-+        "expected_version": _prop("integer", (
-+                "Optional optimistic-lock version: when provided and the task row's "
-+                "version differs (another writer got there first), the completion is "
-+                "rejected with no state change — re-read the task and retry. Omit "
-+                "for legacy best-effort."
-+        )),
-         "summary": _prop("string", (
-                 "Human-readable handoff, 1-3 sentences. Appears in "
-                 "Run History on the dashboard and in downstream "
-@@ -198,6 +204,11 @@
-     ),
-     {
-         "task_id": _prop("string", _DESC_TASK_ID_DEFAULT),
-+        "expected_version": _prop("integer", (
-+                "Optional optimistic-lock version: when provided and the task row's "
-+                "version differs, the block is rejected with no state change — "
-+                "re-read the task and retry. Omit for legacy best-effort."
-+        )),
-         "reason": _prop("string", (
-                 "What you need answered or what stopped you, in one or "
-                 "two sentences. Don't paste the whole conversation; the "
-@@ -510,6 +521,12 @@
-                 "open-ended cards where one shot rarely finishes the "
-                 "work. Defaults to false (classic single-shot worker)."
-         )),
-+        "verification": _prop("string", (
-+                "Optional completion-verification level for this card: 'standard' "
-+                "(default, existing DoD contract gate only), 'independent' (a review "
-+                "handoff verdict is required before done), or 'strict:pr' (a passing "
-+                "pr_acceptance is required before done)."
-+        )),
-         "raci": {
-             "type": "object",
-             "description": "Structured RACI assignment: keys responsible/approver/consulted/informed, values arrays of account names. Takes precedence over body-text RACI.",
+diff --git a/tests/hermes_cli/test_kanban_verification_levels.py b/tests/hermes_cli/test_kanban_verification_levels.py
+new file mode 100644
+--- /dev/null
++++ b/tests/hermes_cli/test_kanban_verification_levels.py
+@@ -0,0 +1,156 @@
++"""批二（spec 2026-11-14-superagent-contract-batch2）任务二：完成验证分级。
++
++覆盖：standard 缺省即现状、strict:pr（PR acceptance 未过拒/过后放/证据留痕）、
++independent（review handoff 缺失拒/走过评审闭环放/时序反例）、判定器异常
++fail-closed、非法等级值建卡即拒。
++"""
++
++from __future__ import annotations
++
++import sqlite3
++from pathlib import Path
++
++import pytest
++
++from hermes_cli import kanban_db as kb
++from hermes_cli import kanban_db_connect as kbc
++
++
++@pytest.fixture
++def kanban_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
++    home = tmp_path / ".hermes"
++    home.mkdir()
++    monkeypatch.setenv("HERMES_HOME", str(home))
++    monkeypatch.setattr(Path, "home", lambda: tmp_path)
++    kb.init_db()
++    return home
++
++
++def _conn() -> sqlite3.Connection:
++    return kbc.connect()
++
++
++def _ready(conn, verification=None):
++    tid = kb.create_task(conn, title="v", assignee="w")
++    if verification:
++        with kb.write_txn(conn):
++            conn.execute("UPDATE tasks SET verification=? WHERE id=?", (verification, tid))
++    with kb.write_txn(conn):
++        conn.execute("UPDATE tasks SET status='ready' WHERE id=?", (tid,))
++    return tid
++
++
++class TestStandardDefault:
++    def test_missing_verification_behaves_as_today(self, kanban_home):
++        conn = _conn()
++        tid = _ready(conn)
++        assert kb.complete_task(conn, tid, result="plain") is True
++
++    def test_explicit_standard_passes_without_extra_evidence(self, kanban_home):
++        conn = _conn()
++        tid = _ready(conn, verification="standard")
++        assert kb.complete_task(conn, tid, result="plain") is True
++
++
++class TestStrictPr:
++    def test_strict_pr_rejected_without_acceptance(self, kanban_home):
++        conn = _conn()
++        tid = _ready(conn, verification="strict:pr")
++        with pytest.raises(Exception) as ei:
++            kb.complete_task(conn, tid, result="pr not green")
++        msg = str(ei.value).lower()
++        assert "verification" in msg or "pr" in msg
++        assert conn.execute("SELECT status FROM tasks WHERE id=?", (tid,)).fetchone()["status"] != "done"
++
++    def test_strict_pr_passes_after_acceptance_recorded(self, kanban_home):
++        # 判据只认 kanban 库内 pr_acceptance 事件（store.record_acceptance 的
++        # 落库真值形态）：直落一条 ok receipt 模拟 store 写入后的库内状态。
++        conn = _conn()
++        tid = _ready(conn, verification="strict:pr")
++        with kb.write_txn(conn):
++            kb._append_event(conn, tid, "pr_acceptance", {"ok": True, "head": "abc123"})
++        assert kb.complete_task(conn, tid, result="pr green") is True
++
++    def test_strict_pr_satisfied_by_fresh_receipt_not_stale_event(self, kanban_home, monkeypatch):
++        import hermes_cli.kanban_db as kdb
++        conn = _conn()
++        tid = _ready(conn, verification="strict:pr")
++        captured = {}
++        real_gate = kdb._gate_verification_level
++        def gate_spy(conn_, task_id_, *, pr_receipt_ok=None):
++            captured["pr_ok"] = pr_receipt_ok
++            real_gate(conn_, task_id_, pr_receipt_ok=pr_receipt_ok)
++        monkeypatch.setattr(kdb, "_gate_verification_level", gate_spy)
++        import hermes_cli.kanban_pr_acceptance_store as prs
++        monkeypatch.setattr(prs, "prepare_acceptance",
++            lambda conn_, tid_, rid, md: ((1, "ready", "github:o/r#1"), {"ok": True}))
++        monkeypatch.setattr(prs, "record_acceptance", lambda conn_, tid_, acc: True)
++        assert kdb.complete_task(conn, tid, result="pr green now") is True
++        assert captured["pr_ok"] is True
++
++    def test_independent_reviewer_approval_counts(self, kanban_home):
++        conn = _conn()
++        tid = _ready(conn, verification="independent")
++        with kb.write_txn(conn):
++            kb._append_event(conn, tid, "review_requested", {"implementer": "w", "reviewer": "r"})
++            kb._append_event(conn, tid, "completed", {"summary": "reviewer approved"})
++        assert kb.complete_task(conn, tid, result="approved path") is True
++
++    def test_rejection_event_carries_level_result(self, kanban_home):
++        conn = _conn()
++        tid = _ready(conn, verification="strict:pr")
++        with pytest.raises(Exception):
++            kb.complete_task(conn, tid, result="no pr")
++        row = conn.execute(
++            "SELECT payload FROM task_events WHERE task_id=? AND kind LIKE '%verification%' ORDER BY id DESC",
++            (tid,),
++        ).fetchone()
++        assert row is not None, "verification_level_result event missing"
++
++
++class TestIndependent:
++    def test_independent_rejected_without_review_handoff(self, kanban_home):
++        conn = _conn()
++        tid = _ready(conn, verification="independent")
++        kb.claim_task(conn, tid, claimer="w")
++        with pytest.raises(Exception) as ei:
++            kb.complete_task(conn, tid, result="no review")
++        assert "review" in str(ei.value).lower() or "independent" in str(ei.value).lower()
++
++    def test_independent_passes_after_review_verdict(self, kanban_home):
++        # 判据读事件流真值（review_requested＋其后的 verdict 事件），与
++        # request_review/request_changes 动词落库形态一致——直落两事件模拟闭环。
++        conn = _conn()
++        tid = _ready(conn, verification="independent")
++        with kb.write_txn(conn):
++            kb._append_event(conn, tid, "review_requested", {"implementer": "w", "reviewer": "r"})
++            kb._append_event(conn, tid, "changes_requested", {"reviewer": "r", "reason": "fix"})
++        assert kb.complete_task(conn, tid, result="after review") is True
++
++    def test_independent_verdict_before_request_does_not_count(self, kanban_home):
++        # 判定必须发生在 review_requested 之后（时序判据防伪回执）。
++        conn = _conn()
++        tid = _ready(conn, verification="independent")
++        with kb.write_txn(conn):
++            kb._append_event(conn, tid, "changes_requested", {"reviewer": "r", "reason": "early"})
++            kb._append_event(conn, tid, "review_requested", {"implementer": "w", "reviewer": "r"})
++        with pytest.raises(Exception):
++            kb.complete_task(conn, tid, result="stale verdict")
++
++
++class TestFailClosed:
++    def test_verifier_crash_rejects_not_passes(self, kanban_home, monkeypatch):
++        conn = _conn()
++        tid = _ready(conn, verification="strict:pr")
++        monkeypatch.setattr(
++            "hermes_cli.kanban_db._pr_acceptance_satisfied",
++            lambda conn, task_id: (_ for _ in ()).throw(RuntimeError("gh down")),
++        )
++        with pytest.raises(Exception) as ei:
++            kb.complete_task(conn, tid, result="verifier down")
++        assert "verifier" in str(ei.value).lower() or "unavailable" in str(ei.value).lower()
++
++    def test_invalid_verification_value_rejected_at_write(self, kanban_home):
++        conn = _conn()
++        with pytest.raises(Exception):
++            kb.create_task(conn, title="bad", assignee="w", verification="ultra")
 diff --git a/tests/hermes_cli/test_kanban_versioned_writes.py b/tests/hermes_cli/test_kanban_versioned_writes.py
 new file mode 100644
 --- /dev/null
@@ -782,164 +849,98 @@ new file mode 100644
 +        t = kb.get_task(conn, tid)
 +        assert t.version == 0
 +        assert t.verification == "strict:pr"
-diff --git a/tests/hermes_cli/test_kanban_verification_levels.py b/tests/hermes_cli/test_kanban_verification_levels.py
-new file mode 100644
---- /dev/null
-+++ b/tests/hermes_cli/test_kanban_verification_levels.py
-@@ -0,0 +1,156 @@
-+"""批二（spec 2026-11-14-superagent-contract-batch2）任务二：完成验证分级。
-+
-+覆盖：standard 缺省即现状、strict:pr（PR acceptance 未过拒/过后放/证据留痕）、
-+independent（review handoff 缺失拒/走过评审闭环放/时序反例）、判定器异常
-+fail-closed、非法等级值建卡即拒。
-+"""
-+
-+from __future__ import annotations
-+
-+import sqlite3
-+from pathlib import Path
-+
-+import pytest
-+
-+from hermes_cli import kanban_db as kb
-+from hermes_cli import kanban_db_connect as kbc
-+
-+
-+@pytest.fixture
-+def kanban_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-+    home = tmp_path / ".hermes"
-+    home.mkdir()
-+    monkeypatch.setenv("HERMES_HOME", str(home))
-+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
-+    kb.init_db()
-+    return home
-+
-+
-+def _conn() -> sqlite3.Connection:
-+    return kbc.connect()
-+
-+
-+def _ready(conn, verification=None):
-+    tid = kb.create_task(conn, title="v", assignee="w")
-+    if verification:
-+        with kb.write_txn(conn):
-+            conn.execute("UPDATE tasks SET verification=? WHERE id=?", (verification, tid))
-+    with kb.write_txn(conn):
-+        conn.execute("UPDATE tasks SET status='ready' WHERE id=?", (tid,))
-+    return tid
-+
-+
-+class TestStandardDefault:
-+    def test_missing_verification_behaves_as_today(self, kanban_home):
-+        conn = _conn()
-+        tid = _ready(conn)
-+        assert kb.complete_task(conn, tid, result="plain") is True
-+
-+    def test_explicit_standard_passes_without_extra_evidence(self, kanban_home):
-+        conn = _conn()
-+        tid = _ready(conn, verification="standard")
-+        assert kb.complete_task(conn, tid, result="plain") is True
-+
-+
-+class TestStrictPr:
-+    def test_strict_pr_rejected_without_acceptance(self, kanban_home):
-+        conn = _conn()
-+        tid = _ready(conn, verification="strict:pr")
-+        with pytest.raises(Exception) as ei:
-+            kb.complete_task(conn, tid, result="pr not green")
-+        msg = str(ei.value).lower()
-+        assert "verification" in msg or "pr" in msg
-+        assert conn.execute("SELECT status FROM tasks WHERE id=?", (tid,)).fetchone()["status"] != "done"
-+
-+    def test_strict_pr_passes_after_acceptance_recorded(self, kanban_home):
-+        # 判据只认 kanban 库内 pr_acceptance 事件（store.record_acceptance 的
-+        # 落库真值形态）：直落一条 ok receipt 模拟 store 写入后的库内状态。
-+        conn = _conn()
-+        tid = _ready(conn, verification="strict:pr")
-+        with kb.write_txn(conn):
-+            kb._append_event(conn, tid, "pr_acceptance", {"ok": True, "head": "abc123"})
-+        assert kb.complete_task(conn, tid, result="pr green") is True
-+
-+    def test_strict_pr_satisfied_by_fresh_receipt_not_stale_event(self, kanban_home, monkeypatch):
-+        import hermes_cli.kanban_db as kdb
-+        conn = _conn()
-+        tid = _ready(conn, verification="strict:pr")
-+        captured = {}
-+        real_gate = kdb._gate_verification_level
-+        def gate_spy(conn_, task_id_, *, pr_receipt_ok=None):
-+            captured["pr_ok"] = pr_receipt_ok
-+            real_gate(conn_, task_id_, pr_receipt_ok=pr_receipt_ok)
-+        monkeypatch.setattr(kdb, "_gate_verification_level", gate_spy)
-+        import hermes_cli.kanban_pr_acceptance_store as prs
-+        monkeypatch.setattr(prs, "prepare_acceptance",
-+            lambda conn_, tid_, rid, md: ((1, "ready", "github:o/r#1"), {"ok": True}))
-+        monkeypatch.setattr(prs, "record_acceptance", lambda conn_, tid_, acc: True)
-+        assert kdb.complete_task(conn, tid, result="pr green now") is True
-+        assert captured["pr_ok"] is True
-+
-+    def test_independent_reviewer_approval_counts(self, kanban_home):
-+        conn = _conn()
-+        tid = _ready(conn, verification="independent")
-+        with kb.write_txn(conn):
-+            kb._append_event(conn, tid, "review_requested", {"implementer": "w", "reviewer": "r"})
-+            kb._append_event(conn, tid, "completed", {"summary": "reviewer approved"})
-+        assert kb.complete_task(conn, tid, result="approved path") is True
-+
-+    def test_rejection_event_carries_level_result(self, kanban_home):
-+        conn = _conn()
-+        tid = _ready(conn, verification="strict:pr")
-+        with pytest.raises(Exception):
-+            kb.complete_task(conn, tid, result="no pr")
-+        row = conn.execute(
-+            "SELECT payload FROM task_events WHERE task_id=? AND kind LIKE '%verification%' ORDER BY id DESC",
-+            (tid,),
-+        ).fetchone()
-+        assert row is not None, "verification_level_result event missing"
-+
-+
-+class TestIndependent:
-+    def test_independent_rejected_without_review_handoff(self, kanban_home):
-+        conn = _conn()
-+        tid = _ready(conn, verification="independent")
-+        kb.claim_task(conn, tid, claimer="w")
-+        with pytest.raises(Exception) as ei:
-+            kb.complete_task(conn, tid, result="no review")
-+        assert "review" in str(ei.value).lower() or "independent" in str(ei.value).lower()
-+
-+    def test_independent_passes_after_review_verdict(self, kanban_home):
-+        # 判据读事件流真值（review_requested＋其后的 verdict 事件），与
-+        # request_review/request_changes 动词落库形态一致——直落两事件模拟闭环。
-+        conn = _conn()
-+        tid = _ready(conn, verification="independent")
-+        with kb.write_txn(conn):
-+            kb._append_event(conn, tid, "review_requested", {"implementer": "w", "reviewer": "r"})
-+            kb._append_event(conn, tid, "changes_requested", {"reviewer": "r", "reason": "fix"})
-+        assert kb.complete_task(conn, tid, result="after review") is True
-+
-+    def test_independent_verdict_before_request_does_not_count(self, kanban_home):
-+        # 判定必须发生在 review_requested 之后（时序判据防伪回执）。
-+        conn = _conn()
-+        tid = _ready(conn, verification="independent")
-+        with kb.write_txn(conn):
-+            kb._append_event(conn, tid, "changes_requested", {"reviewer": "r", "reason": "early"})
-+            kb._append_event(conn, tid, "review_requested", {"implementer": "w", "reviewer": "r"})
-+        with pytest.raises(Exception):
-+            kb.complete_task(conn, tid, result="stale verdict")
-+
-+
-+class TestFailClosed:
-+    def test_verifier_crash_rejects_not_passes(self, kanban_home, monkeypatch):
-+        conn = _conn()
-+        tid = _ready(conn, verification="strict:pr")
-+        monkeypatch.setattr(
-+            "hermes_cli.kanban_db._pr_acceptance_satisfied",
-+            lambda conn, task_id: (_ for _ in ()).throw(RuntimeError("gh down")),
-+        )
-+        with pytest.raises(Exception) as ei:
-+            kb.complete_task(conn, tid, result="verifier down")
-+        assert "verifier" in str(ei.value).lower() or "unavailable" in str(ei.value).lower()
-+
-+    def test_invalid_verification_value_rejected_at_write(self, kanban_home):
-+        conn = _conn()
-+        with pytest.raises(Exception):
-+            kb.create_task(conn, title="bad", assignee="w", verification="ultra")
+diff --git a/tools/kanban_tools.py b/tools/kanban_tools.py
+--- a/tools/kanban_tools.py
++++ b/tools/kanban_tools.py
+@@ -944,7 +944,8 @@
+                 created_cards=created_cards, expected_run_id=_worker_run_id(tid),
+                 receipt=args.get("receipt"),
+                 workspace=os.environ.get("HERMES_KANBAN_WORKSPACE")
+-                or _task_value(task, "workspace_path"))
++                or _task_value(task, "workspace_path"),
++                expected_version=args.get("expected_version"))
+         except kb.ArtifactPreservationError as artifact_err:
+             # Structured rejection — surface the phantom ids so the worker can retry with a corrected list
+             # or drop the field. Audit event already landed in the DB. The task itself was NOT mutated (the
+@@ -979,6 +980,16 @@
+                 f"kanban_complete blocked: {empty_err}. Your task is still in-flight (no state "
+                 f"change). Retry kanban_complete with a non-empty summary or result describing "
+                 f"what was done.")
++        except kb.VersionConflictError as ver_err:
++            # 批二：旧快照覆盖被拒——任务被并发方推进，重读再试。
++            return tool_error(
++                f"kanban_complete refused: {ver_err}. Nothing changed. Re-read the task "
++                f"(kanban_get) and retry with its current version.")
++        except kb.VerificationLevelBlocked as ver_gate:
++            # 批二：卡声明的验证等级未满足——按等级给下一步，不自动改状态。
++            return tool_error(
++                f"kanban_complete blocked by verification level: {ver_gate}. Nothing changed. "
++                f"{ver_gate.detail}")
+         task = kb.get_task(conn, tid)
+         if not ok:
+             # complete_task reports every refusal as bare False; a reopened or
+@@ -1029,7 +1040,13 @@
+                f"{sorted(_GOAL_MODE_BLOCK_ALLOWED_KINDS)} (got {kind!r}). If the task is actually "
+                f"finished or cannot proceed for another reason, call kanban_complete instead — "
+                f"the completion judge will evaluate it.")
+-        ok = kb.block_task(conn, tid, reason=reason, kind=kind, expected_run_id=_worker_run_id(tid))
++        try:
++            ok = kb.block_task(conn, tid, reason=reason, kind=kind, expected_run_id=_worker_run_id(tid),
++                               expected_version=args.get("expected_version"))
++        except kb.VersionConflictError as ver_err:
++            return tool_error(
++                f"kanban_block refused: {ver_err}. Nothing changed. Re-read the task "
++                f"(kanban_get) and retry with its current version.")
+         _check(ok, f"could not block {tid} (unknown id or not in running/ready)")
+         landed_kind = kb.get_task(conn, tid).block_kind
+         extra: dict = {"block_kind": landed_kind}
+@@ -1363,6 +1380,7 @@
+             completion_contract=args.get("completion_contract"),
+             raci=(args.get("raci") if isinstance(args.get("raci"), dict) else None),
+             initial_status=str(args.get("initial_status") or "running"),
++            verification=args.get("verification"),
+             created_by=_persisted_identity(), session_id=session_id)
+         landed = _fields(kb.get_task(conn, new_tid), _CREATED_FIELDS)
+         wait = [e for e in kb.list_events(conn, new_tid) if e.kind == "dependency_wait"]
+diff --git a/tools/kanban_tools_schemas.py b/tools/kanban_tools_schemas.py
+index 0b8fdd0f..88dc80cb 100644
+--- a/tools/kanban_tools_schemas.py
++++ b/tools/kanban_tools_schemas.py
+@@ -110,6 +110,12 @@ KANBAN_COMPLETE_SCHEMA = _schema(
+     ),
+     {
+         "task_id": _prop("string", _DESC_TASK_ID_DEFAULT),
++        "expected_version": _prop("integer", (
++                "Optional optimistic-lock version: when provided and the task row's "
++                "version differs (another writer got there first), the completion is "
++                "rejected with no state change — re-read the task and retry. Omit "
++                "for legacy best-effort."
++        )),
+         "summary": _prop("string", (
+                 "Human-readable handoff, 1-3 sentences. Appears in "
+                 "Run History on the dashboard and in downstream "
+@@ -202,6 +208,11 @@ KANBAN_BLOCK_SCHEMA = _schema(
+     ),
+     {
+         "task_id": _prop("string", _DESC_TASK_ID_DEFAULT),
++        "expected_version": _prop("integer", (
++                "Optional optimistic-lock version: when provided and the task row's "
++                "version differs, the block is rejected with no state change — "
++                "re-read the task and retry. Omit for legacy best-effort."
++        )),
+         "reason": _prop("string", (
+                 "What you need answered or what stopped you, in one or "
+                 "two sentences. Don't paste the whole conversation; the "
+@@ -515,6 +526,12 @@ KANBAN_CREATE_SCHEMA = _schema(
+                 "open-ended cards where one shot rarely finishes the "
+                 "work. When false, the worker is a classic single-shot worker."
+         )), "default": False},
++        "verification": _prop("string", (
++                "Optional completion-verification level for this card: 'standard' "
++                "(default, existing DoD contract gate only), 'independent' (a review "
++                "handoff verdict is required before done), or 'strict:pr' (a passing "
++                "pr_acceptance is required before done)."
++        )),
+         "raci": {
+             "type": "object",
+             "description": "Structured RACI assignment: keys responsible/approver/consulted/informed, values arrays of account names. Takes precedence over body-text RACI.",

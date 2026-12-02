@@ -1,75 +1,8 @@
-diff --git a/tools/delegate_tool.py b/tools/delegate_tool.py
-index 000000000..111111111 100644
---- a/tools/delegate_tool.py
-+++ b/tools/delegate_tool.py
-@@ -50,6 +50,7 @@ from tools.delegate_tool_registry import (
- )
- from tools.delegate_tool_tasks import (
-     _MAX_TASK_IMAGES, _coerce_task_images, _coerce_task_schemas, _normalize_task_images, _normalize_task_list,
-+    _validate_strict_flags,
- )
- from tools.delegate_tool_tuning import pin_child_service_tier
- from tools.delegate_tool_toolsets import (
-@@ -489,6 +490,7 @@ def _build_children(
-     top_role: str, max_iterations: int, parent_agent,
-     live_deleg_id: Optional[str], live_writers: list, task_images: Optional[list[Optional[list[str]]]] = None,
-     rebuild: Optional[list[dict[str, Any]]] = None,
-+    task_strict: Optional[list[bool]] = None,
- ) -> tuple[list[tuple], Optional[str]]:
-     """Build every child on the main thread (construction is not thread-safe), each on its task's route;
-     ``(children, None)`` or ``([], error)`` on an explicit-pin preflight failure. ``rebuild`` (action='continue')
-@@ -524,6 +526,10 @@ def _build_children(
-         if _task_schema is not None:
-             with _quiet("Could not attach output schema to child %d", i):
-                 child._delegate_output_schema = _task_schema
-+        # 补丁 771：严格合同标志与 schema 同点附着（child_run 结果判定读取）。
-+        if task_strict and i < len(task_strict) and task_strict[i]:
-+            with _quiet("Could not attach strict flag to child %d", i):
-+                child._delegate_strict_output = True
-         # Validated per-task images; absent on image-less tasks, which keep the text-only goal turn.
-         _t_images = task_images[i] if task_images and i < len(task_images) else None
-         if _t_images:
-@@ -651,6 +657,11 @@ def delegate_task(
-     task_list, err = _normalize_task_list(goal, context, tasks, output_schema, top_role, max_children)
-     if not err:
-         task_schemas, err = _coerce_task_schemas(task_list, output_schema)
-+    if not err:
-+        # 补丁 771：strict_output_schema 预检（spawn 前）——非布尔或 strict 无 schema
-+        # 即拒绝整个调用，不烧任何子代理。
-+        err = _validate_strict_flags(task_list, task_schemas)
-+    task_strict_flags = [bool(t.get("strict_output_schema")) for t in (task_list or [])]
-     if not err:
-         task_images, err = _coerce_task_images(task_list, images)
-     if not err:
-@@ -704,6 +715,7 @@ def delegate_task(
-     children, err = _build_children(
-         task_list, task_schemas, routes, top_role=top_role, max_iterations=default_max_iter, parent_agent=parent_agent,
-         live_deleg_id=live_deleg_id, live_writers=live_writers, task_images=task_images,
-+        task_strict=task_strict_flags,
-     )
-     if err:
-         return tool_error(err)
-@@ -870,6 +882,14 @@ DELEGATE_TASK_SCHEMA = {
-                             "schema_valid, plus schema_errors on failure — the child's raw text is still returned "
-                             "as summary, never discarded). Keep it forgiving — require only fields you will read.",
-                         ),
-+                        "strict_output_schema": _p(
-+                            "boolean",
-+                            "Optional (default false). Set true ONLY when a machine will consume this child's "
-+                            "final answer: after the one correction retry it MUST satisfy output_schema or the "
-+                            "result is reported failed (exit_reason output_schema_invalid; the raw text stays in "
-+                            "summary). Requires output_schema on the same task. Leave false for research-style "
-+                            "tasks where the raw text is the deliverable.",
-+                        ),
-                         "images": _p(
-                             "array",
-                             "Images this child must SEE (max 8): local file paths or http(s) URLs — e.g. a "
-
-diff --git a/tools/delegate_tool_child_run.py b/tools/delegate_tool_child_run.py
-index 000000000..111111111 100644
---- a/tools/delegate_tool_child_run.py
-+++ b/tools/delegate_tool_child_run.py
-@@ -680,6 +680,16 @@ def _build_result_entry(
+diff --git a/agent/subagents/child_run.py b/agent/subagents/child_run.py
+index b9c50f36..96ec2a53 100644
+--- a/agent/subagents/child_run.py
++++ b/agent/subagents/child_run.py
+@@ -679,6 +679,16 @@ def _build_result_entry(
          # for validated output.
          exit_reason = "completed" if result.get("completed", False) else "max_iterations"
          status = "completed" if usable_summary else "failed"
@@ -86,7 +19,7 @@ index 000000000..111111111 100644
  
      _cost = getattr(child, "session_estimated_cost_usd", 0.0)
      _cost_status = getattr(child, "session_cost_status", None)
-@@ -719,6 +729,11 @@ def _build_result_entry(
+@@ -718,6 +728,11 @@ def _build_result_entry(
          _failure_reason = result.get("failure_reason")
          if isinstance(_failure_reason, str) and _failure_reason:
              entry["failure_reason"] = _failure_reason
@@ -98,44 +31,63 @@ index 000000000..111111111 100644
          # When the limit resets (and the plan window it hit): what a resume is scheduled from.
          _resets_at = result.get("failure_resets_at")
          if isinstance(_resets_at, (int, float)) and not isinstance(_resets_at, bool):
-
-diff --git a/tools/delegate_tool_tasks.py b/tools/delegate_tool_tasks.py
---- a/tools/delegate_tool_tasks.py
-+++ b/tools/delegate_tool_tasks.py
-@@ -104,6 +104,28 @@
-     batch_error = _validate_batch_tasks(task_list) if isinstance(tasks, list) else None
-     return (None, batch_error) if batch_error else (task_list, None)
- 
-+
-+def _validate_strict_flags(
-+    task_list: list[dict[str, Any]], task_schemas: list[Optional[dict[str, Any]]]
-+) -> Optional[str]:
-+    """补丁 772（2026-11-13 超级智能体吸收批一）：``strict_output_schema`` 预检。
-+
-+    严格合同必须显式声明且自带 schema——非布尔值或 strict=true 而无 output_schema
-+    在任何子代理启动前拒绝整个调用（返回可操作错误；None=通过）。
-+    """
-+    for i, task in enumerate(task_list):
-+        raw = task.get("strict_output_schema")
-+        if raw is None:
-+            continue
-+        if not isinstance(raw, bool):
-+            return f"Task {i} strict_output_schema must be a boolean, got {type(raw).__name__}."
-+        if raw and not (i < len(task_schemas) and isinstance(task_schemas[i], dict)):
-+            return (
-+                f"Task {i} sets strict_output_schema=true but declares no output_schema; "
-+                "add the schema on the same task or drop the strict flag."
-+            )
-+    return None
-+
- def _coerce_task_schemas(
-     task_list: list[dict[str, Any]], output_schema: Optional[dict[str, Any]]
- ) -> tuple[list[Optional[dict[str, Any]]], Optional[str]]:
+diff --git a/agent/subagents/spawn.py b/agent/subagents/spawn.py
+index 0adc0307..59ca1c75 100644
+--- a/agent/subagents/spawn.py
++++ b/agent/subagents/spawn.py
+@@ -50,6 +50,7 @@ from agent.subagents.registry import (
+ )
+ from tools.delegate_tool_tasks import (
+     _MAX_TASK_IMAGES, _coerce_task_images, _coerce_task_schemas, _normalize_task_images, _normalize_task_list,
++    _validate_strict_flags,
+ )
+ from agent.subagents.tuning import pin_child_service_tier
+ from agent.subagents.toolsets import (
+@@ -505,6 +506,7 @@ def _build_children(
+     top_role: str, max_iterations: int, parent_agent,
+     live_deleg_id: Optional[str], live_writers: list, task_images: Optional[list[Optional[list[str]]]] = None,
+     rebuild: Optional[list[dict[str, Any]]] = None,
++    task_strict: Optional[list[bool]] = None,
+ ) -> tuple[list[tuple], Optional[str]]:
+     """Build every child on the main thread (construction is not thread-safe), each on its task's route;
+     ``(children, None)`` or ``([], error)`` on an explicit-pin preflight failure. ``rebuild`` (action='continue')
+@@ -540,6 +542,10 @@ def _build_children(
+         if _task_schema is not None:
+             with _quiet("Could not attach output schema to child %d", i):
+                 child._delegate_output_schema = _task_schema
++        # 补丁 771：严格合同标志与 schema 同点附着（child_run 结果判定读取）。
++        if task_strict and i < len(task_strict) and task_strict[i]:
++            with _quiet("Could not attach strict flag to child %d", i):
++                child._delegate_strict_output = True
+         # Validated per-task images; absent on image-less tasks, which keep the text-only goal turn.
+         _t_images = task_images[i] if task_images and i < len(task_images) else None
+         if _t_images:
+@@ -667,6 +673,11 @@ def delegate_task(
+     task_list, err = _normalize_task_list(goal, context, tasks, output_schema, top_role, max_children)
+     if not err:
+         task_schemas, err = _coerce_task_schemas(task_list, output_schema)
++    if not err:
++        # 补丁 771：strict_output_schema 预检（spawn 前）——非布尔或 strict 无 schema
++        # 即拒绝整个调用，不烧任何子代理。
++        err = _validate_strict_flags(task_list, task_schemas)
++    task_strict_flags = [bool(t.get("strict_output_schema")) for t in (task_list or [])]
+     if not err:
+         task_images, err = _coerce_task_images(task_list, images)
+     if not err:
+@@ -720,6 +731,7 @@ def delegate_task(
+     children, err = _build_children(
+         task_list, task_schemas, routes, top_role=top_role, max_iterations=default_max_iter, parent_agent=parent_agent,
+         live_deleg_id=live_deleg_id, live_writers=live_writers, task_images=task_images,
++        task_strict=task_strict_flags,
+     )
+     if err:
+         return tool_error(err)
 diff --git a/tests/tools/test_delegate_strict_output_schema.py b/tests/tools/test_delegate_strict_output_schema.py
 new file mode 100644
+index 00000000..410855e0
 --- /dev/null
 +++ b/tests/tools/test_delegate_strict_output_schema.py
-@@ -0,0 +1,151 @@
+@@ -0,0 +1,152 @@
 +"""772 strict_output_schema（spec 2026-11-13-superagent-contract-closure）。
 +
 +每任务可选 ``strict_output_schema: boolean``（默认 false）：
@@ -146,7 +98,8 @@ new file mode 100644
 +- 默认宽松行为字节级不变（原 test_delegate_output_schema 互证）。
 +"""
 +
-+from tools.delegate_tool import DELEGATE_TASK_SCHEMA, _run_single_child
++from tools.delegate_task_tool import DELEGATE_TASK_SCHEMA
++from agent.subagents.spawn import _run_single_child
 +from tools.delegate_tool_tasks import _validate_strict_flags
 +
 +
@@ -287,3 +240,55 @@ new file mode 100644
 +    def test_strict_flag_advertised_per_task(self):
 +        props = DELEGATE_TASK_SCHEMA["parameters"]["properties"]["tasks"]["items"]["properties"]
 +        assert props["strict_output_schema"]["type"] == "boolean"
+diff --git a/tools/delegate_task_tool.py b/tools/delegate_task_tool.py
+index 04c1a95b..aa397a04 100644
+--- a/tools/delegate_task_tool.py
++++ b/tools/delegate_task_tool.py
+@@ -160,6 +160,14 @@ DELEGATE_TASK_SCHEMA = {
+                             "schema_valid, plus schema_errors on failure — the child's raw text is still returned "
+                             "as summary, never discarded). Keep it forgiving — require only fields you will read.",
+                         ),
++                        "strict_output_schema": _p(
++                            "boolean",
++                            "Optional (default false). Set true ONLY when a machine will consume this child's "
++                            "final answer: after the one correction retry it MUST satisfy output_schema or the "
++                            "result is reported failed (exit_reason output_schema_invalid; the raw text stays in "
++                            "summary). Requires output_schema on the same task. Leave false for research-style "
++                            "tasks where the raw text is the deliverable.",
++                        ),
+                         "images": _p(
+                             "array",
+                             "Images this child must SEE: local file paths or http(s) URLs — e.g. a "
+diff --git a/tools/delegate_tool_tasks.py b/tools/delegate_tool_tasks.py
+index f57ef569..efc1fb28 100644
+--- a/tools/delegate_tool_tasks.py
++++ b/tools/delegate_tool_tasks.py
+@@ -104,6 +104,28 @@ def _normalize_task_list(
+     batch_error = _validate_batch_tasks(task_list) if isinstance(tasks, list) else None
+     return (None, batch_error) if batch_error else (task_list, None)
+ 
++
++def _validate_strict_flags(
++    task_list: list[dict[str, Any]], task_schemas: list[Optional[dict[str, Any]]]
++) -> Optional[str]:
++    """补丁 772（2026-11-13 超级智能体吸收批一）：``strict_output_schema`` 预检。
++
++    严格合同必须显式声明且自带 schema——非布尔值或 strict=true 而无 output_schema
++    在任何子代理启动前拒绝整个调用（返回可操作错误；None=通过）。
++    """
++    for i, task in enumerate(task_list):
++        raw = task.get("strict_output_schema")
++        if raw is None:
++            continue
++        if not isinstance(raw, bool):
++            return f"Task {i} strict_output_schema must be a boolean, got {type(raw).__name__}."
++        if raw and not (i < len(task_schemas) and isinstance(task_schemas[i], dict)):
++            return (
++                f"Task {i} sets strict_output_schema=true but declares no output_schema; "
++                "add the schema on the same task or drop the strict flag."
++            )
++    return None
++
+ def _coerce_task_schemas(
+     task_list: list[dict[str, Any]], output_schema: Optional[dict[str, Any]]
+ ) -> tuple[list[Optional[dict[str, Any]]], Optional[str]]:

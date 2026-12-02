@@ -1,6 +1,187 @@
+diff --git a/gateway/run.py b/gateway/run.py
+index cabf87cf..43cd7360 100644
+--- a/gateway/run.py
++++ b/gateway/run.py
+@@ -2042,6 +2042,7 @@ from gateway.run_watchers import GatewaySessionWatchersMixin
+ from gateway.run_notifications import GatewayNotificationsMixin
+ from gateway.run_inbound import GatewayInboundMixin
+ from gateway.run_goals import GatewayGoalsMixin
++from gateway.run_followups import GatewayFollowupsMixin
+ from gateway.run_agent_cache import GatewayAgentCacheMixin
+ from gateway.run_profile_reconcile import GatewayProfileReconcileMixin
+ from gateway.run_plugin_rewire import GatewayPluginRewireMixin
+@@ -3162,7 +3163,7 @@ class GatewayRunner(
+     GatewayAuthorizationMixin, GatewayKanbanWatchersMixin, GatewaySlashCommandsMixin,
+     GatewayVoiceMixin, GatewayAdapterLifecycleMixin, GatewayTopicThreadsMixin, GatewayTurnMixin,
+     GatewayShutdownMixin, GatewayBusySessionMixin, GatewayConfigLoadersMixin, GatewayStartupMixin,
+-    GatewaySessionWatchersMixin, GatewayNotificationsMixin, GatewayInboundMixin, GatewayGoalsMixin,
++    GatewaySessionWatchersMixin, GatewayNotificationsMixin, GatewayInboundMixin, GatewayGoalsMixin, GatewayFollowupsMixin,
+     GatewayAgentCacheMixin, GatewayRuntimeInitMixin, GatewayProfileReconcileMixin, GatewayPluginRewireMixin):
+     """Main gateway controller: manages adapter lifecycles, routes messages to/from the agent."""
+ 
+diff --git a/gateway/run_followups.py b/gateway/run_followups.py
+new file mode 100644
+index 00000000..c0d2ec6e
+--- /dev/null
++++ b/gateway/run_followups.py
+@@ -0,0 +1,123 @@
++"""Follow-up watcher：到期的 agent 自设提醒注入原会话（Always-on Agents P3，2026-11-16）。
++
++镜像 ``/loop`` watcher（gateway/run_goals.py:_loop_wakeup_watcher）的结构：
++- 粗节拍扫描（默认 15s），按 profile 分 scope；
++- 到期只提交 admission（``admit_route_wake``），不直接跑 agent——定时器与执行解耦；
++- 会话忙则顺延（下一 tick 重试），不排队抢跑；
++- claim（active→firing）先于注入，崩溃恢复把陈旧 firing 重置为 active（at-most-once 注入，
++  避免无限重放重复打扰）。
++"""
++
++from __future__ import annotations
++
++import asyncio
++import logging
++import time
++from contextlib import suppress
++from typing import Optional
++
++logger = logging.getLogger("gateway.run")
++
++
++class GatewayFollowupsMixin:
++    async def _followup_watcher(self, interval: float = 15.0) -> None:
++        """Fire due follow-ups for idle gateway sessions into their ORIGINAL conversation.
++
++        A follow-up is one-shot: claim → inject → fired. Failures retry up to 3 attempts,
++        then park as ``failed`` (never spin forever). Multiplex: scans every served profile's
++        store under its own runtime scope, like the loop watcher."""
++        from gateway.run import _async_profile_runtime_scope, _resolve_handoff_watch_scopes
++        from gateway.run_idle_gates import profile_has_active_followup
++        from hermes_cli.followups import recover_stale_firing
++
++        await asyncio.sleep(5)  # let platforms finish connecting
++        warned_no_route: set = set()
++
++        # 崩溃遗留的 firing 行重置为 active（否则永远卡在 firing）。
++        try:
++            await self._run_in_executor_with_context(recover_stale_firing)
++        except Exception:  # noqa: BLE001 - recovery is best-effort
++            logger.debug("followup: stale-firing recovery failed", exc_info=True)
++
++        def _scope(profile_home):
++            if profile_home is not None:
++                return _async_profile_runtime_scope(profile_home)
++            from tui_gateway.launch_profile_policy import async_launch_profile_scope_if_multiplexed
++            return async_launch_profile_scope_if_multiplexed()
++
++        async def _scan_one_store(profile_name: Optional[str]) -> None:
++            from hermes_cli.followups import list_due_followups
++
++            await self._warm_goals_session_db("followup wakeup")
++            due = await self._run_in_executor_with_context(list_due_followups)
++            for state in due:
++                await self._followup_fire_one(state, warned_no_route, profile_name)
++
++        while self._running:
++            try:
++                for profile_name, profile_home in await _resolve_handoff_watch_scopes(self):
++                    if profile_home is not None and not await self._run_in_executor_with_context(
++                            profile_has_active_followup, profile_home):
++                        continue
++                    async with _scope(profile_home):
++                        await _scan_one_store(profile_name)
++            except Exception as exc:  # noqa: BLE001 - one bad store must not stop the watcher
++                logger.debug("followup watcher error: %s", exc)
++            await asyncio.sleep(interval)
++
++    async def _followup_fire_one(self, state, warned_no_route: set, profile: Optional[str] = None) -> None:
++        """Inject one due follow-up into its original session, applying every deferral rule."""
++        from hermes_cli.followups import claim_followup, mark_fired, release_followup
++
++        route = state.route or {}
++        platform_name = route.get("platform", "")
++        chat_id = route.get("chat_id", "")
++        if not platform_name or not chat_id:
++            return  # 无路由（CLI/TUI 创建时已拒绝，防御旧数据）
++        profile = route.get("profile") or profile
++        adapters = self._adapters_for_profile(profile)
++        adapter = next((a for p, a in adapters.items() if p.value == platform_name), None)
++        if adapter is None:
++            if state.id not in warned_no_route:
++                warned_no_route.add(state.id)
++                logger.debug(
++                    "followup: no adapter for platform %r (session %s, profile %s)",
++                    platform_name, state.session_id, profile,
++                )
++            return
++
++        source = self._build_process_event_source({
++            "session_key": "",
++            "platform": platform_name,
++            "chat_id": chat_id,
++            **{k: route.get(k, "") for k in ("chat_type", "thread_id", "user_id", "user_name")},
++        })
++        if source is None:
++            return
++        if profile and not getattr(source, "profile", None):
++            source.profile = profile
++        session_key = None
++        with suppress(Exception):
++            session_key = self._session_key_for_source(source)
++        if session_key and session_key in self._running_agents:
++            return  # busy — stays due, next scan retries
++
++        claimed = await self._run_in_executor_with_context(claim_followup, state.id)
++        if claimed is None:
++            return  # already claimed/fired/cancelled
++        try:
++            from gateway.session_automation import admit_route_wake
++
++            logger.info(
++                "followup %s firing — session=%s platform=%s chat=%s",
++                claimed.id, claimed.session_id, platform_name, source.chat_id,
++            )
++            if not await admit_route_wake(
++                    self, adapter, source, claimed.prompt, "followup",
++                    metadata={"followup_id": claimed.id, "followup_session": claimed.session_id}):
++                await adapter.handle_message(self._synthetic_prompt_event(source, claimed.prompt, internal=True))
++            await self._run_in_executor_with_context(mark_fired, claimed.id)
++        except Exception as exc:  # noqa: BLE001 - release and retry next tick
++            logger.warning("followup injection failed for %s: %s", claimed.id, exc)
++            with suppress(Exception):
++                await self._run_in_executor_with_context(release_followup, claimed.id, str(exc))
+diff --git a/gateway/run_idle_gates.py b/gateway/run_idle_gates.py
+index e19ba109..47699f2a 100644
+--- a/gateway/run_idle_gates.py
++++ b/gateway/run_idle_gates.py
+@@ -53,6 +53,12 @@ def profile_has_active_loop(profile_home: Path) -> bool:
+     return _gate(profile_home, store_has_active_loop)
+ 
+ 
++def profile_has_active_followup(profile_home: Path) -> bool:
++    from hermes_cli.followups import store_has_active_followup
++
++    return _gate(profile_home, store_has_active_followup)
++
++
+ def profile_has_pending_handoff(profile_home: Path) -> bool:
+     return _gate(profile_home, lambda store: store.coordination.has_pending_handoffs())
+ 
+diff --git a/gateway/run_startup.py b/gateway/run_startup.py
+index de89cea9..689c1707 100644
+--- a/gateway/run_startup.py
++++ b/gateway/run_startup.py
+@@ -1605,7 +1605,8 @@ class GatewayStartupMixin:
+         "_kanban_notifier_watcher", "_kanban_dispatcher_watcher",
+     )
+     _POST_RECONNECT_WATCHERS = (
+-        "_handoff_watcher", "_async_delegation_watcher", "_loop_wakeup_watcher", "_profile_reconcile_watcher",
++        "_handoff_watcher", "_async_delegation_watcher", "_loop_wakeup_watcher", "_followup_watcher",
++        "_profile_reconcile_watcher",
+         "_delegation_auto_resume_watcher")
+ 
+     _status_reporter: Optional[StatusReporter] = None
 diff --git a/hermes_cli/followups.py b/hermes_cli/followups.py
 new file mode 100644
-index 0000000000..c29b8963e1 100644
+index 00000000..c29b8963
 --- /dev/null
 +++ b/hermes_cli/followups.py
 @@ -0,0 +1,273 @@
@@ -277,9 +458,219 @@ index 0000000000..c29b8963e1 100644
 +        if state is None or state.status in ("active", "firing"):
 +            return True
 +    return False
-
+diff --git a/tests/hermes_cli/test_followups.py b/tests/hermes_cli/test_followups.py
+new file mode 100644
+index 00000000..d60d26a5
+--- /dev/null
++++ b/tests/hermes_cli/test_followups.py
+@@ -0,0 +1,114 @@
++"""Tests for hermes_cli/followups.py — agent self-set follow-up timers (Always-on P3)."""
++
++from __future__ import annotations
++
++import time
++from pathlib import Path
++
++import pytest
++
++
++@pytest.fixture
++def hermes_home(tmp_path, monkeypatch):
++    """Isolated HERMES_HOME so SessionDB.state_meta writes don't clobber the real one."""
++    home = tmp_path / ".hermes"
++    home.mkdir()
++    monkeypatch.setattr(Path, "home", lambda: tmp_path)
++    monkeypatch.setenv("HERMES_HOME", str(home))
++
++    from hermes_cli import goals
++
++    goals._DB_CACHE.clear()
++    yield home
++    goals._DB_CACHE.clear()
++
++
++ROUTE = {"platform": "telegram", "chat_id": "42", "chat_type": "dm", "user_id": "u1"}
++
++
++class TestCreateAndList:
++    def test_create_persists_and_lists(self, hermes_home):
++        from hermes_cli.followups import create_followup, list_followups
++
++        now = 1_000_000.0
++        st = create_followup("sess-1", "check the reply", 3600, ROUTE, now=now)
++        assert st.status == "active"
++        assert st.due_at == now + 3600
++        rows = list_followups("sess-1")
++        assert [r.id for r in rows] == [st.id]
++        assert rows[0].route["platform"] == "telegram"
++
++    def test_rejects_bad_input(self, hermes_home):
++        from hermes_cli.followups import create_followup
++
++        with pytest.raises(ValueError):
++            create_followup("s", "p", 30, ROUTE)  # < 60s
++        with pytest.raises(ValueError):
++            create_followup("s", "p", 31 * 86400, ROUTE)  # > 30d
++        with pytest.raises(ValueError):
++            create_followup("s", "", 60, ROUTE)
++        with pytest.raises(ValueError):
++            create_followup("s", "p", 60, None)  # no route
++
++    def test_per_session_cap(self, hermes_home):
++        from hermes_cli.followups import MAX_ACTIVE_PER_SESSION, create_followup
++
++        for i in range(MAX_ACTIVE_PER_SESSION):
++            create_followup("s", f"p{i}", 60, ROUTE)
++        with pytest.raises(ValueError):
++            create_followup("s", "one-too-many", 60, ROUTE)
++
++
++class TestDueAndFiring:
++    def test_list_due_filters_status_and_time(self, hermes_home):
++        from hermes_cli.followups import create_followup, list_due_followups, mark_fired
++
++        a = create_followup("s", "a", 60, ROUTE, now=1000)
++        b = create_followup("s", "b", 600, ROUTE, now=1000)
++        assert [x.id for x in list_due_followups(now=1100)] == [a.id]
++        assert {x.id for x in list_due_followups(now=2000)} == {a.id, b.id}
++        mark_fired(a.id, now=1101)
++        assert [x.id for x in list_due_followups(now=2000)] == [b.id]
++
++    def test_claim_is_one_shot(self, hermes_home):
++        from hermes_cli.followups import claim_followup, create_followup
++
++        st = create_followup("s", "p", 60, ROUTE, now=1000)
++        first = claim_followup(st.id)
++        assert first is not None and first.status == "firing" and first.attempts == 1
++        assert claim_followup(st.id) is None  # already firing
++
++    def test_release_retries_then_fails(self, hermes_home):
++        from hermes_cli.followups import claim_followup, create_followup, release_followup
++
++        st = create_followup("s", "p", 60, ROUTE, now=1000)
++        for expected in (1, 2):
++            claimed = claim_followup(st.id)
++            assert claimed is not None and claimed.attempts == expected
++            released = release_followup(st.id, "boom")
++            assert released is not None and released.status == "active"
++        claimed = claim_followup(st.id)
++        assert claimed is not None and claimed.attempts == 3
++        failed = release_followup(st.id, "boom")
++        assert failed is not None and failed.status == "failed"
++
++    def test_recover_stale_firing(self, hermes_home):
++        from hermes_cli.followups import claim_followup, create_followup, recover_stale_firing
++
++        st = create_followup("s", "p", 60, ROUTE, now=1000)
++        claim_followup(st.id)
++        # due_at=1060; at 1100 it is only 40s stale → untouched
++        assert recover_stale_firing(now=1100) == 0
++        # at 2000 it is 940s stale → reset to active
++        assert recover_stale_firing(now=2000) == 1
++
++
++class TestCancel:
++    def test_cancel_requires_owner_and_terminal_semantics(self, hermes_home):
++        from hermes_cli.followups import cancel_followup, create_followup, list_followups
++
++        st = create_followup("s", "p", 60, ROUTE)
++        assert cancel_followup(st.id, session_id="other") is False
++        assert cancel_followup(st.id, session_id="s") is True
++        assert cancel_followup(st.id, session_id="s") is False  # terminal
++        assert list_followups("s")[0].status == "cancelled"
+diff --git a/tests/tools/test_followup_tool.py b/tests/tools/test_followup_tool.py
+new file mode 100644
+index 00000000..fcf7bc87
+--- /dev/null
++++ b/tests/tools/test_followup_tool.py
+@@ -0,0 +1,84 @@
++"""Tests for tools/followup_tool.py — followup_manage tool surface (Always-on P3)."""
++
++from __future__ import annotations
++
++import json
++from pathlib import Path
++from unittest.mock import patch
++
++import pytest
++
++
++@pytest.fixture
++def hermes_home(tmp_path, monkeypatch):
++    home = tmp_path / ".hermes"
++    home.mkdir()
++    monkeypatch.setattr(Path, "home", lambda: tmp_path)
++    monkeypatch.setenv("HERMES_HOME", str(home))
++    from hermes_cli import goals
++
++    goals._DB_CACHE.clear()
++    yield home
++    goals._DB_CACHE.clear()
++
++
++ROUTE = {"platform": "telegram", "chat_id": "42"}
++
++
++class TestParseDelay:
++    @pytest.mark.parametrize("text,seconds", [
++        ("30m", 1800), ("1h", 3600), ("2d", 172800), ("1w", 604800),
++        ("in 45m", 2700), ("15s", 15), ("90", 5400),
++    ])
++    def test_parse(self, text, seconds):
++        from tools.followup_tool import parse_delay
++
++        assert parse_delay(text) == seconds
++
++    @pytest.mark.parametrize("text", ["", "soon", "2 fortnights", "30 m extra"])
++    def test_rejects(self, text):
++        from tools.followup_tool import parse_delay
++
++        with pytest.raises(ValueError):
++            parse_delay(text)
++
++
++class TestHandler:
++    def test_create_list_cancel(self, hermes_home):
++        from tools.followup_tool import _handler
++
++        with patch("hermes_cli.followups.capture_route", return_value=ROUTE):
++            created = json.loads(_handler({"action": "create", "prompt": "ping", "delay": "30m"},
++                                          session_id="sess-1"))
++        assert created["success"] is True
++        fid = created["id"]
++
++        listed = json.loads(_handler({"action": "list"}, session_id="sess-1"))
++        assert listed["count"] == 1
++        assert listed["followups"][0]["id"] == fid
++
++        cancelled = json.loads(_handler({"action": "cancel", "id": fid}, session_id="sess-1"))
++        assert cancelled["success"] is True
++
++        listed2 = json.loads(_handler({"action": "list"}, session_id="sess-1"))
++        assert listed2["followups"][0]["status"] == "cancelled"
++
++    def test_create_without_route_fails_closed(self, hermes_home):
++        from tools.followup_tool import _handler
++
++        with patch("hermes_cli.followups.capture_route", return_value=None):
++            out = json.loads(_handler({"action": "create", "prompt": "p", "delay": "1h"}, session_id="s"))
++        assert out["success"] is False
++        assert "路由" in out["error"] or "cronjob" in out["error"]
++
++    def test_missing_session_fails(self):
++        from tools.followup_tool import _handler
++
++        out = json.loads(_handler({"action": "list"}, session_id=""))
++        assert out["success"] is False
++
++    def test_unknown_action(self, hermes_home):
++        from tools.followup_tool import _handler
++
++        out = json.loads(_handler({"action": "explode"}, session_id="s"))
++        assert out["success"] is False
 diff --git a/tools/followup_tool.py b/tools/followup_tool.py
 new file mode 100644
+index 00000000..a6ba2c00
 --- /dev/null
 +++ b/tools/followup_tool.py
 @@ -0,0 +1,149 @@
@@ -432,346 +823,11 @@ new file mode 100644
 +    check_fn=lambda: True,
 +    emoji="⏳",
 +)
-diff --git a/gateway/run_followups.py b/gateway/run_followups.py
-new file mode 100644
---- /dev/null
-+++ b/gateway/run_followups.py
-@@ -0,0 +1,123 @@
-+"""Follow-up watcher：到期的 agent 自设提醒注入原会话（Always-on Agents P3，2026-11-16）。
-+
-+镜像 ``/loop`` watcher（gateway/run_goals.py:_loop_wakeup_watcher）的结构：
-+- 粗节拍扫描（默认 15s），按 profile 分 scope；
-+- 到期只提交 admission（``admit_route_wake``），不直接跑 agent——定时器与执行解耦；
-+- 会话忙则顺延（下一 tick 重试），不排队抢跑；
-+- claim（active→firing）先于注入，崩溃恢复把陈旧 firing 重置为 active（at-most-once 注入，
-+  避免无限重放重复打扰）。
-+"""
-+
-+from __future__ import annotations
-+
-+import asyncio
-+import logging
-+import time
-+from contextlib import suppress
-+from typing import Optional
-+
-+logger = logging.getLogger("gateway.run")
-+
-+
-+class GatewayFollowupsMixin:
-+    async def _followup_watcher(self, interval: float = 15.0) -> None:
-+        """Fire due follow-ups for idle gateway sessions into their ORIGINAL conversation.
-+
-+        A follow-up is one-shot: claim → inject → fired. Failures retry up to 3 attempts,
-+        then park as ``failed`` (never spin forever). Multiplex: scans every served profile's
-+        store under its own runtime scope, like the loop watcher."""
-+        from gateway.run import _async_profile_runtime_scope, _resolve_handoff_watch_scopes
-+        from gateway.run_idle_gates import profile_has_active_followup
-+        from hermes_cli.followups import recover_stale_firing
-+
-+        await asyncio.sleep(5)  # let platforms finish connecting
-+        warned_no_route: set = set()
-+
-+        # 崩溃遗留的 firing 行重置为 active（否则永远卡在 firing）。
-+        try:
-+            await self._run_in_executor_with_context(recover_stale_firing)
-+        except Exception:  # noqa: BLE001 - recovery is best-effort
-+            logger.debug("followup: stale-firing recovery failed", exc_info=True)
-+
-+        def _scope(profile_home):
-+            if profile_home is not None:
-+                return _async_profile_runtime_scope(profile_home)
-+            from tui_gateway.launch_profile_policy import async_launch_profile_scope_if_multiplexed
-+            return async_launch_profile_scope_if_multiplexed()
-+
-+        async def _scan_one_store(profile_name: Optional[str]) -> None:
-+            from hermes_cli.followups import list_due_followups
-+
-+            await self._warm_goals_session_db("followup wakeup")
-+            due = await self._run_in_executor_with_context(list_due_followups)
-+            for state in due:
-+                await self._followup_fire_one(state, warned_no_route, profile_name)
-+
-+        while self._running:
-+            try:
-+                for profile_name, profile_home in await _resolve_handoff_watch_scopes(self):
-+                    if profile_home is not None and not await self._run_in_executor_with_context(
-+                            profile_has_active_followup, profile_home):
-+                        continue
-+                    async with _scope(profile_home):
-+                        await _scan_one_store(profile_name)
-+            except Exception as exc:  # noqa: BLE001 - one bad store must not stop the watcher
-+                logger.debug("followup watcher error: %s", exc)
-+            await asyncio.sleep(interval)
-+
-+    async def _followup_fire_one(self, state, warned_no_route: set, profile: Optional[str] = None) -> None:
-+        """Inject one due follow-up into its original session, applying every deferral rule."""
-+        from hermes_cli.followups import claim_followup, mark_fired, release_followup
-+
-+        route = state.route or {}
-+        platform_name = route.get("platform", "")
-+        chat_id = route.get("chat_id", "")
-+        if not platform_name or not chat_id:
-+            return  # 无路由（CLI/TUI 创建时已拒绝，防御旧数据）
-+        profile = route.get("profile") or profile
-+        adapters = self._adapters_for_profile(profile)
-+        adapter = next((a for p, a in adapters.items() if p.value == platform_name), None)
-+        if adapter is None:
-+            if state.id not in warned_no_route:
-+                warned_no_route.add(state.id)
-+                logger.debug(
-+                    "followup: no adapter for platform %r (session %s, profile %s)",
-+                    platform_name, state.session_id, profile,
-+                )
-+            return
-+
-+        source = self._build_process_event_source({
-+            "session_key": "",
-+            "platform": platform_name,
-+            "chat_id": chat_id,
-+            **{k: route.get(k, "") for k in ("chat_type", "thread_id", "user_id", "user_name")},
-+        })
-+        if source is None:
-+            return
-+        if profile and not getattr(source, "profile", None):
-+            source.profile = profile
-+        session_key = None
-+        with suppress(Exception):
-+            session_key = self._session_key_for_source(source)
-+        if session_key and session_key in self._running_agents:
-+            return  # busy — stays due, next scan retries
-+
-+        claimed = await self._run_in_executor_with_context(claim_followup, state.id)
-+        if claimed is None:
-+            return  # already claimed/fired/cancelled
-+        try:
-+            from gateway.session_automation import admit_route_wake
-+
-+            logger.info(
-+                "followup %s firing — session=%s platform=%s chat=%s",
-+                claimed.id, claimed.session_id, platform_name, source.chat_id,
-+            )
-+            if not await admit_route_wake(
-+                    self, adapter, source, claimed.prompt, "followup",
-+                    metadata={"followup_id": claimed.id, "followup_session": claimed.session_id}):
-+                await adapter.handle_message(self._synthetic_prompt_event(source, claimed.prompt, internal=True))
-+            await self._run_in_executor_with_context(mark_fired, claimed.id)
-+        except Exception as exc:  # noqa: BLE001 - release and retry next tick
-+            logger.warning("followup injection failed for %s: %s", claimed.id, exc)
-+            with suppress(Exception):
-+                await self._run_in_executor_with_context(release_followup, claimed.id, str(exc))
-diff --git a/tests/hermes_cli/test_followups.py b/tests/hermes_cli/test_followups.py
-new file mode 100644
---- /dev/null
-+++ b/tests/hermes_cli/test_followups.py
-@@ -0,0 +1,114 @@
-+"""Tests for hermes_cli/followups.py — agent self-set follow-up timers (Always-on P3)."""
-+
-+from __future__ import annotations
-+
-+import time
-+from pathlib import Path
-+
-+import pytest
-+
-+
-+@pytest.fixture
-+def hermes_home(tmp_path, monkeypatch):
-+    """Isolated HERMES_HOME so SessionDB.state_meta writes don't clobber the real one."""
-+    home = tmp_path / ".hermes"
-+    home.mkdir()
-+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
-+    monkeypatch.setenv("HERMES_HOME", str(home))
-+
-+    from hermes_cli import goals
-+
-+    goals._DB_CACHE.clear()
-+    yield home
-+    goals._DB_CACHE.clear()
-+
-+
-+ROUTE = {"platform": "telegram", "chat_id": "42", "chat_type": "dm", "user_id": "u1"}
-+
-+
-+class TestCreateAndList:
-+    def test_create_persists_and_lists(self, hermes_home):
-+        from hermes_cli.followups import create_followup, list_followups
-+
-+        now = 1_000_000.0
-+        st = create_followup("sess-1", "check the reply", 3600, ROUTE, now=now)
-+        assert st.status == "active"
-+        assert st.due_at == now + 3600
-+        rows = list_followups("sess-1")
-+        assert [r.id for r in rows] == [st.id]
-+        assert rows[0].route["platform"] == "telegram"
-+
-+    def test_rejects_bad_input(self, hermes_home):
-+        from hermes_cli.followups import create_followup
-+
-+        with pytest.raises(ValueError):
-+            create_followup("s", "p", 30, ROUTE)  # < 60s
-+        with pytest.raises(ValueError):
-+            create_followup("s", "p", 31 * 86400, ROUTE)  # > 30d
-+        with pytest.raises(ValueError):
-+            create_followup("s", "", 60, ROUTE)
-+        with pytest.raises(ValueError):
-+            create_followup("s", "p", 60, None)  # no route
-+
-+    def test_per_session_cap(self, hermes_home):
-+        from hermes_cli.followups import MAX_ACTIVE_PER_SESSION, create_followup
-+
-+        for i in range(MAX_ACTIVE_PER_SESSION):
-+            create_followup("s", f"p{i}", 60, ROUTE)
-+        with pytest.raises(ValueError):
-+            create_followup("s", "one-too-many", 60, ROUTE)
-+
-+
-+class TestDueAndFiring:
-+    def test_list_due_filters_status_and_time(self, hermes_home):
-+        from hermes_cli.followups import create_followup, list_due_followups, mark_fired
-+
-+        a = create_followup("s", "a", 60, ROUTE, now=1000)
-+        b = create_followup("s", "b", 600, ROUTE, now=1000)
-+        assert [x.id for x in list_due_followups(now=1100)] == [a.id]
-+        assert {x.id for x in list_due_followups(now=2000)} == {a.id, b.id}
-+        mark_fired(a.id, now=1101)
-+        assert [x.id for x in list_due_followups(now=2000)] == [b.id]
-+
-+    def test_claim_is_one_shot(self, hermes_home):
-+        from hermes_cli.followups import claim_followup, create_followup
-+
-+        st = create_followup("s", "p", 60, ROUTE, now=1000)
-+        first = claim_followup(st.id)
-+        assert first is not None and first.status == "firing" and first.attempts == 1
-+        assert claim_followup(st.id) is None  # already firing
-+
-+    def test_release_retries_then_fails(self, hermes_home):
-+        from hermes_cli.followups import claim_followup, create_followup, release_followup
-+
-+        st = create_followup("s", "p", 60, ROUTE, now=1000)
-+        for expected in (1, 2):
-+            claimed = claim_followup(st.id)
-+            assert claimed is not None and claimed.attempts == expected
-+            released = release_followup(st.id, "boom")
-+            assert released is not None and released.status == "active"
-+        claimed = claim_followup(st.id)
-+        assert claimed is not None and claimed.attempts == 3
-+        failed = release_followup(st.id, "boom")
-+        assert failed is not None and failed.status == "failed"
-+
-+    def test_recover_stale_firing(self, hermes_home):
-+        from hermes_cli.followups import claim_followup, create_followup, recover_stale_firing
-+
-+        st = create_followup("s", "p", 60, ROUTE, now=1000)
-+        claim_followup(st.id)
-+        # due_at=1060; at 1100 it is only 40s stale → untouched
-+        assert recover_stale_firing(now=1100) == 0
-+        # at 2000 it is 940s stale → reset to active
-+        assert recover_stale_firing(now=2000) == 1
-+
-+
-+class TestCancel:
-+    def test_cancel_requires_owner_and_terminal_semantics(self, hermes_home):
-+        from hermes_cli.followups import cancel_followup, create_followup, list_followups
-+
-+        st = create_followup("s", "p", 60, ROUTE)
-+        assert cancel_followup(st.id, session_id="other") is False
-+        assert cancel_followup(st.id, session_id="s") is True
-+        assert cancel_followup(st.id, session_id="s") is False  # terminal
-+        assert list_followups("s")[0].status == "cancelled"
-diff --git a/tests/tools/test_followup_tool.py b/tests/tools/test_followup_tool.py
-new file mode 100644
---- /dev/null
-+++ b/tests/tools/test_followup_tool.py
-@@ -0,0 +1,84 @@
-+"""Tests for tools/followup_tool.py — followup_manage tool surface (Always-on P3)."""
-+
-+from __future__ import annotations
-+
-+import json
-+from pathlib import Path
-+from unittest.mock import patch
-+
-+import pytest
-+
-+
-+@pytest.fixture
-+def hermes_home(tmp_path, monkeypatch):
-+    home = tmp_path / ".hermes"
-+    home.mkdir()
-+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
-+    monkeypatch.setenv("HERMES_HOME", str(home))
-+    from hermes_cli import goals
-+
-+    goals._DB_CACHE.clear()
-+    yield home
-+    goals._DB_CACHE.clear()
-+
-+
-+ROUTE = {"platform": "telegram", "chat_id": "42"}
-+
-+
-+class TestParseDelay:
-+    @pytest.mark.parametrize("text,seconds", [
-+        ("30m", 1800), ("1h", 3600), ("2d", 172800), ("1w", 604800),
-+        ("in 45m", 2700), ("15s", 15), ("90", 5400),
-+    ])
-+    def test_parse(self, text, seconds):
-+        from tools.followup_tool import parse_delay
-+
-+        assert parse_delay(text) == seconds
-+
-+    @pytest.mark.parametrize("text", ["", "soon", "2 fortnights", "30 m extra"])
-+    def test_rejects(self, text):
-+        from tools.followup_tool import parse_delay
-+
-+        with pytest.raises(ValueError):
-+            parse_delay(text)
-+
-+
-+class TestHandler:
-+    def test_create_list_cancel(self, hermes_home):
-+        from tools.followup_tool import _handler
-+
-+        with patch("hermes_cli.followups.capture_route", return_value=ROUTE):
-+            created = json.loads(_handler({"action": "create", "prompt": "ping", "delay": "30m"},
-+                                          session_id="sess-1"))
-+        assert created["success"] is True
-+        fid = created["id"]
-+
-+        listed = json.loads(_handler({"action": "list"}, session_id="sess-1"))
-+        assert listed["count"] == 1
-+        assert listed["followups"][0]["id"] == fid
-+
-+        cancelled = json.loads(_handler({"action": "cancel", "id": fid}, session_id="sess-1"))
-+        assert cancelled["success"] is True
-+
-+        listed2 = json.loads(_handler({"action": "list"}, session_id="sess-1"))
-+        assert listed2["followups"][0]["status"] == "cancelled"
-+
-+    def test_create_without_route_fails_closed(self, hermes_home):
-+        from tools.followup_tool import _handler
-+
-+        with patch("hermes_cli.followups.capture_route", return_value=None):
-+            out = json.loads(_handler({"action": "create", "prompt": "p", "delay": "1h"}, session_id="s"))
-+        assert out["success"] is False
-+        assert "路由" in out["error"] or "cronjob" in out["error"]
-+
-+    def test_missing_session_fails(self):
-+        from tools.followup_tool import _handler
-+
-+        out = json.loads(_handler({"action": "list"}, session_id=""))
-+        assert out["success"] is False
-+
-+    def test_unknown_action(self, hermes_home):
-+        from tools.followup_tool import _handler
-+
-+        out = json.loads(_handler({"action": "explode"}, session_id="s"))
-+        assert out["success"] is False
-diff --git a/toolsets.py b/toolsets.py
---- a/toolsets.py
-+++ b/toolsets.py
-@@ -23,6 +23,7 @@
+diff --git a/tools/toolsets.py b/tools/toolsets.py
+index fb8a637b..4c622faa 100644
+--- a/tools/toolsets.py
++++ b/tools/toolsets.py
+@@ -44,6 +44,7 @@ _HERMES_CORE_TOOLS = [
      "clarify",
      "execute_code", "delegate_task",
      "cronjob_manage",
@@ -779,7 +835,7 @@ diff --git a/toolsets.py b/toolsets.py
      "kanban_show", "kanban_list",
      "kanban_complete", "kanban_block", "kanban_request_review",
      "kanban_request_changes",
-@@ -148,6 +149,7 @@
+@@ -168,6 +169,7 @@ TOOLSETS = {
          platforms=frozenset({"desktop"}),
      ),
      "clarify": _ts("Ask the user clarifying questions (multiple-choice or open-ended)", ["clarify"]),
@@ -787,58 +843,3 @@ diff --git a/toolsets.py b/toolsets.py
      "code_execution": _ts("Run Python scripts that call tools programmatically (reduces LLM round trips)", ["execute_code"]),
      "delegation": _ts("Spawn subagents with isolated context for complex subtasks", ["delegate_task"]),
      "kanban": _ts(
-diff --git a/gateway/run.py b/gateway/run.py
---- a/gateway/run.py
-+++ b/gateway/run.py
-@@ -2187,6 +2187,7 @@
- from gateway.run_notifications import GatewayNotificationsMixin
- from gateway.run_inbound import GatewayInboundMixin
- from gateway.run_goals import GatewayGoalsMixin
-+from gateway.run_followups import GatewayFollowupsMixin
- from gateway.run_agent_cache import GatewayAgentCacheMixin
- from gateway.run_profile_reconcile import GatewayProfileReconcileMixin
- from gateway.run_plugin_rewire import GatewayPluginRewireMixin
-@@ -3317,7 +3318,7 @@
-     GatewayAuthorizationMixin, GatewayKanbanWatchersMixin, GatewaySlashCommandsMixin,
-     GatewayVoiceMixin, GatewayAdapterLifecycleMixin, GatewayTopicThreadsMixin, GatewayTurnMixin,
-     GatewayShutdownMixin, GatewayBusySessionMixin, GatewayConfigLoadersMixin, GatewayStartupMixin,
--    GatewaySessionWatchersMixin, GatewayNotificationsMixin, GatewayInboundMixin, GatewayGoalsMixin,
-+    GatewaySessionWatchersMixin, GatewayNotificationsMixin, GatewayInboundMixin, GatewayGoalsMixin, GatewayFollowupsMixin,
-     GatewayAgentCacheMixin, GatewayRuntimeInitMixin, GatewayProfileReconcileMixin, GatewayPluginRewireMixin):
-     """Main gateway controller: manages adapter lifecycles, routes messages to/from the agent."""
- 
-diff --git a/gateway/run_startup.py b/gateway/run_startup.py
-index 000000000..111111111 100644
---- a/gateway/run_startup.py
-+++ b/gateway/run_startup.py
-@@ -1617,9 +1617,10 @@ class GatewayStartupMixin:
-         "_kanban_notifier_watcher", "_kanban_dispatcher_watcher",
-     )
-     _POST_RECONNECT_WATCHERS = (
--        "_handoff_watcher", "_async_delegation_watcher", "_loop_wakeup_watcher", "_profile_reconcile_watcher",
-+        "_handoff_watcher", "_async_delegation_watcher", "_loop_wakeup_watcher", "_followup_watcher",
-+        "_profile_reconcile_watcher",
-         "_delegation_auto_resume_watcher")
- 
-     _status_reporter: Optional[StatusReporter] = None
- 
-     def _start_spawn_background_watchers(self) -> None:
-
-diff --git a/gateway/run_idle_gates.py b/gateway/run_idle_gates.py
-index e19ba109ba..47699f2a59 100644
---- a/gateway/run_idle_gates.py
-+++ b/gateway/run_idle_gates.py
-@@ -53,6 +53,12 @@
-     return _gate(profile_home, store_has_active_loop)
- 
- 
-+def profile_has_active_followup(profile_home: Path) -> bool:
-+    from hermes_cli.followups import store_has_active_followup
-+
-+    return _gate(profile_home, store_has_active_followup)
-+
-+
- def profile_has_pending_handoff(profile_home: Path) -> bool:
-     return _gate(profile_home, lambda store: store.coordination.has_pending_handoffs())
- 
-

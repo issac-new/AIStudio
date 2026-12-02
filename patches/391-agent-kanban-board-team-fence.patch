@@ -1,9 +1,9 @@
 diff --git a/hermes_cli/kanban_db_dispatch.py b/hermes_cli/kanban_db_dispatch.py
-index aef2866f9..e293588ea 100644
+index 7abc24be..970c13d0 100644
 --- a/hermes_cli/kanban_db_dispatch.py
 +++ b/hermes_cli/kanban_db_dispatch.py
-@@ -1692,9 +1692,69 @@ def _is_handoff_event(kind: str, payload: Optional[str]) -> bool:
-     return bool(to) and "from" in data and data["from"] != to
+@@ -1523,9 +1523,69 @@ def _clear_failure_counter(conn: sqlite3.Connection, task_id: str) -> None:
+         )
  
  
 -def _profile_exists_fn() -> Optional[Callable[[str], bool]]:
@@ -73,7 +73,7 @@ index aef2866f9..e293588ea 100644
      With ``kanban.dispatch_profiles`` set (#110995) the predicate also requires the
      assignee to be listed, fail-closed: a ``default`` card is only claimable by homes that
      opted in, and a set allowlist whose gate cannot be built claims nothing (#147531)."""
-@@ -1706,7 +1766,8 @@ def _profile_exists_fn() -> Optional[Callable[[str], bool]]:
+@@ -1538,7 +1598,8 @@ def _profile_exists_fn() -> Optional[Callable[[str], bool]]:
          _kb._log.warning("kanban: hermes_cli.profiles unimportable — claiming no cards", exc_info=True)
          return lambda _name: False
      allowlist = _dispatch_profile_allowlist(normalize_profile_name)
@@ -83,7 +83,7 @@ index aef2866f9..e293588ea 100644
          return profile_exists
  
      def _gated(name: str) -> bool:
-@@ -1714,7 +1775,11 @@ def _profile_exists_fn() -> Optional[Callable[[str], bool]]:
+@@ -1546,7 +1607,11 @@ def _profile_exists_fn() -> Optional[Callable[[str], bool]]:
              canon = normalize_profile_name(name)
          except ValueError:
              return False
@@ -96,7 +96,7 @@ index aef2866f9..e293588ea 100644
  
      return _gated
  
-@@ -2072,7 +2137,7 @@ def _dispatch_lane_task(
+@@ -1904,7 +1969,7 @@ def _dispatch_lane_task(
      # would fail ``hermes -p <assignee>`` at startup and loop ready→crash→ready
      # forever. Bucketed apart from skipped_unassigned: the operator cannot fix
      # it by assigning a profile, and health telemetry suppresses "stuck" for it.
@@ -105,7 +105,7 @@ index aef2866f9..e293588ea 100644
      if profile_exists is not None and not profile_exists(assignee):
          result.skipped_nonspawnable.append(task_id)
          # Per-task diagnostic so ``show``/``tail`` name the missing profile instead of leaving
-@@ -2276,6 +2341,7 @@ def _any_spawnable_review(
+@@ -2109,6 +2174,7 @@ def _any_spawnable_review(
      *,
      per_profile_cap: Optional[int] = None,
      per_profile_running: Optional[dict[str, int]] = None,
@@ -113,7 +113,7 @@ index aef2866f9..e293588ea 100644
  ) -> bool:
      """Mirror review dispatch gates before reserving ready-lane capacity.
  
-@@ -2287,7 +2353,7 @@ def _any_spawnable_review(
+@@ -2120,7 +2186,7 @@ def _any_spawnable_review(
      """
      if not review_rows:
          return False
@@ -122,7 +122,7 @@ index aef2866f9..e293588ea 100644
      running = per_profile_running or {}
      for row in review_rows:
          assignee = row["assignee"]
-@@ -2302,7 +2368,7 @@ def _any_spawnable_review(
+@@ -2135,7 +2201,7 @@ def _any_spawnable_review(
      return False
  
  
@@ -131,7 +131,7 @@ index aef2866f9..e293588ea 100644
      """``kanban.default_assignee`` when it names a real profile this home may
      claim (``kanban.dispatch_profiles`` gated, same predicate as the spawn
      gate). Otherwise ``None`` so an unassigned shared-board card is never
-@@ -2311,7 +2377,7 @@ def _resolve_default_assignee(default_assignee: Optional[str]) -> Optional[str]:
+@@ -2144,7 +2210,7 @@ def _resolve_default_assignee(default_assignee: Optional[str]) -> Optional[str]:
      else ``None`` — the fail-closed gate claims nothing (#147531)."""
      name = (default_assignee or "").strip() or None
      if name:
@@ -140,7 +140,7 @@ index aef2866f9..e293588ea 100644
          if profile_exists is not None and not profile_exists(name):
              return None
      return name
-@@ -2383,6 +2449,7 @@ def _dispatch_once_locked(
+@@ -2216,6 +2282,7 @@ def _dispatch_once_locked(
      if spawn_budget is not None and spawn_budget > 0 and _any_spawnable_review(
          conn, review_rows,
          per_profile_cap=per_profile_cap, per_profile_running=per_profile_running,
@@ -148,7 +148,7 @@ index aef2866f9..e293588ea 100644
      ):
          ready_budget = max(spawn_budget - 1, 0)
      lane_kwargs: dict[str, Any] = dict(
-@@ -2390,7 +2457,7 @@ def _dispatch_once_locked(
+@@ -2223,7 +2290,7 @@ def _dispatch_once_locked(
          failure_limit=failure_limit, spawn_fn=spawn_fn,
          per_profile_cap=per_profile_cap, per_profile_running=per_profile_running,
      )
@@ -159,7 +159,7 @@ index aef2866f9..e293588ea 100644
          if ready_budget is not None and spawned >= ready_budget:
 diff --git a/tests/hermes_cli/test_board_team_fence.py b/tests/hermes_cli/test_board_team_fence.py
 new file mode 100644
-index 0000000000..f4628a1d3d
+index 00000000..f4628a1d
 --- /dev/null
 +++ b/tests/hermes_cli/test_board_team_fence.py
 @@ -0,0 +1,74 @@

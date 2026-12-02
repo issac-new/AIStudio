@@ -1,7 +1,7 @@
 diff --git a/packages/client/src/stores/hermes/chat.ts b/packages/client/src/stores/hermes/chat.ts
 --- a/packages/client/src/stores/hermes/chat.ts
 +++ b/packages/client/src/stores/hermes/chat.ts
-@@ -119,7 +119,7 @@ export interface Message {
+@@ -125,7 +125,7 @@ export interface Message {
    // 不含 <think> 包裹标签；内容自身可以为多段纯文本。
    reasoning?: string
    queued?: boolean
@@ -10,10 +10,31 @@ diff --git a/packages/client/src/stores/hermes/chat.ts b/packages/client/src/sto
    commandAction?: string
    commandData?: Record<string, unknown>
    finishReason?: string | null
+diff --git a/packages/client/src/views/hermes/AgentManagerView.vue b/packages/client/src/views/hermes/AgentManagerView.vue
+--- a/packages/client/src/views/hermes/AgentManagerView.vue
++++ b/packages/client/src/views/hermes/AgentManagerView.vue
+@@ -9,6 +9,8 @@ import DshManagementStatus from '@/components/coding-agents/dsh/DshManagementSta
+ import { studioAgentAction, type AgentUpdate } from '@/api/studio/agents'
+ import type { RouteLocationRaw } from 'vue-router'
+ import { getAgentUpdatePolicies, setAgentAutoUpdate, type AgentUpdatePolicyState } from '@/api/coding-agents'
++// overlay[s3]（补遗⑤）：ekko 配置入口默认关（VITE_CUSTOM_EKKO 再开）
++import { features } from '@/custom/features'
+ import { computed, defineAsyncComponent, h, onMounted, onUnmounted, ref, watch } from 'vue'
+ import { useRoute, useRouter } from 'vue-router'
+ import { useI18n } from 'vue-i18n'
+@@ -953,7 +955,7 @@ onUnmounted(() => {
+               </div>
+ 
+               <AgentManagerCard
+-                v-if="ekkoMatches"
++                v-if="features.ekko && ekkoMatches"
+                 name="Ekko"
+                 built-in
+                 aligned
 diff --git a/packages/client/src/views/hermes/CodingAgentConfigView.vue b/packages/client/src/views/hermes/CodingAgentConfigView.vue
 --- a/packages/client/src/views/hermes/CodingAgentConfigView.vue
 +++ b/packages/client/src/views/hermes/CodingAgentConfigView.vue
-@@ -72,8 +72,8 @@ let loadVersion = 0
+@@ -73,8 +73,8 @@ let loadVersion = 0
  const validAgentId = computed<CodingAgentId | null>(() =>
    agentId.value in settingsKeys ? agentId.value as CodingAgentId : null,
  )
@@ -24,7 +45,7 @@ diff --git a/packages/client/src/views/hermes/CodingAgentConfigView.vue b/packag
  )
  const activeEditorKinds = computed(() => editorKinds.filter(kind =>
    validAgentId.value && settingsKeys[validAgentId.value][kind],
-@@ -157,7 +157,7 @@ watch([agentId, section], loadSettingsFiles, { immediate: true })
+@@ -158,7 +158,7 @@ watch([agentId, section], loadSettingsFiles, { immediate: true })
      <DshPluginsPanel v-if="section === 'plugins' && validAgentId === 'dsh'" />
      <DshAgentPresetsPanel v-else-if="section === 'presets' && validAgentId === 'dsh'" />
      <div v-else-if="section === 'skills'" class="coding-agent-skills-content">
@@ -33,25 +54,3 @@ diff --git a/packages/client/src/views/hermes/CodingAgentConfigView.vue b/packag
      </div>
  
      <div v-else-if="section === 'mcp' && validAgentId" class="coding-agent-mcp-content">
-diff --git packages/client/src/views/hermes/AgentManagerView.vue packages/client/src/views/hermes/AgentManagerView.vue
-index 8ec30e20e..58b6009c4 100644
---- a/packages/client/src/views/hermes/AgentManagerView.vue
-+++ b/packages/client/src/views/hermes/AgentManagerView.vue
-@@ -10,6 +10,8 @@ import DshManagementStatus from '@/components/coding-agents/dsh/DshManagementSta
- import { studioAgentAction, type AgentUpdate } from '@/api/studio/agents'
- import type { RouteLocationRaw } from 'vue-router'
- import { getAgentUpdatePolicies, setAgentAutoUpdate, type AgentUpdatePolicyState } from '@/api/coding-agents'
-+// overlay[s3]（补遗⑤）：ekko 配置入口默认关（VITE_CUSTOM_EKKO 再开）
-+import { features } from '@/custom/features'
- import { computed, defineAsyncComponent, h, onMounted, onUnmounted, ref, watch } from 'vue'
- import { useRoute, useRouter } from 'vue-router'
- import { useI18n } from 'vue-i18n'
-@@ -617,7 +619,7 @@ onUnmounted(() => {
-           </NAlert>
- 
-           <div class="coding-agent-grid">
--            <AgentManagerCard name="Ekko" :logo="deploymentUrl('/coding-agents/ekko-agent.png')" :version="`Studio ${formatVersion(appStore.serverVersion)}`" data-testid="agent-card-ekko">
-+            <AgentManagerCard v-if="features.ekko" name="Ekko" :logo="deploymentUrl('/coding-agents/ekko-agent.png')" :version="`Studio ${formatVersion(appStore.serverVersion)}`" data-testid="agent-card-ekko">
-               <template #badges><NTag type="success" size="small" :bordered="false">{{ t('agentManager.builtIn') }}</NTag></template>
-               <template #actions>
-                 <NButton

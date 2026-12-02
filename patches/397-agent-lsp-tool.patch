@@ -1,8 +1,8 @@
 diff --git a/agent/lsp/client.py b/agent/lsp/client.py
-index 9fc5ae418d..1d0796c998 100644
+index 6fd7b3bf..b86beac5 100644
 --- a/agent/lsp/client.py
 +++ b/agent/lsp/client.py
-@@ -506,6 +506,14 @@ class LSPClient:
+@@ -526,6 +526,14 @@ class LSPClient:
                      raise
                  await asyncio.sleep(RETRY_BASE_DELAY * (2 ** attempt))
  
@@ -18,7 +18,7 @@ index 9fc5ae418d..1d0796c998 100644
          self._require_open(method)
          try:
 diff --git a/agent/lsp/manager.py b/agent/lsp/manager.py
-index d9d0ead8a3..d022b29d6f 100644
+index d9d0ead8..d022b29d 100644
 --- a/agent/lsp/manager.py
 +++ b/agent/lsp/manager.py
 @@ -21,7 +21,7 @@ import time
@@ -159,7 +159,7 @@ index d9d0ead8a3..d022b29d6f 100644
          abs_path = os.path.abspath(file_path)
 diff --git a/tests/tools/test_lsp_tool.py b/tests/tools/test_lsp_tool.py
 new file mode 100644
-index 0000000000..bae2886cbb
+index 00000000..bae2886c
 --- /dev/null
 +++ b/tests/tools/test_lsp_tool.py
 @@ -0,0 +1,296 @@
@@ -461,7 +461,7 @@ index 0000000000..bae2886cbb
 +        assert "lsp" in flat or coding == "lsp"
 diff --git a/tools/lsp_tool.py b/tools/lsp_tool.py
 new file mode 100644
-index 0000000000..0a1ff6fb25
+index 00000000..b2faf166
 --- /dev/null
 +++ b/tools/lsp_tool.py
 @@ -0,0 +1,257 @@
@@ -496,7 +496,7 @@ index 0000000000..0a1ff6fb25
 +from urllib.parse import unquote, urlparse
 +
 +from agent.file_safety import get_nt_namespace_error, get_read_block_error
-+from tools.file_tools_paths import _resolve_path_for_task
++from terminal_backends.workspace_paths import _resolve_path_for_task
 +from tools.registry import registry
 +
 +logger = logging.getLogger("tools.lsp")
@@ -722,11 +722,11 @@ index 0000000000..0a1ff6fb25
 +    handler=_handle_lsp,
 +    emoji="🧭",
 +)
-diff --git a/toolsets.py b/toolsets.py
-index 1d931d1e7d..96bb42f7a6 100644
---- a/toolsets.py
-+++ b/toolsets.py
-@@ -11,7 +11,7 @@ from typing import Dict, List, Any, Set, Optional, Tuple
+diff --git a/tools/toolsets.py b/tools/toolsets.py
+index 772bf04e..d9282aaa 100644
+--- a/tools/toolsets.py
++++ b/tools/toolsets.py
+@@ -32,7 +32,7 @@ logger = logging.getLogger(__name__)
  _HERMES_CORE_TOOLS = [
      "web_search", "web_extract",
      "terminal", "process_manage",

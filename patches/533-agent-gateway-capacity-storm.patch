@@ -1,8 +1,8 @@
 diff --git a/gateway/run_busy.py b/gateway/run_busy.py
-index bbf9a12a29..f2c367b1db 100644
+index 69abf54c..3d1c6322 100644
 --- a/gateway/run_busy.py
 +++ b/gateway/run_busy.py
-@@ -229,6 +229,84 @@ class GatewayBusySessionMixin:
+@@ -368,6 +368,84 @@ class GatewayBusySessionMixin:
          from hermes_cli.active_sessions import active_session_limit_message
          return active_session_limit_message(active_count, max_sessions)
  
@@ -88,10 +88,10 @@ index bbf9a12a29..f2c367b1db 100644
          self, session_key: str, source: SessionSource
      ) -> tuple[Any, Optional[str]]:
 diff --git a/gateway/run_inbound.py b/gateway/run_inbound.py
-index a6f26d98c9..45c5c43cfc 100644
+index 1d761119..cdf74fd4 100644
 --- a/gateway/run_inbound.py
 +++ b/gateway/run_inbound.py
-@@ -1257,7 +1257,21 @@ class GatewayInboundMixin(GatewayInboundHooksMixin, GatewayPluginInjectionMixin)
+@@ -1415,7 +1415,21 @@ class GatewayInboundMixin(
          # passes the "already running" guard and spins up a duplicate agent for the same session.
          _active_session_lease, _limit_message = self._claim_active_session_slot(_quick_key, source)
          if _limit_message is not None:
@@ -115,11 +115,11 @@ index a6f26d98c9..45c5c43cfc 100644
  
          event, source, is_internal = self._hm_rescue_orphaned_fifo(event, source, is_internal, _quick_key)
 diff --git a/tests/gateway/test_max_concurrent_sessions.py b/tests/gateway/test_max_concurrent_sessions.py
-index 6bf97c7730..45d8673a10 100644
+index c5d33834..6ec3010c 100644
 --- a/tests/gateway/test_max_concurrent_sessions.py
 +++ b/tests/gateway/test_max_concurrent_sessions.py
-@@ -99,7 +99,11 @@ def _silence_global_gateway_hooks(monkeypatch):
-     monkeypatch.setattr("tools.approval.has_blocking_approval", lambda *args, **kwargs: False)
+@@ -93,7 +93,11 @@ def _silence_global_gateway_hooks(monkeypatch):
+     monkeypatch.setattr("approval.gate.has_blocking_approval", lambda *args, **kwargs: False)
  
  
 -def test_new_session_gets_clean_error_at_active_session_limit(monkeypatch):
@@ -131,7 +131,7 @@ index 6bf97c7730..45d8673a10 100644
      _silence_global_gateway_hooks(monkeypatch)
      runner = _make_runner(max_concurrent_sessions=1)
      _occupy_session(runner, "busy")
-@@ -112,9 +116,91 @@ def test_new_session_gets_clean_error_at_active_session_limit(monkeypatch):
+@@ -106,9 +110,91 @@ def test_new_session_gets_clean_error_at_active_session_limit(monkeypatch):
      with patch.object(GatewayRunner, "_handle_message_with_agent", fail_if_agent_runs):
          result = asyncio.run(runner._handle_message(event))
  

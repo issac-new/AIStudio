@@ -1,18 +1,16 @@
-diff --git a/packages/client/src/components/layout/PageSidebarNav.vue b/packages/client/src/components/layout/PageSidebarNav.vue
-index 2d8fa9669..2144a70f2 100644
---- a/packages/client/src/components/layout/PageSidebarNav.vue
-+++ b/packages/client/src/components/layout/PageSidebarNav.vue
-@@ -34,7 +34,7 @@ function openChat() {
- 
- function openHistory() {
-   if (props.active === 'history') return
--  void router.push({ name: 'hermes.history' })
-+  void router.push('/app/history')
+diff --git a/packages/client/src/composables/useStarInvitation.ts b/packages/client/src/composables/useStarInvitation.ts
+--- a/packages/client/src/composables/useStarInvitation.ts
++++ b/packages/client/src/composables/useStarInvitation.ts
+@@ -9,7 +9,7 @@ let sequence = 0
+ export function enterHistoryList(router: Router) {
+   const visit = ++sequence
+   historyListVisit.value = eligibleOnEntry() ? visit : 0
+-  void router.push({ name: 'hermes.history', state: { starListVisit: visit } }).then(failure => {
++  void router.push({ path: '/app/history', state: { starListVisit: visit } }).then(failure => {
+     if (failure && historyListVisit.value === visit) historyListVisit.value = 0
+   })
  }
- 
- function openConnections() {
-diff --git packages/client/src/utils/navigation-entries.ts packages/client/src/utils/navigation-entries.ts
-index 54825d245..7bf437a07 100644
+diff --git a/packages/client/src/utils/navigation-entries.ts b/packages/client/src/utils/navigation-entries.ts
 --- a/packages/client/src/utils/navigation-entries.ts
 +++ b/packages/client/src/utils/navigation-entries.ts
 @@ -20,8 +20,8 @@ export const builtinNavigationEntries = (canManageAgents: boolean): NavigationEn

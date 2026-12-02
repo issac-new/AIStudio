@@ -1,8 +1,8 @@
-diff --git a/tools/approval_context.py b/tools/approval_context.py
-index 0eece969e1..5e1fed962b 100644
---- a/tools/approval_context.py
-+++ b/tools/approval_context.py
-@@ -383,3 +383,23 @@ def _get_approval_transport_config() -> tuple[str, str | None]:
+diff --git a/approval/context.py b/approval/context.py
+index 0c398a70..e7e4094d 100644
+--- a/approval/context.py
++++ b/approval/context.py
+@@ -405,3 +405,23 @@ def _get_approval_transport_config() -> tuple[str, str | None]:
          # prompt on a built-in surface the operator may not be watching.
          return "config-error", None
      return selected or "builtin", "builtin" if fallback == "builtin" else None
@@ -26,11 +26,11 @@ index 0eece969e1..5e1fed962b 100644
 +        return max(0, min(10, int(_get_approval_config().get("escalate_rounds", 2))))
 +    except (ValueError, TypeError):
 +        return 2
-diff --git a/tools/approval_gateway_wait.py b/tools/approval_gateway_wait.py
-index 398ee417e2..c5a604b0a0 100644
---- a/tools/approval_gateway_wait.py
-+++ b/tools/approval_gateway_wait.py
-@@ -247,6 +247,21 @@ def _await_gateway_decision(session_key: str, notify_cb, approval_data: dict, *,
+diff --git a/approval/gateway_wait.py b/approval/gateway_wait.py
+index db2865f2..ab06fde2 100644
+--- a/approval/gateway_wait.py
++++ b/approval/gateway_wait.py
+@@ -290,6 +290,21 @@ def _await_gateway_decision(session_key: str, notify_cb, approval_data: dict, *,
  
          state = _poll_event(entry.event, session_key, timeout_s=timeout_s,
                              interrupt_log="Approval wait interrupted — returning deny for session %s")

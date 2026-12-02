@@ -65,14 +65,14 @@ git（worktree、`VENDOR_SYNC=1` 提交、`--no-ff` 合并）、`npm run inject`
 
 以下为实测回填（2026-12-02，分批补齐）：
 
-1. **来源与基线**：v0.8.35 releases/latest 发布于 2026-12-02T12:19:30Z，tag 提交 `1692c0a1d`；v0.23.6 releases/latest 发布于 2026-12-02T05:35:59Z，tag 提交 `a6d60eda2a`。暂存面与上游 diff 逐字节吻合：studio 164 文件 +12,931/−865；agent 4998 文件 +165,466/−103,936（含上游正当改名 tools/→agent/ 等）。入库树对象标识与上游 tag 树的同异性见分批回填。
-2. **真实重放**：干跑链根失败清单与逐件处置、clean+inject 终值与幂等二连——随补丁适配提交回填。
+1. **来源与基线**：v0.8.35 releases/latest 发布于 2026-12-02T12:19:30Z，tag 提交 `1692c0a1d`；v0.23.6 releases/latest 发布于 2026-12-02T05:35:59Z，tag 提交 `a6d60eda2a`。暂存面与上游 diff 逐字节吻合：studio 164 文件 +12,931/−865；agent 4998 文件 +165,466/−103,936（含上游正当改名 tools/→agent/ 等）。**入库树对象标识与上游 tag 树相同**：`HEAD:vendor/hermes-studio`＝`7083a05bb51b…`＝`v0.8.35^{tree}`，`HEAD:vendor/hermes-agent`＝`2ff79868c029…`＝`v0.23.6^{tree}`（基线提交 8444d02，pristine 以 `VENDOR_SYNC=1` 先行入库后才注入）。
+2. **真实重放**：干跑链首演根失败＝studio 面 016（auth.ts 因上游 purpose/interactiveLogin 面重写）/042（desktop 版本锚 0.8.32→0.8.35）＋agent 面连锁（史上最大差量＋tools/→agent/subagents/、approval/ 迁移与 shim 化）。隔离预演（干净树逐枚链式，注意 inject 按 patch 首路径路由、28 枚普通 `---/+++` 头补丁须由正本通道处置）后按文件归属切五簇并行重锚：A kanban/CLI 22 枚、B tools 迁移/approval 14 枚（9 改道——`tools/approval.py` 整文件 shim 化为 `approval/gate.py` 转发、`model_tools.py` 成 stub，fork 语义落新家真身；1 枚语义适配 806——上游拆 `_human_decision` 为薄分派＋`_ask_human`，标记消费点随迁）、C agent 核心 11 枚（1 枚语义适配 409——上游 Pass 2 新增未读轮形参）、D1 studio 服务端 24 枚（4 重锚，其中 766 与上游新增 permissionMode 字段同名同位撞名改 nativePermissionMode，全 series 核实仅 765/766 消费）、D2 studio 客户端 18 枚（3 重锚）；主会话另修 016/042/473（473 两个拒收 hunk＝大块词条插入锚漂移＋realtimeVoice 尾逗号规约，en 7221/zh 7219 行 node --check 解析过）。真实通道 clean+inject 终值：首轮两处失败均为**路由表缺项的间接形态**——inject 按 patch 首路径路由，v0.23.6 新增的 `approval/` 顶层包（490 首段）与根层 `completion_contract.py`（741 首段）不在 `HERMES_AGENT_PATCH_PREFIXES` 内，误路由 studio：490 硬死并连带 studio lane 回滚 259 文件，741 被 551 的 studio 失败连带阻塞、其 kanban.py receipt/workspace 插入从未落地，下游 775 断锚（775 重锚本身正确）。扩路由表两枚后 **523/523 applied 零失败**（studio 390＋agent 119＋zcode 14），二次注入命中 noop 哨兵（manifest v2 与 series 前缀精确一致）；runtimeDeploy=complete（worktree 影子目录）。
 3. **运行时依赖**：exa-mcp-server 3.5.1＝npm latest（持平）；semantica release/PyPI 0.7.0、main 290c 未发版；pua `e6e6cd2`＝main 头。
-4. **台账与注册表**：41 行回填与行数机械核对、R152 进位清单与 `registry-render.sh --check`/`tests/test-registry.sh`——随 R152 提交回填。
-5. **版本载体**：`npm run release:check` 四模块对账与 `docs:check`——随载体提交回填。
-6. **本机工具**：rea-agents 7.0.0 升级与能力盘点（§4.6）、ruflo/graphify/claude-mem 回读——随升级执行回填。
+4. **台账与注册表**：41 行回填完成（提交 9441f94），分域行数机械核对 10+15+4+4+3+5＝41；swarm-yuan R152 十行进位、`registry-render.sh --check` 通过、`tests/test-registry.sh` 13 ok/0 fail、`build-compendium.sh --regen` 后 `test-r141-compendium-fullcheck` 全过；README 徽章进位 v2.105.0。
+5. **版本载体**：RELEASE-MANIFEST 五处进位（cockpit 0.8.35-studio.1／teams v0.23.6-team.1／yuan v2.105.0／vendorBaseline 行／驾驶舱现行线谱系）＋team/VERSION、team/version.json、team/README、五份手册与培训 HTML＋守门断言数组随批；`npm run release:check` 四模块对账读数随发版批回填。
+6. **本机工具**：rea-agents **7.0.0**（npm major；`rea --version` 回读；doctor 经 wrapper 等价环境 healthy: true；`rea setup --skill-client {shared,claude_code,hermes,zcode} --skill --yes`＋`rea setup --yes` 刷新技能副本与 hermes/zcode 两处注册；3 breaking 均为 detail 选择器语义，接线不变；能力盘点见台账 §4.6）；ruflo 3.82.0、codex 0.173.0、comet 0.5.8 回读一致；graphify 0.9.125（uv 配置的镜像索引滞后当日新版本，`--index https://pypi.org/simple` 一次性官方源安装＋`graphify install --platform claude` 刷新随包技能副本）；claude-mem 插件 17.2.0（缓存目录当日再次消失——11-24 同型故障，市场副本增量刷新后重装恢复；bun 依赖安装超时未清）；claude-code 本机自动更新 2.1.334＝npm latest；openspec 2.2.0（npm 裸名包 `latest` 显示 0.0.0 为占位，scoped 实际包持平）。
 7. **回归**：合并档与全功能回归读数——随回归批回填。
-8. **未做与未验证**：4 条🔴候选未派卡（未获用户放行）；claude-mem 17.2.0 的依赖安装（bun install 超时）与真实会话钩子验证未完成；RedEvoAgent/Dream-RSI 两条调研线仍未复核（仓名未登记或正主未锚定）；CyberStrikeAI 上游仓持续不可达。
+8. **未做与未验证**：4 条🔴候选未派卡（未获用户放行）；claude-mem 17.2.0 的 bun 依赖安装超时与真实会话钩子验证未完成；RedEvoAgent/Dream-RSI 两条调研线仍未复核（仓名未登记或正主未锚定）；CyberStrikeAI 上游仓持续不可达；补丁 611/612 编号撞号为存量（4 文件并存，inject 按全文件名处置，本轮不动）。
 
 ## 设计文档影响
 

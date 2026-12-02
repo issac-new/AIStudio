@@ -1,6 +1,22 @@
+diff --git a/agent/subagents/progress.py b/agent/subagents/progress.py
+index ea25f3b3..60e45018 100644
+--- a/agent/subagents/progress.py
++++ b/agent/subagents/progress.py
+@@ -150,7 +150,10 @@ _COMPLETION_INSTRUCTIONS = (
+     "issuing git/workdir-specific commands.\n\n"
+     "Keep your final summary tight: lead with outcomes, prefer bullet points over paragraphs, and don't replay your "
+     "whole process. Your response is returned to the parent agent as a summary, and overlong summaries crowd out the "
+-    "parent's context window."
++    "parent's context window.\n\n"
++    "Your final message IS the entire handoff (kimi coder 交接话术语义): the parent sees only this summary, "
++    "nothing else. Pack it with everything needed to continue — done (with file:line anchors), left (concrete "
++    "next steps), blocked. A vague closing wastes the whole run."
+ )
+ _ORCHESTRATOR_BLOCK = (
+     "\n## Subagent Spawning (Orchestrator Role)\n"
 diff --git a/tests/tools/test_delegate_handoff_phrase.py b/tests/tools/test_delegate_handoff_phrase.py
 new file mode 100644
-index 0000000000..f3a61fc9db
+index 00000000..b60a9f46
 --- /dev/null
 +++ b/tests/tools/test_delegate_handoff_phrase.py
 @@ -0,0 +1,27 @@
@@ -20,22 +36,22 @@ index 0000000000..f3a61fc9db
 +
 +class TestHandoffPhrasePlacement:
 +    def test_child_opening_prompt_carries_handoff_phrase(self):
-+        from tools.delegate_tool_progress import _build_child_system_prompt
++        from agent.subagents.progress import _build_child_system_prompt
 +        prompt = _build_child_system_prompt("g", "c")
 +        assert "final message IS the entire handoff" in prompt  # 子代理开局即见
 +        assert "done (with file:line anchors)" in prompt
 +        assert "blocked" in prompt
 +
 +    def test_parent_description_is_third_person(self):
-+        from tools.delegate_tool import _build_top_level_description
++        from tools.delegate_task_tool import _build_top_level_description
 +        desc = _build_top_level_description()
 +        assert "final summary is the entire handoff" in desc
 +        assert "your final summary" not in desc  # 父侧描述不得以子代理口吻说话
-diff --git a/tools/delegate_tool.py b/tools/delegate_tool.py
-index 486acbab10..c4385a6f5e 100644
---- a/tools/delegate_tool.py
-+++ b/tools/delegate_tool.py
-@@ -650,6 +650,8 @@ _DESCRIPTION_HEAD = (
+diff --git a/tools/delegate_task_tool.py b/tools/delegate_task_tool.py
+index 4e7a24c0..04c1a95b 100644
+--- a/tools/delegate_task_tool.py
++++ b/tools/delegate_task_tool.py
+@@ -80,6 +80,8 @@ _DESCRIPTION_HEAD = (
      "succeeded.\n"
      "- Children cannot close tracked work: a child asked to close it returns findings instead; "
      "the parent applies the transition.\n"
@@ -44,19 +60,3 @@ index 486acbab10..c4385a6f5e 100644
  )
  _DESCRIPTION_TAIL = (
      "- Children inherit the parent model unless pinned via delegation.provider / delegation.model in config.yaml."
-diff --git a/tools/delegate_tool_progress.py b/tools/delegate_tool_progress.py
-index a81ca4d34d..ecf594ab56 100644
---- a/tools/delegate_tool_progress.py
-+++ b/tools/delegate_tool_progress.py
-@@ -151,7 +151,10 @@ _COMPLETION_INSTRUCTIONS = (
-     "issuing git/workdir-specific commands.\n\n"
-     "Keep your final summary tight: lead with outcomes, prefer bullet points over paragraphs, and don't replay your "
-     "whole process. Your response is returned to the parent agent as a summary, and overlong summaries crowd out the "
--    "parent's context window."
-+    "parent's context window.\n\n"
-+    "Your final message IS the entire handoff (kimi coder 交接话术语义): the parent sees only this summary, "
-+    "nothing else. Pack it with everything needed to continue — done (with file:line anchors), left (concrete "
-+    "next steps), blocked. A vague closing wastes the whole run."
- )
- _ORCHESTRATOR_BLOCK = (
-     "\n## Subagent Spawning (Orchestrator Role)\n"

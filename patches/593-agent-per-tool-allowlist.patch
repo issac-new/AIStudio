@@ -1,8 +1,18 @@
-diff --git a/model_tools.py b/model_tools.py
-index 21df65298..dd04d1c8c 100644
---- a/model_tools.py
-+++ b/model_tools.py
-@@ -294,6 +294,7 @@ def _tool_defs_cache_key(
+diff --git a/tools/schemas.py b/tools/schemas.py
+index e91c576e..ed0846cd 100644
+--- a/tools/schemas.py
++++ b/tools/schemas.py
+@@ -20,7 +20,8 @@ from tools import context as tool_context, schema_sanitizer
+ from tools.registry import (
+     CHECK_FN_CACHE_BYPASS, check_fn_cache_epoch, check_fn_cache_scope, check_fn_verdict_window, discover_builtin_tools,
+     registry)
+-from tools.toolsets import _is_delegated_child_context, _is_dispatcher_owned_worker, _select_tool_names
++from tools.toolsets import (_is_delegated_child_context, _is_dispatcher_owned_worker, _profile_tool_filter,
++                          _select_tool_names)
+ 
+ logger = logging.getLogger(__name__)
+ 
+@@ -171,6 +172,7 @@ def _tool_defs_cache_key(
          bool(os.environ.get("HERMES_KANBAN_TASK")), bool(skip_tool_search_assembly),
          _is_delegated_child_context(), _is_dispatcher_owned_worker(), profile_scope, check_fn_cache_epoch(),
          hosted_scope() is not None,
@@ -10,7 +20,11 @@ index 21df65298..dd04d1c8c 100644
      )
  
  
-@@ -330,6 +331,30 @@ def _apply_toolset_selection(tools: set, names: list[str], quiet_mode: bool, *,
+diff --git a/tools/toolsets.py b/tools/toolsets.py
+index d9282aaa..0241b1ac 100644
+--- a/tools/toolsets.py
++++ b/tools/toolsets.py
+@@ -611,6 +611,30 @@ def _apply_toolset_selection(tools: set, names: list[str], quiet_mode: bool, *,
              print(f"{icon} {label} '{name}': {', '.join(resolved) if resolved else 'no tools'}")
  
  
@@ -41,7 +55,7 @@ index 21df65298..dd04d1c8c 100644
  def _select_tool_names(enabled_toolsets: Optional[list[str]], disabled_toolsets: Optional[list[str]], quiet_mode: bool) -> set:
      """Tool names requested by the toolset selection (before check_fn filtering)."""
      tools: set = set()
-@@ -352,6 +377,14 @@ def _select_tool_names(enabled_toolsets: Optional[list[str]], disabled_toolsets:
+@@ -632,6 +656,14 @@ def _select_tool_names(enabled_toolsets: Optional[list[str]], disabled_toolsets:
      # disabled toolset are strictly stripped out. See issue #17309.
      if disabled_toolsets:
          _apply_toolset_selection(tools, disabled_toolsets, quiet_mode, disable=True)

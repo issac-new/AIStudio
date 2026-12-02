@@ -1,8 +1,8 @@
-diff --git a/toolsets.py b/toolsets.py
-index 96bb42f7a6..2cd9481f4d 100644
---- a/toolsets.py
-+++ b/toolsets.py
-@@ -11,7 +11,7 @@ from typing import Dict, List, Any, Set, Optional, Tuple
+diff --git a/tools/toolsets.py b/tools/toolsets.py
+index 0241b1ac..fb8a637b 100644
+--- a/tools/toolsets.py
++++ b/tools/toolsets.py
+@@ -32,7 +32,7 @@ logger = logging.getLogger(__name__)
  _HERMES_CORE_TOOLS = [
      "web_search", "web_extract",
      "terminal", "process_manage",

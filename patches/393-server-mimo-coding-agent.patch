@@ -1,7 +1,7 @@
 diff --git a/packages/server/src/modules/coding-agents/services/index.ts b/packages/server/src/modules/coding-agents/services/index.ts
 --- a/packages/server/src/modules/coding-agents/services/index.ts
 +++ b/packages/server/src/modules/coding-agents/services/index.ts
-@@ -2,7 +2,7 @@
+@@ -7,7 +7,7 @@ import { lowestReasoningEffort } from '../../../../../shared/reasoning-effort'
  import { studioModelReasoningEffort } from '../../studio/public/model-reasoning-effort'
  import type { CodingAgentDefinition, CodingAgentConfigFileDefinition } from '../contracts/definition'
  import { TOOL_DEFINITIONS, CONFIG_FILE_DEFINITIONS } from './registry/definitions'
@@ -10,7 +10,7 @@ diff --git a/packages/server/src/modules/coding-agents/services/index.ts b/packa
  import { prepareOpenCodeBaseConfig } from './opencode/runtime-config'
  import { prepareZcodeGlobalModel } from './zcode/runtime-config'
  import { NATIVE_CODING_AGENTS, prepareNativeScopedRuntime, nativeScopedUsesChatCompletions, checkNativeCodingAgentEnvironment, checkNativeCodingAgentPlatform } from './registry/native-agents'
-@@ -35,6 +35,7 @@
+@@ -44,6 +44,7 @@ import { PROVIDER_PRESETS, assertProviderAvailable, isRetiredProvider } from '..
  import { getModelContextLength, getModelRuntimeCapabilities } from '../../studio/public/provider-runtime'
  import { getSystemPrompt, studioMcpUsageGuidelines } from '../../studio/public/runs/prompt'
  import { codingAgentRunManager } from './runtime/run-manager'
@@ -18,7 +18,7 @@ diff --git a/packages/server/src/modules/coding-agents/services/index.ts b/packa
  import { mergePiSettings, userSettingsProvidesPiMcpAdapter } from './pi/settings'
  import { ANTIGRAVITY_DEFAULT_SETTINGS, ANTIGRAVITY_INSTALL_URL, prepareAntigravityRuntime, validateAntigravitySettings } from './antigravity/config'
  import { CURSOR_DEFAULT_SETTINGS, cursorSettingsPath, validateCursorSettings } from './cursor/settings'
-@@ -786,7 +787,7 @@
+@@ -815,7 +816,7 @@ function storedCodingAgentMode(session: HermesSessionRow | null): 'scoped' | 'gl
    return session?.provider === 'global' ? 'global' : 'scoped'
  }
  
@@ -27,7 +27,7 @@ diff --git a/packages/server/src/modules/coding-agents/services/index.ts b/packa
    if (isNativeCodingAgent(id)) return id
    if (id === 'codex') return 'codex'
    if (id === 'pi') return 'pi'
-@@ -794,6 +795,7 @@
+@@ -823,6 +824,7 @@ function persistedAgentId(id: string): 'claude' | 'codex' | 'pi' | 'grok' | 'ope
    if (id === 'dsh') return 'dsh'
    if (id === 'opencode') return 'opencode'
    if (id === 'antigravity') return 'antigravity'
@@ -35,7 +35,7 @@ diff --git a/packages/server/src/modules/coding-agents/services/index.ts b/packa
    if (id === 'cursor') return 'cursor'
    return 'claude'
  }
-@@ -1134,7 +1136,7 @@
+@@ -1163,7 +1165,7 @@ function managedHermesMcpServerConfig(
      if (env?.[HERMES_MCP_MANAGED_ENV_KEY] === '1') {
        server.env = { ...env, HERMES_MCP_SERVER_NAME: serverName, HERMES_MCP_USER_CLARIFICATION: '1' }
      }
@@ -44,7 +44,7 @@ diff --git a/packages/server/src/modules/coding-agents/services/index.ts b/packa
      if (agentId === 'dsh') server.toolCallTimeoutMs = Math.max(360_000, Number(server.toolCallTimeoutMs) || 0)
    }
    return server
-@@ -1763,7 +1765,7 @@
+@@ -1812,7 +1814,7 @@ export function getCodingAgentManagedMcpServerConfigs(
          ...(disabledManaged.has(item.name) ? { enabled: false } : {}),
        }]
      }
@@ -53,7 +53,7 @@ diff --git a/packages/server/src/modules/coding-agents/services/index.ts b/packa
        return [item.name, opencodeMcpServerConfig(server, !disabledManaged.has(item.name))]
      }
      return [item.name, {
-@@ -2145,12 +2147,102 @@
+@@ -2212,12 +2214,102 @@ async function ensurePiScopedBaseConfigFiles(scope: Required<CodingAgentConfigSc
    }
  }
  
@@ -149,19 +149,19 @@ diff --git a/packages/server/src/modules/coding-agents/services/index.ts b/packa
 +    configDir: rootDir,
 +    databasePath: join(rootDir, familyVars.databaseFile),
 +    runtimeConfig: launcherRuntimeConfig,
-   })
++  })
 +  const launcherFile = await writeLauncherScript({
 +    rootDir,
 +    workspaceDir,
 +    env,
 +    command: family,
 +    args: [],
-+  })
+   })
 +  return { rootDir, memoryFile, promptFile, configFile, launcherFile, launcherRuntimeConfig }
  }
  
  function buildLaunchShellCommand(input: {
-@@ -2674,7 +2766,7 @@
+@@ -2750,7 +2842,7 @@ export function withCodingAgentRegistry(id: CodingAgentId, args: string[]): stri
    // DSH's native dependencies share a process-wide FFI type registry; duplicate
    // copies can crash plugin startup after an otherwise successful npm update.
    const installOptions = id === 'dsh' && args[0] === 'install' ? ['--prefer-dedupe'] : []
@@ -170,7 +170,7 @@ diff --git a/packages/server/src/modules/coding-agents/services/index.ts b/packa
      ? [...args, ...installOptions, `--registry=${OFFICIAL_NPM_REGISTRY}`]
      : [...args]
  }
-@@ -3041,7 +3133,7 @@
+@@ -3148,7 +3240,7 @@ export async function readCodingAgentConfigFile(id: string, key: string, scope:
        )
        : id === 'grok' && key === 'settings'
          ? grokSettingsConfig(sourceContent)
@@ -179,7 +179,7 @@ diff --git a/packages/server/src/modules/coding-agents/services/index.ts b/packa
            ? openCodeSettingsConfig(sourceContent)
          : sourceContent
      return {
-@@ -3060,7 +3152,7 @@
+@@ -3167,7 +3259,7 @@ export async function readCodingAgentConfigFile(id: string, key: string, scope:
        : id === 'cursor' && key === 'settings' ? CURSOR_DEFAULT_SETTINGS
        : id === 'pi'
          ? piLiveConfigDefault(key, normalizedScope.profile) || ''
@@ -188,7 +188,7 @@ diff --git a/packages/server/src/modules/coding-agents/services/index.ts b/packa
            ? '{}\n'
            : id === 'dsh' && key === 'settings' ? '{}\n'
              : id === 'dsh' && key === 'mcp' ? '[]\n'
-@@ -3097,7 +3189,7 @@
+@@ -3204,7 +3296,7 @@ export async function writeCodingAgentConfigFile(id: string, key: string, conten
      persistedContent = key === 'mcp'
        ? mergeGrokUserMcpConfig(existingContent, persistedContent)
        : mergeGrokSettingsConfig(existingContent, persistedContent)
@@ -197,7 +197,7 @@ diff --git a/packages/server/src/modules/coding-agents/services/index.ts b/packa
      const existingContent = await safeReadFile(definition.absolutePath) || '{}'
      persistedContent = mergeOpenCodeSettingsConfig(existingContent, persistedContent)
    }
-@@ -3125,7 +3217,7 @@
+@@ -3232,7 +3324,7 @@ export async function writeCodingAgentConfigFile(id: string, key: string, conten
          )
        : id === 'grok' && key === 'settings'
          ? grokSettingsConfig(persistedContent)
@@ -206,7 +206,7 @@ diff --git a/packages/server/src/modules/coding-agents/services/index.ts b/packa
            ? openCodeSettingsConfig(persistedContent)
          : content,
      exists: true,
-@@ -3332,17 +3424,18 @@
+@@ -3456,17 +3548,18 @@ export async function prepareCodingAgentLaunch(id: string, input: CodingAgentLau
        files = prepared.files
        args = prepared.args
        env = {}
@@ -224,13 +224,13 @@ diff --git a/packages/server/src/modules/coding-agents/services/index.ts b/packa
          configDir: prepared.rootDir,
          // Preserve the existing database location so native sessions can resume.
 -        databasePath: join(prepared.rootDir, OPENCODE_DATABASE_FILE),
--        runtimeConfig: opencodeRuntimeConfig(scope.profile, { systemPrompt: promptFile, studioMcpTokenFile: input.studioMcpTokenFile }),
+-        runtimeConfig: opencodeRuntimeConfig(scope.profile, { permissionMode: input.permissionMode, systemPrompt: promptFile, studioMcpTokenFile: input.studioMcpTokenFile }),
 +        databasePath: join(prepared.rootDir, familyVars.databaseFile),
 +        runtimeConfig: opencodeFamilyRuntimeConfig(tool.id, scope.profile, { systemPrompt: promptFile, studioMcpTokenFile: input.studioMcpTokenFile }),
        })
        const launcherFile = await writeLauncherScript({
          rootDir,
-@@ -3354,7 +3447,7 @@
+@@ -3478,7 +3571,7 @@ export async function prepareCodingAgentLaunch(id: string, input: CodingAgentLau
        files = [
          { key: 'agents', path: 'AGENTS.md', absolutePath: prepared.memoryFile },
          { key: 'prompt', path: 'hermes-rules.md', absolutePath: promptFile },
@@ -239,7 +239,7 @@ diff --git a/packages/server/src/modules/coding-agents/services/index.ts b/packa
          {
            key: 'launcher',
            path: process.platform === 'win32' ? WINDOWS_LAUNCHER_FILE : POSIX_LAUNCHER_FILE,
-@@ -3833,11 +3926,13 @@
+@@ -3973,12 +4066,13 @@ export async function prepareCodingAgentLaunch(id: string, input: CodingAgentLau
            chatSessionId: isolatedInput.sessionId,
          })
        : null
@@ -252,11 +252,12 @@ diff --git a/packages/server/src/modules/coding-agents/services/index.ts b/packa
      const promptPath = join(rootDir, 'AGENTS.md')
      await writeManagedPromptFile(promptPath, scopedSystemPrompt, '')
 -    const runtimeConfig = opencodeRuntimeConfig(scope.profile, {
+-      permissionMode: input.permissionMode,
 +    const runtimeConfig = opencodeFamilyRuntimeConfig(ocFamily, scope.profile, {
        studioMcpTokenFile: input.studioMcpTokenFile,
        provider,
        model,
-@@ -3847,12 +3942,12 @@
+@@ -3988,12 +4082,12 @@ export async function prepareCodingAgentLaunch(id: string, input: CodingAgentLau
      })
      await writeFile(configPath, runtimeConfig, 'utf-8')
      files.push(
@@ -272,7 +273,7 @@ diff --git a/packages/server/src/modules/coding-agents/services/index.ts b/packa
        runtimeConfig,
        apiKey: proxyTarget?.token || apiKey,
      })
-@@ -3907,7 +4002,7 @@
+@@ -4049,7 +4143,7 @@ export async function prepareCodingAgentLaunch(id: string, input: CodingAgentLau
        ? join(rootDir, 'hermes-rules.md')
        : tool.id === 'grok' || tool.id === 'dsh'
          ? join(rootDir, 'AGENTS.md')
@@ -281,12 +282,12 @@ diff --git a/packages/server/src/modules/coding-agents/services/index.ts b/packa
            ? join(rootDir, 'AGENTS.md')
          : undefined,
      reasoningEffort,
-@@ -3972,10 +4067,10 @@
-     isolateSettings: true,
+@@ -4116,10 +4210,10 @@ async function startCodingAgentRunInternal(
      piOutputMode: id === 'pi' ? 'rpc' : undefined,
    })
--  const runtimeMcpFile = launch.files.find(file => file.key === (id === 'dsh' ? 'cordis.patch.yml' : id === 'codex' || id === 'grok' || id === 'opencode' ? 'config' : 'mcp'))
-+  const runtimeMcpFile = launch.files.find(file => file.key === (id === 'dsh' ? 'cordis.patch.yml' : id === 'codex' || id === 'grok' || isOpenCodeFamily(id) ? 'config' : 'mcp'))
+   const mcpRuntime = launch.cursorCli === 'grok-build' ? 'grok' : id
+-  const runtimeMcpFile = launch.files.find(file => file.key === (mcpRuntime === 'dsh' ? 'cordis.patch.yml' : ['codex', 'grok', 'opencode'].includes(mcpRuntime) ? 'config' : 'mcp'))
++  const runtimeMcpFile = launch.files.find(file => file.key === (mcpRuntime === 'dsh' ? 'cordis.patch.yml' : mcpRuntime === 'codex' || mcpRuntime === 'grok' || isOpenCodeFamily(mcpRuntime) ? 'config' : 'mcp'))
    const runtimeMcpPath = runtimeMcpFile?.absolutePath
 -    || (id === 'codex' || id === 'grok' || id === 'opencode'
 -      ? join(launch.rootDir, id === 'opencode' ? OPENCODE_CONFIG_FILE : 'config.toml')

@@ -13,22 +13,6 @@ index efe8cdad23..b3bbd4f024 100644
      meta["db_path"] = str(_kb.kanban_db_path(slug))
      return meta
  
-diff --git a/tools/kanban_tools_schemas.py b/tools/kanban_tools_schemas.py
-index ec5a72610e..e3625196cd 100644
---- a/tools/kanban_tools_schemas.py
-+++ b/tools/kanban_tools_schemas.py
-@@ -502,6 +502,11 @@ KANBAN_CREATE_SCHEMA = _schema(
-                 "open-ended cards where one shot rarely finishes the "
-                 "work. Defaults to false (classic single-shot worker)."
-         )),
-+        "raci": {
-+            "type": "object",
-+            "description": "Structured RACI assignment: keys responsible/approver/consulted/informed, values arrays of account names. Takes precedence over body-text RACI.",
-+            "additionalProperties": { "type": "array", "items": { "type": "string" } },
-+        },
-         "completion_contract": _prop("string", (
-             "Declare at creation: local-only (default), OWNER/REPO for PR publication, or an exact GitHub PR URL. "
-             "PR tasks cannot complete until repository-required exact-head CI passes. On publication pass metadata.published_pr."
 diff --git a/tests/hermes_cli/test_kanban_cli.py b/tests/hermes_cli/test_kanban_cli.py
 index 00b459356a..6f49fa8eab 100644
 --- a/tests/hermes_cli/test_kanban_cli.py
@@ -704,3 +688,19 @@ diff --git a/tools/kanban_tools.py b/tools/kanban_tools.py
              initial_status=str(args.get("initial_status") or "running"),
              created_by=_persisted_identity(), session_id=session_id)
          landed = _fields(kb.get_task(conn, new_tid), _CREATED_FIELDS)
+diff --git a/tools/kanban_tools_schemas.py b/tools/kanban_tools_schemas.py
+index ee570c35..83524e18 100644
+--- a/tools/kanban_tools_schemas.py
++++ b/tools/kanban_tools_schemas.py
+@@ -497,6 +497,11 @@ KANBAN_CREATE_SCHEMA = _schema(
+                 "open-ended cards where one shot rarely finishes the "
+                 "work. When false, the worker is a classic single-shot worker."
+         )), "default": False},
++        "raci": {
++            "type": "object",
++            "description": "Structured RACI assignment: keys responsible/approver/consulted/informed, values arrays of account names. Takes precedence over body-text RACI.",
++            "additionalProperties": { "type": "array", "items": { "type": "string" } },
++        },
+         "completion_contract": {**_prop("string", (
+             "Declare at creation: local-only, OWNER/REPO for PR publication, or an exact GitHub PR URL. "
+             "PR tasks cannot complete until repository-required exact-head CI passes. On publication pass metadata.published_pr."

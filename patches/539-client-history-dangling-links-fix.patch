@@ -1,8 +1,7 @@
 diff --git a/packages/client/src/components/hermes/chat/MessageList.vue b/packages/client/src/components/hermes/chat/MessageList.vue
-index b9a7d2580..417816272 100644
 --- a/packages/client/src/components/hermes/chat/MessageList.vue
 +++ b/packages/client/src/components/hermes/chat/MessageList.vue
-@@ -349,9 +349,9 @@ const showHistoryArchiveLink = computed(() => {
+@@ -471,9 +471,9 @@ const showHistoryArchiveLink = computed(() => {
  
  const historyArchiveHref = computed(() => {
    const session = chatStore.activeSession;
@@ -14,7 +13,7 @@ index b9a7d2580..417816272 100644
  });
  
  const forkLineage = computed(() => {
-@@ -360,7 +360,7 @@ const forkLineage = computed(() => {
+@@ -482,7 +482,7 @@ const forkLineage = computed(() => {
    return {
      parentSessionId: session.parentSessionId,
      parentTitle: session.parentTitle || session.parentSessionId,
@@ -23,12 +22,11 @@ index b9a7d2580..417816272 100644
      canSwitchParent: chatStore.sessions.some((item) => item.id === session.parentSessionId),
      lastRole: session.parentLastMessageRole || "",
      lastMessage: session.parentLastMessage || "",
-diff --git packages/client/src/views/hermes/HistoryView.vue packages/client/src/views/hermes/HistoryView.vue
-index 3c291f5d6..6aec53825 100644
+diff --git a/packages/client/src/views/hermes/HistoryView.vue b/packages/client/src/views/hermes/HistoryView.vue
 --- a/packages/client/src/views/hermes/HistoryView.vue
 +++ b/packages/client/src/views/hermes/HistoryView.vue
-@@ -340,8 +340,7 @@ async function loadOlderHistoryMessages(sessionId: string): Promise<boolean> {
- function openHistorySession(sessionId: string, profile?: string | null) {
+@@ -343,8 +343,7 @@ function openHistorySession(sessionId: string, profile?: string | null) {
+   historyListVisit.value = 0
    // Ordinary list navigation follows the active profile; only explicit links stay scoped.
    return router.push({
 -    name: 'hermes.historySession',
@@ -37,7 +35,7 @@ index 3c291f5d6..6aec53825 100644
      query: routeProfile.value && profile ? { profile } : undefined,
    })
  }
-@@ -357,7 +356,7 @@ async function openDefaultHistorySession(replace = false) {
+@@ -360,7 +359,7 @@ async function openDefaultHistorySession(replace = false) {
    if (!firstSession) {
      historySessionId.value = null
      historySession.value = null
@@ -46,7 +44,7 @@ index 3c291f5d6..6aec53825 100644
      return
    }
  
-@@ -382,7 +381,7 @@ async function syncRouteSession() {
+@@ -393,7 +392,7 @@ async function syncRouteSession() {
    if (!summary) {
      historySessionId.value = null
      historySession.value = null
@@ -55,7 +53,7 @@ index 3c291f5d6..6aec53825 100644
      return
    }
  
-@@ -787,7 +786,7 @@ async function handleContextMenuSelect(key: string) {
+@@ -798,7 +797,7 @@ async function handleContextMenuSelect(key: string) {
      if (!findHistorySession(contextSessionId.value)) {
        historySessionId.value = null
        historySession.value = null
@@ -64,7 +62,7 @@ index 3c291f5d6..6aec53825 100644
        await openDefaultHistorySession(true)
      }
    }
-@@ -816,7 +815,7 @@ async function handleDeleteSession(id: string, profile?: string | null) {
+@@ -827,7 +826,7 @@ async function handleDeleteSession(id: string, profile?: string | null) {
      historySession.value = null
      const next = historySessions.value[0]
      if (next) await handleSessionClick(next.id, next.profile)
