@@ -468,3 +468,44 @@ export function fetchObsAlerts(days = 7): Promise<ObsAlertsDto> {
   return request<ObsAlertsDto>(`/api/harness/obs-alerts?days=${encodeURIComponent(String(days))}`)
 }
 
+// ---- 域上下文就绪度（2026-12-02 吸收 L032 批二）----
+export type DomainAxisKeyDto = 'entry' | 'knowledge' | 'skill'
+export type DomainAxisStatusDto = 'ready' | 'partial' | 'missing' | 'unverified'
+
+export interface DomainAxisDto {
+  key: DomainAxisKeyDto
+  label: string
+  status: DomainAxisStatusDto
+  present: string[]
+  gaps: string[]
+  evidence: string[]
+}
+
+export interface DomainReadinessDto {
+  domain: string
+  board: string
+  owner: string | null
+  profiles: string[]
+  axes: DomainAxisDto[]
+  readyAxes: number
+  totalAxes: number
+  gaps: string[]
+}
+
+export interface DomainReadinessReportDto {
+  ok: boolean
+  report: {
+    available: boolean
+    source: string
+    updated: string | null
+    domains: DomainReadinessDto[]
+    summary: { total: number; ready: number; partial: number; missing: number; unverified: number }
+    problems: string[]
+  }
+}
+
+export function fetchDomainReadiness(): Promise<DomainReadinessReportDto> {
+  return request<DomainReadinessReportDto>('/api/harness/domain-readiness')
+}
+
+

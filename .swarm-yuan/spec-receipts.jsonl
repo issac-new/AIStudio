@@ -634,6 +634,7 @@
 {"at":"2026-12-02T06:46:36Z","spec":"docs/superpowers/specs/2026-12-02-qianwen-friction-knowledge-evolution-design.md","receipt":"ed86f5c759abdca77ff16fabe56416b9c3349fec","commit":"9621d73e2"}
 {"at":"2026-12-02T07:31:50Z","spec":"docs/superpowers/specs/2026-12-02-qianwen-friction-knowledge-evolution-design.md","receipt":"3358f2ee2983f6e217ae280887d19cddb74c87fe","commit":"efc7d9756"}
 {"at":"2026-12-02T07:32:33Z","spec":"docs/superpowers/specs/2026-12-02-runtime-evidence-loop.md","receipt":"31052190e0ef230eb5e83281dc26bf2d290b7d9d","commit":"614fa908f"}
+{"at":"2026-12-02T07:41:44Z","spec":"docs/superpowers/specs/2026-12-02-domain-readiness.md","receipt":"93678f73b0db498d38542249cd3adebcb5c21fc7","commit":"614fa908f"}
 {"at":"2026-12-02T07:46:58Z","spec":"docs/superpowers/specs/2026-12-02-qianwen-friction-knowledge-evolution-design.md","receipt":"37b200828f758109be4a888cc7aea311b009cd2c","commit":"b05b9588d"}
 {"at":"2026-12-02T07:47:39Z","spec":"docs/superpowers/specs/2026-12-02-runtime-evidence-loop.md","receipt":"ef5643a0b59cf0b39eebe8b08e20818e300e32db","commit":"42606c2c9"}
 {"at":"2026-12-02T07:54:19Z","spec":"docs/superpowers/specs/2026-12-02-fde-service-links-impl.md","receipt":"5fcdf7763c81dda802bd6eb54a2774b17191a0ad","commit":"c77f53d2e"}
