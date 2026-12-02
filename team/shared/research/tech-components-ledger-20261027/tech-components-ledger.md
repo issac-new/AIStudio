@@ -177,7 +177,7 @@ breaking changes（已核对本机面）：`analyze_function` 默认 retained su
 
 **⚠ BREAKING（3 条，均为 detail 选择器语义）**：①带 `detail` 选择器的工具省略时可能返回超过 32 KiB 投递预算的保留摘要，完整 Evidence 需 `detail:"complete"`（CLI `--detail complete`）或跟 `delivery.next` 翻页——覆盖原生盘点/trace/xrefs/NuGet/制品提取；受管 `type_names` 同时收窄成员引用与导出类型。②浏览器页面/执行捕获省略 detail 时返回保留摘要（翻页、传引用给 compare_web_captures、或要 complete）。③CLI 超预算结果无显式输出路径时会写完整 Evidence 进 REA 私有缓存（`--no-retain` 或 `REA_CLI_RETAINED_EVIDENCE_BYTES=0` 关闭）；超预算失败操作读 `details.partial_observation_delivery`。
 
-本机核验（2026-12-02）：`rea --version`=7.0.0；Node 前提不变（^22.23.4/^24.22.1/>=26.12.1，本机 v24.22.1 ✓）；wrapper（`~/lab/tools/rea-mcp-wrapper.sh`）GHIDRA 12.2＋JDK25 绑定不变。升级时 3 个在途 `rea mcp` 进程（6:07PM 起）不受磁盘升级影响，新会话起走 7.0。
+本机核验（2026-12-02）：`rea --version`=7.0.0；Node 前提不变（^22.23.4/^24.22.1/>=26.12.1，本机 v24.22.1 ✓）；wrapper（`~/lab/tools/rea-mcp-wrapper.sh`）GHIDRA 12.2＋JDK25 绑定不变——注意裸 shell 的会话环境带旧导出（GHIDRA_INSTALL_DIR=12.1.4、JAVA_HOME=jdk-17），`rea doctor` 裸跑会误报 unhealthy，经 wrapper 等价环境实测 ghidra provider available/12.2 healthy。升级后按 doctor remediation 刷新：`rea setup --skill-client {shared,claude_code,hermes,zcode} --skill --yes` 四份 reverse-engineer-anything 技能副本＋`rea setup --yes` 注册刷新（hermes orchestrator profile 与 zcode cli config 两处），复验 `rea doctor` **healthy: true**（余下 ida-registration not_configured 为存量未配置态，非本批回归）。升级时 3 个在途 `rea mcp` 进程（6:07PM 起）不受磁盘升级影响，新会话起走 7.0。
 
 **对本仓影响判定**：本仓对 REA 为实时调用型消费、无持久化 Evidence 资产——3 条 breaking 均不改接线（wrapper/profiles 不动），只改调用语义：需要完整结果的分析须显式 `detail:"complete"`，超预算结果默认留私有缓存面（合规视角属本机临时目录，不外发）。无迁移动作；6.10 的 Evidence rev2「重建义务」判定延续（§4.5）。
 
