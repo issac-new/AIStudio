@@ -235,7 +235,10 @@ describe('compiled graph end-to-end', () => {
       discoverResult: [contract],
       verify: async (c: TaskContract) => {
         call++
-        return call === 1 ? makeVerification(c.id, 'pending') : makeVerification(c.id, 'passed')
+        return call === 1 ? {
+          ...makeVerification(c.id, 'pending'),
+          blocker: { code: 'human_approval_required', detail: '等待人工审批', action: 'wait' },
+        } : makeVerification(c.id, 'passed')
       },
     })
     const { service } = compileAndRun(makeLoop(), mock as unknown as CompileDeps)
