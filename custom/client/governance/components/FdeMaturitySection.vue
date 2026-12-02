@@ -277,7 +277,7 @@ onMounted(() => void load())
 
         <div class="fdm__levelrow">
           <label class="fdm__label" for="fde-level-select">申报等级</label>
-          <select id="fde-level-select" v-model="levelChoice" data-testid="fde-level-select">
+          <select id="fde-level-select" v-model="levelChoice" class="fdm__select" data-testid="fde-level-select">
             <option value="">不申报（只保存差距记录）</option>
             <option
               v-for="lv in catalog.levels" :key="lv.level"
@@ -378,8 +378,8 @@ onMounted(() => void load())
 .fdm__key { font-size: 10.5px; opacity: 0.6; }
 .fdm__refs { width: 100%; resize: vertical; font-size: 11.5px; font-family: inherit; border: 1px solid var(--border-color); border-radius: 4px; padding: 3px 6px; box-sizing: border-box; }
 /* 表单控件显式取主题前景/背景：全局只设 color，深色主题下原生控件白底浅字（走查实测 1.3:1）。 */
-.fdm__refs, .fdm__rationale, #fde-level-select { background: var(--bg-secondary); color: var(--text-primary); }
-#fde-level-select { border: 1px solid var(--border-color); border-radius: 4px; padding: 2px 6px; font-size: 12px; }
+.fdm__refs, .fdm__rationale, .fdm__select { background: var(--bg-secondary); color: var(--text-primary); }
+.fdm__select { border: 1px solid var(--border-color); border-radius: 4px; padding: 2px 6px; font-size: 12px; }
 .fdm__levelrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .fdm__label { font-size: 11.5px; color: var(--text-secondary); }
 .fdm__leveldef { font-size: 11px; color: var(--text-muted); flex-basis: 100%; }
@@ -398,7 +398,7 @@ onMounted(() => void load())
 .fdm__evstate { font-weight: 600; }
 .fdm__ev--available .fdm__evstate { color: var(--success); }
 .fdm__ev--missing .fdm__evstate { color: var(--danger); }
-.fdm__ev--unavailable .fdm__evstate { color: var(--warning, #b45309); }
+.fdm__ev--unavailable .fdm__evstate { color: var(--warning, var(--text-secondary)); }
 .fdm__evdetail { font-family: monospace; font-size: 10.5px; opacity: 0.85; }
 .fdm__evrefs { margin-left: auto; opacity: 0.6; }
 .fdm__histrow { display: flex; gap: 10px; font-size: 11.5px; }
