@@ -1,6 +1,6 @@
 // 对话轮重组纯函数：eventId 去重 → timestamp,id 排序 → 轮切分与模型投影。
 // 语义由 task-1 简报锁定：真实 user 开新轮，role='tool' 行并入当前轮，
-// 其余被拒绝的伪装行与孤儿行计入 noiseRows；截断轮不得作为模型证据锚。
+// 伪装行、孤儿行与跨会话混入的 assistant/tool 行计入 noiseRows；截断轮不得作为模型证据锚。
 import type {
   ConversationTurn,
   ModelTurn,
@@ -67,6 +67,12 @@ export function buildTurns(messages: SourceMessage[]): TurnBuildResult {
     }
     // 无当前轮时无处归属：一律跳过并计入噪音，不静默丢弃。
     if (!current) {
+      noiseRows += 1
+      continue
+    }
+    // 跨会话守卫（task-1 审查 deferred minor 收口）：assistant/tool 行不属于当前轮所在
+    // 会话时不得错挂（多会话混入会静默污染轮内容），跳过并计入噪音。
+    if (current.sessionId !== message.sessionId) {
       noiseRows += 1
       continue
     }

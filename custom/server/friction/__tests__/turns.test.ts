@@ -66,6 +66,30 @@ describe('真实 user 判定拒绝伪装行', () => {
     expect(result.stats.noiseRows).toBe(1)
   })
 
+  it('两条会话混入时，A 会话回复不得挂到 B 会话轮（跨会话守卫）', () => {
+    const result = buildTurns([
+      row({ id: 1, eventId: 'a-u1', sessionId: 'sA', timestamp: 10, content: 'A问' }),
+      row({ id: 2, eventId: 'b-u1', sessionId: 'sB', timestamp: 20, content: 'B问' }),
+      row({ id: 3, eventId: 'b-a1', sessionId: 'sB', timestamp: 30, role: 'assistant', content: 'B答' }),
+      // A 的回复在 B 轮开启后才到：不得错挂进 B 轮
+      row({ id: 4, eventId: 'a-a1', sessionId: 'sA', timestamp: 40, role: 'assistant', content: 'A答' }),
+      row({ id: 5, eventId: 'b-t1', sessionId: 'sB', timestamp: 50, role: 'tool', content: 'ok', toolName: 'Read' }),
+      row({ id: 6, eventId: 'b-u2', sessionId: 'sB', timestamp: 60, content: 'B问二' }),
+      row({ id: 7, eventId: 'b-a2', sessionId: 'sB', timestamp: 70, role: 'assistant', content: 'B答二' }),
+    ])
+    const turnA = result.turns.filter(t => t.sessionId === 'sA')
+    const turnB1 = result.turns.filter(t => t.sessionId === 'sB' && t.userText === 'B问')
+    const turnB2 = result.turns.filter(t => t.sessionId === 'sB' && t.userText === 'B问二')
+    expect(turnA).toHaveLength(1)
+    expect(turnA[0].assistantText).toBe('')
+    expect(turnB1).toHaveLength(1)
+    expect(turnB1[0].assistantText).toBe('B答')
+    expect(turnB1[0].tools).toEqual([{ name: 'Read', ok: true }])
+    expect(turnB2[0].assistantText).toBe('B答二')
+    // A 的错位回复被守卫拦截，计入噪音
+    expect(result.stats.noiseRows).toBe(1)
+  })
+
   it('isRealUser 对伪装行逐一拒绝，正常输入放行', () => {
     expect(isRealUser(row({ content: '正常输入' }))).toBe(true)
     expect(isRealUser(row({ toolCallId: 'call-1', content: 'x' }))).toBe(false)
