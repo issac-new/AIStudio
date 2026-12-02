@@ -22,7 +22,7 @@
 //   绑定指向失联合同）时按 rootTaskId 扫台账反查，命中即守卫生效并由派发门幂等
 //   补绑定（bindOutcomeToTask 三态契约：同值幂等零写入）——守卫不因绑定缺口失明。
 import { createRequire } from 'node:module'
-import { hermesHome } from '../lib/paths'
+import { kanbanHome } from '../lib/paths'
 import { allBoardDbsOf } from '../services/hermes/kanban-layout'
 import { bindOutcomeToTask } from './kanban-bind'
 import { findByRootTask, getContract, appendSnapshot } from './outcome-store'
@@ -63,13 +63,14 @@ const describeErr = (err: unknown): string =>
   err instanceof Error ? err.message : String(err)
 
 export interface KanbanResolutionOptions {
-  /** 覆写 hermes home（测试注入；缺省 lib/paths hermesHome，含 HERMES_HOME env）。 */
+  /** 覆写看板根（测试注入；缺省 lib/paths kanbanHome：HERMES_KANBAN_HOME 优先，
+   *  回落 HERMES_HOME/~/.hermes——与上游共享看板根语义同序）。 */
   home?: string
   /** 批二 T5 经验召回作用域（派单列；EXPERIENCE_INJECT=1 时供 selectableExperiences 过滤）。 */
   experienceScope?: { column?: string }
 }
 
-const homeOf = (opts: KanbanResolutionOptions): string => opts.home ?? hermesHome()
+const homeOf = (opts: KanbanResolutionOptions): string => opts.home ?? kanbanHome()
 
 /** 读出面把 '' 归一为 null（kanban-bind 同口径：空串语义=未挂靠）。 */
 function normalize(v: unknown): string | null {
@@ -163,6 +164,69 @@ export function tasksByOutcome(outcomeId: string, opts: KanbanResolutionOptions 
     }
   }
   return rows.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+}
+
+/** 严格扫描结果：rows 仍聚合可读板的任务，但任何一板不可读/缺 outcome_id 列都
+ *  使 available=false——调用方据此把「读不到」与「本结果无任务」分开报。 */
+export interface TasksByOutcomeScan {
+  rows: TaskOutcomeRef[]
+  available: boolean
+  unreadable: number
+  schemaMissing: number
+}
+
+/**
+ * tasksByOutcome 的严格变体（FDE 批二终审 I2）：坏板/缺列不再静默吞成空集。
+ * 逐板区分「读失败」（unreadable）与「tasks 表缺 outcome_id 列」（schemaMissing）；
+ * available 仅当两类计数都为 0。既有 tasksByOutcome 保持 fail-soft 原行为不变。
+ */
+export function tasksByOutcomeStrict(
+  outcomeId: string,
+  opts: KanbanResolutionOptions = {},
+): TasksByOutcomeScan {
+  if (!nonEmpty(outcomeId)) {
+    return { rows: [], available: true, unreadable: 0, schemaMissing: 0 }
+  }
+  const rows: TaskOutcomeRef[] = []
+  let unreadable = 0
+  let schemaMissing = 0
+  for (const { slug, dbPath } of allBoardDbsOf(homeOf(opts), { skipUnderscored: true })) {
+    let db: Db | null = null
+    try {
+      db = openReadonly(dbPath)
+      if (!db) {
+        // 读通道整体关闭：无法打开任何板库，按不可读计数（不冒充空集）。
+        unreadable += 1
+        continue
+      }
+      const found = db.prepare('SELECT id, status FROM tasks WHERE outcome_id = ?').all(outcomeId) as Array<{
+        id?: unknown
+        status?: unknown
+      }>
+      for (const r of found) {
+        if (nonEmpty(r.id)) {
+          rows.push({ id: r.id, status: typeof r.status === 'string' ? r.status : '' })
+        }
+      }
+    } catch (err) {
+      if (/no such column:\s*outcome_id/i.test(describeErr(err))) {
+        schemaMissing += 1
+        console.warn(`[kanban-resolution] 读板 ${slug} 失败（schema_missing：tasks 表缺 outcome_id 列）：${describeErr(err)}`)
+      } else {
+        unreadable += 1
+        console.warn(`[kanban-resolution] 读板 ${slug} 失败（strict 计数 unreadable）：${describeErr(err)}`)
+      }
+    } finally {
+      try { db?.close() } catch { /* noop */ }
+    }
+  }
+  rows.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+  return {
+    rows,
+    available: unreadable === 0 && schemaMissing === 0,
+    unreadable,
+    schemaMissing,
+  }
 }
 
 /** 根任务摘要（snapshot resolve.task 契约面）：id/title/status 只读投影；查无 null。 */

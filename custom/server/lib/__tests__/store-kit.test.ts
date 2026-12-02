@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { hermesHome, hermesWebUiHome, underHermes } from '../paths'
+import { hermesHome, hermesWebUiHome, kanbanHome, underHermes } from '../paths'
 import { appendJsonl, atomicCopyDir, atomicCopyFile, atomicWriteJson, readJsonl } from '../fs-store'
 
 const ROOT = resolve(__dirname, '../../../..')
@@ -25,6 +25,20 @@ describe('paths：hermes 家目录解析', () => {
     expect(hermesHome({} as NodeJS.ProcessEnv).endsWith('.hermes')).toBe(true)
     expect(hermesHome({ HERMES_HOME: '   ' } as NodeJS.ProcessEnv).endsWith('.hermes')).toBe(true)
     expect(hermesWebUiHome({} as NodeJS.ProcessEnv).endsWith('.hermes-web-ui')).toBe(true)
+  })
+
+  it('kanbanHome：HERMES_KANBAN_HOME 优先（上游共享看板根语义），空白/缺省回落 hermesHome', () => {
+    expect(
+      kanbanHome({ HERMES_HOME: '/tmp/hh', HERMES_KANBAN_HOME: '/tmp/kh' } as NodeJS.ProcessEnv),
+    ).toBe('/tmp/kh')
+    expect(
+      kanbanHome({ HERMES_HOME: '/tmp/hh', HERMES_KANBAN_HOME: '  /tmp/kh2 ' } as NodeJS.ProcessEnv),
+    ).toBe('/tmp/kh2')
+    expect(
+      kanbanHome({ HERMES_HOME: '/tmp/hh', HERMES_KANBAN_HOME: '   ' } as NodeJS.ProcessEnv),
+    ).toBe('/tmp/hh')
+    expect(kanbanHome({ HERMES_KANBAN_HOME: '/tmp/kh3' } as NodeJS.ProcessEnv)).toBe('/tmp/kh3')
+    expect(kanbanHome({} as NodeJS.ProcessEnv).endsWith('.hermes')).toBe(true)
   })
 
   it('underHermes 在解析根下拼接', () => {

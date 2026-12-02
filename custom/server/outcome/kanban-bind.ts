@@ -26,7 +26,7 @@
 // controller 消费惯例）；taskId 跨板定位（未指定 board 时枚举各板，先见先得，
 // 与 governance/collectors 枚举口径一致，`_` 归档目录跳过）。
 import { createRequire } from 'node:module'
-import { hermesHome } from '../lib/paths'
+import { kanbanHome } from '../lib/paths'
 import { allBoardDbsOf, boardDbPathOf } from '../services/hermes/kanban-layout'
 
 // 双运行时取 node:sqlite：服务端 ts-node（CJS）与 vitest（ESM）都走 createRequire
@@ -65,7 +65,8 @@ export interface BindOutcomeResult {
 }
 
 export interface BindOutcomeOptions {
-  /** 覆写 hermes home（测试注入；缺省 lib/paths hermesHome）。 */
+  /** 覆写看板根（测试注入；缺省 lib/paths kanbanHome：HERMES_KANBAN_HOME 优先，
+   *  回落 HERMES_HOME/~/.hermes）。 */
   home?: string
   /** 指定板 slug（default=主库）；缺省跨板定位 taskId。 */
   board?: string
@@ -103,7 +104,7 @@ export function bindOutcomeToTask(
   if (typeof outcomeId !== 'string' || !outcomeId.trim()) {
     return { ok: false, code: 'invalid_outcome_id', error: 'outcomeId 为空（空值不是可写绑定）' }
   }
-  const home = opts.home ?? hermesHome()
+  const home = opts.home ?? kanbanHome()
   const boardDb = opts.board ? boardDbPathOf(opts.board, home) : null
   const candidates = opts.board
     ? boardDb

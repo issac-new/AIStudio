@@ -16,6 +16,7 @@ import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { getStoredUsername } from '@/api/client'
 import { bpaApi, type BpaNode } from '@/custom/bpa/api'
+import OutcomeServiceLinksSection from '@/custom/kanban/components/OutcomeServiceLinksSection.vue'
 import {
   createOutcome,
   fetchOutcomeByRoot,
@@ -750,6 +751,14 @@ async function doCreateOutcome(): Promise<void> {
           </div>
         </template>
       </div>
+
+      <!-- 跨团队服务链接（批二 T6）：合同态自取数，失败只坏本区；key 使换合同重挂
+           （子组件只在 onMounted 加载一次） -->
+      <OutcomeServiceLinksSection
+        :key="contract.outcomeId"
+        :outcome-id="contract.outcomeId"
+        :actor="actor"
+      />
 
       <!-- 度量表：定义来自合同；最新实际值/可用性来自服务端测量读面（当前版本口径） -->
       <table class="outcome-measures" data-testid="outcome-measures">

@@ -115,4 +115,34 @@ describe('bindOutcomeToTask 三态契约', () => {
     const row = db!.prepare('SELECT outcome_id FROM tasks WHERE id = ?').get('tk-5')
     expect(row.outcome_id).toBe('oc-1')
   })
+
+  it('HERMES_KANBAN_HOME 独立于 HERMES_HOME：缺省 home 绑定到共享看板根（2026-12-02 隔离走查）', () => {
+    const savedHermes = process.env.HERMES_HOME
+    const savedKanban = process.env.HERMES_KANBAN_HOME
+    const emptyHermes = mkdtempSync(join(tmpdir(), 'kanban-bind-hermes-empty-'))
+    const kanbanRootDir = mkdtempSync(join(tmpdir(), 'kanban-bind-kh-'))
+    try {
+      db!.close()
+      const boardDir = join(kanbanRootDir, 'kanban', 'boards', 'prod')
+      mkdirSync(boardDir, { recursive: true })
+      db = openBoard(false, join(boardDir, 'kanban.db'))
+      addTask('tk-kh', null)
+      process.env.HERMES_HOME = emptyHermes
+      process.env.HERMES_KANBAN_HOME = kanbanRootDir
+      // 不传 opts.home：验证缺省解析序走 HERMES_KANBAN_HOME 而非 HERMES_HOME
+      const r = bindOutcomeToTask('tk-kh', 'oc-kh')
+      expect(r).toMatchObject({ ok: true, board: 'prod' })
+      const row = db!.prepare('SELECT outcome_id FROM tasks WHERE id = ?').get('tk-kh')
+      expect(row.outcome_id).toBe('oc-kh')
+    } finally {
+      try { db?.close() } catch { /* noop */ }
+      db = null
+      if (savedHermes === undefined) delete process.env.HERMES_HOME
+      else process.env.HERMES_HOME = savedHermes
+      if (savedKanban === undefined) delete process.env.HERMES_KANBAN_HOME
+      else process.env.HERMES_KANBAN_HOME = savedKanban
+      rmSync(emptyHermes, { recursive: true, force: true })
+      rmSync(kanbanRootDir, { recursive: true, force: true })
+    }
+  })
 })

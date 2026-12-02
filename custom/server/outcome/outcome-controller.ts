@@ -20,6 +20,14 @@
 //   GET  /:id/contribution    —— 贡献事实五面 fail-soft＋评审结论面恒 unavailable（批三 T5）
 //   POST /:id/contribution-reviews —— 人署名贡献评价（批三 T5：human-entry 唯一；
 //                                 owner-or-verifier；person 自评拒；reviewId 幂等）
+//   GET  /:id/service-links   —— 服务链接列表（FDE 批二 T3：登录可读，看板不可读 503）
+//   POST /:id/service-links   —— 创建服务链接（FDE 批二 T3：owner only；linkId 幂等）
+//   POST /:id/service-links/:linkId/delivery-review —— 专业复核（批二 T4：责任卡主责/
+//                                 复核人签署；reviewId 幂等；绑定服务端最新 runId）
+//   POST /:id/service-links/:linkId/business-acceptance —— 业务接受（批二 T4：owner only；
+//                                 复核齐备且未 stale、任务终态；acceptanceId 幂等）
+//   POST /:id/service-links/:linkId/cancellation —— 取消（批二 T4：owner only；理由 ≥10 字；
+//                                 cancellationId 幂等；不取消任务）
 //
 // 纪律：
 // - 功能门：OUTCOME_WORKBENCH≠1 → 全端点 404 {code:'outcome_workbench_disabled'}（每请求
@@ -52,8 +60,13 @@ import { readdirSync } from 'fs'
 import { join } from 'path'
 import { atomicWriteJson } from '../lib/fs-store'
 import { bodyOf, created, fail, ok } from '../lib/http'
+import { loadBoardOwnership } from '../a2a/board-ownership'
+import type { BoardOwnershipEntry } from '../a2a/board-ownership'
+import { kanbanReadability } from '../governance/governance-analytics'
 import { activePersonIds, listPeople } from '../agentidentity/people'
-import { getIdentity, rosterStatus } from '../agentidentity/agent-identity'
+import { getIdentity, listIdentities, rosterStatus } from '../agentidentity/agent-identity'
+import type { AgentIdentity } from '../agentidentity/agent-identity'
+import { stageOf } from '../agentidentity/lifecycle'
 import { al5Configured } from '../agentidentity/roster-gaps'
 import { assessUnitDispatchGate, DISPATCH_GATE_MODE_ENV } from '../agentidentity/dispatch-gate'
 import { appendContributionReview, listContributionReviews } from '../agentidentity/judgments'
@@ -83,9 +96,35 @@ import {
   bindOutcomeFamily,
   rootTaskSummary,
   snapshotPeopleRows,
+  tasksByOutcomeStrict,
   tasksTerminalOf,
   verifyRootTask,
 } from './kanban-resolution'
+import {
+  projectServiceLinks,
+  validateServiceLinkInput,
+} from './service-link'
+import type {
+  ServiceLinkCancellation,
+  ServiceLinkCreatedPayload,
+  ServiceLinkEventType,
+  ServiceLinkKind,
+  ServiceLinkProjectionContext,
+  ServiceLinkReviewRole,
+  ServiceLinkView,
+} from './service-link'
+import {
+  kanbanRoot,
+  resolveExecutorUnit,
+  resolveRequesterDomain,
+  serviceLinkContext,
+  taskRunFacts,
+} from './service-link-resolution'
+import type {
+  ExecutorUnitResolution,
+  RequesterDomainFacts,
+  TaskRunFacts,
+} from './service-link-resolution'
 import { suggestVerdict, validateSettlementInput, latestCurrentMeasurement } from './settlement'
 import { validateTeam } from './team-validate'
 import { OUTCOME_STATUSES } from './types'
@@ -97,6 +136,90 @@ import type {
   OutcomeTeamMember,
   OutcomeTeamStatus,
 } from './types'
+import type { OutcomeEvent } from './outcome-store'
+
+// ---------- 服务链接注入面（FDE 批二 Task 3） ----------
+
+/** 三处读源可用性（候选/列表共用）：false=源缺席或不可读，调用方如实展示缺口，
+ *  不得把空集当「零数据」或反过来编造候选。 */
+export interface ServiceLinkSources {
+  registry: boolean
+  identity: boolean
+  board: boolean
+}
+
+/** 候选执行单元：unitType 只报身份册声明值（缺省 null）；解析侧对缺省值按 post
+ *  保守处理，候选面不替卡主补声明。 */
+export interface ServiceLinkCandidateUnit {
+  unitId: string
+  name: string
+  unitType: 'assistant' | 'post' | null
+  stage: string
+}
+
+/** 看板库可读性三态探针结果（governance-analytics.kanbanReadability 的注入面形状）：
+ *  readable=全部库可查；no_db=一个库都没找到；unreadable=找到但至少一个打不开。 */
+export interface ServiceLinkReadabilityResult {
+  state: string
+  unreadable?: number
+}
+
+/** 候选端点载荷：域/单元来自注册表与身份册，任务来自本 outcome 关联看板任务。
+ *  看板库不可读时 sources.board=false、tasks=[] 并附非空 boardProblem——缺源与
+ *  「本结果确实没有任务」分开报，不拿空集冒充读成功。 */
+export interface ServiceLinkCandidates {
+  domains: Array<{ domain: string; board: string }>
+  unitsByDomain: Record<string, ServiceLinkCandidateUnit[]>
+  tasks: Array<{ id: string; status: string }>
+  sources: ServiceLinkSources
+  boardProblem?: string
+}
+
+/** 服务链接解析/投影注入面：生产缺省 import service-link-resolution 真实现；
+ *  测试可注入最小 deps（candidates 可选，缺省走真实候选投影；kanbanReadability
+ *  可选，缺省走 governance-analytics 真实三态探针，入参为看板根；taskRunFacts
+ *  可选，缺省走 service-link-resolution 真实现——复核绑定 run、接受校验任务终态）。 */
+export interface ServiceLinkDeps {
+  resolveRequesterDomain: (rootTaskId: string) => RequesterDomainFacts | null
+  resolveExecutorUnit: (domain: string, unitId: string) => ExecutorUnitResolution
+  serviceLinkContext: () => ServiceLinkProjectionContext
+  taskRunFacts?: (taskId: string) => TaskRunFacts
+  candidates?: () => ServiceLinkCandidates
+  kanbanReadability?: (home: string) => Promise<ServiceLinkReadabilityResult>
+}
+
+/** 服务链接写端点公共前导选项（批二 T4 审查修复）：三条写路由共用同一 gate 序列，
+ *  各路由只声明鉴权模式、幂等键、文案与「已取消」处置，避免门序再次分叉。 */
+interface ServiceLinkWriteOptions {
+  /** 鉴权模式：login=仅登录身份（401）；owner=结果责任人（403，含在岗校验）。 */
+  authzMode: 'login' | 'owner'
+  /** 幂等键字段名；与 eventType 一起决定重放扫描面。 */
+  idKey: 'reviewId' | 'acceptanceId' | 'cancellationId'
+  eventType: ServiceLinkEventType
+  /** owner 模式的 403 文案；login 模式的 401 文案（unauthenticatedMessage）。 */
+  forbiddenMessage: string
+  unauthenticatedMessage?: string
+  /** 幂等键畸形（422 invalid_input）与看板不可读（503）的端点文案。 */
+  invalidMessage: string
+  boardMessage: string
+  /** 已取消链接：reject=复核/接受 409 link_cancelled；allow=取消端点按幂等终态处理。 */
+  onCancelled: 'reject' | 'allow'
+}
+
+/** 公共前导成功返回的上下文；helper 失败或重放时已写响应并返回 null。 */
+interface ServiceLinkWriteContext {
+  contract: OutcomeContract
+  actor: string
+  outcomeId: string
+  linkId: string
+  /** 已 trim 的幂等键值（重放扫描与落账共用）。 */
+  idValue: string
+  body: Record<string, unknown>
+  events: OutcomeEvent[]
+  createdEvent: OutcomeEvent
+  /** 链接已取消（仅取消端点会以 true 返回；复核/接受在 helper 内已 409）。 */
+  cancelled: boolean
+}
 
 /** 控制器注入面：observing 迁移的 allTasksTerminal 守卫由 Task 10 的 tasksByOutcome
  *  提供，批一以注入接口承接（缺省 fail-closed 返回 false）；taskSummaryOf 供快照
@@ -113,6 +236,9 @@ export interface OutcomeControllerOptions {
   /** 场景准入只读投影注入面（批一 Task 4）：缺省走 collectOutcomeAdmission
    *  （唯一 IO 入口，源失败不抛）；测试可注入确定性投影。 */
   admissionOf?: (contract: OutcomeContract) => OutcomeAdmissionView | null
+  /** 服务链接解析/投影注入面（FDE 批二 Task 3）：缺省走 service-link-resolution
+   *  真实现；测试注入可避免依赖真实注册表/身份册/看板。 */
+  serviceLinkDeps?: ServiceLinkDeps
 }
 
 /** 服务端身份（pending-controller actorOf 先例）：登录名即 person id 命名空间。 */
@@ -174,6 +300,139 @@ type OutcomeReadScope = 'full' | 'metadata'
  *  owner/verifier 得 'full'；其他登录用户（含未登录降级 anonymous）得 'metadata'。 */
 const readScopeOf = (contract: OutcomeContract, actor: string): OutcomeReadScope =>
   authz(contract, actor, 'owner-or-verifier') ? 'full' : 'metadata'
+
+// ---------- 服务链接候选与读源可用性（FDE 批二 Task 3） ----------
+
+/** 本域四类服务事件：列表端点只取这四型投影，其他事件不进链接视图。 */
+const SERVICE_LINK_EVENT_TYPES: readonly ServiceLinkEventType[] = [
+  'service_link_created',
+  'service_link_delivery_reviewed',
+  'service_link_business_accepted',
+  'service_link_cancelled',
+]
+const SERVICE_LINK_EVENT_TYPE_SET = new Set<string>(SERVICE_LINK_EVENT_TYPES)
+
+/** 读源可用性三面：注册表/身份册/看板库。注册表与身份册各自独立探测；看板面取
+ *  kanbanReadability 三态探针（文件存在≠可读——坏档必须显式报 false）。 */
+function serviceLinkSources(boardReadable: boolean): ServiceLinkSources {
+  let registry = false
+  try {
+    registry = loadBoardOwnership().available
+  } catch {
+    registry = false
+  }
+  let identity = true
+  try {
+    listIdentities()
+  } catch {
+    identity = false
+  }
+  return { registry, identity, board: boardReadable }
+}
+
+/** 看板不可读的对外文案（no_db 与 unreadable 分开报，不拿「无任务」冒充）。 */
+function boardProblemOf(readability: ServiceLinkReadabilityResult): string {
+  if (readability.state === 'no_db') return '没有可读看板库'
+  if (readability.state === 'unreadable') {
+    const count =
+      typeof readability.unreadable === 'number' && readability.unreadable > 0
+        ? readability.unreadable
+        : 1
+    return `${count} 个看板库打不开`
+  }
+  return `看板库不可读（${readability.state}）`
+}
+
+/** 严格扫描缺口文案：读失败与缺列分开计数，不把「读不到」说成「本结果无任务」。 */
+function boardScanProblemOf(scan: { unreadable: number; schemaMissing: number }): string {
+  const parts: string[] = []
+  if (scan.unreadable > 0) parts.push(`${scan.unreadable} 个看板库读失败`)
+  if (scan.schemaMissing > 0) parts.push(`${scan.schemaMissing} 个看板库缺少 outcome_id 列`)
+  return parts.length ? `看板任务读取不完整：${parts.join('，')}` : '看板任务读取不完整'
+}
+
+/** 列表 metadata 档脱敏：验收陈述（需求方业务内容）与取消理由（自由文本）不对外；
+ *  签名保留 personId/role/runId/signedAt，取消保留时间与取消人（状态可判读所需）。 */
+function redactServiceLink(link: ServiceLinkView): ServiceLinkView {
+  const redacted: ServiceLinkView = { ...link, acceptanceStatements: [] }
+  if (redacted.cancellation) {
+    // 投影类型要求 reason 必填（全量档正身），脱敏档按视图裁剪后补类型断言。
+    redacted.cancellation = {
+      cancelledAt: redacted.cancellation.cancelledAt,
+      cancelledBy: redacted.cancellation.cancelledBy,
+    } as ServiceLinkCancellation
+  }
+  return redacted
+}
+
+/** 身份册声明值（assistant/post）；缺省/未知一律 null——候选面如实报缺口，不替卡主补声明。 */
+function declaredUnitTypeOf(identity: AgentIdentity): 'assistant' | 'post' | null {
+  const raw = identity.responsibilityCard?.unitType
+  return raw === 'assistant' || raw === 'post' ? raw : null
+}
+
+/** 候选投影（生产缺省）：注册表域 → profiles 关联身份册单元；任务取本 outcome 关联任务。
+ *  看板三态非 readable 时 tasks=[]、sources.board=false 并附 boardProblem——空集不是
+ *  「本结果无任务」的证据。注册表/身份册单源失败同样返回空集并在 sources 标记 false，
+ *  不猜数不 500。 */
+function buildServiceLinkCandidates(
+  outcomeId: string,
+  readability: ServiceLinkReadabilityResult,
+): ServiceLinkCandidates {
+  const boardReadable = readability.state === 'readable'
+  const sources = serviceLinkSources(boardReadable)
+  let boardProblem = boardReadable ? undefined : boardProblemOf(readability)
+  let entries: BoardOwnershipEntry[] = []
+  if (sources.registry) {
+    try {
+      const report = loadBoardOwnership()
+      if (report.available) entries = report.entries
+    } catch {
+      entries = []
+    }
+  }
+  let identities: AgentIdentity[] = []
+  if (sources.identity) {
+    try {
+      identities = listIdentities()
+    } catch {
+      identities = []
+    }
+  }
+  const domains = entries.map((e) => ({ domain: e.domain, board: e.board }))
+  const unitsByDomain: Record<string, ServiceLinkCandidateUnit[]> = {}
+  for (const entry of entries) {
+    unitsByDomain[entry.domain] = identities
+      .filter((i) => entry.profiles.includes(i.name) || entry.profiles.includes(i.id))
+      .map((i) => ({
+        unitId: i.id,
+        name: i.name,
+        unitType: declaredUnitTypeOf(i),
+        stage: stageOf(i),
+      }))
+  }
+  let tasks: Array<{ id: string; status: string }> = []
+  if (boardReadable) {
+    try {
+      // 严格扫描：缺 outcome_id 列/单板读失败都按「本面不可用」报，不拿空集冒充
+      // 「本结果无任务」。全部可读时行为与 tasksByOutcome 一致。
+      const scan = tasksByOutcomeStrict(outcomeId, { home: kanbanRoot() })
+      if (scan.available) {
+        tasks = scan.rows.map((t) => ({ id: t.id, status: t.status }))
+      } else {
+        tasks = []
+        sources.board = false
+        boardProblem = boardScanProblemOf(scan)
+      }
+    } catch {
+      // 探针言可读但任务枚举仍失败（竞态/坏档）：不冒充零任务
+      tasks = []
+      sources.board = false
+      boardProblem = '看板任务读取失败'
+    }
+  }
+  return { domains, unitsByDomain, tasks, sources, ...(boardProblem ? { boardProblem } : {}) }
+}
 
 // ---------- 场景准入投影挂接（批一 Task 4，spec 2026-12-02 §2.1） ----------
 
@@ -329,6 +588,233 @@ export function reopenOutcome(outcomeId: string, actor: string): ReopenOutcomeRe
 
 export function createOutcomeRoutes(opts: OutcomeControllerOptions = {}): Router {
   const router = new Router({ prefix: '/api/hermes/outcomes' })
+
+  // 服务链接解析/投影依赖（FDE 批二 Task 3/4）：缺省走 service-link-resolution 真实现，
+  // 测试可注入最小 deps；candidates 缺省走 buildServiceLinkCandidates 生产投影；
+  // kanbanReadability 缺省走 governance-analytics 三态探针（入参看板根 kanbanRoot()：
+  // HERMES_KANBAN_HOME 独立于 HERMES_HOME 时不得读空）；taskRunFacts 缺省走真实任务
+  // 运行事实（复核绑定最新 run、接受校验任务终态）。
+  const linkDeps: ServiceLinkDeps & {
+    kanbanReadability: (home: string) => Promise<ServiceLinkReadabilityResult>
+    taskRunFacts: (taskId: string) => TaskRunFacts
+  } = {
+    resolveRequesterDomain: opts.serviceLinkDeps?.resolveRequesterDomain ?? resolveRequesterDomain,
+    resolveExecutorUnit: opts.serviceLinkDeps?.resolveExecutorUnit ?? resolveExecutorUnit,
+    serviceLinkContext: opts.serviceLinkDeps?.serviceLinkContext ?? serviceLinkContext,
+    taskRunFacts: opts.serviceLinkDeps?.taskRunFacts ?? taskRunFacts,
+    candidates: opts.serviceLinkDeps?.candidates,
+    kanbanReadability: opts.serviceLinkDeps?.kanbanReadability ?? ((home) => kanbanReadability(home)),
+  }
+
+  /** 事件账 → 单链接投影（读失败/缺失返回 null，由调用方按上下文报 500）。 */
+  const projectLinkFrom = (
+    events: ReturnType<typeof listEvents>,
+    linkId: string,
+  ): ServiceLinkView | null => {
+    try {
+      return (
+        projectServiceLinks(events, linkDeps.serviceLinkContext(), Date.now()).find(
+          (l) => l.linkId === linkId,
+        ) ?? null
+      )
+    } catch {
+      return null
+    }
+  }
+
+  const projectLink = (outcomeId: string, linkId: string): ServiceLinkView | null => {
+    try {
+      return projectLinkFrom(listEvents(outcomeId), linkId)
+    } catch {
+      return null
+    }
+  }
+
+  /** 幂等重放：按同幂等 ID 在账上定位事件并投影其链接（跨链接同键也认——键在账上唯一）。
+   *  undefined=未命中；{link:null}=命中但事件缺 linkId 或投影失败（调用方 500，不冒充成功）。 */
+  const replayLinkOf = (
+    events: ReturnType<typeof listEvents>,
+    type: ServiceLinkEventType,
+    key: 'reviewId' | 'acceptanceId' | 'cancellationId',
+    value: string,
+  ): { link: ServiceLinkView | null } | undefined => {
+    const hit = events.find(
+      (e) => e.type === type && (e.payload as Record<string, unknown>)[key] === value,
+    )
+    if (!hit) return undefined
+    const target = (hit.payload as { linkId?: unknown }).linkId
+    if (typeof target !== 'string' || !target) return { link: null }
+    return { link: projectLinkFrom(events, target) }
+  }
+
+  /** 幂等重放响应：200 { link, replayed:true }；投影失败 500 不返回链接。 */
+  const respondReplay = (ctx: Context, replayed: { link: ServiceLinkView | null }): void => {
+    if (!replayed.link) {
+      fail(ctx, 500, '服务链接重放投影失败（事件在账但无法投影）', { code: 'write_failed' })
+      return
+    }
+    ok(ctx, { link: replayed.link, replayed: true })
+  }
+
+  /** 写后投影响应：201 { link }；事件已入账但投影失败 → 500 且不带 link。 */
+  const respondLinkCreated = (ctx: Context, outcomeId: string, linkId: string): void => {
+    const link = projectLink(outcomeId, linkId)
+    if (!link) {
+      fail(ctx, 500, '服务链接事件已入账但投影读取失败（读侧可重试）', { code: 'write_failed' })
+      return
+    }
+    created(ctx, { link })
+  }
+
+  /** 链接是否已取消（取消是终止态；后到事件不再改写）。 */
+  const linkCancelledIn = (events: readonly OutcomeEvent[], linkId: string): boolean =>
+    events.some(
+      (e) =>
+        e.type === 'service_link_cancelled' &&
+        (e.payload as { linkId?: unknown }).linkId === linkId,
+    )
+
+  /** 服务链接写端点公共前导（批二 T4 审查修复）：合同 404 → 鉴权 → 幂等键校验 →
+   *  事件账读取/同键重放 → 链接存在 404 → 已取消 409（取消端点除外）→ 看板可读性 503。
+   *  返回 null=响应已写（失败或重放成功），调用方直接 return；各路由只保留自己的
+   *  状态门与 payload，不再各自重复前导（门序单一事实源）。
+   *  快照纪律（终审 I1）：看板探针 await 之后必须重读事件账——await 期间可能有并发
+   *  取消/接受/复核落账；返回给路由的 events 是 await 之后的最新快照。 */
+  const loadLinkWriteContext = async (
+    ctx: Context,
+    opts: ServiceLinkWriteOptions,
+  ): Promise<ServiceLinkWriteContext | null> => {
+    const outcomeId = String(ctx.params.id ?? '')
+    const linkId = String(ctx.params.linkId ?? '')
+    const contract = getContract(outcomeId)
+    if (!contract) {
+      fail(ctx, 404, '合同不存在', { code: 'not_found' })
+      return null
+    }
+    const actor = actorOf(ctx)
+    if (opts.authzMode === 'login') {
+      const user = ctx.state?.user as { username?: unknown } | undefined
+      if (!user || typeof user.username !== 'string' || !user.username.trim()) {
+        fail(ctx, 401, opts.unauthenticatedMessage ?? '需要登录用户（服务端身份）', {
+          code: 'authenticated_actor_required',
+        })
+        return null
+      }
+    } else if (!authz(contract, actor, 'owner')) {
+      fail(ctx, 403, opts.forbiddenMessage, { code: 'forbidden' })
+      return null
+    }
+    const body = bodyOf(ctx)
+    const rawId = body[opts.idKey]
+    if (!nonEmpty(rawId)) {
+      fail(ctx, 422, opts.invalidMessage, {
+        code: 'invalid_input',
+        problems: [`${opts.idKey} 须为非空字符串`],
+      })
+      return null
+    }
+    const idValue = rawId.trim()
+    let events: OutcomeEvent[]
+    try {
+      events = listEvents(outcomeId)
+    } catch {
+      fail(ctx, 500, '服务链接事件账不可读（无法安全落账）', { code: 'write_failed' })
+      return null
+    }
+    // 幂等：同幂等键已落账 → 返回现值 200，不重复追加（先于链接/状态门）。
+    const replayed = replayLinkOf(events, opts.eventType, opts.idKey, idValue)
+    if (replayed) {
+      respondReplay(ctx, replayed)
+      return null
+    }
+    let createdEvent = events.find(
+      (e) =>
+        e.type === 'service_link_created' &&
+        (e.payload as { linkId?: unknown }).linkId === linkId,
+    )
+    if (!createdEvent) {
+      fail(ctx, 404, '服务链接不存在', { code: 'link_not_found' })
+      return null
+    }
+    let cancelled = linkCancelledIn(events, linkId)
+    if (cancelled && opts.onCancelled === 'reject') {
+      fail(ctx, 409, '服务链接已取消，不能再复核或接受', { code: 'link_cancelled' })
+      return null
+    }
+    // 已取消的链接走幂等终态（取消端点），不再探测看板：终态读取不依赖运行事实。
+    if (!cancelled) {
+      const readability = await linkDeps.kanbanReadability(kanbanRoot())
+      if (readability.state !== 'readable') {
+        fail(ctx, 503, opts.boardMessage, {
+          code: 'board_unavailable',
+          problems: [boardProblemOf(readability)],
+        })
+        return null
+      }
+      // 探针 await 之后立即重读：并发写入（取消/接受/复核）必须进入后续门判定。
+      try {
+        events = listEvents(outcomeId)
+      } catch {
+        fail(ctx, 500, '服务链接事件账不可读（无法安全落账）', { code: 'write_failed' })
+        return null
+      }
+      const replayedAfterProbe = replayLinkOf(events, opts.eventType, opts.idKey, idValue)
+      if (replayedAfterProbe) {
+        respondReplay(ctx, replayedAfterProbe)
+        return null
+      }
+      const createdAfterProbe = events.find(
+        (e) =>
+          e.type === 'service_link_created' &&
+          (e.payload as { linkId?: unknown }).linkId === linkId,
+      )
+      if (!createdAfterProbe) {
+        fail(ctx, 404, '服务链接不存在', { code: 'link_not_found' })
+        return null
+      }
+      createdEvent = createdAfterProbe
+      cancelled = linkCancelledIn(events, linkId)
+      if (cancelled && opts.onCancelled === 'reject') {
+        fail(ctx, 409, '服务链接已取消，不能再复核或接受', { code: 'link_cancelled' })
+        return null
+      }
+    }
+    return {
+      contract,
+      actor,
+      outcomeId,
+      linkId,
+      idValue,
+      body,
+      events,
+      createdEvent,
+      cancelled,
+    }
+  }
+
+  /** 落账前重读事件账（终审 I1）：前导/看板 await 与 append 之间仍可能有并发写，
+   *  同幂等键已落账则按重放 200 收口，不重复追加。返回 null=响应已写。 */
+  const recheckLinkWriteBeforeAppend = (
+    ctx: Context,
+    outcomeId: string,
+    eventType: ServiceLinkEventType,
+    idKey: 'reviewId' | 'acceptanceId' | 'cancellationId',
+    idValue: string,
+  ): { events: OutcomeEvent[] } | null => {
+    let events: OutcomeEvent[]
+    try {
+      events = listEvents(outcomeId)
+    } catch {
+      fail(ctx, 500, '服务链接事件账不可读（无法安全落账）', { code: 'write_failed' })
+      return null
+    }
+    const replayed = replayLinkOf(events, eventType, idKey, idValue)
+    if (replayed) {
+      respondReplay(ctx, replayed)
+      return null
+    }
+    return { events }
+  }
 
   // 功能门（每请求动态读 env，测试与运行时切换即时生效）
   router.use(async (ctx, next) => {
@@ -1317,6 +1803,508 @@ export function createOutcomeRoutes(opts: OutcomeControllerOptions = {}): Router
       readScope: scope,
     })
   })
+
+  // ---------- FDE 批二 Task 3：跨团队服务链接（创建/列表/候选，spec 2026-12-02） ----------
+
+  // GET /:id/service-links/candidates：创建表单只读候选。authz owner-or-verifier；
+  // 注册表/身份册/看板任一面不可用都返回 200 + 空集 + sources 缺口（fail-soft，不 500、
+  // 不编造候选）。unitsByDomain 只认 profiles 围栏内的身份（与解析侧同一围栏口径）。
+  router.get('/:id/service-links/candidates', async (ctx) => {
+    const id = String(ctx.params.id ?? '')
+    const contract = getContract(id)
+    if (!contract) {
+      fail(ctx, 404, '合同不存在', { code: 'not_found' })
+      return
+    }
+    if (!authz(contract, actorOf(ctx), 'owner-or-verifier')) {
+      fail(ctx, 403, '仅 owner 或验证责任人可读服务链接候选', { code: 'forbidden' })
+      return
+    }
+    const candidates = linkDeps.candidates
+      ? linkDeps.candidates()
+      : buildServiceLinkCandidates(id, await linkDeps.kanbanReadability(kanbanRoot()))
+    ok(ctx, { ...candidates })
+  })
+
+  // POST /:id/service-links：创建服务链接（owner only）。服务端解析序（用户裁决）：
+  // 任务归属本 outcome → 发起域（根任务看板→注册表；请求体 requesterDomain 一律忽略）
+  // → 执行单元（域围栏/责任卡/在岗）→ validateServiceLinkInput。linkId 由客户端作幂等键
+  // （缺省生成）；同 linkId 已落 created 事件则 200 replayed 不重复落账；写事件失败 500
+  // 不返回成功。事件只承载事实，不建第二状态机、不改任务状态。
+  router.post('/:id/service-links', async (ctx) => {
+    const id = String(ctx.params.id ?? '')
+    const contract = getContract(id)
+    if (!contract) {
+      fail(ctx, 404, '合同不存在', { code: 'not_found' })
+      return
+    }
+    const actor = actorOf(ctx)
+    if (!authz(contract, actor, 'owner')) {
+      fail(ctx, 403, '仅结果责任人（ownerPersonId）可创建服务链接', { code: 'forbidden' })
+      return
+    }
+    // 0) 看板三态先于任务归属判定：坏板/读通道关闭时「无法证明任务归属」不得说成
+    //    task_not_in_outcome（缺源与事实分开报）。
+    const readability = await linkDeps.kanbanReadability(kanbanRoot())
+    if (readability.state !== 'readable') {
+      fail(ctx, 503, '看板库不可用（无法校验任务归属）', {
+        code: 'board_unavailable',
+        problems: [boardProblemOf(readability)],
+      })
+      return
+    }
+    const body = bodyOf(ctx)
+    // 幂等键是客户端语义的一部分：传入即须为非空字符串，畸形显式 422（不静默换键）
+    if (body.linkId !== undefined && (typeof body.linkId !== 'string' || !body.linkId.trim())) {
+      fail(ctx, 422, '服务链接入参非法', {
+        code: 'invalid_input',
+        problems: ['linkId 须为非空字符串'],
+      })
+      return
+    }
+    const taskId = typeof body.taskId === 'string' ? body.taskId.trim() : ''
+    // 1) 任务必须属于本 outcome（任务真值属原看板，链接只挂本结果关联任务）。
+    // 严格扫描：任何一板读失败/缺 outcome_id 列都按源不可用 503，不冒充「任务不属于」。
+    let outcomeTaskIds: Set<string>
+    try {
+      const scan = tasksByOutcomeStrict(contract.outcomeId, { home: kanbanRoot() })
+      if (!scan.available) {
+        fail(ctx, 503, '看板任务读取不完整（无法校验任务归属）', {
+          code: 'board_unavailable',
+          problems: [boardScanProblemOf(scan)],
+        })
+        return
+      }
+      outcomeTaskIds = new Set(scan.rows.map((t) => t.id))
+    } catch {
+      fail(ctx, 503, '看板任务查询失败（无法校验任务归属）', {
+        code: 'board_unavailable',
+        problems: ['本结果关联任务读取失败'],
+      })
+      return
+    }
+    if (!taskId || !outcomeTaskIds.has(taskId)) {
+      fail(ctx, 422, '任务不属于本结果', {
+        code: 'task_not_in_outcome',
+        problems: [`taskId ${taskId || '(空)'} 不在结果 ${contract.outcomeId} 的任务集内`],
+      })
+      return
+    }
+    // 2) 发起域：根任务所属看板 → 注册表领域；解析不出即 409（不拿请求体伪造值兜底）
+    const requester = linkDeps.resolveRequesterDomain(contract.rootTaskId)
+    if (!requester) {
+      fail(ctx, 409, '发起域不可解析（根任务不在已登记看板内）', {
+        code: 'requester_domain_unresolved',
+        problems: [`根任务 ${contract.rootTaskId} 无法映射到注册表领域`],
+      })
+      return
+    }
+    // 3) 执行单元：域围栏 + 责任卡 + 在岗校验；失败码原样回传（统一 422，problem 带原因）
+    const executorDomain = typeof body.executorDomain === 'string' ? body.executorDomain.trim() : ''
+    const executorUnitId = typeof body.executorUnitId === 'string' ? body.executorUnitId.trim() : ''
+    const resolution = linkDeps.resolveExecutorUnit(executorDomain, executorUnitId)
+    if (!resolution.ok) {
+      fail(ctx, 422, `执行单元解析失败（${resolution.code}）`, {
+        code: resolution.code,
+        problems: [resolution.problem],
+      })
+      return
+    }
+    // 4) 输入校验：发起域/单元类型取服务端解析事实，客户端不可冒填
+    const input = {
+      taskId,
+      executorDomain,
+      executorUnitId,
+      kind: body.kind,
+      acceptanceStatements: body.acceptanceStatements,
+      responseDueAt: body.responseDueAt === undefined ? null : body.responseDueAt,
+    }
+    const validation = validateServiceLinkInput(input, {
+      requesterDomain: requester.requesterDomain,
+      executorUnitType: resolution.unit.unitType,
+    })
+    if (validation.problems.length) {
+      fail(ctx, 422, '服务链接入参非法', { code: 'invalid_input', problems: validation.problems })
+      return
+    }
+    const linkId = typeof body.linkId === 'string' && body.linkId.trim()
+      ? body.linkId.trim()
+      : `lnk-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+    // 5) 幂等：同 linkId 的 created 事件已在账 → 200 replayed，不重复追加。
+    // 事件账不可读（坏档/权限）时无法安全计算链哈希落账：fail-closed 500，不盲写。
+    let events: ReturnType<typeof listEvents>
+    try {
+      events = listEvents(id)
+    } catch {
+      fail(ctx, 500, '服务链接事件账不可读（无法安全落账）', { code: 'write_failed' })
+      return
+    }
+    const existing = events.find(
+      (e) =>
+        e.type === 'service_link_created' &&
+        (e.payload as { linkId?: unknown }).linkId === linkId,
+    )
+    if (existing) {
+      const replay = projectServiceLinks(events, linkDeps.serviceLinkContext(), Date.now()).find(
+        (l) => l.linkId === linkId,
+      )
+      if (!replay) {
+        fail(ctx, 500, '服务链接重放投影失败（事件在账但无法投影）', { code: 'write_failed' })
+        return
+      }
+      ok(ctx, { link: replay, replayed: true })
+      return
+    }
+    const payload: ServiceLinkCreatedPayload = {
+      linkId,
+      taskId,
+      requesterDomain: requester.requesterDomain,
+      executorDomain,
+      executorUnitId: resolution.unit.unitId, // 落身份主键（客户端按名称引用也规范化）
+      executorUnitType: resolution.unit.unitType,
+      kind: input.kind as ServiceLinkKind,
+      acceptanceStatements: (input.acceptanceStatements as unknown[]).filter(nonEmpty),
+      responseDueAt: input.responseDueAt as number | null,
+    }
+    const appended = appendEvent(
+      id,
+      'service_link_created',
+      payload as unknown as Record<string, unknown>,
+      actor,
+      contract.version,
+    )
+    if (!appended.ok) {
+      fail(ctx, 500, '服务链接事件写入失败', { code: 'write_failed' })
+      return
+    }
+    let link: ReturnType<typeof projectServiceLinks>[number] | undefined
+    try {
+      link = projectServiceLinks(listEvents(id), linkDeps.serviceLinkContext(), Date.now()).find(
+        (l) => l.linkId === linkId,
+      )
+    } catch {
+      fail(ctx, 500, '服务链接事件已入账但投影读取失败（读侧可重试）', { code: 'write_failed' })
+      return
+    }
+    if (!link) {
+      fail(ctx, 500, '服务链接投影失败（事件已入账，读侧可重试）', { code: 'write_failed' })
+      return
+    }
+    created(ctx, { link })
+  })
+
+  // GET /:id/service-links：服务链接列表（与详情同读权限：任意登录用户可读；未登录 401）。
+  // 四类服务事件投影后按 linkId 排序；stale/overdue 每次现算（runId 与墙钟即时反映）。
+  // sources 报注册表/身份册/看板三面可用性，缺源可见但不阻断链接事实读取。
+  // 读面 authz（终审 I6）：owner/verifier 全量；其他登录用户 metadata——验收陈述与
+  // 取消理由不对外，状态/签名/取消时间与取消人保留（readScope 落在响应级）。
+  router.get('/:id/service-links', async (ctx) => {
+    const id = String(ctx.params.id ?? '')
+    const contract = getContract(id)
+    if (!contract) {
+      fail(ctx, 404, '合同不存在', { code: 'not_found' })
+      return
+    }
+    const user = ctx.state?.user as { username?: unknown } | undefined
+    if (!user || typeof user.username !== 'string' || !user.username.trim()) {
+      fail(ctx, 401, '服务链接列表需要登录用户（服务端身份）', { code: 'authenticated_actor_required' })
+      return
+    }
+    // 看板不可读时 runId 事实缺席，stale 会被误报成 true：整面 503，不返回误导读数。
+    const readability = await linkDeps.kanbanReadability(kanbanRoot())
+    if (readability.state !== 'readable') {
+      fail(ctx, 503, '看板库不可用（无法判定签名时效）', {
+        code: 'board_unavailable',
+        problems: [boardProblemOf(readability)],
+      })
+      return
+    }
+    const scope = readScopeOf(contract, actorOf(ctx))
+    const events = listEvents(id).filter((e) => SERVICE_LINK_EVENT_TYPE_SET.has(e.type))
+    const links = projectServiceLinks(events, linkDeps.serviceLinkContext(), Date.now())
+    links.sort((a, b) => (a.linkId < b.linkId ? -1 : a.linkId > b.linkId ? 1 : 0))
+    const visible = scope === 'full' ? links : links.map(redactServiceLink)
+    ok(ctx, { links: visible, sources: serviceLinkSources(true), readScope: scope })
+  })
+
+  // ---------- FDE 批二 Task 4：专业复核 / 业务接受 / 取消 ----------
+
+  // POST /:id/service-links/:linkId/delivery-review：专业交付复核（spec 批二 §3）。
+  // 公共前导（合同/登录/幂等/链接/看板）由 loadLinkWriteContext 统一；本路由只管责任
+  // 口径：责任卡重新解析（不信任创建时快照）→ 类型漂移 422 → 签署人资格 403 →
+  // 最新 run 409 → 交付证据 409 → 双签独立性 409。角色由责任卡定：主责签 primary，
+  // post 型复核人签 reviewer；assistant 型复核人字段不得代签。签名身份/时间/run
+  // 全部取服务端事实，请求体冒填忽略。
+  router.post('/:id/service-links/:linkId/delivery-review', async (ctx) => {
+    const wctx = await loadLinkWriteContext(ctx, {
+      authzMode: 'login',
+      idKey: 'reviewId',
+      eventType: 'service_link_delivery_reviewed',
+      unauthenticatedMessage: '专业复核需要登录用户（服务端身份）',
+      forbiddenMessage: '仅责任卡主责任人或复核人可签署专业复核',
+      invalidMessage: '专业复核入参非法',
+      boardMessage: '看板库不可用（无法绑定交付 run）',
+      onCancelled: 'reject',
+    })
+    if (!wctx) return
+    const { contract, actor, outcomeId, linkId, body, idValue } = wctx
+    const createdPayload = wctx.createdEvent.payload as Partial<ServiceLinkCreatedPayload>
+    const executorDomain =
+      typeof createdPayload.executorDomain === 'string' ? createdPayload.executorDomain : ''
+    const executorUnitId =
+      typeof createdPayload.executorUnitId === 'string' ? createdPayload.executorUnitId : ''
+    // 责任卡按当前身份册重新解析：创建时的单元快照不再作数（卡可换人/停用/退役）。
+    const resolution = linkDeps.resolveExecutorUnit(executorDomain, executorUnitId)
+    if (!resolution.ok) {
+      fail(ctx, 422, '执行单元重新解析失败（责任卡可能已变更）', {
+        code: 'unit_unresolved',
+        problems: [resolution.problem],
+      })
+      return
+    }
+    // 责任卡类型漂移：投影按创建时 executorUnitType 算应签角色，签署却按当前卡判资格；
+    // 两口径不一致会让双签要求被绕过或让链接永久 pending。类型变了必须重建链接。
+    if (createdPayload.executorUnitType !== resolution.unit.unitType) {
+      fail(ctx, 422, '执行单元类型已变化（无法按原责任口径复核）', {
+        code: 'unit_changed',
+        problems: [
+          `执行单元类型已变化，请重建服务链接（创建时 ${String(createdPayload.executorUnitType ?? '未知')}，当前 ${resolution.unit.unitType}）`,
+        ],
+      })
+      return
+    }
+    let role: ServiceLinkReviewRole | null = null
+    if (actor === resolution.unit.primaryOwner) role = 'primary'
+    else if (actor === resolution.unit.reviewer && resolution.unit.unitType !== 'assistant') {
+      role = 'reviewer'
+    }
+    if (!role) {
+      fail(ctx, 403, '仅责任卡主责任人或复核人可签署专业复核', {
+        code: 'not_responsible_signer',
+      })
+      return
+    }
+    const taskId = typeof createdPayload.taskId === 'string' ? createdPayload.taskId : ''
+    const facts = linkDeps.taskRunFacts(taskId)
+    const runId = facts.latestRunId
+    if (!runId) {
+      fail(ctx, 409, '任务尚无交付 run（无法绑定复核）', {
+        code: 'no_run',
+        problems: [`任务 ${taskId || '(空)'} 无可用 runId`],
+      })
+      return
+    }
+    // 复核是「对交付的复核」：任务必须已有交付证据（终审 I5），空口签署不成立。
+    if (facts.evidenceCount <= 0) {
+      fail(ctx, 409, '任务尚无交付证据，不能签署专业复核', {
+        code: 'no_delivery_evidence',
+        problems: [`任务 ${taskId || '(空)'} 尚无交付证据，不能签署专业复核`],
+      })
+      return
+    }
+    // 落账前按最新账重判：并发取消/同 reviewId 已落账不得被旧快照覆盖（终审 I1）。
+    const fresh = recheckLinkWriteBeforeAppend(
+      ctx,
+      outcomeId,
+      'service_link_delivery_reviewed',
+      'reviewId',
+      idValue,
+    )
+    if (!fresh) return
+    if (linkCancelledIn(fresh.events, linkId)) {
+      fail(ctx, 409, '服务链接已取消，不能再复核或接受', { code: 'link_cancelled' })
+      return
+    }
+    // 顶岗双签独立性（终审 C1）：同一自然人不得在同一 run 上同时占主责与复核两个
+    // 角色——责任卡换人可让同一人先后解析成不同角色，必须按已落账签名拒绝。
+    const otherRole = resolution.unit.requiredRoles.find((r) => r !== role)
+    const samePersonOtherRole =
+      otherRole !== undefined &&
+      fresh.events.some((e) => {
+        if (e.type !== 'service_link_delivery_reviewed') return false
+        const p = e.payload as Record<string, unknown>
+        return p.linkId === linkId && p.personId === actor && p.role === otherRole && p.runId === runId
+      })
+    if (samePersonOtherRole) {
+      fail(ctx, 409, '主责任人与复核人不得为同一自然人', {
+        code: 'not_independent_signer',
+        problems: ['主责任人与复核人不得为同一自然人'],
+      })
+      return
+    }
+    const payload: Record<string, unknown> = {
+      linkId,
+      reviewId: idValue,
+      personId: actor, // 服务端身份，请求体 personId/role/signedAt 一律忽略
+      role,
+      runId,
+      signedAt: Date.now(),
+    }
+    if (typeof body.note === 'string' && body.note.trim()) payload.note = body.note
+    const appended = appendEvent(
+      outcomeId,
+      'service_link_delivery_reviewed',
+      payload,
+      actor,
+      contract.version,
+    )
+    if (!appended.ok) {
+      fail(ctx, 500, '专业复核事件写入失败', { code: 'write_failed' })
+      return
+    }
+    respondLinkCreated(ctx, outcomeId, linkId)
+  })
+
+  // POST /:id/service-links/:linkId/business-acceptance：业务接受（spec 批二 §3）。
+  // 公共前导后：owner only（helper）；复核门先于运行事实——投影非 reviewed 或 stale
+  // → 409 review_incomplete（无 run 的链接本就投影为 pending_review，不走独立 no_run）；
+  // reviewed 要求当前 run 双签齐备，此时 runId 必存在；取不到=内部不一致 500。
+  // 之后校验任务终态（done/archived），接受人/run 取服务端事实。
+  router.post('/:id/service-links/:linkId/business-acceptance', async (ctx) => {
+    const wctx = await loadLinkWriteContext(ctx, {
+      authzMode: 'owner',
+      idKey: 'acceptanceId',
+      eventType: 'service_link_business_accepted',
+      forbiddenMessage: '仅结果责任人（ownerPersonId）可签署业务接受',
+      invalidMessage: '业务接受入参非法',
+      boardMessage: '看板库不可用（无法校验交付 run 与任务终态）',
+      onCancelled: 'reject',
+    })
+    if (!wctx) return
+    const { contract, actor, outcomeId, linkId, body, idValue } = wctx
+    const createdPayload = wctx.createdEvent.payload as Partial<ServiceLinkCreatedPayload>
+    const taskId = typeof createdPayload.taskId === 'string' ? createdPayload.taskId : ''
+    // 落账前按最新账重判（终审 I1）：并发取消/同 acceptanceId 已落账不得被旧快照覆盖。
+    const fresh = recheckLinkWriteBeforeAppend(
+      ctx,
+      outcomeId,
+      'service_link_business_accepted',
+      'acceptanceId',
+      idValue,
+    )
+    if (!fresh) return
+    if (linkCancelledIn(fresh.events, linkId)) {
+      fail(ctx, 409, '服务链接已取消，不能再复核或接受', { code: 'link_cancelled' })
+      return
+    }
+    // 复核齐备判定用最新账只读投影现算（stale 按最新 run）；先于任务事实读取。
+    const link = projectLinkFrom(fresh.events, linkId)
+    if (!link) {
+      fail(ctx, 500, '服务链接投影失败（无法校验复核齐备）', { code: 'write_failed' })
+      return
+    }
+    if (link.state !== 'reviewed' || link.stale) {
+      fail(ctx, 409, '专业复核未齐备或已过期，不能业务接受', {
+        code: 'review_incomplete',
+        problems: [link.stale ? '当前交付 run 的专业复核已过期' : '专业复核尚未齐备'],
+      })
+      return
+    }
+    const facts = linkDeps.taskRunFacts(taskId)
+    const runId = facts.latestRunId
+    if (!runId) {
+      // reviewed 需要当前 run 的双签，runId 不可能缺失：投影与运行事实不同源/竞态。
+      console.warn(`[outcome-controller] 服务链接 ${linkId} 复核齐备但无 latestRunId（内部不一致）`)
+      fail(ctx, 500, '服务链接复核齐备但运行事实缺失（内部不一致）', {
+        code: 'internal_inconsistent',
+      })
+      return
+    }
+    if (facts.status !== 'done' && facts.status !== 'archived') {
+      fail(ctx, 409, `任务未达终态（当前 ${facts.status ?? '未知'}）`, {
+        code: 'task_not_terminal',
+        problems: [`仅 done/archived 任务可业务接受（当前 ${facts.status ?? '未知'}）`],
+      })
+      return
+    }
+    const payload: Record<string, unknown> = {
+      linkId,
+      acceptanceId: idValue,
+      acceptedBy: actor, // 服务端身份，请求体 acceptedBy 一律忽略
+      runId,
+      acceptedAt: Date.now(),
+    }
+    if (typeof body.note === 'string' && body.note.trim()) payload.note = body.note
+    const appended = appendEvent(
+      outcomeId,
+      'service_link_business_accepted',
+      payload,
+      actor,
+      contract.version,
+    )
+    if (!appended.ok) {
+      fail(ctx, 500, '业务接受事件写入失败', { code: 'write_failed' })
+      return
+    }
+    respondLinkCreated(ctx, outcomeId, linkId)
+  })
+
+  // POST /:id/service-links/:linkId/cancellation：有理由地取消（spec 批二 §3）。
+  // 公共前导后：已取消 → 200 幂等终态（不探查看板、不追加）；accepted 是终态 →
+  // 409 link_accepted（规格未授权撤销已接受链接）；仅 pending_review/reviewed 可取消。
+  // reason trim 后至少 10 字。取消只终止服务关系：不迁移任务状态、不催办。
+  router.post('/:id/service-links/:linkId/cancellation', async (ctx) => {
+    const wctx = await loadLinkWriteContext(ctx, {
+      authzMode: 'owner',
+      idKey: 'cancellationId',
+      eventType: 'service_link_cancelled',
+      forbiddenMessage: '仅结果责任人（ownerPersonId）可取消服务链接',
+      invalidMessage: '取消入参非法',
+      boardMessage: '看板库不可用（无法校验链接事实）',
+      onCancelled: 'allow',
+    })
+    if (!wctx) return
+    const { contract, actor, outcomeId, linkId, body, idValue } = wctx
+    // 落账前按最新账重判（终审 I1）：并发取消（异 cancellationId）不得追加第二次取消。
+    const fresh = recheckLinkWriteBeforeAppend(
+      ctx,
+      outcomeId,
+      'service_link_cancelled',
+      'cancellationId',
+      idValue,
+    )
+    if (!fresh) return
+    const current = projectLinkFrom(fresh.events, linkId)
+    if (!current) {
+      fail(ctx, 500, '服务链接投影失败（无法校验链接状态）', { code: 'write_failed' })
+      return
+    }
+    // 已取消链接：无论 cancellationId 新旧一律 200 返回现值，不追加第二次取消。
+    if (linkCancelledIn(fresh.events, linkId)) {
+      ok(ctx, { link: current, replayed: true })
+      return
+    }
+    // accepted 是终态：已业务接受不可取消（撤销须由结果 owner 另立变更）。
+    if (current.state === 'accepted') {
+      fail(ctx, 409, '已业务接受的链接不可取消（如需撤销由结果 owner 另立变更）', {
+        code: 'link_accepted',
+        problems: ['已业务接受的链接不可取消；如需撤销由结果 owner 另立变更'],
+      })
+      return
+    }
+    const reason = typeof body.reason === 'string' ? body.reason.trim() : ''
+    if (reason.length < 10) {
+      fail(ctx, 422, '取消理由不足（trim 后至少 10 个字符）', {
+        code: 'invalid_input',
+        problems: ['reason 须至少 10 个字符（trim 后）'],
+      })
+      return
+    }
+    const payload: Record<string, unknown> = {
+      linkId,
+      cancellationId: idValue,
+      reason,
+      cancelledBy: actor, // 服务端身份，请求体 cancelledBy 一律忽略
+      cancelledAt: Date.now(),
+    }
+    const appended = appendEvent(outcomeId, 'service_link_cancelled', payload, actor, contract.version)
+    if (!appended.ok) {
+      fail(ctx, 500, '取消事件写入失败', { code: 'write_failed' })
+      return
+    }
+    respondLinkCreated(ctx, outcomeId, linkId)
+  })
+
 
   return router
 }
