@@ -9,7 +9,7 @@
 // - gate 守卫三分法（Jira workflow）：validator=数据校验，失败停在 gate（第几条命令、exitCode、
 //   stderr 摘要写进 repairQueue），post 副作用链不执行；post=成功路径上按声明顺序执行的副作用链，
 //   单条失败仅 warn 不阻断主流程
-// - 审批断链修复：validation 遇 verifier overall==='pending' 时返回 NodeResult.interrupt 且
+// - 审批断链修复：validation 仅在 blocker=human_approval_required/wait 时返回 NodeResult.interrupt 且
 //   自路由（goto 回本节点）——runtime interrupt 暂停时保存的 nextNodes 即本节点，resume 写入
 //   __resume:<interruptId> 通道后节点重入消费裁决；无 goto 自路由则 resume 直达下游节点，裁决无人消费
 // - human 节点审批 config 三元组（JSM 建模）：approvers（审批人来源）/policy（通过策略）/onReject（拒绝去向）
@@ -27,6 +27,7 @@ import type { WorktreeManager } from '../engine/worktree-manager'
 import type { SubagentDispatcher } from '../engine/subagent-dispatcher'
 import type { Verifier } from '../engine/verifier'
 import { BudgetGuard } from '../engine/budget-guard'
+import { makeVerificationBlocker } from '../engine/verification-policy'
 
 /** I7 成本断链闭合：阶段节点完成即按 BudgetGuard.estimateTickCost 的档位计费
  *  （档位表单一事实源在 budget-guard，不在此复制）。runtime 的 recordCost 包装
@@ -327,6 +328,7 @@ export function appendContractsById(old: TaskContract[] | undefined, next: TaskC
 
 /** 旧引擎 determineFailType 语义对齐（isJudgeFailed：pending/skipped 不算失败，旧数据回退 passed 布尔） */
 function failTypeOf(record: VerificationRecord): string {
+  if (record.blocker) return record.blocker.code
   if (record.results.programmatic.some(p => !p.passed)) return 'programmatic'
   if (isJudgeFailed(record.results.judge)) return 'judge'
   if (record.results.human && record.results.human.decision !== 'approved') return 'human'
@@ -507,9 +509,16 @@ async function runValidation(
       // 裁决合成：剥离 human gate 重验程序化/judge 项——审批期间状态可能已变化，失败仍走 repair
       const stripped = { ...c, verificationIntent: { ...c.verificationIntent, human: null } }
       const base = await deps.verifier.verify(stripped, loop)
+      const overall = base.overall === 'pending'
+        ? 'pending'
+        : outcome.approved && base.overall === 'passed' ? 'passed' : 'failed'
+      const blocker = base.overall !== 'passed'
+        ? base.blocker
+        : outcome.approved ? undefined : makeVerificationBlocker('human_rejected', '人工审批拒绝')
       record = {
         ...base,
-        overall: outcome.approved && base.overall === 'passed' ? 'passed' : 'failed',
+        overall,
+        blocker,
         results: {
           ...base.results,
           human: {
@@ -525,7 +534,9 @@ async function runValidation(
       // 本轮已验证（resume 重入 / 同 run 重复激活）→ 跳过，不重跑 verifier
       if (progress.some(e => e.kind === 'verified' && e.contractId === c.id && e.attempts >= c.attempts)) continue
       record = await deps.verifier.verify(c, loop)
-      if (record.overall === 'pending') {
+      if (record.overall === 'pending'
+        && record.blocker?.action === 'wait'
+        && record.blocker.code === 'human_approval_required') {
         // 审批断链修复：pending 人工审批 → graph interrupt，run 进 awaiting-input。
         // goto 指回 validation：resume 从 nextNodes 续跑（被打断节点不自动重跑），
         // __resume:<interruptId> 注入 state 后由本节点按三元组 policy 判定（见上方 resumed 分支）
@@ -564,15 +575,20 @@ async function runValidation(
     if (!deps.dryRun) await deps.store.appendVerification(record)
     emitLoopEvent(ctx, {
       type: 'loop.verification-complete', contractId: c.id,
-      passed: record.overall === 'passed', ts: now(),
+      passed: record.overall === 'passed', overall: record.overall, blocker: record.blocker, ts: now(),
     })
     records.push(record)
 
-    if (record.overall === 'failed') {
-      // repair 路由（对齐旧引擎 routeRepair）：attempts+1，封顶则升级不再回边；
-      // 回边由编译器的 repairNeeded 条件边承担，节点不自行 goto
+    if (record.overall !== 'passed') {
+      const action = record.blocker?.action ?? 'repair'
+      if (action === 'wait') {
+        if (!deps.dryRun) await deps.store.updateContract(c.id, { status: 'submitted' })
+        updated.push({ ...c, status: 'submitted' as const })
+        continue
+      }
+      // repair 与 escalate 分流：配置/通道问题不消耗 maker 返工次数。
       const attempts = c.attempts + 1
-      const escalated = attempts >= c.maxAttempts
+      const escalated = action === 'escalate' || attempts >= c.maxAttempts
       if (!deps.dryRun) {
         await deps.store.updateContract(c.id, {
           attempts, status: escalated ? 'escalated' : 'queued',
@@ -582,17 +598,15 @@ async function runValidation(
       else repairQueue.push({ source: 'validation', contractId: c.id, message: failTypeOf(record), ts: now() })
       updated.push({ ...c, attempts, status: escalated ? 'escalated' as const : 'queued' as const })
 
-      // 人工裁决被拒：按审批三元组 onReject 路由（§7B.7）
-      if (resumed) {
+      // 只有人工实际拒绝才走 onReject；批准后自检 failed/pending 仍按 blocker 处置。
+      if (resumed && !resumed.outcome.approved) {
         if (resumed.triple.onReject === 'fail') {
-          // 台账（验证记录/事件/契约状态）已落库，再判 run failed——失败消息说清契约与策略
           throw new Error(
             `Approval rejected for contract ${c.id} (policy ${resumed.triple.policy}, onReject=fail): ${failTypeOf(record)}`,
           )
         }
         const target = resumed.triple.onReject.goto
         if (target !== 'handoff') {
-          // 非默认去向：显式路由（默认 handoff 交给 repairNeeded 守卫回边）
           return { update: buildUpdate(), goto: [target] }
         }
       }

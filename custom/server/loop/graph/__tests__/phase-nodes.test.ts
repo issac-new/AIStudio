@@ -48,6 +48,13 @@ function makeVerification(contractId: string, overall: 'passed' | 'failed' | 'pe
   }
 }
 
+function pendingHumanVerification(contractId: string): VerificationRecord {
+  return {
+    ...makeVerification(contractId, 'pending'),
+    blocker: { code: 'human_approval_required', detail: '等待人工审批', action: 'wait' },
+  }
+}
+
 interface DepsOverrides {
   contracts?: TaskContract[]
   discoverResult?: TaskContract[]
@@ -236,7 +243,7 @@ describe('validation node', () => {
     const contracts = [makeContract('task/a', { status: 'in-progress' })]
     const { deps, ctx } = makeDeps({
       contracts,
-      verifyResult: makeVerification('task/a', 'pending'),
+      verifyResult: pendingHumanVerification('task/a'),
     })
     const node = createPhaseNode('validation', loop, deps)
     const res = await node.execute({ [CH.contracts]: contracts }, ctx)
@@ -251,12 +258,101 @@ describe('validation node', () => {
     const { deps, ctx } = makeDeps({ contracts: [a, b] })
     ;(deps.verifier.verify as unknown as { mockImplementation: (f: (c: TaskContract) => Promise<VerificationRecord>) => void })
       .mockImplementation(async (c: TaskContract) =>
-        c.id === 'task/a' ? makeVerification('task/a', 'passed') : makeVerification('task/b', 'pending'))
+        c.id === 'task/a' ? makeVerification('task/a', 'passed') : pendingHumanVerification('task/b'))
     const node = createPhaseNode('validation', loop, deps)
     const res = await node.execute({ [CH.contracts]: [a, b] }, ctx)
 
     expect(res.interrupt?.id).toBe('approval:task/b@0')
     expect((res.update?.[CH.verifications] as VerificationRecord[]).map(v => v.contractId)).toEqual(['task/a'])
+  })
+})
+
+describe('validation blocker routing', () => {
+  it('escalates configuration failure without maker repair and emits the blocker', async () => {
+    const loop = makeLoop()
+    const contract = makeContract('task/a', { status: 'in-progress' })
+    const verifyResult: VerificationRecord = {
+      ...makeVerification('task/a', 'failed'),
+      blocker: { code: 'verification_not_configured', detail: 'empty', action: 'escalate' },
+    }
+    const { deps, ctx, updatedContracts, graphEvents, persisted } = makeDeps({ contracts: [contract], verifyResult })
+    const node = createPhaseNode('validation', loop, deps)
+    const res = await node.execute({ [CH.contracts]: [contract] }, ctx)
+
+    expect(updatedContracts[0]?.patch).toMatchObject({ status: 'escalated', attempts: 1 })
+    expect(res.update?.[CH.repairNeeded]).toBe(false)
+    expect(res.update?.[CH.repairQueue]).toEqual([])
+    expect(persisted).toEqual([])
+    const evt = graphEvents.find(e => (e as { type: string }).type === 'loop.verification-complete') as any
+    expect(evt.overall).toBe('failed')
+    expect(evt.blocker).toMatchObject({ code: 'verification_not_configured', action: 'escalate' })
+  })
+
+  it('escalates judge pending without opening a human approval interrupt', async () => {
+    const loop = makeLoop()
+    const contract = makeContract('task/a', { status: 'in-progress' })
+    const verifyResult: VerificationRecord = {
+      ...makeVerification('task/a', 'pending'),
+      blocker: { code: 'judge_unavailable', detail: 'offline', action: 'escalate' },
+    }
+    const { deps, ctx, updatedContracts } = makeDeps({ contracts: [contract], verifyResult })
+    const node = createPhaseNode('validation', loop, deps)
+    const res = await node.execute({ [CH.contracts]: [contract] }, ctx)
+
+    expect(res.interrupt).toBeUndefined()
+    expect(updatedContracts[0]?.patch).toMatchObject({ status: 'escalated' })
+    expect(res.update?.[CH.repairNeeded]).toBe(false)
+  })
+
+  it('does not let human approval overwrite a failed self check', async () => {
+    const loop = makeLoop()
+    const contract = makeContract('task/a', {
+      status: 'in-progress',
+      verificationIntent: { programmatic: [], judge: null, human: { gate: 'always', approvers: ['alice'] } },
+    })
+    const verifyResult: VerificationRecord = {
+      ...makeVerification('task/a', 'failed'),
+      blocker: { code: 'programmatic_failed', detail: 'exit 1', action: 'repair' },
+    }
+    const { deps, ctx, updatedContracts } = makeDeps({ contracts: [contract], verifyResult })
+    const node = createPhaseNode('validation', loop, deps)
+    const state = {
+      [CH.contracts]: [contract],
+      [resumeChannel(approvalInterruptId('task/a', 0))]: { decision: 'approved', approver: 'alice' },
+    }
+    const res = await node.execute(state, ctx)
+    const records = res.update?.[CH.verifications] as VerificationRecord[]
+
+    expect(records[0]?.overall).toBe('failed')
+    expect(records[0]?.results.human?.decision).toBe('approved')
+    expect(records[0]?.blocker?.code).toBe('programmatic_failed')
+    expect(updatedContracts[0]?.patch).toMatchObject({ status: 'queued', attempts: 1 })
+    expect(res.update?.[CH.repairNeeded]).toBe(true)
+  })
+
+  it('keeps judge pending after human approval instead of passing or repairing', async () => {
+    const loop = makeLoop()
+    const contract = makeContract('task/a', {
+      status: 'in-progress',
+      verificationIntent: { programmatic: [], judge: null, human: { gate: 'always', approvers: ['alice'] } },
+    })
+    const verifyResult: VerificationRecord = {
+      ...makeVerification('task/a', 'pending'),
+      blocker: { code: 'judge_unavailable', detail: 'offline', action: 'escalate' },
+    }
+    const { deps, ctx, updatedContracts } = makeDeps({ contracts: [contract], verifyResult })
+    const node = createPhaseNode('validation', loop, deps)
+    const state = {
+      [CH.contracts]: [contract],
+      [resumeChannel(approvalInterruptId('task/a', 0))]: { decision: 'approved', approver: 'alice' },
+    }
+    const res = await node.execute(state, ctx)
+    const records = res.update?.[CH.verifications] as VerificationRecord[]
+
+    expect(records[0]?.overall).toBe('pending')
+    expect(records[0]?.blocker?.code).toBe('judge_unavailable')
+    expect(updatedContracts[0]?.patch).toMatchObject({ status: 'escalated' })
+    expect(res.update?.[CH.repairNeeded]).toBe(false)
   })
 })
 
@@ -490,7 +586,7 @@ describe('validation resume consumption (approval triple)', () => {
   it('interrupt self-routes back to validation and carries prompt/contract summary/policy triple', async () => {
     const loop = makeLoop()
     const c = makeContract('task/a', { status: 'in-progress', ...humanGate })
-    const { deps, ctx } = makeDeps({ contracts: [c], verifyResult: makeVerification('task/a', 'pending') })
+    const { deps, ctx } = makeDeps({ contracts: [c], verifyResult: pendingHumanVerification('task/a') })
     const node = createPhaseNode('validation', loop, deps)
     const res = await node.execute({ [CH.contracts]: [c] }, ctx)
 
@@ -507,7 +603,7 @@ describe('validation resume consumption (approval triple)', () => {
     const loop = makeLoop()
     const c = makeContract('task/a', { status: 'in-progress', ...humanGate })
     const { deps, ctx } = makeDeps({
-      contracts: [c], verifyResult: makeVerification('task/a', 'pending'),
+      contracts: [c], verifyResult: pendingHumanVerification('task/a'),
       approvals: { policy: 'all', onReject: { goto: 'handoff' }, timeout: { ms: 4 * 3600_000, onTimeout: 'fail' } },
     })
     const node = createPhaseNode('validation', loop, deps)
@@ -516,7 +612,7 @@ describe('validation resume consumption (approval triple)', () => {
     const value = res.interrupt!.value as Record<string, any>
     expect(value.timeout).toEqual({ ms: 4 * 3600_000, onTimeout: 'fail' })
     // 缺省不配 timeout 时 value 不带该键（扫描器走 72h + escalate 默认）
-    const bare = makeDeps({ contracts: [c], verifyResult: makeVerification('task/a', 'pending') })
+    const bare = makeDeps({ contracts: [c], verifyResult: pendingHumanVerification('task/a') })
     const bareNode = createPhaseNode('validation', loop, bare.deps)
     const bareRes = await bareNode.execute({ [CH.contracts]: [c] }, bare.ctx)
     expect((bareRes.interrupt!.value as Record<string, any>).timeout).toBeUndefined()
@@ -567,7 +663,7 @@ describe('validation resume consumption (approval triple)', () => {
     expect(records[0].results.human?.decision).toBe('rejected')
     expect(res.update?.[CH.repairNeeded]).toBe(true)
     expect(res.update?.[CH.repairQueue]).toContainEqual(expect.objectContaining({
-      source: 'validation', contractId: 'task/a', message: 'human',
+      source: 'validation', contractId: 'task/a', message: 'human_rejected',
     }))
     expect(updatedContracts[0]?.patch).toMatchObject({ status: 'queued', attempts: 1 })
     expect(res.goto).toBeUndefined() // 默认去向交给 repairNeeded 守卫回边
@@ -609,7 +705,7 @@ describe('validation resume consumption (approval triple)', () => {
   it('ignores a stale __resume channel from a previous repair round (attempts-suffixed interrupt id)', async () => {
     const loop = makeLoop()
     const c = makeContract('task/a', { status: 'in-progress', attempts: 1, ...humanGate })
-    const { deps, ctx } = makeDeps({ contracts: [c], verifyResult: makeVerification('task/a', 'pending') })
+    const { deps, ctx } = makeDeps({ contracts: [c], verifyResult: pendingHumanVerification('task/a') })
     const node = createPhaseNode('validation', loop, deps)
     const state = {
       [CH.contracts]: [c],
@@ -854,7 +950,7 @@ describe('phase cost accounting (I7)', () => {
 
   it('charges on the validation approval-interrupt early return too (programmatic verification ran)', async () => {
     const loop = makeLoop()
-    const { deps, ctx } = makeDeps({ verifyResult: makeVerification('task/a', 'pending') })
+    const { deps, ctx } = makeDeps({ verifyResult: pendingHumanVerification('task/a') })
     const costs: number[] = []
     const node = createPhaseNode('validation', loop, deps)
     const res = await node.execute(

@@ -100,4 +100,39 @@ describe('LoopEngine', () => {
     expect(transitions.some(t => t.to === 'persistence')).toBe(true)
     expect(transitions.some(t => t.to === 'scheduling')).toBe(true)
   })
+
+  it('escalates configuration failures without routing them back to maker', async () => {
+    const loop = makeLoop()
+    const store = makeMockStore(loop)
+    const events: LoopEvent[] = []
+    const mockContract: TaskContract = {
+      id: 'task/test-001', loopId: 'test-loop',
+      source: { type: 'github-issue', ref: '#1', summary: 'test bug', rawPayload: {} },
+      readPlan: { requiredReads: [] }, writeBoundary: ['packages/**'],
+      verificationIntent: { programmatic: [], judge: null, human: null },
+      resultTemplate: { artifactType: 'patch', requiredFiles: [] },
+      worktreeId: null, assignee: 'maker', status: 'queued', attempts: 0, maxAttempts: 3,
+    }
+    const mockVerify = vi.fn().mockResolvedValue({
+      contractId: 'task/test-001',
+      results: { programmatic: [], judge: null, human: null },
+      overall: 'failed', finalResponseGuard: false,
+      blocker: { code: 'verification_not_configured', detail: 'empty', action: 'escalate' },
+    } as VerificationRecord)
+    const engine = new LoopEngine({
+      store: store as any,
+      githubConnector: { discover: vi.fn().mockResolvedValue([mockContract]) } as any,
+      verifier: { verify: mockVerify } as any,
+      dispatcher: { dispatch: vi.fn(), dispatchWithOutcome: vi.fn().mockResolvedValue({ ok: true, reason: { code: 'handed_off' } }) } as any,
+      worktreeManager: { create: vi.fn().mockResolvedValue('wt-1'), remove: vi.fn() } as any,
+      budgetGuard: { check: vi.fn().mockReturnValue({ allow: true }) } as any,
+      stuckDetector: { check: vi.fn().mockResolvedValue(null), handleStuck: vi.fn() } as any,
+      hookManager: { run: vi.fn().mockResolvedValue({ decision: 'allow' }) } as any,
+      emitEvent: (e) => { events.push(e) },
+    })
+    await engine.tick('test-loop')
+    expect(store.updateContract).toHaveBeenCalledTimes(2)
+    expect(store.updateContract).toHaveBeenNthCalledWith(2, 'task/test-001', expect.objectContaining({ status: 'escalated' }))
+    expect(events.some(e => e.type === 'loop.persisted')).toBe(false)
+  })
 })
