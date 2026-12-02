@@ -363,7 +363,7 @@ IdeCuaScene.vue（现场帧 + 动作点 + 控制条 + 动作列表）
 | `custom/client/ide/__tests__/cua-scene.test.ts`（新） | 面板渲染、控制按钮、空态/失败态 |
 | `custom/server/cua/__tests__/policy.test.ts`、`gate.test.ts` | 改为每会话 broker 语义；旧全局字段不再注入 env |
 | `docs/DESIGN.md` | 2.4 IDE 工作区与 4.9 安全、自主与供应链边界；实施批同批修订 |
-| `docs/manuals/aistudio-feature-inventory.md` | IDE 页签表加「现场/接管」一行；实施批同批修订 |
+| `docs/manuals/aistudio-feature-inventory.md` | IDE 章节补一段「现场/接管」浮窗说明（不新增侧栏页签）；实施批同批修订 |
 | `config/regression-matrix.json` | 若新增测试文件未被现有 glob 覆盖，同批登记 |
 
 ## 决策记录
@@ -424,6 +424,6 @@ DESIGN_SYNC: none —— 本提交只写规格与账本，不含产品行为变�
 
 - `docs/DESIGN.md` 2.4「IDE 工作区」：补「现场面板、控制权状态、接管期间输入阻断」三句。
 - `docs/DESIGN.md` 4.9「安全、自主与供应链边界」：补「CUA 输入阻断在 broker 层执行，控制态不可读按人工处理」。
-- `docs/manuals/aistudio-feature-inventory.md`：IDE 页签表加「现场/接管」一行，状态写「帧只读、接管真写、审计留痕」。
+- `docs/manuals/aistudio-feature-inventory.md`：IDE 章节补一段「现场/接管」浮窗说明（现场是 CUA 浮窗的一段，不新增侧栏页签），状态写「帧只读、接管真写、审计留痕」。
 
 若实施批只落代码不落这三处，视为未完成，不得合并。
