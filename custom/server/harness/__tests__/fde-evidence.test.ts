@@ -3,13 +3,14 @@
 // HERMES_EVIDENCE_DIR（证据台账）全部指向 mkdtemp，测试后恢复原环境值。
 // 判定纪律：outcome/evidence/task 的坏档由各账本自身隔离后回空，按 missing 处理；
 // 只有 eval 的 readStore 对损坏如实抛错，才是 unavailable（不读原始文件重判坏档）。
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { createRequire } from 'node:module'
-import { appendEvidence } from '../../evidence/evidence-store'
+import { appendEvidence, evidenceFile } from '../../evidence/evidence-store'
 import { externalAdoptionRefs, resolveEvidenceRef } from '../fde-evidence'
+import { parseEvidenceRef } from '../fde-maturity'
 
 const ENV_KEYS = ['HERMES_HOME', 'HERMES_KANBAN_HOME', 'OUTCOME_STORE', 'EVAL_STORE', 'HERMES_EVIDENCE_DIR'] as const
 type EnvKey = (typeof ENV_KEYS)[number]
@@ -120,6 +121,18 @@ describe('resolveEvidenceRef：读取失败 → unavailable', () => {
   })
 })
 
+describe('resolveEvidenceRef：坏档按各账本 fail-soft 语义 → missing（D9）', () => {
+  it('坏 contract.json → missing（不是 unavailable）', () => {
+    writeFileSync(join(outcomeStore, 'outcome-ok', 'contract.json'), '{{broken', 'utf8')
+    expect(resolveEvidenceRef('outcome:outcome-ok')).toEqual({ status: 'missing' })
+  })
+
+  it('坏 evidence 台账 → missing（不是 unavailable）', () => {
+    writeFileSync(evidenceFile('task-ok'), '{{broken', 'utf8')
+    expect(resolveEvidenceRef('evidence:task-ok:ev-adopted')).toEqual({ status: 'missing' })
+  })
+})
+
 describe('resolveEvidenceRef：不可解析引用 → missing + unparsable', () => {
   it.each(['not-a-ref', 'https://example.com/x', 'task:'])('%s → missing（unparsable）', (ref) => {
     expect(resolveEvidenceRef(ref)).toEqual({ status: 'missing', detail: 'unparsable' })
@@ -133,6 +146,43 @@ describe('externalAdoptionRefs：外部组织持续采用证据', () => {
 
   it('台账缺失（任务无证据文件）返回 []', () => {
     expect(externalAdoptionRefs('task-none')).toEqual([])
+  })
+
+  it('非 artifact 即便 artifactType=external-adoption 也不收', () => {
+    appendEvidence({
+      evidenceId: 'ev-verdict-adoption',
+      taskId: 'task-ok',
+      kind: 'verification',
+      artifactType: 'external-adoption',
+      ref: 'verdict://external-adoption',
+      verdict: 'pass',
+      at: 3,
+    })
+    expect(externalAdoptionRefs('task-ok')).toEqual(['evidence:task-ok:ev-adopted'])
+  })
+
+  it('引用可反解：正常 id 逐条可解析；含冒号 id 跳过并 warn（不带原值）', () => {
+    appendEvidence({
+      evidenceId: 'bad:id',
+      taskId: 'task-ok',
+      kind: 'artifact',
+      artifactType: 'external-adoption',
+      ref: 'artifact://bad',
+      at: 4,
+    })
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const refs = externalAdoptionRefs('task-ok')
+      expect(refs).toEqual(['evidence:task-ok:ev-adopted'])
+      for (const ref of refs) {
+        const parsed = parseEvidenceRef(ref)
+        expect(parsed).toEqual({ kind: 'evidence', taskId: 'task-ok', evidenceId: 'ev-adopted' })
+      }
+      expect(warn).toHaveBeenCalledTimes(1)
+      expect(String(warn.mock.calls[0][0])).not.toContain('bad:id')
+    } finally {
+      warn.mockRestore()
+    }
   })
 
   it('旧证据不被默认 limit=50 漏判（读取必须传足量 limit）', () => {

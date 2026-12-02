@@ -9,7 +9,7 @@
 // - eval 的 readStore 对损坏如实抛错（custom/server/eval/store.ts），是唯一稳定可测的
 //   unavailable 路径。
 // - detail 只放原因码/稳定短语，不透传异常原文（服务器路径/errno 不外泄）。
-import { listEvidence } from '../evidence/evidence-store'
+import { MAX_RECORDS, listEvidence } from '../evidence/evidence-store'
 import { getRun } from '../eval/store'
 import { getContract } from '../outcome/outcome-store'
 import { boardOfTask } from '../outcome/service-link-resolution'
@@ -28,8 +28,9 @@ const DETAIL_UNPARSABLE = 'unparsable'
 /** 原因码：读源抛错；不携带异常原文。 */
 const DETAIL_READ_FAILED = 'read_failed'
 
-/** 证据台账环形上限 500（evidence-store MAX_RECORDS）；必须传足量而非默认 50。 */
-const EVIDENCE_LIMIT = 500
+/** 外部采用证据引用无法被 parseEvidenceRef 反解时的固定告警（不带原值）。 */
+const WARN_REF_UNREPRESENTABLE =
+  '[fde-evidence] 外部采用证据的引用无法被解析器反解（id 含引用语法不支持的字符），已跳过'
 
 /**
  * 单条证据引用的可用性。结构校验由调用方先行负责（本函数不承担格式校验），
@@ -48,8 +49,8 @@ export function resolveEvidenceRef(ref: string): EvidenceResolution {
     if (parsed.kind === 'eval') {
       return getRun(parsed.evalId) === undefined ? { status: 'missing' } : { status: 'available' }
     }
-    // evidence: 默认 limit=50 会把旧证据误报为缺失（台账环形上限 500）。
-    const hit = listEvidence(parsed.taskId, undefined, EVIDENCE_LIMIT).some(
+    // evidence: 默认 limit=50 会把旧证据误报为缺失（传台账环形上限 MAX_RECORDS）。
+    const hit = listEvidence(parsed.taskId, undefined, MAX_RECORDS).some(
       (record) => record.evidenceId === parsed.evidenceId,
     )
     return hit ? { status: 'available' } : { status: 'missing' }
@@ -61,13 +62,23 @@ export function resolveEvidenceRef(ref: string): EvidenceResolution {
 /**
  * 任务下已归档的外部组织持续采用证据（L5 前置）：只收 kind='artifact' 且
  * artifactType='external-adoption' 的记录，输出可回填自评的 evidence 引用。
+ * 只输出能被 parseEvidenceRef 反解的引用（id 含 ':' 等无法表达时跳过并告警，
+ * 告警不带原值）——输出若解析不回，回填后只会得到一条 unparsable 证据。
  * 台账不可读时返回 []（不抛，不把读取失败伪造成证据存在）。
  */
 export function externalAdoptionRefs(taskId: string): string[] {
   try {
-    return listEvidence(taskId, 'artifact', EVIDENCE_LIMIT)
-      .filter((record) => record.artifactType === 'external-adoption')
-      .map((record) => `evidence:${taskId}:${record.evidenceId}`)
+    const refs: string[] = []
+    for (const record of listEvidence(taskId, 'artifact', MAX_RECORDS)) {
+      if (record.artifactType !== 'external-adoption') continue
+      const ref = `evidence:${taskId}:${record.evidenceId}`
+      if (!parseEvidenceRef(ref)) {
+        console.warn(WARN_REF_UNREPRESENTABLE)
+        continue
+      }
+      refs.push(ref)
+    }
+    return refs
   } catch {
     return []
   }

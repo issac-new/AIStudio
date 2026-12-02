@@ -28,33 +28,52 @@ export interface FdeAssessmentRecord {
 
 export interface AppendFdeAssessmentResult {
   ok: boolean
-  /** true=assessmentId 命中重放，返回的是既有记录（未追加）。 */
+  /** true=assessmentId 命中重放，未追加（原记录经 listFdeAssessments 读取）。 */
   replayed: boolean
   problems: string[]
 }
 
 const FDE_KIND = 'fde_self_assessment'
 
-/** 判别读（fde-maturity 的 kind 判别同口径）：只看 kind，不猜其余字段。 */
-const isFdeAssessment = (row: unknown): row is FdeAssessmentRecord =>
-  typeof row === 'object' && row !== null && (row as { kind?: unknown }).kind === FDE_KIND
+/** 判别读：schema 完整才认（kind + 非空 assessmentId + itemEvidence 数组 + 字段类型）。
+ *  只看 kind 会把 {"kind":"fde_self_assessment"} 当合法记录返回，并让仅有 id 的
+ *  半行阻断后续完整记录（判重放），故重放扫描与 list 共用本判别。 */
+const isFdeAssessment = (row: unknown): row is FdeAssessmentRecord => {
+  if (typeof row !== 'object' || row === null) return false
+  const r = row as Record<string, unknown>
+  if (r.kind !== FDE_KIND) return false
+  if (typeof r.assessmentId !== 'string' || !r.assessmentId.trim()) return false
+  if (!Array.isArray(r.itemEvidence)) return false
+  if (r.claimedLevel !== null && typeof r.claimedLevel !== 'number') return false
+  return typeof r.rationale === 'string'
+}
 
-/** 追加自评记录（human-entry 唯一写面由端点保证）；同 assessmentId 重放返回原记录。 */
+/** 读账并告警坏行（固定文案，不带路径——账本目录可能含服务器路径）。 */
+function readAssessmentLedger(): { rows: FdeAssessmentRecord[]; skipped: number } {
+  const result = readJsonl<FdeAssessmentRecord>(judgmentFilePath())
+  if (result.skipped > 0) {
+    console.warn('[fde-maturity-store] 自评账存在无法解析的行，已跳过')
+  }
+  return result
+}
+
+/** 追加自评记录（human-entry 唯一写面由端点保证）；同 assessmentId 重放不追加。 */
 export function appendFdeAssessment(record: FdeAssessmentRecord): AppendFdeAssessmentResult {
   const problems: string[] = []
   const candidate = (record ?? {}) as Partial<FdeAssessmentRecord>
-  if (typeof candidate.assessmentId !== 'string' || !candidate.assessmentId.trim()) {
-    problems.push('assessmentId 必填')
-  }
+  const assessmentId =
+    typeof candidate.assessmentId === 'string' ? candidate.assessmentId.trim() : ''
+  if (!assessmentId) problems.push('assessmentId 必填')
   if (candidate.kind !== FDE_KIND) problems.push(`kind 必须是 ${FDE_KIND}`)
   if (!Array.isArray(candidate.itemEvidence)) problems.push('itemEvidence 必须是数组')
   if (problems.length) return { ok: false, replayed: false, problems }
 
-  const existing = readJsonl<FdeAssessmentRecord>(judgmentFilePath()).rows
-  if (existing.some((row) => isFdeAssessment(row) && row.assessmentId === candidate.assessmentId)) {
+  const existing = readAssessmentLedger().rows
+  if (existing.some((row) => isFdeAssessment(row) && row.assessmentId.trim() === assessmentId)) {
     return { ok: true, replayed: true, problems: [] }
   }
-  appendJsonl(judgmentFilePath(), record)
+  // 幂等键统一 trim 后落盘：" id " 与 "id" 是同一键。
+  appendJsonl(judgmentFilePath(), { ...record, assessmentId })
   return { ok: true, replayed: false, problems: [] }
 }
 
@@ -63,7 +82,7 @@ export function appendFdeAssessment(record: FdeAssessmentRecord): AppendFdeAsses
  * 窗口内仍保持文件序；非有限数（缺省/NaN/Infinity）返回全部。
  */
 export function listFdeAssessments(limit?: number): FdeAssessmentRecord[] {
-  const rows = readJsonl<FdeAssessmentRecord>(judgmentFilePath()).rows.filter(isFdeAssessment)
+  const rows = readAssessmentLedger().rows.filter(isFdeAssessment)
   if (typeof limit !== 'number' || !Number.isFinite(limit)) return rows
   const n = Math.max(0, Math.floor(limit))
   return n === 0 ? [] : rows.slice(-n)

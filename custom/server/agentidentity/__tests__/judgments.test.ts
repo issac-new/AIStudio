@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { _useJudgmentStoreForTests, appendContributionReview, appendJudgment, listContributionReviews, listJudgments } from '../judgments'
+import { _useJudgmentStoreForTests, appendContributionReview, appendJudgment, judgmentFilePath, listContributionReviews, listJudgments } from '../judgments'
+import { appendJsonl } from '../../lib/fs-store'
 import type { Person } from '../people'
 
 const people: Person[] = [{ id: 'p-1', name: 'alice', emails: [], active: true, source: 'manual', createdAt: 1 }]
@@ -118,6 +119,26 @@ describe('contribution_review 判别联合（批三 T5）', () => {
       expect(r.problems?.join(), label).toContain(keyword)
     }
     expect(listContributionReviews('oc-r1')).toEqual([]) // 全拒收：零落账
+  })
+
+  it('未知 kind（FDE 自评行）不进人署名读面，既有记录可见性不变', () => {
+    const legacy = appendJudgment(
+      { unitId: 'aid-9', kind: 'acceptance', subjectRef: 'card-9', rationale: '未知 kind 隔离：既有旧形态记录必须原样可见', evidenceRefs: ['ev-9'] },
+      'p-1',
+      people,
+    )
+    expect(legacy.ok).toBe(true)
+    if (!legacy.ok) return
+    const review = appendContributionReview(reviewInput(), reviewContract, activeIds)
+    expect(review.ok).toBe(true)
+    appendJsonl(judgmentFilePath(), {
+      kind: 'fde_self_assessment',
+      assessmentId: 'fde-x',
+      itemEvidence: [],
+    })
+    const all = listJudgments()
+    expect(all.map((r) => r.kind)).toEqual(['acceptance', 'contribution_review'])
+    expect(listJudgments('aid-9')).toEqual([legacy.record])
   })
 
   it('幂等 reviewId：重复追加返回已有记录不新增行（重放值不同也不覆盖）', () => {

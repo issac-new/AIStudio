@@ -647,4 +647,5 @@
 {"at":"2026-12-02T07:56:57Z","spec":"docs/superpowers/specs/2026-12-02-runtime-evidence-loop.md","receipt":"e9fda10dee3cf3b75fb245162555a4a9aacef6cc","commit":"1f3b4fee5"}
 {"at":"2026-12-02T08:37:12Z","spec":"docs/superpowers/specs/2026-12-02-fde-service-links-impl.md","receipt":"5197f9b16c843f70cec049cf56ff451a94cbf410","commit":"d9d38a376"}
 {"at":"2026-12-02T08:42:33Z","spec":"docs/superpowers/specs/2026-12-02-fde-maturity-assessment-impl.md","receipt":"3cace30bad2a39a5a41d4c37e5acae180e0140e0","commit":"cc432b1d6"}
+{"at":"2026-12-02T09:14:03Z","spec":"docs/superpowers/specs/2026-12-02-fde-maturity-assessment-impl.md","receipt":"359e049ab317a9da2cf6b9f87a80c3e437648684","commit":"acb6e6a59"}
 {"at":"2026-12-02T10:03:03Z","spec":"docs/superpowers/specs/2026-11-30-aistudio-whitepaper.md","receipt":"837d6d4a358927d4675eb400c46f0b630fdfd40a","commit":"4191376c0"}

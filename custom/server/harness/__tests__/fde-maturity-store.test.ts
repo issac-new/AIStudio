@@ -2,7 +2,7 @@
 // 与六 kind 人署名判断共用 judgments.jsonl，不新建物理账本；测试经
 // _useJudgmentStoreForTests 隔离到临时目录，结束复位 null（不写真实 HOME）。
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { appendFileSync, mkdtempSync, rmSync } from 'node:fs'
+import { appendFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { _useJudgmentStoreForTests, judgmentFilePath } from '../../agentidentity/judgments'
@@ -99,6 +99,60 @@ describe('appendFdeAssessment / listFdeAssessments', () => {
       appendFdeAssessment(recordOf({ assessmentId: id }))
     }
     expect(listFdeAssessments(2).map((r) => r.assessmentId)).toEqual(['fde-a-2', 'fde-a-3'])
+  })
+
+  it('判别要求 schema 完整：kind-only 行与 kind+id-only 行不返回', () => {
+    appendJsonl(judgmentFilePath(), { kind: 'fde_self_assessment' })
+    appendJsonl(judgmentFilePath(), { kind: 'fde_self_assessment', assessmentId: 'fde-a-1' })
+    expect(listFdeAssessments()).toEqual([])
+  })
+
+  it('kind+id-only 行不阻断合法追加（同 assessmentId 仍照常落盘）', () => {
+    appendJsonl(judgmentFilePath(), { kind: 'fde_self_assessment', assessmentId: 'fde-a-1' })
+    expect(appendFdeAssessment(recordOf({ assessmentId: 'fde-a-1' }))).toEqual({
+      ok: true,
+      replayed: false,
+      problems: [],
+    })
+    expect(listFdeAssessments().map((r) => r.assessmentId)).toEqual(['fde-a-1'])
+  })
+
+  it('assessmentId 写入与比较前 trim：" id " 与 "id" 是同一幂等键', () => {
+    expect(appendFdeAssessment(recordOf({ assessmentId: ' fde-a-1 ' }))).toEqual({
+      ok: true,
+      replayed: false,
+      problems: [],
+    })
+    expect(appendFdeAssessment(recordOf({ assessmentId: 'fde-a-1' }))).toEqual({
+      ok: true,
+      replayed: true,
+      problems: [],
+    })
+    const rows = listFdeAssessments()
+    expect(rows).toHaveLength(1)
+    expect(rows[0].assessmentId).toBe('fde-a-1')
+  })
+
+  it('物理落点：appendFdeAssessment 写入 judgmentFilePath()', () => {
+    appendFdeAssessment(recordOf({ assessmentId: 'fde-on-disk' }))
+    const rows = readFileSync(judgmentFilePath(), 'utf8')
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line))
+    expect(rows).toEqual([recordOf({ assessmentId: 'fde-on-disk' })])
+  })
+
+  it('limit 边界：0 与负数回空，Infinity 回全部', () => {
+    for (const id of ['fde-a-1', 'fde-a-2', 'fde-a-3']) {
+      appendFdeAssessment(recordOf({ assessmentId: id }))
+    }
+    expect(listFdeAssessments(0)).toEqual([])
+    expect(listFdeAssessments(-1)).toEqual([])
+    expect(listFdeAssessments(Number.POSITIVE_INFINITY).map((r) => r.assessmentId)).toEqual([
+      'fde-a-1',
+      'fde-a-2',
+      'fde-a-3',
+    ])
   })
 
   it('最低防御：assessmentId 为空 / kind 不符 / itemEvidence 非数组不写入', () => {
