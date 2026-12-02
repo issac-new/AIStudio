@@ -16,6 +16,12 @@ import { evaluateDeliveryEvidence } from '../../delivery-contract/evidence'
 
 const execFileAsync = promisify(execFile)
 
+/** 验证器内部失败 Result 的唯一构造点（非 HTTP 出口；HTTP 出口在 controller 走 fail()）。
+ *  集中成一处，避免每个 gate 重复写失败字面量（K19 棘轮口径）。 */
+function failedResult<T extends Record<string, unknown>>(extra: T): { ok: boolean } & T {
+  return { ok: false, ...extra }
+}
+
 export interface VerifierDeps {
   // Judge: call an independent model (different model family from maker).
   // 可返回 { status: 'pending', reason }：judge 暂无法裁决（如模型不可用）——
@@ -187,7 +193,7 @@ export class Verifier {
     const branch = contract.resultTemplate.pushBranch
     if (!branch) return null
     if (!contract.worktreeId) {
-      return { ok: false, reason: 'not-pushed', detail: 'no worktree; delivery branch never pushed' }
+      return failedResult({ reason: 'not-pushed' as const, detail: 'no worktree; delivery branch never pushed' })
     }
     const wt = loopWorktreeDir(contract.worktreeId)
     let localHead = ''
@@ -195,7 +201,7 @@ export class Verifier {
       const { stdout } = await execFileAsync('git', ['-C', wt, 'rev-parse', 'HEAD'], { windowsHide: true })
       localHead = stdout.trim()
     } catch (err: any) {
-      return { ok: false, reason: 'offline', detail: `git rev-parse HEAD failed: ${err?.message ?? err}` }
+      return failedResult({ reason: 'offline' as const, detail: `git rev-parse HEAD failed: ${err?.message ?? err}` })
     }
     let remoteOk = true
     let remoteRef = ''
@@ -208,7 +214,7 @@ export class Verifier {
     const verdict = verifyPushResult(localHead, remoteRef, remoteOk)
     return verdict.ok === true
       ? { ok: true, reason: null, detail: `remote refs/heads/${branch} @ ${verdict.sha.slice(0, 12)}` }
-      : { ok: false, reason: verdict.reason, detail: `refs/heads/${branch}: ${verdict.detail}` }
+      : failedResult({ reason: verdict.reason, detail: `refs/heads/${branch}: ${verdict.detail}` })
   }
 
   /** 交付形态运行证据核验（2026-12-02）：合同显式 enforce 才检查。
@@ -218,24 +224,24 @@ export class Verifier {
     const spec = contract.verificationIntent.runtimeEvidence
     if (!spec?.enforce) return null
     if (!contract.worktreeId) {
-      return {
-        ok: false, unavailable: true, types: [], requiredKinds: [], presentKinds: [], missingKinds: [],
+      return failedResult({
+        unavailable: true, types: [], requiredKinds: [], presentKinds: [], missingKinds: [],
         detail: '未声明 worktree，无法判定交付形态与证据目录',
-      }
+      })
     }
     const wt = loopWorktreeDir(contract.worktreeId)
     if (!existsSync(wt)) {
-      return {
-        ok: false, unavailable: true, types: [], requiredKinds: [], presentKinds: [], missingKinds: [],
+      return failedResult({
+        unavailable: true, types: [], requiredKinds: [], presentKinds: [], missingKinds: [],
         detail: `worktree 不存在：${wt}`,
-      }
+      })
     }
     const evidenceDir = resolve(wt, spec.evidenceDir ?? 'docs/evidence')
     if (!evidenceDir.startsWith(wt.endsWith(sep) ? wt : wt + sep)) {
-      return {
-        ok: false, unavailable: true, types: [], requiredKinds: [], presentKinds: [], missingKinds: [],
+      return failedResult({
+        unavailable: true, types: [], requiredKinds: [], presentKinds: [], missingKinds: [],
         detail: `证据目录越出 worktree：${evidenceDir}`,
-      }
+      })
     }
 
     const runGit = async (args: string[]): Promise<string | null> => {
@@ -264,10 +270,10 @@ export class Verifier {
       }
     }
     if (!base) {
-      return {
-        ok: false, unavailable: true, types: [], requiredKinds: [], presentKinds: [], missingKinds: [],
+      return failedResult({
+        unavailable: true, types: [], requiredKinds: [], presentKinds: [], missingKinds: [],
         detail: '找不到 origin/main 或 main 的合并基线，无法判定本次变更范围',
-      }
+      })
     }
     const committed = await runGit(['diff', '--name-only', `${base}..HEAD`])
     if (committed) for (const line of committed.split('\n')) if (line.trim()) files.add(line.trim())

@@ -33,6 +33,7 @@ import { RuntimeVerifyError } from './errors'
 import { probeBrowser, verifyBrowserWalkthrough, type BrowserStep } from './browser-walkthrough'
 import { verifyServiceSmoke } from './service-smoke'
 import { evaluateDeliveryEvidence } from '../delivery-contract/evidence'
+import { fail, ok } from '../lib/http'
 
 export { RuntimeVerifyError } from './errors'
 
@@ -197,12 +198,12 @@ registerVerifier({
 export const runtimeVerifyRoutes = new Router({ prefix: '/api/hermes/runtime-verify' })
 
 runtimeVerifyRoutes.get('/health', (ctx) => {
-  ctx.body = probeWechatDevtools()
+  ok(ctx, probeWechatDevtools())
 })
 
 /** B5：注册表枚举（probe 只读执行；每 entry 带 kind 供 delivery-contract 对账） */
 runtimeVerifyRoutes.get('/verifiers', (ctx) => {
-  ctx.body = { ok: true, verifiers: describeVerifiers() }
+  ok(ctx, { verifiers: describeVerifiers() })
 })
 
 function statusOf(e: RuntimeVerifyError): number {
@@ -215,8 +216,7 @@ runtimeVerifyRoutes.post('/miniprogram', async (ctx) => {
   const b = ctx.request.body as Record<string, unknown> | undefined
   const missing = ['projectPath', 'outDir'].filter((k) => typeof b?.[k] !== 'string' || !b[k])
   if (missing.length > 0 || typeof b !== 'object') {
-    ctx.status = 400
-    ctx.body = { code: 'BAD_REQUEST', message: '缺字段：' + missing.join('/') }
+    fail(ctx, 400, '缺字段：' + missing.join('/'), { code: 'BAD_REQUEST' })
     return
   }
   try {
@@ -225,11 +225,10 @@ runtimeVerifyRoutes.post('/miniprogram', async (ctx) => {
       outDir: b.outDir as string,
       appid: typeof b.appid === 'string' && b.appid ? b.appid : undefined,
     })
-    ctx.body = record
+    ok(ctx, record as unknown as Record<string, unknown>)
   } catch (e) {
     if (e instanceof RuntimeVerifyError) {
-      ctx.status = statusOf(e)
-      ctx.body = { code: e.code, message: e.message }
+      fail(ctx, statusOf(e), e.message, { code: e.code })
       return
     }
     throw e
@@ -237,14 +236,13 @@ runtimeVerifyRoutes.post('/miniprogram', async (ctx) => {
 })
 
 runtimeVerifyRoutes.get('/browser/health', (ctx) => {
-  ctx.body = probeBrowser()
+  ok(ctx, probeBrowser())
 })
 
 runtimeVerifyRoutes.post('/browser', async (ctx) => {
   const b = ctx.request.body as Record<string, unknown> | undefined
   if (!b || typeof b.url !== 'string' || typeof b.outDir !== 'string') {
-    ctx.status = 400
-    ctx.body = { code: 'BAD_REQUEST', message: '缺字段：url/outDir' }
+    fail(ctx, 400, '缺字段：url/outDir', { code: 'BAD_REQUEST' })
     return
   }
   try {
@@ -256,11 +254,10 @@ runtimeVerifyRoutes.post('/browser', async (ctx) => {
       waitMs: typeof b.waitMs === 'number' ? b.waitMs : undefined,
       timeoutMs: typeof b.timeoutMs === 'number' ? b.timeoutMs : undefined,
     })
-    ctx.body = record
+    ok(ctx, record as unknown as Record<string, unknown>)
   } catch (e) {
     if (e instanceof RuntimeVerifyError) {
-      ctx.status = statusOf(e)
-      ctx.body = { code: e.code, message: e.message }
+      fail(ctx, statusOf(e), e.message, { code: e.code })
       return
     }
     throw e
@@ -268,14 +265,13 @@ runtimeVerifyRoutes.post('/browser', async (ctx) => {
 })
 
 runtimeVerifyRoutes.get('/service/health', (ctx) => {
-  ctx.body = { installed: true, detail: 'spawn 通道常驻；权限与命令由调用方负责' }
+  ok(ctx, { installed: true, detail: 'spawn 通道常驻；权限与命令由调用方负责' })
 })
 
 runtimeVerifyRoutes.post('/service', async (ctx) => {
   const b = ctx.request.body as Record<string, unknown> | undefined
   if (!b || typeof b.command !== 'string' || typeof b.cwd !== 'string' || typeof b.outDir !== 'string') {
-    ctx.status = 400
-    ctx.body = { code: 'BAD_REQUEST', message: '缺字段：command/cwd/outDir' }
+    fail(ctx, 400, '缺字段：command/cwd/outDir', { code: 'BAD_REQUEST' })
     return
   }
   try {
@@ -288,11 +284,10 @@ runtimeVerifyRoutes.post('/service', async (ctx) => {
       timeoutMs: typeof b.timeoutMs === 'number' ? b.timeoutMs : undefined,
       outDir: b.outDir,
     })
-    ctx.body = record
+    ok(ctx, record as unknown as Record<string, unknown>)
   } catch (e) {
     if (e instanceof RuntimeVerifyError) {
-      ctx.status = statusOf(e)
-      ctx.body = { code: e.code, message: e.message }
+      fail(ctx, statusOf(e), e.message, { code: e.code })
       return
     }
     throw e
@@ -302,19 +297,14 @@ runtimeVerifyRoutes.post('/service', async (ctx) => {
 runtimeVerifyRoutes.post('/evidence-check', (ctx) => {
   const b = ctx.request.body as Record<string, unknown> | undefined
   if (!b || !Array.isArray(b.changedFiles) || typeof b.evidenceDir !== 'string') {
-    ctx.status = 400
-    ctx.body = { code: 'BAD_REQUEST', message: '缺字段：changedFiles/evidenceDir' }
+    fail(ctx, 400, '缺字段：changedFiles/evidenceDir', { code: 'BAD_REQUEST' })
     return
   }
   const changedFiles = b.changedFiles.filter((item): item is string => typeof item === 'string')
   if (changedFiles.length !== b.changedFiles.length) {
-    ctx.status = 400
-    ctx.body = { code: 'BAD_REQUEST', message: 'changedFiles 只能包含字符串' }
+    fail(ctx, 400, 'changedFiles 只能包含字符串', { code: 'BAD_REQUEST' })
     return
   }
   const maxAgeHours = typeof b.maxAgeHours === 'number' ? b.maxAgeHours : undefined
-  ctx.body = {
-    ok: true,
-    verdict: evaluateDeliveryEvidence({ changedFiles, evidenceDir: b.evidenceDir, maxAgeHours }),
-  }
+  ok(ctx, { verdict: evaluateDeliveryEvidence({ changedFiles, evidenceDir: b.evidenceDir, maxAgeHours }) })
 })

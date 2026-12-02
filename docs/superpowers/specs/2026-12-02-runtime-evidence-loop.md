@@ -193,6 +193,7 @@ npm run typecheck:harness
 - `npm run typecheck:harness` 通过。
 - 三组变异探针全部变红并按字节还原（SHA-256 前后一致）：去掉 `launchOk` 的 expectText 条件、去掉证据过期判断、把缺证据动作从 repair 改成 escalate。
 - 证据核验 8 条用例覆盖：缺 kind、launchOk=false、过期、未知 kind、坏 JSON、目录缺席、多形态、无形态。
+- 合并前回归发现并修复三项自身引入的问题：L032 未入账（已补轮次行与 P089–P093）、新增路由绕过 `lib/http.ts`（新路由全部改走 `ok()`/`fail()`）、验证器失败 Result 分散写 `ok:false` 字面量（集中成 `failedResult` 单一构造点，K19 计数回到 1041 上限内）；文档索引已重生成。
 
 未做 / 未验证：
 
