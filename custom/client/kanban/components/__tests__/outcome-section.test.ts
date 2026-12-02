@@ -33,6 +33,40 @@ const routerPush = vi.hoisted(() => vi.fn())
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: routerPush }) }))
 const bpaMocks = vi.hoisted(() => ({ architecture: vi.fn(), kpiDraft: vi.fn() }))
 vi.mock('@/custom/bpa/api', () => ({ bpaApi: bpaMocks }))
+// 批二 T6：服务链接子面板用桩替身——本文件只守接线契约（props/key/错误隔离），
+// 子面板自身行为由 outcome-service-links.test.ts 守门。桩记录每次 setup 收到的
+// outcomeId/actor/key（key 取 vnode.key，验证 contract.outcomeId 作为重挂键）。
+const oslStub = vi.hoisted(() => ({
+  mounts: [] as Array<{ outcomeId: string; actor: string; key: unknown }>,
+  throwOnMount: false,
+}))
+vi.mock('@/custom/kanban/components/OutcomeServiceLinksSection.vue', async () => {
+  const { h, onMounted, getCurrentInstance } = await import('vue')
+  return {
+    default: {
+      name: 'OutcomeServiceLinksSection',
+      props: {
+        outcomeId: { type: String, required: true },
+        actor: { type: String, required: true },
+      },
+      setup(props: { outcomeId: string; actor: string }) {
+        oslStub.mounts.push({
+          outcomeId: props.outcomeId,
+          actor: props.actor,
+          key: getCurrentInstance()?.vnode.key,
+        })
+        onMounted(() => {
+          if (oslStub.throwOnMount) throw new Error('服务链接面板崩溃（模拟）')
+        })
+        return () => h('div', {
+          'data-testid': 'outcome-service-links',
+          'data-outcome-id': props.outcomeId,
+          'data-actor': props.actor,
+        }, `跨团队服务链接 ${props.outcomeId}`)
+      },
+    },
+  }
+})
 
 import OutcomeSection from '../OutcomeSection.vue'
 import { OutcomeApiError, OutcomeWorkbenchDisabledError, type OutcomeContract } from '../../api/outcome'
@@ -80,6 +114,8 @@ async function mountSection(taskId = 'root-1', isRootTask = true) {
 beforeEach(() => {
   vi.clearAllMocks()
   auth.actor.value = 'alice'
+  oslStub.mounts = []
+  oslStub.throwOnMount = false
   apiMocks.fetchOutcomeByRoot.mockResolvedValue(null)
   apiMocks.fetchOutcomeDetail.mockResolvedValue({ contract: makeContract() })
   apiMocks.fetchOutcomeComparison.mockResolvedValue(null)
@@ -883,5 +919,85 @@ describe('OutcomeSection — 建模表单（批四 T1）', () => {
     expect((w.find('[data-testid="outcome-create-measure-sourceref"]').element as HTMLInputElement).value)
       .toBe('bpa://L3-01-01-01/kpis/%E7%A7%AF%E5%8E%8B%E9%87%8F?version=200')
     expect(w.find('[data-testid="outcome-kpi-error"]').exists()).toBe(false)
+  })
+})
+
+// ---- 批二 T6：接入跨团队服务链接面板 ----
+describe('OutcomeSection — 接入跨团队服务链接（批二 T6）', () => {
+  it('有合同：服务链接区渲染在准入区之后、度量表之前，收到 outcomeId/actor/重挂键', async () => {
+    const withRef = makeContract({
+      processRef: { processId: 'L3-01-01-01', definitionVersion: '200' },
+    })
+    apiMocks.fetchOutcomeByRoot.mockResolvedValue(withRef)
+    apiMocks.fetchOutcomeDetail.mockResolvedValue({
+      contract: withRef,
+      admission: {
+        available: true, nodeId: 'L3-01-01-01', signatureState: 'valid',
+        current: null, latestSignature: null, problems: [],
+      },
+    })
+    const w = await mountSection()
+    const osl = w.find('[data-testid="outcome-service-links"]')
+    expect(osl.exists()).toBe(true)
+    expect(osl.attributes('data-outcome-id')).toBe('oc-test1')
+    expect(osl.attributes('data-actor')).toBe('alice')
+    // 位置：准入区 → 服务链接区 → 度量表
+    const ids = Array.from(w.find('[data-testid="outcome-section"]').element.querySelectorAll('[data-testid]'))
+      .map((el) => el.getAttribute('data-testid'))
+    expect(ids.indexOf('outcome-admission')).toBeLessThan(ids.indexOf('outcome-service-links'))
+    expect(ids.indexOf('outcome-service-links')).toBeLessThan(ids.indexOf('outcome-measures'))
+    // 接线契约：子面板收到合同 outcomeId、当前登录人与重挂键
+    expect(oslStub.mounts).toEqual([{ outcomeId: 'oc-test1', actor: 'alice', key: 'oc-test1' }])
+  })
+
+  it('无合同（根卡/非根卡）、门关、加载失败：均不渲染服务链接区', async () => {
+    apiMocks.fetchOutcomeByRoot.mockResolvedValue(null)
+    const root = await mountSection('root-1', true)
+    expect(root.find('[data-testid="outcome-service-links"]').exists()).toBe(false)
+    const child = await mountSection('child-1', false)
+    expect(child.find('[data-testid="outcome-service-links"]').exists()).toBe(false)
+    // 门关：整段不渲染
+    apiMocks.fetchOutcomeByRoot.mockRejectedValue(new OutcomeWorkbenchDisabledError())
+    const off = await mountSection()
+    expect(off.find('[data-testid="outcome-section"]').exists()).toBe(false)
+    expect(off.find('[data-testid="outcome-service-links"]').exists()).toBe(false)
+    // 加载失败态：本段显示不可用，合同态不成立
+    apiMocks.fetchOutcomeByRoot.mockRejectedValue(new Error('网关超时（504）'))
+    const fail = await mountSection()
+    expect(fail.find('[data-testid="outcome-section"]').exists()).toBe(true)
+    expect(fail.find('[data-testid="outcome-service-links"]').exists()).toBe(false)
+    expect(oslStub.mounts).toHaveLength(0)
+  })
+
+  it('子面板抛错不波及度量区（错误隔离）', async () => {
+    // 初始无合同（根卡）→ 换任务后才挂子面板，使抛错发生在更新期，
+    // 由 app 级 errorHandler 兜住；度量表必须照常渲染。
+    apiMocks.fetchOutcomeByRoot.mockResolvedValueOnce(null).mockResolvedValue(makeContract())
+    const captured: unknown[] = []
+    const w = mount(OutcomeSection, {
+      props: { taskId: 'root-1', isRootTask: true },
+      global: { config: { errorHandler: (err: unknown) => { captured.push(err) } } },
+    })
+    await flushPromises()
+    expect(w.find('[data-testid="outcome-service-links"]').exists()).toBe(false)
+    oslStub.throwOnMount = true
+    await w.setProps({ taskId: 'root-2' })
+    await flushPromises()
+    expect(captured.some((e) => e instanceof Error && e.message.includes('服务链接面板崩溃'))).toBe(true)
+    expect(w.find('[data-testid="outcome-measures"]').exists()).toBe(true)
+    expect(w.find('[data-testid="outcome-measure-m1"]').exists()).toBe(true)
+  })
+
+  it('切换根任务换合同：key=outcomeId 变化触发子面板重挂', async () => {
+    apiMocks.fetchOutcomeByRoot
+      .mockResolvedValueOnce(makeContract({ outcomeId: 'oc-1' }))
+      .mockResolvedValue(makeContract({ outcomeId: 'oc-2' }))
+    const w = mount(OutcomeSection, { props: { taskId: 'root-1', isRootTask: true } })
+    await flushPromises()
+    expect(oslStub.mounts.map((m) => m.key)).toEqual(['oc-1'])
+    await w.setProps({ taskId: 'root-2' })
+    await flushPromises()
+    expect(oslStub.mounts.map((m) => m.key)).toEqual(['oc-1', 'oc-2'])
+    expect(w.find('[data-testid="outcome-service-links"]').attributes('data-outcome-id')).toBe('oc-2')
   })
 })
