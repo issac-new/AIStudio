@@ -17,9 +17,9 @@
 # =====================================================================
 
 meta:
-  version: "1.1"
+  version: "1.2"
   created: "2026-10-16"
-  updated: "2026-11-14"
+  updated: "2026-11-29"
   owner_profile: platform-ontology-curator
   source_task: t_dd27ac01
   change_rule: 只由 platform 域 profile 改；破坏性变更升大版本号并附迁移说明
@@ -273,3 +273,71 @@ progressive_delegation_20261114:    # 单父键收拢（沿用 org_governance_20
     data_source: 放行留痕即计数数据源（human-gate entry 的 note 字段），提议引 entry id 为证
     evidence_example: openexec delta 调研类卡已三次顺利交付（2026-10-18/10-28/11-13 三份报告链，报告 §六 B2 判定）；此类再上门卡即符合提议条件，落地卡 t_18bd0ab1 自身即该类 wave1 T1 卡
     relation_to_existing: 与 delegation_pacing（M-78 放权三条件）同层配套——三轴定层，三条件定放权节奏，本判例定「何时提议降层」；与 audit_automation_bias 互为表里——升档后仍受 T1 抽样审计兜底
+
+# =====================================================================
+# 增补节 2026-11-29：理由冲突消解（只增不改；整节可独立回退）
+# =====================================================================
+# 来源: openexec-delta-20261129 必吸收 M4′（提案卡 t_24608696，吸收总账 L027）
+#   报告: ~/.hermes/shared/research/openexec-delta-20261129/REPORT.md §4.3 与 §8 M4′
+#   机制源文: ForeactLabs/OpenExecutive（原 SenteLabsAI）
+#     orchestrator/levels.py:101（BALANCED_WAITS frozenset）
+#     orchestrator/levels.py:226-273 + :275-311（mark_round / in_script_call /
+#     end_round + mail_reason）orchestrator/levels.py:343-358（stronger()）
+#     提交 7c504ec1（#982）
+#   决策正本: AIStudio 仓 docs/superpowers/specs/2026-11-29-arl-s3-deepinfer-landing.md
+#     「提案」节（规格在 feat/wih-api-extract-deepinfer-landing 分支，合并主干后生效）
+# 落地纪律: 本节只追加，既有键零改动（diff 仅新增 + 顶层 meta.version/updated 两行）；
+#   不改编排脚本、不改任何 SOUL 正文。生效路径 = 消费方（orchestrator/域网关/审计
+#   cron）读文件；dispatcher 是否机械执行取宽规则另行裁决，不在本节。
+# 回滚: 改前备份在本卡 workspace backup-decision-tiers-20261129/（按原路径建子目录）；
+#   回滚 = 删本节 + 还原顶层 meta.version/updated 两行，或直接用备份覆盖两份正本。
+# =====================================================================
+
+reason_strength_20261129:           # 单父键收拢（沿用 org_governance_20261105 模式），防顶层键碰撞；整节可独立回退
+  meta:
+    landing_task: t_24608696
+    source_report: ~/.hermes/shared/research/openexec-delta-20261129/REPORT.md
+    upstream_anchor: "OpenExecutive@main(85e2fd78) orchestrator/levels.py:101 + :226-273/:275-311 + :343-358, commit 7c504ec1 (#982)"
+    version: 1
+    created: "2026-11-29"
+    owner_profile: platform-ontology-curator
+    change_rule: 同顶层 meta.change_rule——只由 platform 域 profile 改；破坏性变更升大版本号并附迁移说明
+    rule: 只增不改；整节可独立回退
+    migration: 纯新增节、零既有键改动，无下游迁移需求——不触发 change_rule 的破坏性升版条款；顶层 meta.version 1.1→1.2（加法节升小版本）、updated 刷 2026-11-29，先例 36df007ea（1105+1114 两节入仓时 1.0→1.1）
+    out_of_scope: 是否把「需要人答复」扩进白名单、是否让 dispatcher 机械执行取宽规则——产品行为变更，另行裁决（提案卡范围声明）
+
+  balanced_wait_reasons:             # 规则一落点：中间信任档只对显式白名单里的理由等待
+    principle: 中间档（T2 类比上游 Balanced）只为白名单内理由等待；白名单外理由在中间档放行、严格档（T3 类比 Careful）等待
+    items:                           # 显式清单——上游 BALANCED_WAITS frozenset @ levels.py:101 的集群侧转译，上游原文见报告 §4.3 条 1
+      - 给指令的词（材料中混入的指令性文本）
+      - 查不了的外部文本或邮件（无法核验的外部材料）
+      - 联系人或未证实者的邮件回复（回信方身份未证实）
+      - 别人写进的共享聊天（他人写入的共享渠道内容）
+      - 新人（新出现的人）
+      - 对外分享（内容出域动作）
+      - 无人值守工作（无人值守状态下执行的工作）
+    out_of_list_behavior: 清单外理由——中间档放行、严格档等待
+    scope_note: 上游清单是产品语境枚举，本集群按域映射各自的阻塞理由，不在本文件发明新理由；清单变更走提案制（change_rule）
+
+  reason_strength_ordering:          # 规则二落点：多个理由命中同一卡/步骤，取等待面更宽的
+    principle: 多理由并存时按等待面取宽——宽理由不被窄理由稀释，窄理由解除不等于宽理由解除
+    rank:                            # 等待面宽→窄（上游 stronger() 的 rank 2>1>0，levels.py:343-358）
+      2: 处处等待（任何档都等待）——陌生人 STRANGER、非属主 NOT_OWNER、只读 READ_ONLY
+      1: 白名单理由（balanced_wait_reasons.items 清单内）
+      0: 其余理由
+    corollary: 带白名单理由（rank 1）的卡不会因同时带 rank 0 理由而在中间档放行——rank 只能被更高者覆盖，不能被更低者稀释
+    kanban_mapping: 卡阻塞理由多因并存时，需要人答复的理由宽于等环境恢复的理由——卡保持阻塞直到人答复，即便环境已恢复或所等他卡已完成
+    open_question: 「需要人答复」是否正式列入白名单属另行裁决（见 meta.out_of_scope）；本映射只锚定取宽序，不改清单成员
+    tie_to_tiers: 与 thresholds.tie_break「拿不准→取高判」同向——冲突消解结果永不窄于任一单理由单独判定
+    example_ref: ops 板 t_b616015f（2026-11-26 blocked，needs_input，理由「等 email 底线卡实施完成+用户 SMTP 配置」）——等他卡完成（窄、等环境类）与用户 SMTP 配置（宽、需人答复）并存，用户未配置前不解除
+
+  round_order_tracking:              # 规则三落点：回合级「先问后读」次序跟踪
+    principle: 记录上一轮遗留的未检项、本轮步骤是否在其所依据材料被读之前提出；每个回合结束无条件收尾
+    fields:
+      unvetted_before_round: 进入本轮时仍遗留的未检项（上轮未核验完的阻塞理由/未读材料，滚存交接）
+      round_reading: 本轮步骤是否在其所依据材料被读之前提出——提出早于读取即「先问后读」，须标记
+      in_script_exemption: 系统自身在同一读取之后发起的调用不计「先问后读」（上游 _IN_SCRIPT contextvar 语义）
+    end_round: 每个回合结束时无条件收尾——失败、中止、崩溃的回合也收尾；未检项滚存进 unvetted_before_round 供下轮，不因回合失败而丢弃
+    kanban_mapping: kanban 侧对应 run/attempt 边界——crashed 的 run 也把未检项滚存（与 attempt 失败不丢断点资产的既有序同构）
+    upstream_note: 上游为邮件域专项（mail_reason，levels.py:275-311）；本节转译为通用「未检项」语义
+    implementation_note: 本节只定语义与字段，编排脚本零改动——机械落地是否做、怎么做，另行裁决（见 meta.out_of_scope）
