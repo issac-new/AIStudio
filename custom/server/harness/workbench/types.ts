@@ -422,6 +422,19 @@ export interface NoiseCalibration {
   computedAt: string
 }
 
+/**
+ * friction 提案的正本绑定（2026-12-02 会话摩擦演进轮）：运行时目标与 team/ 正本补丁的落位关系。
+ * 与 custom/server/friction/types.ts 的 CanonicalBinding 逐字对齐——工作台域不 import friction 域，
+ * 故在此定义结构相同的本地接口，形状一致性由守门测试
+ * custom/server/harness/workbench/__tests__/canonical-bindings.test.ts 锁定。
+ */
+export interface CanonicalBinding {
+  runtimePath: string
+  canonicalPath: string
+  patchRef: string
+  baseDigest: string | null
+}
+
 export interface Proposal {
   id: string
   title: string
@@ -483,6 +496,8 @@ export interface Proposal {
   composition: CompositionRecord | null
   promotion: PromotionRecord | null
   rollback: RollbackRecord | null
+  /** 摩擦链正本绑定（2026-12-02）：候选对应的 team/ 正本补丁落位信息；缺席=非摩擦提案。 */
+  canonicalBindings?: CanonicalBinding[]
   createdBy: string
   createdAt: string
   updatedAt: string

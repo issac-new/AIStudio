@@ -265,4 +265,33 @@ describe('四子路由 HTTP 投影', () => {
     }
     expect(body.meta.note).toContain('自检清单')
   })
+
+  // 会话摩擦分析挂载冒烟（2026-12-02 Task 7）：/friction 子路由随本前缀装配可达。
+  // 无认证主体时 401；AISTUDIO_LOCAL_OPERATOR 注入本地操作者后，studio 库缺席走
+  // 读模型降级（200 + available:false），证明挂载与读面都通。
+  it('GET /api/harness/friction/sessions：挂载可达 + 读模型降级 available:false', async () => {
+    const savedOperator = process.env.AISTUDIO_LOCAL_OPERATOR
+    const savedIncidentDb = process.env.HERMES_INCIDENT_DB
+    // 候选链首位的 db 存在但无 sessions 表 → sessions_table_missing 降级
+    // （指到不存在的文件会落回宿主家目录候选，读到真库，测试不再确定）
+    const emptyDb = join(dir, 'empty-incident.db')
+    new DatabaseSync(emptyDb).close()
+    process.env.HERMES_INCIDENT_DB = emptyDb
+    try {
+      delete process.env.AISTUDIO_LOCAL_OPERATOR
+      const denied = await get('/api/harness/friction/sessions?source=studio')
+      expect(denied.status).toBe(401)
+      expect(denied.body.code).toBe('authenticated_actor_required')
+
+      process.env.AISTUDIO_LOCAL_OPERATOR = 'smoke-tester'
+      const res = await get('/api/harness/friction/sessions?source=studio')
+      expect(res.status).toBe(200)
+      expect(res.body).toMatchObject({ ok: true, available: false })
+    } finally {
+      if (savedOperator === undefined) delete process.env.AISTUDIO_LOCAL_OPERATOR
+      else process.env.AISTUDIO_LOCAL_OPERATOR = savedOperator
+      if (savedIncidentDb === undefined) delete process.env.HERMES_INCIDENT_DB
+      else process.env.HERMES_INCIDENT_DB = savedIncidentDb
+    }
+  })
 })

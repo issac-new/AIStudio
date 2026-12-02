@@ -10,6 +10,13 @@ vi.mock('vue-i18n', () => ({
   createI18n: () => ({ global: { t: (k: string) => k, locale: 'zh' } }),
 }))
 
+// 深链定位测试用：query 用可变 hoisted 状态控制（ia-shell-header 同款 mock 形态）。
+// 深链链路=FrictionPanel 产物链接 {name:'ia2.stage6', query:{tab:'improve', proposal}} → StageShell 页签 → 本面板。
+const routerState = vi.hoisted(() => ({ query: {} as Record<string, unknown> }))
+vi.mock('vue-router', () => ({
+  useRoute: () => ({ query: routerState.query }),
+}))
+
 const api = vi.hoisted(() => ({
   fetchWorkbenchOverview: vi.fn(),
   startAutoProbe: vi.fn(),
@@ -951,5 +958,73 @@ describe('谷歌 SIM 与 GUARD 吸收批（2026-11-28）：评测前预测、预
       improveMessages.zh = originalZh
     }
     expect(improveMessages.zh.predTaskUnit).toBe('题')
+  })
+})
+
+// 提案深链定位（2026-12-02 挂账清偿）：FrictionPanel 产物链接带 ?proposal=<id>，
+// 落地改进页签后自动定位该提案——高亮类 + 提示文案；id 不存在静默不动作。
+describe('提案深链定位（route.query.proposal）', () => {
+  const card = (w: ReturnType<typeof mount>) => w.find('[data-testid="hi-proposal-hw-001"]')
+  const note = (w: ReturnType<typeof mount>) => w.find('[data-testid="hi-targeted-note"]')
+
+  it('query.proposal 命中列表中的提案：卡片加高亮类并显示定位提示', async () => {
+    routerState.query = { tab: 'improve', proposal: 'hw-001' }
+    const w = mount(HarnessImprovePanel)
+    await flushPromises()
+    expect(card(w).classes()).toContain('hi__proposal--targeted')
+    expect(note(w).exists()).toBe(true)
+    expect(note(w).text()).toBe('已定位摩擦改进提案 hw-001')
+    w.unmount()
+  })
+
+  it('提案列表异步晚到：路由参数在列表就绪后仍生效', async () => {
+    let resolve!: (v: unknown) => void
+    api.fetchWorkbenchOverview.mockImplementationOnce(() => new Promise((r) => { resolve = r }))
+    routerState.query = { tab: 'improve', proposal: 'hw-001' }
+    const w = mount(HarnessImprovePanel)
+    await flushPromises()
+    // 列表未就绪：不定位、也不报错
+    expect(note(w).exists()).toBe(false)
+    resolve(overview)
+    await flushPromises()
+    expect(card(w).classes()).toContain('hi__proposal--targeted')
+    expect(note(w).exists()).toBe(true)
+    w.unmount()
+  })
+
+  it('query.proposal 指向不存在的提案：静默不动作，无提示无报错', async () => {
+    routerState.query = { tab: 'improve', proposal: 'fp-gone' }
+    const w = mount(HarnessImprovePanel)
+    await flushPromises()
+    expect(note(w).exists()).toBe(false)
+    expect(w.find('[data-testid="hi-error"]').exists()).toBe(false)
+    expect(card(w).classes()).not.toContain('hi__proposal--targeted')
+    w.unmount()
+  })
+
+  it('无 query 参数：行为与改动前一致，无高亮无提示', async () => {
+    routerState.query = { tab: 'improve' }
+    const w = mount(HarnessImprovePanel)
+    await flushPromises()
+    expect(note(w).exists()).toBe(false)
+    expect(card(w).classes()).not.toContain('hi__proposal--targeted')
+    w.unmount()
+  })
+
+  it('深链只应用一次：列表就绪后再刷新不改变定位语义，且不重复应用', async () => {
+    let resolve!: (v: unknown) => void
+    api.fetchWorkbenchOverview.mockImplementationOnce(() => new Promise((r) => { resolve = r }))
+    routerState.query = { tab: 'improve', proposal: 'hw-001' }
+    const w = mount(HarnessImprovePanel)
+    await flushPromises()
+    resolve(overview)
+    await flushPromises()
+    expect(note(w).exists()).toBe(true)
+    // 列表中途换空（如刷新失败兜底）后定位态不被清除——applied 只防重复，不回滚已呈现的定位
+    api.fetchWorkbenchOverview.mockResolvedValueOnce({ ...overview, proposals: [] })
+    await w.find('[data-testid="hi-refresh"]').trigger('click')
+    await flushPromises()
+    expect(note(w).exists()).toBe(true)
+    w.unmount()
   })
 })

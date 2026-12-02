@@ -1,7 +1,8 @@
 // 文件职责：「治理 → 改进实验」面板的脚本逻辑（状态/派生/API 动作），SFC 只保留模板与绑定。
 // 拆分纪律：纯移动，无行为变更；导出面由 HarnessImprovePanel.vue 解构使用。
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 import { improveMessages } from '@/custom/governance/improve-i18n'
 import {
   addWorkbenchExperience,
@@ -817,7 +818,49 @@ export function useHarnessImprovePanel() {
 
   onMounted(() => void refresh())
 
+  // —— 提案深链定位（2026-12-02 挂账清偿）——
+  // 链路：FrictionPanel 产物链接 {name:'ia2.stage6', query:{tab:'improve', proposal:<id>}} →
+  // StageShell 页签（不向页签组件透传 query）→ 本面板直接读 route.query.proposal。
+  // 取舍：只标记 applied 防重复应用，不用 router.replace 清参数——stage6 的 query 是共享面
+  // （tab 参数同在），清写会额外改历史栈；刷新后按残留参数重新定位是无害且可预期的行为。
+  const route = useRoute()
+  const targetedProposalId = ref('')
+  const targetedApplied = ref(false)
+  const targetedNote = computed(() =>
+    targetedProposalId.value ? L.value.targeted.replace('{id}', targetedProposalId.value) : '')
+
+  /** route.query.proposal 取值：string 与 string[]（同名参数重复）都兼容，无参数返回空串。 */
+  function targetedIdFromQuery(): string {
+    const raw = route?.query?.proposal as string | string[] | null | undefined
+    const first = Array.isArray(raw) ? raw[0] : raw
+    return typeof first === 'string' && first !== '' ? first : ''
+  }
+
+  /**
+   * 应用一次深链定位：提案列表就绪且 id 命中 → 高亮＋提示＋滚动到该卡；
+   * 列表未就绪（data 为 null）保持未应用，等 watch 在列表到达后再试；
+   * 列表就绪而 id 缺席=提案可能已被清理，静默放弃（不报错）。
+   */
+  function applyTargetedProposal(): void {
+    if (targetedApplied.value) return
+    const id = targetedIdFromQuery()
+    if (id === '') {
+      targetedApplied.value = true
+      return
+    }
+    if (!data.value) return
+    targetedApplied.value = true
+    if (!data.value.proposals.some((p) => p.id === id)) return
+    targetedProposalId.value = id
+    void nextTick(() => {
+      // jsdom 无 scrollIntoView：可选调用，真浏览器才滚动
+      document.querySelector<HTMLElement>(`[data-testid="hi-proposal-${id}"]`)?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+    })
+  }
+
+  watch(data, () => applyTargetedProposal())
+
   return {
-    L, data, busy, error, actionError, showCreate, CAUSE_OPTIONS, reviewConfidenceLabel, reviewEvaluatorLabel, vetoCauseLabel, flipLine, clusterLine, clusterTitle, predictionLine, predictionSummary, baselineFailedSamples, evaluatorLine, constraintTexts, createForm, expForm, expDomainFilter, suggestForm, deletable, removeProposal, suggest, experienceDomains, filteredExperiences, formFor, probeInput, surfaceName, editClassLabel, statusLabel, contextLabel, riskLabel, verdictLabel, expStatusLabel, fmtPct, fmtDelta, fmtRatio, fmtNum, fmtUsd, short, paretoEntryOf, freshnessLabel, probeOf, refresh, create, addVariant, removeVariant, addFile, removeFile, attachBaseline, submit, decide, createProbes, autoProbe, autoStatusLabel, hasRunnableProbe, recordProbe, compose, promote, exportSurfaceArtifacts, markApplied, rollback, importExperiences, citeExperience, citedExperiencesOf, addExperience, setExperienceStatus, saveConstraints, archiveList, memoryPolicy, orphanChecked, staleChecked, toggleOrphan, toggleStale, retireCheckedOrphans, citeCheckedStale, calibrateNoise, evoSurfaceKey, evoSurfacesWithTimeline, selectedEvoKey, selectedEvo, theoryDecay, theoryUnconfirmed, theoryClassLabel, ceilingLabel, proxyVerdictLabel, theoryTrajectory, theoryResidue, TRAJECTORY_ROLES, trajectoryChip, trajectoryVerdictLabel, trustRoleLabel, trajectoryCellLabel, evaluatorDriftLabel, evaluatorDriftCount, CURVE_W, CURVE_H, CURVE_PAD, curve, curvePath, latestProposalOfSurface
+    L, data, busy, error, actionError, showCreate, CAUSE_OPTIONS, reviewConfidenceLabel, reviewEvaluatorLabel, vetoCauseLabel, flipLine, clusterLine, clusterTitle, predictionLine, predictionSummary, baselineFailedSamples, evaluatorLine, constraintTexts, createForm, expForm, expDomainFilter, suggestForm, deletable, removeProposal, suggest, experienceDomains, filteredExperiences, formFor, probeInput, surfaceName, editClassLabel, statusLabel, contextLabel, riskLabel, verdictLabel, expStatusLabel, fmtPct, fmtDelta, fmtRatio, fmtNum, fmtUsd, short, paretoEntryOf, freshnessLabel, probeOf, refresh, create, addVariant, removeVariant, addFile, removeFile, attachBaseline, submit, decide, createProbes, autoProbe, autoStatusLabel, hasRunnableProbe, recordProbe, compose, promote, exportSurfaceArtifacts, markApplied, rollback, importExperiences, citeExperience, citedExperiencesOf, addExperience, setExperienceStatus, saveConstraints, archiveList, memoryPolicy, orphanChecked, staleChecked, toggleOrphan, toggleStale, retireCheckedOrphans, citeCheckedStale, calibrateNoise, evoSurfaceKey, evoSurfacesWithTimeline, selectedEvoKey, selectedEvo, theoryDecay, theoryUnconfirmed, theoryClassLabel, ceilingLabel, proxyVerdictLabel, theoryTrajectory, theoryResidue, TRAJECTORY_ROLES, trajectoryChip, trajectoryVerdictLabel, trustRoleLabel, trajectoryCellLabel, evaluatorDriftLabel, evaluatorDriftCount, CURVE_W, CURVE_H, CURVE_PAD, curve, curvePath, latestProposalOfSurface, targetedProposalId, targetedNote
   }
 }
