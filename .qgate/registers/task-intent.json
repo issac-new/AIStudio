@@ -18,7 +18,9 @@
     "RELEASE-NOTES.md",
     "RELEASE-MANIFEST.json",
     "package.json",
-    "package-lock.json"
+    "package-lock.json",
+    "AGENTS.md",
+    "README.md"
   ],
   "acceptance": [
     "When release:check 跑 Then 四模块对账全绿",
@@ -29,5 +31,11 @@
     "When git push Then pre-push 门全过"
   ],
   "confirmedBy": "用户 2026-12-02 指令",
-  "confirmedAt": "2026-12-02T16:55:50.920Z"
+  "confirmedAt": "2026-12-03T04:45:20.294Z",
+  "revisions": [
+    {
+      "at": "2026-12-03T04:45:20.294Z",
+      "reason": "范围修订补两根文件：台账批 8444d02/9441f94 按规格变更 7 更新 README/AGENTS 基线行（hermes-studio v0.8.35／hermes-agent v0.23.6／yuan v2.105.0 投影），两文件在仓根不命中 docs/** 通配；发版批 merge 9239f82a6 携带其入库，scope-check 拒推为正确行为"
+    }
+  ]
 }
