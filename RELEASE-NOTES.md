@@ -9,9 +9,9 @@
 - **推演方案程序同步**：方案正本运行基面 callout 进位 v0.23.6／v0.8.35、H-1 判解决；新增 §5.20（L034 批吸收与部署冒烟条款四条）；探测组 19 `l034-faces`（sim-launch 只读面＋/stop 拒止负例＋摩擦发现可用性语义＋source 越界负例，2/2 绿）；simharness README 基面同步；操作手册四处锚点重算＋stop-audit/部署冒烟新语义＋摩擦发现只读探针；功能清单 friction 行更新。
 - **mx CLI 静默丢输出根治**（合并档回归 sim-gates 9 连败真因）：`scripts/lib/cli-contract.mjs` 新增 `writeOut/writeErr`（writeSync 落 fd，管道慢消费不丢缓冲）接入三处出口；`mx-dup-ratio.mjs`／`mx-mutation-score.mjs` 输出改同步写＋入口判定改 realpath 比对（符号链接检出差形态分歧曾致 main 静默不执行）；修复后 run-gates 全套 379/379。cli-contract 契约测试的 fail() stderr 断言随出口机制改真实子进程验证。
 - **守门随批**：白皮书 `kanban_db.py` 证据锚点重算 3712-3761（覆盖层重放致函数位移）；架构棘轮 K19 上限 1072→1073（L034 测试夹具字面量归因随批）；黑话门三处 HARD 改人话。
-- **回归证据**：合并树 f92dfdded 上合并档回归 16 面 16 通过（首跑 14/16 的 vitest/sim-gates 两面红随批修复复绿，根 vitest 1346 文件 11486 例通过/15 跳过）；宿主部署预检 0 kept/0 diff complete、部署冒烟命令表探针活体过。版本进位后的全量回归结果记在规格里。
+- **回归证据**：合并树 f92dfdded 上合并档回归 16 面 16 通过（首跑 14/16 的 vitest/sim-gates 两面红随批修复复绿，根 vitest 1346 文件 11486 例通过/15 跳过）；全量回归 25 面 24 通过（唯一红面 `yc-test-eng` 为环境性存量红，见下）；宿主部署预检 0 kept/0 diff complete、部署冒烟命令表探针活体过。
 - **版本**：整体包 1.0.24-overlay；agent teams v0.23.6-team.1、驾驶舱 0.8.35-studio.1、yuan v2.105.0 维持（12-02 台账批进位）；Ycode 4.0.0 维持。
-- **已知问题与未做**：网关重启未执行（涉及用户活体 profile 会话，待确认后按清单集中重启）；weixin 噪声过滤插件随网关重启生效；技术组件台账 4 条🔴候选记档未派卡；RedEvoAgent/Dream-RSI 两条调研线仍未复核；运行时部署面之外的 52 个档位环境快照仍是旧源码（沿 v1.0.22 挂账口径）。
+- **已知问题与未做**：全量回归 `yc-test-eng` 一面环境性存量红——Ycode 上游用例 `e2eSharedStageCache.test.ts > 只保留最近几份快照` 依赖 15ms 间隔的目录 mtime 排序，而仓所在外置卷为 HFS+（mtime 精度 1 秒），排序退化误删；主检出同红复现，与本版代码无关，补丁化修复另批挂账。网关重启未执行（涉及用户活体 profile 会话，待确认后按清单集中重启）；weixin 噪声过滤插件随网关重启生效；技术组件台账 4 条🔴候选记档未派卡；RedEvoAgent/Dream-RSI 两条调研线仍未复核；运行时部署面之外的 52 个档位环境快照仍是旧源码（沿 v1.0.22 挂账口径）。
 
 # v1.0.23-overlay（2026-12-03）
 
