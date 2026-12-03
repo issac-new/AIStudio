@@ -157,13 +157,22 @@ Windows 见 [WINDOWS-INSTALL.md](WINDOWS-INSTALL.md) / [WINDOWS-OFFLINE-INSTALL.
 
 ## 版本
 
-当前版本：**v0.23.6-team.1**；上一条版本线：**v0.23.5-team.2**。完整三位底座版本跟随上游基线，每次底座升级后扩展序归 1。版本真源为 [VERSION](VERSION)。
+当前版本：**v0.23.6-team.2**；上一条版本线：**v0.23.6-team.1**。完整三位底座版本跟随上游基线，每次底座升级后扩展序归 1。版本真源为 [VERSION](VERSION)。
 
 完整三位底座版本跟随 `vendor/VENDOR.md` 的 hermes-agent 基线，`-team.N` 是 AIStudio 团队扩展发布序。例如历史版本 v0.23.0-team.2：**0.23.0 是上游底座版本**，**team.2 是该底座上的第二次团队扩展发布**，不是上游的 `team.2` 版本。
 
-当前 AIStudio **1.0.24-overlay** 配套 agent teams **v0.23.6-team.1**（仓头；已发布资产：1.0.18～1.0.20 带 v0.23.3-team.2，1.0.21 带 v0.23.4-team.1，1.0.22 带 v0.23.5-team.2，1.0.23 与 1.0.24 带 v0.23.6-team.1）、hermes-agent 上游底座 **0.23.6**（仓头）、yuan **v2.106.0**、Ycode **4.0.0**（仓头；已发布的 1.0.18 与 1.0.19 资产为 3.18.2）。各模块版本独立，yuan 与 Ycode 的版本不计入 team 扩展序。
+当前 AIStudio **1.0.25-overlay** 配套 agent teams **v0.23.6-team.2**（仓头；已发布资产：1.0.18～1.0.20 带 v0.23.3-team.2，1.0.21 带 v0.23.4-team.1，1.0.22 带 v0.23.5-team.2，1.0.23 与 1.0.24 带 v0.23.6-team.1，1.0.25 带 v0.23.6-team.2）、hermes-agent 上游底座 **0.23.6**（仓头）、yuan **v2.106.0**、Ycode **4.0.0**（仓头；已发布的 1.0.18 与 1.0.19 资产为 3.18.2）。各模块版本独立，yuan 与 Ycode 的版本不计入 team 扩展序。
 
-### 本轮变化（v0.23.6-team.1，2026-12-02）
+### 本轮变化（v0.23.6-team.2，2026-12-04）
+
+上游底座维持 hermes-agent **v0.23.6**（`a6d60eda2a`）。本次扩展发布承载 v0.23.6-team.1 之后落地的 profile 内容变化，全部来自 L035 吸收批（规格 `docs/superpowers/specs/2026-12-03-tech-ledger-refresh-delta-absorption.md`）：
+
+- **权限语义**（`team/profiles/_shared/02-org-orchestration/permission-semantics.md`）：三条扩为六条——默认拒绝、类级扣减、判定写入同一决定，并补用例四至六。
+- **防御模式**（`team/profiles/_shared/defensive-patterns.md`）：新增第二节——吊销关掉在途链路、恢复不提权，补三条。
+- **六个技能正本升版**（OpenExecutive 线）：prompt-injection-guard 1.5.0、ccswitch-codex-provider-management 1.2.0、cybernetics-dual-lens 1.6.0、kanban-crash-recovery 1.2.0→1.3.0、kanban-worker-crash-triage-orch（失败标志补充）、delta-research-dispatch 1.2.0；另 decision-tiers 升 v1.3（`team/shared/decision-tiers.yaml`）。
+- 本次扩展发布不改 overlay 补丁；随 AIStudio **1.0.25-overlay** 发版轮随包发布（规格 `docs/superpowers/specs/2026-12-04-release-v1.0.25-overlay.md`）。
+
+### 上一轮变化（v0.23.6-team.1，2026-12-02）
 
 上游底座 hermes-agent **v0.23.5 → v0.23.6**（`a6d60eda2a`，2026-12-02 发布；2545 提交／4998 文件，本仓换血史上最大单版差量）。profile 内容零变化；overlay 补丁随新基线重锚与改道（逐件处置见 AIStudio 台账规格 `docs/superpowers/specs/2026-12-02-tech-ledger-latest-compat.md`），净基线重放 522/522 零失败幂等二连。扩展序随底座换血归 1。
 

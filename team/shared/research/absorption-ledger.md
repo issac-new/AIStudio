@@ -170,7 +170,7 @@
 | P113 | L035 | Sage 可选五件（条件触发）：遗忘屏障跨算法版本（触发＝R8 批量退役落地）、按需投影读取与修订绑定投影自修复（触发＝R11 store 迁 SQLite 后冷恢复性能）、审批回复乐观并发与决策白名单（触发＝R7 复用审批收件箱）、按需工具发现用于技能面、后代判定点一次改齐（新增派生运行类别时） | 2027-01-06 | 记档待定 |
 | P114 | L035 | x402 可选六件（触发＝接入 x402 或 pay 矩阵下次刷新）：W4 补 structuredContent 三语言透传锚点、§6.1 结算失败处理参照（handler 先跑/结算失败丢头/204 已结算不改 402）、金额与状态码清单补遗、Hedera transferExecutor 托管付款模型存档、batch-settlement SDK 破坏性变更迁移清单、Java SDK 判读改「低频维护」 | 2027-01-06 | 记档待定 |
 | P115 | L035 | x402 exact 多收款方拆分是否登记 EVENTS 并出 48h 评估——破「三轮 delta 只进矩阵」先例（EVENTS.md 零 GHSA 命中），**待用户裁决** | 2027-01-06 | 记档待定 |
-| P116 | L035 | swarm-yuan R153 记档三件：令牌不上命令行在 hermes 团队正本与推演设施的清理（testing-api-security-with-owasp-top-10 三处示例／三 profile SOUL.md 示例／simharness aipay-scenario.sh 三处回环调用，触发＝下次修订这些文件或单派轻卡）、gstack auto_escalate 升档策略（触发＝模型路由收敛 P093 后评估）、openspec 2.3.0 生命周期动作接线（触发＝出现 openspec change 流程驱动的项目） | 2027-01-06 | 记档待定 |
+| P116 | L035 | swarm-yuan R153 记档三件：令牌不上命令行在 hermes 团队正本与推演设施的清理（testing-api-security-with-owasp-top-10 三处示例／三 profile SOUL.md 示例／simharness aipay-scenario.sh 三处回环调用，触发＝下次修订这些文件或单派轻卡）、gstack auto_escalate 升档策略（触发＝模型路由收敛 P093 后评估；2026-12-04 R154 复核：上游 #5028（`3d435525a`）已把默认改为关闭，评估时按其后语义读）、openspec 2.3.0 生命周期动作接线（触发＝出现 openspec change 流程驱动的项目） | 2027-01-06 | 记档待定 |
 | P117 | L035 | addyosmani 可选四件（触发＝下次修订对应技能时带入）：drift check shallow 边界守卫（worker-completion-independence-verification :55 与 design-doc-sync-audit 对账脚本）、失败态也留证 status=error（agent-eval-system-design §8）、agent-first CLI 判据（orchestrator-cli-reference）、校验器报错带修法（acceptance-attribution 类报错文案） | 2027-01-06 | 记档待定 |
 | P118 | L035 | addyosmani「单技能安装自包含」原则（#670）——本侧 symlink 制＋五层对账（skill-fleet-consistency-audit）等效维持；触发＝出现「技能单发外发」需求时再评估该机制 | 2027-01-06 | 记档待定 |
 

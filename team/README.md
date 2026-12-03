@@ -12,9 +12,18 @@ This repository distributes a multi-agent team configuration for Hermes Agent. E
 
 ### Version
 
-Current: **v0.23.6-team.1** (base bump 2026-12-02: hermes-agent v0.23.5 → v0.23.6, extension counter reset to 1 — full 3-segment base tracks vendor/VENDOR.md, `-team.N` is our extension release count; truth source: [VERSION](VERSION)). Previous line: v0.23.5-team.2.
+Current: **v0.23.6-team.2** (extension release 2026-12-04 on the hermes-agent v0.23.6 base — carries the profile-content changes from absorption round L035; full 3-segment base tracks vendor/VENDOR.md, `-team.N` is our extension release count; truth source: [VERSION](VERSION)). Previous line: v0.23.6-team.1.
 
-### What changed in this release (v0.23.6-team.1)
+### What changed in this release (v0.23.6-team.2, 2026-12-04)
+
+Upstream base stays hermes-agent **v0.23.6** (`a6d60eda2a`). This extension release carries the profile-content changes that landed after v0.23.6-team.1, all from absorption round L035 (spec `docs/superpowers/specs/2026-12-03-tech-ledger-refresh-delta-absorption.md`):
+
+- **Permission semantics** (`team/profiles/_shared/02-org-orchestration/permission-semantics.md`): three rules grew to six — default deny, class-level subtraction, and writing the verdict into the same decision, with cases 4–6 added.
+- **Defensive patterns** (`team/profiles/_shared/defensive-patterns.md`): a new second section — revocation closes in-flight chains and recovery does not raise privileges (three additions).
+- **Six skill texts re-versioned** (OpenExecutive line): prompt-injection-guard 1.5.0, ccswitch-codex-provider-management 1.2.0, cybernetics-dual-lens 1.6.0, kanban-crash-recovery 1.2.0 → 1.3.0, kanban-worker-crash-triage-orch (failure-marker addition), delta-research-dispatch 1.2.0; decision tiers v1.3 (`team/shared/decision-tiers.yaml`).
+- No overlay patch changes in this extension release. It ships with the AIStudio **1.0.25-overlay** distribution (spec `docs/superpowers/specs/2026-12-04-release-v1.0.25-overlay.md`).
+
+### What changed in v0.23.6-team.1 (2026-12-02)
 
 Upstream base bumped hermes-agent **v0.23.5 → v0.23.6** (`a6d60eda2a`, released 2026-12-02; 2545 commits / 4998 files — the largest single-version delta so far). No profile content changes; overlay patches re-anchored onto the new baseline (per-patch dispositions in the AIStudio ledger spec). Replay numbers are recorded in the AIStudio spec `docs/superpowers/specs/2026-12-02-tech-ledger-latest-compat.md`.
 
@@ -37,7 +46,7 @@ Upstream base hermes-agent **v0.23.2 → v0.23.3** (`caafe5389a`, 1675 commits /
 - Previous releases in the 0.23.0 base line: v0.23.0-team.1..team.2 (below).
 
 ### What changed in v0.23.0-team.1 (2026-11-06)
-The current AIStudio **1.0.24-overlay** distribution carries agent teams **v0.23.6-team.1** (repo head; published assets: 1.0.18–1.0.20 carried v0.23.3-team.2, 1.0.21 carried v0.23.4-team.1, 1.0.22 carried v0.23.5-team.2, 1.0.23 and 1.0.24 carry v0.23.6-team.1), hermes-agent upstream **0.23.6** (repo head), yuan **v2.106.0**, and Ycode **4.0.0** (repo head; the published 1.0.18 and 1.0.19 assets carried 3.18.2). These module versions are independent; the yuan and Ycode versions are not part of the team extension counter.
+The current AIStudio **1.0.25-overlay** distribution carries agent teams **v0.23.6-team.2** (repo head; published assets: 1.0.18–1.0.20 carried v0.23.3-team.2, 1.0.21 carried v0.23.4-team.1, 1.0.22 carried v0.23.5-team.2, 1.0.23 and 1.0.24 carried v0.23.6-team.1, 1.0.25 carries v0.23.6-team.2), hermes-agent upstream **0.23.6** (repo head), yuan **v2.106.0**, and Ycode **4.0.0** (repo head; the published 1.0.18 and 1.0.19 assets carried 3.18.2). These module versions are independent; the yuan and Ycode versions are not part of the team extension counter.
 
 - **Base bump only**: hermes-agent base v0.22.7 → v0.23.0 (vendor upgrade 2026-11-06, spec `docs/superpowers/specs/2026-11-06-vendor-upgrade-agent-v0230.md`); extension counter reset to 1. No profile content changes.
 

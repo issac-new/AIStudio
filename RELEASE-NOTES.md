@@ -1,3 +1,20 @@
+# v1.0.25-overlay（2026-12-04）
+
+本版承载 v1.0.24 之后合入主线的全部批次：L035 台账点名刷新批与跟进批（studio v0.8.36 换血、swarm-yuan R153、五条 delta 线吸收）、设计正本复盘重构首轮、宿主单载体收口、yuan-sweep 并行度批、合并档回归修复批与本轮更新核验（规格见 spec 2026-12-04-release-v1.0.25-overlay）。本地执行 `npm run release:check` 核对版本，再执行 `npm run release:packages` 默认只打整体包；确需本地生成 4+1 全量时显式使用 `--all-modules`。
+
+- **台账点名刷新批 L035**（d5741f1a9→fe06970cf）：hermes-studio v0.8.35→**v0.8.36**（`aa99fd8ca`，4 提交/70 文件）；补丁面 042 版本锚进位、664 zcode Cua 闸门重切两段、**766 四挡语义适配**（上游新增的非 ask app-server 分支不吞四挡：四挡非 yolo 会话留在直连路径，防续接被降成 yolo）；净基线 clean+inject 523/523 零失败幂等二连。驾驶舱载体随之进 0.8.36-studio.1。
+- **swarm-yuan R153（技能 v2.106.0）**：7 行升基线（ocr 1.14.8／openspec 2.3.0／codex-security 0.12.1／impeccable 4.13.1／pi 1.8.0／claude-code 2.1.335／gstack v1.106.5.0）；吸收 1 项——`references/security-spec.md` 新增 §2.7「凭据不进命令行参数」（gstack #5006，curl 8.7.1 实测）。本版另记 **R154** 查新轮（2026-12-04）：22 行零移动，技能版本维持。
+- **L035 五条 delta 线吸收**（fe5ad3ac8、5874f45df）：裁决 21 吸收／13 等效印证／37 记档／36 不吸收，必吸收 21 项全落地——OpenExecutive 五项进六个团队技能正本（prompt-injection-guard 1.5.0、ccswitch 1.2.0、cybernetics-dual-lens 1.6.0、kanban-crash-recovery 1.2.0→1.3.0、triage-orch、delta-research-dispatch 1.2.0）与 decision-tiers v1.3；pi-harness 五项（权限语义三条→六条、defensive-patterns 第二节、kanban-crash-recovery 1.3.0 归档节）；Sage 四判例进 RSI 规格第八节；x402 五项落宿主 STANDARDS-MATRIX；addyosmani 一项落宿主 skill-frontmatter-batch-editing 1.1.0。**agent teams 扩展版本随之进 v0.23.6-team.2**（profile 内容变化首次随包发布）。
+- **L035 跟进批**（c8d6958fc）：五份 delta 报告 303 个锚点全量复核 0 失败；P110（pi 语义 6 的本侧执行层核查）关闭；FACT_SCRIPT_LOC 存量告警清偿。
+- **设计正本复盘重构首轮**（121f24659、5ea70dd91）：四路并行复盘约 128 条锚点问题，纠错 31 处事实，头部阅读导航，17 处行号锚点重算；后续拆册与批次流水清理挂账。
+- **宿主单载体收口**（1dcd277d3）：`scripts/deploy-agent-runtime.mjs` 缺省写入一律重定向到检出内影子目录，不再直写 `~/.hermes/hermes-agent`（应急直写须显式 `RUNTIME_DEPLOY_ALLOW_HOST_WRITE=1`）；新增 `--export-host-patch [--write]`，从 git 受控真源生成并洁净室认证单枚宿主覆盖补丁；修复 5 处 v0.23.6 面内运行时缺陷（`tools/calls.py` 的 `UnboundLocalError`、evidence_reducer／obs_recall_tool／agent_roster／approval 导入迁移）。
+- **yuan-sweep 并行度**（9cca5a28e）：`skills/swarm-yuan/tests/run-sweep.sh` 锁测试并行度自适应 min(8, CPU 核数)，10 核实测 jobs=8 全量 19.8 分钟、jobs=4 为 43.8 分钟；回归矩阵撤掉该面写死的 `SWEEP_JOBS=2`（v1.0.24 轮该面实测 2628 秒，占超时上限的 73%），让自适应缺省在回归执行器路径上成立（规格 2026-12-04-merge-regression-fixes）。
+- **合并档回归修复批**：L035 跟进规格抬头的总账声明订正（守门 C 判悬空）；deploy-agent-runtime 守门的子进程调用加超时（实测子进程在 Node 退出路径死锁会拖停整个 vitest 面）。
+- **更新核验（本轮）**：上游三树均为最新发布版（studio v0.8.36／hermes-agent v0.23.6／zcode v4.0.0），不换血；hermes-agent main 领先 1294 提交、studio main 领先 4 提交，均未发版，按 tag 口径不追。
+- **回归证据**：主干推送前在 834c77392 上跑合并档回归 16 面 16 通过（vitest 面首跑 3 例红的定性与复跑读数见规格 2026-12-04-merge-regression-fixes）；版本进位后的全量回归读数记在发版规格 2026-12-04-release-v1.0.25-overlay。
+- **版本**：整体包 1.0.25-overlay；agent teams v0.23.6-team.2（本批进位）；驾驶舱 0.8.36-studio.1 与 yuan v2.106.0 随 L035 批进位、本版首次随包发布；Ycode 4.0.0 维持。
+- **已知问题与未做**：随发版收口回填。
+
 # v1.0.24-overlay（2026-12-03）
 
 本版承载 v1.0.23 之后合入主线的全部批次：v1.0.23 发版后挂账清偿批（P1-P15）、三篇微信文章吸收 L034 三批、覆盖层模板 v0.23.6 重放、部署冒烟命令表悬空探针、宿主热修移植 827（网关启动恢复队列落盘）、推演方案程序同步与 mx CLI 静默丢输出根治批（规格见 spec 2026-12-03-release-v1.0.24-overlay）。本地执行 `npm run release:check` 核对版本，再执行 `npm run release:packages` 默认只打整体包；确需本地生成 4+1 全量时显式使用 `--all-modules`。
