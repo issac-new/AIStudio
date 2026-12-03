@@ -6,6 +6,30 @@
 
 ---
 
+## gap-20261203-design-doc-sync：v1.0.23 发版轮底座三件套现值订正（正文）
+
+> 收口轮：2026-12-03。窗口 = 上次收口点 `gap-20261202-design-doc-sync`（1129-1202）之后至本日，范围限 v1.0.23-overlay 发版后残留的底座三件套现值尾差（挂账清偿批 P3，规格 `docs/superpowers/specs/2026-12-03-pending-closeout-batch.md`）。改前快照 `hermes-complete-design-doc.md.stale-pre-20261203-sync-1346` 随卷。事实源：`vendor/VENDOR.md` 钉版行、`team/version.json`、`RELEASE-NOTES.md` v1.0.23 节、`skills/swarm-yuan/CHANGELOG.md` v2.105.0 条目、`docs/DESIGN.md` §5.4 基线表。
+
+### 底座三件套订正（§3.8 供应链防线句）
+
+- swarm-yuan v2.104.0→**v2.105.0**（2026-12-02 R152 运行时刷新轮 10 行升基线，`skills/swarm-yuan/docs/research/R152-runtime-refresh.md`；前批降位为 v2.104.0/R151 括注）。
+- hermes v0.23.5→**v0.23.6**（a6d60eda2a，2545 提交/4998 文件本仓换血史上最大单版差量，净基线 clean+inject 522/522 零失败幂等二连；载体链 v0.23.6-team.1，扩展序随底座换血归 1，随 v1.0.23-overlay 发版轮随包发布；v0.23.5/v0.23.5-team.2 整段降位为前批括注）。
+- SwarmStudio 上游 v0.8.32→**v0.8.35**（1692c0a1d，16 提交/164 文件 +12,931/−865，五簇并行重锚 0 退役，clean+inject 523/523 零失败幂等二连；cockpit 载体 0.8.30-studio.3「待随下次装机进位」的过期态订正为 0.8.35-studio.1（2026-12-02 声明前进，v1.0.23-overlay 发版轮随包首次发布）；升级线补 v0.8.35 段）。
+
+### 落点
+
+§3.8 底座三件套句（三组件现值＋前批降位）；§4.40 机制核心行（补 2026-12-02 点名刷新批注）与终态台账行证据格（判级现值口径改指 12-02 批注＋补 12-02 批注摘要）；头部核实日链（补 2026-12-03 订正句）；附录 B 索引行 `gap-20261203-design-doc-sync`。
+
+### 验收（grep 终验，2026-12-03 实测）
+
+新值：`swarm-yuan v2.105.0（2026-12-02 R152`＝1、`hermes v0.23.6（2026-12-02`＝1、`SwarmStudio 上游 v0.8.35（2026-12-02`＝1、`gap-20261203-design-doc-sync` 主文＝2（头部＋附录 B）＋本卷条目 3 处命中（题行/落点/验收自引）。旧值现值语境清零：`cockpit 载体 0.8.30-studio.3 待随`＝0、`swarm-yuan v2.104.0（2026-11-29 R151 发版`＝0；v0.23.5-team.2 仅存于前批括注（历史漂移线，合法保留）。结构三查：畸形行 `^||` HEAD 0→0、代码围栏 50（偶）、`### 4.N` 序列未动（本轮零新增节）。
+
+### 挂账
+
+无新增。离线模板「未在 0.23.4 上复验」措辞与 N36-1 重生成属另一挂账（P5，另卡处置），不在本卷范围。
+
+---
+
 ## gap-20261202-design-doc-sync：1129-1202 窗口复盘与口径刷新（正文）
 
 > 收口轮：2026-12-02（晚）。窗口 = 上次收口点 `gap-20261128-design-doc-sync`（1121-1128）之后至本日。改前快照 `hermes-complete-design-doc.md.stale-pre-20261202-sync-1859`（498,140 字节）随卷。变更源三层：git 15 提交（11-28~12-02，`git -C ~/lab/AIStudio log --since=2026-11-28 --oneline -- team/`）＋看板 done 卡（deliverable 落 research 目录）＋research 正本。
