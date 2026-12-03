@@ -82,7 +82,11 @@ describe('架构棘轮：只许减少', () => {
     // fde-maturity-store.ts 写前拒因 +1；测试 fde-maturity-store.test.ts 断言字面量 +3。
     // 本批无新增手写 HTTP 失败体（三端点出口仍走 ok/created/fail）。
     // 下批清偿方向：Result 联合改用不含 ok 字面量的形状后同步下调上限。
-    expect(n, `新增了手写 ok:false——请改用 fail()/unavailable()`).toBeLessThanOrEqual(1072)
+    // 批四归因（2026-12-03 三篇吸收 L034 实施批，合并树实测 1073＝1072+1，零余量）：
+    // 测试 friction/__tests__/discovery.test.ts 的 bad-candidate 夹具字面量 +1（候选对象
+    // 形状，非 HTTP 失败体）；断言/夹具计数为棘轮既定口径。本批无新增手写 HTTP 失败体
+    // （friction /discover 出口走 ok()/unavailable()）。
+    expect(n, `新增了手写 ok:false——请改用 fail()/unavailable()`).toBeLessThanOrEqual(1073)
   })
 
   // K19 基线 874→989（2026-11-20 收口裁决，decisions.jsonl 同日留痕）：+115 全部由

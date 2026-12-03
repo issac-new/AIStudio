@@ -6,7 +6,7 @@
 //   2. JSON 模式 stdout 只放最终结果信封；进度/告警/第三方输出一律 stderr。
 //   3. 错误必须同时给 category / reason / remediation——只报「失败了」等于没报。
 //   4. --events ndjson 与 --format json 互斥，避免两条 JSON 流混在一条管道里。
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 const CONTRACT_URL = new URL('../../config/cli-contract.json', import.meta.url)
@@ -18,6 +18,17 @@ export const STATUSES = Object.freeze([...CONTRACT.statuses])
 export const ERROR_CATEGORIES = Object.freeze([...CONTRACT.error_categories])
 export const EVENT_NAMES = Object.freeze([...CONTRACT.event_names])
 export const EXIT = Object.freeze({ ...CONTRACT.exit_codes })
+
+/** 同步写 stdout/stderr（2026-12-03 mx 合同测试事故根治）：process.stdout.write 对管道是
+ * 异步缓冲，紧跟 process.exit 时消费方排空慢（face 场景输出被 $( ) 捕获＋多文件并发）
+ * 会在刷出前丢参——CLI exit 0 却零输出。writeSync 落 fd 即返回，管道再慢不丢。 */
+export function writeOut(text) {
+  writeSync(1, text)
+}
+
+export function writeErr(text) {
+  writeSync(2, text)
+}
 
 /** 业务类别 → 退出码。映射集中在 mapCategoryToExit，不在各入口手写数字。 */
 export function mapCategoryToExit(category) {
@@ -155,11 +166,11 @@ export function buildResult({ status = 'ok', summary, artifacts, data, error, ev
 
 export function emitResult({ format = 'human', result, human } = {}) {
   if (format === 'json') {
-    process.stdout.write(`${JSON.stringify(result)}\n`)
+    writeOut(`${JSON.stringify(result)}\n`)
     return
   }
   const line = typeof human === 'function' ? human(result) : human
-  if (line !== undefined && line !== null && line !== '') process.stdout.write(`${line}\n`)
+  if (line !== undefined && line !== null && line !== '') writeOut(`${line}\n`)
 }
 
 /** NDJSON 事件：一行一个完整 JSON，写完即刷新，调用方可逐行消费。 */
@@ -168,7 +179,7 @@ export function emitEvent(event) {
     throw new CliError('internal', `事件名必须是 ${EVENT_NAMES.join('|')}`)
   }
   const line = { ts: new Date().toISOString(), ...event }
-  process.stdout.write(`${JSON.stringify(line)}\n`)
+  writeOut(`${JSON.stringify(line)}\n`)
 }
 
 // 键名按后缀判定：github_token／db_password／openai_api_key 与裸 api_key 同样脱敏，
@@ -253,10 +264,10 @@ export function fail(error, options = {}) {
         remediation: redactSecrets(normalized.remediation),
       },
     }
-    process.stderr.write(`${JSON.stringify(envelope)}\n`)
+    writeErr(`${JSON.stringify(envelope)}\n`)
   } else {
-    process.stderr.write(`[${normalized.category}] ${normalized.reason}\n`)
-    process.stderr.write(`修复: ${normalized.remediation}\n`)
+    writeErr(`[${normalized.category}] ${normalized.reason}\n`)
+    writeErr(`修复: ${normalized.remediation}\n`)
   }
   if (options.exit !== false) process.exit(normalized.exitCode)
   return normalized.exitCode
