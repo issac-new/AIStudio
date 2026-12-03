@@ -1,6 +1,6 @@
 ---
 name: kanban-crash-recovery
-version: 1.1.0
+version: 1.2.0
 description: Use when kanban worker crashes mid-task or retries exhaust.
 ---
 
@@ -34,6 +34,14 @@ description: Use when kanban worker crashes mid-task or retries exhaust.
 1. **归档＝行级标志＋唤起条件排除归档＋报告守卫拒绝「归档对象报 working」**。归档不是删除，但归档对象对一切自动唤起（waker／放卡守护／cron 轮询）不可见。
 2. **恢复只清标志，不自动续跑**。恢复动作仅解除归档态；继续执行必须显式 start（显式触发的 runner 出现）。本侧同构：unblock／restore 不等于续跑指令，续跑必须重新进入调度。
 3. 与本 skill 既有流程的关系：崩溃重试是显式调度行为，不在本条约束内；本条约束「归档对象被静默唤起」与「恢复动作夹带续跑」。
+
+## 在途对账三步（2026-12-03 增 v1.2.0，上游 OpenExecutive，L035 轮）
+
+来源：OpenExecutive `api/routes/chat.py:52-59,2383-2452,2526-2537`、`memory/turns_in_flight.py:1-16,117-155`、`workflows/python_job_later.py:49-77,631-662`（#1111@0ed85df2、#1107@cdadb998、#1141@d6133cdb；delta 报告 `~/.hermes/shared/research/openexec-delta-20261203/REPORT.md` 必吸收 M4''，t_b735004b 接手吸收）。
+
+1. **失败也留痕**：worker 失败回合把委托原文与失败说明落成可见记录（原话＋中断点），下游以 failed 标志判失败——不只留卡状态，卡片状态可以被重试覆盖，留痕不会。
+2. **启动对账**：编排会话重启后对在途登记逐条对账，每条被切断的卡留「被切断」告示（半途失败与正常完成的分界一眼可见）。
+3. **先销登记再补记录**：对账先删登记行再补存档——顺序反了，每次启动都会把同一条失败重复告示一遍。
 
 ## 红线
 

@@ -1,6 +1,6 @@
 ---
 name: ccswitch-codex-provider-management
-version: 1.1.0
+version: 1.2.0
 description: Codex-side ccswitch provider add/reorder/model-mappings.
 triggers:
   - ccswitch codex provider
@@ -193,6 +193,25 @@ Two sibling checks on the same surface: keep the model name stable
 everywhere and let only the request body carry the vendor-specific id; state
 capability downgrades explicitly (unsupported search, file, cache-control
 turned off on purpose, vendors.py:58-77).
+
+## Sensitive-data hygiene: four checks (v1.2.0, 2026-12-03)
+
+Window increment to the six checks above, same upstream source
+(OpenExecutive #1102@b47de386, #1118@6b56203f, #1061@2ca86920,
+#1063@0efe42f6; delta report `~/.hermes/shared/research/openexec-delta-20261203/REPORT.md`
+must-absorb M2''). Anchors: content.js:321-370, shared.js:230-258,
+take_the_lead.py:2202-2213, api/routes/people.py:579-580,
+api/routes/agents.py:672-679.
+
+1. **List fields, never read values.** Inspecting provider configs reports
+   key names and whether each is set — not the values, no echo.
+2. **Strip query strings from addresses in logs and cards.** A URL's query
+   string may carry content only the page itself should see.
+3. **Write responses go through the same redaction filter as reads; partial
+   updates never touch fields the caller did not submit.**
+4. **Before a rollback or overwrite, confirm the target belongs to the
+   current object, then write.** A destructive restore that skips the
+   ownership check writes into someone else's data.
 
 ## Pitfalls
 

@@ -68,3 +68,5 @@ dispatcher 按 consecutive_failures 达上限即熔断（gave_up → blocked）�
    `~/.hermes/kanban/logs/` 找不到日志文件时该命令是最可靠观测面。
 
 升级线：同一条命令连续两轮 exit 1 才介入。正在迭代修测试的 worker 属正常推进，不是卡死。
+
+补充（2026-12-03，OpenExecutive delta M4''，L035 轮）：等待下游结果的卡，「已结束」不等于「已成功」——看失败标志（failed 状态/退出码），不看「不再有新输出」。对账三步的完整规则在 `kanban-crash-recovery`「在途对账三步」。
