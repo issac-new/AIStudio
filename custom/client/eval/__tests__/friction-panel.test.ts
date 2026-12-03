@@ -10,12 +10,12 @@ import { mount, flushPromises } from '@vue/test-utils'
 const i18nState = vi.hoisted(() => ({ locale: 'zh' }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ locale: { get value() { return i18nState.locale } } }) }))
 vi.mock('@/custom/eval/friction-api', () => ({
-  frictionApi: { listSessions: vi.fn(), analyze: vi.fn(), getAnalysis: vi.fn() },
+  frictionApi: { listSessions: vi.fn(), analyze: vi.fn(), getAnalysis: vi.fn(), discover: vi.fn() },
 }))
 
 import FrictionPanel from '@/custom/eval/components/FrictionPanel.vue'
 import { frictionApi } from '@/custom/eval/friction-api'
-import type { FrictionSessionsOkDto, FrictionAnalysisRecordDto } from '@/custom/eval/friction-api'
+import type { FrictionDiscoverOkDto, FrictionSessionsOkDto, FrictionAnalysisRecordDto } from '@/custom/eval/friction-api'
 import { evalMessages } from '@/custom/eval/i18n'
 
 const sessionReport: FrictionSessionsOkDto = {
@@ -306,5 +306,109 @@ describe('FrictionPanel 出站文案归一（action 词表本地化）', () => {
       expect(evalMessages.zh.eval.friction.actions[key]).toBeTruthy()
       expect(evalMessages.en.eval.friction.actions[key]).toBeTruthy()
     }
+  })
+})
+
+describe('FrictionPanel 候选发现（L034 实施批：人触发、只读、只置顶）', () => {
+  const discovery: FrictionDiscoverOkDto = {
+    ok: true,
+    available: true,
+    days: 7,
+    total: 15,
+    scanned: 10,
+    skipped: 2,
+    truncated: true,
+    boundary: '候选发现只按确定性信号置顶，不调模型、不写盘',
+    candidates: [
+      {
+        sessionId: 's2',
+        title: '导出报表会话',
+        score: 9,
+        signals: { turnCount: 1, toolCalls: 3, toolFailures: 3, maxFailureStreak: 3, retryTurns: 0, heavyTurns: 0, highFailureRate: true },
+        reasons: ['同一工具连续失败 3 次', '工具失败率 100%（3/3）'],
+      },
+    ],
+  }
+
+  it('不点不发；点击后摘要全取服务端读数（跳过/截断句按需出现），候选带徽标与理由；不自动勾选、不改授权', async () => {
+    vi.mocked(frictionApi.discover).mockResolvedValue(discovery)
+    const w = mountPanel()
+    await flushPromises()
+    expect(frictionApi.discover).not.toHaveBeenCalled()
+    expect(w.find('[data-testid="eval-friction-discover-summary"]').exists()).toBe(false)
+
+    await w.find('[data-testid="eval-friction-discover"]').trigger('click')
+    await flushPromises()
+    expect(frictionApi.discover).toHaveBeenCalledWith({ source: 'studio', days: 7 })
+    const summary = w.find('[data-testid="eval-friction-discover-summary"]').text()
+    expect(summary).toContain('最近 7 天共 15 个会话，已扫描 10 个')
+    expect(summary).toContain('跳过 2 个过长会话')
+    expect(summary).toContain('只扫描了最近 12 个')
+    expect(summary).toContain('可疑 1 个')
+    const cand = w.find('[data-testid="eval-friction-candidate-s2"]')
+    expect(cand.exists()).toBe(true)
+    expect(cand.text()).toContain('可疑，9 分')
+    expect(cand.text()).toContain('同一工具连续失败 3 次')
+    // 只置顶不替人决定：候选未自动进已选，授权框未动
+    expect((w.find('[data-testid="eval-friction-session-s2"]').element as HTMLInputElement).checked).toBe(false)
+    expect((w.find('[data-testid="eval-friction-consent"]').element as HTMLInputElement).checked).toBe(false)
+    expect(frictionApi.analyze).not.toHaveBeenCalled()
+  })
+
+  it('一键勾选把候选并入已选（不替换已勾的会话）', async () => {
+    vi.mocked(frictionApi.discover).mockResolvedValue(discovery)
+    const w = mountPanel()
+    await flushPromises()
+    await w.find('[data-testid="eval-friction-session-s1"]').setValue(true)
+    await w.find('[data-testid="eval-friction-discover"]').trigger('click')
+    await flushPromises()
+    await w.find('[data-testid="eval-friction-select-candidates"]').trigger('click')
+    expect((w.find('[data-testid="eval-friction-session-s1"]').element as HTMLInputElement).checked).toBe(true)
+    expect((w.find('[data-testid="eval-friction-session-s2"]').element as HTMLInputElement).checked).toBe(true)
+  })
+
+  it('零候选 → 未命中文案，不出现一键勾选；零跳过零截断 → 摘要不出对应句', async () => {
+    vi.mocked(frictionApi.discover).mockResolvedValue({ ...discovery, total: 3, scanned: 3, skipped: 0, truncated: false, candidates: [] })
+    const w = mountPanel()
+    await flushPromises()
+    await w.find('[data-testid="eval-friction-discover"]').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-testid="eval-friction-discover-empty"]').text()).toBe('没有命中信号的会话')
+    expect(w.find('[data-testid="eval-friction-select-candidates"]').exists()).toBe(false)
+    const summary = w.find('[data-testid="eval-friction-discover-summary"]').text()
+    expect(summary).toBe('最近 7 天共 3 个会话，已扫描 3 个；可疑 0 个')
+  })
+
+  it('源缺席 available:false → 降级文案带 note，不冒充 0 候选', async () => {
+    vi.mocked(frictionApi.discover).mockResolvedValue({ available: false, note: 'studio_db_missing' })
+    const w = mountPanel()
+    await flushPromises()
+    await w.find('[data-testid="eval-friction-discover"]').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-testid="eval-friction-discover-error"]').text()).toBe('会话源不可用：studio_db_missing')
+    expect(w.find('[data-testid="eval-friction-discover-empty"]').exists()).toBe(false)
+  })
+
+  it('请求失败可见且不伪造候选', async () => {
+    vi.mocked(frictionApi.discover).mockRejectedValue(Object.assign(new Error('network down'), { status: 500 }))
+    const w = mountPanel()
+    await flushPromises()
+    await w.find('[data-testid="eval-friction-discover"]').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-testid="eval-friction-discover-error"]').text()).toBe('network down')
+    expect(w.find('[data-testid="eval-friction-candidates"]').exists()).toBe(false)
+  })
+
+  it('英文 locale：候选发现相关文案无中文残留（服务端 reasons 原样除外）', async () => {
+    i18nState.locale = 'en'
+    vi.mocked(frictionApi.discover).mockResolvedValue(discovery)
+    const w = mountPanel()
+    await flushPromises()
+    await w.find('[data-testid="eval-friction-discover"]').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-testid="eval-friction-discover"]').text()).toBe('Find suspicious sessions')
+    expect(w.find('[data-testid="eval-friction-discover-summary"]').text()).toBe('15 sessions in the last 7 days, 10 scanned; 2 oversized sessions skipped; Only the most recent 12 were scanned; narrow the window to see all; 1 suspicious')
+    expect(w.find('[data-testid="eval-friction-candidate-s2"] .eval-friction__badge').text()).toBe('suspicious, score 9')
+    expect(w.find('[data-testid="eval-friction-select-candidates"]').text()).toBe('Select suspicious sessions')
   })
 })

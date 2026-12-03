@@ -2,6 +2,7 @@
 // Task 7：摩擦分析 Harness API 三端点（无前缀 Router，挂载点在 harness-controller
 // 的 /api/harness/friction 下）：
 //   GET  /sessions       可分析会话列举（读模型；源缺席 200 + available:false 降级）
+//   GET  /discover       摩擦候选发现（人触发、零模型、零写盘；时间窗内按确定性信号置顶）
 //   POST /analyses       显式授权的端到端分析（写面 fail-closed：失败必须非 2xx）
 //   GET  /analyses/:id   分析存档读取（读回复查归属）
 // 纪律：
@@ -19,6 +20,7 @@ import { created, fail, ok, unavailable } from '../lib/http'
 import { assertProfileName, listAccessibleSessions, type FrictionActor } from './source'
 import type { SessionSource } from './types'
 import { getAnalysis, reviewRejectedError, runAnalysis, type ReviewRejectedExtra, type RunAnalysisInput } from './service'
+import { discoverCandidates } from './discovery'
 
 export const frictionRoutes = new Router()
 
@@ -81,17 +83,15 @@ function requireActor(ctx: Context): FrictionActor | null {
 
 // ---------- GET /sessions ----------
 
-frictionRoutes.get('/sessions', async (ctx) => {
-  const actor = requireActor(ctx)
-  if (!actor) return
+/** source/profile 查询参数校验（/sessions 与 /discover 同口径，单一处避免漂移）；失败时已写响应，返回 null。 */
+function sourceAndProfileOf(ctx: Context): { source: SessionSource; profile: string | null } | null {
   const rawSource = typeof ctx.query.source === 'string' && ctx.query.source.trim() !== ''
     ? ctx.query.source.trim()
     : 'studio'
   if (rawSource !== 'studio' && rawSource !== 'profile') {
     fail(ctx, 400, `source 只接受 studio | profile，收到：${rawSource}`, { code: 'invalid_source' })
-    return
+    return null
   }
-  const source = rawSource as SessionSource
   const rawProfile = typeof ctx.query.profile === 'string' && ctx.query.profile.trim() !== '' ? ctx.query.profile.trim() : null
   if (rawProfile) {
     // 非法字符先 400（复用 source.ts 校验单点，先于授权与文件探测）
@@ -100,19 +100,53 @@ frictionRoutes.get('/sessions', async (ctx) => {
     } catch (error) {
       const e = codedError(error)
       fail(ctx, e.status ?? 400, e.message, { code: e.code ?? 'invalid_profile_name' })
-      return
+      return null
     }
   }
+  return { source: rawSource as SessionSource, profile: rawProfile }
+}
+
+frictionRoutes.get('/sessions', async (ctx) => {
+  const actor = requireActor(ctx)
+  if (!actor) return
+  const sp = sourceAndProfileOf(ctx)
+  if (!sp) return
   const rawLimit = Number(ctx.query.limit)
   const limit = Number.isFinite(rawLimit) && rawLimit >= 1 ? Math.min(Math.trunc(rawLimit), 200) : 30
   try {
-    const result = await listAccessibleSessions(actor, source, rawProfile)
+    const result = await listAccessibleSessions(actor, sp.source, sp.profile)
     if (!result.available) {
       // 读模型降级：源缺席不是错误（fail-soft，不猜数）
       unavailable(ctx, result.reason)
       return
     }
     ok(ctx, { available: true, total: result.rows.length, rows: result.rows.slice(0, limit) })
+  } catch (error) {
+    mapAnalysisError(ctx, error)
+  }
+})
+
+// ---------- GET /discover ----------
+
+// 摩擦候选发现（人触发形态，spec 2026-12-03-dispatch-origin-friction-discovery-impl.md D5）：
+// 只读、零模型、零写盘；source/profile 校验与 /sessions 同口径；days/limit 非法值回缺省（不 400）。
+frictionRoutes.get('/discover', async (ctx) => {
+  const actor = requireActor(ctx)
+  if (!actor) return
+  const sp = sourceAndProfileOf(ctx)
+  if (!sp) return
+  try {
+    const result = await discoverCandidates({
+      actor, source: sp.source, profile: sp.profile,
+      ...(ctx.query.days !== undefined ? { days: Number(ctx.query.days) } : {}),
+      ...(ctx.query.limit !== undefined ? { limit: Number(ctx.query.limit) } : {}),
+    })
+    if (!result.available) {
+      unavailable(ctx, result.reason)
+      return
+    }
+    // 展开成对象字面量：接口无索引签名，直接传会被服务端 tsconfig（ts-node 全项目 strict 编译）判 TS2345
+    ok(ctx, { ...result })
   } catch (error) {
     mapAnalysisError(ctx, error)
   }

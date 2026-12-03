@@ -208,7 +208,7 @@ router.post('/mention', async (ctx) => {
   const runtime = getZcodeProjectionRuntime()
   const service = getMentionDispatch()
   // 自触发抑制 per-request 取发起者（P-C(d)）：从 ctx.state.user 取，构造器字段废弃。
-  const outcomes = await service.dispatch({ workspacePath, text, mentionAuthor: callerOf(ctx)?.username, ...(typeof taskId === 'string' && taskId ? { taskId } : {}) })
+  const outcomes = await service.dispatch({ origin: 'human', workspacePath, text, mentionAuthor: callerOf(ctx)?.username, ...(typeof taskId === 'string' && taskId ? { taskId } : {}) })
   // run 可追溯：成功派发的会话立即挂上投影（conversation topic → /zcode 房间）。
   for (const o of outcomes) {
     if (o.reason === 'queued' && o.sessionId) {

@@ -18,10 +18,11 @@ import {
 import { atomicWriteJson } from '../lib/fs-store'
 // Always-on Agents 吸收 P1（2026-11-16）：automation 桶派发 = 一次后台 Run，收口三态入账。
 import { recordRunOutcome } from '../notify/run-outcome'
+import { originForAutomationSource, type DispatchOrigin } from '../zcode/dispatch-origin'
 
 export interface AutomationDispatchPort {
   /** 返回 outcome 数组（mention 总线语义；空数组=无 mention 可派发=配置错）。 */
-  dispatch(params: { workspacePath: string; text: string }): Promise<Array<{ reason: string; sessionId?: string; commandId?: string }>>
+  dispatch(params: { workspacePath: string; text: string; origin: DispatchOrigin }): Promise<Array<{ reason: string; sessionId?: string; commandId?: string }>>
 }
 
 export interface TriggerHistoryEntry {
@@ -186,7 +187,9 @@ export class AutomationEngine {
       reason: 'error',
     }
     try {
-      const outcomes = await this.opts.port.dispatch({ workspacePath: rule.workspacePath, text })
+      // 来源维（spec 2026-12-03-dispatch-origin-friction-discovery-impl.md D1）：按规则的事件源声明——
+      // webhook 载荷与 git 提交标题是聊天之外任何人可写的文本，file/kanban 事件是仓内结构化事实。
+      const outcomes = await this.opts.port.dispatch({ workspacePath: rule.workspacePath, text, origin: originForAutomationSource(rule.source.type) })
       if (outcomes.length === 0) {
         entry.reason = 'no_mention_target'
         // 收口：无派发目标 = 判定无需通知（沉默可审计，不进发件箱）。

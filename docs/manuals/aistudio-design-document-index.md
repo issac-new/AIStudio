@@ -851,12 +851,14 @@
 - [2026-12-02-session-effects-ledger.md](../superpowers/specs/2026-12-02-session-effects-ledger.md)
 - [2026-12-02-tech-ledger-latest-compat.md](../superpowers/specs/2026-12-02-tech-ledger-latest-compat.md)
 - [2026-12-03-deps-advisory-pending-batch.md](../superpowers/specs/2026-12-03-deps-advisory-pending-batch.md)
+- [2026-12-03-dispatch-origin-friction-discovery-impl.md](../superpowers/specs/2026-12-03-dispatch-origin-friction-discovery-impl.md)
 - [2026-12-03-host-upgrade-v0236.md](../superpowers/specs/2026-12-03-host-upgrade-v0236.md)
 - [2026-12-03-merge-regression-fixes.md](../superpowers/specs/2026-12-03-merge-regression-fixes.md)
 - [2026-12-03-pending-closeout-batch.md](../superpowers/specs/2026-12-03-pending-closeout-batch.md)
 - [2026-12-03-release-v1.0.23-overlay.md](../superpowers/specs/2026-12-03-release-v1.0.23-overlay.md)
 - [2026-12-03-task-card-return-post-closeout.md](../superpowers/specs/2026-12-03-task-card-return-post-closeout.md)
 - [2026-12-03-task-card-return-post-v1023.md](../superpowers/specs/2026-12-03-task-card-return-post-v1023.md)
+- [2026-12-03-tri-article-absorption.md](../superpowers/specs/2026-12-03-tri-article-absorption.md)
 
 ## archive（2 份，不计入上述根目录）
 归档文件只承担历史保留作用。`README.md` 说明归档范围，V2 运行手册描述旧拓扑与旧流程，均不得据此指导当前实现。

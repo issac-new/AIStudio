@@ -323,7 +323,7 @@ export async function dispatchColumnTransition(
       let stepOutcomes: MentionOutcome[]
       const text = `@${step.provider} ${stepBrief(trigger, trigger.steps, index, precedentLine, taskTitle, rerankLine, handoffLine, params.taskId ?? null)}`
       try {
-        stepOutcomes = await service.dispatch({ workspacePath: params.workspacePath, text, ...(params.taskId ? { taskId: params.taskId } : {}) })
+        stepOutcomes = await service.dispatch({ origin: 'internal_task', workspacePath: params.workspacePath, text, ...(params.taskId ? { taskId: params.taskId } : {}) })
       } finally {
         inflight.delete(idemKey)
       }

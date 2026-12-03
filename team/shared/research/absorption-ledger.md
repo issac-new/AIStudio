@@ -42,6 +42,7 @@
 | L031 | 2026-12-02 | 《面向多 Agent 并发协作的桌面工作站：OC AgentSpace 正式发布！》（微信公众号文章，腾讯云开发者，2026-12-01；文中观测面板 AgentSight 为独立 MIT 项目 eunomia-bpf/agentsight v1.0.36） | 全文级 | AIStudio | 2/6/3/1/5 | 4/12/1 | 有 | `docs/superpowers/specs/2026-12-02-agent-scene-takeover.md` | 2027-01-01 |
 | L032 | 2026-12-02 | 《授人以鱼不如授人以渔：我对企业级 AI 研发提效的思考与实践》（微信公众号「大淘宝技术」，2026-12-02；正文 11,550 字符与 17 张图，5 张内容图逐张核验；同账号异文前轮为 2026-10-23 天猫数字员工两文） | 全文级 | AIStudio | 1/1/12/5/1 | 0/1/1 | 无 | `docs/superpowers/specs/2026-12-02-runtime-evidence-loop.md` | 2027-01-01 |
 | L033 | 2026-12-02 | 《AI知识库自进化实践：从对话轨迹到领域资产》（千问AI平台微信公众号文章，全文加 23 张图，另核对 Anthropic 两篇官方参照；限制：无定时扫描、无环境事件监听，只有选中会话后的显式分析——规格 §2） | 全文级 | AIStudio、hermes 智能体团队 | 10/3/3/1/3 | 5/12/11 | 有 | `docs/superpowers/specs/2026-12-02-qianwen-friction-knowledge-evolution-design.md` | 2026-12-30 |
+| L034 | 2026-12-03 | 《从代码生成到可信交付：美团 AIDE 数据研发 Agent 实践》《Grok Bot 开源替代：创造属于自己的 AI 打工团队——Rakazo 架构与时序拆解》《PStack官方指南：08-神奇的24条原则》（三篇微信公众号文章；A1/A2 全文级含全部图片，A3 为 L008 同源第三轮；原文与图片存档 `~/.hermes/shared/research/20261203-tri-article-absorption/`） | 全文级 | AIStudio、swarm-yuan | 2/2/14/8/3 | 1/3/1 | 有 | `docs/superpowers/specs/2026-12-03-tri-article-absorption.md` | 2027-01-03 |
 
 ## 二、记档待定
 
@@ -147,6 +148,16 @@
 | P092 | L032 | 跨领域任务的专家校准路由：任务域×属主能力的对照数据不存在，先不造规则；等 expertise 证据面覆盖真实评审后再议 | 2027-01-01 | 记档待定 |
 | P093 | L032 | 下一代模型测试作为机制取舍的复核触发：本仓无单一模型版本源，加字段也没有机检判定器；等模型路由/版本登记面收敛后再设计 | 2027-01-01 | 记档待定 |
 | P094 | L033 | 云端无状态 Agent Loop＋daemon 的 7×24 在线：首轮授权边界是选中会话后显式分析，已有 loop-graph 事件日志与检查点可复用；回看是否存在确需跨机器长时运行且现有承载不足的任务 | 2026-12-30 | 记档待定 |
+| P095 | L034 | 生成后独立自审＋检出率：外部门禁与完成回执已有，但“生成后 agent 自审一轮”没有合同字段与真实 findings 数据；等自审成为 loop 合同的一部分再落（规格 D4） | 2027-01-03 | 记档待定 |
+| P096 | L034 | 知识语义层三分类（资产知识/业务实体/显式映射）＋域级 tags/排除/召回：已有域登记、板 KG、FIBO「概念→载体」注册表与指标字典，但只有 pay 域有业务本体；真实消费方是需求影响推演（requirement-impact），它要的是「实体→代码资产/契约」映射；等推演的实体命中需要给出代码落点，data 域另按 metric-dictionary 自带判据（指标数 >100 或 ≥2 个独立消费端）走（规格 D4/D7） | 2027-01-03 | 记档待定 |
+| P097 | L034 | LLM Wiki/资产白皮书编译：知识候选链已有，编译与审核负责人未接线；等候选链稳定输入且有人审 owner（规格 D4） | 2027-01-03 | 记档待定 |
+| P098 | L034 | 知识采纳/纠错回灌与召回准确率：经验面有 probation/effect，知识面只有写入评审，无 precision/recall 基线；等知识候选出现采纳/纠错读数（规格 D4） | 2027-01-03 | 记档待定 |
+| P099 | L034 | L3 线上 badcase 自动挖掘：人触发的候选发现已收缩吸收（`custom/server/friction/discovery.ts`，四个确定性信号，零模型零写盘；实施规格 2026-12-03-dispatch-origin-friction-discovery-impl.md）；剩余为定时任务形态与复核接多裁判，等用户裁决允许一个不调模型的只读调度器存在（L033 §2「无 cron」边界修订）（规格 D4/D8） | 2027-01-03 | 记档待定 |
+| P100 | L034 | 跨域数据总线：四本分域账各自 append-only（govbus 环形 2000 条、execution-records 14 天有损），`config/execution-contract.json` 的 10 类统一事件只有名字校验没有生产者；等出现一个具体问题需要同时看会话、工具调用、审批与交付记录才能回答；会话标识映射经采集订正为只有契约常量、无存储无写路径（`executioncontract/index.ts:34-37`；`gateway/session_identity.py` 是同名异义的路由身份），投影只能以 runId 与派发账本 sessionId＋commandId 为连接键（规格 D4/D8） | 2027-01-03 | 记档待定 |
+| P101 | L034 | 触发统一＋命令/应用 watch：上游 `docs/routines.md` 现为六类（schedule/change-watch/webhook/git event/email/Slack message），文章称五类已过期；automations 已有 file/kanban/git/webhook，缺命令/应用 watch、邮件与 Slack 触发、同定时器串行化与统一运行账；等 automations 授权判定接入生产调用（P025 收口）（规格 D4/D7） | 2027-01-03 | 记档待定 |
+| P102 | L034 | 统一权限降权链：zcode 派发链的来源维已收缩吸收（`custom/server/zcode/dispatch-origin.ts`，external_text 起的派发不得以 yolo 建会话；实施规格 2026-12-03-dispatch-origin-friction-discovery-impl.md）；剩余为 hermes 网关会话的来源维、审批收件箱按来源收紧、guarded 下 shell/write_file/network 仍放行的残留，等派发 run 首次获得写记忆、技能或例行的能力（规格 D4/D8） | 2027-01-03 | 记档待定 |
+| P103 | L034 | 多 Bot 群聊 @all/bot 私聊/first responder：Matrix @mention/@squad 已有，上游 Bot Mode 有但未接 AIStudio；等多 Bot 群聊成为产品面需求（规格 D4） | 2027-01-03 | 记档待定 |
+| P104 | L034 | Page 可分享链接：Ekko 持久界面与 GenUI 全屏已有，现有分享是会话导出；等出现对外分享交付物需求（规格 D4） | 2027-01-03 | 记档待定 |
 
 记档待定项的退役判据沿用域退役判据：多轮确认人与智能体都不用才退役，入站引用数只是静态证据。
 
