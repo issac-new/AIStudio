@@ -67,11 +67,19 @@ run_step() { # $1=名称 $2=日志路径 $3..=命令
 echo "=== swarm-yuan 本地全量回归（run-sweep.sh）==="
 
 # ① 锁测试全量（WP9：统一 runner——本地 sweep 与 CI 同构；零命中 fail-closed 由 runner 保证）
-# 并行度默认 4：parallel_safe=no 的 12 个共享状态测试由 runner 排到最后逐个独占，
-# 并行只作用于 parallel_safe=yes 的测试（实测 jobs=4 全量 108 锁测试 0 失败）。
+# 并行度默认＝min(8, CPU 核数)：parallel_safe=no 的共享状态测试由 runner 排到最后逐个独占，
+# 并行只作用于 parallel_safe=yes 的测试。2026-12-03 本机（10 核）实测 jobs=8 全量 141 锁测试
+# ＋3 条 e2e 零失败、19.8 分钟（jobs=4 为 43.8 分钟）；CI 低核 runner 自动降为核数，不超发。
+# SWEEP_JOBS 显式设置仍优先（值守降并发窗口的逃生门）。
+_jobs="${SWEEP_JOBS:-}"
+if [[ -z "$_jobs" ]]; then
+  _ncpu="$(sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 4)"
+  _jobs=8
+  [[ "$_ncpu" -lt 8 ]] && _jobs="$_ncpu"
+fi
 test_n="$(bash "${BASE}/tests/run.sh" --list 2>/dev/null | awk 'NF{n++} END{print n+0}')"
 run_step "锁测试（runner，${test_n} 个）" "$LOG_DIR/runner.log" \
-  bash "${BASE}/tests/run.sh" --level all --jobs "${SWEEP_JOBS:-4}" --format text
+  bash "${BASE}/tests/run.sh" --level all --jobs "${_jobs}" --format text
 if [[ "$test_n" -eq 0 ]]; then
   echo "  ✗ [锁测试清单] tests/test-*.sh 零命中——tests 目录失联或改名，拒绝假绿" >&2
   fail=$((fail+1))
