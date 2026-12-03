@@ -133,11 +133,11 @@ describe('评估台账（P-B：占位语义 / 拷贝返回 / 落盘）', () => {
       sendCommand: async () => ({ status: 'accepted' }),
     }
     const svc = new MentionDispatchService({ engine: engine as never, clientId: 'c' })
-    await svc.dispatch({ workspacePath: '/w', text: '@squad/core 干活' })
+    await svc.dispatch({ origin: 'human', workspacePath: '/w', text: '@squad/core 干活' })
     // runtime_offline 未起跑 → 不记（撤修复即红：旧版派单即记 no_action）
     expect(listEvaluations()).toHaveLength(0)
     engine.online = true
-    const out = await svc.dispatch({ workspacePath: '/w', text: '@squad/core 干活' })
+    const out = await svc.dispatch({ origin: 'human', workspacePath: '/w', text: '@squad/core 干活' })
     expect(out[0].reason).toBe('queued')
     const rows = listEvaluations('core')
     expect(rows).toHaveLength(1)
@@ -186,11 +186,11 @@ describe('派单链集成（squad→leader 复用 agent 围栏）', () => {
     const outcomes: MentionOutcome[] = []
     const svc = new MentionDispatchService({ engine: engine as never, clientId: 'c', onOutcome: (o) => outcomes.push(o) })
 
-    const unknown = await svc.dispatch({ workspacePath: '/w', text: '@squad/nope 干活' })
+    const unknown = await svc.dispatch({ origin: 'human', workspacePath: '/w', text: '@squad/nope 干活' })
     expect(unknown[0].reason).toBe('target_unavailable')
 
     outcomes.length = 0
-    const ok = await svc.dispatch({ workspacePath: '/w', text: '@squad/core 修登录页' })
+    const ok = await svc.dispatch({ origin: 'human', workspacePath: '/w', text: '@squad/core 修登录页' })
     expect(ok[0].reason).toBe('queued')
     // P-D(b) 信封对称：外层统一 mentionKind:'squad'、target=squad 名、leader 独立字段
     expect(ok[0]).toMatchObject({ mentionKind: 'squad', target: 'core', leader: 'zcode' })
@@ -202,7 +202,7 @@ describe('派单链集成（squad→leader 复用 agent 围栏）', () => {
     expect(listEvaluations('core').length).toBeGreaterThanOrEqual(1)
 
     // 自触发抑制 per-call 发起者（P-C(d)）：不依赖构造器字段。
-    const self = await svc.dispatch({ workspacePath: '/w', text: '@squad/core 自己的活', mentionAuthor: 'zcode' })
+    const self = await svc.dispatch({ origin: 'human', workspacePath: '/w', text: '@squad/core 自己的活', mentionAuthor: 'zcode' })
     expect(self[0].reason).toBe('self_trigger_suppressed')
   })
 
@@ -213,7 +213,7 @@ describe('派单链集成（squad→leader 复用 agent 围栏）', () => {
       sendCommand: async () => ({ status: 'accepted' }),
     }
     const svc = new MentionDispatchService({ engine: engine as never, clientId: 'c' })
-    const out = await svc.dispatch({ workspacePath: '/w', text: '@squad/toString 干活' })
+    const out = await svc.dispatch({ origin: 'human', workspacePath: '/w', text: '@squad/toString 干活' })
     expect(out[0].reason).toBe('target_unavailable')
   })
 })
@@ -258,7 +258,7 @@ describe('分派预演 WillEnqueueRun（multica 写读共用谓词语义，矩�
     const previews = willEnqueueRun(text, '/w', { ...svc.planFacts(), engineOnline: true } as never)
     expect(previews.map((p) => p.reason)).toEqual(['deferred', 'queued', 'deferred'])
     expect(previews[0]).toMatchObject({ runsFor: 'codex', willRun: false })
-    const outs = await svc.dispatch({ workspacePath: '/w', text })
+    const outs = await svc.dispatch({ origin: 'human', workspacePath: '/w', text })
     expect(outs.map((o) => o.reason)).toEqual(previews.map((p) => p.reason))
     // 引擎离线如实预演 runtime_offline（旧版预演硬编码在线说「将起跑」）。
     const offline = willEnqueueRun('@zcode 干活', '/w2', { ...svc.planFacts(), engineOnline: false } as never)

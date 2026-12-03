@@ -39,7 +39,7 @@ function makeClock() {
   }
 }
 
-const dispatchCalls: Array<{ workspacePath: string; text: string }> = []
+const dispatchCalls: Array<{ workspacePath: string; text: string; origin: string }> = []
 let dispatchResult: Array<{ reason: string; sessionId?: string; commandId?: string }> = [{ reason: 'dispatched', sessionId: 's-1', commandId: 'c-1' }]
 const port: AutomationDispatchPort = {
   dispatch: async (params) => {
@@ -93,6 +93,25 @@ describe('A2 引擎：去抖与派发', () => {
     expect(dispatchCalls[0].text).toContain('a.ts')
     expect(dispatchCalls[0].text).toContain('b.ts')
     expect(engine.listHistory()[0]).toMatchObject({ eventCount: 2, reason: 'dispatched', sessionId: 's-1' })
+  })
+
+  it('派发来源按规则事件源声明（spec 2026-12-03-dispatch-origin D1）：webhook 与 git 为 external_text，file 与 kanban 为 internal_task', async () => {
+    const cases = [
+      { type: 'webhook' as const, event: { type: 'webhook' as const, workspacePath: '/w', source: 'ci', eventType: 'push', detail: 'ok' }, origin: 'external_text' },
+      { type: 'git' as const, event: { type: 'git' as const, workspacePath: '/w', ref: 'HEAD', commits: [{ sha: 'a'.repeat(7), subject: 'fix' }] }, origin: 'external_text' },
+      { type: 'file' as const, event: { type: 'file' as const, workspacePath: '/w', path: 'a.ts' }, origin: 'internal_task' },
+      { type: 'kanban' as const, event: { type: 'kanban' as const, workspacePath: '/w', board: 'b', taskId: 't1', from: 'todo', to: 'doing' }, origin: 'internal_task' },
+    ]
+    for (const c of cases) {
+      dispatchCalls.length = 0
+      const { engine } = newEngine()
+      engine.addRule({ name: `r-${c.type}`, workspacePath: '/w', source: { type: c.type }, promptTemplate: 'go', debounceMs: 60_000 })
+      engine.ingestEvent(c.event)
+      await engine.flushAllForTests()
+      await settle()
+      expect(dispatchCalls).toHaveLength(1)
+      expect(dispatchCalls[0].origin).toBe(c.origin)
+    }
   })
 
   it('派发异常如实落历史（dispatch_error），不谎报成功', async () => {

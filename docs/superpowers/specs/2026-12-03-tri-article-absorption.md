@@ -20,6 +20,11 @@
 
 配套：本规格、吸收总账 L034 行与记档待定项、`docs/DESIGN.md` §2.5 一句能力说明（停止后终态核对）。
 
+实施批追加（2026-12-03，用户指令「根据调研结果完善AIStudio」，决策见 D8，细节见实施规格 `2026-12-03-dispatch-origin-friction-discovery-impl.md`）：
+
+3. **派发来源维（A2-5，收缩吸收）**。`custom/server/zcode/dispatch-origin.ts`；`MentionDispatchService.dispatch` 的 `origin` 必填并经三个派发方声明；external_text 起的派发在会话档为 yolo 或未配置时以 guarded 建会话；免审账本 `detail` 带来源与降档；`docs/DESIGN.md` §4.2 一句。
+4. **摩擦候选发现（A1-13，收缩吸收，人触发形态）**。`custom/server/friction/discovery.ts`、`GET /api/harness/friction/discover`、面板「找出可疑会话」；四个确定性信号，零模型零写盘无定时任务；`docs/DESIGN.md` §4.8 一句。
+
 ## 决策记录
 
 ### D1 本轮只落两件（用户令“深入调研并完善”，未指定深度；按推荐小批执行）
@@ -44,10 +49,10 @@ L008 已落 `pstack-methodology.md`（24 张卡实读、6 张卡细则、引用�
 | A1-9 | 知识语义层三分类＋域级召回 | 2027-01-03 | 需求影响推演（`custom/server/impact/requirement-impact.ts`）的实体命中需要给出代码落点；data 域另按 `team/profiles/data-arch/references/metric-dictionary.md` 自带判据（指标数 >100 或 ≥2 个独立消费端）走，不以 knowledge 指针非空为条件（D7） |
 | A1-10 | LLM Wiki/资产白皮书编译 | 2027-01-03 | 候选链稳定输入且有人审 owner |
 | A1-11 | 知识采纳/纠错回灌与召回准确率 | 2027-01-03 | 知识候选出现采纳/纠错读数，或需要 precision/recall 基线 |
-| A1-13 | L3 线上 badcase 自动挖掘 | 2027-01-03 | 用户裁决允许一个不调模型的只读调度器存在（读面与判定链已具备，缺的是调度器与会话级确定性信号；多模型校准另议）（D7） |
-| A1-14 | 跨域数据总线 | 2027-01-03 | 出现一个具体问题需要同时看会话、工具调用、审批与交付记录才能回答；前置采集会话标识映射在 `runtime/gateway` 的写路径覆盖面（D7） |
+| A1-13 | L3 线上 badcase 自动挖掘 | 2027-01-03 | 人触发的候选发现已收缩吸收（D8）；定时任务形态仍待用户裁决允许一个不调模型的只读调度器；多模型校准另议 |
+| A1-14 | 跨域数据总线 | 2027-01-03 | 出现一个具体问题需要同时看会话、工具调用、审批与交付记录才能回答；会话标识映射只有契约常量、无存储无写路径（D8 采集订正），投影只能以 runId 与派发账本的 sessionId＋commandId 为连接键 |
 | A2-3 | 触发统一＋命令/应用 watch（上游现为六类，文章称五类） | 2027-01-03 | automations 授权判定接入生产调用（P025 收口） |
-| A2-5 | 统一权限降权链 | 2027-01-03 | automations 或 kanban 派发的 run 首次获得写记忆、技能或例行的能力（缺的是与 `mode` 平级的 `origin` 维，派发边界 `automation-engine.ts` 已丢来源）（D7） |
+| A2-5 | 统一权限降权链 | 2027-01-03 | zcode 派发链的来源维已收缩吸收（D8）；剩余为 hermes 网关会话的来源维与审批收件箱按来源收紧，等派发 run 首次获得写记忆、技能或例行的能力 |
 | A2-8 | @all/bot 私聊/first responder | 2027-01-03 | 多 Bot 群聊成为产品面需求 |
 | A2-10 | Page 可分享链接 | 2027-01-03 | 出现对外分享交付物需求 |
 
@@ -59,7 +64,7 @@ L008 已落 `pstack-methodology.md`（24 张卡实读、6 张卡细则、引用�
 
 ### D6 裁决计数与成色
 
-裁决计数（吸收/收缩吸收/等效印证/记档待定/不吸收）＝2/0/14/10/3，与 REPORT.md 矩阵一致。成色计划：语义 1／机制 1／效力 1（A1-7 机制＋坏样本测试；A3-1 语义）。默认行为变更：无（停止响应最坏多等 1.5 秒用于只读终态核对，不改 SIGTERM/SIGKILL 决策）。
+裁决计数（吸收/收缩吸收/等效印证/记档待定/不吸收）＝2/2/14/8/3（2026-12-03 实施批由 2/0/14/10/3 改：A2-5、A1-13 由记档待定转收缩吸收，见 D8）。成色：语义 1／机制 3／效力 1（A1-7 机制＋效力：真实子进程停止测试；A3-1 语义；A2-5、A1-13 各机制：代码＋测试＋变异探针，效力待真实 webhook 派发与真实候选样本读数）。默认行为变更：有（仅 external_text 发起且会话档为 yolo 或未配置一格：引擎建会话档位由 yolo 变 guarded；其余格与首轮停止终态核对均不改默认行为）。
 
 ### D7 第二轮调研：Rakazo 源码复核与四条触发条件修订
 
@@ -67,6 +72,15 @@ L008 已落 `pstack-methodology.md`（24 张卡实读、6 张卡细则、引用�
 
 1. **A2 采集深度升为源码级。** 上游 `github.com/elie222/rakazo` 现为 public（10,849 star，HEAD `640d0da3c91c`，v0.18.0 发布于 2026-12-02T19:31:56Z），五份产品文档快照与 SHA-256 存档于研究目录 `rakazo-src/`。文章「五类触发」与上游 `docs/routines.md:29-68` 的六类（schedule / change-watch / webhook / git event / email / Slack message）不一致，其余机制逐条印证。
 2. **四条记档待定的触发条件按源码对账改精确**（上表 A1-9、A1-13、A1-14、A2-5），对应吸收总账 P096、P099、P100、P102。四项设计预案（L3 只读候选队列、数据总线读侧投影、语义层「概念→载体」注册表泛化、决策矩阵 `origin` 维）只记档不实施，每项以一个尚未成立的前置条件为前提。不另立 L035。
+
+### D8 实施批：A2-5 与 A1-13 转收缩吸收
+
+用户 2026-12-03 指令「根据调研结果完善AIStudio」后，按 REPORT-2.md 推荐顺序落两件，决策细节与验证以实施规格 `docs/superpowers/specs/2026-12-03-dispatch-origin-friction-discovery-impl.md` 为事实源：
+
+1. **A2-5 派发来源维（收缩吸收）。** `custom/server/zcode/dispatch-origin.ts`；`MentionDispatchService.dispatch` 的 `origin` 必填，三个派发方各自声明；external_text 起的派发在会话档为 yolo 或未配置时以 guarded 建会话，yolo 活跃槽不接纳外部文本并入。不动三维画像与 `decision-vectors.json`。
+2. **A1-13 摩擦候选发现（收缩吸收，人触发形态）。** `custom/server/friction/discovery.ts`＋`GET /api/harness/friction/discover`＋面板入口；四个确定性信号，零模型零写盘无定时任务，L033 §2 第 109 行边界不动。
+3. **事实订正。** REPORT-2.md 初稿称会话标识映射「写路径在 runtime/gateway」，系同名异义误判：`gateway/session_identity.py` 是入站事件的路由身份；`execution-contract.json` 的五种会话标识映射全仓只有契约常量（`custom/server/executioncontract/index.ts:34-37`），无存储无写路径。A1-14 维持记档。
+4. **不做的。** 语义层（A1-9）等消费方提需求；数据总线（A1-14）无连接键可依；候选发现的定时任务形态仍待用户裁决。
 
 ## 验证
 

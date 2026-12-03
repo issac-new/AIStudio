@@ -65,7 +65,7 @@ describe('squad 委托链重排注入', () => {
     process.env.EVAL_JUDGE_BASE_URL = 'http://127.0.0.1:59999'
     const engine = makeEngine()
     const svc = new MentionDispatchService({ engine, clientId: 'cli-d2', onOutcome: () => {} })
-    const r = await svc.dispatch({ workspacePath: '/ws/sq', text: '@squad/core 处理支付收银台', taskId: 'T-sq' })
+    const r = await svc.dispatch({ origin: 'human', workspacePath: '/ws/sq', text: '@squad/core 处理支付收银台', taskId: 'T-sq' })
     expect(r[0].reason).toBe('queued')
     const sent = (engine as unknown as { sent: Array<Record<string, unknown>> }).sent[0]
     const text = String((sent.payload as { text: string }).text)
@@ -76,13 +76,13 @@ describe('squad 委托链重排注入', () => {
   it('开关关 → 简报原样零负担（无历史教训行）；agent 单人派发不受影响', async () => {
     const engine = makeEngine()
     const svc = new MentionDispatchService({ engine, clientId: 'cli-d2b', onOutcome: () => {} })
-    const r = await svc.dispatch({ workspacePath: '/ws/sq2', text: '@squad/core 处理支付收银台', taskId: 'T-sq' })
+    const r = await svc.dispatch({ origin: 'human', workspacePath: '/ws/sq2', text: '@squad/core 处理支付收银台', taskId: 'T-sq' })
     expect(r[0].reason).toBe('queued')
     const sent = (engine as unknown as { sent: Array<Record<string, unknown>> }).sent[0]
     const text = String((sent.payload as { text: string }).text)
     expect(text).not.toContain('历史教训')
     // agent 形态（非 squad）不注入
-    const r2 = await svc.dispatch({ workspacePath: '/ws/sq3', text: '@zcode 修一下', taskId: 'T-sq' })
+    const r2 = await svc.dispatch({ origin: 'human', workspacePath: '/ws/sq3', text: '@zcode 修一下', taskId: 'T-sq' })
     expect(r2[0].reason).toBe('queued')
     const sent2 = (engine as unknown as { sent: Array<Record<string, unknown>> }).sent[1]
     expect(String((sent2.payload as { text: string }).text)).not.toContain('历史教训')

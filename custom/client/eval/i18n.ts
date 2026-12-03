@@ -276,6 +276,16 @@ export const evalMessages = {
         outputsTitle: '产物',
         reviewRejected: '独立复核未通过',
         improveLink: '改进实验',
+        // —— 候选发现（L034 实施批）：人触发、零模型；占位符由组件按服务端读数替换，不自行推导 ——
+        // 服务端 reasons 是带数字的事实串（服务端原文），客户端原样呈现。
+        discover: '找出可疑会话',
+        discoverSummary: '最近 {days} 天共 {total} 个会话，已扫描 {scanned} 个',
+        discoverSkipped: '跳过 {skipped} 个过长会话',
+        discoverTruncated: '只扫描了最近 {maxSessions} 个，缩小时间窗可看全',
+        discoverCandidates: '可疑 {n} 个',
+        discoverEmpty: '没有命中信号的会话',
+        selectCandidates: '勾选可疑会话',
+        candidateBadge: '可疑，{score} 分',
         // —— 出站文案归一（2026-12-02 挂账）：action 是固定词表，客户端本地化；未知值原样回显。
         // reason 是自由事实串，保留服务端原文作次要详情（reasonHint 只作前缀微标签）；
         // 会话 title 等用户数据保持原样是有意口径，不翻译。
@@ -810,6 +820,17 @@ export const evalMessages = {
         outputsTitle: 'Outputs',
         reviewRejected: 'Independent review rejected',
         improveLink: 'Improvement experiment',
+        // Candidate discovery (L034 implementation batch): human-triggered, zero model calls;
+        // placeholders are replaced by the component from server readings. Server reasons are
+        // fact strings with numbers and are shown verbatim.
+        discover: 'Find suspicious sessions',
+        discoverSummary: '{total} sessions in the last {days} days, {scanned} scanned',
+        discoverSkipped: '{skipped} oversized sessions skipped',
+        discoverTruncated: 'Only the most recent {maxSessions} were scanned; narrow the window to see all',
+        discoverCandidates: '{n} suspicious',
+        discoverEmpty: 'No session hit a signal',
+        selectCandidates: 'Select suspicious sessions',
+        candidateBadge: 'suspicious, score {score}',
         // Outbound copy normalization (2026-12-02): action is a fixed vocabulary localized client-side;
         // unknown values echo through. Reasons stay verbatim as secondary detail (reasonHint is a
         // prefix micro-label). Session titles are user data and intentionally not translated.
