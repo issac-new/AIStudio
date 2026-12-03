@@ -1,46 +1,30 @@
 {
-  "taskId": "l035-followup-20261203",
-  "statement": "L035 台账点名刷新批＋跟进批推送：studio v0.8.36 换血与补丁面（766 四挡语义适配）、swarm-yuan R153（v2.106.0）、驾驶舱 0.8.36-studio.1 载体传播、五条 delta 线吸收（L035，21 吸收落地）、台账三处入账、本机工具升级、跟进批（锚点 303/303、P110 关闭、FACT_SCRIPT_LOC 清偿）——用户指令「更新升级组件台账到最新版，分析期间的差异并吸收完善」＋「继续完成未做」；随批带出（2026-12-04 用户指令「合入main 清理无用分支，更新并发版」）：宿主单载体收口批 1dcd277d3（deploy-agent-runtime 默认影子隔离、--export-host-patch 导出、5 处 v0.23.6 兼容修复，规格 2026-12-03-host-single-carrier-overlay-patch）与 yuan-sweep 并行度批 9cca5a28e（锁测试并行度自适应 min(8, 核数)，规格 2026-12-03-yuan-sweep-parallel-jobs）",
+  "taskId": "run32-plan-sync-20261126",
+  "statement": "run32 开跑前方案与程序同步：run31 后八天设计变更吸收（派单层 T1 逃生口/pristine 快照源/P2-P3 产品面供给＋探针组 18/开跑窗废止注记/台账回填）——用户指令「修订全流程推演方案及推演程序，启动新一轮推演」＋「无避让时段夜间正常跑」",
   "scope": [
-    "vendor/**",
-    "patches/**",
-    "zcode-patches/**",
-    "custom/**",
-    "skills/**",
-    "team/**",
     "docs/**",
-    "config/**",
-    "scripts/**",
-    "registries/**",
-    "RELEASE-MANIFEST.json",
-    "RELEASE-NOTES.md",
-    "package.json",
-    "package-lock.json",
-    ".qgate/**",
-    ".swarm-yuan/**",
-    "AGENTS.md",
-    "README.md",
-    "runtime/**"
+    "simharness/**",
+    "custom/qgate/**",
+    ".qgate/registers/**",
+    ".swarm-yuan/**"
   ],
   "acceptance": [
-    "When verify-anchors.py 跑 Then 303 锚点 0 失败",
-    "When npm run regress -- --scope merge 跑 Then 16 面全过",
-    "When absorption-ledger 守门跑 Then 14/14",
-    "When merge-invariants --check 跑 Then pass",
-    "When release:check 跑 Then 四模块对账绿",
-    "When 纯净 v0.23.6 上按序重放 patches/series 的 agent 补丁 Then 全部应用成功 0 失败",
-    "When SWEEP_JOBS=8 bash skills/swarm-yuan/tests/run-sweep.sh 跑 Then 4/4 面全过"
+    "When capability-probes.test.ts 跑 Then 十八组全绿",
+    "When jargon-source-gate 跑 Then HARD=0",
+    "When run-gates.sh 跑 Then 全过",
+    "When regress merge scope 跑 Then 全过",
+    "When 合入 main 推送 Then pre-push 门全过"
   ],
-  "confirmedBy": "用户 2026-12-03 指令（点名刷新批＋继续完成未做）＋2026-12-04 指令（合入 main 清理无用分支，更新并发版）",
-  "confirmedAt": "2026-12-03T16:24:25.638Z",
+  "confirmedBy": "用户 2026-11-26 指令",
+  "confirmedAt": "2026-11-28T00:03:47.652Z",
   "revisions": [
     {
-      "at": "2026-12-03T15:55:25.176Z",
-      "reason": "按仓规 14：范围修订为实际推送变更集（点名刷新批＋跟进批 13 提交）——vendor 三树换血与补丁面、custom/patches/docs/RELEASE 载体、skills/team 台账与吸收面均为本批规格声明的变更面"
+      "at": "2026-11-26T14:40:21.139Z",
+      "reason": "范围修订为实际变更集——设计索引重生成/门 pin 重绑/规格收据账本/任务卡注册文件属随批机械件"
     },
     {
-      "at": "2026-12-03T16:24:25.638Z",
-      "reason": "按仓规 14：范围不变（现有 glob 已覆盖），陈述与验收随 2026-12-04 用户指令「合入main 清理无用分支，更新并发版」的推送面补记两批——宿主单载体收口批 1dcd277d3 与 yuan-sweep 并行度批 9cca5a28e"
+      "at": "2026-11-28T00:03:47.652Z",
+      "reason": "run32 同线程任务补记：2026-11-28 进位批 e30f56c43（方案 §5.18 四条＋mx-setup 4f 车道自检，七轮烧机实录修订）——范围仍在 docs/**/simharness/** 卡面内，补记验收锚"
     }
   ]
 }
