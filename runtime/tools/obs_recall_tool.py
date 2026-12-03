@@ -1,6 +1,6 @@
 """``obs_recall`` — paged recall of archived tool observations (SoL-Pi ObservationPack parity).
 
-The spillover layer (``tools/tool_result_storage.py``) archives oversized tool results and
+The spillover layer (``tools/results.py``) archives oversized tool results and
 leaves the model a handle + excerpt. Recall used to require ``read_file`` with the archive
 PATH — which the model loses under context pressure exactly when it needs the data, and
 which bypasses none of read_file's own guards when it guesses wrong. ``obs_recall`` keys on
@@ -20,7 +20,7 @@ import logging
 import os
 
 from tools.registry import registry, tool_error, tool_result
-from tools.tool_result_storage import _safe_result_filename, get_spillover_dir
+from tools.results import _safe_result_filename, get_spillover_dir
 
 logger = logging.getLogger(__name__)
 
@@ -115,7 +115,7 @@ def _handle_obs_recall(args, **kw):
                           "result or the path from its <persisted-output> block.")
     env = None
     try:
-        from tools.terminal_tool_lifecycle import get_active_env
+        from terminal_backends.lifecycle import get_active_env
         env = get_active_env(kw.get("task_id") or "default")
     except Exception:
         env = None

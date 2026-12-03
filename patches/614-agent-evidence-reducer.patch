@@ -132,7 +132,7 @@ index 0000000000..d74e45ee2f
 +        with patch.object(er, "_call_reducer_model", return_value=GOOD_RECEIPT):
 +            er.maybe_reduce_observation(BIG, "terminal", "tid_10",
 +                                        config=enabled_config())
-+        from tools.tool_result_storage import get_spillover_dir
++        from tools.results import get_spillover_dir
 +        archive = get_spillover_dir() / "tid_10.txt"
 +        assert archive.is_file()
 +        assert archive.read_text() == BIG  # full fidelity lives outside the model context
@@ -366,7 +366,7 @@ index 0000000000..d4b676958b
 +    # 1. Archive FIRST — full fidelity lives outside the model context whatever happens.
 +    archive_path = None
 +    try:
-+        from tools.tool_result_storage import _write_to_spillover, _safe_result_filename
++        from tools.results import _write_to_spillover, _safe_result_filename
 +        archive_path = _write_to_spillover(content, _safe_result_filename(tool_call_id))
 +    except Exception as exc:  # noqa: BLE001
 +        logger.debug("evidence_reducer archive step failed: %s", exc)

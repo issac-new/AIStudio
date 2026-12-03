@@ -245,7 +245,7 @@ def current_mode() -> str:
     if explicit:
         return explicit
     try:
-        from tools import approval_context
+        from approval import context as approval_context
         if approval_context._get_approval_mode() == "off":
             return "yolo"
         mode = approval_context._get_approval_mode()

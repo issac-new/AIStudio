@@ -187,7 +187,7 @@ def maybe_reduce_observation(content: str, tool_name: str, tool_call_id: str,
 
     archive_path = None
     try:
-        from tools.tool_result_storage import _write_to_spillover, _safe_result_filename
+        from tools.results import _write_to_spillover, _safe_result_filename
         archive_path = _write_to_spillover(content, _safe_result_filename(tool_call_id))
     except Exception as exc:  # noqa: BLE001
         logger.debug("evidence_reducer archive step failed: %s", exc)

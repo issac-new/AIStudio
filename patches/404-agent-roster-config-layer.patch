@@ -34,7 +34,7 @@ index 0000000000..5f0567bfbd
 +# 只依赖 tools 侧常量；tools.delegate_tool_config 模块级仅 import utils 与
 +# hermes_cli.fallback_config（都不反向 import agent/），无循环 import。
 +# 跨模块引私有名沿用 tools/delegate_tool.py 的既有先例。
-+from tools.delegate_tool_config import (  # noqa: F401
++from agent.subagents.config import (  # noqa: F401
 +    MAX_DEPTH as _DELEGATE_MAX_DEPTH,
 +    _DEFAULT_MAX_CONCURRENT_CHILDREN,
 +)
@@ -248,7 +248,7 @@ index 0000000000..20291f5267
 +        from agent.agent_roster import (
 +            DEFAULT_MAX_CONCURRENT_CHILDREN, DEFAULT_MAX_DELEGATION_DEPTH,
 +        )
-+        from tools.delegate_tool_config import (
++        from agent.subagents.config import (
 +            MAX_DEPTH, _DEFAULT_MAX_CONCURRENT_CHILDREN,
 +        )
 +

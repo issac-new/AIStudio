@@ -73,10 +73,10 @@ diff --git a/gateway/run.py b/gateway/run.py
 diff --git a/tools/calls.py b/tools/calls.py
 --- a/tools/calls.py
 +++ b/tools/calls.py
-@@ -199,6 +199,27 @@ def _pre_dispatch_guards(function_name: str, function_args: dict[str, Any], skip
-                 function_args = modified_args
-         except Exception as _hook_err:
+@@ -201,6 +201,27 @@ def _pre_dispatch_guards(function_name: str, function_args: dict[str, Any], skip
              logger.debug("pre_tool_call hook error: %s", _hook_err)
+         if block_message is not None:
+             return function_args, (tool_error(block_message), "plugin_block", block_message)
 +    # Action 契约确定性门禁 (P1-2b impl-3, kanban t_cc655ecb)。落点 A:
 +    # plugin pre_tool_call hook 之后、ACP edit approval 之前。gate_tool_call
 +    # 内部按 action_gate.mode 分流: enforce -> 返回 block message 真实阻断;
@@ -98,9 +98,9 @@ diff --git a/tools/calls.py b/tools/calls.py
 +            # fail-closed: 校验器自身异常 -> block (借鉴 plugins.py:6354-6357)
 +            _gate_block = f"action-gate: gate error: {_gate_err} — blocked (fail-closed)"
 +            return function_args, (tool_error(_gate_block), "action_gate_block", _gate_block)
-         if block_message is not None:
-             return function_args, (tool_error(block_message), "plugin_block", block_message)
  
+     # ACP/Zed edit approval before any file mutation. The requester is bound
+     # via ContextVar only for ACP sessions, so CLI/gateway paths are unaffected.
 diff --git a/hermes_cli/followups.py b/hermes_cli/followups.py
 --- a/hermes_cli/followups.py
 +++ b/hermes_cli/followups.py

@@ -349,7 +349,7 @@ index 00000000..3d849c78
 +                # 终审 I1：全部取值（含 mode()）都在 try 内——账本侧任何异常不得
 +                # 顶掉守卫结果；此处再包一层，双保险于 record 内部的 fail-soft。
 +                try:
-+                    from tools import approval_context
++                    from approval import context as approval_context
 +
 +                    profile = (os.environ.get("HERMES_PROFILE_NAME") or os.environ.get("HERMES_PROFILE") or "").strip()
 +                    if not profile:

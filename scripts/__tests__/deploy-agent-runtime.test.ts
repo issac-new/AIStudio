@@ -127,20 +127,42 @@ describe('deploy-agent-runtime：worktree 宿主写入隔离', () => {
     expect(r.code).toBe(0)
     expect(r.out).toContain('.runtime-deploy-shadow')
     expect(r.out).toContain('RUNTIME_DEPLOY_ALLOW_WORKTREE=1')
+    expect(r.out).toContain('RUNTIME_DEPLOY_ALLOW_HOST_WRITE=1')
     expect(existsSync(join(fakeHome(), '.hermes', 'hermes-agent'))).toBe(false)
   })
 
-  it('显式放行（RUNTIME_DEPLOY_ALLOW_WORKTREE=1）→ 目标恢复为宿主（临时 HOME）', () => {
+  it('linked worktree 仅设 ALLOW_WORKTREE 未设 ALLOW_HOST_WRITE → 仍重定向到影子目录', () => {
     const r = runHost({ RUNTIME_DEPLOY_LINKED_WORKTREE: '1', RUNTIME_DEPLOY_ALLOW_WORKTREE: '1' })
+    expect(r.code).toBe(0)
+    expect(r.out).toContain('.runtime-deploy-shadow')
+    expect(existsSync(join(fakeHome(), '.hermes', 'hermes-agent'))).toBe(false)
+  })
+
+  it('linked worktree 双显式放行（ALLOW_WORKTREE=1 + ALLOW_HOST_WRITE=1）→ 目标恢复为宿主（临时 HOME）', () => {
+    const r = runHost({
+      RUNTIME_DEPLOY_LINKED_WORKTREE: '1',
+      RUNTIME_DEPLOY_ALLOW_WORKTREE: '1',
+      RUNTIME_DEPLOY_ALLOW_HOST_WRITE: '1',
+    })
     expect(r.code).toBe(0)
     expect(r.out).not.toContain('.runtime-deploy-shadow')
     expect(r.out).toContain(join(fakeHome(), '.hermes', 'hermes-agent'))
   })
 
-  it('非 linked（主检出/普通克隆）→ 不重定向', () => {
+  it('非 linked（主检出/普通克隆）默认目标 → 方案 A 宿主单载体守卫重定向到影子目录（不触宿主）', () => {
     const r = runHost({ RUNTIME_DEPLOY_LINKED_WORKTREE: '0' })
     expect(r.code).toBe(0)
+    expect(r.out).toContain('.runtime-deploy-shadow')
+    expect(r.out).toContain('--export-host-patch')
+    expect(r.out).toContain('RUNTIME_DEPLOY_ALLOW_HOST_WRITE=1')
+    expect(existsSync(join(fakeHome(), '.hermes', 'hermes-agent'))).toBe(false)
+  })
+
+  it('非 linked 显式应急放行（RUNTIME_DEPLOY_ALLOW_HOST_WRITE=1）→ 目标恢复为宿主（临时 HOME）', () => {
+    const r = runHost({ RUNTIME_DEPLOY_LINKED_WORKTREE: '0', RUNTIME_DEPLOY_ALLOW_HOST_WRITE: '1' })
+    expect(r.code).toBe(0)
     expect(r.out).not.toContain('.runtime-deploy-shadow')
+    expect(r.out).toContain(join(fakeHome(), '.hermes', 'hermes-agent'))
   })
 })
 
