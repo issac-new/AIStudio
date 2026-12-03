@@ -8,7 +8,9 @@
     "scripts/**",
     "team/**",
     ".qgate/release-gate.json",
-    ".swarm-yuan/audit-samples.jsonl"
+    ".qgate/registers/**",
+    ".swarm-yuan/audit-samples.jsonl",
+    ".swarm-yuan/spec-receipts.jsonl"
   ],
   "acceptance": [
     "When 版本守门 custom/__tests__/version-current-values-guard.test.ts 跑 Then 14/14 绿",
@@ -18,5 +20,11 @@
     "When make-offline-package 打包与 verify-package.sh 跑 Then SHA256SUMS 全量自校过（patch 连贯性败例属他会话写树竞态，已分诊留痕）"
   ],
   "confirmedBy": "zcode-cuishi",
-  "confirmedAt": "2026-12-03T06:31:25.467Z"
+  "confirmedAt": "2026-12-03T06:32:41.320Z",
+  "revisions": [
+    {
+      "at": "2026-12-03T06:32:41.320Z",
+      "reason": "借出提交触及登记与收据两件治理文件（task-intent.json 借出态＋SPEC_REBIND 重绑落 receipts），范围补两 glob"
+    }
+  ]
 }
