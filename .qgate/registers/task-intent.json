@@ -1,19 +1,40 @@
 {
   "taskId": "l035-followup-20261203",
-  "statement": "L035 跟进批：五报告全量逐锚复核 303/303、P110 语义 6 执行层核查关闭（等效印证）、FACT_SCRIPT_LOC 存量告警清偿 10080→10083、规格未做清单精确化——用户指令「继续完成未做」",
+  "statement": "L035 台账点名刷新批＋跟进批推送：studio v0.8.36 换血与补丁面（766 四挡语义适配）、swarm-yuan R153（v2.106.0）、驾驶舱 0.8.36-studio.1 载体传播、五条 delta 线吸收（L035，21 吸收落地）、台账三处入账、本机工具升级、跟进批（锚点 303/303、P110 关闭、FACT_SCRIPT_LOC 清偿）——用户指令「更新升级组件台账到最新版，分析期间的差异并吸收完善」＋「继续完成未做」",
   "scope": [
-    "skills/swarm-yuan/**",
-    "team/shared/research/**",
-    "docs/superpowers/specs/**",
-    "docs/manuals/**",
-    ".qgate/registers/**"
+    "vendor/**",
+    "patches/**",
+    "zcode-patches/**",
+    "custom/**",
+    "skills/**",
+    "team/**",
+    "docs/**",
+    "config/**",
+    "scripts/**",
+    "registries/**",
+    "RELEASE-MANIFEST.json",
+    "RELEASE-NOTES.md",
+    "package.json",
+    "package-lock.json",
+    ".qgate/**",
+    ".swarm-yuan/**",
+    "AGENTS.md",
+    "README.md",
+    "runtime/**"
   ],
   "acceptance": [
     "When verify-anchors.py 跑 Then 303 锚点 0 失败",
-    "When self-check --check-only 跑 Then 10083=FACT_SCRIPT_LOC 且 exit 0",
+    "When npm run regress -- --scope merge 跑 Then 16 面全过",
     "When absorption-ledger 守门跑 Then 14/14",
-    "When merge-invariants --check 跑 Then pass"
+    "When merge-invariants --check 跑 Then pass",
+    "When release:check 跑 Then 四模块对账绿"
   ],
-  "confirmedBy": "用户 2026-12-03 指令（继续完成未做）",
-  "confirmedAt": "2026-12-03T15:41:14.471Z"
+  "confirmedBy": "用户 2026-12-03 指令（点名刷新批＋继续完成未做）",
+  "confirmedAt": "2026-12-03T15:55:25.176Z",
+  "revisions": [
+    {
+      "at": "2026-12-03T15:55:25.176Z",
+      "reason": "按仓规 14：范围修订为实际推送变更集（点名刷新批＋跟进批 13 提交）——vendor 三树换血与补丁面、custom/patches/docs/RELEASE 载体、skills/team 台账与吸收面均为本批规格声明的变更面"
+    }
+  ]
 }
