@@ -18,6 +18,7 @@ import { spawn, spawnSync, type ChildProcess } from 'child_process'
 import { closeSync, existsSync, openSync, readFileSync, statSync } from 'fs'
 import { resolve } from 'path'
 import { fail } from '../lib/http'
+import { auditAfterStop, captureBefore, type StopAudit } from './stop-audit'
 
 const RUN_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/
 const HERE = typeof __dirname !== 'undefined'
@@ -66,6 +67,8 @@ interface RunningInfo {
 let child: ChildProcess | null = null
 let running: RunningInfo | null = null
 let lastExit: { runId: string; code: number | null; signal: string | null; endedAt: string } | null = null
+// 停止终态核对（A1-7）：只读投影，不参与 kill 决策；新一轮启动时清空。
+let lastStopAudit: StopAudit | null = null
 
 function enabled(): boolean {
   return process.env.SIM_HARNESS_LAUNCH === '1'
@@ -100,6 +103,7 @@ function statusBody() {
     running: Boolean(child),
     process: running,
     lastExit,
+    lastStopAudit,
     script: SCRIPT,
     simRoot: SIM_ROOT,
     driverLock: existsSync(DRIVER_LOCK),
@@ -153,6 +157,8 @@ simLaunchRoutes.post('/start', (ctx) => {
     return
   }
   const logFile = resolve(SIM_ROOT, 'logs', `${runId}-driver.log`)
+  // 新一轮启动清空上一轮停止审计，避免 status 把旧终态当成当前轮。
+  lastStopAudit = null
   let fd: number | null = null
   try {
     fd = openSync(logFile, 'a')
@@ -190,23 +196,52 @@ simLaunchRoutes.post('/start', (ctx) => {
   ctx.body = { ...statusBody() }
 })
 
-simLaunchRoutes.post('/stop', (ctx) => {
+simLaunchRoutes.post('/stop', async (ctx) => {
   if (!enabled()) {
     fail(ctx, 403, 'harness 启动未启用（SIM_HARNESS_LAUNCH=1）')
     return
   }
   if (writeDenied(ctx)) return
-  if (!child) {
+  const proc = child
+  if (!proc) {
     fail(ctx, 409, '当前没有本进程拉起的 harness 推演')
     return
   }
-  const pid = child.pid ?? null
+  const pid = proc.pid ?? null
   const runId = running?.runId ?? ''
-  child.kill('SIGTERM')
-  setTimeout(() => {
-    if (child && pid) {
-      try { process.kill(pid, 'SIGKILL') } catch { /* 已退出 */ }
+  // 停止前圈定归属进程集；采集失败如实标注，不阻塞停止。
+  const before = await captureBefore({ rootPid: pid ?? 0, simRoot: SIM_ROOT, runId })
+  const exitPromise = new Promise<boolean>((resolveExit) => {
+    if (proc.exitCode !== null || proc.signalCode !== null) {
+      resolveExit(true)
+      return
     }
-  }, 10_000).unref?.()
-  ctx.body = { ok: true, stopping: true, pid, runId }
+    const timer = setTimeout(() => resolveExit(false), 1_500)
+    proc.once('exit', () => {
+      clearTimeout(timer)
+      resolveExit(true)
+    })
+  })
+  proc.kill('SIGTERM')
+  const exited = await exitPromise
+  lastStopAudit = await auditAfterStop({
+    before: before.snapshot,
+    marked: before.marked,
+    childExited: exited,
+  })
+  if (!exited) {
+    setTimeout(() => {
+      // 只杀仍存活且仍是本路由那名子进程的 PID：避免子进程已退出后 PID 被复用而误杀他进程。
+      if (proc.exitCode === null && proc.signalCode === null && child === proc && proc.pid) {
+        try { process.kill(proc.pid, 'SIGKILL') } catch { /* 已退出 */ }
+      }
+      // SIGKILL 后补一次审计，把 10 秒窗口内的终态更新进 lastStopAudit。
+      void auditAfterStop({
+        before: before.snapshot,
+        marked: before.marked,
+        childExited: proc.exitCode !== null || proc.signalCode !== null,
+      }).then((finalAudit) => { lastStopAudit = finalAudit }).catch(() => { /* 审计失败不影响停止 */ })
+    }, 10_000).unref?.()
+  }
+  ctx.body = { ok: true, stopping: true, pid, runId, audit: lastStopAudit }
 })

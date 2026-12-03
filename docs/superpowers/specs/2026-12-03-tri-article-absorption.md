@@ -1,0 +1,82 @@
+# 三篇微信文章吸收（AIDE／Rakazo／PStack 24 条）——停止终态核对与原则索引
+
+> 吸收总账：L034（候选；落账时按主干最大号顺延）
+>
+> 状态：已实施（本分支 feat/tri-article-absorb，未合入主干）
+>
+> 读者：决定本轮做哪些、不做哪些的 AIStudio 维护者，以及后续实现、审查和验收的人。主旨是：三篇材料里只有两件值得本轮落地，其余按等效印证、记档待定或不吸收处理，避免重复建设。
+
+- 日期：2026-12-03
+- 来源与原文存档：`~/.hermes/shared/research/20261203-tri-article-absorption/`（ARCHIVE.md、REPORT.md、三篇 JSON/纯文本/图片）
+- 深度：A1/A2 全文级（正文＋全部图片逐张核验）；A3 全文级（pstack 源码级前轮 L008 已有，本轮同源接续）
+- 对象：AIStudio（含仓内 `skills/swarm-yuan/` 技能本体）
+
+## 变更
+
+本批只做两件，均为增量、默认行为不变：
+
+1. **停止推演后的终态核对（A1-7）**。新增 `custom/server/simcenter/stop-audit.ts`：停止前采集进程快照（毫秒级 `ps`），停止后再次采集，按 PID 差异与命令标记识别残留子进程；`custom/server/simcenter/sim-launch.ts` 的 `POST /api/harness/sim-launch/stop` 返回只读 `audit` 字段，`GET /status` 保留最近一次停止审计。停止信号语义不变（仍 SIGTERM；1.5 秒内未退出才在 10 秒后补 SIGKILL），响应最坏多等 1.5 秒用于终态核对；审计不参与 kill 决策。
+2. **PStack 24 条原则索引（A3-1）**。在 `skills/swarm-yuan/references/pstack-methodology.md` §五补一张 24 行索引表：原则名、所属组、一句话核心、与仓内 `p-*` 卡的对应关系。只补命名词表，不改门禁、不改 `facts.conf` 计数、不新增产物。
+
+配套：本规格、吸收总账 L034 行与记档待定项、`docs/DESIGN.md` §2.5 一句能力说明（停止后终态核对）。
+
+## 决策记录
+
+### D1 本轮只落两件（用户令“深入调研并完善”，未指定深度；按推荐小批执行）
+
+三篇共对账 29 项机制：吸收 2、等效印证 14、记档待定 10、不吸收 3。完整矩阵、锚点与理由见 `~/.hermes/shared/research/20261203-tri-article-absorption/REPORT.md`。只选“当天可验证、不新增基础设施、有真实缺口”的两件；其余大项不硬塞。
+
+### D2 停止终态核对采用“停止前后 PID 快照差异”，不改进程组
+
+不把 `detached` 改成 `true`、不改进程组 kill：那会改变既有信号语义与平台行为。做法是停止前记录进程树（按 `SIM_ROOT`/`RUN_ID`/父子关系标记），停止后复查；子进程被重新挂到 launchd 后仍可按停止前记录的 PID 与命令标记识别。审计只读，不参与 kill 决策。
+
+### D3 PStack 索引只补词表，不扩机制
+
+L008 已落 `pstack-methodology.md`（24 张卡实读、6 张卡细则、引用契约）与 `assets/principles-template.md`。本轮只补 24 条命名词表，供后续写卡/引用时查名；不新增 `principles/p-*.md`、不改 `check_skill_budget` 判据、不新增门禁。**不升技能版本**：仅参考档补索引，不改生成行为、门禁、产物与 `facts.conf` 计数；版本进位留给下一个发布轮，避免触发 16 处版本载体与测试联动。
+
+### D4 记档待定项与回看触发
+
+对应吸收总账 P095–P104（逐条一项一行）。
+
+| 编号 | 事项 | 回看日 | 触发条件 |
+|---|---|---|---|
+| A1-8 | 生成后独立自审＋检出率 | 2027-01-03 | 自审成为 loop 合同字段并有真实 findings 数据 |
+| A1-9 | 知识语义层三分类＋域级召回 | 2027-01-03 | 首个域提出“资产-实体映射”需求，且 data 域 knowledge 指针非空 |
+| A1-10 | LLM Wiki/资产白皮书编译 | 2027-01-03 | 候选链稳定输入且有人审 owner |
+| A1-11 | 知识采纳/纠错回灌与召回准确率 | 2027-01-03 | 知识候选出现采纳/纠错读数，或需要 precision/recall 基线 |
+| A1-13 | L3 线上 badcase 自动挖掘 | 2027-01-03 | 推翻 L033“先手动”边界，或会话量达到需自动采样 |
+| A1-14 | 跨域数据总线 | 2027-01-03 | 出现跨会话/任务/代码/交付/反馈的统一回放需求 |
+| A2-3 | 五类触发统一＋命令/应用 watch | 2027-01-03 | automations 授权判定接入生产调用（P025 收口） |
+| A2-5 | 统一权限降权链 | 2027-01-03 | 记忆候选写入出现非本人发起/外部内容场景 |
+| A2-8 | @all/bot 私聊/first responder | 2027-01-03 | 多 Bot 群聊成为产品面需求 |
+| A2-10 | Page 可分享链接 | 2027-01-03 | 出现对外分享交付物需求 |
+
+### D5 不吸收三项
+
+- A2-1 常驻 Bot 实体：AIStudio 是桌面研发工作台，不是多 Bot 托管平台；上游 Bot=Profile 已覆盖。
+- A2-2 每 Bot 电脑/沙箱 provider/home 快照：L031 已裁决不做每 Bot 独立 X11/VNC 桌面；现有 OS 沙箱与租约满足命令级隔离。
+- A2-11 Team vs Private 电脑：无 space 模型；profile/workspace 级隔离已覆盖。
+
+### D6 裁决计数与成色
+
+裁决计数（吸收/收缩吸收/等效印证/记档待定/不吸收）＝2/0/14/10/3，与 REPORT.md 矩阵一致。成色计划：语义 1／机制 1／效力 1（A1-7 机制＋坏样本测试；A3-1 语义）。默认行为变更：无（停止响应最坏多等 1.5 秒用于只读终态核对，不改 SIGTERM/SIGKILL 决策）。
+
+## 验证
+
+已执行：
+
+| 命令 | 结果 |
+|---|---|
+| `npx vitest run custom/server/simcenter/__tests__/stop-audit.test.ts custom/server/simcenter/__tests__/sim-launch.test.ts` | 15/15 通过（含坏样本：残留 PID 被识别；采集失败不判干净） |
+| `npx vitest run custom/__tests__/absorption-ledger.test.ts custom/__tests__/docs-ssot-guard.test.ts custom/__tests__/interactive-training-manual.test.ts` | 65/65 通过（新增 spec 入机械索引与总账） |
+| `npm run typecheck:harness` | 通过（无输出） |
+| `node scripts/maintenance/gen-doc-indexes.mjs --check` | 0 problem（825 specs 全链接） |
+| `bash skills/swarm-yuan/scripts/self-check.sh --check-only` | ✓ 自检通过（含文档索引双向一致、注册表六表一致、FACT_REFERENCES=63） |
+| `npm test`（仓级全量） | ✓ 1337 文件通过 / 6 跳过（1343）；11424 用例通过 / 15 跳过（11439）；0 失败 |
+| 清理后复跑（去掉 `auditAfterStop` 两个未用入参） | ✓ 目标测试 15/15；`npm run typecheck:harness` 通过 |
+
+真机停止项由 `sim-launch.test.ts` 的真实子进程起停覆盖（fixture 脚本 `exec sleep`，停止后 `audit.clean=true`）；残留识别由 `stop-audit.test.ts` 的坏样本覆盖（停止前圈定 PID 在停止后仍存活 → `residual` 报出）。
+
+## 设计文档影响
+
+**DESIGN_SYNC: touched** —— `docs/DESIGN.md` §2.5「全流程推演」补一句：受控启动器停止后返回终态核对结果，残留子进程按停止前后快照差异如实报告，不改变停止信号与 kill 决策。PStack 索引属技能本体方法论档，不触及仓级整合正本与数字总账，不另改设计文档。
