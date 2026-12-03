@@ -1,7 +1,7 @@
 # AIStudio 设计事实与容量基线
 
 > 本文是《AIStudio 终态设计文档》的数字附录，不是独立设计正本。
-> 核实日：2026-12-03（v1.0.24-overlay 发版批——整体源码包行进位 1.0.24-overlay，发布推送 3514d9f63＋tag v1.0.24-overlay→d91942ea2（双通道资产补传待境外出口恢复），spec `2026-12-03-release-v1.0.24-overlay`；上一轮 2026-12-03（v1.0.23-overlay 发版批——整体源码包行进位 1.0.23-overlay，spec `2026-12-03-release-v1.0.23-overlay`）；再上一轮 2026-12-02（台账最新版与双底座换血批——§C studio/agent/驾驶舱/teams 四行随批进位，spec `2026-12-02-tech-ledger-latest-compat.md`）；上一轮 2026-11-30（文档同步批——§A 增派单器卡死告警、网关循环看门狗两行，spec `2026-11-30-docs-manual-sync-simguard-hostfix.md`；§C 各行随 2026-11-29 v1.0.22 发版批核对进位）；再上一轮 2026-11-28（谷歌 SIM 与 GUARD 吸收批——§A 增评测前预测、起草器逐题诊断与逐题读数两行，spec `2026-11-28-sim-guard-rsi-absorption.md`）；§A 跨域契约条数与团队档数是 2026-11-27 文档刷新批订正的值（`2026-11-26-docs-manual-refresh.md`）。
+> 核实日：2026-12-03（v1.0.24-overlay 发版批——整体源码包行进位 1.0.24-overlay，发布推送 3514d9f63＋tag v1.0.24-overlay→d91942ea2，spec `2026-12-03-release-v1.0.24-overlay`；上一轮 2026-12-03（v1.0.23-overlay 发版批——整体源码包行进位 1.0.23-overlay，spec `2026-12-03-release-v1.0.23-overlay`）；再上一轮 2026-12-02（台账最新版与双底座换血批——§C studio/agent/驾驶舱/teams 四行随批进位，spec `2026-12-02-tech-ledger-latest-compat.md`）；上一轮 2026-11-30（文档同步批——§A 增派单器卡死告警、网关循环看门狗两行，spec `2026-11-30-docs-manual-sync-simguard-hostfix.md`；§C 各行随 2026-11-29 v1.0.22 发版批核对进位）；再上一轮 2026-11-28（谷歌 SIM 与 GUARD 吸收批——§A 增评测前预测、起草器逐题诊断与逐题读数两行，spec `2026-11-28-sim-guard-rsi-absorption.md`）；§A 跨域契约条数与团队档数是 2026-11-27 文档刷新批订正的值（`2026-11-26-docs-manual-refresh.md`）。
 > 口径：区分稳定设计参数、参考部署和版本快照。
 > 用途：防止同一数字在多处定义，不滚动记录开发轮次。
 
