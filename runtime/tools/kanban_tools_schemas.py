@@ -5,6 +5,9 @@ from typing import Any
 
 from hermes_cli.kanban_workflow import ARCHIVED, DEFAULT_WORKFLOW
 
+KANBAN_LIST_DEFAULT_LIMIT = 50
+KANBAN_LIST_MAX_LIMIT = 200
+
 _DESC_TASK_ID_DEFAULT = (
     "Task id. If omitted, defaults to HERMES_KANBAN_TASK from the env — the "
     "task the dispatcher spawned you to work on. That default only exists for "
@@ -69,7 +72,7 @@ KANBAN_LIST_SCHEMA = _schema(
         "List Kanban task summaries so an orchestrator can discover work to route. Supports the same core filters as the CLI: assignee, "
         "status, tenant, include_archived, and limit. Returns compact rows "
         "with ids, title, status, assignee, priority, parent/child ids, and "
-        "counts. Bounded to 50 rows by default, 200 max, with truncation "
+        "counts. Bounded, with truncation "
         "metadata. Also recomputes ready tasks before listing, matching the "
         "CLI. Orchestrator-only — dispatcher-spawned task workers never see "
         "this tool."
@@ -82,8 +85,9 @@ KANBAN_LIST_SCHEMA = _schema(
             "description": "Optional task status filter.",
         },
         "tenant": _prop("string", "Optional tenant/project namespace filter."),
-        "include_archived": _prop("boolean", "Include archived tasks. Defaults to false."),
-        "limit": _prop("integer", "Optional maximum rows to return (default 50, max 200)."),
+        "include_archived": {**_prop("boolean", "Include archived tasks."), "default": False},
+        "limit": {**_prop("integer", "Optional maximum rows to return."),
+                  "default": KANBAN_LIST_DEFAULT_LIMIT, "maximum": KANBAN_LIST_MAX_LIMIT},
     },
     [],
 )
@@ -521,9 +525,10 @@ KANBAN_CREATE_SCHEMA = _schema(
             "description": (
                 "Initial card status. Use 'blocked' for tasks that "
                 "require immediate human ops (R3 gate) to skip the "
-                "brief running-to-blocked transition. Defaults to "
-                "'running', which preserves the usual dispatch path."
+                "brief running-to-blocked transition. 'running' "
+                "preserves the usual dispatch path."
             ),
+            "default": "running",
         },
         "skills": {
             "type": "array",
@@ -538,7 +543,7 @@ KANBAN_CREATE_SCHEMA = _schema(
                 "assignee's profile."
             ),
         },
-        "goal_mode": _prop("boolean", (
+        "goal_mode": {**_prop("boolean", (
                 "Run the dispatched worker in a goal loop. When true, "
                 "after each turn an auxiliary judge checks the worker's "
                 "response against this card's title/body; if the work "
@@ -547,8 +552,8 @@ KANBAN_CREATE_SCHEMA = _schema(
                 "complete (or the goal-turn budget is exhausted, which "
                 "blocks the task for human review). Use this for "
                 "open-ended cards where one shot rarely finishes the "
-                "work. Defaults to false (classic single-shot worker)."
-        )),
+                "work. When false, the worker is a classic single-shot worker."
+        )), "default": False},
         "verification": _prop("string", (
                 "Optional completion-verification level for this card: 'standard' "
                 "(default, existing DoD contract gate only), 'independent' (a review "
@@ -560,10 +565,10 @@ KANBAN_CREATE_SCHEMA = _schema(
             "description": "Structured RACI assignment: keys responsible/approver/consulted/informed, values arrays of account names. Takes precedence over body-text RACI.",
             "additionalProperties": { "type": "array", "items": { "type": "string" } },
         },
-        "completion_contract": _prop("string", (
-            "Declare at creation: local-only (default), OWNER/REPO for PR publication, or an exact GitHub PR URL. "
+        "completion_contract": {**_prop("string", (
+            "Declare at creation: local-only, OWNER/REPO for PR publication, or an exact GitHub PR URL. "
             "PR tasks cannot complete until repository-required exact-head CI passes. On publication pass metadata.published_pr."
-        )),
+        )), "default": "local-only"},
         "goal_max_turns": _prop("integer", (
                 "Turn budget for goal_mode workers. Caps how many "
                 "continuation turns the worker may take before the task "
