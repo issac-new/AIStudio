@@ -1,3 +1,18 @@
+# v1.0.24-overlay（2026-12-03）
+
+本版承载 v1.0.23 之后合入主线的全部批次：v1.0.23 发版后挂账清偿批（P1-P15）、三篇微信文章吸收 L034 三批、覆盖层模板 v0.23.6 重放、部署冒烟命令表悬空探针、宿主热修移植 827（网关启动恢复队列落盘）、推演方案程序同步与 mx CLI 静默丢输出根治批（规格见 spec 2026-12-03-release-v1.0.24-overlay）。本地执行 `npm run release:check` 核对版本，再执行 `npm run release:packages` 默认只打整体包；确需本地生成 4+1 全量时显式使用 `--all-modules`。
+
+- **挂账清偿批 P1-P15**（a2cec63aa）：P7 weixin 噪声过滤经 `pre_gateway_dispatch` 独立本地插件恢复（正本 `runtime/host-patches/`，生效待网关重启）；P5 离线安装模板 0.23.6 链路收口（模板快照链从宿主活体树动态采集＋`install-windows.ps1` 两处降级根治）；P4 版本守门结构断言 14 例（变异探针 15 处全红）；P8 四张 delta 调研卡派发；P3/P9/P12/P13/P14 核验订正；P11 宿主残留 311 项存档后清理；P6 claude-mem 依赖装齐。
+- **L034 三篇吸收**（44a0e3015）：推演 `/stop` 返回只读 audit（停止前后 ps 快照差集找残留子进程，采集失败 `available:false` 不判干净）；PStack 24 条命名词表入技能参考档；Rakazo 上游源码复核订正（触发条件实为六类，其余逐条印证）；派发来源维 `origin` 必填（human/external_text/internal_task；external_text 不得以 yolo 建会话，活跃槽拒外部文本并入）；摩擦候选发现 `GET /api/harness/friction/discover`＋面板「找出可疑会话」按钮（零模型零写盘，分数只置顶不是质量结论）。
+- **覆盖层模板 v0.23.6 重放**（78395ad30 主体）：16 个模板三方合并＋3 处宿主态回灌；宿主部署面 33 保留差异逐文件定性，`--apply --force` 收敛部署后预检 0 kept/0 diff complete——`npm run inject` 从此不被部署预检卡。
+- **部署冒烟加固＋补丁 827**：部署后冒烟从「import 可导入」下探到网关命令表逐命令 handler 解析，缺一即 failed 整批回滚（2026-12-03 run_busy 旧命令表事故根治：导入成功≠可服务）；补丁 827 宿主热修移植——网关启动恢复队列落盘（已收到的入站消息不因进程死亡丢失），占用 794 退役名额，补丁在册 509=预算上限；全量重放 523/523＋noop 幂等二连。
+- **推演方案程序同步**：方案正本运行基面 callout 进位 v0.23.6／v0.8.35、H-1 判解决；新增 §5.20（L034 批吸收与部署冒烟条款四条）；探测组 19 `l034-faces`（sim-launch 只读面＋/stop 拒止负例＋摩擦发现可用性语义＋source 越界负例，2/2 绿）；simharness README 基面同步；操作手册四处锚点重算＋stop-audit/部署冒烟新语义＋摩擦发现只读探针；功能清单 friction 行更新。
+- **mx CLI 静默丢输出根治**（合并档回归 sim-gates 9 连败真因）：`scripts/lib/cli-contract.mjs` 新增 `writeOut/writeErr`（writeSync 落 fd，管道慢消费不丢缓冲）接入三处出口；`mx-dup-ratio.mjs`／`mx-mutation-score.mjs` 输出改同步写＋入口判定改 realpath 比对（符号链接检出差形态分歧曾致 main 静默不执行）；修复后 run-gates 全套 379/379。cli-contract 契约测试的 fail() stderr 断言随出口机制改真实子进程验证。
+- **守门随批**：白皮书 `kanban_db.py` 证据锚点重算 3712-3761（覆盖层重放致函数位移）；架构棘轮 K19 上限 1072→1073（L034 测试夹具字面量归因随批）；黑话门三处 HARD 改人话。
+- **回归证据**：合并树 f92dfdded 上合并档回归 16 面 16 通过（首跑 14/16 的 vitest/sim-gates 两面红随批修复复绿，根 vitest 1346 文件 11486 例通过/15 跳过）；宿主部署预检 0 kept/0 diff complete、部署冒烟命令表探针活体过。版本进位后的全量回归结果记在规格里。
+- **版本**：整体包 1.0.24-overlay；agent teams v0.23.6-team.1、驾驶舱 0.8.35-studio.1、yuan v2.105.0 维持（12-02 台账批进位）；Ycode 4.0.0 维持。
+- **已知问题与未做**：网关重启未执行（涉及用户活体 profile 会话，待确认后按清单集中重启）；weixin 噪声过滤插件随网关重启生效；技术组件台账 4 条🔴候选记档未派卡；RedEvoAgent/Dream-RSI 两条调研线仍未复核；运行时部署面之外的 52 个档位环境快照仍是旧源码（沿 v1.0.22 挂账口径）。
+
 # v1.0.23-overlay（2026-12-03）
 
 本版承载 v1.0.22 之后合入主线的全部批次（187 提交）：双底座换血（studio v0.8.35＋hermes-agent v0.23.6）与技术组件台账点名刷新、FDE 交付闭环三批、L032 运行证据与域就绪度两批、L033 会话摩擦知识链、三批吸收轮、白皮书两批，以及其间的治理与文档批次（规格见 spec 2026-12-03-release-v1.0.23-overlay）。本地执行 `npm run release:check` 核对版本，再执行 `npm run release:packages` 默认只打整体包；确需本地生成 4+1 全量时显式使用 `--all-modules`。
