@@ -157,13 +157,17 @@ Windows 见 [WINDOWS-INSTALL.md](WINDOWS-INSTALL.md) / [WINDOWS-OFFLINE-INSTALL.
 
 ## 版本
 
-当前版本：**v0.23.5-team.2**；上一条版本线：**v0.23.5-team.1**。完整三位底座版本跟随上游基线，每次底座升级后扩展序归 1。版本真源为 [VERSION](VERSION)。
+当前版本：**v0.23.6-team.1**；上一条版本线：**v0.23.5-team.2**。完整三位底座版本跟随上游基线，每次底座升级后扩展序归 1。版本真源为 [VERSION](VERSION)。
 
 完整三位底座版本跟随 `vendor/VENDOR.md` 的 hermes-agent 基线，`-team.N` 是 AIStudio 团队扩展发布序。因此，**0.23.0 是上游底座版本**，**team.2 是该底座上的第二次团队扩展发布**，不是上游的 `team.2` 版本。
 
-当前 AIStudio **1.0.22-overlay** 配套 agent teams **v0.23.5-team.2**、hermes-agent 上游底座 **0.23.5**、yuan **v2.104.0**、Ycode **4.0.0**（已发布的 1.0.18～1.0.21 资产所带 agent teams 为 v0.23.4-team.1——1.0.21 发布早于 2026-11-28 的本次换血；其中 1.0.18 与 1.0.19 的 Ycode 为 3.18.2）。各模块版本独立，yuan 与 Ycode 的版本不计入 team 扩展序。
+当前 AIStudio **1.0.23-overlay** 配套 agent teams **v0.23.6-team.1**、hermes-agent 上游底座 **0.23.6**、yuan **v2.105.0**、Ycode **4.0.0**（已发布的 1.0.18～1.0.21 资产所带 agent teams 为 v0.23.4-team.1——1.0.21 发布早于 2026-11-28 的本次换血；其中 1.0.18 与 1.0.19 的 Ycode 为 3.18.2）。各模块版本独立，yuan 与 Ycode 的版本不计入 team 扩展序。
 
-### 本轮变化（v0.23.5-team.2）
+### 本轮变化（v0.23.6-team.1，2026-12-02）
+
+上游底座 hermes-agent **v0.23.5 → v0.23.6**（`a6d60eda2a`，2026-12-02 发布；2545 提交／4998 文件，本仓换血史上最大单版差量）。profile 内容零变化；overlay 补丁随新基线重锚与改道（逐件处置见 AIStudio 台账规格 `docs/superpowers/specs/2026-12-02-tech-ledger-latest-compat.md`），净基线重放 522/522 零失败幂等二连。扩展序随底座换血归 1。
+
+### 上一轮变化（v0.23.5-team.2，2026-11-29）
 
 上游底座维持 hermes-agent **v0.23.5**（提交 `a428f5344f`）。本次扩展发布在 agent 侧补入五份覆盖补丁：**822** 交付版本过期校验——送审后卡片被改动，照抄旧版本号与校验和的验收报告不能再让卡片完成；**823** 完成交接三支柱归一——`complete_task` 把别名 `artifacts`／`decision` 映射到 `artifacts_produced`／`decisions`，三个键缺哪个补空列表，补写了什么记在 `metadata.handoff_autofilled`（契约为本体 v1.5）；**824** 建卡默认工作区——不指定工作区类型建卡时得到按任务管理的目录，不再是没有路径的强制工作区；工作区内的声明产物按引用登记；**825** 人工审批存储全 profile 共享一份，派单健康度把「等人决策」与卡死分开计；**826** 看门狗高负载容忍，改为补丁承载并补齐配置字段与测试。重放结果为 523 枚补丁全部应用（agent 119＋studio 390＋zcode 14）。本体文件升到 v1.5。规格：`docs/superpowers/specs/2026-11-27-delivery-version-stale-guard.md`、`2026-11-29-host-hotfix-port-v0235.md`。团队目录同时承载 2026-11-29 调研卡收口批（九个技能文本升版、wih 引擎同步上游 v1.5.2 差量、六个技能正本自宿主回灌；规格 `docs/superpowers/specs/2026-11-29-ledger-delta-closeout.md`）。
 

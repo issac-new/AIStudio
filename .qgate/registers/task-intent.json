@@ -1,30 +1,33 @@
 {
-  "taskId": "run32-plan-sync-20261126",
-  "statement": "run32 开跑前方案与程序同步：run31 后八天设计变更吸收（派单层 T1 逃生口/pristine 快照源/P2-P3 产品面供给＋探针组 18/开跑窗废止注记/台账回填）——用户指令「修订全流程推演方案及推演程序，启动新一轮推演」＋「无避让时段夜间正常跑」",
+  "taskId": "release-v1023-overlay-20261203",
+  "statement": "v1.0.23-overlay 发版批——技术组件台账点名刷新＋双底座换血（studio v0.8.35/hermes-agent v0.23.6，522/522 零失败幂等二连，794 退役）＋合并档回归修复＋版本载体进位与双通道发布",
   "scope": [
+    "patches/**",
+    "vendor/**",
     "docs/**",
+    "team/**",
+    "skills/**",
+    "custom/**",
+    "scripts/**",
+    "config/**",
+    "runtime/**",
     "simharness/**",
-    "custom/qgate/**",
-    ".qgate/registers/**",
-    ".swarm-yuan/**"
+    "zcode-patches/**",
+    ".qgate/**",
+    ".swarm-yuan/**",
+    "RELEASE-NOTES.md",
+    "RELEASE-MANIFEST.json",
+    "package.json",
+    "package-lock.json"
   ],
   "acceptance": [
-    "When capability-probes.test.ts 跑 Then 十八组全绿",
-    "When jargon-source-gate 跑 Then HARD=0",
-    "When run-gates.sh 跑 Then 全过",
-    "When regress merge scope 跑 Then 全过",
-    "When 合入 main 推送 Then pre-push 门全过"
+    "When release:check 跑 Then 四模块对账全绿",
+    "When regress merge scope 跑 Then 16 面全过",
+    "When regress full scope 跑 Then 24 面全过（在案环境红例外须逐条记录）",
+    "When make-release-packages 跑 Then 准出链 15 步全过",
+    "When 双通道下载回验 Then SHA256 逐字节一致",
+    "When git push Then pre-push 门全过"
   ],
-  "confirmedBy": "用户 2026-11-26 指令",
-  "confirmedAt": "2026-11-28T00:03:47.652Z",
-  "revisions": [
-    {
-      "at": "2026-11-26T14:40:21.139Z",
-      "reason": "范围修订为实际变更集——设计索引重生成/门 pin 重绑/规格收据账本/任务卡注册文件属随批机械件"
-    },
-    {
-      "at": "2026-11-28T00:03:47.652Z",
-      "reason": "run32 同线程任务补记：2026-11-28 进位批 e30f56c43（方案 §5.18 四条＋mx-setup 4f 车道自检，七轮烧机实录修订）——范围仍在 docs/**/simharness/** 卡面内，补记验收锚"
-    }
-  ]
+  "confirmedBy": "用户 2026-12-02 指令",
+  "confirmedAt": "2026-12-02T16:55:50.920Z"
 }
