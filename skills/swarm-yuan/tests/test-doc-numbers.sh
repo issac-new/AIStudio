@@ -144,7 +144,7 @@ present "compliance-checkpoints 口径头引用 173/21" "references/compliance-c
 facts_eq FACT_SKILLMD_BYTES_BUDGET "${FACT_SKILLMD_BYTES_BUDGET}"
 facts_eq FACT_SKILLMD_BYTES_HARD_CAP 20000
 present "README SKILL.md 硬顶 20000" "README.md" '20000B 硬顶'
-facts_eq FACT_ARTIFACT_BYTES_BUDGET 624640
+facts_eq FACT_ARTIFACT_BYTES_BUDGET 628736
 # R126 补登（悬空引用根治）：两键此前被文档头引用为口径权威源但 facts.conf 缺位
 facts_eq FACT_CWE_ENTRIES 60
 facts_eq FACT_CERT_PROFILES 5

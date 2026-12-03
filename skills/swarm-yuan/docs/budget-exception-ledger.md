@@ -22,3 +22,4 @@
 | 35 | 618496→624640 | 2026-11-19 EGM 吸收批 | `references/independent-review-protocol.md` 8,830B + `references/living-docs-drift-methodology.md` 4,153B + `assets/drift-report-template.md` 998B 随发（冷读隔离/四阶段/反谄媚/收敛 + 文档断言对账），⑦ 审查与反馈回路的功能本体 | 功能性增量 | 否（方法论档随发仍须逐例登记） |
 | 36 | 199680→203776（CONTEXT_SURFACE） | 2026-11-19 EGM 吸收批 | SKILL.md 工作原则/九节点守卫/反馈回路/路由表 + template-spec 节点③⑦协议引用，实测 201,923B（净增 ~2.2KB）；Artifact-First/审查停机/漂移闭环为流程语义本体 | 功能性增量 | 否 |
 | 37 | 11776→12032（SKILLMD） | 2026-11-19 EGM 吸收批 | dist.tsv 110→113 行（两档方法论+漂移模板随发），产物 SKILL.md 按需读取索引 +3 行，gen-e2e 实测 11,921B 超 145B；随发文件入清单区的功能性增量非注记膨胀（R72/R98/R138 同款） | 功能性增量 | 否 |
+| 38 | 624640→628736（ARTIFACT） | 2026-12-03 R153 运行时刷新轮 | `references/security-spec.md` 新增 §2.7「凭据不进命令行参数」（gstack v1.106.5.0 #5006 吸收：令牌不上 curl 命令行，给出 `--config` 与 `-H @0600 临时文件` 两种替代写法，curl 8.7.1 实测头确实发出），+663B，实测 625089B 超 449B；+4KiB 余量形态沿决策 38 决定二 | 功能性增量 | 否（安全纪律条目随发仍须逐例登记） |

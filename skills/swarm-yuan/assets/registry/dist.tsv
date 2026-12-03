@@ -72,7 +72,7 @@ references/canary-monitoring.md	target	standard	copy	ref	yes	yes	canary-monitori
 references/review-methodology.md	target	standard	copy	refd	yes	yes	review-methodology	65223
 references/gsd-patterns.md	target	standard	copy	ref	yes	yes	gsd-patterns	35189
 references/memory-persistence.md	target	standard	copy	refd	yes	yes	memory-persistence	40776
-references/security-spec.md	target	lite	copy	ref	yes	yes	security-spec	19531
+references/security-spec.md	target	lite	copy	ref	yes	yes	security-spec	20194
 references/cognition-framework.md	target	standard	copy	ref	yes	yes	cognition-framework	7580
 references/logic-razor.md	target	standard	copy	ref	yes	yes	logic-razor	8620
 references/cognitive-bias.md	target	standard	copy	ref	yes	yes	cognitive-bias	8482
