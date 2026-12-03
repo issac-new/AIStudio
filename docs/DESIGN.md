@@ -2117,7 +2117,7 @@ npm run serve
 | 注入与还原 | `npm run inject` / `npm run clean` |
 | 根 vitest（只覆盖 `custom/` 与 `scripts/`，不是全量） | `npm test` |
 | 回归矩阵：合并前 | `npm run regress -- --scope merge`（根 vitest、类型检查、构建，加推送前的全部测试面） |
-| 回归矩阵：全量 | `npm run regress -- --scope full`（另含 swarm-yuan 全量、Ycode 工程测试与发布检查） |
+| 回归矩阵：全量 | `npm run regress -- --scope full`（另含 swarm-yuan 全量、Ycode 工程测试与发布检查；yuan-sweep 锁测试并行度自适应 min(8, CPU 核数)，`SWEEP_JOBS` 可显式覆盖） |
 | 服务端类型检查 | `npm run typecheck:harness` |
 | 全量构建 | `npm run build:full` |
 | 基线同步 | `npm run vendor:sync`，提交需显式 `VENDOR_SYNC=1` |
