@@ -208,7 +208,7 @@ afterAll(() => {
 })
 
 describe('mx-capability-probes', () => {
-  it('十八组探测全绿，产物 capability-probes.json 落盘且计数自洽', async () => {
+  it('十九组探测全绿，产物 capability-probes.json 落盘且计数自洽', async () => {
     const out = join(dir, 'evidence')
     const r = await runProbe(['--base', base, '--out', out])
     expect(r.code, `probe 退出码非 0：${r.stderr || r.stdout}`).toBe(0)
@@ -224,13 +224,14 @@ describe('mx-capability-probes', () => {
     expect(report.failed).toBe(0)
     expect(report.passed).toBe(report.total)
     expect(report.total).toBeGreaterThanOrEqual(46)
-    // 十八组齐全（组名是方案 §5.11 的十四条验证面；W4 扩组 harness-contract；
+    // 十九组齐全（组名是方案 §5.11 的十四条验证面；W4 扩组 harness-contract；
     // run31 扩组 proactive-r2/always-on/kanban-version——方案 §5.15；
-    // run32 扩组 sim-product——方案 §5.17/§5.11 组 18）
+    // run32 扩组 sim-product——方案 §5.17/§5.11 组 18；
+    // L034 批扩组 l034-faces——方案 §5.20 组 19）
     const groups = [
       'proactivity', 'handoff', 'acceptance', 'claims', 'workbench', 'schedule', 'dispatch',
       'fourgap', 'projectworkflow', 'execution-records', 'userenv', 'userperms', 'skills', 'harness-contract',
-      'proactive-r2', 'always-on', 'kanban-version', 'sim-product',
+      'proactive-r2', 'always-on', 'kanban-version', 'sim-product', 'l034-faces',
     ]
     for (const g of groups) {
       expect(report.byGroup[g], `缺组 ${g}`).toBeTruthy()

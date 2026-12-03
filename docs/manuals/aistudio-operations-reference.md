@@ -111,7 +111,7 @@ cd <本仓根目录>
 node scripts/deploy-agent-runtime.mjs
 ```
 
-默认保留安装树中与模板不同的文件并报告 `kept`，只有显式 `--force` 才备份后覆盖。出现 `kept>0` 时，要人工比对并决定回灌模板还是保留宿主修复，不要把 inject 成功等同于运行时已经完全同步。`scripts/deploy-agent-runtime.mjs:1-10,78-120`。
+默认保留安装树中与模板不同的文件并报告 `kept`，只有显式 `--force` 才备份后覆盖。出现 `kept>0` 时，要人工比对并决定回灌模板还是保留宿主修复，不要把 inject 成功等同于运行时已经完全同步。部署后冒烟在 import 可导入之外还逐命令解析网关命令表 handler，缺一即 failed 整批回滚（导入成功≠可服务），探针不适用时降级放行。`scripts/deploy-agent-runtime.mjs:1-10,112-190,216-242`。
 
 部署写入的是安装目录，运行中的网关不从安装目录加载代码。网关从包管理器登记的环境快照加载代码；快照是安装目录工作区的一份拷贝，只在真正做依赖安装、修复或更新收尾时重建。所以只部署再重启网关，运行的仍是旧代码。2026-11-29 的实测：快照自 11-25 建好后没有刷新过；让包管理器修复出来的新一代，源码也是旧代码的副本，有 473 个文件与安装目录不同（`docs/superpowers/specs/2026-11-29-host-closeout-v0235.md`）。仓内没有刷新快照的脚本；那一轮的做法是先让包管理器新建一代环境，再把安装目录镜像进去，最后重启网关。
 
@@ -305,7 +305,7 @@ runtime 改动部署到安装目录后，只重启网关不会加载新代码，
 | `GOVERNANCE_REPO` | 组织注册表和审计 Git 仓；生产必须显式指定，防止回落 SIM 中央仓 | `scripts/serve-server.mjs:104-119`、`custom/server/governance/repo-root.ts:11-17` |
 | `OBS_SIM_ROOT` | SIM 专用根；不存在时专用端点 503。非空但不存在可阻止自动发现并 fail-closed | `scripts/serve-server.mjs:84-103`、`custom/server/simcenter/observer-root.ts:25-29` |
 | `SIM_BRANCHES_REPO` / `SIM_ANCHOR_REPO` | SIM 分支新鲜度和 commit 锚使用的中央仓；缺省会按端点 fail-closed | `scripts/serve-server.mjs:94-103`、`custom/server/simcenter/simcenter-controller.ts:31-34` |
-| `SIM_HARNESS_LAUNCH` | 只有 `=1` 才允许受控启动固定推演脚本；默认关闭，仍要求 super_admin 和驱动锁检查 | `custom/server/simcenter/sim-launch.ts:4-15,47-59,89-119` |
+| `SIM_HARNESS_LAUNCH` | 只有 `=1` 才允许受控启动固定推演脚本；默认关闭，仍要求 super_admin 和驱动锁检查 | `custom/server/simcenter/sim-launch.ts:4-15,48-59,73-118` |
 | `SIM_SUPERVISOR` | `off` 只关闭监督器，不等同于关闭所有 SIM 端点 | `custom/server/simrun/supervisor.ts:7-8,115-124` |
 | `ORCHESTRATOR_TICK_INTERVAL_MS` | 代码缺省 0，仓内配置为 60000；低于 10000 或非法值也按 0 | `config/orchestrator.env:18-20`、`custom/server/orchestrator/tick.ts:117-121` |
 | `ORCHESTRATOR_EVAL_*` | profile、base URL、timeout、每轮开关和上限；profile 与 base URL 还必须有 API_SERVER_KEY | `config/orchestrator.env:5-12,22-26`、`custom/server/orchestrator/evaluator.ts:23-31` |
@@ -559,6 +559,12 @@ curl --fail --silent --show-error \
 curl --fail --silent --show-error \
   -H "Authorization: Bearer ${MATRIX_ACCESS_TOKEN}" \
   "${MATRIX_HOMESERVER}/_matrix/client/v3/account/whoami"
+
+# 摩擦候选发现（人触发形态）：零模型零写盘；available:false 是读模型降级，
+# 不伪造空干净候选；分数只置顶不是质量结论。
+curl --fail --silent --show-error \
+  -H "Authorization: Bearer ${STUDIO_JWT}" \
+  "$BASE/api/harness/friction/discover?source=studio"
 ```
 
 orchestrator `/health` 的 `available:true` 是固定响应，不能当 dispatcher 或评估器健康证明。`custom/server/orchestrator/controller.ts:42-48`。Ycode 健康端点 offline 时也返回 HTTP 200 + `ok:false`，online 的判定仅为 WS open。`custom/server/zcode/engine-controller.ts:118-127`、`custom/server/zcode/engine-bridge.ts:188-196`。gateway detailed 的内容见 `vendor/hermes-agent/gateway/platforms/api_server.py:2371-2414`。
@@ -590,8 +596,8 @@ curl --fail --silent --show-error \
 | `POST /api/zcode-engine/projection/watch` | 建立引擎连接和投影订阅，可能写 client id | `custom/server/zcode/engine-controller.ts:129-158`、`custom/server/zcode/engine-bridge.ts:60-75` |
 | `POST /api/zcode-engine/mention` | 创建或合并真实 Ycode run | `custom/server/zcode/engine-controller.ts:174-196` |
 | `POST /api/auth/login` | 校验密码、签发 JWT、更新登录状态 | `vendor/hermes-studio/packages/server/src/modules/studio/controllers/auth.ts:195-239` |
-| `POST /api/harness/sim-launch/start` | 启动真实推演驱动进程 | `custom/server/simcenter/sim-launch.ts:93-157` |
-| `POST /api/harness/sim-launch/stop` | 终止本进程拉起的驱动 | `custom/server/simcenter/sim-launch.ts:159-177` |
+| `POST /api/harness/sim-launch/start` | 启动真实推演驱动进程；新一轮 start 清空 lastStopAudit | `custom/server/simcenter/sim-launch.ts:120-197` |
+| `POST /api/harness/sim-launch/stop` | 终止本进程拉起的驱动；返回只读 audit（停止前后 ps 快照差集报残留子进程，采集失败 available:false 不判干净），终态写 /status 的 lastStopAudit | `custom/server/simcenter/sim-launch.ts:199-247`、`custom/server/simcenter/stop-audit.ts:7-39` |
 | `hermes kanban selfcheck` | 是写路径启动自检，不归入纯只读健康命令；只在培训板按变更流程执行 | `runtime/hermes_cli/kanban.py:812-818` |
 | 组织保存、邀请、改密、停用 | 写 Git、Synapse 和账号状态 | `custom/server/governance/registry-admin.ts:51-61`、`custom/server/matrix/admin-service.ts:108-183` |
 

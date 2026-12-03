@@ -275,7 +275,7 @@ UAT 按 AC 逐条记录 `pending`、`pass`、`conditional`、`reject`，追加�
 
 standing agenda 必须有委托目标和证据锚，只产生恢复建议，不直接改看板或唤醒 agent，恢复由人确认。接受、拒绝、忽略、修改、接管和稍后处理都追加留痕；用户拒绝后退避，不换说法反复劝说，反馈不自动改写用户显式配置。
 
-**证据出处**：`docs/DESIGN.md:1017-1137`（调度与看板状态机）、`runtime/hermes_cli/kanban_db.py:3753-3790`（工作区产物登记）、`docs/manuals/aistudio-training-and-user-guide.md:190-207`（完成交接）、`docs/manuals/aistudio-training-and-user-guide.md:694-705`（交付版本失效）、`docs/DESIGN.md:787-839`（常驻运行）。
+**证据出处**：`docs/DESIGN.md:1017-1137`（调度与看板状态机）、`runtime/hermes_cli/kanban_db.py:3712-3761`（工作区产物登记）、`docs/manuals/aistudio-training-and-user-guide.md:190-207`（完成交接）、`docs/manuals/aistudio-training-and-user-guide.md:694-705`（交付版本失效）、`docs/DESIGN.md:787-839`（常驻运行）。
 
 ---
 

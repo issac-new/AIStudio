@@ -190,7 +190,7 @@ SIM 有导演图运行与 26 步 harness 两套运行体系，不能混用详情
 | `oracle` UI Oracle | 建 UI 用例，比较预测变化与真实 DOM/像素变化 | 真写用例并操作目标浏览器；外部目标 URL 和可选视觉判定依赖运行环境，离线状态明示。`custom/client/eval/components/EvalOraclePanel.vue:15-33,61-108` |
 | `advice` 优化建议 | 烧钱会话、慢阶段、门禁错误、交付瀑布 | 只读分析，数据源可用性逐项展示，无数据不造 Top-N。`custom/client/eval/components/EvalAdvicePanel.vue:1-4,21-54,70-121` |
 | `flywheel` 数据飞轮 | 转化漏斗、根因、退化门、变体扩产、合入门、Few-shot | 读数与真实写变体/试算；合入门是回放评估，不是直接合并生产代码。`custom/client/eval/components/FlywheelPanel.vue:1-4,35-99,196-217` |
-| `friction` 会话摩擦 | 选会话→确认模型使用→运行分析，干预/分层双轴计数，知识候选、Agent/技能提案与产物链接 | 显式授权才有写入：未勾确认零请求，服务端同样拒绝；知识候选落盘 CANDIDATE 不自动晋升，提案只起草不 apply；重放同请求幂等返回同一 analysisId。`custom/client/eval/components/FrictionPanel.vue:1-4,63-90`；`custom/client/eval/views/EvalView.vue:532` |
+| `friction` 会话摩擦 | 「找出可疑会话」候选发现（零模型零写盘）→选会话→确认模型使用→运行分析，干预/分层双轴计数，知识候选、Agent/技能提案与产物链接 | 候选发现由确定性信号打分只置顶、不是质量结论，源缺席 available:false 不伪造；显式授权才有写入：未勾确认零请求，服务端同样拒绝；知识候选落盘 CANDIDATE 不自动晋升，提案只起草不 apply；重放同请求幂等返回同一 analysisId。`custom/client/eval/components/FrictionPanel.vue:1-10,63-90,137-147`；`custom/client/eval/views/EvalView.vue:532` |
 | `skill-grade` 技能评估 | spec 测试设计段的 S0 四判、S1 四维、基线对比 | 真调用评分服务，可写基线快照；S1 不可用时 CONDITIONAL 合法，unknown 不等于接口错误。`custom/client/eval/components/SkillGradePanel.vue:1-6,28-50,68-76` |
 
 主视图九签按钮：`custom/client/eval/views/EvalView.vue:256-264`。

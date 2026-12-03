@@ -3,7 +3,9 @@
 // 2026-11-17 run31 扩至十七组——proactive 二轮（earned-autonomy/lineage/standing-agenda 过滤）、
 // always-on（run-outcome/outbox 只读面）、kanban version（expected_version CAS 409），spec 2026-11-17-sim-probes-run31；
 // 2026-11-26 run32 扩至十八组——sim-product 产品面（场景库/拍摄位/运行监督三只读 REST，路线图 P1/P2/P3 重建端到端载体），
-// 组 17 正例随补丁 793 读面扩列更新，spec 2026-11-26-run32-plan-sync）。
+// 组 17 正例随补丁 793 读面扩列更新，spec 2026-11-26-run32-plan-sync；
+// 2026-12-03 L034 批扩至十九组——l034-faces（sim-launch stop-audit 只读面＋摩擦候选发现可用性语义，
+// dispatch-origin 服务层归单测守门不设探针），spec 2026-12-03-simplan-sync-batch，方案 §5.20）。
 //
 // 为什么单独一支脚本：新能力（主动性介入治理 / 交接质量 / 验收断言 / 主张回执 / 组件库与多目标 /
 // 探测并发与调度面 / 派单容量准入＋四性四格判据 / 项目状态机与拓扑 / 执行记录 / 环境变量编辑面 /
@@ -18,7 +20,7 @@
 //   --profile userenv 组探测的 profile 名（缺省 default；SIM 与测试夹具均有该档）
 //   --format  human|json（默认 human；json 模式 stdout 只出结果信封）
 //   --inspect-config 只报告基址/输出/凭据来源，不跑探测
-// 退出码（契约）：0=十八组全绿；1=有探测失败；2=全量 fetch failed＝基座不可达（环境态）；3=用法错误。
+// 退出码（契约）：0=十九组全绿；1=有探测失败；2=全量 fetch failed＝基座不可达（环境态）；3=用法错误。
 //
 // 纪律：脚本只读/只算，不写业务数据；acceptance 探测会在临时目录里造两个文件（探针自带清理）。
 // 状态机类端点（projectworkflow complete/pause）只打「不落库的拒绝分支」——成功路径会写
@@ -813,6 +815,50 @@ results.push(await probe('sim-product', '运行监督状态面：ts+state(enable
     expect(typeof st.reason === 'string' && st.reason.length > 0, 'disabled 必须带 reason')
   }
   return { enabled: st.enabled, mode: st.mode ?? null, events: r.body.events.length }
+}))
+
+// ── 组 19：L034 批两件 HTTP 面新能力（stop-audit／摩擦候选发现；方案 §5.20）──────
+results.push(await probe('l034-faces', 'sim-launch status 只读面：enabled/lastStopAudit 字段在位（未启用态如实）', async () => {
+  const r = await call('GET', '/api/harness/sim-launch/status')
+  expect(r.status === 200, `status=${r.status}`)
+  expect(typeof r.body?.enabled === 'boolean', 'enabled 缺失')
+  expect('lastStopAudit' in (r.body ?? {}), 'lastStopAudit 字段缺失（stop-audit 接线面）')
+  if (!r.body.enabled) {
+    expect(r.body.lastStopAudit === null, '未启用时 lastStopAudit 应为 null（不伪造审计）')
+    expect(r.body.running === false, '未启用时 running 应为 false')
+  }
+  return { enabled: r.body.enabled, lastStopAudit: r.body.lastStopAudit }
+}))
+
+results.push(await probe('l034-faces', '负例：未启用/无运行时 /stop 必须拒止（403/409，不产生审计旁路）', async () => {
+  const r = await call('POST', '/api/harness/sim-launch/stop', {})
+  // 基座 SIM_HARNESS_LAUNCH 未置 1 时固定 403；活体推演无本进程拉起的运行时为 409。
+  // 两条拒绝分支都算拒止；5xx 或 200 才是缺陷（停止必须显式拒绝，不可静默成功）。
+  expect(r.status === 403 || r.status === 409, `/stop 应拒止（403/409），收到 ${r.status}`)
+  expect(r.body?.ok === false, '拒止体应 ok:false')
+  return { status: r.status }
+}))
+
+results.push(await probe('l034-faces', '摩擦候选发现：available 如实（有源出 rows，源缺席降级带 note 不伪造）', async () => {
+  const r = await call('GET', '/api/harness/friction/discover?source=studio')
+  expect(r.status === 200, `status=${r.status}（读模型降级也是 200，不判 5xx）`)
+  const b = r.body ?? {}
+  expect(b.ok === true, '读模型响应应 ok:true')
+  expect(typeof b.available === 'boolean', 'available 缺失（fail-soft 契约面）')
+  if (b.available) {
+    expect(Array.isArray(b.rows), 'available=true 时 rows 必须是数组')
+    expect(typeof b.total === 'number', 'total 缺失')
+  } else {
+    expect(typeof b.note === 'string' && b.note.length > 0, 'available=false 必须带 note（不静默降级）')
+  }
+  return { available: b.available, rows: b.available ? b.rows.length : null }
+}))
+
+results.push(await probe('l034-faces', '负例：discover source 越界必须 400 并点名 invalid_source', async () => {
+  const r = await call('GET', '/api/harness/friction/discover?source=bogus')
+  expect(r.status === 400, `source 越界应 400，收到 ${r.status}`)
+  expect(r.body?.code === 'invalid_source', `错误码应点名 invalid_source，收到 ${JSON.stringify(r.body?.code ?? null)}`)
+  return { status: r.status }
 }))
 
 // ── 汇总 ────────────────────────────────────────────────────

@@ -17,9 +17,10 @@
 //   - 只动仓库内 git 已跟踪文件，逐变异体恢复原文，结束时字节级校验全部恢复。
 import { parseArgs } from 'node:util'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { writeErr, writeOut } from '../../scripts/lib/cli-contract.mjs'
 
 const TOOL = 'mx-mutation-score'
 const CODE_EXTS = new Set(['.js', '.mjs', '.cjs', '.ts'])
@@ -32,8 +33,8 @@ const OPS = [
 ]
 
 function usage(msg) {
-  if (msg) process.stderr.write(`[${TOOL}] ${msg}\n`)
-  process.stderr.write(`用法：node ${TOOL}.mjs --repo <path> --base <git-ref> --test <command> [--max-mutants 40] [--max-files 12] [--per-file 8] [--timeout-ms 60000] [--threshold 50] [--out <file>]\n`)
+  if (msg) writeErr(`[${TOOL}] ${msg}\n`)
+  writeErr(`用法：node ${TOOL}.mjs --repo <path> --base <git-ref> --test <command> [--max-mutants 40] [--max-files 12] [--per-file 8] [--timeout-ms 60000] [--threshold 50] [--out <file>]\n`)
   process.exit(3)
 }
 
@@ -143,7 +144,7 @@ export function main(argv = process.argv.slice(2)) {
 
   const emit = (payload, exit) => {
     const body = JSON.stringify(payload, null, 1)
-    process.stdout.write(`${body}\n`)
+    writeOut(`${body}\n`)
     if (cfg.out) {
       mkdirSync(dirname(resolve(cfg.out)), { recursive: true })
       writeFileSync(resolve(cfg.out), body, 'utf-8')
@@ -240,5 +241,12 @@ export function main(argv = process.argv.slice(2)) {
 function extOf(f) { const i = f.lastIndexOf('.'); return i < 0 ? '' : f.slice(i) }
 function lineOf(src, pos) { let line = 1; for (let i = 0; i < pos && i < src.length; i++) if (src[i] === '\n') line++; return line }
 
-// CLI 直调才执行（import 纯函数测试不触发）
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) main()
+// CLI 直调才执行（import 纯函数测试不触发）。入口判定按 realpath 比对：worktree/符号链接
+// 检出下 import.meta.url 与 argv[1] 的链接形态可能分歧（2026-12-03 face 场景 CLI 静默 exit 0），
+// 字面串等值会漏判导致 main 不执行。
+if (process.argv[1]) {
+  const sameEntry = (() => {
+    try { return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)) } catch { return false }
+  })()
+  if (sameEntry || import.meta.url === pathToFileURL(resolve(process.argv[1])).href) main()
+}
