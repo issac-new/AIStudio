@@ -100,7 +100,7 @@
 
 | 对象 | 核实值 | 版本载体 |
 |---|---|---|
-| hermes-studio 基线 | v0.8.35 | `vendor/VENDOR.md` |
+| hermes-studio 基线 | v0.8.36 | `vendor/VENDOR.md` |
 | hermes-agent 基线 | v0.23.6 | `vendor/VENDOR.md` |
 | zcode 基线谱系 | 4.0.0 线（包版本 4.0.0 @a4b44451，2026-11-23 同步批，与 tag v4.0.0 同一提交），同步跟随上游 main | `vendor/VENDOR.md` |
 | 驾驶舱模块 | 0.8.35-studio.1 | `RELEASE-NOTES.md` |
