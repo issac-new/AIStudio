@@ -1,6 +1,6 @@
 # 2026-12-03 L035 跟进批：锚点全量复核、P110 核查与 FACT_SCRIPT_LOC 清偿
 
-> 吸收总账：L035（本批是 L035 轮的收尾跟进，不新开轮次）
+> 吸收总账：不适用（本批是 L035 轮的收尾跟进，不新开轮次、不裁决新的外来材料；L035 轮次行的来源档是主批规格 `2026-12-03-tech-ledger-refresh-delta-absorption.md`。2026-12-04 合并档回归修复批订正本行声明，见 `2026-12-04-merge-regression-fixes.md`）
 > 状态：随批收口。承接 `2026-12-03-tech-ledger-refresh-delta-absorption.md` 的「未做与未验证」清偿，基于本地 main（7af72e278，点名刷新批合并态——origin/main 未推，故分支基点取本地 main，偏离仓规「从 origin/main 起分支」并在此声明理由）。
 
 ## 变更

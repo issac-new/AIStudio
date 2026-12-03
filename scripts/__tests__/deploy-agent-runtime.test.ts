@@ -35,13 +35,20 @@ beforeAll(() => {
 })
 afterAll(() => { rmSync(tmp, { recursive: true, force: true }) })
 
+// 子进程超时：2026-12-04 实测子进程可能在 process.exit() 里死锁（Node v24.22.1 退出时等
+// V8 并发编译线程），同步调用堵住工作进程，vitest 的用例超时无法触发，整个 vitest 面停摆。
+// 实测单次 70–380ms，120s 只兜挂死；超时信息并入输出，让失败可诊断。
+const SPAWN_TIMEOUT_MS = 120_000
+const spawnNote = (r: { error?: unknown }) => (r.error ? `[spawn] ${(r.error as Error).message}\n` : '')
+
 function run(args: string[]) {
   const r = spawnSync('node', [SCRIPT, ...args, '--runtime', dstRoot], {
     env: { ...process.env, RUNTIME_DEPLOY_MANIFEST: manifestPath },
     encoding: 'utf8',
     maxBuffer: 4 * 1024 * 1024,
+    timeout: SPAWN_TIMEOUT_MS,
   })
-  return { code: r.status ?? 1, out: (r.stdout ?? '') + (r.stderr ?? '') }
+  return { code: r.status ?? 1, out: spawnNote(r) + (r.stdout ?? '') + (r.stderr ?? '') }
 }
 
 describe('deploy-agent-runtime：状态化输出与退出码', () => {
@@ -118,8 +125,8 @@ describe('deploy-agent-runtime：worktree 宿主写入隔离', () => {
   const runHost = (extraEnv: Record<string, string> = {}) => {
     const env: NodeJS.ProcessEnv = { ...process.env, HOME: fakeHome(), ...extraEnv }
     delete env.RUNTIME_DEPLOY_MANIFEST
-    const r = spawnSync('node', [SCRIPT], { env, encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 })
-    return { code: r.status ?? 1, out: (r.stdout ?? '') + (r.stderr ?? '') }
+    const r = spawnSync('node', [SCRIPT], { env, encoding: 'utf8', maxBuffer: 4 * 1024 * 1024, timeout: SPAWN_TIMEOUT_MS })
+    return { code: r.status ?? 1, out: spawnNote(r) + (r.stdout ?? '') + (r.stderr ?? '') }
   }
 
   it('linked worktree 默认目标 → 写入重定向到检出内影子目录（不触宿主）', () => {
@@ -190,8 +197,9 @@ describe('部署后导入冒烟（宿主版本错配守卫）', () => {
       },
       encoding: 'utf8',
       maxBuffer: 4 * 1024 * 1024,
+      timeout: SPAWN_TIMEOUT_MS,
     })
-    return { code: r.status ?? 1, out: (r.stdout ?? '') + (r.stderr ?? '') }
+    return { code: r.status ?? 1, out: spawnNote(r) + (r.stdout ?? '') + (r.stderr ?? '') }
   }
 
   it('gateway.run 导入成功 → complete', () => {

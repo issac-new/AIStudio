@@ -388,9 +388,6 @@
           "bash",
           "skills/swarm-yuan/tests/run-sweep.sh"
         ],
-        "env": {
-          "SWEEP_JOBS": "2"
-        },
         "timeoutMs": 3600000
       },
       "covers": [
@@ -400,7 +397,7 @@
         "workflow": "swarm-yuan.yml",
         "anchor": "run-sweep.sh"
       },
-      "note": "单实例锁：同一仓库树同时只许一个 sweep。"
+      "note": "单实例锁：同一仓库树同时只许一个 sweep。并行度不在此钉值：run-sweep.sh 缺省取 min(8, CPU 核数)，CI 工作流自行显式 SWEEP_JOBS=2，降并发窗口用 SWEEP_JOBS 覆盖（2026-12-04 合并档回归修复批撤掉原钉值 2）。"
     },
     {
       "id": "yc-typecheck",
