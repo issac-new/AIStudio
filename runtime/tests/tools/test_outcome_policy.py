@@ -242,7 +242,7 @@ def test_outcome_context_reads_board_db_readonly(outcome_env, monkeypatch):
 # ---------- 4) 双签闸门（审查 I1：gateway 面 deny-only） ----------
 
 def _enqueue_dual_sign_entry(session_key="s-dual", **extra):
-    from tools.approval_gateway_wait import _ApprovalEntry
+    from approval.gateway_wait import _ApprovalEntry
 
     approval._gateway_queues.setdefault(session_key, [])
     entry = _ApprovalEntry({"command": "git push origin main", "pattern_key": "k",
@@ -297,7 +297,7 @@ def test_dual_sign_deny_settles_with_single_vote():
 
 def test_non_dual_sign_entry_settles_normally():
     """普通审批条目（无 dual_sign_required）不受闸门影响——单人 once 照常释放。"""
-    from tools.approval_gateway_wait import _ApprovalEntry
+    from approval.gateway_wait import _ApprovalEntry
 
     entry = _ApprovalEntry({"command": "rm -rf build", "pattern_key": "k", "description": "d"})
     approval._gateway_queues["s-plain"] = [entry]
