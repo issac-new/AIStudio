@@ -1,0 +1,314 @@
+diff --git a/gateway/run_runtime_init.py b/gateway/run_runtime_init.py
+index 1b0bc1b5c39..9ed2ca1079a 100644
+--- a/gateway/run_runtime_init.py
++++ b/gateway/run_runtime_init.py
+@@ -110,6 +110,14 @@ class GatewayRuntimeInitMixin:
+         # queue instead of competing with the synthetic resume turns; drained after all resume tasks end.
+         self._startup_restore_in_progress = False
+         self._startup_restore_queue: List[MessageEvent] = []
++        try:
++            # Durable reload (t_20261203): inbounds queued during a previous run's restore window
++            # survived its death on disk; feed them through the normal drain instead of losing them.
++            from gateway.run_startup import load_persisted_restore_queue
++            self._startup_restore_queue = load_persisted_restore_queue() or []
++        except Exception:
++            logger.warning("startup-restore durable reload failed; starting with empty queue", exc_info=True)
++            self._startup_restore_queue = []
+         self._startup_restore_tasks: List[asyncio.Task] = []
+         # Set by start_gateway() only for an explicit ``--replace`` launch; scoped to each adapter's
+         # cold-start connect and removed before any reconnect can run.
+diff --git a/gateway/run_startup.py b/gateway/run_startup.py
+index de89cea9380..143f89cbfd8 100644
+--- a/gateway/run_startup.py
++++ b/gateway/run_startup.py
+@@ -10,9 +10,12 @@ from __future__ import annotations
+ import asyncio
+ import dataclasses
+ import faulthandler
++import hashlib
++import json
+ import logging
+ import os
+ import signal
++import threading
+ import time
+ from contextlib import nullcontext, suppress
+ from contextvars import copy_context
+@@ -43,6 +46,158 @@ logger = logging.getLogger("gateway.run")
+ _HANDOFF_SHARED_CHAT_TYPES = frozenset({"group", "channel", "forum", "room", "supergroup", "thread"})
+ 
+ 
++# ── Durable startup-restore queue (t_20261203: 已收消息不可因进程死亡丢失) ─────────
++# ``_startup_restore_queue`` used to be a plain in-memory list: a gateway death while the
++# restore gate was closed (2026-12-03 exit-75 storm) evaporated every queued inbound with it —
++# the platform adapter had already acknowledged delivery, so nothing re-delivered them. The
++# queue is now mirrored to ``state/gateway-startup-restore-queue.jsonl``; each record is
++# removed only after its replay completed, and gateway boot reloads the remainder.
++_RESTORE_QUEUE_MAX_AGE_SECONDS = 7 * 24 * 3600
++_restore_queue_lock = threading.Lock()
++
++
++def _restore_queue_path() -> Path:
++    from hermes_constants import get_hermes_home
++    return Path(get_hermes_home()) / "state" / "gateway-startup-restore-queue.jsonl"
++
++
++def _restore_record_key(event: "MessageEvent") -> str:
++    mid = getattr(event, "message_id", None)
++    if mid:
++        return str(mid)
++    src = getattr(event, "source", None)
++    chat = getattr(src, "chat_id", "") or ""
++    return "anon:" + hashlib.sha1(f"{chat}|{getattr(event, 'text', '')}".encode("utf-8", "replace")).hexdigest()
++
++
++def _serialize_restore_event(event: "MessageEvent") -> Optional[dict]:
++    try:
++        src = getattr(event, "source", None)
++        src_dict = dataclasses.asdict(src) if src is not None else None
++        if src_dict is not None:
++            src_dict["platform"] = str(getattr(src_dict.get("platform"), "value", src_dict.get("platform")) or "")
++        raw = getattr(event, "raw_message", None)
++        try:
++            json.dumps(raw)
++        except Exception:
++            raw = None
++        return {
++            "key": _restore_record_key(event),
++            "queued_at": time.time(),
++            "message_id": getattr(event, "message_id", None),
++            "text": getattr(event, "text", "") or "",
++            "user_id": getattr(event, "user_id", None),
++            "user_name": getattr(event, "user_name", None),
++            "source": src_dict,
++            "raw_message": raw,
++        }
++    except Exception:
++        logger.warning("startup-restore persist: serialize failed", exc_info=True)
++        return None
++
++
++def _deserialize_restore_event(rec: dict) -> Optional[MessageEvent]:
++    try:
++        src = None
++        s = rec.get("source")
++        if isinstance(s, dict) and s.get("platform"):
++            s = dict(s)
++            plat = s.pop("platform")
++            try:
++                s["platform"] = Platform(str(plat))
++            except Exception:
++                return None
++            allowed = {f.name for f in dataclasses.fields(SessionSource)}
++            src = SessionSource(**{k: v for k, v in s.items() if k in allowed})
++        return MessageEvent(
++            text=str(rec.get("text") or ""),
++            user_id=rec.get("user_id"),
++            user_name=rec.get("user_name"),
++            source=src,
++            raw_message=rec.get("raw_message"),
++            message_id=rec.get("message_id") or None,
++        )
++    except Exception:
++        logger.warning("startup-restore load: deserialize failed", exc_info=True)
++        return None
++
++
++def _restore_queue_read() -> Dict[str, dict]:
++    try:
++        lines = _restore_queue_path().read_text(encoding="utf-8").splitlines()
++    except FileNotFoundError:
++        return {}
++    except Exception:
++        logger.warning("startup-restore queue: read failed", exc_info=True)
++        return {}
++    now = time.time()
++    out: Dict[str, dict] = {}
++    for line in lines:
++        line = line.strip()
++        if not line:
++            continue
++        try:
++            rec = json.loads(line)
++        except Exception:
++            continue
++        key = str(rec.get("key") or "")
++        if not key or now - float(rec.get("queued_at") or 0) > _RESTORE_QUEUE_MAX_AGE_SECONDS:
++            continue
++        out[key] = rec
++    return out
++
++
++def _restore_queue_write(records: Dict[str, dict]) -> None:
++    path = _restore_queue_path()
++    path.parent.mkdir(parents=True, exist_ok=True)
++    tmp = path.with_name(path.name + ".tmp")
++    with open(tmp, "w", encoding="utf-8") as fh:
++        for rec in records.values():
++            fh.write(json.dumps(rec, ensure_ascii=False, default=str) + "\n")
++        fh.flush()
++        os.fsync(fh.fileno())
++    os.replace(tmp, path)
++
++
++def persist_restore_queue_append(event: "MessageEvent") -> None:
++    """Mirror one queued event to disk (called from the event loop's queue path; does blocking
++    IO under the module lock — records are few, so this stays off the hot path)."""
++    rec = _serialize_restore_event(event)
++    if rec is None:
++        return
++    with _restore_queue_lock:
++        records = _restore_queue_read()
++        records[str(rec["key"])] = rec
++        _restore_queue_write(records)
++
++
++def persist_restore_queue_remove(event: "MessageEvent") -> None:
++    """Drop one settled record after its replay completed."""
++    key = _restore_record_key(event)
++    with _restore_queue_lock:
++        records = _restore_queue_read()
++        if records.pop(key, None) is not None:
++            _restore_queue_write(records)
++
++
++def load_persisted_restore_queue() -> list:
++    """Boot-time reload: return replayable events for every record left on disk (persisting
++    the age-GC'd remainder). Called from ``__init__``-time runtime init, before any platform
++    connects, so the records drain through the normal restore path."""
++    with _restore_queue_lock:
++        records = _restore_queue_read()
++        if records:
++            _restore_queue_write(records)
++    events = []
++    for rec in records.values():
++        event = _deserialize_restore_event(rec)
++        if event is not None:
++            events.append(event)
++    if events:
++        logger.info("startup-restore: recovering %d persisted inbound message(s) from previous run", len(events))
++    return events
++
++
+ def recover_left_core_in(home: Path, *, hydrate_secrets: bool = True) -> list[str]:
+     """Install the catalog plugin of every feature that left core (Home Assistant) *home* uses, and every
+     catalog platform plugin whose credentials *home* has (:mod:`hermes_cli.catalog_platforms`), in *home*'s
+@@ -157,6 +312,9 @@ class GatewayStartupMixin:
+         if queue is None:
+             queue = self._startup_restore_queue = []
+         queue.append(event)
++        # Durable mirror (t_20261203): a process death must not evaporate queued inbounds.
++        with suppress(Exception):
++            persist_restore_queue_append(event)
+         with suppress(Exception):
+             source = event.source
+             logger.info(
+@@ -190,6 +348,8 @@ class GatewayStartupMixin:
+                 # the gate release in _finish_startup_restore entirely.
+                 logger.warning("Startup-restore queued replay failed; continuing drain", exc_info=True)
+                 continue
++            with suppress(Exception):
++                persist_restore_queue_remove(event)
+             drained += 1
+         return drained
+ 
+diff --git a/tests/gateway/test_startup_restore_durable_queue.py b/tests/gateway/test_startup_restore_durable_queue.py
+new file mode 100644
+index 00000000000..6137a0bfa20
+--- /dev/null
++++ b/tests/gateway/test_startup_restore_durable_queue.py
+@@ -0,0 +1,94 @@
++"""Durable startup-restore queue (t_20261203).
++
++A gateway death while the startup-restore gate was closed used to evaporate every
++queued inbound (in-memory list) even though the platform adapter had already
++acknowledged delivery — the 2026-12-03 incident lost a 142-char WeChat DM that
++way. These tests pin the disk mirror: queue→append, drain→remove, boot→reload,
++plus age GC and the anonymous (no message_id) key path.
++"""
++
++from __future__ import annotations
++
++import time
++
++import pytest
++
++from gateway.config import Platform
++from gateway.platforms.event import MessageEvent
++from gateway.session import SessionSource
++import gateway.run_startup as rs
++
++
++@pytest.fixture(autouse=True)
++def _tmp_hermes_home(tmp_path, monkeypatch):
++    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
++    yield tmp_path
++
++
++def _event(text: str = "hello", message_id: str | None = "m-1", chat: str = "chat-1") -> MessageEvent:
++    return MessageEvent(
++        text=text,
++        user_id="u1",
++        user_name="Mom",
++        source=SessionSource(platform=Platform("local"), chat_id=chat, user_id="u1"),
++        raw_message={"message_id": message_id, "item_list": [{"type": 1, "text_item": {"text": text}}]},
++        message_id=message_id,
++    )
++
++
++class _FakeRunner:
++    """Just enough `self` for the mixin's queue/drain bookkeeping methods."""
++
++
++def test_queue_persists_and_boot_reloads():
++    runner = _FakeRunner()
++    GatewayStartupMixin = rs.GatewayStartupMixin
++    GatewayStartupMixin._queue_startup_restore_event(runner, _event("妈妈的消息", "m-9"))
++    assert len(runner._startup_restore_queue) == 1
++    # Boot-time reload (fresh runner "process") sees the persisted record.
++    reloaded = rs.load_persisted_restore_queue()
++    assert len(reloaded) == 1
++    assert reloaded[0].text == "妈妈的消息"
++    assert reloaded[0].message_id == "m-9"
++    assert reloaded[0].source.chat_id == "chat-1"
++    assert reloaded[0].raw_message == {"message_id": "m-9", "item_list": [{"type": 1, "text_item": {"text": "妈妈的消息"}}]}
++
++
++def test_remove_after_settle_clears_disk():
++    ev = _event(message_id="m-2")
++    rs.persist_restore_queue_append(ev)
++    assert rs.load_persisted_restore_queue()
++    rs.persist_restore_queue_remove(ev)
++    assert rs.load_persisted_restore_queue() == []
++
++
++def test_anonymous_event_key_is_stable():
++    ev = MessageEvent(text="anon", source=SessionSource(platform=Platform("local"), chat_id="c9"))
++    assert ev.message_id is None
++    rs.persist_restore_queue_append(ev)
++    assert len(rs.load_persisted_restore_queue()) == 1
++    # A structurally identical event resolves to the same key → remove works.
++    twin = MessageEvent(text="anon", source=SessionSource(platform=Platform("local"), chat_id="c9"))
++    rs.persist_restore_queue_remove(twin)
++    assert rs.load_persisted_restore_queue() == []
++
++
++def test_aged_records_are_gcd():
++    ev = _event(message_id="m-old")
++    rs.persist_restore_queue_append(ev)
++    path = rs._restore_queue_path()
++    line = path.read_text().splitlines()[0]
++    import json as _json
++    rec = _json.loads(line)
++    rec["queued_at"] = time.time() - (rs._RESTORE_QUEUE_MAX_AGE_SECONDS + 3600)
++    path.write_text(_json.dumps(rec) + "\n")
++    assert rs.load_persisted_restore_queue() == []
++
++
++def test_unserializable_raw_message_degrades_to_none():
++    class _Opaque:
++        pass
++    ev = MessageEvent(text="t", source=SessionSource(platform=Platform("local"), chat_id="c"),
++                      raw_message=_Opaque(), message_id="m-3")
++    rec = rs._serialize_restore_event(ev)
++    assert rec is not None and rec["raw_message"] is None
