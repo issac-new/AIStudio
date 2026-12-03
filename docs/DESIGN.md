@@ -2,6 +2,17 @@
 
 > AIStudio 唯一整合设计正本。
 
+> **阅读导航**（全文 6 章＋2 附表，约 2350 行；按角色选路径，不必线性通读）
+> - **决策者**：§1 理念（为什么做、边界在哪）→ §2 设计（产品形态）→ 附表 A 需求追踪
+> - **架构师**：§3 架构（三层边界与协作位置）→ §4 实现（机制契约）→ §5 工程实施
+> - **实施/运维**：§5 工程实施（注入、部署、发布）→ §6 验证与维护 → `docs/manuals/aistudio-operations-reference.md`
+> - **评审/新人**：§1.5 设计原则 → §1.7 事实优先级 → 附表 B 术语 → 再按目标章节
+> - **数字口径**：版本与计数以 `docs/superpowers/specs/2026-10-23-swarmstudio-design-ledger.md`（数字总账）为单一事实源，本文件不重复维护数字；动态测试读数以当次命令输出为准。
+> - **维护规则**：结构变更走 spec；历史批次叙事归 git 与 spec，不写入正文（§5.4/§6.4 自定规则）。
+
+
+
+
 ## 1、理念
 
 ### 1.1 系统定义
@@ -35,7 +46,7 @@ Matrix 负责传消息，Ycode 在本机执行编码任务。
 
 集群内部是一个调度入口（orchestrator）加一组专业 worker。
 调度入口只拆任务、派任务，不自己执行；worker 按团队归属，团队按领域分板。
-现役档位以 `team/profiles/` 下的目录为准，当前 27 个，分属 8 个团队（含调度入口）。
+现役档位以 `team/profiles/` 下的目录为准，当前 27 个：8 个必需团队（swarm/product/ops/platform/aiteam/pay/data/hack）26 个 worker，加 1 个 orchestrator 统一路由（调度入口不属团队计数）。
 `team/shared/profiles.yaml` 是这些档位的配置来源，其中还列着本仓不分发的 21 个档位条目（宿主上有、公开分发包里没有），不能当作现役名册。
 岗位范式、能力装配与隔离原则见 3.4。
 
@@ -196,7 +207,7 @@ hermes 的设计公理与 AIStudio 的工程原则按同一语义合并，不并
 同一任务可以跨阶段呈现，但其状态和责任人只有一份真值。
 
 阶段与侧栏使用状态点表示阻塞、进行中和完成，
-分别用红、黄、绿三色；待办徽标只统计需要人出手的事项。
+分别用红、黄、绿三色；阶段徽标按阶段在办任务计数（③ 含 triage/todo/scheduled/ready，④ 含 running/blocked/review），不是只统计需要人出手的事项。
 徽标和状态点使用同一计数源，不能各算一套。
 
 ### 2.3 协作、审批与检索
@@ -231,9 +242,9 @@ v2 批二起界面可持久：Agent 用非阻塞工具创建界面后立即拿�
 用户提交时由客户端发起一轮新的对话，把界面编号、版本、动作与提交内容带回 Agent（见 specs/2026-11-25-ekko-ui-v2-batch2.md）。
 **动作契约闸门**（Agent 调 MCP 工具前的一道确定性检查，逻辑在 runtime/agent/action_gate.py，契约正本在
 team/profiles/_shared/action-contracts.yaml）：它是一道**登记闸门**而不是权限闸门——工具没在契约里登记就按默认策略拦下；
-已登记的工具只做参数级契约校验（必填参数齐不齐、枚举参数在不在白名单），参数合规即放行，
+已登记的工具只做参数级契约校验（必填参数齐不齐、枚举参数在不在白名单），参数合规即放行；terminal 命令例外，仍跑命令黑名单正则并 fail-closed，
 条目里的 reversible 与 level 只是如实标注副作用的分类标签、不构成拦截，也没有「问过用户再放行」的路径。
-模式分两档：action_gate.mode 为 enforce 的档位真拦（现 orchestrator 与 skill-eval-sandbox），其余档位走默认 shadow（只记录到
+模式分两档：action_gate.mode 为 enforce 的档位真拦（当前仅宿主侧 orchestrator 与 skill-eval-sandbox 两份配置，仓内 profile 模板不带该键、按默认 shadow），其余档位走默认 shadow（只记录到
 ~/.hermes/profiles/_shared/action_gate_shadow.jsonl，不拦）。新增 MCP 工具必须同时登记，否则在 enforce 档位里不可用；
 守门 custom/server/ekko-ui/__tests__/ekko-ui-patch-wiring.test.ts 锁四个 ekko-studio 服务的每个工具都有登记且键逐字对应
 （见 specs/2026-11-25-mcp-action-contracts-remaining.md）。
@@ -355,7 +366,7 @@ G5 采用三条取证线：集成真值、缺陷修复与复审和安全条件�
 | 工作台 | 设计职责 | 主要数据源 |
 |---|---|---|
 | 流程架构 BPA | 流程定义、节点与执行视图、架构映射、场景准入（四条排除规则的三态判定，结论由人签署） | 流程与架构注册表、在岗名单、场景准入签署账本 |
-| 本体 | 概念、实例、词表及关联设计文档。FIBO 37 个概念、12 个官方域、4 个真实场景逐条来源 | 本体存储、FIBO 术语表、spec 索引 |
+| 本体 | 概念、实例、词表及关联设计文档。FIBO 37 个概念、12 个官方域、4 个官方 EXMP 示例场景逐条来源（示例逐条声明不代表实时数据、不是已核实真实成交） | 本体存储、FIBO 术语表、spec 索引 |
 | 评测 | 评测集、运行、红队、会话摩擦到资产改进与处置入口；失败回流和分桶机制见 4.8 | 运行轨迹、授权会话、评测库、看板与 UAT |
 | 技能治理 | 技能目录、供给对账、能力发现与使用证据 | 技能库、能力上报、profile 配置 |
 
@@ -365,9 +376,9 @@ FIBO 表只把概念与设计规格的提及关系作为读侧投影，不在本
 
 **能力供需。** 治理页在度量纪律之后展示能力供需表，任务抽屉展示单任务的能力准入与候选。
 能力标签以能力台账 L2/L3 与既有技能标签为词表，不新建第五套标签。
-任务 `skills` 声明的需求与能力图、技能清单、profile 声明、舰队上报的供给做只读供需投影；
+任务 `required_capabilities` 声明（declared 口径，缺省时回落旧 `skills`）与能力图、技能清单、profile 声明、舰队上报的供给做只读供需投影；
 缺口只表示「有需求且完全无供给」，不用减法制造虚假缺口。
-派单前能力准入只警告，不改派单权威、不自动改派；缺供给是否升级为硬拦截另立开关与评审。
+派单前能力准入：列派单只警告、不改派单权威、不自动改派；@mention 派发另有一层硬拒——已准入执行单元在全池无供给时直接 reject（capability_block），只用于确定性缺供。
 能力组三项指标——供给时效、需求标签跨板覆盖、人机团队成功率——未发生实际决策前只登记
 `consumerPlan`（计划决策/阈值/owner），仍按装饰计数。需求标签跨板覆盖只回答任务声明的能力需求是否跨板出现，
 不把它称为资产实际复用。经验与组件另按系统召回、采用记录、效果对照分层展示证据；召回不等于采用，
@@ -630,9 +641,9 @@ CLI、gateway、ACP 和 cron 等入口复用同一套会话能力，
 |---|---|
 | 入口与会话 | 接收不同平台事件，维护会话键、上下文和消息生命周期 |
 | 提示词与模型 | 组装身份、技能、记忆和任务上下文，解析模型与凭据 |
-| 工具与插件 | 注册并调度工具，按配置接入平台、记忆和上下文引擎 |
+| 工具与插件 | 注册并调度工具，按配置接入平台、记忆和上下文引擎；v0.23.6 起 `tools/` 大族正身迁入 `agent/subagents/`，旧 `tools/` 仅余兼容层 |
 | 状态与持久化 | 用 SQLite 保存会话、血缘和检索信息，按平台隔离状态 |
-| gateway | 授权用户，路由消息，维护长驻会话与平台适配器 |
+| gateway | 授权用户，路由消息，维护长驻会话与平台适配器；平台适配器不再全为内建——weixin 已外移为 official plugin（`plugin-catalog/weixin.yaml`），对应补丁 794 退役 |
 
 一次调用依次经过入口解析、提示词装配、提供方解析、模型与工具调用、
 上下文处理和结果持久化。平台、记忆和上下文引擎通过插件扩展，
@@ -943,16 +954,16 @@ Electron 桌面构建是可选发布能力。
 ### 3.11 运行证据闭环（2026-12-02）
 
 交付形态与运行证据的单一事实源是 `custom/server/delivery-contract/`。
-六种交付形态各要求一种证据种类：小程序要 `devtools-proof`，Web 要
-`browser-walkthrough`，后端服务要 `service-smoke`，类库要 `idempotent-exec`。
+六种交付形态映射到四种证据种类（mobile-app 复用 `devtools-proof`，governance-doc 为
+`none-required`）：小程序要 `devtools-proof`，Web 要 `browser-walkthrough`，后端服务要 `service-smoke`，类库要 `idempotent-exec`。
 证据种类词表 `DELIVERY_EVIDENCE_KINDS` 只在这里定义，验证器登记与证据核验都从
 这里取，不再各写一套。
 
 证据由 `custom/server/runtime-verify/` 的生产者真实跑出来：小程序走微信开发者
 工具自动化通道，Web 走无头 Chromium（默认构建缺失时依次回落系统 Chrome、Edge），
-后端走 spawn 启动加健康检查。每个生产者写出 `docs/evidence/runtime-proof.json`，
-记录证据种类、`launchOk`、截图或日志、`checkedAt`；失败也先落一条
-`launchOk:false` 的记录再报错。
+后端走 spawn 启动加健康检查。每个生产者写出调用方必填的 `opts.outDir` 下的
+`runtime-proof.json`（端点无 `docs/evidence` 默认值），记录证据种类、`launchOk`、截图或
+日志、`checkedAt`；失败也先落一条 `launchOk:false` 的记录再报错（小程序生产者例外，只抛 `RuntimeVerifyError` 不写失败记录）。
 
 核验点有两处。qgate 的 `delivery.runtime-evidence` 门只在变更命中小程序标记时
 检查文件在档；循环验证器的 `verificationIntent.runtimeEvidence` 默认关闭，
@@ -1060,7 +1071,7 @@ dispatcher 按名册派发，worker 隔离执行，独立验证收口。
 卡住先唤醒，再要验证账本，三次不交付建议换人。
 派单器自带卡死告警：连续多拍一张卡也没派出去时写一条告警日志，只报警留痕，不自动重新排队；
 有卡在等人批准的那些拍不算卡死，连续计数清零，健康快照里以 `waiting_decisions` 列出等决策的卡数
-（`runtime/gateway/kanban_watchers_dispatcher.py:564-580`，补丁 825；拍数阈值见设计总账 §A）。
+（`runtime/gateway/kanban_watchers_dispatcher.py:662-683` 的 `_record_tick`＋`DISPATCHER_STALL_ALARM_TICKS`，补丁 825；拍数阈值见设计总账 §A）。
 
 分解时命名、schema、接口形态等设计决策收归 orchestrator，
 派单前写进子卡。依赖沿用同板 `parents` 规则。
@@ -1084,7 +1095,7 @@ dispatcher 按名册派发，worker 隔离执行，独立验证收口。
 | done / archived | 验收通过或归档保留 | 作为证据与经验来源 |
 
 状态词表只有一个正本：kernel `hermes_cli/kanban_workflow.py` 的 `DEFAULT_STATUSES`
-（上表八列加 `scheduled`，共九态；`scheduled` 只由排期动作进入，不是拖拽目标）。
+（八列含 `scheduled`，共九态：七列加 `done/archived` 合并展示与 `scheduled`；`scheduled` 只由排期动作进入，不是拖拽目标）。
 产品侧消费面常量是 `custom/server/kanban/kanban-status.ts`，列编排
 （`runtime/roster/columns.yaml`）、交接规则（`team/shared/handoff-rules.yaml`）、
 客户端转移表都必须落在该集合内；任一侧增删列而另一侧没跟，由守门测试
@@ -1118,7 +1129,7 @@ worker 报完成时，`kanban_complete` 的 summary 与 metadata 按完成交接
 用来把产物作为附件登记、在清理临时工作区前保存。
 任务落在持久工作区（`dir` 或 `worktree`）时，交接里声明在工作区目录内的产物文件按引用登记为附件，不复制；
 文件不存在、不是普通文件或超过附件大小上限时，完成被拒并整体回滚
-（`runtime/hermes_cli/kanban_db.py:3753-3790`，补丁 824）。
+（`runtime/hermes_cli/kanban_db.py:3712-3762` 的 `_stage_completion_artifacts`，补丁 824）。
 
 收尾解释的质量标准另见 `team/shared/completion-contract.md`：
 T2、T3 卡的 summary 至少分三步写清做了什么、为什么这么做、怎么验证的，
@@ -1314,8 +1325,8 @@ agent 互审只审 diff、按类打包、不重复意见，轮次上限为 3，�
 与中断；旧 `kind/phase` 保留可读。每次模型请求落一份 Context Manifest，
 记录实际来源的类型、作用域、内容哈希、token 计量与权限依据，不复制正文。
 
-副作用动作走三态账本：执行前记 intent，进入外部系统后记 sent，拿到成功凭据记 confirmed；
-超时或断线只记 sent，不记 failed。恢复计划先查账本，存在未结算动作即 `manual_gate`，
+副作用动作走五态账本（`custom/hermes-agent-plugins/action-ledger/`）：执行前记 intended，进入外部系统后记 sent，
+拿到成功凭据记 confirmed，明确失败记 failed（超时或断线只留 sent、不推断 failed），越权拒止记 blocked。恢复计划先查账本，存在未结算动作即 `manual_gate`，
 要求先核对退款单、消息 id、PR 等外部真实状态，禁止直接重放。
 账本守卫默认只记账，`HERMES_ACTION_LEDGER_GUARD=1` 才拦截同键未结算动作。
 
@@ -1334,8 +1345,8 @@ OS 级沙箱只在高风险命令且配置开启时执行，
 异常进入治理面板，不默认发 Matrix 群，避免告警淹没协作。
 会话耗尽单独检测：应答行仍然新鲜、但真实工作长时间停摆时，给出换会话建议。
 
-审批收件箱聚合当前责任契约列出的 14 类人工介入点。
-来源包括关卡、审批、清偿和 UAT；某一来源缺席时如实显示缺席，
+审批收件箱是五源聚合（`custom/server/approval-inbox/pending-sources.ts`）；组织环路的 14 类介入点另账
+（`custom/server/orgloop/orgloop-controller.ts:288-315`，sourceKind 含 gate/approval/clearance/registry/UAT）；缺席时如实显示缺席，
 不把空态当成零介入。
 每项记录主体、时间、对象、依据和处置结果。
 审批凭证带范围和有效期，只认绑定当前提交的人类批准。
@@ -1469,7 +1480,7 @@ Ycode 分叉（`zcode-patches` 009）直接读取用户目录与工作区的 `.c
 退役资产先归档并保留召回路径，不静默删除。
 同主题技能不超过 3 本，技能正文有字节预算，禁止为单一 bug 建长期技能。
 
-挂载白名单的单一事实源是 `team/shared/profiles.yaml`。
+挂载白名单的登记正本是宿主 `~/.hermes/shared/profiles.yaml`；仓内 `team/shared/profiles.yaml` 是宿主登记的同步快照（`team/shared/README.md`），`skill-fence.py` 运行时读宿主路径。
 每个档位用 `skills_enabled` 列出允许加载的技能类目，用 `skills_pinned` 列出单独允许的顶层技能，
 两者合起来就是这个档位能加载的全部技能，清单之外的不挂载。
 `team/shared/skill-fence.py` 按这份清单整理每个档位的技能目录：
@@ -1488,7 +1499,7 @@ Ycode 分叉（`zcode-patches` 009）直接读取用户目录与工作区的 `.c
 `team/shared/research/absorption-ledger.md`；开工先查账，裁决只用五个判定词（吸收、收缩吸收、
 等效印证、记档待定、不吸收），落地必报三档成色（语义、机制、效力），记档待定项带回看日。
 机制预算对门、脚本、账本、npm 脚本与补丁两类要求上限等于在册数：退役机制后同批下调上限，
-上限高于在册数与超限同样算预算失守。补丁两类随上游重锚或让号增减时，同批把上限调到在册数；
+上限高于在册数与超限同样算预算失守。补丁两类随上游重锚或让号增减时，同批把上限调到在册数（当前登记 patches=509／zcodePatches=14，在册 510／15——827 与 zcode 015 尚未同批上调，属待清偿差额）；
 2026-11-26 起废止「不按此贴死」豁免（先例：patches 562→504，spec 2026-11-26-full-retro-design-revision-batch）。
 
 能力层决策台账只增不改。修正以新决策记录并标注替代关系，不回写历史结论。
@@ -1929,8 +1940,8 @@ B 类改造需要改变上游行为，必须进入对应补丁序列。
 当前失败语义按通道处理：某通道内一枚补丁应用失败时，回滚该通道本次会话已改的文件，
 其余通道继续；该通道记为失败，不把半套注入当成完成。
 series 登记的补丁文件缺失时仍会中止。
-注入清单中的 `appliedPatches` 与 `appliedZcodePatches` 记录 series 处理结果，
-不是逐补丁成功凭证。验收必须检查目标代码和实际运行。
+注入清单 v2（`scripts/platform/inject/manifest.mjs`）已逐补丁记 sha256 与真实状态；
+验收仍须检查目标代码和实际运行，不能只看清单状态。
 运行面部署另有逐补丁哈希与真实状态的 manifest；注入清单与部署 manifest
 是两个口径，不能互相替代。
 
@@ -1967,7 +1978,7 @@ series 登记的补丁文件缺失时仍会中止。
 在跑的推演轮次内禁止 inject。所有换装必须进入部署窗。
 开发中的测试注入与运行中的推演环境必须隔离，
 不能让共享服务继续读取已经改变的模块或数据库结构。
-清理注入态前先停后端；服务在线时拒绝带服 clean，
+清理注入态前先停后端；服务在线时拒绝带服 clean（只探测 8647，`OVERLAY_ALLOW_LIVE_CLEAN=1` 可显式跳过），
 避免运行进程与工作树状态分裂。
 
 ### 5.3 命令行与自动化契约
@@ -2035,24 +2046,24 @@ Ycode 命令行入口的 `--version` 读的是 CLI 工作区自己的版本号�
 
 发布清单是模块、版本、产物和安装方式的唯一事实源。
 `npm run release:check` 检查清单一致性。
-默认 `npm run release:packages` 只打整体源码包；确需四模块加整体的 4+1 全量时
+默认 `node scripts/make-release-packages.mjs` 先过 release:gate 准出链再只打整体源码包（`npm run release:packages` 把预检排在准出链前，首次跑各门无新鲜证据会红）；确需四模块加整体的 4+1 全量时
 显式使用 `--all-modules`。模块边界与包含清单仍保留，
 用于发布检查与改动归属，不因上传面收窄而删除。
 
 发布前检查能力验收矩阵（2026-11-12，spec 见
-`superpowers/specs/2026-11-12-capability-acceptance-matrix.md`）：
+`docs/superpowers/specs/2026-11-12-capability-acceptance-matrix.md`）：
 `config/capability-acceptance.json` 登记每项能力是可用、实验还是已退役。
 标为可用的能力，静态检查当场评估；运行期证据超过 30 天算未验证，不算通过。
 实验与已退役的能力不拦发布，但必须写明降级理由。
-`npm run release:preflight` 执行这项检查。
+`npm run release:preflight` 是六段链（qgate basic-check、qgate-health、release-report、audit-sample、release-evidence、capability-matrix），这项检查是其中最后一段。
 
 对外只发两件主资产，各附 `SHA256SUMS` 校验件：
 
 1. 整体源码包 `aistudio-full-<版本>-src.tar.gz`。
 2. swarm-yuan 离线 everything 包。
 
-GitHub Release 只挂这两件。ModelScope 更新 `swarm-yuan/` 目录：按版本放 everything
-离线包、整体源码包与单条 `SHA256SUMS-v<版本>.txt`，旧版本保留（2026-11-26 用户裁决
+GitHub Release 挂两件主资产与配套 `SHA256SUMS-v<版本>.txt`（三资产）。ModelScope 更新 `swarm-yuan/` 目录：按版本只留 everything
+离线包、整体源码包与单条 `SHA256SUMS-v<版本>.txt` 三件、不保留历史版本（2026-12-03 清库口径，取代 2026-11-26 裁决
 双通道同件，收敛口径不一致挂账 N34-11）；ModelScope 的 `aistudio/` 目录保留 1.0.15 与
 1.0.16 两版历史件，不再更新。
 四模块源码包与 DMG/zip 构建物不再上传远端，也不再是默认打包目标。
@@ -2069,11 +2080,11 @@ simharness 随驾驶舱源码发布，但不因此进入桌面安装包。
 
 运行时部署到宿主（`scripts/deploy-agent-runtime.mjs`）有两条约束。
 一是在关联工作树里执行时，默认写到检出内的影子目录 `.runtime-deploy-shadow/`，
-不碰宿主的 hermes 安装树；确需部署到宿主须显式 `RUNTIME_DEPLOY_ALLOW_WORKTREE=1`（2026-11-12，spec 见 `superpowers/specs/2026-11-12-worktree-host-write-isolation.md`）。
+不碰宿主的 hermes 安装树；确需部署到宿主须显式 `RUNTIME_DEPLOY_ALLOW_WORKTREE=1`（2026-11-12，spec 见 `docs/superpowers/specs/2026-11-12-worktree-host-write-isolation.md`）。
 二是部署后对安装树做冒烟：目标同时有虚拟环境与网关入口时，先执行网关导入，
 再逐命令解析网关命令表、核对每条命令的 handler 在位（导入成功不等于能服务，缺一即
 整次部署失败并打印备份路径，探针不适用时降级放行；不自动回滚，由人按备份决定
-（2026-11-20 导入冒烟，spec `superpowers/specs/2026-11-20-deploy-import-smoke.md`；2026-12-03 命令表悬空探针，spec `superpowers/specs/2026-12-03-deploy-smoke-command-table-probe.md`）。
+（2026-11-20 导入冒烟，spec `docs/superpowers/specs/2026-11-20-deploy-import-smoke.md`；2026-12-03 命令表悬空探针，spec `docs/superpowers/specs/2026-12-03-deploy-smoke-command-table-probe.md`）。
 
 ## 6、使用、验证与维护
 
@@ -2106,7 +2117,7 @@ npm run serve
 | 注入与还原 | `npm run inject` / `npm run clean` |
 | 根 vitest（只覆盖 `custom/` 与 `scripts/`，不是全量） | `npm test` |
 | 回归矩阵：合并前 | `npm run regress -- --scope merge`（根 vitest、类型检查、构建，加推送前的全部测试面） |
-| 回归矩阵：全量 | `npm run regress -- --scope full`（另含 swarm-yuan 全量、Ycode 工程测试与发布检查；yuan-sweep 锁测试并行度自适应 min(8, CPU 核数)，`SWEEP_JOBS` 可显式覆盖） |
+| 回归矩阵：全量 | `npm run regress -- --scope full`（另含 swarm-yuan 全量、Ycode 工程测试与发布检查） |
 | 服务端类型检查 | `npm run typecheck:harness` |
 | 全量构建 | `npm run build:full` |
 | 基线同步 | `npm run vendor:sync`，提交需显式 `VENDOR_SYNC=1` |
@@ -2176,7 +2187,7 @@ npm run serve
 都没匹配到判未过。另经真实接口做四段演练：单文件已写盘冠军回滚后文件恢复基线；多文件
 冠军其中一个文件被外部改动时回滚被拒且任何文件不动；树提案触碰的文件被外部改动时写盘
 晋级被拒；回滚带原因归属——非法取值被拒且提案不变，外部环境的原因可保存并在后继轨迹里
-读出。浏览器默认系统 Chrome 的无头模式，用 `--probe-env WALK_CHANNEL=msedge` 可改用 Edge。
+读出。走查面浏览器通道固定 msedge（`--probe-env WALK_CHANNEL=msedge`）：系统 Chrome 无头模式在本机启动即崩，2026-11-29 立法换 Edge。
 两个治理面板的样式验收判定权随本面移交——
 计算后的样式只有真实浏览器读得到，样式源正则用例降为快速检查。推演 harness、Python 与
 Ycode 七个测试面自
@@ -2222,7 +2233,7 @@ Ycode 七个测试面自
 | 执行记录关联面（2026-11-04 W3/W4） | ExecutionRecord v2 增可选 traceId/stepId/workflowVersion/promptVersion/inputRef/outputRef/retryCount/approvalId；/api/harness/execution-join 四源归并（记录/审计/批单/结果投影）；W4 起 traceId 兜底=sessionId（otel 同口径，只兜底不覆盖显式值）、run-manifest 落账置 ambient 关联（promptVersion=promptHash 生产者） | v1 旧档缺字段=未知不猜；单源缺席 available:false 不得 500；显式关联不得被兜底覆盖 |
 | 平台身份核心（2026-11-06 平台重写 P0） | Matrix 任意 IdP＋零权限建号：新身份 disabled＋空 profiles 不签 JWT/不存 session；已有账号 origin+MXID 联合绑定（冲突 409）；统一认证四通道拒普通 admin 空授权；路由政策注册表（6 受管 Router）启动双向对账+未登记写面默认 403 | 跨 IdP 认领/pending 得 token/空授权访问/跨 profile 读写四负例守门；harness/eval/orchestrator 写面按后续节奏扩登记（`registries/server/platform-route-policy.ts` 头注边界） |
 | 平台执行与证据核心（2026-11-06 P0/P1） | 未知 MCP 硬拒（mcp-unknown）+真实路径沙箱（cwd 解析/canonicalize/悬垂 symlink 检出）+OS 沙箱 attestation（声明可观测化）；EvidenceRecord 九字段+追加式存储；六闸四态（缺完成键=unknown，无 M1 数值成绩） | 未知工具判 read/相对与符号链接越界/空状态首过/类型工具故障退 0 四负例守门；terminal 无证明=unavailable 不可审批放行 |
-| 平台交付核心（2026-11-06 P1） | 注入 manifest v2（逐补丁 sha256/真实状态/严格尾部增量/失败回滚）+部署三态（kept=partial）+统一上游根四入口前置+bundle 身份（build 产 bundleId，release:gate 终检缺席/畸形/过期/复算不符全拦）+release:gate 14 步真跑链（--require-pass/--no-cache/--since，waived/CONDITIONAL/缓存/过期全拦） | failed 混入 applied/deploy kept 报 complete/身份过期过门/任一步非零仍续行四负例守门；release:gate 于本批提交树 14 步全绿 |
+| 平台交付核心（2026-11-06 P1） | 注入 manifest v2（逐补丁 sha256/真实状态/严格尾部增量/失败回滚）+部署三态（kept=partial）+统一上游根四入口前置+bundle 身份（build 产 bundleId，release:gate 终检缺席/畸形/过期/复算不符全拦）+release:gate 准出链（步数＝内建 3 步＋门池动态，当前 15 步；--require-pass/--no-cache/--since，waived/CONDITIONAL/缓存/过期全拦） | failed 混入 applied/deploy kept 报 complete/身份过期过门/任一步非零仍续行四负例守门；release:gate 于本批提交树全绿 |
 | 平台推演与文档核心（2026-11-06 P2） | SIM_ROOT 单一所有权（owner/driver-lock/resident/clean-lease 四因子判活，link 独占提交，product/bash/relay/sim-launch 四方共守）+烧机收据 digest 真身绑定（最新 fail 覆盖）+clearance 投影跨清场+DISP 末次适用 pairing 同构（泛指不批量解禁）+文档 marker 块生成器（真注册链单一事实源）+催办 routed/sent/received 诚实三态 | 双 owner/旧 pass 盖新 fail/清场删债/伪键回写解禁四反例守门（终审核真）；真烧机与桌面构建未活体=已知开口按 spec 红线不宣称 |
 | 总监派发（2026-11-06 O7，run28 后复核） | director 姿态已完成首跑，记录 14 次自主派发；需求草稿移交、等待自主任务书、超时降级 strict、`self-dispatch.jsonl` 独立台账与报告净额实算均已进入实跑；缺省零行为不变 | 按轮对照自主派发与 `dispatch-preset` 计数，核对自主派发确由组织产出而非脚本代写 |
 | 黄金集门检（2026-11-06 G4 子门，run28 后复核） | 30 例 P2P 材料已在 run28 完成观察态真跑并落该轮运行目录内的黄金集门检产物（运行产物，不入库）；实测 14 例误杀，说明判分器尚未校准，当前仍不阻断主门 | 保持观察态并校准误杀；未达到校准判据前不得升为硬门，也不得把本轮主门通过解释为黄金集全过 |
@@ -2236,7 +2247,7 @@ Ycode 七个测试面自
 | 会话库缺席（2026-11-24） | `$HERMES_HOME/state.db` 尚未生成时（全新安装、从未启动过的 profile），会话列表与详情读面返回空结果（补丁 817）；此前只读开库直接抛错，IDE 壳与协作历史页共 7 条路由得到 500 | `custom/upstream-compat/__tests__/sessions-db-missing-home.test.ts` 先红后绿；库存在时走原路径，行为不变 |
 | 注入尾部增量（2026-11-24） | 增量注入改为按通道比对前缀：非末位通道的尾部追加不再被误判成中插；此前给 hermes-studio 通道每加一枚补丁都被迫全量重放 | `inject-manifest` 三例（通道尾部追加放行、同通道中插仍拒、通道顺序颠倒仍拒）；补丁 817 经增量通道真实应用 |
 | Ycode 依赖安全刷新（2026-11-24） | Ycode 基线锁文件的生产依赖审计报出 266 条通告（严重 3、高危 93），上游没有更新可同步。zcode-patch 013 在根 `package.json` 的 `pnpm.overrides` 追加 38 条，把带通告的包钉到同大版本内的最小修补版本，锁文件随之重新解析；刷新后余 13 条（严重 0、高危 5），都要跨大版本才能修或属 Electron 本体，挂账待裁决。引擎依赖是否就绪改为以锁文件为准：`node_modules` 里记录锁文件指纹，指纹落后即补装；此前只看目录在不在，已有安装不会跟进锁文件变化。续批（同日）：开发依赖同样处理（zcode-patch 014，含测试框架升到 4.1.12），Ycode 全部依赖通告 77→20 条，剩下的都只能跨大版本才能修或属 Electron 本体；依赖审计进合并前档与全量档（`dependency-audit` 面），比对已接受通告清单，清单之外的高危或严重才失败 | 把关测试逐条核对覆盖项已在 `vendor/zcode` 的 `package.json` 与锁文件里，干净树不得带覆盖项；`zcode-engine-ensure` 八例锁指纹判据与失败时的降级；Ycode 四条验证面在同一棵树上全过 |
-| 挂账清偿（2026-11-25） | 全面复盘批的 12 条挂账按用户指令逐条处置。降标守卫此前有三处问题：判定范围一律上溯到整个仓库（随别的目录的在途改动变红）、`.skip` 与 `TODO` 等四条规则因 awk 的 `\b` 不是词边界而从未生效、自举门里守卫脚本不可达一直被跳过；现在只判项目目录，规则复活并各自有会转红的夹具，自举门真执行。机制预算的 15 条退役登记全部带机检判定器；注入干跑在已注入的树上直接说明原因。宿主 hermes 的依赖环境同步属宿主侧，只读复查、如实记录 | `test-floor-guard-scope` 七例与守卫夹具十组（换回旧版守卫转红）；治理检查器对无判定器的登记报错；`inject-check` 的真实进程用例；自举门日志里守卫为“通过”而非“跳过”；终态全量档 21 面里 20 面在同一棵树上有通过记录（技能全量回归 7 阶段单次连跑全过）；根测试面 10,240 例通过、1 例未取得通过记录——它要先清空注入态，另一会话的 8647 服务在运行时安全检查按设计拒绝；等价验证为全新 worktree 全量注入 517 枚补丁全部应用） |
+| 挂账清偿（2026-11-25） | 全面复盘批的 12 条挂账按用户指令逐条处置。降标守卫此前有三处问题：判定范围一律上溯到整个仓库（随别的目录的在途改动变红）、`.skip` 与 `TODO` 等四条规则因 awk 的 `\b` 不是词边界而从未生效、自举门里守卫脚本不可达一直被跳过；现在只判项目目录，规则复活并各自有会转红的夹具，自举门真执行。机制预算的 15 条退役登记全部带机检判定器；注入干跑在已注入的树上直接说明原因。宿主 hermes 的依赖环境同步属宿主侧，只读复查、如实记录 | `test-floor-guard-scope` 七例与守卫夹具十组（换回旧版守卫转红）；治理检查器对无判定器的登记报错；`inject-check` 的真实进程用例；自举门日志里守卫为“通过”而非“跳过”；终态全量档当时 21 面里 20 面在同一棵树上有通过记录（当前矩阵 25 面；技能全量回归 7 阶段单次连跑全过）；根测试面当时 10,240 例通过、1 例未取得通过记录——它要先清空注入态，另一会话的 8647 服务在运行时安全检查按设计拒绝；等价验证为全新 worktree 全量注入当时在册补丁全部应用；当前在册 523 枚） |
 | 接口时延基线（2026-11-25） | 首次采集：隔离实例上治理、能力目录、审批等业务读面中位 4 至 15 毫秒；`/health` 是唯一慢面（中位 85、P95 138、最大 823 毫秒），因为它每次请求都现场聚合网关、agent 桥、worker 等多个子系统的状态 | 低频刷新维持现状；若改为高频轮询，须先给 `/health` 加缓存并把缓存过期与子系统探测超时写进契约；首载时延（2026-11-25 首次采集，构建产物口径）：load 1.84 秒、Vue 应用就绪 2.50 秒、46 个请求 0 失败；累计下载约 25MB（未压缩），其中 Monaco 的按需 worker 占大头（ts.worker 单文件 7.7MB），全部 JS 的 gzip 合计 8.8MB，测量未开压缩故属上界 |
 | 技能 references 体积预算（2026-11-25 记录） | 技能生成器对 `references/*.md` 的合计体积设了上限（624,640 字节，按注册表只统计分发、离线可用、lite/standard 档且非机器事实源的文件），超限即拒绝激活并提示分片 | 新增内容先算余量：超限时压缩措辞或把大文件拆成按需加载的分片，**不上调上限**；本轮加两条合同条款触发过该预算（超 435 字节），压缩后回到线内 |
 | 吸收制度合一（2026-11-28） | 外来材料的吸收只有一份规程正本（`team/skills/devops/article-methodology-fusion`，跨对象总规程）和一本总账（`team/shared/research/absorption-ledger.md`）：仓内发起的每轮写一行，记档待定项逐条成行并带回看日，裁决只用五个判定词，落地必报成色；规格按域登记机制（`scripts/spec-archive.mjs`）退役 | 守门 `custom/__tests__/absorption-ledger.test.ts`；记档待定行到期由下一轮吸收开工时读出并汇报。hermes 夜间自主轮次当前不入账（要在宿主与仓之间双向同步，属新增机制，未做） |
