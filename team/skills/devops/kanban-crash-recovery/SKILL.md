@@ -1,6 +1,6 @@
 ---
 name: kanban-crash-recovery
-version: 1.2.0
+version: 1.3.0
 description: Use when kanban worker crashes mid-task or retries exhaust.
 ---
 
@@ -34,6 +34,10 @@ description: Use when kanban worker crashes mid-task or retries exhaust.
 1. **归档＝行级标志＋唤起条件排除归档＋报告守卫拒绝「归档对象报 working」**。归档不是删除，但归档对象对一切自动唤起（waker／放卡守护／cron 轮询）不可见。
 2. **恢复只清标志，不自动续跑**。恢复动作仅解除归档态；继续执行必须显式 start（显式触发的 runner 出现）。本侧同构：unblock／restore 不等于续跑指令，续跑必须重新进入调度。
 3. 与本 skill 既有流程的关系：崩溃重试是显式调度行为，不在本条约束内；本条约束「归档对象被静默唤起」与「恢复动作夹带续跑」。
+4. **归档的覆盖范围是全部派生行，不可见由读取层定义**（2026-12-03 增 v1.3.0，pi p4，L035 轮必吸收③；锚 `apps/p4/plugins/things/archive.ts:1-20`、`packages/chord/docs/design.md:1951-1966`）。归档一个对象时，它的子任务、子代理登记、定时器、待重派项等派生行一并盖章，包括存放在别处、只是提到它的行。所有自动唤起路径读取的数据源在定义上就不含已归档行，不依赖每个调用方记得过滤。建议配一条守门测试：枚举全部自动唤起入口，断言每个入口都经归档过滤后的查询取数。
+5. **唤起之前先过准入**（同轮必吸收③；锚 `apps/p4/docs/target-api.md:1615-1617`、`:1633-1635`）。任何触发（页面请求、外部消息、轮询）先通过目标对象的准入判定，才可能唤起 worker；未授权的触发唤不起任何东西。
+6. **链路失联按崩溃处理**（同轮必吸收④；锚 `apps/p3-windows/Pi.Core/RecoveryBudget.cs:1-38`、`PageModel.cs` 的 `recoveryFrom`@f23e5ffd6a、46c7fa367a）。worker 的心跳或链路丢失时，除非随后有显式停止记录，一律按崩溃论，进入崩溃恢复流程；不得当作仍在运行继续等待。
+7. **恢复预算由卡持有，按失败原因计数**（同轮必吸收④；锚 `apps/p3-windows/README.md:80-81`、`apps/p4/README.md:55-57`）。每种失败原因在到达健康检查点之前只允许恢复一次；预算挂在卡上而不是 worker 实例上，被替换的实例继承已花掉的预算；只有任务到达健康检查点预算才返还；恢复等待期间再次到达的同一原因失败归并，不重复发起恢复；恢复登录开始后、健康检查点之前再失败，本轮恢复终止并上报。
 
 ## 在途对账三步（2026-12-03 增 v1.2.0，上游 OpenExecutive，L035 轮）
 
