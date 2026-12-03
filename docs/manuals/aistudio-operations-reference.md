@@ -2,7 +2,7 @@
 
 > 面向环境管理员、运维人员和讲师预演。本文回答怎样启动、怎样核对、怎样处置故障，不替代学员的页面操作手册。
 >
-> 事实基线：commit 号见发布规格收口回填（v1.0.23 版本进位提交，本页所载版本事实在该提交落定），整体版本 `1.0.23-overlay`，日期 `2026-12-03`。版本载体见 `package.json` 的 version 字段与 `RELEASE-MANIFEST.json` 的 modules/packaging 节。
+> 事实基线：版本进位提交 `c60eb651e`（v1.0.23-overlay，本页所载版本事实在该提交落定），整体版本 `1.0.23-overlay`，日期 `2026-12-03`。版本载体见 `package.json` 的 version 字段与 `RELEASE-MANIFEST.json` 的 modules/packaging 节。
 >
 > **验证声明**：本文是对当前源码、配置和守门文档的静态核对。所有命令都是可执行示例，**不代表本手册编写时已启动服务、访问真实账号、调用模型、运行 worker、连接 Matrix 或验证 Windows 实机**。示例输出只说明判读方法，不是本次采集结果。
 
@@ -442,9 +442,9 @@ powershell -ExecutionPolicy Bypass -File install\install-windows.ps1
 
 脚本会布源码、创建 venv、安装 pip/npm 依赖、安装 profiles/skills、写模板、inject、执行 8647 冒烟并安装 Ycode CLI。它幂等可重入，但 S1 可能备份并替换既有 hermes-agent，S4 会启动再终止冒烟进程，全部按写操作审批。`scripts/offline-template/install/install-windows.ps1:72-113,178-229`。
 
-装完后再填 `API_SERVER_KEY`、模型凭据和实际 provider，设置 `HERMES_BIN` 与 `ZCODE_BIN`，然后启动 gateway 和后端。`scripts/offline-template/install/README-windows.md:28-34`。`setx` 会持久修改用户环境，也是【写】，执行后要重开终端。
+装完后再填 `API_SERVER_KEY`、模型凭据和实际 provider，设置 `HERMES_BIN` 与 `ZCODE_BIN`，然后启动 gateway 和后端。`scripts/offline-template/install/README-windows.md:34-40`。`setx` 会持久修改用户环境，也是【写】，执行后要重开终端。
 
-**已知限制必须向讲师和运维明示**：当前安装链未在真实 Windows 实机验证；Electron 桌面包不在该离线包内；node-pty 依赖镜像提供 win32 预编译；Ycode 技能中的部分源码工具仍需目标机安装依赖。`scripts/offline-template/install/README-windows.md:47-54`。
+**已知限制必须向讲师和运维明示**：当前安装链未在真实 Windows 实机验证；Electron 桌面包不在该离线包内；node-pty 依赖镜像提供 win32 预编译；Ycode 技能中的部分源码工具仍需目标机安装依赖。`scripts/offline-template/install/README-windows.md:53-60`。
 
 ### 12.2 当前每版只上传 full 与 yuan everything 两件
 

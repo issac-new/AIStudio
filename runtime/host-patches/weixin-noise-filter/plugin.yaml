@@ -1,0 +1,23 @@
+name: weixin-noise-filter
+label: Weixin Noise Filter (local)
+kind: standalone
+version: 1.0.0
+description: >
+  Gateway-level infrastructure-noise gate for the weixin platform. Local
+  restore (P7) of AIStudio patch 794 after upstream v0.23.6 moved weixin out
+  of the tree: fires pre_gateway_dispatch and drops high-confidence infra
+  noise (heartbeat, STT-failure placeholders, punctuation-only pings, ...)
+  via the shared gateway.noise_filter judge BEFORE the message reaches an
+  agent turn. Touches no official plugin file, so official-plugin upgrades
+  cannot wipe it. Master switch WEIXIN_NOISE_FILTER (default on); per-class
+  switches WEIXIN_NOISE_FILTER_<CLASS> are read by the shared module.
+author: AIStudio overlay
+requires_hermes: ">=0.21.6"
+provides_tools: []
+provides_hooks:
+  - pre_gateway_dispatch
+optional_env:
+  - name: WEIXIN_NOISE_FILTER
+    description: "Master switch for weixin infra noise filtering (default: on). Set false to fail open."
+    prompt: "Enable weixin noise filter? (true/false)"
+    password: false

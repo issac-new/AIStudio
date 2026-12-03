@@ -115,6 +115,8 @@ export const SCAN_ALLOWLIST = [
     reason: '编译产物内 base64 噪声偶合 AKIA+16 位大写(无密钥语境, 人工核判 2026-11-02)' },
   { fileRe: /^zcode\/skills\/gstack\/lib\/redact-patterns\.ts$/, pattern: 'private-key-block',
     reason: '脱敏规则库的正则定义本体(检测器自带 PEM 标记字面量, L754-757/848, 人工核判 2026-11-02)' },
+  { fileRe: /^hermes-agent-src\/apps\/desktop\/scripts\/notarize-dmg\.test\.mjs$/, pattern: 'private-key-block',
+    reason: '上游测试夹具内联示例 PEM 模板, 体为 test-inline-fixture 字面量(人工核判 2026-12-03, 上游 328b1b7f367)' },
 ];
 export function allowlistReason(rel, pattern) {
   for (const e of SCAN_ALLOWLIST) if (e.fileRe.test(rel) && e.pattern === pattern) return e.reason;
