@@ -1,6 +1,6 @@
 ---
 name: delta-research-dispatch
-version: 1.1.0
+version: 1.2.0
 description: "派发上游增量(delta)调研卡的程序与验收模板。Use when 台账判级后要把 🔴 线转为增量调研卡。"
 tags: [research, dispatch, delta, kanban]
 ---
@@ -31,3 +31,6 @@ tags: [research, dispatch, delta, kanban]
 - worker 用 compare API 会得出比台账 `since=` 法更精确的数（时区边界漏当日 commit）——台账旧值与报告新值不一致时以 compare 为准并记录差异。
 - 派卡顺序：本机常驻 runtime 依赖的组件最前（过期风险实存）；纯方法论/survey 引用线殿后或不派。
 - 吸收卡落点在 default 中央库 skill 时（如 prompt-injection-guard），worker 跨 profile 写会被拒——卡 body 预先注明按 orchestrator-profile-skill-writeback 纪律直接 patch 文件本体，勿让 worker 卡在权限上。
+- 未发版段与已发版段都要查「同段回退」（加删对），再查回退之后是否被重新加回——OpenExecutive 主聊加删对实证：特性随 v0.8.1 发布说明登出、代码树里却没有，17h 后又被部分取回（#1102）。
+- 是否算增量以目标提交的树为准（ls-tree 或 grep 查证），历史只用来解释来龙去脉——「发布说明说有」与「树里真有」是两件事（2026-12-03 L035 轮 M5''）。
+- release notes 两个方向都不可信：会登出已被回退的特性，也会按维护者标注略去加删对——盘点口径写进报告验收锚，不止写进结论。

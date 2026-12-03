@@ -673,3 +673,6 @@
 {"at":"2026-12-03T08:39:01Z","spec":"docs/superpowers/specs/2026-12-03-simplan-sync-batch.md","receipt":"2cc5b97e43399409086ca97518cc6f8a90a32df9","commit":"55be8a5df"}
 {"at":"2026-12-03T09:07:54Z","spec":"docs/superpowers/specs/2026-12-03-release-v1.0.24-overlay.md","receipt":"79caec369514f5f97a620783b27e868556889276","commit":"f92dfdded"}
 {"at":"2026-12-03T10:12:49Z","spec":"docs/superpowers/specs/2026-12-03-release-v1.0.24-overlay.md","receipt":"5ecd7caea9ff8e446de3c2a6b91329ee9409d76b","commit":"056d09c7d"}
+{"at":"2026-12-03T12:57:28Z","spec":"docs/superpowers/specs/2026-12-03-tech-ledger-refresh-delta-absorption.md","receipt":"e7ed0598dd6400d27c098919217d3067003663b1","commit":"dcedd9394"}
+{"at":"2026-12-03T13:14:13Z","spec":"docs/superpowers/specs/2026-12-03-tech-ledger-refresh-delta-absorption.md","receipt":"a6eee70f50e883ee9de2466d8cbef50898e2f6f3","commit":"d5741f1a9"}
+{"at":"2026-12-03T13:43:41Z","spec":"docs/superpowers/specs/2026-12-03-tech-ledger-refresh-delta-absorption.md","receipt":"2b9e8c54aeee845a69086f01ee824953a61c9b92","commit":"5efd5ad0e"}

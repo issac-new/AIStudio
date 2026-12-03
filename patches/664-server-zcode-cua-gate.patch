@@ -1,7 +1,7 @@
 diff --git a/packages/server/src/modules/coding-agents/services/zcode/chat-turn.ts b/packages/server/src/modules/coding-agents/services/zcode/chat-turn.ts
 --- a/packages/server/src/modules/coding-agents/services/zcode/chat-turn.ts
 +++ b/packages/server/src/modules/coding-agents/services/zcode/chat-turn.ts
-@@ -6,12 +6,19 @@ import { startZcodeApprovalTurn } from './approval-turn'
+@@ -7,4 +7,8 @@ import { startZcodeApprovalTurn, type ZcodeModelSelection } from './approval-turn'
  import { applyZcodeEvent } from './event-adapter'
  import type { CodingAgentImageInput } from '../../protocol/types'
  import { prepareZcodePrompt } from './prompt'
@@ -10,14 +10,15 @@ diff --git a/packages/server/src/modules/coding-agents/services/zcode/chat-turn.
 +// /api/ide/cua/session/:id 显式开启的会话才放行。策略单一事实源=custom/cua/policy。
 +import { cuaEnvForSession } from '../../../../custom/cua/policy'
  
+@@ -32,8 +36,11 @@ function readZcodeGlobalModelSelection(run: ManagedCodingAgentRun): ZcodeModelSelection | undefined {
  // Read the prompt before executing the CJS entrypoint as Node's main module.
  // Windows command lines cannot carry arbitrary multiline/long chat content.
  const WINDOWS_PROMPT_BRIDGE = "let input='';process.stdin.setEncoding('utf8');process.stdin.on('data',chunk=>input+=chunk);process.stdin.on('end',()=>{process.argv=[process.execPath,...JSON.parse(input)];require('node:module').runMain()})"
  
  export function startZcodeChatTurn(definition: { name: string }, run: ManagedCodingAgentRun, input: string, systemPrompt: string, host: NativeTurnHost, images: CodingAgentImageInput[] = []) {
 +  // overlay[cua-gate]：闸门 env 合并进本次 spawn（不改 launch 持久面，per-turn 生效）；
-+  // 置于上游 v0.8.35 ask 档早退分支之前，两条 spawn 路径都过闸。
++  // 置于上游 v0.8.36 的 useAppServer 分支判定之前，两条 spawn 路径都过闸。
 +  run.launch.env = { ...run.launch.env, ...cuaEnvForSession(run.launch.sessionId) }
-   if (run.launch.permissionMode === 'ask') {
-     const nativeSessionId = run.nativeResumeReady ? run.launch.agentNativeSessionId : undefined
-     const { child, text, session, finish } = startNativeTurnProcess(run, input, systemPrompt, host, {
+   const nativeSessionId = run.nativeResumeReady ? run.launch.agentNativeSessionId : undefined
+   const globalModelSelection = readZcodeGlobalModelSelection(run)
+   const useAppServer = run.launch.permissionMode === 'ask'

@@ -60,3 +60,19 @@ diff --git a/packages/server/src/modules/coding-agents/services/zcode/chat-turn.
      ...(run.nativeResumeReady && run.launch.agentNativeSessionId ? ['--resume', run.launch.agentNativeSessionId] : []),
      ...images.flatMap(image => ['--attach', image.path])]
    let prepared: ReturnType<typeof prepareZcodePrompt> | undefined
+@@ -43,8 +43,14 @@ export function startZcodeChatTurn(definition: { name: string }, run: ManagedCod
+   run.launch.env = { ...run.launch.env, ...cuaEnvForSession(run.launch.sessionId) }
+   const nativeSessionId = run.nativeResumeReady ? run.launch.agentNativeSessionId : undefined
+   const globalModelSelection = readZcodeGlobalModelSelection(run)
++  // overlay[four-mode]（v0.8.36 适配）：上游 v0.8.36 让「全局模式＋已续接＋带模型/推理档」的非 ask 会话也走
++  // app-server，其档位取 approvalRequired ? plan : yolo 且不接审批钩子——本仓启动对象不设 approvalRequired
++  // （恒为 yolo），四挡会话续接时会被降成 yolo。四挡非 yolo 的会话不进这条新增分支，仍走直连路径按档位
++  // 执行（与 v0.8.35 及以前一致）；yolo 与未配置档照常进入。
++  const nativeModeNeedsApproval = run.launch.nativePermissionMode !== undefined && run.launch.nativePermissionMode !== 'yolo'
+   const useAppServer = run.launch.permissionMode === 'ask'
+-    || (run.launch.mode === 'global' && Boolean(nativeSessionId) && Boolean(globalModelSelection || run.launch.reasoningEffort))
++    || (run.launch.mode === 'global' && Boolean(nativeSessionId) && Boolean(globalModelSelection || run.launch.reasoningEffort)
++      && !nativeModeNeedsApproval)
+   if (useAppServer) {
+     const mode = run.launch.permissionMode === 'ask' ? 'build' : run.launch.approvalRequired ? 'plan' : 'yolo'
+     const { child, text, session, finish } = startNativeTurnProcess(run, input, systemPrompt, host, {

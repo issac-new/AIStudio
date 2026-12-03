@@ -43,6 +43,7 @@
 | L032 | 2026-12-02 | 《授人以鱼不如授人以渔：我对企业级 AI 研发提效的思考与实践》（微信公众号「大淘宝技术」，2026-12-02；正文 11,550 字符与 17 张图，5 张内容图逐张核验；同账号异文前轮为 2026-10-23 天猫数字员工两文） | 全文级 | AIStudio | 1/1/12/5/1 | 0/1/1 | 无 | `docs/superpowers/specs/2026-12-02-runtime-evidence-loop.md` | 2027-01-01 |
 | L033 | 2026-12-02 | 《AI知识库自进化实践：从对话轨迹到领域资产》（千问AI平台微信公众号文章，全文加 23 张图，另核对 Anthropic 两篇官方参照；限制：无定时扫描、无环境事件监听，只有选中会话后的显式分析——规格 §2） | 全文级 | AIStudio、hermes 智能体团队 | 10/3/3/1/3 | 5/12/11 | 有 | `docs/superpowers/specs/2026-12-02-qianwen-friction-knowledge-evolution-design.md` | 2026-12-30 |
 | L034 | 2026-12-03 | 《从代码生成到可信交付：美团 AIDE 数据研发 Agent 实践》《Grok Bot 开源替代：创造属于自己的 AI 打工团队——Rakazo 架构与时序拆解》《PStack官方指南：08-神奇的24条原则》（三篇微信公众号文章；A1/A2 全文级含全部图片，A3 为 L008 同源第三轮；原文与图片存档 `~/.hermes/shared/research/20261203-tri-article-absorption/`） | 全文级 | AIStudio、swarm-yuan | 2/2/14/8/3 | 1/3/1 | 有 | `docs/superpowers/specs/2026-12-03-tri-article-absorption.md` | 2027-01-03 |
+| L035 | 2026-12-03 | 用户令「更新升级组件台账到最新版，分析期间的差异并吸收完善」＋追加「包括 swarm yuan skill 吸收借鉴和依赖的各种第三方运行时及 skill」——hermes-studio v0.8.36 换血＋五条 delta 线源码级调研（pi-harness v1.7.0→main 钉 e992b7fa3 1370c／OpenExecutive 85e2fd78→main 99c／Sage 33c48de502→main 30c／x402 e35bf884→870953dbb 80c／addyosmani 0.6.17→0.6.19 91c，报告存 `~/.hermes/shared/research/{pi-harness,openexec,sage,x402}-delta-20261203/` 与 `addyosmani-agent-skills-delta-20261203/`）＋swarm-yuan R153 七行运行时刷新（ocr/openspec/codex-security/impeccable/pi/claude-code/gstack） | 源码级 | AIStudio、hermes 智能体团队、swarm-yuan | 21/0/13/37/36 | 8/9/4 | 有 | `docs/superpowers/specs/2026-12-03-tech-ledger-refresh-delta-absorption.md` | 2027-01-06 |
 
 ## 二、记档待定
 
@@ -158,6 +159,20 @@
 | P102 | L034 | 统一权限降权链：zcode 派发链的来源维已收缩吸收（`custom/server/zcode/dispatch-origin.ts`，external_text 起的派发不得以 yolo 建会话；实施规格 2026-12-03-dispatch-origin-friction-discovery-impl.md）；剩余为 hermes 网关会话的来源维、审批收件箱按来源收紧、guarded 下 shell/write_file/network 仍放行的残留，等派发 run 首次获得写记忆、技能或例行的能力（规格 D4/D8） | 2027-01-03 | 记档待定 |
 | P103 | L034 | 多 Bot 群聊 @all/bot 私聊/first responder：Matrix @mention/@squad 已有，上游 Bot Mode 有但未接 AIStudio；等多 Bot 群聊成为产品面需求（规格 D4） | 2027-01-03 | 记档待定 |
 | P104 | L034 | Page 可分享链接：Ekko 持久界面与 GenUI 全屏已有，现有分享是会话导出；等出现对外分享交付物需求（规格 D4） | 2027-01-03 | 记档待定 |
+| P105 | L035 | pi 政策选项两件（待用户裁决）：⑧会话崩溃后不自动重启、停失败态直到显式 retry（p4 README:55-57）——与本集群现行「崩溃自动重试」方向相反；⑨owner 不豁免与权限蕴含闭包（rules.ts:9-10、29451f73bc）——是否适用于 root／管理员 profile | 2027-01-06 | 记档待定 |
+| P106 | L035 | pi 变异检查运行器（每规则配「撤销该规则」变异，caught/SURVIVED/ELSEWHERE 输出，78a21994ac 25 规则 25 捕获；apps/p4/test/mutate.ts:1-9）——与本仓「变异探针验证守门测试有效性」同向；触发＝下次守门测试变异验证专项，作工具参照 | 2027-01-06 | 记档待定 |
+| P107 | L035 | pi 测试等待不自带超时＋性能守卫用计数（chord 删 154 处逐用例超时、负载 30-40 全绿，89eafeb87b；计时断言改计数 bfc56e58cf）——AGENTS.md 工作规则第 4 条旁注候选；触发＝下次测试稳定性／回归超时分诊批（12-03 13:53 宿主负载尖峰即同类场景） | 2027-01-06 | 记档待定 |
+| P108 | L035 | pi 密钥保险库三原则（密文归属绑定认证／密钥放备份之外／插件只持不透明令牌，apps/p3/plugins/secrets/）＋同主机 cookie 隔离（浏览器按主机隔离 cookie，p4 因此弃用）——触发＝先核对集群凭据存放面与网关／profile 分发的 cookie 使用面 | 2027-01-06 | 记档待定 |
+| P109 | L035 | pi 其余可选六件（各随对应批）：热更新逐插件回退与闭包规则、变更发现三纪律（apply 前按内容比对＝本仓「开工先查漂移」补第三条「读不到不算不存在并上报」）、崩溃日志只记类型与位置不记登录地址（与 AIStudio 规则 6 互为印证）、派生状态由提交保持最新（11-29 O5 升级形态）、扩展登记子代理模型用量（R143 主题对照注记）、邀请链接补四句（写入当时检查/全有或全无/行为归属/原子花费；t_1fd54a71 落地后追加） | 2027-01-06 | 记档待定 |
+| P110 | L035 | pi 语义 6（判定与写入同一决定）的本侧执行层核查：pi 报告自述「本卡只读、未读 hermes kanban 实现」——派核查卡确认 kanban 判定与写入是否同一决定 | 2027-01-06 | 记档待定 |
+| P111 | L035 | OpenExecutive 可选六件（落点已写明，触发＝下次修订对应技能时带入）：O1'' 自回声抑制八条件→prompt-injection-guard、O2'' 上下文手术四则→long-session-hygiene＋cc-switch-failover-ops、O3'' 无人值守思考档位→nightly-loop-ops、O4'' 自主率口径→operational-status-reporting、O5'' 替换前留旧副本→research-ledger-reconciliation、O6'' 给模型的三条措辞纪律→delegation-brief-format | 2027-01-06 | 记档待定 |
+| P112 | L035 | OpenExecutive O7'' 新依赖发布冷却 5 天再升级（上游 dependabot.yml:8-11、#1091）——与台账「刷新到最新版」口径相抵，**待用户裁决**，裁决前维持现行即时升级 | 2027-01-06 | 记档待定 |
+| P113 | L035 | Sage 可选五件（条件触发）：遗忘屏障跨算法版本（触发＝R8 批量退役落地）、按需投影读取与修订绑定投影自修复（触发＝R11 store 迁 SQLite 后冷恢复性能）、审批回复乐观并发与决策白名单（触发＝R7 复用审批收件箱）、按需工具发现用于技能面、后代判定点一次改齐（新增派生运行类别时） | 2027-01-06 | 记档待定 |
+| P114 | L035 | x402 可选六件（触发＝接入 x402 或 pay 矩阵下次刷新）：W4 补 structuredContent 三语言透传锚点、§6.1 结算失败处理参照（handler 先跑/结算失败丢头/204 已结算不改 402）、金额与状态码清单补遗、Hedera transferExecutor 托管付款模型存档、batch-settlement SDK 破坏性变更迁移清单、Java SDK 判读改「低频维护」 | 2027-01-06 | 记档待定 |
+| P115 | L035 | x402 exact 多收款方拆分是否登记 EVENTS 并出 48h 评估——破「三轮 delta 只进矩阵」先例（EVENTS.md 零 GHSA 命中），**待用户裁决** | 2027-01-06 | 记档待定 |
+| P116 | L035 | swarm-yuan R153 记档三件：令牌不上命令行在 hermes 团队正本与推演设施的清理（testing-api-security-with-owasp-top-10 三处示例／三 profile SOUL.md 示例／simharness aipay-scenario.sh 三处回环调用，触发＝下次修订这些文件或单派轻卡）、gstack auto_escalate 升档策略（触发＝模型路由收敛 P093 后评估）、openspec 2.3.0 生命周期动作接线（触发＝出现 openspec change 流程驱动的项目） | 2027-01-06 | 记档待定 |
+| P117 | L035 | addyosmani 可选四件（触发＝下次修订对应技能时带入）：drift check shallow 边界守卫（worker-completion-independence-verification :55 与 design-doc-sync-audit 对账脚本）、失败态也留证 status=error（agent-eval-system-design §8）、agent-first CLI 判据（orchestrator-cli-reference）、校验器报错带修法（acceptance-attribution 类报错文案） | 2027-01-06 | 记档待定 |
+| P118 | L035 | addyosmani「单技能安装自包含」原则（#670）——本侧 symlink 制＋五层对账（skill-fleet-consistency-audit）等效维持；触发＝出现「技能单发外发」需求时再评估该机制 | 2027-01-06 | 记档待定 |
 
 记档待定项的退役判据沿用域退役判据：多轮确认人与智能体都不用才退役，入站引用数只是静态证据。
 

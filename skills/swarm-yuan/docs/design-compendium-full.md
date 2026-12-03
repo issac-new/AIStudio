@@ -184,7 +184,7 @@ profile 三路信号驱动门禁分层，方向修正过一次（只升不降改
 
 > 对任意代码仓库跑一次，生成一个项目专属的开发技能。此后 AI 在这个项目里写代码，先查组件、依赖和规矩，再动手。
 
-[![Release](https://img.shields.io/badge/release-v2.105.0-blue)](https://github.com/issac-new/Swarm-yuan/releases/tag/v2.105.0)
+[![Release](https://img.shields.io/badge/release-v2.106.0-blue)](https://github.com/issac-new/Swarm-yuan/releases/tag/v2.106.0)
 [![License](https://img.shields.io/badge/license-Apache--2.0-lightgrey)]()
 
 ---
@@ -483,7 +483,7 @@ fix 任务在验证层还有一条研发环境取证支线（存量项目排障�
 | 框架规则集 | 81（规则文档与门禁片段 1:1 配对） |
 | 配置变量 / 上限 | 205 / 210 |
 | 执行面代码行数 / 上限 | 引擎域源 ≤FACT_ENGINE_CODE_LOC_MAX（8600）；框架门禁注入 ≤FACT_FRAMEWORK_GATE_LOC_MAX（18469）；逐例上调登记见 facts.conf 键注记 |
-| 目标技能预算 | SKILL.md ≤11392B（≈11KiB 锚，硬顶 20000B——宿主压缩重挂载截断防线，预算可再登记、硬顶不可越）、组件库清单 ≤32KiB、上下文预算 ≤624640B（610KiB，例外逐例登记于 docs/budget-exception-ledger.md 台账）、概念体系 ≤5 |
+| 目标技能预算 | SKILL.md ≤11392B（≈11KiB 锚，硬顶 20000B——宿主压缩重挂载截断防线，预算可再登记、硬顶不可越）、组件库清单 ≤32KiB、上下文预算 ≤628736B（614KiB，例外逐例登记于 docs/budget-exception-ledger.md 台账）、概念体系 ≤5 |
 | 外部运行时 | 15 个整合（深度 4 + CLI 6 + 方法论 5；CLI 第 5/6 项 mattpocock-skills/diagram-design 为仓内物化运行时）。登记 22（含图谱备选 codegraph、两宿主、机制源 pua/semantica/pi 等）。自动检测 11 |
 | 类型目录 | 实体 17 / 关系 10 / 动作 11（assets/ontology/ 三份） |
 | 生成流程 | 13 步（唯一编号口径在 generation-flow.md）。目标技能工作流九节点 × 4 要素；研发四阶段＝分支开发→分支测试→主干合并→主干回归（⑤-⑦ 在 feature 分支、⑧ 合 main、⑨ 发布前主干全量回归） |
@@ -3507,24 +3507,24 @@ Claude Code / Codex / Cursor / Windsurf / OpenCode / Gemini CLI / Kimi——自�
 | graphify | Graphify-Labs/graphify | Apache-2.0 | v0.9.125 | deep | M1 | baseline_status=synced |
 | GitNexus | abhigyanpatwari/GitNexus | PolyForm Noncommercial 1.0.0 | npm 1.6.12 | deep | M1 | baseline_status=license-risk |
 | claude-mem | thedotmack/claude-mem | Apache-2.0 | v17.2.0 | deep | M1 | baseline_status=watch |
-| ocr | alibaba/open-code-review | Apache-2.0 | v1.14.7 | deep | M1 | baseline_status=synced |
-| openspec | Fission-AI/OpenSpec | MIT | v2.2.0 | cli | M1 | baseline_status=synced |
+| ocr | alibaba/open-code-review | Apache-2.0 | v1.14.8 | deep | M1 | baseline_status=synced |
+| openspec | Fission-AI/OpenSpec | MIT | v2.3.0 | cli | M1 | baseline_status=synced |
 | comet | rpamis/comet | MIT | 0.5.8 | cli | M1 | baseline_status=synced |
 | gsd-core | open-gsd/gsd-core | MIT | v1.24.0 | cli | M1 | baseline_status=synced |
-| codex-security | openai/codex-security | Apache-2.0 | npm-v0.11.0 | cli | M1 | baseline_status=synced |
+| codex-security | openai/codex-security | Apache-2.0 | npm-v0.12.1 | cli | M1 | baseline_status=synced |
 | mattpocock-skills | mattpocock/skills | MIT | v1.3.2 | cli | M1 | baseline_status=synced |
 | diagram-design | cathrynlavery/diagram-design | MIT | v2.6.181 | cli | M1 | baseline_status=synced |
 | superpowers | obra/superpowers | MIT | v7.0.2 | method | M1 | baseline_status=synced |
-| gstack | garrytan/gstack | MIT | v1.106.1.0 tip 7be97d1 | method | M1 | baseline_status=synced |
+| gstack | garrytan/gstack | MIT | v1.106.5.0 tip 01c3a805 | method | M1 | baseline_status=synced |
 | ruflo | ruvnet/ruflo | MIT | v3.82.0 | method | M1 | baseline_status=synced |
 | ECC | affaan-m/ECC | MIT | v2.2.3 | method | M1 | baseline_status=synced |
-| impeccable | pbakaus/impeccable | Apache-2.0 | cli-v4.13.0 | method | M1 | baseline_status=synced |
+| impeccable | pbakaus/impeccable | Apache-2.0 | cli-v4.13.1 | method | M1 | baseline_status=synced |
 | dsh | deepseek-ai/deepseek-harness | MIT | dsh-v0.2.2-rc.5 | source | M0 | baseline_status=synced |
 | pua | tanweai/pua | MIT | v3.5.1 | source | M0 | baseline_status=synced |
 | semantica | semantica-agi/semantica | MIT | main a71639c3 | source | M0 | baseline_status=synced |
-| pi | earendil-works/pi | MIT | v1.7.0 | source | M0 | baseline_status=synced |
+| pi | earendil-works/pi | MIT | v1.8.0 | source | M0 | baseline_status=synced |
 | codegraph | colbymchenry/codegraph | MIT | 未定 | none | M0 | baseline_status=watch |
-| claude-code | anthropics/claude-code | 专有（Anthropic Commercial Terms） | v2.1.334 | host | M3 | baseline_status=synced |
+| claude-code | anthropics/claude-code | 专有（Anthropic Commercial Terms） | v2.1.335 | host | M3 | baseline_status=synced |
 | codex-cli | openai/codex | Apache-2.0 | rust-v0.173.0 | host | M3 | baseline_status=synced |
 <!-- <<< registry:runtimes <<< -->
 
@@ -4375,7 +4375,7 @@ FACT_VERSION_ORACLE_RULE=1              # 版本 oracle 单源规则存在标志
 # （决策 27 第 4 条：G<N> 是合规扩展点）。
 FACT_STABLE_PROPAGATE=1                 # 1=启用标记沿调用链传播（决策 28）；0=关闭（仅直接改稳定单元 fail）
 FACT_STABLE_PROPAGATE_HOPS=1            # 传播跳数（默认 1，仅 1 跳下游邻域；0=禁用传播段）
-FACT_ARTIFACT_BYTES_BUDGET=624640   # 税制断言：UNIVERSAL_FILES 拷贝体积预算（Codex catalog 2%/10k-token 预算的 bash 对应物）。决策 38/26.2：预算是恒等式——新增须等额删除或逐例登记（登记理由链台账：swarm-yuan/docs/budget-exception-ledger.md，累计 33 次登记自本行行尾注释迁出）；self-check check_complexity_budget 对账真值；R125 起分发面经 distill-references.sh 净化，预算不再随运行时刷新轮上涨；EGM 吸收批（2026-11-19）第 35 次登记 618496→624640（两档方法论+漂移模板随发，实测 623775B）
+FACT_ARTIFACT_BYTES_BUDGET=628736   # 税制断言：UNIVERSAL_FILES 拷贝体积预算（Codex catalog 2%/10k-token 预算的 bash 对应物）。决策 38/26.2：预算是恒等式——新增须等额删除或逐例登记（登记理由链台账：swarm-yuan/docs/budget-exception-ledger.md，累计 33 次登记自本行行尾注释迁出）；self-check check_complexity_budget 对账真值；R125 起分发面经 distill-references.sh 净化，预算不再随运行时刷新轮上涨；EGM 吸收批（2026-11-19）第 35 次登记 618496→624640（两档方法论+漂移模板随发，实测 623775B）；R153 运行时刷新轮（2026-12-03）第 38 次登记 624640→628736（security-spec §2.7 凭据不进命令行参数，实测 625089B；理由见台账）
 FACT_SKILLMD_BYTES_BUDGET=12032     # 生成物 SKILL.md 正文预算（≈8KB→11KB 锚，Codex MAX_SKILL_PROMPT_BYTES 同源）。第十次登记 11776→12032（2026-11-19，EGM 吸收批）：独立审查协议/漂移两档 + 漂移模板入分发清单（dist.tsv 110→113 行），产物 SKILL.md 按需读取索引区 +3 行，gen-e2e 实测 11921B 超 145B——R72/R98/R138 同款先例（随发文件入清单区的功能性增量非注记膨胀）；不构成注记膨胀先例。第九次登记 11520→11776（2026-11-12，P2-12 事实层轮）：认知摘要表 +项目数字指针行、按需读取索引 +project-facts.sh 随发条目，gen-e2e 实测 11707B 超 187B——R72/R98/R138 同款先例（随发文件入清单区的功能性增量非注记膨胀）；不构成注记膨胀先例。第八次登记 11392→11520（2026-11-07，R143）：v2.99.3 后生成器侧批（行为评测脚本/降标守卫/门禁数 56→59 等）随发文件与索引行增重，gen-e2e 实测 11458B 超 66B——R72/R98/R138 同款先例（随发文件入清单区的功能性增量非注记膨胀）；不构成注记膨胀先例。第六次登记 10752→11264（2026-10-12，两轮并行合并取覆盖值）：成因=run14 交付形态 DoD 轮（2ce9fa9）生成器交付形态段入产物 SKILL.md——运行时刷新轮实测 10954B 超 202B（登记 11008）、回归轮实测 11003B 超 251B（登记 11264），同一功能性增量的两次独立测量；该 DoD 轮未跑 gen-e2e 即合入，回归轮连同 CI 诚实性缺陷一并根治；第七次登记 11264→11392（2026-10-22，R138 产物侧运行库轮）：assets/lib/files.sh 入分发清单（dist.tsv 95 行），产物 SKILL.md 按需读取索引区 +1 行，gen-e2e 实测 11296B 超 32B——R72/R98 同款先例（随发文件入清单区的功能性增量非注记膨胀）。不构成先例。R72 全量回归轮（2026-09-29）R98 记忆后端适配轮（2026-10-09）第五次登记 10240→10752：gen-e2e 实测 10273B 超 33B，成因=按需读取索引表 +1 行（memory-backends.sh 随发条目，记忆后端契约单一事实源——R72 同款先例：随发文件入清单区的功能性增量非注记膨胀）；不构成先例。
 FACT_SKILLMD_BYTES_HARD_CAP=20000    # 生成物 SKILL.md 硬顶（R140 物化 superpowers 7.0.1 防线：宿主压缩后重挂载技能在 20000 字符处截断、其后内容整会话消失；预算可按先例再登记上调，硬顶锚宿主行为不可越——两档防线，超线须裁正文或移入 references/ 按需读；消费者=tests/e2e/run-gen-e2e.sh §7.6b）
 FACT_MAP_BYTES_BUDGET=32768       # audit-2026-08-25：生成物地图预算（≤32KiB；载体=生成物 references/reference-manual.md 的两列地图表，锚点=gen-e2e §7.7 对骨架实测）

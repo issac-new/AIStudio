@@ -4,7 +4,7 @@ AIStudio 单仓整合轮（2026-10-24）落库。vendor/<tree> 是钉版的上�
 
 | 树 | commit | 版本 | upstream remote | 提取方式 |
 |---|---|---|---|---|
-| hermes-studio | `1692c0a1d` | v0.8.35（**tag 命名说明**：上游 v1.0.9 的 package.json 本就是 0.8.11，此后回归 0.8.x 线；版本谱系以 releases/latest 与 git ancestry 为准，不按 tag 字面排序） | https://github.com/EKKOLearnAI/ekko-studio.git（旧名 `hermes-studio` 为重定向别名；2026-10-31 实测 full_name=ekko-studio） | `git archive HEAD \| tar -x`（干净 HEAD，排除工作树注入态与 node_modules/dist） |
+| hermes-studio | `aa99fd8ca` | v0.8.36（**tag 命名说明**：上游 v1.0.9 的 package.json 本就是 0.8.11，此后回归 0.8.x 线；版本谱系以 releases/latest 与 git ancestry 为准，不按 tag 字面排序） | https://github.com/EKKOLearnAI/ekko-studio.git（旧名 `hermes-studio` 为重定向别名；2026-10-31 实测 full_name=ekko-studio） | `git archive HEAD \| tar -x`（干净 HEAD，排除工作树注入态与 node_modules/dist） |
 | hermes-agent | `a6d60eda2a` | v0.23.6 | https://github.com/NousResearch/hermes-agent.git | 同上 |
 | zcode | `a4b44451` | 包版本 4.0.0（**同步口径=上游 main 变更，不看版本 tag**，2026-10-25 用户裁定；2026-11-23 同步批 fec97590→a4b44451，自 v3.16.1 系列的 3.18.2 跨 major 进 4.0.0 线） | https://github.com/zai-org/zcode.git（2026-11-23 实测 Release v4.0.0 与 main 头为同一提交） | 同上 |
 
@@ -73,3 +73,9 @@ AIStudio 单仓整合轮（2026-10-24）落库。vendor/<tree> 是钉版的上�
 > **路由表扩容两枚（scripts/inject.mjs，本轮新坑根治）**：①`approval/`＋`tests/approval/`——490 首段 `approval/gate.py` 不识别被误路由 studio，硬死并连带 studio lane 回滚 259 文件（restore 259/remove 14 实录）；②根层 `completion_contract.py`（v0.23.6 新增）——741 首段误路由后被 studio lane 失败（551）连带阻塞，其 kanban.py 的 receipt/workspace 插入从未落地，下游 775 断锚假象（775 本身重锚正确）。全库首路径扫描核实无第三枚漏项。教训沉淀：上游新增顶层包/根层文件必须同批扩 `HERMES_AGENT_PATCH_PREFIXES`，否则误路由以「下游补丁断锚」的间接形态显形，极难归因。
 >
 > team 载体链进位 v0.23.6-team.1（扩展序归 1）；驾驶舱 0.8.35-studio.1（扩展序随底座换血归 1）；runtime 对账随注入会话 runtimeDeploy=complete。swarm-yuan R152 十行进位（技能 v2.105.0）、台账 41 行点名刷新、rea-agents 7.0.0 本机升级（§4.6）同批。
+>
+> 2026-12-03 升级批（spec `2026-12-03-tech-ledger-refresh-delta-absorption.md`）：hermes-studio 基线升 **v0.8.36**（`aa99fd8ca`，提交哈希口径 `v0.8.36^{commit}`；上游 2026-12-03T02:16Z 发布；v0.8.35→v0.8.36 为 4 提交/70 文件 +1705/−237；主题=全局模式下会话中途切换模型（zcode／dsh 回合与审批回合）／Person 的 BOT 编写器加关联执行 Agent 选择器／文档截图与移动端下载页）。入库子树对象标识与上游 tag 树相同（`3312d3a0`）。v0.8.36 在 main 祖先链上，main 仅再领先 3 提交不追。hermes-agent 维持 v0.23.6（仅 canary 流）；zcode 维持 `a4b44451`（main 同点；本机安装版 4.1.2 的源码未发布）。
+>
+> 补丁面：净基线干跑链定位 2 枚失配，0 退役。**042** 版本锚 0.8.35→0.8.36（上下文行进位）。**664**（zcode Cua 闸门）：上游在 import 块与函数体之间插入 20 行新函数，原单 hunk 的跨度被撑断——重切为两个 hunk（import 插入位、函数体插入位），尾部上下文换成上游新写的 `nativeSessionId`／`globalModelSelection`／`useAppServer` 三行，语义不变。**766**（四挡启动贯通）新增一枚语义适配 hunk：上游 v0.8.36 让「全局模式＋已续接＋带模型/推理档」的非 ask 会话也走 app-server，其档位取 `approvalRequired ? 'plan' : 'yolo'` 且不接审批钩子；本仓 zcode 启动对象不设 `approvalRequired`（coding-agents 模块内只有接口声明与读取，没有赋值），该分支对非 ask 会话恒为 yolo，四挡（build／guarded／plan）会话第二轮起会被降成 yolo——适配为四挡非 yolo 的会话不进这条新增分支、仍走直连路径按档位执行（与 v0.8.35 及以前是同一条代码路径），ask 分支与 yolo／未配置档保持上游原样；内容锁 `custom/__tests__/coding-launch-fourmode.test.ts` 新增一例，两种变异（去掉守卫使用、守卫改恒假）均被抓住。终态 clean+inject **523/523 applied 零失败**（studio 390＋agent 119＋zcode 14），二次注入命中 noop 哨兵；runtime 对账 208 相同／0 差异（worktree 影子目录）。
+>
+> 驾驶舱 0.8.36-studio.1（扩展序随底座换血归 1）；swarm-yuan R153、台账 41 行点名刷新、五条 delta 线吸收同批。

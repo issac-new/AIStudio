@@ -6,6 +6,26 @@
 
 ---
 
+## gap-20261203b-design-doc-sync：台账点名刷新批底座现值订正（正文）
+
+> 收口轮：2026-12-03 晚。窗口 = 上次收口点 `gap-20261203-design-doc-sync` 之后至本日，范围限台账点名刷新批带来的底座现值变化（规格 `docs/superpowers/specs/2026-12-03-tech-ledger-refresh-delta-absorption.md`，吸收总账 L035）。改前快照 `hermes-complete-design-doc.md.stale-pre-20261203b-sync-2136` 随卷。事实源：`vendor/VENDOR.md` 钉版行与 2026-12-03 升级批注、`RELEASE-MANIFEST.json`、`RELEASE-NOTES.md` 版本节首行、`skills/swarm-yuan/CHANGELOG.md` v2.106.0 条目。
+
+### 底座三件套订正（§3.8 供应链防线句）
+
+- swarm-yuan v2.105.0→**v2.106.0**（2026-12-03 R153 运行时刷新轮 7 行升基线，`skills/swarm-yuan/docs/research/R153-runtime-refresh.md`；v2.105.0/R152 整段降位为前批括注）。
+- hermes 维持 **v0.23.6**（上游只有 canary 流，无新稳定 tag；本批不动）。
+- SwarmStudio 上游 v0.8.35→**v0.8.36**（aa99fd8ca，4 提交/70 文件 +1705/−237；补丁面 042/664 重锚、766 新增 v0.8.36 语义适配（上游新增的非 ask app-server 分支档位恒 yolo，四挡非 yolo 会话挡在分支外）、0 退役，clean+inject 523/523 零失败幂等二连）；cockpit 载体 0.8.35-studio.1→**0.8.36-studio.1**（2026-12-03 声明前进，驾驶舱包不重发，整体源码包仍为 1.0.24-overlay）；升级线补 v0.8.36 段。
+
+### 落点
+
+§3.8 底座三件套句（两件现值＋前批降位）；§4.40 终态台账行证据格（判级现值口径改指 12-03 晚批注＋补该批注摘要）；头部核实日链（补 2026-12-03 晚订正句）；附录 B 索引行 `gap-20261203b-design-doc-sync`。
+
+### 验收（grep 终验，2026-12-03 实测）
+
+新值：`swarm-yuan v2.106.0（2026-12-03 R153`＝1、`SwarmStudio 上游 v0.8.36（2026-12-03`＝1、`gap-20261203b-design-doc-sync` 主文＝2（头部＋附录 B）＋本卷条目 3 处命中（题行/落点/验收自引）。结构三查：代码围栏数（偶）、`### 4.N` 序列未动（本轮零新增节）、畸形行 `^||` 零。
+
+---
+
 ## gap-20261203-design-doc-sync：v1.0.23 发版轮底座三件套现值订正（正文）
 
 > 收口轮：2026-12-03。窗口 = 上次收口点 `gap-20261202-design-doc-sync`（1129-1202）之后至本日，范围限 v1.0.23-overlay 发版后残留的底座三件套现值尾差（挂账清偿批 P3，规格 `docs/superpowers/specs/2026-12-03-pending-closeout-batch.md`）。改前快照 `hermes-complete-design-doc.md.stale-pre-20261203-sync-1346` 随卷。事实源：`vendor/VENDOR.md` 钉版行、`team/version.json`、`RELEASE-NOTES.md` v1.0.23 节、`skills/swarm-yuan/CHANGELOG.md` v2.105.0 条目、`docs/DESIGN.md` §5.4 基线表。

@@ -17,9 +17,9 @@
 # =====================================================================
 
 meta:
-  version: "1.2"
+  version: "1.3"
   created: "2026-10-16"
-  updated: "2026-11-29"
+  updated: "2026-12-03"
   owner_profile: platform-ontology-curator
   source_task: t_dd27ac01
   change_rule: 只由 platform 域 profile 改；破坏性变更升大版本号并附迁移说明
@@ -297,14 +297,15 @@ reason_strength_20261129:           # 单父键收拢（沿用 org_governance_20
   meta:
     landing_task: t_24608696
     source_report: ~/.hermes/shared/research/openexec-delta-20261129/REPORT.md
-    upstream_anchor: "OpenExecutive@main(85e2fd78) orchestrator/levels.py:101 + :226-273/:275-311 + :343-358, commit 7c504ec1 (#982)"
-    version: 1
+    upstream_anchor: "OpenExecutive@main(85e2fd78) orchestrator/levels.py:101 + :226-273/:275-311 + :343-358, commit 7c504ec1 (#982)；tie_note 增量锚 :350-366 #1148@38b9b43a（2026-12-03）"
+    version: 2
     created: "2026-11-29"
     owner_profile: platform-ontology-curator
     change_rule: 同顶层 meta.change_rule——只由 platform 域 profile 改；破坏性变更升大版本号并附迁移说明
     rule: 只增不改；整节可独立回退
     migration: 纯新增节、零既有键改动，无下游迁移需求——不触发 change_rule 的破坏性升版条款；顶层 meta.version 1.1→1.2（加法节升小版本）、updated 刷 2026-11-29，先例 36df007ea（1105+1114 两节入仓时 1.0→1.1）
     out_of_scope: 是否把「需要人答复」扩进白名单、是否让 dispatcher 机械执行取宽规则——产品行为变更，另行裁决（提案卡范围声明）
+    update_20261203: reason_strength_ordering 增 tie_note 并列注记（openexec-delta-20261203 报告 M3''，L035 轮落地）；节 version 1→2、顶层 1.2→1.3，纯加法改，先例同 migration 注
 
   balanced_wait_reasons:             # 规则一落点：中间信任档只对显式白名单里的理由等待
     principle: 中间档（T2 类比上游 Balanced）只为白名单内理由等待；白名单外理由在中间档放行、严格档（T3 类比 Careful）等待
@@ -326,6 +327,7 @@ reason_strength_20261129:           # 单父键收拢（沿用 org_governance_20
       1: 白名单理由（balanced_wait_reasons.items 清单内）
       0: 其余理由
     corollary: 带白名单理由（rank 1）的卡不会因同时带 rank 0 理由而在中间档放行——rank 只能被更高者覆盖，不能被更低者稀释
+    tie_note: 同秩并列时择其能说明等待原因的理由——两个理由等待面同秩（如同属 rank 2），取能说明「为什么等」的那个（上游 JOB_SITES 并列例外，levels.py:350-366，#1148@38b9b43a；2026-12-03 L035 轮 M3''）
     kanban_mapping: 卡阻塞理由多因并存时，需要人答复的理由宽于等环境恢复的理由——卡保持阻塞直到人答复，即便环境已恢复或所等他卡已完成
     open_question: 「需要人答复」是否正式列入白名单属另行裁决（见 meta.out_of_scope）；本映射只锚定取宽序，不改清单成员
     tie_to_tiers: 与 thresholds.tie_break「拿不准→取高判」同向——冲突消解结果永不窄于任一单理由单独判定

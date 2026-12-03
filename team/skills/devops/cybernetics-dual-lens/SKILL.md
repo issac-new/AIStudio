@@ -1,7 +1,7 @@
 ---
 name: cybernetics-dual-lens
 description: Use when designing watchdogs, gates, or rejection policies.
-version: 1.5.0
+version: 1.6.0
 metadata:
   hermes:
     tags: [cybernetics, control-system, governance, design-lens]
@@ -108,6 +108,18 @@ metadata:
 3. **回合级「先问后读」跟踪**（mark_round／end_round，:226-273）：记录上一轮遗留的未检邮件，以及本轮步骤是否在邮件被读之前提出；end_round 每回合结束无条件调用，失败或中止的回合也收尾。
 
 本侧落点：kanban 阻塞理由常多因并存，当前没有取宽规则。`team/shared/decision-tiers.yaml` 是分层的单一事实源，按文件头的 change_rule 只能由 platform 域以提案修改——本条只记判例，不动 yaml。
+
+## 判例节五：唯一裁决点的执行判据六条——2026-12-03 增 v1.6.0
+
+> 来源：OpenExecutive `orchestrator/levels.py:94-97,350-366,852-923`、`orchestrator/executive.py:3485-3499`、`workflows/python_job.py:42-48,852-889`、`orchestrator/take_the_lead.py:3863-3926,5044-5084`（#1136@01378dca、#1139@e5252171、#1146@65f0277a、#1148@38b9b43a；delta 报告 `~/.hermes/shared/research/openexec-delta-20261203/REPORT.md` 必吸收 M3''，t_b735004b 接手吸收）。
+> 节一管「裁决权只许一处」、节三管「出的卡可执行」；本节补裁决点落地的六条执行判据——裁决模块内部怎么做，门的整体行为才可推理。
+
+1. **出站即外达，经同一道门**。任何出站动作（发消息、分享、外发）一律视为触达外界，走同一道裁决门；不存在「内部格式所以不用过门」的旁路。
+2. **服务端给挂起输入盖章**。挂起的输入由服务端盖章确认，模型自行书写的身份字段（谁说的、替谁执行）不采信——盖章字段覆盖模型写的同名字段。
+3. **门只拦可执行的步骤**。无效输入（格式错、参数缺）不进裁决门，在回合内报错让模型当场改；门拦的是能实际执行的步骤，不拦废步骤。
+4. **同秩并列择其能说明原因者**。两个理由等待面同秩并列时，取能说明「为什么等」的那个（上游 JOB_SITES 并列例外，levels.py:350-366）。已同步为 `decision-tiers.yaml` reason_strength_ordering 的并列注记（顶层 v1.3）。
+5. **只收紧的操作免审**。只把等待面收窄的操作（取消等待、降档）免审放行，但仍受读污染约束——收紧动作不产生新的出站面。
+6. **卡上说的就是点按所做的**。卡片描述与点按的实际执行一致，执行路径携带「谁的步骤」（提问者身份）与隐私标记。判例节三判据 1 的反向例：产物会到达他人的步骤应当出卡，出卡时带全身份与隐私标记。
 
 ## 不可迁移边界（防过度映射）
 
