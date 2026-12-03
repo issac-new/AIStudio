@@ -29,6 +29,7 @@
 | D7 | R153 按各通道纪律进位：npm 跟 latest、git 跟最新稳定 tag、物化通道看实质差异 | 注册表既有通道纪律（upstream-baseline §三） | 一律跟 main（否决：会把未发版流写进基线） |
 | D8 | 设计总账 §C 表内两行存量滞后（yuan skill、整体源码包）随本批对齐载体真值 | 表头自述「只做汇总，不替代载体」；两行的表下核对段已是新值而表行未改 | 留待下轮（否决：本批正在改这张表，顺手留下已知错值没有理由） |
 | D9 | 复用 vendor-sync／inject／干跑链／既有测试链，不新增治理机制 | 现有机制可承载本轮 | 新增守门（否决：无必要，且触发机制预算） |
+| D10 | 上游 v0.8.36 新增的非 ask app-server 分支用「排除法」适配：四挡非 yolo 的会话不进该分支，继续走直连路径 | 该分支档位取 `approvalRequired ? 'plan' : 'yolo'` 且不接审批钩子，而本仓 zcode 启动对象不设 `approvalRequired`——四挡（build／guarded／plan）会话第二轮起会被降成 yolo，属安全边界削弱；排除法让既有行为由构造保证不变 | 进该分支并接审批钩子（记档待定：是改进项，要先在隔离环境走查审批投递，不在换血批里夹带）；只重锚不适配（否决：留下已知的权限降级） |
 
 ## 任务卡七项
 
@@ -42,7 +43,7 @@
 
 ### 工作流边界
 
-vendor 换树只走上游归档整树替换（`vendor-sync.sh`＋`VENDOR_SYNC=1`）；补丁只做上下文重锚或退役，不改语义；上游功能的吸收走 delta 报告的裁决矩阵，不借换血夹带；不动宿主热修目录；不批量升级 vendor 内 npm 依赖；本机工具升级先备份；delta 调研子代理只读仓内文件。
+vendor 换树只走上游归档整树替换（`vendor-sync.sh`＋`VENDOR_SYNC=1`）；补丁只做上下文重锚、保持 fork 既有语义的适配或退役，不借补丁改 fork 语义；上游功能的吸收走 delta 报告的裁决矩阵，不借换血夹带；不动宿主热修目录；不批量升级 vendor 内 npm 依赖；本机工具升级先备份；delta 调研子代理只读仓内文件。
 
 ### 工具与副作用
 
@@ -70,7 +71,7 @@ git（worktree、`VENDOR_SYNC=1` 提交、`--no-ff` 合并）、`npm run inject`
 以下为实测回填（2026-12-03，分批补齐）：
 
 1. **来源与基线**：v0.8.36 releases/latest 发布于 2026-12-03T02:16:00Z，tag 提交 `aa99fd8ca`（`v0.8.36^{commit}`）。暂存面与上游差量逐项吻合：70 文件 +1705/−237，文件清单与 `git diff --name-status v0.8.35 v0.8.36` 逐项一致；暂存 index 的 vendor/hermes-studio 子树 `3312d3a01903…`＝`v0.8.36^{tree}`。hermes-agent releases/latest＝v0.23.6、zcode origin/main＝a4b44451（fetch 后落后数 0）。
-2. **补丁重放**：回填于换血分批提交。
+2. **补丁重放**：净基线 `node scripts/inject.mjs --check` 干跑链定位 2 枚失配（042 版本锚；664 在 `zcode/chat-turn.ts` 的 hunk），agent 组 119 条一次通过。逐枚处置：**042** 版本上下文行 0.8.35→0.8.36。**664**（zcode Cua 闸门）——上游在 import 块与函数体之间插入 20 行新函数 `readZcodeGlobalModelSelection`，原单 hunk 的上下文跨度被撑断，重切为两个 hunk（import 插入位 `@@ -7,4 +7,8 @@`、函数体插入位 `@@ -32,8 +36,11 @@`），尾部上下文换成上游新写的三行，插入位与语义不变。**766**（四挡启动贯通）新增一枚语义适配 hunk `@@ -43,8 +43,14 @@`：上游 v0.8.36 新增「全局模式＋已续接＋带模型/推理档」的非 ask 会话也走 app-server 的分支，其档位取 `approvalRequired ? 'plan' : 'yolo'` 且不接审批钩子；coding-agents 模块内 `approvalRequired` 只有接口声明与读取、没有赋值，该分支对非 ask 会话恒为 yolo，四挡（build／guarded／plan）会话第二轮起会被降成 yolo；适配为 `nativeModeNeedsApproval` 守卫——四挡非 yolo 的会话不进该分支，仍走直连路径按档位执行，ask 分支与 yolo／未配置档保持上游原样（决策 D10）。hunk 用「766 应用前的链后态对目标态做 `git diff --no-index`」生成，不手算行数；注入终态与目标态全文件逐字一致（7856 字节），TypeScript 转译零诊断。同批核对上游对 `dsh/chat-turn.ts`、`dsh/acp-turn.ts` 的改动只有模型值解析、不涉及权限路径。终态 clean+inject **523/523 applied 零失败**（studio 390＋agent 119＋zcode 14），二次注入命中 noop 哨兵，runtime 对账 208 相同／0 差异（worktree 影子目录，`status=complete`）。内容锁 `coding-launch-fourmode.test.ts` 新增「v0.8.36 适配锁」一例：真实补丁 8/8 通过；去掉守卫使用、守卫改恒假两种变异各红 1 例；补丁按字节还原。相关面测试（四挡、审批账本、Cua 闸门 8 个文件）49/49 通过。
 3. **运行时依赖**：exa-mcp-server 3.5.1＝npm latest（持平）；semantica releases/latest＝v0.7.0、main 290c 未发版（main 头 `a71639c3b` 持平）；pua 钉 `e6e6cd2` 不动。
 4. **台账与注册表**：回填于 R153 分批提交。
 5. **版本载体**：回填于版本投影分批提交。

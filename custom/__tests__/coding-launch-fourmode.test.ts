@@ -42,6 +42,20 @@ describe('补丁 766 接线锁（四挡启动贯通）', () => {
   it('默认行为不变：未配置会话档不传 permissionMode（回落 yolo/plan 二值）', () => {
     expect(patch()).toContain('sessionMode ? zcodeNativeMode(sessionMode) : undefined')
   })
+
+  it('v0.8.36 适配锁：上游新增的非 ask app-server 分支不吞四挡——四挡非 yolo 的会话被挡在分支外，ask 分支与 yolo／未配置档不动', () => {
+    const p = patch()
+    const added = p.split('\n').filter((l) => l.startsWith('+')).map((l) => l.slice(1))
+    // 守卫声明与使用各恰一处，且挂在 v0.8.36 新增条件（全局模式＋已续接＋带模型／推理档）的同一表达式上
+    expect(added.filter((l) => l.includes('const nativeModeNeedsApproval = ')).length).toBe(1)
+    expect(added).toContain("  const nativeModeNeedsApproval = run.launch.nativePermissionMode !== undefined && run.launch.nativePermissionMode !== 'yolo'")
+    expect(added.filter((l) => l.trim() === '&& !nativeModeNeedsApproval)').length).toBe(1)
+    const cond = added.findIndex((l) => l.includes("Boolean(globalModelSelection || run.launch.reasoningEffort)"))
+    expect(cond).toBeGreaterThanOrEqual(0)
+    expect(added[cond + 1]?.trim()).toBe('&& !nativeModeNeedsApproval)')
+    // 只挡新增分支：ask 分支保持上游原样（补丁不新增任何改写 'build' 档或审批钩子的行）
+    expect(added.some((l) => l.includes("? 'build'") || l.includes('approve:'))).toBe(false)
+  })
 })
 
 describe('承接清单 coding-backend-absorption.json', () => {
