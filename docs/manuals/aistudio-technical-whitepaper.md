@@ -3,7 +3,7 @@
 > **从 AI 团队协作到可验证交付**
 >
 > **读者**：第一次接触 AIStudio 的业务与技术专家，以及产品需求分析、项目管理、研发、测试、运维监控、安全合规及审计内控团队。
-> **适用版本**：AIStudio `1.0.22-overlay`（版本以 `package.json` 与 `RELEASE-MANIFEST.json` 为准）。
+> **适用版本**：AIStudio `1.0.23-overlay`（版本以 `package.json` 与 `RELEASE-MANIFEST.json` 为准）。
 > **核实日期**：2026-11-30。
 > **文档角色**：综合阅读入口，不是第二份设计事实源。设计决定以[《AIStudio 终态设计文档》](../DESIGN.md)与专题规格为正本，实际行为以代码、配置、测试和真实运行证据为准。
 

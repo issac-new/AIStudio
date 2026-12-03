@@ -660,3 +660,6 @@
 {"at":"2026-12-02T14:59:04Z","spec":"docs/superpowers/specs/2026-12-02-tech-ledger-latest-compat.md","receipt":"4de4184c2c89686db7fa86a00b41c938b4f8a3ad","commit":"208abdbd4"}
 {"at":"2026-12-02T15:55:23Z","spec":"docs/superpowers/specs/2026-12-02-tech-ledger-latest-compat.md","receipt":"d9a13ad20c70c7a1acca506ca7e0e6df8487ad51","commit":"9441f94dc"}
 {"at":"2026-12-02T16:21:33Z","spec":"docs/superpowers/specs/2026-12-02-tech-ledger-latest-compat.md","receipt":"eaacd0632caa0929927335ae78296363b3eafcf8","commit":"59eb6d7cd"}
+{"at":"2026-12-03T02:07:14Z","spec":"docs/superpowers/specs/2026-12-03-release-v1.0.23-overlay.md","receipt":"43d8016d4fb0d128372dbd0de2c4c7f2d3505036","commit":"c60eb651e"}
+{"at":"2026-12-03T02:23:13Z","spec":"docs/superpowers/specs/2026-12-03-release-v1.0.23-overlay.md","receipt":"900705194c2bc813e792a25bd0362e3bfcf1f0df","commit":"47e69365f"}
+{"at":"2026-12-03T03:19:33Z","spec":"docs/superpowers/specs/2026-12-03-host-upgrade-v0236.md","receipt":"53a1f073cbc82295c1e1005221c5e0631f0911a9","commit":"dd09e2fac"}

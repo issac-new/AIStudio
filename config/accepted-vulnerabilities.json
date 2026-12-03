@@ -224,6 +224,20 @@
       "reason": "studio 面高危：npm 通告库新增 ws DoS 通告，传递依赖，随上游基线升级清偿。",
       "tracking": "N37-1",
       "retireWhen": "下次 hermes-studio 基线换血后 npm audit 复扫不再报本条"
+    },
+    {
+      "id": "GHSA-9hmx-4f52-v64x",
+      "package": "tar",
+      "reason": "Ycode 面高危：npm 通告库 2026-12-03 再新增的 tar GHSA（同 12-02 批次的符号链接/解包类），传递依赖，随上游 zcode 基线升级清偿。",
+      "tracking": "N35-10",
+      "retireWhen": "上游 zcode 基线升级后 pnpm audit 复扫不再报本条"
+    },
+    {
+      "id": "GHSA-xm6h-2993-3ch9",
+      "package": "tar",
+      "reason": "Ycode 面高危：npm 通告库 2026-12-03 再新增的 tar GHSA（同上族），传递依赖，随上游 zcode 基线升级清偿。",
+      "tracking": "N35-10",
+      "retireWhen": "上游 zcode 基线升级后 pnpm audit 复扫不再报本条"
     }
   ]
 }
