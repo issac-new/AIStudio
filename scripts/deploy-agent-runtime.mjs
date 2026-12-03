@@ -213,16 +213,33 @@ for (const f of [...manifest.files, ...touchedEntries]) {
 // 部署后导入冒烟（2026-11-20 宿主 48 文件错配事故根治）：触碰面收口可能把宿主
 // 更新版文件换成旧 vendor 版，导致 gateway.run 导入失败。失败即 failed，不报 complete；
 // 备份在 *.bak.<stamp>，可整批回滚。RUNTIME_DEPLOY_SKIP_IMPORT_SMOKE=1 可关断（测试）。
+// 2026-12-03 加固：导入成功 ≠ 可服务。当日 13:16 的 --force 部署把 run_busy 命令表写回
+// 含 `subgoal` 的旧版，而上游已删其 handler——`import gateway.run` 照常通过，网关重启后
+// 每条入站回合在 _command_handler_table 的 getattr 处 AttributeError（微信回合 100% 失败）。
+// 冒烟追加命令表悬空探针：逐命令解析 handler，缺一即 failed。探针不适用（上游改名致
+// 属性缺失）时降级放行，不因重构误杀合法部署。
+const SMOKE_PY = `
+import gateway.run as gr
+c = getattr(gr, 'GatewayRunner', None)
+names = getattr(c, '_PLAIN_COMMANDS', None) if c else None
+if names:
+    aliases = getattr(c, '_COMMAND_HANDLER_ALIASES', {})
+    miss = [n for n in names if not hasattr(c, aliases.get(n, '_handle_' + n.replace('-', '_') + '_command'))]
+    assert not miss, 'dangling gateway commands: ' + ','.join(miss)
+    print('command table resolves:', len(names))
+else:
+    print('command table probe not applicable (attrs absent)')
+`;
 let smokeFailed = false;
 if (apply && !process.env.RUNTIME_DEPLOY_SKIP_IMPORT_SMOKE) {
   const smokePy = join(dstRoot, '.venv', 'bin', 'python');
   const smokeEntry = join(dstRoot, 'gateway', 'run.py');
   if (existsSync(smokePy) && existsSync(smokeEntry)) {
-    const smoke = spawnSync(smokePy, ['-c', 'import gateway.run'], {
+    const smoke = spawnSync(smokePy, ['-c', SMOKE_PY], {
       cwd: dstRoot, encoding: 'utf8', timeout: 120000,
     });
     if (smoke.status === 0) {
-      console.log('  ✓ import smoke: gateway.run imports');
+      console.log('  ✓ import smoke: gateway.run imports + command table resolves');
     } else {
       smokeFailed = true;
       const detail = `${smoke.stderr || smoke.stdout || ''}`.trim()
