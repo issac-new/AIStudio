@@ -678,3 +678,4 @@
 {"at":"2026-12-03T13:43:41Z","spec":"docs/superpowers/specs/2026-12-03-tech-ledger-refresh-delta-absorption.md","receipt":"2b9e8c54aeee845a69086f01ee824953a61c9b92","commit":"5efd5ad0e"}
 {"at":"2026-12-03T15:39:57Z","spec":"docs/superpowers/specs/2026-12-03-l035-followup-closeout.md","receipt":"03fa6c85556d9884f11c15330856f160e2711c4f","commit":"7af72e278"}
 {"at":"2026-12-03T16:12:25Z","spec":"docs/superpowers/specs/2026-12-03-host-single-carrier-overlay-patch.md","receipt":"de5e227239aa300d0221926f8d13d431e2533610","commit":"524e5780a"}
+{"at":"2026-12-03T15:25:02Z","spec":"docs/superpowers/specs/2026-12-03-yuan-sweep-parallel-jobs.md","receipt":"16d00888ae845f927462c506a6c2030f092f8e0e","commit":"73830f874"}
