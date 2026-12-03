@@ -95,7 +95,7 @@ AIStudio 是一个让 AI 像一家软件公司一样干活的桌面工作台。�
 > - 术语：产品面与推演域术语以总述词表为单一事实源。
 > - 文风验收线：正文散文长句清零（保留主句+必要参数括注形态），表格枚举与冻结面步条为公文合法保留形态。
 
-> **运行基面（2026-12-03 状态同步）**：推演执行基线随仓内 vendor 基线进位至 hermes-agent v0.23.6／hermes-studio v0.8.35／zcode 4.0.0（v0.23.6 换血 2026-12-03 完成，净基线 522/522＋noop 幂等二连，spec `2026-12-02-tech-ledger-latest-compat`；整体包当前 v1.0.23-overlay，v1.0.24 进位随发版批）。宿主 `~/.hermes/hermes-agent` 已同日切 v0.23.6 并完成覆盖层收敛部署（38 补丁零失败重放＋部署面 33 保留差异定性收口，spec `2026-12-03-host-upgrade-v0236`）——H-1 已收口；`HERMES_AGENT_SRC_PRISTINE=1` 开关保留（mx-setup 从本仓基线导出纯净树再打补丁，§5.17 第 2 条），宿主源与仓内基线一致后仍建议走快照供给，不直连宿主活体树。SIM 实体环境维持 2026-11-18 归档轮拆除态；重建入口 `mux/mx-setup.sh`（agent 供给部署与 config 幂等盖章自带），run33 开跑前按本批条款重建。模型车道：cc-switch hermes 车道故障转移队列终态 CGLM 主／xglm 死钥待换／SGLM fallback（§5.18 第 2 条；mx-setup 4f 供给我检）。**Matrix 通道锚五件套铁律（2026-11-29 凌晨定谳，§5.19 第 1 条）**：pm 代际环境重建后必须 uv 全量注入 matrix 锚五件再起网关。SIM_ROOT 已外移 NVMe（符号链接保路径，写入面转 NVMe）。本文以下条款为重建后运行规则，不因拆除失效。
+> **运行基面（2026-12-03 状态同步）**：推演执行基线随仓内 vendor 基线进位至 hermes-agent v0.23.6／hermes-studio v0.8.35／zcode 4.0.0（v0.23.6 换血 2026-12-03 完成，净基线 522/522＋noop 幂等二连，spec `2026-12-02-tech-ledger-latest-compat`；整体包当前 v1.0.23-overlay，v1.0.24 进位随发版批）。宿主 `~/.hermes/hermes-agent` 已同日切 v0.23.6 并完成覆盖层收敛部署（38 补丁零失败重放＋部署面 33 保留差异逐项定性完成，spec `2026-12-03-host-upgrade-v0236`）——H-1 已解决；`HERMES_AGENT_SRC_PRISTINE=1` 开关保留（mx-setup 从本仓基线导出纯净树再打补丁，§5.17 第 2 条），宿主源与仓内基线一致后仍建议走快照供给，不直连宿主活体树。SIM 实体环境维持 2026-11-18 归档轮拆除态；重建入口 `mux/mx-setup.sh`（agent 供给部署与 config 幂等盖章自带），run33 开跑前按本批条款重建。模型车道：cc-switch hermes 车道故障转移队列终态 CGLM 主／xglm 死钥待换／SGLM fallback（§5.18 第 2 条；mx-setup 4f 供给我检）。**Matrix 通道锚五件套铁律（2026-11-29 凌晨定谳，§5.19 第 1 条）**：pm 代际环境重建后必须 uv 全量注入 matrix 锚五件再起网关。SIM_ROOT 已外移 NVMe（符号链接保路径，写入面转 NVMe）。本文以下条款为重建后运行规则，不因拆除失效。
 ## 一、方案目标
 
 > **本部分导读**：回答「为什么考、考什么、考不过的边界在哪」。先立三条总原则（§1.1），说明执行形态的终态方向（§1.1.1）与环境纪律（§1.1.2）。然后是要验证的三条假设（§1.2）、做完后应具备的能力清单（§1.3）、明确不考的内容（§1.4）与产品愿景双态声明（§1.5）。
@@ -3068,7 +3068,7 @@ run32 首段（2026-11-28 23:14 启动）遭遇模型车道双层故障与 SIM_R
 
 三篇微信文章吸收批（总账 L034，spec `2026-12-03-tri-article-absorption`＋`2026-12-03-dispatch-origin-friction-discovery-impl`）落地三件新能力，其中两件只有 HTTP 面，按 §5.11 立条背景并入探测组 19（l034-faces）；同批覆盖层模板随 v0.23.6 重放与部署冒烟加固（spec `2026-12-03-deploy-smoke-command-table-probe`）：
 
-1. **探测组 19（l034-faces）**：/stop 只读 audit（停止体带 audit；/status 带 lastStopAudit）、friction /discover 可用性语义（available 如实，源缺席降级不伪造）、source 越界 400 负例；dispatch-origin 属服务层（origin 必填＋external_text 降权），验证归单测守门（dispatch-origin.test.ts＋三派发方编译期强制），探针不覆盖。
+1. **探测组 19（l034-faces）**：/stop 只读 audit（停止体带 audit；/status 带 lastStopAudit）、friction /discover 可用性语义（available 如实，源缺席降级不伪造）、source 越界 400 负例；dispatch-origin 属服务层（origin 必填＋external_text 降权），验证由单元测试承担（dispatch-origin.test.ts＋三派发方编译期强制），探针不覆盖。
 2. **/stop 只读 audit 判据**：停止返回体 audit＝停止前后 ps 快照差集找残留子进程；采集失败 `available:false` 不判干净；SIGKILL 后 10s 补审计写 lastStopAudit。值守巡检可用 `audit.residual` 替代盲 ps 扫描。
 3. **摩擦候选发现**：`GET /api/harness/friction/discover` 人触发形态（零模型零写盘）；源缺席 available:false（读模型降级，不伪造空干净）；分数只置顶不是质量结论；面板「找出可疑会话」为界面入口。
 4. **部署冒烟命令表探针**：deploy-agent-runtime 部署后冒烟从 import 可导入下探到命令表逐命令 handler 解析，缺一即 failed 整批回滚（import 通过≠可服务，run_busy 旧命令表事故根治）；探针不适用（上游改名致属性缺失）降级放行，不因重构误杀合法部署。

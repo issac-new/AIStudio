@@ -149,18 +149,18 @@ describe('parseArgv / 结果信封 / 脱敏 / 配置分层', () => {
   })
 
   it('fail() 在 json 模式向 stderr 写单行信封并返回契约退出码', () => {
-    const writes: string[] = []
-    const spy = vi.spyOn(process.stderr, 'write').mockImplementation((chunk: any) => {
-      writes.push(String(chunk))
-      return true
-    })
-    const code = contractLib.fail(
-      new contractLib.CliError('auth_required', 'Missing auth state', 'Run auth init'),
-      { format: 'json', exit: false },
-    )
-    spy.mockRestore()
-    expect(code).toBe(CONTRACT.exit_codes.environment)
-    const envelope = JSON.parse(writes.join('').trim())
+    // 真实子进程验证（2026-12-03 mx CLI 同步写根治批）：fail() 的 stderr 出口已改为
+    // fs.writeSync 直落 fd 2，进程内 spy 拦不到——fd 级行为只有真进程的管道才测得准。
+    const libUrl = `file://${join(ROOT, 'scripts/lib/cli-contract.mjs')}`
+    const r = spawnSync(process.execPath, [
+      '--input-type=module',
+      '-e',
+      `import { fail, CliError } from '${libUrl}';\n` +
+        `const code = fail(new CliError('auth_required', 'Missing auth state', 'Run auth init'), { format: 'json', exit: false });\n` +
+        `process.exit(code);`,
+    ], { encoding: 'utf8' })
+    expect(r.status).toBe(CONTRACT.exit_codes.environment)
+    const envelope = JSON.parse(r.stderr.trim())
     expect(envelope.status).toBe('failed')
     expect(envelope.error).toMatchObject({
       category: 'auth_required',
