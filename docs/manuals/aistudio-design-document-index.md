@@ -854,7 +854,9 @@
 - [2026-12-03-dispatch-origin-friction-discovery-impl.md](../superpowers/specs/2026-12-03-dispatch-origin-friction-discovery-impl.md)
 - [2026-12-03-host-upgrade-v0236.md](../superpowers/specs/2026-12-03-host-upgrade-v0236.md)
 - [2026-12-03-merge-regression-fixes.md](../superpowers/specs/2026-12-03-merge-regression-fixes.md)
+- [2026-12-03-pending-closeout-batch.md](../superpowers/specs/2026-12-03-pending-closeout-batch.md)
 - [2026-12-03-release-v1.0.23-overlay.md](../superpowers/specs/2026-12-03-release-v1.0.23-overlay.md)
+- [2026-12-03-task-card-return-post-closeout.md](../superpowers/specs/2026-12-03-task-card-return-post-closeout.md)
 - [2026-12-03-task-card-return-post-v1023.md](../superpowers/specs/2026-12-03-task-card-return-post-v1023.md)
 - [2026-12-03-tri-article-absorption.md](../superpowers/specs/2026-12-03-tri-article-absorption.md)
 

@@ -101,14 +101,24 @@ if (-not (Test-Path $uvExe)) {
   # uv 钉版=上游 pm/lock.json(__UV_VERSION__ 由打包器注入; 裸 pip 撞 pyproject uv override 不可解)
   if ((Run $venvPy @("-m","pip","install","uv==__UV_VERSION__") $agentDir) -ne 0) { Die "pip install uv 失败(依赖 pip 镜像)" }
 }
+# [all] 依赖解析可能被上游 pyproject 的 exclude-newer 截止过滤掉 PyPI 元数据缺上传时间戳的包
+# (实测: [youtube]->youtube-transcript-api->defusedxml 全系无日期被滤, [all] 不可解;
+#  精简 extras 与镜像源实测均可解)。先试 [all], 失败自动降级 README 排障同款精简 extras, 两败才停。
+$s2Label = "OK"
 if ((Run $uvExe @("pip","install","--python",$venvPy,"-e",".[all]") $agentDir) -ne 0) {
-  Die "uv pip install -e .[all] 失败(镜像缺 win32 wheel 时砍 extras 重试──见 README 排障)"
+  Write-Host "  [all] 解析/安装失败, 降级精简 extras [cron,pty,mcp,acp,web] 重试(README 排障口径)..." -ForegroundColor DarkYellow
+  if ((Run $uvExe @("pip","install","--python",$venvPy,"-e",".[cron,pty,mcp,acp,web]") $agentDir) -ne 0) {
+    Die "uv pip install 失败([all] 与精简 extras 均不可解──逐包核对镜像元数据, 见 README 排障)"
+  }
+  $s2Label = "OK(降级精简 extras)"
 }
 if (-not (Test-Path $hermesExe)) { Die "hermes.exe 未生成(安装异常)" }
-Step "S2 agent" "OK"
+Step "S2 agent" $s2Label
 # hermes setup(幂等)
 if (-not (Test-Path (Join-Path $hermesHome "config.yaml"))) {
-  if ((Run $hermesExe @("setup","--skip-model") $hermesHome) -ne 0) { Die "hermes setup 失败" }
+  # v0.23.6 起 setup 子命令无 --skip-model 开关(实测 unrecognized arguments, exit 2);
+  # 官方非交互通道是 --non-interactive(上游 hermes_cli/subcommands/setup.py)。
+  if ((Run $hermesExe @("setup","--non-interactive") $hermesHome) -ne 0) { Die "hermes setup 失败" }
   Step "S2 hermes setup" "OK"
 } else { Step "S2 hermes setup" "SKIP(已初始化)" }
 

@@ -666,4 +666,6 @@
 {"at":"2026-12-03T03:54:54Z","spec":"docs/superpowers/specs/2026-12-03-tri-article-absorption.md","receipt":"1eb0355175453bf8e4a1cf6ad6731f1942b5437d","commit":"208abdbd4"}
 {"at":"2026-12-03T04:59:51Z","spec":"docs/superpowers/specs/2026-12-03-tri-article-absorption.md","receipt":"f9e0286675ae1a2715c6dc411a6130bd8d3c4263","commit":"daf425920"}
 {"at":"2026-12-03T05:54:37Z","spec":"docs/superpowers/specs/2026-12-03-tri-article-absorption.md","receipt":"0ae85a12fa7723418db98588b9b5c66d009fc9fa","commit":"4937ebf83"}
+{"at":"2026-12-03T06:23:17Z","spec":"docs/superpowers/specs/2026-12-02-tech-ledger-latest-compat.md","receipt":"f60df9fcb50d05a3c7fc94a078f8c418602c00a2","commit":"f8531199d"}
 {"at":"2026-12-03T06:31:36Z","spec":"docs/superpowers/specs/2026-12-03-dispatch-origin-friction-discovery-impl.md","receipt":"05a20331a7d68f06245fa8e41fc712d556d57d2d","commit":"4fc4b2684"}
+{"at":"2026-12-03T07:41:08Z","spec":"docs/superpowers/specs/2026-12-03-deploy-smoke-command-table-probe.md","receipt":"761d26723103f3c01b4776977426a316337cb430","commit":"965be435a"}

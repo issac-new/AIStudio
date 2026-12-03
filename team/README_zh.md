@@ -159,9 +159,9 @@ Windows 见 [WINDOWS-INSTALL.md](WINDOWS-INSTALL.md) / [WINDOWS-OFFLINE-INSTALL.
 
 当前版本：**v0.23.6-team.1**；上一条版本线：**v0.23.5-team.2**。完整三位底座版本跟随上游基线，每次底座升级后扩展序归 1。版本真源为 [VERSION](VERSION)。
 
-完整三位底座版本跟随 `vendor/VENDOR.md` 的 hermes-agent 基线，`-team.N` 是 AIStudio 团队扩展发布序。因此，**0.23.0 是上游底座版本**，**team.2 是该底座上的第二次团队扩展发布**，不是上游的 `team.2` 版本。
+完整三位底座版本跟随 `vendor/VENDOR.md` 的 hermes-agent 基线，`-team.N` 是 AIStudio 团队扩展发布序。例如历史版本 v0.23.0-team.2：**0.23.0 是上游底座版本**，**team.2 是该底座上的第二次团队扩展发布**，不是上游的 `team.2` 版本。
 
-当前 AIStudio **1.0.23-overlay** 配套 agent teams **v0.23.6-team.1**、hermes-agent 上游底座 **0.23.6**、yuan **v2.105.0**、Ycode **4.0.0**（已发布的 1.0.18～1.0.21 资产所带 agent teams 为 v0.23.4-team.1——1.0.21 发布早于 2026-11-28 的本次换血；其中 1.0.18 与 1.0.19 的 Ycode 为 3.18.2）。各模块版本独立，yuan 与 Ycode 的版本不计入 team 扩展序。
+当前 AIStudio **1.0.23-overlay** 配套 agent teams **v0.23.6-team.1**（仓头；已发布资产：1.0.18～1.0.20 带 v0.23.3-team.2，1.0.21 带 v0.23.4-team.1，1.0.22 带 v0.23.5-team.2，1.0.23 带 v0.23.6-team.1）、hermes-agent 上游底座 **0.23.6**（仓头）、yuan **v2.105.0**、Ycode **4.0.0**（仓头；已发布的 1.0.18 与 1.0.19 资产为 3.18.2）。各模块版本独立，yuan 与 Ycode 的版本不计入 team 扩展序。
 
 ### 本轮变化（v0.23.6-team.1，2026-12-02）
 
