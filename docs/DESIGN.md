@@ -2069,11 +2069,11 @@ simharness 随驾驶舱源码发布，但不因此进入桌面安装包。
 
 运行时部署到宿主（`scripts/deploy-agent-runtime.mjs`）有两条约束。
 一是在关联工作树里执行时，默认写到检出内的影子目录 `.runtime-deploy-shadow/`，
-不碰宿主的 hermes 安装树；确需部署到宿主须显式 `RUNTIME_DEPLOY_ALLOW_WORKTREE=1`
-（2026-11-12，spec 见 `superpowers/specs/2026-11-12-worktree-host-write-isolation.md`）。
-二是部署后对安装树做导入冒烟：目标同时有虚拟环境与网关入口时执行一次网关导入，
-失败则整次部署记为失败并打印备份路径，不自动回滚，由人按备份决定
-（2026-11-20，spec 见 `superpowers/specs/2026-11-20-deploy-import-smoke.md`）。
+不碰宿主的 hermes 安装树；确需部署到宿主须显式 `RUNTIME_DEPLOY_ALLOW_WORKTREE=1`（2026-11-12，spec 见 `superpowers/specs/2026-11-12-worktree-host-write-isolation.md`）。
+二是部署后对安装树做冒烟：目标同时有虚拟环境与网关入口时，先执行网关导入，
+再逐命令解析网关命令表、核对每条命令的 handler 在位（导入成功不等于能服务，缺一即
+整次部署失败并打印备份路径，探针不适用时降级放行；不自动回滚，由人按备份决定
+（2026-11-20 导入冒烟，spec `superpowers/specs/2026-11-20-deploy-import-smoke.md`；2026-12-03 命令表悬空探针，spec `superpowers/specs/2026-12-03-deploy-smoke-command-table-probe.md`）。
 
 ## 6、使用、验证与维护
 
@@ -2106,7 +2106,7 @@ npm run serve
 | 注入与还原 | `npm run inject` / `npm run clean` |
 | 根 vitest（只覆盖 `custom/` 与 `scripts/`，不是全量） | `npm test` |
 | 回归矩阵：合并前 | `npm run regress -- --scope merge`（根 vitest、类型检查、构建，加推送前的全部测试面） |
-| 回归矩阵：全量 | `npm run regress -- --scope full`（另含 swarm-yuan 全量、Ycode 工程测试与发布检查） |
+| 回归矩阵：全量 | `npm run regress -- --scope full`（另含 swarm-yuan 全量、Ycode 工程测试与发布检查；yuan-sweep 锁测试并行度自适应 min(8, CPU 核数)，`SWEEP_JOBS` 可显式覆盖） |
 | 服务端类型检查 | `npm run typecheck:harness` |
 | 全量构建 | `npm run build:full` |
 | 基线同步 | `npm run vendor:sync`，提交需显式 `VENDOR_SYNC=1` |
