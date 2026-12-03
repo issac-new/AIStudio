@@ -20,4 +20,7 @@
 
 ## 设计文档影响
 
-DESIGN_SYNC: none —— 测试执行器并行度配置，无设计语义变更；全量档面数与判据不变。
+DESIGN_SYNC: touched
+DESIGN_DOCS: docs/DESIGN.md
+
+- `docs/DESIGN.md` §6 命令表「回归矩阵：全量」行补「yuan-sweep 锁测试并行度自适应 min(8, CPU 核数)，`SWEEP_JOBS` 可显式覆盖」——按已实现能力补记，无设计语义变更（全量档面数与判据不变）。
