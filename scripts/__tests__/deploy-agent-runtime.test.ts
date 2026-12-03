@@ -196,4 +196,49 @@ describe('部署后导入冒烟（宿主版本错配守卫）', () => {
       rmSync(target, { recursive: true, force: true })
     }
   })
+
+  // 2026-12-03 宿主事故：部署把 gateway/run_busy.py 的命令表写回含 `subgoal` 的旧版，而上游
+  // 已删它的 handler——`import gateway.run` 照常通过，网关重启后每条入站回合都在
+  // _command_handler_table 的 getattr 处 AttributeError。冒烟因此追加命令表悬空探针
+  //（导入成功不等于能服务）。探针本体是一段 Python，shell 假 python 测不到，这里用真
+  // python3 跑；环境没有 python3 就跳过，不拿假通过充数。
+  const hasPython3 = spawnSync('python3', ['-c', 'import sys']).status === 0
+  const danglingRunner = [
+    'class GatewayRunner:',
+    '    _PLAIN_COMMANDS = ("status", "subgoal")',
+    '    _COMMAND_HANDLER_ALIASES = {}',
+    '    def _handle_status_command(self): ...',
+    '',
+  ].join('\n')
+  const healthyRunner = [
+    'class GatewayRunner:',
+    '    _PLAIN_COMMANDS = ("status", "restart")',
+    '    _COMMAND_HANDLER_ALIASES = {}',
+    '    def _handle_status_command(self): ...',
+    '    def _handle_restart_command(self): ...',
+    '',
+  ].join('\n')
+
+  ;(hasPython3 ? it : it.skip)('gateway.run 可导入但命令表有悬空 handler → failed/exit 1；补齐 handler 后 → complete', () => {
+    const target = makeTarget(true)
+    const py = join(target, '.venv', 'bin', 'python')
+    const runPy = join(target, 'gateway', 'run.py')
+    try {
+      writeFileSync(py, '#!/bin/sh\nexec python3 "$@"\n')
+      chmodSync(py, 0o755)
+      writeFileSync(runPy, danglingRunner)
+      const bad = runTarget(target)
+      expect(bad.code).toBe(1)
+      expect(bad.out).toContain('dangling gateway commands: subgoal')
+      expect(bad.out.trimEnd().endsWith('RESULT status=failed')).toBe(true)
+
+      writeFileSync(runPy, healthyRunner)
+      const good = runTarget(target)
+      expect(good.code).toBe(0)
+      expect(good.out).toContain('command table resolves')
+      expect(good.out.trimEnd().endsWith('RESULT status=complete')).toBe(true)
+    } finally {
+      rmSync(target, { recursive: true, force: true })
+    }
+  })
 })

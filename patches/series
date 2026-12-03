@@ -1430,3 +1430,8 @@
 # 826：网关循环看门狗高负载容忍（负载 ≥ factor×核数时升级最多推迟 deferrals 次再杀）——由仅模板承载改为
 # 补丁承载，补齐配置字段与测试。来源＝宿主 gateway-loop-watchdog-hostile-load.patch。须在 372 之后。
 826-agent-loop-watchdog-hostile-load.patch
+# 827：宿主热修移植——网关启动恢复队列落盘（已收到的入站消息不因进程死亡丢失；2026-12-03 宿主丢消息事故根治）。
+# 来源＝宿主 hermes-gateway-startup-restore-durable-queue.patch。登记前仓内部署面不带落盘段，每次部署都把宿主的
+# run_runtime_init.py 覆盖回无落盘版（宿主看门狗再回收，两边拉锯）。登记后 run_runtime_init.py 与宿主字节一致，
+# 不再进覆盖清单；run_startup.py 的落盘段两侧相同，余差＝786/788/789 的三个 watcher（宿主无）。须在 786、788、789 之后。
+827-agent-gateway-startup-restore-durable-queue.patch
