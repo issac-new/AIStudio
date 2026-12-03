@@ -20,9 +20,10 @@
 // sessionId=null、sendText payload={text,...}）。
 import { sessionModeOf } from '../permmodes/session-mode-store'
 import { synthesizeExempted } from '../approval-ledger/ledger-store'
-import { fourModeOf } from '../executioncontract/index'
+import { fourModeOf, type ModeId } from '../executioncontract/index'
 import { zcodeNativeMode } from '../executioncontract/mode-policy'
 import { ENGINE_MODE_MAP } from '../permmodes/permission-modes'
+import { effectiveModeForOrigin, isDispatchOrigin, slotAcceptsOrigin, type DispatchOrigin } from './dispatch-origin'
 import { randomUUID } from 'crypto'
 import { appendEvidence } from '../evidence/evidence-store'
 import { fetchTaskTitleByTaskId } from '../governance/governance-analytics'
@@ -100,6 +101,10 @@ export interface MentionOutcome {
   commandId?: string
   /** 关联看板任务卡（t_xxx，进度可感知链）：入参透传，供 task 级推送房间与进度聚合。 */
   taskId?: string
+  /** 派发来源（spec 2026-12-03-dispatch-origin-friction-discovery-impl.md D1）：简报文本是谁写的。 */
+  origin: DispatchOrigin
+  /** 来源降档命中（external_text 且会话档 yolo/未配置 → guarded 建会话）。缺席=未降档。 */
+  downgraded?: boolean
   at: number
 }
 
@@ -129,6 +134,8 @@ interface PendingRun {
   sessionId: string
   since: number
   coalesced: string[]
+  /** 建会话时实际使用的四挡档位（null=未传 config）；决定活跃槽能否接纳 external_text 并入。 */
+  mode: ModeId | null
 }
 
 export interface DispatchParams {
@@ -138,6 +145,12 @@ export interface DispatchParams {
   mentionAuthor?: string
   /** 关联看板任务卡 ID（可选）：透传到 MentionOutcome/台账/task 级推送房间（zcode:<ws>:t:<taskId>）。 */
   taskId?: string
+  /**
+   * 派发来源，必填（spec D3）：human=聊天里的人；external_text=聊天之外任何人可写的文本（webhook 载荷、
+   * git 提交标题）；internal_task=仓内结构化事实（任务卡、文件路径、看板列事件）。不给缺省值——
+   * 可选字段加缺省等于「忘了传就放行」；三个派发方在编译期各自声明。
+   */
+  origin: DispatchOrigin
 }
 
 // ── 纯判定核（P-A(d)）────────────────────────────────────────────────────────
@@ -198,6 +211,12 @@ export interface DispatchPlan {
 export function resolveRunsFor(token: { target: string; kind: 'agent' | 'squad' }): string {
   if (token.kind !== 'squad') return token.target
   return resolveSquad(token.target)?.leader ?? token.target
+}
+
+/** 执行 agent 的会话档归一成四挡（ENGINE_MODE_MAP → zcodeNativeMode）；未配置=null（引擎默认）。 */
+function modeOfAgent(agent: string): ModeId | null {
+  const smode = sessionModeOf(agent)
+  return smode ? zcodeNativeMode(ENGINE_MODE_MAP[smode]) : null
 }
 
 /**
@@ -340,6 +359,10 @@ export class MentionDispatchService {
    * 成功路径同步登记统一任务生命周期账本（wx 挂账 #7 接线；fail-soft 不阻断派发）。
    */
   async dispatch(params: DispatchParams): Promise<MentionOutcome[]> {
+    // 来源校验先于一切副作用（spec D3）：缺来源或词表外的值在触引擎前抛出，不留放行缺省。
+    if (!isDispatchOrigin(params.origin)) {
+      throw new TypeError(`dispatch 缺少合法 origin（${['human', 'external_text', 'internal_task'].join('|')}），收到：${String(params.origin)}`)
+    }
     // 能力读数先取（带 taskId 且任务声明能力需求才评）：结果随事实注入判定核——
     // 门 pass 后 block 是硬拒（capability_block），warn 只追加告警；未绑定目标不评硬门。
     let capabilityReadiness: CapabilityReadiness | null = null
@@ -445,6 +468,7 @@ export class MentionDispatchService {
       target: token.target,
       mentionKind: token.kind,
       ...(params.taskId ? { taskId: params.taskId } : {}),
+      origin: params.origin,
       at: this.now(),
     }
     const emit = (o: MentionOutcome) => { this.onOutcome(o); return o }
@@ -475,6 +499,11 @@ export class MentionDispatchService {
       return emit({ ...envelope, reason: plan.reason, detail: wrapDetail(plan.detail) })
     }
 
+    // 派发来源维（spec D2）：执行 agent 的会话档归一成四挡后，按来源定建会话档位。
+    // external_text＋yolo/未配置 → guarded；其余原样。同一事实供并入判定与建会话复用。
+    const requestedMode = modeOfAgent(plan.runsFor)
+    const modeDecision = effectiveModeForOrigin(params.origin, requestedMode)
+
     // squad 委托：发给 leader 的文本是简报（规则在前 + 任务数据栅栏，P-C(c)）；
     // 简报里的 @成员名 是给 leader 的指引，token 直传不再重解析文本。
     // 批三 D2：squad 链 fewshot 重排注入（与列编排面同款）——taskId→标题→fewshotRerank
@@ -494,6 +523,14 @@ export class MentionDispatchService {
     const existing = this.pending.get(key)
 
     if (existing && plan.action === 'coalesce') {
+      // 来源并入闸（spec D2）：槽内会话以 yolo/默认起跑时，外部文本不得并入——否则单 pending 槽
+      // 就是绕过来源降档的旁门。按词表既有码 already_active（目标已有活跃 run 且本次未合并）拒绝。
+      if (!slotAcceptsOrigin(existing.mode, params.origin)) {
+        return emit({
+          ...envelope, reason: 'already_active', sessionId: existing.sessionId,
+          detail: wrapDetail('活跃 run 以 yolo 或默认档起跑，外部文本不并入；等其结束或以人工身份重发'),
+        })
+      }
       // 并入活跃 run：文本必须真的投递给既有会话（sendText 信封），否则用户以为送达实际丢失。
       // 投递失败如实标注未送达，不计入追加条数。
       const commandId = uuidV7Like()
@@ -543,10 +580,11 @@ export class MentionDispatchService {
       // （七档→六档映射=permission-modes ENGINE_MODE_MAP；未配置不带 config=引擎默认，不装已治理）。
       // P1（2026-11-10 执行内核统一 Task 3）：引擎档经 zcodeNativeMode 归一为四挡词表
       // （edit→guarded 受控编辑语义、auto→yolo；不降 build），单一事实源=executioncontract。
-      const smode = sessionModeOf(resolveRunsFor(token))
+      // 来源维（spec D2）：modeOfAgent 已做同一归一；external_text＋yolo/未配置 → guarded，
+      // 未配置且无需降档时仍不带 config（既有行为不变）。
       const created = await this.engine.createSession({
         workspacePath: params.workspacePath,
-        ...(smode ? { config: { mode: zcodeNativeMode(ENGINE_MODE_MAP[smode]) } } : {}),
+        ...(modeDecision.effectiveMode ? { config: { mode: modeDecision.effectiveMode } } : {}),
       })
       sessionId = created.session.sessionId
     } catch (err) {
@@ -578,18 +616,34 @@ export class MentionDispatchService {
       return emit({ ...envelope, reason: 'command_rejected', sessionId, commandId, decisionRef: commandId, detail: wrapDetail(err instanceof Error ? err.message : String(err)) })
     }
 
-    this.pending.set(key, { sessionId, since: this.now(), coalesced: [] })
+    this.pending.set(key, { sessionId, since: this.now(), coalesced: [], mode: modeDecision.effectiveMode })
     if (plan.squad) this.recordSquadPlaceholder(plan.squad, params.workspacePath, sessionId)
     this.recordLaneSession(params.taskId, sessionId, commandId)
     // P0b 统一审批账本（2026-11-10 执行内核统一批 §6/§8）：@zcode 派发入口合成免审记录。
     // 会话档未配置时引擎默认 yolo（chat-turn 同口径）；档位经 fourModeOf 归一到四挡词表。
     // fail-soft：账本失败不阻断派发（账本是观测面不是执法面）。
+    // 来源维：降档命中时 mode 记 effectiveMode（与该 agent 本就配置 guarded 时的记录同形），
+    // detail 带来源、请求档、生效档与是否降档；未降档路径的 mode 取法保持既有表达式不变。
     synthesizeExempted({
-      tool: 'zcode_dispatch', mode: fourModeOf(sessionModeOf(resolveRunsFor(token))),
-      sessionId, profile: resolveRunsFor(token), entryPoint: 'zcode-mention-dispatch',
-      decided: 'auto', detail: { taskId: params.taskId, commandId },
+      tool: 'zcode_dispatch',
+      mode: modeDecision.downgraded ? modeDecision.effectiveMode as ModeId : fourModeOf(sessionModeOf(plan.runsFor)),
+      sessionId, profile: plan.runsFor, entryPoint: 'zcode-mention-dispatch',
+      decided: 'auto',
+      detail: {
+        taskId: params.taskId, commandId,
+        origin: params.origin,
+        requestedMode: modeDecision.requestedMode ?? 'unset',
+        effectiveMode: modeDecision.effectiveMode ?? 'engine-default',
+        downgraded: modeDecision.downgraded,
+      },
     })
-    return emit({ ...envelope, reason: 'queued', sessionId, commandId, decisionRef: commandId, detail: wrapDetail('run 已派发（createSession+sendText）') })
+    return emit({
+      ...envelope, reason: 'queued', sessionId, commandId, decisionRef: commandId,
+      ...(modeDecision.downgraded ? { downgraded: true } : {}),
+      detail: wrapDetail(modeDecision.downgraded
+        ? `run 已派发（createSession+sendText；来源 ${params.origin}，${modeDecision.requestedMode ?? '未配置'} → guarded）`
+        : 'run 已派发（createSession+sendText）'),
+    })
   }
 
   /** 泳道会话落账（挂账清偿批二 C3）：@mention 通道的 lane_session 摄取源——

@@ -40,14 +40,14 @@ describe('@mention 通道 lane_session 摄取', () => {
     const engine = fakeEngine()
     const outcomes: MentionOutcome[] = []
     const svc = new MentionDispatchService({ engine, clientId: 'cli-c3', onOutcome: (o) => outcomes.push(o) })
-    const r = await svc.dispatch({ workspacePath: '/ws/c3', text: '@zcode 修登录页', taskId: 'T-c3' })
+    const r = await svc.dispatch({ origin: 'human', workspacePath: '/ws/c3', text: '@zcode 修登录页', taskId: 'T-c3' })
     expect(r[0].reason).toBe('queued')
     const sess = listEvidence('T-c3', 'lane_session')
     expect(sess.length).toBe(1)
     expect(sess[0].artifactType).toBe('mention')
     expect(sess[0].ref).toBe(r[0].commandId)
     // 同 taskId+sessionId 再派发（coalesced 并入）——确定性 evidenceId 不双写
-    const r2 = await svc.dispatch({ workspacePath: '/ws/c3', text: '@zcode 继续', taskId: 'T-c3' })
+    const r2 = await svc.dispatch({ origin: 'human', workspacePath: '/ws/c3', text: '@zcode 继续', taskId: 'T-c3' })
     expect(r2[0].reason).toBe('coalesced')
     expect(listEvidence('T-c3', 'lane_session').length).toBe(1)
   })
@@ -55,7 +55,7 @@ describe('@mention 通道 lane_session 摄取', () => {
   it('无 taskId 不落账（证据按 taskId 组织的边界）；拒绝态不落', async () => {
     const engine = fakeEngine()
     const svc = new MentionDispatchService({ engine, clientId: 'cli-c3b', onOutcome: () => {} })
-    await svc.dispatch({ workspacePath: '/ws/x', text: '@zcode 干活' })
+    await svc.dispatch({ origin: 'human', workspacePath: '/ws/x', text: '@zcode 干活' })
     expect(listEvidence('any', 'lane_session').length).toBe(0)
     // 拒绝态：sendCommand 返回拒绝 → command_rejected，会话未投入使用不落
     const engine2 = {
@@ -63,7 +63,7 @@ describe('@mention 通道 lane_session 摄取', () => {
       async sendCommand() { return { status: 'rejected', reasonCode: 'sandbox_denied' } },
     } as never as DispatchEnginePort
     const svc2 = new MentionDispatchService({ engine: engine2, clientId: 'cli-c3c', onOutcome: () => {} })
-    const r3 = await svc2.dispatch({ workspacePath: '/ws/y', text: '@zcode 再来', taskId: 'T-rej' })
+    const r3 = await svc2.dispatch({ origin: 'human', workspacePath: '/ws/y', text: '@zcode 再来', taskId: 'T-rej' })
     expect(r3[0].reason).toBe('command_rejected')
     expect(listEvidence('T-rej', 'lane_session').length).toBe(0)
   })

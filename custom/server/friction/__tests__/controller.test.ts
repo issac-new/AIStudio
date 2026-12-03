@@ -367,3 +367,55 @@ describe('GET /analyses/:id', () => {
     expect(forbidden.body.code).toBe('analysis_forbidden')
   })
 })
+
+describe('GET /discover（摩擦候选发现，人触发）', () => {
+  // 真实库口径：失败的工具结果 role=tool ＋ finish_reason=error（vendor agent-clients.ts:1951）
+  function studioDbWithTools(): string {
+    const file = join(dir, 'studio-tools.db')
+    const db = new DatabaseSync(file)
+    try {
+      db.exec(`
+        CREATE TABLE sessions (id TEXT PRIMARY KEY, title TEXT, profile TEXT, user_id TEXT, studio_user_id TEXT, started_at INTEGER, last_active INTEGER);
+        CREATE TABLE messages (
+          id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT NOT NULL, role TEXT NOT NULL, content TEXT NOT NULL DEFAULT '',
+          tool_call_id TEXT, tool_calls TEXT, tool_name TEXT, timestamp INTEGER NOT NULL, finish_reason TEXT, task_id TEXT
+        );
+      `)
+      const nowSec = Math.floor(Date.now() / 1000)
+      const ins = db.prepare('INSERT INTO sessions (id, title, profile, user_id, studio_user_id, started_at, last_active) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      ins.run('mine-clean', '干净会话', null, 'u-alice', null, nowSec, nowSec)
+      ins.run('mine-bad', '我的坏会话', null, 'u-alice', null, nowSec, nowSec)
+      ins.run('other-bad', '他人坏会话', null, 'u-bob', null, nowSec, nowSec)
+      const msg = db.prepare('INSERT INTO messages (session_id, role, content, tool_call_id, tool_name, timestamp, finish_reason) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      let ts = nowSec * 1000
+      const user = (sid: string) => msg.run(sid, 'user', `${SECRET}-discover`, null, null, ts++, null)
+      const tool = (sid: string, i: number, failed: boolean) => msg.run(sid, 'tool', '', `call-${sid}-${i}`, 'terminal_exec', ts++, failed ? 'error' : null)
+      user('mine-clean'); tool('mine-clean', 1, false)
+      user('mine-bad'); tool('mine-bad', 1, true); tool('mine-bad', 2, true); tool('mine-bad', 3, true)
+      user('other-bad'); tool('other-bad', 1, true); tool('other-bad', 2, true); tool('other-bad', 3, true)
+    } finally {
+      db.close()
+    }
+    return file
+  }
+
+  it('source 非法 400、profile 非法名 400（与 /sessions 同口径）；库缺席 200 + available:false', async () => {
+    expect((await get('/discover?source=bogus')).status).toBe(400)
+    expect((await get('/discover?source=profile&profile=..%2Fx')).status).toBe(400)
+    process.env.HERMES_INCIDENT_DB = join(dir, 'missing.db')
+    expect((await get('/discover?source=studio')).body).toMatchObject({ ok: true, available: false })
+  })
+
+  it('候选只含本人有信号的会话（归属过滤）、理由带数字、响应不带会话正文；days/limit 非法值回缺省不 400', async () => {
+    process.env.HERMES_INCIDENT_DB = studioDbWithTools()
+    const r = await get('/discover?source=studio&days=30')
+    expect(r.status).toBe(200)
+    expect(r.body).toMatchObject({ ok: true, available: true, days: 30, total: 2, scanned: 2, skipped: 0, truncated: false })
+    expect(r.body.candidates.map((c: { sessionId: string }) => c.sessionId)).toEqual(['mine-bad'])
+    expect(r.body.candidates[0].reasons).toContain('同一工具连续失败 3 次')
+    expect(JSON.stringify(r.body)).not.toContain(`${SECRET}-discover`)
+    const fallback = await get('/discover?source=studio&days=abc&limit=-3')
+    expect(fallback.status).toBe(200)
+    expect(fallback.body.days).toBe(7)
+  })
+})

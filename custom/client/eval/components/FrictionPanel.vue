@@ -5,19 +5,18 @@
        - 未勾 confirmModelUse 不发 analyze（fail-closed，服务端同样拒绝）；
        - 模型披露在授权前可见；服务端未随列表带 modelDisclosure 时显示配置提示，不冒充；
        - 会话源缺席走 available:false 降级文案，不冒充 0 会话；
-       - 结果直接消费 DTO 计数，客户端不重新推导分类或百分比。 -->
+       - 结果直接消费 DTO 计数，客户端不重新推导分类或百分比；
+       - 候选发现（L034）是人触发的只读面：只置顶与标记，不自动勾选、不改授权状态。 -->
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
-import { frictionApi, type FrictionAnalysisOutputDto, type FrictionAnalysisRecordDto, type FrictionInterventionTypeDto, type FrictionModelDisclosureDto, type FrictionProblemLayerDto, type FrictionSessionRowDto, type FrictionSessionSourceDto } from '@/custom/eval/friction-api'
+import { frictionApi, type FrictionAnalysisOutputDto, type FrictionAnalysisRecordDto, type FrictionDiscoverOkDto, type FrictionInterventionTypeDto, type FrictionModelDisclosureDto, type FrictionProblemLayerDto, type FrictionSessionRowDto, type FrictionSessionSourceDto } from '@/custom/eval/friction-api'
 import { evalMessages } from '@/custom/eval/i18n'
 
 const i18nCtx = useI18n()
-const L = computed(() => {
-  const loc = String((i18nCtx as { locale?: { value?: string } })?.locale?.value ?? 'zh')
-  return loc.startsWith('zh') ? evalMessages.zh.eval : evalMessages.en.eval
-})
+const isZh = computed(() => String((i18nCtx as { locale?: { value?: string } })?.locale?.value ?? 'zh').startsWith('zh'))
+const L = computed(() => (isZh.value ? evalMessages.zh.eval : evalMessages.en.eval))
 
 // —— 选择与授权 ——
 const source = ref<FrictionSessionSourceDto>('studio')
@@ -37,6 +36,12 @@ const error = ref('')
 const errorCode = ref('')
 const errorAnalysisId = ref('')
 const consentError = ref('')
+
+// —— 候选发现（L034 实施批）：人触发、只读；候选只置顶与标记，进入分析仍须人勾选并确认模型 ——
+const DISCOVER_DAYS = 7
+const discovering = ref(false)
+const discovery = ref<FrictionDiscoverOkDto | null>(null)
+const discoverError = ref('')
 
 async function load(): Promise<void> {
   loading.value = true
@@ -75,6 +80,8 @@ watch(source, () => {
   selected.value = []
   result.value = null
   consentError.value = ''
+  discovery.value = null
+  discoverError.value = ''
   if (source.value === 'studio' || profile.value.trim() !== '') void load()
   else { rows.value = []; available.value = null; modelDisclosure.value = null }
 })
@@ -125,6 +132,56 @@ const layerKeys = computed<FrictionProblemLayerDto[]>(() => {
   if (!counts) return []
   return (Object.keys(counts) as FrictionProblemLayerDto[]).filter(k => counts[k] > 0 || k === 'unclassified')
 })
+
+// 候选发现：只读 GET，不改 consented/selected；源缺席走 available:false 降级文案，不冒充 0 候选
+async function discover(): Promise<void> {
+  discoverError.value = ''
+  discovering.value = true
+  try {
+    const res = await frictionApi.discover({
+      source: source.value,
+      ...(source.value === 'profile' && profile.value.trim() !== '' ? { profile: profile.value.trim() } : {}),
+      days: DISCOVER_DAYS,
+    })
+    if (res.available === true) {
+      discovery.value = res
+    } else {
+      discovery.value = null
+      discoverError.value = res.note ? `${L.value.friction.unavailable}：${res.note}` : L.value.friction.unavailable
+    }
+  } catch (e) {
+    discovery.value = null
+    discoverError.value = (e as Error).message
+  } finally {
+    discovering.value = false
+  }
+}
+
+// 一键勾选候选：并入已选（去重），不替换用户已勾的会话
+function selectCandidates(): void {
+  const ids = (discovery.value?.candidates ?? []).map(c => c.sessionId)
+  selected.value = [...new Set([...selected.value, ...ids])]
+}
+
+// 摘要行：读数全部来自服务端 DTO，客户端只替换占位符；跳过/截断为 0 时不出现对应句
+function summaryParts(d: FrictionDiscoverOkDto): string[] {
+  const t = L.value.friction
+  const fill = (s: string, m: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(m[k] ?? ''))
+  const parts = [fill(t.discoverSummary, { days: d.days, total: d.total, scanned: d.scanned })]
+  if (d.skipped > 0) parts.push(fill(t.discoverSkipped, { skipped: d.skipped }))
+  if (d.truncated) parts.push(fill(t.discoverTruncated, { maxSessions: d.scanned + d.skipped }))
+  parts.push(fill(t.discoverCandidates, { n: d.candidates.length }))
+  return parts
+}
+
+// 摘要句分隔：中文用全角分号，英文用半角分号加空格（随 locale，不混排）
+function summaryText(d: FrictionDiscoverOkDto): string {
+  return summaryParts(d).join(isZh.value ? '；' : '; ')
+}
+
+function badgeLabel(score: number): string {
+  return L.value.friction.candidateBadge.replace('{score}', String(score))
+}
 
 // 产物条目 testid：优先 pathOrProposalId（id 或路径），无则退回 action/kind
 function outputKey(o: FrictionAnalysisOutputDto): string {
@@ -193,6 +250,30 @@ function actionLabel(action: string): string {
     <!-- ③ 会话复选列表 -->
     <template v-if="available === true">
       <h3>{{ L.friction.sessionsTitle }}</h3>
+
+      <!-- ③b 候选发现（L034）：人触发只读；候选只置顶与标记，进入分析仍走下方授权与运行 -->
+      <div class="eval-friction__discover" data-testid="eval-friction-discover-box">
+        <button type="button" data-testid="eval-friction-discover" :disabled="discovering" @click="discover">{{ L.friction.discover }}</button>
+        <template v-if="discovery">
+          <p class="muted" data-testid="eval-friction-discover-summary">{{ summaryText(discovery) }}</p>
+          <ul v-if="discovery.candidates.length > 0" class="eval-friction__candidates" data-testid="eval-friction-candidates">
+            <li v-for="c in discovery.candidates" :key="c.sessionId" :data-testid="`eval-friction-candidate-${c.sessionId}`">
+              <label>
+                <input v-model="selected" type="checkbox" :value="c.sessionId">
+                <span class="eval-friction__badge">{{ badgeLabel(c.score) }}</span>
+                {{ c.title || c.sessionId }}
+              </label>
+              <ul class="eval-friction__output-reasons">
+                <li v-for="(r, ri) in c.reasons" :key="ri">{{ r }}</li>
+              </ul>
+            </li>
+          </ul>
+          <p v-else class="muted" data-testid="eval-friction-discover-empty">{{ L.friction.discoverEmpty }}</p>
+          <button v-if="discovery.candidates.length > 0" type="button" data-testid="eval-friction-select-candidates" @click="selectCandidates">{{ L.friction.selectCandidates }}</button>
+        </template>
+        <p v-if="discoverError" class="eval-view__error" data-testid="eval-friction-discover-error">{{ discoverError }}</p>
+      </div>
+
       <ul class="eval-friction__sessions" data-testid="eval-friction-sessions">
         <li v-for="s in rows" :key="s.sessionId">
           <label>
@@ -274,6 +355,13 @@ function actionLabel(action: string): string {
 .eval-friction__bar input[type='text'] { min-width: 220px; padding: 6px 8px; }
 .eval-friction__models { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--border-color); border-radius: 8px; margin-bottom: 12px; }
 .eval-friction__sessions { list-style: none; padding: 0; margin: 0 0 12px; display: flex; flex-direction: column; gap: 6px; }
+/* 候选发现：一个动作按钮 + 一行读数摘要 + 候选清单（徽标只做标记，不抢主按钮的视觉权重） */
+.eval-friction__discover { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin: 0 0 12px; }
+.eval-friction__discover p { margin: 0; }
+.eval-friction__candidates { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.eval-friction__candidates > li { border: 1px solid var(--border-color); border-radius: 8px; padding: 6px 10px; }
+.eval-friction__candidates label { display: flex; align-items: center; gap: 8px; }
+.eval-friction__badge { font-size: 11px; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--border-color); color: var(--text-muted); white-space: nowrap; }
 .eval-friction__consent { display: block; margin-bottom: 8px; }
 .eval-friction__counts { list-style: none; padding: 0; margin: 0 0 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 6px; }
 .eval-friction__counts li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border: 1px solid var(--border-color); border-radius: 6px; }

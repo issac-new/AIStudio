@@ -1,6 +1,6 @@
 // custom/client/eval/friction-api.ts
-// 会话摩擦（friction）客户端 API 面（/api/harness/friction/*，Task 8）。
-// DTO 为服务端契约的客户端镜像（custom/server/friction/types.ts + controller.ts 响应
+// 会话摩擦（friction）客户端 API 面（/api/harness/friction/*，Task 8；候选发现 GET /discover 为 L034 实施批新增）。
+// DTO 为服务端契约的客户端镜像（custom/server/friction/types.ts + discovery.ts + controller.ts 响应
 // 形状）——刻意不跨包 import server 类型（eval/api.ts 同款镜像纪律；契约漂移由
 // e2e/走查承接）。请求走 @/api/client 的 request（带鉴权与 baseUrl 解析，eval api
 // 同款）；POST /analyses 成功码是 201（仓库创建类 POST 惯例），request 按 !res.ok
@@ -56,6 +56,47 @@ export interface FrictionSessionsUnavailableDto {
 }
 
 export type FrictionSessionsResponseDto = FrictionSessionsOkDto | FrictionSessionsUnavailableDto
+
+// —— GET /discover 响应（controller：ok(ctx, DiscoverOk) / unavailable(ctx, note)） ——
+// 摩擦候选发现（人触发、零模型、零写盘）：服务端 custom/server/friction/discovery.ts 的客户端镜像。
+// 候选不带会话正文，只有 id/标题/分数/信号计数/人话理由；分数只用于置顶。
+export interface FrictionDiscoverySignalsDto {
+  turnCount: number
+  toolCalls: number
+  toolFailures: number
+  maxFailureStreak: number
+  retryTurns: number
+  heavyTurns: number
+  highFailureRate: boolean
+}
+
+export interface FrictionDiscoveryCandidateDto {
+  sessionId: string
+  title?: string
+  score: number
+  signals: FrictionDiscoverySignalsDto
+  reasons: string[]
+}
+
+export interface FrictionDiscoverOkDto {
+  ok?: boolean
+  available: true
+  days: number
+  total: number
+  scanned: number
+  skipped: number
+  truncated: boolean
+  candidates: FrictionDiscoveryCandidateDto[]
+  boundary: string
+}
+
+export interface FrictionDiscoverUnavailableDto {
+  ok?: boolean
+  available: false
+  note?: string
+}
+
+export type FrictionDiscoverResponseDto = FrictionDiscoverOkDto | FrictionDiscoverUnavailableDto
 
 // —— POST /analyses 响应（controller：created(ctx,{...record})，即 {ok:true, ...AnalysisRecord}） ——
 export interface FrictionCanonicalBindingDto {
@@ -172,6 +213,15 @@ export const frictionApi = {
     qs.set('source', params.source ?? 'studio')
     if (params.profile) qs.set('profile', params.profile)
     return reqFriction<FrictionSessionsResponseDto>(`/api/harness/friction/sessions?${qs.toString()}`)
+  },
+
+  // 只读 GET；days 缺省由服务端取 7 天，非法值服务端回缺省不 400
+  discover: (params: { source?: FrictionSessionSourceDto; profile?: string; days?: number } = {}): Promise<FrictionDiscoverResponseDto> => {
+    const qs = new URLSearchParams()
+    qs.set('source', params.source ?? 'studio')
+    if (params.profile) qs.set('profile', params.profile)
+    if (typeof params.days === 'number') qs.set('days', String(params.days))
+    return reqFriction<FrictionDiscoverResponseDto>(`/api/harness/friction/discover?${qs.toString()}`)
   },
 
   analyze: (input: FrictionAnalyzeInputDto): Promise<FrictionAnalysisRecordDto> =>

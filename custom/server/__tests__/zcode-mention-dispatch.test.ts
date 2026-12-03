@@ -82,7 +82,7 @@ describe('派单链（MentionDispatchService）', () => {
     const engine = fakeEngine()
     const outcomes: MentionOutcome[] = []
     const svc = new MentionDispatchService({ engine, clientId: 'cli-1', onOutcome: (o) => outcomes.push(o) })
-    const result = await svc.dispatch({ workspacePath: '/ws/p', text: '@zcode 修一下登录页' })
+    const result = await svc.dispatch({ origin: 'human', workspacePath: '/ws/p', text: '@zcode 修一下登录页' })
     expect(result).toHaveLength(1)
     expect(result[0]).toMatchObject({ reason: 'queued', sessionId: 'sess-1', target: 'zcode' })
     expect(result[0].commandId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-/)
@@ -100,8 +100,8 @@ describe('派单链（MentionDispatchService）', () => {
   it('单 pending 槽：活跃期间重派 → coalesced 并入，不另起 run，但文本必须真的投递给既有会话', async () => {
     const engine = fakeEngine()
     const svc = new MentionDispatchService({ engine, clientId: 'c' })
-    await svc.dispatch({ workspacePath: '/ws/p', text: '@zcode 任务A' })
-    const second = await svc.dispatch({ workspacePath: '/ws/p', text: '@zcode 补充B' })
+    await svc.dispatch({ origin: 'human', workspacePath: '/ws/p', text: '@zcode 任务A' })
+    const second = await svc.dispatch({ origin: 'human', workspacePath: '/ws/p', text: '@zcode 补充B' })
     expect(second[0]).toMatchObject({ reason: 'coalesced', sessionId: 'sess-1' })
     expect(second[0].detail).toContain('已投递')
     expect(engine.sessions).toBe(1) // 未新建会话
@@ -113,7 +113,7 @@ describe('派单链（MentionDispatchService）', () => {
       payload: { text: '@zcode 补充B', requestedDelivery: 'startNow' },
     })
     svc.releaseRun('/ws/p', 'zcode')
-    const third = await svc.dispatch({ workspacePath: '/ws/p', text: '@zcode 新任务' })
+    const third = await svc.dispatch({ origin: 'human', workspacePath: '/ws/p', text: '@zcode 新任务' })
     expect(third[0].reason).toBe('queued')
     expect(engine.sessions).toBe(2)
   })
@@ -121,10 +121,10 @@ describe('派单链（MentionDispatchService）', () => {
   it('coalesced 投递失败：outcome 如实注明未送达，不计入追加条数', async () => {
     const engine = fakeEngine()
     const svc = new MentionDispatchService({ engine, clientId: 'c' })
-    await svc.dispatch({ workspacePath: '/ws/p', text: '@zcode 任务A' })
+    await svc.dispatch({ origin: 'human', workspacePath: '/ws/p', text: '@zcode 任务A' })
     engine.sendStatus = 'rejected'
     engine.sendReasonCode = 'session_busy'
-    const second = await svc.dispatch({ workspacePath: '/ws/p', text: '@zcode 补充B' })
+    const second = await svc.dispatch({ origin: 'human', workspacePath: '/ws/p', text: '@zcode 补充B' })
     expect(second[0].reason).toBe('coalesced')
     expect(second[0].detail).toContain('未送达')
     expect(second[0].detail).toContain('reasonCode=session_busy')
@@ -135,13 +135,13 @@ describe('派单链（MentionDispatchService）', () => {
     const engine = fakeEngine()
     engine.online = false
     const svc = new MentionDispatchService({ engine, clientId: 'c' })
-    expect((await svc.dispatch({ workspacePath: '/w', text: '@zcode 干活' }))[0].reason).toBe('runtime_offline')
-    expect((await svc.dispatch({ workspacePath: '/w', text: '@ghost 干活' }))[0].reason).toBe('target_unavailable')
+    expect((await svc.dispatch({ origin: 'human', workspacePath: '/w', text: '@zcode 干活' }))[0].reason).toBe('runtime_offline')
+    expect((await svc.dispatch({ origin: 'human', workspacePath: '/w', text: '@ghost 干活' }))[0].reason).toBe('target_unavailable')
     engine.online = true
     // squad 语义（multica P0 吸收后）：@squad/core → 直派 leader zcode（queued，
     // 且与 @zcode 共享单 pending 槽）；@codex 走旧链 deferred。
     const svc2 = new MentionDispatchService({ engine, clientId: 'c', deferredAgents: ['codex'] })
-    const multi = await svc2.dispatch({ workspacePath: '/w', text: '@squad/core @codex @zcode 三路' })
+    const multi = await svc2.dispatch({ origin: 'human', workspacePath: '/w', text: '@squad/core @codex @zcode 三路' })
     expect(multi.map((o) => o.reason)).toEqual(['queued', 'deferred', 'coalesced'])
     // P-D(b) 信封对称：target=squad 名，leader 独立字段（不再塞 'leader:zcode' 进 target）。
     expect(multi[0].target).toBe('core')
@@ -156,7 +156,7 @@ describe('派单链（MentionDispatchService）', () => {
     engine.sendStatus = 'rejected'
     engine.sendReasonCode = 'session_busy'
     const svc = new MentionDispatchService({ engine, clientId: 'c' })
-    const outcome = (await svc.dispatch({ workspacePath: '/w', text: '@zcode x' }))[0]
+    const outcome = (await svc.dispatch({ origin: 'human', workspacePath: '/w', text: '@zcode x' }))[0]
     expect(outcome.reason).toBe('command_rejected')
     expect(outcome.detail).toContain('status=rejected')
     expect(outcome.detail).toContain('reasonCode=session_busy')
@@ -172,12 +172,12 @@ describe('派单链（MentionDispatchService）', () => {
     }
     let tick = 1_000
     const svc = new MentionDispatchService({ engine, clientId: 'c', pendingTtlMs: 100, now: () => tick })
-    expect((await svc.dispatch({ workspacePath: '/w', text: '@zcode a' }))[0].reason).toBe('engine_unreachable')
+    expect((await svc.dispatch({ origin: 'human', workspacePath: '/w', text: '@zcode a' }))[0].reason).toBe('engine_unreachable')
     fail = false
     ;(engine as unknown as { createSession: unknown }).createSession = async () => ({ session: { sessionId: 'sess-1' } })
-    expect((await svc.dispatch({ workspacePath: '/w', text: '@zcode b' }))[0].reason).toBe('queued')
+    expect((await svc.dispatch({ origin: 'human', workspacePath: '/w', text: '@zcode b' }))[0].reason).toBe('queued')
     tick += 200 // 过 TTL
-    expect((await svc.dispatch({ workspacePath: '/w', text: '@zcode c' }))[0].reason).toBe('queued')
+    expect((await svc.dispatch({ origin: 'human', workspacePath: '/w', text: '@zcode c' }))[0].reason).toBe('queued')
   })
 })
 
@@ -236,7 +236,7 @@ describe('派单门（数字员工批一）', () => {
     expect(plan).toMatchObject({ action: 'start', reason: 'queued' })
     const engine = fakeEngine()
     const svc = new MentionDispatchService({ engine, clientId: 'c' })
-    const result = await svc.dispatch({ workspacePath: '/ws/p', text: '@zcode 修一下' })
+    const result = await svc.dispatch({ origin: 'human', workspacePath: '/ws/p', text: '@zcode 修一下' })
     expect(result[0]).toMatchObject({ reason: 'queued', target: 'zcode' })
     expect(engine.sessions).toBe(1)
   })
@@ -245,7 +245,7 @@ describe('派单门（数字员工批一）', () => {
     seedLedger([unitRow({ lifecycle: { stage: 'retired', history: [] } })])
     const engine = fakeEngine()
     const svc = new MentionDispatchService({ engine, clientId: 'c' })
-    const result = await svc.dispatch({ workspacePath: '/ws/p', text: '@zcode 修一下' })
+    const result = await svc.dispatch({ origin: 'human', workspacePath: '/ws/p', text: '@zcode 修一下' })
     expect(result[0].reason).toBe('unit_gate')
     expect(result[0].detail).toContain('unit_retired')
     expect(engine.sessions).toBe(0)
@@ -254,7 +254,7 @@ describe('派单门（数字员工批一）', () => {
   it.each(['registered', 'changing'])('阶段 %s → reject unit_gate', async (stage) => {
     seedLedger([unitRow({ lifecycle: { stage, history: [] } })])
     const svc = new MentionDispatchService({ engine: fakeEngine(), clientId: 'c' })
-    const result = await svc.dispatch({ workspacePath: '/ws/p', text: '@zcode 修一下' })
+    const result = await svc.dispatch({ origin: 'human', workspacePath: '/ws/p', text: '@zcode 修一下' })
     expect(result[0].reason).toBe('unit_gate')
     expect(result[0].detail).toContain(`unit_${stage}`)
   })
@@ -263,7 +263,7 @@ describe('派单门（数字员工批一）', () => {
     seedLedger([]) // 身份册里没有任何绑定 zcode 的身份
     const engine = fakeEngine()
     const svc = new MentionDispatchService({ engine, clientId: 'c' })
-    const result = await svc.dispatch({ workspacePath: '/ws/p', text: '@zcode 修一下' })
+    const result = await svc.dispatch({ origin: 'human', workspacePath: '/ws/p', text: '@zcode 修一下' })
     expect(result[0].reason).toBe('queued')
     expect(engine.sessions).toBe(1)
   })
@@ -273,7 +273,7 @@ describe('派单门（数字员工批一）', () => {
     process.env.WORKUNIT_DISPATCH_GATE = 'off'
     const engine = fakeEngine()
     const svc = new MentionDispatchService({ engine, clientId: 'c' })
-    const result = await svc.dispatch({ workspacePath: '/ws/p', text: '@zcode 修一下' })
+    const result = await svc.dispatch({ origin: 'human', workspacePath: '/ws/p', text: '@zcode 修一下' })
     expect(result[0].reason).toBe('queued')
     expect(engine.sessions).toBe(1)
   })
@@ -285,7 +285,7 @@ describe('派单门（数字员工批一）', () => {
     expect(assessUnitDispatchGate(facts).decision).toBe('unknown')
     const engine = fakeEngine()
     const svc = new MentionDispatchService({ engine, clientId: 'c' })
-    const result = await svc.dispatch({ workspacePath: '/ws/p', text: '@zcode 修一下' })
+    const result = await svc.dispatch({ origin: 'human', workspacePath: '/ws/p', text: '@zcode 修一下' })
     expect(result[0].reason).toBe('queued')
     expect(engine.sessions).toBe(1)
   })
@@ -297,7 +297,7 @@ describe('派单门（数字员工批一）', () => {
     ])
     const engine = fakeEngine()
     const svc = new MentionDispatchService({ engine, clientId: 'c', knownAgents: ['ret-x', 'zcode'] })
-    const result = await svc.dispatch({ workspacePath: '/ws/p', text: '@ret-x @zcode 修一下' })
+    const result = await svc.dispatch({ origin: 'human', workspacePath: '/ws/p', text: '@ret-x @zcode 修一下' })
     expect(result[0]).toMatchObject({ reason: 'unit_gate', target: 'ret-x' })
     expect(result[1]).toMatchObject({ reason: 'queued', target: 'zcode' })
     expect(engine.sessions).toBe(1) // 只有 zcode 起了 run
@@ -309,7 +309,7 @@ describe('派单门（数字员工批一）', () => {
     vi.mocked(assessTaskCapabilityReadiness).mockReturnValue({ decision: 'block', reasons: ['capability_not_supplied:x'], candidates: [], evidenceRefs: [] })
     const engine = fakeEngine()
     const svc = new MentionDispatchService({ engine, clientId: 'c' })
-    const result = await svc.dispatch({ workspacePath: '/ws/p', text: '@zcode 修一下', taskId: 't_x' })
+    const result = await svc.dispatch({ origin: 'human', workspacePath: '/ws/p', text: '@zcode 修一下', taskId: 't_x' })
     expect(result[0].reason).toBe('capability_block')
     expect(result[0].detail).toContain('capability_not_supplied:x')
     expect(engine.sessions).toBe(0)
@@ -322,7 +322,7 @@ describe('派单门（数字员工批一）', () => {
     vi.mocked(assessTaskCapabilityReadiness).mockReturnValue(warnReadiness)
     const engine = fakeEngine()
     const svc = new MentionDispatchService({ engine, clientId: 'c' })
-    const result = await svc.dispatch({ workspacePath: '/ws/p', text: '@zcode 修一下', taskId: 't_x' })
+    const result = await svc.dispatch({ origin: 'human', workspacePath: '/ws/p', text: '@zcode 修一下', taskId: 't_x' })
     expect(result[0].reason).toBe('queued')
     // 判定核面：warn 追加进 plan.warnings（告警而非拦截）
     const verdict = assessUnitDispatchGate(readUnitGateFacts('zcode', 'agent'))
@@ -340,7 +340,7 @@ describe('派单门（数字员工批一）', () => {
     vi.mocked(assessTaskCapabilityReadiness).mockReturnValue({ decision: 'block', reasons: ['capability_not_supplied:x'], candidates: [], evidenceRefs: [] })
     const engine = fakeEngine()
     const svc = new MentionDispatchService({ engine, clientId: 'c' })
-    const result = await svc.dispatch({ workspacePath: '/ws/p', text: '@zcode 修一下', taskId: 't_x' })
+    const result = await svc.dispatch({ origin: 'human', workspacePath: '/ws/p', text: '@zcode 修一下', taskId: 't_x' })
     expect(result[0].reason).toBe('queued')
     expect(engine.sessions).toBe(1)
   })

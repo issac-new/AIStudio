@@ -99,6 +99,37 @@ arena 的 rubric 是**选底人的工具，候选看不到**（`:16`）："Deriv
 
 即：**引用必须绑定到"改变了哪个决定"，且只许引用本轮读过的卡**——这把"是否遵守"变成了对回复文本的检查，不需要读 agent 的内心。
 
+**24 条原则索引（名称词表，2026-12-03 补）**：上游 24 张卡各有一个稳定名字，名字本身就是转向短语（"use subtract before you add"）。下表只做名称索引；本仓按项目形态从 4-6 张建卡（`assets/principles-template.md`），不要求全部建卡，"—"表示本轮不建卡。
+
+| 组 | 原则名 | 一句话核心 | 仓内对应卡 |
+|---|---|---|---|
+| 做多少/重设计 | Laziness Protocol | 优先删代码，选能解决问题的最小改动 | `p-reattach` |
+| 做多少/重设计 | Foundational Thinking | 先定核心数据结构，再写逻辑 | — |
+| 做多少/重设计 | Redesign from First Principles | 接新需求时，当作它从第一天就在 | — |
+| 做多少/重设计 | Attack the Premise | 两次以上共享同一前提的修复失败时，先质疑前提 | `p-premise` |
+| 做多少/重设计 | Subtract Before You Add | 先减累赘，再往上加 | `p-reattach` |
+| 做多少/重设计 | Minimize Reader Load | 压平读者要记的层次与隐藏状态 | — |
+| 做多少/重设计 | Outcome-Oriented Execution | 重写直奔目标设计，不保留临时兼容态 | — |
+| 做多少/重设计 | Experience First | 用户得到的结果优先，实现方便靠后 | — |
+| 做多少/重设计 | Exhaust the Design Space | 无先例时做两三个互相竞争的原型 | — |
+| 做多少/重设计 | Build the Lever | 手做同一件事时，写出自己希望有的工具或脚本 | — |
+| 架构 | Model the Domain | 重复规则收进一个结构，不散成条件判断 | — |
+| 架构 | Boundary Discipline | 边界上校验，内部类型直接信任 | `p-guardrail` |
+| 架构 | Type System Discipline | 让非法状态在类型里根本表示不出来 | — |
+| 架构 | Make Operations Idempotent | 重试多少次，都落到同一个终态 | — |
+| 架构 | Migrate Callers Then Delete Legacy APIs | 迁移调用方与删旧 API 在同一波完成 | — |
+| 架构 | Separate Before Serializing Shared State | 先去掉共享，再考虑加协调 | — |
+| 验证 | Prove It Works | 验证真实产物，不拿替代品充数 | `p-verify` |
+| 验证 | Fix Root Causes | 改代码前先复现问题，追到根因 | `p-root-cause` |
+| 验证 | Sequence Work into Verifiable Units | 每个小单元以一次检查收尾，再开始下一个 | — |
+| 验证 | Test Behavior, Not Implementation | 像使用者那样调用代码，断言写死的期望值 | — |
+| 验证 | Explain the Number | 报数字前先说清什么限制了它、它可能测的其实是什么 | `p-number` |
+| 委派 | Guard the Context Window | 大量阅读交子代理，主对话只留 finding | —（另见 `subagent-orchestration.md`） |
+| 委派 | Never Block on the Human | 可撤回的工作直接往下做，做完把结果交出来 | — |
+| 元原则 | Encode Lessons in Structure | 同一建议说两遍，就把它变成 lint、检查或脚本 | —（仓规机制预算同向） |
+
+> 来源：pstack 官方指南第 8 章中译（A3，2026-10-13），与 L008 的源码级实读 HEAD `ae5650f` 对账；24 个名字逐一可回指 `skills/principle-*/SKILL.md`。索引不替代卡片正文，引用时必须读本轮用到的卡。
+
 三条最硬的原文：
 
 - **attack-the-premise**（`skills/principle-attack-the-premise/SKILL.md:9,14,19`）："When two or more fixes that share one premise have failed the same gate, suspect the premise, not the fixes." / "Write the premise down. The premise is the one sentence that every failed fix assumed." / "Stop: Do not start the next fix before the premise is written down and tested."

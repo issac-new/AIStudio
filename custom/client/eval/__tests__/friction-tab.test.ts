@@ -21,7 +21,7 @@ vi.mock('@/custom/eval/api', () => ({
   evalApi: { listSets: vi.fn(), listRuns: vi.fn() },
 }))
 vi.mock('@/custom/eval/friction-api', () => ({
-  frictionApi: { listSessions: vi.fn(), analyze: vi.fn(), getAnalysis: vi.fn() },
+  frictionApi: { listSessions: vi.fn(), analyze: vi.fn(), getAnalysis: vi.fn(), discover: vi.fn() },
 }))
 
 import EvalView from '@/custom/eval/views/EvalView.vue'
@@ -75,7 +75,7 @@ describe('EvalView friction 页签接线', () => {
 })
 
 describe('frictionApi 线格式（真实模块 + mock transport）', () => {
-  it('三方法 URL 正确；analyze 把 sessionIds 翻译成 sessions:[{sessionId}] 线格式', async () => {
+  it('四方法 URL 正确；analyze 把 sessionIds 翻译成 sessions:[{sessionId}] 线格式；discover 带 days 与 profile', async () => {
     const { request } = await import('@/api/client')
     const real = await vi.importActual<typeof import('@/custom/eval/friction-api')>('@/custom/eval/friction-api')
     const record = { analysisId: 'fa-1', status: 'completed' }
@@ -101,6 +101,12 @@ describe('frictionApi 线格式（真实模块 + mock transport）', () => {
     vi.mocked(request).mockResolvedValue({ ok: true, record } as never)
     await real.frictionApi.getAnalysis('fa/9')
     expect(request).toHaveBeenLastCalledWith('/api/harness/friction/analyses/fa%2F9', expect.anything())
+
+    vi.mocked(request).mockResolvedValue({ ok: true, available: true, days: 7, total: 0, scanned: 0, skipped: 0, truncated: false, candidates: [], boundary: '' } as never)
+    await real.frictionApi.discover({ source: 'studio', days: 7 })
+    expect(request).toHaveBeenLastCalledWith('/api/harness/friction/discover?source=studio&days=7', expect.anything())
+    await real.frictionApi.discover({ source: 'profile', profile: 'p-1' })
+    expect(request).toHaveBeenLastCalledWith('/api/harness/friction/discover?source=profile&profile=p-1', expect.anything())
   })
 
   it('transport 抛错时 code/analysisId 透传给调用方', async () => {

@@ -43,7 +43,7 @@ beforeEach(() => {
   root = join(dir, 'sim-root')
   mkdirSync(join(dir, 'simharness'), { recursive: true })
   mkdirSync(join(root, 'logs'), { recursive: true })
-  writeFileSync(join(dir, 'simharness', 'aipay-scenario.sh'), '#!/bin/bash\necho started\nsleep 5\n')
+  writeFileSync(join(dir, 'simharness', 'aipay-scenario.sh'), '#!/bin/bash\necho started\nexec sleep 5\n')
   user = { role: 'super_admin', username: 'tester' }
 })
 
@@ -107,9 +107,15 @@ describe('受控 harness 启动器', () => {
     expect(st.body.process?.pid).toBeGreaterThan(0)
     const stop = await post('/stop', {})
     expect(stop.status).toBe(200)
+    // A1-7：停止响应带只读终态核对；fixture 用 exec 让 sleep 直接收 SIGTERM，无残留。
+    expect(stop.body.audit).toBeTruthy()
+    expect(stop.body.audit.available).toBe(true)
+    expect(stop.body.audit.childExited).toBe(true)
+    expect(stop.body.audit.clean).toBe(true)
     await new Promise((r) => setTimeout(r, 1200))
     const after = await get('/status')
     expect(after.body.running).toBe(false)
+    expect(after.body.lastStopAudit?.clean).toBe(true)
   })
 
   it('已有活驱动锁（四因子判活）：拒绝双开 409；空锁目录（半写态）不误拦', async () => {
