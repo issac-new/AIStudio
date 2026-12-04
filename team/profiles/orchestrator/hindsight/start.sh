@@ -24,7 +24,10 @@ export HINDSIGHT_API_LLM_TEMPERATURE=none
 export HINDSIGHT_API_LLM_EXTRA_BODY='{"thinking":{"type":"disabled"}}'
 export HINDSIGHT_API_DATABASE_URL="postgresql://hindsight:hindsight_dev@localhost:5432/hindsight"
 export HINDSIGHT_API_MIGRATION_DATABASE_URL="postgresql+psycopg2://hindsight:hindsight_dev@127.0.0.1:5432/hindsight"
-export HINDSIGHT_API_HOST=0.0.0.0
+# 只对本机开放：记忆库服务没有认证层，绑到全网卡地址会让同一局域网里的机器读到全部记忆库
+export HINDSIGHT_API_HOST=127.0.0.1
+# 开启访问日志，留下请求级记录，排障时能看到接口在什么时候被调用过
+export HINDSIGHT_API_ACCESS_LOG=1
 export HINDSIGHT_API_PORT=8888
 export HINDSIGHT_API_LOG_LEVEL=info
 

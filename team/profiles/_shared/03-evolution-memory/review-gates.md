@@ -252,7 +252,7 @@ kanban_show → hindsight_recall(教训) → 执行
 
 机械判据：交接文本含「截至 <时间>」或等效截止声明视为过关；无截止点声明且任务有多轮活动 → 打回补声明。本条为检查项（语义层）；首次实战抓到坏样本后升级为已验证。
 
-> 完整 Harness 最佳实践见 `skill_view('agent-harness-best-practices')`。
+> 完整 Harness 最佳实践见 `skill_view('harness-fusion-patterns')`（2026-11-09 修正：原引用 agent-harness-best-practices 已不存在）。
 
 ### 2.8 熵管理与定期清理（Harness Entropy Management）
 
@@ -549,7 +549,7 @@ owner: "orchestrator"
 | 源字段 | Hermes 最小子集 | 说明 |
 |---|---|---|
 | 9 类资产（memory/repository-knowledge/rule/skill/hook/gate/agent/workflow/eval） | ❌ 不采用 | 初期过度设计 |
-| 6 类 cause（harness/repository/model-capability/requirements/external-system/task-REDACTED） | ❌ 不采用 | 初期过度设计 |
+| 6 类 cause（harness/repository/model-capability/requirements/external-system/task-complexity） | ❌ 不采用 | 初期过度设计 |
 | 5 态结果 | ✅ 采用 | pending/improving/unchanged/regressing/outcome-supported |
 | 隐私校验（RAW_FIELD_RE / 绝对路径 / session id 拒绝） | ✅ 采用 | 见 `_shared/02-org-orchestration/mandatory-privacy.md` |
 | intervention / outcome / evidenceRef / owner | ✅ 采用 | 最小 4 字段 |

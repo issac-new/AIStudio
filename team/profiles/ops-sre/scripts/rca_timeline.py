@@ -39,7 +39,7 @@ import subprocess
 import sys
 from datetime import datetime, timedelta
 
-DEFAULT_REPO = "/Volumes/nvme2230/lab/hermes-docker-sandbox/workspace"
+DEFAULT_REPO = "/Volumes/YOURVOLUME/lab/hermes-docker-sandbox/workspace"
 
 
 def default_kanban_dbs():
@@ -261,18 +261,63 @@ def src_proxy_latency(t0, t1, db, out, base=None):
                                   f"n={len(buckets[bucket])})"})
 
 
+# ---------------------------------------------------------------- SLO patrol (source 6)
+
+DEFAULT_PATROL_JSONLS = [
+    "/Volumes/YOURVOLUME/lab/hermes-docker-sandbox/workspace/life-workbench/"
+    "gap_workspaces/gap-20260925-026/patrol-run.jsonl",
+    "/Users/YOURNAME/hermes-docker-sandbox/workspace/life-workbench/"
+    "gap_workspaces/gap-20260925-026/patrol-run.jsonl",
+]
+
+
+def src_slo_patrol(t0, t1, paths, out):
+    """SLO 阈值巡检 run 日志（patrol-run.jsonl，wrapper 每次追加）→ ALERT
+
+    行格式 {"ts":"ISO8601+tz","source":"slo-patrol","rc":0|2|3,"alerts":N}
+    rc=0 健康静默（不产事件）；rc>=2 产一条 ALERT（含告警数/引擎异常）。
+    来源：gap-20261030-025 / t_c2599a89（CNCF "give your existing agent context"——
+    "what's failing right now" 上下文进统一时间轴，与 CHANGE 关联）。
+    """
+    import re
+    rx = re.compile(r'"ts"\s*:\s*"([^"]+)".*?"rc"\s*:\s*(\d+).*?"alerts"\s*:\s*(\d+)')
+    for path in paths:
+        if not os.path.exists(path):
+            continue
+        with open(path, "r", errors="replace") as f:
+            for line in f:
+                m = rx.search(line)
+                if not m:
+                    continue
+                try:
+                    ts = datetime.fromisoformat(m.group(1))
+                except ValueError:
+                    continue
+                if ts.tzinfo is not None:  # 统一降为 naive 本地时间，与其余源对齐
+                    ts = ts.astimezone().replace(tzinfo=None)
+                if not (t0 <= ts <= t1):
+                    continue
+                rc, alerts = int(m.group(2)), int(m.group(3))
+                if rc == 0:
+                    continue  # 健康静默
+                detail = (f"SLO 巡检 rc={rc}，{alerts} 条规则触发"
+                          if rc == 2 else f"SLO 巡检引擎异常 rc={rc}")
+                out.append({"ts": ts, "kind": "ALERT", "source": "slo-patrol",
+                            "detail": detail})
+
+
 # ---------------------------------------------------------------- correlate & render
 
 def correlate(events):
-    """按 CHANGE 聚合 ±CORR_WINDOW 内的 FAILURE/ERROR，前后向分开（方向决定因果候选）"""
+    """按 CHANGE 聚合 ±CORR_WINDOW 内的 FAILURE/ERROR/ALERT，前后向分开（方向决定因果候选）"""
     changes = [e for e in events if e["kind"] == "CHANGE"]
     agg = []
     for c in changes:
         after = [e for e in events
-                 if e["kind"] in ("FAILURE", "ERROR")
+                 if e["kind"] in ("FAILURE", "ERROR", "ALERT")
                  and timedelta(0) <= (e["ts"] - c["ts"]) <= CORR_WINDOW]
         before = [e for e in events
-                  if e["kind"] in ("FAILURE", "ERROR")
+                  if e["kind"] in ("FAILURE", "ERROR", "ALERT")
                   and timedelta(0) <= (c["ts"] - e["ts"]) <= CORR_WINDOW]
         if after or before:
             agg.append({"change": c, "after": after, "before": before})
@@ -402,6 +447,7 @@ def main(argv=None):
         ("cron", lambda: src_cron(t0, t1, cron_dbs, events)),
         ("proxy.errors", lambda: src_proxy_errors(t0, t1, args.proxy_db, events)),
         ("proxy.latency", lambda: src_proxy_latency(t0, t1, args.proxy_db, events)),
+        ("slo.patrol", lambda: src_slo_patrol(t0, t1, DEFAULT_PATROL_JSONLS, events)),
     ]
     for name, fn in sources:
         try:

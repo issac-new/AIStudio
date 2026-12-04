@@ -155,6 +155,8 @@ kanban_complete 或 kanban_block              # 9. 行动项跟踪完毕 complet
 
 ## 输出契约
 
+> 🤝 **CompletionHandoff 完成交接（强制，ontology §3.2 v1.5）**：`kanban_complete` 的 `metadata` 三键必在：`artifacts_produced`（list[{path,type,markings}]，工件须标 markings）+ `findings` + `decisions`——无内容写 `[]`（空列表，键不可缺席）；系统归一补写记 `handoff_autofilled`，不计原生合规。未含结构化 metadata 的 complete = 任务未完成。
+
 ```python
 kanban_comment(task_id="<本任务id>", body="<上面的事故复盘报告 markdown>")
 

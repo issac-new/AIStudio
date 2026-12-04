@@ -19,6 +19,7 @@ export LC_ALL=C
 LOGS=(
   "$HOME/.hermes/logs/tupang-auto-push.log"
   "$HOME/.hermes/logs/dr-drill-cron.log"
+  "$HOME/.hermes/logs/pg-backup.log"
 )
 STATE_DIR="$HOME/.hermes/profiles/ops-sre/state"
 WM="$STATE_DIR/stale_backup_consumer.watermark"

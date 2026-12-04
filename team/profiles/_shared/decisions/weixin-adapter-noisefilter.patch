@@ -1,15 +1,16 @@
-diff --git a/gateway/platforms/weixin.py b/gateway/platforms/weixin.py
-index be698e4f71..ee70541395 100644
---- a/gateway/platforms/weixin.py
-+++ b/gateway/platforms/weixin.py
-@@ -971,6 +971,26 @@ def _coerce_bool(value: Any, default: bool = True) -> bool:
-     return default
+diff --git a/plugins/platforms/weixin/adapter.py b/plugins/platforms/weixin/adapter.py
+index 988dd8b2894..a0c6081a57a 100644
+--- a/plugins/platforms/weixin/adapter.py
++++ b/plugins/platforms/weixin/adapter.py
+@@ -528,6 +528,26 @@ def _coerce_bool(value: Any, default: bool = True) -> bool:
+     return True if text in {"1", "true", "yes", "on"} else False if text in {"0", "false", "no", "off"} else default
  
  
++
 +# >>> swarm:noise-filter >>>
-+# AI 基础设施环境噪声过滤（matrix-collaboration-termination.md 第 7 层）。
-+# 2026-08-27 重建：通用逻辑在共享 util gateway/noise_filter.py（单一事实源），
-+# 本文件只保留平台适配包装。家庭渠道保守（只拦高置信度，见 util 头注）。
++# 2026-10-23 重建接线：通用逻辑在共享 util gateway/noise_filter.py（单一事实源），
++# 平台适配包装与 matrix 版对齐（plugins/platforms/matrix/adapter.py）。
++# 开关：WEIXIN_NOISE_FILTER（总开关，默认开）；家庭渠道保守——只拦高置信度噪声。
 +from gateway.noise_filter import noise_reason as _shared_noise_reason
 +
 +
@@ -18,37 +19,28 @@ index be698e4f71..ee70541395 100644
 +    return _shared_noise_reason(
 +        body,
 +        "weixin",
-+        enable_decrypt=False,     # weixin 非 E2EE，无加密占位符噪声
-+        enable_sync_replay=False, # weixin 轮询模式，无同步重放
-+        enable_stt_failure=True,  # weixin 语音转文字失败占位符常见
-+        enable_recall=False,      # weixin 撤回走系统事件，非文本噪声
++        enable_decrypt=False,      # weixin 非 E2EE，无加密占位符噪声
++        enable_sync_replay=False,  # weixin 轮询模式，无同步重放
++        enable_stt_failure=True,   # weixin 语音转文字失败占位符常见
++        enable_recall=False,       # weixin 撤回走系统事件，非文本噪声
 +    )
 +# <<< swarm:noise-filter <<<
 +
-+
- def _extract_text(item_list: List[Dict[str, Any]]) -> str:
+ def _extract_text(item_list: list[dict[str, Any]]) -> str:
      for item in item_list:
          if item.get("type") == ITEM_TEXT:
-@@ -1531,6 +1550,22 @@ class WeixinAdapter(BasePlatformAdapter):
+@@ -906,6 +926,14 @@ class WeixinAdapter(OwnAccessPolicyMixin, BasePlatformAdapter):
+                 await self._collect_media(candidate, media_paths, media_types)
          if not text and not media_paths:
              return
- 
 +        # >>> swarm:noise-filter >>>
-+        # AI 基础设施环境噪声过滤（matrix-collaboration-termination.md 第 7 层）。
-+        # 方式 A 共享 util gateway/noise_filter.py，与 matrix adapter 同构。
-+        # 家庭渠道保守策略（2026-08-20 用户决策）：只拦高置信度噪声（空/纯标点/
-+        # 单字符误发/心跳/stt失败），语义级（复读/纯表情）默认只记日志不拦。
-+        # 开关：WEIXIN_NOISE_FILTER / WEIXIN_NOISE_FILTER_{EMPTY,SINGLE_CHAR,HEARTBEAT,...}
++        # 基础设施环境噪声过滤（agent turn 之前拦截，省 token；误杀用 WEIXIN_NOISE_FILTER=false 关闭）。
 +        if text:
 +            _noise = _weixin_noise_reason(text)
 +            if _noise:
-+                logger.debug(
-+                    "[%s] dropping %s noise from %s: %.40r",
-+                    self.name, _noise, sender_id, text,
-+                )
++                logger.debug("[%s] dropping %s noise from %s: %.40r", self.name, _noise, sender_id, text)
 +                return
 +        # <<< swarm:noise-filter <<<
-+
-         source = self.build_source(
-             chat_id=effective_chat_id,
-             chat_type=chat_type,
+         source = self.build_source(chat_id=effective_chat_id, chat_type=chat_type, user_id=sender_id, user_name=sender_id)
+         event = MessageEvent(
+             text=text, message_type=_message_type_from_media(media_types, text), source=source, raw_message=message,

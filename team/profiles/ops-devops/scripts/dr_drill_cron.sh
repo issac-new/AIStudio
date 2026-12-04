@@ -48,11 +48,11 @@ fi
 echo "$TS DR_DRILL ALERT [STALE_BACKUP]: $REASON" >> "$LOG"
 echo "$OUT" | grep -E '通过:|DEGRADED|FAIL|🚨|领先|远端不可达' >> "$LOG" 2>/dev/null || true
 
-# 路径1: stdout → cron deliver 投递（人读的摘要）
-echo "🚨 DR_DRILL ALERT [STALE_BACKUP]: 季度恢复演练未全过 — $REASON"
-echo "---"
-echo "$OUT" | grep -E '场景|通过:|PASS|FAIL|DEGRADED|🚨|领先|远端|报告:|证据:' || true
-echo "---"
-echo "完整报告见 workspace life-workbench/gap_workspaces/gap-20260925-025/results/ 最新时间戳文件"
+# 路径1: stdout 留档 + 微信腿直达（t_2546c21d：原 deliver=weixin 卫星通道不可服务）
+DRILL_MSG="$(printf '🚨 DR_DRILL ALERT [STALE_BACKUP]: 季度恢复演练未全过 — %s\n---\n%s\n---\n完整报告见 workspace life-workbench/gap_workspaces/gap-20260925-025/results/ 最新时间戳文件\n' "$REASON" "$(echo "$OUT" | grep -E '场景|通过:|PASS|FAIL|DEGRADED|🚨|领先|远端|报告:|证据:' || true)")"
+printf '%s' "$DRILL_MSG" | /Users/YOURNAME/.hermes/hermes-agent/.venv/bin/python \
+  /Users/YOURNAME/.hermes/profiles/ops-sre/scripts/weixin_alert_send.py "dr-drill-quarterly" \
+  || echo "[weixin-leg] FAILED rc=$? — 告警全文仍在本 stdout" >&2
+printf '%s' "$DRILL_MSG"
 
 exit "$RC"   # 路径3: 非 0 退出码 → jobs.json last_status=error

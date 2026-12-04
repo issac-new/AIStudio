@@ -116,7 +116,7 @@
 | hermes-patch-watchdog | 单点 TUI patch 自愈 | hermes-source-patch-persistence | ✅ archived |
 | tui-patch-persistence | 单点 TUI 保护 | hermes-source-patch-persistence | ✅ archived |
 | moa-bigmodel-401-fix | 单点 401 修复 | hermes-moa-configuration | ✅ archived |
-| macos-home-disk-REDACTED | 单点磁盘清理 | macos-disk-REDACTED | ✅ archived |
+| macos-home-disk-cleanup | 单点磁盘清理 | macos-disk-cleanup | ✅ archived |
 | macos-default-app-management | 单点默认应用 | （低频，归档） | ✅ archived |
 | apikey-image-gen / grok-image-to-video / minimax-image-to-video | 按需恢复 | — | ⏸️ 保留主库（顶层独立目录，低频不碍事） |
 
