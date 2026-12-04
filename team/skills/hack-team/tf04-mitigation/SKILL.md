@@ -114,6 +114,6 @@ def needs_human_approval(skill_content: str) -> bool:
 
 ## 参考
 
-- [Toxic Flow Analysis](./toxic-flow-analysis/SKILL.md) — TF-04 定义
-- [skillguard](./skillguard/SKILL.md) — 静态扫描工具
+- [Toxic Flow Analysis](../toxic-flow-analysis/SKILL.md) — TF-04 定义
+- [skillguard](../skillguard/SKILL.md) — 静态扫描工具
 - [Snyk agent-scan](https://github.com/snyk/agent-scan) — 概念来源

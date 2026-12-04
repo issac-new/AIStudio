@@ -1,5 +1,5 @@
 ---
-name: api-server-third-party-clients
+name: api-server-third-party-clients-v2
 description: >-
   Connect OpenAI-compatible third-party clients (Cherry Studio, Open WebUI,
   LobeChat, etc.) to the Hermes API Server on port 8650 with multi-model

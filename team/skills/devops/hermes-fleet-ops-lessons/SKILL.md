@@ -4,6 +4,7 @@ description: "Fix kanban UDF loss after update; doc surgery safety rules."
 version: 1.0.0
 metadata:
   hermes:
+    unattended: confirm
     tags: [orchestrator, update-drift, kanban-guardrail, design-doc, patch-persistence]
     related_skills: [orchestrator-lessons, hermes-source-patch-persistence, kanban-db-guarded-writes, as-is-design-doc]
 ---

@@ -28,11 +28,23 @@ metadata:
 
 ## sanctioned 写入器五要素（2026-10-16 实测，缺一即败）
 
-1. **解释器**：必须用带 ruamel 的工具链 python（`~/.hermes/tools/python-3.14.7+20260901-*/bin/python3`，注意 `tools/` 下有字面星号幽灵目录，glob 展开需甄别）。hermes update 半途中断会清空 site-packages（只剩 pip），症状=worker 秒死报 `No module named 'hermes_cli'` 或本层 import 崩 `No module named 'ruamel'`；修复=补装 ruamel/pyyaml/requests/httpx 四件套。
+1. **解释器**：hermes-agent 仓的 `.venv/bin/python`（2026-11-10 实测 kanban_db+ruamel 双 import 通过）。注意 `~/.hermes/tools/python-3.14.*` 已换代：3.14.9+20261021 **缺 ruamel**，旧文写的 3.14.7+20260901 目录已不存在——勿按旧版本号找解释器，用前先 `env -u PYTHONPATH` 干跑 import 验证（会话 PYTHONPATH 会造成 pip 假满足）。hermes update 半途中断会清空 site-packages（只剩 pip），症状=worker 秒死报 `No module named 'hermes_cli'`；修复=补装 ruamel/pyyaml/requests/httpx 四件套。
 2. **路径注入**：`sys.path.insert(0, '/Users/YOURNAME/.hermes/hermes-agent')` + `from hermes_cli import kanban_db as kb`。
 3. **Row factory**：连接必须 `conn.row_factory = sqlite3.Row`（缺了 complete_task 内部 `Task.from_row` 对 tuple 调 `.keys()` 直接 AttributeError）。
 4. **守卫 UDF**：`kb.register_write_sanction_udf(conn)`（缺了触发器在 prepare 阶段拒写：`no such function: kanban_write_sanctioned`——这是 fail-closed 设计而非 bug，勿绕）。
 5. **triage 态出口**：`kb.specify_triage_task(conn, tid, author=...)` 一步 triage→ready（不经过 todo），随后 complete_task；`promote_task` 只吃 todo/blocked，对 triage 无效。
+
+**complete_task 撞 `ModuleNotFoundError: hermes_cli.kanban_gates`（2026-11-10 实测复发）**：hermes 更新会再次冲掉 `hermes_cli/kanban_gates.py`（kanban_db.py:3033 裸导入无保护）。网关旧进程靠 sys.modules 内存缓存照常完成卡，任何新进程（本脚本、未来 worker）都在 complete_task 处崩——集群级隐患不止脚本问题。修复：把更新前留下的完整版 `hermes_cli/kanban_gates.py` 恢复回原位（stash 或备份里的完好副本），勿拿被否决的空壳 shim 顶替。恢复后干跑 `gate_transition(conn, tid, "done", evidence=...)` 应返回 `([], None)`（无 gates.json 即无门）。
+
+**连接必须走 kanban_db_connect.connect 工厂（2026-11-26 实测，五要素之外第 6 要素）**：裸 `sqlite3.connect(path)` + row_factory 不够——`add_comment`/`write_txn` 需要在 conn 对象上挂 `_kanban_txn_envelope` 内部属性，裸 sqlite3.Connection 无 `__dict__` 直接 AttributeError；且首个崩掉的写会留下未提交事务，后续写连环报 `write_txn: already inside a transaction`。正确姿势：`from hermes_cli.kanban_db_connect import connect as kb_connect; conn = kb_connect(board=<slug或None>)`（None=中央根库），再补 row_factory + register_write_sanction_udf。失败批次无需清理：异常写事务随连接关闭回滚，重跑脚本即可。
+
+**处置脚本必须落盘成文件再执行**：terminal 内联 heredoc 文本里引用了 >1MB 路径（如 kanban.db 本体）会被生命周期守卫拒绝（`referenced script ... larger than the scan cap`）。一律 write_file 到文件后 `env -u PYTHONPATH <venv-python> file.py` 执行。
+
+## 清理联动陷阱（2026-11-26 实测）
+
+- **清理前必查 kanban 全库引用**：对每个待删目录跑 `for db in ~/.hermes/kanban.db ~/.hermes/kanban/boards/*/kanban.db; do sqlite3 "$db" "SELECT DISTINCT workspace_path FROM tasks WHERE workspace_path LIKE '<前缀>%'" ; done`，命中即改清理清单或先迁移。
+- **恢复配方**：正本仓 `git worktree add -b wt/<tid> <正本>/.worktrees/<tid> main` 重建 → `UPDATE tasks SET workspace_path=?`（kb 连接+守卫）→ 交接评论写明载体丢失与重做范围 → gate entry repin（workspace_path 在指纹向量里，必失效）。
+- **判别线索**：路径「两小时前能访问、现在 No such file or directory」→ 先查 `/Volumes/<卷>/cleanup-manifests-<今日>` 与 `df` 水位变化，再怀疑卷掉线。
 
 **unblock 重派的副作用要预期**：unblock 后 dispatcher 约 60s tick 内即派新 worker；处于半完成态的卡（侦察已做完差收尾）务必在 unblock 前把交接 comment 先落库（add_comment 先行、unblock 后行），否则新 worker 拿不到上下文会重做。
 

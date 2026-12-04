@@ -8,7 +8,7 @@ description: >-
   "深入调研" across multiple sources (articles + GitHub + standards +
   forums), or when research subagents fail mid-way and collected data
   needs recovery.
-version: 1.0.0
+version: 1.1.0
 platforms: [macos, linux]
 metadata:
   hermes:
@@ -42,6 +42,31 @@ Covers the patterns discovered during the EDA platform research session
 Use curl + regex for WeChat articles (see `wechat-article-research` skill).
 Save raw content to JSON for reference.
 
+### Step 1.5: Measure local constraints before dispatching (tech-selection research)
+
+For stack/tech-selection research, run a local recon pass BEFORE any
+subagent collects, and write it into the research dir as a constraints
+report (e.g. `stream-d-local-constraints.md`):
+
+- Probe the supply paths the selection depends on: local inference /
+  embedding services (processes + ports), the LLM gateway's actual
+  endpoints (does it expose an embeddings route?), containers already
+  running with their real memory footprint, free RAM/disk, dependency
+  pins that forbid shared installs.
+- Inventory existing in-house assets by knowledge/function type so the
+  briefs target real gaps — do not spend subagent budget researching
+  what the local stack already covers.
+- Write each constraint as a table row with the measured value, the
+  exact repro command, and evidence grade (all 实测).
+
+Then paste the constraints into EVERY subagent brief as hard filters.
+Subagents cannot see the host machine; a brief without measured
+constraints produces generic internet comparisons that answer the wrong
+question — a stack whose images have no ARM build, or one that requires
+an endpoint the local gateway does not expose. One measured constraint
+can invalidate half a comparison matrix; find that out before spending
+the subagent budget, not after.
+
 ### Step 2: Dispatch research subagents in parallel
 
 Split the research into independent workstreams. Each subagent gets a
@@ -60,6 +85,15 @@ delegate_task(tasks=[
 
 **Critical**: Do NOT propose solutions/team/architecture while subagents
 are running. See `scope-discipline` skill — "调研未完成不得提出具体方案".
+
+**Mid-research scope additions get their own additive stream**: when the
+user adds a candidate mid-run ("补充调研 X"), do not widen a running
+subagent's brief — dispatch a NEW single-topic subagent into the same
+research dir (`stream-<letter>-<topic>.md`) with the same discipline
+(skeleton-first, budget split, evidence grading, contrarian search)
+plus the same hard constraints from the local recon, noting in its
+context which other streams are running so the final synthesis can
+merge it side-by-side instead of re-litigating finished comparisons.
 
 ### Step 3: Mine failed subagent transcripts
 

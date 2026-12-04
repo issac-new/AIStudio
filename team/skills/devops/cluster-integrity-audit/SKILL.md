@@ -4,6 +4,7 @@ description: "Use when 检查集群组织一致性：幽灵assignee/孤立master
 version: 1.1.0
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, audit, consistency, multi-profile, kanban, skills]
     related_skills: [cluster-rules-audit, rules-effectiveness-audit, skill-library-maintenance, harness-entropy-management]
 ---

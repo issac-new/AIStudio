@@ -4,6 +4,7 @@ description: "Use when creating profiles or fixing skill-link bloat."
 version: 1.0.0
 metadata:
   hermes:
+    unattended: confirm
     tags: [skills, profiles, context-optimization, entropy, link-board]
     related_skills: [skill-library-maintenance, harness-entropy-management, multi-agent-orchestration-design, hermes-redundancy-cleanup]
 ---
@@ -186,6 +187,14 @@ SPECS line to apply-source-patches.sh.
    `devops-worker` (12 skills), never the 139-skill governance catalog.
 5. **Unlinked ≠ deleted** — defense/compliance/gaming etc. stay in the shared
    layer. Adding one symlink restores them; nothing was moved to archive.
+6. **profile 路径与共享路径是别名，不是两份文件** — orchestrator 侧
+   `~/.hermes/profiles/orchestrator/skills/devops/<skill>/SKILL.md` 与
+   `~/.hermes/skills/devops/<skill>/SKILL.md` 经目录符号链接指向同一实体；
+   两侧 md5 相同是同一文件，不是副本。按「两份都改」各 patch 一次 = 同文件
+   双写、新内容重复两份（2026-12-02 实测：skill_manage 跨 profile 拒写后转
+   文件工具直改，6 次 patch 打出 3 节 ×2，靠事后 grep 计数才发现）。改前看
+   patch 返回的 resolved_path 判别名（落到 ~/.hermes/skills/ 即共享实体）；
+   改后 `grep -c` 新增节标题验收恰好 1 处。
 
 ## Related Skills
 

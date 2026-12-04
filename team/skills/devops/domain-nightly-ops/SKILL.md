@@ -4,6 +4,7 @@ description: Use when 域夜间调研报告缺失/补跑/微信投递失败时�
 version: 1.0.0
 metadata:
   hermes:
+    unattended: ok
     tags: [ops, cron, nightly, weixin, delivery]
 ---
 

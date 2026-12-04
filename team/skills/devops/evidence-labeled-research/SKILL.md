@@ -37,6 +37,7 @@ A proposal the user has not approved is never "current state". In later turns, r
 3. **No invented specifics**: commands never run, quotas never measured, KPIs never baselined, dollar figures never queried — mark [建议—待确认] or omit. Never dress a guess as an observation.
 4. **Credential hygiene in evidence work**: never print key values — list keys with `grep -n "^[A-Z_]*=" .env | sed 's/=.*/=<REDACTED>/'`; for live API probes, read the key from its file into a variable, never echo it.
 5. **Before/after pairs**: for any config change, report the verification sweep (YAML parse N/N pass, residue grep = 0, live endpoint probe) — not "done".
+6. **Observation ≠ inference (local machine state)**: a failed command (`cannot execute`, `command not found`) is evidence about the execution context, not about the machine — never leap from "CLI failed here" to "app not installed". Before tagging a local-state claim (app present/missing, service running/stopped, port open/closed) as [实证], cross-verify through ≥2 independent channels: app bundle path (`ls /Applications` + `mdfind`), every CLI entry point (multiple symlinks/bin dirs), `--version` run directly, port/process check. Subagents run in restricted sandboxes — treat any single-channel negative local-state conclusion from a subagent as unverified until the orchestrator re-runs the sweep itself before it enters a durable artifact.
 
 ## Theory anchors (added 2026-09-08, 知识底座融合 A7+D9)
 

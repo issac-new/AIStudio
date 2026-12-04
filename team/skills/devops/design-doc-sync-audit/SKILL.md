@@ -1,7 +1,7 @@
 ---
 name: design-doc-sync-audit
-description: 重大变更后同步设计文档的机械审计——口径扫描五件套+双份落盘+接线验证。
-version: 1.3.0
+description: 重大变更后同步设计文档的机械审计——口径扫描五件套+新鲜度三态判定+双份落盘+接线验证。
+version: 1.4.0
 metadata:
   hermes:
     tags: [devops, documentation, audit, orchestrator]
@@ -73,9 +73,31 @@ done
 | 「排查下，不要遗漏」 | 穷尽式对账 | 不止补用户点名的那一项，全部相关章节过一遍 |
 | 「整体设计文档漏了 X」 | X 是线索不是全部 | 以 X 为入口做全量扫描 |
 
+## 核心纪律六：文档新鲜度三态判定（2026-11-17 增补，源 addyosmani/agent-skills 0.6.16 #514，MIT）
+
+**新鲜度以版本史判定，不以文档语气的自信度判定；判不定就如实说判不定，不得升格为新鲜。**
+
+设计文档与代码/机制的同步审计，除口径扫描外必须对每个「文档声称 X 现状」的断言面跑三态判定：
+
+```bash
+# 三态判定器：doc 与 code 各自末次提交的版本史关系
+code_sha=$(git log -1 --format=%H -- <code_path>)
+doc_sha=$(git log -1 --format=%H -- <doc_path>)
+if [ "$code_sha" = "$doc_sha" ]; then echo "current: changed together"
+elif git merge-base --is-ancestor "$code_sha" "$doc_sha"; then echo "current: doc changed after"
+elif git merge-base --is-ancestor "$doc_sha" "$code_sha"; then echo "stale: code moved past doc"
+else echo "can't tell"; fi
+```
+
+- **stale**：代码已前进而文档未随动 → 本审计的口径扫描必扫项，改到 current。
+- **can't tell**（分叉/rebase/浅克隆/无 git 锚）：**如实报告 can't tell，绝不报告为 current**——与 A1 四态门「扫描器错误必须挂」、A3「零发现合法」同属 fail-closed 认识论纪律（判不了≠新鲜，同扫描器坏了≠通过）。
+- **变更日志只追加**：修文档时追加带日期与理由的条目，不重写不合并旧条目——git 留旧文，日志是变更理由的唯一载体；重写日志=销毁「当时为何这么改」的证据。
+
+判定对象无 git 史（纯共享目录文件）时退化为 mtime 扫描（harness-entropy-management §1 承载），但须在审计输出里标「mtime 降级口径」——两种口径结论不同权，禁混称。
+
 ## 落地清单（重大变更后必做）
 
-1. **跑五件套扫描**，命中项逐处修改
+1. **跑五件套扫描+新鲜度三态判定（核心纪律六）**，命中项/stale 项逐处修改
 2. **新增团队/机制写进对应章节**（对应机制域小节 / `_shared/` 目录表与扩展资产表 / 附录 A 术语表）
 3. **双份落盘**验证（references/ + workspace/ 各一份，`ls -la` 两份都存在）
 4. **融合产物接线验证**（`grep -l` 计数 = 活跃 profile 总数）

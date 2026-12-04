@@ -1,7 +1,7 @@
 ---
 name: daily-intel-brief
 description: 生产每日技术情报内参（公众号文章→深度分析→PDF→微信推送）。
-version: 1.0.0
+version: 1.2.0
 platforms: [macos]
 metadata:
   hermes:
@@ -17,6 +17,7 @@ metadata:
 
 - 用户要求"根据我关注的公众号今日文章，分析汇总生成参考研报/内参/读物"
 - 用户要求"合并到生活工作塔每日日报，转 PDF 推送"
+- 用户要求"重新生成每日调研日报/每日情报"
 - 任何"把公众号文章变成有洞察的分析文档"的诉求
 
 ## 🔴 用户风格红线（不可违反）
@@ -39,14 +40,14 @@ metadata:
 
 1. **定范围**：问用户公众号范围（核心21号/中等50号/全部180号）与推送目标（微信/TUI/仅存文件）。中等50号约1.5h，全部180号约5h且高风险封IP。
 2. **先查历史批次**：`workspace/wechat_research/batch_all.json`（180号886篇）按 `pub_time` 过滤今日/昨日文章——**先复用，避免重复抓搜狗**。snippet 截断~80字是已知限制。
-3. **补充抓取**（如需）：`weixin.sogou.com/weixin?type=2` + 桌面 UA + 5-8s 间隔（验证过180号0失败）。**移动端 m.sogou.com 约10-15次后整站403封IP**，看到 `HTTP 403 Forbidden` 立即停止。搜狗返回的 URL 是签名 URL（`×tamp` 里的 `×` 是 U+00D7 编码 bug），修复用**直接字符替换**：`url.replace('\u00d7','x').replace('\ufffd','x')`——禁止 latin-1 往返编码（会把 U+00D7 变 U+FFFD 导致 replace 失效）。签名 URL 全文提取不可靠，只有 `__biz=` 标准 URL 持久可用。
+3. **补充抓取**（如需）：`weixin.sogou.com/weixin?type=2` + 桌面 UA + 5-8s 间隔（验证过180号0失败）。**移动端 m.sogou.com 约10-15次后整站403封IP**，看到 `HTTP 403 Forbidden` 立即停止。搜狗返回的 URL 是签名 URL（`×tamp` 里的 `×` 是 U+00D7 编码 bug），修复用**直接字符替换**：`url.replace('\u00d7','x').replace('\ufffd','x')`——禁止 latin-1 往返编码（会把 U+00D7 变 U+FFFD 导致 replace 失效）。签名 URL 全文提取不可靠，只有 `__biz=` 标准 URL 持久可用。双通道完整配方见 `references/dual-channel-fetch-recipe.md`。
 4. **全网交叉验证**（LLM 限流时的替代）：delegate_task 子代理可能因 API 429（5小时上限）失败——**改用本地 urllib 直连 Bing**（不耗 API 额度）：
    ```python
    # https://www.bing.com/search?q=<query> + UA + regex 去标签 → 结果文本
    # 完整 query（如 "DeepSeek V4 Flash 价格 0.14 百万token"）比短词命中率高
    ```
    Bing HTML 结构：结果在"个结果"之后，含域名/日期/标题/摘要，足够交叉验证。
-5. **撰写内参**：结构 = 卷首速览表（60秒读完）→ 头条研判 → 专题（2-3个）→ 竞争情报速览 → 行动清单 → 数据来源与核验说明。详见 `references/intel-brief-template.md`。
+5. **撰写内参**：结构 = 卷首速览表（60秒读完）→ 头条研判 → 专题（2-3个）→ 竞争情报速览 → 行动清单 → 数据来源与核验说明。
 6. **生成 PDF**：pandoc（md→html）+ 内参风格 CSS（A4竖版，10.5px 紧凑专业，深蓝+红色强调）+ Chrome headless 打印。
    ```bash
    pandoc in.md -o out.html --standalone -V lang=zh-CN
@@ -64,6 +65,8 @@ metadata:
 - **PDF 页数验证**：mdls 的 kMDItemNumberOfPages 可能返回 null（新生成文件未索引），用 `content.count(b'/Type /Page')` 二进制计数。
 - **内参 ≠ 日报**：日报偏个人活动统计（生活工作塔），内参偏行业情报（CTO/CIO 视角）。用户要"内参/调研报告"时做后者，不要混入个人活动数据占篇幅。
 - **数据核验**：所有数字必须来自工具调用（公众号原文/Bing 结果），标注来源；无独立信源的项写"待核验"——用户对编造数据零容忍。
+- **🔴 cron 脚本静默产出空报告**：`daily_intel_report.py` 的 `main()` 只读 `batch_all.json` + `wechat_daily/articles_{TODAY}.json`，数据文件不存在时照常生成 0 篇 PDF——不报错、不告警。手动补跑必须先 `ls -la wechat_daily/articles_$(date +%F).json` 验非空，空则先跑抓取（见 `references/dual-channel-fetch-recipe.md`）再生成报告。
+- **微信限流 cooldown 30s**：cron 推送报 `iLink sendmessage rate limited; cooldown active for 30.0s` 时，`subprocess.run(capture_output=True)` 会静默吞错。手动补发用 `hermes send -t weixin "<text>"` 确认返回 `Sent to weixin home channel`，PDF 附件间隔 ≥5s。
 
 ## 产出位置
 

@@ -1,7 +1,7 @@
 ---
 name: soul-charter-propagation
 description: "Use when an org-wide framework must reach all agent SOULs."
-version: 1.0.0
+version: 1.1.0
 platforms: [macos, linux]
 metadata:
   hermes:
@@ -38,7 +38,7 @@ metadata:
 2. 引用行形态：`> <emoji> **<纲领名>**（<触发时机>）：<一句压缩全文>。全文见 [`_shared/<域>/<文件.md>`](~/.hermes/profiles/_shared/<域>/<文件.md>)。`
 3. `_shared` git 库 commit，hash 进派工卡验收判据。
 4. orchestrator 自己的 SOUL 先行改为引用式（若先前写了全文版，收编进 charter 后必须同步替换，防双处维护）。
-5. 其余 46 个 SOUL 按 census 锚点批量插入引用行（机制见 soul-protocol-block-insertion；批量纪律见 soul-framework-propagation §Batch）。
+5. 其余 46 个 SOUL 按 census 锚点批量插入引用行（机制见 soul-protocol-block-insertion；批量纪律见 soul-framework-propagation §Batch）。写入的 marker 块首行带生成标记（如 `<!-- 本块由 <文件名>.md 换装生成，勿手编 -->`），防手改造成隐性第二事实源。锚：addyosmani/agent-skills v0.6.18 docs/skill-anatomy.md:124（shared/ 归脚本所有，每次运行重写）；CLAUDE.md:60；PR #670（merge 3ed9f696）。
 6. 设计文档接线：理论节加指路行（as-is 措辞）；待舰队挂接验收通过后回写为现状描述。
 
 ## CJK 验证陷阱（验收判据必须按此写，否则误判方向不可控）

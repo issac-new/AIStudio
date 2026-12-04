@@ -1,6 +1,6 @@
 ---
 name: shared-charter-propagation
-version: 1.0.0
+version: 1.1.0
 description: "Use when a doctrine must reach all agent SOULs."
 metadata:
   hermes:
@@ -24,7 +24,7 @@ Fleet-wide doctrine (认识论纲领/方法论/政策) reaches all agent SOULs v
 1. **Write the charter** under `~/.hermes/profiles/_shared/02-org-orchestration/` (org-level doctrine). Sections: 一句话总纲 → operational core (questions/checklists) → 抓手表 (where each part is already implemented in the cluster) → 边界裁决 (what NOT to over-apply) → 岗位主镜表 → 引用方式 (the exact reference line).
 2. **Commit it**: `cd ~/.hermes/profiles/_shared && git add <file> && git commit -m "..."`. Record the hash — cards and metadata cite it.
 3. **Census anchors** across all target SOUL.md: grep each for candidate headings (`## 标准作业循环`, `## 核心职责`, `## 认知自检`…), one anchor per profile, exact stripped-line match.
-4. **Insert one reference line per SOUL** before the decision-entry section the census found. Do NOT append at file end (lands after privacy boilerplate).
+4. **Insert one reference line per SOUL** before the decision-entry section the census found. Do NOT append at file end (lands after privacy boilerplate). 写入的 marker 块首行带生成标记（形如 `<!-- 本块由 <name>.md 换装生成，勿手编 -->`），防手改造成隐性第二事实源。锚：addyosmani/agent-skills v0.6.18 docs/skill-anatomy.md:124（shared/ 归脚本所有，每次运行重写，never edit by hand）；CLAUDE.md:60；PR #670（merge 3ed9f696）。
 5. **Delegate the mechanical pass** (N large) to worker-coder via a kanban card embedding: census table, the verbatim reference line, insertion-position rules per anchor variant, frozen acceptance (per-file grep `<charter-filename>` count == 1 across the FULL roster, spot-check ≥5 teams, missing-files listed BY NAME).
 6. **Independently re-verify** — re-run the grep yourself; never accept the worker's self-report.
 

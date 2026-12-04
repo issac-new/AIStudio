@@ -1,7 +1,7 @@
 ---
 name: orchestrator-proxy-closeout
 description: "Use when worker 活干完但死在收尾时代为补完成：证据保全、参数形状、worktree 摘除次序。"
-version: 1.2.0
+version: 1.3.0
 platforms: [macos]
 metadata:
   hermes:
@@ -82,4 +82,6 @@ git rev-list --objects <ref> | \
   兜底，否则 gitignore 命中的交付物不进保全范围。
 - **收尾报告把处置失误一笔带过**：删了什么、怎么恢复的、落在哪、校验值多少，单列一段。
 - **blocked 态卡代收口**：complete 工具对 blocked 卡直接拒；CLI `hermes kanban complete --result` 可生效但生效判定要看 task_events（最新 kind 出现 completed）——CLI 报 Completed 后立即查卡状态仍显 blocked 是写路径缓存延迟，勿连环重试；对 blocked 卡的第二次 complete/unblock 报 "not blocked" 恰是首次已生效的旁证。MCP 工具与 CLI 对终态判定的时点不一致，以 task_events 为准。
+- **自建留痕卡（ready 态）complete 也拒**：orchestrator 会话内自建、未经 dispatcher 拾取的卡停在 ready 态——MCP `kanban_complete` 报 "unknown id, stale run, or already terminal"，其中 "already terminal" 是误导（卡非终态，只是不在本会话 run 上下文）。先查库确认卡存在且非终态（`SELECT status FROM tasks WHERE id=...`），再走 CLI：`hermes kanban --board <b> complete <id> --result "..." --metadata '{json}'`，CLI 立即生效；生效判据仍以 task_events 最新 kind=completed 为准。源头防线是建卡即带 `initial_status='running'`（见 orchestrator-profile-skill-writeback 留痕姿势节），别让卡落到 ready。
 - **「等用户条件」的卡先机械验证条件是否已满足再维持等待**：卡的挂起前提（如「用户须完成某登录/首跑」）可能早已被用户日常操作满足——用卡 body 里的机械判据实测（cookie 存在性/encrypted_len/文件 mtime），满足即 unblock 放行复验，勿因卡面写着「等待用户」就跳过验证。
+- **goal_mode 卡「活干完、complete 反复死」先怀疑判官驳回而非通道故障（2026-11-12 实证）**：worker 连续两轮在 worker_result 后 worker_lost（"Kanban owner refused"），表象是收尾握手故障；真因常是 **goal 判官驳回了 complete**（要求按验收契约给结构化证据），worker 被驳后继续迭代、随后会话被 owner 拒认 → 判 crashed。orchestrator 的 `complete --force --metadata` 同样会被判官驳回（报 "goal completion rejected by judge... Provide evidence matching the task's acceptance criteria"）。**优选手法不是硬刚 receipt 格式，而是「证据文件 + 指路 comment」**：①把逐项独立验收实测（每条 AC 的命令/数值/判定）写进 task workspace 内的证据文件（如 acceptance-evidence.md）；②comment 告知在跑的重试 worker「活已落盘且已验收，你只剩读证据文件+按收尾契约 complete，receipt 指向该文件」——实测下一 attempt 首次尝试即正常过闸，零硬刚。判官驳回文本本身就是它的证据清单，照单逐项举证即可。

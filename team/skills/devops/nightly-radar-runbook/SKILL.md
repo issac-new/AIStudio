@@ -4,6 +4,7 @@ description: Nightly Radar 韧性管道运维手册——幂等状态判定铁�
 version: 1.3.0
 metadata:
   hermes:
+    unattended: ok
     tags: [ops, cron, idempotency, resilience]
 ---
 

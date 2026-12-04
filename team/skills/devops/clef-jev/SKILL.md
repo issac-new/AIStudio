@@ -1,7 +1,7 @@
 ---
 name: clef-jev
 description: 本地 clef 决策守门：choice/noul/score 三原语，看板派工与完成度复核，替代主 LLM 自评。
-version: 1.0.0
+version: 1.1.0
 license: MIT
 metadata:
   hermes:
@@ -126,6 +126,12 @@ noul 的 criteria 可选，给了就必须是 `{"true": ..., "false": ...}`。
 - 缺证据或语义不明 → needs_review，不要反复重试直到它给想要的答案。
 - 决策回执由 clef 服务自动追加到 `~/.hermes/logs/clef-decisions.jsonl`，
   阈值重标定用这份数据。
+
+## 菜单策划纪律与上游标准化（2026-11-10）
+
+
+1. **菜单策划优先于换大模型**（JevCascade，arXiv:2610.07716）：prefill-only 决策模型实验显示，决策质量对候选菜单设计的敏感度高于模型规模。choice 发问前先查菜单：候选标签互斥吗、描述带信息量吗、粒度对吗——菜单不合格先修菜单，不升级模型、不重试。
+2. **上游端点同构**：vLLM v0.32.0（2026-10-18）新增 `POST /v1/systemone` 结构化决策端点+通用解析器，与 clef-flash choice/noul/score 三原语完全同构——决策服务正被主流推理引擎标准化。未来 clef 换底座或加副本可直接吃 vLLM 生态；引用其协议语义前须回源核验（仅 release 级核验）。
 
 ## 相关
 

@@ -4,6 +4,7 @@ description: "技能库五层对账：SOUL引用↔board声明↔symlink↔运�
 version: 1.1.0
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, audit, skills, multi-profile, reconciliation]
     related_skills: [cluster-rules-audit, rules-effectiveness-audit, skill-board-scoping]
 ---

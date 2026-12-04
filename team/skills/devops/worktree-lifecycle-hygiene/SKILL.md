@@ -5,6 +5,7 @@ version: 1.0.0
 platforms: [macos, linux]
 metadata:
   hermes:
+    unattended: confirm
     tags: [git, worktree, kanban-workspace, hygiene]
     related_skills: [kanban-crash-recovery, orchestrator-worker-failure-triage, kanban-workspace-durability]
 ---
@@ -63,10 +64,11 @@ mkdir -p <archive>/$tid
 - **任务状态双库对账**：中央根库 `~/.hermes/kanban.db` 与旧布局 `~/.hermes/kanban/boards/<slug>/kanban.db` 都要查——FPA 合流前的卡只在板库，中央库 NOT_FOUND ≠ 无卡。
 - **unmerged>0 且交付物不在 main**：先 `git ls-tree <branch> -- <交付目录>` 验内容，不在 main 就 `git branch archive/<tid>-<desc> wt/<tid>` 转档保内容，再回收 worktree。已验证 15 个 security/ 交付文件经此保住。
 - **清理完≠spawn 不再超时**：worktree add 耗时的另一根因是 HEAD 树体量（pack 10GiB 级时 checkout 本身>60s，与 worktree 表膨胀无关）。清理后必须实测 `time git worktree add` 对照 dispatcher 60s 超时，仍超就得治 HEAD 树（大文件出库）或调 dispatcher 超时，勿宣称清理根治。
-- **HEAD 树瘦身的标准动作**（2026-09-21 实战：8.46GiB→0.72GiB，worktree add 75.4s→5.5s）：①≥100MB 清单用 `git ls-tree -r -l HEAD | awk '$4>=104857600'`；②`.gitignore`（精确路径）与 `git rm --cached` **同一 commit** 落地——auto-backup 类脚本用 `git add -A`，隔 commit 就会回吸；③盘上实体不动（下游脚本有路径引用），历史 blob 保留（可回溯）；④收尾必做 `git check-ignore -v` 逐文件验证防回吸 + 二次 worktree add 实测。
+- **HEAD 树瘦身的标准动作**（2026-09-21 实战：8.46GiB→0.72GiB，worktree add 75.4s→5.5s；2026-11-18 二战：615MB→190MB，worktree add 4.8s→1.5s）：①≥100MB 清单用 `git ls-tree -r -l HEAD | awk '$4>=104857600'`；**注意 ls-tree 的 size 与 path 之间是 TAB，awk 默认按空白分列会把含空格的路径在 $5 处截断（中文文件名重灾区）——统计/生成清单一律 `awk -F'\t'`，否则 rm --cached 会报 pathspec not match 且清单静默缺文件**；②`.gitignore`（精确路径）与 `git rm --cached` **同一 commit** 落地——auto-backup 类脚本用 `git add -A`，隔 commit 就会回吸；③盘上实体不动（下游脚本有路径引用），历史 blob 保留（可回溯）；④收尾必做 `git check-ignore -v` 逐文件验证防回吸 + 二次 worktree add 实测。
 
 ## Pitfalls
 
+- **归档循环的 `$f` 是相对名，cp/cmp/rsync 必须锚 `$wt/$f`**：`git -C $wt ls-files --others` 输出的是相对路径名；任何在脚本 CWD 解析它的读写（launchd 跑时 CWD=/）都会让「先存档再删」保险网静默变零归档，或归到 CWD 同名冒充文件（2026-11-18 实证：批量回收脚本与手跑对账脚本同款 bug，后者丢了某张卡的过程探针；已修——cmp/cp 均改 `$wt/$f` 并从 `/` 干跑验证 saved=1）。新写对账脚本时把归档循环放在 `cd "$wt"` 之后，或全部用绝对路径。
 - **半成品 checkout 里禁用裸 `git add`**：worktree add 超时被打断后，目录可能留下「index 引用 2100+ 文件但盘上只 checkout 了部分」的半成品状态（status 显示大量未暂存 ` D` 删除）。此时任何裸 `git add` 都会触发全索引刷新，把全部缺失文件登记为 staged 删除——一次 commit 就能制造百万行假删除。只提交自己的文件用底层管道命令：`git update-index --add --cacheinfo 100644,$(git hash-object <file>),<path>`（不刷新其他条目），并在 commit 前用 `git diff --cached --numstat` 门禁校验（staged 文件数正确且删除列全为 0；注意用 `awk '$2 != 0'` 判删除列，`grep -cv '^4\t0'` 这类字面模式会误报）。万一已提交假删除：`git reset --soft HEAD~1` + `git reset -q`（mixed 清 index，缺失文件回到未暂存 ` D` 原状）+ update-index 重来；soft/mixed reset 不触碰工作区文件，历史遗留的 ` D` 原样保留。
 - **归档去重（防归档本身成磁盘大户）**：批量回收半成品 worktree 时，同一大产物常被每份 worktree 各拷一遍（如 7G 加密档案 × 24 份 = 147G）。入档前对每个未追踪文件先与主仓同名文件 `cmp`，**主仓已有且内容相同就跳过**，仅主仓没有或内容不同的才写档；档内跨 tid 再 `diff -rq` 去一次重。否则「先存档再删」的保险网反成新的空间黑洞。
 - **locked "initializing" 是超时残留**：正常锁有任务理由，这个锁是 worktree add 被杀时留下的；unlock+remove-force 是唯一出路，勿绕过。

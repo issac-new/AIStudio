@@ -4,6 +4,7 @@ description: "费曼式系统根因审视：重建检验找假懂层→5段解�
 version: 1.0.0
 metadata:
   hermes:
+    unattended: confirm
     tags: [devops, audit, root-cause, feynman, methodology]
     related_skills: [rules-effectiveness-audit, cluster-rules-audit, adversarial-review-lens]
 ---

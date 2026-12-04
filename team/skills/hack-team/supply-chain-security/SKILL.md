@@ -1,7 +1,7 @@
 ---
 name: supply-chain-security
 description: "供应链安全整合方案与能力路由。触发：SBOM 生成/分析、依赖漏洞扫描（osv-scanner/pip-audit/npm audit）、typosquatting/dependency confusion/恶意包检测、供应链攻击响应。汇总散在 cybersecurity-* 的 9 个供应链 skill 并定义缺口建设计划。"
-version: 1.1.0
+version: 1.1.1
 author: hack-team (supply-chain integration)
 tags: [supply-chain, sbom, sca, dependency-confusion, typosquatting, incident-response]
 ---
@@ -39,7 +39,7 @@ tags: [supply-chain, sbom, sca, dependency-confusion, typosquatting, incident-re
 
 1. **无统一供应链攻击响应 playbook** — IR 是通用型，缺 SolarWinds/3CX/投毒包专属的遏制-根除-通知流程。
 2. **工具链分散无编排** — Syft/Grype/cdxgen/osv-scanner/pip-audit 各自出现，无一站式 SCA 流水线。
-3. **生态覆盖不均** — npm/PyPI 强，Maven/Go/RubyGems/Docker Hub 弱。
+3. **生态覆盖不均** — npm/PyPI 强，Maven/Go/RubyGems/Docker Hub 弱。2026-10-29 Cursor 扩展市场缓存投毒事件（恶意 Anthropic.claude-code 2.1.312/2.1.313）暴露 **IDE 扩展分发层（VS Code/Open VSX 缓存）零覆盖**：攻击者不污染源 registry，直改厂商自有市场缓存（Open VSX 源全程干净），且恶意扩展载荷=SSH 后门+跨平台持久化（与 npm install-script 窃取类不同范式）。向量锚点+全量 IOC 已入 hack-team/knowledge-base `cursor-claude-code-cache-poisoning-backdoor.md`；检测侧用「扩展安装×authorized_keys 变更×出站 22/8099」三事件关联。
 4. **两个 typosquat skill 功能重叠** — 需 dedupe 路由（见 §2.3）。
 5. **GHA workflow 审计无确定性扫描器** — `detecting-supply-chain-attacks-in-ci-cd` 走 PyGithub/YAML 手工解析，无确定性规则库。2026-05 Trail of Bits 实证 zizmor 此前对 YAML anchor 有 4 类解析缺陷（序列内别名扁平化 #1557、anchor 前缀泄漏 #1562、重复 anchor panic #1575、别名 run 值 template-injection 崩溃 #1732），均已随 v1.23.0+ 修复；本机 v1.30.1 实测：四类 anchor fixture + `if: 0`/`timeout-minutes: 0.5`/`secrets: inherit` 反序列化边界全部正常解析，且检出注入/未 pin/危险 trigger。→ 已补：见 §2.2 路由表与 §3.3 zizmor 行（2026-09-18）。
 

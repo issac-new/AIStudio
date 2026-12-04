@@ -1,9 +1,10 @@
 ---
 name: kanban-task-pickup-diagnosis
-description: "kanban 卡建成功但从未被 dispatcher 拾取时用：根库陷阱 + triage 父卡连锁死锁诊断与迁移重建。"
-version: 1.0.1
+description: "kanban 卡建成功但从未被 dispatcher 拾取时用：根库陷阱 + triage 父卡连锁死锁 + 外部 assignee 不可 spawn 诊断与迁移重建。"
+version: 1.1.0
 metadata:
   hermes:
+    unattended: ok
     tags: [kanban, dispatcher, troubleshooting, root-db-trap]
     related_skills: [kanban-triage-stall-recovery, kanban-orchestrator]
 ---
@@ -115,6 +116,33 @@ hermes kanban --board <board> watch --interval 0.5 &
 - **default 板的 DB = 根级 `~/.hermes/kanban.db`（不是 0 字节的 `kanban/kanban.db` 占位），且是活跃板**（gap 自动化卡落此）。「卡在其他板 + 调用不带 board」→ 落到真实存在但无此卡的根库 → unknown id。诊断先跑 `sqlite3 ~/.hermes/kanban.db "SELECT ..."` 确认卡是否在根库。
 - 追责写入者：`.bak.<epoch>` 孪生的毫秒时间戳 ↔ zcode `~/.zcode/cli/db/db.sqlite` 的 `tool_usage` 表 `started_at`（毫秒）对齐，可精确定位写入会话与其 todo/记忆文件（写者自述恢复配方）。
 - worker spawn 秒死 `No module named 'hermes_cli'`：tools python 的 `hermes-live-root.pth` 丢失所致，修复=`printf 'hermes-src-root\n/Users/YOURNAME/.hermes/hermes-agent\n' > <tools-python>/lib/python3.*/site-packages/hermes-live-root.pth`，再跑 `python-drift-watchdog.sh` 应 rc=0。修复后重置失败计数（认证连接 UPDATE status='ready', consecutive_failures=0）即可重派。
+
+## 外部 assignee 不可 spawn 分诊（skipped_nonspawnable，2026-11-12 实证）
+
+前三类（位置/状态/watcher）全排除仍零拾取时查第四维：**assignee 是否在该板的 spawn 集内**。板 dispatcher 只 spawn 本板网关 profile 集——k12edu 板只认 k12-* + k12edu-orchestrator，外部 profile（worker-researcher 等）落 `skipped_nonspawnable` 桶（kanban_db_dispatch.py:1803 "Foreign assignees land in the skipped_nonspawnable bucket"），卡永远 ready 干等。
+
+```bash
+# 判别一：事件流直接给了答案
+sqlite3 ~/.hermes/kanban/boards/<board>/kanban.db \
+  "SELECT kind, substr(detail,1,120) FROM task_events WHERE task_id='<tid>' ORDER BY created_at DESC LIMIT 3"
+# 出现 skipped_nonspawnable = 命中本类
+
+# 判别二：该板近 30 天真实 spawn 过的 assignee 集（spawn 证据，非历史台账）
+sqlite3 ~/.hermes/kanban/boards/<board>/kanban.db \
+  "SELECT DISTINCT t.assignee FROM tasks t JOIN task_events e ON t.id=e.task_id \
+   WHERE e.kind IN ('spawned','claimed') AND e.created_at > strftime('%s','now')-30*86400"
+
+# 修复：改派到集合内 profile（改派即生效，下一 tick 拾取）
+hermes kanban --board <board> assign <tid> <集合内profile>
+```
+
+**反直觉点**：`tasks` 表的历史 assignee 统计会说谎——k12edu 板 tasks 表有 worker-researcher 13 张 done 卡（网关迁移前旧时代跑的），据此判「可 spawn」就踩坑。spawnability 的**执法源是板目录 board.json 的 `profile_scope` 围栏**；spawned/claimed 事件流只是历史证据且会滞后——板先建、席位 profile 后建时，新 profile 不在围栏里，卡永远 ready 干等，而 30 天事件集里也没有它，判别二会把它误判成「外部过路 profile」。**同批多卡零拾取时逐卡看事件流定性**：`needs_decision` 刷屏 = 决策门（走 kanban-decision-gate-dispatch），`skipped_nonspawnable` = 围栏（本节）——两病可同批并存，修法不同。
+
+**修复二选一**：
+- 该 profile 本就该在这块板长期干活（板级角色后补）→ 把 profile 加进 board.json `profile_scope` 数组。围栏每 tick 重读、无缓存，改完下一个 tick 即生效，无需重启网关。
+- profile 是一次性借调 → 改派到围栏内 profile（判别二集合内取），本板 profile 领卡后自行委托。
+
+**预防**：跨板建卡用外部 profile 前，先跑判别二看集合；跨板协作的正解是子卡 body 引用父卡 ID + context_from 注入（不写 parents、不用外部 assignee），不是把 swarm profile 派进领域板。若目标 profile 确需参与，让该板网关 profile 自己领卡再委托。
 
 ## 关联
 - 完整时间线与 runbook：`_shared/failures/2026-09-04-kanban-udf-stale-process-incident.md`

@@ -235,6 +235,17 @@ grep -oE '# [0-9]+\.' SOUL.md | sort | uniq -c | awk '$1>1'
 # Empty output = good. Any line = duplicate step number.
 ```
 
+## 托管块幂等替换与漂移检测（managed-block 模式）
+
+对「agent 定期重写的配置块」（SOUL 引用块、config.toml 插件段、任何机器写人读的段）用三件套，禁裸 patch 全文覆盖：
+
+1. **键控标记对**：块首尾 `# BEGIN NACOS <key>` / `# END NACOS <key>`（key=块身份）。重写只认标记对之间内容，标记外一律不动。
+2. **漂移检测**：改写前比对块内现内容与上次写入内容。不一致=用户手改过→停手报 conflict（"configuration was edited; preserve changes"）呈用户裁决，禁静默吞手改；标记对被删、同 key 重复、key 被他块占用，各报独立 conflict。
+3. **原子写**：写同目录临时文件→`os.replace()` 改名落盘；仅当原块完整时才准备替换，中途崩溃不留半截配置。
+
+适用判据：块由机器周期性重写、人可能手改。一次性插入（本 skill 主体场景）无需漂移检测。
+参考实现：`~/.hermes/shared/research/20261202-nacos-agent-plugin/nacos-plugin/agent-plugins/codex/src/nacos_registry/hosts/codex.py` L114-140。
+
 ## Pitfalls
 
 ### 夜间报告 ≠ 实时状态：先复跑探针再动手（2026-10-07 实例）

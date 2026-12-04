@@ -1,7 +1,7 @@
 ---
 name: rule-system-verification
 description: "规则系统验收方法论：双态 fixture（violating/compliant）+golden-vector 基线+环境 SKIP 如实登记。用于测试 skill/门禁/hook 等规则系统的行为等价。"
-version: 1.0.0
+version: 1.2.0
 metadata:
   hermes:
     tags: [devops, verification, fixture, golden-vector, testing-methodology, swarm-yuan-fusion]
@@ -70,6 +70,75 @@ SKIP <case> | reason: <环境缺什么> | detected_at: <时间>
 新旧实现并行跑同一 fixture 集，输出字节级对比：
 - 完全一致 → 重构安全
 - 差异逐个裁决：预期变化（更新 golden + 说明）/ 意外回归（修）
+
+### 6. 四态门验收纪律（双态→四态扩展，2026-11-14 增 v1.1.0）
+
+> 来源：addyosmani/agent-skills（四态门验收纪律）。上游锚：skills/constraint-driven-development/SKILL.md:189-191,310 + PR #694（commits ba3d99e/afcafdf）。
+
+板斧 1「双态 fixture」的完整形态是**四态**。称某条规则 enforced 前，用真实 CI 命令把四种状态各跑一遍：
+
+| # | 状态 | 期望 | 双态测不出的盲区 |
+|---|------|------|------|
+| ① | 已知违例 | 必须 exit≠0（挂） | 拒绝力（双态原有） |
+| ② | 干净对照 | 必须 exit=0（过） | 放行力（双态原有） |
+| ③ | 扫描器错误 | 必须 exit≠0（挂） | 证据不可用 ≠ 通过：工具崩溃/报告损坏时静默放行，是门禁最危险的失效模式 |
+| ④ | 阈值下发现 | 必须 exit=0（过） | 阈值校准无误导杀：仅含低于阈值严重度发现的合法报告必须放行 |
+
+- ③ 探针形态：喂截断 JSON、空扫描路径、工具 stderr 报错但 exit 0 的输出。
+- ④ 探针形态：喂仅含低严重度（低于阻断阈值）发现的合法报告。
+- 证据可用性判定（exit 0/1/2 三态契约）的参考实现：`security-tool-acceptance-testing` references/quality-gate-template.py；探针构造速查：`fail-closed-gate-acceptance`。
+
+### 7. 周测回放基准（card week bench）——2026-11-17 增 v1.2.0
+
+> 来源: ForeactLabs/OpenExecutive（原 SenteLabsAI）。上游锚: `tests/integration/test_card_week.py:1-60`（模块 docstring 即机制定义，#876@02fee325）+ `tests/fixtures/card_week.json`（503 行 9 事件，#878@bf9ed75f 补文案按钮断言）；HEAD=223fd38d（2026-11-17）。
+
+双态/四态 fixture 验的是**单条规则**的拒绝力/放行力；周测回放验的是**整套系统过全管线**的行为。形态四步：
+
+1. **录制**：把一个真实运行周期（上游为「模拟一周」）里发生的**精确工具调用+元数据**（谁问的/哪个面/哪个审批级别/哪些规则与训练）录成 JSON 数据文件。
+2. **顶替**：脚本模型顶替真模型，照单重放录制好的调用——无模型、可复跑、零 token。
+3. **过真管线**：调用过**真实** agent loop 与**真实**网关；网关背后接 stub server，记录每个本应发出的调用并应答成功（Approve 点按也经同一网关执行被扣留的调用）。
+4. **断言四件事**：
+   - 门该放/该拦：哪些步骤直接 ran、哪些挂卡等待；
+   - 卡给对人：每张卡的归属（approver/routed_to）正确；
+   - 不重复出卡：同一读者同话题只有一张开放卡（supersede/去重生效）；
+   - 开放卡的文案与按钮：按服务端视图（panel/需要什么/按钮清单）逐项断言，不只查状态。
+
+加事件 = 把一次录制回合的工具调用复制进文件（只用虚构人名/地址），并写明预期。既有事件不动，增量扩基准即回归对照。
+
+最小事件 JSON 格式定义（与上游 card_week.json 同构）：
+
+```json
+{
+  "about": "基准覆盖的周期说明",
+  "company": {
+    "exec_email": "exec@lakeview.example",
+    "people": [
+      {"key": "sam", "name": "Sam Lee", "email": "sam@lakeview.example", "owner": true, "kind": "team"},
+      {"key": "leo", "name": "Leo Park", "email": "leo@brightwire.example", "kind": "contact"}
+    ]
+  },
+  "events": [
+    {
+      "id": "a02-owner-asks-mail-to-a-contact",
+      "about": "一句话: 谁在什么级别下问了什么，预期结果",
+      "settings": {"level": "balanced", "rules": [], "training": false},
+      "steps": [
+        {
+          "turn": {"who": "sam", "surface": "web",
+                   "ask": "Tell Leo Park our holiday dock hours…",
+                   "calls": [{"tool": "google_workspace__send_gmail_message", "mcp": true,
+                              "input": {"to": "leo@brightwire.example", "subject": "…", "body": "…"}}]},
+          "expect": {"steps": ["ran"], "sent": 1, "views": []}
+        }
+      ]
+    }
+  ]
+}
+```
+
+字段语义：`settings.level`（careful/balanced/hands_off）由回放器据此设裁决模式；`turn.calls` = 该回合真模型当时发起的精确调用序列；`expect.steps` = 期望执行路径；`expect.sent` = 期望 stub server 收到的外发数；`expect.views` = 期望开放卡视图（文案+按钮）。
+
+适用面与本侧落点：kanban 网关/审批门/出站路由这类多组件系统，单规则 fixture 测不出「卡给错人、重复出卡、文案按钮漂移」这类跨组件行为。最小落地可先只建 JSON 事件文件+驱动器骨架，把录制→重放→断言跑通，再逐事件充实。
 
 ## 与其他 skill 的联动
 

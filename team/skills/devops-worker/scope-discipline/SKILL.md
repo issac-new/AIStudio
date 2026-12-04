@@ -9,7 +9,7 @@ description: >-
   research-then-propose sequence: dispatch research subagent → wait for
   results → present findings → THEN propose, never proposing before
   research returns.
-version: 1.0.0
+version: 1.1.0
 platforms: [macos, linux]
 metadata:
   hermes:
@@ -104,6 +104,15 @@ If unsure whether the user wants research-only or research+proposal:
 - Present research findings
 - Ask "需要我基于这些发现进一步制定方案吗？"
 - Do NOT assume they want the proposal
+
+### Rule 5: Mid-work new ideas go to the Deferred parking lot (2026-11-17 增，源 addyosmani/agent-skills 0.6.16 #383, MIT)
+
+执行中冒出的新想法（新需求/新边界/「顺便把 X 也做了」）：
+- **捕获但不扩当前循环**——写进显式停车场（`Out of Scope (Deferred)` 清单，一行一条：什么+为何推迟），当前任务按原边界继续干完。
+- **重划发生在版本间，不发生在版本内**——不在本任务中途重划范围；停车场条目留待下一轮任务/下一版本显式裁决（收编=开新卡或改 spec，禁顺手捎带）。
+- V1 定界铁律：不在本任务 requirements 里的一律 out——哪怕写在同文件 Deferred 节里也 out。
+
+上游锚：skills/spec-driven-development/SKILL.md:146-148（0.6.16 tag，39b723c）。
 
 ## SOUL.md Integration
 

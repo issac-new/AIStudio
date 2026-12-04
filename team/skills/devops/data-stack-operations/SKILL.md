@@ -1,7 +1,7 @@
 ---
 name: data-stack-operations
 description: "Use for data 栈(Flink/Paimon/Fluss/MinIO)运维与排障。"
-version: 1.2.0
+version: 1.3.0
 metadata:
   hermes:
     tags: [data, docker, flink, paimon, fluss, minio, ops]
@@ -10,7 +10,7 @@ metadata:
 
 # data-stack-operations — 实时数仓 Docker 栈运维
 
-> 栈上线 2026-09-04（data 团队配套运行栈）。部署根 `/Volumes/nvme2230/lab/data-stack/`，
+> 栈上线 2026-09-04（data 团队配套运行栈）。部署根 `/Volumes/YOURVOLUME/lab/data-stack/`，
 > 10 常驻服务 + 一次性 minio-init。配套文档：`~/.hermes/profiles/data-infra/references/version-lock.md`
 >（单一事实源）、设计文档 `research/hermes-complete-design-doc.md` §4.2.10。
 
@@ -38,7 +38,7 @@ RustFS 1.0.0（S3 对象存储，原 MinIO RELEASE.2025-09-07 已替换）。
 **CDC 3.6.0 → 3.7.0（2026-10-14 切换完成，SQL-only 形态）**：沙盒全量回归零失败（三表 checksum 一致）后用户裁决落地主栈；
 pipeline sink 路径因 connector 内嵌 Paimon SDK 2.0.0 与栈内 2.1.0 双份类冲突（ClassCastException 实证）维持 WAIT，
 物理隔离=pipeline connector jar 禁装主栈，解除条件在判定文。
-判定全文：`/Volumes/nvme2230/lab/data-stack/references/upgrade-eval/VERDICT-cdc37-202610.md`。
+判定全文：`/Volumes/YOURVOLUME/lab/data-stack/references/upgrade-eval/VERDICT-cdc37-202610.md`。
 回滚锚：`jars/flink-sql-connector-mysql-cdc-3.6.0-1.20.jar.bak-*` + restart jobmanager/taskmanager
 
 ## 存储层：S3 对象存储（现 RustFS 1.0.0，容器 rustfs-sb；三桶不变）
@@ -50,7 +50,7 @@ pipeline sink 路径因 connector 内嵌 Paimon SDK 2.0.0 与栈内 2.1.0 双份
 | flink-checkpoints | Flink（flink-s3-fs-hadoop） | checkpoint/savepoint |
 
 - **现状：存储层已切换 RustFS 1.0.0**（容器 rustfs-sb；PoC GO 后落地。S3 协议一致、静态 AK/SK 直连、STS 门槛消除；
-  RustFS 侧必须 named volume，macOS bind-mount 会 FATAL）。PoC 报告：/Volumes/nvme2230/lab/data-stack/references/rustfs-poc-report.md
+  RustFS 侧必须 named volume，macOS bind-mount 会 FATAL）。PoC 报告：/Volumes/YOURVOLUME/lab/data-stack/references/rustfs-poc-report.md
 - 对象存储根凭证在 `.env`，**不是**默认值——SQL 里硬编码默认凭证会报 `S3Exception: Forbidden 403`。
   验证凭证（命令为 MinIO 时代形态，RustFS 换容器名与变量名同构执行）：
   `docker exec minio sh -c 'mc alias set t http://minio:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" && mc ls t/<bucket>'`
@@ -74,10 +74,42 @@ pipeline sink 路径因 connector 内嵌 Paimon SDK 2.0.0 与栈内 2.1.0 双份
    MySQL bind-mount 须显式 `--lower-case-table-names=2`
 8. **entrypoint 的 cp 是覆盖式、不清多余文件——升级换 jar 必须同步从 `jars/` 移除旧版**：
    只添新版不删旧版，lib/ 里新旧并存，类路径按文件名排序旧版抢先加载，升级静默失效。
-   每次 jar 升级后 `ls jars/ | grep <组件>` 必须只剩一个版本（旧版只留 .bak 回滚锚）
+   **2026-11-09 根治**：wrapper 已改「lib-extra 唯一事实源」自愈——启动时删 lib 内
+   lib-extra 没有的白名单前缀生态 jar；lib-extra 同制品多版本会打 WARNING。
+     **查活目录不是查镜像副本**：活栈目录以容器 compose label 的指向为准（本机可能另有同步副本）；
+     两处 jars/ 都要查，避免旧版 jar 残留在非活目录里。
+   **实际加载版本一手证据**：`docker exec flink-jobmanager sh -c "tr '\0' '\n' < /proc/1/cmdline" | grep paimon`
+   看运行中 JVM classpath 实序（首个命中即加载）；`ls lib` 只证存在不证加载。
+   升级验收必须加查 lib 唯一版本 + cmdline 实序；灰度门 env_warnings 已内置 lib 多版本检测
 9. **connector fat jar 可能内嵌栈内已有库的第二份副本——部署前先 `unzip -l <jar> | grep -i <库名>` 查内嵌清单**：
    与 lib/ 现存版本双份共存，运行时 ClassCastException（实例：CDC pipeline connector 内嵌 Paimon SDK 2.0.0 vs 栈内 2.1.0）。
    物理隔离=不部署该 jar；上游对齐栈内版本前不引入
+10. **Paimon 表引用必须三段名 paimon.db.table（或先 USE db）——2026-11-09 灰度门实测**：
+    两段名 db.table 按 catalog.schema 解析直接 Object not found；反引号把 db.table 整体包裹会被当成
+    单个标识符同样报错——纯标识符不包裹，或每段独立包裹 `db`.`table`
+11. **lib 清理类逻辑的白名单前缀必须对 dist lib 全集做零误伤测试——2026-11-09 实证**：
+    `flink:1.20.5` 发行版 lib 自带 `flink-connector-files-1.20.5.jar`，宽前缀 `flink-connector-*` 会把它当
+    生态 jar 误删 → PK 表写路径 `NoClassDefFoundError: BulkFormat$RecordIterator`（灰度门 canary 拦出）。
+    白名单用精确前缀（如 `flink-connector-starrocks-*`）；改前拿
+    `docker run --rm --entrypoint sh flink:$VER -c 'ls /opt/flink/lib'` 全集做假目录离线测试
+12. **docker logs（local 驱动）会静默丢容器 stdout——排障以容器内日志为准**：2026-11-09 实测
+    JM/TM 的 docker logs 自 11-07 起不再收纳新输出（重启横幅/wrapper echo 全缺席），
+    但容器内 `/opt/flink/log/*.log` 正常——查启动与运行证据用容器内日志，勿信 docker logs 为最新
+13. **Fluss 磁盘写锁双阈值+迟滞（2026-11-15 实证）**：真实键名 `server.data-disk.write-limit-ratio`
+    （默认 0.85）/`server.data-disk.write-recover-ratio`（默认 0.80，**解锁线**；出自 fluss-server-1.0.0.jar
+    ConfigOptions 实证，非想当然的 disk.*.lock.threshold）；tablet 数据盘 bind-mount 宿主 Data 卷→被宿主
+    整机水位绑架（宿主整机水位可长期高于写锁线，而 Fluss 自身占用很小）。**写锁的连带症状=读挂**：锁定期 tablet 心跳
+    持续上报副本 failed→coordinator 选主成功即转 offline、60s 循环、bucketEpoch 暴涨→LeaderNotAvailable
+    （而 SHOW/DDL 等 coordinator 元数据操作正常，易误判栈健康）。本栈已校准 0.95/0.93（version-lock
+    Fluss 行留档）。FLUSS_PROPERTIES 环境变量变更必须 **recreate** 容器——restart 不重读 env，且
+    server.yaml 每次重启追加一次属性（重启≠重建）
+14. **悬空远端引用=单表永久 LeaderNotAvailable（同上条实测）**：become-leader 时 RemoteLogManager 要读
+    ZK `/fluss/tabletservers/tables/<id>/buckets/<n>/remote_logs` 指向的 manifest，对象 404→
+    `Error make replica … to leader` 循环，仅该表死、他表健康；健康表对照=无 remote_logs 节点。
+    排查顺序：tablet 日志 'Error make replica' 异常栈→ZK remote_logs→桶内对象（boto3 path-style 直连
+    localhost:9000）。历史根因=09-30 MinIO→RustFS 迁移未带走 log/ 前缀对象（三桶 E2E 复验拦不出
+    前缀级丢失——**迁移验收必须加对象数 parity 对账**）；minio 冷归档对象是 xl.meta 内联格式（MinIO XL），
+    非裸字节，救数据需专用解码
 
 ## 镜像拉取通道
 

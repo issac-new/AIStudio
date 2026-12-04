@@ -146,6 +146,31 @@ hermes profile list   # verify new profile appears
 3. **清理部署环境**：`hermes profile delete` + profiles.yaml 移除 + regenerate 之后，核查残留（skills symlinks、cron jobs、launchd plist、Hindsight bank、hindsight cron），发现即清
 4. **凭证与权限回收**：该 profile 独占的 API key、vault 条目、审批面授权在停用时同步撤销
 
+### 🔴 profiles.yaml 锚点陷阱
+
+profiles.yaml 是 PyYAML dump 产物，同域 profile 常共享锚点：某块（如 `data-orchestrator`）
+定义 `&id001..&id005`，兄弟块（data-arch/flink/infra）用 `*idNNN` 别名引用。**直接删定义块
+= 兄弟块别名悬空 = YAML 解析炸**。正确顺序：①行游走收集被删块的锚点体（body = 缩进>键行
+或同缩进 `- ` 列表行，勿用单行正则）②全文件把 `key: *idNNN` 展开为具体值（逐字保留原缩进）
+③再删块④safe_load + 兄弟块字段逐项断言（api_server/plugins/skills_pinned 等）。
+注意锚点同名冲突：不同域块可能各自定义 id001-005 但值不同，展开必须按区域不可按名字全局替换。
+
+### 删除 API 的两条路径
+
+- CLI：`echo "<name>" | hermes profile delete <name>`（交互确认）
+- Python：`hermes_cli/profiles.py:1790 delete_profile(name, yes=True)` —— tombstone 感知、
+  multiplex 安全（先 tombstone 再 `_notify_multiplexer`，宿主网关存活，`_stop_gateway_process`
+  带跨 profile 拒杀保护只会杀本 profile 自己的 gateway.pid）。批量退役优先此路径。
+- `profiles_to_serve(multiplex=True)` 是**纯目录扫描**（`hermes_cli/profiles.py:1091`）：
+  目录删除/tombstone 后网关服务集自动收缩，无需为下线而重启网关。
+
+### 退役前必查的活资产（比路由表更容易漏）
+
+域 orchestrator 的 `references/` 常是下游 worker SOUL 重度引用的活知识库。
+删除前：grep 下游 SOUL 引用形态 → 知识库迁居到 profile 无关的幸存位置（如
+`~/.hermes/shared/domain-knowledge/<域>/`，gitignore 防大文本入 git）→ sed 重定向全部下游
+SOUL 路径 → 再删 profile。冷归档（tar+SHA256 复验）先行，探针卡验证新路径可读后收工。
+
 ```bash
 # Interactive prompt requires confirmation — pipe the profile name:
 echo "<profile-name>" | hermes profile delete <profile-name>

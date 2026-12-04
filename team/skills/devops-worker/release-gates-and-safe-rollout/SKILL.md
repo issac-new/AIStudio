@@ -1,7 +1,7 @@
 ---
 name: release-gates-and-safe-rollout
 description: "Release decision gates and safe-rollout defaults for the deployer: error-budget gates, canary metric traps (period mismatches, aggregate masking), and fail-closed defaults on irreversible actions. Use when judging whether to deploy, when designing a canary/rollback plan, or when a release metric looks healthy but the change is risky."
-version: 1.0.0
+version: 1.1.0
 author: Hermes Agent (Google SRE Workbook / DORA distilled)
 platforms: [linux, macos]
 metadata:
@@ -62,3 +62,10 @@ Every deploy plan names its rollback: how to revert, how fast, and what
 metric triggers it. If rollback is "figure it out later", the deploy isn't
 ready. AI is an amplifier (DORA): it speeds up both good and bad delivery —
 the gate is what keeps speed from becoming instability.
+
+回滚演练门（2026-11-23 吸收，addyosmani #799@f7647ae0，merge 9a69de58）：
+回滚/恢复路径须在需要之前用真实凭据演练一次；**未演练过的回滚计划按
+不存在处理**。上游实证：回滚工作流随多个版本发布，首次真实使用才发现
+runner 无凭据（"No existing credentials found"）——恢复路径从未被真实
+执行过，等于没有。点名回滚方式不够；凭据、环境、触发条件要在演练里
+真跑通才算数。

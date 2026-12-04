@@ -15,13 +15,20 @@ docker run --rm --privileged --pid=host alpine nsenter -t 1 -m -u -n -i sh -c \
 ```
 
 - **模式 A｜真实挂载但陈旧**：`/host_mnt/Volumes/<卷>` 存在且曾是真实挂载，仅内容失效（宿主卷重挂载后 virtiofs 共享缓存未刷新）→ 彻底重启 Docker Desktop **应用**：`osascript -e 'quit app "Docker"'` → `pkill -f "Docker Desktop"` → 确认进程退净 → `open -a Docker` → 轮询 `docker info` 就绪。
-- **模式 B｜占位符符号链接**：看到 `<卷> -> ../host-mount-point-outside-of-authorized-share` → 文件共享**授权层**拒绝了这块卷（macOS 对外置/可移除卷有独立于文件共享列表的 TCC 授权，卷重挂载后授权失效）。**实测无效的路，不要再烧**：重启 daemon/整个应用无效；VM 重建（`docker desktop stop` / `start`）无效；向 `settings-store.json` 的 `FilesharingDirectories` 显式加卷无效（需先退出 Docker 才能改，改了也不通）——宿主后端在授权层直接拒绝导出，与共享配置无关。**「可移动的卷」TCC 授权即使已开启也可能仍失败**（2026-09-18 实测：用户确认 A 项已开、多轮重启后外置 bind 仍 exit=125）——不要在 TCC 开关上反复纠结，授权层从外置卷导出这条路在本环境已确认走不通，直接转「数据迁内置盘」。
+- **模式 B｜占位符符号链接**：看到 `<卷> -> ../host-mount-point-outside-of-authorized-share` → 共享授权层拒绝了这块卷（macOS 对外置/可移除卷有独立于文件共享列表的授权，卷重挂载后可能失效）。**先走下节修复阶梯**；该层行为随 Docker 版本/卷类型漂移（本机一次 config 注册失败、一次同法成功），当次实测定论，不引用历史结论。
 
-## 模式 B 的出路（用户 GUI 可试，但别指望）
+## 模式 B 修复阶梯（按序逐档实测）
 
-1. 系统设置 → 隐私与安全性 → 文件与文件夹 → Docker Desktop → 开「可移除的卷」（已开则关掉重开）→ 重启 Docker。**实测已开后仍可能无效**，若一轮 GUI 重开后绑定仍失败，别再烧轮次，转下节迁移。
-2. Troubleshoot → Reset to factory defaults（可保留镜像）→ 重建共享层。注意会重置 VM 与镜像外的配置，需重新拉起全部容器。
-3. 迁移内置盘（见下节，最可靠、本机验证过）。
+1. **共享注册（已验证可行）**：退出 Docker Desktop（进程退净）→ `settings-store.json` 的 `filesharingDirectories` 加外置卷根 → 启动 → 对照测试 `docker run --rm -v /Volumes/<卷>/_t:/t alpine ls /t`。通过则全部容器 1-3 分钟自恢复；动前先记容器基线。此档曾一次失败一次成功——失败疑因未退出就改、启动时被覆盖回旧值，**退出顺序是成败关键变量**。
+2. 系统设置 → 隐私与安全性 → 文件与文件夹 → Docker Desktop → 开「可移除的卷」（已开则关掉重开）→ 重启 Docker。一轮 GUI 重开后仍失败就停手，勿烧轮次。
+3. Troubleshoot → Reset to factory defaults（可保留镜像）→ 重建共享层。会重置 VM 与镜像外的配置，需重新拉起全部容器。
+4. 迁移内置盘（见下节，最可靠、本机验证过）。
+
+### 外置盘 bind 部署三坑（共享通过后仍会踩）
+
+- **跨盘 symlink 不通**：家目录 symlink（如 `~/lab -> /Volumes/x`）不能让挂载落外置盘——共享层不跟随跨卷 symlink，daemon 直接报 mkdir 冲突；要注册真实外置路径。
+- **先例先验挂载源**：引既有栈当「外置盘先例」前先看 Mounts（`docker inspect`）或读 compose——同名目录可能是真实内置目录（非 symlink），外置那份可能只是休眠镜像副本。
+- **落位验证**：up 后 `du -sh volumes/*` 增长且内置盘 Docker.raw 不涨，才算数据真落外置盘。
 
 ## 数据迁内置盘（模式 B 的可靠出路）
 

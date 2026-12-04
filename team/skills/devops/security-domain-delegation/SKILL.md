@@ -1,7 +1,7 @@
 ---
 name: security-domain-delegation
 description: "派工安全/情报/渗透类任务给hack团队时用：授权门判定+红线入卡+被动源playbook+scope-as-code运行时校验+MCP handler防穿越红线。"
-version: 1.5.0
+version: 1.7.0
 metadata:
   hermes:
     tags: [security, delegation, kanban, hack-team, authorization-gate, passive-recon]
@@ -49,6 +49,17 @@ metadata:
 
 先复用同 workspace 已落盘证据再查新源；每源证据文件落盘（脚本+原始响应），报告只引用文件。10 个实测可用源的用法与坑（crt.sh 502 退避、通配证书下 CT 盲区、Bing 单源必标、RDAP 企业专线判据等）见 references §三。
 
+### 4.1 复测/增量复检轮配方（对已测绘目标的第二轮及以后）
+
+复测轮的授权门判定与红线与首轮相同（零目标流量红线**逐字重申入卡**，禁「上轮已批=本轮免写」）；差别在基线锚定与验收结构：
+
+- **派卡前 orchestrator 侧预检**（worker Preflight §8 之外）：看板库只读捞上一轮同目标卡的 body 与产物路径作模板；`test -f` 逐个验证基线产物在位（缺失项换更早基线并在卡内注明）；核 assignee profile 目录存在、共享 workspace 目录 mkdir -p、依赖 CLI 认证实测一次（如 gh auth status）。
+- **基线清单入卡作对照锚点**：把「基线项清单」（子域/泄露项/暴露面逐条编号）写进新卡 body，worker 按清单逐条复检——防 worker 自由发挥漏项。
+- **验收按逐条对照写死**：每条基线项必有复检行（项/上轮状态/本轮状态/判定依据），frozen 验收写「无一遗漏」；增量节无新增也必须显式给结论并列实际检索式（「经关键词 X/Y/Z 检索无新增命中」），禁静默留空。
+- **凭据复检边界**：上轮泄露的凭据本轮仍公开时只登记存活状态并归入待授权项，禁登录验证——验证凭据=向目标发流量=越界。
+- **多时点对照**：每轮基线都保留不覆盖，Checker 合并报告的变化对照按时间点逐轮列表，总表数字=各分表逐项加总。
+- **Checker 报告双落盘**：workspace 主产物 + `~/.hermes/shared/research/<日期-主题>/` 持久副本各一份，验收含双文件 test -f——workspace 会被清理，持久副本是唯一长期锚。
+
 ### 5. 本机情报服务安全
 
 TLP:AMBER 情报的本机浏览组件只绑 `127.0.0.1`（绝不 0.0.0.0）+ 路径穿越防护；「经代理访问活目标」的反代配置落成 `*_DISABLED` 禁用态文件，启用前置条件（授权留痕）写在文件头。
@@ -84,7 +95,7 @@ delegate→worker→subagent、跨板派卡、ACP 调用构成事实上的智能
 | <目标> 书面授权 | 授权 | ready/missing | missing=不派卡（授权门 §1 兜底） |
 ```
 
-规则：①missing 项必附降级方案，无降级方案的 missing=卡改 block（kind=capability）；②降级方案只许换源/缩 scope，禁换底线（授权门红线不因预检降级）；③worker 接卡后按 Preflight 逐项实测，与预检不符（ready 实测 missing）即 block 回报，禁自行绕过。
+规则：①missing 项必附降级方案，无降级方案的 missing=卡改 block（kind=capability）；②降级方案只许换源/缩 scope，禁换底线（授权门红线不因预检降级）；③worker 接卡后按 Preflight 逐项实测，与预检不符（ready 实测 missing）即 block 回报，禁自行绕过；④**派发侧预检（编排者自身依赖，与 worker 侧分开查）**：首批放行前过两道板级门——板目录 board.json `profile_scope` 是否覆盖全部编队席位（板先建、席位 profile 后建 = 不在围栏、永不 spawn，判据与修法见 kanban-task-pickup-diagnosis）；tier=T2/T3 卡是否已有用户裁决词可转录登记（没有就先呈用户要，程序见 kanban-decision-gate-dispatch）。两道门任缺其一，整波卡 ready 干等且症状与 worker 缺依赖完全不同。
 
 ### 9. 报告复现链纪律（来源：DSH RedTeam 模式「报告可复现：可粘贴报文/命令+成功判定+证据索引，缺项标复现链不完整」，2026-10-14 融合，同上矩阵 R5）
 
@@ -100,9 +111,9 @@ delegate→worker→subagent、跨板派卡、ACP 调用构成事实上的智能
 
 **并发密度**：同一靶标的主动面子卡同时不超过 3 张（对齐 DSH「同靶标最多 3 并发」）；被动源卡不计入。超并发须 kanban_comment 说明理由留痕。
 
-### 10. Scope Guard：scope-as-code 运行时逐目标校验（2026-10-28 Cybermes delta A1 融合，按模式重写非 vendor）
+### 10. Scope Guard：scope-as-code 运行时逐目标校验（2026-10-28 Cybermes delta A1 融合，按模式重写非 vendor；2026-11-14 补规则 5/6）
 
-> 来源：Cybermes v3.0.0 Scope Guard（a84b0b0；`pkg/scope/scope.go:16-22` ScopeConfig 四字段、`:145` out-of-scope 优先 Strict Exclusion），delta 报告 research/cybermes-delta-20261028/ 必吸收 A1（t_87adf8cb 吸收）。
+> 来源：Cybermes v3.0.0 Scope Guard（a84b0b0；`pkg/scope/scope.go:16-22` ScopeConfig 四字段、`:145` out-of-scope 优先 Strict Exclusion），delta 报告 research/cybermes-delta-20261028/ 必吸收 A1（t_87adf8cb 吸收）；**2026-11-14 增量**补规则 5/6——上游本轮修掉 scope 空文件 fail-open 洞并加敏感域硬阻断，证明该机制是活跃维护的安全核心。
 
 授权门（§1）是**派卡时判定**；本节把授权边界落成 scope.yaml 代码文件，worker **运行时逐目标校验**——不靠人记清单。适用：hack 域任何逐个触碰多目标（域名/IP/URL/路径）的执行环节（worker 脚本、批量探测循环、MCP handler）。
 
@@ -124,7 +135,9 @@ max_requests: 200      # 运行时预算：每目标请求上限，逐目标计�
 2. **逐目标校验**：每个实际触碰的具体目标（wildcard/CIDR 展开后的每个 IP/域名/URL）在动作前单独过判定，禁「清单整体批过、成员免检」。
 3. **无 scope 文件回退授权文档**：缺 scope.yaml 时回退 Direct Operator Authorization（上游=AGENTS.md；本侧=§1 授权门判定留痕）；两者皆无 = 不执行，禁回退成全放行。
 4. **max_requests 逐目标熔断**：预算按单个目标计数，触顶即停该目标；禁换目标续跑绕过总量意图。
-5. **fail-closed 三细则**（v1.5.0 对齐，源=上游 d337e4a9e/74539a20e 带回归测试的缺陷修复，delta 报告 research/cybermes-delta-20261113/）：①scope.yaml **存在但 in/out 规则皆空 = 拒绝执行**——「有文件」不等于「有授权」，空规则与缺文件同判；②派卡生成 scope.yaml 的脚手架**默认值禁 `*`**（通配即全放行，上游默认 scope.yaml 含 `*` 曾构成 fail-open），默认 out_of_scope 预置敏感域；③无 scope 文件走 operator 回退时，`.gov`/`.mil`/`.edu` 目标**仍阻断**（判前先剥端口写法，`example.gov:443` 剥成 `example.gov` 再判）——敏感域兜底不因回退路径失效。
+5. **空规则文件=拒绝**（2026-11-14 Cybermes delta P0 补丁，上游 d337e4a 把空配置从 Allowed:true 翻转为 false）：scope.yaml **存在但 in/out/targets 三列表全空** = 拒绝执行——禁把空文件当放行凭证；「投喂空配置绕过校验」是真实攻击面（上游 pkg/scope/scope.go:305-326）。
+6. **敏感域硬阻断**（2026-11-14 同批补丁，上游 74539a2，scope.go:129-136/237-247）：.gov/.mil/.edu 目标类别**无条件拒绝，不进回退授权路径**——与 §1 授权门形成双层：授权门管「谁批的」，敏感域管「批了也不能碰什么」。判定前先剥端口写法（`example.gov:443` 剥成 `example.gov` 再判），敏感域兜底不因回退路径失效。
+7. **脚手架默认值禁 `*`**（通配即全放行，上游默认 scope.yaml 含 `*` 曾构成 fail-open）：派卡生成 scope.yaml 时不落 `*`，默认 out_of_scope 预置敏感域。
 
 落法：主动项解锁后，orchestrator 派卡时生成 scope.yaml 随卡传播（与 §2 红线契约同层），红线契约段加一行「运行时按 scope.yaml 逐目标校验」；worker 越界即停并 kanban_comment 留痕；执行日志记录每目标判定结果（in/out/预算触顶），报告边界声明节引用该日志。上游另有 MCP 工具 cybermes_validate_scope 可直接校验（若按 B2 判定接入，默认仅开被动/只读工具）。
 

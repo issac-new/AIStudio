@@ -9,15 +9,17 @@ tags: [archive, disk-cleanup, verify, cold-storage]
 ## When to Use
 
 - 任何「先存档再删」场景：磁盘清理中淘汰大块目录、休眠实验工作区下冷、IDE 配置迁移、历史产物归档
-- 本机铁律：删除先存档；冷存档区 = `/Volumes/nvme2230/lab/archive/<日期-主题>/`；归档完成以 SHA256 实测复验一致为准
+- 本机铁律：删除先存档；冷存档区 = `/Volumes/YOURVOLUME/lab/archive/<日期-主题>/`；归档完成以 SHA256 实测复验一致为准
 - 已有外部权威副本的除外（如已发布 GitHub 且远端覆盖全部本地提交的仓）可直删
 
 ## Procedure
 
+> 脚本已落地本 skill `scripts/archive-verify.sh`（2026-11-19 实战验证：单文件+目录双分支，653,466 文件全量 SHA256 通过）。单文件源勿用 `cd $SRC/..` 的目录模式——对文件 cd 报 Not a directory，源清单静默为空 → 假 MISMATCH。
+
 ### 1. 归档前自检（三条全过才动手）
 
 ```bash
-df -h /Volumes/nvme2230 && touch /Volumes/nvme2230/lab/archive/.wtest && rm /Volumes/nvme2230/lab/archive/.wtest  # 目标盘挂载且可写
+df -h /Volumes/YOURVOLUME && touch /Volumes/YOURVOLUME/lab/archive/.wtest && rm /Volumes/YOURVOLUME/lab/archive/.wtest  # 目标盘挂载且可写
 ls -lt <src>/envs/*/bin/python 2>/dev/null; git -C <src> log -1 --format=%ci  # 休眠证据：最后活动时间
 grep -r "<src>" ~/.hermes/cron ~/Library/LaunchAgents 2>/dev/null            # 无 cron/launchd 引用
 ```

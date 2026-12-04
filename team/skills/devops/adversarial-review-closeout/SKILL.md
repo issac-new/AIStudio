@@ -1,6 +1,7 @@
 ---
 name: adversarial-review-closeout
 description: "Use when 蓝军/Checker 审查卡 done 回执：WARNING 逐条验真+三分处置。"
+version: 1.1.0
 ---
 
 # 蓝军/Checker 审查回执的收口
@@ -21,6 +22,16 @@ description: "Use when 蓝军/Checker 审查卡 done 回执：WARNING 逐条验�
 
 - **结构断言须行首锚定**：lint/测试断言「## X 存在」用子串匹配对拼接损坏失明——生成器 join 缺分隔符时标题与下节头拼同一行，子串仍在而结构已坏。断言须逐行比对或 startswith。
 - **派工文本新领域术语先验存在性**：往卡 body 写非自己领域的属性名/接口名前，先 grep 该领域权威源（设计文档/官方 semconv/API spec）确认术语存在——worker 忠实照抄派工文本，源头错术语会复制进产物与共享契约。
+
+## 审查发现纪律三句（零发现合法，2026-11-14 增 v1.1.0）
+
+> 来源：addyosmani/agent-skills 增量调研必吸收项 A3（review 审查纪律三句）。上游锚：main@353ae84 skills/code-review-and-quality/SKILL.md Step 4（PR #736，post-release 未进 tag）+ evals/fixtures/review-evidence/ 行为评测夹具。
+
+对审查产出（蓝军/Checker 报告的 findings）自身的三条纪律：
+
+1. **发现先过反证关**：上报前，每条发现先对照到达被改代码的 callers、guards、tests 验证；被反证排除的丢弃。发现不是列出即成立。
+2. **基线/回归分标**：基线既有缺陷与本次改动引入的回归分开标注，不混在一个数里。
+3. **零发现合法**：零发现是合法结果，不得发明发现。蓝军审查存在结构性凑发现压力（空手=白跑），本条直接对症。验收方见到发现数=0，先核审查覆盖面声明，不因零发现打回。
 
 ## 与相关 skill 分工
 

@@ -1,5 +1,6 @@
 ---
 name: owasp-security
+description: "OWASP Top 10:2025 安全编码与评审清单。Use when 写/审 Web 代码、做安全评审或需要按 OWASP 类别查防护措施时；不负责红队利用链与渗透执行。"
 metadata: {"source": "https://github.com/georgekhananaev/claude-skills-vault/blob/HEAD/.claude/skills/owasp-security/SKILL.md"}
 ---
 

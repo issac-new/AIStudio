@@ -1,7 +1,7 @@
 ---
 name: fail-closed-gate-acceptance
 description: "Accept fail-closed gates: negatives, tamper, replay."
-version: 1.0.0
+version: 1.2.0
 metadata:
   hermes:
     tags: [verification, acceptance, security, envelope, digest]
@@ -29,6 +29,14 @@ metadata:
 路径门负例（全部应 rejected）：`/absolute/path`、`../escape`、`a/./b`、`a/../b`、`a\b`、`C:/x`、`scheme://x`、指向门外的 symlink。
 
 封层篡改负例（逐字段各一次）：schema_version 改值、source_revision 改值（含改成不合规范的格式）、observed_at 改值、body 改一字节；另测字段间一致性（如 schema_uri 与 version 不匹配）。
+
+扫描器错误态（应挂，2026-11-14 增 v1.1.0）：喂截断 JSON、空扫描路径（如 `paths: []`）、工具 stderr 报错但 exit 0 的报告——证据不可用 ≠ 通过，门禁把坏报告当干净放行是最危险的失效模式。
+
+调用形状态（应挂，2026-11-17 增 v1.2.0，源 #786）：门引用的命令本身调用形状不合法——错误旗标使工具打印 usage 并 exit 0（上游实例 `depcruise --validate src`，门永挂不了却常年绿）。验收门禁前先验证命令形状本身合法（`--help`/文档核对旗标拼写），调用形错误是「永挂门」的第二成因。
+
+阈值下通过态（应过，同上增）：喂仅含低严重度（低于阻断阈值）发现的合法报告——只有阻断级发现才挂，阈值校准无误导杀。
+
+> 上游锚：addyosmani/agent-skills PR #694（commits ba3d99e/afcafdf），constraint-driven-development/SKILL.md:189-191,310（四态验收纪律原文）。四态完整表见 `rule-system-verification` §6；证据可用性门参考实现见 `security-tool-acceptance-testing` references/。
 
 ## 验收后收尾
 
