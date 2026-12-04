@@ -184,7 +184,7 @@ profile 三路信号驱动门禁分层，方向修正过一次（只升不降改
 
 > 对任意代码仓库跑一次，生成一个项目专属的开发技能。此后 AI 在这个项目里写代码，先查组件、依赖和规矩，再动手。
 
-[![Release](https://img.shields.io/badge/release-v2.107.0-blue)](https://github.com/issac-new/Swarm-yuan/releases/tag/v2.107.0)
+[![Release](https://img.shields.io/badge/release-v2.107.1-blue)](https://github.com/issac-new/Swarm-yuan/releases/tag/v2.107.1)
 [![License](https://img.shields.io/badge/license-Apache--2.0-lightgrey)]()
 
 ---
@@ -3506,7 +3506,7 @@ Claude Code / Codex / Cursor / Windsurf / OpenCode / Gemini CLI / Kimi——自�
 |---|---|---|---|---|---|---|
 | graphify | Graphify-Labs/graphify | Apache-2.0 | v0.9.126 | deep | M1 | baseline_status=synced |
 | GitNexus | abhigyanpatwari/GitNexus | PolyForm Noncommercial 1.0.0 | npm 1.6.12 | deep | M1 | baseline_status=license-risk |
-| claude-mem | thedotmack/claude-mem | Apache-2.0 | v17.2.1 | deep | M1 | baseline_status=watch |
+| claude-mem | thedotmack/claude-mem | Apache-2.0 | v17.2.2 | deep | M1 | baseline_status=watch |
 | ocr | alibaba/open-code-review | Apache-2.0 | v1.14.8 | deep | M1 | baseline_status=synced |
 | openspec | Fission-AI/OpenSpec | MIT | v2.3.0 | cli | M1 | baseline_status=synced |
 | comet | rpamis/comet | MIT | 0.5.8 | cli | M1 | baseline_status=synced |
@@ -3525,7 +3525,7 @@ Claude Code / Codex / Cursor / Windsurf / OpenCode / Gemini CLI / Kimi——自�
 | pi | earendil-works/pi | MIT | v1.8.0 | source | M0 | baseline_status=synced |
 | codegraph | colbymchenry/codegraph | MIT | 未定 | none | M0 | baseline_status=watch |
 | claude-code | anthropics/claude-code | 专有（Anthropic Commercial Terms） | v2.1.336 | host | M3 | baseline_status=synced |
-| codex-cli | openai/codex | Apache-2.0 | rust-v0.173.0 | host | M3 | baseline_status=synced |
+| codex-cli | openai/codex | Apache-2.0 | rust-v0.174.0 | host | M3 | baseline_status=synced |
 <!-- <<< registry:runtimes <<< -->
 
 列口径：`接入` = deep / cli / method / source / none / host；`证据` = M0–M4 五级记分；`机器标记` 供 `check_upstream_baseline` 与自检漂移检测消费。当前基线为最近一次核验后钉定的引用版本；tag 与 tip 的差异、逐版本变更说明一律进变更记录。

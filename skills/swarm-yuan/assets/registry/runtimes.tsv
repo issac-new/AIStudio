@@ -2,7 +2,7 @@
 # id	repo	license	channel	pkg_name	tag_regex	baseline	wiring	claim	status
 graphify	Graphify-Labs/graphify	Apache-2.0	pypi	graphifyy	^v?0\.[0-9]+\.[0-9]+$	v0.9.126	deep	M1	synced
 GitNexus	abhigyanpatwari/GitNexus	PolyForm Noncommercial 1.0.0	npm	gitnexus	^v?1\.[0-9]+\.[0-9]+$	npm 1.6.12	deep	M1	license-risk
-claude-mem	thedotmack/claude-mem	Apache-2.0	npm	claude-mem	^v?[0-9]+\.[0-9]+\.[0-9]+$	v17.2.1	deep	M1	watch
+claude-mem	thedotmack/claude-mem	Apache-2.0	npm	claude-mem	^v?[0-9]+\.[0-9]+\.[0-9]+$	v17.2.2	deep	M1	watch
 ocr	alibaba/open-code-review	Apache-2.0	npm	@alibaba-group/open-code-review	^v?[0-9]+\.[0-9]+\.[0-9]+$	v1.14.8	deep	M1	synced
 openspec	Fission-AI/OpenSpec	MIT	npm	@fission-ai/openspec	^v?[0-9]+\.[0-9]+\.[0-9]+$	v2.3.0	cli	M1	synced
 comet	rpamis/comet	MIT	npm	@rpamis/comet	^v?[0-9]+\.[0-9]+\.[0-9]+$	0.5.8	cli	M1	synced
@@ -21,4 +21,4 @@ semantica	semantica-agi/semantica	MIT	git	-	^v?[0-9]+\.[0-9]+\.[0-9]+$	main a716
 pi	earendil-works/pi	MIT	git	-	^v?[0-9]+\.[0-9]+\.[0-9]+$	v1.8.0	source	M0	synced
 codegraph	colbymchenry/codegraph	MIT	git	-	^v?[0-9]+\.[0-9]+\.[0-9]+$	未定	none	M0	watch
 claude-code	anthropics/claude-code	专有（Anthropic Commercial Terms）	npm	@anthropic-ai/claude-code	^v?[0-9]+\.[0-9]+\.[0-9]+$	v2.1.336	host	M3	synced
-codex-cli	openai/codex	Apache-2.0	npm	@openai/codex	^rust-v?[0-9]+\.[0-9]+\.[0-9]+$	rust-v0.173.0	host	M3	synced
+codex-cli	openai/codex	Apache-2.0	npm	@openai/codex	^rust-v?[0-9]+\.[0-9]+\.[0-9]+$	rust-v0.174.0	host	M3	synced

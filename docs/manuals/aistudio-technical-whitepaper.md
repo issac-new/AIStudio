@@ -513,7 +513,7 @@ lsof -a -p <网关的 python 进程 PID> -Fn | grep environments/
 
 ### 8.4 发布与桌面形态
 
-当前发布模块版本为：驾驶舱 `0.8.36-studio.1`、agent teams `v0.23.6-team.2`、Ycode `4.0.0`、yuan skill `v2.107.0`。版本号只说明发布载体，不说明所有环境已经验收。
+当前发布模块版本为：驾驶舱 `0.8.36-studio.1`、agent teams `v0.23.6-team.2`、Ycode `4.0.0`、yuan skill `v2.107.1`。版本号只说明发布载体，不说明所有环境已经验收。
 
 浏览器 Web 版是日常主要形态，Electron 桌面构建是可选能力。桌面 runtime 独立管理，版本不与 agent teams 模块互推；Windows 桌面包需要在 Windows 主机构建。
 

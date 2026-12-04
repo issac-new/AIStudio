@@ -1,6 +1,6 @@
 {
   "taskId": "release-v1025-overlay-20261204",
-  "statement": "v1.0.25-overlay 发版批推送：整体源码包 1.0.24-overlay→1.0.25-overlay 版本进位与传播面、agent teams v0.23.6-team.1→team.2（扩展序进位，承载 L035 吸收批 profile 内容；发版核验后 prompt-injection-guard、ccswitch-codex-provider-management、kanban-crash-recovery 三件技能改取宿主正文，其余仓宿主漂移记入已知问题）、swarm-yuan R154 查新轮（22 行零移动，吸收总账 P116 补记）与 R155 发版前补查（gstack v1.107.0.0 等五行进位，技能进 v2.107.0，吸收总账 L036：临时文件纪律落 security-spec §2.8 与六处脚本）、存量红清偿、发版规格与 R155 规格及设计正本核实行、数字总账同步——用户指令「合入main 清理无用分支，更新并发版（更新hermes agent 及 teams的profile，swarm yuan skills 及其依赖）」",
+  "statement": "v1.0.25-overlay 发版批推送：整体源码包 1.0.24-overlay→1.0.25-overlay 版本进位与传播面、agent teams v0.23.6-team.1→team.2（扩展序进位，承载 L035 吸收批 profile 内容；发版核验后 prompt-injection-guard、ccswitch-codex-provider-management、kanban-crash-recovery 三件技能改取宿主正文，其余仓宿主漂移记入已知问题）、swarm-yuan R154 查新轮（22 行零移动，吸收总账 P116 补记）、R155 发版前补查（gstack v1.107.0.0 等五行进位，吸收总账 L036：临时文件纪律落 security-spec §2.8 与六处脚本）与 R156 打包前第二次补查（claude-mem 17.2.2、codex-cli rust-v0.174.0 两行进位，吸收 0，记档待定 P123–P124；技能进 v2.107.1，吸收总账 L037）、主干手册刷新批并入后的冲突消解与研究档案计数对齐、存量红清偿、发版规格与 R155、R156 规格及设计正本核实行、数字总账同步——用户指令「合入main 清理无用分支，更新并发版」（2026-12-04 两次）",
   "scope": [
     ".qgate/registers/**",
     ".qgate/release-gate.json",
@@ -27,7 +27,7 @@
     "When bash skills/swarm-yuan/tests/test-r118-gate-hardening.sh 跑 Then 临时文件路径无 PID 拼接且变异探针能抓住回归"
   ],
   "confirmedBy": "用户 2026-12-04 指令（合入main 清理无用分支，更新并发版）",
-  "confirmedAt": "2026-12-04T02:37:34.315Z",
+  "confirmedAt": "2026-12-04T03:53:15.097Z",
   "revisions": [
     {
       "at": "2026-12-04T01:34:38.019Z",
@@ -40,6 +40,10 @@
     {
       "at": "2026-12-04T02:37:34.315Z",
       "reason": "全量回归报出 Ycode 依赖新通告：已接受清单与其守门测试随批入库，范围补这两个文件"
+    },
+    {
+      "at": "2026-12-04T03:53:15.097Z",
+      "reason": "打包前第二次补查 R156：claude-mem 17.2.2 与 codex-cli rust-v0.174.0 两行进位，技能进 v2.107.1（吸收总账 L037）；陈述补 R156 与手册刷新批并入，范围与验收不变"
     }
   ]
 }

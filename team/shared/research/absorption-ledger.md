@@ -45,6 +45,7 @@
 | L034 | 2026-12-03 | 《从代码生成到可信交付：美团 AIDE 数据研发 Agent 实践》《Grok Bot 开源替代：创造属于自己的 AI 打工团队——Rakazo 架构与时序拆解》《PStack官方指南：08-神奇的24条原则》（三篇微信公众号文章；A1/A2 全文级含全部图片，A3 为 L008 同源第三轮；原文与图片存档 `~/.hermes/shared/research/20261203-tri-article-absorption/`） | 全文级 | AIStudio、swarm-yuan | 2/2/14/8/3 | 1/3/1 | 有 | `docs/superpowers/specs/2026-12-03-tri-article-absorption.md` | 2027-01-03 |
 | L035 | 2026-12-03 | 用户令「更新升级组件台账到最新版，分析期间的差异并吸收完善」＋追加「包括 swarm yuan skill 吸收借鉴和依赖的各种第三方运行时及 skill」——hermes-studio v0.8.36 换血＋五条 delta 线源码级调研（pi-harness v1.7.0→main 钉 e992b7fa3 1370c／OpenExecutive 85e2fd78→main 99c／Sage 33c48de502→main 30c／x402 e35bf884→870953dbb 80c／addyosmani 0.6.17→0.6.19 91c，报告存 `~/.hermes/shared/research/{pi-harness,openexec,sage,x402}-delta-20261203/` 与 `addyosmani-agent-skills-delta-20261203/`）＋swarm-yuan R153 七行运行时刷新（ocr/openspec/codex-security/impeccable/pi/claude-code/gstack） | 源码级 | AIStudio、hermes 智能体团队、swarm-yuan | 21/0/13/37/36 | 8/9/4 | 有 | `docs/superpowers/specs/2026-12-03-tech-ledger-refresh-delta-absorption.md` | 2027-01-06 |
 | L036 | 2026-12-04 | 用户令「合入main 清理无用分支，更新并发版（更新hermes agent 及 teams的profile，swarm yuan skills 及其依赖）」并追问各面是否都是最新版——swarm-yuan R155 运行时刷新（R154 读数 8 小时后的发版前补查：gstack v1.106.5.0→v1.107.0.0 共 19 提交／295 文件，graphify 0.9.126／claude-mem 17.2.1／impeccable cli-v4.13.2／claude-code 2.1.336） | 源码级 | swarm-yuan | 1/0/6/4/9 | 1/1/1 | 有 | `docs/superpowers/specs/2026-12-04-swarm-yuan-r155-runtime-refresh.md` | 2027-01-07 |
+| L037 | 2026-12-04 | 用户令「合入main 清理无用分支，更新并发版」（当日 11:25 重申）——swarm-yuan R156 运行时刷新（v1.0.25-overlay 打包前第二次补查：R155 读数 2 小时 45 分钟后 claude-mem 17.2.1→17.2.2、codex-cli rust-v0.173.0→rust-v0.174.0） | 源码级 | swarm-yuan | 0/0/5/2/27 | 0/0/0 | 无 | `docs/superpowers/specs/2026-12-04-swarm-yuan-r156-runtime-refresh.md` | 2027-01-04 |
 
 ## 二、记档待定
 
@@ -178,6 +179,8 @@
 | P120 | L036 | 大 diff 正文不进内存（gstack #5038 `lib/diff-parts.ts:81-167`：输出直指私有文件描述符，按 1 MiB 定长块回调）；本技能门禁只捕获路径名与过滤后的行，属预防性规则。触发＝本技能脚本需要整份 `git diff` 正文时 | 2027-01-07 | 记档待定 |
 | P121 | L036 | graphify 0.9.126「因邻居变化而重抽」（`graphify/extract.py:12988-12994`）对照本技能指纹局部更新只按文件自身内容判变化。触发＝指纹机制下次修订时评估依赖邻居失效 | 2027-01-07 | 记档待定 |
 | P122 | L036 | gstack #5013 与 #5015 两件文本：JS 正则的 `.` 不匹配 `\r`，行切分须用 `\r?\n`（`lib/checks.ts:55`）；行为优先测试四条（`docs/test-value-bar.md:71-95`）可补进 `references/template-spec.md` 测试节。触发＝下次修订 template-spec 或建立语言陷阱清单时 | 2027-01-07 | 记档待定 |
+| P123 | L037 | CI 动作钉到提交哈希（claude-mem v17.2.2 #6719：`.github/workflows/deploy-install-scripts.yml:24` 把 `amondnet/vercel-action` 钉到 40 位提交哈希并注释版本）；本仓三个工作流六处按大版本标签引用（`actions/cache@v4`、`actions/upload-artifact@v4`：`.github/workflows/product-tests.yml:49,54,79`、`regression-axes.yml:92,130`、`swarm-yuan.yml:41`）。触发＝下次改 CI 工作流时一并钉到提交哈希并加版本注释 | 2027-01-04 | 记档待定 |
+| P124 | L037 | 第三方包的签名验证（codex 0.174.0 #63487、#63489：远端插件归档解包前先验摘要与签名）；本仓离线档与发布件只做摘要校验（`skills/swarm-yuan/scripts/make-offline-bundle.sh:285-286,312,651-653`），第三方源码包以 `scripts/src-pins.conf` 的提交哈希钉住；摘要防传输损坏，防不了镜像被整体替换。触发＝离线档要经不可信镜像分发时 | 2027-01-04 | 记档待定 |
 
 记档待定项的退役判据沿用域退役判据：多轮确认人与智能体都不用才退役，入站引用数只是静态证据。
 

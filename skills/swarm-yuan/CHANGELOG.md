@@ -1,5 +1,10 @@
 # Changelog
 
+## [v2.107.1] - 2026-12-04
+R156 运行时刷新轮（发版打包前第二次补查）：2 行升基线，无吸收落地。门禁数不变（59），无新增 check_*。
+- **基线升位 2 行**（npm／GitHub 实核，2026-12-04）：claude-mem **17.2.2**（npm 2026-12-04T02:44:38Z＝GitHub 标签 v17.2.2，16 提交／86 文件）／codex-cli **rust-v0.174.0**（GitHub release 2026-12-04T02:05:06Z＝npm latest，484 提交）；零移动 18 行、物化 2 行不动，codegraph 未接线记档。
+- **吸收判断**：吸收 0；等效印证 5（沙箱对经符号链接到达的目录照样设限、只读限制跨续接保留、非交互入口遵守审批、归档解包前验摘要、摘要取不到时保留已存结果）；记档待定 2（吸收总账 P123–P124：CI 动作钉提交哈希、第三方包签名验证）；不吸收 27。详见 `docs/research/R156-runtime-refresh.md`。
+- **随批**：`scripts/offline-manifest.conf` claude-mem 行进位＋R156 记档行；`docs/upstream-baseline.md` 重渲；`docs/research/upstream-changelog.md` R156 轮注。
 ## [v2.107.0] - 2026-12-04
 R155 运行时刷新轮：5 行升基线＋gstack 临时文件纪律吸收。门禁数不变（59），无新增 check_*。
 - **基线升位 5 行**（npm/PyPI/GitHub 多通道实核，2026-12-04）：gstack **v1.107.0.0**（tag 提交 3acc02fe3，19 提交/295 文件；src-pins 随进）／graphify **0.9.126**（AST 缓存 schema 61→62）／claude-mem **17.2.1**／impeccable **cli-v4.13.2**／claude-code **2.1.336**（本机自动更新同版）；零移动 14 行、物化 2 行不动，codegraph 未接线记档。
