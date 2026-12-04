@@ -1,12 +1,18 @@
 // overlay/custom/server/controllers/system/__tests__/storage.test.ts
 // 资源管理器 server e2e（M2）：snapshot 分类扫描 / clean 白名单与只读拒绝 / reveal。
 // 走真实临时目录（mock os.homedir 重定向数据根，零真实 ~/.hermes 触碰）。
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterAll, vi } from 'vitest'
 import { mkdtempSync, writeFileSync, mkdirSync, rmSync, existsSync } from 'fs'
 import { tmpdir } from 'os'
-import { join } from 'path'
+import { join, sep } from 'path'
 
 const fakeHome = mkdtempSync(join(tmpdir(), 'ide-storage-test-'))
+
+// 隔离补全（2026-12-04）：被测控制器经 lib/paths 解析数据根，显式环境变量 HERMES_HOME 优先于 homedir()。
+// 只改写 homedir 时，从带 HERMES_HOME 的会话（Hermes 启动的会话都带，且指向真实 profile）启动，
+// clean 用例会真的删掉该 profile 的 logs 目录。这里把 HERMES_HOME 一并指到临时目录。
+vi.stubEnv('HERMES_HOME', join(fakeHome, '.hermes'))
+afterAll(() => vi.unstubAllEnvs())
 
 const spawnMock = vi.fn(() => ({ unref: () => {} }))
 
@@ -23,6 +29,13 @@ vi.mock('child_process', async (importOrig) => ({
 
 // mock 后再 import controller（homedir 在模块顶层求值）
 const storageModule = await import('../storage')
+// 数据根自检：导入后立刻确认控制器解析出的目录落在临时目录内，不过即整文件失败，
+// 后面任何用例（含 clean）都不会执行。隔离失效时宁可测试文件挂掉，也不碰真实目录。
+const { underHermes } = await import('../../../lib/paths')
+const resolvedLogsDir = underHermes('logs')
+if (!resolvedLogsDir.startsWith(fakeHome + sep)) {
+  throw new Error(`storage 测试的数据根不在临时目录内：${resolvedLogsDir}`)
+}
 // Koa 化的最小 ctx 夹具
 function makeCtx() {
   const ctx: Record<string, unknown> = { status: 0, body: undefined, query: {}, request: { body: {} } }
