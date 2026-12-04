@@ -42,5 +42,5 @@
 ## 四、随批
 
 - `assets/registry/runtimes.tsv` 2 行进位；`docs/upstream-baseline.md` 重渲；`assets/registry/dist.tsv` 重渲。
-- `scripts/offline-manifest.conf` claude-mem 行进位并加 R156 记档行（codex-cli 是宿主接线行，不进离线清单）。
+- `scripts/offline-manifest.conf` claude-mem 行与 codex-host 行（`@openai/codex@0.174.0`，npm 2026-12-04T02:12:08Z）进位并加 R156 记档行。本机 codex CLI 仍是 0.173.0，本轮不升级宿主上的命令。
 - 技能版本进位 **v2.107.1**（`CHANGELOG.md`；先例 v2.100.2：只有基线进位、没有吸收落地的轮次进修订号）。
