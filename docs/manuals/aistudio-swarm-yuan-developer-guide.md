@@ -2,7 +2,7 @@
 
 本手册面向第一次接触 swarm-yuan 的研发、测试、技术负责人和技能维护者。全书以**研发人员能力的 SOP 化**为总主线：把行业标准与项目经验转化为可查询的组织资产、可执行的研发流程和可复核的交付证据。学员最终应能生成可信的项目技能，用它约束日常研发，判读门禁与测试证据，并在项目变化后更新技能。
 
-- **当前版本**：v2.106.0，依据 `RELEASE-MANIFEST.json` 的 `modules.yuan-skill.version` 与 `skills/swarm-yuan/CHANGELOG.md:3-8`。
+- **当前版本**：v2.106.0，依据 `RELEASE-MANIFEST.json` 的 `modules.yuan-skill.version` 与 `skills/swarm-yuan/CHANGELOG.md:13-18`。
 - **事实优先级**：当前脚本、配置和测试优先于有效 spec 与设计 README；历史案例只证明其所属版本和场景。易变数字以 `skills/swarm-yuan/assets/facts.conf` 为正本。
 - **编写范围**：本手册核对了当前源码与有效文档，没有在本轮执行安装、生成、激活、真实项目研发、真实 ACP 编码回合或其他真实模型编码。文中的历史数字均标明版本，不能当作本轮复测结果。
 - **核心分工**：生成器产出目标技能，目标技能约束研发；门禁检查过程与结构，真实测试和独立审查核验业务结果。
@@ -167,7 +167,7 @@ flowchart TB
 
 ## 吸收全景：81 个框架、15 个运行时和 63 份方法论从哪里来
 
-这一节回答“它凭什么有这些能力、每样从哪里来、什么时候生效”。来源分三类，分开列以免把外部吸收误当自研：**外部调研吸收**（真实项目研究、开源技能与方法论）、**行业标准映射**、**自研机制**。可回查范围分四层，各以对应载体为准：63 份 references／方法论逐档登记于 `skills/swarm-yuan/references/capability-map.md`（来源、证据分级、消费节点），由 G25 双向对账（实存文档必须入账、账上不登记不存在文档）；81 个框架以 `skills/swarm-yuan/references/frameworks/` 目录与 `FACT_FRAMEWORKS=81` 为正本；106 篇研究档案以 `skills/swarm-yuan/docs/research/` 目录为准；27 个物化技能以 `skills/swarm-yuan/runtime/mattpocock-skills/MANIFEST.md` 为准。所以下面每一项都能回到对应目录或账本，不是宣传清单。
+这一节回答“它凭什么有这些能力、每样从哪里来、什么时候生效”。来源分三类，分开列以免把外部吸收误当自研：**外部调研吸收**（真实项目研究、开源技能与方法论）、**行业标准映射**、**自研机制**。可回查范围分四层，各以对应载体为准：63 份 references／方法论逐档登记于 `skills/swarm-yuan/references/capability-map.md`（来源、证据分级、消费节点），由 G25 双向对账（实存文档必须入账、账上不登记不存在文档）；81 个框架以 `skills/swarm-yuan/references/frameworks/` 目录与 `FACT_FRAMEWORKS=81` 为正本；109 篇研究档案以 `skills/swarm-yuan/docs/research/` 目录为准；27 个物化技能以 `skills/swarm-yuan/runtime/mattpocock-skills/MANIFEST.md` 为准。所以下面每一项都能回到对应目录或账本，不是宣传清单。
 
 ### 81 个技术栈框架规则
 
@@ -228,12 +228,12 @@ flowchart TB
 
 ### 研究与案例档案（生成器侧）
 
-`skills/swarm-yuan/docs/research/` 现有 106 篇研究档案，R 编号档跨度 R1–R144、允许同号多档（如 R124、R143 各两档）；全量清单以目录为准，`ls skills/swarm-yuan/docs/research/` 即可枚举。下表按文件名关键词分组（runtime-refresh/ponytail、regression/jvm、drill、absorption/capability-map、audit/hardening/standards，其余归基础设计与外部调研），各组合计 106：
+`skills/swarm-yuan/docs/research/` 现有 109 篇研究档案，R 编号档跨度 R1–R153、允许同号多档（如 R124、R143 各两档）；全量清单以目录为准，`ls skills/swarm-yuan/docs/research/` 即可枚举。下表按文件名关键词分组（runtime-refresh/ponytail、regression/jvm、drill、absorption/capability-map、audit/hardening/standards，其余归基础设计与外部调研），各组合计 109：
 
 | 主题 | 示例编号 | 篇数 |
 |---|---|---|
-| 运行时刷新与整合轮 | R16、R105、R140–R144 | 51 |
-| 基础设计与外部调研 | R1–R6、R9、R11–R13、R17–R19、R101–R104、R114 | 26 |
+| 运行时刷新与整合轮 | R16、R105、R140–R153（其中 53 份文件名以 `-runtime-refresh.md` 结尾，另含 R143 的 ponytail 头部空间吸收档与 `upstream-changelog.md`） | 55 |
+| 基础设计与外部调研 | R1–R6、R9、R11–R13、R17–R19、R101–R104、R114 | 25 |
 | 真实项目回归 | R44、R72、R75、R80、R82、R83、R87、R118、R121、R124 | 10 |
 | 方法论吸收与台账 | R14、R37、R50、R86、R88、2026-10-20 台账 | 10 |
 | 审计与安全加固 | R7、R8、R54、R119、R126 | 5 |
@@ -904,9 +904,9 @@ bash "$YUAN_SRC/tests/e2e/run-fieldchange-e2e.sh"                               
 
 | 主题 | 当前事实源 |
 |---|---|
-| 版本与发布 | `RELEASE-MANIFEST.json` 的 `modules.yuan-skill`；`skills/swarm-yuan/CHANGELOG.md:3-8` |
+| 版本与发布 | `RELEASE-MANIFEST.json` 的 `modules.yuan-skill`；`skills/swarm-yuan/CHANGELOG.md:13-18` |
 | 产品总原则与四论 | `team/profiles/orchestrator/SOUL.md:3-4`；`team/profiles/orchestrator/references/design-doc/hermes-complete-design-doc.md:3`；`skills/swarm-yuan/references/four-theories-methodology.md:5-18,104-118` |
-| 三层投影 | `team/profiles/orchestrator/SOUL.md:3-4`（一句话＋三层原句）；`docs/DESIGN.md:17-19`、`:441-458` 仅作组件职责与分层图辅助 |
+| 三层投影 | `team/profiles/orchestrator/SOUL.md:3-4`（一句话＋三层原句）；`docs/DESIGN.md:28-30`、`:441-458` 仅作组件职责与分层图辅助 |
 | 标准与个性化研发能力 | `skills/swarm-yuan/references/standards-compliance.md`；`skills/swarm-yuan/references/security-spec.md`；`skills/swarm-yuan/references/domain-knowledge.md`；`skills/swarm-yuan/scripts/mine-habits.sh` |
 | 本体化组织资产与拼装 | `skills/swarm-yuan/assets/ontology/`；`skills/swarm-yuan/references/business-ontology-methodology.md:253-258`；`skills/swarm-yuan/README.md:75-80,217-245` |
 | 数字与预算 | `skills/swarm-yuan/assets/facts.conf` |

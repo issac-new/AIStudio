@@ -475,7 +475,9 @@ describe('AIStudio 交互培训课程契约', () => {
     expect(views.audit.flows.map(flow => flow.label).join(' ')).toContain('整改后独立复验')
   })
 
-  it('角色手册同步当前整体版本、Eval 八页签与技能评估契约', () => {
+  it('角色手册同步当前整体版本、Eval 页签次序与技能评估契约', () => {
+    // 2026-12-04 实证：评测页从八签加到九签（第八位插入「会话摩擦」）后，手册与培训页仍写「技能评估第八页签」。
+    // 页签名称与次序从代码取，手册里的中文序号由次序推出，不写死。
     const pkg = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'))
     const manual = readFileSync(resolve(root, 'docs/manuals/aistudio-training-and-user-guide.md'), 'utf8')
     const feature = readFileSync(resolve(root, 'docs/manuals/aistudio-feature-inventory.md'), 'utf8')
@@ -486,10 +488,21 @@ describe('AIStudio 交互培训课程契约', () => {
     expect(operations).toContain(pkg.version)
     for (const module of Object.values(manifest.modules) as Array<{ version: string }>) expect(designGuide).toContain(module.version)
     expect(html).toContain(`适用版本：AIStudio ${pkg.version}`)
-    for (const tab of ['评测集', '运行记录', '指标治理', '安全红队', 'UI Oracle', '优化建议', '数据飞轮', '技能评估']) {
-      expect(feature).toContain(tab)
-    }
-    expect(manual).toContain('技能评估位于第八页签，检查 spec 第 19 节')
+    const evalView = readFileSync(resolve(root, 'custom/client/eval/views/EvalView.vue'), 'utf8')
+    const evalI18n = readFileSync(resolve(root, 'custom/client/eval/i18n.ts'), 'utf8')
+    const zhTabs = /tabs: \{ ([^}]*[\u4e00-\u9fff][^}]*) \}/.exec(evalI18n)![1]!
+    const labelOf = new Map([...zhTabs.matchAll(/(\w+): '([^']+)'/g)].map(match => [match[1]!, match[2]!]))
+    const tabs = [...evalView.matchAll(/data-testid="eval-tab-([a-z-]+)"[^>]*>\{\{ L\.tabs\.(\w+) \}\}/g)].map(match => labelOf.get(match[2]!)!)
+    expect(tabs.length, '评测页页签数异常').toBeGreaterThanOrEqual(9)
+    for (const tab of tabs) expect(feature, `功能清单缺页签「${tab}」`).toContain(tab)
+    const digit = '一二三四五六七八九'
+    const ordinal = (n: number) => (n < 10 ? digit[n - 1] : `十${n % 10 ? digit[n % 10 - 1] : ''}`)
+    const position = (tab: string) => tabs.indexOf(tab) + 1
+    expect(position('技能评估'), '评测页缺「技能评估」页签').toBeGreaterThan(0)
+    expect(position('会话摩擦'), '评测页缺「会话摩擦」页签').toBeGreaterThan(0)
+    expect(manual).toContain(`技能评估位于第${ordinal(position('技能评估'))}页签，检查 spec 第 19 节`)
+    expect(manual).toContain(`评测页的第${ordinal(position('会话摩擦'))}个页签是「会话摩擦」`)
+    expect(html).toContain(`title: '技能评估第${ordinal(position('技能评估'))}页签'`)
     expect(manual).toContain('全部维度为 `yes` 才是 `PASS`')
     expect(manual).toContain('其余为 `CONDITIONAL`')
     expect(html).toContain('同一页面的“技能评估”检查 spec 第 19 节')
@@ -1019,7 +1032,7 @@ describe('文档结构检查（2026-11-26 文档刷新批）', () => {
     // 2026-11-28 实证：11-27、28 两天的四批功能（Palantir 两批、德勤方法论批、执行单元框架批）合入后，
     // 培训手册、功能清单、使用指南三份都没跟上；「环境与资产」「度量检查」两行还漏了大半个页签的内容。
     const mustMention = (needle: string, where: string) => expect(feature.includes(needle), `功能清单缺「${needle}」（${where}）`).toBe(true)
-    // 环境与资产页签内嵌注册与规则页的十块
+    // 「应用资产与规则」页签内嵌「能力与规则」页的十块
     const registry = readFileSync(resolve(root, 'custom/client/ia2/views/gov/GovRegistryRulesView.vue'), 'utf8')
     const blocks = [...registry.matchAll(/^import (\w+) from '@\/custom\/governance\/components\/(\w+)\.vue'/gm)].map(m => m[2])
     expect(blocks.length, '注册与规则页的面板数异常').toBeGreaterThanOrEqual(10)
@@ -1031,14 +1044,51 @@ describe('文档结构检查（2026-11-26 文档刷新批）', () => {
       if (!title) continue // 标题走公共文案文件的块，这里不逐块核对
       mustMention(title.replace(/（.*$/, '').split(' · ')[0], '环境与资产一行')
     }
-    // 度量检查页签内嵌 Harness 工作台的十六块
+    // 研发效区（旧称 Harness 工作台）。2026-12-04 实证：分区从十六块长到十八块（域上下文就绪度、FDE 能力成熟度内部自评），
+    // 清单仍写「十六块」。分区数、名称与次序取自视图模板里实际渲染的组件；标题取面板的 <h3>（绑定词条键的到治理词条取中文值，
+    // 写死文字的直接取），功能清单与培训手册的分区清单必须与代码同名同序。
     const harness = readFileSync(resolve(root, 'custom/client/ia2/views/gov/GovHarnessView.vue'), 'utf8')
-    const harnessBlocks = [...harness.matchAll(/^import \w+ from '@\/custom\/governance\/components\/(\w+)\.vue'/gm)].map(m => m[1])
-    expect(harnessBlocks.length, 'Harness 工作台的面板数异常').toBeGreaterThanOrEqual(16)
-    mustMention('**Harness 工作台**（十六块：', '度量检查一行')
-    mustMention('九层运行体检', '度量检查一行')
-    mustMention('AI 虚拟损益表', '度量检查一行')
-    mustMention('AI Native 评分卡', '度量检查一行')
+    const body = /<div class="gov-view__body">([\s\S]*?)\n    <\/div>/.exec(harness)![1]!
+    const mounted = [...body.matchAll(/<(\w+) \/>/g)].map(match => match[1]!)
+    const fileOf = new Map([...harness.matchAll(/^import (\w+) from '@\/custom\/governance\/components\/(\w+)\.vue'/gm)].map(match => [match[1]!, match[2]!]))
+    expect(mounted.length, '研发效区渲染的分区数异常').toBeGreaterThanOrEqual(18)
+    const i18n = readFileSync(resolve(root, 'custom/client/governance/i18n.ts'), 'utf8')
+    const dictStart = i18n.indexOf('harness: {', i18n.indexOf('governance: {', i18n.indexOf('zh: {')))
+    expect(dictStart, '治理词条缺 zh.governance.harness 字典').toBeGreaterThan(0)
+    let depth = 0
+    let dictEnd = -1
+    for (let index = i18n.indexOf('{', dictStart); index < i18n.length; index += 1) {
+      if (i18n[index] === '{') depth += 1
+      else if (i18n[index] === '}' && (depth -= 1) === 0) { dictEnd = index; break }
+    }
+    const dict = i18n.slice(dictStart, dictEnd)
+    const titleOf = (local: string): string => {
+      const file = fileOf.get(local)!
+      const component = readFileSync(resolve(root, `custom/client/governance/components/${file}.vue`), 'utf8')
+      const bound = /<h3[^>]*>\{\{\s*L\??\.(\w+)\s*\}\}<\/h3>/.exec(component)
+      if (bound) {
+        const value = new RegExp(`\\b${bound[1]}: '([^']+)'`).exec(dict)?.[1]
+        expect(value, `治理词条 harness.${bound[1]} 缺中文值`).toBeTruthy()
+        return value!
+      }
+      const literal = /<h3[^>]*>\s*([^<{]*[\u4e00-\u9fff][^<{]*)\s*<\/h3>/.exec(component)?.[1]?.trim()
+      if (literal) return literal
+      const inline = /title:\s*'([^']*[\u4e00-\u9fff][^']*)'/.exec(component)?.[1]
+      expect(inline, `${file}.vue 的面板标题既不在 <h3> 里也不是内联文案`).toBeTruthy()
+      return inline!
+    }
+    const titles = mounted.map(titleOf)
+    const shortName = (title: string) => title.replace(/（.*$/, '').split(' · ')[0]!
+    for (const [file, pattern] of [
+      ['docs/manuals/aistudio-feature-inventory.md', /代码渲染 (\d+) 个分区：([^。（]+)/],
+      ['docs/manuals/aistudio-training-and-user-guide.md', /里面有 (\d+) 个分区：([^。（]+)/],
+    ] as const) {
+      const listed = pattern.exec(readFileSync(resolve(root, file), 'utf8'))
+      expect(listed, `${file} 缺研发效区的分区清单`).not.toBeNull()
+      expect(Number(listed![1]), `${file} 的分区数与代码不符`).toBe(mounted.length)
+      expect(listed![2]!.split('、').map(name => name.trim()), `${file} 的分区名与代码不同名同序`).toEqual(titles.map(shortName))
+    }
+    mustMention('研发效能区', '度量检查一行')
     // 四批功能的关键说法
     for (const needle of ['执行单元责任台账', '扩权就绪度', '顶岗型不得低于二级', '审阅结论', '原因归属', '失败根因',
       '读数不造假', '无法评估', '场景准入', '四条排除规则', '签署', '人机团队成功率']) mustMention(needle, '四批新功能')
@@ -1404,5 +1454,179 @@ describe('文档结构检查（2026-11-26 文档刷新批）', () => {
       expect(serviceCited.has(line), '功能清单改进实验行没有引用 service.ts 第 ' + line + ' 行').toBe(true)
       expect(serviceLines[Number(line) - 1]?.includes(marker), 'service.ts 第 ' + line + ' 行里没有「' + marker + '」，功能清单的锚点偏了').toBe(true)
     }
+  })
+
+  // ── 2026-12-04 文档刷新批 ──
+  // 实证：12-02 至 12-04 主干合入的几批功能（服务链接、FDE 内部自评、域上下文就绪度、资产复用证据、实时会话台账、
+  // 电脑操作现场、循环自检、摩擦提案直达）只有功能清单跟了一部分；几个此前没有检查的数字（研究档案数、回归矩阵
+  // 测试面数、推演轮次口径、部署默认去向、派单并发、执法开关默认值）也停在旧值。下面每条都从代码或目录取数再对照文档。
+  const readDoc = (file: string) => readFileSync(resolve(root, file), 'utf8')
+
+  it('新功能的界面用词在代码里存在，并写进了对应的手册', () => {
+    const docs: Record<string, string> = {
+      培训手册: readDoc('docs/manuals/aistudio-training-and-user-guide.md'),
+      功能清单: readDoc('docs/manuals/aistudio-feature-inventory.md'),
+      运维参考: readDoc('docs/manuals/aistudio-operations-reference.md'),
+    }
+    const rows: Array<[string, string, string]> = [
+      ['custom/client/kanban/components/OutcomeServiceLinksSection.vue', '跨团队服务链接', '培训手册、功能清单、运维参考'],
+      ['custom/client/kanban/components/OutcomeServiceLinksSection.vue', '以我的身份签署专业复核', '培训手册'],
+      ['custom/client/kanban/components/OutcomeSection.vue', '签署已过期', '培训手册、功能清单'],
+      ['custom/client/governance/components/DomainReadinessSection.vue', '域上下文就绪度', '培训手册、功能清单、运维参考'],
+      ['custom/client/governance/components/CapabilitySupplySection.vue', '资产复用证据', '培训手册、功能清单、运维参考'],
+      ['custom/client/governance/components/LiveSessionsSection.vue', '实时会话台账', '培训手册、功能清单、运维参考'],
+      ['custom/client/ide/i18n.ts', '电脑操作现场', '培训手册、功能清单'],
+      ['custom/client/ide/i18n.ts', '人工接管中', '培训手册、功能清单'],
+      ['custom/client/ide/components/SessionEffectsSection.vue', '效果摘要', '培训手册、功能清单'],
+      ['patches/473-client-locales-rebaseline.patch', '至少配置一种自检或独立评审', '培训手册、功能清单'],
+      ['custom/client/governance/improve-i18n.ts', '已定位摩擦改进提案', '培训手册、功能清单'],
+    ]
+    for (const [file, phrase, where] of rows) {
+      expect(readDoc(file).includes(phrase), `${file} 里没有「${phrase}」，这张表的代码出处过期了`).toBe(true)
+      for (const name of where.split('、')) {
+        expect(docs[name]!.includes(phrase), `${name}没有写到「${phrase}」`).toBe(true)
+      }
+    }
+  })
+
+  it('研究档案数、分组与编号跨度等于目录实数', () => {
+    // 实证：研究档案从 106 篇长到 109 篇（R150–R153），研发指南与完整培训稿仍写 106 与 51/26。
+    const files = readdirSync(resolve(root, 'skills/swarm-yuan/docs/research')).filter(file => file.endsWith('.md'))
+    // 分组规则取自研发指南自己的说明：刷新档含 ponytail 与 upstream-changelog；其余按文件名关键词
+    const groupOf = (file: string): string => {
+      if (file.endsWith('-runtime-refresh.md') || /ponytail/.test(file) || file === 'upstream-changelog.md') return '运行时刷新与整合轮'
+      if (/regression|jvm/.test(file)) return '真实项目回归'
+      if (/drill/.test(file)) return '换栈演练'
+      if (/absorption|capability-map/.test(file)) return '方法论吸收与台账'
+      if (/audit|hardening|standards/.test(file)) return '审计与安全加固'
+      return '基础设计与外部调研'
+    }
+    const groups = new Map<string, number>()
+    for (const file of files) groups.set(groupOf(file), (groups.get(groupOf(file)) ?? 0) + 1)
+    expect(files.length, '研究档案目录异常').toBeGreaterThan(100)
+    const maxRound = Math.max(...files.map(file => Number(/^R(\d+)-/.exec(file)?.[1] ?? 0)))
+    expect(maxRound, '研究档案里没有 R 编号档').toBeGreaterThan(150)
+    const guide = readDoc('docs/manuals/aistudio-swarm-yuan-developer-guide.md')
+    expect(guide).toContain(`现有 ${files.length} 篇研究档案`)
+    expect(guide).toContain(`R1–R${maxRound}`)
+    expect(guide).toContain(`各组合计 ${files.length}`)
+    const table = guide.slice(guide.indexOf('### 研究与案例档案（生成器侧）'), guide.indexOf('\n## ', guide.indexOf('### 研究与案例档案（生成器侧）')))
+    const rows = [...table.matchAll(/^\| ([^|]+) \| [^|]+ \| (\d+) \|$/gm)]
+    expect(rows.length, '研发指南的研究档案分组表应有六个主题').toBe(6)
+    for (const [, label, count] of rows) {
+      expect(Number(count), `「${label!.trim()}」的篇数与目录不符`).toBe(groups.get(label!.trim()))
+    }
+    const refreshOnly = files.filter(file => file.endsWith('-runtime-refresh.md')).length
+    expect(guide).toContain(`其中 ${refreshOnly} 份文件名以 \`-runtime-refresh.md\` 结尾`)
+    const complete = readDoc('docs/manuals/aistudio-complete-training-manual.html')
+    const short = { '运行时刷新与整合轮': '运行时刷新', '基础设计与外部调研': '基础设计', '真实项目回归': '真实回归', '方法论吸收与台账': '方法论吸收', '审计与安全加固': '审计', '换栈演练': '换栈' } as Record<string, string>
+    const breakdown = Object.keys(short).map(label => `${short[label]} ${groups.get(label)}`).join(' · ')
+    expect(complete).toContain(`<b>研究档案 ${files.length}</b></td><td>${breakdown}；`)
+  })
+
+  it('回归矩阵的测试面数等于矩阵文件登记的实数', () => {
+    // 实证：矩阵新增测试面时文档里的「合并前 16 个、全量 25 个」没有任何检查对照。
+    const axes = (JSON.parse(readDoc('config/regression-matrix.json')) as { axes: Array<{ scopes: string[]; prepush?: string }> }).axes
+    const inScope = (scope: string) => axes.filter(axis => axis.scopes.includes(scope)).length
+    const prepush = axes.filter(axis => axis.scopes.includes('prepush'))
+    const byPaths = prepush.filter(axis => axis.prepush === 'paths').length
+    expect(inScope('full')).toBe(axes.length)
+    expect(byPaths, '推送前按路径触发的测试面数异常').toBeGreaterThan(0)
+    const manual = readDoc('docs/manuals/aistudio-training-and-user-guide.md')
+    expect(manual).toContain(`| 推送前 | 推送时钩子自动执行 | ${prepush.length} | 每次推送；其中 ${byPaths} 个面只在改动命中其路径时才跑 |`)
+    expect(manual).toContain(`| 合并前 | \`npm run regress -- --scope merge\` | ${inScope('merge')} |`)
+    expect(manual).toContain(`| 全量 | \`npm run regress -- --scope full\` | ${inScope('full')} |`)
+    for (const [file, template] of [
+      ['docs/USAGE.md', '`npm run regress -- --scope merge`（N 个测试面），发版前跑 `npm run regress -- --scope full`（M 个测试面）'],
+      ['docs/manuals/aistudio-technical-whitepaper.md', '| 合并前回归 | `npm run regress -- --scope merge` | 当前回归矩阵登记的 N 个测试面 |'],
+    ] as const) {
+      expect(readDoc(file), `${file} 的测试面数与矩阵不符`).toContain(template.replace('N', String(inScope('merge'))).replace('M', String(inScope('full'))))
+    }
+    expect(readDoc('docs/manuals/aistudio-technical-whitepaper.md')).toContain(`| 发版前回归 | \`npm run regress -- --scope full\` | 当前回归矩阵登记的 ${inScope('full')} 个测试面 |`)
+  })
+
+  it('推演轮次口径：run31 是最新一份完整报告，run32 没有报告也没有复盘规格', () => {
+    // 实证：run32 已于 11-28 开跑，到 12-04 没有报告；README、使用指南与交互培训页仍把 run31 称作「最新一轮」。
+    for (const file of ['README.md', 'docs/README.md', 'docs/USAGE.md', 'docs/manuals/aistudio-training-and-user-guide.md']) {
+      const text = readDoc(file)
+      expect(text.includes('最新一轮是 run31'), `${file} 把 run31 称作最新一轮`).toBe(false)
+      expect(text.includes('最新一轮 run31'), `${file} 把 run31 称作最新一轮`).toBe(false)
+      expect(text.includes('run32'), `${file} 没有交代 run32 的状态`).toBe(true)
+    }
+    const { SCENES } = courseData()
+    const summary = SCENES.find(scene => scene.id === 'project-run28-case')!.summary
+    expect(summary).toContain('run28 是证据链教学的主案例，不是最新一轮')
+    expect(summary).toContain('最新一份完整报告来自 run31')
+    expect(summary).toContain('run32 已开跑但到 2026-12-04 没有报告')
+    const manual = readDoc('docs/manuals/aistudio-training-and-user-guide.md')
+    expect(manual).toContain('**最新一份完整报告来自 run31，它不是六闸全过的一轮。**')
+    const row = /^\| run32 \|.*$/m.exec(manual)
+    expect(row, '培训手册 16.1 的轮次表缺 run32 一行').not.toBeNull()
+    expect(row![0]).toContain('没有最终报告')
+    // 「没有复盘规格」对得上规格目录：run31 有复盘规格，run32 只有计划同步与挂账规格
+    const specs = readdirSync(resolve(root, 'docs/superpowers/specs'))
+    expect(specs.filter(file => /run31/.test(file) && /retrospective/.test(file)).length, 'run31 应有复盘规格').toBeGreaterThan(0)
+    expect(specs.filter(file => /run32/.test(file) && /retrospective/.test(file)), 'run32 已有复盘规格，文档要改').toEqual([])
+  })
+
+  it('运行时部署的默认去向在仓规、入口与两份手册里说法一致，并与部署脚本的开关名对得上', () => {
+    // 实证：1dcd277d3 起部署脚本默认只写检出内影子目录，宿主走「导出补丁＋登记脚本」；仓规第 10 条与三份文档仍写旧通道。
+    const script = readDoc('scripts/deploy-agent-runtime.mjs')
+    for (const token of ['--export-host-patch', 'RUNTIME_DEPLOY_ALLOW_HOST_WRITE', 'RUNTIME_DEPLOY_ALLOW_WORKTREE', '.runtime-deploy-shadow']) {
+      expect(script.includes(token), `部署脚本里没有 ${token}，文档引用的开关名过期了`).toBe(true)
+    }
+    const rules = readDoc('AGENTS.md')
+    expect(rules).toContain('--export-host-patch --write')
+    expect(rules).toContain('RUNTIME_DEPLOY_ALLOW_HOST_WRITE=1')
+    expect(rules).toContain('~/.hermes/patches/apply-source-patches.sh')
+    expect(readDoc('README.md')).toContain('.runtime-deploy-shadow/')
+    for (const file of ['docs/manuals/aistudio-training-and-user-guide.md', 'docs/manuals/aistudio-operations-reference.md']) {
+      const text = readDoc(file)
+      expect(text, `${file} 缺导出补丁通道`).toContain('--export-host-patch --write')
+      expect(text, `${file} 缺宿主登记脚本`).toContain('apply-source-patches.sh')
+      expect(text, `${file} 缺影子目录说明`).toContain('.runtime-deploy-shadow/')
+    }
+    // 应急直写必须是「放行变量」与 --apply 成对出现，并写明 linked worktree 要再加一个变量
+    expect(readDoc('docs/manuals/aistudio-training-and-user-guide.md')).toContain('要设 `RUNTIME_DEPLOY_ALLOW_HOST_WRITE=1` 并加 `--apply`')
+    const operations = readDoc('docs/manuals/aistudio-operations-reference.md')
+    expect(operations).toContain('应急直写宿主要设 `RUNTIME_DEPLOY_ALLOW_HOST_WRITE=1`，linked worktree 还要同时设 `RUNTIME_DEPLOY_ALLOW_WORKTREE=1`')
+    expect(operations).toContain('node scripts/deploy-agent-runtime.mjs --export-host-patch --write\nbash ~/.hermes/patches/apply-source-patches.sh')
+  })
+
+  it('运维参考的环境变量行在代码里确有读取，执法开关与派单并发的口径等于代码与配置模板', () => {
+    // 实证：执法开关自 11-05 起默认开（f25747fb6），单 profile 并发自 11-28 起是 5（9da75795f），两份手册仍写默认关与 3。
+    const operations = readDoc('docs/manuals/aistudio-operations-reference.md')
+    const manual = readDoc('docs/manuals/aistudio-training-and-user-guide.md')
+    const rows: Array<[string, string]> = [
+      ['HERMES_TOOL_ENFORCE', 'custom/server/toolpipeline/enforce-gate.ts'],
+      ['HERMES_TOOL_ENFORCE_STRICT', 'custom/server/toolpipeline/enforce-gate.ts'],
+      ['HERMES_KANBAN_HOME', 'custom/server/lib/paths.ts'],
+      ['OUTCOME_WORKBENCH', 'custom/server/outcome/outcome-controller.ts'],
+      ['FDE_SELF_ASSESSMENT', 'custom/server/harness/harness-controller.ts'],
+      ['DOMAIN_REGISTRY_PATH', 'custom/server/domain-readiness/domain-readiness.ts'],
+      ['AISTUDIO_LOCAL_OPERATOR', 'custom/server/approval-inbox/human-gate.ts'],
+      ['IDE_CUA_POLICY_FILE', 'custom/server/cua/policy.ts'],
+      ['RUNTIME_DEPLOY_ALLOW_HOST_WRITE', 'scripts/deploy-agent-runtime.mjs'],
+      ['RUNTIME_DEPLOY_ALLOW_WORKTREE', 'scripts/deploy-agent-runtime.mjs'],
+    ]
+    for (const [name, file] of rows) {
+      expect(readDoc(file).includes(name), `${file} 不读 ${name}，运维参考这一行的出处过期了`).toBe(true)
+      expect(new RegExp(`^\\| [^|]*\`${name}\`[^|]* \\|`, 'm').test(operations), `运维参考第 6 节缺 ${name} 一行`).toBe(true)
+    }
+    // 执法门只在环境变量显式为字符串 0 时关闭，所以文档必须写「默认开」
+    expect(readDoc('custom/server/toolpipeline/enforce-gate.ts')).toMatch(/env\.HERMES_TOOL_ENFORCE !== '0'/)
+    expect(operations).toContain('| `HERMES_TOOL_ENFORCE` | 默认开')
+    expect(manual).toContain('工具执法默认开：`HERMES_TOOL_ENFORCE` 未设或 `=1` 都执法，`=0` 才关闭')
+    // 派单节拍与并发取团队配置模板；根模板与 orchestrator 档模板两个值都要对上
+    const value = (file: string, key: string): string => {
+      const match = new RegExp(`^  ${key}: (\\d+)$`, 'm').exec(readDoc(file))
+      expect(match, `${file} 缺 ${key}`).not.toBeNull()
+      return match![1]!
+    }
+    const [interval, total, perProfile, stale] = ['dispatch_interval_seconds', 'max_in_progress', 'max_in_progress_per_profile', 'dispatch_stale_timeout_seconds'].map(key => value('team/config.yaml', key))
+    expect(value('team/profiles/orchestrator/config.yaml', 'max_in_progress_per_profile'), 'orchestrator 档模板的单 profile 并发与根模板不符').toBe(perProfile)
+    expect(manual).toContain(`${interval} 秒一拍、总并发 ${total}、单 profile 并发 ${perProfile}、陈超时 ${stale} 秒`)
+    expect(operations).toContain(`总并发 ${total}、单 profile 并发 ${perProfile}`)
+    expect(operations).toContain(`值是 ${total} 和 ${perProfile}`)
   })
 })

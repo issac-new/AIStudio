@@ -1062,7 +1062,7 @@ const SCENES = [
     handoff: { consumes: [{ scene: 'product-overview', artifact: 'case-index' }, { scene: 'product-spec-design', artifact: 'spec-review' }, { scene: 'development-swarm-yuan-tech', artifact: 'skill-supply' }, { scene: 'operations-readiness', artifact: 'readiness' }, { scene: 'project-dispatch', artifact: 'dispatch-recon' }, { scene: 'development-swarm', artifact: 'skill-live' }, { scene: 'development-delivery', artifact: 'commit-pack' }, { scene: 'testing-g4-review', artifact: 'g4-pack' }, { scene: 'testing-eval', artifact: 'eval-pack' }, { scene: 'audit-posture-approval', artifact: 'approval-pack' }, { scene: 'project-release-retro', artifact: 'release-decision' }, { scene: 'operations-release', artifact: 'ops-timeline' }, { scene: 'audit-evidence-remediation', artifact: 'audit-pack' }], produces: 'capstone-verdict', next: null },
     feedsNextCycle: 'product-spec-design',
  part: 'project', title: 'run28 报告带读：流程完成不等于净额全过', short: 'run28 证据链案例', route: '/app/stage/govern', duration: 10000, layer: 'simulation', practiceRef: '18.2',
-    summary: 'run28 是证据链教学的主案例，不是最新一轮：其后 run29、run30、run31 已完成，最新一轮是 run31（出了报告但六道质量门未全过）。阅读时先固定 RUN ID 和双报告，再分别检查含代偿六闸、净额判据、代偿台账、组织自主性和后续帧证据。',
+    summary: 'run28 是证据链教学的主案例，不是最新一轮：其后 run29、run30、run31 已出完整报告，最新一份完整报告来自 run31（出了报告但六道质量门未全过）；run32 已开跑但到 2026-12-04 没有报告，不能引用。阅读时先固定 RUN ID 和双报告，再分别检查含代偿六闸、净额判据、代偿台账、组织自主性和后续帧证据。',
     action: '沿评审、G5、发布、复盘和证据回流逐步带读 run28，不把 26 步完成写成零缺陷或全部真人批准。',
     proof: '能同时说清含代偿 6/6 与净额 5/6、open 65 与已修 8/65、11/13 与 13/14，以及 44954 秒和旧 14h29m 的不同口径。',
     focus: 'g5', target: '带读 run28 证据',
@@ -1217,7 +1217,7 @@ const TOPO_VIEWS = {
       { id: 'rerun', title: '同卷复评', sub: '满足判据才关闭 · fresh explicit', x: 660, y: 320, w: 260, h: 80 },
       { id: 'ab', title: 'A/B 对比', sub: '改善与回归同时看', x: 980, y: 320, w: 190, h: 80 },
       { id: 'g4e', title: 'G4-E 判定', sub: 'PASS / GAP / FAIL', x: 100, y: 550, w: 240, h: 80 },
-      { id: 'skillgrade', title: '技能评估第八页签', sub: 'spec 第 19 节 · S0/S1', x: 450, y: 550, w: 250, h: 80 },
+      { id: 'skillgrade', title: '技能评估第九页签', sub: 'spec 第 19 节 · S0/S1', x: 450, y: 550, w: 250, h: 80 },
       { id: 'closed', title: '满足判据才关闭', sub: '通过且无红线', x: 800, y: 550, w: 240, h: 80 },
     ],
     flows: [

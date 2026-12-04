@@ -170,7 +170,7 @@ flowchart TD
 | 模式 | 适合什么工作 | 主要产物 | 必须记住的边界 |
 |---|---|---|---|
 | 日常工作台 `/app` | 需求、派工、审批、沟通、治理 | 任务卡、审批记录、工作区交付物 | 界面上的“已路由”不等于消息已发送，也不等于工作已完成 |
-| IDE 工作区 `/app/ide` | 编码、审查、文件与终端操作 | 分支、提交、测试日志、评审记录 | 电脑操作默认关闭，实际执行还受凭据和系统权限约束 |
+| IDE 工作区 `/app/ide` | 编码、审查、文件与终端操作 | 分支、提交、测试日志、评审记录 | 电脑操作默认关闭，实际执行还受凭据和系统权限约束；开启后可以在现场看画面、随时接管或交还。截图是现场证据，不是验收结论 |
 | 全流程推演 `/app/sim` | 让 AI 组织走完需求到复盘的完整过程 | 26 步记录、六门判词、报告与证据库 | 推演结论只覆盖对应轮次，不自动证明生产能力 |
 
 全流程推演的六道门依次是 G1 需求冻结、G2 架构评审、G3 编码门禁、G4 独立测试、G5 发布准出、G6 复盘。报告要用静态文件服务打开，保留截图与证据的相对路径。
@@ -275,7 +275,9 @@ UAT 按 AC 逐条记录 `pending`、`pass`、`conditional`、`reject`，追加�
 
 standing agenda 必须有委托目标和证据锚，只产生恢复建议，不直接改看板或唤醒 agent，恢复由人确认。接受、拒绝、忽略、修改、接管和稍后处理都追加留痕；用户拒绝后退避，不换说法反复劝说，反馈不自动改写用户显式配置。
 
-**证据出处**：`docs/DESIGN.md:1028-1148`（调度与看板状态机）、`runtime/hermes_cli/kanban_db.py:3712-3761`（工作区产物登记）、`docs/manuals/aistudio-training-and-user-guide.md:190-207`（完成交接）、`docs/manuals/aistudio-training-and-user-guide.md:694-705`（交付版本失效）、`docs/DESIGN.md:798-850`（常驻运行）。
+新建或修改循环必须配自检：至少一条自检命令，或者一位独立评审；绕过页面直接调接口同样被拒绝，人工批准不能替代自检。验证不过时循环只有三种去处：返工、升级给人、等待人工批准。规则生效前建的旧循环若没有自检配置，会在验证这一步记下原因并升级给人，不会悄悄放行。
+
+**证据出处**：`docs/DESIGN.md:1028-1148`（调度与看板状态机）、`runtime/hermes_cli/kanban_db.py:3712-3761`（工作区产物登记）、`docs/manuals/aistudio-training-and-user-guide.md:190-207`（完成交接）、`docs/manuals/aistudio-training-and-user-guide.md:711-720`（交付版本失效）、`docs/manuals/aistudio-training-and-user-guide.md:872-879`（新建循环必须配自检）、`custom/server/loop/engine/verification-policy.ts:8-16`（验证不过时的处置映射）、`docs/DESIGN.md:798-850`（常驻运行）。
 
 ---
 
@@ -345,9 +347,9 @@ AI 贡献也不靠估算。任务按 AI profile 归属，人工介入单独归�
 | `/app/ide` | 编码会话、文件、终端、审查 | 任务关联看板；权限以实际执行面为准 |
 | `/app/sim` | 全流程推演与人工闸处理 | 每轮报告只代表该轮，不代表当前代码自动通过 |
 | `/app/board` | 项目管理、派单、阻塞处置、协作诊断 | 看板库读不到时给“未知”，不把无数据当无任务 |
-| `/app/eval` | 评测集、运行、指标、红队、判据、建议、经验与技能评估 | 离线判分，不是在线重跑 Agent；`k<2` 不作门禁统计，原始失败 run 保留，修复后用同卷新证据复评 |
+| `/app/eval` | 评测集、运行、指标、红队、判据、建议、经验飞轮、会话摩擦与技能评估 | 离线判分，不是在线重跑 Agent；`k<2` 不作门禁统计，原始失败 run 保留，修复后用同卷新证据复评 |
 | `/app/stage/govern?tab=improve` | 提案、探测、组合、晋级、回滚、经验库 | 页面不跑模型；写盘需人工批准并设 `HARNESS2_APPLY=1` |
-| `/app/stage/govern?tab=metrics` | 度量检查与 Harness 工作台 | “—”“无法评估”“未知”不是通过，也不是零 |
+| `/app/stage/govern?tab=metrics` | 度量检查与研发效能区（旧称 Harness 工作台） | “—”“无法评估”“未知”不是通过，也不是零 |
 | `/app/bpa` | 流程架构与场景准入 | 场景准入只披露，不阻断建结果合同 |
 
 ### 6.1 专题工作台与读模型怎样分工
@@ -525,7 +527,7 @@ lsof -a -p <网关的 python 进程 PID> -Fn | grep environments/
 
 长期记忆的目标正身是 Hindsight，bank 按机器与 profile 分区；Ekko 双记忆退役与存量迁移仍是目标，不把“统一记忆”写成已经完成。记忆写入、保留、受控注入和模型换代后的复验各有边界，未登记或未批准的内容不得作为事实注入。
 
-**证据出处**：`docs/DESIGN.md:1930-2088`（工程实施与发布）、`docs/manuals/aistudio-operations-reference.md:114-124`（环境快照核对）、`runtime/gateway/shutdown_watchdog.py:41-57`（循环看门狗）、`config/cli-contract.json:2-28`（命令行契约）。
+**证据出处**：`docs/DESIGN.md:1930-2088`（工程实施与发布）、`docs/manuals/aistudio-operations-reference.md:133-141`（环境快照核对）、`runtime/gateway/shutdown_watchdog.py:41-57`（循环看门狗）、`config/cli-contract.json:2-28`（命令行契约）。
 
 ---
 
@@ -607,8 +609,8 @@ flowchart TD
 |---|---|---|
 | 目标测试 | `npx vitest run <path>` | 本次改动的直接行为与边界 |
 | 根测试 | `npm test` | `custom/` 与 `scripts/` 的测试，不等于全仓全部验证面 |
-| 合并前回归 | `npm run regress -- --scope merge` | 当前回归矩阵登记的 15 个测试面 |
-| 发版前回归 | `npm run regress -- --scope full` | 当前回归矩阵登记的 24 个测试面 |
+| 合并前回归 | `npm run regress -- --scope merge` | 当前回归矩阵登记的 16 个测试面 |
+| 发版前回归 | `npm run regress -- --scope full` | 当前回归矩阵登记的 25 个测试面 |
 | 实物走查 | 浏览器、接口、日志、文件、进程 | 真实环境中的可见行为与副作用 |
 | 变异探针 | 故意改坏实现或文档后重跑断言 | 测试是否真的能抓住缺陷 |
 
@@ -670,7 +672,7 @@ run29 六门全过，但总监派发 51 次只有 5 次走通；run30 六门全�
 - 浏览器走查通道可配置，不能把某个默认浏览器或一次走查结果当成所有环境的证明；
 - 本白皮书是静态整合，编写过程没有重新执行真实模型调用、生产发布或宿主升级。
 
-**证据出处**：`docs/DESIGN.md:2138-2265`（验证分层与开放边界）、`docs/manuals/aistudio-training-and-user-guide.md:60-76`（证据分级）、`docs/manuals/aistudio-training-and-user-guide.md:1204-1266`（run28 及后续对照）、`config/regression-matrix.json`（测试面与关口正本）。观测读数只用于判断与改进，不作个人评分、排名或未经证实的因果信用分配。
+**证据出处**：`docs/DESIGN.md:2138-2265`（验证分层与开放边界）、`docs/manuals/aistudio-training-and-user-guide.md:60-76`（证据分级）、`docs/manuals/aistudio-training-and-user-guide.md:1241-1304`（run28 及后续对照）、`config/regression-matrix.json`（测试面与关口正本）。观测读数只用于判断与改进，不作个人评分、排名或未经证实的因果信用分配。
 
 ---
 

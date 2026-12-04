@@ -84,7 +84,7 @@
 
 ### 2.3 看板、G5 与 UAT 各用什么状态机
 
-**看板状态。** 当前默认工作流有八列，另有归档状态：`triage`、`todo`、`scheduled`、`ready`、`running`、`blocked`、`review`、`done`，以及 `archived`。`scheduled` 表示等待时间而非等待人，不可派发；`running` 由内核认领进入，`review` 和 `scheduled` 不是普通拖拽目标。手工迁移还要经过依赖、完成证据等动词门禁，不能只看状态名推断可执行。`runtime/hermes_cli/kanban_workflow.py:27-28,110-142`；`runtime/hermes_cli/kanban_db.py:4259-4285`
+**看板状态。** 当前默认工作流有八列，另有归档状态：`triage`、`todo`、`scheduled`、`ready`、`running`、`blocked`、`review`、`done`，以及 `archived`。`scheduled` 表示等待时间而非等待人，不可派发；`running` 由内核认领进入，`review` 和 `scheduled` 不是普通拖拽目标。手工迁移还要经过依赖、完成证据等动词门禁，不能只看状态名推断可执行。`runtime/hermes_cli/kanban_workflow.py:27-28,110-142`；`runtime/hermes_cli/kanban_db.py:4218-4244`
 
 正本 §4.2 的概念表未列 `scheduled`，这是已确认的正本缺项，详见第 4 章。授课和界面讲解应采用当前默认工作流的完整集合，同时说明各板可以配置列门，机制存在不等于每块板都已启用。`docs/DESIGN.md §4.2`
 
@@ -122,7 +122,7 @@ HumanGate 把发布或任务的人审请求放进审批收件箱，使批准可�
 | SIM `posture=strict` | G5 驱动等待 HumanGate `status=approved` 或对应批准事件，默认等待 900 秒；超时不置 `g5_ready` | 缺省是 `standard`。standard/demo 可由驱动代批，但 actor 写 `director-proxy` 并记问题单，不计真人净额。当前产品回读只看 approved／decidedBy，不检查 deciderMode，所以 SIM strict 本身不等于已强制第二名真人 |
 | `ORCHESTRATOR_STRICT_POLICY=1` | 策略版本不匹配时拒绝旧授权 | 缺省放行并警告，用于兼容存量凭证；它与 HumanGate 自批拒绝不是同一件事 |
 
-前两项的代码锚点是 `custom/server/approval-inbox/human-gate.ts:295-314`，旧 spec 对照见 `docs/superpowers/specs/2026-10-31-superagent-domain-auth.md:43-48,68-74`。SIM G5 双态见 `docs/superpowers/specs/2026-10-26-g3-g5-hard-gates.md:7-13` 与 `simharness/aipay-scenario.sh:2060-2107`。策略版本边界见 `custom/server/approval-inbox/decision-grant.ts:154-164`。
+前两项的代码锚点是 `custom/server/approval-inbox/human-gate.ts:295-314`，旧 spec 对照见 `docs/superpowers/specs/2026-10-31-superagent-domain-auth.md:43-48,68-74`。SIM G5 双态见 `docs/superpowers/specs/2026-10-26-g3-g5-hard-gates.md:7-13` 与 `simharness/aipay-scenario.sh:2061-2108`。策略版本边界见 `custom/server/approval-inbox/decision-grant.ts:154-164`。
 
 HumanGate store 还有历史兼容边界：可识别的旧版裸 grant 行会升级为请求信封并归一化回写，grant 内容不重算；无法识别的形状继续 fail-closed，不能猜成空审批。`custom/server/approval-inbox/human-gate.ts:123-190`
 
@@ -160,7 +160,7 @@ HumanGate store 还有历史兼容边界：可识别的旧版裸 grant 行会升
 
 ### 2.9 安全边界应该怎样讲才不夸大
 
-严格策略覆盖的高风险执行面采用 fail-closed：权限缺失、策略加载失败、路径越界或必要配置缺席时拒绝。当前工具执法总闸和 strict 均为显式配置，默认仍存在观察与 fail-open 区域，因此不能说“全系统默认失败即关闭”。只读聚合采用 fail-soft，但必须明确源缺席和受影响范围，不能把缺源显示成零待办。`docs/DESIGN.md §4.9、§4.10`
+严格策略覆盖的高风险执行面采用 fail-closed：权限缺失、策略加载失败、路径越界或必要配置缺席时拒绝。当前工具执法总闸默认开启（环境变量显式置 0 才关），strict 仍须显式配置，非 strict 时仍存在观察与 fail-open 区域，因此不能说“全系统默认失败即关闭”。只读聚合采用 fail-soft，但必须明确源缺席和受影响范围，不能把缺源显示成零待办。`docs/DESIGN.md §4.9、§4.10`
 
 其余必讲边界如下：
 
@@ -226,7 +226,7 @@ HumanGate store 还有历史兼容边界：可识别的旧版裸 grant 行会升
 
 不是。当前代码只有在 `HUMAN_GATE_REQUIRE_HUMAN_DECIDER=1` 时拒绝同主体自批；缺省允许代批并记录 `delegated`。角色白名单也只有显式配置 `HUMAN_GATE_DECIDER_ROLES` 后才生效。2026-10-31 spec 的变更范围表写“默认 admin,super_admin,local_operator”，与当前代码不一致，应按代码修订讲解。SIM strict、日常 HumanGate 严格和 orchestrator 策略版本严格是三个不同面，不能合并成一个“已开启严格模式”的结论。`docs/superpowers/specs/2026-10-31-superagent-domain-auth.md:43-48,68-74`；`custom/server/approval-inbox/human-gate.ts:295-314`
 
-还要特别注意，SIM `posture=strict` 不会自动设置上述产品变量。当前 G5 产品回读只筛选 `status=="approved"` 并取 `decidedBy`，没有检查 `deciderMode`；因此“等待到批准”不必然证明“第二名真人已批准”。需要第二人硬保证时，应同时开启产品 HumanGate 自批拒绝并核对裁决主体与 store，而不是只看 SIM 姿态名。`simharness/aipay-scenario.sh:2064-2088`；`custom/server/approval-inbox/human-gate.ts:306-314`
+还要特别注意，SIM `posture=strict` 不会自动设置上述产品变量。当前 G5 产品回读只筛选 `status=="approved"` 并取 `decidedBy`，没有检查 `deciderMode`；因此“等待到批准”不必然证明“第二名真人已批准”。需要第二人硬保证时，应同时开启产品 HumanGate 自批拒绝并核对裁决主体与 store，而不是只看 SIM 姿态名。`simharness/aipay-scenario.sh:2065-2089`；`custom/server/approval-inbox/human-gate.ts:306-314`
 
 ### 4.5 旧版本注记哪些已经不能当作当前值
 
