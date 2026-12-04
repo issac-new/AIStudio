@@ -35,17 +35,15 @@ beforeAll(() => {
 })
 afterAll(() => { rmSync(tmp, { recursive: true, force: true }) })
 
-// 子进程旗标：部署脚本以 process.exit() 收尾，Node v24.22.1 在高负载下有一部分进程卡在退出路径
-// （等 V8 后台编译线程）。2026-12-04 下午实测（1 分钟负载 30–50）：缺省起法 900 次里 17 次挂住，
-// 加 --single-threaded（V8 不开后台线程）300 次 0 次挂住、单次最长 206ms。脚本本身的根治见挂账 N38-4。
-const SPAWN_NODE_ARGS = ['--single-threaded']
 // 子进程超时：挂住时同步调用会堵住测试工作进程，vitest 的用例超时无法触发，整个 vitest 面停摆；
 // 超时只兜挂死，超时信息并入输出，让失败可诊断。
+// 不带 --single-threaded：部署脚本 2026-12-04 起改自然退出（挂账 N38-4），测试必须走与命令行、
+// 注入链相同的起法，退回 process.exit() 时这里会以超时暴露，而不是被旗标盖住。
 const SPAWN_TIMEOUT_MS = 120_000
 const spawnNote = (r: { error?: unknown }) => (r.error ? `[spawn] ${(r.error as Error).message}\n` : '')
 
 function run(args: string[]) {
-  const r = spawnSync('node', [...SPAWN_NODE_ARGS, SCRIPT, ...args, '--runtime', dstRoot], {
+  const r = spawnSync('node', [SCRIPT, ...args, '--runtime', dstRoot], {
     env: { ...process.env, RUNTIME_DEPLOY_MANIFEST: manifestPath },
     encoding: 'utf8',
     maxBuffer: 4 * 1024 * 1024,
@@ -55,6 +53,12 @@ function run(args: string[]) {
 }
 
 describe('deploy-agent-runtime：状态化输出与退出码', () => {
+  it('退出只经 exitCode：脚本源码不得出现 process.exit(（Node v24.22.1 高负载下它会把进程卡在退出路径）', () => {
+    // 注释行里会出现这个写法的名字，只查代码
+    const code = readFileSync(SCRIPT, 'utf8').split('\n').filter((l) => !l.trim().startsWith('//')).join('\n')
+    expect(code).not.toContain('process.exit(')
+  })
+
   it('全同 → exit 0 且末行 RESULT status=complete', () => {
     // 第一次 --apply 铺底（fresh copy 不算冲突）
     const first = run(['--apply'])
@@ -128,7 +132,7 @@ describe('deploy-agent-runtime：worktree 宿主写入隔离', () => {
   const runHost = (extraEnv: Record<string, string> = {}) => {
     const env: NodeJS.ProcessEnv = { ...process.env, HOME: fakeHome(), ...extraEnv }
     delete env.RUNTIME_DEPLOY_MANIFEST
-    const r = spawnSync('node', [...SPAWN_NODE_ARGS, SCRIPT], { env, encoding: 'utf8', maxBuffer: 4 * 1024 * 1024, timeout: SPAWN_TIMEOUT_MS })
+    const r = spawnSync('node', [SCRIPT], { env, encoding: 'utf8', maxBuffer: 4 * 1024 * 1024, timeout: SPAWN_TIMEOUT_MS })
     return { code: r.status ?? 1, out: spawnNote(r) + (r.stdout ?? '') + (r.stderr ?? '') }
   }
 
@@ -192,7 +196,7 @@ describe('部署后导入冒烟（宿主版本错配守卫）', () => {
   }
 
   function runTarget(target: string) {
-    const r = spawnSync('node', [...SPAWN_NODE_ARGS, SCRIPT, '--apply', '--runtime', target], {
+    const r = spawnSync('node', [SCRIPT, '--apply', '--runtime', target], {
       env: {
         ...process.env,
         RUNTIME_DEPLOY_MANIFEST: manifestPath,
