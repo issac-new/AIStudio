@@ -2,7 +2,7 @@
 
 本指南面向第一次启动 AIStudio 的用户。内容涵盖启动、三种工作模式、角色入口与排障。需要产品需求分析、项目管理、研发、测试、运维监控、安全合规及审计内控团队培训时，使用[《产品交付团队培训手册》](manuals/aistudio-training-and-user-guide.md)；研发核心工具技能使用[《swarm-yuan 技术说明》](manuals/aistudio-interactive-training.html#scene=development-swarm-yuan-tech)（[研发交付指南](manuals/aistudio-swarm-yuan-developer-guide.md)为可选来源）；查全部页面用[《全量功能清单》](manuals/aistudio-feature-inventory.md)，部署运维用[《管理员运维参考》](manuals/aistudio-operations-reference.md)，查设计依据用[《设计文档导读》](manuals/aistudio-design-document-guide.md)和[《全量索引》](manuals/aistudio-design-document-index.md)，读懂推演真实报告用[《run28 案例》](manuals/aistudio-interactive-training.html#scene=project-run28-case)（[完整 Markdown](manuals/aistudio-run28-simulation-case.md)为可选来源；run28 是证据链教学的主案例，其后 run29 至 run31 的对照见培训手册第 16 章）。需要交互拓扑导览时，运行 `npm run training`，或双击 `docs/manuals/start-training.command`（macOS）/ `start-training.bat`（Windows），打开[《14 幕交互拓扑培训》](manuals/aistudio-interactive-training.html)。安装与架构背景见 [README](../README.md)。设计事实见[《AIStudio 终态设计文档》](DESIGN.md)。
 
-想先用一条连续主线理解产品为什么这样设计、AI 怎样复用成熟组件、人与 AI 怎样协作，以及准确性与可靠性、安全性、可治理性怎样贯穿交付，先读[《AIStudio 技术白皮书》](manuals/aistudio-technical-whitepaper.md)；本指南继续承担启动与日常操作说明。
+想先用一条连续主线理解产品为什么这样设计、AI 怎样复用成熟组件、人与 AI 怎样协作，以及准确性与可靠性、安全性、可治理性怎样贯穿交付，先读[《AIStudio 技术白皮书》](manuals/aistudio-technical-whitepaper.md)，要对外讲述时用它的[动图演示](manuals/aistudio-whitepaper-motion.html)；本指南继续承担启动与日常操作说明。
 
 ## 1、启动（浏览器 web 版）
 
@@ -89,9 +89,9 @@ npm run dev
 
 推演与日常共享能力，设计目标是不共享导航与写入口。**当前边界**：SIM 任务的只读观察端点与部分前端守卫已在位，但批量操作与注意力入口尚未排除 SIM 任务（设计正本 §4.10、§6.4 如实登记），验收以此为准——不要把它当成已闭合的隔离保证。
 
-引用任何一轮推演前先分清三件事：是否出了报告、六道质量门是否全过、机制是否真的生效。最新一轮 run31 出了报告但六闸未全过；run29 六闸全过但总监派发 51 次只走通 5 次。详见[《培训和使用手册》](manuals/aistudio-training-and-user-guide.md)第 16 章。
+引用任何一轮推演前先分清三件事：是否出了报告、六道质量门是否全过、机制是否真的生效。最新一份完整报告来自 run31，它出了报告但六闸未全过；run32 已开跑但到 2026-12-04 没有报告，不能引用；run29 六闸全过但总监派发 51 次只走通 5 次。详见[《培训和使用手册》](manuals/aistudio-training-and-user-guide.md)第 16 章。
 
-改代码后要跑的测试不止 `npm test`（它只覆盖 `custom/` 与 `scripts/`）。合并到主干前跑 `npm run regress -- --scope merge`（15 个测试面），发版前跑 `npm run regress -- --scope full`（24 个测试面）。目标机缺工具链时该面记“未执行”，不算通过。
+改代码后要跑的测试不止 `npm test`（它只覆盖 `custom/` 与 `scripts/`）。合并到主干前跑 `npm run regress -- --scope merge`（16 个测试面），发版前跑 `npm run regress -- --scope full`（25 个测试面）。目标机缺工具链时该面记“未执行”，不算通过。
 
 ### 2.4 治理与改进（`/app/stage/govern`）
 
@@ -99,7 +99,7 @@ npm run dev
 
 - `?tab=improve` 改进实验：提案、探测、组合、晋级、回滚。页面不跑模型，探测只认评测集的真实运行；写盘需要人工批准并设 `HARNESS2_APPLY=1`。
 - `?tab=metrics` 度量检查：生命周期审计与证据图。证据图里标“未评估”的格子不少（公平、隐私等），看到未评估就是没评估过，不是通过。
-  - 这一页往下是 Harness 工作台，有九层运行体检、AI 虚拟损益表、AI Native 评分卡等十六块。从 2026-11-28 起读不到数据不再显示成好结果：体检里“机制在、只是所选窗口内没有事件”的项标“无法评估”，整层没有可评估项时分数显示“—”；损益表用量库缺席时成本显示“—”。看到“—”“无法评估”“未知”，先确认数据源在不在、能不能打开，不要当成通过，也不要当成 0。
+  - 这一页往下是研发效能区（旧文档称 Harness 工作台），有九层运行体检、AI 虚拟损益表、AI Native 评分卡等 18 个分区。从 2026-11-28 起读不到数据不再显示成好结果：体检里“机制在、只是所选窗口内没有事件”的项标“无法评估”，整层没有可评估项时分数显示“—”；损益表用量库缺席时成本显示“—”。看到“—”“无法评估”“未知”，先确认数据源在不在、能不能打开，不要当成通过，也不要当成 0。
 - 驳回或回滚改进提案时，“原因归属”默认是“提案自身”，只有它会进起草器的禁止重提清单。因外部故障被回滚的改动要改成“外部环境”，否则下次起草不会再提这条假设。提案旁的“审阅结论”（置信档、支撑读数、限制）只供参考，不改变晋级是否通过。
 - 提交改进提案前，可以在“评测前预测（可选）”里写下预计修好哪些题和一句预计改善什么。提交后不可改；题号必须是基线那份评测集里的题。锁定后换基线，新基线也必须包含这些题、且它们在新基线首样本里仍然不过，否则被拒。记录探测后，候选下方显示“预测核对”（命中、没修到、没预计到却修好各几题）。审阅结论里的“逐题对比”一行给出修好、弄坏各几题，以及“平均提升”“新伤害”两个数，只供参考，不改变晋级是否通过。经验库里每条经验带“评估来源”（试卷、版本、裁判），换过评估条件时留意这条经验是否仍然适用。
 

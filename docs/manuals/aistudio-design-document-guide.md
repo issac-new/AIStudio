@@ -84,7 +84,7 @@
 
 ### 2.3 看板、G5 与 UAT 各用什么状态机
 
-**看板状态。** 当前默认工作流有八列，另有归档状态：`triage`、`todo`、`scheduled`、`ready`、`running`、`blocked`、`review`、`done`，以及 `archived`。`scheduled` 表示等待时间而非等待人，不可派发；`running` 由内核认领进入，`review` 和 `scheduled` 不是普通拖拽目标。手工迁移还要经过依赖、完成证据等动词门禁，不能只看状态名推断可执行。`runtime/hermes_cli/kanban_workflow.py:27-28,110-142`；`runtime/hermes_cli/kanban_db.py:4259-4285`
+**看板状态。** 当前默认工作流有八列，另有归档状态：`triage`、`todo`、`scheduled`、`ready`、`running`、`blocked`、`review`、`done`，以及 `archived`。`scheduled` 表示等待时间而非等待人，不可派发；`running` 由内核认领进入，`review` 和 `scheduled` 不是普通拖拽目标。手工迁移还要经过依赖、完成证据等动词门禁，不能只看状态名推断可执行。`runtime/hermes_cli/kanban_workflow.py:27-28,110-142`；`runtime/hermes_cli/kanban_gates.py:212-275`；`runtime/hermes_cli/kanban_db.py:4526-4568`
 
 正本 §4.2 的概念表未列 `scheduled`，这是已确认的正本缺项，详见第 4 章。授课和界面讲解应采用当前默认工作流的完整集合，同时说明各板可以配置列门，机制存在不等于每块板都已启用。`docs/DESIGN.md §4.2`
 
@@ -122,7 +122,7 @@ HumanGate 把发布或任务的人审请求放进审批收件箱，使批准可�
 | SIM `posture=strict` | G5 驱动等待 HumanGate `status=approved` 或对应批准事件，默认等待 900 秒；超时不置 `g5_ready` | 缺省是 `standard`。standard/demo 可由驱动代批，但 actor 写 `director-proxy` 并记问题单，不计真人净额。当前产品回读只看 approved／decidedBy，不检查 deciderMode，所以 SIM strict 本身不等于已强制第二名真人 |
 | `ORCHESTRATOR_STRICT_POLICY=1` | 策略版本不匹配时拒绝旧授权 | 缺省放行并警告，用于兼容存量凭证；它与 HumanGate 自批拒绝不是同一件事 |
 
-前两项的代码锚点是 `custom/server/approval-inbox/human-gate.ts:295-314`，旧 spec 对照见 `docs/superpowers/specs/2026-10-31-superagent-domain-auth.md:43-48,68-74`。SIM G5 双态见 `docs/superpowers/specs/2026-10-26-g3-g5-hard-gates.md:7-13` 与 `simharness/aipay-scenario.sh:2060-2107`。策略版本边界见 `custom/server/approval-inbox/decision-grant.ts:154-164`。
+前两项的代码锚点是 `custom/server/approval-inbox/human-gate.ts:315-336`，旧 spec 对照见 `docs/superpowers/specs/2026-10-31-superagent-domain-auth.md:43-48,68-74`。SIM G5 双态见 `docs/superpowers/specs/2026-10-26-g3-g5-hard-gates.md:7-13` 与 `simharness/aipay-scenario.sh:2393-2448`。策略版本边界见 `custom/server/approval-inbox/decision-grant.ts:164-178`。
 
 HumanGate store 还有历史兼容边界：可识别的旧版裸 grant 行会升级为请求信封并归一化回写，grant 内容不重算；无法识别的形状继续 fail-closed，不能猜成空审批。`custom/server/approval-inbox/human-gate.ts:123-190`
 
@@ -152,7 +152,7 @@ HumanGate store 还有历史兼容边界：可识别的旧版裸 grant 行会升
 
 运行拓扑的目标与默认收敛形态是每个运行节点一个 hermes gateway，复用该节点多个 profile。多机通过受控 peer API、Matrix 和 Git 制品协作，不设全网唯一中央网关，也不允许产品功能绕过本机 gateway 另起执行链。`docs/DESIGN.md §4.2`
 
-代码改造分两类：A 类只新增 `custom/`、注册表或配置；B 类改变上游行为，必须进入补丁序列。`vendor/` 的 git 跟踪内容保持 pristine，注入后的脏态是构建结果，不是新基线。hermes-studio 补丁应用失败会中止，hermes-agent 与 Ycode 补丁应用失败可以告警跳过，series 登记文件缺失仍会中止；`appliedPatches` 清单不是逐补丁成功凭证。`docs/DESIGN.md §5.1`；`vendor/VENDOR.md:1-15`
+代码改造分两类：A 类只新增 `custom/`、注册表或配置；B 类改变上游行为，必须进入补丁序列。`vendor/` 的 git 跟踪内容保持 pristine，注入后的脏态是构建结果，不是新基线。某一通道里一枚补丁应用失败时，回滚该通道本次已改的文件并记为失败，其余通道照常继续，不把半套注入当成完成；series 登记的补丁文件缺失仍会中止。注入清单逐补丁记录 sha256 与真实状态，但验收仍要看目标代码和实际运行，不能只看清单。`docs/DESIGN.md §5.1`；`docs/DESIGN.md:1940-1943`；`scripts/platform/inject/executor.mjs:3-11`；`vendor/VENDOR.md:1-15`
 
 交付部署按四步走：检查准入资料和回滚，技术评审与运维评审独立投票，按批准路径实施，进入观察窗并完成机械复验与回访。发布动作不等于任务可以立即收口。`docs/DESIGN.md §4.5`
 
@@ -160,7 +160,7 @@ HumanGate store 还有历史兼容边界：可识别的旧版裸 grant 行会升
 
 ### 2.9 安全边界应该怎样讲才不夸大
 
-严格策略覆盖的高风险执行面采用 fail-closed：权限缺失、策略加载失败、路径越界或必要配置缺席时拒绝。当前工具执法总闸和 strict 均为显式配置，默认仍存在观察与 fail-open 区域，因此不能说“全系统默认失败即关闭”。只读聚合采用 fail-soft，但必须明确源缺席和受影响范围，不能把缺源显示成零待办。`docs/DESIGN.md §4.9、§4.10`
+严格策略覆盖的高风险执行面采用 fail-closed：权限缺失、策略加载失败、路径越界或必要配置缺席时拒绝。当前工具执法总闸默认开启（环境变量显式置 0 才关），strict 仍须显式配置，非 strict 时仍存在观察与 fail-open 区域，因此不能说“全系统默认失败即关闭”。只读聚合采用 fail-soft，但必须明确源缺席和受影响范围，不能把缺源显示成零待办。`docs/DESIGN.md §4.9、§4.10`
 
 其余必讲边界如下：
 
@@ -187,7 +187,7 @@ HumanGate store 还有历史兼容边界：可识别的旧版裸 grant 行会升
 
 这些值可直接在 `RELEASE-MANIFEST.json` 的 modules 与 packaging 节、以及 `RELEASE-NOTES.md` 的「版本」节 对账。驾驶舱在 2026-11-11 v1.0.15 发布轮随 identity-chat/执行内核/技能存储等实质变更声明前进到 0.8.20-studio.2，但按两件资产政策不重发 cockpit 模块包；版本前进不等于该模块包已重新上传。
 
-上游基线另看 `vendor/VENDOR.md`：hermes-studio 为 v0.8.36、`aa99fd8ca`（tag 命名回归 0.8.x 线，v1.0.9 的 package.json 本就是 0.8.11，谱系前进非降级）；hermes-agent 为 v0.23.6、`a6d60eda2a`；zcode 包版本为 4.0.0、`a4b44451`（与 tag v4.0.0 及本机安装版 4.0.0 同一；自 2026-11-23 起源码基线与安装版合一，此前「安装版另账」的说法作废）。zcode 的谱系、包版本和补丁序列是三个口径，不互相推算。`vendor/VENDOR.md:5-15`
+上游基线另看 `vendor/VENDOR.md`：hermes-studio 为 v0.8.36、`aa99fd8ca`（tag 命名回归 0.8.x 线，v1.0.9 的 package.json 本就是 0.8.11，谱系前进非降级）；hermes-agent 为 v0.23.6、`a6d60eda2a`；zcode 包版本为 4.0.0、`a4b44451`（与 tag v4.0.0 同一）。2026-11-23 那一批源码公开，当时源码基线与本机安装版 4.0.0 合一，此前「安装版另账」的说法作废；2026-12-03 起本机安装版已升到 4.1.2，它的源码未发布，两者不再同一。zcode 的谱系、包版本和补丁序列是三个口径，不互相推算。`vendor/VENDOR.md:5-15,66,77`
 
 ### 3.2 每版只发哪两件资产
 
@@ -198,7 +198,7 @@ HumanGate store 还有历史兼容边界：可识别的旧版裸 grant 行会升
 
 两件主资产附配套 SHA256SUMS 校验件。GitHub Release 只挂这两件主资产与校验件。ModelScope 自 v1.0.21 起与 GitHub 发同三件：更新 `swarm-yuan/` 目录，按版本放置 everything zip、整体源码包与单条 `SHA256SUMS-v<版本>.txt`，旧版本保留（2026-11-26 用户裁决双通道同件，spec `2026-11-26-modelscope-full-package-policy.md`）。此前 v1.0.17 至 v1.0.20 只传 everything 包；其 `aistudio/` 目录保留 1.0.15、1.0.16 两版历史件，不再更新。四模块源码包和 DMG/zip 构建物不再上传远端，也不再作为默认打包目标。`RELEASE-MANIFEST.json` 的 `packaging.artifactDistribution` 字段与 `releaseBatches` 中 v1.0.21 一行
 
-默认 `npm run release:packages` 只打整体包；确需本地生成四模块加整体的 4+1 全量时，必须显式使用 `--all-modules`。模块边界和 `packageIncludes` 仍保留，用于发布检查与改动归属，不因上传面收窄而删除。`scripts/make-release-packages.mjs:38-50`；`docs/superpowers/specs/2026-11-03-release-asset-policy-twopackage.md:11-15`
+默认 `npm run release:packages` 只打整体包；确需本地生成四模块加整体的 4+1 全量时，必须显式使用 `--all-modules`。模块边界和 `packageIncludes` 仍保留，用于发布检查与改动归属，不因上传面收窄而删除。`scripts/make-release-packages.mjs:54-73`；`docs/superpowers/specs/2026-11-03-release-asset-policy-twopackage.md:11-15`
 
 ## 4. 已发现的正本与实现差异怎样讲
 
@@ -224,9 +224,9 @@ HumanGate store 还有历史兼容边界：可识别的旧版裸 grant 行会升
 
 ### 4.4 HumanGate 严格模式是否默认拒绝自批并限制角色
 
-不是。当前代码只有在 `HUMAN_GATE_REQUIRE_HUMAN_DECIDER=1` 时拒绝同主体自批；缺省允许代批并记录 `delegated`。角色白名单也只有显式配置 `HUMAN_GATE_DECIDER_ROLES` 后才生效。2026-10-31 spec 的变更范围表写“默认 admin,super_admin,local_operator”，与当前代码不一致，应按代码修订讲解。SIM strict、日常 HumanGate 严格和 orchestrator 策略版本严格是三个不同面，不能合并成一个“已开启严格模式”的结论。`docs/superpowers/specs/2026-10-31-superagent-domain-auth.md:43-48,68-74`；`custom/server/approval-inbox/human-gate.ts:295-314`
+不是。当前代码只有在 `HUMAN_GATE_REQUIRE_HUMAN_DECIDER=1` 时拒绝同主体自批；缺省允许代批并记录 `delegated`。角色白名单也只有显式配置 `HUMAN_GATE_DECIDER_ROLES` 后才生效。2026-10-31 spec 的变更范围表写“默认 admin,super_admin,local_operator”，与当前代码不一致，应按代码修订讲解。SIM strict、日常 HumanGate 严格和 orchestrator 策略版本严格是三个不同面，不能合并成一个“已开启严格模式”的结论。`docs/superpowers/specs/2026-10-31-superagent-domain-auth.md:43-48,68-74`；`custom/server/approval-inbox/human-gate.ts:315-336`
 
-还要特别注意，SIM `posture=strict` 不会自动设置上述产品变量。当前 G5 产品回读只筛选 `status=="approved"` 并取 `decidedBy`，没有检查 `deciderMode`；因此“等待到批准”不必然证明“第二名真人已批准”。需要第二人硬保证时，应同时开启产品 HumanGate 自批拒绝并核对裁决主体与 store，而不是只看 SIM 姿态名。`simharness/aipay-scenario.sh:2064-2088`；`custom/server/approval-inbox/human-gate.ts:306-314`
+还要特别注意，SIM `posture=strict` 不会自动设置上述产品变量。当前 G5 产品回读只筛选 `status=="approved"` 并取 `decidedBy`，没有检查 `deciderMode`；因此“等待到批准”不必然证明“第二名真人已批准”。需要第二人硬保证时，应同时开启产品 HumanGate 自批拒绝并核对裁决主体与 store，而不是只看 SIM 姿态名。`simharness/aipay-scenario.sh:2408-2419`；`custom/server/approval-inbox/human-gate.ts:328-372`
 
 ### 4.5 旧版本注记哪些已经不能当作当前值
 
@@ -240,7 +240,7 @@ HumanGate store 还有历史兼容边界：可识别的旧版裸 grant 行会升
 
 ### 4.6 发布文字的历史口径怎样处理
 
-整合正本 §5.5 已写入当前口径：默认 `release:packages` 只打整体包，`--all-modules` 才是 4+1 逃生通道；对外只发整体包与 yuan everything 两件主资产，GitHub 与 ModelScope 双通道。`docs/DESIGN.md §5.5`；`scripts/make-release-packages.mjs:38-50`
+整合正本 §5.5 已写入当前口径：默认 `release:packages` 只打整体包，`--all-modules` 才是 4+1 逃生通道；对外只发整体包与 yuan everything 两件主资产，GitHub 与 ModelScope 双通道。`docs/DESIGN.md §5.5`；`scripts/make-release-packages.mjs:54-73`
 
 `RELEASE-NOTES.md` 的历史条目保留其成文时的口径（含“只在本机构建留存”的早期说法），当前口径以发布清单与正本 §5.5 为准；维护时不要从历史条目恢复 local-only 或四模块包上传。`RELEASE-NOTES.md` 的「产物分发口径」节；`RELEASE-MANIFEST.json` 的 packaging.artifactDistribution 字段
 
@@ -248,7 +248,7 @@ HumanGate store 还有历史兼容边界：可识别的旧版裸 grant 行会升
 
 多数差异来自日期和分母，不应直接判为错误：
 
-- 2026-11-12 起不再有两个手维护的分母：附录 A 冻结为历史档案（保留既有 636 行摘要），specs 根目录的覆盖与计数由 `scripts/maintenance/gen-doc-indexes.mjs` 生成并校验（`--check` 失败即视为索引漂移）。机械索引当前读数直接看 `docs/manuals/aistudio-design-document-index.md` 头部生成行，不在此手抄。`docs/superpowers/specs/2026-10-21-swarmstudio-appendix-a-spec-index.md:1-3`；`scripts/maintenance/gen-doc-indexes.mjs:1-20`
+- 2026-11-12 起不再有两个手维护的分母：附录 A 冻结为历史档案（保留既有 637 行摘要），specs 根目录的覆盖与计数由 `scripts/maintenance/gen-doc-indexes.mjs` 生成并校验（`--check` 失败即视为索引漂移）。机械索引当前读数直接看 `docs/manuals/aistudio-design-document-index.md` 头部生成行，不在此手抄。`docs/superpowers/specs/2026-10-21-swarmstudio-appendix-a-spec-index.md:1-3`；`scripts/maintenance/gen-doc-indexes.mjs:1-20`
 - 附录 B 的 55＋32 是 2026-10-23 历史计划与研究索引，不是 specs 根目录总数。`docs/superpowers/specs/2026-10-21-swarmstudio-appendix-b-plans-research.md:1-6,66-68`
 - 附录 C.1 收 57 份方法论，C.2 的 51 是补入前的历史快照；当前数字应读 `facts.conf`，不能拿 51 当现行总数。`docs/superpowers/specs/2026-10-21-swarmstudio-appendix-c-capability-corpus.md:70-72,166-180`
 - 附录 D.1 的 43 是运行与方案复盘根因条数，文件头的 21 是推演轮次数，两者不是同一分母。`docs/superpowers/specs/2026-10-21-swarmstudio-appendix-d-lessons-rules.md:1-5`
