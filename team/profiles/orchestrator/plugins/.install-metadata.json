@@ -2,49 +2,49 @@
   "hindsight": {
     "catalog": {
       "name": "hindsight",
-      "pin": "176f8c2de1369f569c489b831d143b78128b5535",
+      "pin": "f14cc1eb5624b0374cb4d82768eb2e0b9c21ae24",
       "repo": "https://github.com/vectorize-io/hindsight",
-      "sha": "176f8c2de1369f569c489b831d143b78128b5535",
+      "sha": "f14cc1eb5624b0374cb4d82768eb2e0b9c21ae24",
       "tier": "community"
     },
     "pinned": true,
-    "revision": "176f8c2de1369f569c489b831d143b78128b5535",
+    "revision": "f14cc1eb5624b0374cb4d82768eb2e0b9c21ae24",
     "source": "https://github.com/vectorize-io/hindsight#hindsight-integrations/hermes"
   },
   "homeassistant": {
     "catalog": {
       "name": "homeassistant",
-      "pin": "ba30cb0cf86c52bdb5cde98974bc062e97966529",
-      "repo": "https://github.com/NousResearch/hermes-homeassistant",
-      "sha": "ba30cb0cf86c52bdb5cde98974bc062e97966529",
+      "pin": "f814c83d070944b376f16b20379867d64cef3d4b",
+      "repo": "https://github.com/NousResearch/hermes-official-plugins",
+      "sha": "f814c83d070944b376f16b20379867d64cef3d4b",
       "tier": "official"
     },
     "pinned": true,
-    "revision": "ba30cb0cf86c52bdb5cde98974bc062e97966529",
-    "source": "https://github.com/NousResearch/hermes-homeassistant"
+    "revision": "f814c83d070944b376f16b20379867d64cef3d4b",
+    "source": "https://github.com/NousResearch/hermes-official-plugins#homeassistant"
   },
   "langfuse": {
     "catalog": {
       "name": "langfuse",
-      "pin": "c2a95963c442f3f23e4bc6fe0da898e1dd1fb63d",
+      "pin": "e7a218f26db88426ab3e7376f0e000b6e356f5e7",
       "repo": "https://github.com/NousResearch/hermes-official-plugins",
-      "sha": "c2a95963c442f3f23e4bc6fe0da898e1dd1fb63d",
+      "sha": "e7a218f26db88426ab3e7376f0e000b6e356f5e7",
       "tier": "official"
     },
     "pinned": true,
-    "revision": "c2a95963c442f3f23e4bc6fe0da898e1dd1fb63d",
+    "revision": "e7a218f26db88426ab3e7376f0e000b6e356f5e7",
     "source": "https://github.com/NousResearch/hermes-official-plugins#langfuse"
   },
   "spotify": {
     "catalog": {
       "name": "spotify",
-      "pin": "2f39a03ca83c5e36566018d888e81b46a9ee6371",
-      "repo": "https://github.com/NousResearch/hermes-spotify",
-      "sha": "2f39a03ca83c5e36566018d888e81b46a9ee6371",
+      "pin": "f814c83d070944b376f16b20379867d64cef3d4b",
+      "repo": "https://github.com/NousResearch/hermes-official-plugins",
+      "sha": "f814c83d070944b376f16b20379867d64cef3d4b",
       "tier": "official"
     },
     "pinned": true,
-    "revision": "2f39a03ca83c5e36566018d888e81b46a9ee6371",
-    "source": "https://github.com/NousResearch/hermes-spotify"
+    "revision": "f814c83d070944b376f16b20379867d64cef3d4b",
+    "source": "https://github.com/NousResearch/hermes-official-plugins#spotify"
   }
 }
