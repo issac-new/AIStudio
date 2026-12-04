@@ -76,8 +76,8 @@ pipeline sink 路径因 connector 内嵌 Paimon SDK 2.0.0 与栈内 2.1.0 双份
    只添新版不删旧版，lib/ 里新旧并存，类路径按文件名排序旧版抢先加载，升级静默失效。
    **2026-11-09 根治**：wrapper 已改「lib-extra 唯一事实源」自愈——启动时删 lib 内
    lib-extra 没有的白名单前缀生态 jar；lib-extra 同制品多版本会打 WARNING。
-     **查活目录不是查镜像副本**：活栈目录以容器 compose label 的指向为准（本机可能另有同步副本）；
-     两处 jars/ 都要查，避免旧版 jar 残留在非活目录里。
+   **查活目录不是查镜像副本**：活栈目录以容器 compose label 的指向为准（本机可能另有同步副本）；
+   两处 jars/ 都要查，避免旧版 jar 残留在非活目录里。
    **实际加载版本一手证据**：`docker exec flink-jobmanager sh -c "tr '\0' '\n' < /proc/1/cmdline" | grep paimon`
    看运行中 JVM classpath 实序（首个命中即加载）；`ls lib` 只证存在不证加载。
    升级验收必须加查 lib 唯一版本 + cmdline 实序；灰度门 env_warnings 已内置 lib 多版本检测
