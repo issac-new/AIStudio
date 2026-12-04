@@ -161,7 +161,7 @@ Windows 见 [WINDOWS-INSTALL.md](WINDOWS-INSTALL.md) / [WINDOWS-OFFLINE-INSTALL.
 
 完整三位底座版本跟随 `vendor/VENDOR.md` 的 hermes-agent 基线，`-team.N` 是 AIStudio 团队扩展发布序。例如历史版本 v0.23.0-team.2：**0.23.0 是上游底座版本**，**team.2 是该底座上的第二次团队扩展发布**，不是上游的 `team.2` 版本。
 
-当前 AIStudio **1.0.25-overlay** 配套 agent teams **v0.23.6-team.2**（仓头；已发布资产：1.0.18～1.0.20 带 v0.23.3-team.2，1.0.21 带 v0.23.4-team.1，1.0.22 带 v0.23.5-team.2，1.0.23 与 1.0.24 带 v0.23.6-team.1，1.0.25 带 v0.23.6-team.2）、hermes-agent 上游底座 **0.23.6**（仓头）、yuan **v2.106.0**、Ycode **4.0.0**（仓头；已发布的 1.0.18 与 1.0.19 资产为 3.18.2）。各模块版本独立，yuan 与 Ycode 的版本不计入 team 扩展序。
+当前 AIStudio **1.0.25-overlay** 配套 agent teams **v0.23.6-team.2**（仓头；已发布资产：1.0.18～1.0.20 带 v0.23.3-team.2，1.0.21 带 v0.23.4-team.1，1.0.22 带 v0.23.5-team.2，1.0.23 与 1.0.24 带 v0.23.6-team.1，1.0.25 带 v0.23.6-team.2）、hermes-agent 上游底座 **0.23.6**（仓头）、yuan **v2.107.0**、Ycode **4.0.0**（仓头；已发布的 1.0.18 与 1.0.19 资产为 3.18.2）。各模块版本独立，yuan 与 Ycode 的版本不计入 team 扩展序。
 
 ### 本轮变化（v0.23.6-team.2，2026-12-04）
 
@@ -170,6 +170,7 @@ Windows 见 [WINDOWS-INSTALL.md](WINDOWS-INSTALL.md) / [WINDOWS-OFFLINE-INSTALL.
 - **权限语义**（`team/profiles/_shared/02-org-orchestration/permission-semantics.md`）：三条扩为六条——默认拒绝、类级扣减、判定写入同一决定，并补用例四至六。
 - **防御模式**（`team/profiles/_shared/defensive-patterns.md`）：新增第二节——吊销关掉在途链路、恢复不提权，补三条。
 - **六个技能正本升版**（OpenExecutive 线）：prompt-injection-guard 1.5.0、ccswitch-codex-provider-management 1.2.0、cybernetics-dual-lens 1.6.0、kanban-crash-recovery 1.2.0→1.3.0、kanban-worker-crash-triage-orch（失败标志补充）、delta-research-dispatch 1.2.0；另 decision-tiers 升 v1.3（`team/shared/decision-tiers.yaml`）。
+- **其中三个技能与活体副本对齐**（2026-12-04，发版核验时发现）：宿主上实际安装的副本与本包在同一版本号下正文不同，本包改取宿主正文——prompt-injection-guard 1.5.0 补入 §12「自写句排除出注入检查」与更精确的 §11 判据；ccswitch-codex-provider-management 1.2.0 取带属主与 app_type 校验的四条敏感数据规则；kanban-crash-recovery 取宿主的 v1.2.0 一节，其上保留 1.3.0 的第 4–7 条。本包与宿主副本之间更大的漂移（27 份 SOUL.md、56 个 `creative/*` 技能、hindsight 插件副本、多份 `_shared` 规则文档）已列入 AIStudio 发版说明的已知问题，留给专门的同步批处理。
 - 本次扩展发布不改 overlay 补丁；随 AIStudio **1.0.25-overlay** 发版轮随包发布（规格 `docs/superpowers/specs/2026-12-04-release-v1.0.25-overlay.md`）。
 
 ### 上一轮变化（v0.23.6-team.1，2026-12-02）

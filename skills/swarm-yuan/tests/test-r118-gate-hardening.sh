@@ -163,6 +163,13 @@ else
   bad "jest 覆盖率门禁未识别 coverageThreshold"
 fi
 
+# 17) 临时文件路径不得由 PID 拼成（gstack v1.107.0.0 #5045/#5048 同向：并行互写、路径可被预置）
+#     只查「带斜杠的路径记号里含 $$」；豁免：项目 .swarm-yuan/ 内与目标同目录的原子写临时文件（目录私有，改名须同盘）
+_hyg_re="[\"' =(][^\"' ]*/[^\"' ]*\\$\\$"
+hyg="$(grep -nE "$_hyg_re" "$BASE"/scripts/*.sh "$BASE"/assets/*.sh "$BASE"/assets/lib/*.sh 2>/dev/null \
+      | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#' | grep -vE '\.swarm-yuan/[^" ]*\.tmp\.\$\$')"
+if [[ -z "$hyg" ]]; then ok "临时文件路径无 PID 拼接"; else bad "临时文件路径用 \$\$ 拼接：$(printf '%s' "$hyg" | head -3 | tr '\n' ';')"; fi
+
 echo ""
 echo "test-r118-gate-hardening: PASS ${PASS} / FAIL ${FAIL}"
 [[ "$FAIL" -eq 0 ]]

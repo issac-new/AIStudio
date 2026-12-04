@@ -75,7 +75,8 @@ for fw in "$@"; do
     # GNU grep -r 递归扫 cwd（含 node_modules/dist，依赖库代码冒充项目证据）。
     # 子 shell 内定义 grep 包装函数计数实际展开后的非旗标实参（pattern 占 1），零文件操作数
     # 即拒执行并标 NO_SCOPE（manual），宁可无证据也不出伪证据。同时 cd "$PROJ" 钉死相对递归范围。
-    _ev_marker="${TMPDIR:-/tmp}/swarm-yuan-ev-noscope.$$"
+    # 标记文件走 mktemp 唯一路径（R155：不用 PID 拼固定名——并行运行互写、路径可被预置），随即删除以保持「不存在＝未触发」
+    _ev_marker="$(mktemp "${TMPDIR:-/tmp}/swarm-yuan-ev-noscope.XXXXXX")"
     rm -f "$_ev_marker"
     _out=$(
       cd "$PROJ" || exit 0
@@ -92,7 +93,7 @@ for fw in "$@"; do
         # 只拦危险形态：-r 递归 + 零文件操作数（无操作数时 GNU grep -r 递归 cwd，
         # node_modules/依赖库冒充项目证据）；stdin 管道型 grep（无 -r）不拦。
         if [[ "$_r" -eq 1 && "$_n" -le 1 ]]; then
-          : > "${TMPDIR:-/tmp}/swarm-yuan-ev-noscope.$$" 2>/dev/null
+          : > "$_ev_marker" 2>/dev/null
           return 1
         fi
         command grep "$@"

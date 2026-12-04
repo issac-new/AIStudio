@@ -39,6 +39,10 @@ if [[ -z "$OUT" && -n "$RUNS_DIR" ]]; then
   OUT="$RUNS_DIR/report-$(date -u '+%Y%m%dT%H%M%SZ').md"
 fi
 
+# 聚合中转文件走 mktemp 唯一路径、退出即清（R155：不用固定路径拼 PID——并行运行互写，路径可被他人预置）
+_gr_tmp="$(mktemp "${TMPDIR:-/tmp}/swarm-gate-report.XXXXXX")"
+trap 'rm -f "$_gr_tmp"' EXIT
+
 # awk 生成全文（门禁固定序动态取自 precheck.sh ALL_GATES_FULL；未登记门禁追加于后）。
 # 趋势摘要固定近 10 次窗口（与 gate-trends.sh 缺省口径一致）。
 awk -v jsonl="$JSONL" -v gen_ts="$GEN_TS" -v report_id="$REPORT_ID" \
@@ -151,14 +155,14 @@ awk -v jsonl="$JSONL" -v gen_ts="$GEN_TS" -v report_id="$REPORT_ID" \
     trend=win; gsub(/p/,"✓",trend); gsub(/f/,"✗",trend); gsub(/w/,"⚠",trend); gsub(/s/,"·",trend)
     printf "| `%s` | %s | %.1f%% |\n", g, trend, (m>0 ? 100.0*p/m : 0)
   }
-' "$JSONL" > /tmp/.gate-report.$$.tmp
+' "$JSONL" > "$_gr_tmp"
 _rc=$?
 if [[ $_rc -eq 3 ]]; then
-  rm -f /tmp/.gate-report.$$.tmp
+  rm -f "$_gr_tmp"
   echo "ℹ $JSONL 中无有效门禁记录（行格式须符合 precheck.sh gate-runs JSONL 契约）"
   exit 0
 fi
-[[ $_rc -eq 0 ]] || { rm -f /tmp/.gate-report.$$.tmp; echo "✗ 报告聚合失败（awk 退出 ${_rc}）" >&2; exit 1; }
+[[ $_rc -eq 0 ]] || { rm -f "$_gr_tmp"; echo "✗ 报告聚合失败（awk 退出 ${_rc}）" >&2; exit 1; }
 
 # key-nodes 看板首个消费者——九节点关键调用各节点最新状态。
 # 数据源与 gate-runs 同目录（.swarm-yuan/key-nodes.jsonl）；不存在则跳过（非必选账）。
@@ -168,20 +172,20 @@ if [[ -f "$_kn" ]]; then
     printf '\n## 8. 关键节点看板（key-nodes.jsonl 各节点最新状态）\n\n'
     printf '| 节点 | 最新状态 | 时间 | 备注 |\n|---|---|---|---|\n'
     awk -F'"' '{kn="";st="";ts="";nt="";for(i=1;i<=NF;i++){if($i=="key_node")kn=$(i+2);if($i=="status")st=$(i+2);if($i=="ts")ts=$(i+2);if($i=="note")nt=$(i+2)};if(kn!="")last[kn]=st"|"ts"|"nt} END{for(k in last){split(last[k],a,"|");printf "| %s | %s | %s | %s |\n",k,a[1],a[2],a[3]}}' "$_kn"
-  } >> /tmp/.gate-report.$$.tmp 2>/dev/null || true
+  } >> "$_gr_tmp" 2>/dev/null || true
 fi
 
 if [[ -n "$OUT" ]]; then
-  if cp /tmp/.gate-report.$$.tmp "$OUT" 2>/dev/null; then
-    rm -f /tmp/.gate-report.$$.tmp
+  if cp "$_gr_tmp" "$OUT" 2>/dev/null; then
+    rm -f "$_gr_tmp"
     echo "✓ 门禁运行报告已生成：${OUT}（数据源: ${JSONL}）"
   else
     echo "✗ 报告写入失败：${OUT}——改打印到 stdout" >&2
-    cat /tmp/.gate-report.$$.tmp
-    rm -f /tmp/.gate-report.$$.tmp
+    cat "$_gr_tmp"
+    rm -f "$_gr_tmp"
   fi
 else
-  cat /tmp/.gate-report.$$.tmp
-  rm -f /tmp/.gate-report.$$.tmp
+  cat "$_gr_tmp"
+  rm -f "$_gr_tmp"
 fi
 exit 0

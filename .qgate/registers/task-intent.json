@@ -1,8 +1,9 @@
 {
   "taskId": "release-v1025-overlay-20261204",
-  "statement": "v1.0.25-overlay 发版批推送：整体源码包 1.0.24-overlay→1.0.25-overlay 版本进位与传播面、agent teams v0.23.6-team.1→team.2（扩展序进位，承载 L035 吸收批 profile 内容）、swarm-yuan R154 查新轮（22 行零移动，技能维持 v2.106.0；吸收总账 P116 补记；技术组件台账入账）、存量红清偿（security-spec 随发面裸轮次标记）、发版规格与设计正本核实行及数字总账同步——用户指令「合入main 清理无用分支，更新并发版（更新hermes agent 及 teams的profile，swarm yuan skills 及其依赖）」",
+  "statement": "v1.0.25-overlay 发版批推送：整体源码包 1.0.24-overlay→1.0.25-overlay 版本进位与传播面、agent teams v0.23.6-team.1→team.2（扩展序进位，承载 L035 吸收批 profile 内容；发版核验后 prompt-injection-guard、ccswitch-codex-provider-management、kanban-crash-recovery 三件技能改取宿主正文，其余仓宿主漂移记入已知问题）、swarm-yuan R154 查新轮（22 行零移动，吸收总账 P116 补记）与 R155 发版前补查（gstack v1.107.0.0 等五行进位，技能进 v2.107.0，吸收总账 L036：临时文件纪律落 security-spec §2.8 与六处脚本）、存量红清偿、发版规格与 R155 规格及设计正本核实行、数字总账同步——用户指令「合入main 清理无用分支，更新并发版（更新hermes agent 及 teams的profile，swarm yuan skills 及其依赖）」",
   "scope": [
     ".qgate/registers/**",
+    ".qgate/release-gate.json",
     "custom/qgate/**",
     ".swarm-yuan/**",
     "RELEASE-MANIFEST.json",
@@ -20,8 +21,19 @@
     "When npm run regress -- --scope full 跑 Then 25 面中仅 yc-test-eng 为在案环境性存量红",
     "When node scripts/deploy-agent-runtime.mjs --export-host-patch 跑 Then 洁净室认证 41/41 且不落盘",
     "When node scripts/make-release-packages.mjs 跑 Then 准出链全过并产出整体源码包",
-    "When npm run release:preflight 跑 Then 全链通过"
+    "When npm run release:preflight 跑 Then 全链通过",
+    "When bash skills/swarm-yuan/tests/test-r118-gate-hardening.sh 跑 Then 临时文件路径无 PID 拼接且变异探针能抓住回归"
   ],
   "confirmedBy": "用户 2026-12-04 指令（合入main 清理无用分支，更新并发版）",
-  "confirmedAt": "2026-12-03T17:54:23.772Z"
+  "confirmedAt": "2026-12-04T01:36:01.075Z",
+  "revisions": [
+    {
+      "at": "2026-12-04T01:34:38.019Z",
+      "reason": "发版核验后追加 R155 轮与团队技能三件对齐，卡的陈述与验收随内容变更重写（范围不变）"
+    },
+    {
+      "at": "2026-12-04T01:36:01.075Z",
+      "reason": "发版准出链回执 .qgate/release-gate.json 随批入库（v1.0.20 起各版同批入库），范围补该文件"
+    }
+  ]
 }

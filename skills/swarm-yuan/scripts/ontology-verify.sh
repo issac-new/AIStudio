@@ -67,9 +67,9 @@ fi
 # 且解析位置须随 decisions 行序单调不减（顺序性）；任一失败即"全链自该点 stale"。
 DEC="$PROJ/.swarm-yuan/decisions.jsonl"; TR="$PROJ/.swarm-yuan/trace.jsonl"
 if [[ -f "$DEC" && -f "$TR" ]]; then
-  _tr_cksum="${TMPDIR:-/tmp}/ov-tr-cksum.$$"
-  _dec_anchors="${TMPDIR:-/tmp}/ov-dec-anchors.$$"
-  : > "$_tr_cksum"
+  # 临时文件走 mktemp 唯一路径（R155：不用 PID 拼固定名——并行运行互写、路径可被预置），块末统一删除
+  _tr_cksum="$(mktemp "${TMPDIR:-/tmp}/ov-tr-cksum.XXXXXX")"
+  _dec_anchors="$(mktemp "${TMPDIR:-/tmp}/ov-dec-anchors.XXXXXX")"
   while IFS= read -r _tl; do
     printf '%s' "$_tl" | cksum | awk '{print $1}' >> "$_tr_cksum"
   done < "$TR"

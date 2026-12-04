@@ -39,13 +39,13 @@ description: Use when kanban worker crashes mid-task or retries exhaust.
 6. **链路失联按崩溃处理**（同轮必吸收④；锚 `apps/p3-windows/Pi.Core/RecoveryBudget.cs:1-38`、`PageModel.cs` 的 `recoveryFrom`@f23e5ffd6a、46c7fa367a）。worker 的心跳或链路丢失时，除非随后有显式停止记录，一律按崩溃论，进入崩溃恢复流程；不得当作仍在运行继续等待。
 7. **恢复预算由卡持有，按失败原因计数**（同轮必吸收④；锚 `apps/p3-windows/README.md:80-81`、`apps/p4/README.md:55-57`）。每种失败原因在到达健康检查点之前只允许恢复一次；预算挂在卡上而不是 worker 实例上，被替换的实例继承已花掉的预算；只有任务到达健康检查点预算才返还；恢复等待期间再次到达的同一原因失败归并，不重复发起恢复；恢复登录开始后、健康检查点之前再失败，本轮恢复终止并上报。
 
-## 在途对账三步（2026-12-03 增 v1.2.0，上游 OpenExecutive，L035 轮）
+## 失败回合留痕与在途对账（2026-12-03 增 v1.2.0，上游 OpenExecutive #1141@d6133cdb/#1111@0ed85df2/#1107@cdadb998）
 
-来源：OpenExecutive `api/routes/chat.py:52-59,2383-2452,2526-2537`、`memory/turns_in_flight.py:1-16,117-155`、`workflows/python_job_later.py:49-77,631-662`（#1111@0ed85df2、#1107@cdadb998、#1141@d6133cdb；delta 报告 `~/.hermes/shared/research/openexec-delta-20261203/REPORT.md` 必吸收 M4''，t_b735004b 接手吸收）。
+> 来源：OpenExecutive delta 必吸收 N3''（api/routes/chat.py:2383-2452、memory/turns_in_flight.py:117-155、workflows/python_job_later.py:631-662；报告 `~/.hermes/shared/research/openexec-delta-20261203/REPORT.md` §8）。崩溃/超时的回合不是「没发生」——失败状态本身要留痕，在途状态要可对账。长作业重启后的逐会话截断告示归 `long-session-hygiene`（分工不双写）。
 
-1. **失败也留痕**：worker 失败回合把委托原文与失败说明落成可见记录（原话＋中断点），下游以 failed 标志判失败——不只留卡状态，卡片状态可以被重试覆盖，留痕不会。
-2. **启动对账**：编排会话重启后对在途登记逐条对账，每条被切断的卡留「被切断」告示（半途失败与正常完成的分界一眼可见）。
-3. **先销登记再补记录**：对账先删登记行再补存档——顺序反了，每次启动都会把同一条失败重复告示一遍。
+1. **失败回合落盘**：回合失败（崩溃/超时/被杀）时按「原话保留＋失败帧」落盘——触发原话一字不动保留，附 `failed:true` 失败帧与中断说明；下游读盘即判该回合失败，不靠卡片状态或记忆补语义。
+2. **在途登记表**：回合开始即登记，以任何方式结束（完成/失败/被杀）即清除——登记表存「在途」不存「结果」。
+3. **重启启动对账**：进程/网关重启后对登记表逐条核对，对账先销登记再补记录——登记表内已消失却无落盘结果的回合，补「重启前没答完」告示（含会话与进度点）。
 
 ## 红线
 

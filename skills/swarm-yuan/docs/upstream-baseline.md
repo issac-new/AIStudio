@@ -9,9 +9,9 @@
 <!-- >>> registry:runtimes >>> (generated from assets/registry/runtimes.tsv; do not edit) -->
 | 名称 | 仓库 | 许可证 | 当前基线 | 接入 | 证据 | 机器标记 |
 |---|---|---|---|---|---|---|
-| graphify | Graphify-Labs/graphify | Apache-2.0 | v0.9.125 | deep | M1 | baseline_status=synced |
+| graphify | Graphify-Labs/graphify | Apache-2.0 | v0.9.126 | deep | M1 | baseline_status=synced |
 | GitNexus | abhigyanpatwari/GitNexus | PolyForm Noncommercial 1.0.0 | npm 1.6.12 | deep | M1 | baseline_status=license-risk |
-| claude-mem | thedotmack/claude-mem | Apache-2.0 | v17.2.0 | deep | M1 | baseline_status=watch |
+| claude-mem | thedotmack/claude-mem | Apache-2.0 | v17.2.1 | deep | M1 | baseline_status=watch |
 | ocr | alibaba/open-code-review | Apache-2.0 | v1.14.8 | deep | M1 | baseline_status=synced |
 | openspec | Fission-AI/OpenSpec | MIT | v2.3.0 | cli | M1 | baseline_status=synced |
 | comet | rpamis/comet | MIT | 0.5.8 | cli | M1 | baseline_status=synced |
@@ -20,16 +20,16 @@
 | mattpocock-skills | mattpocock/skills | MIT | v1.3.2 | cli | M1 | baseline_status=synced |
 | diagram-design | cathrynlavery/diagram-design | MIT | v2.6.181 | cli | M1 | baseline_status=synced |
 | superpowers | obra/superpowers | MIT | v7.0.2 | method | M1 | baseline_status=synced |
-| gstack | garrytan/gstack | MIT | v1.106.5.0 tip 01c3a805 | method | M1 | baseline_status=synced |
+| gstack | garrytan/gstack | MIT | v1.107.0.0 tip 322312e5 | method | M1 | baseline_status=synced |
 | ruflo | ruvnet/ruflo | MIT | v3.82.0 | method | M1 | baseline_status=synced |
 | ECC | affaan-m/ECC | MIT | v2.2.3 | method | M1 | baseline_status=synced |
-| impeccable | pbakaus/impeccable | Apache-2.0 | cli-v4.13.1 | method | M1 | baseline_status=synced |
+| impeccable | pbakaus/impeccable | Apache-2.0 | cli-v4.13.2 | method | M1 | baseline_status=synced |
 | dsh | deepseek-ai/deepseek-harness | MIT | dsh-v0.2.2-rc.5 | source | M0 | baseline_status=synced |
 | pua | tanweai/pua | MIT | v3.5.1 | source | M0 | baseline_status=synced |
 | semantica | semantica-agi/semantica | MIT | main a71639c3 | source | M0 | baseline_status=synced |
 | pi | earendil-works/pi | MIT | v1.8.0 | source | M0 | baseline_status=synced |
 | codegraph | colbymchenry/codegraph | MIT | 未定 | none | M0 | baseline_status=watch |
-| claude-code | anthropics/claude-code | 专有（Anthropic Commercial Terms） | v2.1.335 | host | M3 | baseline_status=synced |
+| claude-code | anthropics/claude-code | 专有（Anthropic Commercial Terms） | v2.1.336 | host | M3 | baseline_status=synced |
 | codex-cli | openai/codex | Apache-2.0 | rust-v0.173.0 | host | M3 | baseline_status=synced |
 <!-- <<< registry:runtimes <<< -->
 

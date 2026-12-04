@@ -1,5 +1,10 @@
 # Changelog
 
+## [v2.107.0] - 2026-12-04
+R155 运行时刷新轮：5 行升基线＋gstack 临时文件纪律吸收。门禁数不变（59），无新增 check_*。
+- **基线升位 5 行**（npm/PyPI/GitHub 多通道实核，2026-12-04）：gstack **v1.107.0.0**（tag 提交 3acc02fe3，19 提交/295 文件；src-pins 随进）／graphify **0.9.126**（AST 缓存 schema 61→62）／claude-mem **17.2.1**／impeccable **cli-v4.13.2**／claude-code **2.1.336**（本机自动更新同版）；零移动 14 行、物化 2 行不动，codegraph 未接线记档。
+- **吸收判断**：吸收 1（gstack v1.107.0.0 #5045／#5048「临时文件取唯一路径、不落被读仓库」→ `references/security-spec.md` 新增 §2.8；六处脚本由 `$$` 拼路径改为 `mktemp`；`tests/test-r118-gate-hardening.sh` 新增第 17 条断言，变异探针实测抓得住）；等效印证 6；记档待定 4（吸收总账 P119–P122）；不吸收 9。详见 `docs/research/R155-runtime-refresh.md`。
+- **随批**：`scripts/offline-manifest.conf` 三行进位＋R155 记档行；`scripts/src-pins.conf` gstack 3acc02fe3；`docs/upstream-baseline.md` 重渲；`docs/research/upstream-changelog.md` R155 轮注。
 ## [v2.106.0] - 2026-12-03
 R153 运行时刷新轮：7 行升基线＋gstack 令牌纪律吸收。门禁数不变（59），无新增 check_*。
 - **基线升位 7 行**（npm/PyPI/GitHub 多通道实核，2026-12-03）：ocr **1.14.8**／openspec **2.3.0**（lifecycle actions；npm 已发而 GitHub 无 v2.3.0 tag；engines 抬到 node>=22.20.0）／codex-security **npm-v0.12.1**／impeccable **cli-v4.13.1**／pi **v1.8.0**／claude-code **v2.1.335**／gstack **v1.106.5.0**（tag 6749a1b8，tip 01c3a805；2.0–4.0 跳号未发 tag）。

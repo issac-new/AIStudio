@@ -85,6 +85,11 @@
 - 需要鉴权头时改走配置文件：`curl --config <(printf 'header = "Authorization: Bearer %s"\n' "$TOKEN") <url>`，或把头写进 `0600` 的临时文件再 `-H @文件`，用完即删（两种写法 2026-12-03 在 curl 8.7.1 实测：头确实发出，回显核对通过）
 - 教智能格调接口的示例代码遵守同一条：不给「令牌上命令行」的写法
 
+### 2.8 临时文件取唯一路径、不落被读仓库（gstack v1.107.0.0 #5045、#5048）
+- 临时文件一律由 `mktemp` 取唯一路径（目录用 `mktemp -d`），落在 `${TMPDIR:-/tmp}`；不用「固定前缀＋`$$`」或固定文件名拼路径。同机并行运行会互相覆盖，别的本机用户还能抢先在那里放一个链接，让写入落到别处
+- 只读类命令（查新、评审规划、差异扫描、补丁哈希）不向被读仓库的 `.git/` 写任何文件：临时差异落在 `TMPDIR` 下的私有 `0700` 目录，用完即清；`TMPDIR` 不可写或解析后落在该仓库内时，改用技能自己的状态目录
+- 本技能脚本同轮对齐五处：`gate-report.sh`、`ontology-verify.sh`、`framework-evidence.sh`、`assets/precheck.sh`（advisory 归并）、`assets/memory-backends.sh`（stderr 捕获）由 `$$` 拼路径改为 `mktemp`。项目 `.swarm-yuan/` 内的原子写临时文件必须与目标同目录，不在此列
+
 ---
 
 ## 三、网络安全（Network Security）

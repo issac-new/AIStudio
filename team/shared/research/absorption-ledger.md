@@ -44,6 +44,7 @@
 | L033 | 2026-12-02 | 《AI知识库自进化实践：从对话轨迹到领域资产》（千问AI平台微信公众号文章，全文加 23 张图，另核对 Anthropic 两篇官方参照；限制：无定时扫描、无环境事件监听，只有选中会话后的显式分析——规格 §2） | 全文级 | AIStudio、hermes 智能体团队 | 10/3/3/1/3 | 5/12/11 | 有 | `docs/superpowers/specs/2026-12-02-qianwen-friction-knowledge-evolution-design.md` | 2026-12-30 |
 | L034 | 2026-12-03 | 《从代码生成到可信交付：美团 AIDE 数据研发 Agent 实践》《Grok Bot 开源替代：创造属于自己的 AI 打工团队——Rakazo 架构与时序拆解》《PStack官方指南：08-神奇的24条原则》（三篇微信公众号文章；A1/A2 全文级含全部图片，A3 为 L008 同源第三轮；原文与图片存档 `~/.hermes/shared/research/20261203-tri-article-absorption/`） | 全文级 | AIStudio、swarm-yuan | 2/2/14/8/3 | 1/3/1 | 有 | `docs/superpowers/specs/2026-12-03-tri-article-absorption.md` | 2027-01-03 |
 | L035 | 2026-12-03 | 用户令「更新升级组件台账到最新版，分析期间的差异并吸收完善」＋追加「包括 swarm yuan skill 吸收借鉴和依赖的各种第三方运行时及 skill」——hermes-studio v0.8.36 换血＋五条 delta 线源码级调研（pi-harness v1.7.0→main 钉 e992b7fa3 1370c／OpenExecutive 85e2fd78→main 99c／Sage 33c48de502→main 30c／x402 e35bf884→870953dbb 80c／addyosmani 0.6.17→0.6.19 91c，报告存 `~/.hermes/shared/research/{pi-harness,openexec,sage,x402}-delta-20261203/` 与 `addyosmani-agent-skills-delta-20261203/`）＋swarm-yuan R153 七行运行时刷新（ocr/openspec/codex-security/impeccable/pi/claude-code/gstack） | 源码级 | AIStudio、hermes 智能体团队、swarm-yuan | 21/0/13/37/36 | 8/9/4 | 有 | `docs/superpowers/specs/2026-12-03-tech-ledger-refresh-delta-absorption.md` | 2027-01-06 |
+| L036 | 2026-12-04 | 用户令「合入main 清理无用分支，更新并发版（更新hermes agent 及 teams的profile，swarm yuan skills 及其依赖）」并追问各面是否都是最新版——swarm-yuan R155 运行时刷新（R154 读数 8 小时后的发版前补查：gstack v1.106.5.0→v1.107.0.0 共 19 提交／295 文件，graphify 0.9.126／claude-mem 17.2.1／impeccable cli-v4.13.2／claude-code 2.1.336） | 源码级 | swarm-yuan | 1/0/6/4/9 | 1/1/1 | 有 | `docs/superpowers/specs/2026-12-04-swarm-yuan-r155-runtime-refresh.md` | 2027-01-07 |
 
 ## 二、记档待定
 
@@ -173,6 +174,10 @@
 | P116 | L035 | swarm-yuan R153 记档三件：令牌不上命令行在 hermes 团队正本与推演设施的清理（testing-api-security-with-owasp-top-10 三处示例／三 profile SOUL.md 示例／simharness aipay-scenario.sh 三处回环调用，触发＝下次修订这些文件或单派轻卡）、gstack auto_escalate 升档策略（触发＝模型路由收敛 P093 后评估；2026-12-04 R154 复核：上游 #5028（`3d435525a`）已把默认改为关闭，评估时按其后语义读）、openspec 2.3.0 生命周期动作接线（触发＝出现 openspec change 流程驱动的项目） | 2027-01-06 | 记档待定 |
 | P117 | L035 | addyosmani 可选四件（触发＝下次修订对应技能时带入）：drift check shallow 边界守卫（worker-completion-independence-verification :55 与 design-doc-sync-audit 对账脚本）、失败态也留证 status=error（agent-eval-system-design §8）、agent-first CLI 判据（orchestrator-cli-reference）、校验器报错带修法（acceptance-attribution 类报错文案） | 2027-01-06 | 记档待定 |
 | P118 | L035 | addyosmani「单技能安装自包含」原则（#670）——本侧 symlink 制＋五层对账（skill-fleet-consistency-audit）等效维持；触发＝出现「技能单发外发」需求时再评估该机制 | 2027-01-06 | 记档待定 |
+| P119 | L036 | 生成器改写守卫升级为「干净且已跟踪才自动改写」（gstack v1.107.0.0 #5015 `ship/sections/tests.md:175`：文件存在、非符号链接、已跟踪、工作树无改动，四项全真才改）；本技能 `_validate_generator_writes`（`scripts/generate-skill.sh:1456-1482`）现只拒符号链接。触发＝下次动 `--upgrade` 改写路径时 | 2027-01-07 | 记档待定 |
+| P120 | L036 | 大 diff 正文不进内存（gstack #5038 `lib/diff-parts.ts:81-167`：输出直指私有文件描述符，按 1 MiB 定长块回调）；本技能门禁只捕获路径名与过滤后的行，属预防性规则。触发＝本技能脚本需要整份 `git diff` 正文时 | 2027-01-07 | 记档待定 |
+| P121 | L036 | graphify 0.9.126「因邻居变化而重抽」（`graphify/extract.py:12988-12994`）对照本技能指纹局部更新只按文件自身内容判变化。触发＝指纹机制下次修订时评估依赖邻居失效 | 2027-01-07 | 记档待定 |
+| P122 | L036 | gstack #5013 与 #5015 两件文本：JS 正则的 `.` 不匹配 `\r`，行切分须用 `\r?\n`（`lib/checks.ts:55`）；行为优先测试四条（`docs/test-value-bar.md:71-95`）可补进 `references/template-spec.md` 测试节。触发＝下次修订 template-spec 或建立语言陷阱清单时 | 2027-01-07 | 记档待定 |
 
 记档待定项的退役判据沿用域退役判据：多轮确认人与智能体都不用才退役，入站引用数只是静态证据。
 
