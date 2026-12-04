@@ -4,6 +4,7 @@
   "scope": [
     ".qgate/registers/**",
     ".qgate/release-gate.json",
+    "config/accepted-vulnerabilities.json",
     "custom/qgate/**",
     ".swarm-yuan/**",
     "RELEASE-MANIFEST.json",
@@ -12,6 +13,7 @@
     "package-lock.json",
     "custom/__tests__/**",
     "docs/**",
+    "scripts/__tests__/dependency-audit.test.ts",
     "scripts/offline-template/**",
     "skills/swarm-yuan/**",
     "team/**"
@@ -25,7 +27,7 @@
     "When bash skills/swarm-yuan/tests/test-r118-gate-hardening.sh 跑 Then 临时文件路径无 PID 拼接且变异探针能抓住回归"
   ],
   "confirmedBy": "用户 2026-12-04 指令（合入main 清理无用分支，更新并发版）",
-  "confirmedAt": "2026-12-04T01:36:01.075Z",
+  "confirmedAt": "2026-12-04T02:37:34.315Z",
   "revisions": [
     {
       "at": "2026-12-04T01:34:38.019Z",
@@ -34,6 +36,10 @@
     {
       "at": "2026-12-04T01:36:01.075Z",
       "reason": "发版准出链回执 .qgate/release-gate.json 随批入库（v1.0.20 起各版同批入库），范围补该文件"
+    },
+    {
+      "at": "2026-12-04T02:37:34.315Z",
+      "reason": "全量回归报出 Ycode 依赖新通告：已接受清单与其守门测试随批入库，范围补这两个文件"
     }
   ]
 }
