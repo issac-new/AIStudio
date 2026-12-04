@@ -2,7 +2,8 @@
 # mx-clean.sh —— 0→1 清环境（V5 补遗④第 1 项 / §十一；2026-10-03 六缺口+清场升级修订）
 # 用法：bash mx-clean.sh [--dry-run] [--keep-accounts] [--reset-central] [--reset-workspaces] [--reset-memory]
 #   --dry-run      只打印将执行的动作（默认即 dry-run——显式 --apply 才真清）
-#   --apply        真执行（危险：清空 runs/state/locks/看板整树/hermes 运行态/全部房间 purge）
+#   --apply        真执行（危险：清空 runs/state/locks/看板整树/hermes 运行态/推演房间逐间 purge；
+#                  保留名单内的房间不删，名单来源见第 3 段 MX_CLEAN_KEEP_ROOMS 注释）
 #   --keep-accounts 保留 synapse 账号（缺省账号保留、服务器房间逐房 v2 purge 全迹清场）
 #   --reset-central 重置中央仓 docs 九目录+推清空提交+删远端 integration/feat/test/wt/fix/wip 分支（tag 快照后删）
 #   --reset-workspaces 归档并重置 agent 工作区 workspaces/（tar 后删，mx-setup 重建；V7 P2 实装）
@@ -10,7 +11,7 @@
 #                   跨轮记忆保留是默认态——2026-09-25 用户裁决，零记忆起跑须显式指定本旗标）
 # 合格线（方案 §十一 + 2026-10-03 修订）：清后 runs/ 无旧轮目录、state.env 归档移除、
 #   kanban/ 整树空（mx-setup 重建）、hermes 运行态归档清零（pending/sessions/approvals/
-#   state*/cron）、服务器房间数=0（admin rooms 复核）、中央仓远端 main 九目录零文件且仅剩
+#   state*/cron）、服务器房间数=保留名单数（保留名单外的房间清零，admin rooms 复核）、中央仓远端 main 九目录零文件且仅剩
 #   main 分支；--reset-memory 加验：模拟 bank 按 14 精确 ID 各表计数=0；可反复跑。
 set -euo pipefail
 # bash 3.2 UTF-8 locale 陷阱自免疫（2026-10-28 实锤根治）：中文 say 文案在默认
@@ -286,19 +287,53 @@ fi
 #    kick、purge_room 均未注册——旧注释"管理 API 残缺"实为调错版本）。0→1 语义=逐房
 #    v2 DELETE（block:false purge:true force_purge:true）连历史带成员态全清；v2 不可用
 #    （405/404，旧版 synapse）回落 leave 全退+拒邀请。
+#    2026-12-04 保留名单：本段此前删服务器上的全部房间，宿主（~/.hermes）机器人 @swarm 的主房间
+#    每次清场一并被删（宿主 Matrix 通知自 11-28 起静默失效；11-27/11-28 五次清场归档可查）。
+#    本脚本的所有权边界是推演台自己的房间；下列房间不属于推演台，任何情况下不删：
+#      a) 环境变量 MX_CLEAN_KEEP_ROOMS 列出的房间号（空格、逗号或分号分隔）——操作者显式指定；
+#      b) 宿主登记表 MX_CLEAN_HOST_PROFILES（缺省 ~/.hermes/shared/profiles.yaml）里 MATRIX_HOME_ROOM
+#         指向的房间——宿主主房间号的单一事实源；
+#      c) 名称为 hermes-home 的房间（MX_CLEAN_KEEP_ROOM_NAMES 可改，空格分隔）——登记表缺席时的兜底。
+#    三路都 fail-soft：登记表读不到不算错，照常清其余房间。守门：tests/mx-clean-keep-rooms.test.sh。
+MX_CLEAN_KEEP_ROOMS="${MX_CLEAN_KEEP_ROOMS:-}"
+# 用 `-` 而不是 `:-`：显式置空（MX_CLEAN_KEEP_ROOM_NAMES=""）即关闭名称规则，未设才是缺省 hermes-home
+MX_CLEAN_KEEP_ROOM_NAMES="${MX_CLEAN_KEEP_ROOM_NAMES-hermes-home}"
+MX_CLEAN_HOST_PROFILES="${MX_CLEAN_HOST_PROFILES:-$HOME/.hermes/shared/profiles.yaml}"
+_MX_HOST_ROOMS=""
+if [ -f "$MX_CLEAN_HOST_PROFILES" ]; then
+  # 只取 `MATRIX_HOME_ROOM: '<房间号>'` 这一类单行值（引号成对与否、有无行尾注释都读得出）
+  _MX_HOST_ROOMS="$(sed -nE 's/^[[:space:]]*MATRIX_HOME_ROOM:[[:space:]]*([^#]*).*$/\1/p' "$MX_CLEAN_HOST_PROFILES" \
+    | tr -d "'\" " | grep '^!' || true)"
+fi
+_mx_room_kept() {  # $1=房间号 $2=房间名；命中任一保留来源返回 0
+  local rid="$1" rname="$2" k
+  for k in $(printf '%s' "$MX_CLEAN_KEEP_ROOMS" | tr ',;' '  ') $_MX_HOST_ROOMS; do
+    [ "$k" = "$rid" ] && return 0
+  done
+  for k in $MX_CLEAN_KEEP_ROOM_NAMES; do [ "$k" = "$rname" ] && return 0; done
+  return 1
+}
 if [ "$KEEP_ACCOUNTS" = 0 ]; then
   HS=http://127.0.0.1:8008
   ADM=$( [ -f "$SIM_ROOT/creds/admin.token" ] && head -1 "$SIM_ROOT/creds/admin.token" || true )
   _purge_failed=0; _purged=0
   if [ "$APPLY" = 1 ] && [ -n "$ADM" ]; then
-    say "synapse 房间清场：逐房 v2 DELETE purge（账号/凭据不动）"
-    for RID in $(curl -sf "$HS/_synapse/admin/v1/rooms?access_token=$ADM" 2>/dev/null | jq -r '.rooms[].room_id' 2>/dev/null); do
+    say "synapse 房间清场：逐房 v2 DELETE purge（账号/凭据不动；保留名单内不删）"
+    _kept=0
+    # 房间号与名称一起读（@tsv 保证一间一行）；循环整体带 `|| true`——与旧 for 循环同语义：
+    # 单次 curl 失败只计入 _purge_failed，不让 set -e 中断整场清理
+    while IFS=$'\t' read -r RID RNAME; do
+      [ -n "$RID" ] || continue
+      if _mx_room_kept "$RID" "$RNAME"; then
+        _kept=$((_kept+1)); say "  ⏭ 保留 $RID${RNAME:+（$RNAME）}：不属于推演台，不清场"; continue
+      fi
       code=$(curl -s -o /dev/null -w "%{http_code}" -X DELETE "$HS/_synapse/admin/v2/rooms/$RID?access_token=$ADM" \
         -H 'Content-Type: application/json' -d '{"block":false,"purge":true,"force_purge":true}' 2>/dev/null)
       if [ "$code" = "200" ]; then _purged=$((_purged+1)); else _purge_failed=$((_purge_failed+1)); fi
-    done || true
+    done < <(curl -sf "$HS/_synapse/admin/v1/rooms?access_token=$ADM" 2>/dev/null \
+             | jq -r '.rooms[]? | [.room_id, (.name // "")] | @tsv' 2>/dev/null || true) || true
     if [ "$_purge_failed" = 0 ]; then
-      say "✓ ${_purged} 间已提交 purge（异步收敛——起跑前复核 admin rooms=0）"
+      say "✓ ${_purged} 间已提交 purge、保留 ${_kept} 间（异步收敛——起跑前复核 admin rooms：保留名单外=0）"
     else
       say "⚠ ${_purge_failed} 间 v2 purge 失败——回落 leave 全退+拒邀请（服务器留壳）"
     fi
