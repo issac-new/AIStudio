@@ -79,7 +79,9 @@ describe('AIStudio 技术白皮书', () => {
 
   it('三份源文档的每个二、三级章节都在覆盖表中有去向', () => {
     const coverage = readFileSync(coverageSpecPath, 'utf8')
-    expect(coverage).toContain('### 原文覆盖表（199 个二、三级章节）')
+    // 199 是 2026-11-30 写白皮书时的章节数；2026-12-02 主干给 DESIGN.md 加了 3.11、3.12，
+    // 2026-12-04 培训手册加了 6.6、9.7，覆盖表随之补行。源文档再加章节，这里必须同步。
+    expect(coverage).toContain('### 原文覆盖表（201 个二、三级章节）')
     let total = 0
     for (const source of sourcePaths) {
       const headings = [...read(source).matchAll(/^(#{2,3}) (.+)$/gm)]
@@ -89,7 +91,7 @@ describe('AIStudio 技术白皮书', () => {
         expect(coverage.includes(`\`${source}#${heading}\``), `覆盖表遗漏 ${source}#${heading}`).toBe(true)
       }
     }
-    expect(total).toBe(199)
+    expect(total).toBe(201)
     expect(coverage).toContain('指定会话的补充去向：组件复用与人机交互')
   })
 
@@ -120,38 +122,41 @@ describe('AIStudio 技术白皮书', () => {
       'docs/DESIGN.md:893-938': '### 3.9 权威数据源与',
       'custom/server/orchestrator/admission.ts:21-35': '/** 缺省单元：名单内且明',
       'docs/DESIGN.md:306-358': '### 2.5 全流程推演',
-      'docs/USAGE.md:55-61': '## 2、三种工作模式怎么走',
+      'docs/USAGE.md:55-95': '## 2、三种工作模式怎么走',
       'custom/server/governance/lifecycle/release-state.ts:17-19': 'export type Re',
       'simharness/mux/frame-verify.py:179-195': 'frame = steps_',
       'docs/DESIGN.md:1028-1148': '### 4.2 消息、调度与',
       'runtime/hermes_cli/kanban_db.py:3712-3761': 'def _stage_com',
       'docs/manuals/aistudio-training-and-user-guide.md:190-207': '### 2.6 完成交接要带',
-      'docs/manuals/aistudio-training-and-user-guide.md:694-705': '3. **验收报告绑定送审时',
+      'docs/manuals/aistudio-training-and-user-guide.md:711-720': '3. **验收报告绑定送审时',
       'docs/DESIGN.md:798-850': '#### 3.6.1 Alw',
       'skills/swarm-yuan/SKILL.md:31': '- **拼装式开发**：新功',
       'skills/swarm-yuan/SKILL.md:69-73': '| 3 | 探查仓库 | 三',
       'skills/swarm-yuan/SKILL.md:117-121': '② 探查      先查 r',
       'docs/DESIGN.md:1150-1203': '### 4.3 编码执行与模',
       'custom/server/harness/workbench/loop-review.ts:20-53': '* 逐题读数（2026-11',
-      'custom/server/expcandidates/probation.ts:4-29': '// 缺省 20/5）；到期',
-      'custom/server/bpa/bpa-admission.ts:17-43': '/** 三态：hit=命中排',
-      'docs/DESIGN.md:360-469': '### 2.6 专题工作台与',
+      'custom/server/expcandidates/probation.ts:1-29': '// overlay[expcandidates/probation]（批一 b 变更 3）：试用期生命周期——惰性结算。',
+      'custom/server/bpa/bpa-admission.ts:11-48': 'export type AdmissionRuleCode =',
+      'docs/DESIGN.md:360-490': '### 2.6 专题工作台与',
       'docs/DESIGN.md:527-535': '### 2.9 全局视觉皮肤',
-      'custom/server/governance/lifecycle/ac-trace.ts:87-99': '/** 解析 spec 的 ',
-      'custom/server/governance/posture-admission.ts:7-15': '// 策略三档（env HE',
+      'custom/server/governance/lifecycle/ac-trace.ts:87-123': '/** 解析 spec 的 ',
+      'custom/server/governance/posture-admission.ts:3-10': '// 背景：posture.ts',
       'custom/server/handoff/stage-keys.ts:15-41': 'export const S',
       'custom/server/trust/independence.ts:8-18': '// 三态：',
       'docs/DESIGN.md:1780-1860': '### 4.9 安全、自主与',
       'docs/DESIGN.md:1930-2088': '### 5.1 两类改造与注',
-      'docs/manuals/aistudio-operations-reference.md:114-124': '默认保留安装树中与模板不同的',
+      'docs/manuals/aistudio-operations-reference.md:133-141': '运行时改动到达安装目录后',
       'runtime/gateway/shutdown_watchdog.py:41-57': 'DEFAULT_LOOP_W',
       'config/cli-contract.json:2-28': '"contract_vers',
       'docs/USAGE.md:7-52': '## 1、启动（浏览器 we',
       'docs/USAGE.md:113-157': '## 3、角色旅程：从哪里入',
       'docs/DESIGN.md:2095-2136': '### 6.1 最小使用路径',
       'docs/DESIGN.md:2138-2265': '### 6.3 验证分层',
-      'docs/manuals/aistudio-training-and-user-guide.md:60-76': '### 1.4 事实和证据怎',
-      'docs/manuals/aistudio-training-and-user-guide.md:1204-1266': '## 16. 推演真实案例：',
+      'docs/DESIGN.md:1704-1713': 'critical 与安全告警不受节流',
+      'docs/manuals/aistudio-training-and-user-guide.md:60-72': '### 1.4 事实和证据怎',
+      'docs/manuals/aistudio-training-and-user-guide.md:1241-1304': '## 16. 推演真实案例：',
+      'docs/manuals/aistudio-training-and-user-guide.md:872-879': '### 9.7 新建循环必须配自检',
+      'custom/server/loop/engine/verification-policy.ts:8-16': 'const ACTIONS: Record<Ver',
     }
     const cited = new Set<string>()
     for (const line of text.split('\n')) {
