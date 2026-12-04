@@ -75,9 +75,13 @@ beforeEach(() => {
   process.env.HERMES_HOME = join(dir, 'home', '.hermes')
   process.env.KG_MERGE_BREAKER_RATIO = '1'   // 门禁测试不与熔断耦合（上限 1.0：严格大于口径=不触发；注意 >1 会被 env 解析拒收回落 0.20）
   process.env.KG_QUALITY_ALIAS_CAP = '0.3'   // 低上限便于小夹具触发别名率档
+  // 桥接熔断放宽到 60 秒：生产缺省 8 秒只兜桥挂死，满载宿主上 Python 起得慢会被误杀，
+  // 首轮同步降级返回、快照不落，用例第一次扫快照目录就 ENOENT（2026-12-04 第六轮全量回归实录）。
+  // 端到端用例的超时放到 90 秒，保证熔断先于用例超时触发，失败信息可诊断。
+  process.env.KG_BRIDGE_TIMEOUT_MS = '60000'
 })
 afterEach(() => {
-  for (const k of ['SEMANTICA_PYTHON', 'SEMANTICA_BOARD_KG_DIR', 'GOVERNANCE_CONFLICT_INBOX', 'GOVERNANCE_BOARD_SYNC_MARKER_DIR', 'KG_VERSION_DIR', 'HERMES_HOME', 'KG_MERGE_BREAKER_RATIO', 'KG_QUALITY_ALIAS_CAP', 'KG_QUALITY_GATE']) {
+  for (const k of ['SEMANTICA_PYTHON', 'SEMANTICA_BOARD_KG_DIR', 'GOVERNANCE_CONFLICT_INBOX', 'GOVERNANCE_BOARD_SYNC_MARKER_DIR', 'KG_VERSION_DIR', 'HERMES_HOME', 'KG_MERGE_BREAKER_RATIO', 'KG_QUALITY_ALIAS_CAP', 'KG_QUALITY_GATE', 'KG_BRIDGE_TIMEOUT_MS']) {
     delete process.env[k]
   }
   rmSync(dir, { recursive: true, force: true })
@@ -100,10 +104,15 @@ const kgJson = (slug: string) => JSON.parse(readFileSync(join(dir, 'kgdir', `boa
   nodes: Array<{ id: string; properties: Record<string, unknown> }>
   edges: Array<{ source_id: string; target_id: string }>
 }
-const snapLabels = (slug: string) => readdirSync(join(dir, 'versions', `board-${slug}`))
-  .filter((f) => /^kg-\d+\.json$/.test(f))
-  .map((f) => { try { return (JSON.parse(readFileSync(join(dir, 'versions', `board-${slug}`, f.replace(/\.json$/, '.meta.json')), 'utf8')) as { label: string }).label } catch { return 'auto' } })
-  .sort()
+// 快照目录不存在＝没有快照（与 listBoardSnapshots 同语义）。回滚路径只删快照文件、不删目录，
+// 目录缺席只出现在本轮同步一份快照都没落的时候（例如桥被熔断、同步降级）。
+const snapLabels = (slug: string) => {
+  const vdir = join(dir, 'versions', `board-${slug}`)
+  return (existsSync(vdir) ? readdirSync(vdir) : [])
+    .filter((f) => /^kg-\d+\.json$/.test(f))
+    .map((f) => { try { return (JSON.parse(readFileSync(join(vdir, f.replace(/\.json$/, '.meta.json')), 'utf8')) as { label: string }).label } catch { return 'auto' } })
+    .sort()
+}
 
 describe('A5 纯函数：指标与门禁规则', () => {
   it('evaluateKgQuality：覆盖率/孤儿率/别名率的结构语义（含空板=满覆盖）', async () => {
@@ -135,7 +144,7 @@ describe('A5 纯函数：指标与门禁规则', () => {
 })
 
 describe('A5 端到端：门禁失败自动回滚 + 元数据 label', () => {
-  it('别名率超上限 → 回滚到 pre 态：图复原、marker 不写、收件箱 quality-gate、无废态 post 快照', { timeout: 30000 }, async () => {
+  it('别名率超上限 → 回滚到 pre 态：图复原、marker 不写、收件箱 quality-gate、无废态 post 快照', { timeout: 90000 }, async () => {
     const bg = await import('../board-graph')
     makeBoardDb('qg1', Array.from({ length: 6 }, (_, i) => ({ id: `t${i}`, title: `任务${i}`, assignee: `alice0${i}`, status: 'done' })))
     const r1 = await bg.syncBoardGraph('qg1')
@@ -166,7 +175,7 @@ describe('A5 端到端：门禁失败自动回滚 + 元数据 label', () => {
     expect(snapLabels('qg1')).toEqual(['auto-post', 'auto-pre', 'auto-pre'])
   })
 
-  it('正常增量（门禁通过）：qualityGate.passed=true + auto-pre/auto-post 双快照入史', { timeout: 30000 }, async () => {
+  it('正常增量（门禁通过）：qualityGate.passed=true + auto-pre/auto-post 双快照入史', { timeout: 90000 }, async () => {
     const bg = await import('../board-graph')
     makeBoardDb('qg2', [{ id: 't0', title: '种子', assignee: 'alice00', status: 'done' }])
     await bg.syncBoardGraph('qg2')
@@ -184,7 +193,7 @@ describe('A5 端到端：门禁失败自动回滚 + 元数据 label', () => {
     expect(r3.ingested).toBe(0)
   })
 
-  it('总闸关闭（KG_QUALITY_GATE=0）：无门禁判定、别名照写（行为回退开关）', { timeout: 30000 }, async () => {
+  it('总闸关闭（KG_QUALITY_GATE=0）：无门禁判定、别名照写（行为回退开关）', { timeout: 90000 }, async () => {
     process.env.KG_QUALITY_GATE = '0'
     const bg = await import('../board-graph')
     makeBoardDb('qg3', Array.from({ length: 6 }, (_, i) => ({ id: `t${i}`, title: `任务${i}`, assignee: `alice0${i}`, status: 'done' })))
@@ -194,5 +203,57 @@ describe('A5 端到端：门禁失败自动回滚 + 元数据 label', () => {
     expect(r2.qualityGate).toBeUndefined()
     expect(kgJson('qg3').nodes.some((n) => n.properties?.aliasOf !== undefined)).toBe(true)
     expect(existsSync(join(dir, 'markers', 'board-sync-qg3.json'))).toBe(true)
+  })
+})
+
+// 桥子进程熔断（挂账 N38-5）：生产缺省 8 秒只兜桥挂死；满载宿主上解释器起得慢会被误杀，
+// 同步降级返回、门禁与快照整轮不发生。熔断时长可经 KG_BRIDGE_TIMEOUT_MS 放宽，缺省值不许漂移。
+describe('桥子进程熔断：放宽后慢桥不被杀，缺省 8 秒仍在', () => {
+  // 慢桥：包装脚本先睡指定秒数再起 Python（模拟满载宿主上解释器起得慢）
+  const slowBridge = (seconds: number) => {
+    writeFileSync(join(dir, 'pywrap'), `#!/bin/sh\nshift\nsleep ${seconds}\nexec python3 "${join(dir, 'fake-bridge.py')}" "$@"\n`)
+  }
+  // 只睡不起 Python 的桥：壳脚本用 exec 把自己换成 sleep，被杀的就是 sleep 本身，
+  // 不会留下握着输出管道的孤儿进程把同步的返回时间拖到 sleep 结束。
+  const sleepingBridge = (seconds: number) => {
+    writeFileSync(join(dir, 'pywrap'), `#!/bin/sh\nshift\nexec sleep ${seconds}\n`)
+  }
+
+  it('放宽熔断后，睡 2 秒的桥不被杀：同步照常完成并落快照', { timeout: 90000 }, async () => {
+    process.env.KG_BRIDGE_TIMEOUT_MS = '60000'
+    slowBridge(2)
+    const bg = await import('../board-graph')
+    makeBoardDb('fuse1', [{ id: 't0', title: '种子', assignee: 'alice00', status: 'done' }])
+    const r = await bg.syncBoardGraph('fuse1')
+    expect(r.kgAvailable).toBe(true)
+    expect(r.ingested).toBeGreaterThan(0)
+    expect(snapLabels('fuse1')).toEqual(['auto-post'])
+  })
+
+  it('熔断到点仍会杀桥：同步降级返回（kgAvailable=false、零摄取）、不落快照', { timeout: 90000 }, async () => {
+    process.env.KG_BRIDGE_TIMEOUT_MS = '300'
+    sleepingBridge(5)
+    const bg = await import('../board-graph')
+    makeBoardDb('fuse2', [{ id: 't0', title: '种子', assignee: 'alice00', status: 'done' }])
+    const t0 = Date.now()
+    const r = await bg.syncBoardGraph('fuse2')
+    expect(r.kgAvailable).toBe(false)
+    expect(r.ingested).toBe(0)
+    expect(snapLabels('fuse2')).toEqual([])
+    expect(Date.now() - t0).toBeLessThan(4500)   // 杀在 300 毫秒熔断上，不是等 sleep 自己结束
+  })
+
+  it('不设环境变量时缺省熔断仍是 8 秒：睡 1 秒的桥不被杀，睡 20 秒的桥在 8 秒被杀', { timeout: 90000 }, async () => {
+    delete process.env.KG_BRIDGE_TIMEOUT_MS
+    const bg = await import('../board-graph')
+    slowBridge(1)
+    makeBoardDb('fuse3a', [{ id: 't0', title: '种子', assignee: 'alice00', status: 'done' }])
+    expect((await bg.syncBoardGraph('fuse3a')).kgAvailable).toBe(true)
+    sleepingBridge(20)
+    makeBoardDb('fuse3b', [{ id: 't0', title: '种子', assignee: 'alice00', status: 'done' }])
+    const t0 = Date.now()
+    const r = await bg.syncBoardGraph('fuse3b')
+    expect(r.kgAvailable).toBe(false)
+    expect(Date.now() - t0).toBeLessThan(15000)  // 缺省熔断生效：不等 sleep 20 自己结束
   })
 })
