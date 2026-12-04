@@ -3,7 +3,7 @@
   "limits": {
     "gates": 47,
     "patches": 509,
-    "zcodePatches": 14,
+    "zcodePatches": 15,
     "scripts": 78,
     "ledgers": 4,
     "npmScripts": 52
@@ -518,6 +518,20 @@
         "owner": "宿主修复回植批（2026-11-29-host-hotfix-port-v0235）",
         "reviewBy": "2027-02-28",
         "retireWhen": "逐份核对上游 hermes-agent 是否已原生提供等价功能：已提供者从 series 移除并把 limits.patches 下调 1；四份都退役时回到 505"
+      }
+    },
+    {
+      "at": "2026-12-04",
+      "delta": "+1 zcode 补丁（016：Ycode 生产依赖二次刷新，根 package.json 的 pnpm.overrides 改两条加一条＋锁文件重新解析，267 行；挂账 N38-1）/ +0 gates / +0 scripts / +0 ledgers / +0 npm scripts；limits.zcodePatches 14→15 对齐在册数",
+      "reason": "挂账 N38-1 清偿（spec 2026-12-04-n38-pending-closeout）：Ycode 生产依赖审计 12-03 晚到 12-04 晨新报六条通告，三条能在同一大版本内修（dompurify 3.4.17→3.5.1、cross-spawn 7.0.6→7.1.2、node-forge 1.4.3→1.4.4），做法同 013/014，不新增门、脚本、账本或接口；另两条跨大版本（tar、minimatch）留到基线换血",
+      "pairedRemovals": [
+        "016 取代 013 钉的 dompurify@3 与 node-forge@1 两条覆盖项：下次 Ycode 基线换血时 013/014/016 三枚依赖类补丁按上游锁文件收编情况合并或退役，届时 limits.zcodePatches 同批下调",
+        "scripts/inject.mjs 与守门测试里的 --single-threaded 规避随同批挂账 N38-4 根治删除（部署脚本改自然退出后不再需要）"
+      ],
+      "sunset": {
+        "owner": "quality",
+        "reviewBy": "2027-03-04",
+        "retireWhen": "上游 Ycode 基线升级后锁文件自带这三个包的修复版本，复扫通告已清则 016 退役（连同 013/014 一并评估），limits.zcodePatches 同批下调"
       }
     }
   ],

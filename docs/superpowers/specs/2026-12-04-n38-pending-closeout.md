@@ -89,12 +89,18 @@ Ycode 依赖升级要重新解析锁文件并在工作树里独立安装 `vendor
 4. N38-5：确定性复现——临时用例让桥接包装脚本先睡 9 秒，未改的用例报 `ENOENT … scandir …/versions/board-qg1`、耗时 10334 毫秒，与第六轮回归同一报错；改后 8 例全过。
 5. N38-5：变异探针 3 个全红并按 sha256 还原——缺省熔断改 60000（缺省用例红）、忽略环境变量（放宽用例红）、缺省改 500（缺省用例红）。知识图谱目录 8 文件 41 例全过。
 6. N38-5：满载整面（根 vitest 全量并发）连跑 3 轮，该用例 0 例红（读数待回填）。
-7. N38-1：`node scripts/dependency-audit.mjs` 复扫，四条通告消失（读数待回填）。
-8. N38-1：Ycode 类型检查、库表契约、静态检查三面通过，工程测试面读数（读数待回填）。
-9. N38-1：隔离引擎冒烟（读数待回填）。
+7. N38-1：`pnpm audit --prod` 复扫 Ycode 生产依赖 31 条（高危 22、中危 7、低危 2）。dompurify、cross-spawn、node-forge 三个包已无任何通告，四条目标通告消失；tar 与 minimatch 两条仍在（跨大版本，留在清单）。`node scripts/dependency-audit.mjs`：通过，清单外拦截 0，清单 36 条元数据完整。
+8. N38-1：Ycode 类型检查（345 秒）、库表契约（4 秒）、静态检查（6 秒）三面通过。工程测试面 1189 例：1163 过、25 跳过、1 红——在案的环境性存量红 `e2eSharedStageCache`「只保留最近几份快照」（期望 k3、k4，实得 k1、k2、k4），与 v1.0.24、v1.0.25 两轮记录一致，升级前后同为这一条。
+9. N38-1：隔离引擎冒烟。先按依赖闭包构建 `@zcode/server`（只建服务端自己的产物时缺 `packages/shared` 的产物，起不来，与 11-24 记录相同）；隔离 HOME、数据目录、凭据密钥文件与端口下 611 毫秒监听，`/ws` 握手返回 101，数据落在隔离目录，停止后无残留监听。已安装的三个包各只有一份：cross-spawn 7.1.2、dompurify 3.5.1、node-forge 1.4.4。
 10. N38-2：宿主上 `permission-semantics.md` 六条六用例；复比对后内容不同的文件只剩按设计脱敏与运行态两类（读数待回填）。
 11. 合并档回归 `npm run regress -- --scope merge`（读数待回填）。
+12. N38-1：补丁 016 经 `npm run clean`（旧序列）与 `npm run inject`（新序列，zcode 通道 15 枚）重放后，注入态的 `package.json` 与 `pnpm-lock.yaml` 与补丁生成态逐字节一致，反向校验通过。守门 `zcode-patches-guard` 6 例全过；探针：换回逐补丁核对精确版本的旧写法，013 的 `node-forge@1` 转红。`dependency-audit` 守门 11 例全过。`release:check` 四模块对账通过；`governance-lint --budget` 0 个问题。
 
 ## 设计文档影响
 
-DESIGN_SYNC: none —— 本规格随 N38-4 的提交入库：部署脚本改自然退出、撤掉 `--single-threaded` 规避、加静态守门，都是实现层改动，退出码契约（0 成功、1 失败、2 部分完成）与 RESULT 状态面不变，设计正本没有相应表述需要修订。N38-5 同属实现层。Ycode 依赖行（N38-1）与 team 版本载体（N38-2，如进位）的设计文档修订随各自的提交并入，届时把本声明改为 touched 并点名路径。
+DESIGN_SYNC: touched
+DESIGN_DOCS: docs/DESIGN.md
+
+- 设计正本「Ycode 依赖安全刷新（2026-11-24）」行后补一行「Ycode 生产依赖二次刷新（2026-12-04）」：补丁 016 的三条覆盖项、cross-spawn 的可达条件、在案清单 40 → 36、tar 与 minimatch 仍待基线换血，以及对应的守门与验证面。
+- N38-4（部署脚本改自然退出）与 N38-5（熔断可放宽）是实现层改动，退出码契约与 RESULT 状态面不变，设计正本没有相应表述需要修订；这两项随 5b451149f、832acc345 入库时本声明为 none。
+- N38-2 的 team 版本载体若进位，数字总账与载体清单随该提交并入并在此点名。

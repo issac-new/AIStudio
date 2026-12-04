@@ -240,27 +240,6 @@
       "retireWhen": "上游 zcode 基线升级后 pnpm audit 复扫不再报本条"
     },
     {
-      "id": "GHSA-hrxw-jjj6-2g2j",
-      "package": "dompurify",
-      "reason": "Ycode 面高危：dompurify 3.4.17（经 @streamdown/mermaid > mermaid 11.16.1 引入），修复线 ≥3.5.0（同大版本）。触发条件是调用方开启 SAFE_FOR_TEMPLATES 且把净化结果写入 innerHTML 后再交给模板引擎编译；mermaid 11.16.1 的 dist 里没有开启该选项的配置调用，本树内触发条件不成立。登记不是修复，升级挂账 N38-1。",
-      "tracking": "N38-1",
-      "retireWhen": "在 vendor/zcode 受控升级到 dompurify ≥3.5.0 后，`node scripts/dependency-audit.mjs` 复扫该条消失即从清单移除（挂账 N38-1）。"
-    },
-    {
-      "id": "GHSA-m6qr-m48x-3xhh",
-      "package": "cross-spawn",
-      "reason": "Ycode 面高危：cross-spawn 7.0.6（经 @modelcontextprotocol/client 2.3.0 的 stdio 传输引入，dist/stdio.mjs:74 直接 spawn(command, args)），修复线 ≥7.1.0（同大版本）。只在 Windows 经 cmd.exe 起进程时成立（npx.cmd 一类命令），而工作区文件声明的 MCP 服务器参数会流到这里，可达性成立。登记只为让审计面反映现状，升级须优先做，挂账 N38-1。",
-      "tracking": "N38-1",
-      "retireWhen": "在 vendor/zcode 受控升级到 cross-spawn ≥7.1.0 后，`node scripts/dependency-audit.mjs` 复扫该条消失即从清单移除（挂账 N38-1）。"
-    },
-    {
-      "id": "GHSA-qm7q-q8h9-jg8q",
-      "package": "dompurify",
-      "reason": "Ycode 面中危：dompurify 3.4.17 的第二条通告，修复线 ≥3.4.18，触发条件同样依赖 SAFE_FOR_TEMPLATES；随 dompurify ≥3.5.0 一并消失。",
-      "tracking": "N38-1",
-      "retireWhen": "在 vendor/zcode 受控升级到 dompurify ≥3.5.0 后，`node scripts/dependency-audit.mjs` 复扫该条消失即从清单移除（挂账 N38-1）。"
-    },
-    {
       "id": "GHSA-p96f-8xj2-g85p",
       "package": "tar",
       "reason": "Ycode 面中危：tar 7.5.21（desktop 直接依赖），修复线 ≥8.0.0，需跨大版本。",
@@ -273,13 +252,6 @@
       "reason": "Ycode 面中危：minimatch 10.2.5，只在代码生成工具 shadcn 的 ts-morph 子树里，修复线 ≥11.0.8，需跨大版本。",
       "tracking": "N38-1",
       "retireWhen": "上游 Ycode 基线升级后 minimatch ≥11.0.8，新基线复扫该条消失即移除。"
-    },
-    {
-      "id": "GHSA-w73w-hhm4-q25p",
-      "package": "node-forge",
-      "reason": "Ycode 面低危：node-forge 1.4.3（desktop 直接依赖），修复线 ≥1.4.4（补丁级）。",
-      "tracking": "N38-1",
-      "retireWhen": "在 vendor/zcode 受控升级到 node-forge ≥1.4.4 后，`node scripts/dependency-audit.mjs` 复扫该条消失即从清单移除（挂账 N38-1）。"
     }
   ]
 }
