@@ -337,18 +337,18 @@ dialog .timeline { margin-top: 16px; flex-wrap: wrap; }
 <a class="skip-link" href="#main">跳到培训内容</a>
 <div id="appRoot">
   <header class="manual-topbar">
-    <div class="manual-brand"><strong>AIStudio 技术培训手册</strong><span>原理 · 实操 · 场景演示</span><small>v1.0.24-overlay · run29</small></div>
+    <div class="manual-brand"><strong>AIStudio 技术培训手册</strong><span>原理、实操、场景演示</span><small>v1.0.24-overlay run29</small></div>
     <div class="stage-actions" aria-label="播放与课程操作"><button id="prevButton" type="button" title="上一幕">上一幕</button><button id="playButton" type="button" aria-pressed="false">播放讲解</button><button id="nextButton" type="button" title="下一幕">下一幕</button><button id="speedButton" type="button" title="播放倍速">1×</button><button id="courseMenuButton" type="button">课程目录</button><button id="swarmGuideButton" type="button" title="打开 swarm-yuan 技术说明">swarm-yuan</button><button id="helpButton" type="button" aria-label="查看帮助">帮助</button></div>
   </header>
   <main id="main" class="manual-layout">
     <aside class="manual-toc" aria-label="课程目录">
-      <div class="toc-heading"><strong>课程目录</strong><span>14 幕 · 80 步</span></div>
+      <div class="toc-heading"><strong>课程目录</strong><span>14 幕、80 步</span></div>
       <div class="phase-route" id="directoryScenes" role="group" aria-label="四阶段课程目录"></div>
       <div class="toc-teams"><span>按团队定位</span><div id="directoryTeams" class="directory-team-list" role="group" aria-label="团队目录"></div></div>
     </aside>
     <article class="manual-document" id="simStage" aria-label="技术培训正文">
       <header class="document-header">
-        <div class="document-kicker"><span class="scene-number" id="actionNumber">1</span><span id="stagePhase">规则与技能 · 第 1 幕 / 14</span></div>
+        <div class="document-kicker"><span class="scene-number" id="actionNumber">1</span><span id="stagePhase">规则与技能，第 1 幕 / 14：六团队协作全景</span></div>
         <h1 id="coachTitle">产品需求分析｜六团队怎样交接</h1>
         <p class="coach-summary" id="coachSummary"></p>
         <div class="document-meta"><span id="sceneLabel">六团队协作全景</span><span id="caseActor">当前角色</span></div>
@@ -375,7 +375,7 @@ dialog .timeline { margin-top: 16px; flex-wrap: wrap; }
         <h3 id="exampleTitle"></h3>
         <div class="example-result"><strong>案例结论</strong><p id="exampleThen"></p></div>
         <dl id="exampleDetail" class="case-narrative"><dt>案例背景</dt><dd id="exampleGiven"></dd><dt>演示操作</dt><dd id="exampleWhen"></dd></dl>
-        <div class="lesson-code" id="coachCodeWrap"><span id="coachCodeLabel"></span><em class="code-exec-note">示例命令仅对照 · 本页不执行</em><pre><code id="coachCode"></code></pre></div>
+        <div class="lesson-code" id="coachCodeWrap"><span id="coachCodeLabel"></span><em class="code-exec-note">示例命令仅对照，本页不执行</em><pre><code id="coachCode"></code></pre></div>
         <div class="example-actions"><button id="exampleToggle" type="button" aria-expanded="true" aria-controls="exampleDetail">收起案例</button><button id="codeToggle" type="button" aria-expanded="true" aria-controls="coachCodeWrap">收起代码</button></div>
         <figure class="diagram-figure"><figcaption><strong>案例交接与证据归属</strong><span>产物如何进入下一幕</span></figcaption><svg id="relationshipSvg" role="img" aria-label="本幕交接与证据关系图" viewBox="0 0 760 330"></svg></figure>
       </section>
@@ -405,7 +405,7 @@ dialog .timeline { margin-top: 16px; flex-wrap: wrap; }
 </div>
 <div id="printRoot" hidden></div>
 <dialog id="topologyDialog" aria-label="六团队拓扑"><div class="topology-canvas"></div><p class="mode-note">亮线=当前步骤路径，浅绿=已走查；点击高亮节点可前进（跟练模式）。</p><div class="dialog-actions"><button id="closeTopologyButton" type="button">关闭拓扑</button></div></dialog>
-<dialog id="courseDialog" aria-labelledby="courseDialogTitle"><h2 id="courseDialogTitle">课程目录 · 六团队 14 幕</h2><div class="part-nav" id="partNav"></div><div class="course-dialog-nav" id="courseDialogNav"></div><div class="dialog-actions"><button id="followButton" type="button" aria-pressed="false">开始跟练</button><button id="restartButton" type="button">从头播放</button><button id="nextCoachButton" type="button">下一幕</button><span class="mode-note" id="modeNote">可逐步播放或点击高亮节点</span></div><div class="timeline" id="timeline" aria-label="场景进度"></div><label class="sr-only" for="mobileStep">选择培训场景</label><select class="sr-only" id="mobileStep"></select><div class="dialog-actions"><button id="closeCourseButton" type="button">返回培训</button></div></dialog>
+<dialog id="courseDialog" aria-labelledby="courseDialogTitle"><h2 id="courseDialogTitle">课程目录：六团队 14 幕</h2><div class="part-nav" id="partNav"></div><div class="course-dialog-nav" id="courseDialogNav"></div><div class="dialog-actions"><button id="followButton" type="button" aria-pressed="false">开始跟练</button><button id="restartButton" type="button">从头播放</button><button id="nextCoachButton" type="button">下一幕</button><span class="mode-note" id="modeNote">可逐步播放或点击高亮节点</span></div><div class="timeline" id="timeline" aria-label="场景进度"></div><label class="sr-only" for="mobileStep">选择培训场景</label><select class="sr-only" id="mobileStep"></select><div class="dialog-actions"><button id="closeCourseButton" type="button">返回培训</button></div></dialog>
 <dialog id="helpDialog" aria-labelledby="helpTitle"><h2 id="helpTitle">培训页操作</h2><ul><li>正文按「原理 → 实操 → 案例 → 证据」阅读；点击实操步骤或左右键定位，右侧同步显示讲解重点与验收。</li><li>空格播放/暂停讲解；「查看本步拓扑与证据流」打开拓扑弹窗，R 切换当前步骤路径/全部流转，? 打开帮助。</li><li>跟练模式点击高亮节点进入下一步，幕末进入下一幕；减少动态效果跟随系统或帮助中的开关。</li><li>打印按钮输出 14 页 A4 横屏完整教案。</li></ul><p>所有界面与数据均为培训模拟，不会修改真实任务、账号、审批或代码。</p><p>适用版本：AIStudio 1.0.24-overlay。参考资料请通过本地启动器打开。</p><p>完整参考材料：</p><div class="dialog-actions"><a href="/aistudio-training-and-user-guide.md" target="_blank" rel="noopener">六团队培训手册</a><a href="/aistudio-feature-inventory.md" target="_blank" rel="noopener">全量功能清单</a><a href="/aistudio-operations-reference.md" target="_blank" rel="noopener">管理员运维参考</a><a href="/aistudio-design-document-guide.md" target="_blank" rel="noopener">设计文档导读</a><a href="/aistudio-design-document-index.md" target="_blank" rel="noopener">全部规格索引</a><a href="#scene=project-run28-case" data-scene-link>run28 证据链案例</a><a href="/aistudio-run25-simulation-case.md" target="_blank" rel="noopener">run25 历史对照</a><a href="#scene=development-swarm-yuan-tech" data-scene-link>swarm-yuan 独立技术说明</a><a href="/aistudio-swarm-yuan-developer-guide.md" target="_blank" rel="noopener">swarm-yuan 完整研发指南</a></div><div class="dialog-actions"><button id="motionButton" type="button" aria-pressed="false">动效</button><button id="fullscreenButton" type="button">全屏 ⛶</button><button id="printButton" type="button">打印 14 页 A4</button><button id="closeHelpButton" type="button">知道了</button></div></dialog>
 <script type="module">
 const PARTS = [
@@ -495,10 +495,10 @@ const SCENES = [
     pitfalls: ['把 Agent 自述完成或看板 done 当端到端交付', '把可选消息、技能文件存在和独立复审合并成“系统自动验收”'],
     references: [{ label: '六团队手册 §1.2-1.4', href: '/aistudio-training-and-user-guide.md' }],
     nodes: [
-      node('studio', '产品需求与授权', '目标 · 范围 · AC', 12, 28, { kicker: 'INPUT' }),
+      node('studio', '产品需求与授权', '目标、范围、AC', 12, 28, { kicker: 'INPUT' }),
       node('gateway', 'gateway / orchestrator', '路由与派发', 39, 28, { kicker: 'ROUTE' }),
       node('worker', 'worker + Ycode', '技能约束下的执行', 39, 73, { kicker: 'BUILD' }),
-      node('evidence', '独立证据与回流', '复审 · 测试 · 审批', 67, 73, { kicker: 'PROOF' }),
+      node('evidence', '独立证据与回流', '复审、测试、审批', 67, 73, { kicker: 'PROOF' }),
       node('human', '人工升级', '关键判断与发布裁决', 67, 28, { kicker: 'HUMAN' }),
     ],
     edges: [edge('studio', 'gateway', true, true), edge('gateway', 'worker', true, true), edge('worker', 'evidence', true, true), edge('evidence', 'human', true, true)],
@@ -539,9 +539,9 @@ const SCENES = [
     pitfalls: ['先建卡编码，再倒补 AC 和设计', '用业务地图词面命中代替业务采纳判断'],
     references: [{ label: '六团队手册 §3、§18.3', href: '/aistudio-training-and-user-guide.md' }],
     nodes: [
-      node('studio', 'G1 需求冻结', '范围 · AC · 影响面', 12, 28, { kicker: 'G1' }),
-      node('g2', 'G2 设计评审', '接口 · 爆炸半径 · 备选', 39, 28, { kicker: 'G2' }),
-      node('maet', 'MAET 测试设计', '主路径 · 替代 · 异常 · 终止', 39, 73, { kicker: 'TEST DESIGN' }),
+      node('studio', 'G1 需求冻结', '范围、AC、影响面', 12, 28, { kicker: 'G1' }),
+      node('g2', 'G2 设计评审', '接口、爆炸半径、备选', 39, 28, { kicker: 'G2' }),
+      node('maet', 'MAET 测试设计', '主路径、替代、异常、终止', 39, 73, { kicker: 'TEST DESIGN' }),
       node('uat', 'UAT 需求追溯', 'AC × 证据 × 判词', 67, 73, { kicker: 'UAT' }),
     ],
     edges: [edge('studio', 'g2', true, true), edge('g2', 'maet', true, true), edge('maet', 'uat', true, true)],
@@ -588,11 +588,11 @@ const SCENES = [
     pitfalls: ['把生成目录或 ok:true 当成 active 和业务正确', '把状态机通过或历史 ACP 成功当成当前任务已验证'],
     references: [{ label: 'swarm-yuan 完整研发指南', href: '/aistudio-swarm-yuan-developer-guide.md' }],
     nodes: [
-      node('spec', '项目事实', '组件 · 关系 · 规范', 12, 28, { kicker: 'FACTS' }),
+      node('spec', '项目事实', '组件、关系、规范', 12, 28, { kicker: 'FACTS' }),
       node('swarm', '生成与 strict', 'draft → active', 39, 28, { kicker: 'ACTIVATE' }),
       node('skill', '目标技能', '知识与工作流', 67, 28, { kicker: 'SKILL' }),
-      node('precheck', '门禁与状态机', 'FAIL · SKIPPED · guard', 39, 73, { kicker: 'VERIFY' }),
-      node('acp', 'ACP 编码链', 'cwd · Skill · engine_bin', 67, 73, { kicker: 'LIVE' }),
+      node('precheck', '门禁与状态机', 'FAIL、SKIPPED、guard', 39, 73, { kicker: 'VERIFY' }),
+      node('acp', 'ACP 编码链', 'cwd、Skill、engine_bin', 67, 73, { kicker: 'LIVE' }),
     ],
     edges: [edge('spec', 'swarm', true, true), edge('swarm', 'skill', true, true), edge('skill', 'precheck', true), edge('precheck', 'acp', true, true)],
   },
@@ -600,7 +600,7 @@ const SCENES = [
     id: 'operations-readiness',
     phase: 'rules', navShort: '运行就绪', caseEvidenceIds: ['runtime-log-gap', 'report-regen'],
     handoff: { consumes: [{ scene: 'development-swarm-yuan-tech', artifact: 'skill-supply' }], produces: 'readiness', next: 'project-dispatch' },
- part: 'operations', title: '部署 readiness 核对真实运行面', short: '服务与 readiness', route: '127.0.0.1 · localhost', duration: 8500, layer: 'simulation', practiceRef: '18.5',
+ part: 'operations', title: '部署 readiness 核对真实运行面', short: '服务与 readiness', route: '127.0.0.1 localhost', duration: 8500, layer: 'simulation', practiceRef: '18.5',
     summary: '分别核对 8647 Koa、8649 Web、8650 gateway、3030/ws Ycode，以及实际 cwd、绑定地址、GOVERNANCE_REPO、SIM 独立根和状态目录。',
     action: '沿服务拓扑检查监听和各探针，区分 Web /health/ready、custom 路由、gateway basic health 与 Ycode online:true。',
     proof: 'readiness 记录不含秘密原值，每项健康结论有对应探针或日志；没有把 Web shell ready 当成 Matrix、模型、worker、Ycode 和治理仓全部健康。',
@@ -643,9 +643,9 @@ const SCENES = [
     nodes: [
       node('web', 'Web :8649', '浏览器入口', 12, 28, { kicker: 'WEB' }),
       node('koa', 'Koa :8647', 'API 与读模型', 39, 28, { kicker: 'KOA' }),
-      node('gateway', 'gateway :8650', 'profiles · dispatcher', 67, 28, { kicker: 'GATEWAY' }),
+      node('gateway', 'gateway :8650', 'profiles dispatcher', 67, 28, { kicker: 'GATEWAY' }),
       node('ycode', 'Ycode :3030/ws', 'online:true 才算 WS open', 67, 73, { kicker: 'YCODE' }),
-      node('readiness', 'readiness', '探针 · 日志 · 实际配置', 39, 73, { kicker: 'READINESS' }),
+      node('readiness', 'readiness', '探针、日志、实际配置', 39, 73, { kicker: 'READINESS' }),
     ],
     edges: [edge('web', 'koa', true), edge('koa', 'gateway', true, true), edge('gateway', 'ycode', true, true), edge('readiness', 'koa', true), edge('readiness', 'gateway', true), edge('readiness', 'ycode', true, true)],
   },
@@ -684,8 +684,8 @@ const SCENES = [
     pitfalls: ['反复全板 Nudge 或批量 unblock 代替查明原因', '把“催办已路由”当消息送达，或把执行记录存在当成完整执行链'],
     references: [{ label: '六团队手册 §9、§18.2', href: '/aistudio-training-and-user-guide.md' }],
     nodes: [
-      node('task', '任务契约', 'RACI · parent · 工作区', 12, 28, { kicker: 'CONTRACT' }),
-      node('fence', '围栏与容量', 'board/home · 单板/profile', 39, 28, { kicker: 'CAPACITY' }),
+      node('task', '任务契约', 'RACI、parent、工作区', 12, 28, { kicker: 'CONTRACT' }),
+      node('fence', '围栏与容量', 'board/home 单板/profile', 39, 28, { kicker: 'CAPACITY' }),
       node('dispatcher', 'dispatcher', '只调度，不是执行者', 39, 73, { kicker: 'DISPATCH' }),
       node('worker', 'claimed / running', '真实认领与工作信号', 67, 73, { kicker: 'CLAIMED' }),
       node('blocked', 'blocked', '先补真实输入', 67, 28, { kicker: 'BLOCKED' }),
@@ -734,8 +734,8 @@ const SCENES = [
     pitfalls: ['每个需求重新运行生成器，或拿 draft 骨架直接编码', '把技能被发现、ACP 回复成功或 precheck 全绿当成技能已生效和业务正确'],
     references: [{ label: 'swarm-yuan 研发指南 §3-§9', href: '/aistudio-swarm-yuan-developer-guide.md' }],
     nodes: [
-      node('swarm', 'swarm-yuan 生成器', 'Step 1-13 · 不是编码引擎', 12, 28, { kicker: 'GENERATOR', color: '#238b5c' }),
-      node('skill', '<项目>-dev 目标技能', '六段目录 · strict active', 39, 28, { kicker: 'TARGET SKILL', color: '#238b5c' }),
+      node('swarm', 'swarm-yuan 生成器', 'Step 1-13，不是编码引擎', 12, 28, { kicker: 'GENERATOR', color: '#238b5c' }),
+      node('skill', '<项目>-dev 目标技能', '六段目录 strict active', 39, 28, { kicker: 'TARGET SKILL', color: '#238b5c' }),
       node('worker', 'Hermes worker', '先准备技能，再组织上下文', 39, 73, { kicker: 'WORKER' }),
       node('acp', 'ACP', '任务上下文 + cwd', 67, 73, { kicker: 'ACP' }),
       node('ycode', 'Ycode', '实际读取技能并编码', 67, 28, { kicker: 'YCODE' }),
@@ -780,10 +780,10 @@ const SCENES = [
     pitfalls: ['用测试文件存在或 Agent 自述代替真实输出', '使用 --no-verify 绕过守门，或派发后改 AC 不恢复原契约'],
     references: [{ label: '六团队手册 §6、§18.1', href: '/aistudio-training-and-user-guide.md' }],
     nodes: [
-      node('ide', 'IDE / worktree', '任务 · 分支 · diff', 12, 28, { kicker: 'IDE' }),
-      node('test', '真实自测', '命令 · 退出码 · 输出', 39, 28, { kicker: 'TEST' }),
-      node('commit', '真实 commit', '窄而完整 · 可回滚', 67, 28, { kicker: 'COMMIT' }),
-      node('review', '独立审查', '非实现者 · review-record', 39, 73, { kicker: 'REVIEW' }),
+      node('ide', 'IDE / worktree', '任务、分支、diff', 12, 28, { kicker: 'IDE' }),
+      node('test', '真实自测', '命令、退出码、输出', 39, 28, { kicker: 'TEST' }),
+      node('commit', '真实 commit', '窄而完整、可回滚', 67, 28, { kicker: 'COMMIT' }),
+      node('review', '独立审查', '非实现者 review-record', 39, 73, { kicker: 'REVIEW' }),
       node('main', 'main 合入与回归', '分支全绿后再验主干', 67, 73, { kicker: 'MAIN' }),
     ],
     edges: [edge('ide', 'test', true, true), edge('test', 'commit', true, true), edge('commit', 'review', true, true), edge('review', 'main', true, true)],
@@ -824,7 +824,7 @@ const SCENES = [
     references: [{ label: '六团队手册 §7-§8', href: '/aistudio-training-and-user-guide.md' }],
     nodes: [
       node('commit', '当前 commit', '与发布基线同祖', 12, 28, { kicker: 'BASELINE' }),
-      node('g4', 'G4 独立测试', 'MAET · 报修验闭环', 39, 28, { kicker: 'G4' }),
+      node('g4', 'G4 独立测试', 'MAET、报修验闭环', 39, 28, { kicker: 'G4' }),
       node('defect', '缺陷闭环', '报 → 修 → 验', 39, 73, { kicker: 'DEFECT' }),
       node('review', '独立代码评审', 'actor 不同于实现者', 67, 73, { kicker: 'REVIEW' }),
     ],
@@ -913,9 +913,9 @@ const SCENES = [
     pitfalls: ['用 expectations、SIM strict 或页面姿态文字推断真实进程已严格执法', '把 director-proxy、自批 delegated 或聊天 verdict 算作独立真人批准'],
     references: [{ label: '六团队手册 §15、§18.6', href: '/aistudio-training-and-user-guide.md' }],
     nodes: [
-      node('posture', '实际安全姿态', '角色 · 开关 · 生效配置', 12, 28, { kicker: 'POSTURE' }),
+      node('posture', '实际安全姿态', '角色、开关、生效配置', 12, 28, { kicker: 'POSTURE' }),
       node('human', 'HumanGate', 'requestedBy / decidedBy', 39, 28, { kicker: 'HUMANGATE' }),
-      node('cosign', 'admin 双人会签', '组织治理 · 异人', 67, 28, { kicker: 'CO-SIGN' }),
+      node('cosign', 'admin 双人会签', '组织治理，异人', 67, 28, { kicker: 'CO-SIGN' }),
       node('actor', '裁决主体与强度', 'human / explicit / 有效期', 67, 73, { kicker: 'ACTOR' }),
       node('proxy', 'director-proxy', '代偿，不计真人批准', 39, 73, { kicker: 'PROXY' }),
     ],
@@ -961,8 +961,8 @@ const SCENES = [
       node('g4', '测试与独立评审', '当前 commit 与证据', 12, 28, { kicker: 'VERIFY' }),
       node('uat', '日常 UAT', '任务/评审级判定', 39, 28, { kicker: 'DAILY UAT' }),
       node('g5', '日常 G5 / SIM G5', '不同写面与状态机', 67, 28, { kicker: 'G5' }),
-      node('release', '真实发布与观察', '回执 · 观察 · 回滚', 67, 73, { kicker: 'RELEASE' }),
-      node('retro', 'G6 行动项', 'owner · 期限 · 验收', 39, 73, { kicker: 'RETRO' }),
+      node('release', '真实发布与观察', '回执、观察、回滚', 67, 73, { kicker: 'RELEASE' }),
+      node('retro', 'G6 行动项', 'owner、期限、验收', 39, 73, { kicker: 'RETRO' }),
     ],
     edges: [edge('g4', 'uat', true), edge('g4', 'g5', true), edge('uat', 'release', true), edge('g5', 'release', true, true), edge('release', 'retro', true, true)],
   },
@@ -1004,9 +1004,9 @@ const SCENES = [
     references: [{ label: 'run25 推演案例 §4-§5', href: '/aistudio-run25-simulation-case.md' }],
     nodes: [
       node('logs', 'claim / run / 日志', '真实工作信号', 12, 28, { kicker: 'SIGNAL' }),
-      node('recover', '有界恢复', '分类 · 退避 · 人工升级', 39, 28, { kicker: 'RECOVERY' }),
+      node('recover', '有界恢复', '分类、退避、人工升级', 39, 28, { kicker: 'RECOVERY' }),
       node('release', '真实发布回执', '通道与版本', 67, 28, { kicker: 'RELEASE' }),
-      node('observe', '观察与复验', '指标 · 异常 · 负责人', 67, 73, { kicker: 'OBSERVE' }),
+      node('observe', '观察与复验', '指标、异常、负责人', 67, 73, { kicker: 'OBSERVE' }),
       node('rollback', '回滚与异常回流', '具体命令与处置', 39, 73, { kicker: 'ROLLBACK' }),
     ],
     edges: [edge('logs', 'recover', true, true), edge('release', 'observe', true, true), edge('observe', 'rollback', true, true), edge('recover', 'observe', true)],
@@ -1048,11 +1048,11 @@ const SCENES = [
     pitfalls: ['把历史挤出、锚点悬空和源缺席一律判成攻击或无问题', '只完成整改文字和自审，没有新证据及第二名审计人员复验'],
     references: [{ label: 'run28 推演案例与剩余边界', href: '/aistudio-run28-simulation-case.md' }, { label: 'run25 历史审计对照', href: '/aistudio-run25-simulation-case.md' }],
     nodes: [
-      node('evidence', '原始证据', '任务 · commit · 测试 · 审批', 12, 28, { kicker: 'EVIDENCE' }),
-      node('candidate', '候选发现', '范围 · 方法 · 原始记录', 39, 28, { kicker: 'CANDIDATE' }),
+      node('evidence', '原始证据', '任务、commit、测试、审批', 12, 28, { kicker: 'EVIDENCE' }),
+      node('candidate', '候选发现', '范围、方法、原始记录', 39, 28, { kicker: 'CANDIDATE' }),
       node('audit', '独立审计人', '非主张人独立验证', 67, 28, { kicker: 'AUDIT' }),
       node('hash', '证据哈希链', '有限保留期内可发现篡改', 39, 73, { kicker: 'HASH CHAIN' }),
-      node('remediation', '整改与复验', 'owner · 期限 · 复验条件', 67, 73, { kicker: 'REMEDIATION' }),
+      node('remediation', '整改与复验', 'owner、期限、复验条件', 67, 73, { kicker: 'REMEDIATION' }),
     ],
     edges: [edge('evidence', 'candidate', true, true), edge('candidate', 'audit', true, true), edge('hash', 'audit', true), edge('candidate', 'remediation', true, true), edge('remediation', 'audit', true, true)],
   },
@@ -1103,7 +1103,7 @@ const SCENES = [
       node('review', '评审证据', '26 步与报告原表', 12, 28, { kicker: 'EVIDENCE' }),
       node('g5', 'G5 净额', '代批不计净额通过', 39, 28, { kicker: 'NET' }),
       node('release', '发布与时长', '44954 秒', 67, 28, { kicker: 'DURATION' }),
-      node('retro', '复盘与后续帧', '11/13 · 13/14', 39, 73, { kicker: 'FOLLOW-UP' }),
+      node('retro', '复盘与后续帧', '11/13、13/14', 39, 73, { kicker: 'FOLLOW-UP' }),
     ],
     edges: [edge('review', 'g5', true, true), edge('g5', 'release', true), edge('release', 'retro', true, true)],
   },
@@ -1130,14 +1130,14 @@ const TOPO_FLOWS = [
 ]
 const TOPO_NODES = [
   { id: 'supervisor', title: '主管', sub: '目标、授权与关键判断', x: 470, y: 45, w: 260, h: 70 },
-  { id: 'studio', title: 'AIStudio 驾驶舱', sub: '看板 · 审批 · 沟通 · IDE · 治理', x: 450, y: 155, w: 300, h: 76 },
+  { id: 'studio', title: 'AIStudio 驾驶舱', sub: '看板、审批、沟通、IDE、治理', x: 450, y: 155, w: 300, h: 76 },
   { id: 'matrix', title: 'Matrix', sub: '协作消息与平台回执（可选）', x: 100, y: 275, w: 230, h: 80 },
-  { id: 'gateway', title: 'hermes gateway / orchestrator', sub: '单网关多路复用 · 路由与派发', x: 440, y: 275, w: 300, h: 80 },
+  { id: 'gateway', title: 'hermes gateway / orchestrator', sub: '单网关多路复用 路由与派发', x: 440, y: 275, w: 300, h: 80 },
   { id: 'kanban', title: 'kanban', sub: '任务真值与状态', x: 850, y: 275, w: 250, h: 80 },
   { id: 'worker', title: '专业 worker', sub: '授权执行与完成声明', x: 380, y: 450, w: 280, h: 80 },
   { id: 'ycode', title: 'Ycode', sub: '本机编码执行', x: 700, y: 450, w: 250, h: 80 },
   { id: 'swarm', title: 'swarm-yuan', sub: '项目技能与工程约束', x: 270, y: 600, w: 300, h: 80 },
-  { id: 'evidence', title: '独立验证与证据库', sub: '独立复审 · 测试 · 提交与证据锚', x: 700, y: 600, w: 340, h: 80 },
+  { id: 'evidence', title: '独立验证与证据库', sub: '独立复审、测试、提交与证据锚', x: 700, y: 600, w: 340, h: 80 },
 ]
 const TOPO_LAYERS = [
   { label: '治理层', y: 28, h: 100 }, { label: '产品交互层', y: 140, h: 108 },
@@ -1150,16 +1150,16 @@ const TOPO_VIEWS = {
   project: {
     layers: [{ label: '派工与认领', y: 50, h: 180 }, { label: '验收与发布', y: 280, h: 180 }, { label: '发布与复盘', y: 510, h: 180 }],
     nodes: [
-      { id: 'task', title: '任务契约与 RACI', sub: '依赖 · 工作区 · AC', x: 40, y: 90, w: 240, h: 80 },
-      { id: 'fence', title: '围栏与容量', sub: 'board/home · 单板/profile', x: 330, y: 90, w: 240, h: 80 },
+      { id: 'task', title: '任务契约与 RACI', sub: '依赖、工作区、AC', x: 40, y: 90, w: 240, h: 80 },
+      { id: 'fence', title: '围栏与容量', sub: 'board/home 单板/profile', x: 330, y: 90, w: 240, h: 80 },
       { id: 'dispatcher', title: 'dispatcher', sub: '只调度，不是执行者', x: 620, y: 90, w: 230, h: 80 },
       { id: 'worker', title: 'claimed / running', sub: '真实认领与工作信号', x: 900, y: 90, w: 250, h: 80 },
       { id: 'blocked', title: 'blocked', sub: '先解除真实原因', x: 40, y: 320, w: 240, h: 80 },
       { id: 'review', title: '独立评审', sub: 'actor 与当前 commit', x: 330, y: 320, w: 240, h: 80 },
       { id: 'uat', title: '日常 UAT', sub: '任务/评审级判定', x: 620, y: 320, w: 230, h: 80 },
       { id: 'g5', title: '日常 G5 / SIM G5', sub: '不同写面与状态机', x: 900, y: 320, w: 250, h: 80 },
-      { id: 'release', title: '真实发布与观察', sub: '回执 · 观察 · 回滚', x: 180, y: 550, w: 260, h: 80 },
-      { id: 'retro', title: 'G6 行动项', sub: 'owner · 期限 · 验收判据', x: 760, y: 550, w: 260, h: 80 },
+      { id: 'release', title: '真实发布与观察', sub: '回执、观察、回滚', x: 180, y: 550, w: 260, h: 80 },
+      { id: 'retro', title: 'G6 行动项', sub: 'owner、期限、验收判据', x: 760, y: 550, w: 260, h: 80 },
     ],
     flows: [
       { id: 1, kind: 'task', label: '契约与依赖', path: 'M280 130 L330 130', x: 282, y: 112, labelX: 280, labelY: 200 },
@@ -1177,18 +1177,18 @@ const TOPO_VIEWS = {
   development: {
     layers: [{ label: '项目技能与任务', y: 50, h: 180 }, { label: 'ACP 编码与守门', y: 280, h: 180 }, { label: '交付与证据回流', y: 510, h: 180 }],
     nodes: [
-      { id: 'spec', title: '冻结 Spec / AC', sub: '目标 · 验收 · 测试设计', x: 30, y: 90, w: 220, h: 80 },
-      { id: 'swarm', title: 'swarm-yuan 生成器', sub: 'Step 1-13 · 不是编码引擎', x: 290, y: 90, w: 250, h: 80 },
-      { id: 'skill', title: '<项目>-dev 目标技能', sub: '六段目录 · strict active', x: 580, y: 90, w: 250, h: 80 },
+      { id: 'spec', title: '冻结 Spec / AC', sub: '目标、验收、测试设计', x: 30, y: 90, w: 220, h: 80 },
+      { id: 'swarm', title: 'swarm-yuan 生成器', sub: 'Step 1-13，不是编码引擎', x: 290, y: 90, w: 250, h: 80 },
+      { id: 'skill', title: '<项目>-dev 目标技能', sub: '六段目录 strict active', x: 580, y: 90, w: 250, h: 80 },
       { id: 'worker', title: 'Hermes worker', sub: '先准备技能，再组织上下文', x: 900, y: 90, w: 250, h: 80 },
       { id: 'acp', title: 'ACP', sub: '任务上下文与 cwd', x: 180, y: 320, w: 230, h: 80 },
       { id: 'ycode', title: 'Ycode / IDE', sub: '实际读取技能并编码', x: 500, y: 320, w: 250, h: 80 },
-      { id: 'precheck', title: 'precheck + hooks', sub: 'L1-L4 · 分支测试与门禁', x: 830, y: 320, w: 260, h: 80 },
-      { id: 'test', title: '真实测试与 commit', sub: '命令 · 输出 · 可审查 diff', x: 500, y: 470, w: 250, h: 70 },
-      { id: 'commit', title: '真实提交', sub: '窄而完整 · 可回滚', x: 50, y: 570, w: 230, h: 80 },
-      { id: 'review', title: '独立审查', sub: '非实现者 · review-record', x: 350, y: 570, w: 250, h: 80 },
+      { id: 'precheck', title: 'precheck + hooks', sub: 'L1-L4 分支测试与门禁', x: 830, y: 320, w: 260, h: 80 },
+      { id: 'test', title: '真实测试与 commit', sub: '命令、输出、可审查 diff', x: 500, y: 470, w: 250, h: 70 },
+      { id: 'commit', title: '真实提交', sub: '窄而完整、可回滚', x: 50, y: 570, w: 230, h: 80 },
+      { id: 'review', title: '独立审查', sub: '非实现者 review-record', x: 350, y: 570, w: 250, h: 80 },
       { id: 'main', title: 'main 合入与回归', sub: '分支全绿后再验主干', x: 650, y: 570, w: 250, h: 80 },
-      { id: 'evidence', title: 'Kanban 证据回流', sub: '任务 · commit · 测试 · 审批', x: 950, y: 570, w: 220, h: 80 },
+      { id: 'evidence', title: 'Kanban 证据回流', sub: '任务、commit、测试、审批', x: 950, y: 570, w: 220, h: 80 },
     ],
     flows: [
       { id: 1, kind: 'task', label: '冻结需求与项目事实', path: 'M250 130 L290 130', x: 252, y: 112, labelX: 250, labelY: 200 },
@@ -1209,15 +1209,15 @@ const TOPO_VIEWS = {
     layers: [{ label: '独立测试与评审', y: 50, h: 180 }, { label: 'Eval 失败与复评', y: 280, h: 180 }, { label: '判定与缺口', y: 510, h: 180 }],
     nodes: [
       { id: 'commit', title: '当前 commit + AC', sub: '与发布基线同祖', x: 40, y: 90, w: 240, h: 80 },
-      { id: 'g4', title: 'G4 独立测试', sub: 'MAET · 报修验闭环', x: 350, y: 90, w: 240, h: 80 },
+      { id: 'g4', title: 'G4 独立测试', sub: 'MAET、报修验闭环', x: 350, y: 90, w: 240, h: 80 },
       { id: 'defect', title: '缺陷闭环', sub: '报 → 修 → 验', x: 660, y: 90, w: 220, h: 80 },
       { id: 'review', title: '独立代码评审', sub: 'actor 不同于实现者', x: 950, y: 90, w: 220, h: 80 },
       { id: 'failed', title: '原始失败 run', sub: '历史证据保留', x: 40, y: 320, w: 240, h: 80 },
       { id: 'remediation', title: '处置单', sub: '失败样本登记', x: 350, y: 320, w: 240, h: 80 },
-      { id: 'rerun', title: '同卷复评', sub: '满足判据才关闭 · fresh explicit', x: 660, y: 320, w: 260, h: 80 },
+      { id: 'rerun', title: '同卷复评', sub: '满足判据才关闭（fresh explicit）', x: 660, y: 320, w: 260, h: 80 },
       { id: 'ab', title: 'A/B 对比', sub: '改善与回归同时看', x: 980, y: 320, w: 190, h: 80 },
       { id: 'g4e', title: 'G4-E 判定', sub: 'PASS / GAP / FAIL', x: 100, y: 550, w: 240, h: 80 },
-      { id: 'skillgrade', title: '技能评估第九页签', sub: 'spec 第 19 节 · S0/S1', x: 450, y: 550, w: 250, h: 80 },
+      { id: 'skillgrade', title: '技能评估第九页签', sub: 'spec 第 19 节 S0/S1', x: 450, y: 550, w: 250, h: 80 },
       { id: 'closed', title: '满足判据才关闭', sub: '通过且无红线', x: 800, y: 550, w: 240, h: 80 },
     ],
     flows: [
@@ -1238,14 +1238,14 @@ const TOPO_VIEWS = {
     nodes: [
       { id: 'web', title: 'Web 前端 :8649', sub: '浏览器入口', x: 30, y: 90, w: 220, h: 80 },
       { id: 'koa', title: 'Koa 后端 :8647', sub: '产品 API 与读模型', x: 300, y: 90, w: 230, h: 80 },
-      { id: 'gateway', title: 'hermes 网关 :8650', sub: 'profiles · dispatcher', x: 600, y: 90, w: 250, h: 80 },
+      { id: 'gateway', title: 'hermes 网关 :8650', sub: 'profiles dispatcher', x: 600, y: 90, w: 250, h: 80 },
       { id: 'ycode', title: 'Ycode :3030/ws', sub: 'online:true 才算 WS open', x: 920, y: 90, w: 250, h: 80 },
-      { id: 'readiness', title: 'readiness 记录', sub: '探针 · 日志 · 无秘密原值', x: 40, y: 320, w: 240, h: 80 },
-      { id: 'config', title: '实际配置', sub: 'cwd · binding · 状态目录 · 治理仓', x: 340, y: 320, w: 250, h: 80 },
+      { id: 'readiness', title: 'readiness 记录', sub: '探针、日志、无秘密原值', x: 40, y: 320, w: 240, h: 80 },
+      { id: 'config', title: '实际配置', sub: 'cwd、binding、状态目录、治理仓', x: 340, y: 320, w: 250, h: 80 },
       { id: 'logs', title: 'claim / run / 日志', sub: '真实工作信号', x: 650, y: 320, w: 230, h: 80 },
-      { id: 'recover', title: '有界恢复', sub: '分类 · 退避 · 人工升级', x: 940, y: 320, w: 230, h: 80 },
+      { id: 'recover', title: '有界恢复', sub: '分类、退避、人工升级', x: 940, y: 320, w: 230, h: 80 },
       { id: 'release', title: '真实发布回执', sub: '通道与版本', x: 40, y: 550, w: 240, h: 80 },
-      { id: 'observe', title: '观察与复验', sub: '指标 · 异常 · 负责人', x: 360, y: 550, w: 250, h: 80 },
+      { id: 'observe', title: '观察与复验', sub: '指标、异常、负责人', x: 360, y: 550, w: 250, h: 80 },
       { id: 'rollback', title: '回滚与异常回流', sub: '具体命令与处置', x: 690, y: 550, w: 250, h: 80 },
       { id: 'simroot', title: '独立 SIM_ROOT', sub: '独立运行根，不混生产库', x: 970, y: 550, w: 200, h: 80 },
     ],
@@ -1266,15 +1266,15 @@ const TOPO_VIEWS = {
   audit: {
     layers: [{ label: '姿态与人工批准', y: 50, h: 180 }, { label: '独立审计与证据链', y: 280, h: 180 }, { label: '整改与复验', y: 510, h: 180 }],
     nodes: [
-      { id: 'posture', title: '实际安全姿态', sub: '角色 · 开关 · 生效配置', x: 30, y: 90, w: 230, h: 80 },
-      { id: 'human', title: 'HumanGate', sub: 'deciderMode · strength · 有效期', x: 320, y: 90, w: 250, h: 80 },
-      { id: 'cosign', title: 'admin 双人会签', sub: '组织治理 · 异人', x: 640, y: 90, w: 230, h: 80 },
+      { id: 'posture', title: '实际安全姿态', sub: '角色、开关、生效配置', x: 30, y: 90, w: 230, h: 80 },
+      { id: 'human', title: 'HumanGate', sub: 'deciderMode、strength、有效期', x: 320, y: 90, w: 250, h: 80 },
+      { id: 'cosign', title: 'admin 双人会签', sub: '组织治理，异人', x: 640, y: 90, w: 230, h: 80 },
       { id: 'actor', title: '真实裁决主体', sub: 'requestedBy ≠ decidedBy', x: 930, y: 90, w: 240, h: 80 },
-      { id: 'evidence', title: '原始证据', sub: '任务 · commit · 测试 · 审批', x: 40, y: 320, w: 240, h: 80 },
-      { id: 'candidate', title: '候选发现', sub: '范围 · 方法 · 原始记录', x: 340, y: 320, w: 240, h: 80 },
+      { id: 'evidence', title: '原始证据', sub: '任务、commit、测试、审批', x: 40, y: 320, w: 240, h: 80 },
+      { id: 'candidate', title: '候选发现', sub: '范围、方法、原始记录', x: 340, y: 320, w: 240, h: 80 },
       { id: 'audit', title: '独立审计人', sub: '非主张人独立验证', x: 650, y: 320, w: 240, h: 80 },
       { id: 'hash', title: '证据哈希链', sub: '有限保留期内可发现篡改', x: 960, y: 320, w: 210, h: 80 },
-      { id: 'remediation', title: '整改与复验', sub: 'owner · 期限 · 复验条件', x: 230, y: 550, w: 250, h: 80 },
+      { id: 'remediation', title: '整改与复验', sub: 'owner、期限、复验条件', x: 230, y: 550, w: 250, h: 80 },
       { id: 'verify', title: '独立复核结论', sub: '审计者 ≠ 主张人', x: 550, y: 550, w: 250, h: 80 },
       { id: 'unknown', title: 'unknown / 源缺席', sub: '进入补证，不进入 PASS', x: 880, y: 550, w: 250, h: 80 },
     ],
@@ -1669,7 +1669,7 @@ function caseEvidenceText(scene) {
 function caseEvidencePrint(scene) {
   const items = scene.caseEvidenceIds.map(id => {
     const evidence = RUN28_EVIDENCE[id]
-    return `<li><strong>${escapeSvg(id)}</strong> · ${escapeSvg(evidence.snapshot)}/${escapeSvg(evidence.status)} · ${escapeSvg(evidence.locator)}：${escapeSvg(evidence.fact)}</li>`
+    return `<li><strong>${escapeSvg(id)}</strong>（${escapeSvg(evidence.snapshot)}/${escapeSvg(evidence.status)}）${escapeSvg(evidence.locator)}：${escapeSvg(evidence.fact)}</li>`
   }).join('')
   return `<div class="case-evidence-print"><h2>证据附件 ${scene.caseEvidenceIds.length}</h2><ul>${items}</ul></div>`
 }
@@ -1680,7 +1680,7 @@ function renderEvidenceAttachments(scene) {
     return `<button class="evidence-slip ${id === selectedEvidenceId ? 'is-selected' : ''}" type="button" data-evidence-id="${id}" aria-pressed="${id === selectedEvidenceId}" title="${escapeSvg(evidence.fact)}"><span class="evidence-id">📎 ${id}</span><span class="case-tag">${evidence.snapshot}/${evidence.status}</span><small>${escapeSvg(evidence.locator)}</small></button>`
   }).join('')
   const evidence = RUN28_EVIDENCE[selectedEvidenceId]
-  $('evidenceDetail').innerHTML = `<strong>${escapeSvg(selectedEvidenceId)}</strong><span>${escapeSvg(evidence.runId)} · ${escapeSvg(evidence.source)} · ${escapeSvg(evidence.locator)}</span><p>${escapeSvg(evidence.fact)}</p>`
+  $('evidenceDetail').innerHTML = `<strong>${escapeSvg(selectedEvidenceId)}</strong><span>${escapeSvg(evidence.runId)} / ${escapeSvg(evidence.source)} / ${escapeSvg(evidence.locator)}</span><p>${escapeSvg(evidence.fact)}</p>`
 }
 function renderCoach(scene) {
   const plain = MANUAL_PLAIN[scene.id]
@@ -1737,7 +1737,7 @@ function renderStep() {
   $('coachFlowLabels').replaceChildren(...labels.map(label => {
     const chip = document.createElement('span')
     chip.className = 'flow-chip'
-    chip.textContent = `${label.id} · ${label.label}`
+    chip.textContent = `${label.id} ${label.label}`
     return chip
   }))
   $('stepText').textContent = `步骤 ${stepIndex + 1} / ${scene.steps.length}`
@@ -1800,7 +1800,7 @@ function renderDiagrams(scene) {
   renderFlowDiagram(scene)
 }
 function renderPhaseRoute() {
-  $('directoryScenes').innerHTML = PHASES.map(phase => `<div class="phase-track"><span class="phase-label">${phase.name}</span><div class="phase-scenes">${SCENES.map((scene, index) => ({ scene, index })).filter(entry => entry.scene.phase === phase.id).map(entry => `<button class="directory-scene ${entry.index < current ? 'is-traversed' : ''}" type="button" data-directory-scene="${entry.index}" aria-current="${entry.index === current ? 'step' : 'false'}" title="${entry.scene.short}">${entry.index + 1} · ${entry.scene.navShort}</button>`).join('')}</div></div>`).join('')
+  $('directoryScenes').innerHTML = PHASES.map(phase => `<div class="phase-track"><span class="phase-label">${phase.name}</span><div class="phase-scenes">${SCENES.map((scene, index) => ({ scene, index })).filter(entry => entry.scene.phase === phase.id).map(entry => `<button class="directory-scene ${entry.index < current ? 'is-traversed' : ''}" type="button" data-directory-scene="${entry.index}" aria-current="${entry.index === current ? 'step' : 'false'}" title="${entry.scene.short}">${entry.index + 1} ${entry.scene.navShort}</button>`).join('')}</div></div>`).join('')
   const metrics = [
     ['26', '流程步骤'],
     ['6/6 <em>≠</em> 5/6', '含代偿 ≠ 扣除后'],
@@ -1812,7 +1812,7 @@ function renderPhaseRoute() {
 function renderScene() {
   const scene = SCENES[current]
   const part = PARTS.find(item => item.id === scene.part)
-  $('sceneLabel').textContent = `${PHASES.find(phase => phase.id === scene.phase).name} · ${scene.short}`
+  $('sceneLabel').textContent = `${PHASES.find(phase => phase.id === scene.phase).name} ${scene.short}`
   const plain = MANUAL_PLAIN[scene.id]
   $('coachTitle').textContent = plain.title
   $('coachSummary').textContent = `${plain.what} ${plain.why}`
@@ -1823,8 +1823,8 @@ function renderScene() {
   $('prevButton').disabled = current === 0
   $('mobileStep').value = String(current)
   document.querySelectorAll('[data-part]').forEach(button => button.setAttribute('aria-current', String(button.dataset.part === scene.part)))
-  $('caseActor').textContent = `${part.name} · 演示入口：${scene.route}`
-  $('stagePhase').textContent = `${PHASES.find(phase => phase.id === scene.phase).name} · 第 ${current + 1} 幕 / 14 · ${scene.navShort}`
+  $('caseActor').textContent = `${part.name}、演示入口：${scene.route}`
+  $('stagePhase').textContent = `${PHASES.find(phase => phase.id === scene.phase).name}，第 ${current + 1} 幕 / 14：${scene.navShort}`
   document.querySelectorAll('[data-timeline]').forEach(button => {
     const index = Number(button.dataset.timeline)
     button.setAttribute('aria-current', index === current ? 'step' : 'false')
@@ -1915,9 +1915,9 @@ function buildCourseNav() {
     const index = SCENES.findIndex(scene => scene.part === button.dataset.part)
     if (index >= 0) { $('courseDialog').close(); goTo(index) }
   }))
-  $('courseDialogNav').innerHTML = PHASES.map(phase => `<section class="course-phase"><h3>${phase.name}</h3><div class="course-phase-grid">${SCENES.map((scene, index) => ({ scene, index })).filter(entry => entry.scene.phase === phase.id).map(entry => `<button type="button" data-step="${entry.index}">${String(entry.index + 1).padStart(2, '0')} · ${PARTS.find(part => part.id === entry.scene.part).name} · ${entry.scene.short}</button>`).join('')}</div></section>`).join('')
+  $('courseDialogNav').innerHTML = PHASES.map(phase => `<section class="course-phase"><h3>${phase.name}</h3><div class="course-phase-grid">${SCENES.map((scene, index) => ({ scene, index })).filter(entry => entry.scene.phase === phase.id).map(entry => `<button type="button" data-step="${entry.index}">${String(entry.index + 1).padStart(2, '0')} ${PARTS.find(part => part.id === entry.scene.part).name} ${entry.scene.short}</button>`).join('')}</div></section>`).join('')
   $('courseDialogNav').querySelectorAll('[data-step]').forEach(button => button.addEventListener('click', () => { $('courseDialog').close(); goTo(Number(button.dataset.step)) }))
-  $('mobileStep').innerHTML = SCENES.map((scene, index) => `<option value="${index}">${index + 1} · ${scene.short}</option>`).join('')
+  $('mobileStep').innerHTML = SCENES.map((scene, index) => `<option value="${index}">${index + 1} ${scene.short}</option>`).join('')
   $('mobileStep').addEventListener('change', event => goTo(Number(event.target.value)))
   $('timeline').innerHTML = SCENES.map((scene, index) => `<button class="timeline-dot" type="button" data-timeline="${index}" aria-label="第 ${index + 1} 幕：${scene.short}" aria-current="${index === 0 ? 'step' : 'false'}"></button>`).join('')
   $('timeline').querySelectorAll('[data-timeline]').forEach(button => button.addEventListener('click', () => { $('courseDialog').close(); goTo(Number(button.dataset.timeline)) }))
@@ -1935,7 +1935,7 @@ function printPage(scene, index) {
   const densePayload = plain.steps.map(step => step.action + step.pass + step.fail).join('').length + plain.case.background.length + plain.case.action.length + plain.case.result.length + (scene.example.code ? scene.example.code.content.length : 0)
   const dense = densePayload > 440 ? ' print-dense' : ''
   const code = scene.example.code ? `<div class="lesson-code"><span>${escapeSvg(scene.example.code.label)}</span><em class="code-exec-note">本页不执行</em><pre><code>${escapeSvg(scene.example.code.content)}</code></pre></div>` : ''
-  return `<article class="a4-page${dense}" data-scene-id="${scene.id}"><header class="page-header"><div><div class="eyebrow"><span class="scene-number">${index + 1}</span><span>${escapeSvg(PHASES.find(phase => phase.id === scene.phase).name)} · ${escapeSvg(scene.short)}</span></div><h1>${escapeSvg(plain.title)}</h1><p class="coach-summary">${escapeSvg(plain.what + plain.why)}</p></div><div class="page-route">真实产品入口<code>${escapeSvg(scene.route)}</code><span class="practice-ref">${escapeSvg(handoffText(scene))} · 实操见手册 §${scene.practiceRef}</span></div></header><div class="lesson-main"><section class="topology-panel"><div class="panel-head"><strong>角色拓扑</strong><span>亮线=本幕路径</span></div><svg class="topology-svg" role="img" aria-label="${escapeSvg(scene.short)}拓扑" viewBox="0 0 1200 720" preserveAspectRatio="xMidYMid meet">${topologySvgContent(TOPO_VIEWS[scene.part], index, false, false, `-${scene.id}`)}</svg></section><section class="lesson-steps"><h2>操作步骤</h2><p class="lesson-goal">${escapeSvg(plain.principle)}</p><p class="lesson-goal"><strong>学完目标：</strong>${escapeSvg(plain.goal)}</p>${printList(plain.steps.map(step => `${step.action} 完成：${step.pass} 失败时：${step.fail}`), true)}</section><section class="lesson-example"><h2>${escapeSvg(plain.case.title)}</h2><dl><dt>案例背景</dt><dd>${escapeSvg(plain.case.background)}</dd><dt>演示过程</dt><dd>${escapeSvg(plain.case.action)}</dd><dt>最后得到</dt><dd>${escapeSvg(plain.case.result)}</dd></dl>${code}</section></div><div class="page-bottom"><section class="lesson-more"><div class="lesson-more-grid">${caseEvidencePrint(scene)}<section><div class="lesson-inputs"><h2>输入条件</h2>${printList(plain.prepare)}</div><h2>要留下什么</h2>${printList(plain.steps.map(step => step.save))}</section><section><h2>验收检查</h2>${printList(plain.steps.map(step => step.pass))}</section><section><h2>失败时怎么办</h2>${printList(plain.steps.map(step => step.fail))}<div class="proof-box"><h2>整幕完成判据</h2><p>${escapeSvg(plain.goal)}</p></div></section><section><h2>对应手册</h2><div class="lesson-references">${printReferences(scene)}</div></section></div></section><footer class="page-footer"><span>第 ${index + 1} 幕，共 ${SCENES.length} 幕 · ${escapeSvg(plain.goal)}</span><span>培训模拟 · 不连接真实数据</span><span>${index + 1} / ${SCENES.length}</span></footer></div></article>`
+  return `<article class="a4-page${dense}" data-scene-id="${scene.id}"><header class="page-header"><div><div class="eyebrow"><span class="scene-number">${index + 1}</span><span>${escapeSvg(PHASES.find(phase => phase.id === scene.phase).name)} ${escapeSvg(scene.short)}</span></div><h1>${escapeSvg(plain.title)}</h1><p class="coach-summary">${escapeSvg(plain.what + plain.why)}</p></div><div class="page-route">真实产品入口<code>${escapeSvg(scene.route)}</code><span class="practice-ref">${escapeSvg(handoffText(scene))}，实操见手册 §${scene.practiceRef}</span></div></header><div class="lesson-main"><section class="topology-panel"><div class="panel-head"><strong>角色拓扑</strong><span>亮线=本幕路径</span></div><svg class="topology-svg" role="img" aria-label="${escapeSvg(scene.short)}拓扑" viewBox="0 0 1200 720" preserveAspectRatio="xMidYMid meet">${topologySvgContent(TOPO_VIEWS[scene.part], index, false, false, `-${scene.id}`)}</svg></section><section class="lesson-steps"><h2>操作步骤</h2><p class="lesson-goal">${escapeSvg(plain.principle)}</p><p class="lesson-goal"><strong>学完目标：</strong>${escapeSvg(plain.goal)}</p>${printList(plain.steps.map(step => `${step.action} 完成：${step.pass} 失败时：${step.fail}`), true)}</section><section class="lesson-example"><h2>${escapeSvg(plain.case.title)}</h2><dl><dt>案例背景</dt><dd>${escapeSvg(plain.case.background)}</dd><dt>演示过程</dt><dd>${escapeSvg(plain.case.action)}</dd><dt>最后得到</dt><dd>${escapeSvg(plain.case.result)}</dd></dl>${code}</section></div><div class="page-bottom"><section class="lesson-more"><div class="lesson-more-grid">${caseEvidencePrint(scene)}<section><div class="lesson-inputs"><h2>输入条件</h2>${printList(plain.prepare)}</div><h2>要留下什么</h2>${printList(plain.steps.map(step => step.save))}</section><section><h2>验收检查</h2>${printList(plain.steps.map(step => step.pass))}</section><section><h2>失败时怎么办</h2>${printList(plain.steps.map(step => step.fail))}<div class="proof-box"><h2>整幕完成判据</h2><p>${escapeSvg(plain.goal)}</p></div></section><section><h2>对应手册</h2><div class="lesson-references">${printReferences(scene)}</div></section></div></section><footer class="page-footer"><span>第 ${index + 1} 幕，共 ${SCENES.length} 幕，${escapeSvg(plain.goal)}</span><span>培训模拟，不连接真实数据</span><span>${index + 1} / ${SCENES.length}</span></footer></div></article>`
 }
 function preparePrint() {
   setPlaying(false)

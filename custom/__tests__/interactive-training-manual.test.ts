@@ -280,8 +280,10 @@ describe('AIStudio 交互培训课程契约', () => {
     expect(html).toContain('width: 297mm; height: 210mm')
     expect(html).toContain('prefers-reduced-motion: reduce')
     expect(html).toContain('pauseAnimations')
-    expect(html).toContain('培训模拟 · 不连接真实数据')
+    expect(html).toContain('培训模拟，不连接真实数据')
     expect(html).toContain('GOVERNANCE_REPO')
+    // 用户不接受「·」分隔点（2026-11-30 立法）：并列的词用顿号，并列的判断用逗号，阶段与幕次用逗号与冒号。
+    expect(html, '页面里不该出现「·」分隔点').not.toContain('·')
     expect(html).toContain('function renderCoach')
     expect(html).not.toContain('webglCanvas')
     expect(html).not.toContain('prepareDynamicText')
@@ -342,7 +344,7 @@ describe('AIStudio 交互培训课程契约', () => {
     expect(appMarkup).not.toContain('class="page-footer"')
     expect(appMarkup).not.toContain('id="spatialFocus"')
     expect(appMarkup).not.toContain('class="panel-head"')
-    expect(html).toContain('chip.textContent = `${label.id} · ${label.label}`')
+    expect(html).toContain('chip.textContent = `${label.id} ${label.label}`')
     for (const marker of ['class="manual-document" id="simStage"', 'id="stagePhase"', 'id="manualPrinciple"', 'class="manual-steps"', 'class="case-narrative"', 'class="evidence-attachments" id="caseEvidence"']) {
       expect(stage).toContain(marker)
     }
@@ -1507,21 +1509,23 @@ describe('文档结构检查（2026-11-26 文档刷新批）', () => {
     const maxRound = Math.max(...files.map(file => Number(/^R(\d+)-/.exec(file)?.[1] ?? 0)))
     expect(maxRound, '研究档案里没有 R 编号档').toBeGreaterThan(150)
     const guide = readDoc('docs/manuals/aistudio-swarm-yuan-developer-guide.md')
-    expect(guide).toContain(`现有 ${files.length} 篇研究档案`)
-    expect(guide).toContain(`R1–R${maxRound}`)
-    expect(guide).toContain(`各组合计 ${files.length}`)
+    const real = [...groups].map(([label, count]) => `${label} ${count}`).join('、')
+    // 失败提示写全「目录实数」，是因为发版分支会带来新的研究档案，合并的人要当场知道该把哪几句改成什么。
+    expect(guide, `研发指南开头要写「现有 ${files.length} 篇研究档案」（目录 skills/swarm-yuan/docs/research 的实数）`).toContain(`现有 ${files.length} 篇研究档案`)
+    expect(guide, `研发指南要写编号跨度「R1–R${maxRound}」`).toContain(`R1–R${maxRound}`)
+    expect(guide, `研发指南要写「各组合计 ${files.length}」`).toContain(`各组合计 ${files.length}`)
     const table = guide.slice(guide.indexOf('### 研究与案例档案（生成器侧）'), guide.indexOf('\n## ', guide.indexOf('### 研究与案例档案（生成器侧）')))
     const rows = [...table.matchAll(/^\| ([^|]+) \| [^|]+ \| (\d+) \|$/gm)]
     expect(rows.length, '研发指南的研究档案分组表应有六个主题').toBe(6)
     for (const [, label, count] of rows) {
-      expect(Number(count), `「${label!.trim()}」的篇数与目录不符`).toBe(groups.get(label!.trim()))
+      expect(Number(count), `研发指南分组表「${label!.trim()}」的篇数与目录不符；目录实数：${real}`).toBe(groups.get(label!.trim()))
     }
     const refreshOnly = files.filter(file => file.endsWith('-runtime-refresh.md')).length
-    expect(guide).toContain(`其中 ${refreshOnly} 份文件名以 \`-runtime-refresh.md\` 结尾`)
+    expect(guide, `研发指南要写「其中 ${refreshOnly} 份文件名以 \`-runtime-refresh.md\` 结尾」`).toContain(`其中 ${refreshOnly} 份文件名以 \`-runtime-refresh.md\` 结尾`)
     const complete = readDoc('docs/manuals/aistudio-complete-training-manual.html')
     const short = { '运行时刷新与整合轮': '运行时刷新', '基础设计与外部调研': '基础设计', '真实项目回归': '真实回归', '方法论吸收与台账': '方法论吸收', '审计与安全加固': '审计', '换栈演练': '换栈' } as Record<string, string>
-    const breakdown = Object.keys(short).map(label => `${short[label]} ${groups.get(label)}`).join(' · ')
-    expect(complete).toContain(`<b>研究档案 ${files.length}</b></td><td>${breakdown}；`)
+    const breakdown = Object.keys(short).map(label => `${short[label]} ${groups.get(label)}`).join('、')
+    expect(complete, `完整培训稿附录表「研究档案」一行要写「研究档案 ${files.length}」与「${breakdown}；」`).toContain(`<b>研究档案 ${files.length}</b></td><td>${breakdown}；`)
   })
 
   it('回归矩阵的测试面数等于矩阵文件登记的实数', () => {
@@ -1628,5 +1632,62 @@ describe('文档结构检查（2026-11-26 文档刷新批）', () => {
     expect(manual).toContain(`${interval} 秒一拍、总并发 ${total}、单 profile 并发 ${perProfile}、陈超时 ${stale} 秒`)
     expect(operations).toContain(`总并发 ${total}、单 profile 并发 ${perProfile}`)
     expect(operations).toContain(`值是 ${total} 和 ${perProfile}`)
+  })
+
+  it('手册里的行号锚点不超出文件范围', () => {
+    // 实证：2026-12-04 文档刷新批人工跑过一次越界检查（锚点 910 个，越界 0 个），此前此后都没有检查对照；
+    // 上游换血、文件拆分或改名之后，行号一漂读者就顺着锚点找不到代码；文件被删或变短时这里会红。
+    // 只查「文件存在、行段在范围内」，不查内容是否对位（对位靠人工核对，见同文件的路由锚点一条）。
+    // vendor/ 文件按已提交的基线算，与功能清单、运维参考开头的约定一致；标了「注入态行号」的那一行例外，按工作树算。
+    const anchor = /((?:vendor|custom|scripts|patches|registries|config|runtime|skills|team|simharness|zcode-patches|docs)\/[\w./@-]+\.(?:vue|ts|mts|js|mjs|cjs|py|sh|json|patch|md|conf|yaml|yml|txt|sql|html|css|scss|toml|xml)):(\d+(?:-\d+)?(?:,\d+(?:-\d+)?)*)/g
+    const manuals = [
+      'AGENTS.md', 'README.md', 'docs/README.md', 'docs/USAGE.md',
+      'docs/manuals/aistudio-feature-inventory.md',
+      'docs/manuals/aistudio-operations-reference.md',
+      'docs/manuals/aistudio-design-document-guide.md',
+      'docs/manuals/aistudio-swarm-yuan-developer-guide.md',
+      'docs/manuals/aistudio-training-and-user-guide.md',
+      'docs/manuals/aistudio-technical-whitepaper.md',
+    ]
+    const lineCounts = new Map<string, number>()
+    const lineCount = (file: string, committed: boolean): number => {
+      const key = `${committed ? '已提交' : '工作树'}:${file}`
+      if (!lineCounts.has(key)) {
+        let count = -1
+        try {
+          const text = committed
+            ? execFileSync('git', ['show', `HEAD:${file}`], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] })
+            : readFileSync(resolve(root, file), 'utf8')
+          count = text.split('\n').length - (text.endsWith('\n') ? 1 : 0)
+        } catch { count = -1 }
+        lineCounts.set(key, count)
+      }
+      return lineCounts.get(key)!
+    }
+    const outOfRange: string[] = []
+    let total = 0
+    for (const manual of manuals) {
+      readDoc(manual).split('\n').forEach((line, index) => {
+        const injected = line.includes('注入态行号')
+        for (const match of line.matchAll(anchor)) {
+          total += 1
+          const file = match[1]!
+          const committed = file.startsWith('vendor/') && !injected
+          const count = lineCount(file, committed)
+          if (count < 0) {
+            outOfRange.push(`${manual}:${index + 1} ${file} 文件不存在`)
+            continue
+          }
+          for (const range of match[2]!.split(',')) {
+            const [start, end] = range.split('-').map(Number)
+            if (start! < 1 || (end ?? start)! > count || (end !== undefined && end < start!)) {
+              outOfRange.push(`${manual}:${index + 1} ${file}:${match[2]} 超出范围（文件 ${count} 行${committed ? '，按已提交基线' : ''}）`)
+            }
+          }
+        }
+      })
+    }
+    expect(total, '锚点数量异常，提取规则可能失效').toBeGreaterThan(800)
+    expect(outOfRange, outOfRange.join('\n')).toEqual([])
   })
 })

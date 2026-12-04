@@ -25,6 +25,8 @@ describe('AIStudio 15 分钟演示稿契约', () => {
     expect(html).not.toMatch(/@import\s+url\(/i)
     expect(html).not.toMatch(/(?:src|href)=["'](?:https?:)?\/\//i)
     expect(html.length).toBeGreaterThan(20000)
+    // 用户不接受「·」分隔点（2026-11-30 立法）：并列的词用顿号，并列的判断用逗号，页脚与面包屑用空格。
+    expect(html, '页面里不该出现「·」分隔点').not.toContain('·')
   })
 
   it('PPT 形态：十七页、十二张图、两页结构化看板、末尾一页附录台账', () => {
@@ -85,7 +87,7 @@ describe('AIStudio 15 分钟演示稿契约', () => {
     const confVars = new RegExp(`^FACT_CONF_VARS=(\\d+)`, 'm').exec(factsDeck)?.[1]
     expect(gatesTotal, 'facts.conf 缺 FACT_GATES_TOTAL').toBeTruthy()
     expect(confVars, 'facts.conf 缺 FACT_CONF_VARS').toBeTruthy()
-    for (const fact of ['SOP', '五项能力', '六层', '三类目录', '六段目录', '档位', 'SCHEMA_EPOCH', 'lessons', `${gatesTotal} 道门禁`, `${confVars} 变量`, `${confVars} 个配置变量`, 'gate-runs', '四层拦截', '变异验证', 'ACP', 'R134', 'skill → spec → loop → graph → harness → multi-agent（memory）→ RSI', '约束驾驭', '研发小循环', '组织大循环', 'Matrix', '本体', '对象 · 关系 · 动作', 'GB/T 22239', 'ISO 26262', 'OWASP ASVS 5.0', '博学 · 审问 · 慎思 · 明辨 · 笃行 · 不贰过 · 举一反三']) {
+    for (const fact of ['SOP', '五项能力', '六层', '三类目录', '六段目录', '档位', 'SCHEMA_EPOCH', 'lessons', `${gatesTotal} 道门禁`, `${confVars} 变量`, `${confVars} 个配置变量`, 'gate-runs', '四层拦截', '变异验证', 'ACP', 'R134', 'skill → spec → loop → graph → harness → multi-agent（memory）→ RSI', '约束驾驭', '研发小循环', '组织大循环', 'Matrix', '本体', '对象、关系、动作', 'GB/T 22239', 'ISO 26262', 'OWASP ASVS 5.0', '博学、审问、慎思、明辨、笃行、不贰过、举一反三']) {
       expect(html, `核心理念缺失：${fact}`).toContain(fact)
     }
     // 门禁面板的大数字与分段条必须等于载体并互斥（核心＋架构＋合规＝总数）。
@@ -104,7 +106,7 @@ describe('AIStudio 15 分钟演示稿契约', () => {
     // 分段条五段互斥，合计必须等于总数（此前只画三段共 51，漏了仅建议 6 与决策守卫 2）。
     expect(gatesCore + gatesArch + gatesComp + gatesAdvisory + gatesRest).toBe(Number(gatesTotal))
     const pct = (n: number): string => (n / Number(gatesTotal) * 100).toFixed(1)
-    expect(html).toContain(`<div class="big"><b>${gatesTotal}</b><span>道门禁 · ${confVars} 变量</span></div>`)
+    expect(html).toContain(`<div class="big"><b>${gatesTotal}</b><span>道门禁、${confVars} 变量</span></div>`)
     expect(html).toContain(`<div class="bar"><i style="width:${pct(gatesCore)}%">核心 ${gatesCore}</i><i style="width:${pct(gatesArch)}%">架构 ${gatesArch}</i><i style="width:${pct(gatesComp)}%">合规 ${gatesComp}</i><i style="width:${pct(gatesRest)}%"></i><i style="width:${pct(gatesAdvisory)}%">仅建议 ${gatesAdvisory}</i></div>`)
     expect(html).toContain(`另有决策与阶段守卫 ${gatesRest}`)
     expect(html).toContain('全部通过不等同于业务正确')
@@ -126,7 +128,7 @@ describe('AIStudio 15 分钟演示稿契约', () => {
     const teams = JSON.parse(readFileSync(resolve(root, 'team/version.json'), 'utf8')) as { base: string }
     const studioVersion = (JSON.parse(readFileSync(resolve(root, 'vendor/hermes-studio/package.json'), 'utf8')) as { version: string }).version
     const label = (caption: string) => {
-      const match = html.match(new RegExp(`${caption} · ([\\w.\\-]+)<`))
+      const match = html.match(new RegExp(`${caption} ([\\w.\\-]+)<`))
       expect(match, `总览图缺版本标签：${caption}`).not.toBeNull()
       return match?.[1] ?? ''
     }
@@ -134,7 +136,7 @@ describe('AIStudio 15 分钟演示稿契约', () => {
     expect(label('组织控制')).toBe(manifest.modules['agent-teams']?.version)
     expect(label('本机执行')).toBe(manifest.modules.ycode?.version)
     expect(label('机制执行')).toBe(manifest.modules['yuan-skill']?.version)
-    expect(html).toContain(`hermes-studio ${studioVersion}（ekko-studio）· hermes-agent ${teams.base}（NousResearch）`)
+    expect(html).toContain(`hermes-studio ${studioVersion}（ekko-studio）、hermes-agent ${teams.base}（NousResearch）`)
     const patchIds = readFileSync(resolve(root, 'zcode-patches/series'), 'utf8')
       .split('\n').map(line => line.trim()).filter(line => line && !line.startsWith('#'))
       .map(name => name.slice(0, 3))

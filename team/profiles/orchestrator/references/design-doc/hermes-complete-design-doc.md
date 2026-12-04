@@ -1927,7 +1927,7 @@ S6 韧性的自愈实现：一组确定性 cron 看门狗分层值守——卡�
 | `python-drift-watchdog.sh` | 每周一 08:30 | Python 解释器统一锚点五锚巡检（`.pth` 指向 live root / 裸 python 可 `-m` 启动 / wrapper 自带 bootstrap / 网关 plist 带 `HERMES_BIN` / hindsight 链路），任一漂移即报配方；2026-10-04 实弹：worker spawn 全断（`.pth` 丢失）按其配方一条命令修复 |
 | 周检漂移族（7 个） | 周一晨错峰 | 机械比对期望基线：skill 挂载数/规则引用完整性/anti-loop 标记/SOUL 与 rules 哈希/markings 列，检出即告警转人工 |
 
-并发基线（dispatcher 同时 12 卡、每 profile 4 张）压在实证阈值之下——秒级 50+ 并发触发上游账户级 429 限流；基线归用户管，config 即时数值随档位动态变化，读数不等于基线。
+并发基线（dispatcher 同时 8 卡、每 profile 5 张）压在实证阈值之下——秒级 50+ 并发触发上游账户级 429 限流；基线归用户管，config 即时数值随档位动态变化，读数不等于基线。
 
 看门狗族是 §3.6 韧性安全垫「修复机制自身不能静默失效」决策的运行期实现；其交叉互检设计是 §4.14 公理 1（备用必须异构/交叉互检）的直接兑现。
 
