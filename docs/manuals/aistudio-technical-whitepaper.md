@@ -185,7 +185,7 @@ flowchart TD
 - 黄金集用于校准判分器本身，未校准时只观察，不把判分器自评当质量证明；同一输入要重复验证稳定性。
 - 组织自派发与代偿分别记账。脚本可以提供草稿和框架指令，失败降级也不能退回脚本预写任务书；净额结果不含代理代做。
 
-**证据出处**：`docs/DESIGN.md:306-358`（26 步与六道质量门）、`docs/USAGE.md:55-61`（三种工作模式）、`custom/server/governance/lifecycle/release-state.ts:17-19`（发布状态）、`simharness/mux/frame-verify.py:179-195`（证据帧校验）。
+**证据出处**：`docs/DESIGN.md:306-358`（26 步与六道质量门）、`docs/USAGE.md:55-95`（三种工作模式）、`custom/server/governance/lifecycle/release-state.ts:17-19`（发布状态）、`simharness/mux/frame-verify.py:179-195`（证据帧校验）。
 
 ---
 
@@ -277,7 +277,7 @@ standing agenda 必须有委托目标和证据锚，只产生恢复建议，不�
 
 新建或修改循环必须配自检：至少一条自检命令，或者一位独立评审；绕过页面直接调接口同样被拒绝，人工批准不能替代自检。验证不过时循环只有三种去处：返工、升级给人、等待人工批准。规则生效前建的旧循环若没有自检配置，会在验证这一步记下原因并升级给人，不会悄悄放行。
 
-**证据出处**：`docs/DESIGN.md:1028-1148`（调度与看板状态机）、`runtime/hermes_cli/kanban_db.py:3712-3761`（工作区产物登记）、`docs/manuals/aistudio-training-and-user-guide.md:190-207`（完成交接）、`docs/manuals/aistudio-training-and-user-guide.md:711-720`（交付版本失效）、`docs/manuals/aistudio-training-and-user-guide.md:872-879`（新建循环必须配自检）、`custom/server/loop/engine/verification-policy.ts:8-16`（验证不过时的处置映射）、`docs/DESIGN.md:798-850`（常驻运行）。
+**证据出处**：`docs/DESIGN.md:1028-1148`（调度与看板状态机）、`runtime/hermes_cli/kanban_db.py:3712-3761`（工作区产物登记）、`docs/manuals/aistudio-training-and-user-guide.md:190-207`（完成交接）、`docs/manuals/aistudio-training-and-user-guide.md:711-720`（交付版本失效）、`docs/manuals/aistudio-training-and-user-guide.md:872-879`（新建循环必须配自检）、`custom/server/loop/engine/verification-policy.ts:8-16`（验证不过时的处置映射）、`docs/DESIGN.md:798-850`（常驻运行）、`docs/DESIGN.md:1704-1713`（注意力节流、反馈留痕与 standing agenda）。
 
 ---
 
@@ -386,7 +386,7 @@ BPA、本体、评测、技能治理是四类专题工作台，其他治理视�
 
 组织工作台默认关闭，只有显式设置 `OUTCOME_WORKBENCH=1` 才开放。可选能力未配置时返回 503 或 `available:false`，属于设计行为，不应被解释成已经启用。
 
-**证据出处**：`custom/server/harness/workbench/loop-review.ts:20-53`（逐题读数）、`custom/server/expcandidates/probation.ts:4-29`（经验试用）、`custom/server/bpa/bpa-admission.ts:17-43`（场景准入）、`docs/DESIGN.md:360-469`（专题工作台与治理读数）、`docs/DESIGN.md:527-535`（视觉归属）。
+**证据出处**：`custom/server/harness/workbench/loop-review.ts:20-53`（逐题读数）、`custom/server/expcandidates/probation.ts:1-29`（经验试用）、`custom/server/bpa/bpa-admission.ts:11-48`（场景准入）、`docs/DESIGN.md:360-490`（专题工作台与治理读数）、`docs/DESIGN.md:527-535`（视觉归属）。
 
 ---
 
@@ -459,7 +459,7 @@ AL 的 60 分线必须有验收判据、真实样例和停止条件；停止条�
 
 如果一份报告永远显示零问题，首先要检查它是否停止记录，而不是直接认定系统变好。
 
-**证据出处**：`custom/server/governance/lifecycle/ac-trace.ts:87-99`（AC 解析与绑定）、`custom/server/governance/posture-admission.ts:7-15`（姿态三档）、`custom/server/handoff/stage-keys.ts:15-41`（阶段键结构）、`custom/server/trust/independence.ts:8-18`（模型独立性）、`docs/DESIGN.md:1780-1860`（自主与安全边界）。
+**证据出处**：`custom/server/governance/lifecycle/ac-trace.ts:87-123`（AC 解析与绑定）、`custom/server/governance/posture-admission.ts:3-10`（姿态三态与准入策略三档）、`custom/server/handoff/stage-keys.ts:15-41`（阶段键结构）、`custom/server/trust/independence.ts:8-18`（模型独立性）、`docs/DESIGN.md:1780-1860`（自主与安全边界）。
 
 ---
 
@@ -672,7 +672,7 @@ run29 六门全过，但总监派发 51 次只有 5 次走通；run30 六门全�
 - 浏览器走查通道可配置，不能把某个默认浏览器或一次走查结果当成所有环境的证明；
 - 本白皮书是静态整合，编写过程没有重新执行真实模型调用、生产发布或宿主升级。
 
-**证据出处**：`docs/DESIGN.md:2138-2265`（验证分层与开放边界）、`docs/manuals/aistudio-training-and-user-guide.md:60-76`（证据分级）、`docs/manuals/aistudio-training-and-user-guide.md:1241-1304`（run28 及后续对照）、`config/regression-matrix.json`（测试面与关口正本）。观测读数只用于判断与改进，不作个人评分、排名或未经证实的因果信用分配。
+**证据出处**：`docs/DESIGN.md:2138-2265`（验证分层与开放边界）、`docs/manuals/aistudio-training-and-user-guide.md:60-72`（证据分级）、`docs/manuals/aistudio-training-and-user-guide.md:1241-1304`（run28 及后续对照）、`config/regression-matrix.json`（测试面与关口正本）。观测读数只用于判断与改进，不作个人评分、排名或未经证实的因果信用分配。
 
 ---
 

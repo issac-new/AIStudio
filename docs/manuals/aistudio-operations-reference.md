@@ -14,7 +14,7 @@
 - **【写】**：会修改源码树、依赖、配置、数据库、Git 仓、账号、会话、任务或本地进程状态。启动服务也属于这一类，因为服务会初始化数据库、写日志并恢复后台任务。后端启动时会初始化全部 Store，见 `vendor/hermes-studio/packages/server/src/bootstrap/http.ts:479-488`。
 - **【外部写】**：会向 gateway、Synapse、模型服务、远端发布通道或其他外部系统写入。课堂预演必须使用培训专用对象。
 
-受保护 GET 不等于绝对零磁盘写入。Studio 鉴权中间件会刷新 `last_login_at`，首次初始化还会创建签名 token；orchestrator 首次读策略版本也会打开并初始化 SQLite。严格零业务写入的预检只使用第 13.1 节，带 JWT 的探针按第 13.2 节理解。依据：`vendor/hermes-studio/packages/server/src/modules/studio/middleware/auth.ts:122-124,479-498`、`vendor/hermes-studio/packages/server/src/modules/studio/repositories/users-store.ts:157-163`、`custom/server/orchestrator/store.ts:122-151`。
+受保护 GET 不等于绝对零磁盘写入。Studio 鉴权中间件会刷新 `last_login_at`，首次初始化还会创建签名 token；orchestrator 首次读策略版本也会打开并初始化 SQLite。严格零业务写入的预检只使用第 13.1 节，带 JWT 的探针按第 13.2 节理解。依据：`vendor/hermes-studio/packages/server/src/modules/studio/middleware/auth.ts:126-128,517-522`、`vendor/hermes-studio/packages/server/src/modules/studio/repositories/users-store.ts:157-163`、`custom/server/orchestrator/store.ts:122-151`。
 
 ### 1.2 路径、占位符和证据
 
@@ -104,7 +104,7 @@ mkdir -p dist
 cd ../..
 ```
 
-注入会应用 hermes-studio、hermes-agent 和 Ycode 补丁，生成 `vite.config.overlay.mts` 与 `.overlay-injected.json`。应用补丁之前先干跑一次运行时部署预检，补丁应用之后再执行一次 `deploy-agent-runtime.mjs --apply`，两次默认都落在检出内的影子目录。预检不是 complete 时注入中止，一枚补丁都不应用。`scripts/inject.mjs:290-299,898-911`、`scripts/platform/inject/executor.mjs:54-65,170-179`。hermes-studio 补丁失败会中止；hermes-agent 与 Ycode 补丁失败可以 WARN 后跳过，所以 `[inject] done` 和 manifest 不能单独作为全链成功证明。`scripts/inject.mjs:248-264,321-338`。`npm test`、`npm run dev`、`npm run build` 经 `ensure-injected` 也会走到这里。
+注入会应用 hermes-studio、hermes-agent 和 Ycode 补丁，生成 `vite.config.overlay.mts` 与 `.overlay-injected.json`。应用补丁之前先干跑一次运行时部署预检，补丁应用之后再执行一次 `deploy-agent-runtime.mjs --apply`，两次默认都落在检出内的影子目录。预检不是 complete 时注入中止，一枚补丁都不应用。`scripts/inject.mjs:290-299,898-911`、`scripts/platform/inject/executor.mjs:54-65,170-179`。补丁失败按目标树各算各的：某一目标树里一枚补丁失败，回滚该目标树本次已改的文件，同一目标树后面的补丁一律跳过，其他目标树照常继续；清单里只要有一枚补丁记失败，整体状态就是 failed、退出码 1，不会打印 `[inject] done`。只有 agent 或 Ycode 目标树整棵缺席才按可接受的 partial 放行，所以看到 `[inject] done` 还要看括号里的状态是不是 complete。`scripts/inject.mjs:912-943`、`scripts/platform/inject/executor.mjs:93-150`、`scripts/platform/inject/manifest.mjs:52-57`。`npm test`、`npm run dev`、`npm run build` 经 `ensure-injected` 也会走到这里。
 
 **【只读】核对运行时差异。不带 `--apply` 时只报告不写入；默认对账的是检出内的影子目录，要看宿主安装树须显式放行（变量名带 WRITE，但不加 `--apply` 仍不写）：**
 
@@ -152,7 +152,7 @@ npm run runtime:doctor -- --hermes-home <HERMES_HOME 绝对路径>
 
 ### 3.3 共享培训或生产后端的推荐启动形态
 
-**关键决定：显式使用 `NODE_ENV=production`。** `npm run serve` 只设置 `TS_NODE_PROJECT`、`TS_NODE_FILES` 和 `PORT`，不设置 `NODE_ENV`。`scripts/serve-server.mjs:57-59`。非 production 的 Studio 数据库位于 `<vendor/hermes-studio>/packages/server/data/hermes-web-ui.db`，production 才位于 `HERMES_WEB_UI_HOME/hermes-web-ui.db`。`vendor/hermes-studio/packages/server/src/modules/studio/infrastructure/database/index.ts:6-20`。
+**关键决定：显式使用 `NODE_ENV=production`。** `npm run serve` 只设置 `TS_NODE_PROJECT`、`TS_NODE_FILES` 和 `PORT`，不设置 `NODE_ENV`。`scripts/serve-server.mjs:55-57`。非 production 的 Studio 数据库位于 `<vendor/hermes-studio>/packages/server/data/hermes-web-ui.db`，production 才位于 `HERMES_WEB_UI_HOME/hermes-web-ui.db`。`vendor/hermes-studio/packages/server/src/modules/studio/infrastructure/database/index.ts:6-20`。
 
 随机建号 CLI 始终写 `HERMES_WEB_UI_HOME/hermes-web-ui.db`。`vendor/hermes-studio/bin/hermes-web-ui.mjs:17-25`。因此，共享培训或生产应让 CLI 与后端都使用 production 数据落点，避免“重置成功但登录仍为空库”。
 
@@ -189,7 +189,7 @@ npm run serve
 [serve-server] OBS_SIM_ROOT=<确实是保留的不存在路径>
 ```
 
-日志字段见 `scripts/serve-server.mjs:121-131`。组织保存会写文件并直接 `git add`、`git commit`，所以 `GOVERNANCE_REPO` 不对时禁止保存。`custom/server/governance/registry-admin.ts:51-61`。
+日志字段见 `scripts/serve-server.mjs:134-140`。组织保存会写文件并直接 `git add`、`git commit`，所以 `GOVERNANCE_REPO` 不对时禁止保存。`custom/server/governance/registry-admin.ts:51-61`。
 
 **【写】另一个终端启动前端，predev 可能自动补注入和安装钩子：**
 
@@ -211,9 +211,9 @@ hermes gateway run
 curl --fail --silent --show-error http://127.0.0.1:8650/health
 ```
 
-前台 `gateway run` 便于预演观察；`gateway start` 是服务化启动。命令入口见 `vendor/hermes-agent/hermes_cli/gateway.py:5056-5088`。当前团队配置把 API 地址从上游缺省 8642 改为 `127.0.0.1:8650`。`team/config.yaml:521-533`、`vendor/hermes-agent/gateway/platforms/api_server.py:218-234`。
+前台 `gateway run` 便于预演观察；`gateway start` 是服务化启动。命令入口见 `vendor/hermes-agent/hermes_cli/gateway.py:4790-4793,5562-5566`，服务化安装见同文件 `5066-5089`。当前团队配置把 API 地址从上游缺省 8642 改为 `127.0.0.1:8650`。`team/config.yaml:521-533`、`vendor/hermes-agent/gateway/platforms/api_server.py:169-171`。
 
-`API_SERVER_KEY` 缺失、占位、短于 16 字符或强度无法校验时，API server 即使只绑回环也拒绝启动。`vendor/hermes-agent/gateway/platforms/api_server.py:3896-3925`（注入态行号）。basic `/health` 只证明 API adapter 可响应，不证明模型、dispatcher 或 worker 已完成任务。`vendor/hermes-agent/gateway/platforms/api_server.py:2265-2267`。
+`API_SERVER_KEY` 缺失、占位、短于 16 字符或强度无法校验时，API server 即使只绑回环也拒绝启动。`vendor/hermes-agent/gateway/platforms/api_server.py:3882-3911`（注入态行号）。basic `/health` 只证明 API adapter 可响应，不证明模型、dispatcher 或 worker 已完成任务。`vendor/hermes-agent/gateway/platforms/api_server.py:2265-2267`。
 
 **【写】安装并启动 Ycode：**
 
@@ -226,7 +226,7 @@ ZCODE_SERVER_HOST=127.0.0.1 npm run zcode:serve
 
 `zcode:ensure` 在依赖缺失、依赖与锁文件不一致（`node_modules` 里记录的锁文件指纹落后于当前 `pnpm-lock.yaml`）或构建产物缺失时执行 pnpm install/build，属于【写】；补装失败而依赖目录还在时，带着现有依赖继续，并在日志里说明依赖可能落后于锁文件。`install-cli` 覆盖安装到 `~/.hermes/ycode/zcode.cjs`。`scripts/zcode-engine.mjs:145-176,191-219,283-293`。`zcode:serve` 已监听 3030 时会跳过重复拉起，只以 TCP 在位判断“引擎已在跑”，预演还需做第 13 节的 WS 和业务核验。`scripts/zcode-engine.mjs:220-250`。
 
-引擎以服务端形态启动时（`zcode:serve`），要求凭据加密密钥可用；旧基线 3.18.2 已是如此，不是 4.0 新增的要求。默认读系统钥匙串里与本机 `~/.zcode/v2/credentials.json` 路径对应的条目（桌面版首次运行时创建）；读不到就拒绝启动，报 `CREDENTIAL_SECURE_STORAGE_UNAVAILABLE`。用真实主目录启动不需要额外配置。在隔离目录或没装桌面版的机器上启动，必须显式提供 `ZCODE_CREDENTIAL_SECRET_FILE`（权限 0600、32 到 4096 字节的文件）或 `ZCODE_CREDENTIAL_SECRET`，两者只配一个。隔离实例应另配全新的 `HOME`、`ZCODE_DATA_BASE_DIR` 与 `PORT`，否则会写进本机真实会话库。`vendor/zcode/packages/shared/src/credential-security/systemCredentialCipher.ts:49-63,250-272,685-704`
+引擎以服务端形态启动时（`zcode:serve`），要求凭据加密密钥可用；旧基线 3.18.2 已是如此，不是 4.0 新增的要求。默认读系统钥匙串里与本机 `~/.zcode/v2/credentials.json` 路径对应的条目（桌面版首次运行时创建）；读不到就拒绝启动，报 `CREDENTIAL_SECURE_STORAGE_UNAVAILABLE`。用真实主目录启动不需要额外配置。在隔离目录或没装桌面版的机器上启动，必须显式提供 `ZCODE_CREDENTIAL_SECRET`，或 `ZCODE_CREDENTIAL_SECRET_FILE` 指向一个 32 到 4096 字节的普通文件，两者只配一个。权限 0600 的要求只针对放在配置目录里、由程序自己管理的 `credential-secret` 文件；显式指定的文件不检查权限位。隔离实例应另配全新的 `HOME`、`ZCODE_DATA_BASE_DIR` 与 `PORT`，否则会写进本机真实会话库。`vendor/zcode/packages/shared/src/credential-security/systemCredentialCipher.ts:49-63,225-246,685-704`
 
 ### 3.5 正确的换装与重启顺序
 
@@ -269,29 +269,29 @@ npm run serve
 | 端口 | 当前用途与默认绑定 | 管理员判读 | 证据 |
 |---|---|---|---|
 | 8647 | `npm run serve` 后端；wrapper 默认 PORT=8647 | Koa 的 `BIND_HOST` 缺省是 `0.0.0.0`，不是回环。单机培训显式设 `127.0.0.1`；需要 LAN 时用受控代理和认证，不要只改前端 | `scripts/serve-server.mjs:18-28`、`vendor/hermes-studio/packages/server/src/modules/studio/public/config.ts:47-55,92-105` |
-| 8649 | Vite 前端 | `npm run dev` 日常使用；`dev:lan` 加 `--host` 会暴露全网卡。开发空库引导与 LAN 组合尤其危险，不用于共享培训 | `package.json:17-20`、`scripts/inject.mjs:487-496` |
-| 8650 | 当前团队 gateway API | 当前 `team/config.yaml` 为 `127.0.0.1:8650`；上游缺省是 8642，所以其他机器必须核对实际 config，不要背端口 | `team/config.yaml:521-533`、`vendor/hermes-agent/gateway/platforms/api_server.py:218-234` |
+| 8649 | Vite 前端 | `npm run dev` 日常使用；`dev:lan` 加 `--host` 会暴露全网卡。开发空库引导与 LAN 组合尤其危险，不用于共享培训 | `package.json:17-20`、`scripts/inject.mjs:509-518` |
+| 8650 | 当前团队 gateway API | 当前 `team/config.yaml` 为 `127.0.0.1:8650`；上游缺省是 8642，所以其他机器必须核对实际 config，不要背端口 | `team/config.yaml:521-533`、`vendor/hermes-agent/gateway/platforms/api_server.py:169-171` |
 | 3030 | Ycode HTTP/WS | `ZCODE_SERVER_HOST` 优先于 `HOST`。未设置时源码不显式传 host，日志显示 localhost 不等于已核验绑定；本机部署显式设 `127.0.0.1`，再用 lsof/netstat 复核 | `vendor/zcode/packages/server/src/entry-http.ts:17-20,31-40`、`vendor/zcode/packages/server/src/http.ts:472-479` |
 | 8748 | Electron 桌面内嵌 Web UI，可选形态 | 桌面默认 8748 并强制 `NODE_ENV=production`，与命令行 8647 是两种启动形态 | `vendor/hermes-studio/packages/desktop/src/main/webui-server.ts:41-54,675-728` |
 | 15721 | 团队模板中的本机模型代理 cc-switch | 不是 AIStudio 公共 API。离线或培训要确认该代理实际可用，或改目标 profile 的 provider | `team/config.yaml:1-8,563-573` |
 | 8008 | Matrix homeserver 的常见本地兜底 | 不由 `npm run serve/dev` 自动启动。真实地址按 `MATRIX_HOMESERVER_URL`、gateway dotenv、兜底顺序解析 | `custom/server/matrix/server-info.ts:8-16,29-57` |
-| 8801/8802 | SIM gateway / SIM Studio | 属于独立推演拓扑，不是生产第二实例；用独立 `SIM_ROOT` 与 `HERMES_HOME` | `simharness/README.md:15`、`custom/server/simcenter/simcenter-controller.ts:331-335` |
+| 8801/8802 | SIM gateway / SIM Studio | 属于独立推演拓扑，不是生产第二实例；用独立 `SIM_ROOT` 与 `HERMES_HOME` | `simharness/README.md:15,22`、`custom/server/simcenter/simcenter-controller.ts:160-163` |
 
 ## 5. 三类凭据怎样分开保管和使用
 
 ### 5.1 Studio 账号与 Studio JWT
 
-- 账号密码用于登录，登录成功后签发用户 JWT。`/api` 和 `/v1` 默认受保护，认证始终开启。`vendor/hermes-studio/packages/server/src/modules/studio/middleware/auth.ts:164-168,329-332,369-374`。
-- JWT audience 是 `hermes-studio`，默认有效期 30 天，可用 `HERMES_WEB_UI_AUTH_JWT_EXPIRES_IN` 调整。它不是永久 API key，也不是 gateway 的 `API_SERVER_KEY`。`vendor/hermes-studio/packages/server/src/modules/studio/middleware/auth.ts:44-96,170-192`。
-- 签名密钥优先取 `AUTH_JWT_SECRET`，否则使用 `AUTH_TOKEN` 或 `${HERMES_WEB_UI_HOME}/.token` 中的自动生成值。轮换签名密钥会使既有 JWT 失效，预演不要随手删除 `.token`。`vendor/hermes-studio/packages/server/src/modules/studio/middleware/auth.ts:122-124`、`vendor/hermes-studio/packages/server/src/modules/studio/services/auth/token-auth.ts:7-35`。
-- 受保护接口用 `Authorization: Bearer <Studio JWT>`。不要把 JWT 放 URL 查询参数、培训文档或截图；中间件虽兼容 `?token=`，这会增加日志泄漏面。`vendor/hermes-studio/packages/server/src/modules/studio/middleware/auth.ts:126-130`。
+- 账号密码用于登录，登录成功后签发用户 JWT。`/api` 和 `/v1` 默认受保护，认证始终开启。`vendor/hermes-studio/packages/server/src/modules/studio/middleware/auth.ts:168-172,258-262,333-336`。
+- JWT audience 是 `hermes-studio`，默认有效期 30 天，可用 `HERMES_WEB_UI_AUTH_JWT_EXPIRES_IN` 调整。它不是永久 API key，也不是 gateway 的 `API_SERVER_KEY`。`vendor/hermes-studio/packages/server/src/modules/studio/middleware/auth.ts:44-102,170-192`。
+- 签名密钥优先取 `AUTH_JWT_SECRET`，否则使用 `AUTH_TOKEN` 或 `${HERMES_WEB_UI_HOME}/.token` 中的自动生成值。轮换签名密钥会使既有 JWT 失效，预演不要随手删除 `.token`。`vendor/hermes-studio/packages/server/src/modules/studio/middleware/auth.ts:126-128`、`vendor/hermes-studio/packages/server/src/modules/studio/services/auth/token-auth.ts:7-35`。
+- 受保护接口用 `Authorization: Bearer <Studio JWT>`。不要把 JWT 放 URL 查询参数、培训文档或截图；中间件虽兼容 `?token=`，这会增加日志泄漏面。`vendor/hermes-studio/packages/server/src/modules/studio/middleware/auth.ts:130-134`。
 - Matrix 登录与 Studio 账号是相关联但不同的身份面。校验通过的 Matrix access token 会写入 `${HERMES_WEB_UI_HOME}/matrix-session.json`，目标权限 0600、目录 0700。`custom/server/matrix/session-store.ts:1-15,83-105`。
 
 ### 5.2 Gateway `API_SERVER_KEY`
 
 - 它保护 gateway API，包括能够发起终端工作的端点；Studio 的 runtime-caps 和 orchestrator 也用同一值访问本机 gateway。`custom/server/runtimecaps/runtime-caps-controller.ts:120-167`、`custom/server/orchestrator/evaluator.ts:23-31,130-137`。
-- `serve-server.mjs` 优先使用进程环境中的值，缺省时只从 `${HERMES_HOME:-~/.hermes}/.env` 读取 `API_SERVER_KEY`，不会把密钥写入 `config/orchestrator.env`。`scripts/serve-server.mjs:61-83`。
-- 生成和轮换属于【写】。使用至少 16 字符的强随机值，实践上可用 `openssl rand -hex 32` 生成 64 位十六进制串，再通过受控 secret 渠道配置；不要生成后贴进培训群。强度门见 `vendor/hermes-agent/gateway/platforms/api_server.py:3896-3925`（注入态行号）。
+- `serve-server.mjs` 优先使用进程环境中的值，缺省时只从 `${HERMES_HOME:-~/.hermes}/.env` 读取白名单里的 `API_SERVER_KEY` 与 `GRAPH_JUDGE_*` 两组键，不会把密钥写入 `config/orchestrator.env`。`scripts/serve-server.mjs:61-83`。
+- 生成和轮换属于【写】。使用至少 16 字符的强随机值，实践上可用 `openssl rand -hex 32` 生成 64 位十六进制串，再通过受控 secret 渠道配置；不要生成后贴进培训群。强度门见 `vendor/hermes-agent/gateway/platforms/api_server.py:3882-3911`（注入态行号）。
 - 改 key 后要同步 gateway、`~/.hermes/.env`、使用该 key 的 Studio 进程和调用方，并重启相关服务。runtime-caps 对配置有 60 秒缓存，不能仅凭一次 401 判断轮换未完成。`custom/server/runtimecaps/runtime-caps-controller.ts:127-149`。
 
 ### 5.3 Synapse 管理员 token 与 Matrix 业务 token
@@ -301,10 +301,10 @@ npm run serve
 | 凭据 | 用途 | 不应承担的用途 | 证据 |
 |---|---|---|---|
 | Synapse 管理员 access token | 建号、改密、停用、列用户等 Synapse 管理操作 | 不等于 Studio 超级管理员密码，也不应作为普通 chat bridge 长期身份 | `custom/server/matrix/admin-service.ts:88-183,252-289` |
-| Matrix 业务或 bridge access token | `whoami`、同步房间、发送消息、加入房间 | 不应默认拥有 Synapse 管理权限 | `custom/server/matrix/chat-bridge.ts:94-175` |
+| Matrix 业务或 bridge access token | `whoami`、同步房间、发送消息、加入房间 | 不应默认拥有 Synapse 管理权限 | `custom/server/matrix/chat-bridge.ts:97-165`、`custom/server/matrix/admin-service.ts:38-55` |
 | Matrix `MATRIX_ACCESS_TOKEN` | gateway/Brief/chat bridge 回落凭据，和 `MATRIX_HOMESERVER`、`MATRIX_USER_ID` 三件套缺一不可 | 不用于 Studio JWT 签名 | `custom/server/matrix/gateway-env.ts:1-11,62-107` |
 
-邀请建号由服务端生成一次性初始密码，密码只在创建响应出现一次，邀请台账不落密码。`custom/server/governance/registry-admin.ts:16-22,243-250`。建号、改密、停用都是【外部写】，课堂只在培训 Synapse 上执行。
+邀请建号由服务端生成一次性初始密码，密码只在创建响应出现一次，邀请台账不落密码。`custom/server/governance/registry-admin.ts:24-26,329-351`。建号、改密、停用都是【外部写】，课堂只在培训 Synapse 上执行。
 
 `/api/matrix/gateway-credentials` 会向本机浏览器返回 Matrix 凭据三元组，因此有 TCP 回环、转发头、Origin、Host 四道限制。LAN 用户应走手动 Matrix 登录，不要为图方便放开该接口。`custom/server/matrix/routes.ts:43-65,66-119`。
 
@@ -324,26 +324,26 @@ npm run serve
 | `OBS_SIM_ROOT` | SIM 专用根；不存在时专用端点 503。非空但不存在可阻止自动发现并 fail-closed | `scripts/serve-server.mjs:84-103`、`custom/server/simcenter/observer-root.ts:25-29` |
 | `SIM_BRANCHES_REPO` / `SIM_ANCHOR_REPO` | SIM 分支新鲜度和 commit 锚使用的中央仓；缺省会按端点 fail-closed | `scripts/serve-server.mjs:94-103`、`custom/server/simcenter/simcenter-controller.ts:31-34` |
 | `SIM_HARNESS_LAUNCH` | 只有 `=1` 才允许受控启动固定推演脚本；默认关闭，仍要求 super_admin 和驱动锁检查 | `custom/server/simcenter/sim-launch.ts:4-15,48-59,73-118` |
-| `SIM_SUPERVISOR` | `off` 只关闭监督器，不等同于关闭所有 SIM 端点 | `custom/server/simrun/supervisor.ts:7-8,115-124` |
+| `SIM_SUPERVISOR` | `off` 只关闭监督器，不等同于关闭所有 SIM 端点 | `custom/server/simrun/supervisor.ts:7-8,159-165` |
 | `OUTCOME_WORKBENCH` | 只有 `=1` 才开放组织工作台与结果合同的全部接口（含跨团队服务链接）；关闭时一律 404。每请求读，改了不用重启 | `custom/server/outcome/outcome-controller.ts:819-823` |
 | `FDE_SELF_ASSESSMENT` | 只有 `=1` 才开放 FDE 内部自评的三个接口；关闭时一律 404，不暴露登录态要求。每请求读 | `custom/server/harness/harness-controller.ts:153-161` |
 | `DOMAIN_REGISTRY_PATH` | 域登记表路径，看板板归属与域上下文就绪度共用；没设时用仓内 `team/shared/domain-registry.yaml` | `custom/server/a2a/board-ownership.ts:29-35`、`custom/server/domain-readiness/domain-readiness.ts:59` |
 | `ORCHESTRATOR_TICK_INTERVAL_MS` | 代码缺省 0，仓内配置为 60000；低于 10000 或非法值也按 0 | `config/orchestrator.env:18-20`、`custom/server/orchestrator/tick.ts:117-121` |
 | `ORCHESTRATOR_EVAL_*` | profile、base URL、timeout、每轮开关和上限；profile 与 base URL 还必须有 API_SERVER_KEY | `config/orchestrator.env:5-12,22-26`、`custom/server/orchestrator/evaluator.ts:23-31` |
-| `ORCHESTRATOR_KANBAN_DBS` | 逗号分隔的看板库，支持 `~/`；首次接入先把游标设到当前最大事件 id，避免回填历史 | `config/orchestrator.env:14-16`、`custom/server/orchestrator/kanban-bridge.ts:34-47,64-108` |
+| `ORCHESTRATOR_KANBAN_DBS` | 逗号分隔的看板库，支持 `~/`。桥接游标记在编排域库 `kv` 表的 `kanban-bridge:cursor:<库路径>` 键里，第一次接入时是 0，会把历史事件都拉进来；代码不会自动预置游标，配置文件的注释要求接入前先把游标设到当前最大 `task_events.id`（仓内没有现成命令，本文没有演练过这一步） | `config/orchestrator.env:14-16`、`custom/server/orchestrator/kanban-bridge.ts:35-48,57-59,65-67,99-101` |
 | `GRAPH_ENGINE` | `legacy`、`shadow`、`on`，未知值回落 legacy；详见第 8 节 | `custom/server/loop/graph/graph-assembly.ts:35-44` |
 | `GRAPH_JUDGE_BASE_URL` / `GRAPH_JUDGE_MODEL` / `GRAPH_JUDGE_PROTOCOL` / `GRAPH_JUDGE_API_KEY` | 会话摩擦分析请模型用的通道。生成端读这四个变量（`GRAPH_JUDGE_PROTOCOL` 只有 `anthropic` 走 messages 协议，其余按 openai）；评审端复用评测的 `EVAL_JUDGE_BASE_URL` 与 `EVAL_JUDGE_MODEL`，两端模型身份相同时评审不成立，分析停在草稿。密钥只进请求头，不进存档、日志和错误体。另有 `FRICTION_MAX_INPUT_CHARS`（默认 20000，上限 60000）与 `FRICTION_MODEL_TIMEOUT_MS`（默认 30000，允许 1000 到 120000）；单次分析的会话数与轮数上限（3 个会话、60 轮）不提供环境变量 | `custom/server/friction/config.ts:1-3,33-57`、`custom/server/friction/review.ts:101-103` |
-| `CHAT_BRIDGE_*` | chat bridge 开关、Matrix 凭据、房间映射和状态文件；默认不启用 | `custom/server/matrix/chat-bridge.ts:447-474` |
+| `CHAT_BRIDGE_*` | chat bridge 开关、Matrix 凭据、| 默认不启用 | `custom/server/matrix/chat-bridge.ts:17-22,534-556` |
 | `HERMES_TOOL_ENFORCE` | 默认开：未设或 `=1` 都执法，显式 `=0` 才关闭；托管设置里 `toolEnforceLocked` 锁定后环境变量也改不了。策略文件缺席时回落仓内默认策略包，不是无配置裸放 | `custom/server/toolpipeline/enforce-gate.ts:21-24,285-291` |
 | `HERMES_TOOL_ENFORCE_STRICT` | `=1` 时无任何策略配置或裁决面异常都 fail-closed；默认不开启，异常时 fail-open。已生效的声明式策略或身份白名单不算「无策略」 | `custom/server/toolpipeline/enforce-gate.ts:27-32,471-478,748-755` |
 | `AISTUDIO_LOCAL_OPERATOR` | 没有登录态的单机部署里的操作人名。设了它，需要人署名的写入口（人工审批、电脑操作的接管与交还、场景准入签署、FDE 内部自评等）才认得操作人；不设又没有登录态时这些入口返回 401（`authenticated_actor_required`） | `custom/server/approval-inbox/human-gate.ts:33-56` |
-| `IDE_CUA_POLICY_FILE` / `IDE_CUA_CONTROL_FILE` / `IDE_CUA_CONTROL_AUDIT` | 电脑操作的会话开关文件、控制态文件与接管审计文件的路径。默认在仓根 `runtime/` 下的 `ide-cua.json`、`ide-cua-control.json`、`ide-cua-control.jsonl`，三个都不入库；开关文件不存在、读不出或坏掉时按“没有会话开启”处理 | `custom/server/cua/policy.ts:32-37,38-43`、`custom/server/cua/control.ts:65-76` |
-| `HUMAN_GATE_DECIDER_ROLES` | 逗号分隔的裁决角色白名单；未配置不校验角色 | `custom/server/approval-inbox/human-gate.ts:295-305` |
-| `HUMAN_GATE_REQUIRE_HUMAN_DECIDER` | `=1` 时拒绝同一主体注册并裁决；默认自批记 delegated | `custom/server/approval-inbox/human-gate.ts:295-315` |
+| `IDE_CUA_POLICY_FILE` / `IDE_CUA_CONTROL_FILE` / `IDE_CUA_CONTROL_AUDIT` | 电脑操作的会话开关文件、控制态文件与接管审计文件的路径。默认在仓根 `runtime/` 下的 `ide-cua.json`、`ide-cua-control.json`、`ide-cua-control.jsonl`，三个都不入库；开关文件不存在、读不出或坏掉时按“没有会话开启”处理 | `custom/server/cua/policy.ts:32-48,65-67`、`custom/server/cua/control.ts:65-76` |
+| `HUMAN_GATE_DECIDER_ROLES` | 逗号分隔的裁决角色白名单；未配置不校验角色 | `custom/server/approval-inbox/human-gate.ts:317-327` |
+| `HUMAN_GATE_REQUIRE_HUMAN_DECIDER` | `=1` 时拒绝同一主体注册并裁决；默认自批记 delegated | `custom/server/approval-inbox/human-gate.ts:319,328-336` |
 | `HERMES_EXEC_SANDBOX` | `off` 禁用 OS 沙箱，已接入沙箱的执行会 unavailable 而不是裸跑 | `custom/server/sandbox/exec-sandbox.ts:42-67,106-117` |
 | `HERMES_WEB_UI_DISABLE_UPDATE_CHECK` | 离线/隔离环境设 `1`，禁止后端定时访问 npm registry 查版本 | `vendor/hermes-studio/packages/server/src/modules/studio/services/health.ts:6-9,42-68` |
 | `ZCODE_SERVER_HOST` / `ZCODE_SERVER_AUTH_TOKEN` | Ycode 绑定与访问 token；跨机或不可信网络不能只靠端口不可见 | `vendor/zcode/packages/server/src/entry-http.ts:17-20,31-40` |
-| `ZCODE_BIN` | ACP 实际引擎 CLI；强制使用 Ycode 分叉时显式指向 `~/.hermes/ycode/zcode.cjs` 并核对日志 | `runtime/hermes-skills/coding-delegate/scripts/zcode-acp-delegate.py:129-154,243-248` |
+| `ZCODE_BIN` | ACP 实际引擎 CLI。解析序是显式 `ZCODE_BIN`、官方桌面捆绑（在位时）、分叉部署位 `~/.hermes/ycode/zcode.cjs`、桥自兜底；强制使用 Ycode 分叉时显式指向分叉并核对日志 | `runtime/hermes-skills/coding-delegate/scripts/zcode-acp-delegate.py:200-225` |
 | `RUNTIME_DEPLOY_TARGET` / `RUNTIME_DEPLOY_ALLOW_HOST_WRITE` / `RUNTIME_DEPLOY_ALLOW_WORKTREE` | 运行时部署的显式目标目录与两项直写宿主的放行。都不设时部署默认写检出内 `.runtime-deploy-shadow/`，不碰宿主安装树；应急直写要 `RUNTIME_DEPLOY_ALLOW_HOST_WRITE=1`，在 linked worktree 里还要再加 `RUNTIME_DEPLOY_ALLOW_WORKTREE=1`。见 3.2 节 | `scripts/deploy-agent-runtime.mjs:236-247,264-279` |
 | `HERMES_BIN` | Studio 调 hermes CLI 的覆盖路径；Windows 离线建议指向 venv 内 `hermes.exe` | `scripts/offline-template/env/env-vars.md:23-28` |
 
@@ -356,14 +356,14 @@ npm run serve
 | Studio 用户、会话与产品状态 | production：`${HERMES_WEB_UI_HOME}/hermes-web-ui.db`；非 production：server cwd 下 `packages/server/data/hermes-web-ui.db` | 建号、备份和恢复必须先确认模式与 cwd，不能混拷贝两份库 | `vendor/hermes-studio/packages/server/src/modules/studio/infrastructure/database/index.ts:6-20`、`vendor/hermes-studio/bin/hermes-web-ui.mjs:17-25` |
 | kanban 任务、尝试和事件 | `${HERMES_KANBAN_HOME}/kanban.db`（没设这个变量时就是 `${HERMES_HOME}/kanban.db`）；命名板在 `<看板根>/kanban/boards/<slug>/kanban.db` | orchestrator 只读事件并保存自己的游标，不能拿 orchestrator DB 当任务正本；备份前先确认看板根到底在哪（见第 6 节 `HERMES_KANBAN_HOME`） | `custom/server/lib/paths.ts:18-22`、`custom/server/orchestrator/kanban-bridge.ts:40-61,68-108` |
 | 新 orchestrator | `${HERMES_HOME}/orchestrator/orchestrator.sqlite`，可用 `ORCHESTRATOR_DB` 覆盖 | 单写者是 Studio 进程；保存 Trigger、Decision、Mandate、Assignment 和游标，不复制 kanban 状态机 | `custom/server/orchestrator/store.ts:1-5,22-126` |
-| 结果合同与事件账 | `${HERMES_WEB_UI_HOME}/outcome/<结果ID>/`，每个结果一个目录，内含 `contract.json` 与带哈希链的 `events.jsonl`；可用 `OUTCOME_STORE` 改根目录 | 合同、结算与跨团队服务链接（建立、交付评审、业务验收、取消四类事件）都追加在这份事件账里，界面只是投影。备份按目录整体拷贝；`contract.json` 解析失败会被改名成 `.corrupt.<时间戳>` 留档并告警 | `custom/server/outcome/outcome-store.ts:148-152,160-163`、`custom/server/outcome/outcome-controller.ts:306-311` |
+| 结果合同与事件账 | `${HERMES_WEB_UI_HOME}/outcome/<结果ID>/`，每个结果一个目录，内含 `contract.json` 与带哈希链的 `events.jsonl`；可用 `OUTCOME_STORE` 改根目录 | 合同、结算与跨团队服务链接（建立、交付评审、业务验收、取消四类事件）都追加在这份事件账里，界面只是投影。备份按目录整体拷贝；`contract.json` 解析失败会被改名成 `.corrupt.<时间戳>` 留档并告警 | `custom/server/outcome/outcome-store.ts:148-152,160-163,171-176`、`custom/server/outcome/outcome-controller.ts:306-311` |
 | 人署名判断账 | `${HERMES_WEB_UI_HOME}/agent-identity/judgments.jsonl`，可用 `AGENT_IDENTITY_STORE` 改目录 | 执行单元的每次状态迁移判断与 FDE 内部自评都追加在这一份账里，按 `kind` 区分；只追加，不改旧行。自评提交按 `assessmentId` 去重，重复提交返回原记录 | `custom/server/agentidentity/judgments.ts:95-107`、`custom/server/harness/fde-maturity-store.ts:106-113` |
 | 会话摩擦存档与知识候选 | 存档 `${HERMES_WEB_UI_HOME}/friction/<分析ID>.json`（另有同名 `.lease.json` 租约）；通过评审的知识候选写到 `~/.hermes/knowledge/candidate/auto/KB-CANDIDATE-FRICTION-<序号>.md` | 存档带会话内容，按会话数据的规矩保管，文件权限 0600；密钥不进存档。知识候选是候选，不等于已入库的知识 | `custom/server/friction/service.ts:238-239`、`custom/server/friction/analysis-store.ts:49-59`、`custom/server/friction/knowledge-store.ts:145-146,209-212` |
 | 组织、邀请和治理注册表 | `GOVERNANCE_REPO` 中的 Markdown 与 Git commit | 保存即提交。写错仓时不能用 UI 再改一次掩盖，先停写并核对仓库历史 | `custom/server/governance/registry-admin.ts:16-61` |
-| Matrix 账号与消息 | 外部 Synapse 及其房间 | chat bridge state 只保存 since、已投递 id 和已见事件 id，不是消息正本 | `custom/server/matrix/chat-bridge.ts:178-213`、`docs/DESIGN.md §3.4` |
+| Matrix 账号与消息 | 外部 Synapse 及其房间 | chat bridge state 只保存 since、各房间最后出向投递时间戳、已投递 id 和已见事件 id，不是消息正本 | `custom/server/matrix/chat-bridge.ts:178-213`、`docs/DESIGN.md §3.4` |
 | Loop / Graph | `HERMES_LOOP_DIR` 优先，否则可写 cwd 的 `.loop`，不可写时回落 `${HERMES_WEB_UI_HOME}/loop` | Windows 只读安装目录会触发回落；备份前核对日志中的实际路径 | `custom/server/loop/paths.ts:1-10,34-49` |
 | Ycode 工作区与证据 | 任务绑定的工作区和 ACP 回执 | `zcode` provider 名称不能证明实际引擎身份；还要核对 `engine_bin` 与版本日志 | `docs/DESIGN.md §4.3` |
-| 电脑操作会话开关与控制态 | 仓根 `runtime/ide-cua.json`（会话开关）与 `runtime/ide-cua-control.json`（谁在控制）；接管审计追加在同目录 `ide-cua-control.jsonl`。三个文件都不入库，备份时单独拷 | 开关文件缺失、读不出或坏掉，等于所有会话都关着。控制态文件缺失等于 Agent 控制；读不出时接管与交还一律拒绝（见 11.3 节），不要手改这个文件来“解锁” | `custom/server/cua/policy.ts:38-43`、`custom/server/cua/control.ts:65-76,89-116` |
+| 电脑操作会话开关与控制态 | 仓根 `runtime/ide-cua.json`（会话开关）与 `runtime/ide-cua-control.json`（谁在控制）；接管审计追加在同目录 `ide-cua-control.jsonl`。三个文件都不入库，备份时单独拷 | 开关文件缺失、读不出或坏掉，等于所有会话都关着。控制态文件缺失等于 Agent 控制；读不出时接管与交还一律拒绝（见 11.3 节），不要手改这个文件来“解锁” | `custom/server/cua/policy.ts:43-48,65-67`、`custom/server/cua/control.ts:65-76,89-116` |
 
 ### 7.2 保留期的真实含义
 
@@ -371,9 +371,9 @@ npm run serve
 |---|---|---|---|
 | hermes 会话 | `retention_days: 90`，但 `auto_prune: false` | 90 天不是当前自动删除承诺；只有开启 auto_prune 才按周期清理，VACUUM 也随该路径执行 | `team/config.yaml:484-489`、`vendor/hermes-agent/hermes_cli/cli_auto_maintenance.py:54-71` |
 | checkpoints | 开启，保留 7 天，最多 50 份、总 500MB、单文件 10MB，auto_prune=true | `delete_orphans: true` 不代表无人值守会删孤儿；自动维护强制按 false 处理，孤儿清理由显式 prune 执行 | `team/config.yaml:83-91`、`vendor/hermes-agent/agent/checkpoints/maintenance.py:425-442` |
-| 看板通知订阅 | `done_sub_retention_days` 缺省 30 天，0 禁用 | 清理的是 done/blocked 任务的通知订阅，不是删除看板卡 | `runtime/gateway/kanban_watchers_common.py:99-106`、`vendor/hermes-agent/gateway/kanban_watchers_notifier.py:290-299` |
+| 看板通知订阅 | `done_sub_retention_days` 缺省 30 天，0 禁用 | 清理的是 done/blocked 任务的通知订阅，不是删除看板卡 | `runtime/gateway/kanban_watchers_common.py:99-106`、`vendor/hermes-agent/gateway/kanban_watchers_notifier.py:311-320` |
 | 运行日志 | 常规日志 5MB、3 份；worker 日志 2MiB、1 份 | 这是大小轮转，不是按天保留，也不是审计归档策略 | `team/config.yaml:432-434,452-455` |
-| chat bridge 游标 | sent ids 500、seen events 1000、assign handled 1000 | 环形上限只控制游标内存，不是 Matrix 消息保留期 | `custom/server/matrix/chat-bridge.ts:178-191,308-314,326-337,399-400` |
+| chat bridge 游标 | sent ids 500、seen events 1000、assign handled 1000 | 环形上限只控制游标内存，不是 Matrix 消息保留期 | `custom/server/matrix/chat-bridge.ts:178-194,345-347,366-370,434-436` |
 | Studio / orchestrator / Matrix 消息 | 本文未找到一个可统一套用的自动保留天数 | 不要把 hermes 会话 90 天套到 Studio DB、orchestrator DB 或 Synapse；按各自持久数据制定备份和删除流程 | `custom/server/orchestrator/store.ts:22-151`、`custom/server/matrix/chat-bridge.ts:178-213` |
 
 ## 8. `GRAPH_ENGINE` 三态怎样选择和验证
@@ -384,11 +384,11 @@ npm run serve
 | `shadow` | legacy 仍为主，ShadowRunner 用 dry-run 双跑到期 loop，事件写 shadow 日志 | 只用于对照。shadow 事件不是生产执行结果，不能据影子成功宣称 on 安全 | `custom/server/loop/graph/graph-assembly.ts:5-9` |
 | `on` | RunSpawner 接管调度，REST tick 分流，写回和熔断生效 | 需要单独变更、数据备份、对照证据和回退方案；启用后检查实际 tick 与事件，不只看 env | `custom/server/loop/graph/graph-assembly.ts:5-9,94-110` |
 
-未设置、空值或未知字符串都会落到 legacy，未知值会打印 warning。`custom/server/loop/graph/graph-assembly.ts:37-44`。
+未设置、空值或未知字符串都会落到 legacy，未知值会打印 warning。`custom/server/loop/graph/graph-assembly.ts:41-48`。
 
 `GRAPH_ENGINE=on` 时还要决定 cron 归属，避免 RunSpawner 内部轮询和 gateway cron 双 timer。当前装配提供 cron bridge，不能用“两个都在跑”证明高可用。`custom/server/loop/graph/cron-bridge.ts:1-15`。
 
-**【写】切换模式必须重启后端。** **【只读】判读顺序**：先读进程环境中的 `GRAPH_ENGINE`，再查启动日志的 mode，再查调度事件和 shadow 对比。部分 spec runtime 端点不要求全局 `on`，不能用某个导演端点可用反推全局调度已接管。`custom/server/loop/graph/graph-rest.ts:244,520`。
+**【写】切换模式必须重启后端。** **【只读】判读顺序**：先读进程环境中的 `GRAPH_ENGINE`，再查启动日志的 mode，再查调度事件和 shadow 对比。部分 spec runtime 端点不要求全局 `on`，不能用某个导演端点可用反推全局调度已接管。`custom/server/loop/graph/graph-assembly.ts:401,433-437`。
 
 **新建循环必须声明自检。** `POST /api/loop/loops`（新建）与 `PATCH /api/loop/loops/:id`（修改）都要求 `verificationIntent`：至少一项程序化自检命令（带期望退出码与超时），或一位模型评审（模型、评分标准、最低分）；人工批准（`human`，可选）不能替代自检，缺了返回 400。循环由模板的把关命令派生时，系统会按这些命令生成自检配置。自检配置随任务合同下发给执行者，执行后由验证器重跑；没声明自检的旧循环到验证这一步记 `verification_not_configured`（动作是升级给人），整体验证判失败。验证不过时按阻塞码分三种动作：返工（`repair`，如程序化自检失败、评审不通过、运行证据缺失）、升级（`escalate`，如没执行自检、评审端不可用）、等待（`wait`，需要人工批准）。`custom/server/loop/controllers/loop.ts:123-128,175-176`、`custom/server/loop/engine/verification-policy.ts:8-16,33-59`、`custom/server/loop/engine/verifier.ts:40-54`。
 
@@ -404,7 +404,7 @@ CHAT_BRIDGE_MATRIX_USER_ID=<bridge MXID>
 CHAT_BRIDGE_ROOMS='!matrix-room:server=<Studio 群聊 roomId>'
 ```
 
-这些变量交给后端进程属于【写配置】，启动后会有【外部写】：加入房间、发送消息、发送 state 事件。凭据不全或映射为空时 bridge 不启动。`custom/server/matrix/chat-bridge.ts:447-474`。
+这些变量交给后端进程属于【写配置】，启动后会有【外部写】：加入房间、发送消息、发送 state 事件。凭据不全或映射为空时 bridge 不启动。`custom/server/matrix/chat-bridge.ts:161-176,534-550`。
 
 桥的工作范围是 Matrix 与本地群聊双向投影：入向只持久化和广播，不触发第二套 agent 编排；出向只发 agent 终态，不发流式片段；assign 回执 `observed` 只表示已投影，不表示 worker 已接单。`custom/server/matrix/chat-bridge.ts:1-22,326-365`。
 
@@ -418,14 +418,14 @@ CHAT_BRIDGE_ROOMS='!matrix-room:server=<Studio 群聊 roomId>'
 
 1. 生产显式设置 `GOVERNANCE_REPO`，否则发现 SIM 中央仓时会自动指向它。`scripts/serve-server.mjs:104-119`。
 2. SIM 使用独立 `SIM_ROOT`、独立 `HERMES_HOME` 和独立端口 8801/8802；生产不得复用这些运行库。`simharness/README.md:15`、`docs/superpowers/specs/2026-10-05-mux-v8-fullflow-plan.md:374-409`。
-3. 生产若存在可自动发现的兄弟 `ncwk-sim-mux`，用非空且不存在的保留路径覆盖 `OBS_SIM_ROOT`，使 SIM 专用端点 fail-closed；仅设 `SIM_SUPERVISOR=off` 不够。`scripts/serve-server.mjs:84-103`、`custom/server/simrun/supervisor.ts:115-124`。
-4. SIM 专用端点缺根是 503；日常观察聚合缺根可以是 HTTP 200 + `available:false`。这两种语义不是矛盾，不能为了“页面好看”把 503 改成假空数据。`custom/server/simcenter/simcenter-controller.ts:86-90,123-165`。
+3. 生产若存在可自动发现的兄弟 `ncwk-sim-mux`，用非空且不存在的保留路径覆盖 `OBS_SIM_ROOT`，使 SIM 专用端点 fail-closed；仅设 `SIM_SUPERVISOR=off` 不够。`scripts/serve-server.mjs:84-103`、`custom/server/simrun/supervisor.ts:159-165`。
+4. SIM 专用端点缺根是 503；日常观察聚合缺根可以是 HTTP 200 + `available:false`。这两种语义不是矛盾，不能为了“页面好看”把 503 改成假空数据。`custom/server/simcenter/simcenter-controller.ts:136-138`、`custom/server/simcenter/shared.ts:14-17`、`custom/server/simcenter/observer-routes.ts:183-188`。
 
 ### 10.2 当前隔离仍有缺口
 
 设计要求 SIM 任务在日常入口只读，但当前只有观察端点和部分前端守卫，批量操作与注意力入口尚未全部排除 SIM 任务。不能宣称已经闭合隔离，也不要在 SIM 中使用真实敏感数据。`docs/DESIGN.md §4.10、§6.4`。
 
-不要在活轮次内注入或换装。部署窗口脚本要求 `report_done=1` 且驱动、监督进程都退场后才允许动作。`simharness/mux/deploy-window-runbook.sh:48-70`。其中针对独立 product-dist 的 `OVERLAY_ALLOW_LIVE_CLEAN=1` 是特定推演部署例外，不是生产通用做法。
+不要在活轮次内注入或换装。部署窗口脚本要求 state.env 里出现 `report_done=` 行（不校验取值；`DEPLOY_PAUSED=1` 可跳过这一判定），并且驱动与监督进程都已退出，才允许动作。`simharness/mux/deploy-window-runbook.sh:48-70`。其中针对独立 product-dist 的 `OVERLAY_ALLOW_LIVE_CLEAN=1` 是特定推演部署例外，不是生产通用做法。
 
 ## 11. 默认安全姿态、sandbox 与失败语义
 
@@ -434,7 +434,7 @@ CHAT_BRIDGE_ROOMS='!matrix-room:server=<Studio 群聊 roomId>'
 - 后端缺省全网卡绑定，单机必须显式收紧。`vendor/hermes-studio/packages/server/src/modules/studio/public/config.ts:47-50`。
 - 团队模板使用本机终端 `terminal.backend: local`，不是 Docker 隔离；`approvals.mode: off`，同时 kanban dispatcher 默认开启。`team/config.yaml:57-61,408-417,429-441`。
 - Studio 工具执法默认开：`HERMES_TOOL_ENFORCE` 未设或 `=1` 都执法，`=0` 才关。非 strict 时无任何策略配置则不执法、裁决异常 fail-open；strict 才在无配置或异常时拒绝。`custom/server/toolpipeline/enforce-gate.ts:21-32,471-478,748-755`。
-- HumanGate 的裁决角色白名单与严格异人都要显式配置，默认自批记录为 delegated。`custom/server/approval-inbox/human-gate.ts:295-315`。
+- HumanGate 的裁决角色白名单与严格异人都要显式配置，默认自批记录为 delegated。`custom/server/approval-inbox/human-gate.ts:317-336`。
 - 治理姿态端点读实际值，不猜期望。它把显式 off 标为 bare、未声明或读不出标为 partial；管理员可写 expectations 文件后再比较，但没有 expectations 时不生成“已达标”结论。`custom/server/governance/posture.ts:9-17,60-74,145-233`。
 
 ### 11.2 OS sandbox 只覆盖已接入的执行面
@@ -446,7 +446,7 @@ qgate 只有 `executor.sandbox` 为真才进入该路径，结果是 INCONCLUSIV
 ### 11.3 fail-soft 与 fail-closed 的判读
 
 - 读模型缺源用 `available:false`、`null` 或明确错误，不造空成功。写操作和命令失败必须非 2xx；读模型降级可以是 200 + `ok:false`。`custom/server/AGENTS.md:11-17`。
-- SIM 专用根缺失是 503，日常观察缺源是 `available:false`。`custom/server/simcenter/simcenter-controller.ts:86-90,123-165`。
+- SIM 专用根缺失是 503，日常观察缺源是 `available:false`。`custom/server/simcenter/simcenter-controller.ts:136-138`、`custom/server/simcenter/shared.ts:14-17`、`custom/server/simcenter/observer-routes.ts:183-188`。
 - orchestrator 模型评估失败是 `unavailable`，不是 `ignore` 或 `accept`，且不因超时自动重发。`custom/server/orchestrator/evaluator.ts:116-164`。
 - 工具执法默认与 strict 的失败语义不同；OS sandbox 则始终不可用不裸跑。不要把所有内部异常都笼统写成 fail-closed。`custom/server/toolpipeline/enforce-gate.ts:748-755`、`custom/server/sandbox/exec-sandbox.ts:106-117`。
 - 电脑操作的控制态文件读不出来（存在但不是合法 JSON、形状不对、条目非法）时，接管与交还都拒绝并返回 409 `control-state-unreadable`，不按“没人控制”放行；只有文件不存在才当作“Agent 控制”。`custom/server/cua/control.ts:89-116`、`custom/server/controllers/ide/native-routes.ts:609-615`。
@@ -555,7 +555,7 @@ node scripts/deploy-agent-runtime.mjs
 判读：
 
 - `/livez` 只返回 `{status:'ok'}`，表示 Koa 路由可响应。`vendor/hermes-studio/packages/server/src/modules/studio/controllers/health.ts:14-20`。
-- `/health/ready` 返回 ready 只表示 HTTP shell、路由和静态资产已就绪；慢速 runtime、socket 和恢复工作仍可能在后台继续。`vendor/hermes-studio/packages/server/src/bootstrap/http.ts:232-240,528-541`。
+- `/health/ready` 返回 ready 只表示 HTTP shell、路由和静态资产已就绪；慢速 runtime、socket 和恢复工作仍可能在后台继续。`vendor/hermes-studio/packages/server/src/bootstrap/http.ts:235-244,519-524`。
 - `/health` 返回 `status:'ok'`、`gateway:'running'` 不等于 agent bridge、模型、worker、Ycode 全部就绪，还要看 `agent_bridge` 子对象。`vendor/hermes-studio/packages/server/src/modules/studio/services/health.ts:70-93`。
 - gateway basic `/health` 只表示 adapter 存活。`vendor/hermes-agent/gateway/platforms/api_server.py:2265-2268`。
 - `runtime:doctor` 与 `release:check` 都是静态一致性检查，不能替代上述 HTTP 探针。`scripts/runtime/runtime-doctor.mjs:1-11`、`scripts/verify-release-manifest.mjs:206-230`。
@@ -626,7 +626,7 @@ curl --fail --silent --show-error \
 
 orchestrator `/health` 的 `available:true` 是固定响应，不能当 dispatcher 或评估器健康证明。`custom/server/orchestrator/controller.ts:42-48`。Ycode 健康端点 offline 时也返回 HTTP 200 + `ok:false`，online 的判定仅为 WS open。`custom/server/zcode/engine-controller.ts:144-153`、`custom/server/zcode/engine-bridge.ts:269-277`。gateway detailed 的内容见 `vendor/hermes-agent/gateway/platforms/api_server.py:2270-2312`。
 
-几个较新的读面怎样判读：`/api/harness/live-sessions` 聚合 hermes 会话、zcode 会话、父子关系、看板阻塞、进程资源、观测信号六路源，`available:false` 表示那一路源缺席，不是没有会话（`custom/server/livesessions/controller.ts:7-13`）。`/api/harness/fde-maturity` 在 `FDE_SELF_ASSESSMENT` 未设时返回 404，是关闭不是故障（`custom/server/harness/harness-controller.ts:155-161,169`）。`/api/harness/domain-readiness` 读不到登记表时给 `available:false` 加问题清单（`custom/server/domain-readiness/domain-readiness.ts:309-315`）。
+几个较新的读面怎样判读：`/api/harness/live-sessions` 聚合 hermes 会话、zcode 会话、父子关系、看板阻塞、进程资源、观测信号六路源，`available:false` 表示那一路源缺席，不是没有会话（`custom/server/livesessions/controller.ts:7-13`、`custom/server/livesessions/collect.ts:1-3,207-276`）。`/api/harness/fde-maturity` 在 `FDE_SELF_ASSESSMENT` 未设时返回 404，是关闭不是故障（`custom/server/harness/harness-controller.ts:155-161,169`）。`/api/harness/domain-readiness` 读不到登记表时给 `available:false` 加问题清单（`custom/server/domain-readiness/domain-readiness.ts:309-315`）。
 
 **【只读】worker 停滞信号，不做唤醒：**
 
@@ -635,7 +635,7 @@ hermes kanban sleeping-workers --idle-sec 1800
 hermes kanban diagnostics
 ```
 
-`sleeping-workers` 只列 running 卡中超过阈值没有真实工作信号的 assignee；空结果也不能单独证明 dispatcher 正常。`runtime/hermes_cli/kanban.py:785-809`、`runtime/hermes_cli/kanban_parser.py:294-299`。dispatcher 活性还要结合 gateway 日志、ready/running 变化和一次受控任务验证。
+`sleeping-workers` 只列 running 卡中超过阈值没有真实工作信号的 assignee；空结果也不能单独证明 dispatcher 正常。`runtime/hermes_cli/kanban.py:785-809`、`runtime/hermes_cli/kanban_parser.py:304-307`。dispatcher 活性还要结合 gateway 日志、ready/running 变化和一次受控任务验证。
 
 **【业务只读】Synapse 管理面验证，输出含账号信息，不纳入共享培训材料：**
 
@@ -657,11 +657,11 @@ curl --fail --silent --show-error \
 | `POST /api/auth/login` | 校验密码、签发 JWT、更新登录状态 | `vendor/hermes-studio/packages/server/src/modules/studio/controllers/auth.ts:195-239` |
 | `POST /api/harness/sim-launch/start` | 启动真实推演驱动进程；新一轮 start 清空 lastStopAudit | `custom/server/simcenter/sim-launch.ts:120-197` |
 | `POST /api/harness/sim-launch/stop` | 终止本进程拉起的驱动；返回只读 audit（停止前后 ps 快照差集报残留子进程，采集失败 available:false 不判干净），终态写 /status 的 lastStopAudit。导演台页面看不到审计结果，要读 `/status` 里的 `lastStopAudit`；`available:false` 表示没采集到，不表示没有残留 | `custom/server/simcenter/sim-launch.ts:199-247`、`custom/server/simcenter/stop-audit.ts:7-39`、`custom/client/ia2/views/sim/DirectorPanel.vue:303-316,516-541` |
-| `POST /api/hermes/outcomes/:id/service-links` 及其 `delivery-review`、`business-acceptance`、`cancellation` 三个子接口 | 建立跨团队服务链接、登记专业复核、业务接受与取消，都追加进结果的事件账并推进链接状态。需要登录身份与 `OUTCOME_WORKBENCH=1`。专业复核要主责任人与复核人两个签名，且不能是同一人（409 `not_independent_signer`）；任务没有交付证据不能签（409 `no_delivery_evidence`）；执行单元在评审期间变了要重建链接（422 `unit_changed`）。业务接受要求复核齐备且任务已到终态，否则 409；已接受的链接不能取消（409 `link_accepted`），取消理由至少 10 字；看板库读不到返回 503 `board_unavailable` | `custom/server/outcome/outcome-controller.ts:819-823,1834-1880,2038-2130,2163-2215,2246-2280` |
+| `POST /api/hermes/outcomes/:id/service-links` 及其 `delivery-review`、`business-acceptance`、`cancellation` 三个子接口 | 建立跨团队服务链接、登记专业复核、业务接受与取消，都追加进结果的事件账并推进链接状态。需要登录身份与 `OUTCOME_WORKBENCH=1`。专业复核要主责任人与复核人两个签名，且不能是同一人（409 `not_independent_signer`）；任务没有交付证据不能签（409 `no_delivery_evidence`）；执行单元在评审期间变了要重建链接（422 `unit_changed`）。业务接受要求复核齐备且任务已到终态，否则 409；已接受的链接不能取消（409 `link_accepted`），取消理由至少 10 字；看板库读不到返回 503 `board_unavailable` | `custom/server/outcome/outcome-controller.ts:819-823,1812-1827,1834-1880,1996-2028,2038-2130,2163-2215,2246-2290` |
 | `POST /api/harness/fde-maturity/assessments` | 追加一条 FDE 内部自评到人署名判断账，记提交人；按 `assessmentId` 去重，重复提交返回原记录。需要登录身份与 `FDE_SELF_ASSESSMENT=1` | `custom/server/harness/harness-controller.ts:153-161,200`、`custom/server/harness/fde-maturity-store.ts:106-113` |
 | `POST /api/harness/friction/analyses` | 把所选会话的内容送给模型做摩擦分析，存档写 `${HERMES_WEB_UI_HOME}/friction/`。请求体只接受固定几个键，多传一个配置键就 400（`client_config_forbidden`）；没带 `confirmModelUse: true` 返回 400 `model_use_not_confirmed`；评审没过返回 422 `review_rejected`（已通过的候选知识可能已写入，错误体里带计数）。单次最多 3 个会话、60 轮 | `custom/server/friction/controller.ts:157-200`、`custom/server/friction/service.ts:228`、`custom/server/friction/config.ts:1-3` |
 | `POST /api/ide/cua/session/:id/takeover`、`…/release`，`PUT /api/ide/cua/session/:id` | 接管与交还写控制态文件并追加接管审计；两者在处理函数里要求登录身份（单机部署设 `AISTUDIO_LOCAL_OPERATOR`），否则 401；控制态读不出时返回 409，不改任何文件。`PUT` 改这个会话的电脑操作开关：开启时拉起本会话的 broker 进程并把凭据写进开关文件，关闭时停掉它 | `custom/server/controllers/ide/native-routes.ts:134-139,144-151,506-530,588-615`、`custom/server/cua/control.ts:65-116` |
-| `POST /api/hermes/runtime-verify/miniprogram`、`…/browser`、`…/service` | 真跑：拉起微信开发者工具、无头浏览器或调用方给的命令，在 `outDir` 写 `runtime-proof.json`（同名覆盖）与截图、日志。`service` 会按调用方给的命令起进程，权限与命令由调用方负责 | `custom/server/runtime-verify/runtime-verify.ts:160,242-265,271-295`、`custom/server/runtime-verify/service-smoke.ts:128`、`custom/server/runtime-verify/browser-walkthrough.ts:267` |
+| `POST /api/hermes/runtime-verify/miniprogram`、`…/browser`、`…/service` | 真跑：拉起微信开发者工具、无头浏览器或调用方给的命令，在 `outDir` 写 `runtime-proof.json`（同名覆盖）与截图、日志。`service` 会按调用方给的命令起进程，权限与命令由调用方负责 | `custom/server/runtime-verify/runtime-verify.ts:160,215-240,242-265,271-295`、`custom/server/runtime-verify/service-smoke.ts:128`、`custom/server/runtime-verify/browser-walkthrough.ts:267` |
 | `hermes kanban selfcheck` | 是写路径启动自检，不归入纯只读健康命令；只在培训板按变更流程执行 | `runtime/hermes_cli/kanban.py:812-818` |
 | 组织保存、邀请、改密、停用 | 写 Git、Synapse 和账号状态 | `custom/server/governance/registry-admin.ts:51-61`、`custom/server/matrix/admin-service.ts:108-183` |
 
@@ -688,11 +688,11 @@ curl --fail --silent --show-error \
 
 ### 14.1 开课前只读检查
 
-1. 记录 commit、整体版本、Node 版本和各进程 cwd；没有采集的项写“未采集”。版本与启动日志证据见 `package.json:2-6`、`scripts/serve-server.mjs:121-127`。
+1. 记录 commit、整体版本、Node 版本和各进程 cwd；没有采集的项写“未采集”。版本与启动日志证据见 `package.json:2-6`、`scripts/serve-server.mjs:134-140`。
 2. 按第 4 节核对 8647、8649、8650、3030 的实际绑定，区分回环与全网卡；Koa 缺省绑定证据见 `vendor/hermes-studio/packages/server/src/modules/studio/public/config.ts:47-50`。
-3. 请求 `/health/ready`，再分别看 `/health` 的 `agent_bridge`、gateway `/health/detailed`、Ycode `online`，不用单一 ready 代替端到端健康。判读依据见 `vendor/hermes-studio/packages/server/src/bootstrap/http.ts:232-240`、`vendor/hermes-agent/gateway/platforms/api_server.py:2270-2312`、`custom/server/zcode/engine-controller.ts:144-153`。
+3. 请求 `/health/ready`，再分别看 `/health` 的 `agent_bridge`、gateway `/health/detailed`、Ycode `online`，不用单一 ready 代替端到端健康。判读依据见 `vendor/hermes-studio/packages/server/src/bootstrap/http.ts:235-244`、`vendor/hermes-agent/gateway/platforms/api_server.py:2270-2312`、`custom/server/zcode/engine-controller.ts:144-153`。
 4. 检查 `GOVERNANCE_REPO`、`OBS_SIM_ROOT`、`HERMES_HOME`、`HERMES_WEB_UI_HOME` 是否都属于培训环境；自动回落规则见 `scripts/serve-server.mjs:61-119`。
-5. 检查 `HERMES_TOOL_ENFORCE`、strict、HumanGate 两键、`SIM_HARNESS_LAUNCH` 和 chat bridge 开关的实际值，不把配置文件存在当成进程已加载。依据见 `custom/server/toolpipeline/enforce-gate.ts:285-291,471-478,748-755`、`custom/server/approval-inbox/human-gate.ts:295-315`、`custom/server/simcenter/sim-launch.ts:47-59`、`custom/server/matrix/chat-bridge.ts:447-474`。
+5. 检查 `HERMES_TOOL_ENFORCE`、strict、HumanGate 两键、`SIM_HARNESS_LAUNCH` 和 chat bridge 开关的实际值，不把配置文件存在当成进程已加载。依据见 `custom/server/toolpipeline/enforce-gate.ts:285-291,471-478,748-755`、`custom/server/approval-inbox/human-gate.ts:317-336`、`custom/server/simcenter/sim-launch.ts:47-59`、`custom/server/matrix/chat-bridge.ts:534-556`。
 6. 运行 `runtime:doctor`、runtime dry-run、`release:check`，把 WARN、kept 和覆盖缺口分别记录。runtime dry-run 不带参数时只写检出内影子目录，这时不出现 kept；要看宿主上哪些文件与模板不同，用 3.2 节带 `RUNTIME_DEPLOY_ALLOW_HOST_WRITE=1` 的只读形式。命令语义见 `scripts/runtime/runtime-doctor.mjs:1-11`、`scripts/deploy-agent-runtime.mjs:1-18`、`scripts/verify-release-manifest.mjs:1-8`。
 7. 只记录状态码、布尔值、路径和非敏感计数，不记录 token、密码或完整用户清单；身份与审计纪律见 `custom/server/AGENTS.md:18-19`。
 
@@ -717,7 +717,7 @@ commit / 版本：
 2. 创建一张只读检查型任务卡，不携带生产命令、密钥或真实仓库写权限。
 3. 让 dispatcher 认领该卡，观察 `ready → running → 实际终态`，不要手工改成 running 或 done。
 4. 在培训 Matrix 房间发一条测试消息，核对 chat bridge 的 `observed` 与 worker 真实回执不是同一事实。
-5. 发起一次低风险 Ycode/ACP 任务，记录 `engine_bin_source`、`engine_bin`、工作区和真实回执；provider 写 zcode 不足以证明用了 Ycode 分叉。`runtime/hermes-skills/coding-delegate/scripts/zcode-acp-delegate.py:129-154,243-248`。
+5. 发起一次低风险 Ycode/ACP 任务，记录 `engine_bin_source`、`engine_bin`、工作区和真实回执；provider 写 zcode 不足以证明用了 Ycode 分叉。`runtime/hermes-skills/coding-delegate/scripts/zcode-acp-delegate.py:318-319,331-333,362`。
 6. 预演结束后按培训约定归档测试卡和测试消息，保留必要证据，不批量清空数据库。
 
 任何一步缺依赖，就把该实操标为未验证，不用截图、静态页面或口头说明冒充完成。培训的环境依赖与完成判据见《培训和使用手册》第 18 章各实操小节（`docs/manuals/aistudio-training-and-user-guide.md` 的 §18.1 至 §18.6）。
@@ -771,7 +771,7 @@ commit / 版本：
 
 三类都是启用状态。三行的核实深度不同：并发看门狗和暂停巡检的脚本正文都在仓里，表中数字取自脚本常量；卡死巡检在仓里只有转发脚本。并发看门狗还要知道三点。降到低档立即执行，从 L2 回到 L1 也立即执行，只有回到 L0 才要求近 5 分钟零错误且不少于 5 条真实请求，上一次回升失败后还要等退避时间，退避时长按 10、20、40 分钟递增，40 分钟封顶。降档那一刻，脚本读出配置里的当前值记作基线，回升时写回的是这个基线。文件头、L0 常量与配置模板里的 L0 都是 8 和 5；常量只在配置读不到时兜底，正常运行时脚本在降档那一刻从配置里读出当前值记作基线，回升时写回这个基线。
 
-还有一类看门狗不在定时任务里，在网关进程内，叫循环看门狗：每 30 秒探测一次网关的事件循环，连续 3 次没回应就取证并退出，由监管进程重启。机器 1 分钟负载不低于 CPU 核数的 2 倍时判为高负载：这时延后处置并把连续计数清零，同一段连续失联里最多延后 10 次，有一次正常回应就恢复额度；日志里会出现“deferring watchdog kill N/10”。这样设计是因为重启进同一台过载的机器只会反复重启。两个值在 `config.yaml` 的 `gateway` 段：`loop_watchdog_hostile_load_factor`（倍数，默认 2.0，填 0 关闭）与 `loop_watchdog_hostile_load_deferrals`（默认 10）。`runtime/gateway/shutdown_watchdog.py:41-57`，阈值登记在设计总账 §A。
+还有一类看门狗不在定时任务里，在网关进程内，叫循环看门狗：每 30 秒探测一次网关的事件循环，连续 3 次没回应就取证并退出，由监管进程重启。机器 1 分钟负载不低于 CPU 核数的 2 倍时判为高负载：这时延后处置并把连续计数清零，同一段连续失联里最多延后 10 次，有一次正常回应就恢复额度；日志里会出现“deferring watchdog kill N/10”。这样设计是因为重启进同一台过载的机器只会反复重启。两个值在 `config.yaml` 的 `gateway` 段：`loop_watchdog_hostile_load_factor`（倍数，默认 2.0，填 0 关闭）与 `loop_watchdog_hostile_load_deferrals`（默认 10）。`runtime/gateway/shutdown_watchdog.py:41-57,166-186`、`patches/826-agent-loop-watchdog-hostile-load.patch:25-26`，阈值登记在设计总账 §A。
 
 | 登记名 | 周期 | 用途（核实到的一层） | 本仓载体 |
 |---|---|---|---|
@@ -816,7 +816,7 @@ HERMES_HOME=<profile 目录> hermes cron update ttvv-monthly-report --schedule 3
 
 第二行最容易出事。手改的值当时生效，下一次生成被写回旧值，文件语法仍然合法，启动也不报错。识别办法是看修改时间：多个 profile 的 `config.yaml` 和 `profiles.yaml` 的修改时间落在同一秒，说明生成脚本刚跑过。所以修任何要在全部 profile 生效的字段，改 `profiles.yaml` 这个来源。想先看会改成什么，用 `generate-configs.py --diff`，或者不带参数运行 `skill-fence.py`，两者都只预览、不写文件。
 
-并发配置还有两处要留意。第一，仓内 orchestrator 的 `config.yaml` 模板里也有这两个键，值是 8 和 5；派单器实际读主配置还是 profile 自己的配置，取决于网关以哪个运行根目录启动，本文未核实。第二，上游 v0.23.6 起（本仓现行基线），网关内嵌派单器每拍重读 `max_spawn`、`max_in_progress`、`max_in_progress_per_profile` 三个并发上限：配置文件改了，下一拍生效（60 秒一拍），不用重启；派单器的其余配置仍是启动时读取一次。重读到的值不可信（文件读不出、为空、不是数字）时保持当前值并告警一次。`runtime/gateway/kanban_watchers_dispatcher.py:207-233`、`vendor/hermes-agent/gateway/kanban_watchers.py:322`。要确认运行中的网关已经按新值派单，看网关日志里那行 `applies without a restart`。Studio 一侧由 `npm run inject` 生成的文件见第 3.2 节，这里不重复。
+并发配置还有两处要留意。第一，仓内 orchestrator 的 `config.yaml` 模板里也有这两个键，值是 8 和 5；派单器实际读主配置还是 profile 自己的配置，取决于网关以哪个运行根目录启动，本文未核实。第二，上游 v0.23.6 起（本仓现行基线），网关内嵌派单器每拍重读 `max_spawn`、`max_in_progress`、`max_in_progress_per_profile` 三个并发上限：配置文件改了，下一拍生效（60 秒一拍），不用重启；派单器的其余配置仍是启动时读取一次。重读到的值不可信（文件读不出、为空、不是数字）时保持当前值并告警一次。`runtime/gateway/kanban_watchers_dispatcher.py:207-233`、`vendor/hermes-agent/gateway/kanban_watchers.py:302-308`。要确认运行中的网关已经按新值派单，看网关日志里那行 `applies without a restart`。Studio 一侧由 `npm run inject` 生成的文件见第 3.2 节，这里不重复。
 
 ### 16.3 升级必须走安全脚本
 

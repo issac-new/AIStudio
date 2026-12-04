@@ -15,7 +15,7 @@
 | 类别 | 数量 | 计数说明 | 主要证据 |
 |---|---:|---|---|
 | 默认内容路由 | **84** | 工作总览、项目与执行记录等 19 + 六阶段 6 + SIM 9 + 专题 5 + IDE 1 + 独立 Matrix 2 + 收编设置/Hermes 27 + 未收编上游页 15 | `scripts/regression/route-manifest.ts`；分章数字见第二至九章 |
-| 重定向 | **43** | 注入态真实注册链 43 条，含上游的 `/hermes/version-preview`（见第八节说明）、pet=false 的 petdex 重定向与全匹配兜底 1 条 | `custom/client/ia2/routes.ts:56-68,138-145`；`patches/297-client-router-cockpit-family-removal.patch:83-85` |
+| 重定向 | **43** | 注入态真实注册链 43 条，含上游的 `/hermes/version-preview`（见第八节说明）、pet=false 的 petdex 重定向与全匹配兜底 1 条 | `custom/client/ia2/routes.ts:56-70,140-147`；`patches/297-client-router-cockpit-family-removal.patch:84-86` |
 | 默认禁用的公开外链 | **2** | 路由记录存在，默认守卫送回 `/app`，不计入 84 个可用内容页 | `patches/523-client-s3-entries-gates.patch:15-18` |
 | 桌面桥条件页 | **2** | 浏览器与下载历史，仅 `hasDesktopBrowserBridge()` 为真时注册，不计入 84 | `vendor/hermes-studio/packages/client/src/router/index.ts:295-306` |
 | 六阶段页签 | **37** | ①6、②4、③4、④5、⑤6、⑥12 | `custom/client/ia2/stage-tabs.ts:30-89` |
@@ -47,13 +47,13 @@
 | 1 | `/app` 工作总览：五步搭建、五阶段交付、空态引导 | 只读配置信号与看板任务，不读推演 run-state；团队/环境部分步骤可显示“未纳入跟踪”。`custom/client/ia2/routes.ts:216-223`；`custom/client/ia2/views/journey/JourneyView.vue:1-75` |
 | 2 | `/app/not-found` 诚实 404 | 公共只读页，保留原地址并提供总览/工作台/看板/检索出口。`custom/client/ia2/routes.ts:234-245`；`custom/client/ia2/views/NotFoundView.vue:14-45` |
 | 3 | `/app/collab` 三栏工作台 | 会话/房间/循环导航、对象画布、任务与决策；聊天和建房为真写，依赖 Hermes 会话、Matrix 与工作流服务。新建循环向导的第二步要求至少配一种自检：每行一条的自检命令，或一位独立评审（模型、评分标准、最低分）；两者都没有时不能创建，提示“至少配置一种自检或独立评审，空验证不能通过。”，服务端同样返回 400。`custom/client/ia2/routes.ts:267-274`；`custom/client/ia2/views/WorkbenchView.vue:1-17,274-294`；`custom/client/loop/components/LoopCreateWizard.vue:63-72,160-186`；`patches/473-client-locales-rebaseline.patch:6102,6107`；`custom/server/loop/controllers/loop.ts:123-128` |
-| 4 | `/app/dash` 工作台概览 | 我的待办、评审闸口、交付进度与异常服务，30 秒轮询；服务失败按未知/异常呈现，不伪造全健康。`custom/client/ia2/routes.ts:275-282`；`custom/client/ia2/views/WorkbenchView.vue:119-178` |
-| 5 | `/app/s/chat` 新 Hermes 会话画布 | 真写会话与模型调用，嵌入态隐藏重复会话侧栏。`custom/client/ia2/routes.ts:283-291`；`vendor/hermes-studio/packages/client/src/views/hermes/ChatView.vue:38-46,100-124` |
+| 4 | `/app/dash` 工作台概览 | 我的待办、评审闸口、交付进度与异常服务，30 秒轮询；健康节只列拓扑端点明确报了探测失败的服务（一条异常信号），全部健康时不显示健康节；拓扑端点整体失败时健康节为空，不显示成异常，也不写“全健康”。`custom/client/ia2/routes.ts:275-282`；`custom/client/ia2/views/WorkbenchView.vue:119-178` |
+| 5 | `/app/s/chat` 新 Hermes 会话画布 | 真写会话与模型调用，嵌入态隐藏重复会话侧栏。`custom/client/ia2/routes.ts:283-291`；`vendor/hermes-studio/packages/client/src/views/hermes/ChatView.vue:38-46,100-124`；`patches/506-client-chatview-standalone-embed.patch:5-22` |
 | 6 | `/app/s/chat/:sessionId` 指定 Hermes 会话 | 按 `sessionId` 加载会话，支持 `profile` 与消息定位；外部模型/会话库依赖。`custom/client/ia2/routes.ts:292-297`；`vendor/hermes-studio/packages/client/src/views/hermes/ChatView.vue:23-36,70-89` |
 | 7 | `/app/s/room/:roomId` Matrix 房间画布 | 房间消息读写、任务流解析，依赖 Matrix 凭据与 homeserver。`custom/client/ia2/routes.ts:298-303`；`custom/client/ia2/views/WorkbenchView.vue:276-294,336-356` |
 | 8 | `/app/s/group/:roomId` Hermes 群聊房间 | 群消息与多智能体协作真写；无 `roomId` 时上游群聊列表会规范到真实房间。`custom/client/ia2/routes.ts:304-313`；`vendor/hermes-studio/packages/client/src/views/hermes/GroupChatView.vue:39-58,60-83` |
 | 9 | `/app/l/:loopId` Legacy Loop 薄详情 | **只读** cron/自治/预算/停止条件与最新运行；写操作去运行详情或看板，禁止拿 Loop ID 查 Workflow Run API。`custom/client/ia2/routes.ts:314-323`；`custom/client/ia2/views/LegacyLoopView.vue:1-7,37-55` |
-| 10 | `/app/board` 全量看板 | 四个本地页签：看板、任务协同、协作与知识、交付效能。日常卡建改/批量操作是真写；推演卡只读并回推演区。“协作与知识”里的五流断点诊断读看板库的五条信号（台账建档、在途过载、未指派任务、打回滞留、打回跟进）自 2026-11-28 起在库打不开或一个库都没找到时整体给“未知”并写明原因——没有库不等于没有任务，不再显示成“均有台账档”“无过载”。任务抽屉对根任务卡另有一块“业务结果”面板（设 `OUTCOME_WORKBENCH=1` 才出现）：结果合同的创建、状态迁移、度量与结算、对照投影；2026-12-02 起多了三样。**场景准入小节**：合同关联了 BPA 三级场景时，只读显示该节点的签署状态，并提供跳到 `/app/bpa?tab=admission&node=<节点编号>` 的按钮；创建合同时可“关联 BPA 场景（L3，可选）”，选场景后可“加入 KPI 草稿”，草稿经人确认才成为可编辑度量。**跨团队服务链接**：请求方把一个任务交给另一个执行域的执行单元，服务类型六选一（开发交付、架构评审、故障分析、平台变更、安全评审、其他），验收陈述至少一条，可填响应期限；状态四态（待专业复核、专业已复核、业务已接受、已取消），任务有新交付后旧签名标“签署已过期”，过了期限标“已逾期”，接受后任务重开显示“业务接受已失效，需重新接受”；专业复核要责任卡上的主责任人与复核人各签一次且不能是同一人，业务接受只由结果负责人签，取消要填至少 10 字理由；链接与候选只对结果的负责人或验证责任人可见，看板库读不到时如实提示、不渲染成“无链接”。`custom/client/ia2/routes.ts:324-329`；`custom/client/ia2/views/TasksView.vue:56-77,184-207`；`custom/client/kanban/views/SwarmKanbanView.vue:32-47,184-198`；`custom/server/governance/governance-analytics.ts:122-135`；`custom/client/kanban/components/KanbanTaskDrawer.vue:703-713`；`custom/client/kanban/components/OutcomeSection.vue:693-700,710-734,1021-1050`；`custom/client/kanban/components/OutcomeServiceLinksSection.vue:34-46,343-357,471-503`；`custom/server/outcome/outcome-controller.ts:821,1834-1880,2038-2130,2163-2215,2246-2280` |
+| 10 | `/app/board` 全量看板 | 四个本地页签：看板、任务协同、协作与知识、交付效能。日常卡建改/批量操作是真写；推演卡只读并回推演区。“协作与知识”里的五流断点诊断读看板库的五条信号（台账建档、在途过载、未指派任务、打回滞留、打回跟进）自 2026-11-28 起在库打不开或一个库都没找到时整体给“未知”并写明原因——没有库不等于没有任务，不再显示成“均有台账档”“无过载”。任务抽屉对根任务卡另有一块“业务结果”面板（设 `OUTCOME_WORKBENCH=1` 才出现）：结果合同的创建、状态迁移、度量与结算、对照投影；2026-12-02 起多了三样。**场景准入小节**：合同关联了 BPA 三级场景时，只读显示该节点的签署状态，并提供跳到 `/app/bpa?tab=admission&node=<节点编号>` 的按钮；创建合同时可“关联 BPA 场景（L3，可选）”，选场景后可“加入 KPI 草稿”，草稿经人确认才成为可编辑度量。**跨团队服务链接**：请求方把一个任务交给另一个执行域的执行单元，服务类型六选一（开发交付、架构评审、故障分析、平台变更、安全评审、其他），验收陈述至少一条，可填响应期限；状态四态（待专业复核、专业已复核、业务已接受、已取消），任务有新交付后旧签名标“签署已过期”，过了期限标“已逾期”，接受后任务重开显示“业务接受已失效，需重新接受”；专业复核要责任卡上的主责任人与复核人各签一次且不能是同一人，业务接受只由结果负责人签，取消要填至少 10 字理由；候选（创建表单里的任务、执行域、执行单元）只有结果的负责人或验证责任人能读，其他人得到 403；链接列表任何登录用户都能读，负责人与验证责任人看到全量，其他人看到脱敏档（不显示验收陈述与取消理由，状态、签名、取消时间与取消人保留）。看板库读不到时列表接口整体返回 503，面板如实提示、不渲染成“无链接”。`custom/client/ia2/routes.ts:324-329`；`custom/client/ia2/views/TasksView.vue:56-77,184-207`；`custom/client/kanban/views/SwarmKanbanView.vue:32-47,184-198`；`custom/server/governance/governance-analytics.ts:122-135`；`custom/client/kanban/components/KanbanTaskDrawer.vue:703-713`；`custom/client/kanban/components/OutcomeSection.vue:693-700,710-734,1021-1050`；`custom/client/kanban/components/OutcomeServiceLinksSection.vue:34-46,318-326,343-357,463-503`；`custom/server/outcome/outcome-controller.ts:821,1812-1827,1834-1880,1996-2028,2038-2130,2163-2215,2246-2290` |
 | 11 | `/app/inbox` 审批收件箱 | 人工介入、命令/评审待审与历史，批准/打回是真写并留痕；10 秒轮询。`custom/client/ia2/routes.ts:330-335`；`custom/client/ia2/views/InboxView.vue:27-44` |
 | 12 | `/app/history` Hermes 会话历史 | 历史检索、阅读、导入、置顶、删除与取消归档；除检索与阅读外都是真写，依赖会话库和 profile 权限。本页没有“归档”动作，只有“取消归档”。`custom/client/ia2/routes.ts:505-509`；`vendor/hermes-studio/packages/client/src/views/hermes/HistoryView.vue:27-28,84-111,135-148,788-796` |
 | 13 | `/app/history/session/:sessionId` 指定历史会话 | 同上，深链加载指定会话和分页消息。`custom/client/ia2/routes.ts:510-514`；`vendor/hermes-studio/packages/client/src/views/hermes/HistoryView.vue:36-60,84-111,241-312,314-340` |
@@ -89,7 +89,7 @@
 |---|---|---|
 | `steps` 五步进度 | 组织→账号→团队→环境资产→智能体的状态和下一步 | 只读真实配置信号；团队/环境没有完整日常信号时不计伪进度。`custom/client/ia2/stage-tabs.ts:32`；`custom/client/ia2/views/stage/StageSetupSteps.vue:1-41` |
 | `org` 组织 | 维护账号、角色、汇报线、团队、Matrix 绑定；离职移交/停用/审计 | **真写治理仓和 Synapse**；`super_admin` 才能调用管理维护端点，另需 Synapse 管理 token。admin 行变更要双人会签或紧急通道。`custom/client/ia2/components/gov/OrgEditor.vue:1-3,43-101`；`custom/server/governance/governance-controller.ts:578-618` |
-| `accounts` 账号 | 直建/邀请人类与 AI 助理账号，维护 roster | 真写，双闸为登录 `super_admin` + Synapse 管理 token；邀请口令只回一次、不落盘。`custom/client/ia2/views/AccountAdminView.vue:1-28,78-99`；`custom/server/governance/governance-controller.ts:661-689` |
+| `accounts` 账号 | 直建/邀请人类与 AI 助理账号，维护 roster | 真写，双闸为登录 `super_admin` + Synapse 管理 token；邀请口令只回一次、不落盘。`custom/client/ia2/views/AccountAdminView.vue:1-28,78-99`；`custom/server/governance/governance-controller.ts:688-721` |
 | `teams` 团队 | 注册房、团队自声明、领导邀请、值守分派、派发列表 | 真写 Matrix 状态事件；普通成员写自声明，领导由 leaders 状态判定后显示管理面，依赖 Matrix 在线。`custom/client/matrix-teams/views/TeamsManagePanel.vue:38-92,158-204`；`custom/client/matrix-teams/stores/team-registry.ts:50-67,153-174,234-266` |
 | `assets` 环境与资产 | 三段自上而下：密钥轮换台账；“能力与规则”页（页面标题；在“应用资产与规则”一段里内嵌十块：能力台账、状态-事件本体、决策规则闸、运行态、工具策略、Agent 身份与委托链、**执行单元责任台账**、人署名记录、自治阶梯、主动性两轴）；模型服务商 | 真写配置和治理仓；密钥只存环境变量名。模型目录保存可写穿 IDE 引擎，装载失败禁止空目录覆盖。**执行单元责任台账**（2026-11-27 批扩）每个 AI 执行单元一行：阶段、单元类型（助手型/顶岗型）、风险档（一级可独立执行、二级复核后生效、三级只提供线索和建议；顶岗型不得低于二级）、协作等级（1 人操作至 5 AI 管理循环）、结果责任人、复核人、缺口；责任卡编辑时显示“扩权就绪度”五项（净贡献核算、纠错通道、裁量保障、可靠性检验、用例维护，只记录不评分，净贡献今天恒为“未知”）；变更扩大了范围且五项未全就绪时，迁移表单出现豁免理由框，由当前登录人署名；顶岗型复核人必填且不得与主责任人同一人；未登录（单机）须设 `AISTUDIO_LOCAL_OPERATOR`。判定全在服务端，界面如实显示缺口。**实时会话台账**（2026-12-02 批二）在“运行态”块里：hermes 与 zcode 会话、父子关系、看板阻塞、进程资源、观测信号六路只读聚合，10 秒轮询、页面隐藏时暂停；hermes 行可跳到 IDE 会话，zcode 行不做链接；某路源缺席如实标 `available:false`，不填 0。`custom/client/ia2/views/stage/StageAssetsPanel.vue:13-21`；`custom/client/ia2/stage-tabs.ts:36`；`custom/client/ia2/i18n-gov-tabs.ts:14`；`custom/client/ia2/views/gov/GovRegistryRulesView.vue:32-41`；`custom/client/governance/components/WorkUnitLedgerSection.vue:14-26,391,420-455,490`；`custom/client/ia2/components/gov/GovModelProvidersSection.vue:1-5,73-119`；`custom/client/governance/components/RuntimeSection.vue:289`；`custom/client/governance/components/LiveSessionsSection.vue:1-12,23`；`custom/server/livesessions/collect.ts` |
 | `agents` 智能体 | 档案列表、网关/运行时重启、模型绑定 | 真写 profile 配置与进程操作，重启后生效；普通账号只看到自己的授权 profile。`custom/client/ia2/views/agents/AgentsView.vue:1-5,36-65`；`custom/server/services/hermes/profile-access.ts:16-27` |
@@ -119,7 +119,7 @@
 | `today` 今日工作 | 我的/阻塞/评审任务与待我裁决 | 只读聚合，任务行开原卡，审批行进收件箱。`custom/client/ia2/views/stage/StageDevToday.vue:1-23,36-66` |
 | `board` 看板 | 本阶段开发卡的流转与批量操作 | 日常卡真写、阶段过滤；推演卡跨区只读。`custom/client/ia2/stage-tabs.ts:53`；`custom/client/kanban/views/SwarmKanbanView.vue:184-211` |
 | `approvals` 审批待办 | 介入/清偿 + 命令/评审审批及历史 | 真写审批决策，汇总缺失显示“未知”而非 0。`custom/client/ia2/views/stage/StageDevApprovals.vue:1-26,43-62` |
-| `risk` 风险与交接 | 磁盘容量水位与交接风险 | 只读集群巡检异常，端点缺席明确显示未接入。`custom/client/ia2/views/stage/StageRiskPanel.vue:1-14`；`custom/client/ia2/views/gov/CapacityLampBanner.vue:16-50` |
+| `risk` 风险与交接 | 磁盘容量水位灯；页签名里的“交接”目前没有内容（面板只渲染容量灯，注释提到的交接类型说明没有实现） | 只读集群巡检的磁盘越阈异常；无异常不显示，巡检端点缺席时提示“容量水位暂没有数据”。`custom/client/ia2/views/stage/StageRiskPanel.vue:1-14`；`custom/client/ia2/views/gov/CapacityLampBanner.vue:16-50` |
 | `quality` 质量与测试 | G3/G4 修复单与复审 | 真写 G3/G4 状态迁移，按双门过滤。`custom/client/ia2/stage-tabs.ts:56`；`custom/client/ia2/views/gov/GateRepairsPanel.vue:17-37` |
 
 ### ⑤验收：6 签
@@ -211,7 +211,7 @@ SIM 有导演图运行与 26 步 harness 两套运行体系，不能混用详情
 
 | 页签 | 能做什么 | 实现与边界 |
 |---|---|---|
-| `overview` 概览 | 类型、属性、公理、实例与健康汇总 | 只读服务端 spec/stats/health。`custom/client/ontology/views/OntologyView.vue:46-60,445-450` |
+| `overview` 概览 | 类型、属性、公理、实例与健康汇总 | 只读服务端 spec/stats/health。`custom/client/ontology/views/OntologyView.vue:46-60,445-461` |
 | `schema` 模式 | 类型层级、数据/对象属性检索 | 只读，没有在此签编辑 schema 的表单。`custom/client/ontology/views/OntologyView.vue:134-158,537-598` |
 | `graph` 图谱 | 类层级和对象关系可视化 | 只读 Vue Flow 投影。`custom/client/ontology/views/OntologyView.vue:160-197,599-609` |
 | `instances` 实例 | 查询、创建、替换、删除、预检 | 真写实例；先校验，错误阻止保存，大列表客户端分页。`custom/client/ontology/views/OntologyView.vue:199-303,610-687` |
@@ -256,9 +256,9 @@ IDE 主壳负责任务/会话/工作区，`/ide` 与 `/ide/*` 只是兼容重定
 | # | 页签 | 功能与边界 | 实现 |
 |---:|---|---|---|
 | 1 | `files` 文件 | 当前工作区文件树与预览；普通账号越权时回退任务域只读树，未物化时明确不是任务仓库。 | `custom/client/ide/views/IdeFilesPane.vue:54-82,112-118,146-176` |
-| 2 | `review` 审查/Git | diff、暂存、提交、切分支、push、Git 图，**全部是真写操作**，作用于当前仓库。 | `custom/client/ide/views/IdeGitPane.vue:48-85,129-182,189-200` |
+| 2 | `review` 审查/Git | 状态与改动列表、diff、暂存、提交、切分支、push、Git 图、冲突处置建议 | **暂存、提交、切分支、push 是真写操作**，作用于当前仓库；状态、diff、Git 图与冲突处置建议只读（界面不会触发 `merge --abort` 这类动作）。`custom/client/ide/views/IdeGitPane.vue:48-85,129-182,189-200,205-240` |
 | 3 | `terminal` 终端 | 多 PTY、分屏、工作区快捷命令；真实 shell 写入，快捷定义仅存 localStorage，团队共享未接线。 | `custom/client/ide/views/IdeTerminalDock.vue:1-52`；`custom/client/ide/views/IdeSidePane.vue:171-201,285-329` |
-| 4 | `wiki` 引用 | 阅读 `docs/wiki`、引用页面/整册、复制生成提示词、陈旧度检查 | 文件读取为主；生成由当前 agent 会话执行，不是内置云 Wiki 引擎。 | `custom/client/ide/views/IdeWikiPane.vue:1-13,107-139` |
+| 4 | `wiki` 引用 | 阅读 `docs/wiki`、引用页面/整册、复制生成提示词、陈旧度检查 | 文件读取为主；生成由当前 agent 会话执行，不是内置云 Wiki 引擎。 | `custom/client/ide/views/IdeWikiPane.vue:1-13,225-227,256-278` |
 | 5 | `memory` 记忆 | AGENTS/CLAUDE/MEMORY/memory 文件搜索阅读、全局/项目分档 | 只读文件；“清空”只隐藏列表不删除，偏好写 localStorage。 | `custom/client/ide/views/IdeMemoryPane.vue:26-47,69-121` |
 | 6 | `ctxarchive` 上下文档案 | 压缩前原文、跨窗搜索、跨窗工作笔记 | 档案只读；笔记增删改是真写 API，零摘要模型调用。 | `custom/client/ide/components/IdeContextArchivePane.vue:1-20,168-237` |
 | 7 | `tools` 工具 | 当前会话 tool 消息时间线、语义卡、diff 展开 | 只读最近 80 条工具消息。 | `custom/client/ide/views/IdeToolsPane.vue:1-6,88-121` |
@@ -293,7 +293,7 @@ CUA 浮窗另有「效果摘要」折叠段：按需拉取工作区改动（分�
 | 1 | `/matrix` 全屏 Matrix 客户端 | 房间目录、列表、加入/创建房间和消息读写，依赖 homeserver；未登录时可显示访客/空态，不能当成已连通。`custom/client/matrix-chat/index.ts:23-30`；`custom/client/matrix-chat/views/MatrixChatView.vue:1-8` |
 | 2 | `/matrix/room/:roomId` 指定 Matrix 房间 | 与全屏客户端共享 matrix-client/matrix-room store，不是第二运行时。`custom/client/matrix-chat/index.ts:31-36`；`custom/client/ide/views/IdeMatrixPane.vue:1-19` |
 
-`VITE_CUSTOM_MATRIX_CHAT=false` 时这两个动态路由不注册；工作台内的 Matrix 组件是否仍显示，要按具体入口另行判断，不能把这个开关当成服务端禁用。注册链：`registries/client/bootstrap.ts:19-21,85-89`。
+`VITE_CUSTOM_MATRIX_CHAT=false` 时这两个动态路由不注册；工作台内的 Matrix 组件是否仍显示，要按具体入口另行判断，不能把这个开关当成服务端禁用。注册链：`registries/client/bootstrap.ts:19-21,94-98`。
 
 ---
 
@@ -312,7 +312,7 @@ CUA 浮窗另有「效果摘要」折叠段：按需拉取工作区改动（分�
 | 6 | `/hermes/global-agent` 全局智能体 | 新全局会话真写。`custom/client/ia2/routes.ts:105`；`vendor/hermes-studio/packages/client/src/views/hermes/GlobalAgentView.vue:43-59` |
 | 7 | `/hermes/global-agent/session/:sessionId` 指定全局会话 | 指定全局会话加载/切换。`custom/client/ia2/routes.ts:106`；`vendor/hermes-studio/packages/client/src/views/hermes/GlobalAgentView.vue:28-41,65-81` |
 | 8 | `/hermes/models` 模型与连接配置 | ChatView 的 models 模式，模型供应商与语音等配置真写；图像辅助默认关，语音 STT/TTS 默认关。`custom/client/ia2/routes.ts:107`；`vendor/hermes-studio/packages/client/src/views/hermes/ChatView.vue:39-46`；`patches/524-client-s3-stage-gates.patch:39-52` |
-| 9 | `/hermes/connections` 设备与连接管理 | ChatView 的 connections 模式，真实连接配置；社媒 App 与 ESP32 MCU 两个扩展签默认关。`custom/client/ia2/routes.ts:108`；`patches/070-cockpit-packages_client_src_App.vue.patch:57-78` |
+| 9 | `/hermes/connections` 设备与连接管理 | ChatView 的 connections 模式，真实连接配置；社媒 App 与 ESP32 MCU 两个扩展签默认关。`custom/client/ia2/routes.ts:108`；`patches/070-cockpit-packages_client_src_App.vue.patch:57-82` |
 | 10 | `/hermes/group-chat` 群聊列表/首房 | 多智能体群聊真写；无房参时规范到首个真实房间。`custom/client/ia2/routes.ts:115-116`；`vendor/hermes-studio/packages/client/src/views/hermes/GroupChatView.vue:39-48` |
 | 11 | `/hermes/group-chat/room/:roomId` 指定群聊房 | 加入并加载指定房间，房间不存在回列表。`custom/client/ia2/routes.ts:117`；`vendor/hermes-studio/packages/client/src/views/hermes/GroupChatView.vue:50-58` |
 | 12 | `/hermes/workflow` 工作流编排 | 节点画布、导入导出、运行、审批、计划、重跑，真实写工作流与执行服务。`custom/client/ia2/routes.ts:118-119`；`vendor/hermes-studio/packages/client/src/views/hermes/WorkflowView.vue:89-115,3818-3847` |
@@ -326,7 +326,7 @@ CUA 浮窗另有「效果摘要」折叠段：按需拉取工作区改动（分�
 | 20 | `/hermes/jobs` 定时任务 | 任务增改、选择、运行历史 | 真写调度配置，保存调用在 `vendor/hermes-studio/packages/client/src/components/hermes/jobs/JobFormModal.vue:296,309`；本页代码里没有调度器是否在线的判断，任务能否按时执行要在运行态核对。`custom/client/ia2/routes.ts:128`；`vendor/hermes-studio/packages/client/src/views/hermes/JobsView.vue:8-18,39-74,136-165` |
 | 21 | `/hermes/logs` 日志 | 文件、级别、行数、搜索 | **只读**服务端日志，不支持在此清日志。`custom/client/ia2/routes.ts:134-135`；`vendor/hermes-studio/packages/client/src/views/hermes/LogsView.vue:7-21,76-116` |
 | 22 | `/hermes/usage` 用量 | 内部/外部来源、时间/账户/profile、趋势和成本 | 只读统计；价目和账户范围依数据而定。`custom/client/ia2/routes.ts:136`；`vendor/hermes-studio/packages/client/src/views/hermes/UsageView.vue:21-75,91-129` |
-| 23 | `/hermes/performance` 性能 | 系统/进程/worker CPU 内存与会话，5 秒刷新 | 只读，路由要求 `super_admin`。`custom/client/ia2/routes.ts:137`；`vendor/hermes-studio/packages/client/src/views/hermes/PerformanceView.vue:56-85,103-207` |
+| 23 | `/hermes/performance` 性能 | 系统/进程/worker CPU 内存与会话，15 秒自动刷新（可关；补丁 129 把上游的 5 秒改成 15 秒） | 只读，路由要求 `super_admin`。`custom/client/ia2/routes.ts:137`；`vendor/hermes-studio/packages/client/src/views/hermes/PerformanceView.vue:56-85,103-207`；`patches/129-server-client-fix-wmi-polling.patch:5-15` |
 | 24 | `/hermes/profiles` 档案管理 | 新建、重命名、导入、profile 维护 | 真写，`super_admin` 路由与端点双重限制。`custom/client/ia2/routes.ts:138`；`vendor/hermes-studio/packages/client/src/views/hermes/ProfilesView.vue:20-34,37-87` |
 | 25 | `/hermes/theme` 主题外观 | 明暗、风格、字号、颜色、背景与预设 | 真写主题定制与背景文件；默认首次启动暗色中文只是初始偏好，用户显式选择会保留。`custom/client/ia2/routes.ts:139`；`vendor/hermes-studio/packages/client/src/views/hermes/ThemeView.vue:31-47,68-140`；`registries/client/entry.mts:22-50` |
 | 26 | `/hermes/skills-usage` 技能用量 | 按周期统计技能动作和趋势 | 只读。`custom/client/ia2/routes.ts:148`；`vendor/hermes-studio/packages/client/src/views/hermes/SkillsUsageView.vue:8-18,130-158,202-252` |
@@ -394,7 +394,7 @@ CUA 浮窗另有「效果摘要」折叠段：按需拉取工作区改动（分�
 | 1 | `/app/ops/runs/:runId` | `/app/runs/:runId`。`custom/client/ia2/routes.ts:58` |
 | 2 | `/app/ops` | `/app/runs`，随后再由 #28 去 SIM。`custom/client/ia2/routes.ts:59` |
 | 3 | `/app/tasks` | `/app/board`。`custom/client/ia2/routes.ts:60` |
-| 4 | `/app/comms/room/:roomId` | `/app/s/room/:roomId`，函数拼接保留特殊房号。`custom/client/ia2/routes.ts:61,192-203` |
+| 4 | `/app/comms/room/:roomId` | `/app/s/room/:roomId`，函数拼接保留特殊房号。`custom/client/ia2/routes.ts:61,201-211` |
 | 5 | `/app/comms` | `/app`。`custom/client/ia2/routes.ts:62` |
 | 6 | `/app/collab/chat` | `/app/s/chat`。`custom/client/ia2/routes.ts:63` |
 | 7 | `/app/collab/history/session/:sessionId` | `/app/history/session/:sessionId`。`custom/client/ia2/routes.ts:66` |
@@ -453,20 +453,20 @@ CUA 浮窗另有「效果摘要」折叠段：按需拉取工作区改动（分�
 | `matrixAdmin` / `VITE_CUSTOM_MATRIX_ADMIN` | 关 | **reserved，未接线**，全仓无运行时消费者。`config/features.ts:18-19` |
 | `kanbanEnhancements` / `VITE_CUSTOM_KANBAN_ENHANCEMENTS` | 开 | 只决定是否调用注册函数；该函数目前仅 `console.log`，没有产品增强面。`registries/client/bootstrap.ts:22-24`；`custom/client/kanban/index.ts:1-5` |
 | `branding` / `VITE_CUSTOM_BRANDING` | 开 | 只调用品牌注册函数，当前同样仅日志，不是动态换肤总开关。`registries/client/bootstrap.ts:25-27`；`custom/client/branding/index.ts:1-5` |
-| `extendedI18n` / `VITE_CUSTOM_EXTENDED_I18N` | 开 | **无运行时消费**；词条已由补丁写入上游 locale。`config/features.ts:25-27`；`registries/client/bootstrap.ts:77-78` |
+| `extendedI18n` / `VITE_CUSTOM_EXTENDED_I18N` | 开 | **无运行时消费**；词条已由补丁写入上游 locale。`config/features.ts:25-27`；`registries/client/bootstrap.ts:86-87` |
 | `cockpit` / `VITE_CUSTOM_COCKPIT` | 开 | 注册协作能力模块和共享样式，旧 `/hermes/cockpit` 路由已退役；关闭不等于删除工作台。`registries/client/bootstrap.ts:28-32`；`custom/client/cockpit/index.ts:15-26` |
 | `ide` / `VITE_CUSTOM_IDE` | 开 | 关闭时不注册 IDE 主壳，三个 IDE 路径兜底回 `/app`，IDE 跳转按钮隐藏。`registries/client/bootstrap.ts:38-46`；`custom/client/ia2/components/IaWorkspaceSwitch.vue:53-57` |
 | `voice` / `VITE_CUSTOM_VOICE` | 关 | 控制语音舞台、输入菜单、麦克风和 STT/TTS 设置签；组件/API 保留。`patches/523-client-s3-entries-gates.patch:38-61`；`patches/524-client-s3-stage-gates.patch:18,48-52` |
 | `pet` / `VITE_CUSTOM_PETS` | 关 | 控制普通页 WebPet 浮层与 petdex 目录入口；关闭时 `/hermes/petdex` 重定向到 `/app/gov/settings`，`/desktop-pet` 直达仍渲染。`patches/520-client-webpet-off.patch:8-18`；`custom/client/ia2/routes.ts:140-147`；`custom/client/ia2/views/gov/gov-settings-registry.ts:149` |
 | `connectionsExtras` / `VITE_CUSTOM_CONNECTIONS_EXTRAS` | 关 | 控制 connections 的社媒 App 和 MCU 两个 tab，基础连接管理仍在。`patches/070-cockpit-packages_client_src_App.vue.patch:57-78` |
-| `ekko` / `VITE_CUSTOM_EKKO` | 开 | 控制 agent 卡片、ekko 设置侧栏和 `/ekko/*` 路由守卫；四页另有 super_admin。`patches/515-client-type-gate-fresh-build.patch:13-30,48-56`；`patches/523-client-s3-entries-gates.patch:17` |
+| `ekko` / `VITE_CUSTOM_EKKO` | 开 | 控制 agent 卡片、ekko 设置侧栏和 `/ekko/*` 路由守卫；四页另有 super_admin。`patches/515-client-type-gate-fresh-build.patch:20-30`；`custom/client/ia2/views/gov/gov-settings-registry.ts:68-69,151`；`patches/523-client-s3-entries-gates.patch:15-17` |
 | `agentManager` / `VITE_CUSTOM_AGENT_MANAGER` | 关 | 控制收编路由替换与设置入口；上游 `/studio/agents` 仍可由 super_admin 直达，属 UI 裁剪。`custom/client/ia2/routes.ts:109-114`；`custom/client/ia2/views/gov/gov-settings-registry.ts:150` |
 | `externalLinks` / `VITE_CUSTOM_EXTERNAL_LINKS` | 关 | 两个公开外链默认被守卫拦回 `/app`；配置注释中的“bootstrap 摘除”以当前代码看，实际生效点是路由守卫。`patches/523-client-s3-entries-gates.patch:15-18` |
 | `imageAssist` / `VITE_CUSTOM_IMAGE_ASSIST` | 关 | 控制 ModelsView 图像生成辅助模型 tab。`patches/524-client-s3-stage-gates.patch:39` |
 | `eval` / `VITE_CUSTOM_EVAL` | 开 | 关闭后隐藏导航并显示未启用说明；路由和端点不卸载。`custom/client/ia2/views/IaFeatureShell.vue:23-33`；`registries/client/bootstrap.ts:52-57` |
 | `skillgov` / `VITE_CUSTOM_SKILLGOV` | 开 | 同上，不能用来禁止技能扫描 API。`custom/client/skillgov/index.ts:7-15`；`registries/client/bootstrap.ts:59-63` |
-| `ontology` / `VITE_CUSTOM_ONTOLOGY` | 开 | 同上，不能用来禁止本体 API。`custom/client/ontology/index.ts:8-16`；`registries/client/bootstrap.ts:65-68` |
-| `bpa` / `VITE_CUSTOM_BPA` | 开 | 同上，不能用来禁止流程架构 API。`custom/client/bpa/index.ts:7-15`；`registries/client/bootstrap.ts:70-73` |
+| `ontology` / `VITE_CUSTOM_ONTOLOGY` | 开 | 同上，不能用来禁止本体 API。`custom/client/ontology/index.ts:8-16`；`registries/client/bootstrap.ts:69-72` |
+| `bpa` / `VITE_CUSTOM_BPA` | 开 | 同上，不能用来禁止流程架构 API。`custom/client/bpa/index.ts:7-15`；`registries/client/bootstrap.ts:74-77` |
 | `expdual` / `VITE_CUSTOM_EXPDUAL` | 开 | 只控制 `/app/expdual` 双轨经验台账的导航入口；关闭后端点与服务端能力仍在，不是数据开关。`config/features.ts:67-70,99` |
 
 设置目录条目是否可见另由同一个判定函数约束（特性开关、`superAdmin`、是否隐藏入口），目录与侧栏共用；原版本预览入口开关 `VITE_HERMES_PREVIEW` 已无对应条目。`custom/client/ia2/views/gov/gov-settings-registry.ts`（`entryVisible`）。
@@ -491,7 +491,7 @@ CUA 浮窗另有「效果摘要」折叠段：按需拉取工作区改动（分�
 `OrgEditor` 的“角色、汇报线、团队、Matrix 账号”是治理仓 `org.md` 数据，可描述研发、需求、审计、治理裁决等职责。它用于 RACI、任务过滤、会签资格和组织协作，不会自动把登录 JWT 升为 super_admin。
 
 - **团队领导**：由注册房 leaders 状态决定，普通成员写自声明，领导看到邀请、领导维护、值守与派发管理。`custom/client/matrix-teams/stores/team-registry.ts:50-67,153-174`；`custom/client/matrix-teams/views/TeamsManagePanel.vue:158-204`。
-- **治理者/审计会签**：`org.md` 中账号为 admin 或角色含“治理裁决”属于 admin 行；其变更需另一位编制在册的 admin/审计批准，发起人不能自签，也可由 super_admin 走带理由的 break-glass。`custom/server/governance/registry-admin.ts:328-375,437-487`。
+- **治理者/审计会签**：`org.md` 中账号为 admin 或角色含“治理裁决”属于 admin 行；其变更需另一位编制在册的 admin/审计批准，发起人不能自签，也可由 super_admin 走带理由的 break-glass。`custom/server/governance/registry-admin.ts:451-475,515-588`。
 - **发布审批角色**：提交对所有登录用户开放，批准/打回/发布仅 `super_admin` 或 `release`。`custom/server/governance/lifecycle/release-state.ts:181-192`。
 - **关键决策身份**：只信上游认证用户；显式无鉴权单机部署才使用 `AISTUDIO_LOCAL_OPERATOR`，不能用请求体自称审批人。`custom/server/approval-inbox/human-gate.ts:29-55`。
 

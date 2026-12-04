@@ -2,7 +2,7 @@
 
 本手册面向第一次接触 swarm-yuan 的研发、测试、技术负责人和技能维护者。全书以**研发人员能力的 SOP 化**为总主线：把行业标准与项目经验转化为可查询的组织资产、可执行的研发流程和可复核的交付证据。学员最终应能生成可信的项目技能，用它约束日常研发，判读门禁与测试证据，并在项目变化后更新技能。
 
-- **当前版本**：v2.106.0，依据 `RELEASE-MANIFEST.json` 的 `modules.yuan-skill.version` 与 `skills/swarm-yuan/CHANGELOG.md:13-18`。
+- **当前版本**：v2.106.0，依据 `RELEASE-MANIFEST.json` 的 `modules.yuan-skill.version` 与 `skills/swarm-yuan/CHANGELOG.md:3-7`。
 - **事实优先级**：当前脚本、配置和测试优先于有效 spec 与设计 README；历史案例只证明其所属版本和场景。易变数字以 `skills/swarm-yuan/assets/facts.conf` 为正本。
 - **编写范围**：本手册核对了当前源码与有效文档，没有在本轮执行安装、生成、激活、真实项目研发、真实 ACP 编码回合或其他真实模型编码。文中的历史数字均标明版本，不能当作本轮复测结果。
 - **核心分工**：生成器产出目标技能，目标技能约束研发；门禁检查过程与结构，真实测试和独立审查核验业务结果。
@@ -112,7 +112,7 @@ flowchart LR
 | 小项目也需要基础认知与门禁，可选 lite 档 | 只要一个静态检查，不要项目认知 | 单文件门禁或传统 lint |
 | 已在使用 AI 编码，希望减少重复造轮子和越界修改 | 只是做一个普通需求 | 使用该项目已有目标技能，不重跑生成器 |
 
-能力边界必须写进交付结论：swarm-yuan 不替代编码宿主，不替代真实工具链，不替代人的需求、架构和发布裁决，也不是操作系统沙箱。门禁擅长发现词法与结构问题，算法错误、契约破坏和遗漏边界仍要靠测试与独立审查。`skills/swarm-yuan/SKILL.md:15-27`
+能力边界必须写进交付结论。下面前三句是本指南的归纳，门禁与验证的分工、与宿主的分工两句出自 README：swarm-yuan 不替代编码宿主，不替代真实工具链，不替代人的需求、架构和发布裁决，也不是操作系统沙箱。门禁擅长发现词法与结构问题，算法错误、契约破坏和遗漏边界仍要靠测试与独立审查。`skills/swarm-yuan/README.md:19,56,256`
 
 ## 2. 三类目录怎样划界
 
@@ -263,7 +263,7 @@ flowchart TB
 | check | `scripts/precheck.sh`、`precheck*.conf`、`gate-enforce-level.conf`、`rules.d/` 与 hooks/commands/settings 等，负责注册、配置和执行检查 |
 | scripts | `state-machine.sh`、`trace-log.sh`、`memory-writeback.sh`、关系与清单工具、项目指纹等，承载状态、证据和维护动作 |
 
-分发清单以 `UNIVERSAL_FILES` 为准，项目内容保留清单以 `PROJECT_SPECIFIC_FILES` 为准。lite 保留核心认知、模板与门禁脚本，不含完整 hooks/commands/settings 和完整九节点 workflow；standard 是完整骨架；compliance 在 standard 上增加合规资料与矩阵。auto 根据合规、规模、形态、框架和 monorepo 信号选档，信号模糊时走 standard；也可在位置参数前显式写 `--profile lite|standard|compliance`。`skills/swarm-yuan/scripts/generate-skill.sh:1003-1122`
+分发清单以 `UNIVERSAL_FILES` 为准，项目内容保留清单以 `PROJECT_SPECIFIC_FILES` 为准。lite 保留核心认知、模板与门禁脚本，不含完整 hooks/commands/settings 和完整九节点 workflow；standard 是完整骨架；compliance 在 standard 上增加合规资料与矩阵。auto 根据合规、规模、形态、框架和 monorepo 信号选档，信号模糊时走 standard；也可在位置参数前显式写 `--profile lite|standard|compliance`。`skills/swarm-yuan/scripts/generate-skill.sh:73,197,943-961,1007-1126`
 
 目标技能要“薄”，生成器可以“厚”。每次会话重复加载的入口和 references 受字节预算约束；新增知识必须替换、压缩或登记例外，不能只增不减。预算值不要手抄进项目文档，统一读取 `skills/swarm-yuan/assets/facts.conf`。`skills/swarm-yuan/README.md:45-47,135-149`
 
@@ -339,7 +339,7 @@ flowchart LR
 | 主干合并 | ⑧ | 核验前序证据、回滚、迁移兼容和设计文档，再按授权合入 |
 | 主干回归 | ⑨ | 合入后在 main 复跑全量回归，全绿才构建发布 |
 
-⑨用于发现并行合入交互和合并语义问题，不能替代⑥⑦。状态机的六阶段对应为：open=①②，design=③④，build=⑤，verify=⑥⑦，archive=⑧，operate=⑨及发布后观察。`skills/swarm-yuan/references/template-spec.md:254-282`
+⑨用于发现并行合入交互和合并语义问题，不能替代⑥⑦。状态机的六阶段对应为：open=①②，design=③④，build=⑤，verify=⑥⑦，archive=⑧，operate=⑨及发布后观察。`skills/swarm-yuan/references/template-spec.md:254-282`；六阶段与九节点的对应见 `skills/swarm-yuan/assets/state-machine.sh:15-18`
 
 ### 状态机守什么，又不守什么
 
@@ -434,7 +434,7 @@ flowchart TB
 | 技能装载 | worker 的 `yuan_skill` handoff、ACP `session/update`、diff 与测试 | 技能路径只证明交付位置；工具调用 pending→completed、路径引用和当次改动才能证明实际使用 |
 | 实现质量 | worker handoff、测试和审查记录 | `changed_files/tests/diff`、构建/类型/测试真实输出与独立复核 |
 
-字段实现见 `runtime/hermes-skills/coding-delegate/scripts/zcode-acp-delegate.py:258-339`。必须保留四个边界：
+字段实现见 `runtime/hermes-skills/coding-delegate/scripts/zcode-acp-delegate.py:293-343`。必须保留四个边界：
 
 1. `provider="zcode"` 只是 provider/桥标识，不能证明实际启动的是 Ycode 分叉，还要核对 `engineBin` 和 `engineBinSource`。
 2. 技能生成端点成功只代表生成、扫描和链接流程完成，不代表目标技能 active，也不代表当前 worktree 激活。
@@ -795,7 +795,7 @@ bash install-offline.sh --minimal --agents
 
 ### R118 反馈案例给这门课补什么
 
-R118 的 nest-forge 历史版本为 **v2.83.0，日期 2026-10-18**。该轮先让真实工具链通过，再完成生成和两个研发任务。RolesGuard 接线任务从“元数据存在但守卫未注册”定位到 member 越权，又以 member 403、admin 200 验证；随后发现 `addSelects` 被 TypeORM 静默忽略导致登录失败，改为 QueryBuilder `addSelect` 并补注册到登录的回归。最后把四条事实就地更新到 reference-manual，并写新指纹。这个案例说明反馈更新要同时保留业务缺陷、验证锚和环境事实，不能只更新组件名称。其 18/18、7/7 等数字只证明 v2.83.0 的 nest-forge 当次结果。`skills/swarm-yuan/docs/research/R118-nestjs-regression.md:6-20`
+R118 的 nest-forge 历史版本为 **v2.83.0，日期 2026-10-18**。该轮先让真实工具链通过，再完成生成和两个研发任务。RolesGuard 接线任务从“元数据存在但守卫未注册”定位到 member 越权，又以 member 403、admin 200 验证；随后发现 `addSelects` 被 TypeORM 静默忽略导致登录失败，改为 QueryBuilder `addSelect` 并补注册到登录的回归。最后把四条事实就地更新到 reference-manual，并写新指纹。这个案例说明反馈更新要同时保留业务缺陷、验证锚和环境事实，不能只更新组件名称。其 18/18、7/7 等数字只证明 v2.83.0 的 nest-forge 当次结果。`skills/swarm-yuan/docs/research/R118-nestjs-regression.md:3-20`
 
 ## 23. 合成练习怎样独立重跑
 
@@ -904,15 +904,15 @@ bash "$YUAN_SRC/tests/e2e/run-fieldchange-e2e.sh"                               
 
 | 主题 | 当前事实源 |
 |---|---|
-| 版本与发布 | `RELEASE-MANIFEST.json` 的 `modules.yuan-skill`；`skills/swarm-yuan/CHANGELOG.md:13-18` |
+| 版本与发布 | `RELEASE-MANIFEST.json` 的 `modules.yuan-skill`；`skills/swarm-yuan/CHANGELOG.md:3-7` |
 | 产品总原则与四论 | `team/profiles/orchestrator/SOUL.md:3-4`；`team/profiles/orchestrator/references/design-doc/hermes-complete-design-doc.md:3`；`skills/swarm-yuan/references/four-theories-methodology.md:5-18,104-118` |
-| 三层投影 | `team/profiles/orchestrator/SOUL.md:3-4`（一句话＋三层原句）；`docs/DESIGN.md:28-30`、`:441-458` 仅作组件职责与分层图辅助 |
+| 三层投影 | `team/profiles/orchestrator/SOUL.md:3-4`（一句话＋三层原句）；`docs/DESIGN.md:18-30`、`:441-458` 仅作系统定义、组件职责与分层图辅助 |
 | 标准与个性化研发能力 | `skills/swarm-yuan/references/standards-compliance.md`；`skills/swarm-yuan/references/security-spec.md`；`skills/swarm-yuan/references/domain-knowledge.md`；`skills/swarm-yuan/scripts/mine-habits.sh` |
 | 本体化组织资产与拼装 | `skills/swarm-yuan/assets/ontology/`；`skills/swarm-yuan/references/business-ontology-methodology.md:253-258`；`skills/swarm-yuan/README.md:75-80,217-245` |
 | 数字与预算 | `skills/swarm-yuan/assets/facts.conf` |
 | 吸收全景 | `skills/swarm-yuan/references/capability-map.md`；`skills/swarm-yuan/assets/facts.conf:80` |
-| 生成总流程与日常入口 | `skills/swarm-yuan/SKILL.md:56-132`；`skills/swarm-yuan/references/generation-flow.md` |
-| 安装参数与默认根 | `skills/swarm-yuan/install.sh:1-24,580-754` |
+| 生成总流程与日常入口 | `skills/swarm-yuan/SKILL.md:57-136`；`skills/swarm-yuan/references/generation-flow.md` |
+| 安装参数与默认根 | `skills/swarm-yuan/install.sh:1-24,563-754` |
 | 生成落点、strict 与 SCHEMA_EPOCH | `skills/swarm-yuan/scripts/generator/subcommands.sh:280-519,798-885,978-1006` |
 | precheck 序列、返回码与 gate-runs | `skills/swarm-yuan/assets/precheck.sh:470-587,683-695,1255-1467,1879-2087` |
 | 状态机与 spec-first | `skills/swarm-yuan/assets/state-machine.sh`；`skills/swarm-yuan/assets/spec-first-lib.sh` |
@@ -920,7 +920,7 @@ bash "$YUAN_SRC/tests/e2e/run-fieldchange-e2e.sh"                               
 | trade-forge 主案例 | `skills/swarm-yuan/docs/research/R143-runtime-refresh.md:52-80` |
 | nest-forge 反馈案例 | `skills/swarm-yuan/docs/research/R118-nestjs-regression.md` |
 | 家级技能根决策 | `docs/superpowers/specs/2026-11-09-swarm-yuan-agents-skills-root.md` |
-| ACP 证据 | `runtime/hermes-skills/coding-delegate/scripts/zcode-acp-delegate.py:186-339`；相关有效 spec |
+| ACP 证据 | `runtime/hermes-skills/coding-delegate/scripts/zcode-acp-delegate.py:186-343`；相关有效 spec |
 | R134 离线边界 | `skills/swarm-yuan/scripts/make-offline-bundle.sh:33-47,270-354,466-515` |
 
 ## 29. 未验证项与交付前最后检查
