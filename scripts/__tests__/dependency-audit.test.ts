@@ -105,9 +105,9 @@ describe('normalize 审计输出解析', () => {
 describe('真实清单守门（config/accepted-vulnerabilities.json）', () => {
   const real = loadAccepted(readFileSync(resolve(root, 'config/accepted-vulnerabilities.json'), 'utf8'))
 
-  it('34 条全部是 v2 完整对象（缺一条元数据即红；12-02 漂移扩容 14→32、12-03 再扩 32→34，见 N37-1 与 N35-10）', () => {
-    expect(real.total).toBe(34)
-    expect(real.complete).toBe(34)
+  it('40 条全部是 v2 完整对象（缺一条元数据即红；12-02 漂移扩容 14→32、12-03 再扩 32→34、12-04 再扩 34→40，见 N37-1、N35-10 与 N38-1）', () => {
+    expect(real.total).toBe(40)
+    expect(real.complete).toBe(40)
     expect(real.warnings).toEqual([])
   })
 

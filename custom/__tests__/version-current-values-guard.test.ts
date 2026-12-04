@@ -26,7 +26,7 @@ const vendor = read('vendor/VENDOR.md')
 const studioBase = /hermes-studio \| `[^`]+` \| v?(\d+\.\d+\.\d+)/.exec(vendor)?.[1] ?? ''
 const agentBase = /hermes-agent \| `[^`]+` \| v?(\d+\.\d+\.\d+)/.exec(vendor)?.[1] ?? ''
 
-const full = pkg.version // 整体源码包 1.0.24-overlay
+const full = pkg.version // 整体源码包 1.0.25-overlay
 const cockpit = manifest.modules.cockpit!.version
 const teams = manifest.modules['agent-teams']!.version
 const ycode = manifest.modules.ycode!.version

@@ -1,6 +1,6 @@
 # AIStudio 离线安装手册（Windows amd64 · Web 模式）
 
-> 当前配套版本：AIStudio **1.0.24-overlay**；agent teams **v0.23.6-team.1**（仓内）；本模板内置的 hermes-agent 快照按 **0.23.6** 口径生成（采集基线 dad5ac74ff5＝v0.23.6+1，M45+A213；打包链 macOS 实测采集＋patch＋脱敏扫描全通；Windows 实机端到端安装演练未做，见「已知限制」）；yuan **v2.106.0**；Ycode **4.0.0**。
+> 当前配套版本：AIStudio **1.0.25-overlay**；agent teams **v0.23.6-team.2**（仓内）；本模板内置的 hermes-agent 快照按 **0.23.6** 口径生成（采集基线 dad5ac74ff5＝v0.23.6+1，M45+A213；打包链 macOS 实测采集＋patch＋脱敏扫描全通；Windows 实机端到端安装演练未做，见「已知限制」）；yuan **v2.107.1**；Ycode **4.0.0**。
 >
 > 本包是 **Web 模式**的源码与安装链，**不含 Electron 桌面壳、Windows 桌面安装包或桌面运行时**。
 >
@@ -25,7 +25,7 @@ powershell -ExecutionPolicy Bypass -File install\install-windows.ps1
 | S0 | doctor 体检（node/python/pip/npm/git/pnpm＋镜像连通探测） | 任一 FAIL 即停 |
 | S1 | `hermes-agent-src\` → `%USERPROFILE%\.hermes\hermes-agent`（已有则备份 `.bak-<ts>`） | 本机改过官方的全量源码落位 |
 | S2 | venv.py314 → `pip install uv` → `uv pip install -e .[all]`（失败自动降级 `.[cron,pty,mcp,acp,web]` 重试） → `hermes setup --non-interactive` | `hermes.exe` 可用 |
-| S2b | SwarmTeam v0.23.6-team.1 全量：profiles（跳过 `_*`）＋44 skills＋`_shared` 六层＋plugins＋patches＋工具钉版区 4 件 | `hermes profile list` 可验 |
+| S2b | SwarmTeam v0.23.6-team.2 全量：profiles（跳过 `_*`）＋44 skills＋`_shared` 六层＋plugins＋patches＋工具钉版区 4 件 | `hermes profile list` 可验 |
 | S3 | 模板落位（只在文件不存在时）：`.env` / `config.yaml` / `%USERPROFILE%\.zcode\AGENTS.md` | 已存在则 SKIP＋人工合并提示 |
 | S4 | `npm run inject` → `vendor\hermes-studio` 内 `npm install --ignore-scripts`＋建 `dist\` → `npm run serve` 冒烟探活 :8647 | 浏览器开 `http://localhost:8647` |
 | S5 | `npm run zcode:ensure` → `node scripts\zcode-engine.mjs install-cli` | Ycode 4.0.0 部署到 `%USERPROFILE%\.hermes\ycode\zcode.cjs` |

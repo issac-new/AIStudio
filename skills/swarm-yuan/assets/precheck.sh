@@ -1350,11 +1350,11 @@ _gate_exec() {
   local _enforce
   _enforce=$(_enforce_of "$1")
   if [[ "$_enforce" == "advisory" ]]; then
-    local _ad_skip="${TMPDIR:-/tmp}/precheck-adv-skip.$$"
-    : > "$_ad_skip"
+    # advisory 归并文件走 mktemp 唯一路径（R155：不用 PID 拼固定名——并行运行互写，路径可被预置），读毕即删
+    local _ad_skip _ad_adv
+    _ad_skip="$(mktemp "${TMPDIR:-/tmp}/precheck-adv-skip.XXXXXX")"
     if [[ "$_EVIDENCE_ON" -eq 0 ]]; then
-      local _ad_adv="${TMPDIR:-/tmp}/precheck-adv-count.$$"
-      : > "$_ad_adv"
+      _ad_adv="$(mktemp "${TMPDIR:-/tmp}/precheck-adv-count.XXXXXX")"
       (
         fail() { echo "  ⚠ advisory: $1"; printf 'x\n' >> "$_ad_adv"; }   # advisory 不进 FAIL_COUNT
         warn() { echo "  ⚠ advisory: $1"; printf 'x\n' >> "$_ad_adv"; }   # advisory 不进 WARN_COUNT

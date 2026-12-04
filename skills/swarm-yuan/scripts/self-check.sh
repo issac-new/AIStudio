@@ -905,8 +905,8 @@ check_doc_consistency() {
       references/*)
         [[ -f "$base/$_dest" ]] || continue
         if [[ "$_cat" == "refd" && -f "$base/scripts/distill-references.sh" ]]; then
-          # refd：按净化后字节（分发产物真实体积）
-          local _d_tmp="${TMPDIR:-/tmp}/swarm-distill-$$.md"
+          # refd：按净化后字节（分发产物真实体积）；中转文件走 mktemp 唯一路径（R155）
+          local _d_tmp; _d_tmp="$(mktemp "${TMPDIR:-/tmp}/swarm-distill.XXXXXX")"
           bash "$base/scripts/distill-references.sh" "$base/references" "${_dest#references/}" "$_d_tmp" >/dev/null 2>&1 \
             && uf_bytes=$((uf_bytes + $(wc -c < "$_d_tmp" 2>/dev/null | tr -d ' '))) \
             || uf_bytes=$((uf_bytes + $(wc -c < "$base/$_dest" 2>/dev/null | tr -d ' ')))

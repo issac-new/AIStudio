@@ -289,7 +289,9 @@ export function captureTreeOids() {
 
 /** deploy-agent-runtime 子进程执行：退出码→状态（0=complete、2=partial、1/other=failed）。 */
 export function runDeployAgentRuntime(args = []) {
-  const r = spawnSync('node', [resolve(overlayRoot, 'scripts/deploy-agent-runtime.mjs'), ...args], {
+  // --single-threaded：该脚本以 process.exit() 收尾，Node v24.22.1 高负载下约 2% 的进程卡在退出路径
+  // （2026-12-04 实测 900 次 17 次；加此旗标 300 次 0 次）。这里没有超时，挂住会让 inject 停摆。根治见挂账 N38-4。
+  const r = spawnSync('node', ['--single-threaded', resolve(overlayRoot, 'scripts/deploy-agent-runtime.mjs'), ...args], {
     cwd: overlayRoot,
     stdio: 'inherit',
   });

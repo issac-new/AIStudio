@@ -35,14 +35,17 @@ beforeAll(() => {
 })
 afterAll(() => { rmSync(tmp, { recursive: true, force: true }) })
 
-// 子进程超时：2026-12-04 实测子进程可能在 process.exit() 里死锁（Node v24.22.1 退出时等
-// V8 并发编译线程），同步调用堵住工作进程，vitest 的用例超时无法触发，整个 vitest 面停摆。
-// 实测单次 70–380ms，120s 只兜挂死；超时信息并入输出，让失败可诊断。
+// 子进程旗标：部署脚本以 process.exit() 收尾，Node v24.22.1 在高负载下有一部分进程卡在退出路径
+// （等 V8 后台编译线程）。2026-12-04 下午实测（1 分钟负载 30–50）：缺省起法 900 次里 17 次挂住，
+// 加 --single-threaded（V8 不开后台线程）300 次 0 次挂住、单次最长 206ms。脚本本身的根治见挂账 N38-4。
+const SPAWN_NODE_ARGS = ['--single-threaded']
+// 子进程超时：挂住时同步调用会堵住测试工作进程，vitest 的用例超时无法触发，整个 vitest 面停摆；
+// 超时只兜挂死，超时信息并入输出，让失败可诊断。
 const SPAWN_TIMEOUT_MS = 120_000
 const spawnNote = (r: { error?: unknown }) => (r.error ? `[spawn] ${(r.error as Error).message}\n` : '')
 
 function run(args: string[]) {
-  const r = spawnSync('node', [SCRIPT, ...args, '--runtime', dstRoot], {
+  const r = spawnSync('node', [...SPAWN_NODE_ARGS, SCRIPT, ...args, '--runtime', dstRoot], {
     env: { ...process.env, RUNTIME_DEPLOY_MANIFEST: manifestPath },
     encoding: 'utf8',
     maxBuffer: 4 * 1024 * 1024,
@@ -125,7 +128,7 @@ describe('deploy-agent-runtime：worktree 宿主写入隔离', () => {
   const runHost = (extraEnv: Record<string, string> = {}) => {
     const env: NodeJS.ProcessEnv = { ...process.env, HOME: fakeHome(), ...extraEnv }
     delete env.RUNTIME_DEPLOY_MANIFEST
-    const r = spawnSync('node', [SCRIPT], { env, encoding: 'utf8', maxBuffer: 4 * 1024 * 1024, timeout: SPAWN_TIMEOUT_MS })
+    const r = spawnSync('node', [...SPAWN_NODE_ARGS, SCRIPT], { env, encoding: 'utf8', maxBuffer: 4 * 1024 * 1024, timeout: SPAWN_TIMEOUT_MS })
     return { code: r.status ?? 1, out: spawnNote(r) + (r.stdout ?? '') + (r.stderr ?? '') }
   }
 
@@ -189,7 +192,7 @@ describe('部署后导入冒烟（宿主版本错配守卫）', () => {
   }
 
   function runTarget(target: string) {
-    const r = spawnSync('node', [SCRIPT, '--apply', '--runtime', target], {
+    const r = spawnSync('node', [...SPAWN_NODE_ARGS, SCRIPT, '--apply', '--runtime', target], {
       env: {
         ...process.env,
         RUNTIME_DEPLOY_MANIFEST: manifestPath,

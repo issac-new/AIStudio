@@ -1,9 +1,9 @@
 {
-  "version": "v0.23.6-team.1",
+  "version": "v0.23.6-team.2",
   "base": "0.23.6",
   "extension": "team",
-  "extN": 1,
+  "extN": 2,
   "upstreamCommit": "a6d60eda2a",
   "carrierOf": "agent-teams 模块",
-  "note": "机器可读载体（2026-10-28 K4）：与 team/VERSION 首行、vendor/VENDOR.md 的 hermes-agent 行互为对账；release:check 三方交叉校验。真源仍是 team/VERSION，本文件供程序读取。v0.23.6-team.1 底座换血进位（2026-12-02 台账最新版批：hermes-agent v0.23.5→v0.23.6，a6d60eda2a，2545 提交/4998 文件，扩展序归 1；规格 2026-12-02-tech-ledger-latest-compat）。"
+  "note": "机器可读载体（2026-10-28 K4）：与 team/VERSION 首行、vendor/VENDOR.md 的 hermes-agent 行互为对账；release:check 三方交叉校验。真源仍是 team/VERSION，本文件供程序读取。v0.23.6-team.2 扩展序进位（2026-12-04 发版批：底座 hermes-agent v0.23.6 不变，承载 L035 吸收批落在 team/ 的 profile 内容变化——权限语义六条、defensive-patterns 第二节、六技能升版、decision-tiers v1.3；规格 2026-12-04-release-v1.0.25-overlay）。上一版 v0.23.6-team.1 为底座换血进位（2026-12-02，规格 2026-12-02-tech-ledger-latest-compat）。"
 }

@@ -154,9 +154,11 @@ mem_claude_mem_write() {  # $1=body 文件（本后端只存摘要行，全文�
   return 1
 }
 mem_claude_mem_search() {  # $1=query → 0 有结果 / 1 无结果 / 2 报错
-  local out err
-  out=$(claude-mem search "$1" 2>/tmp/cm_err.$$ || true)
-  err=$(cat /tmp/cm_err.$$ 2>/dev/null; rm -f /tmp/cm_err.$$ 2>/dev/null)
+  local out err _cm_err
+  # stderr 捕获走 mktemp 唯一路径（R155：不用 PID 拼固定名——并行调用互写，路径可被预置），读毕即删
+  _cm_err="$(mktemp "${TMPDIR:-/tmp}/cm-err.XXXXXX")"
+  out=$(claude-mem search "$1" 2>"$_cm_err" || true)
+  err=$(cat "$_cm_err" 2>/dev/null; rm -f "$_cm_err" 2>/dev/null)
   if [[ -n "$out" ]]; then
     printf '%s\n' "$out"
     return 0

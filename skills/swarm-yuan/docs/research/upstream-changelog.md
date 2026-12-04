@@ -353,3 +353,15 @@ npm/PyPI/GitHub/release notes 多通道实核（2026-11-19~20 采集），**12 �
 
 # 2026-12-03 R153 复扫：npm/PyPI 九通道实核（npm view / PyPI json / GitHub tag），七行进位——ocr 1.14.8／openspec 2.3.0（npm 已发，GitHub 无 v2.3.0 tag，main 头 7413e4142 的 package.json=2.3.0；engines 抬到 node>=22.20.0）／codex-security 0.12.1（含 0.12.0 破坏性变更：实验性依赖调查工作流改版、cheaperinference 预设移除、扫描清单读 completedAt）／impeccable cli-v4.13.1／claude-code 2.1.335（本机自动更新同版）；pi v1.8.0（12-03T12:41Z，867444aa6）与 gstack v1.106.5.0（src-pins 随 tag 6749a1b8，tip 01c3a805）两行走 git 通道。零移动 14 行（graphify／GitNexus／claude-mem／comet／gsd-core／ruflo／superpowers／ECC／dsh／pua／semantica／mattpocock-skills／codex-cli／diagram-design），codegraph 未接线记档。
 - 吸收：必吸收 1（gstack #5006 令牌不上 curl 命令行 → security-spec §2.7，语义落地）；等效印证 6；记档待定 3；不吸收 2。详见 R153 研究档。
+
+# 2026-12-04 R154 复扫：用户发版指令点名的复核（探针 `upstream-probe.sh --json` 00:28 写出，GitHub tags／releases 接口交叉复核），**22 行零移动**——探针初判 13 行漂移全部是基线串前缀造成的格式假象；gstack 探针 git 通道回空，经 GitHub 接口复核 tag 顶 v1.106.5.0（`6749a1b89`）、releases/latest 同版；pi tag 顶 v1.8.0、openspec npm 2.3.0 仍无同名 tag、mattpocock-skills tag 顶 v1.3.2；diagram-design tags 接口第三轮返回空，物化不动；codegraph 未接线记档。
+- main 超 tag 的增量（不进位，只记档）：gstack +1（`3d435525a`，#5028 把模型自动升档改为默认关闭——R153 记档待定第 2 件的前提已变，吸收总账 P116 已补记）；pi 比 v1.8.0 多 58c；openspec 比 v2.2.0 多 19c（与 R153 相同）。
+- 吸收：必吸收 0；记档更新 1（P116）；技能版本维持 v2.106.0（没有基线移动，不做空进位）。详见 R154 研究档。
+
+# 2026-12-04 R155 复扫：发版前补查（R154 读数 8 小时后；探针 `upstream-probe.sh --json` 08:45 写出，GitHub tags／releases／compare 接口交叉复核），**五行进位**——探针初判 13 行漂移，其中 9 行是基线串前缀或「未定」造成的格式假象；gstack 探针 git 通道回空，经接口复核 tag 顶 **v1.107.0.0**（提交 `3acc02fe3`，2026-12-03T21:05Z 发，v1.106.5.0…v1.107.0.0 共 19 提交／295 文件；src-pins 随 tag）；graphify 0.9.126（AST 缓存 schema 61→62）；claude-mem 17.2.1（未知 `status`／`source_type` 由当作不过滤改为返回 400）；impeccable cli-v4.13.2（`install` 无终端且输入耗尽时报错退出）；claude-code 2.1.336（本机自动更新同版；修 2.1.335 的会话不应答回归、worktree 退出卡 10 分钟、子代理首请求多等 30 秒）。零移动 14 行（含 pi tag 顶 v1.8.0、openspec npm 2.3.0 仍无同名 tag、semantica tag 顶 v0.7.0），物化 2 行不动，codegraph 未接线记档。
+- main 超 tag 的增量（不进位，只记档）：gstack +2（头 `322312e5`）；pi 比 v1.8.0 多 319c（R154 记 58c）；openspec 比 v2.2.0 多 19c（与 R154 相同）。
+- 吸收：吸收 1（gstack #5045／#5048 临时文件取唯一路径、不落被读仓库 → security-spec §2.8，六处脚本由 `$$` 拼路径改为 `mktemp`，test-r118 第 17 条断言，变异探针实测抓得住）；等效印证 6；记档待定 4（P119–P122）；不吸收 9；技能版本进位 **v2.107.0**。详见 R155 研究档。
+
+# 2026-12-04 R156 复扫：发版打包前第二次补查（R155 读数 2 小时 45 分钟后；探针 `upstream-probe.sh --json` 11:30 写出，与 08:45 读数逐行比对三个字段，npm registry 时间戳＋GitHub compare／release／PR 接口复核），**两行进位**——claude-mem 17.2.2（npm 2026-12-04T02:44:38Z；v17.2.1…v17.2.2 共 16 提交／86 文件，多数是编译产物；#6727 摘要取不到时保留已存时间线、#6719 CI 动作钉提交哈希）；codex-cli rust-v0.174.0（release 2026-12-04T02:05:06Z＝npm latest；两标签间 484 提交；#64829／#64415／#64416 限制跨续接保留与符号链接设限、#63515 exec 遵守审批、#63487／#63489 归档验签）。零移动 18 行，物化 2 行不动，codegraph 未接线记档。
+- 预发布标签（不进位，只记档）：codex 0.174.0 之后已有 rust-v0.175.0-alpha.28 与 rust-v0.176.0-alpha.2。
+- 吸收：吸收 0；等效印证 5；记档待定 2（P123–P124）；不吸收 27；技能版本进位 **v2.107.1**（修订号，先例 v2.100.2）。详见 R156 研究档。
