@@ -2,6 +2,10 @@
 name: nightly-report-delivery
 version: 1.0.0
 description: Use when delivering nightly report briefs or PDF emails.
+metadata:
+  hermes:
+    unattended: ok
+
 ---
 
 # nightly-report-delivery — 夜间日报投递通道

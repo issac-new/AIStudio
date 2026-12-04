@@ -133,6 +133,30 @@ Trend: **LLM-assisted vuln discovery** (PentestGPT, PyRIT) is the live 2025-26
 direction, NOT classic symbolic-execution AEG (that subfield is stagnant,
 low stars).
 
+### Autonomous pentest platforms (2026-11 new category) — AntiFox
+
+> 来源：2026-11-13 微信调研（华盟网/Violet Walker 转述），仓库事实经 2026-11-13 GitHub API 实测。
+
+- **Repo**: https://github.com/AntiFox-AI/antifox —— 实测 636★ / 386 forks /
+  AGPL-3.0 / latest v2.0.3（2026-10-30）/ pushed 2026-10-31，活跃。二次开发自
+  ARTEX（上游已 404）。Go 单体后端（Next.js go:embed 内嵌）+ PostgreSQL
+- **双图架构**（文章自述）：全局资产图（跨任务共享资产真值库）+ 每任务独立
+  探索图（目标/意图/事实/漏洞推进血缘链），锚点互连——资产沉淀跨任务复用；
+  事件驱动调度：图变更→唤醒规划器→工作者领意图执行→写回→下一轮，直到目标
+  被证明；mainagent 为人机接口（HITL）
+- **v2.0 交付机制**：复现过程**就地落库**（边利用边写请求/响应/预期/结论，
+  不靠模型事后回忆）、发现页按利用链分步（入口点/前置条件/逐步利用）、MITM
+  全量录制+时间窗口对齐到每步、证据即报文、python-docx 交付级三语报告
+- **红线（README 禁止事项）**：严禁对任何网站/线上服务/联网系统扫描、探测、
+  利用或攻击，仅限本地隔离环境原理验证。AGPL-3.0 二开须开源
+- **蓝队两开关（数据出境检测特征）**：全局出口代理（http/https/socks5，官方
+  称隐藏源 IP——陌生 IP 出流量本身就是检测特征）；每 LLM 可挂自定义会话头
+  （会话 ID 随每笔请求外发→拼成行为画像）
+- **紫队用法与授权纪律**：授权纸面/HITL 按纸面配置/MITM 留证/人工复测对账——
+  与 security-domain-delegation §1 授权门 + §9 复现链五件套同构，细节不在此
+  重复；吸收的时点纪律增量=「证据就地落库」：证据在执行时刻写持久层，不等
+  事后组装（§9 五件套是交付形态面，本条是采集时点面，互补）
+
 ## Survey execution (rate-limit discipline)
 
 - Use `gh api repos/<owner>/<repo>` (authenticated, 5000/hr). NEVER raw

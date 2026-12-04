@@ -56,6 +56,14 @@ export interface InboxEntry {
   similarity?: number
 }
 
+// 桥子进程熔断（毫秒）：只兜桥挂死。满载宿主上 Python 起得慢会被误杀，同步降级返回，
+// 门禁与快照整轮不发生（2026-12-04 全量回归实录：首个 entity-batch 被杀在 8000 毫秒）。
+// 生产缺省 8 秒；测试经 KG_BRIDGE_TIMEOUT_MS 放宽。
+function bridgeTimeoutMs(): number {
+  const raw = Number(process.env.KG_BRIDGE_TIMEOUT_MS)
+  return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 8000
+}
+
 async function runKgOp<T>(op: string, kgPath: string, input: Record<string, unknown>): Promise<T | null> {
   const python = semanticaPython()
   if (!python || process.env.HERMES_DECISION_GRAPH === '0') return null
@@ -63,7 +71,7 @@ async function runKgOp<T>(op: string, kgPath: string, input: Record<string, unkn
     const child = spawn(python, [bridgeScript(), op, '--kg', kgPath], { stdio: ['pipe', 'pipe', 'pipe'] })
     let out = ''
     let err = ''
-    const timer = setTimeout(() => child.kill('SIGKILL'), 8000)
+    const timer = setTimeout(() => child.kill('SIGKILL'), bridgeTimeoutMs())
     child.stdout.on('data', (d: Buffer) => { out += d.toString() })
     // stderr 必须消费：semantica/gensim 警告量大时撑满 64KB 管道缓冲，python 阻塞到
     // 被 SIGKILL，操作恒败；stdin error 监听防 EPIPE uncaughtException（FATAL shutdown）。

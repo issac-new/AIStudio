@@ -40,3 +40,4 @@ tags: [research, correction, citations, governance]
 - **修正注记里的历史引述 ≠ 活引用**：验收 grep 旧值会命中注记内引述（如「原引 X 系错配」），有意保留，逐条判定性质再定性，勿机械清零。
 - **同一术语逐文件判层，不一刀切**：A 文件是转述杜撰（改）、B 文件是外部原文自带用词（不改）可在同一次修正里并存。
 - **行号漂移先重定位**：修旧报告 file:line 引用前先 grep 内容重定位，旧行号大概率已漂。
+- **部署/兼容性断言以 registry/产物为准，文档滞后**：平台架构支持、镜像可用性这类断言回源到 registry manifest——`curl -s https://registry.hub.docker.com/v2/repositories/<org>/<repo>/tags/<tag>` 看 `images[].architecture`，无 docker CLI 依赖。官方文档/README 常落后于镜像事实（曾据文档误判某平台不支持 arm64，registry 实证双架构），发布产物 > 文档口径。

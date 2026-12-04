@@ -1,15 +1,15 @@
 ---
 name: agentic-soc-defense
 description: "AI SOC / 安全智能体防御编排方法论 — 以对抗视角防御 AI 自身：六层参考架构、状态机编排安全、置信度×动作风险双轨、六道防线、记忆投毒防御、成对考核指标。触发：评估/设计 AI 安全运营系统、给 AI Agent 系统做防御架构评估、AI 自身安全护栏建设。"
-version: 1.2.2
-author: Hermes Agent (hack team)
+version: 1.2.3
+author: "Hermes Agent (hack team)"
 license: MIT
 platforms: [linux, macos]
 metadata:
   hermes:
-    tags: [ai-soc, agentic-defense, guardrails, defense-in-depth, state-machine-orchestration, memory-poisoning, confidence-thresholds, blue-team, llm-security]
-    related_skills: [llm-redteam, context-injection-testcase-library, skillguard, scope-gate, fp-check, toxic-flow-analysis, audit-orchestration]
-    source: "AI 赋能安全运营：智能体编排架构、运转逻辑与实现机制深度研究报告（微信公众号 AI安全推进计划，https://mp.weixin.qq.com/s/Q0Rg3x9pnUoOXhEA2Y785Q，2026-10 调研归档：~/.hermes/profiles/orchestrator/cache/web/mp.weixin.qq.com-a6f8b49560.md）"
+    tags: [ai-soc, agentic-defense, guardrails, defense-in-depth, state-machine-orchestration, memory-poisoning, confidence-thresholds, blue-team, llm-security, intel-poisoning]
+    related_skills: [llm-redteam, context-injection-testcase-library, skillguard, scope-gate, fp-check, toxic-flow-analysis, audit-orchestration, exposure-priority-engine]
+    source: "AI 赋能安全运营：智能体编排架构、运转逻辑与实现机制深度研究报告（微信公众号 AI安全推进计划，https://mp.weixin.qq.com/s/Q0Rg3x9pnUoOXhEA2Y785Q，2026-10 调研归档：~/.hermes/profiles/orchestrator/cache/web/mp.weixin.qq.com-a6f8b49560.md）；v1.2.3 增补 §6 情报面/情报载体两威胁行（源: AI安全推进计划《AI赋能漏洞管理——从漏洞中心到暴露面中心的范式重构》2026-10-17 https://mp.weixin.qq.com/s/GHJscwbVVF-f3rD8H-fTjw 表 8-1 行1/2，回源 2026-12-02）"
 ---
 
 # AI SOC 防御编排方法论 (Agentic SOC Defense)
@@ -141,6 +141,10 @@ def route_with_guard(state):
 | I 信息泄露 | 经工具调用/记忆外泄 | Supabase-Cursor 工单注入泄令牌 |
 | D 拒绝服务 | 诱导无限循环、耗尽配额 | 无进展循环、诱导反复调用高成本工具 |
 | E 权限提升 | 被操纵后超授权 | 跨服务器工具遮蔽、参数注入（CVE-2025-68144） |
+| T 篡改（情报面） | 投毒威胁情报/EPSS 聚合源，使攻击者偏好的漏洞被降权（或放大噪声耗尽响应预算） | AI 漏洞管理场景威胁建模（源报告 2026-10 表 8-1 行1；红队视角=对防御编排的降级攻击） |
+| T 篡改（情报载体） | 漏洞公告/NVD 描述/PoC README/工单评论嵌提示注入指令，经情报摄入通道进认知研判上下文 | 工具投毒同型载体迁移（MCPTox 72.8% 水位参照；源报告表 8-1 行2） |
+
+（v1.2.3 增补：情报面/情报载体两威胁行，源=AI安全推进计划《AI赋能漏洞管理——从漏洞中心到暴露面中心的范式重构》2026-10-17 表 8-1。情报面防御接线：①优先级数据只认官方 API 直连 + date/catalogVersion 锚定（见 exposure-priority-engine §四数据纪律）；②FLAWED 实证错误引导 15.2% vs 无引导 50.4%——情报通道完整性直接决定下游 AI 补丁质量，「引导污染」是可量产攻击线（详见 patch-diff-exploit S4b-AI 判据 3）。）
 
 ### MCP 攻击面四手法（协议级设计缺陷：工具自然语言描述被注入上下文并视为可信）
 

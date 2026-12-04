@@ -28,7 +28,7 @@ metadata:
 | ③ 交叉冲突检测 | 子代理读全量共享文件，比对阈值/级别/枚举值/章节锚点 | 语义冲突（多版本数字、旧文未删、双正典） |
 
 详细方法论（含扫描器误报源、静默失效陷阱表、审计纪律）：
-**[references/rules-audit-methodology.md](references/rules-audit-methodology.md)**
+**references/rules-audit-methodology.md（文件已下线，内容并入本 SKILL.md）**
 
 ## 快速判定分级
 
@@ -85,4 +85,4 @@ metadata:
 
 | File | Content |
 |------|---------|
-| `references/rules-audit-methodology.md` | 完整方法论：扫描器误报源、静默失效陷阱表、可落地性分级、审计纪律、可见性修复模板 |
+| 本 SKILL.md 正文 | 完整方法论：扫描器误报源、静默失效陷阱表、可落地性分级、审计纪律、可见性修复模板（原 references 文件已并入） |

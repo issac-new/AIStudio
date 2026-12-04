@@ -105,6 +105,7 @@
 > 本任务的产出遵循 `~/.hermes/profiles/_shared/02-org-orchestration/ontology.md` 定义的对象模型。
 > 产出物类型：Artifact (type=config/report/script) + Report (type=audit)，含 markings 标记。
 > 完成交接遵循 CompletionHandoff 接口。
+> 🤝 **CompletionHandoff 完成交接（强制，ontology §3.2 v1.5）**：`kanban_complete` 的 `metadata` 三键必在：`artifacts_produced`（list[{path,type,markings}]，工件须标 markings）+ `findings` + `decisions`——无内容写 `[]`（空列表，键不可缺席）；系统归一补写记 `handoff_autofilled`，不计原生合规。未含结构化 metadata 的 complete = 任务未完成。
 
 ### 演进任务输出
 

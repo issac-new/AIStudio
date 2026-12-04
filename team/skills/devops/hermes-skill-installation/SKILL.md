@@ -1,6 +1,6 @@
 ---
 name: hermes-skill-installation
-version: 1.1.0
+version: 1.2.0
 description: Install skills from hub or taps. Use for tap-add issues.
 ---
 
@@ -99,6 +99,71 @@ python3 ~/.hermes/skills/devops/skill-market-index/scripts/query_skill_index.py 
 
 安装 hub/tap 来源的第三方 skill 前，先看 trust 档（official/community）
 再做此校验；community 级还需人工过一遍 SKILL.md 内容（见上文 Trust levels）。
+
+## 安装前安全门（trust 档处置 + 安装后核对，v1.2.0 新增）
+
+本节是安装流程的安全执行层，直接消费 `skill-market-index`（技能市集
+索引三件套）的既有信任门语义——**不另建索引、不另建信任档**（skill-market-index
+是索引层唯一事实源）。命中场景：从 hub/tap/直链 URL 安装任何**第三方** skill
+之前，必须先过本门。安装本集群 `~/.hermes/skills` 树内已有的 skill 不走本门。
+
+### 门 1：trust 档三级行置（安装前）
+
+trust 档语义取自 skill-market-index 索引条目 `trust.level` 字段
+（L0-Trusted / L1-Reviewed / unclassified）。hub 搜索结果里的
+`Trust` 列（official/community）与之映射：official≈L0、community≈L1
+下限（第三方可达，但内容责任在作者）。装前按档处置：
+
+| trust 档 | 处置 | 机械动作 |
+|---|---|---|
+| **L0-Trusted** | 可直接安装 | 跳过人工审，直接进门 2 |
+| **L1-Reviewed** | 需 review 后安装 | 人工过一遍 SKILL.md 全文 + 相关脚本（`hermes skills inspect <identifier>` 可免装预览），确认无危险模式（curl\|bash、全权限请求、越界写）再进门 2 |
+| **unclassified** | 按 **L2-Sandboxed** 处置 | 不直接装进共享库。沙箱试装：隔离目录（workspace_kind=dir 或 mktemp 派生目录）试跑，人工审核通过后再迁入正式位置；挂载与清理纪律见 platform SOUL「Skill 安全分级制度」L2 行 |
+
+**边界（重要）**：`query_skill_index.py --check-engines <name>` 只能查
+**已在本地索引中的 skill**。全新外部 skill 安装前不在索引里，跑
+`--check-engines` 会返回 `refuse: not found in index`（exit 1）——这不是
+「不兼容」，是「未收录」。对未收录的候选，按 unclassified → L2-Sandboxed
+处置，不要把 exit 1 误读成版本冲突。实测锚（本机 v0.22.7，2026-11-06）：
+
+```bash
+python3 ~/.hermes/skills/devops/skill-market-index/scripts/query_skill_index.py \
+  --index <index.json> --check-engines skill-market-index
+# → ok: skill-market-index engines.hermes '^0.22' satisfied by 0.22.7  (exit 0)
+python3 .../query_skill_index.py --index <index.json> --check-engines no-such-skill-xyz
+# → refuse: skill 'no-such-skill-xyz' not found in index  (exit 1)
+```
+
+### 门 2：engines.hermes 兼容校验（安装前，承接上节）
+
+版本兼容语义沿用上节「engines.hermes 兼容校验（安装前声明门）」的
+四分支处置（已声明且满足→放行；不满足/语法非法→拒绝并回复两侧版本；
+未声明→警告不拒绝）。trust 门与 engines 门是**两道独立的门**：trust 管
+「来源可不可信」，engines 管「版本兼不兼容」，两者都要过，缺一不可。
+
+### 门 3：安装后核对（落盘 + frontmatter 完整性）
+
+安装命令跑完不等于安装成功。沿用「How to verify」三件套，并追加
+frontmatter 完整性核对：
+
+```bash
+# 1. 落盘核对：skills list 只列已安装的
+hermes skills list | grep <skill-name>
+# 2. 文件系统核对：SKILL.md 必须真实存在
+ls ~/.hermes/profiles/<profile>/skills/<skill-name>/SKILL.md
+# 3. frontmatter 完整性：name 与 description 必须在位（缺任一=索引层
+#    不可收录、skill_view 不可加载、挂载注入失败——是坏安装不是慢安装）
+head -10 ~/.hermes/profiles/<profile>/skills/<skill-name>/SKILL.md
+# 4. 会话内加载核对（终验）
+skill_view(name='<skill-name>')
+```
+
+**Pitfall #2 —「注册过 ≠ 校验过」**（与 Pitfall #1「tap add ≠ 已安装」同款
+句式）：`tap add` 注册了源、`install` 写了盘，都不代表安全门走完了。三个
+信号齐备才算过完安装前安全门：① trust 档已定且处置已执行（L1 的人工审
+记录 / unclassified 的沙箱试装记录）；② engines 校验有结论（0 放行 /
+1 已判明原因）；③ 安装后核对三件套全绿（list 可见 + 文件在位 + frontmatter
+name/description 齐全）。只跑过 install 命令就报「安装完成」= 未过门。
 
 ## Related skills
 - `skill-library-maintenance` — audit/dedup/repair an already-installed multi-profile library.

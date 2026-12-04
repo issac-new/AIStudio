@@ -6,7 +6,7 @@ description: >
   /Users/YOURNAME/.hermes/semantica/kg.json, and upstream sync anchors. Use when
   a task needs to inspect, query, or extend the semantica KG, or check
   semantica MCP tool availability/health.
-version: 1.1.0
+version: 1.3.0
 ---
 
 # semantica-runtime
@@ -27,29 +27,22 @@ checks, MCP access, common graph operations, and upstream sync anchors.
 | Anchor | Value | Source |
 |---|---|---|
 | Pinned version | 0.7.0 | pip install semantica==0.7.0 |
-| Upstream main at delta | 91858bebe1d1b9eda359c4a5eef9017803d5dbfc | gh api commits/main 2026-10-27（delta 报告 research/semantica-delta-20261028/，t_5bf395b3） |
-| Upstream unreleased dev | 0.8.0（pyproject + semantica/__init__.py:13，196 commits ahead of v0.7.0，未上 PyPI） | delta 报告 §0 |
+| Upstream main at delta | 1e14db0af8d78890b9a1513b49bef264cbb59e9b（2026-11-13） | gh api commits/main（delta 报告 research/semantica-delta-20261113/，t_a63ff53d；compare 91858beb→1e14db0af ahead_by=60） |
+| Upstream unreleased dev | 0.8.0（pyproject，**256 commits ahead of v0.7.0** = 196+60，未上 PyPI） | delta 报告 2026-11-13 §0 |
 | Release tag | v0.7.0 (commit 2a9afec6) | semantica CHANGELOG.md:12（截至 2026-10-28 无 0.8.0 tag） |
 | Next breaking (0.8.0) | requires-python >=3.11 + pillow>=13.0.0（07f0f6ae2，#2103）——升级前必须先解决 hermes-agent 的 Pillow==12.3.0 / requests==2.33.0 锁定 | delta 报告 §1/§2.3 |
 | Tarball sha256 at research | 275af1c2c145624c5b433b834d024d9c5390730d23199f6dbcf2fc4fb95d5bcd | shasum -a 256 |
 | Research report | research/2026-09-23-semantica-source-analysis.md (t_af789076) | file:line refs 37 |
-| Requests constraint | venv pins requests==2.33.0 (hermes-agent requirement); semantica wants >=2.34.2 — network-ingest features NOT verified; graph/memory/MCP chain verified on 2.33.0 | t_8292467f landing report |
+| Requests constraint | ~~venv pins requests==2.33.0~~ **已被外部升级破锁**（2026-11-13 实测 requests 2.34.2 / pillow 13.0.0 在装，semantica-requests pip check 红线消失；hermes-agent METADATA 仍锁 2.33.0/12.3.0 但≠实际约束）。余 3 行红（browser-harness/gradio/transformers）为无关既有债 | delta 报告 2026-11-13 §4 |
 
 0.x upstream evolves fast with breaking changes (v0.7.0 had 4). Before any
 upgrade, diff the CHANGELOG breaking section; bump the anchors above in the
-same change. Caveat (delta 2026-10-28): upstream CHANGELOG Unreleased is
-aggregate-only (13 entries vs 196 commits) — track increments via the
-compare API, never via CHANGELOG alone.
+same change. Caveat (delta 2026-10-28，强化 2026-11-13): upstream CHANGELOG
+Unreleased 是聚合面且**会开发中途 backfill**（13 → 135 行实证），但**永不完整**
+（1e14db0af/soft_floor/link_decisions 均无条目）——跟踪增量只信 compare API，
+绝不信 CHANGELOG 单源。
 
-**0.8.0 upgrade gate (delta 报告 research/semantica-delta-20261028/ §2.3/§5,
-t_5bf395b3)**: when 0.8.0 ships, do NOT `pip install -U semantica` directly.
-Run `$VENV/bin/pip install --dry-run semantica==0.8.0` first; if the
-resolution would move pillow or requests — hermes-agent 0.21.4 installed
-metadata pins `Pillow==12.3.0` / `requests==2.33.0` unconditionally, and
-gradio 6.17.3 locks `pillow<13` — STOP and stay on 0.7.0; escalate to a
-dedicated upgrade-evaluation card (unblock = hermes-agent relaxes the pins,
-or semantica moves to its own venv). Baseline note: `pip check` is already
-red on requests under 0.7.0 — pre-existing landing debt, not from this delta.
+**0.8.0 upgrade gate（2026-11-13 delta 报告 §4/§5 重写，旧死锁前提已翻）**: 旧门「dry-run 牵动 pillow/requests 即停」已失效——pillow 13.0.0 / requests 2.34.2 已在装，HEAD tarball dry-run 实测零版本移动。新门：0.8.0 发版后跑 `$VENV/bin/pip install --dry-run semantica==0.8.0`，若 Would install **仅含 semantica**（或含同版本 pillow/requests 重装）→ 放行升级；若出现**异版本**移动或牵动 gradio/browser-harness → 停，转升级评估卡。升级后健康检查 **expect 21 → 22**（link_decisions 落地）。
 
 ## Runtime Layout
 
@@ -104,10 +97,17 @@ $VENV/bin/pip install semantica==<new-version>
 
 ## References
 
-- [w3c-semantic-stack.md](references/w3c-semantic-stack.md) — W3C 五标准分工表（RDF/RDFS/OWL/SPARQL/SHACL）+ 四件事边界（推理≠查询≠数据完备≠授权）+ 常见混淆对照 + 运行态九要素检查单。评估外部本体/语义层方案时作参照基准，非本机实现规范（t_267c3479, 2026-09-25）。
+- [w3c-semantic-stack.md](references/w3c-semantic-stack.md) — W3C 五标准分工表（RDF/RDFS/OWL/SPARQL/SHACL）+ 四件事边界（推理≠查询≠数据完备≠授权）+ 常见混淆对照 + 运行态九要素检查单 + 辅助词汇表速查（SKOS/PROV-O/DCAT/SSN/Schema.org，2026-11-27 增补）。评估外部本体/语义层方案时作参照基准，非本机实现规范（t_267c3479, 2026-09-25；增补源 research/20261127-ombok-ontology-landscape/）。
 
 ## Known Frictions (from C1 report §6.d, verified at landing)
 
+- **外部编辑 kg.json 对 MCP 进程不可见（0.7.0 在役期）**（delta 报告 2026-11-13
+  §3.1，1e14db0af/#1994）：外部工具改 KG 文件后 MCP 进程不感知，须重启进程。
+  0.8.0 起可设 `SEMANTICA_KG_AUTO_RELOAD=true`（每次图操作前检查 kg.json 修订版，
+  外部改动自动重载；保存前校验文件仍是已载入修订版，被外部更新过则**拒绝保存**；
+  源不可用/损坏时拒绝访问=fail-closed）。**该 env 只应在确有外部写入者时开启**；
+  修订版校验不是跨进程锁（上游文档明示）；mutation 保存改走 session.save_graph()
+  契约，持久化被阻断时从静默变为抛 ValueError——技能使用方对错误面变化要有预期。
 - **0.7.0 mine — record_decision metadata reserved words** (delta 报告
   research/semantica-delta-20261028/ §4.1, fixed upstream 8fec65d51/#1871):
   on 0.7.0, if the `metadata` dict contains any reserved key — `id`,

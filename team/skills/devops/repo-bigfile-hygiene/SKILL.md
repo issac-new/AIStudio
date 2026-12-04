@@ -5,6 +5,7 @@ version: 1.0.0
 platforms: [macos, linux]
 metadata:
   hermes:
+    unattended: confirm
     tags: [git, bigfile, gitignore, launchd, hygiene]
     related_skills: [worktree-lifecycle-hygiene, kanban-workspace-durability, cron-job-management]
 ---

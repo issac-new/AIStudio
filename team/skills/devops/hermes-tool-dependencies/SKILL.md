@@ -1,7 +1,11 @@
 ---
 name: hermes-tool-dependencies
 description: "Install Python deps into Hermes venv, not system Python. Use when any `hermes ...` CLI or Python-based tool fails with `No module named 'X'` or `ModuleNotFoundError` from inside the tools Python."
-version: 1.1.0
+version: 1.2.0
+metadata:
+  hermes:
+    unattended: confirm
+
 ---
 
 # Hermes Tool Dependencies
@@ -161,3 +165,27 @@ load-bearing line; do not delete it.
   (replace the broken `hermes` wrapper symlink, or restart the gateway
   pointing to a working python). Don't claim "all tools work now" after
   switching the orchestrator to the anaconda wrapper.
+- **Session PYTHONPATH masks pip resolution — installs into other pythons come
+  out silently broken.** A hermes session exports PYTHONPATH pointing at the
+  live hermes venv's site-packages. Any other interpreter's pip then sees those
+  packages as `Requirement already satisfied` and skips installing them into
+  the target: pip exits 0 while the target env is missing deps (import fails on
+  absent binary modules, or a tool runs against a stale dep it outgrew — e.g.
+  pydantic still 1.x when the tool requires 2.x). Run every install AND every
+  invocation against non-hermes interpreters as `env -u PYTHONPATH
+  <venv>/bin/python -m pip install …` and `env -u PYTHONPATH <entry>`, and read
+  pip's `already satisfied` lines for the LOCATION — a location outside the
+  target venv's site-packages means the dep was never installed there. Shared
+  conda/base envs add a second layer (distribution nspkg pins locking old
+  protobuf etc.); a dedicated venv per heavyweight tool is the only clean channel.
+- **A clean venv can still resolve unpinned upstream deps to broken versions —
+  pin from the call-site signature, not version guessing.** When a freshly
+  installed tool fails on import, check the resolved version of the failing
+  transitive dep before blaming the environment — upstream metadata often
+  leaves it unpinned. Read the tool's installed source at the failing call
+  (e.g. `self.clex.input(text, filename)` implies the release whose signature
+  accepts the extra argument) to derive the compatible version window, then pin
+  exactly; both directions break (the release one older lacks the argument, the
+  next major refactors the class), and a bound like `<next` can still resolve
+  one short of the needed API. Verify the pin with the tool's own import, not
+  `pip check`.

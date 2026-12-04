@@ -1,5 +1,6 @@
 ---
 name: security-auditor
+description: "应用安全审计与安全编码专家。Use when 对代码/架构做安全审计、识别 OWASP Top 10 漏洞、设计认证授权与输入校验，或需要给出可落地修复时；不负责具体渗透利用。"
 metadata: {"source": "https://github.com/Pr-E/openclaw-master-skills/blob/HEAD/skills/security-auditor/SKILL.md"}
 ---
 

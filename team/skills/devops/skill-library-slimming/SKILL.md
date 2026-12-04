@@ -1,6 +1,6 @@
 ---
 name: skill-library-slimming
-version: 1.0.0
+version: 1.1.0
 description: "Slim bloated skill libraries via team-scoped link boards."
 metadata:
   hermes:
@@ -17,7 +17,7 @@ linked into a profile's `skills/` dir injects ALL its skills into that profile's
 
 Validated 2026-08-05 on a 41-profile deployment: ~70% per-profile index
 reduction, zero data loss, 0 broken links. Detailed playbook with commands and
-pitfalls: [references/iterative-slimming-and-team-link-boards.md](references/iterative-slimming-and-team-link-boards.md).
+pitfalls: references/iterative-slimming-and-team-link-boards.md（文件已下线，内容并入本 SKILL.md）。
 
 ## When to Use
 
@@ -57,6 +57,19 @@ categories keep their content but cost zero context tax.
 standalone top-level skill collides with a categorized one (`pdf` vs
 `productivity/pdf`), archive the standalone — the categorized package usually
 has the fuller support files.
+
+## 合并路由证据锚（2026-11-20 K-Dense 实测）
+
+按能力组织（capability）而非按 API 面组织的合并路由技能有实测背书（K-Dense database-lookup：单技能覆盖 78-80 库，`references/` 每库一文件渐进加载）：
+
+- **常驻上下文税 13.9x**：78 个独立技能 3,358 tokens vs 合并路由 242 tokens（每轮都付）；30 工具级集合也要付 ~5x。
+- **跨域路由**：带选择指南 5 模型全 100%，无指南弱模型跌到 63%（+37pts）；单库路由两种设计都 96-100%——合并在单库路由上几乎零损失。
+- **重叠清单恰是选择器最弱场景**：近重复描述（PubChem↔ChEMBL、NCBI Gene↔Ensembl↔UniProt）让模型误触发/重复触发；合并路由把 78 个竞争广告收敛成一次带消歧指南的决策。
+- **共享基建写一次**：限速重试/分页/标识符转换/键加载，78 份复制必然漂移；审计与供应链面=1 个可 pin 版本。
+- **边界**：需要重型 bespoke 代码（类型化客户端/复杂 auth/本地计算）的工具仍配独立技能；长尾 REST API（只差 URL 与标识符）合并是便宜的路。
+- **corpus 成本可测**：K-Dense 论文实测 163 技能常驻描述占 200K 窗口 7.1%、中位工作流 23.9%——瘦身可用 token 预算说话，不只数文件数。
+
+存档：`~/.hermes/shared/research/20261120-scientific-agent-skills/blogs/database-lookup-one-skill.md` + `arxiv-abstract.md`。
 
 ## Pitfalls
 

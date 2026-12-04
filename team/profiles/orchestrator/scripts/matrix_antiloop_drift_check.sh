@@ -16,7 +16,8 @@ VERBOSE=0
 
 REPO="$HOME/.hermes/hermes-agent"
 MATRIX_ADAPTER="$REPO/plugins/platforms/matrix/adapter.py"
-WEIXIN_ADAPTER="$REPO/gateway/platforms/weixin.py"
+# 2026-11-09 reanchor: 上游 e36a291671b 把 weixin adapter 迁到 bundled plugin，旧 gateway/platforms/weixin.py 已不存在
+WEIXIN_ADAPTER="$REPO/plugins/platforms/weixin/adapter.py"
 SHARED_MODULE="$REPO/gateway/noise_filter.py"
 
 PATCH_DIR="$HOME/.hermes/profiles/_shared/decisions"

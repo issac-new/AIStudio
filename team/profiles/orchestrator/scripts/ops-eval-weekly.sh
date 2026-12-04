@@ -202,6 +202,17 @@ else
   echo "- M1/M2 统计脚本缺（$CM）" >> "$REPORT"
 fi
 echo "" >> "$REPORT"
+
+# ===== 重试恢复率（ReflectPO 度量迁移 2026-11-17，gap-20261117-wechat-delta-pipeline 挂账②） =====
+echo "## 重试恢复率（gap-20261117，测量不下结论）" >> "$REPORT"
+echo "" >> "$REPORT"
+RR="$HOME/.hermes/evals/retry-recovery-rate.py"
+if [ -f "$RR" ]; then
+  python3 "$RR" | sed 's/^/- /' >> "$REPORT" || echo "- 恢复率探针异常（rc!=0）" >> "$REPORT"
+else
+  echo "- 恢复率探针缺（$RR）" >> "$REPORT"
+fi
+echo "" >> "$REPORT"
 echo "## 评估维度说明" >> "$REPORT"
 echo "" >> "$REPORT"
 echo "| 维度 | 指标 | 数据源 |" >> "$REPORT"
@@ -212,6 +223,7 @@ echo "| 按执行者分布 | GROUP BY assignee | kanban.db tasks |" >> "$REPORT"
 echo "| 干预率 | Σ friction_topics[].count / Σ scanned_sessions | cache/radar/session_friction_*.json |" >> "$REPORT"
 echo "| M1 协调开销比 | 协调侧 token ÷ 生产侧 token（窗口 7d） | profiles/*/state.db sessions |" >> "$REPORT"
 echo "| M2 评审摩擦率 | changes_requested ÷ completed（按角色，窗口 30d） | kanban boards task_events |" >> "$REPORT"
+echo "| 重试恢复率 | 失败任务终态 done 占比 + run 级恢复占比（窗口 30d） | kanban boards task_runs（retry-recovery-rate.py） |" >> "$REPORT"
 echo "" >> "$REPORT"
 echo "--- 生成时间: $(date '+%Y-%m-%d %H:%M:%S') ---" >> "$REPORT"
 

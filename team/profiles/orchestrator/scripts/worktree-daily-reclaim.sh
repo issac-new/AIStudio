@@ -6,7 +6,7 @@ set -u
 MAIN=/Users/YOURNAME/hermes-docker-sandbox/workspace
 CENTRAL_DB="$HOME/.hermes/kanban.db"
 BOARDS_DIR="$HOME/.hermes/kanban/boards"
-ARCHIVE_BASE=/Volumes/nvme2230/lab/_trash/wt-untracked-daily
+ARCHIVE_BASE=/Volumes/YOURVOLUME/lab/_trash/wt-untracked-daily
 LOG="$HOME/.hermes/logs/worktree-reclaim.log"
 RETAIN_DAYS=30          # 归档保留期
 TODAY=$(date +%Y%m%d)
@@ -76,13 +76,18 @@ for wt in .worktrees/t_*; do
   # 主仓存在同名文件且 cmp 相同 → 跳过；不存在或不同 → 归档
   mkdir -p "$ARC/$tid"
   saved=0
+  # 2026-11-18 bugfix: $f from `git -C $wt ls-files --others` is a RELATIVE
+  # name — cmp/cp used to resolve it against the script's CWD (launchd runs
+  # from /), so the archive step silently saved nothing (or a same-named
+  # CWD impostor file) before `worktree remove --force` deleted the
+  # worktree. Anchor every read at "$wt/$f".
   while IFS= read -rd '' f; do
     rel=${f#./}
-    if [ -f "$MAIN/$rel" ] && cmp -s "$MAIN/$rel" "$f"; then
+    if [ -f "$MAIN/$rel" ] && cmp -s "$MAIN/$rel" "$wt/$f"; then
       continue    # 主仓已有相同内容，无需归档
     fi
     mkdir -p "$ARC/$tid/$(dirname "$rel")"
-    cp -p "$f" "$ARC/$tid/$rel" && saved=$((saved+1))
+    cp -p "$wt/$f" "$ARC/$tid/$rel" && saved=$((saved+1))
   done < <(git -C "$wt" ls-files --others --exclude-standard -z 2>/dev/null)
 
   if git worktree remove --force "$wt" 2>/dev/null; then

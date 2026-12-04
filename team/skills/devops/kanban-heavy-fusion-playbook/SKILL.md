@@ -1,3 +1,16 @@
+---
+name: kanban-heavy-fusion-playbook
+description: "重型多日融合卡的端到端 playbook。Use when 派发或执行 ≥30 轮、多输入、多交付（skill/文档/工具）的重型融合卡：派工五段式、验收冻结、分波次推进、收口与设计文档同步；不适用单交付常规卡与纯调研归档。"
+version: 1.0.0
+author: orchestrator
+license: MIT
+platforms: [macos, linux]
+metadata:
+  hermes:
+    tags: [kanban, fusion, heavy-task, playbook]
+    related_skills: [article-methodology-fusion, fusion-landing-audit, kanban-batch-closeout]
+---
+
 # 重型多日融合卡的端到端 playbook
 
 > 起草中（2026-10-14）。基于本日卡 t_526fcda7（OWASP Agentic Top 10 融合）+ 三微信文前例 + ASI gap-20261014-asi-official 收口全过程。

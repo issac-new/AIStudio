@@ -1,9 +1,10 @@
 ---
 name: nightly-loop-ops
 description: "Use when editing the unified nightly loop or its cron jobs."
-version: 1.0.0
+version: 1.1.0
 metadata:
   hermes:
+    unattended: confirm
     tags: [devops, cron, nightly, loop, scheduler]
 ---
 
@@ -63,6 +64,30 @@ pinning, no_agent conversion, weixin delivery triage) stay there too.
   steps and scripts. Killing it (interactive timeout) leaves an `unknown`
   execution row ('owner exited before a durable terminal state', side
   effects unknown, no auto-retry).
+- **Hours-long rerun/backfill jobs ride a cron one-shot, never a tracked
+  background terminal session.** Tracked background sessions carry a hard
+  timeout cap (1800s) that kills the job mid-step even with
+  persist_on_release — a multi-night backfill died 30 minutes in and burned
+  the whole overnight window. Carrier pattern: `hermes cron create
+  "<min> <hour> <dom> <month> *" --script <name> --no-agent --deliver local`
+  (a never-recurring expr is a one-shot; the scheduler resolves script names
+  only inside the profile's own scripts/ dir, so ship a shim there pointing
+  at the real script); the script carries a done-sentinel fast-exit plus
+  per-step artifact guards, so a refire after the scheduler's 7200s script
+  cap just resumes where it stopped. `launchctl bootstrap` from inside a
+  gateway session is blocked by the supervision guard — cron is the
+  sanctioned detach.
+- **Parallel backfill shape when the user pushes for speed.** Dead-night
+  reruns default to serial + 30s stagger; on a speed ruling switch to
+  two-phase per night (radar∥k12, then all 9 report steps in parallel,
+  digest after `wait`) — and only after a shared-state audit: the weixin
+  backlog queue writes under its own `.lock` AND digest aggregates PDFs
+  from disk, so the residual shared writer is gap_register.yaml — validate
+  it with `yaml.safe_load` at the end and WARN loudly on failure. The
+  nightly loop itself keeps its stagger (LLM peak envelope); a rerun may
+  drop it because ~9 concurrent pipelines stay inside the ~40-call safe
+  domain. Kill the running serial instance BEFORE rewriting or repointing
+  its script (bash reads by byte offset off the same inode).
 - **Live schedule changes go through `cron edit`, not jobs.json.** The
   running scheduler holds in-memory schedule state that direct file edits
   do not refresh — the entry time can silently stay on the old value until
@@ -116,6 +141,10 @@ pinning, no_agent conversion, weixin delivery triage) stay there too.
 - **LLM 限额坑**：zcode/direct 撞 1310 周月限时，管道降级规则研判版（非静默——报告头明示）；限额重置后自动恢复 LLM「今日态势」段。radar_llm 的 hermes 计费兜底有总量闸，不会无限烧。
 - **root cause 存档**：10-19 雷达链 rc=126/127 断裂＝10-17 13:10 用户批准的内置盘清理把 workspace 8.4G 整体归档至 nvme（含 .git 与 .venv），先存档再删协议生效、恢复无损——但恢复前 loop 断链两夜。教训：批准整目录清理前 grep 引用面（loop 硬编码 $R/scripts 路径的全量清单）。
 
+## v3.18 批步修复教训（2026-11-08~09）
+
+- **教训**：锚卡类常驻卡终态=done+禁归档（done≠archived 保留评论功能，且不被 blocked 巡检打捞）；「定义态≠运行态」——改 job 定义 JSON 必须同步改真实执行链 runner 硬编码；CLI 跨板操作必须显式 --board。
+
 ## v3.12 loop-graph render 连败三层修复（2026-10-23，commit b414d0ed3）
 
 - **模板 col 硬上限 5**：archify workflow schema `nodes[].col` maximum=5（generated-validators.mjs 实锤）。10-19 融合收尾给 IR 模板加 fin-sentinel 节点用了 col=6 → 10-20 起 deliver 每晚 schema 拒收，HTML 冻结在 10-19（用户观察=「每天内容重复」）。修法=加第三泳道 `fs-lane`（lanes 无数量上限）安置 fin-sentinel col=4。**改 IR 模板必须先数 col≤5**；溢出时加泳道，不加列。
@@ -133,7 +162,7 @@ pinning, no_agent conversion, weixin delivery triage) stay there too.
   tupang 侧已 rm --cached 清零 85 个残留追踪项并推平（db36cdd35）。**此后改管线脚本
   的 commit 去 life-workbench 仓，不再 force-add 进 tupang**（v3.4 的 git add -f 先例
   作废）。两仓分叉历史与全部 diff 存档
-  `/Volumes/nvme2230/lab/archive/20261029-hotspot-system-retire/tupang-*.patch`。
+  `/Volumes/YOURVOLUME/lab/archive/20261029-hotspot-system-retire/tupang-*.patch`。
 
 - **cron 入口 3e1690d29660 是 10-20 有意删除的（v4.0 裁决），不是丢了**：铁证在
   `profiles/orchestrator/scripts/cron_paused_watchdog.sh` 头部注释——「10-10 停役后被本看门狗
@@ -174,6 +203,194 @@ pinning, no_agent conversion, weixin delivery triage) stay there too.
   UURemote 持防睡眠断言），开盖或插电夜 02:15 必跑；合盖夜 pmset wakeor 唤不醒
   （clamshell 硬限制，除非接电源+外接屏），故定时唤醒无实际收益，不设。合盖带走夜
   =接受断更（与「去掉 hotspot-gate」裁决合并理解：开盖热点夜照跑，合盖夜物理无解）。
+
+- **续报（同日 10:36）：cron fire 实际 3600s 击杀补跑**——v3.11 三落点中两处已丢
+  （orchestrator/.env 的 env 变量随 11-04 16:15 某次配置重写被洗 + config.yaml 无 cron 段），
+  fire 路径读属主配置→落回 DEFAULT 3600。已修三处：.env + config.yaml + **shared/profiles.yaml
+  env_extra（唯一 durable 落点，防 generate-configs 再洗）**。教训：**v3.11 的「三处已配实证」
+  是一次性快照，配置重写会静默回退；超时类行为配置的持久层只能是 profiles.yaml env_extra**。
+  排障指纹：cron/output/<jobid>/*.md 里 "Script timed out after 3600s" + 精确 fire+N000s 死亡。
+- **并行补跑实测（方案C）**：9 路并发下单步从 2.6min 拉长到 5-8min（LLM 争用），
+  每夜 31min→~15min，收益约半而非线性 9 倍；域步产物守卫+两相结构（radar∥k12 → 9域∥）可用。
+
+## v3.18 跨天去重（2026-11-09，用户要求「夜间调研总览每天不重复」）
+
+- **根因**：RSS 条目在源停留 3-7 天，top_items 排序稳定 → 同一批文章每天进
+  报告/digest（实测 domain_ops 连续 7 天 3/3 同三条 AWS 文章、domain_pay 的
+  Fed 公告挂 7 天）。v3.17 只修了 loop graph 的固定文案，未动报告层重复。
+- **机制**：`scripts/dedup_store.py` 共享指纹库（URL 归一化 + 标题归一化双指纹，
+  库=`cache/radar/dedup_seen.json`，7 天窗）。判重=指纹 `first < 报告日` 且在
+  窗内——**当天重跑/backfill 幂等**（first==date 不算已见），写库时惰性清理
+  窗口外指纹，全链 fail-open（库损坏=放行全部，重复优于断更）。
+- **四个接入点**（都在「选拔 top 条目」处，数据层 fetch 不动）：
+  ① `domain_nightly.py run_fetch`：**全量池过滤后取 top15**（截断后过滤=池干，
+  新条目没机会顶上）；只 mark 入选条目（未入选的明天仍可竞争）。
+  ② `radar_report.py render_report`：候选池每域 2→6 条再过滤，mark picked。
+  ③ `radar_llm_brief.py build_feed`：研判段自动避开摘要表 picked（radar_report
+  先跑先 mark）→ 两段互补不重复；全池已见时跳 LLM 写固定「无新增」段。
+  ④ `nightly_digest.py` 舆情段：热榜补抓 link 供指纹，全已见则整段跳过。
+- **空态契约**：某域过滤后 kept=0 时 `build_domain_report.py` 不调 LLM，md 写
+  「今日无新增领域信号」（保留 ## 一/## 二 锚点段供 digest `_domain_core` 抓取，
+  显示「无新增」而非「缺失」），PDF 照常生成（digest 按存在性拼包）。
+- **验证口径**：改后必跑 ①`dedup_store.py` selftest（幂等/判重/窗口/异常四态）
+  ②单域真跑次日日期，检查 summary `dedup` 字段 + top 与近 7 日 llm_advice
+  signals 标题交集=0 ③`radar_llm_brief --selftest`。`DEDUP_PATH` env 可切测试库。
+- **坑**：execute_code 持久 kernel 会保留测试时设的 `DEDUP_PATH`——测试完必须
+  pop 回生产路径，否则 mark 全写进 /tmp 假库（静默 fail，库内 0 指纹是信号）。
+
+## v3.17 loop graph 内容化（2026-11-08，用户裁决「图不应该是固定文案」）
+
+- **背景**：用户观察「每日大量重复内容」。实证两晚 HTML 全文 diff 仅 10 行——
+  build_candidate 只打 tag（颜色），sublabel 全用 IR 模板固定文案，evidence 只查
+  PDF 存在性。图是健康盘不是内容盘，与「媒体调研每日新鲜」的本意不符。
+- **改造**（只改 render_loop_graph.py，模板不动，零 schema 风险）：①`gather_fresh(night)`
+  聚合当夜逐源 json（radar/k12_/fs_ 前缀分桶 + summary_domain_ 8 域），按 relevance_score
+  排出 top 标题；②内容节点（radar/k12/domains/fin-sentinel）sublabel 动态替换为
+  「N源M条·头条」；③workflow schema 原生 `cards` 字段注入 2 张当夜头条卡；
+  ④subtitle 加「当夜采N条」；⑤evidence 附统计+Top。桶缺席自动降级回模板文案，
+  gather 异常兜底不阻塞渲染。
+- **viewport-overflow 三轮收敛**：1440x900 纵向不溢出是硬门——4卡13条=1189px、
+  2卡7条clip70=957px、clip44=924px、2卡6条clip44=**过门**。两条经验：卡条目
+  clip 44 units 内单行（70 会折行加高）；砍条数每条约省 30px。
+- **sublabel 预算 ≤22 units**（text-fit.mjs 实测公式：fitted=min(7,(width-8)/(units×0.6))，
+  viewBox 1041 下投影=字号×0.893 需 ≥6px）。v3.12 教训仍然有效。
+- **验证口径**：改后必须真跑全链 deliver+visual-check 双过 + grep 新 HTML 确认
+  sublabel/cards 动态内容落地（本次 11-08 实测 pass/0 error，diff 10→50 行）。
+- **专题复盘**：loop graph 09-20~11-08 全部 10 类故障与 3 个未闭合防再发缺口
+  （IR 模板无版本史 / gather_fresh 静默退化无自检 / 失败清单无连续性升级）。
+
+## v3.20 schema-gate rc2 定案（2026-11-21）
+
+- **判定：环境差异证伪。** 修前实测交互 shell 同为 rc=2；`unified_loop` 日志 2026-11 连续 21/21 夜 rc2、2026-10 1/1——非间歇，不具环境差异特征。
+- **真实漂移成立**：`tools/mcp_tool_registration.py` 的 `swarm:tool_schema_gate` 接线被 hermes update 冲掉（`git show HEAD:` 计数同为 0：该接线从来只是工作区补丁，`tools/tool_schema_gate.py` 本身也是 untracked）。修前 gate 完全未接线。
+- **两处脚本自足性缺陷，任一都让 rc2 常驻**：① dry-run 未 `cd "$HERMES_SRC"`（只有 apply 有 cd）→ 调用方 CWD≠源码树时恒判「无法干净应用」；② 探针硬编码 `./venv/bin/python`，而 hermes-agent/venv 已不存在（v3.8 三雷之一）→ 探针恒空。
+- **修法**：dry-run/apply 双 cd；探针改候选解释器链（`HERMES_GATE_PYTHON` → venv → .venv → tools python → python3，判据=能 import `tools.tool_schema_gate` 并跑出结论）；失败/自愈行改无条件输出（原 --verbose-only，夜跑日志只有 `end rc=2`，这是 13 天无人定案的直接原因）。
+- **正典位置**：`profiles/_shared/ops/schema-gate-drift-check.sh`（`_shared` 仓 commit d8c5a52）；profile 路径 `ops-devops/scripts/schema-gate-drift-check.sh` 改为 exec shim，loop 调用路径不变。
+- **复验口径（双极性）**：`cd /tmp && env -i HOME=$HOME PATH=/usr/bin:/bin bash <shim>` 与交互 shell 都必须 rc=0；`patch -R` 移除接线后，最小环境必须自动重打并 rc=1、marker 计数恢复 2、二次稳态双环境 rc=0。
+- **教训**：patch 类 watchdog 的 dry-run 必须与 apply 同 CWD；探针解释器必须运行时解析，不得写死任何 venv 路径（hermes update 会删 venv）；守护脚本「非零退出但无输出」等于不可运维。
+
+## v3.20 补记：loop-graph G1/G2/G3 三机制补齐（2026-11-21）
+
+> 编号说明：同日 schema-gate rc2 定案已占 v3.20 主节，本节记同日第二张卡，
+> 内容即 11-08 复盘的三个「未闭合防再发缺口」（模板无版本史 / gather_fresh 静默退化 /
+> 失败清单无连续性升级）。
+
+- **G1 模板版本化**：IR 模板从被父仓 `.gitignore` 整体忽略的
+  `gap_workspaces/loop-graph-visualization/` 搬进 life-workbench 仓
+  `templates/loop-graph-candidate.workflow.json`；`render_loop_graph.py` 的 `IR_TEMPLATE`
+  锚 `LB` 绝对路径（launchd cwd 不可依赖），旧路径留 symlink 指向仓内文件（防双事实源）。
+  每次真渲染前 `snapshot_template(night)` 把当夜实际字节快照到
+  `cache/radar/template-snapshots/loop-graph-candidate.<NIGHT_DATE>.json`，保留最近 30 份，
+  失败只 stderr 不阻塞渲染。模板内容零改动（13 节点 / cols 0-5 / 3 lanes；搬家前后 sha256 相同）。
+- **G2 内容源空态哨兵**：`gather_fresh` 后若 `unified_loop_<D>.json` 为 `mode=full` 但
+  fresh 全空（逐源 JSON 全缺失/无可解析条目），render 节点降 YELLOW，evidence 含「内容源缺失」。
+  v3.17 内容化若静默失效（图退回固定文案），此前无任何信号。自测开关
+  `LOOP_GRAPH_SIM_EMPTY_FRESH=1` 强制空态；正常夜不得出现该 reason。
+- **G3 失败连续性升级**：`scripts/loop_fail_continuity.py` 读 `cache/radar/unified_loop_*.json`
+  最近 4 天，同一步 `rc≠0` 连续 ≥3 夜且含最新夜 → ①stdout 一行告警；②当日 alert 文件
+  （心跳脚本消费 `cache/radar/loop_fail_continuity_<D>.txt`）；③自动建卡（`--board ops`、
+  assignee=ops-devops、幂等 key=`loop-fail-continuity:<steps-hash>:<first-fail-date>`，
+  env 显式 `HERMES_HOME=orchestrator`）。SKIP 系（SKIP/WKSKIP/MOSKIP/WK-CATCHUP）不算失败；
+  中间缺一晚或 mode≠full 即断连续性（保守）；只升级含最新夜的连续段。loop 尾部在状态快照
+  写出后 `run_step loop-fail-continuity ""` 调用（该步不进当夜快照，避免自指）。
+
+### 验收命令（三机制）
+
+```bash
+cd /Users/YOURNAME/hermes-docker-sandbox/workspace/life-workbench
+# G1：入仓 + symlink + 当日模板快照
+git ls-files | grep templates/loop-graph-candidate
+test -L /Users/YOURNAME/hermes-docker-sandbox/workspace/gap_workspaces/loop-graph-visualization/loop-graph-candidate.workflow.json
+NIGHT_DATE=<已有快照日> python3 scripts/render_loop_graph.py --verbose   # rc0 + deliver/visual 双 pass
+ls cache/radar/template-snapshots/loop-graph-candidate.<NIGHT_DATE>.json
+# G2 正反测（必须显式 NIGHT_DATE，见 pitfalls）
+LOOP_GRAPH_SIM_EMPTY_FRESH=1 NIGHT_DATE=<D> python3 scripts/render_loop_graph.py --dry-run
+python3 -c "import json;print(json.load(open('cache/radar/loop_graph_status_<D>.json'))['nodes']['render'])"
+NIGHT_DATE=<D> python3 scripts/render_loop_graph.py --dry-run   # 无「内容源缺失」
+# G3 fixture 三断言
+python3 scripts/loop_fail_continuity.py --dry-run --dir <fixture-3day>    # 出升级行，rc0
+python3 scripts/loop_fail_continuity.py --dry-run --dir <fixture-2day>    # 静默 rc0
+python3 scripts/loop_fail_continuity.py --dry-run --dir <fixture-normal>  # 静默 rc0
+python3 scripts/loop_fail_continuity.py --dry-run                          # 真实数据自检（不建卡）
+```
+
+### Pitfalls
+
+- **dry-run 也会覆写 `loop_graph_status_<D>.json`**：G2 测试必须显式 `NIGHT_DATE=<D>`，
+  否则默认 today-1 会把更早一日的判色快照覆盖成测试结论。dry-run 在 `snapshot_template`
+  之前返回，模板快照不受影响。
+- **delegate_task 子上下文建卡会被 fence 拒**（`delegate_task child contexts cannot mutate
+  Kanban tasks via the CLI`，设计内）：worker 内手测 G3 只能 `--dry-run/--no-create`；
+  真实建卡发生在 launchd 上下文（无该 marker）。
+- **建卡失败也必须写 alert 文件**：否则升级通道坏掉时，心跳里连告警本身都消失（只剩 loop
+  日志的 rc1 行），等于双重静默。已按此实现并返回 rc1 请求人工。
+- **快照保留切片是 `snaps[:-TEMPLATE_SNAPSHOT_KEEP]`**：数量 ≤30 时为空不删除；别改成固定
+  窗口误删当夜。
+- **G3 幂等 key 必须锚「真实首次失败日」，不能锚窗口内日期**：`--days` 默认 4 天，窗口每晚
+  整体右移；若 first 取窗口内的最早失败日，同一批失败会每晚得到新 key → 每晚重复建卡。
+  现行实现（loop_fail_continuity.py `compute_streaks` 的 exhausted 分支）在连续段吃到窗口尽头
+  时继续向前扫描到断点，streak/first 均为真实值；改这里之前先跑「6 夜 fixture 在 --days 3 与
+  --days 4 下同 key」的回归。
+- **改 IR 模板后仍必须手动跑一次 render 全链**（deliver+visual-check 双过）——节点数/schema/
+  readability 三关会迟到失败；模板入仓只解决「回归可考古」，不替代实测。
+
+## v3.19 K12 雷达信息价值修复（2026-11-17，用户判「K12 主题信息价值很低」）
+
+- **三缺陷叠加把 graph 头条打废**：①域污染——qbitai_edu/36kr 标题过滤用裸泛词（'编程/数学/英语'），AI 业界新闻（Qwen4 发布会标题带「编程」）穿透过滤并以最高分霸榜 Top1；②成人向霸榜——additude 是 ADHD 全龄杂志，更年期/配偶类条目 0 分也进榜（top[:15] 无分数门槛，池干填坑）；③连日重复——k12 独立管线（radar_fetch_k12.py）绕过 v3.18 全部四个 dedup 接入点，三晚 top 完全相同。
+- **媒体源标题过滤必须用「语境词」不是「主题词」**：AI 媒体/商业快讯里的「编程/数学/大脑」是产品能力词不是教育信号；收紧为教育语境词（教育/儿童/少儿/家长/幼小衔接…）后当天 20 帖 0 误进。
+- **CJK-only 词表是隐性双语偏向**：8/13 源是英文站，旧代码 0 分也进榜掩盖了「英文内容永远 0 分」；加分数门槛（>=3）必配英文词表（\b 词边界），否则门槛把英文源整体灭掉。加门槛前先看分数分布的语言构成。
+- **dedup 接入点清单按「管线」数不按「仓库」数**：第五接入点=build_summary_k12（filter_seen→top15→mark_seen(top)）。filter_seen 返回 (fresh, dropped) 元组——当列表解包会把 top_items 写坏成元组，下游 print 才炸，写库不报错。
+- **修历史欠账用预种**：把近三晚已推送 top 按各自报告日 mark_seen 入库，明晚起自动出清存量重复，不等 7 天窗自然衰减。
+- **graph 内容节点头条读「精选榜单」不读「原始池」**：gather_fresh 的 k12 桶改用 summary top_items（门槛+去重后）；原始池 relevance_score 排序会把污染条目顶上头条卡。8 域节点本就读 summary——独立管线内容节点一律对齐。
+- **白天手动 render 会把 night 判成 today-1**：重渲「昨晚」必须 NIGHT_DATE=<业务日> 显式传参，否则读旧 summary、覆盖前夜快照（benign 但避免）。
+- commit: life-workbench 15b86da；验证口径=62原料→16过门→3去重→13入选 + 11-18 空态演练 + NIGHT_DATE 渲染全链 rc=0。
+
+## v3.22 inventory-drift 三夜 rc1 定案（2026-11-26）
+
+- **残桩来源指纹 = DESCRIPTION.md 的形状**：profile 类别残桩里 DESCRIPTION.md 是**真文件** → 拷贝语义执行体（profile_distribution 的 `_real_dir`/`_merge_dir`，hermes_cli/profile_distribution.py:453-497）；是 **symlink** → skills_sync v2 fence（tools/skills_sync.py:142-172 symlink 优先 + :662-667 off-board 类目连描述都不种）。11-25 14:30 fleet 波产 301 残桩时 v2 已在 repo+47 serving 树就位，故排除 sync 路径。看「hermes update 会不会再产残桩」先验 fence v2 三件套：SPECS 注册（apply-source-patches.sh:181-182）+ `git apply -R` reverse-check + serving 树 grep。
+- **shared 层 v2 形状=逐技能 symlink farm**（~/.hermes/skills/<cat>/<skill> -> hermes-agent 树）。三个连锁坑：① pathlib rglob/glob 默认**不穿透 symlink**——对 symlink farm 判空必须逐项 `(e/"SKILL.md").exists()`（exists 跟随）；② 看门狗 broken_links 只查 skills/ 顶层，**嵌套断链零告警**（11-25 shared 重写丢 7 技能、obsidian 等断链 3 天无人知）——已补一级下钻；③ 重写差集要对着 hermes-agent/skills 逐类别比对（manifest 缺条目≠有意下线，先排除 .curator_suppressed/.archive 再恢复）。
+- **真目录类别三分语义**（inventory_watchdog.py 2026-11-26 修）：内含技能与 shared 同名 → DIRCOPIES（2026-08-06 复制膨胀本意）；只装自定义技能（shared 无同名，如 aiteam-scout/devops 的 kanban-gap-card-recovery）→ 合法自留地不报；零技能仅 DESCRIPTION.md → STUBDIR（播种残桩）。判分规则改动必须带双极性 fixture。
+- **WebUI 托管 profile 的 UNSCOPED 豁免有时滞**：判据是 config.yaml `mcp_servers.*.env.HERMES_WEB_UI_PROFILE` 自指（:148-162），标记由 02:43 config 重写波落入——02:15 夜跑可能早于标记，产生一过性 UNSCOPED 升级（11-24~26 skill-eval 三 profile 实证）。复跑精确命令再定性，勿急着改 profiles.yaml。
+- **清理用隔离不用 rm**：~/.hermes/.skill-stub-quarantine-<日期>/ + manifest 落 life-workbench/logs/，回滚=mv 回原位（先存档再删纪律的看门狗版）。
+- 验收口径：`/usr/bin/python3 <orchestrator>/scripts/inventory_watchdog.py` 沉默 rc0 才算修好（该步 exit 只表达「是否需要人」）。
+
+## v3.23 调研机械门 + RSI 周裁决步接线（2026-11-27，两问题合并方案落地）
+
+- **新增两 weekly 步**（cap-substitute 之后）：`research-audit`（真源
+  `life-workbench/scripts/research_artifact_audit.py ledger --gate`，守卫=shared/research/INDEX.md）
+  与 `rsi-roadmap`（真源 `life-workbench/scripts/rsi_roadmap_triage.py`，守卫=evals/rsi-roadmap-${NIGHT_DATE}.md）。
+- **research-audit 的 rc1 是真检出语义**（有低锚点目录待补），`|| true` 兜底进快照由 G3 盯连续性；
+  gate 判据经 3 轮假阳性校准（120 处 BROKEN-REF 误报→强引用双模式；上游 README 树→兜底排除；
+  单文件完整报告→纯字节 STUB）。
+- **rsi-roadmap 是 RSI 主线的唯一消费端**：机械探针读 improvement-plan 落地痕迹（6 项）、
+  gap TRANSFER 队列、evo 提案流；连续 2 周零派卡=路线停摆信号写进快照第四节。
+- **同日联动**：evo_nightly.py 加 S5b report-only 分级路由（P0-1，auto_gate_report.jsonl）；
+  guardrail-regress manifest 2→3 加 P8 资产完整性哈希门（baseline.md/manifest/run_probes/evo_nightly
+  四资产 sha256 基线=probes-assets-baseline.json，重建走 update_assets_baseline.py，探针永不自建基线）。
+  改这四个资产后必须重跑基线脚本，否则 P8 夜夜假红。
+
+## Batch-step rc semantics & repair patterns (integrated batch 治理)
+
+- **夜步调用链里 .sh 必须 bash 调用。** 用 `python3 x.sh` 跑 shell 脚本的指纹是
+  Python SyntaxError 报在 .sh 文件行（如 `exec python3 ...` 行）——看到这个报错
+  先查 loop 步的调用方式而不是改 .sh 内容。
+- **看门狗的 rc 表达「是否需要人」，不是「是否发生了动作」。** 自愈成功的动作
+  （reapply patch 成功、drift 已 commit 入库）留痕 stdout 后 rc0；只有无法自愈
+  （patch 无法干净应用、漂移未版本化、基线被删）才非零请求工。把「已入库留痕」
+  「自愈成功」计入 problems 会让看门狗夜夜假红，告警疲劳后真故障被当噪声。
+- **手写 argv 解析的脚本，选项值会被同时计入位置参数。**
+  `[a for a in sys.argv[1:] if not a.startswith('--')]` 这种写法把
+  `--banned-refs <val>` 的 val（不以 -- 开头）也当成位置参数，症状=
+  「文件不存在: <正则/选项值>」。修复=显式跳过已知选项的值再收集位置参数。
+- **cron/job 配置引用看板卡 ID = 隐性死链。** 被引用的锚卡删除后投递每期
+  失败 rc1 且无自动恢复。处置=建常驻锚卡（body 写明「勿完成勿归档，仅作
+  comment 落点」）+ 改 job 配置指向新卡并验读。预期副作用：锚卡会被
+  dispatcher 拾取转 running，worker 空转一轮属正常。
+- **装机位是仓丢失后的幸存副本。** 从装机位反向重建仓时：git init 的仓根
+  层级必须与 sync 脚本对账用的 REPO 变量一致（父目录还是技能子目录，读
+  脚本确认）；并给重建仓打 tag 精确匹配装机位 `.swarm-yuan-version` 的
+  source_version（`git describe --tags --always` 在 tag 精确命中时输出
+  tag 名），对账归零避免触发无谓的装机位刷新。
 
 ## v3.11 3600s 墙钟根治 + 心跳口径对齐（2026-10-20，卡 t_5ce6cf31）
 
@@ -232,7 +449,7 @@ HERMES_HOME-scoped).
 > `~/.hermes/bin` 6 脚本（auto_dispatch/wrapper/mode/patrol/network_zone/workday_check）、
 > `profiles/orchestrator/hotspot-guard/` 目录、hotspot_state.json、workday 缓存全部删除。
 > 全部原件+PF anchors 内容 SHA256 存档于
-> `/Volumes/nvme2230/lab/archive/20261029-hotspot-system-retire/`。
+> `/Volumes/YOURVOLUME/lab/archive/20261029-hotspot-system-retire/`。
 > **系统层 root 部分需用户 sudo：`sudo bash <存档区>/guard-dir/uninstall.sh`**
 > （bootout system daemon + 删 /usr/local/libexec 副本 + 清 /etc/pf.anchors/hermes-hotspot-guard
 > 三件 + pf 重载）。**hermes-zcode-block anchor（zcode 绕 cc-switch 上传通道封禁）是独立

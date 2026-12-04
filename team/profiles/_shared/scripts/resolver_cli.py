@@ -44,7 +44,7 @@ TARGET_TYPE_KWS = {
     "cloud": ["cloud", "云", "aws", "azure", "gcp", "k8s", "kubernetes", "容器", "docker"],
     "network": ["network", "网络", "内网", "端口", "服务", "smb", "rdp", "ssh"],
     "binary": ["binary", "二进制", "逆向", "逆向工程", "ida", "ghidra", "反编译"],
-    "mobile": ["mobile", "移动", "android", "ios", "apk", "ipa"],
+    "mobile": ["mobile", "移动", "android", "ios", "apk", "ipa", "小程序"],
     "llm": ["llm", "ai", "大模型", "rag", "agent", "prompt"],
 }
 TECH_KWS = {
@@ -80,10 +80,12 @@ TASK_TYPE_KWS = {
     "ctf": ["ctf", "夺旗", "flag"],
     "audit": ["审计", "audit", "代码审计", "配置审计"],
     "pivot": ["横向", "pivot", "内网穿透", "跳板"],
-    "hunt": ["狩猎", "hunting", "威胁狩猎", "threat hunting"],
+    "hunt": ["狩猎", "hunting", "威胁狩猎", "threat hunting", "src"],
+    "file-upload": ["文件上传", "上传绕过", "upload bypass", "文件上传绕过"],
     "compliance": ["合规", "compliance", "等保", "cmc", "iso27001"],
     "ir": ["ir", "应急", "事件响应", "取证", "forensics"],
     "methodology": ["方法论", "playbook", "流程", "coverage", "持续学习"],
+    "prioritization": ["优先级", "triage", "prioritization", "修复优先", "处置优先"],
     "report": ["报告", "report", "sarif", "导出", "格式化"],
 }
 # alias：skill 级别的简短关键词，用于 +1.0 加分（来自 skill_routing.json 的 aliases）
@@ -108,6 +110,7 @@ FORMAT_KWS = {
     "command": ["命令", "command", "执行", "terminal"],
     "task-desc": ["任务", "task", "描述"],
     "raw-output": ["输出", "output", "日志", "log"],
+    "wxapkg-or-appid": ["小程序", "wxapkg", "appid"],
 }
 
 def _detect(keywords: dict[str, list[str]], text: str) -> list[str]:

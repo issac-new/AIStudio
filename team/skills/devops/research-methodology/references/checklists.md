@@ -67,7 +67,7 @@
 | # | 检查项 | 书源 | 笔记 |
 |---|---|---|---|
 | S1 | 抽样框声明：每条结论附"基于哪些来源集合、不覆盖什么"。框错了样本量再大无用（《文学文摘》教训） | p198, p215 | part2 M7-1 |
-| S2 | 来源分层采样：官方文档/源码/第三方评测/用户反馈各取配额；多查独立来源圈子、每圈子少取页面（10 源各 1 页 > 1 源 10 页） | p221-223, p227 | part2 M7-1 |
+| S2 | 来源分层采样：官方文档/源码/第三方评测/用户反馈各取配额，二手信息只作线索不作终审（一手信源清单见 `references/source-map.md`）；多查独立来源圈子、每圈子少取页面（10 源各 1 页 > 1 源 10 页） | p221-223, p227 | part2 M7-1 |
 | S3 | 来源独立性校验：交叉验证前先确认来源间无引用依赖；同源转载链 = 1 个观察单位 | p66-67, p332-333 | part1 M18, part3 6.1.4 |
 | S4 | query 中立性：关键议题双向检索（"X 的优势"+"X 的缺陷"）；query 不得内含结论；一次只查一个命题；优先肯定式表述 | p257-263 | part3 6.3 |
 | S5 | 反方检索义务：每个关键结论配一次反方检索（Berg 负面案例三步），矛盾案例必须写进报告 | p333-334 | part3 6.1.5 |
@@ -147,7 +147,9 @@
 | 2.5 三角验证 V1-V4 | 4 | p66-485 | part1 M36, part2 M4-6, part3 6.5 |
 | 2.6 报告撰写 R1-R12 | 12 | p33-492 | part1 M3/M7/M8/M18c/M20/M23/M29, part3 6.1.8/6.2.5/6.4.4, part4 6.1 |
 | 2.7 伦理合规 L1-L8 | 8 | p37-105 | part1 M5/M19/M25-M33 |
-| **合计** | **55** | | |
+| 2.10 增补 S11/E17/V5/R13 | 4 | — | 公开上游（ResearchStudio / CCFA-Skills，出处见 2.10） |
+| 2.11 增补 T6/S12/E18/V6/R14 | 5 | — | 公开上游（K-Dense scientific-agent-skills，出处见 2.11） |
+| **合计** | **64**（Babbie 55 + 批次增补 9） | | |
 
 ## 2.9 与既有红线的对接关系（不重复定义，只加指针）
 
@@ -158,6 +160,30 @@
 | R1 报告三律 | AGENTS.md "无编造" | 三律是"无编造"的完整化（负面结果+局限披露+不粉饰），红线扩充不冲突 |
 | E14 不信自报 | worker-completion-independence-verification skill | 同一原则的方法论根源（p104），互相引用 |
 | L1/L2 合规前置 | codex-guardian-review 高危命令二审 | 调研域的合规清单接入同一 fail-closed 哲学 |
+| S11/E17/V5 增补 | references/paper-search.md / scoop-check.md | 清单条目是纪律本体，工具与程序详版在配方文件（单一事实源分工） |
+
+## 2.10 增补（2026-11-19 融合：ResearchStudio-Idea + CCFA-Skills）
+
+> 来源一：github.com/microsoft/ResearchStudio（MIT）；来源二：github.com/mikubaka88/CCFA-Skills（MIT，v0.12.1）。
+
+| # | 检查项 | 来源锚点 |
+|---|---|---|
+| S11 | 硬过滤举证在删：对检索/文献集做语义过滤时，判据是用户原始问题而非改写检索式；题名+摘要都读过才许判 irrelevant；不确定=保留；被删集不展示但未过滤全量记录须落盘可审计；存活集全量呈现（摘要/表格只增不替）；该判断禁降级到更便宜的模型档 | 上游 skills/paper_search/SKILL.md Step 1.5（L204-243） |
+| E17 | 模型记忆召回是独立证据类：从训练记忆补充的文献/事实一律标 `model-recall` 出处，与 API 检索结果去重后并列呈现；细节不确定标 verify 或留空，宁缺勿造——幻觉文献与真文献在结果表里无法区分 | 上游 paper_search SKILL.md model_knowledge 节（L306-360）+ scoop_check SKILL.md Step 2（L49-56） |
+| V5 | 查新四轴判定：发布「首创/无先例/填补空白」类断言前，主张拆成问题设定/核心机制/关键洞见/应用域四轴，对最近邻先例逐轴比对，5 级重合度取 worst-case，产出一句具名 delta 陈述；写不出 delta = 主张需重构并点名堵截先例；彻底搜空（记录 query）本身可作新颖性证据 | 上游 skills/scoop_check/SKILL.md 全程序；操作面 `references/scoop-check.md` |
+| R13 | 交付前四向对账：调研报告定稿前对「关键主张 ↔ 数字/口径 ↔ 术语 ↔ 图表/引用锚点」做全文交叉核验——每个承重主张能追到唯一数字源；同一数字在摘要/正文/结论三处同值；术语一词一义不轮换近义词；图表与正文断言一致。对账问题落清单（问题→修复→复验）后再交付 | CCFA-Skills ccf-integrity-auditor |
+
+## 2.11 增补（2026-11-20 融合：K-Dense scientific-agent-skills）
+
+> 来源：github.com/K-Dense-AI/scientific-agent-skills（MIT, v2.72.0, 177 skills）+ arXiv:2609.00065v2 + K-Dense 官方博客 4 篇 + 10 个方法论类 SKILL.md 采样。
+
+| # | 检查项 | 来源锚点 |
+|---|---|---|
+| T6 | 预注册式开题：查结果前冻结问题/候选假设/判读标准并落盘（HARKing 防线——事后发现不得粉饰为预先计划的方法化）；先自写判读框架再读外部综述，防综述框架锚定；已有数据启发的判断标 exploratory 并记录「分析师已见过什么」 | skills-sample/hypothesis-generation.md Step 10 + scientific-brainstorming.md 规则 2/6 |
+| S12 | 检索计数对账：穷尽式检索先取总数、逐批记录（页/游标/请求量/累计量）、四向对账（期望总数↔服务端取回↔本地过滤后↔最终交付）；对不上=fail visible（报限制再下结论），禁 plausible 收尾；库存型数字必带 as-of 日期（旧目录总数不当现值报）；检索式+日期不落盘的「系统调研」不成立 | skills-sample/database-lookup.md Completeness and Reproducibility 节 + literature-review.md PRISMA 计数三分 |
+| E18 | 证据绑定与行锚引证：关键主张↔证据显式绑定（claim↔source 可查表）；引证钉到存档全文的行锚（L45-L52 或 file:line），摘要级/转述级结果不得冒充全文可引；检索命中≠验证——snippet/摘要/他人参考文献/模型记忆只算发现线索，打开原文核对才算验证；措辞改动后重验再更新绑定 | skills-sample/scientific-writing.md Evidence binding 节 + paperclip.md Citations 节 + research-lookup.md verified_references 定义 |
+| V6 | 复现优先于生成：能用「重跑已知数字」检验的主张优先复现——复现输出可与已发表值 diff，ground truth by construction；执行复现成功≠判断质量成立（复现只证明码能出那个数，设计对不对仍是人的裁决）；无可跑材料（可得性墙：无码无数据）时降级为文档级证据并显式声明 | blogs/reproduction-not-generation.md（SocSci-Repro-Bench 78%论文/93%任务 vs REPRO-Bench 判断质量 21.4%） |
+| R14 | 交付物可信度十问自检：交付前自问——①每个关键主张的源可打开吗 ②进分析的原始数据可指认吗 ③产生结论的代码/流程可重跑吗 ④驱动结论的假设可点名吗 ⑤「找到的」与「推断的」分开了吗 ⑥试过又放弃的路径留痕了吗 ⑦四向对账过了吗（R13） ⑧方法细节够第三方复算吗（R9） ⑨会话与中间产物可审计吗 ⑩敢在质疑的同行面前辩护吗。过度宣称是 agent 研究产出第一大失败模式（K-Bench 01：overclaiming 31% 打标、诚实类失败连带 40%；伴生信号=截断+缺产物成群出现，见一群查一群）；自验证频次（重读/重跑/断言次数）是质量最便宜的可观测代理（实测 24 vs 0.6 次/轮，41x 差距且追踪得分排序）——交付物至少含一次对自身产物的机械复核记录 | blogs/verification-bottleneck.md 十问清单 + k-bench-01.md §3/§4 |
 
 ---
 

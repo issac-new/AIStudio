@@ -21,6 +21,19 @@ metadata:
 - 管道夜间跑失败/数据不新鲜/推送双发等排障
 - 验证 worker 交付的 archify/archify 类自包含 HTML 状态页（PASS 收据 sha256 与当前文件实测一致才可信）
 
+## 知识回流层（2026-11-27 补齐）
+
+调研结果此前只走 PDF→微信外送＋卡片 result 留底，从未回流团队知识库。
+现已补齐：`radar_knowledge_distill.py` 扫全部雷达板的 done/archived 差距卡
+（标题以 [夜间差距] 开头，或 workspace_path 含 gap_workspaces；result 非空且未蒸馏过），
+蒸馏为 `~/.hermes/knowledge/candidate/auto/<day>-<task_id>-radar-distill-<slug>.md`
+（source: radar-knowledge-distill，status: pending-review；LLM 失败降级原文摘录 confidence: low，由后续 sweep 第二遍重蒸馏升级；
+连续 2 张失败熔断本轮；幂等键=条目文件名含 task_id）。
+
+- 夜间常态化：由夜间定时任务跑蒸馏扫描（两遍：增量扫捞与低置信度重试各有上限；fail-soft 不影响主链）
+- 验收：`python3 scripts/radar_knowledge_distill.py --selftest` 单次探测 LLM 通道（不写盘，失败 exit 1）；2026-11-28 已在 cron 调度器环境实跑通过
+- 晋升纪律：条目在 candidate 层待 owner review，转正后按 ROUTING 进 main/applications；快变情报内容不进 main
+
 ## archify 类 HTML 状态页验收配方（实证的通用解法）
 
 archify deliver 产出的「N/N checks pass」文字自述**不可直接采信**——它的 visual-check 收据可能 status=fail（viewport-overflow）。验收三步：

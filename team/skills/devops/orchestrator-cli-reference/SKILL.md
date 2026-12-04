@@ -24,6 +24,17 @@ sqlite3 ~/.hermes/kanban/boards/swarm/kanban.db "SELECT id,title,status,assignee
 sqlite3 ~/.hermes/kanban/boards/hack/kanban.db "SELECT id,title,status,assignee FROM tasks WHERE status IN ('running','ready','todo','blocked') LIMIT 20;"
 ```
 
+## 派卡后必验落库（2026-11-05 实证）
+
+kanban 工具通道（kanban_create/link）可能会话中途改写入根库 `~/.hermes/kanban.db`（板 dispatcher 永远看不到）：
+```bash
+# 验法：0 = 卡落错库
+sqlite3 ~/.hermes/kanban/boards/<b>/kanban.db "SELECT count(*) FROM tasks WHERE id='<新id>'"
+# 错位修复：body 存文件后 CLI 重建（board 前置可靠；--body-file 防长文引号截断；--parent 可重复）
+hermes kanban --board <b> create "<标题>" --body-file <f> --assignee <a> --workspace "dir:<path>"
+# 根库幻影卡用 kanban_comment 标 [superseded] 防误派
+```
+
 ## Worker 分配
 ```bash
 # 查看可用 profile 列表（确认 assignee 名称正确）

@@ -4,6 +4,7 @@ description: 夜间 loop 新增/接线管道步骤时用：run_step 守卫、wra
 version: 1.0.0
 metadata:
   hermes:
+    unattended: confirm
     tags: [nightly, loop, pipeline, wiring, cron]
 ---
 

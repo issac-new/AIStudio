@@ -4,6 +4,7 @@ description: "Use when hermes updates drift skills or tools."
 version: 1.0.0
 metadata:
   hermes:
+    unattended: confirm
     tags: [skills, tools, update, drift, self-healing, entropy, watchdog]
     related_skills: [skill-library-slimming, skill-board-scoping, tool-inventory-baseline, harness-entropy-management]
 ---

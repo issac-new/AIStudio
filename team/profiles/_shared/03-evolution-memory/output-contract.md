@@ -1,7 +1,7 @@
 # 输出与验收契约
 
 > 本文件合并以下来源（历史归 git）：
-> `output-contract.md`（主体）+ `verification-checklist.md`（§二验证清单）+ `dod-checklist.md`（`workspace/AGENTS.md` 项目级 DoD 引用）+ `task-REDACTED.md` 契约守卫段
+> `output-contract.md`（主体）+ `verification-checklist.md`（§二验证清单）+ `dod-checklist.md`（`workspace/AGENTS.md` 项目级 DoD 引用）+ `task-contract-guard.md` 契约守卫段
 > 层级定位：L2 输出与验收——kanban_complete 前的输出契约、验证清单、完成定义与任务契约守卫。
 > 原则：不改语义，只做结构化归并；原各文件的来源标注保留在对应章节内。
 
@@ -177,6 +177,33 @@ kanban_comment(body=(
 
 > 注意：需要 reviewer 把关的代码变更，**优先 `kanban_block(reason="review-required: …")`** 而非直接
 > `kanban_complete`（平台协议有此条）。除非任务卡明确说"无需审查"，否则走 review-required。
+
+### 1.7 Episode 证据扩展键（2026-12-02 增补，可选）
+
+> 来源：wx-fusion-20261202 调研（图解AI系列·Harness 底层原理篇）——Episode 证据包字段中，
+> hermes metadata 三键已覆盖「原任务/产出物/决策」，尚缺「失败归因、验证复跑记录」两项。
+> 本节补可选键，不强制；三键契约（artifacts_produced/findings/decisions）不变。
+> 适用：crash 后重派卡、被打回重做的卡、失败后部分恢复的卡——这类卡最需要失败分类留痕。
+
+重派/返工/部分失败类任务收尾时，`kanban_complete` 的 `metadata` 可追加：
+
+```python
+metadata={
+    # ...三键不变...
+    "episode": {
+        "failure_class": "tool-use|instruction|long-context|plan-reasoning|env-crash|none",
+        "retry_of": "<前次卡id或空>",
+        "recovery": "retried-clean|partial-recovery|workaround|na",
+        "verify_replay": [{"cmd": "<验收命令>", "exit_code": 0}],  # 收卡前实际复跑记录
+    },
+}
+```
+
+判据与约束：
+- `failure_class` 用 `~/.hermes/bin/failure-classify.py` 的归因口径（tool-use/instruction/long-context/plan-reasoning），补 `env-crash`（网关回收/秒死等环境性）与 `none`。
+- `verify_replay` 只录收卡前实际复跑的命令与退出码，禁止补写未跑过的记录（对齐 §2.9 汇报语真实性）。
+- 验收方（orchestrator/Checker）收卡时对 `verify_replay` 至少抽 1 条独立重跑，不一致即打回。
+- 首次交付一次通过的任务不适用（episode 为空 = 无失败史，无需声明）。
 
 ---
 
@@ -477,7 +504,7 @@ kanban_complete 前自评当前任务的证据强度（表同 §2.5，此处不�
 
 ---
 
-## 四、任务契约守卫协议（原 task-REDACTED.md 契约守卫段）
+## 四、任务契约守卫协议（原 task-contract-guard.md 契约守卫段）
 
 > 来源：LongHorizon-Harness（arXiv:2608.01964，AMAP-ML，MIT）MEA 循环。
 > 源码验证：`manager.py` / `prompt_texts.py` / `auditor_agent.py` / `claude_permissions.py`。

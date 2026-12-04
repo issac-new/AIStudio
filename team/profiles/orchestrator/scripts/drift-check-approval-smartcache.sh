@@ -28,11 +28,16 @@ fi
 cd "$HOME/.hermes/hermes-agent" || exit 2
 if patch -p1 --dry-run < "$PATCH" >/dev/null 2>&1; then
   patch -p1 < "$PATCH" >/dev/null 2>&1
-  n2=$(grep -c "$MARKER" "$SRC" 2>/dev/null || echo 0)
+  n2=$(grep -c "$MARKER" "$SRC" 2>/dev/null)
+  n2=${n2:-0}
   if [ "$n2" -ge "$EXPECTED_MARKERS" ]; then
     echo "WATCHDOG: smartcache markers lost ($n) — patch reapplied (now $n2). Restart gateways to load."
-    exit 1
+    # 11-08 语义修正：reapply 成功 = 自愈完成，rc0（hermes update 生态 nightly 覆盖
+    # 源文件是常态，自愈成功不是故障）。仅 patch 无法干净应用时 rc1 请求工。
+    exit 0
   fi
+  # reapply 后标记数仍不足 = patch 应用未生效，rc1 请求工
+  exit 1
 fi
 echo "WATCHDOG: smartcache markers lost and patch could not apply cleanly — manual rebase needed"
 exit 2

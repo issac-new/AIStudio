@@ -131,8 +131,13 @@ def main() -> int:
         problems.append(f"[L1 sha256台账] 环境错误 rc=2 (基线被删需人工重建?): {out_g or '(无输出)'}")
 
     if rc_s == 1:
-        problems.append("[L2 git版本化] DRIFT-COMMITTED（变更已入库留痕）:")
-        problems += ["  " + ln for ln in out_s.splitlines() if ln.strip()]
+        # 11-08 语义修正：DRIFT-COMMITTED = 变更已 commit 入库（设计动作，每晚 skill
+        # 自然演进都会有）。留痕打印但不算 problem——只有「漂移未版本化」才 exit 1。
+        # 旧逻辑把它计入 problems 导致夜夜 rc1（11-06~11-08 实证）。
+        print("[L2 git版本化] info: DRIFT-COMMITTED（变更已入库留痕）:")
+        for ln in out_s.splitlines():
+            if ln.strip():
+                print("  " + ln)
     elif rc_s == 2:
         problems.append(f"[L2 git版本化] 环境错误 rc=2 (漂移未被版本化!): {out_s or '(无输出)'}")
 

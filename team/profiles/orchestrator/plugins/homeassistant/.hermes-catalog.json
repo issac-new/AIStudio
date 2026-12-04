@@ -1,7 +1,7 @@
 {
   "catalog_name": "homeassistant",
-  "repo": "https://github.com/NousResearch/hermes-homeassistant",
-  "sha": "ba30cb0cf86c52bdb5cde98974bc062e97966529",
+  "repo": "https://github.com/NousResearch/hermes-official-plugins",
+  "sha": "f814c83d070944b376f16b20379867d64cef3d4b",
   "tier": "official",
-  "installed_at": "2026-10-04T14:24:44Z"
+  "installed_at": "2026-11-30T16:12:59Z"
 }

@@ -122,7 +122,7 @@ worker 如需修改验收标准，必须 `kanban_comment` 说明并 @ orchestrat
 ### 4. 收尾契约（重型任务 body 末尾固定）
 ```markdown
 ## 收尾契约
-- 完成后必须 kanban_complete（summary+metadata.findings）
+- 完成后必须 kanban_complete（summary+metadata 三键必在：artifacts_produced/findings/decisions，无内容写 []，ontology §3.2 v1.5）
 - 若 complete 被拒（卡已终态），必须 kanban_comment 留交接再退出
 - 静默 rc=0 退出 = crashed 重派 = 浪费预算
 ```
@@ -357,3 +357,10 @@ done
 | 不可逆路由（高开销决策） | `cognition-lattice` §7A.8 | noul：证据是否支持该判断 |
 
 三条边界：clef 只产候选与置信，**选中不是许可**，kanban 写操作仍由你负责；health 非 200 或 rc=1 时按原路径继续，不得拿主 LLM 自评冒充 clef 结果；回执落 `~/.hermes/logs/clef-decisions.jsonl`，校准体检用 `devops/eval-calibration`（本机 clef 暂无自有跑数，不得引用上游 Jev 的 85%）。
+
+## 输出契约
+
+> 本任务的产出遵循 `~/.hermes/profiles/_shared/02-org-orchestration/ontology.md` 定义的对象模型。
+> 完成交接遵循 CompletionHandoff 接口（ontology §3.2 v1.5）。
+> 🤝 **CompletionHandoff 完成交接（强制，ontology §3.2 v1.5）**：`kanban_complete` 的 `metadata` 三键必在：`artifacts_produced`（list[{path,type,markings}]，工件须标 markings）+ `findings` + `decisions`——无内容写 `[]`（空列表，键不可缺席）；系统归一补写记 `handoff_autofilled`，不计原生合规。未含结构化 metadata 的 complete = 任务未完成。
+> 领域自定义 metadata 键（如 drill_id 等）作为扩展保留，不替代三键。

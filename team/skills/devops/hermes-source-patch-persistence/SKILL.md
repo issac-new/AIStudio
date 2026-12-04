@@ -1,6 +1,6 @@
 ---
 name: hermes-source-patch-persistence
-version: 1.1.0
+version: 1.2.0
 description: "Persist Hermes source patches against update overwrites."
 ---
 
@@ -280,6 +280,10 @@ git commit -m "feat(tui): <feature> (reapply dangling patch)"
 `kanban-source-tree-repair` 治"代码组件 import 失败"（单文件单模块），本节治"patch 三态盘点"（跨多 patch 跨 SPECS 跨 src）。两者不重叠，前者用 shim/占位，本节用 SPECS 数组加 reanchor。
 
 ## 常见坑
+
+- **「退役补丁改纯 commit 承载」是反模式（2026-11-27 实证）**：一次重锚把某补丁从 SPECS 退役、改为纯 git commit 承载——随后一次 update 把这些 commit park 进 refs/hermes-update-backups 并 reset 回上游，dist 重建零残留，该补丁承载的功能整个消失。watchdog 每天成批刷「ERROR: replay did NOT restore missing signatures」（deliver=local 无人消费 = 静默停摆可达一周）。**三件套缺一必丢**：patch 文件（重放载体）+ SPECS 挂载（重放清单）+ commit（in-tree 加速）；砍掉前两条只留 commit，恰撞 update 的 park 机制。修复实测路径：parked commit 树是最佳素材源（`git show <parked>:<file>` 探针全在）→ 退役 patch `git apply --3way` 落基座 → `git diff <parked>^ <parked>` 提取增量 → 重打属主 patch 挂 SPECS + commit。**断代定位技巧**：`grep "ERROR: replay did NOT" <watchdog.log> | awk '{print $1}' | uniq -c` 按天计数，ERROR 首爆日即 update 冲掉日，无需翻 update 日志。
+- **`hermes update` 输出禁走管道（2026-11-24 SIGPIPE 实证）**：`hermes update --yes | tail` 这类管道写法，一旦外层进程被杀（kernel 超时/终端关闭），管道断裂，update 在「Creating pre-update backup...」后打印进度时收到 SIGPIPE 直接死亡——备份做了几分钟却零收尾，claim/marker 全留。**正确姿势：输出重定向到文件**（`nohup hermes update --yes > /tmp/update.log 2>&1`），让它长跑不受会话生命周期影响；判据看日志文件而非终端。
+- **update 完成子进程 livelock（2026-11-24 实证）**：repo 的 `.git/hermes-update-pull.claim` 主人死亡（pid 不存在）时，**每次** hermes 启动的 `prepare_launch` 都可能 spawn 一个"完成子进程"去收尾旧 update；子进程写 `<HERMES_HOME>/.hermes-update-in-progress` 活标记，`_update_fenced`（`gateway_runtime.py:349-376`）据此拦截所有新会话（`Gateway draining: update_paused`）。cron/调度启动频繁时多个子进程互相碰撞（"Another Hermes update is already running"）→ 谁都跑不完 → 全队间歇 fence。取证三件：`cat ~/.hermes/.hermes-update-in-progress` 看 pid 是否活、`pgrep -fl 'hermes_cli.main update'`、`lsof` 查两处 CHECKOUT_LOCK（`<HERMES_HOME>/.hermes-update.lock` 与 `.git/hermes-update.lock`）。处置：等标记静默窗口（主 pid 死亡）→ 文件重定向发起一次干净 `hermes update --yes` 让它当持有者（cron 子进程会弹开）→ 收尾判据 `Local changes were restored on top of the updated codebase` + claim/marker 全清 + `curl :8650/health` OK。**禁在子进程在飞时抢跑**；claim 可 `mv` 到持久层归档（可逆）作为临时放行，但正解是让一次干净 update 跑完。
 
 - **SYNTAX-GATE 的 `venv/bin/python` 硬编码会把「解释器不存在」误报成「文件不编译」（2026-10-16 实证）**：`apply-source-patches.sh` 的语法门与 DEP-GATE 曾硬编码 `$REPO/venv/bin/python`，而 `hermes update` 半途中断会把 venv/ 整个删掉重建（实测两次：只剩空 lib/、连 lib 都没有）。此时 `py_compile` 执行失败 → 门把「python 不存在」当成「文件 does not compile」→ **10 个健康文件全假阳性**，且基线门拦住 revert，日志一片 "MANUAL FIX NEEDED" 纯噪音。修法：脚本顶部加三级解析（venv/bin/python 存在且可跑 → tools 下完整工具链 python → PATH python3），两个 gate 引用统一换成解析结果。**判真伪的第一动作**：拿另一个解释器 `py_compile` 同一批文件——全过 = 门在撒谎，别去"修"文件。同理 hermes CLI 报 `No module named 'ruamel'/'yaml'/'hermes_cli'` 时，先查 tools python 的 site-packages 是否被 update 冲成只剩 pip，补装 ruamel/pyyaml/requests/httpx 四件套即愈（注意 tools/ 下有名字含字面星号的幽灵目录，glob 展开要甄别真身 `20260901`）。
 - **update 中断后的「归档→drop→让 update 自己 apply 回」闭环优于手跑重放（2026-10-16 实证）**：10-15 update 中断把整层本地 overlay 卷进 autostash（skill 老路径：归档→drop→手跑 apply-source-patches.sh 重放）。本次实测更优解：归档+drop 后**直接再跑 `hermes update`**，它的 autostash 机制自己把改动 apply 回工作树（52 文件全回），随后 `git diff > patch` 收成 overlay patch 挂 SPECS 即完成持久化——手跑重放反而会触发 BASELINE-CONFLICT fail-closed 拒三个半应用 patch。判据：update 日志出现 "Restoring local changes... ⚠ Local changes were restored on top of the updated codebase" = 恢复成功，立即打 overlay 快照（reverse-check 必须通过）。**注意 update 也会在这轮重建 tools python 的 site-packages**（只剩 pip），收尾必须补装四件套，否则 kanban/CLI 连环报 ModuleNotFound。

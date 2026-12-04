@@ -1,6 +1,6 @@
 ---
 name: macos-disk-cleanup
-description: "Use when disk >90% full. Reclaim space across macOS."
+description: "Use when disk ≥90% full. Reclaim space across macOS."
 version: 1.2.0
 platforms: [macos]
 metadata:
@@ -135,7 +135,7 @@ A 🟡 item with archival value goes to the cold-archive volume BEFORE the sourc
 is touched, and verification is byte-level, never size-only:
 
 ```bash
-DEST=/Volumes/nvme2230/lab/archive/<YYYYMMDD>-<topic>   # cold-archive naming convention
+DEST=/Volumes/YOURVOLUME/lab/archive/<YYYYMMDD>-<topic>   # cold-archive naming convention
 mkdir -p $DEST && rsync -a <src> $DEST/
 diff -rq <src> $DEST/<name>            # directories: byte-level compare
 shasum -a 256 <src> $DEST/<file>       # single files: SHA256 must match
@@ -240,6 +240,17 @@ that was at 97% reclaims 40-65G and lands at 80-85%.
   user chat history. Tell the user to clean it from within WeChat.
 - **Orphan AI IDE dirs are the new normal.** Users try many AI coding tools;
   each leaves 1-5G. Always ASK which are still in use before bulk-deleting.
+- **`state-db-backup-*` piles in TMPDIR = backup-script staging leak, not crash data.**
+  `~/.hermes/bin/state_db_backup.py` (launchd, 2×/day) snapshots all 51 profile
+  state.dbs (~3.3G each) into `tempfile.mkdtemp(prefix="state-db-backup-")`. If
+  its cleanup sits inside the `try` (not `finally`), any mid-run failure
+  (typically ENOSPC when the disk is already full) leaks the whole staging dir —
+  6 consecutive leaks ate 20G (2026-11-12). Fixed by moving cleanup to `finally`
+  + on-run `sweep_stale_staging()`. Pattern generalizes: a growing pile of
+  same-prefix mkdtemp dirs in `/private/var/folders/*/T/` means a script whose
+  temp cleanup is not exception-safe — fix the script, don't just delete dirs.
+  Also check the script's log: log stops writing while dirs keep appearing =
+  silent mid-run death (disk full was the trigger).
 - **Launchd background shells have a broken PATH.** `terminal(background=true)`
   scripts failed on `basename`/`stat` (`command not found`). Use absolute paths
   (`/usr/bin/basename`) or wrap the extraction loop in Python `subprocess`.

@@ -260,7 +260,7 @@ python3 ~/.hermes/skills/research/worldmonitor-intel/scripts/intel-analysis.py c
 
 > **共享规则**：所有共享强制规则块见 `~/.hermes/profiles/_shared/03-evolution-memory/output-contract.md`。
 > 📐 **Ontology 引用**：本任务的产出遵循 `~/.hermes/profiles/_shared/02-org-orchestration/ontology.md` 定义的对象模型（Task/Artifact/Decision/Finding/Report/Knowledge + Action Types + Interface Types）。
-> 🤝 **CompletionHandoff 完成交接（强制）**：`kanban_complete` 的 `summary`+`metadata` 必须遵循 `ontology.md §3.2 CompletionHandoff` 接口。`metadata` 至少含 `artifacts_produced`（list[{path,type,markings}]，工件须标 markings）与 `changed_files`；有产出结论时补 `findings`/`decisions`。未含结构化 metadata 的 complete = 任务未完成。
+> 🤝 **CompletionHandoff 完成交接（强制）**：`kanban_complete` 的 `summary`+`metadata` 必须遵循 `ontology.md §3.2 CompletionHandoff` 接口。`metadata` 三键必在：`artifacts_produced`（list[{path,type,markings}]，工件须标 markings）+ `findings` + `decisions`——无内容写 `[]`（空列表，键不可缺席）；另含 `changed_files`。系统归一补写记 `handoff_autofilled`，不计原生合规。未含结构化 metadata 的 complete = 任务未完成。
 > 🔐 **Markings 自检**：`kanban_complete` 前校验产出物 markings 是否在本 profile `config.yaml clearances` 内；不满足 → `kanban_block(kind="capability")`。
 
 > ⏸️ **Staged Action 协议（强制）**：执行 `ontology.md §二` 中 `reversible=false` 的动作（acp_send / delegate_task / cronjob / computer_use / browser_* / 不可逆 terminal 命令如 git push、rm、部署）前，必须先 `kanban_comment` 提交 `<staged-action-proposal>`（含动作、意图、影响范围、回滚命令、预计后果），按 [`_shared/01-scheduling-bus/forward-deployed-protocol.md`](~/.hermes/profiles/_shared/01-scheduling-bus/forward-deployed-protocol.md) §三 等待确认后执行；失败须回滚并 `kanban_block`。

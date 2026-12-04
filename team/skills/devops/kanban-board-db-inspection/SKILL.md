@@ -1,7 +1,7 @@
 ---
 name: kanban-board-db-inspection
 description: 写脚本直读 kanban 板库做巡检/审计时用：immutable 单连接、探列名、fixture 双极性验证。
-version: 1.0.0
+version: 1.2.0
 metadata:
   hermes:
     tags: [kanban, sqlite, inspection, audit, patrol]
@@ -17,14 +17,19 @@ DAG 监督取证（update 窗口/停机续接/dispatch 输出解析）走 orches
 
 1. **`sqlite3.connect(f"file:{db}?immutable=1", uri=True)`，不用 `mode=ro`** ——
    WAL 活跃库上 mode=ro 报 unable to open database file；immutable=1 稳定可重复。
-   **例外——验「刚写入的行/终态」时必须用 `?mode=ro`**：immutable=1 走只读快照、
-   **忽略 WAL 未 checkpoint 内容**，本进程/别的进程刚提交的行读不到（实测 2026-10-26：
-   kanban_complete 后 immutable 查仍显 running，mode=ro 才见 done）。巡检历史库用
-   immutable；验终态/对账刚落库的写用 mode=ro。
+   **例外——凡要看到「并发写入方刚提交的状态」的读必须用活连接（`?mode=ro` 或裸路径）**：
+   immutable=1 走只读快照、**忽略 WAL 未 checkpoint 内容**，本进程/别的进程刚提交的
+   行读不到（实测：kanban_complete 后 immutable 查仍显 running，mode=ro 才见 done）。
+   巡检历史库用 immutable；两类场景必须活连接——① 验终态/对账刚落库的写；
+   ② **轮询等待状态/事件迁移再触发动作的 watcher 循环**（gate-watch 类：immutable
+   使 watch 永远等不到目标状态，静默空转不报错，比直接失败更难发现）。
+   bash CLI 同理：`sqlite3 "$DB"` 可，`sqlite3 "file:$DB?immutable=1"` 不可。
 2. **一个库一次连接取全所有数据**。同一进程第二次 connect 同一库偶发 open 失败
    （巡检脚本的 flaky 根源）——父边、列名、行数据在同一次 open 里查完再 close。
 3. **先 `PRAGMA table_info(tasks)` 探列名再拼 SQL**。各板 schema 有漂移：部分板
-   无 `updated_at` 列——按探测结果回退 `created_at`，勿信统一 schema。
+   无 `updated_at` 列——按探测结果回退 `created_at`，勿信统一 schema。`created_at` 回退
+   只适用于巡检的排序/展示；喂给指纹或契约校验的字段向量必须按消费方的行读取语义取值
+   （缺列→null，禁替位），见 kanban-decision-gate-dispatch 的指纹步骤。
 4. **单库失败降级不终止**：try/except sqlite3.Error → stderr WARN + continue；
    退出码契约 0=通过 / 1=有告警（供 loop run_step 消费，步骤行加 `|| true`
    让告警进步骤矩阵而不杀 loop）。

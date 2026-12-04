@@ -1,7 +1,7 @@
 ---
 name: long-session-hygiene
 description: "Use when 长会话/goal-mode 卡/多轮任务的稳定性与指令遵循保障：状态外置落盘纪律、压缩后恢复、输出上限截断续跑、HIGH_RISK 会话收卡加严。"
-version: 1.1.0
+version: 1.2.0
 tags: [long-session, context-compression, discipline, kanban-acceptance]
 ---
 
@@ -36,6 +36,12 @@ tags: [long-session, context-compression, discipline, kanban-acceptance]
 4. **截断轮的实时标签改「分段写」**。向用户/看板汇报当前轮状态时，标签写「分段写」，不写「重试」或「失败」——语义是分批产出，不是出错重来。
 
 与既有节的关系：本节管「单轮输出超限」的续跑；「同一调用同样结果 ≥4 次判死循环」归 `goal-card-budget-recovery`（上游同构，不重复吸收）；压缩后的恢复仍按下文「新鲜会话读序」执行。
+
+## 长作业重启后逐会话截断告示（2026-12-03 增 v1.2.0）
+
+> 来源：OpenExecutive #1141@d6133cdb（长作业后台化，重启后逐 chat 留截断告示）。与上文「截断续跑语义」分工：那节管单轮输出超限的续跑（worker 自己的轮），本节管宿主/网关重启把长作业拦腰切断后的告知义务；崩溃回合的失败落盘与在途对账归 `kanban-crash-recovery`。
+
+规则：长作业（后台跑批/夜间 loop/无人值守回合）被宿主或网关重启切断时，恢复方必须**逐会话**补截断告示——写明哪个会话的哪个作业断在哪个进度点，不静默续跑、不把切断伪装成正常结束；告示在该会话恢复可见的第一轮呈现给请求者。
 
 ## 收卡加严（orchestrator/验收方侧）
 

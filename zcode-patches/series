@@ -144,3 +144,16 @@
 #      上游 resolveSpawnEnv 据此向 Agent 下发可用性与 PATH 前缀。变量缺省时行为逐字不变。
 #      让号原因：与挂账清偿批 B 的 014-deps-dev-security-overrides 撞号，主干侧已先行合入，本侧改号。
 015-entry-http-preinstalled-tools-bin-dir.patch
+# 016（2026-12-04 挂账 N38-1 清偿批，spec 2026-12-04-n38-pending-closeout）：Ycode 生产依赖二次刷新。
+#      2026-12-03 晚到 12-04 晨新发布的六条通告里，能在同一大版本内修的三条在这里修：
+#      dompurify@3 3.4.17→3.5.1（清 GHSA-hrxw-jjj6-2g2j 高危与 GHSA-qm7q-q8h9-jg8q 中危；经
+#      @streamdown/mermaid > mermaid 11.16.1 引入）；cross-spawn@7 新增、钉 7.1.2（清 GHSA-m6qr-m48x-3xhh
+#      高危；经 @modelcontextprotocol/client 2.3.0 的 stdio 传输引入，工作区文件声明的 MCP 服务器参数会流到
+#      这里，只在 Windows 经 cmd.exe 起进程时成立）；node-forge@1 1.4.3→1.4.4（清 GHSA-w73w-hhm4-q25p 低危；
+#      desktop 直接依赖）。另两条跨大版本，留到基线换血：tar 7.5.21（修复线 ≥8.0.0）、minimatch 10.2.5
+#      （≥11.0.8，只在代码生成工具 shadcn 的 ts-morph 子树里）。
+#      做法同 013：根 package.json 的 pnpm.overrides 改两条、加一条；pnpm-lock.yaml 是据此重新解析的结果
+#      （pnpm 10.33.2 --lockfile-only，只含这三个包的版本行）。016 改写了 013 钉的两个值——依赖类补丁按序列
+#      叠加，同一选择器后序覆盖前序（守门 zcode-patches-guard 同口径）。生效条件、验证面与退役条件同 013：
+#      上游刷新锁文件后复扫，通告已清则连同 013/014 一并收编或退役。
+016-deps-security-overrides-20261204.patch

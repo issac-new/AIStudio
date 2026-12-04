@@ -81,15 +81,20 @@ describe('zcode-patches 受管机制（R2 守门）', () => {
   // 补丁没打上时树看起来完全正常，只是依赖还停在带通告的版本。期望值取自补丁文件本身。
   // 014（2026-11-25，挂账清偿批 B）起覆盖面泛化到序列里全部依赖类补丁（NNN-deps-*），
   // 以后再加同类补丁不必改这里。
-  it('注入态：依赖安全刷新（序列里全部 deps 类补丁）的覆盖项已在 zcode 树的 package.json 与锁文件里（补丁只在干净树上生效一次）', () => {
+  // 016（2026-12-04，挂账 N38-1）起同一选择器后序补丁覆盖前序：016 把 013 钉的 dompurify@3 与
+  // node-forge@1 改到修复版本。按序列顺序收集，后写覆盖先写，只对最终生效的那一条断言；
+  // 被覆盖的旧版本若还在树里，说明后序补丁没打上。
+  it('注入态：依赖安全刷新（序列里全部 deps 类补丁）的覆盖项已在 zcode 树的 package.json 与锁文件里（补丁只在干净树上生效一次；同一选择器后序覆盖前序）', () => {
     const depsPatches = series.filter((p) => /^0\d{2}-deps-.*\.patch$/.test(p))
     expect(depsPatches.some((p) => p.startsWith('013-')), 'series 未登记 013').toBe(true)
     expect(depsPatches.some((p) => p.startsWith('014-')), 'series 未登记 014').toBe(true)
+    expect(depsPatches.some((p) => p.startsWith('016-')), 'series 未登记 016').toBe(true)
     let total = 0
     if (!existsSync(resolve(ZCODE_ROOT, 'package.json'))) return // zcode 树不存在时跳过（未克隆环境）
     const injected = existsSync(resolve(ZCODE_ROOT, 'packages/zcode-cua/node-backend.js'))
     const manifest = readFileSync(resolve(ZCODE_ROOT, 'package.json'), 'utf8')
     const lock = readFileSync(resolve(ZCODE_ROOT, 'pnpm-lock.yaml'), 'utf8')
+    const effective = new Map<string, { version: string; patch: string }>()
     for (const patchName of depsPatches) {
       const text = readOverlay(`zcode-patches/${patchName}`)
       const manifestHunk = text.slice(text.indexOf('diff --git a/package.json '), text.indexOf('diff --git a/pnpm-lock.yaml '))
@@ -100,18 +105,22 @@ describe('zcode-patches 受管机制（R2 守门）', () => {
       expect(overrides.length, `${patchName} 里没有覆盖项`).toBeGreaterThan(0)
       for (const [selector, version] of overrides) {
         total += 1
-        const inManifest = manifest.includes(`${JSON.stringify(selector)}: ${JSON.stringify(version)}`)
-        // 锁文件顶部 overrides 段按 YAML 单引号记选择器
-        const inLock = lock.includes(`'${selector}': ${version}`) || lock.includes(`${selector}: ${version}`)
-        if (injected) {
-          expect(inManifest, `${selector} 未写入注入态 package.json——${patchName} 未注入？先 npm run inject`).toBe(true)
-          expect(inLock, `${selector} 未出现在注入态锁文件`).toBe(true)
-        } else {
-          // 干净树（未注入）不应带着覆盖项：说明有人绕过补丁通道直接改了 vendor
-          expect(inManifest, `干净树上已有 ${selector}——vendor 基线被直接改动`).toBe(false)
-        }
+        effective.set(selector, { version, patch: patchName })
       }
     }
     expect(total, '依赖类补丁的覆盖项总数').toBeGreaterThan(40)
+    expect(effective.size, '去重后的覆盖项数').toBe(total - 2) // dompurify@3 与 node-forge@1 各被 016 覆盖一次
+    for (const [selector, { version, patch }] of effective) {
+      const inManifest = manifest.includes(`${JSON.stringify(selector)}: ${JSON.stringify(version)}`)
+      // 锁文件顶部 overrides 段按 YAML 单引号记选择器
+      const inLock = lock.includes(`'${selector}': ${version}`) || lock.includes(`${selector}: ${version}`)
+      if (injected) {
+        expect(inManifest, `${selector} 未写入注入态 package.json——${patch} 未注入？先 npm run inject`).toBe(true)
+        expect(inLock, `${selector} 未出现在注入态锁文件`).toBe(true)
+      } else {
+        // 干净树（未注入）不应带着覆盖项：说明有人绕过补丁通道直接改了 vendor
+        expect(inManifest, `干净树上已有 ${selector}——vendor 基线被直接改动`).toBe(false)
+      }
+    }
   })
 })

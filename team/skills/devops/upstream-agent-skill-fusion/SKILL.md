@@ -36,6 +36,12 @@ tar -xzf /tmp/X.tar.gz && mv <repo>-main /tmp/X-src
 工具自检（doctor/health）→ guide/最小 case → **用本集群真实素材跑端到端**（不要跑它自带的 hello-world 就当验证了）。
 
 ### Step 4: 裁剪安装
+
+**先判上游形态再定落点**（2026-12-01 AboutSecurity 融合增补）：
+- **工具型**（带 bin/renderers/运行时代码）→ 按下方裁剪装进 `~/.hermes/skills/<类目>/<name>/`。
+- **内容库型**（纯 SKILL.md 集合 + 数据资产如字典/漏洞库/payload，无运行时代码，体量大）→ **不装技能板**（几百个 SKILL.md 会稀释 prompt 索引、干扰 skill 治理）：实体落 `~/.hermes/shared/arsenal/<Name>/`（保留 .git 供 `git pull --ff-only` 增量更新，索引 SKILL.md 记基线锚 commit），建**单个索引技能**（SKILL.md 写定位/纪律/与存量分工表 + references/ 三轴索引 + scripts/ 检索脚本），Resolver 按 `is_broad_knowledge: true` 注册。先例：`anthropic-cybersec-skills-index`（571 英文技能）、`hack-team/aboutsecurity-arsenal`（249 中文技能+664 漏洞+367万行字典）。
+- **license 必查**：`gh repo view <o>/<r> --json licenseInfo` 为 null 时，SKILL.md 硬规则写明「仅限本机内部使用，禁入公开仓」。
+
 ```bash
 # 目标：~/.hermes/skills/<类目>/<name>/
 # 先 grep bin/renderers 对要裁目录的引用（path.join(skillRoot,'scripts/…') 模式），精确补齐必需文件

@@ -139,3 +139,27 @@ any DB/container restart that lands mid-consolidation re-creates this stall. If 
 recurs, candidates are a Docker post-restart hook running the same single-row-style
 reset (`WHERE status='processing' AND claimed_at < now() - interval '1 hour'`) or a
 cron watchdog; both are uninstalled pending a second occurrence.
+
+## Crash-loop: external-volume PermissionError on restart
+
+Symptom: daemon crash-loops with `PermissionError`
+repeating hundreds of times, then self-heals when the volume becomes ready.
+Pattern: HF model cache path lives on the external nvme volume; after a host restart
+the daemon starts before the volume is mounted/permitted, every
+model load raises PermissionError, launchd restarts it, loop.
+
+Diagnosis fingerprint: `/tmp/hindsight-api.log` full of PermissionError on the
+volume path + `ps` etime of the surviving PID matching the self-heal time. Check
+`lsof -p <pid> | grep nvme` for the cache handle. The crash loop does NOT pollute
+S3 counting (connection-verify pings never reach llm_requests) and the same window
+may show a tiny upstream 429 burst from the verify pings — do not escalate it as a
+provider incident.
+
+Fix candidates (not yet installed): move the HF model cache to the internal disk,
+or add a volume-readiness guard (`test -r <cache path>`) to the launchd wrapper
+before exec. During a crash loop, waiting for volume readiness is sufficient —
+no manual restart needed once the mount appears.
+
+Log retention note: StandardOutPath pointing at /tmp loses pre-crash history
+(a crash loop may leave the log with only post-crash content). Move it to ~/.hermes/logs/ if
+forensic completeness matters.

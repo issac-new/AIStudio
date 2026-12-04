@@ -33,6 +33,29 @@ triggers:
 
 **验证修复真落地**（不是只看文件改对）：①`grep -rl '<坏值>' ~/.hermes/profiles/*/config.yaml ~/.hermes/shared/profiles.yaml ~/.hermes/config.yaml` 应为 0 ②重跑 `generate-configs.py` 后再 grep，仍为 0（源已清，生成器不会写回）③对**运行中的 agent**，personality 等配置在 agent 构造时定格进 `ephemeral_system_prompt`（`chat_completion_helpers.py` 拼接 `agent._cached_system_prompt + ephemeral_system_prompt`），文件改对 ≠ 活进程用上——必须重启 agent/网关进程才刷新（重启时序见 hermes-gateway-operations）。
 
+## 脱敏分发件回流覆盖 live 文件（占位符污染修复）
+
+公开/分发仓是脱敏单向源（真实路径→占位符）；任何 team→live 方向的复制都会把
+占位符路径写进 live。指纹：一批 profile 文件 mtime 聚集在同一分钟，内容含
+分发仓占位符（如 `/Users/YOURNAME/`）。
+
+- **先分类再动手：记录字段不修。** jobs.json 的 `last_error`、cron/output/ 历史、
+  备份目录里的占位符是执行记录不是定义——修好功能件后 last_error 下次成功触发
+  自清，改记录反而抹现场。
+- **修复前先做校准 diff**：取一个同名未污染主份（如 `~/.hermes/scripts/` 下）与
+  「sed 逆向后的污染件」diff。一致＝纯路径脱敏，可机械还原；不一致＝污染件是
+  旧版本（分发快照滞后 live 若干代），机械还原会复活旧逻辑——此时以主份为准。
+- **按桶分流**：有同名主份→收敛为 shim（bash 用 `exec bash <主份> "$@"`；py 用
+  `runpy.run_path(<主份>, run_name='__main__')`）；无主份→sed 逆向还原。占位符
+  先全量枚举变体（路径型/账号型分开）；账号型无本地权威真值时不猜，列留观待用户确认。
+- **收尾三查**：全树 grep 占位符清零（排除记录类目录）→ 全量 `bash -n` /
+  `py_compile` → 实跑一个消费者验证。修复标记注释里别写占位符原词（会留下
+  假阳性 grep 命中，复扫永远报脏）。
+- **看门狗类受害面要单独点名**：占位符断掉的 shim 会让 enabled 的看门狗 cron
+  静默死（触发照常、脚本必败、输出目录里堆报错），事故零告警的根因往往就是
+  「看门狗自己也死了」——修复后手动跑一次看门狗 shim 验 rc=0，并预期它会
+  报出被死看门狗掩盖的旧存量故障。
+
 ## 回归签名（实测：context_length、clearances、fallback api_mode）
 - 被重建的 config 明显变短（~198-296 行 vs 完好 ~663 行）
 - 自定义顶层字段消失但标准字段全在 → YAML 合法、启动无报错，**纯静默丢失**

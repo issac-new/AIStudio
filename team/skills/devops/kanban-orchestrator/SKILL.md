@@ -6,6 +6,7 @@ platforms: [linux, macos, windows]
 environments: [kanban]
 metadata:
   hermes:
+    unattended: confirm
     tags: [kanban, multi-agent, orchestration, routing]
     related_skills: [kanban-worker]
 ---
@@ -218,6 +219,8 @@ flatten/dedupe/filter 类无跨项判断的 reduce（合并多卡产物、清单
 - **Draft-to-active lifecycle.** Keep unapproved drafts in a dedicated reports/drafts area (outside the target SOUL/profile). Once the user approves, the follow-up card writes the draft into the target SOUL with source attribution, backup, and a verification command for the applied state. Do not delete the draft file after the write; mark it as "applied" for audit.
 
 **Argument order for links.** `kanban_link(parent_id=..., child_id=...)` — parent first. Mixing them up demotes the wrong task to `todo`.
+
+**标题-only（body 为空）卡不直接进 auto-decompose——triage 守门（2026-11-10 走查实证）。** 用户建的标题-only 卡（body_len=0，如演练占位卡）若无门禁被 auto-decomposer 直接拆成多张子卡，子卡拿到零上下文任务书，只能靠七检索面负检索自证「对象不存在」——整链多个 worker run 只产出一个负检索证明。人工守门规则（orchestrator 即刻执行）：triage/ready 阶段遇 body 为空的卡，先 `sqlite3 "file:$HOME/.hermes/kanban.db?mode=ro" "SELECT length(ifnull(body,'')) FROM tasks WHERE id='<id>'"` 确认，补 body（走查对象/范围/验收分支须含「对象不存在」出口）或标注演练性质后，再决定是否分解；工程化拦截（auto-decompose 按 body 门禁）由 devops 评估。
 
 **Batch fan-out creates: pass `title=` explicitly on every call.** The body-first-line routed marker is NOT the title — `kanban_create` without `title` is rejected outright, and in a parallel batch all N calls fail at once. On a batch failure, read one call's error, fix the shared shape, resend once; blind resends of the same shape trip the loop guard.
 

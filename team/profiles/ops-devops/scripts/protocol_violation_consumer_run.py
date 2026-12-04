@@ -78,7 +78,9 @@ def main() -> int:
 
     actions.append(f"kanban comment {PARENT_TASK}  # 报告 {len(report_text)} 字符")
     if not DRY_RUN:
-        c = run([HERMES, "kanban", "comment", PARENT_TASK, report_text])
+        # --board ops 必须显式：launchd loop 上下文里没有 HERMES_KANBAN_BOARD 时，CLI 会落到 default 板，
+        # 评论会挂到不存在的任务上；锚卡在 ops 板。
+        c = run([HERMES, "kanban", "--board", "ops", "comment", PARENT_TASK, report_text])
         if c.returncode != 0:
             print(f"[F-1] comment 失败（不 mark-posted，下周重投）: {(c.stderr or c.stdout)[-300:]}")
             return 1

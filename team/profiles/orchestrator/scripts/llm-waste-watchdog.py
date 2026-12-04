@@ -6,8 +6,9 @@
      → 撞墙重试未熔断（对应审计 W1: 30天16.1万发白撞）
   S2 空烧: 近24h status=200 且 output=0 且 input>1000 的请求数 > ZERO_OUT_DAILY(默认30)
      → 白烧指纹（对应审计 W3: 3755发/104M token）
-  S3 hindsight 日预算: 近24h llm_requests 总数 > HINDSIGHT_DAILY_CAP(默认800)
-     → consolidation/retain 风暴（对应 10-02 反弹: 6086 次）
+  S3 hindsight 日预算: 近24h 任一 bank 的 llm_requests > HINDSIGHT_BANK_CAP(默认800/bank)
+     → consolidation/retain 风暴（对应 10-02 反弹: 6086 次）。多 bank 时代按 per-bank 判，
+       全库合计只作观测；HINDSIGHT_DAILY_CAP>0 可另开全库总闸（默认 0=关）。
   S4 zcode 跨天常驻会话: 近24h 有会话 input+cache > ZCODE_SESSION_BUDGET_M(默认3000M)
      → goal 会话常驻重放（对应审计 W2: top1 会话 2707M/4天）
 
@@ -26,7 +27,8 @@ ZCODE_DB = os.path.expanduser("~/.zcode/cli/db/db.sqlite")
 
 FAIL_STORM_HOURLY = int(os.environ.get("FAIL_STORM_HOURLY", "200"))
 ZERO_OUT_DAILY = int(os.environ.get("ZERO_OUT_DAILY", "30"))
-HINDSIGHT_DAILY_CAP = int(os.environ.get("HINDSIGHT_DAILY_CAP", "800"))
+HINDSIGHT_BANK_CAP = int(os.environ.get("HINDSIGHT_BANK_CAP", "800"))   # 单 bank 24h 上限
+HINDSIGHT_DAILY_CAP = int(os.environ.get("HINDSIGHT_DAILY_CAP", "0"))   # 全库总闸；0=关闭（多 bank 时代默认关）
 ZCODE_SESSION_BUDGET_M = int(os.environ.get("ZCODE_SESSION_BUDGET_M", "3000"))
 
 now = int(time.time())
@@ -67,13 +69,30 @@ except Exception as e:
 # ── S3: hindsight 日预算 ──
 try:
     r = subprocess.run(
-        ["docker", "exec", "hindsight-db-1", "psql", "-U", "hindsight", "-d", "hindsight", "-t", "-A", "-c",
-         f"SELECT COUNT(*) FROM llm_requests WHERE started_at >= now() - interval '24 hours';"],
+        ["docker", "exec", "hindsight-db-1", "psql", "-U", "hindsight", "-d", "hindsight", "-t", "-A", "-F", "|", "-c",
+         "SELECT bank_id, COUNT(*) FROM llm_requests "
+         "WHERE started_at >= now() - interval '24 hours' GROUP BY bank_id ORDER BY 2 DESC;"],
         capture_output=True, text=True, timeout=30)
-    calls = int(r.stdout.strip()) if r.stdout.strip().isdigit() else -1
-    check("S3-hindsight-budget", calls <= HINDSIGHT_DAILY_CAP,
-          f"近24h llm_calls={calls} (阈值 {HINDSIGHT_DAILY_CAP}; 基线3081/整改目标≤800)",
-          "查 retain/consolidation 风暴: 按小时×scope 分组定位触发源；批量同步日预期超限需豁免记录")
+    rows = []
+    for line in r.stdout.strip().splitlines():
+        if "|" in line:
+            bank, _, n = line.rpartition("|")
+            if n.strip().isdigit():
+                rows.append((bank.strip(), int(n)))
+    if not rows:
+        raise RuntimeError(f"空结果 (stderr={r.stderr.strip()[:120]})")
+    total = sum(n for _, n in rows)
+    worst_bank, worst_n = rows[0]
+    over = [f"{b}={n}" for b, n in rows if n > HINDSIGHT_BANK_CAP]
+    per_bank_ok = not over
+    total_ok = HINDSIGHT_DAILY_CAP <= 0 or total <= HINDSIGHT_DAILY_CAP
+    check("S3-hindsight-budget", per_bank_ok and total_ok,
+          f"近24h 单bank峰值 {worst_n} @{worst_bank} (阈值 {HINDSIGHT_BANK_CAP}/bank); "
+          f"全库合计 {total} 次 / {len(rows)} bank"
+          + (f"; 超限 bank: {', '.join(over[:5])}" if over else "")
+          + (f"; 全局总闸 {HINDSIGHT_DAILY_CAP} 触发" if not total_ok else ""),
+          "单 bank 超限=该 bank 的 retain/consolidation 风暴: "
+          "按小时×operation 分组定位触发源；批量同步日预期超限需豁免记录")
 except Exception as e:
     check("S3-hindsight", False, f"查询失败: {e}", "检查 hindsight-db-1 docker 容器")
 

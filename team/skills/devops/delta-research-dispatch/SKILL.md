@@ -31,6 +31,6 @@ tags: [research, dispatch, delta, kanban]
 - worker 用 compare API 会得出比台账 `since=` 法更精确的数（时区边界漏当日 commit）——台账旧值与报告新值不一致时以 compare 为准并记录差异。
 - 派卡顺序：本机常驻 runtime 依赖的组件最前（过期风险实存）；纯方法论/survey 引用线殿后或不派。
 - 吸收卡落点在 default 中央库 skill 时（如 prompt-injection-guard），worker 跨 profile 写会被拒——卡 body 预先注明按 orchestrator-profile-skill-writeback 纪律直接 patch 文件本体，勿让 worker 卡在权限上。
-- 未发版段与已发版段都要查「同段回退」（加删对），再查回退之后是否被重新加回——OpenExecutive 主聊加删对实证：特性随 v0.8.1 发布说明登出、代码树里却没有，17h 后又被部分取回（#1102）。
-- 是否算增量以目标提交的树为准（ls-tree 或 grep 查证），历史只用来解释来龙去脉——「发布说明说有」与「树里真有」是两件事（2026-12-03 L035 轮 M5''）。
-- release notes 两个方向都不可信：会登出已被回退的特性，也会按维护者标注略去加删对——盘点口径写进报告验收锚，不止写进结论。
+- **吸收卡收口必须落点文件 grep，不能只收卡面 done**：吸收卡报 done 不等于落盘——跨 profile 域文件的吸收（尤其 pay/hack 域 references/）是虚收高发面；收口动作=对冻结的验收词逐组 grep 落点文件本体，命中数>0 才算收。
+- **宿主高载或网关回收时的派卡节奏**：网关回收与负载尖峰都会整波杀卡（含轻活卡），且滞后崩溃回执会重复送达——先查库态定新旧再动手；重派按「金丝雀先行，稳定窗存活后再间隔放量」，连续三轮重派仍死于环境波 = 停车过夜（blocked 是安全停车位），勿烧轮次硬闯。
+- **加删对与回摆核验以目标树为准（2026-12-03 增 v1.2.0，上游 OpenExecutive #1153）**：delta 报告判「上游有什么/版本里有什么」时，加删对（同段 add→remove）与回摆（回退后再加回且未随 tag 发布）会让 commit 历史与 notes 的表面结论反向出错——报告结论必须落到目标 tag/HEAD 的树核验（`git show <ref>:<path>`）；收口验收抽一条已发版 notes 条目对照树实测，只按 notes/commit message 盘点的判不合格（判例：v0.8.1 notes 载某条而树里没有）。与 `tech-component-ledger-refresh-orch`「盘点三查」同源分工：那边管台账刷新口径，这边管派卡与验收标准，不复制同段。

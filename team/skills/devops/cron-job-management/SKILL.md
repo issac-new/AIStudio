@@ -4,6 +4,7 @@ description: "Review, consolidate, and repair Hermes cron jobs."
 version: 1.0.0
 metadata:
   hermes:
+    unattended: confirm
     tags: [devops, cron, maintenance, drift, jobs]
     related_skills: [harness-entropy-management, hermes-gateway-operations]
 ---
@@ -45,6 +46,15 @@ metadata:
 ### 判别：短脚本 no_agent job 不受影响
 几分钟内跑完、单步的 `no_agent` 脚本 job 基本不会撞上（窗口太小）。**需要 LLM 逐篇分析/多轮的长 agent job 才是高危**。
 
+## 小时级一次性作业的载体选择（>30min 必读）
+
+会话内起的长跑作业会死在载体硬帽上，按体量选载体：
+
+- **tracked 后台 terminal（background=true）有 timeout 硬帽（上限 1800s）**，到点连 persist_on_release=true 也照杀——小时级作业别用它当载体，只适合 <25min 的批。
+- **gateway 会话内 launchctl bootstrap 被守卫拦截**（防重启环），别试；小时级载体用 no_agent cron script job。把用户侧 launchd 常驻排程迁进来同模式：`no_agent` wrapper（成功输出一行摘要、失败 rc≠0 告警），并撤除原 plist 防双源每日重复触发。
+- **cron 载体配方**：①脚本落 `profiles/<属主>/scripts/`（scheduler 只认该目录真文件；真源在别处就放一行 shim `exec bash <真源> "$@"`）②`hermes -p <profile> cron create "<M> <H> <D> <Mon> *" --name <名> --script <shim名> --no-agent --deliver local`，一次性 cron 表达式（当年当分）即一次性触发 ③脚本首行完成哨兵（日志尾行=ALL DONE 则 exit 0），被帽截杀后 `cron edit <id> --schedule <下一分钟>` 重触发即断点续跑 ④建后 `cron list` 读 Next run 确认触发时刻。
+- **cron 脚本超时的持久层**：fire 路径读属主 profile 的 `.env`/`config.yaml`，默认 3600s；手改这两处会被配置重写静默洗掉，**durable 落点只有 `shared/profiles.yaml` 对应 profile 的 `env_extra`（HERMES_CRON_SCRIPT_TIMEOUT）**。排障指纹：`cron/output/<jobid>/*.md` 写 `Script timed out after 3600s` 且进程死在 fire+N000s 整点。
+
 ---
 
 ## 冗余识别模式
@@ -62,15 +72,16 @@ metadata:
 RuntimeError: Skipped to prevent unintended spend: global inference config drifted since this job was created
 ```
 
-**修复**：直接编辑 `~/.hermes/profiles/<profile>/cron/jobs.json`，给 job 加：
+**修复（2026-11-17 实测更新）**：直接编辑 `~/.hermes/profiles/<profile>/cron/jobs.json`，给 job 加：
 ```json
 {
-  "model": "aim",
-  "provider": "custom:cc-switch",
-  "base_url": "http://127.0.0.1:15721"
+  "model": "glm-5.3",
+  "provider": "cc-switch-route"
 }
 ```
 `cronjob action=update` **不暴露 pin 参数**，必须改文件。改前备份（`.bak-MMDD`）。
+
+⚠️ **旧修法已失效（2026-11-17 实锤）**：`provider: "custom:cc-switch" + base_url: "http://127.0.0.1:15721"` 会被新版 hermes 凭据安全检查拒绝：`blocked for safety: base_url ... is not allowed for provider 'custom:cc-switch'`（命名 provider 的凭据只准发往自身端点）。同款 pin 的 job 若 last_run 早于该版本更新则暂时不报错，下次触发必挂（判例：周频作业连错 2 次，同款 pin 的月频作业未爆雷只因月度尚未触发）。修法=provider 换 `cc-switch-route` + **删 base_url 字段**（置 null），模型跟全局 `glm-5.3`。
 
 **no_agent 脚本 job 不受影响**（不经过 LLM）。
 
@@ -213,6 +224,13 @@ if key and _re.match(r"^\s{6}- ", line):
 - 邮件通道兜底对账法：`grep 'email sent' cache/radar/*.log` 提取字节数与 `reports/*.pdf` 文件大小逐一匹配，0 missing = 全送达。
 
 **补跑顺序纪律**：先修 script 解析（shim），再 cronjob action=run 补跑（等 async 结果块），最后 gap dispatch 重放 + 邮件对账。补跑会整链重放（含建卡/邮件），勿先手动跑脚本再 run job（会双投递）。
+
+## 坑：no-agent 告警链两连断（2026-11-14 实证，积压多日无人知）
+
+- **断链一：deliver=local ≠ 投人**。看门狗家族脚本头注释写的「stdout 经 cron 投微信」是 weixin 会话轮换前的历史语义；轮换后（loop 注释「已停微信后仅留档」）所有 no-agent 告警只落 `cron/output/<jobid>/*.md` 无人可见。判别：`grep -l weixin <脚本>` 零命中 + output 目录告警堆积 = 中招。修复模式（kanban_stuck_watchdog 判例）：脚本内 `$H send -t weixin "<body>"` 直推 + 同签名 md5 6h 去重（防每天数十条刷屏）+ 失败静默（下轮 30min 自然重试，通道修复即自动恢复流动）。上游根修=weixin home_channel __ROTATED__ 占位。
+- **断链二：cron 脚本内禁写 venv 绝对路径**。`H=.../hermes-agent/venv/bin` 随 hermes update 迁移到 `.hermes/bin` 后 No such file or directory——自动 dispatch 静默断效多日（告警又因断链一无人见，双重静默）。一律用稳定 wrapper `/Users/YOURNAME/.local/bin/hermes`（sh 转发壳，update 免疫）。
+- **三副本纪律**：cron 脚本单一事实源放正本仓（镜像目录实为指向卷内镜像的符号链接），`~/.hermes/scripts/` 与 profile `scripts/` 只放 2 行转发壳；三副本曾漂移出两版（部分形态在其中一版意外丢失）。
+- **积压卡配对根因**：ready 卡长期零拾取 + 事件流 `skipped_nonspawnable` = 跨板外部 assignee（判据与改派见 `kanban-task-pickup-diagnosis` §外部 assignee 不可 spawn 分诊）；积压卡改派板内 profile 后 1 个 tick 内即恢复 running。
 
 ## 复盘后机械验证
 

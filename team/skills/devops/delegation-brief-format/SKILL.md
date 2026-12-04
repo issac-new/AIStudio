@@ -1,7 +1,7 @@
 ---
 name: delegation-brief-format
 description: "委派任务书格式规范：kanban_create body 模板（任务ID/验收标准/必读context清单/WHAT-not-HOW/交付格式）。用于 orchestrator 分解任务与 worker 派生子任务。"
-version: 1.9.0
+version: 1.13.0
 metadata:
   hermes:
     tags: [devops, delegation, kanban, brief-format, maestro-fusion]
@@ -14,6 +14,8 @@ metadata:
 > 增补（2026-08-16）：LongHorizon-Harness 任务契约 12 项精简版嵌入（完整 12 项原文见 skill `devops/longhorizon-harness-research` 附录 A1/A2），`## 任务` 段从"一句话目标"升级为结构化契约。
 > 增补（2026-09-17）：`## 交付格式` 段升级 Node Contract 双路径 schema 纪律（Graph Engineering with Claude 融合，存档 `research/wechat-fusion-20260917/`）。
 > 增补（2026-10-10）：`### 7` 新增任务协同图五问前置（麦肯锡 Orchestration Chart 融合，存档 `research/article-fusion-20261010/`）。
+> 增补（2026-11-14）：`### 4.1` 剩余决策空间显式化 residual: 字段（Proactive AI 6A 融合）。
+> 增补（2026-11-19）：`### 4.2` 所有权框架句——收敛/重构类编码卡条件适用（Anthropic《Prompting Claude Fable 5.2》融合，simonwillison.net/2026/Nov/10/prompting-claude-fable-52/）。
 > 定位：**执行前防线**——保证下游 worker 拿到自包含、可验收、不越界的任务卡。
 > 版本：1.7.0（1.3.0 Node Contract 双路径 schema；1.4.0 任务协同图五问前置；1.5.0 增补 Pitfalls §6/§7：上游方案混档范围圈定 + SOUL/config 改造卡三防线；1.6.0 增补 §8：审批门硬隔离——需人审项降档草稿 + 反向验收 grep + 并行卡范围互斥；1.7.0 增补 §2.2：调研类卡可数验收结构；**1.8.0 增补 §8.1：人机协同交接——用户裁决变更的落点**；1.8.1 增补 §7.1：派工侧 Problem Framing 五判据——数据/频率/Action/确认人/异常探针；**1.9.0 增补 §5 工具预算三段化 + §5.1 五档配对 rubric + §5.2 三档输出 + §2.1 过程判据与合成测试（HarnessPro 融合，存档 `research/harnesspro-fusion-20261023/`）**）
 
@@ -30,6 +32,7 @@ metadata:
 ```markdown
 ## 任务
 <一句话目标 + 可度量验收标准>
+Source spec: <可选——本卡所依据的来源（上游卡 id/调研报告路径+段落/spec 文件）。有来源必带；执行前核对计划与该来源一致，不符停下问，绝不静默执行另一个 spec 生成的计划（源 addyosmani/agent-skills 0.6.16 #383）>
 
 ## 必读 context（开工前按序读完，未读不开工）
 1. <绝对路径或 kanban task id> — <读它的目的>
@@ -115,6 +118,12 @@ metadata:
 - 来源密度下限（行内链接计数）+ 附录来源清单（逐条标注访问日期），单源结论显式标注 ⚠️
 - 服务于后续执行卡时，强制产出「预期锚点假设清单」：每条假设编号（H1…Hn）附验证方法与判定标准——后续执行卡 body 引用该清单逐条核实（证实/证伪/未触达三态回填），调研卡与执行卡之间就有了可机械验收的接口
 
+### 2.3 开放式任务验收前移（2026-11-10 第五波调研融合）
+
+> 来源 Loop-Back Authority（arXiv 2609.14767）：开放任务（BI 报告）配对实验，层级团队打回修订每次使清晰度 -0.14（1-5 量表）、hedging 词 +53%，而两者**首稿无差异**——损失全部来自打回修订环节。对位本机 request_changes 循环。
+
+写作/报告/综述类**开放式产出**卡（与可验证任务相区分）：验收标准、受众、风格锚（language-standard / style-charter）、禁用词清单在**派工时全部前移进卡 body**，让首稿一次到位；request_changes 打回保留给可验证任务（代码/命令/机械验收）。判据：卡内验收以「自然语言质量描述」为主 = 本节适用；以「可执行验收命令」为主 = 不适用。注意：单一实验域（BI 报告 43 对）泛化未证，代码类任务禁用本节降打回。
+
 ### 3. 必读 context 清单纪律（maestro 核心创新）
 
 - **强制语**："未读不开工"——worker 的 kanban_show 后第一步是按清单 read_file
@@ -127,6 +136,44 @@ metadata:
 - orchestrator/父任务**只定义验收标准和约束**，不规定实现路径
 - 技术决策权留给 assignee（除非是上游架构师已锁定的契约）
 - 例外条款必须显式写出（"使用 pytest 不用 unittest"这类已锁定决策）
+
+### 4.1 剩余决策空间显式化（2026-11-14 Proactive AI 6A 融合）
+
+> 来源：Proactive AI for Superintelligent Agents 综述 §1 Figure 2（residual decision space）。
+> 概念：任务 = 显式说明部分（目标/约束/验收）+ 剩余决策空间（未被逐项说清的取舍/细节/意外/重规划）。主动性 = 在剩余空间内行使被委托的裁量权——剩余空间显式声明后，worker 才知道裁量边界在哪。
+
+重型卡 `## WHAT-not-HOW` 段可加 `residual:` 字段，把剩余决策空间显式化：
+
+```markdown
+- residual: <明确留给 worker 自主决策的边界，如「实现路径/工具选型/文件组织自由；对外发布/依赖升级/删文件不在剩余空间内，须回报」>
+```
+
+规则：①未写 residual 时默认按 tier 收窄剩余空间（T1 宽、T3 窄）；②验收标准冻结的项 = 已从剩余空间移出的项，worker 不得重新读入；③卡被拒后重派时，打回意见指出的决策点应回写 residual（下次不再自决）；④反例：卡只写目标不写边界，worker 自作主张升级依赖版本——不是 worker 越权，是 residual 未声明（上游责任）。
+
+### 4.2 所有权框架句（收敛/重构类编码卡，条件适用，2026-11-19 增补）
+
+> 来源：Anthropic《Prompting Claude Fable 5.2》文档（Simon Willison 2026-11-10 转引：https://simonwillison.net/2026/Nov/10/prompting-claude-fable-52/）。数字为 Anthropic 自测（小编码任务、未独立复现），转述级引用。
+> 实测语义：无所有权句时模型默认「向既有结构追加」，即使造成重复；加句后合并重复代码比例 <10% → ~75%。契约性内容（约束/边界清单）不改变这一默认——动机性框架才改变。
+
+**术语**：收敛类卡 = 交付目标本身是减少重复/合并实现/还技术债的编码卡（重构、dedup、机制合一）。窄修复卡 = 只修指定缺陷、范围边界已显式圈死的卡。
+
+**用法（条件适用）**：收敛类编码卡的 `## 任务契约` 段加一句所有权框架：
+
+```text
+You are the owner and long-term maintainer of this codebase, and its design is up to you.
+（你是本代码库的长期 owner 与维护者，代码库设计由你负责。）
+```
+
+**适用性分级**（增强型规则，给足边界）：
+- ✅ 条件适用：收敛/重构/技术债类编码卡；`acp_send(provider="claude")` 委派的 Claude 系模型（实测来源即 Claude 系）
+- 🚫 不默认适用：窄修复/单点 patch 卡——此句副作用是「未经要求的关联修复」，与 §8 并行卡范围互斥、范围边界纪律直接冲突
+- ⚠️ 未验证面：GLM 系 worker（kanban 卡 body 路径）无实测数据，使用时在卡内标注「效果未验证」
+
+**✗/✓ 对例**：
+- ✗ 窄修复卡加所有权句：「修这个 NPE」+ 所有权句 → worker 顺手重构周边（越界，验收打回）
+- ✅ 收敛卡加所有权句：「把 X/Y/Z 三处重复解析逻辑合一」+ §4.1 residual 圈界 + 所有权句 → 主动合并且不溢出边界
+
+**与 §4.1 residual 配对**：residual 圈定主动性边界，所有权句提高主动性。先写 residual 再加所有权句——单用所有权句无边界，单用 residual 无动机。
 
 ### 5. 协调者禁做技术决策（maestro 治理规则）
 
@@ -287,6 +334,14 @@ orchestrator **禁止**在任务卡中擅自指定：
 
 **核心机制**:审批门的状态是**用户裁决**的函数,不是卡内初始判据的函数——卡会过时,裁决不会;把裁决落进 SOUL 守护 + 卡评论,是让「当前真相」始终有一处在场。
 
+### 9. delegate_task 调研扇出：goal 编号问题法
+
+fan-out 研究子代理的 goal 用编号问题列表（Q1..Qn）组织，每问自带数据要求（要什么字段/什么口径/什么对比维度），不用散文式目标。编号问题让 worker 返回逐问对齐、范围不漂移、验收可逐问核对。配套三件缺一不可：
+
+- **context 注入本机实测硬约束**——子代理看不到宿主机，嵌入供给路径、可用端口、内存/磁盘预算、依赖 pin 必须逐条写进 context 并附实测证据；不带约束的 brief 产出泛互联网对比，结论对本机不可用。
+- **output_schema 至少要求 `file_path` + `line_count` + `key_findings`**——落盘路径进 schema 才能机械验收（`ls` + `wc -l` 核产物在场非空），不采信 summary 自述；骨架先行与预算分段照 `deep-research-workflow` Step 3 写进 goal。
+- **反方检索义务随 goal 下发**——对主推方案至少一次负面检索（怀疑者关键词），矛盾双源并列写入报告，禁择优站队。
+
 ## 与其他 skill 的联动
 
 - `scale-adaptive-routing`：路由门判定任务规模后，用本模板写 body
@@ -300,6 +355,16 @@ orchestrator **禁止**在任务卡中擅自指定：
 - **记忆宪章**：brief 引用长期记忆/历史 handoff 时遵守读侧门——召回后强制「批判-重构」三步、失配输出 `<EMPTY>` 转自主推理、辨时间锚与来源；写入保留来源环境。详见 `~/.hermes/profiles/_shared/03-evolution-memory/memory-governance.md`。
 
 （来源：CMU *Better Harnesses, Smaller Models*，2026-09-15 融合，存档 `research/fusion-20260915-memory-cost/`。）
+
+## 试点卡条款（2026-11-05 融合落地）
+
+试点/首批生产类卡（新能力首次进 fleet）的 body 除七要素外必含：
+1. **评测集清单**：30-50 例或显式对齐既有 evals 集（基准名+题号），禁「跑通即验收」；
+2. **采纳判据**：AI 产出采纳率 + 负责人介入说明双句（阈值参考 60%，标注「原文经验数」不写死）；
+3. 冻结验收命令必含评测集实跑项。
+
+worker 见试点卡缺上述任一项 → `kanban_block(kind="needs_input")` 并注明缺哪项。
+（语义正本：`_shared/01-scheduling-bus/forward-deployed-protocol.md` §六。）
 
 ## 与 Hermes 的集成映射
 

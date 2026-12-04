@@ -47,6 +47,18 @@ SELECT outcome, error FROM task_runs WHERE task_id='<id>' ORDER BY started_at DE
 -- 真正 wall-clock 超时 → 缩 scope 或加预算，不是恢复包问题
 ```
 
+## 确定性死循环判定（预算烧尽前/后判「在推进」还是「空转」，2026-11-16 银翼融合）
+
+> 来源：公众号「银翼AI评测室」《Agent 评测底座技术拆解：Agent死循环与重复调用的判定算法》（mid 2247484647，全文存档 `~/.hermes/shared/research/20261116-wechat-delta/corpus/银翼AI评测室-2247484647-1.txt`）。纯确定性、零 LLM 裁判、单次检查 <1ms。
+
+预算耗尽恢复时，先用三件套判别卡是真死锁还是慢推进，再选恢复动作：
+
+1. **步骤签名哈希**：每轮取 (工具名 + 归一化入参 JSON)，剔除 timestamp/nonce 等动态字段后递归字典序排序，拼接算摘要；滑动窗口内同签名连续命中 ≥4 次 → 死循环（P2 无效动作率的运行时版）。
+2. **三色 DFS 环检测**：节点=(工具名+入参哈希)，VISITING 态遇 Back-edge = 有向环铁证，截取栈内最小闭环——计数法抓不到的 A→B→C→A 长周期闭环能抓到。
+3. **状态收敛矩阵 ΔP/ΔB/ΔE**：参数增量 ΔP × 业务收敛 ΔB × 环境噪声 ΔE 三维交叉——错误信息从「缺少 user_id」演变为「凭证不足」= 前向演进（合法自愈），**决不能拦截**；三零 = 空转，立即止损。
+
+数据源现成：kanban 卡 update 留痕 / session events 的 tool 调用序列。恢复决策映射：真死锁 → 本 skill 恢复包；前向演进 → 加预算续跑，不是恢复包问题。真实代价锚点：4 个 LangChain Agent A2A 互问死循环 11 天烧 $47,000（无循环检测/无成本熔断/无人工检查点三条全缺，出处见同号《12 类故障》mid 2247484791）。
+
 ## 相关
 
 - `kanban-orchestrator` — goal_mode 卡机制与双预算（goal_max_turns vs 迭代预算）

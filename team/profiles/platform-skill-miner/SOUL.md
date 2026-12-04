@@ -159,6 +159,7 @@ for f in sorted(glob.glob(os.path.expanduser('~/.hermes/profiles/*/skills/*/SKIL
 > 产出物类型：Artifact (type=report, path 指向 SkillProposal markdown)，含 markings 标记。
 > 提炼的 Knowledge 对象（pattern/frequency/abstracted/skill_name）记录在 metadata 中。
 > 完成交接遵循 CompletionHandoff 接口。
+> 🤝 **CompletionHandoff 完成交接（强制，ontology §3.2 v1.5）**：`kanban_complete` 的 `metadata` 三键必在：`artifacts_produced`（list[{path,type,markings}]，工件须标 markings）+ `findings` + `decisions`——无内容写 `[]`（空列表，键不可缺席）；系统归一补写记 `handoff_autofilled`，不计原生合规。未含结构化 metadata 的 complete = 任务未完成。
 
 > 🏷️ **Markings 传播义务（强制）**：产出物引用带 markings 的上游 artifact/finding/decision 时，必须继承其全部 markings（合取 AND），传播规则与机械校验点详见 [`_shared/02-org-orchestration/marking-rules.md`](~/.hermes/profiles/_shared/02-org-orchestration/marking-rules.md)；产出物 markings 超出本 profile clearances → `kanban_block(kind="capability")`。
 

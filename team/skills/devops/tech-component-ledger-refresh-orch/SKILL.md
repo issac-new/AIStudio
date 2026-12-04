@@ -1,7 +1,7 @@
 ---
 name: tech-component-ledger-refresh-orch
 description: "刷技术组件台账：全调研区组件线扫描→基线锚→上游实测→判级分档。"
-version: 1.3.0
+version: 1.4.0
 tags: [research, ledger, delta, upstream-tracking, orchestrator]
 ---
 
@@ -21,6 +21,13 @@ tags: [research, ledger, delta, upstream-tracking, orchestrator]
 - **只收组件型调研线**：有版本轴的对象（本地 clone / 调研单元以仓库名命名 / 报告含 HEAD-commit-tag 锚）。方法论类（微信文/论文/无版本轴）不入组件表，其落地归单元对账。
 - **「历史所有」= 全部调研区**：不止 `shared/research/`，含外置盘归档区（如 hermes-docker-sandbox/workspace/research）与 `~/workspace/research`。只盘一个目录=子集，方向错跑满一轮=白烧预算。旧基线台账本体常在外置盘，先 find 定位再开工。
 - **3 个月退役线（用户裁决，长期有效）**：上游 `pushed_at` 距基准日 >90 天 → 保留历史轨迹、标 RETIRED、不再跟进。退役 ≠ 删除——调研报告/裁决矩阵/落地物原位保留，只停上游增量跟进（移出 🔴🟡 观察名单）。临线（75-89 天）标「观察至 +90 天日期」；在跑卡未收口的临线组件，卡收口后退役。复活条款：重跑时对 RETIRED 线仍查一次 pushed_at，复活即回观察名单按新增量重判级。
+
+## 盘点三查升级：以目标提交树为准（2026-12-03 增 v1.4.0，上游 OpenExecutive #1153）
+
+> 来源：v0.8.1 notes 实证「Added 载某条而树里没有」——notes 双向不可信（既会误载已回退特性，也会按 override 略去真实加删对）。「盘点上游增量以 git 历史为准」自此升级为「以目标提交的树为准」。
+
+- **已发版 release notes 条目（含 Added）逐条对照该 tag 的实际代码树核验**：`git show <tag>:<path>` / `git ls-tree` 实测特性在不在；条目出现在 notes ≠ 特性在该版本。
+- **三查**：①同段回退——同一窗口内 add→remove 的加删对；②回退后再加回——取回但未随 tag 发布的回摆；③目标树核验——特性在不在以目标 tag/HEAD 的树为准，不以 notes、commit message 或区间提交清单为准。
 
 ## Procedure（4 步）
 
@@ -52,3 +59,5 @@ tags: [research, ledger, delta, upstream-tracking, orchestrator]
 - **整合/合并台账必须机械对账收尾**：脚本提取源件与终态件的行集（首列组件名归一化）做差集——人工通读合并必漏行；合并行/归并索引行（一行列多组件）逐项展开核对。漏行与判级矛盾记入勘误节，不静默改。
 - **相近仓库名混记**：两条依赖线可能共用一个俗称（`<o>/agent-skills` 与 `<o>/skills` 可以是两家）。写基线行前 `gh api repos/<o>/<r>` 验证存在性，404 即混记信号；「某产物依赖此线」的表述对产物 upstream 字段核实，勿转述任务卡。
 - **挂起条件即时落位**：表内条件行（如「卡收口后退役」「观察至 <日期>」）在触发事件发生当天改写对应行——已满足未执行的条件行会在下一轮机械抽查被抓。
+- **部署转正即登记（2026-11-17 实证）**：在产组件（如某生产知识库服务，多容器部署）上线两周从未入账，靠复盘全面性扫描才抓到——季度重跑的全面性扫描只是兜底。对策=部署类 skill 收尾清单加「组件台账登记」步（台账维护契约第 6 条），部署转正当日登记。全面性扫描程序=调研单元 github 引用+版本锚提取（引用次数≥3 过滤噪声），一轮可抓出建账后的全部漏登线。
+- **本机面机械比对纳入每次重跑（2026-11-17 首次执行）**：`npm view <pkg> dist-tags` × 本机 `--version` 逐组件对照，首次执行即抓到某在产组件落后一版（上游新版恰在本机升级之后发布）。docker 在产组件用 `docker ps --format '{{.Image}}'` 对照上游 tag。此比对是「静默升级漏记账」类勘误的机制化对策。

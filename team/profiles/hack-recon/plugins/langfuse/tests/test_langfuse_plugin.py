@@ -293,7 +293,7 @@ class TestTurnTraceIsolation:
         # turn reused turn 1's lingering state and only one trace was opened.
         assert len(started) == 2
         # The Langfuse trace identity itself must be turn-scoped too.  A distinct
-        # in-process state key with a stable session/task-REDACTED remote trace ID
+        # in-process state key with a stable session/task-derived remote trace ID
         # still merges every room reply into one Cloud trace.
         assert len(set(started)) == 2
 
@@ -465,13 +465,13 @@ class TestPlaceholderKeyDetection:
             "HERMES_LANGFUSE_PUBLIC_KEY", "pk-lf-real-public-xyz"
         ) is None
         assert plugin._validate_langfuse_key(
-            "HERMES_LANGFUSE_SECRET_KEY", "sk-REDACTED"
+            "HERMES_LANGFUSE_SECRET_KEY", "sk-lf-real-secret-xyz"
         ) is None
 
     @pytest.mark.parametrize(("env_name", "value"), [
         ("HERMES_LANGFUSE_PUBLIC_KEY", "pk-lf-..."), ("HERMES_LANGFUSE_SECRET_KEY", "sk-lf-***"),
         ("HERMES_LANGFUSE_SECRET_KEY", "sk-lf-"), ("HERMES_LANGFUSE_PUBLIC_KEY", "pk-lf-PLACEHOLDER"),
-        ("HERMES_LANGFUSE_SECRET_KEY", "sk-REDACTED"), ("HERMES_LANGFUSE_PUBLIC_KEY", "pk-lf-xxxxxxxx"),
+        ("HERMES_LANGFUSE_SECRET_KEY", "sk-lf-your-secret-key"), ("HERMES_LANGFUSE_PUBLIC_KEY", "pk-lf-xxxxxxxx"),
     ])
     def test_validate_langfuse_key_rejects_right_prefix_templates(self, monkeypatch, env_name, value):
         """The docs' own ``pk-lf-...`` passes a prefix-only check and then drops every
@@ -485,7 +485,7 @@ class TestPlaceholderKeyDetection:
         self._clear_env(monkeypatch)
         plugin = self._fresh_plugin()
         assert plugin._validate_langfuse_key("HERMES_LANGFUSE_PUBLIC_KEY", "pk-lf-1234abcd-12ab-4cd9-9f00-aabbccddeeff") is None
-        assert plugin._validate_langfuse_key("HERMES_LANGFUSE_SECRET_KEY", "sk-REDACTED") is None
+        assert plugin._validate_langfuse_key("HERMES_LANGFUSE_SECRET_KEY", "sk-lf-9f8e7d6c-5b4a-4321-8765-0123456789ab") is None
 
 
     # -- end-to-end _get_langfuse() behaviour --------------------------------
@@ -497,7 +497,7 @@ class TestPlaceholderKeyDetection:
     def test_placeholder_public_key_warns_and_skips(self, monkeypatch, caplog):
         self._clear_env(monkeypatch)
         monkeypatch.setenv("HERMES_LANGFUSE_PUBLIC_KEY", "placeholder")
-        monkeypatch.setenv("HERMES_LANGFUSE_SECRET_KEY", "sk-REDACTED")
+        monkeypatch.setenv("HERMES_LANGFUSE_SECRET_KEY", "sk-lf-real-secret-xyz")
         plugin = self._fresh_plugin(monkeypatch)
         with caplog.at_level(logging.WARNING, logger=self.LOGGER_NAME):
             assert plugin._get_langfuse() is None
@@ -564,7 +564,7 @@ class TestPlaceholderKeyDetection:
 
     @pytest.mark.parametrize(("public", "secret"), [
         ("custom-public-key", "custom-secret-key"), ("ollama", "sk-..."),
-        ("sk-REDACTED", "pk-lf-9f8e7d6c-5b4a"),  # swapped
+        ("sk-lf-1234abcd-12ab", "pk-lf-9f8e7d6c-5b4a"),  # swapped
     ])
     def test_custom_endpoint_builds_but_warns_on_wrong_prefix(self, monkeypatch, caplog, public, secret):
         """A custom Langfuse-compatible endpoint may issue keys without the Cloud prefix and
@@ -588,7 +588,7 @@ class TestPlaceholderKeyDetection:
         self._clear_env(monkeypatch)
         monkeypatch.setenv("HERMES_LANGFUSE_BASE_URL", "https://langfuse.mycorp.example")
         monkeypatch.setenv("HERMES_LANGFUSE_PUBLIC_KEY", "pk-lf-...")
-        monkeypatch.setenv("HERMES_LANGFUSE_SECRET_KEY", "sk-REDACTED")
+        monkeypatch.setenv("HERMES_LANGFUSE_SECRET_KEY", "sk-lf-1234abcd-12ab")
         plugin = self._fresh_plugin(monkeypatch)
         with caplog.at_level(logging.WARNING, logger=self.LOGGER_NAME):
             assert plugin._get_langfuse() is None
@@ -638,7 +638,7 @@ class TestPlaceholderKeyDetection:
             monkeypatch.setenv("OTEL_SERVICE_NAME", service_name)
         monkeypatch.setenv("OTEL_RESOURCE_ATTRIBUTES", resource_attrs)
         monkeypatch.setenv("HERMES_LANGFUSE_PUBLIC_KEY", "pk-lf-real-public-xyz")
-        monkeypatch.setenv("HERMES_LANGFUSE_SECRET_KEY", "sk-REDACTED")
+        monkeypatch.setenv("HERMES_LANGFUSE_SECRET_KEY", "sk-lf-real-secret-xyz")
         plugin = self._fresh_plugin(monkeypatch)
         seen = []
         monkeypatch.setattr(plugin, "Langfuse", lambda **kw: seen.append(os.environ.get("OTEL_SERVICE_NAME")) or _FakeLangfuse(**kw))
@@ -671,6 +671,41 @@ class TestRequestMessageCoercion:
 
 
 class TestAssistantMessageSerialization:
+    @pytest.mark.parametrize("kind", ["text", "tools", "legacy", "summary"])
+    def test_generation_output_is_an_assistant_message(self, monkeypatch, kind):
+        sys.modules.pop("langfuse_plugin", None)
+        mod = importlib.import_module("langfuse_plugin")
+        monkeypatch.setenv("HERMES_LANGFUSE_CAPTURE", "full")
+        monkeypatch.setattr(mod, "_get_langfuse", lambda: object())
+        monkeypatch.setattr(mod, "_finish_trace", lambda *a, **kw: None)
+        captured = {}
+        generation = SimpleNamespace(update=lambda **kw: captured.update(kw), end=lambda: None)
+        state = mod.TraceState(trace_id="trace-1", root_span=None)
+        state.generations[mod._request_key(1)] = generation
+        monkeypatch.setitem(mod._TRACE_STATE, mod._trace_key("task-1", "session-1"), state)
+        calls = [SimpleNamespace(id=f"call-{i}", type="function", function=SimpleNamespace(name=name, arguments="{}"))
+                 for i, name in enumerate(("terminal", "tool_call"))]
+        kwargs = {
+            "text": {"assistant_message": SimpleNamespace(role="assistant", content="answer", reasoning="thought")},
+            # Normalized Responses objects need not carry a role, including tool-only completions.
+            "tools": {"assistant_message": SimpleNamespace(content="", tool_calls=calls)},
+            "legacy": {"assistant_response": "answer"},
+            "summary": {"assistant_content_chars": 6, "assistant_tool_call_count": 1},
+        }[kind]
+
+        mod.on_post_llm_call(task_id="task-1", session_id="session-1", api_call_count=1, **kwargs)
+
+        output = captured["output"]
+        assert output["role"] == "assistant"
+        assert output["content"] == {"text": "answer", "tools": "", "legacy": "answer", "summary": "[6 chars]"}[kind]
+        assert output["reasoning"] == ("thought" if kind == "text" else None)
+        if kind == "tools":
+            assert [(tc["id"], tc["function"]) for tc in output["tool_calls"]] == [
+                (f"call-{i}", {"name": name, "arguments": "{}"}) for i, name in enumerate(("terminal", "tool_call"))]
+            assert all(saved is exported for saved, exported in zip(state.turn_tool_calls, output["tool_calls"], strict=True))
+        else:
+            assert output["tool_calls"] == ([{"id": "tc_0"}] if kind == "summary" else [])
+
     def test_serialize_assistant_message_prefers_reasoning(self):
         sys.modules.pop("langfuse_plugin", None)
         mod = importlib.import_module("langfuse_plugin")
@@ -936,7 +971,7 @@ class TestUsageFromSanitizedResponse:
         monkeypatch.setitem(mod._TRACE_STATE, mod._trace_key("task-1", "session-1"), state)
         captured = {}
 
-        def fake_end_observation(obs, *, output=None, metadata=None, usage_details=None, cost_details=None):
+        def fake_end_observation(obs, *, output=None, metadata=None, usage_details=None, cost_details=None, **_):
             captured["usage_details"] = usage_details
 
         monkeypatch.setattr(mod, "_end_observation", fake_end_observation)
@@ -1062,44 +1097,128 @@ class TestModelAttribution:
         )
         assert gens[0]["model"] == "attr-model"
 
-    def test_post_api_request_uses_response_model_for_cost(self, monkeypatch):
-        """Cost estimation must key off the model that actually served."""
-        mod = self._fresh_plugin()
+    def _post_with(self, mod, monkeypatch, *, start_model=None, usage_and_cost=None, **kw):
         monkeypatch.setattr(mod, "_get_langfuse", lambda: object())
+        monkeypatch.setattr(mod, "_usage_and_cost",
+                            usage_and_cost or (lambda *a, **k: ({"input": 1, "output": 1}, {})))
         mod._TRACE_STATE.clear()
 
-        seen = {}
-        def fake_usage_and_cost(response, *, provider, api_mode, model, base_url):
-            seen["model"] = model
-            return {"input": 1, "output": 1}, {}
-        monkeypatch.setattr(mod, "_usage_and_cost", fake_usage_and_cost)
-
         class _Gen:
-            def update(self, **kw): pass
-            def end(self, **kw): pass
+            def __init__(self): self.updates = []
+            def update(self, **u): self.updates.append(u)
+            def end(self, **u): pass
 
         class _Root:
-            def update(self, **kw): pass
-            def end(self, **kw): pass
-            def set_trace_io(self, **kw): pass
+            def update(self, **u): pass
+            def end(self, **u): pass
+            def set_trace_io(self, **u): pass
 
-        turn_id = "s:t:turn3"
+        turn_id = "s:t:turn4"
         key = mod._trace_key("t", "s", turn_id=turn_id)
         state = mod.TraceState(trace_id="x", root_span=_Root())
-        state.generations["1"] = _Gen()
+        gen = state.generations["1"] = _Gen()
+        if start_model:
+            state.generation_models["1"] = start_model
         mod._TRACE_STATE[key] = state
 
         class _Resp:
             usage = {"prompt_tokens": 1, "completion_tokens": 1}
 
-        mod.on_post_llm_call(
-            task_id="t", session_id="s", turn_id=turn_id, api_call_count=1,
-            model="stale-attr-model",
-            response_model="actual/served-model",
-            response=_Resp(),
-            assistant_content_chars=2,
-        )
+        mod.on_post_llm_call(task_id="t", session_id="s", turn_id=turn_id, api_call_count=1,
+                             response=_Resp(), assistant_content_chars=2, **kw)
+        return gen.updates
+
+    def test_post_api_request_uses_response_model_for_cost(self, monkeypatch):
+        """Cost estimation must key off the model that actually served."""
+        mod = self._fresh_plugin()
+        seen = {}
+        def fake_usage_and_cost(response, *, provider, api_mode, model, base_url):
+            seen["model"] = model
+            return {"input": 1, "output": 1}, {}
+        self._post_with(mod, monkeypatch, usage_and_cost=fake_usage_and_cost,
+                        model="stale-attr-model", response_model="actual/served-model")
         assert seen["model"] == "actual/served-model"
+
+    def test_post_api_request_records_served_model_on_generation(self, monkeypatch):
+        """The generation starts with the requested model; the served one must replace it."""
+        mod = self._fresh_plugin()
+        (u,) = self._post_with(mod, monkeypatch, model="requested/alias",
+                               response_model="actual/served-model")
+        assert u["model"] == "actual/served-model"
+        assert u["metadata"]["requested_model"] == "requested/alias"
+
+    def test_post_api_request_without_response_model_keeps_requested(self, monkeypatch):
+        mod = self._fresh_plugin()
+        (u,) = self._post_with(mod, monkeypatch, model="requested/alias", response_model=None)
+        assert "model" not in u
+        assert "requested_model" not in u["metadata"]
+
+    def test_post_api_request_same_model_adds_no_requested_meta(self, monkeypatch):
+        mod = self._fresh_plugin()
+        (u,) = self._post_with(mod, monkeypatch, model="m", response_model="m")
+        assert u["model"] == "m"
+        assert "requested_model" not in u["metadata"]
+
+    def test_served_as_dispatched_is_not_flagged_when_hook_model_differs(self, monkeypatch):
+        """Body model and response agree; only agent.model (the hook model) differs."""
+        mod = self._fresh_plugin()
+        (u,) = self._post_with(mod, monkeypatch, start_model="fallback/model",
+                               model="agent/model", response_model="fallback/model")
+        assert u["model"] == "fallback/model"
+        assert "requested_model" not in u["metadata"]
+
+    def test_reroute_is_reported_against_the_dispatched_model(self, monkeypatch):
+        mod = self._fresh_plugin()
+        (u,) = self._post_with(mod, monkeypatch, start_model="fallback/model",
+                               model="agent/model", response_model="served/other")
+        assert u["model"] == "served/other"
+        assert u["metadata"]["requested_model"] == "fallback/model"
+
+    def test_pre_then_post_uses_the_request_body_model_end_to_end(self, monkeypatch):
+        """Through both hooks: pre records the body model, post compares against it."""
+        mod = self._fresh_plugin()
+        updates: list = []
+
+        class _Gen:
+            def update(self, **u): updates.append(u)
+            def end(self, **u): pass
+
+        class _Span:
+            def update(self, **kw): pass
+            def end(self, **kw): pass
+            def set_trace_io(self, **kw): pass
+            def start_observation(self, **kw): return _Gen()
+
+        class _RootCM:
+            def __enter__(self): return _Span()
+            def __exit__(self, *exc): return False
+
+        class _Client:
+            def create_trace_id(self, seed=None): return "t"
+            def start_as_current_observation(self, **kw): return _RootCM()
+            def start_observation(self, **kw): return _RootCM().__enter__()
+            def flush(self): pass
+
+        client = _Client()
+        monkeypatch.setattr(mod, "_get_langfuse", lambda: client)
+        monkeypatch.setattr(mod, "_usage_and_cost", lambda *a, **k: ({"input": 1, "output": 1}, {}))
+        mod._TRACE_STATE.clear()
+        turn_id = "s:t:turn5"
+        mod.on_pre_llm_request(task_id="t", session_id="s", turn_id=turn_id, api_call_count=1,
+                               model="agent/model", request_messages=[{"role": "user", "content": "hi"}],
+                               request={"body": {"model": "fallback/model"}})
+
+        class _Resp:
+            usage = {"prompt_tokens": 1, "completion_tokens": 1}
+
+        mod.on_post_llm_call(task_id="t", session_id="s", turn_id=turn_id, api_call_count=1,
+                             model="agent/model", response_model="fallback/model",
+                             response=_Resp(), assistant_content_chars=2)
+        (u,) = [x for x in updates if "metadata" in x]
+        assert u["model"] == "fallback/model"
+        assert "requested_model" not in u["metadata"]
+        state = mod._TRACE_STATE.get(mod._trace_key("t", "s", turn_id=turn_id))
+        assert state is None or not state.generation_models
 
 
 # ---------------------------------------------------------------------------
@@ -1147,7 +1266,7 @@ class TestCostTotal:
         monkeypatch.setitem(mod._TRACE_STATE, mod._trace_key("task-1", "session-1"), state)
         captured = {}
 
-        def fake_end_observation(obs, *, output=None, metadata=None, usage_details=None, cost_details=None):
+        def fake_end_observation(obs, *, output=None, metadata=None, usage_details=None, cost_details=None, **_):
             captured["cost_details"] = cost_details
 
         monkeypatch.setattr(mod, "_end_observation", fake_end_observation)
@@ -1285,7 +1404,7 @@ class TestCaptureModes:
     def test_full_mode_keeps_secret_shaped_text(self, monkeypatch):
         mod = self._fresh_plugin()
         monkeypatch.setenv("HERMES_LANGFUSE_CAPTURE", "full")
-        text = "here sk-REDACTED done"
+        text = "here sk-abcdefghijklmnop1234 done"
         assert mod._capture_content(text) == text
 
     def test_sanitized_mode_masks_secret_fields_in_parsed_json(self, monkeypatch):
@@ -1820,7 +1939,8 @@ class TestMoAReferenceGenerations:
         assert gens[0].updates["cost_details"]["total"] == pytest.approx(0.001)
         assert gens[1].updates["cost_details"]["total"] == pytest.approx(0.002)
         assert gens[0].updates["usage_details"] == {"input": 100, "output": 50}
-        assert gens[1].updates["usage_details"]["reasoning_tokens"] == 10
+        # Reasoning is a subset of output, split out so the buckets still sum to 120.
+        assert gens[1].updates["usage_details"] == {"input": 80, "output": 30, "output_reasoning_tokens": 10}
         assert all(g.ended for g in gens)
 
     def test_repeat_emit_is_deduped_within_a_turn(self, monkeypatch):
@@ -1904,7 +2024,7 @@ class TestAtexitFinalization(TestTurnTraceIsolation):
             _atexit, "register", lambda fn, *a, **k: registered.append(fn)
         )
         monkeypatch.setenv("HERMES_LANGFUSE_PUBLIC_KEY", "pk-lf-0123456789abcdef")
-        monkeypatch.setenv("HERMES_LANGFUSE_SECRET_KEY", "sk-REDACTED")
+        monkeypatch.setenv("HERMES_LANGFUSE_SECRET_KEY", "sk-lf-0123456789abcdef")
         mod._LANGFUSE_CLIENT = None
 
         assert mod._get_langfuse() is not None
@@ -2269,8 +2389,8 @@ class TestFinishTraceUsesSetTraceIo:
         root = roots[0]
         assert root.ended is True
         assert any("input" in u for u in root.trace_updates)
-        assert any("output" in u for u in root.trace_updates)
-        assert any("output" in u for u in root.updates)
+        assert any(u.get("output", {}).get("role") == "assistant" for u in root.trace_updates)
+        assert any(u.get("output", {}).get("role") == "assistant" for u in root.updates)
         assert mod._TRACE_STATE == {}
 
     def test_finish_still_ends_when_set_trace_io_raises(self, monkeypatch):
@@ -2399,6 +2519,7 @@ class TestCanonicalCostExport:
             metadata=None,
             usage_details=None,
             cost_details=None,
+            **_,
         ):
             captured["usage_details"] = usage_details
             captured["cost_details"] = cost_details

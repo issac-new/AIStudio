@@ -1,7 +1,7 @@
 ---
 name: evidence-governed-execution
 description: "证据门控执行——三源融合（CyberStrikeAI 证据门+Jev 治理+C2 危险分类、Sonic 长程执行纪律、VulnHouse 验收四策略）。hack 卡验收防虚报与长程不塌的核心防线。Use when 渗透/审计卡收尾验收、危险动作门控、长程卡防塌。"
-version: 1.1.0
+version: 1.2.0
 author: worker-coder
 license: MIT
 metadata:
@@ -136,6 +136,12 @@ KillProc / Upload / SelfDelete / PortFwd / SocksStart / LoadAssembly / Persist
 ### 2.3 目标域门禁（keep，引 scope-gate）
 
 确定性 scope 门主体已由 `scope-gate` skill 覆盖（scope.txt 契约+word-boundary 正则+PreToolUse 硬阻断）。CyberStrikeAI toolguard 的**增量**（toolguard.go）：百分号解码防编码绕过（decodePercentEscapes, toolguard.go:259）+ 默认 .gov 拦截合规底线（toolguard.go:62）——scope 校验前先做 URL/百分号解码展开。
+
+### 2.4 三层防线与拦截优先级（CodeScan-Artex 源，2026-11-02 收缩吸收）
+
+Hermes 工具装配是平台层非本方可改，此处只吸收 fail-closed 的**结构模式**与**规则形态**：
+- **三层防线结构**（物理删除 > 配置开关）：① 工具白名单构造（默认只给文件类工具，不给 Bash/WebFetch/WebSearch）② 装配层不注入高危工具（hostTools 不返回流量工具/自定义工具/MCP）③ 末位按名剔除兜底（含 mcp_\*/task\*/browser\* 类）——**配置也绕不过**（剔除在装配最后一步，唯一真源单一文件）。审计「多 Agent 平台」类项目时照此三问：白名单在不在 / 装配层注不注入 / 末位剔除是否可被配置绕过。
+- **写入侧优先级拦截规则形态**：优先级数字链（100 系统破坏性 / 90 DB 破坏 / 80 HTTP DELETE / 80 清空类接口 / 80 数据外泄管道，默认关），匹配**序列化工具输入**，**首条命中即生效**；动作双档：deny 直接拒绝并记「拦截审批」/ ask 挂起等人工。与本机 action-risk.md 三档（低 / 中=执行前确认≈ask / 高=HumanGate≈deny）语义同构——按映射接线，不新建档位。
 
 ---
 

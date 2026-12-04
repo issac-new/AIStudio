@@ -116,6 +116,13 @@ python3 <life-workbench>/scripts/gap_register.py --register <reg>.yaml update <g
 - `kanban_task_id` 指向已归档卡时必须清掉——台账指僵尸卡会让下次重派寻址失败。
 **真正解锁** = 把域 gateway 拉起。
 
+## 分类 7：worker 中途产出正常但收据 unknown = 属主网关被外部监管者回收重启（2026-11-05 实证）
+
+**指纹**：`Worker's last output: ... Kanban owner refused: Kanban execution unknown; retained by owner`（`kanban_worker_client.py:150` 收据轮询返回 unknown）；同窗多卡连环 crashed；**部分卡已有实质产物落盘**（worker 真跑过活，死在收尾对账）；另一部分卡死在启动期报「无法保存此对话」。crash 文本无 403/无 ImportError。
+**首查**：`grep "Shutdown context" ~/.hermes/profiles/orchestrator/logs/gateway.error.log`——有 `signal=SIGTERM parent_pid=<X>` 行且 X 本身是 `gateway run --external-supervisor` 启动器 = 外部监管者（SwarmStudio/supervisor 链）常规回收网关，非神秘杀手；`gateway-killer-catcher.log` 的 `GATEWAY PID CHANGE` 行可对时间。网关重启会把内存准入注册表清空，在跑 worker 的收据全部变 unknown。
+**修复**：无需 provider 手术、无需 debug 任务定义。网关稳定后（error.log 无新 Shutdown context）错峰重派：先解 1 张，跨过历史死点（~90s）存活再放其余，禁同秒多卡齐放（三卡同秒 spawn 曾连环撞 state.db 锁+握手竞态）。宿主机高载（loadavg>100，如用户侧磁盘清理/Spotlight 重建）会放大启动超时与误判，等负载回落再放量。
+**产物保全**：被记 crashed 的 run 其 workspace 产物仍在磁盘——重派前先盘点产物（幂等续跑），勿当失败清零。
+
 ## 红线
 
 - 多卡同一时间窗集体秒死 = 先读 crash 文本定层（provider 熔断 / spawn 链路 module 层 / symbol 层）再动手——集体死 ≠ 必然 provider 层；无论哪层，勿 debug 单个 worker/任务定义。
