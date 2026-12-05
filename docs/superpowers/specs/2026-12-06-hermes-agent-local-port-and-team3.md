@@ -35,7 +35,7 @@
 
 ## 设计文档影响
 
-DESIGN_SYNC: touched——`vendor/VENDOR.md` 无基线变更（hermes-agent 维持 v0.23.6，本批不动 vendor）；补丁总数不变（series 止于 831），台账批规格 `2026-12-06-tech-ledger-refresh-studio-v0839.md`「变更」第 2 条对本文件的预告由本文件兑现。导出通道行为变更（coding-delegate 入载体）属 `scripts/deploy-agent-runtime.mjs` 头注既有职责描述范围，规格 2026-12-03-host-single-carrier-overlay-patch 的单载体机制不变；该规格无需回改。
+DESIGN_SYNC: none——`vendor/VENDOR.md` 无基线变更（hermes-agent 维持 v0.23.6，本批不动 vendor）；补丁总数不变（series 止于 831），台账批规格 `2026-12-06-tech-ledger-refresh-studio-v0839.md`「变更」第 2 条对本文件的预告由本文件兑现。导出通道行为变更（coding-delegate 入载体）属 `scripts/deploy-agent-runtime.mjs` 头注既有职责描述范围，规格 2026-12-03-host-single-carrier-overlay-patch 的单载体机制不变；该规格无需回改。
 
 ## N39 挂账（宿主侧收口项，全部待批——裁决「不碰宿主」边界内只登记不动手）
 
