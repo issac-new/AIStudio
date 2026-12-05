@@ -15,9 +15,9 @@ diff --git a/packages/desktop/scripts/verify-packaged-webui.mjs b/packages/deskt
 index 1feeb3c..824e073 100644
 --- a/packages/desktop/scripts/verify-packaged-webui.mjs
 +++ b/packages/desktop/scripts/verify-packaged-webui.mjs
-@@ -137,12 +137,12 @@ export default async function verifyPackagedWebUi(context) {
-     join(webUiRoot, 'package.json'),
+@@ -138,12 +138,12 @@ export default async function verifyPackagedWebUi(context) {
      join(webUiRoot, 'bin', 'hermes-web-ui.mjs'),
+     join(webUiRoot, 'bin', 'studio-home.mjs'),
      join(webUiRoot, 'dist', 'server', 'index.js'),
 -    join(webUiRoot, 'dist', 'ekko-skills', 'THIRD_PARTY_NOTICES.md'),
 +    join(webUiRoot, 'dist', 'studio-skills', 'THIRD_PARTY_NOTICES.md'),

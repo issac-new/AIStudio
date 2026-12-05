@@ -85,7 +85,7 @@ index fad537128..865b991c2 100644
  
  const effectiveHeadingIdPrefix = computed(() => props.headingIdPrefix || `msg-${props.message.id}`);
  const isCommandMessage = computed(() => props.message.role === "command" || props.message.systemType === "command");
-@@ -926,7 +930,8 @@ onBeforeUnmount(() => {
+@@ -927,8 +931,9 @@ onBeforeUnmount(() => {
    >
      <TaskPlanCard v-if="message.taskPlan" :plan="message.taskPlan" />
      <template v-else-if="message.role === 'tool'">
@@ -94,6 +94,7 @@ index fad537128..865b991c2 100644
 +      <EkkoUISurfaceCard v-else-if="isEkkoSurfaceTool" :message="message" />
        <div
          class="tool-line"
+         v-page-node="() => ({ kind: 'tool', key: message.id, text: [message.toolName, message.toolStatus].filter(Boolean).join(' · ') })"
          :class="{ expandable: hasInlineToolDetails || isSubagentTool, 'subagent-entry': isSubagentTool }"
 diff --git a/packages/server/src/modules/studio/services/task-plan-runs.ts b/packages/server/src/modules/studio/services/task-plan-runs.ts
 index bcd5b24e4..a615d2c05 100644

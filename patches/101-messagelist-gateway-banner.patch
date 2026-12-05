@@ -35,10 +35,10 @@ index 8bda81cc5..bc14653a1 100644
    try {
      await chatStore.respondApproval(choice);
    } catch {
-@@ -801,6 +820,7 @@ defineExpose({
+@@ -805,6 +824,7 @@ defineExpose({
  
  <template>
-   <div class="message-list-shell" :aria-busy="isSearchLoading">
+   <div ref="pageRoot" data-studio-page-root class="message-list-shell" :aria-busy="isSearchLoading">
 +    <GatewayNoticeBanner :session-id="chatStore.activeSessionId" :messages="chatStore.messages" />
      <NDropdown trigger="manual" placement="bottom-start" :show="selectionMenu.show"
        :x="selectionMenu.x" :y="selectionMenu.y" :options="selectionMenuOptions"

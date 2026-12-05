@@ -18,13 +18,14 @@ diff --git a/packages/client/src/components/hermes/chat/MessageItem.vue b/packag
  
  const effectiveHeadingIdPrefix = computed(() => props.headingIdPrefix || `msg-${props.message.id}`);
  const isCommandMessage = computed(() => props.message.role === "command" || props.message.systemType === "command");
-@@ -923,6 +926,7 @@
+@@ -924,7 +927,8 @@
    >
      <TaskPlanCard v-if="message.taskPlan" :plan="message.taskPlan" />
      <template v-else-if="message.role === 'tool'">
 +      <EkkoUISurfaceCard v-if="isEkkoSurfaceTool" :message="message" />
        <div
          class="tool-line"
+         v-page-node="() => ({ kind: 'tool', key: message.id, text: [message.toolName, message.toolStatus].filter(Boolean).join(' · ') })"
          :class="{ expandable: hasInlineToolDetails || isSubagentTool, 'subagent-entry': isSubagentTool }"
 diff --git a/packages/client/src/components/hermes/chat/MessageList.vue b/packages/client/src/components/hermes/chat/MessageList.vue
 --- a/packages/client/src/components/hermes/chat/MessageList.vue
