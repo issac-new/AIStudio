@@ -248,6 +248,12 @@ function main() {
         }
       }
       runGit(h0Dir, ['add', '-A']);
+      // 上游 .gitignore（hermes-*/、examples/ 等规则）会挡住 add -A 对未跟踪新文件的收录，载体补丁静默丢件
+      // （实测：hermes-skills/coding-delegate/ 两条 manifest 目标被 hermes-*/ 规则挡下，diff --cached 无此二件）。
+      // 对 deployMap 全部目标逐条 -f 强制入暂存：只加本批部署目标、不扩成全树 -f；已入 H0 树的目标为 no-op 幂等。
+      for (const dest of deployMap.keys()) {
+        runGit(h0Dir, ['add', '-f', '--', dest]);
+      }
       const numstat = runGit(h0Dir, ['diff', '--cached', '--numstat']).stdout.trim().split('\n').filter(Boolean);
       const patchBuf = runGit(h0Dir, ['diff', '--cached', '--no-ext-diff', '--full-index'], { binary: true }).stdout;
       const candidatePath = join(work, 'candidate.patch');
