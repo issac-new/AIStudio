@@ -1,0 +1,1098 @@
+diff --git a/gateway/delivery_ledger.py b/gateway/delivery_ledger.py
+index c0b17f77c28..4ff2ba0b0e2 100644
+--- a/gateway/delivery_ledger.py
++++ b/gateway/delivery_ledger.py
+@@ -22,7 +22,7 @@ from typing import Any, Dict, List, Optional
+ 
+ from gateway.dead_targets import classify_dead_error
+ from hermes_constants import get_process_hermes_home
+-from persistence.authority.coordination import ClaimedObligation, OwnerStamp, RetryDue
++from persistence.authority.coordination import ClaimedObligation, OwnerStamp, RetryDue, is_peer_wait_error
+ 
+ logger = logging.getLogger(__name__)
+ _DB_LOCK = threading.Lock()
+@@ -152,6 +152,8 @@ def retry_not_before(updated_at: Any, last_error: Any, attempts: Any) -> Optiona
+     never spends the LAST budgeted attempt. An unclassified outage can outlast any timer, and a row
+     the timer abandoned would be lost for good; leaving one attempt keeps it recoverable by the boot
+     sweep after a restart, which is a real recovery signal."""
++    if is_peer_wait_error(last_error):
++        return None  # parked until the peer's next inbound claims it: no timer and no restart sweep spends an attempt
+     if is_flood_error(last_error):
+         return flood_not_before(updated_at, last_error)
+     text = str(last_error or "").strip().lower()
+@@ -292,7 +294,8 @@ def _claimed_dict(row: ClaimedObligation) -> dict[str, Any]:
+     FLOOD_MARKER, a runtime reconnect replay RECONNECTED_MARKER, and a boot-recovered crash keeps the
+     runner's restart marker default (no ``marker`` key). ``last_error`` is the row's pre-claim error,
+     carried so a runtime claim that is released unsent goes back to ``failed`` with the same error and
+-    keeps its retry eligibility. An adopted flood row carries ``adopted`` and its ``not_before``."""
++    keeps its retry eligibility. An adopted flood row carries ``adopted`` and its ``not_before``. A row the
++    peer's fresh inbound claimed carries ``peer_wait``."""
+     head = {"obligation_id": row.obligation_id, "session_key": row.session_key, "platform": row.platform,
+             "chat_id": row.chat_id, "thread_id": row.thread_id, "content": row.content}
+     if row.adopted:
+@@ -300,6 +303,7 @@ def _claimed_dict(row: ClaimedObligation) -> dict[str, Any]:
+                 "not_before": row.not_before}
+     return {**head, "needs_marker": row.needs_marker, **({"marker": row.marker} if row.marker else {}),
+             "profile": row.profile, **({"runtime_recovery": True} if row.runtime_recovery else {}),
++            **({"peer_wait": True} if row.peer_wait else {}),
+             **({"last_error": row.last_error} if row.last_error else {}), "attempts": row.attempts}
+ 
+ 
+@@ -364,6 +368,22 @@ def sweep_failed_for_runtime(platform: str, now: Optional[float] = None, *,
+     return [_claimed_dict(row) for row in claimed]
+ 
+ 
++def sweep_peer_waiting(platform: str, chat_id: str, now: Optional[float] = None, *,
++                       profile: Optional[str] = None) -> list[dict[str, Any]]:
++    """Claim one peer's parked replies for one adapter: the ``failed`` rows of ``chat_id`` whose refusal was a peer
++    wait, stamped to this exact process instance and profile. Called when a fresh inbound from that peer refreshed
++    the token the platform wants, so unlike the timer lanes it ignores the attempts cap (those attempts went to a
++    refusal that was certain at the time); only the stale cutoff ends a parked row, and the attempt a claim spends
++    is refunded when the send is refused again (``release_runtime_claim``). Claimed rows carry the peer-wait marker."""
++    now, (pid, started) = now if now is not None else time.time(), _owner_stamp()
++    if started is None:  # PID alone cannot distinguish this process from a stale row left after PID reuse
++        return []        # the peer-wait replay is optional, so fail closed (startup recovery remains).
++    with _DB_LOCK, _store() as store:
++        claimed = store.coordination.sweep_peer_waiting_obligations(
++            platform, chat_id, now=now, profile=profile, owner=OwnerStamp(pid=pid, started_at=started))
++    return [_claimed_dict(row) for row in claimed]
++
++
+ def pending_retries(now: Optional[float] = None) -> list[dict[str, Any]]:
+     """This process's failed rows that still await redelivery, one entry per adapter identity with the
+     earliest deadline (``not_before``). The runner arms one redelivery timer per entry, so a row adopted
+diff --git a/gateway/platforms/base_delivery_ledger.py b/gateway/platforms/base_delivery_ledger.py
+index 52a0ff45ff8..275fb172ddc 100644
+--- a/gateway/platforms/base_delivery_ledger.py
++++ b/gateway/platforms/base_delivery_ledger.py
+@@ -86,13 +86,19 @@ async def finalize_final_obligation(adapter: Any, obligation_id: str, result: An
+     backoff has passed instead of waiting for the next restart (#91653)."""
+     try:
+         from gateway.dead_targets import classify_dead_error
+-        from gateway.delivery_ledger import is_reconnect_only, mark_delivered, mark_failed
++        from gateway.delivery_ledger import is_peer_wait_error, is_reconnect_only, mark_delivered, mark_failed
+         if getattr(result, "success", False):
+             await asyncio.to_thread(mark_delivered, obligation_id)
+             return
+         error = str(getattr(result, "error", "") or "")
+         await asyncio.to_thread(mark_failed, obligation_id, error)
+-        if is_reconnect_only(error):
++        if is_peer_wait_error(error):
++            # Parked until the peer messages the bot again: no timer can help, and the owner learns once per peer.
++            notify = getattr(adapter.gateway_runner, "_notify_owner_reply_parked", None)
++            if callable(notify):
++                asyncio.create_task(notify(event.source.platform, event.source.chat_id,
++                                            profile=getattr(delivery_adapter, "_owner_profile", None)))
++        elif is_reconnect_only(error):
+             redeliver = getattr(
+                 adapter.gateway_runner, "_redeliver_failed_obligations_for_platform", None)
+             live = adapter._final_delivery_adapter(event.source)
+diff --git a/gateway/run_inbound.py b/gateway/run_inbound.py
+index 44dbbf48e26..7a2cbef88e4 100644
+--- a/gateway/run_inbound.py
++++ b/gateway/run_inbound.py
+@@ -1353,9 +1353,31 @@ class GatewayInboundMixin(
+             await self._send_busy_ack_reply(event, self._delivery_adapter_for(source), notice)
+         return True, await admit_message(authority, event)
+ 
++    # swarm:weixin-peer-wait-wake >>>
++    async def _wake_peer_waiting_on_inbound(self, event: MessageEvent) -> None:
++        """A message that carries iLink's per-message ``context_token`` (the weixin adapter stored it before it
++        dispatched this event) has re-opened the platform's send window for that peer: the replies parked on that
++        refusal go out now, ahead of anything this message starts. It runs before admission, like the token write it
++        follows — a parked answer belongs to a turn that was already authorized. Best-effort: the ledger, the wake
++        and their failures are all optional and never hold back intake."""
++        try:
++            source = getattr(event, "source", None)
++            platform = getattr(source, "platform", None)
++            raw = getattr(event, "raw_message", None)
++            if platform is None or not isinstance(raw, dict):
++                return
++            if not str(raw.get("context_token") or "").strip():
++                return
++            await self._redeliver_peer_waiting_obligations(
++                platform, source.chat_id, profile=getattr(source, "profile", None))
++        except Exception:
++            logger.debug("peer-wait wake on inbound failed", exc_info=True)
++    # swarm:weixin-peer-wait-wake <<<
++
+     async def _handle_message(self, event: MessageEvent) -> Optional[str]:
+         """Handle an incoming message from any platform: auth → command check → running-agent
+         interrupt → get/create session → build context → run agent → return response."""
++        await self._wake_peer_waiting_on_inbound(event)  # swarm:weixin-peer-wait-wake
+         from gateway.run import _AGENT_PENDING_SENTINEL
+         _admitted = await self._hm_admit_event(event)
+         if _admitted is None:
+diff --git a/gateway/run_startup.py b/gateway/run_startup.py
+index 513ee3addda..4b62969c6f9 100644
+--- a/gateway/run_startup.py
++++ b/gateway/run_startup.py
+@@ -649,7 +649,7 @@ class GatewayStartupMixin:
+         # No early return on an empty claim: the boot sweep may have ADOPTED flood-refused rows that are
+         # not due yet, and those still need their timer armed below.
+         try:
+-            from gateway.delivery_ledger import RECOVERED_MARKER, mark_delivered, mark_failed
++            from gateway.delivery_ledger import RECOVERED_MARKER, is_peer_wait_error, mark_delivered, mark_failed, release_runtime_claim
+         except Exception:
+             logger.debug("delivery ledger import failed", exc_info=True)
+             return 0
+@@ -680,9 +680,15 @@ class GatewayStartupMixin:
+                         row["platform"], row["chat_id"], row["obligation_id"], row["attempts"],
+                     )
+                 else:
+-                    await asyncio.to_thread(
+-                        mark_failed, row["obligation_id"], str(getattr(result, "error", "") or "send failed")
+-                    )
++                    error = str(getattr(result, "error", "") or "send failed")
++                    if row.get("peer_wait") and is_peer_wait_error(error):
++                        # Still refused after the peer's fresh inbound: back to parked with this attempt refunded, so
++                        # the peer's next message can claim it again (no timer, no restart sweep spends attempts on it).
++                        await asyncio.to_thread(release_runtime_claim, row["obligation_id"], error)
++                        logger.info("Obligation %s to %s:%s stays parked: the platform still reports %s",
++                                    row["obligation_id"], row["platform"], row["chat_id"], error)
++                    else:
++                        await asyncio.to_thread(mark_failed, row["obligation_id"], error)
+         # Whatever is still waiting on a flood penalty or a retry backoff (adopted at boot, skipped as not
+         # yet due, refused again just now) gets a timer, so no rejected reply waits for the next restart.
+         with _log_suppressed(logging.DEBUG, "arming flood redelivery timers failed", exc_info=True):
+@@ -764,6 +770,113 @@ class GatewayStartupMixin:
+                 row["obligation_id"], row.get("last_error") or "send_path_degraded") for row in owned])
+             raise
+ 
++    async def _redeliver_peer_waiting_obligations(
++        self, platform: Platform, chat_id: str, *, profile: Optional[str] = None,
++    ) -> int:
++        """Send one peer's parked replies: a fresh inbound from ``chat_id`` refreshed the token the platform wants,
++        so the rows ``failed`` with a peer wait (it refused every bot-initiated send until the peer spoke again) go
++        out now, ahead of the answer the inbound itself starts. Nothing here is due on a timer: only the peer's own
++        message claims them, one send per row per inbound, and a row refused again goes back to parked with that
++        attempt refunded (``_redeliver_claimed_obligations``). The owner hears of every redelivery. Best-effort;
++        reuses the runtime redelivery contract. Returns the redelivered count."""
++        claim, owned = None, []
++        try:
++            try:
++                from gateway.delivery_ledger import ledger_enabled, sweep_peer_waiting
++                if not await asyncio.to_thread(ledger_enabled):
++                    return 0
++                # Cancelling this task cannot stop the worker thread committing the claim: shield it so a stop
++                # landing mid-claim still learns which rows it now owns.
++                claim = asyncio.ensure_future(
++                    asyncio.to_thread(sweep_peer_waiting, platform.value, chat_id, profile=profile))
++                owned = await asyncio.shield(claim)
++            except Exception:
++                logger.debug("peer-wait delivery ledger sweep failed for %s:%s", platform.value, chat_id, exc_info=True)
++                return 0
++            if not owned:
++                return 0
++            # Same guard as the reconnect path: the answer is in the ledger, so its turn must not also resume.
++            sendable = await self._clear_resume_pending_for_claimed_obligations(owned, require_success=True)
++            sendable_ids = {row["obligation_id"] for row in sendable}
++            for row in owned:
++                if row["obligation_id"] not in sendable_ids:
++                    await self._release_runtime_claim_quiet(
++                        row["obligation_id"], "failed to release peer-wait delivery claim %s",
++                        error=row.get("last_error") or "send_path_degraded",
++                    )
++            redelivered = await self._redeliver_claimed_obligations(sendable)
++            if redelivered:
++                with _log_suppressed(logging.DEBUG, "owner notice of a peer-wait redelivery failed", exc_info=True):
++                    await self._notify_owner_reply_redelivered(platform, chat_id, redelivered, profile=profile)
++            return redelivered
++        except asyncio.CancelledError:
++            # Cancelled while owning claims (profile stop, adapter replacement): release every claim still
++            # 'attempting' with its own error, so the row stays parked instead of waiting for the next restart.
++            from gateway.delivery_ledger import release_runtime_claim
++            with suppress(Exception):
++                still_owned = await claim if claim is not None else []
++            await asyncio.to_thread(lambda: [release_runtime_claim(
++                row["obligation_id"], row.get("last_error") or "send_path_degraded") for row in still_owned])
++            raise
++
++    @staticmethod
++    def _peer_label(chat_id: str) -> str:
++        """The peer as the owner reads it in a notice: the id's local part (``<id>@im.wechat`` → ``<id>``)."""
++        return str(chat_id or "?").split("@", 1)[0][:32]
++
++    async def _notify_owner_reply_parked(self, platform: Platform, chat_id: str, *, profile: Optional[str] = None) -> None:
++        """Tell the owner a reply to ``chat_id`` is parked: the platform refuses bot-initiated sends until that peer
++        messages the bot again, so the reply waits for the peer's next message. Once per peer until its parked
++        replies have gone out: a pen pal who stays silent parks every answer for hours, and one notice per peer is
++        the whole story."""
++        try:
++            key = (platform.value, profile or "default", chat_id)
++            notified = getattr(self, "_peer_wait_notified", None)
++            if notified is None:
++                notified = self._peer_wait_notified = set()
++            if key in notified:
++                return
++            notified.add(key)
++            await self._notify_owner(
++                f"⚠ 有一条发给微信联系人 {self._peer_label(chat_id)} 的回复没有送达：对方的会话已过期，微信要求对方先给"
++                "机器人发一条消息，机器人才能回复。回复已保存，对方下次来信时会自动补发（24 小时内有效）。",
++                "reply-parked", platform=platform.value, chat_id=chat_id)
++        except Exception:
++            logger.debug("owner notice of a parked reply failed", exc_info=True)
++
++    async def _notify_owner_reply_redelivered(self, platform: Platform, chat_id: str, count: int, *,
++                                               profile: Optional[str] = None) -> None:
++        """Tell the owner the parked replies to ``chat_id`` went out, and let a later park notify again."""
++        getattr(self, "_peer_wait_notified", set()).discard((platform.value, profile or "default", chat_id))
++        await self._notify_owner(
++            f"✓ 已向微信联系人 {self._peer_label(chat_id)} 补发 {count} 条此前没有送达的回复。",
++            "reply-redelivered", platform=platform.value, chat_id=chat_id)
++
++    async def _notify_owner(self, message: str, tag: str, **context) -> bool:
++        """Best-effort notice to the owner through every served profile's home channel. A notice no channel took
++        still reaches the error log under ``tag``, so a lost or recovered reply is never silent."""
++        delivered = False
++        transports = getattr(self, "_served_home_channel_transports", None)
++        send = getattr(self, "_send_home_channel_message", None)
++        if callable(transports) and callable(send):
++            try:
++                channels = list(transports())
++            except Exception:
++                channels = []  # no usable home channel (an unconfigured runner): the log line below still goes out
++                logger.debug("owner notice could not list the home channels", exc_info=True)
++            skip_peer = (context.get("platform"), str(context.get("chat_id") or "")) if tag == "reply-parked" else None
++            for _profile, target, _cfg, home, transport in channels:
++                if skip_peer and (getattr(target, "value", str(target)), str(home.chat_id)) == skip_peer:
++                    continue  # the parked peer itself is unreachable until it speaks again
++                try:
++                    delivered = await send(target, home, transport, message,
++                                           "owner notice send failed for %s:%s: %s") or delivered
++                except Exception:
++                    logger.debug("owner notice send raised for %s:%s", target, home.chat_id, exc_info=True)
++        if not delivered:
++            logger.warning("owner notice undeliverable (%s): %s", tag, message)
++        return delivered
++
+     def _resume_pending_candidates(self, platform=None) -> Optional[list]:
+         from gateway.run_restored_delivery import resume_pending_candidates
+         return resume_pending_candidates(self, platform)
+diff --git a/persistence/authority/coordination.py b/persistence/authority/coordination.py
+index 19f169eca31..6cffcf6b19a 100644
+--- a/persistence/authority/coordination.py
++++ b/persistence/authority/coordination.py
+@@ -45,6 +45,7 @@ __all__ = [
+     "OBLIGATION_FLOOD_MARKER",
+     "OBLIGATION_MAX_ATTEMPTS",
+     "OBLIGATION_MAX_ROWS",
++    "OBLIGATION_PEER_WAIT_MARKER",
+     "OBLIGATION_RECONNECTED_MARKER",
+     "OBLIGATION_RETENTION_SECONDS",
+     "OBLIGATION_STALE_AFTER_SECONDS",
+@@ -70,6 +71,8 @@ __all__ = [
+     "acquire_turn_lease_waiting",
+     "flood_not_before",
+     "is_flood_error",
++    "is_peer_wait_error",
++    "is_peer_wait_error",
+     "turn_lease_holder_pid",
+ ]
+ 
+@@ -126,6 +129,9 @@ OBLIGATION_RECONNECTED_MARKER = ("♻️ Recovered reply — the messaging platf
+ #: The marker a claimed flood-refused row carries.
+ OBLIGATION_FLOOD_MARKER = ("♻️ Recovered reply — the messaging platform's rate limit refused the original, so part of "
+                            "it may already have arrived above:\n\n")
++#: The marker a peer-wait redelivery carries. The platform refused the original before accepting it (that peer had
++#: to message the bot first), so nothing can already have arrived; the note only explains the delay.
++OBLIGATION_PEER_WAIT_MARKER = "♻️ 补发的回复：这条回复之前没有送达：\n\n"
+ 
+ _FLOOD_ERROR_PREFIX = "flood_control:"
+ _FLOOD_RETRY_DEFAULT_SECONDS = 60.0
+@@ -158,6 +164,17 @@ def is_flood_error(error: Any) -> bool:
+     return text.startswith(_FLOOD_ERROR_PREFIX) or _raw_flood_wait(text) is not None
+ 
+ 
++_PEER_WAIT_RE = re.compile(r"session not ready\b")
++
++
++def is_peer_wait_error(error: Any) -> bool:
++    """A refusal the platform keeps making until the PEER messages the bot again (the iLink adapter's ``session
++    not ready`` after its tokenless re-send): certain while it lasts, so no timer and no restart sweep may spend an
++    attempt on it. The row stays parked until a fresh inbound from that peer claims it
++    (:meth:`CoordinationRepository.sweep_peer_waiting_obligations`)."""
++    return _PEER_WAIT_RE.search(str(error or "").lower()) is not None
++
++
+ def _flood_wait_seconds(error: Any) -> float:
+     text = str(error or "").strip().lower()
+     wait = _FLOOD_RETRY_DEFAULT_SECONDS
+@@ -402,7 +419,7 @@ class FinishedDelegationRow:
+ 
+ @dataclass(frozen=True, slots=True)
+ class ClaimedObligation:
+-    """An obligation a sweep claimed or adopted. Fields a row leaves unset (``marker``, ``runtime_recovery``, ``last_error``, ``adopted``, ``not_before``, and ``needs_marker`` on an adopted row) are ``None``/``False``. ``attempts`` is the count after the claim (unchanged on adoption)."""
++    """An obligation a sweep claimed or adopted. Fields a row leaves unset (``marker``, ``runtime_recovery``, ``peer_wait``, ``last_error``, ``adopted``, ``not_before``, and ``needs_marker`` on an adopted row) are ``None``/``False``. ``attempts`` is the count after the claim (unchanged on adoption)."""
+ 
+     obligation_id: str
+     session_key: str
+@@ -418,6 +435,7 @@ class ClaimedObligation:
+     last_error: Optional[str] = None
+     adopted: bool = False
+     not_before: Optional[float] = None
++    peer_wait: bool = False
+ 
+ 
+ @dataclass(frozen=True, slots=True)
+@@ -617,6 +635,14 @@ class CoordinationRepository(SubagentLedger, Protocol):
+         """``owner.started_at`` None returns () without store access; one write over ``due`` in order, each row re-checked unchanged (state, platform, profile, exact owner, ``updated_at``, ``last_error``, ``attempts``), exhausted abandoned, not yet due skipped, else claimed with the reconnect (or flood) marker."""
+         ...
+ 
++    def sweep_peer_waiting_obligations(self, platform: str, chat_id: str, *, now: Optional[float] = None, profile: Optional[str] = None, owner: OwnerStamp) -> tuple[ClaimedObligation, ...]:
++        """``owner.started_at`` None returns () without store access; one write over the ``failed`` rows of ``platform`` and ``chat_id`` stamped exactly to ``owner`` with the expected profile: a stale row is abandoned, a row whose error is a peer wait is claimed whatever its attempts (``attempting``, ``attempts`` + 1, error cleared) with the peer-wait marker and its pre-claim error, every other row is left alone."""
++        ...
++
++    def sweep_peer_waiting_obligations(self, platform: str, chat_id: str, *, now: Optional[float] = None, profile: Optional[str] = None, owner: OwnerStamp) -> tuple[ClaimedObligation, ...]:
++        """``owner.started_at`` None returns () without store access; one write over the ``failed`` rows of ``platform`` and ``chat_id`` stamped exactly to ``owner`` with the expected profile: a stale row is abandoned, a row whose error is a peer wait is claimed whatever its attempts (``attempting``, ``attempts`` + 1, error cleared) with the peer-wait marker and its pre-claim error, every other row is left alone."""
++        ...
++
+     # ── reads ──
+ 
+     def get_compression_lock_holder(self, *, session_id: SessionId) -> Optional[str]:
+diff --git a/persistence/sqlite/gateway/_delivery_ledger.py b/persistence/sqlite/gateway/_delivery_ledger.py
+index 178cc0e6806..abde9f75e5c 100644
+--- a/persistence/sqlite/gateway/_delivery_ledger.py
++++ b/persistence/sqlite/gateway/_delivery_ledger.py
+@@ -13,9 +13,10 @@ from collections.abc import Sequence
+ from typing import Any, Callable, Optional, TypeVar
+ 
+ from persistence.authority.coordination import (
+-    OBLIGATION_FLOOD_MARKER, OBLIGATION_MAX_ATTEMPTS, OBLIGATION_MAX_ROWS, OBLIGATION_RECONNECTED_MARKER,
+-    OBLIGATION_RETENTION_SECONDS, OBLIGATION_STALE_AFTER_SECONDS, ClaimedObligation, FailedObligationRow, OwnerStamp,
+-    RecordedOwner, RetryCandidate, RetryDue, flood_not_before, is_flood_error,
++    OBLIGATION_FLOOD_MARKER, OBLIGATION_MAX_ATTEMPTS, OBLIGATION_MAX_ROWS, OBLIGATION_PEER_WAIT_MARKER,
++    OBLIGATION_RECONNECTED_MARKER, OBLIGATION_RETENTION_SECONDS, OBLIGATION_STALE_AFTER_SECONDS, ClaimedObligation,
++    FailedObligationRow, OwnerStamp, RecordedOwner, RetryCandidate, RetryDue, flood_not_before, is_flood_error,
++    is_peer_wait_error,
+ )
+ from sqlite_support import add_column_if_missing
+ 
+@@ -74,15 +75,18 @@ def _prune_unlocked(conn, now: float) -> None:
+ 
+ def _claimed_row(oid, session_key, platform, chat_id, thread_id, content, attempts, profile, *,
+                  needs_marker: bool, runtime: bool = False, flood: bool = False,
+-                 last_error: Optional[str] = None) -> ClaimedObligation:
+-    """A claimed row for redelivery. A marked row names its own cause: ``flood`` gets the flood marker at boot or at
+-    runtime, a ``runtime`` reconnect replay the reconnect marker, and a boot-recovered crash the caller's restart
+-    marker default (``marker`` None). ``last_error`` is the row's pre-claim error."""
+-    marker = OBLIGATION_FLOOD_MARKER if flood else (OBLIGATION_RECONNECTED_MARKER if runtime else None)
++                 last_error: Optional[str] = None, peer_wait: bool = False) -> ClaimedObligation:
++    """A claimed row for redelivery. A marked row names its own cause: ``peer_wait`` the peer-wait marker (the
++    peer's fresh inbound woke it), ``flood`` the flood marker at boot or at runtime, a ``runtime`` reconnect replay
++    the reconnect marker, and a boot-recovered crash the caller's restart marker default (``marker`` None).
++    ``last_error`` is the row's pre-claim error."""
++    marker = (OBLIGATION_PEER_WAIT_MARKER if peer_wait else OBLIGATION_FLOOD_MARKER if flood
++              else OBLIGATION_RECONNECTED_MARKER if runtime else None)
+     return ClaimedObligation(
+         obligation_id=oid, session_key=session_key, platform=platform, chat_id=chat_id, thread_id=thread_id,
+         content=content, needs_marker=needs_marker, marker=marker if needs_marker and marker else None,
+-        profile=profile, runtime_recovery=runtime, last_error=last_error or None, attempts=attempts + 1)
++        profile=profile, runtime_recovery=runtime, last_error=last_error or None, attempts=attempts + 1,
++        peer_wait=peer_wait)
+ 
+ 
+ def _expected_profile(profile: Optional[str]) -> str:
+@@ -208,6 +212,27 @@ class DeliveryObligationVerbs:
+                  owner_pid, owner_started_at, adapter_profile, last_error, updated_at) in rows:
+                 if RecordedOwner(pid=owner_pid, started_at=owner_started_at) not in dead_owners:
+                     continue  # a live gateway still owns this row
++                if state == "failed" and is_peer_wait_error(last_error):
++                    # Parked until the peer messages the bot again, so a send now is certain to be refused: adopted
++                    # like a flood row inside its wait, whatever the attempts spent or the platform's connectivity
++                    # here (only the stale cutoff ends it), so the peer's next inbound can claim it.
++                    if (now - created_at) > OBLIGATION_STALE_AFTER_SECONDS:
++                        conn.execute(
++                            """UPDATE delivery_obligations
++                               SET state='abandoned', updated_at=? WHERE obligation_id=?""", (now, oid))
++                        continue
++                    cursor = conn.execute(
++                        """UPDATE delivery_obligations
++                           SET owner_pid=?, owner_started_at=?,
++                               adapter_profile=COALESCE(adapter_profile, 'default')
++                           WHERE obligation_id=? AND (owner_pid IS ? OR owner_pid=?)""",
++                        (pid, started, oid, owner_pid, owner_pid))
++                    if cursor.rowcount:
++                        claimed.append(ClaimedObligation(
++                            obligation_id=oid, session_key=session_key, platform=platform, chat_id=chat_id,
++                            thread_id=thread_id, content=content, profile=adapter_profile or "default",
++                            attempts=attempts, adopted=True))
++                    continue
+                 if attempts >= OBLIGATION_MAX_ATTEMPTS or (now - created_at) > OBLIGATION_STALE_AFTER_SECONDS:
+                     conn.execute(
+                         """UPDATE delivery_obligations
+@@ -306,6 +331,50 @@ class DeliveryObligationVerbs:
+         with translated():
+             return self._obligation_write(_do)
+ 
++    def sweep_peer_waiting_obligations(self, platform: str, chat_id: str, *, now: Optional[float] = None,
++                                       profile: Optional[str] = None, owner: OwnerStamp) -> tuple[ClaimedObligation, ...]:
++        """Claim one peer's parked replies for one adapter: a fresh inbound from ``chat_id`` refreshed the token the
++        platform wants, so its ``failed`` rows stamped to this exact process instance and profile whose error is a
++        peer wait are claimed whatever their attempts. A stale row is abandoned; any other refusal keeps its own
++        retry lane. The read and the claims share one write transaction, so no other writer lands between them."""
++        now, (pid, started) = now if now is not None else time.time(), (owner.pid, owner.started_at)
++        if started is None:  # PID alone cannot tell this process from a stale row left after PID reuse
++            return ()
++        expected_profile = _expected_profile(profile)
++        def _do(conn):
++            claimed: list[ClaimedObligation] = []
++            rows = conn.execute(
++                """SELECT obligation_id, session_key, platform, chat_id, thread_id,
++                          content, attempts, created_at, owner_pid,
++                          owner_started_at, last_error, adapter_profile
++                   FROM delivery_obligations
++                   WHERE state='failed' AND platform=? AND chat_id=?
++                   ORDER BY created_at ASC""", (platform, chat_id)).fetchall()
++            for (oid, session_key, row_platform, row_chat_id, thread_id, content, attempts, created_at,
++                 owner_pid, owner_started_at, last_error, adapter_profile) in rows:
++                if adapter_profile != expected_profile or owner_pid != pid or owner_started_at != started:
++                    continue
++                if not is_peer_wait_error(last_error):
++                    continue
++                if (now - created_at) > OBLIGATION_STALE_AFTER_SECONDS:
++                    conn.execute(
++                        """UPDATE delivery_obligations
++                           SET state='abandoned', updated_at=?
++                           WHERE obligation_id=? AND state='failed'""", (now, oid))
++                    continue
++                cursor = conn.execute(
++                    """UPDATE delivery_obligations
++                       SET state='attempting', attempts=attempts+1, updated_at=?, last_error=NULL
++                       WHERE obligation_id=? AND state='failed'
++                         AND owner_pid IS ? AND owner_started_at IS ?""", (now, oid, owner_pid, owner_started_at))
++                if cursor.rowcount:
++                    claimed.append(_claimed_row(oid, session_key, row_platform, row_chat_id, thread_id, content,
++                                                attempts, adapter_profile, needs_marker=True, peer_wait=True,
++                                                last_error=last_error))
++            return tuple(claimed)
++        with translated():
++            return self._obligation_write(_do)
++
+     # The read behind the retry schedule; the caller aggregates it per adapter.
+     def list_owned_failed_obligations(self, *, owner: OwnerStamp) -> tuple[FailedObligationRow, ...]:
+         pid, started = owner.pid, owner.started_at
+diff --git a/tests/contracts/_reference/authority/coordination_obligations.py b/tests/contracts/_reference/authority/coordination_obligations.py
+index 81f4255c9ad..3d4509bad3a 100644
+--- a/tests/contracts/_reference/authority/coordination_obligations.py
++++ b/tests/contracts/_reference/authority/coordination_obligations.py
+@@ -13,6 +13,7 @@ from persistence.authority.coordination import (
+     OBLIGATION_FLOOD_MARKER,
+     OBLIGATION_MAX_ATTEMPTS,
+     OBLIGATION_MAX_ROWS,
++    OBLIGATION_PEER_WAIT_MARKER,
+     OBLIGATION_RECONNECTED_MARKER,
+     OBLIGATION_RETENTION_SECONDS,
+     OBLIGATION_STALE_AFTER_SECONDS,
+@@ -24,6 +25,7 @@ from persistence.authority.coordination import (
+     RetryDue,
+     flood_not_before,
+     is_flood_error,
++    is_peer_wait_error,
+ )
+ 
+ __all__ = ["ObligationLedger"]
+@@ -44,14 +46,15 @@ def _stamped(row: dict[str, Any], owner: OwnerStamp) -> bool:
+ 
+ 
+ def _claimed_row(row: dict[str, Any], profile: str, *, needs_marker: bool, runtime: bool = False, flood: bool = False,
+-                 last_error: Optional[str] = None) -> ClaimedObligation:
++                 last_error: Optional[str] = None, peer_wait: bool = False) -> ClaimedObligation:
+     """The claimed obligation built from the row as it stood before the claim, its attempt counted and its marker chosen."""
+-    marker = OBLIGATION_FLOOD_MARKER if flood else (OBLIGATION_RECONNECTED_MARKER if runtime else None)
++    marker = (OBLIGATION_PEER_WAIT_MARKER if peer_wait else OBLIGATION_FLOOD_MARKER if flood
++              else OBLIGATION_RECONNECTED_MARKER if runtime else None)
+     return ClaimedObligation(
+         obligation_id=row["obligation_id"], session_key=row["session_key"], platform=row["platform"], chat_id=row["chat_id"],
+         thread_id=row["thread_id"], content=row["content"], profile=profile, attempts=row["attempts"] + 1,
+         needs_marker=needs_marker, marker=marker if needs_marker and marker else None, runtime_recovery=runtime,
+-        last_error=last_error or None)
++        last_error=last_error or None, peer_wait=peer_wait)
+ 
+ 
+ class ObligationLedger:
+@@ -118,6 +121,18 @@ class ObligationLedger:
+         for row in [row for row in self._obligations().values() if row["state"] in ("pending", "attempting", "failed")]:
+             if RecordedOwner(row["owner_pid"], row["owner_started_at"]) not in dead_owners:
+                 continue
++            if row["state"] == "failed" and is_peer_wait_error(row["last_error"]):
++                # Parked until the peer messages the bot again, so a send now is certain to be refused: adopted
++                # whatever the attempts spent or the platform's connectivity here (only the stale cutoff ends it).
++                if (now - row["created_at"]) > OBLIGATION_STALE_AFTER_SECONDS:
++                    row.update(state="abandoned", updated_at=now)
++                    continue
++                row.update(owner_pid=owner.pid, owner_started_at=owner.started_at, adapter_profile=row["adapter_profile"] or "default")
++                claimed.append(ClaimedObligation(
++                    obligation_id=row["obligation_id"], session_key=row["session_key"], platform=row["platform"], chat_id=row["chat_id"],
++                    thread_id=row["thread_id"], content=row["content"], profile=row["adapter_profile"] or "default",
++                    attempts=row["attempts"], adopted=True))
++                continue
+             if _exhausted(row, now):
+                 row.update(state="abandoned", updated_at=now)
+                 continue
+@@ -166,6 +181,40 @@ class ObligationLedger:
+             row.update(state="attempting", attempts=row["attempts"] + 1, updated_at=now, last_error=None)
+         return tuple(claimed)
+ 
++    def sweep_peer_waiting_obligations(self, platform: str, chat_id: str, *, now: Optional[float] = None, profile: Optional[str] = None, owner: OwnerStamp) -> tuple[ClaimedObligation, ...]:
++        now = now if now is not None else time.time()
++        if owner.started_at is None:
++            return ()
++        expected_profile = "default" if not profile or profile == "default" else str(profile)
++        claimed: list[ClaimedObligation] = []
++        for row in [row for row in self._obligations().values()
++                    if row["state"] == "failed" and row["platform"] == platform and row["chat_id"] == str(chat_id)]:
++            if row["adapter_profile"] != expected_profile or not _stamped(row, owner) or not is_peer_wait_error(row["last_error"]):
++                continue
++            if (now - row["created_at"]) > OBLIGATION_STALE_AFTER_SECONDS:
++                row.update(state="abandoned", updated_at=now)
++                continue
++            claimed.append(_claimed_row(row, row["adapter_profile"], needs_marker=True, peer_wait=True, last_error=row["last_error"]))
++            row.update(state="attempting", attempts=row["attempts"] + 1, updated_at=now, last_error=None)
++        return tuple(claimed)
++
++    def sweep_peer_waiting_obligations(self, platform: str, chat_id: str, *, now: Optional[float] = None, profile: Optional[str] = None, owner: OwnerStamp) -> tuple[ClaimedObligation, ...]:
++        now = now if now is not None else time.time()
++        if owner.started_at is None:
++            return ()
++        expected_profile = "default" if not profile or profile == "default" else str(profile)
++        claimed: list[ClaimedObligation] = []
++        for row in [row for row in self._obligations().values()
++                    if row["state"] == "failed" and row["platform"] == platform and row["chat_id"] == str(chat_id)]:
++            if row["adapter_profile"] != expected_profile or not _stamped(row, owner) or not is_peer_wait_error(row["last_error"]):
++                continue
++            if (now - row["created_at"]) > OBLIGATION_STALE_AFTER_SECONDS:
++                row.update(state="abandoned", updated_at=now)
++                continue
++            claimed.append(_claimed_row(row, row["adapter_profile"], needs_marker=True, peer_wait=True, last_error=row["last_error"]))
++            row.update(state="attempting", attempts=row["attempts"] + 1, updated_at=now, last_error=None)
++        return tuple(claimed)
++
+     # ── reads ────────────────────────────────────────────────────────────
+ 
+     def list_owned_failed_obligations(self, *, owner: OwnerStamp) -> tuple[FailedObligationRow, ...]:
+diff --git a/tests/contracts/authority/test_delivery_ledger_contract.py b/tests/contracts/authority/test_delivery_ledger_contract.py
+index 4bfed391c5b..912ef645826 100644
+--- a/tests/contracts/authority/test_delivery_ledger_contract.py
++++ b/tests/contracts/authority/test_delivery_ledger_contract.py
+@@ -9,6 +9,8 @@ import pytest
+ 
+ from persistence.authority.coordination import (
+     OBLIGATION_FLOOD_MARKER,
++    OBLIGATION_MAX_ATTEMPTS,
++    OBLIGATION_PEER_WAIT_MARKER,
+     OBLIGATION_RECONNECTED_MARKER,
+     ClaimedObligation,
+     FailedObligationRow,
+@@ -18,6 +20,7 @@ from persistence.authority.coordination import (
+     RetryDue,
+     flood_not_before,
+     is_flood_error,
++    is_peer_wait_error,
+ )
+ 
+ NOW = 1_800_000_000.0
+@@ -161,3 +164,75 @@ def test_runtime_sweep_claims_due_unchanged_rows_of_this_owner(backend, scope_a,
+         OBLIGATION_RECONNECTED_MARKER, True, "send_path_degraded", 1)
+     assert claimed["o-flood"].marker == OBLIGATION_FLOOD_MARKER
+     assert {row.last_error for row in coord.list_owned_failed_obligations(owner=ME)} == {"boom"}
++
++
++PEER_WAIT = ("iLink sendmessage session not ready: ret=-2 errcode=None errmsg=prepare failed"
++             " — the user must send the bot a message first (or re-pair)")
++
++
++def test_peer_wait_helpers():
++    assert is_peer_wait_error(PEER_WAIT) and is_peer_wait_error("SESSION NOT READY: x")
++    assert not is_peer_wait_error("flood_control:12") and not is_peer_wait_error("send_path_degraded")
++    assert not is_peer_wait_error(None) and not is_peer_wait_error("boom")
++
++
++def test_recoverable_sweep_adopts_a_parked_peer_wait_row(backend, scope_a, clock):
++    # CONTRACT: a dead owner's peer-wait row is adopted (owner re-stamped, no attempt spent, no marker, no deadline) whatever
++    # the attempts spent before and whether or not the platform is deliverable here; one older than 24 h is abandoned.
++    coord = backend.open(scope_a).coordination
++    record(coord, "o-stale", platform="slack")
++    coord.mark_obligation_failed(obligation_id="o-stale", error=PEER_WAIT)
++    clock[0] += 24 * 3600 + 1
++    record(coord, "o-parked")
++    coord.mark_obligation_failed(obligation_id="o-parked", error=PEER_WAIT)
++    (adopted,) = coord.sweep_recoverable_obligations(owner=ME, dead_owners=DEAD,
++                                                     deliverable_platforms=frozenset({"slack"}),
++                                                     deliverable_targets=frozenset({("slack", "default")}))
++    assert adopted == ClaimedObligation(obligation_id="o-parked", session_key="sk-o-parked", platform="telegram",
++                                        chat_id="42", thread_id=None, content="reply", profile="default",
++                                        attempts=0, adopted=True)
++    assert [(row.platform, row.last_error, row.attempts) for row in coord.list_owned_failed_obligations(owner=ME)] == [
++        ("telegram", PEER_WAIT, 0)]
++    assert coord.list_obligation_owners() == frozenset({RecordedOwner(22, 222)})
++
++
++def test_peer_wait_sweep_claims_only_that_peers_parked_rows(backend, scope_a, clock):
++    # CONTRACT: ``sweep_peer_waiting_obligations`` claims this owner's failed peer-wait rows of one chat on one bot,
++    # attempts cap notwithstanding (attempting, +1 attempt, error cleared, peer-wait marker, pre-claim error carried);
++    # other chats, bots, owners and refusal kinds stay; an unknown start time reads nothing; a stale row is abandoned.
++    coord = backend.open(scope_a).coordination
++    OTHER = OwnerStamp(pid=33, started_at=333)
++    # o-spent had spent its whole budget on an ordinary refusal before it parked, then changed hands like a restart does.
++    coord.record_delivery_obligation(obligation_id="o-spent", session_key="sk-o-spent", platform="telegram", chat_id="42",
++                                     thread_id=None, content="reply", adapter_profile="bot", owner=OLD)
++    for _ in range(OBLIGATION_MAX_ATTEMPTS):
++        coord.mark_obligation_failed(obligation_id="o-spent", error="boom")
++        coord.sweep_recoverable_obligations(owner=OLD, dead_owners=frozenset({RecordedOwner(11, 111)}))
++    coord.mark_obligation_failed(obligation_id="o-spent", error=PEER_WAIT)
++    coord.sweep_recoverable_obligations(owner=ME, dead_owners=frozenset({RecordedOwner(11, 111)}))
++    for oid, error, chat, profile, owner in (
++        ("o-parked", PEER_WAIT, "42", "bot", ME),
++        ("o-chat", PEER_WAIT, "43", "bot", ME), ("o-bot", PEER_WAIT, "42", "k12", ME),
++        ("o-owner", PEER_WAIT, "42", "bot", OTHER), ("o-boom", "boom", "42", "bot", ME),
++    ):
++        coord.record_delivery_obligation(obligation_id=oid, session_key="sk-" + oid, platform="telegram", chat_id=chat,
++                                         thread_id=None, content="reply", adapter_profile=profile, owner=owner)
++        coord.mark_obligation_failed(obligation_id=oid, error=error)
++    assert coord.sweep_peer_waiting_obligations("telegram", "42", owner=OwnerStamp(pid=22, started_at=None), profile="bot") == ()
++    assert coord.sweep_peer_waiting_obligations("telegram", "42", owner=ME, profile="elsewhere") == ()
++    claimed = {c.obligation_id: c for c in coord.sweep_peer_waiting_obligations("telegram", "42", owner=ME, profile="bot")}
++    assert set(claimed) == {"o-parked", "o-spent"}
++    for c in claimed.values():
++        assert (c.marker, c.peer_wait, c.runtime_recovery, c.last_error, c.needs_marker, c.adopted) == (
++            OBLIGATION_PEER_WAIT_MARKER, True, False, PEER_WAIT, True, False)
++    assert (claimed["o-parked"].attempts, claimed["o-spent"].attempts) == (1, OBLIGATION_MAX_ATTEMPTS + 1)
++    assert coord.sweep_peer_waiting_obligations("telegram", "42", owner=ME, profile="bot") == ()
++    assert sorted((row.adapter_profile, row.last_error, row.attempts) for row in coord.list_owned_failed_obligations(owner=ME)) == [
++        ("bot", "boom", 0), ("bot", PEER_WAIT, 0), ("k12", PEER_WAIT, 0)]
++    assert coord.list_owned_failed_obligations(owner=OTHER) == (
++        FailedObligationRow(platform="telegram", adapter_profile="bot", updated_at=NOW, last_error=PEER_WAIT, attempts=0,
++                            created_at=NOW),)
++    clock[0] += 24 * 3600 + 1
++    assert coord.sweep_peer_waiting_obligations("telegram", "43", owner=ME, profile="bot") == ()  # o-chat is past a day
++    assert sorted((row.adapter_profile, row.last_error) for row in coord.list_owned_failed_obligations(owner=ME)) == [
++        ("bot", "boom"), ("k12", PEER_WAIT)]
+diff --git a/tests/gateway/test_delivery_ledger_peer_wait.py b/tests/gateway/test_delivery_ledger_peer_wait.py
+new file mode 100644
+index 00000000000..af6e1715412
+--- /dev/null
++++ b/tests/gateway/test_delivery_ledger_peer_wait.py
+@@ -0,0 +1,410 @@
++"""Parked replies: a platform that refuses every bot-initiated send until the PEER messages the bot again (the WeChat
++iLink adapter's ``session not ready``) must not cost a reply its retry budget, and the peer's next message must carry
++the parked answers out.
++
++Contract (gateway/delivery_ledger.py, the SQLite obligation verbs and GatewayStartupMixin):
++- a peer-wait failure has no deadline: no timer lane and no reconnect sweep touches it
++- the restart sweep ADOPTS it without spending an attempt, whatever was spent before and whether or not the platform is
++  deliverable on that boot; only the day-old cutoff abandons it
++- the peer's fresh inbound claims exactly that peer's parked rows for that bot and sends them with the peer-wait
++  marker; the owner hears of it
++- the trigger is host-side at ``_handle_message`` entry (GatewayInboundMixin), so it survives a platform plugin update;
++  only an inbound that carries iLink's ``context_token`` wakes a peer
++- refused again after the inbound, the row returns to parked with that attempt refunded; any other refusal keeps the
++  ordinary failure path
++- the owner is told once per peer when a reply parks, and again when the parked replies go out
++"""
++
++import asyncio
++import logging
++import os
++import time
++from unittest.mock import AsyncMock, MagicMock
++
++import pytest
++
++from gateway import delivery_ledger as dl
++from gateway.config import Platform
++from gateway.platforms.event import MessageEvent, MessageType
++from gateway.session import SessionSource
++from persistence.authority.coordination import OBLIGATION_PEER_WAIT_MARKER
++from persistence_assembly import profile_scope
++from tests.fixtures.storage_holder import raw_holder
++from tests.gateway.fixtures.storage_handles import close_storage_handles, storage_handle
++
++# The ledger is platform-agnostic; WeChat is a plugin platform core tests cannot name, so the rows ride telegram.
++PLATFORM = "telegram"
++PEER = "peer-1@im.wechat"
++OTHER_PEER = "peer-2@im.wechat"
++PROFILE = "k12edu-orchestrator"
++PEER_WAIT = ("iLink sendmessage session not ready: ret=-2 errcode=None errmsg=prepare failed"
++             " — the user must send the bot a message first (or re-pair)")
++A_DAY = 24 * 3600
++
++
++@pytest.fixture(autouse=True)
++def _fresh_db(tmp_path, monkeypatch):
++    """Isolated state.db per test: the ledger opens the launch home's store."""
++    home = tmp_path / ".hermes"
++    home.mkdir()
++    monkeypatch.setattr(dl, "_scope", lambda: profile_scope(home=home))
++    yield
++
++
++def _record(oid, chat_id=PEER, *, profile=PROFILE):
++    dl.record_obligation(
++        obligation_id=oid,
++        session_key=f"agent:main:{PLATFORM}:dm:{chat_id}:{oid}",
++        platform=PLATFORM,
++        chat_id=chat_id,
++        thread_id=None,
++        content=f"answer {oid}",
++        adapter_profile=profile,
++    )
++
++
++def _holder():
++    """The holder of the ledger's store, for rows the tests read or force by hand."""
++    return raw_holder(storage_handle(dl._scope().profile_dir))
++
++
++def _execute(sql, params=()):
++    _holder()._execute_write(lambda conn: conn.execute(sql, params))
++
++
++def _row(oid):
++    with _holder()._read_ctx() as conn:
++        r = conn.execute(
++            """SELECT state, attempts, last_error, owner_pid
++               FROM delivery_obligations WHERE obligation_id=?""",
++            (oid,),
++        ).fetchone()
++    return None if r is None else {"state": r[0], "attempts": r[1], "last_error": r[2], "owner_pid": r[3]}
++
++
++def _parked(oid, chat_id=PEER, *, profile=PROFILE, spent=0):
++    """A reply the current process parked after ``spent`` ordinary failures."""
++    _record(oid, chat_id, profile=profile)
++    dl.mark_failed(oid, PEER_WAIT)
++    if spent:
++        _execute("UPDATE delivery_obligations SET attempts=? WHERE obligation_id=?", (spent, oid))
++
++
++def _orphan(oid):
++    """Make the row look like it belongs to a dead process."""
++    _execute("UPDATE delivery_obligations SET owner_pid=999999999, owner_started_at=1 WHERE obligation_id=?", (oid,))
++
++
++def _age(oid, seconds):
++    _execute("UPDATE delivery_obligations SET created_at=? WHERE obligation_id=?", (time.time() - seconds, oid))
++
++
++def _runner(adapter, profile=PROFILE):
++    """A bare GatewayRunner whose only WeChat bot is ``profile``'s."""
++    from gateway.run import GatewayRunner
++
++    runner = object.__new__(GatewayRunner)
++    runner.adapters = {}
++    runner._profile_adapters = {profile: {Platform.TELEGRAM: adapter}}
++    runner._active_profile_name = lambda: "default"
++    store = MagicMock()
++    store.clear_resume_pending = AsyncMock()
++    store._store = None
++    runner.session_store = None
++    runner._async_session_store = store
++    runner._notify_owner = AsyncMock(return_value=True)
++    return runner
++
++
++def _adapter(outcome):
++    """A bot whose every send succeeds (``outcome`` True) or fails with ``outcome`` as the error."""
++    adapter = MagicMock()
++    adapter.send = AsyncMock(return_value=MagicMock(
++        success=outcome is True, error="" if outcome is True else outcome))
++    return adapter
++
++
++class TestPeerWaitPolicy:
++    def test_the_refusal_is_recognized_and_has_no_deadline(self):
++        assert dl.is_peer_wait_error(PEER_WAIT)
++        rate_limited = "iLink sendmessage rate limited: ret=-2 errcode=None errmsg=rate limited"
++        assert not dl.is_peer_wait_error(rate_limited) and not dl.is_peer_wait_error("send_path_degraded")
++        assert dl.retry_not_before(100.0, PEER_WAIT, 0) is None
++        assert dl.retry_not_before(100.0, "boom", 0) == 130.0
++
++    def test_no_timer_lane_touches_a_parked_row(self):
++        _parked("ob-1")
++        assert dl.pending_retries() == []
++        assert dl.sweep_failed_for_runtime(PLATFORM, profile=PROFILE) == []
++        assert _row("ob-1")["state"] == "failed"
++
++    def test_restart_sweep_adopts_without_spending_an_attempt(self):
++        _parked("ob-1", spent=3)  # its whole budget is spent on an ordinary lane: still not abandoned
++        _orphan("ob-1")
++        (adopted,) = dl.sweep_recoverable(
++            deliverable_platforms={"slack"}, deliverable_targets={("slack", "default")})
++        assert (adopted["obligation_id"], adopted["adopted"], adopted["attempts"], adopted.get("marker"),
++                adopted.get("not_before"), adopted.get("peer_wait")) == ("ob-1", True, 3, None, None, None)
++        assert _row("ob-1") == {"state": "failed", "attempts": 3, "last_error": PEER_WAIT, "owner_pid": os.getpid()}
++        assert dl.pending_retries() == []
++
++    def test_restart_sweep_abandons_a_parked_row_past_a_day(self):
++        _parked("ob-1")
++        _orphan("ob-1")
++        _age("ob-1", A_DAY + 60)
++        assert dl.sweep_recoverable(deliverable_platforms={"slack"}, deliverable_targets={("slack", "default")}) == []
++        assert _row("ob-1")["state"] == "abandoned"
++
++
++class TestPeerWakeSweep:
++    def test_claims_only_that_peers_parked_rows_for_that_bot(self):
++        _parked("ob-1")
++        _parked("ob-2", spent=3)
++        _parked("ob-other-peer", OTHER_PEER)
++        _parked("ob-other-bot", profile="default")
++        _parked("ob-dead")
++        _orphan("ob-dead")
++        _record("ob-boom")
++        dl.mark_failed("ob-boom", "boom")
++
++        claimed = dl.sweep_peer_waiting(PLATFORM, PEER, profile=PROFILE)
++
++        assert sorted(c["obligation_id"] for c in claimed) == ["ob-1", "ob-2"]
++        assert sorted(c["attempts"] for c in claimed) == [1, 4]
++        for c in claimed:
++            assert (c["peer_wait"], c["marker"], c["last_error"], c["needs_marker"], c["profile"]) == (
++                True, OBLIGATION_PEER_WAIT_MARKER, PEER_WAIT, True, PROFILE)
++        assert [_row(oid)["state"] for oid in ("ob-1", "ob-2")] == ["attempting", "attempting"]
++        for oid in ("ob-other-peer", "ob-other-bot", "ob-boom", "ob-dead"):
++            assert _row(oid)["state"] == "failed"
++        assert _row("ob-dead")["owner_pid"] == 999999999
++        assert dl.sweep_peer_waiting(PLATFORM, PEER, profile=PROFILE) == []
++
++    def test_a_parked_row_past_a_day_is_abandoned_by_the_wake(self):
++        _parked("ob-old")
++        _age("ob-old", A_DAY + 60)
++        assert dl.sweep_peer_waiting(PLATFORM, PEER, profile=PROFILE) == []
++        assert _row("ob-old")["state"] == "abandoned"
++
++
++class TestPeerWakeRedelivery:
++    @pytest.mark.asyncio
++    async def test_the_peers_inbound_sends_its_parked_replies_with_the_marker_and_tells_the_owner(self):
++        _parked("ob-1")
++        _parked("ob-2")
++        adapter = _adapter(True)
++        runner = _runner(adapter)
++
++        assert await runner._redeliver_peer_waiting_obligations(Platform.TELEGRAM, PEER, profile=PROFILE) == 2
++
++        sent = [call.kwargs for call in adapter.send.await_args_list]
++        assert [s["chat_id"] for s in sent] == [PEER, PEER]
++        assert all(s["content"].startswith(OBLIGATION_PEER_WAIT_MARKER) for s in sent)
++        assert {s["content"].removeprefix(OBLIGATION_PEER_WAIT_MARKER) for s in sent} == {"answer ob-1", "answer ob-2"}
++        # The answer is in the ledger: its turn must not resume as well.
++        assert runner._async_session_store.clear_resume_pending.await_count == 2
++        assert [_row(oid)["state"] for oid in ("ob-1", "ob-2")] == ["delivered", "delivered"]
++        (notice, *rest) = runner._notify_owner.await_args_list
++        assert rest == []
++        assert (notice.args[0], notice.args[1]) == (
++            "✓ 已向微信联系人 peer-1 补发 2 条此前没有送达的回复。", "reply-redelivered")
++
++    @pytest.mark.asyncio
++    async def test_refused_again_the_row_returns_to_parked_with_its_attempt_refunded(self):
++        _parked("ob-1", spent=2)
++        runner = _runner(_adapter(PEER_WAIT))
++
++        assert await runner._redeliver_peer_waiting_obligations(Platform.TELEGRAM, PEER, profile=PROFILE) == 0
++
++        assert _row("ob-1") == {"state": "failed", "attempts": 2, "last_error": PEER_WAIT, "owner_pid": os.getpid()}
++        assert dl.pending_retries() == []  # still parked: the next inbound claims it again, no timer does
++        runner._notify_owner.assert_not_awaited()
++
++    @pytest.mark.asyncio
++    async def test_another_refusal_keeps_the_ordinary_failure_path(self):
++        _parked("ob-1")
++        runner = _runner(_adapter("iLink sendmessage error: ret=500 errcode=None errmsg=unknown error"))
++
++        assert await runner._redeliver_peer_waiting_obligations(Platform.TELEGRAM, PEER, profile=PROFILE) == 0
++
++        assert _row("ob-1") == {"state": "failed", "attempts": 1,
++                                "last_error": "iLink sendmessage error: ret=500 errcode=None errmsg=unknown error",
++                                "owner_pid": os.getpid()}
++
++    @pytest.mark.asyncio
++    async def test_a_claim_whose_session_flag_cannot_be_cleared_is_released_back_to_parked(self):
++        _parked("ob-1")
++        adapter = _adapter(True)
++        runner = _runner(adapter)
++        runner._async_session_store.clear_resume_pending = AsyncMock(side_effect=RuntimeError("store down"))
++
++        assert await runner._redeliver_peer_waiting_obligations(Platform.TELEGRAM, PEER, profile=PROFILE) == 0
++
++        adapter.send.assert_not_awaited()
++        assert _row("ob-1") == {"state": "failed", "attempts": 0, "last_error": PEER_WAIT, "owner_pid": os.getpid()}
++
++    @pytest.mark.asyncio
++    async def test_nothing_parked_is_a_no_op(self):
++        adapter = _adapter(True)
++        runner = _runner(adapter)
++
++        assert await runner._redeliver_peer_waiting_obligations(Platform.TELEGRAM, PEER, profile=PROFILE) == 0
++
++        adapter.send.assert_not_awaited()
++        runner._async_session_store.clear_resume_pending.assert_not_awaited()
++        runner._notify_owner.assert_not_awaited()
++
++
++class TestOwnerNotices:
++    @pytest.mark.asyncio
++    async def test_a_park_is_announced_once_per_peer_until_its_replies_go_out(self):
++        _parked("ob-1")
++        runner = _runner(_adapter(True))
++
++        await runner._notify_owner_reply_parked(Platform.TELEGRAM, PEER, profile=PROFILE)
++        await runner._notify_owner_reply_parked(Platform.TELEGRAM, PEER, profile=PROFILE)  # a second parked reply
++        assert runner._notify_owner.await_count == 1
++        (first, *rest) = runner._notify_owner.await_args_list
++        assert rest == [] and first.args[1] == "reply-parked"
++        assert "peer-1" in first.args[0] and "补发" in first.args[0]
++
++        assert await runner._redeliver_peer_waiting_obligations(Platform.TELEGRAM, PEER, profile=PROFILE) == 1
++        assert [call.args[1] for call in runner._notify_owner.await_args_list] == ["reply-parked", "reply-redelivered"]
++
++        await runner._notify_owner_reply_parked(Platform.TELEGRAM, PEER, profile=PROFILE)  # news again
++        assert [call.args[1] for call in runner._notify_owner.await_args_list] == [
++            "reply-parked", "reply-redelivered", "reply-parked"]
++
++    @pytest.mark.asyncio
++    async def test_a_notice_no_home_channel_takes_still_reaches_the_error_log(self, caplog):
++        from gateway.run import GatewayRunner
++
++        runner = object.__new__(GatewayRunner)  # no config, no home channel
++
++        with caplog.at_level(logging.WARNING, logger="gateway.run"):
++            assert await runner._notify_owner("⚠ notice", "reply-parked") is False
++
++        assert [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING] == [
++            "owner notice undeliverable (reply-parked): ⚠ notice"]
++
++    @pytest.mark.asyncio
++    async def test_a_notice_goes_out_through_every_served_home_channel(self):
++        runner = _runner(_adapter(True))
++        del runner._notify_owner  # the real notice, with the home channels faked below
++        first = MagicMock(chat_id="!first:matrix.test")
++        second = MagicMock(chat_id="!second:matrix.test")
++        channels = [(None, Platform.MATRIX, None, first, MagicMock()), ("k12", Platform.TELEGRAM, None, second, MagicMock())]
++        runner._served_home_channel_transports = lambda: iter(channels)
++        outcomes = iter([False, True])
++        runner._send_home_channel_message = AsyncMock(side_effect=lambda *a, **k: next(outcomes))
++
++        assert await runner._notify_owner("⚠ notice", "reply-parked") is True
++
++        assert [call.args[1] for call in runner._send_home_channel_message.await_args_list] == [first, second]
++        assert all(call.args[3] == "⚠ notice" for call in runner._send_home_channel_message.await_args_list)
++
++
++class TestInboundWake:
++    """``_handle_message`` entry: an inbound carrying iLink's ``context_token`` wakes that peer's parked replies
++    before admission; nothing else does, and a failing wake never holds back intake."""
++
++    @staticmethod
++    def _event(raw, *, profile=PROFILE):
++        source = SessionSource(platform=Platform.TELEGRAM, chat_id=PEER, chat_type="dm")
++        source.profile = profile
++        return MessageEvent(text="hi", message_type=MessageType.TEXT, source=source, message_id="m-1",
++                            raw_message=raw)
++
++    @staticmethod
++    def _runner(order, *, wake_error=None):
++        from gateway.run import GatewayRunner
++
++        async def _wake(*args, **kwargs):
++            order.append("wake")
++            if wake_error is not None:
++                raise wake_error
++
++        async def _admit(_event):
++            order.append("admit")
++            return None
++
++        runner = object.__new__(GatewayRunner)
++        runner._redeliver_peer_waiting_obligations = AsyncMock(side_effect=_wake)
++        runner._hm_admit_event = AsyncMock(side_effect=_admit)
++        return runner
++
++    @pytest.mark.asyncio
++    async def test_an_inbound_carrying_the_token_wakes_that_peers_parked_replies_before_admission(self):
++        order = []
++        runner = self._runner(order)
++
++        assert await runner._handle_message(self._event({"context_token": "tok-1"})) is None
++
++        assert order == ["wake", "admit"]
++        runner._redeliver_peer_waiting_obligations.assert_awaited_once_with(
++            Platform.TELEGRAM, PEER, profile=PROFILE)
++
++    @pytest.mark.asyncio
++    async def test_the_primary_bot_wakes_with_no_profile(self):
++        order = []
++        runner = self._runner(order)
++
++        await runner._handle_message(self._event({"context_token": "tok-1"}, profile=None))
++
++        runner._redeliver_peer_waiting_obligations.assert_awaited_once_with(Platform.TELEGRAM, PEER, profile=None)
++
++    @pytest.mark.asyncio
++    @pytest.mark.parametrize("raw", [None, "not a dict", {}, {"context_token": ""}, {"context_token": "   "}])
++    async def test_an_inbound_without_a_fresh_token_wakes_nothing(self, raw):
++        order = []
++        runner = self._runner(order)
++
++        await runner._handle_message(self._event(raw))
++
++        runner._redeliver_peer_waiting_obligations.assert_not_awaited()
++        assert order == ["admit"]
++
++    @pytest.mark.asyncio
++    async def test_an_event_without_a_source_wakes_nothing(self):
++        order = []
++        runner = self._runner(order)
++
++        await runner._handle_message(MessageEvent(text="hi", message_type=MessageType.TEXT, message_id="m-1",
++                                                  raw_message={"context_token": "tok-1"}))
++
++        runner._redeliver_peer_waiting_obligations.assert_not_awaited()
++        assert order == ["admit"]
++
++    @pytest.mark.asyncio
++    async def test_a_failing_wake_never_holds_back_intake(self):
++        order = []
++        runner = self._runner(order, wake_error=RuntimeError("ledger down"))
++
++        assert await runner._handle_message(self._event({"context_token": "tok-1"})) is None
++
++        assert order == ["wake", "admit"]
++
++
++class TestProducerParks:
++    @pytest.mark.asyncio
++    async def test_a_peer_wait_failure_tells_the_owner_and_arms_no_timer(self):
++        from gateway.platforms.base_delivery_ledger import finalize_final_obligation
++
++        _record("ob-1")
++        dl.mark_attempting("ob-1")
++        adapter = MagicMock()
++        adapter.gateway_runner = MagicMock()
++        adapter.gateway_runner._notify_owner_reply_parked = AsyncMock()
++        delivery_adapter = MagicMock()
++        delivery_adapter._owner_profile = PROFILE
++        event = MessageEvent(
++            text="hi", message_type=MessageType.TEXT,
++            source=SessionSource(platform=Platform.TELEGRAM, chat_id=PEER, chat_type="dm"), message_id="m-1")
++
++        await finalize_final_obligation(adapter, "ob-1", MagicMock(success=False, error=PEER_WAIT), event, delivery_adapter)
++        await asyncio.sleep(0)  # the notice is scheduled, not awaited, by the send path
++
++        adapter.gateway_runner._notify_owner_reply_parked.assert_awaited_once_with(
++            Platform.TELEGRAM, PEER, profile=PROFILE)
++        adapter.gateway_runner._schedule_flood_redelivery.assert_not_called()
++        assert _row("ob-1") == {"state": "failed", "attempts": 0, "last_error": PEER_WAIT, "owner_pid": os.getpid()}
+diff --git a/tests/persistence_sqlite/authority/test_coordination_obligations.py b/tests/persistence_sqlite/authority/test_coordination_obligations.py
+index efa4ff096eb..4eee833b604 100644
+--- a/tests/persistence_sqlite/authority/test_coordination_obligations.py
++++ b/tests/persistence_sqlite/authority/test_coordination_obligations.py
+@@ -119,6 +119,7 @@ LEDGER_WRITES: dict[str, Callable[[Any], Any]] = {
+     "release_runtime_obligation_claim": lambda c: c.release_runtime_obligation_claim(obligation_id="a", owner=LIVE),
+     "sweep_recoverable_obligations": lambda c: c.sweep_recoverable_obligations(owner=LIVE, dead_owners=frozenset()),
+     "sweep_failed_obligations_for_runtime": lambda c: c.sweep_failed_obligations_for_runtime("telegram", owner=LIVE, due=[]),
++    "sweep_peer_waiting_obligations": lambda c: c.sweep_peer_waiting_obligations("telegram", "42", owner=LIVE),
+ }
+ LEDGER_READS: dict[str, Callable[[Any], Any]] = {
+     "list_owned_failed_obligations": lambda c: c.list_owned_failed_obligations(owner=LIVE),

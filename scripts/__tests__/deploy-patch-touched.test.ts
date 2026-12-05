@@ -65,6 +65,25 @@ describe('真仓断言（patches/ 实链）', () => {
   it('已退役 742 不在 series（其内容已被上游吸收，不产生派生）', () => {
     expect(readFileSync(join(patchDir, 'series'), 'utf8')).not.toMatch(/^742-agent-v0227-runtime-resync\.patch$/m);
   });
+  // 2026-12-05 实录（台账 N38-17）：三条宿主补丁没有进仓，仓的部署预检对四个文件判触碰待收口与保留目标，
+  // 带写入的直写部署把宿主版盖掉后又被宿主管线写回。移植件进派生集、模板带同一段接线，两侧才逐字节一致。
+  it('移植的三枚宿主补丁在序列里且路由 agent 面，触碰面进派生集', () => {
+    const seriesText = readFileSync(join(patchDir, 'series'), 'utf8');
+    const ported = ['828-agent-weixin-peer-wait-redelivery.patch', '829-agent-readpool-multiplex-budget.patch', '830-agent-kanban-db-workspace-kind-heal-test.patch'];
+    for (const name of ported) {
+      expect(seriesText).toMatch(new RegExp(`^${name.replace(/\./g, '\\.')}$`, 'm'));
+      expect(routePatchTarget(readFileSync(join(patchDir, name), 'utf8'))).toBe('hermes-agent');
+    }
+    for (const f of ['gateway/run_startup.py', 'gateway/run_inbound.py', 'gateway/delivery_ledger.py',
+      'persistence/sqlite/_state/readpool.py', 'tests/hermes_cli/test_kanban_db.py', 'tests/gateway/test_delivery_ledger_peer_wait.py']) {
+      expect(derived.files.has(f)).toBe(true);
+    }
+  });
+  it('运行时模板 run_inbound.py 带补投递的唤醒接线（防保留目标回归）', () => {
+    const tpl = readFileSync(join(repoRoot, 'runtime', 'gateway', 'run_inbound.py'), 'utf8');
+    expect(tpl).toContain('swarm:weixin-peer-wait-wake');
+    expect(tpl).toContain('await self._wake_peer_waiting_on_inbound(event)');
+  });
   it('派生规模与 agent 补丁计数量级守门（防系列性路由回归清空派生）', () => {
     expect(derived.agentPatches).toBeGreaterThanOrEqual(90);
     expect(derived.files.size).toBeGreaterThan(100);

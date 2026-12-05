@@ -1,0 +1,24 @@
+diff --git a/tests/hermes_cli/test_kanban_db.py b/tests/hermes_cli/test_kanban_db.py
+index f8691ca..eda1ebf 100644
+--- a/tests/hermes_cli/test_kanban_db.py
++++ b/tests/hermes_cli/test_kanban_db.py
+@@ -1544,12 +1544,17 @@ def test_connect_heals_reduced_tasks_schema_seeded_by_external_harness(kanban_ho
+     try:
+         cols = {r["name"] for r in conn.execute("PRAGMA table_info(tasks)")}
+         assert healed <= cols
+-        # Healed DDL matches the fresh schema (NOT NULL DEFAULT 'scratch' etc.).
++        # Healed DDL matches the fresh schema (NOT NULL DEFAULT 'scratch' etc.),
++        # except ``workspace_kind``: the overlay heals a board that predates the
++        # column with DEFAULT 'dir' (hermes-kanban-connect-envgate), so those
++        # tasks are persistent per-task dirs, never disposable scratch.
+         fresh = sqlite3.connect(":memory:")
+         fresh.executescript(kb.SCHEMA_SQL)
+         fresh_info = {r[1]: r[2:] for r in fresh.execute("PRAGMA table_info(tasks)")}
+         healed_info = {r["name"]: tuple(r)[2:] for r in conn.execute("PRAGMA table_info(tasks)")}
+-        assert {c: healed_info[c] for c in healed} == {c: fresh_info[c] for c in healed}
++        symmetric = healed - {"workspace_kind"}
++        assert {c: healed_info[c] for c in symmetric} == {c: fresh_info[c] for c in symmetric}
++        assert healed_info["workspace_kind"] == ("TEXT", 1, "'dir'", 0)
+     finally:
+         conn.close()
+     # Second connect (the next dispatcher tick) is a no-op, not a re-raise, and
