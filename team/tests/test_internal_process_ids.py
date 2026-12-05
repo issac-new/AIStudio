@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import re
+import subprocess
 from collections import Counter
 from functools import lru_cache
 from pathlib import Path
@@ -54,13 +55,26 @@ def _category(rel: str) -> str:
     return "配置与数据"
 
 
+def _tracked() -> list[Path]:
+    """只扫入库文件——那才是分发面。本地未入库的运行态（例如被忽略的 retired_jobs.json）不算；
+    没有 git 时退回全目录。"""
+    try:
+        out = subprocess.run(
+            ["git", "-C", str(TEAM.parent), "ls-files", "-z", "--", "team"],
+            capture_output=True, check=True,
+        ).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return [p for p in TEAM.rglob("*") if p.is_file() and ".git" not in p.parts]
+    return [TEAM.parent / rel for rel in out.decode("utf-8", "surrogateescape").split("\0") if rel]
+
+
 @lru_cache(maxsize=1)
 def _scan() -> tuple[Counter, dict[str, list[str]]]:
     # 两个用例共用一次扫描；本文件自带模式示例，不计入
     totals: Counter = Counter()
     offenders: dict[str, list[str]] = {}
     me = Path(__file__).resolve()
-    for path in TEAM.rglob("*"):
+    for path in _tracked():
         if not path.is_file() or ".git" in path.parts or path.resolve() == me:
             continue
         try:
