@@ -43,7 +43,7 @@ describe('V8.45 评测接线结构', () => {
     expect(clean).toContain('webui-$_ed')
     const pre = read('mux/mx-prelaunch-check.sh')
     expect(pre).toContain('㉓ 评测接线')
-    expect(pre).toMatch(/三十[三四五六]项/)  // 2026-11-02 run24 驱动面批⑤：⑩d 加入后计数；此前 三十二项 断言在 main 上已陈旧
+    expect(pre).toMatch(/三十[三四五六七]项/)  // 2026-11-02 run24 驱动面批⑤：⑩d 加入后计数；2026-12-06 mux-v8-fullflow 批加项至三十七；此前 三十二项 断言在 main 上已陈旧
   })
 
   it('报告链消费 eval-summary（证据八 + PART1 行 + 叙事槽）', () => {
