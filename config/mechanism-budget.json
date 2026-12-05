@@ -3,7 +3,7 @@
   "limits": {
     "gates": 47,
     "patches": 509,
-    "zcodePatches": 15,
+    "zcodePatches": 17,
     "scripts": 78,
     "ledgers": 4,
     "npmScripts": 52
@@ -532,6 +532,32 @@
         "owner": "quality",
         "reviewBy": "2027-03-04",
         "retireWhen": "上游 Ycode 基线升级后锁文件自带这三个包的修复版本，复扫通告已清则 016 退役（连同 013/014 一并评估），limits.zcodePatches 同批下调"
+      }
+    },
+    {
+      "at": "2026-12-05",
+      "delta": "+1 zcode 补丁（017：共享快照淘汰顺序改读完成标记里的毫秒级建完时刻，两文件 80 行；挂账 N38 余量清偿批）/ +0 gates / +0 scripts / +0 ledgers / +0 npm scripts；limits.zcodePatches 15→16 对齐在册数",
+      "reason": "挂账 N38 余量清偿批（spec 2026-12-05-n38-remainder-closeout）：端到端测试复用构建产物的共享快照按目录修改时间排序淘汰，仓所在外置卷是 HFS+、修改时间只有秒级精度，同一秒内建好的快照分不出先后，上游用例「只保留最近几份快照」自 v1.0.24 轮起在工程测试面恒红，此前按环境性存量红放行。补丁让淘汰读完成标记里的建完时刻并加一例不依赖文件系统精度的守门；不新增门、脚本、账本或接口",
+      "pairedRemovals": [
+        "工程测试面上这条「环境性存量红」的在案口径随之撤销：发布规格与挂账台账里按存量红放行的说明改为已修复，不再按红面放行"
+      ],
+      "sunset": {
+        "owner": "quality",
+        "reviewBy": "2027-03-05",
+        "retireWhen": "上游把共享快照的淘汰顺序改成不依赖文件系统时间戳精度（按完成标记时刻或等价做法）后，017 随基线换血收编或退役，limits.zcodePatches 同批下调"
+      }
+    },
+    {
+      "at": "2026-12-05",
+      "delta": "+1 zcode 补丁（018：分叉 CLI 打包脚本的 Zod 期望版本跟着依赖覆盖项走，一文件 21 行；挂账 N38 余量清偿批）/ +0 gates / +0 scripts / +0 ledgers / +0 npm scripts；limits.zcodePatches 16→17 对齐在册数",
+      "reason": "挂账 N38 余量清偿批（spec 2026-12-05-n38-remainder-closeout）重装宿主 Ycode 引擎时发现：打包脚本要求装入的 Zod 等于 packages/shared 钉的 4.6.5，而 013 起 pnpm.overrides 把 zod@4 钉到 4.6.6，分叉 CLI 自 013 入册起构建失败（报 208 个 Expected Zod v4 4.6.5, found 4.6.6），此前没有构建动作所以没暴露。补丁让期望版本取根覆盖项里精确的 4.x 版本，单副本校验不变；不新增门、脚本、账本或接口",
+      "pairedRemovals": [
+        "宿主引擎重装从此可以走 node scripts/zcode-engine.mjs install-cli 的常规路径，不需要手工改打包脚本绕过版本断言"
+      ],
+      "sunset": {
+        "owner": "quality",
+        "reviewBy": "2027-03-05",
+        "retireWhen": "上游打包脚本自己按锁文件或覆盖项取 Zod 期望版本，或依赖类补丁 013/014/016 随基线换血全部退役后，018 随之收编或退役，limits.zcodePatches 同批下调"
       }
     }
   ],
