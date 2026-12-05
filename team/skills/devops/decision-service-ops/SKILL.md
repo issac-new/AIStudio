@@ -38,7 +38,7 @@ profile 的 `clef-jev`（本 profile 只读可 skill_view）。
   LaunchAgent `ai.hermes.startlux27-serve`，权重内置盘+nvme 双份
 - 已退役归档：clef-9B / clef-27B / slux-9B（nvme 冷存档区，含 manifest 与评测结果）
 - 盘上未部署：27B AutoThink MLX-4bit（2026-10-19 下载，
-  `/Volumes/nvme2230/lm-studio-model/startlux-models/StartLux-Decision-v1.1-27B-AutoThink-MLX-4bit`，
+  `/Volumes/YOURVOLUME/lm-studio-model/startlux-models/StartLux-Decision-v1.1-27B-AutoThink-MLX-4bit`，
   15GB，17/17 文件与 HF rev 0049c33f 字节级一致）。判定变体看 config.json：无
   `jev_prompt_attention:"bidirectional"` 即 AutoThink（因果注意力）；其
   `decision_config.json` 无 `auto_think` 块属正常（引擎内置默认，serve 选项或

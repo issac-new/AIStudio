@@ -838,6 +838,8 @@ profiles:
       multiplex_profile_allowlist:
       - k12edu-orchestrator
       multiplex_profiles: true
+    action_gate:
+      mode: enforce
     kanban:
       default_assignee: ''
     matrix:
@@ -848,6 +850,7 @@ profiles:
     - observability/langfuse
     - matrix-chat-info
     - run-trace
+    - teamai-instructions
     skills_enabled:
     - autonomous-ai-agents
     - devops

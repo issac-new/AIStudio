@@ -44,6 +44,6 @@
    - 裁决可能记在 evidence 字段而非 resolved_fix 字段——核验命令要按实际 schema 写（t_a366dff2 实证）
 4. 验证 → 作废收口 comment 含：事实源路径+条目总数+抽查/全查条数+终态分布+每条 ID 的锚点；dispatcher 侧无同类卡再派（下一 cron 周期验证）
 
-**与既有 skill 关系**: `kanban-blocked-card-disposition`（blocked/gave_up 卡三分法）、`gateway-notification-disposition`（done/blocked 回执判性）均处置「卡自身的状态」，不覆盖「清单数据源已死、卡内容整体作废」形态；`kanban-task-REDACTED` 覆盖 triage 父卡连锁死锁但非清单作废。本提案填补「清单卡 × 数据源分叉」交叉形态。**备选形态**：并入 kanban-blocked-card-disposition 增「清单作废分支」章——create 与 patch 二选一交 curator/图爸裁决。
+**与既有 skill 关系**: `kanban-blocked-card-disposition`（blocked/gave_up 卡三分法）、`gateway-notification-disposition`（done/blocked 回执判性）均处置「卡自身的状态」，不覆盖「清单数据源已死、卡内容整体作废」形态；`kanban-task-pickup-diagnosis` 覆盖 triage 父卡连锁死锁但非清单作废。本提案填补「清单卡 × 数据源分叉」交叉形态。**备选形态**：并入 kanban-blocked-card-disposition 增「清单作废分支」章——create 与 patch 二选一交 curator/图爸裁决。
 
 **预期收益**: 本窗 6 张卡（5 triage + 1 根治）合计 ~15+ run 花在「接卡→核验→作废」流程上，其中每张 triage 卡都重新推导了一遍「先查正本再决定跑不跑」；标准化后接卡 worker 有既定判废流程。t_f9ede138 根治卡的存在本身证明：不做上游回声（根治完成时主动作废下游在途卡）就会持续产生僵尸卡——根治侧也需此清单作废协议。

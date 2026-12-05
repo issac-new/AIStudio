@@ -7,7 +7,7 @@ set -u
 # 实际脚本在 home 活跃区同名 gap 工作区, 改双路径探测(优先活跃区)。
 PATROL_DIR_CANDIDATES=(
   "/Users/YOURNAME/hermes-docker-sandbox/workspace/life-workbench/gap_workspaces/gap-20260925-026"
-  "/Volumes/nvme2230/lab/hermes-docker-sandbox/workspace/life-workbench/gap_workspaces/gap-20260925-026"
+  "/Volumes/YOURVOLUME/lab/hermes-docker-sandbox/workspace/life-workbench/gap_workspaces/gap-20260925-026"
 )
 PATROL_DIR=""
 for _d in "${PATROL_DIR_CANDIDATES[@]}"; do

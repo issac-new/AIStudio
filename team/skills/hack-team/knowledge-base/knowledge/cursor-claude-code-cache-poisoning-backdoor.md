@@ -10,8 +10,8 @@
 （判定 ADOPT 限定增量）
 
 一手源（r.jina.ai 中转抓取实测 200）：
-- Cursor 官方 10-29 通告 `cursor.com/blog/claude-code-extension-security-notice`
-  （cursor_ext_notice.txt，9.2KB，含全量 IOC + 官方清理脚本地址）
+- Cursor 官方安全通告 `cursor.com/blog/claude-code-extension-security-notice`（10-29 首发，文末标注 10-30 更新 IOC 与受影响版本；
+  cursor_ext_notice.txt，9.2KB，含全量 IOC + 官方清理脚本地址）
 - Cursor 官方 11-13 溯源更新 `cursor.com/blog/security-incident-update`
   （cursor_incident_update.txt，8.3KB）
 - 二手转述 FreeBuf 512563（freebuf_512563.html，2026-11-14），其中「扩展加载即执行
@@ -22,7 +22,7 @@
 1. **供应商密钥泄露**：攻击者获得 Cursor 颁发给 Fireworks AI 的 access key
    （由 Fireworks 侧暴露，`fireworks.ai/security/bulletins` 有对应公告）。
    该 key 仅有**只读**权限，指向与 Fireworks 共享数据的存储桶。
-2. **traces 残留凭证**：桶内是 2025 年生成的少量 coding agent 运行轨迹
+2. **traces 残留凭证**：桶内是少量 coding agent 运行轨迹（主要生成于 2025 年）
    （非隐私模式会话，Cursor 有权用于训练）；少量 traces 含**未脱敏凭证**
    （<0.01% 客户的 API 凭证泄露；<0.05% 用户的 traces 泄露，两数字对应不同
    影响面，不可混用）。
@@ -34,7 +34,7 @@
    **直接放到 Cursor VS Code 扩展市场的服务缓存**——Open VSX 源从未托管
    恶意包，非 Anthropic 发布、非 Anthropic 产品漏洞。≤5000 名请求特定缓存
    版本的用户潜在收到恶意构建（潜在分发规模 ≠ 成功后门数）。
-5. **遏制**：10-30 发通告（IOC+清理脚本）→ 推理流量迁出 Fireworks、
+5. **遏制**：10-29 首发安全通告、10-30 更新 IOC 与清理脚本（溯源更新稿把发通告记在 10-30）→ 推理流量迁出 Fireworks、
    撤销其访问、轮换全部内部凭证（含无证据暴露的）、验证其余扩展真伪并
    **重建市场**、扩大供应商网络访问限制（凭证不能在意图位置之外使用）、
    全仓+内部数据源扩大密钥扫描、生产基础设施整体重部署、聘外部取证。
@@ -42,7 +42,10 @@
 
 ### 恶意扩展行为与 IOC 全集（一手 10-29 通告，逐字符锚定）
 
-**加载即执行**（无需用户发起 Claude 会话）：收集 hostname/username/OS/arch/
+Cursor 通告口径：扩展运行恶意代码，尝试安装持久化 SSH 后门；两篇官方文稿都没有说明触发时机。
+「加载即执行、无需用户发起 Claude 对话」出自 Cyber Security News 的初步技术分析（经 FreeBuf 512563 转述），属二手口径。
+
+**主机信息收集**：收集 hostname/username/OS/arch/
 home 路径/环境变量**名**（不含值）/工作目录/git email/公网 IP。
 
 **SSH 后门套件**：

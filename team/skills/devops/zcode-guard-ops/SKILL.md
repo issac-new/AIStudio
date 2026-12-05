@@ -9,7 +9,7 @@ description: Use when 调整或排障 zcode 守护脚本阈值与挂起.
 
 ## 调参流程（改阈值/预算/冷却参数）
 
-1. **消歧定位**：本机有两个名字相近的 launchd 磁盘任务——`com.zcode.disk-guard`（管 zcode 置顶任务挂起）与 `com.cuishi.disk-space-guard`（普通磁盘告警，`~/bin/disk-space-guard.sh`，6h 一次）。改前必须读 plist 的 ProgramArguments 确认脚本与子命令，不要按 label 关键词猜目标。
+1. **消歧定位**：本机有两个名字相近的 launchd 磁盘任务——`com.zcode.disk-guard`（管 zcode 置顶任务挂起）与 `com.YOURNAME.disk-space-guard`（普通磁盘告警，`~/bin/disk-space-guard.sh`，6h 一次）。改前必须读 plist 的 ProgramArguments 确认脚本与子命令，不要按 label 关键词猜目标。
 2. **查覆盖源**：参数均为 `${VAR:-默认值}` 形态。先确认 plist 未用 EnvironmentVariables 覆盖该变量——有覆盖改 plist，没覆盖改脚本默认值。
 3. **全源盘点**：`grep -n '<旧值>' ~/.zcode/scripts/model-peak-guard.sh ~/Library/LaunchAgents/com.zcode.disk-guard.plist`。阈值同时出现在赋值行、头部注释、help 文本、plist 注释共 4 处，按值 grep 才能抓全（按变量名 grep 会漏注释）。
 4. **备份**：`cp model-peak-guard.sh model-peak-guard.sh.bak-<目的>-<YYYYMMDD>`。

@@ -1,0 +1,10 @@
+# egress-allowlist.yaml v0 基线 — agent 公网可写面出口写入审计白名单
+# 格式：纯文本键值 + 缩进列表（egress_write_audit.py 内置 mini 解析器读取，零第三方依赖）
+# 约定：pattern 为子串匹配（大小写不敏感），命中 → verdict=allowlisted；未命中 → unknown
+allowlist:
+  - id: tupang-auto-push
+    owner: launchd
+    status: user_scheduled
+    channel: git-backup
+    pattern: git push origin
+unknown_actions: []

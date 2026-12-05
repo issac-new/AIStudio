@@ -1,7 +1,7 @@
 # 数据栈版本锁定表 (version-lock)
 
 > **单一事实源**。任何 worker 不得凭记忆改动版本;改版本必须先改此文件并 kanban_comment 上报 orchestrator。
-> 锁定依据: 调研档案 `/Volumes/nvme2230/lab/hermes-docker-sandbox/workspace/data-team-research/version-matrix.md`（2026-09-04,全部官方一手来源）
+> 锁定依据: 调研档案 `/Volumes/YOURVOLUME/lab/hermes-docker-sandbox/workspace/data-team-research/version-matrix.md`（2026-09-04,全部官方一手来源）
 
 ## 锁定组合（主选）
 

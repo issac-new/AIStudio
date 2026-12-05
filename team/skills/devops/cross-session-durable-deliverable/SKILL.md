@@ -33,7 +33,7 @@ scratch 目录（`$TMPDIR`、profiles 的 cache/scratch）默认 24h 无访问�
 
 ```bash
 # 源 scratch 产物 → 共享 workspace 持久层（卡片 body 引用此持久路径）
-cp -r <scratch>/<run-slug> /Volumes/nvme2230/lab/hermes-docker-sandbox/workspace/research/<run-slug>/
+cp -r <scratch>/<run-slug> /Volumes/YOURVOLUME/lab/hermes-docker-sandbox/workspace/research/<run-slug>/
 ```
 
 **何时触发**：任何 orchestrator / worker 把前一任务的产物写进后续卡 body 的「必读

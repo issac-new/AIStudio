@@ -1,6 +1,6 @@
 ---
 name: orchestrator-fusion-closeout
-version: 1.0.0
+version: 1.1.0
 description: "Orchestrator 亲自执行文章源融合时的收口纪律：收卡闭合、新建落点挂接、转述源保真度、等效证据深度。"
 metadata:
   hermes:
@@ -14,10 +14,11 @@ metadata:
 
 ## 一、收卡闭合：live-claim 拒绝后不重试工具
 
-自持卡（即建即干，claim_lock=本会话 gateway）被 `kanban_complete` 拒绝「running under a live worker claim」时：
+自持卡（即建即干，claim_lock=本会话 gateway）被 `kanban_complete` 拒绝时（live-claim 文案，或「unknown id, stale run, or already terminal」兜底文案——后者见 1a）：
 
 1. 工具错误信息自荐的 `force=True`/`expected_run_id` **不在工具 schema 里**——照错误文本重试只会撞 unknown parameter，错误文本本身就是误导；也不要换 metadata/summary 重试（同一路径第二次调用=纯浪费轮次）。
-2. 正解=operator override 走 CLI（前置的 '--board' 是子命令级旗标）：`hermes kanban --board <slug> complete --force <id> --summary "..." --metadata '{...}'`。
+1a. **拒绝文案是兜底列举不是诊断**：「unknown id, stale run, or already terminal」三因枚举可能三因皆假——卡在位且 ready 态、无任何 live claim 也照样被拒（自持卡实测）。先 sqlite 验 id 在位与 status 再定性，禁信文案任选一因处置（误判「已终态」而放弃收口=真丢收口）。
+2. 正解=operator override 走 CLI（前置的 '--board' 是子命令级旗标）：`hermes kanban --board <slug> complete --force <id> --summary "..." --metadata '{...}'`。——该路径对全部拒绝变体通用（live-claim 与 unknown-id 文案同解）；--metadata 传单行 compact JSON；收完必 sqlite 验终态 done（result 列可为空，status=done 即闭合）。
 3. **中途 kanban_comment 不是收口**：comment 只留痕，卡仍 running——不能因为「交接已写」就结束任务，必须收完 sqlite 验终态 done 才算闭合。
 4. 工具参数清单以 `skill_view('orchestrator-cli-reference')` 为权威面；完整反模式表见 default 侧 `orchestrator-lessons` §六/§九（只读）。
 

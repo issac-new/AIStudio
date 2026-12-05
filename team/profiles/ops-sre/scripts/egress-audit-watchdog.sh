@@ -1,6 +1,6 @@
 #!/bin/bash
 # egress-audit-watchdog.sh — egress_write_audit 周期值守（cron no_agent 日检）
-# 任务卡: t_314fb55e（gap-20260909-005 后续）
+# 来源: 周期值守接入
 # 职责: 每日跑 egress_write_audit.py → 产物落 daily/ → unknown 超阈值时输出微信告警段
 #       （规则: egress-audit-alert-rules.yaml；severity=medium；无告警时 stdout 空 → cron
 #        no_agent 语义自动不投递）
@@ -8,10 +8,15 @@
 #       继续用历史值评估（可在告警段标注 source_error）；set -u 防变量笔误静默错判
 set -u
 
-GAP_DIR="/Users/YOURNAME/hermes-docker-sandbox/workspace/life-workbench/gap_workspaces/gap-20260909-005"
-DAILY_DIR="$GAP_DIR/daily"
-SCANNER="$GAP_DIR/egress_write_audit.py"
-RULES="$GAP_DIR/ops-sre-watchdog/egress-audit-alert-rules.yaml"
+# 2026-11-12 载体持久化搬迁：
+# 引擎/规则/allowlist → profiles/ops-sre/scripts/（dr_drill.sh、slo_threshold_patrol.py 同先例），
+# daily/ 报告 + events.jsonl + 处置 runbook → profiles/ops-sre/state/egress-audit/。
+# 旧位置（lab 下临时工作区）已冻结并加 MIGRATED 标记。
+OPS_HOME="/Users/YOURNAME/.hermes/profiles/ops-sre"
+DAILY_DIR="$OPS_HOME/state/egress-audit/daily"
+EVENTS_LOG="$OPS_HOME/state/egress-audit/egress_audit_events.jsonl"
+SCANNER="$OPS_HOME/scripts/egress_write_audit.py"
+RULES="$OPS_HOME/scripts/egress-audit-alert-rules.yaml"
 PY=python3
 TODAY=$(date '+%Y%m%d')
 TS=$(date '+%F %H:%M')
@@ -20,7 +25,7 @@ mkdir -p "$DAILY_DIR"
 
 # ① 日检扫描（恒 exit 0；JSON 报告落 daily/，事件流 append 到共享 JSONL 留痕）
 SCAN_JSON="$DAILY_DIR/egress_audit_daily_$TODAY.json"
-SCAN_OUT=$($PY "$SCANNER" --json "$SCAN_JSON" --append-log "$GAP_DIR/egress_audit_events.jsonl" 2>&1)
+SCAN_OUT=$($PY "$SCANNER" --json "$SCAN_JSON" --append-log "$EVENTS_LOG" 2>&1)
 
 # 从 JSON 报告提取 unknown 计数（报告写失败则回退 stdout 解析）
 UNKNOWN=""
@@ -112,5 +117,5 @@ print('[severity: medium] egress 审计告警: unknown 公网写入事件 %d 条
 print('基线(%s): %s | 增幅: %s%%' % (baseline_src, baseline_median, growth_pct))
 print('触发规则: %s' % '; '.join(triggered))
 print('scan_id: %s | 报告: %s' % (scan_id or '(n/a)', report_rel))
-print('处置入口: 父卡 gap-20260909-005 GAP-CLOSURE-REPORT.md §五（复跑+白名单裁决走官方通道）')
+print('处置入口: profiles/ops-sre/state/egress-audit/GAP-CLOSURE-REPORT.md §五（复跑+白名单裁决走官方通道）')
 PYEOF
