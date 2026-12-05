@@ -1,5 +1,10 @@
 # Changelog
 
+## [v2.107.2] - 2026-12-06
+R157 运行时刷新轮（v1.0.26 发版批「所有调研基线及运行时依赖到最新」指令触发）：5 行升基线，吸收 1 项落地。门禁数不变（59），无新增 check_*。
+- **基线升位 5 行**（npm/PyPI/GitHub 多通道实核，2026-12-06；前测窗 01:04–01:39 CST、收尾复测 02:10–02:30 CST）：claude-mem **17.2.4**（17.2.3＝12-04T18:08Z、17.2.4＝19:53Z，26 提交）／ocr **1.14.9**（12-04T05:22Z，6 提交）／ruflo **3.82.1**（12-04T17:36Z，15 提交）／claude-code **2.1.337**（12-04T17:10Z，7 提交 mods/）／graphify **0.9.127**（PyPI 12-05T17:46Z，前测窗结束 7 分钟后发布、收尾补进，30 提交）；零移动 15 行、物化 2 行不动，codegraph 未接线记档。
+- **吸收判断**：吸收 1（ruflo #5233「没有验证结果不得报已验证」原则 → `assets/memory-backends.sh` claude_mem 后端只认 add 子命令结果、search 退出 0 不再当写入回执，守门 `tests/scripts/test-memory-writeback.sh` +31 行断言）；等效印证 3（ruflo #5236 桥接工具按已审能力门控、ocr #2073 无工具重试吃上限、graphify #5798 词法遮蔽）；记档待定 1（graphify terse file:line 查询子命令族，现有 deep 接线不动）；不吸收 27（按研究档移动面表逐条计）。详见 `docs/research/R157-runtime-refresh.md`。
+- **随批**：本机工具升级三件（claude-mem 15.11.0→17.2.4、ruflo 3.72.2→3.82.1、graphify 0.9.125→0.9.127，备份与回滚命令在 `~/.backup/zcode-tools-20261206/`；graphify 走 uv tool install --force 并刷新 `~/.claude/skills/graphify` 技能副本）；`scripts/offline-manifest.conf` claude-mem 行进位；`docs/upstream-baseline.md` 重渲；`docs/research/upstream-changelog.md` R157 轮注。
 ## [v2.107.1] - 2026-12-04
 R156 运行时刷新轮（发版打包前第二次补查）：2 行升基线，无吸收落地。门禁数不变（59），无新增 check_*。
 - **基线升位 2 行**（npm／GitHub 实核，2026-12-04）：claude-mem **17.2.2**（npm 2026-12-04T02:44:38Z＝GitHub 标签 v17.2.2，16 提交／86 文件）／codex-cli **rust-v0.174.0**（GitHub release 2026-12-04T02:05:06Z＝npm latest，484 提交）；零移动 18 行、物化 2 行不动，codegraph 未接线记档。

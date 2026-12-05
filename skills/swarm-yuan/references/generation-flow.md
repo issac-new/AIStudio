@@ -104,7 +104,7 @@ SKILL.md/codebase/dev-guide/release/reference-manual/workflow/recipes/snippets/m
 
 ## Step 12. AI 写回记忆
 
-`bash assets/memory-writeback.sh`（脚本兜底；生成器侧在 assets/，目标技能侧映射为 scripts/）三路写回 .swarm-yuan/project-knowledge.md / .zcode/memories/ / claude-mem，形成"记忆→生成→开发→记忆"闭环（best-effort，不阻塞主流程）
+`bash assets/memory-writeback.sh`（脚本兜底；生成器侧在 assets/，目标技能侧映射为 scripts/）三路写回 .swarm-yuan/project-knowledge.md / .zcode/memories/ / claude-mem（claude-mem 一路只在所装版本提供 add 子命令时写入；现行上游只经会话钩子捕获 observation，该后端如实披露「未写入」，全文以前两处为准），形成"记忆→生成→开发→记忆"闭环（best-effort，不阻塞主流程）
 
 ## Step 13. AI 最终检查
 

@@ -184,7 +184,7 @@ profile 三路信号驱动门禁分层，方向修正过一次（只升不降改
 
 > 对任意代码仓库跑一次，生成一个项目专属的开发技能。此后 AI 在这个项目里写代码，先查组件、依赖和规矩，再动手。
 
-[![Release](https://img.shields.io/badge/release-v2.107.1-blue)](https://github.com/issac-new/Swarm-yuan/releases/tag/v2.107.1)
+[![Release](https://img.shields.io/badge/release-v2.107.2-blue)](https://github.com/issac-new/Swarm-yuan/releases/tag/v2.107.2)
 [![License](https://img.shields.io/badge/license-Apache--2.0-lightgrey)]()
 
 ---
@@ -3504,10 +3504,10 @@ Claude Code / Codex / Cursor / Windsurf / OpenCode / Gemini CLI / Kimi——自�
 <!-- >>> registry:runtimes >>> (generated from assets/registry/runtimes.tsv; do not edit) -->
 | 名称 | 仓库 | 许可证 | 当前基线 | 接入 | 证据 | 机器标记 |
 |---|---|---|---|---|---|---|
-| graphify | Graphify-Labs/graphify | Apache-2.0 | v0.9.126 | deep | M1 | baseline_status=synced |
+| graphify | Graphify-Labs/graphify | Apache-2.0 | v0.9.127 | deep | M1 | baseline_status=synced |
 | GitNexus | abhigyanpatwari/GitNexus | PolyForm Noncommercial 1.0.0 | npm 1.6.12 | deep | M1 | baseline_status=license-risk |
-| claude-mem | thedotmack/claude-mem | Apache-2.0 | v17.2.2 | deep | M1 | baseline_status=watch |
-| ocr | alibaba/open-code-review | Apache-2.0 | v1.14.8 | deep | M1 | baseline_status=synced |
+| claude-mem | thedotmack/claude-mem | Apache-2.0 | v17.2.4 | deep | M1 | baseline_status=watch |
+| ocr | alibaba/open-code-review | Apache-2.0 | v1.14.9 | deep | M1 | baseline_status=synced |
 | openspec | Fission-AI/OpenSpec | MIT | v2.3.0 | cli | M1 | baseline_status=synced |
 | comet | rpamis/comet | MIT | 0.5.8 | cli | M1 | baseline_status=synced |
 | gsd-core | open-gsd/gsd-core | MIT | v1.24.0 | cli | M1 | baseline_status=synced |
@@ -3516,7 +3516,7 @@ Claude Code / Codex / Cursor / Windsurf / OpenCode / Gemini CLI / Kimi——自�
 | diagram-design | cathrynlavery/diagram-design | MIT | v2.6.181 | cli | M1 | baseline_status=synced |
 | superpowers | obra/superpowers | MIT | v7.0.2 | method | M1 | baseline_status=synced |
 | gstack | garrytan/gstack | MIT | v1.107.0.0 tip 322312e5 | method | M1 | baseline_status=synced |
-| ruflo | ruvnet/ruflo | MIT | v3.82.0 | method | M1 | baseline_status=synced |
+| ruflo | ruvnet/ruflo | MIT | v3.82.1 | method | M1 | baseline_status=synced |
 | ECC | affaan-m/ECC | MIT | v2.2.3 | method | M1 | baseline_status=synced |
 | impeccable | pbakaus/impeccable | Apache-2.0 | cli-v4.13.2 | method | M1 | baseline_status=synced |
 | dsh | deepseek-ai/deepseek-harness | MIT | dsh-v0.2.2-rc.5 | source | M0 | baseline_status=synced |
@@ -3524,7 +3524,7 @@ Claude Code / Codex / Cursor / Windsurf / OpenCode / Gemini CLI / Kimi——自�
 | semantica | semantica-agi/semantica | MIT | main a71639c3 | source | M0 | baseline_status=synced |
 | pi | earendil-works/pi | MIT | v1.8.0 | source | M0 | baseline_status=synced |
 | codegraph | colbymchenry/codegraph | MIT | 未定 | none | M0 | baseline_status=watch |
-| claude-code | anthropics/claude-code | 专有（Anthropic Commercial Terms） | v2.1.336 | host | M3 | baseline_status=synced |
+| claude-code | anthropics/claude-code | 专有（Anthropic Commercial Terms） | v2.1.337 | host | M3 | baseline_status=synced |
 | codex-cli | openai/codex | Apache-2.0 | rust-v0.174.0 | host | M3 | baseline_status=synced |
 <!-- <<< registry:runtimes <<< -->
 
