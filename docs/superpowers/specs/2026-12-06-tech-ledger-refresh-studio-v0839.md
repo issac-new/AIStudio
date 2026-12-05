@@ -49,7 +49,7 @@
 5. **运行时注册表（R157）**：随批回填。
 6. **依赖审计**：随批回填。
 7. **回归**：随批回填。
-8. **delta 调研与吸收（九路）**：随批回填——每路的基线→最新读数、能力增量条数、主会话抽检复跑的锚点、裁决矩阵计数、必吸收项落地清单。
+8. **delta 调研与吸收（九路＋补漏两路，报告在 `/Volumes/nvme2230/home-lab/aistudio-delta-evidence-20261206/`）**：①pi-harness 锚后 611c（40 merge＋571 non-merge、1843 文件；p3 系退场改 p4；必吸收 0——12-03 轮五项必吸收语义无一被推翻；主会话复跑 611c 精确一致）；②OpenExecutive 64c 归 17 主题组（必吸收 3 判例落地，MAX_CHECKS=2 等锚逐字核）；③LoopForge 149c／939 文件（台账 300 封顶系 GitHub compare API 上限，报告更正；必吸收 0、两轮已吸收面零同步义务；#1692 合入 4 天后整笔回滚记档）；④Ycode 九工具 81 条增量（必吸收建议 4 经 zcode 现状核验改判：等效印证 2——zcode 结构性只拒不挂 broker.ts:24-39、子代理硬禁嵌套 subagent.ts:366-368；可选 2；不吸收 1——只读 Bash 自动放行与补丁 766 纪律相反）；⑤Ycode 补漏五来源 14 条（Qwen Code／mimo／Antigravity／Qoder／WorkBuddy·CodeBuddy，基线无条目两条首测；必吸收级挂卡 2：hooks onFailure:"block" 四家汇流、~/.agents/skills 技能根）；⑥技能包六条（mattpocock 42c 主干 8 组；Ponytail skills 零改动；必吸收 2：pstack 盲评消融协议落地＋本仓 qgate 钩子 stdin UTF-8 跨块缺陷实证修复，另立 spec 2026-12-06-qgate-hook-stdin-utf8）；⑦台账余量九行轻量确认＋覆盖面审计（ARL-Next 双 tag 递归树 31 个 wih 路径 blob SHA 全同、api_extractor.py 与上游 blob 逐字节一致——移植件免同步源码级定谳；22 条未跟踪来源：8 开线 11 不开 3 到退役线；台账缺口 3 处随批修）；⑧shirudo 133c 密码加固浪潮（必吸收 2 判例落地；🔴 候选降回 🟢——pre-release 无版本通道）＋rakazo v0.18→v0.20（routines 六类读数零 diff 无需复核；P101/P102 增补）＋archify 三方漂移（对账卡 P135）；⑨R157 五行（含收尾补抓 graphify 0.9.127，前测窗结束 7 分钟后发布）。裁决矩阵入吸收总账 L038：吸收 11／收缩 0／等效印证 6／记档待定 33（含必吸收级挂卡 3＝P126-P128）／不吸收 41，成色 8/2/1；表二 P125–P136 十二行＋P101/P102 rakazo 增补。落地清单：claim-check 三判、worker-completion 两判例、prompt-injection-guard 两条款、pstack 盲评消融协议、qgate stdin 修复、shirudo 两判例、rakazo SSRF 判例、R157 claude-mem 写入回执诚实失败（守门变异探针复验转红）。主会话锚点抽检：三克隆计数精确复现＋五报告关键锚逐字吻合。
 
 ## 任务卡七项
 
