@@ -1,7 +1,7 @@
 # AIStudio 设计事实与容量基线
 
 > 本文是《AIStudio 终态设计文档》的数字附录，不是独立设计正本。
-> 核实日：2026-12-06（技术组件台账点名刷新批——§C hermes-studio 基线行与驾驶舱模块行随 studio v0.8.39 换血进位、yuan skill 模块行随 R157 进 v2.107.2（五行进位＋claude-mem 写入回执吸收，spec `2026-12-06-tech-ledger-refresh-studio-v0839.md`；台账同批新增 §3.9 Ycode 借鉴的编码工具域 14 行）；teams 行随 team.3 进位（L038 吸收四技能升版＋security-tool 缺件补入＋安装文档源码树路线订正＋宿主管线脚本同步，spec `2026-12-06-hermes-agent-local-port-and-team3.md`））；上一轮 2026-12-04（v1.0.25-overlay 发版批——整体源码包行进位 1.0.25-overlay、teams 行进位 v0.23.6-team.2，spec `2026-12-04-release-v1.0.25-overlay`；上一轮 2026-12-03（v1.0.24-overlay 发版批——整体源码包行进位 1.0.24-overlay，发布推送 3514d9f63＋tag v1.0.24-overlay→d91942ea2，spec `2026-12-03-release-v1.0.24-overlay`）；再上一轮 2026-12-03（v1.0.23-overlay 发版批——整体源码包行进位 1.0.23-overlay，spec `2026-12-03-release-v1.0.23-overlay`）；再上一轮 2026-12-02（台账最新版与双底座换血批——§C studio/agent/驾驶舱/teams 四行随批进位，spec `2026-12-02-tech-ledger-latest-compat.md`）；上一轮 2026-11-30（文档同步批——§A 增派单器卡死告警、网关循环看门狗两行，spec `2026-11-30-docs-manual-sync-simguard-hostfix.md`；§C 各行随 2026-11-29 v1.0.22 发版批核对进位）；再上一轮 2026-11-28（谷歌 SIM 与 GUARD 吸收批——§A 增评测前预测、起草器逐题诊断与逐题读数两行，spec `2026-11-28-sim-guard-rsi-absorption.md`）；§A 跨域契约条数与团队档数是 2026-11-27 文档刷新批订正的值（`2026-11-26-docs-manual-refresh.md`）。
+> 核实日：2026-12-06（技术组件台账点名刷新批——§C hermes-studio 基线行与驾驶舱模块行随 studio v0.8.39 换血进位、yuan skill 模块行随 R157 进 v2.107.2（五行进位＋claude-mem 写入回执吸收，spec `2026-12-06-tech-ledger-refresh-studio-v0839.md`；台账同批新增 §3.9 Ycode 借鉴的编码工具域 14 行）；teams 行随 team.3 进位（L038 吸收四技能升版＋security-tool 缺件补入＋安装文档源码树路线订正＋宿主管线脚本同步，spec `2026-12-06-hermes-agent-local-port-and-team3.md`）；整体源码包行随发版批进 1.0.26-overlay（spec `2026-12-06-release-v1.0.26-overlay.md`））；上一轮 2026-12-04（v1.0.25-overlay 发版批——整体源码包行进位 1.0.25-overlay、teams 行进位 v0.23.6-team.2，spec `2026-12-04-release-v1.0.25-overlay`；上一轮 2026-12-03（v1.0.24-overlay 发版批——整体源码包行进位 1.0.24-overlay，发布推送 3514d9f63＋tag v1.0.24-overlay→d91942ea2，spec `2026-12-03-release-v1.0.24-overlay`）；再上一轮 2026-12-03（v1.0.23-overlay 发版批——整体源码包行进位 1.0.23-overlay，spec `2026-12-03-release-v1.0.23-overlay`）；再上一轮 2026-12-02（台账最新版与双底座换血批——§C studio/agent/驾驶舱/teams 四行随批进位，spec `2026-12-02-tech-ledger-latest-compat.md`）；上一轮 2026-11-30（文档同步批——§A 增派单器卡死告警、网关循环看门狗两行，spec `2026-11-30-docs-manual-sync-simguard-hostfix.md`；§C 各行随 2026-11-29 v1.0.22 发版批核对进位）；再上一轮 2026-11-28（谷歌 SIM 与 GUARD 吸收批——§A 增评测前预测、起草器逐题诊断与逐题读数两行，spec `2026-11-28-sim-guard-rsi-absorption.md`）；§A 跨域契约条数与团队档数是 2026-11-27 文档刷新批订正的值（`2026-11-26-docs-manual-refresh.md`）。
 > 口径：区分稳定设计参数、参考部署和版本快照。
 > 用途：防止同一数字在多处定义，不滚动记录开发轮次。
 
@@ -108,7 +108,7 @@
 | Ycode 模块 | 4.0.0 | `vendor/zcode/package.json` |
 | Electron 桌面 runtime | 独立钉版，不与 agent teams 模块互推 | `vendor/hermes-studio/packages/desktop/build/runtime-release.json` |
 | yuan skill 模块 | v2.107.2 | `skills/swarm-yuan/CHANGELOG.md` |
-| 整体源码包 | 1.0.25-overlay | 仓根 `package.json` 与发布清单 |
+| 整体源码包 | 1.0.26-overlay | 仓根 `package.json` 与发布清单 |
 | 平台重写批次（2026-11-05~06） | P0 身份/执行/证据＋P1 注入/交付/发布门＋P2 推演/文档三域核心；补丁 757/758 两枚平台载体（原拟 755/756，让号后落 757/758；755 为 readpool 批占用）；分文未升模块版本号（随下个发布轮进位） | `docs/superpowers/specs/2026-11-05-platform-rewrite-design.md` 及其三段「实施验证」小节 |
 
 zcode 的基线谱系、包版本和补丁序列是三个不同口径。
