@@ -90,7 +90,7 @@
       "includes": [
         "skills/swarm-yuan/"
       ],
-      "version": "v2.107.1",
+      "version": "v2.107.2",
       "versionCarrier": "skills/swarm-yuan/CHANGELOG.md",
       "buildCommand": "bash skills/swarm-yuan/scripts/make-offline-bundle.sh（脚本在 skills/swarm-yuan/scripts/；三档：novendor 5M / 全量 ~52M / everything ~71M）",
       "artifacts": "skills/swarm-yuan/dist/swarm-yuan-offline-<ver>.zip（SHA256SUMS 随包）＋本清单源码包 aistudio-yuan-skill-<ver>-src.tar.gz",
@@ -189,6 +189,30 @@
       "treeHash": "6575ca81d0c574f27d5f42571194dd4c58619794",
       "createdAt": "2026-11-30",
       "note": "v1.0.22 发布轮实际打包 commit 4ba4ae289（tree 6575ca81）；标签显式指向该打包提交；release:gate 15 步全过（bundle 身份 a3e549b575e6 复算相符，523 补丁/19 资产）；全量回归 24 面 24 通过（打包提交 4ba4ae289 上；此前两次整档因环境未到 24 面、问题面逐个复验通过，见规格 2026-11-29-release-v1.0.22-overlay）；全量测试门 JUnit 10657 例 0 失败；整体源码包 348,993,928 字节（sha256 970f56a4b0e4d293…）、everything 离线档 81,560,657 字节（sha256 4ef6607f2c5db63b…）；GitHub Release 三资产下载回验 SHA-256 一致并与本地逐字节相同；ModelScope swarm-yuan/ 三件（a013ce7，LFS，下载回验逐字节相同）；合并提交 ee194e513，主干在本批变基后前进的 13 个提交不在本版包内、随下一版。"
+    },
+    {
+      "id": "v1.0.23-overlay",
+      "tag": "v1.0.23-overlay",
+      "commit": "d9185ad5f00f5e12e81a44fdffc74ffe1cd57a5d",
+      "treeHash": "9de33dedb2532a38b0703725df25f1472d702d77",
+      "createdAt": "2026-12-03",
+      "note": "v1.0.23 发布轮打包提交 d9185ad5f（tree 9de33dedb）；标签显式指向该打包提交；双通道发布已闭环（GitHub Release 三资产＋ModelScope）。补账于 2026-12-06 v1.0.26 发版轮：发布清单此前缺 v1.0.23–v1.0.25 三批账，本条与后两条按标签与发版记忆补齐。"
+    },
+    {
+      "id": "v1.0.24-overlay",
+      "tag": "v1.0.24-overlay",
+      "commit": "d91942ea26758d2013141d996951f87a424da4f9",
+      "treeHash": "7c981f79c3bfc9aebbbce3b544080cd6abd85eb9",
+      "createdAt": "2026-12-03",
+      "note": "v1.0.24 发布轮打包提交 d91942ea2（tree 7c981f79c）；标签显式指向该打包提交；双通道发布已闭环（GitHub Release 三资产＋ModelScope d02d630）。补账于 2026-12-06 v1.0.26 发版轮。"
+    },
+    {
+      "id": "v1.0.25-overlay",
+      "tag": "v1.0.25-overlay",
+      "commit": "cff071478874e13e755c23930ed99b83bfcab9fc",
+      "treeHash": "89dccbb2c98809f0b93693c97d979a0687e8fb1c",
+      "createdAt": "2026-12-04",
+      "note": "v1.0.25 发布轮实际打包 commit cff071478874（tree 89dccbb2）；标签显式指向该打包提交；GitHub Release 三资产回验 digest 相符（tar 350,907,746B ee1b4c49／zip 85,172,757B bdf5eac0／SUMS 221B 0a2b3b50）、ModelScope 5e22cf4；六轮全量回归 23–24/25 面通过（红项均在案：HFS+ mtime 环境红、kg-quality-gate 时序抖动挂账 N38-5）。补账于 2026-12-06 v1.0.26 发版轮。"
     }
   ],
   "packaging": {
