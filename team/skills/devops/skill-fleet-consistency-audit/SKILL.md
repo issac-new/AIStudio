@@ -12,7 +12,7 @@ metadata:
 # Skill Fleet Consistency Audit（技能舰队五层一致性对账）
 
 > 2026-08-27 全集群两轮体检实战提炼（27 profile / 709 skill master / 7 board）。
-> 2026-10-28 增第五层「unattended 适行分类」（OpenExecutive chat_tools ACCESS 机械门融合，#599@18449b7，delta 报告 research/openexec-delta-20261028/ 必吸收 A2，t_87adf8cb）。
+> 2026-10-28 增第五层「unattended 适行分类」（OpenExecutive chat_tools ACCESS 机械门融合，#599@18449b7，delta 报告 research/openexec-delta-20261028/ 必吸收 A2，<card-id>）。
 > 核心发现：**单层检查全绿 ≠ 集群健康**——SOUL 引用、board 声明、文件系统 symlink、运行时索引四层各自独立演化，断裂只出现在跨层对账时（本轮 10 处断裂全部是"某层单独看正常"）。
 
 ## 触发条件 / When to Use
@@ -37,7 +37,7 @@ metadata:
 
 ## L5 unattended 适行分类（第五层，2026-10-28 OpenExecutive delta 融合）
 
-> 来源：OpenExecutive `workflows/chat_tools.py` ACCESS 标签 + 「未分类=测试红」机械门（#599@18449b7；delta 报告 research/openexec-delta-20261028/ 必吸收 A2，t_87adf8cb 吸收）。上游规则：聊天工具新增而无 ACCESS 标签时**单元测试失败**（"a tool added to the chat is always decided for workflows too"）；CHAT_ONLY 类 = 需本人在场/改认知/改 roster，**无人值守不得静默改记忆**。
+> 来源：OpenExecutive `workflows/chat_tools.py` ACCESS 标签 + 「未分类=测试红」机械门（#599@18449b7；delta 报告 research/openexec-delta-20261028/ 必吸收 A2，<card-id> 吸收）。上游规则：聊天工具新增而无 ACCESS 标签时**单元测试失败**（"a tool added to the chat is always decided for workflows too"）；CHAT_ONLY 类 = 需本人在场/改认知/改 roster，**无人值守不得静默改记忆**。
 
 **标注字段**：SKILL.md frontmatter `metadata.hermes.unattended`，三值闭集：
 

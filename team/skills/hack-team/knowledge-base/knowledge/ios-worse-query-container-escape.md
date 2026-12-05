@@ -7,7 +7,7 @@
 
 ## 完整打法
 
-（gap-20261111-002 / t_f48ace15；判定 ADOPT 限定增量）
+（<gap-id> / <card-id>；判定 ADOPT 限定增量）
 
 - 缺陷（observed，PoC 源码 worse_query.m 逐行回源）：应用 dlopen
   `/usr/lib/system/libsystem_containermanager.dylib` 后 dlsym 私有查询 API

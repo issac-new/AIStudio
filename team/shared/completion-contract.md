@@ -1,7 +1,7 @@
 # completion-contract.md — kanban_complete 收尾解释标准（结构化学徒）
 
 > 版本: v1.0 (2026-10-16)
-> 来源: wx-fusion-20261016 子卡 C6 (t_6452bd55)。机制出处: 麦肯锡《The judgment bottleneck》§06 structured apprenticeships——AI 产出须列出每一步公式/数据/假设，成员须理解到足以回答追问。
+> 来源: wx-fusion-20261016 子卡 C6 (<card-id>)。机制出处: 麦肯锡《The judgment bottleneck》§06 structured apprenticeships——AI 产出须列出每一步公式/数据/假设，成员须理解到足以回答追问。
 > 分工: 本文件定义收尾 summary 的**解释质量**标准；summary/metadata 的**字段结构**仍由 `~/.hermes/profiles/_shared/02-org-orchestration/ontology.md` §3.2 CompletionHandoff 定义。两者互补，不重复。
 > 维护方: platform 域（platform-ontology-curator）。修改走提案制；破坏性变更升大版本号并附迁移说明。
 
@@ -58,4 +58,4 @@ summary 涉及数字交付（得分/覆盖率/行数/耗时/用例数）时，�
 
 ## 6. 版本日志
 
-- v1.0 (2026-10-16): 初版。收尾解释标准+数字必答追问+bad/good 对照+decision-tiers 联动。来源 wx-fusion-20261016 C6 (t_6452bd55)。
+- v1.0 (2026-10-16): 初版。收尾解释标准+数字必答追问+bad/good 对照+decision-tiers 联动。来源 wx-fusion-20261016 C6 (<card-id>)。

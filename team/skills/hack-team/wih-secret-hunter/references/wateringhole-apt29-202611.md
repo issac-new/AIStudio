@@ -1,9 +1,9 @@
 # 水坑/第三方 JS 投毒案例锚定 — Sekoia APT29 移动端 n-day 水坑（2026-11）
 
-> 来源：夜间差距卡 t_4e7797f3 / gap-20261105-001（2026-11-13 融合）。
+> 来源：夜间差距卡 <card-id> / <gap-id>（2026-11-13 融合）。
 > 一手源：Sekoia TDR《Poisoned Source: APT29 watering holes target mobile devices with n-day exploits》
 > https://www.sekoia.com/blog/poisoned-source-apt29-watering-holes-targets-mobile-devices-with-n-day-exploits
-> （Published 2026-11-04T17:33Z；本地存档 gap_workspaces/gap-20261105-001/evidence/sekoia_poisoned_source.md）
+> （Published 2026-11-04T17:33Z；本地存档 gap_workspaces/<gap-id>/evidence/sekoia_poisoned_source.md）
 > 中文编译源：FreeBuf 510748（https://www.freebuf.com/news/510748.html）。
 > 证据等级：observed（Sekoia 一手技术分析 + Google TAG 交叉确认）。
 
@@ -73,4 +73,4 @@ Wi-Fi 密码乃至全机数据。**全部漏洞在活动前已修补——设备
 - **CVE-2024-27834（链 A 的 PAC bypass 环节）2026-11-04 被 CISA 收入 KEV**（KEV JSON catalogVersion 2026.11.13 一手核验：dateAdded 2026-11-04 / dueDate 2026-11-18 / knownRansomwareCampaignUse=Unknown），距 Sekoia 披露仅 1 天；THN 2026-11-05 报道。CVSS 仅 5.5、2024-05 已修、Pwn2Own Vancouver 2024 原始演示——**在野利用使 18 个月前的「已修补链使能组件」重回强制修复清单**。
 - 执法框架换代：KEV 条目 requiredAction 直接引用 **BOD 26-04**（supersedes and revokes BOD 19-02/22-01）：KEV∧公网暴露∧total impact 门控、显式时限取代 CVSS 标签、<3 天阈值判定 + 48-72h 取证分诊**含补丁前窗口失陷检查**。集群 KEV 技能 `performing-cve-prioritization-with-kev-catalog` 已同步该更新（2026-11-14）。
 - 对本案例的攻防含义：①链使能组件被 KEV 一视同仁——「CVSS≥7 才处理」的过滤器会漏掉此类环节；②「已修补」≠免疫，**滞留旧版本分支的设备群（iOS 16.x legacy branch）才是真实暴露面**，资产盘点须到 OS 分支粒度；③补丁落地后仍须做窗口期失陷排查（与 Zyxel CVE-2026-107441「补丁命中≠补丁有效」教训同向，见 patch-diff-exploit S4b）。
-- 一手证据存档：`gap_workspaces/gap-20261106-001/evidence/`（kev_json_raw.txt / cisa_alert_kev.md / cisa_bod_26_04.md / thn_apple_flaw.md）。
+- 一手证据存档：`gap_workspaces/<gap-id>/evidence/`（kev_json_raw.txt / cisa_alert_kev.md / cisa_bod_26_04.md / thn_apple_flaw.md）。

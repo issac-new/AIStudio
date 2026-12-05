@@ -44,7 +44,7 @@ worker 派发通道诊断（授权/spawn/wire 三段链）= skill `worker-dispat
 
 - 🔴 **5 条待增量调研**（OpenExecutive +91c、semantica +100c、agent-skills 0.6.13→v1.3.1、Autopt +42c、Cybermes v2→v3.5）——**派卡优先级排序**：semantica（本机 runtime 常驻）> OpenExecutive/agent-skills > Autopt/Cybermes。
 - 🟡 **6 条轻跟**（DSH next、better-harness、pi-harness、AgentENV、A2A、x402）——观察即可，不占卡。
-- 依赖的管线：hexstrike T1 (t_632cbd94) / T2 (t_20ad092c) 已于 10-28 恢复 running（空流根因修复后实测各 20+ 轮正常产出）。
+- 依赖的管线：hexstrike T1 (<card-id>) / T2 (<card-id>) 已于 10-28 恢复 running（空流根因修复后实测各 20+ 轮正常产出）。
 
 ## 四、半衰期与重跑契约
 

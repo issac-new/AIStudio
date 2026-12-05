@@ -32,4 +32,4 @@
 1. `kanban_show` 确认卡状态与终态写入者
 2. `kanban_comment` 留完整交接（做了什么、验证结果、产物路径）——comment 对终态卡仍有效
 3. 才允许退出。静默 rc=0 退出 = dispatcher 判 crashed = 整卡重派 = 烧掉下一位 worker 的完整预算
-   （实证：30 天 40 次 rc=0 silent exit，~5h 白烧，t_2f7729e4 报告已在卡上但 run 仍判 crashed）
+   （实证：30 天 40 次 rc=0 silent exit，~5h 白烧，<card-id> 报告已在卡上但 run 仍判 crashed）

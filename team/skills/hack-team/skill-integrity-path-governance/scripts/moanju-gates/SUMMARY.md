@@ -1,6 +1,6 @@
 # P0 安全机制最小实现 — SUMMARY
 
-任务卡：t_60f59d51（依据研究卡 t_f28ddf0f 冻结矩阵：mechanism-matrix.md / p0-claims.md / hermes-gap-map.md）
+任务卡：<card-id>（依据研究卡 <card-id> 冻结矩阵：mechanism-matrix.md / p0-claims.md / hermes-gap-map.md）
 产物根：`research/moanju-fusion/implementation-slices/`
 
 ## 机制清单（每机制一行：路径 + 关键决策 + 测试命令 + 退出码契约）

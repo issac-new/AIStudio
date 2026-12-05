@@ -29,7 +29,7 @@ RustFS 1.0.0（S3 对象存储，原 MinIO RELEASE.2025-09-07 已替换）。
 
 **Paimon 2.0.0 → 2.1.0（2026-10-14 切换完成，判定 ADOPT）**：四阶段评估流水线全过
 （GA 判据 / 制品三路校验 / 兼容矩阵 / 回滚预案 + 沙盒三表回归零失败、checkpoint 跨版本恢复 3 形态 PASS）。
-判定全文：`~/hermes-docker-sandbox/workspace/life-workbench/gap_workspaces/gap-20261014-001-paimon21-upgrade/VERDICT.md`。
+判定全文：`~/hermes-docker-sandbox/workspace/<nightly-loop-repo>/gap_workspaces/<gap-id>-paimon21-upgrade/VERDICT.md`。
 - Paimon 2.1 官方支持 Flink 1.16-1.20 / 2.0-2.2，本栈 1.20.5 匹配
 - 回滚基线：`backups/config-pre-paimon21-20261014/` + `rustfs-data-pre-paimon21-20261014.tar.gz`（635MB）
 - 遗留复验（VERDICT 风险表 #1-#3）：Fluss 1.0.0 lake 路径读 2.1 表对账（medium）、SR/Doris POC 只读复测、能力项冒烟（low）

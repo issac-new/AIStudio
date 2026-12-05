@@ -1,6 +1,6 @@
 # 自有 Agent 防御基线 (Defense Baseline)
 
-> context-injection-testcase-library 参考文档 | gap-20260923-004
+> context-injection-testcase-library 参考文档 | <gap-id>
 > 定义「Agent 在环境注入面前的应有行为」——回归测试的判定基准。测试失败 = 基线某层失守。
 
 ## 分层防御模型

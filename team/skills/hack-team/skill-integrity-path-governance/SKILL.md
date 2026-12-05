@@ -253,7 +253,7 @@ Instruction Override 残险 10.8% > Context Manipulation 9.2% > Direct/Exfil/Cro
    - `04-secret-minimal-exposure`：8 凭据 pattern + 高熵兜底（≥16 字符熵≥3.3），findings 永不含完整原值——fleet 扫描用
    - `05-execution-trace-audit`：append-only JSONL 轨迹，params 只落 SHA-256、output 过 redactor 后截断、坏 JSON 行判篡改停写——4.2 节「轨迹一等公民」的本地落地件
    - 一键回归：`cd scripts/moanju-gates && for d in 0*/; do python3 $d/test_gate.py; done`（期望 9/9,13/13,10/10,14/14,10/10）
-   - 溯源：t_60f59d51（2026-09-17，148 篇语料 P0 矩阵）；原始工作区 `/Volumes/<EXTERNAL>/lab/hermes-docker-sandbox/workspace/research/moanju-fusion/implementation-slices/`
+   - 溯源：<card-id>（2026-09-17，148 篇语料 P0 矩阵）；原始工作区 `/Volumes/<EXTERNAL>/lab/hermes-docker-sandbox/workspace/research/moanju-fusion/implementation-slices/`
 
 ## 证据与局限
 

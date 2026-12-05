@@ -122,7 +122,7 @@ python3 estimate.py input.json > output.json   # rc=0
     "hours_per_month": 160,
     "rate_per_person_month": 30000,
     "evidence_class": "observed",
-    "productivity_source": "t_5c5c7d5a"
+    "productivity_source": "<card-id>"
   },
   "budget": {
     "goal_max_turns_estimate": 15,

@@ -13,7 +13,7 @@ metadata:
 
 # 重型多日融合卡的端到端 playbook
 
-> 起草中（2026-10-14）。基于本日卡 t_526fcda7（OWASP Agentic Top 10 融合）+ 三微信文前例 + ASI gap-20261014-asi-official 收口全过程。
+> 起草中（2026-10-14）。基于本日卡 <card-id>（OWASP Agentic Top 10 融合）+ 三微信文前例 + ASI gap-20261014-asi-official 收口全过程。
 
 ## 适用场景
 
@@ -121,7 +121,7 @@ worker 跑着你不应轮询。利用 dead time 做无关事（其他卡、其�
 ```
 docs(design): gap-20261014-asi-official OWASP Agentic Top 10 融合落地
 
-- llm-redteam v1.6.0 新节 ASI01-10 官方审计清单(卡 t_526fcda7, 已独立验收)
+- llm-redteam v1.6.0 新节 ASI01-10 官方审计清单(卡 <card-id>, 已独立验收)
 - 实机增量: pyyaml 偶然在位根因+file_tools local_config 上游bug修复
 - 报告全文存档 workspace/wechat-research/20261014-hack-article/deliverables/
 ```
@@ -173,9 +173,9 @@ git stash pop
 
 ### 判别 3：实弹 vs 沙盒
 
-hack 板「blocked」状态的实弹靶场卡（`t_dfdb3824` 是 AD CS ESC1）不要在「继续」时顺手派——等用户时机。沙盒（`t_839d1ee8` Paimon 评估 那种）才可自动派。
+hack 板「blocked」状态的实弹靶场卡（`<card-id>` 是 AD CS ESC1）不要在「继续」时顺手派——等用户时机。沙盒（`<card-id>` Paimon 评估 那种）才可自动派。
 
-### 判别 4：commit --no-verify 的安全姿势（卡 t_fc910dde 实证）
+### 判别 4：commit --no-verify 的安全姿势（卡 <card-id> 实证）
 
 `git commit --no-verify` 绕开 pre-commit hook 是合法但高危动作。三条铁律：
 
@@ -183,7 +183,7 @@ hack 板「blocked」状态的实弹靶场卡（`t_dfdb3824` 是 AD CS ESC1）�
 2. **stash 基线复测 lint 失败归属**。若 `ruff` / `pre-commit` 报 100+ 错误，先 `git stash push -- <file>` 复测——基线同败 = 既有 lint 债，可 --no-verify；基线 PASS = 你引入的，必须修。
 3. **commit message 必写明绕守门理由**。不是「跳过 hooks」一句话糊弄，要写「lint 1074 条告警为 pre-existing UP006/UP007/UP024，本卡仅 +8/-1 pyproject 不致触发新面」。让 reviewer 一眼判定这是已审过的绕开。
 
-事故样本（卡 t_fc910dde，2026-10-15 01:05）：第一次 `--no-verify` 跑出 57 files / 2931 行 commit（吃了 autostash 残留），已 `git reset --hard` 回退并只对 pyproject 单独 stage 重做。终态 commit `2e4b2b7357a`，单文件 +8/-1。
+事故样本（卡 <card-id>，2026-10-15 01:05）：第一次 `--no-verify` 跑出 57 files / 2931 行 commit（吃了 autostash 残留），已 `git reset --hard` 回退并只对 pyproject 单独 stage 重做。终态 commit `2e4b2b7357a`，单文件 +8/-1。
 
 ### 判别 5：worker 收尾失当 vs orchestrator 代为收口的边界
 
@@ -252,7 +252,7 @@ D 型比 A 型更阴险：A 型的 diff 一查就穿帮，D 型的状态行读�
 - 蓝军审查卡（最终 T9）parents=[T2..TN-1] 全部 done 自动放行，**不手动设 ready**
 - 5 张 sibling 卡的 done 时序应均匀（每 5-10 分钟一张），如某张超过 30 分钟 → worker 卡住，按 dispatcher 派单诊断路径处理
 
-### 判别 8：worker 自报「已创建文件」但实做缺失型（卡 t_629c87b3 实战）
+### 判别 8：worker 自报「已创建文件」但实做缺失型（卡 <card-id> 实战）
 
 **形态**：worker 在 handoff metadata 写「`research/<file>.md` 追加 X 记录 / 17 文件改动清单 / 完整 commit 链」——**但该文件实际并不存在于文件系统**。比判别 5 的 D 型（说「别的卡做」）更隐蔽：worker 把**自报与实做混淆**了，自以为写了 = 写了。
 
@@ -316,15 +316,15 @@ D 型比 A 型更阴险：A 型的 diff 一查就穿帮，D 型的状态行读�
 
 ## 起草日志
 
-- 2026-10-14 起稿：基于 t_526fcda7 + 设计文档 commit 2bd30eb79 / aadb676f1 闭环经验
-- 2026-10-15 01:10 增判别 4-6：t_fc910dde（pyproject 落仓卡）实战踩坑
+- 2026-10-14 起稿：基于 <card-id> + 设计文档 commit 2bd30eb79 / aadb676f1 闭环经验
+- 2026-10-15 01:10 增判别 4-6：<card-id>（pyproject 落仓卡）实战踩坑
   - 判别 4：commit --no-verify 三铁律（看 staged set / stash 基线 / message 写明绕门理由）
   - 判别 5：worker 收尾失当三型（A 留 stage / B 漏 doc / C 双事实源）+ orchestrator 代为收口边界
   - 判别 6：UDF 写入拦截的处置（等 30s / 落盘 fallback / 不强行直连 sqlite）
-  - 删去「待补：阶段 2.2 steer 实操案例」—— t_fc910dde 是纯 commit 卡，steer 不适用
-- 2026-10-15 01:15 判别 5 加 D 型：worker 写相反事实（"upstream 已含 + 责任归后续 cherry-pick 卡"）+ D 型去重顺序（先 commit 再删状态行）。本会话 t_fc910dde worker 自报 done 实为 D 型。ETA 偏差已记入 `operational-status-reporting`：单文件 + 既有 lint 债组合常被低估 2-4 倍，下次给「5-8 分钟」之前先卡判据。
+  - 删去「待补：阶段 2.2 steer 实操案例」—— <card-id> 是纯 commit 卡，steer 不适用
+- 2026-10-15 01:15 判别 5 加 D 型：worker 写相反事实（"upstream 已含 + 责任归后续 cherry-pick 卡"）+ D 型去重顺序（先 commit 再删状态行）。本会话 <card-id> worker 自报 done 实为 D 型。ETA 偏差已记入 `operational-status-reporting`：单文件 + 既有 lint 债组合常被低估 2-4 倍，下次给「5-8 分钟」之前先卡判据。
 - 待补：playbook 全文复审（措辞/缺漏），等三轮以上实战后再叠
-- 2026-10-15 19:58 增判别 7-9：jev-skill → clef-flash-4bit 全链路 10/10 done 实战（卡 t_3dc92a61 等）
+- 2026-10-15 19:58 增判别 7-9：jev-skill → clef-flash-4bit 全链路 10/10 done 实战（卡 <card-id> 等）
   - 判别 7：路径 A 通用解法（env-var 触发 + URL 字符串拼接规避 + fallback 双保 + 配套 SKILL.md 改造纪律 + N 张 sibling 模板化派工）
   - 判别 8：worker 自报「已创建文件」实做缺失型（与判别 5 D 型「推诿给别的卡」形成完整 worker 偷懒态两型）+ 识别口诀 + 处置边界 + 预防
   - 判别 9：dispatcher 自动 retry 自愈模式（不需 orchestrator 干预 + 诊断三步 + 错误干预污染清单）——补 kanban-orchestrator 释放阀缺口

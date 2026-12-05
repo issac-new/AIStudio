@@ -55,7 +55,7 @@ python3 ~/.hermes/bin/mask_secrets.py --check draft.md
 - 覆盖样态：`sk-` 前缀 / `ghp_`·`gho_`·`github_pat_` / `AKIA` 16 位 / `xox[bpars]-` / `Bearer <token>` / `api[_-]?key` 赋值对 / PEM 私钥块首行 / JWT `eyJ…`
 - 取舍：**宁漏报不误伤**（fail-open 取向）——最小长度走高，普通 base64 段 / sha256 hex / URL 参数 id / MAC 地址不命中；只识别高置信结构化凭据，不做模糊启发式
 - 与注入扫描的关系：prompt-injection-guard 管「进来的是不是注入」，本机制管「出去的是不是带密钥」——出站侧互补，交叉引用见 `skills/devops/prompt-injection-guard`
-- 来源：dsh v0.2.1-alpha.3「识别已发送消息中的密钥和令牌，并默认脱敏按需查看」（release-dsh-v0.2.1-alpha.3.md L8/L51），2026-10-19 融合落地（t_227687da）
+- 来源：dsh v0.2.1-alpha.3「识别已发送消息中的密钥和令牌，并默认脱敏按需查看」（release-dsh-v0.2.1-alpha.3.md L8/L51），2026-10-19 融合落地（<card-id>）
 
 ### 不可信内容三问（content_trust，2026-10-19 增补，openexec N3 融合）
 

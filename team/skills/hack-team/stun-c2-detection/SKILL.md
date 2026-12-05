@@ -1,8 +1,8 @@
 ---
 name: stun-c2-detection
-description: "STUN 协议伪装 C2 检测基线（Cling/ClingSTUN 实证）— 全零事务 ID Binding Request + 非标注册报文 + 不合规服务器指纹 + 高信誉源伪装(TTL差异) 四维网络检测规则，附 UDP 9034 orf; 入口检测、主机侧 .cling/wget 劫持工件与 YARA 规则。来源 Nozomi 一手报告（gap-20261007-005）。"
+description: "STUN 协议伪装 C2 检测基线（Cling/ClingSTUN 实证）— 全零事务 ID Binding Request + 非标注册报文 + 不合规服务器指纹 + 高信誉源伪装(TTL差异) 四维网络检测规则，附 UDP 9034 orf; 入口检测、主机侧 .cling/wget 劫持工件与 YARA 规则。来源 Nozomi 一手报告（<gap-id>）。"
 version: 1.0.0
-author: "hack-auditor (gap-20261007-005 / t_d35e523f)"
+author: "hack-auditor (<gap-id> / <card-id>)"
 license: MIT
 metadata:
   hermes:
@@ -12,9 +12,9 @@ metadata:
 
 # STUN 协议伪装 C2 检测基线（stun-c2-detection）
 
-> **版本**: v1.0.0（2026-10-20，gap-20261007-005 / t_d35e523f）
+> **版本**: v1.0.0（2026-10-20，<gap-id> / <card-id>）
 > **来源**: Nozomi Networks Labs《A STUNning Disguise: Cling Malware Masquerades as Google》（2026-10-01，一手抓取）；FreeBuf 504785（触发源，交叉验证一致）
-> **证据**: gap_workspaces/gap-20261007-005/evidence/（e001 一手全文 / e002 转述 / e003 覆盖 grep 零命中 / e004 交叉验证）
+> **证据**: gap_workspaces/<gap-id>/evidence/（e001 一手全文 / e002 转述 / e003 覆盖 grep 零命中 / e004 交叉验证）
 > **markings**: TLP:GREEN/CLEAR
 
 ## 触发条件 / When to Use

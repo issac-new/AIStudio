@@ -5,7 +5,7 @@ description: >-
   worker parallelism without independent gateways, and bulk session/task
   cleanup. Covers launchd plist setup, the start-gateway-with-dashboard.sh
   script, dispatcher multi-board enumeration, and SQLite-based pruning.
-version: 1.0.0
+version: 1.1.0
 platforms: [macos, linux]
 metadata:
   hermes:
@@ -270,6 +270,49 @@ done
 
 **坑**：新建的 kanban 任务会被 dispatcher **秒拾取**进 running。所以"建任务"和"重启 gateway"
 不能在同一拍做——先把要建的卡建完、等它们全 done，再重启。边建边重启会反复打断新 worker。
+
+### 重启前先读进行中的回合数（2026-12-05 实例）
+
+> 实例：按「日志最近两分钟没有会话类条目」判空闲后重启，排空读数却是 `active_at_start=1`。
+> 被打断的是 orchestrator 的一条本地会话，启动恢复报 `not_found`，没有自动续跑。
+
+看板里的 running 任务只是进行中工作的一部分：终端会话、定时任务、子代理的回合不在看板里，
+而一轮回合可以几分钟不写日志（等模型或工具返回）。**日志静默不等于空闲。** 重启前向网关的
+控制套接字问一次进行中的回合数，读数为 0 才动手：
+
+```bash
+/usr/bin/python3 -c '
+import json, os, socket, sys, time
+def done(code, msg):
+    print(time.strftime("%H:%M:%S"), msg); sys.exit(code)
+try:
+    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM); s.settimeout(6)
+    s.connect(os.path.expanduser("~/.hermes/gateway.sock"))
+    s.sendall(b"{\"verb\":\"active-work\",\"id\":1,\"protocol\":1}\n")
+    buf = b""
+    while b"\n" not in buf:
+        chunk = s.recv(65536)
+        if not chunk: break
+        buf += chunk
+    reply = json.loads(buf.decode())
+except Exception as e:
+    done(2, "网关没有应答（%s）——这不算 0，等它应答后再读" % type(e).__name__)
+if not reply.get("ok"):
+    done(3, "读取出错：%s" % reply.get("error"))
+result = reply.get("result") or {}
+work = result.get("active_work") or []
+for item in work: print("   -", json.dumps(item, ensure_ascii=False))
+done(0 if not work else 10, "进行中的回合：%d" % len(work))
+'
+echo "exit=$?"   # 0 = 没有回合在跑，可以重启；10 = 还有回合；2 或 3 = 没读到，按「有」处理
+```
+
+- 退出码 2、3 一律按「有工作在跑」处理。`active-work` 是只读动作，不改变网关状态。
+- 读到清单后逐条看是谁的回合，由属主决定等还是放弃；不要替别人中断。
+- 读数为 0 之后立刻重启，中间不要建卡、发消息（会起回合，见上一节的「秒拾取」坑）。
+- 重启后对照网关日志里的 `active_at_start`：它应等于事前读数。不相等说明两次读数之间有新回合进来，下次缩短间隔。
+
+来源：套接字 `~/.hermes/gateway.sock`（权限 0600，只有本机用户能连）；动作表在 `gateway/control_socket.py`，读数在 `gateway/run_active_work_verb.py`；排空与 `active_at_start` 的打印在 `gateway/run_shutdown.py`。
 
 ### 非 launchd 环境（SwarmStudio 管控）的主端口诊断与恢复
 

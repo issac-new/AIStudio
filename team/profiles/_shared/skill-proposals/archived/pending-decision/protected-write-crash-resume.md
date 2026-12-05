@@ -12,8 +12,8 @@
 
 **判定：✅ 批准（独立 create；与 `kanban-crash-recovery` 互引边界，交图爸裁决）**
 
-- **证据链复核**：5 条 task_id 均可回溯（t_313de14a [已移除] 显式崩溃交接 + t_018bf082 跨执行体同步 + t_4b19ed0c 重试核验 + t_44f56a7c/t_dc3022bc block 破局同机制；合并计数 7 跨板复发）。频率 4/49 独立计数达标（合并 7 为族谱口径）。
-- **本窗口存续实证（高强度）**：t_5399e911（重试恢复包 run 265 耗尽预算→run 270 采信落盘资产收尾）/ t_4eb5ebc3（orchestrator 恢复包：run 272 spawn_failed/run 274 crashed 后「勿重复定位根因、直接干活」）/ t_d2b36d3d（恢复包「前 10 个工具调用内先写骨架」）/ t_8f6811ea（超时 run267/run268 验证接力）/ t_633cbf1f（中断保全通知→磁盘真身核验「22:50:47 实测完整态，请重派前先核验」+「勿重复插入」）/ t_125bdf58（ hotspot + worktree 安检交接）。**恢复包/保全通知/验证接力三形态在本窗口 ≥6 卡成体系复发**，是全窗最有生命力的复用模式。
+- **证据链复核**：5 条 task_id 均可回溯（<card-id> [已移除] 显式崩溃交接 + <card-id> 跨执行体同步 + <card-id> 重试核验 + <card-id> block 破局同机制；合并计数 7 跨板复发）。频率 4/49 独立计数达标（合并 7 为族谱口径）。
+- **本窗口存续实证（高强度）**：<card-id>（重试恢复包 run 265 耗尽预算→run 270 采信落盘资产收尾）/ <card-id>（orchestrator 恢复包：run 272 spawn_failed/run 274 crashed 后「勿重复定位根因、直接干活」）/ <card-id>（恢复包「前 10 个工具调用内先写骨架」）/ <card-id>（超时 run267/run268 验证接力）/ <card-id>（中断保全通知→磁盘真身核验「22:50:47 实测完整态，请重派前先核验」+「勿重复插入」）/ <card-id>（ hotspot + worktree 安检交接）。**恢复包/保全通知/验证接力三形态在本窗口 ≥6 卡成体系复发**，是全窗最有生命力的复用模式。
 - **与既有关系**：`kanban-crash-recovery`（worker-coder 执行面：crash 后重试/重派技术动作）vs 本提案（数据面：已写集合核验防重复插入/覆盖）。触发象限正交，建议独立 create 并在 When to Use 互写一行边界。
 - **去重核查**：`worker-completion-independence-verification`（验收侧逐项复验）与本提案（执行侧先核验再动手）互补无冲突。
 
@@ -27,10 +27,10 @@
 
 | # | task_id | board | assignee | snippet（可回溯 comment） |
 |---|---------|-------|----------|---------------------------|
-| 2 | t_018bf082 | swarm | worker-coder | 「orchestrator（TUI 主会话）安装进度同步 —— **部分安装已由本会话完成，避免重复操作**：以下步骤已在 17:58-18:02 由 TUI 主会话执行完毕，你不必重做：1.✅ 6×SOUL.staged.md → mv 改名 → cp 进 ~/.hermes/profiles」——跨执行体（TUI vs worker）的同构交接 |
-| 3 | t_4b19ed0c | swarm | worker-coder | 「R1 重试结果：…**状态核实**：R2 已在位——config.yaml:117 command=…（真实存在）」——重试 run 先核验前轮成果在位，避免对已修项重复动手 |
-| 4 | t_44f56a7c / t_dc3022bc（存量提案 protected-file-write-block-reroute 已引） | platform | platform-ontology-curator | 「复验确认（本回合独立查证）：任务在 run 40 已置为 done…验收标准三项全部达成」——前轮已完成但卡在 block 态，后轮独立核验破局，同一「先核验已写集合」机制 |
-| 5 | t_19717c81 同批 5 张夜间差距卡（triage 提案已引） | swarm | platform-skill-miner | domain_closure.py 重派场景——若前轮 promote 后已部分执行，重派 worker 同样面临「哪些已做」问题（本窗口未实际发生重复插入，列为观察面） |
+| 2 | <card-id> | swarm | worker-coder | 「orchestrator（TUI 主会话）安装进度同步 —— **部分安装已由本会话完成，避免重复操作**：以下步骤已在 17:58-18:02 由 TUI 主会话执行完毕，你不必重做：1.✅ 6×SOUL.staged.md → mv 改名 → cp 进 ~/.hermes/profiles」——跨执行体（TUI vs worker）的同构交接 |
+| 3 | <card-id> | swarm | worker-coder | 「R1 重试结果：…**状态核实**：R2 已在位——config.yaml:117 command=…（真实存在）」——重试 run 先核验前轮成果在位，避免对已修项重复动手 |
+| 4 | <card-id>（存量提案 protected-file-write-block-reroute 已引） | platform | platform-ontology-curator | 「复验确认（本回合独立查证）：任务在 run 40 已置为 done…验收标准三项全部达成」——前轮已完成但卡在 block 态，后轮独立核验破局，同一「先核验已写集合」机制 |
+| 5 | <card-id> 同批 5 张夜间差距卡（triage 提案已引） | swarm | platform-skill-miner | domain_closure.py 重派场景——若前轮 promote 后已部分执行，重派 worker 同样面临「哪些已做」问题（本窗口未实际发生重复插入，列为观察面） |
 
 **频率**: 4 / 49（1 例 [已移除] 显式崩溃交接 + 1 例跨执行体进度同步 + 2 例重试先核验；另 protected-file-write-block-reroute 提案的 3 例 block 破局同机制，合并计数 7 次——跨板跨域复发）
 
@@ -44,15 +44,15 @@
 
 ### 2. 标准步骤
 1. **崩溃前留交接**（预防侧，所有多写入任务的 comment 纪律）：完成每条目写入后立即 `kanban_comment` 更新「已完成清单」（编号+文件+锚点）；崩溃不可预测，交接靠平时。
-2. **重试第一动作 = 核验不重做**：`grep -n "<锚点>" <目标文件>` 逐条核对前轮清单（t_313de14a 范式：「先 grep 核验 child-profile.md 是否已有 9.4 条目」）。
+2. **重试第一动作 = 核验不重做**：`grep -n "<锚点>" <目标文件>` 逐条核对前轮清单（<card-id> 范式：「先 grep 核验 child-profile.md 是否已有 9.4 条目」）。
 3. **三态分流**：锚点已在位 → 标记「无需重写」；部分在位 → 只补缺失条目（增量）；全部缺失 → 全量重写（说明前轮写入根本没落盘）。
 4. **核验结果留痕**：comment 写明「前轮 N 项写入核验：M 项在位 / K 项补写 / (N-M-K) 项缺失」，供下一轮与验收对账。
 5. **验收阶段对账**：最终验收 = 前轮在位条目 + 本轮补写条目合并后逐条过验收标准，不重复计数也不漏计。
 
 ### 3. 陷阱
 - **「文件存在」≠「条目在位」**：必须 grep 具体锚点（日期+关键词，如「9.4」「张乐安」），不能只看文件 mtime。
-- **心跳自报不可信**：t_cc655ecb run59 自报「代码完成 87 测试全过」实际交付失败——交接清单的每项都要有 grep/mtime 机械证据，不凭前轮心跳文字。
-- **跨执行体进度会漂移**：TUI 主会话/orchestrator 可能已替 worker 完成部分步骤（t_018bf082 形态），worker 的 body 副本里没有这个信息——接手任何卡先全量读 comment 链，勿只读 body。
+- **心跳自报不可信**：<card-id> run59 自报「代码完成 87 测试全过」实际交付失败——交接清单的每项都要有 grep/mtime 机械证据，不凭前轮心跳文字。
+- **跨执行体进度会漂移**：TUI 主会话/orchestrator 可能已替 worker 完成部分步骤（<card-id> 形态），worker 的 body 副本里没有这个信息——接手任何卡先全量读 comment 链，勿只读 body。
 
 ### 4. 验证（如何机械验证 skill 生效）
 - 窗口内 retry 卡的 comment 链必含「核验」记录（grep 命令 + 结果计数），缺失 = 本 skill 未生效。

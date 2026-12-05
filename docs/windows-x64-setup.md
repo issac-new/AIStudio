@@ -93,6 +93,10 @@ powershell -ExecutionPolicy Bypass -File install\install-windows.ps1
 
 本通道只交付 Web 模式。它不会生成 Electron 桌面包，也不会把 `simharness/` 变成桌面运行时组件。
 
+### 3.3 已知限制：带 MCP 服务器声明的工作区
+
+当前离线包依赖树里的 cross-spawn 是 7.0.6，带三条只在 Windows 成立的命令注入通告（批处理文件、双引号前的反斜杠、非纯程序名的命令名；修复线 7.1.1）。应用拉起 MCP 服务器时，工作区文件里声明的启动命令与参数会经过这里。带修复的版本发布之前，**不要在 Windows 机上打开来源不明的工作区，尤其不要打开带有 MCP 服务器声明的工作区，除非确认来源可信**。是否已修复以 `node scripts/dependency-audit.mjs` 的 studio 面不再报 cross-spawn 为准。
+
 ## 四、Electron 桌面包（独立通道）
 
 Electron 桌面构建不属于上述离线 Web 包。如需单独构建 Windows 桌面包，应在 Windows 主机的单仓根目录执行：

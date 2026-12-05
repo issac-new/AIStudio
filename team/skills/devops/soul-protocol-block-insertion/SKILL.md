@@ -101,10 +101,10 @@ pointer to `forward-deployed-protocol.md §2`.
 
 See `templates/recon-checklist.md` for the standard block text.
 
-### Point A-bis — Recon summary comment template + mechanical checks (2026-08-25, t_f4fd26da patch)
+### Point A-bis — Recon summary comment template + mechanical checks (2026-08-25, <card-id> patch)
 
 > 背景：基线挖掘实测侦察摘要执行率仅 ~13%（7/53），且 7 个实例格式参差（同一任务 3 个 author 三种格式）。
-> t_a257ada7 解剖证明「有协议无模板无机械校验 = 执行率 ~10%」是跨协议共性。
+> <card-id> 解剖证明「有协议无模板无机械校验 = 执行率 ~10%」是跨协议共性。
 > 插入侦察步骤时**必须同时**把以下模板与校验点写进 SOUL，否则侦察结果只留在 worker 脑中。
 
 **统一 comment 模板**（插入 SOUL 时一并写入）：
@@ -139,7 +139,7 @@ sqlite3 "file:~/.hermes/kanban/boards/<board>/kanban.db?immutable=1" \
 **陷阱**：
 - **模板是最小集不是全集**——[已移除] 的「教材参考」「年龄修正」、platform 的「认知自检」都是模板外高价值字段，字段可增不可减（少于 5 个核心字段才算违规）
 - **侦察摘要 ≠ 侦察行为**——即使写了 comment 也要抽查「本地现状」是否真为实测（防「自述式侦察」）
-- **不要追溯性补写**——摘要的时间价值在「开工前」，事后补写无防错功能（t_944ea2b0 的年龄修正只有在设计前发现才有意义）
+- **不要追溯性补写**——摘要的时间价值在「开工前」，事后补写无防错功能（<card-id> 的年龄修正只有在设计前发现才有意义）
 
 **生效验证**：
 - 抽查新完成任务：首个 comment 含 `## 前线侦察摘要` 且 ≥5 核心字段

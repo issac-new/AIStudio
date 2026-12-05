@@ -12,7 +12,7 @@ metadata:
 
 > 来源：openexec（OpenExecutive，org 现为 ForeactLabs）#487 claim_check 机制，上游源码 `openexec-src/packages/core/openexecutive/orchestrator/claim_check.py`（初版 :1-212；2026-11-17 已是 305 行版，v0.7.5+HEAD=223fd38d）
 >（本地全文：/Volumes/YOURVOLUME/lab/hermes-docker-sandbox/workspace/research/openexec-delta-20261018/ 下同路径；11-17 快照 /Users/YOURNAME/.hermes/shared/research/openexec-delta-20261117/src/ 下同路径；调研报告 §四 N1/P1）。
-> 落地：2026-10-19 t_00911dde，四层漏斗语义复述（非粘贴）；2026-11-17 t_4cf25cd3 证据面三扩展+锚刷新（v1.1.0）；2026-11-22 t_474098c7 类型匹配第 4 层+时间表词族（v1.2.0）。
+> 落地：2026-10-19 <card-id>，四层漏斗语义复述（非粘贴）；2026-11-17 <card-id> 证据面三扩展+锚刷新（v1.1.0）；2026-11-22 <card-id> 类型匹配第 4 层+时间表词族（v1.2.0）。
 
 ## 解决什么问题
 
@@ -40,7 +40,7 @@ worker 汇报「已修复」「测试通过了」「文件已写入」，但本 
 
 ## 证据面三扩展（2026-11-17 增 v1.1.0，上游 #866@96c2ddd9）
 
-> 上游锚: ForeactLabs/OpenExecutive `orchestrator/claim_check.py:50-51`（预算常量）、`:83-84`（WHEN_* 时间定界常量）、`:148-200`（_reads/_fit/render_calls 证据面渲染）; HEAD=223fd38d（2026-11-17 调研 t_feb26cee，报告 §6 N3）。
+> 上游锚: ForeactLabs/OpenExecutive `orchestrator/claim_check.py:50-51`（预算常量）、`:83-84`（WHEN_* 时间定界常量）、`:148-200`（_reads/_fit/render_calls 证据面渲染）; HEAD=223fd38d（2026-11-17 调研 <card-id>，报告 §6 N3）。
 
 上游把「对照用什么证据」做成三层显式机制，机械对照层同构吸收:
 
@@ -52,7 +52,7 @@ worker 汇报「已修复」「测试通过了」「文件已写入」，但本 
 
 ## 类型匹配：证据与声明同类才算支撑（第 4 层扩展，2026-11-22 增 v1.2.0）
 
-> 上游锚: ForeactLabs/OpenExecutive `orchestrator/claim_check.py:36-50`（CLAIM_RE 扩入时间表词族）、`:73-95`（_SYSTEM 新增规则段，原文「A call backs only the kind of thing it made」）；#943@ea6f002b、#946@00664501；报告 `~/.hermes/shared/research/openexec-delta-20261122/REPORT.md` §6 N3 / §7 M2（2026-11-22 调研 t_f2d41f09）。
+> 上游锚: ForeactLabs/OpenExecutive `orchestrator/claim_check.py:36-50`（CLAIM_RE 扩入时间表词族）、`:73-95`（_SYSTEM 新增规则段，原文「A call backs only the kind of thing it made」）；#943@ea6f002b、#946@00664501；报告 `~/.hermes/shared/research/openexec-delta-20261122/REPORT.md` §6 N3 / §7 M2（2026-11-22 调研 <card-id>）。
 
 上游把「声明须由同类调用支撑」写成显式规则：**一次调用只支撑它制造的那一类事**。本侧在机械对照（第 2 层）之上加一道类型比对——证据的类型必须与声明的类型同类，异类证据不支撑：
 
@@ -102,7 +102,7 @@ worker 汇报「已修复」「测试通过了」「文件已写入」，但本 
 
 | 版本 | 日期 | 变更内容 |
 |---|---|---|
-| 1 | 2026-10-19 | 初版（openexec claim_check #487 四层漏斗语义复述落地，t_00911dde） |
-| 1.1.0 | 2026-11-17 | 证据面三扩展（全调用预算制/_reads 读写区分/when 时间定界，上游 #866@96c2ddd9）+ 旧锚 :52-69 刷新为 :148-200；吸收卡 t_4cf25cd3 |
-| 1.2.0 | 2026-11-22 | 类型匹配第 4 层（异类证据不支撑：单次≠每周/草稿≠发出/记忆≠盯守/watch 只到已建议级）+ 词法预筛补时间表词族（every/each minute/hourly/daily/weekly/keep an eye/watching，上游 #943@ea6f002b、#946@00664501）；吸收卡 t_474098c7 |
+| 1 | 2026-10-19 | 初版（openexec claim_check #487 四层漏斗语义复述落地，<card-id>） |
+| 1.1.0 | 2026-11-17 | 证据面三扩展（全调用预算制/_reads 读写区分/when 时间定界，上游 #866@96c2ddd9）+ 旧锚 :52-69 刷新为 :148-200；吸收卡 <card-id> |
+| 1.2.0 | 2026-11-22 | 类型匹配第 4 层（异类证据不支撑：单次≠每周/草稿≠发出/记忆≠盯守/watch 只到已建议级）+ 词法预筛补时间表词族（every/each minute/hourly/daily/weekly/keep an eye/watching，上游 #943@ea6f002b、#946@00664501）；吸收卡 <card-id> |
 | 1.3.0 | 2026-11-29 | 第 5 层：消息动词族进识别面＋挂卡只支撑「在等 OK」＋催办三分支（上游 #964@9bb7b4f7，claim_check.py:37-56/:78-88/:294-310 @ main） |

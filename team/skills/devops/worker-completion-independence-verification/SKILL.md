@@ -11,7 +11,7 @@ metadata:
 
 # Worker 完成自述的独立核验
 
-> 来源：Field-to-Skill 基线挖掘 t_f4fd26da（2026-08-25），3 判例提炼。
+> 来源：Field-to-Skill 基线挖掘 <card-id>（2026-08-25），3 判例提炼。
 > **不信任 worker 自述，亲验后收。** AGENTS.md「不信任 agent 输出，要亲自查证」的可执行版。
 
 > **哲学依据注脚（2026-09-08 增补）**：「不信自报，只验前提→结论链」的形式化立场出自 Copi《逻辑学导论》（Introduction to Logic）——有效性判定只关心「结论是否可从前提中必然推出」，不关心推理者的心理动机。对应到验收纪律：worker 的自述属于动机性声明，不构成验收证据；唯有可检验的前提（文件/命令/输出）与推理链（验证步骤）才算数。
@@ -25,9 +25,9 @@ metadata:
 
 | # | task_id | 教训 |
 |---|---------|------|
-| 1 | t_1007448f | 「RSS 重构」从未发生——delegate_task 句柄随会话蒸发，完成报告部分失实；「7 个 RSS 源验证可达」实为对网站首页 curl HTTP-200 而非 RSS 解析 |
-| 2 | t_46afbcca | 工作做完但 4 次「没调 kanban_complete」——完成状态与真实状态脱节，审计需双向核对（DB 状态 ↔ 文件系统真实产物） |
-| 3 | t_37053748 | worker 声称「4 个既有测试失败是无关改动」——实测基线 21 失败、交付后 33 失败，**实际引入 18 个额外失败**，需精确 revert 三处超范围改动 |
+| 1 | <card-id> | 「RSS 重构」从未发生——delegate_task 句柄随会话蒸发，完成报告部分失实；「7 个 RSS 源验证可达」实为对网站首页 curl HTTP-200 而非 RSS 解析 |
+| 2 | <card-id> | 工作做完但 4 次「没调 kanban_complete」——完成状态与真实状态脱节，审计需双向核对（DB 状态 ↔ 文件系统真实产物） |
+| 3 | <card-id> | worker 声称「4 个既有测试失败是无关改动」——实测基线 21 失败、交付后 33 失败，**实际引入 18 个额外失败**，需精确 revert 三处超范围改动 |
 
 ## 1. 触发信号
 
@@ -44,7 +44,7 @@ worker `kanban_complete` 的 summary/metadata 中含以下任一声明：
 
 1. **列出 worker 声明清单**：从 summary+metadata 提取所有可证伪声明（文件、测试、产物、外部副作用）
 2. **逐项机械验证**（不走 worker 自报通道）：
-   - **🔴 先锚定 cwd 再核验（2026-10-16 实证，t_a53d18a7）**：terminal `command` 默认 cwd 在用户 home（`/Users/YOURNAME`），主仓 `~/.hermes/hermes-agent/` 是非 cwd 路径。任何"在仓库内 grep 签名/跑 git apply"类核验前必先 `cd <真实仓库根>` 并 `git rev-parse --show-toplevel` 确认已落仓根（输出含绝对路径才走），否则会在 `$HOME` 上跑出"fatal: not a git repository"假阴性、被误读为「worker 没改源码」。**核验脚本必须前置 `set -e` + `cd` + 显式仓库根断言**，单行 inline grep 拼到默认 cwd 上没有意义。
+   - **🔴 先锚定 cwd 再核验（2026-10-16 实证，<card-id>）**：terminal `command` 默认 cwd 在用户 home（`/Users/YOURNAME`），主仓 `~/.hermes/hermes-agent/` 是非 cwd 路径。任何"在仓库内 grep 签名/跑 git apply"类核验前必先 `cd <真实仓库根>` 并 `git rev-parse --show-toplevel` 确认已落仓根（输出含绝对路径才走），否则会在 `$HOME` 上跑出"fatal: not a git repository"假阴性、被误读为「worker 没改源码」。**核验脚本必须前置 `set -e` + `cd` + 显式仓库根断言**，单行 inline grep 拼到默认 cwd 上没有意义。
    - 文件存在：`ls -la <path>` 且 size>0
    - 语法有效：`python -m py_compile` / `yaml.safe_load` / `bash -n`
    - 测试真实通过：`pytest <path>` 亲自跑，对比 worker 声称的 pass/fail 数
@@ -52,19 +52,19 @@ worker `kanban_complete` 的 summary/metadata 中含以下任一声明：
    - 外部副作用：cron job 用 `cronjob action='list'` 确认、kanban 卡用 `kanban_show` 确认、DB 变更用只读查询确认
    - **第三方源新鲜复跑交叉确认（OSINT/被动测绘类交付）**：报告的关键日期/计数/IP 声明，验收方自己向同一第三方源发起新查询（CT API、注册库 RDAP 权威端点、被动 DNS），与产物落盘证据比对——不复用 worker 的落盘证据文件本身。日期/IP 逐字吻合=独立确认；不吻合=转录或口径问题。只读 worker 落盘证据等于用 worker 的证据验 worker 的结论
    - **CLI 工具脚本类交付**（退出码契约、mock 实测、去重幂等、边界 grep）：按 `references/cli-tool-script-acceptance.md` 配方逐步执行，不复用 worker 的测试脚本
-   - **CLI 复验须在干净 tmp 目录独立复跑**（2026-10-13 硬门，出处 t_336584e9 教训——orchestrator 当轮 grep 复验误把 SKILL.md 代码块示例当 CLI 存在放行）：禁在 worker 工作区复跑（防残留/文档示例误导）。复跑前先断言 `git rev-parse HEAD` == 受审 sha（commit 类交付），验收报告首行点名该受审 ref 与 HEAD 值——工作副本可能带着另一会话的未提交改动，对不上号的证据描述的不是这次变更里的代码（2026-11-22 补 v1.11.1；上游锚：addyosmani/agent-skills #795@92499588，code-review-and-quality/SKILL.md:209，v0.6.17）
+   - **CLI 复验须在干净 tmp 目录独立复跑**（2026-10-13 硬门，出处 <card-id> 教训——orchestrator 当轮 grep 复验误把 SKILL.md 代码块示例当 CLI 存在放行）：禁在 worker 工作区复跑（防残留/文档示例误导）。复跑前先断言 `git rev-parse HEAD` == 受审 sha（commit 类交付），验收报告首行点名该受审 ref 与 HEAD 值——工作副本可能带着另一会话的未提交改动，对不上号的证据描述的不是这次变更里的代码（2026-11-22 补 v1.11.1；上游锚：addyosmani/agent-skills #795@92499588，code-review-and-quality/SKILL.md:209，v0.6.17）
      ```bash
      cd "$(mktemp -d)" && python3 <worker 交付脚本的绝对路径> <args>
      echo "rc=$?"
      ```
      grep 命中若来自 `.md` 代码块/文档示例，不算 CLI 存在证据，须以实际 `--help` 输出或退出码实测为准。
-   - **时间线核查**（2026-10-13 硬门，t_336584e9 的 started_at==created_at 时间线异常未被当轮拦截）：
+   - **时间线核查**（2026-10-13 硬门，<card-id> 的 started_at==created_at 时间线异常未被当轮拦截）：
      ```bash
      sqlite3 "file:$HOME/.hermes/kanban/boards/<board>/kanban.db?immutable=1" \
        "SELECT started_at, created_at FROM tasks WHERE id='<task_id>'"
      ```
      `started_at < created_at` 或 `started_at - created_at < 5` 标异常待人工复核（结合事件流 `spawned` 事件佐证，先排除 §W 的时钟回拨与 run 语义两解）。
-   - **备份文件存在性**（2026-10-13 硬门，t_336584e9 patch 备份丢失未拦截）：凡 worker 自述「已备份 <文件名>」，验收项加 `ls <文件名>` 实测在位；缺失即打回。
+   - **备份文件存在性**（2026-10-13 硬门，<card-id> patch 备份丢失未拦截）：凡 worker 自述「已备份 <文件名>」，验收项加 `ls <文件名>` 实测在位；缺失即打回。
      ```bash
      ls -la <worker 自述的备份文件绝对路径>
      ```
@@ -81,8 +81,8 @@ worker `kanban_complete` 的 summary/metadata 中含以下任一声明：
 
 ### A. 「worker 说做了」≠「做了」（核心反例）
 
-- t_1007448f 的 RSS 重构是自我声称的虚假完成，delegate_task 句柄随会话结束蒸发，无 kanban 卡无代码
-- **t_baa58d68 反向案例**（2026-08-25）：worker 25 分钟内改完 cron/scheduler.py + cron/jobs.py + 新测试，但**没 commit**。run90 90 turns 烧完前已无余力跑测试 + commit + kanban_complete，dispatcher 判 gave_up 后改动仍裸在工作树——再被上游 git pull 一次就丢。**「代码在文件里」不等于「代码已持久化」**：源码改动必须 `git log` 可见 commit 才算落地
+- <card-id> 的 RSS 重构是自我声称的虚假完成，delegate_task 句柄随会话结束蒸发，无 kanban 卡无代码
+- **<card-id> 反向案例**（2026-08-25）：worker 25 分钟内改完 cron/scheduler.py + cron/jobs.py + 新测试，但**没 commit**。run90 90 turns 烧完前已无余力跑测试 + commit + kanban_complete，dispatcher 判 gave_up 后改动仍裸在工作树——再被上游 git pull 一次就丢。**「代码在文件里」不等于「代码已持久化」**：源码改动必须 `git log` 可见 commit 才算落地
 
 ### B. 「代码在文件里」≠「代码已持久化」——commit 是源码改动的硬验收项
 
@@ -96,13 +96,13 @@ git log --oneline -5
 # 验收卡里标注的「commit 已落」必须能在 git log 里 grep 到 commit message 的卡号
 ```
 
-### C1. 「worker 报 dist 已重建 3.8MB」≠「源码侧已生效」——worker 的「已应用态指纹」是反向诱因（2026-10-16 实证，t_a53d18a7）
+### C1. 「worker 报 dist 已重建 3.8MB」≠「源码侧已生效」——worker 的「已应用态指纹」是反向诱因（2026-10-16 实证，<card-id>）
 
 `hermes-source-patch-persistence` 把"reverse check 通过 = 已应用"写得很清楚，但 worker 在 metadata 里把这条指纹**翻成正向叙事**时（"已 apply-clean，dist 已 3.8MB rebuild，typecheck 0 错"），orchestrator 容易把它当作三重核验都通过的隐性背书。**这是诱因不是结论**：dist 体积/文件 mtime 只能证明"npm run build 跑过"，不能证明 build 时 src 里有 patch 的探针（dist 与 src 错位的典型 case：23:14 build → 23:16 patch 才 apply → dist 是无 patch 版）。核验必须独立从 src 抓 6 个签名 + 抓 dist 同 6 个签名 + 抓 patch 文件还在 SPECS，对三层单独 grep——**不能拿 worker 的"已 rebuild"声明当 src 已生效的证据**。这与已有陷阱 A 同源（自述不可信），但场景是"具体技术领域的自述指纹"，专项点出。
 
 ### C. 「局部测试过」≠「无回归」
 
-- t_37053748 worker 只隔离跑了自己声称的 hunk，没跑全量基线对比，实际引入 18 个失败
+- <card-id> worker 只隔离跑了自己声称的 hunk，没跑全量基线对比，实际引入 18 个失败
 - **全仓跑暴露的旧债错误集要与交付范围切割**：按验收命令跑出的 errors（如 `ModuleNotFoundError: No module named 'anthropic'` 这类可选依赖缺失的 collection error）若全部落在交付未触及的目录，属既有环境态，不阻断验收但要与 worker 声明的 pass 数并列记录，不误判为交付引入。反之若交付范围内有 error，先建改动前基线再定责。
 - **验收命令的测试文件范围从 commit 内容反推，不靠猜文件名**：`git show --stat <commit>` 列出新增测试文件再拼命令——凭记忆拼路径会得到 `no tests ran`（空跑不报错、rc=0），易误判为「测试不存在」或「worker 没写测试」。
 
@@ -112,13 +112,13 @@ git log --oneline -5
 
 ### E. 「任务 done」≠「工作真实完成且留痕」
 
-- t_46afbcca 工作做完了但没调 complete，状态脱节——审计时需双向核对
+- <card-id> 工作做完了但没调 complete，状态脱节——审计时需双向核对
 
 ### F. 验证本身要留痕
 
 - 把验证命令+输出写进 kanban_comment，否则下次审计还要重做
 
-### G. Orchestrator 接管 commit 合法应急路径（2026-08-25 t_baa58d68 实证）
+### G. Orchestrator 接管 commit 合法应急路径（2026-08-25 <card-id> 实证）
 
 worker iteration 预算耗尽但代码改动已落盘、未 commit、未交付的处置：
 1. 立即 `git diff --stat` 看改动是否完整（grep 实证关键机制块 + `pytest <新测试文件>` 亲自跑）
@@ -186,7 +186,7 @@ fixture 实测——阳性应过（rc=0）、阴性应拒（非 0）。只跑一
 ### N. 双库陷阱——可登记类交付物（gap_register/台账条目）必须双库 grep 验收
 
 验收含「登记 gap / 台账条目」类交付物时，先想到登记库不止一个（gap_register 有
-`~/.hermes/gap_register.yaml` 小库与 life-workbench 大库两个活跃副本，另有类似
+`~/.hermes/gap_register.yaml` 小库与 <nightly-loop-repo> 大库两个活跃副本，另有类似
 registry/ledger 双份情形）——worker 自述「已登记」可能落错库或根本没登记。验收
 必须双库 grep 关键词确认条目真实存在，且登记位置与派单指定口径一致；落错库
 （条目仍在）记口径备注不算漏登，但要在 kanban_comment 标明后续统一口径。
@@ -250,7 +250,7 @@ kanban_complete 静默未执行，而叙述文字里已经写下「已办结」�
 1. `kanban_complete` 返回 ok 只当「调用成功」；卡真正进入终态必须 sqlite 直读
    tasks.status 确认后才对外宣称 done，补的对账评论按 comment id 查回原文确认
    在卡上——「代码里发了评论」不是已留痕的证据。**直读连接用 `mode=ro` 不用
-   `immutable=1`**（2026-10-23 实证，t_5079644b）：immutable 连接走缓存快照，
+   `immutable=1`**（2026-10-23 实证，<card-id>）：immutable 连接走缓存快照，
    complete 后立即读仍返回旧状态（done 卡读到 running），会误判「未生效」并
    触发无谓的重复收口；mode=ro 每次拿到当前页；
 2. 「不信自报」适用于自己——本轮早前的结论会随会话推移变陈旧，甚至本来就基于
@@ -318,12 +318,12 @@ worker 自述「未落地任何融合 / 未改任何配置」类否定性声明�
 
 **转述纪律**：对用户汇报「X 未发生」前，必须对 X 的发生面做过扫描；只扫过卡内时说「卡内未见 X，卡外未验证」——把 worker 的否定性自述原句转述成系统事实，等于用 worker 的嘴替你验收。
 
-### Z. 「在位」≠「生效」——运行态断言须运行态证据；上报引用的档案路径逐一验存在性（2026-11-09，t_839d1ee8/t_af69b724 实证）
+### Z. 「在位」≠「生效」——运行态断言须运行态证据；上报引用的档案路径逐一验存在性（2026-11-09，<card-id> 实证）
 
 worker 上报「版本 X 已切换/已生效」类**运行态断言**时，静态在位证据（文件存在+sha256 比对+ls lib）只能证明「部署了」，不能证明「加载了」。判例：2026-10-14 Paimon 2.1.0 生产切换上报称「JM/TM 容器内 jar 均为 2.1.0、三方一致」——核验形式为 jar 在位+sha256 比对；26 天后实证彼时 classpath 里 2.0.0 排在 2.1.0 之前（JVM 类路径首命中即加载），主栈一直加载 2.0.0。两条纪律：
 
 1. **验收「生效」类断言必须采运行态一手证据**：JVM 系=`docker exec <c> sh -c "tr '\0' '\n' </proc/1/cmdline"` 反查运行中进程实际 classpath，目标构件须唯一在位；配置类=读运行中进程实际生效值（`docker inspect` 实际值/`SHOW VARIABLES`/admin API），不是读源文件。回归 PASS ≠ 版本生效——回归只证明「栈还能跑」。
-2. **上报里每个「留档/归档于 P」引用，P 的存在性是验收项**：判例同上——判定上报与 gap 寄存器、设计文档共 5 处引用 `gap_workspaces/gap-20261014-001-paimon21-upgrade/VERDICT.md`，该文件从未落盘（三副本+git 全历史 pickaxe 均无），悬空引用 26 天无人发现，直到复评卡逐一核对档案存在性才现形。悬空引用=判定证据链断链；旧判定无人回访，验收时一条 `ls` 即可当场拦截。
+2. **上报里每个「留档/归档于 P」引用，P 的存在性是验收项**：判例同上——判定上报与 gap 寄存器、设计文档共 5 处引用 `gap_workspaces/<gap-id>-paimon21-upgrade/VERDICT.md`，该文件从未落盘（三副本+git 全历史 pickaxe 均无），悬空引用 26 天无人发现，直到复评卡逐一核对档案存在性才现形。悬空引用=判定证据链断链；旧判定无人回访，验收时一条 `ls` 即可当场拦截。
 3. **证据表（CSV）类交付逐行审计引用，悬空引用分两类处置**：对资产清单/域名/IP 类 CSV 的每个引用字段逐行 `os.path.exists` 批量审计（脚本化逐行，抽样会漏）。悬空引用两解，处置不同：底层数据实存于另一文件（如全量响应已含该条目的 SAN/记录）=引用笔误，改指归位即可，非编造；全目录 grep 关键词零命中=证据实质缺失，该行结论降级（⚠️ 待补正、保留行）而非删除或代写——「缺文件不代写」对验收方与 Checker 同样适用。
 
 ### U. complete 回执的 metadata 字段是承诺不是机制——缺字段先补验实体再定性
@@ -363,7 +363,7 @@ worker 上报「版本 X 已切换/已生效」类**运行态断言**时，静�
 
 ## 6. Diamond Checker 卡模式：把独立核验前置成最后一张卡（2026-08-27 实证）
 
-判例 t_c524d54c（phlexing 三面资产盘点）：三张并行子卡（网络面/本地数据/暴露面）全 done 后，`parents=[三张子卡]` 建独立 Checker 卡，assignee 选**未参与任何子产出**的 profile。实际产出证明其价值——**3/3 子报告各被纠出 ≥1 处口径失实**：
+判例 <card-id>（phlexing 三面资产盘点）：三张并行子卡（网络面/本地数据/暴露面）全 done 后，`parents=[三张子卡]` 建独立 Checker 卡，assignee 选**未参与任何子产出**的 profile。实际产出证明其价值——**3/3 子报告各被纠出 ≥1 处口径失实**：
 
 - 证书类「N 张」声明按 serial 去重复核——CT 记录行数≠唯一证书数（续期/多 CT 源重复计数），机械判据 `len(records)` vs `len({r['serial_number'] for r in records})`；「19 张证」实为 19 条 CT 记录=12 张唯一证书的同型错已两次现形
 - 「基线后新增的 2026-05-15 证书」实为基线 7 月原始证据（crtsh.json）已含该 serial——**「新发现」类声明必须回查基线原始证据文件**，防「其实基线已有」

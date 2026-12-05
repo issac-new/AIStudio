@@ -20,10 +20,10 @@
 **触发条件**: 发现某个信号/标记/告警/登记项**持续产生但无人消费**——日志里有告警行、register 里有条目、标签有数据，但零 job 消费、零 dispatch 接线、零回流字段；或投递链路存在但 deliver 目标不可解析、告警静默零送达。
 
 **证据链**（3/220，跨 platform/swarm/ops 三板，三种形态同构）:
-  - task_id=t_79c77398, board=platform, snippet="失败标签/签名数据从未回流成 _shared/failures/ 案例（3 案例全为人工复盘）"——产生端（failure-label-check 统计四标签）与消费端（案例资产化）断链；修复=gap_register 补 reopened_date/reopen_reason 字段+回开门+selftest 断言，"done 显式重开需带 reopen_reason" 防 done 掩盖回归
-  - task_id=t_786fc6b7, board=swarm, snippet="gap register 漏斗管线治理：写入端去重守门+积压 digest+dispatch 消费 open 接线"——open 167 条零消费（81 占位+43 llm_advice 同源对未裁决）；修复=dispatch 升级消费 open(age>7d+medium+substantive)+needs_adjudication 字段；端到端验证=fixture canary 卡建卡回填+4 批放行 13 卡
-  - task_id=t_a6609a0b, board=ops, snippet="STALE_BACKUP 零消费方 + deliver 无投递目标：告警送达链路补全"——tupang-auto-push.sh 写 STALE_BACKUP 告警行进日志，无任何 job grep 消费；dr-drill job deliver=all 报 "no delivery target resolved"；修复=新建消费方 cron job a794cec53f0d(0 */6,no_agent,deliver=weixin)+deliver all→weixin 修复+邮件兜底腿；端到端=注入→检出 exit 2→SMTP→IMAP INBOX 到达
-  - （邻接观察，不计入频率）task_id=t_c933c57d, board=swarm：自引用 symlink 校验脚本已落盘但无周期调用方——能力无消费者，同族形态
+  - task_id=<card-id>, board=platform, snippet="失败标签/签名数据从未回流成 _shared/failures/ 案例（3 案例全为人工复盘）"——产生端（failure-label-check 统计四标签）与消费端（案例资产化）断链；修复=gap_register 补 reopened_date/reopen_reason 字段+回开门+selftest 断言，"done 显式重开需带 reopen_reason" 防 done 掩盖回归
+  - task_id=<card-id>, board=swarm, snippet="gap register 漏斗管线治理：写入端去重守门+积压 digest+dispatch 消费 open 接线"——open 167 条零消费（81 占位+43 llm_advice 同源对未裁决）；修复=dispatch 升级消费 open(age>7d+medium+substantive)+needs_adjudication 字段；端到端验证=fixture canary 卡建卡回填+4 批放行 13 卡
+  - task_id=<card-id>, board=ops, snippet="STALE_BACKUP 零消费方 + deliver 无投递目标：告警送达链路补全"——tupang-auto-push.sh 写 STALE_BACKUP 告警行进日志，无任何 job grep 消费；dr-drill job deliver=all 报 "no delivery target resolved"；修复=新建消费方 cron job a794cec53f0d(0 */6,no_agent,deliver=weixin)+deliver all→weixin 修复+邮件兜底腿；端到端=注入→检出 exit 2→SMTP→IMAP INBOX 到达
+  - （邻接观察，不计入频率）task_id=<card-id>, board=swarm：自引用 symlink 校验脚本已落盘但无周期调用方——能力无消费者，同族形态
 
 **频率**: 3 / 220（本窗口），跨 3 板 3 assignee，三种断链形态（回流字段缺失 / dispatch 未接线 / 消费方 job 不存在）同构
 

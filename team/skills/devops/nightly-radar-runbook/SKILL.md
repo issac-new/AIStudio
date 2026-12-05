@@ -10,7 +10,7 @@ metadata:
 
 # nightly-radar-runbook — Nightly Radar 管道运维手册
 
-管道：`life-workbench/scripts/nightly_radar.py`（统一入口串行主链第 1 步）+ `nightly_radar_supervisor.sh`（补跑）。
+管道：`<nightly-loop-repo>/scripts/nightly_radar.py`（统一入口串行主链第 1 步）+ `nightly_radar_supervisor.sh`（补跑）。
 调度：统一夜间入口 `3e1690d29660`（orchestrator，每日 02:02，no_agent，NIGHT_DATE 锚定）+ T+1 独立节点（渲染/巡检/watchdog）。旧 23:00 wrapper/supervisor 三件套已退役，定义存档 retired_jobs.json。
 
 ## LLM 调用层通道路由（v3：恒 zcode，不判窗）
@@ -109,7 +109,7 @@ summary 全量重写 md（`out.write_text`），排在后面会把 llm_brief 插
 维持立即禁用回退。stub 单测四场景全 PASS（抖动重试/二次失败禁用/传输层死立即
 回退/首试成功不重试）。
 
-## weixin 通道健康探针（t_1301562f 落地，2026-09-09）
+## weixin 通道健康探针（<card-id> 落地，2026-09-09）
 
 `scripts/weixin_channel_probe.py`：只读探针（getupdates 零发送），五态分类
 healthy/session_expired/send_throttled/unreachable/no_account 照抄 gateway 判定。
@@ -161,7 +161,7 @@ note；supervisor 心跳两分支通道状态行；send_report_email argv[3] not
 - **能力改进建议必须带三问评估**（build_domain_report prompt 已内置）：actions 为 dict{what,gap,gain,cost}——现状缺口（具体，勿臆测已有能力）/提升路径+**验证信号**（可验证真提升）/成本（人日/周/月级+值不值）；空泛到无法验证的建议直接丢弃宁缺毋滥。PDF 渲染 .eval 蓝框区分建议黄框；**LLM 字段嵌 HTML 前必须 _esc() 转义**（原代码直嵌有注入面）。渲染层兼容旧 str 格式。
 - gap 闭环占位符治理：proposed_fix 若仍是「待领域团队分析」占位即派工质量缺陷，能力评估应回填后才能进 done。
 
-## 报告数字回查（verify_numbers.py，2026-10-18 融合 t_d6129454）
+## 报告数字回查（verify_numbers.py，2026-10-18 融合 <card-id>）
 
 投递前可跑 `~/.hermes/scripts/verify_numbers.py <report.md> <summary.json> <llm_advice.json>`：
 抽报告数字样态在源 JSON 值集找等值（$1.2M≈1,234,567 缩写精度归一），未命中=警示

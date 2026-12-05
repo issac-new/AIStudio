@@ -2,7 +2,7 @@
 name: redteam-ai-serving
 description: "AI 推理服务层红队测试 — SGLang/vLLM/Ollama/Langflow 等 model server 控制平面 + LiteLLM 等 AI 网关层 + 数据面 KV Cache 池挤占长上下文 DoS：fail-open 鉴权矩阵、默认主密钥(sk-1234)、/config/update 越权提权(CVE-2026-35029)与 user_config 嵌套 SSRF(CVE-2026-59823)、pickle/dill 反序列化端点狩猎、Langflow validate 端点无认证 exec() RCE(CVE-2026-0768)、SafeUnpickler 式 denylist 绕过、配置泄露、云元数据窃取与分布式权重面。授权安全测试使用。"
 version: 1.5.0
-author: "Hermes Agent (gap-20260914-hack-7e8f3c; sources: VicOne / Apoorv Dayal / Antiproof / CERT-CC VU#281278 VU#777338 公开披露; v1.1 gap-20260916-hack-b1620b 增补部署面: FreeBuf 500602 / NSFOCUS CNVD-2025-04094 / CSA 2026-05; v1.2 gap-20260910-hack-c2377c 增补 AI 网关层: Wiz Research《Off Guard》2026-09-09 / The Hacker News 2026-09-10 / CISA KEV CVE-2026-59822; v1.3 gap-20260907-004 增补 Langflow validate 端点波次: ZDI-26-034 / VulnCheck 2026-08-30 在野利用 / FreeBuf 504894 / pruva REPRO-2026-00342; v1.4 gap-20261030-002 增补 LiteLLM 控制面越权+SSRF 波次: Check Point Research 2026-10-13 / GHSA-53mr-6c8q-9789 / GHSA-hx8v-g79f-8w5f / SEC Consult FD 2026-04-29 / Zenity 在野探测; v1.5 gap-20261107-003 增补数据面 KV Cache 池挤占: FreeBuf 510931 长上下文 DoS 量化分析 / vLLM main scheduler.py 回源核验)"
+author: "Hermes Agent (gap-20260914-hack-7e8f3c; sources: VicOne / Apoorv Dayal / Antiproof / CERT-CC VU#281278 VU#777338 公开披露; v1.1 gap-20260916-hack-b1620b 增补部署面: FreeBuf 500602 / NSFOCUS CNVD-2025-04094 / CSA 2026-05; v1.2 gap-20260910-hack-c2377c 增补 AI 网关层: Wiz Research《Off Guard》2026-09-09 / The Hacker News 2026-09-10 / CISA KEV CVE-2026-59822; v1.3 <gap-id> 增补 Langflow validate 端点波次: ZDI-26-034 / VulnCheck 2026-08-30 在野利用 / FreeBuf 504894 / pruva REPRO-2026-00342; v1.4 <gap-id> 增补 LiteLLM 控制面越权+SSRF 波次: Check Point Research 2026-10-13 / GHSA-53mr-6c8q-9789 / GHSA-hx8v-g79f-8w5f / SEC Consult FD 2026-04-29 / Zenity 在野探测; v1.5 <gap-id> 增补数据面 KV Cache 池挤占: FreeBuf 510931 长上下文 DoS 量化分析 / vLLM main scheduler.py 回源核验)"
 license: MIT
 metadata:
   hermes:
@@ -185,7 +185,7 @@ RoE 约束：步骤 5-6 只证明「路由可达 + 响应结构确认」即止�
 - MCP 认证 fallback（合法 OAuth2 token 与垃圾 token 不区分、401 被吞、空 auth 对象放行）= fail-open 家族新形态，与攻击面一矩阵同源
 - 链式结论：默认凭据/无认证 → guardrails RCE（root）→ IMDS 云凭据 → 云环境接管，「AI 网关当 Tier-0 secrets store 防」（Microsoft 语，经 Wiz 引述）
 
-## 部署面攻击：Langflow validate 端点无认证 exec()（CVE-2026-0768 波次，v1.3 增补，gap-20261007-004）
+## 部署面攻击：Langflow validate 端点无认证 exec()（CVE-2026-0768 波次，v1.3 增补，<gap-id>）
 
 Langflow（拖拽式 AI 应用/Agent 工作流构建平台）是 AI 低代码层样本量最大的实例：2026 年内已有 12 个 CVE 被在野利用（此前历年合计仅 1 个），其中 4 个（3248/33017/5027/0768）分布在四个不同子系统但共享「无认证 + 代码注入 + 凭据窃取」同一模式——CSA 判读为系统性工程缺口而非孤立缺陷。
 
@@ -238,7 +238,7 @@ RoE 约束：只跑 marker 命令；VulnCheck 观测到的真实攻击者后续�
 - **AI 低代码平台 = 凭据聚合器**：平台为集成 LLM/云服务而持有其凭据，RCE 落点天然是 Tier-0 secrets（与 LiteLLM「网关当 secrets store 防」同判）；凭据轮换与补丁是两条独立止损线，缺一不可。
 - **残缺修复判例**：3248→0768 同端点二次沦陷，与 SGLang 15969→86793「denylist 修复=打地鼠」并列——修复是否关闭**行为类**（exec 用户代码）而非**单个向量**，是复审重点。
 
-## 控制面攻击：/config/update 越权 + user_config 嵌套 SSRF（LiteLLM CVE-2026-35029/59823 波次，v1.4 增补，gap-20261030-002）
+## 控制面攻击：/config/update 越权 + user_config 嵌套 SSRF（LiteLLM CVE-2026-35029/59823 波次，v1.4 增补，<gap-id>）
 
 v1.2 波次打的是**部署面**（默认密钥 sk-1234 / 无认证启动）；本波打的是**控制面**——已持合法低权限账号（Internal User / virtual key / proxy_admin_viewer）如何在网关上提权。Check Point Research（CPR）2026-10-13 发布对 v1.77.7 的评估（协同披露始于 2025-10），SEC Consult 2026-02-24 独立发现同一越权（双源独立证实）；Zenity 已观测匹配 CVE-2026-35029 的在野**探测**流量（非确认利用）。
 
@@ -286,13 +286,13 @@ RoE 约束：同前——marker 纪律；步骤 5-7 只证明「路由可达 + �
 - **env 写原语 = 配置面等价 RCE**：一个缺失的角色检查级联出文件读/凭据代换外泄/管理接管/代码执行四链（CPR：「single oversight cascades」）；凡配置接口可写 env 的系统，一律按配置面 RCE 审计。
 - **门槛低于默认密钥链**：v1.2 波次需 sk-1234/无认证部署，本波只需任意合法低权限账号——多租户网关（发 key 面大）现实暴露度更高；双源独立披露 + 在野探测证明该端点已被实际扫打。
 
-## 数据面攻击：KV Cache 池挤占——长上下文请求拖死推理服务（v1.5 增补，gap-20261107-003）
+## 数据面攻击：KV Cache 池挤占——长上下文请求拖死推理服务（v1.5 增补，<gap-id>）
 
 前面各波次打的都是控制面（认证/反序列化/配置/网关越权）。本节是**数据面**：攻击请求完全合法、计费正常、调度器无任何一行代码能区分攻击者——这是 OWASP LLM10 Unbounded Consumption 在推理服务层的具体机理，无 CVE、无补丁，纯资源经济学。
 
 ### 事实基线（一手核验 + 仿真口径声明）
 
-**证据口径（强制）**：本节全部攻击/防御数字来自 FreeBuf 510931 的离散事件仿真 + roofline 下界模型（作者明示无真实 GPU 进程，实测 TTFT 约为下界 3.1×）。引用时必须标「仿真下界」，不得写成实测 GPU 数字。调度器机制断言：文章侧 10/10 经 upstream 源码正则核验；本卡独立回源复验其中 2 条主锚点（vLLM main 快照 2026-11-15，存档 gap-20261107-003/evidence/）。
+**证据口径（强制）**：本节全部攻击/防御数字来自 FreeBuf 510931 的离散事件仿真 + roofline 下界模型（作者明示无真实 GPU 进程，实测 TTFT 约为下界 3.1×）。引用时必须标「仿真下界」，不得写成实测 GPU 数字。调度器机制断言：文章侧 10/10 经 upstream 源码正则核验；本卡独立回源复验其中 2 条主锚点（vLLM main 快照 2026-11-15，存档 <gap-id>/evidence/）。
 
 - **KV 字节账**：`kv_bytes_per_token = 2 × num_layers × num_kv_heads × head_dim × dtype_bytes`（head_dim = hidden_size / num_attention_heads，手抄配置最易错项）。Qwen2.5-7B（28 层/4 KV 头/128 head_dim）= 57,344 B/token。**参数量不预测 KV 占用**：Qwen3-8B 参数仅 +7%，KV 占用 2.57×（KV 头 8 + 36 层）；Llama-3-8B 2.29×；Qwen2.5-32B 4.57×。
 - **容量死结**：24GB 4090 @ gpu_memory_utilization=0.9 跑 Qwen2.5-7B：扣权重 14.19 GiB + CUDA context/activation/cudagraph ~2 GiB → KV 池仅 5.41 GiB ≈ 101,389 token ≈ 6336 块。**3.09 个满 32K 上下文请求即占满**。Qwen3-8B 在 4090 上池子（4.3 GiB ≈ 31,300 token）< 自身上下文窗口（40,960）——单个满窗请求都装不下，属硬件死结非配置问题。
@@ -396,5 +396,5 @@ RoE 约束：同前——marker 纪律；步骤 5-7 只证明「路由可达 + �
 - AI 网关面（v1.2）：Wiz Research《Off Guard: Breaking LiteLLM from authentication bypass to cloud compromise》2026-09-09（DEF CON 34 报告；294/3,074=9.6% 默认密钥率、CVE-2026-59821/59822、PR #22095、IMDS x-pass- 穿透）；The Hacker News 2026-09-10《Nearly 1 in 10 Exposed LiteLLM Gateways Accepted the Example "sk-1234" Admin Key》（2026-08 复扫 8.5 万多为蜜罐的口径警告）；CISA KEV CVE-2026-59822（2026-09-02 入库，联邦修复截止 09-16，蜜罐观测自 07-07）；BerriAI/litellm PR #22095（commit e50b4486）；THN 全文镜像 news.lavx.hu（CVE-2026-42271+48710 挖矿链 / Microsoft Tier-0 案例 / 1.84.0 修复基线 / salt key 轮换告警 / 升级不清除持久化 guardrail）
 - 关联技能：`llm-redteam`（应用层）、`redteam-ssrf`（多模态 URL 抓取面）、`redteam-auth`（通用认证）、`fp-check`（finding 六门复核）、`target-scoped-workspace`（产物落盘规范）
 - Langflow validate 波次（v1.3）：ZDI-26-034 一手通告 https://www.zerodayinitiative.com/advisories/ZDI-26-034/（CVSS 9.8 描述、时间线、root 执行）；pruva REPRO-2026-00342 https://pruva.dev/reproductions/REPRO-2026-00342（容器实测复现：1.1.1 非盲 RCE、1.3.0 faac4db 路由认证、AUTO_LOGIN 默认值击穿、payload 与 detail.function.errors[0] 回显链）；源码直读 GitHub tag 1.2.0/1.4.1/1.5.0（路由认证与 exec 存活核对，本卡完成）；VulnCheck/BleepingComputer/CSA 2026-09（在野利用 360+ 次、12 CVE 年、攻击者凭据侦察特征：LANGFLOW_SUPERUSER/OPENAI_API*/AWS_ACCESS* 环境变量、/root/.cache/langflow/secret_key）；FreeBuf 504894（本卡证据源）
-- 数据面 KV 池挤占波次（v1.5）：FreeBuf 510931《用长上下文请求挤占 vLLM 与 SGLang 的 KV Cache 池把推理服务拖死》https://www.freebuf.com/articles/ai-security/510931.html （原创量化分析：KV 字节账/容量死结/47× prefill 放大/抢占重算炸弹/八加固二有效；全部数字为离散事件仿真 + roofline 下界，实测约 3.1×）；本卡回源核验 vLLM main scheduler.py 快照（L912 FCFS 抢队尾、L1814-1838 归零重算，存档 gap-20261107-003/evidence/）；学术线：PagedAttention SOSP'23 / Orca OSDI'22 / VLLMserve fairness OSDI'24 / Sarathi-Serve OSDI'24 / PD3F EMNLP'25 Findings / BTDefense SOSP'24 poster / ThinkTrap NDSS'26 / OverThink arXiv:2502.02542 / Sponge Examples EuroS&P'21
+- 数据面 KV 池挤占波次（v1.5）：FreeBuf 510931《用长上下文请求挤占 vLLM 与 SGLang 的 KV Cache 池把推理服务拖死》https://www.freebuf.com/articles/ai-security/510931.html （原创量化分析：KV 字节账/容量死结/47× prefill 放大/抢占重算炸弹/八加固二有效；全部数字为离散事件仿真 + roofline 下界，实测约 3.1×）；本卡回源核验 vLLM main scheduler.py 快照（L912 FCFS 抢队尾、L1814-1838 归零重算，存档 <gap-id>/evidence/）；学术线：PagedAttention SOSP'23 / Orca OSDI'22 / VLLMserve fairness OSDI'24 / Sarathi-Serve OSDI'24 / PD3F EMNLP'25 Findings / BTDefense SOSP'24 poster / ThinkTrap NDSS'26 / OverThink arXiv:2502.02542 / Sponge Examples EuroS&P'21
 - 控制面越权+SSRF 波次（v1.4）：Check Point Research《When LLM Gateways Go Wrong: Findings from LiteLLM》2026-10-13 https://research.checkpoint.com/2026/when-llm-gateways-go-wrong-findings-from-litellm（v1.77.7 实测、_is_ui_route 前缀放行根因、三条链实证、password hash 附带发现、披露始于 2025-10）；GHSA-53mr-6c8q-9789（2026-04-03，<1.83.0 受影响、1.83.0 修复、无配置级 workaround）；GHSA-hx8v-g79f-8w5f（2026-08-26，≤1.83.8 受影响、1.83.9 修复且 2026-04-17 发布、CWE-918、需有效 virtual key）；SEC Consult SA-20260421-0 full-disclosure 2026-04（2026-02-24 独立发现、pass-through headers env 代换外泄 PoC、fix commit 57c0545）；Zenity 在野探测观察（1.74.0 复现 / 1.81.0 已 403 / UI_LOGO_PATH 指向 /proc/self/environ 等目标与 hunting IOC 清单）；threatfrontier 判读（逐 CVE 修复版本与 CPR「1.83.9 并集」口径差异）；安全客 316257（本卡证据源，其「1.83.9 以下全受影响」表述对 35029 不精确，已纠偏）

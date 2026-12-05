@@ -107,7 +107,7 @@ metadata = redact_secrets(metadata)             # 未定义！
 
 **症状**：升级/patch 既有 skill 的落地报告只报"改了什么"，不报"谁能看到"——产物落库但零 profile 挂载（devops-worker 类目全 fleet 无 symlink 时 isfile 穿透 0/47），交付后静默零效果。
 
-**真实案例**：pua 三 skill 3.5.1 升级（t_8292467f）申报 grep 计数全绿，C4 回归（t_5dfc880a）实测变更前可见性 0/47；按角色子集补链 devops-worker → worker-coder/researcher/tester 后 3/47。
+**真实案例**：pua 三 skill 3.5.1 升级（<card-id>）申报 grep 计数全绿，C4 回归（<card-id>）实测变更前可见性 0/47；按角色子集补链 devops-worker → worker-coder/researcher/tester 后 3/47。
 
 **验证方法**：升级既有 skill 的落地报告必须申报「变更前后可见性状态」，口径为 isfile 穿透计数：
 ```bash

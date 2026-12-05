@@ -6,7 +6,7 @@ description: Use when kanban worker crashes mid-task or retries exhaust.
 
 # Kanban Worker 崩溃恢复（写入已落盘场景）
 
-> 来源：2026-09-04 t_313de14a 实例——run20 写入 6 项全部落盘后崩溃于验收阶段，run21 重试又异常退出，重试耗尽显示「已放弃」，orchestrator 外部分级验收后亲自 complete 收口。
+> 来源：2026-09-04 <card-id> 实例——run20 写入 6 项全部落盘后崩溃于验收阶段，run21 重试又异常退出，重试耗尽显示「已放弃」，orchestrator 外部分级验收后亲自 complete 收口。
 
 ## 处置流程
 
@@ -29,7 +29,7 @@ description: Use when kanban worker crashes mid-task or retries exhaust.
 
 ## 归档不变量与恢复不自动续跑（2026-11-29 增 v1.1.0，上游 pi，L027 轮）
 
-来源：earendil-works/pi v1.5.0→v1.7.0 调研（卡 t_ae1b1429 报告 §6 N1 吸收二；store.ts:276-279 注释原文「the row never says an archived session works, so the waker leaves it alone」；store.ts:249-250/302、waker.ts:1-6）。
+来源：earendil-works/pi v1.5.0→v1.7.0 调研（卡 <card-id> 报告 §6 N1 吸收二；store.ts:276-279 注释原文「the row never says an archived session works, so the waker leaves it alone」；store.ts:249-250/302、waker.ts:1-6）。
 
 1. **归档＝行级标志＋唤起条件排除归档＋报告守卫拒绝「归档对象报 working」**。归档不是删除，但归档对象对一切自动唤起（waker／放卡守护／cron 轮询）不可见。
 2. **恢复只清标志，不自动续跑**。恢复动作仅解除归档态；继续执行必须显式 start（显式触发的 runner 出现）。本侧同构：unblock／restore 不等于续跑指令，续跑必须重新进入调度。

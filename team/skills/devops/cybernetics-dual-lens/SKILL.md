@@ -76,7 +76,7 @@ metadata:
 - **豁免通道两条，均须显式**: ① 行尾 `# input-safety` marker——真输入校验（防注入/防畸形参数/防错地址）不是对人裁决，标注即豁免; ② `Gates: n/a - <理由>` waiver 行（写在 commit message 或 PR 描述，整行正则匹配）→ 直接 PASS（waived）。不存在无理由的静默豁免。
 - **FAIL 文案即指路**: 同时给出两条豁免通道写法与命中位置（file: 行内容截断 80 字符），逼加门者二选一——收口进裁决模块，或亮明豁免理由。
 
-上游锚: ForeactLabs/OpenExecutive `scripts/pr_checks.py:205`（GATE_MARKER 豁免 marker）+ `:210-222`（GATE_WAIVER_RE/GATE_RE 定义——v1.4.0 行号刷新自旧锚 :205-215，本窗口 +4 行扩入 may/can only 字面量族）+ `:447-467`（check_one_gate，刷新自旧锚 :449-464；随 #813@2525224f 落地入 v0.7.4）; HEAD 223fd38d（2026-11-17 调研 t_feb26cee）→ e22e9b23（2026-11-22 调研 t_f2d41f09，报告 `~/.hermes/shared/research/openexec-delta-20261122/REPORT.md` §6 N2 / §7 M4）。本侧无该 CI 时用 grep 脚本或评审 checklist 对新增行扫同族模式承载（判据 3 的本地等价物）。
+上游锚: ForeactLabs/OpenExecutive `scripts/pr_checks.py:205`（GATE_MARKER 豁免 marker）+ `:210-222`（GATE_WAIVER_RE/GATE_RE 定义——v1.4.0 行号刷新自旧锚 :205-215，本窗口 +4 行扩入 may/can only 字面量族）+ `:447-467`（check_one_gate，刷新自旧锚 :449-464；随 #813@2525224f 落地入 v0.7.4）; HEAD 223fd38d（2026-11-17 调研 <card-id>）→ e22e9b23（2026-11-22 调研 <card-id>，报告 `~/.hermes/shared/research/openexec-delta-20261122/REPORT.md` §6 N2 / §7 M4）。本侧无该 CI 时用 grep 脚本或评审 checklist 对新增行扫同族模式承载（判据 3 的本地等价物）。
 
 ## 判例节二：阻尼规则防饿死（抑制器自身成为失稳源）——v1.2.0 增
 
@@ -89,7 +89,7 @@ metadata:
 
 ## 判例节三：门可执行性四判据（出卡/等待前先问这张卡能不能被执行）——2026-11-22 增 v1.4.0
 
-> 来源：OpenExecutive 增量调研必吸收 M3，上游锚 `orchestrator/levels.py:350-377`（TURN_OWN 不可挂卡集合）、`orchestrator/take_the_lead.py:706`（_reach_addresses）、`:1383`（says 语义载荷）、`:987`（_rule_hit 理由引用触发值）；#953@7025cb7f、#936@c74829be、#947@b03d14d6、#957@db1ea17d；报告 `~/.hermes/shared/research/openexec-delta-20261122/REPORT.md` §5.2 / §7 M3（2026-11-22 调研 t_f2d41f09）。
+> 来源：OpenExecutive 增量调研必吸收 M3，上游锚 `orchestrator/levels.py:350-377`（TURN_OWN 不可挂卡集合）、`orchestrator/take_the_lead.py:706`（_reach_addresses）、`:1383`（says 语义载荷）、`:987`（_rule_hit 理由引用触发值）；#953@7025cb7f、#936@c74829be、#947@b03d14d6、#957@db1ea17d；报告 `~/.hermes/shared/research/openexec-delta-20261122/REPORT.md` §5.2 / §7 M3（2026-11-22 调研 <card-id>）。
 > 上游动机：Approve 在无人说话的 tap 上必然被拒——「能出卡」不等于「卡能被执行」。出卡前先过四判据，判据不过的门根本不该出。
 
 1. **只由说话者本人能做的步骤，永不出卡**。tap（点按钮）无人说话，批准它必然失败——上游把 keep_figure / remember_fact / answer_card 等并入 TURN_OWN 集合，held 时直接告知该回合、不产卡（上游注释原文：「a tap carries it out with nobody speaking, so an Approve card for it could only fail」）。本侧映射：只有提问者/说话者本人能做的动作（确认本人意图、以本人身份执行的操作），不出成待批卡或 kanban_block 待人决定——出了也没人能批，属死卡。
@@ -111,7 +111,7 @@ metadata:
 
 ## 判例节五：唯一裁决点的执行判据六条——2026-12-03 增 v1.6.0
 
-> 来源：OpenExecutive `orchestrator/levels.py:94-97,350-366,852-923`、`orchestrator/executive.py:3485-3499`、`workflows/python_job.py:42-48,852-889`、`orchestrator/take_the_lead.py:3863-3926,5044-5084`（#1136@01378dca、#1139@e5252171、#1146@65f0277a、#1148@38b9b43a；delta 报告 `~/.hermes/shared/research/openexec-delta-20261203/REPORT.md` 必吸收 M3''，t_b735004b 接手吸收）。
+> 来源：OpenExecutive `orchestrator/levels.py:94-97,350-366,852-923`、`orchestrator/executive.py:3485-3499`、`workflows/python_job.py:42-48,852-889`、`orchestrator/take_the_lead.py:3863-3926,5044-5084`（#1136@01378dca、#1139@e5252171、#1146@65f0277a、#1148@38b9b43a；delta 报告 `~/.hermes/shared/research/openexec-delta-20261203/REPORT.md` 必吸收 M3''，<card-id> 接手吸收）。
 > 节一管「裁决权只许一处」、节三管「出的卡可执行」；本节补裁决点落地的六条执行判据——裁决模块内部怎么做，门的整体行为才可推理。
 
 1. **出站即外达，经同一道门**。任何出站动作（发消息、分享、外发）一律视为触达外界，走同一道裁决门；不存在「内部格式所以不用过门」的旁路。

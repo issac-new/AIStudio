@@ -3,7 +3,7 @@
 > **落地状态**: ✅ 已合并 2026-08-25（图爸裁决方案A）：patch 入 devops-worker/kanban-triage-stall-recovery v1.2.0——4 判例扩充 + cli.py:21625 源码根因 + 反复熔断升级节 + 恢复后验证 checklist
 
 
-> 产出： platform-skill-miner · 2026-08-25 · 基线挖掘 t_f4fd26da
+> 产出： platform-skill-miner · 2026-08-25 · 基线挖掘 <card-id>
 > markings: [TLP:GREEN, EYES-ONLY:platform]
 
 ## 触发条件
@@ -14,12 +14,12 @@
 
 | # | task_id | board | snippet（可回溯 comment） |
 |---|---------|-------|--------------------------|
-| 1 | t_37053748 | swarm | orchestrator 失败根因诊断：worker 日志统一报 `HTTP 503: 所有供应商已熔断`（Endpoint 127.0.0.1:15721），首次 API 调用即 503，重试3次全挂 → rc=0 干净退出 → 误判协议违规。熔断窗口 11:35，16:58 探测已恢复。重置 consecutive_failures=0 + unblock 重派 |
-| 2 | t_436a8478 | swarm | 同 t_37053748：模型供应商瞬时熔断（HTTP 503），首次 API 调用即失败，rc=0 干净退出被误判协议违规。重置计数器 + unblock 重派 |
-| 3 | t_7c07c663 | swarm | P1-2b spawn 失败非任务本身问题，是模型供应商瞬时熔断（与 t_37053748 同根因）：`HTTP 503 所有供应商已熔断` → `HTTP 502 请求转发失败`。熔断窗口 18:09；18:40 探测同 endpoint 实际 LLM 调用成功 → 渠道已恢复。**观察：供应商熔断今日已发生两波（11:35、18:09），均为间歇性** |
-| 4 | t_66d1140b | platform | 模型供应商瞬时熔断（HTTP 503 所有供应商已熔断），首次 API 调用即失败，rc=0 干净退出被误判协议违规。熔断窗口 11:35，16:58 探测已恢复。非任务本身问题。重置计数器 + unblock 重派 |
+| 1 | <card-id> | swarm | orchestrator 失败根因诊断：worker 日志统一报 `HTTP 503: 所有供应商已熔断`（Endpoint 127.0.0.1:15721），首次 API 调用即 503，重试3次全挂 → rc=0 干净退出 → 误判协议违规。熔断窗口 11:35，16:58 探测已恢复。重置 consecutive_failures=0 + unblock 重派 |
+| 2 | <card-id> | swarm | 同 <card-id>：模型供应商瞬时熔断（HTTP 503），首次 API 调用即失败，rc=0 干净退出被误判协议违规。重置计数器 + unblock 重派 |
+| 3 | <card-id> | swarm | P1-2b spawn 失败非任务本身问题，是模型供应商瞬时熔断（与 <card-id> 同根因）：`HTTP 503 所有供应商已熔断` → `HTTP 502 请求转发失败`。熔断窗口 18:09；18:40 探测同 endpoint 实际 LLM 调用成功 → 渠道已恢复。**观察：供应商熔断今日已发生两波（11:35、18:09），均为间歇性** |
+| 4 | <card-id> | platform | 模型供应商瞬时熔断（HTTP 503 所有供应商已熔断），首次 API 调用即失败，rc=0 干净退出被误判协议违规。熔断窗口 11:35，16:58 探测已恢复。非任务本身问题。重置计数器 + unblock 重派 |
 
-**频率**: 4 / 53（跨 swarm+platform 两 board，同一根因在不同 assignee 上重复出现；另 t_a257ada7 解剖②提供分类器失配的源码级根因：`cli.py:21625-21638` 白名单缺口把熔断误分类为 clean_exit）
+**频率**: 4 / 53（跨 swarm+platform 两 board，同一根因在不同 assignee 上重复出现；另 <card-id> 解剖②提供分类器失配的源码级根因：`cli.py:21625-21638` 白名单缺口把熔断误分类为 clean_exit）
 
 ## 四段式内容
 
@@ -48,7 +48,7 @@
    ```
 4. **kanban_unblock** → 任务回 `ready`，dispatcher 下一 tick 自动拾取
 5. **验证这次真的过了第一次 API 调用**：等 ~75s 确认 `status=running` 且 `worker_pid` 非空，再 `tail` 日志确认有实质工具调用（read_file/terminal/write_file）而非又一波 503
-6. **反复熔断升级**：若同日发生 2+ 波（证据：t_7c07c663 comment「今日已发生两波」），在 comment 中建议人工检查 cc-switch 上游渠道配额/稳定性
+6. **反复熔断升级**：若同日发生 2+ 波（证据：<card-id> comment「今日已发生两波」），在 comment 中建议人工检查 cc-switch 上游渠道配额/稳定性
 
 ### 3. 陷阱
 
@@ -56,7 +56,7 @@
 - **不要盲目重派**——先确认当前 session（同 endpoint）可用，否则只是再撞一次熔断窗口、再把计数器顶回去
 - **不要改任务 body 或 assignee 配置**——根因在供应商，不在任务定义
 - **UPDATE 别带 updated_at**——tasks 表无此列，写进 UPDATE 会报错且 status 未变，易误判「已重置」
-- **注意真协议违规也存在**：t_7c07c663 曾五连 crash、t_46afbcca 有 4 次「做完没 complete」——本 skill 仅适用于诊断为熔断的场景，不能当作所有 protocol_violation 的万能解释（避免确认偏误）
+- **注意真协议违规也存在**：<card-id> 曾五连 crash、<card-id> 有 4 次「做完没 complete」——本 skill 仅适用于诊断为熔断的场景，不能当作所有 protocol_violation 的万能解释（避免确认偏误）
 
 ### 4. 验证（如何机械验证 skill 生效）
 

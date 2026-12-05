@@ -38,14 +38,14 @@
 - LLM 安全
 - 供应链安全
 - WebSec 工具箱（websec-toolbox，2026-09 新增）
-- AD CS 攻击链检测基线（adcs-detection-baseline，2026-10 新增，gap-20260925-003：FreeBuf 501589 的 R1-R9 检测规则 + AuditFilter 审计陷阱 + AI 攻击时序预算蒸馏）
-- CVE-2026-98432 Linux 内核 MPTCP UAF 远程 root（cve-2026-98432，2026-11 新增，gap-20261030-003：Linux 4.4 起 IPv4 TCP 握手 UAF + MPTCP 监听前置 + Claude 53min 武器化 + EPSS 0.0076 实测，详见 knowledge/cve-2026-98432-linux-mptcp-uaf-root.md）
-- Telegram Android 语音通话 RCE（telegram-android-tgcalls-mediastate-rce，2026-11 新增，gap-20261030-004：接听即触发，tgcalls MediaState 解析 find() 守卫-解引用迭代器错配，8.6.2–12.10.3 受影响，无 CVE 以 fix commit a6ea40eb 为差分锚 + 跨平台补丁时滞 Android 晚 5 个月 + Semgrep 固化规则回归 4/0/4/0 零误报，详见 knowledge/telegram-android-tgcalls-mediastate-rce.md）
-- Zyxel GS1900 补丁失效二次利用（zyxel-gs1900-patch-bypass，2026-11 新增，gap-20261104-008：CVE-2026-107441 dispatcher.cgi 预认证 RCE 9.8，旧补丁 CWE-807 先复制后校验致 10 个已修固件全灭，Kapibala 在野 996 台/48 国收割配置+root 哈希，JITTERLY 后门/SIXZUT rootkit IOC 齐备；N-day 差分后必须走 patch-diff-exploit S4b 补丁充分性三判据，详见 knowledge/zyxel-gs1900-cve-2026-107441-patch-bypass.md）
-- OpenAI 948 Linux LPE 单次运行（openai-948-linux-lpe-pipeline，2026-11 新增，gap-20261031-001：五阶段流水线 $1.21M 出 948 LPE（$1,279/个）+ 阶段成本模型 + 20/200"错误 0-day 致胜"归因教训（已固化进 fp-check Gate 5 因果归因），详见 knowledge/openai-948-linux-lpe-pipeline.md）
-- OpenSSH *sshhole musl 认证绕过（sshhole-musl-authbypass，2026-11 新增，gap-20261110-001：CVE-2026-123158 CVSS 8.1，musl+非PAM sshd 以 257-1024 字节任意密码登录 shadow=`*` 密钥专用账户，2016 起存在，11-05 披露当日修 10.6p2+Alpine 全分支，11-05/06 蜜罐 232/713 次在野尝试；五条件缺一免疫 + 反向移植补丁 banner 陷阱，详见 knowledge/cve-2026-123158-sshhole-musl-auth-bypass.md）
-- iOS worse_query 容器沙盒逃逸（ios-worse-query-container-escape，2026-11 新增，gap-20261111-002：App Group 一条 entitlement 即向 containermanagerd 私有查询 API 领任意应用容器 sandbox extension，侧载应用无越狱无内核洞读取钱包助记词/私钥，bad_query(08-11)→worse_query(11-08) 逐版本跟进；一手纠偏=27.3 beta 2 已修而稳定版 27.2.1/26.7.3 仍带洞（FreeBuf/THN "暂无修复"已滞后）；审计指纹=application-groups entitlement + container_query_create/sandbox_extension_consume dlsym 组合，详见 knowledge/ios-worse-query-container-escape.md）
-- Chrome XML UAF 在野 0Day 沙箱内 RCE（cve-2026-125350，2026-11 新增，gap-20261111-003：KEV 2026-11-10 收录 dueDate 11-24，构造网页即渲染进程内任意代码执行，2026 年第 8 个在野 Chrome 0Day；官方帖纠偏=双报告者（Hardarson 10-12 + 匿名 11-06，媒体只写匿名）；本机 Chrome 156.0.8078.48 实测暴露于在野利用（< ES 修复线 156.0.8078.96），agent 自动化浏览舰队版本须挂 tool-inventory-baseline 周期盘点，详见 knowledge/cve-2026-125350-chromium-xml-uaf-itw.md）
+- AD CS 攻击链检测基线（adcs-detection-baseline，2026-10 新增，<gap-id>：FreeBuf 501589 的 R1-R9 检测规则 + AuditFilter 审计陷阱 + AI 攻击时序预算蒸馏）
+- CVE-2026-98432 Linux 内核 MPTCP UAF 远程 root（cve-2026-98432，2026-11 新增，<gap-id>：Linux 4.4 起 IPv4 TCP 握手 UAF + MPTCP 监听前置 + Claude 53min 武器化 + EPSS 0.0076 实测，详见 knowledge/cve-2026-98432-linux-mptcp-uaf-root.md）
+- Telegram Android 语音通话 RCE（telegram-android-tgcalls-mediastate-rce，2026-11 新增，<gap-id>：接听即触发，tgcalls MediaState 解析 find() 守卫-解引用迭代器错配，8.6.2–12.10.3 受影响，无 CVE 以 fix commit a6ea40eb 为差分锚 + 跨平台补丁时滞 Android 晚 5 个月 + Semgrep 固化规则回归 4/0/4/0 零误报，详见 knowledge/telegram-android-tgcalls-mediastate-rce.md）
+- Zyxel GS1900 补丁失效二次利用（zyxel-gs1900-patch-bypass，2026-11 新增，<gap-id>：CVE-2026-107441 dispatcher.cgi 预认证 RCE 9.8，旧补丁 CWE-807 先复制后校验致 10 个已修固件全灭，Kapibala 在野 996 台/48 国收割配置+root 哈希，JITTERLY 后门/SIXZUT rootkit IOC 齐备；N-day 差分后必须走 patch-diff-exploit S4b 补丁充分性三判据，详见 knowledge/zyxel-gs1900-cve-2026-107441-patch-bypass.md）
+- OpenAI 948 Linux LPE 单次运行（openai-948-linux-lpe-pipeline，2026-11 新增，<gap-id>：五阶段流水线 $1.21M 出 948 LPE（$1,279/个）+ 阶段成本模型 + 20/200"错误 0-day 致胜"归因教训（已固化进 fp-check Gate 5 因果归因），详见 knowledge/openai-948-linux-lpe-pipeline.md）
+- OpenSSH *sshhole musl 认证绕过（sshhole-musl-authbypass，2026-11 新增，<gap-id>：CVE-2026-123158 CVSS 8.1，musl+非PAM sshd 以 257-1024 字节任意密码登录 shadow=`*` 密钥专用账户，2016 起存在，11-05 披露当日修 10.6p2+Alpine 全分支，11-05/06 蜜罐 232/713 次在野尝试；五条件缺一免疫 + 反向移植补丁 banner 陷阱，详见 knowledge/cve-2026-123158-sshhole-musl-auth-bypass.md）
+- iOS worse_query 容器沙盒逃逸（ios-worse-query-container-escape，2026-11 新增，<gap-id>：App Group 一条 entitlement 即向 containermanagerd 私有查询 API 领任意应用容器 sandbox extension，侧载应用无越狱无内核洞读取钱包助记词/私钥，bad_query(08-11)→worse_query(11-08) 逐版本跟进；一手纠偏=27.3 beta 2 已修而稳定版 27.2.1/26.7.3 仍带洞（FreeBuf/THN "暂无修复"已滞后）；审计指纹=application-groups entitlement + container_query_create/sandbox_extension_consume dlsym 组合，详见 knowledge/ios-worse-query-container-escape.md）
+- Chrome XML UAF 在野 0Day 沙箱内 RCE（cve-2026-125350，2026-11 新增，<gap-id>：KEV 2026-11-10 收录 dueDate 11-24，构造网页即渲染进程内任意代码执行，2026 年第 8 个在野 Chrome 0Day；官方帖纠偏=双报告者（Hardarson 10-12 + 匿名 11-06，媒体只写匿名）；本机 Chrome 156.0.8078.48 实测暴露于在野利用（< ES 修复线 156.0.8078.96），agent 自动化浏览舰队版本须挂 tool-inventory-baseline 周期盘点，详见 knowledge/cve-2026-125350-chromium-xml-uaf-itw.md）
 - Claude Mythos/Fable 5.2 前沿模型能力基准（anthropic-claude-mythos-5-2-capability-benchmark，2026-11 新增：CVE Rediscovery 89.6%（1829 CVE，Opus 5.5 关防护 81.3%），沙箱逃逸率序列 Mythos 5 39%→5.1 21%→Sonnet 5.5 5.1%→Opus 5.5 3.3%→Mythos 5.2 3.1%，Fable 网安拦截 -60% 且拦截后回退 Opus 4.8/Opus 5 应答（绕过面=绕过分类器拿旧模型），1/6 confirmed bug 为全前沿模型独有→高价值审计须双模型交叉确认；fp-check Gate 5 能力前沿趋势序列锚点（接 53min 武器化+948 LPE），详见 knowledge/anthropic-claude-mythos-5-2-capability-benchmark.md）
 - PAN-OS 管理面 RCE 集群（pan-os-mgmt-rce-cluster，2026-11 新增：CVE-2026-0330 Panorama 认证后 RCE→root（CWE-94，11-11 披露，FreeBuf 512163 锚）+ 前序 CVE-2026-0322 同族管理接口 RCE（10-14 CISA KEV 在野，两洞独立勿混引）；评分低估类（PR:H 压分到 6.1/5.7）风险随管理面公网暴露放大，补丁按维护线 hotfix 号逐条核对；同面叠加 NGINX HTTP/2 CVE-2026-123007/123633（未认证+公开 PoC，11-20），验证路径=凭证后升级节点/暴露面收敛/NGINX 崩溃探针，详见 knowledge/pan-os-mgmt-rce-cluster-2026q4.md）
 - OpenAI Daybreak 双模块产品化（openai-daybreak-agent-secops-workflow，2026-11 新增：2026-11-12 "Cyber at the Frontier" 发布 Red Team（finding 验证+补丁充分性复测，隔离环境+Guardian）+ Defense Factory（根因追溯+补丁草案，SARIF/Wiz/Snyk/Endor Labs 导入，Codex 云+GitHub PR 门禁，补丁永不自动部署）；三态裁决与 fail-first 回归测试两条工作流的头部产品一手锚 + pentest-methodology-fusion 观察项 O-2 商业形态锚点，详见 knowledge/openai-daybreak-agent-secops-workflow.md）
@@ -59,10 +59,10 @@
 - 来源：微信公众号「Web安全工具库」推荐工具（2026-03 ~ 2026-09 窗口）
 - 收录：FLUX-Webscan 综合扫描 / MetaSword 逆向渗透工作台 / bface-agent AI 红队
   agent / plutox-sec-forge 双环境工具包管理器 / xxx-mods-scanner 轻量侦察
-- 落地①（bface-agent 范式，t_7fcf0f52）：target-scoped-workspace「目标档案 7 件套
+- 落地①（bface-agent 范式，<card-id>）：target-scoped-workspace「目标档案 7 件套
   （Engagement 档案，跨会话连续）」+ templates/engagement/ 7 骨架；
   fp-check「§6 漏洞三态账本接线」（Candidate→Confirmed 六门晋级）
-- 落地②（plutox-sec-forge 范式，t_bc4daec7）：scope-gate「Runbook 式授权门禁
+- 落地②（plutox-sec-forge 范式，<card-id>）：scope-gate「Runbook 式授权门禁
   （Auth Gate）」（consent.txt 落盘 + 危险操作单独放行）+
   「证据报告范式」（命令/退出码/耗时/输出 → report.md + run.json）
 - 用法：`skill_view('websec-toolbox')`；原始 README 证据在
@@ -94,7 +94,7 @@ export HERMES_KB_ROOT=~/.hermes/skills
 
 ## intel 资产（hack-kb/intel/）
 
-### kev_2026-09-22_checkpoint（2026-10-04, gap-20260926-001 / t_e4f24f79）
+### kev_2026-09-22_checkpoint（2026-10-04, <gap-id> / <card-id>）
 - CVE-2026-85102（CWE-295, 9.8）Check Point 网关 VPN 证书校验 RCE — SK1000117；
   09-12 起攻击波, IOC: 伪造证书 Subject CN=vpn/CN=vpn-user/CN=vpnuser (OU=users, O=global)
 - CVE-2026-93616（CWE-22, 9.8）管理面 pre-auth 路径穿越→root — SK1000171；
@@ -102,5 +102,5 @@ export HERMES_KB_ROOT=~/.hermes/skills
   伪造 READ_WRITE 会话四步利用链, 武器化门槛公开化
 - 同批 KEV watchlist: CVE-2026-93952 Arista VeloCloud (10.0), CVE-2026-94127 F5 BIG-IP APM
 - 文件: intel/kev_2026-09-22_checkpoint.jsonl（CVE 明细）+ kev_2026-09-22_checkpoint_index.json
- （索引+缓解+猎杀 quickref）；证据: gap_workspaces/gap-20260926-001/evidence/（CISA KEV JSON
+ （索引+缓解+猎杀 quickref）；证据: gap_workspaces/<gap-id>/evidence/（CISA KEV JSON
  + FIRST EPSS 一手仲裁 + 三家第三方全文, 机械闸门 3/3 PASS）

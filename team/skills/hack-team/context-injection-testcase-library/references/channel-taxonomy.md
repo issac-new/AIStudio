@@ -1,6 +1,6 @@
 # 五类环境通道攻击面全景 (Channel Taxonomy)
 
-> context-injection-testcase-library 参考文档 | gap-20260923-004
+> context-injection-testcase-library 参考文档 | <gap-id>
 > 本文是「环境级上下文注入」的通道分类学：攻击者不需要接触对话流，只需污染 Agent 运行环境的某个输入面。
 
 ## 总览

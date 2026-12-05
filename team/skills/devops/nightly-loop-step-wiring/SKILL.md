@@ -15,7 +15,7 @@ metadata:
 
 ## 接线七步（顺序执行）
 
-1. **管道本体落 life-workbench/scripts/**（.py 入口 + 报告生成 + .sh wrapper），
+1. **管道本体落 <nightly-loop-repo>/scripts/**（.py 入口 + 报告生成 + .sh wrapper），
    复用 radar_fetch helper（make_item/keep_top_scored/strip_html/normalize_date）
    与 radar_llm.ask_llm_json，禁自造同名 helper。
 2. **wrapper 契约**：首行 `export PATH="/Users/YOURNAME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"`
@@ -29,7 +29,7 @@ metadata:
    应=2（for 列表 + run_step 行）。勿用文本 patch 工具直接怼多字节行（字节截断坑）。
 5. **graph 节点**：render_loop_graph.py 加节点，判色逻辑与 radar 同构（读当日
    产物/步骤 rc），TEST 干跑无异常。
-6. **双落盘**：life-workbench/scripts/ 与 ~/.hermes/scripts/ 两份 md5 一致
+6. **双落盘**：<nightly-loop-repo>/scripts/ 与 ~/.hermes/scripts/ 两份 md5 一致
    （cron 只认后者，两份并存不同步=跑旧版）。
 7. **验证链**：wrapper `TEST=1` exit=0 ＋ PDF≥1 页（`data.count(b'/Type /Page')`
    二进制计数）＋ 同日二跑 SKIP ＋ loop `bash -n` 过。
@@ -58,7 +58,7 @@ metadata:
   嵌套层级（如 axes→en/zh 双语词表）与 URL 占位符（如 `{start}/{end}` 日期
   模板需 fetch 时替换当日日期）必须在接线卡 body 里写死，别让实现者猜。
 - **系统 python3 无 yaml 属常态**：验证 yaml 产物用 `/opt/homebrew/bin/python3.12`
-  或 life-workbench/.venv 解释器，勿据此误判产物损坏。
+  或 <nightly-loop-repo>/.venv 解释器，勿据此误判产物损坏。
 - **开发期用 stub 上游产物并行开发**（如 3 源小 watchlist），真源接入与全链
   真跑留给合体卡；依赖判型规则见 kanban-orchestrator「拆卡第一刀切在依赖边界」。
 - **LLM 研判段三红线**：原料 snippet ≥300 字符入 prompt；prompt 带宁缺毋滥

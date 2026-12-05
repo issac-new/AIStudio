@@ -1,6 +1,6 @@
 # plugin-tri-action-contract — 护栏类工具三动作契约
 
-> 来源: wx-fusion-20261016 子卡 C5（t_cab304cd），文章B《Claude Code mod 开发手册》B1-B6 锚点。
+> 来源: wx-fusion-20261016 子卡 C5（<card-id>），文章B《Claude Code mod 开发手册》B1-B6 锚点。
 > 裁决: FUSION-VERDICT-20261016.md §1/§5 —— 本文件是声明性契约（declarative contract），不改任何
 > plugin 源码或全局 config；模型裁决守 §5（仅 aim / glm-5.3-flash 两档，本契约不涉模型）。
 > 适用对象: hermes 集群一切「护栏类」工具——plugin（bundled backend）、guardrail skill 脚本、

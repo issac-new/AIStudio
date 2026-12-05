@@ -49,7 +49,7 @@ metadata:
 
 ### 4. 看板/任务引用泄漏
 
-`kanban task t_25432`、`详见 task t_xxxx`、`（来自 t_25432cc9）`。
+`kanban task t_25432`、`详见 task t_xxxx`、`（来自 <card-id>）`。
 
 外部读者无法访问看板 DB。**处理**：如果该决策已编码到共享规则，引用规则文件路径；否则删除引用，重述事实。
 
@@ -181,7 +181,7 @@ orchestrator(端口8650)的微信身份=爸爸(<bot-account-id>@im.bot)；[已�
 ```
 ### 6. triage 卡死不拾取
 kanban_create(triage=True) 创建的卡 dispatcher 不会拾取。
-（来自 t_25432cc9 的教训）
+（来自 <card-id> 的教训）
 ```
 
 **清洁版**:

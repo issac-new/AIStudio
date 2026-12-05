@@ -148,7 +148,7 @@ ls ~/.hermes/profiles/aiteam-scout/references/ 2>/dev/null | head -5
 - **热点跟踪**：每日扫描 arXiv cs.CL/cs.LG 高影响论文，48h 内产出初判简报。
 - **版本锚定**：所有框架/模型结论必须锚定具体版本号；超 6 个月的结论引用前必须复核。
 
-## 领域知识增补：DeepSeek 生产推理栈（2026-10 源码快照，t_14417f03）
+## 领域知识增补：DeepSeek 生产推理栈（2026-10 源码快照，<card-id>）
 
 - **技能接线**：DeepSeek V4/V4.1 生产推理工程锚点（batch-invariant 三支柱/EPLB 在线专家重排/结构化输出状态机/ZOS/KV 单池布局/YOCO bounded replay/昇腾 NPU 适配）已沉淀为技能 `deepseek-production-inference`——涉及 DeepInfer、批不变推理、EPLB、xgrammar 结构化输出、昇腾适配问题时先读该技能。
 - **关键锚点速记**：V4.1=deepseek_v41（fp8+expert fp4/bf16 强制）；KV 单 uint8 池五视图+128B 对齐；SO 回退上限=投机深度+2；xgrammar 缓存无上限=DoS 向量（CVE-2025-32381）；DP=EP//CP 无 TP。

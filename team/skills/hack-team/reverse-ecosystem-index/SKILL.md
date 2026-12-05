@@ -118,5 +118,5 @@ $ python3 scripts/re_index.py search tuya local
 - 上游：github.com/alexgaoth/awesome-reverse-engineered（MIT 代码 + CC0 数据，nightly refresh）
 - vendored 文件：`scripts/re_index.py`——保留 MIT license 头，三处文档化本地改造
   （数据路径指本技能 `data/`；`RE_INDEX_OFFLINE` 离线模式；docstring 同步），其余与上游逐字节一致
-- 落地任务：t_4513aa9a（2026-11-02 融合 Wave1-A）
+- 落地任务：<card-id>（2026-11-02 融合 Wave1-A）
 - 数据快照 `data/entries.json` 由脚本自动拉取/刷新（勿手工编辑；删掉后下次运行自动重拉）

@@ -20,7 +20,7 @@ metadata:
 
 ## 手动 dispatch 执行纪律（cards ready 但 dispatcher 停摆时）
 
-dispatcher 停摆的判据：gateway 存活（`curl -s localhost:8650/health` 返回 ok）但板上有 ready 卡，且 gateway 日志 `~/.hermes/logs/gateway-*.log` 的 `kanban.dispatch_profiles` 行已停滞多个 tick 周期。此时用 `hermes kanban dispatch --max N --json` 手动触发一轮派工，`--max N` 的 N 必须按「本次会话要推动的目标卡数量」精确指定——**不加或过大 N 会把板上所有积压 ready 卡一并扫出**（本次实测：--max 2 即把一张与本会话无关的他人积压卡 t_90d968f2 一并派出）。手动 dispatch 是调度桥，不是通用泄压阀；它只在确认 dispatcher 停摆后用于救急，且每轮只放目标卡。
+dispatcher 停摆的判据：gateway 存活（`curl -s localhost:8650/health` 返回 ok）但板上有 ready 卡，且 gateway 日志 `~/.hermes/logs/gateway-*.log` 的 `kanban.dispatch_profiles` 行已停滞多个 tick 周期。此时用 `hermes kanban dispatch --max N --json` 手动触发一轮派工，`--max N` 的 N 必须按「本次会话要推动的目标卡数量」精确指定——**不加或过大 N 会把板上所有积压 ready 卡一并扫出**（本次实测：--max 2 即把一张与本会话无关的他人积压卡 <card-id> 一并派出）。手动 dispatch 是调度桥，不是通用泄压阀；它只在确认 dispatcher 停摆后用于救急，且每轮只放目标卡。
 
 手动 dispatch 的复核：返回 JSON 里 `spawned` 数组逐项核 task_id+assignee 全是目标卡——若有非目标卡被一并扫出且其原状态为 ready（说明是积压误带），直接放任跑完收口，不中途 kill（强杀更易留半产物）；若误带卡原状态非 ready 被强拉，须先核其事件流再定处置。命中「误带派出」先例后：dispatch 永远精确 N，不复用「调度还剩积压我顺手全扫」的直觉。
 
@@ -51,15 +51,15 @@ bash <本skill目录>/scripts/orchestrator_audit.sh
 |---|---|---|
 | A. delegation 时延 | status 全 completed，无 max_iterations/provider_error | 25 个子任务 100% completed，时长 128–2268s |
 | B. 各板 open 卡年龄 | 无 >3d 的 todo/triage（blocked 允许挂起，见读数判读） | swarm 2 blocked（等父卡）+ 6 当日新卡 |
-| C. 依赖门控全景 | 链头（未 done 的 parent）有人负责推进 | t_d37428d2 是 guardrail 链头（run 141/147 迭代耗尽） |
-| C2. blocked 挂起原因 | dependency_wait payload 有人话原因 | t_de24d02e 等三门 A/B/C 齐（comment 132 留证） |
+| C. 依赖门控全景 | 链头（未 done 的 parent）有人负责推进 | <card-id> 是 guardrail 链头（run 141/147 迭代耗尽） |
+| C2. blocked 挂起原因 | dependency_wait payload 有人话原因 | <card-id> 等三门 A/B/C 齐（comment 132 留证） |
 | D. dispatcher 配置 | dispatch_in_gateway=true，stale_timeout 合理 | 60s 轮询 / 14400s stale |
 | E. 幽灵 assignee | open 卡 assignee 均有 `~/.hermes/profiles/<a>` 目录 | 全板 0 幽灵（39 profiles） |
 
 ## 读数判读：blocked ≠ 僵尸（2026-09-04 实战修正）
 
 - **blocked 卡 + 高 priority（如 11/100）是刻意的持有模式**：作者用优先级表达「在等窗口/等裁决」，不是异常。B 段只对 todo/triage 卡报年龄告警；blocked 卡的状态看 C 段（它是谁的 child）与 C2 段（挂起事件原因）。
-- **多张 open 卡构成一条链（如 t_d37428d2 blocked ← t_de24d02e 等它；t_a66c8e10(triage) → 3 张 todo 子卡）是正常 DAG**，不是调度失败；链头（唯一未 done 的 parent）才是干预点。
+- **多张 open 卡构成一条链（如 <card-id> blocked ← <card-id> 等它；<card-id>(triage) → 3 张 todo 子卡）是正常 DAG**，不是调度失败；链头（唯一未 done 的 parent）才是干预点。
 - **卡的真实挂起原因在 task_events**：`dependency_wait` 事件 payload 带人话原因（谁 blocked、哪个 run 迭代耗尽、comment 编号留证）——先读事件再猜。
 
 ## 🔴 Kanban DB 查询三事实（写 SQL 前必读）

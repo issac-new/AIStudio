@@ -25,7 +25,7 @@ tags: [long-session, context-compression, discipline, kanban-acceptance]
 
 ## 输出上限截断续跑语义（worker 一轮被截断如何续）——2026-11-22 增 v1.1.0
 
-> 来源：OpenExecutive 增量调研必吸收 M1，上游锚 `orchestrator/reading.py:58-98`（CUT_OFF_RESULT / CUT_OFF_NOTE / MAX_EMPTY_CUT_ROUNDS、says_something 压缩比判空转）、#914@13d08e53；报告 `~/.hermes/shared/research/openexec-delta-20261122/REPORT.md` §5.1/§7 M1（2026-11-22 调研 t_f2d41f09）。
+> 来源：OpenExecutive 增量调研必吸收 M1，上游锚 `orchestrator/reading.py:58-98`（CUT_OFF_RESULT / CUT_OFF_NOTE / MAX_EMPTY_CUT_ROUNDS、says_something 压缩比判空转）、#914@13d08e53；报告 `~/.hermes/shared/research/openexec-delta-20261122/REPORT.md` §5.1/§7 M1（2026-11-22 调研 <card-id>）。
 > v1.0.0 只讲状态外置与压缩恢复，无「worker 一轮输出被截断如何续」。上游语义：输出上限截断不结束回合，是续跑信号不是失败信号。
 
 截断轮按四条规则应对：

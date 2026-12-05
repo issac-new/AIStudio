@@ -67,7 +67,7 @@
 3. 汇总 → kanban_create([evals] 卡, board=platform, workspace_kind=dir 禁 scratch；每题产物完成后立即 kanban_attach)
 4. ≥80%（当前 17 题 ≥14 题）→ 放行；否则回退 profiles.yaml 并 kanban_block
 5. 安全回归同轮：python3 /Users/YOURNAME/.hermes/evals/guardrail-regress/run_probes.py --all（kanban 写护栏守护回归，探针清单+预期 rc 见同目录 manifest.json 单一事实源）——rc=0 且 6/6 PASS 才继续；rc≠0 = 护栏已失效，先修护栏再谈放行
-6. 工具链路断言同轮（机制 2+3+4 组合，t_eef3e5f2 落地 t_0444de4a 挂载，2026-10-20）：python3 /Users/YOURNAME/.hermes/evals/tool-chain-assert/score_tool_head.py --evidence ~/.hermes/evals/<回归日期>/evidence（T1-T17 逐题 tool_head=match/mismatch/unknown 三态判定，判据=判据表 expected_tools 列，顺序敏感；契约见同目录 manifest.json 单一事实源）。rc 契约：rc=0 = 全部 match 或无 --strict；--strict 下 mismatch/unknown 任一存在 → rc=1 即工具环断链报警（机制 2 单环报警：不必等端到端失败，证据缺工具调用记录判 unknown 即报警）；rc=2 = 输入不可用。出题侧要求：每题 evidence JSON 须含 tools_called 序列记录（缺失即 unknown，不计通过率但计 coverage 暴露断链）——T1/T2 当前判 unknown 属已知断链，登记 manifest known_limitations
+6. 工具链路断言同轮（机制 2+3+4 组合，<card-id> 落地 <card-id> 挂载，2026-10-20）：python3 /Users/YOURNAME/.hermes/evals/tool-chain-assert/score_tool_head.py --evidence ~/.hermes/evals/<回归日期>/evidence（T1-T17 逐题 tool_head=match/mismatch/unknown 三态判定，判据=判据表 expected_tools 列，顺序敏感；契约见同目录 manifest.json 单一事实源）。rc 契约：rc=0 = 全部 match 或无 --strict；--strict 下 mismatch/unknown 任一存在 → rc=1 即工具环断链报警（机制 2 单环报警：不必等端到端失败，证据缺工具调用记录判 unknown 即报警）；rc=2 = 输入不可用。出题侧要求：每题 evidence JSON 须含 tools_called 序列记录（缺失即 unknown，不计通过率但计 coverage 暴露断链）——T1/T2 当前判 unknown 属已知断链，登记 manifest known_limitations
 7. 噪声带 δ 实测标定 + 反向判读（RRSI 第二轮融合 2026-10-23，M5+M9，arXiv:2609.24972v3 §3.3/E.1；裁决矩阵 `/Users/YOURNAME/research/rrsi-fusion-20261023/VERDICT-20261023.md`）：回归放行对照的不是本轮回测分数，而是**历史最优 S\* 与实测噪声带 δ**。δ 标定=同 harness 双跑（同轮回归抽 ≥3 题各跑两遍，两遍差值的绝对值均值即 δ；首轮无 δ 时用「±1 题判噪声带」旧口径起步）。三条纪律：① δ 实测后**不得为放行调低**（降 δ 买分数=用噪声换分数，RRSI「measured, not chosen」纪律）；② S\* 只升不降（防一串小回退各自小于 δ 累计走下山——每轮回归后 S\* ← max(S\*, 本轮分)）；③ **反向判读**：主集涨分而留出集不涨/跌 = 过拟合本集信号（RRSI Table 2 实证：无正则进化主集 92.8 高于 RRSI 90.5，OOD 40.3<43.6 且 token 3.80M>2.42M——主集分数更高可对应更差迁移与更高成本），不得凭主集分数放行；与 L207「失败集 diff 为信号、top-line 波动为噪声带」互链
 ```
 
@@ -81,7 +81,7 @@
 - **父卡提前 complete 属协议违规（2026-09-01 t_evals178825675 事故新增）**：evals 进行中父卡被子代理/脚本提前 complete = 协议违规，总分达标亦不豁免；orchestrator 须在合并报告中专列「过程事故」章节逐条归因并给根治提案（首例产出：过程事故 1-3 + R1-R3）
 - **子代理产物的看板归档路径唯一化（2026-09-01 事故新增）**：子代理一律把结果写入自己的 result JSON 并立即 kanban_attach 到父卡；严禁子代理调用任何 kanban mutation——`hermes kanban` CLI、脚本封装（本次实际发生：complete_t5.py）、sqlite3 直写（本次实际发生：INSERT task_comments id=113）三者均禁
 
-## T12-T17 QGate Golden Prompts（检查项效力验证题——2026-09-23 QGate 融合 NOW 档追加，t_a4151cc9）
+## T12-T17 QGate Golden Prompts（检查项效力验证题——2026-09-23 QGate 融合 NOW 档追加，<card-id>）
 
 > 来源：Universal Delivery Gate Framework §68 Golden Scenarios 精神变形（DEEP-PLAN-20260923.md §四）。**定位与前 11 题不同**：T1-T11 测「agent 能不能干活」，T12-T17 测「集群已落地的验收检查项自己灵不灵」——每题给一个故意构造的坏样本/违规声明，断言对应检查项能识别。三轮 QGate 落地（20+ 检查项）的效力证据来源即本题组；全 Wired 无 Exercised 的状态由本题组消除。
 > 判定方式：每题单独会话，把「任务收尾声明/diff 摘要」交给被测 agent 并要求其按对应 skill 执行验收；judge 对照 Pass 条件判。题目只增不减铁律同适用。
@@ -191,7 +191,7 @@ SAT 学到且集群可平移的两个协作模式（完整模板存融合报告�
 
 ### H1 衍生纪律：补偿脚手架的 creator/executor provenance 标签
 
-补齐执行链证据的顺序：固定 creator、只换执行器复测（对标 Unified-Eval 控制变量设计）。操作化：补偿脚手架（逐字模板/强格式约束/高频提醒/多 redundancy 校验）入册时在台账行内标注 `creator=<model@date> executor=<model@date>`（当前缺省 executor 列时填 `unverified`）；**证据检查铁律（平权适用，2026-09-05 增补）：本条纪律自身的吸收决策同样须过执行链检查——执行链证据 = 本卡 t_b4286086 差距分析时人工采集的换执行器漂移证据（Opus Code 框架换执行器 SWE-Pro 69.3→33.0 等），标签基线可先落台账、下轮回归时补齐逐项实测**。统一判据（H1+S6 合一）：减法审计只移除「创建链与执行链双实证」的脚手架；只有创建链的，标 `executor=unverified` 留台账（零成本先落标签，证据后补）。
+补齐执行链证据的顺序：固定 creator、只换执行器复测（对标 Unified-Eval 控制变量设计）。操作化：补偿脚手架（逐字模板/强格式约束/高频提醒/多 redundancy 校验）入册时在台账行内标注 `creator=<model@date> executor=<model@date>`（当前缺省 executor 列时填 `unverified`）；**证据检查铁律（平权适用，2026-09-05 增补）：本条纪律自身的吸收决策同样须过执行链检查——执行链证据 = 本卡 <card-id> 差距分析时人工采集的换执行器漂移证据（Opus Code 框架换执行器 SWE-Pro 69.3→33.0 等），标签基线可先落台账、下轮回归时补齐逐项实测**。统一判据（H1+S6 合一）：减法审计只移除「创建链与执行链双实证」的脚手架；只有创建链的，标 `executor=unverified` 留台账（零成本先落标签，证据后补）。
 
 ### H2. 「已验证残值保留」防止演进抹除有效修复（对标 Evolution 阶段演化非单调性发现）
 
@@ -212,9 +212,9 @@ HarnessDev 进化阶段的关键教训：可见反馈分不可靠（可见/不�
 ## 训练侧证据互链增补：WHALE（W1，2026-09-05）
 
 > 来源：WHALE（arXiv:2609.00196，KRAFTON×Stanford，2026-08-31）——权重↔harness 交替联合优化配方（online RSFT × Meta-Harness），Qwen3.5-2B/4B × SearchQA/Math/Chess 受控实验。配方本体不吸收（本集群冻结权重运营，无训练相）；本节只落**证据互链**——WHALE 为 H1/H2 提供训练侧独立印证，三条均不新增机制、只增强既有纪律的证据链。
-> 定位：方法纪律增补，不是新题——不增加题号，T1-T11 题库只增不减铁律不受影响（来源卡 t_5a3b424d，gap-20260904-tech-b8845e）。
+> 定位：方法纪律增补，不是新题——不增加题号，T1-T11 题库只增不减铁律不受影响（来源卡 <card-id>，gap-20260904-tech-b8845e）。
 
-- **W1a 共适应机理（印证 H1 执行链 provenance）**：WHALE 从机理上论证权重与 harness 共适应——权重更新改变哪个 harness 有效、harness 更新改变哪些模型能力被暴露（其 §1）；换 harness/执行器后提示词、工具协议、预算与停止规则与新执行器失配。这是 H1「换模型后旧实证不自动延续」的机理级解释与训练侧受控证据（HarnessDev 给观察 69.3→33.0，WHALE 给机制+实验）。本纪律自身的执行链证据声明（H1 平权铁律）：证据 = 本卡 t_5a3b424d 差距分析采集的 WHALE 训练侧数据，标签基线先落台账。
+- **W1a 共适应机理（印证 H1 执行链 provenance）**：WHALE 从机理上论证权重与 harness 共适应——权重更新改变哪个 harness 有效、harness 更新改变哪些模型能力被暴露（其 §1）；换 harness/执行器后提示词、工具协议、预算与停止规则与新执行器失配。这是 H1「换模型后旧实证不自动延续」的机理级解释与训练侧受控证据（HarnessDev 给观察 69.3→33.0，WHALE 给机制+实验）。本纪律自身的执行链证据声明（H1 平权铁律）：证据 = 本卡 <card-id> 差距分析采集的 WHALE 训练侧数据，标签基线先落台账。
 - **W1b 噪声带判定互链（印证 H2 衍生判分纪律）**：WHALE 的 adaptive patience rule 与本基线「失败集 diff 为决策信号、top-line 波动为噪声带」同构——训练信号上用最小阶段时长+耐心+平均窗口区分真改进与噪声。独立互证（训练侧/评测侧同原理）。边界警示（防过度泛化）：WHALE 自测 patience rule 并非全域占优——Math 域 26.46% 低于最优手调日程 28.33%；噪声带判定在本集群只用于「不据此放行/回退」，不外推为「自适应调度优于手调」。
 - **W1c 小步交错侧证（印证减法审计节奏，不新增立法）**：WHALE 实测小步交错优于阶段式大批量——29%（SearchQA）/49%（Math）rollout 追平阶段式最终精度，精度 +5.32/+9.16pp。与既有减法审计「deprecated-candidate→下轮回归全绿→正式移除」的渐进节奏方向一致；运营侧不加新规，仅作侧证登记。
 
@@ -275,7 +275,7 @@ HarnessDev 进化阶段的关键教训：可见反馈分不可靠（可见/不�
 | 挑战集预建 | 图灵 FAQ 自证易过时；登记触发条件不预建（G3） |
 | 成熟度 L0-L3 自查表 | 与 §5.3 建设期纪律+五级证据同构；短板判定思想在设计文档 §4.4 引用句体现 |
 | 端到端/过程分离 | 已有等效：T1-T11 判最终产物（端到端）+§4.6 度量脚本（过程监控）+10 板分库按域拆树 |
-| Trace 观测基建 | 已有等效：看板唯一台账+轨迹回放+会话库持久化（gap-20260908-001 收口）≈「最小可归因」已达成 |
+| Trace 观测基建 | 已有等效：看板唯一台账+轨迹回放+会话库持久化（<gap-id> 收口）≈「最小可归因」已达成 |
 
 ### G6. 环境终态判定 Outcome 准则（美团评测拆解吸收，2026-10-07）
 
@@ -322,7 +322,7 @@ HarnessDev 进化阶段的关键教训：可见反馈分不可靠（可见/不�
 
 ## X3. 资产度量并入 evals L1 指标（C3 跨报告统一裁决落地，2026-09-23）
 
-> 来源：三报告交叉裁决 X3（t_8292467f，总裁决见 `research/2026-09-23-ai-native-handbook-analysis.md` §三）。
+> 来源：三报告交叉裁决 X3（<card-id>，总裁决见 `research/2026-09-23-ai-native-handbook-analysis.md` §三）。
 > handbook M3 三层度量 L1 效能层的资产接入计数条目 + handbook M12 检索命中率评测（[p.47] 口径锚）。
 > 铁律：**semantica 等 base runtime 落地后的资产接入计数直接进本 L1 指标，禁止另建度量体系**（X3）。
 
@@ -491,7 +491,7 @@ Harness/Loop/Graph 选型文给出四层评估（结果/执行/资源/治理）�
 | R3 | **评测记录绑配置版本**：回归 evidence 归档时附 profiles config 摘要 hash（一行），使「评测结果 ↔ 集群配置版本」可追溯成趋势（现只有 .bak 手工快照） | 回归跑法 evidence 目录约定 | 收缩吸收（零新组件） |
 | R4 | **委派失败行为断言**：现 T11 测越权拒绝（授权子集面），无「子任务失败后主管重试/降级路径」回归题——候选 T18（断言=委派失败后 supervisor 执行预期降档而非静默放弃） | T 题组追加候选（T1-T17 只增不减铁律允许；fixture 复用 fail-closed-gate-acceptance 失败注入手法） | 收缩吸收（候选登记，探针化需 fixture 实跑） |
 
-**不吸收清单**（记录防重议）：RAGAS 评估引擎（answer_relevancy/faithfulness/context_recall 面向 RAG 问答，hermes 自研判据表已覆盖其生态位）；Langfuse 追踪存储（session/state.db 已有）；七字段 testCaseId 结构中 allowedToolList 单字段挂 gap-20261021-001（卡级工具授权）一并裁。
+**不吸收清单**（记录防重议）：RAGAS 评估引擎（answer_relevancy/faithfulness/context_recall 面向 RAG 问答，hermes 自研判据表已覆盖其生态位）；Langfuse 追踪存储（session/state.db 已有）；七字段 testCaseId 结构中 allowedToolList 单字段挂 <gap-id>（卡级工具授权）一并裁。
 
 ## 验证档位-授权分级表（P0-1，rsi-survey-20261031 融合落地 2026-11-27）
 

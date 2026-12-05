@@ -59,7 +59,7 @@ metadata:
 
 - **R1 失败签名分类学 → 已落地**：8 类 `sig-*` 轨迹签名词表入 `_shared/03-evolution-memory/output-contract.md` §3-6（四标签粗分类之下的细分归因，evo 聚类/月度聚合消费）。
 - **R2 候选重测闸 → 已落地**：自改进提案落地即结构变更，入 `structure-evolution-rollback.md` 六步闭环第 2 步——"提案写得很对"不构成免测理由。
-- **R3 失败资产化接线 → 登记**（gap-20260911-002）：五段式案例库与 evo 失败标签之间缺"标签→案例"转化触发；与 HoH H4 reopened 字段合并待裁决。
+- **R3 失败资产化接线 → 登记**（<gap-id>）：五段式案例库与 evo 失败标签之间缺"标签→案例"转化触发；与 HoH H4 reopened 字段合并待裁决。
 - **R4 Artifacts 优化回路 → downgrade 留档**：单机第二优化回路收益不抵编排成本（同 HoH H9 先例），worker goal_mode 已承载多轮打磨。
 - drop：算力亲和（无 NPU 栈）、实验模式可视性（kanban 轨迹已等效）。
 - 效果数字纪律实例：SWE-bench 61%→87% 等厂商数字**不可本机复现，全部按转引标注**——方向性结论（泛化到未参与任务）靠 RHI 论文独立双源交叉成立。

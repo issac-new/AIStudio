@@ -38,5 +38,5 @@ agently-cli message +list --dir sent --limit 3
 
 ## 编程封装参考实现
 
-- 雷达/域/[已移除] 多 prefix 分型 + PDF 附件：`life-workbench/scripts/send_report_email.py`
+- 雷达/域/[已移除] 多 prefix 分型 + PDF 附件：`<nightly-loop-repo>/scripts/send_report_email.py`
 - evo-nightly 晨报最小实现（两阶段 + SMTP 显式回退）：`~/.hermes/evo/evo_send_email.py`

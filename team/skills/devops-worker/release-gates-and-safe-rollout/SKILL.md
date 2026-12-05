@@ -22,7 +22,7 @@ position in the deploy handoff; "deploy because it's ready" is not a gate.
 
 Error budget 余量 = SLO 允许失败的那部分请求或时间。它是客观门，不拿来做发布
 讨价还价（上游：agent-skills shipping-and-launch/SKILL.md:244-255，2026-10-18
-融合 t_d6129454）：
+融合 <card-id>）：
 
 | 预算余量 | 动作 |
 |---|---|

@@ -1,8 +1,8 @@
 ---
 name: adcs-detection-baseline
-description: "AD CS 攻击链检测基线（ESC1→PKINIT→DCSync）— 9 条 Windows 事件日志检测规则（R1-R9）+ 审计开关陷阱（AuditFilter=4 ≠ 审计开启）+ AI Agent 攻击行为时序预算（105.4s/35 次调用 vs 人工 9.29s）+ 最小阻断集。来源 FreeBuf 501589 一手靶场实测（gap-20260925-003）。"
+description: "AD CS 攻击链检测基线（ESC1→PKINIT→DCSync）— 9 条 Windows 事件日志检测规则（R1-R9）+ 审计开关陷阱（AuditFilter=4 ≠ 审计开启）+ AI Agent 攻击行为时序预算（105.4s/35 次调用 vs 人工 9.29s）+ 最小阻断集。来源 FreeBuf 501589 一手靶场实测（<gap-id>）。"
 version: 1.0.0
-author: "hack-auditor (gap-20260925-003 / t_9495b43b)"
+author: "hack-auditor (<gap-id> / <card-id>)"
 license: MIT
 metadata:
   hermes:
@@ -12,7 +12,7 @@ metadata:
 
 # AD CS 攻击链检测基线（adcs-detection-baseline）
 
-> **版本**: v1.0.0（2026-10-03，gap-20260925-003 / t_9495b43b）
+> **版本**: v1.0.0（2026-10-03，<gap-id> / <card-id>）
 > **来源**: FreeBuf《从 alice 到域控：AI Agent 用 105 秒，人只用 9 秒，多出来的 96 秒被 4 条规则盯上了》（2026-09-24 发表，第一手隔离靶场实测，六组对照）
 > **证据**: evidence/e001.txt（全文抓取，curl 200 / 83292 bytes）；evidence/e003.txt（集群技能库覆盖 grep 零命中）
 > **markings**: TLP:GREEN/CLEAR
@@ -118,7 +118,7 @@ AI 告警时间轴：+60.8s R5 命中（ALICE 5 分钟 15 次认证）→ +70.1s
 - 单域、单 CA 自建靶场；规则以 2 秒轮询实现，非实时事件订阅
 - AI 只测了一个模型（Claude Code + DeepSeek）与一份提示词；无真实 SOC 响应模拟
 - R4 需端点遥测，DC 单机不可验证；靶场 Web Enrollment 指向不存在的 WIN19-CA，ESC8 路径不可用（解读「加固有效」时需保留）
-- 数字（105.4s/9.29s/13.3s 等）是他人实验条件下的实测值，非本团队自建环境数据——引用时注明出处；自建靶场复现见 gap-20260925-005
+- 数字（105.4s/9.29s/13.3s 等）是他人实验条件下的实测值，非本团队自建环境数据——引用时注明出处；自建靶场复现见 <gap-id>
 
 ## 与其他 skill 的联动
 
@@ -131,6 +131,6 @@ AI 告警时间轴：+60.8s R5 命中（ALICE 5 分钟 15 次认证）→ +70.1s
 
 ## 引用与回写
 
-- **上游证据**: FreeBuf 501589（2026-09-24），evidence/e001.txt + e002.txt（gap-20260925-003 工作区）
-- **gap 寄存器**: gap-20260925-003（本基线落地验证）
-- **关联 gap**: gap-20260925-005（AD CS 靶场自建复现，本团队自有时间线基线——补上「引用数据非自有实测」的局限）
+- **上游证据**: FreeBuf 501589（2026-09-24），evidence/e001.txt + e002.txt（<gap-id> 工作区）
+- **gap 寄存器**: <gap-id>（本基线落地验证）
+- **关联 gap**: <gap-id>（AD CS 靶场自建复现，本团队自有时间线基线——补上「引用数据非自有实测」的局限）

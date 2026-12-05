@@ -1,9 +1,9 @@
 # 湖仓组件升级评估 checklist（升级评估流程）
 
 > **定位**：本文件是升级评估的**流程与节奏**规范——回答「升级评估什么时候启动、几天内出什么结论、结论长什么样、怎么留档」。
-> **正本分工（不重复建设）**：单次升级的制品级校验与判据正本在《升级风险清单》四门（`life-workbench/gap_workspaces/gap-20260925-021/upgrade-risk-register.md`，含兼容矩阵 §3 与 `verify-artifact.sh`）；版本组合的单一事实源在 `references/version-lock.md`。本文件只补流程编排层，不复制矩阵、不另设判据。
+> **正本分工（不重复建设）**：单次升级的制品级校验与判据正本在《升级风险清单》四门（`<nightly-loop-repo>/gap_workspaces/<gap-id>/upgrade-risk-register.md`，含兼容矩阵 §3 与 `verify-artifact.sh`）；版本组合的单一事实源在 `references/version-lock.md`。本文件只补流程编排层，不复制矩阵、不另设判据。
 > **适用范围**：Apache Paimon / Apache Fluss 及其衍生制品（connector、Gateway、多语言 SDK）的版本升级评估。其余组件（Flink/CDC/Dinky/MySQL/Redis 等）沿用 `version-lock.md` 升级流程 7 步，不强制走本评估。
-> 生效：2026-10-08（gap-20260929-016，t_62938841）。维护责任见 §7。
+> 生效：2026-10-08（<gap-id>，<card-id>）。维护责任见 §7。
 
 ## 0. 术语与判定枚举
 
@@ -25,7 +25,7 @@
 | 触发源 | 机制 | 首责 |
 |--------|------|------|
 | RC/GA 动态巡检 | `data-stack/scripts/rc-watch.sh` 每日巡检三信源（downloads.apache.org / GitHub releases / Docker Hub），发现新版本输出 `RC_EVENT` 行 | orchestrator 消费事件：GA→当日建评估卡；RC→当日 baseline 登记 TRACK |
-| 安全公告（CVE） | 按 `alert-triage-rules.md` 定级；影响在栈组件的安全补丁版，评估优先级提到最前（先例：ZK CVE-2026-24308，t_a1f8e9ac） | orchestrator |
+| 安全公告（CVE） | 按 `alert-triage-rules.md` 定级；影响在栈组件的安全补丁版，评估优先级提到最前（先例：ZK CVE-2026-24308，<card-id>） | orchestrator |
 | 人工/业务驱动 | 需要新能力（新类型/新 API/写回等）时手动建评估卡 | 发起人 |
 
 **误报防线**：夜间雷达文本不是版本事实源——雷达条目可能与真实发布状态不符（实例：2026-09-29 雷达记「Paimon 2.1.0-rc3」，2026-10-08 三信源核伪：downloads/GitHub/Docker Hub 均无此版本，证据见本卡 EVIDENCE-rc-watch.md）。一切版本触发以 rc-watch 三信源扫描为准。
@@ -55,7 +55,7 @@
 
 - **脚本**：`/Volumes/YOURVOLUME/lab/data-stack/scripts/rc-watch.sh`；基线 `rc-watch-baseline.json`（同目录，脚本可自举创建）。
 - **巡检频率**：每日一次（07:40）。三信源均为公开 API，无 LLM 消耗，时段不限。
-- **定时接线（2026-10-09 起，t_109811fc）**：hermes cronjob `no_agent` 模式驱动（选 cronjob 弃系统 crontab：统一 fleet 40+ watchdog 机制、执行史落 executions.db、免 macOS cron 维护债）。
+- **定时接线（2026-10-09 起，<card-id>）**：hermes cronjob `no_agent` 模式驱动（选 cronjob 弃系统 crontab：统一 fleet 40+ watchdog 机制、执行史落 executions.db、免 macOS cron 维护债）。
   - **Job `992bf77f5c6a`（rc-watch-daily）** 每日 07:40 跑包装脚本 `~/.hermes/profiles/data-infra/scripts/rc-watch-cron.sh`（rc-watch.sh 本体零改动）→ 日志 `/Volumes/YOURVOLUME/lab/data-stack/logs/rc-watch.log` + 事件面 `rc-watch-last-events.txt` + baseline 推进；deliver=local 只存档不外发；rc-watch.sh 退出码透传（1=基线损坏/2=三信源全挂 → cron `last_status` 可见，fail-closed）。
   - **Job `f698f7b3e61a`（rc-watch-event-router）** 每 2 小时 monitor 门控：monitor 脚本读 `rc-watch-last-events.txt`，无 `RC_EVENT` 行→输出恒空→agent 跳过（零日常 LLM）；出现事件→唤醒 agent 分诊。
   - 日志/产物目录 `/Volumes/YOURVOLUME/lab/data-stack/logs/`（rc-watch.log 封顶 4000 行裁 2000）；cron 输出 `~/.hermes/profiles/data-infra/cron/output/`。
@@ -83,7 +83,7 @@
 产出：VERDICT（枚举 ADOPT/WAIT/HOLD/REJECT + 理由一句话 + 证据锚点）
 ```
 
-VERDICT.md 留档模板（落 gap workspace，先例 `gap-20260924-019/VERDICT.md`）：
+VERDICT.md 留档模板（落 gap workspace，先例 `<gap-id>/VERDICT.md`）：
 
 ```markdown
 # VERDICT: <组件> <旧> → <新>（<判定枚举>）

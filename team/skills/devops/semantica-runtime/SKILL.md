@@ -27,12 +27,12 @@ checks, MCP access, common graph operations, and upstream sync anchors.
 | Anchor | Value | Source |
 |---|---|---|
 | Pinned version | 0.7.0 | pip install semantica==0.7.0 |
-| Upstream main at delta | 1e14db0af8d78890b9a1513b49bef264cbb59e9b（2026-11-13） | gh api commits/main（delta 报告 research/semantica-delta-20261113/，t_a63ff53d；compare 91858beb→1e14db0af ahead_by=60） |
+| Upstream main at delta | 1e14db0af8d78890b9a1513b49bef264cbb59e9b（2026-11-13） | gh api commits/main（delta 报告 research/semantica-delta-20261113/，<card-id>；compare 91858beb→1e14db0af ahead_by=60） |
 | Upstream unreleased dev | 0.8.0（pyproject，**256 commits ahead of v0.7.0** = 196+60，未上 PyPI） | delta 报告 2026-11-13 §0 |
 | Release tag | v0.7.0 (commit 2a9afec6) | semantica CHANGELOG.md:12（截至 2026-10-28 无 0.8.0 tag） |
 | Next breaking (0.8.0) | requires-python >=3.11 + pillow>=13.0.0（07f0f6ae2，#2103）——升级前必须先解决 hermes-agent 的 Pillow==12.3.0 / requests==2.33.0 锁定 | delta 报告 §1/§2.3 |
 | Tarball sha256 at research | 275af1c2c145624c5b433b834d024d9c5390730d23199f6dbcf2fc4fb95d5bcd | shasum -a 256 |
-| Research report | research/2026-09-23-semantica-source-analysis.md (t_af789076) | file:line refs 37 |
+| Research report | research/2026-09-23-semantica-source-analysis.md (<card-id>) | file:line refs 37 |
 | Requests constraint | ~~venv pins requests==2.33.0~~ **已被外部升级破锁**（2026-11-13 实测 requests 2.34.2 / pillow 13.0.0 在装，semantica-requests pip check 红线消失；hermes-agent METADATA 仍锁 2.33.0/12.3.0 但≠实际约束）。余 3 行红（browser-harness/gradio/transformers）为无关既有债 | delta 报告 2026-11-13 §4 |
 
 0.x upstream evolves fast with breaking changes (v0.7.0 had 4). Before any
@@ -97,7 +97,7 @@ $VENV/bin/pip install semantica==<new-version>
 
 ## References
 
-- [w3c-semantic-stack.md](references/w3c-semantic-stack.md) — W3C 五标准分工表（RDF/RDFS/OWL/SPARQL/SHACL）+ 四件事边界（推理≠查询≠数据完备≠授权）+ 常见混淆对照 + 运行态九要素检查单 + 辅助词汇表速查（SKOS/PROV-O/DCAT/SSN/Schema.org，2026-11-27 增补）。评估外部本体/语义层方案时作参照基准，非本机实现规范（t_267c3479, 2026-09-25；增补源 research/20261127-ombok-ontology-landscape/）。
+- [w3c-semantic-stack.md](references/w3c-semantic-stack.md) — W3C 五标准分工表（RDF/RDFS/OWL/SPARQL/SHACL）+ 四件事边界（推理≠查询≠数据完备≠授权）+ 常见混淆对照 + 运行态九要素检查单 + 辅助词汇表速查（SKOS/PROV-O/DCAT/SSN/Schema.org，2026-11-27 增补）。评估外部本体/语义层方案时作参照基准，非本机实现规范（<card-id>, 2026-09-25；增补源 research/20261127-ombok-ontology-landscape/）。
 
 ## Known Frictions (from C1 report §6.d, verified at landing)
 
@@ -143,7 +143,7 @@ $VENV/bin/pip install semantica==<new-version>
 - Chinese NER needs an extra spaCy model (`zh_core_web_sm`) — not installed.
 - `search_graph` failed on embedding-model init under inmemory backend during
   landing smoke tests (2026-09-23 am); re-verified WORKING same day by C4
-  regression t_5dfc880a (2/2 runs, query "landing" → 2 hits, ~1-1.6s wall).
+  regression <card-id> (2/2 runs, query "landing" → 2 hits, ~1-1.6s wall).
   Capability now verified — re-check after backend/backend-path changes
   (previously mis-stated as permanent UNKNOWN; C4 勘误).
 - add_entity requires `id` (not just name); record_decision requires 5 fields:

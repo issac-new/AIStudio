@@ -83,7 +83,7 @@ per-task 规模→工作量换算的唯一事实源见 [`agent-task-size-v1.md`]
 
 ## 7. 效率优化红线
 
-> 与 §3「harness 先行纪律」互补：§3 管「不达标先修 harness」，本节管「修 harness 省成本不得降能力」。判据来源：SoL-Pi（arXiv:2609.20519）治理节「能力下限红线」原则；本机裁决日 2026-10-12（卡 t_f1c23d7f）。方法论叙事与四机制矩阵归 harness-fusion-patterns（单一事实源），本节只定 cost 治理域硬门。
+> 与 §3「harness 先行纪律」互补：§3 管「不达标先修 harness」，本节管「修 harness 省成本不得降能力」。判据来源：SoL-Pi（arXiv:2609.20519）治理节「能力下限红线」原则；本机裁决日 2026-10-12（卡 <card-id>）。方法论叙事与四机制矩阵归 harness-fusion-patterns（单一事实源），本节只定 cost 治理域硬门。
 
 ### 7.1 红线
 
@@ -113,5 +113,5 @@ per-task 规模→工作量换算的唯一事实源见 [`agent-task-size-v1.md`]
 ### 7.3 出处
 
 - SoL-Pi: Recursively Scaling Auto-Research Loops for Efficient Agent Harness, arXiv:2609.20519（2026-09-17）治理节「能力下限红线」与落地三阶段方法论。
-- 本机裁决：swarm t_f1c23d7f（2026-10-12，done），裁决矩阵见 `~/.hermes/profiles/worker-researcher/research/sol-pi/REPORT.md` §四。
+- 本机裁决：swarm <card-id>（2026-10-12，done），裁决矩阵见 `~/.hermes/profiles/worker-researcher/research/sol-pi/REPORT.md` §四。
 - 分工边界：效率优化方法论叙事与四机制（ObservationPack / Action Fusion / Online Context Compact / Evidence-Preserving Reducer）设计归 `devops/harness-fusion-patterns`，本节不重复。

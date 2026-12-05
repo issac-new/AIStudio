@@ -94,17 +94,17 @@ python3 /tmp/ledger_scan.py     # 首跑脚本模板（或从本 skill scripts/ 
 在 2026-09-25 基线上跑增量：新增 69 单元，底账 `_ledger_increment_20261016.json`。
 分类 A1=36 / A2=7 / B=6 / C=0。A2 散失率从基线 34% 降到 10%——裁决正册制度生效的可量化证据。
 基线欠账全清：C1（bluearmy 修复痕在报告 §30-46）、C2（pay TRACKER.md 三维度模型）、
-C3（skill-miner SOUL 4b 步）均实测落地；t_8fb229ad（6 提案+33 无 fix）done。
+C3（skill-miner SOUL 4b 步）均实测落地；<card-id>（6 提案+33 无 fix）done。
 复盘报告 `research/2026-annual-research-retrospective.md`（ste-lint 0 硬违规）。
 
-**坑：消失卡判据**。清账卡 t_de25eba6 末态 blocked(needs_input) 后从全部板库消失
+**坑：消失卡判据**。清账卡 <card-id> 末态 blocked(needs_input) 后从全部板库消失
 （二进制 grep 零命中），只剩 `~/.hermes/kanban/logs/<id>.log`。下次对账遇板库无卡
 但 log 在的，按 log 末行「交接/阻塞已落定」判，勿按「查无此卡」误报 C 类。
 
 **坑：清账先 grep 正册（10-16 实证）**。复盘首版把基线 31 项 A2 计入欠账，实际
 `gap-closure-ledger.md` 的 `gap-20260925-a2-backfill` 节早已补录在册。净欠账从
 误报 43 项修正为 9 项。同理，ledger 记「4 gap OPEN」中 101/102 实际已由卡
-t_6b0cddf1 / t_b5ea5ec1 关闭。清账第一步 = grep 正册 + 查卡终态，不是直接列欠账清单。
+<card-id> 关闭。清账第一步 = grep 正册 + 查卡终态，不是直接列欠账清单。
 增量 6 项 A2 已于当日补录 `gap-20261016-a2-backfill` 节。
 
 ## 重校正基线（2026-10-16，八线全量重读，换模型后）
@@ -117,8 +117,8 @@ t_6b0cddf1 / t_b5ea5ec1 关闭。清账第一步 = grep 正册 + 查卡终态，
 ## 首跑基线（2026-09-25）
 
 204 单元：A1=125 / A2=31 / B=26 / C=3 / D=6 / E=7 / REJECT=4；指令线 12 条全覆盖零丢失。
-C1 bluearmy 过门 / C2 aipay pay 域沉淀 / C3 skill-miner 检索扩权 → 卡 t_de25eba6（10-16 复验全清）；
-6 提案+33 无 fix → 卡 t_8fb229ad（done）。
+C1 bluearmy 过门 / C2 aipay pay 域沉淀 / C3 skill-miner 检索扩权 → 卡 <card-id>（10-16 复验全清）；
+6 提案+33 无 fix → 卡 <card-id>（done）。
 
 ## Pitfalls
 

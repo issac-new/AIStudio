@@ -4,7 +4,7 @@
 > 范围：三个调研区（外置盘 research 410 单元 + ~/.hermes/shared/research + ~/workspace/research）内
 > 全部**组件型调研线**（有版本轴的 repo/CLI/框架，共 30 条）；方法论类（微信文/论文/无版本轴）不入本表，
 > 其落地状态以设计文档附录 B 台账为准。
-> 上游状态全部为 2026-10-27 gh api / npm / PyPI 实测。留痕：t_2bee444f 续作。
+> 上游状态全部为 2026-10-27 gh api / npm / PyPI 实测。留痕：<card-id> 续作。
 > 判级口径：🔴 基线后有大量上游增量（>20 commits 或跨 minor 版本）；🟡 中等增量；🟢 零/微增量或已完结。
 
 ## 一、hack/安全域（8 条）

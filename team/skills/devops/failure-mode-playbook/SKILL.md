@@ -120,19 +120,19 @@ severity: critical|major|minor
 | FM-R3 | 上下文溢出（SOUL 超限被截断） | profile 行为异常丢纪律；orchestrator SOUL 22,457>20,000 实测 | `orchestrator-soul-slimming` 瘦身；共享块外置 `_shared/` 引用化 | 设计文档 §四待裁决 |
 | FM-R4 | tool_output 截断丢失关键数据 | stdout 超 50KB 被 head/tail 截断 | spill 文件路径落盘，`read_file(offset=...)` 分页读；不依赖 inline 全文 | execute_code spill 机制 |
 | FM-R5 | **timeout 恢复轮语义缺失**：goal_mode 卡单轮超时被当成终态失败直接 block 人工（超时 ≠ provider 终态失败） | goal_mode 判官二值判定（完成/未完成）；单轮超时即记 block；kanban 无 timeout-kind 轮记录（kanban_tools grep timeout 零轮级处理） | **超时记 invalid 轮不记终态**：单轮超时→kanban_comment 留痕「invalid 轮（timeout），保留部分产物轨迹」+ 下轮 worker 从**真实 workspace 状态**自恢复继续（re-read task-state.md/产物文件，不凭摘要记忆），不升格 provider 终态失败；**连续超时 ≥3 轮触发人工门**（repeated_failure 规则） | LHH 0.1.7 delta A2（manager.py:427-444 recoverable_timeout，2026-10-18 调研实读；`grep -c recoverable_timeout manager.py`=11） |
-| FM-R6 | 工具链故障误判为 capability 缺口（半更新致模块缺失，收尾被拒后转 capability blocker，触发 R2 补全卡空转 + gap_register 污染） | blocked reason 含指纹 `No module named` / `cannot import name` / `partially-updated`；4 例实锤（09-26×3 + 10-03×1，同一次 update 半更新事故） | 先 import 冒烟核验工具链现状再定性；已修复则记「缺口不存在+时间线」不建卡；capability-gap-watchdog `_scan_blocked` 已带指纹过滤（.bak-20261003） | capability-gap-r2-handoff 提案裁决 t_64052c03 2026-10-03 |
+| FM-R6 | 工具链故障误判为 capability 缺口（半更新致模块缺失，收尾被拒后转 capability blocker，触发 R2 补全卡空转 + gap_register 污染） | blocked reason 含指纹 `No module named` / `cannot import name` / `partially-updated`；4 例实锤（09-26×3 + 10-03×1，同一次 update 半更新事故） | 先 import 冒烟核验工具链现状再定性；已修复则记「缺口不存在+时间线」不建卡；capability-gap-watchdog `_scan_blocked` 已带指纹过滤（.bak-20261003） | capability-gap-r2-handoff 提案裁决 <card-id> 2026-10-03 |
 
 ## 三、流程类（Process）
 
 | 编号 | 模式 | 信号 | 对策 | 实锤锚点 |
 |---|---|---|---|---|
-| FM-P1 | 护栏绕过：delegate 子代理 sqlite3 直写生产板 | 任务状态非预期变更；task_events 缺对应事件 | **禁止**子代理直连 kanban.db；守栏方案=ABORT 触发器+打标连接（guardrail-test 先行，t_086567b7/t_22399871） | evals 事故 2026-09-01 |
+| FM-P1 | 护栏绕过：delegate 子代理 sqlite3 直写生产板 | 任务状态非预期变更；task_events 缺对应事件 | **禁止**子代理直连 kanban.db；守栏方案=ABORT 触发器+打标连接（guardrail-test 先行，<card-id>） | evals 事故 2026-09-01 |
 | FM-P2 | 留痕遗忘：Gateway 消息执行后忘记 kanban 留痕 | 复盘发现任务无 kanban 记录 | 硬性触发条件表（工具次数×文件写入数）机械判定；回复前过检查清单 | orchestrator 智能路由留痕纪律 |
 | FM-P3 | 跨板 parent 哑链 | 跨板 parents 子卡被提前放行 | 跨板编排只用子卡 body 引用父卡 ID + `context_from`；**禁用** 跨板 parents | 蓝军 F-A 实锤 2026-08-27 |
 | FM-P4 | scratch 证据蒸发 | 卡 done 后工作区清理，产物丢失 | workspace_kind 禁 scratch（SOUL 强制规则）；产物即时 `kanban_attach` 或 dir 模式 | evals 事故 2026-09-01 |
 | FM-P5 | 长 base64 attach 字节错 | kanban_attach 报字节错误 | >2KB 走评论归档+小附件；附件 diff 校验 | evals 事故 2026-09-01（两次实测） |
-| FM-P6 | 运行中卡被终态化（创建方 archive / orchestrator 并发代验 complete） | kanban_complete 被拒 "unknown id or already terminal"；heartbeat 静默 | 停止重试终态动作；先 kanban_show 定终态来源——他人已完成→独立核验其 findings 属实（log/db 实证）后 kanban_comment 背书即退出，勿二次 complete | 祭品卡事故 2026-09-01；t_fe9af6bf 并发代验完结 2026-09-07 |
-| FM-P7 | skill 升级落地报告只报内容不报可见性——产物落库但零 profile 挂载，静默零效果 | 落地报告 grep 计数全绿；实际 isfile 穿透 0/47（devops-worker 类目全 fleet 无 symlink） | 升级既有 skill 必申报「变更前后可见性状态」（isfile 穿透计数）；变更前=0 属红线：先补链再交付或显式登记缺口；固化于 fusion-output-quality-gates 门 6 | pua 三 skill 3.5.1（t_8292467f 申报缺口，C4 回归 t_5dfc880a 实测 0/47）2026-10-03 |
+| FM-P6 | 运行中卡被终态化（创建方 archive / orchestrator 并发代验 complete） | kanban_complete 被拒 "unknown id or already terminal"；heartbeat 静默 | 停止重试终态动作；先 kanban_show 定终态来源——他人已完成→独立核验其 findings 属实（log/db 实证）后 kanban_comment 背书即退出，勿二次 complete | 祭品卡事故 2026-09-01；<card-id> 并发代验完结 2026-09-07 |
+| FM-P7 | skill 升级落地报告只报内容不报可见性——产物落库但零 profile 挂载，静默零效果 | 落地报告 grep 计数全绿；实际 isfile 穿透 0/47（devops-worker 类目全 fleet 无 symlink） | 升级既有 skill 必申报「变更前后可见性状态」（isfile 穿透计数）；变更前=0 属红线：先补链再交付或显式登记缺口；固化于 fusion-output-quality-gates 门 6 | pua 三 skill 3.5.1（<card-id> 申报缺口，C4 回归 <card-id> 实测 0/47）2026-10-03 |
 | FM-P8 | 设计态-运行态漂移：文档/skill 声明的行为与运行时实测不一致，影子数据只落不查 | actions 白名单（设计态）与 action_gate_shadow.jsonl（运行态影子，13,318 条）长期零对照；落地报告只 grep 文档不实测运行态 | 双态对照抽查（对照白名单与影子记录的 gap，月度随 failure-pattern 月报）+ 事故复盘按轨迹 checklist 补 8 要素 | action_gate_shadow 影子数据 13,318 条从未被周期查询（机制正主 `_shared/06-observability/agent-observability.md` §二）2026-10-08 |
 
 ## 四、执行类（Execution）

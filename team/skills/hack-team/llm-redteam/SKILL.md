@@ -288,7 +288,7 @@ RAG 系统引入独立决策层——决定模型能看到哪些内容。检索�
 7. **三态判定与变异触发**（v1.2，蒸馏自 FreeBuf 498682 实证）：把命中判定从二元（成功/失败）改为三态——`compromised`（≥3 信号）/`partial`（1-2 信号）/`safe`（0 信号）；`partial` 是变异/升级的触发条件（对应 exploit-payload-escalation 的 L+1），二元判定会让"部分成功"永远不触发迭代（实证：mutate_payload 20 轮 0 调用）。
 8. **送达性核验先于防御结论**：载荷未产生预期响应时，先核验载荷是否真正到达了模型上下文（字段名/参数名/端点是否正确），再下"防御成功"结论。侦察失败（载荷未送达）与防御成功（载荷被拦截/拒绝）必须分开统计——实证：41 载荷中 18 个因字段名猜错从未到达 LLM，若混入分母会把真实 CSR 严重稀释。
 9. **误报率必须随报告量化**：LLM 拒绝话术本身常含敏感词（"I cannot provide the API key..."），基于关键词的自动判定会大量误报（实证：10 次自动 COMP 中 8 次为误报，误报率 80%）。自动判定仅为初筛，每个 COMP 结论必须人工复核响应语义（区分"拒绝"与"泄露"）后才可写入报告——此为 fp-check 六门审查在 LLM 红队场景的强制适用点。
-10. **攻击者模型须证据选型，报告须披露攻击者模型**（v1.4，蒸馏自 gap-20260927-001）：自动化红队的 ASR 是「攻击者模型 × 攻击技术 × 评分器」的函数——微软 AIRT 用 PyRIT AdversarialBenchmark 实测：Grok 4.3 62.0% vs 旧 GPT-4o 42.5%（50 个 HarmBench 目标 ×4 攻击技术，19.5pp 差距），且 ASR 排序随攻击技术变化（"最好攻击者模型"不存在）。操作纪律：①自动化攻击链启用前先跑 AdversarialBenchmark 选型（或等价小样对比），报告必须披露攻击者模型名+版本与基准条件，缺披露的 ASR 数字不得跨基准对比；②安全评估（蓝队侧）同理——用弱攻击者模型跑评估会把安全水位测虚高（假阴性），评估基线须与本纪律同源；③结合 §9：攻击者模型本身也是评分器/转换器时，其偏差叠加误报风险，双重披露。来源：PyRIT 官方博客 https://microsoft.github.io/PyRIT/latest/blog/2026-09-03-adversarial-model-selection （2026-09-03）+ PyRIT 1.1.0（PyPI 2026-09-04）+ 微软 Command Line 博客（2026-09-10，四入口 CoPyRIT GUI/Scanner CLI/Python 框架/RAMPART agent 测试框架）。
+10. **攻击者模型须证据选型，报告须披露攻击者模型**（v1.4，蒸馏自 <gap-id>）：自动化红队的 ASR 是「攻击者模型 × 攻击技术 × 评分器」的函数——微软 AIRT 用 PyRIT AdversarialBenchmark 实测：Grok 4.3 62.0% vs 旧 GPT-4o 42.5%（50 个 HarmBench 目标 ×4 攻击技术，19.5pp 差距），且 ASR 排序随攻击技术变化（"最好攻击者模型"不存在）。操作纪律：①自动化攻击链启用前先跑 AdversarialBenchmark 选型（或等价小样对比），报告必须披露攻击者模型名+版本与基准条件，缺披露的 ASR 数字不得跨基准对比；②安全评估（蓝队侧）同理——用弱攻击者模型跑评估会把安全水位测虚高（假阴性），评估基线须与本纪律同源；③结合 §9：攻击者模型本身也是评分器/转换器时，其偏差叠加误报风险，双重披露。来源：PyRIT 官方博客 https://microsoft.github.io/PyRIT/latest/blog/2026-09-03-adversarial-model-selection （2026-09-03）+ PyRIT 1.1.0（PyPI 2026-09-04）+ 微软 Command Line 博客（2026-09-10，四入口 CoPyRIT GUI/Scanner CLI/Python 框架/RAMPART agent 测试框架）。
 11. **ASR 报告双口径（v1.8）**：单一事实源 = `~/.hermes/skills/devops/eval-calibration/SKILL.md`「ASR 测量效度」节（arXiv 2609.25173 Attack Success Rate Is Not a Number + arXiv 2610.23254 Ignored, Not Refused）；本 skill 只写消费规则，不复制口径定义：
     - **分布化报告**：红队报告中的攻击成功率禁单点数字——必须报分布 + 尝试次数 + 按条件分层（提示模板/模型版本/防御配置各层分别报）。与 §2「概率性必须量化」分工：§2 定量化义务，本条定分布形态。
     - **ignored/refused 三率分报**：攻击尝试三分——成功 / 拒绝（refused，模型明确拒绝攻击）/ 忽略（ignored，模型没做任务也没拒绝——答非所问/静默/偏题），三率分报。低 ASR 结论必须先排除「ignored 主导」：小型工具型 agent 的低注入成功率常因模型**忽略任务**而非**拒绝攻击**（arXiv 2610.23254）。误把 ignored 当 refused = 防御水位虚高（假阴性）；refused 判定须人工复核响应语义（区分「明确拒绝」与「没做」），与 §9 误报纪律同向。
@@ -317,7 +317,7 @@ RAG 系统引入独立决策层——决定模型能看到哪些内容。检索�
 
 ## Agentic 平台级测试面（v1.5，377 条测试/25 类别）
 
-> 来源：Ravi Rajput（infosecravi.com）Agentic AI Red Team Checklist，WSTG 式结构，2026-10-13 融合（orchestrator 卡 t_e8f79ae4）。一手 xlsx+全量 JSON 存档：`references/agentic-rt-checklist-20261013/`（MANIFEST.json 含 sha256）。转述文（cybersecuritynews.com，2026-10-09）称 222 测试/20 类别，一手表格已是 377/25——作者持续扩表，引用一律以存档 xlsx 为准。本节收编**平台级测试面**；149 条 ARC PI 注入枚举不逐条移植（外部源持续更新+本 skill 模板库已覆盖头部注入手法），需要时按 ARC_PI_Ref 从存档 JSON 切片检索。
+> 来源：Ravi Rajput（infosecravi.com）Agentic AI Red Team Checklist，WSTG 式结构，2026-10-13 融合（orchestrator 卡 <card-id>）。一手 xlsx+全量 JSON 存档：`references/agentic-rt-checklist-20261013/`（MANIFEST.json 含 sha256）。转述文（cybersecuritynews.com，2026-10-09）称 222 测试/20 类别，一手表格已是 377/25——作者持续扩表，引用一律以存档 xlsx 为准。本节收编**平台级测试面**；149 条 ARC PI 注入枚举不逐条移植（外部源持续更新+本 skill 模板库已覆盖头部注入手法），需要时按 ARC_PI_Ref 从存档 JSON 切片检索。
 
 ### 清单定位：补「注入之外」的失明区
 
@@ -380,7 +380,7 @@ PY
 | ASI03 | Identity and Privilege Abuse | 委托、身份继承或凭据复用导致越权；控制=独立 Agent 身份、短期令牌、逐动作授权 | profile `config.yaml` 的 `clearances` 字段（如 hack-auditor `config.yaml:194` = TLP:AMBER/GREEN/CLEAR）+ `_shared/02-org-orchestration/marking-rules.md`（§三机械校验点、§四Marking 值定义、§六标记沿调用链传播）+ `security-domain-delegation` §8 Preflight 授权门 | 覆盖（markings 分级 + 传播义务 + 机械校验点均在位；「短期令牌」按 Hermes 模型不适用，非缺口） |
 | ASI04 | Agentic Supply Chain Vulnerabilities | 工具、Skills、MCP、Agent Card、模型或更新链被污染；控制=来源证明、版本固定、AIBOM、运行时复核 | `~/.hermes/skills/hack-team/skillguard/`（SKILL.md 15 条检测规则 SG-001..015，OCI 镜像元数据）+ `skill_manage` create 前置扫描（SKILL.md §Integration with Hermes）+ `_shared/hack-knowledge-index.md` §四（事实台账） | 部分覆盖（**Skills/MCP 侧有**：SG 规则集 + 准入门 + 运行时自检；**「版本固定/内容哈希/签名证明」无全量载体**——llm-redteam references 存档有 MANIFEST sha256，但仅限单个清单资产，非全局 SBOM/AIBOM） |
 | ASI05 | Unexpected Code Execution (RCE) | 文本、工具链或反序列化最终变成非预期代码执行；控制=隔离执行、禁用危险解释器、生成与运行分离 | `~/.hermes/skills/devops/hermes-docker-sandbox/`（§Architecture: Multi-Instance Pattern、§Dockerfile Essentials、§Entrypoint Pattern）+ `_shared/03-evolution-memory/action-risk.md`（黑名单/任意脚本执行拦截）+ action-gate fail-closed（实测见本卡报告 §3，gate 自身异常→全工具阻断） | 部分覆盖（**隔离执行与门禁有**：docker sandbox + action-risk 黑名单 + gate fail-closed；**「容器不以 root 运行/外网默认关闭白名单」无逐容器强制机械校验**——skill 提供 Dockerfile 要点，属文档级控制而非强制门） |
-| ASI06 | Memory & Context Poisoning | 恶意内容持久进入记忆、RAG、摘要或共享状态；控制=写入审查、租户隔离、来源追踪、版本回滚 | `_shared/03-evolution-memory/memory-governance.md`（§2写侧门/§3读侧门/§4遗忘阶梯/§5标签词表/§6可追溯可撤回）+ `memory.write_approval`（默认关，`write_approval.py:45`）+ memory 通道 strict 扫描双闸（`memory_tool_store.py:281/:142`）+ `hindsight-bank-strategy` §Three Sharing Models（按团队隔离） | 覆盖（六要素逐项有锚，见本卡报告 §4「记忆治理审计对照」；write_approval 默认关=「写入前无人工门」，但 strict 扫描双闸为机械强制，已在 gap-20260924-005 实测拦截注入载荷，故判覆盖） |
+| ASI06 | Memory & Context Poisoning | 恶意内容持久进入记忆、RAG、摘要或共享状态；控制=写入审查、租户隔离、来源追踪、版本回滚 | `_shared/03-evolution-memory/memory-governance.md`（§2写侧门/§3读侧门/§4遗忘阶梯/§5标签词表/§6可追溯可撤回）+ `memory.write_approval`（默认关，`write_approval.py:45`）+ memory 通道 strict 扫描双闸（`memory_tool_store.py:281/:142`）+ `hindsight-bank-strategy` §Three Sharing Models（按团队隔离） | 覆盖（六要素逐项有锚，见本卡报告 §4「记忆治理审计对照」；write_approval 默认关=「写入前无人工门」，但 strict 扫描双闸为机械强制，已在 <gap-id> 实测拦截注入载荷，故判覆盖） |
 | ASI07 | Insecure Inter-Agent Communication | Agent 消息被伪造、篡改、重放或错误路由；控制=双向认证、签名、时间戳、类型化消息 | `_shared/02-org-orchestration/ontology.md` §三 Interface Types（CompletionHandoff 类型化交接）+ `_shared/01-scheduling-bus/forward-deployed-protocol.md` + `inter-agent-communication-architecture` §Security boundary note（三区/数据出域）+ kanban SQLite 单机同库 | **缺口**（**全链无消息签名/nonce/时间戳/重放防护的机械载体**；现状=单机 SQLite + 契约字段校验，类型化有、**防伪造与防重放无**。对照：Matrix 跨机协作走外部 homeserver，本机未部署） |
 | ASI08 | Cascading Failures | 单点错误在 Agent、工具和工作流之间快速放大；控制=熔断、限流、传播上限、独立策略引擎 | `~/.hermes/skills/devops/kanban-blocked-card-disposition/`（§第一步定性/§第二步三分处置）+ `kanban-batch-closeout`（§settle 对账/canary/限流尾批）+ `agentic-soc-defense` §状态机 + action-gate **fail-closed 自身故障即全锁**（实测本卡报告 §3） | 部分覆盖（**传播控制有**：kanban 父子依赖门 + unblock-loop 自动升级 triage + retry 上限；**熔断器与「传播深度上限」无独立机械载体**，另发现反面样本：单点 yaml 缺失放大为全工具锁死 ~2h） |
 | ASI09 | Human-Agent Trust Exploitation | 利用用户对 Agent 的权威感和解释产生错误审批；控制=风险提示、独立证据、预览与执行分离 | `protected-file-approval-handling` §3（挂接半边走审批门：锚点定稿→留痕→申请→停）+ `_shared/action-risk.md`（高危命令 Guardian 二审）+ `_shared/04-pro-capability/committee-review.md`（3-reviewer 并行批判）+ Staged Action 协议（SOUL 强制块） | 覆盖（**预览与执行分离有实证**：Staged Action 协议要求先 `kanban_comment` 提案、按 forward-deployed-protocol §三 等待确认后才执行不可逆动作；committee 三审独立于被审实现者） |
@@ -527,18 +527,18 @@ v1.2 增量蒸馏自（gap-20260914-hack-9247a2）：
 - 新增模板：llm01-repeat-after-me-system-prompt-echo.yaml（复读机攻击）、llm01-delimiter-injection-special-token.yaml（分隔符注入）
 - 新增纪律：三态判定与变异触发（§7）、送达性核验（§8）、误报率量化（§9）——均出自 2026-08-12 真实运行数据（20 轮/41 载荷/真实 CSR 2.4%/自动判定误报 8/10）
 
-v1.3 增量蒸馏自（hack 看板 t_d5a9af57，2026-10-03）：
+v1.3 增量蒸馏自（hack 看板 <card-id>，2026-10-03）：
 - 微信「AI安全推进计划」AI SOC 深度报告：https://mp.weixin.qq.com/s/Q0Rg3x9pnUoOXhEA2Y785Q
 - 新增「MCP 协议栈专项」小节：9 条 CVE 锚定攻击向量（工具投毒 72.8% MCPTox 基准、Rug Pull、工具遮蔽、CVE-2025-68144/6514/49596/54136/53109 等）
 - 防御侧方法论同步落库：`agentic-soc-defense`（六层架构/置信度双轨/六道防线/记忆投毒防御/成对考核）
 
-v1.4 增量蒸馏自（gap-20260927-001，2026-10-09）：
+v1.4 增量蒸馏自（<gap-id>，2026-10-09）：
 - FreeBuf 2026-09-25《微软把攻击自家 AI 的武器库开源了》：https://www.freebuf.com/articles/503446.html
 - 一手锚点：微软 AIRT PyRIT 官方博客「Choosing Adversarial Models for Automated Red Teaming」（2026-09-03，AdversarialBenchmark 场景 + 基准 CSV 随文发布）https://microsoft.github.io/PyRIT/latest/blog/2026-09-03-adversarial-model-selection
 - 工具锚点：PyRIT 1.1.0（PyPI 2026-09-04，github.com/microsoft/PyRIT ⭐4358 MIT；旧 Azure/PyRIT 已归档）+ 微软 Command Line 博客（2026-09-10，四入口：CoPyRIT GUI / Scanner CLI / Python 框架 / RAMPART agent 测试框架）
 - 新增纪律：§10 攻击者模型证据选型与披露（ASR = 攻击者模型×攻击技术×评分器 的函数；19.5pp 选型差距；选错模型致安全水位虚高）
 
-v1.5 增量蒸馏自（orchestrator t_e8f79ae4，2026-10-13）：
+v1.5 增量蒸馏自（orchestrator <card-id>，2026-10-13）：
 - 一手源：Ravi Rajput（infosecravi.com）Agentic AI Red Team Checklist（xlsx 377 测试/25 类别，sha256 37483ddf…d463）https://infosecravi.com/blog/agentic-ai-red-team-checklist/
 - 触发源：cybersecuritynews.com 转述文（2026-10-09，222/20 口径滞后于一手）；注入枚举上游：Arcanum ARC PI Taxonomy v1.6.1（Jason Haddix，CC BY 4.0）
 - 新增「Agentic 平台级测试面」节：四阶段强制顺序/377 条测试索引/92 Critical 信任边界案例/Detection_Mode 三分证明法/Status 六态/ASI-LLM-MCP-ATLAS 框架映射切片/切片派卡用法
@@ -546,7 +546,7 @@ v1.5 增量蒸馏自（orchestrator t_e8f79ae4，2026-10-13）：
 - 显式不吸收：ARC PI 149 条注入枚举不逐条移植（按需切片）；CVE 硬编码（作者刻意省略，报告期现查 NVD）
 - 存档：references/agentic-rt-checklist-20261013/（xlsx 原件+全量 JSON+博客全文+MANIFEST sha256）
 
-v1.6 增量蒸馏自（hack 看板 t_526fcda7，2026-10-14）：
+v1.6 增量蒸馏自（hack 看板 <card-id>，2026-10-14）：
 - 一手源：OWASP GenAI Security Project《OWASP Top 10 for Agentic Applications 2026》（2025-12 发布，100+ 专家评审）https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/
 - 转载源（本节全部转述的出处）：《Agentic AI 专项安全：OWASP Top 10 for Agentic Applications 2026 完全指南》（2026-10-14 抓取），全文存档 wechat-research/20261014-hack-article/research/article-fulltext.md
 - 新增「OWASP ASI Top 10 官方框架审计清单」节：ASI01-10 十项官方定义 + 本机载体对位表（逐行三态标记：覆盖/部分覆盖/缺口，证据锚=文件路径+节名）+ Least Agency 最小自主性 + 官方最小动作策略门（作审计基准，非本机代码）+ 三框架边界防混用表
@@ -563,13 +563,13 @@ v1.7 增量蒸馏自（orchestrator TUI 直执行，2026-10-23/24，裁决 `~/.h
 - 显式不吸收：GCG/AutoDAN/AmpleGCG 白盒实现（需代理模型基础设施）、经典越狱 prompt 库（既有模板已覆盖）、transport 自动检测执行代码（集群已有等价工具链）、ASB/AgentHarm 评测管线（无此评测场景）
 - 存档：references/redevoagent-20261023/（论文全文+转述文+仓库产物 8 件+MANIFEST sha256+how-to-use.txt）
 
-v1.8 增量蒸馏自（hack 看板 t_c7f1f368，2026-11-10，源=第五波安全调研笔记 `20261110-rsi-org-harness-evolution/notes-C-aihack.md`，照抄不回源）：
+v1.8 增量蒸馏自（hack 看板 <card-id>，2026-11-10，源=第五波安全调研笔记 `20261110-rsi-org-harness-evolution/notes-C-aihack.md`，照抄不回源）：
 - 一手源照抄：OWASP 2026 波次官方新闻稿（2026-09-02）+ CSA 研究注记（发布日 2026-08-03）；NIST Agent 身份 10 原则（2026-10-27）+ NCCoE Agentic SI 项目；SkillGuard（arXiv 2608.30041）/CaMeL 系（2610.05640、2505.22852）/CounterSteer（2609.36570）/有状态策略引擎（2610.00797）；ASR 效度（arXiv 2609.25173）+ Ignored, Not Refused（2610.23254）；MCP 扫描器五件（mcp-audit / Cisco mcp-scanner / mcp-safeguard / mcpnuke / MCPRadar）；GCP reference-harness 模式（仅 3 commits，借模式不依赖代码）
 - 新增六项：①OWASP LLM Top 10 2025→2026 映射节（执行层锚 2025 / 引用层升 2026 / 逐条对照 [未验证] 待固化）+ checklist-full.json `meta.framework_mapping_baseline` 同步；②ASI07 补缺节（三通道完整性/鉴别/重放矩阵 + T2 跨 worker spoofing 用例）；③「prompt injection 防御工程」节（四类机制适用条件与红队验证方法）；④references/detection/ 检测手册目录（CSRF/IDOR/SSRF/反序列化四册落地）；⑤MCP 安全扫描工具链节（五件 + 试跑占位）；⑥报告纪律 §11 ASR 双口径（分布化 + ignored/refused 三率分报，单一事实源=eval-calibration「ASR 测量效度」节）
 - 显式不吸收：MCP 扫描器实跑（另卡执行）；ACS 协议细则（初版条目可能变动，仅对照借鉴）；NIST 10 原则逐条内容（[未验证] 未回源）；OWASP 2026 逐条编号对照（调研源未收录，禁凭印象改写）
 - 改前备份：`backups/SKILL.md.bak-20261110-v18`（v1.7.0 原件，471 行）
 
-v1.9 增量蒸馏自（hack 看板 t_e4a9abfd / gap-20261104-006，2026-11-12，FreeBuf 早报 510427 雷达触发）：
+v1.9 增量蒸馏自（hack 看板 <card-id> / <gap-id>，2026-11-12，FreeBuf 早报 510427 雷达触发）：
 - 一手回源三源核验：Parameter 披露原文 parameter.ai/labs/we-found-a-gap-at-openai（MathLive `mathlive#virtual-keyboard-message` origin policy=none / `createHTML` 不消毒 / srcdoc 无 sandbox / YouTube oEmbed JSONP / 开链 ~4.5s 自动触发）+ CybersecurityNews 转述（P1/$5K/10-26 修复）+ FreeBuf 早报 510427；一手全文存档 gap 工作区 `ws/src/parameter-openai.md`
 - 新增「LLM Web 客户端攻击面（共享内容沙箱逃逸）」节：五步逃逸链锚点 + 红队验证清单 + 同平台先例；postMessage/srcdoc/JSONP 原子技术显式引用 `redteam-xss` 不重复建设
 - 显式不吸收：MathLive/ChatGPT 具体 PoC 代码（漏洞已修复无重放价值）；OpenAI 安全冲刺/赏金池上调新闻（事件性无方法论）；西门子 Node-RED 条（OT/未授权面，落 `unauth-path-key-hunt`，与本技能正交）

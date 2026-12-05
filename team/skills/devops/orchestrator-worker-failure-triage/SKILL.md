@@ -55,7 +55,7 @@ metadata:
 
 - 通知文案陷阱：`timed out (max_runtime=0s)` 可能实为 `Iteration budget exhausted (N/90)`（dispatcher 模板复用），先查 `task_runs.error` 真实文本。
 - 预算耗尽 → 卡 blocked，但 **worktree/repo 状态延续**：直接 unblock 重派即可续作。
-- **接力提速**：重派前 `tail` 前序 run 的 worker log——worker 常在 log 尾部自列收尾清单（修哪些测试→commit→complete），原样注入 comment 给下轮 worker，省去重新勘察的数十轮。判例 t_cc655ecb：90/90 耗尽 blocked，unblock 后次轮按清单完成并交付（commit d5068a16d5，87 测试独立复跑全过）。
+- **接力提速**：重派前 `tail` 前序 run 的 worker log——worker 常在 log 尾部自列收尾清单（修哪些测试→commit→complete），原样注入 comment 给下轮 worker，省去重新勘察的数十轮。判例 <card-id>：90/90 耗尽 blocked，unblock 后次轮按清单完成并交付（commit d5068a16d5，87 测试独立复跑全过）。
 - 预防：长 sleep 轮询外部过程的卡，预算大半耗在等待上——comment 提醒 worker 用 `terminal(background=true)` 代替前台长 sleep。
 
 ## 知识地图（跨 profile 深度细节）
@@ -108,7 +108,7 @@ crash 文本是 import 类错误时是 spawn 链路故障，不是 provider 层�
 **首查**：`ps aux | grep "profile <域>-orchestrator"`——域 gateway 进程未运行，dispatcher 无法完成 auth 握手，每 tick 空转重试。这是进程级依赖，不是 provider/任务/授权字段问题；对该卡复位熔断、unblock、重派全部无效。
 **处置**（试验/建议类 P2 卡，如夜间调研自动登记）：不强行派工、不走 needs_input（无人为钥匙可补）——归档卡 + 台账回开保可追踪：
 ```bash
-python3 <life-workbench>/scripts/gap_register.py --register <reg>.yaml update <gap-id> \
+python3 <<nightly-loop-repo>>/scripts/gap_register.py --register <reg>.yaml update <gap-id> \
   --set status=open --set reopen_reason="<gateway 未运行,卡已归档;gateway 拉起后按本条重派>" \
   --set kanban_task_id=None
 ```

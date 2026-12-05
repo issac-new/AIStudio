@@ -12,7 +12,7 @@ metadata:
 
 # 受保护文件审批门处置（protected-file-approval-handling）
 
-> 来源：2026-09-25 会话（t_de25eba6 悬空收口）。知识文件已归位但 3 处 SOUL 编辑被审批门拦，
+> 来源：2026-09-25 会话（<card-id> 悬空收口）。知识文件已归位但 3 处 SOUL 编辑被审批门拦，
 > orchestrator 两次申请审批均超时，按红线停手留痕。提炼为通用处置链。
 
 ## When to Use

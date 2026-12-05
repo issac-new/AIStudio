@@ -196,7 +196,7 @@ kanban_complete(
 
 ## 8. 三源融合增强（BMAD + maestro + swarm-yuan，2026-08-06）
 
-> 来源：kanban task t_25432cc9。完整内容见对应 skill。
+> 来源：kanban task <card-id>。完整内容见对应 skill。
 
 ### 8.1 READY-FOR-DEV 六条（开工前逐条过，BMAD）
 

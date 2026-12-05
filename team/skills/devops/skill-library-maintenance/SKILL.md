@@ -344,7 +344,7 @@ print(f"All profiles OK: {all_ok and broken_shared == 0}")
     whether cp copied.
 
 12. **`extra.skills_enabled_by_category` in config.yaml is DORMANT — never use
-    it as evidence of what loads** (proven 2026-08-27, t_2f7729e4). The runtime
+    it as evidence of what loads** (proven 2026-08-27, <card-id>). The runtime
     skill switch is the `<profile>/skills/<category>` symlink (or real dir).
     hack-forensics has `cybersecurity` listed in that config key yet loads ZERO
     cybersecurity skills (no symlink); a stray symlink loads a category the
@@ -407,7 +407,7 @@ no, memory is wrong. Memory is sticky plan state, not artifact inventory.
 > Each entry records a real dedup pass: trigger, what was removed, what was
 > kept, and the pre/post `skill-health-audit.sh` Phase-3 duplicate count.
 
-### 2026-08-26 — t_7d6e4cbd (11 dup pairs, P1-4)
+### 2026-08-26 — <card-id> (11 dup pairs, P1-4)
 - **Trigger**: `skill-health-audit.sh` reported 11 name-duplicated skill pairs.
 - **Strategy discovery**: task brief favored `cybersecurity-defense/` as the
   keep path, but the harness actually loads skills for hack profiles from the
@@ -432,7 +432,7 @@ no, memory is wrong. Memory is sticky plan state, not artifact inventory.
   would drop a skill from any profile's loaded set — the kept path is the one
   that loads.
 - **Backup (P3 祖训)**: 22 dirs + category inventories →
-  `~/.hermes/profiles-archive/2026-08-26-235428-t_7d6e4cbd-skill-dedup/`.
+  `~/.hermes/profiles-archive/2026-08-26-235428-<card-id>-skill-dedup/`.
 - **Verification**: re-ran `bash bin/skill-health-audit.sh`; Phase-3 dupe count
   **11 → 0**; total skills 713 → 702; all 11 kept copies resolve via the
   `cybersecurity` symlink into hack profiles.
@@ -442,7 +442,7 @@ no, memory is wrong. Memory is sticky plan state, not artifact inventory.
   2. `cybersecurity-defense/` category itself remains (147 skills) and NOT
      loaded by any profile — larger orphan-category cleanup is a separate
      task, not this dedup.
-  3. **Doc↔runtime conflict — RESOLVED 2026-08-27 (t_2f7729e4, Direction B)**:
+  3. **Doc↔runtime conflict — RESOLVED 2026-08-27 (<card-id>, Direction B)**:
      mechanical evidence showed `extra.skills_enabled_by_category` in
      config.yaml is a **dormant key** (0% correlation with what loads —
      hack-forensics has `cybersecurity` enabled in config yet loads ZERO
@@ -453,5 +453,5 @@ no, memory is wrong. Memory is sticky plan state, not artifact inventory.
      Direction A (editing the dormant config key) would be a no-op. A stray
      `cybersecurity-defense` symlink (created 2026-08-27 18:59 by an unknown
      session) silently added 147 skills to hack-exploit's prompt; removed with
-     restore instructions in the t_2f7729e4 card. Lesson: dedup keep-decisions
+     restore instructions in the <card-id> card. Lesson: dedup keep-decisions
      MUST be made against prompt-size evidence, not config keys.

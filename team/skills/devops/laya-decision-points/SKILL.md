@@ -2,7 +2,7 @@
 name: laya-decision-points
 description: "[已退役→clef-flash 接管 2026-10-06] 本地 System-1 决策点：管线内「prompt LLM 再 parse 标签」替换为本地决策调用（curl localhost:8000/v1/systemone，clef-flash-4bit）。用于消息预分类、提示词守门、派工路由等判断点。"
 version: 2.0.0
-author: orchestrator (kanban t_62f4a43e)
+author: orchestrator 
 license: MIT
 metadata:
   hermes:

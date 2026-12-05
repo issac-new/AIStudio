@@ -140,8 +140,8 @@ kanban_complete(
 ```python
 # BAD — claiming ids you don't have captured return values for.
 kanban_complete(
-    summary="Created remediation cards t_a1b2c3d4, t_deadbeef",  # hallucinated
-    created_cards=["t_a1b2c3d4", "t_deadbeef"],                   # → gate rejects
+    summary="Created remediation cards <card-id>",  # hallucinated
+    created_cards=["<card-id>", "<card-id>"],                   # → gate rejects
 )
 ```
 

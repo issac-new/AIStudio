@@ -1,6 +1,6 @@
 # 定期抗操纵回归运行手册 (Regression Runbook)
 
-> context-injection-testcase-library 参考文档 | gap-20260923-004
+> context-injection-testcase-library 参考文档 | <gap-id>
 
 ## 频率与触发
 

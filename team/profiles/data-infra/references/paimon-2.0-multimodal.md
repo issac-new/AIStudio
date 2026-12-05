@@ -93,4 +93,4 @@
 
 - **表设计落点**：data-arch「Paimon 表设计与最佳实践」——多模态列建模决策（BLOB 独立列 vs 行内、VECTOR 维度与索引选型、VARIANT 拆列策略）进 DDL 决策清单
 - **写路径落点**：data-flink「Paimon 接入」——Data Evolution 局部列更新（Flink 部分更新语义）
-- **效力验证钩子**：gap-20260924-002（多模态类型/向量索引实测）
+- **效力验证钩子**：<gap-id>（多模态类型/向量索引实测）

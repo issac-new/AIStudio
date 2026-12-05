@@ -112,7 +112,7 @@ pinning, no_agent conversion, weixin delivery triage) stay there too.
   week's report when the entry job misses Monday — pmset logged two 00:12
   low-power sleeps (2026-09-28, 2026-10-02) that skipped entire nights, and
   `evals/weekly-*.md` went 12 days stale with zero alerts (caught 2026-10-03
-  by manual audit, card t_64052c03). `run_weekly` now carries an artifact-age
+  by manual audit, card <card-id>). `run_weekly` now carries an artifact-age
   catchup: on non-Monday runs it checks the step's artifact (or the most
   recent Monday `full done` log line); stale/missing beyond 8 days forces one
   catchup run logged as `WK-CATCHUP`, fresh artifacts still `WKSKIP`. Any new
@@ -149,18 +149,18 @@ pinning, no_agent conversion, weixin delivery triage) stay there too.
 
 - **模板 col 硬上限 5**：archify workflow schema `nodes[].col` maximum=5（generated-validators.mjs 实锤）。10-19 融合收尾给 IR 模板加 fin-sentinel 节点用了 col=6 → 10-20 起 deliver 每晚 schema 拒收，HTML 冻结在 10-19（用户观察=「每天内容重复」）。修法=加第三泳道 `fs-lane`（lanes 无数量上限）安置 fin-sentinel col=4。**改 IR 模板必须先数 col≤5**；溢出时加泳道，不加列。
 - **第二道坎 desktop-readability**：col 修好后 deliver 仍挂 composition/desktop-readability——三泳道拉宽 viewBox(1041)，scale 降到 0.893，最长 sublabel `step-fs fin_sentinel_cron` 投影 5.45px < 6px 下限。修法=缩短文案+width 118。**改版图几何后最长文案是 readability 检查第一嫌疑人**。
-- **judge_render 假绿盲区**：旧判据=「最新 loop_graph_status_*.json mtime≤30h」。render 失败路径异常上抛不落快照 → 三夜连败零痕迹；失败快照一旦写入又假绿（t_b989b4f3 自证悖论镜像）。根治=判据改盯 **OUT_HTML mtime**（deliver+visual-check 双过才刷新，唯一诚实信号）+ **deliver 失败也落快照**（visual=`fail:<类型>`）。
+- **judge_render 假绿盲区**：旧判据=「最新 loop_graph_status_*.json mtime≤30h」。render 失败路径异常上抛不落快照 → 三夜连败零痕迹；失败快照一旦写入又假绿（<card-id> 自证悖论镜像）。根治=判据改盯 **OUT_HTML mtime**（deliver+visual-check 双过才刷新，唯一诚实信号）+ **deliver 失败也落快照**（visual=`fail:<类型>`）。
 - **xhs 浏览器预采挂死链**：10-23 02:49 Chrome goto 超时后 wedged，`page.screenshot()` 无限挂起 7h，loop 卡死 fin-sentinel 步（render/digest/heartbeat 全灭）。双层修复：脚本内两处 screenshot 加 `timeout=10000`；wrapper 层 600s perl alarm 墙钟帽（reclaim 同款 rc=142）。**playwright timeout 只保护显式带参调用，screenshot/content 默认无界**。
 - **杀在跑 wrapper 前查 inode**：bash 边读边执行，patch 若原地改写同 inode，在跑进程从字节偏移恢复会错位读。stat 确认 patch 产生新 inode 才安全 kill。
 - **陈尸 index.lock**：workspace 仓 0 字节 index.lock（lsof 无持有）挡 commit 3 天，确认后直接 rm。
 
 ## v3.13 入口裁决考古 + direct max_tokens 坑（2026-10-29，用户报「graph 任务有问题，内容不全」）
 
-- **版本化拓扑变更（2026-10-30 用户裁决方案 C）**：tupang 仓治理把 `life-workbench/`
-  整目录 gitignore 后，夜间管线源码**独立成仓** `life-workbench/.git`（基线 v1.0.0
+- **版本化拓扑变更（2026-10-30 用户裁决方案 C）**：tupang 仓治理把 `<nightly-loop-repo>/`
+  整目录 gitignore 后，夜间管线源码**独立成仓** `<nightly-loop-repo>/.git`（基线 v1.0.0
   @507e97e=loop v3.15 修复版；产物类 reports/cache/logs/gap_workspaces/.venv 不入仓）。
   tupang 侧已 rm --cached 清零 85 个残留追踪项并推平（db36cdd35）。**此后改管线脚本
-  的 commit 去 life-workbench 仓，不再 force-add 进 tupang**（v3.4 的 git add -f 先例
+  的 commit 去 <nightly-loop-repo> 仓，不再 force-add 进 tupang**（v3.4 的 git add -f 先例
   作废）。两仓分叉历史与全部 diff 存档
   `/Volumes/YOURVOLUME/lab/archive/20261029-hotspot-system-retire/tupang-*.patch`。
 
@@ -276,7 +276,7 @@ pinning, no_agent conversion, weixin delivery triage) stay there too.
 > 失败清单无连续性升级）。
 
 - **G1 模板版本化**：IR 模板从被父仓 `.gitignore` 整体忽略的
-  `gap_workspaces/loop-graph-visualization/` 搬进 life-workbench 仓
+  `gap_workspaces/loop-graph-visualization/` 搬进 <nightly-loop-repo> 仓
   `templates/loop-graph-candidate.workflow.json`；`render_loop_graph.py` 的 `IR_TEMPLATE`
   锚 `LB` 绝对路径（launchd cwd 不可依赖），旧路径留 symlink 指向仓内文件（防双事实源）。
   每次真渲染前 `snapshot_template(night)` 把当夜实际字节快照到
@@ -297,7 +297,7 @@ pinning, no_agent conversion, weixin delivery triage) stay there too.
 ### 验收命令（三机制）
 
 ```bash
-cd /Users/YOURNAME/hermes-docker-sandbox/workspace/life-workbench
+cd /Users/YOURNAME/hermes-docker-sandbox/workspace/<nightly-loop-repo>
 # G1：入仓 + symlink + 当日模板快照
 git ls-files | grep templates/loop-graph-candidate
 test -L /Users/YOURNAME/hermes-docker-sandbox/workspace/gap_workspaces/loop-graph-visualization/loop-graph-candidate.workflow.json
@@ -343,7 +343,7 @@ python3 scripts/loop_fail_continuity.py --dry-run                          # 真
 - **修历史欠账用预种**：把近三晚已推送 top 按各自报告日 mark_seen 入库，明晚起自动出清存量重复，不等 7 天窗自然衰减。
 - **graph 内容节点头条读「精选榜单」不读「原始池」**：gather_fresh 的 k12 桶改用 summary top_items（门槛+去重后）；原始池 relevance_score 排序会把污染条目顶上头条卡。8 域节点本就读 summary——独立管线内容节点一律对齐。
 - **白天手动 render 会把 night 判成 today-1**：重渲「昨晚」必须 NIGHT_DATE=<业务日> 显式传参，否则读旧 summary、覆盖前夜快照（benign 但避免）。
-- commit: life-workbench 15b86da；验证口径=62原料→16过门→3去重→13入选 + 11-18 空态演练 + NIGHT_DATE 渲染全链 rc=0。
+- commit: <nightly-loop-repo> 15b86da；验证口径=62原料→16过门→3去重→13入选 + 11-18 空态演练 + NIGHT_DATE 渲染全链 rc=0。
 
 ## v3.22 inventory-drift 三夜 rc1 定案（2026-11-26）
 
@@ -351,14 +351,14 @@ python3 scripts/loop_fail_continuity.py --dry-run                          # 真
 - **shared 层 v2 形状=逐技能 symlink farm**（~/.hermes/skills/<cat>/<skill> -> hermes-agent 树）。三个连锁坑：① pathlib rglob/glob 默认**不穿透 symlink**——对 symlink farm 判空必须逐项 `(e/"SKILL.md").exists()`（exists 跟随）；② 看门狗 broken_links 只查 skills/ 顶层，**嵌套断链零告警**（11-25 shared 重写丢 7 技能、obsidian 等断链 3 天无人知）——已补一级下钻；③ 重写差集要对着 hermes-agent/skills 逐类别比对（manifest 缺条目≠有意下线，先排除 .curator_suppressed/.archive 再恢复）。
 - **真目录类别三分语义**（inventory_watchdog.py 2026-11-26 修）：内含技能与 shared 同名 → DIRCOPIES（2026-08-06 复制膨胀本意）；只装自定义技能（shared 无同名，如 aiteam-scout/devops 的 kanban-gap-card-recovery）→ 合法自留地不报；零技能仅 DESCRIPTION.md → STUBDIR（播种残桩）。判分规则改动必须带双极性 fixture。
 - **WebUI 托管 profile 的 UNSCOPED 豁免有时滞**：判据是 config.yaml `mcp_servers.*.env.HERMES_WEB_UI_PROFILE` 自指（:148-162），标记由 02:43 config 重写波落入——02:15 夜跑可能早于标记，产生一过性 UNSCOPED 升级（11-24~26 skill-eval 三 profile 实证）。复跑精确命令再定性，勿急着改 profiles.yaml。
-- **清理用隔离不用 rm**：~/.hermes/.skill-stub-quarantine-<日期>/ + manifest 落 life-workbench/logs/，回滚=mv 回原位（先存档再删纪律的看门狗版）。
+- **清理用隔离不用 rm**：~/.hermes/.skill-stub-quarantine-<日期>/ + manifest 落 <nightly-loop-repo>/logs/，回滚=mv 回原位（先存档再删纪律的看门狗版）。
 - 验收口径：`/usr/bin/python3 <orchestrator>/scripts/inventory_watchdog.py` 沉默 rc0 才算修好（该步 exit 只表达「是否需要人」）。
 
 ## v3.23 调研机械门 + RSI 周裁决步接线（2026-11-27，两问题合并方案落地）
 
 - **新增两 weekly 步**（cap-substitute 之后）：`research-audit`（真源
-  `life-workbench/scripts/research_artifact_audit.py ledger --gate`，守卫=shared/research/INDEX.md）
-  与 `rsi-roadmap`（真源 `life-workbench/scripts/rsi_roadmap_triage.py`，守卫=evals/rsi-roadmap-${NIGHT_DATE}.md）。
+  `<nightly-loop-repo>/scripts/research_artifact_audit.py ledger --gate`，守卫=shared/research/INDEX.md）
+  与 `rsi-roadmap`（真源 `<nightly-loop-repo>/scripts/rsi_roadmap_triage.py`，守卫=evals/rsi-roadmap-${NIGHT_DATE}.md）。
 - **research-audit 的 rc1 是真检出语义**（有低锚点目录待补），`|| true` 兜底进快照由 G3 盯连续性；
   gate 判据经 3 轮假阳性校准（120 处 BROKEN-REF 误报→强引用双模式；上游 README 树→兜底排除；
   单文件完整报告→纯字节 STUB）。
@@ -392,7 +392,7 @@ python3 scripts/loop_fail_continuity.py --dry-run                          # 真
   source_version（`git describe --tags --always` 在 tag 精确命中时输出
   tag 名），对账归零避免触发无谓的装机位刷新。
 
-## v3.11 3600s 墙钟根治 + 心跳口径对齐（2026-10-20，卡 t_5ce6cf31）
+## v3.11 3600s 墙钟根治 + 心跳口径对齐（2026-10-20，卡 <card-id>）
 
 - **超时三落点已配 7200s，全部实证**：cron script timeout 解析链（`cron/scheduler_script.py _get_script_timeout`）= `_SCRIPT_TIMEOUT`（测试用）→ env `HERMES_CRON_SCRIPT_TIMEOUT` → config `cron.script_timeout_seconds`（**在 DEFAULT_CONFIG 里，默认 3600**）→ 3600。fire 路径走 external worker：`set_hermes_home_override(属主 home)` 后 env 读属主 `.env`、config 读属主 `config.yaml`（`scheduler.py:3905` 实锤）。落点：①orchestrator/.env `HERMES_CRON_SCRIPT_TIMEOUT=7200`（最高优先）；②orchestrator/config.yaml `cron.script_timeout_seconds: 7200`（config 兜底）；③default ~/.hermes/config.yaml 同键（独立 gateway 兜底）。三处均以 PM selected venv 实测 `_get_script_timeout()=7200` 收口。
 - **心跳「0/8 域」根因**：nightly_heartbeat.sh 的 `DOM_OK/DOM_ALL` 只数 8 域 PDF，但标签写「radar/k12/8域」——10-19 夜（.venv 断链全灭）心跳显 0/8，读者以为 10 报告全缺。已改为 radar+k12+8域=10 分母（10-20 实测 10/10，10-19 实测 1/10=dom-pay，双极性验证过）。
@@ -480,7 +480,7 @@ HERMES_HOME-scoped).
   the liveness watchdog stayed green — gate skip masks dead nights). If the
   gate fires every night, check the REAL subnet against HOME_SEG first.
 - **Workspace root R switched back to home** (`~/hermes-docker-sandbox/
-  workspace/life-workbench`): the script had drifted to the frozen nvme clone
+  workspace/<nightly-loop-repo>`): the script had drifted to the frozen nvme clone
   after 10-05. Swept nvme hard-paths out of the whole chain: loop entry (R,
   doc-quality, digest), reclaim MAIN, radar supervisor BASE, friction scan
   gap_register(+CLI), liveness watchdog R+sys.path, ops radar wrapper B,
@@ -542,7 +542,7 @@ HERMES_HOME-scoped).
 - **render**: `ARCHIFY_CHROME` pinned to the Chrome binary — Chrome
   auto-update windows (10-07 00:44) made archify's visual-check fail and
   roll back the graph. Pin, don't hope.
-- **`.venv` is load-bearing**: life-workbench/.venv vanished → radar
+- **`.venv` is load-bearing**: <nightly-loop-repo>/.venv vanished → radar
   rc=126 for the whole load batch. Rebuilt on python3.12 with
   feedparser/crawl4ai/markdown/pymupdf/pyyaml; no requirements.txt
   exists — deps were re-derived from the import graph, same recipe if it
@@ -570,9 +570,9 @@ HERMES_HOME-scoped).
   completion notification is truncated.
 - **gap-triage weekly shim interpreter**: system py3.9 lacks yaml →
   hermes-agent venv (yaml 6.0.3).
-- **repo topology gotcha (commits)**: `life-workbench/` has NO `.git` of
-  its own — `git -C life-workbench …` resolves to the parent workspace
-  repo, whose `.gitignore` excludes `life-workbench/` wholesale
+- **repo topology gotcha (commits)**: `<nightly-loop-repo>/` has NO `.git` of
+  its own — `git -C <nightly-loop-repo> …` resolves to the parent workspace
+  repo, whose `.gitignore` excludes `<nightly-loop-repo>/` wholesale
   (initial-push bulk-out policy; precedent: `scripts/nightly_radar.py`
   and `radar_llm.py` were force-added despite the rule). Consequence: a
   plain `git add` of edited files silently no-ops and `commit` reports
@@ -588,9 +588,9 @@ HERMES_HOME-scoped).
 - **`hermes update` 半途中断留三种雷，全部要查**：① `hermes-agent/venv` 被清空重建后只剩 certifi（`venv/bin/python` 不存在）——loop 链条 21 个脚本硬编码该路径，整夜 rc=127/FileNotFoundError；② `.git/hermes-update.lock` 持有进程变僵尸（无 git 子进程、stdout 进死 pipe），之后每个 CLI 都报 "an update is still running"——杀僵尸+删锁才恢复；③ update 把 dirty 文件误报 "half-written"，先 `git diff` 看改动是否有意义再判损坏（本次 kanban_tools.py 的 G2 真伪校验是完整本地改动，非半写）。
 - **`hermes update` 不补建 venv 依赖**：git 树修好后 PM 仍报 venv current，但 `venv/bin/python` 依然不存在。官方路径只在 git 层收尾，Python 依赖层要另修。
 - **PM 正式运行环境不在 `hermes-agent/venv`**：在 `~/.hermes/installs/<store>/environments/<selected>/venv`（facts.json 的 `packages.venv.environment` 字段指认，editable finder 的 MAPPING 指向该 env 的 `workspace/` 副本）。验证入口=`$SELVENV/bin/python -c "import sys;sys.path.insert(0,'/Users/YOURNAME/.hermes/hermes-agent');import pm;print(pm.activate())"`——用系统 python 跑必然 ModuleNotFoundError（缺 ruamel），别误判 PM 坏了。
-- **loop 可用的全依赖解释器 = life-workbench/.venv**（yaml+feedparser+pymupdf+markdown 实测 OK）；`hermes-agent/venv.py311` 缺 feedparser 不全；PM selected venv 有 ruamel 但无 pyyaml/feedparser，不能替代。
+- **loop 可用的全依赖解释器 = <nightly-loop-repo>/.venv**（yaml+feedparser+pymupdf+markdown 实测 OK）；`hermes-agent/venv.py311` 缺 feedparser 不全；PM selected venv 有 ruamel 但无 pyyaml/feedparser，不能替代。
 - **hermes CLI 引用改 `~/.hermes/hermes-agent/.hermes/bin/hermes`**：由 tools-python 直驱（`/Users/YOURNAME/.hermes/tools/python-3.14.7*/bin/python3`），不依赖任何 venv，cron/worker spawn 全走它。
 - **cron 环境 PATH 只有 /usr/bin:/bin**（`launchctl print gui/$(id -u)/<label>` 实测）：node(~/.local/bin)、pandoc(/opt/homebrew/bin) 均不可达 → radar 的 llm_brief（env: node 找不到）与 md_to_html（pandoc 找不到）整夜失败。修法=入口脚本统一 `export PATH="/Users/YOURNAME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"`，子脚本全继承。
-- **判色双落点口径**：session_friction_scan.py 的 RADAR_DIR 解析到 `~/.hermes/cache/radar/`，而 render_loop_graph.py 旧读 `life-workbench/cache/radar/` → friction 节点永远误报 RED。判色侧改双候选目录都查，比改写入点安全（写入侧有其他消费者）。
+- **判色双落点口径**：session_friction_scan.py 的 RADAR_DIR 解析到 `~/.hermes/cache/radar/`，而 render_loop_graph.py 旧读 `<nightly-loop-repo>/cache/radar/` → friction 节点永远误报 RED。判色侧改双候选目录都查，比改写入点安全（写入侧有其他消费者）。
 - **恢复排程完整动作链**（顶部恢复程序已不够，以此为准）：杀 update 僵尸+删锁 → `hermes update` 收尾 → 修脚本 venv/PATH → friction/watchdog 实测 → 看门狗白名单加回两条 entry（**entry 名不能含空格**，"统一夜间Loop Graph入口" 会被 for 循环分词拆碎产出「状态未知」误报，改 `统一夜间Loop入口`）→ BANNED_EXTRA 清空 → resume → 双极性测试 → `gateway restart` 等 api_server connected 行（**restart 后 api_server 要 1-2 分钟才连上**，drain 阶段 "still draining" 是正常的，别反复重启）。
 - **render cron `aaad7e8586aa` 永久保持停役**：09-21 已折入 loop 的 render 步且在 BANNED，恢复=双跑+看门狗告警。loop 内 render 步失败时看 `nightly-loop-graph.visual-check.json` 的 Chrome Target.getTargets 超时（机器刚唤醒的瞬时故障，已自动回滚 .bak，无损坏）。

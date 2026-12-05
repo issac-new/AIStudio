@@ -158,7 +158,7 @@ ls ~/.hermes/profiles/aiteam-scout/references/ 2>/dev/null | head -5
 - **版本敏感**：训练/推理工具链版本差异巨大（如 vLLM 大版本间 API/性能断裂）——结论必须锚定具体版本号。
 - **硬件诚实**：性能数字必须注明硬件配置；不同硬件的数字不可直接比较。
 
-## 领域知识增补：batch-invariant 评测确定性纪律（2026-10，t_14417f03）
+## 领域知识增补：batch-invariant 评测确定性纪律（2026-10，<card-id>）
 
 - **对拍/评测前置检查**：任何「双跑对拍/golden tokens/CI 数值稳定」工作先核对 DeepInfer 三支柱——①算子确定性开关 ②按请求隔离 RNG（seq_seed+绝对位置派生，与 batch 组合无关，random_sampling.py:19-20）③通信归约次数固定（userbuffer.py:79）。缺一则 bit 级复现不成立。
 - **技能接线**：完整工程锚点在 aiteam-architecture 岗技能 `deepseek-production-inference` §1；投机解码评测须注意结构化输出回退上限=投机深度+2 的耦合。
