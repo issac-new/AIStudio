@@ -44,7 +44,8 @@ require_sources() {
   [[ -s "$TABLE_MD" ]] || die "主表数据正本缺失：${TABLE_MD}（compliance 档随发件，勿单独分发脚本）"
   [[ -s "$CKPT_MD" ]] || die "检查点知识件缺失：${CKPT_MD}"
   # 数据契约锚：表头列序冻结，缺列即解析必错，前置拦截
-  head -8 "$TABLE_MD" | grep -q '^| 优先级 | 编号 | 技术域 | 控制点 | 检查点 | 判断阈值 | 证据类型 | 义务条款（法规·条号） | 处罚编号 |' \
+  # SC2337：pipefail 下 grep -q 有早退竞态，改全量读入后看退出码（shellcheck 0.12.0 起拦）
+  head -8 "$TABLE_MD" | grep '^| 优先级 | 编号 | 技术域 | 控制点 | 检查点 | 判断阈值 | 证据类型 | 义务条款（法规·条号） | 处罚编号 |' >/dev/null \
     || die "主表表头列序与数据契约不符（应 9 列冻结，见 regulatory-checkpoint-table.md 数据契约注记）"
   grep -q '^## 6\. 机检映射表' "$CKPT_MD" || die "机检映射表锚标题缺失（compliance-checkpoints.md §6 冻结契约）"
 }
