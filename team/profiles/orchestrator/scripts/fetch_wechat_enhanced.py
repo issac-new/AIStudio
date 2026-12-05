@@ -32,7 +32,7 @@ except ImportError:
         return {"content": "", "error": "wechat_retrieval_layers not installed", "method": "failed"}
 
 # ─── 配置 ───
-OUTPUT_DIR = "/Users/YOURNAME/hermes-docker-sandbox/workspace/life-workbench/wechat_daily"
+OUTPUT_DIR = "/Users/YOURNAME/hermes-docker-sandbox/workspace/YOURWORKBENCH/wechat_daily"
 TODAY = datetime.now().strftime("%Y-%m-%d")
 
 # 代理配置（可选，填入住宅代理）

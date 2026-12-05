@@ -15,7 +15,7 @@ metadata:
 > 背景：2026-11-17 用户裁决，aiteam-orchestrator / pay-orchestrator / data-orchestrator
 > 三 profile 退役，分解权收归主 orchestrator。本 skill 是三域 SOUL 的蒸馏残留
 > （全文存 references/，冷归档在 <external-volume>/lab/archive/20261117-orch-merge/）。
-> k12edu-orchestrator 不在合并范围（隐私隔离+独立微信通道）。
+> 独立域网关不在合并范围（隐私隔离+独立微信通道）。
 
 ## 派发速查
 

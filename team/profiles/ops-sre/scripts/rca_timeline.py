@@ -264,10 +264,10 @@ def src_proxy_latency(t0, t1, db, out, base=None):
 # ---------------------------------------------------------------- SLO patrol (source 6)
 
 DEFAULT_PATROL_JSONLS = [
-    "/Volumes/YOURVOLUME/lab/hermes-docker-sandbox/workspace/life-workbench/"
-    "gap_workspaces/gap-20260925-026/patrol-run.jsonl",
-    "/Users/YOURNAME/hermes-docker-sandbox/workspace/life-workbench/"
-    "gap_workspaces/gap-20260925-026/patrol-run.jsonl",
+    "/Volumes/YOURVOLUME/lab/hermes-docker-sandbox/workspace/YOURWORKBENCH/"
+    "gap_workspaces/<gap-id>/patrol-run.jsonl",
+    "/Users/YOURNAME/hermes-docker-sandbox/workspace/YOURWORKBENCH/"
+    "gap_workspaces/<gap-id>/patrol-run.jsonl",
 ]
 
 
@@ -276,7 +276,7 @@ def src_slo_patrol(t0, t1, paths, out):
 
     行格式 {"ts":"ISO8601+tz","source":"slo-patrol","rc":0|2|3,"alerts":N}
     rc=0 健康静默（不产事件）；rc>=2 产一条 ALERT（含告警数/引擎异常）。
-    来源：gap-20261030-025 / t_c2599a89（CNCF "give your existing agent context"——
+    来源：<gap-id> / <card-id>（CNCF "give your existing agent context"——
     "what's failing right now" 上下文进统一时间轴，与 CHANGE 关联）。
     """
     import re

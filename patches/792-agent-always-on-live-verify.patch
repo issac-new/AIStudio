@@ -1,8 +1,8 @@
 diff --git a/agent/memory_dreaming.py b/agent/memory_dreaming.py
-index c0d23081..b148244e 100644
+index e83c8e66..e6e3e858 100644
 --- a/agent/memory_dreaming.py
 +++ b/agent/memory_dreaming.py
-@@ -13,6 +13,7 @@
+@@ -15,6 +15,7 @@
  
  from __future__ import annotations
  
@@ -10,7 +10,7 @@ index c0d23081..b148244e 100644
  import logging
  import time
  from typing import Any, Optional
-@@ -28,6 +29,25 @@ DREAM_QUERY = (
+@@ -37,6 +38,26 @@ DREAM_QUERY = (
  )
  
  
@@ -33,18 +33,19 @@ index c0d23081..b148244e 100644
 +    return text
 +
 +
++
  def dreaming_enabled() -> bool:
      import os
  
-@@ -125,7 +145,7 @@ def run_dreaming(
-         except Exception as exc:  # noqa: BLE001 - reflect unsupported/failed
+@@ -179,7 +200,7 @@ def run_dreaming(
              logger.debug("dreaming: reflect failed: %s", exc)
+             _mark_failed(db, at)
              return {"dreamed": False, "reason": "reflect-failed"}
 -        text = str(reflect or "").strip()
 +        text = _unwrap_tool_text(reflect)
          if not text or text == "No relevant memories found.":
-             return {"dreamed": False, "reason": "empty"}
-         try:
+             # 空结果同样退避：服务端报错经信封解包后也落在这里
+             _mark_failed(db, at)
 diff --git a/gateway/run_deferred.py b/gateway/run_deferred.py
 index c7ec3441..45fafaaa 100644
 --- a/gateway/run_deferred.py

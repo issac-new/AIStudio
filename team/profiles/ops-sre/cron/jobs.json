@@ -105,7 +105,7 @@
       },
       "last_failure": {
         "at": "2026-10-20T00:00:35.664775+08:00",
-        "detail": "Script exited with code 2\nstderr:\nTraceback (most recent call last):\n  File \"<stdin>\", line 12, in <module>\nKeyError: 'EMAIL_SMTP_HOST'\nstdout:\n🔔 STALE_BACKUP 备份失效告警：检出 1 条未消费标记行（2026-10-20 00:00:35）\n----------\n🚨 [tupang-auto-push.log] 2026-10-19 22:07:09 STALE_BACKUP ALERT: push 连续失败 8 次（>4h），数据仅存本地！\n----------\n含义：备份 push/演练链路报失效。runbook：查 tupang-auto-push.log 尾部与 dr-drill 最新报告（workspace life-workbench/gap_workspaces/）。"
+        "detail": "Script exited with code 2\nstderr:\nTraceback (most recent call last):\n  File \"<stdin>\", line 12, in <module>\nKeyError: 'EMAIL_SMTP_HOST'\nstdout:\n🔔 STALE_BACKUP 备份失效告警：检出 1 条未消费标记行（2026-10-20 00:00:35）\n----------\n🚨 [tupang-auto-push.log] 2026-10-19 22:07:09 STALE_BACKUP ALERT: push 连续失败 8 次（>4h），数据仅存本地！\n----------\n含义：备份 push/演练链路报失效。runbook：查 tupang-auto-push.log 尾部与 dr-drill 最新报告（workspace YOURWORKBENCH/gap_workspaces/）。"
       }
     }
   ],

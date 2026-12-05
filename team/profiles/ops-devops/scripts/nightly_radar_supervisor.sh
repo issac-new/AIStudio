@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# 夜间深度调研 v2 — ops-devops 托管韧性版（t_4bde05a0）
+# 夜间深度调研 v2 — ops-devops 托管韧性版（<card-id>）
 # cron 每 30min 拉起：同夜自动补跑看门狗。
 # 幂等：今日已成功产出+推送则静默退出；未产出则调 nightly_radar.py 从断点续跑。
 # stdout 只在补跑时输出干净摘要（no_agent 模式 stdout 会投递，成功补跑才说话）。
 
-BASE=/Volumes/YOURVOLUME/lab/hermes-docker-sandbox/workspace/life-workbench
+BASE=/Volumes/YOURVOLUME/lab/hermes-docker-sandbox/workspace/YOURWORKBENCH
 # 挂载守卫（2026-11-05 nvme 去依赖批）：低频大件留 nvme，缺席＝常态 SKIP 不报错
 if [ ! -d "$BASE" ]; then
   echo "$(date -u +%FT%TZ) SKIP: workbench not mounted ($BASE)"
@@ -20,7 +20,7 @@ if [ "$HOUR" -lt 9 ]; then
 fi
 STATE_FILE="$BASE/cache/radar/wrapper_state_${TODAY}.json"
 PDF_FILE="$BASE/reports/nightly_radar_${TODAY}.pdf"
-H=/Users/YOURNAME/hermes-docker-sandbox/workspace/life-workbench/.venv/bin
+H=/Users/YOURNAME/hermes-docker-sandbox/workspace/YOURWORKBENCH/.venv/bin
 
 mkdir -p "$BASE/logs"
 echo "[$(date '+%F %T')] supervisor tick $TODAY" >> "$LOG"

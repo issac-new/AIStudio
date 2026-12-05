@@ -2,7 +2,7 @@
   "meta": {
     "version": "1.0",
     "generated_at": "2026-10-13",
-    "source": "YunkunSec/VulnClaw 对标后的本机 hack-team 27 skills routing index + R2 ARTEX 8 项补全 (t_67b5186f) + rea-reverse-engineering REAP 条目 (t_1ece18b8, 2026-10-26)",
+    "source": "YunkunSec/VulnClaw 对标后的本机 hack-team 27 skills routing index + R2 ARTEX 8 项补全 (<card-id>) + rea-reverse-engineering REAP 条目 (<card-id>, 2026-10-26)",
     "weights": {
       "W_TYPED": 3.0,
       "W_ALIAS": 1.0,
@@ -1255,7 +1255,7 @@
         "state": "active",
         "approved": "2026-10-20",
         "approved_by": "hack-auditor",
-        "decision": "gap-20260925-003 ADOPT 同构先例：一手报告→检测规则蒸馏，夜间差距卡授权窗内自主激活"
+        "decision": "<gap-id> ADOPT 同构先例：一手报告→检测规则蒸馏，夜间差距卡授权窗内自主激活"
       }
     },
     "rea-reverse-engineering": {

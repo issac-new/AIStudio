@@ -1,5 +1,5 @@
 #!/bin/bash
-# t_27a9fe4f 收尾：nightly-loop launchd 修复（外部 shell 执行）
+# <card-id> 收尾：nightly-loop launchd 修复（外部 shell 执行）
 # 问题：plist 在位(910B, 02:15)但 job uninitialized=从未被 bootstrap → 四晚零夜采
 set -u
 exec > /tmp/nightly-loop-fix.log 2>&1

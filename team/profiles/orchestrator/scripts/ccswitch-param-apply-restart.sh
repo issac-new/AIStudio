@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ccswitch-param-apply-restart.sh — cc-switch 熔断参数装载器（幂等）
 #
-# 背景: 2026-10-03 token 审计整改（t_da1ed8d4 A 项）: 熔断参数经 DB 直写,
+# 背景: 2026-10-03 token 审计整改（<card-id> A 项）: 熔断参数经 DB 直写,
 #       CC Switch.app 重启才读取。用户裁决(2026-10-03): 凌晨授权窗(00-08)重启装载。
 # 语义: stamp 文件晚于参数写入时刻 → 已装载, 跳过; 否则在授权窗内重启装载。
 # 常驻价值: S5 watchdog(llm-waste-watchdog) 检测参数漂移报警 → 本脚本负责

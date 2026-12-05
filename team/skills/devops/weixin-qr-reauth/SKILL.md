@@ -14,7 +14,7 @@ metadata:
 
 # Weixin QR Re-Auth & Session-Revival Watchdog
 
-触发词：绑定二维码 / 重新授权 / 扫码绑定 / session timeout 恢复 / 给妈妈发微信发不出去。
+触发词：绑定二维码 / 重新授权 / 扫码绑定 / session timeout 恢复 / 给第二账户发微信发不出去。
 
 When a weixin bot account is dead in a way only a **user action** can fix, run
 a background watchdog that keeps a fresh QR on screen and watches for the

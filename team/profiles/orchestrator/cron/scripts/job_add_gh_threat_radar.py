@@ -67,7 +67,7 @@ def main():
             "deliver": "local",
             "enabled": True,
             "created_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
-            "note": "ARL-Next P1 遗留项落地 t_07ef40ca。stdout 摘要存 cron 输出；告警 JSON 落 hack-kb/intel/。关键词变更改 run_gh_threat_radar.sh。",
+            "note": "ARL-Next P1 遗留项落地 <card-id>。stdout 摘要存 cron 输出；告警 JSON 落 hack-kb/intel/。关键词变更改 run_gh_threat_radar.sh。",
             "keywords": KEYWORDS,
             "state_path": STATE,
         }

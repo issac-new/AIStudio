@@ -54,7 +54,7 @@ CASES = [
     ("wih-js", "wih js分析：目标 https://shop.example.com 的 js chunk 里找 ak泄露 密钥泄露 敏感信息", "wih-secret-hunter", None, False, None, "vuln js chunk/ak泄露/密钥泄露（词典↔metadata全对齐的正例）+ alias wih"),
     # ── 逆向/知识索引 ──
     ("rea-macho", "用 rea reap 逆向分析 mach-o 固件样本", "rea-reverse-engineering", None, False, None, "中文alias(逆向)+rea/reap; tech mach-o"),
-    ("rea-apk", "android apk 逆向反编译分析签名校验", "android-apk-hunt", None, False, None, "CK-Fusion T5 重锚(t_26d0efb0)：android-apk-hunt 注册后 typed 命中 target mobile+binary + tech android+apk(12.0) 压过 rea(4.0)，APK 专用狩猎技能比通用 RE 工具箱更贴合，rea 降为 support；旧名 android-security-audit/apk-reversing/asc-fast-hunt 进其 aliases 保历史路由"),
+    ("rea-apk", "android apk 逆向反编译分析签名校验", "android-apk-hunt", None, False, None, "CK-Fusion T5 重锚(<card-id>)：android-apk-hunt 注册后 typed 命中 target mobile+binary + tech android+apk(12.0) 压过 rea(4.0)，APK 专用狩猎技能比通用 RE 工具箱更贴合，rea 降为 support；旧名 android-security-audit/apk-reversing/asc-fast-hunt 进其 aliases 保历史路由"),
     ("eco-index", "逆向成果检索 侦察 awesome-reverse-engineered re_index 查现成客户端逆向", "reverse-ecosystem-index", None, False, None, "知识类: phase recon + target binary + alias re_index/awesome-reverse-engineered"),
     # ── 攻击链/执行/狩猎 ──
     ("exploit-chain", "多步利用链编排：先拿 web getshell，再串行推进 serial-chain", "exploit-chain-runner", None, False, None, "phase exploit + target web + alias serial-chain；避用'chain-runner'('chain'含'ai'→target llm，见findings)"),

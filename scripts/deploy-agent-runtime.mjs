@@ -12,6 +12,8 @@
 //   应急直写宿主需显式设置 RUNTIME_DEPLOY_ALLOW_HOST_WRITE=1（linked worktree 还需
 //   RUNTIME_DEPLOY_ALLOW_WORKTREE=1）；测试/隔离目标用 --runtime <dir>、RUNTIME_DEPLOY_TARGET
 //   或 RUNTIME_DEPLOY_MANIFEST。
+// 2026-12-05 N38-21：导出开始前清扫系统临时目录里超过 24 小时的 aistudio-export-patch-* 旧目录
+//   （导出中途被杀时 finally 不执行，工作目录会留在那里）。
 //
 // 状态化输出（P1 平台重写 Task 5）：kept/conflict 必须产出 partial 而非成功——
 // 末行 `RESULT status=complete|partial|failed` 是机器可读状态面（inject 部署预检/
@@ -95,7 +97,72 @@ function main() {
       return out;
     };
 
-    const work = mkdtempSync(join(tmpdir(), 'aistudio-export-patch-'));
+    // N38-21 根治（规格 2026-12-05-n38-round2-decisions 变更 5、D8）：导出中途被杀（Ctrl-C、超时）时
+    // 下面的 finally 不执行，工作目录就留在系统临时目录（实测 7 个共约 12G）。每次导出开始前清掉
+    // 同名且超过 24 小时的旧目录：导出只跑几分钟，超过一天的只可能是被杀后留下的；24 小时内的保留
+    // （并行或刚被杀的导出）。名字不以前缀开头的一律不碰；清扫失败只告警，不阻断导出。
+    const EXPORT_TMP_PREFIX = 'aistudio-export-patch-';
+    const EXPORT_TMP_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+    const formatBytes = (n) => {
+      const units = ['B', 'KB', 'MB', 'GB'];
+      let i = 0;
+      let v = n;
+      while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
+      return `${i === 0 ? v : v.toFixed(1)} ${units[i]}`;
+    };
+    // 删除前递归统计体量；不跟随符号链接；读不到的条目计入 unreadable，不猜数
+    const measureDir = (dir) => {
+      let bytes = 0, files = 0, unreadable = 0;
+      const walk = (d) => {
+        let ents;
+        try { ents = readdirSync(d, { withFileTypes: true }); } catch { unreadable++; return; }
+        for (const ent of ents) {
+          const p = join(d, ent.name);
+          if (ent.isDirectory()) { walk(p); continue; }
+          files++;
+          if (ent.isFile()) {
+            try { bytes += lstatSync(p).size; } catch { unreadable++; }
+          }
+        }
+      };
+      walk(dir);
+      return { bytes, files, unreadable };
+    };
+    // 三个条件同时满足才删：前缀匹配、是目录（lstat 判定，符号链接不算，不跟到别处删）、mtime 超过阈值
+    const sweepStaleExportDirs = (tmpRoot = tmpdir()) => {
+      const fail = (msg) => console.warn(`[export-host-patch] 清扫旧导出目录失败，继续导出：${msg}`);
+      let names;
+      try { names = readdirSync(tmpRoot); } catch (e) { fail(`${tmpRoot} — ${e.message}`); return; }
+      const now = Date.now();
+      const maxAgeHours = EXPORT_TMP_MAX_AGE_MS / 3_600_000;
+      let swept = 0, failed = 0;
+      for (const name of names.sort()) {
+        if (!name.startsWith(EXPORT_TMP_PREFIX)) continue;
+        const path = join(tmpRoot, name);
+        try {
+          const st = lstatSync(path);
+          if (!st.isDirectory() || now - st.mtimeMs <= EXPORT_TMP_MAX_AGE_MS) continue;
+          const { bytes, files, unreadable } = measureDir(path);
+          rmSync(path, { recursive: true, force: true });
+          swept++;
+          const ageHours = ((now - st.mtimeMs) / 3_600_000).toFixed(1);
+          console.log(`[export-host-patch] 清扫旧导出目录：删除 ${path}（${formatBytes(bytes)}，${files} 个文件，${ageHours} 小时未改动${unreadable ? `，${unreadable} 项读不到未计入` : ''}）`);
+        } catch (e) {
+          failed++;
+          fail(`${path} — ${e.message}`);
+        }
+      }
+      // 有旧目录没删掉时不报「没有」：那句话对留下的目录不属实
+      if (swept === 0 && failed === 0) {
+        console.log(`[export-host-patch] 清扫旧导出目录：${tmpRoot} 下没有超过 ${maxAgeHours} 小时的 ${EXPORT_TMP_PREFIX}* 目录`);
+      }
+    };
+    try { sweepStaleExportDirs(); } catch (e) {
+      // 单条目失败已在循环内兜住；这里兜清扫自身的意外错误，清扫永远不能拖垮导出
+      console.warn(`[export-host-patch] 清扫旧导出目录失败，继续导出：${e.message}`);
+    }
+
+    const work = mkdtempSync(join(tmpdir(), EXPORT_TMP_PREFIX));
     try {
       const p0Dir = join(work, 'p0');
       const h0Dir = join(work, 'h0');

@@ -88,7 +88,7 @@
 | 支付/清算/结算/对账/备付金/数字人民币 | `pay` → 直派三岗（skill `domain-team-dispatch`） | 域直派 |
 | 数据栈/Flink/Paimon/Fluss/Dinky/数仓运维 | `data` → 直派三岗（skill `domain-team-dispatch`） | 域直派 |
 
-**家长跨板代询**：爸爸的微信（`<dad-wechat-id>@im.wechat`，登记在 `platforms/pairing/weixin-approved.json` 与 `[已移除]/references/children-registry.yaml` 的 `parents.dad`）固定走本 profile（orchestrator），**不迁移**。当爸爸的消息涉及家庭/教育话题时，按本表路由到 `[已移除]` 看板建卡（body 首行注明 `context_from: dad-weixin`），产出由本 orchestrator 摘要后回复爸爸。孩子档案唯一权威源在 `~/.hermes/profiles/[已移除]/references/child-profile.md`（含家长协同规则）——本 profile 只读引用，**禁止双写**；档案更新一律经 [已移除] team。
+**账户持有人跨板代询**：账户持有人的微信（`<owner-wechat-id>@im.wechat`，登记在 `platforms/pairing/weixin-approved.json` 与独立域的账户登记表）固定走本 profile（orchestrator），**不迁移**。当账户持有人的消息涉及独立域话题时，按本表路由到 `[已移除]` 看板建卡（body 首行注明 `context_from: owner-weixin`），产出由本 orchestrator 摘要后回复账户持有人。服务对象档案的唯一权威源在独立域内（含协同规则）——本 profile 只读引用，**禁止双写**；档案更新一律经 [已移除] team。
 
 **跨板编排**：子卡 body 引用父卡 ID + `context_from` 注入，**不用** `parents` 表达跨板依赖（板内 JOIN 会失效）。
 
@@ -287,7 +287,6 @@ Resolver primary → assignee 映射详见 `_shared/01-scheduling-bus/` 与 hack
 
 aiteam/pay/data 三域网关已退役，分解权收归本 orchestrator（用户 2026-11-17 裁决）。三域路由表/领域纪律/知识库指针在 skill `devops/domain-team-dispatch`；域知识库在 `~/.hermes/shared/domain-knowledge/{pay,data}/`；三 profile 冷归档 `<cold-archive>/archive/20261117-orch-merge/`。
 
-- k12edu 仍是独立领域网关（隐私隔离+独立微信通道），家长消息路由不变。
 - 域任务由本 orchestrator 直接分解，子卡直派域 worker（跨板引用 body 父卡ID+`context_from`，禁跨板 `parents`）。
 - **新禁忌**：不再把三域卡派给已退役的域 orchestrator profile；收卡验收照走 worker-completion-independence-verification。
 
@@ -331,9 +330,9 @@ done
 - **验收前置**：派卡时就把验收命令写进 body（frozen），收卡时只跑命令不看自述——避免「完成与否」变成评审争论。
 - **限流尾批**：同 profile 高并发派卡分波放行（每波 ≤3），波间等 complete 回执，防 aux LLM 突发限流。
 
-## 🧊 冻结裁决：儿童直连 AI 对话（2026-10-12 家长裁决）
+## 🧊 冻结裁决：未成年人直连 AI 对话（2026-10-12 账户持有人裁决）
 
-- 解冻流程：2027-08 后由家长重新裁决，裁决留痕于本节。
+- 解冻流程：2027-08 后由账户持有人重新裁决，裁决留痕于本节。
 
 ## 交付标准引用
 

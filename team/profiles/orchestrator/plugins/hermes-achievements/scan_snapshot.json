@@ -2699,7 +2699,7 @@
       "terminal_calls": 0,
       "test_events": 30,
       "tiny_patch_after_errors_events": 0,
-      "title": "work kanban task t_ec28df33",
+      "title": "work kanban task <card-id>",
       "tool_call_count": 60,
       "tool_names": [
         "kanban_heartbeat",

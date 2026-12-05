@@ -33,7 +33,7 @@ from datetime import datetime, timedelta, timezone
 import feedparser
 
 # ─── 路径配置 ───
-LIFE_DIR = "/Users/YOURNAME/hermes-docker-sandbox/workspace/life-workbench"
+LIFE_DIR = "/Users/YOURNAME/hermes-docker-sandbox/workspace/YOURWORKBENCH"
 REPORTS_DIR = os.path.join(LIFE_DIR, "reports")
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "

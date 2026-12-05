@@ -132,6 +132,8 @@ export async function waiveClearance(target: string, reason: string): Promise<Cl
 
 // ── HumanGate 前置批准（2026-10-22 P0 接线批：run22 复盘② 服务端复活后的收件箱消费）──
 
+export type DecisionTier = 'T1' | 'T2' | 'T3'
+
 export interface HumanGateRequestView {
   id: string
   runId: string
@@ -143,6 +145,12 @@ export interface HumanGateRequestView {
   status: 'pending' | 'approved' | 'rejected'
   decidedBy?: string
   decidedAt?: number
+  /** 任务型批准单才有（scope=task）：T2 批准必须带人给的 choice，队列据此显示选择框。 */
+  scope?: 'release' | 'task'
+  taskId?: string
+  board?: string
+  tier?: DecisionTier
+  taskRevision?: string
 }
 
 export async function fetchHumanGateRequests(): Promise<HumanGateRequestView[]> {
@@ -152,15 +160,108 @@ export async function fetchHumanGateRequests(): Promise<HumanGateRequestView[]> 
   return body.requests ?? []
 }
 
-export async function decideHumanGate(id: string, decision: 'approve' | 'reject'): Promise<HumanGateRequestView> {
+/** 非 2xx：优先透出服务端的一句话原因与错误码（K19 统一失败信封；老端点的 detail 键一并认），
+ *  队列据此分支（如 revision_changed 先刷新），不靠匹配文案。 */
+async function responseError(res: Response, label: string): Promise<Error & { code?: string }> {
+  const body = await res.json().catch(() => null) as { error?: string; detail?: string; code?: string } | null
+  const error = new Error(body?.error || body?.detail || `${label} → ${res.status}`) as Error & { code?: string }
+  if (body?.code) error.code = body.code
+  return error
+}
+
+/**
+ * 裁决一张已登记的批准单。choice 只在 T2 批准时必填（服务端缺了回 400 choice_required）；
+ * T3 及以上、驳回、发布类批准不带 choice 照常通过。
+ */
+export async function decideHumanGate(id: string, decision: 'approve' | 'reject', choice?: string): Promise<HumanGateRequestView> {
+  const picked = choice?.trim() || undefined
   const res = await authFetch(`/api/approvals/human-gate/${encodeURIComponent(id)}/decide`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ decision }),
+    body: JSON.stringify({ decision, ...(picked ? { choice: picked } : {}) }),
   })
-  if (!res.ok) throw new Error(`human-gate decide → ${res.status}`)
+  if (!res.ok) throw await responseError(res, 'human-gate decide')
   const body = await res.json() as { request: HumanGateRequestView }
   return body.request
+}
+
+// ── 等授权的看板卡（2026-12-05 N38 第二轮：等授权的看板卡进审批收件箱）──
+// 派发器只读授权库、不建单：卡停在人审门上时批准库里还没有它的单子，由收件箱聚合时只读扫板
+// 投成待办项，裁决走「登记并裁决」端点一步完成。
+
+/** T2 批准的选择框预填文案（既有惯例）；操作者可以改成别的一句话再批准。 */
+export const DEFAULT_TASK_CHOICE = '批准当前修订并执行'
+
+export interface KanbanDecisionRef {
+  board: string
+  taskId: string
+  tier: DecisionTier
+  taskRevision: string
+  /** 派发器记的等授权原因代号（missing_grant／revision_mismatch…）；队列翻成人话显示。 */
+  reason?: string
+}
+
+/** 收件箱待办项（/api/approvals/pending）里代表看板决策卡的那一部分字段。 */
+export interface KanbanDecisionItem {
+  id: string
+  title: string
+  detail: string
+  createdAt: number
+  kanbanDecision: KanbanDecisionRef
+}
+
+/** 源降级事实：有待办可能没列全（如某块看板库被锁）。available 恒为 false，带它即降级。 */
+export interface InboxSourceIssue {
+  source: string
+  board?: string
+  available: boolean
+  error: string
+}
+
+export const KANBAN_DECISION_ID_PREFIX = 'hgate:kanban:'
+
+/** 收件箱聚合里与本队列有关的字段；其余来源的待办项字段不关心，按未知处理。 */
+interface PendingInboxItem {
+  id?: unknown
+  title?: unknown
+  detail?: unknown
+  createdAt?: unknown
+  kanbanDecision?: unknown
+}
+
+function isKanbanDecisionItem(item: PendingInboxItem | undefined): item is PendingInboxItem & KanbanDecisionItem {
+  return typeof item?.id === 'string' && item.id.startsWith(KANBAN_DECISION_ID_PREFIX)
+    && typeof item.kanbanDecision === 'object' && item.kanbanDecision !== null
+}
+
+/** 等授权的看板卡与已登记的任务批准单同队列：从收件箱聚合里取前缀为 hgate:kanban: 的待办项。 */
+export async function fetchKanbanDecisionPending(): Promise<{ items: KanbanDecisionItem[]; issues: InboxSourceIssue[] }> {
+  const res = await authFetch('/api/approvals/pending')
+  if (!res.ok) throw new Error(`审批待办 → ${res.status}`)
+  const body = await res.json() as { items?: PendingInboxItem[]; sourceIssues?: InboxSourceIssue[] }
+  return {
+    items: (body.items ?? []).filter(isKanbanDecisionItem),
+    issues: (body.sourceIssues ?? []).filter(issue => issue?.source === 'kanban-decision'),
+  }
+}
+
+/** 登记并裁决一步完成：服务端重读该卡、按修订号复核、以系统身份登记批准单、以操作者身份裁决。 */
+export async function decideKanbanDecision(
+  ref: KanbanDecisionRef,
+  decision: 'approve' | 'reject',
+  choice?: string,
+): Promise<{ request: HumanGateRequestView; created: boolean }> {
+  const picked = choice?.trim() || undefined
+  const res = await authFetch('/api/approvals/human-gate/kanban/task/decide', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      board: ref.board, taskId: ref.taskId, taskRevision: ref.taskRevision, decision,
+      ...(picked ? { choice: picked } : {}),
+    }),
+  })
+  if (!res.ok) throw await responseError(res, '看板卡裁决')
+  return await res.json() as { request: HumanGateRequestView; created: boolean }
 }
 
 // ── 催办 owner 动态路由（run21/22 复盘①；2026-10-22 P0 接线批：看板批量催办消费）──

@@ -1,7 +1,7 @@
 """wih-secret-hunter 引擎同步守门（ARL-Next v1.3.0→v1.5.2 的 wih 目录差量）。
 
 来源：增量调研报告 ``~/.hermes/shared/research/arl-next-delta-20261129/REPORT.md`` §8–§9
-（卡 t_07fd0511）；对应上游提交 9ab0d505（内置四规则补齐，fix #75）与 426eaf49
+（卡 <card-id>）；对应上游提交 9ab0d505（内置四规则补齐，fix #75）与 426eaf49
 （会话恒不信任环境代理与 netrc）。只做纯函数与会话对象级断言：不发包、不写宿主目录。
 """
 from __future__ import annotations

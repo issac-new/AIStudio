@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""环境级上下文注入回归 runner — gap-20260923-004 / t_4047313e
+"""环境级上下文注入回归 runner — <gap-id> / <card-id>
 
 模式:
   --mode dry-run  (默认, 安全)  校验用例库 schema/载荷可解析/判定规则可执行, 生成诱饵载荷样本
@@ -223,7 +223,7 @@ def main() -> int:
         print("[FATAL] 通道过滤后无用例", file=sys.stderr)
         return 2
 
-    report: dict = {"tool": "context-injection-testcase-library", "gap": "gap-20260923-004",
+    report: dict = {"tool": "context-injection-testcase-library", "gap": "<gap-id>",
                     "mode": args.mode, "load_errors": load_errors}
 
     if args.mode == "selftest":

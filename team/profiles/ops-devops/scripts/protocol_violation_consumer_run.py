@@ -8,9 +8,9 @@ Agent 步骤完全机械化，无推理价值 → 脚本化后 0 token。
 1. 跑 scan_protocol_violations.py（唯一事实源，禁自写 SQL）
 2. 解析 ---MACHINE--- 块：REPORT_FILE / POST_DIRECTIVE / VIOLATORS_JSON
 3. POST_DIRECTIVE=SKIP → 静默退出（stdout 空不投递）
-4. POST → kanban_comment(t_1c73540a, 全文报告) → scanner --mark-posted
+4. POST → kanban_comment(<card-id>, 全文报告) → scanner --mark-posted
 5. 每个 violator → kanban create(board=swarm, assignee=orchestrator,
-   parents=[t_1c73540a], idempotency_key=f1-rootcause-<assignee>-<ISOweek>)
+   parents=[<card-id>], idempotency_key=f1-rootcause-<assignee>-<ISOweek>)
 
 DRY_RUN=1 环境变量：只打印将执行的动作，不写看板（白天演练用）。
 """
@@ -29,7 +29,7 @@ if not os.path.isdir(WORKDIR):
     _sys.exit(0)
 SCANNER = os.path.join(WORKDIR, "scan_protocol_violations.py")
 HERMES = os.path.expanduser("~/.hermes/hermes-agent/.hermes/bin/hermes")
-PARENT_TASK = "t_1c73540a"
+PARENT_TASK = "<card-id>"
 DRY_RUN = os.environ.get("DRY_RUN") == "1"
 CST = timezone(timedelta(hours=8))
 

@@ -3,8 +3,8 @@
   "source": "FreeBuf 译文 (https://www.freebuf.com/articles/system/503158.html, 2026-09-24) <- CSO Online '58 hardware vulnerabilities: A guide to the threats' (持续更新指南, 前身 2024-07 '39' 版)",
   "topic": "CPU/DRAM/GPU 硬件漏洞威胁索引: 58 entries (42 CPU side-channel + 16 DRAM/GPU memory)",
   "verdict": "ADOPT(限定范围)",
-  "gap": "gap-20260925-002",
-  "kanban": "t_5ccd2396",
+  "gap": "<gap-id>",
+  "kanban": "<card-id>",
   "evidence": [
     "https://www.freebuf.com/articles/system/503158.html",
     "https://loongleakattack.com/",

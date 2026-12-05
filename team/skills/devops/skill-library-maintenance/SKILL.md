@@ -315,7 +315,7 @@ print(f"All profiles OK: {all_ok and broken_shared == 0}")
        preserved section heading.
    - `wc -c` byte count WILL differ by 14–59 bytes per replaced paragraph
      (1-line table → 6-line blockquote) — that's expected and correct. Don't
-     treat byte delta as "content loss" (caught during 2026-08-19 mom-feedback
+     treat byte delta as "content loss" (caught during 2026-08-19 <feedback-coaching-skill>
      extraction; python heredoc indentation produced false `wc -c` reading).
    - **After replacement, run smoke test**:
      `HERMES_PROFILE=<p> hermes prompt-size --json` per affected profile and
@@ -327,7 +327,7 @@ print(f"All profiles OK: {all_ok and broken_shared == 0}")
     if you want substitution. Otherwise use string concatenation:
     `replacement = "..." + var + "..."`. Forgetting to escape braces inside
     a `.format()` call throws `NameError: name 'X' is not defined` (caught
-    during 2026-08-19 mom-feedback extraction, replacing 4 teacher profiles
+    during 2026-08-19 <feedback-coaching-skill> extraction, replacing 4 teacher profiles
     in a single Python block).
 
 11. **`write_file` mirrors to `~/.hermes/hermes-agent/skills/`**, not to
@@ -355,7 +355,7 @@ print(f"All profiles OK: {all_ok and broken_shared == 0}")
 
 ## Verification Before Acting (事实虚构防线)
 
-> **Incident 2026-08-19**: assistant listed `mom-feedback-coaching` as a
+> **Incident 2026-08-19**: assistant listed `<feedback-coaching-skill>` as a
 > separate agent profile based on memory alone — `ls ~/.hermes/profiles/`
 > proved it never existed. The user's "什么时候多了" question exposed
 > the fabrication. This is the **事实虚构红线** — memory captures intent
@@ -395,7 +395,7 @@ no, memory is wrong. Memory is sticky plan state, not artifact inventory.
   deduplication (73–114 MB) is a subset.
 - **open-source-skill-fusion** — Fusion sessions create new custom skills that
   must be preserved in shared as real directories.
-- **mom-feedback-coaching** — Worked example (2026-08-19) of the
+- **<feedback-coaching-skill>** — Worked example (2026-08-19) of the
   "Mechanical Surgery" pattern: 6 teacher profiles shared one duplicated
   SOUL.md paragraph; extracted to a single shared skill, replaced 5 with
   1-line references + 2-line subject-variant hints, kept [已移除] full

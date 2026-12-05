@@ -48,8 +48,7 @@ def test_profile_references_are_registered_and_expand_independently(monkeypatch)
     assert refs <= example_names
 
     orchestrator = data["profiles"]["orchestrator"]["env_extra"]
-    k12 = data["profiles"]["k12edu-orchestrator"]["env_extra"]
-    assert orchestrator["WEIXIN_TOKEN"] != k12["WEIXIN_TOKEN"]
+    assert orchestrator["WEIXIN_TOKEN"] == "${ORCHESTRATOR_WEIXIN_TOKEN}"
     assert "MATRIX_PASSWORD" not in orchestrator
 
     monkeypatch.setenv("ORCHESTRATOR_WEIXIN_TOKEN", "synthetic-orchestrator")

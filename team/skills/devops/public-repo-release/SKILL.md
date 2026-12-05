@@ -38,7 +38,7 @@ skills/ 目录是指向 default 库的绝对路径 symlink → 必须解引用�
 - **secrets**：api_key/sk-/ghp_/syt_(Matrix)/xox/AIza/WEIXIN_TOKEN/`@im.bot` 账号ID+token/`@im.wechat`
 - **隐私**：真实邮箱、`/Users/<name>` 硬编码路径、家人姓名/生日/住址/学校词、child-profile/mom-observations 档案本体
 - **杂质**：嵌套 `.git`、`*.bak*`、`*.rollback*`、`*.log`、jobs.json 里的私人 cron 条目
-- **内部过程标识**：看板卡号、缺口登记编号、私有仓名、微信用户标识——换成 `<card-id>`、`<gap-id>`、`<nightly-loop-repo>`、`<weixin-user-id>`（模式与复算命令见 references「内部过程标识模式表」）
+- **内部过程标识**：看板卡号、缺口登记编号、私有仓名、微信用户标识——换成 `<card-id>`、`<gap-id>`、`<nightly-loop-repo>`、`<weixin-user-id>`；家庭域整域不随公开包分发（文档里的提法换 `<private-domain>`），家庭称呼换角色泛称（账户持有人、第二账户持有人、使用者、服务对象）。入库文件的内容与路径一律零命中，守门在 `team/tests/test_internal_process_ids.py`（模式与复算命令见 references「内部过程标识模式表」）
 
 判定「引用≠本体」：SOUL 规则里提 child-profile.md 路径可以保留（语义需要），只要 `find` 确认树里无该文件本体。所有命中清零后才进下一步。
 

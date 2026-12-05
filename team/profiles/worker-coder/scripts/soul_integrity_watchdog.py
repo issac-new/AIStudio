@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""soul_integrity_watchdog.py — 集群提示词资产守护 cron wrapper (gap-20260904-004)
+"""soul_integrity_watchdog.py — 集群提示词资产守护 cron wrapper (<gap-id>)
 
 聚合三层检测（cron no_agent 模式：stdout 即消息；exit 1 时 scheduler 才报警）：
   L1 soul_integrity_guard.py --check : sha256 台账对比（快）
   L2 soul_git_sync.py --sync         : 白名单 .md 全量 vs git HEAD（版本化 + 兜底）
-  L3 基线对账（SCM-B, t_9851f2ea）    : git diff <最新 cfg-* tag>..<现状> --stat，超阈值并入告警
+  L3 基线对账（SCM-B, <card-id>）    : git diff <最新 cfg-* tag>..<现状> --stat，超阈值并入告警
 
 双层语义：两层保护面一致（SOUL/rules/SKILL.md），任一层检出漂移即告警——
 guard 基线被删/被污染时 git 层仍能检出（检测器自身也被纳入保护语义）。

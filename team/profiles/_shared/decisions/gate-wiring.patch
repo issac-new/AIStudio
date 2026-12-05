@@ -19,7 +19,7 @@ index e847f0359c..b1c51102e0 100644
      KANBAN_SHOW_SCHEMA, KANBAN_UNBLOCK_SCHEMA)
  
 +# >>> swarm:gate-wiring >>>
-+# gap-20260909-006-A (t_091b7f95): re-wire clearance_gate + ontology_validate into
++# <gap-id>-A (<card-id>): re-wire clearance_gate + ontology_validate into
 +# the live kanban create/complete paths (fail-closed). Canonical gate tools live in
 +# ~/.hermes/bin/ (outside this repo); import them via sys.path injection. An import
 +# failure leaves _gates_failed set so create/complete fail CLOSED (tool_error)
@@ -97,7 +97,7 @@ index e847f0359c..b1c51102e0 100644
          task = kb.get_task(conn, tid)
          _goal_gate("kanban_complete", task, tid, (summary or result or "").strip())
 +        # >>> swarm:gate-wiring >>>
-+        # G11 ontology pre-complete gate (gap-20260909-006-A): three-pillar +
++        # G11 ontology pre-complete gate (<gap-id>-A): three-pillar +
 +        # ontology_version + P9 stable-unit validation must pass before the
 +        # completion write. Fail-closed: gate import failure, gate exception, or a
 +        # not-passed verdict all refuse the handoff (tool_error); nothing is
@@ -146,7 +146,7 @@ index e847f0359c..b1c51102e0 100644
          session_id = (args.get("session_id") or (self_task.session_id if self_task else None)
                        or _current_origin_session_id() or os.environ.get("HERMES_SESSION_ID"))
 +        # >>> swarm:gate-wiring >>>
-+        # G2 clearance gate (gap-20260909-006-A): fail-closed before dispatch.
++        # G2 clearance gate (<gap-id>-A): fail-closed before dispatch.
 +        # The new task does not exist yet, so inheritance is evaluated per
 +        # declared parent (conjunctive AND over parent lineages, exactly the
 +        # semantics clearance_gate applies to an existing task). Refuses when a

@@ -59,12 +59,12 @@ with open(START_SH) as f:
         env[key] = val
 
 # 3) Find the hindsight-api python tool
-# 2026-10-03 t_ecd27c18: ~/.local is a symlink to /Volumes/YOURVOLUME/YOURNAME-archive/local
+# 2026-10-03 <card-id>: ~/.local is a symlink to /Volumes/YOURVOLUME/YOURNAME-archive/local
 # (external HFS+ volume). Under launchd/xpcproxy parentage, exec'ing that uv python
 # hangs forever in dyld open() (TCC/provenance blocks mapping binaries from the
 # external volume). Interactive parentage works fine. This launchd chain MUST stay
 # on the internal disk, so only internal-disk tool paths are accepted here.
-# See skill devops/launchd-external-volume-gotchas + gap-20260925-024 hardening report §4.
+# See skill devops/launchd-external-volume-gotchas + <gap-id> hardening report §4.
 for candidate in [
     Path("/Users/YOURNAME/.hermes/uv-tools/hindsight-api-slim/bin/python"),
     Path("/Users/YOURNAME/.hermes/uv-tools/hindsight-api-slim/bin/python3"),

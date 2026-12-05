@@ -10,7 +10,7 @@
 # 消费：晨检 grep 'kind=ga' rc-watch-last-events.txt → 按 upgrade-eval-checklist.md §3 阶段 0 建评估卡
 set -u
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
-# 10-20: 引擎 rc-watch.sh 曾在 nvme 冻结卷镜像侧; 2026-11-09(t_f5425ecf) 切活目录单一事实源, 活目录在内置盘常在——守卫保留防活目录被移走时每夜 127 噪音
+# 10-20: 引擎 rc-watch.sh 曾在 nvme 冻结卷镜像侧; 2026-11-09(<card-id>) 切活目录单一事实源, 活目录在内置盘常在——守卫保留防活目录被移走时每夜 127 噪音
 if [ ! -f "/Users/YOURNAME/lab/data-stack/scripts/rc-watch.sh" ]; then
   echo "SKIP: rc-watch engine not found (/Users/YOURNAME/lab/data-stack)"
   exit 0

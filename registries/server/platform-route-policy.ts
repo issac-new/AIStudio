@@ -52,4 +52,6 @@ export const platformRoutePolicies: PlatformRoutePolicy[] = [
   { method: 'POST', pathPattern: '/api/approvals/human-gate/task', access: 'super-admin' },
   { method: 'GET', pathPattern: '/api/approvals/human-gate', access: 'super-admin' },
   { method: 'POST', pathPattern: '/api/approvals/human-gate/:id/decide', access: 'super-admin' },
+  // 2026-12-05 N38：等授权的看板卡「登记并裁决」——登记是系统身份，裁决必须是认证的操作者。
+  { method: 'POST', pathPattern: '/api/approvals/human-gate/kanban/task/decide', access: 'super-admin' },
 ]

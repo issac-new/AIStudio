@@ -56,7 +56,7 @@ describe('synchronizeHermesProvider 行为（统一态）', () => {
     configureProviderProjection(async () => [{ provider: 'glm', models: ['glm-5.3'] }])
   })
 
-  it('投影产物＝cc-switch-route 单条：裸模型名（无 namespace 前缀）＋PROXY_MANAGED＋会话亲和＋default=aim', async () => {
+  it('投影产物＝cc-switch-route 单条：裸模型名（无 namespace 前缀）＋PROXY_MANAGED＋会话亲和＋default=glm-5.3-flash', async () => {
     vi.stubEnv('EKKO_MODEL_UPSTREAM_BASE_URL', '')
     const { synchronizeHermesProvider } = await import(join(vendorServer, 'modules/studio/services/providers/hermes-projection'))
     await synchronizeHermesProvider('p1')
@@ -65,7 +65,8 @@ describe('synchronizeHermesProvider 行为（统一态）', () => {
     expect(config).toContain('base_url: http://127.0.0.1:15721/hermes/v1')
     expect(config).toContain('api_key: PROXY_MANAGED')
     expect(config).toContain('session_affinity_header: session_id')
-    expect(config).toContain('default: glm-5.3')
+    // 缺省模型钉死为 glm-5.3-flash（与 team/shared/profiles.yaml 同值，spec 2026-12-05-n38-round2-decisions）。
+    expect(config).toContain('default: glm-5.3-flash')
     // 审查 P1-1 回归锁：统一态清单不得出现 namespace 前缀（曾漏网为 cc-switch-route/aim）。
     expect(config).not.toContain('cc-switch-route/')
     for (const model of ['aim', 'glm-5.3', 'kimi-for-coding', 'glm-5.3-flash', 'claude-opus-5']) {

@@ -44,8 +44,8 @@ def llm_summarize(articles):
 
 if __name__ == "__main__":
     # 从v3管道读取有效文章
-    cache_dir = os.path.expanduser("~/hermes-docker-sandbox/workspace/life-workbench/cache/articles")
-    today_articles_json = os.path.expanduser("~/hermes-docker-sandbox/workspace/life-workbench/cache/v3_valid_today.json")
+    cache_dir = os.path.expanduser("~/hermes-docker-sandbox/workspace/YOURWORKBENCH/cache/articles")
+    today_articles_json = os.path.expanduser("~/hermes-docker-sandbox/workspace/YOURWORKBENCH/cache/v3_valid_today.json")
     
     if not os.path.exists(today_articles_json):
         print("请先运行 daily_intel_v3.py 生成文章缓存")
@@ -61,7 +61,7 @@ if __name__ == "__main__":
     
     # 保存
     from datetime import datetime
-    out_file = os.path.expanduser(f"~/hermes-docker-sandbox/workspace/life-workbench/reports/intel_v3_llm_{datetime.now().strftime('%Y-%m-%d')}.txt")
+    out_file = os.path.expanduser(f"~/hermes-docker-sandbox/workspace/YOURWORKBENCH/reports/intel_v3_llm_{datetime.now().strftime('%Y-%m-%d')}.txt")
     with open(out_file, "w") as f:
         f.write(output)
     print(f"\n已保存: {out_file}")

@@ -2,9 +2,9 @@
 // 负例先行：kept（目标与模板不同、默认保留）必须 partial+exit 2——旧实现
 // exit 0 属「保留旧文件仍报告成功」的 P0 实锤缺陷；missing 必须 failed+exit 1；
 // 末行 RESULT status= 是机器可读状态面（inject 预检消费）。
-import { describe, expect, it, beforeAll, afterAll } from 'vitest'
+import { describe, expect, it, beforeAll, afterAll, beforeEach, afterEach } from 'vitest'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, rmSync, mkdirSync, writeFileSync, readFileSync, existsSync, chmodSync } from 'node:fs'
+import { mkdtempSync, rmSync, mkdirSync, writeFileSync, readFileSync, existsSync, chmodSync, utimesSync, lutimesSync, symlinkSync, lstatSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
@@ -276,6 +276,145 @@ describe('部署后导入冒烟（宿主版本错配守卫）', () => {
       expect(good.out.trimEnd().endsWith('RESULT status=complete')).toBe(true)
     } finally {
       rmSync(target, { recursive: true, force: true })
+    }
+  })
+})
+
+// N38-21 根治（规格 2026-12-05-n38-round2-decisions 变更 5、验收 7）：导出中途被杀会在系统临时目录
+// 留下 aistudio-export-patch-* 工作目录，导出开始前要清掉其中超过 24 小时的旧目录。
+// 经真实导出入口验证：临时根用 TMPDIR 交给子进程（os.tmpdir() 在 POSIX 上读它），清扫因此落在
+// 夹具目录里——既证明清扫的默认根仍是 os.tmpdir()，又不碰真实系统临时目录（本机可能有其他
+// 会话的在途导出）。宿主仓指向不存在的目录：导出在清扫之后的第一个 git 调用失败退出，
+// 用例只取清扫这一步的副作用，不读真实宿主、补丁与 HOME。
+const osTmpdirFollowsEnv = spawnSync('node', ['-p', 'require("node:os").tmpdir()'], {
+  env: { ...process.env, TMPDIR: '/aistudio-tmpdir-probe' },
+  encoding: 'utf8',
+}).stdout.trim() === '/aistudio-tmpdir-probe'
+const runningAsRoot = typeof process.getuid === 'function' && process.getuid() === 0
+
+describe('deploy-agent-runtime：导出前清扫旧导出目录（N38-21）', () => {
+  const PREFIX = 'aistudio-export-patch-'
+  const HOUR_MS = 60 * 60 * 1000
+  const STALE_AGE_MS = 25 * HOUR_MS // 阈值两侧各留余量，不贴 24 小时边界
+  let root: string
+
+  beforeEach(() => { root = mkdtempSync(join(tmpdir(), 'deploy-sweep-')) })
+  afterEach(() => { rmSync(root, { recursive: true, force: true }) })
+
+  // TMPDIR 不被 os.tmpdir() 采信的平台（如 Windows）上夹具根交不到子进程手里，跳过，不拿假通过充数
+  const sweepIt = osTmpdirFollowsEnv ? it : it.skip
+
+  // 夹具目录：先写内容，再把目录自身的 mtime 设到 ageMs 之前（目录内容的新旧不参与判定）
+  const makeDir = (name: string, ageMs: number, fileSizes: number[] = [16]): string => {
+    const dir = join(root, name)
+    mkdirSync(join(dir, 'nested'), { recursive: true })
+    fileSizes.forEach((size, i) => {
+      writeFileSync(i % 2 === 0 ? join(dir, `part${i}.bin`) : join(dir, 'nested', `part${i}.bin`), Buffer.alloc(size))
+    })
+    const at = new Date(Date.now() - ageMs)
+    utimesSync(dir, at, at)
+    return dir
+  }
+  const runExport = () => {
+    const r = spawnSync('node', [SCRIPT, '--export-host-patch',
+      '--host-repo', join(root, 'no-such-host-repo'),
+      '--specs', join(root, 'no-such-specs.sh'),
+      '--out', join(root, 'no-such-out.patch')], {
+      env: { ...process.env, TMPDIR: root },
+      encoding: 'utf8',
+      maxBuffer: 4 * 1024 * 1024,
+      timeout: SPAWN_TIMEOUT_MS,
+    })
+    // 导出失败时 FAILED 一行走 stderr、RESULT 末行走 stdout：两路各存各的，不拼成一个串再比末行
+    const stdout = r.stdout ?? ''
+    const stderr = r.stderr ?? ''
+    return { code: r.status ?? 1, stdout, stderr, out: spawnNote(r) + stdout + stderr }
+  }
+  // 夹具根里跑完后剩下的全部条目：被清掉什么、留下什么、导出自己的工作目录是否已由 finally 收走
+  const rootEntries = () => readdirSync(root).sort()
+  // 导出走过了清扫、停在宿主仓不存在这一步：清扫没有吞掉导出
+  const expectStoppedAtHostRepo = (r: ReturnType<typeof runExport>) => {
+    expect(r.code).toBe(1)
+    expect(r.stderr).toContain('[export-host-patch] FAILED: git rev-parse')
+    expect(r.stdout.trimEnd().endsWith('RESULT status=failed')).toBe(true)
+  }
+
+  sweepIt('超过 24 小时的匹配目录被删并打印目录名与体量；清扫根取 os.tmpdir() 的默认值', () => {
+    makeDir(`${PREFIX}stale0001`, STALE_AGE_MS, [2 * 1024 * 1024, 512 * 1024])
+    makeDir(`${PREFIX}stale0002`, 72 * HOUR_MS)
+    const r = runExport()
+    expectStoppedAtHostRepo(r)
+    // 没有任何参数指定临时根：旧目录是在 TMPDIR（即子进程的 os.tmpdir()）下被找到并删除的
+    expect(rootEntries()).toEqual([])
+    expect(r.out).toContain(`删除 ${root}/${PREFIX}stale0001（2.5 MB，2 个文件，25.0 小时未改动）`)
+    expect(r.out).toContain(`删除 ${root}/${PREFIX}stale0002（16 B，1 个文件，72.0 小时未改动）`)
+  })
+
+  sweepIt('24 小时内的匹配目录保留（并行或刚被杀的导出）', () => {
+    makeDir(`${PREFIX}fresh0001`, HOUR_MS)
+    makeDir(`${PREFIX}fresh0002`, 23 * HOUR_MS)
+    const r = runExport()
+    expectStoppedAtHostRepo(r)
+    expect(rootEntries()).toEqual([`${PREFIX}fresh0001`, `${PREFIX}fresh0002`])
+    expect(existsSync(join(root, `${PREFIX}fresh0002`, 'part0.bin'))).toBe(true)
+    expect(r.out).toContain('下没有超过')
+    expect(r.out).not.toContain('清扫旧导出目录：删除')
+  })
+
+  sweepIt('名字不匹配的目录一律不碰（无关名字、含前缀但不开头、近似拼写）', () => {
+    const kept = [
+      makeDir('other-tool-abc123', STALE_AGE_MS),
+      makeDir('not-aistudio-export-patch-abc', STALE_AGE_MS),
+      makeDir('aistudio-export-patchx-abc', STALE_AGE_MS),
+    ]
+    const r = runExport()
+    expectStoppedAtHostRepo(r)
+    for (const d of kept) expect(existsSync(d)).toBe(true)
+    expect(rootEntries()).toEqual(kept.map((d) => d.slice(root.length + 1)).sort())
+    expect(r.out).toContain('下没有超过')
+    expect(r.out).not.toContain('清扫旧导出目录：删除')
+  })
+
+  sweepIt('名字匹配但不是目录的条目不碰（普通文件、指向别处的符号链接）', () => {
+    const at = new Date(Date.now() - STALE_AGE_MS)
+    const file = join(root, `${PREFIX}afile`)
+    writeFileSync(file, 'not a directory\n')
+    utimesSync(file, at, at)
+    const victim = makeDir('victim-dir', STALE_AGE_MS) // 链接目标也设成旧的：把链接当成目录去跟随的错误判法才会暴露
+    const link = join(root, `${PREFIX}zlink`)
+    symlinkSync(victim, link, 'dir')
+    lutimesSync(link, at, at)
+    const r = runExport()
+    expectStoppedAtHostRepo(r)
+    expect(existsSync(file)).toBe(true)
+    expect(lstatSync(link).isSymbolicLink()).toBe(true)
+    expect(existsSync(join(victim, 'part0.bin'))).toBe(true)
+    expect(rootEntries()).toEqual([`${PREFIX}afile`, `${PREFIX}zlink`, 'victim-dir'])
+    expect(r.out).not.toContain('清扫旧导出目录：删除')
+  })
+
+  // 目录去掉写权限且里面有文件：非 root 下删不掉，等价于「权限、被占用」这一类清扫失败
+  ;(runningAsRoot ? it.skip : sweepIt)('清扫失败只告警不阻断导出：其余旧目录照常清扫，删不掉的留给下次导出再试', () => {
+    const locked = makeDir(`${PREFIX}a1locked`, STALE_AGE_MS)
+    const later = makeDir(`${PREFIX}z9free`, STALE_AGE_MS)
+    chmodSync(locked, 0o500)
+    chmodSync(later, 0o500)
+    try {
+      // 第一段：两个都删不掉
+      const first = runExport()
+      expect(rootEntries()).toEqual([`${PREFIX}a1locked`, `${PREFIX}z9free`])
+      expect(first.out).toContain(`${PREFIX}a1locked`)
+      expect(first.out).toContain(`${PREFIX}z9free`)
+      expect(first.out).not.toContain('下没有超过') // 有旧目录没删掉，不得再报「没有旧目录」
+      expectStoppedAtHostRepo(first)
+      // 第二段：按名字序先撞上仍删不掉的那个，后面的照常清掉（单条失败不断链）
+      chmodSync(later, 0o700)
+      const second = runExport()
+      expect(rootEntries()).toEqual([`${PREFIX}a1locked`])
+      expect(second.out).toContain(`删除 ${root}/${PREFIX}z9free（`)
+      expectStoppedAtHostRepo(second)
+    } finally {
+      for (const d of [locked, later]) if (existsSync(d)) chmodSync(d, 0o700)
     }
   })
 })

@@ -27,7 +27,7 @@ except ImportError as exc:  # pragma: no cover
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 WORKSPACE = SCRIPT_DIR.parent
-REGISTER = Path("/Users/YOURNAME/hermes-docker-sandbox/workspace/life-workbench/gap_register.yaml")
+REGISTER = Path("/Users/YOURNAME/hermes-docker-sandbox/workspace/YOURWORKBENCH/gap_register.yaml")
 PLACEHOLDER_MARKS = (
     "待领域团队分析", "待方案化", "待领域分析", "待分析", "（待",
 )

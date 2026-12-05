@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_fleet_burst_match.py — 类别 8 舰队级爆发速率分类器回测（fixture 全合成，无真实目标）。
 
-5 组预期判定，锚定 SOCRadar CyberXero 实测（gap-20261102-005）：
+5 组预期判定，锚定 SOCRadar CyberXero 实测（<gap-id>）：
   B1 32 事件 / 20 主机 / 61s   → swarm-burst（镜像实测密度 32 WebShell/61s）
   B2 6 管理号 / 6 主机 / 40s    → swarm-burst（rogue_admin_created 低配爆发）
   B3 8 事件 / 3 主机 / 3600s    → below-threshold（慢速人工战役，无密集窗口）

@@ -58,11 +58,11 @@ EXAMPLE_INPUT = {
         "hours_per_month": 160,
         "rate_per_person_month": 30000,
         "evidence_class": "observed",
-        "productivity_source": "t_af428cf4",
+        "productivity_source": "<card-id>",
     },
     "budget": {
         "goal_max_turns_estimate": 40,
-        "history_anchor": "t_12601f3e",
+        "history_anchor": "<card-id>",
     },
 }
 

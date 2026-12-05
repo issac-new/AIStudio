@@ -104,7 +104,7 @@ cronjob action=run job_id=<id>
 #   API calls: N  → 还在走 LLM，检查 no_agent 字段是否真的写进去了
 ```
 
-2026-08-20 实测：孩子记忆双写 + ops-eval 周报 no_agent 化后 API calls=0，每天省 3 次 LLM 调用。
+2026-08-20 实测：两项任务 no_agent 化（跨库记忆同步 + ops-eval 周报）后 API calls=0，每天省 3 次 LLM 调用。
 
 ## deliver 渠道修复
 
@@ -132,8 +132,8 @@ cronjob action=run job_id=<id>
 - 夜间 Loop 唯一入口 = launchd `ai.hermes.unified-nightly-loop`（02:15）；cron 入口 3e1690d29660
   已删并入 BANNED。存活看门狗 922320a901e3 改 06:30（原 01:30 落在 02:15+3600s 窗口内会误报）。
 - 保留独立 cron 仅四类：①高频看门狗（分钟/小时级）②weixin 告警通道类（no_agent stdout=
-  告警直推，折 Loop 杀告警：egress-audit/stale-backup/DR演练/update-safe）③k12edu 推送类
-  （妈妈工作台×3 改 08:00 档、孩子记忆留 9 点单次）④context-gate（真告警）+载体 job
+  告警直推，折 Loop 杀告警：egress-audit/stale-backup/DR演练/update-safe）③独立域网关的推送类
+  （不随 Loop 折叠）④context-gate（真告警）+载体 job
   （skill-mining/ttvv 排程永不触发，Loop 频次门 `cron run` 驱动）+有效一次性 wakeup。
 - 折入判定红线：deliver=local 留档型可折；deliver=weixin/告警语义型必留；agent 型折入用
   「载体 job 排程永不触发 + Loop 内 `HERMES_HOME=<profile> hermes cron run <id>`」，保留

@@ -468,7 +468,7 @@ def cq11():
     # 2026-11-22 修复两处缺陷：
     #  ① 原实现只查 boards()[0]（排序首项 = `_archive` 归档板），该板无 tasks.metadata
     #    列 → 恒定 GAP「阻塞于 P1-1」。而 P1-1（对应看板卡）当日已完成：7/27 板
-    #    已有 tasks.metadata 列（ops/platform/swarm/hack/k12edu/eda/product），其余为
+    #    已有 tasks.metadata 列（ops/platform/swarm/hack/eda/product），其余为
     #    _archive/_archived/e2e-*/testboard 等归档测试板 + aiteam/data/default/
     #    fanfan-pm-plan/pay 5 张现役旧库。单板抽样把「部分旧库无列」错报成「集群一等列缺失」。
     #  ② 原来的 PASS 分支只回一句「tasks.metadata 列存在」，不答问题本身（覆盖率与
@@ -623,7 +623,7 @@ def cq16(days=7):
     #   总口径   = 经 kanban_db._normalize_handoff_metadata 归一/补空后的结果，
     #              属机械保证，不是行为证据，只作参考。
     # 分母排除 T5 留痕卡：title 含「留痕 / dones」且无任何可解析 task_runs.metadata
-    # （k12edu-orchestrator 批量代建的留痕卡，无真实 worker 执行）。
+    # （域网关批量代建的留痕卡，无真实 worker 执行）。
     KEYS = ["artifacts_produced", "findings", "decisions", "ontology_version"]
     ANY_KEYS = ["artifacts_produced", "findings", "decisions"]  # ontology_version 由巡检持有时钟
     NATIVE_TARGET = 60.0  # 拍板阈值：原生合规率 ≥60% 记 PASS

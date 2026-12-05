@@ -2,9 +2,9 @@
  * 人工审批收件箱·待审聚合共享读模块（批三 T3，spec 2026-11-21-ai-native-orgworkbench-batch3 D3）。
  *
  * 从 pending-controller.ts 原样提取（行为零变化，既有测试套件即回归锁）：
- * collectPendingItems() 五源聚合（文件队列 / deferred / HumanGate / mx 通道 / 执法审批
- * ＋ fleet tap / 评审卡）及其私有读函数、形状解析常量。提取动机：决策议程
- * （orgworkbench/agenda.ts）复用同一聚合——单一事实源，五源读取逻辑不复制第二份。
+ * collectPendingItems() 多源聚合（文件队列 / deferred / HumanGate / 等授权的看板卡 / mx 通道 /
+ * 执法审批＋ fleet tap / 评审卡）及其私有读函数、形状解析常量。提取动机：决策议程
+ * （orgworkbench/agenda.ts）复用同一聚合——单一事实源，各源读取逻辑不复制第二份。
  *
  * 归属边界：本文件只放「读」——decide 裁决、响应回写、双签闸等写面仍在 controller。
  */
@@ -16,6 +16,7 @@ import { classifyApprovalRisk, type ApprovalRiskTier } from './risk-tier'
 import { analyzeCommandImpact, type CommandImpact } from './impact-preview'
 import { listPendingEnforceApprovals } from '../toolpipeline/enforce-approvals'
 import { listHumanGatePending } from './human-gate'
+import { readKanbanDecisionPending } from './kanban-decision-intake'
 import { hermesHome } from '../lib/paths'
 
 export interface PendingItem {
@@ -45,6 +46,18 @@ export interface PendingItem {
   /** high+one-way 格（decision-matrix evaluateOutcomeAction）标记：decide 走
    *  owner+verifier 双签门（两笔不同 actor 顺序批准才 resolved）。 */
   dualSignRequired?: boolean
+  /** 2026-12-05 N38：等授权的看板卡（派发器只读授权库、不建单，收件箱扫板时才看见）。
+   *  登记并裁决端点的入参来源；缺省＝不是看板决策待办。 */
+  kanbanDecision?: { board: string; taskId: string; tier: 'T1' | 'T2' | 'T3'; taskRevision: string; reason?: string }
+}
+
+/** 源降级事实（2026-12-05 N38）：聚合不中断，但读不到的源要随响应外显——不把「读不到」当成「没有」。 */
+export interface PendingSourceIssue {
+  source: 'kanban-decision'
+  /** 出问题的板；缺省＝整源不可用（批准库读不出来）。 */
+  board?: string
+  available: false
+  error: string
 }
 
 /** outcome 绑定引用（vendor/hermes-agent/tools/approval.py outcome_ref 同形；
@@ -292,8 +305,9 @@ function readOneQueue(dir: string): PendingItem[] {
   return out
 }
 
-/** 待审聚合三源合并（不排序；供 pending 路由与自动放行扫描共用）。 */
-export function collectPendingItems(): PendingItem[] {
+/** 待审聚合多源合并（不排序；供 pending 路由与自动放行扫描共用）。
+ *  传入 issues 时收下各源的降级事实（现只有看板决策源会写），调用方决定是否随响应外显。 */
+export function collectPendingItems(issues?: PendingSourceIssue[]): PendingItem[] {
   const items: PendingItem[] = []
   // 文件队列源（patch 490 unattended 传输；读失败不阻断其余聚合）
   try { items.push(...readPendingFileQueue()) } catch { /* 队列不可读忽略 */ }
@@ -303,6 +317,15 @@ export function collectPendingItems(): PendingItem[] {
   // HumanGate 前置批准源（run22 复盘②）：发布评审前置发起的人工批准请求——
   // 批准与评判决词解耦，环形依赖（评审等批准/批准等评审）产品面断根。
   try { items.push(...listHumanGatePending()) } catch { /* hgate 源缺席忽略 */ }
+
+  // 等授权的看板卡（2026-12-05 N38 第二轮）：派发器只读授权库、不建单，停在人审门上的卡
+  // 此前在收件箱里不可见。逐板 fail-soft：读不到的板由该源自己记进 issues，不猜数也不阻断其余聚合。
+  try { items.push(...readKanbanDecisionPending({ issues })) } catch (error) {
+    issues?.push({
+      source: 'kanban-decision', available: false,
+      error: `等授权的看板卡未列出：${error instanceof Error ? error.message : String(error)}`.slice(0, 200),
+    })
+  }
 
   // mx 通道源（backlog ③：Matrix/harness 审批事件翻成 PendingItem，eid 幂等防双通道重批）
   try { items.push(...readMxApprovalChannel()) } catch { /* mx 通道不可读忽略 */ }

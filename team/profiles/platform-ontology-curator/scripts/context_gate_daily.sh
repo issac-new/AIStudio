@@ -1,5 +1,5 @@
 #!/bin/sh
-# context_gate_daily.sh — agent context 版本化+回归门禁 cron wrapper (gap-20260925-027)
+# context_gate_daily.sh — agent context 版本化+回归门禁 cron wrapper (<gap-id>)
 # 部署位置: ~/.hermes/profiles/platform-ontology-curator/scripts/（cron 脚本只能在
 #           本 profile scripts 目录寻址——ontology-metadata-watchdog 报错实证）
 # 调用链:   regression(对昨日基线跑 C1-C5) → 结果分支:

@@ -55,7 +55,8 @@ export function requireAuthenticatedActor(ctx: ActorContext): AuthenticatedActor
   throw error
 }
 
-function actorOrReply(ctx: ActorContext): AuthenticatedActor | null {
+/** 认证操作者；取不到时已写好 401 并返回 null（供需要人责证据的路由共用同一取法）。 */
+export function actorOrReply(ctx: ActorContext): AuthenticatedActor | null {
   try {
     return requireAuthenticatedActor(ctx)
   } catch (error) {
@@ -229,7 +230,43 @@ export function createRequest(input: {
   return { req, existed: false }
 }
 
-function createTaskRequest(input: {
+/**
+ * T2 任务批准必须由人给出非空 choice——与 decision-grant.ts checkDecisionGrant 的
+ * choice_required 同边界。裁决与「登记并裁决」端点的登记前校验共用这一处判定。
+ */
+export function taskChoiceRequired(
+  tier: DecisionTier | undefined,
+  decision: 'approve' | 'reject',
+  choice?: string,
+): boolean {
+  return tier === 'T2' && decision === 'approve' && (typeof choice !== 'string' || !choice.trim())
+}
+
+/**
+ * T2 批准缺 choice 时的提示，两处校验（裁决、登记并裁决的登记前校验）共用一句话。
+ * 共享的审批面板没有选择框，只说「必须给 choice」会让人卡在原地，所以写清去哪里补。
+ */
+export const T2_CHOICE_REQUIRED_MESSAGE = 'T2 任务批准必须带上人给的选择（choice）：请到「审批待办 › 前置批准」队列，在选择框里填写后批准'
+
+/**
+ * 「批准单覆盖某任务的当前修订」：登记复用规则（createTaskRequest 的 pending 复用与
+ * 未过期 approved 复用）与收件箱看板决策待办的去重共用同一口径——两处判定不一致时，
+ * 待办里会出现一张登记不下去的卡。
+ */
+export function taskRequestCovers(
+  req: Pick<HumanGateRequest, 'scope' | 'taskId' | 'board' | 'taskRevision' | 'status' | 'grant'>,
+  task: { board: string; taskId: string; taskRevision: string },
+  now = Date.now(),
+): boolean {
+  if (req.scope !== 'task' || !req.taskId || !req.board || !req.taskRevision) return false
+  if (req.taskId !== task.taskId) return false
+  if (req.board !== normalizeDecisionBoard(task.board) || req.taskRevision !== task.taskRevision) return false
+  if (req.status === 'pending') return true
+  return req.status === 'approved' && !!req.grant
+    && (req.grant.expiresAt === undefined || req.grant.expiresAt > now)
+}
+
+export function createTaskRequest(input: {
   task: DecisionTask; requestedBy: string; detail?: string; expiresAt?: number
 }): { req: HumanGateRequest; existed: boolean } {
   ensureLoaded()
@@ -335,9 +372,8 @@ export function decide(
   }
   const deciderMode: 'human' | 'delegated' = selfApproval ? 'delegated' : 'human'
 
-  if (req.scope === 'task' && req.tier === 'T2' && decision === 'approve'
-    && (typeof choice !== 'string' || !choice.trim())) {
-    const error = new Error('T2 批准必须由人选择非空 choice') as Error & { code?: string; status?: number }
+  if (req.scope === 'task' && taskChoiceRequired(req.tier, decision, choice)) {
+    const error = new Error(T2_CHOICE_REQUIRED_MESSAGE) as Error & { code?: string; status?: number }
     error.code = 'choice_required'
     error.status = 400
     throw error

@@ -17,7 +17,7 @@ import urllib.parse
 import html as htmlmod
 from datetime import datetime
 
-OUTPUT_DIR = "/Users/YOURNAME/hermes-docker-sandbox/workspace/life-workbench/wechat_daily"
+OUTPUT_DIR = "/Users/YOURNAME/hermes-docker-sandbox/workspace/YOURWORKBENCH/wechat_daily"
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 TODAY = datetime.now().strftime("%Y-%m-%d")

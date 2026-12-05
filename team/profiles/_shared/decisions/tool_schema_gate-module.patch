@@ -5,7 +5,7 @@ index 0000000000..a7801808eb
 +++ b/tools/tool_schema_gate.py
 @@ -0,0 +1,306 @@
 +"""swarm:tool_schema_gate >>>
-+tool_schema_gate.py — MCP tool schema pre-admission static gate (gap-20260922-004, wired t_582440ec)
++tool_schema_gate.py — MCP tool schema pre-admission static gate (<gap-id>, wired <card-id>)
 +
 +Called by ``_tool_candidates()`` — the single funnel every MCP tool schema passes through
 +(live tools/list discovery, tools/list_changed dynamic refresh, schema-cache lazy startup,
@@ -15,7 +15,7 @@ index 0000000000..a7801808eb
 +EXFIL_INDUCE / REMOTE_URL (allowlist, default loopback only) / GHOSTSPICE_FILL / HIDDEN_UNICODE /
 +ENCODED_INDUCTION (deep mode). 8 rules total.
 +
-+verdict semantics (from the adopted gate tool_schema_gate.py, gap-20260922-004):
++verdict semantics (from the adopted gate tool_schema_gate.py, <gap-id>):
 +  clean     -> admitted
 +  suspicious-> admitted with WARN (MEDIUM severity only; --strict semantics = HERMES_MCP_SCHEMA_GATE=strict blocks too)
 +  blocked   -> tool REJECTED (not registered) + ALERT-level log with rule names
@@ -210,7 +210,7 @@ index 0000000000..a7801808eb
 +    }
 +
 +
-+# ---------------------------------------------------------------- Hermes 接线（t_582440ec）
++# ---------------------------------------------------------------- Hermes 接线（<card-id>）
 +_GATE_CONFIG_MARK = "mcp_schema_gate"
 +
 +_settings_cache: dict | None = None

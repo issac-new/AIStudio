@@ -7,7 +7,7 @@ index 5a16e82201..3ead9ff6cf 100644
              logger.debug("MCP server '%s': skipping tool '%s' (filtered by config)", name, t.name)
              continue
 +        # >>> swarm:tool_schema_gate >>>
-+        # Pre-admission schema gate (gap-20260922-004): scan the FULL tool def
++        # Pre-admission schema gate (<gap-id>): scan the FULL tool def
 +        # (name/description/inputSchema) BEFORE the schema string can reach the Agent
 +        # context. This funnel covers every admission path (live tools/list, list_changed
 +        # refresh, schema-cache lazy startup, cross-scope adoption). blocked -> the tool is

@@ -27,7 +27,7 @@
 #
 # Index data (data/entries.json) is CC0 1.0 per upstream LICENSE-DATA.
 #
-# LOCAL MODIFICATIONS for Hermes hack-team/reverse-ecosystem-index (t_4513aa9a),
+# LOCAL MODIFICATIONS for Hermes hack-team/reverse-ecosystem-index (<card-id>),
 # everything else byte-identical to upstream:
 #   1. CACHE / BUNDLED data paths point at THIS skill's own data/ directory
 #      (upstream bundled ../../../../data/entries.json relative to its repo

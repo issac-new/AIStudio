@@ -141,7 +141,7 @@ links:
 ```yaml
 object_type: Knowledge
 properties:
-  domain: {type: enum, values: [devops, security, eda, ops, product, [已移除], swarm]}  # v1.3: 补 [已移除]/swarm——孩子记忆知识每日 swarm↔[已移除] 双写
+  domain: {type: enum, values: [devops, security, eda, ops, product, [已移除], swarm]}  # v1.3: 补 [已移除]/swarm——共享对象记忆每日 swarm↔[已移除] 双写
   pattern: {type: string, desc: "识别到的重复模式"}
   frequency: {type: int, desc: "出现次数"}
   abstracted: {type: bool}

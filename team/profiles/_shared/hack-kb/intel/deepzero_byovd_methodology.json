@@ -4,7 +4,7 @@
   "topic": "BYOVD Windows kernel driver vuln hunting / LLM-assisted assessment template",
   "verdict": "ADOPT(限定范围)",
   "gap": "gap-20260916-hack-eeb31f",
-  "kanban": "t_9cf68245",
+  "kanban": "<card-id>",
   "evidence": [
     "https://www.freebuf.com/articles/system/501081.html",
     "https://github.com/416rehman/DeepZero",

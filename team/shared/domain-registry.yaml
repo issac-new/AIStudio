@@ -116,20 +116,3 @@ domains:
   owner_label: eda-arch
   owner_account_env: BOARD_OWNER_EDA_ARCH
   note: 在整体设计文档中不体现（用户口径），运行态活跃
-- domain: k12edu
-  board: k12edu
-  profiles:
-  - k12edu-orchestrator
-  - k12-chinese
-  - k12-stem
-  - k12-language
-  - k12-arts
-  - k12-character
-  - k12-physical
-  knowledge: []
-  target_skill: null
-  status: active
-  owner_of_domain: k12edu-orchestrator
-  owner_label: k12edu-orchestrator
-  owner_account_env: BOARD_OWNER_K12EDU_ORCHESTRATOR
-  note: 在整体设计文档中不体现（用户口径），运行态活跃
