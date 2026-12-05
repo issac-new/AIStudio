@@ -1435,3 +1435,16 @@
 # run_runtime_init.py 覆盖回无落盘版（宿主看门狗再回收，两边拉锯）。登记后 run_runtime_init.py 与宿主字节一致，
 # 不再进覆盖清单；run_startup.py 的落盘段两侧相同，余差＝786/788/789 的三个 watcher（宿主无）。须在 786、788、789 之后。
 827-agent-gateway-startup-restore-durable-queue.patch
+# 828：宿主热修移植——微信「等对方先说话」补投递（平台在对方先发消息前拒收机器人主动发送，停在等待里的回复在对方
+# 再来消息时立即补发）。来源＝宿主 hermes-weixin-peer-wait-redelivery-20261204.patch（宿主管线清单第 42 条，排在载体
+# 补丁之后）。登记前仓内预检对 run_startup.py 判触碰待收口、对 run_inbound.py 判保留目标，直写宿主会盖掉宿主版再被
+# 宿主管线写回（台账 N38-17）。须在 533、827 之后。
+828-agent-weixin-peer-wait-redelivery.patch
+# 829：宿主热修移植——多路复用读池扩容（单文件读连接 8 调到 16、进程级 24 调到 64；宿主 2026-12-02 实测 48 个档位
+# 下 8 个读连接饿死会话列表读取）。来源＝宿主 hermes-readpool-multiplex-budget-20261202.patch（宿主管线清单第 38 条）。
+# 须在 755 之后。
+829-agent-readpool-multiplex-budget.patch
+# 830：宿主热修移植的余段——看板库愈合 DDL 的测试对 workspace_kind 单列断言（愈合补的列缺省 'dir'，与新建表不同）。
+# 来源＝宿主 hermes-kanban-connect-envgate.patch 留在宿主树上的测试段；代码段仓里已有（两边 kanban_db_connect.py
+# 逐字节相同）。须在 617 之后。
+830-agent-kanban-db-workspace-kind-heal-test.patch

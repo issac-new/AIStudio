@@ -1353,9 +1353,31 @@ class GatewayInboundMixin(
             await self._send_busy_ack_reply(event, self._delivery_adapter_for(source), notice)
         return True, await admit_message(authority, event)
 
+    # swarm:weixin-peer-wait-wake >>>
+    async def _wake_peer_waiting_on_inbound(self, event: MessageEvent) -> None:
+        """A message that carries iLink's per-message ``context_token`` (the weixin adapter stored it before it
+        dispatched this event) has re-opened the platform's send window for that peer: the replies parked on that
+        refusal go out now, ahead of anything this message starts. It runs before admission, like the token write it
+        follows — a parked answer belongs to a turn that was already authorized. Best-effort: the ledger, the wake
+        and their failures are all optional and never hold back intake."""
+        try:
+            source = getattr(event, "source", None)
+            platform = getattr(source, "platform", None)
+            raw = getattr(event, "raw_message", None)
+            if platform is None or not isinstance(raw, dict):
+                return
+            if not str(raw.get("context_token") or "").strip():
+                return
+            await self._redeliver_peer_waiting_obligations(
+                platform, source.chat_id, profile=getattr(source, "profile", None))
+        except Exception:
+            logger.debug("peer-wait wake on inbound failed", exc_info=True)
+    # swarm:weixin-peer-wait-wake <<<
+
     async def _handle_message(self, event: MessageEvent) -> Optional[str]:
         """Handle an incoming message from any platform: auth → command check → running-agent
         interrupt → get/create session → build context → run agent → return response."""
+        await self._wake_peer_waiting_on_inbound(event)  # swarm:weixin-peer-wait-wake
         from gateway.run import _AGENT_PENDING_SENTINEL
         _admitted = await self._hm_admit_event(event)
         if _admitted is None:
