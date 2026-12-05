@@ -357,7 +357,7 @@ data 团队的能力载体分两层：**技术层**（版本锁定 + 部署拓�
 
 每专属领域团队一个独立夜间调研 job（八域 cron 错峰排班：23:30 hack → 23:50 [已移除] → 00:10 pay → 00:30 aiteam → 00:50 data → 01:10 ops → 01:30 platform → 01:50 product，均 no-agent cron，wrapper 在 `~/.hermes/scripts/` 为真实文件副本）；tech 与 [已移除] 走主管道（§5.11 末的主雷达 job 与 [已移除] 教育夜间日报 job）。域→板映射：hack→hack(hack-auditor)、[已移除]→[已移除]([已移除])、pay→pay(pay-fintech)、aiteam→aiteam(aiteam-orchestrator)、data→data(data-orchestrator)、ops→ops(ops-sre)、platform→platform(platform-ontology-curator)、product→product(product-researcher)。
 
-**管道**（脚本在 `~/.hermes/scripts/`，工作目录 `life-workbench/`）：
+**管道**（脚本在 `~/.hermes/scripts/`，工作目录 `YOURWORKBENCH/`）：
 - `domain_nightly.py` — 域雷达抓取（`DOMAINS` dict 配置：50 个源分十域，每域 4-6 源、监控机构与行业媒体两级混编——pay 域含美联储/欧央行官方新闻稿作合规锚点；keywords 领域加权排序，中文关键词+英文关键词双表覆盖源语言域；`strip_html` 两轮剥标签防 escaped-HTML 源穿透污染原料；缓存 `cache/radar/summary_domain_<domain>_<date>.json`）
 - `radar_llm.py` — 全管线唯一 LLM 调用咽喉（`ask_llm_json`：平衡括号 JSON 提取 + 3 次线性退避重试）。**免费窗路由**：夜间畅用窗口内（`zcode_free_window.py` 机械判定，进程级缓存）自动经 acp-client 插件切 `provider="zcode"` 零额度完成分析；zcode 一次失败即进程级禁用、剩余尝试回退 `hermes -z` 计费路径（免费不复用）；日志 `via=zcode|hermes` 供通道用量审计
 - `build_domain_report.py` / `build_[已移除].py` — LLM 域分析师（TEAM_BRIEF 视角注入；原料 400 字/条；硬约束「标题判断≤1条、空摘要跳过」）→ Markdown → pandoc → Chrome headless PDF；LLM 研判 JSON 落盘 `llm_advice_*.json` 供邮件正文提取
@@ -366,14 +366,14 @@ data 团队的能力载体分两层：**技术层**（版本锁定 + 部署拓�
 
 **投递双通道**：微信 PDF 经补投队列异步投递（见下方看门狗族），邮件直发不受限流影响为兜底通道；域报告 wrapper 的微信投递一律走 `weixin_backlog_deliver.py enqueue` 入队，禁止直投。
 
-**差距登记 schema**（`life-workbench/gap_register.yaml`）：id/domain/description/evidence/severity(high≥9分, medium≥3分)/proposed_fix/status(open→dispatched→done，done→open 重开时必填 reopened_date/reopen_reason)/kanban_task_id/created_date/resolved_date/resolved_fix——重开字段保证「后续改动使已验证修复失效」显式留痕，重开条目下轮 docsync 自动重新进入派工视野。
+**差距登记 schema**（`YOURWORKBENCH/gap_register.yaml`）：id/domain/description/evidence/severity(high≥9分, medium≥3分)/proposed_fix/status(open→dispatched→done，done→open 重开时必填 reopened_date/reopen_reason)/kanban_task_id/created_date/resolved_date/resolved_fix——重开字段保证「后续改动使已验证修复失效」显式留痕，重开条目下轮 docsync 自动重新进入派工视野。
 
 **演进链路**：雷达信号 → gap 登记 → high 自动派工域团队 → worker 改进完成 kanban done → 次日 docsync 把改进固化进本设计文档（每个 done 差距一条 `<!-- gap-closed -->` 记录）。
 
 **summary 适配层**：`_iter_summary_items(domain, date)` 统一三种 summary 结构——tech 域读主雷达 `summary_<date>.json`（`sources.<key>.items[].relevance_score`，噪声大故登记阈值 9 分）、[已移除] 域读 `summary_[已移除]_<date>.json`（`top_items[]._[已移除]`）、其余域读 `summary_domain_<domain>_<date>.json`（`top_items[]._dscore`，阈值 3 分）。同日同域新差距上限 3 条（防重抓日窗口漂移堆积）；gap id 用内容指纹后缀保证幂等不撞车。
 
 **cron 巡检自愈**（确定性看门狗群，除特别标注外均为 no-agent cron，stdout 直投微信）：
-- `kanban_stuck_watchdog.sh`（每 30 分钟）扫 10 板**四类卡死形态**并自动处置——① 形态 B：running 卡「worker 进程死 + 心跳停 >90min」双条件确认 → 官方 `kanban reclaim` 释放 claim 重派（绝不裸 UPDATE kanban.db，写入只走 sanctioned 通道）；② 形态 C：ready/todo 卡最老超 6h 无人拾取 → dispatcher 停摆告警；③ 形态 A：consecutive_failures≥3 熔断卡 → 人工裁决告警（不自动重试）；④ 形态 D：blocked 僵尸卡 >48h 零事件 → 告警不自动 unblock（blocked 是人工裁决域，t_cc655ecb 曾僵尸 10.7 天后增补此形态——事故驱动回路进化的实例）。
+- `kanban_stuck_watchdog.sh`（每 30 分钟）扫 10 板**四类卡死形态**并自动处置——① 形态 B：running 卡「worker 进程死 + 心跳停 >90min」双条件确认 → 官方 `kanban reclaim` 释放 claim 重派（绝不裸 UPDATE kanban.db，写入只走 sanctioned 通道）；② 形态 C：ready/todo 卡最老超 6h 无人拾取 → dispatcher 停摆告警；③ 形态 A：consecutive_failures≥3 熔断卡 → 人工裁决告警（不自动重试）；④ 形态 D：blocked 僵尸卡 >48h 零事件 → 告警不自动 unblock（blocked 是人工裁决域，<card-id> 曾僵尸 10.7 天后增补此形态——事故驱动回路进化的实例）。
 - `cron_paused_watchdog.sh`（每日 8/14/20 点）检查核心夜间 job 状态，paused 即自动 resume 并投微信告警——封堵静默 paused（雷达停跑无任何提示的形态）。白名单含跨域 job 与 `meta_watchdog` 自身（交叉冗余：修复机制互相监督，防「修复层无修复者」的递归失稳）。
 - `meta_watchdog.sh`（每 6 小时）**watchdog 健康交叉互检**——扫全部启用 job 台账，三类升级告警：①连续 ≥2 次失败（区别于单次失败——目标差必须可积累，金书§1.7-1.8 完整负反馈 vs 半反馈）；②delivery_failed 持续 ≥3 天（投递外环断裂，G9 形态）；③脚本悬空（Script not found / 双候选路径都不存在，G10 形态）。**基线纪律**：上线时已处于 error 的 job 打 baseline_error 标记计数从 0 起算——历史存量失败不算「新连续失败」，防上线即误报；状态落 `~/.hermes/evo/cache/meta_watchdog_state.json`。自身失效由 cron_paused_watchdog 白名单兜底（交叉互检而非无限叠加监督层级——艾什比内稳定器性质，修复机制自身失效=超稳定性静默丧失，金书§3.7）。
 - `protocol_violation_consumer`（每周一 02:00，ops-devops profile cron）——扫全部业务板 `task_events` 的 protocol_violation/suspected_hallucinated_references 事件，按 worker 聚合出 Markdown 报告，重复违规升级根治卡；把「记了没人看」的半反馈事件变成有消费者的完整负反馈回路（2026-09-07 上线，设计依据 §3.3）。
@@ -564,27 +564,27 @@ data 团队的能力载体分两层：**技术层**（版本锁定 + 部署拓�
 
 > 正文 §七讲机制，本附录记台账。条目按差距 id 索引，`gap-closed` 锚点供 docsync 防重与审计；全文见各 gap workspace 与对应 kanban 卡。
 
-<!-- gap-closed:gap-20260904-tech-001 --> **HarnessDev: Can LLMs Create and Evolve Their Own Agent Harness?** — 评估纪律已吸收进 `_shared/evals/baseline.md`（H1 provenance 双链标签 + H2 已验证残值保留，设计要点见 §5.5 evals 行）；机制本体入册，非台账观察项（2026-09-05，卡 t_b4286086）
+<!-- gap-closed:gap-20260904-tech-001 --> **HarnessDev: Can LLMs Create and Evolve Their Own Agent Harness?** — 评估纪律已吸收进 `_shared/evals/baseline.md`（H1 provenance 双链标签 + H2 已验证残值保留，设计要点见 §5.5 evals 行）；机制本体入册，非台账观察项（2026-09-05，卡 <card-id>）
 
-<!-- gap-closed:gap-20260904-tech-002 --> **EarlyEval: Cheaper Agent Evaluation via Early Outcome Prediction** — TRACK 不落地：三条结构性不适配（成本曲线差 2-3 个数量级 / 轨迹形态为消息级无尾段可截 / 带结局标注轨迹池约 22 条远低于论文需求数千条且跨 scaffold 泛化差）；观察项 O1 失败比成功更早可判→优先建失败规则信号、O2 长轨迹基准与轨迹池达数百条时重评 adopt 可复用论文开源实现。差距分析全文见 gap_workspaces/gap-20260904-tech-002/（2026-09-05，卡 t_6b9af369）
+<!-- gap-closed:gap-20260904-tech-002 --> **EarlyEval: Cheaper Agent Evaluation via Early Outcome Prediction** — TRACK 不落地：三条结构性不适配（成本曲线差 2-3 个数量级 / 轨迹形态为消息级无尾段可截 / 带结局标注轨迹池约 22 条远低于论文需求数千条且跨 scaffold 泛化差）；观察项 O1 失败比成功更早可判→优先建失败规则信号、O2 长轨迹基准与轨迹池达数百条时重评 adopt 可复用论文开源实现。差距分析全文见 gap_workspaces/gap-20260904-tech-002/（2026-09-05，卡 <card-id>）
 
-<!-- gap-closed:gap-20260904-tech-9dab6d --> **Repo-To-Skill: Distilling GitHub Repositories Into AI4AI Skills** — ADAPT：S5 治理体系已覆盖治理维度，真正差距=自动化蒸馏管线；已落地 `repo-to-skill` skill（devops/，四段式蒸馏，产出进 skill-proposals/ 待 curator 评审不自动合并），并在 AREX-Skill 真实仓库端到端验证（2026-09-05，卡 t_a71fef4d）
+<!-- gap-closed:gap-20260904-tech-9dab6d --> **Repo-To-Skill: Distilling GitHub Repositories Into AI4AI Skills** — ADAPT：S5 治理体系已覆盖治理维度，真正差距=自动化蒸馏管线；已落地 `repo-to-skill` skill（devops/，四段式蒸馏，产出进 skill-proposals/ 待 curator 评审不自动合并），并在 AREX-Skill 真实仓库端到端验证（2026-09-05，卡 <card-id>）
 
-<!-- gap-closed:gap-20260904-tech-eb480a --> **HEART: Harness Engineering in LLM Tool Use via Agent-Native Reusable Tool Primitives** — TRACK 无 ADOPT：9 项组件逐层对照全部已有等效或前提不成立（skill 库=ToolFace 同构 / DoD=四判据超集 / 组织级分离>任务内管线）；2 条方向印证入台账（混合分层省 12×支撑 auxiliary 扩面、结构消除>检测防御）；澄清雷达 gap-20260904-005 关键词误命中（2026-09-05，卡 t_1fc80d2e）
+<!-- gap-closed:gap-20260904-tech-eb480a --> **HEART: Harness Engineering in LLM Tool Use via Agent-Native Reusable Tool Primitives** — TRACK 无 ADOPT：9 项组件逐层对照全部已有等效或前提不成立（skill 库=ToolFace 同构 / DoD=四判据超集 / 组织级分离>任务内管线）；2 条方向印证入台账（混合分层省 12×支撑 auxiliary 扩面、结构消除>检测防御）；澄清雷达 <gap-id> 关键词误命中（2026-09-05，卡 <card-id>）
 
-<!-- gap-closed:gap-20260904-tech-b8845e --> **WHALE: A Simple Recipe for Joint Harness-Weight Optimization** — 训练侧证据互链已入 baseline.md（W1a 共适应机理印证 H1 / W1b 噪声带判定互证 H2 / W1c 小步交错侧证）；配方本体不吸收（冻结权重 regime，集群无训练管线）；瓶颈域分诊启发登记观察项 W-E（2026-09-05，卡 t_5a3b424d）
+<!-- gap-closed:gap-20260904-tech-b8845e --> **WHALE: A Simple Recipe for Joint Harness-Weight Optimization** — 训练侧证据互链已入 baseline.md（W1a 共适应机理印证 H1 / W1b 噪声带判定互证 H2 / W1c 小步交错侧证）；配方本体不吸收（冻结权重 regime，集群无训练管线）；瓶颈域分诊启发登记观察项 W-E（2026-09-05，卡 <card-id>）
 
-<!-- gap-closed:gap-20260905-tech-43f3a1 --> **GDN 4-bit 量化（NVFP4 W4A4）** — TRACK 无 ADOPT：论文场景（NVIDIA GPU+vLLM 自托管 27B）与集群不重合（M1 Pro/32GB 无 CUDA，产线推理 100% API 化）；3 条留痕：保护直觉证伪的元教训（机械验证>自评）、服务路径固定测量纪律（观察项 O1）、hybrid+sub-4-bit 为本地大模型部署未来默认路径（观察项 O2，硬件触发器已登记）（2026-09-05，卡 t_bead5b5d）
+<!-- gap-closed:gap-20260905-tech-43f3a1 --> **GDN 4-bit 量化（NVFP4 W4A4）** — TRACK 无 ADOPT：论文场景（NVIDIA GPU+vLLM 自托管 27B）与集群不重合（M1 Pro/32GB 无 CUDA，产线推理 100% API 化）；3 条留痕：保护直觉证伪的元教训（机械验证>自评）、服务路径固定测量纪律（观察项 O1）、hybrid+sub-4-bit 为本地大模型部署未来默认路径（观察项 O2，硬件触发器已登记）（2026-09-05，卡 <card-id>）
 
-<!-- gap-closed:gap-20260905-tech-ff3a18 --> **BCIT: Knowing When Not to Reuse（条件性经验迁移）** — TRACK 无 ADOPT：九机制对照六项已有等效（markings 合取 / S6 演练回滚等）+ 两项前提不成立 + 一项观察项（skill 验证环境锚字段）；3 条方向印证记台账（2026-09-05，卡 t_76137c75）
+<!-- gap-closed:gap-20260905-tech-ff3a18 --> **BCIT: Knowing When Not to Reuse（条件性经验迁移）** — TRACK 无 ADOPT：九机制对照六项已有等效（markings 合取 / S6 演练回滚等）+ 两项前提不成立 + 一项观察项（skill 验证环境锚字段）；3 条方向印证记台账（2026-09-05，卡 <card-id>）
 
-<!-- gap-closed:gap-20260905-tech-93e538 --> **On-Policy Distillation II** — TRACK 无 ADOPT：OPD 训练算法在集群结构性不存在（无训练/微调管线，模型经 cc-switch 消费第三方推理服务无权重访问）；「学习」载体不同构（梯度 token 监督 vs skill 文本沉淀）；两条可迁移思想（评测集语义多样性、算法 vs 数据饥饿诊断框架）仅留观察项（2026-09-05，卡 t_8f03c8e8）
+<!-- gap-closed:gap-20260905-tech-93e538 --> **On-Policy Distillation II** — TRACK 无 ADOPT：OPD 训练算法在集群结构性不存在（无训练/微调管线，模型经 cc-switch 消费第三方推理服务无权重访问）；「学习」载体不同构（梯度 token 监督 vs skill 文本沉淀）；两条可迁移思想（评测集语义多样性、算法 vs 数据饥饿诊断框架）仅留观察项（2026-09-05，卡 <card-id>）
 
 <!-- gap-closed:gap-20260904-[已移除] --> **[已移除] 团队扩编至集成电路全产业链 10 岗** — ADOPT 落地：[已移除]/ipcore/dv/backend/ams/physics/toolchain/pdk/packtest/ai 十岗部署 + config 逐字段断言 + roster 双向隔离实测 + 冒烟卡通过；机制设计固化于附录 B.1（契约总纲 `_shared/knowledge/[已移除].md`）
 
 
-<!-- gap-closed:gap-20260907-ops-itil --> **ITIL 4 核心理念调研与 ops 团队映射对账** — 判定「零框架级吸收」：34 项实践逐条核对，29 项已有 SRE/DevOps 谱系等价能力；真实缺口 2 主 1 轻（Change Enablement / Service Configuration Management / Service Catalog 轻）。裁决最小组合落地：变更三分法+授权矩阵成文（action-risk.md §1.3，见 §3.2）+ 配置基线 tag 化（cfg-* tag+watchdog L3 对账，见 §5.8）；SCM-C（sqlite CI 注册表）判当前规模过度建设不落地；34 实践映射矩阵存档 `research/itil-v4-absorption/`（2026-09-07，卡 t_3dddf3df/t_54e738e2/t_9851f2ea）
+<!-- gap-closed:gap-20260907-ops-itil --> **ITIL 4 核心理念调研与 ops 团队映射对账** — 判定「零框架级吸收」：34 项实践逐条核对，29 项已有 SRE/DevOps 谱系等价能力；真实缺口 2 主 1 轻（Change Enablement / Service Configuration Management / Service Catalog 轻）。裁决最小组合落地：变更三分法+授权矩阵成文（action-risk.md §1.3，见 §3.2）+ 配置基线 tag 化（cfg-* tag+watchdog L3 对账，见 §5.8）；SCM-C（sqlite CI 注册表）判当前规模过度建设不落地；34 实践映射矩阵存档 `research/itil-v4-absorption/`（2026-09-07，卡 <card-id>/<card-id>/<card-id>）
 
-**台账判例（docsync 锚点豁免）**：gap-20260904-001（MCP 护栏）/ -003（网关管理面加固）/ -004（SOUL/skills 版本化）三条 done 时 `resolved_fix` 字段尚未建立（schema 早期产物，字段为空），机制上不满足 docsync 插入条件，不补伪造锚点；其设计实质已由现行机制吸收——-004 载体 `soul_git_sync.py` + `soul_integrity_watchdog.py` 入 §5.8 备份表，-001/-003 对应管理端口与工具准入议题由 risk-register 及 supply-chain 议题跟踪。后续新增 done 差距若无 resolved_fix 一律视为未收口，不得锚点。
+**台账判例（docsync 锚点豁免）**：<gap-id>（MCP 护栏）/ -003（网关管理面加固）/ -004（SOUL/skills 版本化）三条 done 时 `resolved_fix` 字段尚未建立（schema 早期产物，字段为空），机制上不满足 docsync 插入条件，不补伪造锚点；其设计实质已由现行机制吸收——-004 载体 `soul_git_sync.py` + `soul_integrity_watchdog.py` 入 §5.8 备份表，-001/-003 对应管理端口与工具准入议题由 risk-register 及 supply-chain 议题跟踪。后续新增 done 差距若无 resolved_fix 一律视为未收口，不得锚点。
 
-<!-- gap-closed:gap-20260904-hack-003 --> **ServiceNet 三个 CVSS 10.0 漏洞情报核查** — 情报属实且 CVE-2026-6876 已被厂商赛后提分 8.7→10.0（NVD lastModified 2026-09-01），KEV 未列入；沉淀：`evidence-labeled-research` skill 新增 CVE/threat-intel 时效校验协议（NVD 时点重验/KEV 正确 URL/Awaiting Analysis 判读/SSVC 无 cvssData 防护）+ 可复用脚本 `scripts/cve_kev_nvd_check.py`（已实测）（2026-09-05，卡 t_19717c81）
+<!-- gap-closed:gap-20260904-hack-003 --> **ServiceNet 三个 CVSS 10.0 漏洞情报核查** — 情报属实且 CVE-2026-6876 已被厂商赛后提分 8.7→10.0（NVD lastModified 2026-09-01），KEV 未列入；沉淀：`evidence-labeled-research` skill 新增 CVE/threat-intel 时效校验协议（NVD 时点重验/KEV 正确 URL/Awaiting Analysis 判读/SSVC 无 cvssData 防护）+ 可复用脚本 `scripts/cve_kev_nvd_check.py`（已实测）（2026-09-05，卡 <card-id>）

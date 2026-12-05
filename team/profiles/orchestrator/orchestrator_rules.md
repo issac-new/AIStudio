@@ -606,17 +606,17 @@ notification_sources: ['*']  # 或 ['orchestrator']
 
 > 来源：kanban task <card-id> 三源融合。完整能力清单见各 skill。
 
-### §0.7.0 孩子记忆双写（2026-08-14确立，强制）
+### §0.7.0 跨库共享记忆双写（2026-08-14确立，强制）
 
-orchestrator（swarm bank）与 [已移除]（[已移除] bank）的 hindsight 记忆默认隔离，但**孩子（孩子昵称）相关记忆必须双写**，否则妈妈那边的6位教师 recall 不到。
+orchestrator（swarm bank）与 [已移除]（[已移除] bank）的 hindsight 记忆默认隔离，但**服务对象相关记忆必须双写**，否则 [已移除] 那边的域内岗位 recall 不到。
 
 **规则**：
-1. 用 `hindsight_retain` 存孩子相关记忆（含关键词：孩子昵称/孩子/妈妈/爸爸/[已移除]/投壶/社交/感统/档案/亲戚等）后，**必须**触发双写同步：
+1. 用 `hindsight_retain` 存服务对象相关记忆（关键词清单由域规则指明）后，**必须**触发双写同步：
    ```bash
    python3 ~/hermes-docker-sandbox/workspace/<nightly-loop-repo>/scripts/child_memory_sync.py
    ```
-2. 兜底机制：cron `孩子记忆双写同步`（ee4e73aacab8）每天 9:00/21:00 自动**双向**同步（正向swarm→[已移除]筛选孩子相关，反向[已移除]→swarm全量），漏触发的会被兜底捕获。
-3. 孩子档案事实源仍是 `~/.hermes/profiles/[已移除]/references/child-profile.md`（两边共享同一文件），hindsight 双写只覆盖分析性记忆。
+2. 兜底机制：cron `跨库记忆双写同步`（ee4e73aacab8）每天 9:00/21:00 自动**双向**同步（正向swarm→[已移除]筛选对象相关，反向[已移除]→swarm全量），漏触发的会被兜底捕获。
+3. 服务对象档案的事实源在域内（两边共享同一文件），hindsight 双写只覆盖分析性记忆。
 
 ### §0.7.1 协调者禁做技术决策（maestro 治理规则，强制）
 

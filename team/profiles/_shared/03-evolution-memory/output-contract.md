@@ -153,11 +153,11 @@ kanban_comment(body=(
 
 ```markdown
 ## 技能路由决策
-  - reason: 家长需要完整教案/活动方案
+  - reason: 使用者需要完整方案/活动设计
   - parameters: {subject: "chinese", grade: "1"}
   - 反例约束: 不适用于简单知识问答（仅完整教案场景）
-- 跳过 skill: mom-feedback-coaching
-  - reason: 本次任务不涉及家长反馈话术
+- 跳过 skill: <optional-coaching-skill>
+  - reason: 本次任务不涉及使用者反馈话术
 ```
 
 #### 四要素
@@ -432,7 +432,7 @@ worker `kanban_complete` 前的自查纪律：
 - [ ] 年龄适配已验证（参考 `child-profile.md` 动态计算）
 - [ ] 反馈话术符合关系导向（禁"你不笨"→ 转"需要练习"）
 - [ ] 过程性反馈具体可观察（非泛泛表扬）
-- [ ] 妈妈可直接使用（务实、去学院腔）
+- [ ] 使用者可直接使用（务实、去学院腔）
 
 #### 运维/事件类（ops 团队）
 - [ ] 回滚预案明确（可逆性分级：容易/可逆/不可逆）

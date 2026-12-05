@@ -40,7 +40,7 @@
       ],
       "pair_mode": true,
       "last_verified": "2026-11-19",
-      "source": "cmd/artex/main.go:55-57 源码默认；Censys 2026-11-05 公网实测频次 8787(1931 endpoints)→8790→443→80，8790 为第二常见（gap-20261107-001）；v1.7.0 增 Xalgorix:9137 / Agent Zero:5080,50080 / T3MP3ST:3333（GitGuardian 45 框架普查（FreeBuf 511701 转述，数据锚 2026-11-07，二手未回源））；PentAGI 8666/8765 与 Decepticon/RedAmon:3000、Cairn:8000、Strix:8080 等泛端口仅记 SKILL.md 查询表不入规则"
+      "source": "cmd/artex/main.go:55-57 源码默认；Censys 2026-11-05 公网实测频次 8787(1931 endpoints)→8790→443→80，8790 为第二常见（<gap-id>）；v1.7.0 增 Xalgorix:9137 / Agent Zero:5080,50080 / T3MP3ST:3333（GitGuardian 45 框架普查（FreeBuf 511701 转述，数据锚 2026-11-07，二手未回源））；PentAGI 8666/8765 与 Decepticon/RedAmon:3000、Cairn:8000、Strix:8080 等泛端口仅记 SKILL.md 查询表不入规则"
     },
     "custom_session_header": {
       "field": "header_names",
@@ -65,7 +65,7 @@
       ],
       "prefix_sep": true,
       "last_verified": "2026-11-15",
-      "source": "Censys 官方检测规则 html_title=~\"^ARTEX[ :—]\"（gap-20261107-001）；ScopeWeaver=ARTEX rebrand，前缀锚定防 SmartArtEXplorer 类误报；本地化/改名变体 ARTEX MX、ARTEX v2 · Agent Security Workbench 均命中"
+      "source": "Censys 官方检测规则 html_title=~\"^ARTEX[ :—]\"（<gap-id>）；ScopeWeaver=ARTEX rebrand，前缀锚定防 SmartArtEXplorer 类误报；本地化/改名变体 ARTEX MX、ARTEX v2 · Agent Security Workbench 均命中"
     },
     "next_static_asset": {
       "field": "path",
@@ -73,7 +73,7 @@
         "_next/static"
       ],
       "last_verified": "2026-11-15",
-      "source": "Censys 官方检测规则 body 含 _next/static（Next.js 控制台静态资源，gap-20261107-001）；与 console_title_prefix 双弱交叉立案，单命中不告警"
+      "source": "Censys 官方检测规则 body 含 _next/static（Next.js 控制台静态资源，<gap-id>）；与 console_title_prefix 双弱交叉立案，单命中不告警"
     },
     "family_console_title": {
       "field": "title",

@@ -141,10 +141,10 @@
 
 ## gap-20261117-orch-merge：三域网关退役并入主 orchestrator
 
-- **来源**：用户裁决（2026-11-17）「aiteam/pay/data 域网关退役，分解权收归主 orchestrator（k12edu 保留独立）」→ `~/.hermes/shared/research/20261117-orch-merge/`（manifest 3 tar sha256 全 verify=true）。
+- **来源**：用户裁决（2026-11-17）「aiteam/pay/data 域网关退役，分解权收归主 orchestrator（<private-domain> 保留独立）」→ `~/.hermes/shared/research/20261117-orch-merge/`（manifest 3 tar sha256 全 verify=true）。
 - **落地**：三 profile 冷归档 `/Volumes/YOURVOLUME/lab/archive/20261117-orch-merge/`；路由知识蒸馏进 skill `domain-team-dispatch` v1.0.0（三域 SOUL 全文在 references/）；域知识库外置 `shared/domain-knowledge/{pay,data}/`（git 历史与 tag 随迁）；domain-registry owner 三行改 orchestrator；profiles.yaml 三条目删；三板 board.json profile_scope 去网关。
 - **后续修复（2026-11-20 本轮 sync 发现）**：夜间域派工脚本 assignee 断链（aiteam/data/pay 仍指已归档 profile）→ 改投 aiteam-scout / data-arch / pay-fintech（domain_nightly.py + gap_register.py 正本与副本双修）。
-- **不吸收**：三域 SOUL 全文不进设计文档；k12edu 不并入（隐私+独立微信通道）；三域 hindsight 记忆库不动。
+- **不吸收**：三域 SOUL 全文不进设计文档；<private-domain> 不并入（隐私+独立微信通道）；三域 hindsight 记忆库不动。
 - **状态**：done（2026-11-17；断链修复 2026-11-20）。
 
 ## gap-20261113-knowledge-stack：知识栈五线调研与 WeKnora 转正
@@ -181,7 +181,7 @@
 - **深读覆盖**：正文 8 章 632K 全量（§1-§2 orchestrator 亲读；§3-§8 八路子代理全文通读，机制条目 246 条）；References 区按书级蒸馏惯例不读。
 - **裁决**：概念层 7 项（吸收 4/等效 2/收缩 1）+ 机制层 43 簇 = 吸收 12 / 收缩吸收 5 / 等效印证 18 / 不吸收 8。核心判断：五 A 已有强对位（多数印证），Anticipation 近空白；增量=干预交付五档阶梯/出手门与打断预算/挣得自主权通道/条件锚失效重访/主动性过程评测/便宜 oracle 配比六类，非新基础设施。
 - **落地（2026-11-14）**：① 新 skill `devops/proactive-6a-orchestration` v1.0.0（操作面正本）；② alert-triage-rules 增补 §七 打断预算与断点搭车；③ delegation-brief-format v1.11.0 增补 §4.1 剩余决策空间 residual: 字段；④ agent-eval-system-design 增补 §6 主动性评测维度（机制层四+用户层二+负陷阱必测）；⑤ capability-ladder 增补 §13 挣得的自主权通道（normal 档待独立评审）。
-- **登记待派缺口**：hack 变体搜索收尾（M6c-3）/ 持久情境模型机制面（M4a-1，影子起步）/ matter-state 事项级追踪（M6d-10）/ 雷达项目感知与多样性（S2/S4）/ dispatcher 可防危害维度（E14 增量）/ evals 负陷阱题组（A5 效力面）/ K12 四条（M6d-11/12/13/17/21，经 k12edu-orch 转交）。
+- **登记待派缺口**：hack 变体搜索收尾（M6c-3）/ 持久情境模型机制面（M4a-1，影子起步）/ matter-state 事项级追踪（M6d-10）/ 雷达项目感知与多样性（S2/S4）/ dispatcher 可防危害维度（E14 增量）/ evals 负陷阱题组（A5 效力面）/ K12 四条（M6d-11/12/13/17/21，经 <private-domain>-orch 转交）。
 - **状态**：融合与五落点 done（验收 grep 全过）；登记缺口 open 待派。
 
 ## gap-20261102-design-doc-sync：1031-1102 窗口复盘 → 设计文档口径刷新

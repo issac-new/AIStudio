@@ -1,9 +1,9 @@
 diff --git a/agent/memory_dreaming.py b/agent/memory_dreaming.py
 new file mode 100644
-index 00000000..c0d23081
+index 00000000..e83c8e66
 --- /dev/null
 +++ b/agent/memory_dreaming.py
-@@ -0,0 +1,161 @@
+@@ -0,0 +1,218 @@
 +"""空闲 dreaming：跨会话记忆复盘（Always-on Agents P5，2026-11-16）。
 +
 +语义来源（Anthropic《Building always-on agents》记忆）：agent 空闲时复盘历史会话，
@@ -12,7 +12,9 @@ index 00000000..c0d23081
 +实现要点：
 +- 只读记忆银行（Hindsight reflect），不重放 transcript；
 +- 产出以 tag ``dream`` retain 回同一 bank（可被后续 recall 命中，也可按 tag 审计/清理）；
-+- 24h 至多一次（``state_meta: memory:dream:last_at``）；失败 fail-soft，绝不阻断网关；
++- 24h 至多一次（``state_meta: memory:dream:last_at``）；失败 fail-soft，绝不阻断网关，但会盖
++  退避章（``memory:dream:retry_at``，6h 起步倍增、72h 封顶）——全库复盘在服务端要跑 100 秒以上，
++  不盖章就会每个空闲拍重试（2026-12-05 N38-19）；
 +- 若底层 client 暴露 ``aconsolidate`` 则顺带合并 observation 层（缺能力跳过——Hindsight
 +  服务端版本不承诺该端点）。
 +"""
@@ -27,6 +29,13 @@ index 00000000..c0d23081
 +
 +DREAM_META_KEY = "memory:dream:last_at"
 +DREAM_MIN_INTERVAL_SECONDS = 24 * 3600
++# 失败退避：第 n 次失败后等 min(6h × 2^(n-1), 72h) 再试；成功清零。
++DREAM_RETRY_META_KEY = "memory:dream:retry_at"
++DREAM_FAIL_COUNT_META_KEY = "memory:dream:fail_count"
++DREAM_BACKOFF_BASE_SECONDS = 6 * 3600
++DREAM_BACKOFF_MAX_SECONDS = 72 * 3600
++# 复盘是后台任务：单独放宽超时（插件默认 120s，服务端一次全库复盘常见 100s+）；env 可调。
++DREAM_REFLECT_TIMEOUT_SECONDS = 600
 +DREAM_QUERY = (
 +    "复盘最近的工作会话与长期记忆：提炼跨会话重复出现的模式、用户偏好、稳定的约定与"
 +    "未完成事项；淘汰已被新信息取代的过时结论。只输出可复用于后续工作的稳定结论，"
@@ -61,13 +70,53 @@ index 00000000..c0d23081
 +        return 0.0
 +
 +
-+def _mark_dreamed(db: Any, at: float) -> None:
++def _set_meta(db: Any, key: str, value: str) -> None:
 +    if db is None:
 +        return
 +    try:
-+        db.set_meta(DREAM_META_KEY, str(at))
++        db.set_meta(key, value)
 +    except Exception:
-+        logger.debug("dreaming: could not stamp last-dream time", exc_info=True)
++        logger.debug("dreaming: could not stamp %s", key, exc_info=True)
++
++
++def _meta_float(db: Any, key: str) -> float:
++    if db is None:
++        return 0.0
++    try:
++        raw = db.get_meta(key)
++        return float(raw) if raw else 0.0
++    except Exception:
++        return 0.0
++
++
++def _mark_dreamed(db: Any, at: float) -> None:
++    _set_meta(db, DREAM_META_KEY, str(at))
++    _set_meta(db, DREAM_FAIL_COUNT_META_KEY, "0")
++    _set_meta(db, DREAM_RETRY_META_KEY, "0")
++
++
++def _mark_failed(db: Any, at: float) -> float:
++    """失败也盖章：记下第几次失败与下一次可重试的时刻，返回该时刻。"""
++    count = int(_meta_float(db, DREAM_FAIL_COUNT_META_KEY)) + 1
++    delay = min(DREAM_BACKOFF_BASE_SECONDS * (2 ** (count - 1)), DREAM_BACKOFF_MAX_SECONDS)
++    _set_meta(db, DREAM_FAIL_COUNT_META_KEY, str(count))
++    _set_meta(db, DREAM_RETRY_META_KEY, str(at + delay))
++    return at + delay
++
++
++def _widen_reflect_timeout(provider: Any) -> None:
++    """只放宽本模块自己加载的 provider 实例；调用方传入的实例不动。"""
++    import os
++
++    current = getattr(provider, "_timeout", None)
++    if not isinstance(current, (int, float)):
++        return
++    try:
++        wanted = float(os.environ.get("HERMES_MEMORY_DREAMING_TIMEOUT", DREAM_REFLECT_TIMEOUT_SECONDS))
++    except ValueError:
++        wanted = float(DREAM_REFLECT_TIMEOUT_SECONDS)
++    if wanted > current:
++        provider._timeout = wanted
 +
 +
 +def _consolidate_if_supported(provider: Any) -> bool:
@@ -105,6 +154,8 @@ index 00000000..c0d23081
 +        return {"dreamed": False, "reason": "disabled"}
 +    if not force and at - _last_dream_at(db) < DREAM_MIN_INTERVAL_SECONDS:
 +        return {"dreamed": False, "reason": "budget"}
++    if not force and at < _meta_float(db, DREAM_RETRY_META_KEY):
++        return {"dreamed": False, "reason": "backoff"}
 +
 +    owns_provider = provider is None
 +    if provider is None:
@@ -120,6 +171,8 @@ index 00000000..c0d23081
 +            return {"dreamed": False, "reason": "provider-load-failed"}
 +    if provider is None:
 +        return {"dreamed": False, "reason": "provider-unavailable"}
++    if owns_provider:
++        _widen_reflect_timeout(provider)
 +
 +    try:
 +        try:
@@ -130,9 +183,12 @@ index 00000000..c0d23081
 +            reflect = provider.handle_tool_call("hindsight_reflect", {"query": DREAM_QUERY})
 +        except Exception as exc:  # noqa: BLE001 - reflect unsupported/failed
 +            logger.debug("dreaming: reflect failed: %s", exc)
++            _mark_failed(db, at)
 +            return {"dreamed": False, "reason": "reflect-failed"}
 +        text = str(reflect or "").strip()
 +        if not text or text == "No relevant memories found.":
++            # 空结果同样退避：服务端报错经信封解包后也落在这里
++            _mark_failed(db, at)
 +            return {"dreamed": False, "reason": "empty"}
 +        try:
 +            provider.handle_tool_call("hindsight_retain", {
@@ -142,6 +198,7 @@ index 00000000..c0d23081
 +            })
 +        except Exception as exc:  # noqa: BLE001 - retain failure means no dream record
 +            logger.debug("dreaming: retain failed: %s", exc)
++            _mark_failed(db, at)
 +            return {"dreamed": False, "reason": "retain-failed"}
 +        consolidated = _consolidate_if_supported(provider)
 +        _mark_dreamed(db, at)
@@ -263,10 +320,10 @@ index 689c1707..0eb79e10 100644
  
 diff --git a/tests/agent/test_memory_dreaming.py b/tests/agent/test_memory_dreaming.py
 new file mode 100644
-index 00000000..069204ba
+index 00000000..eb2c57f1
 --- /dev/null
 +++ b/tests/agent/test_memory_dreaming.py
-@@ -0,0 +1,130 @@
+@@ -0,0 +1,204 @@
 +"""Tests for agent/memory_dreaming.py — idle cross-session consolidation (Always-on P5)."""
 +
 +from __future__ import annotations
@@ -274,7 +331,8 @@ index 00000000..069204ba
 +import pytest
 +
 +from agent.memory_dreaming import (
-+    DREAM_META_KEY, DREAM_MIN_INTERVAL_SECONDS, run_dreaming,
++    DREAM_BACKOFF_BASE_SECONDS, DREAM_BACKOFF_MAX_SECONDS, DREAM_FAIL_COUNT_META_KEY,
++    DREAM_META_KEY, DREAM_MIN_INTERVAL_SECONDS, DREAM_RETRY_META_KEY, run_dreaming,
 +)
 +
 +
@@ -397,3 +455,76 @@ index 00000000..069204ba
 +
 +    result = run_dreaming(now=10_000_000, db=FakeDB(), provider=Broken())
 +    assert result == {"dreamed": False, "reason": "reflect-failed"}
++
++
++class BrokenProvider(FakeProvider):
++    def handle_tool_call(self, name, args, **kwargs):
++        raise RuntimeError("backend down")
++
++
++def test_failure_stamps_backoff_and_skips_until_retry_at():
++    # 2026-12-05 N38-19：此前失败不盖章，每个空闲拍（约 2 小时）把全部档位重试一遍。
++    db = FakeDB()
++    first = run_dreaming(now=10_000_000, db=db, provider=BrokenProvider())
++    assert first == {"dreamed": False, "reason": "reflect-failed"}
++    assert float(db.meta[DREAM_RETRY_META_KEY]) == 10_000_000 + DREAM_BACKOFF_BASE_SECONDS
++    assert db.meta[DREAM_FAIL_COUNT_META_KEY] == "1"
++    provider = FakeProvider()
++    assert run_dreaming(now=10_000_000 + 60, db=db, provider=provider) == {"dreamed": False, "reason": "backoff"}
++    assert provider.calls == []
++
++
++def test_backoff_doubles_and_caps():
++    db = FakeDB()
++    now = 10_000_000
++    delays = []
++    for _ in range(6):
++        run_dreaming(now=now, db=db, provider=BrokenProvider())
++        delays.append(float(db.meta[DREAM_RETRY_META_KEY]) - now)
++        now += DREAM_BACKOFF_MAX_SECONDS + 1
++    assert delays == [6 * 3600, 12 * 3600, 24 * 3600, 48 * 3600, 72 * 3600, 72 * 3600]
++
++
++def test_empty_reflect_backs_off_without_stamping_budget():
++    db = FakeDB()
++    provider = FakeProvider(reflect_text="No relevant memories found.")
++    assert run_dreaming(now=10_000_000, db=db, provider=provider) == {"dreamed": False, "reason": "empty"}
++    assert DREAM_META_KEY not in db.meta
++    assert float(db.meta[DREAM_RETRY_META_KEY]) == 10_000_000 + DREAM_BACKOFF_BASE_SECONDS
++
++
++def test_success_resets_backoff():
++    db = FakeDB()
++    run_dreaming(now=10_000_000, db=db, provider=BrokenProvider())
++    later = 10_000_000 + DREAM_BACKOFF_BASE_SECONDS
++    assert run_dreaming(now=later, db=db, provider=FakeProvider())["dreamed"] is True
++    assert db.meta[DREAM_FAIL_COUNT_META_KEY] == "0"
++    assert db.meta[DREAM_RETRY_META_KEY] == "0"
++    assert db.meta[DREAM_META_KEY] == str(later)
++
++
++def test_owned_provider_gets_wider_reflect_timeout(monkeypatch):
++    import sys
++    import types
++
++    import agent.memory_dreaming as module
++
++    loaded = FakeProvider()
++    loaded._timeout = 120
++    fake_plugins = types.ModuleType("plugins")
++    fake_memory = types.ModuleType("plugins.memory")
++    fake_memory.load_memory_provider = lambda name, register_skills=False: loaded
++    monkeypatch.setitem(sys.modules, "plugins", fake_plugins)
++    monkeypatch.setitem(sys.modules, "plugins.memory", fake_memory)
++    monkeypatch.setattr(module, "_active_provider_name", lambda: "hindsight")
++    monkeypatch.setenv("HERMES_MEMORY_DREAMING_TIMEOUT", "900")
++    assert run_dreaming(now=10_000_000, db=FakeDB())["dreamed"] is True
++    assert loaded._timeout == 900
++    assert loaded.shutdown_called is True
++
++
++def test_caller_owned_provider_timeout_is_untouched():
++    provider = FakeProvider()
++    provider._timeout = 120
++    assert run_dreaming(now=10_000_000, db=FakeDB(), provider=provider)["dreamed"] is True
++    assert provider._timeout == 120

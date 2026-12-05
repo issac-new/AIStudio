@@ -50,4 +50,4 @@ metadata:
 ## 当前待办指针
 
 - 教师侧 5 个 `positive-discipline-<学科>.md`（stem/chinese/language/arts/physical）
-  仍含孩子锚定，处置方式同本 skill（通则留共享层 + 实例迁 children/tutu/pd-application.md）。
+  仍含孩子锚定，处置方式同本 skill（通则留共享层 + 实例迁 children/<child-id>/pd-application.md）。

@@ -10,7 +10,7 @@
             （fork 可达 → gate 可穿透 → 消费 fork 输入）
   检查点 3  unpinned-uses 交叉核对（第三方 > 官方 pin 风险不对称；供 zizmor 结果交叉）
 
-来源：gap-20260926-005（内化为组织标准）；方法论 gap-20260925-001/004。
+来源：<gap-id>（内化为组织标准）；方法论 <gap-id>/004。
 用法：
   python3 gitspawn_scan.py <repo_path> [more_repo_path ...] [--json OUT.json]
   python3 gitspawn_scan.py --version

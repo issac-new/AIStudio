@@ -1,13 +1,13 @@
 #!/bin/bash
-# ops SLO 阈值巡检 cron 包装（gap-20260925-026 / kanban t_9da05f91）
+# ops SLO 阈值巡检 cron 包装（<gap-id> / kanban <card-id>）
 # 语义：stdout 空 = 健康静默不投递；有输出 = 告警投递（no_agent 模式逐字外发）
 # 退出码语义继承 slo_threshold_patrol.py：0 健康 / 2 有告警 / 3 引擎异常
 set -u
 # 10-20 修: 原 PATROL_DIR 硬编码外置盘 nvme 冻结卷路径, 盘不挂载即 FATAL(月余)。
 # 实际脚本在 home 活跃区同名 gap 工作区, 改双路径探测(优先活跃区)。
 PATROL_DIR_CANDIDATES=(
-  "/Users/YOURNAME/hermes-docker-sandbox/workspace/life-workbench/gap_workspaces/gap-20260925-026"
-  "/Volumes/YOURVOLUME/lab/hermes-docker-sandbox/workspace/life-workbench/gap_workspaces/gap-20260925-026"
+  "/Users/YOURNAME/hermes-docker-sandbox/workspace/YOURWORKBENCH/gap_workspaces/<gap-id>"
+  "/Volumes/YOURVOLUME/lab/hermes-docker-sandbox/workspace/YOURWORKBENCH/gap_workspaces/<gap-id>"
 )
 PATROL_DIR=""
 for _d in "${PATROL_DIR_CANDIDATES[@]}"; do

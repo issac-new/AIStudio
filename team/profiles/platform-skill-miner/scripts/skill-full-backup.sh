@@ -1,6 +1,6 @@
 #!/bin/bash
-# skill-full-backup.sh — orchestrator skills 全量备份（FDE-GAP3-FU / t_4b9158c0）
-# 背景：演练 #1 (t_90ef5b62) 实锤 curator_backups 仅覆盖 ~10/328 skill，
+# skill-full-backup.sh — orchestrator skills 全量备份（FDE-GAP3-FU / <card-id>）
+# 背景：演练 #1 (<card-id>) 实锤 curator_backups 仅覆盖 ~10/328 skill，
 #       本脚本提供真实全量备份。tar -L 解引用 symlink（28/30 顶层项为软链，
 #       不 -L 则备份的是悬空指针）。
 # 目标：外部盘 /Volumes/YOURVOLUME（系统卷常近满，禁止在系统卷放大副本）
@@ -44,7 +44,7 @@ cat > "$DEST/orch-skills-$TS.manifest.json" <<EOF
   "sha256": "$SHA",
   "excludes": [".curator_backups"],
   "dereference_symlinks": true,
-  "reason": "FDE-GAP3-FU full skill backup (drill #1 blind-spot fix, t_4b9158c0)"
+  "reason": "FDE-GAP3-FU full skill backup (drill #1 blind-spot fix, <card-id>)"
 }
 EOF
 

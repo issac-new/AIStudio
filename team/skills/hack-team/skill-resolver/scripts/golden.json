@@ -265,7 +265,7 @@
   "expect_primary": "android-apk-hunt",
   "expect_supports_contains": null,
   "expect_abstain": false,
-  "note": "CK-Fusion T5 重锚(t_26d0efb0)：android-apk-hunt 注册后 typed 命中 target mobile+binary + tech android+apk(12.0) 压过 rea(4.0)，APK 专用狩猎技能比通用 RE 工具箱更贴合，rea 降为 support；旧名 android-security-audit/apk-reversing/asc-fast-hunt 进其 aliases 保历史路由"
+  "note": "CK-Fusion T5 重锚(<card-id>)：android-apk-hunt 注册后 typed 命中 target mobile+binary + tech android+apk(12.0) 压过 rea(4.0)，APK 专用狩猎技能比通用 RE 工具箱更贴合，rea 降为 support；旧名 android-security-audit/apk-reversing/asc-fast-hunt 进其 aliases 保历史路由"
  },
  {
   "id": "eco-index",

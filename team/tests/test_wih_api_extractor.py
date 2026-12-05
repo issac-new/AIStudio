@@ -1,6 +1,6 @@
 """wih-secret-hunter 静态接口候选提取守门（ARL-Next f05d14dc 的 api_extractor 移植）。
 
-来源：增量调研报告 ``~/.hermes/shared/research/arl-next-delta-20261129/REPORT.md`` 可选项 S3（卡 t_07fd0511）；
+来源：增量调研报告 ``~/.hermes/shared/research/arl-next-delta-20261129/REPORT.md`` 可选项 S3（卡 <card-id>）；
 上游 ``backend/app/services/wih/api_extractor.py``@f05d14dc 与 ``backend/test/test_wih_api_discovery.py``@f05d14dc
 （用例按上游移植，断言对象改为本仓引擎的接口名）。只做纯函数、会话对象级断言与本机回环端到端：
 不访问外网、不写宿主目录；端到端用例断言「候选接口一个都没被请求」。

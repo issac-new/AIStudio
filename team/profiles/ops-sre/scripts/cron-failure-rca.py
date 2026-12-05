@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""cron-failure-rca — cron/task 失败自动 RCA（原型 gap-20260927-020）
+"""cron-failure-rca — cron/task 失败自动 RCA（原型 <gap-id>）
 
 职责：失败发生后自动拉日志/最近变更，按指纹归类，产出根因候选 + 对策建议。
 输入源（全部只读）：

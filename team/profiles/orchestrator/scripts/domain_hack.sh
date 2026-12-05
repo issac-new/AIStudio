@@ -1,2 +1,2 @@
 #!/bin/bash
-exec bash /Users/YOURNAME/hermes-docker-sandbox/workspace/life-workbench/scripts/domain_nightly.sh hack "$@"
+exec bash /Users/YOURNAME/hermes-docker-sandbox/workspace/YOURWORKBENCH/scripts/domain_nightly.sh hack "$@"

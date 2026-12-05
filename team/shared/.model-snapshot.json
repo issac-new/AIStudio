@@ -1,123 +1,167 @@
 {
  "models": {
   "aiteam-architecture": {
-   "default": "glm-5.3",
+   "default": "glm-5.3-flash",
    "provider": "cc-switch-route"
   },
   "aiteam-embodied": {
-   "default": "glm-5.3",
+   "default": "glm-5.3-flash",
    "provider": "cc-switch-route"
   },
   "aiteam-multimodal": {
-   "default": "glm-5.3",
-   "provider": "cc-switch-route"
-  },
-  "aiteam-orchestrator": {
-   "default": "glm-5.3",
+   "default": "glm-5.3-flash",
    "provider": "cc-switch-route"
   },
   "aiteam-scout": {
-   "default": "glm-5.3",
+   "default": "glm-5.3-flash",
    "provider": "cc-switch-route"
   },
   "aiteam-training": {
-   "default": "glm-5.3",
+   "default": "glm-5.3-flash",
+   "provider": "cc-switch-route"
+  },
+  "eda-ai": {
+   "default": "glm-5.3-flash",
+   "provider": "cc-switch-route"
+  },
+  "eda-ipcore": {
+   "default": "glm-5.3-flash",
+   "provider": "cc-switch-route"
+  },
+  "eda-physics": {
+   "default": "glm-5.3-flash",
+   "provider": "cc-switch-route"
+  },
+  "eda-toolchain": {
+   "default": "glm-5.3-flash",
    "provider": "cc-switch-route"
   },
   "hack-auditor": {
-   "default": "glm-5.3",
+   "default": "glm-5.3-flash",
    "provider": "cc-switch-route"
   },
   "hack-exploit": {
-   "default": "glm-5.3",
+   "default": "glm-5.3-flash",
    "provider": "cc-switch-route"
   },
   "hack-forensics": {
-   "default": "glm-5.3",
+   "default": "glm-5.3-flash",
+   "provider": "cc-switch-route"
+  },
+  "hack-referee": {
+   "default": "glm-5.3-flash",
+   "provider": "cc-switch-route"
+  },
+  "hack-soc": {
+   "default": "glm-5.3-flash",
    "provider": "cc-switch-route"
   },
   "hack-recon": {
-   "default": "glm-5.3",
+   "default": "glm-5.3-flash",
    "provider": "cc-switch-route"
   },
   "ops-devops": {
-   "default": "glm-5.3",
+   "default": "glm-5.3-flash",
    "provider": "cc-switch-route"
   },
   "ops-eval": {
-   "default": "glm-5.3",
+   "default": "glm-5.3-flash",
    "provider": "cc-switch-route"
   },
   "ops-incident-commander": {
-   "default": "glm-5.3",
+   "default": "glm-5.3-flash",
    "provider": "cc-switch-route"
   },
   "ops-sre": {
-   "default": "glm-5.3",
+   "default": "glm-5.3-flash",
    "provider": "cc-switch-route"
   },
   "orchestrator": {
-   "default": "glm-5.3",
+   "default": "glm-5.3-flash",
    "provider": "cc-switch-route"
   },
   "pay-clearing": {
-   "default": "glm-5.3",
+   "default": "glm-5.3-flash",
    "provider": "cc-switch-route"
   },
   "pay-fintech": {
-   "default": "glm-5.3",
+   "default": "glm-5.3-flash",
    "provider": "cc-switch-route"
   },
   "pay-infra": {
-   "default": "glm-5.3",
-   "provider": "cc-switch-route"
-  },
-  "pay-orchestrator": {
-   "default": "glm-5.3",
+   "default": "glm-5.3-flash",
    "provider": "cc-switch-route"
   },
   "platform-ontology-curator": {
-   "default": "glm-5.3",
+   "default": "glm-5.3-flash",
    "provider": "cc-switch-route"
   },
   "platform-skill-miner": {
-   "default": "glm-5.3",
+   "default": "glm-5.3-flash",
    "provider": "cc-switch-route"
   },
   "product-manager": {
-   "default": "glm-5.3",
+   "default": "glm-5.3-flash",
    "provider": "cc-switch-route"
   },
   "product-researcher": {
-   "default": "glm-5.3",
+   "default": "glm-5.3-flash",
    "provider": "cc-switch-route"
   },
   "worker-coder": {
-   "default": "glm-5.3",
+   "default": "glm-5.3-flash",
    "provider": "cc-switch-route"
   },
   "worker-researcher": {
-   "default": "glm-5.3",
+   "default": "glm-5.3-flash",
    "provider": "cc-switch-route"
   },
   "worker-tester": {
-   "default": "glm-5.3",
-   "provider": "cc-switch-route"
-  },
-  "data-orchestrator": {
-   "default": "glm-5.3",
+   "default": "glm-5.3-flash",
    "provider": "cc-switch-route"
   },
   "data-arch": {
-   "default": "glm-5.3",
+   "default": "glm-5.3-flash",
    "provider": "cc-switch-route"
   },
   "data-flink": {
-   "default": "glm-5.3",
+   "default": "glm-5.3-flash",
    "provider": "cc-switch-route"
   },
   "data-infra": {
-   "default": "glm-5.3",
+   "default": "glm-5.3-flash",
+   "provider": "cc-switch-route"
+  },
+  "eda-arch": {
+   "default": "glm-5.3-flash",
+   "provider": "cc-switch-route"
+  },
+  "eda-dv": {
+   "default": "glm-5.3-flash",
+   "provider": "cc-switch-route"
+  },
+  "eda-backend": {
+   "default": "glm-5.3-flash",
+   "provider": "cc-switch-route"
+  },
+  "eda-ams": {
+   "default": "glm-5.3-flash",
+   "provider": "cc-switch-route"
+  },
+  "eda-pdk": {
+   "default": "glm-5.3-flash",
+   "provider": "cc-switch-route"
+  },
+  "eda-packtest": {
+   "default": "glm-5.3-flash",
+   "provider": "cc-switch-route"
+  },
+  "eda-rev": {
+   "default": "glm-5.3-flash",
+   "provider": "cc-switch-route"
+  },
+  "lcm-dev-test": {
+   "default": "glm-5.3-flash",
    "provider": "cc-switch-route"
   }
  }

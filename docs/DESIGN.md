@@ -1189,8 +1189,10 @@ spec 见 `superpowers/specs/2026-11-21-model-pool-unification.md`）：
 默认上游 `http://127.0.0.1:15721/hermes/v1`，单一供应商 `cc-switch-route`，
 因此 cc-switch 在线是内嵌 Agent 的运行前置条件。
 可用模型是白名单，单一事实源为 `custom/server/modelpool/pool.ts`，诊断读面为
-只读端点 `GET /api/modelpool`；默认模型 `glm-5.3`，`aim` 只是占位符选项，
-另含轻任务辅助档与重评审档。显式设 `EKKO_MODEL_UPSTREAM_BASE_URL=self`
+只读端点 `GET /api/modelpool`；默认模型 `glm-5.3-flash`，与团队档位清单
+`team/shared/profiles.yaml` 的 `shared_config.model` 同值、两处须一起改
+（spec 见 `superpowers/specs/2026-12-05-n38-round2-decisions.md`）；`glm-5.3` 是标准档，
+`aim` 只是占位符选项，另含重评审档。显式设 `EKKO_MODEL_UPSTREAM_BASE_URL=self`
 回退原 Studio 内部模型网关。白名单变更走代码与测试，不改配置文件。
 图节点可显式指定模型或能力档位并写入卡片的路由审计块；
 未指定时仍按 profile 默认。
@@ -1345,9 +1347,9 @@ OS 级沙箱只在高风险命令且配置开启时执行，
 异常进入治理面板，不默认发 Matrix 群，避免告警淹没协作。
 会话耗尽单独检测：应答行仍然新鲜、但真实工作长时间停摆时，给出换会话建议。
 
-审批收件箱是五源聚合（`custom/server/approval-inbox/pending-sources.ts`）；组织环路的 14 类介入点另账
-（`custom/server/orgloop/orgloop-controller.ts:288-315`，sourceKind 含 gate/approval/clearance/registry/UAT）；缺席时如实显示缺席，
-不把空态当成零介入。
+审批收件箱把多类待决事项聚合成一份清单（`custom/server/approval-inbox/pending-sources.ts`）：命令审批、评审卡、HumanGate 批准单与等授权的看板卡等；组织环路的 14 类介入点另账（`custom/server/orgloop/orgloop-controller.ts:288-315`，sourceKind 含 gate/approval/clearance/registry/UAT），缺席时如实显示缺席，不把空态当成零介入。
+等授权的看板卡由收件箱聚合时只读扫板发现（`custom/server/approval-inbox/kanban-decision-intake.ts`，spec 见 `superpowers/specs/2026-12-05-n38-round2-decisions.md`）：派发器只读批准库、从不建单，卡停在派人执行之前时批准库里还没有它的单子，所以收件箱挑出「停在派发车道、最新事件是 `needs_decision`、没有覆盖当前修订号的批准单」的卡；读不到的看板标 `available:false` 随 `/api/approvals/pending` 的 `sourceIssues` 返回，不把「读不到」当成「没有」。
+在队列里批准或驳回走 `POST /api/approvals/human-gate/kanban/task/decide`：服务端重读该卡并按修订号复核（被改过返回 409），以系统身份登记批准单，再以认证操作者的身份裁决，落成真人裁决。T2 任务批准必须带人给的 `choice`，通用裁决端点与前置批准队列都透传它，缺了返回 400 `choice_required`；T3 与发布类批准不需要。
 每项记录主体、时间、对象、依据和处置结果。
 审批凭证带范围和有效期，只认绑定当前提交的人类批准。
 模拟审批标明代理身份，不计入真人净额。

@@ -1,7 +1,7 @@
 # =====================================================================
 # decision-tiers.yaml — 决策三层分类 + judgment-tier 分流机制
 # =====================================================================
-# 来源: wx-fusion-20261016 子卡 C1（t_dd27ac01）
+# 来源: wx-fusion-20261016 子卡 C1（<card-id>）
 #   机制出处: 麦肯锡《The judgment bottleneck》§04/§05/§07
 #     Analysis runs on AI time, but judgment still runs on human time.
 #   痛点实证: FUSION-VERDICT-20261016.md §2/§3 —— 全部卡同质处理（tasks 表
@@ -21,7 +21,7 @@ meta:
   created: "2026-10-16"
   updated: "2026-12-03"
   owner_profile: platform-ontology-curator
-  source_task: t_dd27ac01
+  source_task: <card-id>
   change_rule: 只由 platform 域 profile 改；破坏性变更升大版本号并附迁移说明
 
 # ---------------------------------------------------------------------
@@ -113,7 +113,7 @@ tiers:
       - 删除性操作（删 object type / 删数据 / 删共享规则）
       - 发布放行（对外发布、公开仓 release、外发推送）
       - 资金相关（pay 域通道参数/备付金/清算规则变更）
-      - 儿童相关外发（k12edu 域任何儿童数据出域，含档案下发——多租户通则：涉儿童外发一律 T3）
+      - 儿童相关外发（任何儿童数据出域，含档案下发——多租户通则：涉儿童外发一律 T3）
       - 全 fleet 共享态变更（profiles.yaml / 共享规则文件 / ontology schema）
     process:
       - 单一决策责任人：orchestrator 或域网关（记卡 created_by），责任人可挑战假设并承担决策
@@ -149,22 +149,18 @@ dispatch:
 # ---------------------------------------------------------------------
 examples:
   swarm:
-    - {task: t_2d0b13c1, tier: T1, why: 恢复后终验类——按已冻结验收命令机械复跑，单域无跨板影响}
-    - {task: t_bf5e881c, tier: T2, why: 变异测试机制落地——方法论已知但落点有分叉（方案待选），影响 swarm 板测试链}
-    - {task: t_a23c2889, tier: T3, why: 整体设计文档同步门禁状态——全集群事实源文档，错述会误导所有下游读者（priority=95 与 T3 映射吻合）}
+    - {task: <card-id>, tier: T1, why: 恢复后终验类——按已冻结验收命令机械复跑，单域无跨板影响}
+    - {task: <card-id>, tier: T2, why: 变异测试机制落地——方法论已知但落点有分叉（方案待选），影响 swarm 板测试链}
+    - {task: <card-id>, tier: T3, why: 整体设计文档同步门禁状态——全集群事实源文档，错述会误导所有下游读者（priority=95 与 T3 映射吻合）}
   ops:
-    - {task: t_1492d063, tier: T1, why: 网关留痕修复+V3 验证——参数明确、验收命令冻结、单点修复}
-    - {task: t_1385fbcd, tier: T2, why: 4 个边界 bug 根治+层级收敛——方法论已知，影响面中等（多文件多 worker）}
-    - {task: t_b7793b98, tier: T3, why: profiles.yaml 共享层根治——全 fleet 共享态变更，consequence=3 触发 max-rule}
+    - {task: <card-id>, tier: T1, why: 网关留痕修复+V3 验证——参数明确、验收命令冻结、单点修复}
+    - {task: <card-id>, tier: T2, why: 4 个边界 bug 根治+层级收敛——方法论已知，影响面中等（多文件多 worker）}
+    - {task: <card-id>, tier: T3, why: profiles.yaml 共享层根治——全 fleet 共享态变更，consequence=3 触发 max-rule}
   pay:
-    - {task: t_fc0dcc7d, tier: T1, why: 冒烟测试问答卡——零资金后果，单卡单域}
-    - {task: t_6de75e96, tier: T2, why: GENIUS Act 提案映射清算通道设计约束——监管新规环境变化，uncertainty 高，产出仅信息制品（人主导定取舍）}
-    - {task: t_190bf533, tier: T2, note: '教学例——priority=90 但无外发/资金后果，判 T2；priority 高≠T3，分层看后果不看热度'}
+    - {task: <card-id>, tier: T1, why: 冒烟测试问答卡——零资金后果，单卡单域}
+    - {task: <card-id>, tier: T2, why: GENIUS Act 提案映射清算通道设计约束——监管新规环境变化，uncertainty 高，产出仅信息制品（人主导定取舍）}
+    - {task: <card-id>, tier: T2, note: '教学例——priority=90 但无外发/资金后果，判 T2；priority 高≠T3，分层看后果不看热度'}
     - {task: null, tier: T3, note: 'pay 板当前无在案资金操作卡；若出现清算通道参数变更/备付金规则上线类卡，命中 triggers 自动 T3'}
-  k12edu:
-    - {task: t_c77997a3, tier: T1, why: 网关会话过期运维留痕——单域运维通则操作，无儿童数据出域}
-    - {task: t_107e9786, tier: T2, why: 认知灵活性活动设计——教育方案不确定性高，家长主导选向，产出待家长采用}
-    - {task: t_5b257a44, tier: T3, why: '儿童档案下发类卡——命中「儿童相关外发」trigger 一律 T3 必过家长人审（该卡当前 blocked 待人审即 T3 形态；多租户通则，不锚定任何具体家庭）'}
 
 # ---------------------------------------------------------------------
 # 现状差距（本机制要修什么，详见 ws-c1-decision/REPORT.md）
@@ -177,7 +173,7 @@ gap_evidence:
 # =====================================================================
 # 增补节 2026-11-05：组织治理 L2 批（8 条，只增不改；用户已批「执行A」）
 # =====================================================================
-# 来源: wx-fusion-20261105 卡 t_c5790bc2；裁决正本
+# 来源: wx-fusion-20261105 卡 <card-id>；裁决正本
 #   shared/research/20261105-org-rewrite-fusion/FUSION-VERDICT-20261105.md §4 L2 行
 #   机制源文: 硅基物种宣言《组织重写》系列 +《生成未来》系列（batch-A/B 存档）
 # 落地纪律: 本节只追加，既有键零改动（diff 仅新增）；
@@ -188,7 +184,7 @@ gap_evidence:
 org_governance_20261105:           # L2 批增补（8 条机制单父键收拢，防顶层键碰撞；整节可独立回退）
   meta:
     batch: L2
-    verdict_task: t_c5790bc2
+    verdict_task: <card-id>
     verdict_doc: shared/research/20261105-org-rewrite-fusion/FUSION-VERDICT-20261105.md
     rule: 只增不改；转述的外部运营数据不入正文（裁决 §4.2 隔离声明）；语义并入以引用锚表达，不改写既有节本体
 
@@ -252,7 +248,7 @@ org_governance_20261105:           # L2 批增补（8 条机制单父键收拢�
 # =====================================================================
 # 增补节 2026-11-14：渐进放权判例（只增不改；整节可独立回退）
 # =====================================================================
-# 来源: openexec-delta-20261113 必吸收 B2（落地卡 t_18bd0ab1）
+# 来源: openexec-delta-20261113 必吸收 B2（落地卡 <card-id>）
 #   报告: workspace/research/openexec-delta-20261113/openexec-delta-20261113.md §四.2/§六 B2
 #   机制源文: SenteLabs/OpenExecutive main@f76e5095
 #     orchestrator/go_on_its_own.py:1-18（offers: approved SUGGEST_AFTER times unchanged → offer）
@@ -262,7 +258,7 @@ org_governance_20261105:           # L2 批增补（8 条机制单父键收拢�
 
 progressive_delegation_20261114:    # 单父键收拢（沿用 org_governance_20261105 模式），防顶层键碰撞
   meta:
-    landing_task: t_18bd0ab1
+    landing_task: <card-id>
     source_report: workspace/research/openexec-delta-20261113/openexec-delta-20261113.md
     upstream_anchor: "OpenExecutive@f76e5095 orchestrator/go_on_its_own.py:1-18 + take_the_lead.py:99 (SUGGEST_AFTER=3) + #780@e53f7f38"
     rule: 只增不改；整节可独立回退
@@ -271,13 +267,13 @@ progressive_delegation_20261114:    # 单父键收拢（沿用 org_governance_20
     count_reset: 放行后人改动（改 choice/改边界/打回）即清零重计；人选「继续逐卡审批」后须再攒 3 次无改动放行才允许重新提议（Keep asking 语义）
     guard: 提议不开后门——升档前该类卡仍按原层走完整审批；升档由人裁决，agent 不得自批
     data_source: 放行留痕即计数数据源（human-gate entry 的 note 字段），提议引 entry id 为证
-    evidence_example: openexec delta 调研类卡已三次顺利交付（2026-10-18/10-28/11-13 三份报告链，报告 §六 B2 判定）；此类再上门卡即符合提议条件，落地卡 t_18bd0ab1 自身即该类 wave1 T1 卡
+    evidence_example: openexec delta 调研类卡已三次顺利交付（2026-10-18/10-28/11-13 三份报告链，报告 §六 B2 判定）；此类再上门卡即符合提议条件，落地卡 <card-id> 自身即该类 wave1 T1 卡
     relation_to_existing: 与 delegation_pacing（M-78 放权三条件）同层配套——三轴定层，三条件定放权节奏，本判例定「何时提议降层」；与 audit_automation_bias 互为表里——升档后仍受 T1 抽样审计兜底
 
 # =====================================================================
 # 增补节 2026-11-29：理由冲突消解（只增不改；整节可独立回退）
 # =====================================================================
-# 来源: openexec-delta-20261129 必吸收 M4′（提案卡 t_24608696，吸收总账 L027）
+# 来源: openexec-delta-20261129 必吸收 M4′（提案卡 <card-id>，吸收总账 L027）
 #   报告: ~/.hermes/shared/research/openexec-delta-20261129/REPORT.md §4.3 与 §8 M4′
 #   机制源文: ForeactLabs/OpenExecutive（原 SenteLabsAI）
 #     orchestrator/levels.py:101（BALANCED_WAITS frozenset）
@@ -295,7 +291,7 @@ progressive_delegation_20261114:    # 单父键收拢（沿用 org_governance_20
 
 reason_strength_20261129:           # 单父键收拢（沿用 org_governance_20261105 模式），防顶层键碰撞；整节可独立回退
   meta:
-    landing_task: t_24608696
+    landing_task: <card-id>
     source_report: ~/.hermes/shared/research/openexec-delta-20261129/REPORT.md
     upstream_anchor: "OpenExecutive@main(85e2fd78) orchestrator/levels.py:101 + :226-273/:275-311 + :343-358, commit 7c504ec1 (#982)；tie_note 增量锚 :350-366 #1148@38b9b43a（2026-12-03）"
     version: 2
@@ -331,7 +327,7 @@ reason_strength_20261129:           # 单父键收拢（沿用 org_governance_20
     kanban_mapping: 卡阻塞理由多因并存时，需要人答复的理由宽于等环境恢复的理由——卡保持阻塞直到人答复，即便环境已恢复或所等他卡已完成
     open_question: 「需要人答复」是否正式列入白名单属另行裁决（见 meta.out_of_scope）；本映射只锚定取宽序，不改清单成员
     tie_to_tiers: 与 thresholds.tie_break「拿不准→取高判」同向——冲突消解结果永不窄于任一单理由单独判定
-    example_ref: ops 板 t_b616015f（2026-11-26 blocked，needs_input，理由「等 email 底线卡实施完成+用户 SMTP 配置」）——等他卡完成（窄、等环境类）与用户 SMTP 配置（宽、需人答复）并存，用户未配置前不解除
+    example_ref: ops 板 <card-id>（2026-11-26 blocked，needs_input，理由「等 email 底线卡实施完成+用户 SMTP 配置」）——等他卡完成（窄、等环境类）与用户 SMTP 配置（宽、需人答复）并存，用户未配置前不解除
 
   round_order_tracking:              # 规则三落点：回合级「先问后读」次序跟踪
     principle: 记录上一轮遗留的未检项、本轮步骤是否在其所依据材料被读之前提出；每个回合结束无条件收尾

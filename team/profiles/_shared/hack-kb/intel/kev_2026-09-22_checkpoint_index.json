@@ -3,8 +3,8 @@
   "source": "FreeBuf 译文 (https://www.freebuf.com/news/503357.html, ~2026-09-23) <- CISA 'CISA Adds Four Known Exploited Vulnerabilities to Catalog' (2026-09-22, Alert); 一手仲裁: CISA KEV JSON (dateReleased 2026-10-02) + FIRST EPSS API (2026-10-03) + Check Point advisory sk1000117/sk1000171 + Check Point blog 2026-09-22",
   "topic": "Check Point 双 CVE 在野利用索引 (CVE-2026-85102 网关 VPN 证书校验 RCE + CVE-2026-93616 管理面 pre-auth 路径穿越 RCE) + 同批 KEV 上下文 (Arista VeloCloud CVE-2026-93952, F5 BIG-IP APM CVE-2026-94127)",
   "verdict": "ADOPT(限定范围)",
-  "gap": "gap-20260926-001",
-  "kanban": "t_e4f24f79",
+  "gap": "<gap-id>",
+  "kanban": "<card-id>",
   "evidence": [
     "https://www.cisa.gov/news-events/alerts/2026/09/22/cisa-adds-four-known-exploited-vulnerabilities-catalog",
     "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",

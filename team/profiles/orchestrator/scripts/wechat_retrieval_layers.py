@@ -91,7 +91,7 @@ def crawl4ai_extract(url, timeout=45):
     """用 crawl4ai undetected browser 提取（本地免费）"""
     script = f'''
 import asyncio, sys
-sys.path.insert(0, "/Users/YOURNAME/hermes-docker-sandbox/workspace/life-workbench/scripts")
+sys.path.insert(0, "/Users/YOURNAME/hermes-docker-sandbox/workspace/YOURWORKBENCH/scripts")
 
 async def main():
     from crawl4ai import AsyncWebCrawler, CacheMode

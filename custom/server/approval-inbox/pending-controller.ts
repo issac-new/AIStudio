@@ -44,7 +44,8 @@ import { listDualSignSigners, listOutcomeDualSign, recordDualSignGap, recordDual
 import { getContract } from '../outcome/outcome-store'
 import { getPerson } from '../agentidentity/people'
 import type { OutcomeContract } from '../outcome/types'
-import { humanGateRouter, decide as humanGateDecide } from './human-gate'
+import { humanGateRouter, decide as humanGateDecide, requireAuthenticatedActor } from './human-gate'
+import { kanbanDecisionRouter, parseKanbanDecisionItemId, registerAndDecideKanbanDecision } from './kanban-decision-intake'
 // 批三 T3（D3 单一事实源）：五源待审聚合提取为共享读模块（orgworkbench/agenda 复用），
 // 本文件只保留裁决/回写/闸门写面——提取为纯移动，行为零变化（既有测试套件为回归锁）。
 import {
@@ -61,6 +62,7 @@ import type {
   FileQueueEntry,
   DeferredRecord,
   MxRequestEntry,
+  PendingSourceIssue,
 } from './pending-sources'
 import { atomicWriteJson } from '../lib/fs-store'
 import { fail, ok } from '../lib/http'
@@ -259,11 +261,14 @@ router.post('/autopass/scan', async (ctx) => {
 // 读端点（P0 Task 4）：纯读零副作用——不再内嵌自动放行扫描，低风险项由
 // POST /autopass/scan 显式放行后经下一次读取自然消失。
 router.get('/pending', async (ctx) => {
-  const items = collectPendingItems()
+  // 源降级事实（2026-12-05 N38）：某块看板库被锁这类「有待办可能没列全」的情况随响应外显；
+  // 没有降级时不带 sourceIssues，常态响应形状不变。
+  const issues: PendingSourceIssue[] = []
+  const items = collectPendingItems(issues)
   // V4-N1：高危置顶，同档内按时间新→旧
   const tierOrder: Record<ApprovalRiskTier, number> = { high: 0, medium: 1, low: 2 }
   items.sort((a, b) => (tierOrder[a.risk] - tierOrder[b.risk]) || (b.createdAt - a.createdAt))
-  ctx.body = { ok: true, items, ts: Date.now() }
+  ctx.body = { ok: true, items, ts: Date.now(), ...(issues.length ? { sourceIssues: issues } : {}) }
 })
 
 // P2 审批汇总单一契约（spec 2026-10-19-studio-p2 §2.3）：同一聚合管线的计数投影——
@@ -501,7 +506,7 @@ function enforceOutcomeBinding(
 }
 
 router.post('/:id/decide', async (ctx) => {
-  const body = ((ctx.request as { body?: unknown }).body ?? {}) as { decision?: unknown; note?: unknown; title?: unknown; waiver?: unknown }
+  const body = ((ctx.request as { body?: unknown }).body ?? {}) as { decision?: unknown; note?: unknown; title?: unknown; waiver?: unknown; choice?: unknown }
   const decision = String(body.decision ?? '')
   const note = typeof body.note === 'string' ? body.note.slice(0, 500) : undefined
   const actor = actorOf(ctx as never)
@@ -807,8 +812,24 @@ router.post('/:id/decide', async (ctx) => {
       fail(ctx, 400, 'hgate 决策须为 approve|reject')
       return
     }
+    // T2 任务批准必须带人给的 choice（2026-12-05 N38）：此前这里不透传，T2 批准单点批准恒 400。
+    const choice = typeof body.choice === 'string' ? body.choice : undefined
+    // 等授权的看板卡（2026-12-05 N38）：批准库里还没有这张单，转「登记并裁决」同一实现，
+    // 收件箱其它入口的批准按钮与前置批准队列走同一条路，不留点不动的假按钮。
+    const kanbanCard = parseKanbanDecisionItemId(id)
+    if (kanbanCard) {
+      try {
+        const actor = requireAuthenticatedActor(ctx)
+        const result = registerAndDecideKanbanDecision({ ...kanbanCard, decision, choice, note, actor })
+        ok(ctx, { request: result.request, created: result.created })
+      } catch (error) {
+        const e = error as Error & { status?: number; code?: string }
+        fail(ctx, e.status ?? 500, e.message, e.code ? { code: e.code } : {})
+      }
+      return
+    }
     try {
-      const req = humanGateDecide(id, decision, actor, note)
+      const req = humanGateDecide(id, decision, actor, note, choice)
       if (!req) {
         fail(ctx, 404, '批准单不存在或已裁决')
         return
@@ -894,4 +915,7 @@ export function _resetAutopassScanThrottleForTests(): void {
 // 免改上游挂载 patch——human-gate 创建/列表/裁决三端点随 approvalsRoutes 一体上线。
 // 2026-10-22 走查批：改 '/human-gate' 路径挂载＋子路由无前缀（原绝对前缀嵌套=双前缀 404）。
 router.use('/human-gate', humanGateRouter.routes(), humanGateRouter.allowedMethods())
+// 等授权的看板卡「登记并裁决」子路由（2026-12-05 N38）：同前缀、同 super_admin 守卫；
+// 登记是系统身份、裁决是认证操作者，所以不并入 humanGateRouter 的建单路由。
+router.use('/human-gate', kanbanDecisionRouter.routes(), kanbanDecisionRouter.allowedMethods())
 export const approvalsRoutes = router

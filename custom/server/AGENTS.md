@@ -29,7 +29,7 @@ Koa 服务端扩展层。每个域一个目录，`*-controller.ts` 挂 REST，�
 | `harness/` | 治理读模型（能力目录/成本账/成熟度/九层体检） |
 | `loop/graph/` | 图执行器、检查点、重试与停滞检测 |
 | `approval-rules/` | 审批规则与决策（candidates/evaluate/decide/rules；patch 402 挂载） |
-| `approval-inbox/` | 审批收件箱与历史（pending 聚合/就地裁决/history；patch 488 挂载） |
+| `approval-inbox/` | 审批收件箱与历史（pending 多源聚合/就地裁决/history；patch 488 挂载）；`kanban-decision-intake.ts` 是其中一个待办来源——只读扫各看板库里等授权的卡，并提供「登记并裁决」端点 `POST /api/approvals/human-gate/kanban/task/decide`（登记是系统身份、裁决是认证操作者；T2 批准必须带 `choice`） |
 | `eval/` | 评测集、回放判定、发布门 |
 | `delivery-contract/` | 交付六型×每型运行证据要求的单一事实源；证据种类词表与 `docs/evidence/` 目录核验（2026-12-02 运行证据闭环） |
 | `runtime-verify/` | 运行证据生产者注册表：小程序真开发者工具、浏览器走查（Playwright）、服务冒烟（spawn+健康检查）；`/api/hermes/runtime-verify/*` |

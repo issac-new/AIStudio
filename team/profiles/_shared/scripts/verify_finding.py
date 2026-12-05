@@ -11,7 +11,7 @@ verify_finding.py — 独立漏洞验证模块（执行级 PoC 复跑）
   本脚本把验证从"文字约定"升级为"可机械判定的独立验证环节"，
   对齐 YunkunSec `Verifier` 组件（候选发现验证和已验证结果管理）。
 
-XSS 判定分级（执行级验证，t_fa06c2e7 / gap-20261007-006，对齐 Google
+XSS 判定分级（执行级验证，<card-id> / <gap-id>，对齐 Google
 PageBreak 纪律「反射 ≠ 可利用」）：
   [CONFIRMED] = 执行级证据：headless 浏览器真实加载注入 URL 后脚本执行
                 （window.__xss_poc==1 或 alert dialog 触发）→ VERIFIED
@@ -61,7 +61,7 @@ from enum import Enum
 from typing import Optional
 
 # ── 判定枚举（对齐 verifier.py:33-57；REFLECTED 为 XSS 执行级分级新增，
-#    t_fa06c2e7：仅反射 ≠ 可利用，不得计入 VERIFIED）───────────────────────
+#    <card-id>：仅反射 ≠ 可利用，不得计入 VERIFIED）───────────────────────
 class VerificationStatus(str, Enum):
     PENDING = "pending"
     VERIFIED = "verified"
@@ -272,7 +272,7 @@ def generate_poc(vuln_type: str, target: str, payload: str = "", path: str = "",
     template = POC_TEMPLATES.get(vt) or POC_TEMPLATES.get("sql_injection")  # fallback 统一用 sql 模板结构
     if vt == "xss":
         # XSS payload 常含引号/反斜杠/换行（如 " autofocus onfocus=alert(1) x="），
-        # 注入前转为 Python 字面量安全形式，防止生成代码语法错误（t_fa06c2e7）
+        # 注入前转为 Python 字面量安全形式，防止生成代码语法错误（<card-id>）
         def _pylit(s: str) -> str:
             return (s.replace("\\", "\\\\").replace('"', '\\"')
                      .replace("\n", "\\n").replace("\r", "\\r"))
@@ -317,7 +317,7 @@ def parse_result(output: str) -> tuple[VerificationStatus, str]:
     if "[CONFIRMED]" in output:
         return VerificationStatus.VERIFIED, "vuln_confirmed"
     if "[REFLECTED]" in output:
-        # XSS 执行级分级（t_fa06c2e7）：反射命中但无执行证据 = Candidate，不计入 VERIFIED
+        # XSS 执行级分级（<card-id>）：反射命中但无执行证据 = Candidate，不计入 VERIFIED
         return VerificationStatus.REFLECTED, "xss_reflected_candidate"
     if "[REJECTED]" in output:
         return VerificationStatus.REJECTED, "no_response_diff_or_false_positive"
@@ -353,7 +353,7 @@ def verify_one(f: dict, target: str, poc_dir: str, timeout_s: int = 20) -> Verif
 def _selftest() -> int:
     """本机回环 fixture 回归（127.0.0.1，零外网）。
 
-    场景矩阵（t_fa06c2e7）：
+    场景矩阵（<card-id>）：
       XSS-S1 执行级命中：payload 原样回显且可执行 → CONFIRMED/VERIFIED
       XSS-S2 反射未执行：回显但 HTML 编码阻断 → REFLECTED（不计 VERIFIED）
       XSS-S3 引擎禁用 fail-safe：VF_XSS_PLAYWRIGHT=0 → REFLECTED

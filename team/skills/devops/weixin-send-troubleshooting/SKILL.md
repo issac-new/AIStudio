@@ -122,8 +122,8 @@ read-only endpoints before choosing a strategy.
 When the raw errmsg is exactly `prepare failed` on a **getconfig-healthy** account,
 it is a per-chat server-side delivery block, NOT a rate limit. The account can be
 fully authenticated yet still refuse to deliver to THAT chat — canonical case: a
-bot account bound to one WeChat (e.g. 爸爸's bot) cannot send into another bot's
-bound WeChat (妈妈's chat).
+bot account bound to one WeChat (e.g. the account owner's bot) cannot send into another bot's
+bound WeChat (a second account holder's chat).
 
 - **Retrying is futile** — the block is per-chat, not a cooldown; looping only
   re-opens the local 30s cooldown and burns time.

@@ -10,7 +10,7 @@ import html as htmlmod
 from datetime import datetime
 
 TODAY = datetime.now().strftime("%Y-%m-%d")
-WECHAT_DIR = "/Users/YOURNAME/hermes-docker-sandbox/workspace/life-workbench/wechat_daily"
+WECHAT_DIR = "/Users/YOURNAME/hermes-docker-sandbox/workspace/YOURWORKBENCH/wechat_daily"
 EXISTING = os.path.join(WECHAT_DIR, f"articles_{TODAY}.json")
 
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"

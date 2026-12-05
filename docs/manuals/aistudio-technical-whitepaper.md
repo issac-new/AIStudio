@@ -277,7 +277,7 @@ standing agenda 必须有委托目标和证据锚，只产生恢复建议，不�
 
 新建或修改循环必须配自检：至少一条自检命令，或者一位独立评审；绕过页面直接调接口同样被拒绝，人工批准不能替代自检。验证不过时循环只有三种去处：返工、升级给人、等待人工批准。规则生效前建的旧循环若没有自检配置，会在验证这一步记下原因并升级给人，不会悄悄放行。
 
-**证据出处**：`docs/DESIGN.md:1028-1148`（调度与看板状态机）、`runtime/hermes_cli/kanban_db.py:3712-3761`（工作区产物登记）、`docs/manuals/aistudio-training-and-user-guide.md:190-207`（完成交接）、`docs/manuals/aistudio-training-and-user-guide.md:711-720`（交付版本失效）、`docs/manuals/aistudio-training-and-user-guide.md:872-879`（新建循环必须配自检）、`custom/server/loop/engine/verification-policy.ts:8-16`（验证不过时的处置映射）、`docs/DESIGN.md:798-850`（常驻运行）、`docs/DESIGN.md:1704-1713`（注意力节流、反馈留痕与 standing agenda）。
+**证据出处**：`docs/DESIGN.md:1028-1148`（调度与看板状态机）、`runtime/hermes_cli/kanban_db.py:3712-3761`（工作区产物登记）、`docs/manuals/aistudio-training-and-user-guide.md:190-207`（完成交接）、`docs/manuals/aistudio-training-and-user-guide.md:711-720`（交付版本失效）、`docs/manuals/aistudio-training-and-user-guide.md:872-879`（新建循环必须配自检）、`custom/server/loop/engine/verification-policy.ts:8-16`（验证不过时的处置映射）、`docs/DESIGN.md:798-850`（常驻运行）、`docs/DESIGN.md:1706-1715`（注意力节流、反馈留痕与 standing agenda）。
 
 ---
 
@@ -332,7 +332,7 @@ AI 贡献也不靠估算。任务按 AI profile 归属，人工介入单独归�
 
 技能也要区分五个事实：生成器已经安装、技能已经生成、标记为 active、宿主能够发现、当次执行实际读取。发现不等于验证，验证不等于参与编码；首次编码前的真实 ACP 回合仍需单独核验。
 
-**证据出处**：`skills/swarm-yuan/SKILL.md:31`（拼装原则）、`skills/swarm-yuan/SKILL.md:69-73`（探查与配方）、`skills/swarm-yuan/SKILL.md:117-121`（先查与七层下探）、`docs/DESIGN.md:1150-1203`（编码执行与模型路由）。
+**证据出处**：`skills/swarm-yuan/SKILL.md:31`（拼装原则）、`skills/swarm-yuan/SKILL.md:69-73`（探查与配方）、`skills/swarm-yuan/SKILL.md:117-121`（先查与七层下探）、`docs/DESIGN.md:1150-1205`（编码执行与模型路由）。
 
 ---
 
@@ -459,7 +459,7 @@ AL 的 60 分线必须有验收判据、真实样例和停止条件；停止条�
 
 如果一份报告永远显示零问题，首先要检查它是否停止记录，而不是直接认定系统变好。
 
-**证据出处**：`custom/server/governance/lifecycle/ac-trace.ts:87-123`（AC 解析与绑定）、`custom/server/governance/posture-admission.ts:3-10`（姿态三态与准入策略三档）、`custom/server/handoff/stage-keys.ts:15-41`（阶段键结构）、`custom/server/trust/independence.ts:8-18`（模型独立性）、`docs/DESIGN.md:1780-1860`（自主与安全边界）。
+**证据出处**：`custom/server/governance/lifecycle/ac-trace.ts:87-123`（AC 解析与绑定）、`custom/server/governance/posture-admission.ts:3-10`（姿态三态与准入策略三档）、`custom/server/handoff/stage-keys.ts:15-41`（阶段键结构）、`custom/server/trust/independence.ts:8-18`（模型独立性）、`docs/DESIGN.md:1782-1862`（自主与安全边界）。
 
 ---
 
@@ -527,7 +527,7 @@ lsof -a -p <网关的 python 进程 PID> -Fn | grep environments/
 
 长期记忆的目标正身是 Hindsight，bank 按机器与 profile 分区；Ekko 双记忆退役与存量迁移仍是目标，不把“统一记忆”写成已经完成。记忆写入、保留、受控注入和模型换代后的复验各有边界，未登记或未批准的内容不得作为事实注入。
 
-**证据出处**：`docs/DESIGN.md:1930-2088`（工程实施与发布）、`docs/manuals/aistudio-operations-reference.md:133-141`（环境快照核对）、`runtime/gateway/shutdown_watchdog.py:41-57`（循环看门狗）、`config/cli-contract.json:2-28`（命令行契约）。
+**证据出处**：`docs/DESIGN.md:1932-2090`（工程实施与发布）、`docs/manuals/aistudio-operations-reference.md:133-141`（环境快照核对）、`runtime/gateway/shutdown_watchdog.py:41-57`（循环看门狗）、`config/cli-contract.json:2-28`（命令行契约）。
 
 ---
 
@@ -586,7 +586,7 @@ node vendor/hermes-studio/bin/hermes-web-ui.mjs reset-default-login
 
 完整的启动、排障、运维命令见[《使用指南》](../USAGE.md)与[《管理员运维参考》](aistudio-operations-reference.md)。
 
-**证据出处**：`docs/USAGE.md:7-52`（启动）、`docs/USAGE.md:113-157`（角色与排障）、`docs/DESIGN.md:2095-2136`（最小使用路径与角色阅读路径）。
+**证据出处**：`docs/USAGE.md:7-52`（启动）、`docs/USAGE.md:113-157`（角色与排障）、`docs/DESIGN.md:2097-2138`（最小使用路径与角色阅读路径）。
 
 ---
 
@@ -672,7 +672,7 @@ run29 六门全过，但总监派发 51 次只有 5 次走通；run30 六门全�
 - 浏览器走查通道可配置，不能把某个默认浏览器或一次走查结果当成所有环境的证明；
 - 本白皮书是静态整合，编写过程没有重新执行真实模型调用、生产发布或宿主升级。
 
-**证据出处**：`docs/DESIGN.md:2138-2265`（验证分层与开放边界）、`docs/manuals/aistudio-training-and-user-guide.md:60-72`（证据分级）、`docs/manuals/aistudio-training-and-user-guide.md:1241-1304`（run28 及后续对照）、`config/regression-matrix.json`（测试面与关口正本）。观测读数只用于判断与改进，不作个人评分、排名或未经证实的因果信用分配。
+**证据出处**：`docs/DESIGN.md:2140-2267`（验证分层与开放边界）、`docs/manuals/aistudio-training-and-user-guide.md:60-72`（证据分级）、`docs/manuals/aistudio-training-and-user-guide.md:1241-1304`（run28 及后续对照）、`config/regression-matrix.json`（测试面与关口正本）。观测读数只用于判断与改进，不作个人评分、排名或未经证实的因果信用分配。
 
 ---
 

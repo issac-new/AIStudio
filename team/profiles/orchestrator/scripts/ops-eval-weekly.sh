@@ -89,10 +89,10 @@ DA="$HOME/.hermes/scripts/publish_drift_audit.py"
 [ -f "$DA" ] && echo "- publish drift 审计脚本在位（月度 cron）" >> "$REPORT"
 echo "" >> "$REPORT"
 
-# ===== 干预率（correction rate 等价信号，teamai G4 融合 2026-10-19 t_d2df2950） =====
+# ===== 干预率（correction rate 等价信号，teamai G4 融合 2026-10-19 <card-id>） =====
 # 数据源：$HOME/.hermes/cache/radar/session_friction_<date>.json（夜间 Loop friction 步骤产物，
 #   生成器 ~/.hermes/scripts/session_friction_scan.py 的 BASE=~/.hermes；注意不是
-#   ~/.hermes/profiles/orchestrator/cache/radar——该目录实测为空，t_d2df2950 侦察实证）。
+#   ~/.hermes/profiles/orchestrator/cache/radar——该目录实测为空，<card-id> 侦察实证）。
 # 字段映射依据（数据缺失降级，按实际 json 字段映射）：json 实际含 scanned_sessions 与
 #   friction_topics[].{name,count,desc}，不含 teamai 三信号（interrupt/toolReject/correction）
 #   原值。映射：干预计数 ≡ Σ friction_topics[].count（一次高频摩擦主题命中 = 一次人工

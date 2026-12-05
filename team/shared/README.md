@@ -6,10 +6,10 @@
 
 | 位置 | 内容 | 事实源边界 |
 |---|---|---|
-| `team/shared/profiles.yaml` | 档位差异清单（toolsets/plugins/skills/端口/assignee）：现列 48 个档位条目，其中 27 个在本仓有目录，另 21 个只在宿主上；它是宿主登记的同步快照，不按本仓目录数计 | profile 差异唯一事实源 |
+| `team/shared/profiles.yaml` | 档位差异清单（toolsets/plugins/skills/端口/assignee）：现列 41 个档位条目，其中 27 个在本仓有目录，另 14 个只在宿主上；它是宿主登记的同步快照，不按本仓目录数计 | profile 差异唯一事实源 |
 | `~/.hermes/shared/generate-configs.py` | 由 profiles.yaml 生成各 profile 的 config.yaml + .env（精简 override 模式） | 生成器，不要手改产物 |
 | `~/.hermes/shared/.env.common` | 共享密钥/通用变量（`${VAR}` 引用注入 config.yaml） | 密钥唯一事实源 |
-| `team/shared/domain-registry.yaml` | 10 个域 → 看板 → profile 成员 → owner 映射（`tests/test_board_ownership.py` 断言 10 板） | 域划分事实源 |
+| `team/shared/domain-registry.yaml` | 9 个域 → 看板 → profile 成员 → owner 映射（`tests/test_board_ownership.py` 断言 9 板） | 域划分事实源 |
 | `team/shared/paradigm-map.yaml` | 27 个 profile 的三范式归属（基座/领域/治理） | 范式事实源（2026-10-28 K11 落库；改判只改此表与 `tests/test_paradigm_map.py`） |
 | `team/shared/owner-registry.yaml` | 模块级 ownership + matrix 号 + backup；当前覆盖 12 个 profile（`scope: legacy-partial`；现役 27 个），未覆盖者按 orchestrator 兜底 | 职责事实源（部分覆盖，见文件头） |
 | `~/.hermes/shared/capability-graph.yaml` | 各 profile 能力/可靠度（done/(done+failed) 自动聚合） | 自动生成区勿手改 |
@@ -42,7 +42,7 @@ bash ~/.hermes/patches/apply-acp-client-codex-fix.sh     # 重铺 acp-client 补
 
 ### 密钥变量（无值示例）
 
-`team/shared/.env.common.example` 只列变量名，不含任何真实值。复制为 `~/.hermes/shared/.env.common` 后由账户所有者填值：`MATRIX_PASSWORD`、两个微信账号各自的 `K12EDU_WEIXIN_TOKEN` / `ORCHESTRATOR_WEIXIN_TOKEN`，以及 8 个 `*_API_KEY` 模型供应商变量。`profiles.yaml` 只保留 `${VAR}` 引用，不再保存可直接使用的密钥。
+`team/shared/.env.common.example` 只列变量名，不含任何真实值。复制为 `~/.hermes/shared/.env.common` 后由账户所有者填值：`MATRIX_PASSWORD`、`ORCHESTRATOR_WEIXIN_TOKEN`，以及 8 个 `*_API_KEY` 模型供应商变量。`profiles.yaml` 只保留 `${VAR}` 引用，不再保存可直接使用的密钥。
 
 如果旧版 `profiles.yaml` 曾包含明文，当前脱敏不能替代轮换：必须由各账号所有者吊销并重新生成那些历史值，再填入本机 `.env.common`。不要把旧值复制到 Git、issue、聊天或测试输出中。
 

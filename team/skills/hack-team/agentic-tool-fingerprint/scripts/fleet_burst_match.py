@@ -9,7 +9,7 @@
   event_type 建议：webshell_upload / rogue_admin_created / ssh_key_injected / persistence_created
   （宽松处理：缺 event_type 按任意成功事件计；host 必填，缺 host 该行跳过并计 malformed）
 
-规则来源（SOCRadar CyberXero 实测，2026-10-06 一手披露，gap-20261102-005）：
+规则来源（SOCRadar CyberXero 实测，2026-10-06 一手披露，<gap-id>）：
   B1 跨主机爆发（强）  滑窗 W=60s 内 ≥N=5 个**不同主机**各发生 ≥1 条成功事件
      CyberXero 实测密度：单次自动执行 4708 目标 → 429 个 WP 管理后台 → 61 秒内
      32 个 WebShell 落地（≈0.52 落地/秒，跨 30+ 主机）。人类红队单主机落地

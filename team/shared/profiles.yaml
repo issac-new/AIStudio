@@ -471,227 +471,6 @@ profiles:
     - hermes-cli
     - kanban
     - memory
-  k12-arts:
-    api_server:
-      enabled: false
-    env_extra:
-      API_SERVER_ENABLED: 'false'
-      HERMES_KANBAN_BOARD: k12edu
-    environment_hint: ~/.hermes/profiles/k12-arts/SOUL.md
-    kanban:
-      default_assignee: k12-arts
-    matrix:
-      enabled: false
-    plugins:
-    - hindsight
-    - run-trace
-    skills_enabled:
-    - autonomous-ai-agents
-    - research
-    - productivity
-    - note-taking
-    skills_pinned:
-    - skill-recall
-    - apikey-image-gen
-    - grok-image-to-video
-    - k12-lesson-design
-    - markdown-viewer
-    - cognition-lattice
-    toolsets:
-    - hermes-cli
-    - kanban
-    - memory
-  k12-character:
-    api_server:
-      enabled: false
-    env_extra:
-      API_SERVER_ENABLED: 'false'
-      HERMES_KANBAN_BOARD: k12edu
-    environment_hint: ~/.hermes/profiles/k12-character/SOUL.md
-    kanban:
-      default_assignee: k12-character
-    matrix:
-      enabled: false
-    plugins:
-    - hindsight
-    - run-trace
-    skills_enabled:
-    - autonomous-ai-agents
-    - research
-    - productivity
-    - note-taking
-    skills_pinned:
-    - skill-recall
-    - apikey-image-gen
-    - grok-image-to-video
-    - k12-lesson-design
-    - markdown-viewer
-    - cognition-lattice
-    toolsets:
-    - hermes-cli
-    - kanban
-    - memory
-  k12-chinese:
-    api_server:
-      enabled: false
-    env_extra:
-      API_SERVER_ENABLED: 'false'
-      HERMES_KANBAN_BOARD: k12edu
-    environment_hint: ~/.hermes/profiles/k12-chinese/SOUL.md
-    kanban:
-      default_assignee: k12-chinese
-    matrix:
-      enabled: false
-    plugins:
-    - hindsight
-    - run-trace
-    skills_enabled:
-    - autonomous-ai-agents
-    - research
-    - productivity
-    - note-taking
-    skills_pinned:
-    - skill-recall
-    - apikey-image-gen
-    - grok-image-to-video
-    - k12-lesson-design
-    - markdown-viewer
-    - cognition-lattice
-    toolsets:
-    - hermes-cli
-    - kanban
-    - memory
-  k12-language:
-    api_server:
-      enabled: false
-    env_extra:
-      API_SERVER_ENABLED: 'false'
-      HERMES_KANBAN_BOARD: k12edu
-    environment_hint: ~/.hermes/profiles/k12-language/SOUL.md
-    kanban:
-      default_assignee: k12-language
-    matrix:
-      enabled: false
-    plugins:
-    - hindsight
-    - run-trace
-    skills_enabled:
-    - autonomous-ai-agents
-    - research
-    - productivity
-    - note-taking
-    skills_pinned:
-    - skill-recall
-    - apikey-image-gen
-    - grok-image-to-video
-    - k12-lesson-design
-    - markdown-viewer
-    - cognition-lattice
-    toolsets:
-    - hermes-cli
-    - kanban
-    - memory
-  k12-physical:
-    api_server:
-      enabled: false
-    env_extra:
-      API_SERVER_ENABLED: 'false'
-      HERMES_KANBAN_BOARD: k12edu
-    environment_hint: ~/.hermes/profiles/k12-physical/SOUL.md
-    kanban:
-      default_assignee: k12-physical
-    matrix:
-      enabled: false
-    plugins:
-    - hindsight
-    - run-trace
-    skills_enabled:
-    - autonomous-ai-agents
-    - research
-    - productivity
-    - note-taking
-    skills_pinned:
-    - skill-recall
-    - apikey-image-gen
-    - grok-image-to-video
-    - k12-lesson-design
-    - markdown-viewer
-    - cognition-lattice
-    toolsets:
-    - hermes-cli
-    - kanban
-    - memory
-  k12-stem:
-    api_server:
-      enabled: false
-    env_extra:
-      API_SERVER_ENABLED: 'false'
-      HERMES_KANBAN_BOARD: k12edu
-    environment_hint: ~/.hermes/profiles/k12-stem/SOUL.md
-    kanban:
-      default_assignee: k12-stem
-    matrix:
-      enabled: false
-    plugins:
-    - hindsight
-    - run-trace
-    skills_enabled:
-    - autonomous-ai-agents
-    - research
-    - productivity
-    - note-taking
-    skills_pinned:
-    - skill-recall
-    - apikey-image-gen
-    - grok-image-to-video
-    - k12-lesson-design
-    - markdown-viewer
-    - cognition-lattice
-    toolsets:
-    - hermes-cli
-    - kanban
-    - memory
-  k12edu-orchestrator:
-    api_server:
-      enabled: false
-      host: 127.0.0.1
-      port: 8651
-    email:
-      enabled: false
-      gateway_restart_notification: false
-    env_extra:
-      WEIXIN_ACCOUNT_ID: efeb83c9e62a@im.bot
-      WEIXIN_DM_POLICY: pairing
-      WEIXIN_GROUP_POLICY: disabled
-      WEIXIN_TOKEN: ${K12EDU_WEIXIN_TOKEN}
-      API_SERVER_ENABLED: 'false'
-      HERMES_KANBAN_BOARD: k12edu
-    environment_hint: ~/.hermes/profiles/k12edu-orchestrator/SOUL.md
-    kanban:
-      default_assignee: ''
-    matrix:
-      enabled: false
-    plugins:
-    - hindsight
-    - run-trace
-    skills_enabled:
-    - autonomous-ai-agents
-    - research
-    - productivity
-    - note-taking
-    skills_pinned:
-    - skill-recall
-    - apikey-image-gen
-    - grok-image-to-video
-    - k12-lesson-design
-    - markdown-viewer
-    - cognition-lattice
-    - hermes-ops
-    toolsets:
-    - hermes-cli
-    - kanban
-    - memory
-    - messaging
   ops-devops:
     api_server:
       enabled: false
@@ -836,7 +615,7 @@ profiles:
     environment_hint: ~/.hermes/profiles/orchestrator/SOUL.md
     gateway_extra:
       multiplex_profile_allowlist:
-      - k12edu-orchestrator
+      - <private-domain>-orchestrator
       multiplex_profiles: true
     action_gate:
       mode: enforce
@@ -1592,7 +1371,7 @@ shared_config:
         context_length: 1048576
       glm-5.3-flash:
         context_length: 1048576
-    model: glm-5.3
+    model: glm-5.3-flash
   - name: cc-switch
     base_url: http://127.0.0.1:15721
     api_key: ${CC_SWITCH_API_KEY}
@@ -1624,7 +1403,7 @@ shared_config:
     provider: hindsight
     user_profile_enabled: true
   model:
-    default: glm-5.3
+    default: glm-5.3-flash
     provider: cc-switch-route
   privacy:
     redact_pii: true

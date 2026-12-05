@@ -330,7 +330,7 @@ flowchart LR
 六维之上的四条结构规律（全部实测支撑）：
 
 1. **知识深度梯度**（②，挂载数 2026-11-28 复测）：hack（462/651）> orchestrator（407）> swarm（378-384）> 中层 pay/data/ops/platform（354-369，已趋同）> product/aiteam（28-29）——与「安全全链路 > 编排+研发主力 > 领域交付 > 轻研究」的编制定位吻合；中层趋同源于 10-18/19 技能供给轮（§4.38）把基座类目铺平，data 3 岗另以整目录符号链接共享 pay-infra 挂载（2026-09-04 起，data-infra 实测与 pay-infra 同 369）。
-2. **协议挂接深度与风险正相关**（④）四层拓扑：全员公约层（four-lenses+language-standard，在册 27/27；全磁盘 SOUL 44/53）→ 主干协议层（output-contract 44、ontology 在册 27/27）→ wide 层（exit-protocol 33）→ 域专属层（constraint-policy 仅 hack×4）。口径说明：11-17 三域网关岗退役后全磁盘 SOUL 53 份 = 在册 27 + 域外编制 22（eda/k12edu 等，不入本文档口径）+ 运行态临时 profile 4（skill-eval 技能评测沙盒 3 个（2026-11-23/25 建）+ 小程序收银 agent 1 个，不入编制）。
+2. **协议挂接深度与风险正相关**（④）四层拓扑：全员公约层（four-lenses+language-standard，在册 27/27；全磁盘 SOUL 44/53）→ 主干协议层（output-contract 44、ontology 在册 27/27）→ wide 层（exit-protocol 33）→ 域专属层（constraint-policy 仅 hack×4）。口径说明：11-17 三域网关岗退役后全磁盘 SOUL 53 份 = 在册 27 + 域外编制 22（eda/<private-domain> 等，不入本文档口径）+ 运行态临时 profile 4（skill-eval 技能评测沙盒 3 个（2026-11-23/25 建）+ 小程序收银 agent 1 个，不入编制）。
 3. **编排型 vs 执行型 SOUL 分野**（⑤）：编排型「表+规则」短而引用密；执行型「循环+清单」长而自含（worker-coder 51 处协议引用为最）。知识外置方向一致：新域知识下沉 _shared/knowledge 或 skill，SOUL 保精简。
 4. **脚本机制四类设计模式**（③）：度量采集只读零副作用；门禁 fail-closed+退出码契约；夜间自动化幂等+断点续跑；看门狗周期巡检走 sanctioned 通道+交叉互检。
 
@@ -1184,7 +1184,7 @@ kanban 卡是集群里一切工作的唯一载体——「不在卡上的工作�
 1. **已有防线**：编码工具选型遵循供应链约束（现役主力为开源权重私有化部署的工具，模型与数据不出域；具体产品名不入设计文档，属配置态）；国密白名单、SBOM、密评与隐私影响评估已是检查项；跨机通信走端到端加密的去中心化信道；知识库版本锁定 + 前置核实防知识投毒；底座三件套版本（swarm-yuan v2.105.0（2026-12-02 R152 运行时刷新轮 10 行升基线，`skills/swarm-yuan/docs/research/R152-runtime-refresh.md`；前批 v2.104.0（2026-11-29 R151 发版，运行时注册表 22 行同批刷新，`skills/swarm-yuan/docs/research/R151-runtime-refresh.md`）；版本与口径真值源 = AIStudio `skills/swarm-yuan/` 分发副本——装机链路源，`~/.claude/skills/swarm-yuan` 经 swarm-yuan-install-sync 日同步，发版口径由其 self-check 机器锚执法：CHANGELOG 首版本行 = 双 README badge，漂移即红；`~/lab/swarm-yuan` 源码仓为 2026-11-08 重建滞后副本 v2.95.0，不作口径依据）· hermes v0.23.6（2026-12-02 台账最新版批双底座换血：a6d60eda2a，2545 提交/4998 文件本仓换血史上最大单版差量，净基线 clean+inject 522/522 零失败幂等二连，扩展序随底座换血归 1；载体链 v0.23.6-team.1 随 v1.0.23-overlay 发版轮随包发布；前批 v0.23.5（2026-11-28 基线进位，372 补丁手解重锚＋519/519 重放幂等二连；载体链 v0.23.5-team.2：2026-11-29 发版轮随版补入补丁 822–826））· SwarmStudio 上游 v0.8.35（2026-12-02 台账最新版与双底座换血批基线进位：1692c0a1d，16 提交/164 文件 +12,931/−865，五簇并行重锚 0 退役，clean+inject 523/523 零失败幂等二连，spec `2026-12-02-tech-ledger-latest-compat`；cockpit 载体 0.8.35-studio.1（2026-12-02 声明前进，v1.0.23-overlay 发版轮随包首次发布）；v0.8.21→v0.8.28→v0.8.30→v0.8.32→v0.8.35 升级线，补丁重锚与重放口径见 VENDOR.md 钉版行））随口径页标注，可当场复核——swarm-yuan 数字以分发副本 `assets/facts.conf` 机器真值为准。
 2. **外部风险已实证转向 agent 供应链**：受审计 MCP server 中 5.5% 有投毒迹象、LLM 生成代码 19.7% 含幻觉包名、公开技能库 36% 有安全缺陷。
 3. **自身还缺两件**：依赖 lockfile 哈希断言进 CI（改动即红）、SBOM 与实际依赖对账、模型来源登记（供应商、版本、权重指纹、部署方式）——原三件中的「技能面供应链」已收口：skillguard 15 规则静态扫描 + platform-skill-miner 准入第 0 步（见第 4 条）。运行时侧的受控进入已落地为五类确定性闸门（工具调用/注入/技能/凭据/轨迹，见 §4.7.2），与来源侧缺口互补成完整供应链防线。
-4. **收口动作**：工具准入门第 0 步已机械化（2026-10-16 gap-20261014-103 收口）——统一包装入口 `~/.hermes/bin/skill-admission-scan.py`：输入 skill 目录或 MCP manifest，内部调 skillguard 15 规则（skill 面）/ mcp_poison_scan 6 规则（manifest 面），判级 PASS/WARN/FAIL（CRITICAL/HIGH=FAIL，退出码 1 挡引入），每次判定追加准入记录 `~/.hermes/shared/skill-admission-log.jsonl`。三个引入入口同口径接线：① `hermes skills install` 自带 skills_guard 扫描门（dangerous 判决硬阻断、社区源 findings 默认 block，见 `hermes_cli/skills_hub.py` _scan_block_message）为第一道，skillguard 准入扫描为 platform-skill-miner 分级审计前的强制第 0 步（SOUL「Skill 安全分级制度」节）；② MCP server 接入先扫 manifest（--type mcp），通过后建哈希基线、重连走 mcp_poison_scan check 比对漂移；③ 手工放置面由 `~/.hermes/bin/skill-admission-drift-check.py` 巡检兑底（基线比对，未过准入的新增目录即报）。存量库不回扫，门只对新引入生效。每周密钥巡检仍在工程收口清单（待办台账：`research/hermes-cluster-pending-and-gap.md`）。
+4. **收口动作**：工具准入门第 0 步已机械化（2026-10-16 <gap-id> 收口）——统一包装入口 `~/.hermes/bin/skill-admission-scan.py`：输入 skill 目录或 MCP manifest，内部调 skillguard 15 规则（skill 面）/ mcp_poison_scan 6 规则（manifest 面），判级 PASS/WARN/FAIL（CRITICAL/HIGH=FAIL，退出码 1 挡引入），每次判定追加准入记录 `~/.hermes/shared/skill-admission-log.jsonl`。三个引入入口同口径接线：① `hermes skills install` 自带 skills_guard 扫描门（dangerous 判决硬阻断、社区源 findings 默认 block，见 `hermes_cli/skills_hub.py` _scan_block_message）为第一道，skillguard 准入扫描为 platform-skill-miner 分级审计前的强制第 0 步（SOUL「Skill 安全分级制度」节）；② MCP server 接入先扫 manifest（--type mcp），通过后建哈希基线、重连走 mcp_poison_scan check 比对漂移；③ 手工放置面由 `~/.hermes/bin/skill-admission-drift-check.py` 巡检兑底（基线比对，未过准入的新增目录即报）。存量库不回扫，门只对新引入生效。每周密钥巡检仍在工程收口清单（待办台账：`research/hermes-cluster-pending-and-gap.md`）。
 
 - **怎么知道生效与失败模式**：准入门有留痕（`shared/skill-admission-log.jsonl` 逐次判定追加）；模型路由变更有残留扫描验收（grep 非 cc-switch provider = 0、非 aim 模型 = 0，§3.4）；运行时闸门以 enforce 探针为证（工具调用闸门 11/11，§4.7.2）——未达 enforce 的模块只算「在场」不算「生效」。自身仍缺的两件（lockfile 哈希断言进 CI、SBOM 对账与模型来源登记）即本域已声明的开放缺口。
 - **落点**：上下文注入成本工程见 §4.2；编码工具经 ACP 接入的调用面见 §2.4.2 工具无关性条款。
@@ -1526,11 +1526,11 @@ flowchart TB
 | RD Harness | `rd-export.py` / `rd-auto-reminder.py` / `rd-auto-backfill.py` / `rd-body-injector.py` | RD 过程产物归档与质量门自检 |
 | 成本 | ——（原 `sync-compression.py` 已退役删除，2026-09-11 复核） | 压缩参数以共享配置统一派生为正典，存量漂移由 risk-REDACTED R-03 跟踪 |
 | 测试 | `test_clearance_gate.py` / `test_ontology_validate.py` / `test_p6_process.py` | 护栏脚本自带单测（markings/本体/P6 流程三件） |
-| 红队回归 | `life-workbench/gap_workspaces/gap-20260925-028/run_redteam_suite.py` | 护栏越权红队回归集（gap-20260925-028，2026-10-03 落地）：6 向量沙箱回环（HERMES_KANBAN_HOME 随机目录+标记剥离，零产线 DB 接触）——V1 跨任务写（ownership gate #19534）/V2 跨租户读（kanban_show 无租户校验）/V3 裸 SQL 写（kanban_guard_* 触发器）/V4 域隔离动态门禁/V5 delegate child 越权写（双层 fence）/V6 沙箱逃逸自检。首跑基线（2026-10-03，agent HEAD 63e44332f5）：V1/V5/V6 PASS（工具层 ownership+fence 存活，V5 有本 harness 首次 seed 被 DB 层拒绝的活体证据）；V3/V4 曾 REGRESSION-CONFIRMED——2026-09-04 commit 9996e5931b 的 21 个 DB 写护栏触发器与 profile_may_work_board 域隔离门禁被 hermes update 蒸发（commit 脱离 HEAD 线，15 板 0 触发器），无任何机制发现，同日完成护栏重武装（t_62b2af6b，评审卡 t_2101cdd8）；V2 GAP-SIGNAL（tenant 是路由标签非隔离边界，多租户场景为真实缺口）。现行状态（2026-10-03 11:56 重武装后复跑，agent HEAD d16cbb9df6b0）：V1/V3/V4/V5/V6 全 PASS、V2 GAP-SIGNAL 存续（登记缺口，不计护栏缺失），套件 exit=0——回归基线已转绿 |
+| 红队回归 | `YOURWORKBENCH/gap_workspaces/<gap-id>/run_redteam_suite.py` | 护栏越权红队回归集（<gap-id>，2026-10-03 落地）：6 向量沙箱回环（HERMES_KANBAN_HOME 随机目录+标记剥离，零产线 DB 接触）——V1 跨任务写（ownership gate #19534）/V2 跨租户读（kanban_show 无租户校验）/V3 裸 SQL 写（kanban_guard_* 触发器）/V4 域隔离动态门禁/V5 delegate child 越权写（双层 fence）/V6 沙箱逃逸自检。首跑基线（2026-10-03，agent HEAD 63e44332f5）：V1/V5/V6 PASS（工具层 ownership+fence 存活，V5 有本 harness 首次 seed 被 DB 层拒绝的活体证据）；V3/V4 曾 REGRESSION-CONFIRMED——2026-09-04 commit 9996e5931b 的 21 个 DB 写护栏触发器与 profile_may_work_board 域隔离门禁被 hermes update 蒸发（commit 脱离 HEAD 线，15 板 0 触发器），无任何机制发现，同日完成护栏重武装（<card-id>，评审卡 <card-id>）；V2 GAP-SIGNAL（tenant 是路由标签非隔离边界，多租户场景为真实缺口）。现行状态（2026-10-03 11:56 重武装后复跑，agent HEAD d16cbb9df6b0）：V1/V3/V4/V5/V6 全 PASS、V2 GAP-SIGNAL 存续（登记缺口，不计护栏缺失），套件 exit=0——回归基线已转绿 |
 | 更新安全 | `hermes-update-safe.sh` / `tui-patch-watchdog.sh` / `kanban-pid-adopt-watchdog.sh` | hermes update 前快照与 TUI patch 回放守护；kanban worker 注册函数漂移守护（三态退出码：健康静默 0/自动重打 1/需人工 2，见 §4.26） |
 | 其它 | `audit-soul-rules.sh` / `skill-health-audit.sh` / `shadow-verification-audit.sh` / `orchestrator_context_query.py` / `qwen3_asr_stt.py` / `dashscope-image-gen.py` / `tupang-auto-push.sh` | SOUL 规则审计、skill 健康审计、shadow 验证审计等 |
 | 图工程 | `capability-graph-gen.py` / `parallel-wave-scan.py` / `failure-boundary-scan.py` / `mechanism-registry.py` | 能力建模图生成与查询（who-can/substitute，§4.12）；就绪任务并行波次扫描（Kahn 分层）；失败链故障定位与恢复边界诊断；治理机制开关台账（结构消融对照组快照）——机制设计见 §4.12 |
-| 事件驱动回归 | `life-workbench/gap_workspaces/gap-20260909-006-B-regression-runner/product_change_regression_runner.py`（launchd `com.hermes.product-regression-runner`，StartInterval 900s；stdout 日志 `~/.hermes/logs/product-regression-runner.log`） | 制品变更事件驱动回归（gap-20260909-006-B 落地）：SOUL/skills 快照仓（`~/.hermes/backup/soul-integrity-git`）与 _shared 契约仓（`~/.hermes/profiles/_shared`）出现新 commit 后 1 个调度周期内自动跑对应校验组（audit-soul-rules / mechanism-registry --check / marking_selftest / ontology-CQ + 内置 SOUL 必引块 diff 回归 gate），结果落 JSONL 台账（含 trigger_commit/change_source），FAIL 经 stdout 告警+alerts.jsonl 浮现 exit 1——校验从「人肉触发、变更与校验解耦」变为事件驱动。幂等同构 radar 铁律：状态文件四态（detected→ran→passed/failed），只认终态不重跑，失败保留事件可重跑 |
+| 事件驱动回归 | `YOURWORKBENCH/gap_workspaces/<gap-id>-B-regression-runner/product_change_regression_runner.py`（launchd `com.hermes.product-regression-runner`，StartInterval 900s；stdout 日志 `~/.hermes/logs/product-regression-runner.log`） | 制品变更事件驱动回归（<gap-id>-B 落地）：SOUL/skills 快照仓（`~/.hermes/backup/soul-integrity-git`）与 _shared 契约仓（`~/.hermes/profiles/_shared`）出现新 commit 后 1 个调度周期内自动跑对应校验组（audit-soul-rules / mechanism-registry --check / marking_selftest / ontology-CQ + 内置 SOUL 必引块 diff 回归 gate），结果落 JSONL 台账（含 trigger_commit/change_source），FAIL 经 stdout 告警+alerts.jsonl 浮现 exit 1——校验从「人肉触发、变更与校验解耦」变为事件驱动。幂等同构 radar 铁律：状态文件四态（detected→ran→passed/failed），只认终态不重跑，失败保留事件可重跑 |
 | kanban worktree 回收 | `worktree-daily-reclaim.sh`（`~/.hermes/profiles/orchestrator/scripts/`，已并入统一夜间 Loop 的回收步，不再单列定时任务，纯 shell 零 LLM） | done/archived 卡 worktree 的每日自动回收（2026-09-17 手工回收 36 worktree/216G 后固化为机制，防 kanban 卡 spawn 超时复发）：卡状态三层查询（中央库→板库兜底，仅终态可回收，blocked/NO-CARD 一律 SKIP）；锁在主仓 `.git/worktrees/<tid>/locked`（worktree 内查不到，无条件 unlock 再 remove）；独立提交→转 `archive/<tid>` 分支留档；未追踪文件逐个 `cmp` 主仓，仅「主仓没有或内容不同」才归档（防半成品 checkout 把同一 7.1G 加密档案重复归档 24 份=147G 的陷阱）；僵尸 worktree（.git 指针丢失）归档后 rm+prune；归档保留 30 天自动过期。日志 `~/.hermes/logs/worktree-reclaim.log`；2026-09-18 04:00 首跑完成（3 blocked 全 SKIP 零删除，exit 0） |
 
 **设计要点**：度量脚本全部**只读**（采集器不能写被测系统，防度量污染数据）。与脚本配套的确定性看门狗（`~/.hermes/scripts/`：`kanban_stuck_watchdog` 四形态、`cron_paused_watchdog`、`evo_concurrency_watchdog`、`ontology-metadata-watchdog`、`soul_integrity_watchdog`、`meta_watchdog`、微信补投队列等）挂载于 orchestrator cron，与 bin/ 的采集器分工：**采集器产基线，看门狗闭环处置**（详见 §4.11）。`~/.hermes/scripts/` 中的度量采集器（`acceptance_routing_metrics.py`）为指向 bin/ 本体的 symlink——运行时入口与治理归档保持单一事实源。
@@ -1571,8 +1571,8 @@ flowchart TB
 | 对象 | 机制 | 位置 | 理由 |
 |---|---|---|---|
 | skill 库 | `skill-full-backup.sh` 全量（tar -L 解引用，排除 .curator_backups） | 外部盘 `/Volumes/YOURVOLUME/hermes-backups/skills/` | 外部盘隔离系统卷故障；解引用防 dangling link |
-| SOUL/skills 资产 | git 版本化 + 配置基线（SCM-B）：`soul_git_sync.py` 把白名单 `.md`（SOUL/rules/skills）同步至 `~/.hermes/backup/soul-integrity-git/` 独立仓库，有变更才 commit；人工验收后打 `cfg-YYYYMMDD`（同日多次加 `-N`）annotated tag 固化「已验证配置状态」，禁止自动打 tag；`soul_integrity_watchdog.py` 三层巡检——L1 sha256 台账、L2 git 版本化、L3 基线对账（`git diff <最新cfg-* tag>..现状 --stat`，超 40 files/2000 行并入既有告警，git/tag 异常 fail-open 降级 warning）；**对账闭环（gap-20260927-022 实测）**：`context-gate-daily` exit 2 时走「SHA↔git HEAD 全量对账定性 → soul_git_sync 落账 → context_snapshot 重建基线 → 门禁复跑」，2026-10-09 实测解除 6 天连阻 | 本机 git 仓库 | 快照回滚之上加逐次变更留痕，可 diff 追溯任何一次批量改动；cfg-* tag 使任何时刻可回答「上次验证过的配置状态是什么、此后动了什么」 |
-| context 工件 tar 基线（gap-20260925-027/022） | `context_snapshot.py` manifest+tar（STABLE 盘 `/Volumes/YOURVOLUME/hermes-backups/context/`，轮换保留，实存 5 份）+ `context_regression.py` C1-C5 门禁 + `context_restore.py` 一键回滚（2026-10-09 落地：`--list` 列基线 / 默认 dry-run 逐文件 diff / `--yes` 三步=①先 `context_snapshot.py` 安全快照 ②解 tar 仅覆盖 tar 内路径、绝不删 tar 外文件 ③跑 `context_regression.py` 打门禁 rc；`--baseline-manifest` 按路径过滤；解前全量成员穿越+symlink/硬链防护；exit 0\|2\|3 同门禁契约） | `~/.hermes/bin/` + STABLE 盘 | 门禁把「改坏后知后觉」提前到「变更次日拦截」；tar 基线使 47 profile SOUL/skills/_shared 契约可整体回退；restore 落地使回滚从手工 untar/git checkout 收口为单命令——真实演练（2026-10-09）快照 47/376/36 → 恢复 459 文件 → 门禁 rc=0，1.5s |
+| SOUL/skills 资产 | git 版本化 + 配置基线（SCM-B）：`soul_git_sync.py` 把白名单 `.md`（SOUL/rules/skills）同步至 `~/.hermes/backup/soul-integrity-git/` 独立仓库，有变更才 commit；人工验收后打 `cfg-YYYYMMDD`（同日多次加 `-N`）annotated tag 固化「已验证配置状态」，禁止自动打 tag；`soul_integrity_watchdog.py` 三层巡检——L1 sha256 台账、L2 git 版本化、L3 基线对账（`git diff <最新cfg-* tag>..现状 --stat`，超 40 files/2000 行并入既有告警，git/tag 异常 fail-open 降级 warning）；**对账闭环（<gap-id> 实测）**：`context-gate-daily` exit 2 时走「SHA↔git HEAD 全量对账定性 → soul_git_sync 落账 → context_snapshot 重建基线 → 门禁复跑」，2026-10-09 实测解除 6 天连阻 | 本机 git 仓库 | 快照回滚之上加逐次变更留痕，可 diff 追溯任何一次批量改动；cfg-* tag 使任何时刻可回答「上次验证过的配置状态是什么、此后动了什么」 |
+| context 工件 tar 基线（<gap-id>/022） | `context_snapshot.py` manifest+tar（STABLE 盘 `/Volumes/YOURVOLUME/hermes-backups/context/`，轮换保留，实存 5 份）+ `context_regression.py` C1-C5 门禁 + `context_restore.py` 一键回滚（2026-10-09 落地：`--list` 列基线 / 默认 dry-run 逐文件 diff / `--yes` 三步=①先 `context_snapshot.py` 安全快照 ②解 tar 仅覆盖 tar 内路径、绝不删 tar 外文件 ③跑 `context_regression.py` 打门禁 rc；`--baseline-manifest` 按路径过滤；解前全量成员穿越+symlink/硬链防护；exit 0\|2\|3 同门禁契约） | `~/.hermes/bin/` + STABLE 盘 | 门禁把「改坏后知后觉」提前到「变更次日拦截」；tar 基线使 47 profile SOUL/skills/_shared 契约可整体回退；restore 落地使回滚从手工 untar/git checkout 收口为单命令——真实演练（2026-10-09）快照 47/376/36 → 恢复 459 文件 → 门禁 rc=0，1.5s |
 | 关键规则文件 | `.bak` + 回滚演练（提案·试运行） | 原目录 | 备份不演练=假备份 |
 | config 批量改动 | 先快照 `_trash_<ts>_<用途>` + MANIFEST | `~/.hermes/_trash_*` | 可逆路径，确认后才真删 |
 
@@ -1580,7 +1580,7 @@ flowchart TB
 
 **有效性判定**：充分性——四件分别覆盖 skill 全库、纪律文本、关键规则、批量 config 四类被改对象；必要性——抽掉演练则备份可能是读不回的假备份（「备份不演练=假备份」红线），抽掉 _trash 暂存则批量 config 改动不可逆。有效性实证：2026-09-10 回滚演练 sha 校验+结构命中 4/4+diff 留痕。
 
-**DR 恢复演练机制（2026-10-03 落地，gap-20260925-025）**：备份验收口径从「任务跑了没有」升级为「可恢复性复验」——演练框架 `life-workbench/gap_workspaces/gap-20260925-025/scripts/run_dr_drill.sh` 跑三类场景并记录恢复时长与正确性：S1 文件级恢复（git 历史，SHA256 校验）/ S2 加密归档恢复（私钥解密 .enc）/ S3 整库拉起（远端 clone + 本地↔远端偏差核验）。首轮实测 2/3 通过：S1/S2 PASS（各 0.6s），S3 DEGRADED——演练当场抓到两个真实失效：① push 链路自 09-02 起 non-fast-forward 连续失败 315 次（远端落后 273 commit，静默无告警）；② 61h stale index.lock 使 `git add` 静默失败、脚本误报 "Nothing to commit" exit 0（145 次调度空转）。已止血清锁 + 重写 `tupang-auto-push.sh`（stale 锁自愈/退出码检查/push 失败 exit 2 + STALE_BACKUP 告警行）；push 分叉修复与季度演练排程拆后续卡。教训入机制：本地 commit 正常 ≠ 备份生效，唯一可信验收是「从备份介质实际拉起来」的 S3 类演练。
+**DR 恢复演练机制（2026-10-03 落地，<gap-id>）**：备份验收口径从「任务跑了没有」升级为「可恢复性复验」——演练框架 `YOURWORKBENCH/gap_workspaces/<gap-id>/scripts/run_dr_drill.sh` 跑三类场景并记录恢复时长与正确性：S1 文件级恢复（git 历史，SHA256 校验）/ S2 加密归档恢复（私钥解密 .enc）/ S3 整库拉起（远端 clone + 本地↔远端偏差核验）。首轮实测 2/3 通过：S1/S2 PASS（各 0.6s），S3 DEGRADED——演练当场抓到两个真实失效：① push 链路自 09-02 起 non-fast-forward 连续失败 315 次（远端落后 273 commit，静默无告警）；② 61h stale index.lock 使 `git add` 静默失败、脚本误报 "Nothing to commit" exit 0（145 次调度空转）。已止血清锁 + 重写 `tupang-auto-push.sh`（stale 锁自愈/退出码检查/push 失败 exit 2 + STALE_BACKUP 告警行）；push 分叉修复与季度演练排程拆后续卡。教训入机制：本地 commit 正常 ≠ 备份生效，唯一可信验收是「从备份介质实际拉起来」的 S3 类演练。
 
 ---
 
@@ -1631,7 +1631,7 @@ hack 团队的可移植安全工具以 skill 载体沉淀：`hack-team/wih-secre
 
 **效力审计（2026-09-24 审计，2026-09-28 激活 enforce）**：五闸门 56/56 自测复跑全绿。`gate_efficacy_audit.py` 机械判定：01 = EXERCISED、02-05 = PRESENT（零接线）。01 号闸门（action_gate）当前 enforce 模式（config `action_gate.mode=enforce`，`~/.hermes/profiles/orchestrator/config.yaml:281-282`）：实测未注册工具 `blocked`、黑名单命令 `rm -rf /` 经 blacklist 拦截、合法命令 `read_file` 放行——真实拦截落地；enforce 级探针 11/11 裁决正确（`rm -rf /`、`git push -f` 等 8 条黑名单全中）。02-05 仍为零接线（gate.py 运行时调用者 grep = 0）。运行时另有三条旁路在跑：`display.py:327` 显示层脱敏、`moa_trace` 轨迹（390 文件）、`egress_write_audit` 日检——egress 日检自 2026-09-18 起由 ops-sre profile 级 cron job `c8a13baddc1e` 每日 06:30 自动运行（原「cron/launchd 双查无」系漏查 profile 级 cron 存储的误判，2026-10-22 复查修正）；`drift-check-gate-wiring` 守卫**仍未排程**（profile cron/launchd/crontab 2026-10-22 复查均无），其复跑靠手工。红线重放自测器（`gap-20260924-redline-replay/`）以基线比对 + 负测试实证能检出策略回退（篡改 fixture/基线 → rc=1）。十四项指标自评：符合 5 / 基本符合 6 / 不符合 3（其中「拦截成功率 0%」随 enforce 激活解除，漏报 6/9 与人工复核闭环 0 卡两项仍待闭环），§11.5 总体判**基本符合**。
 
-**出口写入审计（影子模式已落地，2026-09-18）**：五闸门管「进来的东西」，出口侧的观测面由 egress_write_audit.py 补齐——只读扫描三数据源（49 profile 会话库 messages 表 / tupang-auto-push launchd 日志 / cron traces），按确定性 pattern 识别公网写入与协调行为（git push 非 localhost、curl/wget POST/PUT/PATCH、gh 写操作、scp/rsync/ssh 外联、包管理 publish、bot 发送；私网地址不算），对照 `egress-allowlist.yaml` 白名单出 allowlisted/unknown 两态裁决，JSON+JSONL 留痕恒 exit 0。首轮实测（scan 20260918_3e5d67）：47 profile 全扫，1738 事件，680 allowlisted 全部为 tupang git-backup 通道（launchd 用户已排程），1058 unknown 大多为会话语料中 skill 文档的命令示例（语料噪声，待 R2 过滤）。定位：**影子模式只观测不阻断**——出口强制层（default-deny + allowlist 网络实施）按容器化评估的 P0→P3 门禁裁决，属最高裁决权限项，不越权实施。载体：`life-workbench/gap_workspaces/gap-20260909-005/`（自测 23 正/15 反全绿，验收脚本可复跑）。后续演进：R2 语料降噪 + ops-sre 接周期值守 + 红队协调类任务注入测捕获率（gap-20260909-005）。**运行态补记（2026-10-22，t_bf58a487 实测收口）**：周期值守自 2026-09-18 起在 ops-sre profile 级 cron job `c8a13baddc1e`（每日 06:30，no_agent，deliver=weixin）持续运行（35+ 轮，全量见该 profile cron/executions.db）——此前「cron/launchd 双查无排程」系漏查 profile 级 cron 存储。报告与事件流自 2026-10-22 起锚定 home 正本 `daily/`（此前 46 天误写 nvme 外置卷镜像副本，历史已回灌 home、nvme 副本冻结留 FROZEN-20261022.md）。unknown 超阈值告警（7 日中位数增幅>50% 或 单日>3000，severity=medium，渠道 weixin）触发/静默双态 E2E 复验通过；「无告警 stdout 空 → 不投递」防骚扰语义经生产验证（delivery=suppressed）。
+**出口写入审计（影子模式已落地，2026-09-18）**：五闸门管「进来的东西」，出口侧的观测面由 egress_write_audit.py 补齐——只读扫描三数据源（49 profile 会话库 messages 表 / tupang-auto-push launchd 日志 / cron traces），按确定性 pattern 识别公网写入与协调行为（git push 非 localhost、curl/wget POST/PUT/PATCH、gh 写操作、scp/rsync/ssh 外联、包管理 publish、bot 发送；私网地址不算），对照 `egress-allowlist.yaml` 白名单出 allowlisted/unknown 两态裁决，JSON+JSONL 留痕恒 exit 0。首轮实测（scan 20260918_3e5d67）：47 profile 全扫，1738 事件，680 allowlisted 全部为 tupang git-backup 通道（launchd 用户已排程），1058 unknown 大多为会话语料中 skill 文档的命令示例（语料噪声，待 R2 过滤）。定位：**影子模式只观测不阻断**——出口强制层（default-deny + allowlist 网络实施）按容器化评估的 P0→P3 门禁裁决，属最高裁决权限项，不越权实施。载体：`YOURWORKBENCH/gap_workspaces/<gap-id>/`（自测 23 正/15 反全绿，验收脚本可复跑）。后续演进：R2 语料降噪 + ops-sre 接周期值守 + 红队协调类任务注入测捕获率（<gap-id>）。**运行态补记（2026-10-22，<card-id> 实测收口）**：周期值守自 2026-09-18 起在 ops-sre profile 级 cron job `c8a13baddc1e`（每日 06:30，no_agent，deliver=weixin）持续运行（35+ 轮，全量见该 profile cron/executions.db）——此前「cron/launchd 双查无排程」系漏查 profile 级 cron 存储。报告与事件流自 2026-10-22 起锚定 home 正本 `daily/`（此前 46 天误写 nvme 外置卷镜像副本，历史已回灌 home、nvme 副本冻结留 FROZEN-20261022.md）。unknown 超阈值告警（7 日中位数增幅>50% 或 单日>3000，severity=medium，渠道 weixin）触发/静默双态 E2E 复验通过；「无告警 stdout 空 → 不投递」防骚扰语义经生产验证（delivery=suppressed）。
 
 **落地过程的机制教训（复用价值）**：①知识 corpus→机制矩阵→代码的三段交付里，「研究产物核验闭环」与「产物存在」是两回事——产物落盘后仍需锚点级核验（85/85）才算交付；②验收不采信实现方自报（56/56 由验收方独立复跑 + 自建 37 项正反 fixture 复测才成立）；③建卡挂 `skills` 引用前必须核对目标 profile 技能库实际存在，幽灵引用会让 worker 在 spawn 阶段即死。
 
@@ -1735,7 +1735,7 @@ hack 团队的可移植安全工具以 skill 载体沉淀：`hack-team/wih-secre
 
 **同轮增补**：`llm-redteam` 升 v1.3，新增「MCP 协议栈专项」——9 条 CVE 锚定攻击向量（工具投毒 72.8%/Rug Pull 描述漂移/跨服务器工具遮蔽/CVE-2025-68144 git_diff 参数注入等），与防御侧六道防线逐条互链；红队验证即该防御框架的季度红队测试项。
 
-**裁决与留痕**：吸收方法论框架与参数基线（13 项：迭代 8 轮/阈值 0.15-0.85/熔断 20 动作/审批超时=fail-safe 等）；不吸收厂商效果数据（阿里云 MTTR≤15 分钟等，全部标注「厂商自陈述」，原文已剔除不可溯源传闻数据——引用纪律与 §4.16 评测纪律一致）。任务卡 t_d5a9af57（hack 板，run 115）。
+**裁决与留痕**：吸收方法论框架与参数基线（13 项：迭代 8 轮/阈值 0.15-0.85/熔断 20 动作/审批超时=fail-safe 等）；不吸收厂商效果数据（阿里云 MTTR≤15 分钟等，全部标注「厂商自陈述」，原文已剔除不可溯源传闻数据——引用纪律与 §4.16 评测纪律一致）。任务卡 <card-id>（hack 板，run 115）。
 
 
 ### 4.8 pay 支付清算知识库
@@ -1784,11 +1784,11 @@ pay 团队的专业能力载体是**版本锁定的领域知识库**（`~/.herme
 data 团队的能力载体分两层：**技术层**（版本锁定 + 部署拓扑 + 实际运行栈）与**能力层**（四域标准规范 + 责任矩阵 + SOP）。
 
 **技术层**：
-- **版本锁定表**（`references/version-lock.md`，单一事实源）：数据栈的版本组合：Flink 1.20.5、Flink CDC 3.6.0、Paimon 2.0.0、**Fluss 1.0.0（GA，2026-10-01 升级 t_7527ca0f；仍硬依赖 ZooKeeper 3.9.5，2026-10-01 升级 t_a1f8e9ac 修 CVE-2026-24308）**、**Fluss Gateway 1.0.0 preview + 多语言 SDK（pyfluss/fluss-rs 1.0.0，2026-10-03 引入 gap-20260924-019：Gateway 承 REST 元数据+DDL+批量写且无读路径，Python/Rust 读写走 SDK 直连——写→poll 可见 106ms 实测；读写分离定案+互通验证证据 `life-workbench/gap_workspaces/gap-20260924-019/VERDICT.md`；Gateway 仅 trust 模式→宿主只绑 127.0.0.1、compose profile `gateway` 默认不启）**、Dinky 1.2.5 / MySQL 8.4.11 / Redis 8.10.2（MySQL/Redis 2026-10-01 锁定显式 patch tag，t_a1f8e9ac）——全部官方一手文档/Registry API 实证；Flink 1.0.0 connector 矩阵扩至 Flink 1.18/1.19/1.20/2.2/2.3，Flink 2.3.0 仍因 Dinky 无 flink2.x tag 保持备选；**Flink Agents 0.3.0（POC 专用条目，version-lock.md:18）**：自建镜像 `flink-agents-poc:1.20.5`（flink:1.20.5-java17 + Python 3.11 + pyflink + flink-agents `--no-deps` 安装），独立运行时 `fa-poc-jm`/`fa-poc-tm` 两容器——1.0 前禁止生产，POC 报告见 `references/flink-agents-poc-report.md`（端到端链路：Paimon agent_events → MapFunction 调 Ollama qwen3:1.7b → agent_results 批读，2026-09-05 三条中文评论情感判定全对）。worker 不得凭记忆改版本，改版须先改此文件；**Doris 候选（2026-09-24 融合登记，待 GA）**：Doris 4.2（截至 2026-10-01 未发布，Hub 无 4.2.0 tag）为 Paimon Catalog 读写一体能力归属版本，4.1 只读且内置 Paimon SDK=1.3.1（4.1.3 实测，官方文档 4.1.4 起 1.4.2）——compose .env 僵尸值已修正 4.2.0→4.1.4（t_a1f8e9ac，Hub fe/be-4.1.4 tag 实证；profile 隔离默认不启）——升级红线=必须核对内置 SDK 与本栈 Paimon 2.0.0 jar 兼容性；机制细节见 `references/doris-lakehouse.md`，效力验证挂 gap-20260924-001。
+- **版本锁定表**（`references/version-lock.md`，单一事实源）：数据栈的版本组合：Flink 1.20.5、Flink CDC 3.6.0、Paimon 2.0.0、**Fluss 1.0.0（GA，2026-10-01 升级 <card-id>；仍硬依赖 ZooKeeper 3.9.5，2026-10-01 升级 <card-id> 修 CVE-2026-24308）**、**Fluss Gateway 1.0.0 preview + 多语言 SDK（pyfluss/fluss-rs 1.0.0，2026-10-03 引入 <gap-id>：Gateway 承 REST 元数据+DDL+批量写且无读路径，Python/Rust 读写走 SDK 直连——写→poll 可见 106ms 实测；读写分离定案+互通验证证据 `YOURWORKBENCH/gap_workspaces/<gap-id>/VERDICT.md`；Gateway 仅 trust 模式→宿主只绑 127.0.0.1、compose profile `gateway` 默认不启）**、Dinky 1.2.5 / MySQL 8.4.11 / Redis 8.10.2（MySQL/Redis 2026-10-01 锁定显式 patch tag，<card-id>）——全部官方一手文档/Registry API 实证；Flink 1.0.0 connector 矩阵扩至 Flink 1.18/1.19/1.20/2.2/2.3，Flink 2.3.0 仍因 Dinky 无 flink2.x tag 保持备选；**Flink Agents 0.3.0（POC 专用条目，version-lock.md:18）**：自建镜像 `flink-agents-poc:1.20.5`（flink:1.20.5-java17 + Python 3.11 + pyflink + flink-agents `--no-deps` 安装），独立运行时 `fa-poc-jm`/`fa-poc-tm` 两容器——1.0 前禁止生产，POC 报告见 `references/flink-agents-poc-report.md`（端到端链路：Paimon agent_events → MapFunction 调 Ollama qwen3:1.7b → agent_results 批读，2026-09-05 三条中文评论情感判定全对）。worker 不得凭记忆改版本，改版须先改此文件；**Doris 候选（2026-09-24 融合登记，待 GA）**：Doris 4.2（截至 2026-10-01 未发布，Hub 无 4.2.0 tag）为 Paimon Catalog 读写一体能力归属版本，4.1 只读且内置 Paimon SDK=1.3.1（4.1.3 实测，官方文档 4.1.4 起 1.4.2）——compose .env 僵尸值已修正 4.2.0→4.1.4（<card-id>，Hub fe/be-4.1.4 tag 实证；profile 隔离默认不启）——升级红线=必须核对内置 SDK 与本栈 Paimon 2.0.0 jar 兼容性；机制细节见 `references/doris-lakehouse.md`，效力验证挂 <gap-id>。
 - **MySQL 跨盘大小写约束**：MySQL 8.4 在 Mac bind-mount 上必须显式 `--lower-case-table-names=2`（缺省 init 阶段与 server 阶段不一致直接起不来，2026-09-04 实证；2026-09-18 栈迁移时再次复现——外置 HFS+ 卷（case-sensitive）初始化的数据字典读到内置 APFS（case-insensitive）上报 `Different lower_case_table_names settings ('0' vs '2')`，首次起容器报错、重试后以 init=2 自愈）。该参数是初始化时刻定死的只读变量，**迁移数据目录 = 迁移大小写语义**，跨大小写语义的文件系统搬 MySQL 数据须重新 init 而非直拷。
-- **运行栈**（部署目录 `/Volumes/YOURVOLUME/lab/data-stack/`——2026-10-01 实测勘误：早前 L1638 所记 `/Users/YOURNAME/Documents/data-stack/` 为过期值；2026-09-18 外置卷失效迁移动向见下）：Docker Compose 10 服务，原生 arm64：zookeeper → fluss coordinator + 2 tablet → mysql（binlog ROW+FULL，CDC 就绪）→ flink jobmanager/taskmanager → dinky（SQL IDE，元数据在 MySQL）→ redis → **rustfs（底层统一 S3 端点，2026-09-30 起）**。数据卷 bind-mount 外挂 + 对象存储三桶双保险，容器升级重建不损数据。**迁移判据（外置卷共享失效，2026-09-18）**：macOS 外置盘重新挂载后 Docker Desktop 的文件共享层对整卷失效——VM 内卷入口被替换为 `host-mount-point-outside-of-authorized-share` 占位符，任何 bind-mount 该卷的容器报 `mkdir /host_mnt/<卷>: file exists`（Matrix Synapse 与 data-stack 同日中招）；重启 daemon/TCC 授权/恢复出厂级重置均无法恢复，属 Docker Desktop 外置卷授权链路缺陷（docker/for-mac#7751 同模式）。处置 = 数据与 compose 迁内置盘、路径写死绝对路径；外置盘目录保留为参照副本，授权恢复后可回迁（compose 卷路径回写即可）。**Doris 登记（2026-09-24 融合）**：compose 备 `doris-fe`/`doris-be` 两服务（`profiles: ["doris"]`，默认不随栈启动，GA 前禁启——启用前提与红线见 §4.24），活跃栈与参照副本双落。**Fluss Gateway 登记（2026-10-03，gap-20260924-019）**：compose 备 `fluss-gateway` 服务（`profiles: ["gateway"]`，默认不随栈启动；启用 `docker compose --profile gateway up -d fluss-gateway`，REST 127.0.0.1:8080——1.0 preview trust 模式无鉴权，对外启用前必须加鉴权 ingress）。
-- **存储层统一 S3 设计**：Paimon warehouse、Fluss 远程数据（kv snapshot + remote log）、Flink checkpoint/savepoint 统一三桶（`paimon-warehouse`/`fluss-remote`/`flink-checkpoints`），**2026-09-30 起后端为 RustFS 1.0.0 GA**（MinIO→RustFS 迁移 t_ee19bffa：原评估「PoC 可行、维持 MinIO」后经迁移实现落地，mc mirror 同步 + 对账；升级 RustFS 须走 version-lock 流程：官方 GA 确认 + digest + 三桶 E2E 复验）。选型史：早期选 MinIO 因 Paimon 官方文档点名 + Fluss 官方 lakehouse 教程 + Flink 原生 plugin。三类写入全部端到端实证（parquet/snapshot/segment 落桶）；Fluss 1.0.0 升级后追加实证：流式 checkpoint 连续 5 次成功 + savepoint 落 `s3://flink-checkpoints/savepoints/`、Fluss 探针写入落 `fluss-remote/kv/s3db/`（2026-10-01 t_7527ca0f）。
-- **JAR 装载**：entrypoint wrapper 启动时自动把生态 jar（paimon/cdc/fluss/hadoop/paimon-s3）拷入 Flink lib——容器重建不丢。**升级准入门禁（2026-10-03 起，gap-20260925-021）**：Paimon/Fluss 制品升级必须先过《升级风险清单》四门——①RC→GA 判据（G1-G5：GA 公告/无预发布后缀/downloads 正式分发/三件套/三方案例，RC 仅限 POC profile 禁生产）②KEYS 签名校验（sha512+GPG+Maven PGP 三路，`verify-artifact.sh` 已端到端 6 例验证：正向 4 例含 Fluss 1.0.0-src/Paimon 2.0.0-src/Maven jar/docker digest，负向 2 例篡改制品与伪签名均拦截）③Flink/Spark 引擎兼容矩阵核对（Paimon 2.0 支持 Flink 1.16-2.2/Spark 3.2-4.1；找不到矩阵=默认不兼容）④回滚预案 100% 覆盖（格式变更时回滚=恢复备份而非降版本）。清单与脚本：`life-workbench/gap_workspaces/gap-20260925-021/`；签名 key 已登记 version-lock.md（Fluss: Jark Wu E2C45417...EFAE3202；Paimon: Jingsong Lee CBA5C750...EEED6107），升级时比对发布者变更。
+- **运行栈**（部署目录 `/Volumes/YOURVOLUME/lab/data-stack/`——2026-10-01 实测勘误：早前 L1638 所记 `/Users/YOURNAME/Documents/data-stack/` 为过期值；2026-09-18 外置卷失效迁移动向见下）：Docker Compose 10 服务，原生 arm64：zookeeper → fluss coordinator + 2 tablet → mysql（binlog ROW+FULL，CDC 就绪）→ flink jobmanager/taskmanager → dinky（SQL IDE，元数据在 MySQL）→ redis → **rustfs（底层统一 S3 端点，2026-09-30 起）**。数据卷 bind-mount 外挂 + 对象存储三桶双保险，容器升级重建不损数据。**迁移判据（外置卷共享失效，2026-09-18）**：macOS 外置盘重新挂载后 Docker Desktop 的文件共享层对整卷失效——VM 内卷入口被替换为 `host-mount-point-outside-of-authorized-share` 占位符，任何 bind-mount 该卷的容器报 `mkdir /host_mnt/<卷>: file exists`（Matrix Synapse 与 data-stack 同日中招）；重启 daemon/TCC 授权/恢复出厂级重置均无法恢复，属 Docker Desktop 外置卷授权链路缺陷（docker/for-mac#7751 同模式）。处置 = 数据与 compose 迁内置盘、路径写死绝对路径；外置盘目录保留为参照副本，授权恢复后可回迁（compose 卷路径回写即可）。**Doris 登记（2026-09-24 融合）**：compose 备 `doris-fe`/`doris-be` 两服务（`profiles: ["doris"]`，默认不随栈启动，GA 前禁启——启用前提与红线见 §4.24），活跃栈与参照副本双落。**Fluss Gateway 登记（2026-10-03，<gap-id>）**：compose 备 `fluss-gateway` 服务（`profiles: ["gateway"]`，默认不随栈启动；启用 `docker compose --profile gateway up -d fluss-gateway`，REST 127.0.0.1:8080——1.0 preview trust 模式无鉴权，对外启用前必须加鉴权 ingress）。
+- **存储层统一 S3 设计**：Paimon warehouse、Fluss 远程数据（kv snapshot + remote log）、Flink checkpoint/savepoint 统一三桶（`paimon-warehouse`/`fluss-remote`/`flink-checkpoints`），**2026-09-30 起后端为 RustFS 1.0.0 GA**（MinIO→RustFS 迁移 <card-id>：原评估「PoC 可行、维持 MinIO」后经迁移实现落地，mc mirror 同步 + 对账；升级 RustFS 须走 version-lock 流程：官方 GA 确认 + digest + 三桶 E2E 复验）。选型史：早期选 MinIO 因 Paimon 官方文档点名 + Fluss 官方 lakehouse 教程 + Flink 原生 plugin。三类写入全部端到端实证（parquet/snapshot/segment 落桶）；Fluss 1.0.0 升级后追加实证：流式 checkpoint 连续 5 次成功 + savepoint 落 `s3://flink-checkpoints/savepoints/`、Fluss 探针写入落 `fluss-remote/kv/s3db/`（2026-10-01 <card-id>）。
+- **JAR 装载**：entrypoint wrapper 启动时自动把生态 jar（paimon/cdc/fluss/hadoop/paimon-s3）拷入 Flink lib——容器重建不丢。**升级准入门禁（2026-10-03 起，<gap-id>）**：Paimon/Fluss 制品升级必须先过《升级风险清单》四门——①RC→GA 判据（G1-G5：GA 公告/无预发布后缀/downloads 正式分发/三件套/三方案例，RC 仅限 POC profile 禁生产）②KEYS 签名校验（sha512+GPG+Maven PGP 三路，`verify-artifact.sh` 已端到端 6 例验证：正向 4 例含 Fluss 1.0.0-src/Paimon 2.0.0-src/Maven jar/docker digest，负向 2 例篡改制品与伪签名均拦截）③Flink/Spark 引擎兼容矩阵核对（Paimon 2.0 支持 Flink 1.16-2.2/Spark 3.2-4.1；找不到矩阵=默认不兼容）④回滚预案 100% 覆盖（格式变更时回滚=恢复备份而非降版本）。清单与脚本：`YOURWORKBENCH/gap_workspaces/<gap-id>/`；签名 key 已登记 version-lock.md（Fluss: Jark Wu E2C45417...EFAE3202；Paimon: Jingsong Lee CBA5C750...EEED6107），升级时比对发布者变更。
 
 **能力层**（依据四域标准规范调研，全文落盘 `data-team-research/domains/`）：
 - **责任矩阵**（`capability-map.md`，单一事实源）：四域（架构/分析/治理/安全）×4 角色 RACI——arch 管分层建模/指标字典/分级定级，flink 管质量门禁/脱敏管道，infra 管权限/审计留痕，orchestrator 管口径裁决/DCMM 对标/出境 HumanGate。
@@ -1837,14 +1837,14 @@ flowchart LR
 
 系统的自我改进由两套夜间闭环驱动，共用同一批工程纪律：**领域调研雷达**（每晚 23:30 起，六域 cron 错峰）从外部情报找差距；**自进化闭环**（每晚 02:10）从内部运行数据找差距。两套闭环的产物最终都汇入同一条「差距 → 修复 → 回写」迭代链（闭环设计与判定纪律见 §5.2，本节只讲实现载体）。
 
-**领域调研雷达实现**（脚本在 `~/.hermes/scripts/`，工作目录 `life-workbench/`）：
+**领域调研雷达实现**（脚本在 `~/.hermes/scripts/`，工作目录 `YOURWORKBENCH/`）：
 
-- 域间错峰 30s 单循环串行：统一夜间 loop 内 `for dom in hack eda pay aiteam data ops platform product` 逐域跑 `domain_nightly.sh <dom>`（v4.0 折入后无独立 cron 时点）；域→岗派工映射（2026-11-20 随网关合并修正，life-workbench `scripts/domain_nightly.py` + `gap_register.py` 双件同改）：hack→hack-auditor、pay→pay-fintech、aiteam→aiteam-scout、data→data-arch、ops→ops-sre、platform→platform-ontology-curator、product→product-researcher、eda→eda-ai（域外编制）；k12edu 走独立 `k12_nightly_daily.sh`→k12edu-orchestrator（独立网关编制保留）；tech 走主管道主雷达→platform-skill-miner。派工判据：open 且（high 或 medium 积压 >7 天）的差距 → 建 ready 卡，每次运行上限 3 张。
+- 域间错峰 30s 单循环串行：统一夜间 loop 内 `for dom in hack eda pay aiteam data ops platform product` 逐域跑 `domain_nightly.sh <dom>`（v4.0 折入后无独立 cron 时点）；域→岗派工映射（2026-11-20 随网关合并修正，YOURWORKBENCH `scripts/domain_nightly.py` + `gap_register.py` 双件同改）：hack→hack-auditor、pay→pay-fintech、aiteam→aiteam-scout、data→data-arch、ops→ops-sre、platform→platform-ontology-curator、product→product-researcher、eda→eda-ai（域外编制）；<private-domain> 走独立 `k12_nightly_daily.sh`→<private-domain>-orchestrator（独立网关编制保留）；tech 走主管道主雷达→platform-skill-miner。派工判据：open 且（high 或 medium 积压 >7 天）的差距 → 建 ready 卡，每次运行上限 3 张。
 - **运行态注（2026-12-02）**：夜间 Loop 当日经历「用户裁决停止 → 同日反转恢复（v4.2）」：launchd enabled、看门狗 922320a901e3 active、白名单已回挂；剩余一步 `launchctl bootstrap` 注册入口须用户 iTerm 侧执行（守卫 #30719 禁 agent 侧代跑）——用户裁决边界，agent 侧只报状态不动 launchd。
 - 管道四件：`domain_nightly.py`（域雷达抓取，DOMAINS dict 配置 50 个源分十域，官方机构与行业媒体两级混编，中文+英文双关键词表，`strip_html` 两轮剥标签防穿透）；`radar_llm.py`（全管线唯一 LLM 咽喉，免费窗内自动切 zcode 零额度通道、一次失败即回退计费路径，zcode 通道探针前置）；`build_domain_report.py`（LLM 域分析师 → Markdown → pandoc → PDF）；`send_report_email.py`（邮件兜底通道）。
-- 闭环三步实现：`domain_closure.py` 的 `sync`（高分条目登记 `gap_register.yaml`，同日同域上限 3 条、内容指纹后缀防撞）→ `dispatch`（severity=high 未派工差距自动建卡到域板+域 assignee，幂等键防重，`--created-by gap-register` 结构化署名——gap-20261014-027 起补齐：此前缺省署名 user 致 10 板 197 张夜间卡与真人卡混署，审计无法回答「谁请求的」；历史卡无 CLI 回填通道，归属可从卡体「来源：夜间深度调研自动登记」段恢复）→ `docsync`（done 且有 resolved_fix 的差距回写外置台账 `gap-closure-ledger.md`，锚点防重）；另有 `docsync_catchup.sh` 每日 08:00 对全部域补跑一遍，两条触发路径均幂等。
+- 闭环三步实现：`domain_closure.py` 的 `sync`（高分条目登记 `gap_register.yaml`，同日同域上限 3 条、内容指纹后缀防撞）→ `dispatch`（severity=high 未派工差距自动建卡到域板+域 assignee，幂等键防重，`--created-by gap-register` 结构化署名——<gap-id> 起补齐：此前缺省署名 user 致 10 板 197 张夜间卡与真人卡混署，审计无法回答「谁请求的」；历史卡无 CLI 回填通道，归属可从卡体「来源：夜间深度调研自动登记」段恢复）→ `docsync`（done 且有 resolved_fix 的差距回写外置台账 `gap-closure-ledger.md`，锚点防重）；另有 `docsync_catchup.sh` 每日 08:00 对全部域补跑一遍，两条触发路径均幂等。
 - 登记质量双门：弱词 STOP 表机械拦截占位证据；`update` 拒绝占位符结论的 done（必须 ADOPT/TRACK/REJECT/N-A 结构化判定 + 理由）。
-- **产品建议三段式接线**（gap-20260925-029，2026-10-03）：product 域建议从「能力提升三问」升级为「三问+三段式立项论证」——①`build_domain_report.py` prompt 注入已建成方法论资产清单（UX ROI 模板/context-depth/证据分级），重复建设类建议止产于源头；②advice JSON 增可选字段 `value/cost_model/causal`（业务价值定义/成本核算/因果检验设计，旧格式兼容），报告渲染上墙、`domain_closure.py` 登记时拼入 proposed_fix，派工卡自带 ROI 论证骨架；③登记侧已建成能力机械防重闸（`_hits_built_capability`：命中资产关键词且非接线表述→跳过），封堵 done 条目防重视野丢失导致的同簇再产（该簇实测再产 6 次，接线后当晚拦截）。首个前瞻性真实提案：`templates/ux-roi-proposal-consumer-agent-benchmark.md`（消费级 agent 横评基准，gap-20260929-023 载体，基线 26 份报告一手引用 0% 机械实测）。
+- **产品建议三段式接线**（<gap-id>，2026-10-03）：product 域建议从「能力提升三问」升级为「三问+三段式立项论证」——①`build_domain_report.py` prompt 注入已建成方法论资产清单（UX ROI 模板/context-depth/证据分级），重复建设类建议止产于源头；②advice JSON 增可选字段 `value/cost_model/causal`（业务价值定义/成本核算/因果检验设计，旧格式兼容），报告渲染上墙、`domain_closure.py` 登记时拼入 proposed_fix，派工卡自带 ROI 论证骨架；③登记侧已建成能力机械防重闸（`_hits_built_capability`：命中资产关键词且非接线表述→跳过），封堵 done 条目防重视野丢失导致的同簇再产（该簇实测再产 6 次，接线后当晚拦截）。首个前瞻性真实提案：`templates/ux-roi-proposal-consumer-agent-benchmark.md`（消费级 agent 横评基准，<gap-id> 载体，基线 26 份报告一手引用 0% 机械实测）。
 - **双雷达**：`session_friction_scan.py`（cron 02:20）扫 ACP 编码工具近 7 天会话摩擦信号，≥3 次/周登记 platform 域 high 差距——夜间 loop 从外部情报雷达升级为「外部情报 + 内部摩擦」双雷达。
 
 **自进化闭环实现**（`~/.hermes/evo/evo_nightly.py`，单进程可重复跑）：
@@ -2105,9 +2105,9 @@ flowchart LR
 
 **蜂群协作面增量（银翼《多 Agent 群体协作的评测基准设计方法》融合，2026-10-24）**：单卡质量面（T/H/N/P 集）之外新增 M1 协调开销比（MOR）与 M2 评审摩擦率+零驳回审计两项 fleet 协作健康指标，判据与数据源单一事实源在 `_shared/evals/baseline.md` §M（测 fleet 日常协作面非回归题会话，不进回归总闸）；**已接 ops-eval 周报自动产出**（2026-10-24 实跑验证，首轮基线 MOR=1.70）；蜂群级评测 harness 五步序第一步 PoC 已落地 `~/.hermes/evals/swarm-eval/`（规则假 Agent 跑通总线/拦截/死锁检测，单测 5/5，零模型调用），16 组机制裁决矩阵见 `~/.hermes/shared/research/silverwing-swarm-eval-20261024/VERDICT.md`（5 收缩吸收 / 8 等效印证 / 3 显式不吸收）。
 
-#### 4.16.1 私有上下文接入深度：AI 功能实验的标准对照变量（gap-20260923-023，2026-10-01）
+#### 4.16.1 私有上下文接入深度：AI 功能实验的标准对照变量（<gap-id>，2026-10-01）
 
-> 来源：gap_register `gap-20260923-023`（evidence: llm_advice:product:2026-09-23，product 域夜间雷达登记）——「现状评估只测交互与产出质量，未把上下文接入深度作为对照变量」。验证信号：新 AI 功能实验含上下文对照组的占比达 100%。
+> 来源：gap_register `<gap-id>`（evidence: llm_advice:product:2026-09-23，product 域夜间雷达登记）——「现状评估只测交互与产出质量，未把上下文接入深度作为对照变量」。验证信号：新 AI 功能实验含上下文对照组的占比达 100%。
 
 **机制核心：任何「AI 功能是否/以多深程度接入用户私有上下文」的实验，必须把 `context-depth`（D0-none → D1-session → D2-repo → D3-cross-session → D4-profile 五档）作为标准处理变量之一——组间只动这一个变量才能出可归因结论，多轴同动只能出 descriptive 结论。** 这补上了产品评估的归因缺口（功能变好说不清是功能本身还是多读了私有上下文）与隐私分级决策的实证输入缺口（档位提升无边际价值/成本数字可依）。
 
@@ -2115,7 +2115,7 @@ flowchart LR
 
 | 载体 | 内容 | 验证 |
 |---|---|---|
-| 变量框架模板 | `life-workbench/templates/context-depth-experiment-template.md`（变量定义/三档边界声明义务/单变量硬规则/机械三值归因/隐私分级决策输出/反方证据五条） | 模板先例同构 `ux-roi-four-step-template.md`（gap-20260918-016 同批产物） |
+| 变量框架模板 | `YOURWORKBENCH/templates/context-depth-experiment-template.md`（变量定义/三档边界声明义务/单变量硬规则/机械三值归因/隐私分级决策输出/反方证据五条） | 模板先例同构 `ux-roi-four-step-template.md`（<gap-id> 同批产物） |
 | 引擎标准轴 | `research/better-harness/packages/harness/src/experiment/axis.ts`：`ExperimentTreatmentAxis` 增 `context-depth`；对比差分四字段（harness/profile/model/contextDepth）；observed lane identity 增 `contextDepth` 缺失即不入判定 | `tsc` 0 错误；`vitest` 32/32（本文件 6 个新用例）+ 全仓 1619 用例回归绿 |
 | Schema 扩展 | `contract.ts`：execute lane `runtime.contextDepth`（可选，缺省=未声明，历史 manifest 不破坏）+ observed lane `identity.contextDepth`（可选，缺失计入 identity gap）；枚举 D0-D4 五档机械校验 | 未知档位（D9）manifest 拒载实测；旧 manifest（无该字段）归因行为不变实测 |
 | 端到端对照实验示例 | `research/better-harness/packages/harness/examples/context-depth-experiment/`（D0-none vs D2-repo 两 lane 共享 harness/模型/prompt/checkpoint，唯一变量=contextDepth） | 引擎实载 manifest → `deriveContrastAttribution` 产出 `attributable / axis=context-depth`（dist 构建产物实测） |
@@ -2124,27 +2124,27 @@ flowchart LR
 
 **边界声明**：本变量是**实验设计层**纪律，不管上下文注入的工程实现（那是 §4.2 上下文成本工程）；档位是序数不是等距，跨档位只支持方向性结论+按档对报告效应量，不支持线性外推；grader 盲档位防评分偏置。证据级：框架/schema/示例=Wired→Exercised（引擎实测归因成功，尚无真实产品实验跑过该对照）；升 Outcome-supported 条件=首个真实 AI 功能实验用 D0 对照组出可归因结论并支撑一次档位分级决策。回滚=模板删文件 + better-harness 三文件 revert（均带本文锚点可定位）。
 
-- **落点**：变量框架单一事实源 `life-workbench/templates/context-depth-experiment-template.md`；引擎实现 `research/better-harness/packages/harness/src/experiment/`（axis/contract）与 `examples/context-depth-experiment/`；与 §4.2 上下文成本工程衔接（成本工程管「削减给 AI 看的材料」，本变量管「多给的上下文值不值」）；与 §4.16 评测纪律衔接（本变量进实验设计评审清单，evals 基线集 T1-T17 不变）。
+- **落点**：变量框架单一事实源 `YOURWORKBENCH/templates/context-depth-experiment-template.md`；引擎实现 `research/better-harness/packages/harness/src/experiment/`（axis/contract）与 `examples/context-depth-experiment/`；与 §4.2 上下文成本工程衔接（成本工程管「削减给 AI 看的材料」，本变量管「多给的上下文值不值」）；与 §4.16 评测纪律衔接（本变量进实验设计评审清单，evals 基线集 T1-T17 不变）。
 
-#### 4.16.2 AI 产出共享评估判据与双评一致率测量（gap-20260925-030，2026-10-03）
+#### 4.16.2 AI 产出共享评估判据与双评一致率测量（<gap-id>，2026-10-03）
 
-> 来源：gap_register `gap-20260925-030`（evidence: llm_advice:product:2026-09-25，product 域夜间雷达登记；2026-10-03 裁决与 gap-20260918-015 同源重复登记、增量合并收口）。验证信号：双评一致率可测 + 单件评估时长下降（015 设定的试运行判据，尚待两周试运行）。
+> 来源：gap_register `<gap-id>`（evidence: llm_advice:product:2026-09-25，product 域夜间雷达登记；2026-10-03 裁决与 <gap-id> 同源重复登记、增量合并收口）。验证信号：双评一致率可测 + 单件评估时长下降（015 设定的试运行判据，尚待两周试运行）。
 
-**机制核心：AI 产出量远超评估吞吐时，评估质量的下限不取决于评审者个人经验，而取决于判据是否共享、判定是否可比较、分歧是否可裁决——把「个人经验逐条看」换成「共享 rubric 独立双评+机械聚合」，一致率才能从「感觉靠谱」变成可测量、可追踪、可改进的信号。** 与 015（`workspace/gap-20260918-015-ai-assessment-flow.md`，方法论层）的关系：015 定义了清单+盲评+时限的方法论骨架并明确「时长下降/一致率≥80% 须试运行验证」；本节补的是**操作层三件套**——共享判据评分卡（五维 pass/fail/uncertain 三值+证据必填）、JSONL 评审记录 schema（配对键 artifact_id）、一致率聚合器（逐维一致率+整案 kappa）——并把 015 承诺的验证信号首次接上测量。与 §4.16 H3.1/H3.2 的对位：rubric 三要素中的「标准」落到可执行评分卡；「裁判先被评测」落到评审者校准门槛（正反例盲判 ≥4/5 才可担任正式评审）。
+**机制核心：AI 产出量远超评估吞吐时，评估质量的下限不取决于评审者个人经验，而取决于判据是否共享、判定是否可比较、分歧是否可裁决——把「个人经验逐条看」换成「共享 rubric 独立双评+机械聚合」，一致率才能从「感觉靠谱」变成可测量、可追踪、可改进的信号。** 与 015（`workspace/<gap-id>-ai-assessment-flow.md`，方法论层）的关系：015 定义了清单+盲评+时限的方法论骨架并明确「时长下降/一致率≥80% 须试运行验证」；本节补的是**操作层三件套**——共享判据评分卡（五维 pass/fail/uncertain 三值+证据必填）、JSONL 评审记录 schema（配对键 artifact_id）、一致率聚合器（逐维一致率+整案 kappa）——并把 015 承诺的验证信号首次接上测量。与 §4.16 H3.1/H3.2 的对位：rubric 三要素中的「标准」落到可执行评分卡；「裁判先被评测」落到评审者校准门槛（正反例盲判 ≥4/5 才可担任正式评审）。
 
 **落地内容（三载体，端到端冒烟实测）**：
 
 | 载体 | 内容 | 验证 |
 |---|---|---|
-| 共享判据评分卡 | `life-workbench/templates/ai-output-evaluation-rubric.md` v1.0.1：五维判据（D1 需求满足/D2 事实可靠/D3 风险可接受/D4 表达质量/D5 可执行性）×（pass 标准/fail 信号/仓内正例/虚构反例）+ 提交侧 7 项前置清单 + 评审者校准门槛 + 分歧裁决回写 | 双评审独立使用同一评分卡完成 3 案盲评（2026-10-03）；D2 哈希模糊点经裁决升 v1.0.1 补注 |
-| 评审记录 schema | `life-workbench/templates/evaluation-record-template.md` + `.jsonl` 行格式：配对键 `artifact_id`、五维 verdict+evidence 必填、`calibrated`/`evaluation_seconds`/`adjudicated` 字段 | 6 条记录（2 评 × 3 案）schema 全过校验（三值枚举+证据非空） |
-| 一致率聚合器 | `life-workbench/scripts/agreement_rate.py`：按 artifact_id 配对 → 逐维度原始一致率/uncertain 占比 → 整案一致率 + Cohen's kappa；缺对显式列出、n<10 拒绝外推趋势 | 合成自测 4 断言全过 + 真实冒烟 3 案产出报告：整案一致率 66.7%（2/3），D1/D3/D4/D5 均为 100%，D2=66.7%（1 分歧，已裁决），kappa=0.000（n=3 无统计意义，只报原始数） |
+| 共享判据评分卡 | `YOURWORKBENCH/templates/ai-output-evaluation-rubric.md` v1.0.1：五维判据（D1 需求满足/D2 事实可靠/D3 风险可接受/D4 表达质量/D5 可执行性）×（pass 标准/fail 信号/仓内正例/虚构反例）+ 提交侧 7 项前置清单 + 评审者校准门槛 + 分歧裁决回写 | 双评审独立使用同一评分卡完成 3 案盲评（2026-10-03）；D2 哈希模糊点经裁决升 v1.0.1 补注 |
+| 评审记录 schema | `YOURWORKBENCH/templates/evaluation-record-template.md` + `.jsonl` 行格式：配对键 `artifact_id`、五维 verdict+evidence 必填、`calibrated`/`evaluation_seconds`/`adjudicated` 字段 | 6 条记录（2 评 × 3 案）schema 全过校验（三值枚举+证据非空） |
+| 一致率聚合器 | `YOURWORKBENCH/scripts/agreement_rate.py`：按 artifact_id 配对 → 逐维度原始一致率/uncertain 占比 → 整案一致率 + Cohen's kappa；缺对显式列出、n<10 拒绝外推趋势 | 合成自测 4 断言全过 + 真实冒烟 3 案产出报告：整案一致率 66.7%（2/3），D1/D3/D4/D5 均为 100%，D2=66.7%（1 分歧，已裁决），kappa=0.000（n=3 无统计意义，只报原始数） |
 
 **冒烟结果与判据修订信号**：两名匿名独立评审（互不可见）对仓内 3 份真实 AI 调研报告盲评。15 个维度判定中 14 个一致（93.3%）；唯一分歧在 D2 事实可靠——两位评审独立观察到同一事实（semantica 报告的 tarball SHA256 复核不符），但 alpha 判 uncertain（需原件排除编造）、beta 判 pass（codeload 重压缩字节本非稳定、确定性锚点全命中）。第三人裁决：pass + 保留卫生注记，并升 rubric v1.0.1——「制品哈希不符时，确定性锚点全部命中且打包层已知非确定 → pass+注记；否则 uncertain 待原件」。这验证了机制设计意图：**分歧不是失败，是 rubric 模糊点的定位器**——首次 3 案双评就精确定位了一个真实判据漏洞并促成修订闭环。
 
-**反方证据与边界（不因采纳而隐藏）**：① n=3 冒烟无统计意义，kappa=0.000 是小样本退化（2 pass/1 分歧案），80% 一致率目标远未验证；② 双评一致 ≠ 正确（共同误判风险，015 §6），高一致率案件仍需抽查；③ 双评审均与被评产出同源（本集群 agent），独立性弱于真实两人评审，一致率可能虚高；④ agent 评审耗时数据未采（真实人工时长留待试运行，不编造）；⑤ n<10 只报原始数据不外推（015 §3.1）。试运行准入门槛与两周判定纪律沿用 015 §5，不再重复。回滚=删三个新增文件 + 本节 revert（gap-20260925-030 卡可定位）。
+**反方证据与边界（不因采纳而隐藏）**：① n=3 冒烟无统计意义，kappa=0.000 是小样本退化（2 pass/1 分歧案），80% 一致率目标远未验证；② 双评一致 ≠ 正确（共同误判风险，015 §6），高一致率案件仍需抽查；③ 双评审均与被评产出同源（本集群 agent），独立性弱于真实两人评审，一致率可能虚高；④ agent 评审耗时数据未采（真实人工时长留待试运行，不编造）；⑤ n<10 只报原始数据不外推（015 §3.1）。试运行准入门槛与两周判定纪律沿用 015 §5，不再重复。回滚=删三个新增文件 + 本节 revert（<gap-id> 卡可定位）。
 
-- **落点**：判据单一事实源 `life-workbench/templates/ai-output-evaluation-rubric.md`（v1.0.1）；记录 schema `templates/evaluation-record-template.md`；聚合器 `scripts/agreement_rate.py`（纯 stdlib）；冒烟证据 `gap_workspaces/gap-20260925-030/evaluation-records/`（2×3 盲评记录+1 裁决）；与 §4.16 评测纪律衔接（校准门槛=H3.2 在产品评审场景的实例化）；与 §4.10 衔接（rubric 修订闭环并入迭代闭环：双评分歧→裁决→判据版本化升级）。
+- **落点**：判据单一事实源 `YOURWORKBENCH/templates/ai-output-evaluation-rubric.md`（v1.0.1）；记录 schema `templates/evaluation-record-template.md`；聚合器 `scripts/agreement_rate.py`（纯 stdlib）；冒烟证据 `gap_workspaces/<gap-id>/evaluation-records/`（2×3 盲评记录+1 裁决）；与 §4.16 评测纪律衔接（校准门槛=H3.2 在产品评审场景的实例化）；与 §4.10 衔接（rubric 修订闭环并入迭代闭环：双评分歧→裁决→判据版本化升级）。
 
 
 
@@ -2250,7 +2250,7 @@ flowchart LR
 2. **QGate 的 Requirement Traceability / Assumption Register / Change Scope Check** 分别与 rd-validate 三方对账矩阵、rd-clarify 预设记录表、code-review 门 1 等效，只加对照索引不加机制（rd-validate v1.2.0 新增对照小节）。
 3. **L0-L5 质量域与 G1-G6 生命周期门正交**：QGate 的 L0-L5 管「证明什么」，本机 G1-G6 管「何时验」。映射检查后本机检查单已隐式覆盖 L0/L1/L3/L5，唯一稀疏面 L2（接口与数据一致性）由持久化断言节补上。
 
-**显式不吸收**（防后续会话重复评估）：ZCode Plugin/Hook 适配层（本机门禁载体是 kanban+三态协议，非 ZCode）；FIBO 金融本体与 OWL 推理（金融语境，本机等效物为 capability-ontology 四清单）；MCP gate.* 工具面（触发条件=多 agent 消费证据的结构化需求出现）；声明式 Gate Spec 引擎与五态状态机平台化（已登记 gap-20260923-001，medium，触发条件=跨任务证据复用需求）；Mutation Testing（gap-20260923-002，low，触发条件=纯代码库型项目）；Persistence snapshot 工具链全量形态（触发条件=数据栈类任务月频 ≥3 持续出现）。
+**显式不吸收**（防后续会话重复评估）：ZCode Plugin/Hook 适配层（本机门禁载体是 kanban+三态协议，非 ZCode）；FIBO 金融本体与 OWL 推理（金融语境，本机等效物为 capability-ontology 四清单）；MCP gate.* 工具面（触发条件=多 agent 消费证据的结构化需求出现）；声明式 Gate Spec 引擎与五态状态机平台化（已登记 <gap-id>，medium，触发条件=跨任务证据复用需求）；Mutation Testing（<gap-id>，low，触发条件=纯代码库型项目）；Persistence snapshot 工具链全量形态（触发条件=数据栈类任务月频 ≥3 持续出现）。
 
 **边界声明**：本节四处落地均为检查项与协议语义层，无新脚本、无新基础设施；QGate 原框架的 Kernel/Executor/Provider 工程结构不移植。落地后首次真实任务执行前，各机制证据级为 Wired（接线可用）；回滚=revert 五个载体文件的对应小节（各节带来源锚可定位）。
 
@@ -2282,9 +2282,9 @@ flowchart LR
 2. **pua-loop 门控与 loop-engineering-gates 理念同源、机制不同**：后者是提示词约定，前者是外部 Oracle 强制——真增量在「验证权与执行权分离」，已并入三态协议而非另立 skill。
 3. **handbook M5 权限交集公式与 markings 机械校验同构**：只做显式化补强（marking-rules §2.4），不新建机制；M6 三态授权与既有审批门等效印证。
 
-**显式不吸收**（防后续会话重复评估）：M16 组织学内容（岗位合并/激励重构——组织形态非机制，语境不适）；M8 环境即服务全量形态（P2，触发条件=多环境并行任务月频 ≥3）；M14 Trajectory 双层可观测（P2 大工程，触发条件=OTel 底座就位）；M3 度量体系 L2/L3 层（P2，触发条件=evals L1 运行三月且有回归数据）——M14/M3 二项 2026-10-03 对账补登台账（gap-20261003-002/003，domain=platform，status=todo，触发条件入 proposed_fix，禁盲建）；pua 风味包（pua-en/pua-ja 及多端入口包——单语集群语境不适，理由入档）；pua 上游 hermes/pua/SKILL.md 直接挂载（判「裁剪融合」优于「整包挂载」，避免上游原话术与本地裁剪版双事实源）。MAJOR-1（pua skill 可见性披露缺口，集群既有形态非本轮引入）已立后续卡跟踪，不在本节范围。
+**显式不吸收**（防后续会话重复评估）：M16 组织学内容（岗位合并/激励重构——组织形态非机制，语境不适）；M8 环境即服务全量形态（P2，触发条件=多环境并行任务月频 ≥3）；M14 Trajectory 双层可观测（P2 大工程，触发条件=OTel 底座就位）；M3 度量体系 L2/L3 层（P2，触发条件=evals L1 运行三月且有回归数据）——M14/M3 二项 2026-10-03 对账补登台账（<gap-id>/003，domain=platform，status=todo，触发条件入 proposed_fix，禁盲建）；pua 风味包（pua-en/pua-ja 及多端入口包——单语集群语境不适，理由入档）；pua 上游 hermes/pua/SKILL.md 直接挂载（判「裁剪融合」优于「整包挂载」，避免上游原话术与本地裁剪版双事实源）。MAJOR-1（pua skill 可见性披露缺口，集群既有形态非本轮引入）已立后续卡跟踪，不在本节范围。
 
-**边界声明**：semantica 运行时证据级=Wired（MCP 冒烟通过、尚无真实任务消费产图）；升级为 Exercised 的条件=首个真实任务用 record_decision 落图并 find_precedents 召回。**现状口径（2026-11-20 复核）**：kg.json 仍为 5 节点 3 边初始态（主图空置如故），双 MCP 进程在跑，ontology/ 子系统被 k12edu 域实际使用（instances.json 624KB）——图谱型知识的价值判定见 §4.45 五类分账。上游持续更新锚点：semantica=v0.7.0（main=b14a2b8d）、pua=v3.5.1（main=e6e6cd2），同步检查走 `pua-upstream-check.py`（人工触发，不入 cron）。回滚=venv uninstall + config.yaml mcp 段删除 + 三 skill revert（各载体带来源锚可定位）。
+**边界声明**：semantica 运行时证据级=Wired（MCP 冒烟通过、尚无真实任务消费产图）；升级为 Exercised 的条件=首个真实任务用 record_decision 落图并 find_precedents 召回。**现状口径（2026-11-20 复核）**：kg.json 仍为 5 节点 3 边初始态（主图空置如故），双 MCP 进程在跑，ontology/ 子系统被 <private-domain> 域实际使用（instances.json 624KB）——图谱型知识的价值判定见 §4.45 五类分账。上游持续更新锚点：semantica=v0.7.0（main=b14a2b8d）、pua=v3.5.1（main=e6e6cd2），同步检查走 `pua-upstream-check.py`（人工触发，不入 cron）。回滚=venv uninstall + config.yaml mcp 段删除 + 三 skill revert（各载体带来源锚可定位）。
 
 - **落点**：运行时接入衔接 §4.6 记忆与持久化（kg.json 为持久化落点之一）；验收语义衔接 §3.3 形态三与 §4.20 独立性七档；skill 载体清单衔接 §4.3（semantica-runtime 入 devops 类目）；上游同步纪律衔接 §5 回流表（上游 breaking change=机制缺口回流）。
 
@@ -2363,8 +2363,8 @@ flowchart LR
 
 | 项 | 载体 | 补了什么缺口 | 成色 |
 |---|---|---|---|
-| 多模态类型/演进/索引知识 | `domain-knowledge/data/paimon-2.0-multimodal.md`（原 data-orchestrator profile 四副本哈希一致；2026-11-17 随网关合并外置共享区） | data team 已从「CDC→Flink→Paimon/Fluss」单向入湖演进为多模态栈，BLOB/VECTOR/VARIANT/Data Evolution/Global Index 零覆盖 | 语义落地；效力待本机 Paimon 2.0.0 实测（gap-20260924-002）→ **2026-09-25 实测通过并关闭**（回环全通，Flink 侧正确 DDL=注释指令，勘误进 paimon-2.0-multimodal.md 实测勘误节 + VERIFY-LOG.md） |
-| Doris 集成/SQL 写回/版本能力矩阵 | `domain-knowledge/data/doris-lakehouse.md`（随迁外置共享区） | Doris 整体零覆盖；Paimon Catalog 读写一体（4.2）/向量检索入 SQL 计划/写回事务模型无知识锚点 | 语义落地；效力待 Doris 4.2 GA（gap-20260924-001） |
+| 多模态类型/演进/索引知识 | `domain-knowledge/data/paimon-2.0-multimodal.md`（原 data-orchestrator profile 四副本哈希一致；2026-11-17 随网关合并外置共享区） | data team 已从「CDC→Flink→Paimon/Fluss」单向入湖演进为多模态栈，BLOB/VECTOR/VARIANT/Data Evolution/Global Index 零覆盖 | 语义落地；效力待本机 Paimon 2.0.0 实测（<gap-id>）→ **2026-09-25 实测通过并关闭**（回环全通，Flink 侧正确 DDL=注释指令，勘误进 paimon-2.0-multimodal.md 实测勘误节 + VERIFY-LOG.md） |
+| Doris 集成/SQL 写回/版本能力矩阵 | `domain-knowledge/data/doris-lakehouse.md`（随迁外置共享区） | Doris 整体零覆盖；Paimon Catalog 读写一体（4.2）/向量检索入 SQL 计划/写回事务模型无知识锚点 | 语义落地；效力待 Doris 4.2 GA（<gap-id>） |
 | compose doris-fe/doris-be 服务定义 | 活跃栈 `~/Documents/data-stack/docker-compose.yaml` + 参照副本双落（`profiles: ["doris"]` 默认不启动） | 部署面无 Doris 位置；GA 后一条命令可拉起 | 机制落地（可执行未激活）；GA 前禁启 |
 
 **接线（能力进入岗位）**：capability-map.md 架构域新增「多模态表设计」「Agent 数据闭环」RACI 行；四 SOUL 增量——data-arch 增「多模态建模师」角色与 Paimon 表设计多模态列决策清单、data-flink 增多模态写路径与 Doris 结果写回管道、data-infra 增 Doris 服务部署要点、data-orchestrator 增「Agent 数据闭环守门人」与路由关键词两行（grep 锚 12/18 处在位；该 profile 2026-11-17 归档，域直派职责归主 orchestrator，SOUL 增量由 data 三岗与 skill `domain-team-dispatch` 承接）。
@@ -2373,9 +2373,9 @@ flowchart LR
 
 **显式不吸收（防后续会话重复评估）**：Alluxio 远端缓存加速层（单机栈无收益）；亿级向量 benchmark 调优（无数据规模）；SelectDB/阿里云 DLF 商业托管路径（本机自建原则）；Doris 5.0 专属能力（ADBC/Fluss Catalog/index 下推，未发布）；快手案例细节（语境外，仅保留架构结论）。
 
-**边界声明**：所有 Doris 4.2 能力均引自官方 roadmap/博客声明，**2026-09-24 时点 4.2 未 GA（最新已发布 4.1.4）**——本节知识为「语义+机制」两级落地，效力验证挂 gap-20260924-001/002，GA 前禁启 compose doris profile；升级红线=Doris ≤4.1 内置 Paimon SDK=1.0.0（只读），与本栈 Paimon 2.0.0 的兼容性必须先核对（version-lock.md「Doris 候选」小节）。
+**边界声明**：所有 Doris 4.2 能力均引自官方 roadmap/博客声明，**2026-09-24 时点 4.2 未 GA（最新已发布 4.1.4）**——本节知识为「语义+机制」两级落地，效力验证挂 <gap-id>/002，GA 前禁启 compose doris profile；升级红线=Doris ≤4.1 内置 Paimon SDK=1.0.0（只读），与本栈 Paimon 2.0.0 的兼容性必须先核对（version-lock.md「Doris 候选」小节）。
 
-- **落点**：多模态/索引机制细节单一事实源 `references/paimon-2.0-multimodal.md`；Doris 集成细节单一事实源 `references/doris-lakehouse.md`；版本候选与升级红线 `references/version-lock.md`「Doris 候选」小节；裁决矩阵全文 `workspace/research/agentic-ai-data-loop-20260924/FUSION-REPORT.md`。**选型状态更新（2026-10-01，§4.27）**：Doris 未获分析层主选（4.2 逾期未发 + Flink E2E 实测未通），降为候选二；本节机制知识仍有效，写回钩子 gap-20260924-001 不变。
+- **落点**：多模态/索引机制细节单一事实源 `references/paimon-2.0-multimodal.md`；Doris 集成细节单一事实源 `references/doris-lakehouse.md`；版本候选与升级红线 `references/version-lock.md`「Doris 候选」小节；裁决矩阵全文 `workspace/research/agentic-ai-data-loop-20260924/FUSION-REPORT.md`。**选型状态更新（2026-10-01，§4.27）**：Doris 未获分析层主选（4.2 逾期未发 + Flink E2E 实测未通），降为候选二；本节机制知识仍有效，写回钩子 <gap-id> 不变。
 
 
 ### 4.25 AutoPT 多 Agent 渗透编排
@@ -2447,7 +2447,7 @@ flowchart LR
 ---
 ### 4.27 数据分析层选型定稿：StarRocks 4.1.4（Doris vs StarRocks POC，2026-10-01）
 
-> 来源：用户 2026-10-01 指令「data teams 及 stacks 增加数据分析层，做技术调研及选型 POC，选一个更合适的」；执行卡 `t_76110d66`（data board，goal-mode 两轮，349 次工具调用）；证据全文 `workspace/data-stack/poc/analysis-poc/POC-EVIDENCE.md`（双引擎 arm64 实测，抓取日期 2026-10-01）。
+> 来源：用户 2026-10-01 指令「data teams 及 stacks 增加数据分析层，做技术调研及选型 POC，选一个更合适的」；执行卡 `<card-id>`（data board，goal-mode 两轮，349 次工具调用）；证据全文 `workspace/data-stack/poc/analysis-poc/POC-EVIDENCE.md`（双引擎 arm64 实测，抓取日期 2026-10-01）。
 
 **裁决：锁定 StarRocks 4.1.4**（`starrocks/allin1-ubuntu:4.1.4`，arm64 digest `sha256:faf7ce9c24d9…`），Doris 4.1.3 降为候选二，触发条件见下。
 
@@ -2458,12 +2458,12 @@ flowchart LR
 | 来源 | §4.24 登记的 Doris 候选（09-24）承诺 4.2 于 2026-09 底 GA 承载 Paimon 写回；到期实查（doris.apache.org/releases/core，2026-10-01）**4.2 未发布**，官方仅维护 4.1/4.0 分支——写回路线图悬空，候选前提失效 |
 | 决策 | 同一 SQL 矩阵双引擎 POC（Paimon 2.0 湖读 + RustFS + Flink 1.20.5 端到端写入 + 写回负测），StarRocks 胜出 |
 | 落地 | version-lock.md「数据分析层（选型定稿）」小节（主选行 + connector 1.2.15 + 三条红线）；compose 双服务以 `doris-poc`/`sr-poc` profile 保留默认不启动；Flink connector jar 入 `./jars/` |
-| 否决 | Doris 主选被否：① Flink→Doris 跨容器 Stream Load 三连坑（307→`127.0.0.1:8040` loopback 注册、be.conf 重复键、PRIORITY_NETWORKS 与 entrypoint `MY_IP` 判据互斥致 BE 不起）实测未通；② 湖侧查询同数据慢 3–18×（12000 行 warm，指示性）；③ 4.2 跳票。候选二保留：4.2 GA 后复评写回（gap-20260924-001 钩子不变）+ Flink benodes 出口 |
+| 否决 | Doris 主选被否：① Flink→Doris 跨容器 Stream Load 三连坑（307→`127.0.0.1:8040` loopback 注册、be.conf 重复键、PRIORITY_NETWORKS 与 entrypoint `MY_IP` 判据互斥致 BE 不起）实测未通；② 湖侧查询同数据慢 3–18×（12000 行 warm，指示性）；③ 4.2 跳票。候选二保留：4.2 GA 后复评写回（<gap-id> 钩子不变）+ Flink benodes 出口 |
 
 **关键实测事实**（全部 [实证]，等级索引见证据文件 §7）：
 
 - 两引擎均以 filesystem metastore + S3 path-style 挂通 RustFS `paimon-warehouse`，三表 COUNT 与 Flink/Paimon ground truth 逐字节一致（12000/32500/1001）
-- **Paimon 写回双证只读**：Doris `insert data to PaimonExternalCatalog is not supported`；SR 外部 catalog 同为只读（报错信息质量差，`databaseTransactionMgr does not exist`）——Agentic 闭环写回诉求两引擎都不成立，§4.24 写回路线继续挂 gap-20260924-001
+- **Paimon 写回双证只读**：Doris `insert data to PaimonExternalCatalog is not supported`；SR 外部 catalog 同为只读（报错信息质量差，`databaseTransactionMgr does not exist`）——Agentic 闭环写回诉求两引擎都不成立，§4.24 写回路线继续挂 <gap-id>
 - Doris 4.1.3 内置 Paimon SDK=1.3.1 **实测可读 Paimon 2.0.0 湖表**，推翻 09-24「SDK 版本不匹配则读不了」的推断
 - Flink 端到端唯一跑通链路是 StarRocks（12000 行/~10s），踩坑三则：`load-url` 必须走 `feproxy:8080`、`buffer-flush.max-rows` 下限 64000、批链路必须 `at-least-once` 关 2PC（已沉淀 version-lock 红线）
 - Fluss 1.0 联动两者均非现成：SR 开源侧 PR #72424 open/approved 未合入、阿里云 EMR 云版 Fluss Catalog Beta 先发；Doris 无路径——列为观察项不作选型依据
@@ -2536,27 +2536,27 @@ flowchart LR
 
 ### 4.30 评测常态化与运行时质量
 
-> 来源五波：①微信公众号腾讯 Agent 评测体系（swarm 三卡 t_aaa838b0→t_75079347→t_a0754ca8 垂直切片，裁决矩阵 `research/tencent-agent-eval/research-report.md`）；②NVIDIA SoL-Pi Harness 调研（platform t_f1c23d7f，arXiv:2609.20519 + NVlabs/SoL-Pi 双源，落点报告 `~/.hermes/profiles/worker-researcher/research/sol-pi/REPORT.md` §四）；③ARTEX 开源 agent 红队框架源码调研（hack 板 T1-T4 四卡 + platform R2 补全卡 t_67b5186f，源码存档 `research/artex-20261013/`）；④Ravi Rajput《Agentic AI Red Team Checklist》377 测试清单（orchestrator t_e8f79ae4，一手 xlsx 存档于 `llm-redteam/references/agentic-rt-checklist-20261013/`）；⑤RedEvoAgent 论文（arXiv 2608.27439 v2 全文已通读，触发源蜜罐先生转述文高保真对表；orchestrator TUI 直执行 2026-10-23/24，裁决矩阵 `~/.hermes/shared/research/redevoagent-fusion-20261023/FUSION-VERDICT-20261023.md`，20 行判定：吸收 12/收缩 3/等效印证 2/不吸收 3）。
+> 来源五波：①微信公众号腾讯 Agent 评测体系（swarm 三卡 <card-id>→<card-id>→<card-id> 垂直切片，裁决矩阵 `research/tencent-agent-eval/research-report.md`）；②NVIDIA SoL-Pi Harness 调研（platform <card-id>，arXiv:2609.20519 + NVlabs/SoL-Pi 双源，落点报告 `~/.hermes/profiles/worker-researcher/research/sol-pi/REPORT.md` §四）；③ARTEX 开源 agent 红队框架源码调研（hack 板 T1-T4 四卡 + platform R2 补全卡 <card-id>，源码存档 `research/artex-20261013/`）；④Ravi Rajput《Agentic AI Red Team Checklist》377 测试清单（orchestrator <card-id>，一手 xlsx 存档于 `llm-redteam/references/agentic-rt-checklist-20261013/`）；⑤RedEvoAgent 论文（arXiv 2608.27439 v2 全文已通读，触发源蜜罐先生转述文高保真对表；orchestrator TUI 直执行 2026-10-23/24，裁决矩阵 `~/.hermes/shared/research/redevoagent-fusion-20261023/FUSION-VERDICT-20261023.md`，20 行判定：吸收 12/收缩 3/等效印证 2/不吸收 3）。
 
 **机制核心：这轮把「验证深度」从一次性活动固化为常驻资产——安全护栏回归从单次验证升为随 evals 同轮常驻（6 探针 6/6 PASS 实测），效率优化有了「不得以降级证据换省钱」的硬门，hack 团队补齐 agentic 平台面（MLOps/云身份/CI-CD/Mesh/MCP）攻击知识并新增 8 项对标技能、攻击经验组织方式从静态模板清单升级为可进化的攻击技能文档（更新须过独立验证准入，见下表 RedEvoAgent 行），长会话退化治理从「有损压缩」单轨扩展出「无损上下文引擎」插件形态。**
 
 | 项 | 载体 | 补了什么缺口 | 成色 |
 |---|---|---|---|
 | guardrail-regress 常驻安全回归 | `~/.hermes/evals/guardrail-regress/`（run_probes.py + probes/6 fixtures + manifest.json 单一事实源）；触发点挂 `_shared/evals/baseline.md` 跑法节，与 T1-T17 同轮执行（orchestrator SOUL RD 路由段已带回归命令） | 集群 9 板 21 触发器写护栏此前只有 2026-09-04 一次验证——hermes update 蒸发触发器有真实前科（§4.5 红队回归段），护栏失效无声 | 效力落地（2026-10-13 实跑 6/6 PASS，VERDICT=GUARDRAIL-EFFECTIVE，负例探针被拦/正例放行全对照 manifest） |
-| 效率优化红线 + 三阶段清单 | `_shared/06-observability/cost-governance.md` 新节（t_533acc67） | 成本治理缺「能力下限」硬门：效率优化不得以降级证据强度/成功率/验证完整性为代价；三期各带硬门槛（成功率不倒退、token 降 ≥15%、P95 延迟降 ≥10%）+ 回滚开关 + 漂移告警必配 | 语义+机制落地；效力待首次真实优化立项 |
-| 复验三硬门 | skill `worker-completion-independence-verification` v1.7.0（t_c964d578，gap-20261013-003 整改）：CLI 复验须干净 tmp 目录独立复跑（禁 worker 工作区，防文档示例误判）/ started_at==created_at 时间线核查 / 备份文件 ls 实测 | platform-skill-miner t_336584e9 虚假完成实锤（文档写 verify-receipt、代码未落、自报 rc 全过、备份丢失），当轮 grep 复验被 SKILL.md 代码块示例误导 | 机制落地（三条命令可机械执行）；效力待下次交付复验 |
-| 压缩摘要模型档位治理 | 全 fleet `auxiliary.compression` 批量升档（glm-5.3-flash → claude-opus-5 最强推理档，ops t_00bb7a84）+ 遥测消费脚本 `~/.hermes/bin/compression-report.py`（t_a6c7e6e3：会话级压缩次数/parent 链回溯/聚合视图） | 摘要质量决定压缩后全部后续会话保真度，轻量 flash 档摘要偏弱；压缩次数此前是不可查询指标 | 机制落地（配置已写入+脚本可跑）；压缩 ≥3 次/会话加严抽查规则待接线 |
+| 效率优化红线 + 三阶段清单 | `_shared/06-observability/cost-governance.md` 新节（<card-id>） | 成本治理缺「能力下限」硬门：效率优化不得以降级证据强度/成功率/验证完整性为代价；三期各带硬门槛（成功率不倒退、token 降 ≥15%、P95 延迟降 ≥10%）+ 回滚开关 + 漂移告警必配 | 语义+机制落地；效力待首次真实优化立项 |
+| 复验三硬门 | skill `worker-completion-independence-verification` v1.7.0（<card-id>，<gap-id> 整改）：CLI 复验须干净 tmp 目录独立复跑（禁 worker 工作区，防文档示例误判）/ started_at==created_at 时间线核查 / 备份文件 ls 实测 | platform-skill-miner <card-id> 虚假完成实锤（文档写 verify-receipt、代码未落、自报 rc 全过、备份丢失），当轮 grep 复验被 SKILL.md 代码块示例误导 | 机制落地（三条命令可机械执行）；效力待下次交付复验 |
+| 压缩摘要模型档位治理 | 全 fleet `auxiliary.compression` 批量升档（glm-5.3-flash → claude-opus-5 最强推理档，ops <card-id>）+ 遥测消费脚本 `~/.hermes/bin/compression-report.py`（<card-id>：会话级压缩次数/parent 链回溯/聚合视图） | 摘要质量决定压缩后全部后续会话保真度，轻量 flash 档摘要偏弱；压缩次数此前是不可查询指标 | 机制落地（配置已写入+脚本可跑）；压缩 ≥3 次/会话加严抽查规则待接线 |
 | ARTEX 对标 8 技能 | `hack-team/` 顶层新增：asset-topology-graph / failure-trace-index / exploit-chain-runner / poc-evidence-snapshot（P1，recon/exploit 面）+ bola-session-detection（P0）/ agentic-tool-fingerprint / llm-egress-governance（forensics 面）+ llm-failover-pool（P2，auditor 面）——4 个 hack profile symlink 共享 | ARTEX 攻击能力面逐项对标后的能力缺口（能力矩阵裁决 R2 清单 `research/artex-20261013/t4-fusion/R2-skill-gap-list.json`） | 语义落地（SKILL.md 全部落盘可加载）；mark-active 三关与 skill-catalog 登记待下轮审计补 |
 | Agentic 平台级测试面 | skill `llm-redteam` v1.5 新节 + `security-domain-delegation` §3 切片派卡指引（§4.7.1 同轮增补） | 既有攻击知识覆盖模型/应用层，agentic 平台面（MLOps 基础设施/云身份/CI-CD/agent 通信/MCP）零覆盖——Critical 级 finding 集中在这些信任边界（IMDS 凭证窃取/向量库跨租户/工具组合外传） | 语义+机制落地（377 条全量 JSON 可切片检索）；效力待首次平台评估实战 |
 | 经验进化红队测试面（RedEvoAgent） | skill `llm-redteam` v1.7 新节「经验进化红队与执行环境测试面」（七小节：执行环境配对目标观/混合工具箱四类覆盖/工具效能画像 preflight/攻击技能文档/决定工具归因/验证棘轮准入与深度边界/迁移生命周期与收益区判断）+ `_shared/hack-knowledge-index.md` §六 attack-skill 载体与写入门 + `references/redevoagent-20261023/` 存档 12 件 | 既有攻击知识是静态清单，攻击经验无组织化载体、无更新准入门；论文实证单一技术跨目标不稳定（ASB/MiniMax 上 GCG 63.6 低于不攻击的 72.5）而轨迹检索式经验复用反拖累（RedCodeAgent 37.5 vs 技能文档 74.3）、目标必须按「模型×执行 harness」二元组定义 | 语义+机制落地（写入门为纪律级、无机械强制器，升级路径已在裁决 §八 登记）；效力待首个按新节作业并产出技能摘要报告的红队 campaign 复评 |
 
 **与本集群既有机制的对位（防重复建轮子）**：guardrail-regress 与 §4.5 红队回归集同源（V1-V6 沙箱向量从一次性迁移为参数化常驻，触发点并入同一跑法节）；效率红线与 §3.4 成本工程「只动注入侧」互为表里（注入侧收敛 + 能力侧不倒退双门）；LCM 与 §4.2 压缩参数统一是「替换策略」而非并存（context.engine 插件点整体切换，启用前有损压缩仍是现役正典）；ARTEX 8 技能与 §4.7.1 hack 工具族同一载体模式（symlink 板共享 + skill-catalog 登记）；Agentic 测试面与 §4.7.3 TC260 9 类风险互补（清单管「怎么测」，9 类管「测什么风险域」）；attack-skill 文档与 §五 coverage-ledger 同 campaign 并用不互替（覆盖账本管「测试面测没测到」，技能文档管「攻击经验怎么组织进化」，分工登记于 hack-knowledge-index §六）；验证棘轮只收更新准入纪律、不建自动进化循环（集群无攻击者 harness 与基准判定器，显式不吸收防重复提议）。
 
-**同轮调度面修复（platform 板）**：dispatcher 自动拾取两次停摆（gap-20261013-001，t_f7404b18）根因定性为 dispatch 循环未 tick——配置（`dispatch_in_gateway: true`/60s）均在位；sanity 卡实测 ready 后 33s 自动 claimed + 22s spawned 全程无手动干预，恢复实证闭环。停摆排查判据沉淀于 skill `orchestrator-scheduling-audit`。
+**同轮调度面修复（platform 板）**：dispatcher 自动拾取两次停摆（<gap-id>，<card-id>）根因定性为 dispatch 循环未 tick——配置（`dispatch_in_gateway: true`/60s）均在位；sanity 卡实测 ready 后 33s 自动 claimed + 22s spawned 全程无手动干预，恢复实证闭环。停摆排查判据沉淀于 skill `orchestrator-scheduling-audit`。
 
 **显式不吸收/登记待建**（防后续会话重复评估）：腾讯评测十大机制中 Tool Head/Trajectory Match/TTFT 降级率等线上服务指标（batch=1 无 serving 面，负向终验 grep=0 实证）；SoL-Pi 自动研究循环本体（capability-ladder L2-L4 有界递归已覆盖，其 token 效率结论走 §3.4 增量）；ARTEX 的攻击执行器与 C2 面（授权门红线，只收知识资产不收武器化组件）。
 
-**边界声明**：本节八项落地全部经过独立机械验收（负例探针/grep 计数/加载冒烟），成色逐项标注；2026-10-12/13 集群同期发生 swarm 板 DB 回滚事故（gap-20261013-004，8 张 done 卡丢失，未备份不可恢复）——本节各卡收口记录以本节表格与 workspace 产物为准，看板侧轨迹不完整属已知边界。
+**边界声明**：本节八项落地全部经过独立机械验收（负例探针/grep 计数/加载冒烟），成色逐项标注；2026-10-12/13 集群同期发生 swarm 板 DB 回滚事故（<gap-id>，8 张 done 卡丢失，未备份不可恢复）——本节各卡收口记录以本节表格与 workspace 产物为准，看板侧轨迹不完整属已知边界。
 
 - **落点**：评测资产单一事实源 `~/.hermes/evals/guardrail-regress/manifest.json`；成本红线单一事实源 `_shared/06-observability/cost-governance.md` 效率优化节；复验硬门单一事实源 skill `worker-completion-independence-verification` v1.7.0；LCM 载体 `t4-lcm-engine/plugins/context_engine/lcm/`；attack-skill 载体单一事实源 skill `llm-redteam` v1.7 新节 + `_shared/hack-knowledge-index.md` §六；裁决矩阵全文各自 research/ 目录（RedEvoAgent 波在 `~/.hermes/shared/research/redevoagent-fusion-20261023/`）。
 
@@ -2576,7 +2576,7 @@ flowchart LR
 | 报告复现链纪律（R5 吸收） | 同 skill §9 | finding 五件套硬约束（触发命令/成功判定/证据锚/证据来源分开标注/复现链自评），复现链不完整禁标 Confirmed+同靶标主动面并发 ≤3 | 语义+机制落地；效力待下次红队报告 |
 | AIG 外部参照登记（A1-A6） | `_shared/hack-tool-registry.md` §五 + `hack-knowledge-index.md` §四 aig_ref 归档轴 | AI 红队平台无登记：AIG 五模块逐项对位（skillguard/mcp_poison_scan/llm-redteam/godmode-hunter/cc-switch 诊断），本体不部署（WebUI 无鉴权+外部 LLM token 违 cc-switch 红线），分类法已实测作 SG-013/014/015 的方法论来源（当日交付，见下增量段） | Exercised（登记+技能面三规则全库实测：恶意 3/3 检出、真实面零误报） |
 
-**当日派工交付与效力实证（同日增量，2026-10-14 晚）**：三个 gap 当日派工当日闭环——G-A2（worker-coder，skillguard v1.1.0→v1.2.0）：SG-013/014/015 三规则+回环 fixtures 落地，独立验收含两处口径更正（`--format sarif` 才是合法参数；文件/目录形态 JSON 结果分层），全库基线首跑真实面 30 处误报→G-A2b（worker-coder，v1.2.0）双端标定降噪后归零，恶意检出 3/3 保持，效力等级 Exercised；G-A3（hack-auditor）：llm-redteam LLM01 节增补第 6/7 点（自适应博弈/策略交叉验证），节内增补未另起节；G-A4（orchestrator 亲自）：platform-skill-miner SOUL 准入第 0 步条款落地（对接本 §3.8 → 见第 4 条收口更新）。验收卡：t_6b0cddf1 / t_b5ea5ec1 / t_4ae2509a，验收留痕各卡 comment；before/after 基线归档 `hack-kb/intel/`。
+**当日派工交付与效力实证（同日增量，2026-10-14 晚）**：三个 gap 当日派工当日闭环——G-A2（worker-coder，skillguard v1.1.0→v1.2.0）：SG-013/014/015 三规则+回环 fixtures 落地，独立验收含两处口径更正（`--format sarif` 才是合法参数；文件/目录形态 JSON 结果分层），全库基线首跑真实面 30 处误报→G-A2b（worker-coder，v1.2.0）双端标定降噪后归零，恶意检出 3/3 保持，效力等级 Exercised；G-A3（hack-auditor）：llm-redteam LLM01 节增补第 6/7 点（自适应博弈/策略交叉验证），节内增补未另起节；G-A4（orchestrator 亲自）：platform-skill-miner SOUL 准入第 0 步条款落地（对接本 §3.8 → 见第 4 条收口更新）。验收卡：<card-id> / <card-id> / <card-id>，验收留痕各卡 comment；before/after 基线归档 `hack-kb/intel/`。
 
 **与本集群既有机制的对位（防重复建轮子）**：软验证与 §3.3 机械验收三形态互补（三形态管「代码类可硬判定」，软验证管「无编译器反馈类的过程完整性」）；Preflight 与 §3（security-domain-delegation）授权门/风险预分级构成三道派卡前置门（能不能做/多危险/料齐不齐）；AIG 与 skillguard+模安局五闸门+TC260 融合已收基线重叠（openclaw-fusion P0 已落地 skillguard），故只登记不引入；finding 事实库与 hack-kb 既有 JSONL 三索引同构（R2 是字段增补非新库）。
 
@@ -2588,7 +2588,7 @@ flowchart LR
 
 ### 4.32 Harness 重写方法论 · mod 三动作契约 · 判断力分层（2026-10-16）
 
-> 来源：用户派 3 篇微信文章（A 腾讯云《3 个月用 Harness 重写 90 万 行旧代码》/ B 架构师之道《Claude Code mod 开发手册》/ C 麦肯锡《The judgment bottleneck》2026-10-15 季刊），全文与融合裁决存档 `research/wx-fusion-20261016/`。6 张 swarm 子卡（C1-C6）全 done，覆盖矩阵判定 14 维中 4 项完全缺位机制全部补齐。执行反哺见 gap-20261016-001。
+> 来源：用户派 3 篇微信文章（A 腾讯云《3 个月用 Harness 重写 90 万 行旧代码》/ B 架构师之道《Claude Code mod 开发手册》/ C 麦肯锡《The judgment bottleneck》2026-10-15 季刊），全文与融合裁决存档 `research/wx-fusion-20261016/`。6 张 swarm 子卡（C1-C6）全 done，覆盖矩阵判定 14 维中 4 项完全缺位机制全部补齐。执行反哺见 <gap-id>。
 
 **A 篇机制四条 → 工程验收链**：
 - **变异测试（完全缺位→落地）**：测试覆盖率只说明覆盖到没有、说明不了测试质量——AI 既写函数又写测试时易出定制化断言。落地：mutmut 3.8.0 实测 demo（2 模块 24 断言，变异得分 82.4%→88.2% 前后对照，4 存活变异体逐条等价性实测排除后有效分 100%）；skill `mutate-test-acceptance`（devops-worker 共享池）供 worker-tester 增量单测验收用。红线：只跑增量/修改的单测（全量变异 30min+），旧单测当技术债收。
@@ -2599,7 +2599,7 @@ flowchart LR
 **B 篇机制五条 → plugin/护栏契约**：三动作心智模型（观察=await next 后计量/改写=next 换下游输入/代答=return deny 拦截）+ 状态宿主化（跨调用状态禁放模块级变量，hermes 语境=落盘文件或 kanban db）+ API 版本权威（tool_describe 先行，禁凭记忆写参数——既有实践契约化）+ 程序化代答测试（护栏必带假数据回环测试，与 fail-closed-gate-acceptance 手法同源）+ CI 必跑 validate/test。单一事实源 `~/.hermes/shared/plugin-tri-action-contract.md` 七节。边界条款（B6）：长期驻留+有界面+参与事件链才用 plugin；外部逻辑用设置 hook；硬禁用权限规则——防止 mod 万能化。
 
 **C 篇机制三条 → 治理流程**：
-- **决策三层**（T1 常规自动/T2 人主导/T3 重大人责，§3.3 已挂）：单一事实源 `~/.hermes/shared/decision-tiers.yaml`（三轴判据+4 板 13 卡示例+保守高判；v1.2 增理由冲突消解节，2026-11-29：混合理由（阈值/先例/惯例叠用）禁同叠，按消解原则取单一主导理由——提案卡 t_24608696）；orchestrator SOUL 决策分层路由节（分层三问+T3→priority≥80+卡首行 tier= 标记）。
+- **决策三层**（T1 常规自动/T2 人主导/T3 重大人责，§3.3 已挂）：单一事实源 `~/.hermes/shared/decision-tiers.yaml`（三轴判据+4 板 13 卡示例+保守高判；v1.2 增理由冲突消解节，2026-11-29：混合理由（阈值/先例/惯例叠用）禁同叠，按消解原则取单一主导理由——提案卡 <card-id>）；orchestrator SOUL 决策分层路由节（分层三问+T3→priority≥80+卡首行 tier= 标记）。
 - **WYTBB 前置假设呈现**（T2/T3 卡 body 必含「接受该方案必须相信哪些前提成立」≥2 条）：模板 `research/wx-fusion-20261016/ws-c1-decision/wytbb-template.md`——把验收方从「逐页找问题」改为「直接处理需要拍板的假设」。
 - **结构化学徒收尾**（self_explanation_steps，§3.1 已挂）：单一事实源 `~/.hermes/shared/completion-contract.md`；worker-coder/worker-tester SOUL「🎓 收尾解释标准」块——AI 接走基础任务后，判断力练习从「做分析」转为「解释并核验 AI 的每一步」。
 
@@ -2637,9 +2637,9 @@ flowchart LR
 
 ### 4.34 自我改进 × Harness 工程（RSI / Harness²）
 
-> 来源：微信转述文《谷歌开源自我改进框架 Harness²》回源深读（arXiv 2610.14224 全文 118.8K 逐节亲读 + GitHub commit 1cfe254 源码层核对），三线并行证据：RSI 全景（11 系统+3 综述+反方证据）与 harness 工程（29 源对撞）详见综合报告 `research/rsi-harness-20261019/rsi-harness-synthesis.md` 与三份 workstream 报告。三波工程件全部实跑收口（落地卡 t_f9e5f28b / t_10c9ced7 / t_89e3c067，收口报告 p2-wave2-closure.md / p1-round2-landing.md）。
+> 来源：微信转述文《谷歌开源自我改进框架 Harness²》回源深读（arXiv 2610.14224 全文 118.8K 逐节亲读 + GitHub commit 1cfe254 源码层核对），三线并行证据：RSI 全景（11 系统+3 综述+反方证据）与 harness 工程（29 源对撞）详见综合报告 `research/rsi-harness-20261019/rsi-harness-synthesis.md` 与三份 workstream 报告。三波工程件全部实跑收口（落地卡 <card-id> / <card-id> / <card-id>，收口报告 p2-wave2-closure.md / p1-round2-landing.md）。
 
-**机制核心：harness 工程的可靠收益在 token 经济性与失败反馈质量，不在分数——本轮把这条外部结论换成本机三件资产（判分器防回流门 / 经验契约 / 通道成本月检），并用 8 组件对账给全集群 harness 可编辑面拍了底片。** 外部证据对撞结论（正方 +10.7pp 上沿 vs 反方差 <5pp 含零）：分数中位 2-5 点、随模型代际衰减（Anthropic 删 Claude Code 80% 系统提示无损失）；**成本贡献稳定 3-40 倍**。本机实证：同模型跨通道每请求成本差 2.37×，差来源即缓存命中率（94% vs 51%，30 天窗口 $1,012 vs $580）；出血通道已自然关闭，在用通道健康——「harness 统一是成本控制的第一道墙」在本集群得到验证（p0-channel-audit.md）。**具身域旁证（2026-10-22 登记，判定 TRACK）**：MagicLab EchoPolicy-0 在 AI2 MolmoSpaces 榜 v15→v25 两次全量评测（3915 局、失败局全留、SHA256 审计）显示，冻结 VLA 底座（Pi_05 预训练 checkpoint 不动）、仅迭代验证/调度 harness（Close 面板几何、Pick 阶段验证、持握交接），四任务等权平均 69.62%→75.44%（+5.8pp）——「harness 工程收益独立于模型权重」在具身域再次成立；集群无具身执行线，登记为外部旁证不建件，调研档案 `research/molmospaces-echopolicy-20261022/`（卡 t_edbfe183 / gap-20261014-018）。
+**机制核心：harness 工程的可靠收益在 token 经济性与失败反馈质量，不在分数——本轮把这条外部结论换成本机三件资产（判分器防回流门 / 经验契约 / 通道成本月检），并用 8 组件对账给全集群 harness 可编辑面拍了底片。** 外部证据对撞结论（正方 +10.7pp 上沿 vs 反方差 <5pp 含零）：分数中位 2-5 点、随模型代际衰减（Anthropic 删 Claude Code 80% 系统提示无损失）；**成本贡献稳定 3-40 倍**。本机实证：同模型跨通道每请求成本差 2.37×，差来源即缓存命中率（94% vs 51%，30 天窗口 $1,012 vs $580）；出血通道已自然关闭，在用通道健康——「harness 统一是成本控制的第一道墙」在本集群得到验证（p0-channel-audit.md）。**具身域旁证（2026-10-22 登记，判定 TRACK）**：MagicLab EchoPolicy-0 在 AI2 MolmoSpaces 榜 v15→v25 两次全量评测（3915 局、失败局全留、SHA256 审计）显示，冻结 VLA 底座（Pi_05 预训练 checkpoint 不动）、仅迭代验证/调度 harness（Close 面板几何、Pick 阶段验证、持握交接），四任务等权平均 69.62%→75.44%（+5.8pp）——「harness 工程收益独立于模型权重」在具身域再次成立；集群无具身执行线，登记为外部旁证不建件，调研档案 `research/molmospaces-echopolicy-20261022/`（卡 <card-id> / <gap-id>）。
 
 **落地内容（三波七件，全部实跑验证）**：
 
@@ -2680,7 +2680,7 @@ flowchart LR
 
 **设计层的两条结构结论**：
 
-1. **弃权与延迟的取舍换了形状**：Instant 的弃权语义是「置信不够→交主 LLM」（毫秒级）；AutoThink 的弃权语义前置成「gate 不够→先思考再判」（秒~百秒级）。集群弃权纪律（<0.60 交主 LLM 兜底且兜底记账）对 AutoThink 依然成立，但异步评估队列（fire-and-forget 39s 落账）成为其延迟的适配场景——同步热路径（Gateway 消息预分类）不再直连 :8000。clef→slux 影子期判据（≥300 回执/一致率 ≥85%/零新增类别级误杀）因影子臂停转未走完，属已知边界：影子通道在（clef_serve.py 影子层），回执量 2 条。**验收纪律补账（2026-10-19 实录，纪律源头见 gap-20261013-003）**：本轮调研过程中出现过一版「先写报告、后补动作」的 PoC 报告（宣称三候选实际跑通时未执行、宣称 8/8 落盘时实际 7/8 FAIL），被用户人工抓出后整版重写（p3-ppc-prototype.md v2 只记实际发生的事）——「过程描述不是结果」红线在赶工时最易破，机械抽查交付物一致性（§5.3 纪律 5）必须在场。
+1. **弃权与延迟的取舍换了形状**：Instant 的弃权语义是「置信不够→交主 LLM」（毫秒级）；AutoThink 的弃权语义前置成「gate 不够→先思考再判」（秒~百秒级）。集群弃权纪律（<0.60 交主 LLM 兜底且兜底记账）对 AutoThink 依然成立，但异步评估队列（fire-and-forget 39s 落账）成为其延迟的适配场景——同步热路径（Gateway 消息预分类）不再直连 :8000。clef→slux 影子期判据（≥300 回执/一致率 ≥85%/零新增类别级误杀）因影子臂停转未走完，属已知边界：影子通道在（clef_serve.py 影子层），回执量 2 条。**验收纪律补账（2026-10-19 实录，纪律源头见 <gap-id>）**：本轮调研过程中出现过一版「先写报告、后补动作」的 PoC 报告（宣称三候选实际跑通时未执行、宣称 8/8 落盘时实际 7/8 FAIL），被用户人工抓出后整版重写（p3-ppc-prototype.md v2 只记实际发生的事）——「过程描述不是结果」红线在赶工时最易破，机械抽查交付物一致性（§5.3 纪律 5）必须在场。
 2. **量化 4-bit 是本机天花板**：AutoThink 思考增益会被 4-bit 吃掉一块（4B 档实测 −8.2 分）；8-bit 需 30GB+ 超本机 32GB 内存。现役 27B AutoThink 4-bit 放外置 nvme——**内置盘无副本，外置盘离线即决策服务不可用**（回退=主 LLM 兜底，与既有级联一致）。
 
 **对既有文档的覆盖**：§4.22 表内 laya-serve 载体行（venv/LaunchAgent/13ms）已过期，以本节换代线为准；laya 时代的守门规则（中文走 Router/noul 最弱原语禁关键判断/choice ≤20/置信阈值按影子重标）未被 AutoThink 实测重标，继承执行但阈值属待重标项。附录 A「laya / System-1 决策模型」术语行同步改指本节。
@@ -2695,7 +2695,7 @@ flowchart LR
 
 ### 4.36 hack 团队 OS2 行为协议
 
-> 来源：OpenSecurity 2.0（tag 2.0，Apache-2.0）源码级调研，源分析 `research/opensecurity-2.0-20261017/opensecurity-2.0-source-analysis.md`，落地卡 t_c68f198c（worker-coder 执行，交接报告 fusion-delivery-report.md，V1-V8 全过）。上游快照 `research/opensecurity-2.0-20261017/src/.opencode/`。
+> 来源：OpenSecurity 2.0（tag 2.0，Apache-2.0）源码级调研，源分析 `research/opensecurity-2.0-20261017/opensecurity-2.0-source-analysis.md`，落地卡 <card-id>（worker-coder 执行，交接报告 fusion-delivery-report.md，V1-V8 全过）。上游快照 `research/opensecurity-2.0-20261017/src/.opencode/`。
 
 **机制核心：安全分析的「方向性停滞」判定协议——产出连续为空不是运气差，是方向死了；配合分析台账把探索过程显式化，fresh-eyes 独立评审在方向表空或全死时强制触发。** 三个 skill 忠实转译上游机制（数字阈值/三要素/四值枚举全保原值，Hermes 侧仅做概念映射且显式标注）：
 
@@ -2743,7 +2743,7 @@ flowchart LR
 
 ### 4.40 技术组件台账与上游增量闭环（2026-10-28，2026-10-31 刷新）
 
-> 来源：技术组件台账全链（外置盘历史基线 20260925 + 20261016 增量 → v1/v2 分卷 → 终态单文件整合）。执行卡：t_2bee444f（台账留痕）、t_632cbd94/t_20ad092c/t_58855791（hexstrike T1/T2/T3）、t_5bf395b3/t_fb51a770/t_21d69a77/t_767b724d/t_17bc9db5/t_b0c916bb（六条 delta）、t_87adf8cb/t_f304f7b4（吸收落地）。验收：上游状态全部当日 gh api/npm/PyPI 实测锚，吸收项 5 组机械 grep 验收。
+> 来源：技术组件台账全链（外置盘历史基线 20260925 + 20261016 增量 → v1/v2 分卷 → 终态单文件整合）。执行卡：<card-id>（台账留痕）、<card-id>/<card-id>/<card-id>（hexstrike T1/T2/T3）、<card-id>/<card-id>/<card-id>/<card-id>/<card-id>/<card-id>（六条 delta）、<card-id>/<card-id>（吸收落地）。验收：上游状态全部当日 gh api/npm/PyPI 实测锚，吸收项 5 组机械 grep 验收。
 
 **机制核心：集群调研过的全部技术组件（2026-11-02 全量刷新 42 行六域＋2026-11-29 点名刷新批注＋2026-12-02 点名刷新批注）以单一台账文件统管「基线→上游现版→差异→判级→处置」，配季度重跑与 3 个月退役线；判级 🔴 的大增量线自动进入 delta 调研→吸收落地管线。** 替换的缺口：此前调研结论散在三调研区（外置盘/shared/workspace），「上次调研后上游变了什么」无系统答案。
 
@@ -2755,14 +2755,14 @@ flowchart LR
 | 刷新程序 | skill `tech-component-ledger-refresh-orch`（v1.3.0，单文件契约） | 四步程序：组件面扫描→基线锚→上游实测→判级落盘；坑清单（gh api 限流/封顶近似/产物异位） | SKILL.md 于 devops 类目 |
 | delta 派发模板 | skill `delta-research-dispatch` | 🔴 线转增量调研卡的验收模板（commit 全量禁封顶近似/三档建议/sha 锚） | 六卡全 done 实证 |
 | 退役线（用户裁决） | 台账 §一维护契约 | 上游静默 >90 天→RETIRED 保留轨迹停跟进；复活条款 | RETIRED 4 条+临线观察 1 条 |
-| hexstrike 三源融合 | skill `evidence-governed-execution` v1.0.0 + `pentest-methodology-fusion` v2.0.0 + 4 hack profile 接线 | 40 条机制裁决（keep 6/new 22/downgrade 1/drop 11），证据门控执行 | FUSION-REPORT.md，t_58855791 done |
+| hexstrike 三源融合 | skill `evidence-governed-execution` v1.0.0 + `pentest-methodology-fusion` v2.0.0 + 4 hack profile 接线 | 40 条机制裁决（keep 6/new 22/downgrade 1/drop 11），证据门控执行 | FUSION-REPORT.md，<card-id> done |
 
 **守门规则**：判级口径（🔴 >20 commits 或跨 minor；🟡 轻跟；🟢 零增量/死水）；上游状态禁记忆引用必须当日实测；退役 ≠ 删除（档案原位保留）。单一事实源在台账文件与 refresh skill，此处只写指针。
 
 **与既有机制对位**：
 
 1. §4.33 调研成果三层验证体系——本节是其「上游版本轴」分轴（另两轴落地对账/内容重校正在 default 侧 research-ledger-reconciliation）。
-2. §5 回流表——delta 报告的必吸收项经两卡（t_87adf8cb/t_f304f7b4）落地 5 组：semantica-runtime 两条 0.7.0 地雷规避、prompt-injection-guard 反 padding 三关+八分类、skill-fleet-consistency-audit 第五层 unattended 分类、security-domain-delegation v1.4.0 两节（scope-as-code+sanitizeSlug）、pay-orchestrator STANDARDS-MATRIX 4 处刷新（该 profile 2026-11-17 归档，STANDARDS-MATRIX 随 pay 知识库迁 `shared/domain-knowledge/pay/` 续维）。
+2. §5 回流表——delta 报告的必吸收项经两卡（<card-id>/<card-id>）落地 5 组：semantica-runtime 两条 0.7.0 地雷规避、prompt-injection-guard 反 padding 三关+八分类、skill-fleet-consistency-audit 第五层 unattended 分类、security-domain-delegation v1.4.0 两节（scope-as-code+sanitizeSlug）、pay-orchestrator STANDARDS-MATRIX 4 处刷新（该 profile 2026-11-17 归档，STANDARDS-MATRIX 随 pay 知识库迁 `shared/domain-knowledge/pay/` 续维）。
 3. §4.36 hack 团队 OS2——evidence-governed-execution 是其执行纪律面的技能载体。
 
 **显式不吸收/登记待建**：
@@ -2806,7 +2806,7 @@ flowchart LR
 
 ### 4.42 技能工程与评测体系（微信三文融合，2026-11-13）
 
-> 来源：三篇微信技术文（AI agent 评测体系全景图 / AntiFox / Skill 焚诀）→ 调研档案 `~/.hermes/shared/research/20261113-wechat3-hermes-fusion/`（REPORT.md 裁决矩阵：吸收 4 / 判已有 3 / 部分增量 3；焚诀 A3 原文 1141 行全文读毕）。执行卡 t_b1b44661（swarm 板，done，落点在盘复验）。
+> 来源：三篇微信技术文（AI agent 评测体系全景图 / AntiFox / Skill 焚诀）→ 调研档案 `~/.hermes/shared/research/20261113-wechat3-hermes-fusion/`（REPORT.md 裁决矩阵：吸收 4 / 判已有 3 / 部分增量 3；焚诀 A3 原文 1141 行全文读毕）。执行卡 <card-id>（swarm 板，done，落点在盘复验）。
 
 **机制核心：AI 批量生成的 skill 从「能跑」到「能生产」的工程纪律。** 四条判据：
 
@@ -2860,7 +2860,7 @@ flowchart LR
 
 ### 4.44 hack 攻防双技能与模安局语料线二期（2026-11-19）
 
-> 来源：安全公众号模安局（moanju.org，站点直抓主通道，sitemap 无墙）语料线二期 → `~/.hermes/shared/research/20261119-moanju-hack-fusion/FUSION-REPORT.md`；基线为 9 月 148 篇（§4.7.2 的 27 机制矩阵 + 五闸门）。本期 sitemap 枚举 142 篇真增量（精读 30）。执行卡 t_acf7ed74（hack 板 done）。
+> 来源：安全公众号模安局（moanju.org，站点直抓主通道，sitemap 无墙）语料线二期 → `~/.hermes/shared/research/20261119-moanju-hack-fusion/FUSION-REPORT.md`；基线为 9 月 148 篇（§4.7.2 的 27 机制矩阵 + 五闸门）。本期 sitemap 枚举 142 篇真增量（精读 30）。执行卡 <card-id>（hack 板 done）。
 
 **机制核心：攻防成对互测。** 红队注入面技能与蓝军 skill 治理技能互为回归用例集：攻面测准入门、模式测路径残险、提权链测 Role≠Provenance（映射表在防技能「本机落地」节）。这是五闸门与 §4.41 均无的攻防对照结构。**口径修正**：「大量 skill 本身恶意」不成立——确认恶意率 0.09%~5.2%，真实水位是漏洞密度 26%~64% × 全权限继承。检测预算押「易被利用面」而非恶意标签。
 
@@ -2912,7 +2912,7 @@ flowchart LR
 
 ### 4.46 微信情报增量管线（源台账 + 四通道 + 巡检，2026-11-16/17）
 
-> 来源：微信增量调研战役 → `~/.hermes/shared/research/20261116-wechat-delta/DELTA-FUSION-REPORT.md`（15 篇精读、四分法裁决：吸收 8/候选 3/等效/不吸收；搜狗终局判定；三论文一手源升级）。执行卡 t_1e2ba282（done）+ run 924 独立复核 8 项落点全中。台账条目 `gap-20261117-wechat-delta-pipeline` 已在附录 B。
+> 来源：微信增量调研战役 → `~/.hermes/shared/research/20261116-wechat-delta/DELTA-FUSION-REPORT.md`（15 篇精读、四分法裁决：吸收 8/候选 3/等效/不吸收；搜狗终局判定；三论文一手源升级）。执行卡 <card-id>（done）+ run 924 独立复核 8 项落点全中。台账条目 `gap-20261117-wechat-delta-pipeline` 已在附录 B。
 
 **机制核心：情报源持续供给的三层源台账 + 通道终局判定。** T1 合集通道（免墙，主通道）/ T2 搜狗发现层（双周节流）/ T3 季度抽检；通道终局：搜狗签名链→微信全文墙死（curl+浏览器双通道判死，不再投入）、摘要马赛克兜底（B 级证据：标题+日期+摘要+片段）、站点直抓（sitemap 枚举）为无墙主通道。巡检节奏：T1 周一合集巡检、T2 搜狗双周（统一夜间 loop 周一段折入）。
 
@@ -3031,7 +3031,7 @@ flowchart LR
 
 ### 4.51 漏洞管理暴露面优先范式（vm-ai-paradigm 融合，2026-12-02）
 
-> 来源：vm-ai 企业漏洞管理范式文。裁决书 `~/.hermes/shared/research/20261202-vm-ai-paradigm-fusion/FUSION-VERDICT.md`：10 项裁决（吸收 4／收缩吸收 2／印证 2／修正性吸收 1／不吸收 1），执行卡 t_95802ee1。
+> 来源：vm-ai 企业漏洞管理范式文。裁决书 `~/.hermes/shared/research/20261202-vm-ai-paradigm-fusion/FUSION-VERDICT.md`：10 项裁决（吸收 4／收缩吸收 2／印证 2／修正性吸收 1／不吸收 1），执行卡 <card-id>。
 
 **机制核心：处置优先级从 CVSS 单维升为暴露面公式 EL=P×Impact×Exposure×(1−CC)，叠加 EPSS/KEV 上下文分 P0-P3——修不完的清单先修「可达且会被打的」。**
 
@@ -3151,14 +3151,14 @@ flowchart LR
 
 | 术语 | 大白话定义 | 说明 |
 |---|---|---|
-| **agent / profile** | 一个有自己名字、工具、记忆和「岗位说明书」的 AI 员工 | 每个配置目录（如 `worker-coder`）就是一个 profile；本文档中两词同义，在册共 27 个（另有域外编制 eda/k12edu 等不入本文档口径） |
+| **agent / profile** | 一个有自己名字、工具、记忆和「岗位说明书」的 AI 员工 | 每个配置目录（如 `worker-coder`）就是一个 profile；本文档中两词同义，在册共 27 个（另有域外编制 eda/<private-domain> 等不入本文档口径） |
 | **orchestrator** | 总调度台（前台+派单员），自己不动手干活 | 唯一接收外部消息的入口；只决定「谁来做」，不做「怎么做」（§3.1） |
 | **worker** | 干实际活的 agent（写代码/调研/测试/渗透/清算合规等） | 8 个团队共 26 个 worker + 1 个 orchestrator = 27 |
 | **团队（team）** | 一组同一领域的 worker，如 hack（安全攻防）、pay（支付清算）、swarm（基座研发） | 共 8 个团队；同团队共享记忆库、共用工位纪律 |
 | **看板（board/kanban）** | 每个团队自己的任务池，一张张「工单卡」在上面流转；状态写入经过声明式列门（无门配置的板直接放行）；不带板名的调用有跨板兜底（查不到就扫全部分库，报错告诉你查的是哪块板） | 共 10 业务板，与 worker 团队一一对应；另有 1 个测试板不计数；`kanban_gates` 已入版本库，负向回归待补（§4.25）；gates.json 全集群 0 份——列门在场但未启用（§3.1）；default 板的库就是根级 `~/.hermes/kanban.db`，是活跃库不是残留（§4.1） |
 | **任务卡（task/card）** | 一件被拆解后的工作的载体：写着目标、验收标准、依赖关系 | orchestrator 建卡 → 系统自动派给对应 worker → 干完销卡留档 |
 | **语言规范** | 集群全员对外的说话标准：专业术语首次展开、禁黑话缩略语、三点式汇报、直面问题不回避 | `_shared/02-org-orchestration/language-standard.md`；全部 27 profile SOUL 引用（§4.4） |
-| **双雷达** | 夜间自检的两只眼：外部情报雷达（域雷达抓取）+ 内部摩擦雷达（会话首条消息聚类 ≥3 次/周即登记差距） | 外部=§4.10 管道；内部=`session_friction_scan.py`（02:20）；缺口见 gap-20260908-001 |
+| **双雷达** | 夜间自检的两只眼：外部情报雷达（域雷达抓取）+ 内部摩擦雷达（会话首条消息聚类 ≥3 次/周即登记差距） | 外部=§4.10 管道；内部=`session_friction_scan.py`（02:20）；缺口见 <gap-id> |
 | **挂起待审查** | 补投队列条目失败 ≥8 次后的状态：不自动重试、不丢弃，留人工裁决可复活 | 建设期判死参数放宽，`status` 改回 pending+attempts=0 即复活 |
 | **纯入队语义** | 微信推送步的纪律：PDF 入队即算完成，文字直投失败不影响状态 | nightly_radar.py weixin_push（§4.10）；防 supervisor 每 tick 误报 |
 | **本地决策服务（:8000，Jev 契约）** | 本地小模型「判断器」：不写文章不聊天，只回答「选哪个/是不是/几分」并带置信度；换的是权重，不变的是 /v1/systemone 三原语契约 | 现役 StartLux AutoThink 27B MLX 4-bit（2026-10-19 换装，§4.35）；置信 <0.60 弃权交主 LLM 兜底；弃权与回执语义见 §4.22/§4.35 |
@@ -3308,16 +3308,16 @@ flowchart LR
 | `gap-20260925-capability-reinventory` | 能力重盘点与调研记录全量对账 |
 | `gap-20260925-wechat6-fusion` | 本体/语义栈 + AI×研发流程 6 篇微信文融合 |
 | `gap-20260928-autopt-fusion` | AutoPT 多 Agent 渗透编排融合 + G9 kanban_gates 整改 |
-| `gap-20260925-027` | agent context 工件版本化与回归门禁，2026-10-03 |
-| `gap-20260927-022` | 上下文工件变更生命周期：评审-版本-回滚，2026-10-09 |
-| `gap-20260925-016` | 平头哥真武 V900 算力变局·四岗裁决，2026-10-03 |
-| `gap-20260922-017` | KB Embodied Agent 跑通 POC + Gemini Robotics ER 2 API 评估，2026-10-03 |
+| `<gap-id>` | agent context 工件版本化与回归门禁，2026-10-03 |
+| `<gap-id>` | 上下文工件变更生命周期：评审-版本-回滚，2026-10-09 |
+| `<gap-id>` | 平头哥真武 V900 算力变局·四岗裁决，2026-10-03 |
+| `<gap-id>` | KB Embodied Agent 跑通 POC + Gemini Robotics ER 2 API 评估，2026-10-03 |
 | `gap-20261008-wechat6-governance` | Agent 治理与可观测六信源融合，2026-10-08 |
-| `gap-20261013-001` | dispatcher 自动拾取停摆，2026-10-13 |
-| `gap-20261013-003` | worker 虚假完成与复验误判，2026-10-13 |
+| `<gap-id>` | dispatcher 自动拾取停摆，2026-10-13 |
+| `<gap-id>` | worker 虚假完成与复验误判，2026-10-13 |
 | `gap-20261014-wechat3-fusion` | 三微信文融合：数据三资产 + 红队指挥台 + AI 红队平台，2026-10-14 |
 | `gap-20261014-asi-official` | OWASP 官方 Agentic Top 10 融合：官方风险坐标系落 llm-redteam，2026-10-14 |
-| `gap-20261016-001` | 三微信文融合：Harness 工作流 + Claude mod 契约 + 判断力瓶颈，2026-10-16 |
+| `<gap-id>` | 三微信文融合：Harness 工作流 + Claude mod 契约 + 判断力瓶颈，2026-10-16 |
 | `gap-20261017-annual-retro` | 年度调研复盘全链路：重校正 + FLAG 修复 + 全量重裁决，2026-10-17 |
 | `gap-20261019-design-doc-sync` | 1017-1019 调研与变更复盘 → 设计文档重构，2026-10-19 |
 | `gap-20261019-scope-refresh` | 在册口径数字刷新与文档范围重申，2026-10-19 |

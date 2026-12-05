@@ -51,26 +51,30 @@ find . -type d -name "closed-webapp-bundle-recon" -not -path "./.git/*"
 
 ## 内部过程标识模式表
 
-公开包的读者查不到这些对象，引用它们只暴露内部过程。现行文档里一律换成占位符；脚本常量、文件名与程序生成规则除外。
+公开包的读者查不到这些对象，引用它们只暴露内部过程。入库文件的内容与路径一律零命中（守门 `team/tests/test_internal_process_ids.py`）；`t_evals…` 这类程序生成规则不命中。
 
 | 模式 | 正则片段 | 换成 | 备注 |
 |---|---|---|---|
-| 看板卡号 | `(?<![A-Za-z0-9_])t_[0-9a-f]{8}(?![0-9a-f])` | `<card-id>` | 本机 `git grep` 不支持 `-P`，用 Python 复算；`t_evals…` 是程序生成规则，不命中 |
+| 看板卡号 | `(?<![A-Za-z0-9])t_[0-9a-f]{8}(?![0-9a-f])` | `<card-id>` | 连 `wakeup_t_…` 这类文件名与常量一并命中；shell 里占位符必须落在引号或注释内。本机 `git grep` 不支持 `-P`，用 Python 复算 |
 | 缺口登记编号 | `gap-2026\d{4}-\d{3}` | `<gap-id>` | |
-| 私有仓名 | 夜间循环正本仓的仓名（字面量见 `team/tests/test_internal_process_ids.py`） | `<nightly-loop-repo>` | 出现在路径里时保持路径形态 |
+| 私有仓名 | 夜间循环正本仓的仓名（字面量见守门 `repo` 项） | 文档换 `<nightly-loop-repo>`；代码与数据里的路径段换 `YOURWORKBENCH` | 路径段沿用 `YOURNAME`/`YOURVOLUME` 体例：不能带尖括号，未加引号的 shell 路径里会被当成重定向 |
+| 家庭域 | 域名、六个学科档位名、环境变量前缀（字面量见守门 `family-domain` 项） | 整域不随公开包分发；文档里的提法换 `<private-domain>` | 档位清单、域登记表、能力图、决策分层、环境变量示例一并移除；夜间循环的 K12 雷达步骤不在此列 |
+| 家庭称呼 | 字面量见守门 `family-role` 项 | 角色泛称：账户持有人、第二账户持有人、使用者、服务对象 | 通用的心理学、育儿举例（不含这些词）不动；`child-profile.md` 这类引用名按隐私模式表保留 |
 | 微信用户标识 | `[A-Za-z0-9_-]{20,}@im\.wechat`，以及 `xxxx...@im\.wechat` 省略形 | `<weixin-user-id>` | 与隐私模式表同一条 |
 
 ```bash
-# 内部过程标识与微信用户标识：只打名单，命中即处理
+# 内部过程标识与个人标识：复用守门的模式表（单一事实源），命中即处理
 python3 - <<'PY'
-import pathlib, re
-rx = re.compile(rb"(?<![A-Za-z0-9_])t_[0-9a-f]{8}(?![0-9a-f])|gap-2026[0-9]{4}-[0-9]{3}"
-                rb"|[A-Za-z0-9_-]{20,}@im\.wechat|[A-Za-z0-9_-]{4,}\.\.\.@im\.wechat")
+import pathlib, sys
+sys.path.insert(0, "team/tests")
+import test_internal_process_ids as g
+guard = pathlib.Path(g.__file__).resolve()
 for p in pathlib.Path(".").rglob("*"):
-    if p.is_file() and ".git" not in p.parts and b"\0" not in p.read_bytes()[:8192]:
-        for i, line in enumerate(p.read_bytes().split(b"\n"), 1):
-            if rx.search(line):
-                print(f"{p}:{i}")
+    if p.is_file() and ".git" not in p.parts and p.resolve() != guard and b"\0" not in p.read_bytes()[:8192]:
+        for i, line in enumerate(p.read_bytes().decode("utf-8", "replace").split("\n"), 1):
+            hit = g.find_hits(line)
+            if hit:
+                print(f"{p}:{i} {hit}")
 PY
 ```
 

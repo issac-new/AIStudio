@@ -1,5 +1,5 @@
 model:
-  default: glm-5.3
+  default: glm-5.3-flash
   provider: cc-switch-route
 providers: {}
 custom_providers:
@@ -9,9 +9,9 @@ custom_providers:
   api_mode: codex_responses
   session_affinity_header: session_id
   models:
-    glm-5.3:
+    glm-5.3-flash:
       context_length: 1048576
-  model: glm-5.3
+  model: glm-5.3-flash
 - name: cc-switch
   base_url: http://127.0.0.1:15721
   api_key: PROXY_MANAGED

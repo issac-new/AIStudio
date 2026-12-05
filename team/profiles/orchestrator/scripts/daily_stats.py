@@ -16,7 +16,7 @@ import json
 from datetime import datetime, timedelta
 
 # ─── 路径配置 ───
-LIFE_DB = os.path.expanduser("~/hermes-docker-sandbox/workspace/life-workbench/data/life.db")
+LIFE_DB = os.path.expanduser("~/hermes-docker-sandbox/workspace/YOURWORKBENCH/data/life.db")
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, SCRIPT_DIR)
 

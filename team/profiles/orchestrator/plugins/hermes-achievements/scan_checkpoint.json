@@ -1245,7 +1245,7 @@
         "last_active": 1779811911.456966,
         "model": "kimi-for-coding",
         "started_at": 1779811716.802165,
-        "title": "work kanban task t_ec28df33"
+        "title": "work kanban task <card-id>"
       },
       "stats": {
         "browser_calls": 0,
@@ -1302,7 +1302,7 @@
         "terminal_calls": 0,
         "test_events": 30,
         "tiny_patch_after_errors_events": 0,
-        "title": "work kanban task t_ec28df33",
+        "title": "work kanban task <card-id>",
         "tool_call_count": 60,
         "tool_names": [
           "kanban_heartbeat",

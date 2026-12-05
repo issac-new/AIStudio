@@ -118,7 +118,7 @@ with a query whose answer can only live in the source bank.
 ## Delivery guarantees
 
 - **Per-retain trigger**: after `hindsight_retain` of a domain memory, run the
-  sync script immediately (rules file: "存孩子相关记忆后必须触发双写").
+  sync script immediately (rules file: "存服务对象相关记忆后必须触发双写").
 - **Cron fallback**: twice-daily cron (9:00/21:00) catches anything missed —
   manual sync is opportunistic, cron is the guarantee.
 - **Canonical fact source stays a shared FILE** (e.g. child-profile.md),

@@ -119,7 +119,7 @@ hermes kanban --board <board> watch --interval 0.5 &
 
 ## 外部 assignee 不可 spawn 分诊（skipped_nonspawnable，2026-11-12 实证）
 
-前三类（位置/状态/watcher）全排除仍零拾取时查第四维：**assignee 是否在该板的 spawn 集内**。板 dispatcher 只 spawn 本板网关 profile 集——k12edu 板只认 k12-* + k12edu-orchestrator，外部 profile（worker-researcher 等）落 `skipped_nonspawnable` 桶（kanban_db_dispatch.py:1803 "Foreign assignees land in the skipped_nonspawnable bucket"），卡永远 ready 干等。
+前三类（位置/状态/watcher）全排除仍零拾取时查第四维：**assignee 是否在该板的 spawn 集内**。板 dispatcher 只 spawn 本板网关 profile 集——独立域板只认本域 profile 集，外部 profile（worker-researcher 等）落 `skipped_nonspawnable` 桶（kanban_db_dispatch.py:1803 "Foreign assignees land in the skipped_nonspawnable bucket"），卡永远 ready 干等。
 
 ```bash
 # 判别一：事件流直接给了答案
@@ -136,7 +136,7 @@ sqlite3 ~/.hermes/kanban/boards/<board>/kanban.db \
 hermes kanban --board <board> assign <tid> <集合内profile>
 ```
 
-**反直觉点**：`tasks` 表的历史 assignee 统计会说谎——k12edu 板 tasks 表有 worker-researcher 13 张 done 卡（网关迁移前旧时代跑的），据此判「可 spawn」就踩坑。spawnability 的**执法源是板目录 board.json 的 `profile_scope` 围栏**；spawned/claimed 事件流只是历史证据且会滞后——板先建、席位 profile 后建时，新 profile 不在围栏里，卡永远 ready 干等，而 30 天事件集里也没有它，判别二会把它误判成「外部过路 profile」。**同批多卡零拾取时逐卡看事件流定性**：`needs_decision` 刷屏 = 决策门（走 kanban-decision-gate-dispatch），`skipped_nonspawnable` = 围栏（本节）——两病可同批并存，修法不同。
+**反直觉点**：`tasks` 表的历史 assignee 统计会说谎——某独立域板 tasks 表有 worker-researcher 13 张 done 卡（网关迁移前旧时代跑的），据此判「可 spawn」就踩坑。spawnability 的**执法源是板目录 board.json 的 `profile_scope` 围栏**；spawned/claimed 事件流只是历史证据且会滞后——板先建、席位 profile 后建时，新 profile 不在围栏里，卡永远 ready 干等，而 30 天事件集里也没有它，判别二会把它误判成「外部过路 profile」。**同批多卡零拾取时逐卡看事件流定性**：`needs_decision` 刷屏 = 决策门（走 kanban-decision-gate-dispatch），`skipped_nonspawnable` = 围栏（本节）——两病可同批并存，修法不同。
 
 **修复二选一**：
 - 该 profile 本就该在这块板长期干活（板级角色后补）→ 把 profile 加进 board.json `profile_scope` 数组。围栏每 tick 重读、无缓存，改完下一个 tick 即生效，无需重启网关。

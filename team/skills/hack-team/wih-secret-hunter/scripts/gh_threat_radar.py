@@ -3,7 +3,7 @@
 """
 gh_threat_radar.py — GitHub 威胁雷达脚本：CVE / 攻击工具 / 敏感信息泄露 三路监控
 落地：~/.hermes/skills/hack-team/wih-secret-hunter/scripts/gh_threat_radar.py
-（kanban t_07ef40ca，借鉴 ARL-Next backend/app/tasks/github_threat_monitor.py
+（kanban <card-id>，借鉴 ARL-Next backend/app/tasks/github_threat_monitor.py
   GithubCveMonitorTask / GithubToolsMonitorTask / GithubHackersMonitorTask 三路监控
   + 原子锁去重的设计，剥离 Mongo/Celery 依赖为纯 stdlib CLI。）
 
@@ -59,7 +59,7 @@ ROUTES = ("cve", "tools", "leak")
 LEAK_SECRET_WORDS = ("password", "secret", "credential", "token", "private-key")
 LEAK_QUALIFIERS = ("in:name,description,readme",)
 
-UA = {"User-Agent": "gh-threat-radar/1.0 (security monitoring; kanban t_07ef40ca)",
+UA = {"User-Agent": "gh-threat-radar/1.0 (security monitoring)",
       "Accept": "application/vnd.github+json"}
 
 

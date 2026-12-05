@@ -2,12 +2,12 @@
 """oel_aggregate.py — Ontology Evolution Ledger (OEL) 周聚合器
 
 读取 ~/ .hermes/kanban/oel_candidates.jsonl → 按 drift_type 分组 → 生成 Markdown 周报 →
-kanban_comment 投递到 curator 收件箱任务卡（默认 t_ff9bc714）。
+kanban_comment 投递到 curator 收件箱任务卡（默认 <card-id>）。
 
 零风险：只读取 jsonl + 写 comment，不碰 ontology.md、不改 jsonl 内容（仅追加处理后的
 status 字段由 curator 手动或单独脚本更新；本脚本默认只读 + 输出 report）。
 
-设计（来自 t_016ad4d0 验收标准）:
+设计（来自 <card-id> 验收标准）:
 - 读取 jsonl（每行一个 OEL 候选 JSON 对象）
 - 生成 Markdown 报告：分组统计 + 每条候选 provenance（task_id/profile/drift_type/evidence/suggested_diff）
 - kanban_comment 到 curator 任务卡
@@ -24,7 +24,7 @@ from datetime import datetime, timezone
 
 HOME = os.path.expanduser("~")
 DEFAULT_JSONL = os.path.join(HOME, ".hermes", "kanban", "oel_candidates.jsonl")
-DEFAULT_INTAKE = "t_ff9bc714"  # OEL-Inbox 收件箱任务卡
+DEFAULT_INTAKE = "<card-id>"  # OEL-Inbox 收件箱任务卡
 DEFAULT_INTAKE_BOARD = "swarm"  # 该卡位于 swarm board（platform 环境下 kanban_comment 需指定 --board）
 DRIFT_TYPES = [
     "new_object_type", "missing_property", "naming_conflict",
@@ -140,7 +140,7 @@ def board_db_path(slug):
 
 def post_comment(task_id, body, board=None):
     """调用 hermes kanban comment 投递报告。
-    关键修复（P8 闭环可达性）：OEL-Inbox 卡 t_ff9bc714 位于 swarm board，
+    关键修复（P8 闭环可达性）：OEL-Inbox 卡 <card-id> 位于 swarm board，
     运行环境是 platform board —— 必须显式把 HERMES_KANBAN_DB 指向目标 board 的 sqlite，
     否则 hermes kanban comment 报 'unknown task'。同时传 --board 保持一致。
     """

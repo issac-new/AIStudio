@@ -25,7 +25,7 @@ import subprocess
 from datetime import datetime
 
 SCRIPTS_DIR = os.path.dirname(os.path.abspath(__file__))
-LIFE_DIR = "/Users/YOURNAME/hermes-docker-sandbox/workspace/life-workbench"
+LIFE_DIR = "/Users/YOURNAME/hermes-docker-sandbox/workspace/YOURWORKBENCH"
 
 # LLM 配置（复用 Hermes Agent 当前 model）
 LLM_MODEL = os.environ.get("INTEL_LLM_MODEL", "")  # 空=用 hermes 默认 model

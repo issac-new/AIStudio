@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""薄包装：转发到 life-workbench 的 daily_intel_v3.py
+"""薄包装：转发到 YOURWORKBENCH 的 daily_intel_v3.py
 
 修复记录（2026-08-17）：本文件原是 workspace 版 daily_intel_v3.py 的完整副本，
 但它依赖的 article_fetcher.py 只存在于 workspace/scripts/，profile 目录没有，
@@ -13,7 +13,7 @@ import subprocess
 import sys
 import os
 
-TARGET = "/Users/YOURNAME/hermes-docker-sandbox/workspace/life-workbench/scripts/daily_intel_v3.py"
+TARGET = "/Users/YOURNAME/hermes-docker-sandbox/workspace/YOURWORKBENCH/scripts/daily_intel_v3.py"
 WORKDIR = os.path.dirname(TARGET)
 
 if __name__ == "__main__":

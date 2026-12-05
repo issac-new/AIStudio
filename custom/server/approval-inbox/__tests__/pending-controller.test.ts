@@ -1,6 +1,6 @@
 // overlay/custom/server/approval-inbox/__tests__/pending-controller.test.ts
 // P1 审批收件箱守门：pending 聚合形状 + decide 前缀路由 + 历史落账 + 参数校验。
-import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, afterAll } from 'vitest'
 import { createServer } from 'http'
 import Koa from 'koa'
 import type { AddressInfo } from 'net'
@@ -11,6 +11,14 @@ import type { PlatformPrincipal } from '../../../platform/contracts/identity'
 const LOG_FILE_BEFORE = process.env.HERMES_APPROVALS_LOG_FILE
 const REVIEW_DIR_BEFORE = process.env.HERMES_REVIEW_DIR
 const HUMAN_GATE_STORE_BEFORE = process.env.HUMAN_GATE_STORE
+// 聚合里的看板决策源会扫板（2026-12-05 N38）：本文件三个 describe 各自起服务，家目录在模块级
+// 钉到空路径，测试才不会读真实 ~/.hermes（路径不需要存在，扫板只做存在性判断、不建目录）。
+const KANBAN_HOME_BEFORE = process.env.HERMES_KANBAN_HOME
+process.env.HERMES_KANBAN_HOME = `/tmp/p1-kanban-home-${process.pid}`
+afterAll(() => {
+  if (KANBAN_HOME_BEFORE) process.env.HERMES_KANBAN_HOME = KANBAN_HOME_BEFORE
+  else delete process.env.HERMES_KANBAN_HOME
+})
 
 async function fetchJson(base: string, path: string, init?: RequestInit) {
   const res = await fetch(`${base}${path}`, init)

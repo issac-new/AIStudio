@@ -15,6 +15,8 @@ let currentActor = 'alice'
 const ENV_KEYS = [
   'HERMES_AUTONOMY_GOV_DIR', 'HERMES_ENFORCE_APPROVALS_DIR', 'HERMES_APPROVALS_LOG_FILE',
   'HERMES_REVIEW_DIR', 'HERMES_APPROVALS_QUEUE_DIR', 'HUMAN_GATE_STORE', 'AUTONOMY_DUAL_SIGN',
+  // 聚合里的看板决策源会扫板（2026-12-05 N38）：家目录必须钉到临时目录，测试不得读真实 ~/.hermes
+  'HERMES_KANBAN_HOME',
 ] as const
 const before: Record<string, string | undefined> = {}
 
@@ -74,6 +76,7 @@ beforeEach(async () => {
   process.env.HERMES_REVIEW_DIR = join(dir, 'review')
   process.env.HERMES_APPROVALS_QUEUE_DIR = join(dir, 'queue')
   process.env.HUMAN_GATE_STORE = join(dir, 'hgate.json')
+  process.env.HERMES_KANBAN_HOME = join(dir, 'no-kanban')
   mkdirSync(process.env.HERMES_APPROVALS_QUEUE_DIR, { recursive: true })
   delete process.env.AUTONOMY_DUAL_SIGN
   currentActor = 'alice'

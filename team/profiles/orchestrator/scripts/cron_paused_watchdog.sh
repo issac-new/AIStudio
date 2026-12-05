@@ -3,7 +3,7 @@
 # 白名单含夜间Loop存活看门狗一个 job（2026-12-02 用户反转裁决后复原；其余夜间碎片任务已退役，见 BANNED）
 # 健康即静默（stdout 空 = cron no_agent 不投递）；有异常才输出
 # 本文件为规范源；~/.hermes/scripts/ 同步副本内容与本文件保持一致（消除双源漂移）
-H=/Users/YOURNAME/hermes-docker-sandbox/workspace/life-workbench/.venv/bin
+H=/Users/YOURNAME/hermes-docker-sandbox/workspace/YOURWORKBENCH/.venv/bin
 
 # 2026-10-16 用户裁决恢复排程：两条 entry 曾回白名单。
 # 2026-12-02 00:41 用户裁决「停止夜间 loop graph 任务」→ 同日用户反转裁决「夜间 loop

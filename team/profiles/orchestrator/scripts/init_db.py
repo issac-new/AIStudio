@@ -5,7 +5,7 @@ import sqlite3
 import os
 from datetime import datetime
 
-DB_PATH = os.path.expanduser("~/hermes-docker-sandbox/workspace/life-workbench/data/life.db")
+DB_PATH = os.path.expanduser("~/hermes-docker-sandbox/workspace/YOURWORKBENCH/data/life.db")
 
 
 def init_db():

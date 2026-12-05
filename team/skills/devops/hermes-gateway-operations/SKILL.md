@@ -233,7 +233,7 @@ exec hermes gateway run --force >> <日志> 2>&1 &     # 后台长驻
 grep -E 'Cron scheduler will tick 47 profile|api_server connected|holding singleton dispatcher lock' \
   ~/.hermes/profiles/orchestrator/logs/gateway.log | tail
 lsof -nP -iTCP:8650 -sTCP:LISTEN        # api_server 已绑
-tail ~/.hermes/profiles/[已移除]/logs/gateway.log | grep -i 'weixin.*Connected'  # 妈妈微信通道
+tail ~/.hermes/profiles/[已移除]/logs/gateway.log | grep -i 'weixin.*Connected'  # 第二账户微信通道
 ```
 
 **坑：8650 抢绑失败 → api_server 被 park**。新实例启动时若老进程还占着 8650，`api_server` 报 `address already in use` 被 park、网关 DEGRADED（其余平台照常服务，如微信）。端口释放后它**不会自动重绑**——需再跑一次 `hermes gateway run --force` 或网关自检 `hermes gateway restart`。判断谁占着：`lsof -nP -iTCP:8650 -sTCP:LISTEN`。

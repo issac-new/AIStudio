@@ -14,7 +14,7 @@ import urllib.parse
 import html as htmlmod
 from datetime import datetime
 
-OUTPUT_DIR = "/Users/YOURNAME/hermes-docker-sandbox/workspace/life-workbench/wechat_daily"
+OUTPUT_DIR = "/Users/YOURNAME/hermes-docker-sandbox/workspace/YOURWORKBENCH/wechat_daily"
 TODAY = datetime.now().strftime("%Y-%m-%d")
 
 MOBILE_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"

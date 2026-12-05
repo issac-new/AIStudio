@@ -30,7 +30,7 @@ from datetime import datetime
 SCRIPTS_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, SCRIPTS_DIR)
 
-LIFE_DIR = "/Users/YOURNAME/hermes-docker-sandbox/workspace/life-workbench"
+LIFE_DIR = "/Users/YOURNAME/hermes-docker-sandbox/workspace/YOURWORKBENCH"
 WECHAT_DIR = os.path.join(LIFE_DIR, "wechat_daily")
 
 # 复用分层提取模块

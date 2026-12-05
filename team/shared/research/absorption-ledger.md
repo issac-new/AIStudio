@@ -107,7 +107,7 @@
 | P048 | L027 | Sage 可选：MCP 工具目录 TTL 加 schema 拒绝触发刷新（1a9dbc42df）；触发条件是接入新的 MCP 工具目录消费方 | 2026-12-29 | 记档待定 |
 | P049 | L027 | Sage 可选：框架阶段计时（cf1520c965）；触发条件是 evo 晨报需要框架开销证据 | 2026-12-29 | 记档待定 |
 | P050 | L027 | os-taxonomy 可选 O1：curriculum-standards.json（2.9MB）与 curriculum-alignments.json 随附，5309 条课标对照；前提是重审「不随附」决策并加 ACARA、NCERT 归属话术 | 2026-12-29 | 记档待定 |
-| P051 | L027 | os-taxonomy 可选 O2：taxonomy-curation 技能方法论，作 k12edu 自维护数据面的参照 | 2026-12-29 | 记档待定 |
+| P051 | L027 | os-taxonomy 可选 O2：taxonomy-curation 技能方法论，作 <private-domain> 自维护数据面的参照 | 2026-12-29 | 记档待定 |
 | P052 | L027 | os-taxonomy 可选 O3：moment 契约与语音课设计参考，只读参照，不装运行时 | 2026-12-29 | 记档待定 |
 | P053 | L027 | DeepInfer 可选 O1：NVML 设备序歧义判例；触发条件是重写任何用 NVML 枚举 GPU 的脚本 | 2026-12-29 | 记档待定 |
 | P054 | L027 | DeepInfer 可选 O2：cvbench 缺源不计 0%，改用 missing_sources 字段；触发条件是评测 harness 聚合部分运行时 | 2026-12-29 | 记档待定 |

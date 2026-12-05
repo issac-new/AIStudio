@@ -15,7 +15,7 @@ metadata:
 
 Routing WeChat pushes to the RIGHT account in a multi-account deployment.
 Verified 2026-08 on this machine: a multiplex main gateway bound to
-爸爸's WeChat, plus an independent [已移除] gateway bound to 妈妈's WeChat.
+the account owner's WeChat, plus an independent [已移除] gateway bound to a second account holder's WeChat.
 The single-account failure modes (-14 session timeout, stale gateway
 state) are covered by `weixin-send-troubleshooting`; this skill is about
 ACCOUNT SELECTION and account-scoped blocks.
@@ -23,7 +23,7 @@ ACCOUNT SELECTION and account-scoped blocks.
 ## When to Use
 
 - A push must reach a specific person whose WeChat is bound to a
-  NON-main account (e.g. 妈妈's WeChat through the [已移除] gateway).
+  NON-main account (e.g. a second account holder's WeChat through the [已移除] gateway).
 - `hermes send` delivers to the wrong chat or fails to resolve a target.
 - sendmessage fails for one account while a sibling account sends fine.
 
@@ -31,8 +31,8 @@ ACCOUNT SELECTION and account-scoped blocks.
 
 | Gateway | Port | Account | Binds to |
 |---------|------|---------|----------|
-| main (multiplex) | 8650 | `<bot-account-id>@im.bot` | 爸爸 WeChat `__ROTATED-20261014__` |
-| [已移除] (launchd) | 8651 | `<bot-account-id>@im.bot` | 妈妈 WeChat `<weixin-user-id>` |
+| main (multiplex) | 8650 | `<bot-account-id>@im.bot` | account owner's WeChat `__ROTATED-20261014__` |
+| [已移除] (launchd) | 8651 | `<bot-account-id>@im.bot` | second account holder's WeChat `<weixin-user-id>` |
 
 - Account credentials: main under `~/.hermes/weixin/accounts/<id>.json`;
   secondary under `~/.hermes/profiles/<profile>/weixin/accounts/<id>.json`
@@ -52,8 +52,8 @@ ACCOUNT SELECTION and account-scoped blocks.
 - It resolves the chat against main home-channel discovery; a secondary
   user id fails with `Could not resolve '<id>' on weixin`.
 - Observed 2026-08: `hermes -p [已移除] send --to
-  weixin:<妈妈id> "..."` printed "Sent to weixin home channel" with the
-  DAD's chat_id — silently wrong target. Always check the returned chat_id.
+  weixin:<second-user-id> "..."` printed "Sent to weixin home channel" with the
+  account owner's chat_id — silently wrong target. Always check the returned chat_id.
 
 ## Sending to a secondary account: `send_weixin_direct`
 

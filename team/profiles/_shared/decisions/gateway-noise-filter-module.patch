@@ -179,7 +179,7 @@ index 0000000000..f7e2abfe31
 +def semantic_reason(body: str, platform: str) -> Optional[str]:
 +    """判定语义级噪声（默认不拦只记日志，除非显式开启对应开关）。
 +
-+    这类噪声可能是真实人类意图（妈妈发个表情、分享个链接），
++    这类噪声可能是真实人类意图（用户发个表情、分享个链接），
 +    所以默认只记日志观察，不拦截。要拦需显式设 {PLATFORM}_NOISE_FILTER_EMOJI=true 等。
 +    """
 +    if not noise_enabled(platform):

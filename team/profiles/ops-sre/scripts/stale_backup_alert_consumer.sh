@@ -1,5 +1,5 @@
 #!/bin/bash
-# stale_backup_alert_consumer.sh — STALE_BACKUP 告警 token 消费方（t_a6609a0b）
+# stale_backup_alert_consumer.sh — STALE_BACKUP 告警 token 消费方（<card-id>）
 #
 # 背景：tupang-auto-push.sh 与 dr_drill_cron.sh 在备份失效时写 STALE_BACKUP
 # 标记行到日志，但全机此前无任何消费方 —— 09-02 push 断链一个月静默的根因
@@ -10,7 +10,7 @@
 # 去重：水位文件记录已告警的最大时间戳，只告更新行；另设 24h 下界，
 # 老于 24h 的积压行不再重放。
 # 退出码：0=健康静默（无输出无投递）；2=检出告警（stdout=告警文本）
-# 邮件腿（t_a6609a0b run58 addendum）：weixin 会话未激活期间（iLink 要求用户先发
+# 邮件腿（<card-id> run58 addendum）：weixin 会话未激活期间（iLink 要求用户先发
 # 消息）告警同步经 SMTP 直达用户邮箱；通路与夜间报告管道同源（~/.hermes/.env
 # EMAIL_SMTP_*，收件人 EMAIL_HOME_ADDRESS）。邮件失败不改退出码（cron stdout
 # 投递仍是主路径），仅 stderr 留痕。
@@ -53,7 +53,7 @@ if [ "$N" -gt 0 ]; then
   echo "----------"
   printf '%s' "$ALERT"
   echo "----------"
-  echo "含义：备份 push/演练链路报失效。runbook：查 tupang-auto-push.log 尾部与 dr-drill 最新报告（workspace life-workbench/gap_workspaces/）。"
+  echo "含义：备份 push/演练链路报失效。runbook：查 tupang-auto-push.log 尾部与 dr-drill 最新报告（workspace YOURWORKBENCH/gap_workspaces/）。"
 
   # ---- 邮件腿：同一告警文本同步发 SMTP（失败不阻断 stdout 投递主路径）----
   python3 - "$ALERT" <<'PYEOF' 1>&2
@@ -71,7 +71,7 @@ for line in open(os.path.expanduser('~/.hermes/.env')):
 host, port = env['EMAIL_SMTP_HOST'], int(env.get('EMAIL_SMTP_PORT', '465'))
 user, pwd = env['EMAIL_ADDRESS'], env['EMAIL_PASSWORD']
 to = env.get('EMAIL_HOME_ADDRESS') or '__ROTATED-20261014__'
-body = f"STALE_BACKUP 告警（消费方 stale_backup_alert_consumer.sh，{time.strftime('%F %T')}）\n\n{alert}\n\n-- Hermes SRE 消费方 cron（t_a6609a0b 邮件腿）"
+body = f"STALE_BACKUP 告警（消费方 stale_backup_alert_consumer.sh，{time.strftime('%F %T')}）\n\n{alert}\n\n-- Hermes SRE 消费方 cron（<card-id> 邮件腿）"
 msg = MIMEText(body, 'plain', 'utf-8')
 msg['From'] = formataddr((str(Header('Hermes SRE', 'utf-8')), user))
 msg['To'] = to
