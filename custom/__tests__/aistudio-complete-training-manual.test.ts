@@ -29,10 +29,10 @@ describe('AIStudio 15 分钟演示稿契约', () => {
     expect(html, '页面里不该出现「·」分隔点').not.toContain('·')
   })
 
-  it('PPT 形态：十七页、十二张图、两页结构化看板、末尾一页附录台账', () => {
-    expect((html.match(/<section class="slide/g) ?? [])).toHaveLength(17)
+  it('PPT 形态：十八页、十二张图、三页结构化看板、末尾一页附录台账', () => {
+    expect((html.match(/<section class="slide/g) ?? [])).toHaveLength(18)
     expect((html.match(/<svg/g) ?? [])).toHaveLength(12)
-    expect((html.match(/class="board"/g) ?? [])).toHaveLength(2)
+    expect((html.match(/class="board"/g) ?? [])).toHaveLength(3)
     expect((html.match(/class="ledger"/g) ?? [])).toHaveLength(1)
     expect((html.match(/<table/g) ?? [])).toHaveLength(1)
     expect(html).toContain('class="slide cover"')
@@ -70,6 +70,7 @@ describe('AIStudio 15 分钟演示稿契约', () => {
       '本体：组织资产的结构化解构与重组',
       '六层实现',
       '技术递进：从技能封装到递归自我改进',
+      '运行须知：审批、复盘、导出、Windows 与重启',
       '生成与激活',
       '守门与证据',
       '收束：机制让正确做法成为默认路径',
@@ -78,7 +79,7 @@ describe('AIStudio 15 分钟演示稿契约', () => {
   })
 
   it('关键事实与版本一致，指南核心理念不缺失，边界不隐藏', () => {
-    for (const fact of ['1.0.25-overlay', '0.8.36-studio.1', 'v0.23.6-team.2', '4.0.0', 'v2.107.1']) {
+    for (const fact of ['1.0.25-overlay', '0.8.36-studio.1', 'v0.23.6-team.2', '4.0.0', 'v2.107.2']) {
       expect(html, `版本缺失：${fact}`).toContain(fact)
     }
     // 门禁数不写死：读技能的事实来源文件（2026-11-26 文档刷新批；写死旧值会让数字过期后仍全绿）。
@@ -116,6 +117,22 @@ describe('AIStudio 15 分钟演示稿契约', () => {
     expect(html).not.toContain('这份手册')
     expect(html).not.toContain('AI 工厂')
     expect(html).not.toContain('导读')
+  })
+
+  // 运行须知页（第 15 页）登记本批五条运行行为；漏写任何一条即红。
+  it('运行须知页写明五条行为：收件箱、复盘退避、导出清扫、Windows 限制、重启读数', () => {
+    for (const needle of [
+      '审批收件箱',
+      '前置批准',
+      '批准当前修订并执行',
+      '失败退避',
+      '逐次翻倍',
+      '72 小时',
+      '600 秒',
+      '24 小时',
+      'MCP 服务器声明',
+      '回合数',
+    ]) expect(html, `运行须知页缺内容：${needle}`).toContain(needle)
   })
 
   // 版本只在发布清单定义一次：手册里的版本标签必须等于载体，否则新版本号出现过、

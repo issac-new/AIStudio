@@ -183,7 +183,7 @@ HumanGate store 还有历史兼容边界：可识别的旧版裸 grant 行会升
 | 驾驶舱模块声明 | `0.8.36-studio.1` | `RELEASE-MANIFEST.json` 与 `RELEASE-NOTES.md` 版本节首行 |
 | agent teams | `v0.23.6-team.2` | `team/VERSION`，机器载体 `team/version.json` |
 | Ycode | `4.0.0` | `vendor/zcode/package.json` |
-| yuan skill | `v2.107.1` | `skills/swarm-yuan/CHANGELOG.md` |
+| yuan skill | `v2.107.2` | `skills/swarm-yuan/CHANGELOG.md` |
 
 这些值可直接在 `RELEASE-MANIFEST.json` 的 modules 与 packaging 节、以及 `RELEASE-NOTES.md` 的「版本」节 对账。驾驶舱在 2026-11-11 v1.0.15 发布轮随 identity-chat/执行内核/技能存储等实质变更声明前进到 0.8.20-studio.2，但按两件资产政策不重发 cockpit 模块包；版本前进不等于该模块包已重新上传。
 
@@ -232,7 +232,7 @@ HumanGate store 还有历史兼容边界：可识别的旧版裸 grant 行会升
 
 版本类事实已按当前载体复核三处（数字总账一行最近核实于 2026-11-24，其余同 v1.0.21 发布轮）：
 
-1. 数字总账 §C 全表随载体对齐（hermes-studio v0.8.36／hermes-agent v0.23.6／zcode 4.0.0／驾驶舱 0.8.36-studio.1／agent teams v0.23.6-team.2／yuan v2.107.1／整体包 1.0.25-overlay），其中 studio/驾驶舱两行最近核实于 2026-12-03 晚（台账点名刷新批：studio v0.8.36 换血），yuan 行核实于 2026-12-04（v1.0.25 发版批：R155 五行进位与临时文件纪律吸收、R156 两行进位，技能 v2.107.1；此前 2026-12-03 晚 R153 七行升基线），agent 行核实于 2026-12-02（台账最新版批双底座换血）、2026-12-04 发版批复核持平；teams 与整体包两行核实于 2026-12-04（v1.0.25 发版批：teams 扩展序进 team.2，承载 L035 吸收批的 profile 内容）；此前核对段保留其成文时点。`docs/superpowers/specs/2026-10-23-swarmstudio-design-ledger.md` §C 版本基线
+1. 数字总账 §C 全表随载体对齐（hermes-studio v0.8.39／hermes-agent v0.23.6／zcode 4.0.0／驾驶舱 0.8.39-studio.1／agent teams v0.23.6-team.2／yuan v2.107.2／整体包 1.0.25-overlay），其中 studio/驾驶舱两行最近核实于 2026-12-03 晚（台账点名刷新批：studio v0.8.36 换血），yuan 行核实于 2026-12-06（v1.0.26 发版批：R157 五行进位与 claude-mem 写入回执吸收，技能 v2.107.2；此前 2026-12-04 R155/R156、2026-12-03 晚 R153），agent 行核实于 2026-12-02（台账最新版批双底座换血）、2026-12-04 发版批复核持平；teams 与整体包两行核实于 2026-12-04（v1.0.25 发版批：teams 扩展序进 team.2，承载 L035 吸收批的 profile 内容）；此前核对段保留其成文时点。`docs/superpowers/specs/2026-10-23-swarmstudio-design-ledger.md` §C 版本基线
 2. 整合正本 §5.4 的当前基线表已随 2026-11-23 批归为 hermes-studio v0.8.30；升级规则与历史来路仍归 `vendor/VENDOR.md`、对应 spec 与 git，不把历史升级注记改写成当前值。`docs/DESIGN.md §5.4`；`vendor/VENDOR.md` 基线表行
 3. `RELEASE-MANIFEST.json` 的 cockpit notes 与 `vendorBaseline` 摘要均已随 2026-11-23 批归为 hermes-studio v0.8.30。维护时应保留这项修正，不要从旧报告把 v1.0.9 或更早值复制回来。`RELEASE-MANIFEST.json` 的 releaseBatches 节与 vendorBaseline 字段；`vendor/VENDOR.md` 基线表行
 
