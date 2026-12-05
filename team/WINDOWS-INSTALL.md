@@ -11,11 +11,14 @@ Open **PowerShell** (as Administrator) and run:
 ```powershell
 # Install Hermes Agent
 irm https://hermes-agent.nousresearch.com/install.ps1 | iex
-
-# Or if the installer URL doesn't work, use the Python installer:
-pip install hermes-agent
 hermes setup
 ```
+
+> **Install-route note (2026-12-06)**: do NOT fall back to `pip install hermes-agent` —
+> PyPI's public `hermes-agent` caps at **0.19.0**, below the ≥0.22.4 baseline this
+> package requires. If the installer URL fails, install from the hermes-agent source
+> tree instead: `git clone https://github.com/NousResearch/hermes-agent.git`,
+> `git checkout v0.23.6`, then `pip install -e ".[all]"`, and run `hermes setup` after.
 
 Verify installation:
 ```powershell

@@ -705,3 +705,4 @@
 {"at":"2026-12-05T17:59:14Z","spec":"docs/superpowers/specs/2026-12-06-tech-ledger-refresh-studio-v0839.md","receipt":"bc60bde1f0694b4401dcfb9c3d71693da4390064","commit":"236a82dec"}
 {"at":"2026-12-05T18:29:34Z","spec":"docs/superpowers/specs/2026-12-06-qgate-hook-stdin-utf8.md","receipt":"9ab157b8314135955e3ad895438c154e93f0338d","commit":"35ec6b48e"}
 {"at":"2026-12-05T18:48:29Z","spec":"docs/superpowers/specs/2026-12-06-hermes-agent-local-port-and-team3.md","receipt":"0f0f3ceec711bd7fbe1f7fc8b97fe0baff3e7f44","commit":"c42a8a813"}
+{"at":"2026-12-05T19:08:53Z","spec":"docs/superpowers/specs/2026-12-06-hermes-agent-local-port-and-team3.md","receipt":"c77c7d87168ad91237b8289eb131cc518c0e173a","commit":"7d1a02f18"}

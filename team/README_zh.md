@@ -152,18 +152,32 @@ Windows 见 [WINDOWS-INSTALL.md](WINDOWS-INSTALL.md) / [WINDOWS-OFFLINE-INSTALL.
 ### 前置条件
 
 - 已安装 [Hermes Agent](https://hermes-agent.nousresearch.com)
+  - 安装路线订正（2026-12-06）：PyPI 公网的 `hermes-agent` 最高 **0.19.0**，低于本包要求的 ≥0.22.4 基线——`pip install hermes-agent` 装不出来。请改从 hermes-agent 源码树安装：clone 上游仓 → `git checkout v0.23.6` → `pip install -e ".[all]"`。`requirements.txt` 同理（只覆盖依赖面，框架本体来自源码树）。
 - `~/hermes-docker-sandbox/workspace/` 有 git 仓库（worktree 基座）
 - API key 放 `~/.hermes/.env`（必填变量见 `shared/profiles.yaml` 与各 profile `distribution.yaml` 的 `env_requires`）
 
 ## 版本
 
-当前版本：**v0.23.6-team.2**；上一条版本线：**v0.23.6-team.1**。完整三位底座版本跟随上游基线，每次底座升级后扩展序归 1。版本真源为 [VERSION](VERSION)。
+当前版本：**v0.23.6-team.3**；上一条版本线：**v0.23.6-team.2**。完整三位底座版本跟随上游基线，每次底座升级后扩展序归 1。版本真源为 [VERSION](VERSION)。
 
 完整三位底座版本跟随 `vendor/VENDOR.md` 的 hermes-agent 基线，`-team.N` 是 AIStudio 团队扩展发布序。例如历史版本 v0.23.0-team.2：**0.23.0 是上游底座版本**，**team.2 是该底座上的第二次团队扩展发布**，不是上游的 `team.2` 版本。
 
-当前 AIStudio **1.0.25-overlay** 配套 agent teams **v0.23.6-team.2**（仓头；已发布资产：1.0.18～1.0.20 带 v0.23.3-team.2，1.0.21 带 v0.23.4-team.1，1.0.22 带 v0.23.5-team.2，1.0.23 与 1.0.24 带 v0.23.6-team.1，1.0.25 带 v0.23.6-team.2）、hermes-agent 上游底座 **0.23.6**（仓头）、yuan **v2.107.1**、Ycode **4.0.0**（仓头；已发布的 1.0.18 与 1.0.19 资产为 3.18.2）。各模块版本独立，yuan 与 Ycode 的版本不计入 team 扩展序。
+当前 AIStudio **1.0.26-overlay** 配套 agent teams **v0.23.6-team.3**（仓头；已发布资产：1.0.18～1.0.20 带 v0.23.3-team.2，1.0.21 带 v0.23.4-team.1，1.0.22 带 v0.23.5-team.2，1.0.23 与 1.0.24 带 v0.23.6-team.1，1.0.25 带 v0.23.6-team.2，1.0.26 带 v0.23.6-team.3）、hermes-agent 上游底座 **0.23.6**（仓头）、yuan **v2.107.2**、Ycode **4.0.0**（仓头；已发布的 1.0.18 与 1.0.19 资产为 3.18.2）。各模块版本独立，yuan 与 Ycode 的版本不计入 team 扩展序。
 
-### 本轮变化（v0.23.6-team.2，2026-12-04）
+### 本轮变化（v0.23.6-team.3，2026-12-06）
+
+上游底座维持 hermes-agent **v0.23.6**（`a6d60eda2a`）。本次扩展发布承载 v0.23.6-team.2 资产发布之后落进 team/ 的内容，主体是 L038 吸收批（规格 `docs/superpowers/specs/2026-12-06-hermes-agent-local-port-and-team3.md` 的 team.3 段）：
+
+- **四个技能文本升版**（L038 吸收）：claim-check 1.3.0 → 1.4.0（新增第 6 层三判——通话/会话类声明需一条接通佐证、既往工作声明需本回合证据（转述豁免）、重试回查以 `MAX_CHECKS = 2` 封顶，OpenExecutive #1200）；worker-completion-independence-verification 1.12.0 → 1.13.0（§10 两判——运行自述完成≠送达，写给设定者的消息由 runner 以设定者身份补送一次，OpenExecutive #1154/#1213）；prompt-injection-guard 1.5.0 → 1.7.0（v1.6 §13 短读不占检查预算、§14 read_web_page 按页开过同一道门；v1.7 §15 保存过的 URL 是连接时判据——每次连接前重校验并拒绝跟随重定向，OpenExecutive #1212/#1161、rakazo #7604）；security-tool-acceptance-testing 1.5.0 → 1.6.0（配方九：威胁模型条目按稳定编号演进记账；配方十：密码敏捷性诚实披露——算法假设显式编号、无回退明说无回退，shirudo threat-model delta）。
+- **吸收总账 L038 轮次行与技术组件台账 §3.9（编码工具域 14 行）随包更新**（`team/shared/research/absorption-ledger.md`、`team/shared/research/tech-components-ledger.md`）。
+- **security-tool-acceptance-testing 补齐 SKILL.md 一直引用而包里缺失的文件**：`references/quality-gate-template.py`（MIT，证据可用性门的 Python 参考实现；取宿主 2026-11-14 落地副本，卡号按本包口径脱敏）。
+- **同时随包携带 team.2 资产发布后落地的 N38 清偿批与第二轮内容**（规格 `2026-12-04-n38-pending-closeout`、`2026-12-05-n38-closeout-followups`、`2026-12-05-n38-round2-decisions`）：第三方插件副本刷到宿主实际部署的修订版（hindsight 1.0.1 → 1.2.4 等约 800 文件）、人格文件/共享规则/技能/知识库仓宿主对齐（约 500 文件，含 24 个宿主独有技能带入与 8 条公开威胁情报条目）、包内存量内部标识换占位符、家庭相邻教育域整域移出公开包、各档位缺省模型统一为 glm-5.3-flash。
+- **安装文档订正**：PyPI 公网的 hermes-agent 最高 **0.19.0**（2026-12-06 实测），本包各 pip 路线装不出 ≥0.22.4 基线；安装一律走 hermes-agent 源码树（clone 上游仓 → 检出 v0.23.6 → `pip install -e ".[all]"`）；`requirements.txt` 头注的基线说法订正为 v0.23.6。
+- **工具钉版按宿主基线 venv 实测重对齐**（2026-12-06 `pip list`）：aiohttp 3.14.5 → 3.14.3、cryptography 50.0.1 → 50.0.0；参考区 10 个工具（defusedxml、faster-whisper、matplotlib、mcp、modelscope、pandas、pymupdf、pytest、torch、youtube-transcript-api）实测已装，回填版本号移入钉版区。
+- **`patches/apply-source-patches.sh` 同步宿主管线正本**（2.0 KB 旧 stub → 宿主登记脚本全文：42 条活跃补丁清单＋树写门/技能守卫/语法门/依赖门；工作区根按本包既定裁决保持 `$HOME`，不跟宿主机器专属路径；注释里的内部卡号按包口径脱敏）。
+- 随 AIStudio **1.0.26-overlay** 发版轮随包发布（规格 `docs/superpowers/specs/2026-12-06-hermes-agent-local-port-and-team3.md`）。
+
+### 上一轮变化（v0.23.6-team.2，2026-12-04）
 
 上游底座维持 hermes-agent **v0.23.6**（`a6d60eda2a`）。本次扩展发布承载 v0.23.6-team.1 之后落地的 profile 内容变化，全部来自 L035 吸收批（规格 `docs/superpowers/specs/2026-12-03-tech-ledger-refresh-delta-absorption.md`）：
 

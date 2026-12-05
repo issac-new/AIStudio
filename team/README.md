@@ -12,9 +12,22 @@ This repository distributes a multi-agent team configuration for Hermes Agent. E
 
 ### Version
 
-Current: **v0.23.6-team.2** (extension release 2026-12-04 on the hermes-agent v0.23.6 base — carries the profile-content changes from absorption round L035; full 3-segment base tracks vendor/VENDOR.md, `-team.N` is our extension release count; truth source: [VERSION](VERSION)). Previous line: v0.23.6-team.1.
+Current: **v0.23.6-team.3** (extension release 2026-12-06 on the hermes-agent v0.23.6 base — carries the N38 closeout and round-2 batches plus absorption round L038, and corrects the install docs and tool pins; full 3-segment base tracks vendor/VENDOR.md, `-team.N` is our extension release count; truth source: [VERSION](VERSION)). Previous line: v0.23.6-team.2.
 
-### What changed in this release (v0.23.6-team.2, 2026-12-04)
+### What changed in this release (v0.23.6-team.3, 2026-12-06)
+
+Upstream base stays hermes-agent **v0.23.6** (`a6d60eda2a`). This extension release carries the team-content changes that landed after the v0.23.6-team.2 asset shipped, led by absorption round L038 (spec `docs/superpowers/specs/2026-12-06-hermes-agent-local-port-and-team3.md`, team.3 section):
+
+- **Four skill texts re-versioned** (L038 absorption): claim-check 1.3.0 → 1.4.0 (new layer 6: call/session claims need a connected-call record, past-work claims need current-turn evidence unless clearly a paraphrase, retry rechecks capped at `MAX_CHECKS = 2` — OpenExecutive #1200); worker-completion-independence-verification 1.12.0 → 1.13.0 (§10: a run self-reporting "done" is not delivery — the runner delivers the setter-bound message once, under the setter's identity — OpenExecutive #1154/#1213); prompt-injection-guard 1.5.0 → 1.7.0 (v1.6 §13 short reads do not consume the check budget and §14 `read_web_page` joins the page-open gate set; v1.7 §15 a saved URL is a connection-time criterion — re-validate on every connection and refuse redirects — OpenExecutive #1212/#1161, rakazo #7604); security-tool-acceptance-testing 1.5.0 → 1.6.0 (recipe 9: stable numbered-ledger evolution for threat-model entries; recipe 10: honest crypto-agility disclosure — the algorithm assumption is an explicit numbered entry and no-fallback is stated as no-fallback — shirudo threat-model delta).
+- **Absorption-ledger L038 round rows and tech-components-ledger §3.9 (coding-tools domain, 14 rows) ride along** (`team/shared/research/absorption-ledger.md`, `team/shared/research/tech-components-ledger.md`).
+- **security-tool-acceptance-testing now ships the file its SKILL.md has referenced since the addyosmani A2 absorption**: `references/quality-gate-template.py` (MIT; Python port of the evidence-availability gate; taken from the 2026-11-14 live copy, card id anonymized for this package).
+- **The tree also carries the N38 closeout and round-2 batches** that landed after the team.2 asset (specs `2026-12-04-n38-pending-closeout`, `2026-12-05-n38-closeout-followups`, `2026-12-05-n38-round2-decisions`): third-party plugin copies refreshed to the host-deployed revisions (hindsight 1.0.1 → 1.2.4 across profiles, langfuse, homeassistant, spotify; ~800 files), persona/shared-rule/skill/knowledge-base repo↔host alignment (~500 files, 24 host-only skills brought in, 8 public threat-intel entries), in-package internal identifiers replaced with placeholders, the family-adjacent education domain removed from the public package, and the default model unified to glm-5.3-flash across profiles.
+- **Install docs corrected**: PyPI's public `hermes-agent` caps at **0.19.0** (checked 2026-12-06), so the pip routes in this package cannot install the required ≥0.22.4 baseline; installation follows the hermes-agent source tree (clone upstream → checkout v0.23.6 → `pip install -e ".[all]"`), and `requirements.txt`'s header note now states the v0.23.6 baseline.
+- **Tool pins re-measured against the live host venv** (`pip list`, 2026-12-06): aiohttp 3.14.5 → 3.14.3, cryptography 50.0.1 → 50.0.0; ten reference-zone tools now installed in the host baseline venv moved into the pinned zone with measured versions (defusedxml, faster-whisper, matplotlib, mcp, modelscope, pandas, pymupdf, pytest, torch, youtube-transcript-api).
+- **`patches/apply-source-patches.sh` synced with the host pipeline script** (2.0 KB stub → the full registered pipeline: 42 active patch entries plus tree-write gate, skills guard, syntax and dependency gates; workspace roots stay at `$HOME` per this package's no-machine-specific-paths ruling; internal card ids in comments anonymized).
+- Ships with the AIStudio **1.0.26-overlay** distribution (spec `docs/superpowers/specs/2026-12-06-hermes-agent-local-port-and-team3.md`).
+
+### What changed in v0.23.6-team.2 (2026-12-04)
 
 Upstream base stays hermes-agent **v0.23.6** (`a6d60eda2a`). This extension release carries the profile-content changes that landed after v0.23.6-team.1, all from absorption round L035 (spec `docs/superpowers/specs/2026-12-03-tech-ledger-refresh-delta-absorption.md`):
 
@@ -47,7 +60,7 @@ Upstream base hermes-agent **v0.23.2 → v0.23.3** (`caafe5389a`, 1675 commits /
 - Previous releases in the 0.23.0 base line: v0.23.0-team.1..team.2 (below).
 
 ### What changed in v0.23.0-team.1 (2026-11-06)
-The current AIStudio **1.0.25-overlay** distribution carries agent teams **v0.23.6-team.2** (repo head; published assets: 1.0.18–1.0.20 carried v0.23.3-team.2, 1.0.21 carried v0.23.4-team.1, 1.0.22 carried v0.23.5-team.2, 1.0.23 and 1.0.24 carried v0.23.6-team.1, 1.0.25 carries v0.23.6-team.2), hermes-agent upstream **0.23.6** (repo head), yuan **v2.107.1**, and Ycode **4.0.0** (repo head; the published 1.0.18 and 1.0.19 assets carried 3.18.2). These module versions are independent; the yuan and Ycode versions are not part of the team extension counter.
+The current AIStudio **1.0.26-overlay** distribution carries agent teams **v0.23.6-team.3** (repo head; published assets: 1.0.18–1.0.20 carried v0.23.3-team.2, 1.0.21 carried v0.23.4-team.1, 1.0.22 carried v0.23.5-team.2, 1.0.23 and 1.0.24 carried v0.23.6-team.1, 1.0.25 carried v0.23.6-team.2, 1.0.26 carries v0.23.6-team.3), hermes-agent upstream **0.23.6** (repo head), yuan **v2.107.2**, and Ycode **4.0.0** (repo head; the published 1.0.18 and 1.0.19 assets carried 3.18.2). These module versions are independent; the yuan and Ycode versions are not part of the team extension counter.
 
 - **Base bump only**: hermes-agent base v0.22.7 → v0.23.0 (vendor upgrade 2026-11-06, spec `docs/superpowers/specs/2026-11-06-vendor-upgrade-agent-v0230.md`); extension counter reset to 1. No profile content changes.
 
@@ -212,6 +225,7 @@ hermes profile install profiles/worker-coder --alias -y
 ### Prerequisites
 
 - [Hermes Agent](https://hermes-agent.nousresearch.com) installed (`curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash`)
+  - Install-route note (2026-12-06): PyPI's public `hermes-agent` caps at **0.19.0**, below the ≥0.22.4 baseline this package requires — `pip install hermes-agent` cannot satisfy it. Install from the hermes-agent source tree instead: `git clone` the upstream repo, `git checkout v0.23.6`, then `pip install -e ".[all]"`. The same applies to `requirements.txt` (dependency face only; the framework itself comes from the source tree).
 - Git repo initialized at `~/hermes-docker-sandbox/workspace/` (worktree base)
 - API keys in `~/.hermes/.env` (see `shared/profiles.yaml` for required env vars)
 

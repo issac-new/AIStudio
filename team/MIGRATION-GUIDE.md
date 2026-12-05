@@ -9,10 +9,13 @@ Complete deployment guide for SwarmTeam Hermes Agent profiles.
 ```bash
 # macOS / Linux
 curl -fsSL https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.sh | bash
-
-# Or via pip
-uv tool install hermes-agent
 ```
+
+> **Install-route note (2026-12-06)**: a pip/uv route (`pip install hermes-agent`,
+> `uv tool install hermes-agent`) cannot satisfy this package — PyPI's public
+> `hermes-agent` caps at **0.19.0**, below the required ≥0.22.4 baseline. Install
+> from the hermes-agent source tree instead: `git clone https://github.com/NousResearch/hermes-agent.git`,
+> `git checkout v0.23.6`, then `pip install -e ".[all]"`.
 
 ### 2. Install Git
 
