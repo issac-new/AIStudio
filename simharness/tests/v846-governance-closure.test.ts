@@ -31,7 +31,7 @@ describe('V8.46 G6 闸键统一', () => {
 describe('V8.46 治理闭环接线', () => {
   it('prelaunch 三十四项且 ㉔-㉚ 在位', () => {
     const pre = read('mux/mx-prelaunch-check.sh')
-    expect(pre).toMatch(/prelaunch 三十[三四五六]项/)
+    expect(pre).toMatch(/prelaunch 三十[三四五六七]项/)  // 计数随批进位（2026-12-06 方案基面同步批校准至三十七项=ck 断言实数），正则放宽容忍后续进位
     for (const n of ['㉔', '㉕', '㉖', '㉗', '㉘', '㉙', '㉚']) {
       expect(pre).toContain(n)
     }

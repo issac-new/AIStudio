@@ -1547,7 +1547,7 @@ describe('⑰ run15 复盘收口件（V8.17：ERR trap/三态 DISP/查 9 红线/
   it('prelaunch ⑪：叙事注册机制化（上轮已注册硬查+骨架兜底在位）', () => {
     const pre = read(join(MX, 'mx-prelaunch-check.sh'))
     expect(pre).toContain('⑪ 叙事注册与骨架兜底')
-    expect(pre).toContain('prelaunch 三十六项')  // 2026-11-06 责任台账批：加 ㉝ 四面在位；2026-11-02 run24 驱动面批⑤ 加 ⑩d；此前三十三项=V8.46 治理闭环 ㉔-㉚
+    expect(pre).toContain('prelaunch 三十七项')  // 2026-11-06 责任台账批：加 ㉝ 四面在位；2026-11-02 run24 驱动面批⑤ 加 ⑩d；此前三十三项=V8.46 治理闭环 ㉔-㉚；2026-12-06 方案基面同步批校准为三十七项（主编号 32＋子项 5=ck 断言实数）
     expect(pre).toContain('⑫ 账号板供给在位')
   })
 
@@ -1881,7 +1881,7 @@ echo "owners=$(grep -oE 'DISPATCH\\|[a-z]+' "$AIPAY_SIM_ROOT/prep.log" | cut -d'
   it('⑤ 工作区 origin 单一性：prelaunch ⑩d 在位且计数同步；mx-setup 建 bare/归 origin', () => {
     const pre = read(join(MX, 'mx-prelaunch-check.sh'))
     expect(pre).toContain('⑩d 各工作区 origin 单一性')
-    expect(pre).toContain('prelaunch 三十六项')
+    expect(pre).toContain('prelaunch 三十七项')
     expect(pre).toContain("_bare='$SR/central-origin.git'")
     const setup = read(join(MX, 'mx-setup.sh'))
     expect(setup).toContain('CENTRAL_BARE="${MX_CENTRAL_BARE:-$SIM_ROOT/central-origin.git}"')
