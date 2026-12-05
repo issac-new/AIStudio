@@ -17,7 +17,7 @@
 | 默认内容路由 | **84** | 工作总览、项目与执行记录等 19 + 六阶段 6 + SIM 9 + 专题 5 + IDE 1 + 独立 Matrix 2 + 收编设置/Hermes 27 + 未收编上游页 15 | `scripts/regression/route-manifest.ts`；分章数字见第二至九章 |
 | 重定向 | **43** | 注入态真实注册链 43 条，含上游的 `/hermes/version-preview`（见第八节说明）、pet=false 的 petdex 重定向与全匹配兜底 1 条 | `custom/client/ia2/routes.ts:56-70,140-147`；`patches/297-client-router-cockpit-family-removal.patch:84-86` |
 | 默认禁用的公开外链 | **2** | 路由记录存在，默认守卫送回 `/app`，不计入 84 个可用内容页 | `patches/523-client-s3-entries-gates.patch:15-18` |
-| 桌面桥条件页 | **2** | 浏览器与下载历史，仅 `hasDesktopBrowserBridge()` 为真时注册，不计入 84 | `vendor/hermes-studio/packages/client/src/router/index.ts:295-306` |
+| 桌面桥条件页 | **2** | 浏览器与下载历史，仅 `hasDesktopBrowserBridge()` 为真时注册，不计入 84 | `vendor/hermes-studio/packages/client/src/router/index.ts:294-305` |
 | 六阶段页签 | **37** | ①6、②4、③4、④5、⑤6、⑥12 | `custom/client/ia2/stage-tabs.ts:30-89` |
 | 五专题页签 | **32** | 评测 9、技能治理 3、本体 9、流程架构 7、经验台账 4 | 各专题主视图里的页签注册表 |
 | IDE 辅助栏页签 | **23** | 编码 3、知识 3、观测 6、协作 4、工具与配置 7 | `custom/client/ide/views/IdeSidePane.vue:66-94` |
@@ -48,15 +48,15 @@
 | 2 | `/app/not-found` 诚实 404 | 公共只读页，保留原地址并提供总览/工作台/看板/检索出口。`custom/client/ia2/routes.ts:234-245`；`custom/client/ia2/views/NotFoundView.vue:14-45` |
 | 3 | `/app/collab` 三栏工作台 | 会话/房间/循环导航、对象画布、任务与决策；聊天和建房为真写，依赖 Hermes 会话、Matrix 与工作流服务。新建循环向导的第二步要求至少配一种自检：每行一条的自检命令，或一位独立评审（模型、评分标准、最低分）；两者都没有时不能创建，提示“至少配置一种自检或独立评审，空验证不能通过。”，服务端同样返回 400。`custom/client/ia2/routes.ts:267-274`；`custom/client/ia2/views/WorkbenchView.vue:1-17,274-294`；`custom/client/loop/components/LoopCreateWizard.vue:63-72,160-186`；`patches/473-client-locales-rebaseline.patch:6102,6107`；`custom/server/loop/controllers/loop.ts:123-128` |
 | 4 | `/app/dash` 工作台概览 | 我的待办、评审闸口、交付进度与异常服务，30 秒轮询；健康节只列拓扑端点明确报了探测失败的服务（一条异常信号），全部健康时不显示健康节；拓扑端点整体失败时健康节为空，不显示成异常，也不写“全健康”。`custom/client/ia2/routes.ts:275-282`；`custom/client/ia2/views/WorkbenchView.vue:119-178` |
-| 5 | `/app/s/chat` 新 Hermes 会话画布 | 真写会话与模型调用，嵌入态隐藏重复会话侧栏。`custom/client/ia2/routes.ts:283-291`；`vendor/hermes-studio/packages/client/src/views/hermes/ChatView.vue:38-46,100-124`；`patches/506-client-chatview-standalone-embed.patch:5-22` |
-| 6 | `/app/s/chat/:sessionId` 指定 Hermes 会话 | 按 `sessionId` 加载会话，支持 `profile` 与消息定位；外部模型/会话库依赖。`custom/client/ia2/routes.ts:292-297`；`vendor/hermes-studio/packages/client/src/views/hermes/ChatView.vue:23-36,70-89` |
+| 5 | `/app/s/chat` 新 Hermes 会话画布 | 真写会话与模型调用，嵌入态隐藏重复会话侧栏。`custom/client/ia2/routes.ts:283-291`；`vendor/hermes-studio/packages/client/src/views/hermes/ChatView.vue:39-47,110-134`；`patches/506-client-chatview-standalone-embed.patch:5-22` |
+| 6 | `/app/s/chat/:sessionId` 指定 Hermes 会话 | 按 `sessionId` 加载会话，支持 `profile` 与消息定位；外部模型/会话库依赖。`custom/client/ia2/routes.ts:292-297`；`vendor/hermes-studio/packages/client/src/views/hermes/ChatView.vue:24-37,80-99` |
 | 7 | `/app/s/room/:roomId` Matrix 房间画布 | 房间消息读写、任务流解析，依赖 Matrix 凭据与 homeserver。`custom/client/ia2/routes.ts:298-303`；`custom/client/ia2/views/WorkbenchView.vue:276-294,336-356` |
 | 8 | `/app/s/group/:roomId` Hermes 群聊房间 | 群消息与多智能体协作真写；无 `roomId` 时上游群聊列表会规范到真实房间。`custom/client/ia2/routes.ts:304-313`；`vendor/hermes-studio/packages/client/src/views/hermes/GroupChatView.vue:39-58,60-83` |
 | 9 | `/app/l/:loopId` Legacy Loop 薄详情 | **只读** cron/自治/预算/停止条件与最新运行；写操作去运行详情或看板，禁止拿 Loop ID 查 Workflow Run API。`custom/client/ia2/routes.ts:314-323`；`custom/client/ia2/views/LegacyLoopView.vue:1-7,37-55` |
 | 10 | `/app/board` 全量看板 | 四个本地页签：看板、任务协同、协作与知识、交付效能。日常卡建改/批量操作是真写；推演卡只读并回推演区。“协作与知识”里的五流断点诊断读看板库的五条信号（台账建档、在途过载、未指派任务、打回滞留、打回跟进）自 2026-11-28 起在库打不开或一个库都没找到时整体给“未知”并写明原因——没有库不等于没有任务，不再显示成“均有台账档”“无过载”。任务抽屉对根任务卡另有一块“业务结果”面板（设 `OUTCOME_WORKBENCH=1` 才出现）：结果合同的创建、状态迁移、度量与结算、对照投影；2026-12-02 起多了三样。**场景准入小节**：合同关联了 BPA 三级场景时，只读显示该节点的签署状态，并提供跳到 `/app/bpa?tab=admission&node=<节点编号>` 的按钮；创建合同时可“关联 BPA 场景（L3，可选）”，选场景后可“加入 KPI 草稿”，草稿经人确认才成为可编辑度量。**跨团队服务链接**：请求方把一个任务交给另一个执行域的执行单元，服务类型六选一（开发交付、架构评审、故障分析、平台变更、安全评审、其他），验收陈述至少一条，可填响应期限；状态四态（待专业复核、专业已复核、业务已接受、已取消），任务有新交付后旧签名标“签署已过期”，过了期限标“已逾期”，接受后任务重开显示“业务接受已失效，需重新接受”；专业复核要责任卡上的主责任人与复核人各签一次且不能是同一人，业务接受只由结果负责人签，取消要填至少 10 字理由；候选（创建表单里的任务、执行域、执行单元）只有结果的负责人或验证责任人能读，其他人得到 403；链接列表任何登录用户都能读，负责人与验证责任人看到全量，其他人看到脱敏档（不显示验收陈述与取消理由，状态、签名、取消时间与取消人保留）。看板库读不到时列表接口整体返回 503，面板如实提示、不渲染成“无链接”。`custom/client/ia2/routes.ts:324-329`；`custom/client/ia2/views/TasksView.vue:56-77,184-207`；`custom/client/kanban/views/SwarmKanbanView.vue:32-47,184-198`；`custom/server/governance/governance-analytics.ts:122-135`；`custom/client/kanban/components/KanbanTaskDrawer.vue:703-713`；`custom/client/kanban/components/OutcomeSection.vue:693-700,710-734,1021-1050`；`custom/client/kanban/components/OutcomeServiceLinksSection.vue:34-46,318-326,343-357,463-503`；`custom/server/outcome/outcome-controller.ts:821,1812-1827,1834-1880,1996-2028,2038-2130,2163-2215,2246-2290` |
 | 11 | `/app/inbox` 审批收件箱 | 人工介入、命令/评审待审与历史，批准/打回是真写并留痕；10 秒轮询。`custom/client/ia2/routes.ts:330-335`；`custom/client/ia2/views/InboxView.vue:27-44` |
-| 12 | `/app/history` Hermes 会话历史 | 历史检索、阅读、导入、置顶、删除与取消归档；除检索与阅读外都是真写，依赖会话库和 profile 权限。本页没有“归档”动作，只有“取消归档”。`custom/client/ia2/routes.ts:505-509`；`vendor/hermes-studio/packages/client/src/views/hermes/HistoryView.vue:27-28,84-111,135-148,788-796` |
-| 13 | `/app/history/session/:sessionId` 指定历史会话 | 同上，深链加载指定会话和分页消息。`custom/client/ia2/routes.ts:510-514`；`vendor/hermes-studio/packages/client/src/views/hermes/HistoryView.vue:36-60,84-111,241-312,314-340` |
+| 12 | `/app/history` Hermes 会话历史 | 历史检索、阅读、导入、置顶、删除与取消归档；除检索与阅读外都是真写，依赖会话库和 profile 权限。本页没有“归档”动作，只有“取消归档”。`custom/client/ia2/routes.ts:505-509`；`vendor/hermes-studio/packages/client/src/views/hermes/HistoryView.vue:28-29,91-118,142-155,795-803` |
+| 13 | `/app/history/session/:sessionId` 指定历史会话 | 同上，深链加载指定会话和分页消息。`custom/client/ia2/routes.ts:510-514`；`vendor/hermes-studio/packages/client/src/views/hermes/HistoryView.vue:37-61,91-118,248-319,321-347` |
 | 14 | `/app/agent` 全局智能体新会话 | 全局智能体对话真写，模型与 profile 依赖。`custom/client/ia2/routes.ts:515-519`；`vendor/hermes-studio/packages/client/src/views/hermes/GlobalAgentView.vue:43-81` |
 | 15 | `/app/agent/session/:sessionId` 指定全局智能体会话 | 指定会话加载/切换；不存在时回全局智能体列表。`custom/client/ia2/routes.ts:520-524`；`vendor/hermes-studio/packages/client/src/views/hermes/GlobalAgentView.vue:28-41,65-81` |
 | 16 | `/app/records` 执行记录列表 | 统一查询编码 CLI 与 delegate 留痕，支持类型/结果/agent/task 筛选和分页；**只读旁路观测**，索引保留近 14 天，被拒绝的尝试也在列。`custom/client/ia2/routes.ts:489-496`；`custom/client/ia2/views/records/RecordsListView.vue:18-89,92-99` |
@@ -307,11 +307,11 @@ CUA 浮窗另有「效果摘要」折叠段：按需拉取工作区改动（分�
 | 1 | `/app/gov/settings` 系统设置目录 | 按治理域展示目录，导航只读；`superAdmin`、pet/agentManager/ekko/版本预览统一过滤。`custom/client/ia2/routes.ts:95-100`；`custom/client/ia2/views/gov/gov-settings-registry.ts:146-175` |
 | 2 | `/app/gov/model-providers` 模型服务商 | provider/baseURL/模型/默认与 Auto 路由真写；只存密钥 env 名，装载失败禁止保存。`custom/client/ia2/routes.ts:101`；`custom/client/ia2/components/gov/GovModelProvidersSection.vue:73-119` |
 | 3 | `/app/settings` 通用设置 | 账号、用户、Webhook、显示、代理、压缩、隐私、模型设置真写；用户/Webhook 签仅 `super_admin`。`custom/client/ia2/routes.ts:93-94`；`vendor/hermes-studio/packages/client/src/views/hermes/SettingsView.vue:26-40,103-130` |
-| 4 | `/hermes/chat` Hermes 聊天 | 会话与模型调用真写，收编嵌入态隐藏重复会话列。`custom/client/ia2/routes.ts:102-103`；`vendor/hermes-studio/packages/client/src/views/hermes/ChatView.vue:38-46,155-160` |
-| 5 | `/hermes/session/:sessionId` 指定聊天会话 | 指定会话/profile/消息深链，模型依赖。`custom/client/ia2/routes.ts:104`；`vendor/hermes-studio/packages/client/src/views/hermes/ChatView.vue:23-36,70-89` |
+| 4 | `/hermes/chat` Hermes 聊天 | 会话与模型调用真写，收编嵌入态隐藏重复会话列。`custom/client/ia2/routes.ts:102-103`；`vendor/hermes-studio/packages/client/src/views/hermes/ChatView.vue:39-47,165-170` |
+| 5 | `/hermes/session/:sessionId` 指定聊天会话 | 指定会话/profile/消息深链，模型依赖。`custom/client/ia2/routes.ts:104`；`vendor/hermes-studio/packages/client/src/views/hermes/ChatView.vue:24-37,80-99` |
 | 6 | `/hermes/global-agent` 全局智能体 | 新全局会话真写。`custom/client/ia2/routes.ts:105`；`vendor/hermes-studio/packages/client/src/views/hermes/GlobalAgentView.vue:43-59` |
 | 7 | `/hermes/global-agent/session/:sessionId` 指定全局会话 | 指定全局会话加载/切换。`custom/client/ia2/routes.ts:106`；`vendor/hermes-studio/packages/client/src/views/hermes/GlobalAgentView.vue:28-41,65-81` |
-| 8 | `/hermes/models` 模型与连接配置 | ChatView 的 models 模式，模型供应商与语音等配置真写；图像辅助默认关，语音 STT/TTS 默认关。`custom/client/ia2/routes.ts:107`；`vendor/hermes-studio/packages/client/src/views/hermes/ChatView.vue:39-46`；`patches/524-client-s3-stage-gates.patch:39-52` |
+| 8 | `/hermes/models` 模型与连接配置 | ChatView 的 models 模式，模型供应商与语音等配置真写；图像辅助默认关，语音 STT/TTS 默认关。`custom/client/ia2/routes.ts:107`；`vendor/hermes-studio/packages/client/src/views/hermes/ChatView.vue:40-47`；`patches/524-client-s3-stage-gates.patch:39-52` |
 | 9 | `/hermes/connections` 设备与连接管理 | ChatView 的 connections 模式，真实连接配置；社媒 App 与 ESP32 MCU 两个扩展签默认关。`custom/client/ia2/routes.ts:108`；`patches/070-cockpit-packages_client_src_App.vue.patch:57-82` |
 | 10 | `/hermes/group-chat` 群聊列表/首房 | 多智能体群聊真写；无房参时规范到首个真实房间。`custom/client/ia2/routes.ts:115-116`；`vendor/hermes-studio/packages/client/src/views/hermes/GroupChatView.vue:39-48` |
 | 11 | `/hermes/group-chat/room/:roomId` 指定群聊房 | 加入并加载指定房间，房间不存在回列表。`custom/client/ia2/routes.ts:117`；`vendor/hermes-studio/packages/client/src/views/hermes/GroupChatView.vue:50-58` |
@@ -354,14 +354,14 @@ CUA 浮窗另有「效果摘要」折叠段：按需拉取工作区改动（分�
 | 1 | `/person` 个人助理 | 个人 bot 会话、任务、文件、排期、流程、记忆与设置，真实写个人工作区和模型会话。`vendor/hermes-studio/packages/client/src/router/index.ts:15`；`vendor/hermes-studio/packages/client/src/views/hermes/PersonView.vue:17-53,285,310,548,582,663-673` |
 | 2 | `/desktop-pet` 桌面宠物窗口 | 公共路由，直接渲染 WebPet；默认只关闭普通页浮层与商店入口，**该直达路由没有 pet 守卫**。`vendor/hermes-studio/packages/client/src/router/index.ts:24-29`；`vendor/hermes-studio/packages/client/src/views/hermes/DesktopPetView.vue:1-8`；`patches/520-client-webpet-off.patch:8-18` |
 | 3 | `/` 登录 | 公共登录/恢复页，验证密码并写本地会话 token；桌面壳会先清陈旧 token。`vendor/hermes-studio/packages/client/src/router/index.ts:30-35`；`vendor/hermes-studio/packages/client/src/views/LoginView.vue:21-68` |
-| 4 | `/desktop-chat/:sessionId` 独立聊天 | `standaloneChat` 会话窗口，真实模型调用；**没有 `hasDesktopBrowserBridge` 条件注册**，不能误写成桌面桥条件页。`vendor/hermes-studio/packages/client/src/router/index.ts:58-63`；`vendor/hermes-studio/packages/client/src/views/hermes/ChatView.vue:38-58,156-160` |
+| 4 | `/desktop-chat/:sessionId` 独立聊天 | `standaloneChat` 会话窗口，真实模型调用；**没有 `hasDesktopBrowserBridge` 条件注册**，不能误写成桌面桥条件页。`vendor/hermes-studio/packages/client/src/router/index.ts:58-63`；`vendor/hermes-studio/packages/client/src/views/hermes/ChatView.vue:39-59,166-170` |
 | 5 | `/hermes/api-relay` API 中转用量与推广 | 读取中转账户用量，含 `apikey.fan` 外部注册链接；不是完整的本地中转配置台。`vendor/hermes-studio/packages/client/src/router/index.ts:106-110`；`vendor/hermes-studio/packages/client/src/views/hermes/ApiRelayView.vue:20-39,68-105` |
-| 6 | `/studio/agents` agent 管理中心 | 上游路由仍要求 `super_admin`；`agentManager=false` 只导致不收编和隐藏导航，**不会删除此上游路由**。`vendor/hermes-studio/packages/client/src/router/index.ts:207-212`；`custom/client/ia2/routes.ts:109-114` |
-| 7 | `/studio/agents/:agentId/:section(...)` coding agent 配置 | `super_admin`；skills/mcp/settings/plugins/presets 配置真写，非 dsh 的 plugins/presets 被守卫改到 settings。`vendor/hermes-studio/packages/client/src/router/index.ts:213-218,336-339`；`vendor/hermes-studio/packages/client/src/views/hermes/CodingAgentConfigView.vue:95-146,157-208` |
-| 8 | `/ekko/memory` ekko 记忆 | `super_admin`，记忆图/列表、编辑与删除真写；`ekko` 开关默认开，关闭时守卫回 `/app`。`vendor/hermes-studio/packages/client/src/router/index.ts:219-224`；`vendor/hermes-studio/packages/client/src/views/ekko/MemoryView.vue:14-28,319-320`；`patches/523-client-s3-entries-gates.patch:15-18` |
-| 9 | `/ekko/skills` ekko 技能 | `super_admin`，技能导入、编辑、启停、删除、外部目录真写。`vendor/hermes-studio/packages/client/src/router/index.ts:225-230`；`vendor/hermes-studio/packages/client/src/views/ekko/SkillsView.vue:12-25,104-141` |
-| 10 | `/ekko/mcp` ekko MCP | `super_admin`，MCP 增改删、启停、探测真写。`vendor/hermes-studio/packages/client/src/router/index.ts:231-236`；`vendor/hermes-studio/packages/client/src/views/ekko/McpView.vue:19-29` |
-| 11 | `/ekko/settings` ekko 设置 | `super_admin`，runtime/model/tools/modules/advanced 配置自动保存，真实写配置。`vendor/hermes-studio/packages/client/src/router/index.ts:237-242`；`vendor/hermes-studio/packages/client/src/views/ekko/SettingsView.vue:28-43,69-144` |
+| 6 | `/studio/agents` agent 管理中心 | 上游 v0.8.39 起该路由不再挂 `requiresSuperAdmin` meta（原 meta 行已随上游删除），super_admin 入口由覆盖层 annex 的 `superAdmin: true` 把守；`agentManager=false` 只导致不收编和隐藏导航，**不会删除此上游路由**。`vendor/hermes-studio/packages/client/src/router/index.ts:207-211`；`custom/client/ia2/routes.ts:109-114` |
+| 7 | `/studio/agents/:agentId/:section(...)` coding agent 配置 | `super_admin`；skills/mcp/settings/plugins/presets 配置真写，非 dsh 的 plugins/presets 被守卫改到 settings。`vendor/hermes-studio/packages/client/src/router/index.ts:212-217,335-338`；`vendor/hermes-studio/packages/client/src/views/hermes/CodingAgentConfigView.vue:95-146,157-208` |
+| 8 | `/ekko/memory` ekko 记忆 | `super_admin`，记忆图/列表、编辑与删除真写；`ekko` 开关默认开，关闭时守卫回 `/app`。`vendor/hermes-studio/packages/client/src/router/index.ts:218-223`；`vendor/hermes-studio/packages/client/src/views/ekko/MemoryView.vue:14-28,319-320`；`patches/523-client-s3-entries-gates.patch:15-18` |
+| 9 | `/ekko/skills` ekko 技能 | `super_admin`，技能导入、编辑、启停、删除、外部目录真写。`vendor/hermes-studio/packages/client/src/router/index.ts:224-229`；`vendor/hermes-studio/packages/client/src/views/ekko/SkillsView.vue:12-25,104-141` |
+| 10 | `/ekko/mcp` ekko MCP | `super_admin`，MCP 增改删、启停、探测真写。`vendor/hermes-studio/packages/client/src/router/index.ts:230-235`；`vendor/hermes-studio/packages/client/src/views/ekko/McpView.vue:19-29` |
+| 11 | `/ekko/settings` ekko 设置 | `super_admin`，runtime/model/tools/modules/advanced 配置自动保存，真实写配置。`vendor/hermes-studio/packages/client/src/router/index.ts:236-241`；`vendor/hermes-studio/packages/client/src/views/ekko/SettingsView.vue:28-43,69-144` |
 | 12 | `/studio/plugins` 插件中心 | 上游 Studio 插件的列表、安装、启停与配置，真实写插件目录；仅超级管理员入口。版本预览自上游 v0.8.28 起是这里的独立插件。`vendor/hermes-studio/packages/client/src/router/index.ts:11`；`vendor/hermes-studio/packages/client/src/views/StudioPluginsView.vue` |
 | 13 | `/studio/plugins/:pluginId/:viewId?` 插件页面 | 渲染指定插件的页面视图，`:viewId` 可选；真实调用插件请求。`vendor/hermes-studio/packages/client/src/router/index.ts:14`；`vendor/hermes-studio/packages/client/src/views/PluginPageView.vue` |
 | 14 | `/studio/plugin-settings/:pluginId/:viewId` 插件设置 | 指定插件的设置视图，真实写插件配置。`vendor/hermes-studio/packages/client/src/router/index.ts:12`；同上 `PluginPageView.vue` |
@@ -376,10 +376,10 @@ CUA 浮窗另有「效果摘要」折叠段：按需拉取工作区改动（分�
 | 类型 | 路由 | 默认行为与实现 |
 |---|---|---|
 | 默认禁公开外链 | `/share/group-chat/:inviteCode?` | 记录为 `public + inviteOnly`，但 `externalLinks=false` 时先被守卫送回 `/app`；设 `VITE_CUSTOM_EXTERNAL_LINKS=true` 才放行。`vendor/hermes-studio/packages/client/src/router/index.ts:36-41`；`patches/523-client-s3-entries-gates.patch:15-18` |
-| 默认禁公开外链 | `/group-chat-link` | 独立群聊链接页，默认同一守卫送回 `/app`；其 meta 没有 `public`，启用后仍按登录规则处理。`vendor/hermes-studio/packages/client/src/router/index.ts:42-47,341-356`；`patches/523-client-s3-entries-gates.patch:18` |
-| 空渲染页 | `/home` 起始页 | 组件什么都不渲染（`render: () => null`）。它是已登录用户再访问登录页时的默认去向，桌面壳除外（`vendor/hermes-studio/packages/client/src/utils/login-redirect.ts:1-7`、`vendor/hermes-studio/packages/client/src/router/index.ts:343-347`）；导航守卫遇到这个路由名时也不显示页面，而是按启动导航的解析结果改到真正的起始页（`vendor/hermes-studio/packages/client/src/router/index.ts:358-364`）。所以它计入页面数，不计入可用内容页。`vendor/hermes-studio/packages/client/src/router/index.ts:10` |
-| 桌面桥条件页 | `/hermes/browser` | 仅 `hasDesktopBrowserBridge()` 为真注册，管理桌面浏览器，不收编进 IaLegacyShell。`vendor/hermes-studio/packages/client/src/router/index.ts:295-306`；不并入本仓路由树的说明见 `custom/client/ia2/routes.ts:536` |
-| 桌面桥条件页 | `/hermes/browser/downloads` | 同一桌面桥条件下注册下载历史。`vendor/hermes-studio/packages/client/src/router/index.ts:295-300`；`vendor/hermes-studio/packages/client/src/views/hermes/BrowserDownloadsView.vue:8-10,19,26-29,44-49` |
+| 默认禁公开外链 | `/group-chat-link` | 独立群聊链接页，默认同一守卫送回 `/app`；其 meta 没有 `public`，启用后仍按登录规则处理。`vendor/hermes-studio/packages/client/src/router/index.ts:42-47,340-355`；`patches/523-client-s3-entries-gates.patch:18` |
+| 空渲染页 | `/home` 起始页 | 组件什么都不渲染（`render: () => null`）。它是已登录用户再访问登录页时的默认去向，桌面壳除外（`vendor/hermes-studio/packages/client/src/utils/login-redirect.ts:1-7`、`vendor/hermes-studio/packages/client/src/router/index.ts:342-346`）；导航守卫遇到这个路由名时也不显示页面，而是按启动导航的解析结果改到真正的起始页（`vendor/hermes-studio/packages/client/src/router/index.ts:357-363`）。所以它计入页面数，不计入可用内容页。`vendor/hermes-studio/packages/client/src/router/index.ts:10` |
+| 桌面桥条件页 | `/hermes/browser` | 仅 `hasDesktopBrowserBridge()` 为真注册，管理桌面浏览器，不收编进 IaLegacyShell。`vendor/hermes-studio/packages/client/src/router/index.ts:294-305`；不并入本仓路由树的说明见 `custom/client/ia2/routes.ts:536` |
+| 桌面桥条件页 | `/hermes/browser/downloads` | 同一桌面桥条件下注册下载历史。`vendor/hermes-studio/packages/client/src/router/index.ts:294-299`；`vendor/hermes-studio/packages/client/src/views/hermes/BrowserDownloadsView.vue:8-10,19,26-29,44-49` |
 
 另外两个常见“条件存在但仍计入 84”的例子：`/desktop-pet` 与 `/studio/agents`。前者路由仍注册，后者是上游 super_admin 路由仍在；它们不属于本节五个额外页面。
 
@@ -426,10 +426,10 @@ CUA 浮窗另有「效果摘要」折叠段：按需拉取工作区改动（分�
 | 33 | `/ide/:rest(.*)` | `/app/ide`，旧子路径不再还原独立页面。`custom/client/ide/routes.ts:27` |
 | 34 | `/hermes/tasks` | `hermes.chat`，转换为 `tasks=1` 及任务筛选 query。`vendor/hermes-studio/packages/client/src/router/index.ts:16-23` |
 | 35 | `/social-messages` | `hermes.connections?view=messages`。`vendor/hermes-studio/packages/client/src/router/index.ts:189-195` |
-| 36 | `/hermes/agents` | `hermes.agentManager`。`vendor/hermes-studio/packages/client/src/router/index.ts:243-246` |
-| 37 | `/hermes/history/group-chat/:roomId` | `hermes.groupChatRoom`，传 `roomId`。`vendor/hermes-studio/packages/client/src/router/index.ts:257-263` |
-| 38 | `/hermes/group-chat/history/:roomId` | `hermes.groupChatRoom`，传 `roomId`。`vendor/hermes-studio/packages/client/src/router/index.ts:264-270` |
-| 39 | `/hermes/coding-agents` | `hermes.agentManager`。`vendor/hermes-studio/packages/client/src/router/index.ts:276-279` |
+| 36 | `/hermes/agents` | `hermes.agentManager`。`vendor/hermes-studio/packages/client/src/router/index.ts:242-245` |
+| 37 | `/hermes/history/group-chat/:roomId` | `hermes.groupChatRoom`，传 `roomId`。`vendor/hermes-studio/packages/client/src/router/index.ts:256-262` |
+| 38 | `/hermes/group-chat/history/:roomId` | `hermes.groupChatRoom`，传 `roomId`。`vendor/hermes-studio/packages/client/src/router/index.ts:263-269` |
+| 39 | `/hermes/coding-agents` | `hermes.agentManager`。`vendor/hermes-studio/packages/client/src/router/index.ts:275-278` |
 | 40 | `/app/collab/session/:sessionId` | `/app/s/chat/:sessionId`，保参数。`custom/client/ia2/routes.ts:65` |
 | 41 | `/hermes/version-preview` | `/studio/plugins`。上游基线的重定向：版本预览视图自 v0.8.28 起删除，改为独立插件；本仓原收编条目已退役。`vendor/hermes-studio/packages/client/src/router/index.ts`（`/hermes/version-preview` 条目） |
 | 42 | `/hermes/petdex` | pet=false 时去 `/app/gov/settings`；不是可用内容页，开启 pet 后才注册图鉴页。`custom/client/ia2/routes.ts:140-147` |
@@ -484,7 +484,7 @@ CUA 浮窗另有「效果摘要」折叠段：按需拉取工作区改动（分�
 | `super_admin` | 通过 `requiresSuperAdmin` 路由守卫；默认看全部 profile；可执行管理维护写端点和全局默认审批策略等管理动作 | 不等于每个写接口都只凭角色即可；账号/离职等还需 Synapse 管理 token，发布批准还有 release 角色规则，组织 admin 行还有会签规则 |
 | `admin` | 普通已认证用户；可访问被分配的 `user_profiles`，在业务 RACI 中可负责执行或审批 | **不是 super_admin 的别名**；不能访问 `requiresSuperAdmin` 页面，默认看不到未授权 profile 和管理设置项 |
 
-路由守卫对无 token 先回登录，对 `requiresSuperAdmin` 且非 super_admin 回 `hermes.chat`：`vendor/hermes-studio/packages/client/src/router/index.ts:352-356,366-369`。普通用户的 profile 判定在服务端，缺失授权面时 fail closed：`custom/server/services/hermes/profile-access.ts:16-27`。看板聚合按 assignee/profile 过滤任务，未指派卡保留，空板再按团队键判断：`custom/server/services/hermes/overview-access.ts:32-79`。
+路由守卫对无 token 先回登录，对 `requiresSuperAdmin` 且非 super_admin 回 `hermes.chat`：`vendor/hermes-studio/packages/client/src/router/index.ts:351-355,365-368`。普通用户的 profile 判定在服务端，缺失授权面时 fail closed：`custom/server/services/hermes/profile-access.ts:16-27`。看板聚合按 assignee/profile 过滤任务，未指派卡保留，空板再按团队键判断：`custom/server/services/hermes/overview-access.ts:32-79`。
 
 ### 13.2 组织表中的角色是业务职责，不自动变成系统权限
 
@@ -493,7 +493,7 @@ CUA 浮窗另有「效果摘要」折叠段：按需拉取工作区改动（分�
 - **团队领导**：由注册房 leaders 状态决定，普通成员写自声明，领导看到邀请、领导维护、值守与派发管理。`custom/client/matrix-teams/stores/team-registry.ts:50-67,153-174`；`custom/client/matrix-teams/views/TeamsManagePanel.vue:158-204`。
 - **治理者/审计会签**：`org.md` 中账号为 admin 或角色含“治理裁决”属于 admin 行；其变更需另一位编制在册的 admin/审计批准，发起人不能自签，也可由 super_admin 走带理由的 break-glass。`custom/server/governance/registry-admin.ts:451-475,515-588`。
 - **发布审批角色**：提交对所有登录用户开放，批准/打回/发布仅 `super_admin` 或 `release`。`custom/server/governance/lifecycle/release-state.ts:181-192`。
-- **关键决策身份**：只信上游认证用户；显式无鉴权单机部署才使用 `AISTUDIO_LOCAL_OPERATOR`，不能用请求体自称审批人。`custom/server/approval-inbox/human-gate.ts:29-55`。
+- **关键决策身份**：只信上游认证用户；显式无鉴权单机部署才使用 `AISTUDIO_LOCAL_OPERATOR`，不能用请求体自称审批人。`custom/server/approval-inbox/human-gate.ts:29-56`。
 
 ### 13.3 权限要分四层验收
 
