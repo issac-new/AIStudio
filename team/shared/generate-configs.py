@@ -15,13 +15,18 @@ api_key 等密钥用 ${VAR} 语法引用 .env 变量，由 _expand_env_vars() �
 
 用法:
   python3 generate-configs.py             # 生成全部
-  python3 generate-configs.py --dry-run   # 预览不写入
-  python3 generate-configs.py --diff      # 显示与现有文件差异
+  python3 generate-configs.py --dry-run   # 预览不写入（.env 只列变量名，值不显示）
+  python3 generate-configs.py --diff      # 显示与现有文件差异（.env 只报变量名的增删改，值不显示）
   python3 generate-configs.py --profile orchestrator  # 单个 profile
+  写入前对账：现有 plugins.enabled 有、profiles.yaml 未声明的插件 → 拒绝写入该 profile（防静默停用）；
+  确需停用加 --allow-plugin-drop。
+  预览模式保密：--dry-run / --diff 的 stdout 不出现 .env 的值；config.yaml 只隐去键名像密钥、
+  或值长得像密钥的行（引用 ${VAR} 的不是密钥，原样显示）。要看原值直接读文件。
 ============================================================
 """
 import argparse
 import os
+import re
 import sys
 import yaml
 import textwrap
@@ -200,7 +205,8 @@ PROFILES_DIR = HERMES_HOME / "profiles"
 # 使用 list 而非 set 以保证输出顺序一致
 PRESERVE_KEYS = ["mcp_servers", "platform_toolsets", "known_plugin_toolsets",
                  "onboarding", "updates", "_config_version", "clearances", "moa",
-                 "_left_core_installed", "_left_core_scoped"]
+                 "_left_core_installed", "_left_core_scoped", "action_gate",
+                 "hooks", "telemetry"]
 
 
 def load_env_common(path: Path) -> dict[str, str]:
@@ -376,11 +382,21 @@ def generate_config_yaml(profile_name: str, profile_cfg: dict, existing_cfg: dic
     if email_cfg:
         cfg["platforms"]["email"] = {"enabled": email_cfg.get("enabled", True)}
 
-    # plugins
-    cfg["plugins"] = {
-        "disabled": [],
-        "enabled": profile_cfg.get("plugins", []),
+    # plugins — enabled 是声明项（单一事实源 = profiles.yaml 的 plugins 列表）；disabled 与
+    # auto_apply 等子键是产品自管项（`hermes plugins disable` / `auto-update` 直接写 config.yaml，
+    # profiles.yaml 不声明），沿用现有配置。2026-12-04 根治：此前这里整体重写成
+    # "disabled: [] + profiles.yaml 列表"，全量重生成会静默停用产品侧启用的插件。
+    existing_plugins = existing_cfg.get("plugins")
+    if not isinstance(existing_plugins, dict):
+        existing_plugins = {}
+    plugins_cfg = {
+        "disabled": list(existing_plugins.get("disabled") or []),
+        "enabled": list(profile_cfg.get("plugins") or []),
     }
+    for _plugin_key, _plugin_value in existing_plugins.items():
+        if _plugin_key not in plugins_cfg:
+            plugins_cfg[_plugin_key] = _plugin_value
+    cfg["plugins"] = plugins_cfg
 
     # gateway 段扩展: multiplex_profiles / multiplex_profile_allowlist 等
     # (profiles.yaml 各 profile 的 gateway_extra → 生成 config.yaml 的 gateway:)
@@ -399,7 +415,6 @@ def generate_config_yaml(profile_name: str, profile_cfg: dict, existing_cfg: dic
     _apply_skills_curation._existing_cfg = existing_cfg
     _apply_skills_curation(profile_cfg, _resolve_disabled_skills_by_category._skills_dir, cfg, skills_report)
     _apply_skills_curation._skills_report = skills_report
-
     # studio-skills 共享根注册（spec 2026-11-10-ekko-hermes-skill-store-unification）：
     # 必须在 _apply_skills_curation 之后注入 —— 该函数的 cfg["skills"] = {...} 是整体
     # 替换，先注入会被覆盖。external 平面不受 allowlist 收敛（hermes 既有语义：只读
@@ -412,6 +427,10 @@ def generate_config_yaml(profile_name: str, profile_cfg: dict, existing_cfg: dic
     if STUDIO_SKILLS_DEPLOY_DIR not in dirs:
         dirs.append(STUDIO_SKILLS_DEPLOY_DIR)
 
+    # action_gate（契约门禁）—— profiles.yaml 单一事实源发射（2026-11-19 根治被洗问题）
+    if profile_cfg.get("action_gate"):
+        cfg["action_gate"] = profile_cfg["action_gate"]
+
     # Preserve auto-managed sections from existing config
     for key in PRESERVE_KEYS:
         if key in existing_cfg:
@@ -421,12 +440,98 @@ def generate_config_yaml(profile_name: str, profile_cfg: dict, existing_cfg: dic
     return yaml.dump(cfg, default_flow_style=False, sort_keys=False, allow_unicode=True, width=120, default_style=None)
 
 
+def plugin_enable_drops(existing_cfg: dict, profile_cfg: dict) -> list:
+    """现有 config.yaml 的 plugins.enabled 里有、profiles.yaml 的 plugins 列表里没有的插件名。
+
+    非空 = 本次重生成会把这些插件静默停用。产品侧（`hermes plugins enable/install`、
+    left-core 迁移）直接写各 profile 的 config.yaml，不经过 profiles.yaml；没有这道对账时，
+    一次全量重生成就能把微信这类平台插件整体冲掉（2026-12-03 18:42 实例）。"""
+    existing_plugins = existing_cfg.get("plugins")
+    existing_enabled = existing_plugins.get("enabled") if isinstance(existing_plugins, dict) else None
+    if not isinstance(existing_enabled, list):
+        return []
+    declared = profile_cfg.get("plugins") or []
+    return sorted(str(name) for name in existing_enabled if name not in declared)
+
+
+# ── 预览模式的保密（2026-12-04）───────────────────────────────────────────────
+# 来源：--diff 曾按 3 行上下文打印 .env，相邻的密码行进了会话记录；--dry-run 更是整份打印 .env。
+# 约束：预览模式的 stdout 不出现 .env 的值（--diff 只报变量名的增删改，--dry-run 只列变量名）；
+# config.yaml 只隐去"键名像密钥"或"值长得像密钥"的行。生成器不提供看原值的旁路开关。
+WITHHELD = "<withheld>"
+_SECRET_KEY_TOKENS = frozenset((
+    "key", "token", "secret", "password", "passwd", "pwd", "credential", "credentials",
+    "auth", "cookie", "dsn", "private"))
+_SECRET_VALUE_RE = re.compile(
+    r"\b(?:sk|pk|rk|ghp|gho|xox[abp])[-_][A-Za-z0-9]{16,}|\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}")
+_ENV_REF_RE = re.compile(r"^['\"]?\$\{[A-Za-z_][A-Za-z0-9_]*\}['\"]?$")
+_YAML_SCALAR_RE = re.compile(r"^(?P<prefix>\s*-?\s*)(?P<key>[A-Za-z_][\w.-]*)(?P<sep>\s*:\s*)(?P<value>.+?)\s*$")
+
+
+def looks_secret_key(key: str) -> bool:
+    """键名按 _ - . 切词，含密钥词即密钥项；max_tokens、tokenizer 之类不算。"""
+    return any(tok in _SECRET_KEY_TOKENS for tok in re.split(r"[_\-.]+", key.lower()))
+
+
+def redact_line(line: str) -> str:
+    """config.yaml 的一行：键名像密钥、或值本身像密钥时，值换成 WITHHELD。"""
+    m = _YAML_SCALAR_RE.match(line)
+    if not m or not m.group("value") or _ENV_REF_RE.match(m.group("value")):
+        return line
+    if looks_secret_key(m.group("key")) or _SECRET_VALUE_RE.search(m.group("value")):
+        return f"{m.group('prefix')}{m.group('key')}{m.group('sep')}{WITHHELD}"
+    return line
+
+
+def redact_text(text: str) -> str:
+    """整份 config.yaml 逐行过 redact_line；保留原有的行尾换行形态。"""
+    out = "\n".join(redact_line(line) for line in text.splitlines())
+    return out + "\n" if text.endswith("\n") else out
+
+
+def env_withheld(text: str) -> str:
+    """.env 全文预览：赋值行只留 `名=<withheld>`，注释与空行不显示内容（注释里也可能写过密钥）。"""
+    lines = []
+    for line in text.splitlines():
+        name, sep, _ = line.partition("=")
+        if sep and name.strip() and not name.lstrip().startswith("#"):
+            lines.append(f"{name}={WITHHELD}")
+        else:
+            lines.append("#" if line.strip().startswith("#") else "")
+    return "\n".join(lines)
+
+
+def env_names_diff(old_text: str, new_text: str) -> list:
+    """.env 差异，只报变量名：`~ 名`=值变了、`+ 名`=新增、`- 名`=删除；注释与空行的变化只报行数。"""
+    def parse(text):
+        pairs, noise = {}, 0
+        for line in text.splitlines():
+            stripped = line.strip()
+            if not stripped or stripped.startswith("#"):
+                noise += 1
+            elif "=" in line:
+                name, _, value = line.partition("=")
+                pairs[name.strip()] = value
+        return pairs, noise
+    old, old_noise = parse(old_text)
+    new, new_noise = parse(new_text)
+    out = [f"  ~ {name}" for name in new if name in old and old[name] != new[name]]
+    out += [f"  + {name}" for name in new if name not in old]
+    out += [f"  - {name}" for name in old if name not in new]
+    if old_noise != new_noise:
+        out.append(f"  ~ 注释与空行由 {old_noise} 行变为 {new_noise} 行")
+    return out
+
+
 def main():
     parser = argparse.ArgumentParser(description="Hermes Agent unified config generator")
     parser.add_argument("--dry-run", action="store_true", help="Print to stdout")
     parser.add_argument("--diff", action="store_true", help="Show diff with existing files")
     parser.add_argument("--profile", help="Generate only this profile")
+    parser.add_argument("--allow-plugin-drop", action="store_true",
+                        help="写入模式下允许重生成停用现有 plugins.enabled 里 profiles.yaml 未声明的插件（默认拒绝写入该 profile）")
     args = parser.parse_args()
+    refused = []
 
     common_env = load_env_common(SHARED_DIR / ".env.common")
     profiles_data = load_profiles(SHARED_DIR / "profiles.yaml")
@@ -455,6 +560,16 @@ def main():
             except Exception:
                 pass
 
+        drops = plugin_enable_drops(existing_cfg, pcfg)
+        if drops:
+            advice = (f"plugins.enabled 现有 {drops} 不在 profiles.yaml 的 profiles.{pname}.plugins 里，"
+                      f"重生成会把它们静默停用；先补进 profiles.yaml，或显式 --allow-plugin-drop")
+            if not (args.dry_run or args.diff or args.allow_plugin_drop):
+                print(f"  ✗ {pname}: 拒绝写入 — {advice}")
+                refused.append(pname)
+                continue
+            print(f"  ⚠ {pname}: {'将停用插件' if args.allow_plugin_drop else '预览：写入将停用插件'} — {advice}")
+
         # DAMOXING_CONTEXT_LENGTH is a string in .env, needs int conversion
         # We use a placeholder and fix it after yaml dump
         shared_cfg = profiles_data.get("shared_config", {})
@@ -472,25 +587,21 @@ def main():
         env_path = profile_dir / ".env"
 
         if args.diff:
+            # 预览不泄露：.env 只报变量名，config.yaml 两侧先隐去密钥项的值再比较（见文件头）
             print(f"\n{'='*60}")
-            print(f"  {pname} — .env diff:")
+            print(f"  {pname} — .env diff（只报变量名，值不显示）:")
             print(f"{'='*60}")
             old_env = env_path.read_text() if env_path.exists() else ""
-            diff = list(difflib.unified_diff(
-                old_env.splitlines(keepends=True),
-                env_content.splitlines(keepends=True),
-                fromfile=str(env_path),
-                tofile="(generated)",
-            ))
-            print("".join(diff) if diff else "  (no changes)")
+            env_changes = env_names_diff(old_env, env_content)
+            print("\n".join(env_changes) if env_changes else "  (no changes)")
 
             print(f"\n{'='*60}")
-            print(f"  {pname} — config.yaml diff:")
+            print(f"  {pname} — config.yaml diff（密钥项的值不显示）:")
             print(f"{'='*60}")
-            old_cfg = cfg_path.read_text() if cfg_path.exists() else ""
+            old_cfg = redact_text(cfg_path.read_text() if cfg_path.exists() else "")
             diff = list(difflib.unified_diff(
                 old_cfg.splitlines(keepends=True),
-                cfg_content.splitlines(keepends=True),
+                redact_text(cfg_content).splitlines(keepends=True),
                 fromfile=str(cfg_path),
                 tofile="(generated)",
             ))
@@ -503,14 +614,15 @@ def main():
                 print(diff_text if diff_text else "  (no changes)")
 
         elif args.dry_run:
+            # 预览不泄露：.env 只列变量名，config.yaml 隐去密钥项的值（见文件头）
             print(f"\n{'='*60}")
-            print(f"  {pname} .env ({len(env_content)} bytes):")
+            print(f"  {pname} .env ({len(env_content)} bytes，值不显示):")
             print(f"{'='*60}")
-            print(env_content)
+            print(env_withheld(env_content))
             print(f"\n{'='*60}")
-            print(f"  {pname} config.yaml ({len(cfg_content)} bytes):")
+            print(f"  {pname} config.yaml ({len(cfg_content)} bytes，密钥项的值不显示):")
             print(f"{'='*60}")
-            print(cfg_content)
+            print(redact_text(cfg_content).rstrip("\n"))
 
         else:
             env_path.write_text(env_content)
@@ -529,6 +641,10 @@ def main():
         print(f"   Source: {SHARED_DIR}/.env.common + {SHARED_DIR}/profiles.yaml")
         print(f"   Restart gateway: hermes -p orchestrator gateway run --replace")
         _check_model_change_and_prompt_evals(profiles_data)
+
+    if refused:
+        print(f"\n❌ {len(refused)} 个 profile 被拒绝写入（插件启用项会被冲掉）: {', '.join(refused)}")
+        sys.exit(1)
 
 
 def _check_model_change_and_prompt_evals(profiles_data: dict) -> None:

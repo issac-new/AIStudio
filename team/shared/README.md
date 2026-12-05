@@ -22,8 +22,9 @@
 ## 用法（生成器）
 
 ```bash
-python3 ~/.hermes/shared/generate-configs.py --dry-run   # 预览不写入
-python3 ~/.hermes/shared/generate-configs.py --diff      # 与现有差异
+python3 ~/.hermes/shared/generate-configs.py --dry-run   # 预览不写入（.env 只列变量名，值不显示）
+python3 ~/.hermes/shared/generate-configs.py --diff      # 与现有差异（.env 只报变量名的增删改，密钥项的值不显示）
+# 预览模式的保密由 shared/generate-configs-preview-redaction-probe.py 验收（传旧版生成器路径做变异对照）
 python3 ~/.hermes/shared/generate-configs.py             # 生成全部
 python3 ~/.hermes/shared/generate-configs.py --profile orchestrator
 cp team/shared/acp-harness-catalog.yaml ~/.hermes/shared/  # 部署 ACP 启动目录（插件解析序第二位）

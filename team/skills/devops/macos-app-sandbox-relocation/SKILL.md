@@ -34,7 +34,7 @@ tags: [macos, sandbox, app-relocation, login-state, archive]
 
 ### 2. 归档
 
-- 目标：`/Volumes/nvme2230/lab/archive/<日期-主题>/`，形态 = `<Name>.app/ + containers/<各容器>/ + 每份 .sha256 + .VERIFIED + MANIFEST.md`
+- 目标：`/Volumes/YOURVOLUME/lab/archive/<日期-主题>/`，形态 = `<Name>.app/ + containers/<各容器>/ + 每份 .sha256 + .VERIFIED + MANIFEST.md`
 - 复制用 `ditto`（保 ACL/元数据），复验纪律（sort -z 后 SHA256 双侧 diff）归 `cold-archive-before-delete`（default profile）管，按它执行。
 - MANIFEST 必须写：DRM 内容（KFX/AAX 等）绑原账号，归档是备份非可迁移阅读格式。
 

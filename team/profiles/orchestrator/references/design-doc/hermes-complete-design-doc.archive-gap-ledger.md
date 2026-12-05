@@ -2,7 +2,7 @@
 
 > 拆卷纪律见设计文档附录 B。本卷只增不改：新条目插卷首，旧条目保持入库顺序；修订以新条目追加，不原地改写。
 >
-> **重建声明（2026-11-02）**：10-19 重构时声称的旧 22 条正文（当时头部段记为「20 条」，实数 22），经仓内 git 历史（`git log --all -- '*archive-gap*'`）、外置冷存档区（`/Volumes/nvme2230/lab/archive/`）、本机全盘三方查证均未落盘——判定为当时拆卷未落盘。本卷自 2026-11-02 重建，从新条目起记；旧 22 条正文待从设计文档 git 历史恢复（入口：`git -C ~/lab/AIStudio show 2ae840050^:team/profiles/orchestrator/references/design-doc/hermes-complete-design-doc.md`），恢复前设计文档附录 B 索引行是唯一线索。缺口登记于 `gap-20261102-design-doc-sync`。
+> **重建声明（2026-11-02）**：10-19 重构时声称的旧 22 条正文（当时头部段记为「20 条」，实数 22），经仓内 git 历史（`git log --all -- '*archive-gap*'`）、外置冷存档区（`/Volumes/YOURVOLUME/lab/archive/`）、本机全盘三方查证均未落盘——判定为当时拆卷未落盘。本卷自 2026-11-02 重建，从新条目起记；旧 22 条正文待从设计文档 git 历史恢复（入口：`git -C ~/lab/AIStudio show 2ae840050^:team/profiles/orchestrator/references/design-doc/hermes-complete-design-doc.md`），恢复前设计文档附录 B 索引行是唯一线索。缺口登记于 `gap-20261102-design-doc-sync`。
 
 ---
 
@@ -142,7 +142,7 @@
 ## gap-20261117-orch-merge：三域网关退役并入主 orchestrator
 
 - **来源**：用户裁决（2026-11-17）「aiteam/pay/data 域网关退役，分解权收归主 orchestrator（k12edu 保留独立）」→ `~/.hermes/shared/research/20261117-orch-merge/`（manifest 3 tar sha256 全 verify=true）。
-- **落地**：三 profile 冷归档 `/Volumes/nvme2230/lab/archive/20261117-orch-merge/`；路由知识蒸馏进 skill `domain-team-dispatch` v1.0.0（三域 SOUL 全文在 references/）；域知识库外置 `shared/domain-knowledge/{pay,data}/`（git 历史与 tag 随迁）；domain-registry owner 三行改 orchestrator；profiles.yaml 三条目删；三板 board.json profile_scope 去网关。
+- **落地**：三 profile 冷归档 `/Volumes/YOURVOLUME/lab/archive/20261117-orch-merge/`；路由知识蒸馏进 skill `domain-team-dispatch` v1.0.0（三域 SOUL 全文在 references/）；域知识库外置 `shared/domain-knowledge/{pay,data}/`（git 历史与 tag 随迁）；domain-registry owner 三行改 orchestrator；profiles.yaml 三条目删；三板 board.json profile_scope 去网关。
 - **后续修复（2026-11-20 本轮 sync 发现）**：夜间域派工脚本 assignee 断链（aiteam/data/pay 仍指已归档 profile）→ 改投 aiteam-scout / data-arch / pay-fintech（domain_nightly.py + gap_register.py 正本与副本双修）。
 - **不吸收**：三域 SOUL 全文不进设计文档；k12edu 不并入（隐私+独立微信通道）；三域 hindsight 记忆库不动。
 - **状态**：done（2026-11-17；断链修复 2026-11-20）。

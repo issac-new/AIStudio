@@ -75,7 +75,7 @@ v0.2.1-rc.2 插件市场机制的本地化转译（索引+Discover 思想、engi
 
 ## 上游锚（dsh v0.2.1-rc.2 源码快照，2026-10-18 delta 调研）
 
-上游快照在位：`/Volumes/nvme2230/lab/hermes-docker-sandbox/workspace/research/dsh-delta-20261018/upstream/deepseek-harness-dsh-v0.2.1-rc.2/`
+上游快照在位：`/Volumes/YOURVOLUME/lab/hermes-docker-sandbox/workspace/research/dsh-delta-20261018/upstream/deepseek-harness-dsh-v0.2.1-rc.2/`
 
 | 上游锚 | 在位职责 | 本侧转译 |
 |---|---|---|

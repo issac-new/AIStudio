@@ -11,7 +11,7 @@ metadata:
 # 数据栈 Docker 部署运维（docker-compose-data-stack）
 
 > 来源：2026-09-04 全天三轮实战（团队组建→Dinky 补齐→存储层统一 S3→设计文档同步）。
-> 部署根：`/Volumes/nvme2230/lab/data-stack/`（compose + .env + scripts/ + jars/ + flink-plugins/s3/ + volumes/）。
+> 部署根：`/Volumes/YOURVOLUME/lab/data-stack/`（compose + .env + scripts/ + jars/ + flink-plugins/s3/ + volumes/）。
 
 ## 版本锁定（唯一事实源：`~/.hermes/profiles/data-infra/references/version-lock.md`）
 

@@ -11,7 +11,7 @@ metadata:
 # 汇报语真实性自查（claim check）
 
 > 来源：openexec（OpenExecutive，org 现为 ForeactLabs）#487 claim_check 机制，上游源码 `openexec-src/packages/core/openexecutive/orchestrator/claim_check.py`（初版 :1-212；2026-11-17 已是 305 行版，v0.7.5+HEAD=223fd38d）
->（本地全文：/Volumes/nvme2230/lab/hermes-docker-sandbox/workspace/research/openexec-delta-20261018/ 下同路径；11-17 快照 /Users/cuishi/.hermes/shared/research/openexec-delta-20261117/src/ 下同路径；调研报告 §四 N1/P1）。
+>（本地全文：/Volumes/YOURVOLUME/lab/hermes-docker-sandbox/workspace/research/openexec-delta-20261018/ 下同路径；11-17 快照 /Users/YOURNAME/.hermes/shared/research/openexec-delta-20261117/src/ 下同路径；调研报告 §四 N1/P1）。
 > 落地：2026-10-19 t_00911dde，四层漏斗语义复述（非粘贴）；2026-11-17 t_4cf25cd3 证据面三扩展+锚刷新（v1.1.0）；2026-11-22 t_474098c7 类型匹配第 4 层+时间表词族（v1.2.0）。
 
 ## 解决什么问题

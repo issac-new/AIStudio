@@ -1,0 +1,80 @@
+diff --git a/packages/desktop/test/e2e/helpers/e2e-shared-stage-cache.ts b/packages/desktop/test/e2e/helpers/e2e-shared-stage-cache.ts
+index 5941e3605..b044bbfe9 100644
+--- a/packages/desktop/test/e2e/helpers/e2e-shared-stage-cache.ts
++++ b/packages/desktop/test/e2e/helpers/e2e-shared-stage-cache.ts
+@@ -1,6 +1,6 @@
+ import { createHash, randomBytes } from "node:crypto";
+ import { constants, existsSync, readdirSync, statSync } from "node:fs";
+-import { copyFile, mkdir, readdir, rename, rm, stat, symlink, writeFile } from "node:fs/promises";
++import { copyFile, mkdir, readdir, readFile, rename, rm, stat, symlink, writeFile } from "node:fs/promises";
+ import { join, relative } from "node:path";
+ 
+ import { stageE2EAppOutput } from "./e2e-app-output-stage.js";
+@@ -89,18 +89,32 @@ async function pruneSnapshots(cacheRoot: string, current: string, keep: number)
+     (e) => e.isDirectory() && !e.name.startsWith(".tmp-"),
+   );
+   const aged = await Promise.all(
+-    entries.map(async (e) => ({
+-      name: e.name,
+-      mtime: (await stat(join(cacheRoot, e.name))).mtimeMs,
+-    })),
++    entries.map(async (e) => ({ name: e.name, time: await snapshotTime(join(cacheRoot, e.name)) })),
++  );
++  // overlay[shared-snapshot-prune-order]（zcode-patches 017）：新旧以完成标记里的建完时刻为准，
++  // 不用目录修改时间——HFS+、FAT 这类文件系统的修改时间只有秒级精度，同一秒内建好的几份快照
++  // 修改时间相同，按它排序等于按目录读取顺序淘汰，会把较新的那份删掉、留下旧的。标记读不出来
++  // 时退回修改时间；时刻仍相同的按名字定序，同一份目录每次淘汰结果一致。
++  aged.sort(
++    (a, b) => b.time - a.time || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0),
+   );
+-  aged.sort((a, b) => b.mtime - a.mtime);
+   for (const old of aged.slice(keep)) {
+     if (old.name === current) continue;
+     await rm(join(cacheRoot, old.name), { force: true, recursive: true }).catch(() => undefined);
+   }
+ }
+ 
++/** 快照的建完时刻：完成标记正文是建完时写入的毫秒级时间戳；没有标记或解析不了时用目录修改时间。 */
++async function snapshotTime(dir: string): Promise<number> {
++  try {
++    const time = Date.parse((await readFile(join(dir, COMPLETE_MARKER), "utf8")).trim());
++    if (Number.isFinite(time)) return time;
++  } catch {
++    // 没有完成标记：建到一半的残留，按目录修改时间参与排序
++  }
++  return (await stat(dir)).mtimeMs;
++}
++
+ /**
+  * 按 runId 准备应用目录，renderer 用共享快照：其余小目录照常复制（用例会往 main 里写启动文件），
+  * renderer 目录放一个指向共享快照的链接（Windows 用 junction，不需要管理员权限）。
+diff --git a/packages/desktop/test/e2eSharedStageCache.test.ts b/packages/desktop/test/e2eSharedStageCache.test.ts
+index 0253e1d5d..17154927f 100644
+--- a/packages/desktop/test/e2eSharedStageCache.test.ts
++++ b/packages/desktop/test/e2eSharedStageCache.test.ts
+@@ -99,6 +99,25 @@ describe("复用构建时的共享只读快照", () => {
+     expect((await readdir(cacheRoot)).sort()).toEqual(["k3", "k4"]);
+   });
+ 
++  // overlay[shared-snapshot-prune-order]（zcode-patches 017）：修改时间只有秒级精度的文件系统上，
++  // 上面那例的四个目录修改时间相同；这里把修改时间改成与建完先后相反，淘汰仍要按建完先后。
++  it("目录修改时间与建完先后不一致时，按完成标记里的时刻决定新旧", async () => {
++    const cacheRoot = join(await root(), "shared-marker");
++    const build = async (d: string) => mkdir(d, { recursive: true }).then(() => undefined);
++    const keys = ["k1", "k2", "k3", "k4"];
++    for (const key of keys) {
++      await ensureSharedSnapshot({ cacheRoot, key, build, keep: keys.length + 1 });
++      await new Promise((r) => setTimeout(r, 15));
++    }
++    const base = Date.now() - 60_000;
++    for (const [index, key] of keys.entries()) {
++      const at = new Date(base + (keys.length - index) * 1000);
++      await utimes(join(cacheRoot, key), at, at);
++    }
++    await ensureSharedSnapshot({ cacheRoot, key: "k5", build, keep: 2 });
++    expect((await readdir(cacheRoot)).sort()).toEqual(["k4", "k5"]);
++  });
++
+   it("renderer 链到共享快照：内容可读、往 main 写文件不碰共享快照、删除运行目录不删共享快照", async () => {
+     const base = await root();
+     const out = join(base, "out");

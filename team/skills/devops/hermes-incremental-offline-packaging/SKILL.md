@@ -24,7 +24,7 @@ metadata:
 ### 1. 定位上次导出边界
 
 ```bash
-cd /Volumes/nvme2230/lab/ollamalinux/ollama   # ModelScope 本地工作目录
+cd /Volumes/YOURVOLUME/lab/ollamalinux/ollama   # ModelScope 本地工作目录
 git log --oneline -10 --date=short --pretty='%h %ad %s'
 git ls-files | grep -E "\.zip$|\.tar\.gz$"      # 现有离线包，确认上次增量包名（如 increment-20260806.zip）
 ```
@@ -69,7 +69,7 @@ cd inc-new && zip -r /tmp/increment-<date>.zip . -x '*.DS_Store'
 ### 6. 上传 ModelScope
 
 ```bash
-cd /Volumes/nvme2230/lab/ollamalinux/ollama
+cd /Volumes/YOURVOLUME/lab/ollamalinux/ollama
 cp /tmp/increment-<date>.zip .
 git add increment-<date>.zip && git commit -m "update: <描述>" && git push origin master
 # LFS 自动上传；等待 remote Validation passed

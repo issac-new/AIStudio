@@ -1,0 +1,33 @@
+# egress-audit-alert-rules.yaml v1 — unknown 超阈值微信告警规则
+# 来源: 周期值守接入
+# 读取方: egress-audit-watchdog.sh（同目录，cron 日检 job 每日 06:30 加载）
+# 契约: 告警条件二选一触发——①unknown 较 7 日基线中位数增幅 >50%；②单日 unknown >3000
+# 分级: severity=medium（对齐 _shared/02-org-orchestration/alert-triage-rules.md：与进行中
+#       任务相关但不阻塞、值得知道不急处理；文案前缀 severity: medium 固定标注）
+#       渠道: 按任务契约走微信（cron deliver=weixin）；日常无告警时 stdout 为空 → no_agent
+#       语义自动不投递（防骚扰：无输出=无推送）
+# 纪律: 基线只取真实历史扫描值（daily/ 下 JSON 报告滚动统计），不虚构；禁止为静默告警
+#       放宽白名单或改检测 pattern（白名单/扫描器归父卡管，本卡只读）
+rule:
+  id: egress-unknown-spike
+  name: egress_write_audit unknown 事件超阈值
+  severity: medium            # 文案标注用；对齐 alert-triage-rules.md 四级分级
+  channel: weixin             # cron deliver=weixin；触发时才输出（无输出不投递）
+  schedule: "30 6 * * *"      # 每日 06:30（对齐雷达错峰惯例，不抢 05:00 窗口）
+  scanner: ~/.hermes/profiles/ops-sre/scripts/egress_write_audit.py
+  daily_dir: ~/.hermes/profiles/ops-sre/state/egress-audit/daily
+  # 基线窗口: 取 daily/ 最近 7 份历史报告 unknown 计数的中位数（含今日）；不足 7 份时
+  # 全量取中位数；仅首日无历史时回落到 seed_baseline（=首轮真实扫描 1058）
+  baseline:
+    window_days: 7
+    method: median
+    seed_baseline: 1058       # 真实首轮扫描值，非虚构
+  thresholds:
+    median_growth_pct: 50     # unknown 较基线中位数增幅 >50% → 告警
+    absolute_max: 3000        # 单日 unknown >3000 → 告警（二选一触发即告警）
+  message_template: |
+    [severity: medium] egress 审计告警: unknown 公网写入事件 {unknown_count} 条
+    基线(7日中位数): {baseline_median} | 增幅: {growth_pct}%
+    触发规则: {triggered_rules}
+    scan_id: {scan_id} | 报告: {report_path}
+    处置入口: profiles/ops-sre/state/egress-audit/GAP-CLOSURE-REPORT.md §五（复跑+白名单裁决走官方通道）

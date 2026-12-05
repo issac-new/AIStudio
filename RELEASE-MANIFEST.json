@@ -81,9 +81,9 @@
         "vendor/zcode/",
         "zcode-patches/"
       ],
-      "notes": "以 zcode 底座版本为基线版本（用户修订 2026-10-27）：version=vendor/zcode/package.json 的 version 字段（4.0.0，2026-11-23 同步批自 3.18.2 跨 major 进位）；基线 commit a4b44451（＝tag v4.0.0，2026-11-23 同步批）见 zcode-patches/series 头，activePatchCount=活跃补丁数（当前 15：002-016；014 为 2026-11-25 Ycode 开发依赖安全刷新（013 同族做法），015 为 2026-11-25 P1 预装文档工具接线——合并期让号自 014，独立服务端接上游 resolveSpawnEnv），016 为 2026-12-04 Ycode 生产依赖二次刷新（cross-spawn、dompurify、node-forge 三条覆盖项，做法同 013）。CLI 入口 `--version` 输出的是 CLI 工作区版本（apps/zcode-cli/package.json，4.0.0 基线下为 0.18.0），与仓根 4.0.0 分属两套版本号。",
+      "notes": "以 zcode 底座版本为基线版本（用户修订 2026-10-27）：version=vendor/zcode/package.json 的 version 字段（4.0.0，2026-11-23 同步批自 3.18.2 跨 major 进位）；基线 commit a4b44451（＝tag v4.0.0，2026-11-23 同步批）见 zcode-patches/series 头，activePatchCount=活跃补丁数（当前 17：002-018；014 为 2026-11-25 Ycode 开发依赖安全刷新（013 同族做法），015 为 2026-11-25 P1 预装文档工具接线——合并期让号自 014，独立服务端接上游 resolveSpawnEnv），016 为 2026-12-04 Ycode 生产依赖二次刷新（cross-spawn、dompurify、node-forge 三条覆盖项，做法同 013），017 为 2026-12-05 共享快照淘汰顺序修复（改读完成标记里的建完时刻，不再依赖文件系统时间戳精度），018 为 2026-12-05 分叉 CLI 打包脚本的 Zod 期望版本取依赖覆盖项（013 起覆盖到 4.6.6 后打包脚本与声明版本对不上，构建失败）。CLI 入口 `--version` 输出的是 CLI 工作区版本（apps/zcode-cli/package.json，4.0.0 基线下为 0.18.0），与仓根 4.0.0 分属两套版本号。",
       "baselineCommit": "a4b44451",
-      "activePatchCount": "15"
+      "activePatchCount": "17"
     },
     "yuan-skill": {
       "name": "yuan skill（swarm-yuan 项目技能生成器）",

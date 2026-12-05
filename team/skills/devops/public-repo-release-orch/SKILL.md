@@ -25,7 +25,7 @@ tags: [devops, github, publishing, privacy, release]
 3. **config.yaml 转换**：丢 api_key≠PROXY_MANAGED 的 provider 块；fallback_providers 归 []；mcp env 的 HERMES_WEB_UI_PROFILE 被桌面运行时污染成他名（曾现 [已移除]）→归一为本 profile 名；列表剥 [已移除]/eda/lcm 项。风格：pyyaml 缩进序列 dumper + custom_providers 块单独 dedent 2 格（发布惯例混合风格）+ `'off'`→`"off"`、`'1'`→`"1"` 引号对齐。
 4. **profiles.yaml 转换**：[已移除]/eda/lcm profile 块整删；fallback 的 model: glm-5.3-flash→aim+api_mode: anthropic_messages；WEIXIN_TOKEN/MATRIX_PASSWORD/WEIXIN_ACCOUNT_ID→${同名VAR}；MATRIX_HOME_ROOM→<matrix-room-id>；api_key 按 base_url 域名映射 ${BIGMODEL/KIMI/TOKEN_PLAN/STEPFUN/MINIMAX/DEEPSEEK_API_KEY}，未匹配→${REDACTED_API_KEY}。dump 用 default-flush（与 HEAD 差 235 行 vs indented 1599 行）；roundtrip 丢注释与 YAML 锚点，语义等价可接受。
 5. **jobs.json**：家庭域 job 按「文本转换后仍含 孩子/家长称呼/育儿/感统/识字/儿童等家庭域词|[已移除] 前缀|@im.wechat 真实ID」剔除（先转换再判，防 prompt 里可转换的 [已移除] 板名误伤 skill-mining 类 job）；board 清单 [已移除] 板名→[已移除]、家庭称呼→用户；**last_error/last_failure 运行时日志字段会嵌入全 fleet profile 名与更新输出——遥测字段必须做域名占位符化**。
-6. **验证**：yaml 语义 diffwalk（load 双侧递归比）替代文本 diff 判真实变更数；staged 全文件对 HEAD 做敏感模式新增命中扫描（pats 含裸 cuishi、家庭词、[已移除]、各 token 前缀），HEAD 已存在的形态不算新增。action_gate_shadow.jsonl 被 team/.gitignore 排除属既定设计，工作树副本是未跟踪残留。
+6. **验证**：yaml 语义 diffwalk（load 双侧递归比）替代文本 diff 判真实变更数；staged 全文件对 HEAD 做敏感模式新增命中扫描（pats 含裸用户名、家庭词、[已移除]、各 token 前缀），HEAD 已存在的形态不算新增。action_gate_shadow.jsonl 被 team/.gitignore 排除属既定设计，工作树副本是未跟踪残留。
 
 ## 同步后覆盖度核验（用户侧跑完 sync 后，发布树≠live 状态）
 

@@ -59,6 +59,10 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/<label>.plist
 3. 向用户交代一句外部 Terminal 命令，验收凭据：`launchctl print gui/$(id -u)/<label>`
    显示 job 脱离 `uninitialized` + `print-disabled` 显示 enabled。
 
+第 2 步的修复件怎么做，以 orchestrator 侧增量 `macos-launchd-resident-service-ops-orch`
+第二节为准：单步修复直接给用户命令块，确需多步才备脚本并标注「仅限用户 shell 执行」，
+日志落持久路径。
+
 判据：`job state = uninitialized`（从未注册）≠ `disabled` ≠ `not running`（已注册等触发）
 ——三态含义不同，uninitialized 的 plist 再完美也不会执行。
 

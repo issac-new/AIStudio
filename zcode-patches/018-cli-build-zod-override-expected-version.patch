@@ -1,0 +1,21 @@
+diff --git a/apps/zcode-cli/packages/cli/scripts/build.mjs b/apps/zcode-cli/packages/cli/scripts/build.mjs
+index 76c3b2f80..f07298485 100644
+--- a/apps/zcode-cli/packages/cli/scripts/build.mjs
++++ b/apps/zcode-cli/packages/cli/scripts/build.mjs
+@@ -27,7 +27,15 @@ export const readZodBuildVersion = async () => {
+   if (typeof version !== "string" || !/^4\.\d+\.\d+$/.test(version)) {
+     throw new Error("packages/shared must pin one exact Zod v4 version.");
+   }
+-  return version;
++  // overlay[cli-build-zod-override]（zcode-patches 018）：根 package.json 的 pnpm.overrides 若把 zod 钉到
++  // 另一个精确的 4.x 版本（本受管分叉的依赖安全刷新就是这样做的），装进来的就是覆盖后的版本，期望版本
++  // 要跟着覆盖项走，否则打包在此处直接失败。「包里只有一份 Zod」的校验不变，仍按期望版本逐份比对。
++  const rootPackage = JSON.parse(await readFile(resolve(projectRoot, "../../package.json"), "utf8"));
++  const overrideVersion = Object.entries(rootPackage.pnpm?.overrides ?? {})
++    .filter(([selector]) => /^zod(@[^@]*)?$/.test(selector.trim()))
++    .map(([, override]) => override)
++    .find((override) => typeof override === "string" && /^4\.\d+\.\d+$/.test(override));
++  return overrideVersion ?? version;
+ };
+ 
+ async function readZodPackage(file, cache) {

@@ -1,5 +1,5 @@
 {
-  "note": "已接受的依赖安全通告（2026-11-25 清偿批 N35-11 入册，2026-11-26 全面复盘批 C 结构化 v2）。条目形态 v2：对象 {id, package, reason, tracking, retireWhen}——id 保留 dependency-audit.mjs 匹配口径（npm 审计经 normalize 回退成「包@影响范围」串，pnpm 审计用 GHSA 号），package 是通告所在包，tracking 是挂账台账编号，retireWhen 是退役条件（上游出修复版复扫归零即从清单移除）。脚本兼容读取：字符串条目=legacy 形态（视为仅 id、无元数据，不计入完整度）；对象缺 id 跳过并告警、缺 package/reason/retireWhen 逐条告警，均不拦截。比对规则不变：清单内的不拦，清单外的高危或严重才失败（退出码 1）。",
+  "note": "已接受的依赖安全通告（2026-11-25 清偿批 N35-11 入册，2026-11-26 全面复盘批 C 结构化 v2）。条目形态 v2：对象 {id, package, reason, tracking, retireWhen}——id 保留 dependency-audit.mjs 匹配口径（npm 审计经 normalize 回退成「包@影响范围」串，pnpm 审计用 GHSA 号），package 是通告所在包，tracking 是挂账台账编号，retireWhen 是退役条件（上游出修复版复扫归零即从清单移除）。脚本兼容读取：字符串条目=legacy 形态（视为仅 id、无元数据，不计入完整度）；对象缺 id 跳过并告警、缺 package/reason/retireWhen 逐条告警，均不拦截。比对规则不变：清单内的不拦，清单外的高危或严重才失败（退出码 1）。2026-12-05 余量清偿批：studio 面登记 cross-spawn 聚合范围（N38-13）、Ycode 面登记 tar 新通告 GHSA-9239-v992-p74f（N38-1 族），37 条。",
   "accepted": [
     {
       "id": "katex@0.11.0 - 0.18.1",
@@ -205,11 +205,11 @@
       "retireWhen": "上游 zcode 基线升级后 pnpm audit 复扫不再报本条"
     },
     {
-      "id": "cross-spawn@7.0.0 - 7.0.6",
+      "id": "cross-spawn@7.0.0 - 7.1.0",
       "package": "cross-spawn",
-      "reason": "studio 面严重：npm 通告库新增 cross-spawn ReDoS 类通告；vendor 两树依赖本批核实零变化，属通告库漂移非本轮引入。",
-      "tracking": "N37-1",
-      "retireWhen": "下次 hermes-studio 基线换血后 npm audit 复扫不再报本条"
+      "reason": "studio 面严重：cross-spawn 7.0.6（经 @modelcontextprotocol/client 2.3.1 的 stdio 传输引入）现有三条通告，都只在 Windows 成立：GHSA-ghv9-86vm-4v8m 批处理文件命令注入（严重，修复线 ≥7.1.0，12-01 发布）、GHSA-m6qr-m48x-3xhh 双引号前反斜杠参数注入（高，≥7.1.0，12-04 发布）、GHSA-w3gc-668g-rf8f 命令名不是纯程序名或路径时的命令注入（高，≥7.1.1，12-04 发布）。id 是 npm 审计的回退形态（npm 把三条通告聚合成一个影响范围）。这是登记，不是修复。",
+      "tracking": "N38-13",
+      "retireWhen": "studio 面把 cross-spawn 升到 ≥7.1.1（做法同 zcode 补丁 016）后 npm audit 复扫不再报本条即移除"
     },
     {
       "id": "engine.io@<=6.6.12",
@@ -252,6 +252,13 @@
       "reason": "Ycode 面中危：minimatch 10.2.5，只在代码生成工具 shadcn 的 ts-morph 子树里，修复线 ≥11.0.8，需跨大版本。",
       "tracking": "N38-1",
       "retireWhen": "上游 Ycode 基线升级后 minimatch ≥11.0.8，新基线复扫该条消失即移除。"
+    },
+    {
+      "id": "GHSA-9239-v992-p74f",
+      "package": "tar",
+      "reason": "Ycode 面高危：tar 新增通告（超过 maxDecompressionRatio 的无界内存分配 DoS），与已登记的 tar 通告族同包同修复线 ≥8.0.0（跨大版本）。2026-12-05 合并档回归复跑时通告库新发布，同批内 Ycode 面从 31 条变 32 条。",
+      "tracking": "N38-1",
+      "retireWhen": "上游 Ycode 基线升级后 tar ≥8.0.0，新基线复扫该条消失即移除（与 tar 族其余条目同批）。"
     }
   ]
 }
