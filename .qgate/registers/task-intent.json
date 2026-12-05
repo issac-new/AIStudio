@@ -11,7 +11,8 @@
     "vendor/VENDOR.md",
     "custom/**",
     "simharness/**",
-    ".swarm-yuan/**"
+    ".swarm-yuan/**",
+    ".qgate/registers/**"
   ],
   "acceptance": [
     "When final-compare 复比对 Then 待裁决 0 未解释 0",
@@ -22,11 +23,15 @@
     "When dependency-audit 跑 Then 退出码 0"
   ],
   "confirmedBy": "用户 2026-12-05 指令「按建议完成，推送并重启」",
-  "confirmedAt": "2026-12-05T05:13:43.075Z",
+  "confirmedAt": "2026-12-05T05:17:09.950Z",
   "revisions": [
     {
       "at": "2026-12-05T05:13:43.075Z",
       "reason": "范围修订为推送全集——本地 main 领先 origin 的 14 笔里含他会话四笔（simharness mx-clean 保留名单、storage 测试隔离、收据账本），借卡推全集须把范围写成实际变更集"
+    },
+    {
+      "at": "2026-12-05T05:17:09.950Z",
+      "reason": "范围补 .qgate/registers/**——借卡登记文件本身入批（f9e25aa4c），原范围漏了它，scope-check 与 intent-drift 两门按越界变更拒推"
     }
   ]
 }
