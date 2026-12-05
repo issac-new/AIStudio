@@ -340,7 +340,8 @@ describe('coding-agent quota parsers and cache fallback', () => {
       { id: 'weekly', label: '7d', usedPercent: 71 },
       { id: 'weekly-sonnet', label: 'Sonnet 7d', usedPercent: 19 },
     ])
-    expect(quota.balanceText).toBe('$4.20 / $50.00')
+    expect(quota.extraUsageText).toBe('$4.20 / $50.00')
+    expect(quota.balanceText).toBeUndefined()
   })
 
   it('parses Antigravity quota summary and model fallback payloads', () => {
@@ -375,8 +376,8 @@ describe('coding-agent quota parsers and cache fallback', () => {
       },
     })
     expect(fallback.windows).toEqual([
-      { id: 'agy-model-gemini', label: 'Gemini · 5h', usedPercent: 35, resetsAt: '2026-11-30T15:00:00.000Z' },
-      { id: 'agy-model-other', label: 'Claude / GPT · 5h', usedPercent: 75, resetsAt: undefined },
+      { id: 'agy-model-gemini', label: 'Gemini', usedPercent: 35, resetsAt: '2026-11-30T15:00:00.000Z' },
+      { id: 'agy-model-other', label: 'Claude / GPT', usedPercent: 75, resetsAt: undefined },
     ])
   })
 
@@ -439,6 +440,61 @@ describe('coding-agent quota parsers and cache fallback', () => {
     const grokUnsupported = parseGrokUsageOutput("Error: `grok usage` can't show your plan's usage here yet.")
     expect(grokUnsupported.supported).toBe(false)
     expect(grokUnsupported.error).toBeUndefined()
+  })
+
+  it('keeps explicit zero and exhausted windows while skipping missing readings', () => {
+    for (const value of [undefined, null, ' ', 'n/a', false]) {
+      expect(parseCodexUsagePayload({ rate_limit: { primary_window: { used_percent: value } } }).windows).toEqual([])
+      expect(parseZhipuPlanPayload({ data: { limits: [{ percentage: value }] } }).windows).toEqual([])
+      expect(parseOpenCodeGoPayload({ usage: { rolling: { percent: value } } }).windows).toEqual([])
+      expect(parseGrokUsageOutput(JSON.stringify({ used_percent: value })).windows).toEqual([])
+    }
+    const codex = parseCodexUsagePayload({
+      rate_limit: { primary_window: { used_percent: '0' }, secondary_window: { used_percent: 100 } },
+      credits: { has_credits: true, balance: 0 },
+    })
+    expect(codex.windows.map(win => [win.label, win.usedPercent])).toEqual([['Primary', 0], ['Secondary', 100]])
+    expect(codex.balanceText).toBe('0 credits')
+    const summary = parseAntigravityQuotaSummary({ groups: [{ displayName: 'Gemini', buckets: [
+      { window: 'ignored' }, { window: '5h', remainingFraction: 0 }, { window: 'weekly', remainingFraction: 1 },
+    ] }] })
+    expect(summary.windows.map(win => [win.label, win.usedPercent])).toEqual([['Gemini · 5h', 100], ['Gemini · 7d', 0]])
+    const models = parseAntigravityModelsQuota({ models: {
+      'gemini-a': { quotaInfo: { remainingFraction: 0.72 } }, 'gemini-b': { quotaInfo: {} },
+    } })
+    expect(models.windows.map(win => win.usedPercent)).toEqual([28])
+  })
+
+  it('resolves explicit remaining, used and count readings without guessing their direction', () => {
+    const copilot = parseCopilotUsagePayload({ quotaSnapshots: {
+      chat: { remainingPercentage: null, usedRequests: 12, entitlementRequests: 30 },
+      completions: { isUnlimitedEntitlement: true, remainingPercentage: 0 },
+    } })
+    expect(copilot.windows.map(win => [win.usedPercent, win.displayText])).toEqual([[40, '12 / 30']])
+    const grok = parseGrokUsageOutput(JSON.stringify({ limits: [
+      { remainingPercent: 75, percent: 75 }, { percent: 90 }, { used: null, limit: 10 },
+      { usedPercent: 0 }, { remaining: 0, limit: 10 },
+    ] }))
+    expect(grok.windows.map(win => win.usedPercent)).toEqual([25, 0, 100])
+    expect(parseGrokUsageOutput('{"remainingPercent":0}').windows[0].usedPercent).toBe(100)
+    expect(parseClaudeUsageOutput('Balance: $10 / $50 available').extraUsageText).toBeUndefined()
+    const claude = parseClaudeUsageOutput('Current session\n75% left\nCurrent week\n10% remaining')
+    expect(claude.windows.map(win => win.usedPercent)).toEqual([25, 90])
+    expect(parseClaudeUsageOutput('Extra usage: $0 / $50 spent')).toMatchObject({
+      extraUsageText: '$0 / $50', windows: [],
+    })
+  })
+
+  it('merges Kimi ratio and count formats and falls back to remaining when used is missing', () => {
+    const quota = parseKimiUsagePayload({
+      usages: { limit_5h: { used_ratio: '0.34' }, limit_7d: { used_ratio: null }, limit_month_code: { used_ratio: 0 } },
+      limits: [
+        { window: { duration: 300, timeUnit: 'MINUTE' }, detail: { limit: 100, used: 20 } },
+        { window: { duration: 7, timeUnit: 'DAY' }, detail: { limit: 100, used: null, remaining: 70 } },
+        { detail: { limit: 100, used: '', remaining: null } },
+      ],
+    })
+    expect(quota.windows.map(win => [win.label, win.usedPercent])).toEqual([['5h', 34], ['Code · Month', 0], ['7d', 30]])
   })
 
   it('fetches live Antigravity quota via loadCodeAssist and retrieveUserQuotaSummary', async () => {
@@ -562,18 +618,21 @@ describe('coding-agent interactive login flows', () => {
       return new Response('not found', { status: 404 })
     }) as typeof fetch
 
-    const started = await startCodingAgentLogin('codex', { home, env: {}, fetchImpl, pollFloorMs: 10 })
+    const started = await startCodingAgentLogin('codex', { userId: 1, home, env: {}, fetchImpl, pollFloorMs: 10 })
+    await expect(startCodingAgentLogin('codex', { userId: 2, home, env: {}, fetchImpl })).rejects.toMatchObject({ status: 409 })
+    expect(getCodingAgentLoginSession(started.id, 2)).toBeNull()
+    expect(cancelCodingAgentLogin(started.id, 2)).toEqual({ canceled: false })
     expect(started.mode).toBe('device')
     expect(started.code).toBe('CODE-9876')
     expect(started.url).toContain('/codex/device')
 
     for (let i = 0; i < 30; i++) {
-      const current = getCodingAgentLoginSession(started.id)
+      const current = getCodingAgentLoginSession(started.id, 1)
       if (current?.state === 'done') break
       await new Promise(resolve => setTimeout(resolve, 20))
     }
 
-    const final = getCodingAgentLoginSession(started.id)
+    const final = getCodingAgentLoginSession(started.id, 1)
     expect(final?.state).toBe('done')
     expect(final?.user).toBe('new-codex@example.com')
     expect(final?.plan).toBe('Pro')
@@ -606,12 +665,12 @@ setInterval(() => {}, 10_000)
       ? `@echo off\r\n"${process.execPath}" "${fixture}" %*\r\n`
       : `#!/bin/sh\nexec "${process.execPath}" "${fixture}" "$@"\n`)
     await chmod(command, 0o700)
-    const started = await startCodingAgentLogin('copilot', { home, command, env: {} })
+    const started = await startCodingAgentLogin('copilot', { userId: 1, home, command, env: {} })
     try {
       expect(started).toMatchObject({ state: 'waiting', mode: 'device', code: 'GH12-3456', url: 'https://github.com/login/device' })
     } finally {
-      expect(cancelCodingAgentLogin(started.id)).toEqual({ canceled: true })
+      expect(cancelCodingAgentLogin(started.id, 1)).toEqual({ canceled: true })
     }
-    expect(getCodingAgentLoginSession(started.id)).toBeNull()
+    expect(getCodingAgentLoginSession(started.id, 1)).toBeNull()
   })
 })

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, useSlots } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { AgentAccountSummary, AgentQuotaSummary, AgentQuotaWindow } from './agent-manager-types'
+import type { AgentAccountSummary, AgentQuotaSummary } from './agent-manager-types'
+import { useAgentQuotaWindows } from './use-agent-quota-windows'
 
 const props = defineProps<{
   name: string
@@ -46,45 +47,15 @@ const statusTone = computed<'active' | 'idle'>(() =>
   props.builtIn || props.installed ? 'active' : 'idle',
 )
 
-function clampPercent(value: number): number {
-  if (!Number.isFinite(value)) return 0
-  return Math.max(0, Math.min(100, Math.round(value)))
-}
-
-const peakWindow = computed<AgentQuotaWindow | null>(() => {
-  const list = props.quota?.windows || []
-  if (!list.length) return null
-  return list.reduce((best, item) => (item.usedPercent > best.usedPercent ? item : best), list[0]!)
+const windows = useAgentQuotaWindows(() => props.quota?.windows)
+const limitingWindow = computed(() => {
+  if (!windows.value.length) return undefined
+  return windows.value.reduce((least, win) => win.usedPercent > least.usedPercent ? win : least)
 })
-
-const quotaSummaryText = computed<string>(() => {
-  if (peakWindow.value) {
-    return peakWindow.value.displayText || `${clampPercent(peakWindow.value.usedPercent)}%`
-  }
-  if (props.quota?.balanceText) return props.quota.balanceText
-  return ''
-})
-
-const quotaTone = computed<'normal' | 'warning' | 'danger'>(() => {
-  if (peakWindow.value) {
-    if (peakWindow.value.usedPercent >= 90) return 'danger'
-    if (peakWindow.value.usedPercent >= 75) return 'warning'
-    return 'normal'
-  }
-  if (props.quota?.error) return 'warning'
-  return 'normal'
-})
-
-const quotaTooltip = computed<string | undefined>(() => {
-  const list = props.quota?.windows || []
-  if (list.length) {
-    return list
-      .map(win => `${win.label} ${win.displayText || `${clampPercent(win.usedPercent)}%`}`)
-      .join(' · ')
-  }
-  if (props.quota?.balanceText) return props.quota.balanceText
-  if (props.quota?.error) return props.quota.error
-  return undefined
+const quotaTone = computed(() => limitingWindow.value?.tone || (props.quota?.error ? 'warning' : 'normal'))
+const quotaTooltip = computed(() => {
+  if (windows.value.length) return windows.value.map(win => `${win.label} ${win.remainingText}`).join(' · ')
+  return props.quota?.error || props.quota?.balanceText || props.quota?.extraUsageText
 })
 
 const showSignInButton = computed(() =>
@@ -137,22 +108,24 @@ const showSignInButton = computed(() =>
         <div class="agent-col-account">
           <slot name="account">
             <div v-if="account" class="agent-account-line">
-              <span
-                class="agent-account-dot"
-                :class="{
-                  'agent-account-dot--signed': account.signedIn && !account.expired,
-                  'agent-account-dot--expired': account.expired,
-                }"
-                aria-hidden="true"
-              />
-              <span
-                class="agent-account-label"
-                :class="{ 'agent-account-label--muted': !account.signedIn }"
-                :title="account.label"
-              >
-                {{ account.signedIn ? (account.label || t('agentManager.accountSignIn')) : t('agentManager.accountNotSignedIn') }}
+              <span class="agent-account-user">
+                <span
+                  class="agent-account-dot"
+                  :class="{
+                    'agent-account-dot--signed': account.signedIn && !account.expired,
+                    'agent-account-dot--expired': account.expired,
+                  }"
+                  aria-hidden="true"
+                />
+                <span
+                  class="agent-account-label"
+                  :class="{ 'agent-account-label--muted': !account.signedIn }"
+                  :title="account.label"
+                >
+                  {{ account.signedIn ? (account.label || t('agentManager.accountSignIn')) : t('agentManager.accountNotSignedIn') }}
+                </span>
               </span>
-              <span v-if="displayPlan" class="agent-plan-chip">{{ displayPlan }}</span>
+              <span v-if="displayPlan" class="agent-plan-chip" :title="displayPlan">{{ displayPlan }}</span>
               <span v-if="account.expired" class="agent-account-expired">
                 {{ t('agentManager.accountExpired') }}
               </span>
@@ -186,8 +159,19 @@ const showSignInButton = computed(() =>
                 :class="`agent-quota-trigger-dot--${quotaTone}`"
                 aria-hidden="true"
               />
-              <span class="agent-quota-trigger-label">{{ t('agentManager.quotaUsage') }}</span>
-              <span v-if="quotaSummaryText" class="agent-quota-trigger-value">{{ quotaSummaryText }}</span>
+              <span class="agent-quota-trigger-text">
+                <template v-if="limitingWindow">
+                  <span class="agent-quota-trigger-label">{{ limitingWindow.label }}</span>
+                  <span class="agent-quota-trigger-value">{{ limitingWindow.remainingText }}</span>
+                </template>
+                <template v-else-if="quota.balanceText">
+                  <span class="agent-quota-trigger-label">{{ t('agentManager.quotaBalance') }}</span>
+                  <span class="agent-quota-trigger-value">{{ quota.balanceText }}</span>
+                </template>
+                <span v-else class="agent-quota-trigger-label">
+                  {{ quota.dashboardUrl || quota.hasTerminal || quota.extraUsageText ? t('agentManager.quotaUsage') : t('agentManager.quotaNoReading') }}
+                </span>
+              </span>
               <svg
                 class="agent-quota-trigger-chevron"
                 width="12"
@@ -225,9 +209,9 @@ const showSignInButton = computed(() =>
 
 <style scoped lang="scss">
 @use '@/styles/variables' as *;
+@use '@/styles/agent-list-layout' as agent-list;
 
 .agent-card {
-  container-type: inline-size;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -257,7 +241,7 @@ const showSignInButton = computed(() =>
 }
 
 .agent-card--aligned .agent-row-main {
-  grid-template-columns: minmax(190px, 1.1fr) minmax(260px, 1.35fr) 196px;
+  grid-template-columns: agent-list.$columns;
 }
 
 .agent-identity {
@@ -362,13 +346,14 @@ const showSignInButton = computed(() =>
 .agent-telemetry {
   min-width: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 114px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
   gap: calc(10px * var(--spacing-scale, 1));
 }
 
 .agent-col-account {
   min-width: 0;
+  max-width: 100%;
 }
 
 .agent-col-quota {
@@ -382,9 +367,18 @@ const showSignInButton = computed(() =>
   min-width: 0;
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: calc(6px * var(--spacing-scale, 1));
   font-size: calc(var(--font-size-base, 14px) * 12.5 / 14);
   color: $text-secondary;
+}
+
+.agent-account-user {
+  display: inline-flex;
+  align-items: center;
+  gap: inherit;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .agent-account-dot {
@@ -421,7 +415,10 @@ const showSignInButton = computed(() =>
 }
 
 .agent-plan-chip {
-  flex: 0 0 auto;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   padding: 1px 6px;
   border-radius: 999px;
   border: var(--border-width, 1px) solid $border-light;
@@ -479,7 +476,8 @@ const showSignInButton = computed(() =>
   font-family: inherit;
   font-size: calc(var(--font-size-base, 14px) * 11.5 / 14);
   line-height: 1.4;
-  white-space: nowrap;
+  max-width: 100%;
+  text-align: start;
   cursor: pointer;
   transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
 
@@ -518,6 +516,22 @@ const showSignInButton = computed(() =>
 
 .agent-quota-trigger-dot--danger {
   background: $error;
+}
+
+.agent-quota-trigger-text {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  min-width: 0;
+  column-gap: inherit;
+}
+
+.agent-quota-trigger-label,
+.agent-quota-trigger-value {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .agent-quota-trigger-label {
@@ -564,7 +578,8 @@ const showSignInButton = computed(() =>
 .agent-actions {
   display: flex;
   align-items: center;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: calc(6px * var(--spacing-scale, 1));
 }
 
@@ -579,7 +594,7 @@ const showSignInButton = computed(() =>
   }
 }
 
-@container (max-width: 740px) {
+@container (max-width: #{agent-list.$stack-at}) {
   .agent-row-main,
   .agent-card--with-telemetry .agent-row-main,
   .agent-card--aligned .agent-row-main {
@@ -592,6 +607,7 @@ const showSignInButton = computed(() =>
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
     padding: calc(6px * var(--spacing-scale, 1)) calc(10px * var(--spacing-scale, 1));
     border-radius: calc(var(--radius-component, 10px) * 0.8);
     background: rgba(var(--text-primary-rgb), 0.03);
@@ -602,8 +618,7 @@ const showSignInButton = computed(() =>
   }
 
   .agent-col-quota {
-    flex: 0 0 auto;
-    justify-content: flex-end;
+    max-width: 100%;
   }
 
   .agent-description {
@@ -622,7 +637,7 @@ const showSignInButton = computed(() =>
   }
 
   .agent-actions {
-    flex-wrap: wrap;
+    justify-content: flex-start;
   }
 
   .agent-row-extra {

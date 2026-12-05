@@ -1,5 +1,19 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator } from '@playwright/test'
+import { createHmac } from 'node:crypto'
 import { resolve } from 'node:path'
+
+async function expectReadableGeminiQuota(button: Locator) {
+  for (const text of [/Gemini Models · 7\s*天/, '剩余 33.4%']) {
+    const field = button.getByText(text, { exact: true })
+    await expect(field).toBeVisible()
+    const lines = await field.evaluate(el => {
+      const range = document.createRange()
+      range.selectNodeContents(el)
+      return { count: range.getClientRects().length, clipped: el.scrollWidth > el.clientWidth + 1 }
+    })
+    expect(lines).toEqual({ count: 1, clipped: false })
+  }
+}
 
 test('renders compact account row with quota modal and completes device login flow', async ({ page }, testInfo) => {
   const errors: string[] = []
@@ -30,10 +44,11 @@ test('renders compact account row with quota modal and completes device login fl
         quota: {
           supported: true,
           plan: 'Max',
+          ...(claudeSessionPercent === 41 ? { balanceText: '$5.00 / $50.00' } : { extraUsageText: '$4.20 / $50.00' }),
           windows: [
             { id: 'session', label: '5h', usedPercent: claudeSessionPercent, resetsAt: twoHoursLater },
-            { id: 'weekly', label: '7d', usedPercent: 62, resetsAt: fourDaysLater },
-            { id: 'sonnet', label: 'Sonnet 7d', usedPercent: 18, resetsAt: fourDaysLater },
+            { id: 'weekly', label: '7d', usedPercent: claudeSessionPercent === 41 ? 100 : 62, resetsAt: fourDaysLater },
+            { id: 'sonnet', label: 'Sonnet 7d', usedPercent: claudeSessionPercent === 41 ? 0 : 18, resetsAt: fourDaysLater },
           ],
           checkedAt: new Date().toISOString(),
         },
@@ -53,6 +68,7 @@ test('renders compact account row with quota modal and completes device login fl
         quota: {
           supported: true,
           plan: 'Pro',
+          balanceText: '0 credits',
           windows: [
             { id: 'primary', label: '5h', usedPercent: 82, resetsAt: twoHoursLater },
             { id: 'secondary', label: '7d', usedPercent: 94, resetsAt: fourDaysLater },
@@ -80,6 +96,20 @@ test('renders compact account row with quota modal and completes device login fl
             : [],
           checkedAt: new Date().toISOString(),
         },
+      },
+      antigravity: {
+        id: 'antigravity',
+        account: { supported: true, signedIn: true, label: 'studio.user@example.com', plan: 'Google AI Pro', checkedAt: twoHoursLater },
+        quota: {
+          supported: true,
+          windows: [{ id: 'weekly', label: 'Gemini Models · 7d', usedPercent: 66.6, resetsAt: fourDaysLater }],
+          checkedAt: twoHoursLater,
+        },
+      },
+      cursor: {
+        id: 'cursor',
+        account: { supported: true, signedIn: true, label: 'Example', checkedAt: twoHoursLater },
+        quota: { supported: true, windows: [], checkedAt: twoHoursLater },
       },
       codebuddy: {
         id: 'codebuddy',
@@ -145,7 +175,10 @@ test('renders compact account row with quota modal and completes device login fl
           quota: {
             supported: true,
             plan: 'Team',
-            windows: [{ id: 'monthly', label: 'Month', usedPercent: 51, resetsAt: fourDaysLater }],
+            windows: [
+              { id: 'monthly', label: 'Month', usedPercent: 51, resetsAt: fourDaysLater },
+              { id: 'short', label: '5h', usedPercent: 75 }, { id: 'weekly', label: '7d', usedPercent: 90 },
+            ],
             dashboardUrl: 'https://acme.example/usage', terminalCommand: 'fixture', terminalHint: '/usage',
             checkedAt: new Date().toISOString(),
           },
@@ -215,14 +248,16 @@ test('renders compact account row with quota modal and completes device login fl
   const claudeCard = page.getByTestId('agent-card-claude-code')
   const codexCard = page.getByTestId('agent-card-codex')
   const copilotCard = page.getByTestId('agent-card-copilot')
+  const geminiQuota = page.getByTestId('agent-card-antigravity').getByTestId('agent-quota-btn')
 
   await expect(page.locator('.agent-manager-panel')).toHaveAttribute('aria-busy', 'false')
   await expect(claudeCard).toContainText('ekko@studio.dev')
   await expect(claudeCard).toContainText('Max')
-  await expect(claudeCard.getByTestId('agent-quota-btn')).toContainText('62%')
+  await expect(claudeCard.getByTestId('agent-quota-btn')).toHaveText(/7\s*天\s*剩余 38%/)
   await expect(codexCard).toContainText('dev@openai.test')
-  await expect(codexCard.getByTestId('agent-quota-btn')).toContainText('94%')
+  await expect(codexCard.getByTestId('agent-quota-btn')).toHaveText(/7\s*天\s*剩余 6%/)
   await expect(copilotCard).toContainText('未登录')
+  await expectReadableGeminiQuota(geminiQuota)
 
   await page.waitForTimeout(350)
   await page.screenshot({ path: testInfo.outputPath('agent-telemetry-light.png') })
@@ -231,16 +266,36 @@ test('renders compact account row with quota modal and completes device login fl
   const quotaModal = page.getByTestId('agent-quota-modal')
   await expect(quotaModal).toBeVisible()
   await expect(quotaModal.getByTestId('agent-quota-window')).toHaveCount(3)
-  await expect(quotaModal).toContainText('34%')
+  await expect(quotaModal).toContainText('已用 34%')
+  await expect(quotaModal).toContainText('剩余 66%')
+  await expect(quotaModal).toContainText('额外支出（已花 / 上限）')
+  await expect(quotaModal).toContainText('$4.20 / $50.00')
+  await expect(quotaModal).not.toContainText('账户余额')
   await expect(quotaModal).toContainText('62%')
-  await expect(quotaModal).toContainText('Sonnet 7d')
+  await expect(quotaModal).toContainText(/Sonnet 7\s*天/)
   await page.waitForTimeout(250)
   await page.screenshot({ path: testInfo.outputPath('agent-quota-modal-light.png') })
 
   await quotaModal.getByTestId('agent-quota-refresh').click()
-  await expect(quotaModal).toContainText('41%')
+  await expect(quotaModal).toContainText('剩余 59%')
+  await expect(quotaModal).toContainText('$5.00 / $50.00')
+  await expect(quotaModal).not.toContainText('账户余额')
+  const empty = quotaModal.getByRole('meter', { name: /^7\s*天$/ })
+  const full = quotaModal.getByRole('meter', { name: /Sonnet/ })
+  await expect(empty).toHaveAttribute('aria-valuenow', '0')
+  await expect(full).toHaveAttribute('aria-valuenow', '100')
+  await expect(empty.locator('.agent-quota-fill')).toHaveCSS('width', '0px')
+  await expect(full.locator('.agent-quota-fill')).toHaveClass(/--normal/)
+  await expect(claudeCard.getByTestId('agent-quota-btn')).toContainText('剩余 0%')
   await page.keyboard.press('Escape')
   await expect(quotaModal).toBeHidden()
+
+  const unknown = page.getByTestId('agent-card-cursor').getByTestId('agent-quota-btn')
+  await expect(unknown).toHaveText('暂无额度数据')
+  await unknown.click()
+  await expect(quotaModal).toContainText('暂无可用套餐用量数据')
+  await expect(quotaModal.getByRole('meter')).toHaveCount(0)
+  await page.keyboard.press('Escape')
 
   await copilotCard.getByTestId('agent-sign-in-btn').click()
   const loginModal = page.getByTestId('agent-login-modal')
@@ -249,7 +304,11 @@ test('renders compact account row with quota modal and completes device login fl
   await expect(loginModal.getByRole('alert')).toContainText('登录会话已结束')
   await loginModal.getByRole('button', { name: '重试' }).click()
   await expect(copilotCard).toContainText('octocat', { timeout: 10_000 })
-  await expect(copilotCard.getByTestId('agent-quota-btn')).toContainText('84 / 300')
+  const copilotQuota = copilotCard.getByTestId('agent-quota-btn')
+  await expect(copilotQuota).toHaveText(/Premium\s*剩余 72%/)
+  await copilotQuota.click()
+  await expect(quotaModal).toContainText('已用 28% · 84 / 300')
+  await page.keyboard.press('Escape')
 
   const codebuddyCard = page.getByTestId('agent-card-codebuddy')
   await expect(codebuddyCard).toContainText('未登录')
@@ -264,12 +323,14 @@ test('renders compact account row with quota modal and completes device login fl
   const pluginCard = page.getByTestId('agent-card-plugin:acme/helper')
   await expect(pluginCard).toContainText('plugin@acme.dev')
   await expect(pluginCard).toContainText('Team')
-  await expect(pluginCard.getByTestId('agent-quota-btn')).toContainText('51%')
+  await expect(pluginCard.getByTestId('agent-quota-btn')).toHaveText(/7\s*天\s*剩余 10%/)
   await pluginCard.getByTestId('agent-quota-btn').click()
   const pluginQuotaModal = page.getByTestId('agent-quota-modal')
   await expect(pluginQuotaModal).toBeVisible()
-  await expect(pluginQuotaModal).toContainText('Month')
-  await expect(pluginQuotaModal).toContainText('51%')
+  await expect(pluginQuotaModal).toContainText(/1\s*个月/)
+  await expect(pluginQuotaModal).toContainText('剩余 49%')
+  await expect(pluginQuotaModal.getByRole('meter', { name: /5\s*小时/ }).locator('.agent-quota-fill')).toHaveClass(/--warning/)
+  await expect(pluginQuotaModal.getByRole('meter', { name: /7\s*天/ }).locator('.agent-quota-fill')).toHaveClass(/--danger/)
   await expect(pluginQuotaModal.getByRole('link')).toHaveAttribute('href', 'https://acme.example/usage')
   await pluginQuotaModal.getByRole('button', { name: '在终端查看用量' }).click()
   const pluginTerminal = page.getByTestId('plugin-terminal-login-drawer')
@@ -283,6 +344,7 @@ test('renders compact account row with quota modal and completes device login fl
   await page.screenshot({ path: testInfo.outputPath('agent-telemetry-dark.png') })
 
   await page.setViewportSize({ width: 390, height: 844 })
+  await expectReadableGeminiQuota(geminiQuota)
   await page.evaluate(async () => { await (window as any).agentFixture.theme(false) })
   await page.waitForTimeout(250)
   await claudeCard.scrollIntoViewIfNeeded()
@@ -292,10 +354,73 @@ test('renders compact account row with quota modal and completes device login fl
   await codexCard.getByTestId('agent-quota-btn').click()
   const mobileQuotaModal = page.getByTestId('agent-quota-modal')
   await expect(mobileQuotaModal).toBeVisible()
-  await expect(mobileQuotaModal).toContainText('82%')
-  await expect(mobileQuotaModal).toContainText('94%')
+  await expect(mobileQuotaModal).toContainText('账户余额')
+  await expect(mobileQuotaModal).toContainText('0 credits')
+  for (const [name, remaining, used, tone] of [
+    [/5\s*小时/, 18, 82, 'warning'], [/7\s*天/, 6, 94, 'danger'],
+  ] as const) {
+    const window = mobileQuotaModal.getByTestId('agent-quota-window').filter({ has: page.getByRole('meter', { name }) })
+    const track = window.getByRole('meter')
+    const fill = track.locator('.agent-quota-fill')
+    await expect(track).toHaveAttribute('aria-valuetext', `剩余 ${remaining}%`)
+    await expect(window).toContainText(`已用 ${used}%`)
+    await expect(fill).toHaveClass(new RegExp(`--${tone}`))
+    await expect.poll(() => track.evaluate(el => {
+      const bar = el.firstElementChild!
+      return Math.round(100 * bar.getBoundingClientRect().width / el.getBoundingClientRect().width)
+    })).toBe(remaining)
+  }
   await page.waitForTimeout(250)
   await page.screenshot({ path: testInfo.outputPath('agent-quota-modal-mobile.png') })
 
   expect(errors).toEqual([])
+})
+
+test('ordinary accounts can bind and replace a shared agent account from the manager', async ({ page }) => {
+  const token = (id: string) => `test.${Buffer.from(JSON.stringify({ sub: id, role: 'admin', type: 'access', ...(id === '1' && { purpose: 'interactive' }) })).toString('base64url')}.fixture`
+  await page.addInitScript(first => {
+    if (!localStorage.getItem('hermes_api_key')) localStorage.setItem('hermes_api_key', first)
+    if (localStorage.getItem('hermes_api_key') !== first) {
+      Object.assign(window, { hermesDesktop: { isDesktop: true, getToken: async () => 'test-desktop-secret' } })
+    }
+  }, token('1'))
+  let label = ''
+  const callers: string[] = []
+  const proofs: string[] = []
+  const restricted: string[] = []
+  await page.route(url => url.pathname.startsWith('/api/'), route => {
+    const path = new URL(route.request().url()).pathname
+    if (path === '/api/agents/availability') return route.fulfill({ json: { agents: [{ id: 'grok', installed: true, available: true, source: 'user-cli' }] } })
+    if (path === '/api/studio/agents') return route.fulfill({ json: { agents: [] } })
+    if (path === '/api/coding-agents/telemetry') return route.fulfill({ json: { agents: { grok: {
+      account: { supported: true, signedIn: Boolean(label), label, canLogin: true, loginMode: 'device' },
+      quota: { supported: false, windows: [] },
+    } } } })
+    if (path === '/api/coding-agents/grok/login' && route.request().method() === 'POST') {
+      callers.push(route.request().headers().authorization)
+      proofs.push(route.request().headers()['x-studio-agent-login'] || '')
+      label = callers.length === 1 ? 'Shared One' : 'Shared Two'
+      return route.fulfill({ json: { id: 'fixture-grok', agentId: 'grok', mode: 'device', state: 'done', user: label } })
+    }
+    if (path === '/api/agents/status' || path === '/api/coding-agents/update-policies') restricted.push(path)
+    return route.fulfill({ json: {} })
+  })
+  const entry = '/@fs/' + resolve('tests/e2e/fixtures/studio-plugin-agents.ts').replace(/^\//, '')
+  await page.route('**/__shared_accounts__', route => route.fulfill({ contentType: 'text/html', body: `<div id="app"></div><script type="module" src="${entry}"></script>` }))
+  await page.goto('/__shared_accounts__#/agents')
+  const card = page.getByTestId('agent-card-grok')
+  await card.getByTestId('agent-sign-in-btn').click()
+  await expect(card).toContainText('Shared One')
+  await page.evaluate(second => localStorage.setItem('hermes_api_key', second), token('2'))
+  await page.reload()
+  await expect(card).toContainText('Shared One')
+  await expect(card.getByTestId('agent-settings-grok')).toHaveCount(0)
+  await card.getByTestId('agent-more-grok').click()
+  await page.getByRole('menuitem', { name: '重新登录' }).click()
+  await expect(card).toContainText('Shared Two')
+  expect(callers).toEqual([`Bearer ${token('1')}`, `Bearer ${token('2')}`])
+  expect(proofs[0]).toBe('')
+  const [minute, proof] = proofs[1].split('.')
+  expect(proof).toBe(createHmac('sha256', 'test-desktop-secret').update(`studio-agent-login:${minute}:${token('2')}`).digest('base64url'))
+  expect(restricted).toEqual([])
 })

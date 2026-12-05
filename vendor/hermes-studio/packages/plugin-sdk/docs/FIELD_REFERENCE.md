@@ -18,7 +18,9 @@
 | Dispose | `() => void / Promise<void>` | 清理函数应可安全释放资源；通过 lifecycle 登记后宿主保证只调用登记句柄一次 |
 | 错误 | 抛出 Error，异步接口 reject | 不用返回假成功；失败工具使用明确的 ToolResult。管理/普通调用最长 120 秒，Agent 单轮最长一小时并受父任务取消 |
 
-## 六种上下文的字段
+## 常规插件与 Agent 上下文的字段
+
+原聊天中 `mountPage` 使用独立的 `TrustedPageContext`，字段与示例见[页面脚本](ARCHITECTURE.md#原聊天中的页面脚本协议-1)。
 
 所有字段以当前上下文生命周期为界；不能保存句柄，在调用结束后继续使用。
 字段在下表未标 `?` 时会存在，但所关联的服务仍可能因权限或环境不可用而 reject。
@@ -48,7 +50,7 @@
 | log | info/warn/error(message, data?)；Plugin/Agent | message 为字符串，截断到 4000 字符；data 是可选 JSON；最近 200 条日志，不能记录凭证 |
 | lifecycle | add(dispose)、acquire(factory)；所有上下文 | acquire 返回 Promise<Dispose>，异步获取期间若取消会立即清理；与所属上下文一同结束 |
 | permissions | readonly PluginPermission[]；Run | 实际 manifest 权限，不是运行环境支持项 |
-| features | readonly string[]；Run | 环境支持项 api/events/tools/commands/automation，Ekko 可能再含四种 hook；不能代替权限判断 |
+| features | readonly string[]；Run | 环境支持项 api/events/tools/commands/automation/message.beforeSend，Ekko 可能再含其余四种 hook；不能代替权限判断 |
 | session.get | `() => Promise<Json>`；Run | 当前 sessionId 的宿主快照；无绑定会话时 reject，需 api.read |
 | workspace.read/write | read(path)、write(path,content)；Run | 只作用于当前会话工作区；path/content 是字符串，需要绑定会话和工作区及 api.read/write，仍执行宿主路径检查 |
 | tools.call | (name,input) => Promise<ToolResult>；Run | name 是 `插件id/工具名`，input 是 JSON 对象，需要 tools 和目标工具的输入契约 |
@@ -100,8 +102,9 @@ ui.selectWorkspace 的 options 仅有可选 current:string，缺省或空字符�
 | 字段 | 必填与类型 | 约束与默认 |
 | --- | --- | --- |
 | id/name/version/apiVersion | 必填 string/string/string/1 | id 遵循标识符规则；name 非空且最多 160 字符；version 是精确 x.y.z，可带预发布后缀，须与 package.json 一致 |
-| server/client | 至少一项，string | 包内相对 .js/.mjs 成品路径，禁止绝对路径及 ..；server 导出 apply，client 导出 mount；安装不构建源码 |
-| permissions | 必填字符串数组，可空 | api.read、api.write、tools、commands、events、hooks、automation、ui、storage.client、agents、browser.cdp、http、compression；旧 capabilities 不接受 |
+| server/client | 至少一项，string | 包内相对 .js/.mjs 成品路径，禁止绝对路径及 ..；server 导出 apply；普通视图的 client 导出 mount。页面脚本的 client 导出 mountPage(root, ctx)；安装不构建源码 |
+| permissions | 必填字符串数组，可空 | api.read、api.write、tools、commands、events、hooks、automation、ui、storage.client、agents、browser.cdp、http、compression、page.script；声明页面脚本需要 page.script。旧 capabilities 不接受 |
+| pageScript? | {protocol:1, pages, targets} | pages 为 chat/history 的非空子集；targets 为 activity/reasoning/tool 的非空子集。启用后自动加载 client 的 mountPage 导出，可与普通视图及服务端能力共存；同源权限、入口示例和清理约定见 [原聊天中的页面脚本](ARCHITECTURE.md#原聊天中的页面脚本协议-1) |
 | description? | string | 非空，最多 4000 字符 |
 | i18n? | Record<BCP47,PluginTranslation> | 旧插件可省略；新版 SDK 项目必须 PLUGIN_LOCALES 全部语言的 name/description、所有 views 标题及显式导航标题；按完整语言、基础语言、英文、原字符串回退 |
 | author? | {name:string,url?:string} | name 非空最多 200 字符，url 规则同下 |
@@ -138,7 +141,7 @@ secret=true 从前端配置移除；前端未提交该字段时保存旧密钥�
 | commands | name、description、execute(args,run) | args 为原始参数字符串，返回 JSON 或 void（宿主归一为 null） |
 | actions | name、description、inputSchema、execute(input,run) | 需 automation；返回插件自定 JSON，供工作流消费 |
 | rpc | register(name,handler(input,run)) | input 为 JSON，返回 JSON；输入/输出/存储业务结构写 contracts/plugin.json 并调用校验辅助函数 |
-| hooks | name、handler(value,run) | priority 默认 0，有限 number，升序；四种 hook 见能力指南，返回 value?/deny?；deny 时拒绝，不能更换工具名称 |
+| hooks | name、handler(value,run) | priority 默认 0，有限 number，升序；`message.beforeSend` 覆盖单聊/群聊/BOT 发送前改写或拦截（不可篡改只读路由字段），其余四种 hook 见能力指南，返回 value?/deny?；deny 时拒绝，不能更换工具名称 |
 | http | name，onRequest/onResponse 至少一项 | 需 http；priority 默认 0，有限 number，请求升序、响应逆序，同优先级按插件 ID 和 name；返回 Dispose |
 | agents | AgentDefinition，见下表 | 需 agents，只能 apply 时注册；重复局部 ID 拒绝，返回完整 ID 与异步 dispose |
 
