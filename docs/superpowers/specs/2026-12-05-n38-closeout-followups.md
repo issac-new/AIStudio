@@ -92,6 +92,7 @@
 - [x] 验收 4：微信用户标识全值与省略形改前各 1 处，改后 `team/` 全树 0 命中。
 - [x] 验收 5：`python3 -m pytest team/tests -q -p no:cacheprovider` 76 例通过；`npx vitest run` 四个测试文件（interactive-training-manual、version-current-values-guard、make-offline-package、l2-kit-parity）93 例通过；设计文档索引重新生成 857 份规格、0 问题；`node scripts/governance-lint.mjs --budget` 0 问题。
 - [x] 验收 6：`cmp` 核对 `hermes-gateway-operations/SKILL.md`、`public-repo-release/SKILL.md` 与 `references/secret-scan-patterns.md`，宿主与仓新版逐字节一致；`aistudio-incremental-sync/SKILL.md` 宿主版含新增规则，其余保持原样。
+- [x] 合并后订正一处守门：`test_internal_process_ids.py` 原先扫磁盘上的全部文件，主检出的 `team/` 下有 89 个未入库文件（被忽略的运行态如 `retired_jobs.json`），在主检出会误报两例；改为只扫 `git ls-files` 的入库文件后，worktree 与主检出都是 2 例通过。教训：守门的扫描面必须等于分发面。
 - [x] N38-8：独立脚本从盘上复核 10 项全过；生成器纯函数内存渲染 48 个档位，前后只差密钥行与 8 个新增变量名；5 个探针全拦；113 个产品文件大小与修改时间未变；隔离实跑两条展开路径都真。
 - [x] N38-9：四象限退出码 0、1、2 与跳过；真实日志未被触碰。
 - [ ] 未执行：本批 `npm test` 全量与 `regress --scope merge`，留给下一次带推送指令的批次。N38-18 的「真实重启对照事前读数」留到下次重启。`team/` 的代码、配置数据与历史件里的内部标识没有清。
