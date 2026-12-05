@@ -9,7 +9,7 @@ metadata:
   hermes:
     tags: [mcp, integration, design-contract, skill-staging, token-engineering, configuration]
     related_skills: [hermes-agent, claude-code, codex, ui-craft]
-    source: "OpenDesign agent 集成层 + design-systems 数据层融合 (t_fd589e71)；源报告 research/opendesign-20261010/research/r2-design-systems-analysis.md 与 r3-agent-interface-analysis.md"
+    source: "OpenDesign agent 集成层 + design-systems 数据层融合 (<card-id>)；源报告 research/opendesign-20261010/research/r2-design-systems-analysis.md 与 r3-agent-interface-analysis.md"
 ---
 
 # Agent Interface Patterns — agent 与宿主系统集成层设计模式

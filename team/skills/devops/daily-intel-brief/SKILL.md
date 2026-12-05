@@ -6,12 +6,12 @@ platforms: [macos]
 metadata:
   hermes:
     tags: [wechat, intel, report, pdf, weixin, research]
-    related_skills: [sogou-wechat-batch-fetch, personal-life-workbench, weixin-send-troubleshooting, report-data-verification]
+    related_skills: [sogou-wechat-batch-fetch, personal-<nightly-loop-repo>, weixin-send-troubleshooting, report-data-verification]
 ---
 
 # Daily Intel Brief（每日技术情报内参）
 
-把用户关注的公众号今日文章加工成一份 CTO/CIO 定位的内参 PDF 并推送到微信。输出文件落在 `~/hermes-docker-sandbox/workspace/life-workbench/reports/`。
+把用户关注的公众号今日文章加工成一份 CTO/CIO 定位的内参 PDF 并推送到微信。输出文件落在 `~/hermes-docker-sandbox/workspace/<nightly-loop-repo>/reports/`。
 
 ## When to Use
 
@@ -54,7 +54,7 @@ metadata:
    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --disable-gpu --no-sandbox --print-to-pdf=out.pdf --print-to-pdf-no-header out.html
    ```
    页数验证用二进制 `/Type /Page` 计数（mdls 可能返回 null）。
-7. **推送到微信**：先文字摘要（分条，含核心数据），再 `MEDIA:<pdf>` 附件。若报 "No home channel set for weixin"，先 `hermes config set WEIXIN_HOME_CHANNEL <channel_id>`（channel 用 `hermes send -t weixin --list` 查，如 `o9cq...@im.wechat`）。
+7. **推送到微信**：先文字摘要（分条，含核心数据），再 `MEDIA:<pdf>` 附件。若报 "No home channel set for weixin"，先 `hermes config set WEIXIN_HOME_CHANNEL <channel_id>`（channel 用 `hermes send -t weixin --list` 查，如 `<weixin-user-id>`）。
 8. **留痕**：若来自 Gateway 渠道，按复杂度规则 kanban 留痕；TUI 直接执行不需留痕。
 
 ## Pitfalls
@@ -70,9 +70,9 @@ metadata:
 
 ## 产出位置
 
-- 内参 markdown：`~/hermes-docker-sandbox/workspace/life-workbench/reports/daily_intel_<date>.md`
+- 内参 markdown：`~/hermes-docker-sandbox/workspace/<nightly-loop-repo>/reports/daily_intel_<date>.md`
 - PDF：同目录 `daily_intel_<date>.pdf`
-- 抓取中间产物：`life-workbench/wechat_daily/`（articles_/fulltext_/today_content_ json）
+- 抓取中间产物：`<nightly-loop-repo>/wechat_daily/`（articles_/fulltext_/today_content_ json）
 
 ## Related Skills
 

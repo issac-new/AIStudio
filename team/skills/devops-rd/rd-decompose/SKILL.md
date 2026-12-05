@@ -133,7 +133,7 @@ metadata:
 - [ ] 通知路由到 Telegram 平台
 
 ## 依赖
-- 前置任务：t_d8a73c7a（analyze 完成）
+- 前置任务：<card-id>（analyze 完成）
 
 ## effort_tier
 S
@@ -179,7 +179,7 @@ S
 - [ ] frozen 验收 4 项机械核验全过
 
 ## 依赖
-- 前置任务：t_d8a73c7a（analyze 完成）
+- 前置任务：<card-id>（analyze 完成）
 
 ## effort_tier
 M
@@ -229,8 +229,8 @@ M
 - [ ] ACP session_id 验证通过
 
 ## 依赖
-- 前置任务：t_d8a73c7a（analyze 完成）
-- 阻塞项：t_10c3cf84（摩擦信号捕获协议）需先完成
+- 前置任务：<card-id>（analyze 完成）
+- 阻塞项：<card-id>（摩擦信号捕获协议）需先完成
 
 ## effort_tier
 L
@@ -286,8 +286,8 @@ L
 - [ ] 回滚预案文档同步
 
 ## 依赖
-- 前置任务：t_d8a73c7a（analyze 完成）
-- 阻塞项：t_0c784699（session 审计）需先完成
+- 前置任务：<card-id>（analyze 完成）
+- 阻塞项：<card-id>（session 审计）需先完成
 - 跨 board：board-a（fetch）、board-b（PDF）、board-c（微信）
 
 ## effort_tier
@@ -334,7 +334,7 @@ XL
 - [ ] 调研方法可复现
 
 ## 依赖
-- 前置任务：t_d8a73c7a（analyze 完成）
+- 前置任务：<card-id>（analyze 完成）
 - 阻塞项：无
 
 ## effort_tier

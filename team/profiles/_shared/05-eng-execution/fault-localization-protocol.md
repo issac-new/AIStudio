@@ -1,7 +1,7 @@
 # 故障定位协议（Fault Localization Protocol — 依赖链账本回溯法）
 
 > 层级：05-eng-execution（工程执行层共享协议）
-> 来源：t_125bdf58 引入，依据 arXiv:2608.21156 §4.4.2（Graph Engineering survey, DEEP-JLU）
+> 来源：<card-id> 引入，依据 arXiv:2608.21156 §4.4.2（Graph Engineering survey, DEEP-JLU）
 > 触发词：故障定位 / 第一个无效状态 / 失败归因 / 连环超时 / 重试连败
 
 ## 一句话

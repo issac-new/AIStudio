@@ -1,7 +1,7 @@
 # 知识检索纪律协议（Recall Discipline — 共享参考）
 
 > 层级：03-evolution-memory（进化记忆层共享协议）
-> 来源：t_8b00c6a8 融合 Tencent/teamai-cli v0.22.0 `agents/teamai-recall.md`（Step 0-5 + Hard rules；范式提炼见 `workspace/research/teamai-cli-research-report.md` §3.2，Gap 2）
+> 来源：<card-id> 融合 Tencent/teamai-cli v0.22.0 `agents/teamai-recall.md`（Step 0-5 + Hard rules；范式提炼见 `workspace/research/teamai-cli-research-report.md` §3.2，Gap 2）
 > 触发词：hindsight_recall / hindsight_reflect / 记忆召回 / 检索纪律 / coverage 判断 / gap / 冷启动
 
 ## 一句话

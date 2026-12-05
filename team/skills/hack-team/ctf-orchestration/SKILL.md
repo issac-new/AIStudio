@@ -17,8 +17,8 @@ metadata:
     sources:
       - "sapper-v2（github.com/N1nEmAn/sapper-v2，MIT）README §4 Law（easy-first 并行/升级查表/止损）+ §5 Isomorphism transfer——按模式自写，未 vendor 正文，本地正典 repo-sapper-v2.md"
       - "reverse-skill（github.com/zhaoxuya520/reverse-skill，主仓 MIT）CTF-Sandbox-Orchestrator 子模块为 GPLv3 收集件——仅作分类场景对照（pwn/reverse/crypto/mobile/DFIR/云容器/AI/AD 八向，本地正典 repo-reverse-skill.md），禁 vendor 其任何正文"
-      - "父卡 t_92231462 产物：knowledge-base/SKILL.md（同族迁移条目格式基准）"
-    fusion_wave: W2-D (t_e2d75352, 2026-11-02)
+      - "父卡 <card-id> 产物：knowledge-base/SKILL.md（同族迁移条目格式基准）"
+    fusion_wave: W2-D (<card-id>, 2026-11-02)
 ---
 
 # CTF Orchestration — CTF 竞赛编排（分类路由 + 授权门特化 + 编制纪律 + writeup）
@@ -125,7 +125,7 @@ knowledge-base 出现同族条目时立即重开。
   同加密套路、同出题模板。sapper 战例：Digital Shelf 破防后 40 分钟连下 12 旗。
 - **提炼**：单题破防立即蒸馏打法（入口/工具/关键命令/坑点），广播给同族未解题。
 - **写回**：赛后把验证过的打法写进 knowledge-base 同族迁移条目——**格式以父卡
-  t_92231462 产物为准**（`knowledge-base/SKILL.md` §d isomorphism 条目规范）：
+  <card-id> 产物为准**（`knowledge-base/SKILL.md` §d isomorphism 条目规范）：
 
 ```markdown
 # <标题>
@@ -217,7 +217,7 @@ knowledge-base 出现同族条目时立即重开。
   仅作对照——分类维度参考，**未 vendor 任何正文**（融合档案 §七 纪律 1）；本地正典
   repo-reverse-skill.md
 - writeup 五件套：security-domain-delegation §9（devops/）；同族迁移条目格式：
-  knowledge-base/SKILL.md §d（父卡 t_92231462 产物，2026-11-02 冻结为格式基准）
+  knowledge-base/SKILL.md §d（父卡 <card-id> 产物，2026-11-02 冻结为格式基准）
 - resolver 注册表条目（~/.hermes/profiles/_shared/scripts/skill_routing.json）
   仅挂 task_types:[ctf] 单钩 + 类别别名——宽面 typed 维（phase/target_type）留空，
   防止本编排技能在非 CTF 任务上抢精确技能的主选；frontmatter 全六段为真实范围声明

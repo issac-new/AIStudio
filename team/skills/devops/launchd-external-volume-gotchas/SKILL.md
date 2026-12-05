@@ -7,7 +7,7 @@ metadata:
     tags: [ops, launchd, macos, devops]
 ---
 
-# launchd EX_CONFIG(78) 与外置盘陷阱（实测 2026-09-18, t_34299324）
+# launchd EX_CONFIG(78) 与外置盘陷阱（实测 2026-09-18, <card-id>）
 
 ## EX_CONFIG 78 三步定位法
 

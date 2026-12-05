@@ -12,7 +12,7 @@ metadata:
 
 定时（夜间窗口）自动跑批的多源技术情报管道：抓取 → 差距复盘 → 派工闭环 → PDF 推微信。
 本机运行实例：cron `fa8b11f3d382`「夜间深度调研日报」每晚 23:00 跑 `~/.hermes/scripts/nightly_radar.sh`，
-代码在 `life-workbench/scripts/{radar_fetch,build_report}.py`（15 源基线，渠道详情见 `references/radar-channel-playbook.md`）。
+代码在 `<nightly-loop-repo>/scripts/{radar_fetch,build_report}.py`（15 源基线，渠道详情见 `references/radar-channel-playbook.md`）。
 
 ## When to Use
 
@@ -59,14 +59,14 @@ radar_fetch → **mcp_guard**（MCP 护栏 all；rc 0/1/2=业务事实写 mcp_gu
 告警段由 build_weixin_summary 按 rc 生成，clean 静默）→ radar_report → gap_closure → pandoc → Chrome PDF → 验页 → weixin_push（幂等防双推）。
 
 旧 `nightly_radar.sh` 已退役：job fa8b11f3d382（orchestrator）paused，仅 dormant 备份。
-改 `.py` 无需 copy 双份（cron/supervisor 绝对路径引用 workspace 原件）；改 `~/.hermes/scripts/` 下的 `.sh` 才需与 life-workbench 源同步。
+改 `.py` 无需 copy 双份（cron/supervisor 绝对路径引用 workspace 原件）；改 `~/.hermes/scripts/` 下的 `.sh` 才需与 <nightly-loop-repo> 源同步。
 
 ## 🔴 用户授权窗口纪律
 
 夜间任务的浏览器操作（computer_use）**仅限 23:00-09:00**，且仅允许 Chrome 与微信客户端内公众号/服务号内容，
 禁聊天与支付。wrapper 内置小时守卫：窗口外运行记日志警告。当前 HTTP/RSS 通道不受限，此纪律为浏览器扩展预留。
 
-## Evidence scoring via jev-documents（2026-10-15，P1-C，kanban t_d7aafd45）
+## Evidence scoring via jev-documents（2026-10-15，P1-C，kanban <card-id>）
 
 报告 markdown「原文」列每条引用已带 `answer_confidence=<0-1>` 标签，便于审阅者一眼
 识别高/低置信度条目：
@@ -74,7 +74,7 @@ radar_fetch → **mcp_guard**（MCP 护栏 all；rc 0/1/2=业务事实写 mcp_gu
 - 高置信（≥0.4）通常对应 domain 关键词 ≥2 命中（agent/memory/self-improv/...）
 - 低置信（<0.4）通常对应无关条目（PayPal、Kubernetes release notes 等）
 
-实现：`life-workbench/scripts/evidence_scoring.py` 暴露 `score_evidence_confidence(items)`，
+实现：`<nightly-loop-repo>/scripts/evidence_scoring.py` 暴露 `score_evidence_confidence(items)`，
 JEV_PROVIDER=clef 时先调 jev-documents (path A env-var) 取基线阈值，剩余条目复用；
 clef 不可达（超时/无 mod/网络）→ 全量回退启发式，主流程 0 侵入。
 用法：见 `references/jev-hermes-adaptation.md` 路径 A 章节。
@@ -199,7 +199,7 @@ RC1（字段错位）、RC7（截断过薄）、RC8（HTML 穿透）全是这一
 
 ## 闭环（区别于一次性报告的关键）
 
-报告「差距复盘」章节与 `life-workbench/gap_register.yaml` 对齐：调研发现 → 登记差距（编号/severity/证据/团队）
+报告「差距复盘」章节与 `<nightly-loop-repo>/gap_register.yaml` 对齐：调研发现 → 登记差距（编号/severity/证据/团队）
 → dispatcher 派工 → 后续报告复盘印证 → 差距状态流转。没有差距登记的雷达只是新闻聚合，不构成能力迭代闭环。
 
 ### done→设计文档回写的双触发（时序缺陷已根治）
@@ -232,13 +232,13 @@ docsync 原只挂在每条管线收尾（建卡后立即跑），但 worker 完�
 
 **差距质量双门**：① STOP_ASCII 两轮增补（09-07 实锤弱词+回归暴露的介词/单字 CJK 词）——扩表后必须用近几日真实 summary 重放 `match_items_for_gap` 验证；② `gap_register add` 机械拦截「雷达证据占位标题+severity=high」（weak_markers 匹配）；③ `update` 拒绝占位符 proposed_fix 的 done（需 --set resolved_fix 结构化结论），夜间差距卡 body 已带收尾契约（判定 ADOPT/TRACK/REJECT/N-A+理由）。
 
-**双雷达与心跳**：`scripts/session_friction_scan.py`（cron dae02132965e 02:20）扫 CC(~/.claude/projects)+Codex(~/.codex/sessions) 近 7 天会话首条用户消息，FRICTION_RULES 匹配≥3 次即登记 platform 域 high 差距（7 天冷却幂等）。Hermes TUI 会话不落盘（state.db 停在 07-21），该源尽力而为。`nightly_heartbeat.sh`（cron 8f66158ce97e 02:30，deliver=weixin）汇总当晚 radar/[已移除]/8 域/evo/zcode/队列状态——注意域报告命名=执行日，心跳的 HOUR<9→TODAY=昨天 对齐正确。L3-10 可视化已派卡 t_b4cf7190（worker-coder）。
+**双雷达与心跳**：`scripts/session_friction_scan.py`（cron dae02132965e 02:20）扫 CC(~/.claude/projects)+Codex(~/.codex/sessions) 近 7 天会话首条用户消息，FRICTION_RULES 匹配≥3 次即登记 platform 域 high 差距（7 天冷却幂等）。Hermes TUI 会话不落盘（state.db 停在 07-21），该源尽力而为。`nightly_heartbeat.sh`（cron 8f66158ce97e 02:30，deliver=weixin）汇总当晚 radar/[已移除]/8 域/evo/zcode/队列状态——注意域报告命名=执行日，心跳的 HOUR<9→TODAY=昨天 对齐正确。L3-10 可视化已派卡 <card-id>（worker-coder）。
 
 **退役 job 终态纪律（09-09 修订）**：fa8b11f3 已删除且完整定义存档于 `retired_jobs.json`（user 裁决：建设期删除类操作必须先存档再删，保留复活通道）。`cron_paused_watchdog.sh` 加 BANNED 黑名单检测，复活即告警。教训：**pause 是可逆态会被批量操作洗掉；删除前先存档；复活前必须核对与现役管道的调度冲突**。
 
-**⚠️ 建设期总纪律（2026-09-09 user 裁决，适用全部夜间管道设计）**：本机环境处于建设期——①高质量优先，**不激进优化 token 消耗**；②现状≠永久现状，环境缺口以「待建」视角登记 gap_register（如 TUI transcript 持久化缺失 gap-20260908-001、iLink 通道无探针 gap-20260908-002），禁止静默降级掩盖缺口；③判死参数放宽（backlog dead-letter 阈值 8 且语义=挂起待人工审查，非放弃）；④通道故障醒目告警（zcode 🔴 级），计费回退是兜底不是终点。
+**⚠️ 建设期总纪律（2026-09-09 user 裁决，适用全部夜间管道设计）**：本机环境处于建设期——①高质量优先，**不激进优化 token 消耗**；②现状≠永久现状，环境缺口以「待建」视角登记 gap_register（如 TUI transcript 持久化缺失 <gap-id>、iLink 通道无探针 <gap-id>），禁止静默降级掩盖缺口；③判死参数放宽（backlog dead-letter 阈值 8 且语义=挂起待人工审查，非放弃）；④通道故障醒目告警（zcode 🔴 级），计费回退是兜底不是终点。
 
-**⚠️ 已知非阻塞项**：① `hermes update` 的 fleet_restart_pending 义务未清偿（每次 CLI 启动打良性警告；下次用户跑 `hermes update` 自然清除）；② 09-08 午后 iLink 账号级惩罚冷却（连败 16+ 次），白天 tick 退避不烧冷却，夜间低频窗口自然恢复；③ 所有脚本改动经 py_compile/bash -n 验证，life-workbench 与 ~/.hermes/scripts 均不在 git 管理内（沿用既有惯例）。
+**⚠️ 已知非阻塞项**：① `hermes update` 的 fleet_restart_pending 义务未清偿（每次 CLI 启动打良性警告；下次用户跑 `hermes update` 自然清除）；② 09-08 午后 iLink 账号级惩罚冷却（连败 16+ 次），白天 tick 退避不烧冷却，夜间低频窗口自然恢复；③ 所有脚本改动经 py_compile/bash -n 验证，<nightly-loop-repo> 与 ~/.hermes/scripts 均不在 git 管理内（沿用既有惯例）。
 
 ## Related Skills
 

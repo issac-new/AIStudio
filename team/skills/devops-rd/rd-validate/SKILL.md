@@ -11,10 +11,10 @@ metadata:
 
 # /rd:validate — 需求-实现-测试三方对账
 
-> 版本说明：v1.5（2026-09-23，NOW 档 t_a4151cc9）持久化断言扩 before/after/delta 三联 + 硬门补接续禁旧证据。v1.4（P3）语义文档一致性+Smoke+脱敏。v1.3（P2）契约迁移断言。v1.2（P1）持久化断言+L0 索引。
+> 版本说明：v1.5（2026-09-23，NOW 档 <card-id>）持久化断言扩 before/after/delta 三联 + 硬门补接续禁旧证据。v1.4（P3）语义文档一致性+Smoke+脱敏。v1.3（P2）契约迁移断言。v1.2（P1）持久化断言+L0 索引。
 > v1.1（2026-08-27 重建）。v1.0 实体在 devops-rd master 化迁移中丢失（倒挂 symlink 事故），
 > 本版从 taobao-rd-harness 调研规范（analysis-report.md L154/L366/L386）+ 基座 skill
-> `worker-completion-independence-verification`（t_f4fd26da 判例库）重建，逻辑等价并强化对账产物契约。
+> `worker-completion-independence-verification`（<card-id> 判例库）重建，逻辑等价并强化对账产物契约。
 
 ## When to Use
 
@@ -39,7 +39,7 @@ metadata:
 2. **提取实现锚点**：`git diff --stat <baseline>..HEAD` 逐文件对照验收项，落 file:line。超范围改动
    单列（不属于任何验收项 = 范围违规，交 code-review 处置）。
 3. **提取测试锚点**：亲自跑测试（不信 worker 自报 pass 数），记录命令 + 退出码 + 失败清单。
-   回归判定用基线对比：改动前失败集合 vs 改动后失败集合的 diff（判例 t_37053748：worker 声称
+   回归判定用基线对比：改动前失败集合 vs 改动后失败集合的 diff（判例 <card-id>：worker 声称
    「无关失败」实测引入 18 个额外失败）。
 4. **三方对照**：填 implementation-check.md 矩阵，每项判 ✓/GAP/PARTIAL。
 5. **生成 continue-prompt.md**：GAP 项转下一步行动。
@@ -48,7 +48,7 @@ metadata:
 
 ## 持久化类变更字段级断言（QGate 融合 P1，v1.2.0）
 
-> 来源：Universal Delivery Gate Framework (QGate) v0.1 §8.4/§45-46（源文档存档 `workspace/research/qgate-fusion-20260923/`，任务 t_177caf7a）。
+> 来源：Universal Delivery Gate Framework (QGate) v0.1 §8.4/§45-46（源文档存档 `workspace/research/qgate-fusion-20260923/`，任务 <card-id>）。
 > 收缩吸收：全量 DB snapshot 工具链不建（触发条件见 gap_register），收缩为对账检查项。
 
 **触发**：本次 diff 涉及持久化面——ORM/Entity/model 层、migration/DDL、SQL、DB 写入路径
@@ -75,7 +75,7 @@ metadata:
 
 ## 契约与迁移一致性断言（QGate 融合 P2，v1.3.0）
 
-> 来源：QGate v0.1 §8.1/§8.2/§11 L5.2（存档 `workspace/research/qgate-fusion-20260923/`，t_116a351e）。
+> 来源：QGate v0.1 §8.1/§8.2/§11 L5.2（存档 `workspace/research/qgate-fusion-20260923/`，<card-id>）。
 > 收缩吸收：契约静态分析工具与 testcontainer 编排不建，收缩为对账检查项；触发升级条件同 gap_register。
 
 本节与上节（持久化字段级断言）同为 L2 一致性检查，触发面不同：
@@ -102,7 +102,7 @@ dump），执行本次 migration，断言升级后数据在位（旧数据未丢
 
 ## 语义与文档一致性检查（QGate 复盘 P3，v1.4.0）
 
-> 来源：QGate v0.1 §L2.3/§L5.3（存档 `workspace/research/qgate-fusion-20260923/`，t_ca8d722c）。
+> 来源：QGate v0.1 §L2.3/§L5.3（存档 `workspace/research/qgate-fusion-20260923/`，<card-id>）。
 > 收缩吸收：本体推理不建，收缩为两条轻量对账检查。
 
 **同名字段语义抽查**（L2.3，触发：diff 涉及 `amount`/`status`/`id`/`type` 类通用名新增或复用）：
@@ -129,14 +129,14 @@ Semantic Finding（字段+两处含义+建议改名），不阻塞但**必须进
   commit，代码已变即失效；上轮全 ✓ 只说明「上轮那版对」，不说明「这版对」
 - 不信任任何自报通道；无证据 = 未完成
 
-## QGate L0 机制对照（融合索引，2026-09-23 t_177caf7a）
+## QGate L0 机制对照（融合索引，2026-09-23 <card-id>）
 
 - Requirement Traceability（QGate M13）→ 本 skill 三方对账矩阵（等效印证）
 - Assumption Register（M14）→ `rd-clarify` §2.3 预设记录表（三来源标注+禁 LLM 代答，等效印证）
 - Open Decision Register（M15）→ `_shared/knowledge/candidate/`（status 元数据）+ `release-plan` 准入第 12 项「未决决策关闭」（融合落地）
 - Change Scope Check（M16）→ `code-review` 门 1 Eligibility + Gate 0 超出项判定（等效印证）
 - Acceptance Coverage（L0.2）→ 本 skill GAP 判定 + `code-review` 双轴 Spec 轴（等效印证）
-- API Contract Alignment（M8.1）/ Schema Structural Alignment（M8.2）/ Migration（L5.2）→ 本 skill 契约与迁移一致性断言节（v1.3.0 融合落地，t_116a351e；静态分析工具链登记 gap_register）
+- API Contract Alignment（M8.1）/ Schema Structural Alignment（M8.2）/ Migration（L5.2）→ 本 skill 契约与迁移一致性断言节（v1.3.0 融合落地，<card-id>；静态分析工具链登记 gap_register）
 
 ## Pitfalls
 

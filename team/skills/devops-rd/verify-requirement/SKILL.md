@@ -116,7 +116,7 @@ grep -r "<field_name>" ~/.hermes/profiles/_shared/ontology.md
 4. 报告写入 kb 后 → 开始编码 → 编码完成跑 code-review
 ```
 
-### 项目级门禁裁剪声明 `.qa-checklist.md`（QGate §26 轻量版，NOW 档 t_a4151cc9）
+### 项目级门禁裁剪声明 `.qa-checklist.md`（QGate §26 轻量版，NOW 档 <card-id>）
 
 > QGate Profile/Tailoring 的零引擎等价物：不同 repo 该跑哪些检查项不该是隐性知识。进入一个
 > **陌生 repo** 编码前，先查 repo 根目录有无 `.qa-checklist.md`：
@@ -157,4 +157,4 @@ grep -r "<field_name>" ~/.hermes/profiles/_shared/ontology.md
 | 版本 | 日期 | 变更内容 | 变更人 |
 |---|---|---|---|
 | 1 | 2026-08-25 | 初版（从 _shared/output-contract.md 验收标准冻结 + 文章 10 项检查清单对齐）| orchestrator |
-| 1.1.0 | 2026-09-23 | +项目级门禁裁剪声明 .qa-checklist.md 约定（QGate §26 轻量版，NOW 档 t_a4151cc9）：陌生 repo 编码前查裁剪声明，无则首次任务顺手生成，禁用必带理由 | orchestrator |
+| 1.1.0 | 2026-09-23 | +项目级门禁裁剪声明 .qa-checklist.md 约定（QGate §26 轻量版，NOW 档 <card-id>）：陌生 repo 编码前查裁剪声明，无则首次任务顺手生成，禁用必带理由 | orchestrator |

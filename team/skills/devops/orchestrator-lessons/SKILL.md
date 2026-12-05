@@ -22,7 +22,7 @@ metadata:
 3. 若部分 → 恢复包只列缺失项，不重做
 4. 若环境级失败（worktree locked / git timeout） → 先修环境，再注入恢复包说明“根因已修，勿重复诊断”
 
-**验证**：本会话 t_4eb5ebc3 worker 重派前三次失败，run 273 实际已干完 90% 并落盘，最终 orchestrator 独立验收通过后直接 complete，零重派成本。
+**验证**：本会话 <card-id> worker 重派前三次失败，run 273 实际已干完 90% 并落盘，最终 orchestrator 独立验收通过后直接 complete，零重派成本。
 
 ## 二、教条审查：先二分再处置
 
@@ -62,7 +62,7 @@ metadata:
 - 方法层资产走 B 通道（决策界面），**不造 comment 仪式**
 - charter 本身已加《应用通道三分法》与《反 Goodhart》声明
 
-**验证**：t_e7a7462e 批量写入 46 文件，grep 逐字节一致，47/47 全挂接；后续 charter 修订（v1→v2 融合重写），SOUL 零改动自动生效。
+**验证**：<card-id> 批量写入 46 文件，grep 逐字节一致，47/47 全挂接；后续 charter 修订（v1→v2 融合重写），SOUL 零改动自动生效。
 
 ## 五、进度汇报：只报三点，禁事务清单
 
@@ -105,7 +105,7 @@ metadata:
 
 5. **triage/路由壳卡禁挂成 worker 卡的父依赖**。壳卡不进 dispatcher 正常生命周期（永不自然 done），挂它当 `parents=[...]` 会把实现/研究子卡永久锁在 todo/ready-gated——症状是子卡 ready 但 dispatch 空转不 spawn。建卡纪律：gate 实现卡的父只挂会自然 done 的普通 worker 卡（如研究卡）；壳卡/锚点卡的 id 只写进子卡 body 引用，不建链。发现误挂当轮修复：官方 CLI `hermes kanban --board <slug> unlink <parent> <child>`（child 立即转 ready）→ `dispatch --max 1` 拉起 → SQLite 验证 running+worker_pid。同一任务书建出重复卡（同 assignee 同交付物）→ `kanban_comment` 留痕 + `hermes kanban --board <slug> archive <id>` 归档（archive 直接跟卡 id，不支持 `--json`），勿重跑
 
-**验证**：本会话 t_9707f12e 三次操作（complete 带 created_cards、unblock triage 卡、comment 漏 board）全部失败，修正后第四次成功。
+**验证**：本会话 <card-id> 三次操作（complete 带 created_cards、unblock triage 卡、comment 漏 board）全部失败，修正后第四次成功。
 
 ## 七、工程验收：机械重测不沿用旧值
 
@@ -132,7 +132,7 @@ metadata:
 3. SQLite 只读验证 `status='running'` 且 `worker_pid` 非空——**仅 spawn 声称成功 ≠ 真跑起来**；停留 ready 无 pid = dispatcher 侧未接住，转查 gateway 服务
 4. 父卡仍 triage/blocked 时子卡被父依赖 gate 住，强制分派只起链头卡
 
-**验证**：t_5545eb0d 研究卡先 dry-run 确认、`--max 1` 拉起，SQLite 验证 running + worker_pid。
+**验证**：<card-id> 研究卡先 dry-run 确认、`--max 1` 拉起，SQLite 验证 running + worker_pid。
 
 ## 九、已知反模式（本会话修正）
 
@@ -180,7 +180,7 @@ metadata:
 - **进度核查汇报的固定三件**：①状态（卡 status + worker 进程 CPU 时间对比）；②产物（frozen 验收锚点的 grep 命中数/备份计数等实测值，不是目录罗列）；③推理流（日志尾部正在产出什么）。按此口径 2 次调用出数，禁只回「仍在运行」。
 - **收卡前的独立验收在生产者通道之外跑**：worker 贴的自验输出是自报——orchestrator 须用自己的工具重跑卡内验收 grep、核对备份文件在位与内容红线零命中，采信前独立复测同一组命令；验收判据若依赖归档产物，先确认产物已从 scratch 落到持久层，scratch 里的件不算交付。
 - **同 assignee 多张 ready 卡=串行排队，非故障**：单卡在场时建卡即拾取，多卡在场按串行消费——建卡后未立即 running 先按「队列位置 × 各卡预算轮次」给累计 ETA，勿对排队卡跑崩溃恢复流程。
-- **亲执行型重型任务的留痕卡自带并行拾取竞态**：orchestrator 亲自执行的任务（如文章源融合——article-methodology-fusion 明确禁派子代理深读）按 SOUL「执行前建卡留痕」建卡后，dispatcher ~13 秒内即拾取 spawn 独立 worker，与主会话并行跑同一任务（实证 2026-10-13 t_e8f79ae4：worker 空转 11 分钟重做调研）。修正：留痕卡 **body 从 create 起就写明「执行主体=orchestrator 主会话，worker 仅做独立核验后收卡」+ 核验命令清单 + 收尾契约**，不等双跑发生再补 steer；已双跑的用卡 body steer 止损（下条）。双跑都已起跑时先**竞写无害化**再谈谁收口：共享脚本加文件锁 + 产物状态机幂等（manifest 逐条 status/file，已 ok 即跳过），两实例锁下错峰各跑一部分，收口时合并两侧 manifest/log 对账终态——杀进程不回滚已竞写的状态。执行主体明确时也可 assignee 直接写 dispatcher 不会误派的执行 profile 名。
+- **亲执行型重型任务的留痕卡自带并行拾取竞态**：orchestrator 亲自执行的任务（如文章源融合——article-methodology-fusion 明确禁派子代理深读）按 SOUL「执行前建卡留痕」建卡后，dispatcher ~13 秒内即拾取 spawn 独立 worker，与主会话并行跑同一任务（实证 2026-10-13 <card-id>：worker 空转 11 分钟重做调研）。修正：留痕卡 **body 从 create 起就写明「执行主体=orchestrator 主会话，worker 仅做独立核验后收卡」+ 核验命令清单 + 收尾契约**，不等双跑发生再补 steer；已双跑的用卡 body steer 止损（下条）。双跑都已起跑时先**竞写无害化**再谈谁收口：共享脚本加文件锁 + 产物状态机幂等（manifest 逐条 status/file，已 ok 即跳过），两实例锁下错峰各跑一部分，收口时合并两侧 manifest/log 对账终态——杀进程不回滚已竞写的状态。执行主体明确时也可 assignee 直接写 dispatcher 不会误派的执行 profile 名。
 - **steer「勿重做+收尾三步」通知的闭环已二次实证**：双跑发生后，卡 body 追加 STEER 段（已完成清单绝对路径 + worker 只跑 grep 核验命令 + 全过 kanban_complete / 不过 kanban_block），worker 下一轮读卡即掉头，6/6 独立核验后收卡——「steer 下发侦察事实，不接管执行」+「收卡前的独立验收在生产者通道之外跑」两条纪律的组合闭环。worker 的 complete summary 须含 verified_by_worker 与逐项 grep 实测值，缺了追 comment 补。
 
 ## 十三、运行中卡的中途裁决落地三步

@@ -627,7 +627,7 @@ lsof -ti:8888 | xargs kill -9 2>/dev/null
 │   │   └── config.yaml                    # memory.provider: hindsight
 │   └── worker-researcher/
 │       └── config.yaml                    # memory.provider: hindsight
-└── kanban/boards/kanban001/workspaces/t_38513e2a/hindsight/
+└── kanban/boards/kanban001/workspaces/<card-id>/hindsight/
     └── docker-compose.mempalace.yml        # PostgreSQL + pgvector
 ```
 

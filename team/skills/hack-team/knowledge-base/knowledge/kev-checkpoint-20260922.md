@@ -7,7 +7,7 @@
 
 ## 完整打法
 
-（gap-20260926-001 / t_e4f24f79）
+（<gap-id> / <card-id>）
 
 - CVE-2026-85102（CWE-295, 9.8）Check Point 网关 VPN 证书校验 RCE — SK1000117；
   09-12 起攻击波, IOC: 伪造证书 Subject CN=vpn/CN=vpn-user/CN=vpnuser (OU=users, O=global)
@@ -16,5 +16,5 @@
   伪造 READ_WRITE 会话四步利用链, 武器化门槛公开化
 - 同批 KEV watchlist: CVE-2026-93952 Arista VeloCloud (10.0), CVE-2026-94127 F5 BIG-IP APM
 - 文件: intel/kev_2026-09-22_checkpoint.jsonl（CVE 明细）+ kev_2026-09-22_checkpoint_index.json
- （索引+缓解+猎杀 quickref）；证据: gap_workspaces/gap-20260926-001/evidence/（CISA KEV JSON
+ （索引+缓解+猎杀 quickref）；证据: gap_workspaces/<gap-id>/evidence/（CISA KEV JSON
  + FIRST EPSS 一手仲裁 + 三家第三方全文, 机械闸门 3/3 PASS）

@@ -97,12 +97,12 @@ find ~/.hermes/profiles -path "*acp-client/__init__.py" -exec md5 -r {} \; | awk
 ## Radar pipeline night-free routing (2026-09-07)
 
 The nightly radar pipeline's LLM calls (domain reports, [已移除], main-report
-brief — all via `life-workbench/scripts/radar_llm.py` `ask_llm_json`, the
+brief — all via `<nightly-loop-repo>/scripts/radar_llm.py` `ask_llm_json`, the
 single choke point) route through zcode during the free window:
 window check (`zcode_free_window.py`, process-cached) → direct plugin import
 → `handle_acp_send(provider="zcode")`; zcode failure → process-level disable
 → remaining attempts fall back to `hermes -z` (billed, no free carry-over).
-Note: `life-workbench/` is gitignored — keep runbook-level pointers here.
+Note: `<nightly-loop-repo>/` is gitignored — keep runbook-level pointers here.
 
 ## Handshake smoke test (no Hermes involved)
 

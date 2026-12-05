@@ -40,7 +40,7 @@ metadata:
 
 1. **per-profile 是唯一正确口径**：「skill 存在」必须指「在**该 profile** 的 `skills/<cat>/<name>/SKILL.md` 可达」——master 在但 profile 没挂 symlink 同样断裂（本次实锤 10 处：hack-team 分类 25 skill 整类孤立、cognition-lattice/worldmonitor-intel master 丢失、rd-validate 单侧）。
 2. **验证用运行时实测**：`hermes -z "hi" --skills <name> --profile <p>` 无 Unknown 才算 LOAD-OK；`.skills_prompt_snapshot.json` 刷新滞后（实测会停在旧时间），只作参考不作判据。
-3. **休眠键不信**：config 的 `skills_enabled_by_category` 与实际加载 0% 相关（t_2f7729e4 方向 B 裁决），真实开关 = `<profile>/skills/<category>` symlink。
+3. **休眠键不信**：config 的 `skills_enabled_by_category` 与实际加载 0% 相关（<card-id> 方向 B 裁决），真实开关 = `<profile>/skills/<category>` symlink。
 4. **全部可逆**：删除先归档 `~/.hermes/skills-archive/_trash_<date>/`（soul-backups/ + config-backups/ 子目录），修复脚本落 /tmp 先备份。
 5. **回归总账表**：修完逐项跑机械验证（watchdog 全零 / 三节 27/27 / 可加载 ALL-OK / 幽灵 0 / 断链 0），输出「检查×修前×修后」三列表。
 

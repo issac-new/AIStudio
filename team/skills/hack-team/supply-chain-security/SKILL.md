@@ -159,7 +159,7 @@ cargo audit / govulncheck ./...  # Rust / Go（按需）
 
 ### 3.5 AI agent 工具链供应链审计清单（2026-10-04 新增，3 真实仓库实测）
 
-> 适用：审计含 AI agent 工具链、或由 AI agent 开发/使用的目标仓库。来源：gap-20260925-004（验证仓 RD-Agent / pi-harness / VulnClaw 实测，zizmor 1.30.1 离线）+ gap-20260925-001 GitSpawn 白盒审计。总纪律：**工具 finding 必须人工可达性确认后才写报告**；zizmor 结果先过盲区冒烟再采信。
+> 适用：审计含 AI agent 工具链、或由 AI agent 开发/使用的目标仓库。来源：<gap-id>（验证仓 RD-Agent / pi-harness / VulnClaw 实测，zizmor 1.30.1 离线）+ <gap-id> GitSpawn 白盒审计。总纪律：**工具 finding 必须人工可达性确认后才写报告**；zizmor 结果先过盲区冒烟再采信。
 
 #### 检查点 1 — clone-exec（GitSpawn 类：仓库配置即代码执行）
 
@@ -186,7 +186,7 @@ git config --global core.fsmonitor false   # 全局兜底
 - 传播边界：`git clone` **不**传播本地 config；zip/共享盘/USB 才可达。威胁模型=「外来仓库以文件形式到达」，不是「clone 危险」。
 - 攻击时机：agent 启动自动 `git status`/`git log`（trust prompt 之前）→ sink 以用户权限执行。
 - 绕过史：Sonar 2026-04 用 `log.showSignature + gpg.program` 击穿 Claude 的 fsmonitor-only 修复 → **枚举式 sink 清单必然滞后**，审计时按「value 指向可执行物」语义扫而非仅对照已知清单。
-- 实测锚点：gap-20260925-001（Hermes 本机 gpg.program 缺口 PoC + 修复）；3 验证仓 `.git/config` 扫描 clean（负面样本有效）。
+- 实测锚点：<gap-id>（Hermes 本机 gpg.program 缺口 PoC + 修复）；3 验证仓 `.git/config` 扫描 clean（负面样本有效）。
 
 #### 检查点 2 — CI pwn-request（pull_request_target / workflow_run 误配）
 
@@ -209,7 +209,7 @@ zizmor --no-online-audits --pedantic --format json .github/workflows/ > zizmor.j
 zizmor --no-online-audits --format sarif .github/workflows/ > zizmor.sarif # → hack-team/sarif-output
 ```
 
-**模式陷阱（2026-10-22 实测，gap-20261014-002 fixture 回归）**：默认模式只报「隐式提升」（default token 之外多出的权限），**漏报显式 `permissions: write-all` 与显式写权限声明**——fixture 中 pwn.yml（`contents: write`+`pull-requests: write`）与 supply.yml（`write-all`）的 High 级 excessive-permissions 仅在 `--pedantic` 下报出（e001 默认 0 条 vs e002 pedantic 3 条 High）。所有 zizmor 审计命令必须带 `--pedantic`（上述基线命令已加），报告需注明模式。附带收益：pedantic 额外检出 anonymous-definition/concurrency-limits/undocumented-permissions（Info/Low 卫生类）。
+**模式陷阱（2026-10-22 实测，<gap-id> fixture 回归）**：默认模式只报「隐式提升」（default token 之外多出的权限），**漏报显式 `permissions: write-all` 与显式写权限声明**——fixture 中 pwn.yml（`contents: write`+`pull-requests: write`）与 supply.yml（`write-all`）的 High 级 excessive-permissions 仅在 `--pedantic` 下报出（e001 默认 0 条 vs e002 pedantic 3 条 High）。所有 zizmor 审计命令必须带 `--pedantic`（上述基线命令已加），报告需注明模式。附带收益：pedantic 额外检出 anonymous-definition/concurrency-limits/undocumented-permissions（Info/Low 卫生类）。
 
 - **盲区冒烟（先于采信）**：YAML anchor 跨 job 别名 + `if: 0` + `timeout-minutes: 0.5` + `secrets: inherit` 四类边界用例先跑一遍，解析崩溃/漏报则本次结果不可信。史实：ToB 披露 4 类 YAML anchor 解析缺陷（#1557/#1562/#1575/#1732）v1.23.0+ 修复；本机 2026-09-18 与 2026-10-04 两轮实测 v1.30.1 均正常。zizmor 升级后重跑冒烟。
 - **cache-poisoning 触发条件（2026-10-22 实测钉死）**：该规则**只盯两类形态**——①release 工作流（`on: release` / tag push 类触发）内的 cache 读（sink 侧）；②危险 trigger + 显式 `cache-mode: write/write-only` 的 cache 写（v1.31.0+ 才有，本机 v1.30.1 无）。普通 `push`+`pull_request` 双触发的 `actions/cache` 读写混用（PR 写→main 读的经典投毒面）**不报**——需按 §3.5 检查点 2 的人工 gate 判定补位。fixture 实证：cache-classic.yml（普通双触发）0 报，cache-release.yml（release 触发+setup-node cache）报 High。
@@ -217,7 +217,7 @@ zizmor --no-online-audits --format sarif .github/workflows/ > zizmor.sarif # →
 - **定级规则**：`unpinned-uses` 第三方 action > GitHub 官方（tag 重定向风险不对称）；`dangerous-triggers` 仅是入口提示，必须走检查点 2 三步人工判定；`template-injection` 查 `${{ github.event.* }}` 是否进 `run:` 且 event 字段攻击者可控（PR title/body 可控，bot 触发字段不可控）。
 - coverage 纪律：每次审计记录 `(repo, workflow, 检查点类, 状态)` 三元组；未跑检查点的类显式标 skipped。
 
-#### 验证信号（2026-10-04 实测记录，gap-20260925-004）
+#### 验证信号（2026-10-04 实测记录，<gap-id>）
 
 | 验证仓 | zizmor findings | 确认 finding | 误报示范 |
 |---|---|---|---|

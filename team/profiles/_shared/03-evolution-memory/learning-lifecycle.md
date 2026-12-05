@@ -3,7 +3,7 @@
 > 版本：v1.1（2026-12-02 增补 §七：E1-E6 入库门禁 + 去重四档权威顺序，阿里《AI知识库自进化实践》融合，存档 `~/.hermes/shared/research/20261202-agent-teams-fusion/`）
 > v1.0（2026-10-18）
 > 来源：Tencent/teamai-cli v0.27.0 maintenance 模块（`src/maintenance/confidence.ts:21-40` + `promote.ts:26-29` + `prune.ts:25` + `hot-cold.ts:4-5`）
-> 融合路径：增量调研报告 `workspace/research/teamai-cli-v0.27-delta-report.md` §2.1 + §三 G1 → 任务 t_69039aaa（用户裁决「都做」G1）
+> 融合路径：增量调研报告 `workspace/research/teamai-cli-v0.27-delta-report.md` §2.1 + §三 G1 → 任务 <card-id>（用户裁决「都做」G1）
 > **语境转译声明（协议头部，禁删）**：teamai-cli 由投票流（upvote/recall 事件）驱动置信度与晋升。**Hermes 无投票流**，等价物 = recall 命中引用（`hindsight_recall` 命中该条记忆的次数）+ 人工确认（用户/审阅者明确肯定）。**终审晋升必须人拍板**——与 structure-evolution-rollback 的候选重测闸 R2 同构（提案落地后必须用提案自身声称的验证方式重测原问题，"提案写得很对"不构成免测理由）。禁照抄投票基础设施，机制靠纪律执行。
 
 ---
@@ -95,7 +95,7 @@ Hermes 侧转译：hindsight 检索无 hotness 字段，**不改 hindsight 配�
 - 盘点挂点：memory-governance §7 季度巡检四问扩展第五问「该转正的转正了吗」——按 §三 门槛筛查、按 §四 归档线处置。
 - 明确排除（任务契约）：不建 cron/脚本；不改 hindsight 配置；不碰 SOUL；晋升与归档均为人工动作，本协议只提供判据。
 - 修订：v1.0（2026-10-18）首次落地，源码锚点与阈值以 teamai-cli v0.27.0 为准；调参须回源码复核后升版，禁本轮内擅调。
-- v1.1（2026-12-02）增补 §七：阿里《AI知识库自进化实践》融合（裁决矩阵 `shared/research/20261202-agent-teams-fusion/VERDICT.md`，任务 t_1692b139）。§二-§六 阈值与源码锚点不变。
+- v1.1（2026-12-02）增补 §七：阿里《AI知识库自进化实践》融合（裁决矩阵 `shared/research/20261202-agent-teams-fusion/VERDICT.md`，任务 <card-id>）。§二-§六 阈值与源码锚点不变。
 
 ## 七、入库前门禁：E1-E6 判定与去重四档（2026-12-02 阿里《AI知识库自进化实践》融合）
 

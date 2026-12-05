@@ -62,14 +62,14 @@
 ### 新增机制节 §4.49–§4.53
 
 1. §4.49 派单生命周期守门与重派幂等（tujie 微信融合 G1/G2/G3）：`agent-lifecycle.yaml` v1.0 四态状态机＋states 台账＋`capability-graph.yaml` 数据面＋`shared/bin/agent-lifecycle-check.py` 派单机械校验（rc=2 禁派）；`action-risk.md` §1.0b 重派幂等三档；`output-contract.md` §1.7 Episode 证据扩展键（可选 `evidence` 键，`verify_replay` 只录实际复跑禁补写）。报告载 G2 落点笔误（02-org），实测在 03-evolution-memory，以实测为准。
-2. §4.50 经验入库门禁（agent-teams 四文融合，t_1692b139）：`learning-lifecycle.md` v1.0→v1.1（§七 E1-E6 六关判定＋去重四档权威顺序：SOUL/共享规则＞skill＞设计文档＞research 报告＞hindsight/memory）；34 项裁决（吸收 2／收缩吸收 2／等效印证 26／显式不吸收 4）；fleet 自评 L2-L3；a2 信通院 210 条细则标准未发布禁引（2026-12-15 后回源）；「72% 缺领域知识」勘误为直推口径 43%（656/1518）。
-3. §4.51 暴露面优先范式（vm-ai-paradigm 融合，t_95802ee1）：新技能 exposure-priority-engine v1.0.0（EL=P×Impact×Exposure×(1−CC)＋EPSS/KEV＋P0-P3＋可达性漏斗 L1-L4）；patch-diff-exploit 1.1.0（FLAWED 三判）；agentic-soc-defense 1.2.3（AI 威胁两行）；ai-vuln-mgmt-benchmarks＋INDEX 22→23；skill_routing 47→48；run_regression.py 52/52。
+2. §4.50 经验入库门禁（agent-teams 四文融合，<card-id>）：`learning-lifecycle.md` v1.0→v1.1（§七 E1-E6 六关判定＋去重四档权威顺序：SOUL/共享规则＞skill＞设计文档＞research 报告＞hindsight/memory）；34 项裁决（吸收 2／收缩吸收 2／等效印证 26／显式不吸收 4）；fleet 自评 L2-L3；a2 信通院 210 条细则标准未发布禁引（2026-12-15 后回源）；「72% 缺领域知识」勘误为直推口径 43%（656/1518）。
+3. §4.51 暴露面优先范式（vm-ai-paradigm 融合，<card-id>）：新技能 exposure-priority-engine v1.0.0（EL=P×Impact×Exposure×(1−CC)＋EPSS/KEV＋P0-P3＋可达性漏斗 L1-L4）；patch-diff-exploit 1.1.0（FLAWED 三判）；agentic-soc-defense 1.2.3（AI 威胁两行）；ai-vuln-mgmt-benchmarks＋INDEX 22→23；skill_routing 47→48；run_regression.py 52/52。
 4. §4.52 安全资产索引与配置中心观察：aboutsecurity-arsenal（5 文件＋as-search.py＋6 profile symlink，routing #47，resolver 0.8）；nacos 3.3.1 Docker 实测全链打通但不引入（管理粒度低于 profiles.yaml＋owner-registry＋capability-ontology），登记技术雷达观察项，三机制挂账待吸收判卡。
 5. §4.53 权限语义与防御判例（pi-harness 收口件，11-29）：`permission-semantics.md` 三律（有效权限＝身份并集−全域扣减；显式扣减全域生效；对象级一票否决）；`defensive-patterns.md` 判例一「会话恢复不得提权」。
 
 ### 订正与运行态注
 
-- decision-tiers.yaml v1.1→v1.2（2026-11-29 理由冲突消解节：OpenExecutive M4′ 混合理由禁同叠＋消解原则；提案卡 t_24608696；工作区改动本轮补提交）。
+- decision-tiers.yaml v1.1→v1.2（2026-11-29 理由冲突消解节：OpenExecutive M4′ 混合理由禁同叠＋消解原则；提案卡 <card-id>；工作区改动本轮补提交）。
 - §4.40 三订正：DeepInfer 显式不吸收第 3 条撤销（11-29 d7b407089：M1-M5 补进归档区副本 `skills-archive/aiteam-architecture/deepseek-production-inference/` v1.1.0）；Ghidra 12.2 待裁决→已了结（11-07 台账批注 wrapper 已绑）；补 11-29 点名刷新批注口径（基线三树/CyberStrikeAI 不可达/勘误三条）。
 - §4.10 运行态注（2026-12-02）：夜间 Loop 用户裁决停止→同日反转恢复 v4.2（launchd enabled、看门狗 922320a901e3 active、白名单回挂），剩一步用户侧 `launchctl bootstrap`（守卫 #30719 禁 agent 代跑）。
 - §4.35 运行态复核（2026-12-02）：决策服务 LaunchAgent 在位未加载（`launchctl print` 报 not found），`clef-decisions.jsonl` 末条 2026-10-17——停摆态；非热路径依赖（主 LLM 兜底在），恢复入口用户侧。
@@ -96,7 +96,7 @@
 - **编制刷新（三域网关并入）**：aiteam/pay/data-orchestrator 三岗 2026-11-17 退役（`20261117-orch-merge`）→ 在册 30→27（26 worker + 1 orchestrator），正本 30+ 处口径全改（头部/§0.1/§2.0/§2.1 图/§2.2 范式表与 27 岗一览与编制明细/§2.3.1 三视图/§3.4/附录 A）；域知识库路径外置 `shared/domain-knowledge/{pay,data}/`（验证命令同步换新）；10 业务板口径不变。
 - **计数复测（2026-11-20）**：skills 889→923 / 顶层 53→51；治理规则 95→97；bin 74→82；pay 库 32MB→34MB；research 目录 50 个；底座三件套 swarm-yuan v2.95.0（正本 11-08 自安装副本重建）/ hermes v0.23.2 / studio v0.8.28（cockpit 0.8.28-studio.1）。
 - **新增 §4.42-§4.47 六融合节**：技能工程与评测（wechat3）/ 主动性治理（6A）/ hack 攻防双技能（moanju）/ 知识栈与 WeKnora（knowledge-stack）/ 微信情报增量管线（wechat-delta）/ 公文能力栈（gongwen-suite）；§3.5 补五类分账+存量对账三面法+台账第 8 行；§4.33 补调研方法论增量（scoop-check/release notes 口径/K-Dense）；§4.7.2 补五闸门随板分发注；§4.21 补 semantica 现状口径；附录 A +12 术语行；附录 B +9 索引行。
-- **实现缺口顺手修复**：夜间域派工 `domain_nightly.py` + `gap_register.py`（life-workbench 正本 + ~/.hermes/scripts 副本）仍派 aiteam/data/pay 差距给已归档网关 profile——改投 aiteam-scout / data-arch / pay-fintech（语法校验过）；文正本 §4.10 域→岗映射同步。
+- **实现缺口顺手修复**：夜间域派工 `domain_nightly.py` + `gap_register.py`（<nightly-loop-repo> 正本 + ~/.hermes/scripts 副本）仍派 aiteam/data/pay 差距给已归档网关 profile——改投 aiteam-scout / data-arch / pay-fintech（语法校验过）；文正本 §4.10 域→岗映射同步。
 - **验收**：新词 grep>0；`^||` 畸形行零新增；代码围栏偶数；§4.N 序列 4.42→4.47 递进；旧值复扫（29 worker/30 agent/889/95/74/47-47）非历史行零残留；stale 快照 `hermes-complete-design-doc.md.stale-pre-20261120-sync-1014` 留档。
 - **状态**：done（2026-11-20）。挂账：① hermes 侧 RSI P0 三项仍未执行（见 gap-20261031-rsi-survey 行）；② AIStudio records 10-28 快照副本落后正本，按 aistudio-incremental-sync 另行同步。
 
@@ -126,7 +126,7 @@
 
 ## gap-20261119-moanju-hack-fusion：模安局语料线二期（hack 攻防双技能 + 互测结构）
 
-- **来源**：模安局（moanju.org 站点直抓）sitemap 枚举 142 篇真增量（精读 30）→ `~/.hermes/shared/research/20261119-moanju-hack-fusion/FUSION-REPORT.md`；基线=9 月 148 篇（§4.7.2）。卡 t_acf7ed74 done。
+- **来源**：模安局（moanju.org 站点直抓）sitemap 枚举 142 篇真增量（精读 30）→ `~/.hermes/shared/research/20261119-moanju-hack-fusion/FUSION-REPORT.md`；基线=9 月 148 篇（§4.7.2）。卡 <card-id> done。
 - **落地**：redteam-agent-injection v1.2.0（七大攻击面+双层选型决策树）+ skill-integrity-path-governance v1.2.0（六段三门 L0-L4+π 八策略+运行时门 v2）互为回归用例集（红蓝对照互测结构）；五闸门拷入 `scripts/moanju-gates/` 随板分发（56/56 复验）；6 hack profile symlink。
 - **口径修正**：「大量 skill 本身恶意」不成立（恶意率 0.09%-5.2%），真实水位=漏洞密度 26%-64% × 全权限继承。报告两勘误入档：增量实际跨度 2025-10-11→11-17；profile 数 6 非 5。
 - **不吸收**：112 篇未精读（manifest 分诊在案）；治理/域外类文章；27 机制矩阵非 P0 的 22 条；shinthink 单源待复核。
@@ -157,7 +157,7 @@
 
 ## gap-20261113-wechat3-skillfusion：微信三文融合（技能工程与评测体系）
 
-- **来源**：三篇微信技术文（评测体系全景图/AntiFox/Skill 焚诀）→ `~/.hermes/shared/research/20261113-wechat3-hermes-fusion/REPORT.md`（裁决：吸收 4/判已有 3/部分增量 3；A3 原文 1141 行全文读毕）。卡 t_b1b44661 done。
+- **来源**：三篇微信技术文（评测体系全景图/AntiFox/Skill 焚诀）→ `~/.hermes/shared/research/20261113-wechat3-hermes-fusion/REPORT.md`（裁决：吸收 4/判已有 3/部分增量 3；A3 原文 1141 行全文读毕）。卡 <card-id> done。
 - **落地**：skill `devops/skill-tuning-production`（反例必配——无反例路由 73%→53%、有反例 85%；bad case 五步法；三层套件一处定义）+ `devops/agent-eval-system-design`（六维矩阵+Pass^k+L0 全对门禁）+ security-tool-landscape-tracking patch（AntiFox 条目+自主渗透平台类目）。
 - **不吸收**：A1 六维图仅审计透镜；AntiFox 本体（AGPL+本地靶场红线）；授权纸面/HITL（security-domain-delegation 已同构）。
 - **状态**：done（2026-11-13）；设计文档 §4.42 本轮 sync 收录。

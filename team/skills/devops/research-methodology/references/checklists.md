@@ -1,6 +1,6 @@
 # 社会研究方法论 → Agent 调研能力融合设计文档
 
-> 版本：v1.0（2026-08-25）· 任务：t_afd6a82b
+> 版本：v1.0（2026-08-25）· 任务：<card-id>
 > 书源：Earl Babbie《社会研究方法》第 14 版（OCR 文本 `/tmp/soc_ocr/book/`，`<!-- pN -->` 锚点；精读笔记 `/tmp/soc_ocr/notes/part{1..4}-*.md`）
 > 纪律：as-is（现状）与 to-be（提案）严格分离（遵循 `as-is-design-doc` skill）；所有方法论点可追溯到笔记 pN 锚点。
 

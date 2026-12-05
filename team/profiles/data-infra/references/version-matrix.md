@@ -148,7 +148,7 @@ wget https://repo1.maven.org/maven2/org/apache/flink/flink-sql-connector-mysql-c
 
 ## Paimon 2.0 升级兼容矩阵（Flink × 表格式 × connector，2026-10-09）
 
-> 来源：夜 gap-20260927-018 / 卡 t_a73559c1。本节为**增量节**：上方 v1 表格是 2026-09-04 调研快照（已被 version-lock.md 2026-10 更新部分取代），本节记录当前在栈组合的**升级兼容面**与灰度 PoC 实测结论。版本事实源仍是 `version-lock.md`。
+> 来源：夜 <gap-id> / 卡 <card-id>。本节为**增量节**：上方 v1 表格是 2026-09-04 调研快照（已被 version-lock.md 2026-10 更新部分取代），本节记录当前在栈组合的**升级兼容面**与灰度 PoC 实测结论。版本事实源仍是 `version-lock.md`。
 
 ### 兼容矩阵（官方 + 实测）
 

@@ -81,7 +81,7 @@ print(base64.b64encode(pickle.dumps(P())).decode())  # 喂给可控的 pickle.lo
 ### React Server Components flight 流反序列化专项（v1.1.0 新增）
 
 > 锚点：GHSA-xqc2-xf4c-x3h3 / CVE-2026-126187（React 官方公告 2026-10-14，Critical，CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N 9.5）。
-> 证据：gap-20261110-002 npm registry 真实包 react-server-dom-webpack 19.2.8↔19.2.9 补丁差分（卡 evidence/client.diff）。
+> 证据：<gap-id> npm registry 真实包 react-server-dom-webpack 19.2.8↔19.2.9 补丁差分（卡 evidence/client.diff）。
 
 **漏洞类目**：flight 流按行反序列化时，`$F` 服务器引用的 `metaData.id/bound` 未验型 + `then` 键可注入 thenable + `response` 对象（含 requireModule/模块表闭包=代码执行能力）以 `chunk.reason` 明文挂载可被构造数据触达 → 不可信 RSC 响应可在消费端 RCE。补丁同时落在 client.*/server.* 双端（npm 包文件级 diff 实测），消费端=浏览器或 server-to-server RSC 消费方（后者部署形态为推断，官方未明示）。
 

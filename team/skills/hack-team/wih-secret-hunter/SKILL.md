@@ -147,12 +147,12 @@ main 同版原样移植，文件指纹 `629cca15…`）。
 - 已知语义：同一敏感值在同站点 page/inline 双来源时按 (fnv_hash, site) 合并保留单一记录（源设计如此，
   「跨域不误去重」指跨 site，非同 site 跨 source_tag）
 - v1.1.0 增量验证（2026-11-13）：YAML 解析 39 rules（36 内置+3 水坑）PASS；3 条水坑规则对合成投毒样本正例命中 +
-  对干净 JS 反例零命中 PASS（验证命令与输出见 gap-20261105-001 卡 comment）
+  对干净 JS 反例零命中 PASS（验证命令与输出见 <gap-id> 卡 comment）
 
 ## 修订记录
 
 | 版本 | 日期 | 内容 |
 |---|---|---|
 | 1.0.0 | 2026-09-08 | 自 ARL-Next main 分支移植：hunter 265L + chunk_parser 293L + rule_engine 311L + fnv1a 46L + WihRecord + verifier 格式校验注释保留；Mongo/Celery/Config 剥离 |
-| 1.1.0 | 2026-11-13 | 夜间差距融合（gap-20261105-001 / t_4e7797f3）：新增「水坑/第三方 JS 投毒猎杀」——wih_rules.yml +3 条 IOC 规则（wateringhole_ioc_domain/vdgh_token/temfp）+ SKILL 五指纹节 + 案例 references/wateringhole-apt29-202611.md；案例源 Sekoia APT29 n-day 水坑（2026-11-04 披露），含反 LLM 上下文填充对抗技巧与对策 |
-| 1.2.0 | 2026-11-29 | 调研卡 t_07fd0511（ARL-Next v1.3.0→v1.5.2 增量）两项落地。①引擎同步（上午已改，本版补记说明书）：内置四规则 `ip`／`path`／`domain_url`／`ip_url` 补上提取分支（上游 9ab0d505），会话恒不信任环境代理与 netrc（426eaf49）。②静态接口候选提取（上游 f05d14dc，可选项 S3，用户裁决只做这一项）：`scripts/api_extractor.py` 原样移植＋`wih_engine.py` 接线＋规则 `api_endpoint` 默认关闭＋守门测试 26 例（含本机端到端「不向候选接口发请求」断言）。可达性探测（S4）会让工具主动发包，未放行 |
+| 1.1.0 | 2026-11-13 | 夜间差距融合（<gap-id> / <card-id>）：新增「水坑/第三方 JS 投毒猎杀」——wih_rules.yml +3 条 IOC 规则（wateringhole_ioc_domain/vdgh_token/temfp）+ SKILL 五指纹节 + 案例 references/wateringhole-apt29-202611.md；案例源 Sekoia APT29 n-day 水坑（2026-11-04 披露），含反 LLM 上下文填充对抗技巧与对策 |
+| 1.2.0 | 2026-11-29 | 调研卡 <card-id>（ARL-Next v1.3.0→v1.5.2 增量）两项落地。①引擎同步（上午已改，本版补记说明书）：内置四规则 `ip`／`path`／`domain_url`／`ip_url` 补上提取分支（上游 9ab0d505），会话恒不信任环境代理与 netrc（426eaf49）。②静态接口候选提取（上游 f05d14dc，可选项 S3，用户裁决只做这一项）：`scripts/api_extractor.py` 原样移植＋`wih_engine.py` 接线＋规则 `api_endpoint` 默认关闭＋守门测试 26 例（含本机端到端「不向候选接口发请求」断言）。可达性探测（S4）会让工具主动发包，未放行 |

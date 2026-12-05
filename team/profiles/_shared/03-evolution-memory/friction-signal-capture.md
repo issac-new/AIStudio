@@ -2,7 +2,7 @@
 
 > 版本：v1.0（2026-09-17）
 > 来源：Tencent/teamai-cli v0.22.0 摩擦信号评分机制（`src/types.ts:1140-1250` + `src/contribute-check.ts:246-358`）
-> 融合路径：调研报告 `workspace/research/teamai-cli-research-report.md` §3.1 → 任务 t_10c3cf84（用户已裁决 P0 落地）
+> 融合路径：调研报告 `workspace/research/teamai-cli-research-report.md` §3.1 → 任务 <card-id>（用户已裁决 P0 落地）
 > **语境转译声明**：teamai-cli 由 hook 事件流（PostToolUse / Stop）逐事件机械计数；**Hermes 无此事件流**。
 > 本协议将观测面转译为「收尾自省盘点 + 任务系统机械痕迹」——判据与数字照搬源码，观测方式是 Hermes 原生的。禁照抄 hook 机制。
 

@@ -212,7 +212,7 @@ if key and _re.match(r"^\s{6}- ", line):
 
 ## 2026-09-05 夜间日报全挂排障实录（Script not found + 三连坑）
 
-**根因**：脚本搬进 life-workbench/scripts/ 但 cron job 仍指 profile scripts/ → 全部 "Script not found"。修复模式与三个引擎硬约束：
+**根因**：脚本搬进 <nightly-loop-repo>/scripts/ 但 cron job 仍指 profile scripts/ → 全部 "Script not found"。修复模式与三个引擎硬约束：
 
 1. **symlink 会被拦**：`cron/scheduler.py:4583-4604` 对 script 路径 `.resolve()` 后强制必须落在 `HERMES_HOME/scripts/` 内（防 symlink escape）。搬移脚本用**真 shim**（一行 `exec bash <真实路径>/xxx.sh "$@"`），不放 symlink。
 2. **cron 不传参**：`argv=[bash, path]` 无参数位 → `domain_nightly.sh <domain>` 这类带参入口必须每域一个独立 shim 文件硬编码参数。

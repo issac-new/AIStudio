@@ -33,7 +33,7 @@ metadata:
 
 ### 邮件（agent mail 主通道 + SMTP 回退）
 
-- 一律调用 `life-workbench/scripts/send_report_email.py <date> <prefix>`（v2+：agent mail 主通道，失败自动回退 SMTP 并在主题标 `[smtp-fallback]`）。prefix：`nightly_radar` / `[已移除]` / `domain_<域>`。
+- 一律调用 `<nightly-loop-repo>/scripts/send_report_email.py <date> <prefix>`（v2+：agent mail 主通道，失败自动回退 SMTP 并在主题标 `[smtp-fallback]`）。prefix：`nightly_radar` / `[已移除]` / `domain_<域>`。
 - **evo-nightly 晨报走独立发送器 `~/.hermes/evo/evo_send_email.py <report.md>`**（agent mail 主通道 + SMTP 显式 `[fallback]` 回退），勿路由进 send_report_email.py（prefix 分型不覆盖 evo）；幂等靠 wrapper 的 `~/.hermes/evo/cache/s6_<date>.json` 防双发，发送器内不另做防重。
 - **evo wrapper 恒 exit 0**（真实输出全在 `~/.hermes/evo/logs/evo_<date>.log`）：cron last_status=ok ≠ 投递成功。验收 grep 当日日志的 `[agent-mail] sent` / `[smtp-fallback]` / `[error]` 行，并确认 s6 防重状态文件当日已生成。
 - 手工走 agently-cli 时：

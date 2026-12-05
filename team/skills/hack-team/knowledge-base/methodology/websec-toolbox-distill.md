@@ -12,11 +12,11 @@
 收录：FLUX-Webscan 综合扫描 / MetaSword 逆向渗透工作台 / bface-agent AI 红队
 agent / plutox-sec-forge 双环境工具包管理器 / xxx-mods-scanner 轻量侦察
 
-落地①（bface-agent 范式，t_7fcf0f52）：target-scoped-workspace「目标档案 7 件套
+落地①（bface-agent 范式，<card-id>）：target-scoped-workspace「目标档案 7 件套
 （Engagement 档案，跨会话连续）」+ templates/engagement/ 7 骨架；
 fp-check「§6 漏洞三态账本接线」（Candidate→Confirmed 六门晋级）
 
-落地②（plutox-sec-forge 范式，t_bc4daec7）：scope-gate「Runbook 式授权门禁
+落地②（plutox-sec-forge 范式，<card-id>）：scope-gate「Runbook 式授权门禁
 （Auth Gate）」（consent.txt 落盘 + 危险操作单独放行）+
 「证据报告范式」（命令/退出码/耗时/输出 → report.md + run.json）
 

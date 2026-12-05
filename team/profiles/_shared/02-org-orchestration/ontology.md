@@ -265,7 +265,7 @@ fields:
 
 ### 3.2 CompletionHandoff（完成交接）
 
-> 版本：v1.5（2026-11-22，t_44ed058b 用户拍板）。v1.4 → v1.5 为语义澄清 + 一个新增可选字段，无破坏性变更；v1.4 时代产出的 metadata 按本版归一规则兼容。
+> 版本：v1.5（2026-11-22，<card-id> 用户拍板）。v1.4 → v1.5 为语义澄清 + 一个新增可选字段，无破坏性变更；v1.4 时代产出的 metadata 按本版归一规则兼容。
 
 所有 kanban_complete 的 summary+metadata 应遵循此结构：
 
@@ -443,7 +443,7 @@ kanban_complete(
 
 - 7 board tasks 表 markings 列：7/7 存在、可写、事务回滚、NULL=0（C1 完成）
 - clearance fail-closed gate：`~/.hermes/bin/clearance_gate.py` hook 就绪，10/0 单测全绿，未触碰 kanban_tools.py 主路径（C2 完成）
-- swarm ontology_objects：Artifact=19, Finding=19, Decision=43（含 26 条 2026-08 错标改型）；object_links: derived_from=6, based_on=0（治理 t_1279d6ff 2026-10-10：26 错标改型 + 25 枚举字段归位 + 142 Quote 端点内嵌 evidence_quotes 后删链 + 20 Path 端点 2 文件入库重连/14 失证删链 + 24 Task 端点内嵌删链；2 个文件入库新对象 79→81；shapes 校验 [PASS] violations=0）
+- swarm ontology_objects：Artifact=19, Finding=19, Decision=43（含 26 条 2026-08 错标改型）；object_links: derived_from=6, based_on=0（治理 <card-id> 2026-10-10：26 错标改型 + 25 枚举字段归位 + 142 Quote 端点内嵌 evidence_quotes 后删链 + 20 Path 端点 2 文件入库重连/14 失证删链 + 24 Task 端点内嵌删链；2 个文件入库新对象 79→81；shapes 校验 [PASS] violations=0）
 - CQ16 metadata 合规基线（2026-11-22 复算，双口径）：近 7d done 卡 94 张（分母剔除留痕卡 9 张）→ 原生合规 27 张 = 28.7%（v1.5 阈值 ≥60%）；归一后总口径与原生一致（归一只对 11-22 之后的收卡生效）。历史口径 24.3% 因 pay/aiteam/data 三个老库无 metadata 列被静默漏计，实际基线高于该值。
 - OEL 候选：3 行全 rejected（test data），无 pending 真实漂移
 

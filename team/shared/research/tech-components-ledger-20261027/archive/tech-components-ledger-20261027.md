@@ -2,7 +2,7 @@
 
 > 范围：既往调研线覆盖的技术组件（research/ 目录 2026-10-21 起的 7 条调研线 + 本机部署的配套组件）。
 > 刷新日：2026-10-27。上游状态全部为本日 gh api / npm view / STIX-diff 实测，非记忆引用。
-> 留痕卡：t_2bee444f（swarm 板）。
+> 留痕卡：<card-id>（swarm 板）。
 > 每组件五栏：基线（上次调研锚）｜上游现版（本日实测）｜能力差异｜本机部署态｜处置与去向。
 
 ## 一、总表
@@ -13,7 +13,7 @@
 | 2 | Ghidra | 12.1.4（10-14 部署） | **12.2**（10-22 发布） | 12.1.4 在位，wrapper JAVA_HOME=temurin-21 | 登记缺口：12.2 需 JDK 25（已确认在位 jdk-25.jdk），换绑即升，未静默动 wrapper |
 | 3 | ATT&CK（方法论坐标系） | v19.2（2026-08 基线） | **v20.0** | 技能基线已刷 v20.0（本日 patch） | 已落地（+9 AI 类技术入技能锚点） |
 | 4 | REAP 提示词库 | 26 包快照（10-26 融合，skill v1.2.0） | 10-26 push 后 Skills 树 + README md5 **零漂移** | 本地快照=上游（实测 md5 一致） | 无需动作；星 2462→2817 仅热度变化 |
-| 5 | CyberStrikeAI | v1.7.24 上游（10-22 调研立项，T2 卡 gave_up） | v1.7.24（10-16）+ 10-23 feat 提交（durable async conversation runs） | 未部署（调研线，本体不部署） | T2 卡 13:44 unblock→13:47 拾取→**13:51:34 二次 gave_up**（cc-switch 路由超时，crash 早于 13:53 恢复确认），现 blocked 待重入队（复活命令留 t_2bee444f comment）；源码深读含 10-23 新提交 |
+| 5 | CyberStrikeAI | v1.7.24 上游（10-22 调研立项，T2 卡 gave_up） | v1.7.24（10-16）+ 10-23 feat 提交（durable async conversation runs） | 未部署（调研线，本体不部署） | T2 卡 13:44 unblock→13:47 拾取→**13:51:34 二次 gave_up**（cc-switch 路由超时，crash 早于 13:53 恢复确认），现 blocked 待重入队（复活命令留 <card-id> comment）；源码深读含 10-23 新提交 |
 | 6 | HexStrikeAI | v6.0（7 月底概念级融合；10-22 立项源码深读 T1 卡 gave_up） | master 末 push 2026-08-03（13116★） | 概念级融合在位 | T1 卡同上二次 gave_up 待重入队；上游停滞 10-27−08-03≈3 个月，源码深读基线仍有效 |
 | 7 | Sonic Harness（蛙池） | 机制分析 S1-S12（10-22） | 无公开 repo（闭源产品） | 机制层已吸收（长程任务纪律） | 无版本追踪面；完结 |
 | 8 | RedEvoAgent | arXiv v2（10-23 融合，llm-redteam v1.7.0） | arXiv 仍 v1/v2（无 v3） | v1.7.0 在位 | 无增量；完结 |
@@ -61,7 +61,7 @@
 |------|------|------|
 | DeepInfer / deepseek-recipe 调研未收口（目录无 VERDICT） | 欠账 | 本台账登记；裁决建议按需派卡（两仓 0 落后上游，快照新鲜，只欠裁决文档） |
 | Ghidra 12.2 升级（JDK 25 换绑） | 缺口未动 | 需用户裁决后执行（涉 wrapper 变更） |
-| hexstrike T1/T2 13:51 二次 gave_up（cc-switch 间歇超时；13:53 已恢复 200） | 待重入队 | consecutive_failures=2 熔断，blocked 不再自动重试；复活命令+时间线已留 t_2bee444f 卡 comment，由非围栏上下文（TUI/gateway 侧）执行；T3 t_58855791 在 todo 随依赖自动 promote |
+| hexstrike T1/T2 13:51 二次 gave_up（cc-switch 间歇超时；13:53 已恢复 200） | 待重入队 | consecutive_failures=2 熔断，blocked 不再自动重试；复活命令+时间线已留 <card-id> 卡 comment，由非围栏上下文（TUI/gateway 侧）执行；T3 <card-id> 在 todo 随依赖自动 promote |
 | REAP 上游高频更新无自动同步 | 已知（10-26 登记） | 低优先；本日实测内容零漂移，机制面无增量 |
 | CyberStrikeAI 10-23 新提交（durable async runs）未入调研基线 | 随 T2 复活覆盖 | T2 卡源码深读时 HEAD 即最新 |
 
@@ -72,7 +72,7 @@ rea --version                          # → 6.8.0 ✅
 node --version                         # → v24.22.1（满足 REA 6.8 前提）✅
 npm view rea-agents version            # → 6.8.0（上游）✅
 grep "v20.0" ~/.hermes/skills/devops/security-tool-landscape-tracking/SKILL.md  # → 命中 ✅
-sqlite3 swarm.db "SELECT status FROM tasks WHERE id IN ('t_632cbd94','t_20ad092c')"  # → ready/ready ✅
+sqlite3 swarm.db "SELECT status FROM tasks WHERE id IN ('<card-id>','<card-id>')"  # → ready/ready ✅
 md5 REAP README local vs raw.githubusercontent 远程  # → a5790090… 一致 ✅
 git -C DeepInfer rev-list --count HEAD..origin/main  # → 0 ✅
 ```

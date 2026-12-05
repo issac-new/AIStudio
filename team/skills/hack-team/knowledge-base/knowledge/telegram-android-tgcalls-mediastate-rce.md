@@ -7,7 +7,7 @@
 
 ## 完整打法
 
-（gap-20261030-004 / t_90ea4cfd；判定 ADOPT 限定增量）
+（<gap-id> / <card-id>；判定 ADOPT 限定增量）
 
 - 缺陷（observed，DrKLO/Telegram 9552e55 漏洞源码 + a6ea40eb 修复 patch 双回源）：
   `TMessagesProj/jni/voip/tgcalls/v2/Signaling.cpp` 的

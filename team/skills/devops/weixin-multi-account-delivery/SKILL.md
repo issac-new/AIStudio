@@ -32,7 +32,7 @@ ACCOUNT SELECTION and account-scoped blocks.
 | Gateway | Port | Account | Binds to |
 |---------|------|---------|----------|
 | main (multiplex) | 8650 | `<bot-account-id>@im.bot` | 爸爸 WeChat `__ROTATED-20261014__` |
-| [已移除] (launchd) | 8651 | `<bot-account-id>@im.bot` | 妈妈 WeChat `o9cq80wFMJzzqphQ1ww-1jao0SaI@im.wechat` |
+| [已移除] (launchd) | 8651 | `<bot-account-id>@im.bot` | 妈妈 WeChat `<weixin-user-id>` |
 
 - Account credentials: main under `~/.hermes/weixin/accounts/<id>.json`;
   secondary under `~/.hermes/profiles/<profile>/weixin/accounts/<id>.json`

@@ -604,7 +604,7 @@ notification_sources: ['*']  # 或 ['orchestrator']
 
 ## §0.7 三源融合增强（BMAD + maestro + swarm-yuan，2026-08-06）
 
-> 来源：kanban task t_25432cc9 三源融合。完整能力清单见各 skill。
+> 来源：kanban task <card-id> 三源融合。完整能力清单见各 skill。
 
 ### §0.7.0 孩子记忆双写（2026-08-14确立，强制）
 
@@ -613,7 +613,7 @@ orchestrator（swarm bank）与 [已移除]（[已移除] bank）的 hindsight �
 **规则**：
 1. 用 `hindsight_retain` 存孩子相关记忆（含关键词：孩子昵称/孩子/妈妈/爸爸/[已移除]/投壶/社交/感统/档案/亲戚等）后，**必须**触发双写同步：
    ```bash
-   python3 ~/hermes-docker-sandbox/workspace/life-workbench/scripts/child_memory_sync.py
+   python3 ~/hermes-docker-sandbox/workspace/<nightly-loop-repo>/scripts/child_memory_sync.py
    ```
 2. 兜底机制：cron `孩子记忆双写同步`（ee4e73aacab8）每天 9:00/21:00 自动**双向**同步（正向swarm→[已移除]筛选孩子相关，反向[已移除]→swarm全量），漏触发的会被兜底捕获。
 3. 孩子档案事实源仍是 `~/.hermes/profiles/[已移除]/references/child-profile.md`（两边共享同一文件），hindsight 双写只覆盖分析性记忆。

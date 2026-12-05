@@ -1,7 +1,7 @@
 # 权限语义：并集减全域扣减（Permission Semantics）
 
-> 来源：earendil-works/pi v1.5.0→v1.7.0 增量调研（2026-11-29，卡 t_ae1b1429，报告 `~/.hermes/shared/research/pi-harness-delta-20261129/REPORT.md` §6 N1 吸收一；吸收总账 L027 轮）。上游锚：apps/p3 `kind.ts:29`（会话即工作区）、`rules.ts:135-150`（答案即能力 tick 集合）、`rules.ts:405-418`（并集减全域扣减）、`follow.ts:22-27`（对象级准入）、`rules.ts:1-7`（无优先级叠加＋两条全域否定）、`:407`（OPEN 扣即拒）。
-> 2026-12-03 增补语义 4–6（pi v1.7.0→main delta，卡 t_f8ca77cf，报告 `~/.hermes/shared/research/pi-harness-delta-20261203/REPORT.md` 必吸收①；吸收总账 L035 轮）。上游锚：apps/p4 `plugins/things/rules.ts:481-515`（并集为空返回无答案）、`apps/p4/docs/things-decisions.md` 第 146/157/186 条、`apps/p4/plugins/things/checks.ts:1-8`、`packages/chord/docs/design.md:1116-1151`。
+> 来源：earendil-works/pi v1.5.0→v1.7.0 增量调研（2026-11-29，卡 <card-id>，报告 `~/.hermes/shared/research/pi-harness-delta-20261129/REPORT.md` §6 N1 吸收一；吸收总账 L027 轮）。上游锚：apps/p3 `kind.ts:29`（会话即工作区）、`rules.ts:135-150`（答案即能力 tick 集合）、`rules.ts:405-418`（并集减全域扣减）、`follow.ts:22-27`（对象级准入）、`rules.ts:1-7`（无优先级叠加＋两条全域否定）、`:407`（OPEN 扣即拒）。
+> 2026-12-03 增补语义 4–6（pi v1.7.0→main delta，卡 <card-id>，报告 `~/.hermes/shared/research/pi-harness-delta-20261203/REPORT.md` 必吸收①；吸收总账 L035 轮）。上游锚：apps/p4 `plugins/things/rules.ts:481-515`（并集为空返回无答案）、`apps/p4/docs/things-decisions.md` 第 146/157/186 条、`apps/p4/plugins/things/checks.ts:1-8`、`packages/chord/docs/design.md:1116-1151`。
 > 适用：多 profile／多 board 场景下同一主体挂多个身份时的权限判定语义。本集群现状：kanban 权限判定分散在 profile／board／markings 三层，无统一语义；本文件提供裁决语义，不改执行层代码。语义 6 的执行层现状未核查（另派核查卡）。
 
 ## 语义（六条）

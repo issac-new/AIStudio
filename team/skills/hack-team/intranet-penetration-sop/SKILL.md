@@ -1,8 +1,8 @@
 ---
 name: intranet-penetration-sop
-description: "内网渗透 SOP（Intranet Penetration SOP）— 在标准 recon→exploit→lateral 链路中嵌入「本地 LLM 服务探测」必经检查项。覆盖 11434 等默认端口 API 探测、Prompt 与模型信息提取评估、模型窃取利用链、横向引入。gap-20260917-005 集成验证。"
+description: "内网渗透 SOP（Intranet Penetration SOP）— 在标准 recon→exploit→lateral 链路中嵌入「本地 LLM 服务探测」必经检查项。覆盖 11434 等默认端口 API 探测、Prompt 与模型信息提取评估、模型窃取利用链、横向引入。<gap-id> 集成验证。"
 version: 1.1.0
-author: "Hermes Agent (gap-20260917-005)"
+author: "Hermes Agent (<gap-id>)"
 license: MIT
 metadata:
   hermes:
@@ -12,7 +12,7 @@ metadata:
 
 # 内网渗透 SOP（Intranet Penetration SOP）
 
-> **版本**: v1.1（2026-09-25，gap-20260917-005）
+> **版本**: v1.1（2026-09-25，<gap-id>）
 > **适用**: 内网红队横向渗透测试主流程
 > **目标**: 在标准 recon→exploit→lateral 链路中嵌入**本地 LLM 服务探测**必经检查项
 > **markings**: TLP:GREEN/CLEAR
@@ -232,5 +232,5 @@ curl -sk -X POST http://<TARGET>:11434/api/show -d '{"name": "llama3:8b"}' > evi
 ### 7. 引用与回写
 
 - **上游技能**：`hack-team/redteam-ai-serving`（v1.2.0，攻击面一至四完整覆盖）
-- **gap 寄存器**：gap-20260917-005（本 SOP 集成验证）
+- **gap 寄存器**：<gap-id>（本 SOP 集成验证）
 - **靶场验证**：见 `evidence/llm-service-probe/` 实测记录

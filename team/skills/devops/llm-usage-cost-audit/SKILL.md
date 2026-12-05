@@ -69,14 +69,14 @@ description: "Use when 排查 LLM/token 消耗是否正常或优化通道成本:
 诊断前先核对当前代码是否已含对策（免费通道 direct 层、总量闸）——机制写入 skill ≠ 已落地，
 引用前 grep 代码确认。总量闸现状：进程级 `_hermes_cap`（默认 6 发，env `RADAR_BILLING_CAP`
 可覆盖；预算耗尽后返回带 `billing cap` 标记的失败，不发起计费调用）已同时落在
-`~/.hermes/scripts/` 与 life-workbench `scripts/` 两个副本的 `ask_llm_json`。副本会随重构
+`~/.hermes/scripts/` 与 <nightly-loop-repo> `scripts/` 两个副本的 `ask_llm_json`。副本会随重构
 切换权威侧——验证时先重跑运行时引用链 grep 确认当案权威副本，再查该副本是否含闸，
 勿信本 skill 记的副本路径。
 
 ## Pitfalls
 
 - **开机制级药方前先盘现存看门狗**：本机已有多层守卫（如 zcode 侧 model-peak-guard.sh 的 800M/24h 判定），不查就把「已存在但只提醒不拦截」的机制当成空白新建，或把用户已否决的手法再提一遍——先 grep 守卫脚本与 hooks 配置确认现有判定/阈值/拦截行为，再决定新建还是升级现有判定。
-- **机制写入 skill ≠ 已落地，且落地副本可能不是运行时副本**（2026-10-03 实锤）：radar_llm.py 的 billing cap 10-02 加在了 `~/.hermes/scripts/` 副本，而夜 loop 运行时 import 的是 `$R=life-workbench/scripts/` 的 v3 副本（路由都不一样：09-07 免费窗版 vs 09-20 无条件 zcode 版）——闸从未生效过。多副本脚本必须先 `grep -n` 运行时引用链（loop 脚本的 `$R` 等变量指向）确认权威副本，再把改动打到权威侧，最后反向同步其余副本消除双事实源。
+- **机制写入 skill ≠ 已落地，且落地副本可能不是运行时副本**（2026-10-03 实锤）：radar_llm.py 的 billing cap 10-02 加在了 `~/.hermes/scripts/` 副本，而夜 loop 运行时 import 的是 `$R=<nightly-loop-repo>/scripts/` 的 v3 副本（路由都不一样：09-07 免费窗版 vs 09-20 无条件 zcode 版）——闸从未生效过。多副本脚本必须先 `grep -n` 运行时引用链（loop 脚本的 `$R` 等变量指向）确认权威副本，再把改动打到权威侧，最后反向同步其余副本消除双事实源。
 - **sqlite3 CLI 不认 `1e6.0` 科学计数**（python sqlite3 认）：CLI 里 `SUM(x)/1e6.0` 报 `near ".0": syntax error`，且在 `$( )` 捕获+`2>/dev/null` 下静默返回空串，直接掉进「读不到就静默」分支——bash 里写 SQL 一律用 `/1000000` 整数除法。
 - 修复路由类问题禁改 `is_current`：auto-failover 会自动改写并在应用退出时把内存态写回
   覆盖磁盘改动——正确做法是调 failover 队列优先级。proxy_config 熔断参数可 DB 直写（应用

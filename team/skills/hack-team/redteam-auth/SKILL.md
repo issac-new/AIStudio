@@ -71,7 +71,7 @@ sshpass -p "$(python3 -c 'print("A"*256)')" ssh -o PubkeyAuthentication=no user@
 
 - 机制：musl `crypt()` 对 >256 字节输入失败返回 `"*"`，与 shadow 存储的 `*`（禁密码登录约定）碰撞，非 PAM 路径直接判等放行。持有真实哈希的账户不可绕过。
 - 修复：OpenSSH 10.6p2 / Alpine 全分支补丁；兜底 `PasswordAuthentication no` 或密码校验启用 PAM。**banner 会骗人**——反向移植补丁保留旧版本号，须核对发行版包版本（`apk info openssh`）而非 `ssh -V`。
-- 完整条件矩阵/IOC/检测要点：knowledge-base/knowledge/cve-2026-123158-sshhole-musl-auth-bypass.md（gap-20261110-001）
+- 完整条件矩阵/IOC/检测要点：knowledge-base/knowledge/cve-2026-123158-sshhole-musl-auth-bypass.md（<gap-id>）
 
 ## 修复建议
 

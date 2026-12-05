@@ -4,7 +4,7 @@
 - 概括: LAN 配对服务免交互拿凭证 → 桥接层继承权限 → root 守护进程收尾，同类嵌入式设备可整链迁移
 - 类型: isomorphism（同族迁移）
 - 日期: 2026-11-02
-- 来源抽象: lg-webos-attack-surface（t_85020cc8 / gap-20261014-003）
+- 来源抽象: lg-webos-attack-surface（<card-id> / <gap-id>）
 
 ## 适用形状（新目标命中任一即带本打法进场）
 

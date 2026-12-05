@@ -10,7 +10,7 @@ metadata:
 
 # domain-nightly-ops — 域夜间深度调研管线运维
 
-管辖区：`life-workbench/scripts/domain_nightly.sh <domain>`×N 域（hack/eda/pay/[已移除]/aiteam/data/ops/platform/product），各自 cron no_agent 独立调度，无 supervisor。产物落 `reports/domain_<domain>_<date>.{pdf,md}`，日志 `cache/radar/domain_<domain>.log`。
+管辖区：`<nightly-loop-repo>/scripts/domain_nightly.sh <domain>`×N 域（hack/eda/pay/[已移除]/aiteam/data/ops/platform/product），各自 cron no_agent 独立调度，无 supervisor。产物落 `reports/domain_<domain>_<date>.{pdf,md}`，日志 `cache/radar/domain_<domain>.log`。
 
 ## 产物三态判定（动手前必做）
 

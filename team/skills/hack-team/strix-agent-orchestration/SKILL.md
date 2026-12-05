@@ -2,7 +2,7 @@
 name: strix-agent-orchestration
 description: "Use when hack team 多 Agent 协作作业（派卡编排/长会话压缩/工具错误契约设计）时加载——Strix(usestrix/strix) 编排纪律五条+渗透语义压缩两纪律+契约性错误 docstring 模式。"
 version: 0.1.0
-author: hack-auditor (orchestrator 代收, 卡 t_26e07e9d)
+author: hack-auditor (orchestrator 代收, 卡 <card-id>)
 license: internal
 metadata:
   hermes:

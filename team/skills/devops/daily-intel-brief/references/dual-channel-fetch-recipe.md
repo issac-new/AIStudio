@@ -75,7 +75,7 @@ for m in re.finditer(
 ## 重跑报告（手动补跑完整流程）
 
 ```bash
-cd ~/hermes-docker-sandbox/workspace/life-workbench
+cd ~/hermes-docker-sandbox/workspace/<nightly-loop-repo>
 
 # 1. 确认数据文件非空
 python3 -c "import json; d=json.load(open('wechat_daily/articles_$(date +%F).json')); print(sum(len(a.get('articles',[])) for a in d), 'articles')"

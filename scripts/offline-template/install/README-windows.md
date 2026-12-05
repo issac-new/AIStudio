@@ -56,6 +56,7 @@ powershell -ExecutionPolicy Bypass -File install\install-windows.ps1
 - **安装链验证口径**：打包链已在 macOS 实测推进到脱敏扫描门（工作树采集＋`local-mods.patch` 步全通，采集基线为 v0.23.6 系 dad5ac74f5）；扫描曾按 fail-closed 拦下上游新增测试夹具（desktop notarize 测试内联示例 PEM，体为 `test-inline-fixture` 字面量），已在打包器扫描白名单登记人工核判（上游 328b1b7f367）后放行重打包。`install-windows.ps1` 通过 PowerShell 解析器语法检查（0 语法错误，无 PS7 专属语法，兼容 5.1 口径）；S2 的 `setup` 开关、`[all]` 失败自动降级通道与 S2b 的 `profile install` 开关已对照 hermes-agent v0.23.6 实测核对（含依赖解析与 profile 安装演练）。**Windows 实机端到端安装演练（S1→S6）未做**，首装验收以目标机实跑为准。
 - **完全气隙不能只靠复制本 zip**：必须预装上述运行时，并提前把完整 pip/npm 依赖树同步到内部镜像或本地源；该场景需要单独验收。
 - **预装文档工具在离线机不可用**：派单会话的文档工具链（Python、qpdf、Pandoc、Poppler、LibreOffice）由桌面版 ZCode 下载准备；本包不带桌面运行时（见头部），离线机无预装目录时引擎不注入，文档类插件回退系统已有程序或引导安装。
+- **带 MCP 服务器声明的工作区先确认来源**：包内依赖树的 cross-spawn 是 7.0.6，带三条只在 Windows 成立的命令注入通告（修复线 7.1.1）；应用拉起 MCP 服务器时，工作区文件里声明的启动命令与参数会经过这里。不要打开来源不明的工作区，尤其不要打开带有 MCP 服务器声明的工作区，除非确认来源可信。
 - **Electron 桌面线不在本包**：需要另捆 electron win32-x64 二进制和桌面运行时，并在 Windows 主机构建，属于独立交付与验证通道。源码包中的 `simharness\` 也不是桌面运行时组件。
 - `node-pty` 若镜像上的版本不含 win32 预编译，终端类功能在离线机不可用（Web 主功能不受影响）；打包报告会记录实测结论。
 - 离线模板的 hermes-agent 快照按 **0.23.6** 口径配套（采集基线见头部说明与 `HERMES-AGENT-SNAPSHOT.md`）。`hermes-agent-src` 是打包时刻的本机工作树快照，本地修改、新增和删除文件数由打包器**动态统计**，追溯见 `local-mods.patch`＋`HERMES-AGENT-SNAPSHOT.md`；它与包内 `aistudio\vendor\hermes-agent`（钉版 0.23.6 上游基线）是**两棵树**，studio 运行时消费的是 `%USERPROFILE%\.hermes\hermes-agent` 这棵。

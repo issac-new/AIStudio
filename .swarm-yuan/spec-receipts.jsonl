@@ -696,3 +696,4 @@
 {"at":"2026-12-04T16:26:38Z","spec":"docs/superpowers/specs/2026-12-04-n38-pending-closeout.md","receipt":"acb08b8fa10eaa9c4840624a90e44e117904b6c5","commit":"44aaaab04"}
 {"at":"2026-12-05T02:24:27Z","spec":"docs/superpowers/specs/2026-12-05-n38-remainder-closeout.md","receipt":"0f64f3ce295adf2f4bf119328ac1b8f948066a5e","commit":"ed1d00d95"}
 {"at":"2026-12-05T07:52:56Z","spec":"docs/superpowers/specs/2026-12-05-n38-host-hotfix-port.md","receipt":"c446c70345ea70f18ee8d45c59af5e568b39e482","commit":"c88cd45fa"}
+{"at":"2026-12-05T08:50:32Z","spec":"docs/superpowers/specs/2026-12-05-n38-closeout-followups.md","receipt":"e60fe96fb38672c3c15756fd80f1ca2112b20ddd","commit":"a26a5dcca"}

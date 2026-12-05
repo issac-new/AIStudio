@@ -30,7 +30,7 @@
 - **启动顺序**：`depends_on + condition: service_healthy` 链：zookeeper → coordinator → tablet / mysql → jobmanager → taskmanager → dinky
 - **资源限制**：mem_limit + reservations 防 OOM，合计 ≤ 12GB（Docker VM 上限）
 - **ARM64 兼容**：Dinky `platform: linux/amd64` 仿真运行，其余原生 arm64
-- **Doris 服务（待 GA 启用）**：`doris-fe` + `doris-be`（`profiles: ["doris"]`，默认不随栈启动）；镜像 `apache/doris:fe-/be-${DORIS_VERSION}`（Docker Hub 官方声明 amd64+arm64）；端口 9030(MySQL 协议)/8030(FE UI)/9060/8040；卷 `./volumes/doris/{fe-meta,be-storage}`。**GA 前禁止启动**（version-lock.md「Doris 候选」小节 + gap-20260924-001），启用走升级流程。机制见 `references/doris-lakehouse.md`
+- **Doris 服务（待 GA 启用）**：`doris-fe` + `doris-be`（`profiles: ["doris"]`，默认不随栈启动）；镜像 `apache/doris:fe-/be-${DORIS_VERSION}`（Docker Hub 官方声明 amd64+arm64）；端口 9030(MySQL 协议)/8030(FE UI)/9060/8040；卷 `./volumes/doris/{fe-meta,be-storage}`。**GA 前禁止启动**（version-lock.md「Doris 候选」小节 + <gap-id>），启用走升级流程。机制见 `references/doris-lakehouse.md`
 
 ### 2. 版本管理与 JAR 注入
 - **镜像 Tag**：从 `.env` 注入（`FLINK_VERSION`、`FLUSS_VERSION`、`DINKY_VERSION`、`MYSQL_VERSION`、`REDIS_VERSION`、`ZK_VERSION`），不在 compose 硬编码

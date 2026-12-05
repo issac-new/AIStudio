@@ -1,7 +1,7 @@
 # ontology.md 学术设备档案（2026-09-08 教条排查移出）
 
 > 来源：`_shared/02-org-orchestration/ontology.md` @ commit f8b24ec：L157-228（§一-bis）、L262-276（§一-bis-3）、L278-291（§一-bis-4） | 排查证据：research/2026-09-08-dogma-audit-findings.json 条目 4/5/6
-> 移出原因：三段均无运行时消费方（grep bin/scripts/skills/cron 零命中；表段自称的季度复审 cron、ValueChain 周报产物、蓝军门实体解析实例均不存在），违反「契约层只放活机制」原则。执行卡：kanban t_4eb5ebc3。
+> 移出原因：三段均无运行时消费方（grep bin/scripts/skills/cron 零命中；表段自称的季度复审 cron、ValueChain 周报产物、蓝军门实体解析实例均不存在），违反「契约层只放活机制」原则。执行卡：kanban <card-id>。
 > 复查条件（每段各一行，条件出现时回迁正文）：
 > - §一-bis Process Types/ValueChain：首个真实 Process 由 orchestrator 非测试路径创建时回迁
 > - §一-bis-3 OntoClean 元性质审计表：出现真实复审脚本+cron 消费时回迁

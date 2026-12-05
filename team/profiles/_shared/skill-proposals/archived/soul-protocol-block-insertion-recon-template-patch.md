@@ -3,7 +3,7 @@
 > **落地状态**: ✅ 已落地 2026-08-25：patch 入 devops/soul-protocol-block-insertion v1.1.0——新增 Point A-bis（侦察摘要模板 + 机械校验 + 审计探针，基线执行率 13%）
 
 
-> 产出： platform-skill-miner · 2026-08-25 · 基线挖掘 t_f4fd26da
+> 产出： platform-skill-miner · 2026-08-25 · 基线挖掘 <card-id>
 > markings: [TLP:GREEN, EYES-ONLY:platform]
 
 ## 触发条件
@@ -16,14 +16,14 @@
 
 | # | task_id | board | 观察 |
 |---|---------|-------|------|
-| 1 | t_25432cc9 | swarm | worker-coder 写侦察摘要（含现有能力基线+patch 目标文件实测行数）——**高质量范例**，但字段结构为即兴发挥 |
-| 2 | t_70e1ff4c | swarm | orchestrator 写侦察摘要，且**诊断修正**：「6大问题中部分诊断过重——5/6 教师 SOUL.md 已有范式段」——侦察防止了过度修复，价值实证 |
-| 3 | t_5c0dfbe8 | swarm | 同一任务出现 **3 个不同 author 的侦察摘要**（orchestrator / worker / 落地执行），格式各异、字段重叠——缺统一模板 |
-| 4 | t_66d1140b | platform | platform-ontology-curator 侦察含**认知自检**（确认偏误/可用性启发/锚定逐条过）+ 实测 schema 断言（tasks 无 metadata 列）——高质量范例 |
+| 1 | <card-id> | swarm | worker-coder 写侦察摘要（含现有能力基线+patch 目标文件实测行数）——**高质量范例**，但字段结构为即兴发挥 |
+| 2 | <card-id> | swarm | orchestrator 写侦察摘要，且**诊断修正**：「6大问题中部分诊断过重——5/6 教师 SOUL.md 已有范式段」——侦察防止了过度修复，价值实证 |
+| 3 | <card-id> | swarm | 同一任务出现 **3 个不同 author 的侦察摘要**（orchestrator / worker / 落地执行），格式各异、字段重叠——缺统一模板 |
+| 4 | <card-id> | platform | platform-ontology-curator 侦察含**认知自检**（确认偏误/可用性启发/锚定逐条过）+ 实测 schema 断言（tasks 无 metadata 列）——高质量范例 |
 
 **频率**: 7 / 53（跨 swarm/platform/[已移除] 三 board，多 profile：worker-coder/orchestrator/platform-ontology-curator/[已移除]/[已移除]）
 
-**对照证据（缺失侧）**: t_a257ada7 解剖④实测——R3 staged-action-proposal 前置规则执行率仅 ~10%（46 任务/50 run 中仅 5 条 comment 含该标记），说明协议类规则若无机械执行点+模板，落地率极差。前线侦察摘要执行率（7/53≈13%）处于同一量级，印证「有协议无模板=低执行率」。
+**对照证据（缺失侧）**: <card-id> 解剖④实测——R3 staged-action-proposal 前置规则执行率仅 ~10%（46 任务/50 run 中仅 5 条 comment 含该标记），说明协议类规则若无机械执行点+模板，落地率极差。前线侦察摘要执行率（7/53≈13%）处于同一量级，印证「有协议无模板=低执行率」。
 
 ## 四段式内容（patch 到 soul-protocol-block-insertion 的新增段）
 
@@ -61,8 +61,8 @@
 
 ### 3. 陷阱
 
-- **侦察摘要不等于侦察行为**：t_a257ada7 证明无机械校验的协议执行率 ~10%——但即使写了 comment 也要抽查「本地现状」是否真为实测（防「自述式侦察」）
-- **不要追溯性补写**：侦察摘要的时间价值在「开工前」，事后补写的摘要无防错功能（t_944ea2b0 的年龄修正只有在设计前发现才有意义）
+- **侦察摘要不等于侦察行为**：<card-id> 证明无机械校验的协议执行率 ~10%——但即使写了 comment 也要抽查「本地现状」是否真为实测（防「自述式侦察」）
+- **不要追溯性补写**：侦察摘要的时间价值在「开工前」，事后补写的摘要无防错功能（<card-id> 的年龄修正只有在设计前发现才有意义）
 
 ### 4. 验证（如何机械验证 patch 生效）
 
@@ -79,5 +79,5 @@
 ## 预期收益
 
 - 统一 7+ profile 的侦察输出格式，使下游（orchestrator 验收/审计/skill-miner 挖掘）可机械解析
-- 把「关键情报」字段制度化：t_944ea2b0（年龄修正）、t_70e1ff4c（诊断过重修正）类高价值发现从偶发变成可预期
+- 把「关键情报」字段制度化：<card-id>（年龄修正）、<card-id>（诊断过重修正）类高价值发现从偶发变成可预期
 - 为执行率回归提供可测量基线（当前 13%）

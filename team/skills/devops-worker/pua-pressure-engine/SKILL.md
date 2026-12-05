@@ -63,7 +63,7 @@ metadata:
 ### 外部 Oracle（完成声明前强制，v1.1.0 增补）
 
 > 来源：tanweai/pua 3.5.1 pua-loop「Oracle Isolation / 二阶 Gate」（skills/pua-loop/SKILL.md:16-41，
-> 经 t_9212f28e 报告 §一 D1 引入）。三态语义以
+> 经 <card-id> 报告 §一 D1 引入）。三态语义以
 > `_shared/02-org-orchestration/acceptance-tri-state-protocol.md` 为唯一口径，此处不复制。
 
 机制：Phase 1 模型自跑 build/test 自判完成；Phase 2 **验收方独立运行**验证命令（非模型自跑），

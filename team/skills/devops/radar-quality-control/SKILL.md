@@ -9,7 +9,7 @@ metadata:
 
 # Radar Quality Control — 情报雷达扩源与报告质量
 
-管辖：`life-workbench/scripts/` 的雷达管线（radar_fetch / domain_nightly / build_domain_report /
+管辖：`<nightly-loop-repo>/scripts/` 的雷达管线（radar_fetch / domain_nightly / build_domain_report /
 build_[已移除]_report / radar_llm_brief / send_report_email）。管道运维（幂等/补跑/投递）见
 nightly-radar-runbook 与 domain-nightly-ops；本 skill 管内容质量与源扩展。
 
@@ -36,7 +36,7 @@ nightly-radar-runbook 与 domain-nightly-ops；本 skill 管内容质量与源�
 - 关键词打分：ASCII 词 word-boundary、中文词 in——substring 会中文恒 False + `agent` 误中 `user-agent`。
 - GEO 投毒识别（来源：TC260《人工智能安全治理框架3.0》专栏四，2026-09-24 融合）：情报源被 GEO（生成式引擎优化）批量内容污染的信号——同一主张在多个低权威源集中出现、虚构评测数据、假冒专家身份、品牌评价异常密集。命中信号的条目降权或剔除，来源进拒收源清单；LLM 摘要不得把单一批量投放内容当成多源印证的共识。
 
-## 登记佐证红线（gap_register 守门，t_3663d4e6）
+## 登记佐证红线（gap_register 守门，<card-id>）
 
 - 两级判据（gap_register.py _ownership_adjudication_reason，add 与 dispatch 共用）：
   ① 破坏性断言（「X 板丢了卡」「Y 库缺数据」「被回滚/覆盖」）登记时刻文本无法自证
@@ -46,7 +46,7 @@ nightly-radar-runbook 与 domain-nightly-ops；本 skill 管内容质量与源�
 - 降级 fail-open：仍入账、dispatch 不派工；佐证补齐（或改写为带佐证的归属性结论）
   后人工 update --set needs_adjudication=null 放行。LLM 登记环节不应依赖此兜底，
   建议环节就按佐证要求自查。
-- 判例：gap-20261013-004——「swarm 板丢了 8 张 done 卡」实为 platform 板卡误记到
+- 判例：<gap-id>——「swarm 板丢了 8 张 done 卡」实为 platform 板卡误记到
   swarm 板名下，无佐证入账派工浪费夜间预算；机械核查 16 库后判定 REJECT。
 
 ## LLM 限额兜底（always-on，2026-10-19 fin-sentinel 实证）
@@ -102,7 +102,7 @@ nightly-radar-runbook 与 domain-nightly-ops；本 skill 管内容质量与源�
 4. 双份同步 `~/.hermes/scripts/` + diff 复核（两份并存不同步 = cron 跑旧版，
    修复静默不生效——无论改哪份，收工前 diff 两份必须一致）
 
-## 扩源三层裁决（模型只提议，代码裁决，t_d6129454 融合）
+## 扩源三层裁决（模型只提议，代码裁决，<card-id> 融合）
 
 上游锚：openexecutive monitoring/research/watch_policy.py:1-45——模型不再直接
 调 add_watchlist（曾经模型提什么就上什么、无理由、live 生效），改为 propose →

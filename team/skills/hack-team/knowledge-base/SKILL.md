@@ -18,7 +18,7 @@ metadata:
       - "sapper-v2（github.com/N1nEmAn/sapper-v2，MIT）README §2 History 三层 + §5 Isomorphism transfer——按模式自写，未 vendor 正文"
       - "reverse-skill（github.com/zhaoxuya520/reverse-skill，MIT）README_AI.md『Auto-Evolution Mechanism』节（本地锚点 repo-reverse-skill-AI.md:488-523）——按模式自写，未 vendor 正文"
       - "融合档案 /Users/YOURNAME/.hermes/shared/research/hack-teams-fusion-20261101/FUSION-DOSSIER.md §二 机制2/4/5 + §七 融合纪律"
-    fusion_wave: W1-B (t_92231462, 2026-11-02)
+    fusion_wave: W1-B (<card-id>, 2026-11-02)
 ---
 
 # Knowledge Base — 分层知识库 + 经验写回闭环

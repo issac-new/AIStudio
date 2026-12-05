@@ -7,7 +7,7 @@
 
 ## 完整打法
 
-（gap-20261031-001 / t_6aedc2f6；判定 TRACK——方法论面已有承载，真增量=Gate 5 因果归因）
+（<gap-id> / <card-id>；判定 TRACK——方法论面已有承载，真增量=Gate 5 因果归因）
 
 - 事件（observed，OpenAI 官方一手 "A thousand fewer paths to root"，2026-11-04）：
   未发布 cyber 模型驱动的自主漏洞性发现-利用-补丁流水线，2026-10 中旬单次运行：
@@ -32,7 +32,7 @@
     fp-check 六门 + pentest-methodology-fusion §4 三态协议；
   - KASAN VM 动态验证 ≈ 独立验证模块（VERIFIED 才入报告）；
   - "3.1% 错误分析"印证审计侧人工确认数据流可达的纪律有效；
-  - 全量骨架复刻 = gap-20261031-002（open，四层架构漏洞挖掘 Agent，不重复建设）。
+  - 全量骨架复刻 = <gap-id>（open，四层架构漏洞挖掘 Agent，不重复建设）。
 - 10 项新利用技术：2 持久弹性对象（内核 cache 喷射）+ 2 页面 grooming +
   5 data-only 提权 + 1 任意类型混淆（技术细节未公开，仅存类别）。
 - 修复面时点（10 天扫描结束时）：61 已上游修复 + 43 staging + 299 公开讨论中。

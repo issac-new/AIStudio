@@ -12,7 +12,7 @@ metadata:
 
 # 证据门控执行 (Evidence-Governed Execution)
 
-> 融合来源（2026-10-28，卡 t_58855791）：
+> 融合来源（2026-10-28，卡 <card-id>）：
 > - **CyberStrikeAI**（源码级，AIPentest/CyberStrikeAI main tarball 2026-10-27）——证据门/Jev 治理/C2 危险分类/回放卫生
 > - **Sonic Harness**（**转述源降权**：闭源商业产品蛙池 AI Desktop，源=公众号技术报告拆解+前置战报，无 file:line，引用不得升格为源码证据）——长程执行纪律
 > - **VulnHouse 验证引擎**（前置战报转述）——验收器四策略

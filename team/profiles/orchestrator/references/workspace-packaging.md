@@ -3,7 +3,7 @@
 当 orchestrator 作为父任务（root task）在其所有子任务完成后执行综合/合成时，**必须在其完成前** 执行以下打包操作：
 
 1. **打包父任务 workspace**: 将父任务（当前 orchestrator 任务）的 workspace 目录内容打包为 zip 文件
-2. **命名规范**: zip 文件名格式为 `<parent-task-id>-workspace.zip`（如 `t_26324c18-workspace.zip`）
+2. **命名规范**: zip 文件名格式为 `<parent-task-id>-workspace.zip`（如 `<card-id>-workspace.zip`）
 3. **分发到子任务**: 将 zip 文件复制到**每个子任务的 workspace 目录**下
 4. **记录在 metadata**: 在 `kanban_complete()` 的 `metadata` 中添加字段 `child_workspace_zips: ["<child_id>:<zip_path>", ...]`
 

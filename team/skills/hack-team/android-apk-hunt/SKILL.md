@@ -2,7 +2,7 @@
 name: android-apk-hunt
 description: "Android APK 一体化狩猎：零预处理快筛（Manifest 组件面秒读/密钥·签名·接口关键词矩阵/按需单类反编译，大包先筛后反编译）→ 壳识别与脱壳（Frida dump/在线/非root）→ JADX+apktool 全量反编译与 so/H5/assets 标准产物 → 组件深挖优先级矩阵（P0 硬编码密钥追踪→未授权接口、P1 Intent 重定向、P2 命令注入、P3 Deep Link→WebView 注入、P4 ContentProvider 路径遍历）→ 无 Frida/无 Root 验证与 PoC 构建。含厂商 SRC 忽略清单与分流。仅授权测试使用。"
 version: 1.1.0
-author: "hack-auditor (CK-Fusion T2, 2026-11-09; v1.1.0 增量吸收 FreeBuf 511240《AI 加持 Android 逆向》, gap-20261107-002)"
+author: "hack-auditor (CK-Fusion T2, 2026-11-09; v1.1.0 增量吸收 FreeBuf 511240《AI 加持 Android 逆向》, <gap-id>)"
 license: "MIT (source repo) / internal (本机适配)"
 routing:
   phase: [recon, enum, exploit]

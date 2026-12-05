@@ -19,6 +19,9 @@ find . \( -name ".git" -o -name "*.bak*" -o -name "*.rollback*" -o -name "*.log"
 
 # 档案本体确认（引用名可留，本体必须不存在）
 find . \( -name "child-profile.md" -o -name "mom-observations" \) -not -path "./.git/*"
+
+# 不分发技能的本体确认（必须为空）
+find . -type d -name "closed-webapp-bundle-recon" -not -path "./.git/*"
 ```
 
 ## Secret 模式表
@@ -44,6 +47,38 @@ find . \( -name "child-profile.md" -o -name "mom-observations" \) -not -path "./
 - 硬编码用户路径 `/Users/<name>` → `/Users/YOURNAME`（一次性可达上百文件，sed 循环处理 md/yaml/py/sh/json/txt）
 - 家人姓名/生日/住址/学校 → 泛化占位符（`your-child`、`CHILD_BIRTH`、`your-neighborhood`）
 - SOUL 里的**引用名**（child-profile.md 等）保留——只要本体文件不在树中
+- 微信用户标识的全值与省略形（表格里 `…@im.wechat` 这种写法先核是不是真值）→ `<weixin-user-id>`
+
+## 内部过程标识模式表
+
+公开包的读者查不到这些对象，引用它们只暴露内部过程。现行文档里一律换成占位符；脚本常量、文件名与程序生成规则除外。
+
+| 模式 | 正则片段 | 换成 | 备注 |
+|---|---|---|---|
+| 看板卡号 | `(?<![A-Za-z0-9_])t_[0-9a-f]{8}(?![0-9a-f])` | `<card-id>` | 本机 `git grep` 不支持 `-P`，用 Python 复算；`t_evals…` 是程序生成规则，不命中 |
+| 缺口登记编号 | `gap-2026\d{4}-\d{3}` | `<gap-id>` | |
+| 私有仓名 | 夜间循环正本仓的仓名（字面量见 `team/tests/test_internal_process_ids.py`） | `<nightly-loop-repo>` | 出现在路径里时保持路径形态 |
+| 微信用户标识 | `[A-Za-z0-9_-]{20,}@im\.wechat`，以及 `xxxx...@im\.wechat` 省略形 | `<weixin-user-id>` | 与隐私模式表同一条 |
+
+```bash
+# 内部过程标识与微信用户标识：只打名单，命中即处理
+python3 - <<'PY'
+import pathlib, re
+rx = re.compile(rb"(?<![A-Za-z0-9_])t_[0-9a-f]{8}(?![0-9a-f])|gap-2026[0-9]{4}-[0-9]{3}"
+                rb"|[A-Za-z0-9_-]{20,}@im\.wechat|[A-Za-z0-9_-]{4,}\.\.\.@im\.wechat")
+for p in pathlib.Path(".").rglob("*"):
+    if p.is_file() and ".git" not in p.parts and b"\0" not in p.read_bytes()[:8192]:
+        for i, line in enumerate(p.read_bytes().split(b"\n"), 1):
+            if rx.search(line):
+                print(f"{p}:{i}")
+PY
+```
+
+## 不分发的技能
+
+| 技能 | 理由 | 判法 |
+|---|---|---|
+| `closed-webapp-bundle-recon` | 对第三方闭源产品的发行包做静态取证；内容干净也不改变它做的事 | 打包树上目录本体必须不存在；引用名可留 |
 
 ## jobs.json 私人条目过滤
 

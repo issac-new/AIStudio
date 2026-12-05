@@ -1,7 +1,7 @@
 # 结构演化回滚协议（Structure Evolution & Rollback — 共享参考）
 
 > 层级：03-evolution-memory（进化记忆层共享协议）
-> 来源：t_125bdf58 引入，依据 arXiv:2608.21156 §4.5 + §6.3（Graph Engineering survey, DEEP-JLU）
+> 来源：<card-id> 引入，依据 arXiv:2608.21156 §4.5 + §6.3（Graph Engineering survey, DEEP-JLU）
 > 触发词：结构演化 / 改编制 / 改名 profile / 删 skill / 批量改配置 / update 漂移 / 回滚
 
 ## 一句话

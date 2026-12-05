@@ -113,7 +113,7 @@ delegate→worker→subagent、跨板派卡、ACP 调用构成事实上的智能
 
 ### 10. Scope Guard：scope-as-code 运行时逐目标校验（2026-10-28 Cybermes delta A1 融合，按模式重写非 vendor；2026-11-14 补规则 5/6）
 
-> 来源：Cybermes v3.0.0 Scope Guard（a84b0b0；`pkg/scope/scope.go:16-22` ScopeConfig 四字段、`:145` out-of-scope 优先 Strict Exclusion），delta 报告 research/cybermes-delta-20261028/ 必吸收 A1（t_87adf8cb 吸收）；**2026-11-14 增量**补规则 5/6——上游本轮修掉 scope 空文件 fail-open 洞并加敏感域硬阻断，证明该机制是活跃维护的安全核心。
+> 来源：Cybermes v3.0.0 Scope Guard（a84b0b0；`pkg/scope/scope.go:16-22` ScopeConfig 四字段、`:145` out-of-scope 优先 Strict Exclusion），delta 报告 research/cybermes-delta-20261028/ 必吸收 A1（<card-id> 吸收）；**2026-11-14 增量**补规则 5/6——上游本轮修掉 scope 空文件 fail-open 洞并加敏感域硬阻断，证明该机制是活跃维护的安全核心。
 
 授权门（§1）是**派卡时判定**；本节把授权边界落成 scope.yaml 代码文件，worker **运行时逐目标校验**——不靠人记清单。适用：hack 域任何逐个触碰多目标（域名/IP/URL/路径）的执行环节（worker 脚本、批量探测循环、MCP handler）。
 

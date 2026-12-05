@@ -13,7 +13,7 @@
 
 
 
-> 提案来源: wx-fusion-20261016 子卡C4（t_f6480ea4，platform-skill-miner）
+> 提案来源: wx-fusion-20261016 子卡C4（<card-id>，platform-skill-miner）
 > 类型: 融合缺口提案（非挖掘频率提案——缺口判定来自 FUSION-VERDICT 而非 comment 挖掘）
 > 状态: 待评审 ｜ 提案日 2026-10-16 ｜ 依据裁决矩阵 FUSION-VERDICT-20261016.md §4 C4 行
 

@@ -3,7 +3,7 @@
 > **事实源文件**——Doris 集成机制细节的唯一权威载体，SOUL 只引用本文件不复述。
 > 来源：微信文章《Apache Doris + Paimon 2.0：构建 Agentic AI 数据闭环》（李文强，2026-09-24）+ Doris roadmap（github.com/apache/doris/issues/66418）+ Kwai 向量检索博客 + Paimon Catalog 官方文档
 > 裁决与语境过滤：`workspace/research/agentic-ai-data-loop-20260924/FUSION-REPORT.md`
-> ⚠️ 成色：语义落地；**Doris 4.2 未 GA（2026-09-24 时点最新已发布 4.1.4），以下 4.2 能力均为官方 roadmap/博客声明，本机未部署未实测，效力待 4.2 GA 后验证（gap-20260924-001）**
+> ⚠️ 成色：语义落地；**Doris 4.2 未 GA（2026-09-24 时点最新已发布 4.1.4），以下 4.2 能力均为官方 roadmap/博客声明，本机未部署未实测，效力待 4.2 GA 后验证（<gap-id>）**
 
 ---
 
@@ -93,4 +93,4 @@ WHEN NOT MATCHED THEN INSERT (record_id, review_status, defect_type)
 - **路由落点**：data-orchestrator 路由表新增 Doris/OLAP 查询/SQL 写回关键词
 - **建模落点**：data-arch 表设计决策清单新增「向量列内联 vs 独立表」「写回表（Agent 结果/人工复核状态）设计」
 - **部署落点**：data-infra compose `doris` 服务（profiles: [doris]，默认不启动，4.2 GA 后激活）
-- **效力验证钩子**：gap-20260924-001（Doris 4.2 GA 后部署+读写回环实测）
+- **效力验证钩子**：<gap-id>（Doris 4.2 GA 后部署+读写回环实测）

@@ -1,7 +1,7 @@
 ---
 name: aistudio-incremental-sync
 description: "Use when 判定/执行 hermes 侧变更同步到 AIStudio 公开仓。含覆盖面对照与脱敏口径。"
-version: 1.0.0
+version: 1.1.0
 author: orchestrator
 license: MIT
 metadata:
@@ -38,7 +38,11 @@ tags: [aistudio, sync, mirror, desensitize, github]
    则镜像是对的，免动作。
 3. **同步+脱敏**：live → 镜像 cp 时执行公开仓口径：
    `/Users/<真名>` → `/Users/YOURNAME`；外置盘/冷存档路径盘符泛化；
-   邮箱/凭据零容忍；RFC1918 私有网段（192.168.x）沿用镜像历史口径可保留。
+   邮箱/凭据零容忍；RFC1918 私有网段（192.168.x）沿用镜像历史口径可保留；
+   **内部过程标识换占位符**（现行文档一律换；脚本常量、文件名、程序生成规则除外）——
+   看板卡号（`t_` 加 8 位十六进制）→ `<card-id>`，缺口登记编号（`gap-` 加日期与序号）→ `<gap-id>`，
+   夜间循环正本仓的仓名 → `<nightly-loop-repo>`，微信用户标识的全值与省略形 → `<weixin-user-id>`。
+   守门是 `team/tests/test_internal_process_ids.py`，只清存量不改这一步，下轮同步会回潮。
    同步后 `grep -c /Users/<真名>` 归零才继续。
 4. **隔离提交**：AIStudio 工作树常有其他会话的脏态（vendor/ 下游仓文件、trace
    日志）——只 `git add <自己同步的文件>`，绝不 `git add -A`；commit message 按批

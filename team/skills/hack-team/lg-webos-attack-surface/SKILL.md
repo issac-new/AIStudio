@@ -12,7 +12,7 @@ metadata:
 
 > 来源：SSD Secure Disclosure `lg-webos-sync-demo-preauth-rce`（2026-10-12 公开，TyphoonPWN 2026 webOS 组三等奖，无 CVE）+
 > Bitdefender `vulnerabilities-identified-in-lg-webos`（2024-04-09，CVE-2023-6317~6320）。
-> 本卡（gap-20261014-003 / t_85020cc8）经机械检索坐实：共享板此前对 webOS 攻击面 0 覆盖。
+> 本卡（<gap-id> / <card-id>）经机械检索坐实：共享板此前对 webOS 攻击面 0 覆盖。
 > 未在真机复现——链内所有 verification_path 仅限拿到授权 LG 目标后执行。
 
 ## 触发条件 / When to Use
