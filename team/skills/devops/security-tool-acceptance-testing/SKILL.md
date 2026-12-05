@@ -1,6 +1,6 @@
 ---
 name: security-tool-acceptance-testing
-version: 1.5.0
+version: 1.6.0
 description: "安全工具脚本验收：回环 fixture 零外网测试+状态机复测+工具形状边界自检。"
 platforms: [macos, linux]
 ---
@@ -121,6 +121,18 @@ threading.Thread(target=server.serve_forever, daemon=True).start()
 - **分级**：密钥／泄漏类检测器回显命中行原文 = BLOCKER；其余工具 = WARNING。
 - **三条独立防线逐条验**：只凭 `file:line` 能复查；报告通道（终端与日志都算）不再泄漏；删除行不复活内容就能定位。
 - 原文：v0.6.18 `references/floor-guard.md`:12、59-90、176-178（提交 9c7f62d2、ca5d610c）；调研报告 `~/.hermes/shared/research/addyosmani-agent-skills-delta-20261129/REPORT.md` §五 N1。
+
+## 配方九：威胁模型条目稳定编号演进记账法（shirudo delta，2026-12-06 增 v1.6.0）
+
+> 来源：shirudo-dev/shirudo 增量调研必吸收（HEAD f852db19，U4 关闭轮）。上游锚：`Documentation/security/threat-model.rst:33-46` 编号注册表——G/A/ADV/T/R/U 全系编号是提交、issue、页面都可引用的稳定 ID；本轮新增 A16（假设「密码算法未被破译」，7ce92f8e）与 R24/R25（`:2094`/`:2117`）；U4 关闭＝从未决清单摘号且 Residual 行同步改（`R8,R9,U3,U4,U15` → `R8,R9,U3,U15`）。调研报告：`/Volumes/nvme2230/home-lab/aistudio-delta-evidence-20261206/shirudo-rakazo-archify/REPORT.md` §一。
+
+威胁模型/裁决矩阵条目按稳定编号演进：①新增假设给新 A 号、新风险给新 R 号，在册编号上限只增不减（上游本轮 R 上限 23→25、A 15→16）；②关闭只改状态——移出未决清单、关联 Residual 行摘号，号位永久保留；③编号不重用不重排，引用方（spec/报告/台账）持旧号仍可追溯；④每次增/关各自独立提交留痕。本仓适用：`decisions.jsonl` 编号条目、安全类 spec 的威胁/风险清单。
+
+## 配方十：密码敏捷性诚实披露（shirudo R25 范式，2026-12-06 增 v1.6.0）
+
+> 来源：shirudo threat-model.rst:2117-2132 R25「ML-DSA-87 and SHA-2 as single points of failure」——收紧到单算法的同时显式披露单点故障面：每类工件只带一个签名、无算法回退（原文 "Neither algorithm has a fallback"）、内核 X.509 解析不收 hash-based 方案、签名配置不能切换算法，ML-DSA-87 被伪造或 SHA-2 出 second-preimage 后哪些保证（G1/G5/G7）失效逐条点名。
+
+安全设计引入算法假设时，三条披露齐才算诚实：①算法假设是显式编号条目——写明依赖哪个算法、该假设被破译后哪些保证失效；②无回退就明说无回退，不暗示有备选，并给失效替代路径（换算法要动哪些签名配置、哪个环节物理不收第二类签名）；③披露与机制同文同轮演进（R25 随 A16 同轮登记），不是事后附录。与本仓「失败不隐瞒」红线同构：安全类 spec 含密码/算法假设时照此模板落，不写「采用 X 故安全」式无锚断言。
 
 ## 已知坑
 
