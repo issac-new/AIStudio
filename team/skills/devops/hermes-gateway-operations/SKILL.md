@@ -5,7 +5,7 @@ description: >-
   worker parallelism without independent gateways, and bulk session/task
   cleanup. Covers launchd plist setup, the start-gateway-with-dashboard.sh
   script, dispatcher multi-board enumeration, and SQLite-based pruning.
-version: 1.1.0
+version: 1.2.0
 platforms: [macos, linux]
 metadata:
   hermes:
@@ -450,3 +450,41 @@ false，[已移除] 进程仍会发那条通知——必须对所有启用 email
 超时（默认 180s）。超时 ≠ 失败——进程仍在后台 restart。改用 `hermes gateway start`（已
 停止时），或在 `terminal(background=true, notify=true)` 中跑 restart，再用
 `hermes gateway status` 轮询确认。
+
+## 安全更新（上游发版后）
+
+检出树 `~/.hermes/hermes-agent` 平时带着认证镜像写进去的覆盖层。直接跑 `hermes update`，更新器先把树
+整体储藏（`git stash push --include-untracked`），更新后用三方合并恢复，恢复出来的树与认证镜像不一致。
+实例（2026-12-06 01:26）：载体与 dreaming 两个补丁打进 CONFLICT，树退回载体之前的状态，66 个由载体
+新建的文件与 16 个 dreaming 文件丢失。用包装脚本把一次更新关进可回滚的事务：
+
+```bash
+S=team/skills/devops/hermes-gateway-operations/scripts/host-safe-update.sh
+bash $S                                   # 预演：只读预检，打印阶段清单，不写任何东西
+bash $S --apply --skip-update             # 演练：不跑更新器，只走「还原 → 管线 → 验证 → 重启」
+AISTUDIO_ROOT=<AIStudio 仓根> bash $S --apply   # 真实更新：仓内先换血到目标版本，再跑这一条
+```
+
+脚本按固定顺序执行：停看门狗 → 取树写锁 → 把树还原成发行版纯净态 → `hermes update --yes
+--no-gateway-restart` → 再停一次看门狗 → 放锁后跑认证管线 → 验证 → 等进行中的回合归零后用
+`hermes gateway restart` 重启并确认 → 放锁、装回看门狗、写回执。任一步不达标就回到回滚点。
+
+- **入口默认是预演**，带 `--apply` 才动宿主。预检拒绝退出码 2，零写操作。常见原因与处理：
+  - 树不是认证镜像：先 `python3 ~/.hermes/patches/overlay.py repair`，确认 verify 为 PASS；
+  - 树上有不属于认证镜像的未跟踪文件：确认它们不会被新版覆盖后加 `--allow-untracked`，文件逐个记入
+    回执（本机 2026-12-06 只读实测有 336 个，其中 238 个是 `.bak.<毫秒>` 备份）；
+  - 仓内基线与目标版本不一致：先做仓内换血（`vendor/hermes-agent` 基线等于目标版本）。
+- **阶段 4 到 7 失败退出码 3，已回滚**：HEAD 与认证镜像回到回滚点。回滚先把树还原成纯净态再切换
+  HEAD，再还原成回滚点发行版的纯净态——管线已经把覆盖层写回树时，带着这些改动切换会被 git 拒绝。
+  更新器已经装好的依赖不随回滚撤销，回执里会提示人工核对。
+- **阶段 8 失败退出码 4，不回滚**：代码已更新并通过认证，只是网关没有重启或没有确认。按上一章的读数
+  命令确认没有回合在跑，再手动执行 `hermes gateway restart`。
+- 两个时序事实：更新器退出时会把看门狗装回去，所以更新之后要再停一次；调认证管线之前必须放树写锁，
+  管线自己取锁，锁被持有就空转并返回 0。
+- 每次运行的日志与回执在 `~/.hermes/logs/safe-update/<时间戳>/`：`run.log`、`update.log`、
+  `pipeline.log`、`drain.log`、`restart.log`、`status.log`、`receipt.json`（各阶段结果、回滚点、
+  回滚说明）。
+- 路径与命令都可用环境变量替换（`HSU_HOME`、`HSU_HERMES`、`HSU_PYTHON`、`HSU_LOG_DIR` 与各段等待
+  上限）。`team/tests/test_host_safe_update.py` 在临时目录里搭一套假宿主跑完整流程。
+- 本脚本截至 2026-12-06 没有在真实宿主上实跑过。首次实跑先预演，再 `--apply --skip-update` 演练，
+  最后才带更新。

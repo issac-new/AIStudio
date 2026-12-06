@@ -25,11 +25,13 @@
 
    退出码：`0` 成功；`1` 用法错误；`2` 预检拒绝（零写操作）；`3` 执行失败（已回滚，或失败发生在改动之前）；`4` 树已更新并认证，但有一步要人工跟进（网关未重启或未确认、看门狗没能恢复）。
 
+回滚的顺序：树先还原成此刻 HEAD 的纯净态 → 切回回滚点 → 再还原成回滚点发行版的纯净态 → 把镜像库的 `current` 切回回滚点镜像 → `overlay.py restore`。任何一步失败都不再往下做，回执里写明停在哪一步。
+
    每次执行在一个运行目录里留 `run.log`（阶段日志）、`update.log`、`pipeline.log`、`drain.log`、`restart.log`、`status.log`、`pristine-deleted.txt` 和 `receipt.json`（各阶段结果与耗时、回滚点、新 HEAD、回滚结果）。
 
-2. **新增测试** `team/tests/test_host_safe_update.py`。临时目录搭一套宿主：`HSU_HOME` 下的 git 检出树（一个发行版标签、一个由补丁新建的文件模拟覆盖层）、假的 `overlay.py`（按树的真实状态回答 verify，记录被调用的子命令）、假的 `apply-source-patches.sh`（像真管线一样自己取树写锁、在尾段把看门狗装回去）、假的 `pre-update-quiesce.sh`、PATH 最前面的假 `hermes`（像真更新器一样在退出时把看门狗装回去，像真 `gateway status` 一样在网关没运行时也返回 0）、一个真的 unix 套接字网关应答 `active-work`。
+2. **新增测试** `team/tests/test_host_safe_update.py`。临时目录搭一套宿主：`HSU_HOME` 下的 git 检出树（一个发行版标签、一个由补丁新建的文件模拟覆盖层）、假的 `overlay.py`（按树的真实状态回答 verify，记录被调用的子命令）、假的 `apply-source-patches.sh`（像真管线一样自己取树写锁、在尾段把看门狗装回去）、假的 `pre-update-quiesce.sh`、PATH 最前面的假 `hermes`（像真更新器一样在退出时把看门狗装回去，像真 `gateway status` 一样在网关没运行时也返回 0）、一个真的 unix 套接字网关应答 `active-work`。假管线的镜像号按输入区分（与真工具同口径：基座提交加补丁指纹），失败的那次产物不会覆盖掉回滚点镜像；假 `gateway status` 在重启后可以指定头几次读数仍报旧进程号，模拟真机的异步重启。
 
-3. **技能文档** `team/skills/devops/hermes-gateway-operations/SKILL.md` 新增一节「安全更新（上游发版后）」，frontmatter 版本按既有进位规则升一个 minor：`1.1.0` → `1.2.0`（先例：2026-12-05 新增小节时 `1.0.0` → `1.1.0`）。
+3. **技能文档** `team/skills/devops/hermes-gateway-operations/SKILL.md` 新增一节「安全更新（上游发版后）」，frontmatter 版本按既有进位规则升一个 minor：`1.1.0` → `1.2.0`（先例：2026-12-05 新增小节时 `1.0.0` → `1.1.0`）。小节写明预演、演练、真实更新三条命令，逐条列出预检拒绝的原因与处理、退出码 3 与 4 各自的含义、两个时序事实、日志与回执的位置，并写明本脚本尚未在真实宿主上实跑。
 
 4. **宿主侧零改动**。本批对 `~/.hermes` 只读取证，不改、不删、不执行其中任何脚本。
 
@@ -43,9 +45,9 @@
 | 3 记回滚点 | 当前 HEAD、`git describe` 读数、镜像 id | 退出 `3` |
 | 4 还原纯净 | `git reset --hard <发行版提交>`；只删「镜像清单里 `kind=created`」的文件（清单读不到时改用 SPECS 里各补丁新建的路径）；核对 `git status --porcelain` | 回滚后退出 `3` |
 | 5 更新 | `hermes update --yes --no-gateway-restart`，stdin 接 `/dev/null`；日志里出现储藏或中断字样也算失败；更新器退出后**再停一次看门狗** | 回滚后退出 `3` |
-| 6 管线 | **先放锁**，再 `OVERLAY_TRIGGER=safe-update bash apply-source-patches.sh`，**返回后取回锁** | 回滚后退出 `3` |
+| 6 管线 | **先放锁**，再 `OVERLAY_TRIGGER=safe-update bash apply-source-patches.sh`，**返回后取回锁**（自己仍持有也算取到，随后的分类会判出管线没跑） | 回滚后退出 `3` |
 | 7 验证 | `overlay.py status` 的 verify 为 PASS（带 `--allow-partial` 时 PARTIAL 也算过）；HEAD 等于新发行版提交；仓内基线等于新版本 | 回滚后退出 `3` |
-| 8 重启网关 | 读进行中的回合数并等它归零；`hermes gateway restart`；确认 `gateway status` | 不回滚，退出 `4` |
+| 8 重启网关 | 读进行中的回合数并等它归零；`hermes gateway restart`；确认 `gateway status` 在运行且进程号已变（重启是异步的，进程号没变先继续等，到上限才判没有生效） | 不回滚，退出 `4` |
 | 9 收尾 | 放锁、`pre-update-quiesce.sh start`、写回执 | 退出 `4` |
 
 ### 验收条件
@@ -56,6 +58,8 @@
 - GIVEN 更新器移动 HEAD 后以非零退出，WHEN 运行， THEN 退出码非 0，HEAD 回到回滚点，树上的覆盖层与回滚点镜像一致，锁已放，看门狗已装回。
 - GIVEN 管线输出 `CONFLICT`，WHEN 默认运行， THEN 判失败并回滚；WHEN 带 `--allow-partial`，THEN 继续做完重启。
 - GIVEN 更新进行中收到 SIGTERM，WHEN 脚本退出， THEN 锁已放、看门狗已装回、退出码非 0。
+- GIVEN 更新已把 HEAD 移到新版、管线把覆盖层写回树后报告部分镜像，WHEN 运行， THEN 退出码是 `3`，HEAD 回到回滚点，新版带来的文件不在树上，`current` 指回回滚点镜像，回执的回滚说明里有新旧 HEAD。
+- GIVEN 重启后的头一次状态读数仍是旧进程号，WHEN 确认， THEN 继续等到新进程号出现后判成功；进程号一直不变时，到上限才判「重启没有生效」。
 
 ## 决策记录
 
@@ -77,6 +81,9 @@
 | D14 | 回滚里的 `overlay.py restore` 之前先放锁 | `restore` 自己取树写锁，发现锁的持有者不是自己就返回 3（`overlay.py:551-580`、`924`） | 传 `--no-lock`（否决：那是管线内部的约定，包装脚本不冒充持锁方） |
 | D15 | 回滚前先确认更新器已放手 | 更新标记仍在或内核锁仍被持有时，树的状态未知，此时改树可能与更新器的恢复流程互相覆盖。这种情况下只报告「未回滚，人工处理」 | 无条件回滚（否决：两个写手同时改一棵树） |
 | D16 | 脚本兼容 macOS 自带 bash 3.2 | 宿主脚本都在 `/bin/bash` 3.2 下运行（本机 `/bin/bash` 为 `3.2.57`），测试直接用 `/bin/bash` 执行脚本本体 | 用 bash 4 以上特性（否决：换机器即坏） |
+| D17 | 回滚先还原纯净再切换 HEAD，切回后再还原一次（修订原设计「直接 checkout 回滚点」） | 测试复现：更新已把 HEAD 移到新版、管线又把覆盖层写回树之后，带着这些本地改动 `git checkout` 被 git 拒绝（local changes would be overwritten），HEAD 留在新版上。切换之前还必须删掉新版镜像新建的文件——新版删掉、回滚点发行版又跟踪的路径上若有未跟踪文件，切换同样被拒。切回之后管线留下的覆盖层之外的已跟踪改动也要还原，否则回滚后的树通不过认证 | 直接 checkout（否决：实测失败）；只删镜像新建的文件不还原已跟踪文件（否决：覆盖层之外的改动留在树上） |
+| D18 | 取回树写锁时，自己仍持有也算取到 | 管线被锁挡下没跑时锁一直在本脚本手里；这时再去取锁必然失败，等到 60 秒超时报的是「取不回锁」，掩盖了真正的原因（管线没跑）。认下自己持有的锁之后，随后的输出分类如实报「管线没有跑」 | 维持原判（否决：报错指向错误的原因，排障会被带偏） |
+| D19 | 重启确认容忍异步换进程号（修订原设计「读到相同进程号立即判失败」） | `hermes gateway restart` 返回时旧进程可能还没被替换；同一次演练里前后两次重启也会读到同一个进程号。改为：在运行但进程号与重启前相同，先按「还没确认」继续等，到 `HSU_STATUS_WAIT` 上限仍是同一个进程号才判「重启没有生效」 | 立即判失败（否决：把正常的异步重启报成失败） |
 
 ## 任务卡七项
 
@@ -113,15 +120,20 @@
 - 让纯净判定不忽略锁目录：所有执行路径在阶段 4 回滚，用例「正常 apply」转红。
 - 让更新日志不扫描 `Restoring local changes`：假更新器储藏并恢复后脚本仍报成功，用例「更新器看到的树是纯净的」转红。
 - 让 `gateway status` 只看退出码：网关未运行时判成功，用例「重启后确认」转红。
+- 让回滚带着覆盖层直接切换 HEAD：HEAD 留在新版上，用例「真实更新后管线冲突」转红（套件里有一个变异对照用例专门坐实这一点）。
+- 让重启确认读到相同进程号就判失败：异步重启被报成失败，用例「等新进程号出现」转红。
+- 让回滚不还原已跟踪文件：覆盖层之外的改动留在树上，用例「覆盖层之外的已跟踪改动被还原」转红。
 
 ## 验证
 
-1. 语法：`bash -n team/skills/devops/hermes-gateway-operations/scripts/host-safe-update.sh`。读数随批回填。
-2. 新测试：`python3 -m pytest team/tests/test_host_safe_update.py -q`。用例数与读数随批回填。
-3. 全量：`python3 -m pytest team/tests -q`。改前基线 76 passed（33.44 秒，2026-12-06 本 worktree 实测）；改后读数随批回填。
-4. 变异探针（「验收反例」四条逐一坐实）：读数随批回填。
+1. 语法：`bash -n team/skills/devops/hermes-gateway-operations/scripts/host-safe-update.sh` 通过；`shellcheck -s bash` 只有两条 SC2329 提示（`on_exit`、`on_signal` 经 trap 间接调用），无告警与错误。
+2. 新测试：`python3 -m pytest team/tests/test_host_safe_update.py -q -p no:cacheprovider`，**52 passed**（99 秒，2026-12-06 17:40 本 worktree）。其中两个是变异对照用例：去掉「调管线前放锁」那一行，脚本必须判出管线没跑；去掉「切换 HEAD 之前先还原纯净态」，缺陷重现（HEAD 留在新版上）。
+3. 全量：`python3 -m pytest team/tests -q -p no:cacheprovider`，改前基线 76 passed；加入本批测试后的第一次全量 **125 passed**（179.82 秒，含本测试文件当时的 49 例）；定稿后 **128 passed**（125.39 秒，2026-12-06 17:44，含本测试文件 52 例）。
+4. 变异探针（一次性脚本，不入库；逐个改坏脚本一处逻辑后跑对应用例，8 个全部转红，恢复后文件按字节一致）：重启确认不容忍异步换进程号、进程号一直相同也判重启成功、重启后完全不比进程号、管线返回后不取回树写锁、回滚第二步不还原纯净、回滚里不删镜像新建文件、回滚切换前不还原此刻 HEAD 的纯净态、切换前不删镜像新建文件。**没有用例守着的一处**：进程号解析支持一次列出多个进程号（多路复用器的状态行），夹具的状态行只有一个进程号，变异探针抓不到。
+5. 宿主侧只读取证（2026-12-06 17:20 复核，未写、未执行宿主脚本）：`overlay.py` 的 `status` 输出格式（`overlay.py:850-866`）、镜像清单的 `kind` 取值（`created`/`tracked`/`absent`，`overlay.py:443-447`）、镜像号由基座提交与补丁指纹决定（`overlay.py:392`）、`restore` 只改写与镜像不同的文件（`overlay.py:711-738`）；控制套接字的 `active-work` 动作与应答字段（`gateway/run_active_work_verb.py:51-53`）；树写锁库的 mkdir 原子锁与 holder 记法（`patches/lib/tree_write_gate.sh:44-74`）；`gateway status` 的运行字样与进程号写法（`gateway.py:5496`、`5516`、`5526`，`gateway_launchd.py:1050-1070`）。
 5. 宿主侧只读取证（2026-12-06，未写、未执行宿主脚本）：`overlay.py status` 输出格式见 `patches/overlay.py:850-866`；`git describe --tags --exact-match HEAD` 输出 `v0.23.6`；`cache/overlay-certified/current -> images/98c08c95423dc614`，该镜像清单 `created` 118、`tracked` 139；`git stash list` 为空。
-6. **本脚本尚未在真实宿主上实跑。** 首次实跑由主会话在宿主管线会话收工后进行，先 `--dry-run`，再 `--apply --skip-update` 演练，最后才带更新。
+6. 未覆盖：`gateway status` 的状态行不暴露进程号时（多路复用器形态）不做「重启是否生效」的进程号比对，只看在运行字样；这一分支有用例之外的代码走查。
+7. **本脚本尚未在真实宿主上实跑。** 首次实跑由主会话在宿主管线会话收工后进行，先 `--dry-run`，再 `--apply --skip-update` 演练，最后才带更新。
 
 ## 设计文档影响
 
