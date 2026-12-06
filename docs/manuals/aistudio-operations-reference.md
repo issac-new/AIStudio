@@ -485,7 +485,7 @@ powershell -ExecutionPolicy Bypass -File install\install-windows.ps1
 1. `aistudio-full-<ver>-src.tar.gz`。
 2. `swarm-yuan-offline-<ver>-everything.zip`，附配套 SHA256SUMS。
 
-GitHub Release 与 ModelScope 都只发布 full 与 yuan everything 两件主资产及配套 SHA256SUMS；四模块源码包和 DMG/zip 构建物不再上传，旧远端资产默认保留。当前整体版本为 1.0.26-overlay，四个模块分别为 cockpit 0.8.39-studio.1、agent-teams v0.23.6-team.3、Ycode 4.0.0、yuan v2.107.2。`docs/superpowers/specs/2026-11-03-release-asset-policy-twopackage.md:3-15`、`RELEASE-MANIFEST.json` 的 `modules.*.version` 四行与 `packaging.fullPackage`、`releaseBatches` 两节、`RELEASE-NOTES.md` 顶部当前版本小节与「产物分发口径」「版本」两节（按节与字段指位，不用行号）。
+GitHub Release 与 ModelScope 都只发布 full 与 yuan everything 两件主资产及配套 SHA256SUMS；四模块源码包和 DMG/zip 构建物不再上传，旧远端资产默认保留。当前整体版本为 1.0.26-overlay，四个模块分别为 cockpit 0.8.39-studio.1、agent-teams v0.23.6-team.4、Ycode 4.0.0、yuan v2.107.2。`docs/superpowers/specs/2026-11-03-release-asset-policy-twopackage.md:3-15`、`RELEASE-MANIFEST.json` 的 `modules.*.version` 四行与 `packaging.fullPackage`、`releaseBatches` 两节、`RELEASE-NOTES.md` 顶部当前版本小节与「产物分发口径」「版本」两节（按节与字段指位，不用行号）。
 
 **【只读】发布对账和 dry-run：**
 
@@ -511,7 +511,7 @@ shasum -a 256 \
   > release/SHA256SUMS-v1.0.26-overlay.txt
 ```
 
-full 默认只打整体包并生成 `dist/release/SHA256SUMS`。`scripts/make-release-packages.mjs` 的准出前置段（release:gate 调用与 dry-run 分流）。最后一段命令为两件资产生成配套校验文件，文件名和双通道布局遵循 `docs/superpowers/specs/2026-11-03-release-asset-policy-twopackage.md` 的两包口径节。注意 everything 资产名的版本前**没有 `v`**，SUMS 文件名则使用 `SHA256SUMS-v<版本>.txt`。yuan 的 everything 当前采用 R134：`--no-vendor + knowledge + docs + github-src`，技能本体随包，**可经 pip/npm 镜像安装的运行时不内嵌**，所以 everything 不等于完全断网自足。`skills/swarm-yuan/scripts/make-offline-bundle.sh:33-47,53-65`、`docs/superpowers/specs/2026-11-07-r143-runtime-refresh-regression-release.md:32-36`、`RELEASE-NOTES.md:48-52`。
+full 默认只打整体包并生成 `dist/release/SHA256SUMS`。`scripts/make-release-packages.mjs` 的准出前置段（release:gate 调用与 dry-run 分流）。发版前须有一次复发读数（7 天内），由 release-evidence 把关：`npm run release:packages` 先跑 `release:preflight`，其中 `scripts/release-evidence.mjs` 检查 `.swarm-yuan/recurrence.jsonl` 的最近读数，超过 7 天或账本缺失即红，修法是发版前跑 `node scripts/recurrence-report.mjs`，并把账本新增行带进发版回填提交。最后一段命令为两件资产生成配套校验文件，文件名和双通道布局遵循 `docs/superpowers/specs/2026-11-03-release-asset-policy-twopackage.md` 的两包口径节。注意 everything 资产名的版本前**没有 `v`**，SUMS 文件名则使用 `SHA256SUMS-v<版本>.txt`。yuan 的 everything 当前采用 R134：`--no-vendor + knowledge + docs + github-src`，技能本体随包，**可经 pip/npm 镜像安装的运行时不内嵌**，所以 everything 不等于完全断网自足。`skills/swarm-yuan/scripts/make-offline-bundle.sh:33-47,53-65`、`docs/superpowers/specs/2026-11-07-r143-runtime-refresh-regression-release.md:32-36`、`RELEASE-NOTES.md:48-52`。
 
 **【只读】本地校验示例：**
 

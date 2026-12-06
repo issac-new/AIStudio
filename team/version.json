@@ -1,9 +1,9 @@
 {
-  "version": "v0.23.6-team.3",
+  "version": "v0.23.6-team.4",
   "base": "0.23.6",
   "extension": "team",
-  "extN": 3,
+  "extN": 4,
   "upstreamCommit": "a6d60eda2a",
   "carrierOf": "agent-teams 模块",
-  "note": "机器可读载体（2026-10-28 K4）：与 team/VERSION 首行、vendor/VENDOR.md 的 hermes-agent 行互为对账；release:check 三方交叉校验。真源仍是 team/VERSION，本文件供程序读取。v0.23.6-team.3 扩展序进位（2026-12-06 发版批：底座 hermes-agent v0.23.6 不变，承载 team.2 资产发布后落入 team/ 的三批内容——N38 清偿批与第二轮（插件副本刷宿主修订版、人格/共享规则/技能/知识库仓宿主对齐、家庭相邻教育域移出公开包、缺省模型统一 glm-5.3-flash、内部标识脱敏）、L038 吸收批（claim-check 1.4.0、worker-completion-independence-verification 1.13.0、prompt-injection-guard 1.7.0、security-tool-acceptance-testing 1.6.0、吸收总账 L038 与技术台账 §3.9），以及本批安装文档 pip 路线订正、工具钉版对齐宿主实装、apply-source-patches.sh 同步宿主管线正本；规格 2026-12-06-hermes-agent-local-port-and-team3）。上一版 v0.23.6-team.2 承载 L035 吸收批（2026-12-04，规格 2026-12-04-release-v1.0.25-overlay）。"
+  "note": "机器可读载体（2026-10-28 K4）：与 team/VERSION 首行、vendor/VENDOR.md 的 hermes-agent 行互为对账；release:check 三方交叉校验。真源仍是 team/VERSION，本文件供程序读取。v0.23.6-team.4 扩展序进位（2026-12-06 N39 收口小批：底座 hermes-agent v0.23.6 不变，承载 team.3 资产之后落入 team/ 的内容——rea-reverse-engineering 技能的 Kuna 行更新到 1.1015（技能版本 1.7.1）、技术组件台账本机面机械比对第七次执行、吸收总账表二 P112 与 P115 两条处置改为不吸收；规格 2026-12-06-n39-closeout-policies-team4）。本底座线此前三代沿革：v0.23.6-team.1 为底座 v0.23.5→v0.23.6 换血（2026-12-02，规格 2026-12-02-tech-ledger-latest-compat）；v0.23.6-team.2 承载 L035 吸收批（2026-12-04，规格 2026-12-04-release-v1.0.25-overlay）；v0.23.6-team.3 承载 N38 清偿批与第二轮、L038 吸收批，以及安装文档订正、工具钉版对齐与 apply-source-patches.sh 同步宿主管线正本（2026-12-06 发版批，规格 2026-12-06-hermes-agent-local-port-and-team3）。"
 }

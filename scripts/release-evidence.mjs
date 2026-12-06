@@ -3,7 +3,8 @@
 //
 // 背景：发布链此前只对版本载体做静态对账（release:check），不证明「这份包里带的
 // 测试证据对应当前 HEAD」。本脚本把 版本 / tag / HEAD / treeHash / junit 计数 /
-// engineering.basic-check 判定 绑成一份 RELEASE-EVIDENCE.json，缺证据或证据陈旧即失败。
+// engineering.basic-check 判定 / 复发读数新鲜度 绑成一份 RELEASE-EVIDENCE.json，
+// 缺证据或证据陈旧即失败。
 //
 // 用法：
 //   node scripts/release-evidence.mjs [--check] [--write] [--json]
@@ -18,6 +19,35 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const JUNIT = '.qgate/junit-report.xml'
 const STATE = '.qgate/state.json'
 const OUT = 'dist/release/RELEASE-EVIDENCE.json'
+const RECURRENCE = '.swarm-yuan/recurrence.jsonl'
+
+// 复发读数的最长间隔（天）。复发报告脚本 scripts/recurrence-report.mjs 没有调度点（N39-4），
+// 发版前必须有一次不早于它的读数，由本脚本把关。
+export const RECURRENCE_MAX_AGE_DAYS = 7
+
+/**
+ * 复发账本里最新一条合法读数的时间（毫秒），没有合法读数返回 null。
+ * 合法只看能否解析成对象、ts 能否解析成时间；字段齐全与否归 governance-lint
+ * （config/governance-schema.json），这里不重复校验。
+ * 取全部合法读数的最大值而不是末行：账本按行追加，末行可能是写了一半的残行。
+ */
+export function latestRecurrenceTs(text) {
+  let latest = null
+  for (const line of String(text ?? '').split('\n')) {
+    const trimmed = line.trim()
+    if (!trimmed) continue
+    let row
+    try {
+      row = JSON.parse(trimmed)
+    } catch {
+      continue
+    }
+    if (!row || typeof row !== 'object' || typeof row.ts !== 'string') continue
+    const ms = Date.parse(row.ts)
+    if (Number.isFinite(ms) && (latest === null || ms > latest)) latest = ms
+  }
+  return latest
+}
 
 function git(args) {
   const res = spawnSync('git', args, { cwd: ROOT, encoding: 'utf8' })
@@ -52,7 +82,7 @@ export function newestSourceMtime(dirs = ['custom', 'scripts', 'patches']) {
   return newest
 }
 
-export function buildEvidence({ now, junitText, junitMtime, state, version, tag, head, tree, runStartedAt, sourceNewestMtime }) {
+export function buildEvidence({ now, junitText, junitMtime, state, version, tag, head, tree, runStartedAt, sourceNewestMtime, recurrenceText = null }) {
   const problems = []
   const maxAgeMs = 24 * 3600 * 1000
   let junit = null
@@ -71,6 +101,19 @@ export function buildEvidence({ now, junitText, junitMtime, state, version, tag,
   if (Number.isFinite(runStartedAt) && Number.isFinite(sourceNewestMtime) && runStartedAt < sourceNewestMtime) {
     problems.push('source newer than test evidence: 先重跑 engineering.basic-check 再发版')
   }
+  // 复发读数：缺失、无合法读数、陈旧都算问题；修法写在问题行里，发版执行者照着做即可。
+  const recurrenceLatestMs = latestRecurrenceTs(recurrenceText)
+  const recurrence = {
+    latestTs: recurrenceLatestMs === null ? null : new Date(recurrenceLatestMs).toISOString(),
+    ageDays: recurrenceLatestMs === null ? null : Math.round(((now - recurrenceLatestMs) / maxAgeMs) * 10) / 10,
+    maxAgeDays: RECURRENCE_MAX_AGE_DAYS,
+  }
+  const recurrenceFix = '发版前跑 node scripts/recurrence-report.mjs，并把账本新增行带进发版回填提交'
+  if (recurrenceLatestMs === null) {
+    problems.push(`${RECURRENCE} missing or no valid reading: ${recurrenceFix}`)
+  } else if (now - recurrenceLatestMs > RECURRENCE_MAX_AGE_DAYS * maxAgeMs) {
+    problems.push(`${RECURRENCE} stale >${RECURRENCE_MAX_AGE_DAYS}d (latest ${recurrence.latestTs}, age ${recurrence.ageDays}d): ${recurrenceFix}`)
+  }
   return {
     evidenceVersion: 1,
     at: new Date(now).toISOString(),
@@ -82,6 +125,7 @@ export function buildEvidence({ now, junitText, junitMtime, state, version, tag,
     runStartedAt,
     sourceNewestMtime,
     engineeringBasicCheck: entry ? { runId: entry.runId, verdict: entry.verdict, startedAt: entry.startedAt } : null,
+    recurrence,
     problems,
     pass: problems.length === 0,
   }
@@ -109,6 +153,17 @@ function main(argv = process.argv.slice(2), out = process.stdout, err = process.
       runStartedAt = undefined
     }
   }
+  // 复发账本：不在按缺失处理；在却读不动（权限、被目录占位）是环境错误，退 2。
+  const recurrencePath = join(ROOT, RECURRENCE)
+  let recurrenceText = null
+  if (existsSync(recurrencePath)) {
+    try {
+      recurrenceText = readFileSync(recurrencePath, 'utf8')
+    } catch (e) {
+      err.write(`release-evidence: 环境错误，复发账本读不了（${e.message}）\n`)
+      return 2
+    }
+  }
   const evidence = buildEvidence({
     now: Date.now(),
     junitText,
@@ -120,6 +175,7 @@ function main(argv = process.argv.slice(2), out = process.stdout, err = process.
     tree: git(['rev-parse', 'HEAD^{tree}']),
     runStartedAt,
     sourceNewestMtime: newestSourceMtime(),
+    recurrenceText,
   })
   if (argv.includes('--write')) {
     if (!evidence.pass) {
@@ -131,7 +187,7 @@ function main(argv = process.argv.slice(2), out = process.stdout, err = process.
   }
   if (argv.includes('--json')) out.write(JSON.stringify(evidence, null, 2) + '\n')
   else {
-    out.write(`release-evidence: ${evidence.pass ? 'PASS' : 'FAIL'} version=${evidence.version} head=${evidence.head?.slice(0, 8)} junit=${evidence.junit ? `${evidence.junit.tests} tests/${evidence.junit.failures} failures` : 'missing'}\n`)
+    out.write(`release-evidence: ${evidence.pass ? 'PASS' : 'FAIL'} version=${evidence.version} head=${evidence.head?.slice(0, 8)} junit=${evidence.junit ? `${evidence.junit.tests} tests/${evidence.junit.failures} failures` : 'missing'} recurrence=${evidence.recurrence.ageDays === null ? 'missing' : `${evidence.recurrence.ageDays}d`}\n`)
     for (const p of evidence.problems) out.write(`  - ${p}\n`)
   }
   return evidence.pass ? 0 : 1
