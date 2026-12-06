@@ -2080,13 +2080,18 @@ simharness 随驾驶舱源码发布，但不因此进入桌面安装包。
 单仓构建的上游根按显式 `OVERLAY_UPSTREAM_ROOT`＞仓内 `vendor/`＞旧兄弟 `upstream/` 解析；
 使用隔离构建树时须显式设置该环境变量并检查实际输出路径；未做逐平台验收就保持未验证。
 
-运行时部署到宿主（`scripts/deploy-agent-runtime.mjs`）有两条约束。
+运行时部署到宿主（`scripts/deploy-agent-runtime.mjs`）有三条约束。
 一是在关联工作树里执行时，默认写到检出内的影子目录 `.runtime-deploy-shadow/`，
 不碰宿主的 hermes 安装树；确需部署到宿主须显式 `RUNTIME_DEPLOY_ALLOW_WORKTREE=1`（2026-11-12，spec 见 `docs/superpowers/specs/2026-11-12-worktree-host-write-isolation.md`）。
 二是部署后对安装树做冒烟：目标同时有虚拟环境与网关入口时，先执行网关导入，
 再逐命令解析网关命令表、核对每条命令的 handler 在位（导入成功不等于能服务，缺一即
 整次部署失败并打印备份路径，探针不适用时降级放行；不自动回滚，由人按备份决定
 （2026-11-20 导入冒烟，spec `docs/superpowers/specs/2026-11-20-deploy-import-smoke.md`；2026-12-03 命令表悬空探针，spec `docs/superpowers/specs/2026-12-03-deploy-smoke-command-table-probe.md`）。
+三是安装树由认证镜像维护的宿主拒绝直写：目的地向上三级内，同级 `patches/` 里同时有 `overlay.py` 与
+`apply-source-patches.sh` 时，带 `--apply` 的部署一律失败（退出码 1），不论目的地由默认目标、显式
+`--runtime`／`RUNTIME_DEPLOY_TARGET` 还是应急放行变量选中，也没有绕过开关；不带 `--apply` 的只读盘点照常。
+这类宿主上发布本仓改动走 `--export-host-patch --write` 导出覆盖补丁，再由宿主管线登记执行
+（2026-12-06 认证宿主拒写，spec `docs/superpowers/specs/2026-12-06-host-certified-image-source-fence.md`）。
 
 ## 6、使用、验证与维护
 

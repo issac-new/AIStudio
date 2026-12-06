@@ -12,6 +12,9 @@
 //   应急直写宿主需显式设置 RUNTIME_DEPLOY_ALLOW_HOST_WRITE=1（linked worktree 还需
 //   RUNTIME_DEPLOY_ALLOW_WORKTREE=1）；测试/隔离目标用 --runtime <dir>、RUNTIME_DEPLOY_TARGET
 //   或 RUNTIME_DEPLOY_MANIFEST。
+// 2026-12-06 宿主认证镜像机制：安装树由宿主 patches/overlay.py 按认证镜像逐文件写入的宿主，--apply 一律拒绝，
+//   不留绕过开关（应急放行、--runtime、RUNTIME_DEPLOY_TARGET 选中的目的地同样判）；只读盘点不受影响。
+//   两条替代通道：--export-host-patch --write（发布 AIStudio 面改动）、宿主 SPECS 尾部登记（应急修复）。
 // 2026-12-05 N38-21：导出开始前清扫系统临时目录里超过 24 小时的 aistudio-export-patch-* 旧目录
 //   （导出中途被杀时 finally 不执行，工作目录会留在那里）。
 //
@@ -287,7 +290,14 @@ function main() {
       console.log('RESULT status=failed');
       return 1;
     } finally {
-      rmSync(work, { recursive: true, force: true });
+      // 收尾删除失败不能盖掉导出结论：rmSync 偶发 ENOTEMPTY（2026-12-06 三次导出残留在
+      // <work>/h0/.git/objects/info 空目录，成因未归因），不兜住时一次「RESULT status=failed」会变成
+      // 未捕获异常堆栈，成功路径上则会在补丁已写出后以异常退出。带退避重试；仍失败只告警并留下路径。
+      try {
+        rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+      } catch (e) {
+        console.warn(`[export-host-patch] 清理导出临时目录失败，可手动删除：${work} — ${e.message}`);
+      }
     }
   }
 
@@ -355,6 +365,31 @@ function main() {
   if (process.argv.includes('--explain-worktree')) {
     console.log(JSON.stringify({ overlayRoot, dstRoot, linkedWorktree, shadowMode, dstInsideCheckout, runtimeArgExplicit: runtimeArg > 0, envTargetExplicit: Boolean(runtimeEnvTarget), allowHostWriteEnv: allowWorktreeEnv, allowHostWriteOptIn, hostWriteGuarded: !explicitTarget && !allowHostWrite }));
     return 0;
+  }
+
+  // ── 认证镜像宿主拒写（2026-12-06 宿主认证镜像机制） ──────────────────────────
+  // 宿主安装树由 patches/overlay.py 按认证镜像逐文件写入之后，任何直写都是错的：写进去的文件 5 分钟内
+  // 被看门狗还原并归档，期间启动的进程却会导入外来内容（2026-12-03 的 .bak.<epoch-ms> 覆盖波即此形态）。
+  // 判据只看目的地，不看它由哪种方式选中（应急放行、--runtime、RUNTIME_DEPLOY_TARGET 一视同仁）：
+  // 从目的地向上最多 3 级，某一级的同级 patches/ 里同时有 overlay.py 与 apply-source-patches.sh 即认证宿主。
+  // 没有绕过开关；不带 --apply 的只读盘点不受影响。
+  const CERTIFIED_MARKERS = ['overlay.py', 'apply-source-patches.sh'];
+  const CERTIFIED_WALK_UP = 3;
+  const certifiedHomeOf = (dst) => {
+    for (let d = resolve(dst), i = 0; i < CERTIFIED_WALK_UP; i++, d = dirname(d)) {
+      const patches = join(dirname(d), 'patches');
+      if (CERTIFIED_MARKERS.every((m) => existsSync(join(patches, m)))) return dirname(d);
+    }
+    return null;
+  };
+  const certifiedHome = apply ? certifiedHomeOf(dstRoot) : null;
+  if (certifiedHome) {
+    console.error(`[deploy-agent-runtime] 拒绝直写认证镜像管理的安装树：${dstRoot}（归 ${join(certifiedHome, 'patches', 'overlay.py')} 管辖；本次目的地由${explicitTarget ? '显式目标' : '应急放行'}选定）`);
+    console.error('  该树只由宿主管线按认证镜像写入：直写的文件 5 分钟内被看门狗还原并归档，期间启动的进程会导入外来内容。没有绕过开关，改走下面两条通道：');
+    console.error(`  发布 AIStudio 面改动：node scripts/deploy-agent-runtime.mjs --export-host-patch --write，再在宿主执行 bash ${join(certifiedHome, 'patches', 'apply-source-patches.sh')}`);
+    console.error(`  应急修复：在宿主把改动写成补丁，登记到 ${join(certifiedHome, 'patches', 'apply-source-patches.sh')} 末尾的 SPECS（说明见 ${join(certifiedHome, 'patches', 'OVERLAY.md')}）`);
+    console.log('RESULT status=failed');
+    return 1;
   }
 
   let same = 0, copied = 0, missing = 0, conflict = 0, kept = 0, copyErr = 0;
