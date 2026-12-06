@@ -717,3 +717,4 @@
 {"at":"2026-12-07T05:40:28Z","spec":"docs/superpowers/specs/2026-12-07-p143-p150-landing.md","receipt":"913ea9210c41db4e46a1e14c44cdfab8ae23e9ed","commit":"1f945d134"}
 {"at":"2026-12-07T06:16:28Z","spec":"docs/superpowers/specs/2026-11-27-task-card-single-slot-return.md","receipt":"0eb60f506fb3360d88e5f9ddb7a52ff59e36eacb","commit":"1a5d285d5"}
 {"at":"2026-12-06T15:51:03Z","spec":"docs/superpowers/specs/2026-12-06-host-certified-image-source-fence.md","receipt":"bbe933b075428186a7892190dd4d6b3b580d9342","commit":"167be4933"}
+{"at":"2026-12-06T16:35:01Z","spec":"docs/superpowers/specs/2026-12-06-host-certified-image-source-fence.md","receipt":"dfb088b3fe20253cebdaf6398eeea1b640ebe63f","commit":"afe4bf0c9"}

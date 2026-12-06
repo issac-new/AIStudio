@@ -34,6 +34,7 @@
 | D8 | 技能文档整篇重写 | 旧文 333 行里要求 commit 的地方有 21 处、drift-check 3 处、`git apply` 23 处，流程与现行规则相反；旧文在 git 历史里 | 保留旧文、顶部加"以新规则为准"（否决：读者照流程执行时不会回头比对顶部声明） |
 | D9 | 不改决策补丁副本与部署包里的三个 drift-check 脚本副本 | `runtime/hermes-records/decisions/`、`team/profiles/*/` 下的同名文件是归档记录与部署包内容，归部署包发版流程处理 | 同批修改（否决：`team/` 包同日有另一会话在途的发版批，改动会与它冲突） |
 | D11 | 同批修订 `docs/DESIGN.md` 的运行时部署约束段 | 该段枚举部署脚本的约束；拒写是新增的第三条约束，不同批修订就与脚本行为不符（仓规：改一端必须同步消费者与守门测试） | 声明 `DESIGN_SYNC: none`（否决：设计文档与实现不一致） |
+| D12 | 第三轮回归不在高负载下补跑，等负载回落且经用户同意后再以半并行、低优先级跑 | 前两轮的实测：全并行全量测试期间线上网关事件循环停顿超过 10 秒至少 12 次、客户端掉线；高负载下的结果也不可信（11 例超时失败都在本批改动面之外） | 立即重跑到绿（否决：机器上另有一套全量回归在跑，再跑一轮会继续拖垮网关）；不跑直接合并（否决：仓规要求合并前回归通过） |
 | D10 | 回归矩阵不新增条目 | 新测试文件落在 `scripts/__tests__/`，由既有测试面的路径规则承接，见「验证」第 7 条 | 新增单文件条目（否决：已被承接时新增属冗余） |
 
 ## 验证
@@ -48,8 +49,13 @@
 6. 导出收尾。加固后两次导出（一次失败、一次成功）都正常收尾并打印 `RESULT` 行；系统临时目录里 `aistudio-export-patch-*` 残留数保持加固前的 3 个，没有新增。
 7. 回归矩阵登记。`discoverUncovered(loadMatrix(ROOT), […git ls-files 的清单, scripts/__tests__/agent-patch-approval-smart-cache.test.ts])` 返回 `[]`，新测试文件由既有测试面的路径规则承接；守门测试 `scripts/__tests__/regression-matrix.test.ts` 27/27 通过。
 8. 注入全量重放。补丁内容变化后增量注入被拒（`813-hermes-host-hotfix-port.patch 内容变化（sha256 不符）`），按提示执行 `npm run clean && npm run inject`：`[inject] done（status=complete）`，rc=0；注入态 `vendor/hermes-agent/approval/gate.py` 的缓存块位于判决之后。目标测试合计 66/66 通过（新守门测试 4、部署脚本 23、回归矩阵 27、文档索引 10、技能内容回收 2）。
-9. `npm run regress -- --scope merge`：待回填。
-10. `node scripts/governance-lint.mjs --budget`：`governance-lint: 0 problem(s), 43 warning(s)`，rc=0（告警是 `decisions.jsonl` 存量行缺字段，与本批无关）。`node scripts/merge-invariants.mjs --check`：生成文档索引后 `待回填。
+9. `npm run regress -- --scope merge`，共三轮，如实记录：
+   - 第一轮（提交 `afe4bf0c9`，23:51–00:09，起始 1 分钟负载 42）：16 面里 15 面通过。vitest 面 1344 个文件通过、1 例失败：`custom/__tests__/aistudio-technical-whitepaper.test.ts` 报 `docs/DESIGN.md:2097-2138 的起始行是「」`。原因是本批给 `docs/DESIGN.md` 第 5 章加了 5 行，技术白皮书三处证据出处的行号随之偏移。已把白皮书三处引用与该测试的落点表一起顺延（`1932-2090`→`1932-2095`、`2097-2138`→`2102-2143`、`2140-2267`→`2145-2272`），单跑该文件 6/6、使用手册测试 51/51 通过。同一轮另有一条 `Timeout calling "onTaskUpdate"`（测试框架的进程间调用超时）。
+   - 第二轮（00:12–00:31，`--axis vitest`）：与另一会话 00:16 起跑的 `--scope full` 回归重叠，1 分钟负载 111 升到 174。9 个文件 11 例失败，报错是 `Test timed out`、`Hook timed out`、`spawnSync /bin/sh ETIMEDOUT`，涉及 secaudit、workbench、r6-heldout、ia2、overlay-pristine-replay，都不在本批改动面上，且第一轮通过；外加同一条框架超时。
+   - 第三轮未跑。前两轮都让线上网关受影响（见第 11 条），机器上另有一套全量回归在跑；等负载回落并经用户同意后，以半并行（`VITEST_MAX_FORKS=4`）、低优先级（`nice`）复跑，结果回填到本条。
+10. `node scripts/governance-lint.mjs --budget`：`governance-lint: 0 problem(s), 43 warning(s)`，rc=0（告警是 `decisions.jsonl` 存量行缺字段，与本批无关）。`node scripts/merge-invariants.mjs --check`：生成文档索引（`node scripts/maintenance/gen-doc-indexes.mjs --write`，863 份规格）后通过：`merge-invariants: pass`（release-manifest、docs-index、l2-parity、receipts 四项通过；qgate-health 因本 worktree 没有 qgate 构建产物而跳过），rc=0。
+
+11. 运行影响（如实记录）。两轮回归期间，线上网关的日志出现至少 12 次 `ws write slow (loop stalled >10.0s)`，第一次在 23:51:54，即第一轮开始后 23 秒；TUI 客户端多次 `WebSocketDisconnect`，Matrix 适配器 4 次 `sync error`。网关进程没有重启（仍是 14:40 启动的那个），健康接口在负载下要 2 到 16 秒才返回。结论：在这台同时跑线上网关的机器上，全并行的全量测试会把它的事件循环饿住。
 
 未做与未验证：合并到主干、推送到远端、宿主侧重导出覆盖补丁并退役两枚宿主补丁，都不在本批执行，等用户指令；D7 的告警分支没有自动化测试；部署包 `team/patches/apply-source-patches.sh` 仍是旧的就地重放管线，不在本批范围。
 
