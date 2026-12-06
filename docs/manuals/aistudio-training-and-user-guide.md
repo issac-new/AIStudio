@@ -2,7 +2,7 @@
 
 本手册面向产品需求分析、项目管理、研发、测试、运维监控、安全合规及审计内控六支团队。它帮助每支团队完成各自可检查的工作交付，并让需求、代码、测试、发布、运行和审计证据能够跨团队对账。它不讲“怎样把所有按钮点一遍”，只讲各团队怎样对结果负责。
 
-- 适用版本：AIStudio 1.0.26-overlay。
+- 适用版本：AIStudio 1.0.27-overlay。
 - 读者：产品需求分析团队、项目管理团队、研发团队、测试团队、运维监控团队、安全合规及审计内控团队。
 - 使用形态：浏览器 Web 版；桌面端差异不展开。
 - 核实日期：2026-11-26（文档刷新批，spec `../superpowers/specs/2026-11-26-docs-manual-refresh.md`；上一轮全面核实为 2026-11-09）。第 2 章（AI 集群协作）核实于 2026-11-28，spec `../superpowers/specs/2026-11-28-design-alignment-cluster-doc.md`。13.5、13.6 节与 14 章执行单元一段随 2026-11-27、28 合入的四批功能（Palantir 两批、德勤方法论批、执行单元框架批）核实于 2026-11-28，spec `../superpowers/specs/2026-11-28-manual-sync-recent-features.md`。2.5、2.6、4.2、8.6、13.5、14.2 节随 2026-11-28 晚之后合入的三批（谷歌 SIM 与 GUARD 吸收批、宿主修复回植批、宿主收尾批）核实于 2026-11-30，spec `../superpowers/specs/2026-11-30-docs-manual-sync-simguard-hostfix.md`。6.6、7.5 至 7.7、8.3、9.3、9.6、9.7、10.1、13.5、13.6、14.2、15.1、16.1 节随 2026-12-02 之后合入的功能（会话摩擦、FDE 三批、运行证据闭环、现场接管与实时会话台账三批）、12-03 的宿主升级与 12-04 的运行时部署改造核实于 2026-12-04，spec `../superpowers/specs/2026-12-04-docs-manual-refresh.md`。
@@ -975,12 +975,12 @@ standard/demo 的 `director-proxy` 是代偿，不计真人批准。审批历史
 
 发布后执行观察、复验和必要的回滚。记录异常、责任人和问题回流，不能只上传资产就写“发布完成”。
 
-当前 1.0.26-overlay 发布资产按长期政策只有：
+当前 1.0.27-overlay 发布资产按长期政策只有：
 
-1. `aistudio-full-1.0.26-overlay-src.tar.gz`。
-2. `swarm-yuan-offline-1.0.26-overlay-everything.zip`，版本前不带 `v`。
+1. `aistudio-full-1.0.27-overlay-src.tar.gz`。
+2. `swarm-yuan-offline-1.0.27-overlay-everything.zip`，版本前不带 `v`。
 
-两件主资产配套 `SHA256SUMS-v1.0.26-overlay.txt`。everything 采用 R134，仍需要 pip/npm 镜像安装可源装依赖，不等于完全断网自足。
+两件主资产配套 `SHA256SUMS-v1.0.27-overlay.txt`。everything 采用 R134，仍需要 pip/npm 镜像安装可源装依赖，不等于完全断网自足。
 
 **本章通过判据**：发布决策有真实裁决者与证据，实际发布有回执，观察与回滚责任明确。
 
@@ -1523,7 +1523,7 @@ Windows 离线包面向 Windows 10/11 x64，是 Web 模式，不是 Electron 桌
 
 本节由 `npm run docs:sync` 从真实载体生成：路由与特性开关出自注册链清单（`scripts/regression/route-manifest.ts`），版本出自 `package.json`，模块版本出自 `RELEASE-MANIFEST.json`。`npm run docs:check`（并入 `release:check`）对账，漂移即非零——手册不维护第二份路由清单。
 
-- 适用版本：AIStudio 1.0.26-overlay（package.json）
+- 适用版本：AIStudio 1.0.27-overlay（package.json）
 - 路由计数：routes=130（page 87 / redirect 43）；stageTabs=37；visitStates=167
 - 模块版本（RELEASE-MANIFEST.json）：cockpit 0.8.39-studio.1 · agent-teams v0.23.6-team.4 · ycode 4.0.0 · yuan-skill v2.107.2
 - 特性开关缺省（config/features.ts，经注册链解析）：agentManager=off · bpa=on · branding=on · cockpit=on · connectionsExtras=off · ekko=on · eval=on · expdual=on · extendedI18n=on · externalLinks=off · ide=on · imageAssist=off · kanbanEnhancements=on · matrixAdmin=off · matrixAuth=off · matrixChat=on · ontology=on · pet=off · skillgov=on · voice=off

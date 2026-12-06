@@ -162,7 +162,7 @@ Windows 见 [WINDOWS-INSTALL.md](WINDOWS-INSTALL.md) / [WINDOWS-OFFLINE-INSTALL.
 
 完整三位底座版本跟随 `vendor/VENDOR.md` 的 hermes-agent 基线，`-team.N` 是 AIStudio 团队扩展发布序。例如历史版本 v0.23.0-team.2：**0.23.0 是上游底座版本**，**team.2 是该底座上的第二次团队扩展发布**，不是上游的 `team.2` 版本。
 
-当前 AIStudio **1.0.26-overlay** 配套 agent teams **v0.23.6-team.4**（仓头；已发布资产：1.0.18～1.0.20 带 v0.23.3-team.2，1.0.21 带 v0.23.4-team.1，1.0.22 带 v0.23.5-team.2，1.0.23 与 1.0.24 带 v0.23.6-team.1，1.0.25 带 v0.23.6-team.2，1.0.26 带 v0.23.6-team.3）、hermes-agent 上游底座 **0.23.6**（仓头）、yuan **v2.107.2**、Ycode **4.0.0**（仓头；已发布的 1.0.18 与 1.0.19 资产为 3.18.2）。各模块版本独立，yuan 与 Ycode 的版本不计入 team 扩展序。
+当前 AIStudio **1.0.27-overlay** 配套 agent teams **v0.23.6-team.4**（仓头；已发布资产：1.0.18～1.0.20 带 v0.23.3-team.2，1.0.21 带 v0.23.4-team.1，1.0.22 带 v0.23.5-team.2，1.0.23 与 1.0.24 带 v0.23.6-team.1，1.0.25 带 v0.23.6-team.2，1.0.26 带 v0.23.6-team.3）、hermes-agent 上游底座 **0.23.6**（仓头）、yuan **v2.107.2**、Ycode **4.0.0**（仓头；已发布的 1.0.18 与 1.0.19 资产为 3.18.2）。各模块版本独立，yuan 与 Ycode 的版本不计入 team 扩展序。
 
 ### 本轮变化（v0.23.6-team.4，2026-12-06）
 
@@ -171,7 +171,8 @@ Windows 见 [WINDOWS-INSTALL.md](WINDOWS-INSTALL.md) / [WINDOWS-OFFLINE-INSTALL.
 - **rea-reverse-engineering 技能的 Kuna 行更新到 1.1015**（技能版本 1.7.0 → 1.7.1）：Provider 矩阵的 Kuna 行、Kuna 语义要点与 `metadata.source` 沿革改记 1.997 → 1.1004 → 1.1014 → 1.1015，保留 1.1014 可回退的说明。
 - **技术组件台账补本机面机械比对第七次执行**（`team/shared/research/tech-components-ledger-20261027/tech-components-ledger.md` §二-14）：记 Kuna 1.1014 → 1.1015 升级的发布页 digest 核对与 doctor、反编译冒烟读数，其余本机组件未重测。
 - **吸收总账两条政策落账**（`team/shared/research/absorption-ledger.md` 表二）：P112（OpenExecutive 新依赖发布后冷却 5 天）与 P115（x402 多收款方拆分登记 EVENTS）都记为不吸收，各附带日期的裁决依据；L035 轮次行的裁决计数不变。
-- 本次扩展发布自身不改 profile、补丁与安装文档；随下次 AIStudio 发版随包发布，整体包版本与随本次批次一并合入的其余变化另见发版说明。
+- **新增 hermes 安全更新包装脚本**（`skills/devops/hermes-gateway-operations/scripts/host-safe-update.sh`；`hermes-gateway-operations` 技能文档新增「安全更新（上游发版后）」一节，技能版本 1.1.0 → 1.2.0）：检出树带着认证镜像的覆盖层时直接跑 `hermes update`，更新器会储藏并三方合并恢复，恢复出来的树与认证镜像不一致。脚本把一次更新关进可回滚的事务——停看门狗、取树写锁、还原成发行版纯净态、更新、重放认证管线、验证、等回合归零后重启网关；入口默认是预演，带 `--apply` 才动宿主，任一步不达标就回到回滚点并写回执。契约测试 52 例在临时目录里搭假宿主跑完整流程（规格 `docs/superpowers/specs/2026-12-06-host-safe-update-wrapper.md`）。**脚本尚未在真实宿主上实跑过。**
+- 本次扩展发布不改 profile、补丁与安装文档；随 AIStudio **1.0.27-overlay** 发版随包发布（规格 `docs/superpowers/specs/2026-12-06-release-v1.0.27-overlay.md`）。
 
 ### 上一轮变化（v0.23.6-team.3，2026-12-06）
 
