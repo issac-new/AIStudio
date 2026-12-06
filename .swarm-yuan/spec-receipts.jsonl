@@ -709,3 +709,4 @@
 {"at":"2026-12-06T01:39:50Z","spec":"docs/superpowers/specs/2026-12-06-hermes-agent-local-port-and-team3.md","receipt":"c806c3f307cc19bd9c66741aa45cb452764ae64d","commit":"d3f6088c3"}
 {"at":"2026-12-06T07:31:26Z","spec":"docs/superpowers/specs/2026-12-06-n39-closeout-policies-team4.md","receipt":"9151a416be123d568f6005945e06d392ece70f6a","commit":"167be4933"}
 {"at":"2026-12-06T07:50:27Z","spec":"docs/superpowers/specs/2026-12-06-n39-closeout-policies-team4.md","receipt":"d05d5740c617b707451dbd91a95edca7b3af090d","commit":"afa02f7f3"}
+{"at":"2026-12-06T08:08:58Z","spec":"docs/superpowers/specs/2026-12-06-regression-speedup-lanes-cache.md","receipt":"877a37cb2cb854c3c1ba224ad7dbfd1851734446","commit":"167be4933"}

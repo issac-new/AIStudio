@@ -74,5 +74,48 @@ else
 fi
 rm -rf "$SB"
 
+# 有空位即起（2026-12-06）：清单序 a（3 秒）、b（0.3 秒）、c，--jobs 2。c 必须在 b 结束后立即起跑，
+# 而不是等 a 结束——旧调度按批同步，c 要等整整一批。c 起跑时看到 a 的完成标记即判批间同步复发。
+SB2="$(mktemp -d "${TMPDIR:-/tmp}/swarm-runner-sb2.XXXXXX")"
+mkdir -p "$SB2/tests" "$SB2/assets/lib" "$SB2/marks"
+cp "$BASE/tests/run.sh" "$SB2/tests/run.sh"
+cp "$BASE/assets/lib/run.sh" "$SB2/assets/lib/run.sh"
+printf 'test-a-long.sh\t2\tyes\tcontract\t-\ntest-b-short.sh\t2\tyes\tcontract\t-\ntest-c-probe.sh\t2\tyes\tcontract\t-\n' > "$SB2/tests/index.tsv"
+cat > "$SB2/tests/test-a-long.sh" <<EOF
+#!/usr/bin/env bash
+sleep 3; touch "$SB2/marks/a-done"
+EOF
+cat > "$SB2/tests/test-b-short.sh" <<EOF
+#!/usr/bin/env bash
+sleep 0.3; touch "$SB2/marks/b-done"
+EOF
+cat > "$SB2/tests/test-c-probe.sh" <<EOF
+#!/usr/bin/env bash
+[[ -f "$SB2/marks/b-done" ]] || { echo "c 起跑时 b 还没结束"; exit 1; }
+[[ -f "$SB2/marks/a-done" ]] && { echo "c 等到 a 结束才起跑：批间同步复发"; exit 1; }
+exit 0
+EOF
+out2="$(SWARM_RUN_NO_LOCK=1 bash "$SB2/tests/run.sh" --level all --jobs 2 2>&1)"
+if printf '%s\n' "$out2" | grep -q '^  ✓ test-c-probe\.sh$'; then
+  ok "有空位即起：c 在 b 结束后立即起跑，没有等 a"
+else
+  bad "有空位即起未生效: $(printf '%s' "$out2" | tr '\n' ';')"
+fi
+# 完成顺序是 b、c、a；汇报顺序仍须是清单顺序 a、b、c。
+order2="$(printf '%s\n' "$out2" | grep '^  [✓✗]' | awk '{print $2}' | tr '\n' ' ')"
+[[ "$order2" == "test-a-long.sh test-b-short.sh test-c-probe.sh " ]] && ok "汇报按清单顺序（完成顺序是 b、c、a）" || bad "汇报顺序乱了: $order2"
+rm -f "$SB2"/marks/*-done
+tap2="$(SWARM_RUN_NO_LOCK=1 bash "$SB2/tests/run.sh" --level all --jobs 2 --format tap 2>/dev/null)"
+[[ "$(printf '%s\n' "$tap2" | grep '^ok ' | tr '\n' '|')" == "ok 1 - test-a-long.sh|ok 2 - test-b-short.sh|ok 3 - test-c-probe.sh|" ]] \
+  && ok "TAP 编号与汇报都按清单顺序" || bad "TAP 顺序或编号乱了: $(printf '%s' "$tap2" | tr '\n' ';')"
+# --jobs 1 仍是逐个串行：c 起跑时 a 必然已结束，探针按设计失败——证明探针不是恒真。
+rm -f "$SB2"/marks/*-done
+if SWARM_RUN_NO_LOCK=1 bash "$SB2/tests/run.sh" --level all --jobs 1 >/dev/null 2>&1; then
+  bad "--jobs 1 下探针不该通过（恒真探针）"
+else
+  ok "探针有效：--jobs 1 逐个串行时探针判红"
+fi
+rm -rf "$SB2"
+
 echo "PASS test-runner-contract ($pass ok, $fail fail)"
 [[ "$fail" -eq 0 ]]
