@@ -24,6 +24,8 @@ Kuna 是逆向引擎 REA 的反编译器，本机由包装脚本 `/Users/cuishi/
 2. 解包到 `/Users/cuishi/lab/tools/kuna-v1.1015/`，目录布局与旧版相同（`kuna-v1.1015-macos-arm64/kuna`）。`kuna-v1.1014/` 目录原样保留。
 3. 包装脚本先复制出同目录备份 `rea-mcp-wrapper.sh.bak.<时间戳>`，再只改第 4 行，指向新二进制。
 
+换绑的生效范围是包装脚本与终端的等价环境。14 个客户端登记里保存的 `REA_KUNA_COMMAND` 仍指向 1.1014 路径（宿主 hermes 登记在 `~/.hermes/profiles/orchestrator/config.yaml` 第 325 行），本批按约束不写宿主、不改任何客户端登记。要让 MCP 侧也用上 1.1015，需要另行重登记并重启 MCP 服务。
+
 仓内两处：
 
 - `team/shared/research/tech-components-ledger-20261027/tech-components-ledger.md` 的 §二-14：在「本机面机械比对第六次执行」条目后追加「本机面机械比对第七次执行（2026-12-06）」，只记 Kuna 一件。其余本机组件本批不重测，也不写新读数。
@@ -49,8 +51,11 @@ Kuna 是逆向引擎 REA 的反编译器，本机由包装脚本 `/Users/cuishi/
 | `custom/__tests__/aistudio-complete-training-manual.test.ts` | 第 82 行 | 版本事实表同步到 team.4 |
 | `docs/manuals/aistudio-design-document-guide.md` | 第 184、235 行 | §3.1 当前值表的 agent teams 行；§4.5 第 1 句里的 teams 值 |
 | `docs/manuals/aistudio-operations-reference.md` | 第 488 行 | 「四个模块分别为」句里的 agent-teams 值 |
+| `docs/manuals/aistudio-technical-whitepaper.md` | 第 516 行 | §8.4「当前发布模块版本为」句里的 agent teams 值 |
 | `docs/windows-x64-setup.md` | 第 8 行 | 当前版本表的 agent teams 行 |
 | `scripts/offline-template/install/README-windows.md` | 第 3 行 | 「当前配套版本」行里的 teams 值 |
+
+表里前十二处语句由两个守门测试与 `npm run docs:check` 钉在发布清单上：只改三个版本载体时，两个守门测试报 8 个断言红，投影块报漂移。技术白皮书那一句没有测试钉住，但它自述「版本号只说明发布载体」，值取自发布清单的模块版本，按同一口径一并进位，否则两份手册对同一个载体给出两个值。
 
 历史记述，保持不动：`RELEASE-NOTES.md` 第 3、9、15 行记的是 v1.0.26 发版批，那一批随包的就是 team.3；两个 README 里已发布资产的沿革（「1.0.26 带 v0.23.6-team.3」）与旧底座线上的 team.1 至 team.3；`docs/superpowers/specs/` 下的全部规格。
 
@@ -79,7 +84,7 @@ L035 轮次行的裁决计数不改（决策 D4）。
 - `buildEvidence` 多收一个入参 `recurrenceText`，多产出一个字段 `recurrence: { latestTs, ageDays, maxAgeDays }`，写进 `RELEASE-EVIDENCE.json`。最近读数距今超过 7 天、账本缺失、没有合法行，三种情况都记为问题，证据判为不通过。
 - 陈旧与缺失两种问题行都写明修法：发版前跑 `node scripts/recurrence-report.mjs`，并把账本新增行带进发版回填提交。
 - 退出码沿用脚本头部的约定：证据齐全退 0，缺失或陈旧退 1，环境错误退 2。账本存在但读取抛错按环境错误退 2。
-- 守门测试 `scripts/__tests__/release-evidence.test.ts` 补三种情形：读数新鲜则通过、读数陈旧则失败且问题行含修法、账本缺失则失败；另补边界（7 天整算新鲜，多 1 毫秒算陈旧）与残行回退（末行写坏时取前一条合法行）。
+- 守门测试 `scripts/__tests__/release-evidence.test.ts` 补三种情形：读数新鲜则通过、读数陈旧则失败且问题行含修法、账本缺失则失败；另补边界（7 天整算新鲜，多 1 毫秒算陈旧）、残行回退（末行写坏时取前一条合法读数）与一条接线用例（`main --json` 读仓内真实账本，`recurrence.latestTs` 与账本最新合法读数一致，退出码随 pass 给 0 或 1）。
 - 文档在 `docs/manuals/aistudio-operations-reference.md` 的发版步骤里补一句：发版前须有一次复发读数（7 天内），由 release-evidence 把关。
 
 发版步骤另有一处提到预检链：`docs/DESIGN.md` §5.5 写了「`npm run release:preflight` 是六段链」。该文件是整合正本，本批不触及（见「设计文档影响」），所以这句话补在运维参考里。
@@ -106,10 +111,10 @@ L035 轮次行的裁决计数不改（决策 D4）。
 | D7 | 最近读数取全部合法行里 `ts` 的最大值 | 账本按行追加，末行可能是写了一半的残行 | 只读末行（否决：一次残写就会让新鲜账本被判成没有读数） |
 | D8 | 账本读不动退 2，缺失、无合法行、陈旧退 1 | 脚本头部的退出码约定：0 齐全、1 缺失或陈旧、2 环境错误 | 缺失也退 2（否决：账本缺失是要靠跑一次报告来修的欠缺，不是环境坏了） |
 | D9 | 数字总账 §C 的 teams 行本批不动；设计导读 §4.5 核对句随载体改到 team.4，并在该句后写明总账行待下次发版批对齐 | 任务口径：版本载体链与设计总账里的 teams 行随发版批统一进位，本批不触及整合正本；该核对句被 `custom/__tests__/version-current-values-guard.test.ts` 钉在发布清单上，不改则守门红 | 同批把总账 teams 行改到 team.4 并声明 `DESIGN_SYNC: touched`（不采用：超出本批授权；主会话若采纳，只需改总账表行一行并删去核对句后的说明） |
-| D10 | 团队包进位面是三个版本载体加十二处当前值语句 | `scripts/verify-release-manifest.mjs` 要求清单版本等于 `team/VERSION` 首行与 `team/version.json`；`version-current-values-guard.test.ts` 与 `aistudio-complete-training-manual.test.ts` 把手册语句钉在清单上 | 只改 `team/` 下四件（否决：`npm run release:check` 与两个守门测试当场红，红面留到发版批才修等于把问题转嫁给下一次发版） |
+| D10 | 团队包进位面是三个版本载体加十三处当前值语句（十二处被守门钉住，技术白皮书一句按同一口径跟进） | `scripts/verify-release-manifest.mjs` 要求清单版本等于 `team/VERSION` 首行与 `team/version.json`；`version-current-values-guard.test.ts` 与 `aistudio-complete-training-manual.test.ts` 把手册语句钉在清单上 | 只改 `team/` 下四件（否决：`npm run release:check` 与两个守门测试当场红，红面留到发版批才修等于把问题转嫁给下一次发版） |
 | D11 | 整体包版本与 yuan 技能版本不动 | 任务口径：发版批统一进位；先例是 N38 批的 D17「进位却不出包会对不上已发布的包」 | 本批一并进到 1.0.27-overlay（否决：没有出包就没有这个版本的资产） |
 | D12 | README 的「本轮变化」只写 team.4 相对 team.3 的实质变化，其余留一句「另见发版说明」 | 任务口径；安全更新技能由主会话在合并时补写，本批不臆造内容 | 替主会话预写（否决：内容尚未合入，写出来就是编造） |
-| D13 | Kuna 包的记锚口径改为「发布页 digest 已核对」 | GitHub API 为 v1.1015 的每个资产给出 sha256 digest，macos-arm64 包的实测值与它一致；此前三次记「release body 无官方 checksum」是旧口径下的写法 | 沿用「只记本地实测锚」（否决：有官方 digest 可比而不比，等于放弃一次供应链核对） |
+| D13 | Kuna 包的记锚口径改为「发布页 digest 已核对」 | GitHub API 为 v1.1015 的每个资产给出 sha256 digest，macos-arm64 包的实测值与它一致；1.1014 那一次台账记的是「release body 无官方 checksum，记本地实测锚」 | 沿用「只记本地实测锚」（否决：有官方 digest 可比而不比，等于放弃一次供应链核对） |
 | D14 | Kuna 升级保留 `kuna-v1.1014/` 目录并先备份包装脚本 | 任务口径；回滚只差一行 | 删旧目录（否决：回滚要重新下载） |
 | D15 | REA 技能版本号从 1.7.0 升到 1.7.1 | 任务口径「升一个 patch」；技能内容只动 Kuna 相关三处 | 升次版本（否决：没有新章节、没有新用法） |
 
@@ -147,15 +152,21 @@ Kuna 冒烟不过：用备份覆盖包装脚本，旧目录未动。团队包进
 
 1. 发布页读数：`gh release view v1.1015 --repo Noelo-Lab/kuna --json assets,tagName,publishedAt` 返回 tagName v1.1015、publishedAt 2026-12-05T15:32:18Z，资产 `kuna-v1.1015-macos-arm64.tar.gz` 的 digest 为 `sha256:32759d29…0d8e16`、size 33204651；`gh api repos/Noelo-Lab/kuna/releases/latest` 返回 v1.1015，非预发布、非草稿。
 2. 包校验：`shasum -a 256 /Users/cuishi/lab/tools/kuna-v1.1015-macos-arm64.tar.gz` 读数 `32759d29559fb80c2565134d904c91990a3538c238c399efe12a06e9ef0d8e16`，与发布页 digest 一致；文件 33204651 字节；包内四项为目录本身加 LICENSE、NOTICE、kuna。
-3. 版本读数：新二进制 `--version` 的读数随批回填。
-4. 环境诊断：包装脚本等价环境下 `rea doctor` 的读数随批回填。
-5. 反编译冒烟：`rea decompile` 的读数随批回填。
-6. 团队包基线：改动前 `python3 -m pytest team/tests -q` 的读数随批回填。
-7. 团队包对账：`npm run release:check` 的退出码与四模块读数随批回填；改动后 `python3 -m pytest team/tests -q` 的读数随批回填。
-8. 政策落账：`npx vitest run custom/__tests__/absorption-ledger.test.ts` 的读数随批回填。
-9. 发布证据：新用例在加实现前后的读数、变异探针的读数随批回填。
-10. 真实读数：`node scripts/recurrence-report.mjs` 的输出与账本新增行数，以及运行前后 `node scripts/release-evidence.mjs --json` 里 `recurrence` 一项的读数随批回填。
-11. 版本守门：`custom/__tests__/version-current-values-guard.test.ts` 与 `custom/__tests__/aistudio-complete-training-manual.test.ts` 的读数随批回填。
+3. 版本读数：`/Users/cuishi/lab/tools/kuna-v1.1015/kuna-v1.1015-macos-arm64/kuna --version` 输出 `kuna 1.1015`，退出码 0；旧二进制同命令输出 `kuna 1.1014`。新二进制自身 SHA256 为 `f92cc09dbeacb005f5b13932618543309322d8ae9cce7758032c675f22fa1353`，旧的为 `d7b74f94…1e2a2`；`file` 读数为 Mach-O 64-bit executable arm64，`/usr/bin/xattr -l` 没有输出（无 quarantine 扩展属性）。
+4. 换绑与环境诊断：备份 `rea-mcp-wrapper.sh.bak.20261206-153218` 与换绑前的包装脚本逐字节一致（SHA256 `073846d7…3d65c`）；换绑后 `diff` 只有第 4 行不同，行数仍是 7，`bash -n` 通过。在包装脚本的四个 export 下跑 `rea doctor`：换绑前与换绑后都是 `healthy: true`、`environment_healthy: true`；换绑后 kuna 的 providerVersion 为 1.1015，kuna-installation、kuna-version、kuna-cache 三项 ok=true、healthy，`rea --version` 为 7.0.0。顶层检查 30 条：15 条 healthy；1 条 ok=false，是 ida-registration（missing_analysis_engine，商业有意）；14 条 registration_environment 为 ok=true、unknown，对应 14 个客户端登记里保存的旧 `REA_KUNA_COMMAND`。换绑前这 14 条不出现，顶层检查为 16 条。
+5. 反编译冒烟：`rea decompile /opt/homebrew/bin/jq 0x0000000100001130 --provider kuna`（jq 1.8.2，非胖包 arm64 Mach-O，`_main` 的符号地址）退出码 0，用时 4 秒。摘要读数 `evidence_format: 2`、evidence_id `ev_06433c72…`、confidence derived、authority shipped-artifact、pseudocode available 为 true（34021 个 UTF-16 码元）。完整证据（REA 缓存文件，evidence_id `ev_4096e2a9…`）记 provider.version 1.1015、kuna_version 1.1015、kuna_sha256 与第 3 项的二进制实测一致、procedure 0x0000000100001130、confidence observed。另跑 `rea mcp doctor`：healthy true，工具 274/274、提示词 6/6。
+6. 团队包基线：改动前（`team/` 为主干版本）`python3 -m pytest team/tests -q -p no:cacheprovider` 读数 76 passed in 32.15s。加 `-p no:cacheprovider` 只为不在工作树根留下未被忽略的 `.pytest_cache` 目录，用例集与验收命令相同。
+7. 团队包对账：只改三个版本载体时，`version-current-values-guard.test.ts` 与 `aistudio-complete-training-manual.test.ts` 合计 22 例里 8 例红，`npm run release:check` 在 `docs:check` 报投影块漂移（期望 agent-teams v0.23.6-team.4，在册 v0.23.6-team.3）。全部进位后 `npm run release:check` 退出码 0，输出 `✓ release:check — 四模块对账全绿（cockpit=0.8.39-studio.1 agent-teams=v0.23.6-team.4 ycode=4.0.0 yuan-skill=v2.107.2；vendorBaseline=vendor/VENDOR.md）`，`docs:check` 读数 routes=130、version=1.0.26-overlay。改动后 `python3 -m pytest team/tests -q -p no:cacheprovider` 读数 76 passed in 28.11s，与基线相同。
+8. 政策落账：改动前后 `npx vitest run custom/__tests__/absorption-ledger.test.ts` 都是 14 passed。差异只有第 172、175 两行；表二处置计数从「吸收 6、`记档待定` 135、等效印证 1」变为「吸收 6、不吸收 2、`记档待定` 133、等效印证 1」，142 行总数不变，L035 轮次行没有差异。
+9. 发布证据：`npx vitest run scripts/__tests__/release-evidence.test.ts` 改动前 6 passed；只加测试时 10 failed、6 passed；加实现后 16 passed。变异探针把常量改成 365 后读数 3 failed、13 passed，转红的是「读数陈旧则失败」（31 天前的读数被判通过）、「读数新鲜则通过」里的常量断言与「几项问题并列报出」三例；改回 7 后 16 passed。`node --check scripts/release-evidence.mjs` 通过。相邻脚本一起跑（`recurrence-report.test.ts` 6 例、`verify-release-manifest.test.ts` 17 例）全过。
+10. 真实读数：`node scripts/recurrence-report.mjs` 退出码 0（since=90.days，commits=6978，13 个类别行），账本由 14 行增至 27 行，新增 13 行的 ts 都是 2026-12-06T07:40:36.000Z。运行前 `node scripts/release-evidence.mjs` 读数 `FAIL … recurrence=31.2d`，问题行为「.swarm-yuan/recurrence.jsonl stale >7d (latest 2026-11-05T03:30:37.801Z, age 31.2d): 发版前跑 node scripts/recurrence-report.mjs，并把账本新增行带进发版回填提交」，退出码 1。运行后读数 `recurrence=0d`，复发一行不再出现，`--json` 里 recurrence 为 latestTs 2026-12-06T07:40:36.000Z、ageDays 0、maxAgeDays 7。退出码仍是 1，因为本工作树没有 `.qgate/junit-report.xml` 也没有 basic-check 记录，另两行问题照旧报出。`node scripts/governance-lint.mjs` 读数 0 problem(s)，recurrence rows=27。这笔读数的 gate-deny 与 error-history 两列全为 0，因为工作树里没有这两个被忽略的本地账本。
+11. 版本守门：进位后 `version-current-values-guard.test.ts` 14 passed、`aistudio-complete-training-manual.test.ts` 8 passed。连同读取改动文件的其余测试一起跑（`interactive-training-manual`、`docs-ssot-guard`、`aistudio-technical-whitepaper`、`qgate-repo-scope-fence`、`make-offline-package`、`sync-training-docs`、`upstream-root-contract`、`verify-release-manifest`、`gen-doc-indexes`、`absorption-ledger`、`release-evidence`、`reap-skill-content`），读数 14 个测试文件 177 例全过。`node scripts/maintenance/gen-doc-indexes.mjs --check` 读数 actual=863、linked=863、0 problem(s)。
+12. 没有覆盖到的四项，如实列出：
+   - 账本存在却读取抛错时退 2 的分支没有单元测试，因为要构造一个读不动的真实路径；这一支只经代码走查。
+   - 反编译冒烟只测了 arm64 Mach-O 一个样本，x86_64 切片与 ELF 没有重测。
+   - MCP 侧的 Kuna 仍是 1.1014，登记没有刷新（见「变更」Kuna 一节）。
+   - 根 vitest 全量与 `npm run regress` 的 merge、full 两档没有在本工作树跑，留给主会话的合并前纪律。
+13. 推送前回归矩阵：`node scripts/regression-matrix.mjs run --scope prepush --base origin/main` 读数「4 面，4 通过，0 失败，0 未执行」，退出码 0。四个面是 governance-budget（1 秒）、sim-gates（72 秒，vitest 30 个文件 379 例）、py-runtime（290 passed in 20.13s）、py-team（76 passed in 12.24s）。
 
 ## 设计文档影响
 
