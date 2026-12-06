@@ -213,6 +213,14 @@
       "treeHash": "89dccbb2c98809f0b93693c97d979a0687e8fb1c",
       "createdAt": "2026-12-04",
       "note": "v1.0.25 发布轮实际打包 commit cff071478874（tree 89dccbb2）；标签显式指向该打包提交；GitHub Release 三资产回验 digest 相符（tar 350,907,746B ee1b4c49／zip 85,172,757B bdf5eac0／SUMS 221B 0a2b3b50）、ModelScope 5e22cf4；六轮全量回归 23–24/25 面通过（红项均在案：HFS+ mtime 环境红、kg-quality-gate 时序抖动挂账 N38-5）。补账于 2026-12-06 v1.0.26 发版轮。"
+    },
+    {
+      "id": "v1.0.26-overlay",
+      "tag": "v1.0.26-overlay",
+      "commit": "21aa609841085c538ea083ab24ea06e6d93cea19",
+      "treeHash": "0cb1740f9c0d8da3ae699fac89c191a7ed832aeb",
+      "createdAt": "2026-12-06",
+      "note": "v1.0.26 发布轮实际打包 commit 21aa60984（tree 0cb1740f，登记任务卡后的分支尖）；标签显式指向该打包提交；合并提交 2fda66ec1 于 2026-12-06 13:02 推送；GitHub Release 三资产回验 digest 相符（tar 355,178,167B 5d7700d5／zip 85,181,928B befe2d6f／SUMS 221B 2f589089）、ModelScope 5e22cf4→ed21151；全量回归 25 面通过（打包提交树 d3f6088c3 上 23 过 2 红，两面同根因＝机制预算 8 条复核日到期，复核顺延后复跑通过）；准出链 15 步全过（JUnit 11570 例 0 失败，包身份 16155ee63f8b、530 补丁／19 资产）。"
     }
   ],
   "packaging": {
