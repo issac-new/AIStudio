@@ -117,5 +117,43 @@ else
 fi
 rm -rf "$SB2"
 
+# 可并行测试不得让「会往自身目录写文件」的生成器对着真源树跑（2026-12-06 v1.0.27 全量回归实录：
+# test-r122 对真树跑 gen-enforce-level.sh，瞬时文件 assets/gate-enforce-level.conf.tmp 撞上 test-r118
+# 的整目录复制，cp 报 No such file）。此类生成器先复制到临时目录再跑，做法见 scripts/self-check.sh
+# 的 check_enforce_level_regen。判据是词法的：以 bash/sh/source/exec 调用、或处在命令位置的
+# 真树路径即判红；只读模式、判存在、复制命令不算执行。盲区：换一个指向真树的变量名就绕过——
+# 配套口径写在 index.tsv 表头，新增此类生成器时同步 realtree_gen_hits 里的名单。
+realtree_gen_hits() {  # $1=测试文件；输出命中行（行号:内容）
+  local names='BASE|ROOT|SKILL_DIR|SWARM_YUAN_HOME' gens='gen-enforce-level|split-gates|registry-render'
+  local path="\"\\$\{?(${names})\}?/scripts/(${gens})\.sh\""
+  grep -nE "(bash|sh|source|exec)[[:space:]]+${path}|(^|[;&|]+)[[:space:]]*${path}" "$1" 2>/dev/null \
+    | grep -vE -- '--check|--counts|--lifecycle'
+}
+# 夹具用变量拼出来：本文件里不出现字面的违规写法，免得守门扫到自己。
+SB3="$(mktemp -d "${TMPDIR:-/tmp}/swarm-runner-sb3.XXXXXX")"
+g1=gen-enforce-level.sh; g2=split-gates.sh; g3=registry-render.sh
+{
+  printf 'bash "$BASE/scripts/%s" > "$TMP/enforce-gen.log" 2>&1\n' "$g1"
+  printf 'bash "${ROOT}/scripts/%s"\n' "$g3"
+  printf 'bash "$ROOT/scripts/%s" --check\n' "$g3"
+  printf 'cp "$BASE/scripts/%s" "$REGEN/scripts/"\n' "$g1"
+  printf 'bash "$REGEN/scripts/%s"\n' "$g1"
+  printf 'bash "$BASE/scripts/%s"\n' "$g2"
+  printf '[ -f "$BASE/scripts/%s" ] && echo exists\n' "$g1"
+  printf 'patch_split_copy "$ROOT/scripts/%s" "$MINI" "$SB/scripts/%s"\n' "$g2" "$g2"
+  printf 'x=1; "$%s/scripts/%s" --flag\n' 'BASE' "$g1"
+  printf 'true && "$%s/scripts/%s"\n' 'BASE' "$g2"
+} > "$SB3/fixture.sh"
+fx_hits="$(realtree_gen_hits "$SB3/fixture.sh" | cut -d: -f1 | tr '\n' ' ')"
+[[ "$fx_hits" == "1 2 6 9 10 " ]] && ok "词法门认得出对真树直跑的写法（bash 调用与命令位置），只读模式、判存在、复制命令不误报" \
+  || bad "词法门判别错了（应为第 1、2、6、9、10 行）: ${fx_hits:-无命中}"
+real_hits="$(for f in "$BASE"/tests/test-*.sh; do realtree_gen_hits "$f" | sed "s|^|$(basename "$f"):|"; done)"
+if [[ -z "$real_hits" ]]; then
+  ok "测试里没有让生成器对真源树直跑"
+else
+  bad "生成器对真源树直跑（改成临时副本）: $(printf '%s' "$real_hits" | tr '\n' ';')"
+fi
+rm -rf "$SB3"
+
 echo "PASS test-runner-contract ($pass ok, $fail fail)"
 [[ "$fail" -eq 0 ]]

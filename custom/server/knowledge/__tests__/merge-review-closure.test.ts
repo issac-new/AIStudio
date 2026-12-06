@@ -198,3 +198,11 @@ describe('遗留②：merge-review 裁决闭环（keep-existing 不再死循环�
     expect(kgJson('adj3').nodes.some((n) => n.id === 'task:t2')).toBe(false)  // 裁决语义=不并入
   })
 })
+
+// 桥熔断的放宽由根测试项目的共享设置文件统一给（custom/client/test/setup.ts）。本文件的前置不设
+// KG_BRIDGE_TIMEOUT_MS，所以在 vitest 进程里读到的就是设置文件给的值；设置文件里那一段被删，本例转红。
+describe('桥熔断放宽', () => {
+  it('共享设置文件已把桥子进程熔断放宽到 60 秒（本文件不自行设置）', () => {
+    expect(process.env.KG_BRIDGE_TIMEOUT_MS).toBe('60000')
+  })
+})
