@@ -34,7 +34,7 @@ diff --git a/packages/client/src/styles/theme.ts b/packages/client/src/styles/th
 diff --git a/packages/client/src/styles/variables.scss b/packages/client/src/styles/variables.scss
 --- a/packages/client/src/styles/variables.scss
 +++ b/packages/client/src/styles/variables.scss
-@@ -35,9 +35,9 @@
+@@ -37,9 +37,9 @@
    --border-light: #ebebeb;
  
    // Accent
@@ -47,8 +47,8 @@ diff --git a/packages/client/src/styles/variables.scss b/packages/client/src/sty
  
    // Text
    --text-primary: #1a1a1a;
-@@ -111,9 +111,9 @@
-   --border-light: #333333;
+@@ -127,9 +127,9 @@
+   --overlay-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
  
    // Accent
 -  --accent-primary: #e0e0e0;
@@ -60,7 +60,7 @@ diff --git a/packages/client/src/styles/variables.scss b/packages/client/src/sty
  
    // Text
    --text-primary: #e0e0e0;
-@@ -75,8 +75,8 @@
+@@ -83,8 +83,8 @@
    --accent-info: #4a90d9;
  
    // HERMES_CUSTOM[Branding] BEGIN: RGB component variables for rgba() usage
@@ -71,7 +71,7 @@ diff --git a/packages/client/src/styles/variables.scss b/packages/client/src/sty
    --text-primary-rgb: 26, 26, 26;
    --text-secondary-rgb: 102, 102, 102;
    --text-muted-rgb: 153, 153, 153;
-@@ -147,8 +147,8 @@
+@@ -163,8 +163,8 @@
    --accent-info: #6ba3d6;
  
    // RGB components

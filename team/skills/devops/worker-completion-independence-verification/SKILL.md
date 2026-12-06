@@ -1,7 +1,7 @@
 ---
 name: worker-completion-independence-verification
 description: "验收 worker 自述完成时独立核验：不信自报，逐项机械验证。触发：kanban_complete 验收。"
-version: 1.12.0
+version: 1.13.0
 platforms: [macos, linux]
 metadata:
   hermes:
@@ -439,6 +439,13 @@ claim-check 管回合内的声明（当场对工具调用核），本节管回�
 3. **miss 必须有证据**：给出「人当时想要什么」，并用人的原话引语支撑（上游由代码校验，取四个人自己的词），或由非👍信号支撑；两样都没有就不算 miss。
 4. **归因分两类**：miss 是关于事实、术语、偏好的（知识面），还是关于工具失败、能力缺失的（产品面）。两类分别计数，周率入报表。
 5. **评级不阻塞**：评级失败只留下未评级回合，不改变任何修复动作。
+
+## 10. 运行自述完成≠送达——定时任务的消息由 runner 以设定者身份补送一次（2026-12-06 增 v1.13.0，上游 OpenExecutive #1154@e05cb8cb＋#1213@48a6da80）
+
+> 上游锚: ForeactLabs/OpenExecutive `orchestrator/setter_message.py`（模块 docstring 完整语义）、`scheduler/runner.py`（`_run_teammate_followup` 投递点）；报告 aistudio-delta-evidence-20261206/openexec/REPORT.md §3 C5。
+
+1. **运行自述完成≠送达**：follow-up（定时/代办性质）的 run 被指示「只写消息、不发送」，但其存储意图常写着「给某人发个简报」——run 会自己再发一次，产出重复副本，或每个运行周期堆一张待发卡。验收定时任务类交付时，「运行说它写了/完成了」不等于「结果已到人手里」；送达的判据是投递方的真实发送记录，不是 run 的自述——本 skill §4 第 4 条「已发送视为外部副作用须有发送回执」在定时任务场景的判例化。
+2. **补送一次的机制语义**：运行写给设定者的消息由 runner 在运行结束后以**设定者身份**投递**一次**；运行自身对设定者的 send 被拦下（防自发重发与卡片堆积），消息文本留在会话上由 runner 统一发送。对应到本集群：夜间 loop/cron 类 worker 的产出交接由编排方按收口契约统一投递，worker 自己不得再向同人重复发送；重复性质的任务合一为带终点的单条（上游 `repeat_until`，schedule_tools.py:1076），不是逐轮各发一份。
 
 ## 与既有 skill 关系
 

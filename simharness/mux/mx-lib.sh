@@ -2021,11 +2021,11 @@ matrix_adapter_selfheal() { # → 0=已修复 1=无需修 2=修复失败
     log "matrix 自愈：装 plain mautrix+aio 依赖到 selected venv（darwin 无 E2EE 面）"
     uv_bin="$(ls "$HERMES_ROOT"/tools/uv-*/uv 2>/dev/null | head -1)"
     if [[ -x "$uv_bin" ]]; then
-      "$uv_bin" pip install --python "$sel_py" 'mautrix==0.21.1' 'aiohttp-socks==0.11.0' \
-        'aiohttp==3.14.3' 'aiosqlite==0.22.1' 'asyncpg==0.31.0' 2>&1 | tail -1
+      "$uv_bin" pip install --python "$sel_py" 'mautrix==0.21.1' 'aiohttp-socks==0.12.0' \
+        'aiohttp==3.14.5' 'aiosqlite==0.22.1' 'asyncpg==0.32.0' 2>&1 | tail -1
     else
-      "$sel_py" -m pip install -q 'mautrix==0.21.1' 'aiohttp-socks==0.11.0' \
-        'aiohttp==3.14.3' 'aiosqlite==0.22.1' 'asyncpg==0.31.0' 2>&1 | tail -1
+      "$sel_py" -m pip install -q 'mautrix==0.21.1' 'aiohttp-socks==0.12.0' \
+        'aiohttp==3.14.5' 'aiosqlite==0.22.1' 'asyncpg==0.32.0' 2>&1 | tail -1
     fi
   fi
   rt="${HERMES_AGENT_RT:-$AGENT_SRC}"

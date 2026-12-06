@@ -2,16 +2,28 @@
 # Install: pip install -r requirements-tools.txt
 # NOTE: Some tools may need system dependencies (ffmpeg, poppler, etc.)
 #
-# 治理口径（2026-10-24 供应链治理轮）：
-#   - 钉版区＝宿主基线 venv（~/.hermes/hermes-agent，v0.23.0）实测已安装的工具，== 钉版；
+# 治理口径（2026-10-24 供应链治理轮；2026-12-06 按宿主实装重测对齐）：
+#   - 钉版区＝宿主基线 venv（~/.hermes/hermes-agent/venv.py311，Python 3.11.15，
+#     承载 hermes-agent v0.23.6）实测已安装的工具，== 钉版；本批实测来源＝该 venv
+#     的 `pip list --format=freeze`（2026-12-06 只读查询）；
 #   - 参考区＝未随基线安装的按需工具（GPU/专用栈等），装前先 `pip index versions <name>`
 #     确认版本并回填 == 后移入钉版区——禁止新增裸名行。
 
-# ── 钉版区（宿主 venv 实测，2026-10-24）──
-aiohttp==3.14.5
-cryptography==50.0.1
+# ── 钉版区（宿主 venv.py311 实测，2026-12-06）──
+aiohttp==3.14.3          # 实测低于旧钉版 3.14.5（2026-10-24 测值；按「钉版=宿主实测」口径对齐）
+cryptography==50.0.0     # 实测低于旧钉版 50.0.1（同上）
+defusedxml==0.7.1        # 自参考区回填（2026-12-06 实测已装）
+faster-whisper==1.2.1    # 自参考区回填（同上）
 httpx==0.28.1
+matplotlib==3.11.2       # 自参考区回填（同上）
+mcp==2.0.0               # 自参考区回填（同上）
+modelscope==1.39.0       # 自参考区回填（同上）
+pandas==3.0.5            # 自参考区回填（同上）
+pymupdf==1.28.2          # 自参考区回填（同上）
+pytest==9.1.1            # 自参考区回填（同上）
 requests==2.33.0
+torch==2.13.0            # 自参考区回填（同上）
+youtube-transcript-api==1.2.4  # 自参考区回填（同上）
 
 # ── 参考区（未随基线安装，按需自装后回填 ==）──
 SciencePlots
@@ -28,8 +40,6 @@ copier
 coverage
 csvkit
 debugpy
-defusedxml
-faster-whisper
 flash-attn
 frida-tools
 habanero
@@ -40,24 +50,18 @@ lm-eval
 locust
 manim
 marker-pdf
-matplotlib
-mcp
-modelscope
 nano-pdf
 notion-cli
 notion-client
 openpyxl
-pandas
 pdcli
 pip-audit
 pre-commit
 pycallgraph
 pyfiglet
 pygount
-pymupdf
 pypdf
 pytesseract
-pytest
 python-docx
 qpdf
 remote-pdb
@@ -65,10 +69,8 @@ robusta-sdk
 semanticscholar
 shodan
 testcontainers
-torch
 vllm
 volatility3
 wandb
 websocket-client
 xlsxwriter
-youtube-transcript-api

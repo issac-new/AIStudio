@@ -1448,3 +1448,7 @@
 # 来源＝宿主 hermes-kanban-connect-envgate.patch 留在宿主树上的测试段；代码段仓里已有（两边 kanban_db_connect.py
 # 逐字节相同）。须在 617 之后。
 830-agent-kanban-db-workspace-kind-heal-test.patch
+# 831：类型门禁修复——trusted-page.ts 对 `void | (() => void)` 联合做可选调用 TS2349（上游 v0.8.39 新文件自身
+# 缺陷，vue-tsc 全量错误 17→19 触棘轮；page-script.ts:39 mountPage 返回联合含 void）。两处调用点改 typeof
+# 判型后直调，运行时语义不变。宿主独有补丁回植顺延自 832 起。须在基线 v0.8.39 之后。
+831-client-trusted-page-void-disposer-callfix.patch

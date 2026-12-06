@@ -701,3 +701,9 @@
 {"at":"2026-12-05T08:53:55Z","spec":"docs/superpowers/specs/2026-12-05-n38-closeout-followups.md","receipt":"f19f2d5f7d3ed64013dcd1becb4638a5c66e6dee","commit":"d9a2eb8d5"}
 {"at":"2026-12-05T12:16:36Z","spec":"docs/superpowers/specs/2026-12-05-n38-round2-decisions.md","receipt":"8da1ed46f429d46d0a1f6617e2d961c602ea93ff","commit":"93c61371e"}
 {"at":"2026-12-05T12:23:38Z","spec":"docs/superpowers/specs/2026-11-27-task-card-single-slot-return.md","receipt":"927b0b2459b60e6ec296abd31f5a67f798f87755","commit":"c0ae32854"}
+{"at":"2026-12-05T16:42:38Z","spec":"docs/superpowers/specs/2026-12-06-tech-ledger-refresh-studio-v0839.md","receipt":"0e6657818b55773cf5716de37a112e1fbe8c3c82","commit":"94ab4f75b"}
+{"at":"2026-12-05T17:59:14Z","spec":"docs/superpowers/specs/2026-12-06-tech-ledger-refresh-studio-v0839.md","receipt":"bc60bde1f0694b4401dcfb9c3d71693da4390064","commit":"236a82dec"}
+{"at":"2026-12-05T18:29:34Z","spec":"docs/superpowers/specs/2026-12-06-qgate-hook-stdin-utf8.md","receipt":"9ab157b8314135955e3ad895438c154e93f0338d","commit":"35ec6b48e"}
+{"at":"2026-12-05T18:48:29Z","spec":"docs/superpowers/specs/2026-12-06-hermes-agent-local-port-and-team3.md","receipt":"0f0f3ceec711bd7fbe1f7fc8b97fe0baff3e7f44","commit":"c42a8a813"}
+{"at":"2026-12-05T19:08:53Z","spec":"docs/superpowers/specs/2026-12-06-hermes-agent-local-port-and-team3.md","receipt":"c77c7d87168ad91237b8289eb131cc518c0e173a","commit":"7d1a02f18"}
+{"at":"2026-12-06T01:39:50Z","spec":"docs/superpowers/specs/2026-12-06-hermes-agent-local-port-and-team3.md","receipt":"c806c3f307cc19bd9c66741aa45cb452764ae64d","commit":"d3f6088c3"}

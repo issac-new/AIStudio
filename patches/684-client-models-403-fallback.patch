@@ -4,8 +4,8 @@
      if (res.status === 403 && isLocalBff) {
        if (text.includes('User is disabled or does not exist')) {
          triggerAuthRecheck()
--      } else if (!path.startsWith('/api/agents/status') && !path.startsWith('/api/agents/availability')) {
-+      } else if (!path.startsWith('/api/agents/status') && !path.startsWith('/api/agents/availability')
+-      } else if (responseErrorCode(text) !== 'AGENT_LOGIN_LEGACY_SESSION' && !path.startsWith('/api/agents/status') && !path.startsWith('/api/agents/availability')) {
++      } else if (responseErrorCode(text) !== 'AGENT_LOGIN_LEGACY_SESSION' && !path.startsWith('/api/agents/status') && !path.startsWith('/api/agents/availability')
 +        // overlay[models-403-fallback]: profile 授权缺失的模型目录查询 403=降级
 +        // 信号（stores/hermes/models.ts 已回落无 profile 查询），不弹全局 toast。
 +        && !path.startsWith('/api/hermes/available-models')) {

@@ -95,7 +95,7 @@ AIStudio 是一个让 AI 像一家软件公司一样干活的桌面工作台。�
 > - 术语：产品面与推演域术语以总述词表为单一事实源。
 > - 文风验收线：正文散文长句清零（保留主句+必要参数括注形态），表格枚举与冻结面步条为公文合法保留形态。
 
-> **运行基面（2026-12-03 状态同步）**：推演执行基线随仓内 vendor 基线进位至 hermes-agent v0.23.6／hermes-studio v0.8.35／zcode 4.0.0（v0.23.6 换血 2026-12-03 完成，净基线 522/522＋noop 幂等二连，spec `2026-12-02-tech-ledger-latest-compat`；整体包当前 v1.0.23-overlay，v1.0.24 进位随发版批）。宿主 `~/.hermes/hermes-agent` 已同日切 v0.23.6 并完成覆盖层收敛部署（38 补丁零失败重放＋部署面 33 保留差异逐项定性完成，spec `2026-12-03-host-upgrade-v0236`）——H-1 已解决；`HERMES_AGENT_SRC_PRISTINE=1` 开关保留（mx-setup 从本仓基线导出纯净树再打补丁，§5.17 第 2 条），宿主源与仓内基线一致后仍建议走快照供给，不直连宿主活体树。SIM 实体环境维持 2026-11-18 归档轮拆除态；重建入口 `mux/mx-setup.sh`（agent 供给部署与 config 幂等盖章自带），run33 开跑前按本批条款重建。模型车道：cc-switch hermes 车道故障转移队列终态 CGLM 主／xglm 死钥待换／SGLM fallback（§5.18 第 2 条；mx-setup 4f 供给我检）。**Matrix 通道锚五件套铁律（2026-11-29 凌晨定谳，§5.19 第 1 条）**：pm 代际环境重建后必须 uv 全量注入 matrix 锚五件再起网关。SIM_ROOT 已外移 NVMe（符号链接保路径，写入面转 NVMe）。本文以下条款为重建后运行规则，不因拆除失效。
+> **运行基面（2026-12-06 状态同步）**：推演执行基线随仓内 vendor 基线进位至 hermes-agent v0.23.6／hermes-studio v0.8.39（驾驶舱 0.8.39-studio.1）／zcode 4.0.0（v0.23.6 换血 2026-12-03 完成，spec `2026-12-02-tech-ledger-latest-compat`；studio v0.8.39 进位 2026-12-06 完成，529 枚 series＋17 枚 zcode-patches 净基线全量重放零失败、重注入幂等二连＋noop 哨兵过，spec `2026-12-06-tech-ledger-refresh-studio-v0839`；整体包本发版批进位 v1.0.26-overlay）。宿主 `~/.hermes/hermes-agent` 已同日切 v0.23.6 并完成覆盖层收敛部署（38 补丁零失败重放＋部署面 33 保留差异逐项定性完成，spec `2026-12-03-host-upgrade-v0236`）——H-1 已解决；`HERMES_AGENT_SRC_PRISTINE=1` 开关保留（mx-setup 从本仓基线导出纯净树再打补丁，§5.17 第 2 条），宿主源与仓内基线一致后仍建议走快照供给，不直连宿主活体树。SIM 实体环境维持 2026-11-18 归档轮拆除态；重建入口 `mux/mx-setup.sh`（agent 供给部署与 config 幂等盖章自带），run33 开跑前按本批条款重建。模型车道：cc-switch hermes 车道故障转移队列终态 CGLM 主／xglm 死钥待换／SGLM fallback（§5.18 第 2 条；mx-setup 4f 供给我检）。**Matrix 通道锚五件套铁律（2026-11-29 凌晨定谳，§5.19 第 1 条）**：pm 代际环境重建后必须 uv 全量注入 matrix 锚五件再起网关。SIM_ROOT 已外移 NVMe（符号链接保路径，写入面转 NVMe）。本文以下条款为重建后运行规则，不因拆除失效。
 ## 一、方案目标
 
 > **本部分导读**：回答「为什么考、考什么、考不过的边界在哪」。先立三条总原则（§1.1），说明执行形态的终态方向（§1.1.1）与环境纪律（§1.1.2）。然后是要验证的三条假设（§1.2）、做完后应具备的能力清单（§1.3）、明确不考的内容（§1.4）与产品愿景双态声明（§1.5）。
@@ -1653,7 +1653,7 @@ sequenceDiagram
 cd simharness                         # 推演 harness 工作目录
 HERMES_AGENT_SRC_PRISTINE=1 bash mux/mx-setup.sh  # 环境供给（账号/看板/团队/记忆库/中央仓，可反复跑）；run32 起缺省走仓内基线导出快照源（§5.17 第 2 条；=0 回落宿主源）
 bash mux/mx-up.sh                     # 起单 gateway + 单 studio
-bash mux/mx-prelaunch-check.sh         # 开跑前三十四项核验（门禁全绿/主脚本语法/新能力在位/工作树干净/服务健康/中央仓谱系/采集链/上轮四查/无在途进程/叙事注册/账号板/审批环/评测三方同步/write_file/清偿门+延后清账/监督器/真值三件套/IA 版本/Harness 运行支持/IDE 工作区/阶段页签/评测接线/治理结果七项/跨轮工件零残留/OCR 工具链在位/工作区 origin 单一性——全绿才开跑）
+bash mux/mx-prelaunch-check.sh         # 开跑前三十七项核验（口径=脚本 ck 断言实数：主编号 ①-㉝ 共 32 项＋子项 ⑩b/⑩c/⑩d/⑪b/⑯b 共 5 项；门禁全绿/主脚本语法/新能力在位/工作树干净/服务健康/中央仓谱系/采集链/上轮四查/无在途进程/叙事注册/账号板/审批环/评测三方同步/write_file/清偿门+延后清账/监督器/真值三件套/IA 版本/Harness 运行支持/IDE 工作区/阶段页签/评测接线/治理结果七项/跨轮工件零残留/OCR 工具链在位/工作区 origin 单一性——全绿才开跑）
 RUN_ID=<轮次> bash aipay-scenario.sh  # 26 步一键推演
 # 断点续跑 START_STEP=<步名>。区间上界 UNTIL_STEP=<步名>。换需求轮 RFD_ID=RFD-00X
 # delivery 协议事件缺省启用=产品真实形态
@@ -2939,7 +2939,7 @@ run25（20261102-v8-run25，11 小时 04 分、六闸全过）收尾阶段暴露
 >
 > 2026-11-04 扩组：四性四格判据（姿态准入／AC 追溯／阶段交接键／模型指纹，spec 2026-11-03-four-gap-*）与 AgentTeams 吸收四批＋挂账清偿（项目一级状态机与拓扑／编码执行记录／技能导出三道限／profile 环境变量编辑面／权限变更审计，spec 2026-11-04-agentteams-*）同样只有 HTTP 面，并入本表成十三组。同轮补上上轮遗留缺口：探测脚本已立而驱动未接（每轮证据缺席只落审计 WARN）——现由 testpass 步自动对生效 studio 全量探测一次，失败即拦 G4。
 >
-> 取证工装：`simharness/mux/mx-capability-probes.mjs`（端点级探测，正例取读数、负例必须红），产物 `capability-probes.json` 落 run 证据目录；脚本自身的端到端把关是 `simharness/tests/capability-probes.test.ts`（十八组齐、失败可见）。
+> 取证工装：`simharness/mux/mx-capability-probes.mjs`（端点级探测，正例取读数、负例必须红），产物 `capability-probes.json` 落 run 证据目录；脚本自身的端到端把关是 `simharness/tests/capability-probes.test.ts`（十九组齐、失败可见）。
 
 | # | 能力 | 正例判据（必须可机械核对） | 负例判据（必须红） |
 |---|---|---|---|
@@ -2961,8 +2961,9 @@ run25（20261102-v8-run25，11 小时 04 分、六闸全过）收尾阶段暴露
 | 16 | Always-on 账面（2026-11-17 组） | run-outcome 账本/stats（total=0 时 `silenceShare=null` 不猜数）；outbox 只读端点＋backlog 读数 | 词表外 runKind→400（校验先于落账）；非法 recipient→400（校验先于入队＋零痕迹复核）；dispatch 类 POST 不探（会真派发通知） |
 | 17 | kanban 行级版本（2026-11-17 组；2026-11-26 读面扩列清偿） | 任务列表形状断言：version/verification 两列已进 CLI JSON 读面（补丁 793）——在场即断言数值形状；单测环境不挂 vendor 路由时 skip-safe 如实取证 | `expectedVersion=-1` 提交 complete→409 `version_conflict`（构造性永不匹配，事务回滚）＋拒后卡面状态未变复核；无在册卡 skip-safe |
 | 18 | sim-product 产品面（2026-11-26 组；路线图 P1/P2/P3 重建端到端载体） | `GET /api/sim/scenarios` 回 `{available,scenarios:[{name,roster?}]}`（注入 `SIM_SCENARIOS_ROOT` 后 available:true 且数组非空；缺席时 available:false 同样如实）；`GET /api/sim/capture-plan` 回 `{available,plan[]}` 四态投影（词表 page/none/repo/file 内）；`GET /api/simrun/supervisor/status` 回 `{ts,state,events[]}`（state.enabled 布尔；disabled 须带 reason） | ——（三面只读投影无拒绝语义，组 5/6/7 先例） |
+| 19 | l034-faces（2026-12-03 组；语义详见 §5.20 第 1-3 条） | `GET /api/harness/sim-launch/status` 回 `enabled` 布尔＋`lastStopAudit` 字段在位（未启用态如实：lastStopAudit=null、running=false，不伪造审计）；`GET /api/harness/friction/discover?source=studio` 回 `ok:true`＋`available` 布尔——available:true 时 `rows` 数组＋`total` 数值，源缺席 available:false 带 note 降级不伪造空干净 | 未启用/无运行时 `POST /api/harness/sim-launch/stop` 必须拒止（403/409＋`ok:false`，停止不静默成功）；`friction/discover?source=bogus` → 400 `invalid_source` |
 
-**准出规则**：`capability-probes.json` 必须在场，`failed=0`；任一负例转绿（本该拒的放行了）即判 G4 不通过——负例是这些能力的存在理由，负例失效等于能力失效。十八组里第 4 组若无真实证据台账、第 9 组若无带 project_id 的未终结项目、第 17 组若无在册卡，允许只跑可得例并在报告写明缺省理由，属如实缺省而非跳过。**生产方**：testpass 步驱动自动执行（2026-11-04 接线；此前立法无生产方、每轮证据缺席），退出码非 0 → `g4_capability_blocked`＋g4_pass 不置位。
+**准出规则**：`capability-probes.json` 必须在场，`failed=0`；任一负例转绿（本该拒的放行了）即判 G4 不通过——负例是这些能力的存在理由，负例失效等于能力失效。十九组里第 4 组若无真实证据台账、第 9 组若无带 project_id 的未终结项目、第 17 组若无在册卡，允许只跑可得例并在报告写明缺省理由，属如实缺省而非跳过。**生产方**：testpass 步驱动自动执行（2026-11-04 接线；此前立法无生产方、每轮证据缺席），退出码非 0 → `g4_capability_blocked`＋g4_pass 不置位。
 
 ### 5.12 run28 复盘条款（2026-11-11 立，N28/N29 全量吸收；run29 起生效）
 
@@ -3041,7 +3042,7 @@ run31 终局后八天（2026-11-18~26）共 88 份规格入库，hermes-agent �
 3. **P2/P3 产品面数据源供给＋组 18 探针**：mx-up 起 studio 时补传 `SIM_SCENARIOS_ROOT=<仓>/simharness/scenarios` 与 `SIM_CAPTURE_PLAN_PATH=<仓>/simharness/mux/capture-plan.env`——两端点按进程 cwd 解析，此前在 SIM_ROOT 下必落空（路线图 P1/P2/P3 挂的「SIM 重建后端到端」真实断链）。验收载体=§5.11 组 18（场景发现／拍摄位四态／运行监督状态，只读）。
 4. **组 17 正例判据更新**：补丁 793 已把 version/verification 扩进 CLI JSON 读面——列表 JSON 在场即断言数值形状；仍缺席则如实取证记缺（单测环境不挂 vendor 路由时维持 skip-safe）。§5.15 第 3 条「读面断点挂账」就此清偿。
 5. **开跑窗废止（用户裁决 2026-11-26）**：「没有需要避开的时段，夜间正常跑」——§5.14 第 4 条不再约束开跑时刻；凌晨段不设机制避让，处置回归值守形态谱系（空转收场判据、指数退避提醒、二段式停机等既有条款不变）。
-6. **always-on 取证生产方补齐**：`evidence/always-on-watchers.jsonl` 由驱动自动落盘（开跑段与报告步各一行：gateway 日志三 watcher 关键词计数＋deferred 台账计数），值守不再手工取证；dreaming sunset 口径澄清=单项退役（补丁 788 移名单）与整批退役（三项判据，机制预算 retireWhen）两条独立判据并存——run32 dream 产出仍为 0 时，由 run32 复盘批执行单项退役（788 移名单、预算行更新、报告如实记录），run32 为观察窗第二轮。
+6. **always-on 取证生产方补齐**：`evidence/always-on-watchers.jsonl` 由驱动自动落盘（开跑段与报告步各一行：gateway 日志三 watcher 关键词计数＋deferred 台账计数），值守不再手工取证；dreaming sunset 口径澄清=单项退役（补丁 788 移名单）与整批退役（三项判据，机制预算 retireWhen）两条独立判据并存——**退役到期不执行、观察窗重设（用户裁决 2026-12-05）**：两轮零产出窗已届，但同日用户已批准给补丁 788 加失败退避，此时按零产出移除 788 等于推翻该裁决；§5.15 第 1 条／§5.16 第 6 条「两轮零产出即退役」触发自此停用，新观察窗=下一轮 run（当前为 run33）终局后 30 天，窗口内 dream 产出计数取证照旧（本条自动化面不变），窗闭时 dream 产出仍为零再由当轮复盘批按机制预算 sunset 判据执行退役并如实记录。
 7. **token 值守读法**：真值聚合单一实现=报告生成器（`mx-report-gen.py:5133` 起读各 profile session_model_usage）；值守期对账直接调用该查询口径，不新增机制文件。
 8. **台账回填与基面进位**：N32 七项、N33-2/3 状态落锚回填（本批随批）；数字总账核实日进位 2026-11-26；档位卡活体标定继续留 run33（v0.23.4 批 kanban_verification_levels 测试三枚存量红未复跑，run32 任务书不强制档位卡，理由同 §5.15 第 3 条）。
 

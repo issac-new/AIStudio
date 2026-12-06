@@ -3,7 +3,7 @@
 本导读写给讲师和文档维护者，帮助读者选择正确事实源、按稳定机制授课，并在正本、专题 spec 与实现不一致时作出可核对的表述。它不承担第二份设计正本的职责；系统结构以整合正本为准，实际行为以当前代码、配置、测试和真实运行证据为准。
 
 - 版本载体落定提交：`199a18ad1`（v1.0.21 版本进位提交，本页所载版本在该提交落定）；页面内容于 2026-11-26 文档刷新批按当前主干复核（spec `2026-11-26-docs-manual-refresh.md`）。配套机械索引头部另记它自己的快照提交，两者不必相同。
-- 当前版本：`1.0.25-overlay`。
+- 当前版本：`1.0.26-overlay`。
 - 核实日期：2026-11-26（v1.0.21 发布轮版本载体复核；同日文档刷新批复核第 3.2、4.3、4.5、4.8 节）。
 - 配套清单：[《AIStudio 设计文档机械索引》](aistudio-design-document-index.md)覆盖 specs 根目录的 Markdown 与 `archive/` 下的 Markdown。该索引是动态快照，具体份数读索引头部生成行，不在此手抄，也不代表全部文件都是现行依据。
 
@@ -111,7 +111,7 @@ UAT 不是 G5 的同义状态。G5 关注是否获准发布，UAT 关注验收�
 
 ### 2.5 HumanGate 与各种“严格模式”怎样区分
 
-HumanGate 把发布或任务的人审请求放进审批收件箱，使批准可以先于最终评判决词发起，解除“评审等批准、批准等评审”的环形依赖。权威状态保存在 HumanGate store，审计日志和 `HUMAN_GATE_EVENTS` 是投影；投影失败会返回 warning，不回滚已经持久化的决定。任务授权还绑定任务修订、层级、选择、有效期和策略版本，避免拿旧批准执行新内容。`docs/superpowers/specs/2026-10-22-owner-nudge-and-humangate.md:18-34`；`custom/server/approval-inbox/human-gate.ts:77-102,323-379`
+HumanGate 把发布或任务的人审请求放进审批收件箱，使批准可以先于最终评判决词发起，解除“评审等批准、批准等评审”的环形依赖。权威状态保存在 HumanGate store，审计日志和 `HUMAN_GATE_EVENTS` 是投影；投影失败会返回 warning，不回滚已经持久化的决定。任务授权还绑定任务修订、层级、选择、有效期和策略版本，避免拿旧批准执行新内容。`docs/superpowers/specs/2026-10-22-owner-nudge-and-humangate.md:18-34`；`custom/server/approval-inbox/human-gate.ts:78-102,360-415`
 
 “严格”不是一个全局开关。当前至少有四类独立语义：
 
@@ -122,9 +122,9 @@ HumanGate 把发布或任务的人审请求放进审批收件箱，使批准可�
 | SIM `posture=strict` | G5 驱动等待 HumanGate `status=approved` 或对应批准事件，默认等待 900 秒；超时不置 `g5_ready` | 缺省是 `standard`。standard/demo 可由驱动代批，但 actor 写 `director-proxy` 并记问题单，不计真人净额。当前产品回读只看 approved／decidedBy，不检查 deciderMode，所以 SIM strict 本身不等于已强制第二名真人 |
 | `ORCHESTRATOR_STRICT_POLICY=1` | 策略版本不匹配时拒绝旧授权 | 缺省放行并警告，用于兼容存量凭证；它与 HumanGate 自批拒绝不是同一件事 |
 
-前两项的代码锚点是 `custom/server/approval-inbox/human-gate.ts:315-336`，旧 spec 对照见 `docs/superpowers/specs/2026-10-31-superagent-domain-auth.md:43-48,68-74`。SIM G5 双态见 `docs/superpowers/specs/2026-10-26-g3-g5-hard-gates.md:7-13` 与 `simharness/aipay-scenario.sh:2393-2448`。策略版本边界见 `custom/server/approval-inbox/decision-grant.ts:164-178`。
+前两项的代码锚点是 `custom/server/approval-inbox/human-gate.ts:352-373`，旧 spec 对照见 `docs/superpowers/specs/2026-10-31-superagent-domain-auth.md:43-48,68-74`。SIM G5 双态见 `docs/superpowers/specs/2026-10-26-g3-g5-hard-gates.md:7-13` 与 `simharness/aipay-scenario.sh:2393-2448`。策略版本边界见 `custom/server/approval-inbox/decision-grant.ts:164-178`。
 
-HumanGate store 还有历史兼容边界：可识别的旧版裸 grant 行会升级为请求信封并归一化回写，grant 内容不重算；无法识别的形状继续 fail-closed，不能猜成空审批。`custom/server/approval-inbox/human-gate.ts:123-190`
+HumanGate store 还有历史兼容边界：可识别的旧版裸 grant 行会升级为请求信封并归一化回写，grant 内容不重算；无法识别的形状继续 fail-closed，不能猜成空审批。`custom/server/approval-inbox/human-gate.ts:124-192`
 
 ### 2.6 证据五档怎样决定结论强度
 
@@ -152,7 +152,7 @@ HumanGate store 还有历史兼容边界：可识别的旧版裸 grant 行会升
 
 运行拓扑的目标与默认收敛形态是每个运行节点一个 hermes gateway，复用该节点多个 profile。多机通过受控 peer API、Matrix 和 Git 制品协作，不设全网唯一中央网关，也不允许产品功能绕过本机 gateway 另起执行链。`docs/DESIGN.md §4.2`
 
-代码改造分两类：A 类只新增 `custom/`、注册表或配置；B 类改变上游行为，必须进入补丁序列。`vendor/` 的 git 跟踪内容保持 pristine，注入后的脏态是构建结果，不是新基线。某一通道里一枚补丁应用失败时，回滚该通道本次已改的文件并记为失败，其余通道照常继续，不把半套注入当成完成；series 登记的补丁文件缺失仍会中止。注入清单逐补丁记录 sha256 与真实状态，但验收仍要看目标代码和实际运行，不能只看清单。`docs/DESIGN.md §5.1`；`docs/DESIGN.md:1940-1943`；`scripts/platform/inject/executor.mjs:3-11`；`vendor/VENDOR.md:1-15`
+代码改造分两类：A 类只新增 `custom/`、注册表或配置；B 类改变上游行为，必须进入补丁序列。`vendor/` 的 git 跟踪内容保持 pristine，注入后的脏态是构建结果，不是新基线。某一通道里一枚补丁应用失败时，回滚该通道本次已改的文件并记为失败，其余通道照常继续，不把半套注入当成完成；series 登记的补丁文件缺失仍会中止。注入清单逐补丁记录 sha256 与真实状态，但验收仍要看目标代码和实际运行，不能只看清单。`docs/DESIGN.md §5.1`；`docs/DESIGN.md:1942-1944`；`scripts/platform/inject/executor.mjs:3-11`；`vendor/VENDOR.md:1-15`
 
 交付部署按四步走：检查准入资料和回滚，技术评审与运维评审独立投票，按批准路径实施，进入观察窗并完成机械复验与回访。发布动作不等于任务可以立即收口。`docs/DESIGN.md §4.5`
 
@@ -179,22 +179,22 @@ HumanGate store 还有历史兼容边界：可识别的旧版裸 grant 行会升
 
 | 对象 | 当前值 | 权威载体 |
 |---|---|---|
-| 整体源码包 | `1.0.25-overlay`，tag `v1.0.25-overlay` | `RELEASE-MANIFEST.json` 的 `packaging.fullPackage`，仓根 `package.json`／`package-lock.json` 同步 |
-| 驾驶舱模块声明 | `0.8.36-studio.1` | `RELEASE-MANIFEST.json` 与 `RELEASE-NOTES.md` 版本节首行 |
-| agent teams | `v0.23.6-team.2` | `team/VERSION`，机器载体 `team/version.json` |
+| 整体源码包 | `1.0.26-overlay`，tag `v1.0.26-overlay` | `RELEASE-MANIFEST.json` 的 `packaging.fullPackage`，仓根 `package.json`／`package-lock.json` 同步 |
+| 驾驶舱模块声明 | `0.8.39-studio.1` | `RELEASE-MANIFEST.json` 与 `RELEASE-NOTES.md` 版本节首行 |
+| agent teams | `v0.23.6-team.3` | `team/VERSION`，机器载体 `team/version.json` |
 | Ycode | `4.0.0` | `vendor/zcode/package.json` |
-| yuan skill | `v2.107.1` | `skills/swarm-yuan/CHANGELOG.md` |
+| yuan skill | `v2.107.2` | `skills/swarm-yuan/CHANGELOG.md` |
 
 这些值可直接在 `RELEASE-MANIFEST.json` 的 modules 与 packaging 节、以及 `RELEASE-NOTES.md` 的「版本」节 对账。驾驶舱在 2026-11-11 v1.0.15 发布轮随 identity-chat/执行内核/技能存储等实质变更声明前进到 0.8.20-studio.2，但按两件资产政策不重发 cockpit 模块包；版本前进不等于该模块包已重新上传。
 
-上游基线另看 `vendor/VENDOR.md`：hermes-studio 为 v0.8.36、`aa99fd8ca`（tag 命名回归 0.8.x 线，v1.0.9 的 package.json 本就是 0.8.11，谱系前进非降级）；hermes-agent 为 v0.23.6、`a6d60eda2a`；zcode 包版本为 4.0.0、`a4b44451`（与 tag v4.0.0 同一）。2026-11-23 那一批源码公开，当时源码基线与本机安装版 4.0.0 合一，此前「安装版另账」的说法作废；2026-12-03 起本机安装版已升到 4.1.2，它的源码未发布，两者不再同一。zcode 的谱系、包版本和补丁序列是三个口径，不互相推算。`vendor/VENDOR.md:5-15,66,77`
+上游基线另看 `vendor/VENDOR.md`：hermes-studio 为 v0.8.39、`f37a6d94e`（tag 命名回归 0.8.x 线，v1.0.9 的 package.json 本就是 0.8.11，谱系前进非降级）；hermes-agent 为 v0.23.6、`a6d60eda2a`；zcode 包版本为 4.0.0、`a4b44451`（与 tag v4.0.0 同一）。2026-11-23 那一批源码公开，当时源码基线与本机安装版 4.0.0 合一，此前「安装版另账」的说法作废；2026-12-03 起本机安装版已升到 4.1.2，它的源码未发布，两者不再同一。zcode 的谱系、包版本和补丁序列是三个口径，不互相推算。`vendor/VENDOR.md:5-15,66`
 
 ### 3.2 每版只发哪两件资产
 
 当前两件主资产是：
 
-1. `aistudio-full-1.0.25-overlay-src.tar.gz`。
-2. `swarm-yuan-offline-1.0.25-overlay-everything.zip`。
+1. `aistudio-full-1.0.26-overlay-src.tar.gz`。
+2. `swarm-yuan-offline-1.0.26-overlay-everything.zip`。
 
 两件主资产附配套 SHA256SUMS 校验件。GitHub Release 只挂这两件主资产与校验件。ModelScope 自 v1.0.21 起与 GitHub 发同三件：更新 `swarm-yuan/` 目录，按版本放置 everything zip、整体源码包与单条 `SHA256SUMS-v<版本>.txt`，旧版本保留（2026-11-26 用户裁决双通道同件，spec `2026-11-26-modelscope-full-package-policy.md`）。此前 v1.0.17 至 v1.0.20 只传 everything 包；其 `aistudio/` 目录保留 1.0.15、1.0.16 两版历史件，不再更新。四模块源码包和 DMG/zip 构建物不再上传远端，也不再作为默认打包目标。`RELEASE-MANIFEST.json` 的 `packaging.artifactDistribution` 字段与 `releaseBatches` 中 v1.0.21 一行
 
@@ -232,7 +232,7 @@ HumanGate store 还有历史兼容边界：可识别的旧版裸 grant 行会升
 
 版本类事实已按当前载体复核三处（数字总账一行最近核实于 2026-11-24，其余同 v1.0.21 发布轮）：
 
-1. 数字总账 §C 全表随载体对齐（hermes-studio v0.8.36／hermes-agent v0.23.6／zcode 4.0.0／驾驶舱 0.8.36-studio.1／agent teams v0.23.6-team.2／yuan v2.107.1／整体包 1.0.25-overlay），其中 studio/驾驶舱两行最近核实于 2026-12-03 晚（台账点名刷新批：studio v0.8.36 换血），yuan 行核实于 2026-12-04（v1.0.25 发版批：R155 五行进位与临时文件纪律吸收、R156 两行进位，技能 v2.107.1；此前 2026-12-03 晚 R153 七行升基线），agent 行核实于 2026-12-02（台账最新版批双底座换血）、2026-12-04 发版批复核持平；teams 与整体包两行核实于 2026-12-04（v1.0.25 发版批：teams 扩展序进 team.2，承载 L035 吸收批的 profile 内容）；此前核对段保留其成文时点。`docs/superpowers/specs/2026-10-23-swarmstudio-design-ledger.md` §C 版本基线
+1. 数字总账 §C 全表随载体对齐（hermes-studio v0.8.39／hermes-agent v0.23.6／zcode 4.0.0／驾驶舱 0.8.39-studio.1／agent teams v0.23.6-team.3／yuan v2.107.2／整体包 1.0.26-overlay），其中 studio/驾驶舱/yuan/teams/整体包五行最近核实于 2026-12-06（v1.0.26 发版批：studio v0.8.39 换血、teams 进 team.3、yuan 随 R157 进 v2.107.2、整体包进 1.0.26-overlay；此前 2026-12-03 晚 L035、2026-12-04 v1.0.25 发版批），agent 行核实于 2026-12-02（台账最新版批双底座换血）、2026-12-04 与 2026-12-06 复核持平；此前核对段保留其成文时点。`docs/superpowers/specs/2026-10-23-swarmstudio-design-ledger.md` §C 版本基线
 2. 整合正本 §5.4 的当前基线表已随 2026-11-23 批归为 hermes-studio v0.8.30；升级规则与历史来路仍归 `vendor/VENDOR.md`、对应 spec 与 git，不把历史升级注记改写成当前值。`docs/DESIGN.md §5.4`；`vendor/VENDOR.md` 基线表行
 3. `RELEASE-MANIFEST.json` 的 cockpit notes 与 `vendorBaseline` 摘要均已随 2026-11-23 批归为 hermes-studio v0.8.30。维护时应保留这项修正，不要从旧报告把 v1.0.9 或更早值复制回来。`RELEASE-MANIFEST.json` 的 releaseBatches 节与 vendorBaseline 字段；`vendor/VENDOR.md` 基线表行
 

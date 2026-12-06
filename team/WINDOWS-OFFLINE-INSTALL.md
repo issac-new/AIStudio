@@ -3,11 +3,21 @@
 > **Environment**: Windows 10 x64, offline, **pip + npm access only**
 > **No bash/WSL/Git Bash required** — all scripts are pure PowerShell (.ps1) or batch (.bat)
 
+> **Install-route correction (2026-12-06)**: PyPI's public `hermes-agent` caps at
+> **0.19.0** (checked via pypi.org/pypi/hermes-agent/json), so `pip install
+> hermes-agent[all]` cannot install the ≥0.22.4 baseline this package requires.
+> The framework must come from the hermes-agent **source tree**: clone
+> `https://github.com/NousResearch/hermes-agent.git`, `git checkout v0.23.6`,
+> then `pip install -e ".[all]"`. The pip steps below then cover the dependency
+> face only (`requirements.txt` / `requirements-tools.txt`); with the source-tree
+> install in place, `pip install -r requirements.txt` resolves against the
+> already-installed hermes-agent 0.23.6 and does not fall back to PyPI.
+
 ## Overview / 概述
 
 This package deploys the SwarmTeam multi-agent system on a Windows machine using only `pip` and `npm`. All patch scripts are PowerShell — no bash, WSL, or Git Bash needed.
 
-**Package size**: ~5 MB (framework installed separately via pip)
+**Package size**: ~5 MB (framework installed separately — from the hermes-agent source tree since 2026-12-06; PyPI caps at 0.19.0, see the correction note above)
 
 ---
 
@@ -44,7 +54,7 @@ The installer runs 7 steps automatically:
 | Step | Action | Source |
 |------|--------|--------|
 | 1 | Check Python 3.11+ / pip / git | System check |
-| 2 | `pip install hermes-agent[all]` | **pip** (internet) |
+| 2 | `pip install hermes-agent[all]` | **pip** (internet) — ⚠ 2026-12-06: this step only works against the source tree (`pip install -e ".[all]"`); PyPI caps at 0.19.0, see the correction note above |
 | 3 | `hermes setup` (init `~/.hermes/`) | Local |
 | 4 | Install 全部 profile via `hermes profile install`（离线包快照曾为 36；本仓当前 27） | Local (bundled) |
 | 5 | Copy 44 skill packages to `~/.hermes/skills/` | Local (bundled) |
@@ -109,7 +119,7 @@ All patches are **PowerShell** (.ps1), not bash:
 | `apply-tui-patches.ps1` | TUI cc-switch status bar widget |
 | `post-update-hook.ps1` | Re-apply all patches after `hermes update` |
 
-**Auto-protection**: After `pip install --upgrade hermes-agent`, run:
+**Auto-protection**: After upgrading hermes-agent (re-run `pip install -e ".[all]"` from the updated source tree — PyPI has no ≥0.22 release, see the correction note above), run:
 ```powershell
 powershell -ExecutionPolicy Bypass -File %USERPROFILE%\.hermes\patches\post-update-hook.ps1
 ```
@@ -120,7 +130,7 @@ powershell -ExecutionPolicy Bypass -File %USERPROFILE%\.hermes\patches\post-upda
 
 | Problem | Solution |
 |---------|----------|
-| `pip install fails` | Use mirror: `pip install -i https://your-mirror/simple hermes-agent[all]` |
+| `pip install fails` | Framework: install from the source tree (`pip install -e ".[all]"` after `git checkout v0.23.6`) — PyPI caps at 0.19.0, a mirror will not have the ≥0.22 releases either. Dependency files: use mirror `pip install -i https://your-mirror/simple -r requirements.txt` |
 | `hermes not found` | Add to PATH: `%APPDATA%\Python\Scripts` or `%LOCALAPPDATA%\Programs\Python\Python311\Scripts` |
 | `ExecutionPolicy denied` | Use `-ExecutionPolicy Bypass` flag, or run `Set-ExecutionPolicy RemoteSigned -Scope CurrentUser` |
 | `git not found` | Workspace repo + TUI patches skipped; core functionality still works |

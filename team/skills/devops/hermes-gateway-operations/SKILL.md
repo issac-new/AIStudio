@@ -382,7 +382,7 @@ hermes-agent 主仓 pull 到新 HEAD——**工作树里未 commit 的改动（�
 ```bash
 cd ~/.hermes/hermes-agent
 # 纯文本 Matrix（够用）：不带 encryption extra，避开 python-olm 源码编译（cmake 失败）
-venv/bin/pip install mautrix==0.21.1 aiosqlite==0.22.1 asyncpg==0.31.0 aiohttp-socks==0.11.0 Markdown
+venv/bin/pip install mautrix==0.21.1 aiosqlite==0.22.1 asyncpg==0.32.0 aiohttp-socks==0.12.0 Markdown
 # E2EE 加密才需要：brew install cmake libolm 后再装 'mautrix[encryption]'
 ```
 装完重启 gateway 生效（适配器在启动时初始化）。

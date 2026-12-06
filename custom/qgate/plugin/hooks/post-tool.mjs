@@ -7,9 +7,11 @@ import { join } from "node:path";
 let input = {};
 try {
   const raw = await new Promise((resolve, reject) => {
-    let data = "";
-    process.stdin.on("data", (c) => (data += c));
-    process.stdin.on("end", () => resolve(data));
+    // Buffer 累积到 end 再一次性解码：按块解码会把跨 pipe 读边界的多字节 UTF-8 拆成 U+FFFD
+    // （Ponytail #1495 同型；spec docs/superpowers/specs/2026-12-06-qgate-hook-stdin-utf8.md）。
+    const chunks = [];
+    process.stdin.on("data", (c) => chunks.push(c));
+    process.stdin.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
     process.stdin.on("error", reject);
   });
   input = raw ? JSON.parse(raw) : {};

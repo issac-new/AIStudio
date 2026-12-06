@@ -1,0 +1,22 @@
+diff --git a/packages/client/src/plugins/trusted-page.ts b/packages/client/src/plugins/trusted-page.ts
+index 8cbfea011..bc96a763d 100644
+--- a/packages/client/src/plugins/trusted-page.ts
++++ b/packages/client/src/plugins/trusted-page.ts
+@@ -22,7 +22,7 @@ export function startTrusted(nodes: PageNodes, info: PageScriptInfo, source: str
+   signal.addEventListener('abort', () => {
+     clearTimeout(deadline)
+     unsubscribe?.(); listeners.clear()
+-    try { dispose?.() } catch { /* Always release host-owned resources. */ }
++    try { if (typeof dispose === 'function') dispose() } catch { /* Always release host-owned resources. */ }
+     for (const node of owned) node.parentNode?.removeChild(node)
+     owned.clear(); frame.remove()
+     URL.revokeObjectURL(bootstrapUrl); URL.revokeObjectURL(sourceUrl)
+@@ -48,7 +48,7 @@ export function startTrusted(nodes: PageNodes, info: PageScriptInfo, source: str
+         },
+       })
+       if (result !== undefined && typeof result !== 'function') throw new Error('Invalid page disposer')
+-      if (signal.aborted) result?.()
++      if (signal.aborted && typeof result === 'function') result()
+       else dispose = result
+       clearTimeout(deadline)
+     } catch { fail() }

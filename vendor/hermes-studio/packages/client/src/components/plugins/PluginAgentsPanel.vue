@@ -98,7 +98,7 @@ function pluginAccountSummary(agent: StudioAgent): AgentAccountSummary | undefin
   if (!agent.status.installed) return undefined
   const entry = telemetryMap.value[agent.id]
   if (!entry?.account?.supported) return undefined
-  const canSignIn = Boolean(entry.account.canLogin && isStoredSuperAdmin())
+  const canSignIn = Boolean(entry.account.canLogin && (entry.account.loginMode !== 'terminal' || agent.actions.login || isStoredSuperAdmin()))
   if (!entry.account.signedIn && !canSignIn) return undefined
   return {
     signedIn: entry.account.signedIn,
@@ -157,7 +157,7 @@ async function refreshAllTelemetry() {
 
 function openPluginLogin(agent: StudioAgent) {
   const entry = telemetryMap.value[agent.id]
-  if (entry?.account?.loginMode === 'terminal') {
+  if (entry?.account?.loginMode === 'terminal' && isStoredSuperAdmin()) {
     terminalPurpose.value = 'login'
     terminalLoginAgent.value = agent
     terminalLoginVisible.value = true
@@ -640,6 +640,7 @@ onBeforeUnmount(() => {
 
 <style scoped lang="scss">
 @use '@/styles/variables' as *;
+@use '@/styles/agent-list-layout' as agent-list;
 
 .plugin-agents-section {
   display: flex;
@@ -685,7 +686,7 @@ onBeforeUnmount(() => {
 
 .agent-list-header {
   display: grid;
-  grid-template-columns: minmax(190px, 1.1fr) minmax(260px, 1.35fr) 196px;
+  grid-template-columns: agent-list.$columns;
   align-items: center;
   gap: calc(16px * var(--spacing-scale, 1));
   padding: calc(8px * var(--spacing-scale, 1)) calc(18px * var(--spacing-scale, 1));
@@ -698,7 +699,7 @@ onBeforeUnmount(() => {
 
 .agent-list-header-telemetry {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 114px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: calc(10px * var(--spacing-scale, 1));
 }
 
@@ -720,7 +721,7 @@ onBeforeUnmount(() => {
   color: $error;
 }
 
-@container (max-width: 740px) {
+@container (max-width: #{agent-list.$stack-at}) {
   .agent-list-header {
     display: none;
   }

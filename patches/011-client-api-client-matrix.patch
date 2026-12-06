@@ -81,7 +81,7 @@ index 8b0d7ade9..fea709538 100644
 -          router.replace({ name: 'login' })
 -        }
 +        triggerAuthRecheck()
-       } else {
+       } else if (responseErrorCode(text) !== 'AGENT_LOGIN_LEGACY_SESSION') {
          emitAuthNotice('forbidden')
        }
 @@ -270,3 +305,50 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi

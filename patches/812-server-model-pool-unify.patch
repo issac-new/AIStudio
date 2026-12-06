@@ -97,7 +97,7 @@ diff --git a/packages/server/src/modules/studio/services/providers/hermes-projec
      const auth = JSON.parse(current[authPath] || '{}')
 @@ -99,7 +119,12 @@
    const selected = logicalModelSelection(profile, provider, model)
-   if (selected.provider === 'moa') return { model: selected.model, provider: selected.provider }
+   if (projectionDisabled() || selected.provider === 'moa') return { model: selected.model, provider: selected.provider }
    await synchronizeHermesProvider(profile)
 +  const upstream = resolveModelUpstream()
 +  if (upstream.unified) {

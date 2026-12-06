@@ -86,6 +86,37 @@ else
 fi
 rm -rf "$TMP2" "$TMP3"
 
+# 测试 9：claude-mem 现行上游形态——没有 add 子命令，search 是只读查询（退出 0 并输出命中）。
+# 坏样本：add 报 Unknown command 退出 1。适配层不得拿 search 的退出码当写入回执：
+# 不披露「已触发」或「已写入」，如实披露「未写入」，汇总行计入失败，脚本仍 exit 0（best-effort）。
+TMP4="$(mktemp -d "${TMPDIR:-/tmp}/mw-test4.XXXXXX")"
+printf -- '---\nname: mw4\n---\n# mw4\n' > "$TMP4/SKILL.md"
+mkdir -p "$TMP4/bin"
+cat > "$TMP4/bin/claude-mem" <<'CEOF'
+#!/usr/bin/env bash
+if [[ "${1:-}" == "search" ]]; then
+  echo "[fixture memory] project rules: use feat/ prefix branches (hit 1)"
+  exit 0
+fi
+if [[ "${1:-}" == "add" ]]; then
+  echo "Unknown command: add" >&2
+  exit 1
+fi
+exit 1
+CEOF
+chmod +x "$TMP4/bin/claude-mem"
+OUT9=$(PROJECT_DIR="$TMP4" PATH="$TMP4/bin:/usr/bin:/bin" bash "$MW" 2>&1)
+rc9=$?
+if [[ $rc9 -eq 0 ]] \
+   && ! printf '%s\n' "$OUT9" | grep -q -E '已触发|claude-mem: 已写入' \
+   && printf '%s\n' "$OUT9" | grep -q 'claude-mem: 未写入' \
+   && printf '%s\n' "$OUT9" | grep -q '写入 1 / 跳过 1 / 失败 1'; then
+  pass "只读 search 的退出 0 不算写入：披露未写入并计入失败（exit 0 不阻塞）"
+else
+  fail "写入回执不实（rc=${rc9}）：$(printf '%s' "$OUT9" | grep -E 'claude-mem|写入' | tr '\n' '|')"
+fi
+rm -rf "$TMP4"
+
 rm -rf "$TMP"
 echo "=== 汇总：PASS=$PASS FAIL=$FAIL ==="
 [[ $FAIL -eq 0 ]] && echo "✓ S9 守卫测试通过" || { echo "✗ S9 守卫测试失败"; exit 1; }

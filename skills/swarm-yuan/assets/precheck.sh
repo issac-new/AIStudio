@@ -1547,7 +1547,7 @@ graphify_built() { [[ -f "$PROJECT_DIR/graphify-out/graph.json" ]]; }
 # 构建命令（真实子进程）：
 #   gitnexus analyze <path>（构建索引，full analysis）
 #   graphify update <path>（构建图谱，re-extract code files）
-#   claude-mem add <content>（真实写入记忆；原仅 search 触发 observation 捕获）
+#   claude-mem add <content>（仅旧版上游带 add；现行上游只经会话钩子捕获 observation，search 是只读查询，不能当写入）
 #   ocr scan --path <dirs>（全文件扫描；已用，无需新增）
 
 # gitnexus 构建触发（opt-in：BUILD_DEEP_RUNTIMES=1 才真实跑 analyze，分钟级）

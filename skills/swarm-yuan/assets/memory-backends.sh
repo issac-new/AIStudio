@@ -10,6 +10,8 @@
 #   mem_<id>_detect            → 0=当前可用 / 1=未检测到（未安装/目录不存在）。只探测不输出。
 #   mem_<id>_write <body_file> → 0=已写入（stdout 恰好一行 ✓ 披露）/ 1=失败（stderr 一行 ⚠ 原因）。
 #                                后端自行决定存储多少（文件后端存全文，CLI 插件可只存摘要行）。
+#                                写入回执只认写入命令的结果：只读命令退出 0 不算写入，也不以「已触发」
+#                                披露（来源：ruflo v3.82.1 #5233——没有验证结果不得报「已验证」）。
 #   mem_<id>_search <query>    → 0=有结果（stdout 输出结果）/ 1=无结果 / 2=后端报错（stderr 带原因）。
 #                                不可检索的后端可不定义此函数（调用方跳过）。
 #   mem_<id>_present           → 可选。0=本机有任何痕迹（CLI 已装或其数据目录存在）/ 1=无。
@@ -133,9 +135,11 @@ mem_zcode_search() {  # $1=query → grep 项目记忆文件（无文件=无结�
   return 0
 }
 
-# ---- 后端：claude_mem（claude-mem CLI；可替换插件样例——上游 v12.4.7+ 已移除 add 子命令，
-# 写入机制是 hooks 捕获 observation，CLI 层 search 触发即现行真实写入路径。
-# add 调用保留：面向仍带 add 的旧版上游（title + content 签名），新版自动落入 search 路径，不阻塞）----
+# ---- 后端：claude_mem（claude-mem CLI；可替换插件样例）----
+# 写入只认 add 子命令的结果（面向仍带 add 的旧版上游，title + content 签名）。
+# 现行上游没有 add：v17.2.4 的命令分派无此分支，本机 15.11.0 的 --help 也不列；observation
+# 只由宿主会话的钩子落库（PostToolUse），search 是只读查询。所以 add 不可用或调用失败时
+# 如实报未写入，不拿 search 的退出码当写入回执。
 mem_claude_mem_detect() { command -v claude-mem >/dev/null 2>&1; }
 mem_claude_mem_present() { command -v claude-mem >/dev/null 2>&1 || [[ -d "$HOME/.claude-mem" ]]; }
 mem_claude_mem_write() {  # $1=body 文件（本后端只存摘要行，全文由文件后端承载）
@@ -145,12 +149,7 @@ mem_claude_mem_write() {  # $1=body 文件（本后端只存摘要行，全文�
     echo "✓ [记忆写回] claude-mem: 已写入（add 真实子进程）"
     return 0
   fi
-  # 现行上游写入路径：search 触发 observation 捕获（hooks 侧落库）
-  if claude-mem search "swarm-yuan skill generated ${_ts}" >/dev/null 2>&1; then
-    echo "✓ [记忆写回] claude-mem: 已触发（observation 由其 hooks 捕获）"
-    return 0
-  fi
-  echo "⚠ [记忆写回] claude-mem: 失败（add/search 均未成功——CLI 已装但调用异常）" >&2
+  echo "⚠ [记忆写回] claude-mem: 未写入（add 子命令不可用或调用失败——现行上游只经会话钩子捕获 observation，脚本不代写；全文见 local / zcode 后端）" >&2
   return 1
 }
 mem_claude_mem_search() {  # $1=query → 0 有结果 / 1 无结果 / 2 报错

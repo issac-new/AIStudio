@@ -1,30 +1,33 @@
 {
-  "taskId": "run32-plan-sync-20261126",
-  "statement": "run32 开跑前方案与程序同步：run31 后八天设计变更吸收（派单层 T1 逃生口/pristine 快照源/P2-P3 产品面供给＋探针组 18/开跑窗废止注记/台账回填）——用户指令「修订全流程推演方案及推演程序，启动新一轮推演」＋「无避让时段夜间正常跑」",
+  "taskId": "release-v1026-overlay-20261206",
+  "statement": "v1.0.26-overlay 发版批：studio v0.8.39 换血、九路调研基线 delta 吸收（吸收总账 L038）、swarm-yuan R157、宿主回植段定谳与导出通道漏件修复、团队包 team.3、qgate 钩子 stdin 修复、手册与文档刷新、推演方案程序同步、机制预算到期复核——用户指令「更新整体设计文档及手册、全流程推演方案及推演程序，更新组件台账，更新hermes agent（包含本地的变更修改内容） teams profile及工具，合入main 清理无用分析，发版并发布github及modelscope」",
   "scope": [
+    ".qgate/**",
+    ".swarm-yuan/**",
+    "AGENTS.md",
+    "README.md",
+    "RELEASE-MANIFEST.json",
+    "RELEASE-NOTES.md",
+    "config/**",
+    "custom/**",
     "docs/**",
+    "package-lock.json",
+    "package.json",
+    "patches/**",
+    "scripts/**",
     "simharness/**",
-    "custom/qgate/**",
-    ".qgate/registers/**",
-    ".swarm-yuan/**"
+    "skills/**",
+    "team/**",
+    "vendor/**"
   ],
   "acceptance": [
-    "When capability-probes.test.ts 跑 Then 十八组全绿",
-    "When jargon-source-gate 跑 Then HARD=0",
-    "When run-gates.sh 跑 Then 全过",
-    "When regress merge scope 跑 Then 全过",
-    "When 合入 main 推送 Then pre-push 门全过"
+    "When 读取四模块版本事实源 Then 整体包为 1.0.26-overlay、agent teams 为 v0.23.6-team.3、驾驶舱为 0.8.39-studio.1、yuan 为 v2.107.2 且 release:check 通过",
+    "When 全新检出在净基线上干跑整条补丁链 Then 513 枚零失败零跳过且类型检查棘轮不高于基线 17",
+    "When 全量回归执行 Then 25 面通过且未执行项如实列出",
+    "When 导出宿主补丁到临时目录 Then 部署清单目标逐条进入载体且 coding-delegate 两条在内",
+    "When GitHub Release 与 ModelScope 发布完成 Then 三件产物可下载且摘要与校验件一致",
+    "When 发布后 Then 任务卡按字节归还 run32-plan-sync-20261126"
   ],
-  "confirmedBy": "用户 2026-11-26 指令",
-  "confirmedAt": "2026-11-28T00:03:47.652Z",
-  "revisions": [
-    {
-      "at": "2026-11-26T14:40:21.139Z",
-      "reason": "范围修订为实际变更集——设计索引重生成/门 pin 重绑/规格收据账本/任务卡注册文件属随批机械件"
-    },
-    {
-      "at": "2026-11-28T00:03:47.652Z",
-      "reason": "run32 同线程任务补记：2026-11-28 进位批 e30f56c43（方案 §5.18 四条＋mx-setup 4f 车道自检，七轮烧机实录修订）——范围仍在 docs/**/simharness/** 卡面内，补记验收锚"
-    }
-  ]
+  "confirmedBy": "用户 2026-12-05 发版指令与 2026-12-06 四项裁决、两次追加令；范围与验收由执行会话拟定",
+  "confirmedAt": "2026-12-06T04:02:36.300Z"
 }

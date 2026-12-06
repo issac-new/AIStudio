@@ -2,7 +2,7 @@
   "recordedAt": "2026-11-29",
   "limits": {
     "gates": 47,
-    "patches": 512,
+    "patches": 513,
     "zcodePatches": 17,
     "scripts": 78,
     "ledgers": 4,
@@ -486,11 +486,6 @@
     },
     {
       "at": "2026-11-28",
-      "delta": "-1 scripts / +0 gates / +0 ledgers / +0 npm scripts；limits.scripts 79→78 对齐在册数",
-      "reason": "规格按域登记机制退役（spec 2026-11-27-absorption-regime-unify 的 T1，用户 2026-11-28 批准）：2026-11-05 立后只用过 ainative 一个域，脚本无自动调用方；与新增的吸收总账（Markdown 文档，不占账本预算）配对。登记目录 docs/superpowers/specs/registry/ 冻结保留",
-      "pairedRemovals": [
-        "删除 scripts/spec-archive.mjs 与 scripts/__tests__/spec-archive.test.ts（sunset 条目同步移出册；脚本与测试可从 git 历史召回，退役前最后在册的提交是 e01d7ab40）"
-      ],
       "delta": "+0 scripts / +0 gates / +0 ledgers / +0 npm scripts / +0 patches；新增 3 个域模块（custom/server/bpa/bpa-admission.ts、bpa-admission-store.ts 场景准入纯函数与结论账本；custom/server/obsalerts/issue-store.ts 信号问题记录）、6 个端点（bpa 准入读取+签署 2、harness obs-issues 建/列/关 3、metricpolicy unit-cost-availability 1）、1 个 JSON 存储（bpa-admission.json，域内文件不进 LEDGERS）——均不占预算上限",
       "reason": "德勤 AI 落地方法论吸收批（spec 2026-11-28-ai-adoption-admission-gates）：批 A 读数不造假修复（九层体检/五流诊断/评分卡/执法总闸读数统一/流程成熟度/虚拟损益/人机团队成功率，全部只读模型无新机制）＋批 B 场景准入（四条排除规则三态判定＋人签署的可进试点/暂缓，只披露不设门）＋批 C 单位成本可得率读数。遵守 2026-11-01「机制扩展停止」：零新门码，准入命中不阻断结果合同创建（D7）",
       "pairedRemovals": [
@@ -502,7 +497,6 @@
         "reviewBy": "2027-02-28",
         "retireWhen": "读数修复不属新增机制（是既有不变量「源缺席不猜数」的落实），无退役动作；本条目保留作登记。若场景准入面板连续两轮真实使用零签署且无消费方引用，bpa-admission 两模块与 obs-issues 三端点并入域退役判据复评"
       }
-
     },
     {
       "at": "2026-11-29",
@@ -572,13 +566,29 @@
         "reviewBy": "2027-03-05",
         "retireWhen": "上游基线换血带上这三处改动（补投递、读池上限、愈合测试断言）后，828、829、830 随之收编或退役，limits.patches 同批下调"
       }
-    }
+    },
+    {
+      "at": "2026-12-06",
+      "delta": "+1 patches；limits.patches 512→513 对齐在册数（studio v0.8.39 换血批：补丁 831 类型门禁修复入册；828-830 三枚随 N38 第二轮批入册时上限已对齐 512）",
+      "reason": "上限=在册纪律（2026-11-26 立法）：补丁两类随入册增减同批调整上限；spec docs/superpowers/specs/2026-12-06-tech-ledger-refresh-studio-v0839.md",
+      "pairedRemovals": [
+        "新增即对齐，无需另配对删除（补丁类先例：827 占用 794 退役名额）"
+      ]
+    },
+      {
+        "at": "2026-12-06",
+        "delta": "+0 scripts / +0 gates / +0 ledgers / +0 npm scripts / +0 patches；8 条 sunset 首次 30 天到期复核（qgate-health、governance-lint、recurrence-report、merge-invariants、audit-sample、mutation-probe、coverage-changed、gen-doc-indexes：reviewBy 2026-12-05→2027-01-05）",
+        "reason": "八条登记于 2026-11-05 治理可信度修复批，2026-12-06 到期复核，逐条核对退役条件均未达成：qgate status 的默认输出里没有健康度与 DEGRADED；远端 main 分支没有保护也没有规则集（gh api branches/main/protection 返回 404、rules/branches/main 为空），合并不变量仍只在本地推送前拦截；复发账本 .swarm-yuan/recurrence.jsonl 共 14 行、末行时间 2026-11-05T03:30:37Z，此后没有新一轮读数，「连续两轮下降」无从判定；独立审计代理没有接管抽样调度；变异探针是手工脚本、没有按轮调度，门审计账本最近三条判定均为 pass（2026-12-05T18:05–18:18Z）；本仓 vitest 3.2.7 的安装包里没有变更行阈值；文档索引仍由 gen-doc-indexes 手工生成、docs-ssot-guard 只做守门。八项全部保留并顺延 30 天。复发报告没有调度、一个月没跑，这一条另入挂账待用户裁决。spec docs/superpowers/specs/2026-12-06-tech-ledger-refresh-studio-v0839.md",
+        "pairedRemovals": [
+          "本轮零新增机制，没有需要配对的删除或降级；保留项的退役条件原文不变"
+        ]
+      }
   ],
   "sunset": [
     {
       "id": "qgate-health",
       "owner": "quality",
-      "reviewBy": "2026-12-05",
+      "reviewBy": "2027-01-05",
       "retireWhen": "qgate health 并入 status 且 status 默认输出 DEGRADED 后",
       "check": {
         "type": "filePresent",
@@ -588,7 +598,7 @@
     {
       "id": "governance-lint",
       "owner": "quality",
-      "reviewBy": "2026-12-05",
+      "reviewBy": "2027-01-05",
       "retireWhen": "pre-push 内联校验且不再需要独立报告后",
       "check": {
         "type": "filePresent",
@@ -598,7 +608,7 @@
     {
       "id": "recurrence-report",
       "owner": "quality",
-      "reviewBy": "2026-12-05",
+      "reviewBy": "2027-01-05",
       "retireWhen": "复发率连续两轮下降并并入复盘模板后",
       "check": {
         "type": "filePresent",
@@ -608,7 +618,7 @@
     {
       "id": "merge-invariants",
       "owner": "release",
-      "reviewBy": "2026-12-05",
+      "reviewBy": "2027-01-05",
       "retireWhen": "远端改为服务端强制（分支保护或规则集要求该检查必过）后，本地推送前的拦截退役。CI 已在 governance.yml 覆盖该检查；本地拦截按仓规 13 刻意保留，旧条件“CI 覆盖后”写成时即已达成，2026-11-25 到期复核订正",
       "check": {
         "type": "filePresent",
@@ -618,7 +628,7 @@
     {
       "id": "audit-sample",
       "owner": "audit",
-      "reviewBy": "2026-12-05",
+      "reviewBy": "2027-01-05",
       "retireWhen": "独立审计代理接管抽样调度后",
       "check": {
         "type": "filePresent",
@@ -628,7 +638,7 @@
     {
       "id": "mutation-probe",
       "owner": "quality",
-      "reviewBy": "2026-12-05",
+      "reviewBy": "2027-01-05",
       "retireWhen": "门健康度连续 3 轮全绿后降为季度抽检",
       "check": {
         "type": "filePresent",
@@ -638,7 +648,7 @@
     {
       "id": "coverage-changed",
       "owner": "quality",
-      "reviewBy": "2026-12-05",
+      "reviewBy": "2027-01-05",
       "retireWhen": "vitest 原生 changed-line 阈值可用后",
       "check": {
         "type": "filePresent",
@@ -648,7 +658,7 @@
     {
       "id": "gen-doc-indexes",
       "owner": "docs",
-      "reviewBy": "2026-12-05",
+      "reviewBy": "2027-01-05",
       "retireWhen": "索引由 docs-ssot-guard 自动生成后",
       "check": {
         "type": "filePresent",

@@ -2,7 +2,7 @@
 
 # pstack 方法论（验证即生成物 / 双并行范式 / 证据强度阶梯）
 
-> 来源：[cursor/plugins · pstack](https://github.com/cursor/plugins/tree/main/pstack)（Lauren Tan / poteto，MIT，HEAD `ae5650f` 2026-10-31，plugin v0.15.36，2026-11-03 源码级实读）。58 个技能目录（23 playbook + 24 principle + 11 工具技能）、SKILL.md 中位 29 行、最长 163 行。
+> 来源：[cursor/plugins · pstack](https://github.com/cursor/plugins/tree/main/pstack)（Lauren Tan / poteto，MIT。2026-11-03 源码级实读 HEAD `ae5650f`，plugin v0.15.36，58 个技能目录＝23 playbook＋24 principle＋11 工具技能；2026-12-06 锚点刷新：pstack 子树吸收锚 `aa9d1df`（12-03，#1422），plugin v0.15.51，60 个技能目录＝24 principle＋36 非原则类（新增 reframe、no-prose））。SKILL.md 中位 29 行、最长 163 行为 11-03 读数。
 > 证据分级：本档全部条目为 **A 级（本机浅克隆实读原文）**。
 > 整合纪律：只吸收机制不移植体量；pstack 是面向所有任务的通用工作流产品，swarm-yuan 是生成器，重叠面在"怎么证明做对了"，不在"覆盖多少开发场景"。
 
@@ -150,7 +150,7 @@ arena 的 rubric 是**选底人的工具，候选看不到**（`:16`）："Deriv
 
 ## 七、技能体积与披露（N13 的量级参照）
 
-58 个 SKILL.md：平均 41.2 行、中位 29、最长 163（`poteto-help` 索引）与 150（`poteto-mode` 路由）。**最长的两个都是索引/路由，不是流程本体。**
+58 个 SKILL.md（2026-11-03 读数；2026-12-06 上游已增至 60）：平均 41.2 行、中位 29、最长 163（`poteto-help` 索引）与 150（`poteto-mode` 路由）。**最长的两个都是索引/路由，不是流程本体。**
 
 四层披露：description（常驻）→ SKILL.md 正文（按需全文）→ `references/`（条件满足时读）→ `scripts/`（执行不耗上下文）。`poteto-mode` 还有第五层：23 个 playbook，SKILL.md 只给一行索引，正文按需打开逐字复制步骤。
 
@@ -167,7 +167,7 @@ arena 的 rubric 是**选底人的工具，候选看不到**（`:16`）："Deriv
 | 范围外项 | 理由 |
 |---|---|
 | 「不做 planning 技能」的立场 | pstack 的前提是"代码本身就是规格"；swarm-yuan 的产物恰恰是先设计再生成的技能规范。保留 spec 环节，只借"用原型回答开放问题"来减少纯文字推演。 |
-| 58 技能 + 23 playbook 的体量 | 面向所有任务的通用产品与面向生成质量的生成器，规模预算不同；且它自己的 4 张残片已证明语料规模超过维护能力。 |
+| 58 技能 + 23 playbook 的体量（12-06 已增至 60） | 面向所有任务的通用产品与面向生成质量的生成器，规模预算不同；且它自己的 4 张残片已证明语料规模超过维护能力。 |
 | 人格化评审 bot（`comment-sicko` 写死开场白与"只保留五类注释"） | 人格化能让风格稳定，但会与目标仓既有规范冲突；借其"保留清单 + 不确定就删"的判据，人格化不在范围内。 |
 
 
@@ -210,6 +210,23 @@ arena 的 rubric 是**选底人的工具，候选看不到**（`:16`）："Deriv
 
 ## 十、来源溯源
 
-- 仓库：cursor/plugins · pstack（MIT，plugin v0.15.36，HEAD `ae5650f` 2026-10-31）
+- 仓库：cursor/plugins · pstack（MIT，plugin v0.15.51，pstack 子树吸收锚 `aa9d1df` 2026-12-03；2026-12-06 刷新自 plugin v0.15.36／HEAD `ae5650f` 2026-10-31）
 - 一手材料（2026-11-03 浅克隆实读）：`skills/poteto-mode/SKILL.md`（150 行路由）/ `skills/swarm|arena/SKILL.md` / `skills/create-verification-skill/SKILL.md` + `references/feature-map-example/` / `skills/principle-*/SKILL.md`（24 张）/ `skills/blast-radius/SKILL.md` / `docs/guide/07-overnight.md` / `docs/guide/08-principles.md` / `README.md`（反 planning 立场）。
+- 增补材料（2026-12-06 实读）：`pstack/skills/no-prose/SKILL.md`（46 行，#1422@`aa9d1df`；摘录存 aistudio-delta-evidence-20261206/skill-packs/pstack-new-skills.log，来源报告同目录 REPORT.md 线3）。
 - 未覆盖：`triage`/`code-review` 等工具技能的完整实现、`statechart` 的 TLA+ 管线、`automations/benny` 的自动化协议，本次只读到接口层。
+
+## 十三、盲评消融协议：散文的增量证据（/no-prose 增节，2026-12-06）
+
+> 来源：pstack `/no-prose`（`pstack/skills/no-prose/SKILL.md` 46 行，#1422@`aa9d1df` 2026-12-03；来源报告 aistudio-delta-evidence-20261206/skill-packs/REPORT.md 线3）。本仓对门禁有变异探针（证明"规则被绕过会被抓住"），对「这段散文值不值得占字节」此前没有机械判据——本节补这个缺口。与变异探针的分工：**门禁管「规则被绕过」，消融管「散文有增量」**；FACT_* 字节预算与产物规范篇幅硬上限管"能写多少"，本协议管"该不该写"。
+
+先换强制物，散文殿后。审计面内散文（AGENTS.md、SKILL.md、spec/架构文档）三步：能被代码/类型/lint/测试强制的断言换成强制物并删除原文，换上的检查必须先在真实违规上红一次（"Able to fail"，见第二节）；运行/安全/政策护栏在没有真实生效的强制代码之前不删；存活散文才进消融。
+
+消融五步（对存活散文）：
+
+1. **选题**：取 1-2 个仓内代表性真实任务，各配客观 rubric 与自动化探针测试。
+2. **预登记剪除判据**：跑任何条件之前先写下判弃线——上游例：除非大文本组的中位数比小文本组高 ≥2 分且探针零回归，否则剪除大文本。判据后置即无效，登记后才开跑。
+3. **三条件 ×3 干净复份**：A＝全量现行指令与技能；B＝仅本域指令；C＝仅最小根指令（零技能、零附加文档）。每条件 3 份独立复份，跑在只差受测文本的干净提交上。
+4. **原始 transcript 审计**：逐 run 区分「真打开读过」与「躺在系统提示里」，并标记跨条件读 git 历史/兄弟分支/他 run 的泄漏——读没读、读了什么以 transcript 为准，不以自述为准。
+5. **盲评**：只评 diff 与产物，评前剥除分支名/SHA/agent 备注；用自动化探针分＋异厂 judge 模型打分，成对比较时轮换评判顺序。
+
+判读：剪除后的文本组胜出（rubric 分不降、探针零回归）→ 剪；未达预登记判据 → 留。试点口径：1-2 任务 × 3 复份即一轮，不追求统计显著，追求「散文增量有无」的方向性证据；试点结果与剪除决定随吸收/整改轮留痕。
