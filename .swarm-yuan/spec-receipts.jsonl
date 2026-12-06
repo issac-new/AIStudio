@@ -707,3 +707,4 @@
 {"at":"2026-12-05T18:48:29Z","spec":"docs/superpowers/specs/2026-12-06-hermes-agent-local-port-and-team3.md","receipt":"0f0f3ceec711bd7fbe1f7fc8b97fe0baff3e7f44","commit":"c42a8a813"}
 {"at":"2026-12-05T19:08:53Z","spec":"docs/superpowers/specs/2026-12-06-hermes-agent-local-port-and-team3.md","receipt":"c77c7d87168ad91237b8289eb131cc518c0e173a","commit":"7d1a02f18"}
 {"at":"2026-12-06T01:39:50Z","spec":"docs/superpowers/specs/2026-12-06-hermes-agent-local-port-and-team3.md","receipt":"c806c3f307cc19bd9c66741aa45cb452764ae64d","commit":"d3f6088c3"}
+{"at":"2026-12-06T08:08:58Z","spec":"docs/superpowers/specs/2026-12-06-regression-speedup-lanes-cache.md","receipt":"877a37cb2cb854c3c1ba224ad7dbfd1851734446","commit":"167be4933"}

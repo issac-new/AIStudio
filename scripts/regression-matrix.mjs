@@ -5,8 +5,13 @@
 // 契约（config/cli-contract.json）：--format 显式选择；JSON 模式 stdout 只出结果信封，
 // 进度与子进程输出走 stderr；退出码 0 全过／1 有失败／2 环境不满足未执行／3 用法错误／
 // 4 失败与未执行兼有。未执行不得记成通过，也不得静默跳过。
+// 执行方式（2026-12-06 提速批）：分道并行——同 lane 的面不重叠、requires 的面先完成、
+// 在途额度之和不超过 --jobs；结果仍按矩阵顺序汇报。cache: true 的面可按全状态树指纹复用
+// 上次的通过结果（reused 标记可见），失败与未执行永不复用。
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { availableParallelism } from 'node:os'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -18,6 +23,11 @@ export const SCOPES = Object.freeze(['prepush', 'merge', 'full'])
 const COMMANDS = Object.freeze(['plan', 'run'])
 const PREPUSH_MODES = Object.freeze(['always', 'paths', 'never'])
 const TAIL_LINES = 60
+const KEBAB = /^[a-z0-9][a-z0-9-]*$/
+/** 缓存有效期；发版前全量应带 --no-cache 取真实读数。 */
+export const FACE_CACHE_MAX_AGE_HOURS = 12
+/** 未跟踪文件超过此大小不纳入指纹（直接放弃缓存），避免为一个大文件整读入内存。 */
+const FINGERPRINT_FILE_LIMIT = 16 * 1024 * 1024
 
 export function loadMatrix(root = REPO_ROOT) {
   let raw
@@ -61,9 +71,36 @@ export function validateMatrix(matrix) {
     }
   }
   for (const axis of matrix?.axes ?? []) {
-    if (axis?.requires && !ids.has(axis.requires)) problems.push(`测试面 ${axis.id}: requires 指向不存在的 ${axis.requires}`)
+    const where = `测试面 ${axis?.id ?? '(no-id)'}`
+    if (axis?.prepush !== 'never' && axis.requires) problems.push(`${where}: requires 的面只在合并档与全量档有意义，推送前档不得声明`)
+    if (axis?.lane != null && (typeof axis.lane !== 'string' || !KEBAB.test(axis.lane))) problems.push(`${where}: lane 须为 kebab-case 字符串`)
+    if (axis?.weight != null && !(Number.isInteger(axis.weight) && axis.weight > 0)) problems.push(`${where}: weight 须为正整数`)
+    if (axis?.cache != null && typeof axis.cache !== 'boolean') problems.push(`${where}: cache 须为布尔值`)
+    // 缓存只适用于「一条命令、无前置步骤」的面：多步面里的构建与安装步带写盘副作用，不能靠跳过来复用。
+    if (axis?.cache === true && ((axis.setup ?? []).length > 0 || (axis.run?.steps ?? []).length > 1)) {
+      problems.push(`${where}: cache=true 的面不得带 setup 或多步 run`)
+    }
+  }
+  const byId = new Map((matrix?.axes ?? []).map((axis) => [axis?.id, axis]))
+  for (const axis of matrix?.axes ?? []) {
+    if (!axis?.requires) continue
+    if (!ids.has(axis.requires)) problems.push(`测试面 ${axis.id}: requires 指向不存在的 ${axis.requires}`)
+    // 依赖面缺席时依赖它的面永远等不到，等于卡死：被依赖的面必须出现在它的每一个档位里。
+    const scopes = axis.scopes ?? []
+    const requiredScopes = byId.get(axis.requires)?.scopes ?? []
+    const missing = scopes.filter((s) => !requiredScopes.includes(s))
+    if (missing.length) problems.push(`测试面 ${axis.id}: requires 的 ${axis.requires} 未覆盖档位 ${missing.join('、')}`)
   }
   return problems
+}
+
+export const laneOf = (axis) => axis?.lane ?? 'default'
+export const weightOf = (axis) => axis?.weight ?? 1
+
+/** 缺省并发额度：推送前档保持串行（git 钩子里跑，总时长短）；其余档位按可用核数留 2 核余量，夹在 2 到 8 之间。 */
+export function defaultJobs(scope, cores = availableParallelism?.() ?? 4) {
+  if (scope === 'prepush') return 1
+  return Math.max(2, Math.min(8, cores - 2))
 }
 
 // 仓内 glob：双星可跨目录，单星不跨目录；"a、" + 双星 + "、b" 允许零层目录。
@@ -312,17 +349,163 @@ export function scrubGitEnv(env) {
   return Object.fromEntries(Object.entries(env ?? {}).filter(([key]) => !key.startsWith('GIT_')))
 }
 
-export async function runPlan(matrix, selection, { root, env = process.env, onEvent = null, stream = null } = {}) {
-  const python = resolvePython(matrix, env)?.python ?? null
-  const childEnv = scrubGitEnv(env)
-  const results = []
-  for (const axis of expandRequires(matrix, selection.axes.map((item) => item.axis))) {
-    onEvent?.({ event: 'started', axis: axis.id, title: axis.title })
-    const result = await runAxis(axis, { root, env: childEnv, python, stream })
-    results.push(result)
-    onEvent?.({ event: 'item_failed', axis: axis.id, status: result.status, reason: result.reason, durationMs: result.durationMs })
+/** git 调用出口：失败抛错，由调用方决定是否降级——不许把失败当成「空输出」继续算。 */
+function gitOut(root, args) {
+  const out = spawnSync('git', ['-c', 'core.quotepath=off', ...args], { cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })
+  if (out.status !== 0) throw new Error(`git ${args[0]} 失败（退出码 ${out.status}）`)
+  return out.stdout
+}
+
+/**
+ * 仓库全状态指纹：HEAD、index 与工作区的树对象号（`git stash create` 得到的提交再取 `^{tree}`；
+ * 直接用储藏提交号不行——它带提交时间戳，同一棵树每次算出来都不同）、未跟踪且未被忽略文件的内容。
+ * 命中只发生在工作区逐字节相同时。任一 git 调用失败、未跟踪文件读不了都返回 null（调用方据此不缓存）：
+ * 储藏提交算不出来时若退回 HEAD 的树，脏树的改动就不在键里，会吃到陈旧命中。
+ */
+export function treeFingerprint(root) {
+  try {
+    const head = gitOut(root, ['rev-parse', 'HEAD']).trim()
+    const others = gitOut(root, ['ls-files', '--others', '--exclude-standard', '-z'])
+    const stashed = gitOut(root, ['stash', 'create']).trim()
+    const treeHash = (stashed ? gitOut(root, ['rev-parse', `${stashed}^{tree}`]) : gitOut(root, ['rev-parse', 'HEAD^{tree}'])).trim()
+    if (!head || !treeHash || others === null) return null
+    const untracked = createHash('sha256')
+    for (const rel of others.split('\0').filter(Boolean)) {
+      const path = resolve(root, rel)
+      let size
+      try { size = statSync(path).size } catch { return null }
+      if (size > FINGERPRINT_FILE_LIMIT) return null
+      try { untracked.update(rel).update('\0').update(readFileSync(path)).update('\0') } catch { return null }
+    }
+    return { head, treeHash, untracked: untracked.digest('hex').slice(0, 20) }
+  } catch {
+    return null
   }
-  return results
+}
+
+/**
+ * 按面结果缓存。只读回 `passed`，只写入 `passed`；只有矩阵里 `cache: true` 的面参与。
+ * enabled=false（--no-cache）时返回 null，调用方一律真跑。
+ * 写入是延迟的：store 先攒着，commit 时重算指纹，运行期间有面改了树（写盘型面）就整体丢弃——
+ * 本次结果对应的不是起步时的那棵树，不能挂在起步指纹下。
+ */
+export function createFaceCache({ root, env = process.env, python = null, enabled = true, maxAgeHours = FACE_CACHE_MAX_AGE_HOURS, dir = null }) {
+  if (!enabled) return null
+  const fingerprint = treeFingerprint(root)
+  if (!fingerprint) return null
+  const cacheDir = dir ?? resolve(root, '.qgate/cache/regress-matrix')
+  const keyFor = (axis) => createHash('sha256').update(JSON.stringify({
+    id: axis.id, axis, root, fingerprint,
+    env: { node: process.version, python, platform: process.platform, arch: process.arch, override: env.AISTUDIO_PYTHON ?? '' },
+  })).digest('hex').slice(0, 20)
+  const pending = []
+  return {
+    lookup(axis) {
+      if (axis.cache !== true) return null
+      let entry
+      try { entry = JSON.parse(readFileSync(resolve(cacheDir, `${keyFor(axis)}.json`), 'utf8')) } catch { return null }
+      if (!entry || entry.status !== 'passed' || !Number.isFinite(entry.at)) return null
+      const ageMs = Date.now() - entry.at
+      if (ageMs < 0 || ageMs > maxAgeHours * 3_600_000) return null
+      // tail 不带回：那是上一次运行的输出尾部，这一次并没有产生。
+      return { ...entry.result, tail: '', durationMs: 0, originalDurationMs: entry.result.durationMs, reused: true, cachedAt: entry.at, cachedAgoMs: ageMs }
+    },
+    store(axis, result) {
+      if (axis.cache !== true || result.status !== 'passed') return
+      pending.push({ key: keyFor(axis), result: { ...result, tail: '' } })
+    },
+    commit() {
+      const unchanged = JSON.stringify(treeFingerprint(root)) === JSON.stringify(fingerprint)
+      if (!unchanged) return { stored: 0, dropped: pending.length }
+      let stored = 0
+      for (const item of pending) {
+        try {
+          mkdirSync(cacheDir, { recursive: true })
+          writeFileSync(resolve(cacheDir, `${item.key}.json`), JSON.stringify({ key: item.key, status: 'passed', at: Date.now(), fingerprint, result: item.result }))
+          stored += 1
+        } catch { /* 缓存写失败只失去下次的复用机会，不影响本次判定 */ }
+      }
+      return { stored, dropped: pending.length - stored }
+    },
+  }
+}
+
+/** 并行模式下给子进程输出加面前缀，多个面的交错输出仍能分辨归属；行尾的残段在 flush 时补出。 */
+function prefixedStream(prefix, sink) {
+  let pending = ''
+  return {
+    write(text) {
+      pending += text
+      const lines = pending.split('\n')
+      pending = lines.pop()
+      for (const line of lines) sink(`[${prefix}] ${line}\n`)
+    },
+    flush() { if (pending) { sink(`[${prefix}] ${pending}\n`); pending = '' } },
+  }
+}
+
+/**
+ * 分道并行执行。约束四条：同 lane 不重叠（并按矩阵先后）、requires 的面先完成、在途 weight 之和
+ * 不超过 jobs、起面顺序按矩阵顺序取第一个可起的面。jobs=1 即旧的逐面串行。
+ * 返回值按矩阵顺序排列，与完成顺序无关；进度事件按完成顺序发出。
+ */
+export async function runPlan(matrix, selection, { root, env = process.env, python = undefined, onEvent = null, stream = null, jobs = 1, cache = null } = {}) {
+  const py = python === undefined ? (resolvePython(matrix, env)?.python ?? null) : python
+  const childEnv = scrubGitEnv(env)
+  const axes = expandRequires(matrix, selection.axes.map((item) => item.axis))
+  const laneBusy = new Set()
+  const running = new Map() // id → 占用额度
+  const started = new Set()
+  const finished = new Set()
+  const results = new Map()
+  let wake = null
+  const inFlight = () => [...running.values()].reduce((sum, w) => sum + w, 0)
+
+  const launch = (axis) => {
+    started.add(axis.id)
+    running.set(axis.id, Math.min(weightOf(axis), jobs))
+    laneBusy.add(laneOf(axis))
+    onEvent?.({ event: 'started', axis: axis.id, title: axis.title })
+    const out = stream && jobs > 1 ? prefixedStream(axis.id, stream) : null
+    Promise.resolve().then(async () => {
+      const hit = cache ? cache.lookup(axis) : null
+      if (hit) return hit
+      const result = await runAxis(axis, { root, env: childEnv, python: py, stream: out ? out.write : stream })
+      out?.flush()
+      cache?.store(axis, result)
+      return result
+    }).catch((err) => (
+      // 执行器自身的异常按未执行记账：不吞掉，也不记成通过。
+      { id: axis.id, title: axis.title, status: 'not_executed', durationMs: 0, exitCode: null, reason: `executor-error: ${err?.message ?? err}`, tail: '' }
+    )).then((result) => {
+      results.set(axis.id, result)
+      running.delete(axis.id)
+      laneBusy.delete(laneOf(axis))
+      finished.add(axis.id)
+      onEvent?.({ event: 'item_failed', axis: axis.id, status: result.status, reason: result.reason, durationMs: result.durationMs, reused: result.reused === true })
+      const next = wake
+      wake = null
+      next?.()
+    })
+  }
+  const ready = (axis) => !started.has(axis.id) && !laneBusy.has(laneOf(axis)) && (!axis.requires || finished.has(axis.requires))
+
+  while (finished.size < axes.length) {
+    for (const axis of axes) {
+      if (!ready(axis)) continue
+      const slots = Math.min(weightOf(axis), jobs)
+      // 额度不够就跳过这个面去看后面的轻面；slots ≤ jobs，所以空载时第一个可起的面总能起。
+      if (inFlight() + slots > jobs) continue
+      launch(axis)
+    }
+    if (running.size === 0) {
+      const stuck = axes.filter((axis) => !started.has(axis.id)).map((axis) => axis.id)
+      throw usageError(`测试面依赖无法满足：${stuck.join(', ')}`, '检查矩阵里 requires 的指向；被依赖的面必须与依赖它的面同档位')
+    }
+    await new Promise((resolveWake) => { wake = resolveWake })
+  }
+  cache?.commit()
+  return axes.map((axis) => results.get(axis.id))
 }
 
 function readChanged(spec) {
@@ -343,9 +526,19 @@ const USAGE = [
   '  --changed a,b | --changed @file   变更路径清单；prepush 档据此决定 paths 面是否执行',
   '  --base <git-ref>             等价于 --changed 取 <base>...HEAD 的变更清单',
   '  --axis <id>                  显式指定测试面，可重复；不受档位与路径限制',
+  '  --jobs N                     并发额度（正整数）。缺省：推送前档 1；其余档位按可用核数取',
+  '                               （核数减 2，夹在 2 与 8 之间），或取环境变量 AISTUDIO_REGRESS_JOBS',
+  '  --no-cache                   不复用同树的既往通过结果（发版前全量回归用）；推送前档恒不复用',
   '  --format human|json          输出格式（默认 human）',
   '  --events ndjson              进度事件流，与 --format json 互斥',
 ].join('\n')
+
+/** 正整数取值校验：合法返回数值，否则是用法错误。 */
+function positiveInt(raw, name) {
+  const text = String(raw ?? '').trim()
+  if (!/^[1-9][0-9]*$/.test(text)) throw usageError(`${name} 须为正整数（收到 ${text || '空'}）`, USAGE)
+  return Number(text)
+}
 
 /** parseArgv 对重复选项是后者覆盖；--axis 允许重复，先并成一份逗号清单再解析。 */
 function mergeRepeated(argv, flag) {
@@ -370,7 +563,7 @@ export async function main(argv) {
   let format = 'human'
   let events = null
   try {
-    const parsed = parseArgv(mergeRepeated(argv, '--axis'), { flags: ['--help'], options: ['--scope', '--changed', '--base', '--axis'] })
+    const parsed = parseArgv(mergeRepeated(argv, '--axis'), { flags: ['--help', '--no-cache'], options: ['--scope', '--changed', '--base', '--axis', '--jobs'] })
     format = parsed.format
     events = parsed.events
     const values = parsed.values
@@ -408,9 +601,18 @@ export async function main(argv) {
     const emit = (event) => { if (events) emitEventLine(event) }
     const stream = events ? null : (text) => process.stderr.write(text)
     const note = (line) => { if (!events) process.stderr.write(`${line}\n`) }
+    // 额度：命令行 > 环境变量 > 按档位与核数的缺省。
+    // 缓存只在合并档与全量档生效：推送前档是 git 钩子里的闸门，必须真跑；发版前全量回归应带 --no-cache。
+    const jobs = values.jobs !== undefined ? positiveInt(values.jobs, '--jobs')
+      : process.env.AISTUDIO_REGRESS_JOBS ? positiveInt(process.env.AISTUDIO_REGRESS_JOBS, 'AISTUDIO_REGRESS_JOBS') : defaultJobs(scope)
+    const cacheOn = !values['no-cache'] && scope !== 'prepush'
+    if (!events) note(`[regress] 档位 ${scope}，并发额度 ${jobs}，${cacheOn ? '缓存开启' : '缓存关闭'}`)
+    const cache = createFaceCache({ root: REPO_ROOT, env: process.env, enabled: cacheOn })
     const results = await runPlan(matrix, selection, {
       root: REPO_ROOT,
       stream,
+      jobs,
+      cache,
       onEvent: (event) => {
         if (event.event === 'started') {
           note(`[regress] ▶ ${event.axis}  ${event.title}`)
@@ -418,7 +620,8 @@ export async function main(argv) {
           return
         }
         const mark = event.status === 'passed' ? '✓' : event.status === 'failed' ? '✗' : '⊘'
-        note(`[regress] ${mark} ${event.axis}  ${Math.round(event.durationMs / 1000)}s${event.reason ? `  ${event.status}：${event.reason}` : ''}`)
+        const reused = event.reused ? '（缓存：同树既往通过）' : ''
+        note(`[regress] ${mark} ${event.axis}  ${Math.round(event.durationMs / 1000)}s${reused}${event.reason ? `  ${event.status}：${event.reason}` : ''}`)
         emit({ ...event, event: event.status === 'passed' ? 'progress' : 'item_failed' })
       },
     })
@@ -428,9 +631,11 @@ export async function main(argv) {
       passed: results.filter((r) => r.status === 'passed').length,
       failed: results.filter((r) => r.status === 'failed').length,
       notExecuted: results.filter((r) => r.status === 'not_executed').length,
+      reused: results.filter((r) => r.reused === true).length,
     }
-    const brief = `回归矩阵 ${scope}：${counts.total} 面，${counts.passed} 通过，${counts.failed} 失败，${counts.notExecuted} 未执行`
-    const list = results.map((r) => ({ id: r.id, status: r.status, exitCode: r.exitCode, reason: redactSecrets(r.reason ?? ''), durationMs: r.durationMs }))
+    const cachedNote = counts.reused ? `（其中 ${counts.reused} 面取自缓存）` : ''
+    const brief = `回归矩阵 ${scope}：${counts.total} 面，${counts.passed} 通过${cachedNote}，${counts.failed} 失败，${counts.notExecuted} 未执行`
+    const list = results.map((r) => ({ id: r.id, status: r.status, exitCode: r.exitCode, reason: redactSecrets(r.reason ?? ''), durationMs: r.durationMs, reused: r.reused === true }))
 
     if (events) {
       emitEventLine({ event: 'completed', scope, counts, status: overall.status, exitCode: overall.exitCode, results: list })
