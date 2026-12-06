@@ -10,15 +10,19 @@
 // 上次的通过结果（reused 标记可见），失败与未执行永不复用。
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, realpathSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
-import { dirname, resolve } from 'node:path'
+import { dirname, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   CliError, EXIT, buildResult, emitResult, fail, parseArgv, partialResult, redactSecrets, usageError,
 } from './lib/cli-contract.mjs'
 
-export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+// 仓库根缺省取脚本所在位置。环境变量 AISTUDIO_REGRESS_ROOT 可改指别的检出：端到端用例靠它在临时夹具仓库里
+// 跑真实命令行——在本仓上跑时别的测试面随时在写树，同一棵树连跑两次的假设不成立（2026-12-07 整档回归实录）。
+export const REPO_ROOT = process.env.AISTUDIO_REGRESS_ROOT
+  ? resolve(process.env.AISTUDIO_REGRESS_ROOT)
+  : resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const SCOPES = Object.freeze(['prepush', 'merge', 'full'])
 const COMMANDS = Object.freeze(['plan', 'run'])
 const PREPUSH_MODES = Object.freeze(['always', 'paths', 'never'])
@@ -349,38 +353,136 @@ export function scrubGitEnv(env) {
   return Object.fromEntries(Object.entries(env ?? {}).filter(([key]) => !key.startsWith('GIT_')))
 }
 
-/** git 调用出口：失败抛错，由调用方决定是否降级——不许把失败当成「空输出」继续算。 */
+/**
+ * git 调用出口：失败抛错，由调用方决定如何降级——不许把失败当成「空输出」继续算。
+ * 错误里带 stderr 的第一行：调用方要靠它判别是不是索引锁被占。
+ */
 function gitOut(root, args) {
   const out = spawnSync('git', ['-c', 'core.quotepath=off', ...args], { cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })
-  if (out.status !== 0) throw new Error(`git ${args[0]} 失败（退出码 ${out.status}）`)
+  if (out.status !== 0) {
+    const first = String(out.stderr ?? '').split('\n').map((l) => l.trim()).find((l) => l && !l.startsWith('hint:'))
+    throw new Error(`git ${args[0]} 失败（退出码 ${out.status}）${first ? `：${first}` : ''}`)
+  }
   return out.stdout
 }
+
+const sleepSync = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
 
 /**
  * 仓库全状态指纹：HEAD、index 与工作区的树对象号（`git stash create` 得到的提交再取 `^{tree}`；
  * 直接用储藏提交号不行——它带提交时间戳，同一棵树每次算出来都不同）、未跟踪且未被忽略文件的内容。
- * 命中只发生在工作区逐字节相同时。任一 git 调用失败、未跟踪文件读不了都返回 null（调用方据此不缓存）：
- * 储藏提交算不出来时若退回 HEAD 的树，脏树的改动就不在键里，会吃到陈旧命中。
+ * 命中只发生在工作区逐字节相同时。算不出时 fingerprint 为 null、error 说明卡在哪一步，调用方必须如实
+ * 汇报「缓存不可用」——静默当成开启过：2026-12-07 整档回归里索引锁残留 80 分钟，提示行一直写「缓存开启」。
+ * `git stash create` 要写索引、要拿索引锁：并发的 git 进程（编辑器的状态轮询、别的测试面）占着锁时它会立刻
+ * 失败，而锁被占多是瞬时的，所以隔 200 毫秒重试、最多 1 秒；重试完仍失败才算不出。
+ * 未跟踪条目是目录（嵌套仓库）、超过大小上限、读到一半消失，同样算不出，不猜。
  */
-export function treeFingerprint(root) {
+export function inspectTree(root) {
   try {
     const head = gitOut(root, ['rev-parse', 'HEAD']).trim()
     const others = gitOut(root, ['ls-files', '--others', '--exclude-standard', '-z'])
-    const stashed = gitOut(root, ['stash', 'create']).trim()
+    let stashed = ''
+    let lockErr = null
+    for (let attempt = 0; attempt < 6; attempt++) {
+      try {
+        stashed = gitOut(root, ['stash', 'create']).trim()
+        lockErr = null
+        break
+      } catch (err) {
+        if (!/index\.lock/.test(err.message)) throw err
+        lockErr = err
+        sleepSync(200)
+      }
+    }
+    if (lockErr) throw lockErr
     const treeHash = (stashed ? gitOut(root, ['rev-parse', `${stashed}^{tree}`]) : gitOut(root, ['rev-parse', 'HEAD^{tree}'])).trim()
-    if (!head || !treeHash || others === null) return null
+    if (!head || !treeHash) throw new Error('git rev-parse 没有给出提交或树对象号')
     const untracked = createHash('sha256')
     for (const rel of others.split('\0').filter(Boolean)) {
       const path = resolve(root, rel)
       let size
-      try { size = statSync(path).size } catch { return null }
-      if (size > FINGERPRINT_FILE_LIMIT) return null
-      try { untracked.update(rel).update('\0').update(readFileSync(path)).update('\0') } catch { return null }
+      try {
+        if (statSync(path).isDirectory()) throw new Error('是目录')
+        size = statSync(path).size
+      } catch (err) {
+        throw new Error(`未跟踪条目读不了：${rel}（${err.message}）`)
+      }
+      if (size > FINGERPRINT_FILE_LIMIT) throw new Error(`未跟踪文件超过 ${FINGERPRINT_FILE_LIMIT >> 20}MB，不纳入指纹：${rel}`)
+      try {
+        untracked.update(rel).update('\0').update(readFileSync(path)).update('\0')
+      } catch (err) {
+        throw new Error(`未跟踪条目读不了：${rel}（${err.message}）`)
+      }
     }
-    return { head, treeHash, untracked: untracked.digest('hex').slice(0, 20) }
-  } catch {
-    return null
+    return { fingerprint: { head, treeHash, untracked: untracked.digest('hex').slice(0, 20) }, error: null }
+  } catch (err) {
+    return { fingerprint: null, error: err?.message ?? String(err) }
   }
+}
+
+export function treeFingerprint(root) {
+  return inspectTree(root).fingerprint
+}
+
+/**
+ * 工作目录在 root 之内的存活 git 进程数。macOS 用 lsof 按进程 cwd 判，Linux 读 /proc；两者都取不到时返回 null，
+ * 调用方按「有」处理——判不清就不清理。cwd 报的是物理路径（/var 是 /private/var 的符号链接），所以 root 先解析成物理路径再比。
+ */
+export function gitProcessesInside(root) {
+  let base
+  try { base = realpathSync(resolve(root)) } catch { return null }
+  const inside = (cwd) => cwd === base || cwd.startsWith(base + sep)
+  if (process.platform === 'darwin') {
+    const out = spawnSync('lsof', ['-a', '-d', 'cwd', '-Fpn', '-c', 'git'], { encoding: 'utf8', timeout: 10_000 })
+    if (out.error) return null
+    // lsof 在没有任何匹配进程时退出码是 1、输出为空：那就是零个，不是判不清。
+    if (out.status !== 0 && !(out.status === 1 && out.stdout.trim() === '')) return null
+    let count = 0
+    let isGit = false
+    for (const line of out.stdout.split('\n')) {
+      if (line[0] === 'p') isGit = true
+      else if (line[0] === 'n' && isGit) { if (inside(line.slice(1))) count += 1; isGit = false }
+    }
+    return count
+  }
+  if (process.platform === 'linux') {
+    let count = 0
+    let readable = true
+    for (const pid of readdirSync('/proc').filter((d) => /^\d+$/.test(d))) {
+      try {
+        if (readFileSync(`/proc/${pid}/comm`, 'utf8').trim() !== 'git') continue
+        if (inside(readlinkSync(`/proc/${pid}/cwd`))) count += 1
+      } catch { readable = false }
+    }
+    return readable ? count : null
+  }
+  return null
+}
+
+/**
+ * 超时终止测试面之后收尾它留下的索引锁。面是整组 SIGKILL 的，手下正在写索引的 git 进程来不及放锁，
+ * index.lock 就此残留——此后这棵工作树上提交、合并与缓存指纹全部失败（2026-12-07 v1.0.27 整档回归实录：
+ * yuan-self-gates 在 900 秒上限被终止，锁留了 80 分钟）。只在 root 之内没有存活的 git 进程时才移除：
+ * 锁可能名花有主时不动，如实回报。只管 index.lock；引用锁与 HEAD.lock 没有出现在实录里，未覆盖。
+ */
+export function reapStaleIndexLock(root) {
+  let lock
+  try {
+    // 工作树里 --git-dir 给的是各自的那份（.git/worktrees/<名>），索引锁也在那里；输出带换行，必须去掉。
+    lock = resolve(root, gitOut(root, ['rev-parse', '--git-dir']).trim(), 'index.lock')
+  } catch (err) {
+    return { state: 'unknown', reason: err.message }
+  }
+  if (!existsSync(lock)) return { state: 'absent', reason: null }
+  const alive = gitProcessesInside(root)
+  if (alive === null) return { state: 'kept', reason: '判不清 root 之内有没有存活的 git 进程' }
+  if (alive > 0) return { state: 'kept', reason: `root 之内仍有 ${alive} 个 git 进程` }
+  try {
+    unlinkSync(lock)
+  } catch (err) {
+    return { state: 'kept', reason: err.message }
+  }
+  return { state: 'removed', reason: null }
 }
 
 /**
@@ -415,8 +517,9 @@ export function createFaceCache({ root, env = process.env, python = null, enable
       pending.push({ key: keyFor(axis), result: { ...result, tail: '' } })
     },
     commit() {
+      // changed=true：运行期间树变了（写盘型面），结果对应的不是起步时的那棵树，整体丢弃。
       const unchanged = JSON.stringify(treeFingerprint(root)) === JSON.stringify(fingerprint)
-      if (!unchanged) return { stored: 0, dropped: pending.length }
+      if (!unchanged) return { stored: 0, dropped: pending.length, pending: pending.length, changed: true }
       let stored = 0
       for (const item of pending) {
         try {
@@ -425,7 +528,7 @@ export function createFaceCache({ root, env = process.env, python = null, enable
           stored += 1
         } catch { /* 缓存写失败只失去下次的复用机会，不影响本次判定 */ }
       }
-      return { stored, dropped: pending.length - stored }
+      return { stored, dropped: pending.length - stored, pending: pending.length, changed: false }
     },
   }
 }
@@ -458,6 +561,7 @@ export async function runPlan(matrix, selection, { root, env = process.env, pyth
   const started = new Set()
   const finished = new Set()
   const results = new Map()
+  const timedOut = [] // 超时终止的面，整轮结束时统一收一次它们可能留下的索引锁
   let wake = null
   const inFlight = () => [...running.values()].reduce((sum, w) => sum + w, 0)
 
@@ -483,6 +587,12 @@ export async function runPlan(matrix, selection, { root, env = process.env, pyth
       laneBusy.delete(laneOf(axis))
       finished.add(axis.id)
       onEvent?.({ event: 'item_failed', axis: axis.id, status: result.status, reason: result.reason, durationMs: result.durationMs, reused: result.reused === true })
+      // 面是超时终止的：它可能留下索引锁，马上收一次；此刻别的面还在跑、锁可能名花有主，收不到的等整轮结束再收。
+      if (typeof result.reason === 'string' && result.reason.startsWith('timeout') && root) {
+        timedOut.push(axis.id)
+        const reaped = reapStaleIndexLock(root)
+        onEvent?.({ event: 'stale_lock', axis: axis.id, when: 'after-timeout', ...reaped })
+      }
       const next = wake
       wake = null
       next?.()
@@ -504,7 +614,15 @@ export async function runPlan(matrix, selection, { root, env = process.env, pyth
     }
     await new Promise((resolveWake) => { wake = resolveWake })
   }
-  cache?.commit()
+  // 有面超时终止过：整轮结束时再收一次它留下的索引锁（收面之后别的面可能正占着锁，当时收不了）。
+  if (timedOut.length > 0) {
+    const reaped = reapStaleIndexLock(root)
+    onEvent?.({ event: 'stale_lock', axis: timedOut.join(','), when: 'run-end', ...reaped })
+  }
+  if (cache) {
+    const committed = cache.commit()
+    onEvent?.({ event: 'cache_committed', stored: committed.stored, dropped: committed.dropped, pending: committed.pending, changed: committed.changed })
+  }
   return axes.map((axis) => results.get(axis.id))
 }
 
@@ -606,8 +724,12 @@ export async function main(argv) {
     const jobs = values.jobs !== undefined ? positiveInt(values.jobs, '--jobs')
       : process.env.AISTUDIO_REGRESS_JOBS ? positiveInt(process.env.AISTUDIO_REGRESS_JOBS, 'AISTUDIO_REGRESS_JOBS') : defaultJobs(scope)
     const cacheOn = !values['no-cache'] && scope !== 'prepush'
-    if (!events) note(`[regress] 档位 ${scope}，并发额度 ${jobs}，${cacheOn ? '缓存开启' : '缓存关闭'}`)
     const cache = createFaceCache({ root: REPO_ROOT, env: process.env, enabled: cacheOn })
+    // 缓存开着却算不出指纹时如实说「不可用」并给原因。不许静默降级成「开启」：2026-12-07 整档回归里
+    // 索引锁残留 80 分钟，提示行一直写「缓存开启」，既不读也不写，没人知道。
+    const cacheReason = cacheOn && !cache ? ((inspectTree(REPO_ROOT).error) ?? '指纹算不出') : null
+    const cacheState = !cacheOn ? 'off' : cache ? 'enabled' : 'unavailable'
+    if (!events) note(`[regress] 档位 ${scope}，并发额度 ${jobs}，${cacheState === 'off' ? '缓存关闭' : cacheState === 'enabled' ? '缓存开启' : `缓存不可用（${cacheReason}）`}`)
     const results = await runPlan(matrix, selection, {
       root: REPO_ROOT,
       stream,
@@ -617,6 +739,24 @@ export async function main(argv) {
         if (event.event === 'started') {
           note(`[regress] ▶ ${event.axis}  ${event.title}`)
           emit({ ...event, event: 'started' })
+          return
+        }
+        if (event.event === 'stale_lock') {
+          const head = `${event.axis} 超时终止后`
+          const body = event.state === 'removed' ? `${head}发现残留的索引锁，root 之内没有存活的 git 进程，已移除`
+            : event.state === 'kept' ? `${head}发现残留的索引锁，没有移除（${event.reason}）；之后的 git 写操作可能报 index.lock 已存在`
+              : null
+          if (body) note(`[regress] ! ${body}`)
+          emit({ ...event, event: 'note' })
+          return
+        }
+        if (event.event === 'cache_committed') {
+          // 落盘了几面、因运行期间树有变化丢了几面，都要看得见：缓存悄悄不生效等于没有缓存。
+          const body = event.stored > 0 ? `落盘 ${event.stored} 面的通过结果`
+            : event.changed ? `${event.dropped} 面的通过结果没有落盘：运行期间树有变化`
+              : '没有可落盘的通过结果（没有登记缓存的面通过，或全部取自缓存）'
+          note(`[regress] 缓存：${body}${event.stored > 0 && event.dropped > 0 ? `；另有 ${event.dropped} 面写盘失败` : ''}`)
+          emit({ ...event, event: 'note' })
           return
         }
         const mark = event.status === 'passed' ? '✓' : event.status === 'failed' ? '✗' : '⊘'
@@ -636,18 +776,20 @@ export async function main(argv) {
     const cachedNote = counts.reused ? `（其中 ${counts.reused} 面取自缓存）` : ''
     const brief = `回归矩阵 ${scope}：${counts.total} 面，${counts.passed} 通过${cachedNote}，${counts.failed} 失败，${counts.notExecuted} 未执行`
     const list = results.map((r) => ({ id: r.id, status: r.status, exitCode: r.exitCode, reason: redactSecrets(r.reason ?? ''), durationMs: r.durationMs, reused: r.reused === true }))
+    // 信封里带上缓存状态：不可用时要让机器消费者（发版脚本、值守）也看得到原因。
+    const cacheInfo = { cache: cacheState, ...(cacheReason ? { cacheReason } : {}) }
 
     if (events) {
-      emitEventLine({ event: 'completed', scope, counts, status: overall.status, exitCode: overall.exitCode, results: list })
+      emitEventLine({ event: 'completed', scope, counts, status: overall.status, exitCode: overall.exitCode, results: list, ...cacheInfo })
       return overall.exitCode
     }
     if (overall.status === 'completed_with_errors') {
-      emitResult({ format, result: partialResult({ summary: { scope, ...counts }, data: { results: list } }), human: () => `${brief}\n${overall.failures.map((f) => `  ${f.kind === 'failed' ? '✗' : '⊘'} ${f.axis}  ${f.reason}`).join('\n')}` })
+      emitResult({ format, result: partialResult({ summary: { scope, ...counts, ...cacheInfo }, data: { results: list } }), human: () => `${brief}\n${overall.failures.map((f) => `  ${f.kind === 'failed' ? '✗' : '⊘'} ${f.axis}  ${f.reason}`).join('\n')}` })
       return overall.exitCode
     }
     emitResult({
       format,
-      result: buildResult({ status: overall.status, summary: { scope, ...counts }, data: { results: list }, error: overall.error ?? undefined }),
+      result: buildResult({ status: overall.status, summary: { scope, ...counts, ...cacheInfo }, data: { results: list }, error: overall.error ?? undefined }),
       human: () => (overall.error ? `${brief}\n  ${overall.error.reason}\n  修复：${overall.error.remediation}` : brief),
     })
     return overall.exitCode

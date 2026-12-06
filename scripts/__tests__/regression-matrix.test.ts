@@ -5,7 +5,7 @@
 // ③矩阵里的 CI 引用可解析；④钩子、npm 入口与仓规确实接线。
 // 另锁执行器语义：失败、未执行、超时分别记账，退出码遵循 config/cli-contract.json。
 import { describe, expect, it, beforeAll, afterAll } from 'vitest'
-import { execFileSync, spawnSync } from 'node:child_process'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -13,6 +13,16 @@ import { join, resolve } from 'node:path'
 const ROOT = resolve(__dirname, '../..')
 const mod = () => import('../regression-matrix.mjs')
 const read = (rel: string) => readFileSync(resolve(ROOT, rel), 'utf8')
+/** 轮询到读数等于期望为止（缺省最多 8 秒）：进程表与 lsof 的读数有几百毫秒滞后。 */
+const eventually = async <T>(probe: () => Promise<T>, want: T, timeoutMs = 8000): Promise<void> => {
+  const until = Date.now() + timeoutMs
+  for (;;) {
+    const got = await probe()
+    if (got === want) return
+    if (Date.now() > until) throw new Error(`等不到 ${JSON.stringify(want)}，最后读到 ${JSON.stringify(got)}`)
+    await new Promise((done) => setTimeout(done, 100))
+  }
+}
 
 let tmp = ''
 beforeAll(() => { tmp = mkdtempSync(join(tmpdir(), 'regress-matrix-')) })
@@ -606,6 +616,95 @@ describe('按面结果缓存（真实 git 仓库夹具）', () => {
     expect(a).toEqual(b)
     expect(a.treeHash).toMatch(/^[0-9a-f]{40}$/)
   })
+
+  it('指纹算不出时给出原因：索引锁被占就等一等，等不到如实报；嵌套仓库目录、超限文件同样报原因', async () => {
+    const dir = repo()
+    const { inspectTree } = await mod()
+    const lock = join(dir, '.git/index.lock')
+    expect(inspectTree(dir)).toEqual({ fingerprint: expect.any(Object), error: null })
+
+    // 工作区带未提交改动时 `git stash create` 才要写索引、才拿索引锁；干净的树不撞锁（真实仓库常态是脏的）。
+    writeFileSync(join(dir, 'tracked.txt'), 'dirty\n')
+    expect(inspectTree(dir).fingerprint, '带改动、没有锁：照常算得出').not.toBeNull()
+
+    // 锁一直在：重试完仍算不出，原因点名 index.lock，不是静默的 null。
+    writeFileSync(lock, '')
+    const start = Date.now()
+    const blocked = inspectTree(dir)
+    expect(blocked.fingerprint).toBeNull()
+    expect(blocked.error).toMatch(/index\.lock/)
+    expect(Date.now() - start, '锁被占时要重试约 1 秒才放弃').toBeGreaterThanOrEqual(900)
+    expect(Date.now() - start).toBeLessThan(4000)
+    rmSync(lock)
+    expect(inspectTree(dir).fingerprint, '锁移除后立刻恢复').not.toBeNull()
+
+    // 锁在重试期间释放：等得到就用，不必让调用方自己重试。
+    writeFileSync(lock, '')
+    const releaser = spawn('sh', ['-c', `sleep 0.45; rm -f "${lock}"`], { stdio: 'ignore' })
+    const waited = inspectTree(dir)
+    releaser.unref()
+    expect(waited, `锁在 450 毫秒后释放，应等到它：${waited.error ?? ''}`).toEqual({ fingerprint: expect.any(Object), error: null })
+
+    // 未跟踪条目是目录（端到端测试在源树里建的嵌套仓库）：读不了就报原因。
+    mkdirSync(join(dir, 'nested'))
+    git(join(dir, 'nested'), ['init', '-q'])
+    const nested = inspectTree(dir)
+    expect([nested.fingerprint, nested.error]).toEqual([null, '未跟踪条目读不了：nested/（是目录）'])
+    rmSync(join(dir, 'nested'), { recursive: true, force: true })
+
+    // 超过大小上限的未跟踪文件：不纳入指纹，报原因。
+    writeFileSync(join(dir, 'big.bin'), Buffer.alloc(16 * 1024 * 1024 + 1))
+    const oversized = inspectTree(dir)
+    expect(oversized.fingerprint).toBeNull()
+    expect(oversized.error).toMatch(/超过 16MB.*big\.bin/)
+    rmSync(join(dir, 'big.bin'))
+    expect(inspectTree(dir).fingerprint).not.toBeNull()
+  })
+
+  it('超时终止的面留下索引锁：root 之内没有存活的 git 进程才移除，有就不动', async () => {
+    const dir = repo()
+    const { reapStaleIndexLock } = await mod()
+    const lock = join(dir, '.git/index.lock')
+    expect(reapStaleIndexLock(dir)).toEqual({ state: 'absent', reason: null })
+
+    writeFileSync(lock, '')
+    if (process.platform === 'darwin' || process.platform === 'linux') {
+      // root 之内有一个常驻的 git 进程（cat-file --batch 等标准输入）：锁可能名花有主，不动。
+      const holder = spawn('git', ['-C', dir, 'cat-file', '--batch'], { stdio: ['pipe', 'ignore', 'ignore'] })
+      try {
+        await eventually(async () => (await mod()).gitProcessesInside(dir), 1)
+        expect(reapStaleIndexLock(dir)).toEqual({ state: 'kept', reason: 'root 之内仍有 1 个 git 进程' })
+        expect(existsSync(lock)).toBe(true)
+      } finally {
+        holder.kill('SIGKILL')
+      }
+      await eventually(async () => (await mod()).gitProcessesInside(dir), 0)
+    }
+    expect(reapStaleIndexLock(dir)).toEqual({ state: 'removed', reason: null })
+    expect(existsSync(lock)).toBe(false)
+    expect(reapStaleIndexLock(dir).state).toBe('absent')
+  })
+
+  it('面超时终止后发出 stale_lock 事件并收掉它留下的索引锁；缓存落盘结果也发事件', async () => {
+    const dir = repo()
+    const { runPlan, createFaceCache } = await mod()
+    // 夹具面：先在仓库里留下 index.lock，再睡到超时被整组杀掉——锁就此残留。
+    const leaver = { ...counting(dir), run: { argv: ['node', '-e', `
+      const fs = require('fs'), path = require('path');
+      fs.writeFileSync(path.join(${JSON.stringify(dir)}, '.git/index.lock'), '');
+      setTimeout(() => {}, 60000);
+    `], timeoutMs: 800 } }
+    const events: any[] = []
+    const cache = createFaceCache({ root: dir, env: {}, python: null, enabled: true, dir: join(dir, '.cache') })
+    const results = await runPlan({ python: { candidates: [], fallback: null }, axes: [leaver] }, { scope: 'merge', axes: [{ axis: leaver, reason: 'scope' }] }, { root: dir, env: { ...process.env }, cache, onEvent: (e: any) => events.push(e) })
+    expect(results[0].status).toBe('failed')
+    expect(results[0].reason).toMatch(/^timeout/)
+    const locks = events.filter((e) => e.event === 'stale_lock')
+    expect(locks.map((e) => [e.axis, e.when, e.state])).toEqual([['fx', 'after-timeout', 'removed'], ['fx', 'run-end', 'absent']])
+    expect(existsSync(join(dir, '.git/index.lock'))).toBe(false)
+    // 面没通过，没有可落盘的结果；落盘事件照样发出，收尾看得见。
+    expect(events.find((e) => e.event === 'cache_committed')).toMatchObject({ stored: 0, dropped: 0, changed: false })
+  })
 })
 
 describe('命令行：--jobs 与 --no-cache', () => {
@@ -628,20 +727,89 @@ describe('命令行：--jobs 与 --no-cache', () => {
     expect(envelope.data.results[0].reused).toBe(false)
     expect(r.stderr).toContain('并发额度 2')
     expect(r.stderr).toContain('缓存关闭')
+    expect(envelope.summary.cache).toBe('off')
   })
 
+  // 端到端在临时夹具仓库里跑真实命令行（仓库根经 AISTUDIO_REGRESS_ROOT 指过去）。不在本仓上跑：
+  // 整档回归期间别的测试面随时在写树，「同一棵树连跑两次」的假设不成立（2026-12-07 整档回归里本例两轮都红）。
+  const cliMade: string[] = []
+  afterAll(() => { for (const dir of cliMade) rmSync(dir, { recursive: true, force: true }) })
+  const fixtureRepo = () => {
+    const dir = mkdtempSync(join(tmpdir(), 'regress-cli-'))
+    cliMade.push(dir)
+    const g = (args: string[]) => execFileSync('git', args, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+    g(['init', '-q'])
+    g(['config', 'user.email', 'fx@example.invalid'])
+    g(['config', 'user.name', 'fx'])
+    // 计数文件与缓存目录进忽略清单：它们不该左右指纹（真实仓库里 .qgate 的运行态同样在忽略规则内）。
+    writeFileSync(join(dir, '.gitignore'), 'runs.txt\n.qgate/\n')
+    mkdirSync(join(dir, 'config'))
+    writeFileSync(join(dir, 'config/regression-matrix.json'), JSON.stringify({ schema_version: 1, axes: [
+      {
+        id: 'fx-cached', title: '可缓存的面', scopes: ['merge'], prepush: 'never', cache: true, covers: [],
+        run: { argv: ['node', '-e', `require('fs').appendFileSync(${JSON.stringify(join(dir, 'runs.txt'))}, 'run\\n')`], timeoutMs: 20000 },
+      },
+      { id: 'fx-always', title: '推送前档也跑的面', scopes: ['prepush', 'merge'], prepush: 'always', covers: [], run: { argv: ['node', '-e', 'process.exit(0)'], timeoutMs: 20000 } },
+    ] }))
+    writeFileSync(join(dir, 'state.txt'), 'clean\n')
+    g(['add', '.'])
+    g(['commit', '-q', '-m', 'init'])
+    // 已跟踪文件带未提交改动：储藏提交要写索引、要拿索引锁，残留锁才拦得住它（干净的树不撞锁）。
+    writeFileSync(join(dir, 'state.txt'), 'dirty\n')
+    return dir
+  }
+  const runsIn = (dir: string) => (existsSync(join(dir, 'runs.txt')) ? readFileSync(join(dir, 'runs.txt'), 'utf8').trim().split('\n').length : 0)
+  const runIn = (dir: string, args: string[]) => spawnSync(process.execPath, [script, ...args], {
+    cwd: ROOT, encoding: 'utf8',
+    // 不继承 GIT_ 开头的变量（钩子里会带）：命令行按指定仓库根自行发现仓库，与普通终端一致。
+    env: { ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_'))), AISTUDIO_REGRESS_ROOT: dir },
+  })
+  const mergeCached = (dir: string) => runIn(dir, ['run', '--scope', 'merge', '--axis', 'fx-cached', '--format', 'json'])
+
   it('缓存只在合并档与全量档生效：推送前档是钩子里的闸门，恒不复用', () => {
-    const prepush = run(['run', '--axis', 'governance-budget', '--format', 'json'])
+    const dir = fixtureRepo()
+    const prepush = runIn(dir, ['run', '--axis', 'fx-always', '--format', 'json'])
     expect(prepush.status, prepush.stderr.slice(-400)).toBe(0)
     expect(prepush.stderr).toContain('缓存关闭')
-    const merge = run(['run', '--scope', 'merge', '--axis', 'catalog-check', '--format', 'json'])
+    expect(JSON.parse(prepush.stdout).summary.cache).toBe('off')
+    expect(runsIn(dir), '推送前档不含可缓存的面').toBe(0)
+
+    const merge = mergeCached(dir)
     expect(merge.status, merge.stderr.slice(-400)).toBe(0)
     expect(merge.stderr).toContain('缓存开启')
-    // 端到端：真实仓库、真实指纹。第一次可能是真跑也可能是既往命中（取决于此前有没有人在同一棵树上跑过），
-    // 但连跑两次里后一次必须命中——同一棵树上的既往通过不该再跑一遍。
-    const again = run(['run', '--scope', 'merge', '--axis', 'catalog-check', '--format', 'json'])
+    expect(JSON.parse(merge.stdout).summary.cache).toBe('enabled')
+    expect(merge.stderr).toContain('缓存：落盘 1 面的通过结果')
+
+    // 端到端：真实命令行、真实 git、真实指纹。连跑两次里后一次必须命中——同一棵树上的既往通过不该再跑一遍。
+    const again = mergeCached(dir)
     expect(again.status, again.stderr.slice(-400)).toBe(0)
     expect([JSON.parse(again.stdout).summary.reused, JSON.parse(again.stdout).data.results[0].reused], '同一棵树第二次必须命中缓存').toEqual([1, true])
     expect(again.stderr).toContain('（缓存：同树既往通过）')
+    expect(runsIn(dir), '命中的那一次不该再执行命令').toBe(1)
+    expect(again.stderr).toContain('缓存：没有可落盘的通过结果')
+  })
+
+  it('缓存开着却算不出指纹时如实报「缓存不可用」并给原因，不静默当成开启', () => {
+    const dir = fixtureRepo()
+    expect(mergeCached(dir).status).toBe(0)
+    // 残留的索引锁：储藏提交算不出来，指纹为空。提示行与信封都要说清楚，命令照常真跑。
+    writeFileSync(join(dir, '.git/index.lock'), '')
+    try {
+      const blocked = mergeCached(dir)
+      expect(blocked.status, blocked.stderr.slice(-400)).toBe(0)
+      expect(blocked.stderr).toContain('缓存不可用')
+      expect(blocked.stderr).toContain('index.lock')
+      expect(blocked.stderr).not.toContain('缓存开启')
+      const envelope = JSON.parse(blocked.stdout)
+      expect([envelope.summary.cache, typeof envelope.summary.cacheReason]).toEqual(['unavailable', 'string'])
+      expect(envelope.summary.reused).toBe(0)
+      expect(runsIn(dir), '缓存不可用时命令真跑').toBe(2)
+    } finally {
+      rmSync(join(dir, '.git/index.lock'), { force: true })
+    }
+    // 锁清掉后恢复：此前存下的那条仍有效（计数文件在忽略清单里，没有改变指纹）。
+    const recovered = mergeCached(dir)
+    expect([JSON.parse(recovered.stdout).summary.cache, JSON.parse(recovered.stdout).summary.reused]).toEqual(['enabled', 1])
+    expect(runsIn(dir)).toBe(2)
   })
 })
