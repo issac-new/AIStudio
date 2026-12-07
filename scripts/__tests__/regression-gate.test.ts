@@ -133,15 +133,22 @@ describe('整机单飞锁', () => {
 
 describe('入口闸：排队与负载', () => {
   const settings = (over: Record<string, unknown>) => ({ ...over })
+  /** 进程内的入口闸调用一律经这里：负载读数默认给空闲值。排队与沿用两类用例的结论只取决于锁，
+   * 不随机器当时的负载变——2026-12-07 合并档回归在 1 分钟负载 73.9 的机器上查出三例因此变红
+   * （负载闸在假时钟里等满上限后拒了执行，或在不走动的假时钟里空转）。测负载闸的用例显式给读数。 */
+  const idleGate = async (over: Record<string, unknown>) => {
+    const { enterGate } = await mod()
+    return enterGate({ load: () => [0, 0, 0], ...over })
+  }
 
   it('锁被占用时按间隔重试，锁一空就继续；进度行按节流间隔出', async () => {
-    const { enterGate, lockFileFor, readLockFile, GATE_DEFAULTS } = await mod()
+    const { lockFileFor, readLockFile, GATE_DEFAULTS } = await mod()
     const lockDir = join(tmp, 'queue')
     const file = otherLock(lockDir)
     const pauses: number[] = []
     const notes: string[] = []
     const tick = clock()
-    const gate = await enterGate({
+    const gate = await idleGate({
       scope: 'merge', settings: settings({ ...GATE_DEFAULTS, lockPollMs: 5_000 }), lockDir,
       now: tick.now, pause: async (ms) => { pauses.push(ms); tick.advance(ms); if (pauses.length === 3) rmSync(file) },
       note: (line: string) => notes.push(line),
@@ -155,14 +162,14 @@ describe('入口闸：排队与负载', () => {
   })
 
   it('等到上限锁仍不空：环境类错误，说明持有者，并提示不要绕过入口', async () => {
-    const { enterGate, GATE_DEFAULTS } = await mod()
+    const { GATE_DEFAULTS } = await mod()
     const lockDir = join(tmp, 'busy')
     otherLock(lockDir)
     const tick = clock()
     const pauses: number[] = []
     let caught: any = null
     try {
-      await enterGate({
+      await idleGate({
         scope: 'merge', settings: settings({ ...GATE_DEFAULTS, lockWaitMs: 1_200, lockPollMs: 500 }), lockDir,
         now: tick.now, pause: async (ms) => { pauses.push(ms); tick.advance(ms) },
       })
@@ -175,11 +182,11 @@ describe('入口闸：排队与负载', () => {
   })
 
   it('等待上限为 0 时不等，直接判环境不满足', async () => {
-    const { enterGate, GATE_DEFAULTS } = await mod()
+    const { GATE_DEFAULTS } = await mod()
     const lockDir = join(tmp, 'nowait')
     otherLock(lockDir)
     const pauses: number[] = []
-    await expect(enterGate({
+    await expect(idleGate({
       scope: 'merge', settings: settings({ ...GATE_DEFAULTS, lockWaitMs: 0 }), lockDir, now: clock().now,
       pause: async (ms) => { pauses.push(ms) },
     })).rejects.toMatchObject({ category: 'environment' })
@@ -187,12 +194,12 @@ describe('入口闸：排队与负载', () => {
   })
 
   it('负载高于「核数 × 倍数」就等，回落到上限以内就开跑', async () => {
-    const { enterGate, GATE_DEFAULTS } = await mod()
+    const { GATE_DEFAULTS } = await mod()
     const lockDir = join(tmp, 'load-ok')
     mkdirSync(lockDir)
     const loads = [45, 31, 29.9]
     const pauses: number[] = []
-    const gate = await enterGate({
+    const gate = await idleGate({
       scope: 'merge', settings: settings({ ...GATE_DEFAULTS, loadPollMs: 10_000 }), lockDir,
       now: clock().now, load: () => [loads.shift() ?? 0, 0, 0], cores: () => 10,
       pause: async (ms) => { pauses.push(ms) },
@@ -203,13 +210,13 @@ describe('入口闸：排队与负载', () => {
   })
 
   it('负载一直不回落：环境类错误，带上读数与上限，并且不放着已拿到的锁', async () => {
-    const { enterGate, lockFileFor, GATE_DEFAULTS } = await mod()
+    const { lockFileFor, GATE_DEFAULTS } = await mod()
     const lockDir = join(tmp, 'load-high')
     mkdirSync(lockDir)
     const tick = clock()
     let caught: any = null
     try {
-      await enterGate({
+      await idleGate({
         scope: 'merge', settings: settings({ ...GATE_DEFAULTS, loadWaitMs: 20_000, loadPollMs: 10_000 }), lockDir,
         now: tick.now, load: () => [80, 0, 0], cores: () => 10, pause: async (ms) => { tick.advance(ms) },
       })
@@ -221,22 +228,22 @@ describe('入口闸：排队与负载', () => {
   })
 
   it('自定义锁目录不存在是用法错误，不留下半截状态', async () => {
-    const { enterGate, GATE_DEFAULTS, LOCK_DIR_ENV } = await mod()
+    const { GATE_DEFAULTS, LOCK_DIR_ENV } = await mod()
     let caught: any = null
     try {
-      await enterGate({ scope: 'merge', settings: settings(GATE_DEFAULTS), lockDir: join(tmp, 'no-such-dir'), now: clock().now, env: { [LOCK_DIR_ENV]: '' } })
+      await idleGate({ scope: 'merge', settings: settings(GATE_DEFAULTS), lockDir: join(tmp, 'no-such-dir'), now: clock().now, env: { [LOCK_DIR_ENV]: '' } })
     } catch (err) { caught = err }
     expect(caught?.category).toBe('usage')
     expect(caught.message).toContain('锁目录不存在')
   })
 
   it('本进程跑在另一套回归的子进程里时不抢锁：祖先的锁仍有效就沿用', async () => {
-    const { enterGate, readLockFile, GATE_DEFAULTS, LOCK_HELD_ENV } = await mod()
+    const { readLockFile, GATE_DEFAULTS, LOCK_HELD_ENV } = await mod()
     const lockDir = join(tmp, 'inherit')
     const file = otherLock(lockDir)
     const pauses: number[] = []
     // 等待上限取 0：不沿用祖先锁时必须当场判环境不满足，不能带着不走动的假时钟空转（那会把测试进程卡死）。
-    const gate = await enterGate({
+    const gate = await idleGate({
       scope: 'merge', settings: settings({ ...GATE_DEFAULTS, lockWaitMs: 0 }), lockDir, now: clock().now,
       env: { [LOCK_HELD_ENV]: file }, pause: async (ms) => { pauses.push(ms) },
     })
@@ -246,10 +253,10 @@ describe('入口闸：排队与负载', () => {
   })
 
   it('祖先的锁标记指向一把已失效的锁时照常抢锁', async () => {
-    const { enterGate, readLockFile, GATE_DEFAULTS, LOCK_HELD_ENV } = await mod()
+    const { readLockFile, GATE_DEFAULTS, LOCK_HELD_ENV } = await mod()
     const lockDir = join(tmp, 'inherit-stale')
     const file = otherLock(lockDir, { pid: 999_999_999 })
-    const gate = await enterGate({
+    const gate = await idleGate({
       scope: 'merge', settings: settings({ ...GATE_DEFAULTS, lockWaitMs: 0 }), lockDir, now: clock().now, env: { [LOCK_HELD_ENV]: file },
     })
     expect(gate.owned).toBe(true)
