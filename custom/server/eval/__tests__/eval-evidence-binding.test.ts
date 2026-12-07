@@ -11,6 +11,7 @@ import { _useOutcomeStoreForTests } from '../../outcome/outcome-store'
 import { resolveOutcomeRef } from '../outcome-ref'
 import { _useStoreDirForTests, createSet, runReplayEval, getRun, loadEvalConfig } from '../index'
 import { runSummary } from '../routes/shared'
+import { compareRuns } from '../aggregate'
 
 describe('类型扩展存在性', () => {
   it('EvalRun/Attempt 携带 outcomeRef/costBasis/execution 类型', () => {
@@ -209,5 +210,64 @@ describe('runSummary 透出证据字段', () => {
     const s = runSummary(run)
     expect(s.outcomeRef).toEqual({ outcomeId: 'oc-1', contractVersion: 2 })
     expect(s.costBasis).toEqual({ currency: 'CNY', pricingFingerprint: 'sha256:x' })
+  })
+})
+
+describe('A/B 成本差与经济性结论', () => {
+  const set = { id: 's1', tasks: [{ id: 't1' }] } as never
+
+  function runWith(id: string, over: Partial<EvalRun> = {}): EvalRun {
+    return {
+      id, setId: 's1', setHash: 'h', setRevision: 1, target: {}, k: 1, status: 'done',
+      attempts: [],
+      aggregates: {
+        taskCount: 1, passAt1: 1, passAtK: 1,
+        byLayer: { result: 1, trajectory: null, risk: 'clean', efficiency: { avgTokens: null, avgCostUsd: 1, avgSteps: null, avgDurationMs: null } },
+        unknownRatio: 0, rubricDrilldownHint: false, riskVeto: false, riskRate: 1, statisticallyInsufficient: true, judgeOnline: true,
+      },
+      judgeFingerprint: { models: ['j'], backend: 'b', tauYes: 0.9, tauNo: 0.1 },
+      costBasis: { currency: 'CNY', pricingFingerprint: 'sha256:p' },
+      createdAt: 1, ...over,
+    } as unknown as EvalRun
+  }
+
+  it('全兼容且质量一致 → lower_cost + 成本差', () => {
+    const base = runWith('b')
+    const head = runWith('h', { aggregates: { ...base.aggregates, byLayer: { ...base.aggregates.byLayer, efficiency: { avgTokens: null, avgCostUsd: 0.5, avgSteps: null, avgDurationMs: null } } } })
+    const c = compareRuns(set, base, head)
+    expect(c.deltas.avgCostUsd).toBeCloseTo(-0.5)
+    expect(c.economic.verdict).toBe('lower_cost')
+    expect(c.currency).toBe('CNY')
+  })
+
+  it('judgeFingerprint 漂移 → unavailable + 原因', () => {
+    const base = runWith('b')
+    const head = runWith('h', { judgeFingerprint: { models: ['j2'], backend: 'b', tauYes: 0.9, tauNo: 0.1 } })
+    const c = compareRuns(set, base, head)
+    expect(c.economic.verdict).toBe('unavailable')
+    expect(c.economic.reasons.join(' ')).toContain('judgeFingerprint')
+  })
+
+  it('价目指纹漂移 → unavailable + 成本差为 null', () => {
+    const base = runWith('b')
+    const head = runWith('h', { costBasis: { currency: 'CNY', pricingFingerprint: 'sha256:other' } })
+    const c = compareRuns(set, base, head)
+    expect(c.economic.verdict).toBe('unavailable')
+    expect(c.deltas.avgCostUsd).toBeNull()
+  })
+
+  it('riskRate 缺失 → 不给 lower_cost', () => {
+    const base = runWith('b', { aggregates: { ...runWith('x').aggregates, riskRate: null } })
+    const head = runWith('h')
+    const c = compareRuns(set, base, head)
+    expect(c.economic.verdict).toBe('unavailable')
+    expect(c.economic.reasons.join(' ')).toContain('riskRate')
+  })
+
+  it('outcomeRef 一侧缺席 → unavailable', () => {
+    const base = runWith('b', { outcomeRef: { outcomeId: 'oc-1', contractVersion: 1 } })
+    const head = runWith('h')
+    const c = compareRuns(set, base, head)
+    expect(c.economic.verdict).toBe('unavailable')
   })
 })
