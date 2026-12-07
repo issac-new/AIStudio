@@ -88,9 +88,9 @@ else
     warn() { echo \"WARN \$*\"; }
     fail() { echo \"FAIL \$*\"; }
     check_deps 2>&1" || true)
-  if ! printf '%s' "$e2e_out" | grep -q '=== 依赖版本锁定检查'; then
+  if ! grep -q '=== 依赖版本锁定检查' <<< "$(printf '%s' "$e2e_out")"; then
     bad "⑥ e2e check_deps 未真正运行（源载失败/函数缺席——原版此处空转放绿）"
-  elif printf '%s' "$e2e_out" | grep -q '依赖版本被变更'; then
+  elif grep -q '依赖版本被变更' <<< "$(printf '%s' "$e2e_out")"; then
     bad "⑥ e2e 注记基线仍报变更（check_deps 链路未吃到修复）"
   else
     ok "⑥ e2e check_deps 对注记基线零误报"

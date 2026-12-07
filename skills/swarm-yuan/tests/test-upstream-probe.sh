@@ -21,9 +21,9 @@ n="$(printf '%s' "$out" | grep -o '"id"' | wc -l | tr -d ' ')"
 [[ "$n" -eq 22 ]] && ok "JSON 22 条" || bad "JSON 条数 $n ≠ 22"
 u="$(printf '%s' "$out" | grep -o '"drift":"unknown"' | wc -l | tr -d ' ')"
 [[ "$u" -eq 22 ]] && ok "离线全部 unknown" || bad "离线 drift unknown $u ≠ 22"
-printf '%s' "$out" | grep -q '"id":"GitNexus".*"status":"license-risk"' && ok "GitNexus license-risk" || bad "GitNexus 状态缺失"
-printf '%s' "$out" | grep -q '"id":"claude-mem".*"status":"watch"' && ok "claude-mem watch" || bad "claude-mem 状态缺失"
-printf '%s' "$out" | grep -q '"id":"ocr".*"pkg_name":"@alibaba-group/open-code-review"' && ok "ocr 撞名包名" || bad "ocr 包名缺失"
+grep -q '"id":"GitNexus".*"status":"license-risk"' <<< "$(printf '%s' "$out")" && ok "GitNexus license-risk" || bad "GitNexus 状态缺失"
+grep -q '"id":"claude-mem".*"status":"watch"' <<< "$(printf '%s' "$out")" && ok "claude-mem watch" || bad "claude-mem 状态缺失"
+grep -q '"id":"ocr".*"pkg_name":"@alibaba-group/open-code-review"' <<< "$(printf '%s' "$out")" && ok "ocr 撞名包名" || bad "ocr 包名缺失"
 
 echo "PASS test-upstream-probe ($pass ok, $fail fail)"
 [[ "$fail" -eq 0 ]]

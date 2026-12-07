@@ -56,7 +56,7 @@ out=$(bash "$SH" "$TMP/empty-dir" "any cmd" --quiet 2>/dev/null); rc=$?
 
 # 态7 FORBID 消息含替代方案（stderr，给模型的 API）
 err=$(bash "$SH" "$TMP/rules.d" "rm -rf x" 2>&1 1>/dev/null)
-echo "$err" | grep -q 'FORBID' && echo "$err" | grep -q '替代' && ok "态7 FORBID 带替代方案" || bad "态7: $err"
+grep -q 'FORBID' <<< "$(echo "$err")" && grep -q '替代' <<< "$(echo "$err")" && ok "态7 FORBID 带替代方案" || bad "态7: $err"
 
 # 态8 取最严：同命令 allow+forbid 双规则 → forbid
 cat >> "$TMP/rules.d/test.rules" <<'REOF'
@@ -88,7 +88,7 @@ out=$(bash "$SH" assets/rules.d "git status && git diff" --quiet 2>/dev/null); r
 out=$(bash "$SH" assets/rules.d "echo 'a; rm -rf /'" --quiet 2>/dev/null); rc=$?
 [[ "$out" == "prompt" ]] && ok "态20c 引号内分隔符不拆段" || bad "态20c: $out rc=$rc"
 exp=$(bash "$SH" assets/rules.d "git status && npm publish" --explain 2>&1 >/dev/null)
-printf '%s' "$exp" | grep -q 'segment=npm publish' && printf '%s' "$exp" | grep -q 'decision=forbid' \
+grep -q 'segment=npm publish' <<< "$(printf '%s' "$exp")" && grep -q 'decision=forbid' <<< "$(printf '%s' "$exp")" \
   && ok "态20d --explain 回放命中段" || bad "态20d: $exp"
 
 # ===== --persist 审批沉淀（impl-conformance 补齐，DESIGN §5.2）=====
@@ -121,7 +121,7 @@ bash "$SH" "$_pdir" --persist "make *" maybe "非法值" >/dev/null 2>&1; rc=$?
 bash "$SH" "$_pdir" --persist "cargo clean" forbid "删产物拖慢验证；替代：cargo clean -p <crate> 单包清理" >/dev/null 2>&1; rc=$?
 [[ $rc -eq 0 ]] && ok "态15 forbid 带替代可沉淀" || bad "态15 rc=$rc"
 err=$(bash "$SH" "$_pdir" "cargo clean" 2>&1 >/dev/null)
-printf '%s' "$err" | grep -q '替代：cargo clean -p' && ok "态15b FORBID 消息带替代" || bad "态15b: $err"
+grep -q '替代：cargo clean -p' <<< "$(printf '%s' "$err")" && ok "态15b FORBID 消息带替代" || bad "态15b: $err"
 
 # ===== 态21（R126）：拼写变体与大小写不得绕过 forbid =====
 # 修复前：规则表只有字面 `rm -rf *`，rm -fr/-fR/--recursive/拆写变体与 RM 大写形态
@@ -151,9 +151,9 @@ if [[ ! -f "$_sast_src" ]]; then
   done
 fi
 _sast_branch="$(awk '/elif \[\[ \$_cs_rc -eq 2 \]\]/,/elif \[\[ \$_cs_rc -eq 0 \]\]/' "$_sast_src")"
-printf '%s' "$_sast_branch" | grep -q '_rc -ne 0 || -z "$json"' \
+grep -q '_rc -ne 0 || -z "$json"' <<< "$(printf '%s' "$_sast_branch")" \
   && ok "态22 rc=2 降级分支带 rc/空输出检查" || bad "态22 rc=2 分支仍吞工具失败"
-printf '%s' "$_sast_branch" | grep -q 'local json _rc=0' \
+grep -q 'local json _rc=0' <<< "$(printf '%s' "$_sast_branch")" \
   && ok "态22 _rc/_e/_w 局部声明（不再泄漏全局）" || bad "态22 局部声明缺失"
 
 # ===== 态23（R128）：命令替换体（$(…)/`…`）内的 forbid 不得被外层首词掩盖 =====

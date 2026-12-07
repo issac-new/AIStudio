@@ -47,7 +47,7 @@ _backup=$(find "$SKILL_DIR" -maxdepth 1 -type d -name '.upgrade-backup-*' | head
 [[ -n "$_backup" ]] && ok "upgrade 产生备份目录" || bad "未产生备份目录"
 git -C "$PROJ" check-ignore -q "$_backup" && ok "git check-ignore 命中备份目录" || bad "备份目录未被忽略"
 _status=$(git -C "$PROJ" status --porcelain)
-echo "$_status" | grep -q '.upgrade-backup-' && bad "git status 出现备份目录（add -A 将吸入）" || ok "git status 无备份目录（add -A 安全）"
+grep -q '.upgrade-backup-' <<< "$(echo "$_status")" && bad "git status 出现备份目录（add -A 将吸入）" || ok "git status 无备份目录（add -A 安全）"
 
 # --- 3. 幂等：二次 upgrade 不重复追加 ---
 _lines1=$(grep -cF '.upgrade-backup-*/' "$SKILL_DIR/.gitignore")
@@ -109,7 +109,7 @@ out=$(bash "$GEN" --upgrade --profile lite demo-proj "$PROJ" 2>&1); rc=$?
 out=$(bash "$GEN" --help 2>&1)
 _help_ok=1
 for sub in --inject-frameworks --rollback-frameworks --mark-active --refresh --check-framework-globs --profile --version; do
-  echo "$out" | grep -qF -- "$sub" || _help_ok=0
+  grep -qF -- "$sub" <<< "$(echo "$out")" || _help_ok=0
 done
 [[ $_help_ok -eq 1 ]] && ok "态8c --help 覆盖全部子命令与旗标" || bad "态8c --help 覆盖不全"
 # 态8d：--version 可用（此前未知旗标守卫把它当参数错）

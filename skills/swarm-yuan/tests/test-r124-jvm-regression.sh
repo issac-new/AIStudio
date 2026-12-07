@@ -58,18 +58,18 @@ fw_gate_run() {
 
 # ---------- 态1（D3/D4/D5）dubbo compliant 夹具：三只 warn 门零报警 ----------
 dubbo_out="$(fw_gate_run dubbo tests/fixtures/dubbo/compliant)"
-if printf '%s\n' "$dubbo_out" | grep -qE '⚠ fw_dubbo_version_required'; then
+if grep -qE '⚠ fw_dubbo_version_required' <<< "$(printf '%s\n' "$dubbo_out")"; then
   bad "态1a 注释提及 @DubboService 被当注解（D3 回归）"
 else
   ok "态1a 注释提及 @DubboService 不再误报（D3）"
 fi
-if printf '%s\n' "$dubbo_out" | grep -qE '⚠ fw_dubbo_timeout_idempotent'; then
+if grep -qE '⚠ fw_dubbo_timeout_idempotent' <<< "$(printf '%s\n' "$dubbo_out")"; then
   bad "态1b 显式 retries=0 仍报未声明（D4 回归）"
 else
-  printf '%s\n' "$dubbo_out" | grep -q '已显式 retries=0' \
+  grep -q '已显式 retries=0' <<< "$(printf '%s\n' "$dubbo_out")" \
     && ok "态1b 显式 retries=0 报 pass（D4）" || bad "态1b retries=0 pass 行缺失（判据漂移）"
 fi
-if printf '%s\n' "$dubbo_out" | grep -qE '⚠ fw_dubbo_registry'; then
+if grep -qE '⚠ fw_dubbo_registry' <<< "$(printf '%s\n' "$dubbo_out")"; then
   bad "态1c YAML 嵌套 registry.address 未识别（D5 回归）"
 else
   ok "态1c YAML 嵌套 registry: address: N/A 视为已配置（D5）"
@@ -96,21 +96,21 @@ cat > "$t2/n/pom.xml" <<'POM'
 POM
 outp="$(bash scripts/detect-frameworks.sh "$t2/p" 2>/dev/null)"
 outn="$(bash scripts/detect-frameworks.sh "$t2/n" 2>/dev/null)"
-printf '%s' "$outp" | grep -q '"druid"' && ok "态2a 裸 com.alibaba:druid 经 pomga 命中（D2）" || bad "态2a 裸 druid 坐标漏探（D2 回归）"
-printf '%s' "$outn" | grep -q '"druid"' && bad "态2b org.apache.druid 误报为 Alibaba Druid（D2 精度回归）" || ok "态2b org.apache.druid 不误报（D2）"
+grep -q '"druid"' <<< "$(printf '%s' "$outp")" && ok "态2a 裸 com.alibaba:druid 经 pomga 命中（D2）" || bad "态2a 裸 druid 坐标漏探（D2 回归）"
+grep -q '"druid"' <<< "$(printf '%s' "$outn")" && bad "态2b org.apache.druid 误报为 Alibaba Druid（D2 精度回归）" || ok "态2b org.apache.druid 不误报（D2）"
 rm -rf "$t2"
 
 # ---------- 态3（D7/D8）element 夹具：具名 import 合规 + 默认 import 违规 ----------
 el_ok="$(fw_gate_run element tests/fixtures/element/compliant)"
 el_bad="$(fw_gate_run element tests/fixtures/element/violating)"
-if printf '%s\n' "$el_ok" | grep -qE '⚠ fw_element_on_demand_import'; then
+if grep -qE '⚠ fw_element_on_demand_import' <<< "$(printf '%s\n' "$el_ok")"; then
   bad "态3a 具名 import { ElMessage } 被当全量 import（D7 回归）"
 else
   ok "态3a 具名 import 不再报全量（D7）"
 fi
-printf '%s\n' "$el_bad" | grep -qE '⚠ fw_element_on_demand_import' \
+grep -qE '⚠ fw_element_on_demand_import' <<< "$(printf '%s\n' "$el_bad")" \
   && ok "态3b 默认 import element-plus 仍报（D7 真阳性保持）" || bad "态3b violating 默认 import 漏报（D7 过度收紧）"
-if printf '%s\n' "$el_ok" | grep -qE '⚠ fw_element_imperative_api'; then
+if grep -qE '⚠ fw_element_imperative_api' <<< "$(printf '%s\n' "$el_ok")"; then
   bad "态3c 已 import ElMessage 的使用行报未 import（D8 回归）"
 else
   ok "态3c 命中行文件名前缀完整，已 import 不误报（D8）"
@@ -119,12 +119,12 @@ fi
 # ---------- 态4（D9）jest-vitest 夹具：自包含工厂合规 + 顶层变量引用违规 ----------
 jt_ok="$(fw_gate_run jest-vitest tests/fixtures/jest-vitest/compliant)"
 jt_bad="$(fw_gate_run jest-vitest tests/fixtures/jest-vitest/violating)"
-if printf '%s\n' "$jt_ok" | grep -qE '⚠ fw_jest_mock_hoisted'; then
+if grep -qE '⚠ fw_jest_mock_hoisted' <<< "$(printf '%s\n' "$jt_ok")"; then
   bad "态4a 自包含/vi.hoisted 工厂报 mock_hoisted（D9 回归）"
 else
   ok "态4a 自包含工厂零误报（D9）"
 fi
-printf '%s\n' "$jt_bad" | grep -qE '⚠ fw_jest_mock_hoisted' \
+grep -qE '⚠ fw_jest_mock_hoisted' <<< "$(printf '%s\n' "$jt_bad")" \
   && ok "态4b 引用模块顶层变量的工厂仍报（D9 真阳性保持）" || bad "态4b violating 顶层变量引用漏报（D9 过度收紧）"
 
 # ---------- 态5（D10）sharding 谓词位置判据三态（合成 mapper） ----------
@@ -167,13 +167,13 @@ SHARDING_KEY_COLUMNS=("t_trade_order=order_id")
 SHARDING_BROADCAST_TABLES=("t_dict")
 CONF
 sh_out="$(fw_gate_run sharding "$t5")"
-printf '%s\n' "$sh_out" | grep -q 'maskedByOrderBy' \
+grep -q 'maskedByOrderBy' <<< "$(printf '%s\n' "$sh_out")" \
   && ok "态5a ORDER BY 列名掩盖缺键被报（D10）" || bad "态5a ORDER BY 掩盖形态漏报（D10 回归）"
-printf '%s\n' "$sh_out" | grep -q 'keyedInWhere ' \
+grep -q 'keyedInWhere ' <<< "$(printf '%s\n' "$sh_out")" \
   && bad "态5b WHERE 段分片键谓词被误报（D10 过度收紧）" || ok "态5b WHERE 谓词形态不报（D10）"
-printf '%s\n' "$sh_out" | grep -q 'keyOnlyInSet' \
+grep -q 'keyOnlyInSet' <<< "$(printf '%s\n' "$sh_out")" \
   && ok "态5c UPDATE 分片键只在 SET 被报（D10）" || bad "态5c SET 子句键掩盖漏报（D10 回归）"
-printf '%s\n' "$sh_out" | grep -q 'keyedInWhereUpdate' \
+grep -q 'keyedInWhereUpdate' <<< "$(printf '%s\n' "$sh_out")" \
   && bad "态5d 带分片键谓词的 UPDATE 被误报（D10 过度收紧）" || ok "态5d 谓词 UPDATE 不报（D10）"
 rm -rf "$t5"
 
@@ -200,9 +200,9 @@ done
 cp "$t6/precheck.conf" "$t6r/scripts/precheck.conf"
 msz_out="$( cd "$t6" && bash "$t6r/scripts/precheck.sh" --method-size 2>&1 )"
 rm -rf "$t6" "$t6r"
-printf '%s\n' "$msz_out" | grep -q 'node_modules' \
+grep -q 'node_modules' <<< "$(printf '%s\n' "$msz_out")" \
   && bad "态6a node_modules 第三方代码进方法粒度扫描（D6 回归）" || ok "态6a node_modules 被排除（D6）"
-printf '%s\n' "$msz_out" | grep -q 'src/app.js' \
+grep -q 'src/app.js' <<< "$(printf '%s\n' "$msz_out")" \
   && ok "态6b 项目源码超长方法仍报（D6 未过度收紧）" || bad "态6b src 超长方法漏报（D6 过度收紧）"
 
 # ---------- 态7 离线包 --no-vendor（用户口径：除 npm/pip 可安装插件外）真构建 ----------

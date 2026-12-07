@@ -430,7 +430,7 @@ SK15="$TMP/sk15"; mkdir -p "$SK15/scripts"
 printf -- '---\nname: demo15\ndescription: 测试技能 15\n---\n' > "$SK15/SKILL.md"
 PJ15="$TMP/pj15"; mkdir -p "$PJ15"
 out15="$(render_tool cursor "$SK15" "$PJ15" project 2>&1)"; rc15=$?
-if [[ ! -e "$PJ15/.cursor/hooks.json" ]] && printf '%s' "$out15" | grep -q '如实披露，不写死命令'; then
+if [[ ! -e "$PJ15/.cursor/hooks.json" ]] && grep -q '如实披露，不写死命令' <<< "$(printf '%s' "$out15")"; then
   ok "15a 无 bridge 脚本：hooks 不注册 + 披露（旧版渲染 404 死命令）"
 else
   bad "15a 无脚本仍渲染或缺披露 rc=${rc15}：$out15"

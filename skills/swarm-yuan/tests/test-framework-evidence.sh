@@ -44,15 +44,15 @@ mkdir -p "$TMP/proj/src"
 printf 'useState(0)\n' > "$TMP/proj/src/a.tsx"
 out="$(bash "$SH" "$TMP/proj" --frameworks react --frameworks-dir "$TMP/fwdir" --top 2 2>/dev/null)"; rc=$?
 [[ $rc -eq 0 ]] && ok "台账 exit 0" || bad "exit=$rc"
-echo "$out" | grep -qE 'react	react-r01	.*[1-9][0-9]*	.*applicable' && ok "r01 hits>0 applicable" || bad "r01 异常: $out"
-echo "$out" | grep -qE 'react	react-r02	.*manual' && ok "r02 expect=always manual" || bad "r02 异常: $out"
-echo "$out" | grep -qE 'a\.tsx:[0-9]+' && ok "evidence 含 file:line" || bad "evidence 缺失: $out"
+grep -qE 'react	react-r01	.*[1-9][0-9]*	.*applicable' <<< "$(echo "$out")" && ok "r01 hits>0 applicable" || bad "r01 异常: $out"
+grep -qE 'react	react-r02	.*manual' <<< "$(echo "$out")" && ok "r02 expect=always manual" || bad "r02 异常: $out"
+grep -qE 'a\.tsx:[0-9]+' <<< "$(echo "$out")" && ok "evidence 含 file:line" || bad "evidence 缺失: $out"
 
 # 态 2：项目无 useState → r01 hits=0 SUGGEST=likely-na
 mkdir -p "$TMP/proj2/src"
 printf 'console.log(1)\n' > "$TMP/proj2/src/b.ts"
 out="$(bash "$SH" "$TMP/proj2" --frameworks react --frameworks-dir "$TMP/fwdir" 2>/dev/null)"
-echo "$out" | grep -qE 'react	react-r01	.*0	.*likely-na' && ok "r01 hits=0 likely-na" || bad "态2 r01 异常: $out"
+grep -qE 'react	react-r01	.*0	.*likely-na' <<< "$(echo "$out")" && ok "r01 hits=0 likely-na" || bad "态2 r01 异常: $out"
 
 # 态 3：确定性（同输入连跑两次 evidence 段一致）
 o1="$(bash "$SH" "$TMP/proj" --frameworks react --frameworks-dir "$TMP/fwdir" --top 2 2>/dev/null)"

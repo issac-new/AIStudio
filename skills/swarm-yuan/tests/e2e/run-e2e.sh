@@ -46,12 +46,12 @@ done
 #    退出码是设计语义，断言 = 检测命中：advisory/fail 行含植入的四个违规 id）
 echo "== Step 2: --framework 实跑，断言四个 fail id =="
 out="$(cd "${DEMO}" && bash "${FIX_DIR}/scripts/precheck.sh" --framework 2>&1 || true)"
-printf '%s\n' "$out" | grep -qE '⚠ advisory: fw_|✗ fw_' \
+grep -qE '⚠ advisory: fw_|✗ fw_' <<< "$(printf '%s\n' "$out")" \
   && echo "✓ --framework 检出违规（advisory 语义，不断行退出码）" \
   || { echo "✗ --framework 未检出任何违规（无 advisory/fail 行）"; echo "$out" | tail -20; exit 1; }
 
 for gid in fw_mybatis_dollar fw_lombok_data_jpa fw_batch_step_scope fw_sharding_key_in_dml; do
-  echo "$out" | grep -q "$gid" && echo "✓ 输出含 fail id: $gid" || { echo "✗ 输出缺 fail id: $gid"; echo "$out" | grep -E '✗|✓' | head -15; exit 1; }
+  grep -q "$gid" <<< "$(echo "$out")" && echo "✓ 输出含 fail id: $gid" || { echo "✗ 输出缺 fail id: $gid"; echo "$out" | grep -E '✗|✓' | head -15; exit 1; }
 done
 
 # 3.1 数据映射防线 e2e（漏改字段防线三件套：声明式边 + 任务维度 + 字段同步门禁）
@@ -73,7 +73,7 @@ source "${PARADIGM}/assets/inventory-dimensions.conf"
 _jc=$(eval "${DIM_SCHEDULE_JOB_CMD//\$\{PROJECT_DIR\}/\"${DEMO}\"}" | grep -c .)
 [[ "$_jc" -eq 2 ]] && echo "✓ DIM_SCHEDULE_JOB 枚举 2（@Scheduled ReportJob + ItemReader BatchJobConfig）" \
   || { echo "✗ 调度任务枚举=${_jc}（期望 2）"; exit 1; }
-echo "$out" | grep -q 'fw_mybatis_field_sync.*均可' && echo "✓ field_sync 同步 resultMap pass" \
+grep -q 'fw_mybatis_field_sync.*均可' <<< "$(echo "$out")" && echo "✓ field_sync 同步 resultMap pass" \
   || { echo "✗ field_sync 未报 pass（java-demo resultMap 应同步）"; echo "$out" | grep field_sync; exit 1; }
 
 # 3.5 核心门禁回归（实战暴露的 P0/P1/P2 缺陷防退化）：
@@ -100,12 +100,12 @@ EOF
   && printf 'export function f1() {}\nexport const c1 = 1\n' > src/new1.ts \
   && printf 'export class C2 {}\nexport function f2() {}\n' > src/new2.ts )
 reuse_out="$(cd "${REG_DIR}" && bash scripts/precheck.sh --reuse 2>&1 || true)"
-echo "$reuse_out" | grep -q 'syntax error' && { echo "✗ --reuse 出现 syntax error（P0 退化）"; echo "$reuse_out" | tail -10; exit 1; }
+grep -q 'syntax error' <<< "$(echo "$reuse_out")" && { echo "✗ --reuse 出现 syntax error（P0 退化）"; echo "$reuse_out" | tail -10; exit 1; }
 echo "✓ --reuse 无 syntax error（P0 回归通过）"
 # 3.5b P1 回归：dist/ 下的注入拼接不触发 fail
 printf 'const q = "SELECT * FROM users WHERE id=" + uid;\n' > "${REG_DIR}/dist/bundle.js"
 sec_out="$(cd "${REG_DIR}" && bash scripts/precheck.sh --security 2>&1 || true)"
-echo "$sec_out" | grep -q 'bundle.js' && { echo "✗ --security 命中 dist/ 构建产物（P1 退化）"; echo "$sec_out" | grep 'bundle.js' | head -3; exit 1; }
+grep -q 'bundle.js' <<< "$(echo "$sec_out")" && { echo "✗ --security 命中 dist/ 构建产物（P1 退化）"; echo "$sec_out" | grep 'bundle.js' | head -3; exit 1; }
 echo "✓ --security 不扫 dist/（P1 回归通过）"
 # 3.5c P2 回归：TS 安全形态豁免 / sanitize 降 warn / 真阳性仍 fail
 cat > "${REG_DIR}/src/db.ts" <<'TS'
@@ -118,13 +118,13 @@ const safe = sanitize(raw);
 const q4 = `SELECT * FROM users WHERE name='${safe}'`;
 TS
 sec_out="$(cd "${REG_DIR}" && bash scripts/precheck.sh --security 2>&1 || true)"
-echo "$sec_out" | grep -q 'q1' && { echo "✗ 列名常量插值被误报（P2 退化）"; exit 1; }
-echo "$sec_out" | grep -q 'q2' && { echo "✗ IN 占位符插值被误报（P2 退化）"; exit 1; }
-echo "$sec_out" | grep -q 'encodeURIComponent' && { echo "✗ URL 模板被误报（P2 退化）"; exit 1; }
+grep -q 'q1' <<< "$(echo "$sec_out")" && { echo "✗ 列名常量插值被误报（P2 退化）"; exit 1; }
+grep -q 'q2' <<< "$(echo "$sec_out")" && { echo "✗ IN 占位符插值被误报（P2 退化）"; exit 1; }
+grep -q 'encodeURIComponent' <<< "$(echo "$sec_out")" && { echo "✗ URL 模板被误报（P2 退化）"; exit 1; }
 echo "✓ TS 安全形态豁免（P2 回归通过）"
-echo "$sec_out" | grep -q '疑似 SQL 注入.*userName' || { echo "✗ 真阳性未 fail（P2 过度豁免）"; echo "$sec_out" | tail -10; exit 1; }
+grep -q '疑似 SQL 注入.*userName' <<< "$(echo "$sec_out")" || { echo "✗ 真阳性未 fail（P2 过度豁免）"; echo "$sec_out" | tail -10; exit 1; }
 echo "✓ 真阳性仍 fail（P2 无过度豁免）"
-echo "$sec_out" | grep -q '疑似已经 sanitize' || { echo "✗ sanitize 变量未降 warn（P2 退化）"; exit 1; }
+grep -q '疑似已经 sanitize' <<< "$(echo "$sec_out")" || { echo "✗ sanitize 变量未降 warn（P2 退化）"; exit 1; }
 echo "✓ sanitize 变量降 warn（P2 回归通过）"
 
 echo "E2E OK：四框架注入与门禁 fail 全链路验证通过"

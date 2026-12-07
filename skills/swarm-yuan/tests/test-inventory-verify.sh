@@ -31,7 +31,7 @@ cat > "$TMP/skill/references/reference-manual.md" <<'EOF'
 EOF
 out="$(bash "$SH" "$TMP/proj" --skill-dir "$TMP/skill" --form backend --tsv 2>/dev/null)"; rc=$?
 [[ $rc -eq 0 ]] && ok "后端态 exit 0" || bad "exit=$rc"
-echo "$out" | grep -qE '后端 controller	3	3	1\.00	PASS' && ok "controller 3/3 PASS" || bad "controller 核验异常: $out"
+grep -qE '后端 controller	3	3	1\.00	PASS' <<< "$(echo "$out")" && ok "controller 3/3 PASS" || bad "controller 核验异常: $out"
 
 # --- 态 2：枚举计数 > 清单计数（漏列）→ FAIL + 比率 <0.95 ---
 cat > "$TMP/proj/src/c.ts" <<'EOF'
@@ -39,7 +39,7 @@ router.get('/w', h4)
 router.post('/v', h5)
 EOF
 out="$(bash "$SH" "$TMP/proj" --skill-dir "$TMP/skill" --form backend --tsv 2>/dev/null)"
-echo "$out" | grep -qE '后端 controller	5	3	0\.60	FAIL' && ok "漏列 5/3 FAIL" || bad "漏列核验异常: $out"
+grep -qE '后端 controller	5	3	0\.60	FAIL' <<< "$(echo "$out")" && ok "漏列 5/3 FAIL" || bad "漏列核验异常: $out"
 
 # --- 态 3：维度错配 lint（声明 backend 却有 UI 组件文件）→ DIM_MISMATCH ---
 mkdir -p "$TMP/proj2/src" "$TMP/skill2/references"
@@ -52,13 +52,13 @@ cat > "$TMP/skill2/references/reference-manual.md" <<'EOF'
 | /a | GET |
 EOF
 out="$(bash "$SH" "$TMP/proj2" --skill-dir "$TMP/skill2" --form backend 2>/dev/null)"
-echo "$out" | grep -qF 'DIM_MISMATCH' && ok "backend+UI 文件 → DIM_MISMATCH" || bad "错配未检出: $out"
+grep -qF 'DIM_MISMATCH' <<< "$(echo "$out")" && ok "backend+UI 文件 → DIM_MISMATCH" || bad "错配未检出: $out"
 
 # --- 态 4：fail-open（无 reference-manual.md → exit 0 + 提示）---
 mkdir -p "$TMP/proj3/src" "$TMP/skill3"
 printf 'router.get("/a", h)\n' > "$TMP/proj3/src/c.ts"
 out="$(bash "$SH" "$TMP/proj3" --skill-dir "$TMP/skill3" --form backend 2>&1)"; rc=$?
-[[ $rc -eq 0 ]] && echo "$out" | grep -qF 'reference-manual.md' && ok "无清单 fail-open" || bad "态4 异常 rc=$rc: $out"
+[[ $rc -eq 0 ]] && grep -qF 'reference-manual.md' <<< "$(echo "$out")" && ok "无清单 fail-open" || bad "态4 异常 rc=$rc: $out"
 
 # --- 态 5：确定性（同输入连跑两次 byte-identical 的 TSV 明细段）---
 o1="$(bash "$SH" "$TMP/proj" --skill-dir "$TMP/skill" --form backend --tsv 2>/dev/null)"
@@ -80,9 +80,9 @@ EOF
 echo "PROJECT_FORM=backend" > "$TMP/skill6/scripts/precheck.conf"
 out="$(bash "$SH" "$TMP/proj6" --skill-dir "$TMP/skill6" --form backend --tsv --path-check 2>/dev/null)"; rc=$?
 [[ $rc -eq 0 ]] && ok "态6 exit 0（path-check 是 fail-open 输出，不阻断 exit）" || bad "态6 exit=$rc"
-echo "$out" | grep -qF 'HALLUCINATION	清单登记路径不存在: src/ghost_module.py' && ok "态6 HALLUCINATION 行命中" || bad "态6 未检出 ghost_module.py"
+grep -qF 'HALLUCINATION	清单登记路径不存在: src/ghost_module.py' <<< "$(echo "$out")" && ok "态6 HALLUCINATION 行命中" || bad "态6 未检出 ghost_module.py"
 # 真实存在路径不应出 HALLUCINATION
-echo "$out" | grep -qF 'HALLUCINATION' && echo "$out" | grep -vF 'ghost_module.py' | grep -qF 'HALLUCINATION' && bad "态6 误伤真实路径" || ok "态6 仅幽灵路径被命中"
+grep -qF 'HALLUCINATION' <<< "$(echo "$out")" && grep -qF 'HALLUCINATION' <<< "$(echo "$out" | grep -vF 'ghost_module.py')" && bad "态6 误伤真实路径" || ok "态6 仅幽灵路径被命中"
 
 # --- 态 7：WP-Q1A --stability-audit：标注「禁止改」但近 90 天有 churn → STABILITY_WARN ---
 mkdir -p "$TMP/proj7/src" "$TMP/skill7/references" "$TMP/skill7/scripts"
@@ -101,7 +101,7 @@ EOF
 echo "PROJECT_FORM=backend" > "$TMP/skill7/scripts/precheck.conf"
 out="$(bash "$SH" "$TMP/proj7" --skill-dir "$TMP/skill7" --form backend --tsv --stability-audit 2>/dev/null)"; rc=$?
 [[ $rc -eq 0 ]] && ok "态7 exit 0（stability-audit 是 advisory，永不 fail）" || bad "态7 exit=$rc"
-echo "$out" | grep -qE 'STABILITY_WARN.*src/payment.py.*禁止改但近 90 天变更' && ok "态7 STABILITY_WARN 命中（禁止改 vs churn）" || bad "态7 未检出 STABILITY_WARN"
+grep -qE 'STABILITY_WARN.*src/payment.py.*禁止改但近 90 天变更' <<< "$(echo "$out")" && ok "态7 STABILITY_WARN 命中（禁止改 vs churn）" || bad "态7 未检出 STABILITY_WARN"
 
 # --- 态 8：WP-Q1A --stability-audit：标注「稳定」但 fan-in=0 → STABILITY_WARN ---
 mkdir -p "$TMP/proj8/src" "$TMP/skill8/references" "$TMP/skill8/scripts"
@@ -117,7 +117,7 @@ cat > "$TMP/skill8/references/reference-manual.md" <<'EOF'
 EOF
 echo "PROJECT_FORM=backend" > "$TMP/skill8/scripts/precheck.conf"
 out="$(bash "$SH" "$TMP/proj8" --skill-dir "$TMP/skill8" --form backend --tsv --stability-audit 2>/dev/null)"; rc=$?
-echo "$out" | grep -qE 'STABILITY_WARN.*src/standalone.py.*fan-in=0' && ok "态8 STABILITY_WARN 命中（稳定 vs fan-in=0）" || bad "态8 未检出 STABILITY_WARN: $out"
+grep -qE 'STABILITY_WARN.*src/standalone.py.*fan-in=0' <<< "$(echo "$out")" && ok "态8 STABILITY_WARN 命中（稳定 vs fan-in=0）" || bad "态8 未检出 STABILITY_WARN: $out"
 
 # --- 态 9：WP-Q1A §10/§11 等非 §4/§6/§9 段不应被抽到（避免错纳）---
 mkdir -p "$TMP/proj9/src" "$TMP/skill9/references" "$TMP/skill9/scripts"
@@ -140,9 +140,9 @@ EOF
 echo "PROJECT_FORM=backend" > "$TMP/skill9/scripts/precheck.conf"
 out="$(bash "$SH" "$TMP/proj9" --skill-dir "$TMP/skill9" --form backend --tsv --path-check --stability-audit 2>/dev/null)"
 # §10 行不应产生 STABILITY_WARN（因为根本不应被抽出）
-echo "$out" | grep -qE 'STABILITY_WARN.*src/in_ten.py.*fan-in' && bad "态9 §10 被错误纳入" || ok "态9 §10 排除正确"
+grep -qE 'STABILITY_WARN.*src/in_ten.py.*fan-in' <<< "$(echo "$out")" && bad "态9 §10 被错误纳入" || ok "态9 §10 排除正确"
 # §4 行存在 + 真实路径 → 无 HALLUCINATION
-echo "$out" | grep -qF 'HALLUCINATION' && bad "态9 真实路径误报 HALLUCINATION" || ok "态9 真实路径通过"
+grep -qF 'HALLUCINATION' <<< "$(echo "$out")" && bad "态9 真实路径误报 HALLUCINATION" || ok "态9 真实路径通过"
 
 # --- 态 10：R21-A recipes.md 表格行路径 path-check（配方幻觉复用件检出 + 散文命令不误伤）---
 mkdir -p "$TMP/proj10/src" "$TMP/skill10/references" "$TMP/skill10/scripts"
@@ -174,11 +174,11 @@ echo "PROJECT_FORM=frontend" > "$TMP/skill10/scripts/precheck.conf"
 out="$(bash "$SH" "$TMP/proj10" --skill-dir "$TMP/skill10" --form frontend --tsv --path-check 2>/dev/null)"; rc=$?
 [[ $rc -eq 0 ]] && ok "态10 exit 0" || bad "态10 exit=$rc"
 # 三个不存在路径（List.tsx/Phantom.vue/list.spec.ts）应命中 recipes HALLUCINATION
-echo "$out" | grep -qF 'HALLUCINATION	配方引用路径不存在: src/Phantom.vue' && ok "态10 recipes 幻灵复用件命中" || bad "态10 未检出 Phantom.vue"
-echo "$out" | grep -qF '配方引用路径不存在: src/pages/List.tsx' && ok "态10 recipes §A 幽灵入口命中" || bad "态10 未检出 §A List.tsx"
+grep -qF 'HALLUCINATION	配方引用路径不存在: src/Phantom.vue' <<< "$(echo "$out")" && ok "态10 recipes 幻灵复用件命中" || bad "态10 未检出 Phantom.vue"
+grep -qF '配方引用路径不存在: src/pages/List.tsx' <<< "$(echo "$out")" && ok "态10 recipes §A 幽灵入口命中" || bad "态10 未检出 §A List.tsx"
 # 真实存在路径（Table.tsx）不误伤；散文行 precheck.sh 命令不进
-echo "$out" | grep -qF '配方引用路径不存在: src/Table.tsx' && bad "态10 误伤真实路径 Table.tsx" || ok "态10 真实复用件通过"
-echo "$out" | grep -qF 'precheck.sh' && bad "态10 散文命令被误纳" || ok "态10 散文命令不进 path-check"
+grep -qF '配方引用路径不存在: src/Table.tsx' <<< "$(echo "$out")" && bad "态10 误伤真实路径 Table.tsx" || ok "态10 真实复用件通过"
+grep -qF 'precheck.sh' <<< "$(echo "$out")" && bad "态10 散文命令被误纳" || ok "态10 散文命令不进 path-check"
 
 # --- 态 11：R21-C tests 维度——测试文件枚举 ↔ §测试案例 清单计数核验 ---
 mkdir -p "$TMP/proj11/src" "$TMP/proj11/tests" "$TMP/skill11/references" "$TMP/skill11/scripts"
@@ -196,11 +196,11 @@ EOF
 echo "PROJECT_FORM=frontend" > "$TMP/skill11/scripts/precheck.conf"
 out="$(bash "$SH" "$TMP/proj11" --skill-dir "$TMP/skill11" --form frontend --tsv 2>/dev/null)"; rc=$?
 [[ $rc -eq 0 ]] && ok "态11 exit 0" || bad "态11 exit=$rc"
-echo "$out" | grep -qF $'测试文件\t2\t' && echo "$out" | grep -F '测试文件' | grep -q 'PASS' \
+grep -qF $'测试文件\t2\t' <<< "$(echo "$out")" && grep -q 'PASS' <<< "$(echo "$out" | grep -F '测试文件')" \
   && ok "态11 tests 维度枚举2 清单覆盖 PASS" || bad "态11 tests 维度行异常: $(echo "$out" | grep 测试文件)"
 # 零测试项目不误报：态 1 的 proj（无测试文件）跑全维度应无测试文件 FAIL 行
 out1="$(bash "$SH" "$TMP/proj" --skill-dir "$TMP/skill" --form backend --tsv 2>/dev/null)"
-echo "$out1" | grep -F '测试文件' | grep -qF 'FAIL' && bad "态11 零测试项目误报 FAIL" || ok "态11 零测试项目无 FAIL"
+grep -qF 'FAIL' <<< "$(echo "$out1" | grep -F '测试文件')" && bad "态11 零测试项目误报 FAIL" || ok "态11 零测试项目无 FAIL"
 
 # --- 态 12（R23 回归 D5）：node_modules 第三方包不污染枚举计数 ---
 mkdir -p "$TMP/proj12/src" "$TMP/proj12/node_modules/express/lib" "$TMP/skill12/references"
@@ -220,7 +220,7 @@ cat > "$TMP/skill12/references/reference-manual.md" <<'EOF'
 | /x | GET |
 EOF
 out12="$(bash "$SH" "$TMP/proj12" --skill-dir "$TMP/skill12" --form backend --tsv 2>/dev/null)"
-echo "$out12" | grep -F '接口端点' | grep -qF $'接口端点\t1\t' \
+grep -qF $'接口端点\t1\t' <<< "$(echo "$out12" | grep -F '接口端点')" \
   && ok "态12 node_modules 不污染端点枚举（枚举=1，非 4）" \
   || bad "态12 端点计数被污染: $(echo "$out12" | grep 接口端点)"
 
@@ -252,11 +252,11 @@ cat > "$TMP/skill13/references/reference-manual.md" <<'EOF'
 EOF
 out13="$(bash "$SH" "$TMP/proj13" --skill-dir "$TMP/skill13" --form backend --tsv 2>/dev/null)"; rc=$?
 [[ $rc -eq 0 ]] && ok "态13 exit 0" || bad "态13 exit=$rc: $out13"
-echo "$out13" | grep -F '数据模型' | grep -qF $'数据模型 / ORM 实体\t2\t4\t1.00\tPASS' \
+grep -qF $'数据模型 / ORM 实体\t2\t4\t1.00\tPASS' <<< "$(echo "$out13" | grep -F '数据模型')" \
   && ok "态13 实体维度 枚举2/清单4 PASS（§9 共表 ≥ 语义）" || bad "态13 实体维度异常: $(echo "$out13" | grep 数据模型)"
-echo "$out13" | grep -F 'mapper XML' | grep -qF $'MyBatis mapper XML（SQL 声明层）\t2\t4\t1.00\tPASS' \
+grep -qF $'MyBatis mapper XML（SQL 声明层）\t2\t4\t1.00\tPASS' <<< "$(echo "$out13" | grep -F 'mapper XML')" \
   && ok "态13 mapper XML 维度 枚举2/清单4 PASS（target/ 排除）" || bad "态13 XML 维度异常: $(echo "$out13" | grep mapper)"
-echo "$out13" | grep -F '定时 / 批处理任务' | grep -qF $'定时 / 批处理任务（job 入口）\t2\t2\t1.00\tPASS' \
+grep -qF $'定时 / 批处理任务（job 入口）\t2\t2\t1.00\tPASS' <<< "$(echo "$out13" | grep -F '定时 / 批处理任务')" \
   && ok "态13 调度任务维度 2/2 PASS" || bad "态13 任务维度异常: $(echo "$out13" | grep 定时)"
 # 漏列场景：§9 删到只剩 1 行 → 枚举 2 清单 1 → 0.50 FAIL（数据模型维度整维缺失检出）
 cat > "$TMP/skill13/references/reference-manual.md" <<'EOF'
@@ -267,7 +267,7 @@ cat > "$TMP/skill13/references/reference-manual.md" <<'EOF'
 | User 实体 | `src/main/java/com/demo/entity/User.java` | t_user |
 EOF
 out13b="$(bash "$SH" "$TMP/proj13" --skill-dir "$TMP/skill13" --form backend --tsv 2>/dev/null)"
-echo "$out13b" | grep -F '数据模型' | grep -q 'FAIL' \
+grep -q 'FAIL' <<< "$(echo "$out13b" | grep -F '数据模型')" \
   && ok "态13 §9 整维缩水 → 数据模型维度 FAIL" || bad "态13 缩水未检出: $(echo "$out13b" | grep 数据模型)"
 # path-check：§5 调度任务表路径不存在 → HALLUCINATION 检出（§5 自本维度起进 path-check 抽取面）
 cat > "$TMP/skill13/references/reference-manual.md" <<'EOF'
@@ -279,7 +279,7 @@ cat > "$TMP/skill13/references/reference-manual.md" <<'EOF'
 | 小时报表 | `src/main/java/com/demo/job/ReportJobGone.java` | cron 小时 |
 EOF
 out13c="$(bash "$SH" "$TMP/proj13" --skill-dir "$TMP/skill13" --form backend --path-check --tsv 2>/dev/null)"
-echo "$out13c" | grep -qF 'ReportJobGone.java' \
+grep -qF 'ReportJobGone.java' <<< "$(echo "$out13c")" \
   && ok "态13 §5 任务表幻觉路径检出（HALLUCINATION）" || bad "态13 §5 幻觉路径未检出: $(echo "$out13c" | grep -c HALLUCINATION)"
 
 # --- 态 13d（R28-DF2 回归锚）：SQLAlchemy 声明式实体须进数据模型维度枚举 ---
@@ -303,7 +303,7 @@ cat > "$TMP/skill13d/references/reference-manual.md" <<'EOF'
 EOF
 out13d="$(bash "$SH" "$TMP/proj13d" --skill-dir "$TMP/skill13d" --form backend --tsv 2>/dev/null)"; rc=$?
 [[ $rc -eq 0 ]] && ok "态13d exit 0" || bad "态13d exit=$rc: $out13d"
-echo "$out13d" | grep -F '数据模型' | grep -qF $'数据模型 / ORM 实体\t1\t1\t1.00\tPASS' \
+grep -qF $'数据模型 / ORM 实体\t1\t1\t1.00\tPASS' <<< "$(echo "$out13d" | grep -F '数据模型')" \
   && ok "态13d SQLAlchemy __tablename__ 实体 枚举1/清单1 PASS" || bad "态13d 实体维度异常: $(echo "$out13d" | grep 数据模型)"
 
 
@@ -324,7 +324,7 @@ cat > "$TMP/skill14/references/reference-manual.md" <<'EOF'
 | Flyway 迁移 | `db/migration/V1__init.sql` | V1 |
 EOF
 out14="$(bash "$SH" "$TMP/proj14" --skill-dir "$TMP/skill14" --form backend --tsv 2>/dev/null)"
-echo "$out14" | grep -F 'ORM schema' | grep -qF 'ORM schema / 迁移资产' && echo "$out14" | grep -F 'ORM schema' | grep -q 'PASS' \
+grep -qF 'ORM schema / 迁移资产' <<< "$(echo "$out14" | grep -F 'ORM schema')" && grep -q 'PASS' <<< "$(echo "$out14" | grep -F 'ORM schema')" \
   && ok "态14 ORM schema 维度 枚举3/清单3 PASS（node_modules 与 target 排除）" || bad "态14 维度异常: $(echo "$out14" | grep 'ORM schema')"
 cat > "$TMP/skill14/references/reference-manual.md" <<'EOF'
 # reference-manual
@@ -334,7 +334,7 @@ cat > "$TMP/skill14/references/reference-manual.md" <<'EOF'
 | prisma schema | `prisma/schema.prisma` | User 模型 |
 EOF
 out14b="$(bash "$SH" "$TMP/proj14" --skill-dir "$TMP/skill14" --form backend --tsv 2>/dev/null)"
-echo "$out14b" | grep -F 'ORM schema' | grep -q 'FAIL' \
+grep -q 'FAIL' <<< "$(echo "$out14b" | grep -F 'ORM schema')" \
   && ok "态14 迁移资产漏列 → FAIL（枚举3/清单1）" || bad "态14 漏列未检出: $(echo "$out14b" | grep 'ORM schema')"
 
 # --- 态 15（R30-D4）：Prisma schema 进数据模型枚举 + express 大写 Router 端点形态 ---
@@ -363,13 +363,13 @@ cat > "$TMP/skill15/references/reference-manual.md" <<'EOF'
 | prisma schema | `prisma/schema.prisma` | Product/Order |
 EOF
 out15="$(bash "$SH" "$TMP/proj15" --skill-dir "$TMP/skill15" --form backend --tsv 2>/dev/null)"
-echo "$out15" | grep -F '数据模型' | grep -qF $'数据模型 / ORM 实体\t1\t' \
+grep -qF $'数据模型 / ORM 实体\t1\t' <<< "$(echo "$out15" | grep -F '数据模型')" \
   && ok "态15 Prisma schema 进数据模型枚举（枚举=1 非 0）" || bad "态15 Prisma 漏报: $(echo "$out15" | grep 数据模型)"
-echo "$out15" | grep -F '接口端点' | grep -qF $'接口端点\t5\t' \
+grep -qF $'接口端点\t5\t' <<< "$(echo "$out15" | grep -F '接口端点')" \
   && ok "态15 <name>Router. 大写形态端点全检出（4 router + 1 app = 5）" || bad "态15 端点漏报: $(echo "$out15" | grep 接口端点)"
 # 态 15b：枚举 0 + 清单非空 → ENUM_ZERO_DIM 披露（store 维度 Prisma 项目必零命中）
 out15b="$(bash "$SH" "$TMP/proj15" --skill-dir "$TMP/skill15" --form backend 2>/dev/null)"
-echo "$out15b" | grep -qF 'ENUM_ZERO_DIM' \
+grep -qF 'ENUM_ZERO_DIM' <<< "$(echo "$out15b")" \
   && ok "态15b 枚举零命中维度披露 ENUM_ZERO_DIM（防假通过静默）" || bad "态15b 无披露: $out15b"
 
 # --- 态 16（R33-D1 回归锚）：两列表头「| 路径 | 说明与约束 |」不得计入清单行数 ---
@@ -387,7 +387,7 @@ cat > "$TMP/skill16/references/reference-manual.md" <<'EOF'
 | `src/a.ts` | GET /z（稳定） |
 EOF
 out16="$(bash "$SH" "$TMP/proj16" --skill-dir "$TMP/skill16" --form backend --tsv 2>/dev/null)"
-echo "$out16" | grep -qE '后端 controller	3	3	1\.00	PASS' \
+grep -qE '后端 controller	3	3	1\.00	PASS' <<< "$(echo "$out16")" \
   && ok "态16 骨架两列表头不计入清单行（3/3 PASS）" || bad "态16 表头被误计: $(echo "$out16" | grep controller)"
 
 # --- 态 17（R33-D2/D3/D4 回归锚）：Java 形态三连——@Getter 前缀不膨胀 / @GetMapping 端点检出 / domain 包实体入数据模型 ---
@@ -431,11 +431,11 @@ cat > "$TMP/skill17/references/reference-manual.md" <<'EOF'
 | `src/main/java/com/x/domain/Product.java` | 实体 Product（稳定） |
 EOF
 out17="$(bash "$SH" "$TMP/proj17" --skill-dir "$TMP/skill17" --form backend --tsv 2>/dev/null)"
-echo "$out17" | grep -qE '后端 controller	3	3	1\.00	PASS' \
+grep -qE '后端 controller	3	3	1\.00	PASS' <<< "$(echo "$out17")" \
   && ok "态17 Java controller 枚举=3（@Getter/@RequestMapping/@RestController 不膨胀）" || bad "态17 controller 膨胀: $(echo "$out17" | grep controller)"
-echo "$out17" | grep -qF $'接口端点	3\t' \
+grep -qF $'接口端点	3\t' <<< "$(echo "$out17")" \
   && ok "态17 @GetMapping 端点全检出（旧死正则恒 0）" || bad "态17 端点漏报: $(echo "$out17" | grep 接口端点)"
-echo "$out17" | grep -qF $'数据模型 / ORM 实体	1\t' \
+grep -qF $'数据模型 / ORM 实体	1\t' <<< "$(echo "$out17")" \
   && ok "态17 纯 MyBatis domain 包实体进数据模型（包约定形态）" || bad "态17 实体漏报: $(echo "$out17" | grep 数据模型)"
 
 # --- 态 18（R33-D5 回归锚）：ORM schema 多锚 §8 §9——迁移资产登记在 §9（lite 档形态）也核验 ---
@@ -450,7 +450,7 @@ cat > "$TMP/skill18/references/reference-manual.md" <<'EOF'
 | `db/migration/V1__init.sql` | 迁移基线（稳定） |
 EOF
 out18="$(bash "$SH" "$TMP/proj18" --skill-dir "$TMP/skill18" --form backend --tsv 2>/dev/null)"
-echo "$out18" | grep -qE 'ORM schema / 迁移资产	1	1	1\.00	PASS' \
+grep -qE 'ORM schema / 迁移资产	1	1	1\.00	PASS' <<< "$(echo "$out18")" \
   && ok "态18 迁移资产 §9 登记可核验（RM_REF 多锚，lite 档形态）" || bad "态18 NO_LIST: $(echo "$out18" | grep 迁移资产)"
 
 # --- 态 19（R33-D7a 回归锚）：入口层文件豁免 fan-in=0 warn ---
@@ -471,7 +471,7 @@ cat > "$TMP/skill19/references/reference-manual.md" <<'EOF'
 | `src/AlertController.java` | 入口层（稳定） |
 EOF
 out19="$(bash "$SH" "$TMP/proj19" --skill-dir "$TMP/skill19" --form backend --tsv --stability-audit 2>/dev/null)"
-echo "$out19" | grep -qF 'AlertController.java 标注稳定但 fan-in=0' \
+grep -qF 'AlertController.java 标注稳定但 fan-in=0' <<< "$(echo "$out19")" \
   && bad "态19 入口层 fan-in=0 误报未豁免: $out19" || ok "态19 入口层 fan-in=0 豁免（路由引用非 import）"
 
 # --- 态 20（R33-D7b 回归锚）：forbid 标注 churn=1（出生提交）不 warn ---
@@ -488,7 +488,7 @@ cat > "$TMP/skill20/references/reference-manual.md" <<'EOF'
 | `src/core.py` | 核心逻辑（禁止改） |
 EOF
 out20="$(bash "$SH" "$TMP/proj20" --skill-dir "$TMP/skill20" --form backend --tsv --stability-audit 2>/dev/null)"
-echo "$out20" | grep -qF 'core.py 标注禁止改但近 90 天变更' \
+grep -qF 'core.py 标注禁止改但近 90 天变更' <<< "$(echo "$out20")" \
   && bad "态20 出生提交误报 churn: $out20" || ok "态20 forbid 出生提交（churn=1）不 warn"
 
 # --- 态 21（R56-D1 变异锁）：React colocated 测试不计入「前端 UI 组件」枚举 ---
@@ -508,7 +508,7 @@ cat > "$TMP/skill21/references/reference-manual.md" <<'EOF'
 | `src/Board.tsx` | 导出 Board（稳定） |
 EOF
 out21="$(bash "$SH" "$TMP/proj21" --skill-dir "$TMP/skill21" --form frontend --tsv 2>/dev/null)"
-echo "$out21" | grep -qE '前端 UI 组件	2	2	1\.00	PASS' \
+grep -qE '前端 UI 组件	2	2	1\.00	PASS' <<< "$(echo "$out21")" \
   && ok "态21 测试文件不计 UI 组件（2/2 PASS，D1 锁）" \
   || bad "态21 UI 维计数被测试文件污染: $(echo "$out21" | grep 前端)"
 
@@ -536,7 +536,7 @@ cat > "$TMP/skill22/references/reference-manual.md" <<'EOF'
 | `src/Widget.tsx` | 导出 Widget（稳定） |
 EOF
 out22="$(bash "$SH" "$TMP/proj22" --skill-dir "$TMP/skill22" --form lib --tsv 2>/dev/null)"
-echo "$out22" | grep -qE '库导出	2	2	1\.00	PASS' \
+grep -qE '库导出	2	2	1\.00	PASS' <<< "$(echo "$out22")" \
   && ok "态22 库导出文件级+tsx+排除测试（枚举精确 2，D2 锁）" \
   || bad "态22 库导出粒度/覆盖错配: $(echo "$out22" | grep 库导出)"
 
@@ -555,7 +555,7 @@ cat > "$TMP/skill23/references/reference-manual.md" <<'EOF'
 | `src/lonely.ts` | 导出 lonely（稳定） |
 EOF
 out23="$(bash "$SH" "$TMP/proj23" --skill-dir "$TMP/skill23" --form lib --tsv --stability-audit 2>/dev/null)"
-echo "$out23" | grep -qE 'lonely\.ts 标注稳定但 fan-in=0' \
+grep -qE 'lonely\.ts 标注稳定但 fan-in=0' <<< "$(echo "$out23")" \
   && ok "态23 fan-in 排除 node_modules（=0，D4 锁）" \
   || bad "态23 fan-in 被第三方包灌水: $(echo "$out23" | grep lonely)"
 

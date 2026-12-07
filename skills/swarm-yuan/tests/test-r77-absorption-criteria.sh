@@ -48,7 +48,7 @@ grep -qF '自研轻量 Flow 六模块' references/industry-profile-payment.md 2>
 # ---- L6 新增文本面（三问块区域）禁用词不出现（r68 清单子集；spec-template 全文含 R60 既有"随发"，不在 r68 执法面，不追）----
 _new_sec=$(sed -n '/^## 2\. 决策记录/,/^## 3\./p' "$ST")
 for w in '接线' '三件套' '假绿' '空转'; do
-  if printf '%s' "$_new_sec" | grep -qF "$w"; then
+  if grep -qF "$w" <<< "$(printf '%s' "$_new_sec")"; then
     bad "L6 禁用词出现: ${w}"
   else
     ok "L6 禁用词未出现: ${w}"

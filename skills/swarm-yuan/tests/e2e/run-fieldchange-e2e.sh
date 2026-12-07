@@ -74,31 +74,31 @@ bash "${PARADIGM}/scripts/generate-skill.sh" --inject-frameworks "${SKILL}" >/de
   && ok "A4 框架门禁注入（mybatis 等 4 框架）" || bad "A4 注入失败"
 
 out="$(cd "${PROJ}" && bash "${SKILL}/scripts/precheck.sh" --framework 2>&1 || true)"
-echo "$out" | grep -q 'fw_mybatis_field_sync' \
+grep -q 'fw_mybatis_field_sync' <<< "$(echo "$out")" \
   && ok "A5 field_sync 门禁执勤（生成态 resultMap 同步 → pass）" || bad "A5 field_sync 未运行: $(echo "$out" | grep field_sync)"
 outv="$(bash "${PARADIGM}/scripts/inventory-verify.sh" "${PROJ}" --skill-dir "${SKILL}" --form backend --path-check --tsv 2>/dev/null || true)"
-echo "$outv" | grep -F '定时 / 批处理任务' | grep -q 'PASS' \
+grep -q 'PASS' <<< "$(echo "$outv" | grep -F '定时 / 批处理任务')" \
   && ok "A6 DIM_SCHEDULE_JOB 清单核验 PASS（2/2）" || bad "A6 任务维度核验异常: $(echo "$outv" | grep 定时)"
-echo "$outv" | grep -qF 'HALLUCINATION' && bad "A6 path-check 幻觉路径: $(echo "$outv" | grep HALLUCINATION)" || ok "A6 path-check 零幻觉"
+grep -qF 'HALLUCINATION' <<< "$(echo "$outv")" && bad "A6 path-check 幻觉路径: $(echo "$outv" | grep HALLUCINATION)" || ok "A6 path-check 零幻觉"
 
 # ===== 阶段 B：研发工作 1 —— 改实体字段（User.orders → userOrders）=====
 # B1 前置查询（数据模型变更配方三查之一）：查 data-mapping 边反查"谁依赖 User"
 _ds=$(grep -F '"to":"src/main/java/com/demo/User.java"' "$E" | sed -n 's/.*"from":"\([^"]*\)".*/\1/p')
-printf '%s\n' "$_ds" | grep -qF 'src/main/resources/mapper/UserMapper.xml' \
+grep -qF 'src/main/resources/mapper/UserMapper.xml' <<< "$(printf '%s\n' "$_ds")" \
   && ok "B1 影响面反查：data-mapping 边召回 UserMapper.xml（import 边查不到的字符串耦合点）" \
   || bad "B1 反查未召回 XML（got: ${_ds:-空}）——漏改防线失效"
 
 # B2 模拟漏改：实体重命名 orders→userOrders，XML resultMap property 不动
 sed -i.bak 's/private List<Order> orders;/private List<Order> userOrders;/' "${PROJ}/src/main/java/com/demo/User.java" && rm -f "${PROJ}/src/main/java/com/demo/User.java.bak"
 out="$(cd "${PROJ}" && bash "${SKILL}/scripts/precheck.sh" --framework 2>&1 || true)"
-echo "$out" | grep 'fw_mybatis_field_sync' | grep -qE '失同步|orders' \
+grep -qE '失同步|orders' <<< "$(echo "$out" | grep 'fw_mybatis_field_sync')" \
   && ok "B2 漏改被 fw_mybatis_field_sync 拦截（property=orders 失同步）" \
   || bad "B2 漏改未拦截（field_sync 应 fail）: $(echo "$out" | grep field_sync)"
 
 # B3 修复：同步 resultMap property
 sed -i.bak 's/property="orders"/property="userOrders"/' "${PROJ}/src/main/resources/mapper/UserMapper.xml" && rm -f "${PROJ}/src/main/resources/mapper/UserMapper.xml.bak"
 out="$(cd "${PROJ}" && bash "${SKILL}/scripts/precheck.sh" --framework 2>&1 || true)"
-echo "$out" | grep 'fw_mybatis_field_sync' | grep -q '均可' \
+grep -q '均可' <<< "$(echo "$out" | grep 'fw_mybatis_field_sync')" \
   && ok "B3 同步修复后 field_sync pass（闭环完成）" || bad "B3 修复后仍报: $(echo "$out" | grep field_sync)"
 
 # B4 边集健康：--verify 无失锚（RELATION_MISS 为精确违例标记；成功行含"0 失锚"字样勿用宽 grep）
@@ -118,13 +118,13 @@ public class CleanJob {
 }
 EOF
 outv="$(bash "${PARADIGM}/scripts/inventory-verify.sh" "${PROJ}" --skill-dir "${SKILL}" --form backend --tsv 2>/dev/null || true)"
-echo "$outv" | grep -F '定时 / 批处理任务' | grep -q 'FAIL' \
+grep -q 'FAIL' <<< "$(echo "$outv" | grep -F '定时 / 批处理任务')" \
   && ok "C1 新增 job 未登清单 → DIM_SCHEDULE_JOB FAIL（枚举 3 > 清单 2×0.95）" \
   || bad "C1 清单失配未检出: $(echo "$outv" | grep 定时)"
 sed -i.bak 's#| ReportJob |#| CleanJob | `src/main/java/com/demo/CleanJob.java` | @Scheduled cron 30 分 | t_user | — | 清理 |\n| ReportJob |#' \
   "${SKILL}/references/reference-manual.md" && rm -f "${SKILL}/references/reference-manual.md.bak"
 outv="$(bash "${PARADIGM}/scripts/inventory-verify.sh" "${PROJ}" --skill-dir "${SKILL}" --form backend --tsv 2>/dev/null || true)"
-echo "$outv" | grep -F '定时 / 批处理任务' | grep -q 'PASS' \
+grep -q 'PASS' <<< "$(echo "$outv" | grep -F '定时 / 批处理任务')" \
   && ok "C2 清单补行后 PASS（枚举 3 = 清单 3）" || bad "C2 补行仍 FAIL: $(echo "$outv" | grep 定时)"
 
 echo "FIELDCHANGE-E2E OK：漏改字段防线场景回归通过（生成 + 改字段 + 加任务全链路）"

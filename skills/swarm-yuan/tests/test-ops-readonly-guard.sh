@@ -100,14 +100,14 @@ JUMP_HOST="ops@bastion.corp -p 2222"
 TUNNELS="db:15432:db-internal.rd:5432,jdwp:15005:app-internal.rd:5005"
 EOF
 _out="$(bash "$TUNNEL" --conf "$TT/tunnel.conf" print 2>/dev/null)"
-if printf '%s' "$_out" | grep -q 'ssh -f -N -J ops@bastion.corp -p 2222 -L 127.0.0.1:15432:db-internal.rd:5432'; then
+if grep -q 'ssh -f -N -J ops@bastion.corp -p 2222 -L 127.0.0.1:15432:db-internal.rd:5432' <<< "$(printf '%s' "$_out")"; then
   ok "print 输出 ProxyJump 命令（db 条目）"
 else bad "print 未含 db 条目命令"; fi
-if printf '%s' "$_out" | grep -q '127.0.0.1:15005:app-internal.rd:5005'; then
+if grep -q '127.0.0.1:15005:app-internal.rd:5005' <<< "$(printf '%s' "$_out")"; then
   ok "print 输出 jdwp 条目（回环绑定）"
 else bad "print 未含 jdwp 条目"; fi
 _up="$(bash "$TUNNEL" --conf "$TT/tunnel.conf" up --dry-run 2>/dev/null)"
-if printf '%s' "$_up" | grep -q '\[dry-run\].*db：ssh'; then
+if grep -q '\[dry-run\].*db：ssh' <<< "$(printf '%s' "$_up")"; then
   ok "up --dry-run 只打印不执行"
 else bad "up --dry-run 输出异常"; fi
 bash "$TUNNEL" --conf "$TT/tunnel.conf" doctor >/dev/null 2>&1; _rc=$?

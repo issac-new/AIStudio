@@ -60,7 +60,7 @@ status: draft
 EOF
 : > "$S3/.swarm-yuan/decisions.jsonl"   # 存在但零有效行（grep -c 输出 0 且 exit 1 的触发形态）
 out="$(bash "$GEN" --verify-completeness "$S3" --strict 2>&1)"; rc=$?
-if [[ $rc -eq 1 ]] && printf '%s' "$out" | grep -q '缺少决策记录'; then
+if [[ $rc -eq 1 ]] && grep -q '缺少决策记录' <<< "$(printf '%s' "$out")"; then
   ok "态3 strict 空 decisions 明示缺记录（不再静默 abort）"
 else
   bad "态3 rc=$rc out=$(printf '%s' "$out" | tail -3)"
@@ -87,7 +87,7 @@ cat > "$S4/references/workflow.md" <<'EOF'
 - 方法论引用：references/dev-guide.md
 EOF
 out="$(bash "$GEN" --verify-completeness "$S4" --strict 2>&1)"; rc=$?
-if printf '%s' "$out" | grep -q '缺交付形态 DoD 段'; then
+if grep -q '缺交付形态 DoD 段' <<< "$(printf '%s' "$out")"; then
   ok "态4 DoD 在位性执法触发（接线后死代码复活）"
 else
   bad "态4 DoD 检查未触发 rc=$rc out=$(printf '%s' "$out" | tail -5)"
@@ -95,7 +95,7 @@ fi
 # 对照：workflow 含「交付形态」段则该缺项不再出现
 printf '\n## 交付形态\nbackend-service：启动冒烟。\n' >> "$S4/references/workflow.md"
 out="$(bash "$GEN" --verify-completeness "$S4" --strict 2>&1)"
-printf '%s' "$out" | grep -q '缺交付形态 DoD 段' \
+grep -q '缺交付形态 DoD 段' <<< "$(printf '%s' "$out")" \
   && bad "态4 含交付形态段仍误报" || ok "态4 含交付形态段不误报"
 
 # ===== 态5：_conf_var_filled 形态矩阵（函数级） =====
@@ -157,7 +157,7 @@ PROJECT_DIR="$TMP"
 ACTIVE_FRAMEWORKS=("koa")
 EOF
 out="$(bash "$GEN" --check-framework-globs "$S7c" 2>&1)"; rc=$?
-if [[ $rc -eq 1 ]] && printf '%s' "$out" | grep -q '框架 glob 全空'; then
+if [[ $rc -eq 1 ]] && grep -q '框架 glob 全空' <<< "$(printf '%s' "$out")"; then
   ok "态7c conf 零命中时明示全空（不再 pipefail 静默中止）"
 else
   bad "态7c rc=${rc} 静默/误报：$(printf '%s' "$out" | tail -2)"
@@ -166,7 +166,7 @@ fi
 # ===== 态8：strict 零可检查文件 fail-closed =====
 S8="$TMP/s8"; mkdir -p "$S8"
 out="$(bash "$GEN" --verify-completeness "$S8" --strict 2>&1)"; rc=$?
-if [[ $rc -eq 1 ]] && printf '%s' "$out" | grep -q '拒绝放行'; then
+if [[ $rc -eq 1 ]] && grep -q '拒绝放行' <<< "$(printf '%s' "$out")"; then
   ok "态8 strict 空目录 fail-closed"
 else
   bad "态8 rc=$rc out=$out"

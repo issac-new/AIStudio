@@ -29,14 +29,14 @@ grep -q 'codex-gate-wrapper.sh' "$HJ" && ok "态2 PreToolUse 接 wrapper" || bad
 
 # 态3 PreToolUse 行无 || true（exit 2 必须可达 Codex）
 pre_line=$(grep 'codex-gate-wrapper' "$HJ")
-if printf '%s' "$pre_line" | grep -q '|| true'; then
+if grep -q '|| true' <<< "$(printf '%s' "$pre_line")"; then
   bad "态3 PreToolUse 含 || true（deny 被吞）"
 else
   ok "态3 PreToolUse 无 || true"
 fi
 
 # 态4 PreToolUse 行无 2>/dev/null（stderr 原因须透传给模型）
-if printf '%s' "$pre_line" | grep -q '2>/dev/null'; then
+if grep -q '2>/dev/null' <<< "$(printf '%s' "$pre_line")"; then
   bad "态4 PreToolUse 含 2>/dev/null（透传被丢）"
 else
   ok "态4 PreToolUse 无 2>/dev/null"
@@ -110,7 +110,7 @@ FEOF
 chmod +x "$TMP/skill/scripts/fail-gate-hook.sh"
 err=$(cd "$TMP/skill" && printf '%s' "$deny_in" | bash scripts/codex-gate-wrapper.sh 2>&1 >/dev/null); rc=$?
 [[ $rc -eq 2 ]] && ok "态5 deny → exit 2" || bad "态5 exit=${rc}（应为 2）"
-printf '%s' "$err" | grep -q "测试拒绝" && ok "态6 stderr 透传原因" || bad "态6 stderr=$err"
+grep -q "测试拒绝" <<< "$(printf '%s' "$err")" && ok "态6 stderr 透传原因" || bad "态6 stderr=$err"
 
 # 态7 放行路径 exit 0
 cat > "$TMP/skill/scripts/fail-gate-hook.sh" <<'FEOF'

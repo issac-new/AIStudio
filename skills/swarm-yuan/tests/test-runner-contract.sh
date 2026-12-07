@@ -11,8 +11,8 @@ n="$(printf '%s\n' "$out" | awk 'NF{n++} END{print n+0}')"
 [[ "$n" -ge 90 ]] && ok "run.sh --list ${n} 条" || bad "run.sh --list 仅 ${n} 条"
 
 tap="$(SWARM_RUN_NO_LOCK=1 bash "$BASE/tests/run.sh" --level 1 --jobs 1 --format tap --filter test-doc-numbers 2>/dev/null)"
-printf '%s\n' "$tap" | grep -q '^1\.\.1$' && ok "TAP 计划 1..1" || bad "TAP 计划缺失"
-printf '%s\n' "$tap" | grep -q '^ok 1 - test-doc-numbers\.sh$' && ok "TAP ok 1" || bad "TAP ok 1 缺失"
+grep -q '^1\.\.1$' <<< "$(printf '%s\n' "$tap")" && ok "TAP 计划 1..1" || bad "TAP 计划缺失"
+grep -q '^ok 1 - test-doc-numbers\.sh$' <<< "$(printf '%s\n' "$tap")" && ok "TAP ok 1" || bad "TAP ok 1 缺失"
 
 # 元数据闭环：每个 test-*.sh 必须在 index.tsv 登记（未登记会静默落到 level=2 / 可并行默认）
 missing=""
@@ -51,8 +51,8 @@ M="$SB/marks"; me="\$(basename "\$0" .sh)"
 sleep 0.2
 others="\$(ls "\$M"/running.* 2>/dev/null | grep -v "running.\$me\$" || true)"
 if [[ "$safe" == "no" && -n "\$others" ]]; then echo "\$me saw: \$others" >> "\$M/violations"; fi
-if [[ "$safe" == "yes" ]] && printf '%s\n' "\$others" | grep -q 'unsafe'; then echo "\$me saw unsafe" >> "\$M/violations"; fi
-if [[ "$safe" == "yes" ]] && printf '%s\n' "\$others" | grep -q 'safe'; then echo "\$me" >> "\$M/overlaps"; fi
+if [[ "$safe" == "yes" ]] && grep -q 'unsafe' <<< "\$others"; then echo "\$me saw unsafe" >> "\$M/violations"; fi
+if [[ "$safe" == "yes" ]] && grep -q 'safe' <<< "\$others"; then echo "\$me" >> "\$M/overlaps"; fi
 sleep 0.5; rm -f "\$M/running.\$me"
 exit 0
 EOF
@@ -96,7 +96,7 @@ cat > "$SB2/tests/test-c-probe.sh" <<EOF
 exit 0
 EOF
 out2="$(SWARM_RUN_NO_LOCK=1 bash "$SB2/tests/run.sh" --level all --jobs 2 2>&1)"
-if printf '%s\n' "$out2" | grep -q '^  ✓ test-c-probe\.sh$'; then
+if grep -q '^  ✓ test-c-probe\.sh$' <<< "$(printf '%s\n' "$out2")"; then
   ok "有空位即起：c 在 b 结束后立即起跑，没有等 a"
 else
   bad "有空位即起未生效: $(printf '%s' "$out2" | tr '\n' ';')"
@@ -154,6 +154,36 @@ else
   bad "生成器对真源树直跑（改成临时副本）: $(printf '%s' "$real_hits" | tr '\n' ';')"
 fi
 rm -rf "$SB3"
+
+# 断言用的管道不得让内建 echo/printf 直接喂给 grep -q。grep -q 一命中就退出并关掉管道，写端在 pipefail
+# 下吃到 Broken pipe，本该通过的断言被判成失败；机器负载越高越容易出现（2026-12-04 test-gate-report
+# 19 处、2026-12-07 v1.0.28 全量回归里三个锁测试同时变红，两次实锤）。写法：前面各段先进命令替换，
+# 读完再喂给 grep -q，本文件与各测试里已全部改成这种写法。判据是词法的：同一行里 echo/printf 之后
+# 出现单竖线，其后出现带 -q 的 grep。盲区：跨行的管道；夹具正文里的写法同样要守。
+early_exit_grep_hits() {  # $1=测试文件；输出命中行（行号:内容）
+  # 竖线之后只许再出现同一管道的后续各段（中间不能有 ; 或 &），所以同一行里后面的其他断言不算。
+  grep -nE '(echo|printf)[^;&|]*\|([^;&|]*\|)*[^;&|]*grep[^|;&]*-q' "$1" 2>/dev/null
+}
+# 夹具用变量拼出来：本文件里不出现字面的违规写法，免得守门扫到自己。
+SB4="$(mktemp -d "${TMPDIR:-/tmp}/swarm-runner-sb4.XXXXXX")"
+w1=echo; w2=printf; q1='grep -q'
+{
+  printf '%s "$out" | %s "x"\n' "$w1" "$q1"                                   # 1 竞态写法
+  printf '%s "x" <<< "$(%s "$out")"\n' "$q1" "$w1"                             # 2 here-string：不算
+  printf '%s "%s" "$out" | grep -F "y" | %s "z"\n' "$w2" '%s\n' "$q1"          # 3 多段、末段带 -q：竞态写法
+  printf '%s "$out" | grep -c "x"\n' "$w1"                                     # 4 grep -c 读到末尾：不算
+  printf 'ok "态1 %s 命中"\n' "$q1"                                             # 5 只出现在字符串里：不算
+} > "$SB4/fixture.sh"
+fx4="$(early_exit_grep_hits "$SB4/fixture.sh" | cut -d: -f1 | tr '\n' ' ')"
+[[ "$fx4" == "1 3 " ]] && ok "词法门认得出「内建输出直接喂给带 -q 的 grep」的写法，here-string、grep -c 与只出现在字符串里的不误报" \
+  || bad "词法门判别错了（应为第 1、3 行）: ${fx4:-无命中}"
+real4="$(for f in "$BASE"/tests/test-*.sh "$BASE"/tests/scripts/test-*.sh "$BASE"/tests/e2e/*.sh; do early_exit_grep_hits "$f" | sed "s|^|$(basename "$f"):|"; done)"
+if [[ -z "$real4" ]]; then
+  ok "测试里没有把内建输出直接喂给带 -q 的 grep 的断言"
+else
+  bad "内建输出直接喂给带 -q 的 grep（改成 here-string）: $(printf '%s' "$real4" | tr '\n' ';')"
+fi
+rm -rf "$SB4"
 
 echo "PASS test-runner-contract ($pass ok, $fail fail)"
 [[ "$fail" -eq 0 ]]

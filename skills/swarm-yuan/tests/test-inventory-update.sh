@@ -72,7 +72,7 @@ grep -q 'api/new' "$RM" && ok "态3 append 生效" || bad "态3 append 未生效
 before=$(wc -l < "$RM" | tr -d ' ')
 out=$(bash "$SH" "$TMP/skill" --section §4 --match "src/" --delete 2>&1); rc=$?
 [[ $rc -eq 1 ]] && ok "态4 多义命中 exit 1" || bad "态4 多义命中 exit=${rc}（应 1）: $out"
-echo "$out" | grep -q '多义命中' && ok "态4 多义命中提示" || bad "态4 缺多义提示: $out"
+grep -q '多义命中' <<< "$(echo "$out")" && ok "态4 多义命中提示" || bad "态4 缺多义提示: $out"
 after=$(wc -l < "$RM" | tr -d ' ')
 [[ "$before" -eq "$after" ]] && ok "态4 多义命中未改文件" || bad "态4 文件被改 ${before}→$after"
 
@@ -84,15 +84,15 @@ after6=$(awk '/^## §6/,0' "$RM" | wc -l | tr -d ' ')
 
 # --- 态 6：非 §4/§6/§9 段拒绝 ---
 out=$(bash "$SH" "$TMP/skill" --section §5 --match "x" --delete 2>&1); rc=$?
-[[ $rc -eq 1 ]] && echo "$out" | grep -q '仅支持' && ok "态6 非 §4/§6/§9 拒绝" || bad "态6 未拒绝: exit=$rc $out"
+[[ $rc -eq 1 ]] && grep -q '仅支持' <<< "$(echo "$out")" && ok "态6 非 §4/§6/§9 拒绝" || bad "态6 未拒绝: exit=$rc $out"
 
 # --- 态 7：无命中报错 ---
 out=$(bash "$SH" "$TMP/skill" --section §4 --match "nonexistent" --delete 2>&1); rc=$?
-[[ $rc -eq 1 ]] && echo "$out" | grep -q '无命中' && ok "态7 无命中报错" || bad "态7 未报错: exit=$rc $out"
+[[ $rc -eq 1 ]] && grep -q '无命中' <<< "$(echo "$out")" && ok "态7 无命中报错" || bad "态7 未报错: exit=$rc $out"
 
 # --- 态 8：新行格式校验（R39-D9：契约对齐模板两列口径——单列拒绝，两列放行）---
 out=$(bash "$SH" "$TMP/skill" --section §4 --match "x" --replace "| 单列 |" 2>&1); rc=$?
-[[ $rc -eq 1 ]] && echo "$out" | grep -q '至少 2 列' && ok "态8a 单列行拒绝" || bad "态8a 未拒绝: exit=$rc $out"
+[[ $rc -eq 1 ]] && grep -q '至少 2 列' <<< "$(echo "$out")" && ok "态8a 单列行拒绝" || bad "态8a 未拒绝: exit=$rc $out"
 out=$(bash "$SH" "$TMP/skill" --section §4 --match "util.ts" --replace "| a.ts | 两列行（模板口径） |" 2>&1); rc=$?
 [[ $rc -eq 0 ]] && ok "态8b 两列行放行（模板契约）" || bad "态8b 两列行被误拒: exit=$rc $out"
 

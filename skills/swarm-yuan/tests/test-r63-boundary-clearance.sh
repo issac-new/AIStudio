@@ -20,7 +20,7 @@ T1="$TMP/p1"
 mkdir -p "$T1"
 printf '{\n  "require": { "php": "^8.1", "vlucas/phpdotenv": "^5.6" },\n  "require-dev": { "phpunit/phpunit": "^10" }\n}\n' > "$T1/composer.json"
 out=$(bash scripts/detect-frameworks.sh "$T1" 2>&1)
-printf '%s' "$out" | grep -q '探测到 1 个框架: php' \
+grep -q '探测到 1 个框架: php' <<< "$(printf '%s' "$out")" \
   && ok "L1 composer 通道命中 php（行为锁）" || bad "L1 php 未探出：${out}"
 
 # --- L2 行为锁：require-dev 键进桶 + 顶层 JSON 键不误报 ---
@@ -28,7 +28,7 @@ T2="$TMP/p2"
 mkdir -p "$T2"
 printf '{\n  "name": "t/t",\n  "description": "demo",\n  "require-dev": { "php": ">=8.0" },\n  "autoload": { "psr-4": {} }\n}\n' > "$T2/composer.json"
 out=$(bash scripts/detect-frameworks.sh "$T2" 2>&1)
-printf '%s' "$out" | grep -q '探测到 1 个框架: php' \
+grep -q '探测到 1 个框架: php' <<< "$(printf '%s' "$out")" \
   && ok "L2 require-dev 段键进桶（行为锁）" || bad "L2 require-dev 未命中：${out}"
 
 # --- L3 源码锁：通道接线在位 ---

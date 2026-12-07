@@ -35,7 +35,7 @@ sarif_out="$( cd "$FX" && bash "$TMP/scripts/precheck.sh" --format json --all 2>
 while IFS= read -r ln || [[ -n "$ln" ]]; do
   [[ -z "$ln" ]] && continue
   case "$ln" in \#*) continue;; esac
-  if printf '%s\n' "$sarif_out" | grep -qF "$ln"; then
+  if grep -qF "$ln" <<< "$(printf '%s\n' "$sarif_out")"; then
     ok "SARIF 输出命中: ${ln}"
   else
     bad "SARIF 输出未命中: ${ln}"

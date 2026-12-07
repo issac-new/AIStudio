@@ -43,7 +43,7 @@ printf '# spec\n\n证据路径：%s/src/main.rs\n' "$A" > "$A/docs/specs/history
 B="$TMP/new-place/reloc-proj"; mkdir -p "$(dirname "$B")"; cp -Rp "$A" "$B"
 out=$(bash "$GEN" --upgrade reloc "$B" 2>&1); rc=$?
 [[ "$rc" -eq 0 ]] && ok "①a 迁移后升级 rc 0" || bad "①a 升级失败 rc=${rc}：$(printf '%s' "$out" | tail -2)"
-printf '%s' "$out" | grep -q '项目根已迁移' && ok "①b 升级披露项目根迁移" || bad "①b 未披露迁移"
+grep -q '项目根已迁移' <<< "$(printf '%s' "$out")" && ok "①b 升级披露项目根迁移" || bad "①b 未披露迁移"
 grep -q "^PROJECT_DIR=$B" "$B/.claude/skills/reloc/scripts/precheck.conf" \
   && ok "①c precheck.conf PROJECT_DIR 已刷新" || bad "①c PROJECT_DIR 未刷新"
 grep -q "| 项目根 | $B |" "$B/.claude/skills/reloc/SKILL.md" \
@@ -59,7 +59,7 @@ grep -qF "$A" "$B/docs/specs/history.md" && ok "② 历史 specs 保留原路径
 
 # ===== ③ 幂等：再次升级不报迁移 =====
 out2=$(bash "$GEN" --upgrade reloc "$B" 2>&1)
-printf '%s' "$out2" | grep -q '项目根已迁移' && bad "③ 二次升级重复报迁移（非幂等）" || ok "③ 二次升级不再报迁移（幂等）"
+grep -q '项目根已迁移' <<< "$(printf '%s' "$out2")" && bad "③ 二次升级重复报迁移（非幂等）" || ok "③ 二次升级不再报迁移（幂等）"
 
 # ===== ④ 外部 target-dir：只告警不改写 =====
 C="$TMP/other/proj-c"; mkproj "$C"
@@ -68,7 +68,7 @@ bash "$GEN" --profile lite reloc "$A" "$EXT" >/dev/null 2>&1 || true
 SD_EXT="$EXT/reloc"
 if [[ -f "$SD_EXT/scripts/precheck.conf" ]]; then
   out3=$(bash "$GEN" --upgrade reloc "$C" "$EXT" 2>&1)
-  if printf '%s' "$out3" | grep -q '技能目录不在新项目根内'; then
+  if grep -q '技能目录不在新项目根内' <<< "$(printf '%s' "$out3")"; then
     ok "④a 外部 target-dir 告警不自动改写"
   else
     bad "④a 外部 target-dir 未告警"

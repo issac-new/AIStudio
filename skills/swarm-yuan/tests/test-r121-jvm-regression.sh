@@ -17,7 +17,7 @@ bad() { echo "  ✗ $1" >&2; FAIL=1; }
 
 # 态1 spring-boot 夹具双态：compliant（含异常构造形态）PASS + violating 检出
 out1="$(bash tests/run-framework-fixture.sh spring-boot 2>&1)"
-if printf '%s\n' "$out1" | grep -q 'compliant → PASS' && printf '%s\n' "$out1" | grep -q 'violating → 检出'; then
+if grep -q 'compliant → PASS' <<< "$(printf '%s\n' "$out1")" && grep -q 'violating → 检出' <<< "$(printf '%s\n' "$out1")"; then
   ok "态1 spring-boot 双态（compliant 含异常构造形态不误报）"
 else
   bad "态1 spring-boot 双态失败：$(printf '%s\n' "$out1" | tail -2 | tr '\n' ' ')"

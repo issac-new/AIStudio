@@ -36,7 +36,7 @@ flag="$SB/proj/.swarm-yuan/.gate-fail-flag"
 _payload='{"hook_event_name":"PreToolUse","tool_name":"Write","tool_input":{"file_path":"'$SB'/proj/src/a.ts"},"cwd":"'$SB'/proj"}'
 _out="$(printf '%s' "$_payload" | CLAUDE_PLUGIN_ROOT="$SB/skill" bash "$SB/skill/scripts/fail-gate-hook.sh" 2>&1)"
 _rc=$?
-if [[ $_rc -eq 0 ]] && printf '%s' "$_out" | grep -q '"permissionDecision":"deny"'; then
+if [[ $_rc -eq 0 ]] && grep -q '"permissionDecision":"deny"' <<< "$(printf '%s' "$_out")"; then
   ok 'hook 对生产 flag 返回 deny'
 else
   bad "hook 未 deny: rc=${_rc} out=${_out}"
@@ -52,7 +52,7 @@ sed -i.bak 's/^TEST_CMD="false"/TEST_CMD="true"/' "$SB/skill/scripts/precheck.co
 bash "$SB/skill/scripts/precheck.sh" --all > "$SB/precheck-green.log" 2>&1
 [[ $? -eq 0 && ! -f "$flag" ]] && ok '覆盖式修复后 flag 清除' || bad '修复后 flag 未清除'
 _out2="$(printf '%s' "$_payload" | CLAUDE_PLUGIN_ROOT="$SB/skill" bash "$SB/skill/scripts/fail-gate-hook.sh" 2>&1)"
-printf '%s' "$_out2" | grep -q 'permissionDecision' && bad '修复后仍 deny' || ok '修复后写操作放行'
+grep -q 'permissionDecision' <<< "$(printf '%s' "$_out2")" && bad '修复后仍 deny' || ok '修复后写操作放行'
 
 printf 'test-gate-deny-integration: PASS %s / FAIL %s\n' "$PASS" "$FAIL"
 [[ "$FAIL" -eq 0 ]]

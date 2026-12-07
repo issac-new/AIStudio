@@ -25,7 +25,7 @@ grep -qF '"enable":["check_branch","check_test"]' "$TMP/p1/.swarm-yuan/gate-plan
   && ok "态1 enable 数组正确" || bad "态1 enable 数组异常: $(cat "$TMP/p1/.swarm-yuan/gate-plan.json")"
 grep -qF '{"gate":"check_compliance","reason":"非合规项目"}' "$TMP/p1/.swarm-yuan/gate-plan.json" \
   && ok "态1 skip 对象与中文理由保留" || bad "态1 skip 序列化异常"
-echo "$out" | grep -qF 'enable 2 项，skip 2 项' && ok "态1 计数回显正确" || bad "态1 计数回显异常: ${out}"
+grep -qF 'enable 2 项，skip 2 项' <<< "$(echo "$out")" && ok "态1 计数回显正确" || bad "态1 计数回显异常: ${out}"
 
 # --- 态 2：--plan 仅 enable（无 | 分隔）→ skip 空数组 ---
 mkdir -p "$TMP/p2"
@@ -41,32 +41,32 @@ grep -qF '"enable":["check_branch","check_test"]' "$TMP/p3/.swarm-yuan/gate-plan
 
 # --- 态 4：-h 帮助 exit 0 且含用法 ---
 out=$(bash "$SH" -h 2>&1); rc=$?
-[[ $rc -eq 0 ]] && echo "$out" | grep -q '用法' && ok "态4 -h 输出用法" || bad "态4 -h 异常 rc=${rc}"
+[[ $rc -eq 0 ]] && grep -q '用法' <<< "$(echo "$out")" && ok "态4 -h 输出用法" || bad "态4 -h 异常 rc=${rc}"
 
 # --- 态 5-8：参数错误族 → exit 1 ---
 out=$(bash "$SH" --diff 2>&1); rc=$?
-[[ $rc -eq 1 ]] && echo "$out" | grep -qF 'PROJECT_DIR 缺失或不存在' \
+[[ $rc -eq 1 ]] && grep -qF 'PROJECT_DIR 缺失或不存在' <<< "$(echo "$out")" \
   && ok "态5 缺项目根 exit 1" || bad "态5 rc=${rc}: ${out}"
 out=$(bash "$SH" "$TMP/no-such-dir" --diff 2>&1); rc=$?
 [[ $rc -eq 1 ]] && ok "态6 项目根不存在 exit 1" || bad "态6 rc=${rc}: ${out}"
 out=$(bash "$SH" "$TMP" --bogus 2>&1); rc=$?
-[[ $rc -eq 1 ]] && echo "$out" | grep -qF '未知参数' && ok "态7 未知参数 exit 1" || bad "态7 rc=${rc}: ${out}"
+[[ $rc -eq 1 ]] && grep -qF '未知参数' <<< "$(echo "$out")" && ok "态7 未知参数 exit 1" || bad "态7 rc=${rc}: ${out}"
 out=$(bash "$SH" "$TMP" 2>&1); rc=$?
-[[ $rc -eq 1 ]] && echo "$out" | grep -q '用法' && ok "态8 缺 mode exit 1" || bad "态8 rc=${rc}: ${out}"
+[[ $rc -eq 1 ]] && grep -q '用法' <<< "$(echo "$out")" && ok "态8 缺 mode exit 1" || bad "态8 rc=${rc}: ${out}"
 out=$(bash "$SH" "$TMP" --plan 2>&1); rc=$?
-[[ $rc -eq 1 ]] && echo "$out" | grep -q -- '--plan 需要' && ok "态9 --plan 缺值 exit 1" || bad "态9 rc=${rc}: ${out}"
+[[ $rc -eq 1 ]] && grep -q -- '--plan 需要' <<< "$(echo "$out")" && ok "态9 --plan 缺值 exit 1" || bad "态9 rc=${rc}: ${out}"
 
 # --- 态 10：--diff 无 plan 文件 → advisory 跳过 exit 0 ---
 mkdir -p "$TMP/p10"
 out=$(bash "$SH" "$TMP/p10" --diff 2>&1); rc=$?
-[[ $rc -eq 0 ]] && echo "$out" | grep -qF '无 gate-plan' && ok "态10 未声明跳过 diff" || bad "态10 rc=${rc}: ${out}"
+[[ $rc -eq 0 ]] && grep -qF '无 gate-plan' <<< "$(echo "$out")" && ok "态10 未声明跳过 diff" || bad "态10 rc=${rc}: ${out}"
 
 # --- 态 11：--diff 计划与实际一致 → ✓ 收口对账通过 ---
 mkdir -p "$TMP/p11/.swarm-yuan/gate-runs"
 run_plan "$TMP/p11" "enable:check_branch|skip:check_compliance(非合规项目)" >/dev/null 2>&1
 printf '%s\n' '{"ts":"t1","run":1,"gate":"check_branch","status":"pass","ids":"","duration_s":1}' > "$TMP/p11/.swarm-yuan/gate-runs/gate-runs.jsonl"
 out=$(bash "$SH" "$TMP/p11" --diff 2>&1); rc=$?
-[[ $rc -eq 0 ]] && echo "$out" | grep -qF '计划与实际触发一致' && ok "态11 一致对账 ✓" || bad "态11 异常: ${out}"
+[[ $rc -eq 0 ]] && grep -qF '计划与实际触发一致' <<< "$(echo "$out")" && ok "态11 一致对账 ✓" || bad "态11 异常: ${out}"
 
 # --- 态 12：skip 声明被违反——多 skip 声明全部检出（贪心 sed 漏检回归锁）---
 mkdir -p "$TMP/p12/.swarm-yuan/gate-runs"
@@ -86,11 +86,11 @@ printf '%s\n' \
   '{"ts":"t1","run":1,"gate":"check_branch","status":"pass","ids":"","duration_s":1}' \
   '{"ts":"t2","run":2,"gate":"check_extra","status":"pass","ids":"","duration_s":1}' > "$TMP/p13/.swarm-yuan/gate-runs/gate-runs.jsonl"
 out=$(bash "$SH" "$TMP/p13" --diff 2>&1); rc=$?
-echo "$out" | grep -qF 'missing_evidence: plan 启用但未触发 —— check_missing' \
+grep -qF 'missing_evidence: plan 启用但未触发 —— check_missing' <<< "$(echo "$out")" \
   && ok "态13 missing_evidence 检出" || bad "态13 missing_evidence 缺失: ${out}"
-echo "$out" | grep -qF '计划外执行（不在 enable/skip 声明中）—— check_extra' \
+grep -qF '计划外执行（不在 enable/skip 声明中）—— check_extra' <<< "$(echo "$out")" \
   && ok "态13 计划外执行检出" || bad "态13 计划外未检出: ${out}"
-echo "$out" | grep -qF 'missing_evidence 1 项，计划外 1 项' \
+grep -qF 'missing_evidence 1 项，计划外 1 项' <<< "$(echo "$out")" \
   && ok "态13 汇总计数正确" || bad "态13 计数异常: ${out}"
 
 # --- 态 14：--diff 有 plan 无 gate-runs → enable 全部记 missing_evidence，exit 0 ---

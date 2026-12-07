@@ -52,7 +52,7 @@ fi
 mkdir -p "${PROJ}/.swarm-yuan"
 printf 'change: r140-inflight\nphase: build\nworkflow: full\n' > "${PROJ}/.swarm-yuan/state.yaml"
 rc1=0; out1="$(bash "${GEN}" --upgrade r140-svc "${PROJ}" 2>&1)" || rc1=$?
-if [[ "${rc1}" -eq 2 ]] && printf '%s\n' "${out1}" | grep -q '在途任务' && printf '%s\n' "${out1}" | grep -q 'phase=build'; then
+if [[ "${rc1}" -eq 2 ]] && grep -q '在途任务' <<< "$(printf '%s\n' "${out1}")" && grep -q 'phase=build' <<< "$(printf '%s\n' "${out1}")"; then
   ok "②b 态1 phase=build → exit 2 拒升级并点名（fail-closed）"
 else
   bad "②b 态1 未按预期拦截（rc=${rc1}）：$(printf '%s\n' "${out1}" | head -2 | tr '\n' ' ')"
@@ -103,13 +103,13 @@ printf '# 2026-10-24 评审留档\n评审人：regression-agent  日期：2026-1
 printf '## 领域知识\n- 规律X（src/main.rs:1）\n' > "${SK2}/references/reference-manual.md"
 printf '五维审查点：正确性/安全/性能/可维护/测试覆盖\n## findings\n| 文件 | 问题 | 处置 |\n| --- | --- | --- |\n| - | 无 | - |\n' > "${SK2}/references/review-record.md"
 _d3out="$( cd "${PROJ2}" && REVIEW_RECORD_REQUIRED=1 bash "${SK2}/scripts/precheck.sh" --domain 2>&1; echo "rc=$?" )"
-if printf '%s\n' "${_d3out}" | grep -q "含领域知识段"; then
+if grep -q "含领域知识段" <<< "$(printf '%s\n' "${_d3out}")"; then
   ok "③a G-D3 domain 锚解析到技能根真值（诱饵 reference-manual 未被读）"
 else
   bad "③a G-D3 domain 仍读到诱饵/缺段文件：$(printf '%s\n' "${_d3out}" | grep 领域知识 | head -1)"
 fi
 _d3r="$( cd "${PROJ2}" && REVIEW_RECORD_REQUIRED=1 bash "${SK2}/scripts/precheck.sh" --review-record 2>&1 )"
-if ! printf '%s\n' "${_d3r}" | grep -q "gate_review_record"; then
+if ! grep -q "gate_review_record" <<< "$(printf '%s\n' "${_d3r}")"; then
   ok "③b G-D3 review-record 经 SKILL_DIR 解析到技能根文件（零 gate_review_record_* fail，诱饵未被读）"
 else
   bad "③b G-D3 review-record 仍 fail：$(printf '%s\n' "${_d3r}" | grep "gate_review_record" | head -1)"
@@ -123,7 +123,7 @@ mkdir -p "${PROJ2}/frontend/coverage"
 printf 'document.getElementById("x").innerHTML = data.userInput;\n' > "${PROJ2}/frontend/coverage/sorter.js"
 printf 'WRITABLE_DIRS=(\"frontend\")\n' >> "${SK2}/scripts/precheck.conf" 2>/dev/null || true
 _d4out="$( cd "${PROJ2}" && bash "${SK2}/scripts/precheck.sh" --domain 2>&1 )"
-if printf '%s\n' "${_d4out}" | grep -q "coverage/sorter.js"; then
+if grep -q "coverage/sorter.js" <<< "$(printf '%s\n' "${_d4out}")"; then
   bad "④ G-D4 产物文件仍被计入违规（coverage/sorter.js 命中）"
 else
   ok "④ G-D4 构建产物不计违规（coverage/sorter.js 被排除）"
@@ -132,9 +132,9 @@ fi
 # G-D5：--all-full SILENT 模式 warn 压缩须在汇总段披露计数（可对账）
 _d5out="$( cd "${PROJ2}" && bash "${SK2}/scripts/precheck.sh" --all-full 2>&1 )"
 _d5w="$(printf '%s\n' "${_d5out}" | grep -oE 'warn [0-9]+' | head -1 | grep -oE '[0-9]+')"
-if [[ "${_d5w:-0}" -gt 0 ]] && printf '%s\n' "${_d5out}" | grep -qE "压缩明细：${_d5w} 条 warn"; then
+if [[ "${_d5w:-0}" -gt 0 ]] && grep -qE "压缩明细：${_d5w} 条 warn" <<< "$(printf '%s\n' "${_d5out}")"; then
   ok "⑤ G-D5 --all-full warn 压缩披露在位且计数一致（${_d5w} 条）"
-elif [[ "${_d5w:-0}" -eq 0 ]] && ! printf '%s\n' "${_d5out}" | grep -q "压缩明细"; then
+elif [[ "${_d5w:-0}" -eq 0 ]] && ! grep -q "压缩明细" <<< "$(printf '%s\n' "${_d5out}")"; then
   ok "⑤ G-D5 零 warn 不出披露行（语义正确）"
 else
   bad "⑤ G-D5 披露与计数不可对账（warn=${_d5w:-?}）"
@@ -147,14 +147,14 @@ grep -q 'target|coverage' scripts/framework-evidence.sh 2>/dev/null || grep -q '
 # G-D7：日期命名评审记录被接受（与 check_review 今日留痕命名口径对齐），三要素内容检查不放松
 mv "${PROJ2}/docs/reviews/2026-10-24-regression-review.md" "${PROJ2}/docs/reviews/2026-10-23.md"
 _d7a="$( cd "${PROJ2}" && REVIEW_RECORD_REQUIRED=1 bash "${SK2}/scripts/precheck.sh" --review-record 2>&1 )"
-if printf '%s\n' "${_d7a}" | grep -q "评审记录检查通过"; then
+if grep -q "评审记录检查通过" <<< "$(printf '%s\n' "${_d7a}")"; then
   ok "⑦a G-D7 日期命名（2026-10-23.md）被接受且三要素齐备通过"
 else
   bad "⑦a G-D7 日期命名仍判 missing：$(printf '%s\n' "${_d7a}" | grep gate_review_record | head -1)"
 fi
 printf '# 无要素日期命名记录\n' > "${PROJ2}/docs/reviews/2026-10-22.md"
 _d7b="$( cd "${PROJ2}" && REVIEW_RECORD_REQUIRED=1 bash "${SK2}/scripts/precheck.sh" --review-record 2>&1 )"
-if printf '%s\n' "${_d7b}" | grep -q "gate_review_record_incomplete"; then
+if grep -q "gate_review_record_incomplete" <<< "$(printf '%s\n' "${_d7b}")"; then
   ok "⑦b G-D7 日期命名缺三要素仍 fail（内容检查未放松）"
 else
   bad "⑦b G-D7 缺要素日期命名未被点名：$(printf '%s\n' "${_d7b}" | grep -E 'gate_review|通过' | head -2 | tr '\n' ' ')"
@@ -167,7 +167,7 @@ printf '旧 spec（无测试设计内容）\n' > "${PROJ2}/docs/specs/2026-01-01
 touch -t 202601010000 "${PROJ2}/docs/specs/2026-01-01-old.md"
 printf '## 测试设计\n| 用例 | 类型 |\n| --- | --- |\n| 正常 | 单测 |\n| 边界 | 单测 |\n| 异常 | 单测 |\n' > "${PROJ2}/docs/specs/2026-10-24-new.md"
 _d8="$( cd "${PROJ2}" && SPEC_FILE="docs/specs/2026-10-24-new.md" bash "${SK2}/scripts/precheck.sh" --shift-left 2>&1 )"
-if ! printf '%s\n' "${_d8}" | grep -q "未找到 spec 文件"; then
+if ! grep -q "未找到 spec 文件" <<< "$(printf '%s\n' "${_d8}")"; then
   ok "⑧ T1-D1 SPEC_FILE 环境通道生效（env 指定文件被消费，不再被默认置空抹掉）"
 else
   bad "⑧ T1-D1 环境通道仍是死代码（SPEC_FILE env 被抹）"
@@ -182,13 +182,13 @@ grep -q '"$_f" -nt "$_hit"' assets/precheck.sh 2>/dev/null || grep -q '"$_f" -nt
 mkdir -p "${PROJ2}/.swarm-yuan"
 printf '# 实施计划\n\n## §20 变更左移（plan 阶段写变更影响）\n- 影响面：src/main.rs\n' > "${PROJ2}/.swarm-yuan/tasks.md"
 _d10="$( cd "${PROJ2}" && bash "${SK2}/scripts/precheck.sh" --shift-left 2>&1 )"
-if printf '%s\n' "${_d10}" | grep -q "plan §20 变更左移段存在"; then
+if grep -q "plan §20 变更左移段存在" <<< "$(printf '%s\n' "${_d10}")"; then
   ok "⑩a T2-D3 tasks.md 承载 §20 执法（plan 段存在 pass）"
 else
   bad "⑩a T2-D3 tasks.md 未被 plan 发现消费：$(printf '%s\n' "${_d10}" | grep -E 'plan|§20' | head -1)"
 fi
 _d10b="$( cd "${TMP}/proj" && bash "${PROJ}/.claude/skills/r140-svc/scripts/precheck.sh" --shift-left 2>&1 )"
-if printf '%s\n' "${_d10b}" | grep -q "未找到 plan 文件"; then
+if grep -q "未找到 plan 文件" <<< "$(printf '%s\n' "${_d10b}")"; then
   ok "⑩b T2-D3 无 tasks.md 项目维持 warn 口径（不变更）"
 else
   bad "⑩b T2-D3 无 tasks.md 项目口径漂移：$(printf '%s\n' "${_d10b}" | grep -E 'plan|§20' | head -1)"

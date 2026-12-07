@@ -12,11 +12,11 @@ mkdir -p "$TMP/bin"
 for c in python3 jq perl; do printf '#!/bin/sh\nexit 127\n' > "$TMP/bin/$c"; chmod +x "$TMP/bin/$c"; done
 P='{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"echo \\u4e2d rm -rf /tmp/x"},"cwd":"/tmp/st"}'
 out="$(cd /tmp && printf '%s' "$P" | PATH="$TMP/bin:$PATH" bash "$BR" --__st-dump 2>&1)"
-printf '%s' "$out" | grep -q 'command=.*\\u4e2d' && ok "态1 awk-only 提取的 cmd 原样含 \\u4e2d（旧版整个丢弃）" || bad "态1: $out"
+grep -q 'command=.*\\u4e2d' <<< "$(printf '%s' "$out")" && ok "态1 awk-only 提取的 cmd 原样含 \\u4e2d（旧版整个丢弃）" || bad "态1: $out"
 # 态1b 对照：无 \\u 的常规命令 awk-only 仍可提取
 P2='{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"ls -la"},"cwd":"/tmp/st"}'
 out2="$(cd /tmp && printf '%s' "$P2" | PATH="$TMP/bin:$PATH" bash "$BR" --__st-dump 2>&1)"
-printf '%s' "$out2" | grep -q 'command=ls -la' && ok "态1b 常规命令不受影响" || bad "态1b: $out2"
+grep -q 'command=ls -la' <<< "$(printf '%s' "$out2")" && ok "态1b 常规命令不受影响" || bad "态1b: $out2"
 
 # 态2 freshness 旗标接线（静态 + 开关语义）
 grep -q 'SWARM_YUAN_SELFCHECK_FRESHNESS_FLAGS' "$BASE/scripts/self-check.sh" \
@@ -47,7 +47,7 @@ PROJECT_DIR="$TMP/proj" PATH="$TMP/bin:$PATH" bash "$SM" dump-journal >/dev/null
 out4="$(PROJECT_DIR="$TMP/proj" PATH="$TMP/bin:$PATH" bash "$SM" restore-journal 2>"$TMP/err4")"; rc4=$?
 err4="$(cat "$TMP/err4")"
 [[ $rc4a -eq 0 && $rc4 -eq 0 && -z "$err4" ]] \
-  && printf '%s' "$out4" | grep -q 'phase=open failure_count=0 peak=L0' \
+  && grep -q 'phase=open failure_count=0 peak=L0' <<< "$(printf '%s' "$out4")" \
   && ok "态4 stat 回退链无 stdout 污染（restore-journal rc=0 stderr 空）" \
   || bad "态4 rc=$rc4/$rc4a err=$err4 out=$out4"
 

@@ -37,11 +37,11 @@ _ecn=$(grep -c . "$E"); [[ "$_ecn" -eq 3 ]] && ok "态1 边数=3（无多余/自
 
 # --- 态 2：--verify 全绿 + 断边检出 ---
 out="$(bash "$SH" "$TMP/proj" --out "$E" --verify 2>&1)"
-echo "$out" | grep -qF '抽样核验通过' && ok "态2 全绿核验（3/3）" || bad "态2 全绿核验异常: $out"
+grep -qF '抽样核验通过' <<< "$(echo "$out")" && ok "态2 全绿核验（3/3）" || bad "态2 全绿核验异常: $out"
 # 断一条边（删 from 文件）→ RELATION_MISS
 rm "$TMP/proj/src/components/Wrapper.js"
 out="$(bash "$SH" "$TMP/proj" --out "$E" --verify 2>&1)"
-echo "$out" | grep -qF 'RELATION_MISS	from 路径不存在: src/components/Wrapper.js' \
+grep -qF 'RELATION_MISS	from 路径不存在: src/components/Wrapper.js' <<< "$(echo "$out")" \
   && ok "态2 断边检出（from 失锚）" || bad "态2 断边未检出: $out"
 
 # --- 态 3：--stable-diff 消费接线（传播段读边集召回下游） ---
@@ -58,7 +58,7 @@ mkdir -p "$TMP/proj/.swarm-yuan"
 # stable-diff 走 git diff 检出 stable_changed——用非 git 环境直接构造场景困难，
 # 改为直接验证消费函数输入路径：手工模拟传播段读边集的行（与 gates-warn 3a' 同款管道）
 _ds=$(grep -F '"to":"src/components/Table.tsx"' "$E" | sed -n 's/.*"from":"\([^"]*\)".*/\1/p')
-printf '%s\n' "$_ds" | grep -qF 'src/pages/List.tsx' \
+grep -qF 'src/pages/List.tsx' <<< "$(printf '%s\n' "$_ds")" \
   && ok "态3 消费管道召回 1 跳下游（List.tsx 在边集 from 集）" \
   || bad "态3 消费管道未召回（got: ${_ds:-空}）"
 

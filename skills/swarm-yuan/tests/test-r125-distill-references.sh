@@ -18,11 +18,11 @@ bad() { echo "  ✗ $1" >&2; FAIL=1; }
 
 # --- 1. distill-references.sh --estimate 报告净化清单与总量 ---
 out=$(bash "$DISTILL" --estimate references 2>&1)
-printf '%s' "$out" | grep -q 'claude-code-capabilities.md' \
-  && printf '%s' "$out" | grep -q 'TOTAL 可剥离' \
+grep -q 'claude-code-capabilities.md' <<< "$(printf '%s' "$out")" \
+  && grep -q 'TOTAL 可剥离' <<< "$(printf '%s' "$out")" \
   && ok "estimate 报告净化清单与总量" || bad "estimate: $out"
 for _f in memory-persistence.md review-methodology.md code-graph-tools.md subagent-orchestration.md; do
-  printf '%s' "$out" | grep -q "$_f" && ok "estimate 覆盖 R141 净化项: $_f" || bad "estimate 缺 $_f"
+  grep -q "$_f" <<< "$(printf '%s' "$out")" && ok "estimate 覆盖 R141 净化项: $_f" || bad "estimate 缺 $_f"
 done
 
 # --- 2. 净化产物截断在边界标题之前，且尾部带交代行 ---

@@ -133,9 +133,9 @@ sed -i.bak 's|^VITE_INJECT_SCRIPT=.*|VITE_INJECT_SCRIPT=""  # 本项目无注入
 bash "${ROOT}/scripts/generate-skill.sh" --upgrade t9 "${d9}" "${TMP}/t9-skill" >/dev/null 2>&1
 _vi_line=$(grep '^VITE_INJECT_SCRIPT=' "$_arch" || true)
 _vt_line=$(grep '^VITEST_TEST_GLOBS=' "$_arch" || true)
-if printf '%s' "${_vi_line}" | grep -q 'TODO('; then
+if grep -q 'TODO(' <<< "$(printf '%s' "${_vi_line}")"; then
   bad "D9 用户确认空值仍被打 TODO 标记：${_vi_line}"
-elif ! printf '%s' "${_vt_line}" | grep -q 'TODO('; then
+elif ! grep -q 'TODO(' <<< "$(printf '%s' "${_vt_line}")"; then
   bad "D9 未确认空值未打 TODO（标记机制失效）：${_vt_line}"
 elif grep -qE 'TODO\(upgrade\).*TODO\(framework-gates\)|TODO\(framework-gates\).*TODO\(upgrade\)' "$_arch"; then
   bad "D9 双 TODO 标记堆积（跨类感知失效）"

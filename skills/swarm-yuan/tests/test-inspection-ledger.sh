@@ -108,7 +108,7 @@ if bash "$PROF_COMPLIANCE/scripts/inspection-ledger.sh" ledger --project-dir "$P
   bad "draft 产物 ledger 未被状态门拦（应 rc=2）"
 else
   _err="$(bash "$PROF_COMPLIANCE/scripts/inspection-ledger.sh" ledger --project-dir "$PJ" 2>&1 || true)"
-  printf '%s' "$_err" | grep -q '状态门禁\|draft' && ok "draft 状态门 fail-closed 且点名" || bad "draft 拦截信息不点名: $_err"
+  grep -q '状态门禁\|draft' <<< "$(printf '%s' "$_err")" && ok "draft 状态门 fail-closed 且点名" || bad "draft 拦截信息不点名: $_err"
 fi
 # 填充 + mark-active（配方与 run-gen-e2e §12 一致）
 P="$PROF_COMPLIANCE"

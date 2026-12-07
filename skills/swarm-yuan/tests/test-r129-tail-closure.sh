@@ -75,13 +75,13 @@ check_framework_fixture_pairing
 echo "FAIL=$FAIL"
 EOF
 out="$(bash "$S4/scripts/run.sh" 2>&1)"
-printf '%s' "$out" | grep -q 'FAIL=0' && printf '%s' "$out" | grep -q '零孤儿' && ok "态4a 全配对零孤儿 FAIL=0" || bad "态4a: $out"
+grep -q 'FAIL=0' <<< "$(printf '%s' "$out")" && grep -q '零孤儿' <<< "$(printf '%s' "$out")" && ok "态4a 全配对零孤儿 FAIL=0" || bad "态4a: $out"
 printf '# orphan\n' > "$S4/assets/framework-gates/ghost.sh"            # 孤儿门禁片段
 out="$(bash "$S4/scripts/run.sh" 2>&1)"
-printf '%s' "$out" | grep -q '孤儿门禁片段.*ghost' && printf '%s' "$out" | grep -q 'FAIL=1' && ok "态4b 孤儿门禁片段检出" || bad "态4b: $out"
+grep -q '孤儿门禁片段.*ghost' <<< "$(printf '%s' "$out")" && grep -q 'FAIL=1' <<< "$(printf '%s' "$out")" && ok "态4b 孤儿门禁片段检出" || bad "态4b: $out"
 rm -f "$S4/assets/framework-gates/ghost.sh"; mkdir -p "$S4/tests/fixtures/lonely"   # 孤儿 fixture
 out="$(bash "$S4/scripts/run.sh" 2>&1)"
-printf '%s' "$out" | grep -q '孤儿 fixture.*lonely' && ok "态4c 孤儿 fixture 检出" || bad "态4c: $out"
+grep -q '孤儿 fixture.*lonely' <<< "$(printf '%s' "$out")" && ok "态4c 孤儿 fixture 检出" || bad "态4c: $out"
 
 # ===== 态5：三处注释 G20 清零 =====
 ! grep -q '（[$]SRC_DIR）' "$BASE/install.sh" && ok "态5a install.sh 注释 \${SRC_DIR}" || bad "态5a"

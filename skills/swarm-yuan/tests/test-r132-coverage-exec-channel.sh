@@ -45,7 +45,7 @@ _run_case() { # $1=项目目录
 TA="$(mktemp -d /tmp/r132a.XXXXXX)"
 printf "export default { test: { environment: 'happy-dom' } }\n" > "$TA/vite.config.js"
 outA="$(_run_case "$TA")"
-if printf '%s\n' "$outA" | grep -q 'fw_jest_coverage_threshold: 未配覆盖率阈值'; then
+if grep -q 'fw_jest_coverage_threshold: 未配覆盖率阈值' <<< "$(printf '%s\n' "$outA")"; then
   ok "态A 无阈值 → fail 未配阈值（R119 口径保持）"
 else
   bad "态A 未命中『未配覆盖率阈值』：$(printf '%s\n' "$outA" | grep fw_jest_coverage_threshold | head -1)"
@@ -56,7 +56,7 @@ rm -rf "$TA"
 TB="$(mktemp -d /tmp/r132b.XXXXXX)"
 printf "export default { test: { coverage: { provider: 'v8', thresholds: { lines: 80 } } } }\n" > "$TB/vite.config.js"
 outB="$(_run_case "$TB")"
-if printf '%s\n' "$outB" | grep -qF 'provider @vitest/coverage-v8|istanbul 未在同目录 package.json 依赖' ; then
+if grep -qF 'provider @vitest/coverage-v8|istanbul 未在同目录 package.json 依赖' <<< "$(printf '%s\n' "$outB")"; then
   ok "态B 阈值+无 provider → fail provider 缺失（D1 实态，配置通道≠生效通道）"
 else
   bad "态B 未命中 provider 缺失：$(printf '%s\n' "$outB" | grep fw_jest_coverage_threshold | head -1)"
@@ -68,7 +68,7 @@ TC="$(mktemp -d /tmp/r132c.XXXXXX)"
 printf "export default { test: { coverage: { provider: 'v8', thresholds: { lines: 80 } } } }\n" > "$TC/vite.config.js"
 printf '{"scripts":{"test":"vitest run"},"devDependencies":{"@vitest/coverage-v8":"^2.1.0"}}\n' > "$TC/package.json"
 outC="$(_run_case "$TC")"
-if printf '%s\n' "$outC" | grep -qF 'test 脚本不带 --coverage 且 coverage.enabled/collectCoverage 未设 true'; then
+if grep -qF 'test 脚本不带 --coverage 且 coverage.enabled/collectCoverage 未设 true' <<< "$(printf '%s\n' "$outC")"; then
   ok "态C 阈值+provider+无执行通道 → fail 执行通道未开"
 else
   bad "态C 未命中执行通道未开：$(printf '%s\n' "$outC" | grep fw_jest_coverage_threshold | head -1)"
@@ -80,7 +80,7 @@ TD="$(mktemp -d /tmp/r132d.XXXXXX)"
 printf "export default { test: { coverage: { provider: 'v8', thresholds: { lines: 80 } } } }\n" > "$TD/vite.config.js"
 printf '{"scripts":{"test":"vitest run --coverage"},"devDependencies":{"@vitest/coverage-v8":"^2.1.0"}}\n' > "$TD/package.json"
 outD="$(_run_case "$TD")"
-if printf '%s\n' "$outD" | grep -q 'fw_jest_coverage_threshold: 已配覆盖率阈值且各配置执行通道均就位'; then
+if grep -q 'fw_jest_coverage_threshold: 已配覆盖率阈值且各配置执行通道均就位' <<< "$(printf '%s\n' "$outD")"; then
   ok "态D 阈值+provider+--coverage → pass 全就位"
 else
   bad "态D 未命中全就位 pass：$(printf '%s\n' "$outD" | grep fw_jest_coverage_threshold | head -1)"
@@ -92,7 +92,7 @@ TE="$(mktemp -d /tmp/r132e.XXXXXX)"
 printf "export default { collectCoverage: true, coverageThreshold: { global: { lines: 80 } } }\n" > "$TE/jest.config.js"
 printf '{"scripts":{"test":"jest"},"devDependencies":{"jest":"^29.0.0"}}\n' > "$TE/package.json"
 outE="$(_run_case "$TE")"
-if printf '%s\n' "$outE" | grep -q 'fw_jest_coverage_threshold: 已配覆盖率阈值且各配置执行通道均就位'; then
+if grep -q 'fw_jest_coverage_threshold: 已配覆盖率阈值且各配置执行通道均就位' <<< "$(printf '%s\n' "$outE")"; then
   ok "态E jest 内建覆盖率+collectCoverage → pass（jest 免 provider 检）"
 else
   bad "态E 未命中 jest pass：$(printf '%s\n' "$outE" | grep fw_jest_coverage_threshold | head -1)"
@@ -103,12 +103,12 @@ rm -rf "$TE"
 TK="$(mktemp -d /tmp/r132k.XXXXXX)"
 printf "export default { testEnvironment: 'jsdom' }\n" > "$TK/jest.config.js"
 outK="$(_run_case "$TK")"
-if printf '%s\n' "$outK" | grep -q 'fw_jest_environment: 已显式配置 environment'; then
+if grep -q 'fw_jest_environment: 已显式配置 environment' <<< "$(printf '%s\n' "$outK")"; then
   ok "态K Jest testEnvironment（大写 E）被认可（-i 兼容）"
 else
   bad "态K testEnvironment 误报: $(printf '%s\n' "$outK" | grep fw_jest_environment | head -1)"
 fi
-if printf '%s\n' "$outK" | grep -q 'fw_jest_environment: 未配'; then
+if grep -q 'fw_jest_environment: 未配' <<< "$(printf '%s\n' "$outK")"; then
   bad "态K 仍误报未配 environment"
 else
   ok "态K 无「未配 environment」误报"
@@ -121,12 +121,12 @@ printf "export default { test: { coverage: { enabled: true, thresholds: { lines:
 printf '{"scripts":{"test":"vitest run --coverage"},"devDependencies":{"@vitest/coverage-v8":"^2.1.0"}}\n' > "$TL/package.json"
 printf "export default { testEnvironment: 'node' }\n" > "$TL/jest.config.js"
 outL="$(_run_case "$TL")"
-if printf '%s\n' "$outL" | grep -q 'fw_jest_coverage_threshold: 未配覆盖率阈值' && printf '%s\n' "$outL" | grep -q 'jest.config.js'; then
+if grep -q 'fw_jest_coverage_threshold: 未配覆盖率阈值' <<< "$(printf '%s\n' "$outL")" && grep -q 'jest.config.js' <<< "$(printf '%s\n' "$outL")"; then
   ok "态L 混合配置未配阈值的包被 fail 点名（不再被合规包掩盖）"
 else
   bad "态L 静默 pass 或未点名: $(printf '%s\n' "$outL" | grep fw_jest_coverage_threshold | head -1)"
 fi
-if printf '%s\n' "$outL" | grep -q 'vite.config.js（'; then
+if grep -q 'vite.config.js（' <<< "$(printf '%s\n' "$outL")"; then
   bad "态L 合规包（vite.config.js）被误点名"
 else
   ok "态L 合规包不误点名"
@@ -135,7 +135,7 @@ rm -rf "$TL"
 
 # 夹具双态（violating=态B 实态锁定；compliant=package.json 带 provider+--coverage）
 outF="$(bash tests/run-framework-fixture.sh jest-vitest 2>&1)"
-if printf '%s\n' "$outF" | grep -q 'compliant → PASS' && printf '%s\n' "$outF" | grep -q 'violating → 检出'; then
+if grep -q 'compliant → PASS' <<< "$(printf '%s\n' "$outF")" && grep -q 'violating → 检出' <<< "$(printf '%s\n' "$outF")"; then
   ok "态F jest-vitest 夹具双态（violating=阈值无 provider 实态 / compliant=全就位）"
 else
   bad "态F 夹具双态失败：$(printf '%s\n' "$outF" | tail -2 | tr '\n' ' ')"
@@ -176,7 +176,7 @@ rm -rf "$TG"
 # 态H 未启用披露（D2：静默 return 0 → warn「核验空转」）
 TH="$(mktemp -d /tmp/r132h.XXXXXX)"
 outH="$(_run_api_case "$TH" 'WRITE_HANDLER_DIRS=()')"
-if printf '%s\n' "$outH" | grep -q 'gate_api_test_coverage: 接口测试覆盖检查未启用'; then
+if grep -q 'gate_api_test_coverage: 接口测试覆盖检查未启用' <<< "$(printf '%s\n' "$outH")"; then
   ok "态H 未配置 API_TEST_* 时披露「核验空转」（不静默当通过）"
 else
   bad "态H 未命中披露 warn：$(printf '%s\n' "$outH" | grep -c gate_api_test_coverage || echo 0) 行"
@@ -209,8 +209,8 @@ API_TEST_DIRS=()
 API_TEST_MIN_RATIO=80
 API_TEST_STRICT=1
 API_TEST_REQUIRE_STATUS=1')"
-if printf '%s\n' "$outI" | grep -q '接口测试覆盖 2/2（100%）≥ 阈值 80%' \
-   && printf '%s\n' "$outI" | grep -q '状态码断言（2/2）'; then
+if grep -q '接口测试覆盖 2/2（100%）≥ 阈值 80%' <<< "$(printf '%s\n' "$outI")" \
+   && grep -q '状态码断言（2/2）' <<< "$(printf '%s\n' "$outI")"; then
   ok "态I Java 无参映射按类级前缀枚举（2/2 全覆盖；类级 RequestMapping 不计端点）"
 else
   bad "态I 未命中 2/2：$(printf '%s\n' "$outI" | grep -E '接口测试覆盖|gate_api' | head -2 | tr '\n' ' ')"
@@ -228,8 +228,8 @@ API_TEST_DIRS=()
 API_TEST_MIN_RATIO=80
 API_TEST_STRICT=1
 API_TEST_REQUIRE_STATUS=1')"
-if printf '%s\n' "$outJ" | grep -q '接口测试覆盖 1/2（50%）< 阈值 80%' \
-   && printf '%s\n' "$outJ" | grep -q 'POST /api/orders'; then
+if grep -q '接口测试覆盖 1/2（50%）< 阈值 80%' <<< "$(printf '%s\n' "$outJ")" \
+   && grep -q 'POST /api/orders' <<< "$(printf '%s\n' "$outJ")"; then
   ok "态J POST 端点缺测被点名 fail（无参映射缺口可见——修复前不可见）"
 else
   bad "态J 未命中 1/2 fail：$(printf '%s\n' "$outJ" | grep -E '接口测试覆盖|gate_api' | head -2 | tr '\n' ' ')"

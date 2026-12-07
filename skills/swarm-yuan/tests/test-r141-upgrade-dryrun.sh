@@ -23,7 +23,7 @@ SKDIR="${PROJ}/.claude/skills/svc141"
 
 # ===== ① 旗标守卫：--dry-run 不与 --upgrade 组合 = 用法错误 fail-closed =====
 rc=0; out="$(bash "${GEN}" --dry-run svc141 "${PROJ}" 2>&1)" || rc=$?
-if [[ "${rc}" -eq 1 ]] && printf '%s' "${out}" | grep -q '仅可与 --upgrade 组合'; then
+if [[ "${rc}" -eq 1 ]] && grep -q '仅可与 --upgrade 组合' <<< "$(printf '%s' "${out}")"; then
   ok "①a --dry-run 单独使用 → exit 1 并点名（防「以为预演了其实创建了」语义滑落）"
 else
   bad "①a 旗标守卫未按预期（rc=${rc}）：$(printf '%s' "${out}" | head -1)"
@@ -33,12 +33,12 @@ fi
 snap_before="$(mktemp -d "${TMP}/snap-before.XXXXXX")"
 cp -Rp "${SKDIR}" "${snap_before}/skill"
 rc=0; out="$(bash "${GEN}" --upgrade --dry-run svc141 "${PROJ}" 2>&1)" || rc=$?
-if [[ "${rc}" -eq 0 ]] && printf '%s' "${out}" | grep -q 'DRY-RUN 预演报告'; then
+if [[ "${rc}" -eq 0 ]] && grep -q 'DRY-RUN 预演报告' <<< "$(printf '%s' "${out}")"; then
   ok "②a --upgrade --dry-run → exit 0 且出预演报告"
 else
   bad "②a 预演未按预期（rc=${rc}）：$(printf '%s' "${out}" | tail -3)"
 fi
-printf '%s' "${out}" | grep -qE '结果: change [0-9]+ \| add [0-9]+ \| delete [0-9]+' \
+grep -qE '结果: change [0-9]+ \| add [0-9]+ \| delete [0-9]+' <<< "$(printf '%s' "${out}")" \
   && ok "②b 三态计数行在位（change|add|delete）" || bad "②b 三态计数行缺失"
 if diff -rq "${snap_before}/skill" "${SKDIR}" >/dev/null 2>&1; then
   ok "②c 预演后技能目录与快照逐字节一致（零写入）"
@@ -51,7 +51,7 @@ residue_tmp="$(ls -d "${TMP}"/swarm-yuan-upgrade-dryrun.* 2>/dev/null | head -1 
   && ok "②d 无暂存目录残留（目标目录与 TMPDIR 均 clean）" \
   || bad "②d 暂存残留：${residue_t}${residue_tmp}"
 # 预演报告至少点名一个通用模板面（upgrade 必覆盖 .swarm-yuan-version/skill-manifest.json 之一）
-printf '%s' "${out}" | grep -qE 'change  (.swarm-yuan-version|skill-manifest\.json)' \
+grep -qE 'change  (.swarm-yuan-version|skill-manifest\.json)' <<< "$(printf '%s' "${out}")" \
   && ok "②e 报告含通用模板变更项（版本戳/清单）" \
   || bad "②e 报告未含任何通用模板 change 项（升级面可疑为空）"
 
@@ -76,13 +76,13 @@ fi
 mkdir -p "${PROJ}/.swarm-yuan"
 printf 'change: r141-inflight\nphase: build\nworkflow: full\n' > "${PROJ}/.swarm-yuan/state.yaml"
 rc=0; out3="$(bash "${GEN}" --upgrade --dry-run svc141 "${PROJ}" 2>&1)" || rc=$?
-if [[ "${rc}" -eq 0 ]] && printf '%s' "${out3}" | grep -q 'DRY-RUN 预演报告'; then
+if [[ "${rc}" -eq 0 ]] && grep -q 'DRY-RUN 预演报告' <<< "$(printf '%s' "${out3}")"; then
   ok "④a 在途态（phase=build）dry-run 放行且正常出报告"
 else
   bad "④a 在途态 dry-run 被误拦（rc=${rc}）：$(printf '%s' "${out3}" | head -1)"
 fi
 rc=0; out4="$(bash "${GEN}" --upgrade svc141 "${PROJ}" 2>&1)" || rc=$?
-if [[ "${rc}" -eq 2 ]] && printf '%s' "${out4}" | grep -q '在途任务'; then
+if [[ "${rc}" -eq 2 ]] && grep -q '在途任务' <<< "$(printf '%s' "${out4}")"; then
   ok "④b 同状态真升级仍 exit 2 拦截（R140 门不因 dry-run 松动）"
 else
   bad "④b 真升级在途拦截回归破坏（rc=${rc}）"

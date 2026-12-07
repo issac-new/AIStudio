@@ -48,7 +48,7 @@ run_one() { # $1=violating|compliant $2=fail|pass；RESULT_RC 留下真实子进
     return 2
   fi
   if [[ "$expect" == fail ]]; then
-    if ! printf '%s\n' "$out" | grep -qE '⚠ advisory: fw_|✗ fw_|✗ fail'; then
+    if ! grep -qE '⚠ advisory: fw_|✗ fw_|✗ fail' <<< "$(printf '%s\n' "$out")"; then
       ASSERT_FAILURES=$((ASSERT_FAILURES+1))
     fi
   elif [[ "$rc" -ne 0 ]]; then
@@ -58,7 +58,7 @@ run_one() { # $1=violating|compliant $2=fail|pass；RESULT_RC 留下真实子进
     while IFS= read -r fid || [[ -n "$fid" ]]; do
       [[ -z "$fid" ]] && continue
       case "$fid" in \#*) continue;; esac
-      if ! printf '%s\n' "$out" | grep -qF -- "$fid"; then
+      if ! grep -qF -- "$fid" <<< "$(printf '%s\n' "$out")"; then
         say "  ✗ expected-fail-ids 未命中：$fid"
         ASSERT_FAILURES=$((ASSERT_FAILURES+1))
       fi
@@ -68,7 +68,7 @@ run_one() { # $1=violating|compliant $2=fail|pass；RESULT_RC 留下真实子进
     while IFS= read -r pid || [[ -n "$pid" ]]; do
       [[ -z "$pid" ]] && continue
       case "$pid" in \#*) continue;; esac
-      if printf '%s\n' "$out" | grep -E '(⚠|✗)' | grep -qF -- "$pid"; then
+      if grep -qF -- "$pid" <<< "$(printf '%s\n' "$out" | grep -E '(⚠|✗)')"; then
         say "  ✗ expected-pass-ids 违规：${pid} 在合规侧告警（门禁存在误报/死分支回归）"
         ASSERT_FAILURES=$((ASSERT_FAILURES+1))
       fi

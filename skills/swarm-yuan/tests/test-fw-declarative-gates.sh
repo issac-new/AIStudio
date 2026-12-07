@@ -60,10 +60,10 @@ public class Consumer {
 }
 EOF
 mk_skill "$P" kafka
-echo "$RUNOUT" | grep -q 'fw_kafka_topic_pair' && echo "$RUNOUT" | grep -q 'audit-events' \
+grep -q 'fw_kafka_topic_pair' <<< "$(echo "$RUNOUT")" && grep -q 'audit-events' <<< "$(echo "$RUNOUT")" \
   && ok "态1 kafka 单边 topic（audit-events 仅生产）warn 命中" \
   || bad "态1 未检出单边 topic: $(echo "$RUNOUT" | grep topic_pair)"
-echo "$RUNOUT" | grep -q 'order-events' && echo "$RUNOUT" | grep 'topic_pair' | grep -q '仅消费无生产' \
+grep -q 'order-events' <<< "$(echo "$RUNOUT")" && grep -q '仅消费无生产' <<< "$(echo "$RUNOUT" | grep 'topic_pair')" \
   && bad "态1 已配对 topic 被误报" || ok "态1 已配对 topic（order-events）不误报"
 
 # ============ 态 2：rabbitmq 队列配对（原生 basicPublish + convertAndSend） ============
@@ -83,10 +83,10 @@ public class Cons {
 }
 EOF
 mk_skill "$P" rabbitmq
-echo "$RUNOUT" | grep -q 'fw_rabbit_endpoint_pair' && echo "$RUNOUT" | grep -q 'audit-q' \
+grep -q 'fw_rabbit_endpoint_pair' <<< "$(echo "$RUNOUT")" && grep -q 'audit-q' <<< "$(echo "$RUNOUT")" \
   && ok "态2 rabbitmq 单边队列（audit-q 仅生产，basicPublish/orders 配对）warn 命中" \
   || bad "态2 未检出单边队列: $(echo "$RUNOUT" | grep endpoint_pair)"
-echo "$RUNOUT" | grep 'endpoint_pair' | grep -qE '仅监听无生产.*orders' \
+grep -qE '仅监听无生产.*orders' <<< "$(echo "$RUNOUT" | grep 'endpoint_pair')" \
   && bad "态2 已配对队列被误报" || ok "态2 已配对队列（orders）不误报"
 
 # ============ 态 3：jpa JPQL 实体失配 ============
@@ -106,7 +106,7 @@ public interface AuditRepo extends JpaRepository<Order, Long> {
 }
 EOF
 mk_skill "$P" spring-data-jpa
-echo "$RUNOUT" | grep -q 'fw_jpa_jpql_entity' && echo "$RUNOUT" | grep -q 'OrderRecord' \
+grep -q 'fw_jpa_jpql_entity' <<< "$(echo "$RUNOUT")" && grep -q 'OrderRecord' <<< "$(echo "$RUNOUT")" \
   && ok "态3 JPQL 失配实体（OrderRecord 无 .java）warn 命中" \
   || bad "态3 未检出失配实体: $(echo "$RUNOUT" | grep jpql)"
 
@@ -122,7 +122,7 @@ public interface OrderRepo extends JpaRepository<Order, Long> {
 }
 EOF
 mk_skill "$P" spring-data-jpa
-echo "$RUNOUT" | grep 'fw_jpa_jpql_entity' | grep -qE '均可定位|无 @Query' \
+grep -qE '均可定位|无 @Query' <<< "$(echo "$RUNOUT" | grep 'fw_jpa_jpql_entity')" \
   && ok "态3b JPQL 实体匹配 pass（不误报）" || bad "态3b 匹配场景误报: $(echo "$RUNOUT" | grep jpql)"
 
 # ============ 态 4：django 迁移漂移 ============
@@ -133,7 +133,7 @@ class Order(models.Model):
     status = models.CharField(max_length=20)
 EOF
 mk_skill "$P" django
-echo "$RUNOUT" | grep -q 'fw_django_migration_drift' && echo "$RUNOUT" | grep -q '0 迁移文件' \
+grep -q 'fw_django_migration_drift' <<< "$(echo "$RUNOUT")" && grep -q '0 迁移文件' <<< "$(echo "$RUNOUT")" \
   && ok "态4 django 有模型零迁移 warn 命中" \
   || bad "态4 未检出零迁移: $(echo "$RUNOUT" | grep migration_drift)"
 
@@ -147,7 +147,7 @@ class Migration(migrations.Migration):
     operations = []
 EOF
 mk_skill "$P" django
-echo "$RUNOUT" | grep 'fw_django_migration_drift' | grep -qE '配 .* 迁移文件' \
+grep -qE '配 .* 迁移文件' <<< "$(echo "$RUNOUT" | grep 'fw_django_migration_drift')" \
   && ok "态4b 有迁移 pass（不误报）" || bad "态4b 有迁移仍报: $(echo "$RUNOUT" | grep migration_drift)"
 
 [[ $FAIL -eq 0 ]] && { echo "PASS test-fw-declarative-gates"; exit 0; } || { echo "FAIL test-fw-declarative-gates" >&2; exit 1; }

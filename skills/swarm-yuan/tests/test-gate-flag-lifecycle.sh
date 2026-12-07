@@ -53,7 +53,7 @@ if [[ -f "$FLAG_FILE" ]] && grep -q '^gate_security$' "$FLAG_FILE"; then
 else
   bad "态1 flag 未写或缺 id（$(cat "$FLAG_FILE" 2>/dev/null)）"
 fi
-printf '%s' "$out" | grep -q '门禁检查未通过' \
+grep -q '门禁检查未通过' <<< "$(printf '%s' "$out")" \
   && ok "态1 单门禁 fail 走完整汇总（修复建议在列）" || bad "态1 单门禁 fail 仍静默直退"
 
 # 态2：单门禁绿不清 flag（修复前：任何模式 FAIL==0 都 rm——局部绿灯抹全局标记）

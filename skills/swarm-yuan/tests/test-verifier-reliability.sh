@@ -28,7 +28,7 @@ expect_rc() { # $1=zero|nonzero|指定退出码 $2=标签 $3..=命令；保留�
   fi
 }
 need() {
-  if printf '%s\n' "$OUTPUT" | grep -qF -- "$1"; then ok "$2"; else bad "$2"; fi
+  if grep -qF -- "$1" <<< "$(printf '%s\n' "$OUTPUT")"; then ok "$2"; else bad "$2"; fi
 }
 
 # 1. 真实 verifier + 可控 ShellCheck：正常、诊断、无输出工具故障三个状态。

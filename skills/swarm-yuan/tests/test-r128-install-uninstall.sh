@@ -83,13 +83,13 @@ printf '#!/bin/sh\nexit 0\n' > "$FB/zcode";  chmod +x "$FB/zcode"
 FH1b="$(newhome 1b)"
 # 注意：假设 /bin:/usr/bin 不含 8 家宿主 CLI（AI 助手 CLI 不随系统发行）；CI/macOS/Linux 标准布局成立
 out1b="$(HOME="$FH1b" PATH="$FB:/bin:/usr/bin" /bin/bash "$INSTALL" --list 2>&1)"
-if printf '%s\n' "$out1b" | grep -q 'Cursor' && printf '%s\n' "$out1b" | grep -q 'ZCode'; then
+if grep -q 'Cursor' <<< "$(printf '%s\n' "$out1b")" && grep -q 'ZCode' <<< "$(printf '%s\n' "$out1b")"; then
   ok "1b CLI 在 PATH 检出 Cursor/ZCode（无家目录）"
 else
   bad "1b CLI 判据未生效: $out1b"
 fi
 for t in Claude Codex Gemini Windsurf OpenCode Kimi; do
-  if printf '%s\n' "$out1b" | grep -q "$t"; then bad "1b 未装 ${t} 被误检（PATH 面污染）"; fi
+  if grep -q "$t" <<< "$(printf '%s\n' "$out1b")"; then bad "1b 未装 ${t} 被误检（PATH 面污染）"; fi
 done
 [[ "$FAIL" -eq 0 ]] && ok "1b 未装宿主零误检"
 
@@ -206,7 +206,7 @@ FH2b="$(newhome 2b)"
 mkdir -p "$FH2b/.hermes" "$FH2b/.dsh" "$FH2b/.cc-switch"
 out2b="$(HOME="$FH2b" PATH="/bin:/usr/bin" /bin/bash "$INSTALL" --list 2>&1)"
 for t in Hermes DSH CC-Switch; do
-  if printf '%s\n' "$out2b" | grep -q "$t"; then ok "2b-1 仅家目录（无 skills 子目录）检出 $t"; else bad "2b-1 $t 首装形态漏检: $out2b"; fi
+  if grep -q "$t" <<< "$(printf '%s\n' "$out2b")"; then ok "2b-1 仅家目录（无 skills 子目录）检出 $t"; else bad "2b-1 $t 首装形态漏检: $out2b"; fi
 done
 inst2b=0
 for t in hermes dsh ccswitch; do

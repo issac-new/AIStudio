@@ -44,12 +44,12 @@ assert_lines() {
     [[ -z "$ln" ]] && continue
     case "$ln" in \#*) continue;; esac
     if [[ "$mode" == "must" ]]; then
-      if ! printf '%s\n' "$out" | grep -qF "$ln"; then
+      if ! grep -qF "$ln" <<< "$(printf '%s\n' "$out")"; then
         echo "  ✗ 断言未命中（$(basename "$file")）：$ln"
         return 1
       fi
     else
-      if printf '%s\n' "$out" | grep -qF "$ln"; then
+      if grep -qF "$ln" <<< "$(printf '%s\n' "$out")"; then
         echo "  ✗ 禁中断言被命中（$(basename "$file")）：$ln"
         return 1
       fi

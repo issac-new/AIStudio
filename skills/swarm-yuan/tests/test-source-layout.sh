@@ -98,12 +98,12 @@ fi
 # 用 git 自身解析属性，防止只恢复文件名却没有生效中的 LF/CRLF 规则。
 attrs="$(git -C "$SWARM_YUAN_SOURCE_ROOT" check-attr text eol -- \
   skills/swarm-yuan/install.sh skills/swarm-yuan/install.bat 2>/dev/null)"
-if printf '%s\n' "$attrs" | grep -q 'skills/swarm-yuan/install.sh: eol: lf'; then
+if grep -q 'skills/swarm-yuan/install.sh: eol: lf' <<< "$(printf '%s\n' "$attrs")"; then
   ok 'Shell 脚本 LF 规则经 git check-attr 生效'
 else
   bad "Shell 脚本 LF 规则未生效: $attrs"
 fi
-if printf '%s\n' "$attrs" | grep -q 'skills/swarm-yuan/install.bat: eol: crlf'; then
+if grep -q 'skills/swarm-yuan/install.bat: eol: crlf' <<< "$(printf '%s\n' "$attrs")"; then
   ok '批处理 CRLF 规则经 git check-attr 生效'
 else
   bad "批处理 CRLF 规则未生效: $attrs"

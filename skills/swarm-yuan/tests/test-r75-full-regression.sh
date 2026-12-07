@@ -72,11 +72,11 @@ EOF
 
 # ---- L1 行为锁：detect-frameworks 命中 nestjs（D1 核心）----
 det=$(bash scripts/detect-frameworks.sh "$FX" 2>/dev/null)
-printf '%s' "$det" | grep -qw "nestjs" && ok "L1 detect-frameworks 命中 nestjs（@nestjs/core 信号）" || bad "L1 detect-frameworks 未命中 nestjs：$det"
+grep -qw "nestjs" <<< "$(printf '%s' "$det")" && ok "L1 detect-frameworks 命中 nestjs（@nestjs/core 信号）" || bad "L1 detect-frameworks 未命中 nestjs：$det"
 
 # ---- L1b 行为锁：@ant-design/icons 命中 antd（同族）----
 det2=$(bash scripts/detect-frameworks.sh "$FX2" 2>/dev/null)
-printf '%s' "$det2" | grep -qw "antd" && ok "L1b @ant-design/icons 命中 antd（同族死信号已修）" || bad "L1b @ant-design/icons 未命中 antd：$det2"
+grep -qw "antd" <<< "$(printf '%s' "$det2")" && ok "L1b @ant-design/icons 命中 antd（同族死信号已修）" || bad "L1b @ant-design/icons 未命中 antd：$det2"
 
 # ---- L2 源码锁：信号表禁入 scope 前缀形态（含 @ 不含 / 的 pkgjson 信号）----
 dead=$(grep -E '^[a-z0-9-]+\|@[^|/]+\|pkgjson' scripts/detect-frameworks.sh | grep -vc '^#' || true)
@@ -127,7 +127,7 @@ SPEC_REQUIRED="${SPEC_REQUIRED:-1}"
 WRITABLE_DIRS=()
 EOF
 out=$(bash scripts/generate-skill.sh --mark-active "$FX3" 2>&1 || true)
-printf '%s' "$out" | grep -qF 'spec-first 联动检查失败' && ok "L7 mark-active 拦 WRITABLE_DIRS 空（SPEC_REQUIRED=1）" || bad "L7 mark-active 未拦：$out" 
+grep -qF 'spec-first 联动检查失败' <<< "$(printf '%s' "$out")" && ok "L7 mark-active 拦 WRITABLE_DIRS 空（SPEC_REQUIRED=1）" || bad "L7 mark-active 未拦：$out" 
 
 # ---- L8 源码锁：DIM 枚举器 NestJS 形态（D4）----
 grep -qF '@(Get|Post|Put|Delete|Patch|All|Head|Options)' assets/inventory-dimensions.conf && ok "L8 DIM 端点裸动词装饰器族在位" || bad "L8 端点 NestJS 形态缺失"

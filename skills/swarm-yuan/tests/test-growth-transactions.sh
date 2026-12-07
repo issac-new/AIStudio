@@ -25,9 +25,9 @@ printf 'PROJECT_DIR="%s"\nWRITABLE_DIRS=("src")\n' "$SB/proj" > "$SK/scripts/pre
 printf '#!/usr/bin/env bash\nexit 3\n' > "$SB/bin/project-fingerprint.sh"
 chmod +x "$SB/bin/project-fingerprint.sh"
 out="$(PATH="$SB/bin:$PATH" bash "$BASE/scripts/generate-skill.sh" --refresh "$SK" 2>&1)"; rc=$?
-if [[ $rc -ne 0 ]] && ! printf '%s' "$out" | grep -q '无变化'; then
+if [[ $rc -ne 0 ]] && ! grep -q '无变化' <<< "$(printf '%s' "$out")"; then
   ok 'refresh 感知链故障显式失败'
-elif printf '%s' "$out" | grep -q '无变化'; then
+elif grep -q '无变化' <<< "$(printf '%s' "$out")"; then
   bad 'refresh 故障被折叠成无变化'
 else
   bad "refresh 故障未非零退出（rc=${rc}）"

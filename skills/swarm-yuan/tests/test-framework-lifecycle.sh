@@ -57,7 +57,7 @@ s=s.replace('# <<< swarm-yuan:framework-gates <<<', '# 手改痕迹\n# <<< swarm
 open(p,'w').write(s)
 PY
 out="$(bash "$BASE/scripts/generate-skill.sh" --upgrade --profile standard fw2 "$DEMO" "$SB" 2>&1)"; rc=$?
-if [[ $rc -ne 0 ]] && printf '%s' "$out" | grep -q '手改'; then
+if [[ $rc -ne 0 ]] && grep -q '手改' <<< "$(printf '%s' "$out")"; then
   ok '手改区块后 upgrade 拒绝'
 else
   bad "upgrade 未拒绝手改（rc=${rc}；out 尾：$(printf '%s' "$out" | tail -3 | tr '\n' ' ')）"
