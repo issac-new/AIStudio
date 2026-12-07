@@ -69,6 +69,7 @@
 | 吸收制度 | 规程 1 份；总账 1 本；判定词 5 个；成色 3 档；深度 3 档 | `team/skills/devops/article-methodology-fusion`（规程正本）与 `team/shared/research/absorption-ledger.md`（总账）；守门 `custom/__tests__/absorption-ledger.test.ts`（`2026-11-27-absorption-regime-unify.md`） |
 | 派单器卡死告警 | 连续 60 拍 | 连续 60 拍零孵化且没有卡在等人决策时写告警日志，只报警留痕、不自动重新排队；有卡等人决策的拍不计入并清零连续计数；`DISPATCHER_STALL_ALARM_TICKS` 可调，缺省 60（`runtime/gateway/kanban_watchers_dispatcher.py:564-580`，`2026-11-29-host-hotfix-port-v0235.md`） |
 | 网关循环看门狗 | 30 秒一探；连续 3 次；高负载延后至多 10 次 | 事件循环连续 3 次探测（间隔 30 秒）没回应即取证并退出重启；1 分钟负载不低于 CPU 核数的 2.0 倍判高负载，此时延后处置并清零计数，同一段连续失联里至多延后 10 次，有一次正常回应即恢复；`gateway.loop_watchdog_hostile_load_factor`（默认 2.0，0 关闭）与 `gateway.loop_watchdog_hostile_load_deferrals`（默认 10）可调（`runtime/gateway/shutdown_watchdog.py:41-57`，同上） |
+| 可信离线评测绑定 | 3 类证据 | Outcome 版本引用随 EvalRun 冻结，实际 model/provider 按 Attempt 由 RunManifest×trace 互证，成本读数带币种与价目指纹；手写 target.model 不进 modelcap，经济性结论只在考卷、裁判、Outcome、k、价目、质量与风险全部一致时给出（`2026-12-07-outcome-eval-evidence-binding.md`） |
 
 页签、路由、工具、检测器和专题页面属于实现清单。
 其数量由注册表、代码和守门测试给出，不在本文手工维护。

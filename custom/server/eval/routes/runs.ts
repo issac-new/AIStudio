@@ -61,6 +61,7 @@ if (!setId || typeof rawSamples !== 'object') {
   return
 }
 const target = (body.target ?? {}) as EvalRun['target']
+const outcomeRef = (body.outcomeRef ?? undefined) as { outcomeId?: string; contractVersion?: number } | undefined
 const stabilityRetest = parseStabilityRetest(body.stabilityRetest)
 if (body.stabilityRetest !== undefined && stabilityRetest === undefined) {
   ctx.status = 400
@@ -77,6 +78,7 @@ const result = await runReplayEval(
     stabilityRetest,
     useOrigin: body.useOrigin === true,
     ...(typeof body.note === 'string' ? { note: body.note } : {}),
+    ...(outcomeRef?.outcomeId ? { outcomeRef: { outcomeId: outcomeRef.outcomeId, ...(outcomeRef.contractVersion !== undefined ? { contractVersion: outcomeRef.contractVersion } : {}) } } : {}),
     actor: actorOf(ctx) ?? 'anonymous',
   },
   { judge: { config: loadEvalConfig() }, outcomeCtx: outcomeContext() },
@@ -135,6 +137,8 @@ const result = await runReplayEval(
     ...(base.setRevision !== undefined ? { setRevision: base.setRevision } : {}),
     ...(base.setHash ? { expectedSetHash: base.setHash } : {}),
     ...(base.setRevision !== undefined ? { expectedRevision: base.setRevision } : {}),
+    // 同卷复评继承 Outcome 引用；版本变化由 runner 内 resolveOutcomeRef 拒绝（不冒充同版本）。
+    ...(base.outcomeRef ? { outcomeRef: { outcomeId: base.outcomeRef.outcomeId, contractVersion: base.outcomeRef.contractVersion } } : {}),
   },
   { judge: { config: loadEvalConfig() }, outcomeCtx: outcomeContext() },
 )

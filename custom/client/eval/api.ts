@@ -136,6 +136,7 @@ export interface AttemptDto {
   outcome?: { verifier: string; ok: boolean; detail?: string }
   efficiency?: { tokens?: number; costUsd?: number; steps?: number; durationMs?: number; ttftMs?: number }
   toolCalls?: Array<{ name: string; ok: boolean; durationMs?: number }>
+  execution?: { status: string; model?: string; provider?: string; reason?: string }
   judgeMeta?: { backend: string; latencyMs: number | null; cached: boolean; online: boolean; models?: string[] }
   passed?: boolean
   judgedAt?: number
@@ -153,6 +154,8 @@ export interface RunSummaryDto {
   createdBy?: string
   evidenceMode?: 'explicit' | 'origin' | 'mixed'
   note?: string
+  outcomeRef?: { outcomeId: string; contractVersion: number }
+  costBasis?: { currency: string; pricingFingerprint: string }
   aggregates: AggregatesDto
 }
 
@@ -202,10 +205,13 @@ export interface RunCompareDto {
     passAtK: number | null
     unknownRatio: number | null
     avgTokens: number | null
+    avgCostUsd: number | null
     avgDurationMs: number | null
     toolHeadAccuracy: number | null
     trajectoryMatchScore: number | null
   }
+  economic: { verdict: 'lower_cost' | 'higher_or_equal_cost' | 'unavailable'; reasons: string[] }
+  currency?: string
 }
 
 export interface TraceSampleDto {
@@ -299,7 +305,7 @@ export const evalApi = {
   }) =>
     req<ReflowTraceDto>('/api/hermes/eval/reflow-from-trace', { method: 'POST', body: JSON.stringify(body) }),
   getRun: (id: string) => req<{ run: EvalRunDto }>(`/api/hermes/eval/runs/${encodeURIComponent(id)}`),
-  launchRun: (body: { setId: string; samples: Record<string, Array<{ sessionId?: string; spanRef?: string; evidence?: { transcript?: string } }>>; target?: Record<string, string>; crossValidate?: boolean; useOrigin?: boolean; note?: string }) =>
+  launchRun: (body: { setId: string; samples: Record<string, Array<{ sessionId?: string; spanRef?: string; evidence?: { transcript?: string } }>>; target?: Record<string, string>; crossValidate?: boolean; useOrigin?: boolean; note?: string; outcomeRef?: { outcomeId: string; contractVersion?: number } }) =>
     req<{ run: EvalRunDto }>('/api/hermes/eval/runs', { method: 'POST', body: JSON.stringify(body) }),
   humanVerdict: (runId: string, body: { taskId: string; sampleIdx: number; assertionId: string; value: 'yes' | 'no' }) =>
     req<{ run: EvalRunDto }>(`/api/hermes/eval/runs/${encodeURIComponent(runId)}/verdicts`, { method: 'POST', body: JSON.stringify(body) }),

@@ -127,4 +127,24 @@ describe('EvalReportPanel 百度轮渲染（B3/B4）', () => {
     expect(payload.qpsProbe).toMatchObject({ targetQps: 100, achievedQps: 95, errorRate: 0.005, p99ToP50: 1.8 })
     expect(payload.responseTiers).toEqual([{ tier: 'simple', samples: 1, p95Ms: 4000 }])
   })
+
+  it('报告头显示 Outcome 版本与执行证据状态', async () => {
+    vi.mocked(evalApi.getRun).mockResolvedValue({ run: { ...runOf({}), outcomeRef: { outcomeId: 'oc-1', contractVersion: 2 }, attempts: [
+      { taskId: 't1', sampleIdx: 1, verdicts: [], execution: { status: 'verified', sources: ['trace', 'runmanifest'], model: 'glm-5.3', provider: 'custom', runIds: ['r1'] } },
+      { taskId: 't2', sampleIdx: 1, verdicts: [], execution: { status: 'verified', sources: ['trace', 'runmanifest'], model: 'glm-5.3', provider: 'custom', runIds: ['r1'] } },
+    ] } } as never)
+    const w = mount(EvalReportPanel, { props: { runId: 'erun-baidu-01' } })
+    await flushPromises()
+    expect(w.find('[data-testid="eval-report-outcome"]').text()).toContain('oc-1')
+    expect(w.find('[data-testid="eval-report-outcome"]').text()).toContain('v2')
+    expect(w.find('[data-testid="eval-report-exec"]').text()).toContain('已证实')
+  })
+
+  it('无 outcomeRef/execution 的旧运行不渲染证据块', async () => {
+    vi.mocked(evalApi.getRun).mockResolvedValue({ run: runOf({}) } as never)
+    const w = mount(EvalReportPanel, { props: { runId: 'erun-baidu-01' } })
+    await flushPromises()
+    expect(w.find('[data-testid="eval-report-outcome"]').exists()).toBe(false)
+    expect(w.find('[data-testid="eval-report-exec"]').exists()).toBe(false)
+  })
 })

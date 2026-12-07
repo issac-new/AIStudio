@@ -22,6 +22,20 @@ const L = computed(() => {
 
 const run = ref<EvalRunDto | null>(null)
 const setDto = ref<EvalSetDto | null>(null)
+
+/** 执行证据汇总（2026-12-07）：全部已证实且单一模型=已证实；全未证实=未证实；其余=部分。 */
+const execSummary = computed(() => {
+  const attempts = run.value?.attempts ?? []
+  const execs = attempts.map((a) => a.execution).filter(Boolean)
+  if (execs.length === 0) return null
+  const verified = execs.filter((e) => e!.status === 'verified').length
+  const models = [...new Set(execs.map((e) => e!.model).filter(Boolean))]
+  if (verified === execs.length && models.length === 1) {
+    return { text: `${L.value.runs.execVerified} · ${models[0]}`, cls: 'v-pass' }
+  }
+  if (verified === 0) return { text: L.value.runs.execUnverified, cls: 'chip-warn' }
+  return { text: `${L.value.runs.execPartial} ${verified}/${execs.length}`, cls: 'chip-warn' }
+})
 /** 经营语言摘要（京东吸收轮·立项批）：fail-soft，缺席不阻断报告主体。 */
 const biz = ref<BusinessSummaryDto | null>(null)
 const iterations = ref<IterationDto[]>([])
@@ -267,6 +281,12 @@ function durationText(ms: number | null): string {
         :title="L.runs.originDiagnosticHint"
         data-testid="eval-report-evidence-mode"
       >{{ L.runs.originDiagnostic[run.evidenceMode] }}</span>
+      <span v-if="run.outcomeRef" class="chip chip-asset" data-testid="eval-report-outcome">
+        {{ L.runs.outcomeRef }} {{ run.outcomeRef.outcomeId }} · v{{ run.outcomeRef.contractVersion }}
+      </span>
+      <span v-if="execSummary" class="chip" :class="execSummary.cls" data-testid="eval-report-exec">
+        {{ execSummary.text }}
+      </span>
     </header>
 
     <!-- 经营语言摘要（京东吸收轮·立项批）：决策者三句话——能不能发布、质量成本几何、修什么最值 -->

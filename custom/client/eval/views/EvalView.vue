@@ -46,6 +46,8 @@ const launchSetId = ref('')
 const launchSamplesJson = ref('')
 const launchNote = ref('')
 const launchCross = ref(false)
+/** 可选 Outcome ID（2026-12-07 可信离线评测）：绑定成果合同版本，不绑定=旧行为。 */
+const launchOutcomeId = ref('')
 /** 按来源证据复现（生产失败回流轮）：显式选择才自动绑定原会话；仅诊断用途。 */
 const launchUseOrigin = ref(false)
 const launchError = ref('')
@@ -187,9 +189,11 @@ async function launch(): Promise<void> {
       ...(useOrigin ? { useOrigin: true } : {}),
       ...(launchNote.value.trim() ? { note: launchNote.value.trim() } : {}),
       ...(launchCross.value ? { crossValidate: true } : {}),
+      ...(launchOutcomeId.value.trim() ? { outcomeRef: { outcomeId: launchOutcomeId.value.trim() } } : {}),
     })
     launchSamplesJson.value = ''
     launchNote.value = ''
+    launchOutcomeId.value = ''
     await refresh()
     selectedRunId.value = run.id
     tab.value = 'runs'
@@ -393,6 +397,10 @@ function deltaText(v: number | null | undefined): string {
           {{ L.runs.launchNote }}
           <input v-model="launchNote" data-testid="eval-launch-note" />
         </label>
+        <label>
+          {{ L.runs.launchOutcome }}
+          <input v-model="launchOutcomeId" data-testid="eval-launch-outcome" :placeholder="L.runs.launchOutcomePh" />
+        </label>
         <label class="check">
           <input v-model="launchCross" type="checkbox" data-testid="eval-launch-cross" />
           {{ L.runs.launchCross }}
@@ -507,6 +515,12 @@ function deltaText(v: number | null | undefined): string {
             {{ L.runs.procToolHead }} {{ deltaText(compareResult.deltas.toolHeadAccuracy) }} ·
             {{ L.runs.procTrajectory }} {{ deltaText(compareResult.deltas.trajectoryMatchScore) }} ·
             {{ L.runs.unknownRatio }} {{ deltaText(compareResult.deltas.unknownRatio) }}
+          </p>
+          <p v-if="compareResult.economic.verdict !== 'unavailable'" class="muted" data-testid="eval-compare-cost">
+            {{ L.runs.compareCost }}：{{ deltaText(compareResult.deltas.avgCostUsd) }} {{ compareResult.currency ?? '' }}
+          </p>
+          <p class="muted" :class="{ danger: compareResult.economic.verdict === 'unavailable' }" data-testid="eval-compare-economic">
+            {{ L.runs.compareEconomic[compareResult.economic.verdict] }}<template v-if="compareResult.economic.reasons.length">（{{ compareResult.economic.reasons.join('；') }}）</template>
           </p>
         </template>
       </div>

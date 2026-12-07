@@ -18,6 +18,8 @@ function makeSet(): EvalSet {
   } as unknown as EvalSet
 }
 
+const VERIFIED = { status: 'verified', sources: ['trace', 'runmanifest'], model: 'GLM-5', provider: 'custom', runIds: ['r1'] }
+
 function makeRun(over: Partial<EvalRun> = {}): EvalRun {
   return {
     id: 'r1',
@@ -27,14 +29,18 @@ function makeRun(over: Partial<EvalRun> = {}): EvalRun {
     k: 1,
     status: 'done',
     attempts: [
-      { taskId: 't1', sampleIdx: 1, passed: true, verdicts: [] },
-      { taskId: 't2', sampleIdx: 1, passed: false, verdicts: [] },
-      { taskId: 't3', sampleIdx: 1, passed: true, verdicts: [] },
+      { taskId: 't1', sampleIdx: 1, passed: true, verdicts: [], execution: VERIFIED },
+      { taskId: 't2', sampleIdx: 1, passed: false, verdicts: [], execution: VERIFIED },
+      { taskId: 't3', sampleIdx: 1, passed: true, verdicts: [], execution: VERIFIED },
     ],
     aggregates: {} as never,
     createdAt: 1_700_000_000_000,
     ...over,
   } as unknown as EvalRun
+}
+
+function attemptOf(taskId: string, passed: boolean, execution?: object) {
+  return { taskId, sampleIdx: 1, passed, verdicts: [], ...(execution ? { execution } : {}) }
 }
 
 describe('observationsFromEvalRuns', () => {
@@ -61,12 +67,13 @@ describe('observationsFromEvalRuns', () => {
     expect(matrix.cells.every((c) => c.insufficient === false)).toBe(true)
   })
 
-  it('缺模型/集/过期集指纹的 run 被拒绝，不猜', () => {
-    const noModel = observationsFromEvalRuns({
-      runs: [makeRun({ target: { model: '' } })], setOf: () => makeSet(),
+  it('缺执行证据/集/过期集指纹的 run 被拒绝，不猜', () => {
+    // 手写 target.model 无 execution → 拒绝（手写标签不作路由事实）
+    const noExec = observationsFromEvalRuns({
+      runs: [makeRun({ attempts: [attemptOf('t1', true)] })], setOf: () => makeSet(),
     })
-    expect(noModel.observations).toHaveLength(0)
-    expect(noModel.rejected[0].reason).toBe('model_missing')
+    expect(noExec.observations).toHaveLength(0)
+    expect(noExec.rejected[0].reason).toBe('execution_missing')
 
     const stale = observationsFromEvalRuns({
       runs: [makeRun({ setHash: 'other' })], setOf: () => makeSet(),
@@ -76,6 +83,24 @@ describe('observationsFromEvalRuns', () => {
 
     const noSet = observationsFromEvalRuns({ runs: [makeRun()], setOf: () => undefined })
     expect(noSet.rejected[0].reason).toBe('set_missing')
+  })
+
+  it('verified execution → 用实际 model/provider，不用手写 target.model', () => {
+    const run = makeRun({
+      target: { model: 'DECLARED-ALIAS' },
+      attempts: [attemptOf('t1', true, { status: 'verified', sources: ['trace', 'runmanifest'], model: 'glm-5.3', provider: 'custom', runIds: ['r1'] })],
+    })
+    const r = observationsFromEvalRuns({ runs: [run], setOf: () => makeSet() })
+    expect(r.observations[0]).toMatchObject({ model: 'glm-5.3', provider: 'custom' })
+  })
+
+  it('ambiguous/conflict/unverified 分别拒绝', () => {
+    for (const [status, reason] of [['ambiguous', 'execution_ambiguous'], ['conflict', 'execution_conflict'], ['unverified', 'execution_unverified']] as const) {
+      const run = makeRun({ attempts: [attemptOf('t1', true, { status, sources: ['trace'], model: 'm', provider: 'p', runIds: [], reason: 'x' })] })
+      const r = observationsFromEvalRuns({ runs: [run], setOf: () => makeSet() })
+      expect(r.observations).toHaveLength(0)
+      expect(r.rejected.some((x) => x.reason === reason)).toBe(true)
+    }
   })
 
   it('时间窗外的 run 跳过', () => {

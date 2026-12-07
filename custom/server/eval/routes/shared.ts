@@ -35,6 +35,8 @@ export function runSummary(run: EvalRun) {
     createdAt: run.createdAt,
     createdBy: run.createdBy,
     note: run.note,
+    ...(run.outcomeRef ? { outcomeRef: run.outcomeRef } : {}),
+    ...(run.costBasis ? { costBasis: run.costBasis } : {}),
     aggregates: run.aggregates,
   }
 }

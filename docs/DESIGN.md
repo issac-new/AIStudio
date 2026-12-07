@@ -902,7 +902,7 @@ Electron 桌面构建是可选发布能力。
 | 团队与身份 | `team/`、profiles 与组织注册信息 | 按授权范围解析和呈现 |
 | 能力供需 | kanban `tasks.required_capabilities`（declared，Task 8）＋`tasks.skills`（回退）、`runtime/governance/capability-ledger.yaml`、`team/shared/capability-graph.yaml`、`skill-provisioning.json`、`profiles.yaml`、舰队能力上报 | 只读投影（`custom/server/capabilitypool`），不建第二份能力真值；派单准入只警告，不改派 |
 | 审批与治理 | 审批、评审和治理台账 | 追加动作与结论，保留来源 |
-| 评测数据 | 评测库与运行证据 | 通过评测域读写，产品只读投影 |
+| 评测数据 | 评测库与运行证据；Outcome 版本引用、Attempt 实际模型证据与计价指纹随 EvalRun 持久化 | 通过评测域读写，产品只读投影；`target.model` 只是声明标签，modelcap 只消费 RunManifest 与 trace 互证的 Attempt 实际 model/provider |
 | 标注数据 | 业务地图标注存储（按需求指纹） | 通过标注端点写入，LWW 合并 |
 | 策略配置 | 工具策略与主动性策略存储 | 通过策略域写入，执行面读取 |
 | 产品配置 | 设置域配置存储 | 个人、组织、引擎分层，单一编辑归属 |
@@ -2257,6 +2257,7 @@ v1.0.27-overlay 发版）：合并档 16 面墙钟 245 秒，同一棵树重跑 
 | 主动性执行 | 两轴判定与页签已接线，执法门默认关闭 | 显式开启后的拦截与豁免审计 |
 | 桌面安装 | 未逐平台构建和安装验收 | mac/win 分别构建、安装、启动核对 |
 | 运行面新增模块 | 未逐项列为稳定契约，避免把未验证实现写死 | 以代码、测试和专题文档为准 |
+| 可信离线评测（2026-12-07） | EvalRun 可选绑定 Outcome 当前版本，Attempt 持久化 RunManifest×trace 的实际模型证据，成本读数带币种与价目指纹；同卷复评的 Outcome 版本变化即拒绝，未证实、混合或冲突样本排除出 modelcap；本批只做离线判分与比较，不做真实换模或自动路由 | 原始 A/B 指标差与经济性结论分层；只有考卷、裁判、Outcome、k、价目均一致且质量与风险读数等价时才给成本高低结论，缺证据一律 unavailable，不补零 |
 | 任务模型读投影（2026-11-04 W3/W4） | taskmodel v1 只读派生（kanban-task-fast 详情→schemaVersion/userGoal/inputRefs/artifactRefs/runs/conversation）；W4 起补丁 750 在 run 开启（claim CAS）时写 input_manifest（body sha256+附件行清单）入 task_runs.metadata，读侧 inputVersions 据实为 true | 读投影 fail-soft（缺字段 null 不猜）；宿主运行时未部署补丁 750 前，旧 runtime 认领的 run 仍无 manifest（inputVersions=false 是真实读数——生效三层：仓内已合、部署与网关重启归运维面） |
 | 执行记录关联面（2026-11-04 W3/W4） | ExecutionRecord v2 增可选 traceId/stepId/workflowVersion/promptVersion/inputRef/outputRef/retryCount/approvalId；/api/harness/execution-join 四源归并（记录/审计/批单/结果投影）；W4 起 traceId 兜底=sessionId（otel 同口径，只兜底不覆盖显式值）、run-manifest 落账置 ambient 关联（promptVersion=promptHash 生产者） | v1 旧档缺字段=未知不猜；单源缺席 available:false 不得 500；显式关联不得被兜底覆盖 |
 | 平台身份核心（2026-11-06 平台重写 P0） | Matrix 任意 IdP＋零权限建号：新身份 disabled＋空 profiles 不签 JWT/不存 session；已有账号 origin+MXID 联合绑定（冲突 409）；统一认证四通道拒普通 admin 空授权；路由政策注册表（6 受管 Router）启动双向对账+未登记写面默认 403 | 跨 IdP 认领/pending 得 token/空授权访问/跨 profile 读写四负例守门；harness/eval/orchestrator 写面按后续节奏扩登记（`registries/server/platform-route-policy.ts` 头注边界） |

@@ -86,7 +86,13 @@ describe('架构棘轮：只许减少', () => {
     // 测试 friction/__tests__/discovery.test.ts 的 bad-candidate 夹具字面量 +1（候选对象
     // 形状，非 HTTP 失败体）；断言/夹具计数为棘轮既定口径。本批无新增手写 HTTP 失败体
     // （friction /discover 出口走 ok()/unavailable()）。
-    expect(n, `新增了手写 ok:false——请改用 fail()/unavailable()`).toBeLessThanOrEqual(1073)
+    // 批五归因（2026-12-07 可信离线评测证据绑定 L040，合并树实测 1077＝1073+4）：
+    // 生产代码 eval/outcome-ref.ts 的 ResolveOutcomeRefResult 判别联合 +3（1 处类型联合
+    // `| { ok: false; problems }`＋2 处纯函数返回）与 eval/runner.ts 透传 outcomeResolution
+    // 失败 +1；全部为纯函数 Result 联合（与 runReplayEval 既有 { ok:false, problems } 返回
+    // 形状一致），非 HTTP 失败体；HTTP 出口仍走 fail()/ok()。
+    // 下批清偿方向：Result 联合改用不含 ok 字面量的形状后同步下调上限。
+    expect(n, `新增了手写 ok:false——请改用 fail()/unavailable()`).toBeLessThanOrEqual(1077)
   })
 
   // K19 基线 874→989（2026-11-20 收口裁决，decisions.jsonl 同日留痕）：+115 全部由

@@ -220,10 +220,15 @@ export interface RunCompare {
     passAtK: number | null
     unknownRatio: number | null
     avgTokens: number | null
+    avgCostUsd: number | null
     avgDurationMs: number | null
     toolHeadAccuracy: number | null
     trajectoryMatchScore: number | null
   }
+  /** 经济性结论（2026-12-07）：全部兼容与质量条件满足才给成本高低。 */
+  economic: import('./types').EvalEconomicVerdict
+  /** 成本币种（costBasis 一致时给出）。 */
+  currency?: string
 }
 
 function taskStateOf(run: EvalRun, taskId: string): 'pass' | 'fail' | null {
@@ -235,6 +240,43 @@ function taskStateOf(run: EvalRun, taskId: string): 'pass' | 'fail' | null {
 function delta(head: number | null | undefined, base: number | null | undefined): number | null {
   if (head === null || head === undefined || base === null || base === undefined) return null
   return head - base
+}
+
+/** 经济性结论（2026-12-07 可信离线评测）：只有考卷、裁判、Outcome、k、价目、
+ *  质量与风险全部一致才给成本高低；任一不满足 unavailable 并列机读原因。
+ *  成本差只在两侧 avgCostUsd 与 costBasis 齐全一致时非 null。 */
+function economicVerdictOf(base: EvalRun, head: EvalRun): { verdict: import('./types').EvalEconomicVerdict; avgCostUsd: number | null; currency?: string } {
+  const reasons: string[] = []
+  const eq = (a: unknown, b: unknown, label: string) => { if (a !== b) reasons.push(label) }
+  eq(base.setHash, head.setHash, 'setHash 不一致')
+  eq(base.setRevision, head.setRevision, 'setRevision 不一致')
+  if (JSON.stringify(base.judgeFingerprint) !== JSON.stringify(head.judgeFingerprint)) reasons.push('judgeFingerprint 不一致')
+  const oRef = (r: EvalRun) => (r.outcomeRef ? `${r.outcomeRef.outcomeId}@${r.outcomeRef.contractVersion}` : null)
+  eq(oRef(base), oRef(head), 'outcomeRef 不一致或一侧缺席')
+  eq(base.k, head.k, 'k 不一致')
+  const cb = (r: EvalRun) => (r.costBasis ? `${r.costBasis.currency}@${r.costBasis.pricingFingerprint}` : null)
+  eq(cb(base), cb(head), 'costBasis（币种/价目指纹）不一致或缺席')
+  eq(base.aggregates.passAt1, head.aggregates.passAt1, 'passAt1 不一致')
+  eq(base.aggregates.unknownRatio, head.aggregates.unknownRatio, 'unknownRatio 不一致')
+  eq(base.aggregates.riskVeto, head.aggregates.riskVeto, 'riskVeto 不一致')
+  const rr = (r: EvalRun) => r.aggregates.riskRate
+  if (rr(base) === null || rr(base) === undefined || rr(head) === null || rr(head) === undefined) reasons.push('riskRate 缺失（无 risk 实测）')
+  else eq(rr(base), rr(head), 'riskRate 不一致')
+
+  const costOf = (r: EvalRun) => r.aggregates.byLayer.efficiency.avgCostUsd
+  const sameBasis = cb(base) !== null && cb(base) === cb(head)
+  const avgCostUsd = (costOf(base) !== null && costOf(head) !== null && sameBasis)
+    ? costOf(head)! - costOf(base)!
+    : null
+  const currency = sameBasis ? base.costBasis!.currency : undefined
+
+  if (reasons.length > 0) return { verdict: { verdict: 'unavailable', reasons }, avgCostUsd, currency }
+  if (avgCostUsd === null) return { verdict: { verdict: 'unavailable', reasons: ['成本读数缺席'] }, avgCostUsd, currency }
+  return {
+    verdict: { verdict: avgCostUsd < 0 ? 'lower_cost' : 'higher_or_equal_cost', reasons: [] },
+    avgCostUsd,
+    currency,
+  }
 }
 
 /** 同集两 run 对比（基准 base vs 对照 head）：逐任务翻转表 + 关键读数 delta。 */
@@ -253,6 +295,7 @@ export function compareRuns(set: EvalSet, base: EvalRun, head: EvalRun): RunComp
   })
   const bAgg = base.aggregates
   const hAgg = head.aggregates
+  const econ = economicVerdictOf(base, head)
   return {
     setId: set.id,
     base: { runId: base.id, target: base.target, createdAt: base.createdAt },
@@ -263,9 +306,12 @@ export function compareRuns(set: EvalSet, base: EvalRun, head: EvalRun): RunComp
       passAtK: delta(hAgg.passAtK, bAgg.passAtK),
       unknownRatio: delta(hAgg.unknownRatio, bAgg.unknownRatio),
       avgTokens: delta(hAgg.byLayer.efficiency.avgTokens, bAgg.byLayer.efficiency.avgTokens),
+      avgCostUsd: econ.avgCostUsd,
       avgDurationMs: delta(hAgg.byLayer.efficiency.avgDurationMs, bAgg.byLayer.efficiency.avgDurationMs),
       toolHeadAccuracy: delta(hAgg.processMetrics?.toolHeadAccuracy, bAgg.processMetrics?.toolHeadAccuracy),
       trajectoryMatchScore: delta(hAgg.processMetrics?.trajectoryMatchScore, bAgg.processMetrics?.trajectoryMatchScore),
     },
+    economic: econ.verdict,
+    ...(econ.currency ? { currency: econ.currency } : {}),
   }
 }
