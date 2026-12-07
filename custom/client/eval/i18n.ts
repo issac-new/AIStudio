@@ -52,6 +52,8 @@ export const evalMessages = {
         launchSamplesLabel: '样本映射（JSON：taskId → 样本列表）',
         launchSamplesPh: '{"t1":[{"sessionId":"20260907_…"},{"evidence":{"transcript":"…"}}]}',
         launchNote: '备注（可选）',
+        launchOutcome: '成果合同 ID（可选）',
+        launchOutcomePh: '绑定 Outcome 版本，不填=不绑定',
         launchCross: '交叉验证（S0 断言也送判定，首轮新集建议开）',
         // —— 生产失败回流轮：按来源证据复现 ——
         launchUseOrigin: '按来源证据复现（缺省样本自动绑定原会话；仅诊断，不能关闭处置单）',
@@ -204,6 +206,8 @@ export const evalMessages = {
         compareGo: '对比',
         compareFlipNames: { improved: '改善', regressed: '回归', same: '持平', missing_base: '基准缺席', missing_head: '对照缺席' },
         compareDelta: '读数变化（对照−基准）',
+        compareCost: '成本差（对照−基准）',
+        compareEconomic: { lower_cost: '同等质量下更省', higher_or_equal_cost: '同等质量下成本更高或持平', unavailable: '经济性不可比' },
       },
       // —— 生产轨迹转回归（2026-10-21 生产失败回流轮）——
       composer: {
@@ -598,6 +602,8 @@ export const evalMessages = {
         launchSamplesLabel: 'Samples map (JSON: taskId → samples)',
         launchSamplesPh: '{"t1":[{"sessionId":"20260907_…"},{"evidence":{"transcript":"…"}}]}',
         launchNote: 'Note (optional)',
+        launchOutcome: 'Outcome contract ID (optional)',
+        launchOutcomePh: 'Bind an Outcome version; empty = unbound',
         launchCross: 'Cross-validate (S0 assertions also judged; recommended on first run of a new set)',
         // —— production trace reflow round: replay by origin evidence ——
         launchUseOrigin: 'Replay by origin evidence (auto-bind source session for missing samples; diagnostic only, cannot close remediations)',
@@ -748,6 +754,8 @@ export const evalMessages = {
         compareGo: 'Compare',
         compareFlipNames: { improved: 'improved', regressed: 'regressed', same: 'same', missing_base: 'missing base', missing_head: 'missing head' },
         compareDelta: 'Deltas (head − base)',
+        compareCost: 'Cost delta (head − base)',
+        compareEconomic: { lower_cost: 'Lower cost at equal quality', higher_or_equal_cost: 'Higher or equal cost at equal quality', unavailable: 'Economic comparison unavailable' },
       },
       // —— 生产轨迹转回归（2026-10-21 生产失败回流轮）——
       composer: {
