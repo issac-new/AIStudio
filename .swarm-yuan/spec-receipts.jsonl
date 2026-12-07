@@ -716,3 +716,6 @@
 {"at":"2026-12-07T04:41:43Z","spec":"docs/superpowers/specs/2026-11-27-task-card-single-slot-return.md","receipt":"797b4a761bc614a31cf7aaa91ac09dcac4160ccc","commit":"40fbf7a4a"}
 {"at":"2026-12-07T05:40:28Z","spec":"docs/superpowers/specs/2026-12-07-p143-p150-landing.md","receipt":"913ea9210c41db4e46a1e14c44cdfab8ae23e9ed","commit":"1f945d134"}
 {"at":"2026-12-07T06:16:28Z","spec":"docs/superpowers/specs/2026-11-27-task-card-single-slot-return.md","receipt":"0eb60f506fb3360d88e5f9ddb7a52ff59e36eacb","commit":"1a5d285d5"}
+{"at":"2026-12-07T03:52:46Z","spec":"docs/superpowers/specs/2026-12-07-outcome-eval-evidence-binding.md","receipt":"009ce821327526f0bdff58729453c6171506d54d","commit":"cb3945894"}
+{"at":"2026-12-07T03:54:15Z","spec":"docs/superpowers/specs/2026-12-07-outcome-eval-evidence-binding.md","receipt":"298c29fc2da0d53bee7b1270245614b2314f901a","commit":"dcb9a9262"}
+{"at":"2026-12-07T03:55:42Z","spec":"docs/superpowers/specs/2026-12-07-outcome-eval-evidence-binding.md","receipt":"5e58fa3a57a742ed6ef799820d3df8d436396db4","commit":"cf4d4c578"}
