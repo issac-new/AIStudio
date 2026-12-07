@@ -724,3 +724,6 @@
 {"at":"2026-12-07T05:58:46Z","spec":"docs/superpowers/specs/2026-12-07-outcome-eval-evidence-binding.md","receipt":"34717f760bf1d51cfb90fc81b3742f314f6094a6","commit":"db78307cf"}
 {"at":"2026-12-07T06:14:21Z","spec":"docs/superpowers/specs/2026-12-07-outcome-eval-evidence-binding.md","receipt":"bae87b11e66d7365f27095672c045435f6f77455","commit":"cc66eaafc"}
 {"at":"2026-12-07T07:02:09Z","spec":"docs/superpowers/specs/2026-12-07-regression-entry-single-flight.md","receipt":"15d5cb7bc42718af15a8041445fe8d2227788dec","commit":"7c48bb742"}
+{"at":"2026-12-07T18:07:40Z","spec":"docs/superpowers/specs/2026-12-07-release-v1.0.28-overlay.md","receipt":"df0570d4b262c5a1e5c01019533a77bfab564c67","commit":"a9d6168d2"}
+{"at":"2026-12-07T18:08:05Z","spec":"docs/superpowers/specs/2026-11-27-task-card-single-slot-return.md","receipt":"f6c6a9693eccc75230947793cc200e59462b21a1","commit":"a9d6168d2"}
+{"at":"2026-12-07T18:08:05Z","spec":"docs/superpowers/specs/2026-10-23-swarmstudio-design-ledger.md","receipt":"9f292e2f0543f6ca99875c25d02cdc17c0c8db35","commit":"a9d6168d2"}
