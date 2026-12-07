@@ -208,6 +208,10 @@ export const evalMessages = {
         compareDelta: '读数变化（对照−基准）',
         compareCost: '成本差（对照−基准）',
         compareEconomic: { lower_cost: '同等质量下更省', higher_or_equal_cost: '同等质量下成本更高或持平', unavailable: '经济性不可比' },
+        outcomeRef: '成果合同',
+        execVerified: '模型已证实',
+        execUnverified: '模型未证实',
+        execPartial: '模型部分证实',
       },
       // —— 生产轨迹转回归（2026-10-21 生产失败回流轮）——
       composer: {
@@ -756,6 +760,10 @@ export const evalMessages = {
         compareDelta: 'Deltas (head − base)',
         compareCost: 'Cost delta (head − base)',
         compareEconomic: { lower_cost: 'Lower cost at equal quality', higher_or_equal_cost: 'Higher or equal cost at equal quality', unavailable: 'Economic comparison unavailable' },
+        outcomeRef: 'Outcome contract',
+        execVerified: 'model verified',
+        execUnverified: 'model unverified',
+        execPartial: 'model partially verified',
       },
       // —— 生产轨迹转回归（2026-10-21 生产失败回流轮）——
       composer: {

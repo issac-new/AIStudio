@@ -136,6 +136,7 @@ export interface AttemptDto {
   outcome?: { verifier: string; ok: boolean; detail?: string }
   efficiency?: { tokens?: number; costUsd?: number; steps?: number; durationMs?: number; ttftMs?: number }
   toolCalls?: Array<{ name: string; ok: boolean; durationMs?: number }>
+  execution?: { status: string; model?: string; provider?: string; reason?: string }
   judgeMeta?: { backend: string; latencyMs: number | null; cached: boolean; online: boolean; models?: string[] }
   passed?: boolean
   judgedAt?: number
