@@ -672,7 +672,7 @@ run29 六门全过，但总监派发 51 次只有 5 次走通；run30 六门全�
 - 浏览器走查通道可配置，不能把某个默认浏览器或一次走查结果当成所有环境的证明；
 - 本白皮书是静态整合，编写过程没有重新执行真实模型调用、生产发布或宿主升级。
 
-**证据出处**：`docs/DESIGN.md:2145-2272`（验证分层与开放边界）、`docs/manuals/aistudio-training-and-user-guide.md:60-72`（证据分级）、`docs/manuals/aistudio-training-and-user-guide.md:1241-1304`（run28 及后续对照）、`config/regression-matrix.json`（测试面与关口正本）。观测读数只用于判断与改进，不作个人评分、排名或未经证实的因果信用分配。
+**证据出处**：`docs/DESIGN.md:2145-2290`（验证分层与开放边界）、`docs/manuals/aistudio-training-and-user-guide.md:60-72`（证据分级）、`docs/manuals/aistudio-training-and-user-guide.md:1241-1304`（run28 及后续对照）、`config/regression-matrix.json`（测试面与关口正本）。观测读数只用于判断与改进，不作个人评分、排名或未经证实的因果信用分配。
 
 ---
 

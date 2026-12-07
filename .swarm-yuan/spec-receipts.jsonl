@@ -718,3 +718,4 @@
 {"at":"2026-12-07T06:16:28Z","spec":"docs/superpowers/specs/2026-11-27-task-card-single-slot-return.md","receipt":"0eb60f506fb3360d88e5f9ddb7a52ff59e36eacb","commit":"1a5d285d5"}
 {"at":"2026-12-06T15:51:03Z","spec":"docs/superpowers/specs/2026-12-06-host-certified-image-source-fence.md","receipt":"bbe933b075428186a7892190dd4d6b3b580d9342","commit":"167be4933"}
 {"at":"2026-12-06T16:35:01Z","spec":"docs/superpowers/specs/2026-12-06-host-certified-image-source-fence.md","receipt":"dfb088b3fe20253cebdaf6398eeea1b640ebe63f","commit":"afe4bf0c9"}
+{"at":"2026-12-07T07:02:09Z","spec":"docs/superpowers/specs/2026-12-07-regression-entry-single-flight.md","receipt":"15d5cb7bc42718af15a8041445fe8d2227788dec","commit":"7c48bb742"}

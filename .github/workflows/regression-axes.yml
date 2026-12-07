@@ -87,6 +87,9 @@ jobs:
           node scripts/regression-matrix.mjs run --axis sim-gates --axis py-runtime --axis py-team --format json | tee sim-python.json
         env:
           AISTUDIO_PYTHON: ${{ github.workspace }}/vendor/hermes-agent/.venv/bin/python
+          # 执行器的入口闸会看 1 分钟负载（默认超过核数 3 倍就等）。那是给同机跑着线上网关的开发机设的；
+          # CI 的 runner 专用，装完依赖负载读数会短时偏高，调高倍数免得把正常负载当成过载。
+          AISTUDIO_REGRESS_LOAD_FACTOR: '1000'
       - name: 上传结果
         if: always()
         uses: actions/upload-artifact@v4
@@ -125,6 +128,7 @@ jobs:
           node scripts/regression-matrix.mjs run --axis yc-typecheck --axis yc-test-eng --axis yc-db-schema --axis yc-lint --format json | tee ycode.json
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+          AISTUDIO_REGRESS_LOAD_FACTOR: '1000'
       - name: 上传结果
         if: always()
         uses: actions/upload-artifact@v4
