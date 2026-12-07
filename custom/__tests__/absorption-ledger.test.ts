@@ -1,5 +1,8 @@
 // 吸收总账守门（规格 2026-11-27-absorption-regime-unify §2，仓规第 15 条）：
-// 五条断言 A 到 E 读真实的总账与规格目录；解析与判定写成纯函数，边角用例用内联文本喂。
+// 六条断言 A 到 F 读真实的总账与规格目录；解析与判定写成纯函数，边角用例用内联文本喂。
+// 断言 F 的来历：表二 P007 到 P012 曾各被用两次，A 到 E 都不查唯一性，一直没拦住
+// （规格 2026-12-07-ten-article-absorption D7）。F 同时查编号格式与两张表非空：
+// 格式不对时唯一性没有意义，表解析为空时检查会空过。
 // 本测只读，不改任何文件。总账路径与列名的单一事实源是 team/shared/research/absorption-ledger.md 的抬头。
 import { describe, expect, it } from 'vitest'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
@@ -104,6 +107,23 @@ export function vocabError(row: Row, kind: 'round' | 'defer'): string | null {
   return null
 }
 
+// 表内出现两次及以上的编号，按号排序；空编号不计。表一与表二前缀不同（L 与 P），各查各的。
+export function duplicateIds(rows: Row[]): string[] {
+  const count = new Map<string, number>()
+  for (const row of rows) {
+    const id = row['编号'] ?? ''
+    if (id) count.set(id, (count.get(id) ?? 0) + 1)
+  }
+  return [...count.entries()].filter(([, n]) => n > 1).map(([id]) => id).sort()
+}
+
+// 编号格式不对的行：表一只认 L 加三位数字，表二只认 P 加三位数字。格式不对时唯一性没有意义，
+// `p007` 与 `P007` 会被算成两个号。
+export function malformedIds(rows: Row[], prefix: 'L' | 'P'): string[] {
+  const re = new RegExp(`^${prefix}\\d{3}$`)
+  return rows.map((row) => row['编号'] ?? '').filter((id) => !re.test(id))
+}
+
 const ledger = (): string => readFileSync(join(ROOT, LEDGER), 'utf8')
 const specNames = (): string[] =>
   readdirSync(join(ROOT, SPECS), { withFileTypes: true })
@@ -156,6 +176,19 @@ describe('吸收总账', () => {
     for (const row of parseTable(md, '一、轮次')) expect(vocabError(row, 'round'), row['编号']).toBeNull()
     for (const row of parseTable(md, '二、记档待定')) expect(vocabError(row, 'defer'), row['编号']).toBeNull()
   })
+
+  it('F 编号唯一', () => {
+    const md = ledger()
+    const rounds = parseTable(md, '一、轮次')
+    const defers = parseTable(md, '二、记档待定')
+    // 两张表都要真解析出行来：节标题或「编号」列名一改，解析结果为空，唯一性检查会空过。
+    expect(rounds.length, '表一没解析出行').toBeGreaterThan(0)
+    expect(defers.length, '表二没解析出行').toBeGreaterThan(0)
+    expect(malformedIds(rounds, 'L'), '表一轮次编号格式').toEqual([])
+    expect(malformedIds(defers, 'P'), '表二待定编号格式').toEqual([])
+    expect(duplicateIds(rounds), '表一轮次编号重复').toEqual([])
+    expect(duplicateIds(defers), '表二待定编号重复').toEqual([])
+  })
 })
 
 describe('总账解析与判定（边角用例）', () => {
@@ -174,6 +207,29 @@ describe('总账解析与判定（边角用例）', () => {
     '| P001 | L001 | 甲 | 2027-01-01 | 记档待定 |',
     '',
   ].join('\n')
+
+  it('同号出现两次就报出并按号排序；空编号出现两次也不计', () => {
+    expect(
+      duplicateIds([
+        { 编号: 'P002' },
+        { 编号: 'P001' },
+        { 编号: 'P001' },
+        { 编号: 'P002' },
+        { 编号: '' },
+        { 编号: '' },
+      ]),
+    ).toEqual(['P001', 'P002'])
+    expect(duplicateIds([{ 编号: 'L001' }, { 编号: 'L002' }])).toEqual([])
+  })
+
+  it('编号格式：表一只认 L 加三位数字，表二只认 P 加三位数字，小写、缺位与前缀错都报出', () => {
+    expect(malformedIds([{ 编号: 'L001' }, { 编号: 'L039' }], 'L')).toEqual([])
+    expect(malformedIds([{ 编号: 'P007' }, { 编号: 'p007' }, { 编号: 'P7' }, { 编号: 'L007' }], 'P')).toEqual([
+      'p007',
+      'P7',
+      'L007',
+    ])
+  })
 
   it('单元格里的路径剥掉反引号，字面量原样保留', () => {
     const rounds = parseTable(md, '一、轮次')
