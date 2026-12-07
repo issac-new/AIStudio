@@ -99,7 +99,7 @@ run_gate() { # $1=项目目录 [$2=开关]
 }
 
 expect_fail() { # $1=名称 $2=输出 $3=rc $4=期望错误码
-  if [[ "$3" -ne 0 ]] && printf '%s' "$2" | grep -q "$4"; then
+  if [[ "$3" -ne 0 ]] && grep -q "$4" <<< "$(printf '%s' "$2")"; then
     ok "$1"
   else
     bad "$1（rc=$3，期望命中 $4）"

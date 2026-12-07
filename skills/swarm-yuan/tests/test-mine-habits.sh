@@ -60,7 +60,7 @@ grep -q '小(<100行)' "$HAB" && ok "态1 规模分桶小桶存在" || bad "态1
 # --- 态 2：非 git 目录 fail-open（exit 0 + 显式披露）---
 mkdir -p "$TMP/plain"
 out="$(bash "$SH" "$TMP/plain" 2>&1)"; rc=$?
-[[ $rc -eq 0 ]] && echo "$out" | grep -qF '非 git 仓库' && ok "态2 非 git 仓 fail-open + 披露" || bad "态2 行为异常 rc=$rc: $out"
+[[ $rc -eq 0 ]] && grep -qF '非 git 仓库' <<< "$(echo "$out")" && ok "态2 非 git 仓 fail-open + 披露" || bad "态2 行为异常 rc=$rc: $out"
 
 # --- 态 3：确定性（剥时间戳行后两次 byte-identical）---
 o1=$(grep -v '生成时间' "$HAB")

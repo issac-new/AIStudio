@@ -35,7 +35,7 @@ printf '{ "name": "fx-api", "scripts": { "test": "echo ok" } }\n' > "$FXPROJ/pac
 # ---- D1 行为锁 1：未知旗标 fail-closed 且零污染 ----
 out="$(bash scripts/generate-skill.sh --review "$FXPROJ" 2>&1)"; rc=$?
 [[ $rc -ne 0 ]] && ok "D1 未知旗标 --review 非零退出（fail-closed）" || bad "D1 --review 退出码 ${rc}——守卫失效，幽灵旗标又落 skill-name 位"
-printf '%s' "$out" | grep -q '未知旗标' \
+grep -q '未知旗标' <<< "$(printf '%s' "$out")" \
   && ok "D1 报错信息指明旗标错误并指向 precheck.sh --review" \
   || bad "D1 报错文案缺'未知旗标'——排障指引丢失"
 [[ ! -e "$FXPROJ/.claude" ]] \
@@ -81,7 +81,7 @@ EOF
 
 # ---- D2 行为锁 4：模板形态 spec 4 勾齐全 → 不拦（旧码此处 0/4 假拦）----
 out4="$(cd "$FXROOT" && bash "$FXSK/fx-dev/scripts/precheck.sh" --reuse 2>&1)"; rc4=$?
-if printf '%s' "$out4" | grep -q '拼装合规声明未全部勾选\|缺少 §5.5 复用约束段'; then
+if grep -q '拼装合规声明未全部勾选\|缺少 §5.5 复用约束段' <<< "$(printf '%s' "$out4")"; then
   bad "D2 复发：模板形态 spec 4 勾齐全仍被拦（区间自塌或未勾箱误计）"
 else
   ok "D2 模板形态 spec 4 勾通过（区间两种标题形态均正确解析+计数收紧到本段）"
@@ -90,7 +90,7 @@ fi
 # ---- D2 行为锁 5（fail 方向对照）：勾选不足仍必须拦 ----
 sed -i.bak 's/^- \[x\] 复用 TaskService 派生链，未建副本状态$/- [ ] 复用 TaskService 派生链，未建副本状态/' "$FXPROJ/docs/specs/wp-fx.md" && rm -f "$FXPROJ/docs/specs/wp-fx.md.bak"
 out5="$(cd "$FXROOT" && bash "$FXSK/fx-dev/scripts/precheck.sh" --reuse 2>&1)"; rc5=$?
-printf '%s' "$out5" | grep -q '拼装合规声明未全部勾选' \
+grep -q '拼装合规声明未全部勾选' <<< "$(printf '%s' "$out5")" \
   && ok "D2 fail 方向保持：勾选不足（3/4+1 未勾）仍拦" \
   || bad "D2 执法面丢失：勾选不足未拦——check_reuse 契约被误改"
 

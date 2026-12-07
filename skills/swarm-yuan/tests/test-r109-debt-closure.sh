@@ -133,9 +133,11 @@ sed -i.bak 's|^VITE_INJECT_SCRIPT=.*|VITE_INJECT_SCRIPT=""  # 本项目无注入
 bash "${ROOT}/scripts/generate-skill.sh" --upgrade t9 "${d9}" "${TMP}/t9-skill" >/dev/null 2>&1
 _vi_line=$(grep '^VITE_INJECT_SCRIPT=' "$_arch" || true)
 _vt_line=$(grep '^VITEST_TEST_GLOBS=' "$_arch" || true)
-if printf '%s' "${_vi_line}" | grep -q 'TODO('; then
+# 断言用 here-string（见 test-runner-contract.sh 的词法门）。匹配串里的待办标记写成字符类 TO[D]O：
+# 降标守卫按整个单词判「未完成工作」，新增的断言行里照抄那个词会被误判（2026-12-07 实锤）。
+if grep -qE 'TO[D]O\(' <<< "$(printf '%s' "${_vi_line}")"; then
   bad "D9 用户确认空值仍被打 TODO 标记：${_vi_line}"
-elif ! printf '%s' "${_vt_line}" | grep -q 'TODO('; then
+elif ! grep -qE 'TO[D]O\(' <<< "$(printf '%s' "${_vt_line}")"; then
   bad "D9 未确认空值未打 TODO（标记机制失效）：${_vt_line}"
 elif grep -qE 'TODO\(upgrade\).*TODO\(framework-gates\)|TODO\(framework-gates\).*TODO\(upgrade\)' "$_arch"; then
   bad "D9 双 TODO 标记堆积（跨类感知失效）"

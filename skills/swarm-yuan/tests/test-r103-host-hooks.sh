@@ -124,14 +124,14 @@ PYEOF
 TB_DIR="$BASE/assets/tool-adapters"
 for t in claude codex zcode; do
   body=$(TA_DIR="$TB_DIR" bash -c "source '$TB_DIR/common.sh'; TA_SKILL_NAME=x; TA_SKILL_DESC=x; TA_FRAMEWORKS=; ta_build_body '/sk' '$t'" 2>/dev/null)
-  printf '%s' "$body" | grep -q "已接 spec-first deny（宿主 hooks，L1，活体实证）" && ok "4$t hook 态安全线" || bad "4$t 安全线缺失"
+  grep -q "已接 spec-first deny（宿主 hooks，L1，活体实证）" <<< "$(printf '%s' "$body")" && ok "4$t hook 态安全线" || bad "4$t 安全线缺失"
 done
 for t in cursor gemini opencode kimi; do
   body=$(TA_DIR="$TB_DIR" bash -c "source '$TB_DIR/common.sh'; TA_SKILL_NAME=x; TA_SKILL_DESC=x; TA_FRAMEWORKS=; ta_build_body '/sk' '$t'" 2>/dev/null)
-  printf '%s' "$body" | grep -q "已渲染写时拦截配置（L1，官方 schema 文档锚、未活体实证）" && ok "4$t rendered 态安全线" || bad "4$t 安全线缺失"
+  grep -q "已渲染写时拦截配置（L1，官方 schema 文档锚、未活体实证）" <<< "$(printf '%s' "$body")" && ok "4$t rendered 态安全线" || bad "4$t 安全线缺失"
 done
 body=$(TA_DIR="$TB_DIR" bash -c "source '$TB_DIR/common.sh'; TA_SKILL_NAME=x; TA_SKILL_DESC=x; TA_FRAMEWORKS=; ta_build_body '/sk' windsurf" 2>/dev/null)
-printf '%s' "$body" | grep -q "Devin CLI 面（.devin/hooks.v1.json），Windsurf 桌面端 Cascade 仅 advisory" && ok "4windsurf 双面注" || bad "4windsurf 双面注缺失"
+grep -q "Devin CLI 面（.devin/hooks.v1.json），Windsurf 桌面端 Cascade 仅 advisory" <<< "$(printf '%s' "$body")" && ok "4windsurf 双面注" || bad "4windsurf 双面注缺失"
 
 # ===== ⑤ kimi 产品更替 =====
 grep -q 'kimi-code' install.sh && ok "5a install.sh 检测/安装面向 kimi-code" || bad "5a kimi-code 未入 install"
@@ -149,7 +149,7 @@ grep -q KIMI_OK "$TMP/u5.out" && grep -q AGENTS_OK "$TMP/u5.out" && ok "5b ta_is
   printf 'x\n' > "$TA_BODY"
   . "$TA_DIR/common.sh"; . "$TA_DIR/kimi.sh"
   out=$(render_tool_kimi_hooks "$SK" 2>&1)
-  [[ ! -e "$TMP/nohome/.kimi-code/config.toml" ]] && printf '%s' "$out" | grep -q "kimi-code 不存在" && exit 0 || exit 1
+  [[ ! -e "$TMP/nohome/.kimi-code/config.toml" ]] && grep -q "kimi-code 不存在" <<< "$(printf '%s' "$out")" && exit 0 || exit 1
 ) && ok "5c kimi-code 缺失 → 跳过披露" || bad "5c 缺失行为异常"
 
 # ===== ⑥ 随发登记 =====

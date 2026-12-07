@@ -31,14 +31,14 @@ EOF
 # 态 1：草稿模式 stdout 含两个 verify 块
 out="$(bash "$SH" "$TMP/fw.md" 2>/dev/null)"; rc=$?
 [[ $rc -eq 0 ]] && ok "草稿 exit 0" || bad "exit=$rc"
-echo "$out" | grep -qE 'id: fw-r1' && ok "规律1 id 生成" || bad "缺 id fw-r1: $out"
-echo "$out" | grep -qE 'cmd: grep -rnE' && ok "规律1 cmd 从验证方法提取" || bad "规律1 cmd 缺失"
-echo "$out" | grep -qE 'expect: hits>0' && ok "规律1 expect hits>0" || bad "规律1 expect 缺失"
-echo "$out" | grep -qE 'expect: always' && ok "规律2（人工检查）expect always" || bad "规律2 expect 缺失"
+grep -qE 'id: fw-r1' <<< "$(echo "$out")" && ok "规律1 id 生成" || bad "缺 id fw-r1: $out"
+grep -qE 'cmd: grep -rnE' <<< "$(echo "$out")" && ok "规律1 cmd 从验证方法提取" || bad "规律1 cmd 缺失"
+grep -qE 'expect: hits>0' <<< "$(echo "$out")" && ok "规律1 expect hits>0" || bad "规律1 expect 缺失"
+grep -qE 'expect: always' <<< "$(echo "$out")" && ok "规律2（人工检查）expect always" || bad "规律2 expect 缺失"
 
 # 态 2：幂等（已有 verify 块的文件再跑不重复生成）
 printf '\n```verify\nid: fw-r1\ncmd: x\nexpect: hits>0\n```\n' >> "$TMP/fw.md"
 out2="$(bash "$SH" "$TMP/fw.md" 2>/dev/null)"
-echo "$out2" | grep -c 'id: fw-r1' | grep -q '^1$' && ok "幂等不重复" || bad "幂等失败: $(echo "$out2" | grep -c 'id: fw-r1')"
+grep -q '^1$' <<< "$(echo "$out2" | grep -c 'id: fw-r1')" && ok "幂等不重复" || bad "幂等失败: $(echo "$out2" | grep -c 'id: fw-r1')"
 
 [[ $FAIL -eq 0 ]] && { echo "PASS test-migrate-verify-blocks"; exit 0; } || { echo "FAIL test-migrate-verify-blocks" >&2; exit 1; }

@@ -26,7 +26,7 @@ bash "$FP" "$P1" --write >/dev/null 2>&1; rc=$?
 [[ $rc -eq 0 && -f "$P1/.swarm-yuan/project-fingerprint" ]] && ok "态1 基线建立" || bad "态1 基线未建 rc=$rc"
 rm -f "$P1"/f*.txt                       # 项目清空（最恶劣骤降）
 out="$(bash "$FP" "$P1" --write 2>&1)"; rc=$?
-if [[ $rc -eq 1 ]] && printf '%s' "$out" | grep -q '骤降到 0'; then
+if [[ $rc -eq 1 ]] && grep -q '骤降到 0' <<< "$(printf '%s' "$out")"; then
   ok "态1 清零拒写（100% 骤降红线）"
 else
   bad "态1 清零未拦截 rc=${rc}：$out"
@@ -57,7 +57,7 @@ fi
 eval "$(awk '/^_capped\(\)/,/^}/' "$RX")"
 _cap_out="$(seq 5 | _capped 3 "测试族" 2>"$TMP/cap.err")"
 _cap_err="$(cat "$TMP/cap.err")"
-if [[ "$(printf '%s\n' "$_cap_out" | wc -l | tr -d ' ')" == "3" ]] && printf '%s' "$_cap_err" | grep -q '超上限 3'; then
+if [[ "$(printf '%s\n' "$_cap_out" | wc -l | tr -d ' ')" == "3" ]] && grep -q '超上限 3' <<< "$(printf '%s' "$_cap_err")"; then
   ok "态3 _capped 截断+披露（stdout 前 3 行，stderr 报 5 超 3）"
 else
   bad "态3 capped 行为异常 out=$_cap_out err=$_cap_err"

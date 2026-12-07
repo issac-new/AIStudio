@@ -111,20 +111,20 @@ else
 fi
 printf '# X\n## 决策记录\n- A\n' > "$GP/docs/specs/001.md"
 out=$(cd "$GP" && bash "$S/precheck.sh" --spec-first 2>&1)
-printf '%s' "$out" | grep -q "已批准 spec" && ok "3b 有 spec PASS" || bad "3b 有 spec 未 PASS: $out"
+grep -q "已批准 spec" <<< "$(printf '%s' "$out")" && ok "3b 有 spec PASS" || bad "3b 有 spec 未 PASS: $out"
 # 3c 开关关 SKIPPED 披露
 sed -i.bak 's|SPEC_REQUIRED="\${SPEC_REQUIRED:-1}"|SPEC_REQUIRED="0"|' "$S/precheck.conf"
 out=$(cd "$GP" && bash "$S/precheck.sh" --spec-first 2>&1)
-printf '%s' "$out" | grep -q "SKIPPED" && ok "3c 开关关 ⊘ SKIPPED 披露" || bad "3c 未披露跳过: $out"
+grep -q "SKIPPED" <<< "$(printf '%s' "$out")" && ok "3c 开关关 ⊘ SKIPPED 披露" || bad "3c 未披露跳过: $out"
 # 3d 核心序列含 spec-first（--all 执行面）
 out=$(cd "$GP" && bash "$S/precheck.sh" --all 2>&1)
-printf '%s' "$out" | grep -q "spec-first 流程门" && ok "3d --all 序列含 spec-first" || bad "3d --all 未执行 spec-first"
+grep -q "spec-first 流程门" <<< "$(printf '%s' "$out")" && ok "3d --all 序列含 spec-first" || bad "3d --all 未执行 spec-first"
 
 # ===== ④ 诚实降级线双向断言（ta_build_body 按宿主） =====
 TB_DIR="$PWD/assets/tool-adapters"
 for t in kimi gemini cursor windsurf opencode; do
   body=$(TA_DIR="$TB_DIR" bash -c "source '$TB_DIR/common.sh'; TA_SKILL_NAME=x; TA_SKILL_DESC=x; TA_FRAMEWORKS=; ta_build_body '/sk' '$t'" 2>/dev/null)
-  if printf '%s' "$body" | grep -q "已渲染写时拦截配置（L1，官方 schema 文档锚、未活体实证）"; then
+  if grep -q "已渲染写时拦截配置（L1，官方 schema 文档锚、未活体实证）" <<< "$(printf '%s' "$body")"; then
     ok "4$t 降级线渲染（R103 起=已渲染未实证态明示）"
   else
     bad "4$t 降级线缺失"
@@ -132,7 +132,7 @@ for t in kimi gemini cursor windsurf opencode; do
 done
 for t in claude codex zcode; do
   body=$(TA_DIR="$TB_DIR" bash -c "source '$TB_DIR/common.sh'; TA_SKILL_NAME=x; TA_SKILL_DESC=x; TA_FRAMEWORKS=; ta_build_body '/sk' '$t'" 2>/dev/null)
-  if printf '%s' "$body" | grep -q "已接 spec-first deny"; then
+  if grep -q "已接 spec-first deny" <<< "$(printf '%s' "$body")"; then
     ok "4$t 纵深线渲染（L1 已接）"
   else
     bad "4$t 纵深线缺失"
@@ -140,7 +140,7 @@ for t in claude codex zcode; do
 done
 # 4g 无 tool 参数向后兼容（无能力行）
 body=$(TA_DIR="$TB_DIR" bash -c "source '$TB_DIR/common.sh'; TA_SKILL_NAME=x; TA_SKILL_DESC=x; TA_FRAMEWORKS=; ta_build_body '/sk'" 2>/dev/null)
-if printf '%s' "$body" | grep -q "写时拦截" ; then bad "4g 空参数应无能力行"; else ok "4g 空 tool 参数向后兼容"; fi
+if grep -q "写时拦截" <<< "$(printf '%s' "$body")"; then bad "4g 空参数应无能力行"; else ok "4g 空 tool 参数向后兼容"; fi
 
 # ===== ⑤ 成套分发登记（UNIVERSAL_FILES 两新条目） =====
 grep -q '"scripts/spec-first-lib.sh|assets|lite"' scripts/generate-skill.sh && ok "5a UNIVERSAL_FILES 含判定库（lite）" || bad "5a 判定库未登记"

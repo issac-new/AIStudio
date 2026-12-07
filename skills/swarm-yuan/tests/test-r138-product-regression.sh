@@ -38,7 +38,7 @@ t1() {
     [[ -f "$skill/assets/lib/files.sh" ]] && ok "#1 产物含 assets/lib/files.sh" || bad "#1 产物缺 assets/lib/files.sh（dist.tsv 未分发）"
     local out rc
     out="$(bash "$skill/scripts/detect-frameworks.sh" "$proj" 2>&1)"; rc=$?
-    if [[ $rc -eq 0 ]] && printf '%s' "$out" | grep -q 'express'; then
+    if [[ $rc -eq 0 ]] && grep -q 'express' <<< "$(printf '%s' "$out")"; then
       ok "#1 产物侧 detect-frameworks.sh 探测正常（命中 express）"
     else
       bad "#1 产物侧 detect-frameworks.sh 失效（rc=${rc}）: $(printf '%s' "$out" | tail -2)"
@@ -46,7 +46,7 @@ t1() {
     # fail-fast：抽走 lib 后必须显式失败且不输出「未探测到」假结果
     mv "$skill/assets/lib" "$W/lib-backup"
     out="$(bash "$skill/scripts/detect-frameworks.sh" "$proj" 2>&1)"; rc=$?
-    if [[ $rc -ne 0 ]] && printf '%s' "$out" | grep -q '运行时库缺失'; then
+    if [[ $rc -ne 0 ]] && grep -q '运行时库缺失' <<< "$(printf '%s' "$out")"; then
       ok "#1 lib 缺失 fail-fast（显式报错，不输出空结果）"
     else
       bad "#1 lib 缺失未 fail-fast（rc=${rc}）: $(printf '%s' "$out" | tail -2)"
@@ -160,7 +160,7 @@ EOF
   printf 'PROJECT_DIR="%s"\n' "$d" > "$d/scripts/precheck.conf"
   local out
   out="$( cd "$d" && bash "$d/scripts/precheck.sh" --stable-diff 2>&1 )"
-  printf '%s' "$out" | grep -q 'src/ent/order.ts' && ok "#5 §9 标注被篡改触发告警" \
+  grep -q 'src/ent/order.ts' <<< "$(printf '%s' "$out")" && ok "#5 §9 标注被篡改触发告警" \
     || bad "#5 §9 标注被篡改未告警（输出见 stderr）"
 }
 
@@ -194,10 +194,10 @@ EOF
     !skip { print }
   ' "$d/scripts/precheck.sh" > "$d/scripts/p2.sh" && mv "$d/scripts/p2.sh" "$d/scripts/precheck.sh"
   out="$( cd "$d" && bash "$d/scripts/precheck.sh" --framework 2>&1 )"
-  printf '%s' "$out" | grep -q 'back/package.json（test 脚本不带 --coverage' \
+  grep -q 'back/package.json（test 脚本不带 --coverage' <<< "$(printf '%s' "$out")" \
     && ok "#6 backend（jest 内嵌段）被逐包点名（未开 --coverage）" \
     || bad "#6 backend 漏报或未点名: $(printf '%s' "$out" | grep fw_jest_coverage_threshold | head -1)"
-  printf '%s' "$out" | grep -q 'front/vite.config.ts' && bad "#6 frontend（已开 --coverage）被误报" \
+  grep -q 'front/vite.config.ts' <<< "$(printf '%s' "$out")" && bad "#6 frontend（已开 --coverage）被误报" \
     || ok "#6 frontend（已开 --coverage）不误报"
 }
 

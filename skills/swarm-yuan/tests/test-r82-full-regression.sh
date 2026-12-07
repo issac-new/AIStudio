@@ -44,7 +44,7 @@ printf '%s\n' '{"type":"Mechanical","suggestion":"fixture decision","user-action
 #    决策在项目侧 + skill_dir 上三级≠项目根：回退必须读技能 conf 才能命中账本。
 #    断言聚焦「缺少决策记录」不出现（draft 骨架其余占位符 hits 属预期，不在本锁语义内）。
 out="$(env -u PROJECT_DIR bash scripts/generate-skill.sh --verify-completeness "$FXSK/fx-dev" --strict 2>&1)"; rc=$?
-if printf '%s' "$out" | grep -qF '缺少决策记录'; then
+if grep -qF '缺少决策记录' <<< "$(printf '%s' "$out")"; then
   bad "D2 复发：项目侧账本在 conf 真值下仍失明（回退未读技能 conf / 未剥尾注）"
 else
   ok "决策账本回退命中项目侧（conf PROJECT_DIR 三级解析 + 尾注剥除）"
@@ -58,7 +58,7 @@ cat > "$FXPROJ2/package.json" <<'EOF'
 EOF
 bash scripts/generate-skill.sh fx2-dev "$FXPROJ2" "$FXSK2" >/dev/null 2>&1
 out2="$(env -u PROJECT_DIR bash scripts/generate-skill.sh --verify-completeness "$FXSK2/fx2-dev" --strict 2>&1)"; rc2=$?
-printf '%s' "$out2" | grep -qF '缺少决策记录' \
+grep -qF '缺少决策记录' <<< "$(printf '%s' "$out2")" \
   && ok "无账本形态如实报缺（fail 方向保持，不放行）" \
   || bad "无账本形态未报缺——C2 strict 契约被误改"
 
@@ -80,7 +80,7 @@ grep -qF 'spf_conf_val' scripts/detect-profile-drift.sh && grep -qF '单一解�
 
 # ---- 行为锁 3：D1 骨架填充行带版本表语义（真生成器输出面）----
 gline="$(grep -m1 '^    codebase.md)' scripts/generate-skill.sh)"
-printf '%s' "$gline" | grep -qF 'manifest 声明值' && printf '%s' "$gline" | grep -qF 'R82-D1' \
+grep -qF 'manifest 声明值' <<< "$(printf '%s' "$gline")" && grep -qF 'R82-D1' <<< "$(printf '%s' "$gline")" \
   && ok "codebase.md 填充行钉版本表语义（manifest 声明值+实装写说明列）" \
   || bad "填充行版本语义丢失（check_deps 假阳性复发面）"
 

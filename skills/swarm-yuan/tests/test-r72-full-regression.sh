@@ -111,7 +111,7 @@ done
 # DIM 注册表 find 族四条命令的 venv 剪枝（TESTFILES/FRONTEND_UI/MAPPER_XML/ORM_SCHEMA）
 for dim in DIM_TESTFILES_CMD DIM_FRONTEND_UI_CMD DIM_MAPPER_XML_CMD DIM_ORM_SCHEMA_CMD; do
   val=$(grep -m1 "^$dim=" assets/inventory-dimensions.conf || true)
-  if printf '%s' "$val" | grep -q '*/.venv/\*'; then ok "L4 $dim 含 .venv 剪枝"
+  if grep -q '*/.venv/\*' <<< "$(printf '%s' "$val")"; then ok "L4 $dim 含 .venv 剪枝"
   else bad "L4 $dim 缺 .venv 剪枝"; fi
 done
 

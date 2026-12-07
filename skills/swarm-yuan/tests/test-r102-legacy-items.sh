@@ -55,19 +55,19 @@ cp -R . "$TMP/repo/swarm-yuan"
 mkdir -p "$TMP/parent"
 ln -s "$TMP/repo/swarm-yuan" "$TMP/parent/swarm-yuan"
 out=$(cd "$TMP/parent/swarm-yuan" && bash tests/run-framework-fixture.sh dotnet 2>&1)
-if printf '%s' "$out" | grep -q '✓ compliant → PASS'; then
+if grep -q '✓ compliant → PASS' <<< "$(printf '%s' "$out")"; then
   ok "2a 软链布局 dotnet 双态通过（失明修复）"
 else
   bad "2a 软链布局 dotnet 失败: $out"
 fi
 out2=$(cd "$TMP/repo/swarm-yuan" && bash tests/run-framework-fixture.sh dotnet 2>&1)
-if printf '%s' "$out2" | grep -q '✓ compliant → PASS'; then
+if grep -q '✓ compliant → PASS' <<< "$(printf '%s' "$out2")"; then
   ok "2b 物理布局 dotnet 双态通过（语义未回退）"
 else
   bad "2b 物理布局 dotnet 失败: $out2"
 fi
 # 2c 语料隔离：violating 侧无 csproj 时必须仍告警（防兜底过宽把违规语料洗绿）
-if printf '%s' "$out" | grep -q '✓ violating → 检出'; then
+if grep -q '✓ violating → 检出' <<< "$(printf '%s' "$out")"; then
   ok "2c violating 侧仍检出（隔离未破坏）"
 else
   bad "2c violating 侧漏检"
@@ -93,11 +93,11 @@ run_gate() { # $1=base 布局目录 → stdout=输出；exit 码=FAIL 状态（�
 B1P="$TMP/g1p"; mkdir -p "$B1P/skills/swarm/ci" "$B1P/skills/swarm/verifier"
 printf 'SPEC_FILE="x"\n' > "$B1P/skills/swarm/ci/self-precheck.conf"
 out=$(run_gate "$B1P/skills/swarm" 2>&1); rc=$?
-[[ $rc -eq 1 ]] && printf '%s' "$out" | grep -q 'CI workflow 不存在' && ok "3a repo 布局缺 swarm-yuan.yml → warn+FAIL" || bad "3a 分支行为异常: $out (rc=$rc)"
+[[ $rc -eq 1 ]] && grep -q 'CI workflow 不存在' <<< "$(printf '%s' "$out")" && ok "3a repo 布局缺 swarm-yuan.yml → warn+FAIL" || bad "3a 分支行为异常: $out (rc=$rc)"
 # 3b 部署副本布局（技能内无 verifier/）→ ⊘ skip 且不 FAIL
 B2P="$TMP/g2p"; mkdir -p "$B2P/skills/swarm/ci"; printf 'SPEC_FILE="x"\n' > "$B2P/skills/swarm/ci/self-precheck.conf"
 out=$(run_gate "$B2P/skills/swarm" 2>&1); rc=$?
-[[ $rc -eq 0 ]] && printf '%s' "$out" | grep -q '⊘ SKIPPED（部署副本无 .github' && ok "3b 部署副本 → ⊘ skip 不 FAIL" || bad "3b 分支行为异常: $out (rc=$rc)"
+[[ $rc -eq 0 ]] && grep -q '⊘ SKIPPED（部署副本无 .github' <<< "$(printf '%s' "$out")" && ok "3b 部署副本 → ⊘ skip 不 FAIL" || bad "3b 分支行为异常: $out (rc=$rc)"
 # 3c 齐全（仓根 swarm-yuan.yml 含三档 step）→ pass 不 FAIL
 B3P="$TMP/g3p"; mkdir -p "$B3P/skills/swarm/ci" "$B3P/skills/swarm/verifier" "$B3P/.github/workflows"
 printf 'SPEC_FILE="x"\n' > "$B3P/skills/swarm/ci/self-precheck.conf"
@@ -107,7 +107,7 @@ cat > "$B3P/.github/workflows/swarm-yuan.yml" <<'YEOF'
 - run: bash scripts/precheck.sh --compliance-suite
 YEOF
 out=$(run_gate "$B3P/skills/swarm" 2>&1); rc=$?
-[[ $rc -eq 0 ]] && printf '%s' "$out" | grep -q 'CI 自举三档 step 齐全' && ok "3c 三档齐全 → pass" || bad "3c 分支行为异常: $out (rc=$rc)"
+[[ $rc -eq 0 ]] && grep -q 'CI 自举三档 step 齐全' <<< "$(printf '%s' "$out")" && ok "3c 三档齐全 → pass" || bad "3c 分支行为异常: $out (rc=$rc)"
 
 # ===== ④ install 分发边界 =====
 grep -q 'research|\.swarm-yuan|offline-cache|ci|vendor-knowledge|dist)' install.sh && ok "4a ci/ 入 install 排除清单" || bad "4a ci/ 未排除"

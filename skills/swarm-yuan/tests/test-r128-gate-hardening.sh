@@ -34,14 +34,14 @@ READONLY_DIRS=("lib.v2")
 EOF
 mkdir -p "$P1/libXv2"; printf 'y\n' > "$P1/libXv2/a.txt"      # 旧 ERE ^lib.v2 会把 . 当通配命中 libXv2
 out="$(cd "$P1" && bash scripts/precheck.sh --scope 2>&1)"; rc=$?
-if [[ $rc -eq 0 ]] && ! printf '%s' "$out" | grep -q '只读目录有改动'; then
+if [[ $rc -eq 0 ]] && ! grep -q '只读目录有改动' <<< "$(printf '%s' "$out")"; then
   ok "态1a lib.v2 不误配 libXv2（元字符不当通配）"
 else
   bad "态1a 假阳性 rc=${rc}：$(printf '%s' "$out" | grep '只读' | head -2)"
 fi
 mkdir -p "$P1/lib.v2"; printf 'z\n' > "$P1/lib.v2/b.txt"
 out="$(cd "$P1" && bash scripts/precheck.sh --scope 2>&1)"; rc=$?
-if [[ $rc -ne 0 ]] && printf '%s' "$out" | grep -q '只读目录有改动: lib.v2'; then
+if [[ $rc -ne 0 ]] && grep -q '只读目录有改动: lib.v2' <<< "$(printf '%s' "$out")"; then
   ok "态1b lib.v2 真实改动仍检出"
 else
   bad "态1b 漏报 rc=${rc}：$(printf '%s' "$out" | tail -3)"
@@ -55,7 +55,7 @@ READONLY_DIRS=("vendor[legacy]")
 EOF
 mkdir -p "$P1/vendor[legacy]"; printf 'w\n' > "$P1/vendor[legacy]/c.txt"
 out="$(cd "$P1" && bash scripts/precheck.sh --scope 2>&1)"; rc=$?
-if [[ $rc -ne 0 ]] && printf '%s' "$out" | grep -q '只读目录有改动: vendor\[legacy\]'; then
+if [[ $rc -ne 0 ]] && grep -q '只读目录有改动: vendor\[legacy\]' <<< "$(printf '%s' "$out")"; then
   ok "态1c 含 [ 的目录名改动检出（不再被非法正则吞成假阴性）"
 else
   bad "态1c 假阴性 rc=${rc}：$(printf '%s' "$out" | tail -3)"
@@ -75,12 +75,12 @@ LAYER_DEFS=("app=src/app/**" "domain=src/domain/**" "ghost=src/ghost/**")
 LAYER_ORDER=("app" "domain")
 EOF
 out="$(cd "$P2" && bash scripts/precheck.sh --layer 2>&1)"; rc=$?
-if printf '%s' "$out" | grep -q '未登记 LAYER_ORDER'; then
+if grep -q '未登记 LAYER_ORDER' <<< "$(printf '%s' "$out")"; then
   ok "态2a 未登记层披露（ghost）"
 else
   bad "态2a 未披露：$(printf '%s' "$out" | tail -4)"
 fi
-if ! printf '%s' "$out" | grep -q '层依赖违规.*ghost'; then
+if ! grep -q '层依赖违规.*ghost' <<< "$(printf '%s' "$out")"; then
   ok "态2b 未登记层不按最顶层误判倒置"
 else
   bad "态2b 方向性误判仍在：$(printf '%s' "$out" | grep '层依赖违规')"
@@ -96,7 +96,7 @@ LAYER_ORDER=("app" "domain")
 EOF
 rm -rf "$P2/src/ghost"
 out="$(cd "$P2" && bash scripts/precheck.sh --layer 2>&1)"; rc=$?
-if [[ $rc -ne 0 ]] && printf '%s' "$out" | grep -q '层依赖违规'; then
+if [[ $rc -ne 0 ]] && grep -q '层依赖违规' <<< "$(printf '%s' "$out")"; then
   ok "态2c 登记齐全时真实倒置检出"
 else
   bad "态2c 真实倒置漏报 rc=${rc}：$(printf '%s' "$out" | tail -3)"

@@ -43,28 +43,28 @@ run_g25() { bash "$TMP/base/scripts/harness.sh" 2>&1; }
 # --- 态0 正向：六 ✓ 全出、零 WARNHIT ---
 mk_base
 out=$(run_g25)
-if printf '%s' "$out" | grep -q '文档索引双向一致性校验通过' && ! printf '%s' "$out" | grep -q 'WARNHIT'; then
+if grep -q '文档索引双向一致性校验通过' <<< "$(printf '%s' "$out")" && ! grep -q 'WARNHIT' <<< "$(printf '%s' "$out")"; then
   ok "态0 正向：六断言全绿、零 warn"
 else
   bad "态0 应全绿却出 warn：${out}"
 fi
 # 六面机器存在性：正向输出必须含六个 ✓ 标签（断言段被删即红）
 for label in '存在且非空' '未登记文档检查' '失效引用检查' '两级互指' '文档路由覆盖' '分发范围'; do
-  printf '%s' "$out" | grep -q "$label" && ok "态0 含断言面：${label}" || bad "态0 缺断言面：${label}（检查段被删）"
+  grep -q "$label" <<< "$(printf '%s' "$out")" && ok "态0 含断言面：${label}" || bad "态0 缺断言面：${label}（检查段被删）"
 done
 
 # --- 态1 孤儿：map 未收录档 → 须 warn 孤儿档 ---
 mk_base
 echo "x" > "$TMP/base/references/zz-orphan-doc.md"
 out=$(run_g25)
-printf '%s' "$out" | grep -q 'WARNHIT|G25 孤儿档' \
+grep -q 'WARNHIT|G25 孤儿档' <<< "$(printf '%s' "$out")" \
   && ok "态1 孤儿档被拦（map 未收录档现形）" || bad "态1 孤儿注入未拦：${out}"
 
 # --- 态2 幽灵：map 追加不存在档的表行 → 须 warn 幽灵档 ---
 mk_base
 printf '| ghost-fake-doc | 测试注入（R54 变异回归断言） | 开发工作流 | 触发 |\n' >> "$TMP/base/references/capability-map.md"
 out=$(run_g25)
-printf '%s' "$out" | grep -q 'WARNHIT|G25 幽灵档' \
+grep -q 'WARNHIT|G25 幽灵档' <<< "$(printf '%s' "$out")" \
   && ok "态2 幽灵档被拦（清单登记不存在档现形）" || bad "态2 幽灵注入未拦：${out}"
 
 # --- 态3 分派落档：router 抹掉一个方法论档名 → 须 warn 分派落档 ---
@@ -72,14 +72,14 @@ mk_base
 sed 's/togaf-metamodel-methodology/togaf-metamodel-methodoX/g' \
   "$TMP/base/references/task-methodology-router.md" > "$TMP/t" && mv "$TMP/t" "$TMP/base/references/task-methodology-router.md"
 out=$(run_g25)
-printf '%s' "$out" | grep -q 'WARNHIT|G25 分派落档' \
+grep -q 'WARNHIT|G25 分派落档' <<< "$(printf '%s' "$out")" \
   && ok "态3 分派落档被拦（方法论不可从路由表现形）" || bad "态3 分派落档注入未拦：${out}"
 
 # --- 态4 随技能分发缺口：UNIVERSAL 块删一个已分发档（且 router 无【生成器侧】标注）→ 须 warn 随技能分发缺口 ---
 mk_base
 grep -v 'knowledge-lifecycle-methodology' "$TMP/base/scripts/generate-skill.sh" > "$TMP/t" && mv "$TMP/t" "$TMP/base/scripts/generate-skill.sh"
 out=$(run_g25)
-printf '%s' "$out" | grep -q 'WARNHIT|G25 随技能分发缺口' \
+grep -q 'WARNHIT|G25 随技能分发缺口' <<< "$(printf '%s' "$out")" \
   && ok "态4 随技能分发缺口被拦（分派引用但目标技能无此档现形）" || bad "态4 随技能分发缺口注入未拦：${out}"
 
 # --- 态5 扩面随技能分发缺口（R55：⑥ 断言从 *-methodology.md 扩到全档名）---
@@ -88,7 +88,7 @@ mk_base
 sed 's/context-engineering-layering（【生成器侧】）/context-engineering-layering/' \
   "$TMP/base/references/task-methodology-router.md" > "$TMP/t" && mv "$TMP/t" "$TMP/base/references/task-methodology-router.md"
 out=$(run_g25)
-printf '%s' "$out" | grep -q 'WARNHIT|G25 随技能分发缺口' \
+grep -q 'WARNHIT|G25 随技能分发缺口' <<< "$(printf '%s' "$out")" \
   && ok "态5 扩面被拦（非 *-methodology 档缺【生成器侧】标注现形）" || bad "态5 扩面注入未拦（⑥ 仍只查方法论档？）：${out}"
 
 echo "PASS test-capability-map-g25 (${pass} ok, ${fail} fail)"

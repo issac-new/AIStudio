@@ -590,7 +590,15 @@
         "pairedRemovals": [
           "零新增机制，无需配对删除或降级"
         ]
-      }
+      },
+    {
+      "at": "2026-12-07",
+      "delta": "+0 scripts / +0 gates / +0 ledgers / +0 npm scripts / +0 patches；回归入口新增整机单飞锁、负载闸、默认并发 4 与谦让度 10，全部落在既有执行器 scripts/regression-matrix.mjs 内，不新增脚本文件；新增守门测试 scripts/__tests__/regression-gate.test.ts（30 例）",
+      "reason": "2026-12-06 夜两套回归矩阵并行，根 vitest 各开满核 worker，1 分钟负载 111–174（10 核），同机线上网关的事件循环被饿住（loop stalled >10.0s 至少 12 次、TUI 掉线、Matrix 同步报错）。用户 2026-12-07 裁决选方案 A：在回归入口加整机单飞锁与负载闸，代价是其他会话的回归排队。spec docs/superpowers/specs/2026-12-07-regression-entry-single-flight.md",
+      "pairedRemovals": [
+        "把原先「跑测试前先查负载、半并行、加 nice」的口头约定收敛成执行器内的一处机制，不新增机制文件；sunset 册登记 regression-single-flight，退役条件是回归与线上网关不再同机"
+      ]
+    }
   ],
   "sunset": [
     {
@@ -732,6 +740,17 @@
       "check": {
         "type": "filePresent",
         "path": "scripts/capability-matrix.mjs"
+      }
+    },
+    {
+      "id": "regression-single-flight",
+      "owner": "loop",
+      "reviewBy": "2027-01-06",
+      "retireWhen": "回归与线上网关不再同机运行（例如全量档由常驻 CI 承接），或并发与排队改由系统层统一调度时",
+      "check": {
+        "type": "symbolPresent",
+        "path": "scripts/regression-matrix.mjs",
+        "find": "export async function enterGate"
       }
     }
   ]

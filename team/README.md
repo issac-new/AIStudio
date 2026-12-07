@@ -12,9 +12,18 @@ This repository distributes a multi-agent team configuration for Hermes Agent. E
 
 ### Version
 
-Current: **v0.23.6-team.4** (extension release 2026-12-06 on the hermes-agent v0.23.6 base — carries the N39 closeout: the rea-reverse-engineering skill's Kuna row at 1.1015, the tech-components ledger's seventh local-side comparison, and the absorption-ledger rulings on P112 and P115; full 3-segment base tracks vendor/VENDOR.md, `-team.N` is our extension release count; truth source: [VERSION](VERSION)). Previous line: v0.23.6-team.3.
+Current: **v0.23.6-team.5** (extension release 2026-12-07 on the hermes-agent v0.23.6 base — carries absorption rounds L039 and L040 with the ledger's numbering guard, the four skills that take in the four modes of the retired `agent-teams-fusion` host skill, and the `hermes-source-patch-persistence` skill rewritten for the certified-image flow; full 3-segment base tracks vendor/VENDOR.md, `-team.N` is our extension release count; truth source: [VERSION](VERSION)). Previous line: v0.23.6-team.4.
 
-### What changed in this release (v0.23.6-team.4, 2026-12-06)
+### What changed in this release (v0.23.6-team.5, 2026-12-07)
+
+Upstream base stays hermes-agent **v0.23.6** (`a6d60eda2a`). This extension release carries the team-content changes that landed after the v0.23.6-team.4 asset shipped (specs `docs/superpowers/specs/2026-12-06-host-certified-image-source-fence.md`, `2026-12-07-ten-article-absorption.md`, `2026-12-07-p143-p150-landing.md`, `2026-12-07-outcome-eval-evidence-binding.md`):
+
+- **The `hermes-source-patch-persistence` skill is rewritten for the certified-image flow** (skill version 1.2.0 → 2.0.0). Since 2026-12-06 the host install tree `~/.hermes/hermes-agent` is maintained patch by patch from a certified image, and a watchdog restores the tree to that image. The old text asked for commits inside the install tree and for in-place re-patching, which is the opposite of the current rule. The new text follows the certified-image flow: where to change, how to register, what to verify, what to check first when a function goes missing, and a table that maps eight old practices to their current replacements.
+- **Four skills take in the four modes of the retired host skill `agent-teams-fusion`**: `delegation-brief-format` 1.13.0 → 1.14.0 (the three delegation questions and the atomic-delta execution clause), `kanban-heavy-fusion-playbook` 1.0.0 → 1.1.0 (the three gates for accepting a capability change), `article-methodology-fusion` 2.0.2 → 2.1.1 (source verification in step 2 with a four-tier credibility table, and "separate fact from inference"), `rules-effectiveness-audit` 1.0.0 → 1.1.0 (the one-component-at-a-time ablation discipline). Each addition names its source and the reason for the rewrite; one sentence that contradicted the verified result and four gaps already tracked in the ledger were left out.
+- **The absorption ledger gains rounds L039 and L040** (`team/shared/research/absorption-ledger.md`): table 1 adds the two round rows; table 2 adds twelve rows (P143–P151 from L039, P152–P154 from L040) and renumbers six rows whose numbers had collided with earlier ones (P007–P012 → P137–P142). The ledger header now states the numbering rule (unique within each table, next number is the highest plus one), and a guard test fails on a duplicate number.
+- This release changes no profile, patch or install doc. It ships with the AIStudio **1.0.28-overlay** distribution (spec `docs/superpowers/specs/2026-12-07-release-v1.0.28-overlay.md`).
+
+### What changed in v0.23.6-team.4 (2026-12-06)
 
 Upstream base stays hermes-agent **v0.23.6** (`a6d60eda2a`). This extension release carries the team-content changes that landed after the v0.23.6-team.3 asset shipped (spec `docs/superpowers/specs/2026-12-06-n39-closeout-policies-team4.md`):
 
@@ -70,7 +79,7 @@ Upstream base hermes-agent **v0.23.2 → v0.23.3** (`caafe5389a`, 1675 commits /
 - Previous releases in the 0.23.0 base line: v0.23.0-team.1..team.2 (below).
 
 ### What changed in v0.23.0-team.1 (2026-11-06)
-The current AIStudio **1.0.27-overlay** distribution carries agent teams **v0.23.6-team.4** (repo head; published assets: 1.0.18–1.0.20 carried v0.23.3-team.2, 1.0.21 carried v0.23.4-team.1, 1.0.22 carried v0.23.5-team.2, 1.0.23 and 1.0.24 carried v0.23.6-team.1, 1.0.25 carried v0.23.6-team.2, 1.0.26 carries v0.23.6-team.3), hermes-agent upstream **0.23.6** (repo head), yuan **v2.107.2**, and Ycode **4.0.0** (repo head; the published 1.0.18 and 1.0.19 assets carried 3.18.2). These module versions are independent; the yuan and Ycode versions are not part of the team extension counter.
+The current AIStudio **1.0.28-overlay** distribution carries agent teams **v0.23.6-team.5** (repo head; published assets: 1.0.18–1.0.20 carried v0.23.3-team.2, 1.0.21 carried v0.23.4-team.1, 1.0.22 carried v0.23.5-team.2, 1.0.23 and 1.0.24 carried v0.23.6-team.1, 1.0.25 carried v0.23.6-team.2, 1.0.26 carried v0.23.6-team.3, 1.0.27 carried v0.23.6-team.4), hermes-agent upstream **0.23.6** (repo head), yuan **v2.107.2**, and Ycode **4.0.0** (repo head; the published 1.0.18 and 1.0.19 assets carried 3.18.2). These module versions are independent; the yuan and Ycode versions are not part of the team extension counter.
 
 - **Base bump only**: hermes-agent base v0.22.7 → v0.23.0 (vendor upgrade 2026-11-06, spec `docs/superpowers/specs/2026-11-06-vendor-upgrade-agent-v0230.md`); extension counter reset to 1. No profile content changes.
 

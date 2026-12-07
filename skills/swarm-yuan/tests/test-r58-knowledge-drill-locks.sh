@@ -33,7 +33,7 @@ grep -q '内容演化走 git diff' SKILL.md \
 mkdir -p "$TMP/s1/references"
 echo '{"from":"a","to":"b","kind":"import","evidence":"e"}' > "$TMP/s1/references/relations.jsonl"
 out=$(bash scripts/relations-query.sh "$TMP/s1" "$TMP" --field no-such-field 2>&1)
-printf '%s' "$out" | grep -q '三支判别' \
+grep -q '三支判别' <<< "$(printf '%s' "$out")" \
   && ok "L5 D2 空结果三支判别提示在（行为锁）" || bad "L5 空查询提示缺三支判别：${out}"
 
 # --- L6 D3 源码锁：说明词剔除 gsub 在位 ---

@@ -52,7 +52,7 @@ WF
 # --- 正向：全要素 → 通过 ---
 mk_skill "$TMP/pos"
 out=$(bash "$GS" --verify-completeness "$TMP/pos" 2>&1); rc=$?
-if [[ $rc -eq 0 ]] && ! printf '%s' "$out" | grep -Eq '缺方法论引用|缺追踪要素'; then
+if [[ $rc -eq 0 ]] && ! grep -Eq '缺方法论引用|缺追踪要素' <<< "$(printf '%s' "$out")"; then
   ok "正向：3 节点全要素通过 verify-completeness"
 else
   bad "正向应通过，rc=${rc}；输出：${out}"
@@ -64,7 +64,7 @@ awk 'BEGIN{del=0} /^## 节点②/{del=1} /^## 节点③/{del=0} !(del && /方法
   "$TMP/neg1/references/workflow.md" > "$TMP/neg1/references/workflow.md.t" \
   && mv "$TMP/neg1/references/workflow.md.t" "$TMP/neg1/references/workflow.md"
 out=$(bash "$GS" --verify-completeness "$TMP/neg1" 2>&1); rc=$?
-if [[ $rc -eq 1 ]] && printf '%s' "$out" | grep -q '缺方法论引用'; then
+if [[ $rc -eq 1 ]] && grep -q '缺方法论引用' <<< "$(printf '%s' "$out")"; then
   ok "负向①：节点②缺方法论引用被拦截（rc=1，报 file:line）"
 else
   bad "负向①应拦截，rc=${rc}；输出：${out}"
@@ -76,7 +76,7 @@ awk 'BEGIN{del=0} /^## 节点③/{del=1} !(del && (/调用追踪/ || /trace-log/
   "$TMP/neg2/references/workflow.md" > "$TMP/neg2/references/workflow.md.t" \
   && mv "$TMP/neg2/references/workflow.md.t" "$TMP/neg2/references/workflow.md"
 out=$(bash "$GS" --verify-completeness "$TMP/neg2" 2>&1); rc=$?
-if [[ $rc -eq 1 ]] && printf '%s' "$out" | grep -q '缺追踪要素'; then
+if [[ $rc -eq 1 ]] && grep -q '缺追踪要素' <<< "$(printf '%s' "$out")"; then
   ok "负向②：节点③缺调用追踪被拦截（rc=1，既有契约防回潮）"
 else
   bad "负向②应拦截，rc=${rc}；输出：${out}"

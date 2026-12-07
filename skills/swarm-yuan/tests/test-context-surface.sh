@@ -14,15 +14,15 @@ mkdir -p "$TMP/files"
 printf 'abc\n' > "$TMP/files/a.md"   # 4 bytes, 1 line
 printf 'x'      > "$TMP/files/b.md"   # 1 byte, 0 lines
 out=$(bash "$SH" --files "$TMP/files/a.md" "$TMP/files/b.md")
-echo "$out" | grep -qF "4	1	" && ok "--files a.md 字节/行数" || bad "--files a.md 行缺失: $out"
-echo "$out" | grep -qF "1	0	" && ok "--files b.md 字节/行数" || bad "--files b.md 行缺失"
-echo "$out" | grep -qF "5	1	TOTAL" && ok "TOTAL 合计" || bad "TOTAL 错误: $(echo "$out" | tail -1)"
+grep -qF "4	1	" <<< "$(echo "$out")" && ok "--files a.md 字节/行数" || bad "--files a.md 行缺失: $out"
+grep -qF "1	0	" <<< "$(echo "$out")" && ok "--files b.md 字节/行数" || bad "--files b.md 行缺失"
+grep -qF "5	1	TOTAL" <<< "$(echo "$out")" && ok "TOTAL 合计" || bad "TOTAL 错误: $(echo "$out" | tail -1)"
 
 # --- 态 2：缺失文件 → MISSING 行，exit 0（fail-open）---
 out=$(bash "$SH" --files "$TMP/files/a.md" "$TMP/files/nope.md")
 rc=$?
 [[ $rc -eq 0 ]] && ok "缺失文件 exit 0" || bad "缺失文件 exit=$rc"
-echo "$out" | grep -qF "MISSING	MISSING	" && ok "MISSING 行" || bad "MISSING 行缺失"
+grep -qF "MISSING	MISSING	" <<< "$(echo "$out")" && ok "MISSING 行" || bad "MISSING 行缺失"
 
 # --- 态 3：--skill 目录双态 ---
 mkdir -p "$TMP/skill/references"
@@ -36,7 +36,7 @@ out=$(bash "$SH" --skill "$TMP/nonexist" 2>&1); rc=$?
 # --- 态 4：--gen 自指（swarm-yuan 自身三件套）确定性 ---
 o1=$(bash "$SH" --gen); o2=$(bash "$SH" --gen)
 [[ "$o1" == "$o2" ]] && ok "--gen 幂等" || bad "--gen 两次输出不一致"
-echo "$o1" | grep -qE '^[0-9]+	[0-9]+	TOTAL$' && ok "--gen TOTAL 格式" || bad "--gen TOTAL 格式异常"
+grep -qE '^[0-9]+	[0-9]+	TOTAL$' <<< "$(echo "$o1")" && ok "--gen TOTAL 格式" || bad "--gen TOTAL 格式异常"
 [[ "$(echo "$o1" | wc -l | tr -d ' ')" -eq 4 ]] && ok "--gen 3 文件+TOTAL" || bad "--gen 行数异常: $o1"
 
 [[ $FAIL -eq 0 ]] && { echo "PASS test-context-surface"; exit 0; } || { echo "FAIL test-context-surface" >&2; exit 1; }

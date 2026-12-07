@@ -12,10 +12,10 @@ PASS=0; FAIL=0
 ok()  { PASS=$((PASS+1)); echo "  ✓ $1"; }
 bad() { FAIL=$((FAIL+1)); echo "  ✗ $1"; }
 need() { # $1=输出 $2=必须出现的字面串 $3=用例名
-  if printf '%s\n' "$1" | grep -qF "$2"; then ok "$3"; else bad "${3}（缺「${2}」）"; fi
+  if grep -qF "$2" <<< "$(printf '%s\n' "$1")"; then ok "$3"; else bad "${3}（缺「${2}」）"; fi
 }
 forbid() { # $1=输出 $2=不得出现的字面串 $3=用例名
-  if printf '%s\n' "$1" | grep -qF "$2"; then bad "$3（出现「$2」）"; else ok "$3"; fi
+  if grep -qF "$2" <<< "$(printf '%s\n' "$1")"; then bad "$3（出现「$2」）"; else ok "$3"; fi
 }
 assets="$T/assets"
 mkdir -p "$assets"

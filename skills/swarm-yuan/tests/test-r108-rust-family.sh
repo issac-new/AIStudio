@@ -27,7 +27,7 @@ printf 'fn main() { println!("hi"); }\n' > "${fx1}/src/main.rs"
 mkdir -p "${fx1}/.claude/skills"  # 显式 .claude 布局（不随默认落点变化）
 bash "${GEN}" --profile lite d1-probe "${fx1}" >/dev/null 2>&1
 out1=$(grep -F "交付形态" "${fx1}/.claude/skills/d1-probe/SKILL.md" 2>/dev/null || true)
-if printf '%s' "${out1}" | grep -q 'backend-service'; then
+if grep -q 'backend-service' <<< "$(printf '%s' "${out1}")"; then
   ok "D1 交付形态嗅探含 backend-service（Cargo.toml 判据）"
 else
   bad "D1 交付形态嗅探漏 backend-service：${out1:-（无输出）}"
@@ -41,7 +41,7 @@ printf 'fn main() {}\n' > "${fx2}/src/main.rs"
 for i in $(seq 1 300); do : > "${fx2}/target/debug/artifact-${i}.o"; done
 mkdir -p "${fx2}/.claude/skills"  # 显式 .claude 布局（不随默认落点变化）
 out2=$(bash "${GEN}" --profile auto d2a-probe "${fx2}" 2>&1 | grep -E 'profile auto 判定|规模信号' || true)
-if printf '%s' "${out2}" | grep -q '文件数 2'; then
+if grep -q '文件数 2' <<< "$(printf '%s' "${out2}")"; then
   ok "D2a 文件数计数排除 target/（300 产物不入数）"
 else
   bad "D2a 文件数计数仍含 target/：${out2:-（无输出）}"
@@ -56,7 +56,7 @@ printf 'pub fn hello() {}\n' > "${fx3}/src/lib.rs"
 printf '{"name":"w","dependencies":{"react":"^18.3.1"},"devDependencies":{"vite":"^5.4.11","vitest":"^2.1.8"}}\n' > "${fx3}/web/package.json"
 mkdir -p "${fx3}/.claude/skills"  # 显式 .claude 布局（不随默认落点变化）
 out3=$(bash "${GEN}" --profile auto d2b-probe "${fx3}" 2>&1 | grep -E 'profile auto 判定' || true)
-printf '%s' "${out3}" | grep -q 'standard' && ok "D2b 子目录依赖计入（web/package.json 驱动升 standard）" \
+grep -q 'standard' <<< "$(printf '%s' "${out3}")" && ok "D2b 子目录依赖计入（web/package.json 驱动升 standard）" \
   || bad "D2b 子目录依赖未计入：${out3:-（无输出）}"
 rm -rf "${fx3}/.claude"
 
@@ -66,7 +66,7 @@ rm -rf "${fx3}/.claude"
     printf '%s = "1"\n' "${dep}"
   done; } > "${fx2}/Cargo.toml"
 out3b=$(bash "${GEN}" --profile auto d2b2-probe "${fx2}" 2>&1 | grep -E 'profile auto 判定' || true)
-printf '%s' "${out3b}" | grep -q '框架信号' && ok "D2b Cargo.toml 计入框架信号（纯 Rust 树升档依据在册）" \
+grep -q '框架信号' <<< "$(printf '%s' "${out3b}")" && ok "D2b Cargo.toml 计入框架信号（纯 Rust 树升档依据在册）" \
   || bad "D2b Cargo.toml 未计入框架信号：${out3b:-（无输出）}"
 rm -rf "${fx2}/.claude"
 

@@ -27,6 +27,10 @@ const eventually = async <T>(probe: () => Promise<T>, want: T, timeoutMs = 8000)
 let tmp = ''
 beforeAll(() => { tmp = mkdtempSync(join(tmpdir(), 'regress-matrix-')) })
 afterAll(() => { rmSync(tmp, { recursive: true, force: true }) })
+/** 真进程 run 会过入口闸（2026-12-07 整机约束）：取整机单飞锁、看机器负载。测试每次给自己开一个
+ *  私有锁目录，不与真跑的回归抢同一把锁；负载倍数调到不会触发，结果不随机器负载变。
+ *  入口闸自身的行为由 regression-gate.test.ts 单独守。 */
+const GATE_FREE = () => ({ AISTUDIO_REGRESS_LOCK_DIR: mkdtempSync(join(tmp, 'gate-')), AISTUDIO_REGRESS_LOAD_FACTOR: '1000000' })
 
 describe('矩阵自身合法', () => {
   it('配置可加载且通过结构校验', async () => {
@@ -290,7 +294,7 @@ describe('接线', () => {
 
   it('真进程：省略子命令即执行（文档入口 npm run regress -- --scope merge 可用）', () => {
     const script = resolve(ROOT, 'scripts/regression-matrix.mjs')
-    const run = spawnSync(process.execPath, [script, '--axis', 'governance-budget', '--format', 'json'], { cwd: ROOT, encoding: 'utf8' })
+    const run = spawnSync(process.execPath, [script, '--axis', 'governance-budget', '--format', 'json'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, ...GATE_FREE() } })
     expect(run.status, run.stderr.slice(-400)).toBe(0)
     const envelope = JSON.parse(run.stdout)
     expect(envelope.status).toBe('ok')
@@ -709,7 +713,7 @@ describe('按面结果缓存（真实 git 仓库夹具）', () => {
 
 describe('命令行：--jobs 与 --no-cache', () => {
   const script = resolve(ROOT, 'scripts/regression-matrix.mjs')
-  const run = (args: string[]) => spawnSync(process.execPath, [script, ...args], { cwd: ROOT, encoding: 'utf8' })
+  const run = (args: string[]) => spawnSync(process.execPath, [script, ...args], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, ...GATE_FREE() } })
 
   it('--jobs 非正整数是用法错误（退出码 3）', () => {
     for (const bad of ['0', '-1', 'x', '']) {
@@ -762,7 +766,7 @@ describe('命令行：--jobs 与 --no-cache', () => {
   const runIn = (dir: string, args: string[]) => spawnSync(process.execPath, [script, ...args], {
     cwd: ROOT, encoding: 'utf8',
     // 不继承 GIT_ 开头的变量（钩子里会带）：命令行按指定仓库根自行发现仓库，与普通终端一致。
-    env: { ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_'))), AISTUDIO_REGRESS_ROOT: dir },
+    env: { ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_'))), AISTUDIO_REGRESS_ROOT: dir, ...GATE_FREE() },
   })
   const mergeCached = (dir: string) => runIn(dir, ['run', '--scope', 'merge', '--axis', 'fx-cached', '--format', 'json'])
 

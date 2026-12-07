@@ -114,7 +114,7 @@ run_br() { # $1=PATH $2=payload → rc 全局 BRRC、stderr 全局 BRERR
 }
 # 3a 正常环境 deny
 run_br "$P3" "{\"tool_name\":\"Write\",\"toolInput\":{\"file_path\":\"$PJ/src/a.py\"}}"
-[[ "$BRRC" -eq 2 ]] && printf '%s' "$BRERR" | grep -q "写源码区" \
+[[ "$BRRC" -eq 2 ]] && grep -q "写源码区" <<< "$(printf '%s' "$BRERR")" \
   && ok "3a 正常环境 Write 无 spec → exit 2（deny reason 含写源码区）" \
   || bad "3a 正常环境未拦（rc=${BRRC}）"
 # 3b-3d 逐级屏蔽：python3 → jq 级；python3+jq → perl 级；python3+jq+perl → awk 级
@@ -135,7 +135,7 @@ for _paths in "$TMP/b1:$P3" "$TMP/b2:$P3" "$TMP/b3:$P3"; do
   esac
   if PATH="$P3" command -v "${_need}" >/dev/null 2>&1; then
     run_br "${_paths}" "{\"tool_name\":\"Write\",\"toolInput\":{\"file_path\":\"$PJ/src/a.py\"}}"
-    [[ "$BRRC" -eq 2 ]] && printf '%s' "$BRERR" | grep -q "写源码区" \
+    [[ "$BRRC" -eq 2 ]] && grep -q "写源码区" <<< "$(printf '%s' "$BRERR")" \
       && ok "${_label} 屏蔽 ${_mask}（${_need} 级）→ deny exit 2" \
       || bad "${_label} 屏蔽 ${_mask} 后 deny 失效（rc=${BRRC}）"
   else
@@ -145,7 +145,7 @@ for _paths in "$TMP/b1:$P3" "$TMP/b2:$P3" "$TMP/b3:$P3"; do
 done
 # 3e 全缺：放行 + stderr 披露一行
 run_br "$TMP/b4:$P3" "{\"tool_name\":\"Write\",\"toolInput\":{\"file_path\":\"$PJ/src/a.py\"}}"
-[[ "$BRRC" -eq 0 ]] && printf '%s' "$BRERR" | grep -q "解析链全缺" \
+[[ "$BRRC" -eq 0 ]] && grep -q "解析链全缺" <<< "$(printf '%s' "$BRERR")" \
   && ok "3e 解析链全缺 → 放行且 stderr 披露「解析链全缺」" \
   || bad "3e 全缺行为异常（rc=${BRRC}，err=${BRERR}）"
 # 3f --self-test：正常 rc=0；全缺 rc=1（L1 面失效须可发现）
@@ -178,7 +178,7 @@ _rc=0; PATH="$TMP/b1:$P3" bash "$HOOK" --self-test >/dev/null 2>&1 || _rc=$?
   || bad "4b stub python3 下 fail-gate 盲化（rc=${_rc}）"
 _st_out="$(printf '{"hook_event_name":"PreToolUse","tool_name":"Write","tool_input":{"file_path":"%s/src/a.py"},"cwd":"%s"}' "$PJ" "$PJ" \
   | PATH="$TMP/b1:$P3" CLAUDE_PLUGIN_ROOT="$SK" bash "$HOOK" 2>/dev/null || true)"
-printf '%s' "$_st_out" | grep -q '"permissionDecision":"deny"' \
+grep -q '"permissionDecision":"deny"' <<< "$(printf '%s' "$_st_out")" \
   && ok "4c stub python3 下 hook 仍输出 spec deny JSON" || bad "4c stub python3 下 hook 无 deny"
 _rc=0; PATH="$P3" bash "$BRC" --host opencode --tool bash --cmd "git status
 npm publish" --cwd "$PJ" >/dev/null 2>&1 || _rc=$?
@@ -210,10 +210,10 @@ else
 fi
 mkdir -p "$GP/docs/specs" && printf '# X\n## 决策记录\n- A\n' > "$GP/docs/specs/001.md"
 _out=$(cd "$GP" && bash "$S/precheck.sh" --spec-first 2>&1) || true
-printf '%s' "$_out" | grep -q "已批准 spec" && ok "5b L3 有 spec PASS" || bad "5b L3 有 spec 未 PASS: ${_out}"
+grep -q "已批准 spec" <<< "$(printf '%s' "$_out")" && ok "5b L3 有 spec PASS" || bad "5b L3 有 spec 未 PASS: ${_out}"
 sed -i.bak 's|SPEC_REQUIRED="\${SPEC_REQUIRED:-1}"|SPEC_REQUIRED="0"|' "$S/precheck.conf" && rm -f "$S/precheck.conf.bak"
 _out=$(cd "$GP" && bash "$S/precheck.sh" --spec-first 2>&1) || true
-printf '%s' "$_out" | grep -q "SKIPPED" && ok "5c L3 开关关 ⊘ SKIPPED 披露" || bad "5c L3 未披露跳过"
+grep -q "SKIPPED" <<< "$(printf '%s' "$_out")" && ok "5c L3 开关关 ⊘ SKIPPED 披露" || bad "5c L3 未披露跳过"
 
 if [[ "$FAIL" -eq 0 ]]; then echo "test-r128-spec-first: PASS"; else echo "test-r128-spec-first: FAIL" >&2; fi
 exit "$FAIL"

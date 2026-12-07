@@ -58,7 +58,7 @@ PROTECTED_BRANCH_ALLOW="*.md docs/**"
 BRANCH_REGEX='^(feat|fix|refactor)/.+'
 EOF
 _out="$(bash "$S/precheck.sh" --branch 2>&1)"; _rc=$?
-if [[ "$_rc" -eq 0 ]] && printf '%s' "$_out" | grep -q '保护分支 main：merge 态/零变更/仅白名单改动'; then
+if [[ "$_rc" -eq 0 ]] && grep -q '保护分支 main：merge 态/零变更/仅白名单改动' <<< "$(printf '%s' "$_out")"; then
   ok "②b merge 态放行（冲突工作区白名单外源码仍绿，rc=0）"
 else
   bad "②b merge 态被误拦（rc=${_rc}）：$(printf '%s' "$_out" | grep '分支' | head -2)"
@@ -68,7 +68,7 @@ fi
 git -C "$P" merge --abort
 printf 'dev-on-main\n' > "$P/a.txt"
 _out2="$(bash "$S/precheck.sh" --branch 2>&1)"; _rc2=$?
-if [[ "$_rc2" -eq 1 ]] && printf '%s' "$_out2" | grep -q '保护分支 main 上有实质开发改动'; then
+if [[ "$_rc2" -eq 1 ]] && grep -q '保护分支 main 上有实质开发改动' <<< "$(printf '%s' "$_out2")"; then
   ok "②c 非 merge 态的白名单外改动恢复拦截（放行仅限 merge 进行中）"
 else
   bad "②c 非 merge 态未恢复拦截（rc=${_rc2}）"

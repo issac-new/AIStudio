@@ -180,6 +180,81 @@ describe('deploy-agent-runtime：worktree 宿主写入隔离', () => {
   })
 })
 
+describe('deploy-agent-runtime：认证镜像宿主拒写', () => {
+  // 宿主安装树由宿主 patches/overlay.py 按认证镜像逐文件写入之后，任何直写都是错的：写进去的文件
+  // 5 分钟内被看门狗还原并归档，期间启动的进程却会导入外来内容。判据只看目的地——目的地所在 home 的
+  // patches/ 下同时有 overlay.py 与 apply-source-patches.sh——与它由哪种方式选中无关。
+  // tmp 由文件顶部的 beforeAll 赋值，这里的路径只能在 beforeAll 里算
+  let certHome: string
+  let certRoot: string
+  let certManifest: string
+  const REFUSAL = '拒绝直写认证镜像管理的安装树'
+  beforeAll(() => {
+    certHome = join(tmp, 'cert-home')
+    certRoot = join(certHome, 'hermes-agent')
+    certManifest = join(tmp, 'cert-runtime-manifest.json')
+    mkdirSync(join(certHome, 'patches'), { recursive: true })
+    writeFileSync(join(certHome, 'patches', 'overlay.py'), '# 认证镜像机制的登记文件（沙箱占位）\n')
+    writeFileSync(join(certHome, 'patches', 'apply-source-patches.sh'), '#!/usr/bin/env bash\n')
+    writeFileSync(certManifest, JSON.stringify({
+      root: srcRoot, // 绝对 root：直接采用（测试隔离面）
+      target: '~/.hermes/hermes-agent',
+      files: [
+        { source: 'same.py', dest: 'same.py' },
+        { source: 'sub/new.py', dest: 'sub/new.py' },
+      ],
+    }))
+  })
+  afterAll(() => { rmSync(certHome, { recursive: true, force: true }) })
+  const runCert = (args: string[], extraEnv: Record<string, string> = {}) => {
+    const env = { ...process.env, HOME: certHome, RUNTIME_DEPLOY_MANIFEST: certManifest, ...extraEnv }
+    const r = spawnSync('node', [SCRIPT, ...args], { env, encoding: 'utf8', maxBuffer: 4 * 1024 * 1024, timeout: SPAWN_TIMEOUT_MS })
+    // 说明文字走 stderr、状态面走 stdout：末行 RESULT 只在 stdout 上取
+    return { code: r.status ?? 1, out: spawnNote(r) + (r.stdout ?? '') + (r.stderr ?? ''), stdout: r.stdout ?? '' }
+  }
+  const lastLine = (stdout: string) => stdout.trim().split('\n').at(-1)
+  const treeCreated = () => existsSync(join(certHome, '.hermes'))
+
+  it('显式目标（--runtime）指向认证宿主的安装树 + --apply --force → exit 1、RESULT status=failed、不落任何文件', () => {
+    const r = runCert(['--apply', '--force', '--runtime', certRoot])
+    expect(r.code).toBe(1)
+    expect(r.out).toContain(REFUSAL)
+    expect(lastLine(r.stdout)).toBe('RESULT status=failed')
+    expect(r.out).toContain('--export-host-patch')
+    expect(r.out).toContain(join(certHome, 'patches', 'apply-source-patches.sh'))
+    expect(existsSync(join(certRoot, 'same.py'))).toBe(false)
+  })
+
+  it('默认目标 + 应急放行（RUNTIME_DEPLOY_ALLOW_HOST_WRITE=1）落在认证宿主 → 同样拒绝', () => {
+    const r = runCert(['--apply', '--force'], {
+      RUNTIME_DEPLOY_LINKED_WORKTREE: '0',
+      RUNTIME_DEPLOY_ALLOW_HOST_WRITE: '1',
+      RUNTIME_DEPLOY_ALLOW_WORKTREE: '1',
+    })
+    expect(r.code).toBe(1)
+    expect(r.out).toContain(REFUSAL)
+    expect(lastLine(r.stdout)).toBe('RESULT status=failed')
+    expect(treeCreated()).toBe(false)
+  })
+
+  it('对照：同一清单写到没有登记文件的普通目录 → 照常同步（拒绝的原因是认证登记，不是清单或参数）', () => {
+    const plainRoot = join(tmp, 'plain-home', 'hermes-agent')
+    const r = runCert(['--apply', '--runtime', plainRoot])
+    expect(r.code).toBe(0)
+    expect(r.out).not.toContain(REFUSAL)
+    expect(lastLine(r.stdout)).toBe('RESULT status=complete')
+    expect(existsSync(join(plainRoot, 'same.py'))).toBe(true)
+    rmSync(join(tmp, 'plain-home'), { recursive: true, force: true })
+  })
+
+  it('对照：认证宿主上的只读盘点（不带 --apply）仍然放行', () => {
+    const r = runCert(['--runtime', certRoot])
+    expect(r.code).toBe(0)
+    expect(r.out).not.toContain(REFUSAL)
+    expect(treeCreated()).toBe(false)
+  })
+})
+
 describe('部署后导入冒烟（宿主版本错配守卫）', () => {
   function makeTarget(ok: boolean): string {
     const target = mkdtempSync(join(tmpdir(), 'deploy-smoke-'))

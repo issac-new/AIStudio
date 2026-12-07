@@ -23,7 +23,7 @@ cp "$ROOT/assets/precheck.sh" "$ROOT/assets/gate-enforce-level.conf" \
    "$ROOT/assets/gates-strict.sh" "$ROOT/assets/gates-warn.sh" "$ROOT/assets/gates-advisory.sh" "$SB/assets/"
 sum_before="$(cksum "$SB/assets"/* | awk '{print $1, $2}' | sort)"
 out="$(bash "$SB/scripts/split-gates.sh" 2>&1)"; rc=$?
-[[ $rc -eq 0 ]] && printf '%s\n' "$out" | grep -q "已拆分（gates-strict.sh 已存在），跳过" \
+[[ $rc -eq 0 ]] && grep -q "已拆分（gates-strict.sh 已存在），跳过" <<< "$(printf '%s\n' "$out")" \
   && ok "已拆分态 rc=0 + 明确跳过" || bad "守卫态 rc=${rc}: ${out}"
 sum_after="$(cksum "$SB/assets"/* | awk '{print $1, $2}' | sort)"
 [[ "$sum_before" == "$sum_after" ]] && ok "重跑零 diff（5 文件 cksum 全等）" || bad "守卫态改动了文件"
@@ -35,7 +35,7 @@ mkdir -p "$SB/scripts" "$SB/assets"
 cp "$ROOT/scripts/split-gates.sh" "$SB/scripts/"
 printf 'x\n' > "$SB/assets/precheck.sh"
 out="$(bash "$SB/scripts/split-gates.sh" 2>&1)"; rc=$?
-[[ $rc -eq 1 ]] && printf '%s\n' "$out" | grep -q "precheck.sh 或 gate-enforce-level.conf 不存在" \
+[[ $rc -eq 1 ]] && grep -q "precheck.sh 或 gate-enforce-level.conf 不存在" <<< "$(printf '%s\n' "$out")" \
   && ok "缺 conf rc=1" || bad "缺 conf rc=${rc}"
 SB="$TMP/nopre"
 mkdir -p "$SB/scripts" "$SB/assets"
@@ -85,7 +85,7 @@ seq "$TOTAL" | awk -v r="$MINI" '
 sed -i.bak '1150s/.*/_load_enforce_levels/' "$SB/assets/precheck.sh" && rm -f "$SB/assets/precheck.sh.bak"
 cp "$ROOT/assets/gate-enforce-level.conf" "$SB/assets/"
 out="$(bash "$SB/scripts/split-gates.sh" 2>&1)"; rc=$?
-[[ $rc -eq 0 ]] && printf '%s\n' "$out" | grep -q "precheck.sh 已删除门禁函数 + 插入 source 守卫" \
+[[ $rc -eq 0 ]] && grep -q "precheck.sh 已删除门禁函数 + 插入 source 守卫" <<< "$(printf '%s\n' "$out")" \
   && ok "迷你拆分 rc=0 + 完成提示" || bad "迷你拆分 rc=${rc}: ${out}"
 [[ "$(printf '%s\n' "$out" | grep -c '2 个函数')" -eq 3 ]] \
   && ok "三档各抽 2 函数（输出计数 2×3）" || bad "函数计数异常: ${out}"
@@ -150,7 +150,7 @@ cp "$ROOT/assets/gate-enforce-level.conf" "$SB/assets/"
 sum0="$(cksum "$SB/assets/precheck.sh" | awk '{print $1}')"
 out="$(bash "$SB/scripts/split-gates.sh" 2>&1)"; rc=$?
 sum1="$(cksum "$SB/assets/precheck.sh" | awk '{print $1}')"
-[[ $rc -eq 1 ]] && printf '%s\n' "$out" | grep -q "拆分后主文件行数异常" \
+[[ $rc -eq 1 ]] && grep -q "拆分后主文件行数异常" <<< "$(printf '%s\n' "$out")" \
   && ok "行数异常 rc=1 + 拒绝覆盖提示" || bad "行数防线 rc=${rc}: ${out}"
 [[ "$sum0" == "$sum1" ]] && ok "原 precheck 未被覆盖" || bad "异常态覆盖了原文件"
 [[ -f "$SB/assets/precheck.sh.tmp" ]] && ok ".tmp 保留供人工核查" || bad ".tmp 未保留"

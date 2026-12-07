@@ -20,7 +20,7 @@ mkdir -p "$TMP/s1/references"
 printf '# t skill\nstatus: draft\n' > "$TMP/s1/SKILL.md"
 printf '# m\n\n| a | （P1 待补）说明 |\n' > "$TMP/s1/references/reference-manual.md"
 out=$(bash scripts/generate-skill.sh --verify-completeness "$TMP/s1" --strict 2>&1)
-printf '%s' "$out" | grep -q 'P1' \
+grep -q 'P1' <<< "$(printf '%s' "$out")" \
   && ok "L1 P1 待补独立检出（行为锁）" || bad "L1 P1 行漏检（A1 回归）：${out}" 
 
 # --- L2 行为锁：自指 build → 留空 ---

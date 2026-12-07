@@ -22,7 +22,7 @@ bad() { echo "  ✗ $1" >&2; FAIL=1; }
 # ===== 态1：verifier fixtures 模式空树 fail-closed（行为级） =====
 mkdir -p "$TMP/fakeroot/skills/swarm-yuan/tests"            # 有 swarm-yuan 树但无 fixtures 目录
 out="$(bash "$VERIFIER" fixtures "$TMP/fakeroot" 2>&1)"; rc=$?
-if [[ $rc -ne 0 ]] && printf '%s' "$out" | grep -q '拒绝 vacuous pass'; then
+if [[ $rc -ne 0 ]] && grep -q '拒绝 vacuous pass' <<< "$(printf '%s' "$out")"; then
   ok "态1 fixtures 空树 fail-closed（rc=${rc}）"
 else
   bad "态1 空树未拦截 rc=${rc}：$out"
@@ -31,7 +31,7 @@ fi
 # ===== 态2：verifier gate-fixtures 模式空目录 fail-closed（行为级） =====
 mkdir -p "$TMP/fakeroot/skills/swarm-yuan/tests/gate-fixtures"   # 目录在但空
 out="$(bash "$VERIFIER" gate-fixtures "$TMP/fakeroot" 2>&1)"; rc=$?
-if [[ $rc -ne 0 ]] && printf '%s' "$out" | grep -q '拒绝 vacuous pass'; then
+if [[ $rc -ne 0 ]] && grep -q '拒绝 vacuous pass' <<< "$(printf '%s' "$out")"; then
   ok "态2 gate-fixtures 空目录 fail-closed（rc=${rc}）"
 else
   bad "态2 空目录未拦截 rc=${rc}：$out"
@@ -51,7 +51,7 @@ rm -rf "$LOCK_DIR"; mkdir -p "$LOCK_DIR"
 printf '%s\n' "$$" > "$LOCK_DIR/pid"               # 本测试进程存活 → 模拟在跑 sweep
 out="$(bash "$BASE/tests/run-sweep.sh" 2>&1)"; rc=$?
 rm -rf "$LOCK_DIR"
-if [[ $rc -eq 2 ]] && printf '%s' "$out" | grep -q '已有 sweep 在本仓库树运行'; then
+if [[ $rc -eq 2 ]] && grep -q '已有 sweep 在本仓库树运行' <<< "$(printf '%s' "$out")"; then
   ok "态4 活锁占位时 sweep 拒跑（rc=2）"
 else
   bad "态4 并发锁未生效 rc=${rc}：$out"
@@ -65,7 +65,7 @@ printf '%s\n' "$_dead" > "$LOCK_DIR/pid"
 # 不真跑全量 sweep——只验证能越过锁检查点：用 timeout 截断，输出含「本地全量回归」头即越锁
 out="$( (bash "$BASE/tests/run-sweep.sh" 2>&1 & echo $! > "$TMP/sweep.pid"; sleep 5; kill "$(cat "$TMP/sweep.pid")" 2>/dev/null; wait "$(cat "$TMP/sweep.pid")" 2>/dev/null) )"
 # 越锁证据：输出出现回归头；锁被清理（trap）或留死锁由下一轮回收
-printf '%s' "$out" | grep -q '本地全量回归' && _passed=1 || _passed=0
+grep -q '本地全量回归' <<< "$(printf '%s' "$out")" && _passed=1 || _passed=0
 rm -rf "$LOCK_DIR"                                  # 被杀进程的 trap 未必跑，兜底清锁
 if [[ "$_passed" -eq 1 ]]; then
   ok "态5 陈旧锁回收后续跑（越锁点输出回归头）"

@@ -81,7 +81,7 @@ printf 'PROJECT_DIR="%s"\nIMPACT_SPEC_FILE="docs/spec.md"\n' "$PROJ3" > "$PROJ3/
   && git config user.email t@t.local && git config user.name t \
   && git add -A && git commit -qm init)
 out3=$( cd "$PROJ3" && bash scripts/precheck.sh --impact 2>&1 ); rc3=$?
-[[ $rc3 -eq 0 ]] && printf '%s\n' "$out3" | grep -q '基线无待审变更' \
+[[ $rc3 -eq 0 ]] && grep -q '基线无待审变更' <<< "$(printf '%s\n' "$out3")" \
   && ok "态5 真实 precheck 干净基线不崩且短路放行" \
   || bad "态5 真实 precheck 崩溃或未放行（rc=${rc3}）: $(printf '%s\n' "$out3" | tail -3 | tr '\n' ' ')"
 

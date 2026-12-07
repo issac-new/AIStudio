@@ -58,7 +58,7 @@ else
   bad "upgrade 覆盖了用户模板内容（rc=${rc}）"
 fi
 bdir=$(find "$SKILL" -maxdepth 1 -type d -name '.upgrade-backup-*' -print 2>/dev/null | head -1)
-if [[ -n "$bdir" ]] && ! printf '%s' "$(basename "$bdir")" | grep -q ':'; then
+if [[ -n "$bdir" ]] && ! grep -q ':' <<< "$(printf '%s' "$(basename "$bdir")")"; then
   ok "upgrade 备份目录名无冒号"
 else
   bad "upgrade 备份目录名含冒号或缺失（${bdir:-无}）"

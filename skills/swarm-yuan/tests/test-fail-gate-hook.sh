@@ -33,7 +33,7 @@ EOF
 # --- 态 1：Write 拦截（flag 存在 + 白名单配） ---
 setup_proj "$TMP/p1" ""
 out=$(echo '{"hook_event_name":"PreToolUse","tool_name":"Write","tool_input":{"file_path":"'$TMP'/p1/src/foo.py"},"cwd":"'$TMP'/p1"}' | bash "$HOOK" 2>&1)
-echo "$out" | grep -q '"permissionDecision":"deny"' && ok "态1 Write 拦截 deny JSON" || bad "态1 未 deny: $out"
+grep -q '"permissionDecision":"deny"' <<< "$(echo "$out")" && ok "态1 Write 拦截 deny JSON" || bad "态1 未 deny: $out"
 
 # --- 态 2：Write 落盘审计（gate-deny.jsonl） ---
 [[ -f "$TMP/p1/.swarm-yuan/gate-deny.jsonl" ]] && ok "态2 deny 落盘存在" || bad "态2 deny 未落盘"
@@ -46,8 +46,8 @@ out=$(echo '{"hook_event_name":"PreToolUse","tool_name":"Write","tool_input":{"f
 # --- 态 4：Bash 推进态拦截（GATE_ENFORCE_DENY_BASH=push,commit）---
 setup_proj "$TMP/p4" 'GATE_ENFORCE_DENY_BASH="push,commit"'
 out=$(echo '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"git push origin main"},"cwd":"'$TMP'/p4"}' | bash "$HOOK" 2>&1)
-echo "$out" | grep -q '"permissionDecision":"deny"' && ok "态4 Bash git push 拦截" || bad "态4 未 deny: $out"
-echo "$out" | grep -q 'GATE_ENFORCE_DENY_BASH' && ok "态4 deny 提示含 GATE_ENFORCE_DENY_BASH" || bad "态4 deny 缺开关提示"
+grep -q '"permissionDecision":"deny"' <<< "$(echo "$out")" && ok "态4 Bash git push 拦截" || bad "态4 未 deny: $out"
+grep -q 'GATE_ENFORCE_DENY_BASH' <<< "$(echo "$out")" && ok "态4 deny 提示含 GATE_ENFORCE_DENY_BASH" || bad "态4 deny 缺开关提示"
 
 # --- 态 5：Bash 只读放行（git status 不在白名单） ---
 out=$(echo '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"git status"},"cwd":"'$TMP'/p4"}' | bash "$HOOK" 2>&1)
@@ -60,7 +60,7 @@ out=$(echo '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"co
 # --- 态 7：Bash 白名单精确匹配（npm:publish） ---
 setup_proj "$TMP/p7" 'GATE_ENFORCE_DENY_BASH="npm:publish"'
 out=$(echo '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"npm publish"},"cwd":"'$TMP'/p7"}' | bash "$HOOK" 2>&1)
-echo "$out" | grep -q '"permissionDecision":"deny"' && ok "态7 npm:publish 精确拦截" || bad "态7 未 deny: $out"
+grep -q '"permissionDecision":"deny"' <<< "$(echo "$out")" && ok "态7 npm:publish 精确拦截" || bad "态7 未 deny: $out"
 # 同 conf 下 npm install 应放行（不在白名单）
 out=$(echo '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"npm install"},"cwd":"'$TMP'/p7"}' | bash "$HOOK" 2>&1)
 [[ -z "$out" ]] && ok "态7 npm install 放行（非白名单）" || bad "态7 误拦 install: $out"
@@ -133,9 +133,9 @@ mkdir -p "$TMP/p11/.swarm-yuan"
 printf '{"ts":"2026-08-20T01:00:00Z","tool":"Write","target":"src/a.py","gates":"security"}\n' > "$TMP/p11/.swarm-yuan/gate-deny.jsonl"
 out=$(bash "$HOOK" --report --project "$TMP/p11" 2>&1); rc=$?
 [[ $rc -eq 0 ]] && ok "态11 --report exit 0" || bad "态11 exit=$rc"
-echo "$out" | grep -q '^## fail-gate deny 报告' && ok "态11 旧版报告标题命中" || bad "态11 缺旧标题: $out"
-echo "$out" | grep -q '按门禁聚合' && ok "态11 聚合段命中" || bad "态11 缺聚合段: $out"
-echo "$out" | grep -q 'security' && ok "态11 security 门禁命中" || bad "态11 缺 security: $out"
+grep -q '^## fail-gate deny 报告' <<< "$(echo "$out")" && ok "态11 旧版报告标题命中" || bad "态11 缺旧标题: $out"
+grep -q '按门禁聚合' <<< "$(echo "$out")" && ok "态11 聚合段命中" || bad "态11 缺聚合段: $out"
+grep -q 'security' <<< "$(echo "$out")" && ok "态11 security 门禁命中" || bad "态11 缺 security: $out"
 
 # --- 态 12：--report N（限制条数，旧格式项目） ---
 printf '{"ts":"2026-08-20T02:00:00Z","tool":"Edit","target":"src/b.py","gates":"security"}\n' >> "$TMP/p11/.swarm-yuan/gate-deny.jsonl"
@@ -145,7 +145,7 @@ line_count=$(echo "$out" | grep -cE '^202[0-9]-' || true)
 
 # --- 态 13：--report 无文件（fail-open） ---
 out=$(bash "$HOOK" --report --project "$TMP" 2>&1); rc=$?
-[[ $rc -eq 0 ]] && echo "$out" | grep -q '无 deny 事件' && ok "态13 无文件 fail-open" || bad "态13 exit=$rc 或缺提示: $out"
+[[ $rc -eq 0 ]] && grep -q '无 deny 事件' <<< "$(echo "$out")" && ok "态13 无文件 fail-open" || bad "态13 exit=$rc 或缺提示: $out"
 
 # ===== WP-R12-A：gate-audit.jsonl 全量决策审计 =====
 
@@ -171,10 +171,10 @@ grep -q '"handler":"fail-gate-hook:bash"' "$TMP/p4/.swarm-yuan/gate-audit.jsonl"
 # p1 的决策点：态1 deny + 态3 pass = 2 点 1 deny → 拦截率 50.0%
 out=$(bash "$HOOK" --report --project "$TMP/p1" 2>&1); rc=$?
 [[ $rc -eq 0 ]] && ok "态18 --report exit 0" || bad "态18 exit=$rc"
-echo "$out" | grep -q '^## fail-gate 审计报告' && ok "态18 新报告标题命中" || bad "态18 缺新标题: $out"
-echo "$out" | grep -q '拦截率' && ok "态18 拦截率段命中" || bad "态18 缺拦截率段: $out"
-echo "$out" | grep -q '50.0%' && ok "态18 拦截率 50.0% 正确" || bad "态18 拦截率错误: $(echo "$out" | grep '%')"
-echo "$out" | grep -q '按工具决策分布' && ok "态18 工具决策分布段命中" || bad "态18 缺分布段: $out"
+grep -q '^## fail-gate 审计报告' <<< "$(echo "$out")" && ok "态18 新报告标题命中" || bad "态18 缺新标题: $out"
+grep -q '拦截率' <<< "$(echo "$out")" && ok "态18 拦截率段命中" || bad "态18 缺拦截率段: $out"
+grep -q '50.0%' <<< "$(echo "$out")" && ok "态18 拦截率 50.0% 正确" || bad "态18 拦截率错误: $(echo "$out" | grep '%')"
+grep -q '按工具决策分布' <<< "$(echo "$out")" && ok "态18 工具决策分布段命中" || bad "态18 缺分布段: $out"
 
 # --- 态 19-22：rules.d 无条件面（audit-claims-reality 修复回归锚）---
 # 修复前：rules.d 求值被 GATE_ENFORCE_DENY 空 + GATE_ENFORCE_DENY_BASH 空两道 early-exit 挡死，
@@ -200,8 +200,8 @@ EOF
 # 态 19：默认配置（白名单全空）+ 无 flag → rules.d FORBID（npm publish）仍硬拦
 setup_rules_proj "$TMP/pr1"
 out=$(echo '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"npm publish --access public"},"cwd":"'$TMP'/pr1"}' | bash "$TMP/pr1/scripts/fail-gate-hook.sh" 2>&1)
-echo "$out" | grep -q '"permissionDecision":"deny"' && ok "态19 rules.d forbid 默认配置硬拦" || bad "态19 未 deny: $out"
-echo "$out" | grep -q '替代' && ok "态19 deny 消息带替代方案" || bad "态19 缺替代方案: $out"
+grep -q '"permissionDecision":"deny"' <<< "$(echo "$out")" && ok "态19 rules.d forbid 默认配置硬拦" || bad "态19 未 deny: $out"
+grep -q '替代' <<< "$(echo "$out")" && ok "态19 deny 消息带替代方案" || bad "态19 缺替代方案: $out"
 grep -q '"reason":"rules-forbid"' "$TMP/pr1/.swarm-yuan/gate-audit.jsonl" 2>/dev/null \
   && ok "态19 forbid 审计落盘" || bad "态19 审计未落盘"
 
@@ -213,7 +213,7 @@ grep -q '"reason":"rules-allow"' "$TMP/pr1/.swarm-yuan/gate-audit.jsonl" 2>/dev/
 
 # 态 21：rm -rf 命中 forbid（无条件面第二条默认规则）
 out=$(echo '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"rm -rf node_modules"},"cwd":"'$TMP'/pr1"}' | bash "$TMP/pr1/scripts/fail-gate-hook.sh" 2>&1)
-echo "$out" | grep -q '"permissionDecision":"deny"' && ok "态21 rm -rf forbid 硬拦" || bad "态21 未 deny: $out"
+grep -q '"permissionDecision":"deny"' <<< "$(echo "$out")" && ok "态21 rm -rf forbid 硬拦" || bad "态21 未 deny: $out"
 
 # 态 22：prompt 命中（git push）+ 默认配置（白名单空）→ 落回白名单 → 放行不拦
 out=$(echo '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"git push origin main"},"cwd":"'$TMP'/pr1"}' | bash "$TMP/pr1/scripts/fail-gate-hook.sh" 2>&1)
@@ -225,7 +225,7 @@ setup_rules_proj "$TMP/pr2"
 sed -i.bak 's/status: active/status: draft/' "$TMP/pr2/SKILL.md"
 rm -f "$TMP/pr2/SKILL.md.bak"
 out=$(echo '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"rm -rf node_modules"},"cwd":"'$TMP'/pr2"}' | bash "$TMP/pr2/scripts/fail-gate-hook.sh" 2>&1)
-echo "$out" | grep -q '"permissionDecision":"deny"' && ok "态23 draft 期 forbid 仍硬拦" || bad "态23 draft 吞了 forbid: $out"
+grep -q '"permissionDecision":"deny"' <<< "$(echo "$out")" && ok "态23 draft 期 forbid 仍硬拦" || bad "态23 draft 吞了 forbid: $out"
 out=$(echo '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"git status"},"cwd":"'$TMP'/pr2"}' | bash "$TMP/pr2/scripts/fail-gate-hook.sh" 2>&1)
 [[ -z "$out" ]] && ok "态23 draft 期 allow 仍放行" || bad "态23 draft 误拦只读: $out"
 
@@ -248,7 +248,7 @@ EOF
 setup_spec_proj "$TMP/ps1"
 # 态24：无 spec 写源码区 → deny
 out=$(printf '%s' '{"hook_event_name":"PreToolUse","tool_name":"Write","tool_input":{"file_path":"'$TMP'/ps1/src/foo.py"},"cwd":"'$TMP'/ps1"}' | bash "$TMP/ps1/scripts/fail-gate-hook.sh" 2>&1)
-echo "$out" | grep -q '"permissionDecision":"deny"' && ok "态24 无 spec 写 src/ 硬拦" || bad "态24 未 deny: $out"
+grep -q '"permissionDecision":"deny"' <<< "$(echo "$out")" && ok "态24 无 spec 写 src/ 硬拦" || bad "态24 未 deny: $out"
 # 态25：已批准 spec（含决策记录、无占位符）→ 放行
 printf '# 需求 X\n## 决策记录\n- 方案 A\n' > "$TMP/ps1/docs/specs/001.md"
 out=$(printf '%s' '{"hook_event_name":"PreToolUse","tool_name":"Write","tool_input":{"file_path":"'$TMP'/ps1/src/foo.py"},"cwd":"'$TMP'/ps1"}' | bash "$TMP/ps1/scripts/fail-gate-hook.sh" 2>&1)
@@ -256,7 +256,7 @@ out=$(printf '%s' '{"hook_event_name":"PreToolUse","tool_name":"Write","tool_inp
 # 态26：占位符 spec → deny（骨架铁律同款：占位不算批准）
 rm "$TMP/ps1/docs/specs/001.md"; printf '# s\n## 决策记录\n- 待填充\n' > "$TMP/ps1/docs/specs/002.md"
 out=$(printf '%s' '{"hook_event_name":"PreToolUse","tool_name":"Write","tool_input":{"file_path":"'$TMP'/ps1/src/foo.py"},"cwd":"'$TMP'/ps1"}' | bash "$TMP/ps1/scripts/fail-gate-hook.sh" 2>&1)
-echo "$out" | grep -q '"permissionDecision":"deny"' && ok "态26 占位符 spec 仍拦" || bad "态26 占位符被放行: $out"
+grep -q '"permissionDecision":"deny"' <<< "$(echo "$out")" && ok "态26 占位符 spec 仍拦" || bad "态26 占位符被放行: $out"
 rm "$TMP/ps1/docs/specs/002.md"
 # 态27：draft 骨架期 → spec 门放行（骨架期无 spec 是常态）
 sed -i.bak 's/status: active/status: draft/' "$TMP/ps1/SKILL.md"; rm -f "$TMP/ps1/SKILL.md.bak"
@@ -282,7 +282,7 @@ EOF
 cp "$HOOK" "$TMP/skill28/scripts/fail-gate-hook.sh"; cp "$SPFLIB" "$TMP/skill28/scripts/spec-first-lib.sh"
 # 态28：双目录布局无 spec 写项目 src/ → deny（conf 自引用默认 SPEC_REQUIRED 求值为 1）
 out=$(printf '%s' '{"hook_event_name":"PreToolUse","tool_name":"Write","tool_input":{"file_path":"'$TMP'/proj28/src/foo.py"},"cwd":"'$TMP'/proj28"}' | CLAUDE_PLUGIN_ROOT="$TMP/skill28" bash "$TMP/skill28/scripts/fail-gate-hook.sh" 2>&1)
-echo "$out" | grep -q '"permissionDecision":"deny"' && ok "态28 双目录布局无 spec 硬拦（#20b 锁死）" || bad "态28 双目录未 deny: $out"
+grep -q '"permissionDecision":"deny"' <<< "$(echo "$out")" && ok "态28 双目录布局无 spec 硬拦（#20b 锁死）" || bad "态28 双目录未 deny: $out"
 # 态29：双目录布局批准 spec → 放行（spec 搜索根=项目侧）
 mkdir -p "$TMP/proj28/docs/specs"; printf '# X\n## 决策记录\n- 方案 A\n' > "$TMP/proj28/docs/specs/001.md"
 out=$(printf '%s' '{"hook_event_name":"PreToolUse","tool_name":"Write","tool_input":{"file_path":"'$TMP'/proj28/src/foo.py"},"cwd":"'$TMP'/proj28"}' | CLAUDE_PLUGIN_ROOT="$TMP/skill28" bash "$TMP/skill28/scripts/fail-gate-hook.sh" 2>&1)
@@ -320,9 +320,9 @@ if command -v python3 >/dev/null 2>&1; then
   printf '%s' "$out" | python3 -c 'import sys,json; json.load(sys.stdin)' 2>/dev/null \
     && ok "态30 注释 conf 下 deny JSON 合法" || bad "态30 deny JSON 非法: $out"
 else
-  echo "$out" | grep -q 'MEASURE' || ok "态30 deny 输出不含注释文本（无 python3 降级）" || bad "态30 注释混入输出: $out"
+  grep -q 'MEASURE' <<< "$(echo "$out")" || ok "态30 deny 输出不含注释文本（无 python3 降级）" || bad "态30 注释混入输出: $out"
 fi
-echo "$out" | grep -q '"permissionDecision":"deny"' && ok "态30 注释 conf 拦截功能正常" || bad "态30 未 deny: $out"
+grep -q '"permissionDecision":"deny"' <<< "$(echo "$out")" && ok "态30 注释 conf 拦截功能正常" || bad "态30 未 deny: $out"
 grep -q 'MEASURE' "$TMP/p30/.swarm-yuan/gate-deny.jsonl" 2>/dev/null && bad "态30 审计 gates 字段混入注释" || ok "态30 审计 gates 字段干净"
 
 # 态31：注释 conf 的 GATE_ENFORCE_DENY_BASH → 白名单解析干净，git push 仍拦、npm test 仍放行
@@ -331,7 +331,7 @@ mkdir -p "$TMP/p31/.swarm-yuan"
 printf 'gate_security_test\n' > "$TMP/p31/.swarm-yuan/.gate-fail-flag"
 echo '{"hook_event_name":"PostToolUse","tool_name":"Bash","tool_input":{"command":"bash scripts/precheck.sh --all"},"tool_response":{"exit_code":1},"cwd":"'$TMP'/p31"}' | bash "$HOOK" >/dev/null 2>&1
 out=$(echo '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"git push origin main"},"cwd":"'$TMP'/p31"}' | bash "$HOOK" 2>&1)
-echo "$out" | grep -q '"permissionDecision":"deny"' && ok "态31 注释 BASH 白名单 git push 仍拦" || bad "态31 未 deny: $out"
+grep -q '"permissionDecision":"deny"' <<< "$(echo "$out")" && ok "态31 注释 BASH 白名单 git push 仍拦" || bad "态31 未 deny: $out"
 out=$(echo '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"npm test"},"cwd":"'$TMP'/p31"}' | bash "$HOOK" 2>&1)
 [[ -z "$out" ]] && ok "态31 注释 BASH 白名单 npm test 仍放行" || bad "态31 误拦测试: $out"
 
@@ -356,7 +356,7 @@ EOF
 # 态32：WRITABLE_DIRS 带行尾注释 + 无 spec 写 src/ → 必须 deny（D5 回归锁）
 setup_wd_comment_proj "$TMP/p32" 'WRITABLE_DIRS=("src")  # MEASURE: characteristic=维护性 function=目录存在性 threshold=非空'
 out=$(printf '%s' '{"hook_event_name":"PreToolUse","tool_name":"Write","tool_input":{"file_path":"'$TMP'/p32/src/foo.py"},"cwd":"'$TMP'/p32"}' | bash "$TMP/p32/scripts/fail-gate-hook.sh" 2>&1)
-echo "$out" | grep -q '"permissionDecision":"deny"' && ok "态32 WRITABLE_DIRS 行尾注释仍拦（D5 锁）" || bad "态32 注释形态 spec-first 静默失效: $out"
+grep -q '"permissionDecision":"deny"' <<< "$(echo "$out")" && ok "态32 WRITABLE_DIRS 行尾注释仍拦（D5 锁）" || bad "态32 注释形态 spec-first 静默失效: $out"
 # 态33：同 conf 注释形态 + 已批准 spec → 放行（注释形态不误报）
 printf '# 需求 X\n## 决策记录\n- 方案 A\n' > "$TMP/p32/docs/specs/001.md"
 out=$(printf '%s' '{"hook_event_name":"PreToolUse","tool_name":"Write","tool_input":{"file_path":"'$TMP'/p32/src/foo.py"},"cwd":"'$TMP'/p32"}' | bash "$TMP/p32/scripts/fail-gate-hook.sh" 2>&1)
@@ -368,7 +368,7 @@ out=$(printf '%s' '{"hook_event_name":"PreToolUse","tool_name":"Write","tool_inp
 # 态35：多元素数组带注释——第二目录 app/ 也必须命中（剥引号+拆词不被注释污染）
 setup_wd_comment_proj "$TMP/p35" 'WRITABLE_DIRS=("src" "app")  # MEASURE: 双目录'
 out=$(printf '%s' '{"hook_event_name":"PreToolUse","tool_name":"Write","tool_input":{"file_path":"'$TMP'/p35/app/foo.py"},"cwd":"'$TMP'/p35"}' | bash "$TMP/p35/scripts/fail-gate-hook.sh" 2>&1)
-echo "$out" | grep -q '"permissionDecision":"deny"' && ok "态35 多元素数组+注释第二目录命中" || bad "态35 app/ 未命中: $out"
+grep -q '"permissionDecision":"deny"' <<< "$(echo "$out")" && ok "态35 多元素数组+注释第二目录命中" || bad "态35 app/ 未命中: $out"
 
 # 态36/37（R126-G1 回归锁）：PostToolUse 对"命令文本含 precheck.sh 的只读命令 rc=0"
 # 不得清 flag——旧实现在此按子串匹配 + rc=0 清 flag，一条 grep 就能解除 L1 拦截。

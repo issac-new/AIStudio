@@ -30,7 +30,7 @@ grep -q '由 scripts/gen-framework-index.sh 生成' "$SIG" && ok "生成声明�
 blk=$(awk '/^# >>> framework-signal-index >>>/{f=1;next}/^# <<< framework-signal-index <<</{f=0}f' "$GUIDE")
 n=$(printf '%s\n' "$blk" | grep -c .)
 [[ $n -le 5 ]] && ok "guide 区块 ≤5 行（实际 ${n}）" || bad "guide 区块 $n 行未指针化"
-printf '%s\n' "$blk" | grep -qF "assets/framework-signals.md" && ok "指针含 signals 路径" || bad "缺指针"
+grep -qF "assets/framework-signals.md" <<< "$(printf '%s\n' "$blk")" && ok "指针含 signals 路径" || bad "缺指针"
 grep -qF '# >>> framework-signal-index >>>' "$GUIDE" && grep -qF '# <<< framework-signal-index <<<' "$GUIDE" \
   && ok "标记保留" || bad "标记丢失"
 

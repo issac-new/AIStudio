@@ -51,7 +51,7 @@ if [[ $rc6 -eq 0 && "$skip_cnt" -eq 2 && -f "$TMP2/.swarm-yuan/project-knowledge
 else
   fail "披露契约破裂（rc=${rc6} skip=${skip_cnt}）：$(printf '%s' "$OUT6" | tail -5 | tr '\n' '|')"
 fi
-if printf '%s\n' "$OUT6" | grep -q '写入 1 / 跳过 2'; then
+if grep -q '写入 1 / 跳过 2' <<< "$(printf '%s\n' "$OUT6")"; then
   pass "汇总行如实计数（写入 1 / 跳过 2）"
 else
   fail "汇总行计数不实"
@@ -60,7 +60,7 @@ fi
 # 测试 7：SWARM_YUAN_MEM_BACKENDS 覆盖生效——清单只留 local 时 .zcode 即使存在也不写
 mkdir -p "$TMP2/.zcode/memories"
 OUT7=$(PROJECT_DIR="$TMP2" PATH="/usr/bin:/bin" SWARM_YUAN_MEM_BACKENDS="local" bash "$MW" 2>&1)
-if [[ ! -f "$TMP2/.zcode/memories/project-knowledge.md" ]] && printf '%s\n' "$OUT7" | grep -q '写入 1 / 跳过 0'; then
+if [[ ! -f "$TMP2/.zcode/memories/project-knowledge.md" ]] && grep -q '写入 1 / 跳过 0' <<< "$(printf '%s\n' "$OUT7")"; then
   pass "后端清单覆盖生效（SWARM_YUAN_MEM_BACKENDS=local 时 zcode 不写）"
 else
   fail "后端清单覆盖未生效"
@@ -79,7 +79,7 @@ exit 0
 CEOF
 chmod +x "$TMP3/bin/claude-mem"
 OUT8=$(PROJECT_DIR="$TMP3" PATH="$TMP3/bin:/usr/bin:/bin" bash "$MW" 2>&1)
-if grep -q '^claude-mem add' "$CALLLOG" 2>/dev/null && printf '%s\n' "$OUT8" | grep -q 'claude-mem: 已写入'; then
+if grep -q '^claude-mem add' "$CALLLOG" 2>/dev/null && grep -q 'claude-mem: 已写入' <<< "$(printf '%s\n' "$OUT8")"; then
   pass "claude-mem 后端经适配层真实调用（add double 命中）"
 else
   fail "claude-mem 后端调用未达：$(printf '%s' "$OUT8" | tail -3 | tr '\n' '|')"
@@ -108,9 +108,9 @@ chmod +x "$TMP4/bin/claude-mem"
 OUT9=$(PROJECT_DIR="$TMP4" PATH="$TMP4/bin:/usr/bin:/bin" bash "$MW" 2>&1)
 rc9=$?
 if [[ $rc9 -eq 0 ]] \
-   && ! printf '%s\n' "$OUT9" | grep -q -E '已触发|claude-mem: 已写入' \
-   && printf '%s\n' "$OUT9" | grep -q 'claude-mem: 未写入' \
-   && printf '%s\n' "$OUT9" | grep -q '写入 1 / 跳过 1 / 失败 1'; then
+   && ! grep -q -E '已触发|claude-mem: 已写入' <<< "$(printf '%s\n' "$OUT9")" \
+   && grep -q 'claude-mem: 未写入' <<< "$(printf '%s\n' "$OUT9")" \
+   && grep -q '写入 1 / 跳过 1 / 失败 1' <<< "$(printf '%s\n' "$OUT9")"; then
   pass "只读 search 的退出 0 不算写入：披露未写入并计入失败（exit 0 不阻塞）"
 else
   fail "写入回执不实（rc=${rc9}）：$(printf '%s' "$OUT9" | grep -E 'claude-mem|写入' | tr '\n' '|')"

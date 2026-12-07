@@ -8,10 +8,12 @@
 // 执行方式（2026-12-06 提速批）：分道并行——同 lane 的面不重叠、requires 的面先完成、
 // 在途额度之和不超过 --jobs；结果仍按矩阵顺序汇报。cache: true 的面可按全状态树指纹复用
 // 上次的通过结果（reused 标记可见），失败与未执行永不复用。
+// run 另带整机约束（2026-12-07）：同一时刻整机只跑一套回归（单飞锁）、开跑前过负载闸、
+// 测试子进程默认限并发并降低优先级。锁与负载等不到时按「环境不满足」退出 2，不算通过。
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, realpathSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
-import { availableParallelism } from 'node:os'
+import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readlinkSync, realpathSync, renameSync, statSync, unlinkSync, writeFileSync, writeSync } from 'node:fs'
+import { availableParallelism, cpus, getPriority, loadavg, setPriority, tmpdir } from 'node:os'
 import { dirname, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -96,6 +98,201 @@ export function validateMatrix(matrix) {
     if (missing.length) problems.push(`测试面 ${axis.id}: requires 的 ${axis.requires} 未覆盖档位 ${missing.join('、')}`)
   }
   return problems
+}
+
+// ── 整机约束：单飞锁、负载闸、默认限并发、低优先级（2026-12-07）─────────────────
+// 2026-12-06 夜两套回归在同一台机器上并行，根 vitest 各开满核 worker，1 分钟负载 111–174
+// （10 核），同机线上网关的事件循环被饿住：`loop stalled >10.0s` 至少 12 次，TUI 掉线。
+// 入口因此带这几道约束；plan 不占锁。数值是默认值，环境变量 AISTUDIO_REGRESS_* 可调。
+export const GATE_DEFAULTS = Object.freeze({
+  lockName: 'aistudio-regression-matrix.lock',
+  lockPollMs: 5_000,
+  lockWaitMs: 2 * 60 * 60 * 1000,   // 等锁上限；全量档常见 20–40 分钟
+  staleLockMs: 8 * 60 * 60 * 1000,  // 全量档各面超时上限之和约 7.1 小时，持有超过它即残留
+  blankLockMs: 60_000,              // 锁文件在却读不出内容时，按修改时间判，超过 1 分钟才算残留
+  noteEveryMs: 60_000,              // 排队等待时进度行的最小间隔
+  loadFactor: 3,                    // 1 分钟负载超过「核数 × 3」才算过载（本机空闲约 10，事故时 111–174）
+  loadPollMs: 10_000,
+  loadWaitMs: 10 * 60 * 1000,
+  maxWorkers: 4,                    // 测试子进程默认并发；半并行实测不饿住网关
+  nice: 10,                         // 测试子进程的谦让度，只降不升
+})
+const GATE_ENV = Object.freeze({
+  AISTUDIO_REGRESS_LOCK_WAIT_MS: ['lockWaitMs', 'ms'],
+  AISTUDIO_REGRESS_LOAD_WAIT_MS: ['loadWaitMs', 'ms'],
+  AISTUDIO_REGRESS_LOAD_FACTOR: ['loadFactor', 'factor'],
+  AISTUDIO_REGRESS_MAX_WORKERS: ['maxWorkers', 'workers'],
+  AISTUDIO_REGRESS_NICE: ['nice', 'nice'],
+})
+const GATE_REMEDIY = Object.freeze({
+  ms: '填非负整数（毫秒），0 表示不等、直接判环境不满足',
+  factor: '填正数，例如 3 表示负载超过核数的 3 倍才等',
+  workers: '填正整数',
+  nice: '填 0 到 19 的整数',
+})
+const GATE_VALID = Object.freeze({
+  ms: (value) => Number.isInteger(value) && value >= 0,
+  factor: (value) => value > 0,
+  workers: (value) => Number.isInteger(value) && value > 0,
+  nice: (value) => Number.isInteger(value) && value <= 19,
+})
+// vitest 3 的两种进程池各认一个变量，vitest 4 认统一变量；不认识的变量 vitest 自己忽略。
+export const WORKER_CAP_ENV = Object.freeze(['VITEST_MAX_FORKS', 'VITEST_MAX_THREADS', 'VITEST_MAX_WORKERS'])
+export const LOCK_HELD_ENV = 'AISTUDIO_REGRESS_LOCK_HELD'
+export const LOCK_DIR_ENV = 'AISTUDIO_REGRESS_LOCK_DIR'
+
+export function gateSettings(env = process.env) {
+  const settings = { ...GATE_DEFAULTS }
+  for (const [name, [key, kind]] of Object.entries(GATE_ENV)) {
+    const raw = String(env[name] ?? '').trim()
+    if (!raw) continue
+    const value = Number(raw)
+    const valid = Number.isFinite(value) && GATE_VALID[kind](value)
+    if (!valid) throw usageError(`${name} 取值无效：${raw}`, GATE_REMEDIY[kind])
+    settings[key] = value
+  }
+  return settings
+}
+
+export const lockFileFor = (dir, settings = GATE_DEFAULTS) => resolve(dir, settings.lockName)
+export const coreCount = () => availableParallelism?.() ?? cpus().length
+
+export function readLockFile(file) {
+  let text
+  try { text = readFileSync(file, 'utf8') } catch { return null }
+  try {
+    const parsed = JSON.parse(text)
+    return Number.isInteger(parsed?.pid) && Number.isFinite(parsed?.startedAt) ? parsed : null
+  } catch { return null }
+}
+
+export function pidAlive(pid) {
+  try { process.kill(pid, 0); return true } catch (err) { return err.code === 'EPERM' }
+}
+
+/** 残留锁的两种情形：持有者进程已不在，或持有时间超过上限（进程号被别的进程复用时靠后者）。 */
+export function isLockStale(holder, { now = Date.now(), staleMs = GATE_DEFAULTS.staleLockMs, alive = pidAlive } = {}) {
+  if (!holder) return false
+  if (now - holder.startedAt > staleMs) return true
+  return !alive(holder.pid)
+}
+
+/** 抢锁：拿到返回 { ok: true }，没拿到返回 { ok: false, holder }。残留锁先原子改名挪走再抢，
+ * 两个等待者同时看上同一把残留锁时只有改名成功的那个继续，不会各自建锁造成双持有。 */
+export function acquireLock(file, record, { now = Date.now(), staleMs = GATE_DEFAULTS.staleLockMs, alive = pidAlive } = {}) {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      const fd = openSync(file, 'wx')
+      try { writeSync(fd, JSON.stringify({ ...record, pid: process.pid, startedAt: now })) } finally { closeSync(fd) }
+      return { ok: true }
+    } catch (err) {
+      if (err.code !== 'EEXIST') throw err
+      let holder = readLockFile(file)
+      if (!holder) {
+        let modified = now
+        try { modified = statSync(file).mtimeMs } catch { /* 文件刚被别人挪走或删掉：回到循环重抢 */ }
+        if (now - modified <= GATE_DEFAULTS.blankLockMs) return { ok: false, holder: { pid: null, startedAt: modified } }
+      } else if (!isLockStale(holder, { now, staleMs, alive })) {
+        return { ok: false, holder }
+      }
+      const aside = `${file}.stale-${process.pid}`
+      try { renameSync(file, aside) } catch { continue }  // 残留锁已被别的等待者挪走：回到循环重抢
+      try { unlinkSync(aside) } catch { /* 挪走的残留文件没删掉不影响正确性 */ }
+    }
+  }
+  return { ok: false, holder: readLockFile(file) }
+}
+
+/** 只删自己那一份：锁被别的进程持有（或本进程从未拿到）时不动。 */
+export function releaseLock(file) {
+  if (readLockFile(file)?.pid !== process.pid) return false
+  try { unlinkSync(file); return true } catch (err) { if (err.code === 'ENOENT') return false; throw err }
+}
+
+/** 测试子进程的默认并发：调用方或矩阵已经给了的变量不动，缺的补上。 */
+export function limitWorkers(env, settings = GATE_DEFAULTS) {
+  const out = { ...env }
+  for (const name of WORKER_CAP_ENV) {
+    if (!String(out[name] ?? '').trim()) out[name] = String(settings.maxWorkers)
+  }
+  return out
+}
+
+const pause = (ms) => new Promise((done) => { setTimeout(done, ms) })
+const holderText = (holder, now) => (holder?.pid
+  ? `pid ${holder.pid}（${holder.scope ?? '?'} 档，${holder.cwd ?? '未知目录'}，已持有 ${Math.max(0, Math.round((now - holder.startedAt) / 60_000))} 分钟）`
+  : '内容读不出的锁文件')
+
+/** run 的入口闸：先取整机单飞锁，再等负载回落。本进程若跑在另一套回归的子进程里（环境里带着
+ * 祖先的锁标记且那把锁仍有效），就不抢也不放，返回 owned=false。等不到时抛环境类错误（退出码 2）。 */
+export async function enterGate({
+  scope, env = process.env, settings = null, lockDir = null, now = Date.now, load = loadavg, cores = coreCount,
+  alive = pidAlive, pause: wait = pause, note = null, inherit = true,
+} = {}) {
+  const s = settings ?? gateSettings(env)
+  const dir = lockDir ?? (String(env[LOCK_DIR_ENV] ?? '').trim() || tmpdir())
+  if (!existsSync(dir)) throw usageError(`锁目录不存在：${dir}`, 'AISTUDIO_REGRESS_LOCK_DIR 要指向已存在的目录；不设则用系统临时目录')
+  const lockFile = lockFileFor(dir, s)
+  const inherited = inherit && env[LOCK_HELD_ENV] === lockFile
+    && !isLockStale(readLockFile(lockFile), { now: now(), staleMs: s.staleLockMs, alive })
+  let notedAt = -Infinity  // 排队可能很久：进度行最多每 noteEveryMs 一条，首条必出
+  const throttled = (line) => { if (now() - notedAt >= s.noteEveryMs) { notedAt = now(); note?.(line) } }
+  if (!inherited) {
+    const deadline = now() + s.lockWaitMs
+    for (;;) {
+      const got = acquireLock(lockFile, { scope, cwd: REPO_ROOT }, { now: now(), staleMs: s.staleLockMs, alive })
+      if (got.ok) break
+      if (now() >= deadline) {
+        throw new CliError('environment', `整机回归锁被占用：${holderText(got.holder, now())}；锁文件 ${lockFile}`,
+          '同一时刻整机只跑一套回归。等对方跑完再重试，或先确认对方是否还在跑（ps -p <pid>）。不要改走 npm test 或 npx vitest 绕过入口')
+      }
+      throttled(`[regress] 等整机回归锁：${holderText(got.holder, now())}，每 ${Math.round(s.lockPollMs / 1000)} 秒重试`)
+      await wait(s.lockPollMs)
+    }
+  }
+  // 负载闸不放行时，这次没有跑成，已经拿到的锁必须就地放掉，不能留给下一次。
+  try {
+    const count = cores()
+    const limit = Number((count * s.loadFactor).toPrecision(6))
+    const loadDeadline = now() + s.loadWaitMs
+    for (;;) {
+      const current = load()[0]
+      if (!(current > limit)) break  // Windows 的负载恒为 0，直接通过
+      if (now() >= loadDeadline) {
+        throw new CliError('environment', `负载过高，未执行：1 分钟负载 ${current.toFixed(1)}，超过核数 ${count} × ${s.loadFactor} = ${limit}，${s.loadWaitMs ? `等了 ${Math.round(s.loadWaitMs / 1000)} 秒仍未回落` : '等待上限为 0，没有等待'}`,
+          '等负载回落后重跑，并确认没有别的全量测试在跑（看 uptime 与 vitest 进程）。不要改走 npm test 或 npx vitest 绕过入口')
+      }
+      throttled(`[regress] 等负载回落：1 分钟负载 ${current.toFixed(1)}，上限 ${limit}，每 ${Math.round(s.loadPollMs / 1000)} 秒重试`)
+      await wait(s.loadPollMs)
+    }
+  } catch (err) {
+    releaseLock(lockFile)
+    throw err
+  }
+  return { lockFile, owned: !inherited, settings: s }
+}
+
+// 本进程派生、还在跑的测试子进程。它们脱离进程组启动，不随本进程退出；执行器被中断时要把它们停掉，
+// 否则锁已经放掉、测试却还在跑，单飞就失守。
+const activeChildren = new Map()
+
+/** 正常退出时放锁；被中断时先停子进程、等它们退出（到点强杀），再放锁并按信号退出。
+ * 收尾的定时器不能 unref：子进程先退光时脚本会自然跑完并以 0 退出，放锁与退出码都落空。 */
+export function holdLockUntilExit(lockFile, { kill = (pid, signal) => process.kill(-pid, signal), exit = (code) => process.exit(code), lingerMs = 1500 } = {}) {
+  const stopAll = (signal) => { for (const pid of activeChildren.keys()) { try { kill(pid, signal) } catch { /* 已退出 */ } } }
+  process.once('exit', () => { releaseLock(lockFile) })
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+    process.once(signal, () => {
+      const pending = [...activeChildren.values()]
+      const code = signal === 'SIGINT' ? 130 : signal === 'SIGTERM' ? 143 : 129
+      let left = pending.length
+      const finish = () => { stopAll('SIGKILL'); exit(code) }
+      if (left === 0) { finish(); return }
+      for (const child of pending) child.once('close', () => { left -= 1; if (left === 0) finish() })
+      stopAll('SIGTERM')
+      setTimeout(finish, lingerMs)
+    })
+  }
 }
 
 export const laneOf = (axis) => axis?.lane ?? 'default'
@@ -217,7 +414,7 @@ export function resolvePython(matrix, env = process.env) {
   return null
 }
 
-function runCommand({ argv, cwd, env, timeoutMs, stream }) {
+function runCommand({ argv, cwd, env, timeoutMs, stream, nice = 0 }) {
   return new Promise((done) => {
     const started = Date.now()
     const tail = []
@@ -235,6 +432,11 @@ function runCommand({ argv, cwd, env, timeoutMs, stream }) {
         cwd, env, stdio: ['ignore', 'pipe', 'pipe'],
         detached: process.platform !== 'win32',
       })
+      activeChildren.set(child.pid, child)
+      child.once('close', () => activeChildren.delete(child.pid))
+      // 降低优先级：测试子进程及其后代把 CPU 让给同机的线上服务。只降不升——子进程生来继承本进程的谦让度，
+      // 本进程已经更谦让时就不再动它。尽力而为，系统不允许时不影响结果。
+      if (nice > 0 && process.platform !== 'win32' && getPriority() < nice) { try { setPriority(child.pid, nice) } catch { /* 尽力而为 */ } }
     } catch (err) {
       done({ exitCode: null, signal: null, spawnError: err, timedOut: false, durationMs: 0, tail: '' })
       return
@@ -268,7 +470,7 @@ const fillWith = (root, python) => (text) =>
   String(text).replace(/\$\{REPO_ROOT\}/g, root).replace(/\$\{PYTHON\}/g, python ?? '')
 const fillEnv = (env, fill) => Object.fromEntries(Object.entries(env ?? {}).map(([k, v]) => [k, fill(v)]))
 
-export async function runAxis(axis, { root, env = process.env, python = null, stream = null }) {
+export async function runAxis(axis, { root, env = process.env, python = null, stream = null, nice = GATE_DEFAULTS.nice }) {
   const started = Date.now()
   const fill = fillWith(root, python)
   const finish = (status, extra = {}) => ({ id: axis.id, title: axis.title, status, durationMs: Date.now() - started, exitCode: null, reason: null, tail: '', ...extra })
@@ -279,9 +481,10 @@ export async function runAxis(axis, { root, env = process.env, python = null, st
     const run = await runCommand({
       argv: step.argv.map(fill),
       cwd: resolve(root, step.cwd ?? '.'),
-      env: { ...env, ...fillEnv(step.env, fill) },
+      env: limitWorkers({ ...env, ...fillEnv(step.env, fill) }),
       timeoutMs: step.timeoutMs ?? axis.run.timeoutMs,
       stream,
+      nice,
     })
     if (run.spawnError) return finish('not_executed', { reason: `setup-not-executed: ${step.argv.join(' ')}（${run.spawnError.code ?? run.spawnError.message}）`, tail: run.tail })
     if (run.timedOut || run.exitCode !== 0) {
@@ -296,9 +499,10 @@ export async function runAxis(axis, { root, env = process.env, python = null, st
     last = await runCommand({
       argv,
       cwd: resolve(root, axis.run.cwd ?? '.'),
-      env: { ...env, ...fillEnv(axis.run.env, fill) },
+      env: limitWorkers({ ...env, ...fillEnv(axis.run.env, fill) }),
       timeoutMs: axis.run.timeoutMs,
       stream,
+      nice,
     })
     if (last.spawnError) return finish('not_executed', { reason: `command-not-found: ${argv[0]}（${last.spawnError.code ?? last.spawnError.message}）`, tail: last.tail })
     if (last.timedOut) return finish('failed', { reason: `timeout（上限 ${axis.run.timeoutMs}ms）`, tail: last.tail })
@@ -552,9 +756,10 @@ function prefixedStream(prefix, sink) {
  * 不超过 jobs、起面顺序按矩阵顺序取第一个可起的面。jobs=1 即旧的逐面串行。
  * 返回值按矩阵顺序排列，与完成顺序无关；进度事件按完成顺序发出。
  */
-export async function runPlan(matrix, selection, { root, env = process.env, python = undefined, onEvent = null, stream = null, jobs = 1, cache = null } = {}) {
+export async function runPlan(matrix, selection, { root, env = process.env, python = undefined, onEvent = null, stream = null, jobs = 1, cache = null, gate = null } = {}) {
   const py = python === undefined ? (resolvePython(matrix, env)?.python ?? null) : python
-  const childEnv = scrubGitEnv(env)
+  // 入口闸的锁标记传给各面：面里的测试若再调用本执行器，它认出祖先的锁，不会自己排队等自己。
+  const childEnv = gate ? { ...scrubGitEnv(env), [LOCK_HELD_ENV]: gate.lockFile } : scrubGitEnv(env)
   const axes = expandRequires(matrix, selection.axes.map((item) => item.axis))
   const laneBusy = new Set()
   const running = new Map() // id → 占用额度
@@ -574,7 +779,7 @@ export async function runPlan(matrix, selection, { root, env = process.env, pyth
     Promise.resolve().then(async () => {
       const hit = cache ? cache.lookup(axis) : null
       if (hit) return hit
-      const result = await runAxis(axis, { root, env: childEnv, python: py, stream: out ? out.write : stream })
+      const result = await runAxis(axis, { root, env: childEnv, python: py, stream: out ? out.write : stream, nice: gate?.settings.nice ?? GATE_DEFAULTS.nice })
       out?.flush()
       cache?.store(axis, result)
       return result
@@ -649,6 +854,15 @@ const USAGE = [
   '  --no-cache                   不复用同树的既往通过结果（发版前全量回归用）；推送前档恒不复用',
   '  --format human|json          输出格式（默认 human）',
   '  --events ndjson              进度事件流，与 --format json 互斥',
+  '整机约束（只作用于 run，plan 不占锁）：',
+  '  同一时刻整机只跑一套回归：锁文件在系统临时目录下的 aistudio-regression-matrix.lock，后来者排队等；',
+  '  开跑前 1 分钟负载不超过「核数 × 3」才启动，否则等负载回落；测试子进程默认并发 4、低优先级。',
+  '  等不到锁或负载不回落时按环境不满足退出 2，不算通过；不要改走 npm test 或 npx vitest 绕过入口。',
+  '  AISTUDIO_REGRESS_LOCK_WAIT_MS / AISTUDIO_REGRESS_LOAD_WAIT_MS  等待上限，毫秒，0 = 不等',
+  '  AISTUDIO_REGRESS_LOAD_FACTOR   负载倍数（默认 3）',
+  '  AISTUDIO_REGRESS_MAX_WORKERS   默认并发（默认 4）；调用方已给 VITEST_MAX_* 时不覆盖',
+  '  AISTUDIO_REGRESS_NICE          子进程谦让度 0–19（默认 10）',
+  '  AISTUDIO_REGRESS_LOCK_DIR      锁目录（测试隔离用）',
 ].join('\n')
 
 /** 正整数取值校验：合法返回数值，否则是用法错误。 */
@@ -719,6 +933,13 @@ export async function main(argv) {
     const emit = (event) => { if (events) emitEventLine(event) }
     const stream = events ? null : (text) => process.stderr.write(text)
     const note = (line) => { if (!events) process.stderr.write(`${line}\n`) }
+    const gate = await enterGate({
+      scope,
+      note: (line) => { note(line); emit({ event: 'waiting', detail: line.replace(/^\[regress\] /, '') }) },
+    })
+    note(`[regress] ${gate.owned ? '已取整机回归锁' : '沿用祖先持有的整机回归锁'}：${gate.lockFile}`)
+    emit({ event: 'gate', lock: gate.lockFile, owned: gate.owned })
+    holdLockUntilExit(gate.lockFile)
     // 额度：命令行 > 环境变量 > 按档位与核数的缺省。
     // 缓存只在合并档与全量档生效：推送前档是 git 钩子里的闸门，必须真跑；发版前全量回归应带 --no-cache。
     const jobs = values.jobs !== undefined ? positiveInt(values.jobs, '--jobs')
@@ -735,6 +956,7 @@ export async function main(argv) {
       stream,
       jobs,
       cache,
+      gate,
       onEvent: (event) => {
         if (event.event === 'started') {
           note(`[regress] ▶ ${event.axis}  ${event.title}`)

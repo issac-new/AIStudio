@@ -99,7 +99,7 @@ fi
 if [[ -d "$BD" ]]; then
   cp "$PWD/install.sh" "$BD/swarm-yuan/install.sh"
   _v=$(cd "$BD/swarm-yuan" && bash install.sh --version 2>/dev/null | head -1)
-  if printf '%s' "$_v" | grep -q 'installer v' && ! printf '%s' "$_v" | grep -q 'unknown'; then
+  if grep -q 'installer v' <<< "$(printf '%s' "$_v")" && ! grep -q 'unknown' <<< "$(printf '%s' "$_v")"; then
     ok "态4 --version 兜底 .bundle-version（${_v}）"
   else
     bad "态4 版本兜底失败：$_v"
@@ -107,7 +107,7 @@ if [[ -d "$BD" ]]; then
   # 态4b 非 git 且无 .bundle-version：须 rc 0 + unknown（缺文件 sed rc=2 曾触发 set -e 早退——r118 态5b 实抓）
   rm -f "$BD/swarm-yuan/.bundle-version"
   _v2=$(cd "$BD/swarm-yuan" && bash install.sh --version 2>/dev/null | head -1); _rc2=$?
-  if [[ $_rc2 -eq 0 ]] && printf '%s' "$_v2" | grep -q 'installer unknown'; then
+  if [[ $_rc2 -eq 0 ]] && grep -q 'installer unknown' <<< "$(printf '%s' "$_v2")"; then
     ok "态4b 无 git 无 .bundle-version → unknown 且不早退（rc 0）"
   else
     bad "态4b 缺版本文件时异常 rc=${_rc2}：$_v2"

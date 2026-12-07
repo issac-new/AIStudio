@@ -34,16 +34,16 @@ out=$(GATE_AI_JUDGMENT=1 bash -c '
 ' 2>&1)
 for g in check_pr_quality check_consistency check_link_depth; do
   # ${g} 必须带括号——$g 紧跟多字节「（」在 bash 3.2 + UTF-8 locale 下会吞字节变 unbound（WP-R2-1 同坑）
-  echo "$out" | grep -q "${g}（AI 自觉判断模式" \
+  grep -q "${g}（AI 自觉判断模式" <<< "$(echo "$out")" \
     && ok "态2 $g 短路为 AI 自查" || bad "态2 $g 未短路: $(echo "$out" | grep "$g" | head -1)"
 done
 # R122：diagram 例外——客观契约机械查始终执行，不再短路为纯 AI 提示
-echo "$out" | grep -q '图表生产检查' \
+grep -q '图表生产检查' <<< "$(echo "$out")" \
   && ok "态2 diagram 走机械契约分支（R122 两层）" || bad "态2 diagram 仍被短路"
-echo "$out" | grep -q 'check_diagram（AI 自觉判断模式' \
+grep -q 'check_diagram（AI 自觉判断模式' <<< "$(echo "$out")" \
   && bad "态2 diagram 仍输出 AI 短路头" || ok "态2 diagram 无 AI 短路头"
 # R13 D1：AI 判断引导模式为唯一模式（机械计分退役）
-echo "$out" | grep -q 'AI 判断引导模式' && ok "态2 cognition AI 判断引导（R13 唯一模式）" || bad "态2 缺 AI 判断引导标志"
+grep -q 'AI 判断引导模式' <<< "$(echo "$out")" && ok "态2 cognition AI 判断引导（R13 唯一模式）" || bad "态2 缺 AI 判断引导标志"
 
 # --- 态 3：默认（未设置）行为与显式开关一致；diagram 恒走两层 ---
 out3=$(bash -c '
@@ -51,16 +51,16 @@ out3=$(bash -c '
   for _f in '"$ADV"'; do source "$_f"; done
   check_cognition
 ' 2>&1)
-echo "$out3" | grep -q 'AI 判断引导模式' && ok "态3 默认亦走 AI 判断引导（R13：机械模式退役，唯一模式）" || bad "态3 缺 AI 判断引导标志"
+grep -q 'AI 判断引导模式' <<< "$(echo "$out3")" && ok "态3 默认亦走 AI 判断引导（R13：机械模式退役，唯一模式）" || bad "态3 缺 AI 判断引导标志"
 # R13 D1：机械路径已退役——默认输出为 AI 判断引导 + notes 留痕提示（不出现旧机械报告头）
-echo "$out3" | grep -qE '认知递进体检报告|认知体检报告' \
+grep -qE '认知递进体检报告|认知体检报告' <<< "$(echo "$out3")" \
   && bad "态3 机械报告头残留（R13 已退役）" || ok "态3 无机械报告头（R13 退役确认）"
 out3d=$(bash -c '
   source "'"$TMP"'/stub.sh"
   for _f in '"$ADV"'; do source "$_f"; done
   check_diagram
 ' 2>&1)
-echo "$out3d" | grep -q '图表生产检查' \
+grep -q '图表生产检查' <<< "$(echo "$out3d")" \
   && ok "态3 默认 diagram 走机械契约分支" || bad "态3 默认 diagram 未走机械契约分支"
 
 # --- 态 4：conf 的 ${VAR:-默认} 写法保留环境变量优先 ---

@@ -21,14 +21,14 @@ printf '105\t5200\tassets/precheck.sh\n' > "$TMP/post/gate-loc.txt"
 # 态 1：报告含 before/after TOTAL + 降幅% + exploration-guide 归因
 out="$(bash "$SH" "$TMP/pre" "$TMP/post" --stdout 2>/dev/null)"; rc=$?
 [[ $rc -eq 0 ]] && ok "报告 exit 0" || bad "exit=$rc"
-echo "$out" | grep -qE '193226.*162140' && ok "TOTAL before→after" || bad "TOTAL 缺失: $out"
-echo "$out" | grep -qE 'exploration-guide' && ok "guide 明细" || bad "guide 明细缺失"
-echo "$out" | grep -qE '16\.[0-9]+%|降幅' && ok "降幅百分比" || bad "降幅缺失: $out"
+grep -qE '193226.*162140' <<< "$(echo "$out")" && ok "TOTAL before→after" || bad "TOTAL 缺失: $out"
+grep -qE 'exploration-guide' <<< "$(echo "$out")" && ok "guide 明细" || bad "guide 明细缺失"
+grep -qE '16\.[0-9]+%|降幅' <<< "$(echo "$out")" && ok "降幅百分比" || bad "降幅缺失: $out"
 
 # 态 2：fail-open（post 缺 context-surface-gen.tsv → 提示 + exit 0）
 rm "$TMP/post/context-surface-gen.tsv"
 out="$(bash "$SH" "$TMP/pre" "$TMP/post" --stdout 2>&1)"; rc=$?
-[[ $rc -eq 0 ]] && echo "$out" | grep -qF 'context-surface-gen.tsv' && ok "缺文件 fail-open" || bad "态2 异常 rc=$rc: $out"
+[[ $rc -eq 0 ]] && grep -qF 'context-surface-gen.tsv' <<< "$(echo "$out")" && ok "缺文件 fail-open" || bad "态2 异常 rc=$rc: $out"
 
 # 态 3：确定性（同输入连跑两次一致）
 cp "$TMP/pre/context-surface-gen.tsv" "$TMP/post/context-surface-gen.tsv" 2>/dev/null

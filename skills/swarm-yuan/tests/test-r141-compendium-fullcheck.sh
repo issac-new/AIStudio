@@ -45,7 +45,7 @@ sb_restore
 sb_restore
 printf '\n## 尾部深位新增段（R141 变异）\n' >> "$SBHOME/docs/usage-manual.md"
 out=$( (cd "$SBHOME" && bash scripts/build-compendium.sh --check) 2>&1 ); rc=$?
-if [[ $rc -eq 1 ]] && printf '%s\n' "$out" | grep -q "卷四（usage-manual.md）已变更"; then
+if [[ $rc -eq 1 ]] && grep -q "卷四（usage-manual.md）已变更" <<< "$(printf '%s\n' "$out")"; then
   ok "③a usage-manual 尾部深位漂移 → rc 1 点名卷四（旧版假绿场景被封死）"
 else
   bad "③a 未按预期点名卷四（rc=${rc}）：$(printf '%s\n' "$out" | tail -2 | tr '\n' ' ')"
@@ -55,7 +55,7 @@ fi
 sb_restore
 printf '\n<!-- R141 变异 -->\n' >> "$SBHOME/docs/design-evolution.md"
 out=$( (cd "$SBHOME" && bash scripts/build-compendium.sh --check) 2>&1 ); rc=$?
-if [[ $rc -eq 1 ]] && printf '%s\n' "$out" | grep -q "卷二（design-evolution.md）已变更"; then
+if [[ $rc -eq 1 ]] && grep -q "卷二（design-evolution.md）已变更" <<< "$(printf '%s\n' "$out")"; then
   ok "③b design-evolution 尾部漂移 → rc 1 点名卷二（旧零覆盖卷入检）"
 else
   bad "③b 未按预期点名卷二（rc=${rc}）：$(printf '%s\n' "$out" | tail -2 | tr '\n' ' ')"
@@ -65,7 +65,7 @@ fi
 sb_restore
 printf '\n# R141_MUTATION_LINE\n' >> "$SBHOME/assets/facts.conf"
 out=$( (cd "$SBHOME" && bash scripts/build-compendium.sh --check) 2>&1 ); rc=$?
-if [[ $rc -eq 1 ]] && printf '%s\n' "$out" | grep -q "卷五（facts.conf）已变更"; then
+if [[ $rc -eq 1 ]] && grep -q "卷五（facts.conf）已变更" <<< "$(printf '%s\n' "$out")"; then
   ok "③c facts.conf 追加行 → rc 1 点名卷五（旧零覆盖卷入检）"
 else
   bad "③c 未按预期点名卷五（rc=${rc}）：$(printf '%s\n' "$out" | tail -2 | tr '\n' ' ')"
@@ -75,7 +75,7 @@ fi
 sb_restore
 sed -i.bak 's/升级先核验项目状态机/升级先核验项目状态机（R141 行级变异）/' "$SBHOME/docs/usage-manual.md" && rm -f "$SBHOME/docs/usage-manual.md.bak"
 out=$( (cd "$SBHOME" && bash scripts/build-compendium.sh --check) 2>&1 ); rc=$?
-if [[ $rc -eq 1 ]] && printf '%s\n' "$out" | grep -q "卷四"; then
+if [[ $rc -eq 1 ]] && grep -q "卷四" <<< "$(printf '%s\n' "$out")"; then
   ok "③d 单行改写 → rc 1 点名卷四（行级命中盲区封死）"
 else
   bad "③d 行级改写未检出（rc=${rc}）"
@@ -85,7 +85,7 @@ fi
 sb_restore
 sed -i.bak '/^# 卷五 数字口径单源$/d' "$SBHOME/docs/design-compendium-full.md" && rm -f "$SBHOME/docs/design-compendium-full.md.bak"
 out=$( (cd "$SBHOME" && bash scripts/build-compendium.sh --check) 2>&1 ); rc=$?
-if [[ $rc -eq 1 ]] && printf '%s\n' "$out" | grep -q "卷结构缺失或失序"; then
+if [[ $rc -eq 1 ]] && grep -q "卷结构缺失或失序" <<< "$(printf '%s\n' "$out")"; then
   ok "③e 卷标题被删 → rc 1 点名卷结构（fail-closed）"
 else
   bad "③e 结构缺失未拦截（rc=${rc}）：$(printf '%s\n' "$out" | tail -2 | tr '\n' ' ')"

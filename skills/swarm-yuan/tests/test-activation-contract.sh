@@ -60,7 +60,7 @@ expect_block() { # $1=技能根 $2=标签 $3=可选输出匹配
   out="$(bash "$BASE/scripts/generate-skill.sh" --mark-active "$s" 2>&1)"; rc=$?
   [[ $rc -ne 0 ]] && grep -q '^status: draft' "$s/SKILL.md" && ok "$label 阻断且保持 draft" || bad "$label 未阻断（rc=${rc} out=${out}）"
   if [[ -n "$match" ]]; then
-    printf '%s' "$out" | grep -q "$match" && ok "$label 错误原因可见" || bad "$label 缺少错误锚: $out"
+    grep -q "$match" <<< "$(printf '%s' "$out")" && ok "$label 错误原因可见" || bad "$label 缺少错误锚: $out"
   fi
 }
 
@@ -105,7 +105,7 @@ cat > "$dup/references/reference-manual.md" <<'EOF'
 | User | `User.java` |
 EOF
 out="$(bash "$BASE/scripts/inventory-verify.sh" "$dup/proj" --skill-dir "$dup" --form common --tsv 2>&1)"
-printf '%s' "$out" | grep -q $'数据模型 / ORM 实体\t1\t2\t' && ok '重复清单行去重（不额外增加计数）' || bad "重复行计数: $out"
+grep -q $'数据模型 / ORM 实体\t1\t2\t' <<< "$(printf '%s' "$out")" && ok '重复清单行去重（不额外增加计数）' || bad "重复行计数: $out"
 
 # 非零枚举但无清单：strict 必须拒绝 NO_LIST。
 nl="$SB/no-list"; mkdir -p "$nl/references" "$nl/proj"

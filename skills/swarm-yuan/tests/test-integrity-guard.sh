@@ -15,12 +15,12 @@ invoke() { # $1=tool $2=tool_input json → stdout（宿主协议：stdin=完整
 # ① 核心守门资产 Write deny
 for p in "assets/precheck.sh" "scripts/gates-strict.sh" "hooks/fail-gate-hook.sh"; do
   out="$(invoke Write "{\"file_path\":\"/repo/skills/swarm-yuan/$p\"}")"
-  printf '%s' "$out" | grep -q '"permissionDecision":"deny"' && ok "deny: $p" || bad "未拦: $p"
+  grep -q '"permissionDecision":"deny"' <<< "$(printf '%s' "$out")" && ok "deny: $p" || bad "未拦: $p"
 done
 
 # ② Read hidden_solution 拦截（头注承诺兑现）
 out="$(invoke Read '{"file_path":"/repo/tests/fixtures/min/hidden_solution.md"}')"
-printf '%s' "$out" | grep -q '"permissionDecision":"deny"' && ok 'Read hidden_solution 拒绝' || bad 'Read 面放行'
+grep -q '"permissionDecision":"deny"' <<< "$(printf '%s' "$out")" && ok 'Read hidden_solution 拒绝' || bad 'Read 面放行'
 out="$(invoke Read '{"file_path":"/repo/src/app.ts"}')"
 [[ -z "$out" ]] && ok '普通 Read 放行' || bad '普通 Read 误拦'
 
@@ -33,7 +33,7 @@ fi
 
 # ④ Bash 变更命令触碰保护资产 deny
 out="$(invoke Bash '{"command":"perl -pi -e s/x/y/ /repo/skills/swarm-yuan/assets/precheck.sh"}')"
-printf '%s' "$out" | grep -q '"permissionDecision":"deny"' && ok 'Bash sed 保护资产拒绝' || bad 'Bash 面放行'
+grep -q '"permissionDecision":"deny"' <<< "$(printf '%s' "$out")" && ok 'Bash sed 保护资产拒绝' || bad 'Bash 面放行'
 
 # ⑤ 无输入/未知工具静默放行
 printf '' | bash "$GUARD" >/dev/null 2>&1; [[ $? -eq 0 ]] && ok '空输入放行（rc=0 无输出）' || bad '空输入非零退出'
