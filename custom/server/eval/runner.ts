@@ -6,6 +6,9 @@
 // header/chunk(llm_span|tool_span|subagent_span)/trailer），直读文件不 import 上游
 // （符号链接路径陷阱，见 controllers/hermes/trace.ts 文件头）。也接受调用方内联证据
 // （测试/导入场景）。Efficiency 从 trace usage/trailer 同源取数，不另起口径。
+import { resolveOutcomeRef } from './outcome-ref'
+import { executionForSample } from './execution-evidence'
+import { pricingFingerprint, loadPricingTable } from '../tokens/pricing'
 import { readFile } from 'fs/promises'
 import { join } from 'path'
 import { estimateCost } from '../tokens/pricing'
@@ -219,6 +222,8 @@ export interface ReplayRunInput {
   expectedRevision?: number
   /** 校准/门检运行置 true：失败样本不自动回流回归库（防污染）。 */
   skipAutoReflow?: boolean
+  /** Outcome 版本引用（可选）：服务端运行时冻结当前版本；版本不符拒绝。 */
+  outcomeRef?: { outcomeId: string; contractVersion?: number }
 }
 
 export interface RunnerDeps {
@@ -285,6 +290,11 @@ export async function runReplayEval(input: ReplayRunInput, deps: RunnerDeps): Pr
   const now = deps.now ?? Date.now
   const current = getSet(input.setId)
   if (!current) return { ok: false, problems: [`评测集不存在：${input.setId}`] }
+
+  // Outcome 版本引用（2026-12-07）：服务端运行时冻结当前版本；版本不符/合同缺失拒绝，
+  // 不静默降级为未绑定运行。
+  const outcomeResolution = resolveOutcomeRef(input.outcomeRef ?? {})
+  if (!outcomeResolution.ok) return { ok: false, problems: outcomeResolution.problems }
 
   // 同卷复评：按运行时版本快照判分，不读当前集内容（改题不改变历史口径）。
   let set = current
@@ -373,11 +383,13 @@ export async function runReplayEval(input: ReplayRunInput, deps: RunnerDeps): Pr
         // 澄清事实（2026-10-30）：集级已冻结取舍作为已知事实进裁判状态。
         ...(set.clarifications?.length ? { clarifications: set.clarifications } : {}),
       })
+      const execution = executionForSample({ sessionId: sample.sessionId, spanRef: sample.spanRef })
       const attempt: Attempt = {
         taskId: task.id,
         sampleIdx: i + 1,
         ...(sample.sessionId ? { sessionId: sample.sessionId } : {}),
         ...(sample.spanRef ? { spanRef: sample.spanRef } : {}),
+        ...(execution ? { execution } : {}),
         verdicts: judged.verdicts,
         judgeMeta: judged.judgeMeta,
         ...(evidence.efficiency ? { efficiency: evidence.efficiency } : {}),
@@ -397,6 +409,10 @@ export async function runReplayEval(input: ReplayRunInput, deps: RunnerDeps): Pr
 
   const maxK = Math.max(0, ...set.tasks.map((t) => resolvedSamples[t.id]?.length ?? 0))
   const evidenceMode = hasOrigin ? (hasExplicit ? 'mixed' as const : 'origin' as const) : 'explicit' as const
+  // 计价依据（2026-12-07）：存在成本读数时冻结币种与价目指纹；价目漂移即不可比。
+  const anyCost = attempts.some((a) => typeof a.efficiency?.costUsd === 'number')
+  const pricingTable = anyCost ? loadPricingTable() : null
+  const fp = anyCost ? pricingFingerprint(pricingTable ?? undefined) : null
   const run: EvalRun = {
     id: `erun-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
     setId: set.id,
@@ -419,6 +435,8 @@ export async function runReplayEval(input: ReplayRunInput, deps: RunnerDeps): Pr
     createdAt: now(),
     ...(input.actor ? { createdBy: input.actor } : {}),
     ...(input.note ? { note: input.note } : {}),
+    ...(outcomeResolution.ref ? { outcomeRef: outcomeResolution.ref } : {}),
+    ...(anyCost && fp && pricingTable ? { costBasis: { currency: pricingTable.currency, pricingFingerprint: fp } } : {}),
     // 澄清事实随 run 冻结（2026-10-30）：判分用快照，事后改集不改变本运行口径。
     ...(set.clarifications?.length ? { clarifications: set.clarifications } : {}),
   }

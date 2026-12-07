@@ -9,6 +9,7 @@ import { _useRunManifestDirForTests, _setTracesDirForTests, recordRunManifest } 
 import { executionForSample } from '../execution-evidence'
 import { _useOutcomeStoreForTests } from '../../outcome/outcome-store'
 import { resolveOutcomeRef } from '../outcome-ref'
+import { _useStoreDirForTests, createSet, runReplayEval, getRun, loadEvalConfig } from '../index'
 
 describe('类型扩展存在性', () => {
   it('EvalRun/Attempt 携带 outcomeRef/costBasis/execution 类型', () => {
@@ -156,5 +157,42 @@ describe('resolveOutcomeRef（Outcome 版本冻结）', () => {
   it('传了版本且一致 → 通过', () => {
     writeContract('oc-3', 2)
     expect(resolveOutcomeRef({ outcomeId: 'oc-3', contractVersion: 2 })).toEqual({ ok: true, ref: { outcomeId: 'oc-3', contractVersion: 2 } })
+  })
+})
+
+describe('运行落账（costBasis + execution + outcomeRef）', () => {
+  let storeDir: string
+  beforeEach(() => {
+    storeDir = mkdtempSync(join(tmpdir(), 'eval-store-bind-'))
+    _useStoreDirForTests(storeDir)
+  })
+  afterEach(() => rmSync(storeDir, { recursive: true, force: true }))
+
+  const TASK = { id: 't1', problem: 'p', expectedBehavior: 'e', rubric: [{ id: 'a1', text: 'x', expect: 'yes' as const, kind: 'result' as const }] }
+
+  it('有成本读数时冻结 costBasis；内联证据 execution 缺省；outcomeRef 透传', async () => {
+    const created = createSet({ name: 'bind-1', track: 'e2e', tasks: [TASK] }, 'tester')
+    const set = (created as { ok: true; set: { id: string } }).set
+    const result = await runReplayEval(
+      { setId: set.id, samples: { t1: [{ evidence: { transcript: 'ok', efficiency: { tokens: 100, costUsd: 0.5 } } }] }, actor: 'tester' },
+      { judge: { config: loadEvalConfig(), ask: async () => ({ a1: 0.9 }) }, outcomeCtx: { runStartedAt: Date.now() } },
+    )
+    expect(result.ok).toBe(true)
+    const run = getRun((result as { run: { id: string } }).run.id)!
+    expect(run.costBasis?.currency).toBeTruthy()
+    expect(run.costBasis?.pricingFingerprint).toMatch(/^sha256:/)
+    expect(run.attempts[0].execution).toBeUndefined()
+    expect(run.outcomeRef).toBeUndefined()
+  })
+
+  it('无效 outcomeRef 拒绝运行', async () => {
+    const created = createSet({ name: 'bind-2', track: 'e2e', tasks: [TASK] }, 'tester')
+    const set = (created as { ok: true; set: { id: string } }).set
+    const result = await runReplayEval(
+      { setId: set.id, samples: { t1: [{ evidence: { transcript: 'ok' } }] }, outcomeRef: { outcomeId: 'oc-missing' }, actor: 'tester' },
+      { judge: { config: loadEvalConfig(), ask: async () => ({ a1: 0.9 }) }, outcomeCtx: { runStartedAt: Date.now() } },
+    )
+    expect(result.ok).toBe(false)
+    if (!result.ok) expect(result.problems[0]).toContain('不存在')
   })
 })
