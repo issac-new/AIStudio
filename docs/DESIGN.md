@@ -2028,7 +2028,7 @@ Ycode 命令行入口的 `--version` 读的是 CLI 工作区自己的版本号�
 不追逐上游 main 分支漂移。**例外：zcode** 按上游 main 同步、不看版本 tag
 （2026-10-25 用户裁定，见 `vendor/VENDOR.md`）。
 
-当前基线（核实日 2026-12-06，v1.0.27-overlay 发版批复核，2026-12-07 已发布，标签钉打包提交 608b24adf：studio v0.8.39、hermes-agent v0.23.6、zcode 4.0.0 维持，该版不换血；同日 v1.0.26-overlay 发版轮（当日已发版，标签钉打包提交 21aa60984）的台账点名刷新批：studio v0.8.36→v0.8.39，hermes-agent v0.23.6 与 zcode 4.0.0 维持；上一轮 2026-12-04，v1.0.25-overlay 发版轮复核：studio v0.8.36、hermes-agent v0.23.6、zcode 4.0.0 三者均为上游最新发布版，该版不换血；2026-12-03 晚间台账点名刷新批：studio v0.8.35→v0.8.36，hermes-agent v0.23.6 与 zcode 4.0.0 维持；2026-12-02 批双底座换血 studio v0.8.32→v0.8.35、hermes-agent v0.23.5→v0.23.6）：
+当前基线（核实日 2026-12-07，v1.0.28-overlay 发版批复核：studio v0.8.39、hermes-agent v0.23.6、zcode 4.0.0 维持，该版不换血（2026-12-07T13:16Z 探针：ekko-studio 最新发布 v0.8.39、hermes-agent 最新发布 v0.23.6、zcode 最新发布 v4.0.0，三者与基线一致；zcode 上游 main 当日新落「sync ZCode source v4.2.0」提交 82a618d43，本版未跟进，同步另立批次）；上一轮核实日 2026-12-06，v1.0.27-overlay 发版批复核，2026-12-07 已发布，标签钉打包提交 608b24adf：studio v0.8.39、hermes-agent v0.23.6、zcode 4.0.0 维持，该版不换血；同日 v1.0.26-overlay 发版轮（当日已发版，标签钉打包提交 21aa60984）的台账点名刷新批：studio v0.8.36→v0.8.39，hermes-agent v0.23.6 与 zcode 4.0.0 维持；上一轮 2026-12-04，v1.0.25-overlay 发版轮复核：studio v0.8.36、hermes-agent v0.23.6、zcode 4.0.0 三者均为上游最新发布版，该版不换血；2026-12-03 晚间台账点名刷新批：studio v0.8.35→v0.8.36，hermes-agent v0.23.6 与 zcode 4.0.0 维持；2026-12-02 批双底座换血 studio v0.8.32→v0.8.35、hermes-agent v0.23.5→v0.23.6）：
 
 | 树 | 当前钉版 | 载体 |
 |---|---|---|

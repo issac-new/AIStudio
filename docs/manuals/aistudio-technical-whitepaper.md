@@ -3,7 +3,7 @@
 > **从 AI 团队协作到可验证交付**
 >
 > **读者**：第一次接触 AIStudio 的业务与技术专家，以及产品需求分析、项目管理、研发、测试、运维监控、安全合规及审计内控团队。
-> **适用版本**：AIStudio `1.0.27-overlay`（版本以 `package.json` 与 `RELEASE-MANIFEST.json` 为准）。
+> **适用版本**：AIStudio `1.0.28-overlay`（版本以 `package.json` 与 `RELEASE-MANIFEST.json` 为准）。
 > **核实日期**：2026-11-30。
 > **文档角色**：综合阅读入口，不是第二份设计事实源。设计决定以[《AIStudio 终态设计文档》](../DESIGN.md)与专题规格为正本，实际行为以代码、配置、测试和真实运行证据为准。
 
@@ -513,7 +513,7 @@ lsof -a -p <网关的 python 进程 PID> -Fn | grep environments/
 
 ### 8.4 发布与桌面形态
 
-当前发布模块版本为：驾驶舱 `0.8.39-studio.1`、agent teams `v0.23.6-team.4`、Ycode `4.0.0`、yuan skill `v2.107.2`。版本号只说明发布载体，不说明所有环境已经验收。
+当前发布模块版本为：驾驶舱 `0.8.39-studio.1`、agent teams `v0.23.6-team.5`、Ycode `4.0.0`、yuan skill `v2.107.2`。版本号只说明发布载体，不说明所有环境已经验收。
 
 浏览器 Web 版是日常主要形态，Electron 桌面构建是可选能力。桌面 runtime 独立管理，版本不与 agent teams 模块互推；Windows 桌面包需要在 Windows 主机构建。
 

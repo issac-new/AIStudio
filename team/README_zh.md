@@ -158,13 +158,22 @@ Windows 见 [WINDOWS-INSTALL.md](WINDOWS-INSTALL.md) / [WINDOWS-OFFLINE-INSTALL.
 
 ## 版本
 
-当前版本：**v0.23.6-team.4**；上一条版本线：**v0.23.6-team.3**。完整三位底座版本跟随上游基线，每次底座升级后扩展序归 1。版本真源为 [VERSION](VERSION)。
+当前版本：**v0.23.6-team.5**；上一条版本线：**v0.23.6-team.4**。完整三位底座版本跟随上游基线，每次底座升级后扩展序归 1。版本真源为 [VERSION](VERSION)。
 
 完整三位底座版本跟随 `vendor/VENDOR.md` 的 hermes-agent 基线，`-team.N` 是 AIStudio 团队扩展发布序。例如历史版本 v0.23.0-team.2：**0.23.0 是上游底座版本**，**team.2 是该底座上的第二次团队扩展发布**，不是上游的 `team.2` 版本。
 
-当前 AIStudio **1.0.27-overlay** 配套 agent teams **v0.23.6-team.4**（仓头；已发布资产：1.0.18～1.0.20 带 v0.23.3-team.2，1.0.21 带 v0.23.4-team.1，1.0.22 带 v0.23.5-team.2，1.0.23 与 1.0.24 带 v0.23.6-team.1，1.0.25 带 v0.23.6-team.2，1.0.26 带 v0.23.6-team.3）、hermes-agent 上游底座 **0.23.6**（仓头）、yuan **v2.107.2**、Ycode **4.0.0**（仓头；已发布的 1.0.18 与 1.0.19 资产为 3.18.2）。各模块版本独立，yuan 与 Ycode 的版本不计入 team 扩展序。
+当前 AIStudio **1.0.28-overlay** 配套 agent teams **v0.23.6-team.5**（仓头；已发布资产：1.0.18～1.0.20 带 v0.23.3-team.2，1.0.21 带 v0.23.4-team.1，1.0.22 带 v0.23.5-team.2，1.0.23 与 1.0.24 带 v0.23.6-team.1，1.0.25 带 v0.23.6-team.2，1.0.26 带 v0.23.6-team.3，1.0.27 带 v0.23.6-team.4）、hermes-agent 上游底座 **0.23.6**（仓头）、yuan **v2.107.2**、Ycode **4.0.0**（仓头；已发布的 1.0.18 与 1.0.19 资产为 3.18.2）。各模块版本独立，yuan 与 Ycode 的版本不计入 team 扩展序。
 
-### 本轮变化（v0.23.6-team.4，2026-12-06）
+### 本轮变化（v0.23.6-team.5，2026-12-07）
+
+上游底座维持 hermes-agent **v0.23.6**（`a6d60eda2a`）。本次扩展发布承载 v0.23.6-team.4 资产之后落进 team/ 的内容（规格 `docs/superpowers/specs/2026-12-06-host-certified-image-source-fence.md`、`2026-12-07-ten-article-absorption.md`、`2026-12-07-p143-p150-landing.md`、`2026-12-07-outcome-eval-evidence-binding.md`）：
+
+- **`hermes-source-patch-persistence` 技能按认证镜像流程重写**（技能版本 1.2.0 → 2.0.0）：宿主安装树 `~/.hermes/hermes-agent` 自 2026-12-06 起由宿主管线按认证镜像逐补丁维护，看门狗会把树还原成镜像；旧文要求在安装树里提交、就地重打补丁，与现行规则相反。新文按认证镜像流程讲清在哪儿改、怎样登记、验收看什么、功能丢了先查哪一步，并用一张对照表把八种旧做法对应到现在的做法。
+- **四个技能并入已退役宿主技能 `agent-teams-fusion` 的四个模式**：`delegation-brief-format` 1.13.0 → 1.14.0（委派前决策三问与原子 delta 执行条款）、`kanban-heavy-fusion-playbook` 1.0.0 → 1.1.0（能力变更接纳三关）、`article-methodology-fusion` 2.0.2 → 2.1.1（第 2 步补来源鉴伪与可信度四档，并补「事实与推断分离」）、`rules-effectiveness-audit` 1.0.0 → 1.1.0（防御层逐件消融纪律）。每处都写明来源与改写理由；一句与核实结论相反的话和四条总账已有对应行的 gap 没有并入。
+- **吸收总账入账 L039 与 L040 两轮**（`team/shared/research/absorption-ledger.md`）：表一加两条轮次行；表二加十二行（L039 的 P143 到 P151、L040 的 P152 到 P154），并把六条与更早条目撞号的行改号（P007 到 P012 改为 P137 到 P142）。总账抬头补写取号规则（表内唯一，新号接本表最大号），守门测试在出现重复编号时判红。
+- 本次扩展发布不改 profile、补丁与安装文档；随 AIStudio **1.0.28-overlay** 发版随包发布（规格 `docs/superpowers/specs/2026-12-07-release-v1.0.28-overlay.md`）。
+
+### 上一轮变化（v0.23.6-team.4，2026-12-06）
 
 上游底座维持 hermes-agent **v0.23.6**（`a6d60eda2a`）。本次扩展发布承载 v0.23.6-team.3 资产之后落进 team/ 的内容（规格 `docs/superpowers/specs/2026-12-06-n39-closeout-policies-team4.md`）：
 
