@@ -479,6 +479,8 @@ export interface Attempt {
   }
   passed?: boolean
   judgedAt?: number
+  /** 实际模型执行证据（2026-12-07）：target.model 只是声明标签，模型能力只认此字段。 */
+  execution?: EvalExecutionEvidence
 }
 
 export type RunStatus = 'done' | 'failed'
@@ -566,6 +568,44 @@ export interface EvalRunTarget {
   harnessRef?: string
 }
 
+/** Outcome 引用（2026-12-07 可信离线评测）：冻结「按哪版成果定义解释运行」。
+ *  只绑定解释口径，不代表业务成果已达成；复评时版本变化即拒绝，不冒充同版本。 */
+export interface EvalOutcomeRef {
+  outcomeId: string
+  contractVersion: number
+}
+
+/** 计价依据：成本读数来自哪份价目表（币种 + 规范化指纹）。历史成本由当时价目产生，
+ *  跨币种/跨价目相减无意义，故经济性比较须同指纹；缺=成本不可比。 */
+export interface EvalCostBasis {
+  currency: string
+  pricingFingerprint: string
+}
+
+/** Attempt 实际执行证据的判定态。verified 需 trace 与 runmanifest 互证（规格 D4 原判）；
+ *  判定口径集中在 execution-evidence 一处常量，trace 事实（逐 span 模型）与口径分离持久化。 */
+export type EvalExecutionStatus = 'verified' | 'unverified' | 'ambiguous' | 'conflict'
+
+/** Attempt 实际模型执行证据：target.model 只是声明标签，模型能力路由只认此字段。 */
+export interface EvalExecutionEvidence {
+  status: EvalExecutionStatus
+  /** 证据来源（trace 逐 span / runmanifest 记录），缺席即降级。 */
+  sources: Array<'trace' | 'runmanifest'>
+  /** 实际执行模型/上游（仅相关 span 一致时非空）。 */
+  model?: string
+  provider?: string
+  /** 覆盖样本执行段的 runIds（span 样本只列相关段）。 */
+  runIds: string[]
+  /** 降级/冲突原因（机读词，如 trace_missing/manifest_missing/mixed_models/manifest_trace_conflict）。 */
+  reason?: string
+}
+
+/** 经济性结论：只有考卷、裁判、Outcome、k、价目、质量与风险全部一致才给成本高低。 */
+export interface EvalEconomicVerdict {
+  verdict: 'lower_cost' | 'higher_or_equal_cost' | 'unavailable'
+  reasons: string[]
+}
+
 /** 容量压测证据（口径对齐 simharness mx-load-probe：错误率<1%、达成≥90% 目标、p99≤2×p50）。 */
 export interface QpsProbeEvidence {
   targetQps: number
@@ -621,6 +661,10 @@ export interface EvalRun {
    * 历史读数与新一轮的不可比可机械判定（此前 judgeMeta 只在多模型时才记模型名）。
    */
   judgeFingerprint?: { models: string[]; backend: string; tauYes: number; tauNo: number }
+  /** Outcome 版本引用（可选；未绑定=旧行为）。 */
+  outcomeRef?: EvalOutcomeRef
+  /** 成本计价依据（存在成本读数时冻结；缺=成本不可比）。 */
+  costBasis?: EvalCostBasis
 }
 
 /** 处置单：评测失败样本的修复追踪，关闭由同卷复评结果机械决定。 */
