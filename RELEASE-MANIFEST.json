@@ -229,6 +229,14 @@
       "treeHash": "e8a93002bfcd1e9dbf9efc73c758a65c8323c0f7",
       "createdAt": "2026-12-07",
       "note": "v1.0.27 发布轮实际打包 commit 608b24adf（tree e8a9300，登记任务卡后的分支尖）；标签显式指向该打包提交；合并提交 d09ebd767 于 2026-12-07 10:30 推送；GitHub Release 三资产回验 digest 相符（tar 355,291,543B 981d28d6／zip 85,185,354B b5f9a020／SUMS 221B 9ef8e2f7）、ModelScope ed21151→a1cd344；发版回归：最终代码树 c5e3a787a 上同一棵树连跑三轮 25 面全部通过（带 --no-cache 的一轮墙钟 1492 秒；缓存开启重跑墙钟 219 秒、11 面取自缓存）；准出链 15 步全过（2026-12-07 10:04:36–10:20:27，合计 951.7 秒，回执 `.qgate/release-gate.json` status=complete）：qgate-build 1.9 秒、gate-basic-check 843.6 秒（真 `npm test`，JUnit 11602 例 0 失败 0 错误 15 跳过）、gate-harness-eval 4.3 秒、L0.convention-alignment 1.7 秒、L1.symbol-grounding 2.7 秒、L0.acceptance-coverage 1.8 秒、L0.registers 1.9 秒、L0.requirement-trace 1.9 秒、L0.scope-check 1.8 秒、governance.orgscale 8.7 秒、hrgov.workunit-contract 12.7 秒、typecheck-harness 5.6 秒、typecheck-client 27.6 秒、build-full 32.2 秒、release-report 0.2 秒（严格面 require-pass／no-cache／since 全满足）；bundle 身份复算相符（bundleId 44302af1…，530 补丁／19 资产）。"
+    },
+    {
+      "id": "v1.0.28-overlay",
+      "tag": "v1.0.28-overlay",
+      "commit": "58448ccaf8e6e3b80fb4a1de08263af7f332edfe",
+      "treeHash": "5cb0cc3a8a03762b293bc426a71f2e49aef66d47",
+      "createdAt": "2026-12-08",
+      "note": "v1.0.28 发布轮实际打包 commit 58448ccaf（tree 5cb0cc3a，读数回填之后的分支尖）；标签显式指向该打包提交；合并提交 1f864463a 于 2026-12-08 01:24（北京时间） 推送；GitHub Release 三资产回验 digest 相符（tar 356,585,326B 5da9c54e／zip 85,186,940B b0d73ab4／SUMS 221B 0e6aedec），发布后下载回来按校验件复算两件一致；ModelScope a1cd344→8c2a273，公网下载三件按校验件复算一致；发版回归：最终代码树 56c6026e1 上全量 25 面全部通过（带 --no-cache 的第四轮墙钟 1701 秒、逐面合计 2501 秒），此前三轮读数与三处测试侧修复见发版规格；准出链 15 步全过（2026-12-08 01:01:11–01:16:36，逐步合计 876 秒，回执 `.qgate/release-gate.json` status=complete）：qgate-build 1.2 秒、gate-basic-check 776.8 秒（真 `npm test`，JUnit 11673 例 0 失败 0 错误 14 跳过）、gate-harness-eval 3.8 秒、L0.convention-alignment 1.8 秒、L1.symbol-grounding 3.7 秒、L0.acceptance-coverage 1.7 秒、L0.registers 1.6 秒、L0.requirement-trace 1.7 秒、L0.scope-check 1.7 秒、governance.orgscale 8.0 秒、hrgov.workunit-contract 11.4 秒、typecheck-harness 5.2 秒、typecheck-client 28.1 秒、build-full 29.2 秒、release-report 0.1 秒；bundle 身份复算相符（bundleId eddcb226…，530 补丁／19 资产）。准出链首跑在午夜前后查出驾驶舱运行轨迹弹窗测试的跨午夜缺陷，根治后重跑。"
     }
   ],
   "packaging": {
