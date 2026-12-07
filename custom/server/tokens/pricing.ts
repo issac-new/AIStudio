@@ -7,6 +7,7 @@
 //
 // 价目单一事实源：``overlay/runtime/pricing/models.yaml``（runtime 层清单模式，同 exa/semantica）。
 // 计价单位：每百万 token 的价格（per-Mtok），货币单位表级声明。本模块为纯函数域（IO 仅价目加载）。
+import { createHash } from 'crypto'
 import { readFileSync, existsSync } from 'fs'
 import { join, resolve } from 'path'
 import { resolveRuntimeResource } from '../lib/runtime-resources'
@@ -141,4 +142,14 @@ export function estimateCost(model: string, usage: TokenUsage, table: PricingTab
 
 function round(n: number): number {
   return Math.round(n * 10000) / 10000
+}
+
+/** 规范化价目指纹（2026-12-07 可信离线评测 costBasis）：币种 + 按模型键排序的价目内容
+ *  sha256 前 16 位。指纹绑定「这份价目表」而非某个模型，未收录模型不影响；空表返回 null
+ *  （无依据不造假）。历史成本由当时价目产生，跨币种/跨价目相减无意义，故比较须同指纹。 */
+export function pricingFingerprint(table: PricingTable = loadPricingTable()): string | null {
+  const keys = Object.keys(table.models).sort()
+  if (keys.length === 0) return null
+  const body = JSON.stringify({ currency: table.currency, models: keys.map((k) => [k, table.models[k]]) })
+  return `sha256:${createHash('sha256').update(body).digest('hex').slice(0, 16)}`
 }

@@ -5,7 +5,7 @@ import { join, resolve } from 'path'
 import { mkdtempSync, writeFileSync, rmSync } from 'fs'
 import { tmpdir } from 'os'
 import {
-  estimateCost, loadPricingTable, matchPriceKey, resetPricingCacheForTests,
+  estimateCost, loadPricingTable, matchPriceKey, pricingFingerprint, resetPricingCacheForTests,
   type PricingTable, type ModelPrice,
 } from '../pricing'
 import { tokenMeterRoutes } from '../token-meter-controller'
@@ -111,6 +111,30 @@ describe('价目表缓存与形状校验（S-C）', () => {
     warn.mockRestore()
     delete process.env.HERMES_PRICING_TABLE
     rmSync(dir, { recursive: true, force: true })
+  })
+})
+
+describe('价目指纹（costBasis 单一事实源）', () => {
+  beforeEach(() => resetPricingCacheForTests())
+
+  it('同价目稳定、键序无关；价格/币种变化即变', () => {
+    const a = T({ m: glm }, 'CNY')
+    const b = T({ m: { ...glm } }, 'CNY')
+    expect(pricingFingerprint(a)).toBe(pricingFingerprint(b))
+    expect(pricingFingerprint(a)).not.toBe(pricingFingerprint(T({ m: glm }, 'USD')))
+    expect(pricingFingerprint(a)).not.toBe(pricingFingerprint(T({ m: { ...glm, input: { idle: 9, peak: 9 } } }, 'CNY')))
+    expect(pricingFingerprint(a)).toMatch(/^sha256:[0-9a-f]{16}$/)
+  })
+
+  it('空表/无模型返回 null（不造假指纹）', () => {
+    expect(pricingFingerprint({ currency: 'CNY', models: {} })).toBeNull()
+  })
+
+  it('缺省参数读当前加载表；与显式传表一致', () => {
+    const table = loadPricingTable()
+    const fp = pricingFingerprint()
+    expect(fp).toBe(pricingFingerprint(table))
+    expect(fp).toMatch(/^sha256:/)
   })
 })
 
