@@ -8,6 +8,7 @@
     "custom/server/tokens/**",
     "custom/client/eval/**",
     "custom/__tests__/**",
+    "custom/qgate/**",
     "docs/**",
     "team/**",
     "config/**",
@@ -23,5 +24,11 @@
     "When pre-push 门跑 Then scope/intent 对本卡通过"
   ],
   "confirmedBy": "用户 2026-12-07 会话指令",
-  "confirmedAt": "2026-12-07T07:59:12.573Z"
+  "confirmedAt": "2026-12-07T08:02:39.310Z",
+  "revisions": [
+    {
+      "at": "2026-12-07T08:02:39.310Z",
+      "reason": "首版范围漏 custom/qgate/**——两道门哈希绑定文件在 custom/qgate/gate-packs/l0/gates/（scope-check 以 outside-task-scope 拒推，证据 ev-979c6e4b）；按规程补范围重绑"
+    }
+  ]
 }
