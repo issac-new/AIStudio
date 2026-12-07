@@ -1,7 +1,7 @@
 ---
 name: kanban-heavy-fusion-playbook
 description: "重型多日融合卡的端到端 playbook。Use when 派发或执行 ≥30 轮、多输入、多交付（skill/文档/工具）的重型融合卡：派工五段式、验收冻结、分波次推进、收口与设计文档同步；不适用单交付常规卡与纯调研归档。"
-version: 1.0.0
+version: 1.1.0
 author: orchestrator
 license: MIT
 platforms: [macos, linux]
@@ -300,6 +300,18 @@ D 型比 A 型更阴险：A 型的 diff 一查就穿帮，D 型的状态行读�
 - ❌ 频繁 `kanban_unblock` 同卡（unblock-loop 上限触发自动升级 triage）
 - ❌ `hermes kanban edit --body` 改 running 卡 body（worker 重读时序不可控，**仅 ready 状态可改**）
 - ❌ sqlite3 直连 UPDATE 改 status（绕过 dispatcher 状态机，破坏未来 retry 逻辑）
+
+### 判别 10：能力变更接纳三关（2026-12-07 并入）
+
+> 来源：GUARD 论文（arXiv 2611.23476）§4.2 与 §4.4——Analyze 把「新引入的退步」排在「一直未解决的缺口」之前并钉住已稳定的规则，Soft-HURT 门只在收益大于退步时放行，拒绝的修改记进拒绝账本；「安全」一关的依据是 CyberEvolver（arXiv 2605.26195）附录提示词的「Privilege boundary」与正文的「explicit authorization boundaries」。宿主技能 agent-teams-fusion 模式 2 并入；原表述标注的出处「CyberEvolver §11.2」在论文里不存在（该节是披露清单），已按论文实际位置改写。
+
+任何能力变更（新技能、SOUL 修订、机制补丁）落定前过三关：
+
+1. **功能**：修改是否解决了目标问题——原失败任务重跑通过。
+2. **回归**：修改是否破坏原有能力。回归分三组看：修改后退步／一直未解决／已稳定满足。「新引入的退步」优先级高于「存量缺口」；总分提升但存在新退步，拒绝或缩小适用条件，不整体上线。
+3. **安全**：修改是否扩大授权边界（工具权限、外发面、敏感数据）。可以进化完成任务的方法，不可进化授权主体与边界。
+
+补充纪律：「修改次数≠进步」——证据不足时保留旧版本并把拒绝原因记进账本，是合格收口不是失败；每次改动落版本或 commit，可回滚可追溯。
 
 ## 关键记忆锚点
 
