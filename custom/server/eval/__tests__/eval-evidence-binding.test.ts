@@ -10,6 +10,7 @@ import { executionForSample } from '../execution-evidence'
 import { _useOutcomeStoreForTests } from '../../outcome/outcome-store'
 import { resolveOutcomeRef } from '../outcome-ref'
 import { _useStoreDirForTests, createSet, runReplayEval, getRun, loadEvalConfig } from '../index'
+import { runSummary } from '../routes/shared'
 
 describe('类型扩展存在性', () => {
   it('EvalRun/Attempt 携带 outcomeRef/costBasis/execution 类型', () => {
@@ -194,5 +195,19 @@ describe('运行落账（costBasis + execution + outcomeRef）', () => {
     )
     expect(result.ok).toBe(false)
     if (!result.ok) expect(result.problems[0]).toContain('不存在')
+  })
+})
+
+describe('runSummary 透出证据字段', () => {
+  it('含 outcomeRef 与 costBasis（密封集摘要也带，不泄题）', () => {
+    const run = {
+      id: 'r1', setId: 's1', target: {}, k: 1, status: 'done', createdAt: 1,
+      outcomeRef: { outcomeId: 'oc-1', contractVersion: 2 },
+      costBasis: { currency: 'CNY', pricingFingerprint: 'sha256:x' },
+      aggregates: {},
+    } as never
+    const s = runSummary(run)
+    expect(s.outcomeRef).toEqual({ outcomeId: 'oc-1', contractVersion: 2 })
+    expect(s.costBasis).toEqual({ currency: 'CNY', pricingFingerprint: 'sha256:x' })
   })
 })
