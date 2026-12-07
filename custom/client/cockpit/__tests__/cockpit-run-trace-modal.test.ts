@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterAll } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
 
@@ -14,16 +14,20 @@ vi.mock('@/stores/hermes/profiles', () => ({
 }))
 
 // ── mock sessions API (fetchHermesSessions 从 state.db 获取，跨 profile) ──
-// 时间戳统一用当前时刻（秒级），匹配 overview 默认"仅加载今天"的时间窗（今天00:00~现在）。
-// 用 Date.now() 而非固定 01:00，避免跨午夜运行时 hoisted 基准与组件窗口错位。
+// 时间戳统一以钉住的钟表为基准（秒级），匹配 overview 默认"仅加载今天"的时间窗（今天 00:00 ~ 现在）。
+// 钟表必须钉住，不能取真实时钟：夹具的时间锚一旦取自真实时钟，午夜前后就会落到组件的时间窗之外。
+// 两次实录：now-3600 在午夜后 1 小时内跨到昨天（提交 419dfbffe 修过一次）；修补后的锚点
+// max(今天 00:00+30 秒, now-3600) 在午夜后头 30 秒是未来时刻，落在窗口上界之外（2026-12-08 00:03
+// 准出链；把 Date 钉在 00:00:10、00:00:20、00:00:29 稳定复现同一断言，钉在 00:00:31 起通过）。
+// 钉在固定日期的正午：窗口长 12 小时，「一小时前完成」永远在同一天，断言语义不变。
+// 只钉 Date，用例里等待用的 setTimeout 仍是真实计时器；文件结束前还原。
 const { todaySec, childSec, childDoneSec, mockFetchHermesSessions, mockFetchSessionMessagesPage } = vi.hoisted(() => {
-  const _todaySec = Math.floor(Date.now() / 1000) // 当前时刻（秒）
-  // t_child 时间戳须落在 overview 默认"今天 00:00"窗内：now-3600 在午夜后 1 小时内
-  // 会跨到昨天被时间窗过滤（"已完成"开关只放状态过滤，救不回时间窗）——00:06 实录。
-  // 锚定 max(今天 00:00+30s, now-3600)：保留"1 小时前完成"语义且永不跨日。
-  const _dayStartSec = Math.floor(new Date(new Date().setHours(0, 0, 0, 0)).getTime() / 1000)
-  const _childSec = Math.max(_dayStartSec + 30, _todaySec - 3600)
-  const _childDoneSec = Math.min(Math.max(_childSec + 30, _todaySec - 1800), _todaySec - 30)
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(2026, 11, 8, 12, 0, 0))
+  const _todaySec = Math.floor(Date.now() / 1000) // 钉住的时刻（秒）
+  // t_child(done) 一小时前创建、半小时前完成：默认隐藏，勾选「已完成」后才纳入
+  const _childSec = _todaySec - 3600
+  const _childDoneSec = _todaySec - 1800
   return {
     todaySec: _todaySec,
     childSec: _childSec,
@@ -44,6 +48,9 @@ const { todaySec, childSec, childDoneSec, mockFetchHermesSessions, mockFetchSess
     }),
     mockFetchSessionMessagesPage: vi.fn(async () => ({ messages: [], total: 0, offset: 0, limit: 500, hasMore: false, session: {} })),
   }
+})
+afterAll(() => {
+  vi.useRealTimers()
 })
 vi.mock('@/api/studio/sessions', () => ({
   fetchHermesSessions: mockFetchHermesSessions,
