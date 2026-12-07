@@ -582,6 +582,14 @@
         "pairedRemovals": [
           "本轮零新增机制，没有需要配对的删除或降级；保留项的退役条件原文不变"
         ]
+      },
+      {
+        "at": "2026-12-07",
+        "delta": "+0 gates / +0 scripts / +0 ledgers / +0 npm scripts / +0 patches",
+        "reason": "可信离线评测证据绑定批（spec docs/superpowers/specs/2026-12-07-outcome-eval-evidence-binding.md）：EvalRun.outcomeRef/costBasis、Attempt.execution、A/B 成本差与经济结论、modelcap 只消费 verified Attempt，全部落在既有 eval/outcome/runmanifest/modelcap/tokens 域与既有测试文件内，不新增门、脚本、账本、npm 脚本或测试面；新增测试文件由回归矩阵 vitest 轴 custom/**/*.test.ts 通配覆盖",
+        "pairedRemovals": [
+          "零新增机制，无需配对删除或降级"
+        ]
       }
   ],
   "sunset": [

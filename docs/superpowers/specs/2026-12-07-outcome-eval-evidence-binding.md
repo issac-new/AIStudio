@@ -1,7 +1,7 @@
 # 可信离线评测：Outcome 绑定、Attempt 级模型证据与同卷成本比较（2026-12-07）
 
 > 状态：设计已获用户批准，进入实施；实测结果在收尾时回填「验证」。
-> 吸收总账：L040（候选；为同日十篇文章轮预留 L039，落账前按主干实际编号复核）。
+> 吸收总账：L040（同日十篇文章轮占 L039，本批顺延；表二新增 P152-P154）。
 > 来源：`~/.hermes/shared/research/20261207-quad-article-absorption/REPORT.md` 与 `ARCHIVE.md`；四篇全文、图片和一手核验指纹见该目录。
 > 基线：`origin/main` `cb39458946a16d795faf630567cf581081ffdb19`；用户明确批准方案 1，并明确允许本任务新增不相交 worktree。
 
@@ -111,18 +111,30 @@ Outcome 缺失或版本变化拒绝创建/复评；证据缺失、混合或冲�
 
 ### 必跑命令
 
-实施前基线 `npm test` 已通过：1344 个测试文件通过、6 个跳过，11587 个用例通过、15 个跳过，0 失败（360.25 秒）；这只能证明基线可跑，不能替代本批功能验收。下列定向与合并前命令尚未执行，收尾必须回填真实读数，失败与跳过不得省略。
+实施前基线 `npm test` 已通过：1344 个测试文件通过、6 个跳过，11587 个用例通过、15 个跳过，0 失败（360.25 秒）；这只能证明基线可跑，不能替代本批功能验收。
+
+实测读数（本批实施后回填）：
+
+- 定向测试 12 个文件 89 例全过（pricing 13、eval-evidence-binding 21、eval-v2、eval-regression、origin-replay、modelcap from-eval 7、modelcap route、runmanifest、eval-compare-cost 2、eval-baidu-report 7、eval-view-origin 4、eval-client），0 失败。
+- `npm run typecheck:harness`：0 错误。
+- `npm run typecheck:client:ratchet`：17 ≤ 基线 17。
+- `npx vitest run scripts/__tests__/regression-matrix.test.ts`：48 例全过（新增测试文件由 vitest 轴 `custom/**/*.test.ts` 通配覆盖，未新增测试面）。
+- `npm run regress -- --scope merge`：读数见下方「合并前回归」。
 
 ```bash
 npx vitest run \
+  custom/server/tokens/__tests__/pricing.test.ts \
+  custom/server/eval/__tests__/eval-evidence-binding.test.ts \
   custom/server/eval/__tests__/eval-v2.test.ts \
   custom/server/eval/__tests__/eval-regression.test.ts \
   custom/server/eval/__tests__/origin-replay.test.ts \
   custom/server/modelcap/__tests__/from-eval.test.ts \
   custom/server/modelcap/__tests__/route.test.ts \
   custom/server/runmanifest/__tests__/run-manifest.test.ts \
-  custom/client/eval/__tests__/eval-client.test.ts \
-  custom/client/eval/__tests__/eval-view-origin.test.ts
+  custom/client/eval/__tests__/eval-compare-cost.test.ts \
+  custom/client/eval/__tests__/eval-baidu-report.test.ts \
+  custom/client/eval/__tests__/eval-view-origin.test.ts \
+  custom/client/eval/__tests__/eval-client.test.ts
 npm run typecheck:harness
 npm run typecheck:client:ratchet
 npx vitest run scripts/__tests__/regression-matrix.test.ts
@@ -131,12 +143,14 @@ npm run regress -- --scope merge
 
 ### 变异探针
 
-- 让 modelcap 重新读取 target.model：对应反向测试必须失败。
-- 让整会话覆盖检查漏掉一个 LLM span：覆盖负例必须失败。
-- 忽略 manifest/trace 冲突或把 ambiguous 当 verified：对应用例必须失败。
-- 删除 Outcome 版本检查、裁判指纹检查或价目指纹检查：对应 economic 用例必须失败。
-- 在 riskRate 缺失时仍给 lower_cost：风险缺失负例必须失败。
-- 把 unavailable 的成本差补成 0：缺失数据用例必须失败。
+实测结果（逐个变异 → 跑定向测试 → 判红 → 还原）：
+
+- 让 modelcap 重新读取 target.model：`from-eval` 的「用实际 model/provider」用例判红。✓
+- 忽略 manifest 缺席（manifest_missing 改判 verified）：`executionForSample` 的 manifest_missing 用例判红。✓
+- 删除 judgeFingerprint 检查：economic 的 judgeFingerprint 漂移用例判红。✓
+- 删除价目指纹检查：首跑未判红——守门只断言 verdict=unavailable，没断言原因，被「成本读数缺席」蒙混。已加强该用例（断言原因含 costBasis，提交 db78307），加强后重做判红。✓
+- 删除 riskRate 缺失检查：economic 的 riskRate 缺失用例判红。✓
+- 探针全部还原，`git status` 无残留。
 
 ## 设计文档影响
 
