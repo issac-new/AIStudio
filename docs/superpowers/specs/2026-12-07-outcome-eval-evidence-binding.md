@@ -119,7 +119,8 @@ Outcome 缺失或版本变化拒绝创建/复评；证据缺失、混合或冲�
 - `npm run typecheck:harness`：0 错误。
 - `npm run typecheck:client:ratchet`：17 ≤ 基线 17。
 - `npx vitest run scripts/__tests__/regression-matrix.test.ts`：48 例全过（新增测试文件由 vitest 轴 `custom/**/*.test.ts` 通配覆盖，未新增测试面）。
-- `npm run regress -- --scope merge`：读数见下方「合并前回归」。
+
+合并前回归（`npm run regress -- --scope merge`）：首轮 16 面 15 过 1 失败，失败面为 vitest——`architecture-ratchet` 的 K19 棘轮因本批新增 4 处纯函数 Result 联合字面量超限（1073→1077），按棘轮惯例上调上限并归因（提交 cc66eaa）后该用例通过。复跑期间因并发提交设计索引致 HEAD 漂移，`release-gate` 的「receipt.commit==HEAD」断言失败（环境性，非代码缺陷）；在干净树（HEAD 固定为 cc66eaa）上重跑 vitest 面：**1346 个测试文件通过、6 个跳过，11617 个用例通过、15 个跳过，0 失败（195.15 秒）**。其余 15 面（typecheck-harness、typecheck-client、build、qgate、budget、invariants、python、skill、audit、release、ycode 等）首轮全过。
 
 ```bash
 npx vitest run \
@@ -151,6 +152,13 @@ npm run regress -- --scope merge
 - 删除价目指纹检查：首跑未判红——守门只断言 verdict=unavailable，没断言原因，被「成本读数缺席」蒙混。已加强该用例（断言原因含 costBasis，提交 db78307），加强后重做判红。✓
 - 删除 riskRate 缺失检查：economic 的 riskRate 缺失用例判红。✓
 - 探针全部还原，`git status` 无残留。
+
+### 未覆盖与待裁决
+
+- **模型证据口径待裁决**：规格 D4 原判「verified 需 runmanifest 与 trace 互证」。本机实测 `~/.hermes-web-ui/run-manifests` 目录不存在、运行清单 0 条，而 144 个有模型调用的会话共 4103 条 LLM span 全部带具体 model/provider（138 个单一模型、6 个中途换模型）。按原判实现后，本机现有样本都会判未证实（manifest_missing）。已把判定口径集中在 `execution-evidence.ts` 的 `EXECUTION_REQUIRE_RUNMANIFEST` 常量，trace 事实与口径分离持久化；若裁决改为「trace 为主、清单旁证」，改一行常量即可，历史 EvalRun 不用迁移。该取舍已提问但未获裁决，按规格原判落地。
+- **本机评测库无可用 trace 样本**：19 次运行、36 个样本全是内联证据，基于会话 trace 的样本 0 个、带成本读数的 0 个。本批功能只能靠测试夹具与真实 trace 只读试算证明，评测库里还没有真实样本跑过新链路。
+- **HBS 论文全文未取得**（403）；IBM AskHR 与客服案例一手材料未取得；Google 当前组织与 Prasad Setty 近期观点的一手出处未取得；Artificial Analysis 动态名次未核实。这些不影响本批机制落地，但相关数字未写成产品规则或阈值。
+- **真实换模、完整 TCoW、Experience/Equity** 三项按规格「明确不做」未实施，已入吸收总账 P152-P154 带回看日。
 
 ## 设计文档影响
 
