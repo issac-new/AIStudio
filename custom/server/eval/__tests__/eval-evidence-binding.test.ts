@@ -248,12 +248,14 @@ describe('A/B 成本差与经济性结论', () => {
     expect(c.economic.reasons.join(' ')).toContain('judgeFingerprint')
   })
 
-  it('价目指纹漂移 → unavailable + 成本差为 null', () => {
+  it('价目指纹漂移 → unavailable + 成本差为 null + 原因含 costBasis', () => {
     const base = runWith('b')
     const head = runWith('h', { costBasis: { currency: 'CNY', pricingFingerprint: 'sha256:other' } })
     const c = compareRuns(set, base, head)
     expect(c.economic.verdict).toBe('unavailable')
     expect(c.deltas.avgCostUsd).toBeNull()
+    // 守门：必须因 costBasis 不一致而不可比，不能靠「成本读数缺席」蒙混（变异探针 4）
+    expect(c.economic.reasons.join(' ')).toContain('costBasis')
   })
 
   it('riskRate 缺失 → 不给 lower_cost', () => {
