@@ -221,6 +221,14 @@
       "treeHash": "0cb1740f9c0d8da3ae699fac89c191a7ed832aeb",
       "createdAt": "2026-12-06",
       "note": "v1.0.26 发布轮实际打包 commit 21aa60984（tree 0cb1740f，登记任务卡后的分支尖）；标签显式指向该打包提交；合并提交 2fda66ec1 于 2026-12-06 13:02 推送；GitHub Release 三资产回验 digest 相符（tar 355,178,167B 5d7700d5／zip 85,181,928B befe2d6f／SUMS 221B 2f589089）、ModelScope 5e22cf4→ed21151；全量回归 25 面通过（打包提交树 d3f6088c3 上 23 过 2 红，两面同根因＝机制预算 8 条复核日到期，复核顺延后复跑通过）；准出链 15 步全过（JUnit 11570 例 0 失败，包身份 16155ee63f8b、530 补丁／19 资产）。"
+    },
+    {
+      "id": "v1.0.27-overlay",
+      "tag": "v1.0.27-overlay",
+      "commit": "608b24adf9b3d01192f3fffa22e06cd4dd5ac127",
+      "treeHash": "e8a93002bfcd1e9dbf9efc73c758a65c8323c0f7",
+      "createdAt": "2026-12-07",
+      "note": "v1.0.27 发布轮实际打包 commit 608b24adf（tree e8a9300，登记任务卡后的分支尖）；标签显式指向该打包提交；合并提交 d09ebd767 于 2026-12-07 10:30 推送；GitHub Release 三资产回验 digest 相符（tar 355,291,543B 981d28d6／zip 85,185,354B b5f9a020／SUMS 221B 9ef8e2f7）、ModelScope ed21151→a1cd344；发版回归：最终代码树 c5e3a787a 上同一棵树连跑三轮 25 面全部通过（带 --no-cache 的一轮墙钟 1492 秒；缓存开启重跑墙钟 219 秒、11 面取自缓存）；准出链 15 步全过（2026-12-07 10:04:36–10:20:27，合计 951.7 秒，回执 `.qgate/release-gate.json` status=complete）：qgate-build 1.9 秒、gate-basic-check 843.6 秒（真 `npm test`，JUnit 11602 例 0 失败 0 错误 15 跳过）、gate-harness-eval 4.3 秒、L0.convention-alignment 1.7 秒、L1.symbol-grounding 2.7 秒、L0.acceptance-coverage 1.8 秒、L0.registers 1.9 秒、L0.requirement-trace 1.9 秒、L0.scope-check 1.8 秒、governance.orgscale 8.7 秒、hrgov.workunit-contract 12.7 秒、typecheck-harness 5.6 秒、typecheck-client 27.6 秒、build-full 32.2 秒、release-report 0.2 秒（严格面 require-pass／no-cache／since 全满足）；bundle 身份复算相符（bundleId 44302af1…，530 补丁／19 资产）。"
     }
   ],
   "packaging": {
