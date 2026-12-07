@@ -5,6 +5,8 @@ import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Attempt, EvalRun, EvalExecutionEvidence } from '../types'
+import { _useRunManifestDirForTests, _setTracesDirForTests, recordRunManifest } from '../../runmanifest/run-manifest'
+import { executionForSample } from '../execution-evidence'
 
 describe('类型扩展存在性', () => {
   it('EvalRun/Attempt 携带 outcomeRef/costBasis/execution 类型', () => {
@@ -19,5 +21,89 @@ describe('类型扩展存在性', () => {
     expect(attempt.execution?.status).toBe('verified')
     expect(run.outcomeRef?.contractVersion).toBe(2)
     expect(run.costBasis?.currency).toBe('CNY')
+  })
+})
+
+describe('executionForSample（实际模型证据）', () => {
+  let dir: string
+  let traces: string
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'exec-ev-'))
+    traces = join(dir, 'traces')
+    mkdirSync(traces, { recursive: true })
+    _useRunManifestDirForTests(join(dir, 'manifests'))
+    _setTracesDirForTests(traces)
+  })
+  afterEach(() => rmSync(dir, { recursive: true, force: true }))
+
+  function writeTrace(sessionId: string, spans: Array<{ api_request_id: string; model: string; provider: string; started_at: number; phase?: string }>) {
+    const lines = [
+      { type: 'header', version: '1.2.0', session_id: sessionId, started_at: spans[0]?.started_at ?? 1, model: 'aim' },
+      ...spans.map((s) => ({ type: 'chunk', kind: 'llm_span', phase: s.phase ?? 'post', session_id: sessionId, api_request_id: s.api_request_id, model: s.model, provider: s.provider, started_at: s.started_at })),
+      { type: 'trailer', session_id: sessionId, ended_at: (spans.at(-1)?.started_at ?? 1) + 1, duration_ms: 1 },
+    ]
+    writeFileSync(join(traces, `${sessionId}.jsonl`), lines.map((l) => JSON.stringify(l)).join('\n') + '\n')
+  }
+
+  // recordRunManifest 落账用真实时钟，queryRunManifests 按真实时间窗过滤；
+  // 测试 startedAt 取近当前时刻（秒级），避免被 90 天窗排除。
+  const nowSec = () => Math.floor(Date.now() / 1000)
+
+  it('无 sessionId（内联证据）→ undefined', () => {
+    expect(executionForSample({})).toBeUndefined()
+  })
+
+  it('trace 缺席 → unverified/trace_missing', () => {
+    const e = executionForSample({ sessionId: 'no-such' })!
+    expect(e.status).toBe('unverified')
+    expect(e.reason).toBe('trace_missing')
+  })
+
+  it('单一模型 + manifest 一致 → verified', () => {
+    writeTrace('s1', [{ api_request_id: 'a1', model: 'glm-5.3', provider: 'custom', started_at: nowSec() }])
+    recordRunManifest({ runId: 'r1', sessionId: 's1', profileId: 'p', model: 'glm-5.3', provider: 'custom', startedAt: Date.now() })
+    const e = executionForSample({ sessionId: 's1' })!
+    expect(e.status).toBe('verified')
+    expect(e.model).toBe('glm-5.3')
+    expect(e.provider).toBe('custom')
+    expect(e.runIds).toContain('r1')
+  })
+
+  it('混合模型 → ambiguous/mixed_models', () => {
+    writeTrace('s2', [
+      { api_request_id: 'a1', model: 'glm-5.3', provider: 'custom', started_at: nowSec() },
+      { api_request_id: 'a2', model: 'glm-5.3-flash', provider: 'custom', started_at: nowSec() + 1 },
+    ])
+    recordRunManifest({ runId: 'r2', sessionId: 's2', profileId: 'p', model: 'glm-5.3', provider: 'custom', startedAt: Date.now() })
+    const e = executionForSample({ sessionId: 's2' })!
+    expect(e.status).toBe('ambiguous')
+    expect(e.reason).toBe('mixed_models')
+  })
+
+  it('manifest 缺席 → unverified/manifest_missing（事实仍记模型）', () => {
+    writeTrace('s3', [{ api_request_id: 'a1', model: 'glm-5.3', provider: 'custom', started_at: nowSec() }])
+    const e = executionForSample({ sessionId: 's3' })!
+    expect(e.status).toBe('unverified')
+    expect(e.reason).toBe('manifest_missing')
+    expect(e.model).toBe('glm-5.3')
+  })
+
+  it('manifest 与 trace 模型冲突 → conflict', () => {
+    writeTrace('s4', [{ api_request_id: 'a1', model: 'glm-5.3', provider: 'custom', started_at: nowSec() }])
+    recordRunManifest({ runId: 'r4', sessionId: 's4', profileId: 'p', model: 'other-model', provider: 'custom', startedAt: Date.now() })
+    const e = executionForSample({ sessionId: 's4' })!
+    expect(e.status).toBe('conflict')
+    expect(e.reason).toBe('manifest_trace_conflict')
+  })
+
+  it('span 样本只判对应 span 的模型（不被同会话其他 span 误伤）', () => {
+    writeTrace('s5', [
+      { api_request_id: 'a1', model: 'glm-5.3', provider: 'custom', started_at: nowSec() },
+      { api_request_id: 'a2', model: 'glm-5.3-flash', provider: 'custom', started_at: nowSec() + 1 },
+    ])
+    recordRunManifest({ runId: 'r5', sessionId: 's5', profileId: 'p', model: 'glm-5.3-flash', provider: 'custom', startedAt: Date.now() })
+    const e = executionForSample({ sessionId: 's5', spanRef: 'a2' })!
+    expect(e.model).toBe('glm-5.3-flash')
+    expect(e.status).toBe('verified')
   })
 })
