@@ -1,13 +1,15 @@
 // overlay/modelcap：eval run → 能力观测的确定性投影（2026-11-19 调度智能批）。
 //
 // 口径：
-// - 只认 status=done、target.model 非空、set 存在且 setHash 与当前集一致的 run；
+// - 只认 status=done、set 存在且 setHash 与当前集一致的 run；
 // - 每个 task 取 sampleIdx=1 的 attempt，total=1、passed=0/1 —— 与 eval 的
 //   passAt1 同口径，不拿 passAtK 或全局均值凑 cell；
+// - 模型只认 attempt.execution（verified）：手写 target.model 只是声明标签，
+//   不作路由事实（2026-12-07 可信离线评测）；未证实/混合/冲突样本排除并记原因；
 // - 维度到能力类别的映射必须显式（DEFAULT_CATEGORY_MAP 或调用方覆盖）；
 //   未标注/未映射/unclassified 一律跳过并计数，不猜；
 // - 难度取 task.difficulty（P0-P3），未标注为 null；
-// - provider 暂为 null：EvalRunTarget 没有 provider，不伪造。
+// - provider 取 execution.provider（无则 null），不伪造。
 import type { EvalDimension, EvalRun, EvalSet } from '../eval/types'
 import type { CapabilityCategory, CapabilityObservation } from './types'
 
@@ -72,11 +74,6 @@ export function observationsFromEvalRuns(
       rejected.push({ runId: run.id, reason: 'outside_window' })
       continue
     }
-    const model = typeof run.target?.model === 'string' ? run.target.model.trim() : ''
-    if (!model) {
-      rejected.push({ runId: run.id, reason: 'model_missing' })
-      continue
-    }
     const set = options.setOf(run.setId)
     if (!set) {
       rejected.push({ runId: run.id, reason: 'set_missing' })
@@ -115,9 +112,19 @@ export function observationsFromEvalRuns(
         rejected.push({ runId: run.id, taskId, reason: 'no_pass_sample' })
         continue
       }
+      // 模型只认 attempt.execution（verified）：手写 target.model 不作路由事实。
+      const execution = first.execution
+      if (!execution) {
+        rejected.push({ runId: run.id, taskId, reason: 'execution_missing' })
+        continue
+      }
+      if (execution.status !== 'verified') {
+        rejected.push({ runId: run.id, taskId, reason: `execution_${execution.status}` })
+        continue
+      }
       observations.push({
-        model,
-        provider: null,
+        model: execution.model ?? '',
+        provider: execution.provider ?? null,
         category,
         difficulty: task.difficulty ?? null,
         passed: first.passed === true ? 1 : 0,
