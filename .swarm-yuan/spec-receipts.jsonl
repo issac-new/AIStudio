@@ -713,3 +713,4 @@
 {"at":"2026-12-06T08:08:58Z","spec":"docs/superpowers/specs/2026-12-06-regression-speedup-lanes-cache.md","receipt":"877a37cb2cb854c3c1ba224ad7dbfd1851734446","commit":"167be4933"}
 {"at":"2026-12-06T09:42:14Z","spec":"docs/superpowers/specs/2026-12-06-host-safe-update-wrapper.md","receipt":"3df8e1190b9f00032935f00ee830fabd096a3960","commit":"027857dee"}
 {"at":"2026-12-07T04:16:20Z","spec":"docs/superpowers/specs/2026-12-07-ten-article-absorption.md","receipt":"17feb1b00fd1515462f79cc674d80f821d2b1bae","commit":"cb3945894"}
+{"at":"2026-12-07T04:41:43Z","spec":"docs/superpowers/specs/2026-11-27-task-card-single-slot-return.md","receipt":"797b4a761bc614a31cf7aaa91ac09dcac4160ccc","commit":"40fbf7a4a"}
