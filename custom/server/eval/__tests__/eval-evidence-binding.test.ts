@@ -7,6 +7,8 @@ import { join } from 'node:path'
 import type { Attempt, EvalRun, EvalExecutionEvidence } from '../types'
 import { _useRunManifestDirForTests, _setTracesDirForTests, recordRunManifest } from '../../runmanifest/run-manifest'
 import { executionForSample } from '../execution-evidence'
+import { _useOutcomeStoreForTests } from '../../outcome/outcome-store'
+import { resolveOutcomeRef } from '../outcome-ref'
 
 describe('类型扩展存在性', () => {
   it('EvalRun/Attempt 携带 outcomeRef/costBasis/execution 类型', () => {
@@ -105,5 +107,54 @@ describe('executionForSample（实际模型证据）', () => {
     const e = executionForSample({ sessionId: 's5', spanRef: 'a2' })!
     expect(e.model).toBe('glm-5.3-flash')
     expect(e.status).toBe('verified')
+  })
+})
+
+describe('resolveOutcomeRef（Outcome 版本冻结）', () => {
+  let odir: string
+  beforeEach(() => {
+    odir = mkdtempSync(join(tmpdir(), 'outcome-'))
+    _useOutcomeStoreForTests(odir)
+  })
+  afterEach(() => { _useOutcomeStoreForTests(null); rmSync(odir, { recursive: true, force: true }) })
+
+  function writeContract(outcomeId: string, version: number) {
+    const d = join(odir, outcomeId)
+    mkdirSync(d, { recursive: true })
+    writeFileSync(join(d, 'contract.json'), JSON.stringify({
+      schemaVersion: 1, outcomeId, rootTaskId: 't', version, title: 'x', valueStatement: 'v',
+      ownerPersonId: 'p', measures: [], acceptance: { statements: [], requiredEvidenceKinds: [] },
+      scope: { included: [], excluded: [] }, riskTier: 'low', defaultReversibility: 'reversible',
+      verificationOwnerId: 'v', contextPolicy: { allowedScopes: [], excludedSourceKinds: [] },
+      learningOptIn: false, status: 'active', createdAt: 1, updatedAt: 1,
+    }))
+  }
+
+  it('未传 outcomeId → 不绑定（旧行为）', () => {
+    expect(resolveOutcomeRef({})).toEqual({ ok: true })
+  })
+
+  it('合同不存在 → 拒绝', () => {
+    const r = resolveOutcomeRef({ outcomeId: 'oc-x' })
+    expect(r.ok).toBe(false)
+    if (!r.ok) expect(r.problems[0]).toContain('不存在')
+  })
+
+  it('只传 outcomeId → 冻结当前版本', () => {
+    writeContract('oc-1', 3)
+    const r = resolveOutcomeRef({ outcomeId: 'oc-1' })
+    expect(r).toEqual({ ok: true, ref: { outcomeId: 'oc-1', contractVersion: 3 } })
+  })
+
+  it('传了版本且与当前不符 → 拒绝（不冒充同版本复评）', () => {
+    writeContract('oc-2', 5)
+    const r = resolveOutcomeRef({ outcomeId: 'oc-2', contractVersion: 4 })
+    expect(r.ok).toBe(false)
+    if (!r.ok) expect(r.problems[0]).toContain('版本')
+  })
+
+  it('传了版本且一致 → 通过', () => {
+    writeContract('oc-3', 2)
+    expect(resolveOutcomeRef({ outcomeId: 'oc-3', contractVersion: 2 })).toEqual({ ok: true, ref: { outcomeId: 'oc-3', contractVersion: 2 } })
   })
 })
