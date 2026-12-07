@@ -18,6 +18,14 @@ if (!process.env.GOVERNANCE_DISPATCH_LEDGER?.trim() && !process.env.HERMES_WEB_U
   afterAll(() => rmSync(ledgerDir, { recursive: true, force: true }))
 }
 
+// 知识图谱桥子进程的熔断放宽到 60 秒。生产缺省 8 秒只兜桥挂死，满载宿主上 Python 起得慢会被误杀，
+// 同步降级返回，用例拿到空结果而红（2026-12-06 v1.0.27 全量回归实录：merge-review-closure 一例）。
+// 此前七个用桥的测试文件只有一个自己放宽，所以放在这里统一给。要验证缺省 8 秒的用例自己 delete
+// （kg-quality-gate「桥子进程熔断」）。守门：merge-review-closure.test.ts「桥熔断放宽」。
+if (!process.env.KG_BRIDGE_TIMEOUT_MS?.trim()) {
+  process.env.KG_BRIDGE_TIMEOUT_MS = '60000'
+}
+
 // jsdom does not provide ResizeObserver. Components using chart/terminal sizing
 // need the observer shape but not real layout measurements in unit tests.
 if (!(globalThis as any).ResizeObserver) {

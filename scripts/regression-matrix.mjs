@@ -5,19 +5,33 @@
 // 契约（config/cli-contract.json）：--format 显式选择；JSON 模式 stdout 只出结果信封，
 // 进度与子进程输出走 stderr；退出码 0 全过／1 有失败／2 环境不满足未执行／3 用法错误／
 // 4 失败与未执行兼有。未执行不得记成通过，也不得静默跳过。
+// 执行方式（2026-12-06 提速批）：分道并行——同 lane 的面不重叠、requires 的面先完成、
+// 在途额度之和不超过 --jobs；结果仍按矩阵顺序汇报。cache: true 的面可按全状态树指纹复用
+// 上次的通过结果（reused 标记可见），失败与未执行永不复用。
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, realpathSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
+import { availableParallelism } from 'node:os'
+import { dirname, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   CliError, EXIT, buildResult, emitResult, fail, parseArgv, partialResult, redactSecrets, usageError,
 } from './lib/cli-contract.mjs'
 
-export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+// 仓库根缺省取脚本所在位置。环境变量 AISTUDIO_REGRESS_ROOT 可改指别的检出：端到端用例靠它在临时夹具仓库里
+// 跑真实命令行——在本仓上跑时别的测试面随时在写树，同一棵树连跑两次的假设不成立（2026-12-07 整档回归实录）。
+export const REPO_ROOT = process.env.AISTUDIO_REGRESS_ROOT
+  ? resolve(process.env.AISTUDIO_REGRESS_ROOT)
+  : resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const SCOPES = Object.freeze(['prepush', 'merge', 'full'])
 const COMMANDS = Object.freeze(['plan', 'run'])
 const PREPUSH_MODES = Object.freeze(['always', 'paths', 'never'])
 const TAIL_LINES = 60
+const KEBAB = /^[a-z0-9][a-z0-9-]*$/
+/** 缓存有效期；发版前全量应带 --no-cache 取真实读数。 */
+export const FACE_CACHE_MAX_AGE_HOURS = 12
+/** 未跟踪文件超过此大小不纳入指纹（直接放弃缓存），避免为一个大文件整读入内存。 */
+const FINGERPRINT_FILE_LIMIT = 16 * 1024 * 1024
 
 export function loadMatrix(root = REPO_ROOT) {
   let raw
@@ -61,9 +75,36 @@ export function validateMatrix(matrix) {
     }
   }
   for (const axis of matrix?.axes ?? []) {
-    if (axis?.requires && !ids.has(axis.requires)) problems.push(`测试面 ${axis.id}: requires 指向不存在的 ${axis.requires}`)
+    const where = `测试面 ${axis?.id ?? '(no-id)'}`
+    if (axis?.prepush !== 'never' && axis.requires) problems.push(`${where}: requires 的面只在合并档与全量档有意义，推送前档不得声明`)
+    if (axis?.lane != null && (typeof axis.lane !== 'string' || !KEBAB.test(axis.lane))) problems.push(`${where}: lane 须为 kebab-case 字符串`)
+    if (axis?.weight != null && !(Number.isInteger(axis.weight) && axis.weight > 0)) problems.push(`${where}: weight 须为正整数`)
+    if (axis?.cache != null && typeof axis.cache !== 'boolean') problems.push(`${where}: cache 须为布尔值`)
+    // 缓存只适用于「一条命令、无前置步骤」的面：多步面里的构建与安装步带写盘副作用，不能靠跳过来复用。
+    if (axis?.cache === true && ((axis.setup ?? []).length > 0 || (axis.run?.steps ?? []).length > 1)) {
+      problems.push(`${where}: cache=true 的面不得带 setup 或多步 run`)
+    }
+  }
+  const byId = new Map((matrix?.axes ?? []).map((axis) => [axis?.id, axis]))
+  for (const axis of matrix?.axes ?? []) {
+    if (!axis?.requires) continue
+    if (!ids.has(axis.requires)) problems.push(`测试面 ${axis.id}: requires 指向不存在的 ${axis.requires}`)
+    // 依赖面缺席时依赖它的面永远等不到，等于卡死：被依赖的面必须出现在它的每一个档位里。
+    const scopes = axis.scopes ?? []
+    const requiredScopes = byId.get(axis.requires)?.scopes ?? []
+    const missing = scopes.filter((s) => !requiredScopes.includes(s))
+    if (missing.length) problems.push(`测试面 ${axis.id}: requires 的 ${axis.requires} 未覆盖档位 ${missing.join('、')}`)
   }
   return problems
+}
+
+export const laneOf = (axis) => axis?.lane ?? 'default'
+export const weightOf = (axis) => axis?.weight ?? 1
+
+/** 缺省并发额度：推送前档保持串行（git 钩子里跑，总时长短）；其余档位按可用核数留 2 核余量，夹在 2 到 8 之间。 */
+export function defaultJobs(scope, cores = availableParallelism?.() ?? 4) {
+  if (scope === 'prepush') return 1
+  return Math.max(2, Math.min(8, cores - 2))
 }
 
 // 仓内 glob：双星可跨目录，单星不跨目录；"a、" + 双星 + "、b" 允许零层目录。
@@ -312,17 +353,277 @@ export function scrubGitEnv(env) {
   return Object.fromEntries(Object.entries(env ?? {}).filter(([key]) => !key.startsWith('GIT_')))
 }
 
-export async function runPlan(matrix, selection, { root, env = process.env, onEvent = null, stream = null } = {}) {
-  const python = resolvePython(matrix, env)?.python ?? null
-  const childEnv = scrubGitEnv(env)
-  const results = []
-  for (const axis of expandRequires(matrix, selection.axes.map((item) => item.axis))) {
-    onEvent?.({ event: 'started', axis: axis.id, title: axis.title })
-    const result = await runAxis(axis, { root, env: childEnv, python, stream })
-    results.push(result)
-    onEvent?.({ event: 'item_failed', axis: axis.id, status: result.status, reason: result.reason, durationMs: result.durationMs })
+/**
+ * git 调用出口：失败抛错，由调用方决定如何降级——不许把失败当成「空输出」继续算。
+ * 错误里带 stderr 的第一行：调用方要靠它判别是不是索引锁被占。
+ */
+function gitOut(root, args) {
+  const out = spawnSync('git', ['-c', 'core.quotepath=off', ...args], { cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })
+  if (out.status !== 0) {
+    const first = String(out.stderr ?? '').split('\n').map((l) => l.trim()).find((l) => l && !l.startsWith('hint:'))
+    throw new Error(`git ${args[0]} 失败（退出码 ${out.status}）${first ? `：${first}` : ''}`)
   }
-  return results
+  return out.stdout
+}
+
+const sleepSync = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+
+/**
+ * 仓库全状态指纹：HEAD、index 与工作区的树对象号（`git stash create` 得到的提交再取 `^{tree}`；
+ * 直接用储藏提交号不行——它带提交时间戳，同一棵树每次算出来都不同）、未跟踪且未被忽略文件的内容。
+ * 命中只发生在工作区逐字节相同时。算不出时 fingerprint 为 null、error 说明卡在哪一步，调用方必须如实
+ * 汇报「缓存不可用」——静默当成开启过：2026-12-07 整档回归里索引锁残留 80 分钟，提示行一直写「缓存开启」。
+ * `git stash create` 要写索引、要拿索引锁：并发的 git 进程（编辑器的状态轮询、别的测试面）占着锁时它会立刻
+ * 失败，而锁被占多是瞬时的，所以隔 200 毫秒重试、最多 1 秒；重试完仍失败才算不出。
+ * 未跟踪条目是目录（嵌套仓库）、超过大小上限、读到一半消失，同样算不出，不猜。
+ */
+export function inspectTree(root) {
+  try {
+    const head = gitOut(root, ['rev-parse', 'HEAD']).trim()
+    const others = gitOut(root, ['ls-files', '--others', '--exclude-standard', '-z'])
+    let stashed = ''
+    let lockErr = null
+    for (let attempt = 0; attempt < 6; attempt++) {
+      try {
+        stashed = gitOut(root, ['stash', 'create']).trim()
+        lockErr = null
+        break
+      } catch (err) {
+        if (!/index\.lock/.test(err.message)) throw err
+        lockErr = err
+        sleepSync(200)
+      }
+    }
+    if (lockErr) throw lockErr
+    const treeHash = (stashed ? gitOut(root, ['rev-parse', `${stashed}^{tree}`]) : gitOut(root, ['rev-parse', 'HEAD^{tree}'])).trim()
+    if (!head || !treeHash) throw new Error('git rev-parse 没有给出提交或树对象号')
+    const untracked = createHash('sha256')
+    for (const rel of others.split('\0').filter(Boolean)) {
+      const path = resolve(root, rel)
+      let size
+      try {
+        if (statSync(path).isDirectory()) throw new Error('是目录')
+        size = statSync(path).size
+      } catch (err) {
+        throw new Error(`未跟踪条目读不了：${rel}（${err.message}）`)
+      }
+      if (size > FINGERPRINT_FILE_LIMIT) throw new Error(`未跟踪文件超过 ${FINGERPRINT_FILE_LIMIT >> 20}MB，不纳入指纹：${rel}`)
+      try {
+        untracked.update(rel).update('\0').update(readFileSync(path)).update('\0')
+      } catch (err) {
+        throw new Error(`未跟踪条目读不了：${rel}（${err.message}）`)
+      }
+    }
+    return { fingerprint: { head, treeHash, untracked: untracked.digest('hex').slice(0, 20) }, error: null }
+  } catch (err) {
+    return { fingerprint: null, error: err?.message ?? String(err) }
+  }
+}
+
+export function treeFingerprint(root) {
+  return inspectTree(root).fingerprint
+}
+
+/**
+ * 工作目录在 root 之内的存活 git 进程数。macOS 用 lsof 按进程 cwd 判，Linux 读 /proc；两者都取不到时返回 null，
+ * 调用方按「有」处理——判不清就不清理。cwd 报的是物理路径（/var 是 /private/var 的符号链接），所以 root 先解析成物理路径再比。
+ */
+export function gitProcessesInside(root) {
+  let base
+  try { base = realpathSync(resolve(root)) } catch { return null }
+  const inside = (cwd) => cwd === base || cwd.startsWith(base + sep)
+  if (process.platform === 'darwin') {
+    const out = spawnSync('lsof', ['-a', '-d', 'cwd', '-Fpn', '-c', 'git'], { encoding: 'utf8', timeout: 10_000 })
+    if (out.error) return null
+    // lsof 在没有任何匹配进程时退出码是 1、输出为空：那就是零个，不是判不清。
+    if (out.status !== 0 && !(out.status === 1 && out.stdout.trim() === '')) return null
+    let count = 0
+    let isGit = false
+    for (const line of out.stdout.split('\n')) {
+      if (line[0] === 'p') isGit = true
+      else if (line[0] === 'n' && isGit) { if (inside(line.slice(1))) count += 1; isGit = false }
+    }
+    return count
+  }
+  if (process.platform === 'linux') {
+    let count = 0
+    let readable = true
+    for (const pid of readdirSync('/proc').filter((d) => /^\d+$/.test(d))) {
+      try {
+        if (readFileSync(`/proc/${pid}/comm`, 'utf8').trim() !== 'git') continue
+        if (inside(readlinkSync(`/proc/${pid}/cwd`))) count += 1
+      } catch { readable = false }
+    }
+    return readable ? count : null
+  }
+  return null
+}
+
+/**
+ * 超时终止测试面之后收尾它留下的索引锁。面是整组 SIGKILL 的，手下正在写索引的 git 进程来不及放锁，
+ * index.lock 就此残留——此后这棵工作树上提交、合并与缓存指纹全部失败（2026-12-07 v1.0.27 整档回归实录：
+ * yuan-self-gates 在 900 秒上限被终止，锁留了 80 分钟）。只在 root 之内没有存活的 git 进程时才移除：
+ * 锁可能名花有主时不动，如实回报。只管 index.lock；引用锁与 HEAD.lock 没有出现在实录里，未覆盖。
+ */
+export function reapStaleIndexLock(root) {
+  let lock
+  try {
+    // 工作树里 --git-dir 给的是各自的那份（.git/worktrees/<名>），索引锁也在那里；输出带换行，必须去掉。
+    lock = resolve(root, gitOut(root, ['rev-parse', '--git-dir']).trim(), 'index.lock')
+  } catch (err) {
+    return { state: 'unknown', reason: err.message }
+  }
+  if (!existsSync(lock)) return { state: 'absent', reason: null }
+  const alive = gitProcessesInside(root)
+  if (alive === null) return { state: 'kept', reason: '判不清 root 之内有没有存活的 git 进程' }
+  if (alive > 0) return { state: 'kept', reason: `root 之内仍有 ${alive} 个 git 进程` }
+  try {
+    unlinkSync(lock)
+  } catch (err) {
+    return { state: 'kept', reason: err.message }
+  }
+  return { state: 'removed', reason: null }
+}
+
+/**
+ * 按面结果缓存。只读回 `passed`，只写入 `passed`；只有矩阵里 `cache: true` 的面参与。
+ * enabled=false（--no-cache）时返回 null，调用方一律真跑。
+ * 写入是延迟的：store 先攒着，commit 时重算指纹，运行期间有面改了树（写盘型面）就整体丢弃——
+ * 本次结果对应的不是起步时的那棵树，不能挂在起步指纹下。
+ */
+export function createFaceCache({ root, env = process.env, python = null, enabled = true, maxAgeHours = FACE_CACHE_MAX_AGE_HOURS, dir = null }) {
+  if (!enabled) return null
+  const fingerprint = treeFingerprint(root)
+  if (!fingerprint) return null
+  const cacheDir = dir ?? resolve(root, '.qgate/cache/regress-matrix')
+  const keyFor = (axis) => createHash('sha256').update(JSON.stringify({
+    id: axis.id, axis, root, fingerprint,
+    env: { node: process.version, python, platform: process.platform, arch: process.arch, override: env.AISTUDIO_PYTHON ?? '' },
+  })).digest('hex').slice(0, 20)
+  const pending = []
+  return {
+    lookup(axis) {
+      if (axis.cache !== true) return null
+      let entry
+      try { entry = JSON.parse(readFileSync(resolve(cacheDir, `${keyFor(axis)}.json`), 'utf8')) } catch { return null }
+      if (!entry || entry.status !== 'passed' || !Number.isFinite(entry.at)) return null
+      const ageMs = Date.now() - entry.at
+      if (ageMs < 0 || ageMs > maxAgeHours * 3_600_000) return null
+      // tail 不带回：那是上一次运行的输出尾部，这一次并没有产生。
+      return { ...entry.result, tail: '', durationMs: 0, originalDurationMs: entry.result.durationMs, reused: true, cachedAt: entry.at, cachedAgoMs: ageMs }
+    },
+    store(axis, result) {
+      if (axis.cache !== true || result.status !== 'passed') return
+      pending.push({ key: keyFor(axis), result: { ...result, tail: '' } })
+    },
+    commit() {
+      // changed=true：运行期间树变了（写盘型面），结果对应的不是起步时的那棵树，整体丢弃。
+      const unchanged = JSON.stringify(treeFingerprint(root)) === JSON.stringify(fingerprint)
+      if (!unchanged) return { stored: 0, dropped: pending.length, pending: pending.length, changed: true }
+      let stored = 0
+      for (const item of pending) {
+        try {
+          mkdirSync(cacheDir, { recursive: true })
+          writeFileSync(resolve(cacheDir, `${item.key}.json`), JSON.stringify({ key: item.key, status: 'passed', at: Date.now(), fingerprint, result: item.result }))
+          stored += 1
+        } catch { /* 缓存写失败只失去下次的复用机会，不影响本次判定 */ }
+      }
+      return { stored, dropped: pending.length - stored, pending: pending.length, changed: false }
+    },
+  }
+}
+
+/** 并行模式下给子进程输出加面前缀，多个面的交错输出仍能分辨归属；行尾的残段在 flush 时补出。 */
+function prefixedStream(prefix, sink) {
+  let pending = ''
+  return {
+    write(text) {
+      pending += text
+      const lines = pending.split('\n')
+      pending = lines.pop()
+      for (const line of lines) sink(`[${prefix}] ${line}\n`)
+    },
+    flush() { if (pending) { sink(`[${prefix}] ${pending}\n`); pending = '' } },
+  }
+}
+
+/**
+ * 分道并行执行。约束四条：同 lane 不重叠（并按矩阵先后）、requires 的面先完成、在途 weight 之和
+ * 不超过 jobs、起面顺序按矩阵顺序取第一个可起的面。jobs=1 即旧的逐面串行。
+ * 返回值按矩阵顺序排列，与完成顺序无关；进度事件按完成顺序发出。
+ */
+export async function runPlan(matrix, selection, { root, env = process.env, python = undefined, onEvent = null, stream = null, jobs = 1, cache = null } = {}) {
+  const py = python === undefined ? (resolvePython(matrix, env)?.python ?? null) : python
+  const childEnv = scrubGitEnv(env)
+  const axes = expandRequires(matrix, selection.axes.map((item) => item.axis))
+  const laneBusy = new Set()
+  const running = new Map() // id → 占用额度
+  const started = new Set()
+  const finished = new Set()
+  const results = new Map()
+  const timedOut = [] // 超时终止的面，整轮结束时统一收一次它们可能留下的索引锁
+  let wake = null
+  const inFlight = () => [...running.values()].reduce((sum, w) => sum + w, 0)
+
+  const launch = (axis) => {
+    started.add(axis.id)
+    running.set(axis.id, Math.min(weightOf(axis), jobs))
+    laneBusy.add(laneOf(axis))
+    onEvent?.({ event: 'started', axis: axis.id, title: axis.title })
+    const out = stream && jobs > 1 ? prefixedStream(axis.id, stream) : null
+    Promise.resolve().then(async () => {
+      const hit = cache ? cache.lookup(axis) : null
+      if (hit) return hit
+      const result = await runAxis(axis, { root, env: childEnv, python: py, stream: out ? out.write : stream })
+      out?.flush()
+      cache?.store(axis, result)
+      return result
+    }).catch((err) => (
+      // 执行器自身的异常按未执行记账：不吞掉，也不记成通过。
+      { id: axis.id, title: axis.title, status: 'not_executed', durationMs: 0, exitCode: null, reason: `executor-error: ${err?.message ?? err}`, tail: '' }
+    )).then((result) => {
+      results.set(axis.id, result)
+      running.delete(axis.id)
+      laneBusy.delete(laneOf(axis))
+      finished.add(axis.id)
+      onEvent?.({ event: 'item_failed', axis: axis.id, status: result.status, reason: result.reason, durationMs: result.durationMs, reused: result.reused === true })
+      // 面是超时终止的：它可能留下索引锁，马上收一次；此刻别的面还在跑、锁可能名花有主，收不到的等整轮结束再收。
+      if (typeof result.reason === 'string' && result.reason.startsWith('timeout') && root) {
+        timedOut.push(axis.id)
+        const reaped = reapStaleIndexLock(root)
+        onEvent?.({ event: 'stale_lock', axis: axis.id, when: 'after-timeout', ...reaped })
+      }
+      const next = wake
+      wake = null
+      next?.()
+    })
+  }
+  const ready = (axis) => !started.has(axis.id) && !laneBusy.has(laneOf(axis)) && (!axis.requires || finished.has(axis.requires))
+
+  while (finished.size < axes.length) {
+    for (const axis of axes) {
+      if (!ready(axis)) continue
+      const slots = Math.min(weightOf(axis), jobs)
+      // 额度不够就跳过这个面去看后面的轻面；slots ≤ jobs，所以空载时第一个可起的面总能起。
+      if (inFlight() + slots > jobs) continue
+      launch(axis)
+    }
+    if (running.size === 0) {
+      const stuck = axes.filter((axis) => !started.has(axis.id)).map((axis) => axis.id)
+      throw usageError(`测试面依赖无法满足：${stuck.join(', ')}`, '检查矩阵里 requires 的指向；被依赖的面必须与依赖它的面同档位')
+    }
+    await new Promise((resolveWake) => { wake = resolveWake })
+  }
+  // 有面超时终止过：整轮结束时再收一次它留下的索引锁（收面之后别的面可能正占着锁，当时收不了）。
+  if (timedOut.length > 0) {
+    const reaped = reapStaleIndexLock(root)
+    onEvent?.({ event: 'stale_lock', axis: timedOut.join(','), when: 'run-end', ...reaped })
+  }
+  if (cache) {
+    const committed = cache.commit()
+    onEvent?.({ event: 'cache_committed', stored: committed.stored, dropped: committed.dropped, pending: committed.pending, changed: committed.changed })
+  }
+  return axes.map((axis) => results.get(axis.id))
 }
 
 function readChanged(spec) {
@@ -343,9 +644,19 @@ const USAGE = [
   '  --changed a,b | --changed @file   变更路径清单；prepush 档据此决定 paths 面是否执行',
   '  --base <git-ref>             等价于 --changed 取 <base>...HEAD 的变更清单',
   '  --axis <id>                  显式指定测试面，可重复；不受档位与路径限制',
+  '  --jobs N                     并发额度（正整数）。缺省：推送前档 1；其余档位按可用核数取',
+  '                               （核数减 2，夹在 2 与 8 之间），或取环境变量 AISTUDIO_REGRESS_JOBS',
+  '  --no-cache                   不复用同树的既往通过结果（发版前全量回归用）；推送前档恒不复用',
   '  --format human|json          输出格式（默认 human）',
   '  --events ndjson              进度事件流，与 --format json 互斥',
 ].join('\n')
+
+/** 正整数取值校验：合法返回数值，否则是用法错误。 */
+function positiveInt(raw, name) {
+  const text = String(raw ?? '').trim()
+  if (!/^[1-9][0-9]*$/.test(text)) throw usageError(`${name} 须为正整数（收到 ${text || '空'}）`, USAGE)
+  return Number(text)
+}
 
 /** parseArgv 对重复选项是后者覆盖；--axis 允许重复，先并成一份逗号清单再解析。 */
 function mergeRepeated(argv, flag) {
@@ -370,7 +681,7 @@ export async function main(argv) {
   let format = 'human'
   let events = null
   try {
-    const parsed = parseArgv(mergeRepeated(argv, '--axis'), { flags: ['--help'], options: ['--scope', '--changed', '--base', '--axis'] })
+    const parsed = parseArgv(mergeRepeated(argv, '--axis'), { flags: ['--help', '--no-cache'], options: ['--scope', '--changed', '--base', '--axis', '--jobs'] })
     format = parsed.format
     events = parsed.events
     const values = parsed.values
@@ -408,17 +719,49 @@ export async function main(argv) {
     const emit = (event) => { if (events) emitEventLine(event) }
     const stream = events ? null : (text) => process.stderr.write(text)
     const note = (line) => { if (!events) process.stderr.write(`${line}\n`) }
+    // 额度：命令行 > 环境变量 > 按档位与核数的缺省。
+    // 缓存只在合并档与全量档生效：推送前档是 git 钩子里的闸门，必须真跑；发版前全量回归应带 --no-cache。
+    const jobs = values.jobs !== undefined ? positiveInt(values.jobs, '--jobs')
+      : process.env.AISTUDIO_REGRESS_JOBS ? positiveInt(process.env.AISTUDIO_REGRESS_JOBS, 'AISTUDIO_REGRESS_JOBS') : defaultJobs(scope)
+    const cacheOn = !values['no-cache'] && scope !== 'prepush'
+    const cache = createFaceCache({ root: REPO_ROOT, env: process.env, enabled: cacheOn })
+    // 缓存开着却算不出指纹时如实说「不可用」并给原因。不许静默降级成「开启」：2026-12-07 整档回归里
+    // 索引锁残留 80 分钟，提示行一直写「缓存开启」，既不读也不写，没人知道。
+    const cacheReason = cacheOn && !cache ? ((inspectTree(REPO_ROOT).error) ?? '指纹算不出') : null
+    const cacheState = !cacheOn ? 'off' : cache ? 'enabled' : 'unavailable'
+    if (!events) note(`[regress] 档位 ${scope}，并发额度 ${jobs}，${cacheState === 'off' ? '缓存关闭' : cacheState === 'enabled' ? '缓存开启' : `缓存不可用（${cacheReason}）`}`)
     const results = await runPlan(matrix, selection, {
       root: REPO_ROOT,
       stream,
+      jobs,
+      cache,
       onEvent: (event) => {
         if (event.event === 'started') {
           note(`[regress] ▶ ${event.axis}  ${event.title}`)
           emit({ ...event, event: 'started' })
           return
         }
+        if (event.event === 'stale_lock') {
+          const head = `${event.axis} 超时终止后`
+          const body = event.state === 'removed' ? `${head}发现残留的索引锁，root 之内没有存活的 git 进程，已移除`
+            : event.state === 'kept' ? `${head}发现残留的索引锁，没有移除（${event.reason}）；之后的 git 写操作可能报 index.lock 已存在`
+              : null
+          if (body) note(`[regress] ! ${body}`)
+          emit({ ...event, event: 'note' })
+          return
+        }
+        if (event.event === 'cache_committed') {
+          // 落盘了几面、因运行期间树有变化丢了几面，都要看得见：缓存悄悄不生效等于没有缓存。
+          const body = event.stored > 0 ? `落盘 ${event.stored} 面的通过结果`
+            : event.changed ? `${event.dropped} 面的通过结果没有落盘：运行期间树有变化`
+              : '没有可落盘的通过结果（没有登记缓存的面通过，或全部取自缓存）'
+          note(`[regress] 缓存：${body}${event.stored > 0 && event.dropped > 0 ? `；另有 ${event.dropped} 面写盘失败` : ''}`)
+          emit({ ...event, event: 'note' })
+          return
+        }
         const mark = event.status === 'passed' ? '✓' : event.status === 'failed' ? '✗' : '⊘'
-        note(`[regress] ${mark} ${event.axis}  ${Math.round(event.durationMs / 1000)}s${event.reason ? `  ${event.status}：${event.reason}` : ''}`)
+        const reused = event.reused ? '（缓存：同树既往通过）' : ''
+        note(`[regress] ${mark} ${event.axis}  ${Math.round(event.durationMs / 1000)}s${reused}${event.reason ? `  ${event.status}：${event.reason}` : ''}`)
         emit({ ...event, event: event.status === 'passed' ? 'progress' : 'item_failed' })
       },
     })
@@ -428,21 +771,25 @@ export async function main(argv) {
       passed: results.filter((r) => r.status === 'passed').length,
       failed: results.filter((r) => r.status === 'failed').length,
       notExecuted: results.filter((r) => r.status === 'not_executed').length,
+      reused: results.filter((r) => r.reused === true).length,
     }
-    const brief = `回归矩阵 ${scope}：${counts.total} 面，${counts.passed} 通过，${counts.failed} 失败，${counts.notExecuted} 未执行`
-    const list = results.map((r) => ({ id: r.id, status: r.status, exitCode: r.exitCode, reason: redactSecrets(r.reason ?? ''), durationMs: r.durationMs }))
+    const cachedNote = counts.reused ? `（其中 ${counts.reused} 面取自缓存）` : ''
+    const brief = `回归矩阵 ${scope}：${counts.total} 面，${counts.passed} 通过${cachedNote}，${counts.failed} 失败，${counts.notExecuted} 未执行`
+    const list = results.map((r) => ({ id: r.id, status: r.status, exitCode: r.exitCode, reason: redactSecrets(r.reason ?? ''), durationMs: r.durationMs, reused: r.reused === true }))
+    // 信封里带上缓存状态：不可用时要让机器消费者（发版脚本、值守）也看得到原因。
+    const cacheInfo = { cache: cacheState, ...(cacheReason ? { cacheReason } : {}) }
 
     if (events) {
-      emitEventLine({ event: 'completed', scope, counts, status: overall.status, exitCode: overall.exitCode, results: list })
+      emitEventLine({ event: 'completed', scope, counts, status: overall.status, exitCode: overall.exitCode, results: list, ...cacheInfo })
       return overall.exitCode
     }
     if (overall.status === 'completed_with_errors') {
-      emitResult({ format, result: partialResult({ summary: { scope, ...counts }, data: { results: list } }), human: () => `${brief}\n${overall.failures.map((f) => `  ${f.kind === 'failed' ? '✗' : '⊘'} ${f.axis}  ${f.reason}`).join('\n')}` })
+      emitResult({ format, result: partialResult({ summary: { scope, ...counts, ...cacheInfo }, data: { results: list } }), human: () => `${brief}\n${overall.failures.map((f) => `  ${f.kind === 'failed' ? '✗' : '⊘'} ${f.axis}  ${f.reason}`).join('\n')}` })
       return overall.exitCode
     }
     emitResult({
       format,
-      result: buildResult({ status: overall.status, summary: { scope, ...counts }, data: { results: list }, error: overall.error ?? undefined }),
+      result: buildResult({ status: overall.status, summary: { scope, ...counts, ...cacheInfo }, data: { results: list }, error: overall.error ?? undefined }),
       human: () => (overall.error ? `${brief}\n  ${overall.error.reason}\n  修复：${overall.error.remediation}` : brief),
     })
     return overall.exitCode

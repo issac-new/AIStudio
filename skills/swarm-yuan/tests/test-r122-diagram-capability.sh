@@ -168,9 +168,17 @@ fi
 echo "⑤ enforce 分层可逐字节再生"
 if [ -f "$BASE/assets/gate-enforce-level.conf" ] && [ -f "$BASE/scripts/gen-enforce-level.sh" ]; then
   cp "$BASE/assets/gate-enforce-level.conf" "$TMP/enforce-before.conf"
-  if bash "$BASE/scripts/gen-enforce-level.sh" > "$TMP/enforce-gen.log" 2>&1 \
-     && cmp -s "$TMP/enforce-before.conf" "$BASE/assets/gate-enforce-level.conf"; then
-    ok "gate-enforce-level.conf 可逐字节再生"
+  # 再生到临时副本，不对真源树跑：生成器往自己所在的 assets/ 写瞬时文件 gate-enforce-level.conf.tmp，
+  # 与整目录复制 assets/ 的可并行测试（test-r118-install-hardening 的安装暂存）竞态——2026-12-06
+  # v1.0.27 全量回归实录「cp: …/assets/gate-enforce-level.conf.tmp: No such file or directory」。
+  # 做法同 scripts/self-check.sh 的 check_enforce_level_regen。
+  REGEN="$TMP/regen"
+  mkdir -p "$REGEN/scripts" "$REGEN/assets"
+  cp "$BASE/scripts/gen-enforce-level.sh" "$REGEN/scripts/"
+  cp "$BASE/assets/precheck.sh" "$BASE"/assets/gates-*.sh "$REGEN/assets/" 2>/dev/null
+  if bash "$REGEN/scripts/gen-enforce-level.sh" > "$TMP/enforce-gen.log" 2>&1 \
+     && cmp -s "$TMP/enforce-before.conf" "$REGEN/assets/gate-enforce-level.conf"; then
+    ok "gate-enforce-level.conf 可逐字节再生（临时副本，不动真源树）"
   else
     bad "gate-enforce-level.conf 再生后不一致：$(tail -2 "$TMP/enforce-gen.log" | tr '\n' ' ')"
   fi

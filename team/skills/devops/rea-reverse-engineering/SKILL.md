@@ -1,11 +1,11 @@
 ---
 name: rea-reverse-engineering
 description: "Use when 用 REA 做逆向分析、按 REAP 提示词跑逆向任务、或排查 REA CLI/MCP 故障：免 provider 能力入口+26 提示词包+实测坑。"
-version: 1.7.0
+version: 1.7.1
 metadata:
   author: orchestrator
   license: MIT
-  source: "morluto/rea v6.4.0 融合实测（2026-10-11）；JoasASantos/REA-Prompts REAP 融合（2026-10-26）；生态 delta 2026-11-03 两轮（一轮 Kuna/jadx-mcp/apktool/rizin/mitmproxy，二轮 angr/capa/ipsw/webcrack/adb+Clean-Room PoC）；6.9.0 升级+Ghidra 补丁退役+Kuna 1.997（2026-11-13）；6.10.1 升级+Kuna 1.1004+Evidence rev2（2026-11-22）"
+  source: "morluto/rea v6.4.0 融合实测（2026-10-11）；JoasASantos/REA-Prompts REAP 融合（2026-10-26）；生态 delta 2026-11-03 两轮（一轮 Kuna/jadx-mcp/apktool/rizin/mitmproxy，二轮 angr/capa/ipsw/webcrack/adb+Clean-Room PoC）；6.9.0 升级+Ghidra 补丁退役+Kuna 1.997（2026-11-13）；6.10.1 升级+Kuna 1.1004+Evidence rev2（2026-11-22）；Kuna 1.1015 换绑（2026-12-06）"
   tags: [devops, security, reverse-engineering, mcp, prompts]
   related_skills: [upstream-agent-skill-fusion, open-source-architecture-research, security-domain-delegation]
 ---
@@ -44,7 +44,7 @@ rea inspect-apktool-client    # apktool 就绪检查
 |---|---|---|
 | Ghidra **12.2** | ✅ 6.10.1 **原生放行**（2026-11-22 实测 doctor ghidra-version ok=True；**6.10 门禁升到 `>=12.2`**——12.2 恰为下限，12.1.x 不再接受；11-03 的 6.8.0 回移植补丁留档不再需要；12.2 以 compatible 档运行，verified 锚按上游设计语义） | wrapper 内 GHIDRA_INSTALL_DIR=ghidra_12.2_PUBLIC + JAVA_HOME=jdk-25 |
 | Hopper | ✅ 在位 healthy（`/Applications/Hopper Disassembler.app`；旧文档「本机未装」系勘误项） | 自动发现 |
-| Kuna 1.1004 | ✅ 2026-11-22 换绑（Noelo-Lab/Kuna v1.1004 tar.gz SHA256 2aa1c60d…ebf7d5，doctor kuna-installation+kuna-version 双 healthy；6.10 内嵌验证锚 1.1000，1.1004 为同日最新 patch；1.997 目录保留可回退） | wrapper 内 REA_KUNA_COMMAND=~/lab/tools/kuna-v1.1004/kuna-v1.1004-macos-arm64/kuna |
+| Kuna 1.1015 | ✅ 2026-12-06 换绑（Noelo-Lab/Kuna v1.1015 tar.gz SHA256 32759d29…0d8e16，与发布页资产 digest 一致，doctor kuna-installation+kuna-version 双 healthy；REA 内嵌验证锚 1.1000，更高版本报 unverified 属版本串注记非故障；沿革 1.997（11-13）→1.1004（11-22，tar.gz SHA256 2aa1c60d…ebf7d5）→1.1014（12-03）→1.1015（12-06），旧目录均保留可回退） | wrapper 内 REA_KUNA_COMMAND=~/lab/tools/kuna-v1.1015/kuna-v1.1015-macos-arm64/kuna；各客户端登记里另存的 REA_KUNA_COMMAND 不随 wrapper 变，重登记后才换 |
 | jadx-headless-mcp 0.7.1 | ✅ 2026-11-03 新装（SHA256 锚 6e5eacf5…57ff75） | wrapper 内 REA_JADX_MCP_JAR=~/lab/tools/jadx-headless-mcp-0.7.1-all.jar |
 | Apktool 3.0.3 | ✅ 2026-11-03 brew（恰为 REA 验证版） | PATH 自动解析（REA_APKTOOL_COMMAND 可选覆盖） |
 | Rizin 0.9.1 / radare2 | ✅ rizin 2026-11-03 brew | PATH（REA caller-supplied offline provider） |
@@ -63,7 +63,7 @@ rea inspect-apktool-client    # apktool 就绪检查
 | adb | `adb` | Android 设备动态（真机/模拟器接通后与 REA ADB 工具链配合） |
 | reverify 0.10.0 [full] | `env -u PYTHONPATH ~/lab/tools/reverify-venv/bin/reverify` | **反幻觉判定器**（模型提主张、确定性工具当法官）：verify 声明级判定（VERIFIED/REFUTED/INCONCLUSIVE+证据与信息量加权防作弊）、behavior_equiv 仿真对拍（带 counterexample）、prove_equiv（Z3 全输入证明）。引擎 capstone/unicorn/lief/z3 已装。**坑**：32 位 x86 档 ret 寄存器在 unicorn 2.1.4 下读 0（bug）——用 x86_64 档；README 的 `equiv` 顶层命令文档超前未实装，走 `verify --claim kind=behavior_equiv`；`candidate_code` 吃 hex 字节不是 C 源 |
 
-Kuna 语义要点：支持 ELF + thin Mach-O（x86-64/AArch64/ARM）；PE 与 universal Mach-O 拒绝（fat 需先 `lipo -thin` 切片，2026-11-22 实测 `/bin/ls` 为 x86_64+arm64e 三切片 fat，`lipo -thin x86_64` 后反编译正常）。单函数反编译与 project export 并行——先返回 single-function 文本（缺全程序原型，limitations 会声明），export 完成后同函数可能返回不同文本。6.10.1 内嵌验证锚是 1.1000，本机 1.1004 更新（doctor 报 unverified 属版本串比对注记，非故障；实测 main 反编译出完整伪代码）。
+Kuna 语义要点：支持 ELF + thin Mach-O（x86-64/AArch64/ARM）；PE 与 universal Mach-O 拒绝（fat 需先 `lipo -thin` 切片，2026-11-22 实测 `/bin/ls` 为 x86_64+arm64e 三切片 fat，`lipo -thin x86_64` 后反编译正常）。单函数反编译与 project export 并行——先返回 single-function 文本（缺全程序原型，limitations 会声明），export 完成后同函数可能返回不同文本。REA 内嵌验证锚是 1.1000，本机现为 1.1015（2026-12-06 换绑；doctor 报 unverified 属版本串比对注记，非故障；11-22 实测 `/tmp/ls_x64` 的 main、12-06 实测 jq `_main` 均反编译出完整伪代码）。
 
 Node 门槛：^22.23.4 || ^24.22.1 || >=26.12.1（23/25 不支持；本机 24.22.1 ✓）。上下文降压备用开关：`REA_MCP_INPUT_SCHEMA_PROFILE=full`（默认已 compact）/ `REA_MCP_OUTPUT_SCHEMA_PROFILE=compact|off`（263 工具 schema 超限时用）。
 

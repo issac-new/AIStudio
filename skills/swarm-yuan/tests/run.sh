@@ -7,7 +7,7 @@
 #
 # 元数据: tests/index.tsv（test / level / parallel_safe / owner / since）。
 #   未登记的测试默认 level=2、parallel_safe=yes。
-# 并行: 按批启动 N 个后台作业（bash 3.2 无 wait -n），批内并发、批间串行；
+# 并行: parallel_safe=yes 的测试保持 --jobs 个在跑，任一结束立刻补位（有空位即起）；
 #   parallel_safe=no 的测试排到最后逐个独占，不与任何测试同跑。
 # 隔离: --isolated 为每个测试设置独立 TMPDIR；不修改 HOME。
 # 锁: 同一仓库树单实例；SWARM_RUN_NO_LOCK=1 可跳过（供 runner 自身契约测试）。
@@ -103,20 +103,7 @@ LOG_DIR="$(run_tmpdir swarm-run)"
 PASS=0; FAIL=0; IDXNO=0
 [[ "$FORMAT" == "tap" ]] && echo "1..${N}"
 
-run_one() {  # $1=test path $2=log；后台执行，rc 写入 $2.rc
-  local t="$1" log="$2" iso=""
-  if [[ "$ISOLATED" -eq 1 ]]; then
-    iso="$(mktemp -d "${TMPDIR:-/tmp}/swarm-iso.XXXXXX")"
-  fi
-  (
-    if [[ -n "$iso" ]]; then TMPDIR="$iso" bash "$t" > "$log" 2>&1; else bash "$t" > "$log" 2>&1; fi
-    echo $? > "$log.rc"
-    [[ -n "$iso" ]] && rm -rf "$iso"
-  ) &
-}
-
-# 调度：parallel_safe=yes 按 JOBS 批并发；parallel_safe=no 排到最后逐个独占，
-# 批内不与任何测试同跑（安装/卸载、self-check 缓存、离线包等共享状态测试）。
+# 分组：parallel_safe=no 的测试排到最后逐个独占（安装/卸载、self-check 缓存、离线包等共享状态测试）。
 SAFE_IDX=(); UNSAFE_IDX=()
 k=0
 while [[ "$k" -lt "$N" ]]; do
@@ -124,47 +111,86 @@ while [[ "$k" -lt "$N" ]]; do
   k=$((k+1))
 done
 
-run_batches() {  # $1=批大小 $2..=TESTS 下标；每批并发启动、等待、按序汇报
+RC=(); LOGF=(); PID=()
+i=0
+while [[ "$i" -lt "$N" ]]; do RC[i]=""; i=$((i+1)); done
+
+run_one() {  # $1=TESTS 下标；后台执行，日志与 rc 文件按清单序号命名
+  local idx="$1" iso=""
+  if [[ "$ISOLATED" -eq 1 ]]; then
+    iso="$(mktemp -d "${TMPDIR:-/tmp}/swarm-iso.XXXXXX")"
+  fi
+  (
+    if [[ -n "$iso" ]]; then TMPDIR="$iso" bash "${TESTS[$idx]}" > "${LOGF[$idx]}" 2>&1; else bash "${TESTS[$idx]}" > "${LOGF[$idx]}" 2>&1; fi
+    echo $? > "${LOGF[$idx]}.rc"
+    [[ -n "$iso" ]] && rm -rf "$iso"
+  ) &
+  PID[$idx]=$!
+}
+
+report_one() {  # $1=TESTS 下标
+  local idx="$1" rc name
+  rc="$(cat "${LOGF[$idx]}.rc" 2>/dev/null || echo 1)"
+  [[ "$rc" =~ ^[0-9]+$ ]] || rc=1
+  IDXNO=$((IDXNO+1))
+  name="$(basename "${TESTS[$idx]}")"
+  if [[ "$rc" -eq 0 ]]; then
+    PASS=$((PASS+1))
+    if [[ "$FORMAT" == "tap" ]]; then echo "ok ${IDXNO} - ${name}"; else echo "  ✓ ${name}"; fi
+  else
+    FAIL=$((FAIL+1))
+    if [[ "$FORMAT" == "tap" ]]; then
+      echo "not ok ${IDXNO} - ${name}"
+      echo "# log: ${LOGF[$idx]}"
+    else
+      echo "  ✗ ${name}（日志: ${LOGF[$idx]}）"
+    fi
+  fi
+}
+
+report_ready() {  # $@=清单顺序的下标；从游标起连续完成的逐个汇报，完成顺序不影响汇报顺序
+  local order=("$@") k="$CURSOR"
+  while [[ "$k" -lt "${#order[@]}" && -n "${RC[${order[$k]}]}" ]]; do
+    report_one "${order[$k]}"
+    k=$((k+1))
+  done
+  CURSOR="$k"
+}
+
+# 调度（2026-12-06 起「有空位即起」）：parallel_safe=yes 的测试保持 jobs 个在跑，任一结束就补下一个；
+# 旧调度按批启动、等整批结束才起下一批，每批被最慢的测试拖住（141 锁测试实测平均并发 2.2／名义 8）。
+# parallel_safe=no 的测试排到最后逐个独占（安装/卸载、self-check 缓存、离线包等共享状态测试）。
+# bash 3.2 无 wait -n：以 rc 文件落盘（或作业进程已不在）为结束信号，每 0.2 秒巡一次。
+run_pool() {  # $1=并发数 $2..=TESTS 下标（清单顺序）；起跑与汇报都按清单顺序
   local jobs="$1"; shift
-  local idx=("$@") i=0 n=0 batch_end j p rc name log
-  local pids=() logs=()
-  n="${#idx[@]}"
-  while [[ "$i" -lt "$n" ]]; do
-    batch_end=$((i + jobs))
-    [[ "$batch_end" -gt "$n" ]] && batch_end="$n"
-    pids=(); logs=()
-    j="$i"
-    while [[ "$j" -lt "$batch_end" ]]; do
-      log="$LOG_DIR/$(printf '%03d' "${idx[$j]}")-$(basename "${TESTS[${idx[$j]}]}" .sh).log"
-      run_one "${TESTS[${idx[$j]}]}" "$log"
-      pids+=("$!"); logs+=("$log")
-      j=$((j+1))
-    done
-    for p in "${pids[@]}"; do wait "$p" 2>/dev/null || true; done
-    j="$i"
-    while [[ "$j" -lt "$batch_end" ]]; do
-      IDXNO=$((IDXNO+1))
-      rc="$(cat "${logs[$((j-i))]}.rc" 2>/dev/null || echo 1)"
-      name="$(basename "${TESTS[${idx[$j]}]}")"
-      if [[ "$rc" -eq 0 ]]; then
-        PASS=$((PASS+1))
-        if [[ "$FORMAT" == "tap" ]]; then echo "ok ${IDXNO} - ${name}"; else echo "  ✓ ${name}"; fi
-      else
-        FAIL=$((FAIL+1))
-        if [[ "$FORMAT" == "tap" ]]; then
-          echo "not ok ${IDXNO} - ${name}"
-          echo "# log: ${logs[$((j-i))]}"
-        else
-          echo "  ✗ ${name}（日志: ${logs[$((j-i))]}）"
+  local order=("$@") total="${#order[@]}" qi=0 running=0 i idx
+  CURSOR=0
+  [[ "$total" -eq 0 ]] && return 0
+  while [[ "$CURSOR" -lt "$total" ]]; do
+    i=0
+    while [[ "$i" -lt "$qi" ]]; do  # 收割
+      idx="${order[$i]}"
+      if [[ -z "${RC[$idx]}" ]]; then
+        if [[ -f "${LOGF[$idx]}.rc" ]] || ! kill -0 "${PID[$idx]}" 2>/dev/null; then
+          wait "${PID[$idx]}" 2>/dev/null || true
+          RC[$idx]="$(cat "${LOGF[$idx]}.rc" 2>/dev/null || echo 1)"
+          running=$((running-1))
         fi
       fi
-      j=$((j+1))
+      i=$((i+1))
     done
-    i="$batch_end"
+    report_ready ${order[@]+"${order[@]}"}
+    while [[ "$running" -lt "$jobs" && "$qi" -lt "$total" ]]; do  # 补位
+      idx="${order[$qi]}"; qi=$((qi+1))
+      LOGF[$idx]="$LOG_DIR/$(printf '%03d' "$idx")-$(basename "${TESTS[$idx]}" .sh).log"
+      run_one "$idx"
+      running=$((running+1))
+    done
+    [[ "$CURSOR" -lt "$total" ]] && sleep 0.2
   done
 }
-run_batches "$JOBS" ${SAFE_IDX[@]+"${SAFE_IDX[@]}"}
-run_batches 1 ${UNSAFE_IDX[@]+"${UNSAFE_IDX[@]}"}
+run_pool "$JOBS" ${SAFE_IDX[@]+"${SAFE_IDX[@]}"}
+run_pool 1 ${UNSAFE_IDX[@]+"${UNSAFE_IDX[@]}"}
 
 echo "=== runner: ${PASS} 通过 / ${FAIL} 失败（共 ${N}，jobs=${JOBS}，独占串行 ${#UNSAFE_IDX[@]}）==="
 if [[ "$FAIL" -eq 0 ]]; then rm -rf "$LOG_DIR"; exit 0; fi

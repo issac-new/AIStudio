@@ -1,6 +1,9 @@
 {
   "schema_version": 1,
   "note": "回归矩阵：本仓「有哪些测试面、各由哪条命令跑、在哪个关口必须跑」的唯一事实源。新增测试面必须在此登记；scripts/__tests__/regression-matrix.test.ts 守门：仓内发现的测试文件必须能对应到一个测试面，且带 covers 的测试面必须由推送前钩子或 CI 强制执行。",
+  "execution": {
+    "note": "并发与缓存口径（2026-12-06 提速批，规格 2026-12-06-regression-speedup-lanes-cache）。lane：同道的面按矩阵顺序串行、互不重叠（vitest 道三个 vitest 实例不叠跑；build 道含 bundle-budget 对 build 的 requires；walk 道两个走查面共用 8647/8649 端口；sim 道、ycode 道、yuan 道、python 道同理）。weight：该面占用的并发额度，重面记 4，轻面缺省 1；额度缺省按可用核数取（核数减 2，夹在 2 与 8 之间），推送前档缺省 1，--jobs 或 AISTUDIO_REGRESS_JOBS 可显式指定。cache：true 的面允许按仓库全状态指纹（HEAD、工作区树对象号、未跟踪未忽略文件内容）与环境指纹复用 12 小时内的通过结果，结果带 reused 标记；只有不带写盘副作用、不读树外状态、不依赖外部服务、单条命令无前置步骤的面可登记，失败与未执行永不复用，运行期间有面改了树则本次结果不落盘，指纹算不出（git 调用失败、未跟踪条目是目录或超过大小上限）则不读不写缓存，提示行与信封如实报缓存不可用并给原因，收尾汇报落盘与未落盘的面数；算指纹遇到并发的 git 进程占着索引锁会重试约一秒；测试面超时终止后收掉它留下的索引锁（仅在仓库之内没有存活的 git 进程时）。推送前档恒不复用；发版前全量回归加 --no-cache。"
+  },
   "scopes": {
     "prepush": "推送前钩子自动执行。always 面每次推送都跑；paths 面只在变更命中其 paths 时跑。根 vitest 全量不在此档（见 merge）。",
     "merge": "合并到 main 前的人工纪律：npm run regress -- --scope merge。含根 vitest、类型检查、构建与 prepush 的全部面。",
@@ -62,6 +65,9 @@
         "full"
       ],
       "prepush": "never",
+      "lane": "vitest",
+      "weight": 4,
+      "cache": true,
       "run": {
         "argv": [
           "npm",
@@ -86,6 +92,7 @@
         "full"
       ],
       "prepush": "never",
+      "cache": true,
       "run": {
         "argv": [
           "npm",
@@ -108,6 +115,7 @@
         "full"
       ],
       "prepush": "never",
+      "cache": true,
       "run": {
         "argv": [
           "npm",
@@ -127,6 +135,8 @@
         "full"
       ],
       "prepush": "never",
+      "lane": "build",
+      "weight": 4,
       "run": {
         "argv": [
           "npm",
@@ -146,6 +156,8 @@
         "full"
       ],
       "prepush": "never",
+      "lane": "build",
+      "requires": "build",
       "run": {
         "argv": [
           "npm",
@@ -171,6 +183,7 @@
         "custom/qgate/**",
         ".qgate/**"
       ],
+      "lane": "vitest",
       "run": {
         "cwd": "custom/qgate",
         "steps": [
@@ -249,6 +262,8 @@
         "full"
       ],
       "prepush": "always",
+      "lane": "sim",
+      "weight": 4,
       "run": {
         "argv": [
           "bash",
@@ -275,6 +290,8 @@
         "full"
       ],
       "prepush": "always",
+      "lane": "python",
+      "cache": true,
       "run": {
         "argv": [
           "${PYTHON}",
@@ -308,6 +325,8 @@
         "full"
       ],
       "prepush": "always",
+      "lane": "python",
+      "cache": true,
       "run": {
         "argv": [
           "${PYTHON}",
@@ -341,6 +360,8 @@
       "paths": [
         "skills/swarm-yuan/**"
       ],
+      "lane": "yuan",
+      "cache": true,
       "run": {
         "argv": [
           "bash",
@@ -361,6 +382,8 @@
         "full"
       ],
       "prepush": "never",
+      "lane": "yuan",
+      "cache": true,
       "run": {
         "argv": [
           "bash",
@@ -383,6 +406,9 @@
         "full"
       ],
       "prepush": "never",
+      "lane": "yuan",
+      "weight": 4,
+      "cache": true,
       "run": {
         "argv": [
           "bash",
@@ -423,6 +449,7 @@
           "timeoutMs": 1200000
         }
       ],
+      "lane": "ycode",
       "run": {
         "cwd": "vendor/zcode",
         "argv": [
@@ -474,6 +501,8 @@
           "timeoutMs": 900000
         }
       ],
+      "lane": "ycode",
+      "weight": 4,
       "run": {
         "cwd": "vendor/zcode",
         "argv": [
@@ -501,6 +530,7 @@
         "zcode-patches/**",
         "vendor/zcode/**"
       ],
+      "lane": "ycode",
       "run": {
         "cwd": "vendor/zcode",
         "argv": [
@@ -527,6 +557,7 @@
         "zcode-patches/**",
         "vendor/zcode/**"
       ],
+      "lane": "ycode",
       "run": {
         "cwd": "vendor/zcode",
         "argv": [
@@ -555,6 +586,8 @@
         "custom/client/eval/**",
         "custom/server/harness/workbench/**"
       ],
+      "lane": "vitest",
+      "cache": true,
       "run": {
         "argv": [
           "npx",
@@ -598,6 +631,7 @@
         "full"
       ],
       "prepush": "never",
+      "cache": true,
       "run": {
         "argv": [
           "npm",
@@ -617,6 +651,7 @@
         "full"
       ],
       "prepush": "never",
+      "cache": true,
       "run": {
         "argv": [
           "npm",
@@ -636,6 +671,8 @@
         "full"
       ],
       "prepush": "never",
+      "lane": "walk",
+      "weight": 4,
       "manual": true,
       "run": {
         "argv": [
@@ -662,6 +699,8 @@
         "full"
       ],
       "prepush": "never",
+      "lane": "walk",
+      "weight": 4,
       "manual": true,
       "run": {
         "argv": [

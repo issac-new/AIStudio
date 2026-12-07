@@ -1,6 +1,6 @@
 # AIStudio 离线安装手册（Windows amd64 · Web 模式）
 
-> 当前配套版本：AIStudio **1.0.26-overlay**；agent teams **v0.23.6-team.3**（仓内）；本模板内置的 hermes-agent 快照按 **0.23.6** 口径生成（采集基线 dad5ac74ff5＝v0.23.6+1，M45+A213；打包链 macOS 实测采集＋patch＋脱敏扫描全通；Windows 实机端到端安装演练未做，见「已知限制」）；yuan **v2.107.2**；Ycode **4.0.0**。
+> 当前配套版本：AIStudio **1.0.27-overlay**；agent teams **v0.23.6-team.4**（仓内）；本模板内置的 hermes-agent 快照按 **0.23.6** 口径生成（采集基线 dad5ac74ff5＝v0.23.6+1，M45+A213；打包链 macOS 实测采集＋patch＋脱敏扫描全通；Windows 实机端到端安装演练未做，见「已知限制」）；yuan **v2.107.2**；Ycode **4.0.0**。
 >
 > 本包是 **Web 模式**的源码与安装链，**不含 Electron 桌面壳、Windows 桌面安装包或桌面运行时**。
 >

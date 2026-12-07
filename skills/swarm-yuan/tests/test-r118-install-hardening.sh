@@ -68,35 +68,63 @@ PY
 }
 
 # pty 驱动：等待 token 出现后写入 input，返回子进程退出码，pty 输出落 outfile。
+# 一直读到子进程退出为止，不以固定秒数截止：旧写法读 40 秒后停止读伪终端却继续等子进程退出，
+# 满载宿主上安装超过 40 秒没跑完时，后续输出把终端缓冲写满、安装器永久阻塞在写上，两边互等
+# （2026-12-07 负载均值 120 实录，第 12 步挂死 9 分钟后被手工终止）。两道保险到点即杀：
+# 连续无输出 PTYRUN_IDLE_SEC 秒（缺省 300）、总时长 PTYRUN_MAX_SEC 秒（缺省 900）。
 cat > "$TMP/ptyrun.py" <<'PY'
 import os, pty, select, sys, time
 inp = sys.argv[1].encode('utf-8')
 outfile = sys.argv[2]
 token = sys.argv[3].encode('utf-8')
 cmd = sys.argv[4:]
+idle_limit = float(os.environ.get('PTYRUN_IDLE_SEC', '300'))
+max_limit = float(os.environ.get('PTYRUN_MAX_SEC', '900'))
 pid, fd = pty.fork()
 if pid == 0:
     os.execvpe(cmd[0], cmd, os.environ)
 out = b""
 sent = False
-deadline = time.time() + 40
-while time.time() < deadline:
-    r, _, _ = select.select([fd], [], [], 0.2)
-    if fd in r:
-        try:
-            chunk = os.read(fd, 4096)
-        except OSError:
+eof = False
+started = last = time.time()
+while True:
+    if time.time() - started > max_limit:
+        break
+    r, _, _ = select.select([fd], [], [], 1.0)
+    if not r:
+        if time.time() - last > idle_limit:
             break
-        if not chunk:
-            break
-        out += chunk
-        if not sent and token in out:
-            os.write(fd, inp)
-            sent = True
+        continue
+    try:
+        chunk = os.read(fd, 4096)
+    except OSError:
+        eof = True
+        break
+    if not chunk:
+        eof = True
+        break
+    out += chunk
+    last = time.time()
+    if not sent and token in out:
+        os.write(fd, inp)
+        sent = True
+if not eof:
+    try:
+        os.kill(pid, 9)
+    except OSError:
+        pass
+    try:
+        os.close(fd)
+    except OSError:
+        pass
 _, st = os.waitpid(pid, 0)
 with open(outfile, 'wb') as f:
     f.write(out)
-sys.exit(os.waitstatus_to_exitcode(st))
+code = os.waitstatus_to_exitcode(st)
+if not eof:
+    print('ptyrun: 子进程到点未退出，已终止（idle_limit=%s max_limit=%s）' % (idle_limit, max_limit), file=sys.stderr)
+    sys.exit(124 if code == 0 else (code if code > 0 else 128 - code))
+sys.exit(code)
 PY
 
 # ============================================================
