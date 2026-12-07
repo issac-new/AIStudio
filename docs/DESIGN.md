@@ -2080,13 +2080,18 @@ simharness 随驾驶舱源码发布，但不因此进入桌面安装包。
 单仓构建的上游根按显式 `OVERLAY_UPSTREAM_ROOT`＞仓内 `vendor/`＞旧兄弟 `upstream/` 解析；
 使用隔离构建树时须显式设置该环境变量并检查实际输出路径；未做逐平台验收就保持未验证。
 
-运行时部署到宿主（`scripts/deploy-agent-runtime.mjs`）有两条约束。
+运行时部署到宿主（`scripts/deploy-agent-runtime.mjs`）有三条约束。
 一是在关联工作树里执行时，默认写到检出内的影子目录 `.runtime-deploy-shadow/`，
 不碰宿主的 hermes 安装树；确需部署到宿主须显式 `RUNTIME_DEPLOY_ALLOW_WORKTREE=1`（2026-11-12，spec 见 `docs/superpowers/specs/2026-11-12-worktree-host-write-isolation.md`）。
 二是部署后对安装树做冒烟：目标同时有虚拟环境与网关入口时，先执行网关导入，
 再逐命令解析网关命令表、核对每条命令的 handler 在位（导入成功不等于能服务，缺一即
 整次部署失败并打印备份路径，探针不适用时降级放行；不自动回滚，由人按备份决定
 （2026-11-20 导入冒烟，spec `docs/superpowers/specs/2026-11-20-deploy-import-smoke.md`；2026-12-03 命令表悬空探针，spec `docs/superpowers/specs/2026-12-03-deploy-smoke-command-table-probe.md`）。
+三是安装树由认证镜像维护的宿主拒绝直写：目的地向上三级内，同级 `patches/` 里同时有 `overlay.py` 与
+`apply-source-patches.sh` 时，带 `--apply` 的部署一律失败（退出码 1），不论目的地由默认目标、显式
+`--runtime`／`RUNTIME_DEPLOY_TARGET` 还是应急放行变量选中，也没有绕过开关；不带 `--apply` 的只读盘点照常。
+这类宿主上发布本仓改动走 `--export-host-patch --write` 导出覆盖补丁，再由宿主管线登记执行
+（2026-12-06 认证宿主拒写，spec `docs/superpowers/specs/2026-12-06-host-certified-image-source-fence.md`）。
 
 ## 6、使用、验证与维护
 
@@ -2221,6 +2226,24 @@ swarm-yuan 的锁测试执行器在 `--jobs N` 下保持 N 个测试在跑，任
 145 以上时整档会出一片超时类假红，出红先看负载，再按面复跑。发布链上的实测（同日，
 v1.0.27-overlay 发版）：合并档 16 面墙钟 245 秒，同一棵树重跑 72 秒、9 面取自缓存；准出链
 15 步合计 952 秒，其中根测试一步 844 秒；推送前档 6 面串行，逐面合计 218 秒。
+
+回归入口的整机约束（2026-12-07 起）。本机线上网关与回归同机运行，2026-12-06 夜两套回归矩阵并行，
+根 vitest 各自开满核 worker，1 分钟负载升到 111–174（10 核 Apple M1 Pro），网关事件循环被饿住：
+`~/.hermes/logs/gateway.error.log` 里 `loop stalled >10.0s` 至少 12 次，TUI 掉线，Matrix 同步报错。
+`scripts/regression-matrix.mjs` 的 `enterGate` 因此给 `run` 加三道约束，`plan` 不受影响。第一道是整机单飞锁：
+锁文件固定在系统临时目录的 `aistudio-regression-matrix.lock`，同一时刻整机只跑一套回归，后来者每 5 秒轮询排队
+（进度行每分钟最多一条）；锁的归属由进程号加启动时刻判定，持有者进程不在、或持有超过 8 小时即视为残留，
+残留锁先被原子改名挪走再抢，两个等待者不会各自建锁。第二道是负载闸：1 分钟负载超过「核数 × 3」就等，
+10 分钟仍不回落按环境不满足退出 2，已经拿到的锁就地放掉。第三道作用在测试子进程：没给 `VITEST_MAX_FORKS`、
+`VITEST_MAX_THREADS`、`VITEST_MAX_WORKERS` 的一律补成 4（vitest 3.2.7 的两种进程池与 vitest 4 各认其中一部分，
+矩阵里该面自己声明的同名变量优先）；子进程启动后立即把谦让度调到 10，后代继承。`--jobs` 的并发额度管
+同时起几个测试面，默认并发 4 管每个测试面里的 vitest 开几个 worker，两者叠加。锁标记随各面下传，
+面里的测试再调用执行器时认出祖先的锁，不会排队等自己；执行器被中断时先停子进程、等它们退出
+（1.5 秒后强杀），再放锁并按信号码退出。等不到锁或负载不回落时的补救是按提示重试，不是绕过入口改跑全量
+`npm test`。等待上限、负载倍数、默认并发与谦让度都由 `AISTUDIO_REGRESS_*` 环境变量覆盖，锁目录另有
+`AISTUDIO_REGRESS_LOCK_DIR`。CI 的 runner 专用、不与线上服务同机，工作流把负载倍数调高；仓内直接调用
+执行器的测试各用私有锁目录，不抢整机的锁。守门是 `scripts/__tests__/regression-gate.test.ts`：锁的归属与残留判定、
+排队与负载的假时钟用例、子进程的真实并发与优先级读数、真信号的收尾顺序、以及真进程的入口接线。
 
 每条需求在附表 A 有承接章节；能自动验证的走测试，
 不能自动验证的走查并留证据。
