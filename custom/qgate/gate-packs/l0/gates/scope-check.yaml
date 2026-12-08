@@ -23,7 +23,7 @@ spec:
       taskIntent:
         file: ".qgate/registers/task-intent.json"
         require: false
-        acknowledgedSha256: "4b697f73d4f804e01db5ad0bbdf443cf983b7f04588227bfc5360910500a4ca6"
+        acknowledgedSha256: "13fc6d8f01998a9e05424406a45304762b52126ce80d43a1224fb2fba561713e"
       evidenceType: scope-check-result
   evidence:
     required:
