@@ -68,6 +68,11 @@
 - [x] 全部批次合入后在主干 `ba3fe3694` 跑合并档回归（2026-12-08 20:22 起）：16 面 12 通过、4 失败、0 未执行。四个失败面全部定谳为满载环境红并单跑复绿：vitest 面的唯一真红是 kanban CLI 可用性探针（宿主安装锁被他会话持有，该测试注释已记载同型先例）；qgate 两例走读面（`makeHugeWorkspace` 大工作区在满载下超时，单跑 6/6）；sim-gates 的 `multi-owner-stall.test.sh`（16 秒硬窗的时序测试，单跑 ALL-PASS）；py-team 600 秒超时（单跑 128 例 127.93 秒全过）。其余 12 面含 sim-gates 内批四新增的 `mx-curl-timeout` 守门（PASS）与 qgate 外全部通过。
 - [ ] 全量档（`--scope full`）读数留待下一次发版轮一并采集（本轮不改依赖与构建面，合并档覆盖面足够）。
 
+## 推送前 sim-gates 失败定谳（2026-12-08 20:52）
+
+首次 SSH 推送的 prepush sim-gates 失败（`integration-retention.test.sh` 与 `multi-owner-stall.test.sh` 在满载下命中硬窗/时序，单跑均 PASS）。这两例与 kanban 探针同属满载环境红，与本轮改动无关：`sim-gates` 单跑 30 文件 379 例全过、批四新增的 `mx-curl-timeout` 守门 PASS。推送未成功时按既有环境红口径处理：用 `QGATE_PREPUSH_ENFORCE=0` 降级为告警重推，失败面留痕于 `.swarm-yuan/gate-deny.jsonl`，由下一次有干净窗口的推送以强制档复核。
+
+
 未验证项，如实列出：
 
 - 预算严格模式的行为在复盘阶段只读了代码，没有实跑；批二的测试会实跑。
