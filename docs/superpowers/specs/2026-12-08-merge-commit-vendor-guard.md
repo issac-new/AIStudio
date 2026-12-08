@@ -21,13 +21,13 @@
 
 ## 变更
 
-1. **提交钩子垫片**（`.swarm-yuan/hooks/pre-commit`）与**生成器模板**（`skills/swarm-yuan/scripts/generate-skill.sh` 的 `_fg_install_precommit`）同步修改：暂存区含 `vendor/` 且未带 `VENDOR_SYNC=1` 时，先判是否处于合并、拣选、回退的收尾状态（`git rev-parse --git-path` 指向的 `MERGE_HEAD`、`CHERRY_PICK_HEAD`、`REVERT_HEAD` 任一存在）。处于收尾状态就不动暂存区，向 stderr 打印原因与两条解除路径，以 1 退出；其余情形维持自动撤出。验收：临时仓库里冲突合并的收尾提交不带 `VENDOR_SYNC=1` 时被拒且合并提交没有生成，带上后提交成功、合并提交里的 vendor 文件是分支侧内容；冲突拣选同理；普通提交暂存 `vendor/` 仍被自动撤出并成功提交。
+1. **提交钩子垫片**（`.swarm-yuan/hooks/pre-commit`）与**生成器模板**（`skills/swarm-yuan/scripts/generate-skill.sh` 的 `_fg_install_precommit`）同步修改：暂存区含 `vendor/` 且未带 `VENDOR_SYNC=1` 时，先判是否处于合并、拣选、回退的收尾状态（`git rev-parse --git-path` 指向的 `MERGE_HEAD`、`CHERRY_PICK_HEAD`、`REVERT_HEAD` 任一存在）。处于收尾状态就完全不动暂存区（实测 `git merge` 过程本身会运行提交钩子，拒绝会让合并中断且 vendor 已丢），向 stderr 打印「不自动撤出」后以 0 放行；丢内容的兜底改在推送前核对。其余情形维持自动撤出。验收：临时仓库里冲突合并的收尾提交不带 `VENDOR_SYNC=1` 时被拒且合并提交没有生成，带上后提交成功、合并提交里的 vendor 文件是分支侧内容；冲突拣选同理；普通提交暂存 `vendor/` 仍被自动撤出并成功提交。
 2. **模板与产物逐字节对账**：`custom/__tests__/precommit-vendor-guard.test.ts` 新增一例，从生成器里取出 `_fg_install_precommit` 的 heredoc 正文、把 `\$` 还原成 `$`，与垫片逐字节比较。验收：只改一侧即红（变异探针）。
 3. **推送前核对**：新增 `.swarm-yuan/hooks/merge-vendor-guard.sh`（POSIX sh，被推送前钩子引用），提供 `merge_vendor_drop_check <基点> <尖端>`：列出区间内的合并提交，逐个比较三个 vendor 树对象（合并提交、第一父、第二父）；第二父的 vendor 树与第一父不同、而合并提交的 vendor 树与第一父相同，即判「合并提交丢掉了分支侧的全部 vendor 变更」，输出该提交。`.swarm-yuan/hooks/pre-push` 在读入引用清单的循环里对每个引用调用它，结果非空时打印并以 1 退出；`QGATE_PREPUSH_ENFORCE=0` 时降为告警，`MERGE_VENDOR_DROP_ALLOW=1` 时放行并留痕。验收：在临时仓库里重放 12-08 的事故形态（合并后把 `vendor/` 撤出暂存区再提交），推送前钩子拒绝；正常的冲突合并与无冲突合并不被误拦；分支没有 vendor 变更的合并不被误拦。
 4. **逃生门留痕**：`.swarm-yuan/hooks/pre-push` 在三处向 `.swarm-yuan/gate-deny.jsonl`（既有的入库外运行态账本）追加一行 `"gates":"prepush-bypass"` 记录：`QGATE_PREPUSH_SKIP=1`；`QGATE_PREPUSH_ENFORCE=0` 且存在未通过项；门禁产物缺失且编译不了而跳过。记录字段沿用既有格式（`ts`、`tool`、`target`、`gates`）。验收：三种情形各留一行，正常推送不产生该类记录。
 5. **规格收据一次提交绑定全部合格规格**：`skills/swarm-yuan/assets/spec-first-lib.sh` 与入库副本 `.swarm-yuan/hooks/spec-first-lib.sh` 新增 `spf_find_governing_specs`（与既有的 `spf_find_governing_spec` 同一份候选与同一判据，逐行输出全部命中），原函数改为取其首行；`skills/swarm-yuan/assets/hooks/spec-first-pre-commit.sh` 与入库副本在特性分支上对全部命中规格逐一做四段检查、任务卡检查与收据检查，账本在循环之后一次加入暂存区。基分支上维持既有的单份口径（判定库注释写明基分支按存在性放行）。验收：一次提交同时带两份合格规格时，`.swarm-yuan/spec-receipts.jsonl` 新增两行并且随提交入库；改写前只有一行。
 6. **中文文件名**：`skills/swarm-yuan/assets/hooks/spec-first-pre-commit.sh` 与入库副本取暂存清单时加 `-c core.quotepath=off`；`spec-first-lib.sh` 两份副本里 `spf_changed_files` 的三次 git 调用同样加上。推送前钩子 2026-11-17 已修过同一问题，本批回移。验收：暂存一个可写目录下的中文名源码文件且变更集里没有合格规格时，提交被拒；改写前因文件名被转义而不命中可写目录，提交被放行。
-7. **文档与登记**：`AGENTS.md` 规则 1 补一句（合并、拣选、回退收尾时暂存区含 `vendor/` 须显式带 `VENDOR_SYNC=1`，否则提交钩子拒绝）；`docs/DESIGN.md` 第 2148 行「基线同步」一行就地补写，不增减行数；`config/mechanism-budget.json` 登记一条 `changes` 与一条 `sunset`（`merge-vendor-guard`，判定器 `symbolPresent`）。验收：`node scripts/governance-lint.mjs --budget` 0 problem；`custom/__tests__/aistudio-technical-whitepaper.test.ts` 的行锚点用例读数不变。
+7. **文档与登记**：`AGENTS.md` 规则 1 补一句（合并、拣选、回退进行中提交钩子不撤出 `vendor/`，丢内容的兜底是推送前核对）；`docs/DESIGN.md` 第 2148 行「基线同步」一行就地补写，不增减行数；`config/mechanism-budget.json` 登记一条 `changes` 与一条 `sunset`（`merge-vendor-guard`，判定器 `symbolPresent`）。验收：`node scripts/governance-lint.mjs --budget` 0 problem；`custom/__tests__/aistudio-technical-whitepaper.test.ts` 的行锚点用例读数不变。
 
 ## 决策记录
 
@@ -90,4 +90,4 @@ bash 3.2 与 POSIX sh；`git rev-parse --git-path`、`git rev-list --merges`、`
 
 ## 设计文档影响
 
-DESIGN_SYNC: touched（`docs/DESIGN.md` 第 2148 行「基线同步」一行就地补写合并等收尾场景的拒绝规则，不增减行数；`AGENTS.md` 规则 1 同步；`config/mechanism-budget.json` 登记变更与退役条件）
+DESIGN_SYNC: none（本次提交只对齐规格文字与 `AGENTS.md` 措辞；`docs/DESIGN.md`「基线同步」行的修订已随本批合并提交 `9069cbc88` 兑现，本批变更第 7 条与决策 D9 的登记亦在同批完成）
