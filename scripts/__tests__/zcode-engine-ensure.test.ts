@@ -13,7 +13,7 @@ import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { buildOverlayPlan } from '../inject.mjs'
 import { applyPlanToManifest, emptyManifest, writeManifestAtomic } from '../platform/inject/manifest.mjs'
 
@@ -271,7 +271,7 @@ describe.skipIf(process.platform === 'win32')('zcode-engine ensure：产物被�
 // ── 预装文档工具注入面（2026-11-25 P1，spec 2026-11-25-preinstalled-tools-injection）──
 // 守门四态：production 命中返回 env（PATH 前缀＋变量）；目录缺失→null；
 // bin 为空目录→null（半成品不注入）；身份回退序 production 缺失→preview 命中。
-import { artifactsDigest, preinstalledToolsEnv, sourceFingerprint, stampText, zcodeInjectState, zcodeInjectionDigest } from '../zcode-engine.mjs'
+import { artifactsDigest, dependencyPatchState, describeDependencyPatchState, parseDependencyPatch, preinstalledToolsEnv, sourceFingerprint, stampText, zcodeInjectState, zcodeInjectionDigest } from '../zcode-engine.mjs'
 
 describe('preinstalledToolsEnv：预装文档工具宿主注入（P1）', () => {
   const makeHome = (identities: Array<{ id: string; entries: string[] }>) => {
@@ -460,5 +460,286 @@ describe('zcodeInjectState：注入态判定与 ensure-injected 的「无需动�
     const base = { manifestRead: read(injectedManifest()), plan: plan() }
     expect(zcodeInjectState({ ...base, sentinel: () => lane('absent', 0) })).toContain('树已被还原')
     expect(zcodeInjectState({ ...base, sentinel: () => lane('partial', 3) })).toContain('清单与树不一致')
+  })
+})
+
+// ── 依赖补丁完整性（2026-12-08，规格 2026-12-08-dependency-patch-double-apply-guard）──
+// 夹具：package.json 登记一枚补丁，node_modules/fake-pkg/dist/index.js 里按 applied 打了几遍。
+const DEP_BLOCK = ['function added() {', '  return "patched-marker-value";', '}']
+const DEP_ORIGINAL = ['function head() {', '  return 0;', '}', 'function a() {', '  return 1;', '}', 'function b() {', '  return 2;', '}', '']
+const DEP_PATCH = [
+  'diff --git a/dist/index.js b/dist/index.js',
+  '--- a/dist/index.js',
+  '+++ b/dist/index.js',
+  '@@ -4,6 +4,9 @@',
+  ' function a() {',
+  '   return 1;',
+  ' }',
+  ...DEP_BLOCK.map((line) => `+${line}`),
+  ' function b() {',
+  '   return 2;',
+  ' }',
+  '',
+].join('\n')
+const MODIFY_PATCH = [
+  'diff --git a/dist/m.js b/dist/m.js',
+  '--- a/dist/m.js',
+  '+++ b/dist/m.js',
+  '@@ -1,4 +1,4 @@',
+  ' head-line',
+  '-  return "old-value-long-enough";',
+  '+  return "new-value-long-enough";',
+  ' tail-line',
+  '',
+].join('\n')
+const SHORT_PATCH = [
+  'diff --git a/dist/s.js b/dist/s.js',
+  '--- a/dist/s.js',
+  '+++ b/dist/s.js',
+  '@@ -1,3 +1,5 @@',
+  ' x',
+  '+}',
+  '+{',
+  ' y',
+  ' z',
+  '',
+].join('\n')
+const DEP_MANIFEST = { name: 'fake-zcode', private: true, pnpm: { patchedDependencies: { 'fake-pkg@1.0.0': 'patches/fake-pkg.patch' } } }
+// 每多打一遍，同一段紧挨着再出现一次（2026-12-08 实录形态：原样重装后 @ai-sdk 两个包各 2 段）
+const depPatchedText = (applied: number) =>
+  DEP_ORIGINAL.slice(0, 6).concat(...Array.from({ length: applied }, () => DEP_BLOCK), DEP_ORIGINAL.slice(6)).join('\n')
+const fakePkgFiles = (applied: number) => ({
+  'node_modules/fake-pkg/package.json': '{"name":"fake-pkg"}',
+  'node_modules/fake-pkg/dist/index.js': depPatchedText(applied),
+})
+
+// 写一棵带依赖补丁的夹具树：manifest 是 package.json，patches 是补丁文件，files 是树里其余文件。
+function depTree(manifest: unknown, patches: Record<string, string>, files: Record<string, string>) {
+  const root = mkdtempSync(join(tmpdir(), 'zcode-engine-deppatch-'))
+  writeFileSync(join(root, 'package.json'), typeof manifest === 'string' ? manifest : JSON.stringify(manifest))
+  const all = Object.fromEntries(Object.entries(patches).map(([name, text]) => [`patches/${name}`, text]))
+  for (const [rel, text] of Object.entries({ ...all, ...files })) {
+    mkdirSync(dirname(join(root, rel)), { recursive: true })
+    writeFileSync(join(root, rel), text)
+  }
+  return { root, dispose: () => rmSync(root, { recursive: true, force: true }) }
+}
+
+// 进程级用例用：把带依赖补丁的夹具写进 fixture() 的树
+function writeDepPatchFixture(root: string, applied: number) {
+  mkdirSync(join(root, 'patches'), { recursive: true })
+  writeFileSync(join(root, 'package.json'), JSON.stringify(DEP_MANIFEST))
+  writeFileSync(join(root, 'patches/fake-pkg.patch'), DEP_PATCH)
+  for (const [rel, text] of Object.entries(fakePkgFiles(applied))) {
+    mkdirSync(dirname(join(root, rel)), { recursive: true })
+    writeFileSync(join(root, rel), text)
+  }
+}
+
+describe('parseDependencyPatch：块的范围按 @@ 头里的行数认，pre、post、runs 各就各位', () => {
+  it('纯新增块：pre 只有上下文，post 是前文＋新增＋后文，runs 一段', () => {
+    const files = parseDependencyPatch(DEP_PATCH)
+    expect([...files.keys()]).toEqual(['dist/index.js'])
+    const [h] = files.get('dist/index.js')!.hunks
+    expect(h.pre).toEqual(['function a() {', '  return 1;', '}', 'function b() {', '  return 2;', '}'])
+    expect(h.post).toEqual(['function a() {', '  return 1;', '}', ...DEP_BLOCK, 'function b() {', '  return 2;', '}'])
+    expect(h.added).toEqual(DEP_BLOCK)
+    expect(h.removed).toEqual([])
+    expect(h.runs).toEqual([DEP_BLOCK])
+  })
+
+  it('带删除行的块：删除行只进 pre、新增行只进 post；块内以 +++ 开头的新增行不会被当成文件头', () => {
+    const patch = [
+      'diff --git a/dist/a.js b/dist/a.js',
+      '--- a/dist/a.js',
+      '+++ b/dist/a.js',
+      '@@ -1,4 +1,5 @@',
+      ' ctx-before-line',
+      '-  return "old-value-long-enough";',
+      '+  return "new-value-long-enough";',
+      ' ctx-after-line',
+      '+++ not a header, added line',
+      ' tail',
+      '',
+    ].join('\n')
+    const [h] = parseDependencyPatch(patch).get('dist/a.js')!.hunks
+    expect(h.removed).toEqual(['  return "old-value-long-enough";'])
+    expect(h.added).toEqual(['  return "new-value-long-enough";', '++ not a header, added line'])
+    expect(h.runs).toEqual([['  return "new-value-long-enough";'], ['++ not a header, added line']])
+    expect(h.pre).toEqual(['ctx-before-line', '  return "old-value-long-enough";', 'ctx-after-line', 'tail'])
+    expect(h.post).toEqual(['ctx-before-line', '  return "new-value-long-enough";', 'ctx-after-line', '++ not a header, added line', 'tail'])
+  })
+
+  it('二进制段记 binary；整文件删除（+++ /dev/null）不进结果；「文件末尾无换行」标记不占行数', () => {
+    const patch = [
+      'diff --git a/x.png b/x.png',
+      '--- a/x.png',
+      '+++ b/x.png',
+      'Binary files a/x.png and b/x.png differ',
+      'diff --git a/old.js b/old.js',
+      '--- a/old.js',
+      '+++ /dev/null',
+      '@@ -1,1 +0,0 @@',
+      '-gone',
+      'diff --git a/new.js b/new.js',
+      '--- /dev/null',
+      '+++ b/new.js',
+      '@@ -0,0 +0,1 @@',
+      '+brand new file content',
+      '\\ No newline at end of file',
+      '',
+    ].join('\n')
+    const files = parseDependencyPatch(patch)
+    expect([...files.keys()]).toEqual(['x.png', 'new.js'])
+    expect(files.get('x.png')).toMatchObject({ binary: true, hunks: [] })
+    expect(files.get('new.js')!.hunks[0].post).toEqual(['brand new file content'])
+  })
+})
+
+describe('dependencyPatchState：依赖补丁完整性', () => {
+  it('补丁打了一遍 → ok，核对通过 1 块', () => {
+    const t = depTree(DEP_MANIFEST, { 'fake-pkg.patch': DEP_PATCH }, fakePkgFiles(1))
+    try {
+      expect(dependencyPatchState({ root: t.root })).toMatchObject({ ok: true, patches: 1, hunks: 1, checked: 1, unchecked: [], skipped: [], problems: [] })
+    } finally { t.dispose() }
+  })
+
+  it('同一枚补丁打了两遍（原样重装后的实录形态）→ 判重复应用：应有 1 处，找到 2 处', () => {
+    const t = depTree(DEP_MANIFEST, { 'fake-pkg.patch': DEP_PATCH }, fakePkgFiles(2))
+    try {
+      const s = dependencyPatchState({ root: t.root })
+      expect(s.ok).toBe(false)
+      expect(s.problems).toEqual([expect.objectContaining({ patch: 'fake-pkg@1.0.0', file: 'dist/index.js', hunk: 1, kind: 'repeated', expected: 1, found: 2 })])
+      expect(describeDependencyPatchState(s).join('\n')).toContain('重复应用：fake-pkg@1.0.0 dist/index.js 第 1 块')
+    } finally { t.dispose() }
+  })
+
+  it('补丁没打 → 判没应用全', () => {
+    const t = depTree(DEP_MANIFEST, { 'fake-pkg.patch': DEP_PATCH }, fakePkgFiles(0))
+    try {
+      expect(dependencyPatchState({ root: t.root }).problems).toEqual([expect.objectContaining({ kind: 'missing', expected: 1, found: 0 })])
+    } finally { t.dispose() }
+  })
+
+  it('块带删除行：应用前的样子还在 → 判没应用；换成应用后的样子 → ok', () => {
+    const before = depTree(DEP_MANIFEST, { 'fake-pkg.patch': MODIFY_PATCH }, { 'node_modules/fake-pkg/package.json': '{}', 'node_modules/fake-pkg/dist/m.js': 'head-line\n  return "old-value-long-enough";\ntail-line\n' })
+    const after = depTree(DEP_MANIFEST, { 'fake-pkg.patch': MODIFY_PATCH }, { 'node_modules/fake-pkg/package.json': '{}', 'node_modules/fake-pkg/dist/m.js': 'head-line\n  return "new-value-long-enough";\ntail-line\n' })
+    try {
+      expect(dependencyPatchState({ root: before.root }).problems).toEqual([expect.objectContaining({ kind: 'not-applied' })])
+      expect(dependencyPatchState({ root: after.root })).toMatchObject({ ok: true, checked: 1 })
+    } finally { before.dispose(); after.dispose() }
+  })
+
+  it('包没装 → 记未安装、不判；包在而目标文件不在 → 判问题', () => {
+    const absent = depTree(DEP_MANIFEST, { 'fake-pkg.patch': DEP_PATCH }, {})
+    const noTarget = depTree(DEP_MANIFEST, { 'fake-pkg.patch': DEP_PATCH }, { 'node_modules/fake-pkg/package.json': '{}' })
+    try {
+      expect(dependencyPatchState({ root: absent.root })).toMatchObject({ ok: true, skipped: ['fake-pkg@1.0.0：未安装'], problems: [] })
+      expect(dependencyPatchState({ root: noTarget.root }).problems).toEqual([expect.objectContaining({ kind: 'target-missing', file: 'dist/index.js' })])
+    } finally { absent.dispose(); noTarget.dispose() }
+  })
+
+  it('package.json 读不到或没登记依赖补丁 → 没有可核对的，ok 且写明 note（既有夹具树、旧布局都是这种形态）', () => {
+    const none = depTree({ name: 'fake-zcode', private: true, pnpm: { overrides: {} } }, {}, {})
+    const broken = depTree('{ not json', {}, {})
+    const empty = mkdtempSync(join(tmpdir(), 'zcode-engine-deppatch-empty-'))
+    try {
+      expect(dependencyPatchState({ root: none.root })).toMatchObject({ ok: true, patches: 0, note: 'package.json 没有登记 pnpm.patchedDependencies' })
+      expect(dependencyPatchState({ root: broken.root }).note).toContain('读不到')
+      expect(dependencyPatchState({ root: empty }).note).toContain('读不到')
+      expect(dependencyPatchState({ root: empty }).ok).toBe(true)
+    } finally { none.dispose(); broken.dispose(); rmSync(empty, { recursive: true, force: true }) }
+  })
+
+  it('二进制段、全是短行的块、补丁文件不在：前两者认不出、不判；后者判问题', () => {
+    const patches = { 'fake-pkg.patch': SHORT_PATCH, 'gone.patch': 'x' }
+    const manifest = { pnpm: { patchedDependencies: { 'fake-pkg@1.0.0': 'patches/fake-pkg.patch', 'other-pkg@1.0.0': 'patches/missing.patch' } } }
+    const files = { 'node_modules/fake-pkg/package.json': '{}', 'node_modules/fake-pkg/dist/s.js': 'x\n}\n{\ny\nz\n', 'node_modules/other-pkg/package.json': '{}' }
+    const t = depTree(manifest, patches, files)
+    try {
+      const s = dependencyPatchState({ root: t.root })
+      expect(s.unchecked).toEqual(['fake-pkg@1.0.0 dist/s.js 第 1 块：全是短行，认不出'])
+      expect(s.problems).toEqual([expect.objectContaining({ patch: 'other-pkg@1.0.0', file: 'patches/missing.patch', kind: 'patch-file-missing' })])
+      expect(s.ok).toBe(false)
+    } finally { t.dispose() }
+  })
+})
+
+// 2026-12-08 起脚本在依赖就绪之后先判「依赖补丁是否完整」（规格 2026-12-08-dependency-patch-double-apply-guard）。
+// 上游用 pnpm patchedDependencies 就地打补丁，同一份锁文件下原样重装会把补丁再打一遍（实测首次 1 处、
+// 原样再装 2 处）。这里用夹具锁四件事：①重复时 ensure 与 install-cli 都拒绝且不构建、不写戳记、不部署；
+// ②产物与戳记自洽也拦（事故重放）；③deps 模式依赖没就绪才装、装没装都核对；④树没注入时 deps 照样拒绝。
+describe.skipIf(process.platform === 'win32')('zcode-engine：依赖补丁不完整就不构建、不部署', () => {
+  const lockStampReady = (f: ReturnType<typeof fixture>) => writeFileSync(join(f.root, STAMP), `${digest('lockfile: v1\n')}\n`)
+
+  it('同一枚补丁打了两遍：ensure 与 install-cli 都拒绝，不装依赖、不构建、不写戳记、不部署', () => {
+    const f = fixture(true)
+    try {
+      writeDepPatchFixture(f.root, 2)
+      lockStampReady(f)
+      const serverDist = join(f.root, 'packages/server/dist')
+      const cliDist = join(f.root, 'apps/zcode-cli/packages/cli/dist')
+      const ensure = f.run()
+      expect(ensure.status).toBe(1)
+      expect(ensure.stderr).toContain('ensure 不构建、不部署')
+      expect(ensure.stderr).toContain('重复应用：fake-pkg@1.0.0 dist/index.js 第 1 块')
+      expect(ensure.stderr).toContain('改名移开')
+      const install = f.run('install-cli')
+      expect(install.status).toBe(1)
+      expect(install.stderr).toContain('install-cli 不构建、不部署')
+      expect(f.calls()).toEqual([]) // 依赖就绪（指纹一致）：没有原样重装
+      expect(readFileSync(join(serverDist, 'entry-http.js'), 'utf8')).toBe('')
+      expect(readFileSync(join(cliDist, 'zcode.cjs'), 'utf8')).toBe('')
+      expect(readFileSync(join(serverDist, '.aistudio-stamp'), 'utf8')).toBe('placeholder\n')
+      expect(readFileSync(join(cliDist, '.aistudio-stamp'), 'utf8')).toBe('placeholder\n')
+      expect(existsSync(join(f.tmp, '.hermes/ycode/zcode.cjs'))).toBe(false)
+    } finally { f.dispose() }
+  })
+
+  it('事故重放：产物与戳记自洽，之后原样重装把补丁打成两遍 → install-cli 仍拒绝，部署位不变', () => {
+    const f = fixture(true)
+    try {
+      writeDepPatchFixture(f.root, 1)
+      expect(f.run('install-cli').status).toBe(0)
+      const deployed = join(f.tmp, '.hermes/ycode/zcode.cjs')
+      expect(readFileSync(deployed, 'utf8')).toBe('built-cli\n')
+      writeDepPatchFixture(f.root, 2) // 原样重装之后的样子；产物与戳记都没动，只看戳记是「就绪」
+      const r = f.run('install-cli')
+      expect(r.status).toBe(1)
+      expect(r.stderr).toContain('重复应用')
+      expect(readFileSync(deployed, 'utf8')).toBe('built-cli\n')
+    } finally { f.dispose() }
+  })
+
+  it('deps 模式：重复时退出 1；修好后再跑不重复安装、退出 0', () => {
+    const f = fixture(true)
+    try {
+      writeDepPatchFixture(f.root, 2)
+      const bad = f.run('deps')
+      expect(bad.status).toBe(1)
+      expect(bad.stderr).toContain('deps 不构建、不部署')
+      expect(f.calls()).toEqual(['1|install --frozen-lockfile --prefer-offline']) // 就绪指纹缺失 → 装了一次
+      writeFileSync(join(f.root, 'node_modules/fake-pkg/dist/index.js'), depPatchedText(1))
+      const good = f.run('deps')
+      expect(good.status).toBe(0)
+      expect(good.stdout).toContain('不重复安装')
+      expect(good.stdout).toContain('核对通过 1')
+      expect(f.calls()).toHaveLength(1)
+    } finally { f.dispose() }
+  })
+
+  it('树没注入时 deps 拒绝；dep-patches 只核对，不装、不建', () => {
+    const f = fixture(true, { injected: false })
+    try {
+      writeDepPatchFixture(f.root, 2)
+      const deps = f.run('deps')
+      expect(deps.status).toBe(1)
+      expect(deps.stderr).toContain('未处于注入态')
+      const only = f.run('dep-patches')
+      expect(only.status).toBe(1)
+      expect(only.stdout).toContain('重复应用：fake-pkg@1.0.0 dist/index.js 第 1 块')
+      expect(f.calls()).toEqual([])
+      expect(readFileSync(join(f.root, 'apps/zcode-cli/packages/cli/dist/zcode.cjs'), 'utf8')).toBe('')
+    } finally { f.dispose() }
   })
 })

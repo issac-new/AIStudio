@@ -777,3 +777,4 @@
 {"at":"2026-12-08T15:40:03Z","spec":"docs/superpowers/specs/2026-12-08-systemic-retro-pending-batch.md","receipt":"751ca3834e2df0ca2ccfbb0bd31971f4c695bf47","commit":"908625de4"}
 {"at":"2026-12-08T16:04:27Z","spec":"docs/superpowers/specs/2026-12-08-full-retro-systemic-patterns.md","receipt":"6867b152f358b1351643ad0f7152eef8b089b6d3","commit":"60946df2e"}
 {"at":"2026-12-08T16:04:28Z","spec":"docs/superpowers/specs/2026-12-08-systemic-retro-pending-batch.md","receipt":"48250e782f730dd292a99f11866ac37e32587e40","commit":"60946df2e"}
+{"at":"2026-12-08T16:21:41Z","spec":"docs/superpowers/specs/2026-12-08-dependency-patch-double-apply-guard.md","receipt":"1b610d7a1b9ed42fef5c05b44b1a1819a6e0376b","commit":"47817b3df"}

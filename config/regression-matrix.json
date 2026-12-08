@@ -439,12 +439,11 @@
       ],
       "setup": [
         {
-          "cwd": "vendor/zcode",
+          "cwd": ".",
           "argv": [
-            "pnpm",
-            "install",
-            "--frozen-lockfile",
-            "--prefer-offline"
+            "node",
+            "scripts/zcode-engine.mjs",
+            "deps"
           ],
           "timeoutMs": 1200000
         }
@@ -479,13 +478,12 @@
       ],
       "setup": [
         {
+          "cwd": ".",
           "argv": [
-            "pnpm",
-            "install",
-            "--frozen-lockfile",
-            "--prefer-offline"
+            "node",
+            "scripts/zcode-engine.mjs",
+            "deps"
           ],
-          "cwd": "vendor/zcode",
           "timeoutMs": 1200000
         },
         {
@@ -531,6 +529,17 @@
         "vendor/zcode/**"
       ],
       "lane": "ycode",
+      "setup": [
+        {
+          "cwd": ".",
+          "argv": [
+            "node",
+            "scripts/zcode-engine.mjs",
+            "deps"
+          ],
+          "timeoutMs": 1200000
+        }
+      ],
       "run": {
         "cwd": "vendor/zcode",
         "argv": [
@@ -558,6 +567,17 @@
         "vendor/zcode/**"
       ],
       "lane": "ycode",
+      "setup": [
+        {
+          "cwd": ".",
+          "argv": [
+            "node",
+            "scripts/zcode-engine.mjs",
+            "deps"
+          ],
+          "timeoutMs": 1200000
+        }
+      ],
       "run": {
         "cwd": "vendor/zcode",
         "argv": [
@@ -586,12 +606,11 @@
       ],
       "setup": [
         {
-          "cwd": "vendor/zcode",
+          "cwd": ".",
           "argv": [
-            "pnpm",
-            "install",
-            "--frozen-lockfile",
-            "--prefer-offline"
+            "node",
+            "scripts/zcode-engine.mjs",
+            "deps"
           ],
           "timeoutMs": 1200000
         }
@@ -622,7 +641,7 @@
         "workflow": "regression-axes.yml",
         "anchor": "--axis yc-cli-build"
       },
-      "note": "类型检查、工程测试、库表契约与静态检查四面都不经过分叉 CLI 的打包：2026-12-08 依赖覆盖项把 @ai-sdk/google 降到低于其声明下限，Ycode 四面全绿而 CLI 在 esbuild 一步报 4 个 No matching export，直到部署时才暴露。本面按依赖闭包构建 @zcode/cli 并在一次性 HOME 下装载一次（--version，不写用户目录）。第一步的命令、工作区与环境变量须与 scripts/zcode-engine.mjs 的 CLI_BUILD 一致，由把关测试比对。带写盘副作用，不得登记缓存。"
+      "note": "类型检查、工程测试、库表契约与静态检查四面都不经过分叉 CLI 的打包：2026-12-08 依赖覆盖项把 @ai-sdk/google 降到低于其声明下限，Ycode 四面全绿而 CLI 在 esbuild 一步报 4 个 No matching export，直到部署时才暴露。本面按依赖闭包构建 @zcode/cli 并在一次性 HOME 下装载一次（--version，不写用户目录）。第一步的命令、工作区与环境变量须与 scripts/zcode-engine.mjs 的 CLI_BUILD 一致，由把关测试比对。带写盘副作用，不得登记缓存。准备步 2026-12-08 起改为引擎脚本的 deps 模式（规格 2026-12-08-dependency-patch-double-apply-guard）：原来三个引擎面各自无条件跑一句 pnpm install，同一份锁文件下原样重装会把 @ai-sdk 两个包的依赖补丁再打一遍（实测首次 1 处、原样再装 2 处），第二个面之后构建出的分叉 CLI 就带着重复代码。deps 模式依赖没就绪才装（以 node_modules 里的锁文件摘要为准），装没装都核对依赖补丁完整性，不完整退出 1、本面不构建。"
     },
     {
       "id": "friction-evolution",

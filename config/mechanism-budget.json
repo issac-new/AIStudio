@@ -683,6 +683,15 @@
         "reviewBy": "2027-03-08",
         "retireWhen": "runtime/ 与补丁链合一（runtime 领先内容全部回植补丁、manifest 直接消费注入态）后 reconcile 脚本退役并同批下调 limits.scripts；qgate 构建并入 release:preflight 消费链或产物改入库后 prerelease 钩子退役并同批下调 limits.npmScripts"
       }
+    },
+    {
+      "at": "2026-12-08",
+      "delta": "+0 gates / +0 scripts / +0 ledgers / +0 npm scripts / +0 patches；把依赖补丁完整性检查并回既有 scripts/zcode-engine.mjs（新增纯函数 parseDependencyPatch、dependencyPatchState、describeDependencyPatchState 与 dep-patches/deps 两种运行模式），用例加在既有测试文件（zcode-engine-ensure 29→43 例、regression-matrix 49→50 例）；回归矩阵五个 Ycode 引擎面的准备步从「各自无条件 pnpm install」改为同一条 deps 模式（yc-test-eng 保留既有 contracts/e2e-report 预构建步）",
+      "reason": "依赖补丁被重复应用批（spec 2026-12-08-dependency-patch-double-apply-guard）：上游用 pnpm patchedDependencies 就地打补丁，同一份锁文件下原样重装会把同一枚补丁再打一遍——12-08 晚在隔离工作树实测首次安装 1 处、原样再装 2 处，撤出注入态换基线锁文件装会先还原再打（回到 1 处）。此前回归矩阵三个引擎面（typecheck、test-eng、cli-build）各自无条件跑一句 pnpm install，第二个面之后构建出的分叉 CLI 就带着重复代码（部署位 17:38 的件比干净构建多 794 字节走不到的死代码段）。本批把检查做成纯函数并接进 ensure/install-cli/deps，同时消除「各面自带安装」这个成因本身",
+      "pairedRemovals": [
+        "「各引擎面自带无条件 pnpm install」的安装习惯退役：五个 Ycode 引擎面的准备步统一走 deps 模式（锁文件没变不重复装、装没装都核对补丁完整性），yc-test-eng 的 contracts/e2e-report 预构建步留在它自己那一步",
+        "「部署位产物与本地构建逐字节相同」的核验口径按日落条目 zcode-cli-build-no-bytecheck 退役：同一份依赖下构建仍有标签漂移，构建不可逐字节复现（见 [[zcode-cli-build-not-reproducible-20261208]]），以依赖补丁完整性＋隔离冒烟替代"
+      ]
     }
   ],
   "sunset": [
@@ -889,6 +898,17 @@
         "type": "symbolPresent",
         "path": "vitest.config.ts",
         "find": "maxForks"
+      }
+    },
+    {
+      "id": "zcode-cli-build-no-bytecheck",
+      "owner": "quality",
+      "reviewBy": "2027-03-08",
+      "retireWhen": "分叉 CLI 的构建变得可逐字节复现（打包器标签漂移被消掉），或部署位不再要求比对新旧构建件——届时移除『部署件逐字节相同』类核验的残余引用",
+      "check": {
+        "type": "symbolPresent",
+        "path": "scripts/zcode-engine.mjs",
+        "find": "function missingDependencies"
       }
     }
   ]
