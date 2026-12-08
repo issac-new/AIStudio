@@ -1,6 +1,6 @@
 # 2026-12-08 推演脚本词法清扫批（花括号面＋断言管道面收尾）
 
-> 状态：已完成实现与验证（2026-12-08），待借任务卡、合并主干与推送。工作树 `.claude/worktrees/simharness-lexical-sweep`（分支 `feat/simharness-lexical-sweep`，自远端主干 ceab1af32 起）。依据用户 2026-12-08 对收口汇报待裁决第 4 项的答复「继续」：清完七项裁决执行批（规格 2026-12-08-decisions-execution-zcode-release D7）有意留下的同型写法。前一份规格：2026-12-08-main-reds-and-stamp-guard.md。
+> 状态：已完成实现与验证（2026-12-08）。工作树 `.claude/worktrees/simharness-lexical-sweep`（分支 `feat/simharness-lexical-sweep`，自远端主干 ceab1af32 起），22:22 主干对方批次推送后变基到 bc0fe90cf，随批复三批顺序合并。依据用户 2026-12-08 对收口汇报待裁决第 4 项的答复「继续」：清完七项裁决执行批（规格 2026-12-08-decisions-execution-zcode-release D7）有意留下的同型写法。前一份规格：2026-12-08-main-reds-and-stamp-guard.md。
 
 写给谁看：本仓 AI 会话与后续接手者，用来判断推演目录两类 bash 3.2 陷阱写法的清扫范围、词法门的扫面边界、以及哪一处行为变化是有意翻面。
 
@@ -28,9 +28,11 @@
 2. **词法门**：`bash simharness/tests/shell-syntax-contract.test.sh` 4 项 PASS（含夹具自检）；变异自检两株（mx-run.sh:38 还原旧写法门转红点名、管道面夹具）均有效；门①面扩展后全树扫描零残留（管道 regex 0 命中、花括号 regex 0 命中，python 复扫）。
 3. **bash -n**：38 个改动文件全部通过。
 4. **受影响测试**：A 面 10 个（run30-actions、integration-retention、mx-clean-keep-rooms、issue-clearance、posture-ledger、node-heartbeat、retro-report-plan、plan-program-sync、run31-resume-provision、run30-burn-verify）单跑全过；B 面 bash 3.2 探针 35/35 等价、真实脚本整跑 4 件（gate-rules 拦/放两分支、detect-frameworks 三改分支、integrity-guard 受护/放行）。
-5. 提交前补：合并档回归读数记在本条之下。
+5. **合并档回归**（本批树上、并入主干对方批次之前）：16 面 15 通过 1 失败。失败面 sim-gates 的红来自 `harness-gate-integrity.test.ts` 的 run25 锁定断言还认旧的 printf 管道写法，把断言改成 here-string 形态后该面通过。
+6. **并入主干对方批次后的处理**：`simharness/aipay-scenario.sh` 第 1064–1068 行一处真冲突——对方批四把取值行换成了恒 0 退出的库函数 `mx_git_show_first_match`，本批保留那行赋值、断言行取 here-string 形态（变量写成 `${_sens:-}`）。词法门 4 项在叠合三批的树上重跑全过，说明对方批次没有在扫面内新增断言管道。
+7. 叠合树合并档回归（2026-12-08 22:30–22:36，三批并到 bc0fe90cf 之后的树，`npm run regress -- --scope merge`）：16 面 16 通过，0 失败，0 未执行。
 
-**未做与未验证**（提交前更新）
+**未做与未验证**
 
 - 全量 run-gates.sh 未跑（会连带 vitest 全量，由合并档回归覆盖）。
 - 技能副本上游回移（D5/汇报待裁决）。
