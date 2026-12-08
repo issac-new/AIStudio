@@ -660,9 +660,9 @@ S0 是确定性规则；S1 依赖在线判定端，失败时可以是 `unknown`�
 
 | 关口 | 命令 | 测试面数 | 什么时候用 |
 |---|---|---|---|
-| 推送前 | 推送时钩子自动执行 | 11 | 每次推送；其中 7 个面只在改动命中其路径时才跑 |
+| 推送前 | 推送时钩子自动执行 | 12 | 每次推送；其中 8 个面只在改动命中其路径时才跑 |
 | 合并前 | `npm run regress -- --scope merge` | 16 | 合并到主干之前必须跑 |
-| 全量 | `npm run regress -- --scope full` | 25 | 发版或全量回归 |
+| 全量 | `npm run regress -- --scope full` | 26 | 发版或全量回归 |
 
 判读时注意四点：
 
@@ -963,7 +963,7 @@ Reclaim 会终止并释放当前 claim、恢复原阶段、清重试预算，不
 发布前还有两道自动检查，都不能用人工确认替代：
 
 - **能力验收矩阵。** `config/capability-acceptance.json` 登记每项能力是可用、实验还是已退役。标为可用的能力，运行期证据超过 30 天算未验证，不算通过。推演的“总监派发”（`sim.director-dispatch`）声明为实验性——run29 实测 51 次派发只有 5 次走通，不要在发布判断里引用它作为已具备的能力。
-- **回归矩阵全量档。** 发版前跑 `npm run regress -- --scope full`（25 个测试面），见 7.7。
+- **回归矩阵全量档。** 发版前跑 `npm run regress -- --scope full`（26 个测试面），见 7.7。
 
 ### 12.3 SIM 发布怎样判
 
@@ -1525,7 +1525,7 @@ Windows 离线包面向 Windows 10/11 x64，是 Web 模式，不是 Electron 桌
 
 - 适用版本：AIStudio 1.0.28-overlay（package.json）
 - 路由计数：routes=130（page 87 / redirect 43）；stageTabs=37；visitStates=167
-- 模块版本（RELEASE-MANIFEST.json）：cockpit 0.8.39-studio.1 · agent-teams v0.23.6-team.5 · ycode 4.0.0 · yuan-skill v2.107.2
+- 模块版本（RELEASE-MANIFEST.json）：cockpit 0.8.39-studio.1 · agent-teams v0.23.6-team.5 · ycode 4.2.0 · yuan-skill v2.107.2
 - 特性开关缺省（config/features.ts，经注册链解析）：agentManager=off · bpa=on · branding=on · cockpit=on · connectionsExtras=off · ekko=on · eval=on · expdual=on · extendedI18n=on · externalLinks=off · ide=on · imageAssist=off · kanbanEnhancements=on · matrixAdmin=off · matrixAuth=off · matrixChat=on · ontology=on · pet=off · skillgov=on · voice=off
 
 全量路由清单（行序=注册链输出序；redirect 类不可直访）：

@@ -45,7 +45,7 @@ printf '2026-10-12 09:00:00 Turn started\n2026-10-12 09:05:00 ERROR timeout hind
 exp_lw=$("$MX_PYTHON" -c 'import datetime;print(int(datetime.datetime(2026,10,12,10,11,12).timestamp()))')
 line=$(hb_agent_sample hu)
 [[ "$line" == "lw=$exp_lw stall=0 sz="* ]] \
-  && ok "hb_agent_sample hu（工作行时间戳+非错误尾）" || bad "hb_agent_sample hu 输出异常：$line（期望 lw=$exp_lw）"
+  && ok "hb_agent_sample hu（工作行时间戳+非错误尾）" || bad "hb_agent_sample hu 输出异常：${line}（期望 lw=${exp_lw}）"
 line=$(hb_agent_sample xiao)
 [[ "$line" == *"stall=1"* ]] && ok "hb_agent_sample xiao（尾部错误态=1）" || bad "hb_agent_sample xiao 应 stall=1：$line"
 line=$(hb_agent_sample mei)

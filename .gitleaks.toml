@@ -1,11 +1,16 @@
 # gitleaks allowlist（2026-11-08 DENY 卫生批）：generic-api-key 对 TS 对象键名的误报豁免
 # ——run28 收尾批 sensitive 门实测：检出的「密钥」均为业务键名字符串（ia2.* 遥测键/
 # 评测指标键/红队语料 id），非凭证。精确值豁免（fingerprint 式），不按文件放宽。
+# 2026-12-08 增一类按形态豁免：RSA-2048 公钥。Chrome 扩展清单的 key 字段是
+# SubjectPublicKeyInfo 编码的公钥（固定编码头），公钥本身不是秘密，generic-api-key
+# 仍按「key = 长串」报。形态只认这个固定头，私钥与令牌不以它开头，不会被这条放过
+# （2026-12-08 反向探针：同一份配置下伪造令牌与私钥块仍各报一条）。头前要求界定符：
+# 豁免正则作用在规则命中的整段上而不是只作用在密文上，行首锚点在这里不成立。
 [extend]
 useDefault = true
 
 [allowlist]
-description = "TS 业务键名误报（generic-api-key）——精确值清单，新增误报须逐值登记"
+description = "TS 业务键名误报（generic-api-key）——精确值清单，新增误报须逐值登记；另含 RSA-2048 公钥一类"
 regexTarget = "match"
 regexes = [
   '''ia2\.att\.sub[A-Za-z]+''',
@@ -13,4 +18,5 @@ regexes = [
   '''ia2_notify_prefs''',
   '''waitP95Seconds''',
   '''A7_prompt_leak''',
+  '''["'\s:=]MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8A[A-Za-z0-9+/]{32,}={0,2}''',
 ]

@@ -59,7 +59,7 @@ reset_obs
 # ── ① 强制验收锚：三要素+无提交声明，既有结论锚不破坏 ──
 ANCHOR="$(org_fix_acceptance_anchor feat/SEC-X SEC-FIX-DONE t_sec_1)"
 for _text in '完成定义=git commit 并 git push origin feat/SEC-X' 'SEC-FIX-DONE commit=<提交号> card=t_sec_1' '验收锚=分支名=feat/SEC-X＋提交号=<提交号>＋评审卡号=t_sec_1' '无提交=未完成' '禁止只回执不落地'; do
-  if printf '%s' "$ANCHOR" | grep -qF "$_text"; then ok "验收锚含：$_text"; else bad "验收锚缺：$_text"; fi
+  if grep -qF "$_text" <<< "$(printf '%s' "$ANCHOR")"; then ok "验收锚含：$_text"; else bad "验收锚缺：$_text"; fi
 done
 for _text in '安全评审 FAIL 退回' 'G2 架构评审退回' 'G5 退回自动分派' 'G5 退回：' 'G3 补证：'; do
   grep -qF "$_text" "$SC" && ok "派修点保留：$_text" || bad "派修点缺失：$_text"

@@ -39,9 +39,9 @@ if [ -x "$HERE/node_modules/.bin/vitest" ]; then
   # 拦过两次。判据=测试全过（无 FAIL 行）且唯一错误是 worker RPC 超时→重跑一次；
   # 重跑仍红=真问题放行失败。禁无脑 retry（那会掩盖真失败）。
   _vt_out="$("$HERE/node_modules/.bin/vitest" run --root "$HERE" "$@" 2>&1)"; _vt_rc=$?
-  if [ "$_vt_rc" -ne 0 ] && ! printf '%s' "$_vt_out" | grep -qE '(^| )FAIL |✗ |failed \(' \
-     && printf '%s' "$_vt_out" | grep -q 'Timeout calling' \
-     && printf '%s' "$_vt_out" | grep -qE 'Tests +[0-9]+ passed'; then
+  if [ "$_vt_rc" -ne 0 ] && ! grep -qE '(^| )FAIL |✗ |failed \(' <<< "$(printf '%s' "$_vt_out")" \
+     && grep -q 'Timeout calling' <<< "$(printf '%s' "$_vt_out")" \
+     && grep -qE 'Tests +[0-9]+ passed' <<< "$(printf '%s' "$_vt_out")"; then
     echo "[gates] vitest worker RPC 超时但测试全过——重跑一次（区分基础设施抖动与真失败）"
     _vt_out="$("$HERE/node_modules/.bin/vitest" run --root "$HERE" "$@" 2>&1)"; _vt_rc=$?
   fi

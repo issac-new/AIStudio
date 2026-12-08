@@ -2017,9 +2017,12 @@ hermes-agent 基线已经随仓保存。
 只在真正做依赖安装、修复或更新收尾时重建。所以只部署再重启网关，运行的仍是旧代码；
 仓内没有刷新快照的脚本（实测记录与做法见规格 2026-11-29-host-closeout-v0235）。
 Ycode 通过受管构建与安装脚本落到部署位。
-构建产物按指纹对齐基线与补丁（`scripts/zcode-engine.mjs` 的 `.aistudio-stamp`，
-指纹＝`vendor/zcode` 在 HEAD 的树对象＋`zcode-patches/` 逐文件内容；不符即重建），
-不只看产物在不在——4.0 换血后曾出现产物停在旧基线构建、`zcode:serve` 拉起旧引擎的事故。
+构建产物按戳记对齐基线、补丁与产物内容（`scripts/zcode-engine.mjs` 的 `.aistudio-stamp` 两行：
+构建指纹＝`vendor/zcode` 在 HEAD 的树对象＋`zcode-patches/` 逐文件内容；产物内容摘要＝入口及
+其引用到的分块（含分块自己再引用的下级分块）的逐文件哈希；任一行与现在不符即重建），不只看产物在不在——4.0 换血后曾出现产物
+停在旧基线构建、`zcode:serve` 拉起旧引擎的事故；也不只记输入——Ycode 类型检查面会往服务端
+`dist` 吐与源码同名的转译件，把打包出来的入口盖成薄转译，输入没变而产物已不是构建件
+（2026-12-08 实录，引擎启动即模块找不到）。分叉 CLI 是单文件包，产物集合只有它自己。
 以服务端形态启动时，引擎以「独立宿主」身份持库：会话必须属于已登记项目，
 未登记工作区建会话即拒；Studio 派单在建会话前经项目通道登记（`custom/server/zcode/engine-bridge.ts`）。
 Ycode 命令行入口的 `--version` 读的是 CLI 工作区自己的版本号，
@@ -2028,13 +2031,13 @@ Ycode 命令行入口的 `--version` 读的是 CLI 工作区自己的版本号�
 不追逐上游 main 分支漂移。**例外：zcode** 按上游 main 同步、不看版本 tag
 （2026-10-25 用户裁定，见 `vendor/VENDOR.md`）。
 
-当前基线（核实日 2026-12-07，v1.0.28-overlay 发版批复核，2026-12-08 已发布，标签钉打包提交 58448ccaf：studio v0.8.39、hermes-agent v0.23.6、zcode 4.0.0 维持，该版不换血（2026-12-07T13:16Z 探针：ekko-studio 最新发布 v0.8.39、hermes-agent 最新发布 v0.23.6、zcode 最新发布 v4.0.0，三者与基线一致；zcode 上游 main 当日新落「sync ZCode source v4.2.0」提交 82a618d43，本版未跟进，同步另立批次）；上一轮核实日 2026-12-06，v1.0.27-overlay 发版批复核，2026-12-07 已发布，标签钉打包提交 608b24adf：studio v0.8.39、hermes-agent v0.23.6、zcode 4.0.0 维持，该版不换血；同日 v1.0.26-overlay 发版轮（当日已发版，标签钉打包提交 21aa60984）的台账点名刷新批：studio v0.8.36→v0.8.39，hermes-agent v0.23.6 与 zcode 4.0.0 维持；上一轮 2026-12-04，v1.0.25-overlay 发版轮复核：studio v0.8.36、hermes-agent v0.23.6、zcode 4.0.0 三者均为上游最新发布版，该版不换血；2026-12-03 晚间台账点名刷新批：studio v0.8.35→v0.8.36，hermes-agent v0.23.6 与 zcode 4.0.0 维持；2026-12-02 批双底座换血 studio v0.8.32→v0.8.35、hermes-agent v0.23.5→v0.23.6）：
+当前基线（核实日 2026-12-08，zcode 4.2.0 同步批：studio v0.8.39 与 hermes-agent v0.23.6 维持，zcode 4.0.0→4.2.0，基线提交 82a618d4，补丁 17→19，规格 2026-12-08-zcode-420-sync-tar-fix）；上一轮核实日 2026-12-07，v1.0.28-overlay 发版批复核，2026-12-08 已发布，标签钉打包提交 58448ccaf：studio v0.8.39、hermes-agent v0.23.6、zcode 4.0.0 维持，该版不换血（2026-12-07T13:16Z 探针：ekko-studio 最新发布 v0.8.39、hermes-agent 最新发布 v0.23.6、zcode 最新发布 v4.0.0，三者与基线一致；zcode 上游 main 当日新落「sync ZCode source v4.2.0」提交 82a618d43，本版未跟进，同步另立批次）；上一轮核实日 2026-12-06，v1.0.27-overlay 发版批复核，2026-12-07 已发布，标签钉打包提交 608b24adf：studio v0.8.39、hermes-agent v0.23.6、zcode 4.0.0 维持，该版不换血；同日 v1.0.26-overlay 发版轮（当日已发版，标签钉打包提交 21aa60984）的台账点名刷新批：studio v0.8.36→v0.8.39，hermes-agent v0.23.6 与 zcode 4.0.0 维持；上一轮 2026-12-04，v1.0.25-overlay 发版轮复核：studio v0.8.36、hermes-agent v0.23.6、zcode 4.0.0 三者均为上游最新发布版，该版不换血；2026-12-03 晚间台账点名刷新批：studio v0.8.35→v0.8.36，hermes-agent v0.23.6 与 zcode 4.0.0 维持；2026-12-02 批双底座换血 studio v0.8.32→v0.8.35、hermes-agent v0.23.5→v0.23.6）：
 
 | 树 | 当前钉版 | 载体 |
 |---|---|---|
 | hermes-studio | v0.8.39 | `vendor/VENDOR.md` |
 | hermes-agent | v0.23.6 | `vendor/VENDOR.md` |
-| zcode | 包版本 4.0.0 | `vendor/zcode/package.json` |
+| zcode | 包版本 4.2.0 | `vendor/zcode/package.json` |
 
 升级批次、补丁再生与退役记录归各自 spec 与 git 历史，不写入本节。
 补丁数量由 `patches/series` 与 `zcode-patches/series` 计算，不在正文维护。
@@ -2124,7 +2127,7 @@ npm run serve
 | 注入与还原 | `npm run inject` / `npm run clean` |
 | 根 vitest（只覆盖 `custom/` 与 `scripts/`，不是全量） | `npm test` |
 | 回归矩阵：合并前 | `npm run regress -- --scope merge`（根 vitest、类型检查、构建，加推送前的全部测试面） |
-| 回归矩阵：全量 | `npm run regress -- --scope full`（另含 swarm-yuan 全量、Ycode 工程测试与发布检查；yuan-sweep 锁测试并行度自适应 min(8, CPU 核数)，`SWEEP_JOBS` 可显式覆盖） |
+| 回归矩阵：全量 | `npm run regress -- --scope full`（另含 swarm-yuan 全量、Ycode 工程测试与分叉 CLI 包构建、发布检查；yuan-sweep 锁测试并行度自适应 min(8, CPU 核数)，`SWEEP_JOBS` 可显式覆盖） |
 | 服务端类型检查 | `npm run typecheck:harness` |
 | 全量构建 | `npm run build:full` |
 | 基线同步 | `npm run vendor:sync`，提交需显式 `VENDOR_SYNC=1` |
@@ -2174,7 +2177,13 @@ npm run serve
 继承这些变量就会波及调用方仓库及其远端（2026-11-24 事故）。推送前档里，推演 harness 门、Python runtime
 与 team 测试每次推送都跑（2026-11-21 的两处真红就是由 `runtime/` 与 `docs/` 的改动
 引起、却断在推演门上，触发路径写窄就会漏），Ycode 与 swarm-yuan 锁测试按变更路径触发；
-根 vitest 全量留给合并前纪律。把关测试 `scripts/__tests__/regression-matrix.test.ts`
+根 vitest 全量留给合并前纪律。Ycode 五个面里有一个是构建面 `yc-cli-build`（2026-12-08 起）：
+按依赖闭包构建分叉 CLI 包（`apps/zcode-cli` 的 `zcode.cjs`，即装到 `~/.hermes/ycode` 的引擎
+部署物），再在一次性 HOME 下装载一次。加这一面是因为一次事故：依赖覆盖项把一个包钉到低于
+依赖方声明下限的版本，类型检查、工程测试、库表契约、静态检查四面全绿，分叉 CLI 到部署时
+才在打包一步报导入名不存在。触发路径与其余 Ycode 面相同（`zcode-patches/**`、
+`vendor/zcode/**`），同道串行；构建命令只在 `scripts/zcode-engine.mjs` 的 `CLI_BUILD` 定义，
+矩阵引用它，把关测试比对两处。把关测试 `scripts/__tests__/regression-matrix.test.ts`
 锁定五件事：仓内发现的测试文件都能对应到一个测试面、带测试文件的面由钩子或 CI 强制、
 矩阵里的 CI 引用可解析、钩子与入口确实接线、标了 `manual: true` 的面只允许在全量档
 且必须写明理由。`manual: true` 是“不进自动关口、只在全量档执行”的面的登记方式
@@ -2197,15 +2206,16 @@ npm run serve
 读出。走查面浏览器通道固定 msedge（`--probe-env WALK_CHANNEL=msedge`）：系统 Chrome 无头模式在本机启动即崩，2026-11-29 立法换 Edge。
 两个治理面板的样式验收判定权随本面移交——
 计算后的样式只有真实浏览器读得到，样式源正则用例降为快速检查。推演 harness、Python 与
-Ycode 七个测试面自
-2026-11-25 起由 CI 的 `regression-axes.yml` 用同一执行器覆盖（附表 A 有记），此前只靠
+Ycode 的测试面自
+2026-11-25 起由 CI 的 `regression-axes.yml` 用同一执行器覆盖（附表 A 有记；分叉 CLI 包构建面
+于 2026-12-08 加入，Ycode 一侧五个面），此前只靠
 推送前钩子强制。
 
 **分道并行、并发额度与按面结果缓存。** 合并档与全量档的执行器按道并行。矩阵里每个面可以声明
 `lane`（同道的面按矩阵顺序串行、互不重叠）、`weight`（占用的并发额度，重面记 4）与 `requires`
 （必须先完成的面）。并发额度由 `--jobs` 给出，缺省按可用核数取（核数减 2，夹在 2 与 8 之间），
 在途面的额度之和不得超过它，额度不够时轻面可以先起。推送前档恒为 1，保持逐面串行。七条道把
-共用同一资源的面隔开：三个 vitest 实例，构建与体积预算，两个走查面，推演门，四个 Ycode 面，
+共用同一资源的面隔开：三个 vitest 实例，构建与体积预算，两个走查面，推演门，五个 Ycode 面，
 三个 swarm-yuan 面，两个 pytest 面。结果仍按矩阵顺序汇报，只有完成顺序变了。按面结果缓存只对
 登记了 `cache: true` 的面生效，现有 11 个：根 vitest、两个类型检查、两个 pytest、三个
 swarm-yuan 面、会话摩擦链、发布检查、编码引擎配置目录快照检查。缓存键由三部分组成：该面的

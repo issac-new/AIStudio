@@ -18,7 +18,7 @@ grep -q 'ls-tree "$sha" -- "docs/analysis/${rfd}-tasklist.md"' "$LIB" \
   && ok "①精确路径 ls-tree 主判定在位" \
   || bad "①精确路径 ls-tree 形态缺失"
 MAIN_LINE="$(printf '%s' "$VFN" | grep '_ve_ls=$(git -C "$DIRECTOR_CLONE" ls-tree')"
-if printf '%s' "$MAIN_LINE" | grep -qE '\|[[:space:]]*grep'; then
+if grep -qE '\|[[:space:]]*grep' <<< "$(printf '%s' "$MAIN_LINE")"; then
   bad "①主判定行残留 grep 管道"
 else
   ok "①主判定行无 grep 管道（宽匹配仅交叉通道）"

@@ -2068,8 +2068,8 @@ except Exception: pass'
   while IFS='|' read -r dnum desc; do
     [ -z "$dnum" ] && continue
     local in_card=0 in_doc=0
-    echo "$cards_all" | grep -q "$dnum" && in_card=1
-    echo "$main_doc" | grep -q "$dnum" && in_doc=1
+    grep -q "$dnum" <<< "$cards_all" && in_card=1
+    grep -q "$dnum" <<< "$main_doc" && in_doc=1
     if [ $in_card -eq 0 ] && [ $in_doc -eq 0 ]; then
       echo "  ✗✗ $dnum 两缺（无卡无稿）：$desc"; miss=$((miss+1))
     elif [ $in_card -eq 0 ]; then

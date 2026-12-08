@@ -7,10 +7,13 @@
 // 语义:
 //   - ensure 幂等:依赖以锁文件为准——node_modules 在、且其中记录的指纹与当前
 //     pnpm-lock.yaml 的摘要一致才算就绪;否则补装。构建产物缺失、或落后于当前基线与
-//    补丁(产物旁 .aistudio-stamp 的构建指纹=vendor/zcode 在 HEAD 的树对象+zcode-patches
-//     逐文件内容,不一致即重建)才构建。两者都就绪时秒回(2026-11-24 实录:此前只看产物
-//     在不在——vendor/zcode 换血到 4.0 后,主检出的引擎服务端产物仍停在 11-11 的 3.18.0
-//     构建,zcode:serve 会原样拉起旧引擎)。
+//    补丁(产物旁 .aistudio-stamp 两行:构建指纹=vendor/zcode 在 HEAD 的树对象+
+//     zcode-patches 逐文件内容;产物内容摘要=入口及其引用分块的逐文件哈希),任一行与现在
+//     不一致即重建。两者都就绪时秒回(2026-11-24 实录:此前只看产物在不在——vendor/zcode
+//     换血到 4.0 后,主检出的引擎服务端产物仍停在 11-11 的 3.18.0 构建,zcode:serve 会
+//     原样拉起旧引擎)。看产物内容是为了认出「输入没变、产物被别的构建步骤覆盖」:Ycode
+//     类型检查面(tsc -b … packages/server)会往同一 dist 吐与源码同名的转译件,把打包出来
+//     的 entry-http.js 盖成 2 KB 的薄转译(2026-12-08 实录,引擎启动即模块找不到)。
 //   - pnpm install 必须 ELECTRON_SKIP_BINARY_DOWNLOAD=1(否则 electron
 //     postinstall 挂死 GitHub 源,R1 实证);桌面构建需求另行全量装。
 //   - serve 前台托管(stdio inherit,Ctrl+C 传导);:3030 已被监听视为
@@ -77,15 +80,81 @@ export function preinstalledToolsEnv(homeDir, exists = existsSync, list = readdi
   return null;
 }
 
-/** 产物是否与指纹一致:产物在位且旁边戳记逐字相同。戳记缺失视为落后。 */
-export function isBuildFresh(artifactPath, stampPath, fingerprint, exists = existsSync, read = readFileSync) {
-  if (!exists(artifactPath) || !exists(stampPath)) return false;
-  try {
-    return read(stampPath, 'utf8').trim() === fingerprint;
-  } catch {
-    return false;
+/**
+ * 入口产物及其引用到的同目录分块（含分块自己再引用的下级分块）。服务端入口是 4 MB 级的
+ * 打包件,动态导入的分块与它同目录,只看入口认不出分块被换;分块集合从正文的相对导入取
+ * （import("./x.js")、from"./x.js"）,从入口出发逐个跟下去,不按命名约定猜。
+ * 只算盘上有的文件——引用到的分块被删,集合就变,摘要随之变,照样判落后。
+ */
+export function entryArtifacts(entryPath, exists = existsSync, read = readFileSync) {
+  const dir = resolve(entryPath, '..');
+  const seen = new Set([entryPath]);
+  const queue = [entryPath];
+  for (let file = queue.shift(); file; file = queue.shift()) {
+    if (!exists(file)) continue;
+    for (const match of read(file, 'utf8').matchAll(/\b(?:import|from|require)\s*\(?\s*["']\.\/([A-Za-z0-9_.-]+\.js)["']/g)) {
+      const next = resolve(dir, match[1]);
+      if (!seen.has(next) && exists(next)) {
+        seen.add(next);
+        queue.push(next);
+      }
+    }
   }
+  return [...seen];
 }
+
+/** 产物内容摘要:按顺序取各文件内容的哈希再汇总;任一产物缺失或读不出返回 null。 */
+export function artifactsDigest(paths, exists = existsSync, read = readFileSync) {
+  const h = createHash('sha256');
+  for (const p of paths) {
+    if (!exists(p)) return null;
+    try {
+      h.update(createHash('sha256').update(read(p)).digest('hex'));
+    } catch {
+      return null;
+    }
+  }
+  return h.digest('hex');
+}
+
+/** 戳记正文:第一行构建指纹(输入),第二行产物内容摘要。 */
+export function stampText(fingerprint, artifactDigest) {
+  return `${fingerprint}\nartifacts:${artifactDigest}\n`;
+}
+
+/**
+ * 产物状态。fresh=产物齐全且戳记两行都与现在一致;其余值说明落后在哪一环,日志据此分辨
+ * 「输入变了」与「产物被改写」。只记输入指纹的旧戳记(2026-12-08 之前)判断不了产物有没有
+ * 被动过,一律按 legacy-stamp 重建一次。
+ */
+export function buildStatus(artifactPaths, stampPath, fingerprint, artifactDigest, exists = existsSync, read = readFileSync) {
+  if (!artifactDigest || artifactPaths.some((p) => !exists(p))) return 'artifact-missing';
+  if (!exists(stampPath)) return 'stamp-missing';
+  let text;
+  try {
+    text = read(stampPath, 'utf8');
+  } catch {
+    return 'stamp-missing';
+  }
+  if (text === stampText(fingerprint, artifactDigest)) return 'fresh';
+  const lines = text.split('\n');
+  if (lines.length < 3) return 'legacy-stamp';
+  if (lines[0] !== fingerprint) return 'source-changed';
+  return 'artifact-changed';
+}
+
+/** 产物是否就绪:只在 buildStatus 为 fresh 时为真。 */
+export function isBuildFresh(artifactPaths, stampPath, fingerprint, artifactDigest, exists = existsSync, read = readFileSync) {
+  return buildStatus(artifactPaths, stampPath, fingerprint, artifactDigest, exists, read) === 'fresh';
+}
+
+const STALE_LABELS = {
+  'artifact-missing': '构建产物缺失',
+  'stamp-missing': '无构建戳记',
+  'source-changed': '构建产物落后于当前基线或补丁',
+  'artifact-changed': '构建产物内容与戳记不符(被其他构建步骤覆盖或改动)',
+  'legacy-stamp': '构建戳记是只记输入指纹的旧格式(判断不了产物有没有被动过)',
+};
 
 /** zcode 根在仓内时取 HEAD 下该目录的树对象;仓外树或无 git 返回 null。 */
 function baselineTreeOid() {
@@ -118,9 +187,9 @@ function currentFingerprint() {
   return sourceFingerprint({ treeOid: baselineTreeOid(), patches: zcodePatchTexts() });
 }
 
-function writeStamp(stampPath, fingerprint) {
+function writeStamp(stampPath, text) {
   mkdirSync(resolve(stampPath, '..'), { recursive: true });
-  writeFileSync(stampPath, `${fingerprint}\n`);
+  writeFileSync(stampPath, text);
 }
 
 function log(tag, msg) { console.log(`[zcode-engine:${tag}] ${msg}`); }
@@ -203,15 +272,16 @@ async function ensure() {
     // 依赖补装失败不更新产物戳记：下次启动产物指纹不匹配会重建，与依赖状态一并收敛。
   }
   const fingerprint = currentFingerprint();
-  const stampPath = resolve(zcodeRoot, 'packages/server/dist', STAMP_NAME);
-  if (isBuildFresh(serverEntry, stampPath, fingerprint)) {
-    log('ensure', '依赖与构建产物已就绪(构建指纹与当前基线、补丁一致)');
+  const stampPath = resolve(serverEntry, '..', STAMP_NAME);
+  const artifacts = entryArtifacts(serverEntry);
+  const status = buildStatus(artifacts, stampPath, fingerprint, artifactsDigest(artifacts));
+  if (status === 'fresh') {
+    log('ensure', '依赖与构建产物已就绪(构建指纹与产物内容均与戳记一致)');
   } else {
-    log('ensure', existsSync(serverEntry)
-      ? 'packages/server 构建产物落后于当前基线或补丁(或无构建戳记),重建'
-      : 'packages/server 构建产物缺失,执行最小面构建');
+    log('ensure', `packages/server ${STALE_LABELS[status]},执行最小面构建`);
     run('pnpm', ['--filter', '@zcode/server', 'run', 'build'], { env: { ...process.env, ELECTRON_SKIP_BINARY_DOWNLOAD: '1' } });
-    writeStamp(stampPath, fingerprint);
+    // 分块名含内容哈希:构建后的分块集合可能与构建前不同,戳记按构建后的产物重取。
+    writeStamp(stampPath, stampText(fingerprint, artifactsDigest(entryArtifacts(serverEntry))));
   }
   // v3.16.1 起上游在 apps/zcode-cli/packages/zcode-cua-plugin 自带 CUA 载荷，
   // seed 经 rootCandidate "../zcode-cua-plugin" 直接命中，无需再往 cli/dist staging。
@@ -254,6 +324,17 @@ async function serve() {
 // 安装位在 ~/.hermes 下与 hermes 运行时同域；重跑即覆盖更新（幂等）。
 const CLI_ENTRY = resolve(zcodeRoot, 'apps/zcode-cli/packages/cli/dist/zcode.cjs');
 
+// 分叉 CLI 的构建命令只在这里定义：本脚本与回归矩阵的 yc-cli-build 面都用它，
+// 守门测试（scripts/__tests__/regression-matrix.test.ts）比对两处，改一端必改另一端。
+// 命令在 apps/zcode-cli 工作区执行（turbo.json 在该层），二进制借用 monorepo 根的
+// node_modules/.bin/turbo（app 层 PATH 无 turbo，实测）。
+export const CLI_BUILD = {
+  cwd: 'apps/zcode-cli',
+  turbo: 'node_modules/.bin/turbo',
+  argv: ['run', 'build', '--filter=@zcode/cli...'],
+  env: { ELECTRON_SKIP_BINARY_DOWNLOAD: '1' },
+};
+
 async function ensureCli() {
   const reason = missingDependencies();
   if (reason) {
@@ -262,22 +343,22 @@ async function ensureCli() {
   }
   const fingerprint = currentFingerprint();
   const stampPath = resolve(CLI_ENTRY, '..', STAMP_NAME);
-  if (isBuildFresh(CLI_ENTRY, stampPath, fingerprint)) {
-    log('install-cli', '分叉 CLI 构建产物已就绪(构建指纹与当前基线、补丁一致)');
+  // 分叉 CLI 是单文件包(zcode.cjs 装到部署位后旁边没有任何同目录文件),产物集合只有它自己。
+  const status = buildStatus([CLI_ENTRY], stampPath, fingerprint, artifactsDigest([CLI_ENTRY]));
+  if (status === 'fresh') {
+    log('install-cli', '分叉 CLI 构建产物已就绪(构建指纹与产物内容均与戳记一致)');
     return;
   }
   // CLI 依赖工作区包（@zcode/core、@zcode/i18n 等）的 dist——必须按依赖闭包
-  // 构建：turbo 在 apps/zcode-cli 工作区（turbo.json 在该层），二进制借用
-  // monorepo 根 node_modules/.bin/turbo（app 层 PATH 无 turbo，实测）。
-  log('install-cli', existsSync(CLI_ENTRY) ? '分叉 CLI 产物落后于当前基线或补丁(或无构建戳记),按依赖闭包重建' : '分叉 CLI 产物缺失,按依赖闭包构建');
-  const turboBin = resolve(zcodeRoot, 'node_modules', '.bin', 'turbo');
-  const cliWorkspace = resolve(zcodeRoot, 'apps/zcode-cli');
+  // 构建（见 CLI_BUILD 的 --filter）。
+  log('install-cli', `分叉 CLI ${STALE_LABELS[status]},按依赖闭包构建`);
+  const turboBin = resolve(zcodeRoot, CLI_BUILD.turbo);
   if (existsSync(turboBin)) {
-    run(turboBin, ['run', 'build', '--filter=@zcode/cli...'], { cwd: cliWorkspace, env: { ...process.env, ELECTRON_SKIP_BINARY_DOWNLOAD: '1' } });
+    run(turboBin, CLI_BUILD.argv, { cwd: resolve(zcodeRoot, CLI_BUILD.cwd), env: { ...process.env, ...CLI_BUILD.env } });
   } else {
-    run('pnpm', ['--filter', '@zcode/cli', 'build'], { env: { ...process.env, ELECTRON_SKIP_BINARY_DOWNLOAD: '1' } });
+    run('pnpm', ['--filter', '@zcode/cli', 'build'], { env: { ...process.env, ...CLI_BUILD.env } });
   }
-  writeStamp(stampPath, fingerprint);
+  writeStamp(stampPath, stampText(fingerprint, artifactsDigest([CLI_ENTRY])));
 }
 
 async function installCli() {

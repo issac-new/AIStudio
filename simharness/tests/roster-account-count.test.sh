@@ -46,6 +46,6 @@ EV="$TMP/evid"; mkdir -p "$EV"
 n=$(grep -c '^ISSUE|demo-key|demo-subject|' "$EV/issues.log" || true)
 [[ "$n" -eq 1 ]] || fail "issue_once 去重失效：同 key+subject 记了 $n 条（应 1）"
 m=$(grep -c '^ISSUE|demo-key|' "$EV/issues.log" || true)
-[[ "$m" -eq 2 ]] || fail "issue_once 过度去重：不同 subject 应各记一条（应 2，实得 $m）"
+[[ "$m" -eq 2 ]] || fail "issue_once 过度去重：不同 subject 应各记一条（应 2，实得 ${m}）"
 
 echo "PASS roster-account-count（口径收窄 14+1=15／源码锁定／issue_once 去重三断言）"
