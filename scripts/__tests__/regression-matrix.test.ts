@@ -493,8 +493,30 @@ describe('矩阵登记：分道与缓存面（防日后静默改错）', () => {
     // 装载步只打版本号，且不让新引擎碰真实 HOME（引擎启动会跑库迁移）
     expect(load.slice(0, 2)).toEqual(['sh', '-c'])
     expect(load[2]).toMatch(/^HOME="\$\(mktemp -d\)" exec node packages\/cli\/dist\/zcode\.cjs --version$/)
-    expect(face.setup.map((step: any) => step.cwd)).toEqual(['vendor/zcode'])
+    // 准备步＝引擎脚本的 deps 模式（五个引擎面同源，见下一个用例）
+    expect(face.setup).toEqual([{ cwd: '.', argv: ['node', 'scripts/zcode-engine.mjs', 'deps'], timeoutMs: 1200000 }])
     expect(read('.github/workflows/regression-axes.yml')).toContain('--axis yc-cli-build')
+    expect(validateMatrix(matrix)).toEqual([])
+  })
+
+  // 2026-12-08：三个引擎面的准备步原来是同一句无条件 pnpm install。同一份锁文件下原样重装，pnpm 会把 @ai-sdk 两个包的
+  // 依赖补丁再打一遍（实测首次 1 处、原样再装 2 处），第二个面之后构建出的分叉 CLI 就带着重复代码。
+  it('yc 五面的准备步同源：都先走引擎脚本的 deps 模式（锁文件没变不重复装，装没装都核对依赖补丁），谁都不再裸跑 pnpm install', async () => {
+    const { loadMatrix, validateMatrix } = await mod()
+    const matrix = loadMatrix(ROOT)
+    const deps = { cwd: '.', argv: ['node', 'scripts/zcode-engine.mjs', 'deps'], timeoutMs: 1200000 }
+    const ycode = matrix.axes.filter((a: any) => a.lane === 'ycode')
+    expect(ycode.map((a: any) => a.id).sort()).toEqual(['yc-cli-build', 'yc-db-schema', 'yc-lint', 'yc-test-eng', 'yc-typecheck'])
+    for (const face of ycode) {
+      expect(face.setup?.[0], `${face.id} 的第一个准备步`).toEqual(deps)
+      // 其余准备步不许再出现裸的 pnpm install（那正是重复打补丁的来源）
+      expect((face.setup ?? []).slice(1).some((step: any) => step.argv.includes('install'))).toBe(false)
+    }
+    // 引擎脚本真有这两个模式与判定函数（改一端必须改另一端）
+    const source = read('scripts/zcode-engine.mjs')
+    expect(source).toContain("mode === 'deps'")
+    expect(source).toContain("mode === 'dep-patches'")
+    expect(source).toContain('export function dependencyPatchState')
     expect(validateMatrix(matrix)).toEqual([])
   })
 

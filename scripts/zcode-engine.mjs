@@ -3,6 +3,8 @@
 // 用法:
 //   node scripts/zcode-engine.mjs ensure   # 依赖+构建产物就绪(依赖以锁文件为准,产物缺失才补)
 //   node scripts/zcode-engine.mjs serve    # ensure + 前台拉起引擎服务(:3030)
+//   node scripts/zcode-engine.mjs dep-patches  # 只核对依赖补丁完整性(不装、不构建),不完整退出 1
+//   node scripts/zcode-engine.mjs deps        # 依赖没就绪才装,装没装都核对依赖补丁(回归矩阵引擎面的准备步)
 //
 // 语义:
 //   - ensure 幂等:依赖以锁文件为准——node_modules 在、且其中记录的指纹与当前
@@ -19,6 +21,11 @@
 //     「无需动作」分支相同)。构建指纹只看 HEAD 的树对象与补丁文件,分不出没注入与已注入的
 //     工作区——在没注入的树上构建一次,戳记就记成就绪,之后注入了也不重建(实录:部署位
 //     被换成没打补丁的上游原样构建)。
+//   - 依赖补丁不完整就不构建、不部署(2026-12-08,规格 2026-12-08-dependency-patch-double-apply-guard):
+//     上游用 pnpm patchedDependencies 就地打补丁,增量安装会把同一枚补丁重复打(实录:两个
+//     @ai-sdk 包各多出一段走不到的视频分支,部署位带着它跑了半天)。ensure 与 install-cli 在
+//     依赖就绪之后按 dependencyPatchState 核对;deps 模式给回归矩阵的引擎面当准备步(锁文件
+//     没变不重复装——原样重装正是重复打补丁的来源),dep-patches 模式只核对。
 //   - pnpm install 必须 ELECTRON_SKIP_BINARY_DOWNLOAD=1(否则 electron
 //     postinstall 挂死 GitHub 源,R1 实证);桌面构建需求另行全量装。
 //   - serve 前台托管(stdio inherit,Ctrl+C 传导);:3030 已被监听视为
@@ -149,6 +156,198 @@ export function zcodeInjectionDigest(manifestPath = statePaths.manifest, read = 
   h.update(`tree:${manifest.baseline?.treeOids?.zcode ?? 'unknown'}\n`);
   for (const p of zcode) h.update(`patch:${p.name}\nsha:${p.sha256 ?? ''}\nstatus:${p.status}\n`);
   return h.digest('hex');
+}
+
+/**
+ * 把一枚 unified diff 解析成「每个目标文件一组块」（2026-12-08，规格
+ * 2026-12-08-dependency-patch-double-apply-guard）。每块给出应用前（pre）与应用后（post）两段文本：
+ * 上下文行两边都进，删除行只进 pre，新增行只进 post；runs 是块里连续新增行组成的段。
+ * 目标文件以「+++ b/路径」为准（改名、新建同理）；块的范围按 @@ 头里的行数认，所以正文里
+ * 恰好以 +++、diff 开头的行不会被当成头。整文件删除（+++ /dev/null）不进结果。
+ * 返回 Map<目标文件相对路径, { binary, hunks: [{ pre, post, added, removed, runs }] }>。纯函数。
+ */
+export function parseDependencyPatch(text) {
+  const files = new Map();
+  const file = (p) => {
+    if (!files.has(p)) files.set(p, { binary: false, hunks: [] });
+    return files.get(p);
+  };
+  let current = null;
+  let hunk = null;
+  let remaining = 0;
+  let prevAdded = false;
+  for (const raw of text.split('\n')) {
+    const line = raw.endsWith('\r') ? raw.slice(0, -1) : raw;
+    if (hunk !== null && remaining > 0) {
+      if (line.startsWith('\\')) continue; // 「文件末尾无换行」标记，不占行数
+      const ctx = line.startsWith(' ') || line === '';
+      if (ctx) { hunk.pre.push(line.slice(1)); hunk.post.push(line.slice(1)); remaining -= 2; }
+      else if (line.startsWith('-')) { hunk.removed.push(line.slice(1)); hunk.pre.push(line.slice(1)); remaining -= 1; }
+      else if (line.startsWith('+')) { hunk.added.push(line.slice(1)); hunk.post.push(line.slice(1)); remaining -= 1; }
+      else { hunk = null; prevAdded = false; continue; }
+      const added = line.startsWith('+');
+      if (added && !prevAdded) hunk.runs.push([]);
+      if (added) hunk.runs[hunk.runs.length - 1].push(line.slice(1));
+      prevAdded = added;
+      if (remaining <= 0) { hunk = null; prevAdded = false; }
+      continue;
+    }
+    hunk = null;
+    prevAdded = false;
+    if (line.startsWith('+++ ')) {
+      const target = line.slice(4).split('\t')[0].trim();
+      current = target === '/dev/null' ? null : target.replace(/^b\//, '');
+      if (current !== null) file(current);
+    } else if (line.startsWith('diff --git ')) {
+      current = null;
+    } else if (line.startsWith('GIT binary patch') || line.startsWith('Binary files ')) {
+      if (current !== null) file(current).binary = true;
+    } else if (line.startsWith('@@') && current !== null) {
+      const m = /^@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@/.exec(line);
+      hunk = { pre: [], post: [], added: [], removed: [], runs: [] };
+      remaining = (m ? Number(m[1] ?? 1) : 1) + (m ? Number(m[2] ?? 1) : 1);
+      file(current).hunks.push(hunk);
+    }
+  }
+  return files;
+}
+
+// 文本里针的不重叠出现次数。
+function countOccurrences(haystack, needle) {
+  let n = 0;
+  for (let i = haystack.indexOf(needle); i !== -1; i = haystack.indexOf(needle, i + needle.length)) n += 1;
+  return n;
+}
+
+// 一组行里最长的一行去掉空白后有多少字符：用来认「全是短行、认不出」的块。
+const lineWeight = (lines) => lines.reduce((m, l) => Math.max(m, l.replace(/\s+/g, '').length), 0);
+
+/**
+ * 依赖补丁完整性（2026-12-08，规格 2026-12-08-dependency-patch-double-apply-guard）。
+ * 上游用 pnpm patchedDependencies 给若干依赖打补丁（vendor/zcode/package.json）。上游是
+ * node-linker=hoisted，补丁就地打在 node_modules 的实目录上，增量安装会把同一枚补丁再打到
+ * 已经打过补丁的文件上（实录：@ai-sdk/anthropic 与 @ai-sdk/openai-compatible 各有 2 段相同的
+ * 视频分片分支，部署位由此多出 794 字节走不到的代码）。
+ * 判法，逐枚补丁、逐个目标文件、逐块：
+ *   - 块里每一段连续新增行（最长一行不足 12 个非空白字符的段不算，认不出）在文件里的出现次数
+ *     不得超过这段在该文件各块里出现的次数——超了是重复应用；
+ *   - 「应用之后的样子」（前文＋新增行＋后文）必须出现够次数——不够是没应用全；
+ *   - 块带删除行时，「应用之前的样子」（前文＋删除行＋后文）必须为 0——还在是没应用。
+ * 包没装、目标是二进制段、块全是短行：不判，分别记进 skipped、unchecked。package.json 读不到或
+ * 没登记依赖补丁时没有可核对的，ok 为真并写明 note（夹具树、旧布局都是这种形态）。
+ * 入参可注入，守门用；缺省读真实 vendor/zcode。
+ */
+export function dependencyPatchState({ root = zcodeRoot, read = readFileSync, exists = existsSync } = {}) {
+  const state = { ok: true, patches: 0, hunks: 0, checked: 0, unchecked: [], skipped: [], problems: [], note: null };
+  let manifest;
+  try {
+    manifest = JSON.parse(read(resolve(root, 'package.json'), 'utf8'));
+  } catch {
+    state.note = 'package.json 读不到或不是 JSON，没有可核对的依赖补丁';
+    return state;
+  }
+  const patched = manifest?.pnpm?.patchedDependencies;
+  if (!patched || typeof patched !== 'object' || Array.isArray(patched) || Object.keys(patched).length === 0) {
+    state.note = 'package.json 没有登记 pnpm.patchedDependencies';
+    return state;
+  }
+  const modules = resolve(root, 'node_modules');
+  const texts = new Map();
+  const textOf = (p) => {
+    if (!texts.has(p)) texts.set(p, exists(p) ? read(p, 'utf8') : null);
+    return texts.get(p);
+  };
+  for (const [spec, patchRel] of Object.entries(patched)) {
+    state.patches += 1;
+    const name = spec.slice(0, spec.lastIndexOf('@'));
+    let patchText;
+    try {
+      patchText = read(resolve(root, patchRel), 'utf8');
+    } catch {
+      state.problems.push({ patch: spec, file: patchRel, kind: 'patch-file-missing' });
+      continue;
+    }
+    if (!exists(resolve(modules, name, 'package.json'))) {
+      state.skipped.push(`${spec}：未安装`);
+      continue;
+    }
+    for (const [target, parsed] of parseDependencyPatch(patchText)) {
+      if (parsed.binary) { state.unchecked.push(`${spec} ${target}：二进制段`); continue; }
+      const installed = textOf(resolve(modules, name, target));
+      if (installed === null) {
+        state.problems.push({ patch: spec, file: target, kind: 'target-missing' });
+        continue;
+      }
+      // 同一文件里各段的「应有次数」：同样的段在几个块里出现，文件里就该有几处
+      const runNeedles = parsed.hunks.flatMap((h) => h.runs.filter((r) => lineWeight(r) >= 12).map((r) => r.join('\n')));
+      const postNeedles = parsed.hunks.map((h) => h.post.join('\n'));
+      parsed.hunks.forEach((h, index) => {
+        state.hunks += 1;
+        if (lineWeight(h.added) < 12 && lineWeight(h.removed) < 12) {
+          state.unchecked.push(`${spec} ${target} 第 ${index + 1} 块：全是短行，认不出`);
+          return;
+        }
+        const where = { patch: spec, file: target, hunk: index + 1 };
+        for (const run of h.runs) {
+          const needle = run.join('\n');
+          if (lineWeight(run) < 12) continue;
+          const expected = runNeedles.filter((n) => n === needle).length;
+          const found = countOccurrences(installed, needle);
+          if (found > expected) {
+            state.problems.push({ ...where, kind: 'repeated', expected, found, sample: run[0].trim().slice(0, 60) });
+            return;
+          }
+        }
+        if (h.removed.length > 0 && countOccurrences(installed, h.pre.join('\n')) > 0) {
+          state.problems.push({ ...where, kind: 'not-applied', sample: h.removed[0].trim().slice(0, 60) });
+          return;
+        }
+        if (h.added.length > 0) {
+          const expected = postNeedles.filter((n) => n === h.post.join('\n')).length;
+          const found = countOccurrences(installed, h.post.join('\n'));
+          if (found < expected) {
+            state.problems.push({ ...where, kind: 'missing', expected, found, sample: (h.added[0] ?? '').trim().slice(0, 60) });
+            return;
+          }
+        }
+        state.checked += 1;
+      });
+    }
+  }
+  state.ok = state.problems.length === 0;
+  return state;
+}
+
+/** 依赖补丁状态的可读摘要：一行总数，问题逐条带处置指引。 */
+export function describeDependencyPatchState(state) {
+  const head = state.note
+    ? `依赖补丁：${state.note}`
+    : `依赖补丁 ${state.patches} 枚、${state.hunks} 块：核对通过 ${state.checked}，认不出 ${state.unchecked.length}，未安装 ${state.skipped.length}，问题 ${state.problems.length}`;
+  const lines = [head];
+  for (const p of state.problems) {
+    const at = `${p.patch} ${p.file}${p.hunk ? ` 第 ${p.hunk} 块` : ''}`;
+    if (p.kind === 'repeated') lines.push(`  重复应用：${at}——同一段新增代码应有 ${p.expected} 处，找到 ${p.found} 处（${p.sample}…）`);
+    else if (p.kind === 'missing') lines.push(`  没应用全：${at}——应用后的样子应有 ${p.expected} 处，找到 ${p.found} 处（${p.sample}…）`);
+    else if (p.kind === 'not-applied') lines.push(`  没应用：${at}——应用前的样子还在（${p.sample}…）`);
+    else if (p.kind === 'target-missing') lines.push(`  目标文件不在：${at}`);
+    else lines.push(`  补丁文件不在：${at}`);
+  }
+  return lines;
+}
+
+// 依赖补丁不完整时的退出：逐条带处置指引，退出码沿用 1。不构建、不写戳记、不部署由调用方保证
+// （本函数只在构建之前调用）。
+function refuseBrokenDependencyPatches(state, mode) {
+  for (const line of describeDependencyPatchState(state)) console.error(`[zcode-engine] ${line}`);
+  console.error(`[zcode-engine] 依赖补丁不完整，${mode} 不构建、不部署 —— 把 vendor/zcode/node_modules 改名移开后重跑（ensure 会按锁文件重装；原样重装会把补丁重复打到已打过补丁的文件上）`);
+  process.exit(1);
+}
+
+// 构建与部署之前的依赖补丁检查：不完整就退出。
+function requireDependencyPatchesIntact(mode) {
+  const state = dependencyPatchState();
+  if (state.ok) return;
+  refuseBrokenDependencyPatches(state, mode);
 }
 
 /**
@@ -372,6 +571,7 @@ async function ensure() {
     if (!ok) log('ensure', '依赖补装未完成:继续使用现有依赖(可能与锁文件不一致,联网后重试会自动补装)');
     // 依赖补装失败不更新产物戳记：下次启动产物指纹不匹配会重建，与依赖状态一并收敛。
   }
+  requireDependencyPatchesIntact('ensure');
   const fingerprint = currentFingerprint();
   const stampPath = resolve(serverEntry, '..', STAMP_NAME);
   const artifacts = entryArtifacts(serverEntry);
@@ -443,6 +643,7 @@ async function ensureCli() {
     const ok = installDependencies(reason, 'install-cli');
     if (!ok && !existsSync(resolve(zcodeRoot, 'node_modules'))) process.exit(1);
   }
+  requireDependencyPatchesIntact('install-cli');
   const fingerprint = currentFingerprint();
   const stampPath = resolve(CLI_ENTRY, '..', STAMP_NAME);
   // 分叉 CLI 是单文件包(zcode.cjs 装到部署位后旁边没有任何同目录文件),产物集合只有它自己。
@@ -480,4 +681,33 @@ const mode = process.argv[2] ?? 'serve';
 if (isDirectRun && mode === 'ensure') await ensure();
 else if (isDirectRun && mode === 'serve') await serve();
 else if (isDirectRun && mode === 'install-cli') await installCli();
-else if (isDirectRun) { console.error(`未知参数: ${mode}(可用 ensure|serve|install-cli)`); process.exit(1); }
+else if (isDirectRun && mode === 'dep-patches') {
+  // 只核对：不触发安装、构建与部署，给人排查与守门用例用。
+  const state = dependencyPatchState();
+  for (const line of describeDependencyPatchState(state)) console.log(`[zcode-engine:dep-patches] ${line}`);
+  if (!state.ok) {
+    console.error('[zcode-engine:dep-patches] 把 vendor/zcode/node_modules 改名移开后重跑（ensure 会按锁文件重装；原样重装会把补丁重复打到已打过补丁的文件上）');
+    process.exit(1);
+  }
+}
+else if (isDirectRun && mode === 'deps') {
+  // 回归矩阵五个引擎面的准备步（2026-12-08，规格 2026-12-08-dependency-patch-double-apply-guard）：
+  // 依赖没就绪才装——锁文件没变就原样重装，pnpm 会把 @ai-sdk 两个包的依赖补丁再打一遍（实测：
+  // 首次安装 1 处，原样再装 2 处，之后停在 2；换锁文件安装会先还原再打，回到 1 处）。装没装都核对
+  // 依赖补丁完整性，不完整退出 1，后面的构建面不构建。
+  requireZcodeInjected('deps');
+  const reason = missingDependencies();
+  if (reason) {
+    if (!installDependencies(reason, 'deps')) {
+      console.error('[zcode-engine:deps] 依赖装不上，后面的引擎面不构建');
+      process.exit(1);
+    }
+  } else {
+    log('deps', '依赖已就绪(锁文件未变),不重复安装');
+  }
+  // 核对结果总是打一行总数：回归日志里看得出「这一步真核对了」；不完整就退出，后面的引擎面不构建。
+  const state = dependencyPatchState();
+  console.log(`[zcode-engine:deps] ${describeDependencyPatchState(state)[0]}`);
+  if (!state.ok) refuseBrokenDependencyPatches(state, 'deps');
+}
+else if (isDirectRun) { console.error(`未知参数: ${mode}(可用 ensure|serve|install-cli|deps|dep-patches)`); process.exit(1); }
