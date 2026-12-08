@@ -899,6 +899,7 @@
 - [2026-12-07-ten-article-absorption.md](../superpowers/specs/2026-12-07-ten-article-absorption.md)
 - [2026-12-08-anthropic-fde-13steps-absorption.md](../superpowers/specs/2026-12-08-anthropic-fde-13steps-absorption.md)
 - [2026-12-08-task-card-return-l041.md](../superpowers/specs/2026-12-08-task-card-return-l041.md)
+- [2026-12-08-family-teacher-content-quality-absorption.md](../superpowers/specs/2026-12-08-family-teacher-content-quality-absorption.md)
 
 ## archive（2 份，不计入上述根目录）
 归档文件只承担历史保留作用。`README.md` 说明归档范围，V2 运行手册描述旧拓扑与旧流程，均不得据此指导当前实现。
