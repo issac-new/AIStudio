@@ -27,7 +27,7 @@ N1=$(grep -c '观察（收尾归桶' "$T/runs/tri-disp-test/evidence/issues.log"
 
 python3 "$HERE/mux/tri-disp-backfill.py" --run tri-disp-test >/dev/null
 N2=$(grep -c '观察（收尾归桶' "$T/runs/tri-disp-test/evidence/issues.log")
-[ "$N2" -eq "$N1" ] || { echo "FAIL: 幂等破坏（$N1 -> $N2）"; exit 1; }
+[ "$N2" -eq "$N1" ] || { echo "FAIL: 幂等破坏（$N1 -> ${N2}）"; exit 1; }
 
 if grep -qE '^DISP\|[^|]+\|[^|]+\|已修（收尾归桶' "$T/runs/tri-disp-test/evidence/issues.log"; then
   echo "FAIL: 归桶件出现自动升桶（已修桶）——纪律 28 禁"; exit 1
@@ -52,10 +52,10 @@ B1=$(grep -c '观察（收尾归桶' "$T3/runs/y/evidence/issues.log")
 printf 'DISP|receipt-missing|AN-PAYCORE|终态复核 2026-11-06：回执已在案（人工补记，快照后新行）\n' >> "$T3/runs/y/evidence/issues.log"
 AIPAY_SIM_ROOT="$T3" python3 "$HERE/mux/tri-disp-backfill.py" --run y >/dev/null
 B2=$(grep -c '观察（收尾归桶' "$T3/runs/y/evidence/issues.log")
-[ "$B2" -eq $((B1 + 1)) ] || { echo "FAIL: 末次 DISP 口径未生效（人工回写非三态后应再归桶 1 键：$B1 -> $B2）"; rm -rf "$T3"; exit 1; }
+[ "$B2" -eq $((B1 + 1)) ] || { echo "FAIL: 末次 DISP 口径未生效（人工回写非三态后应再归桶 1 键：$B1 -> ${B2}）"; rm -rf "$T3"; exit 1; }
 AIPAY_SIM_ROOT="$T3" python3 "$HERE/mux/tri-disp-backfill.py" --run y >/dev/null
 B3=$(grep -c '观察（收尾归桶' "$T3/runs/y/evidence/issues.log")
-[ "$B3" -eq "$B2" ] || { echo "FAIL: 末次口径下幂等破坏（$B2 -> $B3）"; rm -rf "$T3"; exit 1; }
+[ "$B3" -eq "$B2" ] || { echo "FAIL: 末次口径下幂等破坏（$B2 -> ${B3}）"; rm -rf "$T3"; exit 1; }
 rm -rf "$T3"
 
 echo "PASS tri-disp-backfill（归桶 $N1 键 / 幂等 / 零自动升桶 / 快照缺席不盲写 / 末次 DISP 口径）"

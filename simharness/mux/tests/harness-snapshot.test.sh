@@ -73,7 +73,7 @@ set +e
 bash "$SCRIPT" --out "$TMP/dead.json" --studio "http://127.0.0.1:$PORT" --require >/dev/null 2>&1
 RC=$?
 set -e
-[[ "$RC" -eq 1 ]] || fail "端点全缺席 --require 应 exit 1（实际 $RC）"
+[[ "$RC" -eq 1 ]] || fail "端点全缺席 --require 应 exit 1（实际 ${RC}）"
 [[ -f "$TMP/dead.json" ]] || fail "缺席时也应落盘快照（如实标 ok=false）"
 python3 - "$TMP/dead.json" <<'PY' || exit 1
 import json, sys

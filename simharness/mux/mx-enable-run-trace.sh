@@ -17,7 +17,7 @@ source "$SCRIPT_DIR/mx-lib.sh"
 PLUGINS_SRC_ROOT="${MX_PLUGINS_SRC_ROOT:-$NCWK_ROOT/overlay/custom/hermes-agent-plugins}"
 PLUGIN_NAMES=(run-trace action-ledger)
 PLUGIN_SRC="${MX_RUN_TRACE_SRC:-$PLUGINS_SRC_ROOT/run-trace}"
-[[ -d "$PLUGIN_SRC" ]] || fail "插件源不存在：$PLUGIN_SRC（overlay 仓位置）"
+[[ -d "$PLUGIN_SRC" ]] || fail "插件源不存在：${PLUGIN_SRC}（overlay 仓位置）"
 [[ -f "$PLUGIN_SRC/plugin.yaml" ]] || fail "插件源缺 plugin.yaml"
 
 # ── 1. 部署（根 home + 全部 profile home）──
@@ -26,7 +26,7 @@ deploy_one() {
   local home="$1" name src dst f
   for name in "${PLUGIN_NAMES[@]}"; do
     src="$PLUGINS_SRC_ROOT/$name"
-    [[ -f "$src/plugin.yaml" ]] || { log "跳过 $name（源缺 plugin.yaml）"; continue; }
+    [[ -f "$src/plugin.yaml" ]] || { log "跳过 ${name}（源缺 plugin.yaml）"; continue; }
     dst="$home/plugins/$name"
     mkdir -p "$dst"
     for f in "$src"/*.py "$src"/plugin.yaml; do
@@ -52,7 +52,7 @@ enroll_one() {
   for name in "${PLUGIN_NAMES[@]}"; do
     [[ -d "$home/plugins/$name" ]] || continue
     out=$(HERMES_HOME="$home" "$HB_BIN" plugins enable "$name" 2>&1) || true
-    if printf '%s' "$out" | grep -qE 'enabled|already'; then e=$((e+1)); fi
+    if grep -qE 'enabled|already' <<< "$(printf '%s' "$out")"; then e=$((e+1)); fi
   done
 }
 enroll_one "$HERMES_ROOT"

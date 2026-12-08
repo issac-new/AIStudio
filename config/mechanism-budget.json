@@ -3,7 +3,7 @@
   "limits": {
     "gates": 47,
     "patches": 513,
-    "zcodePatches": 17,
+    "zcodePatches": 19,
     "scripts": 78,
     "ledgers": 4,
     "npmScripts": 52
@@ -598,6 +598,34 @@
       "pairedRemovals": [
         "把原先「跑测试前先查负载、半并行、加 nice」的口头约定收敛成执行器内的一处机制，不新增机制文件；sunset 册登记 regression-single-flight，退役条件是回归与线上网关不再同机"
       ]
+    },
+    {
+      "at": "2026-12-08",
+      "delta": "+2 zcode 补丁（019：desktop 的 tar 7.5.13→8.1.5 并迁到 tar 8 新接口，六文件 514 行，含一例新增的工程套件守门；020：上游一处端到端用例的桩字符串改到系统临时目录之外，一文件 15 行；均属 zcode 4.2.0 同步批）/ +0 gates / +0 scripts / +0 ledgers / +0 npm scripts；limits.zcodePatches 17→19 对齐在册数",
+      "reason": "zcode 4.2.0 同步批（spec 2026-12-08-zcode-420-sync-tar-fix）：依赖审计面 2026-12-08 报两条清单外高危（GHSA-5qxq-cgm8-6j7r、GHSA-343g-5v7x-x325），tar 7.5.x 的异步解包遇到很深但不出目录的链接目标时内存耗尽、进程崩溃且无法捕获；上游 4.2.0 仍钉 tar 7.5.13。只升 desktop 的直接依赖并改写安装器解包模块，不用根覆盖项强推（会连带换掉打包工具链依赖的 tar 7）；不新增门、脚本、账本或接口，守门用例登记在上游既有的工程测试清单里。020 的起因：上游 4.2.0 新增的 browser-default-browser-setting.test.ts 在桩里写了系统临时目录路径，desktop 包自己的 e2eRuntimePaths 守门在净基线上就是红的，本仓 Ycode 工程测试面随换血转红；把字符串改到系统临时目录之外，不改豁免表",
+      "pairedRemovals": [
+        "依赖豁免清单 config/accepted-vulnerabilities.json 清退 tar 族 17 条（37→20）：补丁 019 让 tar 通告族复扫归零，原先按「跨大版本、留到基线换血」登记的接受条目同步退役",
+        "013 的 tar@7 覆盖项在新基线上只剩开发期几条打包工具链依赖受它约束，生产依赖已不由它管；下次基线换血评估 013/014/016 时一并核对这条是否还需要"
+      ],
+      "sunset": {
+        "owner": "quality",
+        "reviewBy": "2027-03-08",
+        "retireWhen": "上游把 desktop 的 tar 升到 8.x 并自带新接口调用后 019 收编或退役；上游自己改掉那处桩字符串或登记豁免后 020 收编或退役；limits.zcodePatches 随之同批下调"
+      }
+    },
+    {
+      "at": "2026-12-08",
+      "delta": "+1 回归面（config/regression-matrix.json 的 yc-cli-build；矩阵配置不在计数类目）/ +0 gates / +0 scripts / +0 ledgers / +0 npm scripts / +0 patches；把关改在既有测试文件内（scripts/__tests__/regression-matrix.test.ts 增一例，zcode-engine 两组由 16 例增到 28 例）；sunset 册 15→16",
+      "reason": "2026-12-08 七项裁决执行批（spec 2026-12-08-decisions-execution-zcode-release）：分叉 CLI 包是引擎部署物，此前不在任何测试面里——依赖覆盖项把 @ai-sdk/provider-utils 钉到低于 @ai-sdk/google 声明下限的版本，Ycode 四面全绿、依赖审计通过，CLI 到部署时才在 esbuild 一步报 4 个 No matching export。用户裁决「加」：按路径触发（zcode-patches/**、vendor/zcode/**）的推送前面，CI 的 Ycode 作业同跑。构建命令只在 scripts/zcode-engine.mjs 的 CLI_BUILD 一处定义，矩阵引用它，把关测试比对两处",
+      "pairedRemovals": [
+        "sunset 册登记 regression-face-yc-cli-build，退役条件见该条",
+        "引擎构建戳记的旧格式退役：只记输入指纹的单行戳记不再被接受，一律判为落后并重建一次，换成两行（输入指纹＋产物内容摘要）——Ycode 类型检查面把打包出来的 entry-http.js 盖成转译件时，旧判定仍报就绪"
+      ],
+      "sunset": {
+        "owner": "quality",
+        "reviewBy": "2027-06-08",
+        "retireWhen": "上游把分叉 CLI 的构建纳入自己的工程测试，或引擎部署物不再由本仓构建时，撤销该面并把文档里的测试面数同批下调"
+      }
     }
   ],
   "sunset": [
@@ -751,6 +779,17 @@
         "type": "symbolPresent",
         "path": "scripts/regression-matrix.mjs",
         "find": "export async function enterGate"
+      }
+    },
+    {
+      "id": "regression-face-yc-cli-build",
+      "owner": "quality",
+      "reviewBy": "2027-06-08",
+      "retireWhen": "上游把分叉 CLI 的构建纳入自己的工程测试（推送前与 CI 已有的测试面能拦下打包失败），或引擎部署物不再由本仓构建时，撤销该面并把文档里的测试面数同批下调",
+      "check": {
+        "type": "symbolPresent",
+        "path": "config/regression-matrix.json",
+        "find": "\"id\": \"yc-cli-build\""
       }
     }
   ]

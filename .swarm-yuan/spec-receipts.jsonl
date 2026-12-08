@@ -727,5 +727,16 @@
 {"at":"2026-12-07T18:07:40Z","spec":"docs/superpowers/specs/2026-12-07-release-v1.0.28-overlay.md","receipt":"df0570d4b262c5a1e5c01019533a77bfab564c67","commit":"a9d6168d2"}
 {"at":"2026-12-07T18:08:05Z","spec":"docs/superpowers/specs/2026-11-27-task-card-single-slot-return.md","receipt":"f6c6a9693eccc75230947793cc200e59462b21a1","commit":"a9d6168d2"}
 {"at":"2026-12-07T18:08:05Z","spec":"docs/superpowers/specs/2026-10-23-swarmstudio-design-ledger.md","receipt":"9f292e2f0543f6ca99875c25d02cdc17c0c8db35","commit":"a9d6168d2"}
+{"at":"2026-12-08T01:48:10Z","spec":"docs/superpowers/specs/2026-12-08-zcode-420-sync-tar-fix.md","receipt":"62ce4fb2e3ac6d1acb47d3be40599a6e987fd9df","commit":"41550636a"}
+{"at":"2026-12-08T01:55:13Z","spec":"docs/superpowers/specs/2026-10-23-swarmstudio-design-ledger.md","receipt":"e3e15e29f390cb531978f1e37adced663c036338","commit":"3d1a5e2ce"}
+{"at":"2026-12-08T01:55:31Z","spec":"docs/superpowers/specs/2026-12-08-zcode-420-sync-tar-fix.md","receipt":"e0d988b848ff0e5d775bbdfb5bf85174895853e7","commit":"3d1a5e2ce"}
+{"at":"2026-12-08T02:05:40Z","spec":"docs/superpowers/specs/2026-12-08-zcode-420-sync-tar-fix.md","receipt":"c417667d217d5260a3be40aade85647da9898f94","commit":"ea5c102a0"}
+{"at":"2026-12-08T04:48:33Z","spec":"docs/superpowers/specs/2026-12-08-zcode-420-sync-tar-fix.md","receipt":"84c219149c8c58a75561e30af85c7a1b1e7477d1","commit":"11362b83d"}
+{"at":"2026-12-08T04:49:23Z","spec":"docs/superpowers/specs/2026-10-23-swarmstudio-design-ledger.md","receipt":"5750f2596cf2d2251550f9800bcf9e48be2bc843","commit":"c9b88df1d"}
+{"at":"2026-12-08T04:49:23Z","spec":"docs/superpowers/specs/2026-12-08-decisions-execution-zcode-release.md","receipt":"53ed0171f4a166d05baef71b866d71c3fb91e3bb","commit":"c9b88df1d"}
+{"at":"2026-12-08T05:04:39Z","spec":"docs/superpowers/specs/2026-12-08-release-v1.0.29-overlay.md","receipt":"26ed7a69a476409a70200b606207c26e18272110","commit":"cb5e2ad6a"}
+{"at":"2026-12-08T05:04:39Z","spec":"docs/superpowers/specs/2026-10-23-swarmstudio-design-ledger.md","receipt":"8ce70a3312139111f32ccac0a502dc1b788d5399","commit":"cb5e2ad6a"}
+{"at":"2026-12-08T05:50:16Z","spec":"docs/superpowers/specs/2026-12-08-release-v1.0.29-overlay.md","receipt":"4f49510412de7936cd8e923ee45e517653dd5ace","commit":"12c7f3d76"}
+{"at":"2026-12-08T05:50:16Z","spec":"docs/superpowers/specs/2026-12-08-decisions-execution-zcode-release.md","receipt":"d60ad7f6e2c006f4289b149586d755e0399660b4","commit":"12c7f3d76"}
 {"at":"2026-12-08T07:40:10Z","spec":"docs/superpowers/specs/2026-12-08-anthropic-fde-13steps-absorption.md","receipt":"64ab0888d403367a99b1cbfbcb027c6b56ce3b69","commit":"41550636a"}
 {"at":"2026-12-08T08:05:34Z","spec":"docs/superpowers/specs/2026-12-08-family-teacher-content-quality-absorption.md","receipt":"949afcd3ef5c31991a7ea52460cd2a0b9a53169d","commit":"41550636a"}

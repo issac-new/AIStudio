@@ -28,7 +28,7 @@ for repo in "$HERE" "${MX_OVERLAY_ROOT:-$HERE/../overlay}"; do
   while IFS= read -r line; do
     [ -n "$line" ] || continue
     # 占位/示例字面命中=安全（环境变量名/占位符不是密钥）
-    if printf '%s' "$line" | grep -qE "$SAFE_LITERALS"; then continue; fi
+    if grep -qE "$SAFE_LITERALS" <<< "$(printf '%s' "$line")"; then continue; fi
     # 白名单登记的具体假 token 字面=安全（逐行 substring 匹配）
     if [ -f "$WL" ]; then
       _safe=0

@@ -21,7 +21,7 @@ fail() { echo "FAIL: $*"; _rc=1; }
 SIM="$TMP/sim"
 case "$SIM" in
   "$TMP"/*) ;;
-  *) echo "FAIL: SIM 不在夹具树内（$SIM）——拒跑（隔离失效）"; exit 1 ;;
+  *) echo "FAIL: SIM 不在夹具树内（${SIM}）——拒跑（隔离失效）"; exit 1 ;;
 esac
 export SIM_ROOT="$SIM"
 # 夹具路径不是默认生产卷，本就不需要 MX_CLEAN_CONFIRM_PROD；显式清掉，防外层环境把它带进来

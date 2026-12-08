@@ -2,7 +2,7 @@
 
 > 面向环境管理员、运维人员和讲师预演。本文回答怎样启动、怎样核对、怎样处置故障，不替代学员的页面操作手册。
 >
-> 事实基线：整体版本 `1.0.28-overlay`，版本事实于 2026-12-07 落定（规格 `docs/superpowers/specs/2026-12-07-release-v1.0.28-overlay.md`）。运行时部署（提交 `1dcd277d3`）、12-02 之后合入的功能与全文行号核实于 2026-12-04（规格 `docs/superpowers/specs/2026-12-04-docs-manual-refresh.md`）。版本载体见 `package.json` 的 version 字段与 `RELEASE-MANIFEST.json` 的 modules/packaging 节。
+> 事实基线：整体版本 `1.0.29-overlay`，版本事实于 2026-12-08 落定（规格 `docs/superpowers/specs/2026-12-08-release-v1.0.29-overlay.md`）。运行时部署（提交 `1dcd277d3`）、12-02 之后合入的功能与全文行号核实于 2026-12-04（规格 `docs/superpowers/specs/2026-12-04-docs-manual-refresh.md`）。版本载体见 `package.json` 的 version 字段与 `RELEASE-MANIFEST.json` 的 modules/packaging 节。
 >
 > **验证声明**：本文是对当前源码、配置和守门文档的静态核对。所有命令都是可执行示例，**不代表本手册编写时已启动服务、访问真实账号、调用模型、运行 worker、连接 Matrix 或验证 Windows 实机**。示例输出只说明判读方法，不是本次采集结果。
 
@@ -54,7 +54,7 @@ Matrix/API/页面消息
 
 派发带一个来源标记，共三种：人在聊天里发的提及记 `human`；看板列派发、看板事件、任务卡、文件路径这类仓内结构化事实记 `internal_task`；自动化规则的 webhook 载荷、git 提交标题这类聊天之外任何人可写的文本记 `external_text`。降档规则只有一条：`external_text` 发起的派发，如果该 Agent 的会话档是 yolo 或没有配置，建会话时降为 guarded，凭据、写 git、破坏性操作、电脑操作和外部 MCP 仍逐次询问。当前已有 yolo 活跃会话时，外部文本不并进去，派发结果返回 `already_active`。降档会记进统一审批账本的 detail（`origin`、`requestedMode`、`effectiveMode`、`downgraded`）。`custom/server/zcode/dispatch-origin.ts:16,35-55`、`custom/server/zcode/mention-dispatch.ts:526-533,627-646`。
 
-轻量直接回复是链 A 的分支，不是第三条链。Ycode 的 `:3030` WebSocket 服务与 ACP stdio `app-server` 是两种接入形态，也不是两个任务真值。Ycode 安装与 ACP 调用形状见 `scripts/zcode-engine.mjs:191-219,251-293`，Studio WebSocket 握手见 `custom/server/zcode/engine-bridge.ts:157-200`。
+轻量直接回复是链 A 的分支，不是第三条链。Ycode 的 `:3030` WebSocket 服务与 ACP stdio `app-server` 是两种接入形态，也不是两个任务真值。Ycode 安装与 ACP 调用形状见 `scripts/zcode-engine.mjs:260-288,327-373`，Studio WebSocket 握手见 `custom/server/zcode/engine-bridge.ts:157-200`。
 
 ### 2.2 新 orchestrator 只做事件、授权和引用
 
@@ -224,7 +224,7 @@ node scripts/zcode-engine.mjs install-cli
 ZCODE_SERVER_HOST=127.0.0.1 npm run zcode:serve
 ```
 
-`zcode:ensure` 在依赖缺失、依赖与锁文件不一致（`node_modules` 里记录的锁文件指纹落后于当前 `pnpm-lock.yaml`）或构建产物缺失时执行 pnpm install/build，属于【写】；补装失败而依赖目录还在时，带着现有依赖继续，并在日志里说明依赖可能落后于锁文件。`install-cli` 覆盖安装到 `~/.hermes/ycode/zcode.cjs`。`scripts/zcode-engine.mjs:145-176,191-219,283-293`。`zcode:serve` 已监听 3030 时会跳过重复拉起，只以 TCP 在位判断“引擎已在跑”，预演还需做第 13 节的 WS 和业务核验。`scripts/zcode-engine.mjs:220-250`。
+`zcode:ensure` 在依赖缺失、依赖与锁文件不一致（`node_modules` 里记录的锁文件指纹落后于当前 `pnpm-lock.yaml`）、构建产物缺失，或产物与旁边的构建戳记不符时执行 pnpm install/build，属于【写】。构建戳记两行，一行是输入指纹（`vendor/zcode` 基线加补丁序列），一行是产物内容摘要（入口及其引用到的分块，含分块自己再引用的下级分块），任一行与现在不一致就重建，所以产物被别的构建步骤覆盖（例如类型检查把入口盖成转译件）也能认出来。补装失败而依赖目录还在时，带着现有依赖继续，并在日志里说明依赖可能落后于锁文件。`install-cli` 对分叉 CLI 产物走同一判据，覆盖安装到 `~/.hermes/ycode/zcode.cjs`；分叉 CLI 的构建命令只在脚本的 `CLI_BUILD` 一处定义，回归矩阵的 `yc-cli-build` 测试面引用它，由把关测试比对两处。`scripts/zcode-engine.mjs:83-157,214-244,260-288,364-373`。`zcode:serve` 已监听 3030 时会跳过重复拉起，只以 TCP 在位判断“引擎已在跑”，预演还需做第 13 节的 WS 和业务核验。`scripts/zcode-engine.mjs:290-319`。
 
 引擎以服务端形态启动时（`zcode:serve`），要求凭据加密密钥可用；旧基线 3.18.2 已是如此，不是 4.0 新增的要求。默认读系统钥匙串里与本机 `~/.zcode/v2/credentials.json` 路径对应的条目（桌面版首次运行时创建）；读不到就拒绝启动，报 `CREDENTIAL_SECURE_STORAGE_UNAVAILABLE`。用真实主目录启动不需要额外配置。在隔离目录或没装桌面版的机器上启动，必须显式提供 `ZCODE_CREDENTIAL_SECRET`，或 `ZCODE_CREDENTIAL_SECRET_FILE` 指向一个 32 到 4096 字节的普通文件，两者只配一个。权限 0600 的要求只针对放在配置目录里、由程序自己管理的 `credential-secret` 文件；显式指定的文件不检查权限位。隔离实例应另配全新的 `HOME`、`ZCODE_DATA_BASE_DIR` 与 `PORT`，否则会写进本机真实会话库。`vendor/zcode/packages/shared/src/credential-security/systemCredentialCipher.ts:49-63,225-246,685-704`
 
@@ -485,7 +485,7 @@ powershell -ExecutionPolicy Bypass -File install\install-windows.ps1
 1. `aistudio-full-<ver>-src.tar.gz`。
 2. `swarm-yuan-offline-<ver>-everything.zip`，附配套 SHA256SUMS。
 
-GitHub Release 与 ModelScope 都只发布 full 与 yuan everything 两件主资产及配套 SHA256SUMS；四模块源码包和 DMG/zip 构建物不再上传，旧远端资产默认保留。当前整体版本为 1.0.28-overlay，四个模块分别为 cockpit 0.8.39-studio.1、agent-teams v0.23.6-team.5、Ycode 4.0.0、yuan v2.107.2。`docs/superpowers/specs/2026-11-03-release-asset-policy-twopackage.md:3-15`、`RELEASE-MANIFEST.json` 的 `modules.*.version` 四行与 `packaging.fullPackage`、`releaseBatches` 两节、`RELEASE-NOTES.md` 顶部当前版本小节与「产物分发口径」「版本」两节（按节与字段指位，不用行号）。
+GitHub Release 与 ModelScope 都只发布 full 与 yuan everything 两件主资产及配套 SHA256SUMS；四模块源码包和 DMG/zip 构建物不再上传，旧远端资产默认保留。当前整体版本为 1.0.29-overlay，四个模块分别为 cockpit 0.8.39-studio.1、agent-teams v0.23.6-team.6、Ycode 4.2.0、yuan v2.107.2。`docs/superpowers/specs/2026-11-03-release-asset-policy-twopackage.md:3-15`、`RELEASE-MANIFEST.json` 的 `modules.*.version` 四行与 `packaging.fullPackage`、`releaseBatches` 两节、`RELEASE-NOTES.md` 顶部当前版本小节与「产物分发口径」「版本」两节（按节与字段指位，不用行号）。
 
 **【只读】发布对账和 dry-run：**
 
@@ -502,13 +502,13 @@ npm run release:packages -- --dry-run
 ```bash
 cd <本仓根目录>
 npm run release:packages
-SWARM_YUAN_OFFLINE_VER=1.0.28-overlay \
+SWARM_YUAN_OFFLINE_VER=1.0.29-overlay \
   bash skills/swarm-yuan/scripts/make-offline-bundle.sh --everything
 cd <本仓根目录>/dist
 shasum -a 256 \
-  release/aistudio-full-1.0.28-overlay-src.tar.gz \
-  swarm-yuan-offline-1.0.28-overlay-everything.zip \
-  > release/SHA256SUMS-v1.0.28-overlay.txt
+  release/aistudio-full-1.0.29-overlay-src.tar.gz \
+  swarm-yuan-offline-1.0.29-overlay-everything.zip \
+  > release/SHA256SUMS-v1.0.29-overlay.txt
 ```
 
 full 默认只打整体包并生成 `dist/release/SHA256SUMS`。`scripts/make-release-packages.mjs` 的准出前置段（release:gate 调用与 dry-run 分流）。发版前须有一次复发读数（7 天内），由 release-evidence 把关：`npm run release:packages` 先跑 `release:preflight`，其中 `scripts/release-evidence.mjs` 检查 `.swarm-yuan/recurrence.jsonl` 的最近读数，超过 7 天或账本缺失即红，修法是发版前跑 `node scripts/recurrence-report.mjs`，并把账本新增行带进发版回填提交。最后一段命令为两件资产生成配套校验文件，文件名和双通道布局遵循 `docs/superpowers/specs/2026-11-03-release-asset-policy-twopackage.md` 的两包口径节。注意 everything 资产名的版本前**没有 `v`**，SUMS 文件名则使用 `SHA256SUMS-v<版本>.txt`。yuan 的 everything 当前采用 R134：`--no-vendor + knowledge + docs + github-src`，技能本体随包，**可经 pip/npm 镜像安装的运行时不内嵌**，所以 everything 不等于完全断网自足。`skills/swarm-yuan/scripts/make-offline-bundle.sh:33-47,53-65`、`docs/superpowers/specs/2026-11-07-r143-runtime-refresh-regression-release.md:32-36`、`RELEASE-NOTES.md:48-52`。
@@ -519,7 +519,7 @@ full 默认只打整体包并生成 `dist/release/SHA256SUMS`。`scripts/make-re
 cd <本仓根目录>/dist/release
 shasum -a 256 -c SHA256SUMS
 cd <本仓根目录>/dist
-shasum -a 256 -c release/SHA256SUMS-v1.0.28-overlay.txt
+shasum -a 256 -c release/SHA256SUMS-v1.0.29-overlay.txt
 ```
 
 Windows 用 `Get-FileHash <文件> -Algorithm SHA256` 逐件核对。上传和远端替换属于【外部写】，需要单独发布授权；发布后还要回下载并重新算 hash，不能以本地打包成功代替远端验证。当前发布纪律见 `docs/superpowers/specs/2026-11-08-release-v1.0.14-overlay.md` 的发布纪律节与 `RELEASE-MANIFEST.json` 的 `packaging.note`。

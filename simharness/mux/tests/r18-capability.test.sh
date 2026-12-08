@@ -91,17 +91,17 @@ echo "PASS ①生成器：对话全文/前后帧/效果/诚实缺席/覆盖位 �
 
 # ── ② 审计器查 8 断言 ───────────────────────────────────
 AUD=$(AIPAY_SIM_ROOT="$FX" python3 "$HERE/mx-report-audit.py" --run "$RUN" 2>&1 || true)
-must_fail() { echo "$AUD" | grep -qF "$1" || { echo "FAIL 审计应打回：$1"; echo "$AUD"; exit 1; }; }
+must_fail() { grep -qF "$1" <<< "$AUD" || { echo "FAIL 审计应打回：$1"; echo "$AUD"; exit 1; }; }
 must_fail "R18 步 11 缺「对话全文」"       # 对话必采步 done 且无载荷 → 打回
 must_fail "R18 步 7 缺「环节效果」"        # 效果必采步
 # N29-22（run29 复盘根治）：catch-all 代表步 5→12——步 5（appinit）capture-plan 判
 # none 型（无界面承载），按四态豁免不再打回；步 12（triage，repo 型）维持任一位在位断言。
 must_fail "R18 步 12 载荷全缺"             # 其余 done 步任一位在位即可（17/21 属对话必采集走上一类文案）
 # N28-5a（run28 收尾批）：8/10 转 none 型（真值=matrix 消息流），不得再要求操作前后帧
-if echo "$AUD" | grep -q 'R18 步 8 缺「操作前后帧」'; then
+if grep -q 'R18 步 8 缺「操作前后帧」' <<< "$AUD"; then
   echo "FAIL N28-5a 回归：步 8 不应再按操作步打回"; echo "$AUD"; exit 1
 fi
-if echo "$AUD" | grep -qE "R18 步 (9|25) "; then
+if grep -qE "R18 步 (9|25) " <<< "$AUD"; then
   echo "FAIL 审计误打回已采步 9/25"; echo "$AUD"; exit 1
 fi
 echo "PASS ②审计：必采矩阵打回缺失步、已采步（9/25）零误报"
@@ -133,9 +133,9 @@ json.dump(d, open(p, 'w', encoding='utf-8'), ensure_ascii=False)
 PY
 _rc=0
 _out=$(AIPAY_SIM_ROOT="$FX" python3 "$HERE/r18-collect.py" --run "$RUN" validate 2>&1) || _rc=$?
-[ "$_rc" -eq 1 ] || { echo "FAIL validate 坏形状 rc=$_rc（期望 1）"; echo "$_out"; exit 1; }
-echo "$_out" | grep -q '"step": "7"' || { echo "FAIL validate 输出未定位步 7"; echo "$_out"; exit 1; }
-echo "$_out" | grep -q 'effect.evidence\[0\]' || { echo "FAIL validate 输出未给出路径"; echo "$_out"; exit 1; }
+[ "$_rc" -eq 1 ] || { echo "FAIL validate 坏形状 rc=${_rc}（期望 1）"; echo "$_out"; exit 1; }
+grep -q '"step": "7"' <<< "$_out" || { echo "FAIL validate 输出未定位步 7"; echo "$_out"; exit 1; }
+grep -q 'effect.evidence\[0\]' <<< "$_out" || { echo "FAIL validate 输出未给出路径"; echo "$_out"; exit 1; }
 mv "$EV/r18-steps.json.good" "$EV/r18-steps.json"
 AIPAY_SIM_ROOT="$FX" python3 "$HERE/r18-collect.py" --run "$RUN" validate >/dev/null
 echo "PASS ④validate：坏形状定位到步/路径，好形状通过"

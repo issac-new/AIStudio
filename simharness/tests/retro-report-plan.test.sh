@@ -15,7 +15,7 @@ done
 grep -q "STEPS_META_20261117_V8_RUN31" "$HERE/mux/mx-report-gen.py" || fail "run31 逐歩叙事未注册"
 grep -q "_NARR\['20261117-v8-run31'\]" "$HERE/mux/mx-report-gen.py" || fail "run31 _NARR 挂载缺"
 n_keys=$(sed -n '/STEPS_META_20261117_V8_RUN31 = {/,/^}/p' "$HERE/mux/mx-report-gen.py" | grep -c 'dict(keys=')
-[ "$n_keys" = 26 ] || fail "run31 叙事条数=$n_keys（期望 26）"
+[ "$n_keys" = 26 ] || fail "run31 叙事条数=${n_keys}（期望 26）"
 ok "① 六注册在册（5 hero＋26 条逐歩）"
 
 # ② 预检两门
@@ -41,7 +41,7 @@ grep -q '### 5.10 run25 复盘条款' "$OV/docs/superpowers/specs/2026-10-05-mux
 _line_x=$(grep -n '### 5.10 run25' "$OV/docs/superpowers/specs/2026-10-05-mux-v8-fullflow-plan.md" | head -1 | cut -d: -f1)
 _line_1=$(grep -n '### 5.10.1 run26' "$OV/docs/superpowers/specs/2026-10-05-mux-v8-fullflow-plan.md" | head -1 | cut -d: -f1)
 _line_11=$(grep -n '### 5.11 新能力' "$OV/docs/superpowers/specs/2026-10-05-mux-v8-fullflow-plan.md" | head -1 | cut -d: -f1)
-[ "$_line_x" -lt "$_line_1" ] && [ "$_line_1" -lt "$_line_11" ] || fail "节序未归位（$_line_x/$_line_1/$_line_11）"
+[ "$_line_x" -lt "$_line_1" ] && [ "$_line_1" -lt "$_line_11" ] || fail "节序未归位（$_line_x/$_line_1/${_line_11}）"
 ok "⑤ §5.10→5.10.1→5.11 节序归位"
 
 # ⑥ 查19 十七组

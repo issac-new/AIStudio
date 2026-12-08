@@ -29,22 +29,20 @@ function fixture(withNodeModules: boolean) {
   if (withNodeModules) mkdirSync(join(root, 'node_modules'))
   writeFileSync(join(root, 'packages/server/dist/entry-http.js'), '')
   writeFileSync(join(root, 'apps/zcode-cli/packages/cli/dist/zcode.cjs'), '')
-  // 产物旁补构建戳记：这批加了产物陈旧判定（指纹=基线树对象+zcode 补丁序列），
-  // 不补戳记会触发重建、多出一笔 pnpm build 调用。夹具里没有 vendor/zcode 基线，
-  // 用 empty tree oid（4b825dc642…）与空补丁集，指纹可预先算定。
-  // 构建戳记：本批加了产物陈旧判定（指纹=基线树对象+zcode 补丁序列，产物旁 .aistudio-stamp），
-  // 不补会触发重建、多出一笔 pnpm build。夹具里 zcode 根指到临时目录（仓外→树对象 null），
-  // 补丁序列经 AISTUDIO_ZCODE_PATCHES_FOR_TESTS 指向真实仓（与脚本同口径），由脚本自算指纹。
-  // 戳记初值 placeholder：首次 ensure 时会按当前指纹重写（本批加了产物陈旧判定，
-  // 指纹=基线树对象+zcode 补丁序列；夹具的 zcode 根在仓外→树对象 null，补丁序列
-  // 经 AISTUDIO_ZCODE_PATCHES_FOR_TESTS 指向真实仓，由脚本自算并覆写此处）。
+  // 产物旁的构建戳记初值 placeholder：等于「没有可用戳记」，首次 ensure 会重建一次并按当前
+  // 指纹与产物内容重写（指纹=基线树对象+zcode 补丁序列；夹具的 zcode 根在仓外→树对象 null，
+  // 补丁序列经 AISTUDIO_ZCODE_PATCHES_FOR_TESTS 指向真实仓，与脚本同口径，由脚本自算）。
+  // 之后指纹一致就不再重建，各用例数的是依赖安装次数，不受这一笔影响。
   writeFileSync(join(root, 'packages/server/dist/.aistudio-stamp'), 'placeholder\n')
   writeFileSync(join(root, 'apps/zcode-cli/packages/cli/dist/.aistudio-stamp'), 'placeholder\n')
   writeFileSync(join(root, 'pnpm-lock.yaml'), 'lockfile: v1\n')
   writeFileSync(log, '')
   const fakePnpm = join(bin, 'pnpm')
-  // 假 pnpm：记录调用，安装成功时像真 pnpm 一样建出 node_modules（指纹文件写在里面）
-  writeFileSync(fakePnpm, '#!/bin/sh\ncase "$*" in *"run build"*) : ;; *) echo "${ELECTRON_SKIP_BINARY_DOWNLOAD}|$*" >> "$FAKE_PNPM_LOG" ;; esac\n[ -n "${FAKE_PNPM_FAIL:-}" ] && exit 7\ncase "$*" in install*) mkdir -p node_modules ;; esac\nexit 0\n')
+  // 假 pnpm：记录调用，安装成功时像真 pnpm 一样建出 node_modules（指纹文件写在里面）；
+  // 构建调用不记日志（install-cli 的安装次数只数安装），但像真构建一样把产物写出来——
+  // 产物内容进戳记之后，「重建」必须有可观察的结果。服务端入口引用分块 chunk-AAAA，
+  // 后者再引用下级分块 chunk-BBBB，用来验证两级分块都在产物集合里。
+  writeFileSync(fakePnpm, '#!/bin/sh\ncase "$*" in *"run build"*) printf \'import("./chunk-AAAA.js");\\n\' > packages/server/dist/entry-http.js; printf \'import("./chunk-BBBB.js");\\n\' > packages/server/dist/chunk-AAAA.js; printf \'export {};\\n\' > packages/server/dist/chunk-BBBB.js ;; *"--filter @zcode/cli build"*) printf \'built-cli\\n\' > apps/zcode-cli/packages/cli/dist/zcode.cjs ;; *) echo "${ELECTRON_SKIP_BINARY_DOWNLOAD}|$*" >> "$FAKE_PNPM_LOG" ;; esac\n[ -n "${FAKE_PNPM_FAIL:-}" ] && exit 7\ncase "$*" in install*) mkdir -p node_modules ;; esac\nexit 0\n')
   chmodSync(fakePnpm, 0o755)
   const env = (fail = false) => ({
     PATH: `${bin}:${process.env.PATH ?? ''}`,
@@ -163,6 +161,85 @@ describe.skipIf(process.platform === 'win32')('zcode-engine ensure：依赖就�
       f.setLock('lockfile: v1\n# changed\n')
       expect(f.run('install-cli').status).toBe(0)
       expect(installs()).toBe(2)
+    } finally { f.dispose() }
+  })
+})
+
+// ── 产物内容进戳记（2026-12-08，规格 2026-12-08-decisions-execution-zcode-release）──
+// 戳记此前只记输入指纹。Ycode 类型检查面（tsc -b … packages/server）往同一 dist 吐与源码
+// 同名的转译件，把打包出来的 entry-http.js 盖成薄转译；基线与补丁都没动，旧判定仍是
+// 「就绪」，zcode:serve 拉起即模块找不到。守门三件事：①入口被盖→认得出并重建；②只有
+// 分块被换→同样重建；③install-cli 对分叉 CLI 产物走同一判据，安装位拿到的是重建件。
+describe.skipIf(process.platform === 'win32')('zcode-engine ensure：产物被别的构建步骤覆盖', () => {
+  const BUILT = 'import("./chunk-AAAA.js");\n'
+  const BUILT_CHUNK = 'export {};\n'
+  const serverDist = (f: ReturnType<typeof fixture>) => join(f.root, 'packages/server/dist')
+  const cliDist = (f: ReturnType<typeof fixture>) => join(f.root, 'apps/zcode-cli/packages/cli/dist')
+
+  it('入口被盖成转译件（输入没变）：重建，入口回到构建件，之后不再重复', () => {
+    const f = fixture(false)
+    try {
+      // 首跑：占位戳记不是可用戳记，重建一次
+      expect(f.run().status).toBe(0)
+      const entry = join(serverDist(f), 'entry-http.js')
+      expect(readFileSync(entry, 'utf8')).toBe(BUILT)
+      expect(f.run().stdout).toContain('已就绪')
+      writeFileSync(entry, 'import "@zcode/services/node";\nexport {};\n')
+      const r = f.run()
+      expect(r.status).toBe(0)
+      expect(r.stdout).toContain('内容与戳记不符')
+      expect(readFileSync(entry, 'utf8')).toBe(BUILT)
+      expect(f.run().stdout).toContain('已就绪')
+    } finally { f.dispose() }
+  })
+
+  it.each([
+    ['直接分块', 'chunk-AAAA.js', `import("./chunk-BBBB.js");\n`, 'export const a = 2;\n'],
+    ['分块自己引用的下级分块', 'chunk-BBBB.js', BUILT_CHUNK, 'export const b = 2;\n'],
+  ])('只有%s被换：同样判落后并重建分块', (_label, name, built, clobbered) => {
+    const f = fixture(false)
+    try {
+      expect(f.run().status).toBe(0)
+      const chunk = join(serverDist(f), name)
+      expect(readFileSync(chunk, 'utf8')).toBe(built)
+      writeFileSync(chunk, clobbered)
+      const r = f.run()
+      expect(r.status).toBe(0)
+      expect(r.stdout).toContain('内容与戳记不符')
+      expect(readFileSync(chunk, 'utf8')).toBe(built)
+      expect(f.run().stdout).toContain('已就绪')
+    } finally { f.dispose() }
+  })
+
+  it('只记输入指纹的旧格式戳记：判断不了产物有没有被动过，重建一次换成两行', () => {
+    const f = fixture(false)
+    try {
+      expect(f.run().status).toBe(0)
+      const stampPath = join(serverDist(f), '.aistudio-stamp')
+      const [fingerprint, second] = readFileSync(stampPath, 'utf8').split('\n')
+      expect(second).toMatch(/^artifacts:[0-9a-f]{64}$/)
+      // 产物没被动过，只是戳记退回旧格式（2026-12-08 之前建的树就是这个样子）
+      writeFileSync(stampPath, `${fingerprint}\n`)
+      const r = f.run()
+      expect(r.status).toBe(0)
+      expect(r.stdout).toContain('旧格式')
+      expect(readFileSync(stampPath, 'utf8').split('\n')[1]).toBe(second)
+      expect(f.run().stdout).toContain('已就绪')
+    } finally { f.dispose() }
+  })
+
+  it('install-cli：分叉 CLI 产物被改写后重建，安装位拿到的是重建件', () => {
+    const f = fixture(false)
+    try {
+      f.run()
+      expect(f.run('install-cli').status).toBe(0)
+      const deployed = join(f.tmp, '.hermes/ycode/zcode.cjs')
+      expect(readFileSync(deployed, 'utf8')).toBe('built-cli\n')
+      const entry = join(cliDist(f), 'zcode.cjs')
+      writeFileSync(entry, 'thin transpile\n')
+      expect(f.run('install-cli').status).toBe(0)
+      expect(readFileSync(entry, 'utf8')).toBe('built-cli\n')
+      expect(readFileSync(deployed, 'utf8')).toBe('built-cli\n')
     } finally { f.dispose() }
   })
 })

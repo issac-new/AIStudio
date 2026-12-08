@@ -26,11 +26,11 @@ ISSUE|roster-org-matrix-mismatch|director|三方对账不一致
 DISP|roster-org-matrix-mismatch|director|观察（收尾链自动归桶）
 EOF
 OUT1="$(AIPAY_SIM_ROOT="$SR" RUN_ID=20261030-v8-runX bash "$HERE/mux/mx-compensation-ledger.sh" check-issue-clearance 2>&1)"; RC1=$?
-if [ "$RC1" -ne 0 ] && printf '%s' "$OUT1" | grep -q 'g3-local-gate-missing·DEV-PAYCORE-C' \
-   && ! printf '%s' "$OUT1" | grep -q 'roster-org-matrix-mismatch'; then
+if [ "$RC1" -ne 0 ] && grep -q 'g3-local-gate-missing·DEV-PAYCORE-C' <<< "$(printf '%s' "$OUT1")" \
+   && ! grep -q 'roster-org-matrix-mismatch' <<< "$(printf '%s' "$OUT1")"; then
   echo "PASS ① 延后非零→rc≠0 且列键、观察键不入列、同键去重"
 else
-  echo "FAIL ① 延后清账未按预期（rc=$RC1）："; printf '%s\n' "$OUT1"; fails=$((fails+1))
+  echo "FAIL ① 延后清账未按预期（rc=${RC1}）："; printf '%s\n' "$OUT1"; fails=$((fails+1))
 fi
 
 # ── 场景②：延后桶为零 ──
@@ -43,10 +43,10 @@ ISSUE|zero-delivery|director|零交付遥测
 DISP|zero-delivery|director|观察（治理类卡合法形态）
 EOF
 OUT2="$(AIPAY_SIM_ROOT="$SR" RUN_ID=20261031-v8-runY bash "$HERE/mux/mx-compensation-ledger.sh" check-issue-clearance 2>&1)"; RC2=$?
-if [ "$RC2" -eq 0 ] && printf '%s' "$OUT2" | grep -q '延后桶=0'; then
+if [ "$RC2" -eq 0 ] && grep -q '延后桶=0' <<< "$(printf '%s' "$OUT2")"; then
   echo "PASS ② 全观察/已修→rc=0"
 else
-  echo "FAIL ② 零延后应放行（rc=$RC2）："; printf '%s\n' "$OUT2"; fails=$((fails+1))
+  echo "FAIL ② 零延后应放行（rc=${RC2}）："; printf '%s\n' "$OUT2"; fails=$((fails+1))
 fi
 
 # ── 场景③：无 issues.log 容错 ──
@@ -56,7 +56,7 @@ OUT3="$(AIPAY_SIM_ROOT="$SR" RUN_ID=20261101-v8-runZ bash "$HERE/mux/mx-compensa
 if [ "$RC3" -eq 0 ]; then
   echo "PASS ③ 无 issues.log→容错放行"
 else
-  echo "FAIL ③ 无台账轮不应红（rc=$RC3）："; printf '%s\n' "$OUT3"; fails=$((fails+1))
+  echo "FAIL ③ 无台账轮不应红（rc=${RC3}）："; printf '%s\n' "$OUT3"; fails=$((fails+1))
 fi
 
 # ── 场景④：末次 DISP 生效（2026-10-31 清账批）──
@@ -73,11 +73,11 @@ DISP|g3-local-gate-missing|DEV-CHWX|观察（收尾链自动归桶）
 DISP|g3-local-gate-missing|DEV-CHWX|延后（人工复核改判：仍须下轮补证）
 EOF
 OUT4="$(AIPAY_SIM_ROOT="$SR" RUN_ID=20261102-v8-runW bash "$HERE/mux/mx-compensation-ledger.sh" check-issue-clearance 2>&1)"; RC4=$?
-if [ "$RC4" -ne 0 ] && printf '%s' "$OUT4" | grep -q 'g3-local-gate-missing·DEV-CHWX' \
-   && ! printf '%s' "$OUT4" | grep -q 'conclusion-gap·DEV-CHWX'; then
+if [ "$RC4" -ne 0 ] && grep -q 'g3-local-gate-missing·DEV-CHWX' <<< "$(printf '%s' "$OUT4")" \
+   && ! grep -q 'conclusion-gap·DEV-CHWX' <<< "$(printf '%s' "$OUT4")"; then
   echo "PASS ④ 末次 DISP 生效（回写终态转绿/改判延后仍红）"
 else
-  echo "FAIL ④ 末次 DISP 口径未按预期（rc=$RC4）："; printf '%s\n' "$OUT4"; fails=$((fails+1))
+  echo "FAIL ④ 末次 DISP 口径未按预期（rc=${RC4}）："; printf '%s\n' "$OUT4"; fails=$((fails+1))
 fi
 
 # ── 场景⑤：跨清场存活（P2 Task 2 clearance 投影）──
@@ -95,8 +95,8 @@ LOG5
 ln -sfn "$SR/runs/$R5_RUN/state.env" "$SR/var/current-state.env"  # 软链悬空（runs/ 已清）——锚定轮名仍可解析
 OUT5a="$(AIPAY_SIM_ROOT="$SR" bash "$HERE/mux/mx-compensation-ledger.sh" check-clearance 2>&1)"; RC5a=$?
 OUT5b="$(AIPAY_SIM_ROOT="$SR" bash "$HERE/mux/mx-compensation-ledger.sh" check-issue-clearance 2>&1)"; RC5b=$?
-if [ "$RC5a" -ne 0 ] && printf '%s' "$OUT5a" | grep -q 'c1' \
-   && [ "$RC5b" -ne 0 ] && printf '%s' "$OUT5b" | grep -q 'g3-local-gate-missing·DEV-PAY'; then
+if [ "$RC5a" -ne 0 ] && grep -q 'c1' <<< "$(printf '%s' "$OUT5a")" \
+   && [ "$RC5b" -ne 0 ] && grep -q 'g3-local-gate-missing·DEV-PAY' <<< "$(printf '%s' "$OUT5b")"; then
   echo "PASS ⑤ 轮已清场→回落 clearance 投影：open 代偿与延后单仍拦"
 else
   echo "FAIL ⑤ 投影回落未按预期（clearance rc=$RC5a issue rc=${RC5b}）："; printf '%s\n%s\n' "$OUT5a" "$OUT5b"; fails=$((fails+1))
@@ -107,7 +107,7 @@ OUT5c="$(AIPAY_SIM_ROOT="$SR" bash "$HERE/mux/mx-compensation-ledger.sh" check-i
 if [ "$RC5c" -eq 0 ]; then
   echo "PASS ⑤b append-disp 回写投影终态→延后清零放行"
 else
-  echo "FAIL ⑤b 投影回写未生效（rc=$RC5c）："; printf '%s\n' "$OUT5c"; fails=$((fails+1))
+  echo "FAIL ⑤b 投影回写未生效（rc=${RC5c}）："; printf '%s\n' "$OUT5c"; fails=$((fails+1))
 fi
 # resolve 作用于投影：open 代偿清偿
 AIPAY_SIM_ROOT="$SR" bash "$HERE/mux/mx-compensation-ledger.sh" resolve c1 'PR-3 已合入（main@abc1234）' >/dev/null 2>&1
@@ -115,7 +115,7 @@ OUT5d="$(AIPAY_SIM_ROOT="$SR" bash "$HERE/mux/mx-compensation-ledger.sh" check-c
 if [ "$RC5d" -eq 0 ]; then
   echo "PASS ⑤c resolve 作用于投影→清偿门放行"
 else
-  echo "FAIL ⑤c 投影 resolve 未生效（rc=$RC5d）："; printf '%s\n' "$OUT5d"; fails=$((fails+1))
+  echo "FAIL ⑤c 投影 resolve 未生效（rc=${RC5d}）："; printf '%s\n' "$OUT5d"; fails=$((fails+1))
 fi
 
 # ── 场景⑥：mx-clean --apply 原子写投影（真跑清场，债务跨清场存活）──
@@ -143,7 +143,7 @@ else
 fi
 # 归档后 runs/ 已清——延后单跨清场仍拦（prelaunch ⑯b 消费同链路）
 OUT6="$(AIPAY_SIM_ROOT="$SIM2" bash "$HERE/mux/mx-compensation-ledger.sh" check-issue-clearance 2>&1)"; RC6=$?
-if [ "$RC6" -ne 0 ] && printf '%s' "$OUT6" | grep -q 'conclusion-gap·DEV-QQZ'; then
+if [ "$RC6" -ne 0 ] && grep -q 'conclusion-gap·DEV-QQZ' <<< "$(printf '%s' "$OUT6")"; then
   echo "PASS ⑥b 清场后延后单仍拦（跨清场存活）"
 else
   echo "FAIL ⑥b 清场后延后单未拦（rc=${RC6}）——债务随清场蒸发："; printf '%s\n' "$OUT6"; fails=$((fails+1))
@@ -159,23 +159,23 @@ DISP|conclusion-gap|director|延后（等评审收口）
 EOF
 OUT7="$(AIPAY_SIM_ROOT="$SR" RUN_ID=20261106-v8-runG bash "$HERE/mux/mx-compensation-ledger.sh" check-issue-clearance 2>&1)"; RC7=$?
 if [ "$RC7" -ne 0 ] \
-   && printf '%s' "$OUT7" | grep -q 'conclusion-gap·DEV-A' \
-   && printf '%s' "$OUT7" | grep -q 'conclusion-gap·DEV-B' \
-   && ! printf '%s' "$OUT7" | grep -q 'director'; then
+   && grep -q 'conclusion-gap·DEV-A' <<< "$(printf '%s' "$OUT7")" \
+   && grep -q 'conclusion-gap·DEV-B' <<< "$(printf '%s' "$OUT7")" \
+   && ! grep -q 'director' <<< "$(printf '%s' "$OUT7")"; then
   echo "PASS ⑦ 泛指延后广播→真实键两枚入列、无伪键（director 不成键）"
 else
-  echo "FAIL ⑦ 泛指广播应按 pairing 拦真实键（rc=$RC7）："; printf '%s\n' "$OUT7"; fails=$((fails+1))
+  echo "FAIL ⑦ 泛指广播应按 pairing 拦真实键（rc=${RC7}）："; printf '%s\n' "$OUT7"; fails=$((fails+1))
 fi
 # ⑧ 伪键回写解禁（终审实证绕过形态）：对泛指主体再回写「已修」广播
 AIPAY_SIM_ROOT="$SR" RUN_ID=20261106-v8-runG bash "$HERE/mux/mx-compensation-ledger.sh" \
   append-disp conclusion-gap director '已修（统一修复锚 main@feedface）' >/dev/null 2>&1
 OUT8="$(AIPAY_SIM_ROOT="$SR" RUN_ID=20261106-v8-runG bash "$HERE/mux/mx-compensation-ledger.sh" check-issue-clearance 2>&1)"; RC8=$?
 if [ "$RC8" -ne 0 ] \
-   && printf '%s' "$OUT8" | grep -q 'conclusion-gap·DEV-A' \
-   && printf '%s' "$OUT8" | grep -q '逐键'; then
+   && grep -q 'conclusion-gap·DEV-A' <<< "$(printf '%s' "$OUT8")" \
+   && grep -q '逐键' <<< "$(printf '%s' "$OUT8")"; then
   echo "PASS ⑧ 泛指已修广播不批量解禁——伪键回写后仍拦（须逐键带锚 exact）"
 else
-  echo "FAIL ⑧ 泛指广播解禁绕过复发（rc=$RC8）："; printf '%s\n' "$OUT8"; fails=$((fails+1))
+  echo "FAIL ⑧ 泛指广播解禁绕过复发（rc=${RC8}）："; printf '%s\n' "$OUT8"; fails=$((fails+1))
 fi
 # ⑨ 逐键带锚 exact 回写 → 真正放行
 AIPAY_SIM_ROOT="$SR" RUN_ID=20261106-v8-runG bash "$HERE/mux/mx-compensation-ledger.sh" \
@@ -186,7 +186,7 @@ OUT9="$(AIPAY_SIM_ROOT="$SR" RUN_ID=20261106-v8-runG bash "$HERE/mux/mx-compensa
 if [ "$RC9" -eq 0 ]; then
   echo "PASS ⑨ 逐键带锚 exact 回写→放行（正道出口畅通）"
 else
-  echo "FAIL ⑨ 逐键 exact 回写应放行（rc=$RC9）："; printf '%s\n' "$OUT9"; fails=$((fails+1))
+  echo "FAIL ⑨ 逐键 exact 回写应放行（rc=${RC9}）："; printf '%s\n' "$OUT9"; fails=$((fails+1))
 fi
 
 [ "$fails" -eq 0 ] && echo "issue-clearance: ALL-PASS" || { echo "issue-clearance: ${fails} FAIL"; exit 1; }

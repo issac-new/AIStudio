@@ -1,0 +1,514 @@
+diff --git a/packages/desktop/package.json b/packages/desktop/package.json
+index ce65820..8dea557 100644
+--- a/packages/desktop/package.json
++++ b/packages/desktop/package.json
+@@ -99,7 +99,7 @@
+     "react-dom": "^19.2.4",
+     "semver": "^7.7.4",
+     "ssh2": "^1.16.0",
+-    "tar": "7.5.13",
++    "tar": "8.1.5",
+     "undici": "^6.23.0",
+     "ws": "^8.20.0",
+     "yaml": "^2.9.0",
+diff --git a/packages/desktop/src/preinstalled-tools/archive.ts b/packages/desktop/src/preinstalled-tools/archive.ts
+index 2d1cece..fb98626 100644
+--- a/packages/desktop/src/preinstalled-tools/archive.ts
++++ b/packages/desktop/src/preinstalled-tools/archive.ts
+@@ -1,7 +1,6 @@
+-import { createReadStream } from "node:fs";
++import { promises as fs } from "node:fs";
+ import { realpath, stat } from "node:fs/promises";
+ import { isAbsolute, join, relative, posix } from "node:path";
+-import { pipeline } from "node:stream/promises";
+ import { list, extract } from "tar";
+ import type { PreinstalledToolManifest } from "@zcode/shared/preinstalled-tools";
+ 
+@@ -14,7 +13,36 @@ function inside(root: string, target: string): boolean {
+   );
+ }
+ 
+-/** 解压前先流式检查所有条目；默认安全解包器另外拒绝经过符号链接写入。 */
++/**
++ * 中止时抛出的错误：名称与 stream.pipeline 的 signal 一致（AbortError），信号自带的 reason 放在 cause。
++ * 不直接抛 signal.reason：缺省 reason 是 DOMException，它的 code 只有取值器，tar 8 把文件系统
++ * 错误归入条目错误时要往上写 code，会因此抛出 TypeError，盖掉中止本身。
++ */
++function abortError(signal: AbortSignal): Error {
++  const error = new Error("The operation was aborted", { cause: signal.reason });
++  error.name = "AbortError";
++  return error;
++}
++
++/**
++ * tar 8 的命令没有中止选项（tar 7 是流，可以交给 stream.pipeline 的 signal）。取消安装后
++ * 不得再落任何文件，所以每个文件系统操作前先看中止信号：已触发就抛出中止错误，命令随即
++ * 以该错误结束。overlay[019]：随 tar 7→8 升级引入。
++ */
++function abortableFs(signal: AbortSignal) {
++  return new Proxy(fs, {
++    get(target, property) {
++      const value = Reflect.get(target, property, target);
++      if (typeof value !== "function") return value;
++      return (...args: unknown[]) => {
++        if (signal.aborted) throw abortError(signal);
++        return value.apply(target, args);
++      };
++    },
++  });
++}
++
++/** 解压前先检查所有条目；默认安全解包器另外拒绝经过符号链接写入。 */
+ export async function extractPreinstalledArchive(
+   archive: string,
+   destination: string,
+@@ -23,53 +51,46 @@ export async function extractPreinstalledArchive(
+ ): Promise<void> {
+   let invalid: Error | undefined;
+   let expandedBytes = 0;
+-  await pipeline(
+-    createReadStream(archive),
+-    list({
+-      strict: true,
+-      onReadEntry(entry) {
+-        const name = entry.path.replace(/\/$/, "");
+-        const safePath =
+-          name !== "" &&
+-          !/[\\:]/.test(name) &&
+-          !name.includes("\0") &&
+-          !name.startsWith("/") &&
+-          name.split("/").every((part) => part !== ".." && part !== "." && part !== "");
+-        const allowed = ["File", "OldFile", "Directory", "SymbolicLink", "Link"].includes(
+-          entry.type,
+-        );
+-        const linkpath = entry.linkpath ?? "";
+-        const link =
+-          entry.type === "SymbolicLink"
+-            ? posix.join(posix.dirname(name), linkpath)
+-            : posix.normalize(linkpath);
+-        const safeLink =
+-          !["SymbolicLink", "Link"].includes(entry.type) ||
+-          (linkpath !== "" &&
+-            !/[\\:]/.test(linkpath) &&
+-            !linkpath.includes("\0") &&
+-            !linkpath.startsWith("/") &&
+-            link !== ".." &&
+-            !link.startsWith("../"));
+-        expandedBytes += entry.size;
+-        if (!safePath || !allowed || !safeLink || expandedBytes > manifest.installedSizeBytes)
+-          invalid ??= new Error("归档条目越界、类型不支持或展开大小超限");
+-      },
+-    }),
+-    { signal },
+-  );
++  const options = { file: archive, strict: true, fs: abortableFs(signal) };
++  await list({
++    ...options,
++    onEntry(entry) {
++      const name = entry.path.replace(/\/$/, "");
++      const safePath =
++        name !== "" &&
++        !/[\\:]/.test(name) &&
++        !name.includes("\0") &&
++        !name.startsWith("/") &&
++        name.split("/").every((part) => part !== ".." && part !== "." && part !== "");
++      const allowed = ["File", "OldFile", "Directory", "SymbolicLink", "Link"].includes(
++        entry.type,
++      );
++      const linkpath = entry.linkpath ?? "";
++      const link =
++        entry.type === "SymbolicLink"
++          ? posix.join(posix.dirname(name), linkpath)
++          : posix.normalize(linkpath);
++      const safeLink =
++        !["SymbolicLink", "Link"].includes(entry.type) ||
++        (linkpath !== "" &&
++          !/[\\:]/.test(linkpath) &&
++          !linkpath.includes("\0") &&
++          !linkpath.startsWith("/") &&
++          link !== ".." &&
++          !link.startsWith("../"));
++      expandedBytes += entry.size;
++      if (!safePath || !allowed || !safeLink || expandedBytes > manifest.installedSizeBytes)
++        invalid ??= new Error("归档条目越界、类型不支持或展开大小超限");
++    },
++  });
+   if (invalid) throw invalid;
+-  await pipeline(
+-    createReadStream(archive),
+-    extract({
+-      cwd: destination,
+-      strict: true,
+-      preservePaths: false,
+-      preserveOwner: false,
+-      chmod: true,
+-    }),
+-    { signal },
+-  );
++  await extract({
++    ...options,
++    cwd: destination,
++    preservePaths: false,
++    preserveOwner: false,
++    chmod: true,
++  });
+ }
+ 
+ export async function validatePreinstalledFiles(
+diff --git a/packages/desktop/test/e2e/helpers/preinstalled-tools-fault-fixture.ts b/packages/desktop/test/e2e/helpers/preinstalled-tools-fault-fixture.ts
+index 9217437..03edbef 100644
+--- a/packages/desktop/test/e2e/helpers/preinstalled-tools-fault-fixture.ts
++++ b/packages/desktop/test/e2e/helpers/preinstalled-tools-fault-fixture.ts
+@@ -2,8 +2,7 @@ import { createServer } from "node:http";
+ import { createHash } from "node:crypto";
+ import { cp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
+ import { dirname, join } from "node:path";
+-import { buffer } from "node:stream/consumers";
+-import { create as createTar, Header, Pack, ReadEntry } from "tar";
++import { create as createTar, Header, ReadEntry } from "tar";
+ import {
+   PREINSTALLED_FIXTURE_PROGRAM,
+   preinstalledFixtureTarget,
+@@ -40,10 +39,6 @@ const isWindows = process.platform === "win32";
+  * 所以直接写入 tar 条目，让安装器拿到与 POSIX 相同结构的恶意输入。
+  */
+ async function packWithUnsafeLink(payload: string, target: string): Promise<Buffer> {
+-  const pack = new Pack({ gzip: true, portable: true, cwd: payload });
+-  const bytes = buffer(pack);
+-  pack.add("bin");
+-  pack.add("zcode-tool-resource.json");
+   const link = new ReadEntry(
+     new Header({
+       path: target,
+@@ -54,10 +49,15 @@ async function packWithUnsafeLink(payload: string, target: string): Promise<Buff
+       mtime: new Date(0),
+     }),
+   );
+-  pack.add(link);
+-  link.end();
+-  pack.end();
+-  return bytes;
++  return Buffer.from(
++    await new Response(
++      createTar({ gzip: true, portable: true, cwd: payload }, [
++        "bin",
++        "zcode-tool-resource.json",
++        link,
++      ]),
++    ).arrayBuffer(),
++  );
+ }
+ 
+ const CANDIDATE_COUNT = 2;
+diff --git a/packages/desktop/test/preinstalledArchive.test.ts b/packages/desktop/test/preinstalledArchive.test.ts
+new file mode 100644
+index 0000000..31c409a
+--- /dev/null
++++ b/packages/desktop/test/preinstalledArchive.test.ts
+@@ -0,0 +1,259 @@
++import { existsSync, readdirSync, readFileSync, readlinkSync, statSync } from "node:fs";
++import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { gzipSync } from "node:zlib";
++import { afterAll, beforeAll, describe, expect, it } from "vitest";
++import type { PreinstalledToolManifest } from "@zcode/shared/preinstalled-tools";
++import { extractPreinstalledArchive } from "../src/preinstalled-tools/archive";
++
++/**
++ * 预装工具解包的验收（overlay[019]，随 tar 7→8 升级补入工程套件）。
++ * 归档按 ustar／PAX 格式手写生成，不借助被测的 tar 库：越界路径、异常类型、超长链接目标
++ * 这些恶意输入在磁盘上造不出来，也不该由被测对象自己产生。
++ */
++type Entry = { name: string; mode?: number; type?: string; link?: string; body?: string };
++type Manifest = PreinstalledToolManifest;
++/** 解包只读展开大小上限；清单其余字段与本用例无关，按完整清单类型断言。 */
++const sizeLimit = (installedSizeBytes: number): Manifest => ({ installedSizeBytes } as PreinstalledToolManifest);
++
++const octal = (value: number, length: number) => `${value.toString(8).padStart(length - 1, "0")}\0`;
++const padToBlock = (buffer: Buffer) =>
++  Buffer.concat([buffer, Buffer.alloc((512 - (buffer.length % 512)) % 512)]);
++
++function header(entry: { name: string; mode: number; size: number; type: string; link: string }) {
++  const buffer = Buffer.alloc(512);
++  const put = (offset: number, length: number, text: string) =>
++    buffer.write(text, offset, length, "latin1");
++  put(0, 100, entry.name);
++  put(100, 8, octal(entry.mode, 8));
++  put(108, 8, octal(0, 8));
++  put(116, 8, octal(0, 8));
++  put(124, 12, octal(entry.size, 12));
++  put(136, 12, octal(0, 12));
++  put(148, 8, "        ");
++  put(156, 1, entry.type);
++  put(157, 100, entry.link);
++  put(257, 6, "ustar\0");
++  put(263, 2, "00");
++  put(265, 32, "fixture");
++  put(297, 32, "fixture");
++  put(329, 8, "0000000\0");
++  put(337, 8, "0000000\0");
++  let sum = 0;
++  for (const byte of buffer) sum += byte;
++  put(148, 8, `${sum.toString(8).padStart(6, "0")}\0 `);
++  return buffer;
++}
++
++/** 名字或链接目标超过 100 字节时走 PAX 扩展头，由它承载完整取值。 */
++function archive(entries: Entry[]): Buffer {
++  const blocks: Buffer[] = [];
++  for (const entry of entries) {
++    const body = Buffer.from(entry.body ?? "", "utf8");
++    const fields = {
++      name: entry.name,
++      mode: entry.mode ?? (entry.type === "5" ? 0o755 : 0o644),
++      size: body.length,
++      type: entry.type ?? "0",
++      link: entry.link ?? "",
++    };
++    const long = [fields.link.length > 100 ? ["linkpath", fields.link] : null,
++      fields.name.length > 100 ? ["path", fields.name] : null].filter(
++        (record): record is [string, string] => record !== null,
++      );
++    if (long.length) {
++      let data = "";
++      for (const [key, value] of long) {
++        const rest = `${key}=${value}\n`;
++        let length = rest.length + 2;
++        while (String(length).length + 1 + rest.length !== length) {
++          length = String(length).length + 1 + rest.length;
++        }
++        data += `${length} ${rest}`;
++      }
++      const pax = Buffer.from(data, "latin1");
++      blocks.push(
++        header({ name: `PaxHeaders/0/${fields.name.slice(0, 80)}`, mode: 0o644, size: pax.length, type: "x", link: "" }),
++        padToBlock(pax),
++      );
++      blocks.push(header({ ...fields, name: fields.name.slice(0, 100), link: fields.link.slice(0, 100) }));
++    } else blocks.push(header(fields));
++    if (body.length) blocks.push(padToBlock(body));
++  }
++  blocks.push(Buffer.alloc(1024));
++  return gzipSync(Buffer.concat(blocks));
++}
++
++const normal: Entry[] = [
++  { name: "bin/", type: "5", mode: 0o755 },
++  { name: "bin/soffice", mode: 0o755, body: "#!/bin/sh\necho fixture\n" },
++  { name: "zcode-tool-resource.json", body: '{"schemaVersion":1}\n' },
++  { name: "bin/current", type: "2", link: "../share/current", mode: 0o777 },
++];
++const manifest: Manifest = sizeLimit(1 << 20);
++let root = "";
++
++async function unpack(
++  entries: Entry[],
++  options: { manifest?: Manifest; signal?: AbortSignal } = {},
++) {
++  const directory = await mkdtemp(join(root, "case-"));
++  const file = join(directory, "archive.tgz");
++  await writeFile(file, archive(entries));
++  const destination = join(directory, "out");
++  await mkdir(destination);
++  const outcome = extractPreinstalledArchive(
++    file,
++    destination,
++    options.manifest ?? manifest,
++    options.signal ?? new AbortController().signal,
++  ).then(
++    () => ({ resolved: true as const, destination }),
++    (error: unknown) => ({
++      resolved: false as const,
++      destination,
++      name: error instanceof Error ? error.name : "",
++      message: error instanceof Error ? error.message : String(error),
++      cause: error instanceof Error ? error.cause : undefined,
++    }),
++  );
++  return { outcome: await outcome, directory, destination };
++}
++
++beforeAll(async () => {
++  root = await mkdtemp(join(tmpdir(), "preinstalled-archive-"));
++});
++
++afterAll(async () => {
++  await rm(root, { recursive: true, force: true });
++});
++
++describe("预装工具归档解包", () => {
++  it("正常归档：内容、可执行位与目录内的相对符号链接原样落盘", async () => {
++    const { outcome, destination } = await unpack(normal);
++    expect(outcome.resolved).toBe(true);
++    expect(readFileSync(join(destination, "bin/soffice"), "utf8")).toBe("#!/bin/sh\necho fixture\n");
++    expect(statSync(join(destination, "bin/soffice")).mode & 0o777).toBe(0o755);
++    expect(statSync(join(destination, "zcode-tool-resource.json")).mode & 0o777).toBe(0o644);
++    expect(readlinkSync(join(destination, "bin/current"))).toBe("../share/current");
++  });
++
++  it("越界路径、绝对路径、反斜杠与盘符、异常类型、越界或空的链接目标一律拒收", async () => {
++    const refused: [string, Entry[]][] = [
++      ["上级目录路径", [...normal, { name: "../escape.txt", body: "evil" }]],
++      ["绝对路径", [...normal, { name: "/tmp/evil-absolute.txt", body: "evil" }]],
++      ["反斜杠", [{ name: "bin\\soffice", body: "x" }]],
++      ["盘符", [{ name: "C:evil", body: "x" }]],
++      ["设备文件类型", [{ name: "dev", type: "3" }]],
++      ["指向目录外的链接", [...normal, { name: "bin/link", type: "2", link: "../../outside", mode: 0o777 }]],
++      ["指向绝对路径的链接", [{ name: "bin/link", type: "2", link: "/etc/passwd", mode: 0o777 }]],
++      ["空链接目标", [{ name: "bin/link", type: "2", link: "", mode: 0o777 }]],
++    ];
++    for (const [label, entries] of refused) {
++      const { outcome, destination } = await unpack(entries);
++      expect(outcome.resolved, label).toBe(false);
++      // 前置检查阶段就该拒收的归档不得落下任何文件。
++      expect(existsSync(join(destination, "bin")), label).toBe(false);
++      expect(existsSync(join(destination, "zcode-tool-resource.json")), label).toBe(false);
++    }
++  });
++
++  it("展开大小超过清单上限时拒收", async () => {
++    const { outcome } = await unpack(normal, { manifest: sizeLimit(10) });
++    expect(outcome.resolved).toBe(false);
++    expect(outcome.resolved ? "" : outcome.message).toMatch(/展开大小超限/);
++  });
++
++  it("不是合法压缩包的文件报错，不留下半个安装", async () => {
++    const directory = await mkdtemp(join(root, "case-"));
++    const file = join(directory, "archive.tgz");
++    const destination = join(directory, "out");
++    await writeFile(file, Buffer.from("invalid gzip content"));
++    await mkdir(destination);
++    await expect(extractPreinstalledArchive(file, destination, manifest, new AbortController().signal)).rejects.toThrow();
++    expect(readdirSyncNames(destination)).toEqual([]);
++  });
++
++  // 通告 GHSA-5qxq-cgm8-6j7r、GHSA-343g-5v7x-x325、GHSA-7c32-79xj-j3jp 的触发形态：
++  // 很深但不出目录的链接目标。tar 7.5.x 在这类输入上内存耗尽、进程直接崩溃且无法捕获；
++  // tar 8 按深度上限拒收。修复后两种结局都算通过：拒收，或在文件系统允许的深度内正常解出。
++  it("链接目标极深的归档很快落定，不会把进程拖垮", async () => {
++    const depth = 20000;
++    const link = `${"a/".repeat(depth)}x`;
++    const { outcome, destination } = await unpack([
++      ...normal,
++      { name: "bin/deep", type: "2", link, mode: 0o777 },
++    ]);
++    expect(existsSync(join(destination, "bin/deep"))).toBe(false);
++    if (outcome.resolved) return;
++    expect(outcome.message).toMatch(/linkpath excessively deep|ENAMETOOLONG/);
++  });
++
++  it("信号已中止时既不读也不解，以中止错误结束", async () => {
++    const controller = new AbortController();
++    controller.abort();
++    const { outcome, destination } = await unpack(normal, { signal: controller.signal });
++    expect(outcome.resolved).toBe(false);
++    expect(outcome.resolved ? "" : outcome.name).toBe("AbortError");
++    expect(readdirSyncNames(destination)).toEqual([]);
++  });
++
++  it("解包途中被中止后不再有任何写入，以中止错误结束", async () => {
++    const many: Entry[] = [
++      { name: "bin/", type: "5", mode: 0o755 },
++      ...Array.from({ length: 4000 }, (_, index) => ({
++        name: `bin/f${String(index).padStart(5, "0")}`,
++        body: "x".repeat(4096),
++      })),
++    ];
++    const controller = new AbortController();
++    const directory = await mkdtemp(join(root, "case-"));
++    const file = join(directory, "archive.tgz");
++    const destination = join(directory, "out");
++    await writeFile(file, archive(many));
++    await mkdir(destination);
++    // 第一个文件落地即中止：此时解包已经在写。
++    const watcher = setInterval(() => {
++      if (readdirSyncNames(join(destination, "bin")).length > 0) controller.abort();
++    }, 1);
++    const outcome = await extractPreinstalledArchive(
++      file,
++      destination,
++      sizeLimit(64 << 20),
++      controller.signal,
++    ).then(
++      () => ({ resolved: true as const, name: "" }),
++      (error: unknown) => ({ resolved: false as const, name: error instanceof Error ? error.name : "" }),
++    );
++    clearInterval(watcher);
++    expect(outcome.resolved).toBe(false);
++    expect(outcome.name).toBe("AbortError");
++    await new Promise((resolve) => setTimeout(resolve, 500));
++    const settled = readdirSyncNames(join(destination, "bin")).length;
++    expect(settled).toBeGreaterThan(0);
++    expect(settled).toBeLessThan(4000);
++    await new Promise((resolve) => setTimeout(resolve, 700));
++    expect(readdirSyncNames(join(destination, "bin")).length).toBe(settled);
++  }, 30_000);
++
++  it("调用方自定义的中止原因保留在错误的 cause 里", async () => {
++    const controller = new AbortController();
++    controller.abort(new Error("用户取消安装"));
++    const { outcome } = await unpack(normal, { signal: controller.signal });
++    expect(outcome.resolved).toBe(false);
++    expect(outcome.resolved ? "" : outcome.name).toBe("AbortError");
++    expect(outcome.resolved || !(outcome.cause instanceof Error) ? "" : outcome.cause.message).toBe(
++      "用户取消安装",
++    );
++  });
++});
++
++/** 目录还不存在时按空目录计：解包开始前与拒收后都是这个状态。 */
++function readdirSyncNames(directory: string): string[] {
++  try {
++    return readdirSync(directory);
++  } catch {
++    return [];
++  }
++}
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index 7b3628f..8906922 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -1209,8 +1209,8 @@ importers:
+         specifier: ^1.16.0
+         version: 1.17.0
+       tar:
+-        specifier: 7.5.21
+-        version: 7.5.21
++        specifier: 8.1.5
++        version: 8.1.5
+       undici:
+         specifier: 6.29.1
+         version: 6.29.1
+@@ -12449,6 +12449,10 @@ packages:
+     resolution: {integrity: sha512-XdhtCvlMywwxpCW8YEq3lOXBJpUPTR2OHHcwLPO3HwsJqOHa2Ok/oJ7ruGzp+JrKoRPVCzJwAdEjqLW/vNRPHA==}
+     engines: {node: '>=18'}
+ 
++  tar@8.1.5:
++    resolution: {integrity: sha512-59kJNNa8gqGzB/R+qFijxZx6HY0ItDoEutkEG9BY00b4vbJ9F3QdP4jLg9LkP6sG0fPSBL9wVSCrEhFRHEbjaA==}
++    engines: {node: '>=22'}
++
+   teex@1.0.1:
+     resolution: {integrity: sha512-eYE6iEI62Ni1H8oIa7KlDU6uQBtqr4Eajni3wX7rpfXD8ysFx8z0+dri+KWEPWpBsxXfxu58x/0jvTVT1ekOSg==}
+ 
+@@ -25013,6 +25017,8 @@ snapshots:
+       minizlib: 3.1.0
+       yallist: 5.0.0
+ 
++  tar@8.1.5: {}
++
+   teex@1.0.1:
+     dependencies:
+       streamx: 2.25.0
+diff --git a/scripts/engineering-test-files.json b/scripts/engineering-test-files.json
+index 608b9c3..02ec219 100644
+--- a/scripts/engineering-test-files.json
++++ b/scripts/engineering-test-files.json
+@@ -115,6 +115,7 @@
+   "packages/desktop/test/pluginE2EAdmissionScripts.test.ts",
+   "packages/desktop/test/pluginMarketStartupCredentials.test.ts",
+   "packages/desktop/test/powershell-command.test.ts",
++  "packages/desktop/test/preinstalledArchive.test.ts",
+   "packages/desktop/test/preinstalledEntryShim.test.ts",
+   "packages/desktop/test/preinstalledEntryShimBuild.test.ts",
+   "packages/desktop/test/preinstalledToolsFaultServer.test.ts",

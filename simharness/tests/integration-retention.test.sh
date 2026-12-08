@@ -19,7 +19,7 @@ fail() { echo "FAIL: $*"; _rc=1; }
 SIM="$TMP/sim"; RUN="20261016-v8-runtest"
 case "$SIM" in
   "$TMP"/*) ;;
-  *) echo "FAIL: SIM 不在夹具树内（$SIM）——拒跑（隔离失效）"; exit 1 ;;
+  *) echo "FAIL: SIM 不在夹具树内（${SIM}）——拒跑（隔离失效）"; exit 1 ;;
 esac
 [ "${SIM_ROOT:-}" = "$SIM" ] || export SIM_ROOT="$SIM"
 mkdir -p "$SIM/runs/$RUN/evidence" "$SIM/var" "$SIM/central"

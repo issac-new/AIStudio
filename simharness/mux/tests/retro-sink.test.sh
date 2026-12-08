@@ -28,7 +28,7 @@ n2=$(grep -c '^- ' "$MX_RETRO_SINK_TARGET" 2>/dev/null || echo 0)
 [ "$n2" -eq 3 ] || { echo "FAIL 指纹去重失效（${n2} 条，期望仍 3）"; fails=1; }
 
 out=$(bash "$SINK" "$TMP/retro.md" --dry 2>&1)
-grep -q '不追加' <<<"$out" || { echo "FAIL --dry 对已沉淀文档应报不追加（got: $out）"; fails=1; }
+grep -q '不追加' <<<"$out" || { echo "FAIL --dry 对已沉淀文档应报不追加（got: ${out}）"; fails=1; }
 
 MX_RETRO_SINK_TARGET="$TMP/none/x/lessons.md" bash "$SINK" "$TMP/retro.md" >/dev/null 2>&1
 [ $? -eq 1 ] || { echo "FAIL 目标缺位应 exit 1（fail 语义）"; fails=1; }

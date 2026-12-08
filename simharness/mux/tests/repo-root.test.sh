@@ -8,7 +8,7 @@ _rc=0
 fail() { echo "FAIL: $*"; _rc=1; }
 
 OUT="$(bash -c 'source "$1/mux/mx-lib.sh" >/dev/null 2>&1; printf "%s" "$OVERLAY_ROOT"' _ "$HERE")"
-[ "$OUT" = "$REPO" ] || fail "OVERLAY_ROOT=$OUT，期望 $REPO"
+[ "$OUT" = "$REPO" ] || fail "OVERLAY_ROOT=${OUT}，期望 $REPO"
 [ -d "$OUT/custom/server" ] || fail "OVERLAY_ROOT 下缺 custom/server"
 [ -d "$OUT/patches" ] || fail "OVERLAY_ROOT 下缺 patches"
 [ -d "$OUT/simharness" ] || fail "OVERLAY_ROOT 下缺 simharness"

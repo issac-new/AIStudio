@@ -97,6 +97,6 @@ kill "$BG_PID" 2>/dev/null; wait "$BG_PID" 2>/dev/null; BG_PID=""
 S3=$(grep -c 'MENTION=@bb-agent' "$CTRL/sent.log" || true)
 if [[ "$S3" -ge 2 ]]; then
   echo "PASS ③ 复活重置 nudged、再静默可再催（共 $S3 次）"
-else echo "FAIL ③ 催bb次数=$S3（应≥2）sent=$(cat "$CTRL/sent.log" 2>/dev/null | tr '\n' ';')"; fails=1; fi
+else echo "FAIL ③ 催bb次数=${S3}（应≥2）sent=$(cat "$CTRL/sent.log" 2>/dev/null | tr '\n' ';')"; fails=1; fi
 
 (( fails == 0 )) && echo "ALL-PASS" || { echo "HAS-FAIL"; exit 1; }

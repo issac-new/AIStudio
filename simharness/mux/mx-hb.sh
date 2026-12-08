@@ -37,7 +37,7 @@ _agent_log_last_realwork_ts() { # <agent.log> → epoch（最近「真做」行�
 _agent_log_tail_stalled() { # <agent.log> → 0=尾部错误态（疑似卡死）
   local tail_line
   tail_line=$(tail -1 "$1" 2>/dev/null)
-  [[ -n "$tail_line" ]] && printf '%s' "$tail_line" | grep -qE "ERROR |Traceback|TimeoutError|timed? ?out|gave_up"
+  [[ -n "$tail_line" ]] && grep -qE "ERROR |Traceback|TimeoutError|timed? ?out|gave_up" <<< "$(printf '%s' "$tail_line")"
 }
 _any_log_tail_stalled() { # <log...> → 0=任一日志尾为错误态
   local a
