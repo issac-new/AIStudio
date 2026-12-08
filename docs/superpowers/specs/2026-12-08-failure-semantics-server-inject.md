@@ -34,17 +34,24 @@
 
 ## 验证
 
-2026-12-08 实施回填（主干探雷）：`npx vitest run custom/server/tokenbudget/ custom/server/controllers/ide/__tests__/git.test.ts custom/__tests__/lib-http-deny.test.ts` 41 例全过（合并后复跑）；批内六面 19 文件 223 例、typecheck:harness 通过、五处变异探针各杀死对应用例（子代理执行，读数见提交 7a8b22ee6 说明）。
+2026-12-08 实施回填（主干探雷）：`npx vitest run custom/server/tokenbudget/ custom/server/controllers/ide/__tests__/git.test.ts custom/__tests__/lib-http-deny.test.ts` 41 例全过（合并后复跑）；批内六面 19 文件 223 例、typecheck:harness 通过；五处变异探针由实施子代理执行（读数见提交 7a8b22ee6 说明）。
 
-- [ ] `npx vitest run custom/server/tokenbudget/`：读数。
-- [ ] `npx vitest run custom/server/toolpipeline/`：读数。
-- [ ] `npx vitest run custom/server/harness/__tests__/harness-controller.test.ts`：读数。
-- [ ] `npx vitest run custom/server/controllers/ide/__tests__/git.test.ts`：读数。
-- [ ] `npx vitest run custom/server/zcode/__tests__/zcode-patch-manifest.test.ts` 与 `scripts/__tests__/inject-check.test.ts`：读数。
-- [ ] 注入自愈用例所在的测试文件单跑：读数。
-- [ ] `npm run typecheck:harness`：通过。
-- [ ] 变异探针：`readPolicies` 改回返回空表（损坏文件用例红）；去掉钩子里对严格模式的判断（严格模式用例红）；去掉任意一个接口的归属闸调用（扫描断言与该接口用例红）；包含串去掉前缀（自愈用例红）；解析函数改回只认一种写法（全量解析计数用例红）。每处改完还原并核对哈希。
-- [ ] 合并档回归 `npm run regress -- --scope merge`：读数。
+2026-12-08 推送后由主会话复跑取数（一次性工作树，`bc0fe90cf5`；`toolpipeline` 一面另在注入态的主检出 `47817b3df6` 上跑，因为干净基线的工作树里「注入态守门」用例必红，实测 13 例失败、135 例通过）：
+
+- [x] `npx vitest run custom/server/tokenbudget/`：2 个文件 14 例通过。
+- [x] `npx vitest run custom/server/toolpipeline/`：13 个文件 148 例通过，1.66 秒。
+- [x] `npx vitest run custom/server/harness/__tests__/harness-controller.test.ts`：15 例通过。
+- [x] `npx vitest run custom/server/controllers/ide/__tests__/git.test.ts`：27 例通过。
+- [x] `npx vitest run custom/server/zcode/__tests__/zcode-patch-manifest.test.ts` 与 `scripts/__tests__/inject-check.test.ts`：2 个文件 19 例通过。
+- [x] 注入自愈用例所在的测试文件：`npx vitest run scripts/__tests__/inject-noop-guard.test.ts`，20 例通过。
+- [x] `npm run typecheck:harness`：通过（退出码 0）。
+- [x] 变异探针五处，主会话实跑；每处改完 `git checkout` 还原，五个源文件探前探后 sha256 一致，还原后复跑全过：
+  - `readPolicies` 改回返回空表（`budget-policy.ts` 第 79 行抛错改成 `return []`）：2 例变红，含「JSON 解析不了 → 读面抛 BudgetPolicyFileError」。
+  - 去掉钩子里对严格模式的判断（`enforce-gate.ts` 第 742 行 `if (strictOn)` 改成 `if (false)`）：1 例变红，「strict 模式：拒绝……」。
+  - 去掉一个接口的归属闸调用（`controllers/ide/git.ts` 第 319 行）：2 例变红，「GET /status：普通用户访问未注册工作区 → 403」与源码扫描断言。
+  - 包含串去掉前缀（`scripts/ensure-injected.mjs` 第 68 行去掉 `${zcCtx.relPrefix}`）：`inject-noop-guard.test.ts` 里 1 例变红（源码扫描断言）。先误跑了 `inject-check.test.ts`，12 例仍全过，那个文件不覆盖自愈逻辑。
+  - 解析函数改回只认一种写法（`scripts/lib/zcode-patch-manifest.mjs` 第 21 行去掉去前缀写法的分支）：3 例变红，含「patches/series 在册补丁全量解析：文件头段数=985」。
+- [ ] 合并档回归 `npm run regress -- --scope merge`：没有逐批跑。六个批次全部合入后在主干 `ba3fe3694` 跑过一次，16 面 12 通过、4 失败，四个失败面单跑复绿（定谳见复盘总规格）；其后包含本批的叠合树由另一会话在 22:30 到 22:36 跑过一次，16 面 16 通过。
 
 ## 任务卡七项
 

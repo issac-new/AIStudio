@@ -36,9 +36,9 @@
 
 - [x] `npx vitest run custom/__tests__/aistudio-technical-whitepaper.test.ts`：6/6 通过（行锚点未偏移，含他途批补的 3.13 节覆盖行）。
 - [x] `node scripts/governance-lint.mjs --budget`：0 problem（合并后复跑）（本批只改文档与技能正文，不新增机制）。
-- [ ] 机理图零悬空：`grep -n recovery_coordinator docs/design/mechanism-map.md` 的每一处都带「不存在/规划」。
+- [x] 机理图零悬空：`grep -n recovery_coordinator docs/design/mechanism-map.md` 的每一处都带「不存在/规划」：共 2 处，第 7 行带「规划」与「未立项」，第 77 行带「位置（规划）」与「文件不存在」（2026-12-08 推送后实测）。
 
-未验证项：仓外动作（快照重生成、swarm-yuan 重装）未执行，见变更第 6 条。
+仓外动作已在推送后执行（不在本批提交内）：`aistudio-dev` 快照经 `npm run skill:build` 重生成并手工订正过期字段；swarm-yuan 安装件 2026-12-08 22:54 重装为 `v1.0.29-overlay-49-g47817b3df`，分发面与仓内源逐字节一致，zcode 规则块渲染结果与既有内容一致（未改动 `~/.zcode/AGENTS.md`）。
 
 ## 任务卡七项
 
