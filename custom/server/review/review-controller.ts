@@ -25,6 +25,7 @@ import { reviewGovRoutes } from '../reviewgov/reviewgov-controller'
 import { mergeReadiness } from '../reviewgov/convergence'
 import { loadReviewPolicy } from '../reviewgov/policy-config'
 import { loadCase } from '../reviewgov/store'
+import { bodyOf } from '../lib/http'
 
 const router = new Router({ prefix: '/api/review' })
 
@@ -33,12 +34,6 @@ function actorOf(ctx: Context): string | undefined {
   const user = (ctx.state as { user?: { id?: number | string; username?: string } } | undefined)?.user
   if (!user) return undefined
   return user.username ?? (user.id !== undefined ? String(user.id) : undefined)
-}
-
-/** koa 的 Request 类型未声明 body（由 bodyparser 运行时注入）；显式收窄避免类型误报。 */
-function bodyOf(ctx: Context): Record<string, unknown> {
-  const req = ctx.request as unknown as { body?: unknown }
-  return (req.body ?? {}) as Record<string, unknown>
 }
 
 /** 行内评论 file 归一（S-F）：项目相对路径；拒绝对路径/'..' 段/控制字符（路径穿越、盘符、

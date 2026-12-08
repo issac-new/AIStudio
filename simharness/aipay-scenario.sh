@@ -328,8 +328,8 @@ if step_reached smoke; then
     mx "$(load_token "$u-agent")" GET account/whoami >/dev/null || fail "账号 $u-agent token 失效"
   done
   note "[真值] $(( ${#USERS[@]} * 2 )) 账号 token 有效 ✓（步骤 1 账号分配；编制 ${#USERS[@]} 人 ×2 账号）"
-  curl -sf "http://127.0.0.1:${STUDIO_PORT}/health/ready" >/dev/null || fail "studio（单实例多账号）未就绪"
-  curl -sf "http://127.0.0.1:${GW_PORT}/health" >/dev/null || fail "gateway（多路复用）未就绪"
+  curl -sf -m 5 "http://127.0.0.1:${STUDIO_PORT}/health/ready" >/dev/null || fail "studio（单实例多账号）未就绪"
+  curl -sf -m 5 "http://127.0.0.1:${GW_PORT}/health" >/dev/null || fail "gateway（多路复用）未就绪"
   note "[真值] 单 gateway（:${GW_PORT}）+ 单 studio（:${STUDIO_PORT}）就绪 ✓（步骤 2 gateway 配置 / 步骤 4 功能就绪）"
   # 驾驶舱回归·headless 侧（补遗④第 3 项：「在线恒零」从观察项升级为准出阻断）：
   # gateway detailed 健康给出 机器/智能体 在线真值；浏览器侧「任务/在线」chips 下拉
@@ -1061,7 +1061,9 @@ if step_reached archgate && [[ -z "$(sget g2_arch_pass)" ]]; then
   SEC_TS=$(sget security_anchor_ts)
   if [[ -z "$SEC_TS" ]]; then SEC_TS=$(( $(date +%s) * 1000 )); sset security_anchor_ts "$SEC_TS"; fi
   if [[ -z "$(sget security_review_done)" ]]; then
-    _sens=$(git -C "$DIRECTOR_CLONE" show "origin/main:docs/requirements/${RFD_ID}.freeze.md" 2>/dev/null | grep -E '涉敏' | head -1)
+    # 同型容错（2026-12-08 批四）：freeze 无「涉敏」行或文件缺席时 git/grep 退出非 0，
+    # 旧写法在 pipefail 下把脚本杀在赋值处；库函数恒 0 退出，空值落到下方 else（未标注→建安全评审卡）
+    _sens=$(mx_git_show_first_match "$DIRECTOR_CLONE" "origin/main:docs/requirements/${RFD_ID}.freeze.md" '涉敏')
     if printf '%s' "$_sens" | grep -qE '涉敏[：:]\s*(无|否|false|N/A)'; then
       sset security_review_done 1
       note "[安全] freeze 涉敏=无——安全评审卡豁免（非涉敏轮，P3-7① 前置直通）"
@@ -2804,7 +2806,9 @@ fi
 if step_reached uat && [[ -z "$(sget uat_done)" ]] && [[ -z "$(sget uat_conditional)" ]]; then
   gate_blocked release_done uat
   repo_pull
-  AC_LIST=$(sed -n '/^## .*验收标准/,/^## /p' "$DIRECTOR_CLONE/${RFD_DOC}" | grep -oE "AC-[0-9]+" | sort -u | tr '\n' ' ')
+  # mx_extract_ac_list 恒以 0 退出（mx-lib.sh）：grep 无命中不再把脚本杀在下一行
+  # 判空分支之前（2026-12-08 批四，规格 residue-sweep 变更 4）
+  AC_LIST=$(mx_extract_ac_list "$DIRECTOR_CLONE/${RFD_DOC}")
   [[ -n "$AC_LIST" ]] || { echo "ISSUE|uat-no-ac|director|需求书未提取到 AC 清单" >> "$EVID_DIR/issues.log"; fail "UAT 无 AC 清单可验（G1 冻结缺陷）"; }
   # fail-fast 前置（run8 优化 A）：本地廉价校验（git 引用级，秒级）前移到派单之前——
   # 缺件直接 fail+记录，不再让 agent 生成完整证据后才发现核对永败（run7 口径矛盾期
@@ -3391,7 +3395,7 @@ fi
 if step_reached ide && [[ -z "$(sget ide_done)" ]]; then
   note "── ide：核验任务→IDE 跳转与简报生成能力"
   # 1) /ide 路由存在（SPA 200）
-  code=$(curl -s -o /dev/null -w '%{http_code}' "$(studio_url)/ide")
+  code=$(curl -s -m 15 -o /dev/null -w '%{http_code}' "$(studio_url)/ide")
   [[ "$code" == 200 ]] && note "[真值] /ide 路由 200 ✓" || echo "ISSUE|ide-route|studio|/ide HTTP $code" >> "$EVID_DIR/issues.log"
   # 2) 任务跳转参数 ide?task= 处理代码存在性（client 源码）
   # 路径用 ${OVERLAY_ROOT}（本检出根，worktree 下恒正确）：run6 实锤 $NCWK 在 worktree

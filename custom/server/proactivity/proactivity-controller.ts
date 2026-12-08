@@ -6,7 +6,7 @@
 import Router from '@koa/router'
 
 import { appendGovEvent } from '../govbus/event-log'
-import { fail as httpFail, ok } from '../lib/http'
+import { bodyOf, fail as httpFail, ok } from '../lib/http'
 import {
   DEFAULT_ATTENTION_PREFS,
   calibrationOf,
@@ -65,11 +65,6 @@ function actorOf(ctx: { state: unknown }): string | undefined {
   const user = (ctx.state as { user?: { id?: number | string; username?: string } } | undefined)?.user
   if (!user) return undefined
   return user.username ?? (user.id !== undefined ? String(user.id) : undefined)
-}
-
-/** 读请求体（typecheck:harness 无 bodyparser 类型面——review/secaudit 同款收窄）。 */
-function bodyOf(ctx: { request: unknown }): Record<string, unknown> {
-  return ((ctx.request as { body?: unknown }).body ?? {}) as Record<string, unknown>
 }
 
 proactivityRouter.get('/model', (ctx) => {

@@ -21,6 +21,7 @@ import Router from '@koa/router'
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { isSensitiveKey } from '../toolcontract/contract'
 
 const router = new Router({ prefix: '/api/hermes/orgloop' })
 
@@ -369,16 +370,17 @@ export interface KeyLedgerEntry {
 
 const KEY_NAME_RE = /^[A-Za-z0-9._\-\u4e00-\u9fff ]{1,60}$/
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?)?Z?$/
-const FORBIDDEN_SECRET_FIELDS = /secret|token|password|apikey|api_key|credential/i
 
-/** 台账校验（纯函数，测试面）：受控四字段+本体禁入+行数上限。 */
+/** 台账校验（纯函数，测试面）：受控四字段+本体禁入+行数上限。
+ *  禁入字段判定走 toolcontract 的 isSensitiveKey（脱敏单一事实源，2026-12-08 批四
+ *  收敛；较旧副本多拦 authorization/cookie/session_id 等键名）。 */
 export function validateKeyLedger(body: unknown): { ok: true; entries: KeyLedgerEntry[] } | { ok: false; error: string } {
   if (!Array.isArray(body)) return { ok: false, error: '请求体须为数组（整表替换）' }
   if (body.length > 200) return { ok: false, error: '行数上限 200' }
   for (const raw of body) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, error: '每行须为对象' }
     for (const k of Object.keys(raw as Record<string, unknown>)) {
-      if (FORBIDDEN_SECRET_FIELDS.test(k)) return { ok: false, error: `禁止字段 ${k}（台账不含密钥本体，只存清单与轮换记录）` }
+      if (isSensitiveKey(k)) return { ok: false, error: `禁止字段 ${k}（台账不含密钥本体，只存清单与轮换记录）` }
     }
     const r = raw as Record<string, unknown>
     if (typeof r.name !== 'string' || !KEY_NAME_RE.test(r.name)) return { ok: false, error: 'name 必填（受控字符集 ≤60）' }

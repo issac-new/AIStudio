@@ -38,4 +38,15 @@ describe('describeToolCall', () => {
     expect(describeToolCall('some_future_tool', { a: 1 })).toBeNull()
     expect(describeToolCall('browser_navigate')).toBeTruthy()  // 无参时给 generic 档
   })
+
+  it('敏感键防御走 toolcontract 单一事实源：cookie/private_key/session_id 的值不读', () => {
+    // 白名单键缺席、只有敏感键时给 generic 档，且短语绝不含敏感值
+    const c = describeToolCall('browser_navigate', { cookie: 'sess=abc123' })
+    expect(c?.grain).toBe('generic')
+    expect(c?.phrase).not.toContain('abc123')
+    const w = describeToolCall('write_file', { private_key: 'BEGIN PRIVATE KEY', session_id: 'sid-xyz' })
+    expect(w?.grain).toBe('generic')
+    expect(w?.phrase).not.toContain('PRIVATE KEY')
+    expect(w?.phrase).not.toContain('sid-xyz')
+  })
 })

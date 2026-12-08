@@ -3,7 +3,7 @@
 // 写面沿用治理面约定：有认证主体时须 super_admin；单用户无鉴权部署放行。
 import Router from '@koa/router'
 import type { Context } from 'koa'
-import { fail as httpFail, ok } from '../../lib/http'
+import { bodyOf, denyUnlessSuperAdmin, fail as httpFail, ok } from '../../lib/http'
 import { crossModelRetestNeeded } from '../../lib/provenance'
 import { collectSurfaces } from './surface-registry'
 import {
@@ -28,20 +28,6 @@ type Ctx = {
   query: Record<string, unknown>
   // Koa 的 Request 类型不含 body（由 bootstrap 的 body parser 挂载），此处放宽以复用。
   request: any
-}
-
-function writeDenied(ctx: Context): boolean {
-  const user = (ctx.state as { user?: { role?: string } } | undefined)?.user
-  if (user && user.role !== 'super_admin') {
-    httpFail(ctx, 403, '治理写面须 super_admin 权限')
-    return true
-  }
-  return false
-}
-
-function bodyOf(ctx: Ctx): Record<string, unknown> {
-  const b = ctx.request.body
-  return b && typeof b === 'object' ? (b as Record<string, unknown>) : {}
 }
 
 function actorOf(ctx: Ctx, body: Record<string, unknown>): string {
@@ -81,7 +67,7 @@ router.get('/proposals', async (ctx) => {
 })
 
 router.post('/proposals', async (ctx) => {
-  if (writeDenied(ctx)) return
+  if (denyUnlessSuperAdmin(ctx)) return
   const b = bodyOf(ctx)
   try {
     const variants = Array.isArray(b.variants)
@@ -124,7 +110,7 @@ router.post('/proposals', async (ctx) => {
 
 // AI 起草器（RRSI proposer 受治理形态）：按面起草 draft 提案，只起草不审批。
 router.post('/proposals/suggest', async (ctx) => {
-  if (writeDenied(ctx)) return
+  if (denyUnlessSuperAdmin(ctx)) return
   const b = bodyOf(ctx)
   try {
     const proposal = await suggestProposal({
@@ -142,7 +128,7 @@ router.post('/proposals/suggest', async (ctx) => {
 
 // 删除纯占位提案：仅 draft 且无探测、无裁决（审计线索优先于整洁）。
 router.delete('/proposals/:id', async (ctx) => {
-  if (writeDenied(ctx)) return
+  if (denyUnlessSuperAdmin(ctx)) return
   try {
     ctx.body = { ok: true, ...(await deleteProposal(ctx.params.id)) }
   } catch (e) {
@@ -151,7 +137,7 @@ router.delete('/proposals/:id', async (ctx) => {
 })
 
 router.post('/proposals/:id/baseline', async (ctx) => {
-  if (writeDenied(ctx)) return
+  if (denyUnlessSuperAdmin(ctx)) return
   const b = bodyOf(ctx)
   try {
     ctx.body = { ok: true, proposal: await attachBaseline(ctx.params.id, String(b.evalRunId ?? '')) }
@@ -162,7 +148,7 @@ router.post('/proposals/:id/baseline', async (ctx) => {
 
 // 噪声标定（RRSI S2）：≥2 条同集基线真实运行 → δ=passAt1 半极差。
 router.post('/proposals/:id/noise', async (ctx) => {
-  if (writeDenied(ctx)) return
+  if (denyUnlessSuperAdmin(ctx)) return
   const b = bodyOf(ctx)
   const runIds = Array.isArray(b.runIds) ? b.runIds.map(String) : []
   try {
@@ -173,7 +159,7 @@ router.post('/proposals/:id/noise', async (ctx) => {
 })
 
 router.post('/proposals/:id/submit', async (ctx) => {
-  if (writeDenied(ctx)) return
+  if (denyUnlessSuperAdmin(ctx)) return
   const b = bodyOf(ctx)
   try {
     // 评测前写预测（2026-11-28 谷歌 SIM 吸收轮）：随提交锁定。没给就没有预测；给了但格式不对由服务层拒绝，不悄悄丢掉。
@@ -187,7 +173,7 @@ router.post('/proposals/:id/submit', async (ctx) => {
 })
 
 router.post('/proposals/:id/decide', async (ctx) => {
-  if (writeDenied(ctx)) return
+  if (denyUnlessSuperAdmin(ctx)) return
   const b = bodyOf(ctx)
   const decision = b.decision === 'approve' || b.decision === 'reject' ? b.decision : null
   if (!decision) {
@@ -205,7 +191,7 @@ router.post('/proposals/:id/decide', async (ctx) => {
 })
 
 router.post('/proposals/:id/probes', async (ctx) => {
-  if (writeDenied(ctx)) return
+  if (denyUnlessSuperAdmin(ctx)) return
   const b = bodyOf(ctx)
   try {
     ctx.body = {
@@ -221,7 +207,7 @@ router.post('/proposals/:id/probes', async (ctx) => {
 })
 
 router.post('/proposals/:id/probes/:probeId/record', async (ctx) => {
-  if (writeDenied(ctx)) return
+  if (denyUnlessSuperAdmin(ctx)) return
   const b = bodyOf(ctx)
   try {
     ctx.body = {
@@ -250,7 +236,7 @@ router.get('/proposals/:id/surface-artifacts', async (ctx) => {
 })
 
 router.post('/proposals/:id/surface-applied', async (ctx) => {
-  if (writeDenied(ctx)) return
+  if (denyUnlessSuperAdmin(ctx)) return
   const b = bodyOf(ctx)
   try {
     ok(ctx, { proposal: await markSurfaceApplied(ctx.params.id, actorOf(ctx, b)) })
@@ -286,7 +272,7 @@ router.get('/schedule', async (ctx) => {
 })
 
 router.post('/schedule/bootstrap', async (ctx) => {
-  if (writeDenied(ctx)) return
+  if (denyUnlessSuperAdmin(ctx)) return
   try {
     ok(ctx, ensureSchedulePolicyFile() as unknown as Record<string, unknown>)
   } catch (e) {
@@ -318,7 +304,7 @@ router.get('/gap-suggestions', async (ctx) => {
 })
 
 router.post('/gap-suggestions/import', async (ctx) => {
-  if (writeDenied(ctx)) return
+  if (denyUnlessSuperAdmin(ctx)) return
   try {
     ok(ctx, { proposals: await createGapDrivenProposals() })
   } catch (e) {
@@ -328,7 +314,7 @@ router.post('/gap-suggestions/import', async (ctx) => {
 
 // R6（2026-10-31 二批）：绑定密封留出集读数（只回 {runId,n,passRate}，内容不出库）。
 router.post('/proposals/:id/heldout', async (ctx) => {
-  if (writeDenied(ctx)) return
+  if (denyUnlessSuperAdmin(ctx)) return
   const b = bodyOf(ctx)
   try {
     ok(ctx, {
@@ -346,7 +332,7 @@ router.post('/proposals/:id/heldout', async (ctx) => {
 
 // 约束保持断言（D5，2026-10-31 吸收轮）：记录「不许退化」的人审检查项。
 router.post('/proposals/:id/constraints', async (ctx) => {
-  if (writeDenied(ctx)) return
+  if (denyUnlessSuperAdmin(ctx)) return
   const b = bodyOf(ctx)
   try {
     ok(ctx, {
@@ -363,7 +349,7 @@ router.post('/proposals/:id/constraints', async (ctx) => {
 
 // 一键自动探测（spec §13）：批准后方可发起；异步跑，202 返回任务态。
 router.post('/proposals/:id/probes/auto-run', async (ctx) => {
-  if (writeDenied(ctx)) return
+  if (denyUnlessSuperAdmin(ctx)) return
   const b = bodyOf(ctx)
   try {
     const job = await startAutoProbe(ctx.params.id, {
@@ -385,7 +371,7 @@ router.get('/proposals/:id/probes/auto-status', async (ctx) => {
 })
 
 router.post('/proposals/:id/compose', async (ctx) => {
-  if (writeDenied(ctx)) return
+  if (denyUnlessSuperAdmin(ctx)) return
   const b = bodyOf(ctx)
   try {
     ctx.body = {
@@ -403,7 +389,7 @@ router.post('/proposals/:id/compose', async (ctx) => {
 })
 
 router.post('/proposals/:id/promote', async (ctx) => {
-  if (writeDenied(ctx)) return
+  if (denyUnlessSuperAdmin(ctx)) return
   const b = bodyOf(ctx)
   try {
     const reflectionRaw = b.reflection && typeof b.reflection === 'object' ? b.reflection as Record<string, unknown> : null
@@ -432,7 +418,7 @@ router.post('/proposals/:id/promote', async (ctx) => {
 })
 
 router.post('/proposals/:id/rollback', async (ctx) => {
-  if (writeDenied(ctx)) return
+  if (denyUnlessSuperAdmin(ctx)) return
   const b = bodyOf(ctx)
   try {
     ctx.body = {
@@ -453,7 +439,7 @@ router.get('/experiences', async (ctx) => {
 })
 
 router.post('/experiences', async (ctx) => {
-  if (writeDenied(ctx)) return
+  if (denyUnlessSuperAdmin(ctx)) return
   const b = bodyOf(ctx)
   try {
     ctx.body = {
@@ -476,7 +462,7 @@ router.post('/experiences', async (ctx) => {
 })
 
 router.post('/experiences/import', async (ctx) => {
-  if (writeDenied(ctx)) return
+  if (denyUnlessSuperAdmin(ctx)) return
   try {
     ctx.body = { ok: true, ...(await importExperiences()) }
   } catch (e) {
@@ -485,7 +471,7 @@ router.post('/experiences/import', async (ctx) => {
 })
 
 router.post('/experiences/:id/status', async (ctx) => {
-  if (writeDenied(ctx)) return
+  if (denyUnlessSuperAdmin(ctx)) return
   const b = bodyOf(ctx)
   const status = String(b.status ?? '') as ExperienceStatus
   try {

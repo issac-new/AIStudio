@@ -31,15 +31,18 @@
 
 ## 验证
 
-实施后回填。
+实施后回填（2026-12-08，工作树 residue-sweep，bash 3.2.57）：
 
-- [ ] `bash simharness/tests/mx-curl-timeout.test.sh`：通过；变异探针是临时去掉任意一条 `-m`，守门变红，改回后恢复。
-- [ ] `bash simharness/tests/mx-extract-ac-list.test.sh`：通过。
-- [ ] `bash simharness/tests/run-gates.sh`（或经回归入口 `npm run regress -- --axis sim-gates`）：读数。
-- [ ] 9 个控制器与 `sim-launch.ts` 的目标测试：逐个目录 `npx vitest run <目录>`，读数。
-- [ ] `npx vitest run custom/server/incident/ custom/server/orgloop/ custom/server/toolcontract/`：读数。
-- [ ] `npm run typecheck:harness`：通过。
-- [ ] 合并档回归 `npm run regress -- --scope merge`：读数。
+- [x] `bash simharness/tests/mx-curl-timeout.test.sh`：PASS。变异探针：临时去掉 `mx-lib.sh` mx_login 的一条 `-m 15`，守门报「1 处裸 curl」退出 1；恢复后 PASS。实扫修正两处规格计数：`mx-platform.sh` 唯一的「curl」是 `for c in bash git curl jq node python3` 的工具存在性检查（非调用）；`simharness/skills/aipaydev-dev/scripts/` 实有 2 条裸 curl（`self-check.sh` 两处 GitHub Release 下载，补 `-m 120` 并注释原因），`gates-advisory.sh:215` 与 `gates-strict.sh:810` 已带 `--max-time`；测试脚本里的 curl 全部是打桩（`mx-clean-keep-rooms.test.sh` 的 stub），无真实网络调用。
+- [x] `bash simharness/tests/mx-extract-ac-list.test.sh`：PASS（有编号去重排序、无编号/无验收段/文件缺席均空串退 0 且赋值后语句可达；`mx_git_show_first_match` 命中/无命中/文件缺席三态）。
+- [x] `npm run regress -- --axis sim-gates`：通过（首跑红在 `shell-syntax-contract.test.sh`——新守门测试自身三处 `printf | grep -q` 违例，改 here-string 后复跑通过）。
+- [x] 9 个控制器与 `sim-launch.ts` 的目标测试：`npx vitest run custom/server/__tests__/lib-http-deny.test.ts custom/server/__tests__/orgloop-clearance-interventions.test.ts custom/server/{ctxnotes,proactivity,review,reviewgov,secaudit,skillprovision,standingagenda,trust,simcenter}/` 39 文件 378 通过；`npx vitest run custom/server/harness/workbench/` 28 文件 375 通过。
+- [x] `npx vitest run custom/server/incident/ custom/server/orgloop/ custom/server/toolcontract/`：9 文件 82 通过。
+- [x] `npm run typecheck:harness`：通过。
+- [ ] 合并档回归 `npm run regress -- --scope merge`：未跑（留收口时经回归入口执行）。
+- [x] 判空分支可达（静态）：`aipay-scenario.sh` 第 2811 行 `AC_LIST=$(mx_extract_ac_list …)` → 第 2812 行判空记 `uat-no-ac` 问题单；第 1066 行 `_sens=$(mx_git_show_first_match …)` → 第 1067 行 if/else（无「涉敏」行走建安全评审卡分支）。
+- [x] `detail` 消费者检索：三个写面（`/api/harness/workbench/*`、`/api/harness/trust/*`、`/api/harness/sim-launch/*`）的 403 返回体无消费者读 `detail`——客户端共享 request（vendor `api/client.ts`）按 `message→error→detail→description` 顺序取值，`error` 优先；服务端测试断言的是 `body.error`；故 403 体不保留 `detail` 键。
+- [x] K19 棘轮：`ok:false` 字面量 HEAD 实测 1084（上限 1077，存量债为批前已存在、由他人在途批处理），本批净 -2（trust/sim-launch 两处手写失败体消失；新测试断言逐键书写不引入字面量）→ 1082。`custom/__tests__/architecture-ratchet.test.ts` 未改。
 
 ## 任务卡七项
 

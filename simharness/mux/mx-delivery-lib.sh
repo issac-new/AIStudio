@@ -102,7 +102,7 @@ dlv_gate() { # <who> <room> <caseId> <gate> <verdict> <evid-kind> <evid-summary>
 
 dlv_events() { # <who> <room> <type> → 事件 content 列表（时间正序）
   # 带查询串的端点走 mx_messages 同款直连（mx() 无条件拼 ?access_token 会打断查询串）
-  curl -sf "$HS/_matrix/client/v3/rooms/$2/messages?access_token=$(load_token "$1")&dir=b&limit=200" \
+  curl -sf -m 15 "$HS/_matrix/client/v3/rooms/$2/messages?access_token=$(load_token "$1")&dir=b&limit=200" \
     | jq -c --arg t "$3" '.chunk | reverse | .[] | select(.type == $t) | .content'
 }
 
@@ -218,9 +218,9 @@ dlv_index_update() { # <who> <roomId>：案例发现机制——account-data ind
 dlv_index_update_acct() { # <tokenUser> <mxid> <roomId>：人/bot 通用的 index 写入（R29 双写面）
   local who="$1" uid="$2" rid="$3" cur rooms tok
   tok=$(load_token "$who")
-  cur=$(curl -sf "$HS/_matrix/client/v3/user/$uid/account_data/com.swarmstudio.delivery.index?access_token=$tok" 2>/dev/null || echo '{}')
+  cur=$(curl -sf -m 15 "$HS/_matrix/client/v3/user/$uid/account_data/com.swarmstudio.delivery.index?access_token=$tok" 2>/dev/null || echo '{}')
   rooms=$(jq -c --arg r "$rid" '(.roomIds // []) + [$r] | unique' <<<"$cur")
-  curl -sf -X PUT "$HS/_matrix/client/v3/user/$uid/account_data/com.swarmstudio.delivery.index?access_token=$tok" \
+  curl -sf -m 15 -X PUT "$HS/_matrix/client/v3/user/$uid/account_data/com.swarmstudio.delivery.index?access_token=$tok" \
     -H 'Content-Type: application/json' -d "$(jq -nc --argjson rs "$rooms" --arg by "$uid" \
       '{schemaVersion:2, roomIds:$rs, updatedBy:$by, updatedAt:(now*1000|floor)}')" >/dev/null
 }

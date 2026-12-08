@@ -327,10 +327,11 @@ if [ "$KEEP_ACCOUNTS" = 0 ]; then
       if _mx_room_kept "$RID" "$RNAME"; then
         _kept=$((_kept+1)); say "  ⏭ 保留 $RID${RNAME:+（$RNAME）}：不属于推演台，不清场"; continue
       fi
-      code=$(curl -s -o /dev/null -w "%{http_code}" -X DELETE "$HS/_synapse/admin/v2/rooms/$RID?access_token=$ADM" \
+      # force_purge 是服务端重操作（逐事件清史），放宽到 60s；其余本机接口一律 15s
+      code=$(curl -s -m 60 -o /dev/null -w "%{http_code}" -X DELETE "$HS/_synapse/admin/v2/rooms/$RID?access_token=$ADM" \
         -H 'Content-Type: application/json' -d '{"block":false,"purge":true,"force_purge":true}' 2>/dev/null)
       if [ "$code" = "200" ]; then _purged=$((_purged+1)); else _purge_failed=$((_purge_failed+1)); fi
-    done < <(curl -sf "$HS/_synapse/admin/v1/rooms?access_token=$ADM" 2>/dev/null \
+    done < <(curl -sf -m 15 "$HS/_synapse/admin/v1/rooms?access_token=$ADM" 2>/dev/null \
              | jq -r '.rooms[]? | [.room_id, (.name // "")] | @tsv' 2>/dev/null || true) || true
     if [ "$_purge_failed" = 0 ]; then
       say "✓ ${_purged} 间已提交 purge、保留 ${_kept} 间（异步收敛——起跑前复核 admin rooms：保留名单外=0）"
@@ -349,12 +350,12 @@ if [ "$KEEP_ACCOUNTS" = 0 ]; then
       u=$(basename "$tf" .token); T=$(head -1 "$tf" 2>/dev/null || true)
       [ -n "$T" ] || continue
       # 退出全部已加入房间（管道级 || true：github.token 等非 matrix 凭据 curl 必失败，勿中断）
-      curl -sf "$HS/_matrix/client/v3/joined_rooms?access_token=$T" 2>/dev/null | jq -r '.joined_rooms[]?' 2>/dev/null | while read -r rid; do
-        curl -sf -X POST "$HS/_matrix/client/v3/rooms/$rid/leave?access_token=$T" -d '{}' >/dev/null 2>&1 && say "  $u left $rid" || true
+      curl -sf -m 15 "$HS/_matrix/client/v3/joined_rooms?access_token=$T" 2>/dev/null | jq -r '.joined_rooms[]?' 2>/dev/null | while read -r rid; do
+        curl -sf -m 15 -X POST "$HS/_matrix/client/v3/rooms/$rid/leave?access_token=$T" -d '{}' >/dev/null 2>&1 && say "  $u left $rid" || true
       done || true
       # 拒绝全部待处理邀请（防下轮 relay/agent 扫到旧邀请误入旧房）
-      curl -sf "$HS/_matrix/client/v3/sync?access_token=$T&timeout=0&set_presence=offline" 2>/dev/null | jq -r '.rooms.invite | keys[]?' 2>/dev/null | while read -r rid; do
-        curl -sf -X POST "$HS/_matrix/client/v3/rooms/$rid/leave?access_token=$T" -d '{}' >/dev/null 2>&1 && say "  $u rejected invite $rid" || true
+      curl -sf -m 15 "$HS/_matrix/client/v3/sync?access_token=$T&timeout=0&set_presence=offline" 2>/dev/null | jq -r '.rooms.invite | keys[]?' 2>/dev/null | while read -r rid; do
+        curl -sf -m 15 -X POST "$HS/_matrix/client/v3/rooms/$rid/leave?access_token=$T" -d '{}' >/dev/null 2>&1 && say "  $u rejected invite $rid" || true
       done || true
     done
   fi

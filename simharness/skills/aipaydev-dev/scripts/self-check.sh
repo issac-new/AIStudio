@@ -138,13 +138,14 @@ install_from_src_release(){
   local url="https://github.com/${SRC_RELEASE_REPO}/releases/download/${tag}/${zip}"
   local tmp; tmp="$(mktemp -d "${TMPDIR:-/tmp}/swarm-yuan.XXXXXX")"
   echo "  → [$name] 下载源码包: $url"
-  if ! (cd "$tmp" && curl -fsSL -o "$zip" "$url"); then
+  # GitHub Release 外部下载（非本机服务），-m 放宽到 120s；无超时会在弱网下无限挂住自检
+  if ! (cd "$tmp" && curl -fsSL -m 120 -o "$zip" "$url"); then
     # 当天 tag 不存在（404）→ 降级到最近可用 -src tag 重试
     local fallback; fallback="$(_latest_src_tag)"
     if [[ -n "$fallback" && "$fallback" != "$tag" ]]; then
       url="https://github.com/${SRC_RELEASE_REPO}/releases/download/${fallback}/${zip}"
       echo "  → [$name] 当天 tag ${tag} 不存在，降级到最近可用 tag ${fallback}: $url"
-      if (cd "$tmp" && curl -fsSL -o "$zip" "$url"); then
+      if (cd "$tmp" && curl -fsSL -m 120 -o "$zip" "$url"); then
         warn "$name 源码包非当天（降级到 ${fallback}）；发版者跑 bash scripts/release-src-packages.sh 可更新到当天"
         tag="$fallback"
       else

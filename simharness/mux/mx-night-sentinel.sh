@@ -80,7 +80,7 @@ _msend() { # <text> <mentions>（凭据链失败静默——催办是尽力而�
   tok=$(cat "$SIM_ROOT/creds/fanfan.token" 2>/dev/null) || return 0
   room="${SCAN_ROOM:-$(grep '^room_analysis=' "$STATE" 2>/dev/null | cut -d= -f2)}"
   [[ -n "$room" ]] || return 0
-  curl -sf -X POST "http://127.0.0.1:8008/_matrix/client/v3/rooms/$room/send/m.room.message?access_token=$tok" \
+  curl -sf -m 15 -X POST "http://127.0.0.1:8008/_matrix/client/v3/rooms/$room/send/m.room.message?access_token=$tok" \
     -d "$(jq -nc --arg t "$1" --arg m "$2" '{msgtype:"m.text",body:$t,"m.mentions":{user_ids:($m|split(",")|map(select(length>0)))}}')" >/dev/null 2>&1 || true
 }
 

@@ -11,11 +11,7 @@ import { applyProvision, rollbackProvision } from './provision'
 import { fleetDir, readFleetReport } from './fleet'
 import { listProfiles } from './scan'
 import { canUserAccessProfile, type ProfileAccessDeps, type ProfileAccessUser } from '../services/hermes/profile-access'
-
-function bodyOf(ctx: unknown): Record<string, unknown> {
-  const req = (ctx as { request?: { body?: unknown } })?.request
-  return req?.body && typeof req.body === 'object' ? req.body as Record<string, unknown> : {}
-}
+import { bodyOf } from '../lib/http'
 
 function absoluteQuery(value: unknown, field: string): string | undefined {
   if (value === undefined || value === null || value === '') return undefined

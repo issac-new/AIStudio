@@ -12,7 +12,7 @@ import {
 import { checkSurfaceChain } from './surfaces'
 import { modelFingerprint } from './independence'
 import { resolveModelRef } from './model-fingerprint-source'
-import { ok as okBody, unavailable } from '../lib/http'
+import { bodyOf, denyUnlessSuperAdmin, ok as okBody, unavailable } from '../lib/http'
 import type { TrustCase } from './types'
 
 const router = new Router()
@@ -25,21 +25,6 @@ type Ctx = {
   query: Record<string, unknown>
   // body 由 bootstrap 的 body parser 挂载，Koa 的 Request 类型不含它。
   request: any
-}
-
-function writeDenied(ctx: Ctx): boolean {
-  const user = (ctx.state as { user?: { role?: string } } | undefined)?.user
-  if (user && user.role !== 'super_admin') {
-    ctx.status = 403
-    ctx.body = { ok: false, detail: '治理写面须 super_admin 权限' }
-    return true
-  }
-  return false
-}
-
-function bodyOf(ctx: Ctx): Record<string, unknown> {
-  const b = ctx.request.body
-  return b && typeof b === 'object' && !Array.isArray(b) ? (b as Record<string, unknown>) : {}
 }
 
 function actorOf(ctx: Ctx, _body: Record<string, unknown>): string {
@@ -111,7 +96,7 @@ router.get('/cases', async (ctx) => {
 })
 
 router.post('/cases', async (ctx) => {
-  if (writeDenied(ctx)) return
+  if (denyUnlessSuperAdmin(ctx)) return
   const b = bodyOf(ctx)
   try {
     const c = openCase({
@@ -138,7 +123,7 @@ router.get('/cases/:id', async (ctx) => {
 })
 
 router.post('/cases/:id/claims', async (ctx) => {
-  if (writeDenied(ctx)) return
+  if (denyUnlessSuperAdmin(ctx)) return
   const b = bodyOf(ctx)
   try {
     const added = addClaims(ctx.params.id, b.claims, actorOf(ctx, b))
@@ -150,7 +135,7 @@ router.post('/cases/:id/claims', async (ctx) => {
 })
 
 router.post('/cases/:id/begin-audit', async (ctx) => {
-  if (writeDenied(ctx)) return
+  if (denyUnlessSuperAdmin(ctx)) return
   const b = bodyOf(ctx)
   try {
     ctx.body = { ok: true, ...beginAudit(ctx.params.id, actorOf(ctx, b), b) }
@@ -160,7 +145,7 @@ router.post('/cases/:id/begin-audit', async (ctx) => {
 })
 
 router.post('/cases/:id/audits', async (ctx) => {
-  if (writeDenied(ctx)) return
+  if (denyUnlessSuperAdmin(ctx)) return
   const b = bodyOf(ctx)
   try {
     const audits = recordAudits(ctx.params.id, b.audits, actorOf(ctx, b))
@@ -172,7 +157,7 @@ router.post('/cases/:id/audits', async (ctx) => {
 })
 
 router.post('/cases/:id/admit', async (ctx) => {
-  if (writeDenied(ctx)) return
+  if (denyUnlessSuperAdmin(ctx)) return
   const b = bodyOf(ctx)
   try {
     const res = admit(ctx.params.id, actorOf(ctx, b), b)
@@ -184,7 +169,7 @@ router.post('/cases/:id/admit', async (ctx) => {
 })
 
 router.post('/cases/:id/checkpoint', async (ctx) => {
-  if (writeDenied(ctx)) return
+  if (denyUnlessSuperAdmin(ctx)) return
   const b = bodyOf(ctx)
   try {
     const checkpoint = writeCheckpoint(ctx.params.id, actorOf(ctx, b), b)

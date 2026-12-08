@@ -16,6 +16,7 @@
 import Router from '@koa/router'
 import type { Context } from 'koa'
 import { lastArchiveTime } from '../contextarchive/archive-store'
+import { bodyOf } from '../lib/http'
 import { addNote, deleteNote, hasNotesFile, listNotes, searchNotes, updateNote, type CtxNote } from './notes-store'
 
 const router = new Router({ prefix: '/api/ctx-notes' })
@@ -23,11 +24,6 @@ const router = new Router({ prefix: '/api/ctx-notes' })
 function bad(ctx: Context, detail: string): void {
   ctx.status = 400
   ctx.body = { ok: false, detail }
-}
-
-function bodyOf(ctx: Context): Record<string, unknown> {
-  // koa 核心类型无 body（bodyparser 增广）；与 inbox/approvals 控制器同款窄化转型
-  return ((ctx.request as { body?: unknown }).body ?? {}) as Record<string, unknown>
 }
 
 /** 单条笔记视图：附新鲜度（无归档=不可能 stale，恒 false）。 */

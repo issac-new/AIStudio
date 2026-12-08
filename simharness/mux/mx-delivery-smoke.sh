@@ -136,7 +136,7 @@ dlv_assert "retro 工件在中央仓" "[ -f '$WORK/$ART/retrospective.md' ]"
 dlv_assert "metrics-log 追加行存在" "grep -q '$CASE_ID' '$WORK/$ART/metrics-log.csv'"
 FINAL_STAGE=$(dlv_case_state_read "$OWNER" "$ROOM" "$CASE_ID" | jq -r '.stage')
 dlv_assert "case 终态 P6" "[ '$FINAL_STAGE' = 'P6' ]"
-HUMAN_SENDERS=$(curl -sf "$HS/_matrix/client/v3/rooms/$ROOM/messages?access_token=$(load_token "$OWNER")&dir=b&limit=200" \
+HUMAN_SENDERS=$(curl -sf -m 15 "$HS/_matrix/client/v3/rooms/$ROOM/messages?access_token=$(load_token "$OWNER")&dir=b&limit=200" \
   | jq -r '.chunk[] | select(.type=="com.swarmstudio.delivery.gate" and (.content.gate=="G1" or .content.gate=="G5")) | .sender' | sort -u)
 dlv_assert "G1/G5 HumanGate sender=人类账号" "[ \"$HUMAN_SENDERS\" = \"$(human_mxid $OWNER)\" ]"
 

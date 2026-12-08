@@ -7,7 +7,7 @@ import {
   createProject, finalizeRun, getProjectOrFail, listAllProjects, reviewRecord, runLedger, startRun, submitCandidate, verifyCandidate,
 } from './engine'
 import { surfaceCatalogForApi } from './exposed'
-import { fail } from '../lib/http'
+import { bodyOf, fail } from '../lib/http'
 
 // 挂载契约（2026-10-22 走查批修正）：子路由**不带前缀**，由 governance-controller
 // router.use('/secaudit') 嵌套挂载（sim-launch 同款先例）——@koa/router 嵌套下
@@ -24,12 +24,6 @@ function failProblems(ctx: Context, status: number, problems: Array<{ code: stri
 /** 取失败分支的问题清单（TS 窄化助手：调用点已判 !result.ok）。 */
 function problemsOf<T>(r: RuleResult<T>): Array<{ code: string; detail: string }> {
   return ruleProblems(r)
-}
-
-/** Koa 请求体（TS 类型缺口助手：body 由 @koa/bodyparser 挂载）。 */
-function bodyOf(ctx: { request: unknown }): Record<string, unknown> {
-  const req = ctx.request as { body?: unknown }
-  return (req.body ?? {}) as Record<string, unknown>
 }
 
 secAuditRoutes.get('/catalog', (ctx) => {

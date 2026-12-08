@@ -17,7 +17,7 @@ import Router from '@koa/router'
 import { spawn, spawnSync, type ChildProcess } from 'child_process'
 import { closeSync, existsSync, openSync, readFileSync, statSync } from 'fs'
 import { resolve } from 'path'
-import { fail } from '../lib/http'
+import { denyUnlessSuperAdmin, fail } from '../lib/http'
 import { auditAfterStop, captureBefore, type StopAudit } from './stop-audit'
 
 const RUN_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/
@@ -74,16 +74,6 @@ function enabled(): boolean {
   return process.env.SIM_HARNESS_LAUNCH === '1'
 }
 
-function writeDenied(ctx: { state?: unknown; status?: number; body?: unknown }): boolean {
-  const user = (ctx.state as { user?: { role?: string } } | undefined)?.user
-  if (user && user.role !== 'super_admin') {
-    ctx.status = 403
-    ctx.body = { ok: false, error: 'harness 启动须 super_admin 权限' }
-    return true
-  }
-  return false
-}
-
 function logTail(file: string, maxBytes = 12_000): string {
   try {
     if (!existsSync(file)) return ''
@@ -122,7 +112,7 @@ simLaunchRoutes.post('/start', (ctx) => {
     fail(ctx, 403, 'harness 启动未启用（后端需以 SIM_HARNESS_LAUNCH=1 启动）——默认关闭是安全边界')
     return
   }
-  if (writeDenied(ctx)) return
+  if (denyUnlessSuperAdmin(ctx, 'harness 启动须 super_admin 权限')) return
   if (child) {
     fail(ctx, 409, `已有 harness 推演在跑：${running?.runId ?? 'unknown'}`)
     return
@@ -201,7 +191,7 @@ simLaunchRoutes.post('/stop', async (ctx) => {
     fail(ctx, 403, 'harness 启动未启用（SIM_HARNESS_LAUNCH=1）')
     return
   }
-  if (writeDenied(ctx)) return
+  if (denyUnlessSuperAdmin(ctx, 'harness 启动须 super_admin 权限')) return
   const proc = child
   if (!proc) {
     fail(ctx, 409, '当前没有本进程拉起的 harness 推演')

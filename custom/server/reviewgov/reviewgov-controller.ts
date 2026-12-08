@@ -34,6 +34,7 @@ import {
   type ActorKind, type CheckState, type FindingSeverity, type Resolution, type ReviewCase,
   type ReviewEvalPrediction, type SignalKind,
 } from './types'
+import { bodyOf } from '../lib/http'
 
 const router = new Router({ prefix: '/gov' })
 
@@ -41,12 +42,6 @@ function actorOf(ctx: Context): string | undefined {
   const user = (ctx.state as { user?: { id?: number | string; username?: string } } | undefined)?.user
   if (!user) return undefined
   return user.username ?? (user.id !== undefined ? String(user.id) : undefined)
-}
-
-function bodyOf(ctx: Context): Record<string, unknown> {
-  // koa 的 Request 类型未声明 body（由 bodyparser 运行时注入）；显式收窄避免类型误报。
-  const req = ctx.request as unknown as { body?: unknown }
-  return (req.body ?? {}) as Record<string, unknown>
 }
 
 function str(v: unknown): string | undefined {

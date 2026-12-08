@@ -483,6 +483,14 @@ export function argDigest(args: unknown): string {
 
 const SENSITIVE_KEY = /token|secret|password|passwd|api[_-]?key|apikey|authorization|auth[_-]?header|cookie|credential|private[_-]?key|access[_-]?key|session[_-]?id/i
 
+/**
+ * 敏感键名单一判定入口（custom/server/AGENTS.md 指定本模块为脱敏单一事实源）。
+ * incident 语义层与 orgloop 台账校验共用此函数，不再各持正则副本（2026-12-08 批四）。
+ */
+export function isSensitiveKey(name: string): boolean {
+  return SENSITIVE_KEY.test(name)
+}
+
 function redactScalar(value: unknown, maxChars: number): unknown {
   if (typeof value === 'string') {
     return value.length > maxChars ? `${value.slice(0, maxChars)}…` : value

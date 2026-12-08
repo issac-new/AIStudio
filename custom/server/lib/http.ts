@@ -11,6 +11,7 @@
 //   fail(ctx, status, error, o)  → status≥400 { ok: false, error, code?, problems? }
 //   unavailable(ctx, note)       → 200 { ok: true, available: false, note }（读模型降级）
 //   bodyOf(ctx) / writeDenied(ctx)  → 入参与 403 的统一实现
+//   denyUnlessSuperAdmin(ctx)       → super_admin 写面守卫（布尔形，拒绝时已写 403）
 import type { Context } from 'koa'
 
 export interface FailOptions {
@@ -61,4 +62,18 @@ export function bodyOf<T extends Record<string, unknown> = Record<string, unknow
 /** 权限拒绝：403 + ok:false + code */
 export function writeDenied(ctx: Context, error = '权限不足', code = 'forbidden'): void {
   fail(ctx, 403, error, { code })
+}
+
+/**
+ * super_admin 写面守卫（2026-12-08 批四：trust / harness workbench / sim-launch 三处
+ * 同名布尔副本收敛于此）：已认证且角色不是 super_admin 时经 fail() 写 403 并返回 true；
+ * 未启用鉴权的部署（ctx.state 无 user）放行。调用方：`if (denyUnlessSuperAdmin(ctx)) return`。
+ */
+export function denyUnlessSuperAdmin(ctx: Context, error = '治理写面须 super_admin 权限'): boolean {
+  const user = (ctx.state as { user?: { role?: string } } | undefined)?.user
+  if (user && user.role !== 'super_admin') {
+    fail(ctx, 403, error, { code: 'forbidden' })
+    return true
+  }
+  return false
 }

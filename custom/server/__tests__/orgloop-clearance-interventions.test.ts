@@ -124,6 +124,12 @@ describe('validateKeyLedger — 密钥最小台账校验（C11，R13）', () => 
     expect(validateKeyLedger([{ name: 'x', owner: 'y', api_key: 'z' }]).ok).toBe(false)
     expect(validateKeyLedger([{ name: 'x', owner: 'y', password: 'z' }]).ok).toBe(false)
   })
+  it('本体禁入收敛到 toolcontract 单一事实源：authorization/cookie/session_id 同样被拒', () => {
+    // 旧副本缺 authorization 等键名（2026-12-08 批四收敛到 isSensitiveKey 后补齐）
+    expect(validateKeyLedger([{ name: 'x', owner: 'y', authorization: 'Bearer z' }]).ok).toBe(false)
+    expect(validateKeyLedger([{ name: 'x', owner: 'y', cookie: 'z' }]).ok).toBe(false)
+    expect(validateKeyLedger([{ name: 'x', owner: 'y', session_id: 'z' }]).ok).toBe(false)
+  })
   it('行数上限 200/非数组/name 必填/日期格式受控', () => {
     expect(validateKeyLedger('nope').ok).toBe(false)
     expect(validateKeyLedger(new Array(201).fill({ name: 'a', owner: 'b' })).ok).toBe(false)

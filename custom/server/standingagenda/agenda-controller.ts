@@ -10,7 +10,7 @@
 // 变更发 govbus autonomy 域事件（对齐 proactivity-controller 先例）。
 import Router from '@koa/router'
 import { appendGovEvent } from '../govbus/event-log'
-import { created, fail as httpFail, ok } from '../lib/http'
+import { bodyOf, created, fail as httpFail, ok } from '../lib/http'
 import type { AutomationEvent } from '../automations/automation-rules'
 import { DEFAULT_ATTENTION_PREFS, govern, type InterventionCandidate } from '../proactivity/intervention-governor'
 import { appendIntervention, historyItems, readLedger, type InterventionRecord } from '../proactivity/intervention-ledger'
@@ -37,11 +37,6 @@ function actorOf(ctx: { state: unknown }): string | undefined {
   const user = (ctx.state as { user?: { id?: number | string; username?: string } } | undefined)?.user
   if (!user) return undefined
   return user.username ?? (user.id !== undefined ? String(user.id) : undefined)
-}
-
-/** 读请求体（typecheck:harness 无 bodyparser 类型面——proactivity-controller 同款收窄）。 */
-function bodyOf(ctx: { request: unknown }): Record<string, unknown> {
-  return ((ctx.request as { body?: unknown }).body ?? {}) as Record<string, unknown>
 }
 
 const STATUS_FLOW: Record<StandingAgendaStatus, StandingAgendaStatus[]> = {

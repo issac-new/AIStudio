@@ -389,7 +389,7 @@ synapse_register_api() { # <localpart> <password>
   log "已注册 matrix 用户 @$u:${SERVER_NAME}（远端注册 API）"
 }
 mx_login() { # <localpart> <password> → access_token
-  curl -sf "$HS/_matrix/client/v3/login" \
+  curl -sf -m 15 "$HS/_matrix/client/v3/login" \
     -H "Content-Type: application/json" \
     -d "{\"type\":\"m.login.password\",\"identifier\":{\"type\":\"m.id.user\",\"user\":\"$1\"},\"password\":\"$2\"}" \
     | jq -r '.access_token'
@@ -453,10 +453,10 @@ mx_apply_displaynames() { # 幂等：所有人类+agent 账号 displayname → �
 mx() { # <token> <method> <api-path> [json-body]
   local token="$1" method="$2" path="$3" body="${4:-}"
   if [[ -n "$body" ]]; then
-    curl -sf -X "$method" "$HS/_matrix/client/v3/$path?access_token=$token" \
+    curl -sf -m 15 -X "$method" "$HS/_matrix/client/v3/$path?access_token=$token" \
       -H 'Content-Type: application/json' -d "$body"
   else
-    curl -sf -X "$method" "$HS/_matrix/client/v3/$path?access_token=$token"
+    curl -sf -m 15 -X "$method" "$HS/_matrix/client/v3/$path?access_token=$token"
   fi
 }
 mx_room_members() { # <token> <roomId> → 每行一个已加入成员 mxid（09-26 补定义：缺失致进群核验 8 连误报）
@@ -506,7 +506,7 @@ mx_send() { # <token> <roomId> <text> [mentioned-mxid[,mxid2...]] → event_id
 }
 mx_messages() { # <token> <roomId> [limit] → 倒序 m.room.message 数组
   local token="$1" room="$2" limit="${3:-80}"
-  curl -sf "$HS/_matrix/client/v3/rooms/$room/messages?access_token=$token&dir=b&limit=$limit" \
+  curl -sf -m 15 "$HS/_matrix/client/v3/rooms/$room/messages?access_token=$token&dir=b&limit=$limit" \
     | jq -c '[.chunk[] | select(.type == "m.room.message")]'
 }
 mx_wait_sender() { # <token> <roomId> <sender-mxid> <marker-event-id> <timeout> [pattern] → body
@@ -1824,6 +1824,25 @@ if [[ -z "${RFD_ONELINE:-}" ]]; then
     *)       RFD_ONELINE="为收单商户开发兼容微信/支付宝双端的小程序支付收银台，含统一下单、渠道适配（财付通/支付宝）、支付结果通知与对账字段支撑" ;;
   esac
 fi
+
+# 验收编号清单提取（2026-12-08 批四·主驱动容错分支可达）：set -euo pipefail 下恒以 0
+# 退出。原行内管道（sed|grep -oE|sort|tr）在 grep 无命中时退出 1，赋值语句失败把脚本
+# 杀在「判空并记问题单」分支之前（本机 bash 3.2.57 复现）；收进库函数后调用点恒成功，
+# 空清单走调用方的问题单分支。输出去重排序后的 AC 编号（空格分隔带尾空格，无则空串）。
+mx_extract_ac_list() { # <需求书路径> → "AC-1 AC-2 " 或空串
+  local doc="${1:-}"
+  [[ -n "$doc" && -f "$doc" ]] || return 0
+  sed -n '/^## .*验收标准/,/^## /p' "$doc" 2>/dev/null | grep -oE "AC-[0-9]+" | sort -u | tr '\n' ' ' || true
+  return 0
+}
+
+# 同型容错（同批变更 4）：从 git 对象里取首个匹配行。文件缺席或 grep 无命中时
+# 管道退出非 0，pipefail 下赋值语句会把脚本杀在判空分支之前；库函数恒以 0 退出，
+# 空串交调用方分支处理。
+mx_git_show_first_match() { # <repo> <ref:path> <ere-pattern> → 首个命中行或空串
+  git -C "${1:?}" show "${2:?}" 2>/dev/null | grep -E "${3:?}" | head -1 || true
+  return 0
+}
 
 # 账号工作区（V2：中央仓每账号一棵工作树；kanban dispatcher worker 另用每板 workspaces）
 workspace() { echo "$SIM_ROOT/workspaces/$1/aipaydev"; }

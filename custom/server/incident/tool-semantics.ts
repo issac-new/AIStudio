@@ -5,6 +5,8 @@
 // 纯函数：tool 调用（名+实参）→ 业务动作短语。只读实参中安全字段（路径/URL/命令
 // 首段），不落敏感值（密钥/token 类键名一律不读值——脱敏纪律）。未识别工具返回
 // null 如实降级，不硬造语义。
+import { isSensitiveKey } from '../toolcontract/contract'
+
 export interface ToolSemantic {
   /** 业务动作短语（人话，如"访问 example.com""执行命令 npm run build"）。 */
   phrase: string
@@ -12,15 +14,15 @@ export interface ToolSemantic {
   grain: 'exact' | 'generic'
 }
 
-/** 值安全提取：只取白名单键，且只留前 60 字符（防长命令全文进报告层）。 */
+/** 值安全提取：只取白名单键，且只留前 60 字符（防长命令全文进报告层）。
+ *  敏感键防御：命中 toolcontract 单一事实源（isSensitiveKey）的键名一律不读值——
+ *  即使未来把敏感键加进白名单，也先在这里被拦下。 */
 function safeStr(args: Record<string, unknown> | undefined, key: string): string | undefined {
+  if (isSensitiveKey(key)) return undefined
   const v = args?.[key]
   if (typeof v !== 'string' || !v.trim()) return undefined
   return v.trim().slice(0, 60)
 }
-
-/** 敏感键防御：这些键的值绝不读（即使未来加进白名单也先过这里）。 */
-const SENSITIVE_KEYS = /token|secret|password|apikey|api_key|credential|authorization/i
 
 export function describeToolCall(tool: string, args?: unknown): ToolSemantic | null {
   const a = (args && typeof args === 'object' && !Array.isArray(args)) ? args as Record<string, unknown> : undefined
@@ -84,5 +86,3 @@ function hostOf(url: string): string {
     return url.slice(0, 40)
   }
 }
-
-export { SENSITIVE_KEYS }
