@@ -50,6 +50,7 @@
 | L039 | 2026-12-07 | 十篇微信公众号文章：《Craft Anything》《PStack 24 条原则》《Rakazo 架构与时序》《美团 AIDE》《harness-audit》《GUARD 解读》《CipherBridge》《货拉拉千人 AI Coding》《Formal Papers》《CyberEvolver 深度解读》（01、05 到 10 为新源；02、03、04 为 L034 同源，06 为 L026 同论文；原文、图片与一手核验材料存档 `~/.hermes/shared/research/20261207-ten-article-absorption/`） | 全文级 | AIStudio | 0/2/42/6/5 | 1/0/0 | 有 | `docs/superpowers/specs/2026-12-07-ten-article-absorption.md` | 2027-01-06 |
 | L040 | 2026-12-07 | 四篇微信公众号文章：《AI OD：2027·人机协同系统·编制配置方法与算例》《Dave Ulrich：每个人都在误解 HR》《微软CEO纳德拉最新长文：智能有两大前沿》《一文拆解 Google People Analytics》（四篇均为新源；原文、图片与一手核验材料存档 `~/.hermes/shared/research/20261207-quad-article-absorption/`） | 全文级 | AIStudio | 3/1/12/3/6 | 3/0/0 | 无 | `docs/superpowers/specs/2026-12-07-outcome-eval-evidence-binding.md` | 2027-01-06 |
 | L041 | 2026-12-08 | 微信《Anthropic 长文揭秘 FDE 企业 Agent 落地 13 步》（AGI Hunt，2026-12-07），Anthropic 一手原文《How Anthropic's engineers turn ideas into AI agents》（2026-12-07，Abby Sticha）全文编译，已回溯一手并逐条核对；26 条机制 1/8/8/6/0，批一（BPA 准入就绪三态＋该不该做成 Agent 问卷＋asIs/toBe 对照）与批二（合同验收线锁定联签、结算双签＋运营就绪、评测 rationale＋敏感数据约定＋留出集默认、单次成本告警）已落地；存档 `~/.hermes/shared/research/20261208-anthropic-fde-agent-to-prod/`） | 全文级 | AIStudio | 1/8/8/6/0 | 0/0/0 | 无 | `docs/superpowers/specs/2026-12-08-anthropic-fde-13steps-absorption.md` | 2027-01-07 |
+| L042 | 2026-12-08 | 两篇微信公众号文章：《Claude-Code-Game-Studios…把整个工作室搬进了终端》（青鱼学AI，2026-11-09）、《3D可视化 + AI Vibe Coding…做一套互动教材有多酷？》（柳杉前端，2026-11-23），另核对四个开源仓（Donchitos/Claude-Code-Game-Studios v1.3.0、derekfuture/livebook、iamtechartist/every-joule-lesson1、z3Ra1n/every-joule-skill）与两个学习网站一手读数（两文均为新源；原文、图片、仓库浅克隆与一手核验材料存档 `~/.hermes/shared/research/20261208-family-teacher-content-quality-absorption/`；注：本轮原拟 L041，因与同日 FDE 批撞号退让改 L042） | 源码级 | hermes 智能体团队（家庭教师团队） | 10/2/3/2/3 | 5/7/0 | 无 | `docs/superpowers/specs/2026-12-08-family-teacher-content-quality-absorption.md` | 2027-01-06 |
 
 ## 二、记档待定
 
@@ -214,6 +215,8 @@
 | P157 | L041 | 评测专家审核界面改造（A13）：建集与发起运行现要粘贴 JSON，人工改判只收「是／否」无「本该怎么做」，纠正不产生新案例。触发＝评测域进入真实使用阶段（现 19 次运行全是内部校准） | 2027-01-07 | 记档待定 |
 | P158 | L041 | 评分器按错误代价加权（A15）：断言无权重，无「漏报比误报严重」阈值；该权重在受监管语境才成立，本仓无受监管工作流。触发＝出现真实的高风险评测集 | 2027-01-07 | 记档待定 |
 | P159 | L041 | 按用例验收标准生成发布核查清单（A18）：现有冒烟与验证器按仓内制品固定，非按验收标准生成；统一成生成器是中件。触发＝下一个发版批或出现第二个需逐项核查的制品；推演内影子对照（非同题同尺对打）随本项一并评估 | 2027-01-07 | 记档待定 |
+| P160 | L042 | z3Ra1n/every-joule-skill 的 PolyForm-NC 1.0.0 引擎能否在家长陪同+限时场景下作为「家长陪同探究页」的生成器（引擎代码入本队家庭教师技能目录 `~/.hermes/skills/` 下，须注明来源与许可）。触发＝确认家庭内部非商业使用场景与许可兼容 | 2027-01-06 | 记档待定 |
+| P161 | L042 | 教案渲染器的插图块已接通通道（image 块 + 生图技能 apikey-image-gen），但首次「真实生图嵌进教案」未跑——生图技能经 Web UI，需 Web UI 在线且有内容需求。触发＝有真实教案内容需求且 Web UI 可用 | 2027-01-06 | 记档待定 |
 
 记档待定项的退役判据沿用域退役判据：多轮确认人与智能体都不用才退役，入站引用数只是静态证据。
 
