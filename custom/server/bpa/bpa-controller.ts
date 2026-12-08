@@ -29,6 +29,7 @@ import { readTaskLinks, upsertTaskLink, removeTaskLink, groupByProcess } from '.
 import { assessAdmission, ADMISSION_RULES } from './bpa-admission'
 import { appendAdmissionRecord, readAdmissionStore, type BpaAdmissionRecord } from './bpa-admission-store'
 import { deriveAdmissionSignatureState } from './bpa-admission-status'
+import { assessReadiness, validateReadinessInput, processSummaryPendingItems } from './bpa-readiness'
 import { buildKpiMeasureDraft } from './bpa-kpi-draft'
 import { listPeople } from '../agentidentity/people'
 import { requireAuthenticatedActor } from '../approval-inbox/human-gate'
@@ -259,6 +260,10 @@ router.get('/admission', async (ctx: Context) => {
       const nodeUpdatedAt = typeof n.updatedAt === 'number' && n.updatedAt > 0 ? n.updatedAt : null
       return {
         ...current,
+        // 就绪问卷与流程对照（2026-12-08 批一 D1/D2）：与排除规则并列披露，不参与签署状态判定
+        asIs: n.asIs ?? '',
+        toBe: n.toBe ?? '',
+        readiness: assessReadiness(n.readiness),
         latest,
         nodeUpdatedAt: typeof n.updatedAt === 'number' ? n.updatedAt : 0,
         signatureState: deriveAdmissionSignatureState({ current, latest, nodeUpdatedAt, sourcesAvailable }),
@@ -311,12 +316,23 @@ router.post('/admission/:nodeId/sign', async (ctx: Context) => {
     return
   }
   const assessment = assessAdmission(node, { activePeople })
-  if (conclusion === 'pilot' && assessment.derived === 'blocked') {
-    fail(ctx, 409, '存在命中或无法判定的排除规则，不能签署「可进入试点」——先补齐缺口，或签署「暂缓」', {
-      code: 'admission_blocked',
-      problems: assessment.pendingItems,
-    })
-    return
+  // 开建就绪与流程对照门禁（2026-12-08 批一 D1/D2）：与排除规则并列但分离，
+  // 签署 pilot 时任一未清即 409，待补清单合并给出；deferred 不受此限。
+  // 存量已签 pilot 不回填、不失效——签署状态判定（bpa-admission-status）一字未改。
+  const readinessAssessment = assessReadiness(node.readiness)
+  if (conclusion === 'pilot') {
+    const summaryProblems = processSummaryPendingItems(node)
+    const allPending = [...assessment.pendingItems, ...readinessAssessment.pendingItems, ...summaryProblems]
+    if (allPending.length > 0) {
+      const blockedByRules = assessment.derived === 'blocked'
+      fail(ctx, 409, blockedByRules
+        ? '存在命中或无法判定的排除规则，不能签署「可进入试点」——先补齐缺口，或签署「暂缓」'
+        : '开建就绪未清（就绪五类任一缺/无日期，或现状/目标流程摘要未填写），不能签署「可进入试点」——先补齐待补项，或签署「暂缓」', {
+        code: blockedByRules ? 'admission_blocked' : 'readiness_incomplete',
+        problems: allPending,
+      })
+      return
+    }
   }
   let record: BpaAdmissionRecord
   try {
@@ -329,12 +345,64 @@ router.post('/admission/:nodeId/sign', async (ctx: Context) => {
       pendingItems: assessment.pendingItems,
       signedBy: actor.username,
       nodeUpdatedAt: node.updatedAt,
+      // 签署时的事实快照：事后登记变化不改写历史（同 rulesSnapshot 纪律）
+      ...(conclusion === 'pilot' ? { readinessSnapshot: readinessAssessment, asIs: node.asIs ?? '', toBe: node.toBe ?? '' } : {}),
     })
   } catch (e) {
     fail(ctx, 500, e instanceof Error ? e.message : String(e), { code: 'admission_store_unavailable' })
     return
   }
   ok(ctx, { record, assessment })
+})
+
+// —— 开建就绪登记（2026-12-08 批一 D1/D2）：就绪问卷 + 流程对照摘要的统一写入面 ——
+// 不经普通节点编辑：登记是准入行为，须登录身份并留 registeredBy/registeredAt。
+// 整体替换语义：问卷是一张快照，部分更新请客户端读后全量回写（同签署快照纪律）。
+// asIs/toBe 为节点字段、随本接口一并落盘（准入面板编辑不碰全量节点载荷，避免丢字段）。
+// 注意：写节点会刷新 updatedAt，此前签署随之变 stale（节点事实已变，同 PUT /node）。
+router.put('/admission/:nodeId/readiness', async (ctx: Context) => {
+  let actor: { username: string }
+  try {
+    actor = requireAuthenticatedActor(ctx)
+  } catch (e) {
+    fail(ctx, 401, e instanceof Error ? e.message : '需要登录身份', { code: 'authenticated_actor_required' })
+    return
+  }
+  const validated = validateReadinessInput(ctx.request.body)
+  if (!validated.ok) {
+    fail(ctx, 400, '就绪登记输入非法', { code: 'invalid_input', problems: validated.problems })
+    return
+  }
+  const body = (ctx.request.body ?? {}) as { asIs?: unknown; toBe?: unknown }
+  const asIs = typeof body.asIs === 'string' ? body.asIs.trim() : undefined
+  const toBe = typeof body.toBe === 'string' ? body.toBe.trim() : undefined
+  const archRead = readArchitectureDetail()
+  if (!archRead.available) {
+    fail(ctx, 503, `架构存储不可用，无法确认节点 ${ctx.params.nodeId}：${archRead.problem}`, { code: 'bpa_store_unavailable' })
+    return
+  }
+  const node = archRead.architecture.nodes.find((n) => n.id === ctx.params.nodeId)
+  if (!node) {
+    fail(ctx, 404, `节点 ${ctx.params.nodeId} 不存在`, { code: 'not_found' })
+    return
+  }
+  const registration = { ...validated.input, registeredAt: Date.now(), registeredBy: actor.username }
+  try {
+    upsertNode(archRead.architecture, { ...node, readiness: registration, ...(asIs !== undefined ? { asIs } : {}), ...(toBe !== undefined ? { toBe } : {}) })
+    writeArchitecture(archRead.architecture.nodes, archRead.architecture.config)
+    recordAudit(validateArchitecture(archRead.architecture), 'write')
+  } catch (e) {
+    fail(ctx, 500, e instanceof Error ? e.message : String(e), { code: 'bpa_store_unavailable' })
+    return
+  }
+  ok(ctx, {
+    nodeId: node.id,
+    readiness: assessReadiness(registration),
+    asIs: asIs ?? node.asIs ?? '',
+    toBe: toBe ?? node.toBe ?? '',
+    registeredBy: actor.username,
+    registeredAt: registration.registeredAt,
+  })
 })
 
 // —— KPI → 合同度量草稿（2026-12-02 批一）：只读 BPA 正本，不写 Outcome、不改 BPA ——

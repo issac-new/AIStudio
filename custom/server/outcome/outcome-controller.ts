@@ -125,7 +125,8 @@ import type {
   RequesterDomainFacts,
   TaskRunFacts,
 } from './service-link-resolution'
-import { suggestVerdict, validateSettlementInput, latestCurrentMeasurement } from './settlement'
+import { suggestVerdict, validateSettlementInput, latestCurrentMeasurement, validateSettlementCoSign, checkOperationalReadiness } from './settlement'
+import { ACCEPTANCE_FROZEN_STATUSES, frozenAcceptanceTouched } from './validate'
 import { validateTeam } from './team-validate'
 import { OUTCOME_STATUSES } from './types'
 import type {
@@ -252,7 +253,9 @@ const isStrArray = (v: unknown): v is string[] =>
 
 /** 合同可由客户端提供的字段白名单：服务端管理面（schemaVersion/version/status/
  *  createdAt/updatedAt）与身份冒用面（signedBy/actor/recordedBy）一律不在此列——
- *  白名单外的键直接丢弃，客户端冒传被静默忽略而非污染合同。 */
+ *  白名单外的键直接丢弃，客户端冒传被静默忽略而非污染合同。
+ *  D4（FDE 批二）：rollbackTrigger 入白名单——创建或修订时登记回滚触发条件，
+ *  结算就绪门要求非空（存量合同可在 observing 期经 PUT 补登）。 */
 const CONTRACT_INPUT_FIELDS = [
   'rootTaskId',
   'title',
@@ -267,6 +270,7 @@ const CONTRACT_INPUT_FIELDS = [
   'verificationOwnerId',
   'contextPolicy',
   'learningOptIn',
+  'rollbackTrigger',
 ] as const
 
 function pickFields(body: Record<string, unknown>, fields: readonly string[]): Record<string, unknown> {
@@ -976,6 +980,25 @@ export function createOutcomeRoutes(opts: OutcomeControllerOptions = {}): Router
       fail(ctx, 422, 'owner/verifier 未在人员名单激活', { code: 'invalid_input', problems: activeProblems })
       return
     }
+    // D3 验收线冻结：observing 起 acceptance 与 measures 的 target/operator 冻结，
+    // 变更须 verificationOwnerId 联签（coSign=当前 verificationOwnerId）；冻结前维持
+    // owner 单签。冻结修订仍走 version+1 与乐观并发，不另起状态码。
+    if ((ACCEPTANCE_FROZEN_STATUSES as readonly string[]).includes(contract.status)) {
+      const touched = frozenAcceptanceTouched(contract, patch as Partial<OutcomeContract>)
+      if (touched.length) {
+        const coSign = typeof body.coSign === 'string' ? body.coSign.trim() : ''
+        if (coSign !== contract.verificationOwnerId) {
+          fail(ctx, 422, '验收线已冻结（D3）：冻结字段修订须验证责任人联签', {
+            code: 'cosign_required',
+            problems: [
+              `触碰冻结字段：${touched.join('、')}`,
+              `修订须携带 coSign=合同当前 verificationOwnerId（${contract.verificationOwnerId}）`,
+            ],
+          })
+          return
+        }
+      }
+    }
     const result = updateContract(id, patch as never, expectedVersion, actor)
     if (!result.ok || !result.contract) {
       const status = result.code === 'version_conflict' ? 409 : result.code === 'write_failed' ? 500 : 422
@@ -1545,6 +1568,22 @@ export function createOutcomeRoutes(opts: OutcomeControllerOptions = {}): Router
       })
       return
     }
+    // D4 结算双签：owner（actor 经 authz）之外，verificationOwner 也须在请求里联签
+    // （coSign=当前 verificationOwnerId），缺一拒绝。
+    const coSignCheck = validateSettlementCoSign(body, contract)
+    if (coSignCheck.problems.length) {
+      fail(ctx, 422, '结算双签缺一（D4）', { code: 'cosign_required', problems: coSignCheck.problems })
+      return
+    }
+    // D4 运营就绪门：团队 active 且成员非空＋rollbackTrigger 已登记，缺一 422 带原因码。
+    const readiness = checkOperationalReadiness(contract, getTeam(id))
+    if (!readiness.ok) {
+      fail(ctx, 422, '运营就绪检查未通过（D4）', {
+        code: 'not_operationally_ready',
+        problems: readiness.reasons,
+      })
+      return
+    }
     const settlement = {
       settlementId: settlementId ?? `set-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
       outcomeId: id,
@@ -1555,6 +1594,8 @@ export function createOutcomeRoutes(opts: OutcomeControllerOptions = {}): Router
       ...(nonEmpty(body.gapNote) ? { gapNote: body.gapNote } : {}),
       ...(typeof body.nextReviewAt === 'number' ? { nextReviewAt: body.nextReviewAt } : {}),
       signedBy: actor, // 服务端身份，客户端传值忽略
+      // D4 双签留痕：联签人随结算正身入追加制事件账（verificationOwnerId 服务端取值，客户端冒传不算）
+      coSignedBy: contract.verificationOwnerId,
       signedAt: Date.now(),
     }
     const signed = appendEvent(

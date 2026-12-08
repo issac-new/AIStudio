@@ -14,6 +14,7 @@ import {
   listRuns,
   loadEvalConfig,
   reflowTraceToSet,
+  registerSensitiveDataPolicy,
   runReplayEval,
   sealSet,
   verifyRemediation,
@@ -28,6 +29,8 @@ beforeEach(() => {
   storeDir = mkdtempSync(join(tmpdir(), 'eval-origin-store-'))
   traceDir = mkdtempSync(join(tmpdir(), 'eval-origin-trace-'))
   _useStoreDirForTests(storeDir)
+  // 整会话取证/生产回流前置约定（L041 批二 fail-closed）：夹具显式登记后放行。
+  registerSensitiveDataPolicy({ agreedBy: 'tester', method: 'args-summary-only' })
   process.env.EVAL_TRACE_DIR = traceDir
   process.env.HERMES_TRACES_DIR = traceDir
   _resetJudgeDefaultsForTests()

@@ -8,6 +8,7 @@ import { homedir } from 'node:os'
 import { atomicWriteJson } from '../lib/fs-store'
 import { underWebUi } from '../lib/paths'
 import type { AdmissionRuleResult } from './bpa-admission'
+import type { ReadinessAssessment } from './bpa-readiness'
 import type { BpaNode } from './bpa-types'
 
 export type AdmissionConclusion = 'pilot' | 'deferred'
@@ -28,6 +29,11 @@ export interface BpaAdmissionRecord {
   signedAt: number
   /** 签署绑定的节点 updatedAt；存量记录无此字段、不回填（2026-12-02 FDE 批一） */
   nodeUpdatedAt?: number
+  /** 签署时的就绪问卷快照（2026-12-08 批一；存量记录无此字段、不回填） */
+  readinessSnapshot?: ReadinessAssessment
+  /** 签署时并排核对的现状/目标流程摘要（2026-12-08 批一；存量记录无此字段、不回填） */
+  asIs?: string
+  toBe?: string
 }
 
 export function admissionStoreFile(): string {

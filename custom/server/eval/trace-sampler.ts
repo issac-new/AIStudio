@@ -3,12 +3,18 @@
 // 固定评测集需要真实运行轨迹做样本；本模块把 L2 trace JSONL 转成 Eval Studio
 // 的 Evidence（transcript/toolCalls/efficiency），由调用方决定是否建集。
 // 安全：只取工具名/状态/耗时与参数摘要（不落原值）；sessionId 做路径字符校验。
+//
+// L041 批二（2026-12-08）fail-closed 门：整会话取证采样（sampleFromTrace）读生产
+// trace 全文，属取证类——未登记敏感数据处理约定（eval store sensitiveDataPolicy）
+// 即拒绝执行（reason 带机读码 sensitive_policy_missing）。样本级参数形状采集
+// （sampleSpanFromTrace，调用方显式指定 span 的按需取证）不受此门影响。
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, resolve, sep } from 'node:path'
 import { summarizeArgs } from '../toolcontract/contract'
 import type { Evidence, ToolCallRecord } from './types'
+import { getSensitiveDataPolicy } from './store'
 import { underHermes } from '../lib/paths'
 
 interface TraceLine {
@@ -290,6 +296,10 @@ export function evidenceFromRows(rows: TraceLine[]): { sample: Evidence; tokens:
 
 /** 从 trace 构造 Evidence；缺文件/坏行如实降级。 */
 export function sampleFromTrace(sessionId: string, opts: { tracesDir?: string } = {}): TraceSampleResult {
+  // 取证类 fail-closed（L041 批二）：整会话采样先过敏感数据处理约定门，未登记拒绝执行。
+  if (!getSensitiveDataPolicy()) {
+    return { ok: false, sessionId, reason: 'sensitive_policy_missing: 整会话取证采样须先登记敏感数据处理约定（POST /api/hermes/eval/sensitive-policy）' }
+  }
   const inspected = inspectTrace(sessionId, opts)
   if (!inspected.ok) return { ok: false, sessionId, reason: inspected.reason }
 

@@ -120,19 +120,21 @@ async function composedProposal(calibrateNoiseFirst = false): Promise<string> {
 }
 
 describe('R6 heldout 门', () => {
-  it('增益>0 无留出 → warning heldout_missing；env 升 blocker', async () => {
+  it('增益>0 无留出 → 默认 blocker（L041 批二晋级默认开启）；env=0 显式豁免降 warning', async () => {
+    // L041 批二（2026-12-08）：requireHeldout 晋级场景缺省视为开启——无留出读数即拦。
     const id = await composedProposal()
-    const promote = await post(`/api/harness/workbench/proposals/${id}/promote`, { apply: false, actor: 'r' })
-    expect(promote.status).toBe(200) // warning 不拦
-    const codes = promote.body.gate.warnings.map((w: any) => w.code)
-    expect(codes).toContain('heldout_missing')
+    const blocked = await post(`/api/harness/workbench/proposals/${id}/promote`, { apply: false, actor: 'r' })
+    expect(blocked.status).toBe(409)
+    expect(String(blocked.body.error)).toContain('晋级门禁未通过')
 
-    process.env.HARNESS2_RSI_REQUIRE_HELDOUT = '1'
+    // 显式豁免（留痕在 env，不重复造门）：降级为 warning 不拦。
+    process.env.HARNESS2_RSI_REQUIRE_HELDOUT = '0'
     try {
       const id2 = await composedProposal()
-      const blocked = await post(`/api/harness/workbench/proposals/${id2}/promote`, { apply: false, actor: 'r' })
-      expect(blocked.status).toBe(409)
-      expect(String(blocked.body.error)).toContain('晋级门禁未通过')
+      const warned = await post(`/api/harness/workbench/proposals/${id2}/promote`, { apply: false, actor: 'r' })
+      expect(warned.status).toBe(200)
+      const codes = warned.body.gate.warnings.map((w: any) => w.code)
+      expect(codes).toContain('heldout_missing')
     } finally { delete process.env.HARNESS2_RSI_REQUIRE_HELDOUT }
   })
 

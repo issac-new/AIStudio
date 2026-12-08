@@ -1,9 +1,13 @@
 // overlay[eval] 生产 trace 转回归题编排（2026-10-21 生产失败回流轮）。
 // 只复用 EvalSet 资产原语与严格采样器：不复制存储，不把原始证据写进 origin。
+//
+// L041 批二（2026-12-08）fail-closed 门：生产回流把线上 trace 证据转进评测集，
+// 属取证类——未登记敏感数据处理约定即拒绝执行（code=sensitive_policy_missing）。
 import { originKeyOf, taskIdForOrigin, type ProductionTraceReflowOrigin } from './origin'
 import {
   appendTasksToSet,
   createSet,
+  getSensitiveDataPolicy,
   getSet,
   listSets,
   REGRESSION_SET_NAME,
@@ -24,6 +28,7 @@ export interface ReflowTraceInput {
 
 export type TraceReflowErrorCode =
   | 'invalid_input'
+  | 'sensitive_policy_missing'
   | 'trace_unavailable'
   | 'trace_format_unsupported'
   | 'trace_incomplete'
@@ -69,6 +74,10 @@ export function reflowTraceToSet(
   const spanRef = input.spanRef?.trim() || undefined
   if (!sessionId || !/^[a-f0-9]{64}$/.test(input.expectedTraceHash ?? '') || !input.task) {
     return { ok: false, code: 'invalid_input', problems: ['sessionId、expectedTraceHash 与 task 必填'] }
+  }
+  // 取证类 fail-closed（L041 批二）：生产回流先过敏感数据处理约定门，未登记拒绝执行。
+  if (!getSensitiveDataPolicy()) {
+    return { ok: false, code: 'sensitive_policy_missing', problems: ['未登记敏感数据处理约定：生产 trace 回流拒绝执行（fail-closed）'] }
   }
 
   const inspected = inspectTrace(sessionId, opts)

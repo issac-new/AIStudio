@@ -39,7 +39,11 @@ export interface RsiConfig {
   requireConstraints: boolean
   /** true=未绑定反事实变体运行直接拦（缺省 false，warning 交人工裁决）。 */
   requireCounterfactual: boolean
-  /** true=未绑定密封留出读数直接拦（R6，缺省 false）。 */
+  /**
+   * true=未绑定密封留出读数直接拦（R6）。晋级场景默认语义（L041 批二，2026-12-08）：
+   * 缺省视为开启——仅 HARNESS2_RSI_REQUIRE_HELDOUT=0 可显式豁免（留痕在 env，不重复造门；
+   * =1 与缺省同义）。留出不绑的晋级证据缺独立新验证数据，防进化环过拟合。
+   */
   requireHeldout: boolean
   /** true=未采集执行证迹直接拦（W1，缺省 false；零命中始终是硬拦，不受此开关影响）。 */
   requireExecution: boolean
@@ -78,7 +82,8 @@ export function rsiConfig(): RsiConfig {
     requireAttribution: process.env.HARNESS2_RSI_REQUIRE_ATTRIBUTION === '1',
     requireConstraints: process.env.HARNESS2_RSI_REQUIRE_CONSTRAINTS === '1',
     requireCounterfactual: process.env.HARNESS2_RSI_REQUIRE_COUNTERFACTUAL === '1',
-    requireHeldout: process.env.HARNESS2_RSI_REQUIRE_HELDOUT === '1',
+    // 晋级场景默认开启（L041 批二）：'0' 显式豁免，其余（含 '1' 与缺省）视为开启。
+    requireHeldout: process.env.HARNESS2_RSI_REQUIRE_HELDOUT !== '0',
     requireExecution: process.env.HARNESS2_RSI_REQUIRE_EXECUTION === '1',
     requireEditClass: process.env.HARNESS2_EDIT_CLASS_STRICT === '1',
   }

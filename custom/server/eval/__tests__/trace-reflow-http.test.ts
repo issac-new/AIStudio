@@ -15,6 +15,10 @@ beforeEach(async () => {
   process.env.EVAL_TRACE_DIR = join(dir, 'traces')
   const { mkdirSync } = await import('node:fs')
   mkdirSync(process.env.HERMES_TRACES_DIR, { recursive: true })
+  // 整会话取证/生产回流前置约定（L041 批二 fail-closed）：夹具显式登记后放行。
+  const store = await import('../store')
+  store._useStoreDirForTests(process.env.EVAL_STORE)
+  store.registerSensitiveDataPolicy({ agreedBy: 'tester', method: 'args-summary-only' })
   writeFileSync(join(process.env.HERMES_TRACES_DIR, 'prod-http.jsonl'), [
     { type: 'header', session_id: 'prod-http', started_at: 100 },
     { type: 'chunk', kind: 'tool_span', tool_call_id: 'tc-1', tool_name: 'run_tests', status: 'error', error_message: '1 failed', duration_ms: 20 },
@@ -127,5 +131,20 @@ describe('POST /reflow-from-trace', () => {
     })
     expect(missingTarget.status).toBe(404)
     expect(missingTarget.body.code).toBe('target_not_found')
+  })
+})
+
+describe('敏感数据处理约定端点（L041 批二）', () => {
+  it('GET /sensitive-policy 回登记态与声明元数据（不含任何敏感原文）', async () => {
+    const res = await get('/api/hermes/eval/sensitive-policy')
+    expect(res.status).toBe(200)
+    expect(res.body.registered).toBe(true)
+    expect(res.body.policy).toMatchObject({ agreedBy: 'tester', method: 'args-summary-only' })
+    expect(typeof res.body.policy.agreedAt).toBe('number')
+  })
+
+  it('POST /sensitive-policy 参数校验：agreedBy/method 必填', async () => {
+    const res = await post('/api/hermes/eval/sensitive-policy', { agreedBy: '', method: 'm' })
+    expect(res.status).toBe(400)
   })
 })

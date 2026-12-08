@@ -72,6 +72,58 @@ describe('buildObsAlerts 四类告警', () => {
   })
 })
 
+describe('cost-per-case 单次成本告警（L041 批二，D6：读数取既有 token 账）', () => {
+  // 口径：每 LLM 调用均摊 token。基线 100 次调用 21000 token = 210/次；
+  // 当日 100 次调用 10000 token = 100/次（比率 0.48，不触发）。
+  it('单次成本比率 ≥1.5x 触发 warn，≥3x 升 critical（默认阈 1.5）', () => {
+    // 当日 20000 token / 100 次 = 200/次 vs 基线 210/次 → 0.95 不触发
+    const calm = buildObsAlerts(baseInput({ current: window({ totalTokens: 20_000 }) }))
+    expect(calm.alerts.find((x) => x.kind === 'cost-per-case')).toBeUndefined()
+
+    // 当日 token 翻倍但调用量不变：20000/100=200 vs 210 → 仍不触发（这是 cost-spike 场景的分母差异演示）
+    // 当日 32000 token / 100 次 = 320/次 vs 210/次 ≈ 1.52x → warn
+    const r = buildObsAlerts(baseInput({ current: window({ totalTokens: 32_000 }) }))
+    const a = r.alerts.find((x) => x.kind === 'cost-per-case')
+    expect(a).toBeDefined()
+    expect(a?.severity).toBe('warn')
+    expect(a?.ratio).toBeCloseTo(320 / 210, 2)
+    expect(a?.current).toBeCloseTo(320, 1)
+    expect(a?.baseline).toBeCloseTo(210, 1)
+    expect(a?.evidence).toContain('单次成本')
+
+    // 63000/100=630 vs 210 = 3x → critical
+    const crit = buildObsAlerts(baseInput({ current: window({ totalTokens: 63_000 }) }))
+    expect(crit.alerts.find((x) => x.kind === 'cost-per-case')?.severity).toBe('critical')
+  })
+
+  it('总量翻倍但单次不变（调用量同增）→ cost-spike 触发、cost-per-case 不触发', () => {
+    const r = buildObsAlerts(baseInput({ current: window({ llmCalls: 200, totalTokens: 20_000 }) }))
+    expect(r.alerts.find((x) => x.kind === 'cost-spike')).toBeDefined()
+    expect(r.alerts.find((x) => x.kind === 'cost-per-case')).toBeUndefined()
+  })
+
+  it('阈值可被 input/env 覆盖：调高后同漂移不触发', () => {
+    const r = buildObsAlerts(baseInput({
+      current: window({ totalTokens: 32_000 }),
+      thresholds: { costPerCaseRatio: 2.0 },
+    }))
+    expect(r.alerts.find((x) => x.kind === 'cost-per-case')).toBeUndefined()
+    const env = thresholdsFromEnv({ OBS_ALERT_COST_PER_CASE_RATIO: '2.0' } as NodeJS.ProcessEnv)
+    expect(env.costPerCaseRatio).toBe(2.0)
+  })
+
+  it('skip 语义：基线不足 no_baseline；当日/基线无调用或零 token no_data', () => {
+    const noBaseline = buildObsAlerts(baseInput({ baselineDays: 1 }))
+    expect(noBaseline.skipped.find((s) => s.kind === 'cost-per-case')?.reason).toBe('no_baseline')
+
+    const noCurrent = buildObsAlerts(baseInput({ current: window({ llmCalls: 0, totalTokens: 0 }) }))
+    expect(noCurrent.skipped.find((s) => s.kind === 'cost-per-case')?.reason).toBe('no_data')
+
+    const noBaselineCalls = buildObsAlerts(baseInput({ baseline: window({ llmCalls: 0, totalTokens: 0 }) }))
+    expect(noBaselineCalls.skipped.find((s) => s.kind === 'cost-per-case')?.reason).toBe('no_data')
+  })
+})
+
 describe('buildObsAlerts 跳过路径（如实不猜）', () => {
   it('基线天数不足 → 三项 no_baseline', () => {
     const r = buildObsAlerts(baseInput({ baselineDays: 1 }))

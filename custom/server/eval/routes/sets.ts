@@ -19,7 +19,7 @@ import {
   getOracleCase, getRemediation, getRun, getSet, getSetRevision, labelSetDimensions, listIterations, listOracleCases, listOracleRuns,
   listRemediations, listRuns, listSetRevisions, listSets, recordHumanVerdict, recordLiveEvidence,
   reflowTaskToSet, REGRESSION_SET_NAME, reviseRubric, saveSetCalibration, sealSet, verifyRemediation,
-  addSetClarification,
+  addSetClarification, getSensitiveDataPolicy, registerSensitiveDataPolicy,
 } from '../store'
 import { calibrateSet, type CalibrationSample } from '../set-calibration'
 import { judgeAttempt } from '../judge'
@@ -97,7 +97,8 @@ if (result.ok === false) {
   const failure = result as { ok: false; code: string; problems: string[] }
   ctx.status = failure.code === 'origin_conflict' || failure.code === 'trace_hash_mismatch'
     ? 409
-    : failure.code === 'trace_unavailable' || failure.code === 'target_not_found' ? 404 : 400
+    : failure.code === 'trace_unavailable' || failure.code === 'target_not_found' ? 404
+    : failure.code === 'sensitive_policy_missing' ? 403 : 400
   ctx.body = { ok: false, code: failure.code, problems: failure.problems }
   return
 }
@@ -109,6 +110,28 @@ ctx.body = {
   set: { id: result.set.id, name: result.set.name, track: result.set.track, taskCount: result.set.tasks.length, revision: result.set.revision },
   ...(result.alsoIn && result.alsoIn.length > 0 ? { alsoIn: result.alsoIn } : {}),
 }
+}
+
+/** GET /sensitive-policy */
+export async function getSensitivePolicy(ctx: Context) {
+// 只回声明元数据（处理方式/时刻/登记人）；不存、也不返回任何敏感原文。
+const policy = getSensitiveDataPolicy()
+ctx.body = { ok: true, policy, registered: policy != null }
+}
+
+/** POST /sensitive-policy */
+export async function postSensitivePolicy(ctx: Context) {
+const body = (ctx.request.body ?? {}) as Record<string, unknown>
+const result = registerSensitiveDataPolicy({
+  agreedBy: typeof body.agreedBy === 'string' ? body.agreedBy : '',
+  method: typeof body.method === 'string' ? body.method : '',
+})
+if (!result.ok) {
+  ctx.status = 400
+  ctx.body = { ok: false, problems: result.problems }
+  return
+}
+ok(ctx, { policy: result.policy, actor: actorOf(ctx) ?? null })
 }
 
 /** GET /sets */
@@ -329,7 +352,11 @@ const body = (ctx.request.body ?? {}) as Record<string, unknown>
 const assertionId = typeof body.assertionId === 'string' ? body.assertionId : ''
 const revision = typeof body.revision === 'string' ? body.revision : ''
 const iterationId = typeof body.iterationId === 'string' ? body.iterationId : undefined
-const result = reviseRubric(ctx.params.id, ctx.params.taskId, assertionId, revision, iterationId)
+// rationale（L041 批二）：可选标注理由透传；缺省 undefined 不改、显式 null 清除。
+const rationale = body.rationale === undefined ? undefined
+  : body.rationale === null ? null
+  : String(body.rationale)
+const result = reviseRubric(ctx.params.id, ctx.params.taskId, assertionId, revision, iterationId, rationale)
 if (!result.ok) {
   ctx.status = 400
   ctx.body = { ok: false, problems: result.problems }
@@ -411,6 +438,8 @@ export const setsHandlers = {
   postSampleFromTrace,
   postSampleSpanFromTrace,
   postReflowFromTrace,
+  getSensitivePolicy,
+  postSensitivePolicy,
   getSets,
   postSets,
   postSetsRedteamSeed,

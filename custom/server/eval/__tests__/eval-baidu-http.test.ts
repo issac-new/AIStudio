@@ -16,6 +16,11 @@ beforeEach(async () => {
   process.env.HELDOUT_STORE = join(dir, 'heldout')
   process.env.HERMES_TRACES_DIR = join(dir, 'no-traces')
   process.env.EVAL_TRACE_DIR = join(dir, 'no-traces')
+  // 整会话取证采样前置约定（L041 批二 fail-closed）：夹具显式登记后，「无 trace」
+  // 降级语义才轮到文件缺席分支。
+  const store = await import('../store')
+  store._useStoreDirForTests(process.env.EVAL_STORE)
+  store.registerSensitiveDataPolicy({ agreedBy: 'tester', method: 'args-summary-only' })
 
   const { createServer } = await import('node:http')
   const Koa = (await import('koa')).default

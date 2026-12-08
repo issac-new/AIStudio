@@ -1,16 +1,26 @@
 // 真实轨迹采样（残余项④）守门：工具序列、token、脱敏、缺文件/非法 id 降级。
+//
+// L041 批二（2026-12-08）：整会话取证采样 fail-closed——夹具统一登记敏感数据处理约定；
+// 缺省拒绝语义由 fde13-rationale-policy.test.ts 守。
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { sampleFromTrace } from '../trace-sampler'
+import { _useStoreDirForTests, registerSensitiveDataPolicy } from '../store'
 
 let dir: string
+let storeDir: string
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'trace-sampler-'))
+  storeDir = mkdtempSync(join(tmpdir(), 'trace-sampler-store-'))
+  _useStoreDirForTests(storeDir)
+  // 整会话取证类采样前置约定（L041 批二 fail-closed）：夹具显式登记后采样放行。
+  registerSensitiveDataPolicy({ agreedBy: 'tester', method: 'args-summary-only' })
 })
 afterEach(() => {
   rmSync(dir, { recursive: true, force: true })
+  rmSync(storeDir, { recursive: true, force: true })
 })
 
 function writeTrace(sessionId: string, lines: unknown[]): void {

@@ -11,6 +11,7 @@ import type {
   MeasureOperator,
   OutcomeContract,
   OutcomeMeasurement,
+  OutcomeTeam,
   OutcomeVerdict,
 } from './types'
 
@@ -231,4 +232,53 @@ export function validateSettlementInput(
   }
 
   return { problems }
+}
+
+// ---------- 结算双签与运营就绪（D4，FDE 批二 2026-12-08） ----------
+
+/** 结算双签把关（D4）：observing→settled 由 owner 单签改为 owner＋verificationOwner
+ *  双签——端点 authz 已保证 actor 是 owner，此处校验请求携带验证责任人的联签确认
+ *  （coSign 字段等于合同当前 verificationOwnerId），缺一拒绝。
+ *  纯函数：不读盘、不取时钟；返回机器可读的 problems（空数组=双签齐）。 */
+export function validateSettlementCoSign(
+  input: unknown,
+  contract: OutcomeContract,
+): SettlementValidation {
+  const s = asRecord(input)
+  if (!s) return { problems: ['输入须为结算请求对象'] }
+  const coSign = typeof s.coSign === 'string' ? s.coSign.trim() : ''
+  if (!coSign) return { problems: ['结算须 verificationOwner 联签：请求须携带 coSign（当前 verificationOwnerId）'] }
+  if (coSign !== contract?.verificationOwnerId)
+    return {
+      problems: [
+        `coSign（${coSign}）须等于合同当前 verificationOwnerId（${contract?.verificationOwnerId ?? '缺失'}）`,
+      ],
+    }
+  return { problems: [] }
+}
+
+/** 运营就绪原因码（D4，机械可判定项的词表——端点原样回传 problems，不另造文案）。 */
+export const READINESS_REASONS = {
+  /** 团队未确认：team 缺失或状态非 active。 */
+  teamNotActive: 'team_not_active',
+  /** 团队已 active 但成员为空。 */
+  teamMembersEmpty: 'team_members_empty',
+  /** 合同未登记 rollbackTrigger（非空文本）。 */
+  rollbackTriggerMissing: 'rollback_trigger_missing',
+} as const
+
+/** 结算运营就绪检查（D4，只查两项可机械判定的：负责人已指定=团队 active 且成员非空、
+ *  回滚触发条件已登记）；「受过培训的团队」等不可判定项不在门内（决策记录 D4）。
+ *  纯函数：team 为 getTeam 读数，null 按未就绪处理（fail-closed 不猜数）。 */
+export function checkOperationalReadiness(
+  contract: OutcomeContract,
+  team: OutcomeTeam | null,
+): { ok: boolean; reasons: string[] } {
+  const reasons: string[] = []
+  if (!team || team.status !== 'active') reasons.push(READINESS_REASONS.teamNotActive)
+  else if (!Array.isArray(team.members) || team.members.length === 0)
+    reasons.push(READINESS_REASONS.teamMembersEmpty)
+  const trigger = typeof contract?.rollbackTrigger === 'string' ? contract.rollbackTrigger.trim() : ''
+  if (!trigger) reasons.push(READINESS_REASONS.rollbackTriggerMissing)
+  return { ok: reasons.length === 0, reasons }
 }

@@ -10,6 +10,11 @@ import {
 } from '../loop'
 import type { Champion, Probe, ProbeMetrics, Proposal, ProposalStatus, RegularizationDerived, SurfaceKey, Variant } from '../types'
 
+// L041 批二（2026-12-08）：requireHeldout 晋级场景缺省视为开启。本文件锁定各门的独立
+// 语义，夹具不绑留出读数——统一显式豁免（留痕在 env），heldout_missing 不混入被测门断言；
+// 默认开启与豁免路径由 r6-heldout-gate.test.ts 守。
+process.env.HARNESS2_RSI_REQUIRE_HELDOUT = '0'
+
 function metrics(over: Partial<ProbeMetrics> = {}): ProbeMetrics {
   return {
     evalRunId: 'run-base',

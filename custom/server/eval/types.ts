@@ -7,6 +7,14 @@
 //
 // 本域刻意不 import 上游模块（符号链接路径解析陷阱，见 controllers/hermes/trace.ts
 // 文件头注释）：证据经 EvidenceProvider 注入，判定经 AskFn 注入，全依赖可测。
+//
+// L041（2026-12-08 Anthropic FDE 13 步吸收批二，决策 D5）评测域两条纪律——只落文档
+// 不建检查器（纪律非规则，机械判定交给既有机制）：
+//   1. 「冻结输入不预清洗」：run 起跑冻结的证据原文即判分输入，折叠/截断只发生在
+//      判分侧（judge.ts truncateForState），采集侧不改写冻结输入——预清洗会丢掉
+//      原始口径，历史 run 的解释锚点随之漂移。
+//   2. 「生产比例按设计值、无生产分布对照」：黄金集 10/10/10 是设计值配比
+//      （golden-set.ts），未与生产问题分布做对照校准——配比不能宣称代表生产分布。
 import type { ReflowOrigin } from './origin'
 export type { ReflowOrigin } from './origin'
 
@@ -183,6 +191,12 @@ export interface RubricAssertion {
   link?: EvalLink
   /** 行为锚点（可选；给裁判可观测的成立/不成立判据，抑制"看起来像"的宽松判定）。 */
   anchor?: AssertionAnchor
+  /**
+   * 标注理由（L041 批二，2026-12-08）：这条断言为什么存在——给后续修订者/裁判
+   * 可追溯的判定动机。随断言文本一起走全部对外面（创建/修订透传、进版本快照、
+   * 密封集处理与断言文本一致）；可选，缺省不影响既有契约。
+   */
+  rationale?: string
   s0?: S0Rule
 }
 
@@ -718,6 +732,8 @@ export interface RubricIterationLog {
   note?: string
   /** 修订后的断言文本（改题内容，留痕可审计）。 */
   revision?: string
+  /** 修订后的标注理由（L041 批二；与 revision 同批留痕，可选）。 */
+  rationaleRevision?: string
   rerunRunId?: string
   createdAt: number
   createdBy?: string
@@ -737,6 +753,20 @@ export interface Evidence {
   resultJson?: unknown
   /** W3：具名副作用计数器（side_effects_max 求值对象；如 createdRecords/提交数）。 */
   sideEffects?: Record<string, number>
+}
+
+/**
+ * 敏感数据处理约定（L041 批二，2026-12-08）：整会话取证采样与生产 trace 回流的前置
+ * 声明——只登记处理方式与时刻，不存敏感原文。缺省不存在＝未约定：取证类路径
+ * fail-closed 拒绝执行（trace-sampler.sampleFromTrace / trace-reflow.reflowTraceToSet），
+ * 正常评测运行（回放模型不读生产数据）不受影响。
+ */
+export interface SensitiveDataPolicy {
+  /** 登记时刻（服务端写入；客户端不可指定）。 */
+  agreedAt: number
+  agreedBy: string
+  /** 处理方式声明（如 'args-summary-only'）：只记方式，不记敏感内容。 */
+  method: string
 }
 
 export interface EvalConfig {

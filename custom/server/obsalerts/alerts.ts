@@ -4,13 +4,22 @@
 // 幻觉/质量分数；「告警阈值应该基于系统自己的基线漂移来定，而不是拍一个绝对数值」。
 // 本模块是纯函数判定（不 IO）：最近 24h 窗口统计 vs 前 N 天基线，比率/差值超阈
 // 才告警；基线不足/无数据如实 skipped，不猜数不硬报。
+//
+// 告警 kind 清单与阈值单一事实源（L041 批二收口约定）：新增维度只在此文件定义。
+// cost-per-case（单次成本，L041 批二 D6）：读数取既有 token 账（决策 D6——不新建
+// 成本生产者，避免双事实源），口径=每 LLM 调用均摊 token（token 为成本代理）。
 
-export type ObsAlertKind = 'cost-spike' | 'latency-spike' | 'error-rate' | 'quality-drift'
+export type ObsAlertKind = 'cost-spike' | 'cost-per-case' | 'latency-spike' | 'error-rate' | 'quality-drift'
 export type ObsAlertSeverity = 'warn' | 'critical'
 
 export interface ObsAlertThresholds {
   /** 成本尖峰：当日 token / 基线日均 token 的比率阈（token 为成本代理）。 */
   costSpikeRatio: number
+  /**
+   * 单次成本（L041 批二）：当日每 LLM 调用均摊 token / 基线均值的比率阈。
+   * 抓「调用量没变、单次变贵」（如模型/提示词膨胀）——cost-spike 只看总量，看不到结构变化。
+   */
+  costPerCaseRatio: number
   /** 延迟尖峰：当日 TTFT p95 / 基线 TTFT p95 的比率阈。 */
   latencySpikeRatio: number
   /** 错误率：综合错误率绝对增量阈（百分点）。 */
@@ -23,6 +32,7 @@ export interface ObsAlertThresholds {
 
 export const DEFAULT_THRESHOLDS: ObsAlertThresholds = {
   costSpikeRatio: 2.0,
+  costPerCaseRatio: 1.5,
   latencySpikeRatio: 1.5,
   errorRateDeltaPp: 10,
   qualityDropPp: 10,
@@ -87,7 +97,7 @@ function ratioSeverity(ratio: number, threshold: number): ObsAlertSeverity {
   return ratio >= threshold * 2 ? 'critical' : 'warn'
 }
 
-/** 纯判定：四类基线漂移告警。 */
+/** 纯判定：五类基线漂移告警（cost-per-case 为 L041 批二新增）。 */
 export function buildObsAlerts(input: ObsAlertsInput): ObsAlertsReport {
   const thresholds: ObsAlertThresholds = { ...DEFAULT_THRESHOLDS, ...input.thresholds }
   const alerts: ObsAlert[] = []
@@ -114,6 +124,34 @@ export function buildObsAlerts(input: ObsAlertsInput): ObsAlertsReport {
           ratio: round4(ratio),
           threshold: thresholds.costSpikeRatio,
           evidence: `当日 token ${input.current.totalTokens} 是基线日均 ${Math.round(baselineDaily)} 的 ${round2(ratio)} 倍（阈 ${thresholds.costSpikeRatio}x）`,
+        })
+      }
+    }
+  }
+
+  // ①b 单次成本（L041 批二，D6）：每 LLM 调用均摊 token 的基线漂移——总量没变但单次变贵时 cost-spike 看不见
+  if (!hasBaseline) {
+    skipped.push({ kind: 'cost-per-case', reason: 'no_baseline', detail: `基线有效天数 ${input.baselineDays} < ${thresholds.minBaselineSamples}` })
+  } else if (input.current.llmCalls === 0) {
+    skipped.push({ kind: 'cost-per-case', reason: 'no_data', detail: '最近 24h 无 LLM 调用' })
+  } else if (input.baseline.llmCalls === 0) {
+    skipped.push({ kind: 'cost-per-case', reason: 'no_data', detail: '基线无 LLM 调用' })
+  } else {
+    const currentPer = input.current.totalTokens / input.current.llmCalls
+    const baselinePer = input.baseline.totalTokens / input.baseline.llmCalls
+    if (baselinePer <= 0) {
+      skipped.push({ kind: 'cost-per-case', reason: 'no_data', detail: '基线 token 为零（历史 trace 可能缺 usage 字段）' })
+    } else {
+      const ratio = currentPer / baselinePer
+      if (ratio >= thresholds.costPerCaseRatio) {
+        alerts.push({
+          kind: 'cost-per-case',
+          severity: ratioSeverity(ratio, thresholds.costPerCaseRatio),
+          current: round2(currentPer),
+          baseline: round2(baselinePer),
+          ratio: round4(ratio),
+          threshold: thresholds.costPerCaseRatio,
+          evidence: `单次成本（每 LLM 调用均摊 token）${round2(currentPer)} 是基线 ${round2(baselinePer)} 的 ${round2(ratio)} 倍（阈 ${thresholds.costPerCaseRatio}x）`,
         })
       }
     }
@@ -195,10 +233,12 @@ export function thresholdsFromEnv(env: NodeJS.ProcessEnv = process.env): Partial
   }
   const out: Partial<ObsAlertThresholds> = {}
   const cost = num(env.OBS_ALERT_COST_RATIO)
+  const costPerCase = num(env.OBS_ALERT_COST_PER_CASE_RATIO)
   const latency = num(env.OBS_ALERT_LATENCY_RATIO)
   const errPp = num(env.OBS_ALERT_ERROR_PP)
   const qualPp = num(env.OBS_ALERT_QUALITY_PP)
   if (cost !== undefined) out.costSpikeRatio = cost
+  if (costPerCase !== undefined) out.costPerCaseRatio = costPerCase
   if (latency !== undefined) out.latencySpikeRatio = latency
   if (errPp !== undefined) out.errorRateDeltaPp = errPp
   if (qualPp !== undefined) out.qualityDropPp = qualPp

@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { originKeyOf } from '../origin'
 import { reflowTraceToSet, type ReflowTraceInput } from '../trace-reflow'
-import { _useStoreDirForTests, createSet, getSet, listSets, sealSet } from '../store'
+import { _useStoreDirForTests, createSet, getSet, listSets, registerSensitiveDataPolicy, sealSet } from '../store'
 import { sampleFromTrace, sampleSpanFromTrace } from '../trace-sampler'
 
 let storeDir: string
@@ -16,6 +16,9 @@ beforeEach(() => {
   storeDir = mkdtempSync(join(tmpdir(), 'eval-trace-reflow-store-'))
   traceDir = mkdtempSync(join(tmpdir(), 'eval-trace-reflow-trace-'))
   _useStoreDirForTests(storeDir)
+  // 生产回流前置约定（L041 批二 fail-closed）：夹具显式登记后放行；缺省拒绝语义另由
+  // fde13-rationale-policy.test.ts 守。
+  registerSensitiveDataPolicy({ agreedBy: 'tester', method: 'args-summary-only' })
 })
 
 afterEach(() => {

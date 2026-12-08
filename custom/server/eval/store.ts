@@ -9,7 +9,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from 'fs'
 import { join } from 'path'
 import type {
-  DiscoverySpec, EvalRun, EvalSet, EvalSetMeta, EvalSetRevision, EvalTask, RemediationRecord, RubricAssertion, RubricIterationLog,
+  DiscoverySpec, EvalRun, EvalSet, EvalSetMeta, EvalSetRevision, EvalTask, RemediationRecord, RubricAssertion, RubricIterationLog, SensitiveDataPolicy,
 } from './types'
 import { loadEvalConfig } from './types'
 import { assertGoldenRatio } from './golden-set'
@@ -31,6 +31,8 @@ interface StoreShape {
   rubricIterations: RubricIterationLog[]
   oracleCases: OracleCase[]
   oracleRuns: OracleRunRecord[]
+  /** 敏感数据处理约定（L041 批二）：缺省不存在＝取证类路径 fail-closed。 */
+  sensitiveDataPolicy?: SensitiveDataPolicy
   nextSeq: number
 }
 
@@ -66,8 +68,18 @@ function readStore(): StoreShape {
     rubricIterations: Array.isArray(raw.rubricIterations) ? raw.rubricIterations : [],
     oracleCases: Array.isArray(raw.oracleCases) ? raw.oracleCases : [],
     oracleRuns: Array.isArray(raw.oracleRuns) ? raw.oracleRuns : [],
+    sensitiveDataPolicy: isSensitiveDataPolicy(raw.sensitiveDataPolicy) ? raw.sensitiveDataPolicy : undefined,
     nextSeq: typeof raw.nextSeq === 'number' ? raw.nextSeq : 1,
   }
+}
+
+/** 约定声明的形状校验（读时防御：坏形状按未登记处理，fail-closed 语义不变）。 */
+function isSensitiveDataPolicy(v: unknown): v is SensitiveDataPolicy {
+  const p = v as Partial<SensitiveDataPolicy> | undefined
+  return Boolean(p && typeof p === 'object'
+    && typeof p.agreedAt === 'number' && Number.isFinite(p.agreedAt)
+    && typeof p.agreedBy === 'string' && !!p.agreedBy.trim()
+    && typeof p.method === 'string' && !!p.method.trim())
 }
 
 /** 旧数据回填（百度轮 B1 上线前的集无指纹）：读时补算，不落盘（下次改题自然固化）。 */
@@ -194,6 +206,14 @@ function validateAssertion(a: unknown, i: number, problems: string[]): void {
       || typeof it.anchor.yes !== 'string' || !it.anchor.yes.trim()
       || typeof it.anchor.no !== 'string' || !it.anchor.no.trim()) {
       problems.push(`断言 #${i} anchor 须为 { yes: 非空字符串, no: 非空字符串 }`)
+    }
+  }
+  // rationale（L041 批二）：可选标注理由；给了就须是非空字符串（≤500 字符）。
+  if (it?.rationale !== undefined) {
+    if (typeof it.rationale !== 'string' || !it.rationale.trim()) {
+      problems.push(`断言 #${i} rationale 须为非空字符串（标注理由）`)
+    } else if (it.rationale.length > 500) {
+      problems.push(`断言 #${i} rationale 须 ≤500 字符`)
     }
   }
 }
@@ -454,6 +474,7 @@ export function reviseRubric(
   assertionId: string,
   revision: string,
   iterationId?: string,
+  rationale?: string | null,
 ): { ok: true; set: EvalSet } | ProblemsFail {
   const store = readStore()
   const set = store.sets.find((s) => s.id === setId)
@@ -463,6 +484,12 @@ export function reviseRubric(
   const assertion = task.rubric.find((a) => a.id === assertionId)
   if (!assertion) return { ok: false, problems: [`断言不存在：${assertionId}`] }
   if (typeof revision !== 'string' || !revision.trim()) return { ok: false, problems: ['revision 必填'] }
+  // rationale（L041 批二）随修订透传：非空字符串按断言字段同一口径校验；显式 null
+  // 清除标注理由；缺省 undefined 保持原值（旧调用方零改动）。
+  if (rationale != null
+    && (typeof rationale !== 'string' || !rationale.trim() || rationale.length > 500)) {
+    return { ok: false, problems: ['rationale 须为非空字符串（≤500 字符），或 null 清除'] }
+  }
 
   if (set.sealed) {
     const iteration = iterationId
@@ -479,8 +506,13 @@ export function reviseRubric(
     (it) => itIdMatches(it, iterationId, taskId, assertionId),
   )
   if (iter && typeof revision === 'string') iter.revision = revision
+  if (iter && rationale != null) iter.rationaleRevision = rationale
 
   assertion.text = revision.trim()
+  if (rationale !== undefined) {
+    if (rationale === null) delete assertion.rationale
+    else assertion.rationale = rationale.trim()
+  }
   bumpSetAsset(store, set)
   writeStore(store)
   return { ok: true, set }
@@ -1070,6 +1102,35 @@ export function auditSnapshot(): AuditSnapshot {
     dimensionTaggedTasks,
     sets: store.sets,
   }
+}
+
+// ---------- 敏感数据处理约定（L041 批二：取证类路径的前置声明，fail-closed 守门） ----------
+
+export type { SensitiveDataPolicy } from './types'
+
+/** 当前约定；未登记返回 null（取证类路径据此拒绝执行，fail-closed 不猜）。 */
+export function getSensitiveDataPolicy(): SensitiveDataPolicy | null {
+  return readStore().sensitiveDataPolicy ?? null
+}
+
+/**
+ * 登记约定：只登记处理方式与时刻，不存敏感原文（红线条款）。
+ * 重复登记=覆盖（登记人承担变更责任）；agreedAt 由服务端写入。
+ */
+export function registerSensitiveDataPolicy(
+  input: { agreedBy: string; method: string },
+): { ok: true; policy: SensitiveDataPolicy } | ProblemsFail {
+  const agreedBy = (input?.agreedBy ?? '').trim()
+  const method = (input?.method ?? '').trim()
+  const problems: string[] = []
+  if (!agreedBy || agreedBy.length > 64) problems.push('agreedBy 必填（≤64 字符）')
+  if (!method || method.length > 64) problems.push('method 必填（≤64 字符；处理方式声明，如 args-summary-only）')
+  if (problems.length) return { ok: false, problems }
+  const store = readStore()
+  const policy: SensitiveDataPolicy = { agreedAt: Date.now(), agreedBy, method }
+  store.sensitiveDataPolicy = policy
+  writeStore(store)
+  return { ok: true, policy }
 }
 
 /** 测试隔离。 */

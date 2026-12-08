@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { inspectTrace, sampleFromTrace, sampleSpanFromTrace } from '../trace-sampler'
 import { reflowTraceToSet } from '../trace-reflow'
-import { _useStoreDirForTests } from '../store'
+import { _useStoreDirForTests, registerSensitiveDataPolicy } from '../store'
 
 let traceDir: string
 let storeDir: string
@@ -16,6 +16,8 @@ beforeEach(() => {
   traceDir = mkdtempSync(join(tmpdir(), 'otel-sampler-trace-'))
   storeDir = mkdtempSync(join(tmpdir(), 'otel-sampler-store-'))
   _useStoreDirForTests(storeDir)
+  // 整会话取证/生产回流前置约定（L041 批二 fail-closed）：夹具显式登记后放行。
+  registerSensitiveDataPolicy({ agreedBy: 'tester', method: 'args-summary-only' })
   process.env.EVAL_TRACE_DIR = traceDir
   process.env.HERMES_TRACES_DIR = traceDir
 })

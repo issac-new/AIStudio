@@ -19,6 +19,9 @@ beforeEach(async () => {
   process.env.EVAL_STORE = join(dir, 'eval')
   process.env.HERMES_APPROVALS_LOG_FILE = join(dir, 'approvals.json')
   delete process.env.HARNESS2_APPLY
+  // L041 批二（2026-12-08）：requireHeldout 晋级场景缺省视为开启。本文件夹具不绑留出
+  // 读数，统一显式豁免（留痕在 env），让被测门不被 heldout_missing 混入。
+  process.env.HARNESS2_RSI_REQUIRE_HELDOUT = '0'
   mkdirSync(join(process.env.HERMES_HOME, 'profiles/p1'), { recursive: true })
   mkdirSync(join(process.env.HERMES_HOME, 'skills/s1'), { recursive: true })
   writeFileSync(join(process.env.HERMES_HOME, 'profiles/p1/SOUL.md'), 'old persona')
