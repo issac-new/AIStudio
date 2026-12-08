@@ -1,34 +1,30 @@
 {
-  "taskId": "release-v1029-overlay-20261208",
-  "statement": "v1.0.29-overlay 发版批：承载 zcode 4.2.0 同步与 tar 修复批和同日七项裁决执行批（遥测 core 钉值抬到 2.12.0、回归矩阵新增分叉 CLI 包构建面、引擎构建戳记改看产物内容、推演测试脚本断言管道与变量花括号根治并加词法门、匿名端点分类与密钥扫描两项回归遗留出结论），版本载体进位（整体包 1.0.29-overlay、agent teams v0.23.6-team.6、Ycode 4.2.0）与双通道发布，发布后覆盖引擎部署位——用户 2026-12-08 对七项待裁决的答复「合并推送并发版，需要，加，按建议，直接完成，抬到 2.12.0，要。」",
+  "taskId": "run32-plan-sync-20261126",
+  "statement": "run32 开跑前方案与程序同步：run31 后八天设计变更吸收（派单层 T1 逃生口/pristine 快照源/P2-P3 产品面供给＋探针组 18/开跑窗废止注记/台账回填）——用户指令「修订全流程推演方案及推演程序，启动新一轮推演」＋「无避让时段夜间正常跑」",
   "scope": [
-    ".gitleaks.toml",
-    ".github/**",
-    ".qgate/**",
-    ".swarm-yuan/**",
-    "AGENTS.md",
-    "README.md",
-    "RELEASE-MANIFEST.json",
-    "RELEASE-NOTES.md",
-    "config/**",
-    "custom/**",
     "docs/**",
-    "package-lock.json",
-    "package.json",
-    "scripts/**",
     "simharness/**",
-    "team/**",
-    "vendor/**",
-    "zcode-patches/**"
+    "custom/qgate/**",
+    ".qgate/registers/**",
+    ".swarm-yuan/**"
   ],
   "acceptance": [
-    "When 读取四模块版本事实源 Then 整体包为 1.0.29-overlay、agent teams 为 v0.23.6-team.6、Ycode 为 4.2.0、驾驶舱为 0.8.39-studio.1、yuan 为 v2.107.2 且 release:check 通过",
-    "When 最终代码树上全量回归执行 Then 26 面通过且发版读数来自带 --no-cache 的那一轮",
-    "When 推送区间用仓内配置做密钥扫描 Then 0 条",
-    "When GitHub Release 与 ModelScope 发布完成 Then 三件产物可下载且摘要与校验件一致、标签指向实际打包提交",
-    "When 引擎部署位覆盖 Then 分叉 CLI 包在隔离 HOME 下经 ACP 冒烟的 initialize 与 session/new 应答形状与覆盖前一致",
-    "When 发布后 Then 任务卡按字节归还 run32-plan-sync-20261126"
+    "When capability-probes.test.ts 跑 Then 十八组全绿",
+    "When jargon-source-gate 跑 Then HARD=0",
+    "When run-gates.sh 跑 Then 全过",
+    "When regress merge scope 跑 Then 全过",
+    "When 合入 main 推送 Then pre-push 门全过"
   ],
-  "confirmedBy": "用户 2026-12-08 对七项待裁决的答复「合并推送并发版，需要，加，按建议，直接完成，抬到 2.12.0，要。」；范围与验收由执行会话拟定",
-  "confirmedAt": "2026-12-08T05:51:04.086Z"
+  "confirmedBy": "用户 2026-11-26 指令",
+  "confirmedAt": "2026-11-28T00:03:47.652Z",
+  "revisions": [
+    {
+      "at": "2026-11-26T14:40:21.139Z",
+      "reason": "范围修订为实际变更集——设计索引重生成/门 pin 重绑/规格收据账本/任务卡注册文件属随批机械件"
+    },
+    {
+      "at": "2026-11-28T00:03:47.652Z",
+      "reason": "run32 同线程任务补记：2026-11-28 进位批 e30f56c43（方案 §5.18 四条＋mx-setup 4f 车道自检，七轮烧机实录修订）——范围仍在 docs/**/simharness/** 卡面内，补记验收锚"
+    }
+  ]
 }
