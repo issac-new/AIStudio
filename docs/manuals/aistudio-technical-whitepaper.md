@@ -586,7 +586,7 @@ node vendor/hermes-studio/bin/hermes-web-ui.mjs reset-default-login
 
 完整的启动、排障、运维命令见[《使用指南》](../USAGE.md)与[《管理员运维参考》](aistudio-operations-reference.md)。
 
-**证据出处**：`docs/USAGE.md:7-52`（启动）、`docs/USAGE.md:113-157`（角色与排障）、`docs/DESIGN.md:2129-2171`（最小使用路径与角色阅读路径）。
+**证据出处**：`docs/USAGE.md:7-52`（启动）、`docs/USAGE.md:113-157`（角色与排障）、`docs/DESIGN.md:2129-2170`（最小使用路径与角色阅读路径）。
 
 ---
 
@@ -672,7 +672,7 @@ run29 六门全过，但总监派发 51 次只有 5 次走通；run30 六门全�
 - 浏览器走查通道可配置，不能把某个默认浏览器或一次走查结果当成所有环境的证明；
 - 本白皮书是静态整合，编写过程没有重新执行真实模型调用、生产发布或宿主升级。
 
-**证据出处**：`docs/DESIGN.md:2173-2356`（验证分层与开放边界）、`docs/manuals/aistudio-training-and-user-guide.md:60-72`（证据分级）、`docs/manuals/aistudio-training-and-user-guide.md:1241-1304`（run28 及后续对照）、`config/regression-matrix.json`（测试面与关口正本）。观测读数只用于判断与改进，不作个人评分、排名或未经证实的因果信用分配。
+**证据出处**：`docs/DESIGN.md:2172-2355`（验证分层与开放边界）、`docs/manuals/aistudio-training-and-user-guide.md:60-72`（证据分级）、`docs/manuals/aistudio-training-and-user-guide.md:1241-1304`（run28 及后续对照）、`config/regression-matrix.json`（测试面与关口正本）。观测读数只用于判断与改进，不作个人评分、排名或未经证实的因果信用分配。
 
 ---
 

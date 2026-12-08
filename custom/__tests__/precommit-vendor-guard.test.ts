@@ -1,10 +1,10 @@
 // custom/__tests__/precommit-vendor-guard.test.ts
-// 守门：pre-commit 垫片 vendor 挡护（2026-10-26 D4 挂账清偿；2026-12-08 批一扩展合并态拒绝）。
-// 背景：2026-10-24 首装版（b7aef6874）带两条职责（spec-first 委托 + vendor 自动撤出），
+// 守门：pre-commit 垫片 vendor 挡护（2026-10-26 D4 挂账清偿；2026-12-08 批一扩展合并收尾态不动 vendor）。
+// 背景：2026-10-24 首装版（b7ef6874）带两条职责（spec-first 委托 + vendor 自动撤出），
 // 但装配模板未回移，次日全量重生成（ed382ccfa）把挡护段抹掉——AGENTS.md「pre-commit
 // 自动撤出」自此空转两天。本测试锁「模板↔产物双向同步」：任一侧丢失挡护三要素当场红。
-// 2026-12-08 批一：合并、拣选、回退收尾时暂存区含 vendor/ 须显式带 VENDOR_SYNC=1，
-// 否则提交钩子拒绝（dd694124d 事故根治）。
+// 2026-12-08 批一：合并、拣选、回退收尾时提交钩子不动暂存区里的 vendor/（放行），
+// 丢内容的兜底是推送前核对（dd694124d 事故根治）。
 import { describe, it, expect } from 'vitest'
 import { readFileSync, statSync, mkdtempSync, writeFileSync, mkdirSync, rmSync } from 'fs'
 import { resolve, join } from 'path'

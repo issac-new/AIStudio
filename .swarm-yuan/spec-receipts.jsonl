@@ -767,3 +767,9 @@
 {"at":"2026-12-08T14:37:40Z","spec":"docs/superpowers/specs/2026-12-08-gateway-credentials-auth-gate.md","receipt":"201f302cada332b7c516598b2c983fa0ab44efe0","commit":"f01e2737b"}
 {"at":"2026-12-08T14:38:11Z","spec":"docs/superpowers/specs/2026-12-08-engine-fingerprint-injection-state.md","receipt":"e785a4ead7d378d05cf3d3cfaad47bb6dd83f99e","commit":"f01e2737b"}
 {"at":"2026-12-08T14:46:15Z","spec":"docs/superpowers/specs/2026-11-27-task-card-single-slot-return.md","receipt":"6d6a7bdd43be77be071b4cf77d2c832b00d5bf40","commit":"5d7c5710f"}
+{"at":"2026-12-08T14:57:20Z","spec":"docs/superpowers/specs/2026-12-08-design-anchor-restore.md","receipt":"777c39a720e2556bad0f00353bf9c8c3f967df98","commit":"47817b3df"}
+{"at":"2026-12-08T14:57:30Z","spec":"docs/superpowers/specs/2026-12-08-design-skill-alignment.md","receipt":"e876f68c5fbe1b1f8ca12e9e5263737939fc3a22","commit":"b8d7ddbc7"}
+{"at":"2026-12-08T14:57:31Z","spec":"docs/superpowers/specs/2026-12-08-failure-semantics-server-inject.md","receipt":"5504ac7e0d2ce09203bbc5f7cb6a4f0a78844070","commit":"b8d7ddbc7"}
+{"at":"2026-12-08T14:57:31Z","spec":"docs/superpowers/specs/2026-12-08-full-retro-systemic-patterns.md","receipt":"820481f829bd8e5753b25cdb68fa2aec89e2e9e3","commit":"b8d7ddbc7"}
+{"at":"2026-12-08T14:57:31Z","spec":"docs/superpowers/specs/2026-12-08-merge-commit-vendor-guard.md","receipt":"e00d4f5e95eba402e2c7aa3c28cebece396a9de9","commit":"b8d7ddbc7"}
+{"at":"2026-12-08T14:57:31Z","spec":"docs/superpowers/specs/2026-12-08-systemic-retro-pending-batch.md","receipt":"d56131866e6020aaaee943c75a5217f4c62388a8","commit":"b8d7ddbc7"}
