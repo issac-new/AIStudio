@@ -14,17 +14,20 @@ import {
   readProfileMatrixEnv,
   listProfileMatrixAccounts,
 } from '../gateway-env'
-import { registerMatrixAuthRoutes } from '../routes'
+import { registerMatrixAuthRoutes, setStudioSessionProbeForTests } from '../routes'
 
 let hermesHome: string
 const savedHome = process.env.HERMES_HOME
 
 beforeEach(() => {
+  // 软闸默认放行：本文件测档位解析与回环四闸，登录会话面由 routes.test.ts 的独立 describe 守
+  setStudioSessionProbeForTests(() => Promise.resolve(true))
   hermesHome = mkdtempSync(join(tmpdir(), 'profile-accounts-test-'))
   process.env.HERMES_HOME = hermesHome
 })
 
 afterEach(() => {
+  setStudioSessionProbeForTests(null)
   if (savedHome === undefined) delete process.env.HERMES_HOME
   else process.env.HERMES_HOME = savedHome
   rmSync(hermesHome, { recursive: true, force: true })

@@ -102,6 +102,9 @@ interface ProfileCredentialsResponse {
   userId?: string
   accessToken?: string
   password?: string
+  /** 服务端登录会话软闸未过（规格 2026-12-08-gateway-credentials-auth-gate）：只回元数据，
+   *  不下发凭据——视为无凭据走手动登录，不把它当成档位未配置去改 .env。 */
+  limited?: boolean
 }
 
 async function fetchProfileCredentials(profile: string): Promise<MatrixCredentials> {
@@ -111,7 +114,8 @@ async function fetchProfileCredentials(profile: string): Promise<MatrixCredentia
   if (res.status === 400) throw new ProfileNotConfiguredError(profile)
   if (!res.ok) throw new Error(`读取档位凭据失败（${res.status}）`)
   const g = await res.json() as ProfileCredentialsResponse
-  if (!g?.configured || !g.userId || !g.homeserverUrl) {
+  // limited（未登录 AIStudio）与未配置同走手动登录路径；此处只保证不触碰 g.password/accessToken
+  if (g?.limited || !g?.configured || !g.userId || !g.homeserverUrl) {
     throw new ProfileNotConfiguredError(profile)
   }
   if (g.kind === 'password') {
