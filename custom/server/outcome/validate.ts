@@ -9,6 +9,7 @@ import {
   REVERSIBILITY_LEVELS,
   RISK_TIERS,
 } from './types'
+import type { OutcomeContract, OutcomeStatus } from './types'
 
 export interface ContractValidation {
   problems: string[]
@@ -136,8 +137,54 @@ export function validateContractInput(v: unknown): ContractValidation {
   // 有限数值=期限；其余类型拒绝（端点侧 422 invalid_input 语义）。
   if (c.dueAt !== undefined && c.dueAt !== null && !isFiniteNumber(c.dueAt))
     problems.push('dueAt 须为有限数值或 null')
+  // rollbackTrigger 可选（D4）：未登记（undefined）合法——存量合同零迁移、结算时才要求补；
+  // 一旦携带必须是 trim 后非空文本（登记了空串视同未登记，不如实拦下会绕过结算就绪门）。
+  if (c.rollbackTrigger !== undefined && !nonEmpty(c.rollbackTrigger))
+    problems.push('rollbackTrigger 须为非空文本（回滚触发条件）')
   if (!isFiniteNumber(c.createdAt)) problems.push('createdAt 须为有限数值')
   if (!isFiniteNumber(c.updatedAt)) problems.push('updatedAt 须为有限数值')
 
   return { problems, separationNotice }
+}
+
+// ---------- 验收线冻结（D3，FDE 批二 2026-12-08） ----------
+
+/** 冻结生效状态：合同进入 observing 起验收标准冻结（D3），settled 沿冻结态至终态。
+ *  冻结前（draft/active）维持 owner 单签现状。cancelled 为死亡态不在本批范围。 */
+export const ACCEPTANCE_FROZEN_STATUSES: readonly OutcomeStatus[] = ['observing', 'settled']
+
+/** 验收线冻结范围（D3 决策记录，单一事实源）：仅 acceptance.statements、
+ *  acceptance.requiredEvidenceKinds 与 measures 的 target/operator（按 measureId 对位比较）。
+ *  measures 的 name/definition/unit/baseline 修订不视为验收线变更，冻结期 owner 单签可改；
+ *  新增/移除 measureId 同样不在清单内——规格只冻结既有度量的达标线，不扩权。 */
+export function frozenAcceptanceTouched(
+  current: OutcomeContract,
+  patch: Partial<OutcomeContract>,
+): string[] {
+  const touched: string[] = []
+  const cur = current ?? ({} as Partial<OutcomeContract>)
+
+  if (patch.acceptance !== undefined) {
+    const next = patch.acceptance ?? { statements: [], requiredEvidenceKinds: [] }
+    const curAcc = cur.acceptance ?? { statements: [], requiredEvidenceKinds: [] }
+    if (JSON.stringify(next.statements ?? []) !== JSON.stringify(curAcc.statements ?? []))
+      touched.push('acceptance.statements')
+    if (
+      JSON.stringify(next.requiredEvidenceKinds ?? []) !==
+      JSON.stringify(curAcc.requiredEvidenceKinds ?? [])
+    )
+      touched.push('acceptance.requiredEvidenceKinds')
+  }
+
+  if (Array.isArray(patch.measures)) {
+    const curById = new Map((cur.measures ?? []).map((m) => [m.measureId, m]))
+    for (const m of patch.measures) {
+      const before = curById.get(m?.measureId)
+      if (!before) continue // 新增 measure 不在冻结清单（D3 口径），不拦
+      if (m.target !== before.target) touched.push(`measures[${m.measureId}].target`)
+      if (m.operator !== before.operator) touched.push(`measures[${m.measureId}].operator`)
+    }
+  }
+
+  return touched
 }

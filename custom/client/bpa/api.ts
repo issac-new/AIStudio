@@ -39,7 +39,65 @@ export interface BpaNode {
   majorImpact?: boolean
   /** 复核人 */
   reviewer?: string
+  // —— 开建就绪字段（2026-12-08 批一；与服务端 bpa-types.ts 镜像，全部可缺省）——
+  /** 现状流程摘要（as-is） */
+  asIs?: string
+  /** 目标流程摘要（to-be） */
+  toBe?: string
+  /** 就绪登记（五类三态 + 首问 + 五项补充检查） */
+  readiness?: BpaReadinessRegistrationDto
   updatedAt: number
+}
+
+// —— 开建就绪与问卷（2026-12-08 批一；与服务端 bpa-readiness.ts 镜像）——
+export type ReadinessStateDto = 'in_place' | 'dated' | 'missing'
+export type ReadinessClassCodeDto = 'SYSTEM_ENV' | 'PROCESS_KNOWLEDGE' | 'DATA_ACCESS' | 'PEOPLE' | 'SECURITY_COMPLIANCE'
+export type SupplementaryCheckCodeDto = 'ORCHESTRATION' | 'JUDGMENT' | 'COACHABILITY' | 'VOLUME_FREQUENCY' | 'PERSISTENCE'
+export type YesNoAnswerDto = 'yes' | 'no'
+
+export interface ReadinessClassResultDto {
+  cls: ReadinessClassCodeDto
+  nameZh: string
+  state: ReadinessStateDto
+  date?: string
+  detail: string
+}
+
+export interface RedirectFirstResultDto {
+  questionZh: string
+  verdict: 'hit' | 'clear' | 'undetermined'
+  detail: string
+}
+
+export interface SupplementaryCheckResultDto {
+  check: SupplementaryCheckCodeDto
+  nameZh: string
+  questionZh: string
+  verdict: 'hit' | 'clear' | 'undetermined'
+  detail: string
+}
+
+/** 就绪问卷判定（读取面；旧服务无此字段按未登记处理）。 */
+export interface ReadinessAssessmentDto {
+  classes: ReadinessClassResultDto[]
+  ready: boolean
+  pendingItems: string[]
+  redirectFirst: RedirectFirstResultDto
+  supplementary: SupplementaryCheckResultDto[]
+}
+
+export interface BpaReadinessEntryDto {
+  state: ReadinessStateDto
+  date?: string
+}
+
+/** 就绪登记写入体（准入接口；registeredAt/registeredBy 由服务端补）。 */
+export interface BpaReadinessRegistrationDto {
+  readinessClasses?: Partial<Record<ReadinessClassCodeDto, BpaReadinessEntryDto>>
+  redirectFirst?: YesNoAnswerDto
+  supplementary?: Partial<Record<SupplementaryCheckCodeDto, YesNoAnswerDto>>
+  registeredAt?: number
+  registeredBy?: string
 }
 
 // —— 场景准入（2026-11-28 B1/B2；与服务端 bpa-admission.ts 镜像）——
@@ -84,6 +142,10 @@ export interface BpaAdmissionNodeDto extends AdmissionAssessmentDto {
   /** 展示用 0=存量节点缺版本（判定侧按无版本处理，不把 0 当有效版本） */
   nodeUpdatedAt: number
   signatureState: AdmissionSignatureStateDto
+  // —— 开建就绪（2026-12-08 批一；旧服务无这些字段按未登记处理）——
+  asIs?: string
+  toBe?: string
+  readiness?: ReadinessAssessmentDto
 }
 
 export interface BpaAdmissionResponseDto {
@@ -253,6 +315,12 @@ export const bpaApi = {
       method: 'POST',
       body: JSON.stringify({ conclusion, reason }),
     }),
+  /** 开建就绪登记（2026-12-08 批一：就绪问卷 + asIs/toBe 流程对照的整体快照替换写） */
+  registerReadiness: (nodeId: string, input: BpaReadinessRegistrationDto & { asIs?: string; toBe?: string }) =>
+    req<{ ok: boolean; nodeId: string; readiness: ReadinessAssessmentDto; asIs: string; toBe: string; registeredBy: string; registeredAt: number }>(
+      `/api/bpa/admission/${encodeURIComponent(nodeId)}/readiness`,
+      { method: 'PUT', body: JSON.stringify(input) },
+    ),
   /** 单条 KPI 转度量草稿（版本化 sourceRef；不含 measureId，由 Outcome 表单人工确认后分配） */
   kpiDraft: (nodeId: string, kpiId: string) =>
     req<{ ok: boolean; measure: KpiMeasureDraftDto }>(

@@ -68,6 +68,9 @@ export interface OutcomeContract {
   /** 截止时刻（批三 T1，可选三态）：undefined=未设置（旧合同零迁移）、null=显式无期限、
    *  有限数值=期限。逾期判定由议程投影按 dueAt != null && dueAt <= now 计算，本域不存派生态。 */
   dueAt?: number | null
+  /** 回滚触发条件（D4，FDE 批二 2026-12-08）：非空文本，登记「什么信号出现就回滚」。
+   *  可选字段——存量合同零迁移；进入结算时必填校验（settlement.ts 运营就绪门）。 */
+  rollbackTrigger?: string
   createdAt: number
   updatedAt: number
 }

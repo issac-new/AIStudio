@@ -52,11 +52,28 @@ function node(partial: Partial<BpaNode> & { id: string; name: string; level: 1 |
 
 const CONFIG: BpaConfig = { framework: 'OES+PCF6', mapSections: ['OPERATING'], maxDepth: 6, forbidSkippingLevel: true, requireEndToEnd: false, requireL3Owner: true, requireL3Kpi: true, reviewCycleDays: 180 }
 
+/** 批一（2026-12-08）：就绪五类全登记 + 流程对照两字段——签署 pilot 的准入前置（spec 变更2）。 */
+const READY_FIELDS = {
+  asIs: '现状：值班人手工在 CRM 录入工单并逐单电话跟进',
+  toBe: '目标：Agent 读取邮件自动建单，值班人只复核例外单',
+  readiness: {
+    readinessClasses: {
+      SYSTEM_ENV: { state: 'in_place' },
+      PROCESS_KNOWLEDGE: { state: 'in_place' },
+      DATA_ACCESS: { state: 'dated', date: '2026-12-20' },
+      PEOPLE: { state: 'in_place' },
+      SECURITY_COMPLIANCE: { state: 'dated', date: '2026-12-15' },
+    },
+    redirectFirst: 'no',
+    supplementary: { ORCHESTRATION: 'yes', JUDGMENT: 'yes', COACHABILITY: 'yes', VOLUME_FREQUENCY: 'yes', PERSISTENCE: 'yes' },
+  },
+}
+
 function seedArch(): void {
   writeArchitecture([
     node({ id: 'L1-01', name: '运营', level: 1, parentId: null, section: 'OPERATING' }),
     node({ id: 'L2-01', name: '需求管理', level: 2, parentId: 'L1-01' }),
-    node({ id: 'L3-01-01-01', name: '全清节点', level: 3, parentId: 'L2-01' }),
+    node({ id: 'L3-01-01-01', name: '全清节点', level: 3, parentId: 'L2-01', ...READY_FIELDS }),
     node({ id: 'L3-02-01-01', name: '缺指标节点', level: 3, parentId: 'L2-01', kpis: [] }),
     node({ id: 'L3-03-01-01', name: '合规待核节点', level: 3, parentId: 'L2-01', dataCompliance: 'pending' }),
   ], CONFIG)
@@ -67,7 +84,7 @@ function seedVersionedArch(): void {
   writeArchitecture([
     node({ id: 'L1-01', name: '运营', level: 1, parentId: null, section: 'OPERATING', updatedAt: 10 }),
     node({ id: 'L2-01', name: '需求管理', level: 2, parentId: 'L1-01', updatedAt: 20 }),
-    node({ id: 'L3-01-01-01', name: '全清节点', level: 3, parentId: 'L2-01', updatedAt: 100 }),
+    node({ id: 'L3-01-01-01', name: '全清节点', level: 3, parentId: 'L2-01', updatedAt: 100, ...READY_FIELDS }),
   ], CONFIG)
 }
 

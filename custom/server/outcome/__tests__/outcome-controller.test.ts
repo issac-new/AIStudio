@@ -100,7 +100,9 @@ describe('Outcome REST 控制器（/api/hermes/outcomes）', () => {
   }
 
   /** 建合同并推进到指定状态（owner 视角，全链走 REST 端点）。overrides 供专项用例
-   *  追加合同入参（如 processRef），既有调用不受影响。 */
+   *  追加合同入参（如 processRef），既有调用不受影响。
+   *  D4（FDE 批二）：settled 链须满足结算新门——创建时登记 rollbackTrigger、observing
+   *  后确认团队、结算请求带 verificationOwner 联签 coSign。 */
   const seedContract = async (
     to: 'draft' | 'active' | 'observing' | 'settled',
     rootTaskId = 'task-root-1',
@@ -111,7 +113,11 @@ describe('Outcome REST 控制器（/api/hermes/outcomes）', () => {
     ctlBoard
       .prepare('INSERT OR IGNORE INTO tasks (id, title, status, outcome_id) VALUES (?, ?, ?, ?)')
       .run(rootTaskId, `根任务-${rootTaskId}`, 'todo', null)
-    const created = await post(base, '/api/hermes/outcomes', contractBody({ rootTaskId, ...overrides }))
+    const created = await post(base, '/api/hermes/outcomes', contractBody({
+      rootTaskId,
+      ...(to === 'settled' ? { rollbackTrigger: '成功率连续 30 分钟低于 90% 即回滚上线' } : {}),
+      ...overrides,
+    }))
     expect(created.status).toBe(201)
     const id = (created.body.contract as { outcomeId: string }).outcomeId
     if (to === 'draft') return id
@@ -122,6 +128,8 @@ describe('Outcome REST 控制器（/api/hermes/outcomes）', () => {
     const obs = await post(base, `/api/hermes/outcomes/${id}/transitions`, { to: 'observing' })
     expect(obs.status).toBe(201)
     if (to === 'observing') return id
+    const team = await confirmTeamAsOwner(id)
+    expect(team.status).toBe(200)
     const ms = await post(base, `/api/hermes/outcomes/${id}/measurements`, {
       measurementId: `ms-${id}`,
       measureId: 'm1',
@@ -138,9 +146,25 @@ describe('Outcome REST 控制器（/api/hermes/outcomes）', () => {
       verdict: 'achieved',
       rationale: '连续两周成功率 96% 高于目标 95%，验收陈述全部满足，准予结算。',
       measurementIds: [`ms-${id}`],
+      coSign: 'verifier-1', // D4 双签：verificationOwner 联签
     })
     expect(st.status).toBe(201)
     return id
+  }
+
+  /** D4 运营就绪门夹具：owner 确认一支满足 validateTeam 的最小团队（owner/verifier 双 person 成员）。 */
+  const confirmTeamAsOwner = (id: string, patch: Record<string, unknown> = {}) => {
+    asUser('owner-1')
+    return put(base, `/api/hermes/outcomes/${id}/team`, {
+      expectedVersion: 0,
+      members: [
+        { subjectKind: 'person', subjectId: 'owner-1', role: 'accountable', responsibility: '对结果指标负责' },
+        { subjectKind: 'person', subjectId: 'verifier-1', role: 'reviewer', responsibility: '独立复核' },
+      ],
+      status: 'active',
+      changeReason: '初始成队',
+      ...patch,
+    })
   }
 
   beforeEach(async () => {
@@ -740,8 +764,11 @@ describe('Outcome REST 控制器（/api/hermes/outcomes）', () => {
       expect(res.body.code).toBe('version_conflict')
     })
 
-    it('owner 结算成功：合同转 settled、落 settlement_signed、响应含机器建议；重放幂等 200', async () => {
-      const id = await seedContract('observing')
+    it('owner＋verifier 双签结算成功：合同转 settled、落 settlement_signed、响应含机器建议；重放幂等 200', async () => {
+      const id = await seedContract('observing', 'task-root-1', {
+        rollbackTrigger: '成功率连续 30 分钟低于 90% 即回滚上线',
+      })
+      expect((await confirmTeamAsOwner(id)).status).toBe(200)
       const ms = await post(base, `/api/hermes/outcomes/${id}/measurements`, {
         measurementId: 'ms-settle',
         measureId: 'm1',
@@ -758,10 +785,12 @@ describe('Outcome REST 控制器（/api/hermes/outcomes）', () => {
         verdict: 'achieved',
         rationale: '连续两周成功率 96% 高于目标 95%，验收陈述全部满足，准予结算。',
         measurementIds: ['ms-settle'],
+        coSign: 'verifier-1', // D4 双签：verificationOwner 联签
       })
       expect(res.status).toBe(201)
       const settlement = res.body.settlement as Record<string, unknown>
       expect(settlement.signedBy).toBe('owner-1') // 服务端身份，非客户端可传
+      expect(settlement.coSignedBy).toBe('verifier-1') // D4 双签留痕：联签人入结算正身
       expect(typeof settlement.signedAt).toBe('number')
       expect(settlement.contractVersion).toBe(1)
       const suggestion = res.body.suggestion as { verdict: string }
@@ -775,6 +804,7 @@ describe('Outcome REST 控制器（/api/hermes/outcomes）', () => {
         verdict: 'achieved',
         rationale: '连续两周成功率 96% 高于目标 95%，验收陈述全部满足，准予结算。',
         measurementIds: ['ms-settle'],
+        coSign: 'verifier-1',
       })
       expect(again.status).toBe(200)
       expect(again.body.replayed).toBe(true)
@@ -881,6 +911,7 @@ describe('Outcome REST 控制器（/api/hermes/outcomes）', () => {
         settlementId: 'set-2nd', contractVersion: 1, verdict: 'achieved',
         rationale: '重开后二轮达成，成功率 97% 高于目标，准予二次结算。',
         measurementIds: [`ms2-${id}`],
+        coSign: 'verifier-1', // D4 双签：团队与 rollbackTrigger 随合同/团队正身保留，二次结算仍须联签
       })
       expect(st2.status).toBe(201)
       const again = await fetchJson(base, `/api/hermes/outcomes/${id}/settlement`)
@@ -1266,7 +1297,10 @@ describe('Outcome REST 控制器（/api/hermes/outcomes）', () => {
     })
 
     it('GET /:id/settlement：owner 全量含 rationale/gapNote；他人 metadata 两字段脱去且取代链同脱；404 不变', async () => {
-      const id = await seedContract('observing')
+      const id = await seedContract('observing', 'task-root-1', {
+        rollbackTrigger: '成功率连续 30 分钟低于 90% 即回滚上线',
+      })
+      expect((await confirmTeamAsOwner(id)).status).toBe(200) // D4 运营就绪门
       const ms = await post(base, `/api/hermes/outcomes/${id}/measurements`, {
         measurementId: `ms-${id}`,
         measureId: 'm1',
@@ -1285,6 +1319,7 @@ describe('Outcome REST 控制器（/api/hermes/outcomes）', () => {
         gapNote: '缺部署维度的成功率口径',
         nextReviewAt: Date.now() + 86_400_000,
         measurementIds: [`ms-${id}`],
+        coSign: 'verifier-1', // D4 双签
       })
       expect(st.status).toBe(201)
       const owner = await fetchJson(base, `/api/hermes/outcomes/${id}/settlement`)
@@ -1358,6 +1393,7 @@ describe('Outcome REST 控制器（/api/hermes/outcomes）', () => {
         const again = await post(base, `/api/hermes/outcomes/${id}/settlement`, {
           settlementId: `set2-${id}`, contractVersion: 1, verdict: 'achieved',
           rationale: '复结算：成功率维持 96%，准予再次收口结算。', measurementIds: [`ms2-${id}`],
+          coSign: 'verifier-1', // D4 双签：复结算同样须 verificationOwner 联签
         })
         expect(again.status).toBe(201)
         expect((again.body.learning as { generated: boolean }).generated).toBe(false)
@@ -1381,12 +1417,14 @@ describe('Outcome REST 控制器（/api/hermes/outcomes）', () => {
           rootTaskId: 'task-learn-on',
           outcomeId: 'oc-learn-on',
           learningOptIn: true,
+          rollbackTrigger: '成功率连续 30 分钟低于 90% 即回滚上线',
         } as never))
         expect(created.status).toBe(201)
         const id = 'oc-learn-on'
         const act = await post(base, `/api/hermes/outcomes/${id}/transitions`, { to: 'active' })
         allTasksTerminal = true
         const obs3 = await post(base, `/api/hermes/outcomes/${id}/transitions`, { to: 'observing' })
+        expect((await confirmTeamAsOwner(id)).status).toBe(200) // D4 运营就绪门：团队确认
         const ms3 = await post(base, `/api/hermes/outcomes/${id}/measurements`, {
           measurementId: 'ms-lo', measureId: 'm1', contractVersion: 1, actual: 96,
           availability: 'available', evidenceRefs: ['metric://w'], observedAt: Date.now(),
@@ -1394,6 +1432,7 @@ describe('Outcome REST 控制器（/api/hermes/outcomes）', () => {
         const st = await post(base, `/api/hermes/outcomes/${id}/settlement`, {
           settlementId: 'set-lo', contractVersion: 1, verdict: 'achieved',
           rationale: '成功率 96% 达标且验收陈述全部满足，准予收口结算。', measurementIds: ['ms-lo'],
+          coSign: 'verifier-1', // D4 双签
         })
         expect(st.status).toBe(201)
         expect((st.body.learning as { generated: boolean }).generated).toBe(true)
@@ -1516,7 +1555,9 @@ describe('Outcome REST 控制器（/api/hermes/outcomes）', () => {
       expect(d.status).toBe(422)
       expect(d.body.code).toBe('outcome_not_active')
       const settledId = await seedContract('settled', 'task-t2-settled')
-      const s = await put(base, `/api/hermes/outcomes/${settledId}/team`, teamBody(0))
+      // D4 后 settled 链已带已确认团队：同内容重放按端点序先于状态门返回 200（replay 语义），
+      // 改 changeReason 避开重放扫描，让用例回到状态门覆盖本意（settled 合同拒绝再确认）。
+      const s = await put(base, `/api/hermes/outcomes/${settledId}/team`, teamBody(0, { changeReason: '终态后尝试改队' }))
       expect(s.status).toBe(422)
       expect(s.body.code).toBe('outcome_not_active')
       expect(storeMod.getTeam(draftId)).toBeNull()

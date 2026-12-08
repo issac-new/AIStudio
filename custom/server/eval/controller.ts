@@ -7,7 +7,7 @@
  * POST /api/hermes/eval/sets/:id/seal              密封（此后内容不出库、改题须 Rubric Loop 留痕）
  * GET  /api/hermes/eval/sets/:id/export            导出（密封集拒绝）
  * POST /api/hermes/eval/sets/:id/dimensions        能力维度批量标注/种子族回填 {assignments?|backfill:'redteam-seed'|'enterprise-seed'}
- * POST /api/hermes/eval/sets/:id/tasks/:taskId/rubric  Rubric 修订（密封集须带 iterationId 留痕）
+ * POST /api/hermes/eval/sets/:id/tasks/:taskId/rubric  Rubric 修订（密封集须带 iterationId 留痕；rationale 可选透传，null 清除）
  * POST /api/hermes/eval/runs                       发起回放判分运行 {setId, samples, target?, crossValidate?}
  * GET  /api/hermes/eval/runs?setId=                运行摘要列表（不含 attempt 明细）
  * GET  /api/hermes/eval/runs/:id                   运行报告（密封集只回聚合——防探测：逐条对错可被重试探测）
@@ -23,6 +23,8 @@
  * POST /api/hermes/eval/runs/:id/attributions      归因双 Loop（finding=judge_wrong/rubric_ambiguous → Rubric Loop；
  *                                                   route=agent → 指回 review 域既有流程）
  * GET  /api/hermes/eval/runs/:id/iterations        该运行的 Rubric Loop 账本
+ * GET  /api/hermes/eval/sensitive-policy           敏感数据处理约定（L041 批二：未登记=取证类路径 fail-closed）
+ * POST /api/hermes/eval/sensitive-policy           登记约定 {agreedBy, method}（只登记方式与时刻，不存敏感原文）
  *
  * 归属：单租户信任模型（与 evidence 域同口径），写操作记 actor 痕。
  * 挂载：B 类 patch（M2 落），在 bootstrap/routes.ts。
@@ -41,6 +43,8 @@ const router = new Router({ prefix: '/api/hermes/eval' })
 router.post('/sample-from-trace', setsHandlers.postSampleFromTrace)
 router.post('/sample-span-from-trace', setsHandlers.postSampleSpanFromTrace)
 router.post('/reflow-from-trace', setsHandlers.postReflowFromTrace)
+router.get('/sensitive-policy', setsHandlers.getSensitivePolicy)
+router.post('/sensitive-policy', setsHandlers.postSensitivePolicy)
 router.get('/sets', setsHandlers.getSets)
 router.post('/sets', setsHandlers.postSets)
 router.post('/sets/redteam-seed', setsHandlers.postSetsRedteamSeed)

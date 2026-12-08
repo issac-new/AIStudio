@@ -363,7 +363,9 @@ export function createContract(input: CreateContractInput, actor: string): Creat
 }
 
 /** patch 禁改面：合同身份/版本/时间戳由 store 管理；status 迁移不递增 version（spec §4.1），
- *  走 status_changed 事件通道，不得借 updateContract 改状态。 */
+ *  走 status_changed 事件通道，不得借 updateContract 改状态。
+ *  D4（FDE 批二）：rollbackTrigger 刻意不在禁改面——结算前须可经 PUT 补登记；
+ *  冻结相关修订仍走 version+1 与乐观并发，不另起状态码（决策 D3）。 */
 const IMMUTABLE_PATCH_FIELDS = [
   'schemaVersion',
   'outcomeId',

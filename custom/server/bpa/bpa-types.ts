@@ -3,6 +3,7 @@
  * 方法论正本=specs/2026-10-14-bpa-process-architecture-spec.md（来源文章
  * 《企业级流程架构方法论》2026-10-13）。本文件只放类型与常量，不放行为。
  */
+import type { BpaReadinessRegistration } from './bpa-readiness'
 
 /** 流程地图分区（构图法维度，仅作用于 L1，不进入分级清单）。 */
 export type BpaSection = 'OPERATING' | 'ENABLING' | 'SUPPORTING' | 'MANAGING'
@@ -52,6 +53,13 @@ export interface BpaNode {
   majorImpact?: boolean
   /** 复核人（majorImpact=true 时由准入规则检查） */
   reviewer?: string
+  // —— 开建就绪字段（2026-12-08 批一，spec 决策 D1/D2；全部可缺省，存量节点不回填）——
+  /** 现状流程摘要（as-is）：签署 pilot 时与 toBe 同粒度并排核对 */
+  asIs?: string
+  /** 目标流程摘要（to-be）：签署 pilot 时与 asIs 同粒度并排核对 */
+  toBe?: string
+  /** 就绪登记（五类三态 + 首问 + 五项补充检查；输入走准入接口，不经普通节点编辑） */
+  readiness?: BpaReadinessRegistration
   updatedAt: number
 }
 

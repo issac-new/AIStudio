@@ -988,6 +988,21 @@ Electron 桌面构建是可选发布能力。
 `available:false`，工作台不显示零值假象。治理工作台入口是
 `GET /api/harness/domain-readiness` 与「域上下文就绪度」卡片。
 
+### 3.13 用例分诊就绪与验收锁定（2026-12-08，吸收 L041）
+
+来源 Anthropic《How Anthropic's engineers turn ideas into AI agents》（2026-12-07）。
+BPA 场景准入在四条排除规则旁并列「开建就绪」五类三态检查（到位／有日期／缺），
+分离「该不该做」与「准备好没有」（决策 D1）；「该不该做成 Agent」五项补充检查与
+先排除其他方案首问命中 Redirect，以结论文本表达、不建对象（D2）。签署进入试点就
+排除、就绪与现状／目标流程两摘要（asIs／toBe）合并门禁。
+
+结果合同自 observing 起验收线冻结（target／operator 与 acceptance），修订须验证责
+任人联签（D3）；结算 owner 加 verificationOwner 双签，准入查运营就绪两项——团队
+active 非空、回滚触发条件已登记（D4）。评测域断言带标注理由，敏感数据处理约定缺省
+fail-closed（取证与生产回流拒绝，样本级不受影响），留出集晋级默认开启；观测告警增
+单次成本维度（读数取既有 token 账，D6）。机制细节与裁决见规格
+`docs/superpowers/specs/2026-12-08-anthropic-fde-13steps-absorption.md`。
+
 ## 4、实现
 
 本章描述机制如何真正运转：一单需求怎样流转、状态机怎样走、

@@ -251,6 +251,8 @@ export function evaluatePromotion(input: PromotionGateInput): PromotionGateRepor
     }
 
     // ---- R6 heldout 门（2026-10-31 二批）：独立新验证数据的准入规则（2610.18813） ----
+    // L041 批二（2026-12-08）：requireHeldout 晋级场景缺省视为开启（loop-config），
+    // 此处消费的是翻转后的语义——无留出读数即 blocker，'0' 显式豁免才降级 warning。
       if (gain != null && gain > 0) {
         if (proposal.heldout == null) {
           const msg = '未绑定密封留出集读数（R6）：晋级证据缺独立新验证数据——留出集防进化环过拟合'
