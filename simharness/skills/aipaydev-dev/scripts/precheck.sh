@@ -578,7 +578,7 @@ fail() {
   local _id="${1%%:*}"
   [[ "$_id" == "$1" ]] && _id="$1"
   # 去重累积
-  if [[ -z "$FAIL_IDS" ]] || ! printf '%s\n' "$FAIL_IDS" | grep -qxF "$_id"; then
+  if [[ -z "$FAIL_IDS" ]] || ! grep -qxF "$_id" <<< "$FAIL_IDS"; then
     FAIL_IDS="${FAIL_IDS}${FAIL_IDS:+$'\n'}${_id}"
   fi
 }
@@ -1003,7 +1003,7 @@ if [[ "$MODE" == "--gate-stats" ]]; then
   _gs_gates=$(grep -oE '"gate":"[^"]*"' "$_stats_file" 2>/dev/null | sed 's/"gate":"//;s/"$//' | sort -u)
   for _g in $_gs_gates; do
     # 安全类 NEVER_GATE 跳过
-    echo "$_never_gate" | grep -q " ${_g#check_} " && continue
+    grep -q " ${_g#check_} " <<< "$_never_gate" && continue
     # 从尾部向前连续计数 had_finding=false（status=pass 且 ids 空 []）
     # 倒序用 awk 缓冲（跨平台：GNU tac 在 BSD/macOS 缺失、BSD tail -r 在 GNU 缺失）
     _streak=$(grep "\"gate\":\"$_g\"" "$_stats_file" 2>/dev/null | \
@@ -1363,7 +1363,7 @@ trace_tool() {  # $1=工具名 $2=命令/操作描述 [--note 说明]（第 3 �
 gitnexus_indexed() {
   [[ -d "$PROJECT_DIR/.gitnexus" ]] && return 0
   if has_gitnexus; then
-    gitnexus status 2>/dev/null | grep -qiE "indexed|up to date" && return 0
+    grep -qiE "indexed|up to date" <<< "$(gitnexus status 2>/dev/null)" && return 0
   fi
   return 1
 }
@@ -1559,7 +1559,7 @@ _fw_jest_vitest_check() {
   local loc_bad=""
   local f
   for f in "${testarr[@]+"${testarr[@]}"}"; do
-    if ! printf '%s' "$f" | grep -qE '\.test\.|\.spec\.|__tests__'; then
+    if ! grep -qE '\.test\.|\.spec\.|__tests__' <<< "$f"; then
       loc_bad="${loc_bad}${f}
 "
     fi
@@ -1638,7 +1638,7 @@ ${loc_bad}"
   # 纯 Jest 项目（无 vitest 依赖/config）jest.fn 是正确 API——guard 跳过检测
   local _vitest_present=0
   if grep -q '"vitest"' "${PROJECT_DIR:-.}/package.json" 2>/dev/null \
-     || find "${PROJECT_DIR:-.}" -maxdepth 2 \( -name 'vitest.config.*' -o -name 'vitest.setup.*' \) 2>/dev/null | grep -q .; then
+     || grep -q . <<< "$(find "${PROJECT_DIR:-.}" -maxdepth 2 \( -name 'vitest.config.*' -o -name 'vitest.setup.*' \) 2>/dev/null)"; then
     _vitest_present=1
   fi
   if [[ "$_vitest_present" -eq 0 ]]; then
@@ -1943,7 +1943,7 @@ _framework_orchestrate() {
     _tgt_gate="${_r%%|*}"; _r="${_r#*|}"
     _upg="${_r%%|*}"; _why="${_r#*|}"
     # 仅当触发门禁在输出中命中（advisory/fail/warn 任一发现行）时声明加严
-    if printf '%s\n' "$_out" | grep -qF "$_trig_gate"; then
+    if grep -qF "$_trig_gate" <<< "$_out"; then
       _hit=1
       echo "  ⚠ orchestration: 命中触发 [$_trig_fw] $_trig_gate → [$_tgt_fw] $_tgt_gate 建议加严($_upg)"
       echo "      理由：$_why"

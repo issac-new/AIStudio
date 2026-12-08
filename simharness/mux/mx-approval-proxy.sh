@@ -50,7 +50,7 @@ _axp_posture() {
 POLICY="${MX_PROXY_POLICY:-$([ "$(_axp_posture)" = "strict" ] && echo criteria || echo approve)}"
 DEADLINE=$(( $(date +%s) + TTL * 60 ))
 LAST_TS=$(( $(date +%s) - 120 ))
-echo "$(date '+%F %T') [approval-proxy] 启动 run=$RUN_ID（窗口 ${TTL}min）" >> "$LOG"
+echo "$(date '+%F %T') [approval-proxy] 启动 run=${RUN_ID}（窗口 ${TTL}min）" >> "$LOG"
 while :; do
   if grep -q '^report_done=' "$SIM_ROOT/runs/$RUN_ID/state.env" 2>/dev/null; then
     echo "$(date '+%F %T') [approval-proxy] report_done 在案，退场" >> "$LOG"; exit 0

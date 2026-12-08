@@ -79,6 +79,6 @@ case "$CMD" in
     RUN_ID="$RUN_ID" SIM_ROOT="$SIM_ROOT" bash "$HERE/mx-compensation-ledger.sh" --run "$RUN_ID" summary | sed 's/^/  /'
     ;;
   *)
-    echo "unknown cmd: $CMD（summary|gates|steps|state|posture|ledger|product）" >&2; exit 2
+    echo "unknown cmd: ${CMD}（summary|gates|steps|state|posture|ledger|product）" >&2; exit 2
     ;;
 esac

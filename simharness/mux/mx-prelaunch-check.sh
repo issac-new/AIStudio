@@ -226,7 +226,7 @@ _RTV_HTTP=$(curl -s -m 3 -o /dev/null -w '%{http_code}' http://127.0.0.1:8802/ap
 # 端点带鉴权（实测 Unauthorized=面在）：HTTP 401/200 均判「runtime-verify 面在」；
 # CLI 文件在位=18b 必要条件（SDK 解析在中央仓 app 目录，devimpl 段核验兜底）。
 if [[ -x "$_RTV_CLI" ]] && [[ "$_RTV_HTTP" == "200" || "$_RTV_HTTP" == "401" ]]; then
-  echo "  ✅ ㉜ runtime-verify 探针：开发者工具 CLI 在位+产品端点可达（HTTP $_RTV_HTTP）——18b 面可用"
+  echo "  ✅ ㉜ runtime-verify 探针：开发者工具 CLI 在位+产品端点可达（HTTP ${_RTV_HTTP}）——18b 面可用"
 else
   echo "  ⚠️ ㉜ runtime-verify 探针（不阻断）：CLI=$([[ -x "$_RTV_CLI" ]] && echo 在位 || echo 缺席)、端点 HTTP=${_RTV_HTTP:-不可达}；本轮 18b 走声明态降级"
 fi

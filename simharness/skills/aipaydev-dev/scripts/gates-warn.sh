@@ -112,8 +112,8 @@ check_build() {
   printf '%s\n' "$_bout"
   if [[ "$_brc" -eq 0 ]]; then
     pass "构建通过"
-  elif printf '%s\n' "$_bout" | grep -qiE 'command not found|未找到命令'; then
-    fail "构建命令不可执行（command not found）：$BUILD_CMD——安装对应工具链或回生成流程 Step 8 修 conf（命令缺失≠构建失败，排障方向不同）"
+  elif grep -qiE 'command not found|未找到命令' <<< "$_bout"; then
+    fail "构建命令不可执行（command not found）：${BUILD_CMD}——安装对应工具链或回生成流程 Step 8 修 conf（命令缺失≠构建失败，排障方向不同）"
   else
     fail "构建失败"
   fi
@@ -141,9 +141,9 @@ check_test() {
   _tout=$(eval "$TEST_CMD" 2>&1 | tail -80) && _trc=0 || _trc=1
   printf '%s
 ' "$_tout"
-  if [[ "$_trc" -ne 0 ]] && printf '%s' "$_tout" | grep -qiE 'command not found|未找到命令'; then
+  if [[ "$_trc" -ne 0 ]] && grep -qiE 'command not found|未找到命令' <<< "$_tout"; then
     # 同源排障方向区分：测试命令缺失≠测试失败——命令不可执行指向工具链/conf
-    fail "测试命令不可执行（command not found）：$TEST_CMD——安装对应工具链或回生成流程 Step 8 修 conf（命令缺失≠测试失败，排障方向不同）"
+    fail "测试命令不可执行（command not found）：${TEST_CMD}——安装对应工具链或回生成流程 Step 8 修 conf（命令缺失≠测试失败，排障方向不同）"
     return
   fi
   # 实证反馈补强：0 用例检出——"测试通过"且输出明示 0 用例时
@@ -158,7 +158,7 @@ check_test() {
     # 8 用例全过仍误报"输出 0 用例"（且 tail -20 窗口敏感：用例多时窗口滑过又不报，形态不稳）。
     # cargo 分支：聚合全部 test result 行的 passed 求和，总和 0 才 warn；失败套件不在此判
     # （test result: FAILED 时 cargo 退出码非 0，已走上方 fail 分支）。
-    if printf '%s' "$_tout" | grep -q '^test result:'; then
+    if grep -q '^test result:' <<< "$_tout"; then
       local _cargo_passed
       _cargo_passed=$(printf '%s' "$_tout" | sed -n 's/^test result: [^.]*\. \([0-9][0-9]*\) passed.*/\1/p' | awk '{s+=$1} END {print s+0}')
       if [[ "$_cargo_passed" -eq 0 ]]; then
@@ -171,7 +171,7 @@ check_test() {
     # 原通用正则对其零用例形态（"Total: 0"）无一条命中 → 零用例假阳性通过静默 pass；多 target/
     # 多 assembly 时 Passed 数也不进汇总口径。dotnet 分支：聚合全部行的 Passed 求和，总和 0
     # 才 warn（失败行 Failed! 时 dotnet 退出码非 0，已走上方 fail 分支，与 cargo 分支同哲学）。
-    elif printf '%s' "$_tout" | grep -qE '^[A-Za-z]+![[:space:]]*-[[:space:]]*Failed:[[:space:]]*[0-9]+,[[:space:]]*Passed:'; then
+    elif grep -qE '^[A-Za-z]+![[:space:]]*-[[:space:]]*Failed:[[:space:]]*[0-9]+,[[:space:]]*Passed:' <<< "$_tout"; then
       local _dotnet_passed
       _dotnet_passed=$(printf '%s' "$_tout" | sed -n 's/^[A-Za-z]*![[:space:]]*-[[:space:]]*Failed:[[:space:]]*[0-9][0-9]*,[[:space:]]*Passed:[[:space:]]*\([0-9][0-9]*\).*/\1/p' | awk '{s+=$1} END {print s+0}')
       if [[ "$_dotnet_passed" -eq 0 ]]; then
@@ -183,7 +183,7 @@ check_test() {
   # "> shop-api@0.1.0 test" 的版本号尾 0 与脚本名构成 "0 test" 子串，无边界正则
   # 对一切版本号以 0 结尾的 npm 项目假报空跑。0 须位于行首或空白后；
   # ".0 test"（版本号内）不再命中，"Tests: 0 passed"/"Ran 0 tests" 照常命中。
-    elif printf '%s' "$_tout" | grep -qiE '(^|[[:space:]])0 (passed|tests?|examples?)|tests?: 0|tests? run: 0|#[[:space:]]*(tests?|pass)[[:space:]]+0|no tests ran|0 个用例|0 tests? found'; then
+    elif grep -qiE '(^|[[:space:]])0 (passed|tests?|examples?)|tests?: 0|tests? run: 0|#[[:space:]]*(tests?|pass)[[:space:]]+0|no tests ran|0 个用例|0 tests? found' <<< "$_tout"; then
       warn "测试命令退出码 0 但输出 0 用例——空跑通过不算兜底，须补真实用例"
     else
       pass "测试通过"
@@ -402,7 +402,7 @@ check_stable_diff() {
   for ((si=0; si<${#stable_changed[@]}; si++)); do
     sc="${stable_changed[$si]}"
     # 检查该稳定文件是否在 spec 的 MODIFIED 清单中
-    if echo "$declared_modified" | grep -qF -- "$sc"; then
+    if grep -qF -- "$sc" <<< "$declared_modified"; then
       : # 已声明修改，允许
     else
       fail "稳定单元被篡改但未在 spec MODIFIED 段声明：${sc}（稳定层改动必须先立 spec，标注 MODIFIED + 理由 + 迁移）"
@@ -477,8 +477,8 @@ check_stable_diff() {
       done
       [[ $is_stable -eq 1 ]] && continue
       # 本次变更是否触及该下游文件
-      if echo "$changed" | grep -qF -- "$ds"; then
-        if ! echo "$declared_modified" | grep -qF -- "$ds"; then
+      if grep -qF -- "$ds" <<< "$changed"; then
+        if ! grep -qF -- "$ds" <<< "$declared_modified"; then
           warn "下游文件依赖禁止改稳定单元但未在 spec 声明：${ds}（依赖稳定层，改动可能破坏其契约，须在 spec §MODIFIED 声明+理由）"
         fi
       fi
@@ -711,7 +711,7 @@ check_adr() {
       local unexplained=""
       while IFS= read -r pkg; do
         [[ -z "$pkg" ]] && continue
-        if ! echo "$adr_all" | grep -qF -- "$pkg"; then
+        if ! grep -qF -- "$pkg" <<< "$adr_all"; then
           unexplained="${unexplained}${unexplained:+$'\n'}$pkg"
         fi
       done <<< "$third_party"
@@ -876,7 +876,7 @@ check_impact() {
     # C4 修复：graphify v0.9.22+ 的 god-nodes 是顶层子命令（graphify god-nodes），非 graphify explain god-nodes。
     trace_tool "graphify" "god-nodes"
     local gf_report; gf_report=$(graphify god-nodes 2>/dev/null | head -50 || true)
-    if echo "$gf_report" | grep -qiE 'god.node|hub|surprising'; then
+    if grep -qiE 'god.node|hub|surprising' <<< "$gf_report"; then
       local god_count; god_count=$(echo "$gf_report" | grep -icE 'god.node|hub' || true)
       if [[ "$god_count" -gt 0 ]]; then
         warn "graphify 检出 ${god_count} 个 God Node（高扇入枢纽节点）——变更此类节点影响范围放大，确认 spec 已评估"
@@ -1185,7 +1185,7 @@ print(maxd)
     local circ _circ_err
     _circ_err=$(mktemp "${TMPDIR:-/tmp}/swarm-yuan-madge.XXXXXX")
     circ=$(madge --circular --extensions ts,tsx,js,jsx "$COMPONENT_DIR" 2>"$_circ_err" || true)
-    if echo "$circ" | grep -qi 'circular'; then
+    if grep -qi 'circular' <<< "$circ"; then
       fail "检测到组件循环依赖（madge）——A↔B 互相 import 会导致运行时 undefined："
       echo "$circ" | sed 's/^/    /'
       found=1
@@ -1581,7 +1581,7 @@ check_sast_deep() {
       _sast_exempt="${_sast_exempt}${_sex_id} "
     done
   fi
-  _sast_exempted() { printf '%s\n' "$_sast_exempt" | grep -qF "$1"; }
+  _sast_exempted() { grep -qF "$1" <<< "$_sast_exempt"; }
   local bin=""
   # 载体解析：builtin=强制内置；codex-security=AI 约束推理扫描（非 SAST，需 Node22+/Python3.10+/OPENAI_API_KEY）；
   #   可执行路径=直接调用（fixture mock 亦走此分支）；空/auto=SAST 降级链探测（semgrep→opengrep→builtin）

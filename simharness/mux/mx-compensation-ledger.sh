@@ -198,7 +198,7 @@ if [ "${BASH_SOURCE[0]}" = "$0" ]; then
       IL_DIR="$(_mx_led_dir 2>/dev/null)" || { echo "SIM_ROOT/RUN_ID 未解析（无 --run 且无锚定轮）" >&2; exit 2; }
       TEXT="$(printf '%s' "$TEXT" | tr '\t\n' '  ')"
       printf 'DISP|%s|%s|%s\n' "$TYPE" "$SUBJ" "$TEXT" >> "$IL_DIR/issues.log"
-      echo "DISP 追加 ✓（$IL_DIR/issues.log：$TYPE·$SUBJ）"
+      echo "DISP 追加 ✓（$IL_DIR/issues.log：${TYPE}·${SUBJ}）"
       ;;
     check-clearance)
       # 代偿清偿门：开跑前置检查用。有 open 笔 → 非零退出并逐笔列出。
@@ -269,7 +269,7 @@ if [ "${BASH_SOURCE[0]}" = "$0" ]; then
       exit 1
       ;;
     *)
-      echo "unknown cmd: $CMD（list|summary|catalog|resolve|waive|check-clearance|check-issue-clearance）" >&2; exit 2
+      echo "unknown cmd: ${CMD}（list|summary|catalog|resolve|waive|check-clearance|check-issue-clearance）" >&2; exit 2
       ;;
   esac
 fi

@@ -8,7 +8,7 @@ FGH="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/fail-gate-hook.sh"
 [[ -f "$FGH" ]] || FGH="$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts" && pwd)/fail-gate-hook.sh"
 [[ -f "$FGH" ]] || exit 0
 out=$(printf '%s' "$HOOK_INPUT" | bash "$FGH" 2>/dev/null) || true
-if printf '%s' "$out" | grep -q '"permissionDecision":"deny"'; then
+if grep -q '"permissionDecision":"deny"' <<< "$out"; then
   reason=$(printf '%s' "$out" | sed -n 's/.*"permissionDecisionReason":"\([^"]*\)".*/\1/p' | head -1)
   ctx=$(printf '%s' "$out" | sed -n 's/.*"additionalContext":"\([^"]*\)".*/\1/p' | head -1)
   printf '%s\n%s\n' "${reason:-swarm-yuan fail-gate: DENY}" "${ctx:-}" >&2

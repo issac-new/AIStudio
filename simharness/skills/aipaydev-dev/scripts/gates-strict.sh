@@ -202,7 +202,7 @@ check_layer() {
   if has_madge; then
     local circ
     circ=$(madge --circular --extensions ts,js "$PROJECT_DIR" 2>/dev/null || true)
-    if echo "$circ" | grep -qi "circular"; then
+    if grep -qi "circular" <<< "$circ"; then
       fail "检测到循环依赖（madge）："; echo "$circ" | sed 's/^/    /'
       found=1
     fi
@@ -312,7 +312,7 @@ check_reuse() {
         in_sec {print}
       ' "$spec_file" 2>/dev/null)
       # 段不存在 or 仅含「不适用」→ fail
-      if [[ -z "$sec_body" ]] || echo "$sec_body" | grep -qE '^\s*(不适用|N/A)\s*$'; then
+      if [[ -z "$sec_body" ]] || grep -qE '^\s*(不适用|N/A)\s*$' <<< "$sec_body"; then
         fail "$spec_file §${sec_num} 为 $TASK_TYPE 任务必填节，但缺失或标「不适用」"
         found=1
       fi
@@ -517,9 +517,9 @@ check_security() {
   while IFS= read -r line; do
     [[ -z "$line" ]] && continue
     # 排除 MyBatis 安全的 #{} 参数化写法
-    if echo "$line" | grep -qE '#\{'; then
+    if grep -qE '#\{' <<< "$line"; then
       # 含 #{} 的行如果是纯 #{}（无 ${}），视为安全
-      if ! echo "$line" | grep -qE '\$\{'; then
+      if ! grep -qE '\$\{' <<< "$line"; then
         continue
       fi
     fi
@@ -528,18 +528,18 @@ check_security() {
     if [[ ${#SQL_INJECTION_WHITELIST[@]} -gt 0 ]]; then
       local wl
       for wl in "${SQL_INJECTION_WHITELIST[@]}"; do
-        echo "$line" | grep -qF "$wl" && in_whitelist=1 && break
+        grep -qF "$wl" <<< "$line" && in_whitelist=1 && break
       done
     fi
     # ★TS/JS 生态安全形态豁免（机械可判，better-sqlite3/fetch 标准写法）：
     #   列名常量插值 ${COLS}（值仍经 ? 参数化）/ URL 模板经 encodeURIComponent / IN 占位符 ${placeholders}
-    if echo "$line" | grep -qE '\$\{[A-Z_][A-Z_0-9]*\}|\$\{placeholders\}|encodeURIComponent'; then
+    if grep -qE '\$\{[A-Z_][A-Z_0-9]*\}|\$\{placeholders\}|encodeURIComponent' <<< "$line"; then
       continue
     fi
     if [[ $in_whitelist -eq 1 ]]; then
       warn "MyBatis \${} 白名单命中（须人工确认安全）：$line"
     # ★语义豁免（变量经 sanitize 函数，ERE 不可判）：降级 warn 人工复核，不 fail
-    elif echo "$line" | grep -qE '\$\{(safe|sanitized|escaped)[A-Za-z]*\}'; then
+    elif grep -qE '\$\{(safe|sanitized|escaped)[A-Za-z]*\}' <<< "$line"; then
       warn "SQL 插值变量疑似已经 sanitize（须人工确认校验覆盖）：$line"
     else
       fail "疑似 SQL 注入（字符串拼接 SQL）：$line"; found=1
@@ -565,7 +565,7 @@ check_security() {
   while IFS= read -r line; do
     [[ -z "$line" ]] && continue
     # 排除已知安全的求值替代（literal_eval / safe_eval / json.loads）
-    if echo "$line" | grep -qiE 'ast\.literal_eval|literal_eval|\.safe_eval|safe_eval|json\.loads'; then
+    if grep -qiE 'ast\.literal_eval|literal_eval|\.safe_eval|safe_eval|json\.loads' <<< "$line"; then
       continue
     fi
     # 可配白名单（EVAL_WHITELIST，与 SQL_INJECTION_WHITELIST 同构）
@@ -573,7 +573,7 @@ check_security() {
     if [[ ${#EVAL_WHITELIST[@]} -gt 0 ]]; then
       local wl
       for wl in "${EVAL_WHITELIST[@]}"; do
-        if echo "$line" | grep -qF "$wl"; then
+        if grep -qF "$wl" <<< "$line"; then
           warn "eval 白名单命中（须人工确认安全）：$line"
           in_whitelist=1; break
         fi
@@ -1188,7 +1188,7 @@ check_requirements() {
   if has_openspec && [[ -n "$ospec_dir" && -d "$ospec_dir" ]]; then
     trace_tool "openspec" "validate --all --strict $ospec_dir"
     local ospec_out; ospec_out=$(openspec validate --all --strict --no-interactive "$ospec_dir" 2>&1 || true)
-    if echo "$ospec_out" | grep -qE '[1-9][0-9]* failed' && ! echo "$ospec_out" | grep -qE '[1-9][0-9]* passed'; then
+    if grep -qE '[1-9][0-9]* failed' <<< "$ospec_out" && ! grep -qE '[1-9][0-9]* passed' <<< "$ospec_out"; then
       fail "gate_requirements_openspec_invalid: openspec validate 失败（delta spec 非法，详见输出）"
       echo "$ospec_out" | tail -10 | sed 's/^/    /'
       found=1
@@ -1350,7 +1350,7 @@ check_dengbao() {
   if [[ -n "${DENGBAO_EXEMPT_FILE:-}" && -f "${DENGBAO_EXEMPT_FILE}" ]]; then
     _exempt=$(awk -F'|' '!/^[[:space:]]*(#|$)/ { r=$2; gsub(/^[ \t]+|[ \t]+$/,"",r); if (r != "") { id=$1; gsub(/^[ \t]+|[ \t]+$/,"",id); print id } }' "$DENGBAO_EXEMPT_FILE" 2>/dev/null || true)
   fi
-  _db_exempted() { printf '%s\n' "$_exempt" | grep -qF "$1"; }
+  _db_exempted() { grep -qF "$1" <<< "$_exempt"; }
   # 扫描目录就绪性（与 --crypto 同姿态：启用但留空 → warn 披露）
   if [[ ${#DENGBAO_SCAN_DIRS[@]} -eq 0 ]]; then
     warn "DENGBAO_SCAN_DIRS 未配置，MFA/审计代码证据扫描未执行（fail-open 风险）"
@@ -1497,7 +1497,7 @@ check_pia() {
       _pia_exempt="${_pia_exempt}${_pex_id} "
     done
   fi
-  _pia_exempted() { printf '%s\n' "$_pia_exempt" | grep -qF "$1"; }
+  _pia_exempted() { grep -qF "$1" <<< "$_pia_exempt"; }
   if [[ ! -d "$dir" ]]; then
     if _pia_exempted gate_pia_doc_missing; then
       warn "gate_pia_doc_missing: PIA 文档目录不存在（已豁免留痕）"
@@ -1679,7 +1679,7 @@ check_review() {
         echo "$diff_output" | tail -30
         _ocr_ok=1
         # 检查是否有 High 级问题
-        if echo "$diff_output" | grep -qiE 'high|critical|严重'; then
+        if grep -qiE 'high|critical|严重' <<< "$diff_output"; then
           fail "ocr review 检测到 High/Critical 级问题（须修复）"
           found=1
         fi
@@ -1714,7 +1714,7 @@ check_review() {
           trace_tool "ocr" "scan --path $scan_dirs"
           local _scan_out
           _scan_out=$(ocr scan --path "$scan_dirs" --audience agent --format text 2>&1 | tail -30 || true)
-          if [[ -n "$_scan_out" ]] && ! printf '%s' "$_scan_out" | grep -q '^Error'; then
+          if [[ -n "$_scan_out" ]] && ! grep -q '^Error' <<< "$_scan_out"; then
             printf '%s\n' "$_scan_out"
             _ocr_ok=1
           else
@@ -1727,7 +1727,7 @@ check_review() {
       trace_tool "ocr" "scan"
       local _scan_out
       _scan_out=$(ocr scan --audience agent --format text 2>&1 | tail -30 || true)
-      if [[ -n "$_scan_out" ]] && ! printf '%s' "$_scan_out" | grep -q '^Error'; then
+      if [[ -n "$_scan_out" ]] && ! grep -q '^Error' <<< "$_scan_out"; then
         printf '%s\n' "$_scan_out"
         _ocr_ok=1
       else

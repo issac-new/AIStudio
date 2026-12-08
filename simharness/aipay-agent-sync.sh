@@ -58,7 +58,7 @@ for p in "${WANT[@]}"; do
   if [[ -z "$target" ]]; then
     target=$(grep -m1 -E '^diff --git a/' "$PATCHDIR/$p" | sed -E 's/^diff --git a\///; s/ b\/.*$//')
   fi
-  if ! printf '%s' "$target" | grep -qE "$AGENT_PREFIXES"; then
+  if ! grep -qE "$AGENT_PREFIXES" <<< "$target"; then
     continue                                   # 属 hermes-studio，由 npm run inject 负责
   fi
   total=$((total+1))

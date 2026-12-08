@@ -1351,7 +1351,7 @@ check_claim_intensity() {
         local _before; _before="${_idx: -40}"
         local _after; _after="${_line#*"$_w"}"
         _after="${_after:0:40}"
-        if echo "$_before$_after" | grep -qE "$_qualifiers"; then
+        if grep -qE "$_qualifiers" <<< "$_before$_after"; then
           : # 带限定语，放行
         else
           local _docname; _docname="$(basename "$docpath")"
@@ -2060,10 +2060,10 @@ check_capability_map_wiring() {
     [[ "$sb" == "capability-map.md" ]] && continue  # 清单自身不入分派面
     # 只查被路由表引用的档（未引用的生成器侧文档无需标注——路由表是引用面的事实源）
     grep -qF -- "${sb%.md}" "$base/references/task-methodology-router.md" 2>/dev/null || continue
-    if sed -n '/^UNIVERSAL_FILES=(/,/^)/p' "$base/scripts/generate-skill.sh" 2>/dev/null | grep -qF "$sb"; then
+    if grep -qF "$sb" <<< "$(sed -n '/^UNIVERSAL_FILES=(/,/^)/p' "$base/scripts/generate-skill.sh" 2>/dev/null)"; then
       continue
     fi
-    if grep -F -- "${sb%.md}" "$base/references/task-methodology-router.md" 2>/dev/null | grep -q '【生成器侧】'; then
+    if grep -q '【生成器侧】' <<< "$(grep -F -- "${sb%.md}" "$base/references/task-methodology-router.md" 2>/dev/null)"; then
       continue
     fi
     unshipped="${unshipped}${unshipped:+ }$sb"
@@ -2135,7 +2135,7 @@ check_r13_orphan_assets() {
   local orphans=0
   for f in "$base"/references/*.md; do
     [[ -f "$f" ]] || continue
-    if ! head -3 "$f" 2>/dev/null | grep -q '何时读我'; then
+    if ! grep -q '何时读我' <<< "$(head -3 "$f" 2>/dev/null)"; then
       warn "孤儿资产候选：references/$(basename "$f") 无「何时读我」路由头（无消费路径）"
       orphans=$((orphans+1))
     fi
@@ -2143,7 +2143,7 @@ check_r13_orphan_assets() {
   # 本体层同纪律：assets/ontology/*.md 随生成物分发，无路由头 = 无消费路径
   for f in "$base"/assets/ontology/*.md; do
     [[ -f "$f" ]] || continue
-    if ! head -3 "$f" 2>/dev/null | grep -q '何时读我'; then
+    if ! grep -q '何时读我' <<< "$(head -3 "$f" 2>/dev/null)"; then
       warn "孤儿资产候选：assets/ontology/$(basename "$f") 无「何时读我」路由头（无消费路径）"
       orphans=$((orphans+1))
     fi

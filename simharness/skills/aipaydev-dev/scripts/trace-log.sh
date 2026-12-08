@@ -88,7 +88,7 @@ if [[ "$VERIFY_CHAIN_MODE" -eq 1 ]]; then
   _prev=""; _expect_seq=""; _checked=0; _broken=0; _legacy=0; _lineno=0
   while IFS= read -r _row || [[ -n "$_row" ]]; do
     _lineno=$((_lineno + 1))
-    if printf '%s' "$_row" | grep -q '"checksum":"'; then
+    if grep -q '"checksum":"' <<< "$_row"; then
       : # 带链字段的行——进入下方链校验
     else
       _legacy=$((_legacy + 1)); _prev=""; _expect_seq=""; continue

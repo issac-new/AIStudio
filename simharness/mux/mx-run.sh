@@ -35,12 +35,12 @@ fi
 
 # 幂等：同 RUN 监督器在位即收口
 if pgrep -f "run-driver-supervisor.sh --run $RUN_ID" >/dev/null 2>&1; then
-  echo "[mx-run] 监督器已在跑（RUN=$RUN_ID）——驱动生命周期由其接管，勿重复操作。"
+  echo "[mx-run] 监督器已在跑（RUN=${RUN_ID}）——驱动生命周期由其接管，勿重复操作。"
   exit 0
 fi
 STOPF="$SIM_ROOT/var/$RUN_ID-supervisor.stop"
 if [[ -f "$STOPF" ]]; then
-  echo "[mx-run] stop 文件在位（$STOPF）——上一监督器已预约退出。确认后 rm 该文件再重跑本入口。"
+  echo "[mx-run] stop 文件在位（${STOPF}）——上一监督器已预约退出。确认后 rm 该文件再重跑本入口。"
   exit 3
 fi
 
@@ -50,7 +50,7 @@ SUP_ARGS=(--run "$RUN_ID")
 if [[ -z "$START_STEP" ]]; then
   if [[ -f "$SIM_ROOT/runs/$RUN_ID/state.env" ]]; then
     START_STEP="$(mx_resume_start_step "$SIM_ROOT/runs/$RUN_ID/state.env")"
-    echo "[mx-run] 断点定位：START_STEP=$START_STEP（state.env 首个缺失关键键）"
+    echo "[mx-run] 断点定位：START_STEP=${START_STEP}（state.env 首个缺失关键键）"
   else
     START_STEP="smoke"
     echo "[mx-run] 净环境首发：起点自动定为 smoke（state.env 缺席）"
@@ -59,6 +59,6 @@ fi
 [[ -n "$START_STEP" ]] && SUP_ARGS+=(--start-step "$START_STEP")
 SUP_LOG="$SIM_ROOT/logs/$RUN_ID-supervisor.log"
 cd "$SCRIPT_DIR" || exit 1
-echo "[mx-run] 拉起监督器（RUN=$RUN_ID START_STEP=$START_STEP；监督器自拉驱动、report_done 自退）"
+echo "[mx-run] 拉起监督器（RUN=$RUN_ID START_STEP=${START_STEP}；监督器自拉驱动、report_done 自退）"
 nohup bash "$SCRIPT_DIR/run-driver-supervisor.sh" "${SUP_ARGS[@]}" >> "$SUP_LOG" 2>&1 &
 echo "[mx-run] supervisor pid=$! log=$SUP_LOG"
