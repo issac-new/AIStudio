@@ -94,7 +94,7 @@ function onOverlayClick(): void {
   max-width: 90vw;
   max-height: 85vh;
   background: var(--bg-card);
-  border-radius: var(--radius-lg, 12px);
+  border-radius: var(--radius-large, 12px);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
   display: flex;
   flex-direction: column;
