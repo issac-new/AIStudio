@@ -74,4 +74,4 @@ matrix-chat 弹窗仍各写遮罩；`cockpit.ts` 仍有 `as any` 穿透房间状
 
 ## 设计文档影响
 
-DESIGN_SYNC: touched（`docs/DESIGN.md` 第 215-216 行附近「工作台概览」一句补写「拓扑失败时显示健康状态暂不可得」；`custom/client/AGENTS.md` 补一句弹窗外壳复用约定）
+DESIGN_SYNC: none（本批对 DESIGN.md 工作台健康态一行与 `custom/client/AGENTS.md` 的修订已随批次合并兑现；本次提交只回填验证读数）

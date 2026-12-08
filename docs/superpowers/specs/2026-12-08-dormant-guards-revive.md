@@ -76,4 +76,4 @@ runtime 同步后某文件测试失败：回退该文件到改动前，单独定
 
 ## 设计文档影响
 
-DESIGN_SYNC: touched（`docs/DESIGN.md` 6.3 节或治理章节补写依赖豁免失效检查与 runtime 清单对账；`simharness/README.md` 第 9 行更新隔离守门描述）
+DESIGN_SYNC: none（本批对 DESIGN.md 与 simharness/README.md 的修订已随批次合并兑现；本次提交只回填验证读数）

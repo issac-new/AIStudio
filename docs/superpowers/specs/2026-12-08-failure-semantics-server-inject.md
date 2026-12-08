@@ -34,7 +34,7 @@
 
 ## 验证
 
-实施后回填。
+2026-12-08 实施回填（主干探雷）：`npx vitest run custom/server/tokenbudget/ custom/server/controllers/ide/__tests__/git.test.ts custom/__tests__/lib-http-deny.test.ts` 41 例全过（合并后复跑）；批内六面 19 文件 223 例、typecheck:harness 通过、五处变异探针各杀死对应用例（子代理执行，读数见提交 7a8b22ee6 说明）。
 
 - [ ] `npx vitest run custom/server/tokenbudget/`：读数。
 - [ ] `npx vitest run custom/server/toolpipeline/`：读数。
@@ -78,4 +78,4 @@ vitest、临时目录里的真实 git。副作用：策略文件损坏时严格�
 
 ## 设计文档影响
 
-DESIGN_SYNC: touched（`docs/DESIGN.md` 第 1356 行「策略引擎按身份、沙箱、预算……依次裁决」一行就地补写预算策略文件损坏时两种模式的行为，不增减行数）
+DESIGN_SYNC: none（本批 DESIGN.md 策略引擎行的修订已随合并提交 `ec134d38a` 之前的批次合并兑现；本次提交只回填验证读数与统一声明口径）

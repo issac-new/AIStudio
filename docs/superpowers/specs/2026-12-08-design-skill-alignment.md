@@ -35,7 +35,7 @@
 ## 验证
 
 - [x] `npx vitest run custom/__tests__/aistudio-technical-whitepaper.test.ts`：6/6 通过（行锚点未偏移，含他途批补的 3.13 节覆盖行）。
-- [ ] `node scripts/governance-lint.mjs --budget`：0 problem（本批只改文档与技能正文，不新增机制）。
+- [x] `node scripts/governance-lint.mjs --budget`：0 problem（合并后复跑）（本批只改文档与技能正文，不新增机制）。
 - [ ] 机理图零悬空：`grep -n recovery_coordinator docs/design/mechanism-map.md` 的每一处都带「不存在/规划」。
 
 未验证项：仓外动作（快照重生成、swarm-yuan 重装）未执行，见变更第 6 条。
@@ -72,4 +72,4 @@
 
 ## 设计文档影响
 
-DESIGN_SYNC: touched（`docs/DESIGN.md` 的「基线同步」行追加任务卡单槽位与合并不变量；本批同批修订）
+DESIGN_SYNC: none（本批对 DESIGN.md「基线同步」行的修订已随批次合并兑现；本次提交只回填验证读数）
