@@ -1,5 +1,5 @@
 {
-  "note": "已接受的依赖安全通告（2026-11-25 清偿批 N35-11 入册，2026-11-26 全面复盘批 C 结构化 v2）。条目形态 v2：对象 {id, package, reason, tracking, retireWhen}——id 保留 dependency-audit.mjs 匹配口径（npm 审计经 normalize 回退成「包@影响范围」串，pnpm 审计用 GHSA 号），package 是通告所在包，tracking 是挂账台账编号，retireWhen 是退役条件（上游出修复版复扫归零即从清单移除）。脚本兼容读取：字符串条目=legacy 形态（视为仅 id、无元数据，不计入完整度）；对象缺 id 跳过并告警、缺 package/reason/retireWhen 逐条告警，均不拦截。比对规则不变：清单内的不拦，清单外的高危或严重才失败（退出码 1）。2026-12-05 余量清偿批：studio 面登记 cross-spawn 聚合范围（N38-13）、Ycode 面登记 tar 新通告 GHSA-9239-v992-p74f（N38-1 族），37 条。",
+  "note": "已接受的依赖安全通告（2026-11-25 清偿批 N35-11 入册，2026-11-26 全面复盘批 C 结构化 v2）。条目形态 v2：对象 {id, package, reason, tracking, retireWhen}——id 保留 dependency-audit.mjs 匹配口径（npm 审计经 normalize 回退成「包@影响范围」串，pnpm 审计用 GHSA 号），package 是通告所在包，tracking 是挂账台账编号，retireWhen 是退役条件（上游出修复版复扫归零即从清单移除）。脚本兼容读取：字符串条目=legacy 形态（视为仅 id、无元数据，不计入完整度）；对象缺 id 跳过并告警、缺 package/reason/retireWhen 逐条告警，均不拦截。比对规则不变：清单内的不拦，清单外的高危或严重才失败（退出码 1）。2026-12-05 余量清偿批：studio 面登记 cross-spawn 聚合范围（N38-13）、Ycode 面登记 tar 新通告 GHSA-9239-v992-p74f（N38-1 族），37 条。2026-12-08 zcode 4.2.0 同步批：desktop 的 tar 升到 8.1.5（zcode 补丁 019），tar 通告族复扫归零，清退 tar 条目 17 条（N35-10 15 条、N38-1 2 条），20 条。",
   "accepted": [
     {
       "id": "katex@0.11.0 - 0.18.1",
@@ -100,97 +100,6 @@
       "retireWhen": "上游基线升级后 basic-ftp ≥6.2.3，新基线复扫该条消失即移除。"
     },
     {
-      "id": "GHSA-3wwj-8j6r-q339",
-      "package": "tar",
-      "reason": "Ycode 面高危：npm 通告库 2026-12 前后新增的 tar GHSA 批（符号链接/解包竞争类），tar 为传递依赖，修复需升 tar 大版本——随上游 zcode 基线升级清偿（N35-10 同类扩容）。",
-      "tracking": "N35-10",
-      "retireWhen": "上游 zcode 基线升级后 pnpm audit 复扫不再报本条"
-    },
-    {
-      "id": "GHSA-4pf9-5fpx-xmr6",
-      "package": "tar",
-      "reason": "Ycode 面高危：npm 通告库 2026-12 前后新增的 tar GHSA 批（符号链接/解包竞争类），tar 为传递依赖，修复需升 tar 大版本——随上游 zcode 基线升级清偿（N35-10 同类扩容）。",
-      "tracking": "N35-10",
-      "retireWhen": "上游 zcode 基线升级后 pnpm audit 复扫不再报本条"
-    },
-    {
-      "id": "GHSA-7c32-79xj-j3jp",
-      "package": "tar",
-      "reason": "Ycode 面高危：npm 通告库 2026-12 前后新增的 tar GHSA 批（符号链接/解包竞争类），tar 为传递依赖，修复需升 tar 大版本——随上游 zcode 基线升级清偿（N35-10 同类扩容）。",
-      "tracking": "N35-10",
-      "retireWhen": "上游 zcode 基线升级后 pnpm audit 复扫不再报本条"
-    },
-    {
-      "id": "GHSA-ffhw-4r4q-5cwv",
-      "package": "tar",
-      "reason": "Ycode 面高危：npm 通告库 2026-12 前后新增的 tar GHSA 批（符号链接/解包竞争类），tar 为传递依赖，修复需升 tar 大版本——随上游 zcode 基线升级清偿（N35-10 同类扩容）。",
-      "tracking": "N35-10",
-      "retireWhen": "上游 zcode 基线升级后 pnpm audit 复扫不再报本条"
-    },
-    {
-      "id": "GHSA-gvrf-jx37-rjv5",
-      "package": "tar",
-      "reason": "Ycode 面高危：npm 通告库 2026-12 前后新增的 tar GHSA 批（符号链接/解包竞争类），tar 为传递依赖，修复需升 tar 大版本——随上游 zcode 基线升级清偿（N35-10 同类扩容）。",
-      "tracking": "N35-10",
-      "retireWhen": "上游 zcode 基线升级后 pnpm audit 复扫不再报本条"
-    },
-    {
-      "id": "GHSA-hqgx-p3r3-2cfg",
-      "package": "tar",
-      "reason": "Ycode 面高危：npm 通告库 2026-12 前后新增的 tar GHSA 批（符号链接/解包竞争类），tar 为传递依赖，修复需升 tar 大版本——随上游 zcode 基线升级清偿（N35-10 同类扩容）。",
-      "tracking": "N35-10",
-      "retireWhen": "上游 zcode 基线升级后 pnpm audit 复扫不再报本条"
-    },
-    {
-      "id": "GHSA-jmj2-9c5q-vw73",
-      "package": "tar",
-      "reason": "Ycode 面高危：npm 通告库 2026-12 前后新增的 tar GHSA 批（符号链接/解包竞争类），tar 为传递依赖，修复需升 tar 大版本——随上游 zcode 基线升级清偿（N35-10 同类扩容）。",
-      "tracking": "N35-10",
-      "retireWhen": "上游 zcode 基线升级后 pnpm audit 复扫不再报本条"
-    },
-    {
-      "id": "GHSA-mhqm-9wj8-w7r4",
-      "package": "tar",
-      "reason": "Ycode 面高危：npm 通告库 2026-12 前后新增的 tar GHSA 批（符号链接/解包竞争类），tar 为传递依赖，修复需升 tar 大版本——随上游 zcode 基线升级清偿（N35-10 同类扩容）。",
-      "tracking": "N35-10",
-      "retireWhen": "上游 zcode 基线升级后 pnpm audit 复扫不再报本条"
-    },
-    {
-      "id": "GHSA-mpg7-vg3p-wc3m",
-      "package": "tar",
-      "reason": "Ycode 面高危：npm 通告库 2026-12 前后新增的 tar GHSA 批（符号链接/解包竞争类），tar 为传递依赖，修复需升 tar 大版本——随上游 zcode 基线升级清偿（N35-10 同类扩容）。",
-      "tracking": "N35-10",
-      "retireWhen": "上游 zcode 基线升级后 pnpm audit 复扫不再报本条"
-    },
-    {
-      "id": "GHSA-ph3c-p786-j4rp",
-      "package": "tar",
-      "reason": "Ycode 面高危：npm 通告库 2026-12 前后新增的 tar GHSA 批（符号链接/解包竞争类），tar 为传递依赖，修复需升 tar 大版本——随上游 zcode 基线升级清偿（N35-10 同类扩容）。",
-      "tracking": "N35-10",
-      "retireWhen": "上游 zcode 基线升级后 pnpm audit 复扫不再报本条"
-    },
-    {
-      "id": "GHSA-qv2w-fc3h-pm27",
-      "package": "tar",
-      "reason": "Ycode 面高危：npm 通告库 2026-12 前后新增的 tar GHSA 批（符号链接/解包竞争类），tar 为传递依赖，修复需升 tar 大版本——随上游 zcode 基线升级清偿（N35-10 同类扩容）。",
-      "tracking": "N35-10",
-      "retireWhen": "上游 zcode 基线升级后 pnpm audit 复扫不再报本条"
-    },
-    {
-      "id": "GHSA-rgjp-p5j7-w36x",
-      "package": "tar",
-      "reason": "Ycode 面高危：npm 通告库 2026-12 前后新增的 tar GHSA 批（符号链接/解包竞争类），tar 为传递依赖，修复需升 tar 大版本——随上游 zcode 基线升级清偿（N35-10 同类扩容）。",
-      "tracking": "N35-10",
-      "retireWhen": "上游 zcode 基线升级后 pnpm audit 复扫不再报本条"
-    },
-    {
-      "id": "GHSA-wpwg-r92p-fjjh",
-      "package": "tar",
-      "reason": "Ycode 面高危：npm 通告库 2026-12 前后新增的 tar GHSA 批（符号链接/解包竞争类），tar 为传递依赖，修复需升 tar 大版本——随上游 zcode 基线升级清偿（N35-10 同类扩容）。",
-      "tracking": "N35-10",
-      "retireWhen": "上游 zcode 基线升级后 pnpm audit 复扫不再报本条"
-    },
-    {
       "id": "GHSA-37g9-w4hg-h9qr",
       "package": "ws",
       "reason": "Ycode 面高危：ws 8.x 通告（DoS 头部处理），传递依赖，随上游 zcode 基线升级清偿。",
@@ -226,39 +135,11 @@
       "retireWhen": "下次 hermes-studio 基线换血后 npm audit 复扫不再报本条"
     },
     {
-      "id": "GHSA-9hmx-4f52-v64x",
-      "package": "tar",
-      "reason": "Ycode 面高危：npm 通告库 2026-12-03 再新增的 tar GHSA（同 12-02 批次的符号链接/解包类），传递依赖，随上游 zcode 基线升级清偿。",
-      "tracking": "N35-10",
-      "retireWhen": "上游 zcode 基线升级后 pnpm audit 复扫不再报本条"
-    },
-    {
-      "id": "GHSA-xm6h-2993-3ch9",
-      "package": "tar",
-      "reason": "Ycode 面高危：npm 通告库 2026-12-03 再新增的 tar GHSA（同上族），传递依赖，随上游 zcode 基线升级清偿。",
-      "tracking": "N35-10",
-      "retireWhen": "上游 zcode 基线升级后 pnpm audit 复扫不再报本条"
-    },
-    {
-      "id": "GHSA-p96f-8xj2-g85p",
-      "package": "tar",
-      "reason": "Ycode 面中危：tar 7.5.21（desktop 直接依赖），修复线 ≥8.0.0，需跨大版本。",
-      "tracking": "N38-1",
-      "retireWhen": "上游 Ycode 基线升级后 tar ≥8.0.0，新基线复扫该条消失即移除。"
-    },
-    {
       "id": "GHSA-c859-jr93-m5j4",
       "package": "minimatch",
       "reason": "Ycode 面中危：minimatch 10.2.5，只在代码生成工具 shadcn 的 ts-morph 子树里，修复线 ≥11.0.8，需跨大版本。",
       "tracking": "N38-1",
       "retireWhen": "上游 Ycode 基线升级后 minimatch ≥11.0.8，新基线复扫该条消失即移除。"
-    },
-    {
-      "id": "GHSA-9239-v992-p74f",
-      "package": "tar",
-      "reason": "Ycode 面高危：tar 新增通告（超过 maxDecompressionRatio 的无界内存分配 DoS），与已登记的 tar 通告族同包同修复线 ≥8.0.0（跨大版本）。2026-12-05 合并档回归复跑时通告库新发布，同批内 Ycode 面从 31 条变 32 条。",
-      "tracking": "N38-1",
-      "retireWhen": "上游 Ycode 基线升级后 tar ≥8.0.0，新基线复扫该条消失即移除（与 tar 族其余条目同批）。"
     }
   ]
 }

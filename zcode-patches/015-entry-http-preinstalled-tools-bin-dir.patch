@@ -24,26 +24,24 @@ diff --git a/packages/server/src/entry-http.ts b/packages/server/src/entry-http.
  
    createHttpServer(services, port, {
 diff --git a/packages/services/src/node.ts b/packages/services/src/node.ts
+index 11dd252ed..ff8c1f960 100644
 --- a/packages/services/src/node.ts
 +++ b/packages/services/src/node.ts
-@@ -3654,6 +3654,9 @@
-     topicResourceRelayChannel: options.topicResourceRelayChannel,
-     projectStorageHostId,
-     sourceServerWorkspaceService,
+@@ -3635,6 +3635,7 @@ export async function createServerHostServices(options: {
+   worktreeActivityReporter?: NonNullable<
+     Parameters<typeof createLocalServices>[0]
+   >["worktreeActivityReporter"];
++  preinstalledToolsBinDir?: string;
+ }) {
+   // 无桌面环境不能等到首次登录或 Provisioning 才发现系统库缺失。
+   const credentialCipherProvider =
+@@ -3683,6 +3684,9 @@ export async function createServerHostServices(options: {
+     ...(options.worktreeActivityReporter
+       ? { worktreeActivityReporter: options.worktreeActivityReporter }
+       : {}),
 +    // overlay[015]：把宿主给的预装工具入口目录转给 createLocalServices，落地在
 +    // resolveSpawnEnv 的 ZCODE_PREINSTALLED_TOOLS_AVAILABLE 与 PATH 前缀下发。
 +    ...(options.preinstalledToolsBinDir ? { preinstalledToolsBinDir: options.preinstalledToolsBinDir } : {}),
    });
    return { services, workspaceIdentityMapper, migrationFailedPathCount };
  }
-diff --git a/packages/services/src/node.ts b/packages/services/src/node.ts
---- a/packages/services/src/node.ts
-+++ b/packages/services/src/node.ts
-@@ -3609,6 +3609,7 @@ export async function createServerHostServices(options: {
-   zcodeBuiltinProviderConfigFilePath: string;
-   providerProvisioningTargetEnabled?: boolean;
-   credentialCipherProvider?: CredentialCipher;
-+  preinstalledToolsBinDir?: string;
- }) {
-   // 无桌面环境不能等到首次登录或 Provisioning 才发现系统库缺失。
-   const credentialCipherProvider =

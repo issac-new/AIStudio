@@ -727,3 +727,4 @@
 {"at":"2026-12-07T18:07:40Z","spec":"docs/superpowers/specs/2026-12-07-release-v1.0.28-overlay.md","receipt":"df0570d4b262c5a1e5c01019533a77bfab564c67","commit":"a9d6168d2"}
 {"at":"2026-12-07T18:08:05Z","spec":"docs/superpowers/specs/2026-11-27-task-card-single-slot-return.md","receipt":"f6c6a9693eccc75230947793cc200e59462b21a1","commit":"a9d6168d2"}
 {"at":"2026-12-07T18:08:05Z","spec":"docs/superpowers/specs/2026-10-23-swarmstudio-design-ledger.md","receipt":"9f292e2f0543f6ca99875c25d02cdc17c0c8db35","commit":"a9d6168d2"}
+{"at":"2026-12-08T01:48:10Z","spec":"docs/superpowers/specs/2026-12-08-zcode-420-sync-tar-fix.md","receipt":"62ce4fb2e3ac6d1acb47d3be40599a6e987fd9df","commit":"41550636a"}

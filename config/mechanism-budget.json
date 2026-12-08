@@ -3,7 +3,7 @@
   "limits": {
     "gates": 47,
     "patches": 513,
-    "zcodePatches": 17,
+    "zcodePatches": 19,
     "scripts": 78,
     "ledgers": 4,
     "npmScripts": 52
@@ -598,6 +598,20 @@
       "pairedRemovals": [
         "把原先「跑测试前先查负载、半并行、加 nice」的口头约定收敛成执行器内的一处机制，不新增机制文件；sunset 册登记 regression-single-flight，退役条件是回归与线上网关不再同机"
       ]
+    },
+    {
+      "at": "2026-12-08",
+      "delta": "+2 zcode 补丁（019：desktop 的 tar 7.5.13→8.1.5 并迁到 tar 8 新接口，六文件 514 行，含一例新增的工程套件守门；020：上游一处端到端用例的桩字符串改到系统临时目录之外，一文件 15 行；均属 zcode 4.2.0 同步批）/ +0 gates / +0 scripts / +0 ledgers / +0 npm scripts；limits.zcodePatches 17→19 对齐在册数",
+      "reason": "zcode 4.2.0 同步批（spec 2026-12-08-zcode-420-sync-tar-fix）：依赖审计面 2026-12-08 报两条清单外高危（GHSA-5qxq-cgm8-6j7r、GHSA-343g-5v7x-x325），tar 7.5.x 的异步解包遇到很深但不出目录的链接目标时内存耗尽、进程崩溃且无法捕获；上游 4.2.0 仍钉 tar 7.5.13。只升 desktop 的直接依赖并改写安装器解包模块，不用根覆盖项强推（会连带换掉打包工具链依赖的 tar 7）；不新增门、脚本、账本或接口，守门用例登记在上游既有的工程测试清单里。020 的起因：上游 4.2.0 新增的 browser-default-browser-setting.test.ts 在桩里写了系统临时目录路径，desktop 包自己的 e2eRuntimePaths 守门在净基线上就是红的，本仓 Ycode 工程测试面随换血转红；把字符串改到系统临时目录之外，不改豁免表",
+      "pairedRemovals": [
+        "依赖豁免清单 config/accepted-vulnerabilities.json 清退 tar 族 17 条（37→20）：补丁 019 让 tar 通告族复扫归零，原先按「跨大版本、留到基线换血」登记的接受条目同步退役",
+        "013 的 tar@7 覆盖项在新基线上只剩开发期几条打包工具链依赖受它约束，生产依赖已不由它管；下次基线换血评估 013/014/016 时一并核对这条是否还需要"
+      ],
+      "sunset": {
+        "owner": "quality",
+        "reviewBy": "2027-03-08",
+        "retireWhen": "上游把 desktop 的 tar 升到 8.x 并自带新接口调用后 019 收编或退役；上游自己改掉那处桩字符串或登记豁免后 020 收编或退役；limits.zcodePatches 随之同批下调"
+      }
     }
   ],
   "sunset": [
