@@ -753,3 +753,4 @@
 {"at":"2026-12-08T11:49:27Z","spec":"docs/superpowers/specs/2026-12-08-systemic-retro-pending-batch.md","receipt":"f4f41401cafb208f918075fa52671c6e2201dc7f","commit":"6ae36f8d1"}
 {"at":"2026-12-08T11:18:26Z","spec":"docs/superpowers/specs/2026-12-08-failure-semantics-server-inject.md","receipt":"82c88fa2ae66f959de8defbebb3e2be6b18a3573","commit":"6ab3794a6"}
 {"at":"2026-12-08T11:19:27Z","spec":"docs/superpowers/specs/2026-12-08-dormant-guards-revive.md","receipt":"2569bf3767de07c33a831a5b777b24ae8fd8daef","commit":"6ab3794a6"}
+{"at":"2026-12-08T11:50:37Z","spec":"docs/superpowers/specs/2026-12-08-dormant-guards-revive.md","receipt":"692ec3a36e90fc76e9f4948e8218577bf28d7d26","commit":"6bb19d2e6"}

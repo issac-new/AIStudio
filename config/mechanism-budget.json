@@ -1,12 +1,12 @@
 {
   "recordedAt": "2026-11-29",
   "limits": {
-    "ledgers": 4,
-    "patches": 513,
     "gates": 47,
+    "npmScripts": 53,
+    "patches": 513,
     "zcodePatches": 19,
-    "scripts": 78,
-    "npmScripts": 52
+    "scripts": 79,
+    "ledgers": 4
   },
   "changes": [
     {
@@ -486,6 +486,14 @@
       }
     },
     {
+      "at": "2026-11-28",
+      "delta": "-1 scripts / +0 gates / +0 ledgers / +0 npm scripts；limits.scripts 79→78 对齐在册数",
+      "reason": "规格按域登记机制退役（spec 2026-11-27-absorption-regime-unify 的 T1，用户 2026-11-28 批准）：2026-11-05 立后只用过 ainative 一个域，脚本无自动调用方；与新增的吸收总账（Markdown 文档，不占账本预算）配对。登记目录 docs/superpowers/specs/registry/ 冻结保留。（2026-12-08 批三补回：本条原与同日的德勤条目撞成重复 at/delta 键，12-06 重复键数据修复时整条丢失，现按 4ded26f42 移除前的原文补回，见 spec 2026-12-08-dormant-guards-revive 变更 4）",
+      "pairedRemovals": [
+        "删除 scripts/spec-archive.mjs 与 scripts/__tests__/spec-archive.test.ts（sunset 条目同步移出册；脚本与测试可从 git 历史召回，退役前最后在册的提交是 e01d7ab40）"
+      ]
+    },
+    {
       "at": "2026-11-29",
       "delta": "+4 patches（823 完成交接三支柱归一、824 建卡默认工作区与工作区产物登记、825 两处宿主热修并卷、826 网关看门狗高负载容忍）/ +0 gates / +0 scripts / +0 ledgers / +0 npm scripts；limits.patches 505→509 对齐在册数",
       "reason": "宿主修复回植批（spec 2026-11-29-host-hotfix-port-v0235）：宿主收口要求部署面与仓内产物一致，审计发现宿主上有仓里没有的功能（完成交接归一是 2026-11-22 用户拍板的本体 v1.5 行为；建卡默认工作区是宿主签名守卫 2026-10-09 立的口径，仓内补丁 814 带入的 \"worktree\" 默认值会让直接建卡得到没有路径的工作区型任务），直接部署会把它们冲掉。四份都是把宿主已在生产运行的内容收进仓，不新增门、脚本、账本或接口",
@@ -646,6 +654,20 @@
           "path": ".swarm-yuan/hooks/merge-vendor-guard.sh",
           "find": "merge_vendor_drop_check"
         }
+      }
+    },
+    {
+      "at": "2026-12-08",
+      "delta": "+1 script（scripts/maintenance/runtime-manifest-reconcile.mjs runtime 清单对账）＋+1 npm script（prerelease:preflight 生命周期钩子，跑 release:preflight 前先构建 qgate）/ +0 gates / +0 ledgers；limits.scripts 78→79、limits.npmScripts 52→53 对齐在册数；机制预算 JSON 重复键检测并入既有 governance-lint.mjs（+0 scripts）",
+      "reason": "批三复活批（spec 2026-12-08-dormant-guards-revive）：①runtime-manifest.json 自述零漂移但实测 72 条里 18 条与补丁链重放态不同（4 领先、3 mixed、11 runtime 独有扩展），此前无对账入口，新脚本把自述变机检（--check 对未定性差异红，定性表在脚本内）；②release:preflight 直接执行不入库的 custom/qgate/dist/cli.js，干净 worktree 必败，按规格 D5 用 npm 生命周期钩子前置 qgate:build——规格验收行『脚本键数量不变（52/52 已满）』与 D5 矛盾，按 D5 执行并同批抬位上限；③2026-11-28 条目曾因重复 at/delta 键被 JSON 解析静默吞掉一段（12-06 修数据、本批补回 spec-archive 退役记录），governance-lint --budget 增加重复键检测防再发",
+      "pairedRemovals": [
+        "runtime-manifest.json notes 里『镜像与补丁链零漂移』的自述口径降级：漂移判定以 runtime-manifest-reconcile --check 读数为准（对账报告 docs/superpowers/specs/2026-12-08-runtime-manifest-reconcile.md）",
+        "『发版预检前先手工 npm run qgate:build』的隐性口头约定退役：由 prerelease:preflight 生命周期钩子自动执行，不再依赖操作者记忆"
+      ],
+      "sunset": {
+        "owner": "quality",
+        "reviewBy": "2027-03-08",
+        "retireWhen": "runtime/ 与补丁链合一（runtime 领先内容全部回植补丁、manifest 直接消费注入态）后 reconcile 脚本退役并同批下调 limits.scripts；qgate 构建并入 release:preflight 消费链或产物改入库后 prerelease 钩子退役并同批下调 limits.npmScripts"
       }
     }
   ],
@@ -822,6 +844,16 @@
         "type": "symbolPresent",
         "path": "scripts/zcode-engine.mjs",
         "find": "export function zcodeInjectState"
+      }
+    },
+    {
+      "id": "runtime-manifest-reconcile",
+      "owner": "quality",
+      "reviewBy": "2027-03-08",
+      "retireWhen": "runtime/ 与补丁链合一（runtime 领先内容全部回植补丁、manifest 直接消费注入态）后退役，limits.scripts 同批下调",
+      "check": {
+        "type": "filePresent",
+        "path": "scripts/maintenance/runtime-manifest-reconcile.mjs"
       }
     }
   ]

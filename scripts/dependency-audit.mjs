@@ -64,7 +64,7 @@ function audit(cwd, tool, registry) {
 
 // 清单加载（2026-11-26 批 C 结构化 v2）：条目形态兼容两种——
 //   字符串 = legacy 形态，视为仅 {id}、无元数据（计入总数、不计入完整度，不告警）；
-//   对象   = v2 形态 {id, package, reason, tracking, retireWhen}。
+//   对象   = v2 形态 {id, package, reason, tracking, retireWhen}（2026-12-08 起可带 severity）。
 // 对象缺 id：跳过并产出 stderr 告警（不拦）；对象缺 package/reason/retireWhen：逐条告警（不拦）。
 // 退出码语义不受清单形态影响——匹配口径始终是 accepted.has(f.id)。
 export function loadAccepted(rawText) {
@@ -78,12 +78,14 @@ export function loadAccepted(rawText) {
   const raw = Array.isArray(doc?.accepted) ? doc.accepted : []
   if (!Array.isArray(doc?.accepted)) warnings.push('清单缺 accepted 数组，按空清单处理')
   const ids = new Set()
+  const entries = []
   let total = 0
   let complete = 0
   for (const [index, entry] of raw.entries()) {
     total += 1
     if (typeof entry === 'string') {
       ids.add(entry)
+      entries.push({ id: entry })
       continue
     }
     if (entry && typeof entry === 'object') {
@@ -92,6 +94,7 @@ export function loadAccepted(rawText) {
         continue
       }
       ids.add(entry.id)
+      entries.push(entry)
       const missing = ['package', 'reason', 'retireWhen'].filter((key) => typeof entry[key] !== 'string' || !entry[key].trim())
       if (missing.length) warnings.push(`清单条目缺元数据: ${entry.id}（缺 ${missing.join('/')}）`)
       else complete += 1
@@ -99,7 +102,35 @@ export function loadAccepted(rawText) {
     }
     warnings.push(`清单条目形态不可识别（既非字符串也非对象），已跳过: #${index}`)
   }
-  return { ids, total, complete, warnings }
+  return { ids, entries, total, complete, warnings }
+}
+
+// 条目是否仍被当前审计结果命中（2026-12-08 复活批）：id 逐字匹配为主；条目登记了
+// package 时，同包仍有通告也算命中——npm 回退串 id 含影响范围，范围随版本漂移时 id 串
+// 会变，同包命中避免把「范围漂移」误报成 stale（漂移出的新 id 会走 novel 通道被拦）。
+export function isEntryStillApplicable(entry, findings) {
+  if (!entry || typeof entry.id !== 'string' || !entry.id.trim()) return false
+  if (findings.some((f) => f.id === entry.id)) return true
+  return typeof entry.package === 'string' && entry.package.trim() !== '' &&
+    findings.some((f) => f.name === entry.package)
+}
+
+// stale 判定与分级（纯函数，守门测试直接消费）：不命中的条目标记 stale；
+// severity 取条目登记的 severity 字段（npm 五档口径），高/严重/中计 blocking，低与未登记只告警。
+// 全部面都不可用时调用方须跳过本判定（findings 不全会把好条目误判成 stale）。
+export function findStaleEntries(entries, findings) {
+  const stale = []
+  for (const entry of entries) {
+    if (isEntryStillApplicable(entry, findings)) continue
+    const severity = typeof entry.severity === 'string' && entry.severity.trim() ? entry.severity.trim() : null
+    stale.push({
+      id: entry.id,
+      package: typeof entry.package === 'string' ? entry.package : null,
+      severity,
+      blocking: severity === 'high' || severity === 'critical' || severity === 'moderate' || severity === 'medium',
+    })
+  }
+  return stale
 }
 
 function main() {
@@ -107,7 +138,7 @@ function main() {
     console.error(`[dependency-audit] 缺已接受通告清单 ${ACCEPTED_PATH}`)
     process.exit(2)
   }
-  const { ids: accepted, total, complete, warnings } = loadAccepted(readFileSync(ACCEPTED_PATH, 'utf8'))
+  const { ids: accepted, entries, total, complete, warnings } = loadAccepted(readFileSync(ACCEPTED_PATH, 'utf8'))
   for (const w of warnings) console.error(`[dependency-audit] ${w}`)
   const registry = 'https://registry.npmjs.org/'
   const surfaces = [
@@ -115,6 +146,7 @@ function main() {
     { id: 'ycode', cwd: resolve(ROOT, 'vendor/zcode'), tool: 'pnpm' },
   ]
   const report = []
+  const allFindings = []
   let blocking = 0
   const unavailable = []
   for (const s of surfaces) {
@@ -127,6 +159,7 @@ function main() {
       unavailable.push(`${s.id}: ${r.reason}`)
       continue
     }
+    allFindings.push(...r.findings)
     const acceptedHits = r.findings.filter((f) => accepted.has(f.id))
     const novel = r.findings.filter((f) => !accepted.has(f.id))
     const novelSerious = novel.filter((f) => f.severity === 'high' || f.severity === 'critical')
@@ -140,12 +173,29 @@ function main() {
     })
     blocking += novelSerious.length
   }
+  // 清单失效条目检查（2026-12-08 复活批，规格 2026-12-08-dormant-guards-revive 变更 2）：
+  // 通告被基线升级消除后条目仍留在清单里就是「登记空转」。有任何面不可用时 findings 不全，
+  // 跳过本判定（否则缺席面的条目会被整批误判成 stale）。
+  let stale = []
+  let staleSkipped = null
+  if (unavailable.length > 0) {
+    staleSkipped = `有审计面不可用（${unavailable.join('；')}），跳过清单失效条目检查`
+  } else {
+    stale = findStaleEntries(entries, allFindings)
+    blocking += stale.filter((s) => s.blocking).length
+  }
   // 清单 v2 元数据完整度：完整=v2 对象且 id/package/reason/retireWhen 齐全（tracking 是台账编号，不参与判定）。
   const metadata = { total, complete }
-  if (jsonMode) console.log(JSON.stringify({ status: blocking > 0 ? 'fail' : 'pass', blocking, unavailable, acceptedMetadata: metadata, report }, null, 2))
+  if (jsonMode) console.log(JSON.stringify({ status: blocking > 0 ? 'fail' : 'pass', blocking, unavailable, acceptedMetadata: metadata, stale, staleSkipped, report }, null, 2))
   else {
     for (const r of report) console.log(`[dependency-audit] ${r.surface}: 共 ${r.total}（清单内 ${r.accepted}，新出现 ${r.novel}，其中高危/严重 ${r.novelSerious}）`)
     console.log(`[dependency-audit] 清单元数据完整度 ${complete}/${total}`)
+    if (staleSkipped) console.warn(`[dependency-audit] ${staleSkipped}`)
+    for (const s of stale) {
+      const line = `清单失效条目（stale）: ${s.id}${s.package ? ` (${s.package})` : ''} severity=${s.severity ?? '未登记'}——通告已不命中，按 retireWhen 清退`
+      if (s.blocking) console.error(`[dependency-audit] ${line}`)
+      else console.warn(`[dependency-audit] ${line}`)
+    }
     for (const u of unavailable) console.warn(`[dependency-audit] 未执行: ${u}`)
   }
   if (unavailable.length === surfaces.length) process.exit(2) // 两个面都跑不了才算工具链缺席

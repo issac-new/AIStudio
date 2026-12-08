@@ -41,6 +41,77 @@ function readJson(file, fallback = null) {
   }
 }
 
+/** JSON 重复键检测（2026-12-08 批三）：JSON.parse 对重复键静默取后者——
+ * config/mechanism-budget.json 的 2026-11-28 条目曾因此丢一段退役记录（12-06 修数据、
+ * 12-08 补回）。JSON.parse 的 reviver 看不到重复，这里用极简递归扫描器逐对象记键，
+ * 发现重复即报（带行号与首次出现行）。只读检测，不替代 JSON.parse。 */
+export function findDuplicateJsonKeys(text, file = '<json>') {
+  const problems = []
+  let i = 0
+  const lineOf = (pos) => text.slice(0, pos).split('\n').length
+  const ws = () => { while (i < text.length && /\s/.test(text[i])) i += 1 }
+  const parseString = () => {
+    let j = i + 1
+    let out = ''
+    while (j < text.length) {
+      const c = text[j]
+      if (c === '\\') {
+        const n = text[j + 1]
+        if (n === 'u') { out += String.fromCharCode(parseInt(text.slice(j + 2, j + 6), 16)); j += 6; continue }
+        const map = { '"': '"', '\\': '\\', '/': '/', b: '\b', f: '\f', n: '\n', r: '\r', t: '\t' }
+        out += map[n] ?? n; j += 2; continue
+      }
+      if (c === '"') { i = j + 1; return out }
+      out += c; j += 1
+    }
+    throw new Error('unterminated string')
+  }
+  const walk = () => {
+    ws()
+    const c = text[i]
+    if (c === '{') {
+      i += 1; ws()
+      const seen = new Map()
+      if (text[i] === '}') { i += 1; return }
+      for (;;) {
+        ws()
+        const keyLine = lineOf(i)
+        const key = parseString()
+        if (seen.has(key)) problems.push(`${file}:${keyLine} 重复键 "${key.length > 40 ? `${key.slice(0, 40)}…` : key}"（首次出现于第 ${seen.get(key)} 行，JSON.parse 会静默取后者）`)
+        else seen.set(key, keyLine)
+        ws()
+        if (text[i] !== ':') throw new Error(`expect ':' at ${i}`)
+        i += 1
+        walk()
+        ws()
+        if (text[i] === ',') { i += 1; continue }
+        if (text[i] === '}') { i += 1; return }
+        throw new Error(`expect ',' or '}' at ${i}`)
+      }
+    }
+    if (c === '[') {
+      i += 1; ws()
+      if (text[i] === ']') { i += 1; return }
+      for (;;) {
+        walk()
+        ws()
+        if (text[i] === ',') { i += 1; continue }
+        if (text[i] === ']') { i += 1; return }
+        throw new Error(`expect ',' or ']' at ${i}`)
+      }
+    }
+    if (c === '"') { parseString(); return }
+    // 数字/true/false/null：吃到分隔符为止
+    while (i < text.length && !/[\s,}\]]/.test(text[i])) i += 1
+  }
+  try {
+    walk()
+  } catch {
+    // 非法 JSON 由 JSON.parse 路径如实报错，这里不重复报
+  }
+  return problems
+}
+
 export function parseJsonl(text, file = '<memory>') {
   const rows = []
   const problems = []
@@ -442,6 +513,9 @@ function main(argv = process.argv.slice(2), out = process.stdout, err = process.
   }
 
   if (flags.has('--budget')) {
+    // 重复键先检：JSON.parse 静默取后者，机制预算条目曾因此整段丢失（2026-12-08 批三）
+    const budgetText = readText(join(ROOT, BUDGET_PATH))
+    if (budgetText !== null) allProblems.push(...findDuplicateJsonKeys(budgetText, BUDGET_PATH))
     const budget = readJson(BUDGET_PATH, null)
     const v = checkBudget(budget)
     allProblems.push(...v.problems); allWarnings.push(...v.warnings)

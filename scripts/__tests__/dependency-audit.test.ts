@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { loadAccepted, normalize } from '../../scripts/dependency-audit.mjs'
+import { findStaleEntries, isEntryStillApplicable, loadAccepted, normalize } from '../../scripts/dependency-audit.mjs'
 
 const root = resolve(__dirname, '../..')
 
@@ -102,6 +102,57 @@ describe('normalize 审计输出解析', () => {
   })
 })
 
+describe('isEntryStillApplicable / findStaleEntries（2026-12-08 批三：清单失效条目检查）', () => {
+  const findings = [
+    { id: 'GHSA-c475-qrg2-pj4r', name: 'basic-ftp', severity: 'high' },
+    { id: 'katex@0.11.0 - 0.18.2', name: 'katex', severity: 'low' },
+  ]
+
+  it('id 逐字命中即适用；id 不命中但同包仍有通告也算适用（npm 回退串范围漂移防误报）', () => {
+    expect(isEntryStillApplicable({ id: 'GHSA-c475-qrg2-pj4r', package: 'basic-ftp' }, findings)).toBe(true)
+    expect(isEntryStillApplicable({ id: 'katex@0.11.0 - 0.18.1', package: 'katex' }, findings)).toBe(true)
+  })
+
+  it('id 与同包通告都不在 findings 里即失效；legacy 条目（仅 id）按 id 判定', () => {
+    expect(isEntryStillApplicable({ id: 'GHSA-22p9-wv53-3rq4', package: 'linkify-it' }, findings)).toBe(false)
+    expect(isEntryStillApplicable({ id: 'GHSA-22p9-wv53-3rq4' }, findings)).toBe(false)
+    expect(isEntryStillApplicable(null, findings)).toBe(false)
+    expect(isEntryStillApplicable({ id: '' }, findings)).toBe(false)
+  })
+
+  it('失效条目按 severity 分级：高/严重/中计 blocking，低与未登记只告警', () => {
+    const stale = findStaleEntries([
+      { id: 'GHSA-c475-qrg2-pj4r', package: 'basic-ftp', severity: 'high' }, // 仍命中
+      { id: 'GHSA-aaaa-1111-2222', package: 'foo', severity: 'high' },
+      { id: 'GHSA-bbbb-3333-4444', package: 'bar', severity: 'critical' },
+      { id: 'GHSA-cccc-5555-6666', package: 'baz', severity: 'moderate' },
+      { id: 'GHSA-dddd-7777-8888', package: 'qux', severity: 'low' },
+      { id: 'GHSA-eeee-9999-0000', package: 'quux' }, // 未登记 severity
+    ], findings)
+    expect(stale.map((s) => s.id)).toEqual([
+      'GHSA-aaaa-1111-2222', 'GHSA-bbbb-3333-4444', 'GHSA-cccc-5555-6666', 'GHSA-dddd-7777-8888', 'GHSA-eeee-9999-0000',
+    ])
+    expect(stale.filter((s) => s.blocking).map((s) => s.id)).toEqual([
+      'GHSA-aaaa-1111-2222', 'GHSA-bbbb-3333-4444', 'GHSA-cccc-5555-6666',
+    ])
+    expect(stale.find((s) => s.id === 'GHSA-dddd-7777-8888')?.blocking).toBe(false)
+    expect(stale.find((s) => s.id === 'GHSA-eeee-9999-0000')?.blocking).toBe(false)
+  })
+
+  it('loadAccepted 透传 entries（含 severity），供失效检查逐条消费', () => {
+    const r = loadAccepted(JSON.stringify({
+      accepted: [
+        { id: 'GHSA-ok', package: 'p', severity: 'high', reason: 'r', retireWhen: 'x' },
+        'GHSA-legacy',
+      ],
+    }))
+    expect(r.entries).toEqual([
+      { id: 'GHSA-ok', package: 'p', severity: 'high', reason: 'r', retireWhen: 'x' },
+      { id: 'GHSA-legacy' },
+    ])
+  })
+})
+
 describe('真实清单守门（config/accepted-vulnerabilities.json）', () => {
   const real = loadAccepted(readFileSync(resolve(root, 'config/accepted-vulnerabilities.json'), 'utf8'))
 
@@ -109,6 +160,17 @@ describe('真实清单守门（config/accepted-vulnerabilities.json）', () => {
     expect(real.total).toBe(19)
     expect(real.complete).toBe(19)
     expect(real.warnings).toEqual([])
+  })
+
+  it('19 条全部登记 severity（npm 五档口径；失效条目分级 blocking/告警的依据，缺一条即红）', () => {
+    const doc = JSON.parse(readFileSync(resolve(root, 'config/accepted-vulnerabilities.json'), 'utf8')) as {
+      accepted: Array<{ id: string; severity?: string }>
+    }
+    const allowed = new Set(['critical', 'high', 'moderate', 'low', 'info'])
+    for (const entry of doc.accepted) {
+      expect(entry.severity, `${entry.id} 缺 severity`).toBeTruthy()
+      expect(allowed.has(String(entry.severity)), `${entry.id} severity=${entry.severity} 不在 npm 五档内`).toBe(true)
+    }
   })
 
   it('@opentelemetry/core 的 GHSA-8988-4f7v-96qf 已不在清单：覆盖项把它钉到 2.12.0（高于修复线 2.8.0），Ycode 原始审计不再报这条，按登记的退役条件移除', () => {

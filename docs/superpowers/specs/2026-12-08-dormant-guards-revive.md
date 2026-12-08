@@ -16,7 +16,7 @@
 
 1. **推演隔离守门复活**：`simharness/tests/isolation-boundary.test.sh` 第 12 行改为解析产品树根：优先 `MX_OVERLAY_ROOT`，否则取 `$(cd "$HERE/.." && pwd)`，并用 `[[ -d "$OVERLAY/patches" && -d "$OVERLAY/runtime" ]]` 校验。第 25 行豁免路径改为 `custom/server/simcenter/sim-launch.ts`，并加注释说明它是 2026-10-21 显式受控调用面。验收：`bash simharness/tests/isolation-boundary.test.sh` 通过；变异探针把第 12 行改回 `../overlay` 即红。
 2. **依赖豁免失效检查**：`scripts/dependency-audit.mjs` 在输出 `accepted` 后新增一段：对清单里每条调用 `isEntryStillApplicable(entry, findings)`（按 `id` 与 `package` 范围匹配），不命中的标记为 `stale`，并计入 `blocking`（严重度高或中）或仅告警（低）。`config/accepted-vulnerabilities.json` 的 `note` 字段更新说明。验收：`scripts/__tests__/dependency-audit.test.ts` 新增用例；人为制造一条已不命中的条目即按 severity 红或告警。
-3. **runtime 清单对账**：新增 `scripts/maintenance/runtime-manifest-reconcile.mjs`（或复用既有脚本），按 `runtime-manifest.json` 的 72 条逐字节比较 `runtime/<source>` 与 `vendor/hermes-agent/<dest>`；差异分三类：runtime 缺补丁段、runtime 领先、vendor 里没有。报告落 `docs/superpowers/specs/2026-12-08-runtime-manifest-reconcile.md`（本批附带小规格）。对 3 个缺补丁段的文件，用补丁链在临时克隆里重放到与 vendor 注入态一致，再同步回 `runtime/`；对 4 个领先的文件，确认其内容已被后续补丁覆盖或属于 runtime 独有扩展，在报告里逐条定性。验收：`node scripts/maintenance/runtime-manifest-reconcile.mjs --check` 0 差异或差异均有定性；`scripts/deploy-agent-runtime.mjs --export-host-patch --write` 的预检通过。
+3. **runtime 清单对账**：新增 `scripts/maintenance/runtime-manifest-reconcile.mjs`（或复用既有脚本），按 `runtime-manifest.json` 的 72 条逐字节比较 `runtime/<source>` 与 `vendor/hermes-agent/<dest>`；差异分三类：runtime 缺补丁段、runtime 领先、vendor 里没有。报告落 `docs/superpowers/specs/2026-12-08-runtime-manifest-reconcile.md`（本批附带小规格）。对 3 个缺补丁段的文件，用补丁链在临时克隆里重放到与 vendor 注入态一致，再同步回 `runtime/`；对 4 个领先的文件，确认其内容已被后续补丁覆盖或属于 runtime 独有扩展，在报告里逐条定性。验收：`node scripts/maintenance/runtime-manifest-reconcile.mjs --check` 0 差异或差异均有定性；`scripts/deploy-agent-runtime.mjs --export-host-patch --write` 的预检通过。（2026-12-08 实施勘误：补丁链重放实测证伪「3 个缺补丁段」——三者均为 runtime 领先演进（mixed），同步会删 board-team-fence 强化与结果交付批测试新版，按 D3 与工作流边界停手不同步，18 条差异全部定性，证据见对账报告 D2；比对基准改为脚本自建重放态，不依赖检出注入态。）
 4. **N38-7 补记录与守门**：`config/mechanism-budget.json` 的 2026-11-28 条目补回 `spec-archive.mjs` 的配对退役记录；`scripts/governance-lint.mjs` 增加 JSON 重复键检测（用能识别重复键的解析方式读 `config/mechanism-budget.json`，发现即 problem）。验收：`node scripts/governance-lint.mjs --budget` 0 problem；`custom/__tests__/mechanism-budget-duplicate-keys.test.ts`（新增）用变异探针验证。
 5. **发版预检前置构建**：`package.json` 的 `release:preflight` 改为先 `npm run qgate:build` 再执行 `custom/qgate/dist/cli.js`；或新增 `prerelease:preflight` 钩子。验收：在干净 worktree 里 `npm run release:preflight` 不再因 `dist/cli.js` 缺失而失败；`package.json` 脚本键数量不变（npmScripts 预算 52/52 已满）。
 
@@ -32,16 +32,17 @@
 
 ## 验证
 
-实施后回填。
+2026-12-08 实施批回填（工作树 `.claude/worktrees/dormant-guards-revive`）：
 
-- [ ] `bash simharness/tests/isolation-boundary.test.sh`：通过。
-- [ ] `npx vitest run scripts/__tests__/dependency-audit.test.ts`：读数。
-- [ ] `node scripts/maintenance/runtime-manifest-reconcile.mjs --check`：读数。
-- [ ] `npx vitest run custom/__tests__/mechanism-budget-duplicate-keys.test.ts`：通过。
-- [ ] `npm run release:preflight`（在干净 worktree）：通过或给出明确环境不满足。
-- [ ] `env -u HERMES_HOME node scripts/governance-lint.mjs --budget`：0 problem。
-- [ ] 变异探针：隔离守门根改回 `../overlay`（红）；依赖审计去掉 stale 检查（红）；runtime 对账跳过某一文件（红）；重复键检测去掉（红）。每处改完还原并核对哈希。
-- [ ] 合并档回归 `npm run regress -- --scope merge`：读数。
+- [x] `bash simharness/tests/isolation-boundary.test.sh`：三断言全过，退出 0。复活后先抓出 9 处存量反向引用（simrun/supervisor、controllers/sim、rsi-lifecycle anchor、custom/test 定位设施），逐处核对均为 2026-11-21 立法与 P1-P4 路线图批准的受控面/测试设施，按 sim-launch 先例带出处豁免（脚本内注释）；bash 3.2 下 `$OVERLAY（` 多字节变量名坑一并修掉（改 `${OVERLAY}`）。
+- [x] `npx vitest run scripts/__tests__/dependency-audit.test.ts`：18 例全过（新增 isEntryStillApplicable/findStaleEntries 5 例＋真实清单 severity 守门 1 例）。清单 19 条补登 severity（npm 五档口径），note 更新匹配与分级口径。
+- [x] `node scripts/maintenance/runtime-manifest-reconcile.mjs --check`：退出 0——重放 122 枚补丁后 54 条一致、18 条差异（4 runtime 领先、3 mixed、11 vendor 里没有）全部在定性表登记。重放态与主检出注入态 vendor 对 72 条逐字节一致（0 mismatch）。**「3 个缺补丁段文件同步回 runtime/」未执行**：重放实测三者为 runtime 领先演进（mixed），同步会回退活体功能，按 D3 停手，证据与挂账（runtime 领先内容回植补丁链）见 `2026-12-08-runtime-manifest-reconcile.md`。
+- [x] `npx vitest run custom/__tests__/mechanism-budget-duplicate-keys.test.ts`：5 例全过（含 2026-11-28 双 delta 事故原型夹具）。
+- [x] `npm run release:preflight`：本 worktree 起始 `custom/qgate/dist/cli.js` 缺席（复现规格故障前提），`prerelease:preflight` 钩子自动执行 `qgate:build` 产出 dist/cli.js，六段链随后正常启动（完整链读数见交付说明；链路长，超出本批等待窗口时以后台读数为准）。注：规格验收行「脚本键数量不变（52/52 已满）」与 D5 矛盾，按 D5 执行，npmScripts 上限同批 52→53 抬位登记。
+- [x] `env -u HERMES_HOME node scripts/governance-lint.mjs --budget`：0 problem（43 warning 均为存量 legacy 形态告警）。limits.scripts 78→79（reconcile 脚本）、limits.npmScripts 52→53（prerelease 钩子）同批对齐在册数；2026-11-28 spec-archive 退役记录按 4ded26f42 移除前原文补回。
+- [x] 变异探针四处全红后还原：①隔离守门根改回 `../overlay` → FAIL 0 红；②`findStaleEntries` 置空 → dependency-audit 测试 1 红；③对账定性表删一条 → `--check` 红（未定性差异）；④真实预算文件注入重复键 → `governance-lint --budget` FAIL 红。探针后均还原并复跑转绿。
+- [ ] `scripts/deploy-agent-runtime.mjs --export-host-patch --write` 预检：未跑（宿主树只读纪律，且本批未改 runtime/ 文件，预检输入面与批前一致）。
+- [ ] 合并档回归 `npm run regress -- --scope merge`：合并前由收口会话执行。
 
 ## 任务卡七项
 
