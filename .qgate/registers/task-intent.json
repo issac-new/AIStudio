@@ -1,30 +1,25 @@
 {
-  "taskId": "run32-plan-sync-20261126",
-  "statement": "run32 开跑前方案与程序同步：run31 后八天设计变更吸收（派单层 T1 逃生口/pristine 快照源/P2-P3 产品面供给＋探针组 18/开跑窗废止注记/台账回填）——用户指令「修订全流程推演方案及推演程序，启动新一轮推演」＋「无避让时段夜间正常跑」",
+  "taskId": "main-reds-stamp-guard-20261208",
+  "statement": "按用户「按建议完成」裁决清偿主干三例红并给引擎脚本加注入态入口拒绝：白皮书覆盖表补 DESIGN.md 3.13 节去向（计数 201→202）、七条证据出处行锚点按「起始行=被引标题现位、结束行=被引章节末条内容行」重算、架构棘轮 K19 上限抬到 1084 并如实归因（含一处手写 HTTP 失败体）；scripts/zcode-engine.mjs 新增 zcodeInjectState 判定（判据与 ensure-injected 相同），ensure 与 install-cli 在装依赖与构建之前拒绝未注入的树；补 4.2.0 catalog 快照入库；机制预算登记一条变更与退役条件",
   "scope": [
-    "docs/**",
-    "simharness/**",
-    "custom/qgate/**",
+    ".swarm-yuan/spec-receipts.jsonl",
+    "config/mechanism-budget.json",
+    "custom/__tests__/**",
+    "docs/DESIGN.md",
+    "docs/manuals/aistudio-design-document-index.md",
+    "docs/manuals/aistudio-operations-reference.md",
+    "docs/manuals/aistudio-technical-whitepaper.md",
+    "docs/superpowers/notes/**",
+    "docs/superpowers/specs/2026-11-30-aistudio-whitepaper.md",
+    "docs/superpowers/specs/2026-12-08-main-reds-and-stamp-guard.md",
+    "scripts/__tests__/zcode-engine-ensure.test.ts",
+    "scripts/zcode-engine.mjs",
     ".qgate/registers/**",
-    ".swarm-yuan/**"
+    "custom/qgate/gate-packs/l0/gates/**"
   ],
   "acceptance": [
-    "When capability-probes.test.ts 跑 Then 十八组全绿",
-    "When jargon-source-gate 跑 Then HARD=0",
-    "When run-gates.sh 跑 Then 全过",
-    "When regress merge scope 跑 Then 全过",
-    "When 合入 main 推送 Then pre-push 门全过"
+    "When 白皮书守门、架构棘轮与引擎脚本测试单跑 Then 全部通过且棘轮归因含 HTTP 失败体声明；When 六株变异探针改坏实现 Then 新用例转红；When 合并档回归 Then 16 面 16 通过；When 未注入树上跑 ensure 或 install-cli Then 退出码 1 且不构建不部署不写戳记"
   ],
-  "confirmedBy": "用户 2026-11-26 指令",
-  "confirmedAt": "2026-11-28T00:03:47.652Z",
-  "revisions": [
-    {
-      "at": "2026-11-26T14:40:21.139Z",
-      "reason": "范围修订为实际变更集——设计索引重生成/门 pin 重绑/规格收据账本/任务卡注册文件属随批机械件"
-    },
-    {
-      "at": "2026-11-28T00:03:47.652Z",
-      "reason": "run32 同线程任务补记：2026-11-28 进位批 e30f56c43（方案 §5.18 四条＋mx-setup 4f 车道自检，七轮烧机实录修订）——范围仍在 docs/**/simharness/** 卡面内，补记验收锚"
-    }
-  ]
+  "confirmedBy": "fanfan-agent",
+  "confirmedAt": "2026-12-08T11:36:17.270Z"
 }

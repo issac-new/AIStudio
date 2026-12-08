@@ -80,8 +80,9 @@ describe('AIStudio 技术白皮书', () => {
   it('三份源文档的每个二、三级章节都在覆盖表中有去向', () => {
     const coverage = readFileSync(coverageSpecPath, 'utf8')
     // 199 是 2026-11-30 写白皮书时的章节数；2026-12-02 主干给 DESIGN.md 加了 3.11、3.12，
-    // 2026-12-04 培训手册加了 6.6、9.7，覆盖表随之补行。源文档再加章节，这里必须同步。
-    expect(coverage).toContain('### 原文覆盖表（201 个二、三级章节）')
+    // 2026-12-04 培训手册加了 6.6、9.7，覆盖表随之补行；2026-12-08 主干加了 DESIGN.md 3.13，同样补行。
+    // 源文档再加章节，这里必须同步。
+    expect(coverage).toContain('### 原文覆盖表（202 个二、三级章节）')
     let total = 0
     for (const source of sourcePaths) {
       const headings = [...read(source).matchAll(/^(#{2,3}) (.+)$/gm)]
@@ -91,7 +92,7 @@ describe('AIStudio 技术白皮书', () => {
         expect(coverage.includes(`\`${source}#${heading}\``), `覆盖表遗漏 ${source}#${heading}`).toBe(true)
       }
     }
-    expect(total).toBe(201)
+    expect(total).toBe(202)
     expect(coverage).toContain('指定会话的补充去向：组件复用与人机交互')
   })
 
@@ -125,7 +126,7 @@ describe('AIStudio 技术白皮书', () => {
       'docs/USAGE.md:55-95': '## 2、三种工作模式怎么走',
       'custom/server/governance/lifecycle/release-state.ts:17-19': 'export type Re',
       'simharness/mux/frame-verify.py:179-195': 'frame = steps_',
-      'docs/DESIGN.md:1028-1148': '### 4.2 消息、调度与',
+      'docs/DESIGN.md:1043-1163': '### 4.2 消息、调度与',
       'runtime/hermes_cli/kanban_db.py:3712-3761': 'def _stage_com',
       'docs/manuals/aistudio-training-and-user-guide.md:190-207': '### 2.6 完成交接要带',
       'docs/manuals/aistudio-training-and-user-guide.md:711-720': '3. **验收报告绑定送审时',
@@ -133,7 +134,7 @@ describe('AIStudio 技术白皮书', () => {
       'skills/swarm-yuan/SKILL.md:31': '- **拼装式开发**：新功',
       'skills/swarm-yuan/SKILL.md:69-73': '| 3 | 探查仓库 | 三',
       'skills/swarm-yuan/SKILL.md:117-121': '② 探查      先查 r',
-      'docs/DESIGN.md:1150-1205': '### 4.3 编码执行与模',
+      'docs/DESIGN.md:1165-1220': '### 4.3 编码执行与模',
       'custom/server/harness/workbench/loop-review.ts:20-53': '* 逐题读数（2026-11',
       'custom/server/expcandidates/probation.ts:1-29': '// overlay[expcandidates/probation]（批一 b 变更 3）：试用期生命周期——惰性结算。',
       'custom/server/bpa/bpa-admission.ts:11-48': 'export type AdmissionRuleCode =',
@@ -143,16 +144,16 @@ describe('AIStudio 技术白皮书', () => {
       'custom/server/governance/posture-admission.ts:3-10': '// 背景：posture.ts',
       'custom/server/handoff/stage-keys.ts:15-41': 'export const S',
       'custom/server/trust/independence.ts:8-18': '// 三态：',
-      'docs/DESIGN.md:1782-1862': '### 4.9 安全、自主与',
-      'docs/DESIGN.md:1932-2098': '### 5.1 两类改造与注',
+      'docs/DESIGN.md:1797-1881': '### 4.9 安全、自主与',
+      'docs/DESIGN.md:1947-2116': '### 5.1 两类改造与注',
       'docs/manuals/aistudio-operations-reference.md:133-141': '运行时改动到达安装目录后',
       'runtime/gateway/shutdown_watchdog.py:41-57': 'DEFAULT_LOOP_W',
       'config/cli-contract.json:2-28': '"contract_vers',
       'docs/USAGE.md:7-52': '## 1、启动（浏览器 we',
       'docs/USAGE.md:113-157': '## 3、角色旅程：从哪里入',
-      'docs/DESIGN.md:2105-2146': '### 6.1 最小使用路径',
-      'docs/DESIGN.md:2148-2300': '### 6.3 验证分层',
-      'docs/DESIGN.md:1706-1715': 'critical 与安全告警不受节流',
+      'docs/DESIGN.md:2124-2165': '### 6.1 最小使用路径',
+      'docs/DESIGN.md:2167-2349': '### 6.3 验证分层',
+      'docs/DESIGN.md:1721-1730': 'critical 与安全告警不受节流',
       'docs/manuals/aistudio-training-and-user-guide.md:60-72': '### 1.4 事实和证据怎',
       'docs/manuals/aistudio-training-and-user-guide.md:1241-1304': '## 16. 推演真实案例：',
       'docs/manuals/aistudio-training-and-user-guide.md:872-879': '### 9.7 新建循环必须配自检',

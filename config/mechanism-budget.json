@@ -626,6 +626,20 @@
         "reviewBy": "2027-06-08",
         "retireWhen": "上游把分叉 CLI 的构建纳入自己的工程测试，或引擎部署物不再由本仓构建时，撤销该面并把文档里的测试面数同批下调"
       }
+    },
+    {
+      "at": "2026-12-08",
+      "delta": "+0 gates / +0 scripts / +0 ledgers / +0 npm scripts / +0 patches；引擎脚本 scripts/zcode-engine.mjs 内联注入态判定（导出纯函数 zcodeInjectState），ensure 与 install-cli 两个入口在装依赖与构建之前各调用一次；用例加在既有测试文件（zcode-engine-ensure 由 18 例增到 27 例）；sunset 册 16→17",
+      "reason": "2026-12-08 主干三例红清偿与引擎构建入口拒绝批（spec 2026-12-08-main-reds-and-stamp-guard）：构建指纹只看 HEAD 的树对象与补丁文件内容，分不出没注入与已注入的工作区。发版当日一条 clean 跑错了工作树，随后在那棵树上 install-cli 构建并部署了没打补丁的上游原样；重新注入后它又因戳记「就绪」跳过重建，把坏件再部署一遍。用户裁决选方案 A：入口加拒绝，不改指纹",
+      "pairedRemovals": [
+        "sunset 册登记 zcode-engine-inject-guard，退役条件见该条",
+        "发版规格 2026-12-08-release-v1.0.29-overlay 的决策 D13 把戳记盲区整体列为待裁决；本批把「未注入时经本脚本构建或部署」这条路堵住，待裁决事项收窄为「指纹含注入态」一条"
+      ],
+      "sunset": {
+        "owner": "quality",
+        "reviewBy": "2027-03-08",
+        "retireWhen": "构建指纹改成能分辨没注入与已注入的树（把注入清单状态或补丁触碰文件的盘上内容算进指纹）之后，由指纹判定取代这道拒绝；或 vendor/zcode 不再经注入补丁时"
+      }
     }
   ],
   "sunset": [
@@ -790,6 +804,17 @@
         "type": "symbolPresent",
         "path": "config/regression-matrix.json",
         "find": "\"id\": \"yc-cli-build\""
+      }
+    },
+    {
+      "id": "zcode-engine-inject-guard",
+      "owner": "quality",
+      "reviewBy": "2027-03-08",
+      "retireWhen": "构建指纹改成能分辨没注入与已注入的树（把注入清单状态或补丁触碰文件的盘上内容算进指纹）之后，由指纹判定取代这道拒绝；或 vendor/zcode 不再经注入补丁时",
+      "check": {
+        "type": "symbolPresent",
+        "path": "scripts/zcode-engine.mjs",
+        "find": "export function zcodeInjectState"
       }
     }
   ]

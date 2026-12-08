@@ -42,7 +42,7 @@ describe('架构棘轮：只许减少', () => {
     expect(n, `新增了直接 ctx.body 赋值——请改用 custom/server/lib/http.ts（当前 ${n}）`).toBeLessThanOrEqual(1193)
   })
 
-  it('K19 `ok: false` 字面量不超过 1065 处（新失败体请用 fail()）', () => {
+  it('K19 `ok: false` 字面量不超过 1084 处（新失败体请用 fail()）', () => {
     const n = grepCount('ok:\\s*false', ['custom/server'])
     // 批三归因（2026-11-21）：996→1012＝+16，全部为纯函数 Result 形状（agenda.ts runSource
     // 三处、judgments/team 约束校验、outcome-controller 迁移助手等内部 result 联合），HTTP
@@ -92,7 +92,18 @@ describe('架构棘轮：只许减少', () => {
     // 失败 +1；全部为纯函数 Result 联合（与 runReplayEval 既有 { ok:false, problems } 返回
     // 形状一致），非 HTTP 失败体；HTTP 出口仍走 fail()/ok()。
     // 下批清偿方向：Result 联合改用不含 ok 字面量的形状后同步下调上限。
-    expect(n, `新增了手写 ok:false——请改用 fail()/unavailable()`).toBeLessThanOrEqual(1077)
+    // L041 归因（2026-12-08 Anthropic FDE 13 步吸收批，合并提交 7b4089c34；主干实测 1084＝1077+7，零余量）：
+    // 全部由该批提交 367e20cd9 引入，分布在 5 个文件——
+    //   bpa/bpa-readiness.ts +2：validateReadinessInput 的判别联合声明与返回；
+    //   eval/store.ts +2（reviseRubric、createSet 的返回）、eval/trace-reflow.ts +1、
+    //   eval/trace-sampler.ts +1：敏感数据处理约定缺席时的 fail-closed 返回；
+    //   eval/routes/sets.ts +1：postSensitivePolicy 手写的 400 失败响应体——这一处是真实的
+    //   HTTP 失败体，没有走 fail()，与上面各条「无新增手写 HTTP 失败体」不同。
+    // 上限 1077→1084 由 2026-12-08 主干三例红清偿批按用户裁决「只抬上限、那 7 处不改」同步；
+    // 清偿批自己没有新增字面量（规格 2026-12-08-main-reds-and-stamp-guard）。
+    // 下批清偿方向：sets.ts 那一处改走 fail() 可降回 1083；Result 联合改用不含 ok 字面量的形状后
+    // 同步下调上限。用例标题里的数字随上限同步（此前停在 1065）。
+    expect(n, `新增了手写 ok:false——请改用 fail()/unavailable()`).toBeLessThanOrEqual(1084)
   })
 
   // K19 基线 874→989（2026-11-20 收口裁决，decisions.jsonl 同日留痕）：+115 全部由
