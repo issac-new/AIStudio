@@ -3,7 +3,7 @@
 本导读写给讲师和文档维护者，帮助读者选择正确事实源、按稳定机制授课，并在正本、专题 spec 与实现不一致时作出可核对的表述。它不承担第二份设计正本的职责；系统结构以整合正本为准，实际行为以当前代码、配置、测试和真实运行证据为准。
 
 - 版本载体落定提交：`199a18ad1`（v1.0.21 版本进位提交，本页所载版本在该提交落定）；页面内容于 2026-11-26 文档刷新批按当前主干复核（spec `2026-11-26-docs-manual-refresh.md`）。配套机械索引头部另记它自己的快照提交，两者不必相同。
-- 当前版本：`1.0.28-overlay`。
+- 当前版本：`1.0.29-overlay`。
 - 核实日期：2026-11-26（v1.0.21 发布轮版本载体复核；同日文档刷新批复核第 3.2、4.3、4.5、4.8 节）。
 - 配套清单：[《AIStudio 设计文档机械索引》](aistudio-design-document-index.md)覆盖 specs 根目录的 Markdown 与 `archive/` 下的 Markdown。该索引是动态快照，具体份数读索引头部生成行，不在此手抄，也不代表全部文件都是现行依据。
 
@@ -179,9 +179,9 @@ HumanGate store 还有历史兼容边界：可识别的旧版裸 grant 行会升
 
 | 对象 | 当前值 | 权威载体 |
 |---|---|---|
-| 整体源码包 | `1.0.28-overlay`，tag `v1.0.28-overlay` | `RELEASE-MANIFEST.json` 的 `packaging.fullPackage`，仓根 `package.json`／`package-lock.json` 同步 |
+| 整体源码包 | `1.0.29-overlay`，tag `v1.0.29-overlay` | `RELEASE-MANIFEST.json` 的 `packaging.fullPackage`，仓根 `package.json`／`package-lock.json` 同步 |
 | 驾驶舱模块声明 | `0.8.39-studio.1` | `RELEASE-MANIFEST.json` 与 `RELEASE-NOTES.md` 版本节首行 |
-| agent teams | `v0.23.6-team.5` | `team/VERSION`，机器载体 `team/version.json` |
+| agent teams | `v0.23.6-team.6` | `team/VERSION`，机器载体 `team/version.json` |
 | Ycode | `4.2.0` | `vendor/zcode/package.json` |
 | yuan skill | `v2.107.2` | `skills/swarm-yuan/CHANGELOG.md` |
 
@@ -193,8 +193,8 @@ HumanGate store 还有历史兼容边界：可识别的旧版裸 grant 行会升
 
 当前两件主资产是：
 
-1. `aistudio-full-1.0.28-overlay-src.tar.gz`。
-2. `swarm-yuan-offline-1.0.28-overlay-everything.zip`。
+1. `aistudio-full-1.0.29-overlay-src.tar.gz`。
+2. `swarm-yuan-offline-1.0.29-overlay-everything.zip`。
 
 两件主资产附配套 SHA256SUMS 校验件。GitHub Release 只挂这两件主资产与校验件。ModelScope 自 v1.0.21 起与 GitHub 发同三件：更新 `swarm-yuan/` 目录，按版本放置 everything zip、整体源码包与单条 `SHA256SUMS-v<版本>.txt`，旧版本保留（2026-11-26 用户裁决双通道同件，spec `2026-11-26-modelscope-full-package-policy.md`）。此前 v1.0.17 至 v1.0.20 只传 everything 包；其 `aistudio/` 目录保留 1.0.15、1.0.16 两版历史件，不再更新。四模块源码包和 DMG/zip 构建物不再上传远端，也不再作为默认打包目标。`RELEASE-MANIFEST.json` 的 `packaging.artifactDistribution` 字段与 `releaseBatches` 中 v1.0.21 一行
 
@@ -232,7 +232,7 @@ HumanGate store 还有历史兼容边界：可识别的旧版裸 grant 行会升
 
 版本类事实已按当前载体复核三处（数字总账一行最近核实于 2026-11-24，其余同 v1.0.21 发布轮）：
 
-1. 数字总账 §C 全表随载体对齐（hermes-studio v0.8.39／hermes-agent v0.23.6／zcode 4.2.0／驾驶舱 0.8.39-studio.1／agent teams v0.23.6-team.5／yuan v2.107.2／整体包 1.0.28-overlay），其中 studio/驾驶舱/yuan 三行最近核实于 2026-12-06（v1.0.26 发版批：studio v0.8.39 换血、yuan 随 R157 进 v2.107.2；此前 2026-12-03 晚 L035、2026-12-04 v1.0.25 发版批），v1.0.27 与 v1.0.28 发版批复核持平；teams 行与整体包行核实于 2026-12-07 v1.0.28 发版批（teams 进 team.5，规格 `2026-12-07-release-v1.0.28-overlay.md`；整体包进 1.0.28-overlay；上一版 team.4 见 `2026-12-06-n39-closeout-policies-team4.md`）；zcode 行核实于 2026-12-08（zcode 4.2.0 同步批，规格 `2026-12-08-zcode-420-sync-tar-fix.md`）；agent 行核实于 2026-12-02（台账最新版批双底座换血）、2026-12-04、2026-12-06 与 2026-12-07 复核持平；此前核对段保留其成文时点。`docs/superpowers/specs/2026-10-23-swarmstudio-design-ledger.md` §C 版本基线
+1. 数字总账 §C 全表随载体对齐（hermes-studio v0.8.39／hermes-agent v0.23.6／zcode 4.2.0／驾驶舱 0.8.39-studio.1／agent teams v0.23.6-team.6／yuan v2.107.2／整体包 1.0.29-overlay），其中 studio/驾驶舱/yuan 三行最近核实于 2026-12-06（v1.0.26 发版批：studio v0.8.39 换血、yuan 随 R157 进 v2.107.2；此前 2026-12-03 晚 L035、2026-12-04 v1.0.25 发版批），v1.0.27、v1.0.28 与 v1.0.29 发版批复核持平；teams 行与整体包行核实于 2026-12-08 v1.0.29 发版批（teams 进 team.6，规格 `2026-12-08-release-v1.0.29-overlay.md`；整体包进 1.0.29-overlay；上一版 team.5 见 `2026-12-07-release-v1.0.28-overlay.md`）；zcode 行核实于 2026-12-08（zcode 4.2.0 同步批，规格 `2026-12-08-zcode-420-sync-tar-fix.md`）；agent 行核实于 2026-12-02（台账最新版批双底座换血）、2026-12-04、2026-12-06 与 2026-12-07 复核持平；此前核对段保留其成文时点。`docs/superpowers/specs/2026-10-23-swarmstudio-design-ledger.md` §C 版本基线
 2. 整合正本 §5.4 的当前基线表已随 2026-11-23 批归为 hermes-studio v0.8.30；升级规则与历史来路仍归 `vendor/VENDOR.md`、对应 spec 与 git，不把历史升级注记改写成当前值。`docs/DESIGN.md §5.4`；`vendor/VENDOR.md` 基线表行
 3. `RELEASE-MANIFEST.json` 的 cockpit notes 与 `vendorBaseline` 摘要均已随 2026-11-23 批归为 hermes-studio v0.8.30。维护时应保留这项修正，不要从旧报告把 v1.0.9 或更早值复制回来。`RELEASE-MANIFEST.json` 的 releaseBatches 节与 vendorBaseline 字段；`vendor/VENDOR.md` 基线表行
 
