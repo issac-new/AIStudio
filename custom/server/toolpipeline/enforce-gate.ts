@@ -106,6 +106,7 @@ export type EnforceRule =
   | 'sandbox-terminal-unavailable' // 沙箱模式下 terminal/code 无真实 OS 沙箱证明（P0-5；不可审批放行）
   | 'mcp-unknown'            // 未知 MCP 工具动词启发式判不出类别（P0-5；不可审批放行）
   | 'budget-exceeded'        // 当日预算耗尽且策略动作为 block（残余项⑤）
+  | 'budget-policy-unavailable' // 预算策略文件损坏（2026-12-08 批二：strict 拒；默认模式放行也按此规则记放行决策）
 
 /** 策略层透传元数据：决策账/审批单据此回答「当时生效的是哪条策略」。 */
 export interface EnforcePolicyMeta {
@@ -726,11 +727,43 @@ export function ekkoEnforceGateHook(): StructuralToolHook {
       try {
         const identity = await identityOfUser(context?.userId, strictOn)
         let budgetBlocked = false
+        let budgetPolicyFileError: string | null = null
         if (process.env.HERMES_BUDGET_ENFORCE === '1') {
           try {
             const budget = await import('../tokenbudget/budget-policy')
             budgetBlocked = budget.budgetBlocked({ userId: context?.userId, profileId: context?.profileId })
-          } catch { /* 预算策略不可用=不阻断（fail-soft） */ }
+          } catch (err) {
+            // 预算策略文件损坏（2026-12-08 批二）≠「没配策略」：按模式表态（见下）；
+            // 其余异常维持 fail-soft 不阻断。
+            if (err instanceof Error && err.name === 'BudgetPolicyFileError') budgetPolicyFileError = err.message
+          }
+        }
+        if (budgetPolicyFileError) {
+          if (strictOn) {
+            // strict=裁决面配置损坏即拒（fail-closed，与 policy-error 同语义）
+            const deny: Extract<EnforceVerdict, { enforcing: true; allow: false }> = {
+              enforcing: true, allow: false, rule: 'budget-policy-unavailable',
+              error: `预算策略文件损坏且 strict 模式开启（fail-closed）：${budgetPolicyFileError}——请修复或移走损坏的策略文件`,
+            }
+            logPolicyDecision(name, input, context, deny)
+            emitDenyEvent(name, context?.profileId, deny)
+            return { allow: false as const, error: deny.error }
+          }
+          // 默认模式维持 2026-10-16「零阻断先预警」裁定：放行，但必须有信号——
+          // stderr 一行警告 + 放行决策账记 budget-policy-unavailable（可查）。
+          console.error(`[enforce-gate] 预算策略文件损坏，本次放行（默认模式 fail-soft）：${budgetPolicyFileError}`)
+          appendPolicyDecision({
+            tool: name,
+            userId: context?.userId,
+            profileId: context?.profileId,
+            sessionId: context?.sessionId,
+            runId: context?.runId,
+            enforcing: true,
+            allow: true,
+            rule: 'budget-policy-unavailable',
+            risk: riskOfCall(name, input),
+            reason: 'budget-policy-unavailable',
+          })
         }
         verdict = evaluateEnforcement(name, input, context?.profileId, {
           userId: context?.userId,

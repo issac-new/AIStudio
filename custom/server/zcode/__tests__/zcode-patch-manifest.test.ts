@@ -2,9 +2,10 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'fs'
 import { resolve } from 'path'
-import { addedFilesFromPatch, missingFiles } from '../../../../scripts/lib/zcode-patch-manifest.mjs'
+import { addedFilesFromPatch, diffGitSections, missingFiles } from '../../../../scripts/lib/zcode-patch-manifest.mjs'
 
 const PATCH_003 = resolve(__dirname, '../../../../zcode-patches/003-zcode-cua-live.patch')
+const PATCHES_DIR = resolve(__dirname, '../../../../patches')
 
 describe('zcode patch 新增文件清单', () => {
   it('解析 unified diff：new file mode 与 /dev/null 两种新增形态都识别', () => {
@@ -40,5 +41,63 @@ describe('zcode patch 新增文件清单', () => {
   it('missingFiles 只报缺席项，空清单不产噪', () => {
     expect(missingFiles(['a', 'b'], (p) => p === 'a')).toEqual(['b'])
     expect(missingFiles([], () => false)).toEqual([])
+  })
+})
+
+// 2026-12-08 批二：diff --git 文件头两种写法（标准 a/x b/x 与去前缀 x x）统一由
+// diffGitSections 解析——注入日志（journal.mjs）与新增文件清单共用这一份，不再各写正则。
+describe('diffGitSections：两种文件头写法都认', () => {
+  it('标准 a/x b/x 写法', () => {
+    const text = [
+      'diff --git a/packages/x/a.js b/packages/x/a.js',
+      '--- a/packages/x/a.js',
+      '+++ b/packages/x/a.js',
+      '@@ -1 +1 @@',
+      '-old',
+      '+new',
+    ].join('\n')
+    expect(diffGitSections(text).map(({ from, to }) => ({ from, to })))
+      .toEqual([{ from: 'packages/x/a.js', to: 'packages/x/a.js' }])
+  })
+
+  it('去前缀 x x 写法（patches/series 在册 34 段的形态）', () => {
+    const text = [
+      'diff --git packages/client/src/router/index.ts packages/client/src/router/index.ts',
+      '--- packages/client/src/router/index.ts',
+      '+++ packages/client/src/router/index.ts',
+      '@@ -1 +1 @@',
+      '-old',
+      '+new',
+    ].join('\n')
+    expect(diffGitSections(text).map(({ from, to }) => ({ from, to })))
+      .toEqual([{ from: 'packages/client/src/router/index.ts', to: 'packages/client/src/router/index.ts' }])
+  })
+
+  it('两种写法混排各归各段；认不出的头跳过', () => {
+    const text = [
+      'diff --git a/x/one.ts b/x/one.ts',
+      '--- a/x/one.ts',
+      '+++ b/x/one.ts',
+      '@@ -1 +1 @@',
+      'diff --git x/two.ts x/two.ts',
+      '--- x/two.ts',
+      '+++ x/two.ts',
+      '@@ -1 +1 @@',
+      'diff --git 只有一段没有第二段',
+      '--- whatever',
+    ].join('\n')
+    expect(diffGitSections(text).map((s) => s.to)).toEqual(['x/one.ts', 'x/two.ts'])
+  })
+
+  it('patches/series 在册补丁全量解析：文件头段数=985（改动前只认出 951）', () => {
+    const series = readFileSync(resolve(PATCHES_DIR, 'series'), 'utf8')
+      .split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'))
+    expect(series.length).toBe(513)
+    let sections = 0
+    for (const p of series) {
+      sections += diffGitSections(readFileSync(resolve(PATCHES_DIR, p), 'utf8')).length
+    }
+    // 985 = 951 标准写法 + 34 去前缀写法（2026-12-08 实测；series 变更时随实数更新）
+    expect(sections).toBe(985)
   })
 })

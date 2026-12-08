@@ -53,7 +53,7 @@ import { readDomainReadiness } from '../domain-readiness/domain-readiness'
 import { scanExternalSessions } from '../sessionarchive/external-cli-sessions'
 import { ledgerPathForDisplay, listEntries, registerEntry } from '../taskledger/taskledger-store'
 import { summarizeLedger } from '../taskledger/taskledger'
-import { budgetStatus, listBudgetPolicies, removeBudgetPolicy, setBudgetPolicy, type BudgetAction } from '../tokenbudget/budget-policy'
+import { BudgetPolicyFileError, budgetStatus, listBudgetPolicies, removeBudgetPolicy, setBudgetPolicy, type BudgetAction } from '../tokenbudget/budget-policy'
 import { listLeases, registerLease, startSandboxJanitorIfEnabled, sweepExpiredLeases } from '../sandbox/sandbox-lease'
 import { TOOL_CONTRACT_VERSION, BUILTIN_CONTRACTS } from '../toolcontract/contract'
 import { buildNineLayers, collectNineLayersInputs, type NineLayersReport } from './nine-layers'
@@ -66,7 +66,7 @@ import { collectLineage } from '../lineage/lineage'
 import { workbenchRoutes } from './workbench/controller'
 import { teamLibraryRoutes } from '../team-library/controller'
 import { capabilityPoolRoutes } from '../capabilitypool/controller'
-import { bodyOf, created, fail, ok } from '../lib/http'
+import { bodyOf, created, fail, ok, unavailable } from '../lib/http'
 import { createSignalIssue, closeSignalIssue, listSignalIssues } from '../obsalerts/issue-store'
 import { requireAuthenticatedActor } from '../approval-inbox/human-gate'
 import { activePersonIds } from '../agentidentity/people'
@@ -796,18 +796,32 @@ router.get('/external-sessions', async (ctx) => {
 })
 
 // 预算状态（残余项⑤）：只读；策略写面在下方 POST。
+// 策略文件损坏（BudgetPolicyFileError，2026-12-08 批二）时读面经 unavailable 如实降级
+// （available:false），不猜数；写面拒绝且不写文件。
 router.get('/budget-status', async (ctx) => {
   try {
     const userId = typeof ctx.query.userId === 'string' && ctx.query.userId ? ctx.query.userId : undefined
     const profileId = typeof ctx.query.profileId === 'string' && ctx.query.profileId ? ctx.query.profileId : undefined
     ctx.body = { ok: true, status: budgetStatus({ userId, profileId }) }
   } catch (e) {
+    if (e instanceof BudgetPolicyFileError) {
+      unavailable(ctx, e.message)
+      return
+    }
     fail(ctx, 500, e instanceof Error ? e.message : String(e))
   }
 })
 
 router.get('/budget-policies', async (ctx) => {
-  ctx.body = { ok: true, policies: listBudgetPolicies() }
+  try {
+    ctx.body = { ok: true, policies: listBudgetPolicies() }
+  } catch (e) {
+    if (e instanceof BudgetPolicyFileError) {
+      unavailable(ctx, e.message)
+      return
+    }
+    fail(ctx, 500, e instanceof Error ? e.message : String(e))
+  }
 })
 
 router.post('/budget-policy', async (ctx) => {
@@ -824,6 +838,11 @@ router.post('/budget-policy', async (ctx) => {
   try {
     ctx.body = { ok: true, policy: setBudgetPolicy({ userId, profileId, dailyUsd, action }) }
   } catch (e) {
+    // 文件损坏=服务端状态（非入参问题）：非 2xx 带 error，文件保持原字节不被覆盖
+    if (e instanceof BudgetPolicyFileError) {
+      fail(ctx, 500, e.message, { code: 'budget-policy-file-error' })
+      return
+    }
     fail(ctx, 400, e instanceof Error ? e.message : String(e))
   }
 })
@@ -831,11 +850,19 @@ router.post('/budget-policy', async (ctx) => {
 router.post('/budget-policy/remove', async (ctx) => {
   if (writeDenied(ctx)) return
   const b = (ctx.request.body ?? {}) as Record<string, unknown>
-  const removed = removeBudgetPolicy({
-    userId: typeof b.userId === 'string' && b.userId ? b.userId : undefined,
-    profileId: typeof b.profileId === 'string' && b.profileId ? b.profileId : undefined,
-  })
-  ctx.body = { ok: true, removed }
+  try {
+    const removed = removeBudgetPolicy({
+      userId: typeof b.userId === 'string' && b.userId ? b.userId : undefined,
+      profileId: typeof b.profileId === 'string' && b.profileId ? b.profileId : undefined,
+    })
+    ctx.body = { ok: true, removed }
+  } catch (e) {
+    if (e instanceof BudgetPolicyFileError) {
+      fail(ctx, 500, e.message, { code: 'budget-policy-file-error' })
+      return
+    }
+    fail(ctx, 500, e instanceof Error ? e.message : String(e))
+  }
 })
 
 // 沙箱租约与清扫（残余项⑥）：清扫只动沙箱根内目录，未配置根拒绝。

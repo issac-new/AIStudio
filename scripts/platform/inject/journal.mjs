@@ -8,19 +8,19 @@
 //   <stateOut>/journal/<patch-name>.pre/files/<rel>    备份字节（existed=false 的 rel 无备份文件）
 import { existsSync, readFileSync, mkdirSync, rmSync, writeFileSync, openSync, writeSync, closeSync, fsyncSync, unlinkSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
-import { addedFilesFromPatch } from '../../lib/zcode-patch-manifest.mjs';
+import { addedFilesFromPatch, diffGitSections } from '../../lib/zcode-patch-manifest.mjs';
 
-/** 补丁触碰面：{added[], modified[]}（b 侧路径；added=新增文件，modified=其余全部触碰）。 */
+/** 补丁触碰面：{added[], modified[]}（b 侧路径；added=新增文件，modified=其余全部触碰）。
+ *  文件头解析用 zcode-patch-manifest 的 diffGitSections（两种头部写法都认，单一事实源）。 */
 export function patchTouchedFiles(patchText) {
   const added = addedFilesFromPatch(patchText);
   const addedSet = new Set(added);
   const modified = [];
   const seen = new Set();
-  for (const m of String(patchText).matchAll(/^diff --git a\/(.+?) b\/(.+)$/gm)) {
-    const rel = m[2];
-    if (addedSet.has(rel) || seen.has(rel)) continue;
-    seen.add(rel);
-    modified.push(rel);
+  for (const { to } of diffGitSections(patchText)) {
+    if (addedSet.has(to) || seen.has(to)) continue;
+    seen.add(to);
+    modified.push(to);
   }
   return { added, modified };
 }

@@ -101,4 +101,24 @@ describe('治理姿态总闸读数与执法正身同口径（2026-11-28）', () 
       _unpinManagedSettingsForTests()
     }
   })
+
+  // 2026-12-08 批二：预算策略文件损坏=计数不可得（null），不写 0——0 会被读成「没配策略」。
+  it('预算策略文件损坏：budgetPolicies 标不可得（null），不写 0；修复后恢复计数', () => {
+    const home = makeHome('t-budget-corrupt', {})
+    const policyFile = join(root, 't-budget-corrupt-policies.json')
+    writeFileSync(policyFile, '{ broken !!!')
+    process.env.BUDGET_POLICY_FILE = policyFile
+    try {
+      const r = collectGovernancePosture({ hermesHome: home, env: {} })
+      expect(r.global.budgetPolicies).toBeNull()
+      // 总数只加可得面（预算面不贡献），不抛错
+      expect(typeof r.global.loadedRuleTotal).toBe('number')
+      // 修复文件后计数恢复（同进程内即时生效，readPolicies 无缓存）
+      writeFileSync(policyFile, JSON.stringify({ version: 1, policies: [{ userId: 'u1', dailyUsd: 5, action: 'warn' }] }))
+      const ok = collectGovernancePosture({ hermesHome: home, env: {} })
+      expect(ok.global.budgetPolicies).toBe(1)
+    } finally {
+      delete process.env.BUDGET_POLICY_FILE
+    }
+  })
 })

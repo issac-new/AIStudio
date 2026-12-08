@@ -158,3 +158,38 @@ describe('inject --check 干跑前的注入态识别', () => {
     }
   }, 200_000)
 })
+
+// 注入日志（journal）的补丁触碰面（2026-12-08 批二）：文件头解析改用
+// zcode-patch-manifest 的 diffGitSections——标准 a/x b/x 与去前缀 x x 两种写法都计入，
+// 此前 journal 自带的正则只认标准写法，34 段去前缀头不进备份/回滚面。
+describe('注入日志 patchTouchedFiles：两种文件头写法都计入', () => {
+  it('标准写法与去前缀写法的修改段都进 modified；新增段进 added', async () => {
+    const { patchTouchedFiles } = await import('../platform/inject/journal.mjs') as {
+      patchTouchedFiles: (text: string) => { added: string[]; modified: string[] }
+    }
+    const text = [
+      'diff --git a/packages/x/a.ts b/packages/x/a.ts',
+      '--- a/packages/x/a.ts',
+      '+++ b/packages/x/a.ts',
+      '@@ -1 +1 @@',
+      '-old',
+      '+new',
+      'diff --git packages/client/src/router/index.ts packages/client/src/router/index.ts',
+      '--- packages/client/src/router/index.ts',
+      '+++ packages/client/src/router/index.ts',
+      '@@ -1 +1 @@',
+      '-old',
+      '+new',
+      'diff --git packages/x/new-file.ts packages/x/new-file.ts',
+      'new file mode 100644',
+      '--- /dev/null',
+      '+++ packages/x/new-file.ts',
+      '@@ -0,0 +1 @@',
+      '+x',
+    ].join('\n')
+    const touched = patchTouchedFiles(text)
+    expect(touched.modified).toEqual(['packages/x/a.ts', 'packages/client/src/router/index.ts'])
+    // 去前缀写法的新增文件同样被识别（头里写什么路径就是什么）
+    expect(touched.added).toEqual(['packages/x/new-file.ts'])
+  })
+})

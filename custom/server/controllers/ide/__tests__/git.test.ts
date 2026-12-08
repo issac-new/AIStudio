@@ -1,17 +1,18 @@
 // IDE Git 控制器守门测试：解析纯函数 + 临时目录真实 git e2e（本机 git 为
 // 零外部依赖的本地工具，与 terminal-tools.test.ts 的真实探测同口径）。
-import { describe, it, expect } from 'vitest'
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'fs'
+import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'fs'
 import { tmpdir } from 'os'
-import { join } from 'path'
+import { join, resolve } from 'path'
 import { execFileSync } from 'child_process'
-import {
+import ideGitRouter, {
   parseGitStatus,
   isSafeRelativeFile,
   isSafeBranchName,
   gitTimeoutMs,
   type GitStatus,
 } from '../git'
+import { setWorkspaceAccessDepsForTests } from '../../../zcode/workspace-access'
 
 describe('parseGitStatus', () => {
   it('parses branch header with ahead/behind and upstream', () => {
@@ -241,5 +242,125 @@ describe('git branches/checkout（M4 分支切换）', () => {
     expect(gitTimeoutMs(['-C', '/repo', 'checkout', 'feature-x'])).toBe(120_000)
     expect(gitTimeoutMs(['-C', '/repo', 'commit', '-m', 'msg'])).toBe(120_000)
     expect(gitTimeoutMs(['-C', '/repo', 'add', '--', 'a.ts'])).toBe(120_000)
+  })
+})
+
+// ── X1 归属闸（2026-12-08 批二）：8 个接口解析出 root 后统一过 workspaceAccessDenied ──
+// 此前只校验 root 是绝对路径且是 git 仓库——开启鉴权的部署里普通用户可对任意路径
+// push/checkout。归属口径与引擎面/automations 同一道（workspace-access.ts）。
+type FakeCtx = {
+  query: Record<string, string>
+  request: { body: Record<string, unknown> }
+  state: Record<string, unknown>
+  status: number
+  body: unknown
+}
+type Handler = (ctx: FakeCtx) => Promise<void>
+
+/** 从 @koa/router 的 layer 栈取裸 handler（zcode-engine-controller.test.ts 同款范式）。 */
+function handlerFor(method: string, path: string): Handler {
+  const layers = (ideGitRouter as unknown as {
+    stack: Array<{ path: string; methods: string[]; stack: Handler[] }>
+  }).stack
+  const layer = layers.find((l) => l.path === `/api/ide/git${path}` && l.methods.includes(method))
+  if (!layer) throw new Error(`route not found: ${method} ${path}`)
+  return layer.stack[layer.stack.length - 1]
+}
+
+function makeCtx(parts: { query?: Record<string, string>; body?: Record<string, unknown> }, state: Record<string, unknown> = {}): FakeCtx {
+  return { query: parts.query ?? {}, request: { body: parts.body ?? {} }, state, status: 200, body: undefined }
+}
+
+/** 8 个接口的最小合法入参（root 由用例注入）。 */
+const GIT_ENDPOINTS: Array<{ method: string; path: string; parts: (root: string) => { query?: Record<string, string>; body?: Record<string, unknown> } }> = [
+  { method: 'GET', path: '/status', parts: (root) => ({ query: { root } }) },
+  { method: 'GET', path: '/diff', parts: (root) => ({ query: { root, file: 'base.txt', staged: '0' } }) },
+  { method: 'POST', path: '/stage', parts: (root) => ({ body: { root, files: ['base.txt'], staged: true } }) },
+  { method: 'POST', path: '/commit', parts: (root) => ({ body: { root, message: 'gate-test' } }) },
+  { method: 'GET', path: '/branches', parts: (root) => ({ query: { root } }) },
+  { method: 'POST', path: '/checkout', parts: (root) => ({ body: { root, branch: 'main' } }) },
+  { method: 'POST', path: '/push', parts: (root) => ({ body: { root } }) },
+  { method: 'GET', path: '/log', parts: (root) => ({ query: { root } }) },
+]
+
+describe('X1 归属闸：8 个接口统一 workspaceAccessDenied', () => {
+  const asUser = { user: { id: 1, username: 'alice', role: 'admin' } }
+  const unregistered = '/tmp/ide-git-gate-unregistered'
+
+  beforeEach(() => {
+    // 注册表只登记 /w/registered：临时目录的 root 一律未注册
+    setWorkspaceAccessDepsForTests({
+      listSessions: () => [{ profile: 'default', workspace: '/w/registered' }],
+      userCanAccessProfile: () => true,
+    })
+  })
+  afterEach(() => { setWorkspaceAccessDepsForTests(null) })
+
+  for (const ep of GIT_ENDPOINTS) {
+    it(`${ep.method} ${ep.path}：普通用户访问未注册工作区 → 403 invocation_not_allowed（git 零执行）`, async () => {
+      const ctx = makeCtx(ep.parts(unregistered), asUser)
+      await handlerFor(ep.method, ep.path)(ctx)
+      expect(ctx.status).toBe(403)
+      expect(ctx.body).toMatchObject({ ok: false, reason: 'invocation_not_allowed' })
+    })
+  }
+
+  it('已注册且可访问的工作区行为不变（真实 git 仓库逐接口过闸）', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ide-git-gate-'))
+    try {
+      const git = (args: string[]) => execFileSync('git', args, { cwd: dir })
+      git(['init', '-b', 'main'])
+      git(['config', 'user.email', 'ide@test'])
+      git(['config', 'user.name', 'ide-test'])
+      writeFileSync(join(dir, 'base.txt'), 'base\n')
+      git(['add', 'base.txt'])
+      git(['commit', '-m', 'init'])
+      setWorkspaceAccessDepsForTests({
+        listSessions: () => [{ profile: 'default', workspace: dir }],
+        userCanAccessProfile: () => true,
+      })
+      // 读类与可成功的变更类断言 200；commit（无变更可提）与 push（无远端）只断言不被闸拦
+      const expectOk = new Set(['/status', '/diff', '/stage', '/branches', '/checkout', '/log'])
+      for (const ep of GIT_ENDPOINTS) {
+        const ctx = makeCtx(ep.parts(dir), asUser)
+        await handlerFor(ep.method, ep.path)(ctx)
+        expect(ctx.status, `${ep.method} ${ep.path} 不应被归属闸拦下`).not.toBe(403)
+        if (expectOk.has(ep.path)) expect(ctx.status, `${ep.method} ${ep.path}`).toBe(200)
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('super_admin 与未启用鉴权的部署（无 ctx.state.user）放行', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ide-git-gate-pass-'))
+    try {
+      const git = (args: string[]) => execFileSync('git', args, { cwd: dir })
+      git(['init', '-b', 'main'])
+      // 注册表登记的是别处：super_admin/未启用鉴权走 workspace-access 既有放行分支
+      const asRoot = makeCtx({ query: { root: dir } }, { user: { id: 9, username: 'root', role: 'super_admin' } })
+      await handlerFor('GET', '/status')(asRoot)
+      expect(asRoot.status).toBe(200)
+      const anon = makeCtx({ query: { root: dir } })
+      await handlerFor('GET', '/status')(anon)
+      expect(anon.status).toBe(200)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('源码扫描：路由器里每个处理器都调用了归属闸（新增接口漏加即红）', () => {
+    const src = readFileSync(resolve(__dirname, '../git.ts'), 'utf8')
+    const markers = [...src.matchAll(/ideGitRouter\.(get|post)\('([^']+)'/g)]
+    expect(markers.length).toBeGreaterThanOrEqual(8)
+    for (let i = 0; i < markers.length; i++) {
+      const start = markers[i].index ?? 0
+      const end = i + 1 < markers.length ? (markers[i + 1].index ?? src.length) : src.length
+      const block = src.slice(start, end)
+      expect(
+        block.includes('await workspaceAccessDenied(ctx, root)'),
+        `${markers[i][1].toUpperCase()} ${markers[i][2]} 缺少 workspaceAccessDenied 归属闸`,
+      ).toBe(true)
+    }
   })
 })

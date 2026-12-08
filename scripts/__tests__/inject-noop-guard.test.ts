@@ -382,3 +382,81 @@ describe('哨兵判别的纯函数面（N34-9）', () => {
     expect(treeStatusPaths(bare)).toBeNull()
   })
 })
+
+// N38-6（2026-12-08 批二）：zcode 自愈补放的 --include 包含串必须带 treeGitCtx 前缀。
+// 缺陷形态：仓内布局（vendor/zcode）下 applyPatchAtRoot 带 --directory=vendor/zcode，
+// git apply 的 --include 匹配加过前缀后的路径——传树内短路径零命中，git 报 Skipped
+// 且退出 0，旧逻辑照打「restored」假绿。修复=包含串按 relPrefix 补全＋补放后核对存在性。
+describe('zcode 自愈补放（N38-6）：--include 前缀与补放后核对', () => {
+  const PATCH_TEXT = [
+    'diff --git a/packages/x/new.js b/packages/x/new.js',
+    'new file mode 100644',
+    '--- /dev/null',
+    '+++ b/packages/x/new.js',
+    '@@ -0,0 +1 @@',
+    '+export {}',
+    '',
+  ].join('\n')
+
+  /** 外仓 + vendor/zcode 子目录的仓内布局夹具（treeGitCtx relPrefix 形态）。 */
+  function makeVendorLayout() {
+    const repo = mkdtempSync(join(tmpdir(), 'heal-include-'))
+    const lane = join(repo, 'vendor', 'zcode')
+    mkdirSync(join(lane, 'packages', 'x'), { recursive: true })
+    sh('git init -q && git config user.email t@t && git config user.name t', repo)
+    writeFileSync(join(lane, 'packages', 'x', 'base.js'), 'base\n')
+    sh('git add -A && git commit -qm base', repo)
+    const patchPath = join(repo, 'add.patch')
+    writeFileSync(patchPath, PATCH_TEXT)
+    return { repo, lane, patchPath, cleanup: () => rmSync(repo, { recursive: true, force: true }) }
+  }
+
+  const applyWith = (repo: string, patchPath: string, include: string) =>
+    spawnSync('git', ['apply', '--whitespace=nowarn', '--directory=vendor/zcode', `--include=${include}`, patchPath], {
+      cwd: repo, encoding: 'utf8',
+    })
+
+  it('包含串不带前缀：git apply 退出 0 但文件不在位（缺陷复现——退出码不可信）', () => {
+    const f = makeVendorLayout()
+    try {
+      const r = applyWith(f.repo, f.patchPath, 'packages/x/new.js')
+      expect(r.status, r.stderr).toBe(0) // Skipped 且退出 0：旧自愈据此打 restored 假绿
+      expect(existsSync(join(f.lane, 'packages', 'x', 'new.js'))).toBe(false)
+    } finally { f.cleanup() }
+  })
+
+  it('包含串带 treeGitCtx 前缀（修复后形态）：文件恢复在位', () => {
+    const f = makeVendorLayout()
+    try {
+      const r = applyWith(f.repo, f.patchPath, 'vendor/zcode/packages/x/new.js')
+      expect(r.status, r.stderr).toBe(0)
+      expect(readFileSync(join(f.lane, 'packages', 'x', 'new.js'), 'utf8')).toBe('export {}\n')
+    } finally { f.cleanup() }
+  })
+
+  it('包含串写错的对照：git 仍退出 0 而文件缺席——补放后核对存在性并返回非零是必需的', () => {
+    const f = makeVendorLayout()
+    try {
+      const r = applyWith(f.repo, f.patchPath, 'vendor/zcode/packages/x/nope.js')
+      // git 对零命中 --include 恒退出 0：唯一可信的判据是文件是否在位。
+      // ensure-injected 的修复（下方源码扫描锁定）正是在核对失败时 process.exit(1)。
+      expect(r.status, r.stderr).toBe(0)
+      expect(existsSync(join(f.lane, 'packages', 'x', 'nope.js'))).toBe(false)
+    } finally { f.cleanup() }
+  })
+
+  it('源码扫描：healMissingZcodeFiles 按 treeGitCtx 前缀补全包含串，补放后核对文件存在、缺席即非零退出', () => {
+    const src = readFileSync(join(ROOT, 'scripts/ensure-injected.mjs'), 'utf8')
+    const heal = src.slice(src.indexOf('function healMissingZcodeFiles'))
+    expect(heal.length).toBeGreaterThan(0)
+    // 包含串按 treeGitCtx 的 relPrefix 补全（不再传树内短路径）
+    expect(heal).toContain('treeGitCtx(zcodeRoot)')
+    expect(heal).toContain('`${zcCtx.relPrefix}${rel}`')
+    // 补放后核对存在性：缺席=失败且非零退出（含「包含串写错」对照的兜底）
+    const checkAt = heal.indexOf('仍缺席')
+    expect(checkAt).toBeGreaterThan(0)
+    expect(heal.slice(checkAt, checkAt + 400)).toContain('process.exit(1)')
+    // restored 只在核对通过之后打印（不再照打）
+    expect(heal.indexOf('restored')).toBeGreaterThan(checkAt)
+  })
+})

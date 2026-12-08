@@ -2,7 +2,7 @@
 // fixture 全 tmpdir 隔离（不触真 home/真仓）。与 board-graph.test.ts 同款范式。
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { DatabaseSync } from 'node:sqlite'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -235,6 +235,35 @@ describe('四子路由 HTTP 投影', () => {
     const leases = await get('/api/harness/sandbox/leases')
     expect(leases.status).toBe(200)
     expect(leases.body.leases).toEqual([])
+  })
+
+  // 2026-12-08 批二：策略文件损坏时读面如实降级（available:false），写面拒绝且不写文件——
+  // 空表会被当成「没配策略」，一次写入就把损坏文件覆盖成只剩一条策略。
+  it('预算策略文件损坏：GET 两路由 available:false 降级，POST 两路由非 2xx 带 error 且不写文件', async () => {
+    const policyFile = process.env.BUDGET_POLICY_FILE!
+    writeFileSync(policyFile, '{ broken !!!')
+    const before = readFileSync(policyFile, 'utf8')
+
+    const status = await get('/api/harness/budget-status?userId=u1')
+    expect(status.status).toBe(200)
+    expect(status.body).toMatchObject({ ok: true, available: false })
+    expect(status.body.note).toContain('预算策略文件损坏')
+
+    const policies = await get('/api/harness/budget-policies')
+    expect(policies.status).toBe(200)
+    expect(policies.body).toMatchObject({ ok: true, available: false })
+
+    const created = await post('/api/harness/budget-policy', { userId: 'u1', dailyUsd: 1, action: 'warn' })
+    expect(created.status).toBeGreaterThanOrEqual(400)
+    expect(typeof created.body.error).toBe('string')
+    expect(created.body.error).toContain('预算策略文件损坏')
+
+    const removed = await post('/api/harness/budget-policy/remove', { userId: 'u1' })
+    expect(removed.status).toBeGreaterThanOrEqual(400)
+    expect(typeof removed.body.error).toBe('string')
+
+    // 写入尝试后文件字节不变（损坏原因暴露给运维，不被静默覆盖）
+    expect(readFileSync(policyFile, 'utf8')).toBe(before)
   })
 
   it('GET /api/harness/nine-layers：200 + 九层顺序 + 三态计数和=9 + 自检非认证', async () => {

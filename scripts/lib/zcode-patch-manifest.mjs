@@ -4,21 +4,36 @@
 // 树脏（部分补丁已打）但某个新增文件被外部删除时，旧逻辑完全不检查，测试
 // import 直接红（2026-10-19 CUA node-backend.js 实录）。本模块只做纯解析：
 // 从 unified diff 里取出「新增文件」路径，交给 ensure-injected 逐个核对。
+//
+// 文件头解析单一事实源（2026-12-08 批二）：diff --git 头有两种写法——标准
+// `a/old b/new` 与去前缀的 `old new`（patches/series 在册 513 枚补丁共 985 段，
+// 其中 34 段是后者）。本模块的 diffGitSections 两种都认；注入日志
+// （platform/inject/journal.mjs）引用它，不再各写一份正则漂移。
+
+/** 解析补丁的 diff --git 文件头段。两种写法都认：`a/old b/new` 与 `old new`。
+ *  返回 [{from, to, block}]（保持声明顺序）；block=该头到下一头之间的文本段
+ *  （新增/删除判定用）。认不出的头跳过。 */
+export function diffGitSections(patchText) {
+  const out = []
+  const blocks = String(patchText).split(/^diff --git /m).slice(1)
+  for (const block of blocks) {
+    const header = block.split('\n')[0] ?? ''
+    const m = /^a\/(.+?) b\/(.+)$/.exec(header) ?? /^(\S+) (\S+)$/.exec(header)
+    if (!m) continue
+    out.push({ from: m[1], to: m[2], block })
+  }
+  return out
+}
 
 /** 从单个 patch 文本解析新增文件相对路径（去重，保持声明顺序）。 */
 export function addedFilesFromPatch(patchText) {
   const out = []
   const seen = new Set()
-  const blocks = String(patchText).split(/^diff --git /m).slice(1)
-  for (const block of blocks) {
-    const header = block.split('\n')[0] ?? ''
-    const m = /^a\/(.+?) b\/(.+)$/.exec(header)
-    if (!m) continue
-    const rel = m[2]
+  for (const { to, block } of diffGitSections(patchText)) {
     const isNew = /^new file mode /m.test(block) || /^--- \/dev\/null$/m.test(block)
-    if (!isNew || seen.has(rel)) continue
-    seen.add(rel)
-    out.push(rel)
+    if (!isNew || seen.has(to)) continue
+    seen.add(to)
+    out.push(to)
   }
   return out
 }
@@ -31,15 +46,11 @@ export function addedFilesFromPatch(patchText) {
 export function trackedFilesFromPatch(patchText) {
   const out = []
   const seen = new Set()
-  const blocks = String(patchText).split(/^diff --git /m).slice(1)
-  for (const block of blocks) {
-    const header = block.split('\n')[0] ?? ''
-    const m = /^a\/(.+?) b\/(.+)$/.exec(header)
-    if (!m) continue
+  for (const { from, block } of diffGitSections(patchText)) {
     const isNew = /^new file mode /m.test(block) || /^--- \/dev\/null$/m.test(block)
-    if (isNew || seen.has(m[1])) continue
-    seen.add(m[1])
-    out.push(m[1])
+    if (isNew || seen.has(from)) continue
+    seen.add(from)
+    out.push(from)
   }
   return out
 }

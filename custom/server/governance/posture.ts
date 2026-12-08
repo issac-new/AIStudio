@@ -21,6 +21,7 @@ import { hermesHome as resolveHermesHome } from '../lib/paths'
 import { underWebUi } from '../lib/paths'
 import { toolEnforceOn } from '../toolpipeline/enforce-gate'
 import { loadManagedSettings } from '../managedsettings/managed-settings'
+import { BudgetPolicyFileError, listBudgetPolicies } from '../tokenbudget/budget-policy'
 
 export type PostureLamp = 'governed' | 'partial' | 'bare'
 
@@ -52,7 +53,9 @@ export interface PostureGlobal {
   browserAllow: number
   browserDeny: number
   toolBlacklist: number
-  budgetPolicies: number
+  /** 预算策略条数；策略文件损坏（BudgetPolicyFileError）=null（不可得，不写 0——
+   *  0 会被读成「没配策略」，2026-12-08 批二）。 */
+  budgetPolicies: number | null
   identityAllowlists: number
   ladderEntries: number
   /** 上述规则总数（执法面可见的已加载规则量）。 */
@@ -166,10 +169,13 @@ export function collectGovernancePosture(deps: PostureDeps = {}): GovernancePost
     loadedRuleTotal: 0,
   }
   try {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const { listBudgetPolicies } = require('../tokenbudget/budget-policy') as typeof import('../tokenbudget/budget-policy')
+    // 静态 import（2026-12-08 批二）：损坏判定要识别 BudgetPolicyFileError，lazy require
+    // 在 vitest 下解析不到 .ts 模块会静默落外层 catch，「损坏」被误报成 0。
     global.budgetPolicies = listBudgetPolicies().length
-  } catch { /* 预算面不可用=0（如实） */ }
+  } catch (e) {
+    // 策略文件损坏=计数不可得（null，如实标不可得，不写 0）；其余异常维持 0（面不可用）
+    if (e instanceof BudgetPolicyFileError) global.budgetPolicies = null
+  }
   try {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const { listIdentities } = require('../agentidentity/agent-identity') as typeof import('../agentidentity/agent-identity')
@@ -182,7 +188,8 @@ export function collectGovernancePosture(deps: PostureDeps = {}): GovernancePost
   } catch { /* 阶梯面不可用=0（如实） */ }
   global.loadedRuleTotal =
     global.sandboxRoots + global.browserAllow + global.browserDeny +
-    global.toolBlacklist + global.budgetPolicies + global.identityAllowlists + global.ladderEntries
+    // 预算计数不可得（null）时总数只加可得面——总数是「已加载规则量」的下界，不把 null 当 0 条策略
+    global.toolBlacklist + (global.budgetPolicies ?? 0) + global.identityAllowlists + global.ladderEntries
 
   let ledger = { exists: false, problems: ['加载失败'] }
   try {

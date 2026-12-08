@@ -1,7 +1,7 @@
 // overlay/custom/server/toolpipeline/__tests__/enforce-gate.test.ts
 // H3 v1 执法门守门测试：三级策略链 × 总闸 × fail-open × govbus 留痕。
 import { describe, it, expect, beforeEach, afterAll } from 'vitest'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
@@ -11,6 +11,7 @@ import {
 } from '../enforce-gate'
 import { upsertLadder, _useLadderDirForTests, _resetLadderDirForTests, type AutonomyLadderEntry } from '../../autonomyladder/autonomy-ladder'
 import { queryGovEvents, _useGovEventDirForTests, _resetGovEventDirForTests } from '../../govbus/event-log'
+import { queryPolicyDecisions, _usePolicyDecisionDirForTests } from '../policy-decisions'
 
 let ladderDir: string
 let govDir: string
@@ -222,8 +223,71 @@ describe('执法钩子（ekkoEnforceGateHook）', () => {
   })
 })
 
-describe('总闸判据纯函数（2026-11-28：读模型与执法正身同口径）', () => {
-  // 不碰进程环境：只测传入的那一份环境。锁定设置在此不设，走环境分支。
+// 2026-12-08 批二：预算策略文件损坏按模式表态——strict 拒（fail-closed）并发拒绝事件；
+// 默认模式维持 2026-10-16「零阻断先预警」裁定：放行但 stderr 警告 + 放行决策账可查。
+describe('预算策略文件损坏（budget-policy-unavailable）', () => {
+  let policyFile: string
+  let decisionDir: string
+
+  beforeEach(() => {
+    policyFile = join(mkdtempSync(join(tmpdir(), 'enforce-budget-')), 'policies.json')
+    writeFileSync(policyFile, '{ broken !!!')
+    decisionDir = mkdtempSync(join(tmpdir(), 'enforce-decisions-'))
+    _usePolicyDecisionDirForTests(decisionDir)
+    process.env.BUDGET_POLICY_FILE = policyFile
+    process.env.HERMES_BUDGET_ENFORCE = '1'
+  })
+
+  afterAll(() => {
+    rmSync(decisionDir, { recursive: true, force: true })
+  })
+
+  const cleanup = () => {
+    delete process.env.BUDGET_POLICY_FILE
+    delete process.env.HERMES_BUDGET_ENFORCE
+    delete process.env.HERMES_TOOL_ENFORCE_STRICT
+    delete process.env.POLICY_DECISION_DIR
+  }
+
+  it('strict 模式：拒绝（错误文案写明预算策略文件损坏且 strict 模式开启）+ 拒绝事件 + 拒绝决策落账', async () => {
+    process.env.HERMES_TOOL_ENFORCE_STRICT = '1'
+    try {
+      const hook = ekkoEnforceGateHook()
+      const v = await hook.preExecute!('write_file', { path: '/tmp/x' }, { profileId: 'ghost' })
+      expect(v).toMatchObject({ allow: false })
+      expect((v as { error: string }).error).toContain('预算策略文件损坏且 strict 模式开启')
+      await new Promise((r) => setTimeout(r, 25)) // govbus 异步 fire-and-forget
+      const ev = queryGovEvents({ domain: 'security', minSeverity: 'high' })[0]
+      expect(ev?.type).toBe('tool.denied_budget-policy-unavailable')
+      const decisions = queryPolicyDecisions({ days: 1 })
+      const deny = decisions.entries.find((e) => e.rule === 'budget-policy-unavailable')
+      expect(deny).toMatchObject({ allow: false, enforcing: true })
+    } finally { cleanup() }
+  })
+
+  it('默认模式：放行（preExecute 不拦截）+ 放行决策账记 budget-policy-unavailable 可查', async () => {
+    const hook = ekkoEnforceGateHook()
+    const v = await hook.preExecute!('write_file', { path: '/tmp/x' }, { profileId: 'ghost' })
+    expect(v).toBeUndefined() // 放行
+    const decisions = queryPolicyDecisions({ days: 1 })
+    const allow = decisions.entries.find((e) => e.rule === 'budget-policy-unavailable')
+    expect(allow).toMatchObject({ allow: true, enforcing: true, reason: 'budget-policy-unavailable' })
+  })
+
+  it('文件不存在（没配策略）不算损坏：两种模式都不触发 budget-policy-unavailable', async () => {
+    rmSync(policyFile)
+    const hook = ekkoEnforceGateHook()
+    expect(await hook.preExecute!('write_file', { path: '/tmp/x' }, { profileId: 'ghost' })).toBeUndefined()
+    process.env.HERMES_TOOL_ENFORCE_STRICT = '1'
+    // strict 下无策略配置走 strict-deny（既有语义），不是 budget-policy-unavailable
+    const v = await hook.preExecute!('write_file', { path: '/tmp/x' }, { profileId: 'ghost' })
+    expect(v).toMatchObject({ allow: false })
+    expect((v as { error: string }).error).not.toContain('预算策略文件损坏')
+    cleanup()
+  })
+})
+
+describe('总闸判据纯函数（2026-11-28：读模型与执法正身同口径）', () => {  // 不碰进程环境：只测传入的那一份环境。锁定设置在此不设，走环境分支。
   it('未设置环境变量时总闸是开的（D1 2026-11-05 默认开）', () => {
     expect(toolEnforceOn({})).toBe(true)
   })

@@ -56,14 +56,33 @@ function policyPath(): string {
   return underWebUi('budget-policies.json')
 }
 
-function readPolicies(): BudgetPolicy[] {
-  try {
-    if (!existsSync(policyPath())) return []
-    const parsed = JSON.parse(readFileSync(policyPath(), 'utf8')) as Partial<PolicyFile>
-    return Array.isArray(parsed.policies) ? parsed.policies.filter(isPolicy) : []
-  } catch {
-    return []
+/** 预算策略文件损坏（存在但解析不了，或顶层 policies 不是数组）。
+ *  2026-12-08 批二：「文件坏了」与「没配策略」必须可区分——空表会被当成没配策略，
+ *  管理端下一次写入会把损坏文件覆盖成只剩一条策略。读面向上抛，由调用方决定降级形态。 */
+export class BudgetPolicyFileError extends Error {
+  constructor(
+    public readonly file: string,
+    reason: string,
+  ) {
+    super(`预算策略文件损坏（${file}）：${reason}`)
+    this.name = 'BudgetPolicyFileError'
   }
+}
+
+function readPolicies(): BudgetPolicy[] {
+  const file = policyPath()
+  if (!existsSync(file)) return []
+  let parsed: Partial<PolicyFile> | null
+  try {
+    parsed = JSON.parse(readFileSync(file, 'utf8')) as Partial<PolicyFile> | null
+  } catch (e) {
+    throw new BudgetPolicyFileError(file, e instanceof Error ? e.message : String(e))
+  }
+  if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.policies)) {
+    throw new BudgetPolicyFileError(file, '顶层 policies 不是数组')
+  }
+  // 数组内的不合法条目照旧过滤（单条坏不拖垮整表）
+  return parsed.policies.filter(isPolicy)
 }
 
 function isPolicy(v: unknown): v is BudgetPolicy {
@@ -84,7 +103,8 @@ export function listBudgetPolicies(): BudgetPolicy[] {
   return readPolicies()
 }
 
-/** 设置/覆盖策略（userId 优先匹配，profileId 次之；同键覆盖）。 */
+/** 设置/覆盖策略（userId 优先匹配，profileId 次之；同键覆盖）。
+ *  策略文件损坏时抛 BudgetPolicyFileError、不写文件（覆盖损坏文件会让其余策略无法找回）。 */
 export function setBudgetPolicy(policy: BudgetPolicy): BudgetPolicy {
   if (!isPolicy(policy)) throw new Error('策略须含 userId 或 profileId、dailyUsd≥0、action=warn|downgrade|block')
   const policies = readPolicies().filter((p) => {
@@ -96,6 +116,7 @@ export function setBudgetPolicy(policy: BudgetPolicy): BudgetPolicy {
   return policy
 }
 
+/** 删除策略。策略文件损坏时抛 BudgetPolicyFileError、不写文件（同 setBudgetPolicy）。 */
 export function removeBudgetPolicy(input: { userId?: string; profileId?: string }): boolean {
   const before = readPolicies()
   const after = before.filter((p) => {

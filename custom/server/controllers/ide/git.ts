@@ -16,10 +16,15 @@
  *  - file 参数拒绝绝对路径与 `..` 段（跨仓逃逸防护）；
  *  - 全部命令 10s 超时；commit message 非空且 ≤5000 字符；stage 文件数 ≤200。
  *  - 本控制器不新增权限面：终端面板已提供全 shell 能力，此处仅为 UI 便利层。
+ *  - X1 归属闸（2026-12-08 批二）：8 个接口解析出 root 后统一过
+ *    engine-controller 的 workspaceAccessDenied——root 未注册于 Studio 会话
+ *    注册表或调用方不可见即 403（与 /api/zcode-engine/*、IDE automations 同一道）；
+ *    未启用鉴权的部署与 super_admin 沿用该函数既有放行分支。
  */
 import Router from '@koa/router'
 import { spawn } from 'child_process'
 import { isAbsolute, normalize, sep } from 'path'
+import type { Context } from 'koa'
 import { sosAdvisoryForConflicts } from '../../loop/engine/git-sos'
 
 const GIT_TIMEOUT_MS = 10_000
@@ -295,6 +300,14 @@ function errorBody(code: string, message: string): { error: string; message: str
 
 const ideGitRouter = new Router({ prefix: '/api/ide/git' })
 
+/** X1 归属闸（转发 engine-controller 的同名函数，口径只有一处）：命中即已写
+ *  403 + invocation_not_allowed，调用侧直接 return。动态 import 与 automations.ts
+ *  同因（engine-controller 与其投影面在 server 启动后才可用，避免加载序环）。 */
+async function workspaceAccessDenied(ctx: Context, root: string): Promise<boolean> {
+  const mod = await import('../../zcode/engine-controller')
+  return mod.workspaceAccessDenied(ctx, root)
+}
+
 // GET /api/ide/git/status?root=<abs path>
 ideGitRouter.get('/status', async (ctx) => {
   const root = String(ctx.query.root ?? '')
@@ -303,6 +316,7 @@ ideGitRouter.get('/status', async (ctx) => {
     ctx.body = errorBody('invalid_root', 'root must be an absolute path')
     return
   }
+  if (await workspaceAccessDenied(ctx, root)) return
   const repoRoot = await resolveRepo(root)
   if (!repoRoot) {
     ctx.status = 404
@@ -333,6 +347,7 @@ ideGitRouter.get('/diff', async (ctx) => {
     ctx.body = errorBody('invalid_root', 'root must be an absolute path')
     return
   }
+  if (await workspaceAccessDenied(ctx, root)) return
   if (!isSafeRelativeFile(file)) {
     ctx.status = 400
     ctx.body = errorBody('invalid_file', 'file must be a safe relative path')
@@ -367,6 +382,7 @@ ideGitRouter.post('/stage', async (ctx) => {
     ctx.body = errorBody('invalid_root', 'root must be an absolute path')
     return
   }
+  if (await workspaceAccessDenied(ctx, root)) return
   if (files.length === 0 || files.length > MAX_STAGE_FILES || !files.every(isSafeRelativeFile)) {
     ctx.status = 400
     ctx.body = errorBody('invalid_files', 'files must be 1-200 safe relative paths')
@@ -400,6 +416,7 @@ ideGitRouter.post('/commit', async (ctx) => {
     ctx.body = errorBody('invalid_root', 'root must be an absolute path')
     return
   }
+  if (await workspaceAccessDenied(ctx, root)) return
   if (!message || message.length > MAX_MESSAGE_CHARS) {
     ctx.status = 400
     ctx.body = errorBody('invalid_message', 'message must be 1-5000 chars')
@@ -429,6 +446,7 @@ ideGitRouter.get('/branches', async (ctx) => {
     ctx.body = errorBody('invalid_root', 'root must be an absolute path')
     return
   }
+  if (await workspaceAccessDenied(ctx, root)) return
   const repoRoot = await resolveRepo(root)
   if (!repoRoot) {
     ctx.status = 404
@@ -458,6 +476,7 @@ ideGitRouter.post('/checkout', async (ctx) => {
     ctx.body = errorBody('invalid_root', 'root must be an absolute path')
     return
   }
+  if (await workspaceAccessDenied(ctx, root)) return
   if (!isSafeBranchName(branch)) {
     ctx.status = 400
     ctx.body = errorBody('invalid_branch', 'branch must be 1-100 chars of [\w./-] and not start with -')
@@ -487,6 +506,7 @@ ideGitRouter.post('/push', async (ctx) => {
     ctx.body = errorBody('invalid_root', 'root must be an absolute path')
     return
   }
+  if (await workspaceAccessDenied(ctx, root)) return
   const repoRoot = await resolveRepo(root)
   if (!repoRoot) {
     ctx.status = 404
@@ -512,6 +532,7 @@ ideGitRouter.get('/log', async (ctx) => {
     ctx.body = errorBody('invalid_root', 'root must be an absolute path')
     return
   }
+  if (await workspaceAccessDenied(ctx, root)) return
   const repoRoot = await resolveRepo(root)
   if (!repoRoot) {
     ctx.status = 404

@@ -44,8 +44,13 @@ const zcodeSeriesFile = patchPaths.zcodeSeriesFile;
 // 脏树=已注入只是整体判断；补丁新增的文件可能被外部删除而树仍是脏的。
 // 逐个核对声明的新增文件，缺哪个就按文件粒度从原补丁补放（git apply --include）。
 // 2026-10-19 实录：node-backend.js 被删后树仍脏，旧自愈直接 return，CUA 测试长期红。
+// 2026-12-08 批二（N38-6）：--include 匹配 git apply 加过 --directory 前缀后的路径，
+// 仓内布局（vendor/zcode）下包含串必须带 treeGitCtx 的 relPrefix，否则零命中——
+// git 对零命中的 --include 不报错（Skipped 且退出 0），旧逻辑照打 restored 假绿。
+// 因此包含串按前缀补全，且补放后核对文件真的在位，不在即失败退出。
 function healMissingZcodeFiles(series) {
   const zcodePatchDir = resolve(zcodeSeriesFile, '..');
+  const zcCtx = treeGitCtx(zcodeRoot);
   for (const p of series) {
     const patchPath = resolve(zcodePatchDir, p);
     if (!existsSync(patchPath)) continue;
@@ -60,14 +65,20 @@ function healMissingZcodeFiles(series) {
     console.warn(`[ensure-injected] zcode 补丁 ${p} 声明的 ${missing.length} 个新增文件缺失，按文件补放：`);
     for (const rel of missing) {
       console.warn(`  ${rel}`);
+      const include = `${zcCtx.relPrefix}${rel}`;
       try {
-        applyPatchAtRoot(patchPath, zcodeRoot, ` --include="${rel}"`);
-        console.log(`[ensure-injected] restored ${rel}`);
+        applyPatchAtRoot(patchPath, zcodeRoot, ` --include="${include}"`);
       } catch (e) {
         console.error(`[ensure-injected] FAILED: 补放 ${rel} 失败（${p}）`);
         console.error(`  ${String(e.stderr || e.message).trim().split('\n').slice(0, 4).join('\n  ')}`);
         process.exit(1);
       }
+      // git apply 对零命中的 --include 退出 0——退出码不可信，以文件是否在位为准
+      if (!existsSync(resolve(zcodeRoot, rel))) {
+        console.error(`[ensure-injected] FAILED: 补放后 ${rel} 仍缺席（${p}，--include="${include}" 未命中任何文件）`);
+        process.exit(1);
+      }
+      console.log(`[ensure-injected] restored ${rel}`);
     }
   }
 }
