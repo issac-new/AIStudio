@@ -131,7 +131,7 @@ mx_kanban fanfan-pm-plan create "$acl_title" --assignee fanfan-sys-analyst --cre
   --body "ACL 探针卡（smoke 自清理，勿执行）" > "$RUN_EVID/acl-create.log" 2>&1 || true
 sleep 2
 chen_view=$(studio GET "/api/hermes/kanban?board=$_A_BOARD" "$cjwt" | jq -c '.' 2>/dev/null || true)
-if echo "${chen_view:-}" | grep -q "$acl_title"; then pin_ok=0; pin_detail+="/${_B} 可见 ${_A} 板指派卡（过滤失效）"; else pin_detail+="/任务过滤✓"; fi
+if grep -q "$acl_title" <<< "${chen_view:-}"; then pin_ok=0; pin_detail+="/${_B} 可见 ${_A} 板指派卡（过滤失效）"; else pin_detail+="/任务过滤✓"; fi
 _acl_id=$(mxp_sqlite "$(board_db "$_A_BOARD")" "select id from tasks where title='$acl_title'" 2>/dev/null)
 [ -n "${_acl_id:-}" ] && mx_kanban "$_A_BOARD" archive "$_acl_id" >/dev/null 2>&1 || true
 [[ $pin_ok == 1 ]] && gate G2 1 "$pin_detail" || gate G2 0 "$pin_detail"

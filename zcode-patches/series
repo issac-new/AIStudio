@@ -3,6 +3,7 @@
 # 基线: origin/main @ 82a618d4 (v4.2.0, 2026-12-08 同步批；同步口径=上游 main 变更非版本 tag，上游此时尚未打 v4.2.0 标签)。
 # 2026-12-08 同步批（spec 2026-12-08-zcode-420-sync-tar-fix）：a4b44451→82a618d4（单 sync 提交 1315 文件 +137744/−14719）；
 # 013/014/016 的锁文件段按新基线重新解析、013 的 provider-utils 钉值抬到 4.0.69、015 重锚，其余 13 条直放，零退役；新增 019（tar 8）与 020（上游桩字符串触发其自身守门）。净基线 19/19 全过。
+# 2026-12-08 七项裁决执行批（spec 2026-12-08-decisions-execution-zcode-release）：014 的 @opentelemetry/core@2 钉值 2.8.0→2.12.0，013/014/016/019 的锁文件段取自同一轮阶段链重解析。
 # 2026-11-23 同步批（spec 2026-11-23-zcode-400-upgrade-release）：fec97590→a4b44451；
 # 004/006/009/011 重锚，其余 7 条直放，零退役；净基线 11/11 全过、二次注入幂等。台账见 vendor/VENDOR.md。
 # 2026-11-13 同步批：b95ebaff→fec97590；台账见 vendor/VENDOR.md。
@@ -130,14 +131,15 @@
 #      上游 4.2.0 的 @ai-sdk/google@3.0.152 精确声明 4.0.69，并从它导入三个新导出项；钉在 4.0.33 等于把它降级，
 #      分叉 CLI 打包在 esbuild 这一步报 4 个「No matching export」后失败。抬到上游自己解析到的版本：不低于当初的
 #      修补版本，生产依赖审计复扫无新增。同一把尺子（覆盖后的版本不得低于依赖方声明的最低版本）量了 014 的
-#      @opentelemetry/core@2（2.8.0）：树内 14 组依赖方从 core 导入的名字在 2.8.0 里都有，且它与已部署引擎是同一组合，本批不动。
+#      @opentelemetry/core@2（2.8.0）：树内 14 组依赖方从 core 导入的名字在 2.8.0 里都有，且它与已部署引擎是同一组合，同步批未动；
+#      同日七项裁决执行批按用户裁决把它抬到 2.12.0（上游净基线自己解析到的版本），抬后降级扫描归零。
 #      换血重解析时若发现锁文件差异段删掉了比钉值更高的版本，就是降级，不能当成「钉值原样生效」。
 013-deps-security-overrides.patch
 # 014（2026-11-25 挂账清偿批 B，spec 2026-11-25-full-retro-pending-closeout）：Ycode 开发依赖安全刷新。
 #      全部依赖审计报 77 条，其中开发依赖（构建与测试工具链）独有 64 条。做法同 013：根 package.json
 #      的 pnpm.overrides 追加 15 条，把能在同大版本内修的包升到最小修补版本——
 #      tinypool 2.1.2、handlebars 4.7.10、@xmldom/xmldom 0.8.15、brace-expansion@1 1.1.21 与 @2 2.1.7、
-#      tmp 0.2.7、vite@7 7.3.7、vite@8 8.1.6（连带 vite>postcss 8.5.23）、@opentelemetry/core@2 2.8.0、
+#      tmp 0.2.7、vite@7 7.3.7、vite@8 8.1.6（连带 vite>postcss 8.5.23）、@opentelemetry/core@2 2.8.0（2026-12-08 抬到 2.12.0）、
 #      fast-copy@3 3.1.0、postcss-selector-parser@6 6.1.5、fast-xml-parser@5 5.12.0、vitest@4 与
 #      @vitest/mocker@4 4.1.12。刷新后全部依赖审计 77→20 条：严重 4→0、高危 36→9、中危 30→7。
 #      vitest：patchedDependencies 的键由 4.1.7 改为 4.1.12，补丁文件沿用 vitest@4.1.7.patch——

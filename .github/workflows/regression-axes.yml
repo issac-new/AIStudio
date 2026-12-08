@@ -100,7 +100,7 @@ jobs:
           if-no-files-found: ignore
 
   ycode:
-    name: Ycode（类型检查、工程测试、库表结构、lint）
+    name: Ycode（类型检查、工程测试、库表结构、lint、分叉 CLI 包构建）
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -122,10 +122,10 @@ jobs:
         working-directory: vendor/zcode
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
-      - name: Ycode 四条测试面
+      - name: Ycode 五条测试面
         run: |
           set -o pipefail
-          node scripts/regression-matrix.mjs run --axis yc-typecheck --axis yc-test-eng --axis yc-db-schema --axis yc-lint --format json | tee ycode.json
+          node scripts/regression-matrix.mjs run --axis yc-typecheck --axis yc-test-eng --axis yc-db-schema --axis yc-lint --axis yc-cli-build --format json | tee ycode.json
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
           AISTUDIO_REGRESS_LOAD_FACTOR: '1000'

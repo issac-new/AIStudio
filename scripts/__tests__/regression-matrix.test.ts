@@ -161,7 +161,7 @@ describe('测试面选择', () => {
     const { loadMatrix, selectAxes } = await mod()
     const matrix = loadMatrix(ROOT)
     const always = matrix.axes.filter((a: any) => a.prepush === 'always').map((a: any) => a.id)
-    const ycode = ['yc-typecheck', 'yc-test-eng', 'yc-db-schema', 'yc-lint']
+    const ycode = ['yc-typecheck', 'yc-test-eng', 'yc-db-schema', 'yc-lint', 'yc-cli-build']
     expect(ids(selectAxes(matrix, { scope: 'prepush', changed: ['zcode-patches/012-android-jdk-major-check.patch'] }))).toEqual([...always, ...ycode])
     // 执行顺序即矩阵登记顺序（qgate 登记在 always 面之前）。
     expect(ids(selectAxes(matrix, { scope: 'prepush', changed: ['zcode-patches/series', 'custom/qgate/src/x.ts'] }))).toEqual(['qgate', ...always, ...ycode])
@@ -467,18 +467,43 @@ describe('矩阵登记：分道与缓存面（防日后静默改错）', () => {
     expect(new Set(['vitest', 'qgate', 'friction-evolution'].map((id) => lane[id])).size).toBe(1)
     expect(lane['bundle-budget']).toBe(lane.build)
     expect(lane['ide-smoke-walkthrough']).toBe(lane['governance-rsi-walkthrough'])
-    expect(new Set(['yc-typecheck', 'yc-test-eng', 'yc-db-schema', 'yc-lint'].map((id) => lane[id])).size).toBe(1)
+    expect(new Set(['yc-typecheck', 'yc-test-eng', 'yc-db-schema', 'yc-lint', 'yc-cli-build'].map((id) => lane[id])).size).toBe(1)
     expect(new Set(['yuan-registry', 'yuan-self-gates', 'yuan-sweep'].map((id) => lane[id])).size).toBe(1)
     expect(lane['py-runtime']).toBe(lane['py-team'])
     const matrix = await matrixOf()
     expect(matrix.axes.find((a: any) => a.id === 'bundle-budget').requires).toBe('build')
   })
 
+  // 2026-12-08：分叉 CLI 的打包此前不在任何测试面里——依赖覆盖项把一个包降到低于它声明的下限，
+  // Ycode 四面全绿，CLI 到部署时才在 esbuild 一步报 No matching export。
+  it('yc-cli-build：构建步与引擎脚本的分叉 CLI 构建命令同源，装载步在一次性 HOME 下跑，不登记缓存', async () => {
+    const { loadMatrix, validateMatrix } = await mod()
+    const { CLI_BUILD } = await import('../zcode-engine.mjs')
+    const matrix = loadMatrix(ROOT)
+    const face = matrix.axes.find((a: any) => a.id === 'yc-cli-build')
+    expect(face.prepush).toBe('paths')
+    expect(face.paths).toEqual(['zcode-patches/**', 'vendor/zcode/**'])
+    expect(face.lane).toBe('ycode')
+    expect(face.cache).toBeUndefined()
+    // 构建步＝引擎脚本 install-cli 的同一条命令（工作区、参数、环境变量）：改一端必须改另一端
+    const [build, load] = face.run.steps
+    expect(face.run.cwd).toBe(`vendor/zcode/${CLI_BUILD.cwd}`)
+    expect(build).toEqual([`../../${CLI_BUILD.turbo}`, ...CLI_BUILD.argv])
+    expect(face.run.env).toEqual(CLI_BUILD.env)
+    // 装载步只打版本号，且不让新引擎碰真实 HOME（引擎启动会跑库迁移）
+    expect(load.slice(0, 2)).toEqual(['sh', '-c'])
+    expect(load[2]).toMatch(/^HOME="\$\(mktemp -d\)" exec node packages\/cli\/dist\/zcode\.cjs --version$/)
+    expect(face.setup.map((step: any) => step.cwd)).toEqual(['vendor/zcode'])
+    expect(read('.github/workflows/regression-axes.yml')).toContain('--axis yc-cli-build')
+    expect(validateMatrix(matrix)).toEqual([])
+  })
+
   it('带写盘副作用、读树外状态或依赖外部环境的面不得登记缓存；登记清单逐面点名；重面必须记 weight 4', async () => {
     const matrix = await matrixOf()
     // 写盘副作用：build、qgate 的 tsc 步、capability-matrix 的 --write；树外状态：governance-budget 的提交区间、
-    // merge-invariants 的 qgate 健康度与构建产物；外部环境：两个走查面、sim-gates、dependency-audit、yc 面的 pnpm 安装步。
-    const notCacheable = ['build', 'qgate', 'capability-matrix', 'sim-gates', 'ide-smoke-walkthrough', 'governance-rsi-walkthrough', 'dependency-audit', 'yc-typecheck', 'yc-test-eng', 'yc-db-schema', 'yc-lint', 'governance-budget', 'merge-invariants']
+    // merge-invariants 的 qgate 健康度与构建产物；外部环境：两个走查面、sim-gates、dependency-audit、yc 面的 pnpm 安装步；
+    // yc-cli-build 的 turbo 构建会写各工作区的 dist 与 turbo 缓存。
+    const notCacheable = ['build', 'qgate', 'capability-matrix', 'sim-gates', 'ide-smoke-walkthrough', 'governance-rsi-walkthrough', 'dependency-audit', 'yc-typecheck', 'yc-test-eng', 'yc-db-schema', 'yc-lint', 'yc-cli-build', 'governance-budget', 'merge-invariants']
     const wrong = matrix.axes.filter((a: any) => a.cache === true && notCacheable.includes(a.id)).map((a: any) => a.id)
     expect(wrong, '这些面有写盘副作用、读树外状态或依赖外部环境，缓存会盖住回归').toEqual([])
     // 缓存面逐个点名：新增一个缓存面必须同时改这里，逼人逐面确认「结果只由树与环境指纹决定」。

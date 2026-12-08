@@ -612,6 +612,20 @@
         "reviewBy": "2027-03-08",
         "retireWhen": "上游把 desktop 的 tar 升到 8.x 并自带新接口调用后 019 收编或退役；上游自己改掉那处桩字符串或登记豁免后 020 收编或退役；limits.zcodePatches 随之同批下调"
       }
+    },
+    {
+      "at": "2026-12-08",
+      "delta": "+1 回归面（config/regression-matrix.json 的 yc-cli-build；矩阵配置不在计数类目）/ +0 gates / +0 scripts / +0 ledgers / +0 npm scripts / +0 patches；把关改在既有测试文件内（scripts/__tests__/regression-matrix.test.ts 增一例，zcode-engine 两组由 16 例增到 28 例）；sunset 册 15→16",
+      "reason": "2026-12-08 七项裁决执行批（spec 2026-12-08-decisions-execution-zcode-release）：分叉 CLI 包是引擎部署物，此前不在任何测试面里——依赖覆盖项把 @ai-sdk/provider-utils 钉到低于 @ai-sdk/google 声明下限的版本，Ycode 四面全绿、依赖审计通过，CLI 到部署时才在 esbuild 一步报 4 个 No matching export。用户裁决「加」：按路径触发（zcode-patches/**、vendor/zcode/**）的推送前面，CI 的 Ycode 作业同跑。构建命令只在 scripts/zcode-engine.mjs 的 CLI_BUILD 一处定义，矩阵引用它，把关测试比对两处",
+      "pairedRemovals": [
+        "sunset 册登记 regression-face-yc-cli-build，退役条件见该条",
+        "引擎构建戳记的旧格式退役：只记输入指纹的单行戳记不再被接受，一律判为落后并重建一次，换成两行（输入指纹＋产物内容摘要）——Ycode 类型检查面把打包出来的 entry-http.js 盖成转译件时，旧判定仍报就绪"
+      ],
+      "sunset": {
+        "owner": "quality",
+        "reviewBy": "2027-06-08",
+        "retireWhen": "上游把分叉 CLI 的构建纳入自己的工程测试，或引擎部署物不再由本仓构建时，撤销该面并把文档里的测试面数同批下调"
+      }
     }
   ],
   "sunset": [
@@ -765,6 +779,17 @@
         "type": "symbolPresent",
         "path": "scripts/regression-matrix.mjs",
         "find": "export async function enterGate"
+      }
+    },
+    {
+      "id": "regression-face-yc-cli-build",
+      "owner": "quality",
+      "reviewBy": "2027-06-08",
+      "retireWhen": "上游把分叉 CLI 的构建纳入自己的工程测试（推送前与 CI 已有的测试面能拦下打包失败），或引擎部署物不再由本仓构建时，撤销该面并把文档里的测试面数同批下调",
+      "check": {
+        "type": "symbolPresent",
+        "path": "config/regression-matrix.json",
+        "find": "\"id\": \"yc-cli-build\""
       }
     }
   ]

@@ -22,7 +22,7 @@ index 2f6a2ed691cef85c83aa08319561f032a79528a2..737886e9b03981d1d2c3d347dd1d73ad
        "tinypool@2": "2.1.2",
        "handlebars@4": "4.7.10",
 diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
-index b924eaa..cd98e74 100644
+index 94fd429..7b3628f 100644
 --- a/pnpm-lock.yaml
 +++ b/pnpm-lock.yaml
 @@ -19,7 +19,7 @@ overrides:

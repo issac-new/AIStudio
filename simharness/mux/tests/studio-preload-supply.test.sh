@@ -51,7 +51,7 @@ else
   bad "auth-jwt-secret 生成格式异常：${sec:0:20}…"
 fi
 perm=$(_stat_perm "$CREDS_DIR/auth-jwt-secret")
-[[ "$perm" == "600" ]] && ok "auth-jwt-secret 0600" || bad "auth-jwt-secret 权限异常：$perm（want 600）"
+[[ "$perm" == "600" ]] && ok "auth-jwt-secret 0600" || bad "auth-jwt-secret 权限异常：${perm}（want 600）"
 
 # ── ② 幂等：相同不动（无重写，inode 不变）＋密钥绝不覆盖 ──
 ino_jwt_before=$(_stat_ino "$CREDS_DIR/jwt-secret-preload.cjs")
@@ -87,7 +87,7 @@ LIB="$HERE/mx-lib.sh"
 ln_supply=$(grep -n '^  ensure_studio_preload_files$' "$LIB" | head -1 | cut -d: -f1)
 ln_prec=$(grep -n 'S-L2 fail-closed: creds/jwt-secret-preload.cjs' "$LIB" | head -1 | cut -d: -f1)
 if [[ -n "$ln_supply" && -n "$ln_prec" && "$ln_supply" -lt "$ln_prec" ]]; then
-  ok "供给调用（L$ln_supply）先于 S-L2 预检（L$ln_prec）——自愈序成立"
+  ok "供给调用（L${ln_supply}）先于 S-L2 预检（L${ln_prec}）——自愈序成立"
 else
   bad "接线序异常：供给 L${ln_supply:-缺失} vs 预检 L${ln_prec:-缺失}"
 fi

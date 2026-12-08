@@ -573,6 +573,58 @@
       }
     },
     {
+      "id": "yc-cli-build",
+      "title": "Ycode 分叉 CLI 包构建与装载（引擎部署物的打包面）",
+      "scopes": [
+        "prepush",
+        "full"
+      ],
+      "prepush": "paths",
+      "paths": [
+        "zcode-patches/**",
+        "vendor/zcode/**"
+      ],
+      "setup": [
+        {
+          "cwd": "vendor/zcode",
+          "argv": [
+            "pnpm",
+            "install",
+            "--frozen-lockfile",
+            "--prefer-offline"
+          ],
+          "timeoutMs": 1200000
+        }
+      ],
+      "lane": "ycode",
+      "run": {
+        "cwd": "vendor/zcode/apps/zcode-cli",
+        "steps": [
+          [
+            "../../node_modules/.bin/turbo",
+            "run",
+            "build",
+            "--filter=@zcode/cli..."
+          ],
+          [
+            "sh",
+            "-c",
+            "HOME=\"$(mktemp -d)\" exec node packages/cli/dist/zcode.cjs --version"
+          ]
+        ],
+        "env": {
+          "ELECTRON_SKIP_BINARY_DOWNLOAD": "1"
+        },
+        "timeoutMs": 1800000
+      },
+      "covers": [],
+      "ci": {
+        "workflow": "regression-axes.yml",
+        "anchor": "--axis yc-cli-build"
+      },
+      "note": "类型检查、工程测试、库表契约与静态检查四面都不经过分叉 CLI 的打包：2026-12-08 依赖覆盖项把 @ai-sdk/google 降到低于其声明下限，Ycode 四面全绿而 CLI 在 esbuild 一步报 4 个 No matching export，直到部署时才暴露。本面按依赖闭包构建 @zcode/cli 并在一次性 HOME 下装载一次（--version，不写用户目录）。第一步的命令、工作区与环境变量须与 scripts/zcode-engine.mjs 的 CLI_BUILD 一致，由把关测试比对。带写盘副作用，不得登记缓存。"
+    },
+    {
       "id": "friction-evolution",
       "title": "会话摩擦到知识、Agent与技能改进",
       "scopes": [

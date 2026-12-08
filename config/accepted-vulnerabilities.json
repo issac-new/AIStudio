@@ -37,13 +37,6 @@
       "retireWhen": "上游基线升级后 linkify-it ≥5.0.2，新基线复扫该条消失即移除。"
     },
     {
-      "id": "GHSA-8988-4f7v-96qf",
-      "package": "@opentelemetry/core",
-      "reason": "Ycode 面中危：@opentelemetry/core 2.6.1（OpenTelemetry 家族成组钉版），修复线 ≥2.8.0。",
-      "tracking": "N35-10",
-      "retireWhen": "上游基线升级后 @opentelemetry/core ≥2.8.0，新基线复扫该条消失即移除。"
-    },
-    {
       "id": "GHSA-c475-qrg2-pj4r",
       "package": "basic-ftp",
       "reason": "Ycode 面高危：basic-ftp 5.3.1（经 get-uri 引入，只在 PAC 代理解析 ftp 地址时用到），修复线 ≥6.2.1，需 6.x 跨大版本。2026-11-25 审计面变异探针实证条目：从清单移除即转红。",

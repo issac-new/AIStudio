@@ -105,10 +105,14 @@ describe('normalize 审计输出解析', () => {
 describe('真实清单守门（config/accepted-vulnerabilities.json）', () => {
   const real = loadAccepted(readFileSync(resolve(root, 'config/accepted-vulnerabilities.json'), 'utf8'))
 
-  it('20 条全部是 v2 完整对象（缺一条元数据即红；12-02 漂移扩容 14→32、12-03 再扩 32→34、12-04 再扩 34→40，同日 N38-1 清偿后收回 4 条到 36，12-05 余量批扩 36→37，12-08 zcode 4.2.0 同步批随补丁 019 清退 tar 族 17 条到 20）', () => {
-    expect(real.total).toBe(20)
-    expect(real.complete).toBe(20)
+  it('19 条全部是 v2 完整对象（缺一条元数据即红；12-02 漂移扩容 14→32、12-03 再扩 32→34、12-04 再扩 34→40，同日 N38-1 清偿后收回 4 条到 36，12-05 余量批扩 36→37，12-08 zcode 4.2.0 同步批随补丁 019 清退 tar 族 17 条到 20，同日七项裁决执行批清退 @opentelemetry/core 一条到 19）', () => {
+    expect(real.total).toBe(19)
+    expect(real.complete).toBe(19)
     expect(real.warnings).toEqual([])
+  })
+
+  it('@opentelemetry/core 的 GHSA-8988-4f7v-96qf 已不在清单：覆盖项把它钉到 2.12.0（高于修复线 2.8.0），Ycode 原始审计不再报这条，按登记的退役条件移除', () => {
+    expect(real.ids.has('GHSA-8988-4f7v-96qf')).toBe(false)
   })
 
   it('N38-1 升级修掉的四条（Ycode 面）已不在清单（dompurify 两条、cross-spawn 的 GHSA-m6qr-m48x-3xhh、node-forge）；跨大版本的 minimatch 一条仍在并指向 N38-1；tar 族已随 zcode 补丁 019 清退，清单里不再有 tar 条目', () => {

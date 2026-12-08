@@ -50,7 +50,7 @@ index 48c267e..47bc706 100644
      "patchedDependencies": {
        "@radix-ui/react-collapsible@1.1.12": "patches/@radix-ui__react-collapsible@1.1.12.patch",
 diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
-index a3169c3..219e7d5 100644
+index a3169c3..10f3db2 100644
 --- a/pnpm-lock.yaml
 +++ b/pnpm-lock.yaml
 @@ -9,6 +9,44 @@ overrides:
@@ -2046,15 +2046,6 @@ index a3169c3..219e7d5 100644
        tailwindcss: 4.2.2
  
    '@tailwindcss/oxide-android-arm64@4.2.2':
-@@ -18146,7 +18100,7 @@ snapshots:
-       obug: 2.1.1
-       std-env: 4.0.0
-       tinyrainbow: 3.1.0
--      vitest: 4.1.7(patch_hash=11fdb66aa985e1d77e68752deeb7c1130ae33c9a4e2968f23aae8adaf8bc9ba0)(@opentelemetry/api@1.9.1)(@types/node@24.12.2)(@vitest/coverage-v8@4.1.7)(jsdom@29.1.1(@noble/hashes@2.2.0))(msw@2.13.3(@types/node@24.12.2)(typescript@5.9.3))(vite@8.0.8(@types/node@24.12.2)(esbuild@0.25.12)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0))
-+      vitest: 4.1.7(patch_hash=11fdb66aa985e1d77e68752deeb7c1130ae33c9a4e2968f23aae8adaf8bc9ba0)(@opentelemetry/api@1.9.1)(@types/node@24.12.2)(@vitest/coverage-v8@4.1.7)(jsdom@29.1.1(@noble/hashes@2.2.0))(msw@2.13.3(@types/node@24.12.2)(typescript@6.0.2))(vite@8.0.8(@types/node@24.12.2)(esbuild@0.27.7)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0))
- 
-   '@vitest/expect@4.1.4':
-     dependencies:
 @@ -18295,7 +18249,7 @@ snapshots:
      dependencies:
        '@wdio/electron-utils': 9.2.1
