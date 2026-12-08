@@ -14,6 +14,11 @@
 //     原样拉起旧引擎)。看产物内容是为了认出「输入没变、产物被别的构建步骤覆盖」:Ycode
 //     类型检查面(tsc -b … packages/server)会往同一 dist 吐与源码同名的转译件,把打包出来
 //     的 entry-http.js 盖成 2 KB 的薄转译(2026-12-08 实录,引擎启动即模块找不到)。
+//   - 树没注入就不构建、不部署(2026-12-08,规格 2026-12-08-main-reds-and-stamp-guard):
+//     ensure 与 install-cli 先核对注入清单、补丁计划与在位文件(判据与 ensure-injected 的
+//     「无需动作」分支相同)。构建指纹只看 HEAD 的树对象与补丁文件,分不出没注入与已注入的
+//     工作区——在没注入的树上构建一次,戳记就记成就绪,之后注入了也不重建(实录:部署位
+//     被换成没打补丁的上游原样构建)。
 //   - pnpm install 必须 ELECTRON_SKIP_BINARY_DOWNLOAD=1(否则 electron
 //     postinstall 挂死 GitHub 源,R1 实证);桌面构建需求另行全量装。
 //   - serve 前台托管(stdio inherit,Ctrl+C 传导);:3030 已被监听视为
@@ -25,6 +30,13 @@ import { createConnection } from 'net';
 import { homedir } from 'os';
 import { relative, resolve } from 'path';
 import { fileURLToPath } from 'url';
+// 注入侧的清单、计划与哨兵：引擎脚本只读它们来判「树是否已注入」，不触发注入
+// （inject.mjs 有直跑守卫，被 import 时不产生副作用）。
+import { overlayRoots, statePaths, captureTreeOids, buildOverlayPlan } from './inject.mjs';
+import {
+  isAcceptablePartial, isV2Manifest, planIncrement, readManifestFile,
+} from './platform/inject/manifest.mjs';
+import { describeSentinelLanes, sentinelReport } from './platform/inject/lane-touch.mjs';
 
 const overlayRoot = resolve(import.meta.dirname, '..');
 // AIStudio 单仓整合轮（2026-10-24）：zcode 根解析 env ＞ 仓内 vendor/zcode ＞
@@ -37,6 +49,68 @@ const zcodeRoot = process.env.OVERLAY_UPSTREAM_ROOT?.trim()
 const serverEntry = resolve(zcodeRoot, 'packages/server/dist/entry-http.js');
 const ENGINE_PORT = 3030;
 const STAMP_NAME = '.aistudio-stamp';
+
+/**
+ * vendor/zcode 当前是否处于注入态；返回 null＝已注入，否则返回原因（2026-12-08，规格
+ * 2026-12-08-main-reds-and-stamp-guard）。构建指纹只看 HEAD 的树对象与补丁文件内容，分不出
+ * 「没注入」与「已注入」的工作区：在没注入的树上构建一次，戳记就记成就绪，之后注入了也
+ * 不重建。所以构建与部署之前先看树，判据与 ensure-injected 的「无需动作」分支是同一条：
+ *   1. 注入清单在位、是 v2、没有失败项；
+ *   2. 当前补丁计划与清单逐项一致（planIncrement 判 noop；尾部增量同样不算就绪），
+ *      且 zcode 通道的补丁都是 applied；
+ *   3. 补丁改过的已跟踪文件仍在位（哨兵）。
+ * 逐枚补丁做反向预检不能当判据：健康的注入态下，后续补丁叠加过的文件会让预检失败。
+ * 入参都可注入，守门用；缺省读真实清单与计划。
+ */
+export function zcodeInjectState({
+  manifestPath = statePaths.manifest,
+  manifestRead = readManifestFile,
+  plan,
+  lanes = { zcode: zcodeRoot },
+  sentinel = sentinelReport,
+} = {}) {
+  let manifest;
+  try {
+    manifest = manifestRead(manifestPath);
+  } catch (e) {
+    return e.message;
+  }
+  if (!manifest) return `注入清单缺席（${manifestPath}）`;
+  if (!isV2Manifest(manifest)) return '注入清单不是 v2';
+  const recorded = Array.isArray(manifest.patches) ? manifest.patches : [];
+  if (manifest.status === 'failed' || recorded.some((p) => p.status === 'failed')) return '上次注入有失败项';
+  const current = plan ?? {
+    baseline: { upstreamRoot: overlayRoots.upstream, treeOids: captureTreeOids() },
+    items: buildOverlayPlan(),
+  };
+  let increment;
+  try {
+    increment = planIncrement(manifest, current);
+  } catch (e) {
+    return e.message;
+  }
+  if (increment.kind !== 'noop') {
+    return `补丁计划比清单多出未应用的补丁：${increment.items.map((it) => it.name).join('、')}`;
+  }
+  const notApplied = recorded.filter((p) => p.channel === 'zcode' && p.status !== 'applied');
+  if (notApplied.length > 0) {
+    return `zcode 通道有未应用的补丁：${notApplied.map((p) => `${p.name}（${p.status}${p.reason ? `：${p.reason}` : ''}）`).join('、')}`;
+  }
+  if (manifest.status === 'partial' && !isAcceptablePartial(manifest)) return '注入态为不可接受的 partial';
+  const report = sentinel(manifest, current.items, lanes);
+  if (report.verdict === 'ok') return null;
+  const detail = describeSentinelLanes(report).join('；');
+  return report.verdict === 'reverted' ? `树已被还原（${detail}）` : `清单与树不一致（${detail}）`;
+}
+
+// 构建与部署之前的入口检查：树没注入就退出，不装依赖、不构建、不写戳记。退出码沿用 1。
+function requireZcodeInjected(mode) {
+  const reason = zcodeInjectState();
+  if (reason === null) return;
+  console.error(`[zcode-engine] vendor/zcode 未处于注入态，${mode} 不构建、不部署：${reason}`);
+  console.error('[zcode-engine] 构建指纹分不出没注入与已注入的树，在这里构建会把没打补丁的产物记成就绪 —— 先 npm run inject 再重跑');
+  process.exit(1);
+}
 
 /**
  * 构建指纹:vendor/zcode 在 HEAD 的树对象(基线换血即变)＋zcode 补丁序列逐文件内容
@@ -262,6 +336,7 @@ async function ensure() {
     console.error(`[zcode-engine] upstream/zcode 不存在: ${zcodeRoot} —— 先克隆(pin 见 zcode-foundation-design.md D1)`);
     process.exit(1);
   }
+  requireZcodeInjected('ensure');
   const reason = missingDependencies();
   if (reason) {
     const ok = installDependencies(reason, 'ensure');
@@ -336,6 +411,7 @@ export const CLI_BUILD = {
 };
 
 async function ensureCli() {
+  requireZcodeInjected('install-cli');
   const reason = missingDependencies();
   if (reason) {
     const ok = installDependencies(reason, 'install-cli');
