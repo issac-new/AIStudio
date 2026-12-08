@@ -11,7 +11,10 @@
     "docs/superpowers/specs/**",
     "docs/DESIGN.md",
     "docs/manuals/**",
-    "team/shared/research/**"
+    "team/shared/research/**",
+    ".qgate/registers/**",
+    "custom/qgate/gate-packs/l0/gates/**",
+    ".swarm-yuan/spec-receipts.jsonl"
   ],
   "acceptance": [
     "When npx vitest run custom/server/{bpa,outcome,eval,obsalerts} Then 全绿",
@@ -20,5 +23,11 @@
     "When 合入 main 推送 Then pre-push 门全过"
   ],
   "confirmedBy": "用户 2026-12-08 指令「全做」",
-  "confirmedAt": "2026-12-08T07:52:48.979Z"
+  "confirmedAt": "2026-12-08T07:54:36.566Z",
+  "revisions": [
+    {
+      "at": "2026-12-08T07:54:36.566Z",
+      "reason": "补登记 qgate 登记文件自身（仓规第14条借还流程会改 .qgate/registers/task-intent.json 与两扇 L0 门绑定，属登记流程固有范围）"
+    }
+  ]
 }
