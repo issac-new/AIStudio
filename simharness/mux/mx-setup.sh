@@ -237,7 +237,7 @@ if bad or after.get('_config_version') is None:
     sys.exit(1)
 os.remove(cfg_path + '.schema-align.bak')  # 通过后清临时备份
 PYN
-  then _schema_ok=$((_schema_ok+1)); else _schema_skip=$((_schema_skip+1)); log "config schema 对齐跳过：$_cfg（见 stderr，原件保留）"; fi
+  then _schema_ok=$((_schema_ok+1)); else _schema_skip=$((_schema_skip+1)); log "config schema 对齐跳过：${_cfg}（见 stderr，原件保留）"; fi
 done
 log "config schema 对齐：${_schema_ok} 份盖章，${_schema_skip} 份跳过"
 
@@ -262,7 +262,7 @@ if [[ "$MX_ROLE" != "agent" ]]; then
   fi
   if [ "$_sa" = "0" ]; then
     if HERMES_WEB_UI_HOME="$WEBUI_HOME" "$_HWUI_CLI" reset-default-login >/dev/null 2>&1; then
-      log "超管引导：webui DB 无活动超管，已 reset-default-login（$_webui_db）"
+      log "超管引导：webui DB 无活动超管，已 reset-default-login（${_webui_db}）"
     else
       log "超管引导告警：reset-default-login 失败——治理判读链将不可用，人工检查 $_HWUI_CLI"
     fi
@@ -317,7 +317,7 @@ if [[ "$MX_ROLE" != "agent" ]]; then
       log "模型车道自检：队列 ${_q} 成员、健康 ${_qh}"
     fi
   else
-    log "模型车道告警：cc-switch DB 缺席（$_ccdb）——直连车道不可用"
+    log "模型车道告警：cc-switch DB 缺席（${_ccdb}）——直连车道不可用"
   fi
 fi
 
@@ -460,7 +460,7 @@ for u in $(node_users); do
     if [[ "$MX_ROLE" == "agent" ]]; then
       git clone -q "$(gh_clone_url)" "$WS" || fail "账号工作区克隆失败：$u"
     else
-      git clone -q "$CENTRAL_BARE" "$WS" || fail "账号工作区克隆失败：$u（bare=${CENTRAL_BARE}）"
+      git clone -q "$CENTRAL_BARE" "$WS" || fail "账号工作区克隆失败：${u}（bare=${CENTRAL_BARE}）"
     fi
     # [LEAD-MERGE] 客户端守门（2026-10-18 立法 run21 三文件冲突实录）：工作区本地
     # pre-push 钩子——直推 integration/* 须含 [LEAD-MERGE] 标记，fixer 推 fix/DEF-X

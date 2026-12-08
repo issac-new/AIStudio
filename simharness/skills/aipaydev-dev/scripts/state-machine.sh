@@ -315,7 +315,7 @@ guard_phase() {
     if [[ -d "$comet_root/.comet" ]]; then
       trace_tool "comet" "guard"
       local comet_out; comet_out=$(cd "$comet_root" && comet guard 2>&1 || true)
-      if echo "$comet_out" | grep -qiE 'error|fail|invalid|不一致'; then
+      if grep -qiE 'error|fail|invalid|不一致' <<< "$comet_out"; then
         fail "comet guard: 状态一致性校验失败（详见输出）"
         echo "$comet_out" | tail -5 | sed 's/^/    /'
         ok=0
@@ -586,7 +586,7 @@ restore_phase() {
   local dec="$STATE_DIR/decisions.jsonl"
   # 防御：cp_dec_lines 规范化（fingerprint 单行多值时取首字段，非数字降级为空）
   cp_dec_lines=$(printf '%s' "$cp_dec_lines" | awk '{print $1}')
-  echo "$cp_dec_lines" | grep -qE '^[0-9]+$' || cp_dec_lines=""
+  grep -qE '^[0-9]+$' <<< "$cp_dec_lines" || cp_dec_lines=""
   if [[ -f "$dec" && -n "$cp_dec_lines" && "$cp_dec_lines" -ge 0 ]]; then
     local cur_lines; cur_lines=$(wc -l < "$dec" | tr -d ' ')
     if [[ "$cur_lines" -gt "$cp_dec_lines" ]]; then

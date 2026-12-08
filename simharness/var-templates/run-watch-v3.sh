@@ -73,7 +73,7 @@ while true; do
     if [ -n "$LPID" ] && ! kill -0 "$LPID" 2>/dev/null; then
       wake "stale driver lock: holder pid=$LPID dead"
     fi
-    if [ "$ALIVE" = "1" ] && [ -n "$LPID" ] && [ "$DGROUPS" = "1" ] && ! echo "$DPIDS" | grep -q "^${LPID}:"; then
+    if [ "$ALIVE" = "1" ] && [ -n "$LPID" ] && [ "$DGROUPS" = "1" ] && ! grep -q "^${LPID}:" <<< "$DPIDS"; then
       wake "driver pid mismatch: running=$(echo $DPIDS) but lock holder=$LPID"
     fi
   fi
@@ -148,8 +148,8 @@ print(n)" 2>/dev/null || echo 0)
           if [ -n "$TOK" ] && [ -n "$NROOM" ]; then
             NUDGE_BODY="@${prof}-agent:matrix.test 自动唤醒（watcher 空转收场检测）：你的会话已正常结束但名下 ${OPEN} 张未结卡。请继续收口：已完成的部分立即发结论行（按派单格式），未完成的按最小步骤推进后回执；确有阻塞发 BLOCKED+原因，禁静默。"
             EV=$(curl -s -m 10 -X POST "http://127.0.0.1:8008/_matrix/client/v3/rooms/$NROOM/send/m.room.message?access_token=$TOK" -H 'Content-Type: application/json' -d "$(printf '{"msgtype":"m.text","body":"%s","m.mentions":{"user_ids":["@%s-agent:matrix.test"]}}' "$NUDGE_BODY" "$prof")" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("event_id",""))' 2>/dev/null)
-            echo "$(date '+%H:%M:%S') [auto-nudge] $prof 空转收场自动唤醒已发（$EV，未结卡 ${OPEN}）"
-            echo "DISP|auto-nudge-idle-ending|$prof|watcher v3 自动唤醒（$EV）：Turn ended 后无工作行+${OPEN} 张未结卡；处置=唤醒令类代行（纪律 36），继续监控不退出" >> "$ISSUES"
+            echo "$(date '+%H:%M:%S') [auto-nudge] $prof 空转收场自动唤醒已发（${EV}，未结卡 ${OPEN}）"
+            echo "DISP|auto-nudge-idle-ending|$prof|watcher v3 自动唤醒（${EV}）：Turn ended 后无工作行+${OPEN} 张未结卡；处置=唤醒令类代行（纪律 36），继续监控不退出" >> "$ISSUES"
             sleep 300  # 冷却 5 分钟防连环唤醒
           else
             wake "idle-ending: $prof 空转收场但发令凭据缺失，需人工唤醒"

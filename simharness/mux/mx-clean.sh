@@ -160,7 +160,7 @@ if [ -n "$_cl_proj_run" ]; then
         _cl_tmp="$SIM_ROOT/var/clearance/$_cl_proj_run/$_cl_f.tmp.$$"
         cp "$_cl_src/$_cl_f" "$_cl_tmp" && mv "$_cl_tmp" "$SIM_ROOT/var/clearance/$_cl_proj_run/$_cl_f" \
           && say "clearance 投影：$_cl_f → var/clearance/$_cl_proj_run/（未闭环债务跨清场存活）" \
-          || say "⚠ clearance 投影写失败（$_cl_f）——人工核验（债务可能随清场失载）"
+          || say "⚠ clearance 投影写失败（${_cl_f}）——人工核验（债务可能随清场失载）"
       fi
     done
     printf '%s\n' "$_cl_proj_run" > "$SIM_ROOT/var/clearance/.current.tmp.$$" \
@@ -231,7 +231,7 @@ if [ "$APPLY" = 1 ]; then
   for _ed in eval redteam heldout; do
     if [ -d "$SIM_ROOT/webui/$_ed" ]; then
       mv "$SIM_ROOT/webui/$_ed" "$ARC/webui-$_ed" 2>/dev/null \
-        && say "✓ 评测存储 $_ed 已归档（webui-$_ed）" \
+        && say "✓ 评测存储 $_ed 已归档（webui-${_ed}）" \
         || say "⚠ 评测存储 $_ed 归档失败（studio 未停净？）"
     fi
   done
@@ -325,7 +325,7 @@ if [ "$KEEP_ACCOUNTS" = 0 ]; then
     while IFS=$'\t' read -r RID RNAME; do
       [ -n "$RID" ] || continue
       if _mx_room_kept "$RID" "$RNAME"; then
-        _kept=$((_kept+1)); say "  ⏭ 保留 $RID${RNAME:+（$RNAME）}：不属于推演台，不清场"; continue
+        _kept=$((_kept+1)); say "  ⏭ 保留 $RID${RNAME:+（${RNAME}）}：不属于推演台，不清场"; continue
       fi
       # force_purge 是服务端重操作（逐事件清史），放宽到 60s；其余本机接口一律 15s
       code=$(curl -s -m 60 -o /dev/null -w "%{http_code}" -X DELETE "$HS/_synapse/admin/v2/rooms/$RID?access_token=$ADM" \
@@ -452,7 +452,7 @@ if [ "$APPLY" = 1 ]; then
     git -C "$CEN3" tag "mx-clean-devbr-${TS}" 2>/dev/null || true
     git -C "$CEN3" push -q origin "mx-clean-devbr-${TS}" 2>/dev/null || true
     for _db in $DEVBRS; do
-      git -C "$CEN3" push -q origin --delete "$_db" 2>/dev/null && say "  删除 origin/$_db" || say "  删失败 origin/$_db（记日志继续）"
+      git -C "$CEN3" push -q origin --delete "$_db" 2>/dev/null && say "  删除 origin/$_db" || say "  删失败 origin/${_db}（记日志继续）"
     done
   else
     say "  无 feat/DEV-* 残留"

@@ -40,7 +40,7 @@ done
 
 gw=$(curl -sf -m 5 "http://127.0.0.1:8801/health" >/dev/null 2>&1 && echo 1 || echo 0)
 st=$(curl -sf -m 5 "http://127.0.0.1:8802/health/ready" >/dev/null 2>&1 && echo 1 || echo 0)
-[[ "$gw" == 1 && "$st" == 1 ]] || fail "gateway/studio 未就绪（gw=$gw st=$st）——先跑 mux/mx-up.sh"
+[[ "$gw" == 1 && "$st" == 1 ]] || fail "gateway/studio 未就绪（gw=$gw st=${st}）——先跑 mux/mx-up.sh"
 ok "gateway+studio 就绪"
 
 if [[ -d "$SIM_ROOT/.driver.lock.d" ]]; then
@@ -80,7 +80,7 @@ room_analysis=$ROOM
 g1_frozen=1
 g2_arch_pass=$G2TS
 EOF
-ok "state.env 已种子: $RDIR/state.env（provenance: lite_fixtures_from=${FROM:-none}，g2 夹具时刻=$G2TS）"
+ok "state.env 已种子: $RDIR/state.env（provenance: lite_fixtures_from=${FROM:-none}，g2 夹具时刻=${G2TS}）"
 
 cat <<EOF
 ── lite 轮起跑命令 ──────────────────────────────

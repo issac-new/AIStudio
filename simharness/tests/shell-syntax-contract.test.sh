@@ -11,7 +11,8 @@
 #      吞进变量名，set -u 下报 unbound variable（/bin/bash 3.2.57 实测）：同一次回归里
 #      issue-clearance.test.sh 第 178 行走进失败分支时实锤。写法：${名字}。判据是字节级的
 #      （变量名后一个字节不小于 0x80），单引号里的字面量也会被报出，报出后逐处看。
-#      查测试脚本与断言管道涉及的六个 mux 文件；mux 其余产品脚本里的同类写法待裁决，不在本门范围。
+#      查测试脚本与 mux/ 全部 shell 文件，外加 skills/aipaydev-dev 与 var-templates 下三个
+#      已清文件（mux 其余产品脚本原属「待裁决」，2026-12-08 词法清扫批花括号面已清并入门）。
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 pass=0; fail=0
@@ -66,19 +67,24 @@ fx_brace="$(brace_hits "$SB/brace.sh" | cut -d: -f2 | tr '\n' ' ')"
   || bad "花括号门判别错了（应为第 1 行）: ${fx_brace:-无命中}"
 
 # ── 扫真文件 ──
-pipe_files="$(find "$HERE/tests" "$HERE/mux" -name '*.sh' -type f -not -path '*/fixtures/*')"
+# 扫面（2026-12-08 词法清扫批扩展）：tests/ 与 mux/ 全量之外，aipay 场景/同步脚本、
+# var-templates 与 aipaydev-dev 技能脚本（.swarm-yuan 效果冻结快照除外）的管道面也已清，一并入扫。
+pipe_files="$(find "$HERE/tests" "$HERE/mux" -name '*.sh' -type f -not -path '*/fixtures/*')
+$(find "$HERE/skills/aipaydev-dev/scripts" "$HERE/var-templates" -name '*.sh' -type f -not -path '*/.swarm-yuan/*' 2>/dev/null)
+$HERE/aipay-scenario.sh
+$HERE/aipay-agent-sync.sh"
 real_pipe="$(for f in $pipe_files; do pipe_hits "$f" | sed "s|^|${f#"$HERE"/}:|"; done)"
 if [[ -z "$real_pipe" ]]; then
-  ok "tests/ 与 mux/ 的 shell 文件里没有把内建输出直接喂给带 -q 的 grep 的管道"
+  ok "tests/、mux/、aipay 场景/同步、var-templates 与 aipaydev-dev 技能脚本里没有把内建输出直接喂给带 -q 的 grep 的管道"
 else
   bad "内建输出直接喂给带 -q 的 grep（改成 here-string）: $(printf '%s' "$real_pipe" | tr '\n' ';')"
 fi
 
-brace_files="$(find "$HERE/tests" "$HERE/mux/tests" -name '*.sh' -type f -not -path '*/fixtures/*')
-$(for n in mx-scenario-lib mx-lib mx-smoke mx-enable-run-trace mx-hb run-watch; do printf '%s/mux/%s.sh\n' "$HERE" "$n"; done)"
+brace_files="$(find "$HERE/tests" "$HERE/mux" -name '*.sh' -type f -not -path '*/fixtures/*')
+$(for f in skills/aipaydev-dev/scripts/gate-rules.sh skills/aipaydev-dev/scripts/gates-warn.sh var-templates/run-watch-v3.sh; do printf '%s/%s\n' "$HERE" "$f"; done)"
 real_brace="$(brace_hits $brace_files | sed "s|$HERE/||")"
 if [[ -z "$real_brace" ]]; then
-  ok "测试脚本与六个 mux 文件里没有「变量后紧跟非 ASCII 字符」的写法"
+  ok "测试脚本、mux/ 全部 shell 文件与 skills/var-templates 三个已清文件里没有「变量后紧跟非 ASCII 字符」的写法"
 else
   bad "变量后紧跟非 ASCII 字符（bash 3.2 会把它吞进变量名，加花括号）: $(printf '%s' "$real_brace" | tr '\n' ';')"
 fi

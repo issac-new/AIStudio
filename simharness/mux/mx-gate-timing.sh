@@ -131,7 +131,7 @@ if fmt == "json":
 else:
     print(text, end="")
 PY
-) || mx_fail_json environment "台账计算或写盘失败（state=$STATE out=$OUT）" "检查 evidence 目录可写与 state.env 格式后重跑"
+) || mx_fail_json environment "台账计算或写盘失败（state=$STATE out=${OUT}）" "检查 evidence 目录可写与 state.env 格式后重跑"
 
 if [[ "$MX_FORMAT" == "json" ]]; then
   SUMMARY=$(printf '%s' "$RAW" | jq -c '{run:.run,gates:(.gates|length),passed:([.gates[]|select(.passed)]|length)}' 2>/dev/null) \

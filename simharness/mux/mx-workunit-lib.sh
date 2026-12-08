@@ -55,7 +55,7 @@ workunit_record() {
   local out
   out=$(studio POST "/api/governance/agent-identity/$uid/judgments" "$jwt" "$body" 2>/dev/null) || out=''
   if printf '%s' "$out" | jq -e '.ok == true' >/dev/null 2>&1; then
-    note "[workunit] 署名记录已落：$kind · $subject（signedBy=$signer）"
+    note "[workunit] 署名记录已落：$kind · ${subject}（signedBy=${signer}）"
   else
     # 校验拒绝（如理由<20字/署名非在岗）是配置缺陷，记问题单不中止
     _wu_issue "workunit-record-rejected" "workunit" "署名记录被拒：kind=$kind subject=$subject signer=$signer 原因=$(printf '%s' "$out" | jq -r '.problems // ["HTTP 不可达"] | join("；")' 2>/dev/null)"

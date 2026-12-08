@@ -60,7 +60,7 @@ note() { echo "[supervisor $(date '+%F %H:%M:%S')] $*"; }
 # 显式 --start-step 优先；缺省按首个缺失关键键定位，禁止后段键掩盖前段缺闸。
 if [[ -z "$START_STEP" ]]; then
   START_STEP="$(mx_resume_start_step "$STATE")"
-  note "缺省断点定位：START_STEP=$START_STEP（state.env 首个缺失关键键；文件缺席=smoke）"
+  note "缺省断点定位：START_STEP=${START_STEP}（state.env 首个缺失关键键；文件缺席=smoke）"
 fi
 
 # 熔断证据指纹（纪律 8 复位判据的监督器侧投影）：integration tip + G5 评审卡 body 哈希
@@ -130,7 +130,7 @@ _br_nudge_g5() { # <waited-sec>——熔断死等催办：以导演账号（fanf
   [ -n "$eid" ] && note "催办令已发（${glabel}，${eid}）" || note "催办令发送失败（matrix 通道，下轮重试）"
 }
 
-note "启动：RUN_ID=$RUN_ID START_STEP=$START_STEP（report_done 落键即退；stop 文件=$STOPFLAG）"
+note "启动：RUN_ID=$RUN_ID START_STEP=${START_STEP}（report_done 落键即退；stop 文件=${STOPFLAG}）"
 # ── 推演单所有权（P2 Task 1；run15 双操作者拉锯 + run1 双驱动同栈互写的根治件）──
 # owner 协议走 runtime guard CLI（四因子判活：pid+cmdMatcher+instance+规范化
 # simRoot）。三启动顺序（product/bash/relay）全程恰一 owner：在位且活 → 本监督器
@@ -223,7 +223,7 @@ while true; do
     _deferred=$((_deferred + 30))
   done
   [ "$_deferred" -gt 0 ] && note "让位结束（${_deferred}s）——继续重启"
-  note "驱动缺席，断点续跑（START_STEP=$START_STEP）"
+  note "驱动缺席，断点续跑（START_STEP=${START_STEP}）"
   _loff=$(mxp_file_size "$LOGS/$RUN_ID-driver.log")
   # 静默心跳 spawn（run27 实锤根治）：驱动楔死（日志零增长≥MX_SILENT_KILL_SEC，缺省
   # 900s）时精确 kill 断点接力，监督器不再同步 wait 干等。exec 使子进程即驱动真身。
@@ -346,6 +346,6 @@ while true; do
   else
     _storm=0; _storm_same=0; _storm_fp=""
   fi
-  note "驱动退出 rc=$RC（${STATE} 无 report_done 键——30s 后按断点续跑）"
+  note "驱动退出 rc=${RC}（${STATE} 无 report_done 键——30s 后按断点续跑）"
   sleep 30
 done

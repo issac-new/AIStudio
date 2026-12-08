@@ -1513,7 +1513,8 @@ describe('⑰ run15 复盘收口件（V8.17：ERR trap/三态 DISP/查 9 红线/
     expect(scen).toContain('超时分支二轮等待')
     // run25 四启实录（21:55:04 _sens unbound）：重放路径 security_review_done 在位时
     // 跳过赋值块，set -u 必炸——锁默认空写法防回退
-    expect(scen).toContain('printf \'%s\' "${_sens:-}"')
+    // 词法清扫批（2026-12-08）here-string 化后锁同一缺省形态：默认空写法仍在
+    expect(scen).toContain('<<< "${_sens:-}"')
     // 2026-11-02 机制治理批（run25 内耗 120 分钟定谳后立制度）：五件必须同时在位，
     // 缺一即「根治追不上复杂度」的结构性问题回归
     const map = read(join(HARNESS, '..', 'docs/design/mechanism-map.md'))

@@ -57,7 +57,7 @@ if [[ "$MODE" == "diff" ]]; then
   # plan 启用但未触发（missing_evidence——该测没测）
   for g in $_plan_en; do
     [[ -z "$g" ]] && continue
-    if ! printf '%s\n' "$_actual" | grep -qx "$g"; then
+    if ! grep -qx "$g" <<< "$_actual"; then
       echo "  ⚠ missing_evidence: plan 启用但未触发 —— $g"
       _miss=$((_miss+1))
     fi
@@ -65,7 +65,7 @@ if [[ "$MODE" == "diff" ]]; then
   # 触发了但不在 plan enable（且不在 skip）——计划外执行
   for g in $_actual; do
     [[ -z "$g" ]] && continue
-    if ! printf '%s\n' "$_plan_en" | grep -qx "$g"; then
+    if ! grep -qx "$g" <<< "$_plan_en"; then
       if ! grep -q "\"gate\":\"$g\"" "$PLAN_FILE" 2>/dev/null; then
         echo "  ℹ 计划外执行（不在 enable/skip 声明中）—— $g"
         _extra=$((_extra+1))
@@ -76,7 +76,7 @@ if [[ "$MODE" == "diff" ]]; then
   _sk_gates=$(sed -n 's/.*"gate":"\([^"]*\)".*/\1/p' "$PLAN_FILE" | sort -u)
   for g in $_sk_gates; do
     [[ -z "$g" ]] && continue
-    if printf '%s\n' "$_actual" | grep -qx "$g"; then
+    if grep -qx "$g" <<< "$_actual"; then
       echo "  ⚠ skip 声明被违反（声明跳过但触发了）—— $g"
       _miss=$((_miss+1))
     fi

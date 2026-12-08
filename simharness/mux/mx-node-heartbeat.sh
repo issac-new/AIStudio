@@ -24,8 +24,8 @@ send_once() { # [dry] → 0=已发/已打印
   payload=$(hb_node_payload) || { hb_log "采样失败（hb_node_payload rc!=0）"; return 1; }
   if [[ "${1:-}" == dry ]]; then printf '%s\n' "$payload"; return 0; fi
   local poster="${MX_HB_USER:-$(node_users | head -1)}"
-  tok="$(load_token "$poster" 2>/dev/null)" || { hb_log "token 缺失（$poster）"; return 1; }
-  [[ -n "$tok" && "$tok" != "null" ]] || { hb_log "token 空（$poster）"; return 1; }
+  tok="$(load_token "$poster" 2>/dev/null)" || { hb_log "token 缺失（${poster}）"; return 1; }
+  [[ -n "$tok" && "$tok" != "null" ]] || { hb_log "token 空（${poster}）"; return 1; }
   mx "$tok" POST "rooms/${MX_HB_ROOM}/send/m.room.message" \
     "{\"msgtype\":\"m.text\",\"body\":$(printf '%s' "$payload" | jq -Rs .)}" >/dev/null 2>&1 \
     || { hb_log "发送失败（room=${MX_HB_ROOM:-未配}）"; return 1; }

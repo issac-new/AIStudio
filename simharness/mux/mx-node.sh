@@ -26,7 +26,7 @@ node_users() { # → 本节点 INSTANCED_USERS 子集（换行分隔）
   for u in ${MX_NODE_USERS//,/ }; do
     case " ${INSTANCED_USERS[*]} " in
       *" $u "*) printf '%s\n' "$u" ;;
-      *) echo "[mx-node] ⚠ MX_NODE_USERS 含编制外档案：$u（忽略）" >&2 ;;
+      *) echo "[mx-node] ⚠ MX_NODE_USERS 含编制外档案：${u}（忽略）" >&2 ;;
     esac
   done
 }

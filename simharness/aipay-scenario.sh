@@ -352,7 +352,7 @@ if step_reached smoke; then
   # 均合法——V2 单 studio 多账号下 root 网关无 matrix 凭据，configured:false 为预期
   # 常态（客户端回落账号 matrix-login）；路由真缺失才是问题（裸 404 无契约体）。
   GWCRESP=$(curl -s -m 3 "http://127.0.0.1:${STUDIO_PORT}/api/matrix/gateway-credentials" || true)
-  if printf '%s' "$GWCRESP" | grep -q '"configured"'; then
+  if grep -q '"configured"' <<< "$GWCRESP"; then
     note "[真值] 自动登录链路端点按契约应答 ✓（步骤 3 登录×2 模式之二：$(printf '%s' "$GWCRESP" | jq -c .)）"
   else
     echo "ISSUE|auto-login-endpoint|studio|gateway-credentials 未按契约应答：$(printf '%s' "$GWCRESP" | cut -c1-60)" >> "$EVID_DIR/issues.log"
@@ -1035,7 +1035,7 @@ if step_reached archgate && [[ -z "$(sget g2_arch_pass)" ]]; then
   # G2 mention 无法投递、1800s 硬闸必超时。照步骤 10 导演补邀惯用法双账号补齐。
   ARID=$(sget room_analysis)
   for mxid in "$(human_mxid arch)" "$(agent_mxid arch)"; do
-    if ! mx_room_members "$(load_token fanfan)" "$ARID" | grep -qx "$mxid"; then
+    if ! grep -qx "$mxid" <<< "$(mx_room_members "$(load_token fanfan)" "$ARID")"; then
       mx "$(load_token fanfan)" POST "rooms/$ARID/invite" "{\"user_id\":\"$mxid\"}" >/dev/null 2>&1 || true
       [[ "$mxid" == *"-agent"* ]] || mx_join "$(load_token arch)" "$ARID"
     fi
@@ -1064,7 +1064,7 @@ if step_reached archgate && [[ -z "$(sget g2_arch_pass)" ]]; then
     # 同型容错（2026-12-08 批四）：freeze 无「涉敏」行或文件缺席时 git/grep 退出非 0，
     # 旧写法在 pipefail 下把脚本杀在赋值处；库函数恒 0 退出，空值落到下方 else（未标注→建安全评审卡）
     _sens=$(mx_git_show_first_match "$DIRECTOR_CLONE" "origin/main:docs/requirements/${RFD_ID}.freeze.md" '涉敏')
-    if printf '%s' "$_sens" | grep -qE '涉敏[：:]\s*(无|否|false|N/A)'; then
+    if grep -qE '涉敏[：:]\s*(无|否|false|N/A)' <<< "${_sens:-}"; then
       sset security_review_done 1
       note "[安全] freeze 涉敏=无——安全评审卡豁免（非涉敏轮，P3-7① 前置直通）"
     else
@@ -1308,7 +1308,7 @@ for a in last.get("anomalies", []):
   # _sens 默认空（run25 四启实录 21:55:04：security_review_done 已在位时重放跳过 :845 的
   # 赋值块，set -u 下 unbound 报错且行为随 bash 上下文漂移）——空值经 grep 必不中豁免
   # 分支，fail-closed 语义不变；第二条件 security_review_done 在位即短路，重放零副作用。
-  if ! printf '%s' "${_sens:-}" | grep -qE '涉敏[：:]\s*(无|否|false|N/A)' && [[ -z "$(sget security_review_done)" ]]; then
+  if ! grep -qE '涉敏[：:]\s*(无|否|false|N/A)' <<< "${_sens:-}" && [[ -z "$(sget security_review_done)" ]]; then
     # run23 实录：本断言在 G2 等待/重入面反复触达（同一状态重复 6 单同文），改 issue_once
     # ——它是状态断言不是事件流，一次在案即可（后续闭环以 security_review_done 键体现）。
     issue_once g2-security-not-closed secops-agent "G2 安全前置未闭环：涉敏轮 security_review_done 未置（arch 已 PASS 但安全评审未 PASS/豁免）——闸不放行（禁止拆闸式解锁）"
@@ -1937,7 +1937,7 @@ if step_reached defect && [[ -z "$(sget defect_done)" ]]; then
       if ! git merge -q --no-ff "$1" -m "merge: $2 into integration/${RFD_ID}" 2>/dev/null; then
         local CONFLICTS
         CONFLICTS="$(git diff --name-only --diff-filter=U 2>/dev/null)"
-        if [[ -n "$CONFLICTS" ]] && ! printf '%s\n' "$CONFLICTS" | grep -vE '^docs/evidence/[A-Z0-9-]+-testlog\.txt$' | grep -q .; then
+        if [[ -n "$CONFLICTS" ]] && ! grep -q . <<< "$(printf '%s\n' "$CONFLICTS" | grep -vE '^docs/evidence/[A-Z0-9-]+-testlog\.txt$')"; then
           printf '%s\n' "$CONFLICTS" | while read -r cf; do git checkout --ours -- "$cf" 2>/dev/null; git add -- "$cf" 2>/dev/null; done
           git commit -q --no-edit 2>/dev/null || true
           note "[观察] $2 合并冲突仅限 testlog 污染副本，已取 integration 正本自动收口"
@@ -2380,7 +2380,7 @@ if step_reached ready && [[ -z "$(sget ready_done)" ]]; then
       note "[G5] 评审卡 body 为空（无 review-record 实物）——不放行，继续等评审（run18 复盘 F1：空 body 卡禁 finalize）"
       return 1
     fi
-    if printf '%s' "$_g5body" | grep -qE '(GAP|TODO)[：:）)]|\| *(GAP|TODO) *'; then
+    if grep -qE '(GAP|TODO)[：:）)]|\| *(GAP|TODO) *' <<< "$_g5body"; then
       sset_once g5_supplement 1
       note "[G5] 补过口径：评审卡 body 存在 GAP/TODO 分节残留（边评边补后过）——治理报告计「补过」不计首过"
     fi
@@ -2565,7 +2565,7 @@ if [ "$(posture)" = "strict" ]; then
     local body
     body=$(kanban_list fanfan 2>/dev/null | jq -r --arg n "${RFD_ID} 发布准出" \
       '[.. | objects | select(has("title")) | select(((.title // "") + (.body // "")) | contains($n)) | .body][0] // ""' 2>/dev/null || true)
-    printf '%s' "$body" | grep -q '复核维持'
+    grep -q '复核维持' <<< "$body"
   }
 
   # run22 复盘根治（G5 退回分派断环两实录：退回单只达组织者 fanfan，缺项 owner 未接活，
@@ -2581,7 +2581,7 @@ if [ "$(posture)" = "strict" ]; then
       [[ -z "${rn}" ]] && continue
       targets=""
       for u in hu xiao chen lin qi fei; do
-        printf '%s' "${line}" | grep -q "${u}" && targets="${targets} ${u}"
+        grep -q "${u}" <<< "${line}" && targets="${targets} ${u}"
       done
       [[ -z "${targets// /}" ]] && targets=" fanfan"
       for u in ${targets}; do
@@ -2737,7 +2737,7 @@ if [ "$(posture)" = "strict" ]; then
   if ! ( cd "$DIRECTOR_CLONE" && git worktree add --force "$DL_WT" main ) 2>/dev/null; then
     git -C "$DL_WT" pull -q --ff-only origin main 2>/dev/null || true
   fi
-  if [[ -d "$DL_WT/.git" ]] || git -C "$DIRECTOR_CLONE" worktree list | grep -q "$DL_WT"; then
+  if [[ -d "$DL_WT/.git" ]] || grep -q "$DL_WT" <<< "$(git -C "$DIRECTOR_CLONE" worktree list)"; then
     mkdir -p "$DL_WT/docs/delivery"
     if cp "$EVID_DIR/completeness-check.md" "$DL_WT/docs/delivery/${RFD_ID}-completeness-check.md" \
        && ( cd "$DL_WT" && git add docs/delivery/${RFD_ID}-completeness-check.md \
@@ -3142,7 +3142,9 @@ if step_reached audit && [[ -z "$(sget audit_done)" ]]; then
     echo "- G5 发布准出=评审（fanfan）+人工批准（HumanGate 事件 approved.events）双人链；REL-* 合并=评审+导演侧 repo_commit_main 缘由记账——本单抽核无资金变更单点操作"
     echo
     echo "## 支付红线对账（涉敏单三条）"
-    echo "- 敏感认证数据零存储：设计面声明在冻结件支付铁线行；实现抽检=测试报告安全用例——结论：$(git -C "$DIRECTOR_CLONE" show "origin/integration/${RFD_ID}:docs/test/${RFD_ID}-test-report.md" 2>/dev/null | grep -cE '安全|CVV|零存储' | grep -q '^0$' && echo '待核（报告安全节缺席，随 G5 复核）' || echo '在案（报告安全节可反查）')"
+    # 计数经命令替换读完再喂 grep -q（不接管道：pipefail 下旧写法 grep -c 计数为 0 时
+    # 退出码 1 传导成管道失败，「待核」分支永不达——本行同时修复该语义翻面）
+    echo "- 敏感认证数据零存储：设计面声明在冻结件支付铁线行；实现抽检=测试报告安全用例——结论：$(grep -q '^0$' <<< "$(git -C "$DIRECTOR_CLONE" show "origin/integration/${RFD_ID}:docs/test/${RFD_ID}-test-report.md" 2>/dev/null | grep -cE '安全|CVV|零存储')" && echo '待核（报告安全节缺席，随 G5 复核）' || echo '在案（报告安全节可反查）')"
     echo "- 传输加密/回调验签：概设契约行在案（验签拒绝用例=integration 测试范围）"
     echo "- 日志零卡号：门禁套件密钥扫描在 testlog 随分支——结论：在案（扫描输出可反查）"
     echo
@@ -3408,7 +3410,7 @@ if step_reached ide && [[ -z "$(sget ide_done)" ]]; then
     note "[观察] ide?task 跳转处理未见（记问题单）"
   fi
   # 3) 任务简报自动生成能力
-  if find "$OVERLAY_ROOT/custom/client/ide/components" -iname '*brief*' 2>/dev/null | grep -q .; then
+  if grep -q . <<< "$(find "$OVERLAY_ROOT/custom/client/ide/components" -iname '*brief*' 2>/dev/null)"; then
     note "[真值] IDE 简报相关代码存在 ✓"
   else
     echo "ISSUE|ide-brief|client|任务接入 IDE 自动简报生成功能未见（步骤 20 要求）" >> "$EVID_DIR/issues.log"

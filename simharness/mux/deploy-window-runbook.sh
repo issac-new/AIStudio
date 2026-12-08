@@ -41,10 +41,10 @@ STEP=all
 [ "${1:-}" = "--step" ] && STEP="${2:-all}"
 case "$STEP" in
   prelaunch|inject|deploy|escalate|verify|build|all) ;;
-  *) echo "✗ 未知 step：$STEP（合法=prelaunch|inject|deploy|escalate|verify|build|all）"; exit 2 ;;
+  *) echo "✗ 未知 step：${STEP}（合法=prelaunch|inject|deploy|escalate|verify|build|all）"; exit 2 ;;
 esac
 
-echo "=== 部署窗口批（$(date '+%F %T')，step=$STEP）==="
+echo "=== 部署窗口批（$(date '+%F %T')，step=${STEP}）==="
 # ── 硬闸：窗口判定 ──
 # 当前轮=runs/ 下 state.env 最新修改者（current-state.env 是 SIM 根全局锚，不含轮号）
 RUN_ID=$(ls -t "$SR"/runs/*/state.env 2>/dev/null | head -1 | xargs dirname 2>/dev/null | xargs basename 2>/dev/null)
@@ -117,7 +117,7 @@ if [ "$STEP" = all ] || [ "$STEP" = verify ]; then
   echo "  dispatcher 活性：gateway.log 近 200 行含 dispatch 字样 ${_tick} 处（>0=派发器在跑）"
   for url in "http://127.0.0.1:8802/api/hermes/autosched/schedule" "http://127.0.0.1:8802/api/hermes/orgloop/gate-repairs" "http://127.0.0.1:8802/api/hermes/humansim/audit" "http://127.0.0.1:8802/api/hermes/observability/run-state"; do
     code=$(curl -s -o /dev/null -w '%{http_code}' -m 3 "$url" 2>/dev/null || echo 000)
-    echo "  $code $url（503=fail-closed 未开 env，属预期可接受）"
+    echo "  $code ${url}（503=fail-closed 未开 env，属预期可接受）"
   done
 fi
 
@@ -132,7 +132,7 @@ if [ "$STEP" = all ] || [ "$STEP" = build ]; then
   rsync -a --delete --exclude node_modules "$LIVE/" "$SR/product-dist/" || { echo "✗ product-dist 同步失败"; exit 1; }
   echo "  ↻ product-dist 快照已更新"
   _p=$(lsof -ti :8802 2>/dev/null | head -1)
-  [ -n "$_p" ] && { kill "$_p" && echo "  ↻ 旧 studio（pid $_p）已停"; sleep 2; }
+  [ -n "$_p" ] && { kill "$_p" && echo "  ↻ 旧 studio（pid ${_p}）已停"; sleep 2; }
   ( cd "$HAR" && bash mux/mx-up.sh ) || { echo "✗ mx-up 换装失败"; exit 1; }
   for _ in 1 2 3 4 5 6; do
     code=$(curl -s -o /dev/null -w '%{http_code}' -m 5 http://127.0.0.1:8802/ 2>/dev/null || echo 000)
@@ -142,6 +142,6 @@ if [ "$STEP" = all ] || [ "$STEP" = build ]; then
   [ "${code:-000}" = 200 ] || echo "  ✗ 8802 未就绪（${code:-000}）——查 logs/studio.log"
 fi
 
-echo "=== 批完成（step=$STEP）==="
+echo "=== 批完成（step=${STEP}）==="
 echo "F. run21 换装：起跑时 mx-up 自然拉起新版监督器/哨兵/代批环+studio——无本批动作。"
 echo "下一步（你决定）：按 run-strict-posture-runbook.md 启动序列开 strict 实验轮，或按标准姿态开 run21（无用户明确指令不得启动轮次）。"

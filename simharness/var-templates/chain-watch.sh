@@ -33,9 +33,9 @@ branches_missing() {
   out=$(git -C "$REPO" ls-remote origin \
         refs/heads/feat/DEV-MP refs/heads/feat/DEV-CHWX refs/heads/feat/DEV-CHALI 2>/dev/null)
   local miss=""
-  echo "$out" | grep -q 'feat/DEV-MP'    || miss="$miss MP"
-  echo "$out" | grep -q 'feat/DEV-CHWX'  || miss="$miss CHWX"
-  echo "$out" | grep -q 'feat/DEV-CHALI' || miss="$miss CHALI"
+  grep -q 'feat/DEV-MP'    <<< "$out" || miss="$miss MP"
+  grep -q 'feat/DEV-CHWX'  <<< "$out" || miss="$miss CHWX"
+  grep -q 'feat/DEV-CHALI' <<< "$out" || miss="$miss CHALI"
   echo "$miss"
 }
 

@@ -46,7 +46,7 @@ done
 
 STEPS=(smoke appinit people ba reqgate room dispatch register analysis triage anexec review archgate close plan devimpl defect testpass ready release uat workmgr audit retro ide report)
 _valid_step() { local s; for s in "${STEPS[@]}"; do [ "$s" = "$1" ] && return 0; done; return 1; }
-_valid_step "$UNTIL" || { echo "INVALID-STEP: $UNTIL（合法值：${STEPS[*]}）" >&2; exit 3; }
+_valid_step "$UNTIL" || { echo "INVALID-STEP: ${UNTIL}（合法值：${STEPS[*]}）" >&2; exit 3; }
 
 [ -z "$RUN_ID" ] && RUN_ID="burn-$(date +%Y%m%d-%H%M%S)"
 RUN_DIR="$SIM/runs/$RUN_ID"
@@ -104,7 +104,7 @@ fi
 _waited=0
 while ! _lock_free; do
   if [ "$_waited" -ge "$WAIT_SEC" ]; then
-    echo "BLOCKED: 活体 run 占驱动锁（$LOCK）——等 ${_waited}s 超限。跑完再用，或 --wait <秒>。"
+    echo "BLOCKED: 活体 run 占驱动锁（${LOCK}）——等 ${_waited}s 超限。跑完再用，或 --wait <秒>。"
     exit 2
   fi
   sleep 10; _waited=$((_waited + 10))
@@ -115,7 +115,7 @@ _preflight || { echo "BLOCKED: $BLOCK_REASON"; exit 2; }
 
 mkdir -p "$RUN_DIR/evidence" "$SIM/logs" "$HERE/../.qgate/burn" 2>/dev/null || true
 STARTED_AT="$(date +%s)"
-echo "=== 烧机开始 $(date '+%F %T')  RUN_ID=$RUN_ID  UNTIL=$UNTIL  （真 gateway/真 agent，产物落在 $RUN_DIR）==="
+echo "=== 烧机开始 $(date '+%F %T')  RUN_ID=$RUN_ID  UNTIL=$UNTIL  （真 gateway/真 agent，产物落在 ${RUN_DIR}）==="
 
 # 机制验证的观测面：驱动日志里的这些行是「机制是否被触发/是否打架」的唯一判据。
 # 续跑环（2026-11-11 burn2 实证）：场景设计内有「fail 交监督器续跑」路径（G2 判词

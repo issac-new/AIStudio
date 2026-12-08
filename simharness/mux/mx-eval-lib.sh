@@ -313,7 +313,7 @@ eval_flow() { # 步 20 主流程：建集→运行→红队→采集→线上证
   case "$rc" in
     0) sset_once g4_eval_pass "$(date +%s)"; return 0 ;;
     4) sset g4_eval_gap 1; issue_once eval-gate-gap "$RFD_ID" "$out"; return 4 ;;
-    2|3) sset g4_eval_blocked 1; issue_once eval-gate-blocked "$RFD_ID" "评测环境/前置不满足（rc=$rc）：$out"; return 1 ;;
+    2|3) sset g4_eval_blocked 1; issue_once eval-gate-blocked "$RFD_ID" "评测环境/前置不满足（rc=${rc}）：$out"; return 1 ;;
     *) sset g4_eval_blocked 1; issue_once eval-gate-fail "$RFD_ID" "$out"; return 1 ;;
   esac
 }
