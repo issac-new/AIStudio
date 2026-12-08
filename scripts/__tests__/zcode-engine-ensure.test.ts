@@ -271,7 +271,7 @@ describe.skipIf(process.platform === 'win32')('zcode-engine ensure：产物被�
 // ── 预装文档工具注入面（2026-11-25 P1，spec 2026-11-25-preinstalled-tools-injection）──
 // 守门四态：production 命中返回 env（PATH 前缀＋变量）；目录缺失→null；
 // bin 为空目录→null（半成品不注入）；身份回退序 production 缺失→preview 命中。
-import { artifactsDigest, preinstalledToolsEnv, stampText, zcodeInjectState } from '../zcode-engine.mjs'
+import { artifactsDigest, preinstalledToolsEnv, sourceFingerprint, stampText, zcodeInjectState, zcodeInjectionDigest } from '../zcode-engine.mjs'
 
 describe('preinstalledToolsEnv：预装文档工具宿主注入（P1）', () => {
   const makeHome = (identities: Array<{ id: string; entries: string[] }>) => {
@@ -366,6 +366,43 @@ describe.skipIf(process.platform === 'win32')('zcode-engine：树没注入就不
       expect(r.stderr).toContain('未处于注入态')
       expect(readFileSync(deployed, 'utf8')).toBe('built-cli\n') // 部署位没被换成没打补丁的产物
       expect(readFileSync(entry, 'utf8')).toBe('unpatched upstream build\n') // 也没替它重建
+    } finally { f.dispose() }
+  })
+
+  it('指纹层闭环：旧戳记记着缺席指纹，注入态在场时判 source-changed 并重建换新部署', () => {
+    const f = fixture(false)
+    try {
+      expect(f.run('install-cli').status).toBe(0)
+      const deployed = join(f.tmp, '.hermes/ycode/zcode.cjs')
+      const cliDist = join(f.root, 'apps/zcode-cli/packages/cli/dist')
+      const entry = join(cliDist, 'zcode.cjs')
+      const stampPath = join(cliDist, '.aistudio-stamp')
+      // 重放事故留下的戳记：注入态是 absent（清单被 clean 删掉的树上构建的），产物与戳记自洽
+      const absent = sourceFingerprint({ treeOid: null, patches: [], injection: 'absent' })
+      writeFileSync(entry, 'unpatched upstream build\n')
+      writeFileSync(stampPath, stampText(absent, artifactsDigest([entry])))
+      // 树已注入（guard 放行），但戳记指纹与现在的注入态摘要不一致 → 指纹层判落后重建
+      const r = f.run('install-cli')
+      expect(r.status).toBe(0)
+      expect(r.stdout).toContain('落后于当前基线或补丁')
+      expect(readFileSync(entry, 'utf8')).toBe('built-cli\n')
+      expect(readFileSync(deployed, 'utf8')).toBe('built-cli\n')
+      expect(f.run('install-cli').stdout).toContain('已就绪')
+    } finally { f.dispose() }
+  })
+
+  it('清单重写（generatedAt 变、稳定字段不变）→ 指纹不变，不重建', () => {
+    const f = fixture(false)
+    try {
+      expect(f.run('install-cli').status).toBe(0)
+      expect(zcodeInjectionDigest(f.manifest)).not.toBe('absent')
+      // 等价重写清单：只换 generatedAt（每次注入都会重写它），摘要不许变、不许重建
+      const m = JSON.parse(readFileSync(f.manifest, 'utf8'))
+      m.generatedAt = '2099-01-01T00:00:00.000Z'
+      writeManifestAtomic(f.manifest, m)
+      const r = f.run('install-cli')
+      expect(r.status).toBe(0)
+      expect(r.stdout).toContain('已就绪')
     } finally { f.dispose() }
   })
 })

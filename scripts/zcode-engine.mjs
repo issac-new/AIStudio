@@ -114,14 +114,40 @@ function requireZcodeInjected(mode) {
 
 /**
  * 构建指纹:vendor/zcode 在 HEAD 的树对象(基线换血即变)＋zcode 补丁序列逐文件内容
- * (补丁改了、reordered 即变)。纯函数,便于守门;两个产物(服务端、分叉 CLI)共用。
+ * (补丁改了、reordered 即变)＋zcode 通道注入态摘要(见 zcodeInjectionDigest——戳记自己
+ * 分得出没注入与已注入的树,2026-12-08 事故在指纹层根绝,规格
+ * 2026-12-08-engine-fingerprint-injection-state)。纯函数,便于守门;两个产物(服务端、
+ * 分叉 CLI)共用;injection 缺席按 'absent' 计,旧调用方结果不变。
  */
-export function sourceFingerprint({ treeOid, patches }) {
+export function sourceFingerprint({ treeOid, patches, injection = 'absent' }) {
   const h = createHash('sha256');
   h.update(`baseline:${treeOid ?? 'unknown'}\n`);
   for (const [name, text] of patches) {
     h.update(`patch:${name}\n${text}\n`);
   }
+  h.update(`injection:${injection}\n`);
+  return h.digest('hex');
+}
+
+/**
+ * zcode 通道注入态摘要:注入清单稳定字段(zcode 基线树对象＋zcode 通道逐项补丁的
+ * name/sha256/status)的 sha256;清单缺席、不是 v2、读取出错、或 zcode 通道无记录时返回
+ * 'absent'。排除 generatedAt——它随每次注入重写,算进去会无缘无故判 source-changed。
+ * 读法与 ensure-injected 同一 env seam(statePaths.manifest 尊重 OVERLAY_STATE_OUT)。
+ */
+export function zcodeInjectionDigest(manifestPath = statePaths.manifest, read = readManifestFile) {
+  let manifest;
+  try {
+    manifest = read(manifestPath);
+  } catch {
+    return 'absent';
+  }
+  if (!isV2Manifest(manifest)) return 'absent';
+  const zcode = (Array.isArray(manifest.patches) ? manifest.patches : []).filter((p) => p.channel === 'zcode');
+  if (zcode.length === 0) return 'absent';
+  const h = createHash('sha256');
+  h.update(`tree:${manifest.baseline?.treeOids?.zcode ?? 'unknown'}\n`);
+  for (const p of zcode) h.update(`patch:${p.name}\nsha:${p.sha256 ?? ''}\nstatus:${p.status}\n`);
   return h.digest('hex');
 }
 
@@ -258,7 +284,7 @@ function zcodePatchTexts() {
 }
 
 function currentFingerprint() {
-  return sourceFingerprint({ treeOid: baselineTreeOid(), patches: zcodePatchTexts() });
+  return sourceFingerprint({ treeOid: baselineTreeOid(), patches: zcodePatchTexts(), injection: zcodeInjectionDigest() });
 }
 
 function writeStamp(stampPath, text) {
