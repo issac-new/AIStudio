@@ -1,12 +1,12 @@
 {
   "recordedAt": "2026-11-29",
   "limits": {
-    "gates": 47,
     "npmScripts": 53,
+    "gates": 47,
     "patches": 513,
-    "zcodePatches": 19,
     "scripts": 79,
-    "ledgers": 4
+    "ledgers": 4,
+    "zcodePatches": 19
   },
   "changes": [
     {
@@ -854,6 +854,27 @@
       "check": {
         "type": "filePresent",
         "path": "scripts/maintenance/runtime-manifest-reconcile.mjs"
+      }
+    },
+    {
+      "id": "client-dialog-shell",
+      "owner": "client-shell-unify 批（2026-12-08）",
+      "reviewBy": "2027-03-08",
+      "retireWhen": "上游 hermes-studio 或设计系统提供等价弹窗外壳并被本仓整体采用、matrix-chat 弹窗全部迁离 UiDialogShell 时退役",
+      "check": {
+        "type": "filePresent",
+        "path": "custom/client/ui/UiDialogShell.vue"
+      }
+    },
+    {
+      "id": "vitest-config-concurrency",
+      "owner": "client-shell-unify 批（2026-12-08）",
+      "reviewBy": "2027-03-08",
+      "retireWhen": "vitest 升级后默认并发不再饿住同机网关（N38-16 类 worker RPC 超时在默认配置下不可复现），或测试执行整体迁入带资源隔离的常驻 CI 时，撤掉配置层上限",
+      "check": {
+        "type": "symbolPresent",
+        "path": "vitest.config.ts",
+        "find": "maxForks"
       }
     }
   ]

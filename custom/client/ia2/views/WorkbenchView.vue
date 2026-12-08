@@ -147,8 +147,10 @@ function serviceLabel(name: string): string {
   return label === key ? name : label
 }
 
-/** 健康数据装配（spec §3.1/§4.3）：四服务任一不可用→一条 blocker 信号；
- *  端点失败或全部健康→空数组（健康态零占位，§6 fail-soft 视为健康）。 */
+/** 健康数据装配（spec §3.1/§4.3 + 2026-12-08 批五 D3）：四服务任一不可用→一条
+ *  blocker 信号；全部健康→空数组（健康态零占位）。端点失败不再与零异常同形——
+ *  显示一条中性的「健康状态暂不可得」（warning，不进 blocker 告警位），
+ *  对齐「fail-soft 不造假」：探测失败是未知，不是健康。 */
 async function refreshOverviewHealth(): Promise<void> {
   try {
     const topo = await fetchTopology()
@@ -165,7 +167,13 @@ async function refreshOverviewHealth(): Promise<void> {
         severity: 'blocker' as const,
       }))
   } catch {
-    overviewHealth.value = []
+    overviewHealth.value = [{
+      id: 'health:unavailable',
+      label: t('ia2.overviewDash.healthUnavailable'),
+      detail: t('ia2.overviewDash.healthUnavailableDetail'),
+      target: 'ia2.simOps',
+      severity: 'warning' as const,
+    }]
   }
 }
 

@@ -5,6 +5,7 @@ import type { MatrixEvent } from 'matrix-js-sdk'
 import { useMatrixRoomStore } from '@/custom/matrix-chat/stores/matrix-room'
 import { useMatrixComposerStore } from '@/custom/matrix-chat/stores/matrix-composer'
 import { useMatrixClientStore } from '@/custom/matrix-chat/stores/matrix-client'
+import UiDialogShell from '@/custom/ui/UiDialogShell.vue'
 
 interface Props {
   event: MatrixEvent
@@ -37,16 +38,16 @@ function transformContent(event: MatrixEvent): Record<string, unknown> {
 
 const rooms = computed(() => {
   const q = searchQuery.value.toLowerCase()
-  const list = (roomStore.roomList as any[]) || []
+  const list = roomStore.roomList || []
   // Filter: only joined rooms, exclude current room
-  const filtered = list.filter((r: any) => {
+  const filtered = list.filter((r) => {
     if (r.roomId === roomStore.activeRoomId) return false
     if (!q) return true
     const name = (r.name ?? '').toLowerCase()
     return name.includes(q)
   })
   // Sort alphabetically (Element Web uses recency; alpha is simpler + deterministic)
-  filtered.sort((a: any, b: any) => (a.name || a.roomId).localeCompare(b.name || b.roomId))
+  filtered.sort((a, b) => (a.name || a.roomId).localeCompare(b.name || b.roomId))
   return filtered.slice(0, 30)
 })
 
@@ -86,110 +87,54 @@ function canSend(roomId: string): boolean {
 </script>
 
 <template>
-  <div v-if="visible" class="matrix-dialog-overlay" @click.self="emit('close')">
-    <div class="matrix-dialog forward-dialog">
-      <div class="matrix-dialog__header">
-        <h3>{{ t('matrixChat.forwardMessage') }}</h3>
-        <button class="matrix-dialog__close" @click="emit('close')">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+  <UiDialogShell v-if="visible" :title="t('matrixChat.forwardMessage')" @close="emit('close')">
+    <div class="forward-dialog__preview">
+      <span class="forward-dialog__preview-label">{{ t('matrixChat.forwardingMessage') }}</span>
+      <p class="forward-dialog__preview-text">{{ sourceContent || '(no text content)' }}</p>
+    </div>
+
+    <input
+      v-model="searchQuery"
+      type="text"
+      class="matrix-input"
+      :placeholder="t('matrixChat.searchRooms')"
+    />
+
+    <div class="forward-dialog__room-list">
+      <div
+        v-for="room in rooms"
+        :key="room.roomId"
+        class="forward-dialog__room-item"
+      >
+        <div class="forward-dialog__room-avatar">
+          <img v-if="getRoomAvatarUrl(room)" :src="getRoomAvatarUrl(room)!" alt="" class="forward-dialog__avatar-img" />
+          <div v-else class="forward-dialog__avatar-placeholder">{{ (room.name || '?').charAt(0).toUpperCase() }}</div>
+        </div>
+        <span class="forward-dialog__room-name">{{ room.name || room.roomId }}</span>
+        <button
+          class="forward-dialog__send-btn"
+          :class="`forward-dialog__send-btn--${getSendState(room.roomId)}`"
+          :disabled="!canSend(room.roomId)"
+          @click="forwardTo(room.roomId)"
+        >
+          <span v-if="getSendState(room.roomId) === 'idle'">{{ t('matrixChat.send') }}</span>
+          <span v-else-if="getSendState(room.roomId) === 'sending'">{{ t('matrixChat.messageSending') }}</span>
+          <span v-else-if="getSendState(room.roomId) === 'sent'">✓ {{ t('matrixChat.sent') }}</span>
+          <span v-else-if="getSendState(room.roomId) === 'failed'">! {{ t('matrixChat.failed') }}</span>
         </button>
       </div>
-
-      <div class="forward-dialog__preview">
-        <span class="forward-dialog__preview-label">{{ t('matrixChat.forwardingMessage') }}</span>
-        <p class="forward-dialog__preview-text">{{ sourceContent || '(no text content)' }}</p>
-      </div>
-
-      <div class="forward-dialog__search">
-        <input
-          v-model="searchQuery"
-          type="text"
-          class="matrix-input"
-          :placeholder="t('matrixChat.searchRooms')"
-        />
-      </div>
-
-      <div class="forward-dialog__room-list">
-        <div
-          v-for="room in rooms"
-          :key="room.roomId"
-          class="forward-dialog__room-item"
-        >
-          <div class="forward-dialog__room-avatar">
-            <img v-if="getRoomAvatarUrl(room)" :src="getRoomAvatarUrl(room)!" alt="" class="forward-dialog__avatar-img" />
-            <div v-else class="forward-dialog__avatar-placeholder">{{ (room.name || '?').charAt(0).toUpperCase() }}</div>
-          </div>
-          <span class="forward-dialog__room-name">{{ room.name || room.roomId }}</span>
-          <button
-            class="forward-dialog__send-btn"
-            :class="`forward-dialog__send-btn--${getSendState(room.roomId)}`"
-            :disabled="!canSend(room.roomId)"
-            @click="forwardTo(room.roomId)"
-          >
-            <span v-if="getSendState(room.roomId) === 'idle'">{{ t('matrixChat.send') }}</span>
-            <span v-else-if="getSendState(room.roomId) === 'sending'">{{ t('matrixChat.messageSending') }}</span>
-            <span v-else-if="getSendState(room.roomId) === 'sent'">✓ {{ t('matrixChat.sent') }}</span>
-            <span v-else-if="getSendState(room.roomId) === 'failed'">! {{ t('matrixChat.failed') }}</span>
-          </button>
-        </div>
-        <p v-if="rooms.length === 0" class="ui-empty-state">{{ t('matrixChat.noRooms') }}</p>
-      </div>
+      <p v-if="rooms.length === 0" class="ui-empty-state">{{ t('matrixChat.noRooms') }}</p>
     </div>
-  </div>
+  </UiDialogShell>
 </template>
 
 <style scoped lang="scss">
 @use '@/styles/variables' as *;
 
-.matrix-dialog-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.3);
-  z-index: var(--ia-z-modal, 1000);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.matrix-dialog {
-  background: $bg-card;
-  border-radius: 12px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
-  width: 400px;
-  max-height: 80vh;
-  display: flex;
-  flex-direction: column;
-}
-
-.matrix-dialog__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 20px;
-  border-bottom: 1px solid $border-color;
-
-  h3 { margin: 0; font-size: 16px; font-weight: 600; color: $text-primary; }
-}
-
-.matrix-dialog__close {
-  width: 28px;
-  height: 28px;
-  border: none;
-  background: none;
-  color: $text-muted;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 6px;
-
-  &:hover { background: $bg-secondary; color: $text-primary; }
-}
-
 .forward-dialog__preview {
-  padding: 12px 20px;
   background: $bg-secondary;
-  border-bottom: 1px solid $border-color;
+  border-radius: 6px;
+  padding: 8px 12px;
 }
 
 .forward-dialog__preview-label {
@@ -208,11 +153,6 @@ function canSend(roomId: string): boolean {
   white-space: nowrap;
 }
 
-.forward-dialog__search {
-  padding: 12px 20px;
-  border-bottom: 1px solid $border-color;
-}
-
 .matrix-input {
   width: 100%;
   padding: 8px 12px;
@@ -227,9 +167,9 @@ function canSend(roomId: string): boolean {
 }
 
 .forward-dialog__room-list {
-  flex: 1;
-  overflow-y: auto;
-  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .forward-dialog__room-item {

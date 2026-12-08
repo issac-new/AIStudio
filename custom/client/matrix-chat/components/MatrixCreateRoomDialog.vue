@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMatrixRoomStore } from '@/custom/matrix-chat/stores/matrix-room'
+import UiDialogShell from '@/custom/ui/UiDialogShell.vue'
 
 const emit = defineEmits<{
   close: []
@@ -35,64 +36,36 @@ async function handleCreate() {
 </script>
 
 <template>
-  <div class="dialog-overlay" @click.self="emit('close')">
-    <div class="dialog-card">
-      <h3 class="dialog-title">{{ t('matrixChat.createRoom') }}</h3>
-      <input
-        v-model="roomName"
-        type="text"
-        class="dialog-input"
-        :placeholder="t('matrixChat.roomName')"
-      />
-      <label class="dialog-checkbox">
-        <input type="checkbox" v-model="isPublic" />
-        {{ t('matrixChat.publicRoom') }}
-      </label>
-      <div class="dialog-actions">
-        <button class="dialog-btn cancel" type="button" @click="emit('close')">
-          {{ t('matrixChat.cancel') }}
-        </button>
-        <button
-          class="dialog-btn primary"
-          type="button"
-          :disabled="!roomName.trim() || creating"
-          @click="handleCreate"
-        >
-          {{ creating ? '...' : t('matrixChat.createRoom') }}
-        </button>
-      </div>
-    </div>
-  </div>
+  <UiDialogShell :title="t('matrixChat.createRoom')" @close="emit('close')">
+    <input
+      v-model="roomName"
+      type="text"
+      class="dialog-input"
+      :placeholder="t('matrixChat.roomName')"
+    />
+    <label class="dialog-checkbox">
+      <input type="checkbox" v-model="isPublic" />
+      {{ t('matrixChat.publicRoom') }}
+    </label>
+
+    <template #footer>
+      <button class="dialog-btn cancel" type="button" @click="emit('close')">
+        {{ t('matrixChat.cancel') }}
+      </button>
+      <button
+        class="dialog-btn primary"
+        type="button"
+        :disabled="!roomName.trim() || creating"
+        @click="handleCreate"
+      >
+        {{ creating ? '...' : t('matrixChat.createRoom') }}
+      </button>
+    </template>
+  </UiDialogShell>
 </template>
 
 <style scoped lang="scss">
 @use '@/styles/variables' as *;
-
-.dialog-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.4);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: var(--ia-z-modal, 1000);
-}
-
-.dialog-card {
-  width: 400px;
-  max-width: calc(100vw - 32px);
-  padding: 24px;
-  background: var(--bg-card);
-  border-radius: 12px;
-  border: 1px solid var(--border-color);
-}
-
-.dialog-title {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--text-primary);
-  margin: 0 0 16px;
-}
 
 .dialog-input {
   width: 100%;
@@ -116,15 +89,7 @@ async function handleCreate() {
   gap: 8px;
   font-size: 13px;
   color: var(--text-secondary);
-  margin-top: 12px;
   cursor: pointer;
-}
-
-.dialog-actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 16px;
-  justify-content: flex-end;
 }
 
 .dialog-btn {

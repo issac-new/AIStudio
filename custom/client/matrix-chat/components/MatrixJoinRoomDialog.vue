@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMatrixRoomStore } from '@/custom/matrix-chat/stores/matrix-room'
+import UiDialogShell from '@/custom/ui/UiDialogShell.vue'
 
 const emit = defineEmits<{
   close: []
@@ -32,61 +33,33 @@ async function handleJoin() {
 </script>
 
 <template>
-  <div class="dialog-overlay" @click.self="emit('close')">
-    <div class="dialog-card">
-      <h3 class="dialog-title">{{ t('matrixChat.joinRoom') }}</h3>
-      <input
-        v-model="roomAlias"
-        type="text"
-        class="dialog-input"
-        :placeholder="t('matrixChat.roomIdOrAlias')"
-      />
-      <div v-if="errorMsg" class="dialog-error">{{ errorMsg }}</div>
-      <div class="dialog-actions">
-        <button class="dialog-btn cancel" type="button" @click="emit('close')">
-          {{ t('matrixChat.cancel') }}
-        </button>
-        <button
-          class="dialog-btn primary"
-          type="button"
-          :disabled="!roomAlias.trim() || joining"
-          @click="handleJoin"
-        >
-          {{ joining ? '...' : t('matrixChat.joinRoom') }}
-        </button>
-      </div>
-    </div>
-  </div>
+  <UiDialogShell :title="t('matrixChat.joinRoom')" @close="emit('close')">
+    <input
+      v-model="roomAlias"
+      type="text"
+      class="dialog-input"
+      :placeholder="t('matrixChat.roomIdOrAlias')"
+    />
+    <div v-if="errorMsg" class="dialog-error">{{ errorMsg }}</div>
+
+    <template #footer>
+      <button class="dialog-btn cancel" type="button" @click="emit('close')">
+        {{ t('matrixChat.cancel') }}
+      </button>
+      <button
+        class="dialog-btn primary"
+        type="button"
+        :disabled="!roomAlias.trim() || joining"
+        @click="handleJoin"
+      >
+        {{ joining ? '...' : t('matrixChat.joinRoom') }}
+      </button>
+    </template>
+  </UiDialogShell>
 </template>
 
 <style scoped lang="scss">
 @use '@/styles/variables' as *;
-
-.dialog-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.4);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: var(--ia-z-modal, 1000);
-}
-
-.dialog-card {
-  width: 400px;
-  max-width: calc(100vw - 32px);
-  padding: 24px;
-  background: var(--bg-card);
-  border-radius: 12px;
-  border: 1px solid var(--border-color);
-}
-
-.dialog-title {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--text-primary);
-  margin: 0 0 16px;
-}
 
 .dialog-input {
   width: 100%;
@@ -105,16 +78,8 @@ async function handleJoin() {
 }
 
 .dialog-error {
-  margin-top: 8px;
   font-size: 13px;
   color: var(--error);
-}
-
-.dialog-actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 16px;
-  justify-content: flex-end;
 }
 
 .dialog-btn {

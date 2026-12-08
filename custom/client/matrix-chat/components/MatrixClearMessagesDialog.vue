@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMatrixRoomStore } from '@/custom/matrix-chat/stores/matrix-room'
+import UiDialogShell from '@/custom/ui/UiDialogShell.vue'
 
 const roomStore = useMatrixRoomStore()
 const { t } = useI18n()
@@ -32,105 +33,34 @@ function handleClose() {
 </script>
 
 <template>
-  <div class="clear-dialog-overlay" @click.self="handleClose">
-    <div class="clear-dialog">
-      <div class="clear-dialog-header">
-        <h3 class="clear-dialog-title">{{ t('matrixChat.clearAllMessages') }}</h3>
-        <button class="clear-dialog-close" @click="handleClose" :title="t('matrixChat.cancel')">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
-          </svg>
-        </button>
-      </div>
+  <UiDialogShell :title="t('matrixChat.clearAllMessages')" @close="handleClose">
+    <template v-if="result">
+      <p class="clear-result">
+        {{ t('matrixChat.clearMessagesResult', { deleted: result.deleted, failed: result.failed }) }}
+      </p>
+    </template>
+    <template v-else>
+      <p class="clear-description">
+        {{ t('matrixChat.clearAllMessagesConfirm', { room: roomName }) }}
+      </p>
+      <p class="clear-warning">{{ t('matrixChat.clearAllMessagesWarning') }}</p>
+    </template>
+    <p v-if="error" class="clear-error">{{ error }}</p>
 
-      <div class="clear-dialog-body">
-        <template v-if="result">
-          <p class="clear-result">
-            {{ t('matrixChat.clearMessagesResult', { deleted: result.deleted, failed: result.failed }) }}
-          </p>
-        </template>
-        <template v-else>
-          <p class="clear-description">
-            {{ t('matrixChat.clearAllMessagesConfirm', { room: roomName }) }}
-          </p>
-          <p class="clear-warning">{{ t('matrixChat.clearAllMessagesWarning') }}</p>
-        </template>
-        <p v-if="error" class="clear-error">{{ error }}</p>
-      </div>
-
-      <div class="clear-dialog-footer">
-        <button class="clear-cancel-btn" @click="handleClose" :disabled="isClearing">
-          {{ result ? t('matrixChat.cancel') : t('matrixChat.cancel') }}
-        </button>
-        <button v-if="!result" class="clear-submit-btn" @click="handleClear" :disabled="isClearing">
-          <span v-if="isClearing" class="clear-spinner" />
-          {{ isClearing ? t('matrixChat.loading') : t('matrixChat.clearAllMessages') }}
-        </button>
-      </div>
-    </div>
-  </div>
+    <template #footer>
+      <button class="clear-cancel-btn" @click="handleClose" :disabled="isClearing">
+        {{ t('matrixChat.cancel') }}
+      </button>
+      <button v-if="!result" class="clear-submit-btn" @click="handleClear" :disabled="isClearing">
+        <span v-if="isClearing" class="clear-spinner" />
+        {{ isClearing ? t('matrixChat.loading') : t('matrixChat.clearAllMessages') }}
+      </button>
+    </template>
+  </UiDialogShell>
 </template>
 
 <style scoped lang="scss">
 @use '@/styles/variables' as *;
-
-.clear-dialog-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.4);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 200;
-}
-
-.clear-dialog {
-  width: 420px;
-  max-width: 90vw;
-  background: $bg-card;
-  border-radius: $radius-lg;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.clear-dialog-header {
-  display: flex;
-  align-items: center;
-  padding: 16px 20px;
-  border-bottom: 1px solid $border-color;
-}
-
-.clear-dialog-title {
-  flex: 1;
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--error);
-  margin: 0;
-}
-
-.clear-dialog-close {
-  width: 28px;
-  height: 28px;
-  border: none;
-  background: none;
-  color: $text-muted;
-  cursor: pointer;
-  border-radius: $radius-sm;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  &:hover { background: rgba(var(--text-muted-rgb), 0.08); color: $text-primary; }
-}
-
-.clear-dialog-body {
-  padding: 16px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
 
 .clear-description {
   font-size: 13px;
@@ -156,14 +86,6 @@ function handleClose() {
   font-size: 12px;
   color: var(--error);
   margin: 0;
-}
-
-.clear-dialog-footer {
-  padding: 12px 20px;
-  border-top: 1px solid $border-color;
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
 }
 
 .clear-cancel-btn {

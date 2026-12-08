@@ -27,6 +27,15 @@ const fallbackUpstream = envUpstream
 const upstreamRoot = fallbackUpstream
 const upstreamClientSrc = resolve(upstreamRoot, 'hermes-studio/packages/client/src')
 
+// 测试子进程并发上限（2026-12-08 批五 D2，N38-16 根治候选的配置层落地）：
+// 此前并发 4 只在回归入口生效（scripts/regression-matrix.mjs），直接 npm test
+// 在高负载机上会复现 worker RPC onTaskUpdate 超时。默认与回归入口同值 4；
+// VITEST_MAX_FORKS/VITEST_MAX_THREADS/VITEST_MAX_WORKERS 环境变量仍可覆盖
+// （回归入口注入的就是这三个变量，显式读取保证配置层不压掉调用方意图）。
+const envWorkers = process.env.VITEST_MAX_WORKERS?.trim()
+const maxForks = Number(process.env.VITEST_MAX_FORKS?.trim() || envWorkers || 4) || 4
+const maxThreads = Number(process.env.VITEST_MAX_THREADS?.trim() || envWorkers || 4) || 4
+
 export default defineConfig({
   plugins: [vue()],
   // 上游 stores（app.ts 等）读 vite 构建期注入的 __APP_VERSION__；测试链无该
@@ -58,6 +67,12 @@ export default defineConfig({
     // 无关挂载超时）；2026-11-05 主树全量 8030 用例实测 20s 仍有两例超时（raci 卡片渲染
     // 与 stage-tab loader；单跑均过、全量并发下超），统一 30s；断言不变，真实挂起仍会失败。
     testTimeout: 30000,
+    // vitest 3.2.7 两种进程池（forks/threads）各自的并发键；单例超时（上行）与
+    // 并发上限分开调，不拿调回无上限当超时修法（spec 2026-12-08-client-shell-unify 异常与恢复）。
+    poolOptions: {
+      forks: { maxForks },
+      threads: { maxThreads },
+    },
     // 覆盖率（v0.4 治理可信度修复）：只统计 overlay 源文件，不统计测试/上游。
     // 全局阈值留 0——真正的门槛是 scripts/coverage-changed.mjs 的改动行 ≥70%，
     // 避免用全仓覆盖率掩盖新代码零测试。

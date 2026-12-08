@@ -19,13 +19,28 @@ import { createRoomReaderFns } from './matrix-room-readers'
 export type { RoomNotificationLevel } from './matrix-room-readers'
 export type TimelineLayout = 'group' | 'bubble' | 'irc'
 
+/**
+ * 房间摘要（2026-12-08 批五 D5）：roomList 快照项的实际消费面。
+ * 快照里存的仍是 SDK Room 实例，本接口只收敛消费字段（roomId/name/timeline/
+ * 成员资格/别名），不重建 SDK 完整模型；SDK Room 结构满足本接口。
+ */
+export interface MatrixRoomSummary {
+  roomId: string
+  name: string
+  timeline: MatrixEvent[]
+  getMyMembership(): string
+  getCanonicalAlias?(): string | null
+}
+
 export const useMatrixRoomStore = defineStore('matrix-room', () => {
   const clientStore = useMatrixClientStore()
 
   // ── Room data ──
   // Snapshot refs (not computed) because matrix-js-sdk returns the same internal
   // array reference — Vue can't see mutations. We re-snapshot on SDK events.
-  const roomList = ref<any[]>([])
+  // shallowRef：只整体换快照（refreshRoomList），不深代理 SDK Room 实例
+  // （与 messageList 同一理由：深解包会剥离类实例方法并破坏 SDK 内部身份）。
+  const roomList = shallowRef<MatrixRoomSummary[]>([])
   const activeRoomId = ref<string | null>(null)
   // shallowRef：SDK 类实例不做深层响应式代理（避免 Vue 深解包剥离 getId 等方法，也防代理破坏 SDK 内部身份）。
   const messageList = shallowRef<MatrixEvent[]>([])
@@ -333,8 +348,8 @@ export const useMatrixRoomStore = defineStore('matrix-room', () => {
     // list badges) re-evaluate even though Room object references are unchanged.
     void roomVersion.value
     return [...roomList.value]
-      .filter((r: any) => r.getMyMembership() === KnownMembership.Join)
-      .sort((a: any, b: any) => {
+      .filter((r) => r.getMyMembership() === KnownMembership.Join)
+      .sort((a, b) => {
         const aTs = getLastMessageTimestamp(a)
         const bTs = getLastMessageTimestamp(b)
         return bTs - aTs

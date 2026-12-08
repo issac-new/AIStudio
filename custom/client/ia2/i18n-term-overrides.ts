@@ -53,6 +53,9 @@ export const IA2_TERM_OVERRIDES_ZH = {
       recentWorkEmpty: '暂无工作记录',
       serviceDown: '{service}不可用',
       healthServiceDetail: '需要你检查服务进程或网络后重试',
+      // 2026-12-08 批五 D3：拓扑端点失败≠零异常——中性「暂不可得」，不伪装健康
+      healthUnavailable: '健康状态暂不可得',
+      healthUnavailableDetail: '服务拓扑探测失败，稍后自动重试',
       // 服务名与任务阶段均为用户可见标签，英文内部码不直出（§4.2 规则四）
       service: { gateway: '网关', studio: '工作台', synapse: '消息服务', hindsight: '记忆服务' },
       status: {
@@ -89,6 +92,8 @@ export const IA2_TERM_OVERRIDES_EN = {
       recentWorkEmpty: 'No work history yet',
       serviceDown: '{service} unavailable',
       healthServiceDetail: 'Check the service process or network, then retry',
+      healthUnavailable: 'Health status unavailable',
+      healthUnavailableDetail: 'Service topology probe failed; retries automatically',
       service: { gateway: 'Gateway', studio: 'Workspace', synapse: 'Messaging', hindsight: 'Memory' },
       status: {
         triage: 'Triage', todo: 'To do', scheduled: 'Scheduled', ready: 'Ready',

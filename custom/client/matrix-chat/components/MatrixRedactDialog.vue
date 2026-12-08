@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMatrixComposerStore } from '@/custom/matrix-chat/stores/matrix-composer'
 import { useMatrixRoomStore } from '@/custom/matrix-chat/stores/matrix-room'
+import UiDialogShell from '@/custom/ui/UiDialogShell.vue'
 
 const composerStore = useMatrixComposerStore()
 const roomStore = useMatrixRoomStore()
@@ -34,66 +35,38 @@ function handleCancel() {
 </script>
 
 <template>
-  <div class="dialog-overlay" @click.self="handleCancel">
-    <div class="dialog-card">
-      <h3 class="dialog-title">{{ t('matrixChat.delete') }}</h3>
-      <p class="dialog-message">{{ t('matrixChat.confirmDelete') }}</p>
-      <input
-        v-model="reason"
-        type="text"
-        class="dialog-input"
-        :placeholder="t('matrixChat.deleteReasonPlaceholder')"
-      />
-      <div class="dialog-actions">
-        <button class="dialog-btn cancel" type="button" @click="handleCancel">
-          {{ t('matrixChat.cancel') }}
-        </button>
-        <button
-          class="dialog-btn danger"
-          type="button"
-          :disabled="redacting"
-          @click="handleRedact"
-        >
-          {{ redacting ? '...' : t('matrixChat.confirmDeleteAction') }}
-        </button>
-      </div>
-    </div>
-  </div>
+  <UiDialogShell :title="t('matrixChat.delete')" @close="handleCancel">
+    <p class="dialog-message">{{ t('matrixChat.confirmDelete') }}</p>
+    <input
+      v-model="reason"
+      type="text"
+      class="dialog-input"
+      :placeholder="t('matrixChat.deleteReasonPlaceholder')"
+    />
+
+    <template #footer>
+      <button class="dialog-btn cancel" type="button" @click="handleCancel">
+        {{ t('matrixChat.cancel') }}
+      </button>
+      <button
+        class="dialog-btn danger"
+        type="button"
+        :disabled="redacting"
+        @click="handleRedact"
+      >
+        {{ redacting ? '...' : t('matrixChat.confirmDeleteAction') }}
+      </button>
+    </template>
+  </UiDialogShell>
 </template>
 
 <style scoped lang="scss">
 @use '@/styles/variables' as *;
 
-.dialog-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.4);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: var(--ia-z-modal, 1000);
-}
-
-.dialog-card {
-  width: 400px;
-  max-width: calc(100vw - 32px);
-  padding: 24px;
-  background: var(--bg-card);
-  border-radius: 12px;
-  border: 1px solid var(--border-color);
-}
-
-.dialog-title {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--text-primary);
-  margin: 0 0 12px;
-}
-
 .dialog-message {
   font-size: 14px;
   color: var(--text-secondary);
-  margin: 0 0 16px;
+  margin: 0;
   line-height: 1.5;
 }
 
@@ -111,13 +84,6 @@ function handleCancel() {
 
   &::placeholder { color: var(--text-muted); }
   &:focus { border-color: var(--accent-primary); }
-}
-
-.dialog-actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 16px;
-  justify-content: flex-end;
 }
 
 .dialog-btn {

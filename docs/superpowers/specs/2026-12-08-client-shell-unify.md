@@ -31,16 +31,16 @@
 
 ## 验证
 
-实施后回填。
-
-- [ ] `npx vitest run custom/client/matrix-chat/`：读数。
-- [ ] `npx vitest run custom/client/shared/store/cockpit.test.ts`（或对应测试）：读数。
-- [ ] `npm run typecheck:client`：通过。
-- [ ] `npx vitest run custom/client/ia2/__tests__/`：读数。
-- [ ] `npx vitest run custom/__tests__/precommit-vendor-guard.test.ts` 等不涉及，留空；新增 `custom/client/ui/__tests__/dialog-shell.test.ts` 通过。
-- [ ] `env -u HERMES_HOME node scripts/governance-lint.mjs --budget`：0 problem。
-- [ ] 变异探针：去掉 `UiDialogShell` 的 `Esc` 处理（用例红）；`roomList` 改回 `any[]`（类型检查红）；vitest 配置去掉 `maxForks`（负载复现用例红）。每处改完还原并核对哈希。
-- [ ] 合并档回归 `npm run regress -- --scope merge`：读数。
+- [x] `npx vitest run custom/client/matrix-chat/`：25 文件 117 用例全过（2026-12-08 实测）。
+- [x] cockpit store 对应测试在 `custom/client/cockpit/__tests__/`（任务书写的 `custom/client/shared/store/cockpit.test.ts` 不存在，实际测试面在此）：连同 `overview-health-unavailable` 与 `cockpit-overview` 共 37 文件 388 用例全过。
+- [x] `npm run typecheck:client`：棘轮 17 ≤ 基线 17 通过（基线文件未改写）。实施中曾新增 1 错（`MatrixRoomList.vue:148` 的 `Record<string, unknown>` 入参与接口无索引签名不兼容），已把该函数入参收紧到实际消费字段 `roomId` 修复。
+- [x] `npx vitest run custom/client/ia2/__tests__/`：126 文件 1023 用例全过。
+- [x] `custom/client/ui/__tests__/dialog-shell.test.ts`（10 例）与 `custom/client/matrix-chat/__tests__/dialog-shell-unify.test.ts`（14 例，含 10 弹窗扫描断言）通过。
+- [x] `env -u HERMES_HOME node scripts/governance-lint.mjs --budget`：0 problem（43 warning 均为 decisions.jsonl 存量格式告警，与本批无关）。
+- [x] 变异探针一：去掉 `UiDialogShell` 的 Esc 处理 → `dialog-shell.test.ts` 2 例红；还原后哈希一致（md5 476dcb2e…）复绿。
+- [ ] 变异探针二（与事实不符，如实记录）：`roomList` 改回 `any[]` 后 `typecheck:client:ratchet` 仍 17 ≤ 17 通过、不红——`any` 对任何消费端都可赋值，静态层不会报错；类型收敛的收益在消费端补全与重构安全，不能靠类型检查棘轮守门。探针后已还原（md5 11a61b4b… 一致）。
+- [ ] 变异探针三（未做）：vitest 配置去掉 `maxForks` 的满载复现需要 N38-16 负载脚本，本批未跑；`VITEST_MAX_*` 覆盖路径经代码审查确认（配置显式读三个环境变量），配置有效性由上述全部 vitest 实跑（均装载本配置）证明。
+- [ ] 合并档回归 `npm run regress -- --scope merge`：留给收口环节（整机单飞锁约束，不在本实施轮跑）。
 
 ## 任务卡七项
 

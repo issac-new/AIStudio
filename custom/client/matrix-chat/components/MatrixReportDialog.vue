@@ -3,6 +3,7 @@ import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMatrixRoomStore } from '@/custom/matrix-chat/stores/matrix-room'
 import { useMatrixClientStore } from '@/custom/matrix-chat/stores/matrix-client'
+import UiDialogShell from '@/custom/ui/UiDialogShell.vue'
 
 const roomStore = useMatrixRoomStore()
 const clientStore = useMatrixClientStore()
@@ -31,120 +32,38 @@ async function handleReport() {
     isSubmitting.value = false
   }
 }
-
-async function handleReportAndLeave() {
-  leaveAfterReport.value = true
-  await handleReport()
-}
 </script>
 
 <template>
-  <div class="report-dialog-overlay" @click.self="emit('close')">
-    <div class="report-dialog">
-      <div class="report-dialog-header">
-        <h3 class="report-dialog-title">{{ t('matrixChat.reportRoom') }}</h3>
-        <button class="report-dialog-close" @click="emit('close')" :title="t('matrixChat.cancel')">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="18" y1="6" x2="6" y2="18" />
-            <line x1="6" y1="6" x2="18" y2="18" />
-          </svg>
-        </button>
-      </div>
+  <UiDialogShell :title="t('matrixChat.reportRoom')" @close="emit('close')">
+    <p class="report-description">{{ t('matrixChat.reportRoomDescription') }}</p>
+    <textarea
+      v-model="reason"
+      class="report-input"
+      :placeholder="t('matrixChat.reportReason')"
+      rows="4"
+      maxlength="500"
+    />
+    <label class="report-leave-toggle">
+      <input v-model="leaveAfterReport" type="checkbox" :disabled="isSubmitting" />
+      <span>{{ t('matrixChat.leaveRoom') }}</span>
+    </label>
+    <p v-if="error" class="report-error">{{ error }}</p>
 
-      <div class="report-dialog-body">
-        <p class="report-description">{{ t('matrixChat.reportRoomDescription') }}</p>
-        <textarea
-          v-model="reason"
-          class="report-input"
-          :placeholder="t('matrixChat.reportReason')"
-          rows="4"
-          maxlength="500"
-        />
-        <label class="report-leave-toggle">
-          <input v-model="leaveAfterReport" type="checkbox" :disabled="isSubmitting" />
-          <span>{{ t('matrixChat.leaveRoom') }}</span>
-        </label>
-        <p v-if="error" class="report-error">{{ error }}</p>
-      </div>
-
-      <div class="report-dialog-footer">
-        <button class="report-cancel-btn" @click="emit('close')" :disabled="isSubmitting">
-          {{ t('matrixChat.cancel') }}
-        </button>
-        <button class="report-submit-btn" @click="handleReport" :disabled="isSubmitting || !reason.trim()">
-          <span v-if="isSubmitting" class="report-spinner" />
-          {{ isSubmitting ? t('matrixChat.submitting') : t('matrixChat.reportRoom') }}
-        </button>
-      </div>
-    </div>
-  </div>
+    <template #footer>
+      <button class="report-cancel-btn" @click="emit('close')" :disabled="isSubmitting">
+        {{ t('matrixChat.cancel') }}
+      </button>
+      <button class="report-submit-btn" @click="handleReport" :disabled="isSubmitting || !reason.trim()">
+        <span v-if="isSubmitting" class="report-spinner" />
+        {{ isSubmitting ? t('matrixChat.submitting') : t('matrixChat.reportRoom') }}
+      </button>
+    </template>
+  </UiDialogShell>
 </template>
 
 <style scoped lang="scss">
 @use '@/styles/variables' as *;
-
-.report-dialog-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.4);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 200;
-}
-
-.report-dialog {
-  width: 400px;
-  max-width: 90vw;
-  max-height: 80vh;
-  background: $bg-card;
-  border-radius: $radius-lg;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.report-dialog-header {
-  display: flex;
-  align-items: center;
-  padding: 16px 20px;
-  border-bottom: 1px solid $border-color;
-}
-
-.report-dialog-title {
-  flex: 1;
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--error);
-  margin: 0;
-}
-
-.report-dialog-close {
-  width: 28px;
-  height: 28px;
-  border: none;
-  background: none;
-  color: $text-muted;
-  cursor: pointer;
-  border-radius: $radius-sm;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all $transition-fast;
-
-  &:hover {
-    background: rgba(var(--text-muted-rgb), 0.08);
-    color: $text-primary;
-  }
-}
-
-.report-dialog-body {
-  padding: 16px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
 
 .report-description {
   font-size: 13px;
@@ -190,14 +109,6 @@ async function handleReportAndLeave() {
   input[type="checkbox"] {
     accent-color: var(--error);
   }
-}
-
-.report-dialog-footer {
-  padding: 12px 20px;
-  border-top: 1px solid $border-color;
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
 }
 
 .report-cancel-btn {

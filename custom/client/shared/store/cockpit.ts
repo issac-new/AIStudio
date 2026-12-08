@@ -246,8 +246,10 @@ export const useCockpitStore = defineStore('cockpit', () => {
   const searchResult = computed<Set<string>>(() => {
     const q = searchQuery.value.trim()
     if (!q) return new Set()
-    const mr = (matrixRoom as any).roomList ?? []
-    const rooms: MatrixRoomSearchData[] = mr.map((r: any) => ({
+    // roomList 已收敛为 MatrixRoomSummary[]（2026-12-08 批五），类型穿透已移除；
+    // ?? [] 留给测试桩（桩常只给 sortedRooms 不给 roomList）。
+    const mr = matrixRoom.roomList ?? []
+    const rooms: MatrixRoomSearchData[] = mr.map((r) => ({
       roomId: r.roomId ?? '',
       name: r.name,
       topic: r.getCanonicalAlias?.() ?? undefined,
@@ -425,8 +427,8 @@ export const useCockpitStore = defineStore('cockpit', () => {
   const notifyItems = computed<NotifyItem[]>(() => {
     // 待办提醒通知随 Task 5 提醒单正身收敛归 workspace 调度（cockpit 不再产出）
     const items: NotifyItem[] = [...chatUnreadItems.value]
-    for (const room of (matrixRoom as any).sortedRooms ?? []) {
-      const item = notifyAdapter.fromMatrixRoom(room, (r: any) => (matrixRoom as any).getRoomUnreadCount(r))
+    for (const room of matrixRoom.sortedRooms ?? []) {
+      const item = notifyAdapter.fromMatrixRoom(room, (r: any) => matrixRoom.getRoomUnreadCount(r))
       if (item) items.push(item)
     }
     return items.sort((a, b) => b.ts - a.ts)

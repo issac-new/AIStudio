@@ -757,3 +757,4 @@
 {"at":"2026-12-08T11:17:44Z","spec":"docs/superpowers/specs/2026-12-08-residue-sweep.md","receipt":"40b56f029a03364885a621baa2811337a809da8a","commit":"6ab3794a6"}
 {"at":"2026-12-08T11:37:54Z","spec":"docs/superpowers/specs/2026-12-08-residue-sweep.md","receipt":"391df1c135fdfb2f1b6a208f53f7f4531ac3ea32","commit":"6dfb13425"}
 {"at":"2026-12-08T11:18:31Z","spec":"docs/superpowers/specs/2026-12-08-client-shell-unify.md","receipt":"eadcf8c0984b5f3b607b41106c182f006659d027","commit":"6ab3794a6"}
+{"at":"2026-12-08T11:31:27Z","spec":"docs/superpowers/specs/2026-12-08-client-shell-unify.md","receipt":"219ff338924d2842a5ace2b3d1ca45ae3a89f843","commit":"a16b56be6"}

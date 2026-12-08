@@ -3,6 +3,7 @@ import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import QRCode from 'qrcode'
 import { useMatrixRoomStore } from '@/custom/matrix-chat/stores/matrix-room'
+import UiDialogShell from '@/custom/ui/UiDialogShell.vue'
 
 const roomStore = useMatrixRoomStore()
 const { t } = useI18n()
@@ -62,135 +63,57 @@ async function handleCopyAlias() {
 </script>
 
 <template>
-  <div class="share-dialog-overlay" @click.self="emit('close')">
-    <div class="share-dialog">
-      <div class="share-dialog-header">
-        <h3 class="share-dialog-title">{{ t('matrixChat.shareRoom') }}</h3>
-        <button class="share-dialog-close" @click="emit('close')" :title="t('matrixChat.cancel')">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="18" y1="6" x2="6" y2="18" />
-            <line x1="6" y1="6" x2="18" y2="18" />
+  <UiDialogShell :title="t('matrixChat.shareRoom')" @close="emit('close')">
+    <!-- Room name -->
+    <div class="share-section">
+      <label class="share-label">{{ t('matrixChat.roomName') }}</label>
+      <p class="share-value">{{ roomName }}</p>
+    </div>
+
+    <!-- Room alias (if exists) -->
+    <div v-if="roomAlias" class="share-section">
+      <label class="share-label">{{ t('matrixChat.roomAlias') }}</label>
+      <div class="share-copy-row">
+        <code class="share-code">{{ roomAlias }}</code>
+        <button class="share-copy-btn" @click="handleCopyAlias">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
           </svg>
         </button>
       </div>
+    </div>
 
-      <div class="share-dialog-body">
-        <!-- Room name -->
-        <div class="share-section">
-          <label class="share-label">{{ t('matrixChat.roomName') }}</label>
-          <p class="share-value">{{ roomName }}</p>
-        </div>
-
-        <!-- Room alias (if exists) -->
-        <div v-if="roomAlias" class="share-section">
-          <label class="share-label">{{ t('matrixChat.roomAlias') }}</label>
-          <div class="share-copy-row">
-            <code class="share-code">{{ roomAlias }}</code>
-            <button class="share-copy-btn" @click="handleCopyAlias">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-              </svg>
-            </button>
-          </div>
-        </div>
-
-        <!-- Room link（产品内链，本产品内可直接打开） -->
-        <div class="share-section">
-          <label class="share-label">房间链接</label>
-          <div class="share-copy-row">
-            <code class="share-code share-code--link">{{ shareLink }}</code>
-            <button class="share-copy-btn" @click="handleCopyLink">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-              </svg>
-            </button>
-          </div>
-        </div>
-
-        <!-- QR Code（本地生成） -->
-        <div v-if="qrDataUrl" class="share-qr">
-          <img :src="qrDataUrl" alt="QR Code" class="share-qr-img" />
-        </div>
-
-        <!-- Copy confirmation -->
-        <p v-if="linkCopied" class="share-copied">{{ t('matrixChat.linkCopied') }}</p>
-      </div>
-
-      <div class="share-dialog-footer">
-        <button class="share-done-btn" @click="emit('close')">{{ t('matrixChat.cancel') }}</button>
+    <!-- Room link（产品内链，本产品内可直接打开） -->
+    <div class="share-section">
+      <label class="share-label">房间链接</label>
+      <div class="share-copy-row">
+        <code class="share-code share-code--link">{{ shareLink }}</code>
+        <button class="share-copy-btn" @click="handleCopyLink">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+          </svg>
+        </button>
       </div>
     </div>
-  </div>
+
+    <!-- QR Code（本地生成） -->
+    <div v-if="qrDataUrl" class="share-qr">
+      <img :src="qrDataUrl" alt="QR Code" class="share-qr-img" />
+    </div>
+
+    <!-- Copy confirmation -->
+    <p v-if="linkCopied" class="share-copied">{{ t('matrixChat.linkCopied') }}</p>
+
+    <template #footer>
+      <button class="share-done-btn" @click="emit('close')">{{ t('matrixChat.cancel') }}</button>
+    </template>
+  </UiDialogShell>
 </template>
 
 <style scoped lang="scss">
 @use '@/styles/variables' as *;
-
-.share-dialog-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.4);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: var(--ia-z-modal, 1000);
-}
-
-.share-dialog {
-  width: 400px;
-  max-width: 90vw;
-  max-height: 80vh;
-  background: $bg-card;
-  border-radius: $radius-lg;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.share-dialog-header {
-  display: flex;
-  align-items: center;
-  padding: 16px 20px;
-  border-bottom: 1px solid $border-color;
-}
-
-.share-dialog-title {
-  flex: 1;
-  font-size: 16px;
-  font-weight: 600;
-  color: $text-primary;
-  margin: 0;
-}
-
-.share-dialog-close {
-  width: 28px;
-  height: 28px;
-  border: none;
-  background: none;
-  color: $text-muted;
-  cursor: pointer;
-  border-radius: $radius-sm;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all $transition-fast;
-
-  &:hover {
-    background: rgba(var(--text-muted-rgb), 0.08);
-    color: $text-primary;
-  }
-}
-
-.share-dialog-body {
-  padding: 16px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  overflow-y: auto;
-}
 
 .share-section {
   display: flex;
@@ -276,13 +199,6 @@ async function handleCopyAlias() {
   height: 150px;
   border-radius: $radius-sm;
   border: 1px solid $border-color;
-}
-
-.share-dialog-footer {
-  padding: 12px 20px;
-  border-top: 1px solid $border-color;
-  display: flex;
-  justify-content: flex-end;
 }
 
 .share-done-btn {

@@ -9,6 +9,7 @@ Vue 3 + TypeScript 客户端扩展层。按功能区目录：`ide/`、`ia2/`、`
 - **样式**：scoped SCSS + CSS 变量（`--border-color`、`--text-muted`、`--accent-primary` 等）；新增颜色走 token，不写裸 hex。
 - **测试锚点**：每个可交互/可断言节点带 `data-testid`，命名 `<域>-<对象>-<状态>`。
 - **组件测试**：mock 对应 API 模块（`vi.mock('@/custom/governance/api/harness', ...)`），`flushPromises()` 后断言；失败态必须单独断言（不编造数据）。
+- **弹窗外壳**：新弹窗优先复用 `ui/UiDialogShell.vue`（遮罩/标题栏/关闭叉/Esc/层级统一走 `--ia-z-modal`），不再各写 overlay 外壳或硬编码 z-index。
 - **懒加载**：大页签走异步组件/路由级 code split；首屏壳不静态引入重型工作台。
 
 ## 目录速查

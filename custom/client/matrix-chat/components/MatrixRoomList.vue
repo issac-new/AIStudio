@@ -24,7 +24,9 @@ function hasSimStateTag(room: any): boolean {
     return Boolean(state?.getStateEvents?.('com.swarmstudio.sim', 'run')?.length)
   } catch { /* 状态事件不可读时仅走房间集兜底 */ return false }
 }
-function isSimRoom(room: { roomId: string } & Record<string, unknown>): boolean {
+// 入参只消费 roomId（状态事件探测走 hasSimStateTag 的 any 通道）：MatrixRoomSummary
+// 是接口、无索引签名，入参收紧到实际消费字段后与类型化 sortedRooms 兼容（2026-12-08 批五）。
+function isSimRoom(room: { roomId: string }): boolean {
   return observerRoomIds.value.has(room.roomId) || hasSimStateTag(room)
 }
 

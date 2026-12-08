@@ -3,6 +3,7 @@ import { ref, computed, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMatrixRoomStore } from '@/custom/matrix-chat/stores/matrix-room'
 import { shortMxName, stripHomeserver } from '@/custom/ui/mxid-display'
+import UiDialogShell from '@/custom/ui/UiDialogShell.vue'
 
 interface InviteTarget {
   userId: string
@@ -194,126 +195,113 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="invite-dialog-backdrop" @click.self="emit('close')">
-    <div class="invite-dialog">
-      <!-- Header -->
-      <div class="invite-dialog-header">
-        <h3 class="invite-dialog-title">{{ t('matrixChat.inviteToRoom', { roomName }) }}</h3>
-        <button class="invite-dialog-close" @click="emit('close')">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+  <UiDialogShell :title="t('matrixChat.inviteToRoom', { roomName })" width="520px" @close="emit('close')">
+    <!-- Help text -->
+    <p class="invite-dialog-help">{{ t('matrixChat.searchUsersHint') }}</p>
+
+    <!-- Address bar: selected pills + search input + invite button -->
+    <div class="invite-address-bar">
+      <!-- Selected user pills -->
+      <div v-for="target in selectedTargets" :key="target.userId" class="invite-pill">
+        <div class="invite-pill-avatar">
+          <img v-if="getUserAvatar(target)" :src="getUserAvatar(target)!" alt="" class="pill-avatar-img" />
+          <div v-else class="pill-avatar-placeholder">{{ getInitial(target.displayName, target.userId) }}</div>
+        </div>
+        <span class="invite-pill-name">{{ target.displayName || shortMxName(target.userId) }}</span>
+        <button class="invite-pill-remove" :disabled="isInviting" @click="removeTarget(target)">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
         </button>
       </div>
+      <!-- Search input -->
+      <input
+        v-model="searchQuery"
+        class="invite-search-input"
+        :placeholder="selectedTargets.length > 0 ? '' : t('matrixChat.searchUsers')"
+        :disabled="isInviting"
+        autofocus
+        @input="handleInput"
+      />
+      <!-- Invite/Go button -->
+      <button
+        class="invite-go-btn"
+        :disabled="!canInvite || isInviting"
+        @click="handleInviteAll"
+      >
+        {{ isInviting ? t('common.loading') : t('matrixChat.inviteUser') }}
+      </button>
+    </div>
 
-      <!-- Body -->
-      <div class="invite-dialog-body">
-        <!-- Help text -->
-        <p class="invite-dialog-help">{{ t('matrixChat.searchUsersHint') }}</p>
+    <!-- Error -->
+    <div v-if="inviteError" class="invite-error">{{ inviteError }}</div>
 
-        <!-- Address bar: selected pills + search input + invite button -->
-        <div class="invite-address-bar">
-          <!-- Selected user pills -->
-          <div v-for="target in selectedTargets" :key="target.userId" class="invite-pill">
-            <div class="invite-pill-avatar">
-              <img v-if="getUserAvatar(target)" :src="getUserAvatar(target)!" alt="" class="pill-avatar-img" />
-              <div v-else class="pill-avatar-placeholder">{{ getInitial(target.displayName, target.userId) }}</div>
-            </div>
-            <span class="invite-pill-name">{{ target.displayName || shortMxName(target.userId) }}</span>
-            <button class="invite-pill-remove" :disabled="isInviting" @click="removeTarget(target)">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
-            </button>
+    <!-- Searching indicator -->
+    <div v-if="isSearching" class="invite-loading">
+      <div class="invite-spinner" />
+      {{ t('common.loading') }}
+    </div>
+
+    <!-- User sections -->
+    <div v-else-if="!isInviting" class="invite-user-sections">
+      <!-- Suggestions section (shown when no search query) -->
+      <div v-if="!searchQuery.trim() && combinedResults.length > 0" class="invite-section">
+        <h4 class="invite-section-title">{{ t('matrixChat.suggestions') }}</h4>
+        <div
+          v-for="user in combinedResults.slice(0, 5)"
+          :key="user.userId"
+          class="invite-user-row"
+          :class="{ 'invite-user-row--selected': selectedTargets.some(t => t.userId === user.userId) }"
+          @click="toggleTarget(user)"
+        >
+          <div class="invite-user-avatar">
+            <img v-if="getUserAvatar(user)" :src="getUserAvatar(user)!" alt="" class="user-avatar-img" />
+            <div v-else class="user-avatar-placeholder">{{ getInitial(user.displayName, user.userId) }}</div>
           </div>
-          <!-- Search input -->
-          <input
-            v-model="searchQuery"
-            class="invite-search-input"
-            :placeholder="selectedTargets.length > 0 ? '' : t('matrixChat.searchUsers')"
-            :disabled="isInviting"
-            autofocus
-            @input="handleInput"
-          />
-          <!-- Invite/Go button -->
-          <button
-            class="invite-go-btn"
-            :disabled="!canInvite || isInviting"
-            @click="handleInviteAll"
-          >
-            {{ isInviting ? t('common.loading') : t('matrixChat.inviteUser') }}
-          </button>
-        </div>
-
-        <!-- Error -->
-        <div v-if="inviteError" class="invite-error">{{ inviteError }}</div>
-
-        <!-- Searching indicator -->
-        <div v-if="isSearching" class="invite-loading">
-          <div class="invite-spinner" />
-          {{ t('common.loading') }}
-        </div>
-
-        <!-- User sections -->
-        <div v-else-if="!isInviting" class="invite-user-sections">
-          <!-- Suggestions section (shown when no search query) -->
-          <div v-if="!searchQuery.trim() && combinedResults.length > 0" class="invite-section">
-            <h4 class="invite-section-title">{{ t('matrixChat.suggestions') }}</h4>
-            <div
-              v-for="user in combinedResults.slice(0, 5)"
-              :key="user.userId"
-              class="invite-user-row"
-              :class="{ 'invite-user-row--selected': selectedTargets.some(t => t.userId === user.userId) }"
-              @click="toggleTarget(user)"
-            >
-              <div class="invite-user-avatar">
-                <img v-if="getUserAvatar(user)" :src="getUserAvatar(user)!" alt="" class="user-avatar-img" />
-                <div v-else class="user-avatar-placeholder">{{ getInitial(user.displayName, user.userId) }}</div>
-              </div>
-              <div class="invite-user-info">
-                <span class="invite-user-name">{{ user.displayName || shortMxName(user.userId) }}</span>
-                <span class="invite-user-id" :title="user.userId">{{ stripHomeserver(user.userId) }}</span>
-              </div>
-              <div class="invite-user-check">
-                <svg v-if="selectedTargets.some(t => t.userId === user.userId)" width="18" height="18" viewBox="0 0 24 24" fill="var(--accent-primary)" stroke="none"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
-              </div>
-            </div>
+          <div class="invite-user-info">
+            <span class="invite-user-name">{{ user.displayName || shortMxName(user.userId) }}</span>
+            <span class="invite-user-id" :title="user.userId">{{ stripHomeserver(user.userId) }}</span>
           </div>
-
-          <!-- Search results section -->
-          <div v-if="searchQuery.trim() && combinedResults.length > 0" class="invite-section">
-            <h4 class="invite-section-title">{{ t('matrixChat.searchUsers') }}</h4>
-            <div
-              v-for="user in combinedResults"
-              :key="user.userId"
-              class="invite-user-row"
-              :class="{ 'invite-user-row--selected': selectedTargets.some(t => t.userId === user.userId) }"
-              @click="toggleTarget(user)"
-            >
-              <div class="invite-user-avatar">
-                <img v-if="getUserAvatar(user)" :src="getUserAvatar(user)!" alt="" class="user-avatar-img" />
-                <div v-else class="user-avatar-placeholder">{{ getInitial(user.displayName, user.userId) }}</div>
-              </div>
-              <div class="invite-user-info">
-                <span class="invite-user-name">{{ user.displayName || shortMxName(user.userId) }}</span>
-                <span class="invite-user-id" :title="user.userId">{{ stripHomeserver(user.userId) }}</span>
-              </div>
-              <div class="invite-user-check">
-                <svg v-if="selectedTargets.some(t => t.userId === user.userId)" width="18" height="18" viewBox="0 0 24 24" fill="var(--accent-primary)" stroke="none"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
-              </div>
-            </div>
+          <div class="invite-user-check">
+            <svg v-if="selectedTargets.some(t => t.userId === user.userId)" width="18" height="18" viewBox="0 0 24 24" fill="var(--accent-primary)" stroke="none"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
           </div>
-
-          <!-- No results -->
-          <div v-if="searchQuery.trim() && combinedResults.length === 0 && !isSearching" class="invite-empty">
-            {{ t('matrixChat.noUsersFound') }}
-          </div>
-        </div>
-
-        <!-- Invite in progress -->
-        <div v-if="isInviting" class="invite-loading">
-          <div class="invite-spinner" />
-          {{ t('matrixChat.inviteSending') }}
         </div>
       </div>
+
+      <!-- Search results section -->
+      <div v-if="searchQuery.trim() && combinedResults.length > 0" class="invite-section">
+        <h4 class="invite-section-title">{{ t('matrixChat.searchUsers') }}</h4>
+        <div
+          v-for="user in combinedResults"
+          :key="user.userId"
+          class="invite-user-row"
+          :class="{ 'invite-user-row--selected': selectedTargets.some(t => t.userId === user.userId) }"
+          @click="toggleTarget(user)"
+        >
+          <div class="invite-user-avatar">
+            <img v-if="getUserAvatar(user)" :src="getUserAvatar(user)!" alt="" class="user-avatar-img" />
+            <div v-else class="user-avatar-placeholder">{{ getInitial(user.displayName, user.userId) }}</div>
+          </div>
+          <div class="invite-user-info">
+            <span class="invite-user-name">{{ user.displayName || shortMxName(user.userId) }}</span>
+            <span class="invite-user-id" :title="user.userId">{{ stripHomeserver(user.userId) }}</span>
+          </div>
+          <div class="invite-user-check">
+            <svg v-if="selectedTargets.some(t => t.userId === user.userId)" width="18" height="18" viewBox="0 0 24 24" fill="var(--accent-primary)" stroke="none"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- No results -->
+      <div v-if="searchQuery.trim() && combinedResults.length === 0 && !isSearching" class="invite-empty">
+        {{ t('matrixChat.noUsersFound') }}
+      </div>
     </div>
-  </div>
+
+    <!-- Invite in progress -->
+    <div v-if="isInviting" class="invite-loading">
+      <div class="invite-spinner" />
+      {{ t('matrixChat.inviteSending') }}
+    </div>
+  </UiDialogShell>
 </template>
 
 <style scoped lang="scss">
@@ -321,70 +309,6 @@ onUnmounted(() => {
 // matrix-chat 本地：强调色底上的文字（上游 variables.scss 无此变量）
 $text-on-accent: var(--bg-primary);
 
-
-.invite-dialog-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: var(--ia-z-modal, 1000);
-}
-
-.invite-dialog {
-  background: $bg-card;
-  border-radius: $radius-lg;
-  width: 520px;
-  max-width: 90vw;
-  max-height: 85vh;
-  display: flex;
-  flex-direction: column;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
-}
-
-.invite-dialog-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 20px;
-  border-bottom: 1px solid $border-color;
-}
-
-.invite-dialog-title {
-  font-size: 18px;
-  font-weight: 600;
-  color: $text-primary;
-  margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.invite-dialog-close {
-  width: 32px;
-  height: 32px;
-  border: none;
-  background: none;
-  color: $text-muted;
-  cursor: pointer;
-  border-radius: $radius-sm;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background-color $transition-fast;
-
-  &:hover { background: rgba(var(--text-muted-rgb), 0.08); color: $text-primary; }
-}
-
-.invite-dialog-body {
-  flex: 1;
-  overflow-y: auto;
-  padding: 16px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
 
 .invite-dialog-help {
   font-size: 13px;
