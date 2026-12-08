@@ -1,7 +1,8 @@
 {
   "taskId": "full-retro-six-batches-20261208",
-  "statement": "全面复盘改进批六批：合并完整性（钩子合并中不撤出 vendor＋推送前核对）、出错时行为（预算策略三态、IDE Git 归属闸、注入自愈核对、补丁头解析）、空转守门复活（隔离守门、依赖豁免失效、runtime 对账、重复键、发版预检构建）、同类残留清完（curl 超时、HTTP 出口与敏感键、主驱动容错）、客户端合一（弹窗外壳、房间类型、vitest 并发、健康态）、文档与技能对齐（机制图、仓规 CI 清单、图表数、台账退役）",
+  "statement": "全面复盘改进批六批（合并完整性、出错时行为、空转守门复活、同类残留清完、客户端合一、文档与技能对齐）",
   "scope": [
+    ".qgate/**",
     ".swarm-yuan/**",
     "AGENTS.md",
     "config/**",
@@ -10,7 +11,8 @@
     "package.json",
     "scripts/**",
     "simharness/**",
-    "skills/swarm-yuan/**"
+    "skills/swarm-yuan/**",
+    "vitest.config.ts"
   ],
   "acceptance": [
     "When 冲突合并收尾时暂存 vendor/ Then 钩子不撤出且合并提交保留分支侧内容",
@@ -25,5 +27,11 @@
     "When 拓扑端点失败 Then 工作台显示健康状态暂不可得"
   ],
   "confirmedBy": "用户 2026-12-08 按建议修复",
-  "confirmedAt": "2026-12-08T12:07:21.113Z"
+  "confirmedAt": "2026-12-08T12:43:29.183Z",
+  "revisions": [
+    {
+      "at": "2026-12-08T12:43:29.183Z",
+      "reason": "补 qgate 登记文件与 vitest 配置（卡登记固有范围，首例 e9aef9dfd 同做法）"
+    }
+  ]
 }
