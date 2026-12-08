@@ -237,6 +237,14 @@
       "treeHash": "5cb0cc3a8a03762b293bc426a71f2e49aef66d47",
       "createdAt": "2026-12-08",
       "note": "v1.0.28 发布轮实际打包 commit 58448ccaf（tree 5cb0cc3a，读数回填之后的分支尖）；标签显式指向该打包提交；合并提交 1f864463a 于 2026-12-08 01:24（北京时间） 推送；GitHub Release 三资产回验 digest 相符（tar 356,585,326B 5da9c54e／zip 85,186,940B b0d73ab4／SUMS 221B 0e6aedec），发布后下载回来按校验件复算两件一致；ModelScope a1cd344→8c2a273，公网下载三件按校验件复算一致；发版回归：最终代码树 56c6026e1 上全量 25 面全部通过（带 --no-cache 的第四轮墙钟 1701 秒、逐面合计 2501 秒），此前三轮读数与三处测试侧修复见发版规格；准出链 15 步全过（2026-12-08 01:01:11–01:16:36，逐步合计 876 秒，回执 `.qgate/release-gate.json` status=complete）：qgate-build 1.2 秒、gate-basic-check 776.8 秒（真 `npm test`，JUnit 11673 例 0 失败 0 错误 14 跳过）、gate-harness-eval 3.8 秒、L0.convention-alignment 1.8 秒、L1.symbol-grounding 3.7 秒、L0.acceptance-coverage 1.7 秒、L0.registers 1.6 秒、L0.requirement-trace 1.7 秒、L0.scope-check 1.7 秒、governance.orgscale 8.0 秒、hrgov.workunit-contract 11.4 秒、typecheck-harness 5.2 秒、typecheck-client 28.1 秒、build-full 29.2 秒、release-report 0.1 秒；bundle 身份复算相符（bundleId eddcb226…，530 补丁／19 资产）。准出链首跑在午夜前后查出驾驶舱运行轨迹弹窗测试的跨午夜缺陷，根治后重跑。"
+    },
+    {
+      "id": "v1.0.29-overlay",
+      "tag": "v1.0.29-overlay",
+      "commit": "9023b338f6d50de3db2d573839f6dbe37a16fb6b",
+      "treeHash": "07958cc50274bc62887de162d52332fe64ef581e",
+      "createdAt": "2026-12-08",
+      "note": "v1.0.29 发布轮实际打包 commit 9023b338f（tree 07958cc5，借出任务卡之后的分支尖）；标签显式指向该打包提交；主干合并提交 dd694124d 于 2026-12-08 16:55（北京时间） 推送，其 vendor 内容因解冲突后的提交没带 VENDOR_SYNC=1 被提交钩子撤出，17:25 由 6e1400b4d 补回（vendor 与打包提交差异 0）；GitHub Release 三资产回验 digest 相符（tar 358,646,184B 2df8f2ff／zip 85,186,952B 6b6673c5／SUMS 221B 5108d300），发布后下载回来按校验件复算两件一致；ModelScope 8c2a273→d3632da，公网下载三件按校验件复算一致；发版回归：版本进位提交 12c7f3d76 上全量 26 面 26 通过（带 --no-cache，墙钟 2152 秒、逐面合计 3748 秒）；准出链 15 步全过（16:01:56–16:18:15，墙钟 979 秒；打包脚本整体 16:01:56–16:19:02；回执 `.qgate/release-gate.json` status=complete）：qgate-build 1.3 秒、gate-basic-check 874.3 秒（真 `npm test`）、gate-harness-eval 4.7 秒、L0.convention-alignment 1.8 秒、L1.symbol-grounding 3.0 秒、L0.acceptance-coverage 1.7 秒、L0.registers 1.7 秒、L0.requirement-trace 1.9 秒、L0.scope-check 1.9 秒、governance.orgscale 9.0 秒、hrgov.workunit-contract 12.6 秒、typecheck-harness 5.5 秒、typecheck-client 27.1 秒、build-full 29.7 秒、release-report 0.2 秒；bundle 身份复算相符（bundleId c76a78f4…，532 补丁／19 资产）。预检首跑因新建工作树里八道发布门未执行而无结论，补跑后重跑通过；准出链首跑随会话中断中止，重跑通过。"
     }
   ],
   "packaging": {

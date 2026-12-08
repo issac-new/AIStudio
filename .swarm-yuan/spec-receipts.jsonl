@@ -740,3 +740,7 @@
 {"at":"2026-12-08T05:50:16Z","spec":"docs/superpowers/specs/2026-12-08-decisions-execution-zcode-release.md","receipt":"d60ad7f6e2c006f4289b149586d755e0399660b4","commit":"12c7f3d76"}
 {"at":"2026-12-08T07:40:10Z","spec":"docs/superpowers/specs/2026-12-08-anthropic-fde-13steps-absorption.md","receipt":"64ab0888d403367a99b1cbfbcb027c6b56ce3b69","commit":"41550636a"}
 {"at":"2026-12-08T08:05:34Z","spec":"docs/superpowers/specs/2026-12-08-family-teacher-content-quality-absorption.md","receipt":"949afcd3ef5c31991a7ea52460cd2a0b9a53169d","commit":"41550636a"}
+{"at":"2026-12-08T09:48:34Z","spec":"docs/superpowers/specs/2026-12-08-release-v1.0.29-overlay.md","receipt":"ad6c717d9bbe9f202cc4e3947b460e85ab0a047b","commit":"6e1400b4d"}
+{"at":"2026-12-08T09:48:34Z","spec":"docs/superpowers/specs/2026-10-23-swarmstudio-design-ledger.md","receipt":"0880230b8c0f6478a0e34dd676276d68a7ac938f","commit":"6e1400b4d"}
+{"at":"2026-12-08T09:48:34Z","spec":"docs/superpowers/specs/2026-12-08-zcode-420-sync-tar-fix.md","receipt":"ae69ba481ed9f7d22c0f48d03e81b80c5b1bb97f","commit":"6e1400b4d"}
+{"at":"2026-12-08T09:48:34Z","spec":"docs/superpowers/specs/2026-12-08-decisions-execution-zcode-release.md","receipt":"b11340a0785ac3a8ceb39705da19c603aaf3859d","commit":"6e1400b4d"}

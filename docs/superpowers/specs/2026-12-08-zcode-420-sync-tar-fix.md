@@ -1,6 +1,6 @@
 # 2026-12-08 zcode 4.2.0 同步与 tar 通告族修复
 
-> 状态：已在工作树 `.claude/worktrees/zcode-420-sync`（分支 `feat/zcode-420-sync`）完成实现与验证，未合并、未推送、未发版；引擎部署位 `~/.hermes/ycode/zcode.cjs` 未覆盖。依据用户 2026-12-08 指令「zcode 同步更新升级到 4.2.0，修复 tar 问题」，起因是同日全功能回归的依赖审计面报出两条清单外高危。同型先例：`2026-11-23-zcode-400-upgrade-release.md`、`2026-11-11-zcode-3180-sync-and-qwen-absorb.md`。同日七项裁决的后续处置（遥测钉值、新测试面、构建戳记、推演脚本竞态、合并发版与部署位覆盖）记在规格 `2026-12-08-decisions-execution-zcode-release.md` 与文末补记；本规格正文保留同步批当时的判断与读数。
+> 状态：已随 v1.0.29-overlay 于 2026-12-08 合并、推送并发布（发版分支合并提交 264d0c11a，主干合并提交 dd694124d 与补回提交 6e1400b4d，打包提交 9023b338f）；引擎部署位 `~/.hermes/ycode/zcode.cjs` 已于当日换成经回归验证的构建件，读数见发版规格 `2026-12-08-release-v1.0.29-overlay.md`。实现与验证当时在工作树 `.claude/worktrees/zcode-420-sync`（分支 `feat/zcode-420-sync`）完成。依据用户 2026-12-08 指令「zcode 同步更新升级到 4.2.0，修复 tar 问题」，起因是同日全功能回归的依赖审计面报出两条清单外高危。同型先例：`2026-11-23-zcode-400-upgrade-release.md`、`2026-11-11-zcode-3180-sync-and-qwen-absorb.md`。同日七项裁决的后续处置（遥测钉值、新测试面、构建戳记、推演脚本竞态、合并发版与部署位覆盖）记在规格 `2026-12-08-decisions-execution-zcode-release.md` 与文末补记；本规格正文保留同步批当时的判断与读数。
 
 写给谁看：本仓 AI 会话与后续接手者，用来判断这一批把 zcode 底座换到了哪一提交、tar 的问题是怎么修的、哪条依赖钉值为什么必须抬、哪些事情有意没做。
 
