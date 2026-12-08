@@ -779,3 +779,5 @@
 {"at":"2026-12-08T16:04:28Z","spec":"docs/superpowers/specs/2026-12-08-systemic-retro-pending-batch.md","receipt":"48250e782f730dd292a99f11866ac37e32587e40","commit":"60946df2e"}
 {"at":"2026-12-08T16:21:41Z","spec":"docs/superpowers/specs/2026-12-08-dependency-patch-double-apply-guard.md","receipt":"1b610d7a1b9ed42fef5c05b44b1a1819a6e0376b","commit":"47817b3df"}
 {"at":"2026-12-08T17:32:29Z","spec":"docs/superpowers/specs/2026-11-27-task-card-single-slot-return.md","receipt":"90de100275ccac04dd2daf5d7db6daa379f0fb7f","commit":"b569d8914"}
+{"at":"2026-12-08T18:02:40Z","spec":"docs/superpowers/specs/2026-12-08-dependency-patch-double-apply-guard.md","receipt":"9e7cbc9b38daf18a5aaa18f69c62c58d3c295785","commit":"aadf3f6bb"}
+{"at":"2026-12-08T18:03:35Z","spec":"docs/superpowers/specs/2026-12-08-dependency-patch-double-apply-guard.md","receipt":"b0acfd48519510b2e1d7359d80ff721667dc78b7","commit":"aadf3f6bb"}

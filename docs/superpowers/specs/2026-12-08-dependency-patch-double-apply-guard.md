@@ -30,12 +30,14 @@
 3. **测试**：`zcode-engine-ensure.test.ts` 43 例全过（含 3 个解析器用例、7 个状态判定用例、4 个进程级用例）；`regression-matrix.test.ts` 50 例全过（含新增的引擎面准备步同源用例）。
 4. **变异探针**：7 株（去重复判定／去 ensure 检查／去 install-cli 检查／deps 不核对／deps 无条件重装／解析器误认文件头／不判应用前的样子）全部被测试抓住并点名。
 5. **端到端**：实验树上（补丁被打了 2 遍的依赖树）`ensure` 与 `install-cli` 退出 1 且不构建不部署；`deps` 修好后再跑通过。
-6. **合并档回归**（2026-12-09 00:18 读数）：16 面 14 通过 2 失败 0 未执行。两例失败均与本批无关——`py-team` 23 例全因内置盘可用空间 9.4 GB 低于脚本预检阈值 10 GB 被预检拒绝（与本批文件面不相交）；`vitest` 面 2 例失败（issue-routes 钩子超时 10 秒、kanban-title-edit 撞宿主「hermes update 未重启网关」守卫），两文件单独重跑 9 例全过，定谳为满载环境红。其余 14 面含 sim-gates、qgate、dependency-audit、yc-cli-build 在内的引擎相关面全过。
+6. **deps 模式对可自愈问题先自愈再判定**（2026-12-09 凌晨增补）：持续集成 Ycode 作业（注入→`pnpm install --frozen-lockfile`→跑五个面）实证——面与面之间不重建依赖树，pnpm 在装过的树上再跑一句 install 会把 @ai-sdk 两个包的补丁再打一遍（段 1→2），deps 守门若不处理，第二个面起全被判重复应用挡住。deps 模式现对「重复应用／目标文件不在」先自愈一次（删掉重打的包、重装一次，实测回到 1 段），仍不过才退出 1；ensure 与 install-cli 面向部署位不自愈。44 例全过（含新增的 deps 自愈用例）。
+7. **合并档回归**（2026-12-09 00:18 读数）：16 面 14 通过 2 失败 0 未执行。两例失败均与本批无关——`py-team` 23 例全因内置盘可用空间 9.4 GB 低于脚本预检阈值 10 GB 被预检拒绝（与本批文件面不相交）；`vitest` 面 2 例失败（issue-routes 钩子超时 10 秒、kanban-title-edit 撞宿主「hermes update 未重启网关」守卫），两文件单独重跑 9 例全过，定谳为满载环境红。其余 14 面含 sim-gates、qgate、dependency-audit、yc-cli-build 在内的引擎相关面全过。
 
 **未做与未验证**（提交前更新）
 
 - 合并档回归读数记在本条之下。
 - 把 `node_modules` 改名进隔离区＋`deps` 重装这一步在实验树上做过；主检出没有重做（主检出依赖本来就是干净装的一遍态）。
+- b569d8914 触发的持续集成 regression-axes 失败（Ycode 五面被 deps 守门全挡＋sim-gates 的 mx-clean-keep-rooms）由本条 deps 自愈修复覆盖，随自愈修复提交后由下一次推送的持续集成复核。
 
 ## 任务卡七项
 
@@ -76,5 +78,6 @@ DESIGN_SYNC: touched
 DESIGN_DOCS: docs/DESIGN.md, docs/manuals/aistudio-operations-reference.md
 
 - `docs/DESIGN.md` 部署段补一句：构建与部署之前要过注入态检查与依赖补丁完整性检查，并写明成因（pnpm patchedDependencies 就地打补丁、原样重装重复应用）。
+- 2026-12-09 凌晨增补：deps 模式对可自愈问题（重复应用／目标文件不在）先自愈再判定，持续集成 Ycode 作业里 pnpm 会把补丁重复打；本条已随源码同步进 `docs/DESIGN.md` 部署段（检查接在依赖就绪之后、含自愈语义）。
 - 运维参考的部署小节同步检查的存在与回归矩阵准备步的形态；指向引擎脚本的行号锚按差异对位重算。
 - 无契约格式变更：`.aistudio-stamp` 两行形态不变。

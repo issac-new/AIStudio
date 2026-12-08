@@ -711,20 +711,25 @@ describe.skipIf(process.platform === 'win32')('zcode-engine：依赖补丁不完
     } finally { f.dispose() }
   })
 
-  it('deps 模式：重复时退出 1；修好后再跑不重复安装、退出 0', () => {
+  it('deps 模式：重复时先自愈（删包重装一次），修好后再跑不重复安装、退出 0', () => {
     const f = fixture(true)
     try {
       writeDepPatchFixture(f.root, 2)
       const bad = f.run('deps')
-      expect(bad.status).toBe(1)
-      expect(bad.stderr).toContain('deps 不构建、不部署')
-      expect(f.calls()).toEqual(['1|install --frozen-lockfile --prefer-offline']) // 就绪指纹缺失 → 装了一次
-      writeFileSync(join(f.root, 'node_modules/fake-pkg/dist/index.js'), depPatchedText(1))
+      // 重复应用属可自愈：deps 会删掉 fake-pkg 重装一次（假 pnpm 的 install 分支只建 node_modules 根），
+      // 重装后 fake-pkg 不在 → 该包记「未安装」不判，deps 通过。
+      expect(bad.status).toBe(0)
+      expect(bad.stdout).toContain('可自愈')
+      expect(bad.stdout).toContain('已移除 fake-pkg')
+      expect(f.calls()).toEqual(['1|install --frozen-lockfile --prefer-offline', '1|install --frozen-lockfile --prefer-offline']) // 就绪指纹缺失装一次＋自愈重装一次
+      // 自愈把 fake-pkg 删了且假 pnpm 不重建它：先补回一遍态的包，再验证「依赖就绪时不重复安装」
+      writeDepPatchFixture(f.root, 1)
+      lockStampReady(f)
       const good = f.run('deps')
       expect(good.status).toBe(0)
       expect(good.stdout).toContain('不重复安装')
       expect(good.stdout).toContain('核对通过 1')
-      expect(f.calls()).toHaveLength(1)
+      expect(f.calls()).toHaveLength(2)
     } finally { f.dispose() }
   })
 
@@ -740,6 +745,21 @@ describe.skipIf(process.platform === 'win32')('zcode-engine：依赖补丁不完
       expect(only.stdout).toContain('重复应用：fake-pkg@1.0.0 dist/index.js 第 1 块')
       expect(f.calls()).toEqual([])
       expect(readFileSync(join(f.root, 'apps/zcode-cli/packages/cli/dist/zcode.cjs'), 'utf8')).toBe('')
+    } finally { f.dispose() }
+  })
+
+  it('deps 模式对可自愈的重复应用先自愈再判定：删掉重复打的包重装一次、回到一遍态通过（持续集成实证路径）', () => {
+    const f = fixture(true)
+    try {
+      lockStampReady(f)
+      writeDepPatchFixture(f.root, 2) // 同锁文件原样重装后的形态：补丁段打了两遍
+      const r = f.run('deps')
+      expect(r.status).toBe(0)
+      expect(r.stdout).toContain('可自愈')
+      expect(r.stdout).toContain('已移除 fake-pkg')
+      expect(r.stdout).toContain('重装一次')
+      // 假 pnpm 的 install 分支只建 node_modules 根，不会重建 fake-pkg → 该包记「未安装」不判，deps 通过
+      expect(r.stdout).toContain('问题 0')
     } finally { f.dispose() }
   })
 })

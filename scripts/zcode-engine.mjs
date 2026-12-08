@@ -32,7 +32,7 @@
 //     引擎已在跑,不重复拉起(幂等)。
 import { spawn, spawnSync } from 'child_process';
 import { createHash } from 'crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { createConnection } from 'net';
 import { homedir } from 'os';
 import { relative, resolve } from 'path';
@@ -339,7 +339,7 @@ export function describeDependencyPatchState(state) {
 // （本函数只在构建之前调用）。
 function refuseBrokenDependencyPatches(state, mode) {
   for (const line of describeDependencyPatchState(state)) console.error(`[zcode-engine] ${line}`);
-  console.error(`[zcode-engine] 依赖补丁不完整，${mode} 不构建、不部署 —— 把 vendor/zcode/node_modules 改名移开后重跑（ensure 会按锁文件重装；原样重装会把补丁重复打到已打过补丁的文件上）`);
+  console.error(`[zcode-engine] 依赖补丁不完整，${mode} 不构建、不部署 —— 把 vendor/zcode/node_modules 改名移开后重跑（ensure 会按锁文件重装；同锁文件原样重装会把补丁重复打到已打过补丁的文件上）`);
   process.exit(1);
 }
 
@@ -348,6 +348,34 @@ function requireDependencyPatchesIntact(mode) {
   const state = dependencyPatchState();
   if (state.ok) return;
   refuseBrokenDependencyPatches(state, mode);
+}
+
+// deps 模式（回归矩阵引擎面的准备步）在判定之前的自愈（2026-12-09，持续集成 Ycode 作业实证）：
+// 持续集成是「注入→pnpm install→跑五个面」，面与面之间不重建依赖树；pnpm 在「装过一遍」的树上
+// 再跑一句 install 会把 @ai-sdk 两个包的依赖补丁再打一遍（补丁段 1→2），deps 步若不处理，第二个
+// 面起全部被判重复应用挡住。这里对这两类已知可自愈的问题处理一次：
+//   - repeated（同一枚补丁打了多遍）：把该包从 node_modules 里删掉，再装一次（实测回到 1 段）；
+//   - target-missing（补丁目标文件不在，多见于 vitest 这类版本漂移的包）：补装一次。
+// 处理完再判定；仍不过才拒绝。ensure 与 install-cli 不自愈——它们面向部署位，坏了要人来看。
+function healDependencyPatches(state, logTag) {
+  const byPackage = new Map();
+  for (const p of state.problems) {
+    if (p.kind !== 'repeated' && p.kind !== 'target-missing') return false;
+    byPackage.set(p.patch, p.kind);
+  }
+  if (byPackage.size === 0) return false;
+  const modules = resolve(zcodeRoot, 'node_modules');
+  const removed = [];
+  for (const spec of byPackage.keys()) {
+    const name = spec.slice(0, spec.lastIndexOf('@'));
+    const dir = resolve(modules, name);
+    if (!existsSync(dir)) continue;
+    rmSync(dir, { recursive: true, force: true });
+    removed.push(name);
+  }
+  if (removed.length === 0) return false;
+  log(logTag, `依赖补丁可自愈（${[...byPackage.values()].includes('repeated') ? '重复应用' : ''}${[...byPackage.values()].includes('repeated') && [...byPackage.values()].includes('target-missing') ? '、' : ''}${[...byPackage.values()].includes('target-missing') ? '目标文件不在' : ''}）：已移除 ${removed.join('、')}，重装一次`);
+  return installDependencies('依赖补丁自愈重装', logTag);
 }
 
 /**
@@ -705,8 +733,13 @@ else if (isDirectRun && mode === 'deps') {
   } else {
     log('deps', '依赖已就绪(锁文件未变),不重复安装');
   }
-  // 核对结果总是打一行总数：回归日志里看得出「这一步真核对了」；不完整就退出，后面的引擎面不构建。
-  const state = dependencyPatchState();
+  // 核对结果总是打一行总数：回归日志里看得出「这一步真核对了」；可自愈的问题（重复应用、
+  // 目标文件不在）先自愈一次再判定，仍不过才退出 1——持续集成 Ycode 作业实测 pnpm 会在装过的
+  // 树上把补丁再打一遍，第二个面起全被挡住就不是守门而是挡路。
+  let state = dependencyPatchState();
+  if (!state.ok && healDependencyPatches(state, 'deps')) {
+    state = dependencyPatchState();
+  }
   console.log(`[zcode-engine:deps] ${describeDependencyPatchState(state)[0]}`);
   if (!state.ok) refuseBrokenDependencyPatches(state, 'deps');
 }
