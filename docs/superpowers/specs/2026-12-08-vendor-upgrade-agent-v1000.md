@@ -52,9 +52,9 @@
 - [x] 基线换血对账：暂存文件面与上游 `git diff --name-status` 双向差集；入库树对象 = `v1.0.0^{tree}`（`92b4218df`）。
 - [x] 工作树干净基线 `clean` + `inject`：全通道 applied（532/532，agent 122），零失败；幂等二连（第二遍 noop）。
 - [x] runtime 覆盖层三方比对与 py-runtime 面：72 条目分类（38 三方一致、16 滞后重镜像、4 外科合并、3 载体保持、11 覆盖层独有），py-runtime 290/290。
-- [ ] 拼合树 pytest：补丁自带测试集，与换血前主检出同红集，净红 0。
+- [x] 拼合树 pytest：补丁自带测试集 72 文件逐文件隔离跑，与换血前主检出同红集，净红 0（新增 1 红在 `test_kanban_db.py`，已归因于补丁 827 的 `SessionSource` 序列化字段，修复后复跑通过）。
 - [x] 载体链一致性：`release:check`、版本字面量残留扫描（守门测试全绿，行号锚点守门按已提交基线判定，提交后变绿）。
-- [ ] `npm test` 全量与 `npm run regress -- --scope merge`。
+- [ ] `npm test` 全量与 `npm run regress -- --scope merge`（进行中）。
 - [ ] 独立审查。
 
 ## 设计文档影响

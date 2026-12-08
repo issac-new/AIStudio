@@ -89,7 +89,7 @@ describe('diffGitSections：两种文件头写法都认', () => {
     expect(diffGitSections(text).map((s) => s.to)).toEqual(['x/one.ts', 'x/two.ts'])
   })
 
-  it('patches/series 在册补丁全量解析：文件头段数=985（改动前只认出 951）', () => {
+  it('patches/series 在册补丁全量解析：文件头段数=986（改动前只认出 951）', () => {
     const series = readFileSync(resolve(PATCHES_DIR, 'series'), 'utf8')
       .split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'))
     expect(series.length).toBe(513)
@@ -97,7 +97,7 @@ describe('diffGitSections：两种文件头写法都认', () => {
     for (const p of series) {
       sections += diffGitSections(readFileSync(resolve(PATCHES_DIR, p), 'utf8')).length
     }
-    // 985 = 951 标准写法 + 34 去前缀写法（2026-12-08 实测；series 变更时随实数更新）
-    expect(sections).toBe(985)
+    // 986 = 951 标准写法 + 34 去前缀写法 + 1 补丁 827 修复新增段（2026-12-09 实测；series 变更时随实数更新）
+    expect(sections).toBe(986)
   })
 })

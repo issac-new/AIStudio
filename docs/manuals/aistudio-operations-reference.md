@@ -211,7 +211,7 @@ hermes gateway run
 curl --fail --silent --show-error http://127.0.0.1:8650/health
 ```
 
-前台 `gateway run` 便于预演观察；`gateway start` 是服务化启动。命令入口见 `vendor/hermes-agent/hermes_cli/gateway.py:4790-4793,5562-5566`，服务化安装见同文件 `5066-5089`。当前团队配置把 API 地址从上游缺省 8642 改为 `127.0.0.1:8650`。`team/config.yaml:521-533`、`vendor/hermes-agent/gateway/platforms/api_server.py:169-171`。
+前台 `gateway run` 便于预演观察；`gateway start` 是服务化启动。命令入口见 `vendor/hermes-agent/hermes_cli/gateway.py:4897-4903,5066-5089`，服务化安装见同文件 `5066-5089`。当前团队配置把 API 地址从上游缺省 8642 改为 `127.0.0.1:8650`。`team/config.yaml:521-533`、`vendor/hermes-agent/gateway/platforms/api_server.py:169-171`。
 
 `API_SERVER_KEY` 缺失、占位、短于 16 字符或强度无法校验时，API server 即使只绑回环也拒绝启动。`vendor/hermes-agent/gateway/platforms/api_server.py:3882-3911`（注入态行号）。basic `/health` 只证明 API adapter 可响应，不证明模型、dispatcher 或 worker 已完成任务。`vendor/hermes-agent/gateway/platforms/api_server.py:2265-2267`。
 
