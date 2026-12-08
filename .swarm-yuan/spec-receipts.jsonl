@@ -766,3 +766,4 @@
 {"at":"2026-12-08T14:37:40Z","spec":"docs/superpowers/specs/2026-12-08-simharness-lexical-sweep.md","receipt":"d14ad2a30a751e31f8d821e2dc1c8ab34e45dad6","commit":"f01e2737b"}
 {"at":"2026-12-08T14:37:40Z","spec":"docs/superpowers/specs/2026-12-08-gateway-credentials-auth-gate.md","receipt":"201f302cada332b7c516598b2c983fa0ab44efe0","commit":"f01e2737b"}
 {"at":"2026-12-08T14:38:11Z","spec":"docs/superpowers/specs/2026-12-08-engine-fingerprint-injection-state.md","receipt":"e785a4ead7d378d05cf3d3cfaad47bb6dd83f99e","commit":"f01e2737b"}
+{"at":"2026-12-08T14:46:15Z","spec":"docs/superpowers/specs/2026-11-27-task-card-single-slot-return.md","receipt":"6d6a7bdd43be77be071b4cf77d2c832b00d5bf40","commit":"5d7c5710f"}

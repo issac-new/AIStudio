@@ -1,30 +1,37 @@
 {
-  "taskId": "v1029-followups-three-batches-20261208",
-  "statement": "v1.0.29 收口后的批复三批顺序合并：引擎构建戳记指纹纳入注入态摘要、推演脚本词法清扫（花括号面与断言管道面）、gateway-credentials 加登录会话软闸",
+  "taskId": "full-retro-six-batches-20261208",
+  "statement": "全面复盘改进批六批（合并完整性、出错时行为、空转守门复活、同类残留清完、客户端合一、文档与技能对齐）",
   "scope": [
-    ".qgate/registers/**",
-    "custom/qgate/gate-packs/l0/gates/**",
-    ".swarm-yuan/spec-receipts.jsonl",
-    "config/mechanism-budget.json",
-    "custom/__tests__/**",
-    "custom/client/matrix-chat/**",
-    "custom/server/matrix/**",
-    "docs/DESIGN.md",
-    "docs/manuals/**",
-    "docs/superpowers/specs/**",
-    "scripts/zcode-engine.mjs",
-    "scripts/__tests__/**",
-    "simharness/**"
+    ".qgate/**",
+    ".swarm-yuan/**",
+    "AGENTS.md",
+    "config/**",
+    "custom/**",
+    "docs/**",
+    "package.json",
+    "scripts/**",
+    "simharness/**",
+    "skills/swarm-yuan/**",
+    "vitest.config.ts"
   ],
   "acceptance": [
-    "When 在注入清单缺席的树上构建并写下戳记 Then 补回清单后 ensure 判 source-changed 并重建",
-    "When 注入清单只改写 generatedAt Then 指纹不变且产物不重建",
-    "When 推演目录在词法门扫面内出现断言管道或变量后紧跟非 ASCII 字符 Then 词法门转红并点名文件",
-    "When 支付红线对账计数为 0 Then 判词是待核而不是在案",
-    "When 回环请求未带有效登录令牌访问 gateway-credentials Then 回 200 且 limited 为真且响应不含 accessToken 与 password 字段",
-    "When 回环请求带有效登录令牌 Then 凭据全量下发且没有 limited 字段",
-    "When 会话过期的用户打开矩阵面板 Then 走手动登录路径不弹错误"
+    "When 冲突合并收尾时暂存 vendor/ Then 钩子不撤出且合并提交保留分支侧内容",
+    "When 推送含丢 vendor 合并提交 Then 推送前核对拒绝",
+    "When 预算策略文件损坏 Then strict 拒且默认模式留痕",
+    "When 普通用户访问未注册工作区 Git 面 Then 403",
+    "When 注入新增文件丢失 Then 补齐后核对存在",
+    "When 清单条目已不命中 Then 审计报告 stale",
+    "When 推演脚本含裸 curl Then 守门变红",
+    "When 一次提交带多份合格规格 Then 全部绑收据",
+    "When 中文名源码无规格 Then 提交被拦",
+    "When 拓扑端点失败 Then 工作台显示健康状态暂不可得"
   ],
-  "confirmedBy": "用户 2026-12-08 批复（1 修好、4 继续、5 要改）",
-  "confirmedAt": "2026-12-08T14:37:30.005Z"
+  "confirmedBy": "用户 2026-12-08 按建议修复",
+  "confirmedAt": "2026-12-08T12:43:29.183Z",
+  "revisions": [
+    {
+      "at": "2026-12-08T12:43:29.183Z",
+      "reason": "补 qgate 登记文件与 vitest 配置（卡登记固有范围，首例 e9aef9dfd 同做法）"
+    }
+  ]
 }
