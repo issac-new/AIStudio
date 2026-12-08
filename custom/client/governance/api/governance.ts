@@ -573,7 +573,7 @@ export interface GovernancePostureResp {
     browserAllow: number
     browserDeny: number
     toolBlacklist: number
-    budgetPolicies: number
+    budgetPolicies: number | null
     identityAllowlists: number
     ladderEntries: number
     loadedRuleTotal: number
