@@ -1,25 +1,34 @@
 {
-  "taskId": "k12edu-content-quality-absorption-20261208",
-  "statement": "k12edu 内容质量吸收轮 L042：吸收两篇文章（Claude-Code-Game-Studios、3D互动教材）完善家庭教师团队内容能力——仓内入规格+吸收总账 L042+P160/P161+设计索引；能力本体在宿主技能/SOUL/渲染器。用户指令吸收两文完善 k12edu teams 输出高质量内容",
+  "taskId": "release-v1029-overlay-20261208",
+  "statement": "v1.0.29-overlay 发版批：承载 zcode 4.2.0 同步与 tar 修复批和同日七项裁决执行批（遥测 core 钉值抬到 2.12.0、回归矩阵新增分叉 CLI 包构建面、引擎构建戳记改看产物内容、推演测试脚本断言管道与变量花括号根治并加词法门、匿名端点分类与密钥扫描两项回归遗留出结论），版本载体进位（整体包 1.0.29-overlay、agent teams v0.23.6-team.6、Ycode 4.2.0）与双通道发布，发布后覆盖引擎部署位——用户 2026-12-08 对七项待裁决的答复「合并推送并发版，需要，加，按建议，直接完成，抬到 2.12.0，要。」",
   "scope": [
-    "docs/**",
-    "team/shared/research/**",
+    ".gitleaks.toml",
+    ".github/**",
+    ".qgate/**",
     ".swarm-yuan/**",
-    "custom/qgate/**",
-    ".qgate/**"
+    "AGENTS.md",
+    "README.md",
+    "RELEASE-MANIFEST.json",
+    "RELEASE-NOTES.md",
+    "config/**",
+    "custom/**",
+    "docs/**",
+    "package-lock.json",
+    "package.json",
+    "scripts/**",
+    "simharness/**",
+    "team/**",
+    "vendor/**",
+    "zcode-patches/**"
   ],
   "acceptance": [
-    "When 渲染器插图块端到端 Then HTML出figure/img/figcaption且docx打包真PNG",
-    "When 吸收总账守门跑 Then 17例全过",
-    "When test_internal_process_ids.py跑 Then 家庭域零命中全过",
-    "When vitest轴跑 Then 1348文件全过"
+    "When 读取四模块版本事实源 Then 整体包为 1.0.29-overlay、agent teams 为 v0.23.6-team.6、Ycode 为 4.2.0、驾驶舱为 0.8.39-studio.1、yuan 为 v2.107.2 且 release:check 通过",
+    "When 最终代码树上全量回归执行 Then 26 面通过且发版读数来自带 --no-cache 的那一轮",
+    "When 推送区间用仓内配置做密钥扫描 Then 0 条",
+    "When GitHub Release 与 ModelScope 发布完成 Then 三件产物可下载且摘要与校验件一致、标签指向实际打包提交",
+    "When 引擎部署位覆盖 Then 分叉 CLI 包在隔离 HOME 下经 ACP 冒烟的 initialize 与 session/new 应答形状与覆盖前一致",
+    "When 发布后 Then 任务卡按字节归还 run32-plan-sync-20261126"
   ],
-  "confirmedBy": "用户2026-12-08指令（吸收两文完善k12edu teams），范围与验收由执行会话拟定",
-  "confirmedAt": "2026-12-08T08:59:14.856Z",
-  "revisions": [
-    {
-      "at": "2026-12-08T08:59:14.856Z",
-      "reason": "范围补 custom/qgate——两扇 L0 门的 acknowledgedSha256 绑定文件在 custom/qgate/gate-packs/l0/gates/ 下，推送时要改它们，scope 必须覆盖（2026-12-07 quad 批实锤先例）"
-    }
-  ]
+  "confirmedBy": "用户 2026-12-08 对七项待裁决的答复「合并推送并发版，需要，加，按建议，直接完成，抬到 2.12.0，要。」；范围与验收由执行会话拟定",
+  "confirmedAt": "2026-12-08T05:51:04.086Z"
 }
