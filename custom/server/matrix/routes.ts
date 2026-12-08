@@ -4,6 +4,51 @@ import Router from '@koa/router';
 import { isSafeProfileName, listProfileMatrixAccounts, readGatewayMatrixEnv, readProfileMatrixEnv } from './gateway-env'
 import { loadMatrixSession } from './session-store';
 import { elementWebDirExists, getMatrixServerInfo } from './server-info';
+import { loadUpstreamModule } from '../lib/upstream';
+
+// 测试接缝（与 zcode/engine-controller 的 setAuthEnabledProbeForTests 同形态）：
+// 单测注入软闸判定，避免在 vitest 里拉上游鉴权模块与真实用户库。
+let studioSessionProbe: ((ctx: Koa.Context) => Promise<boolean>) | null = null;
+export function setStudioSessionProbeForTests(fn: ((ctx: Koa.Context) => Promise<boolean>) | null): void {
+  studioSessionProbe = fn;
+}
+
+/**
+ * 登录会话软闸（2026-12-08，规格 2026-12-08-gateway-credentials-auth-gate）：回环四闸只能
+ * 证明「请求来自回环」——同机其他 OS 账号的进程同样过得了四闸、却读不到本账号的 .env。
+ * 这里再要求请求持有有效 Studio 登录令牌：与 requireUserJwt 同一验签链（verifyUserJwt /
+ * getToken / findUserById 三个函数同源加载，不另造验签），加载走 loadUpstreamModule 的
+ * env→vendor→upstream 解析（与 zcode/engine-controller 同形态）。链上任一步失败返回
+ * false，路由进入 limited 降级形态（只回元数据、不下发凭据）；校验失败不返回 401——
+ * 会话过期是常态，渲染成错误弹窗会把常态变故障。
+ */
+async function hasValidStudioSession(ctx: Koa.Context): Promise<boolean> {
+  if (studioSessionProbe) return studioSessionProbe(ctx);
+  try {
+    const auth = ctx.headers.authorization || '';
+    const token = typeof auth === 'string' && auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+    if (!token) return false;
+    const { verifyUserJwt } = loadUpstreamModule(
+      () => require('../../../../upstream/hermes-studio/packages/server/src/modules/studio/middleware/auth'),
+      'hermes-studio', 'packages', 'server', 'src', 'modules', 'studio', 'middleware', 'auth',
+    ) as { verifyUserJwt: (t: string, s: string) => { sub: string | number } | null };
+    const { getToken } = loadUpstreamModule(
+      () => require('../../../../upstream/hermes-studio/packages/server/src/modules/studio/services/auth/token-auth'),
+      'hermes-studio', 'packages', 'server', 'src', 'modules', 'studio', 'services', 'auth', 'token-auth',
+    ) as { getToken: () => Promise<string> };
+    const { findUserById } = loadUpstreamModule(
+      () => require('../../../../upstream/hermes-studio/packages/server/src/modules/studio/repositories/users-store'),
+      'hermes-studio', 'packages', 'server', 'src', 'modules', 'studio', 'repositories', 'users-store',
+    ) as { findUserById: (id: string | number) => { status?: string } | null };
+    const secret = process.env.AUTH_JWT_SECRET || await getToken();
+    const payload = verifyUserJwt(token, secret);
+    if (!payload) return false;
+    const user = findUserById(payload.sub);
+    return !!user && user.status === 'active';
+  } catch {
+    return false;
+  }
+}
 
 /** TCP 对端是否本机回环（127.0.0.0/8 / ::1 / ::ffff:127.x）。 */
 function isLoopbackPeer(addr: string | undefined): boolean {
@@ -100,8 +145,10 @@ export function registerMatrixAuthRoutes(app: Koa) {
   // ?profile=<name>（账号切换器，spec 变更 3）：按名直取该档位 .env 三件套，不走
   // matrix-session 回落（session 是「最近登录」非「该档位」）；非法档位名 400（路径穿越
   // 防线），档位未配齐三件套 404。无参行为不变（凭据链：active .env → session 回落）。
-  router.get('/gateway-credentials', (ctx) => {
+  router.get('/gateway-credentials', async (ctx) => {
     if (!guardLoopbackGatewayAccess(ctx)) return;
+    // 登录会话软闸：未持有有效 Studio 登录令牌时只回元数据（limited），不下发凭据
+    const authed = await hasValidStudioSession(ctx);
 
     // ctx.query 防御：真实 koa 恒有 query（querystring 解析产物），此处 ?? {} 兼容
     // 路由单测的裸 fakeCtx（见 routes.test.ts fakeCtx 构造）
@@ -121,12 +168,13 @@ export function registerMatrixAuthRoutes(app: Koa) {
       }
       // 批二 D8 双形态：kind=password 时下发密码（客户端先密码登录换 token），
       // kind=token 时下发 token——均限回环闸内，与 active 链 token 下发同信任域。
+      // 软闸未过（limited）时两种形态都不下发密钥材料，只回元数据。
       ctx.body = {
         configured: true,
         kind: env.kind,
         homeserverUrl: env.homeserverUrl,
         userId: env.userId,
-        ...(env.kind === 'token' ? { accessToken: env.accessToken } : { password: env.password }),
+        ...(!authed ? { limited: true } : env.kind === 'token' ? { accessToken: env.accessToken } : { password: env.password }),
       };
       return;
     }
@@ -152,8 +200,8 @@ export function registerMatrixAuthRoutes(app: Koa) {
     ctx.body = {
       configured: true,
       homeserverUrl: env.homeserverUrl,
-      accessToken: env.accessToken,
       userId: env.userId,
+      ...(!authed ? { limited: true } : { accessToken: env.accessToken }),
     };
   });
 

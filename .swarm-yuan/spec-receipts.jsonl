@@ -761,3 +761,8 @@
 {"at":"2026-12-08T11:52:06Z","spec":"docs/superpowers/specs/2026-12-08-design-skill-alignment.md","receipt":"aeff20e4ace2b1874e16627a0f69bc5bae95b023","commit":"96bbabe29"}
 {"at":"2026-12-08T13:22:41Z","spec":"docs/superpowers/specs/2026-12-08-engine-fingerprint-injection-state.md","receipt":"92bc7f8a800c52bea8952f8a51d1bd0c80f9a2be","commit":"ceab1af32"}
 {"at":"2026-12-08T13:48:28Z","spec":"docs/superpowers/specs/2026-12-08-simharness-lexical-sweep.md","receipt":"5f3dba18f6f380bb65dfd154676ea549625666e5","commit":"ceab1af32"}
+{"at":"2026-12-08T14:08:39Z","spec":"docs/superpowers/specs/2026-12-08-gateway-credentials-auth-gate.md","receipt":"8d76d1ca1213af788897e7ea99281428084b0629","commit":"ceab1af32"}
+{"at":"2026-12-08T14:37:40Z","spec":"docs/superpowers/specs/2026-12-08-engine-fingerprint-injection-state.md","receipt":"0ce63e1986faba65efa77f397e86607aad33c842","commit":"f01e2737b"}
+{"at":"2026-12-08T14:37:40Z","spec":"docs/superpowers/specs/2026-12-08-simharness-lexical-sweep.md","receipt":"d14ad2a30a751e31f8d821e2dc1c8ab34e45dad6","commit":"f01e2737b"}
+{"at":"2026-12-08T14:37:40Z","spec":"docs/superpowers/specs/2026-12-08-gateway-credentials-auth-gate.md","receipt":"201f302cada332b7c516598b2c983fa0ab44efe0","commit":"f01e2737b"}
+{"at":"2026-12-08T14:38:11Z","spec":"docs/superpowers/specs/2026-12-08-engine-fingerprint-injection-state.md","receipt":"e785a4ead7d378d05cf3d3cfaad47bb6dd83f99e","commit":"f01e2737b"}

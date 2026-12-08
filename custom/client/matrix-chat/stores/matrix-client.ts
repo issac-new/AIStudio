@@ -33,9 +33,11 @@ async function bridgeCredentialsFromGateway() {
     const res = await fetch('/api/matrix/gateway-credentials')
     if (!res.ok) return null
     const g = await res.json() as {
-      configured?: boolean; homeserverUrl?: string; accessToken?: string; userId?: string
+      configured?: boolean; homeserverUrl?: string; accessToken?: string; userId?: string; limited?: boolean
     }
-    if (!g?.configured || !g.accessToken || !g.userId || !g.homeserverUrl) return null
+    // limited（服务端登录会话软闸未过，规格 2026-12-08-gateway-credentials-auth-gate）：
+    // 响应只含元数据、无 accessToken——与无凭据同路径，调用方回落手动登录
+    if (g?.limited || !g?.configured || !g.accessToken || !g.userId || !g.homeserverUrl) return null
     return { homeserverUrl: g.homeserverUrl, accessToken: g.accessToken, userId: g.userId, deviceId: '' }
   } catch {
     return null

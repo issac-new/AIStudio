@@ -8,7 +8,7 @@ import { mkdtempSync, rmSync, mkdirSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import type Koa from 'koa'
-import { registerMatrixAuthRoutes } from '../routes'
+import { registerMatrixAuthRoutes, setStudioSessionProbeForTests } from '../routes'
 
 function routesMiddleware(): (ctx: Record<string, unknown>) => Promise<void> {
   const used: Array<(ctx: never, next: () => Promise<void>) => Promise<void>> = []
@@ -34,6 +34,8 @@ describe('gateway-credentials 来源约束（S1）', () => {
   const savedHome = process.env.HERMES_HOME
 
   beforeEach(() => {
+    // 软闸默认放行：本 describe 的既有用例专测回环四闸，登录会话面由下方独立 describe 守
+    setStudioSessionProbeForTests(() => Promise.resolve(true))
     hermesHome = mkdtempSync(join(tmpdir(), 'gw-routes-test-'))
     const profileDir = join(hermesHome, 'profiles', 'orchestrator')
     mkdirSync(profileDir, { recursive: true })
@@ -46,6 +48,7 @@ describe('gateway-credentials 来源约束（S1）', () => {
   })
 
   afterEach(() => {
+    setStudioSessionProbeForTests(null)
     if (savedHome === undefined) delete process.env.HERMES_HOME
     else process.env.HERMES_HOME = savedHome
     rmSync(hermesHome, { recursive: true, force: true })
@@ -125,5 +128,75 @@ describe('gateway-credentials 来源约束（S1）', () => {
       await mw(ctx as never)
       expect(ctx.status, JSON.stringify(headers)).toBe(200)
     }
+  })
+})
+
+describe('gateway-credentials 登录会话软闸（2026-12-08，规格 2026-12-08-gateway-credentials-auth-gate）', () => {
+  let hermesHome: string
+  const savedHome = process.env.HERMES_HOME
+
+  beforeEach(() => {
+    hermesHome = mkdtempSync(join(tmpdir(), 'gw-auth-gate-test-'))
+    const profileDir = join(hermesHome, 'profiles', 'orchestrator')
+    mkdirSync(profileDir, { recursive: true })
+    writeFileSync(join(profileDir, '.env'), [
+      'MATRIX_HOMESERVER=https://ms.example.org',
+      'MATRIX_ACCESS_TOKEN=syt_secret_token',
+      'MATRIX_USER_ID=@gw:ms.example.org',
+    ].join('\n'))
+    process.env.HERMES_HOME = hermesHome
+  })
+
+  afterEach(() => {
+    setStudioSessionProbeForTests(null)
+    if (savedHome === undefined) delete process.env.HERMES_HOME
+    else process.env.HERMES_HOME = savedHome
+    rmSync(hermesHome, { recursive: true, force: true })
+  })
+
+  it('未登录（软闸不过）→ 200＋limited 元数据，响应里没有 accessToken/password 字段', async () => {
+    setStudioSessionProbeForTests(() => Promise.resolve(false))
+    const mw = routesMiddleware()
+    const ctx = fakeCtx('127.0.0.1', { host: '127.0.0.1:8647' })
+    await mw(ctx as never)
+    expect(ctx.status).toBe(200)
+    expect(ctx.body).toMatchObject({ configured: true, limited: true, homeserverUrl: 'https://ms.example.org', userId: '@gw:ms.example.org' })
+    const keys = Object.keys(ctx.body as Record<string, unknown>)
+    expect(keys).not.toContain('accessToken')
+    expect(keys).not.toContain('password')
+    expect(JSON.stringify(ctx.body)).not.toContain('syt_secret_token')
+  })
+
+  it('无 Authorization 头走真链也判未登录（不触碰上游模块）→ limited', async () => {
+    // 探针为 null：hasValidStudioSession 走真链，Bearer 缺席直接 false
+    const mw = routesMiddleware()
+    const ctx = fakeCtx('127.0.0.1', { host: '127.0.0.1:8647' })
+    await mw(ctx as never)
+    expect(ctx.status).toBe(200)
+    expect(ctx.body).toMatchObject({ configured: true, limited: true })
+    expect(Object.keys(ctx.body as Record<string, unknown>)).not.toContain('accessToken')
+  })
+
+  it('?profile= 分支同样降级：kind 回但不下发凭据', async () => {
+    setStudioSessionProbeForTests(() => Promise.resolve(false))
+    const mw = routesMiddleware()
+    const ctx = fakeCtx('127.0.0.1', { host: '127.0.0.1:8647' })
+    ;(ctx as Record<string, unknown>).query = { profile: 'orchestrator' }
+    await mw(ctx as never)
+    expect(ctx.status).toBe(200)
+    expect(ctx.body).toMatchObject({ configured: true, limited: true, kind: 'token' })
+    const keys = Object.keys(ctx.body as Record<string, unknown>)
+    expect(keys).not.toContain('accessToken')
+    expect(keys).not.toContain('password')
+  })
+
+  it('已登录（软闸通过）→ 全量下发且无 limited 标记', async () => {
+    setStudioSessionProbeForTests(() => Promise.resolve(true))
+    const mw = routesMiddleware()
+    const ctx = fakeCtx('127.0.0.1', { host: '127.0.0.1:8647' })
+    await mw(ctx as never)
+    expect(ctx.status).toBe(200)
+    expect(ctx.body).toMatchObject({ configured: true, accessToken: 'syt_secret_token' })
+    expect(JSON.stringify(ctx.body)).not.toContain('limited')
   })
 })
