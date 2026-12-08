@@ -1,37 +1,30 @@
 {
-  "taskId": "full-retro-six-batches-20261208",
-  "statement": "全面复盘改进批六批（合并完整性、出错时行为、空转守门复活、同类残留清完、客户端合一、文档与技能对齐）",
+  "taskId": "run32-plan-sync-20261126",
+  "statement": "run32 开跑前方案与程序同步：run31 后八天设计变更吸收（派单层 T1 逃生口/pristine 快照源/P2-P3 产品面供给＋探针组 18/开跑窗废止注记/台账回填）——用户指令「修订全流程推演方案及推演程序，启动新一轮推演」＋「无避让时段夜间正常跑」",
   "scope": [
-    ".qgate/**",
-    ".swarm-yuan/**",
-    "AGENTS.md",
-    "config/**",
-    "custom/**",
     "docs/**",
-    "package.json",
-    "scripts/**",
     "simharness/**",
-    "skills/swarm-yuan/**",
-    "vitest.config.ts"
+    "custom/qgate/**",
+    ".qgate/registers/**",
+    ".swarm-yuan/**"
   ],
   "acceptance": [
-    "When 冲突合并收尾时暂存 vendor/ Then 钩子不撤出且合并提交保留分支侧内容",
-    "When 推送含丢 vendor 合并提交 Then 推送前核对拒绝",
-    "When 预算策略文件损坏 Then strict 拒且默认模式留痕",
-    "When 普通用户访问未注册工作区 Git 面 Then 403",
-    "When 注入新增文件丢失 Then 补齐后核对存在",
-    "When 清单条目已不命中 Then 审计报告 stale",
-    "When 推演脚本含裸 curl Then 守门变红",
-    "When 一次提交带多份合格规格 Then 全部绑收据",
-    "When 中文名源码无规格 Then 提交被拦",
-    "When 拓扑端点失败 Then 工作台显示健康状态暂不可得"
+    "When capability-probes.test.ts 跑 Then 十八组全绿",
+    "When jargon-source-gate 跑 Then HARD=0",
+    "When run-gates.sh 跑 Then 全过",
+    "When regress merge scope 跑 Then 全过",
+    "When 合入 main 推送 Then pre-push 门全过"
   ],
-  "confirmedBy": "用户 2026-12-08 按建议修复",
-  "confirmedAt": "2026-12-08T12:43:29.183Z",
+  "confirmedBy": "用户 2026-11-26 指令",
+  "confirmedAt": "2026-11-28T00:03:47.652Z",
   "revisions": [
     {
-      "at": "2026-12-08T12:43:29.183Z",
-      "reason": "补 qgate 登记文件与 vitest 配置（卡登记固有范围，首例 e9aef9dfd 同做法）"
+      "at": "2026-11-26T14:40:21.139Z",
+      "reason": "范围修订为实际变更集——设计索引重生成/门 pin 重绑/规格收据账本/任务卡注册文件属随批机械件"
+    },
+    {
+      "at": "2026-11-28T00:03:47.652Z",
+      "reason": "run32 同线程任务补记：2026-11-28 进位批 e30f56c43（方案 §5.18 四条＋mx-setup 4f 车道自检，七轮烧机实录修订）——范围仍在 docs/**/simharness/** 卡面内，补记验收锚"
     }
   ]
 }
