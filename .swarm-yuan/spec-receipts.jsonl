@@ -759,3 +759,4 @@
 {"at":"2026-12-08T11:18:31Z","spec":"docs/superpowers/specs/2026-12-08-client-shell-unify.md","receipt":"eadcf8c0984b5f3b607b41106c182f006659d027","commit":"6ab3794a6"}
 {"at":"2026-12-08T11:31:27Z","spec":"docs/superpowers/specs/2026-12-08-client-shell-unify.md","receipt":"219ff338924d2842a5ace2b3d1ca45ae3a89f843","commit":"a16b56be6"}
 {"at":"2026-12-08T11:52:06Z","spec":"docs/superpowers/specs/2026-12-08-design-skill-alignment.md","receipt":"aeff20e4ace2b1874e16627a0f69bc5bae95b023","commit":"96bbabe29"}
+{"at":"2026-12-08T13:22:41Z","spec":"docs/superpowers/specs/2026-12-08-engine-fingerprint-injection-state.md","receipt":"92bc7f8a800c52bea8952f8a51d1bd0c80f9a2be","commit":"ceab1af32"}

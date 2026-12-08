@@ -13,6 +13,7 @@ import {
   isBuildFresh,
   sourceFingerprint,
   stampText,
+  zcodeInjectionDigest,
 } from '../zcode-engine.mjs';
 
 const STAMP = 'dist/.aistudio-stamp';
@@ -33,6 +34,48 @@ describe('构建指纹 sourceFingerprint', () => {
     expect(sourceFingerprint({ treeOid: 't', patches: p1 })).toBe(f);
     expect(sourceFingerprint({ treeOid: 't', patches: p2 })).not.toBe(f);
     expect(sourceFingerprint({ treeOid: 't', patches: p3 })).not.toBe(f);
+  });
+
+  it('注入态进指纹：缺席按 absent 计且与显式 absent 相同，注入态不同 → 指纹变', () => {
+    const base = { treeOid: 't', patches: [['001-a.patch', 'x\n']] };
+    const fAbsent = sourceFingerprint({ ...base });
+    expect(fAbsent).toBe(sourceFingerprint({ ...base, injection: 'absent' }));
+    expect(sourceFingerprint({ ...base, injection: '58e7dbd6digest' })).not.toBe(fAbsent);
+  });
+});
+
+describe('注入态摘要 zcodeInjectionDigest（2026-12-08，规格 2026-12-08-engine-fingerprint-injection-state）', () => {
+  const manifest = (mutate?: (m: any) => any) => {
+    const m = {
+      schemaVersion: 2,
+      generatedAt: '2026-12-08T00:00:00Z',
+      baseline: { upstreamRoot: null, treeOids: { 'hermes-studio': null, 'hermes-agent': null, zcode: 'z'.repeat(40) } },
+      patches: [
+        { channel: 'zcode', target: 'zcode', name: '002-a.patch', sha256: 's1', seriesIndex: 0, addedFiles: [], status: 'applied', reason: null },
+        { channel: 'zcode', target: 'zcode', name: '003-b.patch', sha256: 's2', seriesIndex: 1, addedFiles: [], status: 'applied', reason: null },
+      ],
+      runtimeDeploy: null,
+      status: 'complete',
+    };
+    return mutate ? mutate(m) : m;
+  };
+  const digestOf = (m: any) => zcodeInjectionDigest('x', () => m);
+
+  it('清单缺席/非 v2/zcode 通道无记录 → absent', () => {
+    expect(zcodeInjectionDigest('/nonexistent/x.json')).toBe('absent');
+    expect(digestOf(null)).toBe('absent');
+    expect(digestOf({ schemaVersion: 1 })).toBe('absent');
+    expect(digestOf(manifest((m) => ({ ...m, patches: [] })))).toBe('absent');
+    expect(digestOf(manifest((m) => ({ ...m, patches: m.patches.map((p) => ({ ...p, channel: 'hermes' })) })))).toBe('absent');
+  });
+
+  it('generatedAt 不同的等价清单 → 摘要相同；补丁 name/sha256/status/树对象任一变 → 摘要变', () => {
+    const d = digestOf(manifest());
+    expect(digestOf(manifest((m) => ({ ...m, generatedAt: '2099-01-01T00:00:00Z' })))).toBe(d);
+    expect(digestOf(manifest((m) => ({ ...m, baseline: { ...m.baseline, treeOids: { ...m.baseline.treeOids, zcode: 'y'.repeat(40) } } })))).not.toBe(d);
+    expect(digestOf(manifest((m) => ({ ...m, patches: [m.patches[0], { ...m.patches[1], status: 'rolled-back' }] })))).not.toBe(d);
+    expect(digestOf(manifest((m) => ({ ...m, patches: [m.patches[0], { ...m.patches[1], sha256: 's3' }] })))).not.toBe(d);
+    expect(d).toMatch(/^[0-9a-f]{64}$/);
   });
 });
 

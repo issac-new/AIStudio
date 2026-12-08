@@ -633,7 +633,21 @@
       "sunset": {
         "owner": "quality",
         "reviewBy": "2027-03-08",
-        "retireWhen": "构建指纹改成能分辨没注入与已注入的树（把注入清单状态或补丁触碰文件的盘上内容算进指纹）之后，由指纹判定取代这道拒绝；或 vendor/zcode 不再经注入补丁时"
+        "retireWhen": "部署位的注入态校验责任移到宿主管线（如宿主看门狗代核），或 vendor/zcode 不再经注入补丁构建时"
+      }
+    },
+    {
+      "at": "2026-12-08",
+      "delta": "+0 gates / +0 scripts / +0 ledgers / +0 npm scripts / +0 patches；构建戳记输入指纹扩展第三样（zcode 通道注入态摘要），落在既有 scripts/zcode-engine.mjs（导出纯函数 zcodeInjectionDigest）；用例加在既有测试文件（zcode-engine-fingerprint 10→13 例、zcode-engine-ensure 27→29 例）",
+      "reason": "2026-12-08 引擎构建指纹纳入注入态批（spec 2026-12-08-engine-fingerprint-injection-state）：旧指纹只看基线树对象＋补丁文件内容，分不出没注入与已注入的工作区——12-08 事故里没打补丁的产物被戳记记成就绪，注入后不重建、坏件留在部署位。用户批复「1、修好」",
+      "pairedRemovals": [
+        "戳记的「只看基线＋补丁」输入口径退役：注入态摘要进指纹后，「未注入构建→注入后不重建」的缓存盲区在指纹层闭合（部署策略仍由 zcode-engine-inject-guard 把守，两层职责在规格 D3 划分）",
+        "清偿批登记的 zcode-engine-inject-guard 退役条件「由指纹判定取代这道拒绝」系误判（指纹只能保证注入后必重建，不能阻止未注入时先装上部署位）——本批订正为部署校验责任移交"
+      ],
+      "sunset": {
+        "owner": "quality",
+        "reviewBy": "2027-03-08",
+        "retireWhen": "部署位的注入态校验责任移到宿主管线（如宿主看门狗代核），或 vendor/zcode 不再经注入补丁构建时"
       }
     },
     {
@@ -839,7 +853,7 @@
       "id": "zcode-engine-inject-guard",
       "owner": "quality",
       "reviewBy": "2027-03-08",
-      "retireWhen": "构建指纹改成能分辨没注入与已注入的树（把注入清单状态或补丁触碰文件的盘上内容算进指纹）之后，由指纹判定取代这道拒绝；或 vendor/zcode 不再经注入补丁时",
+      "retireWhen": "部署位的注入态校验责任移到宿主管线（如宿主看门狗代核），或 vendor/zcode 不再经注入补丁构建时",
       "check": {
         "type": "symbolPresent",
         "path": "scripts/zcode-engine.mjs",
