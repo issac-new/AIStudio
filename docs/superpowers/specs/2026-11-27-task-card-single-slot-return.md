@@ -113,6 +113,11 @@ v1.0.29-overlay 发版批（规格 2026-12-08-release-v1.0.29-overlay）推送�
 
 依赖补丁守卫批（规格 2026-12-08-dependency-patch-double-apply-guard）推送时，本地主干上还压着对方会话未推的归还提交（c2f4547a2，把登记恢复成 run32-plan-sync-20261126）——本批的登记 dep-patch-double-apply-guard-20261208（卡片哈希 13fc6d8f…）是在变基后按仓规第 14 条借它恢复的槽位登的。推送到 b569d8914 后按字节把登记恢复到 c2f4547a2 的版本（run32-plan-sync-20261126，哈希 25601f97…）。期间在「撤合并→主干回到 c2f4547a2→重变基→重合并」的来回里踩了一个坑：撤合并用 update-ref 把主干退回后，工作区与暂存区还留着合并带进来的改动，merge-to-main.mjs 的「主检出须干净」检查会拿这些残留拒合并——先 git restore --staged 与 checkout 把现场清干净再合并。
 
+
+### 归还（2026-12-09 凌晨，依赖补丁守卫批 deps 自愈修复）
+
+deps 自愈修复（规格 2026-12-08-dependency-patch-double-apply-guard 的增补）推送时，登记借的是本批自己的卡 dep-patch-double-apply-guard-20261208（哈希 13fc6d8f…）；推送后按仓规第 14 条把登记恢复到 c2f4547a2 上的 run32-plan-sync-20261126（哈希 25601f97…）。本次归还不改治理规格的结论段，只按 spec-first 要求同批提交本规格。
+
 ### 验收判据
 
 验收方式：提交前在工作树里逐项核对，命令与结果见「验证」一节。
