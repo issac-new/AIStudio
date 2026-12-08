@@ -1,7 +1,8 @@
 diff --git a/agent/conversation_loop.py b/agent/conversation_loop.py
+index 0ba49bfc..8614c63c 100644
 --- a/agent/conversation_loop.py
 +++ b/agent/conversation_loop.py
-@@ -123,6 +123,18 @@ def _review_input_budget_exhausted(agent: Any) -> bool:
+@@ -135,6 +135,18 @@ def _review_input_budget_exhausted(agent: Any) -> bool:
      return isinstance(used, int) and not isinstance(used, bool) and used >= budget
  
  
@@ -20,7 +21,7 @@ diff --git a/agent/conversation_loop.py b/agent/conversation_loop.py
  def _maybe_inject_run_budget_wrapup(agent: Any, messages: list[dict[str, Any]]) -> bool:
      """Inject the one-time wall-clock wrap-up notice when past 80% of budget.
  
-@@ -1745,6 +1757,20 @@ def _run_conversation_turn(
+@@ -1765,6 +1777,20 @@ def _run_conversation_turn(
      while _prelude_action != "break" and (
          (s.api_call_count < agent.max_iterations and agent.iteration_budget.remaining > 0) or agent._budget_grace_call
      ):
@@ -42,21 +43,80 @@ diff --git a/agent/conversation_loop.py b/agent/conversation_loop.py
              break
          _run_phase(prepare_iteration, agent, s)
 diff --git a/agent/iteration_budget.py b/agent/iteration_budget.py
+index adb21f5c..461c6afc 100644
 --- a/agent/iteration_budget.py
 +++ b/agent/iteration_budget.py
-@@ -1,7 +1,7 @@
+@@ -1,8 +1,10 @@
  """Per-agent iteration budget — thread-safe consume/refund counter.
  
  Each ``AIAgent`` (parent or subagent) holds its own :class:`IterationBudget`: the parent's
--cap is ``max_iterations`` (default 500), each subagent's ``delegation.max_iterations``
-+cap is ``max_iterations`` (default 200), each subagent's ``delegation.max_iterations``
- (default 50), so total iterations across parent + subagents can exceed the parent's cap.
+-cap is ``agent.max_turns``, each subagent's ``delegation.max_iterations`` (both unlimited by default,
+-parsed by ``hermes_cli.config.resolve_turn_limit``), so total iterations across parent + subagents can
++cap is ``agent.max_turns`` (default 200 here, ``hermes_cli.config.TURN_LIMIT_DEFAULT``; upstream 1.0.0
++defaults to unlimited), each subagent's ``delegation.max_iterations`` (default 250 here, see
++``agent.subagents.config._get_max_iterations``; upstream 1.0.0 defaults to unlimited), both parsed by
++``hermes_cli.config.resolve_turn_limit``, so total iterations across parent + subagents can
+ exceed the parent's cap.
  """
  
+diff --git a/agent/subagents/config.py b/agent/subagents/config.py
+index 181dd0bf..c5d14825 100644
+--- a/agent/subagents/config.py
++++ b/agent/subagents/config.py
+@@ -72,11 +72,18 @@ def _warn_once(flag_name: str, message: str, *args: Any) -> None:
+         globals()[flag_name] = True
+         logger.warning(message, *args)
+ 
++# 本仓补丁 753 适配（hermes-agent v1.0.0 换血，2026-12-08）：上游 1.0.0 把子代理默认步数上限改为不限，
++# 默认值取自 resolve_turn_limit 的函数默认参数；本仓 753 把该默认参数改成有界的 TURN_LIMIT_DEFAULT(200)，
++# 不显式传参时子代理默认会从 v0.23.6 的 250 变成 200。此处显式保留 250（既有行为不变）；
++# 要改为上游的「不限」口径须单独裁决，只动这一个常量。
++SUBAGENT_MAX_ITERATIONS_DEFAULT = 250
++
+ def _get_max_iterations() -> int:
+-    """delegation.max_iterations, parsed exactly like agent.max_turns: unset/null/0/-1/"unlimited" mean no cap
+-    (``TURN_LIMIT_UNLIMITED``), a positive int caps each child. A finite default truncated long delegated work
+-    mid-task; ``child_timeout_seconds`` and the heartbeat staleness monitor stop a stuck child instead."""
+-    return resolve_turn_limit(_load_config().get("max_iterations"))
++    """delegation.max_iterations, parsed exactly like agent.max_turns: unset/null fall back to
++    ``SUBAGENT_MAX_ITERATIONS_DEFAULT`` (this fork's bounded default; upstream 1.0.0: no cap), while
++    0/-1/"unlimited" mean no cap (``TURN_LIMIT_UNLIMITED``), a positive int caps each child."""
++    return resolve_turn_limit(
++        _load_config().get("max_iterations"), default=SUBAGENT_MAX_ITERATIONS_DEFAULT)
+ 
+ def _get_oneshot_max_children() -> int:
+     """delegation.oneshot_max_children (total children per finite one-shot session; 0 = unlimited)."""
+diff --git a/cli.py b/cli.py
+index a17f8267..dab51688 100644
+--- a/cli.py
++++ b/cli.py
+@@ -1750,7 +1750,7 @@ def main(
+         reasoning: Reasoning effort for this run (none|minimal|low|medium|high|xhigh|max|ultra). Overrides agent.reasoning_effort.
+         api_key: API key for authentication
+         base_url: Base URL for the API
+-        max_turns: Maximum tool-calling iterations (default: 60)
++        max_turns: Maximum tool-calling iterations (default: 200)
+         verbose: Enable verbose logging
+         compact: Use compact display mode
+         list_tools: List available tools and exit
+diff --git a/hermes_cli/_parser.py b/hermes_cli/_parser.py
+index fa14fc09..087f706f 100644
+--- a/hermes_cli/_parser.py
++++ b/hermes_cli/_parser.py
+@@ -301,7 +301,7 @@ def _build_chat_parser(subparsers) -> argparse.ArgumentParser:
+     inherited(chat_parser, "--checkpoints", action="store_true", default=SUPPRESS,
+               help="Enable filesystem checkpoints before destructive file operations (use /rollback to restore)")
+     add("--max-turns", type=int, default=None, metavar="N",
+-        help="Maximum tool-calling iterations per conversation turn (default: unlimited, or agent.max_turns in config)")
++        help="Maximum tool-calling iterations per conversation turn (default: 200, or agent.max_turns in config)")
+     add("--run-budget", type=float, default=None, metavar="SECONDS", dest="run_budget", help=(
+         "Optional wall-clock budget in seconds for each conversation run. "
+         "At 80%% elapsed the agent gets a one-time wrap-up notice, and "
 diff --git a/hermes_cli/config.py b/hermes_cli/config.py
+index e15371f9..6fc1f795 100644
 --- a/hermes_cli/config.py
 +++ b/hermes_cli/config.py
-@@ -1713,12 +1713,19 @@ def _canonicalize_config(config: dict[str, Any]) -> dict[str, Any]:
+@@ -1571,12 +1571,19 @@ def _canonicalize_config(config: dict[str, Any]) -> dict[str, Any]:
  # the iteration budget without an "unlimited" special case, and is unreachable in practice.
  TURN_LIMIT_UNLIMITED = sys.maxsize
  
@@ -78,9 +138,10 @@ diff --git a/hermes_cli/config.py b/hermes_cli/config.py
      # bool is a subclass of int; reject explicitly so True/False don't become 1/0.
      if raw is None or isinstance(raw, bool):
 diff --git a/hermes_cli/config_defaults.py b/hermes_cli/config_defaults.py
+index a3731a97..619f2bcf 100644
 --- a/hermes_cli/config_defaults.py
 +++ b/hermes_cli/config_defaults.py
-@@ -61,8 +61,9 @@ DEFAULT_CONFIG = {
+@@ -62,8 +62,9 @@ DEFAULT_CONFIG: dict[str, Any] = {
          "storage": "hermes-home",
      },
      "agent": {
@@ -92,22 +153,11 @@ diff --git a/hermes_cli/config_defaults.py b/hermes_cli/config_defaults.py
          "max_turns": None,
          # Optional one-time model-visible checkpoint warning before a finite turn cap is exhausted.
          # null = off; set a ratio strictly between 0 and 1 (for example, 0.75).
-diff --git a/hermes_cli/_parser.py b/hermes_cli/_parser.py
---- a/hermes_cli/_parser.py
-+++ b/hermes_cli/_parser.py
-@@ -296,7 +296,7 @@ def _build_chat_parser(subparsers) -> argparse.ArgumentParser:
-     inherited(chat_parser, "--checkpoints", action="store_true", default=SUPPRESS,
-               help="Enable filesystem checkpoints before destructive file operations (use /rollback to restore)")
-     add("--max-turns", type=int, default=None, metavar="N",
--        help="Maximum tool-calling iterations per conversation turn (default: unlimited, or agent.max_turns in config)")
-+        help="Maximum tool-calling iterations per conversation turn (default: 200, or agent.max_turns in config)")
-     add("--run-budget", type=float, default=None, metavar="SECONDS", dest="run_budget", help=(
-         "Optional wall-clock budget in seconds for each conversation run. "
-         "At 80%% elapsed the agent gets a one-time wrap-up notice, and "
 diff --git a/run_agent.py b/run_agent.py
+index 4a46e8ff..a0d5f5ab 100644
 --- a/run_agent.py
 +++ b/run_agent.py
-@@ -238,7 +238,7 @@ class AIAgent(
+@@ -240,7 +240,7 @@ class AIAgent(
          base_url: str | None = None, api_key: str | None = None, provider: str | None = None, api_mode: str | None = None,
          acp_command: str | None = None, acp_args: list[str] | None = None, command: str | None = None, args: list[str] | None = None,
          model: str = "",
@@ -116,19 +166,77 @@ diff --git a/run_agent.py b/run_agent.py
          tool_delay: float | None = None,  # deprecated: accepted for compatibility, ignored
          enabled_toolsets: list[str] | None = None, disabled_toolsets: list[str] | None = None,
          save_trajectories: bool = False, verbose_logging: bool = False, quiet_mode: bool = False,
-diff --git a/cli.py b/cli.py
---- a/cli.py
-+++ b/cli.py
-@@ -1715,7 +1715,7 @@ def main(
-         reasoning: Reasoning effort for this run (none|minimal|low|medium|high|xhigh|max|ultra). Overrides agent.reasoning_effort.
-         api_key: API key for authentication
-         base_url: Base URL for the API
--        max_turns: Maximum tool-calling iterations (default: 60)
-+        max_turns: Maximum tool-calling iterations (default: 200)
-         verbose: Enable verbose logging
-         compact: Use compact display mode
-         list_tools: List available tools and exit
+diff --git a/tests/agent/test_run_budget.py b/tests/agent/test_run_budget.py
+index 5d3482de..188b48d6 100644
+--- a/tests/agent/test_run_budget.py
++++ b/tests/agent/test_run_budget.py
+@@ -375,3 +375,28 @@ def test_gemini_long_decode_scales_implicit_stale_timeout_by_hops(monkeypatch, t
+     assert agent._compute_non_stream_stale_timeout(long_decode) == 600.0 * 8
+     monkeypatch.setenv("HERMES_API_CALL_STALE_TIMEOUT", "120")
+     assert agent._compute_non_stream_stale_timeout(long_decode) == 120.0
++
++# ── wall-clock hard stop predicate (2026-11-05 AI Native absorption T5) ────
++
++def test_run_budget_exhausted_false_when_unset():
++    """No budget (or no running turn clock) keeps loop behaviour unchanged."""
++    from agent.conversation_loop import _run_budget_exhausted
++    assert _run_budget_exhausted(_StubAgent(budget=None, started=time.time())) is False
++    assert _run_budget_exhausted(_StubAgent(budget=900, started=None)) is False
++
++def test_run_budget_exhausted_false_before_deadline():
++    from agent.conversation_loop import _run_budget_exhausted
++    agent = _StubAgent(budget=900, started=time.time() - 100)  # 11% elapsed
++    assert _run_budget_exhausted(agent) is False
++
++def test_run_budget_exhausted_true_at_and_past_deadline():
++    """At 100% the loop top stops the turn (wall_clock_exhausted) — the
++    enforceable stop the 80% wrap-up notice only nudges toward."""
++    from agent.conversation_loop import _run_budget_exhausted
++    assert _run_budget_exhausted(_StubAgent(budget=900, started=time.time() - 900)) is True
++    assert _run_budget_exhausted(_StubAgent(budget=900, started=time.time() - 5_000)) is True
++
++def test_run_budget_exhausted_accepts_float_budget():
++    from agent.conversation_loop import _run_budget_exhausted
++    assert _run_budget_exhausted(_StubAgent(budget=0.5, started=time.time() - 1)) is True
++    assert _run_budget_exhausted(_StubAgent(budget=0.5, started=time.time())) is False
+diff --git a/tests/hermes_cli/test_config_migration_57_delegation_iterations.py b/tests/hermes_cli/test_config_migration_57_delegation_iterations.py
+index 2e66229c..8ad2e727 100644
+--- a/tests/hermes_cli/test_config_migration_57_delegation_iterations.py
++++ b/tests/hermes_cli/test_config_migration_57_delegation_iterations.py
+@@ -1,8 +1,11 @@
+ """Migration 56→57: delegation.max_iterations defaults to unlimited (like agent.max_turns).
+ 
+ Contract: a ``250`` left behind by the old default (seeded by the config template, or raised from 50
+-by step 36) is dropped so the child budget follows the unlimited default; any other value is the
++by step 36) is dropped so the child budget follows the default; any other value is the
+ user's cap and survives. Driven through ``run_migrations`` against a temp home.
++
++This fork keeps a bounded child default (patch 753 adaptation, ``SUBAGENT_MAX_ITERATIONS_DEFAULT``):
++dropping the stale 250 leaves the effective cap unchanged.
+ """
+ 
+ import os
+@@ -24,15 +27,14 @@ def _run(home, value):
+     return yaml.safe_load((home / "config.yaml").read_text(encoding="utf-8"))["delegation"]
+ 
+ 
+-def test_the_old_default_250_is_dropped_and_children_run_unlimited(tmp_path):
+-    from agent.subagents.config import _get_max_iterations
+-    from hermes_cli.config import TURN_LIMIT_UNLIMITED
++def test_the_old_default_250_is_dropped_and_children_keep_the_fork_default(tmp_path):
++    from agent.subagents.config import SUBAGENT_MAX_ITERATIONS_DEFAULT, _get_max_iterations
+ 
+     home = tmp_path / "seeded"
+     section = _run(home, 250)
+     assert "max_iterations" not in section and section["max_concurrent_children"] == 4
+     with patch.dict(os.environ, {"HERMES_HOME": str(home)}):
+-        assert _get_max_iterations() == TURN_LIMIT_UNLIMITED
++        assert _get_max_iterations() == SUBAGENT_MAX_ITERATIONS_DEFAULT == 250
+ 
+ 
+ @pytest.mark.parametrize("value", [60, 500, "unlimited"])
 diff --git a/tests/hermes_cli/test_resolve_turn_limit.py b/tests/hermes_cli/test_resolve_turn_limit.py
+index d8e56fd0..52f06e31 100644
 --- a/tests/hermes_cli/test_resolve_turn_limit.py
 +++ b/tests/hermes_cli/test_resolve_turn_limit.py
 @@ -8,7 +8,7 @@ garbage) and the config→env bridge in the gateway and TUI resolvers.
@@ -191,35 +299,3 @@ diff --git a/tests/hermes_cli/test_resolve_turn_limit.py b/tests/hermes_cli/test
  
  
  
-diff --git a/tests/agent/test_run_budget.py b/tests/agent/test_run_budget.py
---- a/tests/agent/test_run_budget.py
-+++ b/tests/agent/test_run_budget.py
-@@ -374,3 +374,28 @@ def test_gemini_long_decode_scales_implicit_stale_timeout_by_hops(monkeypatch, t
-     assert agent._compute_non_stream_stale_timeout(long_decode) == 600.0 * 8
-     monkeypatch.setenv("HERMES_API_CALL_STALE_TIMEOUT", "120")
-     assert agent._compute_non_stream_stale_timeout(long_decode) == 120.0
-+
-+# ── wall-clock hard stop predicate (2026-11-05 AI Native absorption T5) ────
-+
-+def test_run_budget_exhausted_false_when_unset():
-+    """No budget (or no running turn clock) keeps loop behaviour unchanged."""
-+    from agent.conversation_loop import _run_budget_exhausted
-+    assert _run_budget_exhausted(_StubAgent(budget=None, started=time.time())) is False
-+    assert _run_budget_exhausted(_StubAgent(budget=900, started=None)) is False
-+
-+def test_run_budget_exhausted_false_before_deadline():
-+    from agent.conversation_loop import _run_budget_exhausted
-+    agent = _StubAgent(budget=900, started=time.time() - 100)  # 11% elapsed
-+    assert _run_budget_exhausted(agent) is False
-+
-+def test_run_budget_exhausted_true_at_and_past_deadline():
-+    """At 100% the loop top stops the turn (wall_clock_exhausted) — the
-+    enforceable stop the 80% wrap-up notice only nudges toward."""
-+    from agent.conversation_loop import _run_budget_exhausted
-+    assert _run_budget_exhausted(_StubAgent(budget=900, started=time.time() - 900)) is True
-+    assert _run_budget_exhausted(_StubAgent(budget=900, started=time.time() - 5_000)) is True
-+
-+def test_run_budget_exhausted_accepts_float_budget():
-+    from agent.conversation_loop import _run_budget_exhausted
-+    assert _run_budget_exhausted(_StubAgent(budget=0.5, started=time.time() - 1)) is True
-+    assert _run_budget_exhausted(_StubAgent(budget=0.5, started=time.time())) is False

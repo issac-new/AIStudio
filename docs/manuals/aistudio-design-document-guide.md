@@ -181,13 +181,13 @@ HumanGate store 还有历史兼容边界：可识别的旧版裸 grant 行会升
 |---|---|---|
 | 整体源码包 | `1.0.29-overlay`，tag `v1.0.29-overlay` | `RELEASE-MANIFEST.json` 的 `packaging.fullPackage`，仓根 `package.json`／`package-lock.json` 同步 |
 | 驾驶舱模块声明 | `0.8.39-studio.1` | `RELEASE-MANIFEST.json` 与 `RELEASE-NOTES.md` 版本节首行 |
-| agent teams | `v0.23.6-team.6` | `team/VERSION`，机器载体 `team/version.json` |
+| agent teams | `v1.0.0-team.1` | `team/VERSION`，机器载体 `team/version.json` |
 | Ycode | `4.2.0` | `vendor/zcode/package.json` |
 | yuan skill | `v2.107.2` | `skills/swarm-yuan/CHANGELOG.md` |
 
 这些值可直接在 `RELEASE-MANIFEST.json` 的 modules 与 packaging 节、以及 `RELEASE-NOTES.md` 的「版本」节 对账。驾驶舱在 2026-11-11 v1.0.15 发布轮随 identity-chat/执行内核/技能存储等实质变更声明前进到 0.8.20-studio.2，但按两件资产政策不重发 cockpit 模块包；版本前进不等于该模块包已重新上传。
 
-上游基线另看 `vendor/VENDOR.md`：hermes-studio 为 v0.8.39、`f37a6d94e`（tag 命名回归 0.8.x 线，v1.0.9 的 package.json 本就是 0.8.11，谱系前进非降级）；hermes-agent 为 v0.23.6、`a6d60eda2a`；zcode 包版本为 4.2.0、`82a618d4`（上游 main 头，2026-12-08 同步批，尚无版本标签）。2026-11-23 那一批源码公开，当时源码基线与本机安装版 4.0.0 合一，此前「安装版另账」的说法作废；此后本机安装版先行升到 4.1.2，2026-12-08 源码基线升到 4.2.0，两者版本号不同。zcode 的谱系、包版本和补丁序列是三个口径，不互相推算。`vendor/VENDOR.md:5-15,87`
+上游基线另看 `vendor/VENDOR.md`：hermes-studio 为 v0.8.39、`f37a6d94e`（tag 命名回归 0.8.x 线，v1.0.9 的 package.json 本就是 0.8.11，谱系前进非降级）；hermes-agent 为 v1.0.0、`2e0157dd93`（提交哈希口径 `v1.0.0^{commit}`；2026-12-08 换血批由 v0.23.6 `a6d60eda2a` 进位）；zcode 包版本为 4.2.0、`82a618d4`（上游 main 头，2026-12-08 同步批，尚无版本标签）。2026-11-23 那一批源码公开，当时源码基线与本机安装版 4.0.0 合一，此前「安装版另账」的说法作废；此后本机安装版先行升到 4.1.2，2026-12-08 源码基线升到 4.2.0，两者版本号不同。zcode 的谱系、包版本和补丁序列是三个口径，不互相推算。`vendor/VENDOR.md:5-15,89`
 
 ### 3.2 每版只发哪两件资产
 
@@ -232,7 +232,7 @@ HumanGate store 还有历史兼容边界：可识别的旧版裸 grant 行会升
 
 版本类事实已按当前载体复核三处（数字总账一行最近核实于 2026-11-24，其余同 v1.0.21 发布轮）：
 
-1. 数字总账 §C 全表随载体对齐（hermes-studio v0.8.39／hermes-agent v0.23.6／zcode 4.2.0／驾驶舱 0.8.39-studio.1／agent teams v0.23.6-team.6／yuan v2.107.2／整体包 1.0.29-overlay），其中 studio/驾驶舱/yuan 三行最近核实于 2026-12-06（v1.0.26 发版批：studio v0.8.39 换血、yuan 随 R157 进 v2.107.2；此前 2026-12-03 晚 L035、2026-12-04 v1.0.25 发版批），v1.0.27、v1.0.28 与 v1.0.29 发版批复核持平；teams 行与整体包行核实于 2026-12-08 v1.0.29 发版批（teams 进 team.6，规格 `2026-12-08-release-v1.0.29-overlay.md`；整体包进 1.0.29-overlay；上一版 team.5 见 `2026-12-07-release-v1.0.28-overlay.md`）；zcode 行核实于 2026-12-08（zcode 4.2.0 同步批，规格 `2026-12-08-zcode-420-sync-tar-fix.md`）；agent 行核实于 2026-12-02（台账最新版批双底座换血）、2026-12-04、2026-12-06 与 2026-12-07 复核持平；此前核对段保留其成文时点。`docs/superpowers/specs/2026-10-23-swarmstudio-design-ledger.md` §C 版本基线
+1. 数字总账 §C 全表随载体对齐（hermes-studio v0.8.39／hermes-agent v1.0.0／zcode 4.2.0／驾驶舱 0.8.39-studio.1／agent teams v1.0.0-team.1／yuan v2.107.2／整体包 1.0.29-overlay），其中 studio/驾驶舱/yuan 三行最近核实于 2026-12-06（v1.0.26 发版批：studio v0.8.39 换血、yuan 随 R157 进 v2.107.2；此前 2026-12-03 晚 L035、2026-12-04 v1.0.25 发版批），v1.0.27、v1.0.28 与 v1.0.29 发版批复核持平；hermes-agent 行与 teams 行核实于 2026-12-08 晚 hermes-agent v1.0.0 换血批（hermes-agent 进 v1.0.0、teams 进 v1.0.0-team.1，规格 `2026-12-08-vendor-upgrade-agent-v1000.md`）；整体包行核实于 2026-12-08 v1.0.29 发版批（当时 teams 进 team.6，规格 `2026-12-08-release-v1.0.29-overlay.md`；整体包进 1.0.29-overlay；上一版 team.5 见 `2026-12-07-release-v1.0.28-overlay.md`）；zcode 行核实于 2026-12-08（zcode 4.2.0 同步批，规格 `2026-12-08-zcode-420-sync-tar-fix.md`）；agent 行核实于 2026-12-02（台账最新版批双底座换血）、2026-12-04、2026-12-06 与 2026-12-07 复核持平；此前核对段保留其成文时点。`docs/superpowers/specs/2026-10-23-swarmstudio-design-ledger.md` §C 版本基线
 2. 整合正本 §5.4 的当前基线表已随 2026-11-23 批归为 hermes-studio v0.8.30；升级规则与历史来路仍归 `vendor/VENDOR.md`、对应 spec 与 git，不把历史升级注记改写成当前值。`docs/DESIGN.md §5.4`；`vendor/VENDOR.md` 基线表行
 3. `RELEASE-MANIFEST.json` 的 cockpit notes 与 `vendorBaseline` 摘要均已随 2026-11-23 批归为 hermes-studio v0.8.30。维护时应保留这项修正，不要从旧报告把 v1.0.9 或更早值复制回来。`RELEASE-MANIFEST.json` 的 releaseBatches 节与 vendorBaseline 字段；`vendor/VENDOR.md` 基线表行
 

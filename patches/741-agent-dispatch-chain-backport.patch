@@ -1,5 +1,6 @@
 diff --git a/completion_contract.py b/completion_contract.py
 new file mode 100644
+index 00000000..44ff109e
 --- /dev/null
 +++ b/completion_contract.py
 @@ -0,0 +1,507 @@
@@ -511,10 +512,10 @@ new file mode 100644
 +        "totals": {"tests": total_tests, "failures": total_failures},
 +    }
 diff --git a/gateway/kanban_watchers_common.py b/gateway/kanban_watchers_common.py
-index 4be46ea4c..12ca716b8 100644
+index b37bad07..ef5eaa89 100644
 --- a/gateway/kanban_watchers_common.py
 +++ b/gateway/kanban_watchers_common.py
-@@ -107,7 +107,42 @@ def _kanban_dispatch_allowed() -> bool:
+@@ -116,7 +116,42 @@ def _kanban_dispatch_allowed() -> bool:
          from agent.estop import check_paused
      except ImportError:
          return True
@@ -560,6 +561,7 @@ index 4be46ea4c..12ca716b8 100644
  def _acquire_singleton_lock(lock_path) -> tuple[Optional[object], str]:
 diff --git a/gateway/noise_filter.py b/gateway/noise_filter.py
 new file mode 100644
+index 00000000..f7e2abfe
 --- /dev/null
 +++ b/gateway/noise_filter.py
 @@ -0,0 +1,204 @@
@@ -768,7 +770,7 @@ new file mode 100644
 +
 +    return None
 diff --git a/gateway/session_kanban.py b/gateway/session_kanban.py
-index 711fb7a06..7e499aa10 100644
+index b03e7c59..7dcba051 100644
 --- a/gateway/session_kanban.py
 +++ b/gateway/session_kanban.py
 @@ -50,10 +50,22 @@ def build_kanban_policy(connection, params, config):
@@ -794,7 +796,7 @@ index 711fb7a06..7e499aa10 100644
          max_runtime_seconds=task.max_runtime_seconds, accept_hooks=True)
      context['db'] = str(path)
      request = json.loads(policy.request_json)
-@@ -170,6 +182,12 @@ def bind_worker_context(frame):
+@@ -183,6 +195,12 @@ def bind_worker_context(frame):
              env[key] = value
      if context['goal_mode']:
          env['HERMES_KANBAN_GOAL_MODE'] = '1'
@@ -809,6 +811,7 @@ index 711fb7a06..7e499aa10 100644
          value = _worker_terminal_timeout_env(context['max_runtime_seconds'], os.environ.get(key))
 diff --git a/hermes_cli/board_team_keys.py b/hermes_cli/board_team_keys.py
 new file mode 100644
+index 00000000..e6c0f526
 --- /dev/null
 +++ b/hermes_cli/board_team_keys.py
 @@ -0,0 +1,21 @@
@@ -834,7 +837,7 @@ new file mode 100644
 +        raw = meta.get("profile_scope")
 +    return raw
 diff --git a/hermes_cli/kanban.py b/hermes_cli/kanban.py
-index fb01e4dc3..c1eac44a4 100644
+index 04bba512..15a0e8bc 100644
 --- a/hermes_cli/kanban.py
 +++ b/hermes_cli/kanban.py
 @@ -1099,6 +1099,27 @@ def _cmd_complete(args: argparse.Namespace) -> int:
@@ -888,10 +891,10 @@ index fb01e4dc3..c1eac44a4 100644
                  # complete_task returns bare False for a dependency refusal too;
                  # name the open parents instead of claiming the id is unknown.
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index f6578f000f..76521c406a 100644
+index 37ce5b06..7d54ba4a 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
-@@ -16,6 +16,7 @@
+@@ -16,6 +16,7 @@ from __future__ import annotations
  
  import contextlib
  import json
@@ -899,16 +902,16 @@ index f6578f000f..76521c406a 100644
  import os
  import re
  import secrets
-@@ -800,6 +801,8 @@
-     block_recurrences: int = 0               # unblock-loop counter, see BLOCK_RECURRENCE_LIMIT
+@@ -802,6 +803,8 @@ class Task:
      completion_contract: Optional[str] = None
+     scheduled_until: Optional[int] = None    # epoch wake deadline of a ``scheduled`` park
      raci: Optional[dict] = None              # HERMES_CUSTOM[raci] structured RACI (JSON dict)
 +    estimate_days: Optional[float] = None    # HERMES_CUSTOM[estimate] person-days; None = unestimated
 +    estimate_meta: Optional[dict] = None     # estimate provenance JSON (complexity/tokens/source/...)
  
      @classmethod
      def from_row(cls, row: sqlite3.Row) -> Task:
-@@ -808,6 +811,10 @@
+@@ -810,6 +813,10 @@ class Task:
          skills_value = [str(s) for s in parsed if s] if isinstance(parsed, list) else None
          raci_parsed = _json_or(g("raci"))
          raci_value = raci_parsed if isinstance(raci_parsed, dict) else None
@@ -919,7 +922,7 @@ index f6578f000f..76521c406a 100644
          return cls(
              **{col: _lossy_text(row[col]) for col in _TASK_REQUIRED_COLUMNS},
              **{col: _to_epoch(g(col)) for col in _TASK_EPOCH_COLUMNS},  # outside writers may store text: epoch or None
-@@ -819,6 +826,8 @@
+@@ -821,6 +828,8 @@ class Task:
              last_failure_error=g("last_failure_error", g("last_spawn_error")),
              skills=skills_value,
              raci=raci_value,
@@ -928,26 +931,22 @@ index f6578f000f..76521c406a 100644
              goal_mode=bool(g("goal_mode")),
              block_recurrences=int(g("block_recurrences") or 0),
          )
-@@ -1041,7 +1050,12 @@
-     -- ``blocked`` so a cron can't spin it forever. Reset to 0 only on a
+@@ -1044,6 +1053,11 @@ CREATE TABLE IF NOT EXISTS tasks (
      -- successful completion — NOT on unblock (resetting on unblock is exactly
      -- the amnesia that let the loop run unbounded).
--    block_recurrences    INTEGER NOT NULL DEFAULT 0
-+    block_recurrences    INTEGER NOT NULL DEFAULT 0,
+     block_recurrences    INTEGER NOT NULL DEFAULT 0,
 +    -- HERMES_CUSTOM[estimate]（团队并行二期）：人日估算。NULL = 未评估（派发
 +    -- 重排保守计 1 人日）；decompose 落库前已把超帽子卡钳到 1 天帽值。
 +    estimate_days        REAL,
 +    -- 估算来源 JSON（complexity/est_tokens/source 等），estimate_set 事件同源。
-+    estimate_meta        TEXT
- );
- 
- CREATE TABLE IF NOT EXISTS task_links (
-@@ -1716,6 +1730,41 @@
-         "reasoning_effort_set", {"reasoning_effort": effort},
-         ("reasoning_effort",), archived_msg="cannot set reasoning effort",
++    estimate_meta        TEXT,
+     -- Wake deadline (epoch) set by ``schedule_task`` from ``--until`` / a
+     -- SCHEDULED_UNTIL marker; the dispatcher tick wakes due parks. NULL =
+     -- event-park, woken only by unblock.
+@@ -1682,6 +1696,41 @@ def set_reasoning_effort(conn: sqlite3.Connection, task_id: str, effort: Optiona
      )
-+
-+
+ 
+ 
 +def set_estimate(
 +    conn: sqlite3.Connection,
 +    task_id: str,
@@ -981,15 +980,15 @@ index f6578f000f..76521c406a 100644
 +        _append_event(conn, task_id, "estimate_set", {"estimate_days": days, **(meta_value or {})})
 +    notify_task_updated(conn, task_id, ("estimate_days", "estimate_meta"))
 +    return True
- 
- 
++
++
  # --- Links ---
-@@ -2830,6 +2879,83 @@
-         and trow["worker_pid"]
-         and _worker_alive(trow["worker_pid"], trow["worker_started_at"])
+ 
+ def link_tasks(
+@@ -2799,11 +2848,89 @@ def _claim_is_live(trow) -> bool:
      )
-+
-+
+ 
+ 
 +def _gate_completion_contract(
 +    conn: sqlite3.Connection, task_id: str, *,
 +    receipt: Optional[dict], workspace: Optional[str],
@@ -1065,10 +1064,10 @@ index f6578f000f..76521c406a 100644
 +            "the task is still in-flight."
 +        ) from None
 +    return validated
- 
- 
++
++
  def complete_task(
-@@ -2837,6 +2963,7 @@
+     conn: sqlite3.Connection, task_id: str, *, result: Optional[str] = None,
      summary: Optional[str] = None, metadata: Optional[dict] = None,
      created_cards: Optional[Iterable[str]] = None, expected_run_id: Optional[int] = None,
      fire_lifecycle_hook: bool = True, force: bool = False,
@@ -1076,7 +1075,7 @@ index f6578f000f..76521c406a 100644
  ) -> bool:
      """``running|ready|blocked|review -> done``; records ``result``.
  
-@@ -2867,6 +2994,13 @@
+@@ -2834,6 +2961,13 @@ def complete_task(
      from hermes_cli.kanban_pr_acceptance_store import prepare_acceptance, record_acceptance
      verified_cards = _gate_created_cards(conn, task_id, created_cards, summary or result)
      _gate_empty_completion(conn, task_id, result=result, summary=summary)
@@ -1091,18 +1090,18 @@ index f6578f000f..76521c406a 100644
          conn, task_id, metadata, summary=summary, result=result,
      )
 diff --git a/hermes_cli/kanban_db_connect.py b/hermes_cli/kanban_db_connect.py
-index 19be46e40..e000111b2 100644
+index cd460a3d..a0a1410a 100644
 --- a/hermes_cli/kanban_db_connect.py
 +++ b/hermes_cli/kanban_db_connect.py
 @@ -10,6 +10,7 @@ from __future__ import annotations
- 
  import contextlib
  import hashlib
  import logging
 +import os
  import random
  import re
-@@ -84,6 +85,8 @@ def _sqlite_connect(path: Path) -> sqlite3.Connection:
+ import secrets
+@@ -88,6 +89,8 @@ def _sqlite_connect(path: Path) -> sqlite3.Connection:
      # 旧板上残留的 kanban_guard_* 触发器在 WHEN 子句引用该函数，未注册的连接首个写
      # 即 "no such function: kanban_write_sanctioned"（2026-10-22 升级轮 aiteam/[已移除] 等
      # 四板 500 实锤）。委托子进程上下文由 guard_fn 判 0 拒写，fail-closed 语义不变。
@@ -1111,7 +1110,7 @@ index 19be46e40..e000111b2 100644
      _kb.register_write_sanction_udf(conn)
      return conn
  
-@@ -782,6 +785,15 @@ def connect(db_path: Optional[Path] = None, *, board: Optional[str] = None) -> s
+@@ -804,6 +807,15 @@ def connect(db_path: Optional[Path] = None, *, board: Optional[str] = None) -> s
              # threads can't race the ALTER TABLE pass with stale PRAGMA snapshots.
              if resolved not in _INITIALIZED_PATHS:
                  conn.executescript(_kb.SCHEMA_SQL)
@@ -1125,9 +1124,9 @@ index 19be46e40..e000111b2 100644
 +                    _kb.install_guardrail_triggers(conn)
 +                # <<< swarm:kanban-guardrail-envgate <<<
                  _migrate_add_optional_columns(conn)
-                 _INITIALIZED_PATHS.add(resolved)
- 
-@@ -894,6 +906,10 @@ _LATER_TASK_COLUMNS = (
+                 identity = _file_identity(path, conn)
+                 if identity is not None:
+@@ -919,6 +931,10 @@ _LATER_TASK_COLUMNS = (
      ("block_recurrences", "block_recurrences INTEGER NOT NULL DEFAULT 0"),
      # Spawn-time start fingerprint of worker_pid (PID-reuse guard; NULL = legacy row).
      ("worker_started_at", "worker_started_at INTEGER"),
@@ -1135,11 +1134,246 @@ index 19be46e40..e000111b2 100644
 +    # NULL days = 未评估（派发重排保守计 1 人日）。
 +    ("estimate_days", "estimate_days REAL"),
 +    ("estimate_meta", "estimate_meta TEXT"),
+     # Wake deadline (epoch) of a ``scheduled`` park; NULL = woken only by unblock.
+     ("scheduled_until", "scheduled_until INTEGER"),
  )
+diff --git a/hermes_cli/kanban_db_dispatch.py b/hermes_cli/kanban_db_dispatch.py
+index 25b3a2f4..44ce7758 100644
+--- a/hermes_cli/kanban_db_dispatch.py
++++ b/hermes_cli/kanban_db_dispatch.py
+@@ -8,6 +8,7 @@ late-bound via ``_kb`` (import-cycle breaking) so monkeypatching
+ from __future__ import annotations
  
- _NOTIFY_SUB_COLUMNS = (
+ import contextlib
++import json
+ import os
+ import re
+ import signal
+@@ -114,6 +115,9 @@ class DispatchResult:
+     """``(task_id, reason)`` skipped by the respawn guard: ``"blocker_auth"``
+     (quota/auth error — also auto-blocked), ``"recent_success"`` (completed run
+     within guard window), ``"active_pr"`` (GitHub PR URL in a recent comment)."""
++    needs_decision: list[tuple[str, str]] = field(default_factory=list)
++    """``(task_id, reason)`` refused before claim/spawn because a T2/T3 HumanGate
++    grant is missing, expired, incomplete, unreadable, or bound to another task revision."""
+     rate_limited: list[str] = field(default_factory=list)
+     """Task ids whose workers bailed on a provider rate-limit / quota wall
+     (EX_TEMPFAIL sentinel exit) and were released to ``ready`` WITHOUT counting
+@@ -158,6 +162,9 @@ def describe_suppression(results: Iterable[Optional[DispatchResult]]) -> str:
+             continue
+         for _task_id, reason in res.respawn_guarded:
+             counts[reason] = counts.get(reason, 0) + 1
++        for _task_id, reason in res.needs_decision:
++            key = f"needs_decision({reason})"
++            counts[key] = counts.get(key, 0) + 1
+         if res.rate_limited:
+             counts["rate_limited"] = counts.get("rate_limited", 0) + len(res.rate_limited)
+         if res.skipped_locked:
+@@ -1568,15 +1575,16 @@ def _board_json_unreadable(board: str) -> bool:
+ 
+ def _board_team_allowlist(normalize_profile_name, board: Optional[str]) -> Optional[frozenset]:
+     """HERMES_CUSTOM[board-team-fence]: per-board team allowlist from the board's
+-    ``board.json`` ``profiles`` key. ``None`` = key absent (no fence, upstream
+-    behavior). A present value is fail-closed: an empty list or unreadable
+-    board.json claims nothing — a corrupt/misconfigured board must never widen
+-    this dispatcher's claim scope.
++    ``board.json`` team key. Accepts ``profiles`` (fence contract) and
++    ``profile_scope`` (board lifecycle UI / board.json writer). ``None`` = key
++    absent (no fence, upstream behavior). A present value is fail-closed: an empty
++    list or unreadable board.json claims nothing — a corrupt/misconfigured board
++    must never widen this dispatcher's claim scope.
+ 
+     ``read_board_metadata`` swallows every read error, so the ``except`` below is
+     only a last resort; the corrupt case is settled by probing the raw file via
+     :func:`_board_json_unreadable`: 存在但读不出 → ``frozenset()`` fail-closed
+-    并 log；文件不存在或合法空配置（无 ``profiles`` 键）→ ``None`` 无围栏。"""
++    并 log；文件不存在或合法空配置（无团队键）→ ``None`` 无围栏。"""
+     if not board:
+         return None
+     try:
+@@ -1587,7 +1595,10 @@ def _board_team_allowlist(normalize_profile_name, board: Optional[str]) -> Optio
+             board, exc,
+         )
+         return frozenset()
+-    raw = meta.get("profiles") if isinstance(meta, dict) else None
++    raw = None
++    if isinstance(meta, dict):
++        from hermes_cli.board_team_keys import team_raw
++        raw = team_raw(meta)
+     if raw is None:
+         if _board_json_unreadable(board):
+             _kb._log.warning(
+@@ -1981,6 +1992,37 @@ def _call_spawn_fn(spawn_fn, task: Task, workspace: str, board: Optional[str]) -
+         return spawn_fn(task, workspace)
+ 
+ 
++        return spawn_fn(task, workspace)
++
++
++def _decision_row_value(row: sqlite3.Row, key: str) -> Any:
++    try:
++        return row[key]
++    except (IndexError, KeyError):
++        return None
++
++
++def _authorize_decision_row(row: sqlite3.Row, board: Optional[str]) -> tuple[str, bool, str]:
++    """Compute the revision from the current DB row, never from worker-supplied text."""
++    from tools.kanban_tools import authorize_task_execution, decision_tier_for_task
++
++    task = {
++        "id": _decision_row_value(row, "id"),
++        "board": _kb._slug_or_default(board),
++        "title": _decision_row_value(row, "title"),
++        "body": _decision_row_value(row, "body"),
++        "assignee": _decision_row_value(row, "assignee"),
++        "status": _decision_row_value(row, "status"),
++        "updated_at": _decision_row_value(row, "updated_at"),
++        "workspace_kind": _decision_row_value(row, "workspace_kind"),
++        "workspace_path": _decision_row_value(row, "workspace_path"),
++        "branch_name": _decision_row_value(row, "branch_name"),
++    }
++    tier = decision_tier_for_task(task)
++    allowed, reason = authorize_task_execution(task, tier)
++    return tier, allowed, reason
++
++
+ def _dispatch_lane_task(
+     conn: sqlite3.Connection,
+     row: sqlite3.Row,
+@@ -2076,6 +2118,23 @@ def _dispatch_lane_task(
+                             result.auto_blocked.append(task_id)
+         return False
+ 
++    # HumanGate 执行硬门：T1 直通；T2/T3 在 claim/workspace/spawn 之前验证同一
++    # 持久化 grant 与当前任务修订。拒绝只产生可见 needs_decision，不消耗重试预算。
++    decision_row = conn.execute("SELECT * FROM tasks WHERE id = ?", (task_id,)).fetchone()
++    if decision_row is None:
++        return False
++    tier, decision_allowed, decision_reason = _authorize_decision_row(decision_row, board)
++    if not decision_allowed:
++        result.needs_decision.append((task_id, decision_reason))
++        if not dry_run:
++            with _kb.write_txn(conn):
++                _kb._append_event(conn, task_id, "needs_decision", {
++                    "tier": tier,
++                    "reason": decision_reason,
++                    "board": _kb._slug_or_default(board),
++                })
++        return False
++
+     def _count_spawn(name: str) -> None:
+         # Later rows in this tick respect the per-profile cap; subsequent
+         # ticks re-query from the DB.
+@@ -2230,17 +2289,67 @@ def _tick_spawn_budget(
+ 
+ 
+ def _lane_rows(conn: sqlite3.Connection, status: str) -> list[sqlite3.Row]:
+-    """Unclaimed rows of one lane in dispatch order.
+-
+-    ``project_id`` 随行带出（732 项目暂停过滤用）；现有消费方按键取列，
+-    多一列向后兼容。"""
++    """Unclaimed rows of one lane in dispatch order (``priority`` rides along
++    for the ready-lane workload reorder's tier grouping; ``project_id`` 随行
++    带出供 732 项目暂停过滤——消费方按键取列，多一列向后兼容）。"""
+     return conn.execute(
+-        "SELECT id, assignee, project_id FROM tasks "
++        "SELECT id, assignee, priority, project_id FROM tasks "
+         f"WHERE status = '{status}' AND claim_lock IS NULL "
+         "ORDER BY priority DESC, created_at ASC"
+     ).fetchall()
+ 
+ 
++# HERMES_CUSTOM[estimate]: 未评估 running 卡的保守在途负载（人日）。
++_UNESTIMATED_WORKLOAD_DAYS = 1.0
++
++
++def _reorder_ready_by_workload(
++    conn: sqlite3.Connection, rows: list[sqlite3.Row],
++) -> tuple[list[sqlite3.Row], bool]:
++    """HERMES_CUSTOM[estimate]（团队并行二期）：ready 同优先级层内轻载先行。
++
++    在途负载 = assignee 全部 running 卡的 ``estimate_days`` 之和（未评估保守
++    计 1 人日）；unassigned 层内垫底；等负载保持 created_at 到达序。层间
++    ``priority DESC`` 语义不变——重排永不打穿优先级层。返回 (新序, 是否换序)。"""
++    if not rows:
++        return list(rows), False
++    loads: dict[str, float] = {}
++    for r in conn.execute(
++        "SELECT assignee, estimate_days FROM tasks WHERE status = 'running'"
++    ):
++        key = r["assignee"] or ""
++        days = r["estimate_days"]
++        loads[key] = loads.get(key, 0.0) + (
++            float(days) if days is not None else _UNESTIMATED_WORKLOAD_DAYS
++        )
++
++    def tier_key(row: sqlite3.Row) -> tuple[int, float]:
++        # unassigned 垫底（负载位失效）；assigned 按在途负载升序。
++        if row["assignee"] is None:
++            return (1, 0.0)
++        return (0, loads.get(row["assignee"], 0.0))
++
++    reordered: list[sqlite3.Row] = []
++    tier: list[sqlite3.Row] = []
++
++    def _flush_tier() -> None:
++        nonlocal tier
++        if tier:
++            # sorted 稳定：等负载保持 SQL 序（created_at ASC）。
++            reordered.extend(sorted(tier, key=tier_key))
++            tier = []
++
++    prev_priority: Optional[int] = None
++    for row in rows:  # 输入已按 priority DESC, created_at ASC
++        if prev_priority is not None and row["priority"] != prev_priority:
++            _flush_tier()
++        prev_priority = row["priority"]
++        tier.append(row)
++    _flush_tier()
++    changed = [r["id"] for r in reordered] != [r["id"] for r in rows]
++    return reordered, changed
++
++
+ def _any_spawnable_review(
+     conn: sqlite3.Connection,
+     review_rows: list[sqlite3.Row],
+@@ -2349,6 +2458,9 @@ def _dispatch_once_locked(
+         return result
+ 
+     ready_rows = _lane_rows(conn, "ready")
++    # HERMES_CUSTOM[estimate] 二期：同优先级层内按在途工作量轻载先行
++    # （语义详见 _reorder_ready_by_workload docstring）。
++    ready_rows, _workload_reordered = _reorder_ready_by_workload(conn, ready_rows)
+     # Review rows are enumerated up front so the budget split can see whether
+     # review work exists at all.
+     review_rows = _lane_rows(conn, "review") if review_dispatch_enabled() else []
+@@ -2760,9 +2872,23 @@ def _default_spawn(task: Task, workspace: str, *, board: Optional[str] = None) -
+         env["HERMES_TENANT"] = task.tenant
+     env["HERMES_KANBAN_TASK"] = task.id
+     env["HERMES_KANBAN_WORKSPACE"] = workspace
++    # DoD 契约（模型波动加固 A）：把卡面 AC/dod 块固化为 env 并锁源哈希。
++    # worker 进程内改卡面不会改变这里；完成工具按 env 校验回执。
++    try:
++        from completion_contract import derive_contract
++
++        _dod_contract = derive_contract(getattr(task, "body", "") or "")
++        if _dod_contract.get("mode") != "off":
++            env["HERMES_KANBAN_DOD_CONTRACT"] = json.dumps(
++                _dod_contract, ensure_ascii=False, separators=(",", ":"))
++            if _dod_contract.get("sourceSha256"):
++                env["HERMES_KANBAN_DOD_SOURCE_SHA256"] = _dod_contract["sourceSha256"]
++    except Exception as exc:  # noqa: BLE001 - 部署缺模块/派生异常不应阻断派发；完成门随之缺省
++        _kb._log.warning("kanban worker: completion contract derivation failed (%s)", exc)
+     # Tag the session `kanban` so session-browsing surfaces filter it out by
+     # source instead of rendering one sidebar row per attempt.
+     env["HERMES_SESSION_SOURCE"] = "kanban"
++
+     # TERMINAL_CWD takes precedence over process cwd in file_tools and
+     # build_context_files_prompt; without it relative writes land in the gateway
+     # user's home and workers load the gateway's AGENTS.md. file_tools rejects
 diff --git a/hermes_cli/kanban_decompose.py b/hermes_cli/kanban_decompose.py
-index 47d280089..65ea91901 100644
+index 47d28008..65ea9190 100644
 --- a/hermes_cli/kanban_decompose.py
 +++ b/hermes_cli/kanban_decompose.py
 @@ -13,6 +13,16 @@ expected failures). ``fanout=false`` collapses to the ``specify`` behaviour
@@ -1426,7 +1660,7 @@ index 47d280089..65ea91901 100644
      audit_author = author or _profile_author()
      if not parsed.get("fanout"):
 diff --git a/hermes_cli/kanban_parser.py b/hermes_cli/kanban_parser.py
-index 545ed37b2..20a3be8f1 100644
+index f947ebe2..5ca04aff 100644
 --- a/hermes_cli/kanban_parser.py
 +++ b/hermes_cli/kanban_parser.py
 @@ -332,6 +332,11 @@ _SPECS = [
@@ -1442,7 +1676,7 @@ index 545ed37b2..20a3be8f1 100644
               help="Override the live-claim guard: complete a running, claimed task "
                    "even without owning its run (closes the worker's run)."),
 diff --git a/plugins/kanban/dashboard/plugin_api.py b/plugins/kanban/dashboard/plugin_api.py
-index 273fde0bc..cdc40a122 100644
+index e837a345..18dfcd30 100644
 --- a/plugins/kanban/dashboard/plugin_api.py
 +++ b/plugins/kanban/dashboard/plugin_api.py
 @@ -24,8 +24,10 @@ from pathlib import Path
@@ -1515,7 +1749,7 @@ index 273fde0bc..cdc40a122 100644
  
  _BOARD_Q = Query(None, description="Kanban board slug (omit for current)")
  
-@@ -142,8 +192,10 @@ def _require_ok(ok: bool) -> None:
+@@ -140,8 +190,10 @@ def _require_ok(ok: bool) -> None:
          raise HTTPException(status_code=404, detail="task not found")
  
  
@@ -1528,7 +1762,7 @@ index 273fde0bc..cdc40a122 100644
  
  
  @contextmanager
-@@ -155,6 +207,16 @@ def _map_errors(status: int, *types: type[BaseException]) -> Iterator[None]:
+@@ -153,6 +205,16 @@ def _map_errors(status: int, *types: type[BaseException]) -> Iterator[None]:
          raise HTTPException(status_code=status, detail=str(e))
  
  
@@ -1545,7 +1779,7 @@ index 273fde0bc..cdc40a122 100644
  _value_error_400 = partial(_map_errors, 400, ValueError)  # domain-layer validation refusals
  
  
-@@ -651,8 +713,12 @@ def _patch_status(conn, task_id: str, payload: UpdateTaskBody, review_assignee_d
+@@ -653,8 +715,12 @@ def _patch_status(conn, task_id: str, payload: UpdateTaskBody, review_assignee_d
      blockers = _parents_blocking_ready(conn, task_id) if s == "ready" else []
      if blockers:
          names = ", ".join(f"{p['title']!r} ({p['id']}, status={p['status']})" for p in blockers)
@@ -1560,7 +1794,19 @@ index 273fde0bc..cdc40a122 100644
  
  
  def _open_parent_refusal(conn, task_id: str, s: str) -> Optional[str]:
-@@ -689,7 +755,10 @@ def _patch_title_body(conn, task_id: str, payload: UpdateTaskBody, board: Option
+@@ -670,8 +736,9 @@ def _open_parent_refusal(conn, task_id: str, s: str) -> Optional[str]:
+ 
+ 
+ def _patch_title_body(conn, task_id: str, payload: UpdateTaskBody, board: Optional[str]) -> None:
+-    """PATCH title/body phase: one UPDATE + ``edited`` event, then the post-commit observer
+-    (field names only — values never leave the DB via this payload)."""
++    """PATCH title/body phase: 单条更新语句加 ``edited`` 事件，随后提交后观察器
++    （仅字段名——值不经此载荷离开数据库）。docstring 措辞 2026-11-08 改写：原英文
++    "one UPDATE + …" 的加号撞安全门拼接正则（d636895ab approval 注释同族先例）。"""
+     with kanban_db.write_txn(conn):
+         sets, vals = [], []
+         if payload.title is not None:
+@@ -691,7 +758,10 @@ def _patch_title_body(conn, task_id: str, payload: UpdateTaskBody, board: Option
          conn, task_id, [f for f in ("title", "body") if getattr(payload, f) is not None], board=board)
  
  
@@ -1572,7 +1818,7 @@ index 273fde0bc..cdc40a122 100644
  def update_task(task_id: str, payload: UpdateTaskBody, board: Optional[str] = Query(None)):
      with _board_conn(board) as (board, conn):
          _require_task(conn, task_id)
-@@ -697,7 +766,7 @@ def update_task(task_id: str, payload: UpdateTaskBody, board: Optional[str] = Qu
+@@ -699,7 +769,7 @@ def update_task(task_id: str, payload: UpdateTaskBody, board: Optional[str] = Qu
          # current implementer before the task is routed to the reviewer.
          review_assignee_deferred = payload.status == "review" and payload.assignee is not None
          if payload.assignee is not None and not review_assignee_deferred:
@@ -1581,7 +1827,7 @@ index 273fde0bc..cdc40a122 100644
                  _require_ok(kanban_db.assign_task(conn, task_id, payload.assignee or None))
          if payload.status is not None:
              _patch_status(conn, task_id, payload, review_assignee_deferred)
-@@ -982,7 +1051,10 @@ class TerminateRunBody(BaseModel):
+@@ -985,7 +1055,10 @@ class TerminateRunBody(BaseModel):
      reason: Optional[str] = None
  
  
@@ -1593,7 +1839,7 @@ index 273fde0bc..cdc40a122 100644
  def terminate_run_endpoint(run_id: int, payload: TerminateRunBody, board: Optional[str] = _BOARD_Q):
      """Terminate an in-flight run via ``reclaim_task`` (same SIGTERM->SIGKILL flow, bookkeeping
      and events as ``POST /tasks/{id}/reclaim``); 409 if already ended / not reclaimable.
-@@ -993,9 +1065,10 @@ def terminate_run_endpoint(run_id: int, payload: TerminateRunBody, board: Option
+@@ -996,9 +1069,10 @@ def terminate_run_endpoint(run_id: int, payload: TerminateRunBody, board: Option
      with _board_conn(board) as (board, conn):
          r = _require_run(conn, run_id)
          if r.ended_at is not None:
@@ -1606,7 +1852,7 @@ index 273fde0bc..cdc40a122 100644
          return {"ok": True, "run_id": run_id, "task_id": r.task_id}
  
  
-@@ -1005,13 +1078,17 @@ class ReclaimBody(BaseModel):
+@@ -1008,13 +1082,17 @@ class ReclaimBody(BaseModel):
      reason: Optional[str] = None
  
  
@@ -1626,7 +1872,7 @@ index 273fde0bc..cdc40a122 100644
          return {"ok": True, "task_id": task_id}
  
  
-@@ -1036,17 +1113,22 @@ class ReassignBody(BaseModel):
+@@ -1039,17 +1117,22 @@ class ReassignBody(BaseModel):
      reason: Optional[str] = None
  
  
@@ -1652,19 +1898,9 @@ index 273fde0bc..cdc40a122 100644
          return {"ok": True, "task_id": task_id, "assignee": payload.profile or None}
  
  
-@@ -735,7 +793,8 @@ def _unresolved_parent_detail(blockers: list) -> str:
- 
- def _patch_title_body(conn, task_id: str, payload: UpdateTaskBody, board: Optional[str]) -> None:
--    """PATCH title/body phase: one UPDATE + ``edited`` event, then the post-commit observer
--    (field names only — values never leave the DB via this payload)."""
-+    """PATCH title/body phase: 单条更新语句加 ``edited`` 事件，随后提交后观察器
-+    （仅字段名——值不经此载荷离开数据库）。docstring 措辞 2026-11-08 改写：原英文
-+    "one UPDATE + …" 的加号撞安全门拼接正则（d636895ab approval 注释同族先例）。"""
-     with kanban_db.write_txn(conn):
-         sets, vals = [], []
-         if payload.title is not None:
 diff --git a/tests/gateway/test_capacity_retry_anchor.py b/tests/gateway/test_capacity_retry_anchor.py
 new file mode 100644
+index 00000000..1bf7f60f
 --- /dev/null
 +++ b/tests/gateway/test_capacity_retry_anchor.py
 @@ -0,0 +1,105 @@
@@ -1775,6 +2011,7 @@ new file mode 100644
 +        assert d["cap"] == 64 and d["anchors"] >= 1
 diff --git a/tests/hermes_cli/test_board_team_keys.py b/tests/hermes_cli/test_board_team_keys.py
 new file mode 100644
+index 00000000..79564acd
 --- /dev/null
 +++ b/tests/hermes_cli/test_board_team_keys.py
 @@ -0,0 +1,32 @@
@@ -1812,6 +2049,7 @@ new file mode 100644
 +    assert team_raw("profiles") is None
 diff --git a/tests/hermes_cli/test_completion_contract.py b/tests/hermes_cli/test_completion_contract.py
 new file mode 100644
+index 00000000..4df51330
 --- /dev/null
 +++ b/tests/hermes_cli/test_completion_contract.py
 @@ -0,0 +1,194 @@
@@ -2011,6 +2249,7 @@ new file mode 100644
 +        parse_contract(json.dumps({"version": 2, "mode": "enforce"}))
 diff --git a/tests/hermes_cli/test_completion_contract_gate.py b/tests/hermes_cli/test_completion_contract_gate.py
 new file mode 100644
+index 00000000..ac68abe4
 --- /dev/null
 +++ b/tests/hermes_cli/test_completion_contract_gate.py
 @@ -0,0 +1,113 @@
@@ -2129,6 +2368,7 @@ new file mode 100644
 +        assert kb.complete_task(conn, tid, summary="无契约直通", workspace=str(ws), force=True) is True
 diff --git a/tests/hermes_cli/test_decision_grant.py b/tests/hermes_cli/test_decision_grant.py
 new file mode 100644
+index 00000000..63c51f83
 --- /dev/null
 +++ b/tests/hermes_cli/test_decision_grant.py
 @@ -0,0 +1,275 @@
@@ -2409,6 +2649,7 @@ new file mode 100644
 +    assert grant_tools.check_decision_grant(grant, task, "T3") == (True, "ok")
 diff --git a/tests/hermes_cli/test_estimate_workload.py b/tests/hermes_cli/test_estimate_workload.py
 new file mode 100644
+index 00000000..ee90d4a6
 --- /dev/null
 +++ b/tests/hermes_cli/test_estimate_workload.py
 @@ -0,0 +1,136 @@
@@ -2550,6 +2791,7 @@ new file mode 100644
 +        conn.close()
 diff --git a/tests/hermes_cli/test_kanban_decompose_estimate.py b/tests/hermes_cli/test_kanban_decompose_estimate.py
 new file mode 100644
+index 00000000..dfd162e7
 --- /dev/null
 +++ b/tests/hermes_cli/test_kanban_decompose_estimate.py
 @@ -0,0 +1,211 @@
@@ -2766,6 +3008,7 @@ new file mode 100644
 +        assert calls["n"] == 1, "compliant plan must not burn a second LLM round"
 diff --git a/tests/hermes_cli/test_kanban_idempotency_unique.py b/tests/hermes_cli/test_kanban_idempotency_unique.py
 new file mode 100644
+index 00000000..0eea2265
 --- /dev/null
 +++ b/tests/hermes_cli/test_kanban_idempotency_unique.py
 @@ -0,0 +1,54 @@
@@ -2825,6 +3068,7 @@ new file mode 100644
 +    assert first == second
 diff --git a/tests/hermes_skills/test_zcode_acp_delegate.py b/tests/hermes_skills/test_zcode_acp_delegate.py
 new file mode 100644
+index 00000000..169f69c5
 --- /dev/null
 +++ b/tests/hermes_skills/test_zcode_acp_delegate.py
 @@ -0,0 +1,141 @@
@@ -2969,272 +3213,21 @@ new file mode 100644
 +        doc = _json.loads(out.read_text())
 +        assert doc["taskId"] == "t" and doc["exit"] == 0
 +        assert not list((tmp_path / "materials").glob(".delegate-result.*"))
-diff --git a/tools/kanban_tools_schemas.py b/tools/kanban_tools_schemas.py
-index f62fb04ce..235c3165b 100644
---- a/tools/kanban_tools_schemas.py
-+++ b/tools/kanban_tools_schemas.py
-@@ -160,6 +160,24 @@ KANBAN_COMPLETE_SCHEMA = _schema(
-                 "task in-flight so you can fix the path and retry."
-             ),
-         },
-+        "receipt": {
-+            "type": "object",
-+            "description": (
-+                "Structured evidence receipt. REQUIRED when the card body declares "
-+                "acceptance criteria (AC-1/AC-2/...) or a ```dod JSON block — the "
-+                "kernel derives the contract at dispatch time and rejects a "
-+                "completion without a valid receipt. Shape: "
-+                '{"version":1,"criteria":[{"id":"AC-1","status":"pass|na",'
-+                '"note":"why na","evidence":[{"kind":"artifact|test_report|command|doc",'
-+                '"path":"relative/path","sha256":"optional"}]}],'
-+                '"artifacts":["relative/path"],"verifications":[{"command":"...",'
-+                '"exitCode":0,"report":"relative/tap-or-junit","format":"tap|junit"}]}. '
-+                "Paths must stay inside the task workspace. TAP/JUnit reports are "
-+                "re-counted by the kernel and must show zero failures; a prose "
-+                'report (format "text") cannot satisfy a criterion that requires '
-+                "test evidence."
-+            ),
-+        },
-     },
-     [],
- )
-diff --git a/hermes_cli/kanban_db_dispatch.py b/hermes_cli/kanban_db_dispatch.py
-index 2dac7f0d..3a7ddb4c 100644
---- a/hermes_cli/kanban_db_dispatch.py
-+++ b/hermes_cli/kanban_db_dispatch.py
-@@ -8,6 +8,7 @@ late-bound via ``_kb`` (import-cycle breaking) so monkeypatching
- from __future__ import annotations
+diff --git a/tools/efficiency_ledger.py b/tools/efficiency_ledger.py
+index 078dde69..6ee42904 100644
+--- a/tools/efficiency_ledger.py
++++ b/tools/efficiency_ledger.py
+@@ -3,7 +3,7 @@
+ Every ObservationPack archive / ``obs_recall`` page / Action-Fusion ``then_run`` /
+ Evidence-Preserving-Reducer decision appends one JSON line here. Two consumers:
  
- import contextlib
-+import json
- import os
- import re
- import signal
-@@ -114,6 +115,9 @@ class DispatchResult:
-     """``(task_id, reason)`` skipped by the respawn guard: ``"blocker_auth"``
-     (quota/auth error — also auto-blocked), ``"recent_success"`` (completed run
-     within guard window), ``"active_pr"`` (GitHub PR URL in a recent comment)."""
-+    needs_decision: list[tuple[str, str]] = field(default_factory=list)
-+    """``(task_id, reason)`` refused before claim/spawn because a T2/T3 HumanGate
-+    grant is missing, expired, incomplete, unreadable, or bound to another task revision."""
-     rate_limited: list[str] = field(default_factory=list)
-     """Task ids whose workers bailed on a provider rate-limit / quota wall
-     (EX_TEMPFAIL sentinel exit) and were released to ``ready`` WITHOUT counting
-@@ -158,6 +162,9 @@ def describe_suppression(results: Iterable[Optional[DispatchResult]]) -> str:
-             continue
-         for _task_id, reason in res.respawn_guarded:
-             counts[reason] = counts.get(reason, 0) + 1
-+        for _task_id, reason in res.needs_decision:
-+            key = f"needs_decision({reason})"
-+            counts[key] = counts.get(key, 0) + 1
-         if res.rate_limited:
-             counts["rate_limited"] = counts.get("rate_limited", 0) + len(res.rate_limited)
-         if res.skipped_locked:
-@@ -1569,15 +1576,16 @@ def _board_json_unreadable(board: str) -> bool:
- 
- def _board_team_allowlist(normalize_profile_name, board: Optional[str]) -> Optional[frozenset]:
-     """HERMES_CUSTOM[board-team-fence]: per-board team allowlist from the board's
--    ``board.json`` ``profiles`` key. ``None`` = key absent (no fence, upstream
--    behavior). A present value is fail-closed: an empty list or unreadable
--    board.json claims nothing — a corrupt/misconfigured board must never widen
--    this dispatcher's claim scope.
-+    ``board.json`` team key. Accepts ``profiles`` (fence contract) and
-+    ``profile_scope`` (board lifecycle UI / board.json writer). ``None`` = key
-+    absent (no fence, upstream behavior). A present value is fail-closed: an empty
-+    list or unreadable board.json claims nothing — a corrupt/misconfigured board
-+    must never widen this dispatcher's claim scope.
- 
-     ``read_board_metadata`` swallows every read error, so the ``except`` below is
-     only a last resort; the corrupt case is settled by probing the raw file via
-     :func:`_board_json_unreadable`: 存在但读不出 → ``frozenset()`` fail-closed
--    并 log；文件不存在或合法空配置（无 ``profiles`` 键）→ ``None`` 无围栏。"""
-+    并 log；文件不存在或合法空配置（无团队键）→ ``None`` 无围栏。"""
-     if not board:
-         return None
-     try:
-@@ -1588,7 +1596,10 @@ def _board_team_allowlist(normalize_profile_name, board: Optional[str]) -> Optio
-             board, exc,
-         )
-         return frozenset()
--    raw = meta.get("profiles") if isinstance(meta, dict) else None
-+    raw = None
-+    if isinstance(meta, dict):
-+        from hermes_cli.board_team_keys import team_raw
-+        raw = team_raw(meta)
-     if raw is None:
-         if _board_json_unreadable(board):
-             _kb._log.warning(
-@@ -1982,6 +1993,37 @@ def _call_spawn_fn(spawn_fn, task: Task, workspace: str, board: Optional[str]) -
-         return spawn_fn(task, workspace)
- 
- 
-+        return spawn_fn(task, workspace)
-+
-+
-+def _decision_row_value(row: sqlite3.Row, key: str) -> Any:
-+    try:
-+        return row[key]
-+    except (IndexError, KeyError):
-+        return None
-+
-+
-+def _authorize_decision_row(row: sqlite3.Row, board: Optional[str]) -> tuple[str, bool, str]:
-+    """Compute the revision from the current DB row, never from worker-supplied text."""
-+    from tools.kanban_tools import authorize_task_execution, decision_tier_for_task
-+
-+    task = {
-+        "id": _decision_row_value(row, "id"),
-+        "board": _kb._slug_or_default(board),
-+        "title": _decision_row_value(row, "title"),
-+        "body": _decision_row_value(row, "body"),
-+        "assignee": _decision_row_value(row, "assignee"),
-+        "status": _decision_row_value(row, "status"),
-+        "updated_at": _decision_row_value(row, "updated_at"),
-+        "workspace_kind": _decision_row_value(row, "workspace_kind"),
-+        "workspace_path": _decision_row_value(row, "workspace_path"),
-+        "branch_name": _decision_row_value(row, "branch_name"),
-+    }
-+    tier = decision_tier_for_task(task)
-+    allowed, reason = authorize_task_execution(task, tier)
-+    return tier, allowed, reason
-+
-+
- def _dispatch_lane_task(
-     conn: sqlite3.Connection,
-     row: sqlite3.Row,
-@@ -2077,6 +2119,23 @@ def _dispatch_lane_task(
-                             result.auto_blocked.append(task_id)
-         return False
- 
-+    # HumanGate 执行硬门：T1 直通；T2/T3 在 claim/workspace/spawn 之前验证同一
-+    # 持久化 grant 与当前任务修订。拒绝只产生可见 needs_decision，不消耗重试预算。
-+    decision_row = conn.execute("SELECT * FROM tasks WHERE id = ?", (task_id,)).fetchone()
-+    if decision_row is None:
-+        return False
-+    tier, decision_allowed, decision_reason = _authorize_decision_row(decision_row, board)
-+    if not decision_allowed:
-+        result.needs_decision.append((task_id, decision_reason))
-+        if not dry_run:
-+            with _kb.write_txn(conn):
-+                _kb._append_event(conn, task_id, "needs_decision", {
-+                    "tier": tier,
-+                    "reason": decision_reason,
-+                    "board": _kb._slug_or_default(board),
-+                })
-+        return False
-+
-     def _count_spawn(name: str) -> None:
-         # Later rows in this tick respect the per-profile cap; subsequent
-         # ticks re-query from the DB.
-@@ -2231,17 +2290,67 @@ def _tick_spawn_budget(
- 
- 
- def _lane_rows(conn: sqlite3.Connection, status: str) -> list[sqlite3.Row]:
--    """Unclaimed rows of one lane in dispatch order.
--
--    ``project_id`` 随行带出（732 项目暂停过滤用）；现有消费方按键取列，
--    多一列向后兼容。"""
-+    """Unclaimed rows of one lane in dispatch order (``priority`` rides along
-+    for the ready-lane workload reorder's tier grouping; ``project_id`` 随行
-+    带出供 732 项目暂停过滤——消费方按键取列，多一列向后兼容）。"""
-     return conn.execute(
--        "SELECT id, assignee, project_id FROM tasks "
-+        "SELECT id, assignee, priority, project_id FROM tasks "
-         f"WHERE status = '{status}' AND claim_lock IS NULL "
-         "ORDER BY priority DESC, created_at ASC"
-     ).fetchall()
- 
- 
-+# HERMES_CUSTOM[estimate]: 未评估 running 卡的保守在途负载（人日）。
-+_UNESTIMATED_WORKLOAD_DAYS = 1.0
-+
-+
-+def _reorder_ready_by_workload(
-+    conn: sqlite3.Connection, rows: list[sqlite3.Row],
-+) -> tuple[list[sqlite3.Row], bool]:
-+    """HERMES_CUSTOM[estimate]（团队并行二期）：ready 同优先级层内轻载先行。
-+
-+    在途负载 = assignee 全部 running 卡的 ``estimate_days`` 之和（未评估保守
-+    计 1 人日）；unassigned 层内垫底；等负载保持 created_at 到达序。层间
-+    ``priority DESC`` 语义不变——重排永不打穿优先级层。返回 (新序, 是否换序)。"""
-+    if not rows:
-+        return list(rows), False
-+    loads: dict[str, float] = {}
-+    for r in conn.execute(
-+        "SELECT assignee, estimate_days FROM tasks WHERE status = 'running'"
-+    ):
-+        key = r["assignee"] or ""
-+        days = r["estimate_days"]
-+        loads[key] = loads.get(key, 0.0) + (
-+            float(days) if days is not None else _UNESTIMATED_WORKLOAD_DAYS
-+        )
-+
-+    def tier_key(row: sqlite3.Row) -> tuple[int, float]:
-+        # unassigned 垫底（负载位失效）；assigned 按在途负载升序。
-+        if row["assignee"] is None:
-+            return (1, 0.0)
-+        return (0, loads.get(row["assignee"], 0.0))
-+
-+    reordered: list[sqlite3.Row] = []
-+    tier: list[sqlite3.Row] = []
-+
-+    def _flush_tier() -> None:
-+        nonlocal tier
-+        if tier:
-+            # sorted 稳定：等负载保持 SQL 序（created_at ASC）。
-+            reordered.extend(sorted(tier, key=tier_key))
-+            tier = []
-+
-+    prev_priority: Optional[int] = None
-+    for row in rows:  # 输入已按 priority DESC, created_at ASC
-+        if prev_priority is not None and row["priority"] != prev_priority:
-+            _flush_tier()
-+        prev_priority = row["priority"]
-+        tier.append(row)
-+    _flush_tier()
-+    changed = [r["id"] for r in reordered] != [r["id"] for r in rows]
-+    return reordered, changed
-+
-+
- def _any_spawnable_review(
-     conn: sqlite3.Connection,
-     review_rows: list[sqlite3.Row],
-@@ -2350,6 +2459,9 @@ def _dispatch_once_locked(
-         return result
- 
-     ready_rows = _lane_rows(conn, "ready")
-+    # HERMES_CUSTOM[estimate] 二期：同优先级层内按在途工作量轻载先行
-+    # （语义详见 _reorder_ready_by_workload docstring）。
-+    ready_rows, _workload_reordered = _reorder_ready_by_workload(conn, ready_rows)
-     # Review rows are enumerated up front so the budget split can see whether
-     # review work exists at all.
-     review_rows = _lane_rows(conn, "review") if review_dispatch_enabled() else []
-@@ -2761,9 +2873,23 @@ def _default_spawn(task: Task, workspace: str, *, board: Optional[str] = None) -
-         env["HERMES_TENANT"] = task.tenant
-     env["HERMES_KANBAN_TASK"] = task.id
-     env["HERMES_KANBAN_WORKSPACE"] = workspace
-+    # DoD 契约（模型波动加固 A）：把卡面 AC/dod 块固化为 env 并锁源哈希。
-+    # worker 进程内改卡面不会改变这里；完成工具按 env 校验回执。
-+    try:
-+        from completion_contract import derive_contract
-+
-+        _dod_contract = derive_contract(getattr(task, "body", "") or "")
-+        if _dod_contract.get("mode") != "off":
-+            env["HERMES_KANBAN_DOD_CONTRACT"] = json.dumps(
-+                _dod_contract, ensure_ascii=False, separators=(",", ":"))
-+            if _dod_contract.get("sourceSha256"):
-+                env["HERMES_KANBAN_DOD_SOURCE_SHA256"] = _dod_contract["sourceSha256"]
-+    except Exception as exc:  # noqa: BLE001 - 部署缺模块/派生异常不应阻断派发；完成门随之缺省
-+        _kb._log.warning("kanban worker: completion contract derivation failed (%s)", exc)
-     # Tag the session `kanban` so session-browsing surfaces filter it out by
-     # source instead of rendering one sidebar row per attempt.
-     env["HERMES_SESSION_SOURCE"] = "kanban"
-+
-     # TERMINAL_CWD takes precedence over process cwd in file_tools and
-     # build_context_files_prompt; without it relative writes land in the gateway
-     # user's home and workers load the gateway's AGENTS.md. file_tools rejects
+-* the SwarmStudio efficiency panel (overlay server reads ``<home>/efficiency/ledger.jsonl``);
++* the AIStudio efficiency panel (custom server reads ``<home>/efficiency/ledger.jsonl``);
+ * post-hoc auditing — SoL-Pi keeps its ledger OUTSIDE the model's context so token
+   savings never cost audit fidelity (the paper's "full-fidelity audit trail outside
+   model input" governance rule).
 diff --git a/tools/kanban_tools.py b/tools/kanban_tools.py
-index 22cc549b..6009b8c0 100644
+index 034fef95..c664f22a 100644
 --- a/tools/kanban_tools.py
 +++ b/tools/kanban_tools.py
 @@ -8,11 +8,17 @@ shlex quoting of JSON metadata, structured-JSON failures). Humans use CLI/dashbo
@@ -3447,7 +3440,7 @@ index 22cc549b..6009b8c0 100644
  # --- Gating ---
  
  def _profile_has_kanban_toolset() -> bool:
-@@ -762,10 +953,15 @@ def _handle_complete(args: dict, **kw) -> str:
+@@ -774,10 +965,15 @@ def _handle_complete(args: dict, **kw) -> str:
          # actually reachable — see _goal_judge_available for why an unavailable judge fails open.
          task = kb.get_task(conn, tid)
          _goal_gate("kanban_complete", task, tid, (summary or result or "").strip())
@@ -3464,7 +3457,7 @@ index 22cc549b..6009b8c0 100644
          except kb.ArtifactPreservationError as artifact_err:
              # Structured rejection — surface the phantom ids so the worker can retry with a corrected list
              # or drop the field. Audit event already landed in the DB. The task itself was NOT mutated (the
-@@ -1163,7 +1359,8 @@ def _handle_create(args: dict, **kw) -> str:
+@@ -1180,7 +1376,8 @@ def _handle_create(args: dict, **kw) -> str:
              assignee=str(assignee),
              parents=tuple(parents), tenant=args.get("tenant") or os.environ.get("HERMES_TENANT"),
              priority=_opt_int(args.get("priority"), 0),
@@ -3474,16 +3467,32 @@ index 22cc549b..6009b8c0 100644
              # Board-project inheritance must read the board this call opened, not the
              # session's current board.
              board=args.get("board"),
-diff --git a/tools/efficiency_ledger.py b/tools/efficiency_ledger.py
-index 078dde69d..6ee42904c 100644
---- a/tools/efficiency_ledger.py
-+++ b/tools/efficiency_ledger.py
-@@ -3,7 +3,7 @@
- Every ObservationPack archive / ``obs_recall`` page / Action-Fusion ``then_run`` /
- Evidence-Preserving-Reducer decision appends one JSON line here. Two consumers:
- 
--* the SwarmStudio efficiency panel (overlay server reads ``<home>/efficiency/ledger.jsonl``);
-+* the AIStudio efficiency panel (custom server reads ``<home>/efficiency/ledger.jsonl``);
- * post-hoc auditing — SoL-Pi keeps its ledger OUTSIDE the model's context so token
-   savings never cost audit fidelity (the paper's "full-fidelity audit trail outside
-   model input" governance rule).
+diff --git a/tools/kanban_tools_schemas.py b/tools/kanban_tools_schemas.py
+index 60d48bc7..9789ef68 100644
+--- a/tools/kanban_tools_schemas.py
++++ b/tools/kanban_tools_schemas.py
+@@ -164,6 +164,24 @@ KANBAN_COMPLETE_SCHEMA = _schema(
+                 "task in-flight so you can fix the path and retry."
+             ),
+         },
++        "receipt": {
++            "type": "object",
++            "description": (
++                "Structured evidence receipt. REQUIRED when the card body declares "
++                "acceptance criteria (AC-1/AC-2/...) or a ```dod JSON block — the "
++                "kernel derives the contract at dispatch time and rejects a "
++                "completion without a valid receipt. Shape: "
++                '{"version":1,"criteria":[{"id":"AC-1","status":"pass|na",'
++                '"note":"why na","evidence":[{"kind":"artifact|test_report|command|doc",'
++                '"path":"relative/path","sha256":"optional"}]}],'
++                '"artifacts":["relative/path"],"verifications":[{"command":"...",'
++                '"exitCode":0,"report":"relative/tap-or-junit","format":"tap|junit"}]}. '
++                "Paths must stay inside the task workspace. TAP/JUnit reports are "
++                "re-counted by the kernel and must show zero failures; a prose "
++                'report (format "text") cannot satisfy a criterion that requires '
++                "test evidence."
++            ),
++        },
+     },
+     [],
+ )

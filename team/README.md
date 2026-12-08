@@ -12,9 +12,17 @@ This repository distributes a multi-agent team configuration for Hermes Agent. E
 
 ### Version
 
-Current: **v0.23.6-team.6** (extension release 2026-12-08 on the hermes-agent v0.23.6 base — carries the tech-components ledger's note on the ZCode 4.2.0 sync batch and the Ycode version line of this README; no profile, skill, patch or install doc changes; full 3-segment base tracks vendor/VENDOR.md, `-team.N` is our extension release count; truth source: [VERSION](VERSION)). Previous line: v0.23.6-team.5.
+Current: **v1.0.0-team.1** (base upgrade 2026-12-08: hermes-agent v0.23.6 → v1.0.0, so the extension counter restarts at 1; full 3-segment base tracks vendor/VENDOR.md, `-team.N` is our extension release count; truth source: [VERSION](VERSION)). Previous line: v0.23.6-team.6.
 
-### What changed in this release (v0.23.6-team.6, 2026-12-08)
+### What changed in this release (v1.0.0-team.1, 2026-12-08)
+
+Upstream base moves from hermes-agent **v0.23.6** (`a6d60eda2a`) to **v1.0.0** (`2e0157dd93`), so the extension counter restarts at 1 (spec `docs/superpowers/specs/2026-12-08-vendor-upgrade-agent-v1000.md`):
+
+- **The agent baseline is replaced and the 122 agent-side patches are re-anchored on it**: 105 apply unchanged, 17 were ported. Two defaults stay as this fork had them although upstream 1.0.0 changed both to "unlimited": a conversation's default turn cap stays 200 and a subagent's default step cap stays 250. Upstream's new `scheduled_until` column sits last in the kanban task table.
+- **Two patches write into a directory upstream no longer reads**: 375 and 396 put the exa and semantica MCP catalog entries into `optional-mcps/`, which upstream deleted in 1.0.0. The files still land, but nothing reads them; whether to retire or re-home the two patches is an open decision.
+- **Install docs move their checkout tag to v1.0.0** and `requirements.txt` raises its upper bound to `<1.1`. No profile, skill or host patch changes. This release does not update the host install tree.
+
+### What changed in v0.23.6-team.6 (2026-12-08)
 
 Upstream base stays hermes-agent **v0.23.6** (`a6d60eda2a`). This extension release carries the team-content changes that landed after the v0.23.6-team.5 asset shipped (specs `docs/superpowers/specs/2026-12-08-zcode-420-sync-tar-fix.md`, `2026-12-08-decisions-execution-zcode-release.md`):
 
@@ -87,7 +95,7 @@ Upstream base hermes-agent **v0.23.2 → v0.23.3** (`caafe5389a`, 1675 commits /
 - Previous releases in the 0.23.0 base line: v0.23.0-team.1..team.2 (below).
 
 ### What changed in v0.23.0-team.1 (2026-11-06)
-The current AIStudio **1.0.29-overlay** distribution carries agent teams **v0.23.6-team.6** (repo head; published assets: 1.0.18–1.0.20 carried v0.23.3-team.2, 1.0.21 carried v0.23.4-team.1, 1.0.22 carried v0.23.5-team.2, 1.0.23 and 1.0.24 carried v0.23.6-team.1, 1.0.25 carried v0.23.6-team.2, 1.0.26 carried v0.23.6-team.3, 1.0.27 carried v0.23.6-team.4, 1.0.28 carried v0.23.6-team.5), hermes-agent upstream **0.23.6** (repo head), yuan **v2.107.2**, and Ycode **4.2.0** (repo head; the published 1.0.18 and 1.0.19 assets carried 3.18.2, 1.0.20 through 1.0.28 carried 4.0.0). These module versions are independent; the yuan and Ycode versions are not part of the team extension counter.
+The current AIStudio **1.0.29-overlay** distribution carries agent teams **v1.0.0-team.1** (repo head; published assets: 1.0.29 carried v0.23.6-team.6; 1.0.18–1.0.20 carried v0.23.3-team.2, 1.0.21 carried v0.23.4-team.1, 1.0.22 carried v0.23.5-team.2, 1.0.23 and 1.0.24 carried v0.23.6-team.1, 1.0.25 carried v0.23.6-team.2, 1.0.26 carried v0.23.6-team.3, 1.0.27 carried v0.23.6-team.4, 1.0.28 carried v0.23.6-team.5), hermes-agent upstream **1.0.0** (repo head), yuan **v2.107.2**, and Ycode **4.2.0** (repo head; the published 1.0.18 and 1.0.19 assets carried 3.18.2, 1.0.20 through 1.0.28 carried 4.0.0). These module versions are independent; the yuan and Ycode versions are not part of the team extension counter.
 
 - **Base bump only**: hermes-agent base v0.22.7 → v0.23.0 (vendor upgrade 2026-11-06, spec `docs/superpowers/specs/2026-11-06-vendor-upgrade-agent-v0230.md`); extension counter reset to 1. No profile content changes.
 
@@ -252,7 +260,7 @@ hermes profile install profiles/worker-coder --alias -y
 ### Prerequisites
 
 - [Hermes Agent](https://hermes-agent.nousresearch.com) installed (`curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash`)
-  - Install-route note (2026-12-06): PyPI's public `hermes-agent` caps at **0.19.0**, below the ≥0.22.4 baseline this package requires — `pip install hermes-agent` cannot satisfy it. Install from the hermes-agent source tree instead: `git clone` the upstream repo, `git checkout v0.23.6`, then `pip install -e ".[all]"`. The same applies to `requirements.txt` (dependency face only; the framework itself comes from the source tree).
+  - Install-route note (2026-12-06): PyPI's public `hermes-agent` caps at **0.19.0**, below the ≥0.22.4 baseline this package requires — `pip install hermes-agent` cannot satisfy it. Install from the hermes-agent source tree instead: `git clone` the upstream repo, `git checkout v1.0.0`, then `pip install -e ".[all]"`. The same applies to `requirements.txt` (dependency face only; the framework itself comes from the source tree).
 - Git repo initialized at `~/hermes-docker-sandbox/workspace/` (worktree base)
 - API keys in `~/.hermes/.env` (see `shared/profiles.yaml` for required env vars)
 

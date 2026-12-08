@@ -918,6 +918,7 @@
 - [2026-12-08-systemic-retro-pending-batch.md](../superpowers/specs/2026-12-08-systemic-retro-pending-batch.md)
 - [2026-12-08-task-card-borrow-k12edu-l042.md](../superpowers/specs/2026-12-08-task-card-borrow-k12edu-l042.md)
 - [2026-12-08-task-card-return-l041.md](../superpowers/specs/2026-12-08-task-card-return-l041.md)
+- [2026-12-08-vendor-upgrade-agent-v1000.md](../superpowers/specs/2026-12-08-vendor-upgrade-agent-v1000.md)
 - [2026-12-08-zcode-420-sync-tar-fix.md](../superpowers/specs/2026-12-08-zcode-420-sync-tar-fix.md)
 
 ## archive（2 份，不计入上述根目录）

@@ -1,8 +1,8 @@
 diff --git a/agent/tool_executor.py b/agent/tool_executor.py
-index 198f1cc2e1..4cafdf29ad 100644
+index 45f84318..110ec43f 100644
 --- a/agent/tool_executor.py
 +++ b/agent/tool_executor.py
-@@ -1192,6 +1192,17 @@ def _commit_tool_result(
+@@ -1215,6 +1215,17 @@ def _commit_tool_result(
              persisted_result, function_name, tool_call_id, get_active_env(effective_task_id), budget,
          )
      else:
@@ -18,11 +18,11 @@ index 198f1cc2e1..4cafdf29ad 100644
 +        except Exception as _reduce_err:  # noqa: BLE001 — reduction is never load-bearing
 +            logging.debug("evidence reducer unavailable: %s", _reduce_err)
          persisted_result = maybe_persist_tool_result(
-             content=persisted_result,
-             tool_name=function_name,
+             content=persisted_result, tool_name=function_name, tool_use_id=tool_call_id,
+             env=get_active_env(effective_task_id), config=budget,
 diff --git a/tests/tools/test_evidence_reducer.py b/tests/tools/test_evidence_reducer.py
 new file mode 100644
-index 0000000000..d74e45ee2f
+index 00000000..17149b12
 --- /dev/null
 +++ b/tests/tools/test_evidence_reducer.py
 @@ -0,0 +1,150 @@
@@ -178,7 +178,7 @@ index 0000000000..d74e45ee2f
 +        assert "my_runner" in cfg.target_tools and "terminal" not in cfg.target_tools
 diff --git a/tools/evidence_reducer.py b/tools/evidence_reducer.py
 new file mode 100644
-index 0000000000..d4b676958b
+index 00000000..c160f328
 --- /dev/null
 +++ b/tools/evidence_reducer.py
 @@ -0,0 +1,228 @@

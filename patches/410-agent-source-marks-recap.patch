@@ -117,7 +117,7 @@ index 00000000..2d98c9df
 +
 +import pytest
 +
-+_WORKTREE = Path(__file__).resolve().parents[2]
++_WORKTREE = Path(__file__).resolve().parents[3]
 +if str(_WORKTREE) not in sys.path:
 +    sys.path.insert(0, str(_WORKTREE))
 +

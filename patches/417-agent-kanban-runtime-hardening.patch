@@ -1,54 +1,8 @@
-diff --git a/hermes_cli/kanban_db_boards.py b/hermes_cli/kanban_db_boards.py
-index efe8cdad23..b3bbd4f024 100644
---- a/hermes_cli/kanban_db_boards.py
-+++ b/hermes_cli/kanban_db_boards.py
-@@ -93,9 +93,7 @@ def write_board_metadata(
-         meta["created_at"] = int(time.time())
-     path = board_metadata_path(slug)
-     path.parent.mkdir(parents=True, exist_ok=True)
--    path.write_text(
--        json.dumps(meta, indent=2, ensure_ascii=False) + "\n", encoding="utf-8",
--    )
-+    _kb._atomic_write_text(path, json.dumps(meta, indent=2, ensure_ascii=False) + "\n")
-     meta["db_path"] = str(_kb.kanban_db_path(slug))
-     return meta
- 
-diff --git a/tests/hermes_cli/test_kanban_cli.py b/tests/hermes_cli/test_kanban_cli.py
-index 00b459356a..6f49fa8eab 100644
---- a/tests/hermes_cli/test_kanban_cli.py
-+++ b/tests/hermes_cli/test_kanban_cli.py
-@@ -293,3 +293,27 @@ def test_run_slash_reclaim_running_task(kanban_home):
- # ---------------------------------------------------------------------------
- 
- 
-+
-+
-+# ---------------------------------------------------------------------------
-+# _parse_duration overflow / negative refusal (runtime hardening R1)
-+# ---------------------------------------------------------------------------
-+
-+
-+def test_parse_duration_rejects_overflow_nan_and_negative():
-+    """``float`` yields inf/nan for inputs like ``1e999d``, and a finite
-+    mantissa can overflow to inf in the seconds multiply; ``int()`` then raised
-+    an OverflowError no caller caught. Negative durations were accepted. All of
-+    it must surface as a clean ValueError."""
-+    for bad in ("1e999d", "1e308d", "infd", "nans", "-5", "-1h"):
-+        with pytest.raises(ValueError):
-+            kc._parse_duration(bad)
-+
-+
-+def test_parse_duration_still_accepts_valid_forms():
-+    assert kc._parse_duration(None) is None
-+    assert kc._parse_duration("") is None
-+    assert kc._parse_duration("30s") == 30
-+    assert kc._parse_duration("2h") == 2 * 3600
-+    assert kc._parse_duration("1d") == 86400
-+    assert kc._parse_duration("45") == 45
 diff --git a/hermes_cli/kanban.py b/hermes_cli/kanban.py
+index 74459f1a..86696bf4 100644
 --- a/hermes_cli/kanban.py
 +++ b/hermes_cli/kanban.py
-@@ -9,6 +9,7 @@
+@@ -9,6 +9,7 @@ from __future__ import annotations
  import argparse
  import contextlib
  import json
@@ -56,7 +10,7 @@ diff --git a/hermes_cli/kanban.py b/hermes_cli/kanban.py
  import os
  import shlex
  import sys
-@@ -266,14 +267,18 @@
+@@ -266,14 +267,18 @@ def _require_ids(args: argparse.Namespace) -> tuple[list[str], int]:
  
  def _parse_duration(val) -> Optional[int]:
      """``30s`` / ``5m`` / ``2h`` / ``1d`` or a raw integer → seconds; None for empty input;
@@ -77,7 +31,7 @@ diff --git a/hermes_cli/kanban.py b/hermes_cli/kanban.py
      units = {"s": 1, "m": 60, "h": 3600, "d": 86400}
      if not (s and s[-1] in units):
          raise ValueError(f"malformed duration {val!r} (expected 30s, 5m, 2h, 1d, or a number)")
-@@ -281,7 +286,14 @@
+@@ -281,7 +286,14 @@ def _parse_duration(val) -> Optional[int]:
          n = float(s[:-1])
      except ValueError as exc:
          raise ValueError(f"malformed duration {val!r}") from exc
@@ -93,7 +47,7 @@ diff --git a/hermes_cli/kanban.py b/hermes_cli/kanban.py
  
  
  def _cmd_init(args: argparse.Namespace) -> int:
-@@ -357,6 +369,16 @@
+@@ -357,6 +369,16 @@ def _cmd_create(args: argparse.Namespace) -> int:
          max_runtime = _parse_duration(getattr(args, "max_runtime", None))
      except ValueError as exc:
          return _err(f"kanban: --max-runtime: {exc}", 2)
@@ -110,7 +64,7 @@ diff --git a/hermes_cli/kanban.py b/hermes_cli/kanban.py
      max_retries = getattr(args, "max_retries", None)
      if max_retries is not None and max_retries < 1:
          return _err(f"kanban: --max-retries must be >= 1 (got {max_retries}); "
-@@ -376,6 +398,7 @@
+@@ -376,6 +398,7 @@ def _cmd_create(args: argparse.Namespace) -> int:
              goal_mode=bool(getattr(args, "goal_mode", False)),
              goal_max_turns=getattr(args, "goal_max_turns", None),
              completion_contract=getattr(args, "completion_contract", None),
@@ -119,9 +73,10 @@ diff --git a/hermes_cli/kanban.py b/hermes_cli/kanban.py
              creator_task_id=(os.environ.get("HERMES_KANBAN_TASK")
                               if is_dispatcher_owned_worker_context() else None),
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
+index 565c15d4..99f61d25 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
-@@ -510,6 +510,28 @@
+@@ -484,6 +484,28 @@ def get_current_board() -> str:
      return DEFAULT_BOARD
  
  
@@ -150,7 +105,7 @@ diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
  def set_current_board(slug: str) -> Path:
      """Persist ``slug`` as the active board; returns the file written. Does NOT
      check the board exists — callers do (so ``boards switch <typo>`` errors)."""
-@@ -517,7 +539,7 @@
+@@ -491,7 +513,7 @@ def set_current_board(slug: str) -> Path:
      normed = _require_slug(slug)
      path = current_board_path()
      path.parent.mkdir(parents=True, exist_ok=True)
@@ -159,7 +114,7 @@ diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
      return path
  
  
-@@ -625,8 +647,33 @@
+@@ -599,8 +621,33 @@ def attachments_root(board: Optional[str] = None) -> Path:
  
  
  def task_attachments_dir(task_id: str, board: Optional[str] = None) -> Path:
@@ -195,10 +150,10 @@ diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
  
  
  def worker_logs_dir(board: Optional[str] = None) -> Path:
-@@ -684,12 +731,15 @@
-     block_kind: Optional[str] = None
+@@ -659,12 +706,15 @@ class Task:
      block_recurrences: int = 0               # unblock-loop counter, see BLOCK_RECURRENCE_LIMIT
      completion_contract: Optional[str] = None
+     scheduled_until: Optional[int] = None    # epoch wake deadline of a ``scheduled`` park
 +    raci: Optional[dict] = None              # HERMES_CUSTOM[raci] structured RACI (JSON dict)
  
      @classmethod
@@ -211,7 +166,7 @@ diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
          return cls(
              **{col: _lossy_text(row[col]) for col in _TASK_REQUIRED_COLUMNS},
              **{col: _to_epoch(g(col)) for col in _TASK_EPOCH_COLUMNS},  # outside writers may store text: epoch or None
-@@ -700,6 +750,7 @@
+@@ -675,6 +725,7 @@ class Task:
              consecutive_failures=g("consecutive_failures", g("spawn_failures", 0)),
              last_failure_error=g("last_failure_error", g("last_spawn_error")),
              skills=skills_value,
@@ -219,7 +174,7 @@ diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
              goal_mode=bool(g("goal_mode")),
              block_recurrences=int(g("block_recurrences") or 0),
          )
-@@ -871,6 +922,8 @@
+@@ -846,6 +897,8 @@ CREATE TABLE IF NOT EXISTS tasks (
      -- Force-loaded skills for the worker on this task, stored as JSON.
      -- Passed to the worker via `--skills`. NULL or empty array = no extras.
      skills               TEXT,
@@ -228,7 +183,7 @@ diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
      -- Per-task model override. When set, the dispatcher passes -m <model>
      -- to the worker, overriding the profile's default model. NULL = use
      -- the profile default.
-@@ -1214,6 +1267,7 @@
+@@ -1151,6 +1204,7 @@ def create_task(
      project_source_task_id: Optional[str] = None,
      creator_task_id: Optional[str] = None,
      completion_contract: Optional[str] = None,
@@ -236,7 +191,7 @@ diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
  ) -> str:
      """Create a task (optionally under ``parents``); returns its id.
  
-@@ -1321,8 +1375,8 @@
+@@ -1258,8 +1312,8 @@ def create_task(
                          max_runtime_seconds,
                          skills, max_retries, model_override, provider_override,
                          reasoning_effort,
@@ -247,7 +202,7 @@ diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
                      """,
                      (
                          task_id, title.strip(), body, assignee, task_status, priority,
-@@ -1332,6 +1386,7 @@
+@@ -1269,6 +1323,7 @@ def create_task(
                          json.dumps(skills_list) if skills_list is not None else None,
                          _opt_int(max_retries), model_override, provider_override, reasoning_effort,
                          1 if goal_mode else 0, _opt_int(goal_max_turns), session_id, completion_contract,
@@ -255,7 +210,7 @@ diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
                      ),
                  )
                  for pid in parents:
-@@ -1814,7 +1869,7 @@
+@@ -1751,7 +1806,7 @@ def store_attachment_bytes(
      dest_dir = task_attachments_dir(task_id, board=board)
      dest_dir.mkdir(parents=True, exist_ok=True)
      dest_path = _collision_free_path(dest_dir, safe_name)
@@ -264,7 +219,7 @@ diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
      try:
          return add_attachment(
              conn, task_id, filename=dest_path.name, stored_path=str(dest_path.resolve()),
-@@ -2726,68 +2781,77 @@
+@@ -2673,68 +2728,77 @@ def complete_task(
      acceptance = prepare_acceptance(conn, task_id, expected_run_id, metadata)
      if acceptance is False:
          return False
@@ -403,7 +358,7 @@ diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
      _flag_phantom_prose_refs(conn, task_id, run_id, summary, result, verified_cards)
      # Success wipes the breaker counter (history stays on the event log).
      _clear_failure_counter(conn, task_id)
-@@ -2869,14 +2933,24 @@
+@@ -2816,14 +2880,24 @@ def _stage_completion_artifacts(
  ) -> list[Path]:
      """Copy scratch artifacts to the attachments dir and record each as an
      attachment row; returns the copies so the caller can discard them if its
@@ -434,7 +389,7 @@ diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
      return staged
  
  
-@@ -3016,11 +3090,25 @@
+@@ -2963,11 +3037,25 @@ def _persist_scratch_completion_artifacts(
          problem = None
          if not src.is_file():
              problem = f"declared scratch artifact is unavailable or not a regular file: {artifact}"
@@ -465,10 +420,26 @@ diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
          if problem:
              _discard_copies()
              raise ArtifactPreservationError(problem)
+diff --git a/hermes_cli/kanban_db_boards.py b/hermes_cli/kanban_db_boards.py
+index efe8cdad..b3bbd4f0 100644
+--- a/hermes_cli/kanban_db_boards.py
++++ b/hermes_cli/kanban_db_boards.py
+@@ -93,9 +93,7 @@ def write_board_metadata(
+         meta["created_at"] = int(time.time())
+     path = board_metadata_path(slug)
+     path.parent.mkdir(parents=True, exist_ok=True)
+-    path.write_text(
+-        json.dumps(meta, indent=2, ensure_ascii=False) + "\n", encoding="utf-8",
+-    )
++    _kb._atomic_write_text(path, json.dumps(meta, indent=2, ensure_ascii=False) + "\n")
+     meta["db_path"] = str(_kb.kanban_db_path(slug))
+     return meta
+ 
 diff --git a/hermes_cli/kanban_db_connect.py b/hermes_cli/kanban_db_connect.py
+index 3da95d71..f157cba8 100644
 --- a/hermes_cli/kanban_db_connect.py
 +++ b/hermes_cli/kanban_db_connect.py
-@@ -871,6 +871,8 @@
+@@ -895,6 +895,8 @@ _LATER_TASK_COLUMNS = (
      ("current_step_key", "current_step_key TEXT"),
      # JSON array of skill names the dispatcher force-loads via --skills.
      ("skills", "skills TEXT"),
@@ -478,20 +449,22 @@ diff --git a/hermes_cli/kanban_db_connect.py b/hermes_cli/kanban_db_connect.py
      # ``kanban.failure_limit`` config, then ``DEFAULT_FAILURE_LIMIT``.
      ("max_retries", "max_retries INTEGER"),
 diff --git a/hermes_cli/kanban_output.py b/hermes_cli/kanban_output.py
+index 046e6308..cde69867 100644
 --- a/hermes_cli/kanban_output.py
 +++ b/hermes_cli/kanban_output.py
-@@ -19,6 +19,7 @@
+@@ -19,6 +19,7 @@ _TASK_DICT_FIELDS = (
      "created_by", "created_at", "started_at", "completed_at", "result",
      "skills", "max_runtime_seconds", "max_retries", "model_override", "provider_override",
      "reasoning_effort",  # HERMES_CUSTOM[v020]
 +    "raci",  # HERMES_CUSTOM[raci]
      "session_id", "workflow_template_id", "current_step_key", "completion_contract", "last_failure_error",
+     "scheduled_until",
  )
- _SHOW_RUN_FIELDS = (
 diff --git a/hermes_cli/kanban_parser.py b/hermes_cli/kanban_parser.py
+index ac090c85..72856bac 100644
 --- a/hermes_cli/kanban_parser.py
 +++ b/hermes_cli/kanban_parser.py
-@@ -215,6 +215,8 @@
+@@ -215,6 +215,8 @@ _SPECS = [
               help="Pin the worker's thinking depth for this task "
                    "(minimal/low/medium/high/xhigh/max/ultra, or 'none' for thinking "
                    "off). Omit to use the assignee profile's agent.reasoning_effort."),
@@ -501,9 +474,10 @@ diff --git a/hermes_cli/kanban_parser.py b/hermes_cli/kanban_parser.py
               help="local-only (default), OWNER/REPO for publication, or exact GitHub PR URL; required CI gates done."),
          _arg("--goal", action="store_true", dest="goal_mode",
 diff --git a/plugins/platforms/matrix/tools.py b/plugins/platforms/matrix/tools.py
+index 458a388a..84d6d1d3 100644
 --- a/plugins/platforms/matrix/tools.py
 +++ b/plugins/platforms/matrix/tools.py
-@@ -27,6 +27,7 @@
+@@ -27,6 +27,7 @@ logger = logging.getLogger(__name__)
  _REQUEST_TIMEOUT_SECONDS = 30
  _MAX_INVITES_PER_CALL = 50
  _MAX_MEMBER_REPORT = 40
@@ -511,7 +485,7 @@ diff --git a/plugins/platforms/matrix/tools.py b/plugins/platforms/matrix/tools.
  
  _MXID_RE = re.compile(r"^@[A-Za-z0-9._\-/=+]+:[A-Za-z0-9.\-]+(?::\d+)?$")
  _ROOM_REF_RE = re.compile(r"^[!#][A-Za-z0-9._\-/=+]+:[A-Za-z0-9.\-]+(?::\d+)?$")
-@@ -151,8 +152,14 @@
+@@ -151,8 +152,14 @@ async def matrix_room_list(args: dict | None = None, **_: Any) -> str:
      if rooms is None:
          return _error("Could not list joined rooms from the homeserver")
  
@@ -527,7 +501,7 @@ diff --git a/plugins/platforms/matrix/tools.py b/plugins/platforms/matrix/tools.
          path = f"/_matrix/client/v3/rooms/{quote(room_id, safe='')}"
          # `/state/<type>` returns the event content directly; the untyped `/state`
          # form returns a bare list of events, which is easy to mis-read as a dict.
-@@ -166,7 +173,8 @@
+@@ -166,7 +173,8 @@ async def matrix_room_list(args: dict | None = None, **_: Any) -> str:
              "members": joined[:_MAX_MEMBER_REPORT],
          })
  
@@ -537,7 +511,7 @@ diff --git a/plugins/platforms/matrix/tools.py b/plugins/platforms/matrix/tools.
  
  
  async def _invite_via_adapter(adapter: Any, room_id: str, users: list[str]) -> str:
-@@ -198,8 +206,16 @@
+@@ -198,8 +206,16 @@ async def matrix_room_invite(args: dict | None = None, **_: Any) -> str:
      raw_users = params.get("users") or params.get("user_id") or []
      if isinstance(raw_users, str):
          raw_users = [u.strip() for u in re.split(r"[,\s]+", raw_users) if u.strip()]
@@ -555,7 +529,7 @@ diff --git a/plugins/platforms/matrix/tools.py b/plugins/platforms/matrix/tools.
      if not isinstance(raw_users, list) or not raw_users:
          return _error("users must be a non-empty list of Matrix user IDs")
      if len(raw_users) > _MAX_INVITES_PER_CALL:
-@@ -308,7 +324,10 @@
+@@ -308,7 +324,10 @@ _TOOLS: dict[str, tuple] = {
          "Invite Matrix users into a room the assistant is already a member of. Use after "
          "splitting a requirement into per-owner tasks so each owner's account receives the "
          "assignment in the shared room. Accepts a list of user IDs; reports per-user results.",
@@ -567,7 +541,7 @@ diff --git a/plugins/platforms/matrix/tools.py b/plugins/platforms/matrix/tools.
           "users": {"type": "array", "items": {"type": "string"},
                     "description": "Matrix user IDs to invite, e.g. ['@chen:matrix.test']."}},
          ["room_id", "users"],
-@@ -330,7 +349,8 @@
+@@ -330,7 +349,8 @@ _TOOLS: dict[str, tuple] = {
      "matrix_room_list": (
          matrix_room_list,
          "List the Matrix rooms this account has joined, with names. Use to locate an existing "
@@ -577,10 +551,43 @@ diff --git a/plugins/platforms/matrix/tools.py b/plugins/platforms/matrix/tools.
          {},
          [],
          "📋",
+diff --git a/tests/hermes_cli/test_kanban_cli.py b/tests/hermes_cli/test_kanban_cli.py
+index 5cb1d21f..1e661543 100644
+--- a/tests/hermes_cli/test_kanban_cli.py
++++ b/tests/hermes_cli/test_kanban_cli.py
+@@ -321,3 +321,27 @@ def test_schedule_bogus_until_exits_nonzero(kanban_home, capsys):
+     assert "unparseable until" in capsys.readouterr().err
+     with kbc.connect() as conn:
+         assert kb.get_task(conn, tid).status == "ready"
++
++
++# ---------------------------------------------------------------------------
++# _parse_duration overflow / negative refusal (runtime hardening R1)
++# ---------------------------------------------------------------------------
++
++
++def test_parse_duration_rejects_overflow_nan_and_negative():
++    """``float`` yields inf/nan for inputs like ``1e999d``, and a finite
++    mantissa can overflow to inf in the seconds multiply; ``int()`` then raised
++    an OverflowError no caller caught. Negative durations were accepted. All of
++    it must surface as a clean ValueError."""
++    for bad in ("1e999d", "1e308d", "infd", "nans", "-5", "-1h"):
++        with pytest.raises(ValueError):
++            kc._parse_duration(bad)
++
++
++def test_parse_duration_still_accepts_valid_forms():
++    assert kc._parse_duration(None) is None
++    assert kc._parse_duration("") is None
++    assert kc._parse_duration("30s") == 30
++    assert kc._parse_duration("2h") == 2 * 3600
++    assert kc._parse_duration("1d") == 86400
++    assert kc._parse_duration("45") == 45
 diff --git a/tests/hermes_cli/test_kanban_db.py b/tests/hermes_cli/test_kanban_db.py
+index 6e424144..346f19c0 100644
 --- a/tests/hermes_cli/test_kanban_db.py
 +++ b/tests/hermes_cli/test_kanban_db.py
-@@ -2084,3 +2084,96 @@
+@@ -2079,3 +2079,96 @@ def test_archive_non_running_task_does_not_attempt_termination(kanban_home):
              (t,),
          ).fetchone()
          assert row is None
@@ -678,9 +685,10 @@ diff --git a/tests/hermes_cli/test_kanban_db.py b/tests/hermes_cli/test_kanban_d
 +        assert kb.get_task(conn, t).status == "running"
 +        assert not attachment_dir.exists() or not any(attachment_dir.iterdir())
 diff --git a/tools/kanban_tools.py b/tools/kanban_tools.py
+index f82b0daf..62486c90 100644
 --- a/tools/kanban_tools.py
 +++ b/tools/kanban_tools.py
-@@ -1145,6 +1145,7 @@
+@@ -1183,6 +1183,7 @@ def _handle_create(args: dict, **kw) -> str:
              model_override=model_override, provider_override=provider_override,
              goal_mode=goal_mode, goal_max_turns=_opt_int(args.get("goal_max_turns")),
              completion_contract=args.get("completion_contract"),
@@ -689,10 +697,10 @@ diff --git a/tools/kanban_tools.py b/tools/kanban_tools.py
              created_by=_persisted_identity(), session_id=session_id)
          landed = _fields(kb.get_task(conn, new_tid), _CREATED_FIELDS)
 diff --git a/tools/kanban_tools_schemas.py b/tools/kanban_tools_schemas.py
-index ee570c35..83524e18 100644
+index 588510f4..60d48bc7 100644
 --- a/tools/kanban_tools_schemas.py
 +++ b/tools/kanban_tools_schemas.py
-@@ -497,6 +497,11 @@ KANBAN_CREATE_SCHEMA = _schema(
+@@ -503,6 +503,11 @@ KANBAN_CREATE_SCHEMA = _schema(
                  "open-ended cards where one shot rarely finishes the "
                  "work. When false, the worker is a classic single-shot worker."
          )), "default": False},

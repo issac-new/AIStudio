@@ -277,7 +277,7 @@ standing agenda 必须有委托目标和证据锚，只产生恢复建议，不�
 
 新建或修改循环必须配自检：至少一条自检命令，或者一位独立评审；绕过页面直接调接口同样被拒绝，人工批准不能替代自检。验证不过时循环只有三种去处：返工、升级给人、等待人工批准。规则生效前建的旧循环若没有自检配置，会在验证这一步记下原因并升级给人，不会悄悄放行。
 
-**证据出处**：`docs/DESIGN.md:1043-1163`（调度与看板状态机）、`runtime/hermes_cli/kanban_db.py:3712-3761`（工作区产物登记）、`docs/manuals/aistudio-training-and-user-guide.md:190-207`（完成交接）、`docs/manuals/aistudio-training-and-user-guide.md:711-720`（交付版本失效）、`docs/manuals/aistudio-training-and-user-guide.md:872-879`（新建循环必须配自检）、`custom/server/loop/engine/verification-policy.ts:8-16`（验证不过时的处置映射）、`docs/DESIGN.md:798-850`（常驻运行）、`docs/DESIGN.md:1721-1730`（注意力节流、反馈留痕与 standing agenda）。
+**证据出处**：`docs/DESIGN.md:1043-1163`（调度与看板状态机）、`runtime/hermes_cli/kanban_db.py:3720-3769`（工作区产物登记）、`docs/manuals/aistudio-training-and-user-guide.md:190-207`（完成交接）、`docs/manuals/aistudio-training-and-user-guide.md:711-720`（交付版本失效）、`docs/manuals/aistudio-training-and-user-guide.md:872-879`（新建循环必须配自检）、`custom/server/loop/engine/verification-policy.ts:8-16`（验证不过时的处置映射）、`docs/DESIGN.md:798-850`（常驻运行）、`docs/DESIGN.md:1721-1730`（注意力节流、反馈留痕与 standing agenda）。
 
 ---
 
@@ -513,7 +513,7 @@ lsof -a -p <网关的 python 进程 PID> -Fn | grep environments/
 
 ### 8.4 发布与桌面形态
 
-当前发布模块版本为：驾驶舱 `0.8.39-studio.1`、agent teams `v0.23.6-team.6`、Ycode `4.2.0`、yuan skill `v2.107.2`。版本号只说明发布载体，不说明所有环境已经验收。
+当前发布模块版本为：驾驶舱 `0.8.39-studio.1`、agent teams `v1.0.0-team.1`、Ycode `4.2.0`、yuan skill `v2.107.2`。版本号只说明发布载体，不说明所有环境已经验收。
 
 浏览器 Web 版是日常主要形态，Electron 桌面构建是可选能力。桌面 runtime 独立管理，版本不与 agent teams 模块互推；Windows 桌面包需要在 Windows 主机构建。
 

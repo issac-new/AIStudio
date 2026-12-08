@@ -1,5 +1,5 @@
 diff --git a/approval/gate.py b/approval/gate.py
-index 7fe23fe2..82159336 100644
+index 3adb4b84..2fc8aaab 100644
 --- a/approval/gate.py
 +++ b/approval/gate.py
 @@ -17,6 +17,7 @@ import importlib
@@ -10,7 +10,7 @@ index 7fe23fe2..82159336 100644
  from typing import Any, Iterable, Optional
  
  from utils import env_var_enabled, is_truthy_value
-@@ -69,6 +70,17 @@ _permanent_approved_by_home: dict[str, set] = {}
+@@ -71,6 +72,17 @@ _permanent_approved_by_home: dict[str, set] = {}
  _denial_tally: dict[str, int] = {}
  _DENIAL_TALLY_MAX_SESSIONS = 256
  
@@ -28,7 +28,7 @@ index 7fe23fe2..82159336 100644
  
  def _get_denial_breaker_threshold() -> int:
      """``approvals.denial_breaker_threshold``: default 3; 0 or negative disables."""
-@@ -146,20 +158,58 @@ def unregister_gateway_notify(session_key: str) -> None:
+@@ -148,20 +160,58 @@ def unregister_gateway_notify(session_key: str) -> None:
              _gateway_queues.pop(session_key, None)
  
  
@@ -89,7 +89,7 @@ index 7fe23fe2..82159336 100644
      with _lock:
          queue = _gateway_queues.get(session_key)
          if not queue:
-@@ -175,17 +225,26 @@ def resolve_gateway_approval(session_key: str, choice: str,
+@@ -177,17 +227,26 @@ def resolve_gateway_approval(session_key: str, choice: str,
              queue.clear()
          else:
              targets = [queue.pop(0)]
@@ -118,7 +118,7 @@ index 7fe23fe2..82159336 100644
  
  
  def _entry_for_request(session_key: str, request_id: Optional[str]):
-@@ -233,7 +292,9 @@ def resolve_gateway_approval_card(session_key: str, choice: str, request_id: Opt
+@@ -235,7 +294,9 @@ def resolve_gateway_approval_card(session_key: str, choice: str, request_id: Opt
              if not may_answer(target.authority, actor_id, admin_ids, extra, approval_commands(choice),
                                admitted=admitted):
                  return 0
@@ -129,7 +129,7 @@ index 7fe23fe2..82159336 100644
  
  
  def withdraw_gateway_approval(session_key: str, request_id: str, cause: str) -> bool:
-@@ -658,8 +719,12 @@ def _should_defer_approval() -> bool:
+@@ -660,8 +721,12 @@ def _should_defer_approval() -> bool:
  
  
  def _record_deferred_approval(*, session_key: str, request_id: str, tool: str,
@@ -144,7 +144,7 @@ index 7fe23fe2..82159336 100644
      try:
          from hermes_cli.followups import capture_route
          from tools.deferred_calls import record_deferred
-@@ -676,6 +741,8 @@ def _record_deferred_approval(*, session_key: str, request_id: str, tool: str,
+@@ -678,6 +743,8 @@ def _record_deferred_approval(*, session_key: str, request_id: str, tool: str,
              preview=preview,
              risk=risk,
              route=route,
@@ -153,7 +153,7 @@ index 7fe23fe2..82159336 100644
          )
      except Exception:  # noqa: BLE001 - deferral must never break the approval gate
          logger.debug("deferred approval record failed; falling back to deny", exc_info=True)
-@@ -1048,6 +1115,28 @@ _ACTION_GATE = _GateSpec(
+@@ -1093,6 +1160,28 @@ _ACTION_GATE = _GateSpec(
  )
  
  
@@ -182,7 +182,7 @@ index 7fe23fe2..82159336 100644
  def _smart_gate(spec: _GateSpec, command: str, description: str, pattern_key: str,
                  pattern_keys: list[str], session_key: str, *,
                  human_present: bool) -> tuple[dict | None, bool]:
-@@ -1110,6 +1199,12 @@ def _ask_human(spec: _GateSpec, *, command: str, description: str,
+@@ -1155,6 +1244,12 @@ def _ask_human(spec: _GateSpec, *, command: str, description: str,
      """
      from agent.redact import redact_approval_display
  
@@ -195,7 +195,7 @@ index 7fe23fe2..82159336 100644
      smart_denied = False
      manual_only = not SMART_MANUAL_ONLY_DESCRIPTIONS.isdisjoint(pattern_keys)
      if smart and not manual_only:
-@@ -1121,7 +1216,9 @@ def _ask_human(spec: _GateSpec, *, command: str, description: str,
+@@ -1166,7 +1261,9 @@ def _ask_human(spec: _GateSpec, *, command: str, description: str,
      # A command the scanners could not read to the end is approved one run at a time: a session or
      # always grant on its key would wave through every later command that trips the scan budget.
      # A manual-only class (an osascript program that can discard unsaved work) is one run too.
@@ -206,7 +206,7 @@ index 7fe23fe2..82159336 100644
      allow_permanent = not one_shot
  
      def deny(template: str, outcome: str, **fmt) -> dict:
-@@ -1145,6 +1242,11 @@ def _ask_human(spec: _GateSpec, *, command: str, description: str,
+@@ -1190,6 +1287,11 @@ def _ask_human(spec: _GateSpec, *, command: str, description: str,
                  choice, pattern_key, session_key, "/".join(sorted(CONSENT_ANSWERS)))
              return _denied(_UNRECOGNIZED_ANSWER, pattern_key=pattern_key,
                             description=description, outcome="unrecognized_answer", noun=spec.noun)
@@ -218,7 +218,7 @@ index 7fe23fe2..82159336 100644
          # A smart-DENY owner override or a manual-only class is always one operation, even if an older
          # client returns "session" or "always".
          if not one_shot:
-@@ -1185,8 +1287,20 @@ def _ask_human(spec: _GateSpec, *, command: str, description: str,
+@@ -1230,8 +1332,20 @@ def _ask_human(spec: _GateSpec, *, command: str, description: str,
                  "allow_permanent": not one_shot,
                  "allow_session": not one_shot,
              }
@@ -239,7 +239,7 @@ index 7fe23fe2..82159336 100644
              decision = _await_gateway_decision(session_key, notify_cb, data, surface="gateway", identity=command)
              if decision.get("notify_failed"):
                  return _denied(spec.notify_failed, pattern_key=pattern_key,
-@@ -1208,10 +1322,13 @@ def _ask_human(spec: _GateSpec, *, command: str, description: str,
+@@ -1253,10 +1367,13 @@ def _ask_human(spec: _GateSpec, *, command: str, description: str,
                  if _should_defer_approval():
                      deferred_rec = _record_deferred_approval(
                          session_key=session_key,
@@ -256,7 +256,7 @@ index 7fe23fe2..82159336 100644
                      )
                      if deferred_rec is not None:
                          return _deferred_approval_result(
-@@ -1433,6 +1550,95 @@ def _floor_block(command: str, *, sudo_guard: bool = False) -> dict | None:
+@@ -1480,6 +1597,95 @@ def _floor_block(command: str, *, sudo_guard: bool = False) -> dict | None:
      return _user_deny_block(command)
  
  
@@ -352,29 +352,21 @@ index 7fe23fe2..82159336 100644
  def check_dangerous_command(command: str, env_type: str,
                              approval_callback=None,
                              has_host_access: bool = False) -> dict:
-@@ -1444,6 +1650,9 @@ def check_dangerous_command(command: str, env_type: str,
-     blocked = _floor_block(command)
-     if blocked is not None:
-         return blocked
-+    outcome = _outcome_guard(command)
-+    if outcome is not None:
-+        return outcome
-     unread = hardline_scan_incomplete(command)
-     if _yolo_active() or approval_context._get_approval_mode() == "off":
-         return _scan_incomplete_block(_NO_REVIEWER_BYPASS) if unread else _approved()
-@@ -1523,6 +1732,10 @@ def check_all_command_guards(command: str, env_type: str,
-     if blocked is not None:
-         return blocked
+@@ -1567,6 +1773,12 @@ def _command_guards(command: str, env_type: str, approval_callback, has_host_acc
+     if (floor := _floor_verdict(command, env_type, has_host_access)) is not None:
+         return floor
  
++    # 本仓 806（v1.0.0 换血重锚）：上游把两个入口的函数体合并进 _command_guards，守卫改插公共函数——
++    # 仍在底线检查之后、YOLO/白名单短路之前（_outcome_guard 文档的插入约束），两个入口一次覆盖。
 +    outcome = _outcome_guard(command)
 +    if outcome is not None:
 +        return outcome
 +
-     from agent.terminal_approval_batch import consume_prepared_guard
-     prepared = consume_prepared_guard(command, env_type, has_host_access)
-     if prepared is not None:
+     if use_prepared:
+         # health: allow PLC0415 -- moved as-is from check_all_command_guards; the batch module reaches back into approval.gate
+         from agent.terminal_approval_batch import consume_prepared_guard
 diff --git a/tools/approval_ledger.py b/tools/approval_ledger.py
-index 3d849c78..512e3d12 100644
+index 40691332..aa04f388 100644
 --- a/tools/approval_ledger.py
 +++ b/tools/approval_ledger.py
 @@ -87,6 +87,24 @@ def record_approval_decision(
@@ -436,7 +428,7 @@ index 281451f3..695e4ef3 100644
      if len(records) > MAX_RECORDS:
 diff --git a/tools/outcome_policy.py b/tools/outcome_policy.py
 new file mode 100644
-index 00000000..885b5581
+index 00000000..a1492418
 --- /dev/null
 +++ b/tools/outcome_policy.py
 @@ -0,0 +1,429 @@

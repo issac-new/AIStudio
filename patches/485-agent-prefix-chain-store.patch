@@ -1,8 +1,8 @@
 diff --git a/persistence/sqlite/_schema_ddl.py b/persistence/sqlite/_schema_ddl.py
-index 8ba31d16..65f5e51e 100644
+index 035e9aa9..25527c8e 100644
 --- a/persistence/sqlite/_schema_ddl.py
 +++ b/persistence/sqlite/_schema_ddl.py
-@@ -461,7 +461,15 @@ CREATE INDEX IF NOT EXISTS idx_session_model_usage_session ON session_model_usag
+@@ -512,7 +512,15 @@ CREATE INDEX IF NOT EXISTS idx_session_model_usage_session ON session_model_usag
  CREATE INDEX IF NOT EXISTS idx_session_model_usage_model ON session_model_usage(model);
  CREATE INDEX IF NOT EXISTS idx_async_delegations_delivery
      ON async_delegations(delivery_state, completed_at);
@@ -17,13 +17,13 @@ index 8ba31d16..65f5e51e 100644
 +);"""
 +
  
- SESSIONS_LIST_REVISION_KEY = "sessions_list_revision"
- SESSIONS_LIST_REVISION_TRIGGERS = (
+ # These state_meta indexes read ``value``; create_state_meta_value_indexes builds them after _reconcile_columns.
+ # Local-lineage lookup (persistence.sqlite.conversation._store.local.local_lineage_index)
 diff --git a/persistence/sqlite/conversation/_store/messages.py b/persistence/sqlite/conversation/_store/messages.py
-index ced19018..4477a19b 100644
+index 980abb96..25a616b5 100644
 --- a/persistence/sqlite/conversation/_store/messages.py
 +++ b/persistence/sqlite/conversation/_store/messages.py
-@@ -304,6 +304,27 @@ def _decoded_repair_row(holder: StoreHolder, row) -> dict[str, Any]:
+@@ -308,6 +308,27 @@ def _decoded_repair_row(holder: StoreHolder, row) -> dict[str, Any]:
      return msg
  
  
@@ -51,7 +51,7 @@ index ced19018..4477a19b 100644
  def _bump_session_counters(conn, session_id: str, inserted: int, tool_calls: int, *, unit: bool) -> None:
      """Bump sessions.* counters after an insert; *unit* bakes the ``+ 1`` literal into the SQL."""
      inc, params = ("1", ()) if unit else ("?", (inserted,))
-@@ -346,6 +367,7 @@ def append_message(
+@@ -350,6 +371,7 @@ def append_message(
              turn_lease_holder=turn_lease_holder, turn_lease_ttl_seconds=turn_lease_ttl_seconds)
          msg_id = conn.execute(_INSERT_MESSAGE_SQL, params).lastrowid
          _bump_session_counters(conn, session_id, 1, _tool_calls_count(tool_calls), unit=True)
@@ -59,7 +59,7 @@ index ced19018..4477a19b 100644
          return msg_id
      # THE critical write (failure aborts the turn): long patience so a sibling legitimately
      # holding the lock for seconds (VACUUM, checkpoint) can't kill it.
-@@ -392,6 +414,8 @@ def _append_messages_in_transaction(holder: StoreHolder, conn, session_id, messa
+@@ -396,6 +418,8 @@ def _append_messages_in_transaction(holder: StoreHolder, conn, session_id, messa
      )
      inserted, tool_calls_total = _insert_message_rows(holder, conn, session_id, inserted_rows)
      _bump_session_counters(conn, session_id, inserted, tool_calls_total, unit=False)

@@ -1,5 +1,5 @@
 diff --git a/hermes_cli/kanban.py b/hermes_cli/kanban.py
-index 17f9372..68b6939 100644
+index 6aa8604d..f94e3bf5 100644
 --- a/hermes_cli/kanban.py
 +++ b/hermes_cli/kanban.py
 @@ -393,6 +393,7 @@ def _cmd_create(args: argparse.Namespace) -> int:
@@ -20,10 +20,10 @@ index 17f9372..68b6939 100644
          _prov = f" (provider: {task.provider_override})" if task.provider_override else ""
          field("model", f"{task.model_override}{_prov}")
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index e256dae..586aa15 100644
+index c859dda9..f091d756 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
-@@ -852,6 +852,9 @@ class Task:
+@@ -853,6 +853,9 @@ class Task:
      workflow_template_id: Optional[str] = None
      current_step_key: Optional[str] = None
      skills: Optional[list] = None            # None = defaults only; [] = explicitly none
@@ -33,7 +33,7 @@ index e256dae..586aa15 100644
      model_override: Optional[str] = None
      provider_override: Optional[str] = None  # provider ``model_override`` belongs to
      reasoning_effort: Optional[str] = None   # VALID_REASONING_EFFORTS | "none"; NULL = profile's
-@@ -878,6 +881,8 @@ class Task:
+@@ -880,6 +883,8 @@ class Task:
          g = lambda col, default=None: _lossy_text(_row_get(row, col, default))
          parsed = _json_or(g("skills"))
          skills_value = [str(s) for s in parsed if s] if isinstance(parsed, list) else None
@@ -42,7 +42,7 @@ index e256dae..586aa15 100644
          raci_parsed = _json_or(g("raci"))
          raci_value = raci_parsed if isinstance(raci_parsed, dict) else None
          est_days_raw = g("estimate_days")
-@@ -894,6 +899,7 @@ class Task:
+@@ -896,6 +901,7 @@ class Task:
              consecutive_failures=g("consecutive_failures", g("spawn_failures", 0)),
              last_failure_error=g("last_failure_error", g("last_spawn_error")),
              skills=skills_value,
@@ -50,12 +50,10 @@ index e256dae..586aa15 100644
              raci=raci_value,
              estimate_days=est_days_value,
              estimate_meta=est_meta_value,
-@@ -1149,7 +1155,15 @@ CREATE TABLE IF NOT EXISTS tasks (
-     -- updates allow only NULL->value or same-value; re-binding to a
+@@ -1152,6 +1158,14 @@ CREATE TABLE IF NOT EXISTS tasks (
      -- different outcome requires an explicit migration event (not in
      -- batch 1 — writers must refuse).
--    outcome_id           TEXT
-+    outcome_id           TEXT,
+     outcome_id           TEXT,
 +    -- Capability pool foundation Task 8 (spec 2026-11-19-capability-pool-
 +    -- foundation §3.3): capability tags REQUIRED to complete this task, as a
 +    -- JSON array. Semantically separate from ``skills`` (force-loaded skill
@@ -63,11 +61,11 @@ index e256dae..586aa15 100644
 +    -- demand consumed by the overlay capabilitypool readiness gate. NULL/[] =
 +    -- not declared (legacy cards unchanged). Lexicon = capability tags
 +    -- (^[a-z0-9][a-z0-9:-]*$ ≤64, shared with skills normalization).
-+    required_capabilities TEXT
- );
- 
- CREATE TABLE IF NOT EXISTS task_links (
-@@ -1435,6 +1449,42 @@ def _normalize_task_skills(skills: Optional[Iterable[str]]) -> Optional[list[str
++    required_capabilities TEXT,
+     -- Wake deadline (epoch) set by ``schedule_task`` from ``--until`` / a
+     -- SCHEDULED_UNTIL marker; the dispatcher tick wakes due parks. NULL =
+     -- event-park, woken only by unblock.
+@@ -1399,6 +1413,42 @@ def _normalize_task_skills(skills: Optional[Iterable[str]]) -> Optional[list[str
      return cleaned
  
  
@@ -110,7 +108,7 @@ index e256dae..586aa15 100644
  def create_task(
      conn: sqlite3.Connection, *, title: str, body: Optional[str] = None,
      assignee: Optional[str] = None, created_by: Optional[str] = None,
-@@ -1442,6 +1492,7 @@ def create_task(
+@@ -1406,6 +1456,7 @@ def create_task(
      branch_name: Optional[str] = None, tenant: Optional[str] = None, priority: int = 0,
      parents: Iterable[str] = (), triage: bool = False, idempotency_key: Optional[str] = None,
      max_runtime_seconds: Optional[int] = None, skills: Optional[Iterable[str]] = None,
@@ -118,7 +116,7 @@ index e256dae..586aa15 100644
      max_retries: Optional[int] = None, model_override: Optional[str] = None,
      provider_override: Optional[str] = None, reasoning_effort: Optional[str] = None,
      goal_mode: bool = False, goal_max_turns: Optional[int] = None, initial_status: str = "running",
-@@ -1515,6 +1566,9 @@ def create_task(
+@@ -1479,6 +1530,9 @@ def create_task(
      )
      parents = tuple(p for p in parents if p)
      skills_list = _normalize_task_skills(skills)
@@ -128,7 +126,7 @@ index e256dae..586aa15 100644
  
      # Idempotency check BEFORE the write txn (no lock held); a concurrent-create
      # race may insert twice, the next lookup stabilises on the newest.
-@@ -1567,8 +1621,8 @@ def create_task(
+@@ -1531,8 +1585,8 @@ def create_task(
                          skills, max_retries, model_override, provider_override,
                          reasoning_effort,
                          goal_mode, goal_max_turns, session_id, completion_contract, raci,
@@ -139,7 +137,7 @@ index e256dae..586aa15 100644
                      """,
                      (
                          task_id, title.strip(), body, assignee, task_status, priority,
-@@ -1580,6 +1634,7 @@ def create_task(
+@@ -1544,6 +1598,7 @@ def create_task(
                          1 if goal_mode else 0, _opt_int(goal_max_turns), session_id, completion_contract,
                          json.dumps(raci) if isinstance(raci, dict) else None,
                          verification,
@@ -147,7 +145,7 @@ index e256dae..586aa15 100644
                      ),
                  )
                  if cursor.rowcount == 0:
-@@ -1611,6 +1666,7 @@ def create_task(
+@@ -1575,6 +1630,7 @@ def create_task(
                          "branch_name": branch_name,
                          "project_id": project_id,
                          "skills": list(skills_list) if skills_list else None,
@@ -156,10 +154,10 @@ index e256dae..586aa15 100644
                          "model_override": model_override,
                          "provider_override": provider_override,
 diff --git a/hermes_cli/kanban_db_connect.py b/hermes_cli/kanban_db_connect.py
-index d560d44..1e1a3cf 100644
+index 1336034a..d6e4d8f4 100644
 --- a/hermes_cli/kanban_db_connect.py
 +++ b/hermes_cli/kanban_db_connect.py
-@@ -921,6 +921,11 @@ _LATER_TASK_COLUMNS = (
+@@ -946,6 +946,11 @@ _LATER_TASK_COLUMNS = (
      # NULL->value / same-value (Studio-side kanban-bind.ts refuses re-bind);
      # decomposed children inherit it at insert time (kanban_db_graph).
      ("outcome_id", "outcome_id TEXT"),
@@ -168,14 +166,14 @@ index d560d44..1e1a3cf 100644
 +    # dispatch-side demand (overlay capabilitypool readiness), separate from
 +    # skills (worker force-load). NULL/[] = not declared.
 +    ("required_capabilities", "required_capabilities TEXT"),
+     # Wake deadline (epoch) of a ``scheduled`` park; NULL = woken only by unblock.
+     ("scheduled_until", "scheduled_until INTEGER"),
  )
- 
- _NOTIFY_SUB_COLUMNS = (
 diff --git a/hermes_cli/kanban_output.py b/hermes_cli/kanban_output.py
-index f1d6cc6..f34f4de 100644
+index 7e4a1213..1b1e6548 100644
 --- a/hermes_cli/kanban_output.py
 +++ b/hermes_cli/kanban_output.py
-@@ -24,6 +24,8 @@ _TASK_DICT_FIELDS = (
+@@ -25,6 +25,8 @@ _TASK_DICT_FIELDS = (
      # 批二 CAS 读面（2026-11-18 run31 复盘 N32-6）：version/verification 进 CLI JSON 序列化——
      # 此前写面有乐观锁读面无钥（客户端无法从 REST 构造 expected_version；探针组 17 正例降级取证）。
      "version", "verification",
@@ -184,7 +182,7 @@ index f1d6cc6..f34f4de 100644
  )
  _SHOW_RUN_FIELDS = (
      "id", "profile", "step_key", "status", "outcome", "summary", "error",
-@@ -88,4 +90,7 @@ def _obj_dict(obj: Any, fields: tuple[str, ...]) -> dict[str, Any]:
+@@ -89,4 +91,7 @@ def _obj_dict(obj: Any, fields: tuple[str, ...]) -> dict[str, Any]:
  def _task_to_dict(t: kb.Task) -> dict[str, Any]:
      d = _obj_dict(t, _TASK_DICT_FIELDS)
      d["skills"] = list(t.skills) if t.skills else []
@@ -193,7 +191,7 @@ index f1d6cc6..f34f4de 100644
 +    d["required_capabilities"] = list(t.required_capabilities) if t.required_capabilities is not None else None
      return d
 diff --git a/hermes_cli/kanban_parser.py b/hermes_cli/kanban_parser.py
-index 11f501e..cdff307 100644
+index 3fe93554..fb9dcae5 100644
 --- a/hermes_cli/kanban_parser.py
 +++ b/hermes_cli/kanban_parser.py
 @@ -202,6 +202,12 @@ _SPECS = [

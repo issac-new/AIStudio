@@ -15,7 +15,7 @@ curl -fsSL https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scri
 > `uv tool install hermes-agent`) cannot satisfy this package — PyPI's public
 > `hermes-agent` caps at **0.19.0**, below the required ≥0.22.4 baseline. Install
 > from the hermes-agent source tree instead: `git clone https://github.com/NousResearch/hermes-agent.git`,
-> `git checkout v0.23.6`, then `pip install -e ".[all]"`.
+> `git checkout v1.0.0`, then `pip install -e ".[all]"`.
 
 ### 2. Install Git
 

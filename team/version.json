@@ -1,9 +1,9 @@
 {
-  "version": "v0.23.6-team.6",
-  "base": "0.23.6",
+  "version": "v1.0.0-team.1",
+  "base": "1.0.0",
   "extension": "team",
-  "extN": 6,
-  "upstreamCommit": "a6d60eda2a",
+  "extN": 1,
+  "upstreamCommit": "2e0157dd93",
   "carrierOf": "agent-teams 模块",
-  "note": "机器可读载体（2026-10-28 K4）：与 team/VERSION 首行、vendor/VENDOR.md 的 hermes-agent 行互为对账；release:check 三方交叉校验。真源仍是 team/VERSION，本文件供程序读取。v0.23.6-team.6 扩展序进位（2026-12-08 v1.0.29 发版批：底座 hermes-agent v0.23.6 不变，承载 team.5 资产之后落入 team/ 的内容——技术组件台账新增「二-15」批注与两条变更记录、双语 README 的 Ycode 版本行；不改 profile、技能、补丁与安装文档；规格 2026-12-08-release-v1.0.29-overlay）。本底座线此前五代沿革：v0.23.6-team.5 承载 team.4 资产之后落入 team/ 的内容——hermes-source-patch-persistence 技能按认证镜像流程重写为 2.0.0；四个技能并入宿主技能 agent-teams-fusion 的四个模式并补来源鉴伪一步（delegation-brief-format 1.14.0、kanban-heavy-fusion-playbook 1.1.0、article-methodology-fusion 2.1.1、rules-effectiveness-audit 1.1.0）；吸收总账 L039 与 L040 两轮入账及编号唯一性守门；规格 2026-12-06-host-certified-image-source-fence、2026-12-07-ten-article-absorption、2026-12-07-p143-p150-landing、2026-12-07-release-v1.0.28-overlay）。；v0.23.6-team.1 为底座 v0.23.5→v0.23.6 换血（2026-12-02，规格 2026-12-02-tech-ledger-latest-compat）；v0.23.6-team.2 承载 L035 吸收批（2026-12-04，规格 2026-12-04-release-v1.0.25-overlay）；v0.23.6-team.3 承载 N38 清偿批与第二轮、L038 吸收批，以及安装文档订正、工具钉版对齐与 apply-source-patches.sh 同步宿主管线正本（2026-12-06 发版批，规格 2026-12-06-hermes-agent-local-port-and-team3）；v0.23.6-team.4 承载 N39 收口小批（2026-12-06，规格 2026-12-06-n39-closeout-policies-team4）。"
+  "note": "机器可读载体（2026-10-28 K4）：与 team/VERSION 首行、vendor/VENDOR.md 的 hermes-agent 行互为对账；release:check 三方交叉校验。真源仍是 team/VERSION，本文件供程序读取。v1.0.0-team.1 为底座 v0.23.6→v1.0.0 换血（2026-12-08，规格 2026-12-08-vendor-upgrade-agent-v1000；底座升级后扩展序归 1）。上一底座线 v0.23.6 的六代沿革：v0.23.6-team.6 扩展序进位（2026-12-08 v1.0.29 发版批：底座 hermes-agent v0.23.6 不变，承载 team.5 资产之后落入 team/ 的内容——技术组件台账新增「二-15」批注与两条变更记录、双语 README 的 Ycode 版本行；不改 profile、技能、补丁与安装文档；规格 2026-12-08-release-v1.0.29-overlay）。本底座线此前五代沿革：v0.23.6-team.5 承载 team.4 资产之后落入 team/ 的内容——hermes-source-patch-persistence 技能按认证镜像流程重写为 2.0.0；四个技能并入宿主技能 agent-teams-fusion 的四个模式并补来源鉴伪一步（delegation-brief-format 1.14.0、kanban-heavy-fusion-playbook 1.1.0、article-methodology-fusion 2.1.1、rules-effectiveness-audit 1.1.0）；吸收总账 L039 与 L040 两轮入账及编号唯一性守门；规格 2026-12-06-host-certified-image-source-fence、2026-12-07-ten-article-absorption、2026-12-07-p143-p150-landing、2026-12-07-release-v1.0.28-overlay）。；v0.23.6-team.1 为底座 v0.23.5→v0.23.6 换血（2026-12-02，规格 2026-12-02-tech-ledger-latest-compat）；v0.23.6-team.2 承载 L035 吸收批（2026-12-04，规格 2026-12-04-release-v1.0.25-overlay）；v0.23.6-team.3 承载 N38 清偿批与第二轮、L038 吸收批，以及安装文档订正、工具钉版对齐与 apply-source-patches.sh 同步宿主管线正本（2026-12-06 发版批，规格 2026-12-06-hermes-agent-local-port-and-team3）；v0.23.6-team.4 承载 N39 收口小批（2026-12-06，规格 2026-12-06-n39-closeout-policies-team4）。"
 }
