@@ -736,3 +736,5 @@
 {"at":"2026-12-08T04:49:23Z","spec":"docs/superpowers/specs/2026-12-08-decisions-execution-zcode-release.md","receipt":"53ed0171f4a166d05baef71b866d71c3fb91e3bb","commit":"c9b88df1d"}
 {"at":"2026-12-08T05:04:39Z","spec":"docs/superpowers/specs/2026-12-08-release-v1.0.29-overlay.md","receipt":"26ed7a69a476409a70200b606207c26e18272110","commit":"cb5e2ad6a"}
 {"at":"2026-12-08T05:04:39Z","spec":"docs/superpowers/specs/2026-10-23-swarmstudio-design-ledger.md","receipt":"8ce70a3312139111f32ccac0a502dc1b788d5399","commit":"cb5e2ad6a"}
+{"at":"2026-12-08T05:50:16Z","spec":"docs/superpowers/specs/2026-12-08-release-v1.0.29-overlay.md","receipt":"4f49510412de7936cd8e923ee45e517653dd5ace","commit":"12c7f3d76"}
+{"at":"2026-12-08T05:50:16Z","spec":"docs/superpowers/specs/2026-12-08-decisions-execution-zcode-release.md","receipt":"d60ad7f6e2c006f4289b149586d755e0399660b4","commit":"12c7f3d76"}

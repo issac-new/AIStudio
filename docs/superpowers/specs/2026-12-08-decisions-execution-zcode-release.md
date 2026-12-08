@@ -53,6 +53,7 @@
    - 另两处存疑已核实不是凭据：`skills/.bundled_manifest` 三条是 2026-09-09 那次全量同步的逐技能 32 位十六进制摘要（文件已不在主干）；规格 `2026-11-06-vendor-upgrade-agent-v0230.md` 第 19 行的 `key=` 是推演快照的来源键（`mx_agent_provision_key` 用树状态与补丁目录拼出来，含加号分隔），不是密钥。
 11. **文档与预算**：`docs/USAGE.md`、培训手册、白皮书的测试面数随矩阵改为合并前 16、全量 26、推送前 12（其中 8 个按路径触发）；`docs/DESIGN.md` §5 命令表、§6.3 回归矩阵与戳记口径同步；`node scripts/governance-lint.mjs --budget` 0 个问题（43 条告警是 `decisions.jsonl` 旧标准行缺字段，本批未动该文件）。
 12. **合并档回归**（提交前的工作树，`npm run regress -- --scope merge --no-cache`）：16 面 16 通过、0 失败、0 未执行，12:42:10–12:47:41。根 vitest 310 秒，1348 文件通过、6 跳过，11673 例通过、14 跳过；`sim-gates` 的 vitest 段 30 个文件 379 例通过，shell 段随 `run-gates.sh` 并行跑完（含新门 `shell-syntax-contract.test.sh`）；`qgate` 243 例、`friction-evolution` 233 例通过。提交之后的合并档读数由回填提交补在下一条。
+13. **提交之后的读数**（2026-12-08 回填）：本批提交 c9b88df1d 与收据补绑 9a750454d 经发版分支合入之后，在版本进位提交 12c7f3d76 上跑了两轮，都经回归入口。全量回归带 `--no-cache`：13:05:05–13:40:57，26 面 26 通过、0 失败、0 未执行，墙钟 2152 秒；其中本批新增的 `yc-cli-build` 面 21 秒通过，`sim-gates` 面 81 秒通过（vitest 段 30 个文件 379 例，shell 段含新门 `shell-syntax-contract.test.sh`），根 vitest 11673 例通过、14 例跳过。合并档（缓存开启）：13:42:24–13:47:29，16 面 16 通过，墙钟 305 秒，根 vitest 11673 例通过、14 例跳过。两轮日志里 `Broken pipe` 与 `unbound variable` 都是 0 条。同期网关读数与机器负载记在发版规格 `2026-12-08-release-v1.0.29-overlay.md` 验证第 2 条；合并推送、发版与引擎部署位覆盖的结果也记在那份规格。
 
 **未做与未验证**
 
