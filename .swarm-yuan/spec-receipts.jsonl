@@ -751,3 +751,4 @@
 {"at":"2026-12-08T10:58:38Z","spec":"docs/superpowers/specs/2026-12-08-full-retro-systemic-patterns.md","receipt":"c28ee57ebde9af05ad197fbc5e9e69446c178619","commit":"6ab3794a6"}
 {"at":"2026-12-08T11:49:27Z","spec":"docs/superpowers/specs/2026-12-08-merge-commit-vendor-guard.md","receipt":"c7c196d783dad6b145ad33cf821c6c5bd2eb1cf7","commit":"6ae36f8d1"}
 {"at":"2026-12-08T11:49:27Z","spec":"docs/superpowers/specs/2026-12-08-systemic-retro-pending-batch.md","receipt":"f4f41401cafb208f918075fa52671c6e2201dc7f","commit":"6ae36f8d1"}
+{"at":"2026-12-08T11:18:26Z","spec":"docs/superpowers/specs/2026-12-08-failure-semantics-server-inject.md","receipt":"82c88fa2ae66f959de8defbebb3e2be6b18a3573","commit":"6ab3794a6"}
