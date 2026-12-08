@@ -2079,8 +2079,7 @@ Ycode 命令行入口的 `--version` 读的是 CLI 工作区自己的版本号�
 `config/capability-acceptance.json` 登记每项能力是可用、实验还是已退役。
 标为可用的能力，静态检查当场评估；运行期证据超过 30 天算未验证，不算通过。
 实验与已退役的能力不拦发布，但必须写明降级理由。
-`npm run release:preflight` 是六段链（qgate basic-check、qgate-health、release-report、audit-sample、release-evidence、capability-matrix），这项检查是其中最后一段。
-六段链消费的 `custom/qgate/dist/cli.js` 是不入库的构建产物，2026-12-08 起由 `prerelease:preflight` 生命周期钩子在跑六段链前自动执行 `qgate:build`，干净检出不再因产物缺席失败。
+`npm run release:preflight` 是六段链（qgate basic-check、qgate-health、release-report、audit-sample、release-evidence、capability-matrix），这项检查是其中最后一段。 六段链消费的 `custom/qgate/dist/cli.js` 是不入库的构建产物，2026-12-08 起由 `prerelease:preflight` 生命周期钩子在跑六段链前自动执行 `qgate:build`，干净检出不再因产物缺席失败。
 
 对外只发两件主资产，各附 `SHA256SUMS` 校验件：
 
