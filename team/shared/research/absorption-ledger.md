@@ -49,6 +49,7 @@
 | L038 | 2026-12-06 | 用户令「更新整体设计文档及手册、全流程推演方案及推演程序，更新组件台账，更新hermes agent（包含本地的变更修改内容）teams profile及工具，合入main 清理无用分析，发版并发布github及modelscope」＋四项裁决（studio 升 v0.8.39、回植路由内宿主独有改动、清理语料、不碰宿主）＋两次追加「swarm yuan skill调研吸收的上游台账也更新到最新版，并消化吸收差异优势」「AIStudio、swarm yuan skill的所有调研基线及运行时依赖，都更新到最新版」＋两次点名补漏（Ycode 借鉴的编码工具、swarm-yuan 技能包与 hermes 第三方技术栈）——hermes-studio v0.8.36→v0.8.39 换血（14 枚补丁重锚＋新增 831 类型门禁修复，513 枚干跑零失败）＋全量调研基线九路源码级 delta 调研（pi-harness 锚后 611c／OpenExecutive 64c／LoopForge 149c·939 文件／Ycode 九开源工具 81 条增量＋五来源 14 条／技能包六条／台账余量九行轻量确认＋覆盖面审计 22 条未跟踪来源／shirudo 133c／rakazo v0.18→v0.20／archify 三方漂移）＋swarm-yuan R157 五行运行时刷新（claude-mem 17.2.4／ocr 1.14.9／ruflo 3.82.1／claude-code 2.1.337／graphify 0.9.127，吸收 ruflo #5233 写入回执原则）；九份报告存 `/Volumes/nvme2230/home-lab/aistudio-delta-evidence-20261206/<线名>/REPORT*.md` | 源码级 | AIStudio、hermes 智能体团队、swarm-yuan | 11/0/6/33/41 | 8/2/1 | 有 | `docs/superpowers/specs/2026-12-06-tech-ledger-refresh-studio-v0839.md` | 2027-01-06 |
 | L039 | 2026-12-07 | 十篇微信公众号文章：《Craft Anything》《PStack 24 条原则》《Rakazo 架构与时序》《美团 AIDE》《harness-audit》《GUARD 解读》《CipherBridge》《货拉拉千人 AI Coding》《Formal Papers》《CyberEvolver 深度解读》（01、05 到 10 为新源；02、03、04 为 L034 同源，06 为 L026 同论文；原文、图片与一手核验材料存档 `~/.hermes/shared/research/20261207-ten-article-absorption/`） | 全文级 | AIStudio | 0/2/42/6/5 | 1/0/0 | 有 | `docs/superpowers/specs/2026-12-07-ten-article-absorption.md` | 2027-01-06 |
 | L040 | 2026-12-07 | 四篇微信公众号文章：《AI OD：2027·人机协同系统·编制配置方法与算例》《Dave Ulrich：每个人都在误解 HR》《微软CEO纳德拉最新长文：智能有两大前沿》《一文拆解 Google People Analytics》（四篇均为新源；原文、图片与一手核验材料存档 `~/.hermes/shared/research/20261207-quad-article-absorption/`） | 全文级 | AIStudio | 3/1/12/3/6 | 3/0/0 | 无 | `docs/superpowers/specs/2026-12-07-outcome-eval-evidence-binding.md` | 2027-01-06 |
+| L041 | 2026-12-08 | 微信《Anthropic 长文揭秘 FDE 企业 Agent 落地 13 步》（AGI Hunt，2026-12-07），Anthropic 一手原文《How Anthropic's engineers turn ideas into AI agents》（2026-12-07，Abby Sticha）全文编译，已回溯一手并逐条核对；26 条机制 1/8/8/6/0，批一（BPA 准入就绪三态＋该不该做成 Agent 问卷＋asIs/toBe 对照）与批二（合同验收线锁定联签、结算双签＋运营就绪、评测 rationale＋敏感数据约定＋留出集默认、单次成本告警）已落地；存档 `~/.hermes/shared/research/20261208-anthropic-fde-agent-to-prod/`） | 全文级 | AIStudio | 1/8/8/6/0 | 0/0/0 | 无 | `docs/superpowers/specs/2026-12-08-anthropic-fde-13steps-absorption.md` | 2027-01-07 |
 
 ## 二、记档待定
 
@@ -208,6 +209,11 @@
 | P152 | L040 | 真正的换模同卷执行器（sovereignty/economic test 的真执行面）：当前通用 Eval 只离线判分，本批只做证据绑定不做真换模。触发＝可信模型身份与成果绑定已落地（本批 L040），且使用者授权真实模型调用、费用与隔离执行；立项须冻结考卷、上下文、工具、预算、k 与裁判指纹 | 2027-01-06 | 记档待定 |
 | P153 | L040 | 完整 TCoW／预期风险损失：本批只比较模型运行成本，真实人工分钟、返工关联与单次错误损失无生产者。触发＝存在真实人工工作分钟与错误损失数据，不再用墙钟或异常重试冒充 | 2027-01-06 | 记档待定 |
 | P154 | L040 | Experience／Equity 维度：效果与效率有工程读数，体验与公平没有真实生产者。触发＝出现真实用户反馈、合法公平性评估数据及需要它们的具体决策问题；不造代理分数 | 2027-01-06 | 记档待定 |
+| P155 | L041 | 技术×商业匹配度四象限（A04）：与 2026-11-28 D5 裁决「准入不打分、不加权、不排序」冲突，须先翻 D5 才能做。触发＝用户裁决可以打分 | 2027-01-07 | 记档待定 |
+| P156 | L041 | 生产系统时段全量快照黄金集入口（A12）：现有生产 trace 回流一次一会话，无时段快照；生产数据快照须先落地敏感数据处理约定（本批已补 P158 的机制）。触发＝出现真实生产回流需求 | 2027-01-07 | 记档待定 |
+| P157 | L041 | 评测专家审核界面改造（A13）：建集与发起运行现要粘贴 JSON，人工改判只收「是／否」无「本该怎么做」，纠正不产生新案例。触发＝评测域进入真实使用阶段（现 19 次运行全是内部校准） | 2027-01-07 | 记档待定 |
+| P158 | L041 | 评分器按错误代价加权（A15）：断言无权重，无「漏报比误报严重」阈值；该权重在受监管语境才成立，本仓无受监管工作流。触发＝出现真实的高风险评测集 | 2027-01-07 | 记档待定 |
+| P159 | L041 | 按用例验收标准生成发布核查清单（A18）：现有冒烟与验证器按仓内制品固定，非按验收标准生成；统一成生成器是中件。触发＝下一个发版批或出现第二个需逐项核查的制品；推演内影子对照（非同题同尺对打）随本项一并评估 | 2027-01-07 | 记档待定 |
 
 记档待定项的退役判据沿用域退役判据：多轮确认人与智能体都不用才退役，入站引用数只是静态证据。
 
