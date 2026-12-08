@@ -4,7 +4,7 @@
 
 ## 0 一句话
 
-恢复机制分三级时序（回合内 → 回合间 → 进程级），另有三个**横切保护面**（渠道轮转、闸门熔断、催办）穿插其间。三级之间**当前没有仲裁者**——这是 run25 内耗 120 分钟的结构性原因；仲裁者由补丁 728 引入（默认关，见 §5）。
+恢复机制分三级时序（回合内 → 回合间 → 进程级），另有三个**横切保护面**（渠道轮转、闸门熔断、催办）穿插其间。三级之间**当前没有仲裁者**——这是 run25 内耗 120 分钟的结构性原因；仲裁者原计划由补丁 728 引入（默认关，见 §5），但 728 未立项、仓内无该补丁与 `agent/recovery_coordinator.py`（2026-12-08 复盘核实；规格 `2026-11-02-mechanism-governance.md` 记为未立项），§5 属规划稿而非现状。
 
 ## 1 三级时序（一件事发生，从内到外依次响应）
 
@@ -72,9 +72,9 @@
 | 闸门等待/回灌/催办话术 | `aipay-scenario.sh` 闸段 + supervisor 催办段 | 两处同语义逻辑必须同批改（曾经分叉过） |
 | 渠道级故障 | cc-switch（外部，只读诊断） | 不要在 hermes 侧加重试对冲 cc-switch 已有轮转 |
 
-## 5 仲裁者（补丁 728，默认关）
+## 5 仲裁者（规划稿：补丁 728 未立项，默认关）
 
-- 位置：`agent/recovery_coordinator.py`；状态文件 `runs/<RUN>/recovery-state.json`（无 RUN 时用 `HERMES_HOME` 下）。
+- 位置（规划）：`agent/recovery_coordinator.py`（文件不存在）；状态文件 `runs/<RUN>/recovery-state.json`（无 RUN 时用 `HERMES_HOME` 下）。
 - 级别：`turn_retry`(1) < `turn_recovery`(2) < `process_supervisor`(3)。内层活跃时外层 `claim` 被拒 → 让位等待。
 - 接入点三个：722 梯子入口、725 recovery 入口、supervisor 重启前（脚本侧读同一状态文件）。
 - 开关：`HERMES_RECOVERY_COORDINATOR=0`（默认关）。**开启条件**：烧机测试通过 + 观察一轮无回归，由人显式开启。

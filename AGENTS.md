@@ -52,7 +52,7 @@
 | `.swarm-yuan/` | 本仓自身的 swarm-yuan 项目状态：`hooks/pre-commit`（`core.hooksPath` 指向的 L2 钩子）+ decisions/trace 台账——**有意入库**，fresh clone 即得钩子与留痕 |
 | `.qgate/` | 入库仅 `qgate.yaml` 与 `gates/*.yaml`（项目覆盖门）；`cache/ evidence/ runs/ junit-report.xml hooks.log` 等运行态由目录内 `.gitignore` 排除、不入库 |
 | `.archived-patches/` | 退役补丁族档案（旧 matrix 系列 018-061 等） |
-| `.github/` | CI：`workflows/qgate.yml`（门禁）与 `workflows/swarm-yuan.yml`（技能本体回归） |
+| `.github/` | CI 五个工作流：`qgate.yml`（门禁框架自测）、`product-tests.yml`（产品测试）、`regression-axes.yml`（推演/Python/Ycode 分轴）、`swarm-yuan.yml`（技能本体回归）、`governance.yml`（治理检查） |
 
 ### 本地基建（不入库；.gitignore / info/exclude / 自忽略兜底）
 

@@ -836,7 +836,7 @@
 - [2026-11-30-tests-tmp-cleanup.md](../superpowers/specs/2026-11-30-tests-tmp-cleanup.md)
 - [2026-11-30-whitepaper-motion-html.md](../superpowers/specs/2026-11-30-whitepaper-motion-html.md)
 
-## 2026-12（70 份）
+## 2026-12（76 份）
 
 - [2026-12-02-agent-management-verification-absorption-design.md](../superpowers/specs/2026-12-02-agent-management-verification-absorption-design.md)
 - [2026-12-02-agent-scene-takeover.md](../superpowers/specs/2026-12-02-agent-scene-takeover.md)
@@ -898,12 +898,18 @@
 - [2026-12-07-release-v1.0.28-overlay.md](../superpowers/specs/2026-12-07-release-v1.0.28-overlay.md)
 - [2026-12-07-ten-article-absorption.md](../superpowers/specs/2026-12-07-ten-article-absorption.md)
 - [2026-12-08-anthropic-fde-13steps-absorption.md](../superpowers/specs/2026-12-08-anthropic-fde-13steps-absorption.md)
+- [2026-12-08-client-shell-unify.md](../superpowers/specs/2026-12-08-client-shell-unify.md)
 - [2026-12-08-decisions-execution-zcode-release.md](../superpowers/specs/2026-12-08-decisions-execution-zcode-release.md)
+- [2026-12-08-design-skill-alignment.md](../superpowers/specs/2026-12-08-design-skill-alignment.md)
+- [2026-12-08-dormant-guards-revive.md](../superpowers/specs/2026-12-08-dormant-guards-revive.md)
+- [2026-12-08-failure-semantics-server-inject.md](../superpowers/specs/2026-12-08-failure-semantics-server-inject.md)
 - [2026-12-08-family-teacher-content-quality-absorption.md](../superpowers/specs/2026-12-08-family-teacher-content-quality-absorption.md)
 - [2026-12-08-full-retro-systemic-patterns.md](../superpowers/specs/2026-12-08-full-retro-systemic-patterns.md)
 - [2026-12-08-main-reds-and-stamp-guard.md](../superpowers/specs/2026-12-08-main-reds-and-stamp-guard.md)
 - [2026-12-08-merge-commit-vendor-guard.md](../superpowers/specs/2026-12-08-merge-commit-vendor-guard.md)
 - [2026-12-08-release-v1.0.29-overlay.md](../superpowers/specs/2026-12-08-release-v1.0.29-overlay.md)
+- [2026-12-08-residue-sweep.md](../superpowers/specs/2026-12-08-residue-sweep.md)
+- [2026-12-08-runtime-manifest-reconcile.md](../superpowers/specs/2026-12-08-runtime-manifest-reconcile.md)
 - [2026-12-08-systemic-retro-pending-batch.md](../superpowers/specs/2026-12-08-systemic-retro-pending-batch.md)
 - [2026-12-08-task-card-borrow-k12edu-l042.md](../superpowers/specs/2026-12-08-task-card-borrow-k12edu-l042.md)
 - [2026-12-08-task-card-return-l041.md](../superpowers/specs/2026-12-08-task-card-return-l041.md)
@@ -915,10 +921,12 @@
 - [README.md](../superpowers/specs/archive/README.md)
 ## 维护口径
 新增、删除或移动 spec 后，应重新按文件系统核对本清单及计数，不用附录 A 的滚动人工计数代替盘点。判断某份文档是否仍是现行依据时，回到设计导航、整合正本、对应专题 spec 与实现证据交叉核实；不要由本索引的收录动作推断文档状态。
-- 当前工作树根目录：**883 份 Markdown**（HEAD 全量跟踪；2026-11-13 四批并进——matrix 账号切换×2＋台账点名刷新与 vendor 双升级 1＋台账裁决执行 1；此前多批计数漂移 6 于 2026-11-12 批按文件系统实测对齐）；`archive/` 直接根：**2 份 Markdown**。
-- 根目录分组计数：2026-06 为 29 份；2026-07 为 3 份；2026-08 为 3 份；2026-09 为 51 份；2026-10 为 367 份；2026-11 为 360 份；2026-12 为 70 份；合计 883 份。- 当前工作树根目录：**681 份 Markdown**（HEAD 全量跟踪；2026-11-13 四批并进——matrix 账号切换×2＋台账点名刷新与 vendor 双升级 1＋台账裁决执行 1；此前多批计数漂移 6 于 2026-11-12 批按文件系统实测对齐）；`archive/` 直接根：**2 份 Markdown**。
+- 当前工作树根目录：**889 份 Markdown**（HEAD 全量跟踪；2026-11-13 四批并进——matrix 账号切换×2＋台账点名刷新与 vendor 双升级 1＋台账裁决执行 1；此前多批计数漂移 6 于 2026-11-12 批按文件系统实测对齐）；`archive/` 直接根：**2 份 Markdown**。
+- 根目录分组计数：2026-06 为 29 份；2026-07 为 3 份；2026-08 为 3 份；2026-09 为 51 份；2026-10 为 367 份；2026-11 为 360 份；2026-12 为 76 份；合计 889 份。- 当前工作树根目录：**681 份 Markdown**（HEAD 全量跟踪；2026-11-13 四批并进——matrix 账号切换×2＋台账点名刷新与 vendor 双升级 1＋台账裁决执行 1；此前多批计数漂移 6 于 2026-11-12 批按文件系统实测对齐）；`archive/` 直接根：**2 份 Markdown**。
 - 当前工作树根目录：**882 份 Markdown**（HEAD 全量跟踪；2026-11-13 四批并进——matrix 账号切换×2＋台账点名刷新与 vendor 双升级 1＋台账裁决执行 1；此前多批计数漂移 6 于 2026-11-12 批按文件系统实测对齐）；`archive/` 直接根：**2 份 Markdown**。
 - 根目录分组计数：2026-06 为 29 份；2026-07 为 3 份；2026-08 为 3 份；2026-09 为 51 份；2026-10 为 367 份；2026-11 为 360 份；2026-12 为 69 份；合计 882 份。- 当前工作树根目录：**681 份 Markdown**（HEAD 全量跟踪；2026-11-13 四批并进——matrix 账号切换×2＋台账点名刷新与 vendor 双升级 1＋台账裁决执行 1；此前多批计数漂移 6 于 2026-11-12 批按文件系统实测对齐）；`archive/` 直接根：**2 份 Markdown**。
+- 当前工作树根目录：**881 份 Markdown**（HEAD 全量跟踪；2026-11-13 四批并进——matrix 账号切换×2＋台账点名刷新与 vendor 双升级 1＋台账裁决执行 1；此前多批计数漂移 6 于 2026-11-12 批按文件系统实测对齐）；`archive/` 直接根：**2 份 Markdown**。
+- 根目录分组计数：2026-06 为 29 份；2026-07 为 3 份；2026-08 为 3 份；2026-09 为 51 份；2026-10 为 367 份；2026-11 为 360 份；2026-12 为 68 份；合计 881 份。- 当前工作树根目录：**681 份 Markdown**（HEAD 全量跟踪；2026-11-13 四批并进——matrix 账号切换×2＋台账点名刷新与 vendor 双升级 1＋台账裁决执行 1；此前多批计数漂移 6 于 2026-11-12 批按文件系统实测对齐）；`archive/` 直接根：**2 份 Markdown**。
 - 当前工作树根目录：**805 份 Markdown**（HEAD 全量跟踪；2026-11-13 四批并进——matrix 账号切换×2＋台账点名刷新与 vendor 双升级 1＋台账裁决执行 1；此前多批计数漂移 6 于 2026-11-12 批按文件系统实测对齐）；`archive/` 直接根：**2 份 Markdown**。
 - 根目录分组计数：2026-06 为 29 份；2026-07 为 3 份；2026-08 为 3 份；2026-09 为 51 份；2026-10 为 367 份；2026-11 为 352 份；合计 805 份。- 当前工作树根目录：**681 份 Markdown**（HEAD 全量跟踪；2026-11-13 四批并进——matrix 账号切换×2＋台账点名刷新与 vendor 双升级 1＋台账裁决执行 1；此前多批计数漂移 6 于 2026-11-12 批按文件系统实测对齐）；`archive/` 直接根：**2 份 Markdown**。
 - 当前工作树根目录：**802 份 Markdown**（HEAD 全量跟踪；2026-11-13 四批并进——matrix 账号切换×2＋台账点名刷新与 vendor 双升级 1＋台账裁决执行 1；此前多批计数漂移 6 于 2026-11-12 批按文件系统实测对齐）；`archive/` 直接根：**2 份 Markdown**。

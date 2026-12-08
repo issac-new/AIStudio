@@ -2151,6 +2151,7 @@ npm run serve
 | 服务端类型检查 | `npm run typecheck:harness` |
 | 全量构建 | `npm run build:full` |
 | 基线同步 | `npm run vendor:sync`，提交需显式 `VENDOR_SYNC=1`；合并、拣选、回退收尾时暂存区含 `vendor/` 须显式带 `VENDOR_SYNC=1`，否则提交钩子拒绝 |
+| 基线同步 | `npm run vendor:sync`，提交需显式 `VENDOR_SYNC=1` 并发推送受任务卡单槽位约束（仓规第 14 条），合并后静态不变量由 `scripts/merge-invariants.mjs --check` 在 pre-push 与合并脚本双点拦截。
 | 发布检查与打包 | `npm run release:check` / `npm run release:packages` |
 
 端口是本地默认值，冲突时以启动日志为准，按监听 PID 精确处置，
