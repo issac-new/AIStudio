@@ -59,8 +59,9 @@
 | D5 | 缓办项入 N39 台账，不在本轮实施 | 每项都是结构性改动或需要额外核实 | 一并做完（否决：没有授权的删除与结构改动，也没有逐项方案） |
 | D6 | 本轮各规格的决策只写在规格的「决策记录」段，不再写 `.swarm-yuan/decisions.jsonl` | D3 第三项已裁决该台账退役，退役的文档与技能改动在批六兑现 | 继续写台账（否决：给将退役的账本添行） |
 | D7 | 批六对 `docs/DESIGN.md` 的修订排在他人在途批合入之后 | 在途批也改这份文件；白皮书测试对它登记了行锚点，先后顺序会改变锚点读数 | 并行修改（否决：两批各自重算锚点会互相顶偏） |
-| D8 | sim-gates 面在满载下失败后，经用户明示以 `QGATE_PREPUSH_ENFORCE=0` 降级推送，强制档的复核由之后的推送承担 | 连续四次强制档推送都被 sim-gates 面拦下，同一测试面单独复跑全过；当时归因为满载下的时序用例，其中 22:16 那次（降级档）失败在 vitest 段，后来查明是推送命令行泄漏的配置（订正见「推送通道配置泄漏的订正」一节，N39-20）；降级是仓规第 11 条明文的通道，但须用户明示 | 继续等负载窗口（否决：用户选择立即推送）；`QGATE_PREPUSH_SKIP=1` 整体跳过（否决：范围过大，连 qgate 段也不查了） |
+| D8 | sim-gates 面在满载下失败后，经用户明示以 `QGATE_PREPUSH_ENFORCE=0` 降级推送，强制档的复核由之后的推送承担 | 连续四次强制档推送都被 sim-gates 面拦下，同一测试面单独复跑全过；当时归因为满载下的时序用例，其中 22:16 那次（降级档）失败在 vitest 段，后来查明是钩子里苹果版 git 的默认分支与夹具写死 `master` 相撞（订正见「推送失败的真实原因」一节，N39-21）；降级是仓规第 11 条明文的通道，但须用户明示 | 继续等负载窗口（否决：用户选择立即推送）；`QGATE_PREPUSH_SKIP=1` 整体跳过（否决：范围过大，连 qgate 段也不查了） |
 | D9 | 推送命令行上的 `-c` 配置经 `GIT_CONFIG_PARAMETERS` 漏进钩子、改写测试里的本地路径远端，记为 N39-20 留待立项，不在收尾批里修 | 与 D5 同一口径：修的是 `simharness/tests/run-gates.sh` 的环境清理，不在 2026-12-08 批准的建议里；N39-18 在同一个文件 | 在收尾批里顺手修（否决：没有逐项方案与变异探针，宜与 N39-18 同批改）；修好之前推送命令行不带 `-c` |
+| D10 | 推送脚本改用普通 `git`（Homebrew，默认 `master`）发起推送，不用 `/usr/bin/git`；夹具分支问题（N39-21）与配置隔离（N39-20）都留待立项，不在收尾批修代码 | 苹果版 git 的系统配置 `init.defaultBranch=main` 经钩子 PATH 进入 vitest，夹具写死 `master` 必炸；Homebrew git 默认 `master`，与另一会话的推送一致；与 D5 同一口径，代码修复要有方案与变异探针 | 给推送加 `-c init.defaultBranch=master`（否决：又一处配置泄漏，N39-20 同型）；在收尾批里改夹具（否决：范围外顺手做等于不做，列清单待批） |
 
 ## 验证
 
@@ -76,31 +77,42 @@
 
 ## 推送结果（2026-12-08 22:16 到 22:21）
 
-用户看过前述定谳后明示「强制推送」，以 `QGATE_PREPUSH_ENFORCE=0` 从主检出推送（当时记作 SSH 通道，实际是 443 端口的 HTTPS，订正见「推送通道配置泄漏的订正」一节）：远端主干由 `ceab1af32` 快进到 `bc0fe90cf`（22 个提交），推送前后各查一次远端位置。「业务完成条件」里「六个批次全部合入主干并推送」一项到此满足。推送前门的读数：
+用户看过前述定谳后明示「强制推送」，以 `QGATE_PREPUSH_ENFORCE=0` 从主检出推送（当时记作 SSH 通道，实际是 443 端口的 HTTPS，订正见「推送失败的真实原因」一节）：远端主干由 `ceab1af32` 快进到 `bc0fe90cf`（22 个提交），推送前后各查一次远端位置。「业务完成条件」里「六个批次全部合入主干并推送」一项到此满足。推送前门的读数：
 
 - qgate L0 六道门全部 PASS，健康体检 6 项均为「已执行且新鲜」，治理 lint 0 个问题。
 - 回归矩阵推送前档 7 个面：qgate（13 秒）、governance-budget（1 秒）、py-runtime（19 秒）、py-team（153 秒）、yuan-registry（13 秒）、friction-evolution（5 秒）6 个面通过；sim-gates（108 秒）1 个面失败，降级档只告警。
-- sim-gates 这次失败的位置与 20:52 那次不同：shell 守门段全部通过（没有 `FAIL(sh)` 行，`integration-retention` 全绿），失败出在 vitest 段，该段以 1 退出且没有任何输出。输出缺失来自 `simharness/tests/run-gates.sh` 的存量缺陷：第 41 行在 `set -e` 下把 vitest 输出捕获进变量，vitest 一返回非 0，脚本在打印之前就退出，第 42 到 47 行的重跑分支只在 vitest 通过时可达。失败的具体用例无法从推送日志定位，缺陷记为 N39-18；用例与原因后来查明，见「推送通道配置泄漏的订正」一节。
+- sim-gates 这次失败的位置与 20:52 那次不同：shell 守门段全部通过（没有 `FAIL(sh)` 行，`integration-retention` 全绿），失败出在 vitest 段，该段以 1 退出且没有任何输出。输出缺失来自 `simharness/tests/run-gates.sh` 的存量缺陷：第 41 行在 `set -e` 下把 vitest 输出捕获进变量，vitest 一返回非 0，脚本在打印之前就退出，第 42 到 47 行的重跑分支只在 vitest 通过时可达。失败的具体用例无法从推送日志定位，缺陷记为 N39-18；用例与原因后来查明，见「推送失败的真实原因」一节。
 - 推送后两次复跑 sim-gates 的 vitest 段，全部通过：22:23 单独跑 vitest（并发 4），30 个文件 379 例，39.80 秒；22:28 到 22:30 用不吞输出的同流程副本先并行跑 45 个 shell 守门脚本再跑 vitest（谦让度 10，vitest 期间 1 分钟负载 33.6 到 38.0），shell 段退出码 0，vitest 30 个文件 379 例 34.38 秒。推送时 vitest 起跑的 1 分钟负载是 38.9。当时把推送时的失败归到满载下的时序失败；这个归因是错的，订正见下一节。
 - 推送后核对出两处本轮自己的残留，均已订正：设计正本维护表里「基线同步」一行在六批重新合入时被解冲突留成了两行，其中一行是过期表述，白皮书行锚点测试因此 1 例失败（订正见规格 2026-12-08-design-anchor-restore）；批一规格与一份测试文件头里残留「收尾状态拒绝」的过期措辞（订正见批一规格）。
 - 推送后由主会话补采各批的验证读数：批一验证段此前只有占位，已补齐；批二清单此前未勾选，已复跑并勾选；批一四处与批二五处变异探针都由主会话实跑。批一的「多绑定循环改回只取首行」探针没有杀死原有用例，已补两个走真实提交钩子的用例（批一规格变更第 8 条）。
 
-## 推送通道配置泄漏的订正（2026-12-08 23:19 到 23:37）
+## 推送失败的真实原因（2026-12-08 23:19 到 2026-12-09 00:05，两次订正）
 
-收尾批的强制档推送（23:19 到 23:26）被 sim-gates 拦下：回归矩阵推送前档 4 面，3 通过 1 失败；sim-gates 125 秒退出码 1，shell 守门段全部通过，红在 vitest 段，输出同样被吞。上一节把 22:16 那次归到「满载下的时序失败」，这个归因是错的。
+收尾批的强制档推送两次被 sim-gates 拦下（23:19 到 23:26、23:42 到 23:49），归因经过两次订正才定谳。上一节把 22:16 那次归到「满载下的时序失败」，是第一次被推翻的说法。
 
-- 失败文件：vitest 结果缓存（`simharness/node_modules/.vite/vitest/` 下 23:27 写入的 `results.json`）里唯一失败的文件是 `tests/review-anchor-pin.test.ts`。该文件单跑 3 例全过。
-- 根因：推送脚本的命令行带 `-c url."https://github.com/".insteadOf=`，git 把它经 `GIT_CONFIG_PARAMETERS` 传给钩子（一次性小仓库里 `git hook run pre-push` 采到 `'url.https://github.com/.insteadOf'=''`），`run-gates.sh` 第 10 到 12 行只清仓库定位变量。空前缀对任何地址都匹配，测试里的本地路径远端被改写成 `https://github.com//Users/…/anchor-pin/origin.git/`。
-- 对照复现（23:34 到 23:35，在主检出的推演目录直接跑该文件）：只带 `GIT_CONFIG_PARAMETERS`，种子仓 `git push` 报 `remote: Not Found` 与仓库不存在，`beforeAll` 抛错，3 例跳过，文件失败（20.21 秒）；只带 `GIT_SSH_COMMAND`，3 例全过（1.63 秒）。
-- 传输通道的表述一并订正：全局配置把 `git@github.com:` 写法改写成 HTTPS，带不带 `-c` 结果相同（`git ls-remote --get-url` 实测：不带 `-c` 与带 `-c` 的 `git@` 写法都变成 `https://github.com/issac-new/AIStudio.git`，`ssh://` 写法不变）。22:16 与 23:19 两次推送实际走 443 端口，`GIT_SSH_COMMAND` 没有被用到。
-- 22:16 那次由同一个带 `-c` 的脚本发起，失败位置相同（shell 段全过、vitest 段失败），按对照复现推断是同一原因，没有单独取证。20:52 那次失败在 shell 守门段的另外两个脚本，不在这次订正的范围内。
-- 处置：推送改用 `ssh://git@github.com/issac-new/AIStudio.git` 写法，配部署密钥走 22 端口，命令行不带 `-c`（23:37 实测 `ls-remote` 9 秒返回远端主干 `47817b3df6`）。`run-gates.sh` 不隔离配置类环境变量记为 N39-20，留待立项（D9）。
+**第一次订正（23:37）：不是满载时序红。** 两次拦截的失败文件都是 `tests/review-anchor-pin.test.ts`（vitest 结果缓存里唯一失败项），该文件单跑 3 例全过；shell 守门段全部通过，红在 vitest 段，输出被 N39-18 的存量缺陷吞掉。
+
+**第二次订正（00:05）：发火点是钩子里的苹果版 git，不是配置泄漏。** 23:42 那次推送命令行已不带 `-c`（推送脚本自检确认钩子里没有 `GIT_CONFIG_PARAMETERS`），sim-gates 仍在 279 毫秒内失败。用 tee 预载把 vitest 输出另存一份（绕过 N39-18 的吞输出），带钩子环境复跑拿到真实错误：种子仓 `git push -q origin master` 报 `error: src refspec master does not match any`——初始提交不在 `master` 上。机制链逐环实测：
+
+- 推送脚本用 `/usr/bin/git`（苹果版 2.54）发起推送。它的系统级配置 `/Library/Developer/CommandLineTools/usr/share/git-core/gitconfig` 写着 `init.defaultBranch=main`，建库默认 `main`（实测 `symbolic-ref HEAD` 为 `refs/heads/main`）。
+- git 跑钩子前把自己的 exec-path 放到 `PATH` 最前，苹果版 exec-path 里有 `git` 本体（符号链接）。钩子里的 vitest 与夹具因此都用苹果版 git，种子仓建出 `main` 分支。
+- 夹具 `tests/review-anchor-pin.test.ts` 第 29、31 行写死 `git push -q origin master`，第 43 行取 `origin/master`；refspec 错误在联网之前触发，所以失败只要 279 到 752 毫秒。
+- 主会话普通 shell 的 `git` 是 Homebrew 2.56.1，无此配置，默认 `master`，所以单跑与复跑全过；另一会话的推送也用默认 `master` 的 git，他们的钩子不炸。三次被拦的推送（22:16、23:19、23:42）都由带 `/usr/bin/git` 的脚本发起，同一原因。
+- 同型排查：全部推演测试里写死 `master` 的只有这一个文件的三处（grep 实测）；`harness-gate-integrity.test.ts` 第 816 行的裸仓初始化不推固定分支，在三次失败运行里都通过。
+
+**配置泄漏仍是真实缺陷（N39-20 维持），但不是这三次的发火点。** 对照复现（23:34 到 23:35，在主检出的推演目录直接跑该文件）：只带 `GIT_CONFIG_PARAMETERS='url.https://github.com/.insteadOf'=''`，本地路径远端被改写成 `https://github.com//Users/…`，种子仓推送 20.21 秒后失败；只带 `GIT_SSH_COMMAND`，3 例全过（1.63 秒）。22:16 与 23:19 两次推送都带着 `-c`，但 refspec 错误在联网前触发，泄漏被掩盖；夹具分支问题（N39-21）修好后，泄漏会成为下一个发火点。
+
+**23:42 的第二个失败面 py-team 是环境红。** 失败用例 `test_rollback_without_a_usable_image_runs_the_pipeline_once_and_says_so` 的预检报「检出树所在盘可用空间不足：9.9 GB，阈值 10 GB」；夹具把临时目录写死为 `/tmp`（macOS 套接字路径上限，`team/tests/test_host_safe_update.py` 第 586 行），`TMPDIR` 重定向不适用，系统盘当时只剩 8.96 到 9.9 GB。用各包管理器自带的清理命令腾出缓存（uv 687 MB、pip、Homebrew 等）后可用 11.38 GB。
+
+**传输通道的表述一并订正。** 全局配置把 `git@github.com:` 写法改写成 HTTPS，带不带 `-c` 结果相同（`git ls-remote --get-url` 实测：`git@` 写法都变成 `https://github.com/issac-new/AIStudio.git`，`ssh://` 写法不变）。22:16 与 23:19 两次推送实际走 443 端口，`GIT_SSH_COMMAND` 没有被用到。
+
+**处置。** 推送脚本改用普通 `git`（Homebrew，默认 `master`）发起推送，钩子的 PATH 前缀随之指向 Homebrew 的 exec-path（其 `git` 本体 2.56.1，默认 `master`）；通道维持 `ssh://git@github.com/issac-new/AIStudio.git` 写法加部署密钥走 22 端口，命令行不带 `-c`（23:37 实测 `ls-remote` 9 秒返回远端主干 `47817b3df6`）。夹具写死 `master` 记为 N39-21，`run-gates.sh` 不隔离配置类环境变量维持 N39-20，都留待立项（D9、D10）。20:52 那次失败在 shell 守门段的另外两个脚本，不在这次订正的范围内。
 
 未验证项，如实列出：
 
 - 六个批次没有逐批跑合并档回归：各批规格「验证」段里对应的一条保持未勾选。替代读数有两个：六批全部合入后在主干 `ba3fe3694` 的一次（16 面 12 通过、4 失败，四个失败面单跑复绿），以及另一会话在叠合三批的树上的一次（22:30 到 22:36，16 面 16 通过）。
-- 推送时 sim-gates 的 vitest 段失败：失败文件是 `tests/review-anchor-pin.test.ts`，原因是推送命令行泄漏的配置（N39-20）；22:16 那次没有单独取证，按对照复现推断同一原因。
-- 回归矩阵在降级档失败时不留痕（N39-19）；推演守门入口吞掉 vitest 失败输出（N39-18）；推演守门入口不隔离配置类环境变量（N39-20）。三条都留待立项。
+- 推送时 sim-gates 的 vitest 段失败：失败文件是 `tests/review-anchor-pin.test.ts`，原因是钩子里苹果版 git 的默认分支与夹具写死 `master` 相撞（N39-21），tee 预载复跑已取得真实错误文本；配置泄漏（N39-20）是对照复现证明的并存隐患，被 refspec 错误抢跑掩盖，不是发火点。
+- 回归矩阵在降级档失败时不留痕（N39-19）；推演守门入口吞掉 vitest 失败输出（N39-18）；推演守门入口不隔离配置类环境变量（N39-20）；钉锚夹具写死 `master` 分支（N39-21）。四条都留待立项。
 - 预算严格模式的行为在复盘阶段只读了代码，没有实跑；批二的测试会实跑。
 - 管道断言残留（推演测试脚本里 `| grep -q` 写法 40 行、13 个文件）没有逐行判定是否真有竞态，并入已有留待裁决项。
 - 补丁文件头解析盲区的实际影响没有复现；批二修后会补测试。
