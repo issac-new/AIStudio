@@ -129,7 +129,7 @@
 - 锚点：`simharness/tests/run-gates.sh` 第 41 行 `_vt_out="$(… vitest run …)"; _vt_rc=$?`、第 42 到 47 行的「worker 通信超时重跑」分支、第 48 行的打印。2026-12-08 22:16 全面复盘批推送时 sim-gates 面以 1 退出：shell 守门段全部通过（没有 `FAIL(sh)` 行），vitest 段零输出；回归入口提示「按输出尾部定位失败项」，而输出尾部全是 PASS 行。
 - 根因层：脚本第 6 行 `set -euo pipefail`，命令替换返回非 0 时赋值语句本身判失败，脚本在第 41 行当场退出，走不到第 48 行的打印。按现有写法，重跑分支只在 vitest 通过时可达。最小复现（bash 3.2.57）：`set -euo pipefail; _out="$(echo x; exit 1)"; _rc=$?; echo "$_out"` 无输出、退出码 1。
 - 验收判据：vitest 返回非 0 时它的完整输出照常打印，失败用例能按输出尾部定位；worker 通信超时且测试全过时重跑一次的分支有测试覆盖；变异探针是让 vitest 桩返回非 0，断言输出在场（改回捕获写法后探针必须变红）。
-- 状态：留待立项（推送后新发现，不在 2026-12-08 批准的建议里）。同流程不吞输出的副本在 22:28 到 22:30 全过（45 个 shell 守门脚本与 vitest 379 例）。推送时失败的用例没有从推送日志里定位到；23:19 那次改用 vitest 结果缓存定位到 `tests/review-anchor-pin.test.ts`，原因是 N39-20 的配置泄漏。
+- 状态：留待立项（推送后新发现，不在 2026-12-08 批准的建议里）。同流程不吞输出的副本在 22:28 到 22:30 全过（45 个 shell 守门脚本与 vitest 379 例）。推送时失败的用例没有从推送日志里定位到；23:19 那次改用 vitest 结果缓存定位到 `tests/review-anchor-pin.test.ts`，23:57 用 tee 预载复跑取得真实错误文本（N39-21 的默认分支问题；N39-20 的泄漏被 refspec 错误抢跑掩盖，不是发火点）。
 
 ### N39-19 回归矩阵在降级档失败时不写留痕账本
 
@@ -140,10 +140,17 @@
 
 ### N39-20 推演守门入口不隔离配置类环境变量
 
-- 锚点：`simharness/tests/run-gates.sh` 第 10 到 12 行清掉 12 个仓库定位变量（`GIT_DIR`、`GIT_WORK_TREE`、`GIT_INDEX_FILE` 等，2026-11-24 事故的防线），不清 `GIT_CONFIG_PARAMETERS`、`GIT_CONFIG_COUNT`、`GIT_CONFIG_KEY_*`、`GIT_CONFIG_GLOBAL`、`GIT_CONFIG_SYSTEM`。2026-12-08 23:19 收尾批的强制档推送被 sim-gates 拦下（125 秒退出码 1，shell 守门段全部通过）：推送命令行带 `-c url."https://github.com/".insteadOf=`，git 把它经 `GIT_CONFIG_PARAMETERS` 传给钩子（一次性小仓库 `git hook run pre-push` 采到 `'url.https://github.com/.insteadOf'=''`）；空前缀对任何地址都匹配，`tests/review-anchor-pin.test.ts` 的本地路径远端被改写成 `https://github.com//Users/…/anchor-pin/origin.git/`，种子仓 `git push` 报仓库不存在，`beforeAll` 抛错，3 例跳过。
+- 锚点：`simharness/tests/run-gates.sh` 第 10 到 12 行清掉 12 个仓库定位变量（`GIT_DIR`、`GIT_WORK_TREE`、`GIT_INDEX_FILE` 等，2026-11-24 事故的防线），不清 `GIT_CONFIG_PARAMETERS`、`GIT_CONFIG_COUNT`、`GIT_CONFIG_KEY_*`、`GIT_CONFIG_GLOBAL`、`GIT_CONFIG_SYSTEM`。推送命令行带 `-c` 时，git 把它经 `GIT_CONFIG_PARAMETERS` 传给钩子（一次性小仓库 `git hook run pre-push` 采到 `'url.https://github.com/.insteadOf'=''`）；空前缀对任何地址都匹配，`tests/review-anchor-pin.test.ts` 的本地路径远端被改写成 `https://github.com//Users/…/anchor-pin/origin.git/`，种子仓 `git push` 报仓库不存在，`beforeAll` 抛错，3 例跳过。归因订正（2026-12-09 00:05）：2026-12-08 三次推送被拦的发火点是 N39-21 的默认分支问题（refspec 错误在联网前触发，泄漏被掩盖），本条泄漏没有实际发火，但对照复现已证明它足以让同一文件失败，N39-21 修好后它就会成为下一个发火点。
 - 根因层：入口按「仓库定位变量」清单清环境，没有按「会改变 git 行为的全部变量」清；配置类变量同样由外层 git 传给子进程。对照复现（23:34 到 23:35）：只带 `GIT_CONFIG_PARAMETERS` 跑该文件，3 例跳过、文件失败（20.21 秒）；只带 `GIT_SSH_COMMAND` 跑，3 例全过（1.63 秒）。
 - 验收判据：入口在启动 shell 守门与 vitest 之前清掉配置类环境变量；带 `GIT_CONFIG_PARAMETERS` 的环境里跑 sim-gates 面，`tests/review-anchor-pin.test.ts` 3 例通过；变异探针是去掉清理语句后该用例变红。
-- 状态：留待立项（推送后新发现，不在 2026-12-08 批准的建议里）。与 N39-18 同在一个文件，宜同批修。修好之前的规避是推送命令行不带 `-c`。
+- 状态：留待立项（推送后新发现，不在 2026-12-08 批准的建议里）。与 N39-18、N39-21 宜同批修。修好之前的规避是推送命令行不带 `-c`。
+
+### N39-21 钉锚夹具写死 master 分支，撞上苹果版 git 的默认 main
+
+- 锚点：`simharness/tests/review-anchor-pin.test.ts` 第 29、31 行写死 `git push -q origin master`，第 43 行取 `origin/master`。2026-12-08 22:16、23:19、23:42 三次推送的 sim-gates 面都红在这里：推送用 `/usr/bin/git`（苹果版 2.54，系统级配置 `/Library/Developer/CommandLineTools/usr/share/git-core/gitconfig` 写 `init.defaultBranch=main`）发起时，git 把 exec-path 放到钩子 `PATH` 最前，vitest 里的 git 变成苹果版，种子仓初始分支是 `main`，推 `master` 以 `src refspec master does not match any` 秒拒（tee 预载复跑取得错误原文，失败耗时 279 到 752 毫秒）。主会话普通 shell 的 git 是 Homebrew 2.56.1（默认 `master`），所以单跑全过；另一会话的推送也用默认 `master` 的 git，他们的钩子不炸。同型排查：全部推演测试里写死 `master` 的只有这一个文件的三处（grep 实测）。
+- 根因层：夹具假定 git 默认分支是 `master`，建库没有显式 `-b`；而钩子里的 git 随推送方二进制的 exec-path 变化，默认分支不可控。
+- 验收判据：夹具建库显式指定分支（`git init -b master`，裸仓与种子仓都写），或推送与取锚改写 `HEAD:refs/heads/master` 与 `origin/HEAD` 解析；用苹果版与 Homebrew 版两个 git 各跑一遍该文件都 3 例通过；变异探针是去掉 `-b master` 后在苹果版 git 下该文件变红。
+- 状态：留待立项（2026-12-09 推送诊断新发现，不在 2026-12-08 批准的建议里）。与 N39-18、N39-20 宜同批修；修好之前的规避是推送用默认 `master` 的 git 发起（D10）。
 
 ## 已裁定不处置
 
@@ -161,6 +168,7 @@
 3. 验收：每条都有锚点、根因层、验收判据与状态四项；计数与正文条数一致。
 4. 推送后补记两条（2026-12-08）：N39-18、N39-19。立账时 16 条，其后追加 N39-17、N39-18、N39-19，待办累计 19 条。
 5. 再补记一条（2026-12-08 23:19 之后）：N39-20，并更新 N39-18 状态行里失败用例的下落。待办累计 20 条。
+6. 再补记一条并订正一处归因（2026-12-09 00:05）：N39-21；N39-20 锚点订正为「泄漏被 N39-21 的 refspec 错误抢跑掩盖、不是三次推送被拦的发火点」。待办累计 21 条。
 
 ## 决策记录
 
@@ -174,6 +182,7 @@
 - [x] 立账时核对：16 条待办每条四项齐全，6 条不处置项各有一句依据。
 - [x] 补记 N39-18、N39-19 时核对：待办 19 条（N39-1 到 N39-19）每条四项齐全。
 - [x] 补记 N39-20 时核对：待办 20 条（N39-1 到 N39-20）每条四项齐全。
+- [x] 补记 N39-21 时核对：待办 21 条（N39-1 到 N39-21）每条四项齐全。
 - [ ] 各条结案时在状态行写收据（提交号或读数路径）。
 
 ## 任务卡七项
