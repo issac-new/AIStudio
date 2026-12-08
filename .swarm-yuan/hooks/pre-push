@@ -17,6 +17,9 @@
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 
+# 合并提交丢 vendor 基线核对（2026-12-08 全面复盘批）
+. "$ROOT/.swarm-yuan/hooks/merge-vendor-guard.sh"
+
 # pre-push 的 stdin 是引用清单；先落临时文件：qgate 读它算推送范围，
 # 末尾 git-lfs 还要读同一份（直接消费会让 LFS 拿不到输入）。
 _stdin=$(mktemp "${TMPDIR:-/tmp}/qgate-prepush.XXXXXX" 2>/dev/null) || _stdin=""
@@ -28,6 +31,7 @@ if [ -n "$_stdin" ]; then cat > "$_stdin"; fi
 _changed_tmp="${TMPDIR:-/tmp}/qgate-prepush-changed.$$"
 : > "$_changed_tmp"
 _has_commit=0
+_merge_drop=""
 if [ -n "$_stdin" ]; then
   while read -r _local_ref _local_sha _remote_ref _remote_sha; do
     case "$_local_sha" in "" | 0000000000000000000000000000000000000000) continue ;; esac
@@ -41,11 +45,42 @@ if [ -n "$_stdin" ]; then
       # core.quotepath=off：中文名文件否则被 git 转义为带引号八进制串（"\344\270\255…"），
       # globMatch 对其永不匹配 → 误报 out-of-scope（2026-11-17 orch-merge 删中文名文件实锤）。
       git -c core.quotepath=off diff --name-only "$_base" "$_local_sha" 2>/dev/null >> "$_changed_tmp"
+      # 合并提交丢 vendor 基线核对
+      _drop=$(merge_vendor_drop_check "$_base" "$_local_sha")
+      [ -n "$_drop" ] && _merge_drop="$_merge_drop$_drop\n"
     fi
   done < "$_stdin"
 fi
 _changed=$(awk 'NF' "$_changed_tmp" | sort -u | paste -sd, -)
 rm -f "$_changed_tmp"
+
+if [ -n "$_merge_drop" ]; then
+  echo "[merge-vendor-guard] 以下合并提交丢掉了分支侧的 vendor 基线变更：" >&2
+  printf "%b" "$_merge_drop" | while read -r _mc; do
+    [ -n "$_mc" ] && echo "  $_mc" >&2
+  done
+  echo "  解除方式：1) 重做合并并保留 vendor 变更；2) 确认有意丢弃：MERGE_VENDOR_DROP_ALLOW=1 git push …" >&2
+  if [ "${MERGE_VENDOR_DROP_ALLOW:-0}" != "1" ]; then
+    if [ "${QGATE_PREPUSH_ENFORCE:-1}" = "1" ]; then
+      exit 1
+    fi
+    echo "[merge-vendor-guard] QGATE_PREPUSH_ENFORCE=0，降级为告警。" >&2
+  else
+    echo "[merge-vendor-guard] MERGE_VENDOR_DROP_ALLOW=1，放行并留痕。" >&2
+    _audit_dir="$ROOT/.swarm-yuan"
+    mkdir -p "$_audit_dir" 2>/dev/null || true
+    _ts="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    printf '{"ts":"%s","tool":"git-push","target":"%s","gates":"merge-vendor-drop-allow"}\n' "$_ts" "$(printf '%b' "$_merge_drop" | tr '\n' ' ')" >> "$_audit_dir/gate-deny.jsonl" 2>/dev/null || true
+  fi
+fi
+
+if [ "${QGATE_PREPUSH_SKIP:-0}" = "1" ]; then
+  _audit_dir="$ROOT/.swarm-yuan"
+  mkdir -p "$_audit_dir" 2>/dev/null || true
+  _ts="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  printf '{"ts":"%s","tool":"git-push","target":"%s","gates":"prepush-bypass"}\n' "$_ts" "QGATE_PREPUSH_SKIP=1" >> "$_audit_dir/gate-deny.jsonl" 2>/dev/null || true
+  echo "[qgate] QGATE_PREPUSH_SKIP=1，本次推送跳过门禁评估（已留痕）。" >&2
+fi
 
 if [ "${QGATE_PREPUSH_SKIP:-0}" != "1" ] && [ -f "$ROOT/custom/qgate/src/cli.ts" ]; then
   QG="$ROOT/custom/qgate/dist/cli.js"
@@ -89,6 +124,10 @@ if [ "${QGATE_PREPUSH_SKIP:-0}" != "1" ] && [ -f "$ROOT/custom/qgate/src/cli.ts"
           exit 1
         fi
         echo "[qgate] pre-push 存在非 PASS 判定（QGATE_PREPUSH_ENFORCE=0 只告警）；置 1 即拦截。" >&2
+        _audit_dir="$ROOT/.swarm-yuan"
+        mkdir -p "$_audit_dir" 2>/dev/null || true
+        _ts="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+        printf '{"ts":"%s","tool":"git-push","target":"%s","gates":"prepush-bypass"}\n' "$_ts" "QGATE_PREPUSH_ENFORCE=0" >> "$_audit_dir/gate-deny.jsonl" 2>/dev/null || true
       fi
       # 提交标题 lint（v0.4）：禁止把「根治/根因」单独当完成声明。
       # 默认只告警；GOVERNANCE_LINT_ENFORCE=1 时随 qgate 强制档一起拦截。
@@ -132,6 +171,10 @@ if [ "${QGATE_PREPUSH_SKIP:-0}" != "1" ] && [ -f "$ROOT/custom/qgate/src/cli.ts"
     fi
   else
     echo "[qgate] pre-push 跳过：dist 缺失且 tsc 不可用（npm run qgate:build 后重试）" >&2
+    _audit_dir="$ROOT/.swarm-yuan"
+    mkdir -p "$_audit_dir" 2>/dev/null || true
+    _ts="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    printf '{"ts":"%s","tool":"git-push","target":"%s","gates":"prepush-bypass"}\n' "$_ts" "qgate-dist-missing" >> "$_audit_dir/gate-deny.jsonl" 2>/dev/null || true
   fi
 fi
 

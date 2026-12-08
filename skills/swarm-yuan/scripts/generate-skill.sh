@@ -2276,9 +2276,23 @@ if [ -n "\$SF" ]; then
 else
   echo "[pre-commit] spec-first 工作区脚本缺席（全新克隆形态），L2 降级跳过；L1/L3 门禁不变。"
 fi
-if [ "\${VENDOR_SYNC:-0}" != "1" ] && git diff --cached --name-only -- vendor/ 2>/dev/null | grep -q .; then
-  git reset -q HEAD -- vendor/
-  echo "[pre-commit] vendor/** 为钉版基线：inject 注入态不入提交（已自动撤出暂存区）；基线替换走 VENDOR_SYNC=1 + scripts/vendor-sync.sh。"
+if [ "\${VENDOR_SYNC:-0}" != "1" ]; then
+  # 合并、拣选、回退进行中时完全不动 vendor：此时暂存区与工作区里的 vendor 是分支或被拣选
+  # 提交带进来的基线内容，撤出会静默丢内容（2026-12-08 dd694124d 事故丢了 1316 个文件）。
+  # 实测 git merge 过程本身会运行本钩子，所以这里必须放行而不是拒绝。
+  # 丢内容的兜底在推送前：.swarm-yuan/hooks/merge-vendor-guard.sh 核对合并提交。
+  _in_progress=""
+  for _ref in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD; do
+    if git rev-parse --verify -q "\$_ref" >/dev/null 2>&1; then _in_progress="\$_ref"; break; fi
+  done
+  if [ -n "\$_in_progress" ]; then
+    echo "[pre-commit] \$_in_progress 进行中：vendor/ 变更不自动撤出（基线变更随合并保留）。" >&2
+    exit 0
+  fi
+  if git diff --cached --name-only HEAD -- vendor/ 2>/dev/null | grep -q .; then
+    git reset -q HEAD -- vendor/
+    echo "[pre-commit] vendor/** 为钉版基线：inject 注入态不入提交（已自动撤出暂存区）；基线替换走 VENDOR_SYNC=1 + scripts/vendor-sync.sh。"
+  fi
 fi
 exit 0
 PCEOF

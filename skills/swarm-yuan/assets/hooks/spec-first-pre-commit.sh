@@ -50,7 +50,8 @@ spf_is_draft "$SKILL_MD" && exit 0
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 
 # 检测面=已暂存文件（pre-commit 语义；未暂存的工作区改动不拦——留给 L1/L3）
-_staged="$(git diff --cached --name-only 2>/dev/null || true)"
+# core.quotepath=off：中文名文件否则被转义成八进制串，可写目录匹配恒 miss（pre-push 同修先例）。
+_staged="$(git -c core.quotepath=off diff --cached --name-only 2>/dev/null || true)"
 [[ -z "$_staged" ]] && exit 0
 
 _hit=""
@@ -110,63 +111,74 @@ fi
 if [[ -n "${_approved:-}${_governing:-}" ]]; then
   # 四段机检 + 内容收据（2026-10-30 HelixHarness 吸收轮；判据同源 spec-first-lib，L3 复用）。
   # 顺序：先判四段（结构缺项优先暴露），再判收据（内容是否被静默改写）。
-  _l2_spec="${_governing:-${_approved:-}}"
-  if [[ -n "$_l2_spec" ]] && command -v spf_sections_violation >/dev/null 2>&1; then
+  # 2026-12-08 批一：特性分支上一次提交可能带多份合格规格，逐份检查并绑定收据。
+  _l2_specs=""
+  if [[ -n "${_governing:-}" ]]; then
+    _l2_specs="$(spf_find_governing_specs "$ROOT" "$_sg" 'staged branch' "$CONF" index)"
+  else
+    _l2_specs="${_approved:-}"
+  fi
+  if [[ -n "$_l2_specs" ]] && command -v spf_sections_violation >/dev/null 2>&1; then
     _audit_dir="$ROOT/.swarm-yuan"
     _sec_mode="$(spf_conf_val "$CONF" SPEC_SECTIONS_ENFORCE)"
     _sec_mode="${_sec_mode:-${SPEC_SECTIONS_ENFORCE:-warn}}"
-    _sec_v="$(spf_sections_violation "$ROOT" "$_l2_spec" index)"
-    if [[ -n "$_sec_v" ]]; then
-      if [[ "$_sec_mode" == "block" ]]; then
-        mkdir -p "$_audit_dir" 2>/dev/null || true
-        _ts="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-        _e="$(printf '%s' "$_sec_v" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' | tr -d '\r\n')"
-        printf '{"ts":"%s","tool":"git-commit","target":"%s","gates":"spec-sections"}\n' "$_ts" "$_e" >> "$_audit_dir/gate-deny.jsonl" 2>/dev/null || true
-        echo "✗ swarm-yuan spec-sections（L2 提交时强拦）: ${_sec_v}" >&2
-        echo "  解除方式: 1) 补齐四段（变更/决策记录/验证/设计文档影响），「变更」「验证」须有实质内容；2) 确属存量债——把该 spec 加入 .swarm-yuan/spec-sections-baseline.txt（只许减，达标即删）；3) 逃生门: git commit --no-verify（L3 门禁兜底）。" >&2
-        exit 1
-      fi
-      echo "⚠ swarm-yuan spec-sections（warn）: ${_sec_v}——置 SPEC_SECTIONS_ENFORCE=block 或 conf 同名键即强拦" >&2
-    fi
-
-    # 任务卡七项机检（2026-11-04 W3 吸收轮；基线外 spec 缺七项标题即拦/警）。
     _tc_mode="$(spf_conf_val "$CONF" SPEC_TASKCARD_ENFORCE)"
     _tc_mode="${_tc_mode:-${SPEC_TASKCARD_ENFORCE:-warn}}"
-    _tc_v="$(spf_taskcard_violation "$ROOT" "$_l2_spec" index)"
-    if [[ -n "$_tc_v" ]]; then
-      if [[ "$_tc_mode" == "block" ]]; then
-        mkdir -p "$ROOT/.swarm-yuan" 2>/dev/null || true
-        _ts2="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-        _e2="$(printf '%s' "$_tc_v" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' | tr -d '\r\n')"
-        printf '{"ts":"%s","tool":"git-commit","target":"%s","gates":"spec-taskcard"}\n' "$_ts2" "$_e2" >> "$ROOT/.swarm-yuan/gate-deny.jsonl" 2>/dev/null || true
-        echo "✗ swarm-yuan spec-taskcard（L2 提交时强拦）: ${_tc_v}" >&2
-        echo "  解除方式: 1) 按模板补齐任务卡七项标题（完成条件/输入与来源/工作流边界/工具与副作用/结果与证据/异常与恢复/验收反例）；2) 确属存量债——该 spec 已在 .swarm-yuan/spec-taskcard-baseline.txt（只许减）；3) 逃生门: git commit --no-verify（L3 门禁兜底）。" >&2
-        exit 1
-      fi
-      echo "⚠ swarm-yuan spec-taskcard（warn）: ${_tc_v}——置 SPEC_TASKCARD_ENFORCE=block 或 conf 同名键即强拦" >&2
-    fi
-
     _rc_mode="$(spf_conf_val "$CONF" SPEC_RECEIPT_ENFORCE)"
     _rc_mode="${_rc_mode:-${SPEC_RECEIPT_ENFORCE:-warn}}"
-    _rc_v="$(spf_receipt_check "$ROOT" "$_l2_spec" index "$CONF")"
-    case "$_rc_v" in
-      bound)
-        # 账本随本次提交落盘（与 vendor 撤出同级的索引操作先例）：否则收据永远滞后一提交。
-        git -C "$ROOT" add -A -- .swarm-yuan/spec-receipts.jsonl 2>/dev/null || true
-        ;;
-      drift:*)
-        if [[ "$_rc_mode" == "block" ]]; then
+    _any_bound=0
+    while IFS= read -r _l2_spec; do
+      [[ -z "$_l2_spec" ]] && continue
+      _sec_v="$(spf_sections_violation "$ROOT" "$_l2_spec" index)"
+      if [[ -n "$_sec_v" ]]; then
+        if [[ "$_sec_mode" == "block" ]]; then
           mkdir -p "$_audit_dir" 2>/dev/null || true
           _ts="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          _e="spec-receipt drift: ${_l2_spec}（已合入基分支的决策记录被改写，绑定收据 ${_rc_v#drift:}）"
-          printf '{"ts":"%s","tool":"git-commit","target":"%s","gates":"spec-receipt"}\n' "$_ts" "$_e" >> "$_audit_dir/gate-deny.jsonl" 2>/dev/null || true
-          echo "✗ swarm-yuan spec-receipt（L2 提交时强拦）: ${_e}" >&2
-          echo "  解除方式: 1) 确认改动是被授权的决策修订——SPEC_REBIND=1 git commit 显式重绑并落痕；2) 撤回对已合入 spec 的改写；3) 逃生门: git commit --no-verify（L3 门禁兜底）。" >&2
+          _e="$(printf '%s' "$_sec_v" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' | tr -d '\r\n')"
+          printf '{"ts":"%s","tool":"git-commit","target":"%s","gates":"spec-sections"}\n' "$_ts" "$_e" >> "$_audit_dir/gate-deny.jsonl" 2>/dev/null || true
+          echo "✗ swarm-yuan spec-sections（L2 提交时强拦）: ${_sec_v}" >&2
+          echo "  解除方式: 1) 补齐四段（变更/决策记录/验证/设计文档影响），「变更」「验证」须有实质内容；2) 确属存量债——把该 spec 加入 .swarm-yuan/spec-sections-baseline.txt（只许减，达标即删）；3) 逃生门: git commit --no-verify（L3 门禁兜底）。" >&2
           exit 1
         fi
-        echo "⚠ swarm-yuan spec-receipt（warn）: ${_l2_spec} 内容与已绑定收据不符——确属授权修订请 SPEC_REBIND=1 git commit 重绑（置 SPEC_RECEIPT_ENFORCE=block 即强拦）" >&2
-        ;;
-    esac
+        echo "⚠ swarm-yuan spec-sections（warn）: ${_sec_v}——置 SPEC_SECTIONS_ENFORCE=block 或 conf 同名键即强拦" >&2
+      fi
+
+      _tc_v="$(spf_taskcard_violation "$ROOT" "$_l2_spec" index)"
+      if [[ -n "$_tc_v" ]]; then
+        if [[ "$_tc_mode" == "block" ]]; then
+          mkdir -p "$ROOT/.swarm-yuan" 2>/dev/null || true
+          _ts2="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          _e2="$(printf '%s' "$_tc_v" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' | tr -d '\r\n')"
+          printf '{"ts":"%s","tool":"git-commit","target":"%s","gates":"spec-taskcard"}\n' "$_ts2" "$_e2" >> "$ROOT/.swarm-yuan/gate-deny.jsonl" 2>/dev/null || true
+          echo "✗ swarm-yuan spec-taskcard（L2 提交时强拦）: ${_tc_v}" >&2
+          echo "  解除方式: 1) 按模板补齐任务卡七项标题（完成条件/输入与来源/工作流边界/工具与副作用/结果与证据/异常与恢复/验收反例）；2) 确属存量债——该 spec 已在 .swarm-yuan/spec-taskcard-baseline.txt（只许减）；3) 逃生门: git commit --no-verify（L3 门禁兜底）。" >&2
+          exit 1
+        fi
+        echo "⚠ swarm-yuan spec-taskcard（warn）: ${_tc_v}——置 SPEC_TASKCARD_ENFORCE=block 或 conf 同名键即强拦" >&2
+      fi
+
+      _rc_v="$(spf_receipt_check "$ROOT" "$_l2_spec" index "$CONF")"
+      case "$_rc_v" in
+        bound)
+          _any_bound=1
+          ;;
+        drift:*)
+          if [[ "$_rc_mode" == "block" ]]; then
+            mkdir -p "$_audit_dir" 2>/dev/null || true
+            _ts="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            _e="spec-receipt drift: ${_l2_spec}（已合入基分支的决策记录被改写，绑定收据 ${_rc_v#drift:}）"
+            printf '{"ts":"%s","tool":"git-commit","target":"%s","gates":"spec-receipt"}\n' "$_ts" "$_e" >> "$_audit_dir/gate-deny.jsonl" 2>/dev/null || true
+            echo "✗ swarm-yuan spec-receipt（L2 提交时强拦）: ${_e}" >&2
+            echo "  解除方式: 1) 确认改动是被授权的决策修订——SPEC_REBIND=1 git commit 显式重绑并落痕；2) 撤回对已合入 spec 的改写；3) 逃生门: git commit --no-verify（L3 门禁兜底）。" >&2
+            exit 1
+          fi
+          echo "⚠ swarm-yuan spec-receipt（warn）: ${_l2_spec} 内容与已绑定收据不符——确属授权修订请 SPEC_REBIND=1 git commit 重绑（置 SPEC_RECEIPT_ENFORCE=block 即强拦）" >&2
+          ;;
+      esac
+    done <<< "$_l2_specs"
+    if [[ "$_any_bound" -eq 1 ]]; then
+      git -C "$ROOT" add -A -- .swarm-yuan/spec-receipts.jsonl 2>/dev/null || true
+    fi
   fi
   exit 0
 fi

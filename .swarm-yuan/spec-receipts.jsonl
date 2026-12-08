@@ -749,3 +749,5 @@
 {"at":"2026-12-08T11:35:37Z","spec":"docs/superpowers/specs/2026-11-30-aistudio-whitepaper.md","receipt":"895d863063d9ceca34e7732db549649c19495450","commit":"6ab3794a6"}
 {"at":"2026-12-08T11:52:13Z","spec":"docs/superpowers/specs/2026-11-27-task-card-single-slot-return.md","receipt":"e1a47a8e3aad87645705f59ca4459209ec14fc04","commit":"96bbabe29"}
 {"at":"2026-12-08T10:58:38Z","spec":"docs/superpowers/specs/2026-12-08-full-retro-systemic-patterns.md","receipt":"c28ee57ebde9af05ad197fbc5e9e69446c178619","commit":"6ab3794a6"}
+{"at":"2026-12-08T11:49:27Z","spec":"docs/superpowers/specs/2026-12-08-merge-commit-vendor-guard.md","receipt":"c7c196d783dad6b145ad33cf821c6c5bd2eb1cf7","commit":"6ae36f8d1"}
+{"at":"2026-12-08T11:49:27Z","spec":"docs/superpowers/specs/2026-12-08-systemic-retro-pending-batch.md","receipt":"f4f41401cafb208f918075fa52671c6e2201dc7f","commit":"6ae36f8d1"}

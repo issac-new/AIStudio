@@ -203,14 +203,14 @@ spf_find_governing_spec() {
         git -C "$_root" rev-parse --verify -q HEAD~1 >/dev/null 2>&1 && _base="HEAD~1"
       fi
       # 命令替换吞尾换行——face 间拼接须显式补分隔（实测两 face 首尾粘连成废行）
-      [[ -n "$_base" ]] && _changed="${_changed}${_changed:+$'\n'}$(git -C "$_root" diff --name-only "${_base}...HEAD" 2>/dev/null || true)"
+      [[ -n "$_base" ]] && _changed="${_changed}${_changed:+$'\n'}$(git -C "$_root" -c core.quotepath=off diff --name-only "${_base}...HEAD" 2>/dev/null || true)"
       ;;
   esac
   case " ${_faces} " in
-    *" staged "*) _changed="${_changed}${_changed:+$'\n'}$(git -C "$_root" diff --cached --name-only 2>/dev/null || true)" ;;
+    *" staged "*) _changed="${_changed}${_changed:+$'\n'}$(git -C "$_root" -c core.quotepath=off diff --cached --name-only 2>/dev/null || true)" ;;
   esac
   case " ${_faces} " in
-    *" untracked "*) _changed="${_changed}${_changed:+$'\n'}$(git -C "$_root" ls-files --others --exclude-standard 2>/dev/null || true)" ;;
+    *" untracked "*) _changed="${_changed}${_changed:+$'\n'}$(git -C "$_root" -c core.quotepath=off ls-files --others --exclude-standard 2>/dev/null || true)" ;;
   esac
   [[ -z "$_changed" ]] && return 0
   while IFS= read -r _cand; do
@@ -237,6 +237,61 @@ spf_find_governing_spec() {
         elif spf_is_approved_spec "$_p"; then
           printf '%s' "$_p"
           return 0
+        fi
+        ;;
+    esac
+  done <<< "$_changed"
+  return 0
+}
+
+# 与 spf_find_governing_spec 同一份候选与同一判据，逐行输出全部命中（用于收据多绑定）。
+spf_find_governing_specs() {
+  local _root="$1" _glob="$2" _faces="$3" _conf="${4:-}" _view="${5:-worktree}" _exclude="${*:6}"
+  local _cand _p _base _content _changed=""
+  [[ -d "$_root" ]] || return 0
+  case " ${_faces} " in
+    *" branch "*)
+      _base=""
+      [[ -n "$_conf" && -f "$_conf" ]] && _base="$(spf_conf_val "$_conf" BASE_BRANCH)"
+      if [[ -z "$_base" ]] || ! git -C "$_root" rev-parse --verify -q "$_base" >/dev/null 2>&1; then
+        _base=""
+      fi
+      if [[ -z "$_base" ]] && git -C "$_root" rev-parse --verify -q main >/dev/null 2>&1; then
+        _base="main"
+      elif [[ -z "$_base" ]] && git -C "$_root" rev-parse --verify -q master >/dev/null 2>&1; then
+        _base="master"
+      elif [[ -z "$_base" ]]; then
+        git -C "$_root" rev-parse --verify -q HEAD~1 >/dev/null 2>&1 && _base="HEAD~1"
+      fi
+      [[ -n "$_base" ]] && _changed="${_changed}${_changed:+$'\n'}$(git -C "$_root" -c core.quotepath=off diff --name-only "${_base}...HEAD" 2>/dev/null || true)"
+      ;;
+  esac
+  case " ${_faces} " in
+    *" staged "*) _changed="${_changed}${_changed:+$'\n'}$(git -C "$_root" -c core.quotepath=off diff --cached --name-only 2>/dev/null || true)" ;;
+  esac
+  case " ${_faces} " in
+    *" untracked "*) _changed="${_changed}${_changed:+$'\n'}$(git -C "$_root" -c core.quotepath=off ls-files --others --exclude-standard 2>/dev/null || true)" ;;
+  esac
+  [[ -z "$_changed" ]] && return 0
+  while IFS= read -r _cand; do
+    [[ -z "${_cand:-}" ]] && continue
+    if [[ -n "$_exclude" ]]; then
+      local _ex_hit=0 _ex
+      for _ex in $_exclude; do
+        [[ "$_cand" == "$_ex" ]] && { _ex_hit=1; break; }
+      done
+      [[ "$_ex_hit" -eq 1 ]] && continue
+    fi
+    case "$_cand" in
+      ${_glob})
+        _p="${_root}/${_cand}"
+        if [[ "$_view" == "index" ]]; then
+          _content=$(git -C "$_root" show ":${_cand}" 2>/dev/null) || continue
+          if spf_approved_stream <<< "$_content"; then
+            printf '%s\n' "$_p"
+          fi
+        elif spf_is_approved_spec "$_p"; then
+          printf '%s\n' "$_p"
         fi
         ;;
     esac

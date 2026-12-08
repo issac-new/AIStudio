@@ -2149,7 +2149,7 @@ npm run serve
 | 回归矩阵：全量 | `npm run regress -- --scope full`（另含 swarm-yuan 全量、Ycode 工程测试与分叉 CLI 包构建、发布检查；yuan-sweep 锁测试并行度自适应 min(8, CPU 核数)，`SWEEP_JOBS` 可显式覆盖） |
 | 服务端类型检查 | `npm run typecheck:harness` |
 | 全量构建 | `npm run build:full` |
-| 基线同步 | `npm run vendor:sync`，提交需显式 `VENDOR_SYNC=1` |
+| 基线同步 | `npm run vendor:sync`，提交需显式 `VENDOR_SYNC=1`；合并、拣选、回退收尾时暂存区含 `vendor/` 须显式带 `VENDOR_SYNC=1`，否则提交钩子拒绝 |
 | 发布检查与打包 | `npm run release:check` / `npm run release:packages` |
 
 端口是本地默认值，冲突时以启动日志为准，按监听 PID 精确处置，

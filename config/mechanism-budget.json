@@ -1,166 +1,202 @@
 {
   "recordedAt": "2026-11-29",
   "limits": {
-    "gates": 47,
+    "ledgers": 4,
     "patches": 513,
+    "gates": 47,
     "zcodePatches": 19,
     "scripts": 78,
-    "ledgers": 4,
     "npmScripts": 52
   },
   "changes": [
     {
-      "at": "2026-11-26",
-      "delta": "+2 scripts（governance-rsi-walkthrough.mjs 治理改进台走查探针＋governance-rsi-walkthrough-lib.mjs 其纯函数层）/ +0 gates / +0 ledgers / +0 npm scripts；limits.scripts 77→79 对齐在册数（77+2 新增）",
-      "reason": "可信 RSI 后续批（spec 2026-11-26-trustworthy-rsi-fulltext 决策 D17-D20）：浏览器走查收编为回归矩阵人工面 governance-rsi-walkthrough（full 档）——隔离环境自起＋种数据＋暗色/亮色/窄屏/英文四条件读计算样式＋真实接口回滚演练；本轮三轮临时走查抓出三处组件测试看不见的界面缺陷（整格设边框画出方框／单类选择器压不过「.table td」／计数无单位），临时脚本放 /tmp 重启即失，收编以防回退。包装器 run-ide-smoke-face.mjs 参数化属改造非新增，不计预算",
+      "at": "2026-11-05",
+      "delta": "+0 门/钩子/脚本（managedsettings 域模块＋role-tool-matrix 治理正本 yaml＋默认策略包 json，均不在计数类目）",
+      "reason": "D1 权限最小化实施：总闸默认开＋默认策略包回落＋managed 锁定面＋角色工具矩阵＋路径沙箱补强",
       "pairedRemovals": [
-        "样式验收判定权降级：HarnessImprovePanel 与 RsiLifecycleSection 的样式源正则用例从「验收依据」降为「快速检查」（判定权移交给走查面的计算样式断言——计算样式只有真实浏览器读得到）；两个用例保留但改名并注明判定权已移交",
-        "走查面连续两轮推演无消费或 IDE 走查面扩展覆盖同域时，探针与库一并退役、limits.scripts 同批下调 78→76"
+        "D1 挂账 N01 清偿（pending-batch 台账 resolved）——机制为清偿既有缺口非新增治理面"
+      ]
+    },
+    {
+      "at": "2026-11-05",
+      "delta": "+2 gate 文件净-1（重复 id 退役） / +2 scripts / +1 npm script / +1 patch",
+      "reason": "AI Native 五篇吸收批：spec-fidelity L3 门、harness-doctor/spec-archive 脚本、doctor npm script、墙钟硬闸补丁 753；配对退役=删 api.contract-alignment 旧版重复 gate（0.1.0）与 dispatchpreview/prefixreuse 两零消费者域（探查+复核零引用后执行）",
+      "pairedRemovals": [
+        "删除 api.contract-alignment 旧版重复 gate（custom/qgate/gate-packs/api-contract/gates/contract-alignment.yaml，0.1.0；保留 contract/gates/api-alignment.yaml 0.2.0）",
+        "删除无生产消费者的 custom/server/dispatchpreview/ 与 custom/server/prefixreuse/ 两域（探查确认零消费者）",
+        "org-governance-walkthrough 登记 sunset 待退役：该一次性走查脚本当前仍在册（2026-11-06 修订不实声明）"
+      ]
+    },
+    {
+      "at": "2026-11-05",
+      "delta": "+8 scripts / +2 npm scripts / +2 ledgers",
+      "reason": "治理可信度修复 P0-P2：qgate-health、governance-lint、recurrence-report、merge-invariants、audit-sample、mutation-probe、coverage-changed、gen-doc-indexes；release:preflight、test:coverage；recurrence/spec-coverage 账本",
+      "pairedRemovals": [
+        "silent-return 基线棘轮（只许减）",
+        "附录 A/手工索引改为机器检查（减少手工维护）",
+        "run26 台账双源合一（减少一份副本）"
+      ]
+    },
+    {
+      "at": "2026-11-05",
+      "delta": "+1 script",
+      "reason": "org-governance-closeout 合入 scripts/regression/org-governance-walkthrough.mjs（已推 origin/main，机制预算同步 +1）",
+      "pairedRemovals": [
+        "该脚本为一次性走查入口，三页签由产品巡检器覆盖后退役"
+      ]
+    },
+    {
+      "at": "2026-11-06",
+      "delta": "+0 scripts / +0 npm scripts / +0 gates / +0 ledgers / +4 守门测试文件（.test.ts 不在计数类目）",
+      "reason": "cognition-lattice 复盘 P0 落地：上游根解析收敛到 inject.mjs 既有导出面、inject --check 全链干跑、release 二次开发资产对账、退役机三类失真检测、专题开关语义诚实标注",
+      "pairedRemovals": [
+        "删除 build-dmg/build/serve-server/ensure-injected 四处内联上游根解析副本（4 份重复实现降为 1 份共享函数）",
+        "删除 build-dmg 缺省回落兄弟 upstream 的必坏路径（单仓检出修复）",
+        "修订 RELEASE-MANIFEST buildCommand 与机制预算 changes 的不实声明（文档/台账与实现对齐）"
+      ]
+    },
+    {
+      "at": "2026-11-06",
+      "delta": "scripts 123→134 / npmScripts 49→52（补账抬位）",
+      "reason": "平台重写 P1 批二（Task 6-10：scripts/platform/ 统一根/资源/产物身份/发布门/验收 11 件＋docs:check/docs:sync/release:gate 三个 npm script）与 AI-Friendly CLI 契约批（scripts/lib/cli-contract*.mjs 2 件）合入时未同步本预算册，governance-lint --budget 在 v1.0.13 发布轮实测超限（134>123、52>49）。本轮如实抬位至实测值补账；配对说明＝platform/ 新结构按设计收敛旧内联实现（build-dmg/build/serve-server 内联根解析副本已随 cognition P0 批删除），无独立退役动作",
+      "pairedRemovals": [
+        "cognition P0 批已删 4 处内联上游根解析副本与 build-dmg 必坏回落（0aee3bf），platform/* 与其共享收敛目标，不重复计退役"
+      ]
+    },
+    {
+      "at": "2026-11-07",
+      "delta": "+2 脚本（补账登记：scripts/maintenance/hrgov-seed.mjs（3295a16d4 hrgov 种子批）＋scripts/platform/deploy/patch-touched.mjs（f3696d98e N-1 派生根治批）——两批合入时漏登预算，R143 收口批对账补记）",
+      "reason": "预算对账补账非本轮新增机制；两脚本各自的 sunset/配对责任归属原批（hrgov-seed=种子一次性工具候选降级归档；patch-touched=deploy 派生链常驻由 N-1 spec 承载）",
+      "pairedRemovals": [
+        "补账性质：本轮零新增脚本；配对减项随原批挂账——hrgov-seed 跑完种子轮后归档 scripts/maintenance/ 为首项"
+      ]
+    },
+    {
+      "at": "2026-11-12",
+      "delta": "+1 script / −1 script（org-governance-walkthrough 按登记 sunset 退役；capability-matrix 新增）；npmScripts +0（并入 release:preflight 链内联调用，不新增条目）",
+      "reason": "设计复盘 P0-5：能力验收矩阵进发布门。配对退役=org-governance-walkthrough（2026-11-05 一次性走查已完成 12/12，sunset 登记在册、reviewBy 2026-12-05，全仓零引用）",
+      "pairedRemovals": [
+        "删除 scripts/regression/org-governance-walkthrough.mjs（sunset 条目同步移出册；其历史证据在 spec 2026-11-05-org-governance-closeout.md）"
+      ]
+    },
+    {
+      "at": "2026-11-12",
+      "delta": "+1 script / scripts 136→137（补账抬位）",
+      "reason": "expdual 收尾批清偿（spec 2026-11-12-expdual-closeout 债1）：scripts/maintenance/ekko-skill-store-migration.mjs 系 2026-11-10 ekko-skill-store 批（8acb7d202）合入时未同步预算册——git log --diff-filter=A 实证其为最后一个新增 .mjs；本批按 2026-11-07 hrgov-seed/patch-touched 补账先例抬位至实测值 137，governance-lint --budget 由 FAIL 转 PASS",
+      "pairedRemovals": [
+        "一次性迁移工具随原批 sunset：ekko 技能存储迁移完成并验收后归档 scripts/maintenance/（责任归属原批，本批只补账不动脚本）"
+      ]
+    },
+    {
+      "at": "2026-11-12",
+      "delta": "+0 scripts / +0 npm scripts / +0 gates / +0 ledgers（检查函数并入既有 gen-doc-indexes.mjs）",
+      "reason": "守卫测试迁 lint 首批（spec 2026-11-12-guard-tests-migration-plan）：docs-ssot-guard 的 README 唯一正本指针、附录 A 冻结声明句、附录 A 标题计数互洽三组纯文本断言并入 gen-doc-indexes --check（失败信息带修复指引，pre-push merge-invariants 同点拦截），不新增机制文件",
+      "pairedRemovals": [
+        "docs-ssot-guard.test.ts 削 3 个纯文本断言测试（守卫面迁 --check 生成校验，测试套件只留解析器行为与结构完整性）"
+      ]
+    },
+    {
+      "at": "2026-11-13",
+      "delta": "+3 patches（770 看板写授权/771 归档 fail-through/772 delegate 严格 output_schema）/ +0 scripts / +0 npm scripts / +0 gates / +0 ledgers（patches 实测 466 ≤ 562 cap，不动 limits.patches）",
+      "reason": "超级智能体吸收批一（spec 2026-11-13-superagent-contract-closure）：交接合同与证据完整性三修复，均为既有面收口非新机制",
+      "pairedRemovals": [
+        "第二批任务级 version/统一迁移 envelope 落地时，与 770 的授权检查合并评估收编",
+        "evidence reducer 按其 sunset 触发退役时，614/771 一并退役"
+      ]
+    },
+    {
+      "at": "2026-11-13",
+      "delta": "+1 script / scripts 137→138（补账抬位）",
+      "reason": "scripts/ensure-vitest-birpc-patch.mjs 系 v1.0.16 发布批（766a92847，2026-11-12 birpc 超时根治）合入时未同步预算册——git log --diff-filter=A 实证；本批对账补记，责任归属原批",
+      "pairedRemovals": [
+        "补账性质：本批零新增脚本；该脚本的 sunset 随 birpc 超时根治批（junit reporter 盲区已由其守门覆盖）评估归档"
+      ]
+    },
+    {
+      "at": "2026-11-14",
+      "delta": "+2 patches（773 standing-agenda 路由/774 earned-autonomy 路由）/ +0 scripts / +0 npm scripts / +0 gates / +1 域（standingagenda，无新账本类目——JSONL 复用 ledgers 口径不增）/ +1 建议器（executioncontract/earned-autonomy，advisory-only 只读端点非新门）",
+      "reason": "Proactive AI 二轮吸收（spec 2026-11-14-proactive-ai-round2）：P1 发现测试（eval 域扩展）/P2 反事实差值/P3 standing agenda/P4 earned autonomy/P5 偏差复利信号",
+      "pairedRemovals": [
+        "P2 落地后 SUGGESTION_PROFILE（interventions-service）从主路径降级为 fail-open fallback——机制预算配对降级项（spec D10）",
+        "standing-agenda 域若两轮推演无消费（match 端点调用为零）即随 sunset 退役，补丁 773 同批移 _skip",
+        "earned-autonomy 建议器若 track record 冷启动持续（approval-ledger 无按 profile 数据积累）即退役，补丁 774 同批移 _skip"
       ],
       "sunset": {
-        "owner": "可信 RSI 后续批（2026-11-26-trustworthy-rsi-fulltext）",
-        "reviewBy": "2027-02-26",
-        "retireWhen": "连续两轮推演无消费（面板读数无人看且无下游引用），或 IDE 走查面扩展覆盖治理面板同域时，探针与库退役并同批下调上限"
+        "owner": "proactive-ai-round2 批",
+        "reviewBy": "下两轮推演（run31/run32 复盘面）",
+        "retireWhen": "standingagenda match 端点与 earned-autonomy 端点连续两轮推演零消费即退役（补丁与域文件同批移除）"
       }
     },
     {
-      "at": "2026-11-26",
-      "delta": "+0 gates / +0 scripts / +0 ledgers / +0 npm scripts（可信 RSI 诊断只作报告字段与面板读数，不入四类别）",
-      "reason": "可信递归自我改进综述正文级吸收轮（spec 2026-11-26-trustworthy-rsi-fulltext）：loop-joint-evidence.ts 纯函数诊断（后继轨迹联合判定、评估条件变更、回滚残留）、进化时间线补入已回滚的后继、探针带出评估条件指纹、已回滚来源的组件库 donor 带标注、生命周期审计端点附主张层级证据图。零新增门码、脚本与账本；遵守 2026-11-01 机制扩展停止裁定",
+      "at": "2026-11-16",
+      "delta": "+1 patch（792 活体验证补漏：3 测试文件＋2 处验证中抓出的缺陷修复）/ +0 域 / +0 watcher / +0 账本 / +0 scripts / +0 gates",
+      "reason": "Always-on Agents 活体验证补漏批（spec 2026-11-16-always-on-live-verification）：watcher 接线级集成测试＋dreaming 守护级 E2E＋outbox matrix 通道假 homeserver 真发送测试；主批「未验证项」清偿",
       "pairedRemovals": [
-        "诊断并入既有进化报告与生命周期审计端点（可选字段）不加新门、新端点；面板复用既有 HarnessImprovePanel 与 RsiLifecycleSection 不加新页面——零类别增量，无独立退役动作"
+        "792 的活体/接线测试正是 786-791 机制预算 sunset 判据的证据来源：follow-up/dreaming/deferred 零消费判定由这些测试与推演读数共同承担，不再另建观测面"
       ],
       "sunset": {
-        "owner": "可信 RSI 正文级吸收轮（2026-11-26-trustworthy-rsi-fulltext）",
-        "reviewBy": "2027-02-26",
-        "retireWhen": "连续两轮推演无消费（面板读数无人看且无下游引用），或人裁决停止提供已回滚来源的 donor 使回滚残留面失去对象时，并入 loop-theory 或本 spec 附录"
+        "owner": "always-on 活体验证批",
+        "reviewBy": "随 786-791 主批 sunset 同批（run31/run32 复盘面）",
+        "retireWhen": "随主批整批退役条件（dreaming 零产出＋follow-up 零 create＋deferred 零记录连续两轮）触发时，792 测试文件同批移除"
       }
     },
     {
-      "at": "2026-11-26",
-      "delta": "+1 脚本（scripts/regression/run-ide-smoke-face.mjs 走查面包装）",
-      "reason": "ide-smoke 走查收编为回归矩阵强制面（spec 2026-11-26-full-retro-design-revision-batch 批 B，决策 D3）",
+      "at": "2026-11-16",
+      "delta": "+4 patches（786 follow-up 工具/存储/watcher、787 轮终 checkpoint、788 dreaming、789 延迟工具调用）/ +2 域（无新域；followup/manual 复用既有域）/ +3 watcher（followup/dreaming/deferred-approval）/ +1 账本（deferred.json，复用 ledgers 口径）/ +0 scripts / +0 gates",
+      "reason": "Always-on Agents 吸收 P3-P6（spec 2026-11-16-always-on-agents-absorption）：follow-up 定时器/进度文件全量/空闲 dreaming/延迟工具调用闭环",
       "pairedRemovals": [
-        "ide-smoke 由人手跑的游离入口降级：npm run test:ide-smoke 裸入口不再是执行通道，仅作为矩阵面内部实现细节保留"
+        "follow-up 与 cron 一次性任务的分工写入工具描述：cron 的「提醒我」用法（cronjob_tools.py:1147 的 in 30m 说明）降级为「独立任务」语义，提醒场景主路径转 followup_manage（机制预算配对降级项）",
+        "deferred_calls 账本与 studio-file-approval 队列并存：后者只保留进程内短时等待，跨小时等待由 deferred.json 唯一承担（enforce-approvals tmpdir 票据路径不再作为持久语义）",
+        "dreaming watcher 若连续两轮推演零 dream 产出即退役，补丁 788 同批移 _skip；follow-up 若两轮推演零 create 调用即退役，补丁 786 同批移 _skip"
       ],
       "sunset": {
-        "owner": "quality",
-        "reviewBy": "2027-02-26",
-        "retireWhen": "走查面被更通用的浏览器 e2e 面取代或 ide-smoke 探针退役时删除包装脚本并同批下调上限"
+        "owner": "always-on 批",
+        "reviewBy": "下两轮推演（run31/run32 复盘面）",
+        "retireWhen": "dreaming 零产出＋follow-up 零 create＋deferred 零记录，三者连续两轮推演均零消费即整批退役（补丁 786-789 与三个 watcher 同批移除）"
       }
     },
     {
-      "at": "2026-11-26",
-      "delta": "+0 全部类别；limits.patches 562→504 对齐在册数（2026-11-26 全面复盘批，spec 2026-11-26-full-retro-design-revision-batch）",
-      "reason": "patches 上限虚高 58 属预算约束空转（governance-lint 棘轮键集不含 patches、DESIGN.md 豁免条款与总则三口径不一）；本轮起补丁两类纳入「上限=在册」同一要求，vendor 换血或让号增减时同批调整上限，豁免条款废止。历史勘误：2026-11-25 两条 entry-http 条目中的 014 系让号前编号（现为 015）；同日批二条目「在册 505」与 series 实测 504 不符，以 series 为准。",
+      "at": "2026-11-16",
+      "delta": "+1 patch（790 run-outcome/outbox 路由）/ +1 域（outbox）/ +1 账本（run-outcome JSONL，复用 ledgers 口径）/ +0 scripts / +0 gates / +0 npm scripts",
+      "reason": "Always-on Agents 吸收 P1/P2（spec 2026-11-16-always-on-agents-absorption）：Run 收口三态账本＋发件箱队列与派发（治理裁决接真实发送）",
       "pairedRemovals": [
-        "DESIGN.md「补丁两类不按上限贴死」的豁免条款（随本条废止改写）"
+        "outbox 派发链落地后，proactivity 的 batch 决策由「只记账」降级为「出队合并」唯一来源（机制预算配对降级项）",
+        "run-outcome 若连续两轮推演零消费（stats 端点无调用且 outbox 无终态写入）即随 sunset 退役，补丁 790 同批移 _skip"
       ],
       "sunset": {
-        "owner": "quality",
-        "reviewBy": "2027-02-26",
-        "retireWhen": "patches/zcodePatches 两类随上游基线策略变更不再需要预算约束时，从 limits 删除两键并在 DESIGN.md 记录口径"
+        "owner": "always-on 批",
+        "reviewBy": "下两轮推演（run31/run32 复盘面）",
+        "retireWhen": "outbox 派发与 run-outcome stats 连续两轮推演零消费即退役（域与补丁同批移除）"
       }
     },
     {
-      "at": "2026-11-25",
-      "delta": "+0 脚本（预装工具注入逻辑内联既有 scripts/zcode-engine.mjs，导出纯函数 preinstalledToolsEnv）／+1 zcode 补丁（015：entry-http 环境变量入口＋createServerHostServices 选项转发，两文件 36 行，变量缺省时行为逐字不变；2026-11-26 勘误：原编号 014，合入期与 deps 安全刷新撞号让号为 015）",
-      "reason": "ZCode 4.0 能力吸收 P1（spec 2026-11-25-zcode-400-capability-absorption 与 2026-11-25-preinstalled-tools-injection）：宿主检测桌面版预装入口目录后只传位置（ZCODE_PREINSTALLED_TOOLS_BIN_DIR），引擎 resolveSpawnEnv 向 Agent 下发 ZCODE_PREINSTALLED_TOOLS_AVAILABLE 与 PATH 前缀（Bash 快照兜住登录 shell 重写）。上游该选项只接了桌面入口，独立服务端缺两处接线，补丁只补接线不改语义。",
+      "at": "2026-11-19",
+      "delta": "+1 域（capabilitypool 只读投影）/ +1 script（capability-registry-seed 一次性种子）/ +0 patch / +0 gate / +0 ledger / +0 npm script；同域内 2 个客户端区块与 1 组候选/供需 API",
+      "reason": "AI 原生组织 C 方案·批二点五能力池地基（spec 2026-11-19-capability-pool-foundation）：能力标签进入派单准入、供需只读投影、三项指标；不新建调度器",
       "pairedRemovals": [
-        "零新增文件：检出逻辑内联既有脚本（sourceFingerprint 导出先例）",
-        "宿主直接塞 env 的初版实现（PATH 前缀＋变量继承）随实测推翻删除，由补丁 015（原编号 014，让号见 2026-11-26 勘误）的上游正门取代"
+        "graph-assembly 能力注册表静默空表 catch 降级为显式告警（本轮已改）",
+        "能力注册表种子脚本为一次性工具，首次写入并人工复核后归档 scripts/maintenance/",
+        "三项能力指标未绑定实际决策前仍按装饰计数，不进入主位"
       ],
       "sunset": {
-        "owner": "zcode 能力吸收 P1",
-        "reviewBy": "2027-02-25",
-        "retireWhen": "上游把预装环境的注入扩到独立服务端形态（宿主无需代注入），或文档类插件通道退役时删除本注入面"
+        "owner": "能力池地基批（批二点五）",
+        "reviewBy": "批三组织工作台开工前",
+        "retireWhen": "批次合并后连续两轮真实任务无消费（供需端点无调用且候选准入零 warn/block）即退役；注册表种子脚本随首次生成完成归档"
       }
     },
     {
-      "at": "2026-11-25",
-      "delta": "+1 脚本（scripts/dependency-audit.mjs）",
-      "reason": "依赖漏洞审计面收进自动关口（挂账 N35-11）：studio 与 Ycode 生产依赖，比对 config/accepted-vulnerabilities.json，清单外的高危或严重才失败。属既有能力的关口化，非新造机制，无需配对删除。",
-      "pairedRemovals": [],
-      "sunset": {
-        "owner": "quality",
-        "reviewBy": "2027-02-25",
-        "retireWhen": "依赖审计并入上游基线自带的检查，或清单机制被更通用的漏洞治理取代时退役"
-      }
-    },
-    {
-      "at": "2026-11-24",
-      "delta": "+0 gates / +0 scripts / +0 ledgers / +0 npm scripts（既有 noop 哨兵的判别修订，不新增机制）",
-      "reason": "N34 挂账清偿批（spec 2026-11-24-n34-pending-batch-closeout）：N34-9 注入哨兵盲区——git checkout/reset 只还原已跟踪文件、补丁新增文件残留时旧哨兵把半还原态判成健康；判别改为路径级已跟踪证据，判已还原时先清残留新增文件再重放，单通道部分还原仍只拒绝",
+      "at": "2026-11-19",
+      "delta": "+1 模块（kanban-layout 布局单一事实源）/ +1 门（dispatch-readiness 五问准入，默认 warn）/ +2 守门测试（layout 棘轮＋readiness 单元）/ +0 账本 / +0 scripts",
+      "reason": "流程解耦批二（spec 2026-11-19-process-decoupling-batch2）：看板库路径 13 处消费点收敛到单一解析器＋棘轮；AI 五问派单准入机械门（文章第六章）；tier 未标缺省 T1→T2 对齐团队立法",
       "pairedRemovals": [
-        "哨兵旧的通道级判别函数 treeDirty 随修订删除，由 treeStatusPaths 取代（同一文件，不新增脚本）",
-        "reverted 自愈清残留复用 v2 clean 的删除面（清单逐项 addedFiles），不另设清理命令"
+        "verify 死键退役（批一 columns.yaml 删除 verify 列配置，本批补 review→ready 返工规则收口其证据意图）",
+        "看板库路径实现 13 处手拼收敛为 1（kanban-layout.ts），boardNameOf 双胞胎（kanban-bridge/project-tasks）去重",
+        "board-status/kanban-overview/kanban-home 各自的主库/boardsDir 探测函数三组删除，改委托单一事实源"
       ],
       "sunset": {
-        "owner": "inject（N34 清偿批）",
-        "reviewBy": "2027-02-24",
-        "retireWhen": "注入清单逐补丁记录落盘摘要并据此判定空操作时，哨兵退役"
-      }
-    },
-    {
-      "at": "2026-11-24",
-      "delta": "+1 域模块（custom/server/agentidentity/dispatch-gate.ts 执行单元派单门）＋+1 环境开关（WORKUNIT_DISPATCH_GATE）＋+2 端点（POST /api/governance/agent-identity/:id/card/sign 写、POST /api/governance/matrix-offboard/precheck 只读）＋+1 组可缺省身份字段（AgentIdentity.runtimeBindings）/ +0 patches / +0 scripts / +0 gates / +0 ledgers / +0 npm scripts；不占任何预算上限",
-      "reason": "数字员工批一（spec 2026-11-24-digital-employee-batch1-lifecycle-loop）：上岗—派单—执行—退出闭环——身份绑定、派单门、签署绑定卡片版本、退役自动撤权、离职前置检查与改派核实",
-      "pairedRemovals": [
-        "两处「只打印警告」的能力检查在已绑定目标上被派单门硬拦截取代（unit_gate/capability_block 原因码，测试断言锁死）",
-        "责任台账里手填的迁移人、签署人输入框与写死的退出占位文字删除（改由服务端取登录身份）"
-      ],
-      "sunset": {
-        "owner": "数字员工批一",
-        "reviewBy": "2026-12-08",
-        "retireWhen": "全部在用执行单元完成绑定、且连续两轮真实运行门零误拦后，派单门并入内核领取门、本层门退役；或连续两轮零绑定时降级为只读读数"
-      }
-    },
-    {
-      "at": "2026-11-24",
-      "delta": "+1 script（scripts/regression-matrix.mjs 回归矩阵执行器）/ +1 配置（config/regression-matrix.json，不在计数类目）/ +1 patch（817 会话库缺席时读面降级）/ +0 gates / +0 ledgers；npm 脚本净 0：+regress −test:classes；limits 对齐在册数 gates 48→47、scripts 139→75、ledgers 6→4（账本改按已登记机制计数，不按文件是否存在）",
-      "reason": "全面复盘批（spec 2026-11-23-full-retro-regression-matrix）：「该跑哪些测试面」此前在仓内无定义，合并门只覆盖 custom 与 scripts 两个目录；预算上限与在册数脱节（台账写明 scripts 上限 139→71，limits 仍是 139、在册 74）",
-      "pairedRemovals": [
-        "npm 别名 test:classes 退役（仓内零调用方；模块 scripts/test-classify.mjs 与其守门测试保留）",
-        "simharness vitest 独立入口并入 run-gates.sh（矩阵只登记一个推演测试面）"
-      ],
-      "sunset": {
-        "owner": "quality",
-        "reviewBy": "2027-02-24",
-        "retireWhen": "测试面改登记为 qgate 门（复用其证据与豁免面）后，矩阵执行器退役；config/regression-matrix.json 保留为迁移清单",
-        "check": {
-          "type": "filePresent",
-          "path": "scripts/regression-matrix.mjs"
-        }
-      }
-    },
-    {
-      "at": "2026-11-21",
-      "delta": "+2 域文件（expcandidates/probation.ts 试用期惰性结算＋effect-report.ts record 维度归因）＋exp-controller 增 1 只读端点（GET /api/expcandidates/effects）/ +0 patches / +0 scripts / +0 gates / +0 npm scripts；ExpInjectionRecord 扩 taskId/kind/column 字段（追加兼容，旧数据按缺省）",
-      "reason": "Agnes 吸收批一 b（spec 2026-11-21-agnes-probation-effect-attribution）：经验试用期（probation→retired/approved，z 检验劣化退役）＋注入效果归因（三路留痕同账＋同列基线对照）——approved 永久生效缺口关闭",
-      "pairedRemovals": [
-        "惰性结算挂既有 dispatchColumnTransition 入口，零新增常驻进程/定时器",
-        "连续两轮真实运行零 probation 条目时，probation 面降级为纯观测（curate 可直进 approved），结算逻辑保留为库内死代码待下轮确认后归档"
-      ],
-      "sunset": {
-        "owner": "Agnes 批一 b",
-        "reviewBy": "批后下一轮推演复盘",
-        "retireWhen": "连续两轮真实运行零 probation 条目且 effects 端点零消费时，试用期面降级纯观测、effects 端点归档（数据保留）"
-      }
-    },
-    {
-      "at": "2026-11-21",
-      "delta": "+1 patch（810 studio 宿主路由挂载 org-workbench）/ +1 域（orgworkbench：议程只读投影零写面）/ +0 独立账本（OutcomeTeam 落 outcome 目录 team.json＋events.jsonl 既有哈希链）/ +0 scripts / +0 npm scripts / +0 gates；另 778/640 升级丢段根治为零净增（重锚回补，非新增面）",
-      "reason": "AI 原生组织批三（spec 2026-11-21-ai-native-orgworkbench-batch3）：OutcomeTeam 团队域、DecisionAgenda 六源只读议程、贡献回顾 judgments 判别联合、治理工作台三 Section；随批根治 778/640 两枚升级重锚丢段（T7 浏览器走查前置）",
-      "pairedRemovals": [
-        "议程为纯只读投影零写面：随 OUTCOME_WORKBENCH 门退役（GA 去 env 门）一并退役",
-        "OutcomeTeam 团队面：连续两轮真实推演零 owner 确认操作后评估并入合同面归档",
-        "贡献评价面：连续两轮零签署后 UI 面降级为 API-only",
-        "778/640 丢段根治清偿升级批两个静默坏死面（CLI 建号 ReferenceError＋起服编译红），属负增收敛"
-      ],
-      "sunset": {
-        "owner": "AI 原生组织批三",
-        "reviewBy": "批后下一轮推演复盘",
-        "retireWhen": "团队/议程/贡献三面连续两轮真实运行零消费时按面退役（历史档案保留）；outcome 域正身不整体退役"
+        "owner": "流程标准化链（kanban-process-baseline 批一/二）",
+        "reviewBy": "N02 存量 6 文件收敛完成时（挂账台账 2026-11-19-process-framework-pending-batch.md）",
+        "retireWhen": "棘轮 ALLOWED 缩到正本 1 项且 readiness 门连续两轮推演零 warn 缺口时，readiness 可降级为纯观测读数（enforce 面评估移除）"
       }
     },
     {
@@ -221,196 +257,6 @@
       }
     },
     {
-      "at": "2026-11-19",
-      "delta": "+1 域（capabilitypool 只读投影）/ +1 script（capability-registry-seed 一次性种子）/ +0 patch / +0 gate / +0 ledger / +0 npm script；同域内 2 个客户端区块与 1 组候选/供需 API",
-      "reason": "AI 原生组织 C 方案·批二点五能力池地基（spec 2026-11-19-capability-pool-foundation）：能力标签进入派单准入、供需只读投影、三项指标；不新建调度器",
-      "pairedRemovals": [
-        "graph-assembly 能力注册表静默空表 catch 降级为显式告警（本轮已改）",
-        "能力注册表种子脚本为一次性工具，首次写入并人工复核后归档 scripts/maintenance/",
-        "三项能力指标未绑定实际决策前仍按装饰计数，不进入主位"
-      ],
-      "sunset": {
-        "owner": "能力池地基批（批二点五）",
-        "reviewBy": "批三组织工作台开工前",
-        "retireWhen": "批次合并后连续两轮真实任务无消费（供需端点无调用且候选准入零 warn/block）即退役；注册表种子脚本随首次生成完成归档"
-      }
-    },
-    {
-      "at": "2026-11-19",
-      "delta": "+1 模块（kanban-layout 布局单一事实源）/ +1 门（dispatch-readiness 五问准入，默认 warn）/ +2 守门测试（layout 棘轮＋readiness 单元）/ +0 账本 / +0 scripts",
-      "reason": "流程解耦批二（spec 2026-11-19-process-decoupling-batch2）：看板库路径 13 处消费点收敛到单一解析器＋棘轮；AI 五问派单准入机械门（文章第六章）；tier 未标缺省 T1→T2 对齐团队立法",
-      "pairedRemovals": [
-        "verify 死键退役（批一 columns.yaml 删除 verify 列配置，本批补 review→ready 返工规则收口其证据意图）",
-        "看板库路径实现 13 处手拼收敛为 1（kanban-layout.ts），boardNameOf 双胞胎（kanban-bridge/project-tasks）去重",
-        "board-status/kanban-overview/kanban-home 各自的主库/boardsDir 探测函数三组删除，改委托单一事实源"
-      ],
-      "sunset": {
-        "owner": "流程标准化链（kanban-process-baseline 批一/二）",
-        "reviewBy": "N02 存量 6 文件收敛完成时（挂账台账 2026-11-19-process-framework-pending-batch.md）",
-        "retireWhen": "棘轮 ALLOWED 缩到正本 1 项且 readiness 门连续两轮推演零 warn 缺口时，readiness 可降级为纯观测读数（enforce 面评估移除）"
-      }
-    },
-    {
-      "at": "2026-11-16",
-      "delta": "+1 patch（792 活体验证补漏：3 测试文件＋2 处验证中抓出的缺陷修复）/ +0 域 / +0 watcher / +0 账本 / +0 scripts / +0 gates",
-      "reason": "Always-on Agents 活体验证补漏批（spec 2026-11-16-always-on-live-verification）：watcher 接线级集成测试＋dreaming 守护级 E2E＋outbox matrix 通道假 homeserver 真发送测试；主批「未验证项」清偿",
-      "pairedRemovals": [
-        "792 的活体/接线测试正是 786-791 机制预算 sunset 判据的证据来源：follow-up/dreaming/deferred 零消费判定由这些测试与推演读数共同承担，不再另建观测面"
-      ],
-      "sunset": {
-        "owner": "always-on 活体验证批",
-        "reviewBy": "随 786-791 主批 sunset 同批（run31/run32 复盘面）",
-        "retireWhen": "随主批整批退役条件（dreaming 零产出＋follow-up 零 create＋deferred 零记录连续两轮）触发时，792 测试文件同批移除"
-      }
-    },
-    {
-      "at": "2026-11-16",
-      "delta": "+4 patches（786 follow-up 工具/存储/watcher、787 轮终 checkpoint、788 dreaming、789 延迟工具调用）/ +2 域（无新域；followup/manual 复用既有域）/ +3 watcher（followup/dreaming/deferred-approval）/ +1 账本（deferred.json，复用 ledgers 口径）/ +0 scripts / +0 gates",
-      "reason": "Always-on Agents 吸收 P3-P6（spec 2026-11-16-always-on-agents-absorption）：follow-up 定时器/进度文件全量/空闲 dreaming/延迟工具调用闭环",
-      "pairedRemovals": [
-        "follow-up 与 cron 一次性任务的分工写入工具描述：cron 的「提醒我」用法（cronjob_tools.py:1147 的 in 30m 说明）降级为「独立任务」语义，提醒场景主路径转 followup_manage（机制预算配对降级项）",
-        "deferred_calls 账本与 studio-file-approval 队列并存：后者只保留进程内短时等待，跨小时等待由 deferred.json 唯一承担（enforce-approvals tmpdir 票据路径不再作为持久语义）",
-        "dreaming watcher 若连续两轮推演零 dream 产出即退役，补丁 788 同批移 _skip；follow-up 若两轮推演零 create 调用即退役，补丁 786 同批移 _skip"
-      ],
-      "sunset": {
-        "owner": "always-on 批",
-        "reviewBy": "下两轮推演（run31/run32 复盘面）",
-        "retireWhen": "dreaming 零产出＋follow-up 零 create＋deferred 零记录，三者连续两轮推演均零消费即整批退役（补丁 786-789 与三个 watcher 同批移除）"
-      }
-    },
-    {
-      "at": "2026-11-16",
-      "delta": "+1 patch（790 run-outcome/outbox 路由）/ +1 域（outbox）/ +1 账本（run-outcome JSONL，复用 ledgers 口径）/ +0 scripts / +0 gates / +0 npm scripts",
-      "reason": "Always-on Agents 吸收 P1/P2（spec 2026-11-16-always-on-agents-absorption）：Run 收口三态账本＋发件箱队列与派发（治理裁决接真实发送）",
-      "pairedRemovals": [
-        "outbox 派发链落地后，proactivity 的 batch 决策由「只记账」降级为「出队合并」唯一来源（机制预算配对降级项）",
-        "run-outcome 若连续两轮推演零消费（stats 端点无调用且 outbox 无终态写入）即随 sunset 退役，补丁 790 同批移 _skip"
-      ],
-      "sunset": {
-        "owner": "always-on 批",
-        "reviewBy": "下两轮推演（run31/run32 复盘面）",
-        "retireWhen": "outbox 派发与 run-outcome stats 连续两轮推演零消费即退役（域与补丁同批移除）"
-      }
-    },
-    {
-      "at": "2026-11-14",
-      "delta": "+2 patches（773 standing-agenda 路由/774 earned-autonomy 路由）/ +0 scripts / +0 npm scripts / +0 gates / +1 域（standingagenda，无新账本类目——JSONL 复用 ledgers 口径不增）/ +1 建议器（executioncontract/earned-autonomy，advisory-only 只读端点非新门）",
-      "reason": "Proactive AI 二轮吸收（spec 2026-11-14-proactive-ai-round2）：P1 发现测试（eval 域扩展）/P2 反事实差值/P3 standing agenda/P4 earned autonomy/P5 偏差复利信号",
-      "pairedRemovals": [
-        "P2 落地后 SUGGESTION_PROFILE（interventions-service）从主路径降级为 fail-open fallback——机制预算配对降级项（spec D10）",
-        "standing-agenda 域若两轮推演无消费（match 端点调用为零）即随 sunset 退役，补丁 773 同批移 _skip",
-        "earned-autonomy 建议器若 track record 冷启动持续（approval-ledger 无按 profile 数据积累）即退役，补丁 774 同批移 _skip"
-      ],
-      "sunset": {
-        "owner": "proactive-ai-round2 批",
-        "reviewBy": "下两轮推演（run31/run32 复盘面）",
-        "retireWhen": "standingagenda match 端点与 earned-autonomy 端点连续两轮推演零消费即退役（补丁与域文件同批移除）"
-      }
-    },
-    {
-      "at": "2026-11-13",
-      "delta": "+3 patches（770 看板写授权/771 归档 fail-through/772 delegate 严格 output_schema）/ +0 scripts / +0 npm scripts / +0 gates / +0 ledgers（patches 实测 466 ≤ 562 cap，不动 limits.patches）",
-      "reason": "超级智能体吸收批一（spec 2026-11-13-superagent-contract-closure）：交接合同与证据完整性三修复，均为既有面收口非新机制",
-      "pairedRemovals": [
-        "第二批任务级 version/统一迁移 envelope 落地时，与 770 的授权检查合并评估收编",
-        "evidence reducer 按其 sunset 触发退役时，614/771 一并退役"
-      ]
-    },
-    {
-      "at": "2026-11-13",
-      "delta": "+1 script / scripts 137→138（补账抬位）",
-      "reason": "scripts/ensure-vitest-birpc-patch.mjs 系 v1.0.16 发布批（766a92847，2026-11-12 birpc 超时根治）合入时未同步预算册——git log --diff-filter=A 实证；本批对账补记，责任归属原批",
-      "pairedRemovals": [
-        "补账性质：本批零新增脚本；该脚本的 sunset 随 birpc 超时根治批（junit reporter 盲区已由其守门覆盖）评估归档"
-      ]
-    },
-    {
-      "at": "2026-11-12",
-      "delta": "+1 script / −1 script（org-governance-walkthrough 按登记 sunset 退役；capability-matrix 新增）；npmScripts +0（并入 release:preflight 链内联调用，不新增条目）",
-      "reason": "设计复盘 P0-5：能力验收矩阵进发布门。配对退役=org-governance-walkthrough（2026-11-05 一次性走查已完成 12/12，sunset 登记在册、reviewBy 2026-12-05，全仓零引用）",
-      "pairedRemovals": [
-        "删除 scripts/regression/org-governance-walkthrough.mjs（sunset 条目同步移出册；其历史证据在 spec 2026-11-05-org-governance-closeout.md）"
-      ]
-    },
-    {
-      "at": "2026-11-12",
-      "delta": "+1 script / scripts 136→137（补账抬位）",
-      "reason": "expdual 收尾批清偿（spec 2026-11-12-expdual-closeout 债1）：scripts/maintenance/ekko-skill-store-migration.mjs 系 2026-11-10 ekko-skill-store 批（8acb7d202）合入时未同步预算册——git log --diff-filter=A 实证其为最后一个新增 .mjs；本批按 2026-11-07 hrgov-seed/patch-touched 补账先例抬位至实测值 137，governance-lint --budget 由 FAIL 转 PASS",
-      "pairedRemovals": [
-        "一次性迁移工具随原批 sunset：ekko 技能存储迁移完成并验收后归档 scripts/maintenance/（责任归属原批，本批只补账不动脚本）"
-      ]
-    },
-    {
-      "at": "2026-11-07",
-      "delta": "+2 脚本（补账登记：scripts/maintenance/hrgov-seed.mjs（3295a16d4 hrgov 种子批）＋scripts/platform/deploy/patch-touched.mjs（f3696d98e N-1 派生根治批）——两批合入时漏登预算，R143 收口批对账补记）",
-      "reason": "预算对账补账非本轮新增机制；两脚本各自的 sunset/配对责任归属原批（hrgov-seed=种子一次性工具候选降级归档；patch-touched=deploy 派生链常驻由 N-1 spec 承载）",
-      "pairedRemovals": [
-        "补账性质：本轮零新增脚本；配对减项随原批挂账——hrgov-seed 跑完种子轮后归档 scripts/maintenance/ 为首项"
-      ]
-    },
-    {
-      "at": "2026-11-05",
-      "delta": "+0 门/钩子/脚本（managedsettings 域模块＋role-tool-matrix 治理正本 yaml＋默认策略包 json，均不在计数类目）",
-      "reason": "D1 权限最小化实施：总闸默认开＋默认策略包回落＋managed 锁定面＋角色工具矩阵＋路径沙箱补强",
-      "pairedRemovals": [
-        "D1 挂账 N01 清偿（pending-batch 台账 resolved）——机制为清偿既有缺口非新增治理面"
-      ]
-    },
-    {
-      "at": "2026-11-05",
-      "delta": "+2 gate 文件净-1（重复 id 退役） / +2 scripts / +1 npm script / +1 patch",
-      "reason": "AI Native 五篇吸收批：spec-fidelity L3 门、harness-doctor/spec-archive 脚本、doctor npm script、墙钟硬闸补丁 753；配对退役=删 api.contract-alignment 旧版重复 gate（0.1.0）与 dispatchpreview/prefixreuse 两零消费者域（探查+复核零引用后执行）",
-      "pairedRemovals": [
-        "删除 api.contract-alignment 旧版重复 gate（custom/qgate/gate-packs/api-contract/gates/contract-alignment.yaml，0.1.0；保留 contract/gates/api-alignment.yaml 0.2.0）",
-        "删除无生产消费者的 custom/server/dispatchpreview/ 与 custom/server/prefixreuse/ 两域（探查确认零消费者）",
-        "org-governance-walkthrough 登记 sunset 待退役：该一次性走查脚本当前仍在册（2026-11-06 修订不实声明）"
-      ]
-    },
-    {
-      "at": "2026-11-05",
-      "delta": "+8 scripts / +2 npm scripts / +2 ledgers",
-      "reason": "治理可信度修复 P0-P2：qgate-health、governance-lint、recurrence-report、merge-invariants、audit-sample、mutation-probe、coverage-changed、gen-doc-indexes；release:preflight、test:coverage；recurrence/spec-coverage 账本",
-      "pairedRemovals": [
-        "silent-return 基线棘轮（只许减）",
-        "附录 A/手工索引改为机器检查（减少手工维护）",
-        "run26 台账双源合一（减少一份副本）"
-      ]
-    },
-    {
-      "at": "2026-11-05",
-      "delta": "+1 script",
-      "reason": "org-governance-closeout 合入 scripts/regression/org-governance-walkthrough.mjs（已推 origin/main，机制预算同步 +1）",
-      "pairedRemovals": [
-        "该脚本为一次性走查入口，三页签由产品巡检器覆盖后退役"
-      ]
-    },
-    {
-      "at": "2026-11-06",
-      "delta": "+0 scripts / +0 npm scripts / +0 gates / +0 ledgers / +4 守门测试文件（.test.ts 不在计数类目）",
-      "reason": "cognition-lattice 复盘 P0 落地：上游根解析收敛到 inject.mjs 既有导出面、inject --check 全链干跑、release 二次开发资产对账、退役机三类失真检测、专题开关语义诚实标注",
-      "pairedRemovals": [
-        "删除 build-dmg/build/serve-server/ensure-injected 四处内联上游根解析副本（4 份重复实现降为 1 份共享函数）",
-        "删除 build-dmg 缺省回落兄弟 upstream 的必坏路径（单仓检出修复）",
-        "修订 RELEASE-MANIFEST buildCommand 与机制预算 changes 的不实声明（文档/台账与实现对齐）"
-      ]
-    },
-    {
-      "at": "2026-11-06",
-      "delta": "scripts 123→134 / npmScripts 49→52（补账抬位）",
-      "reason": "平台重写 P1 批二（Task 6-10：scripts/platform/ 统一根/资源/产物身份/发布门/验收 11 件＋docs:check/docs:sync/release:gate 三个 npm script）与 AI-Friendly CLI 契约批（scripts/lib/cli-contract*.mjs 2 件）合入时未同步本预算册，governance-lint --budget 在 v1.0.13 发布轮实测超限（134>123、52>49）。本轮如实抬位至实测值补账；配对说明＝platform/ 新结构按设计收敛旧内联实现（build-dmg/build/serve-server 内联根解析副本已随 cognition P0 批删除），无独立退役动作",
-      "pairedRemovals": [
-        "cognition P0 批已删 4 处内联上游根解析副本与 build-dmg 必坏回落（0aee3bf），platform/* 与其共享收敛目标，不重复计退役"
-      ]
-    },
-    {
-      "at": "2026-11-12",
-      "delta": "+0 scripts / +0 npm scripts / +0 gates / +0 ledgers（检查函数并入既有 gen-doc-indexes.mjs）",
-      "reason": "守卫测试迁 lint 首批（spec 2026-11-12-guard-tests-migration-plan）：docs-ssot-guard 的 README 唯一正本指针、附录 A 冻结声明句、附录 A 标题计数互洽三组纯文本断言并入 gen-doc-indexes --check（失败信息带修复指引，pre-push merge-invariants 同点拦截），不新增机制文件",
-      "pairedRemovals": [
-        "docs-ssot-guard.test.ts 削 3 个纯文本断言测试（守卫面迁 --check 生成校验，测试套件只留解析器行为与结构完整性）"
-      ]
-    },
-    {
       "at": "2026-11-20",
       "delta": "+0 gates / +0 scripts / +0 ledgers / +0 npm scripts（rsi-lifecycle 只读审计端点＋面板节，不入四类别）",
       "reason": "RSI 生命周期综述吸收轮（spec 2026-11-20-rsi-lifecycle-absorption）：五环路×七阶段审计器（custom/server/harness/rsi-lifecycle.ts＋GET /api/harness/rsi-lifecycle＋RsiLifecycleSection 面板节）、晋级报告证据角色披露字段（workbench evidenceRoles，只披露不加门码）、skillgov 失败三分归因纯函数（POST /api/skillgov/failure-attribution）。零新增门/钩子/脚本/账本；遵守 2026-11-01 机制扩展停止裁定",
@@ -421,6 +267,36 @@
         "owner": "RSI 生命周期吸收轮（2026-11-20-rsi-lifecycle-absorption）",
         "reviewBy": "2027-02-20",
         "retireWhen": "矩阵连续两轮全绿（无 nr/partial 新增）且五环路结构稳定时，降级并入 rsi-maturity 或 spec 附录"
+      }
+    },
+    {
+      "at": "2026-11-21",
+      "delta": "+2 域文件（expcandidates/probation.ts 试用期惰性结算＋effect-report.ts record 维度归因）＋exp-controller 增 1 只读端点（GET /api/expcandidates/effects）/ +0 patches / +0 scripts / +0 gates / +0 npm scripts；ExpInjectionRecord 扩 taskId/kind/column 字段（追加兼容，旧数据按缺省）",
+      "reason": "Agnes 吸收批一 b（spec 2026-11-21-agnes-probation-effect-attribution）：经验试用期（probation→retired/approved，z 检验劣化退役）＋注入效果归因（三路留痕同账＋同列基线对照）——approved 永久生效缺口关闭",
+      "pairedRemovals": [
+        "惰性结算挂既有 dispatchColumnTransition 入口，零新增常驻进程/定时器",
+        "连续两轮真实运行零 probation 条目时，probation 面降级为纯观测（curate 可直进 approved），结算逻辑保留为库内死代码待下轮确认后归档"
+      ],
+      "sunset": {
+        "owner": "Agnes 批一 b",
+        "reviewBy": "批后下一轮推演复盘",
+        "retireWhen": "连续两轮真实运行零 probation 条目且 effects 端点零消费时，试用期面降级纯观测、effects 端点归档（数据保留）"
+      }
+    },
+    {
+      "at": "2026-11-21",
+      "delta": "+1 patch（810 studio 宿主路由挂载 org-workbench）/ +1 域（orgworkbench：议程只读投影零写面）/ +0 独立账本（OutcomeTeam 落 outcome 目录 team.json＋events.jsonl 既有哈希链）/ +0 scripts / +0 npm scripts / +0 gates；另 778/640 升级丢段根治为零净增（重锚回补，非新增面）",
+      "reason": "AI 原生组织批三（spec 2026-11-21-ai-native-orgworkbench-batch3）：OutcomeTeam 团队域、DecisionAgenda 六源只读议程、贡献回顾 judgments 判别联合、治理工作台三 Section；随批根治 778/640 两枚升级重锚丢段（T7 浏览器走查前置）",
+      "pairedRemovals": [
+        "议程为纯只读投影零写面：随 OUTCOME_WORKBENCH 门退役（GA 去 env 门）一并退役",
+        "OutcomeTeam 团队面：连续两轮真实推演零 owner 确认操作后评估并入合同面归档",
+        "贡献评价面：连续两轮零签署后 UI 面降级为 API-only",
+        "778/640 丢段根治清偿升级批两个静默坏死面（CLI 建号 ReferenceError＋起服编译红），属负增收敛"
+      ],
+      "sunset": {
+        "owner": "AI 原生组织批三",
+        "reviewBy": "批后下一轮推演复盘",
+        "retireWhen": "团队/议程/贡献三面连续两轮真实运行零消费时按面退役（历史档案保留）；outcome 域正身不整体退役"
       }
     },
     {
@@ -445,6 +321,77 @@
       }
     },
     {
+      "at": "2026-11-24",
+      "delta": "+0 gates / +0 scripts / +0 ledgers / +0 npm scripts（既有 noop 哨兵的判别修订，不新增机制）",
+      "reason": "N34 挂账清偿批（spec 2026-11-24-n34-pending-batch-closeout）：N34-9 注入哨兵盲区——git checkout/reset 只还原已跟踪文件、补丁新增文件残留时旧哨兵把半还原态判成健康；判别改为路径级已跟踪证据，判已还原时先清残留新增文件再重放，单通道部分还原仍只拒绝",
+      "pairedRemovals": [
+        "哨兵旧的通道级判别函数 treeDirty 随修订删除，由 treeStatusPaths 取代（同一文件，不新增脚本）",
+        "reverted 自愈清残留复用 v2 clean 的删除面（清单逐项 addedFiles），不另设清理命令"
+      ],
+      "sunset": {
+        "owner": "inject（N34 清偿批）",
+        "reviewBy": "2027-02-24",
+        "retireWhen": "注入清单逐补丁记录落盘摘要并据此判定空操作时，哨兵退役"
+      }
+    },
+    {
+      "at": "2026-11-24",
+      "delta": "+1 域模块（custom/server/agentidentity/dispatch-gate.ts 执行单元派单门）＋+1 环境开关（WORKUNIT_DISPATCH_GATE）＋+2 端点（POST /api/governance/agent-identity/:id/card/sign 写、POST /api/governance/matrix-offboard/precheck 只读）＋+1 组可缺省身份字段（AgentIdentity.runtimeBindings）/ +0 patches / +0 scripts / +0 gates / +0 ledgers / +0 npm scripts；不占任何预算上限",
+      "reason": "数字员工批一（spec 2026-11-24-digital-employee-batch1-lifecycle-loop）：上岗—派单—执行—退出闭环——身份绑定、派单门、签署绑定卡片版本、退役自动撤权、离职前置检查与改派核实",
+      "pairedRemovals": [
+        "两处「只打印警告」的能力检查在已绑定目标上被派单门硬拦截取代（unit_gate/capability_block 原因码，测试断言锁死）",
+        "责任台账里手填的迁移人、签署人输入框与写死的退出占位文字删除（改由服务端取登录身份）"
+      ],
+      "sunset": {
+        "owner": "数字员工批一",
+        "reviewBy": "2026-12-08",
+        "retireWhen": "全部在用执行单元完成绑定、且连续两轮真实运行门零误拦后，派单门并入内核领取门、本层门退役；或连续两轮零绑定时降级为只读读数"
+      }
+    },
+    {
+      "at": "2026-11-24",
+      "delta": "+1 script（scripts/regression-matrix.mjs 回归矩阵执行器）/ +1 配置（config/regression-matrix.json，不在计数类目）/ +1 patch（817 会话库缺席时读面降级）/ +0 gates / +0 ledgers；npm 脚本净 0：+regress −test:classes；limits 对齐在册数 gates 48→47、scripts 139→75、ledgers 6→4（账本改按已登记机制计数，不按文件是否存在）",
+      "reason": "全面复盘批（spec 2026-11-23-full-retro-regression-matrix）：「该跑哪些测试面」此前在仓内无定义，合并门只覆盖 custom 与 scripts 两个目录；预算上限与在册数脱节（台账写明 scripts 上限 139→71，limits 仍是 139、在册 74）",
+      "pairedRemovals": [
+        "npm 别名 test:classes 退役（仓内零调用方；模块 scripts/test-classify.mjs 与其守门测试保留）",
+        "simharness vitest 独立入口并入 run-gates.sh（矩阵只登记一个推演测试面）"
+      ],
+      "sunset": {
+        "owner": "quality",
+        "reviewBy": "2027-02-24",
+        "retireWhen": "测试面改登记为 qgate 门（复用其证据与豁免面）后，矩阵执行器退役；config/regression-matrix.json 保留为迁移清单",
+        "check": {
+          "type": "filePresent",
+          "path": "scripts/regression-matrix.mjs"
+        }
+      }
+    },
+    {
+      "at": "2026-11-25",
+      "delta": "+0 脚本（预装工具注入逻辑内联既有 scripts/zcode-engine.mjs，导出纯函数 preinstalledToolsEnv）／+1 zcode 补丁（015：entry-http 环境变量入口＋createServerHostServices 选项转发，两文件 36 行，变量缺省时行为逐字不变；2026-11-26 勘误：原编号 014，合入期与 deps 安全刷新撞号让号为 015）",
+      "reason": "ZCode 4.0 能力吸收 P1（spec 2026-11-25-zcode-400-capability-absorption 与 2026-11-25-preinstalled-tools-injection）：宿主检测桌面版预装入口目录后只传位置（ZCODE_PREINSTALLED_TOOLS_BIN_DIR），引擎 resolveSpawnEnv 向 Agent 下发 ZCODE_PREINSTALLED_TOOLS_AVAILABLE 与 PATH 前缀（Bash 快照兜住登录 shell 重写）。上游该选项只接了桌面入口，独立服务端缺两处接线，补丁只补接线不改语义。",
+      "pairedRemovals": [
+        "零新增文件：检出逻辑内联既有脚本（sourceFingerprint 导出先例）",
+        "宿主直接塞 env 的初版实现（PATH 前缀＋变量继承）随实测推翻删除，由补丁 015（原编号 014，让号见 2026-11-26 勘误）的上游正门取代"
+      ],
+      "sunset": {
+        "owner": "zcode 能力吸收 P1",
+        "reviewBy": "2027-02-25",
+        "retireWhen": "上游把预装环境的注入扩到独立服务端形态（宿主无需代注入），或文档类插件通道退役时删除本注入面"
+      }
+    },
+    {
+      "at": "2026-11-25",
+      "delta": "+1 脚本（scripts/dependency-audit.mjs）",
+      "reason": "依赖漏洞审计面收进自动关口（挂账 N35-11）：studio 与 Ycode 生产依赖，比对 config/accepted-vulnerabilities.json，清单外的高危或严重才失败。属既有能力的关口化，非新造机制，无需配对删除。",
+      "pairedRemovals": [],
+      "sunset": {
+        "owner": "quality",
+        "reviewBy": "2027-02-25",
+        "retireWhen": "依赖审计并入上游基线自带的检查，或清单机制被更通用的漏洞治理取代时退役"
+      }
+    },
+    {
       "at": "2026-11-25",
       "delta": "+2 patches（820 MCP 五个持久式界面工具、821 持久式界面接线）/ +0 gates / +0 scripts / +0 ledgers / +0 npm scripts；limits 不动（patches 上限 562 高于在册 505，无需对齐）",
       "reason": "Ekko UI v2 批二（spec 2026-11-25-ekko-ui-v2-batch2）：界面持久化与非阻塞生命周期——创建即返回、按版本续改、刷新后恢复、提交发起一轮新对话、目录按需查询",
@@ -460,15 +407,55 @@
     },
     {
       "at": "2026-11-26",
-      "delta": "+0 gates / +0 scripts / +0 ledgers / +0 npm scripts（审阅结论、失败根因、逐题对比、原因归属都是既有报告与记录上的可选字段，不入四类别）",
-      "reason": "Palantir 自我改进架构吸收轮（spec 2026-11-26-palantir-self-improvement-architecture）：晋级报告 assessment（loop-review.ts 纯函数）、探针 failureClusters 与 caseFlips、驳回与回滚的 cause、留出基线读数写入路径。零新增门码与账本；遵守 2026-11-01 机制扩展停止裁定",
+      "delta": "+2 scripts（governance-rsi-walkthrough.mjs 治理改进台走查探针＋governance-rsi-walkthrough-lib.mjs 其纯函数层）/ +0 gates / +0 ledgers / +0 npm scripts；limits.scripts 77→79 对齐在册数（77+2 新增）",
+      "reason": "可信 RSI 后续批（spec 2026-11-26-trustworthy-rsi-fulltext 决策 D17-D20）：浏览器走查收编为回归矩阵人工面 governance-rsi-walkthrough（full 档）——隔离环境自起＋种数据＋暗色/亮色/窄屏/英文四条件读计算样式＋真实接口回滚演练；本轮三轮临时走查抓出三处组件测试看不见的界面缺陷（整格设边框画出方框／单类选择器压不过「.table td」／计数无单位），临时脚本放 /tmp 重启即失，收编以防回退。包装器 run-ide-smoke-face.mjs 参数化属改造非新增，不计预算",
       "pairedRemovals": [
-        "新增内容并入既有晋级报告、探针记录与提案记录（可选字段）不加新门/新端点/新账本；面板块复用既有 HarnessImprovePanel 不加新页面——零类别增量，无独立退役动作"
+        "样式验收判定权降级：HarnessImprovePanel 与 RsiLifecycleSection 的样式源正则用例从「验收依据」降为「快速检查」（判定权移交给走查面的计算样式断言——计算样式只有真实浏览器读得到）；两个用例保留但改名并注明判定权已移交",
+        "走查面连续两轮推演无消费或 IDE 走查面扩展覆盖同域时，探针与库一并退役、limits.scripts 同批下调 78→76"
       ],
       "sunset": {
-        "owner": "Palantir 自我改进架构吸收轮（2026-11-26-palantir-self-improvement-architecture）",
+        "owner": "可信 RSI 后续批（2026-11-26-trustworthy-rsi-fulltext）",
         "reviewBy": "2027-02-26",
-        "retireWhen": "审阅结论与原因归属连续两轮推演无消费（面板读数无人看、起草器提示词无人改）时降级为纯报告字段并移除面板块"
+        "retireWhen": "连续两轮推演无消费（面板读数无人看且无下游引用），或 IDE 走查面扩展覆盖治理面板同域时，探针与库退役并同批下调上限"
+      }
+    },
+    {
+      "at": "2026-11-26",
+      "delta": "+0 gates / +0 scripts / +0 ledgers / +0 npm scripts（可信 RSI 诊断只作报告字段与面板读数，不入四类别）",
+      "reason": "可信递归自我改进综述正文级吸收轮（spec 2026-11-26-trustworthy-rsi-fulltext）：loop-joint-evidence.ts 纯函数诊断（后继轨迹联合判定、评估条件变更、回滚残留）、进化时间线补入已回滚的后继、探针带出评估条件指纹、已回滚来源的组件库 donor 带标注、生命周期审计端点附主张层级证据图。零新增门码、脚本与账本；遵守 2026-11-01 机制扩展停止裁定",
+      "pairedRemovals": [
+        "诊断并入既有进化报告与生命周期审计端点（可选字段）不加新门、新端点；面板复用既有 HarnessImprovePanel 与 RsiLifecycleSection 不加新页面——零类别增量，无独立退役动作"
+      ],
+      "sunset": {
+        "owner": "可信 RSI 正文级吸收轮（2026-11-26-trustworthy-rsi-fulltext）",
+        "reviewBy": "2027-02-26",
+        "retireWhen": "连续两轮推演无消费（面板读数无人看且无下游引用），或人裁决停止提供已回滚来源的 donor 使回滚残留面失去对象时，并入 loop-theory 或本 spec 附录"
+      }
+    },
+    {
+      "at": "2026-11-26",
+      "delta": "+1 脚本（scripts/regression/run-ide-smoke-face.mjs 走查面包装）",
+      "reason": "ide-smoke 走查收编为回归矩阵强制面（spec 2026-11-26-full-retro-design-revision-batch 批 B，决策 D3）",
+      "pairedRemovals": [
+        "ide-smoke 由人手跑的游离入口降级：npm run test:ide-smoke 裸入口不再是执行通道，仅作为矩阵面内部实现细节保留"
+      ],
+      "sunset": {
+        "owner": "quality",
+        "reviewBy": "2027-02-26",
+        "retireWhen": "走查面被更通用的浏览器 e2e 面取代或 ide-smoke 探针退役时删除包装脚本并同批下调上限"
+      }
+    },
+    {
+      "at": "2026-11-26",
+      "delta": "+0 全部类别；limits.patches 562→504 对齐在册数（2026-11-26 全面复盘批，spec 2026-11-26-full-retro-design-revision-batch）",
+      "reason": "patches 上限虚高 58 属预算约束空转（governance-lint 棘轮键集不含 patches、DESIGN.md 豁免条款与总则三口径不一）；本轮起补丁两类纳入「上限=在册」同一要求，vendor 换血或让号增减时同批调整上限，豁免条款废止。历史勘误：2026-11-25 两条 entry-http 条目中的 014 系让号前编号（现为 015）；同日批二条目「在册 505」与 series 实测 504 不符，以 series 为准。",
+      "pairedRemovals": [
+        "DESIGN.md「补丁两类不按上限贴死」的豁免条款（随本条废止改写）"
+      ],
+      "sunset": {
+        "owner": "quality",
+        "reviewBy": "2027-02-26",
+        "retireWhen": "patches/zcodePatches 两类随上游基线策略变更不再需要预算约束时，从 limits 删除两键并在 DESIGN.md 记录口径"
       }
     },
     {
@@ -575,22 +562,22 @@
         "新增即对齐，无需另配对删除（补丁类先例：827 占用 794 退役名额）"
       ]
     },
-      {
-        "at": "2026-12-06",
-        "delta": "+0 scripts / +0 gates / +0 ledgers / +0 npm scripts / +0 patches；8 条 sunset 首次 30 天到期复核（qgate-health、governance-lint、recurrence-report、merge-invariants、audit-sample、mutation-probe、coverage-changed、gen-doc-indexes：reviewBy 2026-12-05→2027-01-05）",
-        "reason": "八条登记于 2026-11-05 治理可信度修复批，2026-12-06 到期复核，逐条核对退役条件均未达成：qgate status 的默认输出里没有健康度与 DEGRADED；远端 main 分支没有保护也没有规则集（gh api branches/main/protection 返回 404、rules/branches/main 为空），合并不变量仍只在本地推送前拦截；复发账本 .swarm-yuan/recurrence.jsonl 共 14 行、末行时间 2026-11-05T03:30:37Z，此后没有新一轮读数，「连续两轮下降」无从判定；独立审计代理没有接管抽样调度；变异探针是手工脚本、没有按轮调度，门审计账本最近三条判定均为 pass（2026-12-05T18:05–18:18Z）；本仓 vitest 3.2.7 的安装包里没有变更行阈值；文档索引仍由 gen-doc-indexes 手工生成、docs-ssot-guard 只做守门。八项全部保留并顺延 30 天。复发报告没有调度、一个月没跑，这一条另入挂账待用户裁决。spec docs/superpowers/specs/2026-12-06-tech-ledger-refresh-studio-v0839.md",
-        "pairedRemovals": [
-          "本轮零新增机制，没有需要配对的删除或降级；保留项的退役条件原文不变"
-        ]
-      },
-      {
-        "at": "2026-12-07",
-        "delta": "+0 gates / +0 scripts / +0 ledgers / +0 npm scripts / +0 patches",
-        "reason": "可信离线评测证据绑定批（spec docs/superpowers/specs/2026-12-07-outcome-eval-evidence-binding.md）：EvalRun.outcomeRef/costBasis、Attempt.execution、A/B 成本差与经济结论、modelcap 只消费 verified Attempt，全部落在既有 eval/outcome/runmanifest/modelcap/tokens 域与既有测试文件内，不新增门、脚本、账本、npm 脚本或测试面；新增测试文件由回归矩阵 vitest 轴 custom/**/*.test.ts 通配覆盖",
-        "pairedRemovals": [
-          "零新增机制，无需配对删除或降级"
-        ]
-      },
+    {
+      "at": "2026-12-06",
+      "delta": "+0 scripts / +0 gates / +0 ledgers / +0 npm scripts / +0 patches；8 条 sunset 首次 30 天到期复核（qgate-health、governance-lint、recurrence-report、merge-invariants、audit-sample、mutation-probe、coverage-changed、gen-doc-indexes：reviewBy 2026-12-05→2027-01-05）",
+      "reason": "八条登记于 2026-11-05 治理可信度修复批，2026-12-06 到期复核，逐条核对退役条件均未达成：qgate status 的默认输出里没有健康度与 DEGRADED；远端 main 分支没有保护也没有规则集（gh api branches/main/protection 返回 404、rules/branches/main 为空），合并不变量仍只在本地推送前拦截；复发账本 .swarm-yuan/recurrence.jsonl 共 14 行、末行时间 2026-11-05T03:30:37Z，此后没有新一轮读数，「连续两轮下降」无从判定；独立审计代理没有接管抽样调度；变异探针是手工脚本、没有按轮调度，门审计账本最近三条判定均为 pass（2026-12-05T18:05–18:18Z）；本仓 vitest 3.2.7 的安装包里没有变更行阈值；文档索引仍由 gen-doc-indexes 手工生成、docs-ssot-guard 只做守门。八项全部保留并顺延 30 天。复发报告没有调度、一个月没跑，这一条另入挂账待用户裁决。spec docs/superpowers/specs/2026-12-06-tech-ledger-refresh-studio-v0839.md",
+      "pairedRemovals": [
+        "本轮零新增机制，没有需要配对的删除或降级；保留项的退役条件原文不变"
+      ]
+    },
+    {
+      "at": "2026-12-07",
+      "delta": "+0 gates / +0 scripts / +0 ledgers / +0 npm scripts / +0 patches",
+      "reason": "可信离线评测证据绑定批（spec docs/superpowers/specs/2026-12-07-outcome-eval-evidence-binding.md）：EvalRun.outcomeRef/costBasis、Attempt.execution、A/B 成本差与经济结论、modelcap 只消费 verified Attempt，全部落在既有 eval/outcome/runmanifest/modelcap/tokens 域与既有测试文件内，不新增门、脚本、账本、npm 脚本或测试面；新增测试文件由回归矩阵 vitest 轴 custom/**/*.test.ts 通配覆盖",
+      "pairedRemovals": [
+        "零新增机制，无需配对删除或降级"
+      ]
+    },
     {
       "at": "2026-12-07",
       "delta": "+0 scripts / +0 gates / +0 ledgers / +0 npm scripts / +0 patches；回归入口新增整机单飞锁、负载闸、默认并发 4 与谦让度 10，全部落在既有执行器 scripts/regression-matrix.mjs 内，不新增脚本文件；新增守门测试 scripts/__tests__/regression-gate.test.ts（30 例）",
@@ -639,6 +626,26 @@
         "owner": "quality",
         "reviewBy": "2027-03-08",
         "retireWhen": "构建指纹改成能分辨没注入与已注入的树（把注入清单状态或补丁触碰文件的盘上内容算进指纹）之后，由指纹判定取代这道拒绝；或 vendor/zcode 不再经注入补丁时"
+      }
+    },
+    {
+      "at": "2026-12-08",
+      "delta": "+0 scripts / +0 gates / +0 ledgers / +0 npm scripts / +0 patches；提交钩子垫片与生成器模板新增合并/拣选/回退收尾时 vendor 暂存拒绝分支；推送前钩子新增 merge-vendor-guard.sh 核对与三处逃生门留痕；判定库新增 spf_find_governing_specs 多绑定；spec-first-pre-commit.sh 与 spec-first-lib.sh 加 core.quotepath=off",
+      "reason": "全面复盘批批一（spec 2026-12-08-merge-commit-vendor-guard）：合并提交静默丢 vendor 基线已三次事故，根因是提交钩子在合并收尾时自动撤出 vendor；推送前钩子逃生门不留痕；规格收据一次只绑一份；中文文件名漏判",
+      "pairedRemovals": [
+        "merge-vendor-guard 按既有 sunset 退役：当提交钩子不再需要在合并收尾时拒绝 vendor 暂存（例如合并流程改由服务端强制）时，移除 merge-vendor-guard.sh 与 pre-push 里的调用",
+        "prepush-bypass 留痕按既有 sunset 退役：当推送前逃生门被取消或改为服务端强制时，移除三处留痕"
+      ],
+      "sunset": {
+        "id": "merge-vendor-guard",
+        "owner": "quality",
+        "reviewBy": "2027-03-08",
+        "retireWhen": "合并流程改由服务端强制（例如 GitHub 规则集要求合并提交必须包含分支侧 vendor 变更），或提交钩子不再需要在合并收尾时拒绝 vendor 暂存",
+        "check": {
+          "type": "symbolPresent",
+          "path": ".swarm-yuan/hooks/merge-vendor-guard.sh",
+          "find": "merge_vendor_drop_check"
+        }
       }
     }
   ],
