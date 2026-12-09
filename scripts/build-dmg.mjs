@@ -43,10 +43,15 @@ function run(cmd, cwd, label) {
 }
 
 // === Step -1: Clean（上一轮注入残留会卡 inject 的 dirty-check，先反向还原）
+// clean 非零一律中止：inject --clean 在 8647 有服务在听时拒绝执行（防运行进程与树状态
+// 分裂，2026-10-13 事故闸）。此前这里吞掉非零继续，紧接着的 tracked restore 照样在带服
+// 状态下改写 vendor 树——把那道闸整个绕开（2026-12-09 批一变更 10）。
 try {
   run('node scripts/inject.mjs --clean', overlayRoot, 'clean previous inject state');
 } catch {
-  console.log('[build-dmg] clean 非零退出（残留已由后续 restore 兜底），继续');
+  console.error('[build-dmg] 中止：inject --clean 非零退出，原因见上方输出（8647 有服务在听时会拒绝清理）。');
+  console.error('[build-dmg] vendor 树未改动。请先停服再打包；确需带服清理时显式设 OVERLAY_ALLOW_LIVE_CLEAN=1。');
+  process.exit(1);
 }
 // clean 后可能残留 untracked patch 产物（旧版 clean 不删），统一清点。
 // tracked restore 复用 treeGitCtx 语义（P1 Task 6）：vendor 子树无自身 .git——裸
