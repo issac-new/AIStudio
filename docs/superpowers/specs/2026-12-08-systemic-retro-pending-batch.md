@@ -129,28 +129,35 @@
 - 锚点：`simharness/tests/run-gates.sh` 第 41 行 `_vt_out="$(… vitest run …)"; _vt_rc=$?`、第 42 到 47 行的「worker 通信超时重跑」分支、第 48 行的打印。2026-12-08 22:16 全面复盘批推送时 sim-gates 面以 1 退出：shell 守门段全部通过（没有 `FAIL(sh)` 行），vitest 段零输出；回归入口提示「按输出尾部定位失败项」，而输出尾部全是 PASS 行。
 - 根因层：脚本第 6 行 `set -euo pipefail`，命令替换返回非 0 时赋值语句本身判失败，脚本在第 41 行当场退出，走不到第 48 行的打印。按现有写法，重跑分支只在 vitest 通过时可达。最小复现（bash 3.2.57）：`set -euo pipefail; _out="$(echo x; exit 1)"; _rc=$?; echo "$_out"` 无输出、退出码 1。
 - 验收判据：vitest 返回非 0 时它的完整输出照常打印，失败用例能按输出尾部定位；worker 通信超时且测试全过时重跑一次的分支有测试覆盖；变异探针是让 vitest 桩返回非 0，断言输出在场（改回捕获写法后探针必须变红）。
-- 状态：留待立项（推送后新发现，不在 2026-12-08 批准的建议里）。同流程不吞输出的副本在 22:28 到 22:30 全过（45 个 shell 守门脚本与 vitest 379 例）。推送时失败的用例没有从推送日志里定位到；23:19 那次改用 vitest 结果缓存定位到 `tests/review-anchor-pin.test.ts`，23:57 用 tee 预载复跑取得真实错误文本（N39-21 的默认分支问题；N39-20 的泄漏被 refspec 错误抢跑掩盖，不是发火点）。
+- 状态：已处理（2026-12-09 硬化批，规格 `2026-12-09-n39-1821-harness-gate-hardening.md`）：两处捕获改 `|| _vt_rc=$?` 形式；守门 `simharness/tests/run-gates-failure-output.test.ts`（4 例：失败输出在场、全过退出码 0、unset 结构断言、CONFIG_PARAMETERS 行为级）；变异探针（删 `|| _vt_rc=$?`）实测杀死（`expected '' to contain 'FAIL'`，正是吞输出形态）。
 
 ### N39-19 回归矩阵在降级档失败时不写留痕账本
 
 - 锚点：`.swarm-yuan/hooks/pre-push` 第 157 到 163 行：`scripts/regression-matrix.mjs` 返回非 0 且 `QGATE_PREPUSH_ENFORCE=0` 时只打印一行告警。批一给三处逃生门补的 `prepush-bypass` 记录（同文件第 77 到 83 行、第 127 到 130 行、第 173 到 177 行）没有覆盖这一处。2026-12-08 22:16 到 22:21 全面复盘批推送时 sim-gates 面失败、降级放行，`.swarm-yuan/gate-deny.jsonl` 在该时间窗内是 0 条。
 - 根因层：批一按「跳过、降级、产物缺失」三种入口逐个补留痕，没有按「钩子里每一处门没过却继续往下走的分支」穷举；降级开关在回归矩阵这一段是单独判定的。
 - 验收判据：回归矩阵返回非 0 且降级放行时，账本多一条 `prepush-bypass` 记录，`target` 写明退出码与失败面；变异探针是去掉这一行写入后测试变红；批一规格「业务完成条件」里「推送前逃生门的每次使用都留下记录」一句在穷举核对后成立。
-- 状态：留待立项（批一验收面的残留缺口，推送后新发现）。
+- 状态：已处理（2026-12-09 硬化批）：降级放行分支与「缺席+降级」分支（同型残留，穷举补齐）各补一处 `prepush-bypass` 留痕，target 带退出码；守门 `custom/__tests__/prepush-regress-bypass-audit.test.ts`（2 例：降级放行且账本有带退出码记录、ENFORCE=1 仍拦截）；变异探针（删降级分支留痕）实测杀死。
 
 ### N39-20 推演守门入口不隔离配置类环境变量
 
 - 锚点：`simharness/tests/run-gates.sh` 第 10 到 12 行清掉 12 个仓库定位变量（`GIT_DIR`、`GIT_WORK_TREE`、`GIT_INDEX_FILE` 等，2026-11-24 事故的防线），不清 `GIT_CONFIG_PARAMETERS`、`GIT_CONFIG_COUNT`、`GIT_CONFIG_KEY_*`、`GIT_CONFIG_GLOBAL`、`GIT_CONFIG_SYSTEM`。推送命令行带 `-c` 时，git 把它经 `GIT_CONFIG_PARAMETERS` 传给钩子（一次性小仓库 `git hook run pre-push` 采到 `'url.https://github.com/.insteadOf'=''`）；空前缀对任何地址都匹配，`tests/review-anchor-pin.test.ts` 的本地路径远端被改写成 `https://github.com//Users/…/anchor-pin/origin.git/`，种子仓 `git push` 报仓库不存在，`beforeAll` 抛错，3 例跳过。归因订正（2026-12-09 00:05）：2026-12-08 三次推送被拦的发火点是 N39-21 的默认分支问题（refspec 错误在联网前触发，泄漏被掩盖），本条泄漏没有实际发火，但对照复现已证明它足以让同一文件失败，N39-21 修好后它就会成为下一个发火点。
 - 根因层：入口按「仓库定位变量」清单清环境，没有按「会改变 git 行为的全部变量」清；配置类变量同样由外层 git 传给子进程。对照复现（23:34 到 23:35）：只带 `GIT_CONFIG_PARAMETERS` 跑该文件，3 例跳过、文件失败（20.21 秒）；只带 `GIT_SSH_COMMAND` 跑，3 例全过（1.63 秒）。
 - 验收判据：入口在启动 shell 守门与 vitest 之前清掉配置类环境变量；带 `GIT_CONFIG_PARAMETERS` 的环境里跑 sim-gates 面，`tests/review-anchor-pin.test.ts` 3 例通过；变异探针是去掉清理语句后该用例变红。
-- 状态：留待立项（推送后新发现，不在 2026-12-08 批准的建议里）。与 N39-18、N39-21 宜同批修。修好之前的规避是推送命令行不带 `-c`。
+- 状态：已处理（2026-12-09 硬化批）：入口 unset 清单补五个具名配置变量，`GIT_CONFIG_KEY_*` 按 env 扫描动态清（编号数量不定）；守门含结构断言与行为级用例（带 `GIT_CONFIG_PARAMETERS` 进入入口后夹具环境已无该变量）；变异探针（删清理块）实测双例杀死。
 
 ### N39-21 钉锚夹具写死 master 分支，撞上苹果版 git 的默认 main
 
 - 锚点：`simharness/tests/review-anchor-pin.test.ts` 第 29、31 行写死 `git push -q origin master`，第 43 行取 `origin/master`。2026-12-08 22:16、23:19、23:42 三次推送的 sim-gates 面都红在这里：推送用 `/usr/bin/git`（苹果版 2.54，系统级配置 `/Library/Developer/CommandLineTools/usr/share/git-core/gitconfig` 写 `init.defaultBranch=main`）发起时，git 把 exec-path 放到钩子 `PATH` 最前，vitest 里的 git 变成苹果版，种子仓初始分支是 `main`，推 `master` 以 `src refspec master does not match any` 秒拒（tee 预载复跑取得错误原文，失败耗时 279 到 752 毫秒）。主会话普通 shell 的 git 是 Homebrew 2.56.1（默认 `master`），所以单跑全过；另一会话的推送也用默认 `master` 的 git，他们的钩子不炸。同型排查：全部推演测试里写死 `master` 的只有这一个文件的三处（grep 实测）。
 - 根因层：夹具假定 git 默认分支是 `master`，建库没有显式 `-b`；而钩子里的 git 随推送方二进制的 exec-path 变化，默认分支不可控。
 - 验收判据：夹具建库显式指定分支（`git init -b master`，裸仓与种子仓都写），或推送与取锚改写 `HEAD:refs/heads/master` 与 `origin/HEAD` 解析；用苹果版与 Homebrew 版两个 git 各跑一遍该文件都 3 例通过；变异探针是去掉 `-b master` 后在苹果版 git 下该文件变红。
-- 状态：留待立项（2026-12-09 推送诊断新发现，不在 2026-12-08 批准的建议里）。与 N39-18、N39-20 宜同批修；修好之前的规避是推送用默认 `master` 的 git 发起（D10）。
+- 状态：已处理（2026-12-09 硬化批）：裸仓与种子仓建库显式 `git init -b master`（决策 D3：建仓就定死分支，不依赖任何 git 默认值）；行为探针实测——苹果版 git PATH 前缀下修复后 3 例通过（0.99 秒）、去掉 `-b master` 后 3 例跳过文件失败（与原始事故同形态），探针杀死。
+
+### N39-22 主干直提交时 L2 钩子走宽口径，不给被改规格写收据
+
+- 锚点：`.swarm-yuan/hooks/spec-first-pre-commit.sh` 第 72 到 76 行：`spf_on_base_branch` 为真（主干直提交）时走 `spf_find_approved_spec` 宽口径，其规格清单不含本次被改的治理规格（除非它在 SPEC_GLOB 且恰好被 approved 选择器选中），`spf_receipt_check` 对它不执行——收据账本因此缺一行，该规格进入 drift 态。分支上提交走 `spf_find_governing_specs` 多绑路径（批一 2026-12-08 加的），逐份绑定，无此缺口。实证（2026-12-09 01:14）：任务卡归还提交 c2f4547a2 在主干直提交，`SPEC_REBIND=1` 已置，收据账本无新行（.swarm-yuan/spec-receipts.jsonl 779 行中该规格末行仍是 5d7c5710f 时代的绑定），同一提交在分支上做则会绑定（对照：本批各规格修订提交均在分支上，收据自动入账）。
+- 根因层：宽口径的设计意图是「主干直提交归分支门管」（行内注释），收据检查只挂在规格清单上，清单不含被改规格时检查整体跳过；合并不变量只查账本完整性，查不出「某份被改规格没有收据行」这种缺失。
+- 验收判据：主干直提交且变更集含已合入规格改写时，钩子对该规格执行收据检查（重绑或 drift 按现行语义）；守门测试在主干与分支两种提交形态下各断言一次账本行为；变异探针是删掉主干路径的检查调用后主干形态用例变红。
+- 状态：留待立项（2026-12-09 收口时发现，机制行为变更须逐项方案，用户「完成未做」只覆盖记账）。现行为无害：收据默认 warn 档、不阻塞推送；drift 态的规格在下一次分支提交时以 `SPEC_REBIND=1` 正常重绑。
 
 ## 已裁定不处置
 
@@ -169,6 +176,7 @@
 4. 推送后补记两条（2026-12-08）：N39-18、N39-19。立账时 16 条，其后追加 N39-17、N39-18、N39-19，待办累计 19 条。
 5. 再补记一条（2026-12-08 23:19 之后）：N39-20，并更新 N39-18 状态行里失败用例的下落。待办累计 20 条。
 6. 再补记一条并订正一处归因（2026-12-09 00:05）：N39-21；N39-20 锚点订正为「泄漏被 N39-21 的 refspec 错误抢跑掩盖、不是三次推送被拦的发火点」。待办累计 21 条。
+7. 硬化批回填（2026-12-09）：N39-18/19/20/21 四条状态改为已处理（收据见各自状态行与规格 `2026-12-09-n39-1821-harness-gate-hardening.md`）；新增 N39-22，待办累计 22 条。
 
 ## 决策记录
 
