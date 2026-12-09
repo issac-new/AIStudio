@@ -11,6 +11,7 @@
     "docs/**",
     "custom/**",
     "scripts/**",
+    "simharness/**",
     "README.md",
     "AGENTS.md",
     "RELEASE-MANIFEST.json",
@@ -25,5 +26,11 @@
     "When 合入 main 推送 Then pre-push 门全过"
   ],
   "confirmedBy": "用户 2026-12-09 指令",
-  "confirmedAt": "2026-12-09T02:24:49.432Z"
+  "confirmedAt": "2026-12-09T02:27:19.167Z",
+  "revisions": [
+    {
+      "at": "2026-12-09T02:27:19.167Z",
+      "reason": "推送被 L0 双门拦：simharness/README.md 的基线行进位（v0.23.6→v1.0.0 载体链一部分）漏在声明范围外——补 simharness/** 进范围，其余字段不变"
+    }
+  ]
 }
