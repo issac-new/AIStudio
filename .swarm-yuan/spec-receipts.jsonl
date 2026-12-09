@@ -783,3 +783,4 @@
 {"at":"2026-12-08T18:03:35Z","spec":"docs/superpowers/specs/2026-12-08-dependency-patch-double-apply-guard.md","receipt":"b0acfd48519510b2e1d7359d80ff721667dc78b7","commit":"aadf3f6bb"}
 {"at":"2026-12-08T18:15:09Z","spec":"docs/superpowers/specs/2026-11-27-task-card-single-slot-return.md","receipt":"9e08c01b709721fcfc2e7e1e6cf6803b483ab7aa","commit":"3724aeb6d"}
 {"at":"2026-12-09T01:32:39Z","spec":"docs/superpowers/specs/2026-12-09-n39-1821-harness-gate-hardening.md","receipt":"9dabdbd50ff03d54795126c5a1670113474bac3f","commit":"64463b2d9"}
+{"at":"2026-12-09T01:35:57Z","spec":"docs/superpowers/specs/2026-12-08-systemic-retro-pending-batch.md","receipt":"d3db809b2266fcf5797491b0500120c2c50c9665","commit":"6dbb6ddfd"}
