@@ -7,7 +7,9 @@
 // 纪律：
 //   - 只认 kind 在 DELIVERY_EVIDENCE_KINDS 词表内、launchOk === true、checkedAt 可解析
 //     且未过期的记录；坏 JSON、未知 kind、过期记录都进 problems，不静默跳过。
-//   - 同一 kind 多条记录取最新 checkedAt；旧记录不参与在档判定。
+//   - 同一 kind 多条记录先取最新一条，再只对它判成败与新鲜度；旧记录不参与也不报问题。
+//     （此前判定在取最新之前：失败或缺时间的记录直接进 problems 后被丢弃，更早的成功
+//     成了「最新」，旧成功＋新失败判 ok:true——2026-12-09 批一变更 7。）
 //   - 目录缺席如实报问题；没有任何交付形态命中时不要求证据（ok:true）。
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
@@ -83,7 +85,9 @@ export function collectEvidenceRecords(
     return { records: [], problems: [`证据目录不可读：${dir}（${e instanceof Error ? e.message : String(e)}）`] }
   }
 
-  const byKind = new Map<RequiredEvidenceKind, EvidenceRecord>()
+  // 每 kind 的最新候选：成败与时间先原样保留，取到最新之后再判。
+  interface Candidate { file: string; kind: RequiredEvidenceKind; launchOk: boolean; checkedAt: number | null; orderKey: number }
+  const latestByKind = new Map<RequiredEvidenceKind, Candidate>()
   for (const name of entries) {
     const file = join(dir, name)
     try {
@@ -103,30 +107,38 @@ export function collectEvidenceRecords(
         problems.push(`证据记录 kind 不在词表内：${file}（${String(record.kind ?? '缺失')}）`)
         continue
       }
-      if (record.launchOk !== true) {
-        problems.push(`证据记录未通过（launchOk !== true）：${file}`)
-        continue
-      }
       const checkedAt = parseCheckedAt(record.checkedAt)
-      if (checkedAt === null) {
-        problems.push(`证据记录缺可解析的 checkedAt：${file}`)
-        continue
-      }
-      if (checkedAt < cutoff) {
-        problems.push(`证据记录已过期（>${maxAgeHours}h）：${file}`)
-        continue
-      }
-      const current = byKind.get(record.kind)
-      if (!current || (current.checkedAt ?? 0) < checkedAt) {
-        byKind.set(record.kind, { file, kind: record.kind, launchOk: true, checkedAt })
+      // 缺可解析时间的记录按文件修改时间参与排序：新写入的坏记录不能被旧成功盖住。
+      const orderKey = checkedAt ?? stat.mtimeMs
+      const current = latestByKind.get(record.kind)
+      // 同刻并列取文件名靠后的（entries 已排序）：写入更晚的同名序记录为准。
+      if (!current || current.orderKey <= orderKey) {
+        latestByKind.set(record.kind, { file, kind: record.kind, launchOk: record.launchOk === true, checkedAt, orderKey })
       }
     } catch (e) {
       problems.push(`证据记录不可解析：${file}（${e instanceof Error ? e.message : String(e)}）`)
     }
   }
 
+  const records: EvidenceRecord[] = []
+  for (const latest of latestByKind.values()) {
+    if (!latest.launchOk) {
+      problems.push(`证据记录未通过（launchOk !== true，同 kind 最新记录）：${latest.file}`)
+      continue
+    }
+    if (latest.checkedAt === null) {
+      problems.push(`证据记录缺可解析的 checkedAt：${latest.file}`)
+      continue
+    }
+    if (latest.checkedAt < cutoff) {
+      problems.push(`证据记录已过期（>${maxAgeHours}h）：${latest.file}`)
+      continue
+    }
+    records.push({ file: latest.file, kind: latest.kind, launchOk: true, checkedAt: latest.checkedAt })
+  }
+
   return {
-    records: [...byKind.values()].sort((a, b) => a.kind.localeCompare(b.kind)),
+    records: records.sort((a, b) => a.kind.localeCompare(b.kind)),
     problems,
   }
 }
