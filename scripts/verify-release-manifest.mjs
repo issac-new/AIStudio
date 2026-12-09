@@ -4,9 +4,15 @@
 // 版本真源在各 carrier 文件——本脚本逐条对账：版本串必须真实存在于 carrier、Ycode 活跃
 // 补丁数与 series 一致、buildCommand 引用的脚本在位。任一失配非零退出（fail-fast 人话）。
 //
+// releaseBatches 身份绑定（2026-12-09 批一）：每条批次的 id 与 tag 相同；id 去掉 v 等于
+// 登记提交里 package.json 的版本；treeHash 等于登记提交的树，也等于标签所指提交的树。
+// 探针实证：此前只查字段在不在，v1.0.30 条目登记着 v1.0.29 的提交与树，校验照样全绿。
+// 当前目录没有完整 git 历史（非 git 仓或浅克隆）时这部分明示「未核验」，不计为通过。
+//
 // 测试钩子：AIStudio_TestCarrierOverride（JSON：{ carrierPath: 替换文件路径 }）供守门测试
-// 注入篡改 fixture，不碰真文件。
+// 注入篡改 fixture，不碰真文件；键 RELEASE-MANIFEST.json 可替换清单本身。
 
+import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
@@ -33,7 +39,7 @@ function fail(module, msg) { problems.push(`[${module}] ${msg}`) }
 
 let manifest
 try {
-  manifest = JSON.parse(readFileSync(MANIFEST_PATH, 'utf8'))
+  manifest = JSON.parse(readCarrier('RELEASE-MANIFEST.json'))
 } catch (e) {
   console.error(`✗ release:check — RELEASE-MANIFEST.json 缺失或不可解析：${e.message}`)
   process.exit(1)
@@ -226,6 +232,55 @@ if (manifest.releaseBatches !== undefined) {
   }
 }
 
+// ── releaseBatches 身份绑定：结构项恒查；提交与标签绑定须有完整 git 历史 ──
+let bindingEnforced = false
+{
+  const git = (args) => {
+    try {
+      return { ok: true, out: execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim() }
+    } catch (e) {
+      return { ok: false, out: `${e instanceof Error ? e.message : String(e)}` }
+    }
+  }
+  const inRepo = git(['rev-parse', '--is-inside-work-tree']).out === 'true'
+  const shallow = inRepo && git(['rev-parse', '--is-shallow-repository']).out === 'true'
+  bindingEnforced = inRepo && !shallow
+  if (!bindingEnforced) {
+    console.warn(`⚠ release:check — 发布批次的提交与标签绑定未核验（${inRepo ? '浅克隆' : '当前目录不是 git 仓'}）；发布核对须在完整历史上执行`)
+  }
+  for (const [i, b] of (Array.isArray(manifest.releaseBatches) ? manifest.releaseBatches : []).entries()) {
+    if (!b || typeof b !== 'object') continue
+    const label = `releaseBatches[${i}]（${String(b.id ?? '?')}）`
+    if (typeof b.id === 'string' && b.id !== b.tag) fail('packaging', `${label} id 与 tag 不一致：id=${b.id} tag=${String(b.tag)}`)
+    if (typeof b.id === 'string' && !/^v\d+\.\d+\.\d+-overlay$/.test(b.id)) {
+      fail('packaging', `${label} id 形如 v<主版本>.<次版本>.<修订>-overlay：${b.id}`)
+    }
+    if (!bindingEnforced || !/^[0-9a-f]{7,40}$/.test(String(b.commit ?? ''))) continue
+    const resolved = git(['rev-parse', '--verify', '--quiet', `${b.commit}^{commit}`])
+    if (!resolved.ok) {
+      fail('packaging', `${label} 登记的提交 ${b.commit} 不在本仓历史`)
+      continue
+    }
+    let versionAtCommit = ''
+    try {
+      versionAtCommit = String(JSON.parse(git(['show', `${resolved.out}:package.json`]).out).version ?? '')
+    } catch { versionAtCommit = '' }
+    if (versionAtCommit !== b.id.slice(1)) {
+      fail('packaging', `${label} 提交 ${resolved.out.slice(0, 9)} 的版本是 ${versionAtCommit || '不可读'}，与 id 不符（id 去掉 v 须等于该提交 package.json 的 version）`)
+    }
+    const commitTree = git(['rev-parse', `${resolved.out}^{tree}`]).out
+    if (commitTree !== b.treeHash) {
+      fail('packaging', `${label} 提交 ${resolved.out.slice(0, 9)} 的树是 ${commitTree.slice(0, 12)}，清单登记 ${String(b.treeHash).slice(0, 12)}`)
+    }
+    const tagCommit = git(['rev-parse', '--verify', '--quiet', `${b.tag}^{commit}`])
+    if (!tagCommit.ok) {
+      fail('packaging', `${label} 标签 ${String(b.tag)} 不在本仓`)
+    } else if (git(['rev-parse', `${tagCommit.out}^{tree}`]).out !== b.treeHash) {
+      fail('packaging', `${label} 标签 ${String(b.tag)} 所指提交的树与 treeHash 不同（标签与发布包内容对不上）`)
+    }
+  }
+}
+
 // ── 整体包版本三载体对账（2026-10-31 版本归一批）：package.json 真源＋package-lock.json 派生同步 ──
 // v1.0.1–v1.0.4 四轮发布 package-lock 根 version 滞留 1.0.0-overlay（本仓 node_modules 为借用
 // 软链、根从不跑 npm install，无人触发顺带修复）——发布批改 package.json 必须同批同步 lock 两处。
@@ -268,4 +323,7 @@ if (problems.length > 0) {
 }
 
 const summary = REQUIRED_MODULES.map(k => `${k}=${manifest.modules[k].version}`).join(' ')
-console.log(`✓ release:check — 四模块对账全绿（${summary}；vendorBaseline=vendor/VENDOR.md）`)
+const batchNote = Array.isArray(manifest.releaseBatches) && manifest.releaseBatches.length > 0
+  ? `；发布批次 ${manifest.releaseBatches.length} 条身份绑定${bindingEnforced ? '一致' : '未核验'}`
+  : ''
+console.log(`✓ release:check — 四模块对账全绿（${summary}；vendorBaseline=vendor/VENDOR.md${batchNote}）`)
