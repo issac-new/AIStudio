@@ -162,7 +162,7 @@ Windows 见 [WINDOWS-INSTALL.md](WINDOWS-INSTALL.md) / [WINDOWS-OFFLINE-INSTALL.
 
 完整三位底座版本跟随 `vendor/VENDOR.md` 的 hermes-agent 基线，`-team.N` 是 AIStudio 团队扩展发布序。例如历史版本 v0.23.0-team.2：**0.23.0 是上游底座版本**，**team.2 是该底座上的第二次团队扩展发布**，不是上游的 `team.2` 版本。
 
-当前 AIStudio **1.0.29-overlay** 配套 agent teams **v1.0.0-team.1**（仓头；已发布资产：1.0.18～1.0.20 带 v0.23.3-team.2，1.0.21 带 v0.23.4-team.1，1.0.22 带 v0.23.5-team.2，1.0.23 与 1.0.24 带 v0.23.6-team.1，1.0.25 带 v0.23.6-team.2，1.0.26 带 v0.23.6-team.3，1.0.27 带 v0.23.6-team.4，1.0.28 带 v0.23.6-team.5，1.0.29 带 v0.23.6-team.6）、hermes-agent 上游底座 **1.0.0**（仓头）、yuan **v2.107.3**、Ycode **4.2.0**（仓头；已发布的 1.0.18 与 1.0.19 资产为 3.18.2，1.0.20 至 1.0.28 为 4.0.0）。各模块版本独立，yuan 与 Ycode 的版本不计入 team 扩展序。
+当前 AIStudio **1.0.30-overlay** 配套 agent teams **v1.0.0-team.1**（仓头；已发布资产：1.0.18～1.0.20 带 v0.23.3-team.2，1.0.21 带 v0.23.4-team.1，1.0.22 带 v0.23.5-team.2，1.0.23 与 1.0.24 带 v0.23.6-team.1，1.0.25 带 v0.23.6-team.2，1.0.26 带 v0.23.6-team.3，1.0.27 带 v0.23.6-team.4，1.0.28 带 v0.23.6-team.5，1.0.29 带 v0.23.6-team.6）、hermes-agent 上游底座 **1.0.0**（仓头）、yuan **v2.107.3**、Ycode **4.2.0**（仓头；已发布的 1.0.18 与 1.0.19 资产为 3.18.2，1.0.20 至 1.0.28 为 4.0.0）。各模块版本独立，yuan 与 Ycode 的版本不计入 team 扩展序。
 
 ### 本轮变化（v1.0.0-team.1，2026-12-08）
 
@@ -178,7 +178,7 @@ Windows 见 [WINDOWS-INSTALL.md](WINDOWS-INSTALL.md) / [WINDOWS-OFFLINE-INSTALL.
 
 - **技术组件台账新增 ZCode 4.2.0 同步批注**（`team/shared/research/tech-components-ledger-20261027/tech-components-ledger.md`）：「二-15」一节记下基线由 4.0.0 进到 4.2.0（上游 main 头 `82a618d4`，尚无版本标签）、补丁 17 → 19（019 把桌面端的 `tar` 依赖从 7.5.13 升到 8.1.5，020 修上游一处端到端桩）、遥测 `@opentelemetry/core` 钉值抬到 2.12.0、回归矩阵新增 `yc-cli-build` 一面；变更日志加两行，同步批与同日裁决批各一行。
 - **双语 README 的 Ycode 版本行改到 4.2.0。**
-- 本次扩展发布不改 profile、技能、补丁与安装文档；随 AIStudio **1.0.29-overlay** 发版随包发布（规格 `docs/superpowers/specs/2026-12-08-release-v1.0.29-overlay.md`）。
+- 本次扩展发布不改 profile、技能、补丁与安装文档；随 AIStudio **1.0.30-overlay** 发版随包发布（规格 `docs/superpowers/specs/2026-12-08-release-v1.0.30-overlay.md`）。
 
 ### 上一轮变化（v0.23.6-team.5，2026-12-07）
 
