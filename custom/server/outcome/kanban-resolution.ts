@@ -278,16 +278,73 @@ export function tasksTerminalOf(outcomeId: string, opts: KanbanResolutionOptions
   return tasks.every((t) => TERMINAL_TASK_STATUSES.has(t.status))
 }
 
+/** 根任务归属证明的发起人面（规格 2026-12-09 批一变更 6）：username=登录名；
+ *  profiles=登录人的档位名单——看板 tasks.assignee 列存的是档位名（overview-access
+ *  的可见性判据同口径），所以负责人按登录名或档位名对上都算。 */
+export interface RootTaskActor {
+  username?: string
+  profiles?: string[]
+}
+
+export interface RootTaskOwnership {
+  ok: boolean
+  /** 传了发起人才有值：发起人是否为该根任务的创建人或负责人。板库缺这两列、或
+   *  两列都对不上时为 false——证明不了就不算有关系，由控制器对非超管拒掉。 */
+  actorRelated?: boolean
+}
+
 /**
  * 根任务归属证明（spec §4.6）：存在→{ok:true}；板库可枚举但查无→{ok:false}
  * （可证明不属于当前部署，控制器永不放行）；无任何板库→null（不可证明，
  * 控制器默认 422 ownership_unavailable、env 显式放行试点）。
+ * 传入发起人时在 {ok:true} 上附 actorRelated；不传时返回形状不变。
  */
-export function verifyRootTask(rootTaskId: string, opts: KanbanResolutionOptions = {}): { ok: boolean } | null {
+export function verifyRootTask(
+  rootTaskId: string,
+  opts: KanbanResolutionOptions = {},
+  actor?: RootTaskActor,
+): RootTaskOwnership | null {
   if (!nonEmpty(rootTaskId)) return { ok: false }
   const boards = allBoardDbsOf(homeOf(opts), { skipUnderscored: true })
   if (boards.length === 0) return null
-  return rootTaskSummary(rootTaskId, opts) !== null ? { ok: true } : { ok: false }
+  if (rootTaskSummary(rootTaskId, opts) === null) return { ok: false }
+  if (!actor) return { ok: true }
+  return { ok: true, actorRelated: rootTaskActorRelated(rootTaskId, opts, actor) }
+}
+
+/** 控制器注入面的形态：发起人作第二参（控制器按 (rootTaskId, 发起人) 调用，看板根取缺省）。 */
+export function verifyRootTaskFor(rootTaskId: string, actor: RootTaskActor): RootTaskOwnership | null {
+  return verifyRootTask(rootTaskId, {}, actor)
+}
+
+/** 发起人与根任务的关系：发起人的登录名或任一档位名等于任务的 created_by 或 assignee
+ *  （trim 后不分大小写）。只在任务所在的那一行上判；板库缺列或读失败时不算有关系。 */
+function rootTaskActorRelated(taskId: string, opts: KanbanResolutionOptions, actor: RootTaskActor): boolean {
+  const names = new Set<string>()
+  for (const value of [actor.username, ...(Array.isArray(actor.profiles) ? actor.profiles : [])]) {
+    if (typeof value === 'string' && value.trim()) names.add(value.trim().toLowerCase())
+  }
+  if (names.size === 0) return false
+  const id = taskId.trim()
+  for (const { dbPath } of allBoardDbsOf(homeOf(opts), { skipUnderscored: true })) {
+    let db: Db | null = null
+    try {
+      db = openReadonly(dbPath)
+      if (!db) return false
+      const row = db.prepare('SELECT assignee, created_by FROM tasks WHERE id = ?').get(id) as
+        | { assignee?: unknown; created_by?: unknown }
+        | undefined
+      if (row) {
+        const cell = (v: unknown): string => (typeof v === 'string' ? v.trim().toLowerCase() : '')
+        return names.has(cell(row.created_by)) || names.has(cell(row.assignee))
+      }
+    } catch {
+      // 缺 created_by/assignee 列或读失败：fail-soft 试下一板，读不到就不算有关系
+    } finally {
+      try { db?.close() } catch { /* noop */ }
+    }
+  }
+  return false
 }
 
 /** 身份册快照行（snapshot resolve.people 契约）：裁掉 emails 等非快照面。

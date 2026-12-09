@@ -267,6 +267,35 @@ describe('verifyRootTask（根任务存在性三态）', () => {
   })
 })
 
+describe('verifyRootTask 的发起人归属（规格 2026-12-09 批一变更 6）', () => {
+  it('不传发起人时返回形状不变：{ok:true}；任务不存在仍 {ok:false}', () => {
+    addTask('tk-rel', 'todo', null)
+    expect(verifyRootTask('tk-rel')).toEqual({ ok: true })
+    expect(verifyRootTask('tk-absent', {}, { username: 'p-1' })).toEqual({ ok: false })
+  })
+
+  it('板库缺创建人/负责人两列 → actorRelated:false（证明不了就不算有关系）', () => {
+    addTask('tk-nocol', 'todo', null)
+    expect(verifyRootTask('tk-nocol', {}, { username: 'p-1' })).toEqual({ ok: true, actorRelated: false })
+  })
+
+  it('发起人是创建人 → true（不分大小写）；登录名或档位名对上负责人 → true；都对不上 → false', () => {
+    db!.exec('ALTER TABLE tasks ADD COLUMN assignee TEXT')
+    db!.exec('ALTER TABLE tasks ADD COLUMN created_by TEXT')
+    addTask('tk-rel', 'todo', null)
+    db!.prepare('UPDATE tasks SET created_by = ?, assignee = ? WHERE id = ?').run('Creator-One', 'ops-profile', 'tk-rel')
+    expect(verifyRootTask('tk-rel', {}, { username: 'creator-one' })).toEqual({ ok: true, actorRelated: true })
+    expect(verifyRootTask('tk-rel', {}, { username: 'someone', profiles: ['OPS-Profile'] })).toEqual({ ok: true, actorRelated: true })
+    expect(verifyRootTask('tk-rel', {}, { username: 'ops-profile' })).toEqual({ ok: true, actorRelated: true })
+    expect(verifyRootTask('tk-rel', {}, { username: 'someone', profiles: ['other-profile'] })).toEqual({ ok: true, actorRelated: false })
+  })
+
+  it('发起人没有登录名也没有档位 → false（不借空名单放行）', () => {
+    addTask('tk-rel', 'todo', null)
+    expect(verifyRootTask('tk-rel', {}, { username: '   ', profiles: [] })).toEqual({ ok: true, actorRelated: false })
+  })
+})
+
 describe('resolveDispatchOutcome（派发门）', () => {
   it('无合同：null（dispatch 原行为）', async () => {
     addTask('tk-free', 'todo', null)

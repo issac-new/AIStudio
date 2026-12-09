@@ -1,8 +1,10 @@
 // custom/server/outcome/__tests__/fde-batch2-freeze-settlement.test.ts
 // FDE 批二（规格 2026-12-08-anthropic-fde-13steps-absorption.md 变更 3）：
 // D3 验收线锁定——observing 起 acceptance 与 measures 的 target/operator 冻结，
-// 修订须 verificationOwnerId 联签（coSign），冻结前维持 owner 单签；
+// 修订须 verificationOwnerId 联签，冻结前维持 owner 单签；
 // D4 结算双签＋运营就绪两项（团队 active 且非空、rollbackTrigger 已登记）。
+// 联签形态自 2026-12-09 批一变更 6 起是两段式：责任人提交只落提案（202），验证责任人
+// 调 POST /:id/co-sign 才生效；请求体里的 coSign 字符串不参与判定。
 // 挂载范式跟随 outcome-controller.test.ts（Koa + createServer + fetch + node:sqlite 看板夹具）。
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { createServer } from 'http'
@@ -126,16 +128,23 @@ describe('FDE 批二：验收线冻结（D3）与结算双签/运营就绪（D4�
     })
   }
 
-  /** 结算请求工厂：就绪条件齐备（团队＋rollbackTrigger）＋双签，专项用例自行拆项。 */
+  /** 结算请求工厂：就绪条件齐备（团队＋rollbackTrigger）；专项用例自行拆项。 */
   const settleBody = (overrides: Record<string, unknown> = {}) => ({
     settlementId: 'set-b2',
     contractVersion: 1,
     verdict: 'achieved',
     rationale: '成功率 96% 高于目标 95%，验收陈述全部满足，准予结算。',
     measurementIds: [],
-    coSign: 'verifier-1',
     ...overrides,
   })
+
+  /** 验证责任人以本人身份联签最新提案。 */
+  const coSignAsVerifier = (id: string, proposalId: string) => {
+    asUser('verifier-1')
+    return post(base, `/api/hermes/outcomes/${id}/co-sign`, { proposalId })
+  }
+  const proposalIdOf = (res: { body: Record<string, unknown> }) =>
+    (res.body.pendingCoSign as { proposalId: string }).proposalId
 
   beforeEach(async () => {
     tmpOutcome = mkdtempSync(join(tmpdir(), 'outcome-b2-store-'))
@@ -211,58 +220,49 @@ describe('FDE 批二：验收线冻结（D3）与结算双签/运营就绪（D4�
   })
 
   describe('D3 验收线锁定：observing 起冻结、联签生效', () => {
-    it('observing 改 measures[].target 无 coSign → 422 cosign_required；联签后 200 且 version+1', async () => {
+    it('observing 改 measures[].target：责任人提交只得到 202 待联签（合同未变）；验证责任人联签后 200 且 version+1', async () => {
       const id = await seedContract('observing')
-      const denied = await put(base, `/api/hermes/outcomes/${id}`, {
+      const proposed = await put(base, `/api/hermes/outcomes/${id}`, {
         expectedVersion: 1,
         measures: measuresPatch({ target: 99 }),
       })
-      expect(denied.status).toBe(422)
-      expect(denied.body.code).toBe('cosign_required')
-      expect((denied.body.problems as string[]).join()).toContain('measures[m1].target')
+      expect(proposed.status).toBe(202)
+      expect(proposed.body.pendingCoSign).toMatchObject({ kind: 'frozen_revision', proposedBy: 'owner-1' })
+      expect((storeMod.getContract(id) as { version: number }).version).toBe(1)
 
-      const signed = await put(base, `/api/hermes/outcomes/${id}`, {
-        expectedVersion: 1,
-        measures: measuresPatch({ target: 99 }),
-        coSign: 'verifier-1',
-      })
+      const signed = await coSignAsVerifier(id, proposalIdOf(proposed))
       expect(signed.status).toBe(200)
       const contract = signed.body.contract as { version: number; measures: Array<{ target: number }> }
       expect(contract.version).toBe(2)
       expect(contract.measures[0]!.target).toBe(99)
     })
 
-    it('observing 改 measures[].operator / acceptance 两字段无 coSign → 422；coSign 错值也拒', async () => {
+    it('observing 改 measures[].operator / acceptance 两字段同样待联签（点名触碰字段）；非验证责任人联签 403', async () => {
       const id = await seedContract('observing')
-      const op = await put(base, `/api/hermes/outcomes/${id}`, {
-        expectedVersion: 1,
-        measures: measuresPatch({ operator: 'lte' }),
-      })
-      expect(op.status).toBe(422)
-      expect(op.body.code).toBe('cosign_required')
+      const touchedOf = async (patch: Record<string, unknown>) => {
+        const res = await put(base, `/api/hermes/outcomes/${id}`, { expectedVersion: 1, ...patch })
+        expect(res.status).toBe(202)
+        return [(res.body.pendingCoSign as { touched: string[] }).touched, proposalIdOf(res)] as const
+      }
+      const [operatorTouched] = await touchedOf({ measures: measuresPatch({ operator: 'lte' }) })
+      expect(operatorTouched.join()).toContain('measures[m1].operator')
 
-      const statements = await put(base, `/api/hermes/outcomes/${id}`, {
-        expectedVersion: 1,
+      const [statementsTouched] = await touchedOf({
         acceptance: { statements: ['成功率达标且无 P0 事故', '新增验收陈述'], requiredEvidenceKinds: ['metric'] },
       })
-      expect(statements.status).toBe(422)
-      expect((statements.body.problems as string[]).join()).toContain('acceptance.statements')
+      expect(statementsTouched.join()).toContain('acceptance.statements')
 
-      const evidenceKinds = await put(base, `/api/hermes/outcomes/${id}`, {
-        expectedVersion: 1,
+      const [evidenceTouched, proposalId] = await touchedOf({
         acceptance: { statements: ['成功率达标且无 P0 事故'], requiredEvidenceKinds: ['metric', 'ticket'] },
       })
-      expect(evidenceKinds.status).toBe(422)
-      expect((evidenceKinds.body.problems as string[]).join()).toContain('acceptance.requiredEvidenceKinds')
+      expect(evidenceTouched.join()).toContain('acceptance.requiredEvidenceKinds')
 
-      // coSign 必须等于当前 verificationOwnerId：错值（第三人）同样拒
-      const wrongSigner = await put(base, `/api/hermes/outcomes/${id}`, {
-        expectedVersion: 1,
-        measures: measuresPatch({ target: 99 }),
-        coSign: 'other-1',
-      })
-      expect(wrongSigner.status).toBe(422)
-      expect(wrongSigner.body.code).toBe('cosign_required')
+      // 联签只认登录身份：在册的第三人拿着提案号也联不了，冻结字段原样
+      asUser('other-1')
+      const wrongSigner = await post(base, `/api/hermes/outcomes/${id}/co-sign`, { proposalId })
+      expect(wrongSigner.status).toBe(403)
+      expect(wrongSigner.body.code).toBe('forbidden')
+      expect((storeMod.getContract(id) as { measures: Array<{ target: number; operator: string }> }).measures[0]).toMatchObject({ target: 95, operator: 'gte' })
     })
 
     it('observing 改 baseline / name / definition / unit 不视为验收线变更：owner 单签 200', async () => {
@@ -324,14 +324,17 @@ describe('FDE 批二：验收线冻结（D3）与结算双签/运营就绪（D4�
       return id
     }
 
-    it('双签缺一：无 coSign → 422 cosign_required；coSign 错值 → 422', async () => {
+    it('请求体里的联签字符串不算数：责任人自填 coSign 只得 202 待联签；非验证责任人联签 403', async () => {
       const id = await seedReadyObserving()
-      const missing = await post(base, `/api/hermes/outcomes/${id}/settlement`, settleBody({ coSign: undefined }))
-      expect(missing.status).toBe(422)
-      expect(missing.body.code).toBe('cosign_required')
-      const wrong = await post(base, `/api/hermes/outcomes/${id}/settlement`, settleBody({ coSign: 'other-1' }))
-      expect(wrong.status).toBe(422)
-      expect(wrong.body.code).toBe('cosign_required')
+      const selfSigned = await post(base, `/api/hermes/outcomes/${id}/settlement`, settleBody({ coSign: 'verifier-1' }))
+      expect(selfSigned.status).toBe(202)
+      expect(storeMod.getContract(id)?.status).toBe('observing')
+      const bare = await post(base, `/api/hermes/outcomes/${id}/settlement`, settleBody({ settlementId: 'set-b2-bare' }))
+      expect(bare.status).toBe(202) // 带不带 coSign 结果相同：都只是提案
+      asUser('other-1')
+      const wrong = await post(base, `/api/hermes/outcomes/${id}/co-sign`, { proposalId: proposalIdOf(bare) })
+      expect(wrong.status).toBe(403)
+      expect(wrong.body.code).toBe('forbidden')
     })
 
     it('运营就绪（a）：团队未确认 → 422 not_operationally_ready＋team_not_active', async () => {
@@ -370,16 +373,19 @@ describe('FDE 批二：验收线冻结（D3）与结算双签/运营就绪（D4�
         rollbackTrigger: '成功率连续 30 分钟低于 90% 即回滚上线',
       })
       expect(patched.status).toBe(200)
-      const ok = await post(base, `/api/hermes/outcomes/${id}/settlement`, settleBody({ contractVersion: 2 }))
-      expect(ok.status).toBe(201)
+      const proposed = await post(base, `/api/hermes/outcomes/${id}/settlement`, settleBody({ contractVersion: 2 }))
+      expect(proposed.status).toBe(202)
+      expect((await coSignAsVerifier(id, proposalIdOf(proposed))).status).toBe(201)
       expect((storeMod.getContract(id)?.status)).toBe('settled')
     })
 
-    it('就绪两项齐＋双签：结算 201，结算正身留联签痕 coSignedBy', async () => {
+    it('就绪两项齐：责任人提案 202，验证责任人联签 201，结算正身留联签痕 coSignedBy', async () => {
       const id = await seedReadyObserving()
-      const res = await post(base, `/api/hermes/outcomes/${id}/settlement`, settleBody())
-      expect(res.status).toBe(201)
-      const settlement = res.body.settlement as Record<string, unknown>
+      const proposed = await post(base, `/api/hermes/outcomes/${id}/settlement`, settleBody())
+      expect(proposed.status).toBe(202)
+      const signed = await coSignAsVerifier(id, proposalIdOf(proposed))
+      expect(signed.status).toBe(201)
+      const settlement = signed.body.settlement as Record<string, unknown>
       expect(settlement.signedBy).toBe('owner-1')
       expect(settlement.coSignedBy).toBe('verifier-1')
     })

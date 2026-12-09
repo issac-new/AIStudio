@@ -18,6 +18,8 @@ const apiMocks = vi.hoisted(() => ({
   transitionOutcome: vi.fn(),
   submitMeasurement: vi.fn(),
   settleOutcome: vi.fn(),
+  coSignProposal: vi.fn(),
+  fetchPendingCoSign: vi.fn(),
   fetchOutcomeComparison: vi.fn(),
   createOutcome: vi.fn(),
 }))
@@ -135,9 +137,15 @@ beforeEach(() => {
     observedAt: Date.now(), recordedBy: 'alice', recordedAt: Date.now(),
   }))
   apiMocks.settleOutcome.mockImplementation(async (_id: string, input: { verdict: string; gapNote?: string }) => ({
-    settlementId: 'set-x1', outcomeId: 'oc-test1', contractVersion: 2, verdict: input.verdict,
-    rationale: 'r'.repeat(24), measurementIds: [], gapNote: input.gapNote, signedBy: 'alice', signedAt: Date.now(),
+    pending: false,
+    settlement: {
+      settlementId: 'set-x1', outcomeId: 'oc-test1', contractVersion: 2, verdict: input.verdict,
+      rationale: 'r'.repeat(24), measurementIds: [], gapNote: input.gapNote, signedBy: 'alice', signedAt: Date.now(),
+    },
   }))
+  // 两段式联签：缺省没有待联签提案
+  apiMocks.fetchPendingCoSign.mockResolvedValue(null)
+  apiMocks.coSignProposal.mockResolvedValue({ replayed: false, settlement: null, contract: null })
 })
 
 describe('OutcomeSection — 渲染面', () => {
@@ -451,6 +459,102 @@ describe('OutcomeSection — 结算签署', () => {
     const arg = apiMocks.settleOutcome.mock.calls[0]![1]
     expect(arg.measurementIds).toContain('mea-1')
     expect(arg.measurementIds.length).toBeGreaterThan(0)
+  })
+})
+
+describe('OutcomeSection — 两段式联签（批一变更 6）', () => {
+  const proposal = (over: Record<string, unknown> = {}) => ({
+    proposalId: 'csp-1',
+    kind: 'settlement',
+    proposedBy: 'alice',
+    proposedAt: 1731000250000,
+    input: { verdict: 'achieved', rationale: '积压压到 45 张低于目标 50，准予结算。', measurementIds: [] },
+    ...over,
+  })
+
+  it('责任人提交结算只得到提案：显示「待验证责任人联签」与等待提示，不出结算摘要、没有联签按钮', async () => {
+    apiMocks.fetchOutcomeByRoot.mockResolvedValue(makeContract({ status: 'observing' }))
+    apiMocks.settleOutcome.mockResolvedValue({ pending: true, proposal: proposal() })
+    const w = await mountSection()
+    await w.find('[data-testid="outcome-settle-verdict"]').setValue('achieved')
+    await w.find('[data-testid="outcome-settle-rationale"]').setValue('积压压到 45 张低于目标 50，准予结算。')
+    await w.find('[data-testid="outcome-settle-submit"]').trigger('click')
+    await flushPromises()
+    const pending = w.find('[data-testid="outcome-cosign-pending"]')
+    expect(pending.exists()).toBe(true)
+    expect(pending.text()).toContain('待验证责任人联签')
+    expect(pending.text()).toContain('已提交结算提案')
+    expect(pending.text()).toContain('vera')
+    expect(w.find('[data-testid="outcome-cosign-authz"]').text()).toContain('等待验证责任人')
+    expect(w.find('[data-testid="outcome-cosign-submit"]').exists()).toBe(false)
+    expect(w.find('[data-testid="outcome-settlement-summary"]').exists()).toBe(false)
+    expect(w.find('[data-testid="outcome-action-msg"]').text()).toContain('合同仍在观察期')
+    expect(apiMocks.coSignProposal).not.toHaveBeenCalled()
+  })
+
+  it('验证责任人看到提案内容与联签按钮；点击后带提案号调联签接口并提示生效', async () => {
+    auth.actor.value = 'vera'
+    apiMocks.fetchOutcomeByRoot.mockResolvedValue(makeContract({ status: 'observing' }))
+    apiMocks.fetchPendingCoSign.mockResolvedValue(proposal())
+    const w = await mountSection()
+    const pending = w.find('[data-testid="outcome-cosign-pending"]')
+    expect(pending.exists()).toBe(true)
+    expect(pending.text()).toContain('提案裁决：达成')
+    expect(pending.text()).toContain('理由：积压压到 45 张')
+    expect(w.find('[data-testid="outcome-settle-submit"]').exists()).toBe(false) // 验证责任人仍不能代签
+    await w.find('[data-testid="outcome-cosign-submit"]').trigger('click')
+    await flushPromises()
+    expect(apiMocks.coSignProposal).toHaveBeenCalledTimes(1)
+    expect(apiMocks.coSignProposal).toHaveBeenCalledWith('oc-test1', 'csp-1')
+    expect(w.find('[data-testid="outcome-action-msg"]').text()).toContain('已联签')
+  })
+
+  it('验收线修订提案同样显示，并点名触碰的冻结字段', async () => {
+    auth.actor.value = 'vera'
+    apiMocks.fetchOutcomeByRoot.mockResolvedValue(makeContract({ status: 'observing' }))
+    apiMocks.fetchPendingCoSign.mockResolvedValue(proposal({
+      kind: 'frozen_revision', input: { patch: { measures: [] } }, touched: ['measures[m1].target'],
+    }))
+    const w = await mountSection()
+    const pending = w.find('[data-testid="outcome-cosign-pending"]')
+    expect(pending.text()).toContain('已提交验收线修订提案')
+    expect(w.find('[data-testid="outcome-cosign-touched"]').text()).toContain('measures[m1].target')
+    expect(w.find('[data-testid="outcome-cosign-submit"]').exists()).toBe(true)
+  })
+
+  it('读到的提案没有内容时验证责任人也没有联签按钮（不盲签）', async () => {
+    auth.actor.value = 'vera'
+    apiMocks.fetchOutcomeByRoot.mockResolvedValue(makeContract({ status: 'observing' }))
+    apiMocks.fetchPendingCoSign.mockResolvedValue(proposal({ input: undefined }))
+    const w = await mountSection()
+    expect(w.find('[data-testid="outcome-cosign-submit"]').exists()).toBe(false)
+    expect(w.find('[data-testid="outcome-cosign-noread"]').text()).toContain('暂不能联签')
+  })
+
+  it('联签被拒（提案过期）→ 错误显示在本区，不写成已生效，面板不炸', async () => {
+    auth.actor.value = 'vera'
+    apiMocks.fetchOutcomeByRoot.mockResolvedValue(makeContract({ status: 'observing' }))
+    apiMocks.fetchPendingCoSign.mockResolvedValue(proposal())
+    apiMocks.coSignProposal.mockRejectedValue(
+      new OutcomeApiError(409, '提案基于合同 v1，合同已到 v2：请责任人重新提交', 'proposal_stale'),
+    )
+    const w = await mountSection()
+    await w.find('[data-testid="outcome-cosign-submit"]').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-testid="outcome-cosign-err"]').text()).toContain('请责任人重新提交')
+    expect(w.find('[data-testid="outcome-action-msg"]').exists()).toBe(false)
+    expect(w.find('[data-testid="outcome-section"]').exists()).toBe(true)
+  })
+
+  it('待联签读面失败（非门关）→ 不显示联签区，面板其余照常；草稿合同不读这个读面', async () => {
+    apiMocks.fetchOutcomeByRoot.mockResolvedValue(makeContract({ status: 'observing' }))
+    apiMocks.fetchPendingCoSign.mockRejectedValue(new Error('读待联签失败（503）'))
+    const observing = await mountSection()
+    expect(observing.find('[data-testid="outcome-cosign-pending"]').exists()).toBe(false)
+    expect(observing.find('[data-testid="outcome-section"]').exists()).toBe(true)
+    apiMocks.fetchOutcomeByRoot.mockResolvedValue(makeContract()) // draft
+    await mountSection()
+    expect(apiMocks.fetchPendingCoSign).toHaveBeenCalledTimes(1)
   })
 })
 

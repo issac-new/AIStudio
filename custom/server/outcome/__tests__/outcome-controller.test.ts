@@ -102,7 +102,7 @@ describe('Outcome REST 控制器（/api/hermes/outcomes）', () => {
   /** 建合同并推进到指定状态（owner 视角，全链走 REST 端点）。overrides 供专项用例
    *  追加合同入参（如 processRef），既有调用不受影响。
    *  D4（FDE 批二）：settled 链须满足结算新门——创建时登记 rollbackTrigger、observing
-   *  后确认团队、结算请求带 verificationOwner 联签 coSign。 */
+   *  后确认团队；结算按两段式联签走（settleWithCoSign）。 */
   const seedContract = async (
     to: 'draft' | 'active' | 'observing' | 'settled',
     rootTaskId = 'task-root-1',
@@ -140,16 +140,29 @@ describe('Outcome REST 控制器（/api/hermes/outcomes）', () => {
       observedAt: Date.now(),
     })
     expect(ms.status).toBe(201)
-    const st = await post(base, `/api/hermes/outcomes/${id}/settlement`, {
+    const st = await settleWithCoSign(id, {
       settlementId: `set-${id}`,
       contractVersion: 1,
       verdict: 'achieved',
       rationale: '连续两周成功率 96% 高于目标 95%，验收陈述全部满足，准予结算。',
       measurementIds: [`ms-${id}`],
-      coSign: 'verifier-1', // D4 双签：verificationOwner 联签
     })
     expect(st.status).toBe(201)
     return id
+  }
+
+  /** 两段式联签（批一变更 6）：责任人提交结算只得到 202 待联签，验证责任人以本人身份
+   *  联签后才入账。返回联签响应（成功 201，带 settlement/suggestion/learning）；结束时
+   *  登录身份回到 owner。 */
+  const settleWithCoSign = async (id: string, body: Record<string, unknown>) => {
+    asUser('owner-1')
+    const proposed = await post(base, `/api/hermes/outcomes/${id}/settlement`, body)
+    expect(proposed.status).toBe(202)
+    const proposalId = (proposed.body.pendingCoSign as { proposalId: string }).proposalId
+    asUser('verifier-1')
+    const signed = await post(base, `/api/hermes/outcomes/${id}/co-sign`, { proposalId })
+    asUser('owner-1')
+    return signed
   }
 
   /** D4 运营就绪门夹具：owner 确认一支满足 validateTeam 的最小团队（owner/verifier 双 person 成员）。 */
@@ -779,26 +792,35 @@ describe('Outcome REST 控制器（/api/hermes/outcomes）', () => {
         observedAt: Date.now(),
       })
       expect(ms.status).toBe(201)
-      const res = await post(base, `/api/hermes/outcomes/${id}/settlement`, {
+      // 两段式联签：责任人提交只落提案（202），验证责任人联签后才入账（201）
+      asUser('owner-1')
+      const proposed = await post(base, `/api/hermes/outcomes/${id}/settlement`, {
         settlementId: 'set-1',
         contractVersion: 1,
         verdict: 'achieved',
         rationale: '连续两周成功率 96% 高于目标 95%，验收陈述全部满足，准予结算。',
         measurementIds: ['ms-settle'],
-        coSign: 'verifier-1', // D4 双签：verificationOwner 联签
+        coSign: 'verifier-1', // 请求体里的联签字符串不参与判定
+      })
+      expect(proposed.status).toBe(202)
+      expect((storeMod.getContract(id) as { status: string }).status).toBe('observing')
+      asUser('verifier-1')
+      const res = await post(base, `/api/hermes/outcomes/${id}/co-sign`, {
+        proposalId: (proposed.body.pendingCoSign as { proposalId: string }).proposalId,
       })
       expect(res.status).toBe(201)
       const settlement = res.body.settlement as Record<string, unknown>
       expect(settlement.signedBy).toBe('owner-1') // 服务端身份，非客户端可传
-      expect(settlement.coSignedBy).toBe('verifier-1') // D4 双签留痕：联签人入结算正身
+      expect(settlement.coSignedBy).toBe('verifier-1') // 联签人=联签请求的登录身份
       expect(typeof settlement.signedAt).toBe('number')
       expect(settlement.contractVersion).toBe(1)
       const suggestion = res.body.suggestion as { verdict: string }
-      expect(suggestion.verdict).toBe('achieved') // 机器建议随响应给签署人参考
+      expect(suggestion.verdict).toBe('achieved') // 机器建议随响应给联签人参考
       const contract = storeMod.getContract(id) as { status: string }
       expect(contract.status).toBe('settled')
       const signed = storeMod.listEvents(id, 'settlement_signed')
       expect(signed.length).toBe(1)
+      asUser('owner-1')
       const again = await post(base, `/api/hermes/outcomes/${id}/settlement`, {
         settlementId: 'set-1',
         verdict: 'achieved',
@@ -907,11 +929,10 @@ describe('Outcome REST 控制器（/api/hermes/outcomes）', () => {
         availability: 'available', evidenceRefs: ['metric://x'], observedAt: Date.now(),
       })
       expect(ms.status).toBe(201)
-      const st2 = await post(base, `/api/hermes/outcomes/${id}/settlement`, {
+      const st2 = await settleWithCoSign(id, {
         settlementId: 'set-2nd', contractVersion: 1, verdict: 'achieved',
         rationale: '重开后二轮达成，成功率 97% 高于目标，准予二次结算。',
         measurementIds: [`ms2-${id}`],
-        coSign: 'verifier-1', // D4 双签：团队与 rollbackTrigger 随合同/团队正身保留，二次结算仍须联签
       })
       expect(st2.status).toBe(201)
       const again = await fetchJson(base, `/api/hermes/outcomes/${id}/settlement`)
@@ -1311,7 +1332,7 @@ describe('Outcome REST 控制器（/api/hermes/outcomes）', () => {
         observedAt: Date.now(),
       })
       expect(ms.status).toBe(201)
-      const st = await post(base, `/api/hermes/outcomes/${id}/settlement`, {
+      const st = await settleWithCoSign(id, {
         settlementId: `set-${id}`,
         contractVersion: 1,
         verdict: 'unknown',
@@ -1319,7 +1340,6 @@ describe('Outcome REST 控制器（/api/hermes/outcomes）', () => {
         gapNote: '缺部署维度的成功率口径',
         nextReviewAt: Date.now() + 86_400_000,
         measurementIds: [`ms-${id}`],
-        coSign: 'verifier-1', // D4 双签
       })
       expect(st.status).toBe(201)
       const owner = await fetchJson(base, `/api/hermes/outcomes/${id}/settlement`)
@@ -1390,10 +1410,9 @@ describe('Outcome REST 控制器（/api/hermes/outcomes）', () => {
           availability: 'available', evidenceRefs: ['metric://w'], observedAt: Date.now(),
         })
         expect(ms.status).toBe(201)
-        const again = await post(base, `/api/hermes/outcomes/${id}/settlement`, {
+        const again = await settleWithCoSign(id, {
           settlementId: `set2-${id}`, contractVersion: 1, verdict: 'achieved',
           rationale: '复结算：成功率维持 96%，准予再次收口结算。', measurementIds: [`ms2-${id}`],
-          coSign: 'verifier-1', // D4 双签：复结算同样须 verificationOwner 联签
         })
         expect(again.status).toBe(201)
         expect((again.body.learning as { generated: boolean }).generated).toBe(false)
@@ -1429,10 +1448,9 @@ describe('Outcome REST 控制器（/api/hermes/outcomes）', () => {
           measurementId: 'ms-lo', measureId: 'm1', contractVersion: 1, actual: 96,
           availability: 'available', evidenceRefs: ['metric://w'], observedAt: Date.now(),
         })
-        const st = await post(base, `/api/hermes/outcomes/${id}/settlement`, {
+        const st = await settleWithCoSign(id, {
           settlementId: 'set-lo', contractVersion: 1, verdict: 'achieved',
           rationale: '成功率 96% 达标且验收陈述全部满足，准予收口结算。', measurementIds: ['ms-lo'],
-          coSign: 'verifier-1', // D4 双签
         })
         expect(st.status).toBe(201)
         expect((st.body.learning as { generated: boolean }).generated).toBe(true)
