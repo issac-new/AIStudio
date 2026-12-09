@@ -1,8 +1,8 @@
 diff --git a/persistence/sqlite/_state/readpool.py b/persistence/sqlite/_state/readpool.py
-index 2142806e..c9e9bee8 100644
+index 4455319a..12cc435d 100644
 --- a/persistence/sqlite/_state/readpool.py
 +++ b/persistence/sqlite/_state/readpool.py
-@@ -32,16 +32,24 @@ logger = logging.getLogger("hermes_state")
+@@ -32,7 +32,11 @@ logger = logging.getLogger("hermes_state")
  # number of short retries makes the open succeed instead of 500-ing the whole /api/sessions poll (or any
  # other read-only opener). Deliberately NOT attempted on writable opens: a writer owns the transition, so an
  # IOERR there means a real storage/fd problem.
@@ -12,6 +12,11 @@ index 2142806e..c9e9bee8 100644
 +# warnings/day, reads degrading to the locked writer). 16 = same per-file shape,
 +# twice the headroom for hot profiles (orchestrator/k12edu primaries).
 +_READ_POOL_MAX = 16
+ 
+ # Bounded wait for an in-flight pooled reader to return a connection before degrading to the
+ # locked writer connection: short enough not to wedge under NFS/stalled readers, long enough
+@@ -41,13 +45,17 @@ _READ_POOL_MAX = 8
+ _READ_POOL_WAIT_S = 0.5
  
  # Ceiling ALIVE in this PROCESS across every state.db (a multiplexed gateway
 -# opens one per profile); three profiles' worth, then readers degrade likewise.

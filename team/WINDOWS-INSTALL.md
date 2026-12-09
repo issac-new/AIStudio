@@ -18,7 +18,7 @@ hermes setup
 > PyPI's public `hermes-agent` caps at **0.19.0**, below the ≥0.22.4 baseline this
 > package requires. If the installer URL fails, install from the hermes-agent source
 > tree instead: `git clone https://github.com/NousResearch/hermes-agent.git`,
-> `git checkout v0.23.6`, then `pip install -e ".[all]"`, and run `hermes setup` after.
+> `git checkout v1.0.0`, then `pip install -e ".[all]"`, and run `hermes setup` after.
 
 Verify installation:
 ```powershell

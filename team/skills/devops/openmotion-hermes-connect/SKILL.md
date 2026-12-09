@@ -56,7 +56,7 @@ metadata:
    echo '{}' > /tmp/a.json && node <appRoot>/scripts/npm-installer.mjs call openmotion_get_project --args-file /tmp/a.json --home ~/.local/share/openmotion --host hermes   # 真实调用: dataDirectory+projects
    curl -s -o /dev/null -w '%{http_code}' <previewUrl>   # 模板库 200
    ```
-6. 会话内激活：`hermes mcp add` 只写 config.yaml；已开会话需 `/reload-mcp` 或新会话才有原生 `openmotion_*` 工具。未加载时用 `directAccess.callArgs`（npm-installer.mjs call）真实调用——文档允许，不等于重连。
+6. 会话内激活：`hermes mcp add` 只写 config.yaml；已开会话需 `/reload mcp`（上游 1.0.0 起新拼写）或新会话才有原生 `openmotion_*` 工具。未加载时用 `directAccess.callArgs`（npm-installer.mjs call）真实调用——文档允许，不等于重连。
 7. 呈现（TUI 无卡片面 → 文本回退）：逐字给 `welcomeMarkdown` + 按序三张卡（name+summary+templateId）+ `previewUrl`；用 `open <previewUrl>` 在本机默认浏览器打开；**不得宣称聊天内可见**。`onboardingStatus=awaiting_host_delivery`、`hostSessionVerified=false` 属呈现/自动激活独立赛道，不影响安装与连接结论。
 
 ## 生产链实测坑（directAccess 直调，2026-11 实测）

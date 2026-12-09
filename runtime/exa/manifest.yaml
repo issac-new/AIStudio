@@ -1,5 +1,7 @@
 # AIStudio base runtime: exa (code-specialized external search MCP).
-# Single source of truth — injected into hermes-agent optional-mcps/exa/ by patch 396（原 384，撞号重编）.
+# RETIRED 2026-12-09（用户裁决，spec 2026-12-08-vendor-upgrade-agent-v1000 P-1）：patch 396 已退役入
+# .archived-patches/2026-12-09-agent-v1000/——上游 v1.0.0 删除树内 MCP 目录（optional-mcps/ 整目录），
+# 本清单不再注入、不再经 runtime 部署链下发。同源安装改走 config.yaml mcp_servers（`hermes mcp add exa`）。
 # Consumed by the studio MCP catalog browser and `hermes mcp install exa`.
 # Rationale: MiMo-Code ships a codesearch tool on the Exa Code API; hermes web_search
 # is generic — this gives coding agents a dedicated SDK/library/API research channel

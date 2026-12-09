@@ -99,7 +99,7 @@ index de89cea9380..143f89cbfd8 100644
 +                s["platform"] = Platform(str(plat))
 +            except Exception:
 +                return None
-+            allowed = {f.name for f in dataclasses.fields(SessionSource)}
++            allowed = {f.name for f in dataclasses.fields(SessionSource) if f.init}
 +            src = SessionSource(**{k: v for k, v in s.items() if k in allowed})
 +        return MessageEvent(
 +            text=str(rec.get("text") or ""),

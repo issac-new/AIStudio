@@ -1,5 +1,5 @@
 diff --git a/hermes_cli/kanban.py b/hermes_cli/kanban.py
-index e1c36a8111..6ba74e9e3e 100644
+index b167ef1..74459f1 100644
 --- a/hermes_cli/kanban.py
 +++ b/hermes_cli/kanban.py
 @@ -217,6 +217,7 @@ _DELEGATED_CHILD_DENIED_ACTIONS: frozenset[str] = frozenset({
@@ -156,7 +156,7 @@ index e1c36a8111..6ba74e9e3e 100644
  def _cmd_reclaim(args: argparse.Namespace) -> int:
      with kbc.connect_closing() as conn:
          ok = kb.reclaim_task(conn, args.task_id, reason=getattr(args, "reason", None))
-@@ -1321,6 +1454,7 @@ _HANDLERS = {
+@@ -1350,6 +1483,7 @@ _HANDLERS = {
      "init": _cmd_init, "create": _cmd_create, "swarm": _cmd_swarm,
      "list": _cmd_list, "ls": _cmd_list, "show": _cmd_show,
      "assign": _cmd_assign, "set-model": _cmd_set_model,
@@ -165,7 +165,7 @@ index e1c36a8111..6ba74e9e3e 100644
      "diagnostics": _cmd_diagnostics, "diag": _cmd_diagnostics,
      "link": _cmd_link, "unlink": _cmd_unlink, "claim": _cmd_claim,
 diff --git a/hermes_cli/kanban_boards.py b/hermes_cli/kanban_boards.py
-index ab5a1426ee..42fdb57c6e 100644
+index ab5a142..42fdb57 100644
 --- a/hermes_cli/kanban_boards.py
 +++ b/hermes_cli/kanban_boards.py
 @@ -76,9 +76,23 @@ def _cmd_boards_create(args: argparse.Namespace) -> int:
@@ -238,7 +238,7 @@ index ab5a1426ee..42fdb57c6e 100644
      "import": _cmd_boards_import,
  }
 diff --git a/hermes_cli/kanban_output.py b/hermes_cli/kanban_output.py
-index 43d20ec05c..61dfec274e 100644
+index 4949ccc..046e630 100644
 --- a/hermes_cli/kanban_output.py
 +++ b/hermes_cli/kanban_output.py
 @@ -18,6 +18,7 @@ _TASK_DICT_FIELDS = (
@@ -247,10 +247,10 @@ index 43d20ec05c..61dfec274e 100644
      "skills", "max_runtime_seconds", "max_retries", "model_override", "provider_override",
 +    "reasoning_effort",  # HERMES_CUSTOM[v020]
      "session_id", "workflow_template_id", "current_step_key", "completion_contract", "last_failure_error",
+     "scheduled_until",
  )
- _SHOW_RUN_FIELDS = (
 diff --git a/hermes_cli/kanban_parser.py b/hermes_cli/kanban_parser.py
-index 8a65d41346..449621a0d6 100644
+index 58e4192..ac090c8 100644
 --- a/hermes_cli/kanban_parser.py
 +++ b/hermes_cli/kanban_parser.py
 @@ -107,6 +107,9 @@ _BOARD_SPECS = [

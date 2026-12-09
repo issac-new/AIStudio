@@ -127,7 +127,7 @@ describe('AIStudio 技术白皮书', () => {
       'custom/server/governance/lifecycle/release-state.ts:17-19': 'export type Re',
       'simharness/mux/frame-verify.py:179-195': 'frame = steps_',
       'docs/DESIGN.md:1043-1163': '### 4.2 消息、调度与',
-      'runtime/hermes_cli/kanban_db.py:3712-3761': 'def _stage_com',
+      'runtime/hermes_cli/kanban_db.py:3720-3769': 'def _stage_com',
       'docs/manuals/aistudio-training-and-user-guide.md:190-207': '### 2.6 完成交接要带',
       'docs/manuals/aistudio-training-and-user-guide.md:711-720': '3. **验收报告绑定送审时',
       'docs/DESIGN.md:798-850': '#### 3.6.1 Alw',

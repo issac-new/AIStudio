@@ -1,9 +1,9 @@
 diff --git a/hermes_cli/runtime_provider.py b/hermes_cli/runtime_provider.py
-index ed8b0732347..9992395689a 100644
+index 2c1280ac..2a2ce781 100644
 --- a/hermes_cli/runtime_provider.py
 +++ b/hermes_cli/runtime_provider.py
-@@ -1212,8 +1212,54 @@ def _openrouter_fallback(requested_provider, explicit_api_key, explicit_base_url
-                                             explicit_base_url=explicit_base_url), requested_provider)
+@@ -1289,8 +1289,54 @@ def _openrouter_fallback(requested_provider, explicit_api_key, explicit_base_url
+     return _tag(rt, requested_provider) or rt
  
  
 +# >>> swarm:invalid-provider-fallback >>>
@@ -59,7 +59,7 @@ index ed8b0732347..9992395689a 100644
        1. disabled-provider guard (``providers.<name>.enabled: false``)
 diff --git a/tests/hermes_cli/test_invalid_provider_fallback.py b/tests/hermes_cli/test_invalid_provider_fallback.py
 new file mode 100644
-index 00000000000..444db67b33d
+index 00000000..444db67b
 --- /dev/null
 +++ b/tests/hermes_cli/test_invalid_provider_fallback.py
 @@ -0,0 +1,95 @@

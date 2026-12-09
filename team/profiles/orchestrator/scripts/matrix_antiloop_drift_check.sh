@@ -2,7 +2,9 @@
 # matrix + weixin 噪声过滤 & matrix anti-loop 漂移检测（inventory-drift-watchdog 集成）
 # 检查三处 swarm 标记是否被 hermes update 冲掉；被冲掉则自动用备份 patch 重打并告警。
 #   1) matrix adapter:  swarm:anti-loop + swarm:noise-filter
-#   2) weixin adapter:  swarm:noise-filter
+#   2) weixin adapter:  swarm:noise-filter —— 已移除（2026-12-09，上游 v1.0.0 树内无
+#      plugins/platforms/weixin/；weixin noise-filter 改经宿主登记补丁通道维护，
+#      见 runtime/host-patches/weixin-noise-filter 与 hermes-source-patch-persistence 技能）
 #   3) gateway/noise_filter.py: 共享 util 模块（两 adapter 依赖）
 #
 # 退出码：0=正常（默认静默，符合 cron「Empty stdout = silent」约定）
@@ -16,20 +18,16 @@ VERBOSE=0
 
 REPO="$HOME/.hermes/hermes-agent"
 MATRIX_ADAPTER="$REPO/plugins/platforms/matrix/adapter.py"
-# 2026-11-09 reanchor: 上游 e36a291671b 把 weixin adapter 迁到 bundled plugin，旧 gateway/platforms/weixin.py 已不存在
-WEIXIN_ADAPTER="$REPO/plugins/platforms/weixin/adapter.py"
 SHARED_MODULE="$REPO/gateway/noise_filter.py"
 
 PATCH_DIR="$HOME/.hermes/profiles/_shared/decisions"
 MATRIX_PATCH="$PATCH_DIR/matrix-adapter-antiloop.patch"
-WEIXIN_PATCH="$PATCH_DIR/weixin-adapter-noisefilter.patch"
 MODULE_PATCH="$PATCH_DIR/gateway-noise-filter-module.patch"
 
 # 检测三处标记是否齐全
 _missing=""
 grep -q "swarm:anti-loop"   "$MATRIX_ADAPTER" 2>/dev/null || _missing="$_missing matrix:anti-loop"
 grep -q "swarm:noise-filter" "$MATRIX_ADAPTER" 2>/dev/null || _missing="$_missing matrix:noise-filter"
-grep -q "swarm:noise-filter" "$WEIXIN_ADAPTER" 2>/dev/null || _missing="$_missing weixin:noise-filter"
 [ -f "$SHARED_MODULE" ] || _missing="$_missing gateway:noise_filter.py(module)"
 
 if [ -z "$_missing" ]; then
@@ -58,7 +56,6 @@ _repatch() {
 }
 
 case "$_missing" in *matrix:*)    _repatch "$MATRIX_PATCH" "matrix-adapter" ;; esac
-case "$_missing" in *weixin:*)    _repatch "$WEIXIN_PATCH" "weixin-adapter" ;; esac
 case "$_missing" in *noise_filter*) _repatch "$MODULE_PATCH" "noise_filter-module" ;; esac
 
 # 共享模块若整个文件丢失，patch 也补不回来时给出兜底提示

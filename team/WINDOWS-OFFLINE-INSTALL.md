@@ -7,11 +7,11 @@
 > **0.19.0** (checked via pypi.org/pypi/hermes-agent/json), so `pip install
 > hermes-agent[all]` cannot install the ≥0.22.4 baseline this package requires.
 > The framework must come from the hermes-agent **source tree**: clone
-> `https://github.com/NousResearch/hermes-agent.git`, `git checkout v0.23.6`,
+> `https://github.com/NousResearch/hermes-agent.git`, `git checkout v1.0.0`,
 > then `pip install -e ".[all]"`. The pip steps below then cover the dependency
 > face only (`requirements.txt` / `requirements-tools.txt`); with the source-tree
 > install in place, `pip install -r requirements.txt` resolves against the
-> already-installed hermes-agent 0.23.6 and does not fall back to PyPI.
+> already-installed hermes-agent 1.0.0 and does not fall back to PyPI.
 
 ## Overview / 概述
 
@@ -130,7 +130,7 @@ powershell -ExecutionPolicy Bypass -File %USERPROFILE%\.hermes\patches\post-upda
 
 | Problem | Solution |
 |---------|----------|
-| `pip install fails` | Framework: install from the source tree (`pip install -e ".[all]"` after `git checkout v0.23.6`) — PyPI caps at 0.19.0, a mirror will not have the ≥0.22 releases either. Dependency files: use mirror `pip install -i https://your-mirror/simple -r requirements.txt` |
+| `pip install fails` | Framework: install from the source tree (`pip install -e ".[all]"` after `git checkout v1.0.0`) — PyPI caps at 0.19.0, a mirror will not have the ≥0.22 releases either. Dependency files: use mirror `pip install -i https://your-mirror/simple -r requirements.txt` |
 | `hermes not found` | Add to PATH: `%APPDATA%\Python\Scripts` or `%LOCALAPPDATA%\Programs\Python\Python311\Scripts` |
 | `ExecutionPolicy denied` | Use `-ExecutionPolicy Bypass` flag, or run `Set-ExecutionPolicy RemoteSigned -Scope CurrentUser` |
 | `git not found` | Workspace repo + TUI patches skipped; core functionality still works |

@@ -1,5 +1,7 @@
 # AIStudio base runtime: semantica (graph-native knowledge infrastructure).
-# Single source of truth — copied into hermes-agent optional-mcps/ by patch 375.
+# RETIRED 2026-12-09（用户裁决，spec 2026-12-08-vendor-upgrade-agent-v1000 P-1）：patch 375 已退役入
+# .archived-patches/2026-12-09-agent-v1000/——上游 v1.0.0 删除树内 MCP 目录（optional-mcps/ 整目录），
+# 本清单不再注入、不再经 runtime 部署链下发。同源安装改走 config.yaml mcp_servers（`hermes mcp add semantica`）。
 # Consumed by the studio MCP catalog browser and `hermes mcp install semantica`.
 manifest_version: 1
 

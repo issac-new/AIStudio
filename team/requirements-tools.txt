@@ -2,14 +2,18 @@
 # Install: pip install -r requirements-tools.txt
 # NOTE: Some tools may need system dependencies (ffmpeg, poppler, etc.)
 #
-# 治理口径（2026-10-24 供应链治理轮；2026-12-06 按宿主实装重测对齐）：
-#   - 钉版区＝宿主基线 venv（~/.hermes/hermes-agent/venv.py311，Python 3.11.15，
-#     承载 hermes-agent v0.23.6）实测已安装的工具，== 钉版；本批实测来源＝该 venv
-#     的 `pip list --format=freeze`（2026-12-06 只读查询）；
+# 治理口径（2026-10-24 供应链治理轮；2026-12-06 按宿主实装重测；2026-12-09 随 hermes-agent
+# v1.0.0 换血批再实测刷新，spec docs/superpowers/specs/2026-12-08-vendor-upgrade-agent-v1000 P-4）：
+#   - 钉版区＝宿主基线 venv（~/.hermes/hermes-agent/venv.py311 → 实体 ~/.hermes/legacy/venv.py311，
+#     Python 3.11.15）实测已安装的工具，== 钉版；本轮实测来源＝该 venv 的
+#     `pip list --format=freeze`（2026-12-09 只读查询，宿主已升级 hermes-agent v1.0.0）；
+#   - 2026-12-09 实测结论：14 个钉版值全部与 2026-12-06 钉值一致（宿主 v1.0.0 升级未重建
+#     该 venv，mtime 2026-12-03），版本零变更；宿主现行运行时（pm 代 python3.14 环境）
+#     不承载这些工具，venv.py311 仍是团队装机的工具对齐基准；
 #   - 参考区＝未随基线安装的按需工具（GPU/专用栈等），装前先 `pip index versions <name>`
 #     确认版本并回填 == 后移入钉版区——禁止新增裸名行。
 
-# ── 钉版区（宿主 venv.py311 实测，2026-12-06）──
+# ── 钉版区（宿主 venv.py311 实测；2026-12-09 复测零变更）──
 aiohttp==3.14.3          # 实测低于旧钉版 3.14.5（2026-10-24 测值；按「钉版=宿主实测」口径对齐）
 cryptography==50.0.0     # 实测低于旧钉版 50.0.1（同上）
 defusedxml==0.7.1        # 自参考区回填（2026-12-06 实测已装）

@@ -171,12 +171,12 @@ index 00000000..452d7114
 +        for key in [k for k, until in self._cooldown_until.items() if until <= idle_cutoff]:
 +            del self._cooldown_until[key]
 diff --git a/gateway/platforms/base.py b/gateway/platforms/base.py
-index eed68bb2..beb7eb01 100644
+index c4be2eb0..6bc72e95 100644
 --- a/gateway/platforms/base.py
 +++ b/gateway/platforms/base.py
-@@ -3452,6 +3452,9 @@ class BasePlatformAdapter(_SessionModelSettingsMixin, ABC):
+@@ -3442,6 +3442,9 @@ class BasePlatformAdapter(_SessionModelSettingsMixin, ABC):
          thread_meta = _thread_metadata_for_event(event)
-         response = await self._message_handler(event)
+         response = await handler(event)
          text, eph_ttl = self._unwrap_ephemeral(response)
 +        if not text:
 +            return
@@ -184,7 +184,7 @@ index eed68bb2..beb7eb01 100644
          if not text:
              return
          if log_cmd is not None:
-@@ -3463,6 +3466,33 @@ class BasePlatformAdapter(_SessionModelSettingsMixin, ABC):
+@@ -3450,6 +3453,33 @@ class BasePlatformAdapter(_SessionModelSettingsMixin, ABC):
          if eph_ttl > 0 and result.success and result.message_id:
              self._schedule_ephemeral_delete(event.source.chat_id, result.message_id, eph_ttl)
  
@@ -218,7 +218,7 @@ index eed68bb2..beb7eb01 100644
      def _media_delivery_scope(self, source: Optional[SessionSource]):
          """Routed home + terminal policy for post-handler text, media and error delivery;
          a no-op without a runner or outside multiplexing."""
-@@ -4397,9 +4427,14 @@ class BasePlatformAdapter(_SessionModelSettingsMixin, ABC):
+@@ -4391,9 +4421,14 @@ class BasePlatformAdapter(_SessionModelSettingsMixin, ABC):
                          or _tts_paths or _tts_caption_delivered:
                      self.pause_typing_for_chat(event.source.chat_id)
                  if text_content and not _tts_caption_delivered:
