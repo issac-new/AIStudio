@@ -20,6 +20,7 @@ import {
 import { matrixSdkLogin } from './matrix-credentials'
 import { matrixEventBus } from './matrix-events'
 import { fetchMatrixServerInfo } from '@/custom/ia2/matrix-server-info'
+import { authFetch } from '@/custom/shared/http'
 import { homeserverUrlEquals } from '../utils/server-url'
 
 /**
@@ -30,7 +31,8 @@ import { homeserverUrlEquals } from '../utils/server-url'
  */
 async function bridgeCredentialsFromGateway() {
   try {
-    const res = await fetch('/api/matrix/gateway-credentials')
+    // 带登录令牌：服务端会话软闸只对有效登录会话下发凭据，裸请求恒只回元数据
+    const res = await authFetch('/api/matrix/gateway-credentials')
     if (!res.ok) return null
     const g = await res.json() as {
       configured?: boolean; homeserverUrl?: string; accessToken?: string; userId?: string; limited?: boolean

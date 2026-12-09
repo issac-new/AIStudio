@@ -8,7 +8,7 @@ import { mkdtempSync, rmSync, mkdirSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import type Koa from 'koa'
-import { registerMatrixAuthRoutes, setStudioSessionProbeForTests } from '../routes'
+import { registerMatrixAuthRoutes, setStudioSessionPrincipalForTests, setStudioSessionProbeForTests } from '../routes'
 
 function routesMiddleware(): (ctx: Record<string, unknown>) => Promise<void> {
   const used: Array<(ctx: never, next: () => Promise<void>) => Promise<void>> = []
@@ -198,5 +198,76 @@ describe('gateway-credentials 登录会话软闸（2026-12-08，规格 2026-12-0
     expect(ctx.status).toBe(200)
     expect(ctx.body).toMatchObject({ configured: true, accessToken: 'syt_secret_token' })
     expect(JSON.stringify(ctx.body)).not.toContain('limited')
+  })
+})
+
+describe('按名取档位凭据的归属判定（规格 2026-12-09-critical-retro-batch1-stop-loss 变更 5）', () => {
+  // 此前 ?profile= 只验档位名合法：持有自己档位令牌的普通用户可以取到 orchestrator 档位的
+  // Matrix 访问令牌。越权 403 且不透露该档位是否配置；本人档位与超管照常下发。
+  let hermesHome: string
+  const savedHome = process.env.HERMES_HOME
+  const principal = (role: 'super_admin' | 'user', profiles: string[]) => () =>
+    Promise.resolve({ id: 1, username: 'alice', role, status: 'active' as const, profiles })
+
+  const get = async (profile: string): Promise<{ status: number; body: Record<string, unknown> }> => {
+    const mw = routesMiddleware()
+    const ctx = fakeCtx('127.0.0.1', { host: '127.0.0.1:8647' })
+    ;(ctx as Record<string, unknown>).query = { profile }
+    await mw(ctx as never)
+    return { status: ctx.status as number, body: ctx.body as Record<string, unknown> }
+  }
+
+  beforeEach(() => {
+    hermesHome = mkdtempSync(join(tmpdir(), 'gw-profile-own-'))
+    for (const name of ['orchestrator', 'alice']) {
+      const dir = join(hermesHome, 'profiles', name)
+      mkdirSync(dir, { recursive: true })
+      writeFileSync(join(dir, '.env'), [
+        'MATRIX_HOMESERVER=https://ms.example.org',
+        `MATRIX_ACCESS_TOKEN=syt_token_of_${name}`,
+        `MATRIX_USER_ID=@${name}:ms.example.org`,
+      ].join('\n'))
+    }
+    process.env.HERMES_HOME = hermesHome
+  })
+
+  afterEach(() => {
+    setStudioSessionPrincipalForTests(null)
+    if (savedHome === undefined) delete process.env.HERMES_HOME
+    else process.env.HERMES_HOME = savedHome
+    rmSync(hermesHome, { recursive: true, force: true })
+  })
+
+  it('普通用户取他人档位 → 403 profile_forbidden，响应里没有该档位的任何信息', async () => {
+    setStudioSessionPrincipalForTests(principal('user', ['alice']))
+    const other = await get('orchestrator')
+    expect(other.status).toBe(403)
+    expect(other.body).toEqual({ configured: false, reason: 'profile_forbidden' })
+    // 该档位根本没配置时同样是 403（不透露配置与否）
+    const absent = await get('ghost-profile')
+    expect(absent.status).toBe(403)
+  })
+
+  it('普通用户取本人有授权的档位 → 下发凭据', async () => {
+    setStudioSessionPrincipalForTests(principal('user', ['alice']))
+    const own = await get('alice')
+    expect(own.status).toBe(200)
+    expect(own.body).toMatchObject({ configured: true, kind: 'token', accessToken: 'syt_token_of_alice' })
+    expect(own.body).not.toHaveProperty('limited')
+  })
+
+  it('超管取任意档位 → 下发凭据', async () => {
+    setStudioSessionPrincipalForTests(principal('super_admin', []))
+    const any = await get('orchestrator')
+    expect(any.status).toBe(200)
+    expect(any.body).toMatchObject({ configured: true, accessToken: 'syt_token_of_orchestrator' })
+  })
+
+  it('未登录带 ?profile= → 维持 200＋limited（不因归属判定变成错误）', async () => {
+    setStudioSessionPrincipalForTests(() => Promise.resolve(null))
+    const anon = await get('orchestrator')
+    expect(anon.status).toBe(200)
+    expect(anon.body).toMatchObject({ configured: true, limited: true, kind: 'token' })
+    expect(Object.keys(anon.body)).not.toContain('accessToken')
   })
 })

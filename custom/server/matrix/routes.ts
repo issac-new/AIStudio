@@ -5,12 +5,21 @@ import { isSafeProfileName, listProfileMatrixAccounts, readGatewayMatrixEnv, rea
 import { loadMatrixSession } from './session-store';
 import { elementWebDirExists, getMatrixServerInfo } from './server-info';
 import { loadUpstreamModule } from '../lib/upstream';
+import { canAccessProfile } from '../platform/authz/policy';
+import type { PlatformPrincipal } from '../../platform/contracts/identity';
 
 // 测试接缝（与 zcode/engine-controller 的 setAuthEnabledProbeForTests 同形态）：
-// 单测注入软闸判定，避免在 vitest 里拉上游鉴权模块与真实用户库。
-let studioSessionProbe: ((ctx: Koa.Context) => Promise<boolean>) | null = null;
+// 单测注入会话判定，避免在 vitest 里拉上游鉴权模块与真实用户库。
+// 布尔探针只为兼容既有用例：true 视为超管会话（任何档位都可取），false 视为未登录。
+// 要构造普通用户对档位的归属，用 setStudioSessionPrincipalForTests。
+type SessionResolver = (ctx: Koa.Context) => Promise<PlatformPrincipal | null>;
+let studioSessionResolver: SessionResolver | null = null;
 export function setStudioSessionProbeForTests(fn: ((ctx: Koa.Context) => Promise<boolean>) | null): void {
-  studioSessionProbe = fn;
+  studioSessionResolver = fn
+    ? async (ctx) => ((await fn(ctx))
+      ? { id: 0, username: 'session-probe', role: 'super_admin', status: 'active', profiles: [] }
+      : null)
+    : null;
 }
 
 /**
@@ -22,32 +31,33 @@ export function setStudioSessionProbeForTests(fn: ((ctx: Koa.Context) => Promise
  * false，路由进入 limited 降级形态（只回元数据、不下发凭据）；校验失败不返回 401——
  * 会话过期是常态，渲染成错误弹窗会把常态变故障。
  */
-async function hasValidStudioSession(ctx: Koa.Context): Promise<boolean> {
-  if (studioSessionProbe) return studioSessionProbe(ctx);
+export function setStudioSessionPrincipalForTests(fn: SessionResolver | null): void {
+  studioSessionResolver = fn;
+}
+
+/** 解析请求持有的 Studio 登录主体；无效或链上任何一步失败返回 null（调用方进入 limited 降级）。
+ *  验签与账号判定整个复用上游 authenticateUserToken（与 requireUserJwt 同一函数）：
+ *  令牌有效、账号在役、且有档位授权才返回主体，档位清单随主体带回（供按名取档位凭据时判归属）。 */
+async function studioSessionPrincipal(ctx: Koa.Context): Promise<PlatformPrincipal | null> {
+  if (studioSessionResolver) return studioSessionResolver(ctx);
   try {
     const auth = ctx.headers.authorization || '';
     const token = typeof auth === 'string' && auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
-    if (!token) return false;
-    const { verifyUserJwt } = loadUpstreamModule(
+    if (!token) return null;
+    const { authenticateUserToken } = loadUpstreamModule(
       () => require('../../../../upstream/hermes-studio/packages/server/src/modules/studio/middleware/auth'),
       'hermes-studio', 'packages', 'server', 'src', 'modules', 'studio', 'middleware', 'auth',
-    ) as { verifyUserJwt: (t: string, s: string) => { sub: string | number } | null };
-    const { getToken } = loadUpstreamModule(
-      () => require('../../../../upstream/hermes-studio/packages/server/src/modules/studio/services/auth/token-auth'),
-      'hermes-studio', 'packages', 'server', 'src', 'modules', 'studio', 'services', 'auth', 'token-auth',
-    ) as { getToken: () => Promise<string> };
-    const { findUserById } = loadUpstreamModule(
-      () => require('../../../../upstream/hermes-studio/packages/server/src/modules/studio/repositories/users-store'),
-      'hermes-studio', 'packages', 'server', 'src', 'modules', 'studio', 'repositories', 'users-store',
-    ) as { findUserById: (id: string | number) => { status?: string } | null };
-    const secret = process.env.AUTH_JWT_SECRET || await getToken();
-    const payload = verifyUserJwt(token, secret);
-    if (!payload) return false;
-    const user = findUserById(payload.sub);
-    return !!user && user.status === 'active';
+    ) as { authenticateUserToken: (token: string) => Promise<Omit<PlatformPrincipal, 'status'> | null> };
+    const user = await authenticateUserToken(token);
+    // 能走到这里账号必是在役；状态字段补上供 canAccessProfile 判档位归属。
+    return user ? { ...user, status: 'active' } : null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+async function hasValidStudioSession(ctx: Koa.Context): Promise<boolean> {
+  return (await studioSessionPrincipal(ctx)) !== null;
 }
 
 /** TCP 对端是否本机回环（127.0.0.0/8 / ::1 / ::ffff:127.x）。 */
@@ -148,7 +158,8 @@ export function registerMatrixAuthRoutes(app: Koa) {
   router.get('/gateway-credentials', async (ctx) => {
     if (!guardLoopbackGatewayAccess(ctx)) return;
     // 登录会话软闸：未持有有效 Studio 登录令牌时只回元数据（limited），不下发凭据
-    const authed = await hasValidStudioSession(ctx);
+    const principal = await studioSessionPrincipal(ctx);
+    const authed = principal !== null;
 
     // ctx.query 防御：真实 koa 恒有 query（querystring 解析产物），此处 ?? {} 兼容
     // 路由单测的裸 fakeCtx（见 routes.test.ts fakeCtx 构造）
@@ -158,6 +169,15 @@ export function registerMatrixAuthRoutes(app: Koa) {
       if (!isSafeProfileName(profile)) {
         ctx.status = 400;
         ctx.body = { configured: false, reason: 'invalid_profile_name' };
+        return;
+      }
+      // 按名取他人档位的凭据等于拿到那个档位的 Matrix 身份：已登录的调用者须对该档位有归属
+      //（超管或本人有授权的档位），越权直接 403 且不透露该档位是否配置。未登录维持软闸口径：
+      // 200 只回元数据（会话过期是常态，不渲染成错误）。
+      //（规格 2026-12-09-critical-retro-batch1-stop-loss 变更 5：此前只验档位名合法。）
+      if (principal && !canAccessProfile(principal, profile)) {
+        ctx.status = 403;
+        ctx.body = { configured: false, reason: 'profile_forbidden' };
         return;
       }
       const env = readProfileMatrixEnv(profile);

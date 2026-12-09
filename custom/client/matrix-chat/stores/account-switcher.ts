@@ -9,7 +9,10 @@
 //   manual 手动账号——vault 取留底凭据直切，不动档位。
 // 顺序约束（D2）：先 matrix-login 后切档位——登录失败（401 失效/403 待激活/409 冲突）
 // 时档位与本地凭据均未被触动；登录成功而档位切换失败的残余由重试幂等修复。
-import { setApiKey } from '@/api/client'
+// 请求鉴权（规格 2026-12-09-critical-retro-batch1-stop-loss 变更 5）：取档位凭据与切档位
+// 两个请求都带当前登录令牌。此前用裸 fetch，服务端的会话软闸恒判未登录（只回元数据），
+// 档位切换恒报「档位未配置」；服务端按登录主体判档位归属后，越权回 403。
+import { getApiKey, setApiKey } from '@/api/client'
 import {
   getVaultAccount,
   matrixSdkLogin,
@@ -31,6 +34,14 @@ export class PendingAccountError extends Error {
   constructor(message: string) {
     super(message)
     this.name = 'PendingAccountError'
+  }
+}
+
+/** 对目标档位没有授权（gateway-credentials?profile= 403）：需要该档位的授权，或由平台超级管理员操作。 */
+export class ProfileForbiddenError extends Error {
+  constructor(profile: string) {
+    super(`无权切换到档位 ${profile}（需要对该档位有授权，或由平台超级管理员操作）`)
+    this.name = 'ProfileForbiddenError'
   }
 }
 
@@ -107,11 +118,21 @@ interface ProfileCredentialsResponse {
   limited?: boolean
 }
 
+/** 带登录令牌的请求。URL 仍由调用方经 deploymentUrl 给（部署在子路径时带前缀）；
+ *  令牌读上游 api/client 的 getApiKey（与所有业务请求同一事实源）。 */
+function authedFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  const headers = new Headers(init.headers ?? {})
+  const token = getApiKey()
+  if (token && !headers.has('Authorization')) headers.set('Authorization', `Bearer ${token}`)
+  return fetch(path, { ...init, headers })
+}
+
 async function fetchProfileCredentials(profile: string): Promise<MatrixCredentials> {
   const { deploymentUrl } = await import('@/utils/deployment-url')
-  const res = await fetch(deploymentUrl(`/api/matrix/gateway-credentials?profile=${encodeURIComponent(profile)}`))
+  const res = await authedFetch(deploymentUrl(`/api/matrix/gateway-credentials?profile=${encodeURIComponent(profile)}`))
   if (res.status === 404) throw new ProfileNotConfiguredError(profile)
   if (res.status === 400) throw new ProfileNotConfiguredError(profile)
+  if (res.status === 403) throw new ProfileForbiddenError(profile)
   if (!res.ok) throw new Error(`读取档位凭据失败（${res.status}）`)
   const g = await res.json() as ProfileCredentialsResponse
   // limited（未登录 AIStudio）与未配置同走手动登录路径；此处只保证不触碰 g.password/accessToken
@@ -133,16 +154,19 @@ async function fetchProfileCredentials(profile: string): Promise<MatrixCredentia
   return { homeserverUrl: g.homeserverUrl, accessToken: g.accessToken, userId: g.userId, deviceId: '' }
 }
 
-/** PUT /api/hermes/profiles/active（档位联动）。返回是否成功；403 权限不足走降级语义。 */
+/** PUT /api/hermes/profiles/active（档位联动）。403=权限不足，走降级语义（身份已切、档位未切）；
+ *  其他失败抛错——此前任何非 2xx 都被当成权限不足后照常写本地凭据并整页刷新。 */
 async function switchActiveProfile(profile: string): Promise<boolean> {
   const { deploymentUrl } = await import('@/utils/deployment-url')
-  const res = await fetch(deploymentUrl('/api/hermes/profiles/active'), {
+  const res = await authedFetch(deploymentUrl('/api/hermes/profiles/active'), {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
-    // api_key 随请求中间件注入（requireSuperAdmin 校验当前登录身份）
+    // requireSuperAdmin 按请求头里的登录令牌校验当前身份
     body: JSON.stringify({ name: profile }),
   })
-  return res.ok
+  if (res.ok) return true
+  if (res.status === 403) return false
+  throw new Error(`档位切换失败（${res.status}）——身份未切换，请重试`)
 }
 
 /** 切换收尾：写活跃凭据（自动入仓）+ JWT + 清手动登出标记。 */
