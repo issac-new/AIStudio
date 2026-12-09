@@ -1450,3 +1450,8 @@
 # 缺陷，vue-tsc 全量错误 17→19 触棘轮；page-script.ts:39 mountPage 返回联合含 void）。两处调用点改 typeof
 # 判型后直调，运行时语义不变。宿主独有补丁回植顺延自 832 起。须在基线 v0.8.39 之后。
 831-client-trusted-page-void-disposer-callfix.patch
+# 832：平台路由政策纳管四个高风险路由器（规格 2026-12-09-critical-retro-batch1-stop-loss 变更 1）——orgloop、
+# runtime-verify、skillgov 生成面与存储面进 platformProtectedRouters。此前这些端点挂在认证之后但不在受管清单，
+# 任何登录用户可调合并执行与任意目录生成；纳管后写路由未登记即 403，执行与授权表改写类限超管。
+# 须在 758 之后（改的是 758 引入的清单行）。基线 v0.8.39。
+832-studio-platform-route-manage-highrisk.patch

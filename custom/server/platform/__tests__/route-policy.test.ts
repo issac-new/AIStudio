@@ -10,6 +10,10 @@ import { approvalsRoutes } from '../../approval-inbox/pending-controller'
 import { autonomyLadderRoutes } from '../../autonomyladder/autonomy-ladder-controller'
 import { sessionModeRoutes } from '../../permmodes/session-mode-controller'
 import { userenvRoutes } from '../../userenv/controller'
+import { orgloopRouter } from '../../orgloop/orgloop-controller'
+import { runtimeVerifyRoutes } from '../../runtime-verify/runtime-verify'
+import skillgovGeneratorRoutes from '../../skillgov/skillgov-controller'
+import skillgovStoreRoutes from '../../skillgov/skillgov-store'
 import {
   assertNoPolicyPathOverlap,
   assertPlatformRoutePolicies,
@@ -25,6 +29,10 @@ const managedRouters = [
   autonomyLadderRoutes,
   sessionModeRoutes,
   approvalsRoutes,
+  orgloopRouter,
+  runtimeVerifyRoutes,
+  skillgovGeneratorRoutes,
+  skillgovStoreRoutes,
 ]
 
 function routeKeys(routers: Router[]): string[] {
@@ -89,7 +97,14 @@ describe('平台路由政策真实覆盖', () => {
   it('生产调用形态真执行：两组并集对账一次不抛，双链 enforce 均可执行（Critical 1 回归，探针取反版）', async () => {
     // 复刻 753 注入后的生产调用形态：分组与 registry 与 bootstrap/routes.ts 完全一致
     const platformPublicRouters = [healthRoutes, authPublicRoutes]
-    const platformProtectedRouters = [userenvRoutes, autonomyLadderRoutes, sessionModeRoutes, approvalsRoutes]
+    const platformProtectedRouters = [
+      userenvRoutes, autonomyLadderRoutes, sessionModeRoutes, approvalsRoutes,
+      orgloopRouter, runtimeVerifyRoutes, skillgovGeneratorRoutes, skillgovStoreRoutes,
+    ]
+    expect(readFileSync(resolve(
+      __dirname,
+      '../../../../vendor/hermes-studio/packages/server/src/bootstrap/routes.ts',
+    ), 'utf8')).toContain('orgloopRouter, runtimeVerifyRoutes, skillgovGeneratorRoutes, skillgovStoreRoutes,')
     expect(() => assertPlatformRoutePolicies([...platformPublicRouters, ...platformProtectedRouters], platformRoutePolicies))
       .not.toThrow()
     // 双链 enforce 同形态可执行：公开链健康检查直过；受保护链 profile 读走归属判定
@@ -347,5 +362,83 @@ describe('路径归一：trailing-slash 不得绕过重叠判定与对账（P2 T
       { method: 'POST', pathPattern: '/api/z/', access: 'authenticated' },
     ]
     expect(() => assertPlatformRoutePolicies([router], policies)).toThrow(/without matching routes/)
+  })
+})
+
+describe('高风险域纳管（规格 2026-12-09-critical-retro-batch1-stop-loss 变更 1）', () => {
+  // 此前这四个路由器挂在认证之后但不在受管清单里：任何登录用户都能触发合并推送、
+  // 任意目录生成与按请求体起进程。
+  const highRiskRouters = [orgloopRouter, runtimeVerifyRoutes, skillgovGeneratorRoutes, skillgovStoreRoutes]
+  const HIGH_RISK_PREFIXES = ['/api/hermes/orgloop', '/api/hermes/runtime-verify', '/api/skillgov']
+  const highRiskPolicies = platformRoutePolicies.filter((policy) =>
+    HIGH_RISK_PREFIXES.some((prefix) => policy.pathPattern.startsWith(prefix)))
+  const SUPER_ADMIN_WRITES = [
+    'POST /api/hermes/orgloop/gate-repair',
+    'POST /api/hermes/orgloop/gate-repair/:id/transition',
+    'POST /api/hermes/orgloop/merge-run',
+    'POST /api/hermes/orgloop/clearance/resolve',
+    'POST /api/hermes/orgloop/clearance/waive',
+    'PUT /api/hermes/orgloop/key-ledger',
+    'POST /api/hermes/runtime-verify/miniprogram',
+    'POST /api/hermes/runtime-verify/browser',
+    'POST /api/hermes/runtime-verify/service',
+    'POST /api/hermes/runtime-verify/evidence-check',
+    'POST /api/skillgov/generator/run',
+    'POST /api/skillgov/scan',
+    'PUT /api/skillgov/role-mappings',
+    'POST /api/skillgov/provision/apply',
+    'POST /api/skillgov/provision/rollback',
+    'PUT /api/skillgov/provision/manifest',
+  ]
+  const member = { id: 7, username: 'alice', role: 'user', status: 'active', profiles: ['alice'] } as const
+  const superAdmin = { id: 1, username: 'root', role: 'super_admin', status: 'active', profiles: ['root'] } as const
+  const concrete = (pattern: string): string => pattern.replace(/:[A-Za-z]+/g, 'x1')
+
+  it('四个路由器共 33 条路由全部登记；超管档恰好是 16 条执行与改写类端点', () => {
+    expect(highRiskPolicies).toHaveLength(33)
+    expect(highRiskPolicies.filter((policy) => policy.access === 'super-admin')
+      .map((policy) => `${policy.method} ${policy.pathPattern}`).sort()).toEqual([...SUPER_ADMIN_WRITES].sort())
+    // 读面与不改授权对象的留痕面保持登录档，没有被顺手抬成超管
+    expect(highRiskPolicies.filter((policy) => policy.access === 'authenticated')).toHaveLength(17)
+  })
+
+  it.each(SUPER_ADMIN_WRITES)('普通登录用户调 %s → 403，不进入处理函数', async (key) => {
+    const [method, pattern] = key.split(' ') as [string, string]
+    const ctx = contextFor(method, concrete(pattern), member)
+    const next = await runGuard(highRiskRouters, platformRoutePolicies, ctx)
+    expect(next).not.toHaveBeenCalled()
+    expect(ctx.status).toBe(403)
+  })
+
+  it('未登录调超管档端点 → 401；超管全部放行', async () => {
+    for (const key of SUPER_ADMIN_WRITES) {
+      const [method, pattern] = key.split(' ') as [string, string]
+      const anon = contextFor(method, concrete(pattern))
+      expect(await runGuard(highRiskRouters, platformRoutePolicies, anon)).not.toHaveBeenCalled()
+      expect(anon.status).toBe(401)
+      expect(await runGuard(highRiskRouters, platformRoutePolicies, contextFor(method, concrete(pattern), superAdmin)))
+        .toHaveBeenCalledTimes(1)
+    }
+  })
+
+  it('登录档端点：登录用户放行、未登录 401', async () => {
+    for (const policy of highRiskPolicies.filter((item) => item.access === 'authenticated')) {
+      const path = concrete(policy.pathPattern)
+      expect(await runGuard(highRiskRouters, platformRoutePolicies, contextFor(policy.method, path, member)))
+        .toHaveBeenCalledTimes(1)
+      const anon = contextFor(policy.method, path)
+      expect(await runGuard(highRiskRouters, platformRoutePolicies, anon)).not.toHaveBeenCalled()
+      expect(anon.status).toBe(401)
+    }
+  })
+
+  it('这四个域里日后新增的写路由未登记 → 启动对账失败，请求时即便超管也 403', async () => {
+    const rogue = new Router({ prefix: '/api/skillgov' })
+    rogue.post('/generator/wipe', async () => {})
+    expect(() => assertPlatformRoutePolicies([...managedRouters, rogue], platformRoutePolicies))
+      .toThrow('Unregistered write routes: POST /api/skillgov/generator/wipe')
+    const ctx = contextFor('POST', '/api/skillgov/generator/wipe', superAdmin)
+    expect(await runGuard([rogue], platformRoutePolicies, ctx)).not.toHaveBeenCalled()
+    expect(ctx.status).toBe(403)
   })
 })

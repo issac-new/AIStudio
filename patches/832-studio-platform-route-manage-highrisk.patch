@@ -1,0 +1,18 @@
+diff --git a/packages/server/src/bootstrap/routes.ts b/packages/server/src/bootstrap/routes.ts
+index 653ce8e..b660a11 100644
+--- a/packages/server/src/bootstrap/routes.ts
++++ b/packages/server/src/bootstrap/routes.ts
+@@ -455,7 +455,12 @@ async function initLoopSubsystem(): Promise<void> {
+  */
+ export function registerRoutes(app: any, authMiddleware: Array<(ctx: Context, next: Next) => Promise<void>>) {
+   const platformPublicRouters = [healthRoutes, authPublicRoutes]
+-  const platformProtectedRouters = [userenvRoutes, autonomyLadderRoutes, sessionModeRoutes, approvalsRoutes]
++  // overlay[platform-route-manage-highrisk]（补丁 832）：orgloop、runtime-verify、skillgov 的两个路由器
++  // 纳入受管清单——写路由未登记即 403，执行类与授权表改写限超管（规格 2026-12-09 批一变更 1）。
++  const platformProtectedRouters = [
++    userenvRoutes, autonomyLadderRoutes, sessionModeRoutes, approvalsRoutes,
++    orgloopRouter, runtimeVerifyRoutes, skillgovGeneratorRoutes, skillgovStoreRoutes,
++  ]
+   // 对账在两组并集上一次完成——政策注册表是全量，分组各查会把对方组的政策判成悬垂（审查 Critical 1）。
+   assertPlatformRoutePolicies([...platformPublicRouters, ...platformProtectedRouters], platformRoutePolicies)
+ 
