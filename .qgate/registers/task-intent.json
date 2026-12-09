@@ -1,26 +1,29 @@
 {
-  "taskId": "n39-1821-harness-gates-20261209",
-  "statement": "N39-18/19/20/21 推演守门与推送留痕硬化批——用户 2026-12-09 令「完成未做」：vitest 失败输出可见、降级与缺席放行留痕、入口清配置类 GIT 变量、钉锚夹具显式 master 分支；两守门测试＋五枚变异探针；台账回填并新增 N39-22",
+  "taskId": "hermes-agent-v1000-swap-20261208",
+  "statement": "hermes-agent 换血批全链：v0.23.6→v1.0.0 基线替换＋122 补丁重锚（105 直放＋17 移植）＋runtime 覆盖层 72 条目逐件判定＋载体链 v1.0.0-team.1＋四项裁决执行（P-1 退役 375/396、P-2 子代理步数上限跟进上游不限、P-3 团队包修正、P-4 工具钉版刷新；H-1 宿主面用户已手动升级闭账）——用户指令「升级hermes agent 到1.0.0」「合入 main，p-1 退役，p-2 跟进，p-3 修正，p-4 直接刷新，h-1 宿主已手动升级」",
   "scope": [
-    "simharness/**",
-    "custom/__tests__/**",
-    "custom/qgate/**",
-    ".swarm-yuan/**",
+    "vendor/**",
+    "patches/**",
+    ".archived-patches/**",
+    "runtime/**",
+    "runtime-manifest.json",
+    "team/**",
     "docs/**",
+    "custom/**",
+    "scripts/**",
+    "README.md",
+    "AGENTS.md",
+    "RELEASE-MANIFEST.json",
+    ".swarm-yuan/**",
     ".qgate/registers/**"
   ],
   "acceptance": [
-    "When run-gates.sh 内 vitest 返回非 0 Then 完整输出照常打印且退出码透传",
-    "When 回归矩阵降级或缺席降级放行 Then gate-deny.jsonl 各多一条带退出码的 prepush-bypass",
-    "When 带 GIT_CONFIG_PARAMETERS 进入 run-gates.sh Then 夹具环境已无该变量",
-    "When 苹果版 git 环境跑钉锚测试 Then 3 例通过"
+    "When clean+inject 跑 Then 530/530 applied 零失败",
+    "When regress merge scope 跑 Then 16 面全过",
+    "When runtime-manifest-reconcile --check 跑 Then rc=0 全定性",
+    "When 逐文件 pytest 新旧对红集 Then 净红不增",
+    "When 合入 main 推送 Then pre-push 门全过"
   ],
-  "confirmedBy": "用户 2026-12-09 对「完成未做」的指令",
-  "confirmedAt": "2026-12-09T01:51:13.860Z",
-  "revisions": [
-    {
-      "at": "2026-12-09T01:51:13.860Z",
-      "reason": "登记文件自身与两道门绑定属随批机械件（N38 批同款）——补 .qgate/registers/** 与 custom/qgate/** 门绑定文件进范围"
-    }
-  ]
+  "confirmedBy": "用户 2026-12-09 指令",
+  "confirmedAt": "2026-12-09T02:24:49.432Z"
 }
