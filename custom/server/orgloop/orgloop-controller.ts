@@ -10,18 +10,19 @@
  *   GET  /api/hermes/orgloop/gate-repairs?status=open
  *
  * PR-6 合并流水线端点：受控合并执行面（POST /api/hermes/orgloop/merge-run）——
- * 参数=分支集/目标/策略；执行=git merge --no-ff 带 precheck（目标存在+禁强推）
- * 与日志留痕；fail-closed：ORGLOOP_REPO_ROOT 未配置即 503（生产不开 env 即关）。
+ * 参数=分支集/目标/策略；执行核见 merge-run.ts：在临时工作树里 git merge --no-ff 带
+ * precheck（目标存在＋普通推送非强推）与日志留痕，共享检出的分支与工作区不被触碰，
+ * 同一时刻只跑一个合并；fail-closed：ORGLOOP_REPO_ROOT 未配置即 503（生产不开 env 即关）。
  * V8.30 职责归位后驱动侧不再代做合并——本端点是兜底通道的产品化正身。
  *
  * 挂载：B 类 patch 636（bootstrap/routes.ts，同 631 模式）。
  */
 import type { Context } from 'koa'
 import Router from '@koa/router'
-import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { isSensitiveKey } from '../toolcontract/contract'
+import { isValidRef, runMergeRun, type MergeRunResult } from './merge-run'
 
 const router = new Router({ prefix: '/api/hermes/orgloop' })
 
@@ -98,33 +99,32 @@ function repoRoot(): string | null {
   return r && existsSync(r) ? r : null
 }
 
-router.post('/merge-run', (ctx: Context) => {
+// 合并单飞：同一时刻只跑一个合并。进程内标记（多实例部署时各实例各一把）。
+let mergeInFlight = false
+type MergeRunner = (input: { root: string; branches: string[]; target: string }) => Promise<MergeRunResult>
+let mergeRunner: MergeRunner = (input) => runMergeRun(input)
+/** 测试注入面：替换执行核以构造慢执行与并发。 */
+export function _setMergeRunnerForTests(runner: MergeRunner | null): void {
+  mergeRunner = runner ?? ((input) => runMergeRun(input))
+}
+
+router.post('/merge-run', async (ctx: Context) => {
   const root = repoRoot()
   if (!root) { ctx.status = 503; ctx.body = { error: 'orgloop merge 未配置（ORGLOOP_REPO_ROOT 缺席=fail-closed）' }; return }
   const b = ctx.request.body as { branches?: unknown; target?: unknown } | undefined
-  const branches = Array.isArray(b?.branches) ? (b!.branches as unknown[]).filter(x => /^[A-Za-z0-9._\/-]{1,120}$/.test(String(x))).map(String) : []
-  const target = typeof b?.target === 'string' && /^[A-Za-z0-9._\/-]{1,120}$/.test(b.target) ? b.target : ''
-  if (branches.length === 0 || !target) { ctx.status = 400; ctx.body = { error: 'branches[] 与 target 必填（受控字符集）' }; return }
-  const git = (args: string[]): string => execFileSync('git', ['-C', root, ...args], { encoding: 'utf-8', timeout: 120_000 })
-  const log: string[] = []
+  const requested = Array.isArray(b?.branches) ? (b!.branches as unknown[]) : []
+  const branches = requested.filter((x) => typeof x === 'string' && isValidRef(x)).map(String).slice(0, 32)
+  const target = typeof b?.target === 'string' && isValidRef(b.target) ? b.target : ''
+  if (requested.length === 0 || !target) { ctx.status = 400; ctx.body = { error: 'branches[] 与 target 必填（受控字符集）' }; return }
+  if (branches.length === 0) { ctx.status = 400; ctx.body = { error: 'branches[] 没有合法的分支名（受控字符集；不得以 - 开头）' }; return }
+  if (mergeInFlight) { ctx.status = 409; ctx.body = { ok: false, code: 'merge_in_progress', error: '上一个合并还在执行，稍后再试' }; return }
+  mergeInFlight = true
   try {
-    git(['fetch', 'origin'])
-    // precheck：目标在远端在位（不造新基线）；禁强推由推送方式保证（普通 push）
-    git(['rev-parse', '--verify', `origin/${target}`])
-    git(['checkout', '-q', '-B', target, `origin/${target}`])
-    const merged: string[] = [], skipped: string[] = []
-    for (const br of branches) {
-      if (git(['rev-parse', '--verify', `origin/${br}`]).trim()) {
-        git(['merge', '--no-ff', `origin/${br}`, '-m', `merge: ${br} into ${target} (orgloop pipeline PR-6)`])
-        merged.push(br); log.push(`merged ${br}`)
-      } else { skipped.push(br); log.push(`skip ${br} (absent on origin)`) }
-    }
-    git(['push', '-q', 'origin', target])
-    ctx.body = { ok: true, target, merged, skipped, log }
-  } catch (exc) {
-    try { git(['merge', '--abort']) } catch { /* nothing to abort */ }
-    ctx.status = 500
-    ctx.body = { ok: false, target, log, error: (exc as Error).message.slice(0, 300) }
+    const result = await mergeRunner({ root, branches, target })
+    ctx.status = result.ok ? 200 : (result.status ?? 500)
+    ctx.body = result
+  } finally {
+    mergeInFlight = false
   }
 })
 
