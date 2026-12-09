@@ -21,10 +21,13 @@ beforeAll(() => {
   origin = join(FIX, 'origin.git')
   ws = join(FIX, 'ws')
   // 远端仓：两版 docs/design/app.md（v1 缺项 / v2 修订）
-  run(`git init --bare -q ${JSON.stringify(origin)}`)
+  // N39-21（2026-12-09）：建仓显式 -b master——钩子环境里的 git 随推送方变化，苹果版
+  // /usr/bin/git 的系统配置 init.defaultBranch=main 会让默认建仓落在 main，下面写死的
+  // push origin master 与 origin/master 断言就会秒拒（2026-12-08 三次推送被拦的发火点）。
+  run(`git init --bare -q -b master ${JSON.stringify(origin)}`)
   const seed = join(FIX, 'seed')
   mkdirSync(join(seed, 'docs/design'), { recursive: true })
-  run('git init -q . && git config user.email t@t && git config user.name t', seed)
+  run('git init -q -b master . && git config user.email t@t && git config user.name t', seed)
   writeFileSync(join(seed, 'docs/design/app.md'), 'v1 缺项版\n', 'utf8')
   run('git add -A && git commit -qm v1 && git remote add origin ' + JSON.stringify(origin) + ' && git push -q origin master', seed)
   writeFileSync(join(seed, 'docs/design/app.md'), 'v2 修订版（缺项全闭合）\n', 'utf8')

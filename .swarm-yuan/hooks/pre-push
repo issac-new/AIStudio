@@ -160,6 +160,11 @@ if [ "${QGATE_PREPUSH_SKIP:-0}" != "1" ] && [ -f "$ROOT/custom/qgate/src/cli.ts"
             exit 1
           fi
           echo "[regress] 推送前回归矩阵未通过（QGATE_PREPUSH_ENFORCE=0 只告警）；置 1 即拦截。" >&2
+          # N39-19（2026-12-09）：门没过却降级放行，与其他三处逃生门同格式留痕，target 带退出码。
+          _audit_dir="$ROOT/.swarm-yuan"
+          mkdir -p "$_audit_dir" 2>/dev/null || true
+          _ts="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          printf '{"ts":"%s","tool":"git-push","target":"%s","gates":"prepush-bypass"}\n' "$_ts" "regression-matrix rc=$_rm_rc QGATE_PREPUSH_ENFORCE=0" >> "$_audit_dir/gate-deny.jsonl" 2>/dev/null || true
         fi
       elif [ "${QGATE_PREPUSH_ENFORCE:-1}" = "1" ]; then
         # 执行器或矩阵缺席＝测试面未执行；未执行不算通过，同样按强制档拦下。
@@ -167,6 +172,11 @@ if [ "${QGATE_PREPUSH_SKIP:-0}" != "1" ] && [ -f "$ROOT/custom/qgate/src/cli.ts"
         exit 1
       else
         echo "[regress] 回归矩阵或其执行器缺席，推送前测试面未执行（QGATE_PREPUSH_ENFORCE=0 只告警）。" >&2
+        # N39-19（2026-12-09）：缺席+降级同样是「门没过却放行」，穷举留痕（D5）。
+        _audit_dir="$ROOT/.swarm-yuan"
+        mkdir -p "$_audit_dir" 2>/dev/null || true
+        _ts="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+        printf '{"ts":"%s","tool":"git-push","target":"%s","gates":"prepush-bypass"}\n' "$_ts" "regression-matrix missing QGATE_PREPUSH_ENFORCE=0" >> "$_audit_dir/gate-deny.jsonl" 2>/dev/null || true
       fi
     fi
   else

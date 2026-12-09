@@ -10,6 +10,13 @@ set -euo pipefail
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_COMMON_DIR GIT_OBJECT_DIRECTORY \
   GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_QUARANTINE_PATH GIT_INDEX_VERSION \
   GIT_NAMESPACE GIT_CEILING_DIRECTORIES GIT_DISCOVERY_ACROSS_FILESYSTEM
+# N39-20（2026-12-09）：配置类变量同样由外层 git 传给钩子子进程——推送命令行上的 -c 会经
+# GIT_CONFIG_PARAMETERS 进来，空前缀 insteadOf 把夹具的本地路径远端改写成 https 而失败
+# （2026-12-08 对照复现实锤）。GLOBAL/SYSTEM/NOSYSTEM 同属会改 git 行为的配置通道。
+unset GIT_CONFIG_PARAMETERS GIT_CONFIG_COUNT GIT_CONFIG_GLOBAL GIT_CONFIG_SYSTEM GIT_CONFIG_NOSYSTEM
+# KEY_n 是编号变量（每个命令行 -c 一条），数量不定，按 env 扫描动态清。
+_unset_keys="$(env | sed -n 's/^\(GIT_CONFIG_KEY_[0-9][0-9]*\)=.*/\1/p')"
+if [ -n "$_unset_keys" ]; then unset $_unset_keys; fi
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 # sh 守门先跑（2026-10-10 起：此前 sh 守门无聚合入口从未被自动执行，run12 源层
 # HARD=0 在 F1-F18/V8.5 轮回潮 167 处即此缺口——守门不跑等于没有守门）。
@@ -38,12 +45,17 @@ if [ -x "$HERE/node_modules/.bin/vitest" ]; then
   # 抖动（机器负载高时 3 跑中 2 次），180/180 全过但 rc=1 假红，prelaunch ① 被假红
   # 拦过两次。判据=测试全过（无 FAIL 行）且唯一错误是 worker RPC 超时→重跑一次；
   # 重跑仍红=真问题放行失败。禁无脑 retry（那会掩盖真失败）。
-  _vt_out="$("$HERE/node_modules/.bin/vitest" run --root "$HERE" "$@" 2>&1)"; _vt_rc=$?
+  # N39-18（2026-12-09）：赋值后必须挂 || 捕获退出码——set -e 下命令替换返回非 0 会让脚本
+  # 在打印前当场退出，vitest 的完整输出全被吞、重跑分支不可达（2026-12-08 三次推送被拦
+  # 后无法定位失败用例的直接原因）。|| 形式拿同一退出码且不触发 errexit。
+  _vt_rc=0
+  _vt_out="$( "$HERE/node_modules/.bin/vitest" run --root "$HERE" "$@" 2>&1 )" || _vt_rc=$?
   if [ "$_vt_rc" -ne 0 ] && ! grep -qE '(^| )FAIL |✗ |failed \(' <<< "$(printf '%s' "$_vt_out")" \
      && grep -q 'Timeout calling' <<< "$(printf '%s' "$_vt_out")" \
      && grep -qE 'Tests +[0-9]+ passed' <<< "$(printf '%s' "$_vt_out")"; then
     echo "[gates] vitest worker RPC 超时但测试全过——重跑一次（区分基础设施抖动与真失败）"
-    _vt_out="$("$HERE/node_modules/.bin/vitest" run --root "$HERE" "$@" 2>&1)"; _vt_rc=$?
+    _vt_rc=0
+    _vt_out="$( "$HERE/node_modules/.bin/vitest" run --root "$HERE" "$@" 2>&1 )" || _vt_rc=$?
   fi
   printf '%s\n' "$_vt_out"
   exit $_vt_rc
