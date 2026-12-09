@@ -243,7 +243,7 @@ ASSETS="$(gh release view "$TAG" -R "$REPO" --json assets --jq '.assets[].name')
   || { echo "✗ 无法读取 Release 资产列表" >&2; exit 1; }
 missing=0
 for asset in $EXPECTED; do
-  if printf '%s\n' "$ASSETS" | grep -qxF "$asset"; then
+  if grep -qxF "$asset" <<< "$ASSETS"; then
     echo "  ✓ $asset"
   else
     echo "  ✗ 缺资产: $asset" >&2

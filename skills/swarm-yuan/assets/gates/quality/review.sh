@@ -30,9 +30,9 @@ check_review() {
         # 收紧为严重度标签形态；括号字面量用 POSIX 规范类（[([]/[])]，反斜杠转义在
         # 字符类内是未定义行为，BSD grep C locale 下 [\[(] 不识别——fixture 环境实证）；
         # 中文分支拆开单独求值（多分支混多字节在 C locale 下有整式失效面，R125 awk 同族坑）。
-        if { echo "$diff_output" | grep -qiE '(^|[^a-z])(high|critical)[^a-z]+[1-9]|severity:[[:space:]]*(high|critical)|(high|critical)[[:space:]]+issue|[([](high|critical)[])]' \
-             || echo "$diff_output" | grep -qE '(高|严重)(级|问题|缺陷)'; } \
-          && ! echo "$diff_output" | grep -qiE '(no|zero|0)[[:space:]]+(high|critical)|high[^a-z0-9]*0[[:space:]]*(issue|finding|problem)'; then
+        if { grep -qiE '(^|[^a-z])(high|critical)[^a-z]+[1-9]|severity:[[:space:]]*(high|critical)|(high|critical)[[:space:]]+issue|[([](high|critical)[])]' <<< "$diff_output" \
+             || grep -qE '(高|严重)(级|问题|缺陷)' <<< "$diff_output"; } \
+          && ! grep -qiE '(no|zero|0)[[:space:]]+(high|critical)|high[^a-z0-9]*0[[:space:]]*(issue|finding|problem)' <<< "$diff_output"; then
           fail "ocr review 检测到 High/Critical 级问题（须修复）"
           found=1
         fi
@@ -67,7 +67,7 @@ check_review() {
           trace_tool "ocr" "scan --path $scan_dirs"
           local _scan_out
           _scan_out=$(ocr scan --path "$scan_dirs" --audience agent --format text 2>&1 | tail -30 || true)
-          if [[ -n "$_scan_out" ]] && ! printf '%s' "$_scan_out" | grep -q '^Error'; then
+          if [[ -n "$_scan_out" ]] && ! grep -q '^Error' <<< "$_scan_out"; then
             printf '%s\n' "$_scan_out"
             _ocr_ok=1
           else
@@ -80,7 +80,7 @@ check_review() {
       trace_tool "ocr" "scan"
       local _scan_out
       _scan_out=$(ocr scan --audience agent --format text 2>&1 | tail -30 || true)
-      if [[ -n "$_scan_out" ]] && ! printf '%s' "$_scan_out" | grep -q '^Error'; then
+      if [[ -n "$_scan_out" ]] && ! grep -q '^Error' <<< "$_scan_out"; then
         printf '%s\n' "$_scan_out"
         _ocr_ok=1
       else

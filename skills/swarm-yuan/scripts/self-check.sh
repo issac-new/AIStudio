@@ -1583,7 +1583,7 @@ check_claim_intensity() {
         local _before; _before="${_idx: -40}"
         local _after; _after="${_line#*"$_w"}"
         _after="${_after:0:40}"
-        if echo "$_before$_after" | grep -qE "$_qualifiers"; then
+        if grep -qE "$_qualifiers" <<< "$_before$_after"; then
           : # 带限定语，放行
         else
           local _docname; _docname="$(basename "$docpath")"

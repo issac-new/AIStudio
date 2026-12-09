@@ -297,7 +297,7 @@ _flag_gate_denied() { # $1=flag 文件；返回 0=命中白名单
     [[ -z "$_d" ]] && continue
     # flag 为逐行 FAIL_IDS（gate_scope_xxx / gate_sensitive_dirs_missing 等）；
     # 按 gate_<门禁名> 前缀匹配，也接受裸 id 精确命中。
-    if printf '%s\n' "$_ids" | grep -qE "^gate_${_d}(_|:|$)|^${_d}$"; then
+    if grep -qE "^gate_${_d}(_|:|$)|^${_d}$" <<< "$_ids"; then
       return 0
     fi
   done <<< "$(printf '%s' "$DENY_LIST" | tr ',' '\n')"

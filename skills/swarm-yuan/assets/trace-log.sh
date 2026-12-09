@@ -162,7 +162,7 @@ if [[ "$VERIFY_CHAIN_MODE" -eq 1 ]]; then
   _prev=""; _expect_seq=""; _checked=0; _broken=0; _legacy=0; _lineno=0
   while IFS= read -r _row || [[ -n "$_row" ]]; do
     _lineno=$((_lineno + 1))
-    if printf '%s' "$_row" | grep -q '"checksum":"'; then
+    if grep -q '"checksum":"' <<< "$_row"; then
       : # 带链字段的行——进入下方链校验
     else
       if [[ "$_checked" -gt 0 ]]; then
@@ -171,7 +171,7 @@ if [[ "$VERIFY_CHAIN_MODE" -eq 1 ]]; then
       fi
       _legacy=$((_legacy + 1)); continue
     fi
-    if ! printf '%s' "$_row" | grep -qE ',"seq":[1-9][0-9]*,"previous_checksum":"[0-9]*","checksum":"[0-9]+"}$'; then
+    if ! grep -qE ',"seq":[1-9][0-9]*,"previous_checksum":"[0-9]*","checksum":"[0-9]+"}$' <<< "$_row"; then
       echo "verify-chain: 第 ${_lineno} 行链字段格式异常" >&2
       _broken=1; break
     fi

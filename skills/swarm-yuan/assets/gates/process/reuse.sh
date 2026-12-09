@@ -90,7 +90,7 @@ check_reuse() {
         in_sec {print}
       ' "$spec_file" 2>/dev/null)
       # 段不存在 or 仅含「不适用」→ fail
-      if [[ -z "$sec_body" ]] || echo "$sec_body" | grep -qE '^\s*(不适用|N/A)\s*$'; then
+      if [[ -z "$sec_body" ]] || grep -qE '^\s*(不适用|N/A)\s*$' <<< "$sec_body"; then
         fail "$spec_file §${sec_num} 为 $TASK_TYPE 任务必填节，但缺失或标「不适用」"
         found=1
       fi

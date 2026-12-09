@@ -187,7 +187,7 @@ _norm_int() {
 # 供 privacy/authz 等消费用户配置正则的门禁在扫描前 fail-closed（R118 审计 P1-9）。
 _regex_is_valid() {
   local _rr=0
-  printf '' | grep -qE "$1" 2>/dev/null || _rr=$?
+  grep -qE "$1" </dev/null 2>/dev/null || _rr=$?
   [[ "$_rr" -lt 2 ]]
 }
 
@@ -649,7 +649,7 @@ fail() {
       fi ;;
   esac
   # 去重累积
-  if [[ -z "$FAIL_IDS" ]] || ! printf '%s\n' "$FAIL_IDS" | grep -qxF "$_id"; then
+  if [[ -z "$FAIL_IDS" ]] || ! grep -qxF "$_id" <<< "$FAIL_IDS"; then
     FAIL_IDS="${FAIL_IDS}${FAIL_IDS:+$'\n'}${_id}"
   fi
 }
@@ -659,7 +659,7 @@ fail() {
 _record_gate_error() { # $1=门禁函数名 $2=返回码 $3=错误消息（可空）
   local _gid="gate_${1#check_}"
   ERROR_COUNT=$((ERROR_COUNT+1)); FAIL=1; FAIL_COUNT=$((FAIL_COUNT+1))
-  if [[ -z "$FAIL_IDS" ]] || ! printf '%s\n' "$FAIL_IDS" | grep -qxF "$_gid"; then
+  if [[ -z "$FAIL_IDS" ]] || ! grep -qxF "$_gid" <<< "$FAIL_IDS"; then
     FAIL_IDS="${FAIL_IDS}${FAIL_IDS:+$'\n'}${_gid}"
   fi
   return 0
@@ -1127,7 +1127,7 @@ if [[ "$MODE" == "--gate-stats" ]]; then
   _gs_gates=$(grep -oE '"gate":"[^"]*"' "$_stats_file" 2>/dev/null | sed 's/"gate":"//;s/"$//' | sort -u)
   for _g in $_gs_gates; do
     # 安全类 NEVER_GATE 跳过
-    echo "$_never_gate" | grep -q " ${_g#check_} " && continue
+    grep -q " ${_g#check_} " <<< "$_never_gate" && continue
     # 从尾部向前连续计数 had_finding=false（status=pass 且 ids 空 []）
     # 倒序用 awk 缓冲（跨平台：GNU tac 在 BSD/macOS 缺失、BSD tail -r 在 GNU 缺失）
     _streak=$(grep "\"gate\":\"$_g\"" "$_stats_file" 2>/dev/null | \
@@ -1852,7 +1852,7 @@ _framework_orchestrate() {
     _tgt_gate="${_r%%|*}"; _r="${_r#*|}"
     _upg="${_r%%|*}"; _why="${_r#*|}"
     # 仅当触发门禁在输出中命中（advisory/fail/warn 任一发现行）时声明加严
-    if printf '%s\n' "$_out" | grep -qF "$_trig_gate"; then
+    if grep -qF "$_trig_gate" <<< "$_out"; then
       _hit=1
       echo "  ⚠ orchestration: 命中触发 [$_trig_fw] $_trig_gate → [$_tgt_fw] $_tgt_gate 建议加严($_upg)"
       echo "      理由：$_why"

@@ -16,7 +16,7 @@ check_requirements() {
   if has_openspec && [[ -n "$ospec_dir" && -d "$ospec_dir" ]]; then
     trace_tool "openspec" "validate --all --strict $ospec_dir"
     local ospec_out; ospec_out=$(openspec validate --all --strict --no-interactive "$ospec_dir" 2>&1 || true)
-    if echo "$ospec_out" | grep -qE '[1-9][0-9]* failed' && ! echo "$ospec_out" | grep -qE '[1-9][0-9]* passed'; then
+    if grep -qE '[1-9][0-9]* failed' <<< "$ospec_out" && ! grep -qE '[1-9][0-9]* passed' <<< "$ospec_out"; then
       fail "gate_requirements_openspec_invalid: openspec validate 失败（delta spec 非法，详见输出）"
       echo "$ospec_out" | tail -10 | sed 's/^/    /'
       found=1

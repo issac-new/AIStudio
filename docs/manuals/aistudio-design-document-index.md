@@ -921,6 +921,7 @@
 - [2026-12-08-vendor-upgrade-agent-v1000.md](../superpowers/specs/2026-12-08-vendor-upgrade-agent-v1000.md)
 - [2026-12-08-zcode-420-sync-tar-fix.md](../superpowers/specs/2026-12-08-zcode-420-sync-tar-fix.md)
 - [2026-12-09-n39-1821-harness-gate-hardening.md](../superpowers/specs/2026-12-09-n39-1821-harness-gate-hardening.md)
+- [2026-12-09-swarm-yuan-assets-lexical-backport.md](../superpowers/specs/2026-12-09-swarm-yuan-assets-lexical-backport.md)
 
 ## archive（2 份，不计入上述根目录）
 归档文件只承担历史保留作用。`README.md` 说明归档范围，V2 运行手册描述旧拓扑与旧流程，均不得据此指导当前实现。

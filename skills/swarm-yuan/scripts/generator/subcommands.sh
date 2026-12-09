@@ -359,11 +359,11 @@ for i, line in enumerate(sys.stdin, 1):
       local ln=0 dline
       while IFS= read -r dline; do
         ln=$((ln + 1))
-        echo "$dline" | grep -q '"type"' || { decisions_miss="${decisions_miss}${decisions_miss:+$'\n'}$dec_file:$ln: 非法JSON（缺 type 字段）"; continue; }
-        echo "$dline" | grep -q '"type":"UserChallenge"' || continue
-        echo "$dline" | grep -q '"alternatives"' || decisions_miss="${decisions_miss}${decisions_miss:+$'\n'}$dec_file:$ln: UserChallenge 缺 alternatives"
-        echo "$dline" | grep -q '"missing_context"' || decisions_miss="${decisions_miss}${decisions_miss:+$'\n'}$dec_file:$ln: UserChallenge 缺 missing_context"
-        echo "$dline" | grep -q '"cost_if_wrong"' || decisions_miss="${decisions_miss}${decisions_miss:+$'\n'}$dec_file:$ln: UserChallenge 缺 cost_if_wrong"
+        grep -q '"type"' <<< "$dline" || { decisions_miss="${decisions_miss}${decisions_miss:+$'\n'}$dec_file:$ln: 非法JSON（缺 type 字段）"; continue; }
+        grep -q '"type":"UserChallenge"' <<< "$dline" || continue
+        grep -q '"alternatives"' <<< "$dline" || decisions_miss="${decisions_miss}${decisions_miss:+$'\n'}$dec_file:$ln: UserChallenge 缺 alternatives"
+        grep -q '"missing_context"' <<< "$dline" || decisions_miss="${decisions_miss}${decisions_miss:+$'\n'}$dec_file:$ln: UserChallenge 缺 missing_context"
+        grep -q '"cost_if_wrong"' <<< "$dline" || decisions_miss="${decisions_miss}${decisions_miss:+$'\n'}$dec_file:$ln: UserChallenge 缺 cost_if_wrong"
       done < "$dec_file"
     fi
   fi
@@ -423,7 +423,7 @@ _vc_check_workflow_shape() {  # $1=skill_dir → stdout 结构缺失/错序清�
   for key in 需求 探查 spec plan 编码 测试 审查 合入 发布; do
     i=$((i+1))
     line="$(printf '%s\n' "$titles" | sed -n "${i}p")"
-    if [[ -z "$line" ]] || ! printf '%s' "$line" | grep -q "$key"; then
+    if [[ -z "$line" ]] || ! grep -q "$key" <<< "$line"; then
       miss="${miss}${miss:+$'\n'}references/workflow.md: 第 ${i} 节点应含「${key}」且保持九节点顺序"
     fi
   done
@@ -945,7 +945,7 @@ if [[ "${1:-}" == "--refresh" ]]; then
   echo "## --refresh dry-run（skill=$(basename "$_rf_dir")，project=${_rf_proj}）"
   _rf_status=$(grep -m1 '^status:' "$_rf_dir/SKILL.md" 2>/dev/null | sed 's/^status: *//')
   echo "  当前 skill 状态: ${_rf_status:-无 status 字段}"
-  if printf '%s\n' "$_rf_out" | LC_ALL=C grep -q '⚠ 项目源码已变化'; then
+  if LC_ALL=C grep -q '⚠ 项目源码已变化' <<< "$_rf_out"; then
     # 建议从"只 --upgrade"升级为完整更新链——--upgrade 只刷工具链，
     # reference-manual.md 组件库清单需 AI 重探查更新 + inventory-verify 核验。
     echo "  → 检测到变化，更新链（详见目标技能 SKILL.md「自成长」段）："
@@ -959,7 +959,7 @@ if [[ "${1:-}" == "--refresh" ]]; then
       echo "  ✓ --commit-fp：已把当前指纹落盘为新基线（$_rf_proj/.swarm-yuan/project-fingerprint）"
     fi
     exit 0
-  elif printf '%s\n' "$_rf_out" | LC_ALL=C grep -q '无既有指纹'; then
+  elif LC_ALL=C grep -q '无既有指纹' <<< "$_rf_out"; then
     # 无基线 ≠ 无变化——此前落入 else 报"✓ 无变化"，首次感知场景假阴性。
     echo "  → 无指纹基线（尚未做过首次感知），无法判断变化——建议落基线："
     echo "      bash scripts/generate-skill.sh --refresh <skill-dir> --commit-fp"

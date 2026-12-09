@@ -957,8 +957,8 @@ check_build() {
   printf '%s\n' "$_bout"
   if [[ "$_brc" -eq 0 ]]; then
     pass "构建通过"
-  elif printf '%s\n' "$_bout" | grep -qiE 'command not found|未找到命令'; then
-    fail "构建命令不可执行（command not found）：$BUILD_CMD——安装对应工具链或回生成流程 Step 8 修 conf（命令缺失≠构建失败，排障方向不同）"
+  elif grep -qiE 'command not found|未找到命令' <<< "$_bout"; then
+    fail "构建命令不可执行（command not found）：${BUILD_CMD}——安装对应工具链或回生成流程 Step 8 修 conf（命令缺失≠构建失败，排障方向不同）"
   else
     fail "构建失败"
   fi
@@ -1239,7 +1239,7 @@ check_adr() {
       local unexplained=""
       while IFS= read -r pkg; do
         [[ -z "$pkg" ]] && continue
-        if ! echo "$adr_all" | grep -qF -- "$pkg"; then
+        if ! grep -qF -- "$pkg" <<< "$adr_all"; then
           unexplained="${unexplained}${unexplained:+$'\n'}$pkg"
         fi
       done <<< "$third_party"
@@ -1428,7 +1428,7 @@ check_impact() {
     # C4 修复：graphify v0.9.22+ 的 god-nodes 是顶层子命令（graphify god-nodes），非 graphify explain god-nodes。
     trace_tool "graphify" "god-nodes"
     local gf_report; gf_report=$(graphify god-nodes 2>/dev/null | head -50 || true)
-    if echo "$gf_report" | grep -qiE 'god.node|hub|surprising'; then
+    if grep -qiE 'god.node|hub|surprising' <<< "$gf_report"; then
       local god_count; god_count=$(echo "$gf_report" | grep -icE 'god.node|hub' || true)
       if [[ "$god_count" -gt 0 ]]; then
         warn "graphify 检出 ${god_count} 个 God Node（高扇入枢纽节点）——变更此类节点影响范围放大，确认 spec 已评估"
@@ -1749,7 +1749,7 @@ print(maxd)
     local circ _circ_err
     _circ_err=$(mktemp "${TMPDIR:-/tmp}/swarm-yuan-madge.XXXXXX")
     circ=$(madge --circular --extensions ts,tsx,js,jsx "$COMPONENT_DIR" 2>"$_circ_err" || true)
-    if echo "$circ" | grep -qi 'circular'; then
+    if grep -qi 'circular' <<< "$circ"; then
       fail "检测到组件循环依赖（madge）——A↔B 互相 import 会导致运行时 undefined："
       echo "$circ" | sed 's/^/    /'
       found=1
@@ -2071,7 +2071,7 @@ check_requirements() {
   if has_openspec && [[ -n "$ospec_dir" && -d "$ospec_dir" ]]; then
     trace_tool "openspec" "validate --all --strict $ospec_dir"
     local ospec_out; ospec_out=$(openspec validate --all --strict --no-interactive "$ospec_dir" 2>&1 || true)
-    if echo "$ospec_out" | grep -qE '[1-9][0-9]* failed' && ! echo "$ospec_out" | grep -qE '[1-9][0-9]* passed'; then
+    if grep -qE '[1-9][0-9]* failed' <<< "$ospec_out" && ! grep -qE '[1-9][0-9]* passed' <<< "$ospec_out"; then
       fail "gate_requirements_openspec_invalid: openspec validate 失败（delta spec 非法，详见输出）"
       echo "$ospec_out" | tail -10 | sed 's/^/    /'
       found=1

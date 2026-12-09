@@ -26,7 +26,7 @@ check_pia() {
       _pia_exempt="${_pia_exempt}${_pex_id} "
     done
   fi
-  _pia_exempted() { printf '%s\n' "$_pia_exempt" | grep -qF "$1"; }
+  _pia_exempted() { grep -qF "$1" <<< "$_pia_exempt"; }
   if [[ ! -d "$dir" ]]; then
     if _pia_exempted gate_pia_doc_missing; then
       warn "gate_pia_doc_missing: PIA 文档目录不存在（已豁免留痕）"
