@@ -192,8 +192,9 @@ function readSeries() {
 // 事实源:本清单 + isHermesAgentPatchPath 谓词,ensure-injected.mjs import 复用)。
 //   - hermes_cli/ plugins/ agent/ apps/ assets/ acp_:基础路由(patch 117-118 起)
 //   - gateway/ tests/gateway/ tests/hermes_cli/:见 patch 250/273
-//   - optional-mcps/ optional-skills/:基础运行时目录清单(patch 375 起,
-//     semantica MCP 目录条目等)。tests/ 其余子树属于 hermes-studio,禁止整段路由。
+//   - optional-mcps/ optional-skills/:基础运行时目录清单。optional-skills 仍活跃;
+//     optional-mcps 自 2026-12-09 起 0 在册补丁（375/396 随上游删目录退役），前缀保留
+//     防历史/归档补丁误路由 studio。tests/ 其余子树属于 hermes-studio,禁止整段路由。
 //   - tools/ tests/tools/ tests/agent/:hermes-agent 工具面与对应测试(patch 395/406 起,
 //     395 靠首段 agent/ 前缀侥幸路由；406 首段 tools/ 路由到 studio 报
 //     "No such file or directory"后显式补齐)。

@@ -14,6 +14,8 @@
 4. **载体链进位**：`vendor/VENDOR.md`、`AGENTS.md`、`README.md`、`docs/DESIGN.md` 基线行、`team/VERSION`→`v1.0.0-team.1`、`team/version.json`、`team/README.md`、`team/README_zh.md`、`RELEASE-MANIFEST.json`、`team/requirements.txt` 上界、手册与设计导读里的现行版本语句、数字总账基线行。
 5. **升级说明逐条对账**（上游「Upgrade notes」十条）：结论见决策 D12。
 6. **批内变基**：origin/main 在批内被他会话推进 16 提交（deps 自愈修复批＋复盘订正批＋任务卡归还），本批变基到 `64463b2d9`。冲突 1 处（`.swarm-yuan/spec-receipts.jsonl`，按并集解，逐行 JSON 校验 785 行零坏行）；解冲突后按期望树审计（`merge-tree --write-tree` 树 `029ab29a0` vs HEAD，排除 vendor）除收据文件外零差异、vendor 面零差异，变基无残留。
+7. **四项裁决执行（2026-12-09 用户指令）**：P-1 补丁 375/396 退役（series 移除＋归档 `.archived-patches/2026-12-09-agent-v1000/`＋runtime 部署链两条目移除＋runtime/README 与两资源头改退役声明＋注入面 532→530、agent 面 122→120，同源安装改走 `hermes mcp add`）；P-2 子代理步数上限跟进上游不限（补丁 753 的 `_get_max_iterations` 显式传 `TURN_LIMIT_UNLIMITED`，迁移测试回退上游原形，父对话默认 200 保持）；P-3 团队包修正（两处 `/reload-mcp`→`/reload mcp`；反循环脚本去 weixin 分支，v1.0.0 树内已无该路径）；P-4 工具钉版刷新（venv.py311 复测 14 值零变更，证据头改写 2026-12-09）。
+6. **批内变基**：origin/main 在批内被他会话推进 16 提交（deps 自愈修复批＋复盘订正批＋任务卡归还），本批变基到 `64463b2d9`。冲突 1 处（`.swarm-yuan/spec-receipts.jsonl`，按并集解，逐行 JSON 校验 785 行零坏行）；解冲突后按期望树审计（`merge-tree --write-tree` 树 `029ab29a0` vs HEAD，排除 vendor）除收据文件外零差异、vendor 面零差异，变基无残留。
 
 ### 移植的 17 枚补丁
 
@@ -35,8 +37,8 @@
 | D4 | 宿主 `~/.hermes/hermes-agent` 部署面不在本批处置：宿主正由用户经 `hermes update` 升级（2026-12-08 23:00 起进行中），覆盖层与宿主补丁在新基线上的重放走独立的宿主升级批，须用户点头 | v0232～v0235 批 D4 先例；写宿主安装树、重启网关须单独点头 |
 | D5 | SIM 重盖章不随批做 | v0233 批 N-2 终态；下次 run 由 mx-setup 重建 |
 | D6 | 路由前缀表（`scripts/inject.mjs` 与 `simharness/aipay-agent-sync.sh` 镜像）不扩：122 枚补丁首路径全部命中现有前缀；上游新增顶层条目只有 `.oxfmtrc.json`、`oxlint.config.shared.mts` 两个配置文件，不是补丁目标。`optional-mcps/` 上游已删，但补丁 375、396 仍以它为目标，前缀保留 | 上游新增顶层包/根层文件必须同批扩表的教训（2026-12-02 换血轮）；本轮核实无新增 |
-| D7 | 步数上限口径维持本仓现状：父对话默认 200（补丁 753 的既有口径），子代理默认 250（v0.23.6 的既有值，上游 1.0.0 把两者都改成了「不限」）。是否跟进上游的不限口径交用户裁决，届时只动 `agent.subagents.config.SUBAGENT_MAX_ITERATIONS_DEFAULT` 一个常量 | 「修好新不得弄坏旧」；照搬上游会让子代理默认从 250 悄悄变成 200 |
-| D8 | 补丁 375、396（往 `optional-mcps/` 放 exa、semantica 的 MCP 目录清单）本批不退役、不改造：两枚仍能落位，只是产出的文件在上游 1.0.0 里没有代码读取。去留交用户裁决 | 退役属于能力面变更，需先定替代路径（直接写 `mcp_servers` 配置或改做插件） |
+| D7 | 步数上限口径批内维持现状（父 200／子 250）；**2026-12-09 用户裁决「跟进」已执行**：子代理改为显式 `TURN_LIMIT_UNLIMITED`（上游不限口径），父对话 200 保持，「只动一个常量」的预案兑现 | 「修好新不得弄坏旧」；照搬上游会让子代理默认从 250 悄悄变成 200 |
+| D8 | 补丁 375、396 批内暂留；**2026-12-09 用户裁决「退役」已执行**（归档＋部署链清理，同源安装改走 `mcp_servers`） | 退役属于能力面变更，先定替代路径再动手 |
 | D9 | 815 只保留回归测试段 | 上游已原生吸收修复，测试段守住不回退 |
 | D10 | merge 时带 `VENDOR_SYNC=1`，推送前用 `git merge-tree --write-tree` 的结果对账合并提交 | v0235 批 D7；2026-12-08 合并提交丢 vendor 内容的事故 |
 | D11 | runtime 覆盖层禁整体重镜像，逐件判定 | v0234 批铁律（三件热修承载内容丢失实录） |
@@ -67,10 +69,10 @@ DESIGN_SYNC: touched —— `vendor/VENDOR.md`（台账正本：表行＋新条�
 
 ## 挂账（不处置清单）
 
-| # | 项 | 处置建议 |
+| # | 项 | 终态 |
 |---|---|---|
-| H-1 | 宿主 `~/.hermes/hermes-agent`：基线已是 v1.0.0（用户经 `hermes update` 升级中），已跟踪文件零改动，本仓宿主补丁与覆盖层尚未在新基线重放 | 仓库这批合入后走独立宿主升级批，须用户点头 |
-| P-1 | 补丁 375、396 的去留（决策 D8） | 待用户裁决 |
-| P-2 | 步数上限是否跟进上游「不限」口径（决策 D7） | 待用户裁决 |
-| P-3 | 团队包文档漂移：两处 `/reload-mcp` 旧写法；`team/profiles/orchestrator/scripts/matrix_antiloop_drift_check.sh` 引用的微信适配器路径在树内已不存在 | 随下一次 team 包版本处理，避免与宿主已装 profile 产生漂移 |
-| P-4 | `team/requirements-tools.txt` 的工具钉版是对着 v0.23.6 依赖面实测的 | 下一轮台账刷新批重测 |
+| H-1 | 宿主部署面 | **已闭账（2026-12-09 用户确认）**：宿主由用户手动升级到 v1.0.0（`host-safe-update` 流程，HEAD `2e0157dd93`，46 修改＝补丁重放在位）；核验只读见「验证」 |
+| P-1 | 补丁 375、396 去留 | **已执行**：退役归档＋部署链清理（2026-12-09） |
+| P-2 | 步数上限口径 | **已执行**：子代理跟进上游不限，父对话保持 200（2026-12-09） |
+| P-3 | 团队包文档漂移 | **已修正**：两处 `/reload mcp` 新拼写；反循环脚本去 weixin 分支并注明归宿主通道维护（2026-12-09） |
+| P-4 | 工具钉版 | **已刷新**：venv.py311 复测 14 值零变更，证据头改写 2026-12-09 |

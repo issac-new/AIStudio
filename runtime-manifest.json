@@ -34,11 +34,6 @@
       "note": "A 层完成契约：AC/dod 派生、源哈希、回执校验、TAP/JUnit 重算（2026-10-31 模型波动加固）"
     },
     {
-      "source": "exa/manifest.yaml",
-      "dest": "optional-mcps/exa/manifest.yaml",
-      "note": "optional-mcps 部署链补位（2026-11-04）：patch 396 只注入 vendor 树，安装树 optional-mcps/ 从未有 exa 条目——catalog 不识别、mcp install 无门。正身=runtime/exa/manifest.yaml 单一事实源，部署后 catalog 即时可见（3.4.3）"
-    },
-    {
       "source": "gateway/hosted_rooms.py",
       "dest": "gateway/hosted_rooms.py",
       "note": "470: append_event 可选 collab_event_id（T4b 跨机 eid 锚点）"
@@ -257,11 +252,6 @@
       "source": "plugins/style-charter/style-charter.md",
       "dest": "plugins/style-charter/style-charter.md",
       "note": "受控写作条款唯一真源（ASD-STE100×公文笔法）；simharness mx-lib 同源只读消费"
-    },
-    {
-      "source": "semantica/manifest.yaml",
-      "dest": "optional-mcps/semantica/manifest.yaml",
-      "note": "同上补位（patch 375 注入面同病）：semantica v0.7.0 catalog 条目随部署链到位，`hermes mcp install semantica` 恢复可用"
     },
     {
       "source": "tests/gateway/test_max_concurrent_sessions.py",

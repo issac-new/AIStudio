@@ -173,7 +173,6 @@
 372-agent-tick-socket-fallback.patch
 373-server-gateway-host-ownership.patch
 374-agent-matrix-room-tools.patch
-375-runtime-semantica-mcp-catalog.patch
 377-client-search-hotkey-cmdf.patch
 380-server-zcode-engine-health-route.patch
 381-client-workflow-define-props-fix.patch
@@ -186,7 +185,6 @@
 393-server-mimo-coding-agent.patch
 394-client-mimo-agent-ui.patch
 395-agent-tool-fail-cascade.patch
-396-agent-exa-mcp-catalog.patch
 397-agent-lsp-tool.patch
 398-server-zcode-projection-socket.patch
 399-agent-kanban-column-gates.patch

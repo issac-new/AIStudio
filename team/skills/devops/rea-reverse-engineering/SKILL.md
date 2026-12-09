@@ -26,7 +26,7 @@ metadata:
 ## 命令速查
 
 ```bash
-# MCP 层（agent 会话内自动可用 263 工具；会话中 /reload-mcp 生效）
+# MCP 层（agent 会话内自动可用 263 工具；会话中 /reload mcp 生效，上游 1.0.0 起新拼写）
 hermes mcp test rea          # 连接 + 工具发现验证
 
 # CLI 层（一次性分析）

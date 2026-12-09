@@ -20,7 +20,7 @@ notes;**源须持续含全部运行时修复,否则同步会覆盖回退**。测
 
 | 运行时 | 能力位(手册章节) | 形态 | 接入方式 |
 |---|---|---|---|
-| **semantica** v0.7.0 | 企业知识库(§3.1.2)+ 工具体系(§3.1.3):Context Graph、知识图谱、实体/关系抽取、RETE/Datalog 推理、PROV-O 决策溯源 | Python 库 + stdio MCP server(14 工具) | `semantica/manifest.yaml` 经 patch 375 进 hermes-agent `optional-mcps/` 目录;`hermes mcp install semantica` 或 studio MCP 浏览器安装 |
+| **semantica** v0.7.0 | 企业知识库(§3.1.2)+ 工具体系(§3.1.3):Context Graph、知识图谱、实体/关系抽取、RETE/Datalog 推理、PROV-O 决策溯源 | Python 库 + stdio MCP server(14 工具) | `semantica/manifest.yaml` 原 patch 375 接入已于 2026-12-09 退役（上游 v1.0.0 删 `optional-mcps/` 目录）；同源安装改走 config.yaml `mcp_servers`（`hermes mcp add semantica`） MCP 浏览器安装 |
 | **pua** @e6e6cd2 | Skill 体系(§3.1.3):调试方法论五步法、抗借口/主动性强制、L0-L4 压力分级、15 味话术库 | 12 个文件系统技能(SKILL.md + references) | `pua/skills/` 经 `skills.external_dirs` 只读挂载(register-runtime.mjs 注册一次,所有会话可见)。实弹装载 12/12 |
 
 ## 目录
@@ -37,12 +37,12 @@ runtime/
 
 ## 更新 SOP(后续持续更新)
 
-semantica 升版(改 pin 的 tag):
+semantica 接入现状（2026-12-09 退役，spec `docs/superpowers/specs/2026-12-08-vendor-upgrade-agent-v1000.md` P-1）:
 
-1. 改 `semantica/manifest.yaml` 的 `install.ref`(用新 release tag,不用 main)。
-2. 重生成 patch:`git diff --no-index --src-prefix=a/ --dst-prefix=b/ /dev/null runtime/semantica/manifest.yaml > /tmp/m.yaml` 再套 `optional-mcps/semantica/` 路径(或临时目录法,见 patch 375 的生成记录)。
-3. `npm run clean && npm run inject` 验证 375 应用;`npm run runtime:doctor` 过硬检查。
-4. 用户侧 `hermes mcp install semantica` 重装(clone pinned tag,全新 venv)。
+上游 v1.0.0 删除树内 MCP 目录（`optional-mcps/` 整目录，提交 a789234d31），patch 375/396 已退役入
+`.archived-patches/2026-12-09-agent-v1000/`，runtime 部署链的对应两条目一并移除。如需再接：
+manifest 改写到 profile 的 `config.yaml` `mcp_servers` 段（`hermes mcp add semantica` / `hermes mcp add exa`），
+安装仍 clone pinned tag + 独立 venv（pin 纪律不变，`runtime/semantica/manifest.yaml` 保留作参数底稿）。
 
 pua 升版(追上游):
 
@@ -66,14 +66,14 @@ npm run runtime:doctor   -- --hermes-home ~/.hermes   # 软检查注册/安装�
 
 ## 设计决策(为什么这么接)
 
-- **semantica 走 MCP 目录清单而非改 agent 代码**:hermes-agent 的 `optional-mcps/`
-  目录遵循 "presence = approval" 语义,studio MCP 浏览器与 `hermes mcp install` 都
-  消费它 —— 一条 manifest 获得全链路(发现/安装/探测/工具清单/回滚)而零 agent 侧
-  改动。安装走 git pinned tag + 独立 venv,与 agent 运行环境隔离。
+- **semantica/exa 的 MCP 目录清单接入（已退役 2026-12-09）**:曾经 hermes-agent 的
+  `optional-mcps/` 目录遵循 "presence = approval" 语义,studio MCP 浏览器与
+  `hermes mcp install` 都消费它。上游 v1.0.0 删除该目录后此通道不存在;现走
+  config.yaml `mcp_servers`。安装仍走 git pinned tag + 独立 venv,与 agent 运行环境隔离。
 - **pua 走 `skills.external_dirs` 而非复制进 `~/.hermes/skills/`**:外部目录语义是
   只读共享、本地优先 —— 升级只更新本仓 runtime 一处,全部 profile 生效;不存在多 profile
   逐份复制漂移的问题。
 - **两侧都 pin 不可变 ref**(tag / 40 位 commit),doctor 硬检查拒绝 `main`/`HEAD`
   浮动 ref:运行时可复现是《手册》"可复现环境"原则在本层的落法。
-- **单一事实源**:`runtime/` 内文件是源,`optional-mcps/` 内的 patch 375 是派生
-  物,doctor 校验两者逐字节一致 —— 改了一边忘另一边会在门禁当场失败。
+- **单一事实源**:`runtime/` 内文件是源、部署链条目是派生物,doctor 校验两者逐字节
+  一致 —— 改了一边忘另一边会在门禁当场失败。（optional-mcps 两条目已随 P-1 退役移除。）
