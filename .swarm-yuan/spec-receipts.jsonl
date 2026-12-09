@@ -791,3 +791,4 @@
 {"at":"2026-12-09T00:41:21Z","spec":"docs/superpowers/specs/2026-12-08-vendor-upgrade-agent-v1000.md","receipt":"d53463bbd6b8b5fe6bf9a20971cf46f467c202ee","commit":"895505515"}
 {"at":"2026-12-09T01:29:59Z","spec":"docs/superpowers/specs/2026-12-08-vendor-upgrade-agent-v1000.md","receipt":"fe2a0927b8c17c0b0de7ea361ac6a5f76054f440","commit":"c4b7a093f"}
 {"at":"2026-12-09T02:00:20Z","spec":"docs/superpowers/specs/2026-12-09-swarm-yuan-assets-lexical-backport.md","receipt":"a411b76cfc03678a09d6fb297d1c7e435006734d","commit":"64463b2d9"}
+{"at":"2026-12-09T02:52:40Z","spec":"docs/superpowers/specs/2026-11-27-task-card-single-slot-return.md","receipt":"10cf2aa0d42e3ee8f17c03493af61417e41f6f8c","commit":"08bedd7b8"}

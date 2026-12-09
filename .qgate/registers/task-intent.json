@@ -1,30 +1,26 @@
 {
-  "taskId": "sy-lexical-backport-20261209",
-  "statement": "技能 shell 分发面词法回移批：2026-12-08 词法清扫批只清了 aipaydev-dev 副本，生成器资产（技能本体）仍带旧写法——本批把两类 bash 3.2 陷阱按站点回移到本体 119 处（gates 三视图经生成链重生成），并加技能自己的词法契约门",
+  "taskId": "n39-1821-harness-gates-20261209",
+  "statement": "N39-18/19/20/21 推演守门与推送留痕硬化批——用户 2026-12-09 令「完成未做」：vitest 失败输出可见、降级与缺席放行留痕、入口清配置类 GIT 变量、钉锚夹具显式 master 分支；两守门测试＋五枚变异探针；台账回填并新增 N39-22",
   "scope": [
-    ".qgate/registers/**",
-    "custom/qgate/gate-packs/l0/gates/**",
-    ".swarm-yuan/hooks/**",
-    ".swarm-yuan/spec-receipts.jsonl",
-    "docs/superpowers/specs/**",
-    "docs/manuals/**",
-    "skills/swarm-yuan/**",
-    "RELEASE-MANIFEST.json"
+    "simharness/**",
+    "custom/__tests__/**",
+    "custom/qgate/**",
+    ".swarm-yuan/**",
+    "docs/**",
+    ".qgate/registers/**"
   ],
   "acceptance": [
-    "When 技能分发面出现 echo 输出直接喂给带 -q 的 grep 的管道 Then 词法契约门转红并点名文件行号",
-    "When $变量 后紧跟全角字节 Then 花括号门转红",
-    "When gates 域源修复后跑 registry-render --gates Then 三张 GENERATED 视图纯词法块更新且六表一致性通过",
-    "When 一处 here-string 还原为管道写法或花括号还原为裸变量 Then 守门转红还原后复绿",
-    "When spec-first-lib 注释改写 Then .swarm-yuan/hooks 镜像同批且 l2-kit-parity 全过",
-    "When generate-skill 生成钩子命令 Then SessionStart 模板不含管道写法"
+    "When run-gates.sh 内 vitest 返回非 0 Then 完整输出照常打印且退出码透传",
+    "When 回归矩阵降级或缺席降级放行 Then gate-deny.jsonl 各多一条带退出码的 prepush-bypass",
+    "When 带 GIT_CONFIG_PARAMETERS 进入 run-gates.sh Then 夹具环境已无该变量",
+    "When 苹果版 git 环境跑钉锚测试 Then 3 例通过"
   ],
-  "confirmedBy": "用户 2026-12-09 答复「完成未做」",
-  "confirmedAt": "2026-12-09T02:24:27.419Z",
+  "confirmedBy": "用户 2026-12-09 对「完成未做」的指令",
+  "confirmedAt": "2026-12-09T01:51:13.860Z",
   "revisions": [
     {
-      "at": "2026-12-09T02:24:27.419Z",
-      "reason": "清单 yuan-skill 版本随批进位（merge-invariants 的 release-manifest 锁要求与 CHANGELOG 首版本对齐），RELEASE-MANIFEST.json 属本批变更"
+      "at": "2026-12-09T01:51:13.860Z",
+      "reason": "登记文件自身与两道门绑定属随批机械件（N38 批同款）——补 .qgate/registers/** 与 custom/qgate/** 门绑定文件进范围"
     }
   ]
 }
