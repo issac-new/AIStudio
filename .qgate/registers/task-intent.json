@@ -1,26 +1,23 @@
 {
-  "taskId": "n39-1821-harness-gates-20261209",
-  "statement": "N39-18/19/20/21 推演守门与推送留痕硬化批——用户 2026-12-09 令「完成未做」：vitest 失败输出可见、降级与缺席放行留痕、入口清配置类 GIT 变量、钉锚夹具显式 master 分支；两守门测试＋五枚变异探针；台账回填并新增 N39-22",
+  "taskId": "yuan-version-consumer-sync-20261209",
+  "statement": "yuan 版本进位消费面同步：技能词法回移批进位 v2.107.3 后，当前值语境 13 文件 20 处一次性改齐，version-current-values-guard 与两手册契约全绿",
   "scope": [
-    "simharness/**",
+    ".qgate/registers/**",
+    "custom/qgate/gate-packs/l0/gates/**",
+    ".swarm-yuan/spec-receipts.jsonl",
     "custom/__tests__/**",
-    "custom/qgate/**",
-    ".swarm-yuan/**",
-    "docs/**",
-    ".qgate/registers/**"
+    "docs/superpowers/specs/**",
+    "docs/manuals/**",
+    "team/**",
+    "scripts/offline-template/**",
+    "docs/windows-x64-setup.md"
   ],
   "acceptance": [
-    "When run-gates.sh 内 vitest 返回非 0 Then 完整输出照常打印且退出码透传",
-    "When 回归矩阵降级或缺席降级放行 Then gate-deny.jsonl 各多一条带退出码的 prepush-bypass",
-    "When 带 GIT_CONFIG_PARAMETERS 进入 run-gates.sh Then 夹具环境已无该变量",
-    "When 苹果版 git 环境跑钉锚测试 Then 3 例通过"
+    "When version-current-values-guard 跑 Then 无「捕获到非当前值」",
+    "When 全仓 grep 消费面 Then v2.107.2 零命中",
+    "When 历史规格与技能 CHANGELOG 历史 Then 不改",
+    "When 白皮书守门 Then 7 条锚点仍过"
   ],
-  "confirmedBy": "用户 2026-12-09 对「完成未做」的指令",
-  "confirmedAt": "2026-12-09T01:51:13.860Z",
-  "revisions": [
-    {
-      "at": "2026-12-09T01:51:13.860Z",
-      "reason": "登记文件自身与两道门绑定属随批机械件（N38 批同款）——补 .qgate/registers/** 与 custom/qgate/** 门绑定文件进范围"
-    }
-  ]
+  "confirmedBy": "用户 2026-12-09 答复「完成未做」（补齐回移批漏项）",
+  "confirmedAt": "2026-12-09T03:21:25.733Z"
 }
