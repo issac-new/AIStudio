@@ -35,7 +35,8 @@
 - [x] 变异探针 D（N39-20）：删 N39-20 清理块后，守门 1 结构断言与行为级用例双红——杀死。
 - [x] 变异探针 E（N39-19）：删降级分支留痕块后，守门 2 留痕用例红（`ENFORCE=1` 用例不受影响照过）——杀死。
 - [x] 台账机械核对：待办 22 条（N39-1 到 N39-22）每条四项齐全、编号连续（node 脚本核验）。
-- [ ] sim-gates 面与根 vitest 面全绿：合入主干后在合并档回归采集（推送前档 4 面随推送再验一次）。
+- [x] sim-gates 面与根 vitest 面全绿：合并档（主干 `108a4fba1`，09:38 到 09:43）16 面 14 通过；2 个失败面定谳为本批机械件遗漏与他会话残留——`merge-invariants` 与 vitest 面的 `docs-ssot-guard`、`interactive-training-manual` 同根因（新增规格未入机械索引，`gen-doc-indexes --write` 重生成 895 specs 后 7/7、51/51、不变量 pass，索引提交 5fe8380d6）；`overlay-pristine-replay` 撞上另一会话合并档中途中止的残留竞态，单跑 2/2 复绿。推送前档最终读数（10:17 到 10:21，`64463b2d9..80dda5f92`）：5 面 5 通过（qgate 8s、governance-budget 1s、sim-gates 61s、py-runtime 12s、py-team 118s），sim-gates 含新增守门 4 例。
+- [x] 推送期间的两次环境红定谳（如实记录）：第一次重推 py-runtime 10 个 ImportError 与 kanban 夹具退出 1 同根因——主检出注入态被另一会话（vendor-upgrade 批）clean 掉（vendor/hermes-agent 工作树 0 行脏态），`npm run inject` 重建（status=complete）后 14 秒复绿；`mx-clean-keep-rooms.test.sh` 在一次推送里零输出失败、单跑全绿（并行 shell 段瞬时环境红），另一次推送被负载闸拦下（三个失控孤儿 unittest 各占满一核 7 分钟，已终止）。四条都与本批改动无关，两次环境红的教训记入记忆。
 
 ## 任务卡七项
 
