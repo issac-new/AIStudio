@@ -112,6 +112,7 @@ test-template-lexical-consistency.sh	2	yes	general	-
 test-test-quality-gates.sh	2	yes	general	-
 test-to-sarif.sh	2	yes	general	-
 test-trace-reliability.sh	2	yes	general	-
+test-upgrade-dryrun-zero-write.sh	2	yes	general	2026-12-09
 test-upgrade-hygiene.sh	2	no	general	-
 test-upstream-probe.sh	1	yes	general	-
 test-vendor-checksums.sh	1	yes	general	-
