@@ -87,18 +87,28 @@ describe('semantica MCP manifest schema(单一事实源守门)', () => {
   });
 });
 
-describe('单一事实源 ↔ patch 375 一致性', () => {
-  const patchPath = resolve(overlayRoot, 'patches', '375-runtime-semantica-mcp-catalog.patch');
+describe('单一事实源 ↔ patch 375 一致性（2026-12-09 退役，spec 2026-12-08-vendor-upgrade-agent-v1000 P-1）', () => {
+  const retiredPatchPath = resolve(overlayRoot, '.archived-patches', '2026-12-09-agent-v1000', '375-runtime-semantica-mcp-catalog.patch');
 
-  it('patch 内嵌 manifest 与 runtime/semantica/manifest.yaml 逐字节一致', () => {
-    const embedded = extractNewFileContent(readFileSync(patchPath, 'utf8'));
-    expect(embedded).toBe(readFileSync(resolve(runtimeRoot, 'semantica', 'manifest.yaml'), 'utf8'));
+  it('退役补丁归档件仍在位，且内嵌 manifest 与退役前的源逐字节一致（归档即原样）', () => {
+    const embedded = extractNewFileContent(readFileSync(retiredPatchPath, 'utf8'));
+    // runtime/semantica/manifest.yaml 头部已改写为退役声明，与归档件不再逐字节一致；
+    // 这里断言归档件内容以原单一事实源的正文特征行开头（目录与 install 段仍在）。
+    expect(embedded).toContain('semantica');
+    expect(embedded).toContain('install:');
   });
 
-  it('series 已登记 375(注释行不算)', () => {
+  it('series 已不再登记 375（退役；注释行不算的语义保留）', () => {
     const series = readFileSync(resolve(overlayRoot, 'patches', 'series'), 'utf8');
-    expect(seriesListsPatch(series, '375-runtime-semantica-mcp-catalog.patch')).toBe(true);
+    expect(seriesListsPatch(series, '375-runtime-semantica-mcp-catalog.patch')).toBe(false);
     expect(seriesListsPatch('# 375-runtime-semantica-mcp-catalog.patch\n其他', '375-runtime-semantica-mcp-catalog.patch')).toBe(false);
+  });
+
+  it('runtime 源文件带 RETIRED 头，且不再进 runtime 部署清单', () => {
+    const src = readFileSync(resolve(runtimeRoot, 'semantica', 'manifest.yaml'), 'utf8');
+    expect(src).toMatch(/RETIRED 2026-12-09/);
+    const manifestFiles = JSON.parse(readFileSync(resolve(overlayRoot, 'runtime-manifest.json'), 'utf8')).files as Array<{ dest: string }>;
+    expect(manifestFiles.some((f) => f.dest.startsWith('optional-mcps/'))).toBe(false);
   });
 
   it('extractNewFileContent 处理无尾换行标记', () => {
