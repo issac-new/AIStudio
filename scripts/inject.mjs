@@ -13,7 +13,6 @@
 import { readFileSync, writeFileSync, existsSync, symlinkSync, lstatSync, unlinkSync, mkdirSync, rmSync, realpathSync } from 'fs';
 import { execSync, spawnSync } from 'child_process';
 import { resolve, relative } from 'path';
-import { pathToFileURL } from 'url';
 // 平台注入核心（P1 Task 3/4/5）：planner 产计划、manifest v2 记逐项真实状态、
 // executor 事务化应用、journal 备份回滚。本脚本=CLI 入口与目标树根解析层
 //（根解析自 Task 6 起委托 platform/lib/upstream-root.mjs 单一事实源）。
@@ -27,6 +26,7 @@ import { isUnder } from './platform/inject/journal.mjs';
 import { sentinelReport, sweepResidualAddedFiles, describeSentinelLanes } from './platform/inject/lane-touch.mjs';
 import { resolveUpstreamRoots as resolveUpstreamRootsLib } from './platform/lib/upstream-root.mjs';
 import { addedFilesFromPatch } from './lib/zcode-patch-manifest.mjs';
+import { isDirectRun } from './lib/cli-contract.mjs';
 
 // 上游根解析收敛到平台单一事实源（P1 Task 6）：env 显式 > 仓内 vendor/ 钉版基线
 // (见 vendor/VENDOR.md) > 旧布局 ../upstream 共享树；realpath 规范化（worktree
@@ -34,7 +34,6 @@ import { addedFilesFromPatch } from './lib/zcode-patch-manifest.mjs';
 // 经外仓以 --directory 前缀执行(见 treeGitCtx)，语义与自持 .git 的 upstream 树一致。
 const overlayRoot = resolve(import.meta.dirname, '..');
 // 直跑守卫（cognition P0）：其它脚本 import 本模块复用导出函数时不触发注入副作用。
-const isDirectRun = !!(process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href);
 const {
   upstreamRoot, hermesStudioRoot, hermesAgentRoot, zcodeRoot,
 } = resolveUpstreamRootsLib(overlayRoot);
@@ -1143,7 +1142,7 @@ export function injectedTreeNotice() {
 }
 
 // --check 干跑档（cognition P0-2）：与日常注入解耦的显式 CLI，升级预检/PR 按需调用。
-if (isDirectRun && process.argv.includes('--check')) {
+if (isDirectRun(import.meta.url) && process.argv.includes('--check')) {
   const treeNotice = injectedTreeNotice();
   if (treeNotice) {
     console.error(treeNotice);
@@ -1162,7 +1161,7 @@ if (isDirectRun && process.argv.includes('--check')) {
 // --config-only：只生成派生构建 config + node_modules 软链，不触共享 upstream 注入态
 // （worktree 构建门禁用：build:full 需 vite.config.overlay.mts，而全量 inject 会重写
 // 共享 upstream——多会话并行期只允许 config 层操作）。
-if (isDirectRun && process.argv.includes('--config-only')) {
+if (isDirectRun(import.meta.url) && process.argv.includes('--config-only')) {
   generateOverlayViteConfig();
   ensureNodeModulesSymlink();
   console.log('[inject] --config-only done（未触碰 upstream 注入态）');
@@ -1170,4 +1169,4 @@ if (isDirectRun && process.argv.includes('--config-only')) {
 }
 
 // 直跑守卫:测试 import 本模块(断言 js 转义/win32 分支)不触发注入副作用。
-if (isDirectRun) main();
+if (isDirectRun(import.meta.url)) main();

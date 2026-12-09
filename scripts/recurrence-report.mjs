@@ -17,6 +17,7 @@ import { execFileSync } from 'node:child_process'
 import { appendFileSync, existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isDirectRun } from './lib/cli-contract.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const RECURRENCE_LEDGER = '.swarm-yuan/recurrence.jsonl'
@@ -224,7 +225,7 @@ function main(argv = process.argv.slice(2), out = process.stdout, err = process.
   return 0
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isDirectRun(import.meta.url)) {
   process.exit(main())
 }
 

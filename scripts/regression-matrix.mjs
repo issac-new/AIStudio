@@ -16,9 +16,7 @@ import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, 
 import { availableParallelism, cpus, getPriority, loadavg, setPriority, tmpdir } from 'node:os'
 import { dirname, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import {
-  CliError, EXIT, buildResult, emitResult, fail, parseArgv, partialResult, redactSecrets, usageError,
-} from './lib/cli-contract.mjs'
+import { CliError, EXIT, buildResult, emitResult, fail, parseArgv, partialResult, redactSecrets, usageError, isDirectRun } from './lib/cli-contract.mjs'
 
 // 仓库根缺省取脚本所在位置。环境变量 AISTUDIO_REGRESS_ROOT 可改指别的检出：端到端用例靠它在临时夹具仓库里
 // 跑真实命令行——在本仓上跑时别的测试面随时在写树，同一棵树连跑两次的假设不成立（2026-12-07 整档回归实录）。
@@ -1024,7 +1022,7 @@ function emitEventLine(event) {
   process.stdout.write(`${JSON.stringify({ ts: new Date().toISOString(), ...event })}\n`)
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isDirectRun(import.meta.url)) {
   main(process.argv.slice(2)).then(
     (code) => { process.exitCode = code },
     (err) => { fail(err) },

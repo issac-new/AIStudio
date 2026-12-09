@@ -12,9 +12,9 @@
 import { execSync } from 'child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'fs';
 import { resolve } from 'path';
-import { pathToFileURL } from 'url';
 import YAML from 'yaml';
 import { applyPuaRegistration } from './register-runtime.mjs';
+import { isDirectRun } from '../lib/cli-contract.mjs';
 
 const overlayRoot = resolve(import.meta.dirname, '..', '..');
 const runtimeRoot = resolve(overlayRoot, 'runtime');
@@ -185,6 +185,6 @@ function main() {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (isDirectRun(import.meta.url)) {
   main();
 }

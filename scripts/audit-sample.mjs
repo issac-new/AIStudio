@@ -14,6 +14,7 @@ import { spawnSync } from 'node:child_process'
 import { appendFileSync, existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isDirectRun } from './lib/cli-contract.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const SPECS_DIR = 'docs/superpowers/specs'
@@ -148,7 +149,7 @@ function main(argv = process.argv.slice(2), out = process.stdout, err = process.
   return 0
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isDirectRun(import.meta.url)) {
   process.exit(main())
 }
 

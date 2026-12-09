@@ -18,7 +18,7 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'fs';
 import { spawnSync } from 'child_process';
 import { resolve } from 'path';
-import { pathToFileURL } from 'url';
+import { isDirectRun } from '../lib/cli-contract.mjs';
 
 const overlayRoot = resolve(import.meta.dirname, '..', '..');
 const puaRoot = resolve(overlayRoot, 'runtime', 'pua');
@@ -220,6 +220,6 @@ function main() {
   console.log(`[vendor-pua] PIN: ${pinPath}`);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (isDirectRun(import.meta.url)) {
   main();
 }

@@ -17,9 +17,9 @@
 //   DOCS_PROJECTION_MANIFEST_FILE  清单 JSON 文件路径（跳过 vite-node 真跑）
 //   --root <dir>                    仓根覆盖（夹具树）
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { isDirectRun } from '../../lib/cli-contract.mjs';
 
 const MANUAL_REL = 'docs/manuals/aistudio-training-and-user-guide.md';
 const ROUTE_MANIFEST_REL = 'scripts/regression/route-manifest.ts';
@@ -175,9 +175,6 @@ function main() {
 }
 
 // 入口守卫：被导入（锚定 renderBlock/splitManual/markers 契约）时不执行主链。
-const isEntry = (() => {
-  try { return realpathSync(process.argv[1] ?? '') === realpathSync(fileURLToPath(import.meta.url)); }
-  catch { return false; }
-})();
+const isEntry = isDirectRun(import.meta.url);
 
 if (isEntry) main();

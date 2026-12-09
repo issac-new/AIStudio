@@ -14,6 +14,7 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parse } from 'yaml'
+import { isDirectRun } from '../lib/cli-contract.mjs'
 
 const ROLE_TEMPLATE = {
   coder: 'dev',
@@ -165,6 +166,6 @@ function main() {
   console.error(`[capability-registry-seed] profiles=${seed.stats.profiles} declared=${seed.stats.capabilitiesDeclared} unknown=${seed.stats.capabilitiesUnknown} roleMapped=${seed.stats.roleMapped}`)
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isDirectRun(import.meta.url)) {
   main()
 }

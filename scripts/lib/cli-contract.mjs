@@ -6,10 +6,25 @@
 //   2. JSON 模式 stdout 只放最终结果信封；进度/告警/第三方输出一律 stderr。
 //   3. 错误必须同时给 category / reason / remediation——只报「失败了」等于没报。
 //   4. --events ndjson 与 --format json 互斥，避免两条 JSON 流混在一条管道里。
-import { readFileSync, writeSync } from 'node:fs'
+import { readFileSync, realpathSync, writeSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 const CONTRACT_URL = new URL('../../config/cli-contract.json', import.meta.url)
+
+/** 脚本是否被 node 直接执行（被 import 时不执行主流程）。
+ *  process.argv[1] 是调用方给的路径，可以经过符号链接目录；import.meta.url 是 Node 解析出的
+ *  真实路径。直接比较在两者不等的目录形态下恒假——主函数不执行、退出码 0、零输出
+ *  （2026-12-09 探针实证：本仓检出路径含符号链接，按绝对路径调治理脚本静默空跑）。
+ *  两侧都取真实路径再比；取不到真实路径（node -e、路径不存在）按非直跑处理。 */
+export function isDirectRun(moduleUrl) {
+  const invoked = process.argv[1]
+  if (!invoked) return false
+  try {
+    return realpathSync(invoked) === realpathSync(fileURLToPath(moduleUrl))
+  } catch {
+    return false
+  }
+}
 
 export const CONTRACT = JSON.parse(readFileSync(fileURLToPath(CONTRACT_URL), 'utf8'))
 export const CONTRACT_VERSION = CONTRACT.contract_version

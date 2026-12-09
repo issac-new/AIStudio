@@ -20,6 +20,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, s
 import { join, resolve } from 'node:path';
 import { homedir } from 'node:os';
 import { spawnSync } from 'node:child_process';
+import { isDirectRun } from '../lib/cli-contract.mjs';
 
 const EKKO_ROOT = join(homedir(), '.hermes-web-ui', '.ekko');
 const OLD_TREE = join(EKKO_ROOT, 'skills');
@@ -137,6 +138,6 @@ function writeMarker(archivePath) {
   }, null, 2) + '\n');
 }
 
-if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
+if (isDirectRun(import.meta.url)) {
   main();
 }
