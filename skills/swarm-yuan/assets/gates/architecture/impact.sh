@@ -62,7 +62,7 @@ check_impact() {
     # C4 修复：graphify v0.9.22+ 的 god-nodes 是顶层子命令（graphify god-nodes），非 graphify explain god-nodes。
     trace_tool "graphify" "god-nodes"
     local gf_report; gf_report=$(graphify god-nodes 2>/dev/null | head -50 || true)
-    if echo "$gf_report" | grep -qiE 'god.node|hub|surprising'; then
+    if grep -qiE 'god.node|hub|surprising' <<< "$gf_report"; then
       local god_count; god_count=$(echo "$gf_report" | grep -icE 'god.node|hub' || true)
       if [[ "$god_count" -gt 0 ]]; then
         warn "graphify 检出 ${god_count} 个 God Node（高扇入枢纽节点）——变更此类节点影响范围放大，确认 spec 已评估"

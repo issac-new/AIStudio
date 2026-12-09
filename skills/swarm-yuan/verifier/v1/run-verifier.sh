@@ -184,7 +184,7 @@ rebuild_golden() {
 
 shellcheck_scan() {
   if [ -z "$SC" ]; then
-    echo "SHELLCHECK_UNAVAILABLE (无 shellcheck：设 \$SHELLCHECK、装入 PATH，或 /tmp/shellcheck)"
+    echo "SHELLCHECK_UNAVAILABLE (无 shellcheck：设 SHELLCHECK 变量、装入 PATH，或 /tmp/shellcheck)"
     return 1
   fi
   local f total_e=0 total_w=0 c out rc tool_fail=0

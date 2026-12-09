@@ -293,7 +293,7 @@ fi
 OUT="$(printf '%s' "$CANON" | bash "$HOOK" 2>/dev/null || true)"
 
 # ===== 协议翻译：deny → exit 2 + stderr 原因（五宿主统一）=====
-if printf '%s' "$OUT" | grep -q '"permissionDecision":"deny"'; then
+if grep -q '"permissionDecision":"deny"' <<< "$OUT"; then
   REASON=$(printf '%s' "$OUT" | sed -n 's/.*"permissionDecisionReason":"\([^"]*\)".*/\1/p' | head -1)
   [[ -z "$REASON" ]] && REASON="swarm-yuan spec-first: DENY（无 spec 写源码）"
   printf '%s\n' "$REASON" >&2

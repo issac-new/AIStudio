@@ -22,9 +22,9 @@ check_test() {
   _tout=$(eval "$TEST_CMD" 2>&1 | tail -80) && _trc=0 || _trc=1
   printf '%s
 ' "$_tout"
-  if [[ "$_trc" -ne 0 ]] && printf '%s' "$_tout" | grep -qiE 'command not found|未找到命令'; then
+  if [[ "$_trc" -ne 0 ]] && grep -qiE 'command not found|未找到命令' <<< "$_tout"; then
     # 同源排障方向区分：测试命令缺失≠测试失败——命令不可执行指向工具链/conf
-    fail "测试命令不可执行（command not found）：$TEST_CMD——安装对应工具链或回生成流程 Step 8 修 conf（命令缺失≠测试失败，排障方向不同）"
+    fail "测试命令不可执行（command not found）：${TEST_CMD}——安装对应工具链或回生成流程 Step 8 修 conf（命令缺失≠测试失败，排障方向不同）"
     return
   fi
   # 实证反馈补强：0 用例检出——"测试通过"且输出明示 0 用例时
@@ -39,7 +39,7 @@ check_test() {
     # 8 用例全过仍误报"输出 0 用例"（且 tail -20 窗口敏感：用例多时窗口滑过又不报，形态不稳）。
     # cargo 分支：聚合全部 test result 行的 passed 求和，总和 0 才 warn；失败套件不在此判
     # （test result: FAILED 时 cargo 退出码非 0，已走上方 fail 分支）。
-    if printf '%s' "$_tout" | grep -q '^test result:'; then
+    if grep -q '^test result:' <<< "$_tout"; then
       local _cargo_passed
       _cargo_passed=$(printf '%s' "$_tout" | sed -n 's/^test result: [^.]*\. \([0-9][0-9]*\) passed.*/\1/p' | awk '{s+=$1} END {print s+0}')
       if [[ "$_cargo_passed" -eq 0 ]]; then
@@ -56,7 +56,7 @@ check_test() {
     # 原通用正则对其零用例形态（"Total: 0"）无一条命中 → 零用例假阳性通过静默 pass；多 target/
     # 多 assembly 时 Passed 数也不进汇总口径。dotnet 分支：聚合全部行的 Passed 求和，总和 0
     # 才 warn（失败行 Failed! 时 dotnet 退出码非 0，已走上方 fail 分支，与 cargo 分支同哲学）。
-    elif printf '%s' "$_tout" | grep -qE '^[A-Za-z]+![[:space:]]*-[[:space:]]*Failed:[[:space:]]*[0-9]+,[[:space:]]*Passed:'; then
+    elif grep -qE '^[A-Za-z]+![[:space:]]*-[[:space:]]*Failed:[[:space:]]*[0-9]+,[[:space:]]*Passed:' <<< "$_tout"; then
       local _dotnet_passed
       _dotnet_passed=$(printf '%s' "$_tout" | sed -n 's/^[A-Za-z]*![[:space:]]*-[[:space:]]*Failed:[[:space:]]*[0-9][0-9]*,[[:space:]]*Passed:[[:space:]]*\([0-9][0-9]*\).*/\1/p' | awk '{s+=$1} END {print s+0}')
       if [[ "$_dotnet_passed" -eq 0 ]]; then
@@ -72,7 +72,7 @@ check_test() {
   # "> shop-api@0.1.0 test" 的版本号尾 0 与脚本名构成 "0 test" 子串，无边界正则
   # 对一切版本号以 0 结尾的 npm 项目假报空跑。0 须位于行首或空白后；
   # ".0 test"（版本号内）不再命中，"Tests: 0 passed"/"Ran 0 tests" 照常命中。
-    elif printf '%s' "$_tout" | grep -qiE '(^|[[:space:]])0 (passed|tests?|examples?)|tests?: 0|tests? run: 0|#[[:space:]]*(tests?|pass)[[:space:]]+0|no tests ran|0 个用例|0 tests? found'; then
+    elif grep -qiE '(^|[[:space:]])0 (passed|tests?|examples?)|tests?: 0|tests? run: 0|#[[:space:]]*(tests?|pass)[[:space:]]+0|no tests ran|0 个用例|0 tests? found' <<< "$_tout"; then
       if [[ "${TEST_QUALITY_STRICT:-0}" == "1" ]]; then
         fail "gate_test_quality_zero_cases: 测试命令退出码 0 但输出 0 用例——空跑不算兜底，须补真实用例"
       else

@@ -25,7 +25,7 @@ check_sast_deep() {
       _sast_exempt="${_sast_exempt}${_sex_id} "
     done
   fi
-  _sast_exempted() { printf '%s\n' "$_sast_exempt" | grep -qF "$1"; }
+  _sast_exempted() { grep -qF "$1" <<< "$_sast_exempt"; }
   local bin=""
   # 载体解析：builtin=强制内置；codex-security=AI 约束推理扫描（非 SAST，需 Node22+/Python3.10+/OPENAI_API_KEY）；
   #   可执行路径=直接调用（fixture mock 亦走此分支）；空/auto=SAST 降级链探测（semgrep→opengrep→builtin）

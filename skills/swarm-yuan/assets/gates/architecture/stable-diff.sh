@@ -105,7 +105,7 @@ check_stable_diff() {
   for ((si=0; si<${#stable_changed[@]}; si++)); do
     sc="${stable_changed[$si]}"
     # 检查该稳定文件是否在 spec 的 MODIFIED 清单中
-    if echo "$declared_modified" | grep -qF -- "$sc"; then
+    if grep -qF -- "$sc" <<< "$declared_modified"; then
       : # 已声明修改，允许
     else
       fail "稳定单元被篡改但未在 spec MODIFIED 段声明：${sc}（稳定层改动必须先立 spec，标注 MODIFIED + 理由 + 迁移）"
@@ -180,8 +180,8 @@ check_stable_diff() {
       done
       [[ $is_stable -eq 1 ]] && continue
       # 本次变更是否触及该下游文件
-      if echo "$changed" | grep -qF -- "$ds"; then
-        if ! echo "$declared_modified" | grep -qF -- "$ds"; then
+      if grep -qF -- "$ds" <<< "$changed"; then
+        if ! grep -qF -- "$ds" <<< "$declared_modified"; then
           warn "下游文件依赖禁止改稳定单元但未在 spec 声明：${ds}（依赖稳定层，改动可能破坏其契约，须在 spec §MODIFIED 声明+理由）"
         fi
       fi

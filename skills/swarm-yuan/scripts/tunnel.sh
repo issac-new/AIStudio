@@ -70,7 +70,7 @@ parse_tunnels() {
     f3="${rest%%:*}"; rest="${rest#*:}"
     f4="$rest"
     if [[ -z "$f1" || -z "$f2" || -z "$f3" || -z "$f4" ]] || \
-       ! printf '%s' "$f2$f4" | grep -qE '^[0-9]+$'; then
+       ! grep -qE '^[0-9]+$' <<< "$f2$f4"; then
       die "TUNNELS 条目「${entry}」格式错误（须 label:本地端口:目标主机:目标端口 四段且端口为数字）"
     fi
     T_LABEL+=("$f1"); T_LPORT+=("$f2"); T_HOST+=("$f3"); T_PORT+=("$f4")

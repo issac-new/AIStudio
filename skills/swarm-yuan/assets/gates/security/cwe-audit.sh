@@ -40,7 +40,7 @@ check_cwe_audit() {
   local cwe
   while IFS= read -r cwe; do
     [[ -z "$cwe" ]] && continue
-    if ! echo "$db_cwes" | grep -qxF "$cwe"; then
+    if ! grep -qxF "$cwe" <<< "$db_cwes"; then
       warn "CWE 未在 cwe-database.md 登记: $cwe"
       unregistered=$((unregistered + 1))
     fi
@@ -50,7 +50,7 @@ check_cwe_audit() {
   local orphans=0
   while IFS= read -r cwe; do
     [[ -z "$cwe" ]] && continue
-    if ! echo "$repo_cwes" | grep -qxF "$cwe"; then
+    if ! grep -qxF "$cwe" <<< "$repo_cwes"; then
       orphans=$((orphans + 1))
     fi
   done <<< "$db_cwes"

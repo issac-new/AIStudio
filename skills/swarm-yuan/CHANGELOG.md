@@ -1,5 +1,13 @@
 # Changelog
 
+## [v2.107.3] - 2026-12-09
+技能 shell 分发面词法回移批（AIStudio 主干 2026-12-08 词法清扫批的回移，规格 docs/superpowers/specs/2026-12-09-swarm-yuan-assets-lexical-backport.md）：119 处两类 bash 3.2 陷阱清零＋词法契约门落地。门禁数不变（59），无新增 check_*。
+- **管道面 112 处改 here-string**（echo/printf 输出直接喂给带 -q 的 grep——pipefail 下 grep 命中早退令写端吃 SIGPIPE，断言误判；先例 c1f4f5359 同判据）：scripts/ 42、assets 顶层与 hooks 33、gates 域源 38（三张 GENERATED 视图经 registry-render --gates 重生成，不手改）。
+- **花括号面 4 处改 ${变量}**（$名字 后紧跟全角字节，set -u 报 unbound variable）：gate-rules、quality/build、quality/test、make-offline-bundle。
+- **两个特殊形态**：precheck `_regex_is_valid` 的空输入 canary 改 `</dev/null`（零字节输入语义严格保留，不引入 here-string 的空行）；generate-skill SessionStart 钩子模板串里的真实管道改 here-string（生成项目装到的钩子命令不再带陷阱）。
+- **防复发门**：`tests/test-shell-lexical-contract.sh`（index.tsv 登记 level 1）——双夹具自检＋分发面（scripts/assets 顶层/hooks/gates/lib/verifier/runtime）双模式扫描；framework-gates/ 与 tool-adapters/ 不在扫面（存量 197+1，清扫属独立批次待批）。
+- **边界**：e2e java-demo 夹具注释 1 处不改（历史夹具）；`.swarm-yuan/effects` 冻结快照不改（历史留痕）。
+
 ## [v2.107.2] - 2026-12-06
 R157 运行时刷新轮（v1.0.26 发版批「所有调研基线及运行时依赖到最新」指令触发）：5 行升基线，吸收 1 项落地。门禁数不变（59），无新增 check_*。
 - **基线升位 5 行**（npm/PyPI/GitHub 多通道实核，2026-12-06；前测窗 01:04–01:39 CST、收尾复测 02:10–02:30 CST）：claude-mem **17.2.4**（17.2.3＝12-04T18:08Z、17.2.4＝19:53Z，26 提交）／ocr **1.14.9**（12-04T05:22Z，6 提交）／ruflo **3.82.1**（12-04T17:36Z，15 提交）／claude-code **2.1.337**（12-04T17:10Z，7 提交 mods/）／graphify **0.9.127**（PyPI 12-05T17:46Z，前测窗结束 7 分钟后发布、收尾补进，30 提交）；零移动 15 行、物化 2 行不动，codegraph 未接线记档。

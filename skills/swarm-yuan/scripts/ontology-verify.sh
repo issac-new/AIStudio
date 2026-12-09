@@ -32,7 +32,7 @@ if [[ ! -f "$FP" ]]; then
   _bad "Fingerprint 快照不存在（地图↔仓库依赖未锚定）——先跑 project-fingerprint.sh --write 落基线"
 else
   out=$(bash "$BASE/project-fingerprint.sh" "$PROJ" --diff 2>&1)
-  if printf '%s' "$out" | grep -q '无变化'; then
+  if grep -q '无变化' <<< "$out"; then
     _ok "地图↔仓库（Fingerprint）：快照与当前仓库一致（表征时效锚定）"
   else
     scope=$(printf '%s' "$out" | grep -cE '^\s+[~+-] ' || true)

@@ -339,7 +339,7 @@ guard_phase() {
     if [[ -d "$comet_root/.comet" ]]; then
       trace_tool "comet" "guard"
       local comet_out; comet_out=$(cd "$comet_root" && comet guard 2>&1 || true)
-      if echo "$comet_out" | grep -qiE 'error|fail|invalid|不一致'; then
+      if grep -qiE 'error|fail|invalid|不一致' <<< "$comet_out"; then
         fail "comet guard: 状态一致性校验失败（详见输出）"
         echo "$comet_out" | tail -5 | sed 's/^/    /'
         ok=0

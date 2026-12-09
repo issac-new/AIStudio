@@ -1124,9 +1124,9 @@ check_test() {
   _tout=$(eval "$TEST_CMD" 2>&1 | tail -80) && _trc=0 || _trc=1
   printf '%s
 ' "$_tout"
-  if [[ "$_trc" -ne 0 ]] && printf '%s' "$_tout" | grep -qiE 'command not found|未找到命令'; then
+  if [[ "$_trc" -ne 0 ]] && grep -qiE 'command not found|未找到命令' <<< "$_tout"; then
     # 同源排障方向区分：测试命令缺失≠测试失败——命令不可执行指向工具链/conf
-    fail "测试命令不可执行（command not found）：$TEST_CMD——安装对应工具链或回生成流程 Step 8 修 conf（命令缺失≠测试失败，排障方向不同）"
+    fail "测试命令不可执行（command not found）：${TEST_CMD}——安装对应工具链或回生成流程 Step 8 修 conf（命令缺失≠测试失败，排障方向不同）"
     return
   fi
   # 实证反馈补强：0 用例检出——"测试通过"且输出明示 0 用例时
@@ -1141,7 +1141,7 @@ check_test() {
     # 8 用例全过仍误报"输出 0 用例"（且 tail -20 窗口敏感：用例多时窗口滑过又不报，形态不稳）。
     # cargo 分支：聚合全部 test result 行的 passed 求和，总和 0 才 warn；失败套件不在此判
     # （test result: FAILED 时 cargo 退出码非 0，已走上方 fail 分支）。
-    if printf '%s' "$_tout" | grep -q '^test result:'; then
+    if grep -q '^test result:' <<< "$_tout"; then
       local _cargo_passed
       _cargo_passed=$(printf '%s' "$_tout" | sed -n 's/^test result: [^.]*\. \([0-9][0-9]*\) passed.*/\1/p' | awk '{s+=$1} END {print s+0}')
       if [[ "$_cargo_passed" -eq 0 ]]; then
@@ -1158,7 +1158,7 @@ check_test() {
     # 原通用正则对其零用例形态（"Total: 0"）无一条命中 → 零用例假阳性通过静默 pass；多 target/
     # 多 assembly 时 Passed 数也不进汇总口径。dotnet 分支：聚合全部行的 Passed 求和，总和 0
     # 才 warn（失败行 Failed! 时 dotnet 退出码非 0，已走上方 fail 分支，与 cargo 分支同哲学）。
-    elif printf '%s' "$_tout" | grep -qE '^[A-Za-z]+![[:space:]]*-[[:space:]]*Failed:[[:space:]]*[0-9]+,[[:space:]]*Passed:'; then
+    elif grep -qE '^[A-Za-z]+![[:space:]]*-[[:space:]]*Failed:[[:space:]]*[0-9]+,[[:space:]]*Passed:' <<< "$_tout"; then
       local _dotnet_passed
       _dotnet_passed=$(printf '%s' "$_tout" | sed -n 's/^[A-Za-z]*![[:space:]]*-[[:space:]]*Failed:[[:space:]]*[0-9][0-9]*,[[:space:]]*Passed:[[:space:]]*\([0-9][0-9]*\).*/\1/p' | awk '{s+=$1} END {print s+0}')
       if [[ "$_dotnet_passed" -eq 0 ]]; then
@@ -1174,7 +1174,7 @@ check_test() {
   # "> shop-api@0.1.0 test" 的版本号尾 0 与脚本名构成 "0 test" 子串，无边界正则
   # 对一切版本号以 0 结尾的 npm 项目假报空跑。0 须位于行首或空白后；
   # ".0 test"（版本号内）不再命中，"Tests: 0 passed"/"Ran 0 tests" 照常命中。
-    elif printf '%s' "$_tout" | grep -qiE '(^|[[:space:]])0 (passed|tests?|examples?)|tests?: 0|tests? run: 0|#[[:space:]]*(tests?|pass)[[:space:]]+0|no tests ran|0 个用例|0 tests? found'; then
+    elif grep -qiE '(^|[[:space:]])0 (passed|tests?|examples?)|tests?: 0|tests? run: 0|#[[:space:]]*(tests?|pass)[[:space:]]+0|no tests ran|0 个用例|0 tests? found' <<< "$_tout"; then
       if [[ "${TEST_QUALITY_STRICT:-0}" == "1" ]]; then
         fail "gate_test_quality_zero_cases: 测试命令退出码 0 但输出 0 用例——空跑不算兜底，须补真实用例"
       else
@@ -1223,9 +1223,9 @@ check_review() {
         # 收紧为严重度标签形态；括号字面量用 POSIX 规范类（[([]/[])]，反斜杠转义在
         # 字符类内是未定义行为，BSD grep C locale 下 [\[(] 不识别——fixture 环境实证）；
         # 中文分支拆开单独求值（多分支混多字节在 C locale 下有整式失效面，R125 awk 同族坑）。
-        if { echo "$diff_output" | grep -qiE '(^|[^a-z])(high|critical)[^a-z]+[1-9]|severity:[[:space:]]*(high|critical)|(high|critical)[[:space:]]+issue|[([](high|critical)[])]' \
-             || echo "$diff_output" | grep -qE '(高|严重)(级|问题|缺陷)'; } \
-          && ! echo "$diff_output" | grep -qiE '(no|zero|0)[[:space:]]+(high|critical)|high[^a-z0-9]*0[[:space:]]*(issue|finding|problem)'; then
+        if { grep -qiE '(^|[^a-z])(high|critical)[^a-z]+[1-9]|severity:[[:space:]]*(high|critical)|(high|critical)[[:space:]]+issue|[([](high|critical)[])]' <<< "$diff_output" \
+             || grep -qE '(高|严重)(级|问题|缺陷)' <<< "$diff_output"; } \
+          && ! grep -qiE '(no|zero|0)[[:space:]]+(high|critical)|high[^a-z0-9]*0[[:space:]]*(issue|finding|problem)' <<< "$diff_output"; then
           fail "ocr review 检测到 High/Critical 级问题（须修复）"
           found=1
         fi
@@ -1260,7 +1260,7 @@ check_review() {
           trace_tool "ocr" "scan --path $scan_dirs"
           local _scan_out
           _scan_out=$(ocr scan --path "$scan_dirs" --audience agent --format text 2>&1 | tail -30 || true)
-          if [[ -n "$_scan_out" ]] && ! printf '%s' "$_scan_out" | grep -q '^Error'; then
+          if [[ -n "$_scan_out" ]] && ! grep -q '^Error' <<< "$_scan_out"; then
             printf '%s\n' "$_scan_out"
             _ocr_ok=1
           else
@@ -1273,7 +1273,7 @@ check_review() {
       trace_tool "ocr" "scan"
       local _scan_out
       _scan_out=$(ocr scan --audience agent --format text 2>&1 | tail -30 || true)
-      if [[ -n "$_scan_out" ]] && ! printf '%s' "$_scan_out" | grep -q '^Error'; then
+      if [[ -n "$_scan_out" ]] && ! grep -q '^Error' <<< "$_scan_out"; then
         printf '%s\n' "$_scan_out"
         _ocr_ok=1
       else
@@ -1542,7 +1542,7 @@ check_reuse() {
         in_sec {print}
       ' "$spec_file" 2>/dev/null)
       # 段不存在 or 仅含「不适用」→ fail
-      if [[ -z "$sec_body" ]] || echo "$sec_body" | grep -qE '^\s*(不适用|N/A)\s*$'; then
+      if [[ -z "$sec_body" ]] || grep -qE '^\s*(不适用|N/A)\s*$' <<< "$sec_body"; then
         fail "$spec_file §${sec_num} 为 $TASK_TYPE 任务必填节，但缺失或标「不适用」"
         found=1
       fi
@@ -1693,9 +1693,9 @@ check_security() {
   while IFS= read -r line; do
     [[ -z "$line" ]] && continue
     # 排除 MyBatis 安全的 #{} 参数化写法
-    if echo "$line" | grep -qE '#\{'; then
+    if grep -qE '#\{' <<< "$line"; then
       # 含 #{} 的行如果是纯 #{}（无 ${}），视为安全
-      if ! echo "$line" | grep -qE '\$\{'; then
+      if ! grep -qE '\$\{' <<< "$line"; then
         continue
       fi
     fi
@@ -1704,20 +1704,20 @@ check_security() {
     if [[ ${#SQL_INJECTION_WHITELIST[@]} -gt 0 ]]; then
       local wl
       for wl in "${SQL_INJECTION_WHITELIST[@]}"; do
-        echo "$line" | grep -qF "$wl" && in_whitelist=1 && break
+        grep -qF "$wl" <<< "$line" && in_whitelist=1 && break
       done
     fi
     # ★TS/JS 生态安全形态豁免（机械可判，better-sqlite3/fetch 标准写法）：
     #   列名常量插值 ${COLS}（值仍经 ? 参数化）/ URL 模板经 encodeURIComponent / IN 占位符 ${placeholders}
-    if echo "$line" | grep -qE '\$\{[A-Z_][A-Z_0-9]*\}|\$\{placeholders\}|encodeURIComponent'; then
+    if grep -qE '\$\{[A-Z_][A-Z_0-9]*\}|\$\{placeholders\}|encodeURIComponent' <<< "$line"; then
       continue
     fi
     # ★参数化绑定值豁免（R106-D13）：SQL 字面量含 ? 占位符且后随逗号——拼接只发生在
     # 绑定值实参位（GORM/参数化 query 标准写法 Where("... LIKE ?", "%"+name+"%")），
     # 且关键字字面量本身不被 + 拼接（"SELECT ... " + var 形态仍拦）。误报实证：go-forge
     # 回归轮参数化子查询（IN (SELECT ... LIKE ?) + "%"+custName+"%"）被误判注入 fail。
-    if echo "$line" | grep -qE '"[^"]*(SELECT|INSERT|UPDATE|DELETE|DROP)[^"]*\?[^"]*"[[:space:]]*,' \
-      && ! echo "$line" | grep -qE '"[^"]*(SELECT|INSERT|UPDATE|DELETE|DROP)[^"]*"[[:space:]]*\+'; then
+    if grep -qE '"[^"]*(SELECT|INSERT|UPDATE|DELETE|DROP)[^"]*\?[^"]*"[[:space:]]*,' <<< "$line" \
+      && ! grep -qE '"[^"]*(SELECT|INSERT|UPDATE|DELETE|DROP)[^"]*"[[:space:]]*\+' <<< "$line"; then
       continue
     fi
     # ★HTTP 动词豁免（R108-D4）：method: 'DELETE' 是 HTTP 动词不是 SQL——与模板字面量 ${}
@@ -1725,14 +1725,14 @@ check_security() {
     # 该文件零 SQL；前端 REST 层 DELETE/PUT/POST 端点全是此形态=大面积误报家族）。
     # 判据：关键字仅以 method 值（引号包裹）形态出现，且行内无 SQL 子句词
     # （FROM/WHERE/SET/INTO/VALUES/TABLE/JOIN）——真 SQL 拼接行仍拦（含子句词不豁免）。
-    if echo "$line" | grep -qE "method[[:space:]]*:[[:space:]]*['\"\`]?[[:space:]]*(DELETE|GET|POST|PUT|PATCH|HEAD|OPTIONS)" \
-      && ! echo "$line" | grep -qE '(FROM|WHERE|SET|INTO|VALUES|TABLE|JOIN)[^a-zA-Z]'; then
+    if grep -qE "method[[:space:]]*:[[:space:]]*['\"\`]?[[:space:]]*(DELETE|GET|POST|PUT|PATCH|HEAD|OPTIONS)" <<< "$line" \
+      && ! grep -qE '(FROM|WHERE|SET|INTO|VALUES|TABLE|JOIN)[^a-zA-Z]' <<< "$line"; then
       continue
     fi
     if [[ $in_whitelist -eq 1 ]]; then
       warn "MyBatis \${} 白名单命中（须人工确认安全）：$line"
     # ★语义豁免（变量经 sanitize 函数，ERE 不可判）：降级 warn 人工复核，不 fail
-    elif echo "$line" | grep -qE '\$\{(safe|sanitized|escaped)[A-Za-z]*\}'; then
+    elif grep -qE '\$\{(safe|sanitized|escaped)[A-Za-z]*\}' <<< "$line"; then
       warn "SQL 插值变量疑似已经 sanitize（须人工确认校验覆盖）：$line"
     else
       fail "疑似 SQL 注入（字符串拼接 SQL）：$line"; found=1
@@ -1758,7 +1758,7 @@ check_security() {
   while IFS= read -r line; do
     [[ -z "$line" ]] && continue
     # 排除已知安全的求值替代（literal_eval / safe_eval / json.loads）
-    if echo "$line" | grep -qiE 'ast\.literal_eval|literal_eval|\.safe_eval|safe_eval|json\.loads'; then
+    if grep -qiE 'ast\.literal_eval|literal_eval|\.safe_eval|safe_eval|json\.loads' <<< "$line"; then
       continue
     fi
     # 可配白名单（EVAL_WHITELIST，与 SQL_INJECTION_WHITELIST 同构）
@@ -1766,7 +1766,7 @@ check_security() {
     if [[ ${#EVAL_WHITELIST[@]} -gt 0 ]]; then
       local wl
       for wl in "${EVAL_WHITELIST[@]}"; do
-        if echo "$line" | grep -qF "$wl"; then
+        if grep -qF "$wl" <<< "$line"; then
           warn "eval 白名单命中（须人工确认安全）：$line"
           in_whitelist=1; break
         fi
@@ -2017,7 +2017,7 @@ check_layer() {
   if has_madge; then
     local circ
     circ=$(madge --circular --extensions ts,js "$PROJECT_DIR" 2>/dev/null || true)
-    if echo "$circ" | grep -qi "circular"; then
+    if grep -qi "circular" <<< "$circ"; then
       fail "检测到循环依赖（madge）："; echo "$circ" | sed 's/^/    /'
       found=1
     fi
@@ -2804,7 +2804,7 @@ check_dengbao() {
   if [[ -n "${DENGBAO_EXEMPT_FILE:-}" && -f "${DENGBAO_EXEMPT_FILE}" ]]; then
     _exempt=$(awk -F'|' '!/^[[:space:]]*(#|$)/ { r=$2; gsub(/^[ \t]+|[ \t]+$/,"",r); if (r != "") { id=$1; gsub(/^[ \t]+|[ \t]+$/,"",id); print id } }' "$DENGBAO_EXEMPT_FILE" 2>/dev/null || true)
   fi
-  _db_exempted() { printf '%s\n' "$_exempt" | grep -qF "$1"; }
+  _db_exempted() { grep -qF "$1" <<< "$_exempt"; }
   # 扫描目录就绪性（与 --crypto 同姿态：启用但留空 → warn 披露）
   # R126-G6：DENGBAO_SCAN_DIRS 不在 _default_conf 兜底面，conf 未声明时 set -u 下
   # ${#ARR[@]} 直接崩（rc=127，`|| true` 救不了）——补 +x 守卫对齐 1495 行同函数内既有写法。
@@ -2954,7 +2954,7 @@ check_pia() {
       _pia_exempt="${_pia_exempt}${_pex_id} "
     done
   fi
-  _pia_exempted() { printf '%s\n' "$_pia_exempt" | grep -qF "$1"; }
+  _pia_exempted() { grep -qF "$1" <<< "$_pia_exempt"; }
   if [[ ! -d "$dir" ]]; then
     if _pia_exempted gate_pia_doc_missing; then
       warn "gate_pia_doc_missing: PIA 文档目录不存在（已豁免留痕）"
@@ -3034,7 +3034,7 @@ check_sast_deep() {
       _sast_exempt="${_sast_exempt}${_sex_id} "
     done
   fi
-  _sast_exempted() { printf '%s\n' "$_sast_exempt" | grep -qF "$1"; }
+  _sast_exempted() { grep -qF "$1" <<< "$_sast_exempt"; }
   local bin=""
   # 载体解析：builtin=强制内置；codex-security=AI 约束推理扫描（非 SAST，需 Node22+/Python3.10+/OPENAI_API_KEY）；
   #   可执行路径=直接调用（fixture mock 亦走此分支）；空/auto=SAST 降级链探测（semgrep→opengrep→builtin）

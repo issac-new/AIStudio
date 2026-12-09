@@ -82,7 +82,7 @@ print(maxd)
     local circ _circ_err
     _circ_err=$(mktemp "${TMPDIR:-/tmp}/swarm-yuan-madge.XXXXXX")
     circ=$(madge --circular --extensions ts,tsx,js,jsx "$COMPONENT_DIR" 2>"$_circ_err" || true)
-    if echo "$circ" | grep -qi 'circular'; then
+    if grep -qi 'circular' <<< "$circ"; then
       fail "检测到组件循环依赖（madge）——A↔B 互相 import 会导致运行时 undefined："
       echo "$circ" | sed 's/^/    /'
       found=1

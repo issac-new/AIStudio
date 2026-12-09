@@ -1016,7 +1016,7 @@ check_stable_diff() {
   for ((si=0; si<${#stable_changed[@]}; si++)); do
     sc="${stable_changed[$si]}"
     # 检查该稳定文件是否在 spec 的 MODIFIED 清单中
-    if echo "$declared_modified" | grep -qF -- "$sc"; then
+    if grep -qF -- "$sc" <<< "$declared_modified"; then
       : # 已声明修改，允许
     else
       fail "稳定单元被篡改但未在 spec MODIFIED 段声明：${sc}（稳定层改动必须先立 spec，标注 MODIFIED + 理由 + 迁移）"
@@ -1091,8 +1091,8 @@ check_stable_diff() {
       done
       [[ $is_stable -eq 1 ]] && continue
       # 本次变更是否触及该下游文件
-      if echo "$changed" | grep -qF -- "$ds"; then
-        if ! echo "$declared_modified" | grep -qF -- "$ds"; then
+      if grep -qF -- "$ds" <<< "$changed"; then
+        if ! grep -qF -- "$ds" <<< "$declared_modified"; then
           warn "下游文件依赖禁止改稳定单元但未在 spec 声明：${ds}（依赖稳定层，改动可能破坏其契约，须在 spec §MODIFIED 声明+理由）"
         fi
       fi
@@ -1578,10 +1578,10 @@ print("PHASES:"+",".join(sorted(phases)) if phases else "PHASES:none")
     local ln=0 dline
     while IFS= read -r dline; do
       ln=$((ln + 1))
-      echo "$dline" | grep -q '"type"' || { warn "decisions.jsonl:$ln: 非法JSON（缺 type）"; issues=$((issues+1)); continue; }
-      echo "$dline" | grep -q '"type":"UserChallenge"' || continue
+      grep -q '"type"' <<< "$dline" || { warn "decisions.jsonl:$ln: 非法JSON（缺 type）"; issues=$((issues+1)); continue; }
+      grep -q '"type":"UserChallenge"' <<< "$dline" || continue
       for k in ai_suggestion rationale alternatives missing_context cost_if_wrong; do
-        echo "$dline" | grep -q "\"$k\"" || { warn "decisions.jsonl:$ln: UserChallenge 缺 $k"; issues=$((issues+1)); }
+        grep -q "\"$k\"" <<< "$dline" || { warn "decisions.jsonl:$ln: UserChallenge 缺 $k"; issues=$((issues+1)); }
       done
     done < "$dec_file"
   fi
@@ -1636,7 +1636,7 @@ check_cwe_audit() {
   local cwe
   while IFS= read -r cwe; do
     [[ -z "$cwe" ]] && continue
-    if ! echo "$db_cwes" | grep -qxF "$cwe"; then
+    if ! grep -qxF "$cwe" <<< "$db_cwes"; then
       warn "CWE 未在 cwe-database.md 登记: $cwe"
       unregistered=$((unregistered + 1))
     fi
@@ -1646,7 +1646,7 @@ check_cwe_audit() {
   local orphans=0
   while IFS= read -r cwe; do
     [[ -z "$cwe" ]] && continue
-    if ! echo "$repo_cwes" | grep -qxF "$cwe"; then
+    if ! grep -qxF "$cwe" <<< "$repo_cwes"; then
       orphans=$((orphans + 1))
     fi
   done <<< "$db_cwes"

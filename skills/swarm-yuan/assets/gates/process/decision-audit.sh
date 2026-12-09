@@ -45,10 +45,10 @@ print("PHASES:"+",".join(sorted(phases)) if phases else "PHASES:none")
     local ln=0 dline
     while IFS= read -r dline; do
       ln=$((ln + 1))
-      echo "$dline" | grep -q '"type"' || { warn "decisions.jsonl:$ln: 非法JSON（缺 type）"; issues=$((issues+1)); continue; }
-      echo "$dline" | grep -q '"type":"UserChallenge"' || continue
+      grep -q '"type"' <<< "$dline" || { warn "decisions.jsonl:$ln: 非法JSON（缺 type）"; issues=$((issues+1)); continue; }
+      grep -q '"type":"UserChallenge"' <<< "$dline" || continue
       for k in ai_suggestion rationale alternatives missing_context cost_if_wrong; do
-        echo "$dline" | grep -q "\"$k\"" || { warn "decisions.jsonl:$ln: UserChallenge 缺 $k"; issues=$((issues+1)); }
+        grep -q "\"$k\"" <<< "$dline" || { warn "decisions.jsonl:$ln: UserChallenge 缺 $k"; issues=$((issues+1)); }
       done
     done < "$dec_file"
   fi

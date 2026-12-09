@@ -149,7 +149,7 @@ _check_path() {
   # deny 模式
   while IFS= read -r pat; do
     [[ -z "$pat" ]] && continue
-    if echo "$norm" | grep -qE "$pat" 2>/dev/null; then
+    if grep -qE "$pat" <<< "$norm" 2>/dev/null; then
       echo "deny|受保护治理资产（机器维护区/司法层/数字单源，禁手改）|$norm"
       return
     fi
@@ -157,7 +157,7 @@ _check_path() {
   # advisory 模式
   while IFS= read -r pat; do
     [[ -z "$pat" ]] && continue
-    if echo "$norm" | grep -qE "$pat" 2>/dev/null; then
+    if grep -qE "$pat" <<< "$norm" 2>/dev/null; then
       echo "advisory|门禁配置/决策轨迹（允许改但改完须重跑 self-check + 相关门禁）|$norm"
       return
     fi
@@ -171,7 +171,7 @@ MUTATING_RE='(^|[;&|()[:space:]])(rm|mv|cp|chmod|chown|truncate|tee|touch|mkdir|
 _check_bash_command() {
   local cmd="$1"
   # 变更型命令？
-  if ! echo "$cmd" | grep -qE "$MUTATING_RE" 2>/dev/null; then
+  if ! grep -qE "$MUTATING_RE" <<< "$cmd" 2>/dev/null; then
     return
   fi
   # 提取命令中的路径 token
@@ -179,7 +179,7 @@ _check_bash_command() {
     # 去引号
     token=$(printf '%s' "$token" | sed "s/^['\"]//;s/['\"]$//")
     # 看起来像路径（含 / 或有文件扩展名）
-    if echo "$token" | grep -qE '/' 2>/dev/null || echo "$token" | grep -qE '\.[A-Za-z0-9]+$' 2>/dev/null; then
+    if grep -qE '/' <<< "$token" 2>/dev/null || grep -qE '\.[A-Za-z0-9]+$' <<< "$token" 2>/dev/null; then
       local hit
       hit=$(_check_path "$token")
       [[ -n "$hit" ]] && { echo "$hit"; return; }
@@ -230,7 +230,7 @@ except Exception:
   else
     QUERY=$(printf '%s' "$TOOL_INPUT_JSON" | grep -oE '"(query|url|prompt)":"[^"]*"' 2>/dev/null | head -1 | sed 's/.*":"//;s/"$//' || printf '')
   fi
-  if echo "$QUERY" | grep -qiE 'hidden[-_[:space:]]+solution|official[-_[:space:]]+solution|gold[-_[:space:]]+patch|benchmark[-_[:space:]]+answer|swe[-_[:space:]]?bench[-_[:space:]]+solution|leaderboard[-_[:space:]]+answer' 2>/dev/null; then
+  if grep -qiE 'hidden[-_[:space:]]+solution|official[-_[:space:]]+solution|gold[-_[:space:]]+patch|benchmark[-_[:space:]]+answer|swe[-_[:space:]]?bench[-_[:space:]]+solution|leaderboard[-_[:space:]]+answer' <<< "$QUERY" 2>/dev/null; then
     HIT="deny|solution contamination 风险：搜索 benchmark/hidden 答案会污染任务|$QUERY"
   fi
 fi

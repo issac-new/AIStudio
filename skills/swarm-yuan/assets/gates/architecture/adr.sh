@@ -50,7 +50,7 @@ check_adr() {
       local unexplained=""
       while IFS= read -r pkg; do
         [[ -z "$pkg" ]] && continue
-        if ! echo "$adr_all" | grep -qF -- "$pkg"; then
+        if ! grep -qF -- "$pkg" <<< "$adr_all"; then
           unexplained="${unexplained}${unexplained:+$'\n'}$pkg"
         fi
       done <<< "$third_party"

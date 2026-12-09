@@ -100,7 +100,7 @@ if [[ -z "$LAST_MSG" && -n "$TRANSCRIPT_PATH" && -f "$TRANSCRIPT_PATH" ]]; then
 fi
 
 # ===== <loop-abort> 终止 =====
-if echo "$LAST_MSG" | grep -qE "<loop-abort>" 2>/dev/null; then
+if grep -qE "<loop-abort>" <<< "$LAST_MSG" 2>/dev/null; then
   ABORT_REASON=$(echo "$LAST_MSG" | sed -n 's/.*<loop-abort>\(.*\)<\/loop-abort>.*/\1/p' | head -1)
   echo "🛑 swarm-yuan Loop: <loop-abort> 信号——终止" >&2
   echo "  原因: ${ABORT_REASON:-（未说明）}" >&2
@@ -110,7 +110,7 @@ if echo "$LAST_MSG" | grep -qE "<loop-abort>" 2>/dev/null; then
 fi
 
 # ===== <loop-pause> 暂停 =====
-if echo "$LAST_MSG" | grep -qE "<loop-pause>" 2>/dev/null; then
+if grep -qE "<loop-pause>" <<< "$LAST_MSG" 2>/dev/null; then
   PAUSE_REASON=$(echo "$LAST_MSG" | sed -n 's/.*<loop-pause>\(.*\)<\/loop-pause>.*/\1/p' | head -1)
   echo "⏸ swarm-yuan Loop: <loop-pause> 信号——暂停（状态保留，新会话自动恢复）" >&2
   echo "  原因: ${PAUSE_REASON:-（未说明）}" >&2
@@ -121,7 +121,7 @@ if echo "$LAST_MSG" | grep -qE "<loop-pause>" 2>/dev/null; then
 fi
 
 # ===== 检测 <promise> =====
-if ! echo "$LAST_MSG" | grep -qE "<promise>${COMPLETION_PROMISE}</promise>" 2>/dev/null; then
+if ! grep -qE "<promise>${COMPLETION_PROMISE}</promise>" <<< "$LAST_MSG" 2>/dev/null; then
   # 无 promise → 正常结束本轮，loop 不干预（AI 会在下轮继续）
   # 更新 iteration 计数
   NEW_ITER=$(( ${ITERATION:-1} + 1 ))

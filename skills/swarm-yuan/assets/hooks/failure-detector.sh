@@ -104,15 +104,15 @@ fi
 IS_ERROR="false"
 if [[ "$EXIT_CODE" != "0" && "$EXIT_CODE" != "" ]]; then
   IS_ERROR="true"
-elif echo "$TOOL_RESULT" | grep -qiE '^error:|^fatal:|^panic:|Traceback \(most recent|Exception:|command not found|No such file or directory|Permission denied'; then
+elif grep -qiE '^error:|^fatal:|^panic:|Traceback \(most recent|Exception:|command not found|No such file or directory|Permission denied' <<< "$TOOL_RESULT"; then
   IS_ERROR="true"
 fi
 
 # grep/rg 无匹配豁免（§Z.2「grep 无匹配/非预期版本=信息，按实验验收判定，不按退出码」）。
 # 判据：exit 1（grep 无匹配码；2 才是错误）+ 命令含 grep/rg + 输出无 error-like 模式 → 信息非失败。
 if [[ "$IS_ERROR" == "true" && "$EXIT_CODE" == "1" ]]; then
-  if printf '%s' "$TOOL_COMMAND" | grep -qE '(^|;|&&|\|\||\|) *(command +grep|grep|rg) ' 2>/dev/null; then
-    if ! echo "$TOOL_RESULT" | grep -qiE 'error|fatal|Traceback|Exception|panic|denied|No such file'; then
+  if grep -qE '(^|;|&&|\|\||\|) *(command +grep|grep|rg) ' <<< "$TOOL_COMMAND" 2>/dev/null; then
+    if ! grep -qiE 'error|fatal|Traceback|Exception|panic|denied|No such file' <<< "$TOOL_RESULT"; then
       IS_ERROR="false"
     fi
   fi
@@ -171,7 +171,7 @@ EOF
   # check/build/lint 语义）=「子目标验收通过」的机器近似，清零。same_sig_count 照清
   # （换新尝试即进入新签名周期，属 SPINNING 去重维度）；突破检测保留为大挣扎后的降压出口。
   if [[ "$COUNT" -gt 0 ]]; then
-    if printf '%s' "$TOOL_COMMAND" | grep -qiE '(^|/|;|&&|\|\||\|) *(pytest|py\.test|cargo (test|build|check)|npm (test|run (test|check|lint|build))|yarn (test|build)|make (test|check)|go test|mvn (test|verify)|gradle (test|build)|dotnet (test|build)|precheck|self-check|verify|run-tests?|lint|tsc|eslint|ruff|flake8|shellcheck)( |$)' 2>/dev/null; then
+    if grep -qiE '(^|/|;|&&|\|\||\|) *(pytest|py\.test|cargo (test|build|check)|npm (test|run (test|check|lint|build))|yarn (test|build)|make (test|check)|go test|mvn (test|verify)|gradle (test|build)|dotnet (test|build)|precheck|self-check|verify|run-tests?|lint|tsc|eslint|ruff|flake8|shellcheck)( |$)' <<< "$TOOL_COMMAND" 2>/dev/null; then
       echo "0" > "$COUNTER_FILE" 2>/dev/null || true
     fi
     echo "0" > "${STATE_DIR}/.same_sig_count" 2>/dev/null || true
@@ -196,15 +196,15 @@ ERROR_SIG=$(echo "$TOOL_RESULT" | grep -iE 'error|fatal|Traceback|Exception|FAIL
 # 标初判，AI 复核可改（防越权误判制造错误分类信任）。
 _classify_failure() {
   local sig="$1"
-  if echo "$sig" | grep -qiE 'EADDRINUSE|ECONNREFUSED|command not found|No such file or directory|Permission denied|ENOTFOUND|EACCES'; then
+  if grep -qiE 'EADDRINUSE|ECONNREFUSED|command not found|No such file or directory|Permission denied|ENOTFOUND|EACCES' <<< "$sig"; then
     echo "ENV|环境重置（inject/起服/清缓存）后再试一次"
-  elif echo "$sig" | grep -qiE 'timeout|timed out|ETIMEDOUT|waitFor timeout|deadline'; then
+  elif grep -qiE 'timeout|timed out|ETIMEDOUT|waitFor timeout|deadline' <<< "$sig"; then
     echo "TIMEOUT|放大预算一次或标记跳过，禁死磕重试"
-  elif echo "$sig" | grep -qiE 'status (code )?(500|502|503)|Internal Server Error|ECONNRESET'; then
+  elif grep -qiE 'status (code )?(500|502|503)|Internal Server Error|ECONNRESET' <<< "$sig"; then
     echo "PRODUCT|重试确认稳定复现后记 defect 台账，不修测试迁就"
-  elif echo "$sig" | grep -qiE 'ModuleNotFoundError|SyntaxError|ImportError|Cannot find module|TS[0-9]{4}|is not a function'; then
+  elif grep -qiE 'ModuleNotFoundError|SyntaxError|ImportError|Cannot find module|TS[0-9]{4}|is not a function' <<< "$sig"; then
     echo "SCRIPT|修一次即止，修完只跑目标不重跑全量"
-  elif echo "$sig" | grep -qiE 'AssertionError|Assertion failed|expected .+ to (be|equal|contain|match)'; then
+  elif grep -qiE 'AssertionError|Assertion failed|expected .+ to (be|equal|contain|match)' <<< "$sig"; then
     echo "FLOW|回流用例设计段（spec §19.2）重推前置与断言"
   else
     echo "UNKNOWN|AI 复核归类（同命令二次结果不同=FLAKY 判据化重跑）后按对应类处理"

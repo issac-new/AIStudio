@@ -390,13 +390,13 @@ while IFS='|' read -r fw pattern ftype; do
       # 修：scope 前缀走 ^@xxx/ 前缀匹配（@nestjs → @nestjs/ 前缀即命中）；
       # 信号表两条死信号已改完整包名（@nestjs/core、@ant-design/icons，对齐 @angular/core 惯例），
       # 本分支是造表防御——未来再写前缀形态也能命中。
-      printf '%s\n' "$_bucket" | grep -qE "^${pattern}/" && _hit=1
+      grep -qE "^${pattern}/" <<< "$_bucket" && _hit=1
     elif [[ "$pattern" == *@* || "$pattern" == *.* ]]; then
       # scoped 包(@xxx/yyy)或含点的,固定字符串精确匹配(自带边界)
-      printf '%s\n' "$_bucket" | grep -qxF "$pattern" && _hit=1
+      grep -qxF "$pattern" <<< "$_bucket" && _hit=1
     else
       # 普通包名,加单词边界: (^|/|@)pattern($|-|/|@|.|_)
-      printf '%s\n' "$_bucket" | grep -qE "(^|/|@)${pattern}(\$|-|/|@|\.|_)" && _hit=1
+      grep -qE "(^|/|@)${pattern}(\$|-|/|@|\.|_)" <<< "$_bucket" && _hit=1
     fi
   else
     # pom/gomod/pyreq/pyproject: groupId/artifactId/模块名,固定字符串包含匹配
@@ -405,9 +405,9 @@ while IFS='|' read -r fw pattern ftype; do
     # 信号表 Django/Flask/SQLAlchemy 是 PyPI 大名,requirements.txt 通行小写）；
     # pom/gomod 保持大小写敏感（Java groupId/Go module 通行小写,精确性优先）。
     case "$ftype" in
-      pyreq|pyproject) printf '%s\n' "$_bucket" | grep -qiF "$pattern" && _hit=1 ;;
-      pomga)           printf '%s\n' "$_bucket" | grep -qxF "$pattern" && _hit=1 ;;  # groupId:artifactId 整行精确
-      *)               printf '%s\n' "$_bucket" | grep -qF "$pattern" && _hit=1 ;;
+      pyreq|pyproject) grep -qiF "$pattern" <<< "$_bucket" && _hit=1 ;;
+      pomga)           grep -qxF "$pattern" <<< "$_bucket" && _hit=1 ;;  # groupId:artifactId 整行精确
+      *)               grep -qF "$pattern" <<< "$_bucket" && _hit=1 ;;
     esac
   fi
   if [[ "$_hit" -eq 1 ]]; then

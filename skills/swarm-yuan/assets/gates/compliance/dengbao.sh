@@ -22,7 +22,7 @@ check_dengbao() {
   if [[ -n "${DENGBAO_EXEMPT_FILE:-}" && -f "${DENGBAO_EXEMPT_FILE}" ]]; then
     _exempt=$(awk -F'|' '!/^[[:space:]]*(#|$)/ { r=$2; gsub(/^[ \t]+|[ \t]+$/,"",r); if (r != "") { id=$1; gsub(/^[ \t]+|[ \t]+$/,"",id); print id } }' "$DENGBAO_EXEMPT_FILE" 2>/dev/null || true)
   fi
-  _db_exempted() { printf '%s\n' "$_exempt" | grep -qF "$1"; }
+  _db_exempted() { grep -qF "$1" <<< "$_exempt"; }
   # 扫描目录就绪性（与 --crypto 同姿态：启用但留空 → warn 披露）
   # R126-G6：DENGBAO_SCAN_DIRS 不在 _default_conf 兜底面，conf 未声明时 set -u 下
   # ${#ARR[@]} 直接崩（rc=127，`|| true` 救不了）——补 +x 守卫对齐 1495 行同函数内既有写法。

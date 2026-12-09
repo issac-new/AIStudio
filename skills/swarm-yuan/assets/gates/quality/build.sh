@@ -15,8 +15,8 @@ check_build() {
   printf '%s\n' "$_bout"
   if [[ "$_brc" -eq 0 ]]; then
     pass "构建通过"
-  elif printf '%s\n' "$_bout" | grep -qiE 'command not found|未找到命令'; then
-    fail "构建命令不可执行（command not found）：$BUILD_CMD——安装对应工具链或回生成流程 Step 8 修 conf（命令缺失≠构建失败，排障方向不同）"
+  elif grep -qiE 'command not found|未找到命令' <<< "$_bout"; then
+    fail "构建命令不可执行（command not found）：${BUILD_CMD}——安装对应工具链或回生成流程 Step 8 修 conf（命令缺失≠构建失败，排障方向不同）"
   else
     fail "构建失败"
   fi

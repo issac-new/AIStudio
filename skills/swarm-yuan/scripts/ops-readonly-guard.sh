@@ -60,17 +60,17 @@ classify_sql() {
     [[ -z "$first" ]] && continue
     if [[ "$first" == "with" ]]; then
       # WITH 仅当句内最终动词是 SELECT（CTE 读）放行；WITH ... INSERT/UPDATE/DELETE/MERGE 拒
-      if printf '%s' "$stmt" | grep -qiE '[[:space:](]select[[:space:](]' && \
-         ! printf '%s' "$stmt" | grep -qiE '[[:space:](](insert|update|delete|merge)[[:space:]]'; then
+      if grep -qiE '[[:space:](]select[[:space:](]' <<< "$stmt" && \
+         ! grep -qiE '[[:space:](](insert|update|delete|merge)[[:space:]]' <<< "$stmt"; then
         continue
       fi
       verdict "deny" "WITH 语句非纯读（含写动词或缺 SELECT）"; return 1
     fi
-    if ! printf '%s' "$first" | grep -qE "$_SQL_READ_FIRST"; then
+    if ! grep -qE "$_SQL_READ_FIRST" <<< "$first"; then
       verdict "deny" "SQL 首词「${first}」不在只读白名单（SELECT/SHOW/EXPLAIN/DESCRIBE/DESC/WITH-SELECT）"; return 1
     fi
     # 读语句内嵌写侧信道：SELECT ... INTO OUTFILE/DUMPFILE、COPY ... FROM PROGRAM
-    if printf '%s' "$stmt" | grep -qiE 'into[[:space:]]+(outfile|dumpfile)|from[[:space:]]+program'; then
+    if grep -qiE 'into[[:space:]]+(outfile|dumpfile)|from[[:space:]]+program' <<< "$stmt"; then
       verdict "deny" "读语句携带文件写出侧信道（INTO OUTFILE/DUMPFILE / COPY FROM PROGRAM）"; return 1
     fi
   done
@@ -95,41 +95,41 @@ classify_shell() {
   #     先剥掉无害丢弃形态（2>&1、>/dev/null、>/dev/zero 等），剩余串出现 >、>>、
   #     curl -o、wget -O 即 deny——覆盖 >/abs 与 >file 全形态，无误伤。
   _cmd_noredir="$(printf '%s' "$cmd" | LC_ALL=C sed -E 's/[0-9]?>[ ]*\/dev\/(null|zero|random|urandom|tty)([ ]|$)/ /g; s/>[ ]*&[0-9]+([ ]|$)/ /g')"
-  if printf '%s' "$_cmd_noredir" | LC_ALL=C grep -qE '>[>]?|(^|[[:space:]])(-o|--output)[[:space:]]+[^[:space:]]|(^|[[:space:]])-O([[:space:]]+[^[:space:]]|=)'; then
+  if LC_ALL=C grep -qE '>[>]?|(^|[[:space:]])(-o|--output)[[:space:]]+[^[:space:]]|(^|[[:space:]])-O([[:space:]]+[^[:space:]]|=)' <<< "$_cmd_noredir"; then
     verdict "deny" "命令含输出重定向或下载写盘（> >> / curl -o / wget -O）——只读守卫不允许落盘" >&2
     return 1
   fi
   # 0) 全串写动词扫描（; & | 分隔的多命令与 ssh 远端串一并覆盖）
-  if printf '%s' "$cmd" | grep -qiE "$_SH_WRITE_WORD"; then
+  if grep -qiE "$_SH_WRITE_WORD" <<< "$cmd"; then
     verdict "deny" "命令含写/破坏动词（rm/mv/dd/kill/chmod 等）"; return 1
   fi
   # 1) 首词不在白名单 → 拒（fail-closed）
-  if ! printf '%s' "$low" | grep -qE "$_SH_READ_FIRST"; then
+  if ! grep -qE "$_SH_READ_FIRST" <<< "$low"; then
     verdict "deny" "命令「${first}」不在只读白名单（fail-closed 默认拒绝；确需执行由人操作或扩白名单+补测试）"; return 1
   fi
   # 2) 白名单工具的写形态逐项堵
   case "$low" in
     sed)
-      printf '%s' "$cmd" | grep -qE '(^|[[:space:]])-[a-zA-Z]*[iw]' && { verdict "deny" "sed 携带 -i/-w（就地改写/写文件）"; return 1; } ;;
+      grep -qE '(^|[[:space:]])-[a-zA-Z]*[iw]' <<< "$cmd" && { verdict "deny" "sed 携带 -i/-w（就地改写/写文件）"; return 1; } ;;
     find)
-      printf '%s' "$cmd" | grep -qE '(^|[[:space:]])-(delete|exec|execdir|fprint|fls|fprintf|ok|okdir)' && { verdict "deny" "find 携带 -delete/-exec 等执行/写侧参数"; return 1; } ;;
+      grep -qE '(^|[[:space:]])-(delete|exec|execdir|fprint|fls|fprintf|ok|okdir)' <<< "$cmd" && { verdict "deny" "find 携带 -delete/-exec 等执行/写侧参数"; return 1; } ;;
     curl)
-      printf '%s' "$cmd" | grep -qE '(^|[[:space:]])(-X[[:space:]]*(POST|PUT|DELETE|PATCH)|--data(-raw|-binary|-urlencode)?([[:space:]]|=)|-d[[:space:]=]|-T[[:space:]]|--upload-file)' && { verdict "deny" "curl 非读方法/带请求体（可能写远端）"; return 1; } ;;
+      grep -qE '(^|[[:space:]])(-X[[:space:]]*(POST|PUT|DELETE|PATCH)|--data(-raw|-binary|-urlencode)?([[:space:]]|=)|-d[[:space:]=]|-T[[:space:]]|--upload-file)' <<< "$cmd" && { verdict "deny" "curl 非读方法/带请求体（可能写远端）"; return 1; } ;;
     wget)
-      printf '%s' "$cmd" | grep -qE '(^|[[:space:]])-O([[:space:]]+[^[:space:]]|=)' && { verdict "deny" "wget -O 指向具体文件（覆盖写）"; return 1; } ;;
+      grep -qE '(^|[[:space:]])-O([[:space:]]+[^[:space:]]|=)' <<< "$cmd" && { verdict "deny" "wget -O 指向具体文件（覆盖写）"; return 1; } ;;
     git)
-      printf '%s' "$cmd" | grep -qiE '(^|[[:space:]])(push|commit|checkout|reset|rebase|merge|cherry-pick|revert|clean|restore|switch|tag([[:space:]]+-[dfs])|stash([[:space:]]+(drop|pop|clear))?)($|[[:space:]])' && { verdict "deny" "git 写/变更分支状态子命令（push/commit/checkout 等）"; return 1; } ;;
+      grep -qiE '(^|[[:space:]])(push|commit|checkout|reset|rebase|merge|cherry-pick|revert|clean|restore|switch|tag([[:space:]]+-[dfs])|stash([[:space:]]+(drop|pop|clear))?)($|[[:space:]])' <<< "$cmd" && { verdict "deny" "git 写/变更分支状态子命令（push/commit/checkout 等）"; return 1; } ;;
     kubectl)
-      printf '%s' "$cmd" | grep -qiE '^kubectl([[:space:]]+-[a-zA-Z-]+([[:space:]]+[^-][^[:space:]]*)?)*[[:space:]]+(get|describe|logs|top|explain|diff|version|api-resources|api-versions|cluster-info)([[:space:]]|$)' || { verdict "deny" "kubectl 非只读子命令（仅 get/describe/logs/top/explain/diff/version/api-*/cluster-info 放行）"; return 1; }
-      printf '%s' "$cmd" | grep -qiE '[[:space:]]exec([[:space:]]|$)' && { verdict "deny" "kubectl exec 进入执行（无法静态保证只读）"; return 1; } ;;
+      grep -qiE '^kubectl([[:space:]]+-[a-zA-Z-]+([[:space:]]+[^-][^[:space:]]*)?)*[[:space:]]+(get|describe|logs|top|explain|diff|version|api-resources|api-versions|cluster-info)([[:space:]]|$)' <<< "$cmd" || { verdict "deny" "kubectl 非只读子命令（仅 get/describe/logs/top/explain/diff/version/api-*/cluster-info 放行）"; return 1; }
+      grep -qiE '[[:space:]]exec([[:space:]]|$)' <<< "$cmd" && { verdict "deny" "kubectl exec 进入执行（无法静态保证只读）"; return 1; } ;;
     docker|podman)
-      printf '%s' "$cmd" | grep -qiE "^(docker|podman)([[:space:]]+-[a-zA-Z-]+)*[[:space:]]+(ps|images|logs|inspect|version|stats)([[:space:]]|$)" || { verdict "deny" "容器 CLI 非只读子命令（仅 ps/images/logs/inspect/version/stats 放行）"; return 1; } ;;
+      grep -qiE "^(docker|podman)([[:space:]]+-[a-zA-Z-]+)*[[:space:]]+(ps|images|logs|inspect|version|stats)([[:space:]]|$)" <<< "$cmd" || { verdict "deny" "容器 CLI 非只读子命令（仅 ps/images/logs/inspect/version/stats 放行）"; return 1; } ;;
     systemctl)
-      printf '%s' "$cmd" | grep -qiE '^systemctl([[:space:]]+-[a-zA-Z-]+)*[[:space:]]+(status|show|list-units|list-unit-files|is-active|is-enabled|cat)([[:space:]]|$)' || { verdict "deny" "systemctl 非只读子命令（仅 status/show/list-*/is-*/cat 放行）"; return 1; } ;;
+      grep -qiE '^systemctl([[:space:]]+-[a-zA-Z-]+)*[[:space:]]+(status|show|list-units|list-unit-files|is-active|is-enabled|cat)([[:space:]]|$)' <<< "$cmd" || { verdict "deny" "systemctl 非只读子命令（仅 status/show/list-*/is-*/cat 放行）"; return 1; } ;;
     service)
-      printf '%s' "$cmd" | grep -qiE '^service([[:space:]]+-[a-zA-Z-]+)*[[:space:]]+[a-zA-Z0-9_.-]+[[:space:]]+status$' || { verdict "deny" "service 仅「<服务名> status」放行"; return 1; } ;;
+      grep -qiE '^service([[:space:]]+-[a-zA-Z-]+)*[[:space:]]+[a-zA-Z0-9_.-]+[[:space:]]+status$' <<< "$cmd" || { verdict "deny" "service 仅「<服务名> status」放行"; return 1; } ;;
     redis-cli)
-      if printf '%s' "$cmd" | grep -qiE '(^|[[:space:]])((set|setex|mset|del|unlink|expire|persist|hset|hdel|lset|lpush|rpush|lpop|rpop|sadd|srem|spop|zadd|zrem|rename|flushdb|flushall|multi|exec|publish|config|shutdown|slaveof|replicaof))([[:space:]]|$)'; then
+      if grep -qiE '(^|[[:space:]])((set|setex|mset|del|unlink|expire|persist|hset|hdel|lset|lpush|rpush|lpop|rpop|sadd|srem|spop|zadd|zrem|rename|flushdb|flushall|multi|exec|publish|config|shutdown|slaveof|replicaof))([[:space:]]|$)' <<< "$cmd"; then
         verdict "deny" "redis-cli 写/管理命令（set/del/flush*/config 等）"; return 1
       fi ;;
     mysql|psql|mongosh)
@@ -139,12 +139,12 @@ classify_shell() {
       classify_sql "$q"; return $? ;;
     scp)
       # scp 最后一个参数恒为目的地：含 : 即上行写远端 → 拒；不含即下行/本地 → 放行
-      if printf '%s' "$last" | grep -q ':'; then
+      if grep -q ':' <<< "$last"; then
         verdict "deny" "scp 目的地含远端（上行写）；仅下行拉取放行"; return 1
       fi ;;
     rsync)
-      printf '%s' "$cmd" | grep -qE '[^[:space:]]:[^[:space:]]*([[:space:]]|$)' && printf '%s' "$last" | grep -q ':' && { verdict "deny" "rsync 上行方向（写远端）；仅远端→本地拉取放行"; return 1; }
-      printf '%s' "$cmd" | grep -qE '(^|[[:space:]])--delete([[:space:]]|$)' && { verdict "deny" "rsync --delete（删除目标侧文件）"; return 1; } ;;
+      grep -qE '[^[:space:]]:[^[:space:]]*([[:space:]]|$)' <<< "$cmd" && grep -q ':' <<< "$last" && { verdict "deny" "rsync 上行方向（写远端）；仅远端→本地拉取放行"; return 1; }
+      grep -qE '(^|[[:space:]])--delete([[:space:]]|$)' <<< "$cmd" && { verdict "deny" "rsync --delete（删除目标侧文件）"; return 1; } ;;
     ssh)
       # 取末段单引号内远端命令递归判定；无远端命令（交互/隧道）拒——隧道须走 tunnel.sh 统一编排
       local remote

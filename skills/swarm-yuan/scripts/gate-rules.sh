@@ -48,12 +48,12 @@ if [[ "$CMD" == "--persist" ]]; then
   [[ -n "$P_PAT" && -n "$P_JUST" ]] || { echo "Usage: bash gate-rules.sh <rules.d> --persist \"<pattern>\" <allow|prompt|forbid> \"<justification>\" [--goal <goal_id>]" >&2; exit 1; }
   case "$P_DEC" in allow|prompt|forbid) ;; *) echo "✗ verdict 须为 allow|prompt|forbid（收到: ${P_DEC}）" >&2; exit 1 ;; esac
   # 行格式纪律：forbid 须带替代方案（规则文件 §格式 同款约束）
-  if [[ "$P_DEC" == "forbid" ]] && ! printf '%s' "$P_JUST" | grep -q '替代[：:]'; then
+  if [[ "$P_DEC" == "forbid" ]] && ! grep -q '替代[：:]' <<< "$P_JUST"; then
     echo "✗ forbid 规则的 justification 须含「替代：<方案>」（FORBID 消息 = 给模型的 API，§5.2）" >&2; exit 1
   fi
   # 幂等防线：同 pattern 已在任何规则文件 → 拒绝重复沉淀（改判请先删旧行）
   if grep -qF -- "$P_PAT" "$RULES_DIR"/*.rules 2>/dev/null; then
-    echo "✗ pattern 已存在规则（$RULES_DIR 中命中「$P_PAT」）——改判请先删旧行再沉淀，避免双规则" >&2; exit 1
+    echo "✗ pattern 已存在规则（$RULES_DIR 中命中「${P_PAT}」）——改判请先删旧行再沉淀，避免双规则" >&2; exit 1
   fi
   _today=$(date -u +%Y-%m-%d)
   _target="$RULES_DIR/approved.rules"

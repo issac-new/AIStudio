@@ -59,9 +59,9 @@ check_security() {
   while IFS= read -r line; do
     [[ -z "$line" ]] && continue
     # 排除 MyBatis 安全的 #{} 参数化写法
-    if echo "$line" | grep -qE '#\{'; then
+    if grep -qE '#\{' <<< "$line"; then
       # 含 #{} 的行如果是纯 #{}（无 ${}），视为安全
-      if ! echo "$line" | grep -qE '\$\{'; then
+      if ! grep -qE '\$\{' <<< "$line"; then
         continue
       fi
     fi
@@ -70,20 +70,20 @@ check_security() {
     if [[ ${#SQL_INJECTION_WHITELIST[@]} -gt 0 ]]; then
       local wl
       for wl in "${SQL_INJECTION_WHITELIST[@]}"; do
-        echo "$line" | grep -qF "$wl" && in_whitelist=1 && break
+        grep -qF "$wl" <<< "$line" && in_whitelist=1 && break
       done
     fi
     # ★TS/JS 生态安全形态豁免（机械可判，better-sqlite3/fetch 标准写法）：
     #   列名常量插值 ${COLS}（值仍经 ? 参数化）/ URL 模板经 encodeURIComponent / IN 占位符 ${placeholders}
-    if echo "$line" | grep -qE '\$\{[A-Z_][A-Z_0-9]*\}|\$\{placeholders\}|encodeURIComponent'; then
+    if grep -qE '\$\{[A-Z_][A-Z_0-9]*\}|\$\{placeholders\}|encodeURIComponent' <<< "$line"; then
       continue
     fi
     # ★参数化绑定值豁免（R106-D13）：SQL 字面量含 ? 占位符且后随逗号——拼接只发生在
     # 绑定值实参位（GORM/参数化 query 标准写法 Where("... LIKE ?", "%"+name+"%")），
     # 且关键字字面量本身不被 + 拼接（"SELECT ... " + var 形态仍拦）。误报实证：go-forge
     # 回归轮参数化子查询（IN (SELECT ... LIKE ?) + "%"+custName+"%"）被误判注入 fail。
-    if echo "$line" | grep -qE '"[^"]*(SELECT|INSERT|UPDATE|DELETE|DROP)[^"]*\?[^"]*"[[:space:]]*,' \
-      && ! echo "$line" | grep -qE '"[^"]*(SELECT|INSERT|UPDATE|DELETE|DROP)[^"]*"[[:space:]]*\+'; then
+    if grep -qE '"[^"]*(SELECT|INSERT|UPDATE|DELETE|DROP)[^"]*\?[^"]*"[[:space:]]*,' <<< "$line" \
+      && ! grep -qE '"[^"]*(SELECT|INSERT|UPDATE|DELETE|DROP)[^"]*"[[:space:]]*\+' <<< "$line"; then
       continue
     fi
     # ★HTTP 动词豁免（R108-D4）：method: 'DELETE' 是 HTTP 动词不是 SQL——与模板字面量 ${}
@@ -91,14 +91,14 @@ check_security() {
     # 该文件零 SQL；前端 REST 层 DELETE/PUT/POST 端点全是此形态=大面积误报家族）。
     # 判据：关键字仅以 method 值（引号包裹）形态出现，且行内无 SQL 子句词
     # （FROM/WHERE/SET/INTO/VALUES/TABLE/JOIN）——真 SQL 拼接行仍拦（含子句词不豁免）。
-    if echo "$line" | grep -qE "method[[:space:]]*:[[:space:]]*['\"\`]?[[:space:]]*(DELETE|GET|POST|PUT|PATCH|HEAD|OPTIONS)" \
-      && ! echo "$line" | grep -qE '(FROM|WHERE|SET|INTO|VALUES|TABLE|JOIN)[^a-zA-Z]'; then
+    if grep -qE "method[[:space:]]*:[[:space:]]*['\"\`]?[[:space:]]*(DELETE|GET|POST|PUT|PATCH|HEAD|OPTIONS)" <<< "$line" \
+      && ! grep -qE '(FROM|WHERE|SET|INTO|VALUES|TABLE|JOIN)[^a-zA-Z]' <<< "$line"; then
       continue
     fi
     if [[ $in_whitelist -eq 1 ]]; then
       warn "MyBatis \${} 白名单命中（须人工确认安全）：$line"
     # ★语义豁免（变量经 sanitize 函数，ERE 不可判）：降级 warn 人工复核，不 fail
-    elif echo "$line" | grep -qE '\$\{(safe|sanitized|escaped)[A-Za-z]*\}'; then
+    elif grep -qE '\$\{(safe|sanitized|escaped)[A-Za-z]*\}' <<< "$line"; then
       warn "SQL 插值变量疑似已经 sanitize（须人工确认校验覆盖）：$line"
     else
       fail "疑似 SQL 注入（字符串拼接 SQL）：$line"; found=1
@@ -124,7 +124,7 @@ check_security() {
   while IFS= read -r line; do
     [[ -z "$line" ]] && continue
     # 排除已知安全的求值替代（literal_eval / safe_eval / json.loads）
-    if echo "$line" | grep -qiE 'ast\.literal_eval|literal_eval|\.safe_eval|safe_eval|json\.loads'; then
+    if grep -qiE 'ast\.literal_eval|literal_eval|\.safe_eval|safe_eval|json\.loads' <<< "$line"; then
       continue
     fi
     # 可配白名单（EVAL_WHITELIST，与 SQL_INJECTION_WHITELIST 同构）
@@ -132,7 +132,7 @@ check_security() {
     if [[ ${#EVAL_WHITELIST[@]} -gt 0 ]]; then
       local wl
       for wl in "${EVAL_WHITELIST[@]}"; do
-        if echo "$line" | grep -qF "$wl"; then
+        if grep -qF "$wl" <<< "$line"; then
           warn "eval 白名单命中（须人工确认安全）：$line"
           in_whitelist=1; break
         fi

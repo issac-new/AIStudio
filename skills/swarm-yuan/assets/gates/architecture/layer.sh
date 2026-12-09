@@ -181,7 +181,7 @@ check_layer() {
   if has_madge; then
     local circ
     circ=$(madge --circular --extensions ts,js "$PROJECT_DIR" 2>/dev/null || true)
-    if echo "$circ" | grep -qi "circular"; then
+    if grep -qi "circular" <<< "$circ"; then
       fail "检测到循环依赖（madge）："; echo "$circ" | sed 's/^/    /'
       found=1
     fi
