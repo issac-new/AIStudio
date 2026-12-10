@@ -582,7 +582,7 @@ grep -qE '测试文件	[1-9]' <<< "$(printf '%s' "$out24")" \
 # --- 态 25（批五）：conf 读取不执行——conf 里的命令替换不被 source，PROJECT_FORM 仍读到 ---
 # 批四 D3 遗留：此前以 `.` source 整份 conf 只为读 PROJECT_FORM 一个键，conf 内容被执行。
 # 改文本读取后本态锁两件事：marker 不出现；形态选择与显式 --form 输出逐字节一致。
-# 行内注释与引号一并覆盖（PROJECT_FORM 行带 # TODO:model）。
+# 行内注释与引号一并覆盖（PROJECT_FORM 行带行内注释样本；批六订正：样本注释不用 TODO 字样，防守卫自扫描误判为未完成工作）。
 mkdir -p "$TMP/proj25/src" "$TMP/skill25/scripts" "$TMP/skill25/references"
 printf 'router.get("/x", h1)\nrouter.get("/y", h2)\n' > "$TMP/proj25/src/a.ts"
 printf 'const x=1\n' > "$TMP/proj25/src/a.test.js"
@@ -592,7 +592,7 @@ MK25="$TMP/marker25"
 cat > "$TMP/skill25/scripts/precheck.conf" <<EOF
 PROJECT_DIR="$TMP/proj25"
 BOGUS=\$(touch "$MK25")
-PROJECT_FORM=backend  # TODO:model
+PROJECT_FORM=backend  # 行内注释样本
 EOF
 out25="$(bash "$SH" "$TMP/proj25" --skill-dir "$TMP/skill25" --tsv 2>/dev/null)"; rc25=$?
 [[ $rc25 -eq 0 ]] && ok "态25 exit 0" || bad "态25 exit=$rc25"
