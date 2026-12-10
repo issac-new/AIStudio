@@ -854,7 +854,10 @@ async function doCreateOutcome(): Promise<void> {
           <span class="outcome-verdict" :class="`is-${shownSettlement.verdict}`">
             {{ VERDICT_LABEL[shownSettlement.verdict] }}
           </span>
-          <span class="outcome-hint">由 {{ shownSettlement.signedBy }} 于 {{ fmtTs(shownSettlement.signedAt) }} 签署</span>
+          <!-- 两段式入账的结算带联签人；联签制之前的存量结算没有这两位，照旧只显示签署人 -->
+          <span class="outcome-hint" data-testid="outcome-settlement-signed">
+            由 {{ shownSettlement.signedBy }} 于 {{ fmtTs(shownSettlement.signedAt) }} 签署<template v-if="shownSettlement.coSignedBy">，{{ shownSettlement.coSignedBy }} 于 {{ fmtTs(shownSettlement.coSignedAt) }} 联签</template>
+          </span>
         </div>
         <p class="outcome-settlement__rationale">{{ shownSettlement.rationale }}</p>
         <p v-if="shownSettlement.verdict === 'unknown' && shownSettlement.gapNote" class="outcome-settlement__gap" data-testid="outcome-settlement-gap">

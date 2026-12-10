@@ -235,6 +235,29 @@ describe('OutcomeSection — 测量/结算读面（Task 15）', () => {
     expect(w.find('[data-testid="outcome-settlement-superseded"]').text()).toContain('1 笔已被取代')
   })
 
+  it('结算摘要显示两个签名：责任人签署、验证责任人联签；联签制之前的存量结算不显示联签人', async () => {
+    apiMocks.fetchOutcomeByRoot.mockResolvedValue(makeContract({ status: 'settled' }))
+    const settlement = {
+      settlementId: 'set-3', outcomeId: 'oc-test1', contractVersion: 2, verdict: 'achieved' as const,
+      rationale: '积压压到 45 张低于目标 50，准予结算。', measurementIds: [], signedBy: 'alice', signedAt: 1731000300000,
+    }
+    apiMocks.fetchOutcomeSettlement.mockResolvedValue({
+      outcomeId: 'oc-test1',
+      settlement: { ...settlement, coSignedBy: 'vera', coSignedAt: 1731000400000 },
+      superseded: [],
+    })
+    const signed = (await mountSection()).find('[data-testid="outcome-settlement-signed"]').text().replace(/\s+/g, ' ')
+    expect(signed).toContain('由 alice 于')
+    expect(signed).toContain('签署')
+    expect(signed).toContain('vera 于')
+    expect(signed).toContain('联签')
+
+    apiMocks.fetchOutcomeSettlement.mockResolvedValue({ outcomeId: 'oc-test1', settlement, superseded: [] })
+    const legacy = (await mountSection()).find('[data-testid="outcome-settlement-signed"]').text().replace(/\s+/g, ' ')
+    expect(legacy).toContain('由 alice 于')
+    expect(legacy).not.toContain('联签')
+  })
+
   it('读面失败（非门关）→ 降级标注＋表格回退未测（—），不炸段', async () => {
     apiMocks.fetchOutcomeByRoot.mockResolvedValue(makeContract())
     apiMocks.fetchOutcomeMeasurements.mockRejectedValue(new Error('测量读取失败（503）'))
