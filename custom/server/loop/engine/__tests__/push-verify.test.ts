@@ -24,21 +24,23 @@ describe('push-verify（dev-branch-missing：push 后须验远端 ref）', () =>
 })
 
 describe('verifyCleanWorktree（LoopForge c601400 吸收：脏文件＝未交付）', () => {
-  it('porcelain 输出为空 → ok（行为不变）', () => {
-    expect(verifyCleanWorktree('')).toEqual({ ok: true, dirtyCount: 0, detail: 'worktree clean' })
-    expect(verifyCleanWorktree('\n')).toEqual({ ok: true, dirtyCount: 0, detail: 'worktree clean' })
+  it('porcelain 输出为空 → clean（行为不变）', () => {
+    expect(verifyCleanWorktree('')).toEqual({ clean: true })
+    expect(verifyCleanWorktree('\n')).toEqual({ clean: true })
   })
   it('一条未跟踪脏文件 → 拒，detail 点名计数 1', () => {
     const r = verifyCleanWorktree('?? src/new-file.ts\n')
-    expect(r.ok).toBe(false)
-    expect(r.dirtyCount).toBe(1)
-    expect(r.detail).toContain('1 条未提交变更')
-    expect(r.detail).toContain('src/new-file.ts')
+    expect(r.clean).toBe(false)
+    if (!r.clean) {
+      expect(r.dirtyCount).toBe(1)
+      expect(r.detail).toContain('1 条未提交变更')
+      expect(r.detail).toContain('src/new-file.ts')
+    }
   })
   it('已修改＋已暂存＋未跟踪混合 → 全部计数（M/??/A 形态）', () => {
     const r = verifyCleanWorktree(' M src/a.ts\nM  src/b.ts\n?? c.log\n')
-    expect(r.ok).toBe(false)
-    expect(r.dirtyCount).toBe(3)
+    expect(r.clean).toBe(false)
+    if (!r.clean) expect(r.dirtyCount).toBe(3)
   })
   it('超过 5 条 → detail 点名总数（等共 N 条）', () => {
     const out = Array.from({ length: 7 }, (_, i) => `?? f${i}.txt\n`).join('')

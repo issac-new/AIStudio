@@ -216,7 +216,7 @@ export class Verifier {
       return failedResult({ reason: 'offline' as const, detail: `git status --porcelain failed: ${err?.message ?? err}` })
     }
     const clean = verifyCleanWorktree(statusPorcelain)
-    if (!clean.ok) {
+    if (!clean.clean) {
       return failedResult({ reason: 'dirty-worktree' as const, detail: `refs/heads/${branch}: ${clean.detail}` })
     }
     let remoteOk = true

@@ -74,15 +74,14 @@ describe('TeamApprovalManager 指定确认人强制（LoopForge 4405099）', () 
     const p = mgr.requestApproval(makeRequest())  // approvers: @alice / @bob
     await Promise.resolve()
     const outcome = mgr.handleApprovalResponse('task/test-001', '@eve:matrix.org', 'approved')
-    expect(outcome.ok).toBe(false)
-    if (!outcome.ok) {
-      expect(outcome.reason).toBe('not-authorized')
+    expect(outcome.outcome).toBe('not-authorized')
+    if (outcome.outcome === 'not-authorized') {
       expect(outcome.approvers).toEqual(['@alice:matrix.org', '@bob:matrix.org'])
     }
     // 应答未消费 pending 条目：请求仍在途，指定人随后应答才 resolve
     expect(mgr.getPendingRequests('loop-1').length).toBe(1)
     const second = mgr.handleApprovalResponse('task/test-001', '@bob:matrix.org', 'rejected')
-    expect(second.ok).toBe(true)
+    expect(second.outcome).toBe('consumed')
     await expect(p).resolves.toBe('rejected')
   })
 
@@ -92,7 +91,7 @@ describe('TeamApprovalManager 指定确认人强制（LoopForge 4405099）', () 
     const req = { ...makeRequest(), approvers: ['alice'] }
     const p = mgr.requestApproval(req)
     await Promise.resolve()
-    expect(mgr.handleApprovalResponse('task/test-001', '@alice', 'approved').ok).toBe(true)
+    expect(mgr.handleApprovalResponse('task/test-001', '@alice', 'approved').outcome).toBe('consumed')
     await expect(p).resolves.toBe('approved')
   })
 
@@ -103,7 +102,7 @@ describe('TeamApprovalManager 指定确认人强制（LoopForge 4405099）', () 
     const p = mgr.requestApproval(req)
     await Promise.resolve()
     const outcome = mgr.handleApprovalResponse('task/test-001', '@anyone:matrix.org', 'approved')
-    expect(outcome.ok).toBe(true)
+    expect(outcome.outcome).toBe('consumed')
     await expect(p).resolves.toBe('approved')
   })
 })

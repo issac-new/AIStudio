@@ -42,8 +42,13 @@ describe('patch 539：/hermes/history 悬空链接根治', () => {
   it('patch 541 死导航清族：PageSidebarNav/Rail 零 hermes.history 导航（走查复现修复）', () => {
     const patch541 = readFileSync(resolve(OVERLAY_ROOT, 'patches/541-history-deadnav-family-fix.patch'), 'utf8')
     expect(readFileSync(resolve(OVERLAY_ROOT, 'patches/series'), 'utf8')).toContain('541-history-deadnav-family-fix.patch')
-    expect(patch541).toContain("router.push({ path: '/app/history'")
+    // v0.8.40 重锚：上游整删 useStarInvitation.ts（star 邀请面拆除，#3976），该段随文件消亡；
+    // star 拆除把 openHistory 的悬空路由名导航留在 PageSidebarNav.vue（:36），补丁追加第三段
+    // 路径化它。守门断言：死文件段已摘、路径化两段都在。
+    expect(patch541).not.toContain('useStarInvitation')
     expect(patch541).toContain("route: 'ia2.collabHistory'")
+    expect(patch541).toContain("router.push('/app/history')")
+    expect(() => read('packages/client/src/composables/useStarInvitation.ts')).toThrow()
     const nav = read('packages/client/src/components/layout/PageSidebarNav.vue')
     expect(nav).not.toContain("name: 'hermes.history'")
     const rail = read('packages/client/src/components/layout/StudioNavigationRail.vue')

@@ -13,12 +13,13 @@ export interface ApprovalRequest {
   timestamp: string
 }
 
-/** 审批应答授权结果（LoopForge 4405099 吸收，2026-12-11）：ok=false 时 pending
- *  条目不被消费，指定确认人稍后仍可应答。 */
+/** 审批应答授权结果（LoopForge 4405099 吸收，2026-12-11）：outcome≠consumed 时
+ *  pending 条目不被消费，指定确认人稍后仍可应答。判别键用 outcome，不加 ok
+ *  字面量（架构棘轮 K19：新失败体不走 ok 布尔）。 */
 export type ApprovalResponseOutcome =
-  | { ok: true; contractId: string; decision: ApprovalDecision }
-  | { ok: false; reason: 'not-authorized'; contractId: string; approvers: string[] }
-  | { ok: false; reason: 'unknown-contract'; contractId: string }
+  | { outcome: 'consumed'; contractId: string; decision: ApprovalDecision }
+  | { outcome: 'not-authorized'; contractId: string; approvers: string[] }
+  | { outcome: 'unknown-contract'; contractId: string }
 
 const APPROVAL_TIMEOUT_MS = 72 * 60 * 60 * 1000  // 72 hours
 
@@ -75,17 +76,17 @@ export class TeamApprovalManager {
         // 非空＝指定门禁，非指定人应答拒绝且不消费 pending 条目（指定人稍后仍可
         // 应答）；名单为空＝未指定，维持原规则（任何应答者可 resolve，向后兼容）。
         if (request.approvers.length > 0 && !isDesignatedApprover(request.approvers, approver)) {
-          return { ok: false, reason: 'not-authorized', contractId, approvers: request.approvers }
+          return { outcome: 'not-authorized', contractId, approvers: request.approvers }
         }
         pendingList.splice(idx, 1)
         if (pendingList.length === 0) {
           this.pending.delete(loopId)
         }
         resolves(decision)
-        return { ok: true, contractId, decision }
+        return { outcome: 'consumed', contractId, decision }
       }
     }
-    return { ok: false, reason: 'unknown-contract', contractId }
+    return { outcome: 'unknown-contract', contractId }
   }
 
   getPendingRequests(loopId: string): ApprovalRequest[] {
