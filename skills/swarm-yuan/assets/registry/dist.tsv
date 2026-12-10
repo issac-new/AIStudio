@@ -1,4 +1,4 @@
-# dist.tsv — authoritative distribution manifest (113 rows；P2-12 事实层 +1；EGM 吸收批 +3 -> 113).
+# dist.tsv — authoritative distribution manifest (114 rows；P2-12 事实层 +1；EGM 吸收批 +3 -> 113；复盘批 P180 +1 -> 114).
 # path	audience	tier	mode	cat	offline	src_pkg	requires	bytes
 # cat: source category (assets/gen/hook/rules/onto/ref/refd); bytes: references source bytes (context tax); - for scripts/assets.
 assets/spec-template.md	target	lite	copy	assets	yes	yes	-	-
@@ -114,3 +114,4 @@ assets/drift-report-template.md	target	standard	copy	assets	yes	yes	-	-
 assets/verify-skill-template.md	target	lite	copy	assets	yes	yes	-	-
 assets/out-of-scope-template.md	target	lite	copy	assets	yes	yes	-	-
 assets/principles-template.md	target	lite	copy	assets	yes	yes	-	-
+references/defensive-patterns.md	target	standard	copy	ref	yes	yes	defensive-patterns	2951

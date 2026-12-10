@@ -148,7 +148,7 @@ npm run runtime:doctor
 npm run runtime:doctor -- --hermes-home <HERMES_HOME 绝对路径>
 ```
 
-硬检查覆盖 semantica manifest、PUA pin、技能目录和 patch 375 一致性；任一硬检查失败退出 1。`--hermes-home` 只增加软检查，软检查不影响退出码。`scripts/runtime/runtime-doctor.mjs:1-11,98-185`。它**不是服务存活检查**。另外，patch 375 的可应用性只在 `<本仓根目录>/../upstream/hermes-agent` 存在时检查，单仓 vendor 形态可能没有这一项覆盖。`scripts/runtime/runtime-doctor.mjs:24-27,145-159`。
+硬检查覆盖 semantica manifest、PUA pin 与技能目录对账三项；任一硬检查失败退出 1。`--hermes-home` 只增加软检查，软检查不影响退出码。`scripts/runtime/runtime-doctor.mjs:1-12,95-161`。它**不是服务存活检查**。原第 4 项「patch 375 与单一事实源一致＋可应用」已随 2026-12-09 补丁 375 退役摘除（2026-12-11 复盘批收口，此前残检使本命令恒红）；retired 补丁与单一事实源的一致性对账由 `custom/server/runtime/__tests__/base-runtimes.test.ts` 对 `.archived-patches/` 存量承担。
 
 ### 3.3 共享培训或生产后端的推荐启动形态
 
@@ -558,7 +558,7 @@ node scripts/deploy-agent-runtime.mjs
 - `/health/ready` 返回 ready 只表示 HTTP shell、路由和静态资产已就绪；慢速 runtime、socket 和恢复工作仍可能在后台继续。`vendor/hermes-studio/packages/server/src/bootstrap/http.ts:235-244,519-524`。
 - `/health` 返回 `status:'ok'`、`gateway:'running'` 不等于 agent bridge、模型、worker、Ycode 全部就绪，还要看 `agent_bridge` 子对象。`vendor/hermes-studio/packages/server/src/modules/studio/services/health.ts:70-93`。
 - gateway basic `/health` 只表示 adapter 存活。`vendor/hermes-agent/gateway/platforms/api_server.py:2265-2268`。
-- `runtime:doctor` 与 `release:check` 都是静态一致性检查，不能替代上述 HTTP 探针。`scripts/runtime/runtime-doctor.mjs:1-11`、`scripts/verify-release-manifest.mjs:206-230`。
+- `runtime:doctor` 与 `release:check` 都是静态一致性检查，不能替代上述 HTTP 探针。`scripts/runtime/runtime-doctor.mjs:1-12`、`scripts/verify-release-manifest.mjs:206-230`。
 
 Windows 用 `netstat -ano | findstr "8647 8649 8650 3030"` 替代 lsof；PowerShell 的 `Invoke-RestMethod <URL>` 替代 curl。判读不变。
 
@@ -693,7 +693,7 @@ curl --fail --silent --show-error \
 3. 请求 `/health/ready`，再分别看 `/health` 的 `agent_bridge`、gateway `/health/detailed`、Ycode `online`，不用单一 ready 代替端到端健康。判读依据见 `vendor/hermes-studio/packages/server/src/bootstrap/http.ts:235-244`、`vendor/hermes-agent/gateway/platforms/api_server.py:2270-2312`、`custom/server/zcode/engine-controller.ts:144-153`。
 4. 检查 `GOVERNANCE_REPO`、`OBS_SIM_ROOT`、`HERMES_HOME`、`HERMES_WEB_UI_HOME` 是否都属于培训环境；自动回落规则见 `scripts/serve-server.mjs:61-119`。
 5. 检查 `HERMES_TOOL_ENFORCE`、strict、HumanGate 两键、`SIM_HARNESS_LAUNCH` 和 chat bridge 开关的实际值，不把配置文件存在当成进程已加载。依据见 `custom/server/toolpipeline/enforce-gate.ts:285-291,471-478,748-755`、`custom/server/approval-inbox/human-gate.ts:317-336`、`custom/server/simcenter/sim-launch.ts:47-59`、`custom/server/matrix/chat-bridge.ts:534-556`。
-6. 运行 `runtime:doctor`、runtime dry-run、`release:check`，把 WARN、kept 和覆盖缺口分别记录。runtime dry-run 不带参数时只写检出内影子目录，这时不出现 kept；要看宿主上哪些文件与模板不同，用 3.2 节带 `RUNTIME_DEPLOY_ALLOW_HOST_WRITE=1` 的只读形式。命令语义见 `scripts/runtime/runtime-doctor.mjs:1-11`、`scripts/deploy-agent-runtime.mjs:1-18`、`scripts/verify-release-manifest.mjs:1-8`。
+6. 运行 `runtime:doctor`、runtime dry-run、`release:check`，把 WARN、kept 和覆盖缺口分别记录。runtime dry-run 不带参数时只写检出内影子目录，这时不出现 kept；要看宿主上哪些文件与模板不同，用 3.2 节带 `RUNTIME_DEPLOY_ALLOW_HOST_WRITE=1` 的只读形式。命令语义见 `scripts/runtime/runtime-doctor.mjs:1-12`、`scripts/deploy-agent-runtime.mjs:1-18`、`scripts/verify-release-manifest.mjs:1-8`。
 7. 只记录状态码、布尔值、路径和非敏感计数，不记录 token、密码或完整用户清单；身份与审计纪律见 `custom/server/AGENTS.md:18-19`。
 
 这些检查对应第 13 节证据，不发起业务写入。预演记录模板：

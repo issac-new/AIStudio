@@ -12,10 +12,18 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { repoRoot } from '../lib/upstream'
+import type { EvidenceStatus } from '../lib/evidence'
 
 export const LAYERS = ['knowledge', 'harness', 'specs', 'hooks'] as const
 export type ContextLayer = (typeof LAYERS)[number]
 export type ContextBucket = ContextLayer | 'other'
+
+/** 证据 reason_code 机器码白名单（P174：只收真实产出值域的闭集；2026-12-11 复盘批收口）。 */
+export const CONTEXT_READS_REASONS = ['ok', 'ledger_missing', 'ledger_unreadable', 'empty_window', 'all_rows_bad'] as const
+export type ContextReadsReason = (typeof CONTEXT_READS_REASONS)[number]
+export function isContextReadsReason(v: unknown): v is ContextReadsReason {
+  return (CONTEXT_READS_REASONS as readonly string[]).includes(v as string)
+}
 
 export interface LayerConfig {
   layers: Record<ContextLayer, string[]>
@@ -68,6 +76,9 @@ export interface ContextReadsDay {
 
 export interface ContextReadsReport {
   available: boolean
+  /** 证据三态（P174）：账本缺席/不可读=not_collected；可读但窗口零事件=measured_zero；有数据=collected。 */
+  evidenceStatus: EvidenceStatus
+  reasonCode: ContextReadsReason
   days: number
   total: number
   byLayer: Record<ContextBucket, number>
@@ -122,10 +133,11 @@ function dayKey(ts: string): string | null {
 
 const TOP_N = 10
 
-/** 纯聚合：窗口过滤 + 按日分桶 + 四层小计 + 读得最多的 10 个路径。 */
+/** 纯聚合：窗口过滤 + 按日分桶 + 四层小计 + 读得最多的 10 个路径。
+ *  opts.skipped 传入原始坏行数：窗口零事件且存在坏行时判 all_rows_bad（未采集）而非实测零。 */
 export function buildContextReads(
   rows: ContextReadRow[],
-  opts: { days: number; now?: number; notes?: string[] },
+  opts: { days: number; now?: number; notes?: string[]; skipped?: number },
 ): ContextReadsReport {
   const now = opts.now ?? Date.now()
   const cutoff = now - opts.days * 86_400_000
@@ -167,8 +179,14 @@ export function buildContextReads(
     .sort((a, b) => b.count - a.count || a.path.localeCompare(b.path))
     .slice(0, TOP_N)
 
+  // 三态判据（P174）：total>0=collected；零事件且有坏行=all_rows_bad（数据在但不可用，未采集）；
+  // 零事件且无坏行=empty_window（窗口实测零）。原 available 布尔保留（存量消费者兼容）。
+  const evidenceStatus: EvidenceStatus = total > 0 ? 'collected' : (opts.skipped ?? 0) > 0 ? 'not_collected' : 'measured_zero'
+  const reasonCode: ContextReadsReason = total > 0 ? 'ok' : (opts.skipped ?? 0) > 0 ? 'all_rows_bad' : 'empty_window'
   return {
     available: total > 0,
+    evidenceStatus,
+    reasonCode,
     days: opts.days,
     total,
     byLayer,
@@ -197,16 +215,16 @@ export function collectContextReads(
   }
   if (!existsSync(file)) {
     notes.push(`读取账本缺席：${file}`)
-    return { available: false, days, total: 0, byLayer: { knowledge: 0, harness: 0, specs: 0, hooks: 0, other: 0 }, byDay: [], topPaths: [], notes }
+    return { available: false, evidenceStatus: 'not_collected', reasonCode: 'ledger_missing', days, total: 0, byLayer: { knowledge: 0, harness: 0, specs: 0, hooks: 0, other: 0 }, byDay: [], topPaths: [], notes }
   }
   let text = ''
   try {
     text = readFileSync(file, 'utf8')
   } catch {
     notes.push(`读取账本不可读：${file}`)
-    return { available: false, days, total: 0, byLayer: { knowledge: 0, harness: 0, specs: 0, hooks: 0, other: 0 }, byDay: [], topPaths: [], notes }
+    return { available: false, evidenceStatus: 'not_collected', reasonCode: 'ledger_unreadable', days, total: 0, byLayer: { knowledge: 0, harness: 0, specs: 0, hooks: 0, other: 0 }, byDay: [], topPaths: [], notes }
   }
   const { rows, skipped } = parseReads(text, cfg)
   if (skipped > 0) notes.push(`跳过 ${skipped} 行坏数据（JSON 解析失败或缺 ts/path）`)
-  return buildContextReads(rows, { days, now: opts.now, notes })
+  return buildContextReads(rows, { days, now: opts.now, notes, skipped })
 }

@@ -8,10 +8,11 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { isOTelSpanRow, otelRowToLegacy } from '../eval/trace-sampler'
-import { buildObsSignals, type ObsSignalsReport, type ObsSpanRow } from './signals'
+import { buildObsSignals, type ObsSignalsReport, type ObsSignalsReason, type ObsSpanRow } from './signals'
 import { collectContextReads, type ContextReadsReport } from './context-reads'
 import { buildContextOverhead, type ContextOverheadReport } from './context-overhead'
 import { underHermes } from '../lib/paths'
+import type { EvidenceStatus } from '../lib/evidence'
 
 /** 采集上限：单文件行数与总行数双闸，超限采样口径如实标注。 */
 const MAX_ROWS_PER_FILE = 20_000
@@ -23,6 +24,9 @@ export interface TraceRowsResult {
   skippedOtelFiles: number
   truncated: boolean
   notes: string[]
+  /** 证据三态（P174）：目录缺席/不可读在采集层即判 not_collected，聚合层不再猜。 */
+  evidenceStatus: EvidenceStatus
+  reasonCode: ObsSignalsReason
 }
 
 export interface CollectResult {
@@ -59,7 +63,7 @@ export function collectTraceRows(days = 7, opts: { dir?: string; now?: number } 
 
   if (!existsSync(dir)) {
     notes.push(`trace 目录缺席：${dir}`)
-    return { rows, files: 0, skippedOtelFiles, truncated, notes }
+    return { rows, files: 0, skippedOtelFiles, truncated, notes, evidenceStatus: 'not_collected', reasonCode: 'traces_dir_missing' }
   }
 
   let names: string[] = []
@@ -67,7 +71,7 @@ export function collectTraceRows(days = 7, opts: { dir?: string; now?: number } 
     names = readdirSync(dir).filter((n) => n.endsWith('.jsonl'))
   } catch {
     notes.push(`trace 目录不可读：${dir}`)
-    return { rows, files: 0, skippedOtelFiles, truncated, notes }
+    return { rows, files: 0, skippedOtelFiles, truncated, notes, evidenceStatus: 'not_collected', reasonCode: 'traces_unreadable' }
   }
 
   for (const name of names) {
@@ -122,7 +126,15 @@ export function collectTraceRows(days = 7, opts: { dir?: string; now?: number } 
   if (truncated) {
     notes.push(`采集达上限（单文件 ${MAX_ROWS_PER_FILE} 行 / 共 ${MAX_ROWS_TOTAL} 行），为采样口径。`)
   }
-  return { rows, files, skippedOtelFiles, truncated, notes }
+  return {
+    rows,
+    files,
+    skippedOtelFiles,
+    truncated,
+    notes,
+    evidenceStatus: rows.length > 0 ? 'collected' : 'measured_zero',
+    reasonCode: rows.length > 0 ? 'ok' : 'empty_window',
+  }
 }
 
 /** 采集 + 聚合。窗口内无文件/目录缺席 → available:false，不造数。 */
@@ -130,8 +142,8 @@ export function collectObsSignals(
   days = 7,
   opts: { dir?: string; now?: number; contextReadsFile?: string } = {},
 ): CollectResult {
-  const { rows, files, skippedOtelFiles, truncated, notes } = collectTraceRows(days, opts)
-  const report = buildObsSignals(rows, { days })
+  const { rows, files, skippedOtelFiles, truncated, notes, evidenceStatus, reasonCode } = collectTraceRows(days, opts)
+  const report = buildObsSignals(rows, { days, evidence: { status: evidenceStatus, reasonCode } })
   report.notes.push(...notes)
   const contextReads = collectContextReads(days, { file: opts.contextReadsFile, now: opts.now })
   const contextOverhead = buildContextOverhead(rows, { days })

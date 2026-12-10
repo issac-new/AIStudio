@@ -600,6 +600,10 @@ export interface EvalCostBasis {
  *  判定口径集中在 execution-evidence 一处常量，trace 事实（逐 span 模型）与口径分离持久化。 */
 export type EvalExecutionStatus = 'verified' | 'unverified' | 'ambiguous' | 'conflict'
 
+/** 降级/冲突原因机读词白名单（P174：只收 execution-evidence 实际产出的闭集；2026-12-11 复盘批收口）。 */
+export const EVAL_EXECUTION_REASONS = ['trace_missing', 'no_llm_span', 'manifest_missing', 'mixed_models', 'manifest_trace_conflict'] as const
+export type EvalExecutionReason = (typeof EVAL_EXECUTION_REASONS)[number]
+
 /** Attempt 实际模型执行证据：target.model 只是声明标签，模型能力路由只认此字段。 */
 export interface EvalExecutionEvidence {
   status: EvalExecutionStatus
@@ -610,8 +614,8 @@ export interface EvalExecutionEvidence {
   provider?: string
   /** 覆盖样本执行段的 runIds（span 样本只列相关段）。 */
   runIds: string[]
-  /** 降级/冲突原因（机读词，如 trace_missing/manifest_missing/mixed_models/manifest_trace_conflict）。 */
-  reason?: string
+  /** 降级/冲突原因（机读词，白名单闭集见 EVAL_EXECUTION_REASONS）。 */
+  reason?: EvalExecutionReason
 }
 
 /** 经济性结论：只有考卷、裁判、Outcome、k、价目、质量与风险全部一致才给成本高低。 */

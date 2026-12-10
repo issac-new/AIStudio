@@ -167,7 +167,7 @@ flowchart TB
 
 ## 吸收全景：81 个框架、15 个运行时和 63 份方法论从哪里来
 
-这一节回答“它凭什么有这些能力、每样从哪里来、什么时候生效”。来源分三类，分开列以免把外部吸收误当自研：**外部调研吸收**（真实项目研究、开源技能与方法论）、**行业标准映射**、**自研机制**。可回查范围分四层，各以对应载体为准：63 份 references／方法论逐档登记于 `skills/swarm-yuan/references/capability-map.md`（来源、证据分级、消费节点），由 G25 双向对账（实存文档必须入账、账上不登记不存在文档）；81 个框架以 `skills/swarm-yuan/references/frameworks/` 目录与 `FACT_FRAMEWORKS=81` 为正本；114 篇研究档案以 `skills/swarm-yuan/docs/research/` 目录为准；27 个物化技能以 `skills/swarm-yuan/runtime/mattpocock-skills/MANIFEST.md` 为准。所以下面每一项都能回到对应目录或账本，不是宣传清单。
+这一节回答“它凭什么有这些能力、每样从哪里来、什么时候生效”。来源分三类，分开列以免把外部吸收误当自研：**外部调研吸收**（真实项目研究、开源技能与方法论）、**行业标准映射**、**自研机制**。可回查范围分四层，各以对应载体为准：64 份 references／方法论逐档登记于 `skills/swarm-yuan/references/capability-map.md`（来源、证据分级、消费节点），由 G25 双向对账（实存文档必须入账、账上不登记不存在文档）；81 个框架以 `skills/swarm-yuan/references/frameworks/` 目录与 `FACT_FRAMEWORKS=81` 为正本；114 篇研究档案以 `skills/swarm-yuan/docs/research/` 目录为准；27 个物化技能以 `skills/swarm-yuan/runtime/mattpocock-skills/MANIFEST.md` 为准。所以下面每一项都能回到对应目录或账本，不是宣传清单。
 
 ### 81 个技术栈框架规则
 
@@ -208,13 +208,13 @@ flowchart TB
 
 名单以目录与 `MANIFEST.md` 为正本；目标技能侧不随包，缺失时按方法论层改写降级。
 
-### 63 份方法论与规范文档
+### 64 份方法论与规范文档
 
 分组按主要用途归纳，权威登记以 capability-map 与 `skills/swarm-yuan/references/` 目录为准；带来源的条目在文件头保留原始出处，版本与轮次细节见 `skills/swarm-yuan/assets/facts.conf:80` 起的注释：
 
 | 主题域 | 文档 | 代表性来源 |
 |---|---|---|
-| 生成与研发流程（13） | generation-flow、exploration-guide、template-spec、task-methodology-router、agent-skills-methodology、codex-methodology、dsh-engineering-methodology、claude-code-capabilities、subagent-orchestration、mea-loop-methodology、lazy-generation-methodology、mattpocock-skills-methodology、memory-persistence | lazy-generation 吸收自 DietrichGebert/ponytail（七层复用阶梯）；mattpocock-skills 吸收自 mattpocock/skills v1.2.3（访谈设计树、spec 测试缝、纵切拆分、诊断回路） |
+| 生成与研发流程（14） | generation-flow、exploration-guide、template-spec、task-methodology-router、agent-skills-methodology、defensive-patterns、codex-methodology、dsh-engineering-methodology、claude-code-capabilities、subagent-orchestration、mea-loop-methodology、lazy-generation-methodology、mattpocock-skills-methodology、memory-persistence | lazy-generation 吸收自 DietrichGebert/ponytail（七层复用阶梯）；mattpocock-skills 吸收自 mattpocock/skills v1.2.3（访谈设计树、spec 测试缝、纵切拆分、诊断回路）；defensive-patterns 蒸馏自 pi-harness 路径包含性检查缺陷（按分量判断＋守卫合一＋负测试） |
 | 领域与本体（4） | domain-knowledge、business-ontology-methodology、fibo-financial-ontology、togaf-metamodel-methodology | FIBO master_2026Q3 源码级术语（MIT）蒸馏出业务本体五步法 |
 | 质量验证与排障（12） | review-methodology、independent-review-protocol、rsi-evidence-methodology、pstack-methodology、failure-taxonomy、bugfix-runbook、remote-debug-jvm、canary-monitoring、clean-code-metrics-methodology、quality-management-standards、ai-process-records、living-docs-drift-methodology | rsi-evidence 三源吸收（清华 RSI 综述＋D2I-ai＋字节论文）；clean-code-metrics 吸收自 unclebob/ub-mode；independent-review-protocol 与 living-docs-drift-methodology 吸收自 google/elephant-goldfish-model（Apache-2.0） |
 | 安全与合规（9） | security-spec、crypto-spec、cwe-database、standards-compliance、compliance-checkpoints、regulatory-checkpoint-table、security-certification-profiles、mcp-governance、codex-security-methodology | codex-security 吸收自 openai/codex-security；regulatory-checkpoint-table 执法检查主表 173 条 |
@@ -224,7 +224,7 @@ flowchart TB
 | 估算与治理（3） | cost-estimation-methodology、decision-governance、governance-agents | cost-estimation＝NESMA GB/T 42588-2023 功能点估算 |
 | 行业 profile（8） | industry-profile-automotive、industry-profile-energy、industry-profile-finance、industry-profile-gov、industry-profile-industrial、industry-profile-medical、industry-profile-payment、industry-profile-telecom | payment 吸收 hermes pay-team 人格内核；配置覆盖层见 `skills/swarm-yuan/assets/industry-profiles/` |
 
-63 档中 44 档随技能分发（以 `skills/swarm-yuan/assets/registry/dist.tsv` 为准），其余仅生成器侧；8 个行业 profile 由 `--industry` 渲染进 conf、不作为 references 分发。
+64 档中 45 档随技能分发（standard 36＋lite 2＋compliance 7，以 `skills/swarm-yuan/assets/registry/references.tsv` 的 distributed 列为准），其余仅生成器侧；8 个行业 profile 由 `--industry` 渲染进 conf、不作为 references 分发。
 
 ### 研究与案例档案（生成器侧）
 
@@ -239,7 +239,7 @@ flowchart TB
 | 审计与安全加固 | R7、R8、R54、R119、R126 | 5 |
 | 换栈演练 | R58、R60、R62、R64 | 4 |
 
-这些是生成器侧档案，不随目标技能分发；分发面以 `FACT_UNIVERSAL_FILES=113`（lite 52）为正本。
+这些是生成器侧档案，不随目标技能分发；分发面以 `FACT_UNIVERSAL_FILES=114`（lite 52）为正本。
 
 ### 行业标准映射
 

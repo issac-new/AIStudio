@@ -184,6 +184,7 @@ UNIVERSAL_FILES=(
   "assets/verify-skill-template.md|assets|lite"
   "assets/out-of-scope-template.md|assets|lite"
   "assets/principles-template.md|assets|lite"
+  "references/defensive-patterns.md|ref|standard"
 )
 # <<< swarm-yuan:dist-manifest <<<
 
