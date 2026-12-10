@@ -90,10 +90,12 @@ describe('inject --check 全链干跑', () => {
     const text = readFileSync(join(ROOT, 'scripts/inject.mjs'), 'utf8')
     expect(text).toContain("applyPatchTextAtRoot(text, treeRoot, ' --check')")
     expect(text).toContain("extra} -")
-    expect(text).toContain('isDirectRun && process.argv.includes(\'--check\')')
+    // 直跑判定自 2026-12-09 起是契约库里的函数（scripts/lib/cli-contract.mjs），条件里必须是
+    // 调用形态——裸用函数名恒真，inject.mjs 一被导入就跑注入（批一变更 9 实施事故）。
+    expect(text).toContain('isDirectRun(import.meta.url) && process.argv.includes(\'--check\')')
     expect(text).toContain('agentFailures')
     expect(text).toContain("process.env.STRICT_INJECT === '1'")
-    expect(text).toContain('if (isDirectRun) main()')
+    expect(text).toContain('if (isDirectRun(import.meta.url)) main()')
   })
 })
 
@@ -132,7 +134,7 @@ describe('inject --check 干跑前的注入态识别', () => {
 
   it('CLI：先做注入态识别，识别出即退出，不再跑链式检查；旧的笼统提示已移除', () => {
     const text = readFileSync(join(ROOT, 'scripts/inject.mjs'), 'utf8')
-    const block = text.slice(text.indexOf("isDirectRun && process.argv.includes('--check')"))
+    const block = text.slice(text.indexOf("isDirectRun(import.meta.url) && process.argv.includes('--check')"))
     const at = block.indexOf('injectedTreeNotice()')
     expect(at).toBeGreaterThan(0)
     expect(at).toBeLessThan(block.indexOf('checkPatchChain()'))
