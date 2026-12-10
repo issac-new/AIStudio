@@ -4,7 +4,9 @@
   "scope": [
     "skills/**",
     "docs/**",
-    ".qgate/**"
+    ".qgate/**",
+    ".swarm-yuan/**",
+    "custom/qgate/**"
   ],
   "acceptance": [
     "When 项目路径含空格 Then inventory-verify 全维枚举 rc=0 无 SCAN_ERROR 且计数真实非零",
@@ -12,5 +14,11 @@
     "When intent 登记与修订 Then 内置门 pin 同步重绑且真内置门零接触"
   ],
   "confirmedBy": "用户 2026-12-10 对「完成未做及后续批次」的指令",
-  "confirmedAt": "2026-12-10T09:22:46.546Z"
+  "confirmedAt": "2026-12-10T09:24:01.378Z",
+  "revisions": [
+    {
+      "at": "2026-12-10T09:24:01.378Z",
+      "reason": "推送面含 .qgate 两门 pin 与 .swarm-yuan 收据账本（卡登记机制自身的文件）——范围补齐"
+    }
+  ]
 }
