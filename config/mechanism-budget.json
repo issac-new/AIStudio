@@ -3,7 +3,7 @@
   "limits": {
     "npmScripts": 53,
     "gates": 47,
-    "patches": 513,
+    "patches": 514,
     "scripts": 79,
     "ledgers": 4,
     "zcodePatches": 19
@@ -691,6 +691,15 @@
       "pairedRemovals": [
         "「各引擎面自带无条件 pnpm install」的安装习惯退役：五个 Ycode 引擎面的准备步统一走 deps 模式（锁文件没变不重复装、装没装都核对补丁完整性），yc-test-eng 的 contracts/e2e-report 预构建步留在它自己那一步",
         "「部署位产物与本地构建逐字节相同」的核验口径按日落条目 zcode-cli-build-no-bytecheck 退役：同一份依赖下构建仍有标签漂移，构建不可逐字节复现（见 [[zcode-cli-build-not-reproducible-20261208]]），以依赖补丁完整性＋隔离冒烟替代"
+      ]
+    },
+    {
+      "at": "2026-12-10",
+      "delta": "+1 patch（834-agent-acceptance-report-unverified：验收报告 unverified 判定回灌补丁链，对齐 814 的 runtime 领先面回灌先例）；+0 门 / +0 脚本 / +0 账本 / +0 npm 脚本",
+      "reason": "L044 接续轮（规格 docs/superpowers/specs/2026-12-10-l043-rulings-followup-absorption.md，用户 2026-12-10 裁决落地 P167/P164）：Python 回归面导入序 vendor/hermes-agent 先于 runtime，只改运行时模板时验收报告测的是补丁链产出的旧副本，运行时模板、补丁链、文档三面必须同批对齐（规格 D4）",
+      "pairedRemovals": [
+        "验收报告三态口径退役：na 不再能表达「没能核验」（词表拦截 na_is_unverified），带 unverified 项的报告不能完成——三态行为自本批起从运行时退役",
+        "814 的 acceptance_report 三态段被 834 接管：下次 hermes-agent 基线换血重锚时两枚补丁的该段一并按新基线重生成（补丁退役判据＝上游基线吸收）"
       ]
     }
   ],
