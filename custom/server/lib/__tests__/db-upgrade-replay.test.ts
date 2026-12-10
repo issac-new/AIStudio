@@ -273,6 +273,12 @@ if (CAPTURE_OUT) {
         spec.close()
       }
       writeFileSync(CAPTURE_OUT, JSON.stringify(out, null, 2) + '\n')
+      // 断言在位守卫：实录不是空转——五库都产出表结构，落盘内容与内存对象逐字节一致
+      expect(Object.keys(out).sort()).toEqual(SPECS.map((s) => s.id).sort())
+      for (const spec of SPECS) {
+        expect(Object.keys(out[spec.id]).length, `${spec.id} 空库实录为零张表`).toBeGreaterThan(0)
+      }
+      expect(JSON.parse(readFileSync(CAPTURE_OUT, 'utf8'))).toEqual(out)
     })
   })
 } else if (TAP_MODE) {

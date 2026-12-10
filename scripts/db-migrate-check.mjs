@@ -15,7 +15,8 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
+import { isDirectRun } from './lib/cli-contract.mjs'
 
 export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const CONFIG_FILE = join(REPO_ROOT, 'config/db-stores.json')
@@ -262,5 +263,5 @@ function main() {
   process.exit(0)
 }
 
-// 仅直接执行时进 CLI；被测试 import 时只取导出函数
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) main()
+// 仅直接执行时进 CLI；被测试 import 时只取导出函数（直跑判定走 isDirectRun 单一事实源）
+if (isDirectRun(import.meta.url)) main()
