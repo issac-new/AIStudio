@@ -30,7 +30,8 @@
 - 本机活体：`~/.hermes/hermes-agent/venv.py311/bin/python -c "import semantica"` OK（symlink→legacy/venv.py311）；profile 基座（HERMES_HOME=$HOME/.hermes/profiles/orchestrator）下探测链全空——根兜底必要性实证。
 - 新增守门 20 用例＋相邻回归面（context-reads/signals/collect/decisiongraph/eval-evidence-binding）共 7 文件 76 测试全绿；`typecheck:harness` exit 0。
 - 变异探针自检：三态判据塌缩（缺席也算实测零）、reasonCode 放宽为自由 string、探测链退回单路径旧实现——三形态分别由 evidence-tri-state 与 semantica-python-probe 的断言拦下（测试头注释声明变异面）。
-- 合并前跑合并档回归 16 面（结果回填本节）。
+- 合并档回归第一轮 15/16，vitest 面 4 红定谳为本批消费面漏改（非回归缺陷）：研发指南分组表缺 defensive-patterns 行（逐行对账测试要求登记表全覆盖）、随发档数句与 references.tsv distributed 列推导（standard 36＋lite 2＋compliance 7＝45）不符、operations-reference 的 runtime-doctor 段仍写 375 四连检且行号锚超出 161 行新树。三处修复后复跑 interactive-training/mutation-probe/guide 三面 68 测试全绿（提交 725d905）。
+- 合并档回归第二轮（725d905 树）：16/16 全绿（EXIT=0，零失败面），读数记本节。
 
 ## 设计文档影响
 
