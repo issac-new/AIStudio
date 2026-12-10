@@ -15,7 +15,7 @@
         "runtime/roster/",
         "vendor/hermes-studio/"
       ],
-      "version": "0.8.39-studio.1",
+      "version": "0.8.40-studio.1",
       "versionCarrier": "RELEASE-NOTES.md",
       "buildCommand": "npm run build:dmg（缺省解析仓内 vendor/，可用 OVERLAY_UPSTREAM_ROOT 显式指向隔离构建树；产物 DMG/zip，desktop 管理独立 hermes runtime）",
       "artifacts": "vendor/hermes-studio/packages/desktop/release/",
