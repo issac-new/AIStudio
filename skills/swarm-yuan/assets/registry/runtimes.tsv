@@ -11,7 +11,7 @@ codex-security	openai/codex-security	Apache-2.0	npm	@openai/codex-security	^npm-
 mattpocock-skills	mattpocock/skills	MIT	materialized	-	^v?[0-9]+\.[0-9]+\.[0-9]+$	v1.3.2	cli	M1	synced
 diagram-design	cathrynlavery/diagram-design	MIT	materialized	-	^v?[0-9]+\.[0-9]+\.[0-9]+$	v2.6.181	cli	M1	synced
 superpowers	obra/superpowers	MIT	git	-	^v?[0-9]+\.[0-9]+\.[0-9]+$	v7.0.2	method	M1	synced
-gstack	garrytan/gstack	MIT	git	-	^v?[0-9]+\.[0-9]+\.[0-9]+$	v1.109.3.0 tip c5ac3d0d	method	M1	synced
+gstack	garrytan/gstack	MIT	git	-	^v?[0-9]+(\.[0-9]+){2,3}$	v1.109.3.0 tip c5ac3d0d	method	M1	synced
 ruflo	ruvnet/ruflo	MIT	npm	ruflo	^v?[0-9]+\.[0-9]+\.[0-9]+$	v3.85.6	method	M1	synced
 ECC	affaan-m/ECC	MIT	git	-	^v?[0-9]+\.[0-9]+\.[0-9]+$	v2.2.3	method	M1	synced
 impeccable	pbakaus/impeccable	Apache-2.0	npm	impeccable	^cli-v?[0-9]+\.[0-9]+\.[0-9]+$	cli-v4.13.7	method	M1	synced

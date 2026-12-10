@@ -4,12 +4,12 @@
 //      git 安装块/ref 已 pin 不浮动)。
 //   2. runtime/pua/PIN.yaml 存在且 schema 合格(commit 40 位、skills 与数量一致)。
 //   3. runtime/pua/skills/ 实际目录与 PIN 清单逐一对账(无缺失/无多余/各有 SKILL.md)。
-//   4. patch 375 存在、已登记 series、其内嵌 manifest 与单一事实源逐字节一致,
-//      且对当前 hermes-agent 树 git apply --check 可应用(或已应用)。
+//  （原第 4 项「patch 375 与单一事实源一致＋可应用」随 2026-12-09 补丁 375 退役摘除——
+//    退役后残检会让 npm run runtime:doctor 必红；一致性对账改由
+//    custom/server/runtime/__tests__/base-runtimes.test.ts 对 .archived-patches 存量做。）
 // 软检查(仅 --hermes-home <path> 时):pua 注册状态/semantica MCP 配置与安装落点。
 //
 // 退出码:硬检查全过=0;任一失败=1(软检查只报告不影响退出码)。
-import { execSync } from 'child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'fs';
 import { resolve } from 'path';
 import YAML from 'yaml';
@@ -21,9 +21,6 @@ const runtimeRoot = resolve(overlayRoot, 'runtime');
 const semanticaManifestPath = resolve(runtimeRoot, 'semantica', 'manifest.yaml');
 const puaRoot = resolve(runtimeRoot, 'pua');
 const pinPath = resolve(puaRoot, 'PIN.yaml');
-const patchPath = resolve(overlayRoot, 'patches', '375-runtime-semantica-mcp-catalog.patch');
-const seriesPath = resolve(overlayRoot, 'patches', 'series');
-const hermesAgentRoot = resolve(overlayRoot, '..', 'upstream', 'hermes-agent');
 
 const failures = [];
 const oks = [];
@@ -129,32 +126,6 @@ function main() {
         ].filter(Boolean).join('; ') || `${actual.length} 个技能一一对应`);
     } else if (pin) {
       check('pua skills 目录与 PIN 对账', false, `目录不存在: ${skillsDir}`);
-    }
-  }
-
-  // 4. patch 375 与单一事实源一致性 + 可应用性
-  if (!existsSync(patchPath)) {
-    check('patch 375 存在', false, patchPath);
-  } else {
-    const patchText = readFileSync(patchPath, 'utf8');
-    const embedded = extractNewFileContent(patchText);
-    const source = existsSync(semanticaManifestPath) ? readFileSync(semanticaManifestPath, 'utf8') : '';
-    check('patch 375 内嵌 manifest 与单一事实源一致', embedded === source,
-      embedded === source ? '逐字节一致' : '不一致 —— 改 runtime/semantica 后须重生成 patch');
-    check('patch 375 已登记 series', seriesListsPatch(readFileSync(seriesPath, 'utf8'), '375-runtime-semantica-mcp-catalog.patch'));
-    if (existsSync(hermesAgentRoot)) {
-      let state = '不可应用';
-      let ok = false;
-      try {
-        execSync(`git apply --check --reverse --whitespace=nowarn "${patchPath}"`, { cwd: hermesAgentRoot, stdio: 'ignore' });
-        state = '已应用(当前注入态)'; ok = true;
-      } catch {
-        try {
-          execSync(`git apply --check --whitespace=nowarn "${patchPath}"`, { cwd: hermesAgentRoot, stdio: 'ignore' });
-          state = '可应用(干净树)'; ok = true;
-        } catch { ok = false; }
-      }
-      check('patch 375 对 hermes-agent 可应用', ok, state);
     }
   }
 

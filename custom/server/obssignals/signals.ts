@@ -4,6 +4,15 @@
 // （cache 命中/未命中、reasoning）、TTFT/端到端延迟分布、工具成功率、429 率。
 // 本模块是纯函数组装（不 IO）：trace JSONL 行 → 按日分桶指标 + 窗口合计，
 // 供 /api/harness/obs-signals 端点与 obsalerts 基线漂移告警复用。
+import type { EvidenceStatus } from '../lib/evidence'
+
+/** 证据 reason_code 机器码白名单（P174：只收真实产出值域的闭集；2026-12-11 复盘批收口）。
+ *  traces_dir_missing/traces_unreadable 由采集层（collect.ts）实测产出；empty_window 为纯函数默认零事件态。 */
+export const OBS_SIGNALS_REASONS = ['ok', 'traces_dir_missing', 'traces_unreadable', 'empty_window'] as const
+export type ObsSignalsReason = (typeof OBS_SIGNALS_REASONS)[number]
+export function isObsSignalsReason(v: unknown): v is ObsSignalsReason {
+  return (OBS_SIGNALS_REASONS as readonly string[]).includes(v as string)
+}
 
 export interface ObsSpanRow {
   type?: string
@@ -76,6 +85,9 @@ export interface ObsSignalsTotals extends Omit<ObsDayAgg, 'day'> {
 export interface ObsSignalsReport {
   days: number
   available: boolean
+  /** 证据三态（P174）：trace 目录缺席/不可读=not_collected（collect 层传入）；可读但窗口零行=measured_zero；有行=collected。 */
+  evidenceStatus: EvidenceStatus
+  reasonCode: ObsSignalsReason
   byDay: ObsDayAgg[]
   totals: ObsSignalsTotals
   /** 请求量按 model 分组（unknown 单列）。 */
@@ -164,7 +176,13 @@ function finalizeDay(day: string, acc: DayAcc): ObsDayAgg {
   }
 }
 
-/** 纯组装：trace 行 → 按日指标 + 合计。行缺字段如实跳过，不猜数。 */export function buildObsSignals(rows: ObsSpanRow[], opts: { days: number }): ObsSignalsReport {
+/** 纯组装：trace 行 → 按日指标 + 合计。行缺字段如实跳过，不猜数。
+ *  opts.evidence 由采集层传入三态（目录缺席/不可读时覆盖默认判据）；直调（测试/告警）走默认：
+ *  rows>0=collected/ok，rows=0=measured_zero/empty_window。 */
+export function buildObsSignals(rows: ObsSpanRow[], opts: {
+  days: number
+  evidence?: { status: EvidenceStatus; reasonCode: ObsSignalsReason }
+}): ObsSignalsReport {
   const byDayAcc = new Map<string, DayAcc>()
   const byModelAcc = new Map<string, { llmCalls: number; tokens: TokenSplit }>()
   const byProfileAcc = new Map<string, { llmCalls: number; tokens: TokenSplit }>()
@@ -256,9 +274,13 @@ function finalizeDay(day: string, acc: DayAcc): ObsDayAgg {
     cacheHitRate: ratio(total.tokens.cacheRead, cacheDenom),
   }
 
+  const evidenceStatus: EvidenceStatus = opts.evidence?.status ?? (rows.length > 0 ? 'collected' : 'measured_zero')
+  const reasonCode: ObsSignalsReason = opts.evidence?.reasonCode ?? (rows.length > 0 ? 'ok' : 'empty_window')
   return {
     days: opts.days,
     available: rows.length > 0,
+    evidenceStatus,
+    reasonCode,
     byDay,
     totals,
     byModel: [...byModelAcc.entries()]
