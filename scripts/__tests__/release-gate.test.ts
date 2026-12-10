@@ -175,7 +175,7 @@ describe('release:gate 编排（stub 命令注入）', () => {
     expect(r.out).toContain('✓ 准出通过')
   })
 
-  it('③ 全绿：exit 0、receipt complete、每步九字段证据行绑当前 HEAD 真值', () => {
+  it('③ 全绿：exit 0、receipt complete、每步九字段证据行绑当前 HEAD 真值', async () => {
     writeSteps([stubStep('step-a', 0), stubStep('step-b', 0)])
     const r = runGate()
     expect(r.code).toBe(0)
@@ -196,6 +196,14 @@ describe('release:gate 编排（stub 命令注入）', () => {
       expect(line.status).toBe('pass')
       expect(line.evidenceId).toMatch(/^release-gate\/\d+\/(step-[ab]|bundle-identity)$/)
     }
+    // 批三变更 3：receipt 带 gatePool 门池清单（打包端凭它判门面非空）；seam 步不带
+    // gate- 前缀 → seam 形态下为空是设计内；非空与非空内容在非 seam 形态由
+    // builtinSteps 的固定门佐证（下方内建步序用例）。
+    expect(Array.isArray(receipt.gatePool)).toBe(true)
+    const { builtinSteps } = await import('../platform/release/release-gate.mjs')
+    const fixedIds = builtinSteps().map((s) => s.id)
+    expect(fixedIds.filter((id) => id.startsWith('gate-')).length).toBeGreaterThan(0)
+    expect(fixedIds).toContain('gate-security-sast-audit')
   })
 
   it('{START_TS} 注入：报告步 --since 收到 gate 起点时戳', () => {
@@ -215,12 +223,6 @@ describe('release:gate 编排（stub 命令注入）', () => {
 describe('内建步序完整性（变异探针③锚定：编排不得静默丢步）', () => {
   it('内建链必含 qgate 构建/测试门/评测门/类型双门/build:full/严格报告，报告步带三旗标', async () => {
     const { resolveSteps } = await import('../platform/release/release-gate.mjs')
-    // 批三变更 3：receipt 带非空 gatePool（打包端凭它判门面非空）；固定步含实测全绿的 sast-audit
-    const receipt = JSON.parse(readFileSync(receiptFile, 'utf8'))
-    expect(Array.isArray(receipt.gatePool)).toBe(true)
-    const { builtinSteps } = await import('../platform/release/release-gate.mjs')
-    const ids = builtinSteps().map((s) => s.id)
-    expect(ids).toContain('gate-security-sast-audit')
     const steps = resolveSteps({ withPool: false })
     const ids = steps.map((s: { id: string }) => s.id)
     for (const required of ['qgate-build', 'gate-basic-check', 'gate-harness-eval', 'typecheck-harness', 'typecheck-client', 'build-full', 'release-report']) {
