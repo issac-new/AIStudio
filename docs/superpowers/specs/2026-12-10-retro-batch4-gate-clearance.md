@@ -49,7 +49,7 @@
 - [x] 变更 1：台账逐门实测读数（见变更 1 表）；真内置门 pin 在本批全程未动（git status 实测）。
 - [x] 变更 2：态 24 三断言绿；空格路径夹具 rc=0；注入探针 marker 未创建（无 conf 形态）；变异探针改回 %q，态 24 红。
 - [x] 变更 3：隔离走查 9/9（截图 b4-switch-403.png 在仓外 /tmp/retro-b4-walk/out3/）；接口断言 2 项含在内。
-- [ ] 整机：`npm run regress -- --scope merge` 全档——待跑，跑完回填。
+- [x] 整机（2026-12-10）：`npm run regress -- --scope merge` 16 面全部通过、0 失败、0 未执行（第一遍 vitest 面红 2 例＝本批与推送卡归还两份规格未进设计索引 902→904——gen-doc-indexes 重生成后全绿；第一遍其余 14 面已全绿）。vitest 面 1377 个文件、11998 例、0 失败。swarm-yuan 0-2 级 119/0。
 
 ## 设计文档影响
 
