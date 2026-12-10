@@ -1,15 +1,3 @@
-diff --git a/packages/client/src/composables/useStarInvitation.ts b/packages/client/src/composables/useStarInvitation.ts
---- a/packages/client/src/composables/useStarInvitation.ts
-+++ b/packages/client/src/composables/useStarInvitation.ts
-@@ -9,7 +9,7 @@ let sequence = 0
- export function enterHistoryList(router: Router) {
-   const visit = ++sequence
-   historyListVisit.value = eligibleOnEntry() ? visit : 0
--  void router.push({ name: 'hermes.history', state: { starListVisit: visit } }).then(failure => {
-+  void router.push({ path: '/app/history', state: { starListVisit: visit } }).then(failure => {
-     if (failure && historyListVisit.value === visit) historyListVisit.value = 0
-   })
- }
 diff --git a/packages/client/src/utils/navigation-entries.ts b/packages/client/src/utils/navigation-entries.ts
 --- a/packages/client/src/utils/navigation-entries.ts
 +++ b/packages/client/src/utils/navigation-entries.ts

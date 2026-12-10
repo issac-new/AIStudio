@@ -3,14 +3,11 @@ diff --git packages/client/src/views/hermes/HistoryView.vue packages/client/src/
 index 6aec53825..e11c05cb7 100644
 --- a/packages/client/src/views/hermes/HistoryView.vue
 +++ b/packages/client/src/views/hermes/HistoryView.vue
-@@ -368,9 +368,8 @@ async function openDefaultHistorySession(replace = false) {
-   }
- 
+@@ -374,6 +374,5 @@ async function openDefaultHistorySession(replace = false) {
    const location = {
 -    name: 'hermes.historySession',
 -    params: { sessionId: firstSession.id },
 +    path: `/app/history/session/${encodeURIComponent(firstSession.id)}`,
-     state: !replace && isCurrentListVisit(router) ? { starListVisit: historyListVisit.value } : undefined,
      query: routeProfile.value && firstSession.profile ? { profile: firstSession.profile } : undefined,
    }
    if (replace) await router.replace(location)
