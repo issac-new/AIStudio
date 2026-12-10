@@ -102,7 +102,9 @@ describe('diffGitSections：两种文件头写法都认', () => {
     //        + 1 补丁 832（平台路由政策：四个高危域与技能供给执行面限超管）
     //        + 1 补丁 833（平台路由政策：其余自写域全部纳管）
     //        + 2 补丁 834（验收报告 unverified：acceptance_report 与 kanban_tools_schemas 两段）
-    //       （2026-12-10 实测；series 变更时随实数更新）
+    //        − 1 补丁 541 v0.8.40 重锚摘段（上游整删 useStarInvitation.ts，该段随文件消亡）
+    //        + 1 补丁 541 追加 PageSidebarNav 段（上游 star 拆除把 openHistory 悬空路由名留在 :36）
+    //       （2026-12-11 实测；series 变更时随实数更新）
     expect(sections).toBe(987)
   })
 })

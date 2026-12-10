@@ -10,8 +10,6 @@ export default {
     title: "愿意给 Ekko Studio 一个 Star 吗？",
     body: "如果 Studio 帮上了忙，欢迎在 GitHub 上给项目点个 Star，让更多人发现它。",
     open: "去 GitHub 给 Star",
-    later: "稍后提醒",
-    never: "不再提示",
   },
   navigation: navigationMessages['zh'],
   studioPluginSubmission: {"title": "提交插件", "hint": "填写插件仓库和介绍，提交给管理员审核。", "repository": "仓库地址", "name": "插件名称", "description": "插件描述", "submit": "提交审核", "submitted": "提交成功", "pending": "已收到插件信息，等待管理员审核。", "invalid_repository": "请输入有效的 HTTP(S) 仓库地址，不含账号密码、查询参数或锚点。", "invalid_name": "请填写插件名称，最多 160 个字符。", "invalid_description": "请填写插件描述，最多 4000 个字符。", "rateLimited": "提交过于频繁，请稍后再试。", "failed": "提交失败，请稍后重试。", "invalidInput": "信息校验未通过，请检查填写内容。", "uncertain": "未收到明确的提交结果，可能已送达。请稍后确认，避免重复提交。"},
@@ -4072,6 +4070,10 @@ export default {
 
   // 更新日志
   changelog: {
+    new_0_8_40_1: "使用 Hermes 1.0 时，MCP 设置现在能正确显示服务状态和工具数量。你可以查看工具参数，也可以单独重载一个服务。 (#3983)",
+    new_0_8_40_2: "首次在桌面端启动托管的 Hermes 运行时，Studio 会直接使用随附的依赖，省去一次额外下载。 (#3983)",
+    new_0_8_40_3: "在当前配置中更改外部技能目录或启停技能后，已有 Ekko 对话从下一条消息起就会使用新设置。移动技能后，对话也能在新目录找到它的配套文件。 (#3981)",
+    new_0_8_40_4: "打开 Studio 满 30 分钟后，GitHub Star 邀请只显示一次。刷新页面会保留计时，窗口在后台时会等你切回来再显示。 (#3976)",
     new_0_8_39_1: "普通用户登录 Studio 后，可以在「Agent 管理」中为 Grok、Claude Code 等内置 Agent 绑定共享账号或重新登录。支持登录的插件 Agent 也可以这样操作。 (#3974)",
     new_0_8_39_2: "如果有人正在登录同一个 Agent，Studio 会提示稍后再试。旧版网页会话如需重新验证，会提示你用当前账号再登录一次 Studio。 (#3974)",
     new_0_8_38_1: "Agents 列表会随窗口宽度调整账号、额度和操作按钮的位置。在窄屏上也能看清额度周期和剩余百分比。 (#3970)",

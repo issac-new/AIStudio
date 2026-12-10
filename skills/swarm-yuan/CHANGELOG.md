@@ -1,5 +1,11 @@
 # Changelog
 
+## [v2.107.4] - 2026-12-11
+R158 运行时刷新轮（例行，R157 同型）：11 行升基线，吸收落地 0。门禁数不变（59），无新增 check_*。
+- **基线升位 11 行**（npm/PyPI/GitHub 多通道实核，2026-12-11）：graphify **0.9.129**（schema 63→66；terse 歧义名 fail closed #5943）／claude-mem **17.3.2**（166 提交；#6844 搜索接口收进 project read keys；add 子命令仍缺席，写回口径不变）／ocr **1.14.11**／comet **0.5.9**（guard 契约不变）／codex-security **npm-v0.13.0**（延迟复核计数可见化）／ruflo **v3.85.6**（#5277 传输策略执行绕行修复）／impeccable **cli-v4.13.7**（#1984 bwrap 沙箱约束）／claude-code **2.1.341**（host 行版本轴进位）／codex-cli **rust-v0.175.0**（host 行同上）／pi **v1.9.0**（git tag 轴）／gstack **v1.109.3.0**（tag 19929adf tip c5ac3d0d，129 提交/300 文件；src-pins 随 tag——探针 git 通道回空根因＝tag_regex 不匹配四段版本号，收尾 tags/releases 接口实测推翻前测零移动判定，regex 修正记档待定）；零移动 11 行、物化 2 行不动，codegraph 未定 watch 记档；**semantica 停升维持钉 v0.7.0**（探针 latest v0.8.0，升级门维持停——pillow 共享载体红线未解＋桥接断链未修；v0.8.0 的 7 GHSA 由吸收总账 L045 单线调研）。
+- **吸收判断**：吸收落地 0（deep/method 移动行均无本仓消费面缺口，claude_mem 适配层 17.3.2 下行为不变本机实测）；等效印证 3（claude-mem #6844 租户隔离、ruflo #5277 执行层强制、impeccable #1984 沙箱边界）＋gstack 补扫参考面 2（#5102 失败浮出重试、#5151 首个真实错误）；记档待定 4（claude-mem #6774/#6955＝P123 上游再证、codex-security 可见化族、graphify terse 加固延续、探针 gstack regex 四段失配）；薄记 2 行；不吸收面详见研究档。版本进修订号 v2.107.4（先例 v2.107.1）。详见 `docs/research/R158-runtime-refresh.md`。
+- **随批**：`scripts/offline-manifest.conf` 七行进位＋R158 记档行；`scripts/src-pins.conf` gstack 随 tag；`docs/upstream-baseline.md` 重渲；`docs/research/upstream-changelog.md` R158 轮注；本机工具升级五件（claude-mem 15.11.0→17.3.2、ruflo 3.82.0→3.85.6、comet 0.5.8→0.5.9、codex-security 0.12.1→0.13.0、graphifyy 0.9.127→0.9.129＋技能副本刷新，ocr 已在 1.14.11 仅记档版本戳滞后，备份与回滚命令在 `~/.backup/zcode-tools-20261211/`）。
+
 ## [v2.107.3] - 2026-12-09
 技能 shell 分发面词法回移批（AIStudio 主干 2026-12-08 词法清扫批的回移，规格 docs/superpowers/specs/2026-12-09-swarm-yuan-assets-lexical-backport.md）：119 处两类 bash 3.2 陷阱清零＋词法契约门落地。门禁数不变（59），无新增 check_*。
 - **管道面 112 处改 here-string**（echo/printf 输出直接喂给带 -q 的 grep——pipefail 下 grep 命中早退令写端吃 SIGPIPE，断言误判；先例 c1f4f5359 同判据）：scripts/ 42、assets 顶层与 hooks 33、gates 域源 38（三张 GENERATED 视图经 registry-render --gates 重生成，不手改）。

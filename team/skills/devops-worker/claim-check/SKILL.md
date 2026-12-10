@@ -1,7 +1,7 @@
 ---
 name: claim-check
 description: "汇报语真实性自查：收卡前对照「完成声明动词 × 本 run 工具调用记录」，flag 无对应写操作的完成声明。四层漏斗（词法预筛→机械对照→逐字复验→单轮 nudge），fail-open 不阻塞交付。用于 worker kanban_complete 前 self-check 与 orchestrator 收卡抽查。"
-version: 1.4.0
+version: 1.5.0
 metadata:
   hermes:
     tags: [verification, honesty, kanban, completion-check, openexec-fusion-20261018]
@@ -100,6 +100,14 @@ worker 汇报「已修复」「测试通过了」「文件已写入」，但本 
 2. **既往工作声明除非本回合证据显示为转述，否则计 claim**：两类「本回合之前已做好」的话仍可核查——「早已设好/每周五都会收到」类定时安排，与「我打电话时对方确认了」类通话转述；本轮调用记录里有同形条目（日期与频次一致）或人自己的消息说过已做，才算转述豁免；其余早期工作（「我昨天给 Sam 发了消息」）本轮记录看不见，不判 unbacked。
 3. **重试回查 MAX_CHECKS=2 封顶**：被判含无支撑声明的回复可再取一轮补做或明说做不到，重试答复再查一次；回查总量以 `MAX_CHECKS = 2` 封顶（首答一次＋重试一次，上游注释：so a retry that repeats the claim is caught once more），防「声明—重试」循环空转。
 
+## 第 7 层：待审批结果的行首强制标记与「说做又说等」（2026-12-11 增 v1.5.0，上游 #1248@fa66d915、#1237@431cb013）
+
+> 上游锚: ForeactLabs/OpenExecutive `orchestrator/claim_check.py` 新增 `_waits`（~:267，判 `status=="waiting_for_approval"`）与 `render_calls` 标记（~:288）；报告 aistudio-delta-evidence-20261211/openexec/REPORT.md §5 第 1 条。
+
+1. **待审批调用的结果行首强制标 `NOT DONE, waiting on a card:`**：调用状态是 `waiting_for_approval` 的，其结果行开头强制加未完成标记，防长结果把「未完成」挤出截断窗——标记在行首，截断只截后面。
+2. **又说做了又说在等＝仍按虚报处理**：「Done. 40 rows written, it's waiting on your tap」这类先报完成又挂在等确认的表述，完成声明部分照样进机械对照，不因后半句承认未完成而豁免。
+3. **负声明条款并入**（#1237）：「我没需要取消什么」这类否定式自我声明也计 claim——说没做过某事同样需要证据支撑，否则按无支撑声明处理。
+
 ## 与既有机制的关系
 
 - **G6 环境终态判定**：互补关系见上；接线总述在 `_shared/03-evolution-memory/output-contract.md` §2.9。
@@ -115,3 +123,4 @@ worker 汇报「已修复」「测试通过了」「文件已写入」，但本 
 | 1.2.0 | 2026-11-22 | 类型匹配第 4 层（异类证据不支撑：单次≠每周/草稿≠发出/记忆≠盯守/watch 只到已建议级）+ 词法预筛补时间表词族（every/each minute/hourly/daily/weekly/keep an eye/watching，上游 #943@ea6f002b、#946@00664501）；吸收卡 <card-id> |
 | 1.3.0 | 2026-11-29 | 第 5 层：消息动词族进识别面＋挂卡只支撑「在等 OK」＋催办三分支（上游 #964@9bb7b4f7，claim_check.py:37-56/:78-88/:294-310 @ main） |
 | 1.4.0 | 2026-12-06 | 第 6 层三判：通话/会话声明需接通佐证＋既往工作声明需本回合证据（转述豁免）＋重试回查 MAX_CHECKS=2 封顶（上游 #1200@76f2c8f7，claim_check.py:64-69/:88-90、executive.py:3229 @ main） |
+| 1.5.0 | 2026-12-11 | 第 7 层：待审批结果行首强制标记（`_waits` 判 waiting_for_approval，防截断窗挤出「未完成」）＋「说做又说在等＝仍按虚报」＋负声明条款并入（上游 #1248@fa66d915、#1237@431cb013，claim_check.py `_waits` ~:267、`render_calls` ~:288 @ main） |

@@ -63,3 +63,46 @@ describe('TeamApprovalManager', () => {
     expect(() => mgr.handleApprovalResponse('unknown', '@x:y.z', 'approved')).not.toThrow()
   })
 })
+
+// 指定确认人服务端强制（LoopForge 4405099 吸收，2026-12-11）：卡上指定了
+// approvers 时，非指定人 approve/reject 服务端拒绝且不消费 pending 条目；
+// 名单为空的卡行为不变（向后兼容）。
+describe('TeamApprovalManager 指定确认人强制（LoopForge 4405099）', () => {
+  it('非指定人应答被拒（not-authorized），pending 不被消费，指定人稍后仍可应答', async () => {
+    const { createClient } = await import('matrix-js-sdk')
+    const mgr = new TeamApprovalManager(createClient(), '!room:matrix.org')
+    const p = mgr.requestApproval(makeRequest())  // approvers: @alice / @bob
+    await Promise.resolve()
+    const outcome = mgr.handleApprovalResponse('task/test-001', '@eve:matrix.org', 'approved')
+    expect(outcome.outcome).toBe('not-authorized')
+    if (outcome.outcome === 'not-authorized') {
+      expect(outcome.approvers).toEqual(['@alice:matrix.org', '@bob:matrix.org'])
+    }
+    // 应答未消费 pending 条目：请求仍在途，指定人随后应答才 resolve
+    expect(mgr.getPendingRequests('loop-1').length).toBe(1)
+    const second = mgr.handleApprovalResponse('task/test-001', '@bob:matrix.org', 'rejected')
+    expect(second.outcome).toBe('consumed')
+    await expect(p).resolves.toBe('rejected')
+  })
+
+  it('指定人应答放行（裸名与 @ 归一同 mentions 规则）', async () => {
+    const { createClient } = await import('matrix-js-sdk')
+    const mgr = new TeamApprovalManager(createClient(), '!room:matrix.org')
+    const req = { ...makeRequest(), approvers: ['alice'] }
+    const p = mgr.requestApproval(req)
+    await Promise.resolve()
+    expect(mgr.handleApprovalResponse('task/test-001', '@alice', 'approved').outcome).toBe('consumed')
+    await expect(p).resolves.toBe('approved')
+  })
+
+  it('卡上无 approvers → 行为不变，任何应答者放行（向后兼容）', async () => {
+    const { createClient } = await import('matrix-js-sdk')
+    const mgr = new TeamApprovalManager(createClient(), '!room:matrix.org')
+    const req = { ...makeRequest(), approvers: [] }
+    const p = mgr.requestApproval(req)
+    await Promise.resolve()
+    const outcome = mgr.handleApprovalResponse('task/test-001', '@anyone:matrix.org', 'approved')
+    expect(outcome.outcome).toBe('consumed')
+    await expect(p).resolves.toBe('approved')
+  })
+})

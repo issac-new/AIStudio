@@ -9,28 +9,28 @@
 <!-- >>> registry:runtimes >>> (generated from assets/registry/runtimes.tsv; do not edit) -->
 | 名称 | 仓库 | 许可证 | 当前基线 | 接入 | 证据 | 机器标记 |
 |---|---|---|---|---|---|---|
-| graphify | Graphify-Labs/graphify | Apache-2.0 | v0.9.127 | deep | M1 | baseline_status=synced |
+| graphify | Graphify-Labs/graphify | Apache-2.0 | v0.9.129 | deep | M1 | baseline_status=synced |
 | GitNexus | abhigyanpatwari/GitNexus | PolyForm Noncommercial 1.0.0 | npm 1.6.12 | deep | M1 | baseline_status=license-risk |
-| claude-mem | thedotmack/claude-mem | Apache-2.0 | v17.2.4 | deep | M1 | baseline_status=watch |
-| ocr | alibaba/open-code-review | Apache-2.0 | v1.14.9 | deep | M1 | baseline_status=synced |
+| claude-mem | thedotmack/claude-mem | Apache-2.0 | v17.3.2 | deep | M1 | baseline_status=watch |
+| ocr | alibaba/open-code-review | Apache-2.0 | v1.14.11 | deep | M1 | baseline_status=synced |
 | openspec | Fission-AI/OpenSpec | MIT | v2.3.0 | cli | M1 | baseline_status=synced |
-| comet | rpamis/comet | MIT | 0.5.8 | cli | M1 | baseline_status=synced |
+| comet | rpamis/comet | MIT | 0.5.9 | cli | M1 | baseline_status=synced |
 | gsd-core | open-gsd/gsd-core | MIT | v1.24.0 | cli | M1 | baseline_status=synced |
-| codex-security | openai/codex-security | Apache-2.0 | npm-v0.12.1 | cli | M1 | baseline_status=synced |
+| codex-security | openai/codex-security | Apache-2.0 | npm-v0.13.0 | cli | M1 | baseline_status=synced |
 | mattpocock-skills | mattpocock/skills | MIT | v1.3.2 | cli | M1 | baseline_status=synced |
 | diagram-design | cathrynlavery/diagram-design | MIT | v2.6.181 | cli | M1 | baseline_status=synced |
 | superpowers | obra/superpowers | MIT | v7.0.2 | method | M1 | baseline_status=synced |
-| gstack | garrytan/gstack | MIT | v1.107.0.0 tip 322312e5 | method | M1 | baseline_status=synced |
-| ruflo | ruvnet/ruflo | MIT | v3.82.1 | method | M1 | baseline_status=synced |
+| gstack | garrytan/gstack | MIT | v1.109.3.0 tip c5ac3d0d | method | M1 | baseline_status=synced |
+| ruflo | ruvnet/ruflo | MIT | v3.85.6 | method | M1 | baseline_status=synced |
 | ECC | affaan-m/ECC | MIT | v2.2.3 | method | M1 | baseline_status=synced |
-| impeccable | pbakaus/impeccable | Apache-2.0 | cli-v4.13.2 | method | M1 | baseline_status=synced |
+| impeccable | pbakaus/impeccable | Apache-2.0 | cli-v4.13.7 | method | M1 | baseline_status=synced |
 | dsh | deepseek-ai/deepseek-harness | MIT | dsh-v0.2.2-rc.5 | source | M0 | baseline_status=synced |
 | pua | tanweai/pua | MIT | v3.5.1 | source | M0 | baseline_status=synced |
 | semantica | semantica-agi/semantica | MIT | main a71639c3 | source | M0 | baseline_status=synced |
-| pi | earendil-works/pi | MIT | v1.8.0 | source | M0 | baseline_status=synced |
+| pi | earendil-works/pi | MIT | v1.9.0 | source | M0 | baseline_status=synced |
 | codegraph | colbymchenry/codegraph | MIT | 未定 | none | M0 | baseline_status=watch |
-| claude-code | anthropics/claude-code | 专有（Anthropic Commercial Terms） | v2.1.337 | host | M3 | baseline_status=synced |
-| codex-cli | openai/codex | Apache-2.0 | rust-v0.174.0 | host | M3 | baseline_status=synced |
+| claude-code | anthropics/claude-code | 专有（Anthropic Commercial Terms） | v2.1.341 | host | M3 | baseline_status=synced |
+| codex-cli | openai/codex | Apache-2.0 | rust-v0.175.0 | host | M3 | baseline_status=synced |
 <!-- <<< registry:runtimes <<< -->
 
 列口径：`接入` = deep / cli / method / source / none / host；`证据` = M0–M4 五级记分；`机器标记` 供 `check_upstream_baseline` 与自检漂移检测消费。当前基线为最近一次核验后钉定的引用版本；tag 与 tip 的差异、逐版本变更说明一律进变更记录。

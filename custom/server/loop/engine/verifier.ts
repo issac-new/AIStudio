@@ -10,7 +10,7 @@ import { isJudgeFailed } from '../types'
 import type { JudgeVerdict } from '../types'
 import { loopWorktreeDir } from '../paths'
 import { execTemplateCommand } from '../../runtime/platform-exec'
-import { verifyPushResult } from './push-verify'
+import { verifyCleanWorktree, verifyPushResult } from './push-verify'
 import { hasDeclaredSelfCheck, hasExecutedSelfCheck, makeVerificationBlocker } from './verification-policy'
 import { evaluateDeliveryEvidence } from '../../delivery-contract/evidence'
 
@@ -186,9 +186,11 @@ export class Verifier {
     } catch { return '' }
   }
 
-  /** push 硬闸门（dev-branch-missing）：核验远端 ref 与 worktree HEAD 一致。
-   *  未声明 pushBranch → null（闸门关闭，语义不变）。rev-parse 失败按 offline
-   *  （不许盲报完成）；ls-remote 未命中 ref 按 not-pushed。 */
+  /** push 硬闸门（dev-branch-missing）：核验远端 ref 与 worktree HEAD 一致＋
+   *  worktree 无未提交脏文件（LoopForge c601400 吸收）。
+   *  未声明 pushBranch → null（闸门关闭，语义不变）。rev-parse/status 失败按
+   *  offline（不许盲报完成）；脏文件非空即拒（dirty-worktree）；ls-remote 未命中
+   *  ref 按 not-pushed。 */
   private async pushEvidenceGate(contract: TaskContract): Promise<VerificationRecord['results']['pushEvidence']> {
     const branch = contract.resultTemplate.pushBranch
     if (!branch) return null
@@ -202,6 +204,20 @@ export class Verifier {
       localHead = stdout.trim()
     } catch (err: any) {
       return failedResult({ reason: 'offline' as const, detail: `git rev-parse HEAD failed: ${err?.message ?? err}` })
+    }
+    // 脏文件检测（LoopForge c601400 吸收，2026-12-11）：HEAD↔远端 ref 一致覆盖不了
+    // 未提交脏文件（agent 改文件未 commit 时 HEAD 不动、远端一致，闸门放行＝交付缺失）。
+    // porcelain 非空即拒，硬闸门语义保留；干净时行为不变。status 失败按 offline（不许盲报）。
+    let statusPorcelain = ''
+    try {
+      const { stdout } = await execFileAsync('git', ['-C', wt, 'status', '--porcelain'], { windowsHide: true })
+      statusPorcelain = stdout
+    } catch (err: any) {
+      return failedResult({ reason: 'offline' as const, detail: `git status --porcelain failed: ${err?.message ?? err}` })
+    }
+    const clean = verifyCleanWorktree(statusPorcelain)
+    if (!clean.clean) {
+      return failedResult({ reason: 'dirty-worktree' as const, detail: `refs/heads/${branch}: ${clean.detail}` })
     }
     let remoteOk = true
     let remoteRef = ''
