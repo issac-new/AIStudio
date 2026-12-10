@@ -42,7 +42,7 @@ function isParamSegment(segment: string): boolean {
 /** 路径模式归一（P2 Task 4）：去尾斜杠（根 '/' 除外）——'/api/x' 与 '/api/x/' 是
  *  同一路由的两种写法，重叠判定与启动对账都必须在归一空间比对，否则一条尾斜杠
  *  就能绕过重叠守卫或制造假悬垂/假漏登记。 */
-function normalizePattern(pathPattern: string): string {
+export function normalizePattern(pathPattern: string): string {
   if (pathPattern === '/') return pathPattern
   return pathPattern.length > 1 && pathPattern.endsWith('/') ? pathPattern.slice(0, -1) : pathPattern
 }

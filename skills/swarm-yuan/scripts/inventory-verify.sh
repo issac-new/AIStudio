@@ -46,9 +46,18 @@ if [[ "$STRICT" -eq 1 && -n "$SKILL_DIR" && ! -f "$SKILL_DIR/references/referenc
 fi
 
 # 形态：--form > skill conf PROJECT_FORM > 全维度（all）
+# 批五变更 5（规格 2026-12-10-retro-batch5-gate-infrastructure）：PROJECT_FORM 改文本读取
+# （spec-first-lib 的 spf_conf_val，与 L1/L2/L4 五层链同读）。此前以 `.` source 整份 conf 只为读
+# 这一个键——conf 内容被当脚本执行，且覆盖层（precheck.patch.conf）读不到。库缺席的非常规布局
+# 下不读 conf（退全维，核验面只宽不窄）。骨架占位符（<…>）视为未配置。
 if [[ -z "$FORM" && -n "$SKILL_DIR" ]]; then
   _conf="$SKILL_DIR/scripts/precheck.conf"
-  [[ -f "$_conf" ]] && FORM=$( (set +u; . "$_conf" 2>/dev/null; printf '%s' "${PROJECT_FORM:-}") )
+  if [[ -f "$_conf" && -f "$BASE/assets/spec-first-lib.sh" ]]; then
+    FORM="$( (set +u; . "$BASE/assets/spec-first-lib.sh" >/dev/null 2>&1; spf_conf_val "$_conf" PROJECT_FORM) 2>/dev/null || true)"
+    case "$FORM" in "<"*">") FORM="" ;; esac
+  elif [[ -f "$_conf" ]]; then
+    echo "提示: 缺 assets/spec-first-lib.sh，未读 skill conf 的 PROJECT_FORM → 按全维度核验" >&2
+  fi
 fi
 FORM="${FORM:-all}"
 
@@ -90,6 +99,24 @@ _form_applicable() { # $1=维度FORMS
   fi
   return 1
 }
+
+# 形态值命中零维度 → 提示并回退全维。文本读取会把拼错的形态当真实值；若静默放行，形态专属
+# 维度逐个不适用、只剩通用维度，核验面静默变窄却 exit 0。命中判据=某维度的 FORMS 含任一声明
+# 形态（通用维度对任何形态都适用，不能算命中）。核验面只宽不窄。
+_form_hit=0
+if [[ "$FORM" != "all" ]]; then
+  for d in $_dims; do
+    eval "dfs=\${DIM_${d}_FORMS:-}"
+    for f in $_forms_multi; do
+      case " $dfs " in *" $f "*) _form_hit=1; break ;; esac
+    done
+    [[ "$_form_hit" -eq 1 ]] && break
+  done
+fi
+if [[ "$FORM" != "all" && "$_form_hit" -eq 0 ]]; then
+  echo "提示: 形态「${_forms_multi}」未命中任何维度 → 按全维度核验" >&2
+  FORM="all"; _forms_multi=""
+fi
 
 # 跑枚举命令，计数（输出每行一匹配 → 数非空行）。
 # 注意：CMD 模板含字面 ${PROJECT_DIR} 占位，必须先替换为真实路径再 eval。

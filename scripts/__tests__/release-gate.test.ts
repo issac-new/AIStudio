@@ -196,14 +196,38 @@ describe('release:gate 编排（stub 命令注入）', () => {
       expect(line.status).toBe('pass')
       expect(line.evidenceId).toMatch(/^release-gate\/\d+\/(step-[ab]|bundle-identity)$/)
     }
-    // 批三变更 3：receipt 带 gatePool 门池清单（打包端凭它判门面非空）；seam 步不带
-    // gate- 前缀 → seam 形态下为空是设计内；非空与非空内容在非 seam 形态由
-    // builtinSteps 的固定门佐证（下方内建步序用例）。
+    // 批五变更 6（规格 2026-12-10-retro-batch5-gate-infrastructure）：receipt 的 gatePool
+    // 只收「携带门 id（gateId 字段）的池内步」的真实门 id；seam 步不带 gateId →
+    // seam 形态下为空是设计内（下方专测）。批三按 id 截 `gate-` 前缀的取法已废——
+    // 内建简名步（gate-basic-check）截出来不是门 id。
     expect(Array.isArray(receipt.gatePool)).toBe(true)
+    expect(receipt.gatePool).toEqual([])
     const { builtinSteps } = await import('../platform/release/release-gate.mjs')
     const fixedIds = builtinSteps().map((s) => s.id)
     expect(fixedIds.filter((id) => id.startsWith('gate-')).length).toBeGreaterThan(0)
     expect(fixedIds).toContain('gate-security-sast-audit')
+  })
+
+  it('批五变更 6①：内建简名步（id 带 gate- 前缀但不携带门 id）不进 gatePool', () => {
+    // 模拟内建步形态：id 是 gate-basic-check 这类简名、无 gateId 字段。现行缺陷是按
+    // id 截前缀收池，截出 'basic-check' 这种不是门 id 的假门——订正后池只认门 id。
+    writeSteps([stubStep('gate-basic-check', 0)])
+    const r = runGate()
+    expect(r.code, r.out).toBe(0)
+    const receipt = JSON.parse(readFileSync(receiptFile, 'utf8'))
+    expect(receipt.gatePool).toEqual([])
+  })
+
+  it('批五变更 6②：携带门 id 的池内步按 gateId 产出真实门 id（与步骤 id 形态无关）', () => {
+    // id 故意不带 gate- 前缀：证明池成员取自步骤携带的门 id，不是从 id 截/筛出来的。
+    // 截前缀逻辑复活（按 id 筛）时该步被漏掉 → 红；按 id 原样入池（不剥前缀）时
+    // 产出 'pool-step-1' → 也红。
+    const poolStep = { id: 'pool-step-1', label: '启用门 engineering.gap-closer', argv: stubStep('pool-step-1', 0).argv, gateId: 'engineering.gap-closer' }
+    writeSteps([poolStep])
+    const r = runGate()
+    expect(r.code, r.out).toBe(0)
+    const receipt = JSON.parse(readFileSync(receiptFile, 'utf8'))
+    expect(receipt.gatePool).toEqual(['engineering.gap-closer'])
   })
 
   it('{START_TS} 注入：报告步 --since 收到 gate 起点时戳', () => {
@@ -239,6 +263,9 @@ describe('内建步序完整性（变异探针③锚定：编排不得静默丢�
     for (const flag of ['--require-pass', '--no-cache']) expect(basicArgv).toContain(flag)
     // JUnit 复析只挂在真跑测试的门上
     expect((basic as { junit?: boolean }).junit).toBe(true)
+    // 批五变更 6：内建步一律不携带门 id 字段——门池只收池内步（按携带的 gateId 取值），
+    // 内建门步（gate-basic-check 等）不得借字段混进回执门池。
+    for (const s of steps) expect((s as { gateId?: unknown }).gateId).toBeUndefined()
   })
 })
 

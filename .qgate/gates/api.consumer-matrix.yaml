@@ -1,0 +1,33 @@
+apiVersion: qgate/v1alpha1
+kind: Gate
+metadata:
+  id: api.consumer-matrix
+  version: 1.0.0
+  description: >
+    批五变更 3 覆盖：四类真实消费者（web-client/scripts/sim-harness/agent-runtime）的
+    端点级期望（源码扫描投影到 api-consumers/）对观察到的提供面——期望的端点从提供面
+    消失即 FAIL。方法推断不出的按 GET 记并进未解析棘轮（登记只许减）。
+spec:
+  domain: L2
+  claims:
+    - api.consumers-compatible
+  triggers: [task_close, pre_commit, release]
+  executors:
+    - id: api.observe
+      type: command
+      command: ["node", "scripts/api-contract.mjs", "observe", "--check"]
+      evidenceType: api-observe-result
+      timeoutMs: 300000
+    - id: api.matrix
+      type: contract
+      mode: matrix
+      consumersDir: ".qgate/observations/api-consumers"
+      observedFile: ".qgate/observations/api-surface.json"
+      evidenceType: api-consumer-matrix-result
+  evidence:
+    required: [api-observe-result, api-consumer-matrix-result]
+  policy:
+    failure: block
+    inconclusive: warn
+    allowWaiver: true
+    maxAgeHours: 24

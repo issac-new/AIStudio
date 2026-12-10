@@ -1,0 +1,32 @@
+apiVersion: qgate/v1alpha1
+kind: Gate
+metadata:
+  id: api.contract-breaking
+  version: 1.0.0
+  description: >
+    批五变更 3 覆盖：对上个发布 tag（登记 releasedTag）的破坏性差异报告——端点被删、
+    方法被删、访问档收紧；报告由 observe 步经 diff-released 产出（tag 早于建账以登记
+    初版为基线，如实带 baselineNote）。
+spec:
+  domain: L2
+  claims:
+    - api.breaking-checked
+  triggers: [release]
+  executors:
+    - id: api.observe
+      type: command
+      command: ["node", "scripts/api-contract.mjs", "observe", "--check"]
+      evidenceType: api-observe-result
+      timeoutMs: 300000
+    - id: api.breaking
+      type: contract
+      mode: breaking
+      observedFile: ".qgate/observations/api-breaking.json"
+      evidenceType: api-breaking-result
+  evidence:
+    required: [api-observe-result, api-breaking-result]
+  policy:
+    failure: block
+    inconclusive: warn
+    allowWaiver: true
+    maxAgeHours: 24

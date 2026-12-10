@@ -1,0 +1,33 @@
+apiVersion: qgate/v1alpha1
+kind: Gate
+metadata:
+  id: api.contract-alignment
+  version: 1.0.0
+  description: >
+    批五变更 3 覆盖（规格 2026-12-10-retro-batch5-gate-infrastructure）：观察面对账入库
+    登记的投影——command 步先产观察双文件（登记投影/观察投影），contract diff 深比较；
+    端点增删、访问档变化、挂载点覆盖账漂移一律 FAIL 点名。
+spec:
+  domain: L2
+  claims:
+    - api.contract-aligned
+  triggers: [task_close, pre_commit, release]
+  executors:
+    - id: api.observe
+      type: command
+      command: ["node", "scripts/api-contract.mjs", "observe", "--check"]
+      evidenceType: api-observe-result
+      timeoutMs: 300000
+    - id: api.diff
+      type: contract
+      mode: diff
+      expectedFile: ".qgate/observations/api-expected.json"
+      observedFile: ".qgate/observations/api-observed.json"
+      evidenceType: api-alignment-result
+  evidence:
+    required: [api-observe-result, api-alignment-result]
+  policy:
+    failure: block
+    inconclusive: warn
+    allowWaiver: true
+    maxAgeHours: 24

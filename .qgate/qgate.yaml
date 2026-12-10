@@ -29,4 +29,13 @@ claims:
 enableGates:
   - governance.orgscale
   - hrgov.workunit-contract
+  # 批五（规格 2026-12-10-retro-batch5-gate-infrastructure）：七门基础设施建成，
+  # 按批三 D3「实测 PASS 一个收一个」逐门实测后复活入发布门池（复活即强制）。
+  - architecture.fitness
+  - schema.migration-safety
+  - api.contract-alignment
+  - api.surface-register
+  - api.consumer-matrix
+  - api.contract-breaking
+  - L5.technical-debt
 overrides: {}

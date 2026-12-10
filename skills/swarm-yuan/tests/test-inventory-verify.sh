@@ -579,4 +579,66 @@ grep -qE '测试文件	[1-9]' <<< "$(printf '%s' "$out24")" \
   && ok "态24 空格路径下枚举计数真实非零（测试文件维度）" \
   || bad "态24 测试文件维度计数为 0 或缺行: $out24"
 
+# --- 态 25（批五）：conf 读取不执行——conf 里的命令替换不被 source，PROJECT_FORM 仍读到 ---
+# 批四 D3 遗留：此前以 `.` source 整份 conf 只为读 PROJECT_FORM 一个键，conf 内容被执行。
+# 改文本读取后本态锁两件事：marker 不出现；形态选择与显式 --form 输出逐字节一致。
+# 行内注释与引号一并覆盖（PROJECT_FORM 行带 # TODO:model）。
+mkdir -p "$TMP/proj25/src" "$TMP/skill25/scripts" "$TMP/skill25/references"
+printf 'router.get("/x", h1)\nrouter.get("/y", h2)\n' > "$TMP/proj25/src/a.ts"
+printf 'const x=1\n' > "$TMP/proj25/src/a.test.js"
+printf 'export function W() {}\n' > "$TMP/proj25/src/W.tsx"
+printf '# reference-manual.md\n' > "$TMP/skill25/references/reference-manual.md"
+MK25="$TMP/marker25"
+cat > "$TMP/skill25/scripts/precheck.conf" <<EOF
+PROJECT_DIR="$TMP/proj25"
+BOGUS=\$(touch "$MK25")
+PROJECT_FORM=backend  # TODO:model
+EOF
+out25="$(bash "$SH" "$TMP/proj25" --skill-dir "$TMP/skill25" --tsv 2>/dev/null)"; rc25=$?
+[[ $rc25 -eq 0 ]] && ok "态25 exit 0" || bad "态25 exit=$rc25"
+[[ ! -e "$MK25" ]] && ok "态25 conf 命令替换未执行（marker 不存在）" || bad "态25 conf 被 source 执行了"
+ref25="$(bash "$SH" "$TMP/proj25" --skill-dir "$TMP/skill25" --form backend --tsv 2>/dev/null)"
+alt25="$(bash "$SH" "$TMP/proj25" --skill-dir "$TMP/skill25" --form frontend --tsv 2>/dev/null)"
+[[ "$ref25" != "$alt25" ]] || bad "态25 夹具失效：backend 与 frontend 输出相同，比对无区分力"
+[[ "$out25" == "$ref25" ]] \
+  && ok "态25 PROJECT_FORM 读到且生效（与显式 --form backend 输出一致）" \
+  || bad "态25 形态未生效或读错"
+
+# --- 态 26（批五）：覆盖层胜出——precheck.patch.conf 的 PROJECT_FORM 压过基础层 ---
+# 与 L1/L2/L4 的五层链同读（批三 6d 同口径）；旧 source 写法只读得到基础层。
+printf 'PROJECT_FORM=frontend\n' > "$TMP/skill25/scripts/precheck.patch.conf"
+out26="$(bash "$SH" "$TMP/proj25" --skill-dir "$TMP/skill25" --tsv 2>/dev/null)"; rc26=$?
+[[ $rc26 -eq 0 ]] && ok "态26 exit 0" || bad "态26 exit=$rc26"
+[[ "$out26" == "$alt25" ]] \
+  && ok "态26 覆盖层 PROJECT_FORM 生效（与显式 --form frontend 输出一致）" \
+  || bad "态26 覆盖层未生效"
+rm -f "$TMP/skill25/scripts/precheck.patch.conf"
+
+# --- 态 27（批五）：形态值命中零维度时回退全维（不静默零核验）---
+# 旧 source 语义下骨架占位符（PROJECT_FORM=<按§D.0判定>）是 bash 语法错误 → 读不到 → 全维。
+# 文本读取会把它当真实值；若无回退，形态专属维度逐个不适用、只剩通用维度，核验面静默变窄却 exit 0。
+mkdir -p "$TMP/skill27/scripts" "$TMP/skill27/references"
+printf 'PROJECT_FORM=<按§D.0判定>\n' > "$TMP/skill27/scripts/precheck.conf"
+printf '# reference-manual.md\n' > "$TMP/skill27/references/reference-manual.md"
+out27="$(bash "$SH" "$TMP/proj25" --skill-dir "$TMP/skill27" --tsv 2>&1)"; rc27=$?
+[[ $rc27 -eq 0 ]] && ok "态27 exit 0" || bad "态27 exit=$rc27: $out27"
+# 断言形态专属维度（后端 controller）出现——通用维度（测试文件）在未知形态下本来就会跑，
+# 拿它当判据对回退不敏感（首版断言即如此，变异探针 M2 逮不住后改写）。
+grep -qE '后端 controller	[0-9]' <<< "$out27" \
+  && ok "态27 占位符形态回退全维（形态专属维度有核验行）" \
+  || bad "态27 占位符形态使形态专属维度被跳过: $(grep -c . <<< "$out27") 行输出"
+out27b="$(bash "$SH" "$TMP/proj25" --skill-dir "$TMP/skill27" --form nosuchform --tsv 2>&1)"; rc27b=$?
+[[ $rc27b -eq 0 ]] && grep -qE '后端 controller	[0-9]' <<< "$out27b" \
+  && ok "态27b 显式 --form 拼错同样回退全维" \
+  || bad "态27b 显式未知形态使形态专属维度被跳过: $(grep -c . <<< "$out27b") 行输出"
+grep -q '未命中任何维度' <<< "$out27b" && ok "态27b 回退有提示" || bad "态27b 回退无提示"
+# 多形态部分命中不触发回退：frontend 命中、nosuchform 不命中 → 仍按 frontend 核验（与显式等价）。
+# 只比维度行：错配提示行（DIM_MISMATCH）按「声明形态」整串措辞，多带一个 token 时措辞不同，与本态无关。
+printf 'PROJECT_FORM=frontend,nosuchform\n' > "$TMP/skill27/scripts/precheck.conf"
+out27c="$(bash "$SH" "$TMP/proj25" --skill-dir "$TMP/skill27" --tsv 2>/dev/null | grep -v '^DIM_MISMATCH')"; rc27c=$?
+ref27c="$(bash "$SH" "$TMP/proj25" --skill-dir "$TMP/skill27" --form frontend --tsv 2>/dev/null | grep -v '^DIM_MISMATCH')"
+[[ "$out27c" == "$ref27c" ]] \
+  && ok "态27c 多形态含未知 token 不误回退（维度行与显式 --form frontend 一致）" \
+  || bad "态27c 多形态部分命中被误回退: $out27c"
+
 [[ $FAIL -eq 0 ]] && { echo "PASS test-inventory-verify"; exit 0; } || { echo "FAIL test-inventory-verify" >&2; exit 1; }

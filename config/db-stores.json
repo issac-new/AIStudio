@@ -1,0 +1,1400 @@
+{
+  "version": 1,
+  "note": "迁移安全检查器登记（spec 2026-12-10-retro-batch5 §变更2）。一份文件三样：自有库登记（stores）、node:sqlite 使用面分类（nodeSqliteUsers）、已发布库表基线（baseline）。基线来历见 D4：五个库文件自 v1.0.30-overlay 未改动，用当前代码建空库得到的库表即已发布形状；发版时用 node scripts/db-migrate-check.mjs --capture-baseline 重录，两次重录之间的全部库表变化受升级复演保护。",
+  "classificationRules": "custom/server 非测试文件凡取用 node:sqlite 逐个登记：owned=stores[].module（建表与 ALTER 的 schema 演进点）；owned 候选=未登记但存在不带 readOnly 的开库构造且文件含 CREATE TABLE（必须登记 stores[] 并纳入复演，扫描即失败）；external-writer=存在不带 readOnly 的开库构造且无建表（持外部库可写句柄）；external-readonly=全部构造带 readOnly:true，或本文件不构造（类型引用/经他处 openReadonly）。测试文件（__tests__/、*.test.*）不登记。规则推导实现在 scripts/db-migrate-check.mjs，判定自检在 custom/server/lib/__tests__/db-upgrade-replay.test.ts。",
+  "stores": [
+    {
+      "id": "change-governance",
+      "module": "custom/server/governance/change-governance-store.ts",
+      "dbFile": "change-governance.db",
+      "pathRule": "CHANGE_GOV_DB env 可覆写；缺省 <hermes-web-ui 根>/change-governance.db（underWebUi）",
+      "open": "getDb()：CREATE TABLE IF NOT EXISTS（store.ts:123-180），测试隔离 resetChangeGovDbForTest()"
+    },
+    {
+      "id": "ekko-ui-surface",
+      "module": "custom/server/ekko-ui/surface-store.ts",
+      "dbFile": "ekko-ui-surfaces.db",
+      "pathRule": "EKKO_UI_DB env 可覆写；缺省 <hermes-web-ui 根>/ekko-ui-surfaces.db（underWebUi）",
+      "open": "openDb()：CREATE TABLE IF NOT EXISTS（surface-store.ts:86-122），测试隔离 _resetSurfaceStoreForTests()"
+    },
+    {
+      "id": "harness-workbench",
+      "module": "custom/server/harness/workbench/store.ts",
+      "dbFile": "workbench.sqlite",
+      "pathRule": "HARNESS2_STORE env（目录或 .json 路径）优先，其次 HERMES_WEB_UI_HOME/HERMES_WEBUI_STATE_DIR；库文件固定 <storeDir>/workbench.sqlite，且 HARNESS2_STORE_SQLITE=1 才启用 SQLite 后端",
+      "open": "getDb()：CREATE TABLE IF NOT EXISTS（workbench/store.ts:58-81）；同目录存在 workbench.json 时触发一次性 JSON 迁移（复演临时目录不含该文件）"
+    },
+    {
+      "id": "loop-graph-events",
+      "module": "custom/server/loop/graph/event-log-store.ts",
+      "dbFile": "event-log.sqlite",
+      "pathRule": "createEventLogStore(path) 工厂直收路径参数（graph 装配处决定生产路径）；无 env 覆写口",
+      "open": "SqliteEventLogStore 构造：CREATE TABLE IF NOT EXISTS + try/catch ALTER TABLE ADD COLUMN ×3（event-log-store.ts:214-261）"
+    },
+    {
+      "id": "orchestrator",
+      "module": "custom/server/orchestrator/store.ts",
+      "dbFile": "orchestrator.sqlite",
+      "pathRule": "ORCHESTRATOR_DB env 可覆写；缺省 $HERMES_HOME/orchestrator/orchestrator.sqlite（store.ts:122-126）",
+      "open": "orchestratorDb()：SCHEMA（CREATE TABLE IF NOT EXISTS）+ try/catch ALTER TABLE ADD COLUMN（store.ts:129-152），测试隔离 resetOrchestratorForTests()"
+    }
+  ],
+  "nodeSqliteUsers": [
+    {
+      "file": "custom/server/approval-inbox/kanban-decision-intake.ts",
+      "kind": "external-readonly"
+    },
+    {
+      "file": "custom/server/clusterinspector/cluster-inspector-controller.ts",
+      "kind": "external-writer"
+    },
+    {
+      "file": "custom/server/clusterinspector/collectors.ts",
+      "kind": "external-writer"
+    },
+    {
+      "file": "custom/server/clusterinspector/profile-tool-usage.ts",
+      "kind": "external-readonly"
+    },
+    {
+      "file": "custom/server/contextarchive/advance.ts",
+      "kind": "external-readonly"
+    },
+    {
+      "file": "custom/server/controllers/ide/compaction-trace.ts",
+      "kind": "external-readonly"
+    },
+    {
+      "file": "custom/server/controllers/ide/devtools.ts",
+      "kind": "external-readonly"
+    },
+    {
+      "file": "custom/server/controllers/ide/native-routes.ts",
+      "kind": "external-readonly"
+    },
+    {
+      "file": "custom/server/controllers/ide/run-undo.ts",
+      "kind": "external-readonly"
+    },
+    {
+      "file": "custom/server/controllers/ide/zcode-usage.ts",
+      "kind": "external-readonly"
+    },
+    {
+      "file": "custom/server/controllers/sim/board-staleness.ts",
+      "kind": "external-writer"
+    },
+    {
+      "file": "custom/server/delivery/boards-reader.ts",
+      "kind": "external-readonly"
+    },
+    {
+      "file": "custom/server/ekko-ui/surface-store.ts",
+      "kind": "owned"
+    },
+    {
+      "file": "custom/server/execution-records/coding-detail.ts",
+      "kind": "external-readonly"
+    },
+    {
+      "file": "custom/server/execution-records/delegate-scan.ts",
+      "kind": "external-readonly"
+    },
+    {
+      "file": "custom/server/friction/source.ts",
+      "kind": "external-readonly"
+    },
+    {
+      "file": "custom/server/governance/board-status.ts",
+      "kind": "external-readonly"
+    },
+    {
+      "file": "custom/server/governance/change-governance-store.ts",
+      "kind": "owned"
+    },
+    {
+      "file": "custom/server/governance/governance-analytics.ts",
+      "kind": "external-readonly"
+    },
+    {
+      "file": "custom/server/governance/governance-audit.ts",
+      "kind": "external-readonly"
+    },
+    {
+      "file": "custom/server/governance/run-surface.ts",
+      "kind": "external-readonly"
+    },
+    {
+      "file": "custom/server/harness/gov-metrics.ts",
+      "kind": "external-readonly"
+    },
+    {
+      "file": "custom/server/harness/nine-layers.ts",
+      "kind": "external-writer"
+    },
+    {
+      "file": "custom/server/harness/workbench/store.ts",
+      "kind": "owned"
+    },
+    {
+      "file": "custom/server/incident/incident-sources.ts",
+      "kind": "external-readonly"
+    },
+    {
+      "file": "custom/server/loop/graph/event-log-store.ts",
+      "kind": "owned"
+    },
+    {
+      "file": "custom/server/loop/graph/mind-projection.ts",
+      "kind": "external-readonly"
+    },
+    {
+      "file": "custom/server/loop/termination-collect.ts",
+      "kind": "external-readonly"
+    },
+    {
+      "file": "custom/server/metricpolicy/derive.ts",
+      "kind": "external-readonly"
+    },
+    {
+      "file": "custom/server/middleware/cli-fast-gates.ts",
+      "kind": "external-readonly"
+    },
+    {
+      "file": "custom/server/optadvice/optadvice-service.ts",
+      "kind": "external-readonly"
+    },
+    {
+      "file": "custom/server/orchestrator/delivery.ts",
+      "kind": "external-readonly"
+    },
+    {
+      "file": "custom/server/orchestrator/kanban-bridge.ts",
+      "kind": "external-readonly"
+    },
+    {
+      "file": "custom/server/orchestrator/store.ts",
+      "kind": "owned"
+    },
+    {
+      "file": "custom/server/outcome/kanban-bind.ts",
+      "kind": "external-writer"
+    },
+    {
+      "file": "custom/server/outcome/kanban-resolution.ts",
+      "kind": "external-readonly"
+    },
+    {
+      "file": "custom/server/outcome/service-link-resolution.ts",
+      "kind": "external-readonly"
+    },
+    {
+      "file": "custom/server/projectworkflow/graph.ts",
+      "kind": "external-readonly"
+    },
+    {
+      "file": "custom/server/projectworkflow/project-tasks.ts",
+      "kind": "external-readonly"
+    },
+    {
+      "file": "custom/server/services/hermes/kanban-overview.ts",
+      "kind": "external-readonly"
+    },
+    {
+      "file": "custom/server/services/hermes/kanban-task-fast.ts",
+      "kind": "external-readonly"
+    },
+    {
+      "file": "custom/server/simcenter/observer-routes.ts",
+      "kind": "external-readonly"
+    },
+    {
+      "file": "custom/server/userperms/middleware.ts",
+      "kind": "external-readonly"
+    }
+  ],
+  "baseline": {
+    "orchestrator": {
+      "assignment": [
+        {
+          "name": "ticket_id",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 1
+        },
+        {
+          "name": "executor",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 2
+        },
+        {
+          "name": "session_id",
+          "type": "TEXT",
+          "notnull": false,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "pid",
+          "type": "INTEGER",
+          "notnull": false,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "stage",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "started_at",
+          "type": "INTEGER",
+          "notnull": false,
+          "dflt": null,
+          "pk": 3
+        },
+        {
+          "name": "ended_at",
+          "type": "INTEGER",
+          "notnull": false,
+          "dflt": null,
+          "pk": 0
+        }
+      ],
+      "decision": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "notnull": false,
+          "dflt": null,
+          "pk": 1
+        },
+        {
+          "name": "trigger_id",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "thread_id",
+          "type": "TEXT",
+          "notnull": false,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "verdict",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "strength",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "rule_ids",
+          "type": "TEXT",
+          "notnull": false,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "policy_version",
+          "type": "INTEGER",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "decided_by",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "decided_at",
+          "type": "INTEGER",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        }
+      ],
+      "digest": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "notnull": false,
+          "dflt": null,
+          "pk": 1
+        },
+        {
+          "name": "thread_id",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "subscriber",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "body",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "event_count",
+          "type": "INTEGER",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "delivered",
+          "type": "INTEGER",
+          "notnull": true,
+          "dflt": "0",
+          "pk": 0
+        },
+        {
+          "name": "attempts",
+          "type": "INTEGER",
+          "notnull": true,
+          "dflt": "0",
+          "pk": 0
+        },
+        {
+          "name": "last_error",
+          "type": "TEXT",
+          "notnull": false,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "INTEGER",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        }
+      ],
+      "kv": [
+        {
+          "name": "key",
+          "type": "TEXT",
+          "notnull": false,
+          "dflt": null,
+          "pk": 1
+        },
+        {
+          "name": "value",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "INTEGER",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        }
+      ],
+      "mandate": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "notnull": false,
+          "dflt": null,
+          "pk": 1
+        },
+        {
+          "name": "decision_id",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "ticket_id",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "scope",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "strength",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "rule_ids",
+          "type": "TEXT",
+          "notnull": false,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "policy_version",
+          "type": "INTEGER",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "issuer",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "issued_at",
+          "type": "INTEGER",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "expires_at",
+          "type": "INTEGER",
+          "notnull": false,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "revoked_at",
+          "type": "INTEGER",
+          "notnull": false,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "revoked_reason",
+          "type": "TEXT",
+          "notnull": false,
+          "dflt": null,
+          "pk": 0
+        }
+      ],
+      "subscription": [
+        {
+          "name": "thread_id",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 1
+        },
+        {
+          "name": "subscriber",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 2
+        },
+        {
+          "name": "mode",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "cursor",
+          "type": "TEXT",
+          "notnull": false,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "INTEGER",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        }
+      ],
+      "thread": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "notnull": false,
+          "dflt": null,
+          "pk": 1
+        },
+        {
+          "name": "source_id",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "thread_key",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "INTEGER",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "last_event_at",
+          "type": "INTEGER",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        }
+      ],
+      "trigger": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "notnull": false,
+          "dflt": null,
+          "pk": 1
+        },
+        {
+          "name": "source_id",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "source_kind",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "external_id",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "thread_key",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "actor",
+          "type": "TEXT",
+          "notnull": false,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "addressed",
+          "type": "INTEGER",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "payload",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "eval_attempts",
+          "type": "INTEGER",
+          "notnull": true,
+          "dflt": "0",
+          "pk": 0
+        },
+        {
+          "name": "received_at",
+          "type": "INTEGER",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        }
+      ]
+    },
+    "loop-graph-events": {
+      "graph_checkpoints": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "notnull": false,
+          "dflt": null,
+          "pk": 1
+        },
+        {
+          "name": "run_id",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "graph_id",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "super_step",
+          "type": "INTEGER",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "state",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "next_nodes",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "pending_interrupts",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "iter_counters",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "total_cost",
+          "type": "REAL",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "started_at_ms",
+          "type": "INTEGER",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "join_ledger",
+          "type": "TEXT",
+          "notnull": false,
+          "dflt": null,
+          "pk": 0
+        }
+      ],
+      "graph_events": [
+        {
+          "name": "seq",
+          "type": "INTEGER",
+          "notnull": false,
+          "dflt": null,
+          "pk": 1
+        },
+        {
+          "name": "run_id",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "graph_id",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "ts",
+          "type": "INTEGER",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "kind",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "node_id",
+          "type": "TEXT",
+          "notnull": false,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "iteration",
+          "type": "INTEGER",
+          "notnull": false,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "super_step",
+          "type": "INTEGER",
+          "notnull": false,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "payload",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "eid",
+          "type": "TEXT",
+          "notnull": false,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "matrix_event_id",
+          "type": "TEXT",
+          "notnull": false,
+          "dflt": null,
+          "pk": 0
+        }
+      ],
+      "graph_run_specs": [
+        {
+          "name": "run_id",
+          "type": "TEXT",
+          "notnull": false,
+          "dflt": null,
+          "pk": 1
+        },
+        {
+          "name": "spec_id",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "revision",
+          "type": "TEXT",
+          "notnull": false,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "draft_version",
+          "type": "INTEGER",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "runtime_kind",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "execution_mode",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "spec_json",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "content_hash",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "created_by",
+          "type": "TEXT",
+          "notnull": false,
+          "dflt": null,
+          "pk": 0
+        }
+      ],
+      "graph_specs": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "notnull": false,
+          "dflt": null,
+          "pk": 1
+        },
+        {
+          "name": "version",
+          "type": "INTEGER",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "spec_json",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        }
+      ]
+    },
+    "change-governance": {
+      "change_requests": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "notnull": false,
+          "dflt": null,
+          "pk": 1
+        },
+        {
+          "name": "title",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "description",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": "''",
+          "pk": 0
+        },
+        {
+          "name": "source",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": "''",
+          "pk": 0
+        },
+        {
+          "name": "board",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": "''",
+          "pk": 0
+        },
+        {
+          "name": "task_id",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": "''",
+          "pk": 0
+        },
+        {
+          "name": "level",
+          "type": "INTEGER",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "emergency",
+          "type": "INTEGER",
+          "notnull": true,
+          "dflt": "0",
+          "pk": 0
+        },
+        {
+          "name": "impact",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "impact_total",
+          "type": "INTEGER",
+          "notnull": true,
+          "dflt": "0",
+          "pk": 0
+        },
+        {
+          "name": "raci",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": "'{}'",
+          "pk": 0
+        },
+        {
+          "name": "target_baseline",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": "''",
+          "pk": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": "'draft'",
+          "pk": 0
+        },
+        {
+          "name": "freeze_window_id",
+          "type": "TEXT",
+          "notnull": false,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "freeze_violation",
+          "type": "INTEGER",
+          "notnull": true,
+          "dflt": "0",
+          "pk": 0
+        },
+        {
+          "name": "freeze_overridden",
+          "type": "INTEGER",
+          "notnull": true,
+          "dflt": "0",
+          "pk": 0
+        },
+        {
+          "name": "resubmit_count",
+          "type": "INTEGER",
+          "notnull": true,
+          "dflt": "0",
+          "pk": 0
+        },
+        {
+          "name": "submitted_at",
+          "type": "INTEGER",
+          "notnull": false,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "deadline_at",
+          "type": "INTEGER",
+          "notnull": false,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "decided_at",
+          "type": "INTEGER",
+          "notnull": false,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "decider",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": "''",
+          "pk": 0
+        },
+        {
+          "name": "decision_note",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": "''",
+          "pk": 0
+        },
+        {
+          "name": "rework_hours",
+          "type": "REAL",
+          "notnull": true,
+          "dflt": "0",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "INTEGER",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "INTEGER",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        }
+      ],
+      "freeze_windows": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "notnull": false,
+          "dflt": null,
+          "pk": 1
+        },
+        {
+          "name": "name",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "tier",
+          "type": "INTEGER",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "starts_at",
+          "type": "INTEGER",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "ends_at",
+          "type": "INTEGER",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "scope",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": "'all'",
+          "pk": 0
+        },
+        {
+          "name": "active",
+          "type": "INTEGER",
+          "notnull": true,
+          "dflt": "1",
+          "pk": 0
+        },
+        {
+          "name": "note",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": "''",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "INTEGER",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        }
+      ]
+    },
+    "ekko-ui-surface": {
+      "ekko_ui_surfaces": [
+        {
+          "name": "surface_id",
+          "type": "TEXT",
+          "notnull": false,
+          "dflt": null,
+          "pk": 1
+        },
+        {
+          "name": "session_id",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "profile",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "user_id",
+          "type": "TEXT",
+          "notnull": false,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "run_id",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": "''",
+          "pk": 0
+        },
+        {
+          "name": "spec_surface_id",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "revision",
+          "type": "INTEGER",
+          "notnull": true,
+          "dflt": "1",
+          "pk": 0
+        },
+        {
+          "name": "spec_json",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "state_json",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": "'{}'",
+          "pk": 0
+        },
+        {
+          "name": "state_revision",
+          "type": "INTEGER",
+          "notnull": true,
+          "dflt": "1",
+          "pk": 0
+        },
+        {
+          "name": "result_json",
+          "type": "TEXT",
+          "notnull": false,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": "'active'",
+          "pk": 0
+        },
+        {
+          "name": "digest",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": "''",
+          "pk": 0
+        },
+        {
+          "name": "title",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": "''",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "INTEGER",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "INTEGER",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "state_updated_at",
+          "type": "INTEGER",
+          "notnull": false,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "submitted_at",
+          "type": "INTEGER",
+          "notnull": false,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "closed_at",
+          "type": "INTEGER",
+          "notnull": false,
+          "dflt": null,
+          "pk": 0
+        }
+      ]
+    },
+    "harness-workbench": {
+      "auto_jobs": [
+        {
+          "name": "probe_key",
+          "type": "TEXT",
+          "notnull": false,
+          "dflt": null,
+          "pk": 1
+        },
+        {
+          "name": "json",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        }
+      ],
+      "champions": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "notnull": false,
+          "dflt": null,
+          "pk": 1
+        },
+        {
+          "name": "promoted_at",
+          "type": "TEXT",
+          "notnull": false,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "json",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        }
+      ],
+      "experiences": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "notnull": false,
+          "dflt": null,
+          "pk": 1
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT",
+          "notnull": false,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "json",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        }
+      ],
+      "proposals": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "notnull": false,
+          "dflt": null,
+          "pk": 1
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT",
+          "notnull": false,
+          "dflt": null,
+          "pk": 0
+        },
+        {
+          "name": "json",
+          "type": "TEXT",
+          "notnull": true,
+          "dflt": null,
+          "pk": 0
+        }
+      ]
+    }
+  }
+}

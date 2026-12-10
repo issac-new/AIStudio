@@ -1,0 +1,6 @@
+{
+  "feature-flag-single-source": 0,
+  "client-domain-isolation": 1,
+  "extension-no-bootstrap-import": 0,
+  "domain-dir-naming": 0
+}
