@@ -489,7 +489,7 @@ function isRouterLike(value: unknown): value is RouterLike {
   return typeof value === 'object' && value !== null && Array.isArray((value as RouterLike).stack)
 }
 
-export function routerEndpoints(router: RouterLike): Array<{ endpoints: Array<{ method: PlatformRouteMethod; path: string }>; regexpRoutes: string[] }> {
+export function routerEndpoints(router: RouterLike): { endpoints: Array<{ method: PlatformRouteMethod; path: string }>; regexpRoutes: string[] } {
   const prefix = router.opts?.prefix ?? ''
   const endpoints: Array<{ method: PlatformRouteMethod; path: string }> = []
   const regexpRoutes: string[] = []
