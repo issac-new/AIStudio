@@ -162,10 +162,19 @@ function recomputeExpectedIdentity() {
 /** 内建步序（argv 中 '{START_TS}' 于执行时替换为 gate 起点时戳）。编排测试锚定：typecheck 双门与严格报告步不得缺席。 */
 export function builtinSteps() {
   const gate = (id) => ['node', qgateCli, 'run', id, '--trigger', 'release', '--include-disabled', '--require-pass', '--no-cache'];
+  // 批三变更 4：原 release:preflight 的四步并入准出链（主链每步只跑一次）；
+  // offline:package / release:incremental 不走 gate，仍用 release:preflight。
   return [
     { id: 'qgate-build', label: 'qgate 框架构建（tsc）', argv: ['npm', 'run', 'qgate:build'] },
     { id: 'gate-basic-check', label: '全量测试门（真 npm test + JUnit 复析）', argv: gate('engineering.basic-check'), junit: true },
     { id: 'gate-harness-eval', label: '评测门（test:eval 七维回归）', argv: gate('engineering.harness-eval') },
+    // 批三变更 3：缺口门实测择优入步序（2026-12-10 逐门实测 13 门，仅本门全绿；
+    // 其余 12 门 CONDITIONAL/FAIL/依赖活体服务，逐门挂账在批三规格验证节）
+    { id: 'gate-security-sast-audit', label: '安全审计门（SAST 来源分布）', argv: gate('security.sast-audit') },
+    { id: 'qgate-health', label: 'qgate 健康体检（release 档，要求新鲜）', argv: ['node', resolve(overlayRoot, 'scripts/qgate-health.mjs'), '--scope', 'release', '--require-fresh'] },
+    { id: 'audit-sample', label: '抽查审计记录', argv: ['node', resolve(overlayRoot, 'scripts/audit-sample.mjs'), '--record'] },
+    { id: 'release-evidence', label: '发布证据写入（不齐拒写）', argv: ['node', resolve(overlayRoot, 'scripts/release-evidence.mjs'), '--write'] },
+    { id: 'capability-matrix', label: '能力矩阵核对＋写', argv: ['node', resolve(overlayRoot, 'scripts/capability-matrix.mjs'), '--check', '--write'] },
   ];
 }
 
@@ -181,7 +190,7 @@ function poolSteps() {
   } catch (e) {
     throw new Error(`release:gate 门池枚举失败（status --json 非法 JSON）：${e.message}`);
   }
-  const done = new Set(['engineering.basic-check', 'engineering.harness-eval']);
+  const done = new Set(['engineering.basic-check', 'engineering.harness-eval', 'security.sast-audit']);
   const ids = (parsed?.gates ?? []).map((g) => g.gateId).filter((id) => typeof id === 'string' && !done.has(id));
   return ids.map((id) => ({
     id: `gate-${id}`,
@@ -270,6 +279,9 @@ const receipt = {
   evidenceId,
   status: 'complete',
   commit,
+  // 批三变更 3（规格 2026-12-10-retro-batch3-release-governance）：本次生效门池清单随回执落盘，
+  // 打包端（make-release-packages）凭它判断门面非空；门面缩水从此有账可查。
+  gatePool: resolveSteps({ withPool: true }).filter((s) => s.id.startsWith('gate-')).map((s) => s.id.slice('gate-'.length)),
   startedAt: startedAtMs,
   endedAt: null,
   failedStep: null,

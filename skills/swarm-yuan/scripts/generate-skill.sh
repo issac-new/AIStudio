@@ -1625,6 +1625,27 @@ if [[ "$MODE" == "upgrade" ]]; then
     esac
   fi
   _validate_generator_writes "$SKILL_DIR"
+  # 批三 6c（规格 2026-12-10-retro-batch3-release-governance）：同档升级不验真——升级前先对
+  # 当前安装跑 inventory-verify --strict，失效即拒绝（fail-closed before mutation，不产生
+  # 半升级态）。收窄为三条件同时成立才拦：非 draft（升档路径翻 draft 重走激活三关）、
+  # 同档（目标档位=现行档位）、有清单契约（reference-manual.md 在位——lite 无此契约不拦）。
+  # 干跑零写入、不校验。
+  _up_cur_profile="$(grep -m1 '^profile:' "$SKILL_DIR/SKILL.md" 2>/dev/null | sed 's/^profile: *//' || true)"
+  if [[ "$DRY_RUN" -eq 0 && -f "$SRC_SCRIPTS/inventory-verify.sh" && -f "$SKILL_DIR/SKILL.md" \
+      && -f "$SKILL_DIR/references/reference-manual.md" ]] \
+      && ! grep -q '^status: draft' "$SKILL_DIR/SKILL.md" \
+      && [[ -n "$_up_cur_profile" && "$_up_cur_profile" == "$PROFILE" ]]; then
+    _up_iv_rc=0
+    _up_iv_out=$(bash "$SRC_SCRIPTS/inventory-verify.sh" "$PROJECT_DIR" --skill-dir "$SKILL_DIR" \
+      --tsv --path-check --strict \
+      2>&1) || _up_iv_rc=$?
+    if [[ $_up_iv_rc -ne 0 ]]; then
+      echo "✗ 升级前置复验失败：当前安装的 inventory-verify --strict 未过（rc=${_up_iv_rc}）——先修复清单再升级：" >&2
+      printf '%s\n' "$_up_iv_out" | tail -8 >&2
+      exit 1
+    fi
+    echo "  ✓ 升级前置复验通过（当前安装清单核验成立）"
+  fi
   echo "=== 升级: $SKILL_DIR ==="
   echo "  profile: $PROFILE"
   # dry-run 预演不落 trace 台账（trace-log 写 PROJECT_DIR/.swarm-yuan/trace.jsonl，
@@ -2168,7 +2189,7 @@ _fg_emit_hooks_json() {
 _write_if_absent "$SKILL_DIR/hooks/hooks.json" <<'HEOF'
 {
   "hooks": {
-    "SessionStart": [{"matcher": "startup|clear|compact", "hooks": [{"type": "command", "command": "echo \"→ [hook:SessionStart] 调用 state-machine.sh status（阶段状态追踪）\"; bash \"${CLAUDE_PLUGIN_ROOT:-.}/scripts/state-machine.sh\" status 2>/dev/null || true; bash \"${CLAUDE_PLUGIN_ROOT:-.}/scripts/state-machine.sh\" restore-journal 2>/dev/null || true; _fp=\"${CLAUDE_PLUGIN_ROOT:-.}/scripts/project-fingerprint.sh\"; if [[ -f \"$_fp\" ]]; then _proj=$( (set +u; . \"${CLAUDE_PLUGIN_ROOT:-.}/scripts/precheck.conf\" 2>/dev/null; printf '%s' \"${PROJECT_DIR:-}\") ); if [[ -n \"$_proj\" && -d \"$_proj\" ]]; then _fp_out=$(bash \"$_fp\" \"$_proj\" --diff --quiet 2>/dev/null || true); if LC_ALL=C grep -q '⚠' <<< \"$_fp_out\"; then echo \"⚠ [hook:SessionStart] 项目源码指纹已变化——按 SKILL.md「自成长」段走更新链（感知: bash scripts/project-fingerprint.sh <项目根> --diff）\"; fi; fi; fi; bash \"${CLAUDE_PLUGIN_ROOT:-.}/scripts/precheck.sh\" --state-phase 2>/dev/null || true"}]}],
+    "SessionStart": [{"matcher": "startup|clear|compact", "hooks": [{"type": "command", "command": "echo \"→ [hook:SessionStart] 调用 state-machine.sh status（阶段状态追踪）\"; bash \"${CLAUDE_PLUGIN_ROOT:-.}/scripts/state-machine.sh\" status 2>/dev/null || true; bash \"${CLAUDE_PLUGIN_ROOT:-.}/scripts/state-machine.sh\" restore-journal 2>/dev/null || true; _fp=\"${CLAUDE_PLUGIN_ROOT:-.}/scripts/project-fingerprint.sh\"; if [[ -f \"$_fp\" ]]; then _proj=$( . \"${CLAUDE_PLUGIN_ROOT:-.}/assets/lib/conf.sh\" 2>/dev/null; conf_value PROJECT_DIR \"${CLAUDE_PLUGIN_ROOT:-.}\" ) if [[ -n \"$_proj\" && -d \"$_proj\" ]]; then _fp_out=$(bash \"$_fp\" \"$_proj\" --diff --quiet 2>/dev/null || true); if LC_ALL=C grep -q '⚠' <<< \"$_fp_out\"; then echo \"⚠ [hook:SessionStart] 项目源码指纹已变化——按 SKILL.md「自成长」段走更新链（感知: bash scripts/project-fingerprint.sh <项目根> --diff）\"; fi; fi; fi; bash \"${CLAUDE_PLUGIN_ROOT:-.}/scripts/precheck.sh\" --state-phase 2>/dev/null || true"}]}],
     "PreCompact": [{"matcher": "*", "hooks": [{"type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT:-.}/scripts/state-machine.sh\" dump-journal 2>/dev/null || true", "timeout": 5}]}],
     "PreToolUse": [{"matcher": "Write|Edit", "hooks": [{"type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT:-.}/scripts/precheck.sh\" --scope >/dev/null 2>&1 && echo \"→ [hook:PreToolUse] 调用 precheck --scope：✓ pass\" || echo \"→ [hook:PreToolUse] 调用 precheck --scope：✗ FAIL——运行 bash scripts/precheck.sh --scope 查看详情\""}]}, {"matcher": "Write|Edit|MultiEdit|Bash|WebSearch|WebFetch", "hooks": [{"type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT:-.}/scripts/integrity-guard.sh\" 2>/dev/null || true", "timeout": 5}]}, {"matcher": "Write|Edit|MultiEdit|Bash", "hooks": [{"type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT:-.}/scripts/fail-gate-hook.sh\" 2>/dev/null || true", "timeout": 5}]}],
     "PostToolUse": [{"matcher": "Bash", "hooks": [{"type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT:-.}/scripts/failure-detector.sh\" 2>/dev/null || true", "timeout": 5}]}, {"matcher": "Bash", "hooks": [{"type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT:-.}/scripts/fail-gate-hook.sh\" 2>/dev/null || true", "timeout": 5}]}, {"matcher": "Bash", "hooks": [{"type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT:-.}/scripts/precheck.sh\" --operate 2>/dev/null || true", "timeout": 5}]}, {"matcher": "Bash", "hooks": [{"type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT:-.}/scripts/precheck.sh\" --pr-quality 2>/dev/null || true", "timeout": 10}]}, {"matcher": "Bash", "hooks": [{"type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT:-.}/scripts/precheck.sh\" --skill-supply-chain 2>/dev/null || true", "timeout": 10}]}],
@@ -2262,12 +2283,13 @@ _fg_render_l2_kit() {
 }
 
 _fg_install_precommit() {
-# 干跑零写入（纵深）：本函数只在 create 跑，干跑只与 --upgrade 组合；守卫防止日后放开组合时静默写项目。
+# 干跑零写入（纵深）：干跑只与 --upgrade 组合；守卫防止日后放开组合时静默写项目。
 [[ "$DRY_RUN" -eq 1 ]] && return 0
-if [[ "$MODE" != "upgrade" && "$PROFILE" != "lite" ]] && git -C "$PROJECT_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+if [[ "$PROFILE" != "lite" ]] && git -C "$PROJECT_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   _syh_dir="$PROJECT_DIR/.swarm-yuan/hooks"
-  mkdir -p "$_syh_dir"
-  cat > "$_syh_dir/pre-commit" <<PCEOF
+  _syh_target="$_syh_dir/pre-commit"
+  _shim_tmp="$(mktemp "${TMPDIR:-/tmp}/swarm-yuan-shim.XXXXXX")"
+  cat > "$_shim_tmp" <<PCEOF
 #!/usr/bin/env bash
 # swarm-yuan L2 pre-commit 垫片：spec-first 强拦委托 + vendor 挡护（由 generate-skill.sh 装配，勿手改；
 # 卸载: git config --unset core.hooksPath && rm -rf .swarm-yuan/hooks）
@@ -2304,7 +2326,29 @@ if [ "\${VENDOR_SYNC:-0}" != "1" ]; then
 fi
 exit 0
 PCEOF
-  chmod +x "$_syh_dir/pre-commit"
+  # 批三 6e（规格 2026-12-10-retro-batch3-release-governance）：模板 hash 标记——
+  # create 装配带标记；upgrade 三态：标记在且正文哈希吻合且≠当前模板=旧模板生成，刷新；
+  # 哈希吻合=同版本，幂等不动；无标记或正文被手改=不动并警告（D8：不覆盖用户改动）。
+  _shim_hash="$(shasum -a 256 "$_shim_tmp" | cut -c1-16)"
+  printf '# swarm-yuan: shim-template-hash=%s\n' "$_shim_hash" >> "$_shim_tmp"
+  mkdir -p "$_syh_dir"
+  _old_hash=""
+  [[ -f "$_syh_target" ]] && _old_hash="$(grep -m1 '^# swarm-yuan: shim-template-hash=' "$_syh_target" | sed 's/^.*hash=//' || true)"
+  if [[ ! -f "$_syh_target" ]]; then
+    cp "$_shim_tmp" "$_syh_target"
+    echo "  ✓ L2 垫片已装配（模板 hash=${_shim_hash}）"
+  elif [[ -z "$_old_hash" ]]; then
+    echo "  ⚠ 垫片无模板标记（旧版生成或手写）——升级不覆盖；如需刷新请与新模板逐段比对后手工合并"
+  elif [[ "$(grep -v '^# swarm-yuan: shim-template-hash=' "$_syh_target" | shasum -a 256 | cut -c1-16)" != "$_old_hash" ]]; then
+    echo "  ⚠ 垫片正文与标记不符（手改过）——升级不覆盖；如需并入本次模板演进请手工合并"
+  elif [[ "$_old_hash" != "$_shim_hash" ]]; then
+    cp "$_shim_tmp" "$_syh_target"
+    echo "  ✓ L2 垫片已刷新到当前模板（${_old_hash} → ${_shim_hash}）"
+  else
+    echo "  · L2 垫片与当前模板一致（幂等不动）"
+  fi
+  [[ -f "$_syh_target" ]] && chmod +x "$_syh_target"
+  rm -f "$_shim_tmp"
   _syh_hp="$(git -C "$PROJECT_DIR" config core.hooksPath 2>/dev/null || true)"
   if [[ -z "$_syh_hp" ]]; then
     git -C "$PROJECT_DIR" config core.hooksPath ".swarm-yuan/hooks"

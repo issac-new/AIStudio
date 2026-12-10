@@ -47,7 +47,7 @@
     "release:gate": "node scripts/platform/release/release-gate.mjs",
     "prerelease:preflight": "npm run qgate:build",
     "release:preflight": "node custom/qgate/dist/cli.js run engineering.basic-check --trigger release --include-disabled && node scripts/qgate-health.mjs --scope release --require-fresh && node custom/qgate/dist/cli.js release-report && node scripts/audit-sample.mjs --record && node scripts/release-evidence.mjs --write && node scripts/capability-matrix.mjs --check --write",
-    "release:packages": "npm run release:check && npm run release:preflight && node scripts/make-release-packages.mjs",
+    "release:packages": "npm run release:check && node scripts/make-release-packages.mjs",
     "release:incremental": "npm run release:preflight && node scripts/make-incremental-package.mjs",
     "offline:package": "npm run release:preflight && node scripts/make-offline-package.mjs",
     "postbuild": "node scripts/verify-dist.mjs",

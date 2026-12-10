@@ -1,0 +1,125 @@
+// scripts/__tests__/release-packages-consistency.test.ts
+// 批三变更 1（规格 2026-12-10-retro-batch3-release-governance）：打包树=被验收树一致性闸。
+// git archive HEAD 只取提交树而门跑在工作树上——工作树有非 vendor 改动时两棵树不同
+// （v1.0.29 三点分裂先例）。夹具=一次性 git 仓：脚本复制进 <fx>/scripts/ 使 ROOT 指向夹具，
+// 断言两道拒绝（脏树、回执不可用）在 release:gate 之前生效（夹具里 gate 脚本缺席，
+// 一致性闸通过后只会死在 gate 上——用这一点证明闸真的放行了干净形态）。
+// @vitest-environment node
+import { describe, expect, it } from 'vitest'
+import { spawnSync } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+
+const ROOT = resolve(__dirname, '../..')
+const SCRIPT = join(ROOT, 'scripts/make-release-packages.mjs')
+
+interface Fx { dir: string; run: (args?: string[]) => { code: number; out: string } }
+
+function makeFx(): Fx {
+  const dir = mkdtempSync(join(tmpdir(), 'relcons-'))
+  const git = (args: string[]) => spawnSync('git', args, { cwd: dir, encoding: 'utf8' })
+  mkdirSync(join(dir, 'scripts'), { recursive: true })
+  writeFileSync(join(dir, 'scripts', 'make-release-packages.mjs'), readFileSync(SCRIPT, 'utf8'))
+  writeFileSync(join(dir, 'tracked.txt'), 'v1\n')
+  writeFileSync(join(dir, '.gitignore'), '.qgate/release-gate.json\n')
+  git(['init', '-q'])
+  git(['config', 'user.email', 'fx@example.invalid'])
+  git(['config', 'user.name', 'fx'])
+  git(['add', '-A'])
+  git(['commit', '-q', '-m', 'init'])
+  const run = (args: string[] = []): { code: number; out: string } => {
+    const r = spawnSync('node', [join(dir, 'scripts', 'make-release-packages.mjs'), ...args], {
+      cwd: dir, encoding: 'utf8', timeout: 60_000,
+    })
+    return { code: r.status ?? 1, out: `${r.stdout ?? ''}${r.stderr ?? ''}` }
+  }
+  return { dir, run }
+}
+
+function writeReceipt(fx: Fx, patch: Record<string, unknown>): void {
+  // 生产形态：回执是运行态文件（.qgate gitignore 掉），提交树干净、receipt.commit==HEAD。
+  // 夹具同构：先提交全部受跟踪文件得到 HEAD₁，再把 commit=HEAD₁ 的回执写进被忽略路径。
+  mkdirSync(join(fx.dir, '.qgate'), { recursive: true })
+  const head = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: fx.dir, encoding: 'utf8' }).stdout?.trim() ?? ''
+  writeFileSync(join(fx.dir, '.qgate', 'release-gate.json'), JSON.stringify({
+    status: 'complete', commit: head, gatePool: ['engineering.basic-check'], ...patch,
+  }))
+}
+
+describe('打包前一致性闸（变更 1）', () => {
+  it('脏树（非 vendor 改动未提交）→ 拒绝打包且不进 gate', () => {
+    const fx = makeFx()
+    try {
+      writeFileSync(join(fx.dir, 'tracked.txt'), 'v2-uncommitted\n')
+      const r = fx.run()
+      expect(r.code).toBe(1)
+      expect(r.out).toContain('工作树存在未提交改动')
+      expect(r.out).not.toContain('release:gate 未通过')
+    } finally { rmSync(fx.dir, { recursive: true, force: true }) }
+  })
+
+  it('vendor 侧改动豁免：只有 vendor 路径脏时不被一致性闸拦（走到 gate 才失败）', () => {
+    const fx = makeFx()
+    try {
+      mkdirSync(join(fx.dir, 'vendor', 'x'), { recursive: true })
+      writeFileSync(join(fx.dir, 'vendor', 'x', 'dirty.txt'), 'injected-state\n')
+      const r = fx.run()
+      expect(r.out).not.toContain('工作树存在未提交改动')
+      expect(r.out).toContain('release:gate') // 夹具里 gate 链不可用，但一致性闸已放行
+    } finally { rmSync(fx.dir, { recursive: true, force: true }) }
+  })
+
+  it('回执缺席 → 拒绝打包', () => {
+    const fx = makeFx()
+    try {
+      const r = fx.run()
+      expect(r.code).toBe(1)
+      expect(r.out).toContain('回执缺席')
+    } finally { rmSync(fx.dir, { recursive: true, force: true }) }
+  })
+
+  it('回执 commit 落后于 HEAD（门跑在别的提交上）→ 拒绝打包', () => {
+    const fx = makeFx()
+    try {
+      writeReceipt(fx, {})
+      writeFileSync(join(fx.dir, 'tracked.txt'), 'v2\n')
+      spawnSync('git', ['add', '-A'], { cwd: fx.dir })
+      spawnSync('git', ['commit', '-q', '-m', 'second'], { cwd: fx.dir })
+      const r = fx.run()
+      expect(r.code).toBe(1)
+      expect(r.out).toContain('门跑在别的提交上')
+    } finally { rmSync(fx.dir, { recursive: true, force: true }) }
+  })
+
+  it('回执缺 gatePool（旧版 gate 产物）→ 拒绝打包', () => {
+    const fx = makeFx()
+    try {
+      writeReceipt(fx, { gatePool: null })
+      const r = fx.run()
+      expect(r.out).toContain('gatePool')
+    } finally { rmSync(fx.dir, { recursive: true, force: true }) }
+  })
+
+  it('干净树＋新鲜回执 → 一致性闸放行（失败落在 gate 环节而非闸上）', () => {
+    const fx = makeFx()
+    try {
+      writeReceipt(fx, {})
+      const r = fx.run()
+      expect(r.out).not.toContain('一致性')
+      expect(r.out).not.toContain('工作树存在未提交改动')
+      expect(r.out).toContain('release:gate') // 夹具没有 gate 链，放行后死在 gate 属预期
+    } finally { rmSync(fx.dir, { recursive: true, force: true }) }
+  })
+
+  it('dry-run 仍跳过一致性闸（明示豁免口径不变）', () => {
+    const fx = makeFx()
+    try {
+      writeFileSync(join(fx.dir, 'tracked.txt'), 'dirty\n')
+      const r = fx.run(['--dry-run'])
+      expect(r.out).toContain('dry-run')
+      expect(r.out).not.toContain('工作树存在未提交改动')
+    } finally { rmSync(fx.dir, { recursive: true, force: true }) }
+  })
+})
+

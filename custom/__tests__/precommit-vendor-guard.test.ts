@@ -73,7 +73,8 @@ describe('pre-commit 垫片 vendor 挡护（模板↔产物双向同步）', () 
     expect(SHIM).toContain(GUARD_PROBE)
     expect(SHIM).toContain(GUARD_RESET)
     expect(SHIM).toContain('已自动撤出暂存区')
-    expect(SHIM.trimEnd().endsWith('exit 0')).toBe(true)
+    expect(SHIM).toContain('\nexit 0\n')
+    expect(SHIM.trimEnd().split('\n').pop()!.startsWith('# swarm-yuan: shim-template-hash=')).toBe(true) // 6e：标记行是末行
   })
 
   it('垫片：合并/拣选/回退进行中不动 vendor', () => {
@@ -99,12 +100,18 @@ describe('pre-commit 垫片 vendor 挡护（模板↔产物双向同步）', () 
     expect(mode & 0o111).not.toBe(0) // 至少一组可执行位
   })
 
-  it('模板与产物逐字节一致（heredoc 还原后）', () => {
-    // 从生成器里取出 _fg_install_precommit 的 heredoc 正文
-    const m = GEN.match(/cat > "\$_syh_dir\/pre-commit" <<PCEOF\n([\s\S]*?)\nPCEOF/)
+  it('模板与产物逐字节一致（heredoc 还原后；6e 起产物=模板体+hash 标记行，标记哈希须与模板体吻合）', () => {
+    // 从生成器里取出 _fg_install_precommit 的 heredoc 正文（6e 起先写临时文件再装配）
+    const m = GEN.match(/cat > "\$_shim_tmp" <<PCEOF\n([\s\S]*?)\nPCEOF/)
     expect(m).not.toBeNull()
     const template = m![1].replace(/\\\$/g, '$')
-    expect(template).toBe(SHIM.trimEnd())
+    const lines = SHIM.split('\n')
+    const hashLine = lines.find((l) => l.startsWith('# swarm-yuan: shim-template-hash='))
+    expect(hashLine, '产物带模板 hash 标记（升级刷新三态的判据）').toBeDefined()
+    const body = lines.filter((l) => !l.startsWith('# swarm-yuan: shim-template-hash=')).join('\n').replace(/\n$/, '')
+    expect(body).toBe(template)
+    const { createHash } = require('node:crypto') as typeof import('node:crypto')
+    expect(createHash('sha256').update(template + '\n').digest('hex').slice(0, 16)).toBe(hashLine!.slice(-16))
   })
 })
 

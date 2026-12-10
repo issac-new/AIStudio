@@ -67,11 +67,34 @@ out=$(bash "$GEN" --refresh "$TMP/skill5" 2>&1); rc=$?
 grep -q '→ 检测到变化，更新链' <<< "$(echo "$out")" && ok "态6 更新链提示命中" || bad "态6 缺更新链提示: $out"
 grep -q '重探查变化维度' <<< "$(echo "$out")" && ok "态6 含重探查指引" || bad "态6 缺重探查指引: $out"
 
-# --- 态 7：--refresh --commit-fp 落新基线 → 再 --refresh 无变化 ---
+# --- 态 7（批三 6a 拒绝态）：skill5 无 reference-manual.md，inventory-verify --strict 必不过
+# → --commit-fp 拒绝落基线且既有基线不被抹掉（建议链 ③ 未完成不得跳到 ④）---
+_fp_before="$(cat "$TMP/proj/.swarm-yuan/project-fingerprint" 2>/dev/null)"
 out=$(bash "$GEN" --refresh "$TMP/skill5" --commit-fp 2>&1); rc=$?
-grep -q -- '--commit-fp' <<< "$(echo "$out")" && ok "态7 commit-fp 行命中" || bad "态7 缺 commit-fp 行"
-out2=$(bash "$GEN" --refresh "$TMP/skill5" 2>&1); rc=$?
-grep -q '✓ 无变化' <<< "$(echo "$out2")" && ok "态7 commit 后无变化命中" || bad "态7 二次 refresh 仍有变化: $out2"
+[[ $rc -ne 0 ]] && grep -q 'inventory-verify --strict 未过' <<< "$(echo "$out")" \
+  && ok "态7 清单核验未过→拒绝落基线" || bad "态7 未拒绝（rc=${rc}）: $out"
+_fp_after="$(cat "$TMP/proj/.swarm-yuan/project-fingerprint" 2>/dev/null)"
+[[ "$_fp_before" == "$_fp_after" ]] && ok "态7 既有基线原样在位" || bad "态7 基线被动了"
+
+# --- 态 7c（批三 6a 通过态）：空项目＋最简清单核验通过 → 落基线 ---
+mkdir -p "$TMP/proj7c" "$TMP/skill7c/references" "$TMP/skill7c/scripts"
+printf 'hi\n' > "$TMP/proj7c/readme.txt"
+cat > "$TMP/skill7c/SKILL.md" <<EOF2
+---
+name: t
+description: t
+status: draft
+---
+EOF2
+cat > "$TMP/skill7c/references/reference-manual.md" <<EOF2
+# 参考手册
+（最小夹具：无组件维度条目）
+EOF2
+printf 'PROJECT_DIR=%s\n' "$TMP/proj7c" > "$TMP/skill7c/scripts/precheck.conf"
+out=$(bash "$GEN" --refresh "$TMP/skill7c" --commit-fp 2>&1); rc=$?
+[[ $rc -eq 0 ]] && grep -q '已过，指纹落盘' <<< "$(echo "$out")" \
+  && ok "态7c 核验过→落基线" || bad "态7c 未落（rc=${rc}）: $out"
+[[ -f "$TMP/proj7c/.swarm-yuan/project-fingerprint" ]] && ok "态7c 指纹文件在位" || bad "态7c 指纹缺失"
 
 # --- 态 8：skill conf 缺 PROJECT_DIR → exit 1 ---
 mkdir -p "$TMP/skill8/scripts"
@@ -115,8 +138,10 @@ out=$(bash "$SH" "$TMP/proj12" --diff 2>&1); rc=$?
 [[ $rc -eq 0 ]] && ok "态12 无基线 exit 0" || bad "态12 exit=$rc: $out"
 grep -q '无既有指纹' <<< "$(echo "$out")" && ok "态12 无基线提示命中" || bad "态12 缺无基线提示: $out"
 # --refresh 在无基线时不得报"无变化"（假阴性）——应透出"无既有指纹"
-mkdir -p "$TMP/skill12/scripts"
+mkdir -p "$TMP/skill12/scripts" "$TMP/skill12/references"
 printf -- "---\nname: t\nstatus: active\n---\n" > "$TMP/skill12/SKILL.md"
+# 批三 6a：--commit-fp 前置清单核验——夹具须有清单契约（空清单即过，proj12 无维度枚举）
+printf '# reference-manual.md\n（最小夹具）\n' > "$TMP/skill12/references/reference-manual.md"
 echo "PROJECT_DIR=\"$TMP/proj12\"" > "$TMP/skill12/scripts/precheck.conf"
 out=$(bash "$GEN" --refresh "$TMP/skill12" 2>&1); rc=$?
 [[ $rc -eq 0 ]] && ok "态12 --refresh 无基线 exit 0" || bad "态12 --refresh exit=$rc: $out"

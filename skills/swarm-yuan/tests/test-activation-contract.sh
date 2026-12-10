@@ -70,6 +70,18 @@ bash "$BASE/scripts/generate-skill.sh" --mark-active "$s" > "$SB/positive.log" 2
 rc=$?
 [[ $rc -eq 0 ]] && grep -q '^status: active' "$s/SKILL.md" && ok '正向 strict 激活' || { bad "正向激活失败"; tail -12 "$SB/positive.log" >&2; }
 [[ -f "$s/skill-manifest.json" ]] && python3 -m json.tool "$s/skill-manifest.json" >/dev/null 2>&1 && ok 'manifest 合法且已重渲染' || bad 'manifest 缺失/非法'
+
+# 批三 6b（规格 2026-12-10-retro-batch3）：active 态重跑不再无脑 exit 0——复验激活态仍成立
+out="$(bash "$BASE/scripts/generate-skill.sh" --mark-active "$s" 2>&1)"; rc=$?
+[[ $rc -eq 0 ]] && grep -q '复验通过：激活态仍然成立' <<< "$(printf '%s' "$out")" \
+  && ok 'active 重跑→复验通过（幂等放行）' || bad "active 重跑未复验通过（rc=${rc}）: $(printf '%s' "$out" | tail -3)"
+
+# 复验失败态：PROJECT_DIR 指向不存在目录 → 复验失败非零退出
+sed -i.bak "s|^PROJECT_DIR=.*|PROJECT_DIR=$SB/no-such-dir|" "$s/scripts/precheck.conf"
+rm -f "$s/scripts/precheck.conf.bak"
+out="$(bash "$BASE/scripts/generate-skill.sh" --mark-active "$s" 2>&1)"; rc=$?
+[[ $rc -ne 0 ]] && grep -q '复验失败' <<< "$(printf '%s' "$out")" \
+  && ok '激活态失效→复验失败非零退出' || bad "失效态未拦（rc=${rc}）: $out"
 [[ -f "$s/.swarm-yuan/activation-report.json" ]] && grep -q 'strict-pass' "$s/.swarm-yuan/activation-report.json" && ok '激活报告 strict-pass' || bad '激活报告缺失'
 
 # 缺 reference-manual：必需对象缺失不得跳过。

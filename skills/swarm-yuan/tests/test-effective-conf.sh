@@ -91,5 +91,23 @@ unset -v SQL_GLOBS 2>/dev/null || true
 conf_value SQL_GLOBS "$SK" >/dev/null
 [[ -z "${SQL_GLOBS+x}" ]] && ok '查询零调用方污染' || bad '查询污染了调用方'
 
+# 11. 批三 6d：L1/L2/L4 读法（spf_conf_val）与 L3 读法（conf_value）跨层一致——
+# 覆盖层与赋空此前只对 L3 生效，四层同判据在配置面分裂（规格 2026-12-10-retro-batch3）。
+SPF_LIB="$BASE/assets/spec-first-lib.sh"
+# shellcheck disable=SC1090
+. "$SPF_LIB"
+# 只比标量键：数组键两侧各走自己的访问器（L3=conf_items、L1/L2=spf_writable_dirs，
+# 后者 R141 起已分层），拿 spf_conf_val 比对数组原始赋值行不是同一语义。
+for _k in SPEC_REQUIRED SENSITIVE_TOOL PROJECT_DIR; do
+  _l2="$(spf_conf_val "$SK/scripts/precheck.conf" "$_k")"
+  _l3="$(conf_value "$_k" "$SK")"
+  [[ "$_l2" == "$_l3" ]] && ok "L2==L3 跨层一致：${_k}（${_l2:-（空）}）" || bad "L2≠L3：${_k}（L2=[${_l2}] L3=[${_l3}]）"
+done
+# 单文件布局（无覆盖层）回归：spf_conf_val 旧行为逐字节不变
+_one="$(mktemp -d "${TMPDIR:-/tmp}/ec-6d.XXXXXX")"; mkdir -p "$_one/scripts"
+printf "SPEC_REQUIRED='1'  # r128 注释\nNAME=\"x y\"\n" > "$_one/scripts/precheck.conf"
+[[ "$(spf_conf_val "$_one/scripts/precheck.conf" SPEC_REQUIRED)" == "1" ]] && ok '6d 单文件回归：注释剥引号剥' || bad '6d 单文件回归破坏'
+[[ "$(spf_conf_val "$_one/scripts/precheck.conf" NAME)" == "x y" ]] && ok '6d 单文件回归：双引号剥空格保真' || bad '6d NAME 回归破坏'
+
 printf 'test-effective-conf: PASS %s / FAIL %s\n' "$PASS" "$FAIL"
 [[ "$FAIL" -eq 0 ]]

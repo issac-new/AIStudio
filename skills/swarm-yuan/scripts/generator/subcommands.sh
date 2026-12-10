@@ -812,7 +812,24 @@ if [[ "${1:-}" == "--mark-active" ]]; then
     esac
   fi
   if ! grep -q '^status: draft' "$_ma_dir/SKILL.md"; then
-    echo "ℹ 非 draft 状态（已是 active 或无 status 字段），无需标记"
+    # 批三 6b（规格 2026-12-10-retro-batch3-release-governance）：非 draft 重跑不再无脑放行——
+    # active 是激活三关的产物，重跑时复验其中两关（框架不空转与 spec-first 接线是静态事实，
+    # 不随时间失效）；失效即非零退出并给原因，防止「激活后清单烂了重跑还绿灯」。
+    echo "ℹ 非 draft 状态：复验激活态是否仍然成立（verify_completeness + inventory-verify --strict）"
+    verify_completeness "$_ma_dir" --strict || { echo "✗ 复验失败：占位符未清零或必需件缺失" >&2; exit 1; }
+    _ma_iv="$BASE/scripts/inventory-verify.sh"
+    _re_pd="$(conf_value PROJECT_DIR "$_ma_dir")"
+    if [[ -f "$_ma_iv" && -n "$_re_pd" && -d "$_re_pd" ]]; then
+      if bash "$_ma_iv" "$_re_pd" --skill-dir "$_ma_dir" --tsv --path-check --strict >/dev/null 2>&1; then
+        echo "✓ 复验通过：激活态仍然成立，无需标记"
+      else
+        echo "✗ 复验失败：inventory-verify --strict 未过（清单或路径失效）——跑 inventory-verify.sh 看明细" >&2
+        exit 1
+      fi
+    else
+      echo "✗ 复验失败：PROJECT_DIR 或 inventory-verify.sh 缺席，激活态无法证明" >&2
+      exit 1
+    fi
     exit 0
   fi
   # R33-F1 框架空转防线（R48-G5 抽函数）：逻辑与可测锚点单一事实源化，见上方 check_framework_globs
@@ -872,7 +889,7 @@ if [[ "${1:-}" == "--mark-active" ]]; then
   # 审计未完成是提示信号不是阻断条件，有下层门禁兜底）
   _ma_ac="$(cd "$(dirname "$0")" && pwd)/audit-closure.sh"
   if [[ -x "$_ma_ac" || -f "$_ma_ac" ]]; then
-    _ac_proj=$( (set +u; . "$_ma_dir/scripts/precheck.conf" 2>/dev/null || true; printf '%s' "${PROJECT_DIR:-}") )
+    _ac_proj=$(conf_value PROJECT_DIR "$_ma_dir")  # 批三 6f：五层链统一读法
     if [[ -n "$_ac_proj" && -d "$_ac_proj" ]]; then
       if ! bash "$_ma_ac" "$_ac_proj" --strict >/dev/null 2>&1; then
         echo "⚠ audit-closure：存在 open goal（change↔validation 未闭合）——advisory 提示，不阻断 mark-active" >&2
@@ -923,11 +940,9 @@ if [[ "${1:-}" == "--refresh" ]]; then
   _rf_dir="$2"; shift 2
   [[ -d "$_rf_dir" ]] || { echo "✗ skill 目录不存在: $_rf_dir" >&2; exit 1; }
   [[ -f "$_rf_dir/SKILL.md" ]] || { echo "✗ SKILL.md 不存在: $_rf_dir" >&2; exit 1; }
-  # 项目根：从 precheck.conf 拿
-  _rf_conf="$_rf_dir/scripts/precheck.conf"
-  [[ -f "$_rf_conf" ]] || { echo "✗ scripts/precheck.conf 不存在，无法定位项目根" >&2; exit 1; }
-  _rf_proj=$( (set +u; . "$_rf_conf" 2>/dev/null || true; printf '%s' "${PROJECT_DIR:-}") )
-  [[ -n "$_rf_proj" && -d "$_rf_proj" ]] || { echo "✗ precheck.conf 中 PROJECT_DIR 无效: ${PROJECT_DIR:-（空）}" >&2; exit 1; }
+  # 项目根：五层 conf 链统一读法（批三 6f；与 mark-active 同源，raw source 单文件会漏 patch 层覆盖）
+  _rf_proj=$(conf_value PROJECT_DIR "$_rf_dir")
+  [[ -n "$_rf_proj" && -d "$_rf_proj" ]] || { echo "✗ precheck.conf 链中 PROJECT_DIR 无效: ${_rf_proj:-（空）}" >&2; exit 1; }
   _rf_proj=$(cd "$_rf_proj" && pwd)
   # fingerprint 脚本路径
   _rf_fp="$(cd "$(dirname "$0")" && pwd)/project-fingerprint.sh"
@@ -953,10 +968,20 @@ if [[ "${1:-}" == "--refresh" ]]; then
     echo "      ② AI 按「变化目录（scope）」局部重探查变化目录 → 更新 reference-manual.md 清单（未变 scope 条目不重写）"
     echo "      ③ inventory-verify.sh 计数核验（≥0.95 + 路径存在性）→ ④ --commit-fp 落新基线"
     printf '%s\n' "$_rf_out" | LC_ALL=C grep -v '^⚠' | LC_ALL=C grep -v '^  →' | LC_ALL=C grep -v '^$' | LC_ALL=C sed 's/^/    /'
-    # --commit-fp：把当前指纹落盘为新基线
+    # --commit-fp：把当前指纹落盘为新基线（批三 6a：先过 inventory-verify --strict 再落——
+    # 建议链是 ①升级 ②更新清单 ③核验 ④落基线，直接落会把漂移证据抹掉）
     if [[ "${1:-}" == "--commit-fp" ]]; then
+      _rf_iv="$BASE/scripts/inventory-verify.sh"
+      [[ -f "$_rf_iv" ]] || { echo "✗ --commit-fp：inventory-verify.sh 缺失，拒绝落基线" >&2; exit 1; }
+      _iv_rc=0
+      _iv_out=$(bash "$_rf_iv" "$_rf_proj" --skill-dir "$_rf_dir" --tsv --path-check --strict 2>&1) || _iv_rc=$?
+      if [[ $_iv_rc -ne 0 ]]; then
+        echo "✗ --commit-fp：inventory-verify --strict 未过（rc=${_iv_rc}）——先完成更新链③再落基线：" >&2
+        printf '%s\n' "$_iv_out" | tail -8 >&2
+        exit 1
+      fi
       bash "$_rf_fp" "$_rf_proj" --write >/dev/null
-      echo "  ✓ --commit-fp：已把当前指纹落盘为新基线（$_rf_proj/.swarm-yuan/project-fingerprint）"
+      echo "  ✓ --commit-fp：inventory-verify --strict 已过，指纹落盘为新基线（$_rf_proj/.swarm-yuan/project-fingerprint）"
     fi
     exit 0
   elif LC_ALL=C grep -q '无既有指纹' <<< "$_rf_out"; then
@@ -964,8 +989,17 @@ if [[ "${1:-}" == "--refresh" ]]; then
     echo "  → 无指纹基线（尚未做过首次感知），无法判断变化——建议落基线："
     echo "      bash scripts/generate-skill.sh --refresh <skill-dir> --commit-fp"
     if [[ "${1:-}" == "--commit-fp" ]]; then
+      _rf_iv="$BASE/scripts/inventory-verify.sh"
+      [[ -f "$_rf_iv" ]] || { echo "✗ --commit-fp：inventory-verify.sh 缺失，拒绝落基线" >&2; exit 1; }
+      _iv_rc=0
+      _iv_out=$(bash "$_rf_iv" "$_rf_proj" --skill-dir "$_rf_dir" --tsv --path-check --strict 2>&1) || _iv_rc=$?
+      if [[ $_iv_rc -ne 0 ]]; then
+        echo "✗ --commit-fp：inventory-verify --strict 未过（rc=${_iv_rc}）——首次落基线前先让清单核验通过：" >&2
+        printf '%s\n' "$_iv_out" | tail -8 >&2
+        exit 1
+      fi
       bash "$_rf_fp" "$_rf_proj" --write >/dev/null
-      echo "  ✓ --commit-fp：已把当前指纹落盘为基线（$_rf_proj/.swarm-yuan/project-fingerprint）"
+      echo "  ✓ --commit-fp：inventory-verify --strict 已过，指纹落盘为基线（$_rf_proj/.swarm-yuan/project-fingerprint）"
     fi
     exit 0
   else

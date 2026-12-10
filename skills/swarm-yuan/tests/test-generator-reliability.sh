@@ -79,6 +79,35 @@ else
   bad "未指定 profile 的升级未继承 compliance"
 fi
 
+# 批三 6c（规格 2026-12-10-retro-batch3）：同档升级前置复验——active 且同档且有清单契约时，
+# 当前安装核验不过即拒绝升级（fail-closed before mutation）；核验过后放行。
+sed -i.bak 's/^status: draft/status: active/' "$SKILL/SKILL.md"
+rm -f "$SKILL/SKILL.md.bak"
+# 6c 两态指向 java-demo（激活夹具同款组合——空清单+空维度在升档技能形态下会撞
+# 「测试文件」维度的既有 SCAN_ERROR 缺陷，不属本批拦截目标）
+sed -i.bak "s|^PROJECT_DIR=.*|PROJECT_DIR=$BASE/tests/e2e/java-demo|" "$SKILL/scripts/precheck.conf"
+rm -f "$SKILL/scripts/precheck.conf.bak"
+printf '# reference-manual.md\n## §9 数据模型\n| 幽灵组件 | `src/ghost-xyz.java` |\n' > "$SKILL/references/reference-manual.md"
+if bash "$GEN" --upgrade --profile compliance demo "$PROJ" "$OUT" > "$T/preverify-refuse.log" 2>&1; then
+  bad "6c 清单含幽灵路径仍升级成功"
+else
+  grep -q '升级前置复验失败' "$T/preverify-refuse.log" && ok "6c 前置复验拒绝坏清单" || bad "6c 拒绝原因缺失"
+fi
+# 通过态：一次性空项目＋空清单（存在即契约）——全维度枚举 0/清单 0 → strict 必过；
+# 升级的项目参数用空项目目录（枚举目标=命令参数），不写仓库内 e2e 夹具
+mkdir -p "$T/proj-6c-empty"
+printf '# reference-manual.md\n（最小夹具：无维度条目）\n' > "$SKILL/references/reference-manual.md"
+# recipes.md 的升档模板样例行是幽灵路径（HALLUCINATION 拦截面）——按激活夹具口径清空
+printf '# recipes.md\n\n## §A 业务功能清单\n\n| 功能 | 入口路径 |\n|------|------|\n\n## §B 任务配方\n\n（暂无）\n' > "$SKILL/references/recipes.md"
+if bash "$GEN" --upgrade --profile compliance demo "$T/proj-6c-empty" "$OUT" > "$T/preverify-pass.log" 2>&1; then
+  ok "6c 核验过后同档升级放行"
+else
+  bad "6c 空清单仍拒绝"; tail -n 8 "$T/preverify-pass.log"
+fi
+# 6c 两态收尾：摘掉临时清单契约——后续既有断言（同档升级保留 active）的升级是无契约形态，
+# 不应被前置复验门拦（无 reference-manual.md=lite 形态语义，门跳过）
+rm -f "$SKILL/references/reference-manual.md"
+
 # 同档升级保留 active 状态；draft 续传继承档位并补缺失的高档文件。
 sed -i.bak 's/^status: draft/status: active/' "$SKILL/SKILL.md"
 rm -f "$SKILL/SKILL.md.bak"

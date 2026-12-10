@@ -75,6 +75,11 @@ function loadYamlDir<T>(
 
 /** 内置 gate-packs 根：dist/../gate-packs（源内运行时 src/../gate-packs）。 */
 export function builtinPacksRoot(): string {
+  // 测试接缝（批三变更 5 收口）：rebind 扫描面含 built-in 侧后，任何对真 dist 包跑
+  // intent --revise 的夹具都会把夹具哈希写进仓库内置门——测试经此 env 把内置根指到夹具。
+  // 生产不设该变量，行为不变。
+  const override = process.env.QGATE_BUILTIN_PACKS_ROOT?.trim()
+  if (override) return override
   const here = fileURLToPath(import.meta.url)
   // dist/core/loader.js → dist → ..；开发态 src/core/loader.js → src → ..
   const root = resolve(here, '../../..')
@@ -161,4 +166,23 @@ export function loadProject(projectRoot: string): LoadResult | null {
 
 function builtinProfiles(diagnostics: Diagnostic[]): Profile[] {
   return loadYamlDir<Profile>(join(builtinPacksRoot(), '_profiles'), parseProfile, diagnostics)
+}
+
+/** 批三变更 5（规格 2026-12-10-retro-batch3-release-governance）：intent --revise 的哈希重绑
+ *  扫描面=项目侧 .qgate/gates ∪ built-in gate-packs/<pack>/gates/。此前只扫项目侧扁平一层，
+ *  而引用 taskIntent 登记的两个真门（L0.scope-check、L0.intent-drift）都在 built-in 侧——
+ *  重绑机制对它们失效，登记变更后 pin 只能手工同步。抽成纯函数供守门测试断言扫描面。 */
+export function rebindScanDirs(qgateDir: string): Array<{ dir: string; tag: string }> {
+  const dirs: Array<{ dir: string; tag: string }> = []
+  const projectGates = join(qgateDir, 'gates')
+  if (existsSync(projectGates)) dirs.push({ dir: projectGates, tag: '' })
+  const packsRoot = builtinPacksRoot()
+  if (existsSync(packsRoot)) {
+    for (const entry of readdirSync(packsRoot, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      if (!entry.isDirectory()) continue
+      const dir = join(packsRoot, entry.name, 'gates')
+      if (existsSync(dir)) dirs.push({ dir, tag: `${entry.name}/` })
+    }
+  }
+  return dirs
 }

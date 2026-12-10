@@ -246,7 +246,15 @@ let bindingEnforced = false
   const shallow = inRepo && git(['rev-parse', '--is-shallow-repository']).out === 'true'
   bindingEnforced = inRepo && !shallow
   if (!bindingEnforced) {
-    console.warn(`⚠ release:check — 发布批次的提交与标签绑定未核验（${inRepo ? '浅克隆' : '当前目录不是 git 仓'}）；发布核对须在完整历史上执行`)
+    const reason = inRepo ? '浅克隆' : '当前目录不是 git 仓'
+    // 批三变更 2（规格 2026-12-10-retro-batch3-release-governance）：默认 fail-closed——
+    // 绑定核验整体跳过的发布核对是假绿通道。逃生门显式接回批一 D6 口径（警告＋未核验标注）。
+    if (process.env.AISTUDIO_RELEASE_CHECK_ALLOW_INCOMPLETE_GIT === '1') {
+      console.warn(`⚠ release:check — 发布批次的提交与标签绑定未核验（${reason}，显式逃生门）；发布核对须在完整历史上执行`)
+    } else {
+      console.error(`✗ release:check — 无法核验发布批次的提交与标签绑定（${reason}）。发布核对须在完整历史上执行；确需跳过请显式设 AISTUDIO_RELEASE_CHECK_ALLOW_INCOMPLETE_GIT=1`)
+      problems.push(`绑定核验被跳过（${reason}）——发布核对须在完整历史上执行`)
+    }
   }
   for (const [i, b] of (Array.isArray(manifest.releaseBatches) ? manifest.releaseBatches : []).entries()) {
     if (!b || typeof b !== 'object') continue
