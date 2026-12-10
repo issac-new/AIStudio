@@ -5,6 +5,7 @@ import { createServer } from 'node:http'
 import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { resolve } from 'node:path'
+import { isDirectRun } from './lib/cli-contract.mjs'
 
 const ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)), '..')
 const DOCUMENTS = new Map([
@@ -149,8 +150,7 @@ async function main() {
   process.once('SIGTERM', shutdown)
 }
 
-const invokedPath = process.argv[1] ? resolve(process.argv[1]) : ''
-if (invokedPath === fileURLToPath(import.meta.url)) {
+if (isDirectRun(import.meta.url)) {
   main().catch(error => {
     console.error(error.message)
     process.exitCode = 1

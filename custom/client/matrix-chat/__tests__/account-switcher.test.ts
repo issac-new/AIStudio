@@ -7,7 +7,11 @@ import { describe, expect, it, beforeEach, vi } from 'vitest'
 
 const setApiKey = vi.hoisted(() => vi.fn())
 const sdkLogin = vi.hoisted(() => vi.fn())
-vi.mock('@/api/client', () => ({ setApiKey }))
+// getApiKey 与上游同实现（读 localStorage），便于用例直接写入令牌断言请求头
+vi.mock('@/api/client', () => ({
+  setApiKey,
+  getApiKey: () => localStorage.getItem('hermes_api_key') || '',
+}))
 vi.mock('@/utils/deployment-url', () => ({ deploymentUrl: (p: string) => p }))
 // 批二 D9：密码形态经 matrixSdkLogin 换 token——部分 mock（vault 函数保真实现）
 vi.mock('../stores/matrix-credentials', async (importOriginal) => ({
@@ -21,6 +25,7 @@ import {
   StaleTokenError,
   PendingAccountError,
   ProfileNotConfiguredError,
+  ProfileForbiddenError,
 } from '../stores/account-switcher'
 import { getMatrixCredentials, listVaultAccounts, upsertAccountVault } from '../stores/matrix-credentials'
 
@@ -204,6 +209,48 @@ describe('switchToManualAccount（vault 直切链）', () => {
     const { fn } = mockFetchSeq([])
     await expect(switchToManualAccount('@ghost:ms.test')).rejects.toThrow(/不在本机凭据仓/)
     expect(fn).not.toHaveBeenCalled()
+  })
+})
+
+// 请求鉴权与失败语义（规格 2026-12-09-critical-retro-batch1-stop-loss 变更 5）：
+// 取档位凭据与切档位此前用裸 fetch 不带登录令牌，服务端会话软闸恒判未登录（只回元数据），
+// 档位切换恒报「档位未配置」；切档位请求任何非 2xx 都被当成权限不足后照常写本地凭据并刷新。
+describe('档位账号切换：请求带登录令牌与失败语义', () => {
+  const authOf = (c: Call) => new Headers(c.init?.headers).get('Authorization')
+
+  it('取档位凭据与切档位两个请求带 Authorization（登录换票是公开端点，不带）', async () => {
+    localStorage.setItem('hermes_api_key', 'jwt-alice')
+    const { calls } = mockFetchSeq([
+      { match: isGet('/api/matrix/gateway-credentials?profile=pay-orchestrator'), status: 200, body: PROFILE_CREDS },
+      { match: isPost('/api/auth/matrix-login'), status: 200, body: LOGIN_OK },
+      { match: isPut('/api/hermes/profiles/active'), status: 200 },
+    ])
+    const result = await switchToProfileAccount('pay-orchestrator')
+    expect(result.profileSwitch).toBe('done')
+    expect(calls.map(c => authOf(c))).toEqual(['Bearer jwt-alice', null, 'Bearer jwt-alice'])
+  })
+
+  it('取他人档位凭据 403 → ProfileForbiddenError；不再登录、不切档位、零写入、不刷新', async () => {
+    const { calls } = mockFetchSeq([
+      { match: isGet('/api/matrix/gateway-credentials?profile=pay-orchestrator'), status: 403, body: { configured: false, reason: 'profile_forbidden' } },
+    ])
+    await expect(switchToProfileAccount('pay-orchestrator')).rejects.toBeInstanceOf(ProfileForbiddenError)
+    expect(calls).toHaveLength(1)
+    expect(setApiKey).not.toHaveBeenCalled()
+    expect(getMatrixCredentials()).toBeNull()
+    expect(reloadMock).not.toHaveBeenCalled()
+  })
+
+  it('切档位请求 500 → 抛错而不是降级成「权限不足」；零写入、不刷新', async () => {
+    mockFetchSeq([
+      { match: isGet('/api/matrix/gateway-credentials?profile=pay-orchestrator'), status: 200, body: PROFILE_CREDS },
+      { match: isPost('/api/auth/matrix-login'), status: 200, body: LOGIN_OK },
+      { match: isPut('/api/hermes/profiles/active'), status: 500, body: { error: 'boom' } },
+    ])
+    await expect(switchToProfileAccount('pay-orchestrator')).rejects.toThrow('档位切换失败（500）')
+    expect(setApiKey).not.toHaveBeenCalled()
+    expect(getMatrixCredentials()).toBeNull()
+    expect(reloadMock).not.toHaveBeenCalled()
   })
 })
 

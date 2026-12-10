@@ -20,6 +20,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, appendFileSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isDirectRun } from './lib/cli-contract.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const RECEIPTS = '.swarm-yuan/spec-receipts.jsonl'
@@ -141,7 +142,7 @@ function main(argv = process.argv.slice(2), out = process.stdout, err = process.
   return report.status === 'pass' ? 0 : 1
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isDirectRun(import.meta.url)) {
   process.exit(main())
 }
 

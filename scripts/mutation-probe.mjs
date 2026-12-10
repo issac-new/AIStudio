@@ -14,6 +14,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync, appendFileSync } from 'n
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isDirectRun } from './lib/cli-contract.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const CLI = join(ROOT, 'custom', 'qgate', 'dist', 'cli.js')
@@ -109,7 +110,7 @@ function main(argv = process.argv.slice(2), out = process.stdout, err = process.
   return results.every((r) => r.detected) ? 0 : 1
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isDirectRun(import.meta.url)) {
   process.exit(main())
 }
 

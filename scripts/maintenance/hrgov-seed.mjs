@@ -21,6 +21,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, w
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isDirectRun } from '../lib/cli-contract.mjs'
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
 
@@ -337,6 +338,6 @@ export function main(argv = process.argv.slice(2)) {
   }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isDirectRun(import.meta.url)) {
   process.exit(main())
 }

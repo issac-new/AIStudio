@@ -15,6 +15,7 @@
 // 退出码：0=无停滞或源缺席（fail-soft 属常态不告警）；1=看门狗自身故障（网络/非 2xx/
 // 坏响应——必须可见，不静默）；3=检出停滞父卡（cron/监控据此分支告警）。
 import { appendFileSync } from 'node:fs'
+import { isDirectRun } from './lib/cli-contract.mjs'
 
 /** 单个停滞父卡 → 驱动侧留痕行（ISSUE|key|actor|描述；描述禁竖线防字段撕裂）。 */
 export function formatIssueLine(board, parent) {
@@ -73,6 +74,6 @@ export async function main(argv = process.argv, env = process.env, out = process
 }
 
 // 直跑守卫：被测试 import 时不触发副作用
-if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
+if (isDirectRun(import.meta.url)) {
   process.exit(await main())
 }

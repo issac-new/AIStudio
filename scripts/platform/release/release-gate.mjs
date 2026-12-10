@@ -19,9 +19,8 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync, mkdirSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { realpathSync } from 'node:fs';
 import { resolveUpstreamRoots } from '../lib/upstream-root.mjs';
+import { isDirectRun } from '../../lib/cli-contract.mjs';
 
 const overlayRoot = resolve(import.meta.dirname, '..', '..', '..');
 const qgateCli = resolve(overlayRoot, 'custom/qgate/dist/cli.js');
@@ -30,10 +29,7 @@ const startedAtMs = Date.now();
 const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: overlayRoot, encoding: 'utf8' }).trim();
 
 // 入口守卫：作为模块被导入（编排测试锚定 builtinSteps）时不执行主链。
-const isEntry = (() => {
-  try { return realpathSync(process.argv[1] ?? '') === realpathSync(fileURLToPath(import.meta.url)); }
-  catch { return false; }
-})();
+const isEntry = isDirectRun(import.meta.url);
 
 /** JUnit XML 复析：聚合 testsuite(s) 的 failures/errors 属性（编排层独立于门内核）。
  *  P2 Task 4：顶层 <testsuites tests failures errors> 聚合属性也计入——旧正则

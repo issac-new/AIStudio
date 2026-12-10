@@ -36,7 +36,6 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { createConnection } from 'net';
 import { homedir } from 'os';
 import { relative, resolve } from 'path';
-import { fileURLToPath } from 'url';
 // 注入侧的清单、计划与哨兵：引擎脚本只读它们来判「树是否已注入」，不触发注入
 // （inject.mjs 有直跑守卫，被 import 时不产生副作用）。
 import { overlayRoots, statePaths, captureTreeOids, buildOverlayPlan } from './inject.mjs';
@@ -44,6 +43,7 @@ import {
   isAcceptablePartial, isV2Manifest, planIncrement, readManifestFile,
 } from './platform/inject/manifest.mjs';
 import { describeSentinelLanes, sentinelReport } from './platform/inject/lane-touch.mjs';
+import { isDirectRun } from './lib/cli-contract.mjs';
 
 const overlayRoot = resolve(import.meta.dirname, '..');
 // AIStudio 单仓整合轮（2026-10-24）：zcode 根解析 env ＞ 仓内 vendor/zcode ＞
@@ -704,12 +704,12 @@ async function installCli() {
 }
 
 // 直跑守卫:测试 import 本模块(断言构建指纹判定)不触发安装/构建/拉起。
-const isDirectRun = process.argv[1] ? resolve(process.argv[1]) === fileURLToPath(import.meta.url) : false;
+const isEntry = isDirectRun(import.meta.url);
 const mode = process.argv[2] ?? 'serve';
-if (isDirectRun && mode === 'ensure') await ensure();
-else if (isDirectRun && mode === 'serve') await serve();
-else if (isDirectRun && mode === 'install-cli') await installCli();
-else if (isDirectRun && mode === 'dep-patches') {
+if (isEntry && mode === 'ensure') await ensure();
+else if (isEntry && mode === 'serve') await serve();
+else if (isEntry && mode === 'install-cli') await installCli();
+else if (isEntry && mode === 'dep-patches') {
   // 只核对：不触发安装、构建与部署，给人排查与守门用例用。
   const state = dependencyPatchState();
   for (const line of describeDependencyPatchState(state)) console.log(`[zcode-engine:dep-patches] ${line}`);
@@ -718,7 +718,7 @@ else if (isDirectRun && mode === 'dep-patches') {
     process.exit(1);
   }
 }
-else if (isDirectRun && mode === 'deps') {
+else if (isEntry && mode === 'deps') {
   // 回归矩阵五个引擎面的准备步（2026-12-08，规格 2026-12-08-dependency-patch-double-apply-guard）：
   // 依赖没就绪才装——锁文件没变就原样重装，pnpm 会把 @ai-sdk 两个包的依赖补丁再打一遍（实测：
   // 首次安装 1 处，原样再装 2 处，之后停在 2；换锁文件安装会先还原再打，回到 1 处）。装没装都核对
@@ -743,4 +743,4 @@ else if (isDirectRun && mode === 'deps') {
   console.log(`[zcode-engine:deps] ${describeDependencyPatchState(state)[0]}`);
   if (!state.ok) refuseBrokenDependencyPatches(state, 'deps');
 }
-else if (isDirectRun) { console.error(`未知参数: ${mode}(可用 ensure|serve|install-cli|deps|dep-patches)`); process.exit(1); }
+else if (isEntry) { console.error(`未知参数: ${mode}(可用 ensure|serve|install-cli|deps|dep-patches)`); process.exit(1); }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { collectEvidenceRecords, evaluateDeliveryEvidence } from '../evidence'
@@ -113,5 +113,60 @@ describe('evaluateDeliveryEvidence：形态→必需证据', () => {
     expect(verdict.ok).toBe(false)
     expect(verdict.missingKinds).toEqual(['browser-walkthrough'])
     expect(verdict.problems.join('\n')).toContain('过期')
+  })
+})
+
+describe('同 kind 多条记录：先取最新再判成败（规格 2026-12-09-critical-retro-batch1-stop-loss 变更 7）', () => {
+  // 旧行为：launchOk/时间/过期的判定发生在取最新之前，失败与坏记录直接进 problems 后被丢弃，
+  // 更早的成功记录成了「最新」——「旧成功＋新失败」判 ok:true。
+  const webVerdict = (dir: string) =>
+    evaluateDeliveryEvidence({ changedFiles: ['index.html'], evidenceDir: dir, now: NOW })
+
+  it('旧成功＋新失败 → 判失败，问题指向最新一条', () => {
+    const dir = evidenceDir()
+    writeRecord(dir, 'old.json', { kind: 'browser-walkthrough', launchOk: true, checkedAt: FRESH })
+    writeRecord(dir, 'new.json', { kind: 'browser-walkthrough', launchOk: false, checkedAt: '2026-12-02T11:30:00.000Z' })
+    const out = collectEvidenceRecords(dir, { now: NOW })
+    expect(out.records).toEqual([])
+    expect(out.problems).toHaveLength(1)
+    expect(out.problems[0]).toContain('new.json')
+    const verdict = webVerdict(dir)
+    expect(verdict.ok).toBe(false)
+    expect(verdict.missingKinds).toEqual(['browser-walkthrough'])
+  })
+
+  it('旧失败＋新成功 → 判通过，旧失败不再出现在问题里', () => {
+    const dir = evidenceDir()
+    writeRecord(dir, 'old.json', { kind: 'browser-walkthrough', launchOk: false, checkedAt: '2026-12-02T10:30:00.000Z' })
+    writeRecord(dir, 'new.json', { kind: 'browser-walkthrough', launchOk: true, checkedAt: FRESH })
+    const out = collectEvidenceRecords(dir, { now: NOW })
+    expect(out.records.map((r) => r.file)).toEqual([join(dir, 'new.json')])
+    expect(out.problems).toEqual([])
+    expect(webVerdict(dir).ok).toBe(true)
+  })
+
+  it('旧成功＋新记录缺可解析时间 → 判失败（按文件修改时间排序，坏记录不能被旧成功盖住）', () => {
+    const dir = evidenceDir()
+    writeRecord(dir, 'old.json', { kind: 'browser-walkthrough', launchOk: true, checkedAt: FRESH })
+    writeRecord(dir, 'new.json', { kind: 'browser-walkthrough', launchOk: true, checkedAt: '昨天' })
+    const past = new Date('2026-12-02T11:00:00.000Z')
+    utimesSync(join(dir, 'old.json'), past, past)
+    const out = collectEvidenceRecords(dir, { now: NOW })
+    expect(out.records).toEqual([])
+    expect(out.problems.join('\n')).toContain('new.json')
+    expect(out.problems.join('\n')).toContain('checkedAt')
+    expect(webVerdict(dir).ok).toBe(false)
+  })
+
+  it('坏时间的老记录不挡新成功（它确实更旧时不参与判定）', () => {
+    const dir = evidenceDir()
+    writeRecord(dir, 'old.json', { kind: 'browser-walkthrough', launchOk: true, checkedAt: 'bad' })
+    writeRecord(dir, 'new.json', { kind: 'browser-walkthrough', launchOk: true, checkedAt: FRESH })
+    const past = new Date('2026-12-01T11:00:00.000Z')
+    utimesSync(join(dir, 'old.json'), past, past)
+    const out = collectEvidenceRecords(dir, { now: NOW })
+    expect(out.records.map((r) => r.file)).toEqual([join(dir, 'new.json')])
+    expect(out.problems).toEqual([])
+    expect(webVerdict(dir).ok).toBe(true)
   })
 })

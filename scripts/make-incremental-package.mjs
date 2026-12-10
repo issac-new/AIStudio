@@ -20,6 +20,7 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { isDirectRun } from './lib/cli-contract.mjs'
 
 const ROOT = resolve(import.meta.dirname, '..')
 
@@ -129,5 +130,5 @@ function main() {
   console.log(`[incremental] 应用：gunzip -c ${name} | git apply --binary --check -   然后去 --check 实施应用`)
 }
 
-const isMain = process.argv[1] && (process.argv[1].endsWith('make-incremental-package.mjs') || resolve(process.argv[1]) === import.meta.filename)
+const isMain = isDirectRun(import.meta.url)
 if (isMain) main()

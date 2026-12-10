@@ -13,7 +13,10 @@
 //   POST /:id/transitions     —— 状态迁移（eventId 幂等；非法 422 problems）
 //   POST /:id/measurements    —— 测量提交（measurementId 幂等；evidenceRefs 必填）
 //   GET  /:id/measurements    —— 测量读面（?measureId= 过滤；当前版本优先全量＋每 measure 最新摘要）
-//   POST /:id/settlement      —— 结算签署（settlementId 幂等；unknown 须 gapNote+nextReviewAt）
+//   POST /:id/settlement      —— 结算提案（settlementId 幂等；unknown 须 gapNote+nextReviewAt；
+//                                 校验通过后返回 202 与提案号，验证责任人联签后才入账）
+//   GET  /:id/co-sign         —— 当前待联签提案（责任人/验证责任人见提案内容，其他人只见提案号）
+//   POST /:id/co-sign         —— 验证责任人以本人登录身份联签 { proposalId }；重跑全部校验后落账
 //   GET  /:id/settlement      —— 结算读面（最新有效结算＋历史 superseded 链）
 //   POST /:id/context-snapshots —— 生成最小上下文快照（sha256 内容幂等）
 //   GET  /:id/context         —— 快照列表（?snapshotId= 指定取全量）
@@ -54,8 +57,14 @@
 // - 归属证明（spec §4.6）：opts.verifyRootTask 注入面返回 null（不可证明）默认
 //   422 ownership_unavailable，env OUTCOME_ALLOW_UNVERIFIED_ROOT=1 显式放行（批一
 //   试点/测试用，Task 10 接真实现后不再需要）；{ok:false}=可证明且不归属，永不放行。
+//   根任务归属（批一变更 6，规格 2026-12-09-critical-retro-batch1-stop-loss）：非超管
+//   发起人须为根任务的创建人或负责人，且 ownerPersonId 须为发起人本人。
+// - 两段式联签（批一变更 6）：结算与冻结字段修订都由责任人发起提案（事件
+//   cosign_proposed，响应 202，合同不变），验证责任人调 POST /:id/co-sign 后才落账
+//   （事件 cosign_recorded）。请求体里的 coSign 字符串一律忽略——联签只认登录身份。
 import Router from '@koa/router'
 import type { Context } from 'koa'
+import type { PlatformPrincipal } from '../../platform/contracts/identity'
 import { readdirSync } from 'fs'
 import { join } from 'path'
 import { atomicWriteJson } from '../lib/fs-store'
@@ -98,8 +107,9 @@ import {
   snapshotPeopleRows,
   tasksByOutcomeStrict,
   tasksTerminalOf,
-  verifyRootTask,
+  verifyRootTaskFor,
 } from './kanban-resolution'
+import type { RootTaskActor, RootTaskOwnership } from './kanban-resolution'
 import {
   projectServiceLinks,
   validateServiceLinkInput,
@@ -125,7 +135,7 @@ import type {
   RequesterDomainFacts,
   TaskRunFacts,
 } from './service-link-resolution'
-import { suggestVerdict, validateSettlementInput, latestCurrentMeasurement, validateSettlementCoSign, checkOperationalReadiness } from './settlement'
+import { suggestVerdict, validateSettlementInput, latestCurrentMeasurement, checkOperationalReadiness } from './settlement'
 import { ACCEPTANCE_FROZEN_STATUSES, frozenAcceptanceTouched } from './validate'
 import { validateTeam } from './team-validate'
 import { OUTCOME_STATUSES } from './types'
@@ -230,8 +240,10 @@ export interface OutcomeControllerOptions {
   taskSummaryOf?: (rootTaskId: string) => SnapshotTaskSummary | null
   /** 根任务归属证明（spec §4.6）：null=不可证明（默认 422 ownership_unavailable，
    *  env OUTCOME_ALLOW_UNVERIFIED_ROOT=1 显式放行，批一试点/测试用，Task 10 接
-   *  真实现后不再需要）；{ok:false}=可证明且不归属当前部署，永不放行。 */
-  verifyRootTask?: (rootTaskId: string) => { ok: boolean } | null
+   *  真实现后不再需要）；{ok:false}=可证明且不归属当前部署，永不放行。
+   *  第二参是发起人（登录名与档位名单，批一变更 6）：{ok:true} 时附 actorRelated，
+   *  非超管发起人须为根任务创建人或负责人才放行；未附该位按未证明处理。 */
+  verifyRootTask?: (rootTaskId: string, actor: RootTaskActor) => RootTaskOwnership | null
   /** 政策版本标识：批一无政策存储，缺省固定标识；接正身后由调用方注入。 */
   decisionPolicyVersion?: string
   /** 场景准入只读投影注入面（批一 Task 4）：缺省走 collectOutcomeAdmission
@@ -293,6 +305,111 @@ function activeProblemsFor(ids: string[]): string[] {
   return ids.filter((id) => !active.has(id)).map(
     (id) => `${id} 未在人员名单中激活（owner/verifier 必须为 active 自然人，spec §4.6）`,
   )
+}
+
+// ---------- 两段式联签（批一变更 6，规格 2026-12-09-critical-retro-batch1-stop-loss） ----------
+
+type CoSignKind = 'settlement' | 'frozen_revision'
+
+/** 账上的提案（事件 cosign_proposed 的 payload）：结算提案的 input 是过了入参校验的
+ *  结算字段；冻结修订提案的 input 是修订补丁与期望版本，另带触碰的冻结字段清单。 */
+interface CoSignProposalPayload {
+  proposalId: string
+  kind: CoSignKind
+  /** 提案所基于的合同版本——联签时合同版本已前进即判过期。 */
+  baseVersion: number
+  input: Record<string, unknown>
+  touched?: string[]
+}
+
+interface CoSignRecord {
+  proposal: CoSignProposalPayload
+  proposedBy: string
+  proposedAt: number
+  recorded: boolean
+}
+
+/** 对外的待联签视图：提案内容只给责任人/验证责任人（读面 full 档）。 */
+interface CoSignView {
+  proposalId: string
+  kind: CoSignKind
+  proposedBy: string
+  proposedAt: number
+  touched?: string[]
+  input?: Record<string, unknown>
+}
+
+/** 结算落账被拒（入参、复审时间、运营就绪门、写盘失败）：带建议状态码与原因码，
+ *  由联签路由转成统一失败响应；落账助手自己不拼失败结果对象。 */
+class SettleRefused extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+    readonly code: string,
+    readonly problems?: string[],
+  ) {
+    super(message)
+    this.name = 'SettleRefused'
+  }
+}
+
+const newProposalId = (): string => `csp-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+
+/** 最新一条提案及它是否已被联签；账上没有提案返回 null。 */
+function latestCoSignOf(id: string): CoSignRecord | null {
+  let proposal: CoSignProposalPayload | null = null
+  let proposedBy = ''
+  let proposedAt = 0
+  const recordedIds = new Set<string>()
+  for (const e of listEvents(id)) {
+    if (e.type === 'cosign_proposed') {
+      proposal = e.payload as unknown as CoSignProposalPayload
+      proposedBy = e.actor
+      proposedAt = e.at
+    } else if (e.type === 'cosign_recorded') {
+      recordedIds.add(String((e.payload as { proposalId?: unknown }).proposalId ?? ''))
+    }
+  }
+  if (!proposal) return null
+  return { proposal, proposedBy, proposedAt, recorded: recordedIds.has(proposal.proposalId) }
+}
+
+/** 当前待联签的提案：最新一条、未被联签、且基于合同当前版本。后两条不满足都不算。 */
+function pendingCoSignOf(id: string, contract: OutcomeContract): CoSignRecord | null {
+  const latest = latestCoSignOf(id)
+  if (!latest || latest.recorded || latest.proposal.baseVersion !== contract.version) return null
+  return latest
+}
+
+function coSignViewOf(record: CoSignRecord, scope: OutcomeReadScope): CoSignView {
+  return {
+    proposalId: record.proposal.proposalId,
+    kind: record.proposal.kind,
+    proposedBy: record.proposedBy,
+    proposedAt: record.proposedAt,
+    ...(record.proposal.touched ? { touched: record.proposal.touched } : {}),
+    ...(scope === 'full' ? { input: record.proposal.input } : {}),
+  }
+}
+
+/** 责任人提案入账；返回对外视图，写入失败返回 null（调用方回 500）。 */
+function proposeCoSign(
+  id: string,
+  contract: OutcomeContract,
+  actor: string,
+  kind: CoSignKind,
+  input: Record<string, unknown>,
+  touched?: string[],
+): CoSignView | null {
+  const payload: CoSignProposalPayload = {
+    proposalId: newProposalId(), kind, baseVersion: contract.version, input, ...(touched ? { touched } : {}),
+  }
+  const appended = appendEvent(id, 'cosign_proposed', { ...payload }, actor, contract.version)
+  if (!appended.ok || !appended.event) return null
+  return {
+    proposalId: payload.proposalId, kind, proposedBy: actor, proposedAt: appended.event.at,
+    ...(touched ? { touched } : {}), input,
+  }
 }
 
 // ---------- 读面 authz（批二 T1）：owner/verifier 全量、其他登录用户 metadata ----------
@@ -895,20 +1012,43 @@ export function createOutcomeRoutes(opts: OutcomeControllerOptions = {}): Router
       return
     }
     // 归属证明（spec §4.6）：null=不可证明默认拒（env 显式放行试点）；ok:false=明确不归属永不放行
-    const ownership = opts.verifyRootTask ? opts.verifyRootTask(String(input.rootTaskId ?? '')) : null
+    const rootTaskId = String(input.rootTaskId ?? '')
+    const principal = ctx.state?.user as PlatformPrincipal | undefined
+    const ownership = opts.verifyRootTask
+      ? opts.verifyRootTask(rootTaskId, {
+        username: typeof principal?.username === 'string' ? principal.username : '',
+        profiles: Array.isArray(principal?.profiles) ? principal.profiles.filter((p): p is string => typeof p === 'string') : [],
+      })
+      : null
     if (ownership?.ok === true) {
       /* 已证明归属，放行 */
     } else if (ownership?.ok === false) {
-      fail(ctx, 422, `根任务（${String(input.rootTaskId)}）归属证明失败：不属于当前部署`, {
+      fail(ctx, 422, `根任务（${rootTaskId}）归属证明失败：不属于当前部署`, {
         code: 'ownership_unavailable',
       })
       return
     } else if (process.env.OUTCOME_ALLOW_UNVERIFIED_ROOT !== '1') {
-      fail(ctx, 422, `根任务（${String(input.rootTaskId)}）归属不可证明`, {
+      fail(ctx, 422, `根任务（${rootTaskId}）归属不可证明`, {
         code: 'ownership_unavailable',
         problems: ['根任务归属不可证明（批一未接任务系统）；试点可设 OUTCOME_ALLOW_UNVERIFIED_ROOT=1 显式放行'],
       })
       return
+    }
+    // 根任务归属（批一变更 6）：非超管发起人须为根任务创建人或负责人，且只能给自己建合同。
+    // 超管不受限（替他人建合同、为无关系的任务建合同都由超管做）。
+    if (principal?.role !== 'super_admin' && ownership?.ok === true) {
+      const owner = String(input.ownerPersonId ?? '')
+      const problems: string[] = []
+      if (ownership.actorRelated !== true)
+        problems.push(`根任务（${rootTaskId}）的创建人或负责人里没有当前登录人（${actor}）：非超级管理员只能为自己的根任务建模业务结果`)
+      if (owner !== actor) problems.push(`ownerPersonId（${owner}）须为发起人本人（${actor}）`)
+      if (problems.length) {
+        fail(ctx, 422, `根任务（${rootTaskId}）归属证明失败：非超级管理员只能为自己的根任务建模业务结果`, {
+          code: 'ownership_unavailable',
+          problems,
+        })
+        return
+      }
     }
     const result = createContract({ ...contract, ...(clientRequestId ? { clientRequestId } : {}) } as never, actor)
     if (!result.ok || !result.contract) {
@@ -945,12 +1085,28 @@ export function createOutcomeRoutes(opts: OutcomeControllerOptions = {}): Router
     }
     const scope = readScopeOf(contract, actorOf(ctx))
     const team = getTeam(id) // 未确认/坏档→null（fail-soft 不猜数）
+    const pending = pendingCoSignOf(id, contract) // 两段式联签：当前待联签提案，没有则 null
     ok(ctx, {
       contract: scope === 'full' ? contract : contractMetadata(contract),
       team: team === null ? null : scope === 'full' ? team : teamMetadata(team),
       readScope: scope,
+      pendingCoSign: pending ? coSignViewOf(pending, scope) : null,
       ...admissionPayload(contract, opts, scope),
     })
+  })
+
+  // GET /:id/co-sign：当前待联签提案。责任人/验证责任人（读面 full）看到提案内容；
+  // 其他登录人只见提案号与种类（裁决理由、修订补丁属于合同正文，metadata 档不给）。
+  router.get('/:id/co-sign', async (ctx) => {
+    const id = String(ctx.params.id ?? '')
+    const contract = getContract(id)
+    if (!contract) {
+      fail(ctx, 404, '合同不存在', { code: 'not_found' })
+      return
+    }
+    const scope = readScopeOf(contract, actorOf(ctx))
+    const pending = pendingCoSignOf(id, contract)
+    ok(ctx, { pendingCoSign: pending ? coSignViewOf(pending, scope) : null })
   })
 
   // PUT /:id：修订（owner only；白名单挑 patch，expectedVersion 乐观并发）
@@ -981,22 +1137,28 @@ export function createOutcomeRoutes(opts: OutcomeControllerOptions = {}): Router
       return
     }
     // D3 验收线冻结：observing 起 acceptance 与 measures 的 target/operator 冻结，
-    // 变更须 verificationOwnerId 联签（coSign=当前 verificationOwnerId）；冻结前维持
-    // owner 单签。冻结修订仍走 version+1 与乐观并发，不另起状态码。
+    // 变更须 verificationOwnerId 联签；冻结前维持 owner 单签。
+    // 两段式（批一变更 6）：触碰冻结字段的修订只落提案并回 202，合同不变；验证责任人
+    // 调 POST /:id/co-sign 后才生效。请求体里的 coSign 字符串不参与判定。
     if ((ACCEPTANCE_FROZEN_STATUSES as readonly string[]).includes(contract.status)) {
       const touched = frozenAcceptanceTouched(contract, patch as Partial<OutcomeContract>)
       if (touched.length) {
-        const coSign = typeof body.coSign === 'string' ? body.coSign.trim() : ''
-        if (coSign !== contract.verificationOwnerId) {
-          fail(ctx, 422, '验收线已冻结（D3）：冻结字段修订须验证责任人联签', {
-            code: 'cosign_required',
-            problems: [
-              `触碰冻结字段：${touched.join('、')}`,
-              `修订须携带 coSign=合同当前 verificationOwnerId（${contract.verificationOwnerId}）`,
-            ],
-          })
+        if (expectedVersion !== contract.version) {
+          fail(ctx, 409, `修订绑定版本不符（请求 v${expectedVersion}，当前 v${contract.version}）`, { code: 'version_conflict' })
           return
         }
+        const view = proposeCoSign(id, contract, actor, 'frozen_revision', { patch, expectedVersion }, touched)
+        if (!view) {
+          fail(ctx, 500, '联签提案写入失败', { code: 'write_failed' })
+          return
+        }
+        ok(ctx, {
+          pendingCoSign: view,
+          contract,
+          ...admissionPayload(contract, opts, readScopeOf(contract, actor)),
+        })
+        ctx.status = 202
+        return
       }
     }
     const result = updateContract(id, patch as never, expectedVersion, actor)
@@ -1478,7 +1640,123 @@ export function createOutcomeRoutes(opts: OutcomeControllerOptions = {}): Router
     })
   })
 
-  // POST /:id/settlement：结算签署（owner only；observing 起步；机器建议不代决）
+  /** 批二 T6：结算触发学习候选（双闸 learningOptIn×EXPERIENCE_INJECT；幂等按
+   *  settlementId）——fail-soft：存储异常 warn 不改结算结果（学习是派生面）。 */
+  const settlementLearningOf = (contract: OutcomeContract, settlement: Record<string, unknown>) =>
+    import('./learning').then(({ generateLearningCandidate }) =>
+      generateLearningCandidate(contract, {
+        settlementId: String(settlement.settlementId),
+        verdict: String(settlement.verdict),
+        rationale: String(settlement.rationale ?? ''),
+        signedAt: settlement.signedAt as number,
+      }),
+    ).catch((err: unknown) => ({
+      generated: false,
+      reason: `学习候选生成异常（不阻断结算）：${err instanceof Error ? err.message : String(err)}`,
+    }))
+
+  /** 结算落账（两段式联签的第二段）：按账上提案重跑全部校验后入账。三步写序与单段式
+   *  时代相同（结算事件 → 状态迁移事件 → 合同落盘），中间加一条联签事件。每一步都先看账：
+   *  同 settlementId 的结算事件、同提案号的联签事件、同 settlementId 的迁移事件已在账上
+   *  就跳过，中途失败后重试不重复落账。 */
+  const settleFromProposal = async (
+    contract: OutcomeContract,
+    record: CoSignRecord,
+    actor: string,
+  ): Promise<Record<string, unknown>> => {
+    const id = contract.outcomeId
+    const input = record.proposal.input
+    const measurements = listMeasurements(id)
+    const suggestion = suggestVerdict(contract, measurements)
+    // 提案到联签之间在账测量可能变了：入参校验原样重跑
+    const validation = validateSettlementInput(input, contract, measurements)
+    if (validation.problems.length) {
+      throw new SettleRefused(422, '结算入参非法', 'invalid_input', validation.problems)
+    }
+    if (input.verdict === 'unknown' && typeof input.nextReviewAt === 'number' && input.nextReviewAt <= Date.now()) {
+      throw new SettleRefused(422, 'nextReviewAt 必须晚于签署时刻', 'invalid_input', [
+        'verdict=unknown 的 nextReviewAt 必须晚于签署时刻（不得排在过去）',
+      ])
+    }
+    // D4 运营就绪门：提案后团队可能变动，联签时再查一遍
+    const readiness = checkOperationalReadiness(contract, getTeam(id))
+    if (!readiness.ok) {
+      throw new SettleRefused(422, '运营就绪检查未通过（D4）', 'not_operationally_ready', readiness.reasons)
+    }
+
+    const settlementId = String(input.settlementId ?? '')
+    const signedBefore = listEvents(id, 'settlement_signed').find(
+      (e) => (e.payload as { settlementId?: unknown }).settlementId === settlementId,
+    )
+    const settlement: Record<string, unknown> = signedBefore
+      ? (signedBefore.payload as { settlement: Record<string, unknown> }).settlement
+      : {
+          settlementId,
+          outcomeId: id,
+          contractVersion: contract.version,
+          verdict: String(input.verdict),
+          rationale: typeof input.rationale === 'string' ? input.rationale.trim() : '',
+          measurementIds: Array.isArray(input.measurementIds) ? (input.measurementIds as string[]) : [],
+          ...(nonEmpty(input.gapNote) ? { gapNote: input.gapNote } : {}),
+          ...(typeof input.nextReviewAt === 'number' ? { nextReviewAt: input.nextReviewAt } : {}),
+          // 两个签名都取服务端身份：signedBy=提案时的责任人，coSignedBy=本次联签人
+          signedBy: record.proposedBy,
+          coSignedBy: actor,
+          signedAt: record.proposedAt,
+          coSignedAt: Date.now(),
+        }
+    if (!signedBefore) {
+      const signed = appendEvent(
+        id,
+        'settlement_signed',
+        { settlementId, verdict: settlement.verdict, settlement },
+        actor,
+        contract.version,
+      )
+      if (!signed.ok) throw new SettleRefused(500, '结算事件写入失败', 'write_failed')
+    }
+    const proposalId = record.proposal.proposalId
+    const recordedBefore = listEvents(id, 'cosign_recorded').some(
+      (e) => (e.payload as { proposalId?: unknown }).proposalId === proposalId,
+    )
+    if (!recordedBefore) {
+      const recorded = appendEvent(
+        id,
+        'cosign_recorded',
+        { proposalId, kind: 'settlement', proposedBy: record.proposedBy, coSignedBy: actor },
+        actor,
+        contract.version,
+      )
+      if (!recorded.ok) {
+        throw new SettleRefused(500, '联签事件写入失败（结算已入账，重试自愈）', 'write_failed')
+      }
+    }
+    const movedBefore = listEvents(id, 'status_changed').some(
+      (e) =>
+        (e.payload as { to?: unknown; settlementId?: unknown }).to === 'settled' &&
+        (e.payload as { settlementId?: unknown }).settlementId === settlementId,
+    )
+    if (!movedBefore) {
+      const moved = appendEvent(
+        id,
+        'status_changed',
+        { from: contract.status, to: 'settled', settlementId },
+        actor,
+        contract.version,
+      )
+      if (!moved.ok) {
+        throw new SettleRefused(500, '结算后状态迁移事件写入失败（结算已入账，重试自愈）', 'write_failed')
+      }
+    }
+    const next: OutcomeContract = { ...contract, status: 'settled', updatedAt: Date.now() }
+    if (!persistContract(next)) {
+      throw new SettleRefused(500, '合同落盘失败（结算已入账，读侧以合同为准，可重试自愈）', 'write_failed')
+    }
+    return { settlement, suggestion, learning: await settlementLearningOf(next, settlement) }
+  }
+
+  // POST /:id/settlement：结算提案（owner only；observing 起步；机器建议不代决；
+  // 校验通过后回 202 待联签，验证责任人联签后才入账）
   router.post('/:id/settlement', async (ctx) => {
     const actor = actorOf(ctx)
     const id = String(ctx.params.id ?? '')
@@ -1568,14 +1846,8 @@ export function createOutcomeRoutes(opts: OutcomeControllerOptions = {}): Router
       })
       return
     }
-    // D4 结算双签：owner（actor 经 authz）之外，verificationOwner 也须在请求里联签
-    // （coSign=当前 verificationOwnerId），缺一拒绝。
-    const coSignCheck = validateSettlementCoSign(body, contract)
-    if (coSignCheck.problems.length) {
-      fail(ctx, 422, '结算双签缺一（D4）', { code: 'cosign_required', problems: coSignCheck.problems })
-      return
-    }
     // D4 运营就绪门：团队 active 且成员非空＋rollbackTrigger 已登记，缺一 422 带原因码。
+    // 就绪门在提案时就查——责任人当场看到缺什么；联签时再查一遍（团队可能在中间变动）。
     const readiness = checkOperationalReadiness(contract, getTeam(id))
     if (!readiness.ok) {
       fail(ctx, 422, '运营就绪检查未通过（D4）', {
@@ -1584,62 +1856,132 @@ export function createOutcomeRoutes(opts: OutcomeControllerOptions = {}): Router
       })
       return
     }
-    const settlement = {
+    // 两段式联签（批一变更 6）：责任人的结算请求只落提案并回 202——合同不动、不出结算；
+    // 验证责任人调 POST /:id/co-sign 联签后才入账。请求体里的 coSign 字符串被忽略。
+    const view = proposeCoSign(id, contract, actor, 'settlement', {
       settlementId: settlementId ?? `set-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
-      outcomeId: id,
-      contractVersion: contract.version,
-      verdict: String(body.verdict),
-      rationale: typeof body.rationale === 'string' ? body.rationale.trim() : '',
-      measurementIds: body.measurementIds as string[],
-      ...(nonEmpty(body.gapNote) ? { gapNote: body.gapNote } : {}),
-      ...(typeof body.nextReviewAt === 'number' ? { nextReviewAt: body.nextReviewAt } : {}),
-      signedBy: actor, // 服务端身份，客户端传值忽略
-      // D4 双签留痕：联签人随结算正身入追加制事件账（verificationOwnerId 服务端取值，客户端冒传不算）
-      coSignedBy: contract.verificationOwnerId,
-      signedAt: Date.now(),
-    }
-    const signed = appendEvent(
-      id,
-      'settlement_signed',
-      { settlementId: settlement.settlementId, verdict: settlement.verdict, settlement },
-      actor,
-      contract.version,
-    )
-    if (!signed.ok) {
-      fail(ctx, 500, '结算事件写入失败', { code: 'write_failed' })
+      verdict: body.verdict,
+      rationale: body.rationale,
+      measurementIds: body.measurementIds,
+      gapNote: body.gapNote,
+      nextReviewAt: body.nextReviewAt,
+    })
+    if (!view) {
+      fail(ctx, 500, '联签提案写入失败', { code: 'write_failed' })
       return
     }
-    const moved = appendEvent(
-      id,
-      'status_changed',
-      { from: contract.status, to: 'settled', settlementId: settlement.settlementId },
-      actor,
-      contract.version,
-    )
-    if (!moved.ok) {
-      fail(ctx, 500, '结算后状态迁移事件写入失败（结算已入账，重试自愈）', { code: 'write_failed' })
+    ok(ctx, { pendingCoSign: view, suggestion })
+    ctx.status = 202
+  })
+
+  // POST /:id/co-sign：验证责任人以本人登录身份联签（两段式联签的第二段，批一变更 6）。
+  // 只认服务端身份——必须是合同当前的 verificationOwnerId 且在人员名单中 active，
+  // 请求里带任何名字都不算。落账前重跑提案时的全部校验：提案须是最新一笔、未被联签、
+  // 基于合同当前版本；结算还重跑入参校验与运营就绪门。
+  router.post('/:id/co-sign', async (ctx) => {
+    const actor = actorOf(ctx)
+    const id = String(ctx.params.id ?? '')
+    const contract = getContract(id)
+    if (!contract) {
+      fail(ctx, 404, '合同不存在', { code: 'not_found' })
       return
     }
-    const next: OutcomeContract = { ...contract, status: 'settled', updatedAt: Date.now() }
-    if (!persistContract(next)) {
-      fail(ctx, 500, '合同落盘失败（结算已入账，读侧以合同为准，可重试自愈）', { code: 'write_failed' })
+    if (actor !== contract.verificationOwnerId || !activePersonIds().has(actor)) {
+      fail(ctx, 403, '只有合同当前的验证责任人可以联签（以本人登录身份操作）', { code: 'forbidden' })
       return
     }
-    // 批二 T6：结算触发学习候选（双闸 learningOptIn×EXPERIENCE_INJECT；幂等按
-    // settlementId）——fail-soft：存储异常 warn 不改结算结果（学习是派生面）。
-    let learning: { generated: boolean; reason: string; candidateId?: string } | null = null
-    try {
-      const { generateLearningCandidate } = await import('./learning')
-      learning = generateLearningCandidate(next, {
-        settlementId: settlement.settlementId,
-        verdict: settlement.verdict,
-        rationale: settlement.rationale,
-        signedAt: settlement.signedAt,
+    const body = bodyOf(ctx)
+    const requestedId = nonEmpty(body.proposalId) ? body.proposalId.trim() : ''
+    const latest = latestCoSignOf(id)
+    if (!latest) {
+      fail(ctx, 404, '没有待联签的提案', { code: 'proposal_not_found' })
+      return
+    }
+    if (requestedId && requestedId !== latest.proposal.proposalId) {
+      fail(ctx, 409, `提案（${requestedId}）已被更新的提案（${latest.proposal.proposalId}）取代`, { code: 'proposal_stale' })
+      return
+    }
+    const { proposal, proposedBy } = latest
+    if (latest.recorded) {
+      // 重试幂等：这笔提案已经联签过，返回原结果，不重复落账
+      if (proposal.kind === 'settlement') {
+        const signed = listEvents(id, 'settlement_signed').find(
+          (e) => (e.payload as { settlementId?: unknown }).settlementId === proposal.input.settlementId,
+        )
+        if (signed) {
+          ok(ctx, { replayed: true, settlement: (signed.payload as { settlement: unknown }).settlement, contract })
+          return
+        }
+      } else {
+        ok(ctx, { replayed: true, contract, coSignedBy: actor })
+        return
+      }
+    }
+    if (proposal.baseVersion !== contract.version) {
+      fail(ctx, 409, `提案基于合同 v${proposal.baseVersion}，合同已到 v${contract.version}：请责任人重新提交`, {
+        code: 'proposal_stale',
       })
-    } catch (err) {
-      learning = { generated: false, reason: `学习候选生成异常（不阻断结算）：${(err as Error).message}` }
+      return
     }
-    created(ctx, { settlement, suggestion, learning })
+    if (proposal.kind === 'settlement') {
+      if (contract.status !== 'observing') {
+        fail(ctx, 422, `仅 observing 合同可结算（当前 ${contract.status}）`, {
+          code: 'illegal_transition',
+          problems: [`仅 observing 合同可结算（当前 ${contract.status}）；settled/cancelled 为终态，draft/active 须先走 observing`],
+        })
+        return
+      }
+      let settled: Record<string, unknown>
+      try {
+        settled = await settleFromProposal(contract, latest, actor)
+      } catch (err) {
+        if (err instanceof SettleRefused) {
+          fail(ctx, err.status, err.message, { code: err.code, problems: err.problems })
+          return
+        }
+        throw err
+      }
+      created(ctx, settled)
+      return
+    }
+    // 冻结修订提案：按提案里的补丁与期望版本修订（updateContract 自带乐观并发与
+    // contract_updated 事件），修订生效后再记联签事件。
+    const patch = (proposal.input.patch ?? {}) as Record<string, unknown>
+    const expectedVersion = proposal.input.expectedVersion
+    const touched = frozenAcceptanceTouched(contract, patch as Partial<OutcomeContract>)
+    if (!touched.length || typeof expectedVersion !== 'number') {
+      fail(ctx, 409, '提案内容对当前合同已不构成验收线变更', { code: 'proposal_stale' })
+      return
+    }
+    const activeProblems = activeProblemsFor(
+      [patch.ownerPersonId, patch.verificationOwnerId].filter(nonEmpty),
+    )
+    if (activeProblems.length) {
+      fail(ctx, 422, 'owner/verifier 未在人员名单激活', { code: 'invalid_input', problems: activeProblems })
+      return
+    }
+    const result = updateContract(id, patch as never, expectedVersion, actor)
+    if (!result.ok || !result.contract) {
+      const status = result.code === 'version_conflict' ? 409 : result.code === 'write_failed' ? 500 : 422
+      fail(ctx, status, `联签修订失败（${result.code ?? 'invalid_input'}）`, { code: result.code, problems: result.problems })
+      return
+    }
+    const recorded = appendEvent(
+      id,
+      'cosign_recorded',
+      { proposalId: proposal.proposalId, kind: 'frozen_revision', proposedBy, touched, coSignedBy: actor },
+      actor,
+      result.contract.version,
+    )
+    if (!recorded.ok) {
+      fail(ctx, 500, '联签事件写入失败（修订已生效，重试自愈）', { code: 'write_failed' })
+      return
+    }
+    ok(ctx, {
+      contract: result.contract,
+      coSignedBy: actor,
+      ...admissionPayload(result.contract, opts, readScopeOf(result.contract, actor)),
+    })
   })
 
   // GET /:id/settlement：结算读面（T13/T14 双报缺口补齐）。
@@ -2356,5 +2698,5 @@ export function createOutcomeRoutes(opts: OutcomeControllerOptions = {}): Router
 export const outcomeRoutes: Router = createOutcomeRoutes({
   tasksTerminalOf,
   taskSummaryOf: rootTaskSummary,
-  verifyRootTask,
+  verifyRootTask: verifyRootTaskFor,
 })

@@ -12,6 +12,8 @@
 // 权限（spec §4.6）：激活/取消/结算=owner；观察迁移/测量=owner 或 verifier；
 // 服务端另有 owner/verifier 须在人员名单 active 的守卫，前端无从判断，
 // 只按登录名比对禁用并示因，终裁以服务端 403 为准。
+// 两段式联签（2026-12-09 批一变更 6）：责任人提交结算只落提案，面板显示「待验证责任人
+// 联签」；验证责任人以本人登录身份点联签后才入账。待联签提案读失败只隐去本区，不炸段。
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { getStoredUsername } from '@/api/client'
@@ -30,10 +32,13 @@ import {
   settleOutcome,
   submitMeasurement,
   transitionOutcome,
+  coSignProposal,
+  fetchPendingCoSign,
   OutcomeApiError,
   OutcomeWorkbenchDisabledError,
   type MeasureOperator,
   type OutcomeContract,
+  type OutcomeCoSignProposal,
   type OutcomeMeasurement,
   type OutcomeSettlement,
   type OutcomeSettlementSuperseded,
@@ -56,6 +61,10 @@ const VERDICT_LABEL: Record<string, string> = {
   achieved: '达成', partial: '部分达成', missed: '未达成', unknown: '无法判定（证据缺口）',
 }
 const OPERATOR_LABEL: Record<string, string> = { gte: '≥', lte: '≤', eq: '＝' }
+/** 提案种类中文名：结算提案与验收线修订提案共用一套联签流程。 */
+const COSIGN_KIND_LABEL: Record<string, string> = { settlement: '结算', frozen_revision: '验收线修订' }
+/** 验收线已冻结的合同状态（与服务端 ACCEPTANCE_FROZEN_STATUSES 同口径）：只有这些状态下才可能有待联签提案。 */
+const COSIGN_POSSIBLE_STATUSES = new Set(['observing', 'settled'])
 const ADMISSION_STATE_LABEL: Record<string, string> = {
   valid: '签署有效',
   missing: '尚未签署',
@@ -127,6 +136,8 @@ const readDegraded = ref(false)
 // 会话内回显（读面降级时的实时来源；正常态由服务端读面覆盖）
 const sessionMeasurements = ref<Map<string, OutcomeMeasurement>>(new Map())
 const sessionSettlement = ref<OutcomeSettlement | null>(null)
+// 两段式联签：当前待联签提案（服务端读面；责任人刚提交时先用手里的提案响应）
+const pendingCoSign = ref<OutcomeCoSignProposal | null>(null)
 
 async function load(): Promise<void> {
   loading.value = true
@@ -142,6 +153,7 @@ async function load(): Promise<void> {
   readDegraded.value = false
   sessionMeasurements.value = new Map()
   sessionSettlement.value = null
+  pendingCoSign.value = null
   if (!props.taskId) { loading.value = false; return }
   try {
     contract.value = await fetchOutcomeByRoot(props.taskId)
@@ -188,6 +200,14 @@ async function load(): Promise<void> {
       if (err instanceof OutcomeWorkbenchDisabledError) gateOff.value = true
       else readDegraded.value = true
     }
+    // 待联签提案：只有验收线已冻结的合同状态才可能有；读失败（非门关）只隐去本区
+    if (COSIGN_POSSIBLE_STATUSES.has(contract.value.status)) {
+      try {
+        pendingCoSign.value = await fetchPendingCoSign(contract.value.outcomeId)
+      } catch (err) {
+        if (err instanceof OutcomeWorkbenchDisabledError) gateOff.value = true
+      }
+    }
   }
 }
 
@@ -205,7 +225,7 @@ const isOwner = computed(() => !!contract.value && actor !== '' && actor === con
 const isVerifier = computed(() => !!contract.value && actor === contract.value.verificationOwnerId)
 const authzNote = computed(() => {
   if (!contract.value || isOwner.value) return ''
-  if (isVerifier.value) return '验证责任人（verifier）仅可发起观察迁移与提交测量；激活/取消/结算仅结果责任人可操作'
+  if (isVerifier.value) return '验证责任人（verifier）可发起观察迁移、提交测量与联签；激活/取消/提交结算仅结果责任人可操作'
   return `仅结果责任人（owner）或验证责任人（verifier）可操作（当前登录：${actor || '未登录'}）`
 })
 
@@ -373,7 +393,7 @@ async function doSettle(): Promise<void> {
       ...[...sessionMeasurements.value.values()].map((m) => m.measurementId),
       ...Object.values(serverLatest.value).map((m) => m.measurementId),
     ])
-    const s = await settleOutcome(contract.value.outcomeId, {
+    const result = await settleOutcome(contract.value.outcomeId, {
       verdict: settleVerdict.value,
       rationale: settleRationale.value.trim(),
       measurementIds: [...referenced],
@@ -382,11 +402,20 @@ async function doSettle(): Promise<void> {
         ? { gapNote: settleGapNote.value.trim(), nextReviewAt: parseNextReview() ?? undefined }
         : {}),
     })
-    sessionSettlement.value = s
     settleVerdict.value = ''
     settleRationale.value = ''
     settleGapNote.value = ''
     settleNextReview.value = ''
+    if (result.pending === true) {
+      // 两段式联签：只落了提案，合同仍在观察期；联签由验证责任人以本人身份完成
+      pendingCoSign.value = result.proposal
+      actionMsg.value = {
+        ok: true,
+        text: `结算提案已提交，待验证责任人（${contract.value.verificationOwnerId}）联签后生效；合同仍在观察期`,
+      }
+      return
+    }
+    sessionSettlement.value = result.settlement
     actionMsg.value = { ok: true, text: '结算已签署（合同进入已结算终态）' }
     // 结算改变合同状态，重读正身
     try {
@@ -396,6 +425,44 @@ async function doSettle(): Promise<void> {
     actionMsg.value = { ok: false, text: err instanceof Error ? err.message : String(err) }
   } finally {
     settleBusy.value = false
+  }
+}
+
+// ---------- 两段式联签（验证责任人以本人登录身份操作） ----------
+const cosignBusy = ref(false)
+const cosignErr = ref('')
+const pendingKindLabel = computed(() => {
+  const kind = pendingCoSign.value?.kind ?? ''
+  return COSIGN_KIND_LABEL[kind] ?? kind
+})
+const pendingVerdictLabel = computed(() => {
+  const verdict = pendingCoSign.value?.input?.verdict
+  return typeof verdict === 'string' ? VERDICT_LABEL[verdict] ?? verdict : ''
+})
+const pendingRationale = computed(() => {
+  const rationale = pendingCoSign.value?.input?.rationale
+  return typeof rationale === 'string' ? rationale : ''
+})
+
+async function doCoSign(): Promise<void> {
+  if (!contract.value || !pendingCoSign.value || cosignBusy.value) return
+  cosignErr.value = ''
+  cosignBusy.value = true
+  const kind = pendingCoSign.value.kind
+  try {
+    const result = await coSignProposal(contract.value.outcomeId, pendingCoSign.value.proposalId)
+    if (kind === 'settlement' && result.settlement) sessionSettlement.value = result.settlement
+    actionMsg.value = {
+      ok: true,
+      text: kind === 'settlement' ? '已联签，结算生效（合同进入已结算终态）' : '已联签，验收线修订生效',
+    }
+    // 联签改变合同（状态或版本），整段重读；重读失败保留刚拿到的回显
+    await load()
+    if (kind === 'settlement' && result.settlement) sessionSettlement.value = result.settlement
+  } catch (err) {
+    cosignErr.value = err instanceof Error ? err.message : String(err)
+  } finally {
+    cosignBusy.value = false
   }
 }
 
@@ -787,7 +854,10 @@ async function doCreateOutcome(): Promise<void> {
           <span class="outcome-verdict" :class="`is-${shownSettlement.verdict}`">
             {{ VERDICT_LABEL[shownSettlement.verdict] }}
           </span>
-          <span class="outcome-hint">由 {{ shownSettlement.signedBy }} 于 {{ fmtTs(shownSettlement.signedAt) }} 签署</span>
+          <!-- 两段式入账的结算带联签人；联签制之前的存量结算没有这两位，照旧只显示签署人 -->
+          <span class="outcome-hint" data-testid="outcome-settlement-signed">
+            由 {{ shownSettlement.signedBy }} 于 {{ fmtTs(shownSettlement.signedAt) }} 签署<template v-if="shownSettlement.coSignedBy">，{{ shownSettlement.coSignedBy }} 于 {{ fmtTs(shownSettlement.coSignedAt) }} 联签</template>
+          </span>
         </div>
         <p class="outcome-settlement__rationale">{{ shownSettlement.rationale }}</p>
         <p v-if="shownSettlement.verdict === 'unknown' && shownSettlement.gapNote" class="outcome-settlement__gap" data-testid="outcome-settlement-gap">
@@ -907,9 +977,9 @@ async function doCreateOutcome(): Promise<void> {
         </div>
       </div>
 
-      <!-- 结算表单（owner only；仅观察期） -->
+      <!-- 结算表单（owner only；仅观察期。提交后等验证责任人联签） -->
       <div v-if="contract.status === 'observing'" class="outcome-settle-form">
-        <div class="outcome-settle-form__head">结算签署（仅结果责任人）</div>
+        <div class="outcome-settle-form__head">提交结算提案（仅结果责任人）</div>
         <template v-if="isOwner">
           <select v-model="settleVerdict" data-testid="outcome-settle-verdict">
             <option value="" disabled>请选择裁决</option>
@@ -942,11 +1012,40 @@ async function doCreateOutcome(): Promise<void> {
             data-testid="outcome-settle-submit"
             :disabled="settleBusy"
             @click="doSettle"
-          >{{ settleBusy ? '签署中…' : '签署结算' }}</button>
+          >{{ settleBusy ? '提交中…' : '提交结算提案' }}</button>
           <p v-if="settleErr" class="outcome-err" data-testid="outcome-settle-err">{{ settleErr }}</p>
         </template>
         <p v-else class="outcome-authz" data-testid="outcome-settle-authz">
-          仅结果责任人（owner: {{ contract.ownerPersonId }}）可签署业务裁决，验证责任人不得代签（当前登录：{{ actor || '未登录' }}）
+          仅结果责任人（owner: {{ contract.ownerPersonId }}）可提交结算提案，验证责任人不得代签，只能在提案后联签（当前登录：{{ actor || '未登录' }}）
+        </p>
+      </div>
+
+      <!-- 两段式联签：责任人提交提案后，等验证责任人以本人身份联签 -->
+      <div v-if="pendingCoSign" class="outcome-settle-form" data-testid="outcome-cosign-pending">
+        <div class="outcome-settle-form__head">待验证责任人联签</div>
+        <p class="outcome-hint" data-testid="outcome-cosign-summary">
+          结果责任人（{{ pendingCoSign.proposedBy }}）已提交{{ pendingKindLabel }}提案，验证责任人（{{ contract.verificationOwnerId }}）联签后才生效。
+        </p>
+        <template v-if="isVerifier && pendingCoSign.input">
+          <p v-if="pendingVerdictLabel" class="outcome-hint" data-testid="outcome-cosign-verdict">提案裁决：{{ pendingVerdictLabel }}</p>
+          <p v-if="pendingRationale" class="outcome-hint" data-testid="outcome-cosign-rationale">理由：{{ pendingRationale }}</p>
+          <p v-if="pendingCoSign.touched?.length" class="outcome-hint" data-testid="outcome-cosign-touched">
+            触碰验收线：{{ pendingCoSign.touched.join('、') }}
+          </p>
+          <button
+            type="button"
+            class="outcome-btn outcome-btn--primary"
+            data-testid="outcome-cosign-submit"
+            :disabled="cosignBusy"
+            @click="doCoSign"
+          >{{ cosignBusy ? '联签中…' : '联签并生效' }}</button>
+          <p v-if="cosignErr" class="outcome-err" data-testid="outcome-cosign-err">{{ cosignErr }}</p>
+        </template>
+        <p v-else-if="isVerifier" class="outcome-authz" data-testid="outcome-cosign-noread">
+          提案内容读取不到，暂不能联签（请刷新面板重试）
+        </p>
+        <p v-else class="outcome-authz" data-testid="outcome-cosign-authz">
+          等待验证责任人（{{ contract.verificationOwnerId }}）联签（当前登录：{{ actor || '未登录' }}）
         </p>
       </div>
 

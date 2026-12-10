@@ -8,7 +8,8 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
+import { isDirectRun } from './lib/cli-contract.mjs'
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)))
 const ACCEPTED_PATH = resolve(ROOT, 'config/accepted-vulnerabilities.json')
@@ -203,5 +204,5 @@ function main() {
 }
 
 // 作为 CLI 执行时才跑 main；被单测 import 时保持无副作用（清单解析走导出的 loadAccepted）。
-const isCli = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
+const isCli = isDirectRun(import.meta.url)
 if (isCli) main()

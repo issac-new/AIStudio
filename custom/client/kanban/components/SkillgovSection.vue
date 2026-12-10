@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { authFetch } from '@/custom/ide/utils/auth-fetch'
+import { failureReasonOf } from '@/custom/shared/http'
 
 interface RoleMapping { suffix: string; sources: Array<{ profile: string; skill: string }>; note?: string }
 interface LessonEntry { profile: string; skill: string; lines: number; tail: string[] }
@@ -42,10 +43,12 @@ async function runGenerator(): Promise<void> {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(f),
     })
-    const data = (await res.json()) as { ok?: boolean; targetDir?: string; detail?: string; output?: string }
+    // 失败原因的读法与别处同源：本域老端点写 detail，平台路由政策的 403（执行面限超管）走统一信封只有 error。
+    // 此前只读 detail，被政策拒时显示成「失败：未知」。
+    const data = (await res.json()) as { ok?: boolean; targetDir?: string; output?: string }
     genMsg.value = data.ok
       ? `生成完成 → ${data.targetDir}${data.output ? `\n${data.output.slice(-600)}` : ''}`
-      : `失败：${data.detail ?? '未知'}`
+      : `失败：${failureReasonOf(data) || '未知'}`
   } catch (err) {
     genMsg.value = `请求失败：${err instanceof Error ? err.message : String(err)}`
   } finally { genBusy.value = false }
@@ -67,10 +70,10 @@ async function saveRoles(): Promise<void> {
       method: 'PUT', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ mappings: parsed }),
     })
-    const data = (await res.json()) as { ok?: boolean; detail?: string }
+    const data = (await res.json()) as { ok?: boolean }
     rolesMsg.value = data.ok
       ? '已保存（历史登记面：此表无执行管线；生效期望源=中央仓 skill-provisioning.json，见技能治理→供给对账页签）'
-      : `保存失败：${data.detail ?? ''}`
+      : `保存失败：${failureReasonOf(data)}`
     await refreshRoles()
   } catch (err) { rolesMsg.value = `JSON 解析失败：${err instanceof Error ? err.message : String(err)}` }
 }

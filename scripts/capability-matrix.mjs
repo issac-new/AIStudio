@@ -14,6 +14,7 @@
 import { existsSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isDirectRun } from './lib/cli-contract.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const MATRIX = join(ROOT, 'config/capability-acceptance.json')
@@ -105,7 +106,7 @@ function main(argv = process.argv.slice(2), out = process.stdout, err = process.
   return report.pass ? 0 : 1
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isDirectRun(import.meta.url)) {
   process.exit(main())
 }
 export { main }

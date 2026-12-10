@@ -6,9 +6,10 @@
 //
 // 用法：node scripts/diagram-export-png.mjs <src.html> <out.png> [scale=2]
 // 退出码：0 成功；2 参数错；1 渲染/浏览器失败（stderr 含原因）。
-import { fileURLToPath, pathToFileURL } from 'node:url'
-import { existsSync, realpathSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
+import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { isDirectRun } from './lib/cli-contract.mjs'
 
 const NETWORK_IDLE_TIMEOUT_MS = 15_000
 const FALLBACK_SETTLE_MS = 4_000
@@ -106,16 +107,7 @@ async function main() {
 }
 
 // 只在作为命令行入口时执行主流程；被单测导入时不执行。两侧都取真实路径，避免经符号链接调用时误判。
-function isEntryPoint() {
-  if (!process.argv[1]) return false
-  // 只包住取真实路径这一步（文件不存在或无法解析时视为非入口）；其他错误照常抛出，不吞。
-  const real = (p) => realpathSync(p)
-  try {
-    return real(resolve(process.argv[1])) === real(fileURLToPath(import.meta.url))
-  } catch {
-    return false
-  }
-}
+const isEntryPoint = () => isDirectRun(import.meta.url)
 if (isEntryPoint()) {
   main().catch((e) => {
     console.error(`[diagram-export-png] 失败：${e.message}`)

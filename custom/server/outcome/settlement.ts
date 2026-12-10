@@ -234,28 +234,9 @@ export function validateSettlementInput(
   return { problems }
 }
 
-// ---------- 结算双签与运营就绪（D4，FDE 批二 2026-12-08） ----------
-
-/** 结算双签把关（D4）：observing→settled 由 owner 单签改为 owner＋verificationOwner
- *  双签——端点 authz 已保证 actor 是 owner，此处校验请求携带验证责任人的联签确认
- *  （coSign 字段等于合同当前 verificationOwnerId），缺一拒绝。
- *  纯函数：不读盘、不取时钟；返回机器可读的 problems（空数组=双签齐）。 */
-export function validateSettlementCoSign(
-  input: unknown,
-  contract: OutcomeContract,
-): SettlementValidation {
-  const s = asRecord(input)
-  if (!s) return { problems: ['输入须为结算请求对象'] }
-  const coSign = typeof s.coSign === 'string' ? s.coSign.trim() : ''
-  if (!coSign) return { problems: ['结算须 verificationOwner 联签：请求须携带 coSign（当前 verificationOwnerId）'] }
-  if (coSign !== contract?.verificationOwnerId)
-    return {
-      problems: [
-        `coSign（${coSign}）须等于合同当前 verificationOwnerId（${contract?.verificationOwnerId ?? '缺失'}）`,
-      ],
-    }
-  return { problems: [] }
-}
+// ---------- 运营就绪（D4，FDE 批二 2026-12-08） ----------
+// 结算的第二个签名不再在本模块判：联签是独立的一次请求（outcome-controller 的
+// POST /:id/co-sign，只认验证责任人的登录身份），请求体里的字符串不算签名。
 
 /** 运营就绪原因码（D4，机械可判定项的词表——端点原样回传 problems，不另造文案）。 */
 export const READINESS_REASONS = {

@@ -48,3 +48,33 @@ export async function authFetch(path: string, init: RequestInit = {}): Promise<R
   }
   return fetch(apiUrl(path), { ...init, headers })
 }
+
+/** 从已解析的失败体里取给人看的原因：统一信封的 error、本域老失败体的 detail 或 message；取不到回空串。
+ *  键的先后只在这里定一次，各面板与封装不得各读各的键。 */
+export function failureReasonOf(body: unknown): string {
+  if (!body || typeof body !== 'object') return ''
+  const record = body as Record<string, unknown>
+  for (const key of ['error', 'detail', 'message']) {
+    const value = record[key]
+    if (typeof value === 'string' && value.trim()) return value.trim()
+  }
+  return ''
+}
+
+/** 读失败响应里给人看的原因：JSON 体按 failureReasonOf 取，非 JSON 体取原文，读不到回空串。
+ *  响应体只能读一次——调用方自己 json() 过的响应改用 failureReasonOf，不要再调这里。 */
+export async function failureReason(res: Response): Promise<string> {
+  const text = (await res.text().catch(() => '')).trim()
+  if (!text) return ''
+  try {
+    return failureReasonOf(JSON.parse(text))
+  } catch {
+    return text
+  }
+}
+
+/** 写请求失败时抛给界面显示的一句话：「〈动作〉 → 〈状态码〉（〈原因〉）」。 */
+export async function describeFailure(action: string, res: Response): Promise<string> {
+  const reason = await failureReason(res)
+  return `${action} → ${res.status}${reason ? `（${reason.slice(0, 160)}）` : ''}`
+}

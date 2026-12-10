@@ -34,6 +34,8 @@ export interface SkillScanResult {
   dir: string
   verdict: SkillScanVerdict
   findings: SkillFinding[]
+  /** findings 超过返回上限被截断（判级仍按全部发现；截断只影响明细）。 */
+  findingsTruncated: boolean
   files: { total: number; scripts: number; binaries: number; symlinks: number }
   frontmatter: { hasName: boolean; nameMatchesDir: boolean; hasDescription: boolean; hasVersion: boolean }
   scannedAt: number
@@ -196,13 +198,20 @@ export function scanSkillDir(dir: string, now: () => number = Date.now): SkillSc
     }
   }
 
-  const capped = findings.slice(0, MAX_FINDINGS_PER_SKILL)
-  const verdict: SkillScanVerdict = capped.some((f) => f.severity === 'high')
-    ? 'dangerous'
-    : capped.some((f) => f.severity === 'medium')
-      ? 'caution'
-      : 'safe'
-  return { name, dir: resolve(dir), verdict, findings: capped, files, frontmatter, scannedAt: now() }
+  // 判级看全部发现，明细才截断。此前先截到上限再判级：第 33 条高危被丢弃后结论可能
+  // 还是 safe/caution（2026-12-09 批一变更 4）。
+  const has = (severity: SkillFindingSeverity): boolean => findings.some((f) => f.severity === severity)
+  const verdict: SkillScanVerdict = has('high') ? 'dangerous' : has('medium') ? 'caution' : 'safe'
+  return {
+    name,
+    dir: resolve(dir),
+    verdict,
+    findings: findings.slice(0, MAX_FINDINGS_PER_SKILL),
+    findingsTruncated: findings.length > MAX_FINDINGS_PER_SKILL,
+    files,
+    frontmatter,
+    scannedAt: now(),
+  }
 }
 
 // ---------- 技能根扫描（默认根=hermes 侧全部装载面） ----------

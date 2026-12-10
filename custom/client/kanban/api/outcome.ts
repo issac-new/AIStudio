@@ -85,7 +85,28 @@ export interface OutcomeSettlement {
   nextReviewAt?: number
   signedBy: string
   signedAt: number
+  /** 联签人（验证责任人的登录身份）与联签时刻；两段式联签入账的结算才有。 */
+  coSignedBy?: string
+  coSignedAt?: number
 }
+
+/** 待联签提案（两段式联签，2026-12-09 批一变更 6）：责任人提交后、验证责任人联签前。 */
+export interface OutcomeCoSignProposal {
+  proposalId: string
+  kind: 'settlement' | 'frozen_revision'
+  proposedBy: string
+  proposedAt: number
+  /** 冻结修订触碰的冻结字段清单。 */
+  touched?: string[]
+  /** 结算提案是裁决、理由等；冻结修订提案是补丁。只有责任人与验证责任人读得到。 */
+  input?: Record<string, unknown>
+}
+
+/** 结算提交的结果：pending=只落了提案、等验证责任人联签（合同仍在观察期）；
+ *  否则是已入账的结算。 */
+export type SettleOutcomeResult =
+  | { pending: true; proposal: OutcomeCoSignProposal }
+  | { pending: false; settlement: OutcomeSettlement }
 
 export interface OutcomeSnapshotSummary {
   snapshotId: string
@@ -348,16 +369,45 @@ export interface SettlementInput {
   nextReviewAt?: number
 }
 
-/** 结算签署（owner only；仅 observing 合同可结算）。 */
+/** 结算提案（owner only；仅 observing 合同）。两段式联签：这里只提交提案（服务端 202），
+ *  验证责任人调 coSignProposal 联签后才入账。 */
 export async function settleOutcome(
   outcomeId: string,
   input: SettlementInput,
-): Promise<OutcomeSettlement> {
+): Promise<SettleOutcomeResult> {
   const j = await requestOutcome(`/api/hermes/outcomes/${encodeURIComponent(outcomeId)}/settlement`, {
     method: 'POST',
     body: JSON.stringify({ ...input, settlementId: genId('set') }),
   })
-  return j.settlement as OutcomeSettlement
+  if (j.pendingCoSign) return { pending: true, proposal: j.pendingCoSign as OutcomeCoSignProposal }
+  return { pending: false, settlement: j.settlement as OutcomeSettlement }
+}
+
+/** 当前待联签提案；没有则 null。提案内容只有责任人与验证责任人读得到。 */
+export async function fetchPendingCoSign(outcomeId: string): Promise<OutcomeCoSignProposal | null> {
+  const j = await requestOutcome(`/api/hermes/outcomes/${encodeURIComponent(outcomeId)}/co-sign`)
+  return (j.pendingCoSign as OutcomeCoSignProposal | null | undefined) ?? null
+}
+
+export interface CoSignResult {
+  /** 这笔提案此前已联签过（重试命中），返回的是原结果。 */
+  replayed: boolean
+  settlement: OutcomeSettlement | null
+  contract: OutcomeContract | null
+}
+
+/** 验证责任人联签（只认登录身份）。结算提案联签后合同进入已结算；冻结修订提案联签后
+ *  修订生效，合同随响应返回。 */
+export async function coSignProposal(outcomeId: string, proposalId: string): Promise<CoSignResult> {
+  const j = await requestOutcome(`/api/hermes/outcomes/${encodeURIComponent(outcomeId)}/co-sign`, {
+    method: 'POST',
+    body: JSON.stringify({ proposalId }),
+  })
+  return {
+    replayed: j.replayed === true,
+    settlement: (j.settlement ?? null) as OutcomeSettlement | null,
+    contract: (j.contract ?? null) as OutcomeContract | null,
+  }
 }
 
 /** 批二 T6：同口径对照投影（只读）。 */

@@ -25,8 +25,8 @@
 //   - 纯函数(计算目标 config 变更)与 IO 分离,守门测试免 HOME 驱动纯函数。
 import { existsSync, readFileSync, writeFileSync } from 'fs';
 import { resolve } from 'path';
-import { pathToFileURL } from 'url';
 import YAML, { YAMLMap, YAMLSeq, Scalar, isMap, isSeq } from 'yaml';
+import { isDirectRun } from '../lib/cli-contract.mjs';
 
 const overlayRoot = resolve(import.meta.dirname, '..', '..');
 export const PUA_SKILLS_DIR = resolve(overlayRoot, 'runtime', 'pua', 'skills');
@@ -139,6 +139,6 @@ function main() {
   console.log('[register-runtime] 完成。新会话生效(技能索引/MCP 工具在会话启动时装载)。');
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (isDirectRun(import.meta.url)) {
   main();
 }

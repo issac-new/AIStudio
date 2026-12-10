@@ -2242,6 +2242,12 @@ MEOF
 # create/upgrade 共用（挂在 _fg_emit_guides 的非 lite 段）；幂等：内容相同不动盘。
 # 一致性守门 custom/__tests__/l2-kit-parity.test.ts 断言副本 = assets/ 原文（单一事实源）。
 _fg_render_l2_kit() {
+  # 干跑零写入：这里是升级路径上唯一真写项目目录的位置（预演承诺项目零写入，
+  # 2026-12-09 探针实证非 lite 档干跑仍落 .swarm-yuan/hooks/）。项目侧渲染留到实升。
+  if [[ "$DRY_RUN" -eq 1 ]]; then
+    echo "  （DRY-RUN：项目侧 .swarm-yuan/hooks 渲染跳过——零写入，实升时渲染）"
+    return 0
+  fi
   git -C "$PROJECT_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1 || return 0
   local _syh="$PROJECT_DIR/.swarm-yuan/hooks" _src _dst
   mkdir -p "$_syh"
@@ -2256,6 +2262,8 @@ _fg_render_l2_kit() {
 }
 
 _fg_install_precommit() {
+# 干跑零写入（纵深）：本函数只在 create 跑，干跑只与 --upgrade 组合；守卫防止日后放开组合时静默写项目。
+[[ "$DRY_RUN" -eq 1 ]] && return 0
 if [[ "$MODE" != "upgrade" && "$PROFILE" != "lite" ]] && git -C "$PROJECT_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   _syh_dir="$PROJECT_DIR/.swarm-yuan/hooks"
   mkdir -p "$_syh_dir"

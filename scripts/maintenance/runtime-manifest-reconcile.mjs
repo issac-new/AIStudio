@@ -24,8 +24,9 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, copyFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 import { routePatchTarget } from '../platform/inject/planner.mjs'
+import { isDirectRun } from '../lib/cli-contract.mjs'
 
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)))
 const MANIFEST_PATH = resolve(ROOT, 'runtime-manifest.json')
@@ -216,7 +217,7 @@ function main(argv = process.argv.slice(2)) {
   }
 }
 
-const isCli = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
+const isCli = isDirectRun(import.meta.url)
 if (isCli) process.exit(main())
 
 export { main }

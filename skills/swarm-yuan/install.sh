@@ -343,9 +343,18 @@ trap 'rm -f "${_tally:-}"' EXIT
 # 已知暴露面（审计 R6，设计权衡保留）：TEST_CMD/BUILD_CMD/MUTATION_CMD 等命令值在门禁中
 # 按原样执行（含 eval 形态）——前提是 precheck.conf 为受信本地产物；目录名注入已由
 # conf-render 的 printf '%q' 封堵。命令值本身不做过滤（过滤即破坏其功能语义）。
+# 暂存验证或复制失败时把旧版放回原位。此前这两处失败只清理暂存区就返回，旧版留在
+# 备份目录、原位为空——提示语写着「保留既有安装」却与事实不符（2026-12-09 批一）。
+# 只在备份目录确实存在时恢复；恢复失败如实报告，调用点一律返回 1。
+_restore_install_backup() {  # $1=备份路径 $2=目标路径
+  [[ -n "${1:-}" && -d "$1" ]] || return 0
+  mv "$1" "$2" && echo "  ↩ 已恢复备份" >&2 || echo "  ✗ 恢复备份失败：$1 → $2（旧版仍在备份目录）" >&2
+}
+
 install_to() {
   local name="$1" skill_dir="$2" cmd_dir="$3"
   local dest="$skill_dir/swarm-yuan"
+  local _bak=""
 
   echo "=== 安装到 ${name} ==="
   echo "  目标: ${dest}"
@@ -386,7 +395,7 @@ install_to() {
     echo "  ⚠ 已存在，备份旧版本（${_old_ver}）..."
     # R118 ⑪：同秒内连续安装会撞名（mv 到已存在目录会变成“移入其下”）；追加序号兜底，
     # 安装后只保留最近 N 份（默认 3，SWARM_YUAN_KEEP_BACKUPS 可覆盖）。
-    local _bak _bn=1
+    local _bn=1
     _bak="${dest}.bak.$(date +%s)"
     while [[ -e "$_bak" ]]; do
       _bak="${dest}.bak.$(date +%s).${_bn}"
@@ -412,19 +421,19 @@ install_to() {
       research|.swarm-yuan|offline-cache|ci|vendor-knowledge|dist) continue ;;
     esac
     # -P = 不解引用符号链接（GNU/BSD 均支持；外指链接已在前面拒绝）。源树内链接原样复制。
-    cp -R -P "$item" "$_stage/" || { echo "  ✗ 复制到暂存区失败: $_stage" >&2; rm -rf "$_stage"; return 1; }
+    cp -R -P "$item" "$_stage/" || { echo "  ✗ 复制到暂存区失败: $_stage" >&2; rm -rf "$_stage"; _restore_install_backup "$_bak" "$dest"; return 1; }
   done
   rm -rf "$_stage/docs" "$_stage/.upgrade-backup-"* "$_stage/.git" "$_stage/.DS_Store" 2>/dev/null || true
   find "$_stage" -name '.DS_Store' -delete 2>/dev/null || true
-  # 验证：暂存区须含 SKILL.md（空/半成品在此拦截，不发布）
+  # 验证：暂存区须含 SKILL.md（空/半成品在此拦截，不发布）；旧版随即放回原位
   if [[ ! -f "$_stage/SKILL.md" ]]; then
     echo "  ✗ 暂存区缺少 SKILL.md（源树不完整？）——放弃发布，保留既有安装" >&2
-    rm -rf "$_stage"; return 1
+    rm -rf "$_stage"; _restore_install_backup "$_bak" "$dest"; return 1
   fi
   if ! mv "$_stage" "$dest"; then
     echo "  ✗ 发布失败（mv 暂存区 → 目标）" >&2
     rm -rf "$_stage"
-    [[ -d "$_bak" ]] && mv "$_bak" "$dest" && echo "  ↩ 已恢复备份" >&2
+    _restore_install_backup "$_bak" "$dest"
     return 1
   fi
   # R118 ⑤：只对普通文件 chmod——`chmod +x links/*.sh` 会跟随符号链接改到链接目标（可能源树外）。

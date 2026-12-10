@@ -13,6 +13,7 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { isDirectRun } from './lib/cli-contract.mjs';
 
 const overlayRoot = resolve(import.meta.dirname, '..');
 const WANT = '.swarm-yuan/hooks';
@@ -51,7 +52,7 @@ export function installHooks(root = overlayRoot) {
 }
 
 // 直接执行（node scripts/install-hooks.mjs）时打印结论；被 import 时不打。
-if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {
+if (isDirectRun(import.meta.url)) {
   const r = installHooks();
   console.log(`[install-hooks] ${r.note}`);
 }

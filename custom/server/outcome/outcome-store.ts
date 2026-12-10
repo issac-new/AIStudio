@@ -54,7 +54,9 @@ function recordTeamConfirmToDecisionGraph(input: {
 /** 事件类型全集（spec §4.2：合同激活/测量追加/状态迁移/结算/取消归并进 status_changed/
  *  上下文快照生成；批三 T1 追加 team_confirmed——团队确认不再归并进 contract_updated，
  *  旧账无该类型照常可读，追加制只增不改；FDE 批二追加四类服务链接事件——链接只追加
- *  结果事件，视图由 service-link.ts 按 linkId 投影，不复制任务状态）。批一存储层只落账
+ *  结果事件，视图由 service-link.ts 按 linkId 投影，不复制任务状态；批一变更 6
+ *  （2026-12-09）追加两类联签事件——责任人提案与验证责任人联签各记一条，「当前待联签
+ *  提案」由控制器取最新一条未被联签的提案）。批一存储层只落账
  *  不解释语义——解释权在状态机与控制器。 */
 export const OUTCOME_EVENT_TYPES = [
   'contract_created',
@@ -70,6 +72,8 @@ export const OUTCOME_EVENT_TYPES = [
   'service_link_delivery_reviewed',
   'service_link_business_accepted',
   'service_link_cancelled',
+  'cosign_proposed',
+  'cosign_recorded',
 ] as const
 export type OutcomeEventType = (typeof OUTCOME_EVENT_TYPES)[number]
 

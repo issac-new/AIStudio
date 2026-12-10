@@ -8,6 +8,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statS
 import { createHash } from 'node:crypto';
 import { homedir } from 'node:os';
 import { basename, join, relative, resolve } from 'node:path';
+import { isDirectRun } from './lib/cli-contract.mjs';
 
 const repoRoot = resolve(import.meta.dirname, '..');
 const templateRoot = join(repoRoot, 'scripts', 'offline-template');
@@ -449,4 +450,4 @@ function main() {
   if (warns.length) for (const w of warns) console.warn(`  WARN: ${w}`);
 }
 
-if (process.argv[1] === import.meta.filename || process.argv[1]?.endsWith('make-offline-package.mjs')) main();
+if (isDirectRun(import.meta.url)) main();

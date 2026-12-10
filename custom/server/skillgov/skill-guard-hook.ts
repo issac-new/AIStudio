@@ -99,8 +99,17 @@ export function skillGuardHook() {
       let verdict
       try {
         verdict = latestVerdictOf(skill)
-      } catch {
-        return // 扫描面异常不拦截（fail-open：观测优先、执法不猜）
+      } catch (err) {
+        // 走到这里必然已开强制：查不到判定（账本形态坏、读取异常）不等于安全，拦截并留痕
+        //（此前 fail-open，扫描面一坏强制模式就整体失效——2026-12-09 批一变更 4）。
+        appendGuardAudit({
+          ts: Date.now(), tool: name, skill, action: 'block',
+          detail: 'scan-unavailable', ...identity,
+        })
+        return {
+          allow: false,
+          error: `[skillgov] 技能 ${skill} 的注册扫描判定读不到（扫描面异常：${err instanceof Error ? err.message : String(err)}），强制模式下不放行——修复后重扫`,
+        }
       }
       if (verdict === 'dangerous') {
         appendGuardAudit({

@@ -3,7 +3,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
@@ -211,5 +211,71 @@ describe('release:check 门禁（fail-fast）', () => {
       const args = ['archive', '--format=tar', '--output=/dev/null', 'HEAD', '--', ...(mod.packageIncludes ?? [])]
       expect(() => execFileSync('git', args, { cwd: ROOT }), `${key} pathspec 应命中跟踪文件`).not.toThrow()
     }
+  })
+})
+
+describe('releaseBatches 身份绑定（规格 2026-12-09-critical-retro-batch1-stop-loss 变更 8）', () => {
+  // 清单条目只认四件事：id 与 tag 相同；id 去掉 v 等于登记提交里 package.json 的版本；
+  // treeHash 等于登记提交的树；也等于标签所指提交的树。探针实证：此前只查字段在不在，
+  // v1.0.30 条目登记着 v1.0.29 的提交与树，校验照样打印「四模块对账全绿」。
+  type Batch = Record<string, string>
+  const realBatches = (): Batch[] => (loadManifest() as unknown as { releaseBatches: Batch[] }).releaseBatches
+
+  function runWithLastBatch(patch: Partial<Batch>): { code: number; stderr: string } {
+    const m = JSON.parse(readFileSync(MANIFEST_PATH, 'utf8')) as { releaseBatches: Batch[] }
+    expect(m.releaseBatches.length).toBeGreaterThan(1)
+    Object.assign(m.releaseBatches[m.releaseBatches.length - 1], patch)
+    const dir = mkdtempSync(join(tmpdir(), 'release-manifest-'))
+    const fixture = join(dir, 'RELEASE-MANIFEST.json')
+    writeFileSync(fixture, JSON.stringify(m), 'utf8')
+    const out = runCheck({ AIStudio_TestCarrierOverride: JSON.stringify({ 'RELEASE-MANIFEST.json': fixture }) })
+    rmSync(dir, { recursive: true, force: true })
+    return out
+  }
+
+  it('真实清单：末两条版本号递增，v1.0.29 与 v1.0.30 各占一条（当前错绑形态已纠正）', () => {
+    const ids = realBatches().map((b) => b.id)
+    expect(ids).toContain('v1.0.29-overlay')
+    expect(ids).toContain('v1.0.30-overlay')
+    expect(new Set(ids).size).toBe(ids.length)
+    for (const b of realBatches()) expect(b.tag, `${b.id} 的 tag 须与 id 相同`).toBe(b.id)
+  })
+
+  it('正例：清单原样经覆盖钩子送入 → exit 0', () => {
+    const out = runWithLastBatch({})
+    expect(out.code, out.stderr).toBe(0)
+  })
+
+  it('错绑版本：末条换成上一条的提交与树 → 非零并点名版本不符', () => {
+    const [prev] = realBatches().slice(-2)
+    const out = runWithLastBatch({ commit: prev.commit, treeHash: prev.treeHash })
+    expect(out.code).not.toBe(0)
+    expect(out.stderr).toContain('版本')
+  })
+
+  it('错树：提交对、树用上一条的 → 非零并点名树不符', () => {
+    const [prev] = realBatches().slice(-2)
+    const out = runWithLastBatch({ treeHash: prev.treeHash })
+    expect(out.code).not.toBe(0)
+    expect(out.stderr).toContain('树')
+  })
+
+  it('id 与 tag 不一致 → 非零并点名', () => {
+    const out = runWithLastBatch({ id: 'v9.9.9-overlay' })
+    expect(out.code).not.toBe(0)
+    expect(out.stderr).toContain('id 与 tag 不一致')
+  })
+
+  it('标签指向别的提交（树不同）→ 非零并点名标签', () => {
+    const [prev] = realBatches().slice(-2)
+    const out = runWithLastBatch({ tag: prev.tag })
+    expect(out.code).not.toBe(0)
+    expect(out.stderr).toContain('标签')
+  })
+
+  it('登记的提交不在本仓历史 → 非零', () => {
+    const out = runWithLastBatch({ commit: '0123456789abcdef0123456789abcdef01234567' })
+    expect(out.code).not.toBe(0)
+    expect(out.stderr).toContain('不在本仓历史')
   })
 })

@@ -12,6 +12,8 @@
 #  ⑩ CRLF 标记块可更新                               ⑪ 备份保留最近 3 份
 #  ⑫ 非法交互选择报错                               ⑬ Usage 含 --zcode
 #  ⑭ WSL HOME（仅静态断言；Windows 实机未验证）
+#  ⑯ 暂存验证/复制失败后旧版回滚到原位（2026-12-09：原用例排在 exit 之后从未执行，
+#     且按行号提取函数取到的是 install_all_found；现按函数名提取并移到汇总之前）
 set -uo pipefail
 
 BASE="$(cd "$(dirname "$0")/.." && pwd)"
@@ -476,6 +478,64 @@ else
   bad "15f 缺 install_all_found 故障隔离"
 fi
 
+# ⑯ 暂存→验证→发布的失败恢复：按函数名提取 install_to 与其回滚辅助函数（不依赖行号）
+extract_fn() {  # $1=函数名 → stdout：install.sh 内该函数定义
+  awk -v fn="$1" 'index($0, fn"() {") == 1 { p=1 } p { print } p && /^}$/ { exit }' "$INSTALL"
+}
+STUBS='find_external_symlinks(){ :; }; prune_old_backups(){ :; }; render_native_rules(){ :; }; skip_self_install(){ :; };'
+run_install_to() {  # $1=用例目录（含 src/ 与 home/.claude/skills/swarm-yuan）→ rc
+  { extract_fn _restore_install_backup; extract_fn install_to; } > "$1/func.sh"
+  # 提取出的函数体不带 install.sh 的 set -euo，这里显式打开，失败路径的早退才与真实安装一致
+  local src_real; src_real="$(cd "$1/src" && pwd -P)"
+  bash -c "set -euo pipefail; SRC_DIR='$1/src'; SRC_REAL='$src_real'; ${STUBS} source '$1/func.sh'; install_to test '$1/home/.claude/skills' ''" >"$1/out.log" 2>&1
+}
+new_case() {  # $1=名字 → stdout=用例目录；既有安装内含可识别的旧内容
+  local d; d="$(mktemp -d "$TMP/stage-$1.XXXXXX")"
+  mkdir -p "$d/src" "$d/home/.claude/skills/swarm-yuan"
+  printf -- '---\nname: old\ndescription: 旧版\n---\nexisting-install\n' > "$d/home/.claude/skills/swarm-yuan/SKILL.md"
+  printf '%s\n' "$d"
+}
+bak_left() { ls -d "$1"/home/.claude/skills/swarm-yuan.bak.* 2>/dev/null | head -1; }
+
+# 16a 源树缺 SKILL.md：放弃发布，既有安装原样在位，不留备份目录
+d16a="$(new_case a)"; touch "$d16a/src/x.md"
+if run_install_to "$d16a"; then
+  bad "16a 缺 SKILL.md 的源树仍返回成功"
+else
+  grep -q '暂存区缺少 SKILL.md' "$d16a/out.log" && ok "16a 空源树拦截并提示" || bad "16a 拦截信息缺失"
+fi
+grep -q 'existing-install' "$d16a/home/.claude/skills/swarm-yuan/SKILL.md" \
+  && ok "16a 缺 SKILL.md：旧版回到原位（旧内容可读）" || bad "16a 缺 SKILL.md：既有安装被破坏"
+[[ -z "$(bak_left "$d16a")" ]] && ok "16a 缺 SKILL.md：无备份目录残留" || bad "16a 缺 SKILL.md：旧版滞留备份目录"
+
+# 16b 复制到暂存区失败（源树含不可读目录）：返回失败，旧版回到原位
+d16b="$(new_case b)"
+printf -- '---\nname: new\ndescription: 新版\n---\n' > "$d16b/src/SKILL.md"
+mkdir -p "$d16b/src/locked"; chmod 000 "$d16b/src/locked"
+if [[ "$(id -u)" -eq 0 ]]; then
+  echo "  ⊘ 16b 以 root 运行，不可读目录夹具不成立，跳过"
+else
+  if run_install_to "$d16b"; then
+    chmod 755 "$d16b/src/locked"; bad "16b 复制失败仍返回成功"
+  else
+    chmod 755 "$d16b/src/locked"
+    grep -q '复制到暂存区失败' "$d16b/out.log" && ok "16b 复制失败被拦截并提示" || bad "16b 拦截信息缺失"
+  fi
+  grep -q 'existing-install' "$d16b/home/.claude/skills/swarm-yuan/SKILL.md" \
+    && ok "16b 复制失败：旧版回到原位（旧内容可读）" || bad "16b 复制失败：既有安装被破坏"
+  [[ -z "$(bak_left "$d16b")" ]] && ok "16b 复制失败：无备份目录残留" || bad "16b 复制失败：旧版滞留备份目录"
+fi
+
+# 16c 对照：完整源树正常发布（守卫没有误伤成功路径）
+d16c="$(new_case c)"
+printf -- '---\nname: new\ndescription: 新版\n---\nnew-install\n' > "$d16c/src/SKILL.md"
+if run_install_to "$d16c" && grep -q 'new-install' "$d16c/home/.claude/skills/swarm-yuan/SKILL.md" \
+   && grep -q '已安装' "$d16c/out.log"; then
+  ok "16c 完整源树正常发布（对照）"
+else
+  bad "16c 完整源树安装失败：$(tail -3 "$d16c/out.log" | tr '\n' ' ')"
+fi
+
 echo ""
 if [[ $FAIL -eq 0 ]]; then
   echo "test-r118-install-hardening: PASS"
@@ -483,18 +543,3 @@ else
   echo "test-r118-install-hardening: FAIL" >&2
 fi
 exit $FAIL
-
-# staging→验证→发布（挂账清偿批）：缺 SKILL.md 的源树必须放弃发布且不破坏既有安装
-_stage_t="$(mktemp -d "${TMPDIR:-/tmp}/inst-stage.XXXXXX")"
-mkdir -p "${_stage_t}/src" "${_stage_t}/home/.claude/skills/swarm-yuan"
-printf 'existing-install\n' > "${_stage_t}/home/.claude/skills/swarm-yuan/SKILL.md"
-touch "${_stage_t}/src/x.md"
-_end=$(awk 'NR>=312 && /^}$/{print NR; exit}' "$(dirname "$0")/../install.sh")
-awk -v e="${_end}" 'NR>=312 && NR<=e' "$(dirname "$0")/../install.sh" > "${_stage_t}/func.sh"
-if bash -c "SRC_DIR='${_stage_t}/src'; find_external_symlinks(){ :; }; prune_old_backups(){ :; }; render_native_rules(){ :; }; skip_self_install(){ :; }; source '${_stage_t}/func.sh'; install_to test '${_stage_t}/home/.claude/skills' '${_stage_t}/home/.claude/commands'" >"${_stage_t}/out.log" 2>&1; then
-  bad "staging：缺 SKILL.md 源树仍返回成功"
-else
-  grep -q '暂存区缺少 SKILL.md' "${_stage_t}/out.log" && ok "staging：空源树拦截并提示" || bad "staging：拦截信息缺失"
-fi
-grep -q 'existing-install' "${_stage_t}/home/.claude/skills/swarm-yuan/SKILL.md" && ok "staging：失败不破坏既有安装" || bad "staging：既有安装被破坏"
-rm -rf "${_stage_t}"
