@@ -2,7 +2,7 @@
 
 本手册面向第一次接触 swarm-yuan 的研发、测试、技术负责人和技能维护者。全书以**研发人员能力的 SOP 化**为总主线：把行业标准与项目经验转化为可查询的组织资产、可执行的研发流程和可复核的交付证据。学员最终应能生成可信的项目技能，用它约束日常研发，判读门禁与测试证据，并在项目变化后更新技能。
 
-- **当前版本**：v2.107.3，依据 `RELEASE-MANIFEST.json` 的 `modules.yuan-skill.version` 与 `skills/swarm-yuan/CHANGELOG.md:3-7`。
+- **当前版本**：v2.107.4，依据 `RELEASE-MANIFEST.json` 的 `modules.yuan-skill.version` 与 `skills/swarm-yuan/CHANGELOG.md:3-7`。
 - **事实优先级**：当前脚本、配置和测试优先于有效 spec 与设计 README；历史案例只证明其所属版本和场景。易变数字以 `skills/swarm-yuan/assets/facts.conf` 为正本。
 - **编写范围**：本手册核对了当前源码与有效文档，没有在本轮执行安装、生成、激活、真实项目研发、真实 ACP 编码回合或其他真实模型编码。文中的历史数字均标明版本，不能当作本轮复测结果。
 - **核心分工**：生成器产出目标技能，目标技能约束研发；门禁检查过程与结构，真实测试和独立审查核验业务结果。
@@ -167,7 +167,7 @@ flowchart TB
 
 ## 吸收全景：81 个框架、15 个运行时和 63 份方法论从哪里来
 
-这一节回答“它凭什么有这些能力、每样从哪里来、什么时候生效”。来源分三类，分开列以免把外部吸收误当自研：**外部调研吸收**（真实项目研究、开源技能与方法论）、**行业标准映射**、**自研机制**。可回查范围分四层，各以对应载体为准：63 份 references／方法论逐档登记于 `skills/swarm-yuan/references/capability-map.md`（来源、证据分级、消费节点），由 G25 双向对账（实存文档必须入账、账上不登记不存在文档）；81 个框架以 `skills/swarm-yuan/references/frameworks/` 目录与 `FACT_FRAMEWORKS=81` 为正本；113 篇研究档案以 `skills/swarm-yuan/docs/research/` 目录为准；27 个物化技能以 `skills/swarm-yuan/runtime/mattpocock-skills/MANIFEST.md` 为准。所以下面每一项都能回到对应目录或账本，不是宣传清单。
+这一节回答“它凭什么有这些能力、每样从哪里来、什么时候生效”。来源分三类，分开列以免把外部吸收误当自研：**外部调研吸收**（真实项目研究、开源技能与方法论）、**行业标准映射**、**自研机制**。可回查范围分四层，各以对应载体为准：63 份 references／方法论逐档登记于 `skills/swarm-yuan/references/capability-map.md`（来源、证据分级、消费节点），由 G25 双向对账（实存文档必须入账、账上不登记不存在文档）；81 个框架以 `skills/swarm-yuan/references/frameworks/` 目录与 `FACT_FRAMEWORKS=81` 为正本；114 篇研究档案以 `skills/swarm-yuan/docs/research/` 目录为准；27 个物化技能以 `skills/swarm-yuan/runtime/mattpocock-skills/MANIFEST.md` 为准。所以下面每一项都能回到对应目录或账本，不是宣传清单。
 
 ### 81 个技术栈框架规则
 
@@ -228,11 +228,11 @@ flowchart TB
 
 ### 研究与案例档案（生成器侧）
 
-`skills/swarm-yuan/docs/research/` 现有 113 篇研究档案，R 编号档跨度 R1–R157、允许同号多档（如 R124、R143 各两档）；全量清单以目录为准，`ls skills/swarm-yuan/docs/research/` 即可枚举。下表按文件名关键词分组（runtime-refresh/ponytail、regression/jvm、drill、absorption/capability-map、audit/hardening/standards，其余归基础设计与外部调研），各组合计 113：
+`skills/swarm-yuan/docs/research/` 现有 114 篇研究档案，R 编号档跨度 R1–R158、允许同号多档（如 R124、R143 各两档）；全量清单以目录为准，`ls skills/swarm-yuan/docs/research/` 即可枚举。下表按文件名关键词分组（runtime-refresh/ponytail、regression/jvm、drill、absorption/capability-map、audit/hardening/standards，其余归基础设计与外部调研），各组合计 114：
 
 | 主题 | 示例编号 | 篇数 |
 |---|---|---|
-| 运行时刷新与整合轮 | R16、R105、R140–R157（其中 57 份文件名以 `-runtime-refresh.md` 结尾，另含 R143 的 ponytail 头部空间吸收档与 `upstream-changelog.md`） | 59 |
+| 运行时刷新与整合轮 | R16、R105、R140–R158（其中 58 份文件名以 `-runtime-refresh.md` 结尾，另含 R143 的 ponytail 头部空间吸收档与 `upstream-changelog.md`） | 60 |
 | 基础设计与外部调研 | R1–R6、R9、R11–R13、R17–R19、R101–R104、R114 | 25 |
 | 真实项目回归 | R44、R72、R75、R80、R82、R83、R87、R118、R121、R124 | 10 |
 | 方法论吸收与台账 | R14、R37、R50、R86、R88、2026-10-20 台账 | 10 |
@@ -751,7 +751,7 @@ bash install-offline.sh --minimal --agents
 | 最小单元质量与拼装流水线 | 复用既有 Mapper/Service/前端单元，新增最小胶水，按 spec、分支测试、独立审查、合入和 main 回归推进 |
 | 独立全面检查 | 静态框架门禁、真实测试、分片物理直查、独立审查与双故障注入分别提供不同证据 |
 
-该轮曾检测 10 个框架，完成订单编辑 feature 与双故障注入 fix。它证明当次生成链、特定测试和三层拦截咬合，不证明当前 v2.107.3 自动获得同样数字，也不证明所有 JVM 项目都覆盖；另有一个可独立重跑的合成练习 `skills/swarm-yuan/tests/e2e/run-fieldchange-e2e.sh`，用临时 Java 样例验证字段映射和任务清单。合成练习便于教学，但不能替代真实业务项目。
+该轮曾检测 10 个框架，完成订单编辑 feature 与双故障注入 fix。它证明当次生成链、特定测试和三层拦截咬合，不证明当前 v2.107.4 自动获得同样数字，也不证明所有 JVM 项目都覆盖；另有一个可独立重跑的合成练习 `skills/swarm-yuan/tests/e2e/run-fieldchange-e2e.sh`，用临时 Java 样例验证字段映射和任务清单。合成练习便于教学，但不能替代真实业务项目。
 
 ## 19. 实训一：再生成时怎样保留真值并激活
 

@@ -7,7 +7,7 @@
 | AIStudio 整体 | 1.0.30-overlay |
 | agent teams | v1.0.0-team.1 |
 | hermes-agent 上游底座 | 1.0.0 |
-| yuan | v2.107.3 |
+| yuan | v2.107.4 |
 | Ycode | 4.2.0（包版本；基线 82a618d4） |
 
 ## 一、当前形态与边界

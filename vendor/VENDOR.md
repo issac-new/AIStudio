@@ -4,7 +4,7 @@ AIStudio 单仓整合轮（2026-10-24）落库。vendor/<tree> 是钉版的上�
 
 | 树 | commit | 版本 | upstream remote | 提取方式 |
 |---|---|---|---|---|
-| hermes-studio | `f37a6d94e` | v0.8.39（**tag 命名说明**：上游 v1.0.9 的 package.json 本就是 0.8.11，此后回归 0.8.x 线；版本谱系以 releases/latest 与 git ancestry 为准，不按 tag 字面排序） | https://github.com/EKKOLearnAI/ekko-studio.git（旧名 `hermes-studio` 为重定向别名；2026-10-31 实测 full_name=ekko-studio） | `git archive HEAD \| tar -x`（干净 HEAD，排除工作树注入态与 node_modules/dist） |
+| hermes-studio | `3dcc06c07f` | v0.8.40（**tag 命名说明**：上游 v1.0.9 的 package.json 本就是 0.8.11，此后回归 0.8.x 线；版本谱系以 releases/latest 与 git ancestry 为准，不按 tag 字面排序；2026-12-11 换血批 f37a6d94e→3dcc06c07f，v0.8.39→v0.8.40，4 提交/52 文件 +713/−723） | https://github.com/EKKOLearnAI/ekko-studio.git（旧名 `hermes-studio` 为重定向别名；2026-10-31 实测 full_name=ekko-studio） | `git archive HEAD \| tar -x`（干净 HEAD，排除工作树注入态与 node_modules/dist） |
 | hermes-agent | `2e0157dd93` | v1.0.0（提交哈希口径 `v1.0.0^{commit}`；2026-12-08 换血批由 v0.23.6 `a6d60eda2a` 进位） | https://github.com/NousResearch/hermes-agent.git | 同上 |
 | zcode | `82a618d4` | 包版本 4.2.0（**同步口径=上游 main 变更，不看版本 tag**，2026-10-25 用户裁定；2026-12-08 同步批 a4b44451→82a618d4，4.0.0→4.2.0；上游此时尚未打 v4.2.0 标签） | https://github.com/zai-org/zcode.git（2026-12-08 实测 main 头为「sync ZCode source v4.2.0」提交，最新标签仍是 v4.0.0） | 同上 |
 

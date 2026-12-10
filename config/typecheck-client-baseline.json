@@ -1,6 +1,6 @@
 {
   "errors": 17,
-  "generatedAt": "2026-12-02T07:39:24.039Z",
+  "generatedAt": "2026-12-10T17:05:09.856Z",
   "tool": "vue-tsc --noEmit",
   "note": "只许下降；按域清零后同步下调"
 }
