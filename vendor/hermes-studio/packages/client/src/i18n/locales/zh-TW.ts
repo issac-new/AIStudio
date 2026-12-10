@@ -10,8 +10,6 @@ export default {
     title: "願意給 Ekko Studio 一個 Star 嗎？",
     body: "如果 Studio 幫上了忙，歡迎在 GitHub 上給專案點個 Star，讓更多人發現它。",
     open: "前往 GitHub 給 Star",
-    later: "稍後提醒",
-    never: "不再提示",
   },
   navigation: navigationMessages['zh-TW'],
   studioPluginSubmission: {"title": "提交外掛", "hint": "填寫外掛儲存庫及介紹，交由管理員審核。", "repository": "儲存庫網址", "name": "外掛名稱", "description": "外掛描述", "submit": "提交審核", "submitted": "提交成功", "pending": "已收到外掛資訊，等待管理員審核。", "invalid_repository": "請輸入有效的 HTTP(S) 儲存庫網址，不含帳號密碼、查詢參數或片段。", "invalid_name": "請填寫外掛名稱，最多 160 個字元。", "invalid_description": "請填寫外掛描述，最多 4000 個字元。", "rateLimited": "提交過於頻繁，請稍後再試。", "failed": "提交失敗，請稍後重試。", "invalidInput": "資訊驗證未通過，請檢查填寫內容。", "uncertain": "未收到明確的提交結果，可能已送達。請稍後確認，避免重複提交。"},
@@ -3969,6 +3967,10 @@ export default {
 
   // 更新日誌
   changelog: {
+    new_0_8_40_1: "使用 Hermes 1.0 時，MCP 設定現在能正確顯示服務狀態和工具數量。你可以查看工具參數，也可以單獨重新載入一個服務。 (#3983)",
+    new_0_8_40_2: "桌面版首次啟動受管理的 Hermes 執行環境時，會使用隨附的相依套件，省去一次額外下載。 (#3983)",
+    new_0_8_40_3: "在目前的設定檔中變更外部技能目錄或啟用、停用技能後，現有的 Ekko 對話從下一則訊息起就會套用新設定。移動技能後，對話也能在新目錄找到它的相關檔案。 (#3981)",
+    new_0_8_40_4: "開啟 Studio 滿 30 分鐘後，GitHub Star 邀請只會顯示一次。重新整理頁面會保留計時，視窗在背景時會等你切回來再顯示。 (#3976)",
     new_0_8_39_1: "一般使用者登入 Studio 後，可以從「Agent 管理」為 Grok、Claude Code 等內建 Agent，以及支援登入的外掛 Agent，綁定或重新登入此 Studio 共用的帳號。 (#3974)",
     new_0_8_39_2: "如果有人正在登入同一個 Agent，Studio 會提示稍後再試。舊版網頁工作階段若需重新驗證，會提示你用目前的帳號再登入一次 Studio。 (#3974)",
     new_0_8_38_1: "Agents 清單會隨視窗寬度調整帳號、配額和操作按鈕的位置。在窄螢幕上也能看清配額週期和剩餘百分比。 (#3970)",
