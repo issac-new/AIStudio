@@ -1,0 +1,34 @@
+apiVersion: qgate/v1alpha1
+kind: Gate
+metadata:
+  id: schema.migration-safety
+  version: 1.0.0
+  description: >
+    批五变更 2 覆盖：npm run db:migrate:check 三步（登记完备性扫描、升级复演
+    「已发布形状旧库→新代码」、退出码透传）；rawOutput TAP 逐库逐表测试点，
+    minTotal=当前库表数 19——复演被掏空即 INCONCLUSIVE。
+spec:
+  domain: L2
+  claims:
+    - schema.migration-reversible
+  triggers:
+    - pre_commit
+    - release
+  executors:
+    - id: migration-check
+      type: command
+      command: ["node", "scripts/db-migrate-check.mjs"]
+      evidenceType: migration-check-result
+      timeoutMs: 300000
+      rawOutput:
+        file: ".qgate/observations/db-migrate-check.tap"
+        format: tap
+        minTotal: 19
+  evidence:
+    required:
+      - migration-check-result
+  policy:
+    failure: block
+    inconclusive: warn
+    allowWaiver: true
+    maxAgeHours: 24

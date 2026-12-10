@@ -1,0 +1,32 @@
+apiVersion: qgate/v1alpha1
+kind: Gate
+metadata:
+  id: api.surface-register
+  version: 1.0.0
+  description: >
+    批五变更 3 覆盖：观察面导出的 OpenAPI 文档对入库登记声明的 contentSha256——
+    面被静默改动而未走评审重写即 FAIL（哈希绑定在登记文件里，write 时重算）。
+spec:
+  domain: L2
+  claims:
+    - api.surface-declared
+  triggers: [task_close, pre_commit, release]
+  executors:
+    - id: api.observe
+      type: command
+      command: ["node", "scripts/api-contract.mjs", "observe", "--check"]
+      evidenceType: api-observe-result
+      timeoutMs: 300000
+    - id: api.surface
+      type: contract
+      mode: surface
+      surfaceFile: ".qgate/observations/api-openapi.json"
+      observedFile: "registries/server/api-contract.json"
+      evidenceType: api-surface-result
+  evidence:
+    required: [api-observe-result, api-surface-result]
+  policy:
+    failure: block
+    inconclusive: warn
+    allowWaiver: true
+    maxAgeHours: 24

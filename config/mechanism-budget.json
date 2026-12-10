@@ -1,10 +1,10 @@
 {
   "recordedAt": "2026-11-29",
   "limits": {
-    "npmScripts": 53,
+    "npmScripts": 56,
     "gates": 47,
     "patches": 514,
-    "scripts": 79,
+    "scripts": 82,
     "ledgers": 4,
     "zcodePatches": 19
   },
@@ -700,6 +700,16 @@
       "pairedRemovals": [
         "验收报告三态口径退役：na 不再能表达「没能核验」（词表拦截 na_is_unverified），带 unverified 项的报告不能完成——三态行为自本批起从运行时退役",
         "814 的 acceptance_report 三态段被 834 接管：下次 hermes-agent 基线换血重锚时两枚补丁的该段一并按新基线重生成（补丁退役判据＝上游基线吸收）"
+      ]
+    },
+    {
+      "at": "2026-12-10",
+      "delta": "+3 scripts（arch-check / db-migrate-check / api-contract 三检查器）＋3 npm scripts（arch:check / db:migrate:check / api:contract）＋4 项目门文件（.qgate/gates/ 六门覆盖中的 architecture.fitness、schema.migration-safety 与四契约门；L5.technical-debt 用内置定义只复活不覆盖）；+0 账本",
+      "reason": "批五七门基础设施建设（规格 docs/superpowers/specs/2026-12-10-retro-batch5-gate-infrastructure）：批四定谳的七门执行器依赖的脚本/观察管线/登记簿全部建成并逐门实测 PASS，enableGates 复活入发布门池（复活即强制）",
+      "pairedRemovals": [
+        "债务登记簿七条 retro-batch4-gate/* 条目清偿删除（七门实测 PASS，登记簿纪律=清偿即删、历史在 git）",
+        "批三 gatePool 的「截 gate- 前缀」取池法退役（变更 6：按步骤携带的门 id 取值，回执只出现真实门 id）",
+        "三个检查器脚本带退役条件：随对应门退役（门退役=enableGates 撤销＋脚本同批删除），机制预算同批下调"
       ]
     }
   ],

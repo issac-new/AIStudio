@@ -1,0 +1,35 @@
+apiVersion: qgate/v1alpha1
+kind: Gate
+metadata:
+  id: architecture.fitness
+  version: 1.0.0
+  description: >
+    批五变更 1 覆盖：npm run arch:check 四条有文档依据的架构规则（特性开关键单一读取点、
+    客户端域隔离、扩展层不反依赖装配层、域目录命名）＋基线棘轮；rawOutput TAP 让内核
+    独立重算——检查器被掏空（规则被删、扫描面为空）时 minTotal 兜底转 INCONCLUSIVE。
+spec:
+  domain: L4
+  claims:
+    - architecture.rules-machine-checked
+  triggers:
+    - task_close
+    - pre_commit
+    - release
+  executors:
+    - id: arch-rules
+      type: command
+      command: ["node", "scripts/arch-check.mjs", "--tap", ".qgate/observations/arch-check.tap"]
+      evidenceType: arch-fitness-result
+      timeoutMs: 180000
+      rawOutput:
+        file: ".qgate/observations/arch-check.tap"
+        format: tap
+        minTotal: 4
+  evidence:
+    required:
+      - arch-fitness-result
+  policy:
+    failure: block
+    inconclusive: warn
+    allowWaiver: true
+    maxAgeHours: 24

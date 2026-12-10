@@ -194,6 +194,9 @@ function poolSteps() {
   const ids = (parsed?.gates ?? []).map((g) => g.gateId).filter((id) => typeof id === 'string' && !done.has(id));
   return ids.map((id) => ({
     id: `gate-${id}`,
+    // 批五变更 6：步骤携带真实门 id（gateId）——回执门池按它取值。内建简名步
+    //（gate-basic-check 等）不带此字段，进不了池；id 截前缀的旧取法已废。
+    gateId: id,
     label: `启用门 ${id}（--require-pass --no-cache）`,
     argv: ['node', qgateCli, 'run', id, '--trigger', 'release', '--require-pass', '--no-cache'],
   }));
@@ -206,7 +209,8 @@ export function resolveSteps({ withPool = true } = {}) {
   if (seam) {
     const parsed = JSON.parse(readFileSync(resolve(seam), 'utf8'));
     if (!Array.isArray(parsed.steps) || parsed.steps.length === 0) throw new Error('RELEASE_GATE_STEPS_FILE 形状非法（steps 非空数组）');
-    return parsed.steps.map((s) => ({ id: s.id, label: s.label ?? s.id, argv: s.argv, junit: s.junit === true }));
+    // gateId 透传（批五变更 6）：seam 步也可携带门 id，供编排测试模拟池内步。
+    return parsed.steps.map((s) => ({ id: s.id, gateId: s.gateId, label: s.label ?? s.id, argv: s.argv, junit: s.junit === true }));
   }
   return [
     ...builtinSteps(),
@@ -281,7 +285,12 @@ const receipt = {
   commit,
   // 批三变更 3（规格 2026-12-10-retro-batch3-release-governance）：本次生效门池清单随回执落盘，
   // 打包端（make-release-packages）凭它判断门面非空；门面缩水从此有账可查。
-  gatePool: resolveSteps({ withPool: true }).filter((s) => s.id.startsWith('gate-')).map((s) => s.id.slice('gate-'.length)),
+  // 批五变更 6（规格 2026-12-10-retro-batch5-gate-infrastructure）：池成员按步骤携带的
+  // 真实门 id（gateId）取值，回执里只出现真实门 id——旧取法按 id 截 `gate-` 前缀，
+  // 内建简名步（gate-basic-check）截出 'basic-check' 这种不是门 id 的假门。
+  gatePool: resolveSteps({ withPool: true })
+    .filter((s) => typeof s.gateId === 'string' && s.gateId.length > 0)
+    .map((s) => s.gateId),
   startedAt: startedAtMs,
   endedAt: null,
   failedStep: null,

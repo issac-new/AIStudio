@@ -139,10 +139,37 @@ esac
 mv "$_tmp" "$RM" || { echo "✗ mv 原子替换失败" >&2; exit 1; }
 trap - EXIT
 
+# conf 的 PROJECT_DIR 文本读取（不执行 conf；批五变更 5，规格 2026-12-10-retro-batch5-gate-infrastructure）。
+# 此前 source 整份 conf 只为读这一个键。库按部署布局就近查找：conf 同目录（生成物 scripts/ 并置
+# spec-first-lib.sh）→ 宿主 assets → 本脚本同目录；都缺则保守文本回退（不剥行内注释与自引用默认）。
+# 占位符（<…>）视为未配置。
+_iv_conf_project_dir() { # $1=conf 路径 → stdout 值（文件缺席/未配置=空）
+  local _c="$1" _lib="" _here _v=""
+  [[ -f "$_c" ]] || { printf '%s' ""; return 0; }
+  _here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  for _lib in "$(dirname "$_c")/spec-first-lib.sh" "$_here/../assets/spec-first-lib.sh" "$_here/spec-first-lib.sh"; do
+    [[ -f "$_lib" ]] && break
+    _lib=""
+  done
+  if [[ -n "$_lib" ]]; then
+    _v="$( (set +u; . "$_lib" >/dev/null 2>&1; spf_conf_val "$_c" PROJECT_DIR) 2>/dev/null || true)"
+  else
+    _v=$(grep "^PROJECT_DIR=" "$_c" 2>/dev/null | tail -1 | cut -d'#' -f1 | sed 's/^PROJECT_DIR=//' || true)
+    _v="${_v#"${_v%%[![:space:]]*}"}"
+    _v="${_v%"${_v##*[![:space:]]}"}"
+    _v="${_v%\"}"; _v="${_v#\"}"
+    _v="${_v%\'}"; _v="${_v#\'}"
+    case "$_v" in "\${PROJECT_DIR:-"*'}') _v="${_v#\$\{PROJECT_DIR:-}"; _v="${_v%\}}" ;; esac
+  fi
+  case "$_v" in "<"*">") _v="" ;; esac
+  printf '%s' "$_v"
+  return 0
+}
+
 # 落痕：trace-log.sh --decision（G1 决策治理）
 _tl="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/trace-log.sh"
 if [[ -x "$_tl" || -f "$_tl" ]]; then
-  _tl_proj=$( (set +u; . "$SKILL_DIR/scripts/precheck.conf" 2>/dev/null; printf '%s' "${PROJECT_DIR:-}") )
+  _tl_proj="$(_iv_conf_project_dir "$SKILL_DIR/scripts/precheck.conf")"
   if [[ -n "$_tl_proj" && -d "$_tl_proj" ]]; then
     PROJECT_DIR="$_tl_proj" bash "$_tl" --decision \
       --type Taste \

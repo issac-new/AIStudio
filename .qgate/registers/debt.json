@@ -1,0 +1,122 @@
+[
+  {
+    "id": "retro-batch4-gate/delivery.operational-readiness",
+    "description": "批四定谳：门验发布语境工件，非发布期执行器报 ops-artifacts-present:not-exercised（CONDITIONAL）——语境门，非缺陷。",
+    "owner": "发布链会话",
+    "impact": "无实际缺陷；非发布期本就无对象可验。",
+    "repayment": "随发布期语境自然转实；按批四处置不入发布固定步序。",
+    "severity": "medium",
+    "status": "open",
+    "registeredAt": "2026-12-10"
+  },
+  {
+    "id": "retro-batch4-gate/delivery.release-evidence",
+    "description": "批四定谳：同 operational-readiness，执行器报 release-evidence-present:not-exercised（CONDITIONAL）——发布语境门，非缺陷。",
+    "owner": "发布链会话",
+    "impact": "无实际缺陷；非发布期本就无对象可验。",
+    "repayment": "随发布期语境自然转实；不入发布固定步序。",
+    "severity": "medium",
+    "status": "open",
+    "registeredAt": "2026-12-10"
+  },
+  {
+    "id": "retro-batch4-gate/delivery.runtime-evidence",
+    "description": "批四定谳：files 执行器要 docs/evidence/*runtime-proof.json 且含 launchOk:true——运行期证据由真实运行产出，本仓当前无该产物（FAIL）。",
+    "owner": "推演设施域",
+    "impact": "运行期证据缺失时发布准出拿不到 runtime-proof；按冻结口径 evidence/ 也不承接新增二进制。",
+    "repayment": "由真实推演运行产出运行期证据后自然转实。",
+    "severity": "medium",
+    "status": "open",
+    "registeredAt": "2026-12-10"
+  },
+  {
+    "id": "retro-batch4-gate/data.persistence-integrity",
+    "description": "批四定谳：门需要活体服务（执行失败，server not ready）——持久层活体语境门，非缺陷。",
+    "owner": "服务端域",
+    "impact": "无实际缺陷；非活体语境本就不可判。",
+    "repayment": "持久层活体语境（真实服务在跑）下自然转实。",
+    "severity": "medium",
+    "status": "open",
+    "registeredAt": "2026-12-10"
+  },
+  {
+    "id": "N39-1",
+    "description": "挂账台账 N39-1：三个巨型控制器（outcome 2360 行、governance 1188 行、harness 909 行）无拆分上限检查，约定只鼓励往已有控制器加路由。",
+    "owner": "服务端域",
+    "impact": "新路由持续堆积单控制器，改动半径与评审成本上行。",
+    "repayment": "按台账验收判据：逐控制器按子域拆子路由器，对外路径与响应体不变，route-policy 守门通过，行数与路由数变化入数字总账。",
+    "severity": "medium",
+    "status": "open",
+    "registeredAt": "2026-12-10"
+  },
+  {
+    "id": "N39-2",
+    "description": "挂账台账 N39-2：yuan-sweep 面 81 个夹具逐个串行（2026-12-06 发版读数 1260 秒，占全量档墙钟 84%）。",
+    "owner": "推演设施域",
+    "impact": "全量回归墙钟被单一测试面拖住，回归反馈周期长。",
+    "repayment": "按台账验收判据：夹具并行化后 yuan-sweep 在全量档不超过 10 分钟，七个子面全过，发版全量档复跑无假红。",
+    "severity": "medium",
+    "status": "open",
+    "registeredAt": "2026-12-10"
+  },
+  {
+    "id": "N39-3",
+    "description": "挂账台账 N39-3：team/profiles 各档位目录各带一份插件副本（1603 个文件仅 634 种内容，重复约 24.55MB，主会话未重算）。",
+    "owner": "团队包域",
+    "impact": "分发体积与同步成本虚高，插件更新要写多份。",
+    "repayment": "按台账验收判据：先重算重复体积落读数；去重后 team/tests 全过，宿主侧部署流程不受影响。",
+    "severity": "medium",
+    "status": "open",
+    "registeredAt": "2026-12-10"
+  },
+  {
+    "id": "N39-6",
+    "description": "挂账台账 N39-6：团队包密钥卫生守门只扫 team/shared/profiles.yaml 与 .env.common.example 两个文件，扫描面小于分发面（跟踪文件 4893 个）。",
+    "owner": "团队包域",
+    "impact": "明知缺口先放行：真实泄露可能落在扫描面外，守门给不出全量保证。",
+    "repayment": "按台账验收判据：扫描面扩到 team/ 全部分发文件；存量命中逐类定性后写进只许减的豁免清单，带变异探针。",
+    "severity": "medium",
+    "status": "open",
+    "registeredAt": "2026-12-10"
+  },
+  {
+    "id": "N39-8",
+    "description": "挂账台账 N39-8：scripts/build.mjs 五步链直写最终 dist，任一步中途失败留下「客户端产物新、服务端产物旧」的不一致产物且无作废标记。",
+    "owner": "构建链域",
+    "impact": "半新产物可能被打包入口与发版预检当完整产物消费。",
+    "repayment": "按台账验收判据：任一步失败即给 dist 留失败标记，打包入口与发版预检见标记拒绝；失败场景实测一次并落读数。",
+    "severity": "medium",
+    "status": "open",
+    "registeredAt": "2026-12-10"
+  },
+  {
+    "id": "N39-13",
+    "description": "挂账台账 N39-13（余部）：swarm-yuan SKILL.md 与 facts.conf 的图表类型数已订正一致（52），但 self-check 尚无对该数字的对账项，SKILL.md 声明的机器对账名不副实。",
+    "owner": "技能本体域",
+    "impact": "两处数字可再次漂移且无机检发现。",
+    "repayment": "按台账验收判据：self-check 增加对该数字的对账，带变异探针。",
+    "severity": "medium",
+    "status": "open",
+    "registeredAt": "2026-12-10"
+  },
+  {
+    "id": "N39-17",
+    "description": "挂账台账 N39-17：observer 60 秒缓存用例断言直接比较毫秒时间戳，两次查询落在毫秒边界两侧即红（2026-12-08 合并档实测），存量间歇红。",
+    "owner": "simcenter 域",
+    "impact": "回归出现与代码无关的间歇红，消耗排查与重跑。",
+    "repayment": "按台账验收判据：改为以缓存快照为基准断言第二次 fetchedAt 等于第一次，或加 1 毫秒容差并注释理由；连跑 20 次不红。",
+    "severity": "medium",
+    "status": "open",
+    "registeredAt": "2026-12-10"
+  },
+  {
+    "id": "N39-22",
+    "description": "挂账台账 N39-22：主干直提交时 L2 钩子走宽口径，不给被改规格写收据（分支提交走多绑路径无此缺口）；现行为无害（收据 warn 档），属已知机制缺口缓办。",
+    "owner": "治理钩子域",
+    "impact": "收据账本缺行，被改规格进入 drift 态，须下一次分支提交以 SPEC_REBIND=1 重绑。",
+    "repayment": "按台账验收判据：主干直提交且变更集含已合入规格改写时执行收据检查；守门覆盖主干与分支两形态，带变异探针。",
+    "severity": "medium",
+    "status": "open",
+    "registeredAt": "2026-12-10"
+  }
+]

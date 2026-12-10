@@ -100,4 +100,62 @@ out=$(bash "$SH" "$TMP/skill" --section §4 --match "util.ts" --replace "| a.ts 
 [[ -f "$TMP/proj/.swarm-yuan/decisions.jsonl" ]] && ok "态9 decisions.jsonl 落盘" || bad "态9 未落盘"
 grep -q 'inventory-update' "$TMP/proj/.swarm-yuan/decisions.jsonl" && ok "态9 jsonl 含 inventory-update 决策" || bad "态9 jsonl 缺决策"
 
+# --- 态 10（批五）：落痕取 PROJECT_DIR 不执行 conf——命令替换不被 source，项目目录仍读对 ---
+# 批四 D3 遗留：此前 source 整份 conf 只为读 PROJECT_DIR 一个键。两种布局各锁一遍：
+# 10a 库缺席（仅 inventory-update.sh + trace-log.sh 并置）走保守文本回退；10b 生成物布局
+# （scripts/ 并置 spec-first-lib.sh）走 spf_conf_val。
+MK10="$TMP/marker10"
+cp "$TMP/skill/references/reference-manual.md" "$TMP/rm10.bak"
+# 前序态已改删 §4 的 util.ts 行——本态换一张干净的 §4 表（否则 --match 无命中，脚本走不到读 conf 那一步）
+cat > "$TMP/skill/references/reference-manual.md" <<'RM10'
+# reference-manual.md
+
+## §4 组件库清单
+
+| 路径 | 说明与约束 |
+|------|------------|
+| `src/util.ts` | 导出 add |
+RM10
+cat > "$TMP/skill/scripts/precheck.conf" <<EOF
+PROJECT_DIR="$TMP/proj"  # 行内注释
+BOGUS=\$(touch "$MK10")
+EOF
+out=$(bash "$SH" "$TMP/skill" --section §4 --match "util.ts" --replace '| 工具函数 | `src/util.ts` | 禁止改 | 探查 | 导出 add（态10a） |' 2>&1); rc=$?
+[[ $rc -eq 0 ]] && ok "态10a 库缺席 exit 0" || bad "态10a exit=$rc: $out"
+[[ ! -e "$MK10" ]] && ok "态10a conf 命令替换未执行（marker 不存在）" || bad "态10a conf 被 source 执行了"
+before10=$(wc -l < "$TMP/proj/.swarm-yuan/decisions.jsonl" | tr -d ' ')
+cp "$ROOT/assets/spec-first-lib.sh" "$TMP/skill/scripts/spec-first-lib.sh"
+out=$(bash "$SH" "$TMP/skill" --section §4 --match "util.ts" --replace '| 工具函数 | `src/util.ts` | 禁止改 | 探查 | 导出 add（态10b） |' 2>&1); rc=$?
+[[ $rc -eq 0 ]] && ok "态10b 生成物布局 exit 0" || bad "态10b exit=$rc: $out"
+[[ ! -e "$MK10" ]] && ok "态10b conf 命令替换未执行（marker 不存在）" || bad "态10b conf 被 source 执行了"
+after10=$(wc -l < "$TMP/proj/.swarm-yuan/decisions.jsonl" | tr -d ' ')
+[[ "$after10" -eq $((before10 + 1)) ]] \
+  && ok "态10b 决策落痕写到 conf 的 PROJECT_DIR（含行内注释的值读对）" \
+  || bad "态10b 落痕行数 ${before10}→${after10}（应 +1；为 0 增长说明 PROJECT_DIR 没读对）"
+rm -f "$TMP/skill/scripts/spec-first-lib.sh"
+cp "$TMP/rm10.bak" "$TMP/skill/references/reference-manual.md"
+
+# --- 态 10c（批五）：库路径非空转——覆盖层 precheck.patch.conf 的 PROJECT_DIR 胜出（五层链）---
+# 10a/10b 的值在保守回退下也能读对，区分不了「走库」与「走回退」；覆盖层只有走库才读得到。
+mkdir -p "$TMP/proj2"
+cp "$ROOT/assets/spec-first-lib.sh" "$TMP/skill/scripts/spec-first-lib.sh"
+printf 'PROJECT_DIR="%s"\n' "$TMP/proj2" > "$TMP/skill/scripts/precheck.patch.conf"
+cat > "$TMP/skill/references/reference-manual.md" <<'RM10'
+# reference-manual.md
+
+## §4 组件库清单
+
+| 路径 | 说明与约束 |
+|------|------------|
+| `src/util.ts` | 导出 add |
+RM10
+out=$(bash "$SH" "$TMP/skill" --section §4 --match "util.ts" --replace '| 工具函数 | `src/util.ts` | 禁止改 | 探查 | 导出 add（态10c） |' 2>&1); rc=$?
+[[ $rc -eq 0 ]] && ok "态10c exit 0" || bad "态10c exit=$rc: $out"
+[[ -f "$TMP/proj2/.swarm-yuan/decisions.jsonl" ]] \
+  && ok "态10c 覆盖层 PROJECT_DIR 生效（落痕写到 proj2）" \
+  || bad "态10c 覆盖层未生效（proj2 无 decisions.jsonl）"
+rm -f "$TMP/skill/scripts/precheck.patch.conf" "$TMP/skill/scripts/spec-first-lib.sh"
+cp "$TMP/rm10.bak" "$TMP/skill/references/reference-manual.md"
+echo "PROJECT_DIR=\"$TMP/proj\"" > "$TMP/skill/scripts/precheck.conf"
+
 [[ $FAIL -eq 0 ]] && { echo "PASS test-inventory-update"; exit 0; } || { echo "FAIL test-inventory-update" >&2; exit 1; }
