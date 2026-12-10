@@ -2,12 +2,14 @@
 // API 面观察管线驱动（规格 docs/superpowers/specs/2026-12-10-retro-batch5-gate-infrastructure.md 变更 3）。
 //
 // 四个子命令：
-//   observe         跑枚举器＋消费者扫描，产出观察文件到 .qgate/observations/
+//   observe [--check]  跑枚举器＋消费者扫描，产出观察文件到 .qgate/observations/
 //                   （api-surface / api-openapi / api-expected / api-observed / api-breaking
 //                    与 api-consumers/ 逐消费者文件——全部是入库登记或观察面的投影，评审正本
-//                    在 registries/server/api-contract.json）
+//                    在 registries/server/api-contract.json）；带 --check 时接着对账入库登记
+//                   （判定同 check），有差异退出 1——四个 API 门的 command 步跑的是它，观察文件
+//                   必须在同一格里刷新，契约步才读不到上一轮的旧文件
 //   check           观察面对账入库登记：端点面增删/访问档变化/覆盖账漂移/未解析棘轮回升，
-//                   有差异逐条列出并退出 1（门的 command 步跑的就是它）
+//                   有差异逐条列出并退出 1
 //   write [--yes]   用观察面重写入库登记（重算 contentSha256；变更须人工评审后提交）
 //   diff-released [--tag <tag>]  对上个发布 tag 的登记做破坏性差异 → api-breaking.json
 //
@@ -18,7 +20,8 @@ import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
+import { isDirectRun } from './lib/cli-contract.mjs'
 
 const ROOT = resolve(fileURLToPath(import.meta.url), '../..')
 const REGISTRY = 'registries/server/api-contract.json'
@@ -519,9 +522,8 @@ function main(argv) {
   }
 }
 
-// 直跑守卫（批一 L043 教训的同款正解：入口判定必须是函数比较，不能是恒真对象）；
+// 直跑守卫：走 scripts/lib/cli-contract.mjs 的 isDirectRun（两侧都取真实路径再比）。本仓检出
+// 路径含符号链接，自写的地址比较经符号链接目录按绝对路径调用时恒假——主流程不执行、退出码 0、
+// 零输出，门只认退出码就会假通过（2026-12-11 实录，规格 2026-12-11-api-contract-direct-run-guard）。
 // 被测试或别的脚本导入时只暴露函数、不执行 CLI。
-export function runWhenDirect(importMetaUrl, argv) {
-  if (argv[1] && importMetaUrl === pathToFileURL(argv[1]).href) main(argv)
-}
-runWhenDirect(import.meta.url, process.argv)
+if (isDirectRun(import.meta.url)) main(process.argv)
