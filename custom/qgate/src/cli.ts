@@ -6,7 +6,7 @@
 import { resolve, join } from 'node:path'
 import { existsSync, readdirSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
-import { loadProject, builtinPacksRoot } from './core/loader.js'
+import { loadProject, rebindScanDirs } from './core/loader.js'
 import { runGate, gitContext } from './core/run.js'
 import { storePaths, latestRuns, loadRun, loadRunEvidence, isFresh, listRisks, saveWaiver, listWaivers, listRuns } from './core/store.js'
 import { resolveProfile, findProfile, effectivePolicy, isBlockingVerdict } from './core/profile.js'
@@ -373,18 +373,7 @@ async function main(): Promise<void> {
       // 两个真门都在 built-in 侧，只扫项目侧等于重绑机制对它们失效（登记一变即双门恒 FAIL）。
       const rebound: string[] = []
       {
-        const scanDirs: Array<{ dir: string; tag: string }> = []
-        const projectGates = join(loaded.qgateDir, 'gates')
-        if (existsSync(projectGates)) scanDirs.push({ dir: projectGates, tag: '' })
-        const packsRoot = builtinPacksRoot()
-        if (existsSync(packsRoot)) {
-          for (const entry of readdirSync(packsRoot, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
-            if (!entry.isDirectory()) continue
-            const dir = join(packsRoot, entry.name, 'gates')
-            if (existsSync(dir)) scanDirs.push({ dir, tag: `${entry.name}/` })
-          }
-        }
-        for (const { dir, tag } of scanDirs) {
+        for (const { dir, tag } of rebindScanDirs(loaded.qgateDir)) {
         for (const name of readdirSync(dir).sort()) {
           if (!/\.(ya?ml|json)$/i.test(name)) continue
           const gateFile = join(dir, name)

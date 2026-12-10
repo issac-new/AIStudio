@@ -2,8 +2,8 @@
 // 版本载体逐条对账——版本串必须真实存在于 carrier 文件，漂移即红。
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { execFileSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
@@ -277,5 +277,69 @@ describe('releaseBatches 身份绑定（规格 2026-12-09-critical-retro-batch1-
     const out = runWithLastBatch({ commit: '0123456789abcdef0123456789abcdef01234567' })
     expect(out.code).not.toBe(0)
     expect(out.stderr).toContain('不在本仓历史')
+  })
+})
+
+describe('浅克隆 fail-closed（规格 2026-12-10-retro-batch3-release-governance 变更 2）', () => {
+  // 批一 D6 当时浅克隆只警告——绑定核验整体跳过的发布核对是假绿通道。默认改为非零退出，
+  // 逃生门 AISTUDIO_RELEASE_CHECK_ALLOW_INCOMPLETE_GIT=1 接回批一口径（警告＋未核验标注）。
+  function shallowCheck(extraEnv: Record<string, string> = {}): { code: number; stderr: string } {
+    const origin = mkdtempSync(join(tmpdir(), 'relshallow-origin-'))
+    const clone = mkdtempSync(join(tmpdir(), 'relshallow-clone-'))
+    const git = (dir: string, args: string[]) =>
+      spawnSync('git', args, { cwd: dir, encoding: 'utf8' })
+    try {
+      rmSync(clone, { recursive: true, force: true })
+      writeFileSync(join(origin, 'RELEASE-MANIFEST.json'), readFileSync(MANIFEST_PATH, 'utf8'))
+      git(origin, ['init', '-q'])
+      git(origin, ['config', 'user.email', 'fx@example.invalid'])
+      git(origin, ['config', 'user.name', 'fx'])
+      git(origin, ['add', '-A'])
+      git(origin, ['commit', '-q', '-m', 'manifest'])
+      const cl = spawnSync('git', ['clone', '-q', '--depth', '1', 'file://' + origin, clone], { encoding: 'utf8' })
+      if (cl.status !== 0) throw new Error('浅克隆失败: ' + cl.stderr)
+      // 校验器在绑定段之前就读一批载体文件，缺一个就提前 throw——夹具照真实仓补齐
+      for (const rel of ['vendor/VENDOR.md', 'zcode-patches/series', 'patches/series', 'runtime-manifest.json',
+        'package.json', 'package-lock.json', 'team/VERSION', 'team/version.json', 'RELEASE-NOTES.md',
+        'skills/swarm-yuan/CHANGELOG.md']) {
+        const dst = join(clone, rel)
+        mkdirSync(join(dst, '..'), { recursive: true })
+        writeFileSync(dst, readFileSync(join(ROOT, rel), 'utf8'))
+      }
+      mkdirSync(join(clone, 'scripts'), { recursive: true })
+      writeFileSync(join(clone, 'scripts', 'verify-release-manifest.mjs'), readFileSync(join(ROOT, 'scripts/verify-release-manifest.mjs'), 'utf8'))
+      const carriers: Record<string, string> = {}
+      for (const m of Object.values(loadManifest().modules)) carriers[m.versionCarrier] = join(ROOT, m.versionCarrier)
+      carriers['RELEASE-MANIFEST.json'] = join(clone, 'RELEASE-MANIFEST.json')
+      let code = 0
+      let stderr = ''
+      try {
+        execFileSync('node', [join(clone, 'scripts', 'verify-release-manifest.mjs')], {
+          env: { ...process.env, ...extraEnv, AIStudio_TestCarrierOverride: JSON.stringify(carriers) },
+          encoding: 'utf8',
+        })
+      } catch (e) {
+        const err = e as { status?: number; stderr?: string }
+        code = err.status ?? 1
+        stderr = err.stderr ?? ''
+      }
+      return { code, stderr }
+    } finally {
+      rmSync(origin, { recursive: true, force: true })
+      rmSync(clone, { recursive: true, force: true })
+    }
+  }
+
+  it('浅克隆默认 fail-closed：绑定核验被跳过即非零并给原因', () => {
+    const r = shallowCheck()
+    expect(r.code).not.toBe(0)
+    expect(r.stderr).toContain('无法核验发布批次的提交与标签绑定')
+    expect(r.stderr).toContain('浅克隆')
+  })
+
+  it('逃生门显式接回批一口径：警告＋未核验标注，不再非零拦绑定', () => {
+    const r = shallowCheck({ AISTUDIO_RELEASE_CHECK_ALLOW_INCOMPLETE_GIT: '1' })
+    expect(r.stderr).toContain('显式逃生门')
+    expect(r.stderr).not.toContain('无法核验发布批次的提交与标签绑定')
   })
 })

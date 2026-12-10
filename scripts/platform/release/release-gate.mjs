@@ -168,6 +168,9 @@ export function builtinSteps() {
     { id: 'qgate-build', label: 'qgate 框架构建（tsc）', argv: ['npm', 'run', 'qgate:build'] },
     { id: 'gate-basic-check', label: '全量测试门（真 npm test + JUnit 复析）', argv: gate('engineering.basic-check'), junit: true },
     { id: 'gate-harness-eval', label: '评测门（test:eval 七维回归）', argv: gate('engineering.harness-eval') },
+    // 批三变更 3：缺口门实测择优入步序（2026-12-10 逐门实测 13 门，仅本门全绿；
+    // 其余 12 门 CONDITIONAL/FAIL/依赖活体服务，逐门挂账在批三规格验证节）
+    { id: 'gate-security-sast-audit', label: '安全审计门（SAST 来源分布）', argv: gate('security.sast-audit') },
     { id: 'qgate-health', label: 'qgate 健康体检（release 档，要求新鲜）', argv: ['node', resolve(overlayRoot, 'scripts/qgate-health.mjs'), '--scope', 'release', '--require-fresh'] },
     { id: 'audit-sample', label: '抽查审计记录', argv: ['node', resolve(overlayRoot, 'scripts/audit-sample.mjs'), '--record'] },
     { id: 'release-evidence', label: '发布证据写入（不齐拒写）', argv: ['node', resolve(overlayRoot, 'scripts/release-evidence.mjs'), '--write'] },
@@ -187,7 +190,7 @@ function poolSteps() {
   } catch (e) {
     throw new Error(`release:gate 门池枚举失败（status --json 非法 JSON）：${e.message}`);
   }
-  const done = new Set(['engineering.basic-check', 'engineering.harness-eval']);
+  const done = new Set(['engineering.basic-check', 'engineering.harness-eval', 'security.sast-audit']);
   const ids = (parsed?.gates ?? []).map((g) => g.gateId).filter((id) => typeof id === 'string' && !done.has(id));
   return ids.map((id) => ({
     id: `gate-${id}`,

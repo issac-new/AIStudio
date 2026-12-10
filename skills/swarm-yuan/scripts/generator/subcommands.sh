@@ -973,8 +973,8 @@ if [[ "${1:-}" == "--refresh" ]]; then
     if [[ "${1:-}" == "--commit-fp" ]]; then
       _rf_iv="$BASE/scripts/inventory-verify.sh"
       [[ -f "$_rf_iv" ]] || { echo "✗ --commit-fp：inventory-verify.sh 缺失，拒绝落基线" >&2; exit 1; }
-      _iv_out=$(bash "$_rf_iv" "$_rf_proj" --skill-dir "$_rf_dir" --tsv --path-check --strict 2>&1)
-      _iv_rc=$?
+      _iv_rc=0
+      _iv_out=$(bash "$_rf_iv" "$_rf_proj" --skill-dir "$_rf_dir" --tsv --path-check --strict 2>&1) || _iv_rc=$?
       if [[ $_iv_rc -ne 0 ]]; then
         echo "✗ --commit-fp：inventory-verify --strict 未过（rc=${_iv_rc}）——先完成更新链③再落基线：" >&2
         printf '%s\n' "$_iv_out" | tail -8 >&2
@@ -991,8 +991,8 @@ if [[ "${1:-}" == "--refresh" ]]; then
     if [[ "${1:-}" == "--commit-fp" ]]; then
       _rf_iv="$BASE/scripts/inventory-verify.sh"
       [[ -f "$_rf_iv" ]] || { echo "✗ --commit-fp：inventory-verify.sh 缺失，拒绝落基线" >&2; exit 1; }
-      _iv_out=$(bash "$_rf_iv" "$_rf_proj" --skill-dir "$_rf_dir" --tsv --path-check --strict 2>&1)
-      _iv_rc=$?
+      _iv_rc=0
+      _iv_out=$(bash "$_rf_iv" "$_rf_proj" --skill-dir "$_rf_dir" --tsv --path-check --strict 2>&1) || _iv_rc=$?
       if [[ $_iv_rc -ne 0 ]]; then
         echo "✗ --commit-fp：inventory-verify --strict 未过（rc=${_iv_rc}）——首次落基线前先让清单核验通过：" >&2
         printf '%s\n' "$_iv_out" | tail -8 >&2
