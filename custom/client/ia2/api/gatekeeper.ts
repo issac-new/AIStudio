@@ -5,6 +5,7 @@
 // fetch 层只做薄封装；类型按服务端 aggregateInterventions/computeClearanceView
 // 的响应形状最小镜像，多余字段透传不裁剪。
 import { authFetch } from '../../ide/utils/auth-fetch'
+import { describeFailure } from '../../shared/http'
 
 // ── 类型（服务端契约的最小镜像）──
 
@@ -116,7 +117,7 @@ export async function resolveClearance(target: string, pr: string, commit?: stri
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ target, pr, commit }),
   })
-  if (!res.ok) throw new Error(`resolve → ${res.status}`)
+  if (!res.ok) throw new Error(await describeFailure('resolve', res))
   return res.json() as Promise<ClearanceLedgerView>
 }
 
@@ -126,7 +127,8 @@ export async function waiveClearance(target: string, reason: string): Promise<Cl
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ target, reason }),
   })
-  if (!res.ok) throw new Error(`waive → ${res.status}`)
+  // 清障裁定与豁免自 2026-12-09 起限平台超管（平台路由政策）：被拒时把服务端的原因带给界面
+  if (!res.ok) throw new Error(await describeFailure('waive', res))
   return res.json() as Promise<ClearanceLedgerView>
 }
 

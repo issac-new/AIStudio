@@ -3,6 +3,7 @@
 // 消费 orgloop 既有端点：GET /gate-repairs（闸修复状态机，PR-5）与
 // 新增密钥台账对 GET/PUT /key-ledger。纯函数层=单测锚点；fetch 薄封装。
 import { authFetch } from '../../ide/utils/auth-fetch'
+import { describeFailure } from '../../shared/http'
 
 // ── 类型（服务端契约最小镜像）──
 
@@ -91,7 +92,9 @@ export async function transitionGateRepair(id: string, to: GateRepairState, note
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ to, note }),
   })
-  if (!res.ok) throw new Error(`transition ${id}→${to} → ${res.status}`)
+  // 这两个写面自 2026-12-09 起限平台超管（平台路由政策）：被拒时把服务端的原因带给界面，
+  // 此前的消息只有状态码，普通角色看不出为什么被拒。
+  if (!res.ok) throw new Error(await describeFailure(`transition ${id}→${to}`, res))
   return res.json() as Promise<GateRepair>
 }
 
@@ -105,7 +108,7 @@ export async function putKeyLedger(entries: KeyLedgerEntry[]): Promise<{ entries
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(entries),
   })
-  if (!res.ok) throw new Error(`PUT /api/hermes/orgloop/key-ledger → ${res.status}${res.status === 400 ? `（${(await res.text()).slice(0, 160)}）` : ''}`)
+  if (!res.ok) throw new Error(await describeFailure('PUT /api/hermes/orgloop/key-ledger', res))
   return res.json() as Promise<{ entries: KeyLedgerEntry[] }>
 }
 
