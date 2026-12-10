@@ -75,6 +75,11 @@ function loadYamlDir<T>(
 
 /** 内置 gate-packs 根：dist/../gate-packs（源内运行时 src/../gate-packs）。 */
 export function builtinPacksRoot(): string {
+  // 测试接缝（批三变更 5 收口）：rebind 扫描面含 built-in 侧后，任何对真 dist 包跑
+  // intent --revise 的夹具都会把夹具哈希写进仓库内置门——测试经此 env 把内置根指到夹具。
+  // 生产不设该变量，行为不变。
+  const override = process.env.QGATE_BUILTIN_PACKS_ROOT?.trim()
+  if (override) return override
   const here = fileURLToPath(import.meta.url)
   // dist/core/loader.js → dist → ..；开发态 src/core/loader.js → src → ..
   const root = resolve(here, '../../..')

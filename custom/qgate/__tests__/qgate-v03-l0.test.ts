@@ -23,12 +23,15 @@ const here = dirname(fileURLToPath(import.meta.url))
 const packsRoot = join(here, '..', 'gate-packs')
 beforeAll(async () => { await ensureDist() })
 
-function tmpProject(): { dir: string; qgateDir: string } {
+function tmpProject(): { dir: string; qgateDir: string; packs: string } {
   const dir = mkdtempSync(join(tmpdir(), 'qgate-v03l0-'))
   const qgateDir = join(dir, '.qgate')
   mkdirSync(join(qgateDir, 'registers'), { recursive: true })
   writeFileSync(join(qgateDir, 'qgate.yaml'), 'profile: vibe-fast\nclaims: []\n')
-  return { dir, qgateDir }
+  // 批三变更 5：intent 子进程的内置根接到夹具包（env 注入）——真内置门零接触
+  const packs = join(dir, 'fixture-packs')
+  mkdirSync(packs, { recursive: true })
+  return { dir, qgateDir, packs }
 }
 
 const GOOD_INTENT = {
@@ -379,7 +382,7 @@ describe('CLI intent（唯一写入通道 + 哈希重绑）', () => {
         '  evidence: { required: [intent-drift-result] }',
         '  policy: { failure: block, inconclusive: warn }',
       ].join('\n'))
-      const reg = spawnSync('node', [distCli, 'intent', '--task-id', 'T-9', '--statement', '做退款', '--scope', 'src/**', '--acceptance', 'When x Then y', '--confirmed-by', 'tester'], { cwd: fx.dir, encoding: 'utf8', timeout: 30_000 })
+      const reg = spawnSync('node', [distCli, 'intent', '--task-id', 'T-9', '--statement', '做退款', '--scope', 'src/**', '--acceptance', 'When x Then y', '--confirmed-by', 'tester'], { cwd: fx.dir, encoding: 'utf8', timeout: 30_000, env: { ...process.env, QGATE_BUILTIN_PACKS_ROOT: fx.packs } })
       expect(reg.status).toBe(0)
       expect(reg.stdout).toContain('registered task-intent T-9')
       expect(reg.stdout).toContain('re-bound acknowledgedSha256 in: intent-drift.yaml')
@@ -389,14 +392,14 @@ describe('CLI intent（唯一写入通道 + 哈希重绑）', () => {
       // 守门：重绑插入不得破坏 YAML（回归：曾多缩进两格致列不对齐、门解析失败回退内置门）
       expect(parseGateSpec(parseYaml(gateText)), 'gate must still parse after rebind').not.toBeNull()
       expect(parseGateSpec(parseYaml(gateText))!.spec.executors[0].taskIntent?.acknowledgedSha256).toBe(sha)
-      const rev = spawnSync('node', [distCli, 'intent', '--revise', '--reason', '扩范围', '--scope', 'src/**,docs/**'], { cwd: fx.dir, encoding: 'utf8', timeout: 30_000 })
+      const rev = spawnSync('node', [distCli, 'intent', '--revise', '--reason', '扩范围', '--scope', 'src/**,docs/**'], { cwd: fx.dir, encoding: 'utf8', timeout: 30_000, env: { ...process.env, QGATE_BUILTIN_PACKS_ROOT: fx.packs } })
       expect(rev.status).toBe(0)
       expect(rev.stdout).toContain('revised task-intent T-9')
       const intent = loadTaskIntent(join(fx.qgateDir, 'registers', 'task-intent.json'))!
       expect(intent.scope).toEqual(['src/**', 'docs/**'])
       expect(intent.revisions).toHaveLength(1)
       // 重绑后门能过：变更在交集内
-      const run = spawnSync('node', [distCli, 'run', 'L0.intent-drift', '--changed', 'src/a.ts'], { cwd: fx.dir, encoding: 'utf8', timeout: 30_000 })
+      const run = spawnSync('node', [distCli, 'run', 'L0.intent-drift', '--changed', 'src/a.ts'], { cwd: fx.dir, encoding: 'utf8', timeout: 30_000, env: { ...process.env, QGATE_BUILTIN_PACKS_ROOT: fx.packs } })
       expect(run.stdout).toContain('L0.intent-drift: PASS')
     } finally { rmSync(fx.dir, { recursive: true, force: true }) }
   })
@@ -404,7 +407,7 @@ describe('CLI intent（唯一写入通道 + 哈希重绑）', () => {
   it('bad-ac 拒绝登记（写入面 fail-closed）', () => {
     const fx = tmpProject()
     try {
-      const bad = spawnSync('node', [distCli, 'intent', '--task-id', 'T-1', '--statement', 'x', '--scope', 'src/**', '--acceptance', '没骨架', '--confirmed-by', 'tester'], { cwd: fx.dir, encoding: 'utf8', timeout: 30_000 })
+      const bad = spawnSync('node', [distCli, 'intent', '--task-id', 'T-1', '--statement', 'x', '--scope', 'src/**', '--acceptance', '没骨架', '--confirmed-by', 'tester'], { cwd: fx.dir, encoding: 'utf8', timeout: 30_000, env: { ...process.env, QGATE_BUILTIN_PACKS_ROOT: fx.packs } })
       expect(bad.status).toBe(2)
       expect(bad.stderr).toContain('When/Then')
       expect(existsSync(join(fx.qgateDir, 'registers', 'task-intent.json'))).toBe(false)
