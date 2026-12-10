@@ -238,7 +238,7 @@
 | P177 | L045 | x402 d56ff1c5 错误路径头卫生：内部协商头（Settlement-Overrides）不进错误响应。触发＝本仓错误信封审计（envelope-change-audit 先例）时核对协商面头部 | 2027-03-11 | 记档待定 |
 | P178 | L045 | shirudo 密钥面校验语义（0f278e28/a35b4ec8）：凭据类输入在触密钥操作前完成身份绑定字段全量比对＋钥型硬限长＋指名报错；单比特变异测试法（改一个字节证明唯名字比对能拒）可照抄进本仓守门测试设计 | 2027-03-11 | 记档待定 |
 | P179 | L045 | shirudo 角色授予执行层绑定（ebf17513，KP Singh）：白名单 inode＋单槽版本化 map＋BPF 只读＋装后冻结＋symlink/目录/空/畸形一律不授角色（fail-closed）。直对本仓不变量 3「执行层强制」——触发＝本仓角色/权限授予面增加绑定类机制时对齐 | 2027-03-11 | 记档待定 |
-| P180 | L045 | pi-harness e10c475fd（ERNDL-1588）路径包含性检查缺陷模式：`startsWith("..")` 把 `..generated` 误判越界，五处同错，修复＝按分量判断＋五处合一＋负测试。落点＝swarm-yuan `references/defensive-patterns.md` 增判例 | 2027-03-11 | 记档待定 |
+| P180 | L045 | pi-harness e10c475fd（ERNDL-1588）路径包含性检查缺陷模式：`startsWith("..")` 把 `..generated` 误判越界，五处同错，修复＝按分量判断＋五处合一＋负测试。原定落点 swarm-yuan `references/defensive-patterns.md` 不存在——新建 references 档有分发面连锁（references.tsv/UNIVERSAL_FILES/预算账本），并入复盘批评估落点后再落 | 2027-03-11 | 记档待定 |
 | P181 | L045 | Sage 8e198f4627 游标增量召回＋发布边界＋会话级失败隔离：BM25 索引从整建改游标增量、未发布页对前缀查询不可见做成数据库层硬约束、每条 SAVEPOINT 单条失败只回退该条。触发＝本仓记忆/检索面做增量索引时对齐（锚 sagents/v2/session_memory/plugins/sqlite_bm25.py:150-204） | 2027-03-11 | 记档待定 |
 | P182 | L045 | Sage 5629d1ab0e 有界重放＋内容寻址检查点＋损坏拒绝续跑：32 修订分页重放、sha256 寻址附件先发布后引用、decode 五重校验不符抛 CORRUPT_STATE 且 `safe_to_resume=False`。与验证门同构——触发＝本仓断点续跑/检查点面（session_checkpoint 补丁族）演进时对齐 | 2027-03-11 | 记档待定 |
 | P183 | L045 | MiniMax Code write 防覆盖守卫：write 拒覆盖未读/外部改动文件（0.8.0）＋嵌套启动前置阻断。吸收动作＝先审计本仓 write 面与 studio v0.8.28 文件覆盖防护的覆盖差（未读/外部改动两态是否都拦），再定落地 | 2027-03-11 | 记档待定 |
