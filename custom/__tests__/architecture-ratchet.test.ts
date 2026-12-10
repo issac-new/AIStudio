@@ -37,9 +37,13 @@ function grepCount(pattern: string, paths: string[]): number {
 }
 
 describe('架构棘轮：只许减少', () => {
-  it('K19 服务端仍手写 ctx.body 的地方不超过 1193 处（新增请用 lib/http.ts）', () => {
+  it('K19 服务端仍手写 ctx.body 的地方不超过 1180 处（新增请用 lib/http.ts）', () => {
     const n = grepCount('ctx\\.body\\s*=', ['custom/server'])
-    expect(n, `新增了直接 ctx.body 赋值——请改用 custom/server/lib/http.ts（当前 ${n}）`).toBeLessThanOrEqual(1193)
+    // 批二归因（2026-12-10 默认拒绝收口批；按本测试同一条 git grep 逐文件对账）：1193→1180
+    // ＝净 −13，全部由批一提交清偿（skillgov-controller.ts −6、orgloop-controller/merge-run、
+    // outcome-controller 联签出口等）；批二自增 +1＝matrix/routes.ts 无参凭据分支的 403 信封
+    //（{configured, reason}，与同端点既有 400/404 分支同形，规格 2026-12-10-retro-batch2-default-deny D4/D14）。
+    expect(n, `新增了直接 ctx.body 赋值——请改用 custom/server/lib/http.ts（当前 ${n}）`).toBeLessThanOrEqual(1180)
   })
 
   it('K19 `ok: false` 字面量不超过 1093 处（新失败体请用 fail()）', () => {
