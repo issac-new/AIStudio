@@ -6,6 +6,19 @@ export type PushVerifyResult =
   | { ok: true; remoteRef: string; sha: string }
   | { ok: false; reason: 'not-pushed' | 'diverged' | 'offline'; detail: string }
 
+/** 脏文件检测（LoopForge c601400 吸收，2026-12-11）：HEAD↔远端 ref 一致不等于交付
+ *  完整——agent 改文件未 commit 时 HEAD 不动、远端一致，硬闸门仍放行（上游 #717
+ *  同款事故形态）。`git status --porcelain` 输出非空即拒（硬闸门语义保留），
+ *  detail 点名脏文件计数与前几条路径（未提交变更＝未交付）。 */
+export function verifyCleanWorktree(statusPorcelain: string): { ok: boolean; dirtyCount: number; detail: string } {
+  const dirty = statusPorcelain.split('\n').map(l => l.trim()).filter(Boolean)
+  const dirtyCount = dirty.length
+  if (dirtyCount === 0) return { ok: true, dirtyCount: 0, detail: 'worktree clean' }
+  const preview = dirty.slice(0, 5).join('；')
+  const suffix = dirtyCount > 5 ? `；等共 ${dirtyCount} 条` : ''
+  return { ok: false, dirtyCount, detail: `worktree 有 ${dirtyCount} 条未提交变更（脏文件，未交付）：${preview}${suffix}` }
+}
+
 /**
  * 校验远端分支 ref 是否与本地 HEAD 一致。
  * @param localHead  本地 HEAD sha（完整）

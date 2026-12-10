@@ -239,9 +239,9 @@ export interface VerificationRecord {
     } | null
     human: { approver: string; decision: 'approved' | 'rejected' | 'changes-requested'; comment: string; timestamp: string } | null
     /** push 硬闸门结果（dev-branch-missing）：contract 声明 pushBranch 时才有值。
-     *  ok=false → overall 强制 failed（not-pushed/diverged/offline），repair 路由
+     *  ok=false → overall 强制 failed（not-pushed/diverged/offline/dirty-worktree），repair 路由
      *  failType='push'。旧记录无此字段，读取方按 null（未启用）处理。 */
-    pushEvidence?: { ok: boolean; reason: 'not-pushed' | 'diverged' | 'offline' | null; detail: string } | null
+    pushEvidence?: { ok: boolean; reason: 'not-pushed' | 'diverged' | 'offline' | 'dirty-worktree' | null; detail: string } | null
     /** 交付形态运行证据核验（2026-12-02）：合同显式开启时才有值。
      *  ok=false → overall 强制 failed（缺证据 repair；无法判定 escalate）。 */
     runtimeEvidence?: {
