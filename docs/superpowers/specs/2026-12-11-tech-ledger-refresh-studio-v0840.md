@@ -33,9 +33,9 @@
 
 ## 验证
 
-- [ ] 变更 1/2：待实施后回填（入库子树对象对账、补丁重锚清单、幂等二连）。
-- [ ] 变更 5：待台账落账后回填（31 行读数、9 波裁决矩阵、必吸收落地清单）。
-- [ ] 变更 6/7：待 R158 收口后回填（探针对账、本机升级读数）。
+- [x] 变更 1/2（读数采集于 2026-12-11，worktree feat-ledger-refresh-v0840）：整树替换后入库子树对象 `HEAD:vendor/hermes-studio`＝`9f1b3b8d7b247431e17a77e3a0fe68fcb658f7cf`＝上游 `v0.8.40^{tree}`（逐字节相等）；staged 差量 52 文件 +713/−723 与上游 diff 精确吻合。补丁重锚 4 枚（042 版本串上下文改值保留行、539 摘 `historyListVisit.value = 0` 上下文行、541 摘已删文件 useStarInvitation.ts 段、551 摘 `state: { starListVisit: … }` 上下文行——path 化意图全保留，541 由双段缩为单段）；三口径反查其余 93 对碰撞逐一验证 hunk 不交叠零失配。验证通道：/tmp 隔离点逐枚 `git apply --check`＋三枚串行实apply（模拟注入序）；clean 后全量 inject **533/533 applied 零失败**，二次注入幂等（noop complete）；`typecheck-client` 面棘轮 17≤17。
+- [x] 变更 5（读数采集于 2026-12-11）：58 线复测落账（§二-16 批注＋§三 31 行改写＋§六命令块＋勘误 #30）；守门 `absorption-ledger.test.ts` 17/17。delta 九线全部完成（报告仓外 `aistudio-delta-evidence-20261211/`）：落地三件——push 前脏文件检测（LoopForge c601400→`verifyCleanWorktree`＋verifier 接线，负例 6 例＋探针自验）、审批指定确认人服务端强制（LoopForge 4405099→`isDesignatedApprover` 对照，负例 3 例＋探针自验）、claim-check 判例 v1.5.0（OpenExecutive #1248/#1237 正身落点）；目标测试 24/24 过（提交 bdb551b、0971f63）。OpenExecutive #1255/#1226+#1258 无干净本地对应物诚实记档（P172/P173）。必吸收级挂卡 11 条＋收缩吸收 1 条进 L045 表二 P172-P188。semantica 升级门重裁＝维持停，新理由＝pillow 共享载体红线（venv.py311 现 12.3.0 < v0.8.0 要求 13.0）＋桥接解释器断链（`semantica-client.ts:46` 解析已不存在的 venv 路径，studio-decisions 自 2026-10-12 零写入无人发现）——断链修复列复盘批候选（P185）。
+- [ ] 变更 6/7：待 R158 收口后回填（探针对账、本机升级读数；变更 7 的 team 钉版第三次复测已零变更提交 d4ff923）。
 - [ ] 变更 8/9/10：待 release:check 与合并档回归后回填。
 
 ## 设计文档影响
