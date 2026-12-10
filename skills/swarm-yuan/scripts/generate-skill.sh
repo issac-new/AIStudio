@@ -1625,6 +1625,21 @@ if [[ "$MODE" == "upgrade" ]]; then
     esac
   fi
   _validate_generator_writes "$SKILL_DIR"
+  # 批三 6c（规格 2026-12-10-retro-batch3-release-governance）：同档升级不验真——升级前先对
+  # 当前安装跑 inventory-verify --strict，失效即拒绝（fail-closed before mutation，不产生
+  # 半升级态）。升档路径不受影响（本来就翻 draft 重走激活三关）；干跑零写入、不校验。
+  if [[ "$DRY_RUN" -eq 0 && -f "$SRC_SCRIPTS/inventory-verify.sh" && -f "$SKILL_DIR/SKILL.md" ]]; then
+    if ! grep -q '^status: draft' "$SKILL_DIR/SKILL.md"; then
+      _up_iv_out=$(bash "$SRC_SCRIPTS/inventory-verify.sh" "$PROJECT_DIR" --skill-dir "$SKILL_DIR" --tsv --path-check --strict 2>&1)
+      _up_iv_rc=$?
+      if [[ $_up_iv_rc -ne 0 ]]; then
+        echo "✗ 升级前置复验失败：当前安装的 inventory-verify --strict 未过（rc=${_up_iv_rc}）——先修复清单再升级：" >&2
+        printf '%s\n' "$_up_iv_out" | tail -8 >&2
+        exit 1
+      fi
+      echo "  ✓ 升级前置复验通过（当前安装清单核验成立）"
+    fi
+  fi
   echo "=== 升级: $SKILL_DIR ==="
   echo "  profile: $PROFILE"
   # dry-run 预演不落 trace 台账（trace-log 写 PROJECT_DIR/.swarm-yuan/trace.jsonl，
@@ -2168,7 +2183,7 @@ _fg_emit_hooks_json() {
 _write_if_absent "$SKILL_DIR/hooks/hooks.json" <<'HEOF'
 {
   "hooks": {
-    "SessionStart": [{"matcher": "startup|clear|compact", "hooks": [{"type": "command", "command": "echo \"→ [hook:SessionStart] 调用 state-machine.sh status（阶段状态追踪）\"; bash \"${CLAUDE_PLUGIN_ROOT:-.}/scripts/state-machine.sh\" status 2>/dev/null || true; bash \"${CLAUDE_PLUGIN_ROOT:-.}/scripts/state-machine.sh\" restore-journal 2>/dev/null || true; _fp=\"${CLAUDE_PLUGIN_ROOT:-.}/scripts/project-fingerprint.sh\"; if [[ -f \"$_fp\" ]]; then _proj=$( (set +u; . \"${CLAUDE_PLUGIN_ROOT:-.}/scripts/precheck.conf\" 2>/dev/null; printf '%s' \"${PROJECT_DIR:-}\") ); if [[ -n \"$_proj\" && -d \"$_proj\" ]]; then _fp_out=$(bash \"$_fp\" \"$_proj\" --diff --quiet 2>/dev/null || true); if LC_ALL=C grep -q '⚠' <<< \"$_fp_out\"; then echo \"⚠ [hook:SessionStart] 项目源码指纹已变化——按 SKILL.md「自成长」段走更新链（感知: bash scripts/project-fingerprint.sh <项目根> --diff）\"; fi; fi; fi; bash \"${CLAUDE_PLUGIN_ROOT:-.}/scripts/precheck.sh\" --state-phase 2>/dev/null || true"}]}],
+    "SessionStart": [{"matcher": "startup|clear|compact", "hooks": [{"type": "command", "command": "echo \"→ [hook:SessionStart] 调用 state-machine.sh status（阶段状态追踪）\"; bash \"${CLAUDE_PLUGIN_ROOT:-.}/scripts/state-machine.sh\" status 2>/dev/null || true; bash \"${CLAUDE_PLUGIN_ROOT:-.}/scripts/state-machine.sh\" restore-journal 2>/dev/null || true; _fp=\"${CLAUDE_PLUGIN_ROOT:-.}/scripts/project-fingerprint.sh\"; if [[ -f \"$_fp\" ]]; then _proj=$( . \"${CLAUDE_PLUGIN_ROOT:-.}/assets/lib/conf.sh\" 2>/dev/null; conf_value PROJECT_DIR \"${CLAUDE_PLUGIN_ROOT:-.}\" ) if [[ -n \"$_proj\" && -d \"$_proj\" ]]; then _fp_out=$(bash \"$_fp\" \"$_proj\" --diff --quiet 2>/dev/null || true); if LC_ALL=C grep -q '⚠' <<< \"$_fp_out\"; then echo \"⚠ [hook:SessionStart] 项目源码指纹已变化——按 SKILL.md「自成长」段走更新链（感知: bash scripts/project-fingerprint.sh <项目根> --diff）\"; fi; fi; fi; bash \"${CLAUDE_PLUGIN_ROOT:-.}/scripts/precheck.sh\" --state-phase 2>/dev/null || true"}]}],
     "PreCompact": [{"matcher": "*", "hooks": [{"type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT:-.}/scripts/state-machine.sh\" dump-journal 2>/dev/null || true", "timeout": 5}]}],
     "PreToolUse": [{"matcher": "Write|Edit", "hooks": [{"type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT:-.}/scripts/precheck.sh\" --scope >/dev/null 2>&1 && echo \"→ [hook:PreToolUse] 调用 precheck --scope：✓ pass\" || echo \"→ [hook:PreToolUse] 调用 precheck --scope：✗ FAIL——运行 bash scripts/precheck.sh --scope 查看详情\""}]}, {"matcher": "Write|Edit|MultiEdit|Bash|WebSearch|WebFetch", "hooks": [{"type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT:-.}/scripts/integrity-guard.sh\" 2>/dev/null || true", "timeout": 5}]}, {"matcher": "Write|Edit|MultiEdit|Bash", "hooks": [{"type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT:-.}/scripts/fail-gate-hook.sh\" 2>/dev/null || true", "timeout": 5}]}],
     "PostToolUse": [{"matcher": "Bash", "hooks": [{"type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT:-.}/scripts/failure-detector.sh\" 2>/dev/null || true", "timeout": 5}]}, {"matcher": "Bash", "hooks": [{"type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT:-.}/scripts/fail-gate-hook.sh\" 2>/dev/null || true", "timeout": 5}]}, {"matcher": "Bash", "hooks": [{"type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT:-.}/scripts/precheck.sh\" --operate 2>/dev/null || true", "timeout": 5}]}, {"matcher": "Bash", "hooks": [{"type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT:-.}/scripts/precheck.sh\" --pr-quality 2>/dev/null || true", "timeout": 10}]}, {"matcher": "Bash", "hooks": [{"type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT:-.}/scripts/precheck.sh\" --skill-supply-chain 2>/dev/null || true", "timeout": 10}]}],

@@ -62,22 +62,32 @@ spf_strip_placeholder() {  # $1=原始 conf 值 → stdout（占位形态剥壳�
 # 对齐债务记录于 R128 报告）。其余链（首尾空白/引号/自引用默认）保持原样。
 # 注意：<占位符> 剥离是 state-machine 侧语义（骨架 conf 占位符不得当真实值消费），
 # 由 _sm_conf_val 包装层追加——本函数不含，保证 fail-gate-hook 行为零变化。
-spf_conf_val() {  # $1=conf 文件路径 $2=变量名 → stdout 值（文件缺失/未配置=空）
+spf_conf_val() {  # $1=conf 文件路径（链上任一层） $2=变量名 → stdout 值（文件缺失/未配置=空）
+  # 批三 6d（规格 2026-12-10-retro-batch3-release-governance）：五层链同读——与 conf.sh 的
+  # conf_value 同语义（后层赋值胜出，赋空也算赋值）。此前只读传入单文件，升级自建的
+  # precheck.patch.conf 覆盖层对 L1/L2/L4 不可见，四层同判据在配置面分裂。链=传入文件
+  # 所在目录的五层固定序；单文件布局（无覆盖层）行为与旧版逐字节一致。spf_writable_dirs
+  # 在 R141 已同法分层；剥离/引号处理对末层胜出值只做一次。
   local _f="$1" _k="$2"
-  local _v=""
-  if [[ -f "$_f" ]]; then
-    # R118：只剥首尾空白，保留内部空格（含空格路径不得被压扁）。
-    _v=$(grep "^${_k}=" "$_f" 2>/dev/null | tail -1 | spf_strip_comment | sed "s/^${_k}=//" || true)
-    _v="${_v#"${_v%%[![:space:]]*}"}"
-    _v="${_v%"${_v##*[![:space:]]}"}"
-    _v="${_v%\"}"; _v="${_v#\"}"
-    # R129：单引号值同样剥壳——bash source 语义下 VAR='x' 与 VAR="x" 等价，旧版只剥双引号，
-    # 单引号值原样带引号读出，消费方拿裸值比较即 mismatch（R128 范围外登记项）
-    _v="${_v%\'}"; _v="${_v#\'}"
-    case "$_v" in
-      "\${${_k}:-"*'}') _v="${_v#\$\{${_k}:-}"; _v="${_v%\}}" ;;
-    esac
-  fi
+  local _v="" _layer _dir _lv
+  _dir="$(dirname "$_f")"
+  for _layer in precheck.conf precheck.arch.conf precheck.compliance.conf precheck.industry.conf precheck.patch.conf; do
+    _f="${_dir}/${_layer}"
+    [[ -f "$_f" ]] || continue
+    grep -q "^${_k}=" "$_f" 2>/dev/null || continue
+    _lv=$(grep "^${_k}=" "$_f" 2>/dev/null | tail -1 | spf_strip_comment | sed "s/^${_k}=//" || true)
+    _v="$_lv"
+  done
+  # R118：只剥首尾空白，保留内部空格（含空格路径不得被压扁）。
+  _v="${_v#"${_v%%[![:space:]]*}"}"
+  _v="${_v%"${_v##*[![:space:]]}"}"
+  _v="${_v%\"}"; _v="${_v#\"}"
+  # R129：单引号值同样剥壳——bash source 语义下 VAR='x' 与 VAR="x" 等价，旧版只剥双引号，
+  # 单引号值原样带引号读出，消费方拿裸值比较即 mismatch（R128 范围外登记项）
+  _v="${_v%\'}"; _v="${_v#\'}"
+  case "$_v" in
+    "\${${_k}:-"*'}') _v="${_v#\$\{${_k}:-}"; _v="${_v%\}}" ;;
+  esac
   printf '%s' "$_v"
   return 0
 }

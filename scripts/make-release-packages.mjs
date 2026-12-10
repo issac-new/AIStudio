@@ -6,6 +6,9 @@
 // 与"仅凭源码＋pip＋npm 完成安装测试"的整体包口径一致。产物＋SHA256SUMS 落 dist/release/。
 //
 // 用法：npm run release:packages [-- --dry-run]（dry-run 只打印计划不写盘）
+// 批三变更 4（规格 2026-12-10-retro-batch3-release-governance）：主链去重——release:packages
+// 不再前置 release:preflight，gate 内建步已含全量测试/健康体检/抽查/证据/能力矩阵（各一次、
+// 严格档）；release:preflight 保留给 offline:package 与 release:incremental（它们不走 gate）。
 
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -19,8 +22,40 @@ const DRY = process.argv.includes('--dry-run')
 // 全量测试门→评测门→启用门池→类型双门→build:full→严格证据报告），非零即停——
 // 不再把未过准出的源码包落盘。dry-run 只打印计划，不执行准出（如实标注）。
 if (DRY) {
-  console.log('[release:packages] dry-run：仅打印打包计划，未执行 release:gate 准出')
+  console.log('[release:packages] dry-run：仅打印打包计划，未执行一致性闸与 release:gate 准出')
 } else {
+  // 批三变更 1（规格 2026-12-10-retro-batch3-release-governance）：打包树=被验收树一致性闸。
+  // git archive HEAD 只取提交树而门跑在工作树上——工作树有非 vendor 改动时两棵树不同
+  // （RELEASE-MANIFEST 记有 v1.0.29「验收在 A 提交、打包在 B 提交」的三点分裂先例）。
+  // vendor 注入态是预期工作态，按路径限定豁免。
+  const dirty = spawnSync('git', ['status', '--porcelain', '--', '.', ':(exclude)vendor'], { cwd: ROOT, encoding: 'utf8' })
+  if (dirty.status !== 0) {
+    console.error(`[release:packages] git status 失败（exit=${dirty.status}）：${dirty.stderr ?? ''}`)
+    process.exit(1)
+  }
+  const dirtyLines = String(dirty.stdout ?? '').split('\n').filter(Boolean)
+  if (dirtyLines.length > 0) {
+    console.error('[release:packages] 工作树存在未提交改动（vendor 注入态豁免）——git archive HEAD 打包的树与被验收的树不同，拒绝打包：')
+    for (const line of dirtyLines.slice(0, 10)) console.error(`  ${line}`)
+    process.exit(1)
+  }
+  // 准出回执须与当前 HEAD 同源：门跑在别的提交上等于验收了另一棵树。
+  const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim()
+  const receiptPath = resolve(ROOT, '.qgate', 'release-gate.json')
+  const receipt = existsSync(receiptPath) ? JSON.parse(readFileSync(receiptPath, 'utf8')) : null
+  const receiptBad =
+    !receipt || receipt.status !== 'complete' || receipt.commit !== head || !Array.isArray(receipt.gatePool) || receipt.gatePool.length === 0
+  if (receiptBad) {
+    const why = !receipt
+      ? '回执缺席（先跑 release:gate）'
+      : receipt.status !== 'complete'
+        ? `回执 status=${receipt.status}（非 complete）`
+        : receipt.commit !== head
+          ? `回执 commit=${String(receipt.commit).slice(0, 9)} ≠ HEAD=${head.slice(0, 9)}（门跑在别的提交上）`
+          : '回执缺 gatePool 门池清单（旧版 gate 产物，重跑 release:gate）'
+    console.error(`[release:packages] 准出回执不可用——拒绝打包：${why}`)
+    process.exit(1)
+  }
   const gate = spawnSync(process.execPath, [resolve(ROOT, 'scripts/platform/release/release-gate.mjs')], {
     cwd: ROOT,
     stdio: 'inherit',

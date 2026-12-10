@@ -6,7 +6,7 @@
 import { resolve, join } from 'node:path'
 import { existsSync, readdirSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
-import { loadProject } from './core/loader.js'
+import { loadProject, builtinPacksRoot } from './core/loader.js'
 import { runGate, gitContext } from './core/run.js'
 import { storePaths, latestRuns, loadRun, loadRunEvidence, isFresh, listRisks, saveWaiver, listWaivers, listRuns } from './core/store.js'
 import { resolveProfile, findProfile, effectivePolicy, isBlockingVerdict } from './core/profile.js'
@@ -367,14 +367,27 @@ async function main(): Promise<void> {
       process.stdout.write(`${revise ? 'revised' : 'registered'} task-intent ${written.intent.taskId} → ${fileRel}\n`)
       process.stdout.write(`sha256: ${written.sha256}\n`)
 
-      // 哈希重绑：项目门声明里引用本登记文件的 taskIntent.acknowledgedSha256 同步更新。
-      const gatesDir = join(loaded.qgateDir, 'gates')
+      // 哈希重绑：引用本登记文件的 taskIntent.acknowledgedSha256 同步更新。
+      // 批三变更 5（规格 2026-12-10-retro-batch3-release-governance）：扫描面=项目侧
+      // .qgate/gates ∪ built-in gate-packs/<pack>/gates/——L0.scope-check 与 L0.intent-drift
+      // 两个真门都在 built-in 侧，只扫项目侧等于重绑机制对它们失效（登记一变即双门恒 FAIL）。
       const rebound: string[] = []
-      if (existsSync(gatesDir)) {
-        const { readdirSync } = await import('node:fs')
-        for (const name of readdirSync(gatesDir).sort()) {
+      {
+        const scanDirs: Array<{ dir: string; tag: string }> = []
+        const projectGates = join(loaded.qgateDir, 'gates')
+        if (existsSync(projectGates)) scanDirs.push({ dir: projectGates, tag: '' })
+        const packsRoot = builtinPacksRoot()
+        if (existsSync(packsRoot)) {
+          for (const entry of readdirSync(packsRoot, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+            if (!entry.isDirectory()) continue
+            const dir = join(packsRoot, entry.name, 'gates')
+            if (existsSync(dir)) scanDirs.push({ dir, tag: `${entry.name}/` })
+          }
+        }
+        for (const { dir, tag } of scanDirs) {
+        for (const name of readdirSync(dir).sort()) {
           if (!/\.(ya?ml|json)$/i.test(name)) continue
-          const gateFile = join(gatesDir, name)
+          const gateFile = join(dir, name)
           const text = readFileSync(gateFile, 'utf8')
           if (!text.includes('taskIntent') || !text.includes(fileRel)) continue
           let next = text
@@ -403,8 +416,9 @@ async function main(): Promise<void> {
           }
           if (next !== text) {
             writeFileSync(gateFile, next, 'utf8')
-            rebound.push(name)
+            rebound.push(`${tag}${name}`)
           }
+        }
         }
       }
       if (rebound.length > 0) process.stdout.write(`re-bound acknowledgedSha256 in: ${rebound.join(', ')}\n`)
