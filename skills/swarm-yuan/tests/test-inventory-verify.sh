@@ -559,4 +559,24 @@ grep -qE 'lonely\.ts 标注稳定但 fan-in=0' <<< "$(echo "$out23")" \
   && ok "态23 fan-in 排除 node_modules（=0，D4 锁）" \
   || bad "态23 fan-in 被第三方包灌水: $(echo "$out23" | grep lonely)"
 
+# --- 态 24（批四）：空格路径项目 → 全维枚举 rc=0、无 SCAN_ERROR ---
+# R118 的 %q 插入在模板自带双引号内把空格转义成字面反斜杠，路径含空格即全维
+# SCAN_ERROR（批四实测）；改环境变量传递后本态锁住该回归。
+SP="$(mktemp -d "${TMPDIR:-/tmp}/inv-space.XXXXXX")"
+mkdir -p "$SP/my proj/src" "$SP/my skill/references" "$SP/my skill/scripts"
+printf 'const x=1\n' > "$SP/my proj/src/index.test.js"
+printf -- '---\nname: t\nstatus: active\n---\n' > "$SP/my skill/SKILL.md"
+printf '# reference-manual.md\n' > "$SP/my skill/references/reference-manual.md"
+printf 'PROJECT_DIR=%s\n' "$SP/my proj" > "$SP/my skill/scripts/precheck.conf"
+out24="$(bash "$SH" "$SP/my proj" --skill-dir "$SP/my skill" --tsv 2>&1)"; rc24=$?
+[[ $rc24 -eq 0 ]] && ok "态24 空格路径 exit 0" || bad "态24 exit=$rc24: $out24"
+if grep -q 'SCAN_ERROR' <<< "$(printf '%s' "$out24")"; then
+  bad "态24 仍有 SCAN_ERROR: $(grep -m2 'SCAN_ERROR' <<< "$(printf '%s' "$out24")")"
+else
+  ok "态24 全维无 SCAN_ERROR"
+fi
+grep -qE '测试文件	[1-9]' <<< "$(printf '%s' "$out24")" \
+  && ok "态24 空格路径下枚举计数真实非零（测试文件维度）" \
+  || bad "态24 测试文件维度计数为 0 或缺行: $out24"
+
 [[ $FAIL -eq 0 ]] && { echo "PASS test-inventory-verify"; exit 0; } || { echo "FAIL test-inventory-verify" >&2; exit 1; }

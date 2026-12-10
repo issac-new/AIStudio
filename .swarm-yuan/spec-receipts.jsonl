@@ -810,3 +810,5 @@
 {"at":"2026-12-10T02:55:32Z","spec":"docs/superpowers/specs/2026-12-10-retro-batch2-default-deny.md","receipt":"985113672b09f359d262f4f99c03bc0cffe8a54d","commit":"6512424c7"}
 {"at":"2026-12-10T02:40:59Z","spec":"docs/superpowers/specs/2026-12-10-retro-batch3-release-governance.md","receipt":"9d6771470917b284a415e44492536143b878a5de","commit":"9f6877e2b"}
 {"at":"2026-12-10T04:41:33Z","spec":"docs/superpowers/specs/2026-12-10-retro-batch3-release-governance.md","receipt":"7a33e57a9e5f8cb7f489bcc6e2ee4f6824ee0f12","commit":"87c96fcad"}
+{"at":"2026-12-10T09:03:11Z","spec":"docs/superpowers/specs/2026-12-10-taskcard-return-retro-b23.md","receipt":"1f24a2e271c1dedd9d9c5dfd5c7c7a7b82d4be36","commit":"13606f933"}
+{"at":"2026-12-10T09:03:11Z","spec":"docs/superpowers/specs/2026-12-10-retro-batch4-gate-clearance.md","receipt":"93c70a41a9a413b8bd59bd0d3c7f0cf94ec67946","commit":"13606f933"}

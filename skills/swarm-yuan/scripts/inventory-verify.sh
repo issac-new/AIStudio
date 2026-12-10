@@ -98,10 +98,13 @@ _form_applicable() { # $1=维度FORMS
 _enum_count() { # $1=CMD模板
   local cmd="$1"
   [[ -n "$cmd" ]] || { echo 0; return; }
-  local _cmd _proj_q
-  # R118：项目路径先 %q 再替换——旧版 sed 直插后 eval，路径含 $(...)/反引号即命令执行。
-  _proj_q=$(printf '%q' "$PROJ")
-  _cmd="${cmd//'${PROJECT_DIR}'/$_proj_q}"
+  local _cmd
+  # 批四：项目路径改经环境变量传递——R118 的 %q 插入在模板自带的双引号内会把空格转义
+  # 成字面反斜杠（路径含空格即全维 SCAN_ERROR，批四实测复现）。eval 展开环境变量时
+  # 值只是数据不是语法，注入防线与 %q 同级且不破坏模板引号语义；13 处模板全部是
+  # "${PROJECT_DIR}" 双引号形态（inventory-dimensions.conf 全量核对）。
+  export PROJECT_DIR="$PROJ"
+  _cmd="$cmd"
   local _out _rc _n
   _out=$(eval "$_cmd" 2>/dev/null); _rc=$?
   # grep 无匹配返回 1，属于真实零枚举而非执行失败；grep 语法/路径错误为 2，仍须 SCAN_ERROR。
