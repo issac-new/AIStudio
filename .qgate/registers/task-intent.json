@@ -9,6 +9,7 @@
     "patches/**",
     ".swarm-yuan/**",
     "registries/**",
+    ".qgate/**",
     "RELEASE-MANIFEST.json",
     "package.json"
   ],
@@ -23,5 +24,11 @@
     "When 界面写面被路由政策拒 Then 显示服务端拒绝原因"
   ],
   "confirmedBy": "用户 2026-12-10 对「完成未做及后续批次」的指令",
-  "confirmedAt": "2026-12-10T08:39:34.301Z"
+  "confirmedAt": "2026-12-10T08:41:20.056Z",
+  "revisions": [
+    {
+      "at": "2026-12-10T08:41:20.056Z",
+      "reason": "推送卡登记与内置门 pin 文件本身在变更面内——范围补 .qgate/**"
+    }
+  ]
 }
