@@ -67,15 +67,16 @@ rebind 的扫描面从「`.qgate/gates` 扁平一层」扩为「项目侧 `.qgat
 
 ## 验证
 
-（实施后回填；每项要么有读数要么明写未做；变异探针的做法是把关键判定改坏、跑对应测试、再原样恢复。）
+读数采集于 2026-12-10，工作树 `fix-retro-batch3-release-governance`（基线 76f409365）。变异探针的做法是把关键判定改坏、跑对应测试、再原样恢复并逐字节比对。
 
-- [ ] 变更 1：三态夹具测试；变异探针：去掉清洁度检查 → 脏树测试红；去掉回执校验 → commit 过期测试红。
-- [ ] 变更 2：浅克隆夹具 exit 1、逃生门 exit 0、完整仓不变；变异探针：fail-closed 改回 warn → 红。
-- [ ] 变更 3：13 门实测读数逐门记录；入步序的门在 release-gate 单测断言；变异探针：门池清单不写回执 → verify 红。
-- [ ] 变更 4：gate 步序单测；dry-run 全链烟测读数。
-- [ ] 变更 5：built-in pack 夹具 rebind 两态；变异探针：扫描面退回项目侧 → 红。
-- [ ] 变更 6：6a-6f 各自两/三态测试与探针；`l2-kit-parity` 与 swarm-yuan 0-2 级测试全过；本仓 `.swarm-yuan/hooks` 副本字节一致。
-- [ ] 整机：`npm run regress -- --scope merge` 全档。
+- [x] 变更 1：`release-packages-consistency.test.ts` 七态夹具（一次性 git 仓把脚本复制进 `<fx>/scripts` 使 ROOT 指向夹具）：脏树拒绝且不进 gate、vendor 侧脏豁免（走到 gate 才失败）、回执缺席/commit 落后/缺 gatePool 三负例、干净树＋新鲜回执放行（失败落在 gate 环节）、dry-run 明示跳过。变异探针：脏树判定恒假化，1 例红。
+- [x] 变更 2：`verify-release-manifest.test.ts` 26 例（新增浅克隆两态：origin 单提交仓→`--depth 1` 克隆→脚本复制进克隆；载体文件按校验器读取清单照单补齐）。浅克隆默认非零且报「无法核验…绑定（浅克隆）」；逃生门显示警告且不再出绑定拒绝行。变异探针：`bindingEnforced` 恒真化，2 例红。
+- [x] 变更 3：13 门逐门实测（`qgate run <id> --trigger release --require-pass --no-cache --include-disabled`，读数=退出码+末行）——security.sast-audit 全绿；api.contract-alignment/surface-register/consumer-matrix/contract-breaking 与 delivery.operational-readiness/release-evidence、L5.technical-debt 八门 CONDITIONAL；delivery.runtime-evidence、architecture.fitness、schema.migration-safety、L0.intent-drift 四门 FAIL（intent-drift 需任务登记，本工作树无登记属预期形态）；data.persistence-integrity 依赖活体服务（server not ready）。处置：仅 sast-audit 入固定步序（`gate-security-sast-audit`），十二门逐门挂账待各自修复后批次再收；release 档启用门实数=21（api.* 真名是 contract-alignment/surface-register/consumer-matrix/contract-breaking，调研初稿的 api.contract/api.schema/api.pagination/api.errors 四名不存在）。gatePool 断言挂进 release-gate 编排测试（receipt.gatePool 数组形状＋builtinSteps 含 sast-audit 步）。变异探针：receipt gatePool 恒空，1 例红；打包端 gatePool 判定去掉，1 例红。
+- [x] 变更 4：release:packages 主链去重（`release:check → make-release-packages`，gate 内含原 preflight 四步＋全量测试一次）；`release-gate.test.ts` 编排测试 57 例全过；步序单测锚定四步与 sast-audit 在列。dry-run 全链烟测由变更 1 的 dry-run 夹具态覆盖。
+- [x] 变更 5：rebindScanDirs 抽成 loader 纯函数＋`rebind-scan-dirs.test.ts` 三例（项目侧第一项、l0 pack 在列且含两真门、项目侧缺席仍含 built-in）。变异探针：扫描面退回项目侧，2 例红。约束：测试不得对真 dist 包跑重绑（会把夹具哈希写进仓库内置门），故以纯函数断言扫描面而非行为重放。
+- [x] 变更 6：shell 测试四文件扩展——指纹测试态 7 改拒绝态＋新增态 7c 通过态（6a）；激活契约加 active 重跑复验两态（6b）；可靠性加同档升级拒绝/放行两态（6c）；有效配置加 L2==L3 跨层一致三键＋单文件回归（6d）。变异探针：commit-fp 拒绝分支去 exit、mark-active 复验改 no-op、spf_conf_val 退回单文件，各 1 例红。swarm-yuan 0-2 级全量第一遍 117/2（两红为本批新短语触发 doc-numbers 泛化计数扫描的 'strict 2' 相邻误配及其传导）——调用断行消除相邻后第二遍 119/0。`.swarm-yuan/hooks/spec-first-lib.sh` 副本已随 6d 同步（l2-kit-parity 在合并不变量里全过）。
+- [x] 实施中发现并顺带修的自身差错：六处 `set -e` 下 `$(失败命令)` 赋值静默退出（改 `|| _rc=$?`）；bash 3.2 变量名吞噬多字节首字节两例（`$_k（`、`$_shim_hash）`——全部花括号化）；一次变异探针用了只改文案不打行为的伪变异（重做为行为级）；spf_conf_val 分层版曾丢单引号剥壳的反斜杠（逐字还原）。又一处既有产品缺陷顺带定谳：inventory-verify 的「测试文件」维度在升档形态/空格路径下 SCAN_ERROR（本轮以夹具绕行并挂账，不在本批修）。
+- [x] 整机（2026-12-10）：`npm run regress -- --scope merge` 16 面全部通过、0 失败、0 未执行；vitest 面 1377 个文件（1370 过、6 跳过）、11998 例（11990 过、14 跳过）。回归共跑四遍，前三遍的红全部为环境件或本批测试自身差错，逐条定谳：①fresh worktree 未预注入导致 vitest 首轴的 ensure-injected 与其余轴竞态（typecheck-client 伪 12 错、py 符号缺失、release-check 模块加载崩——直跑同文件即绿，预注入后消失）；②worktree 的 node_modules 被隔离走查的 vite 缓存目录占位成残缺真实目录，共享链建不起来（release-check 缺 vite-node 模块——移走残缺目录重链后消失）；③本批新断言自身两处差错（gatePool 断言误插进不写回执的用例＋与既有局部变量撞名；修后 16 例全过）。④为可执行性追加的事实修正：垫片产物按 6e 新形态重装（模板体+hash 标记），precommit-vendor-guard 的提取正则与断言同步；修正复跑都折进提交链。
 
 ## 设计文档影响
 
