@@ -331,4 +331,28 @@ def test_failing_report_cannot_complete(tmp_path, kanban_home):
                 conn, tid, summary="不通过", metadata={"acceptance_report": report}, force=True,
             )
         assert "verdict_not_pass" in [b["code"] for b in ei.value.blockers]
+
+
+def test_unverified_report_cannot_complete(tmp_path, kanban_home):
+    # L044（2026-12-10）：含 unverified 项的报告完成被拒，任务状态不变。
+    tid = _setup_independent(tmp_path)
+    report = _report(verdict="changes_requested")
+    report["checks"][0] = {
+        "id": "AC-1", "result": "unverified", "evidence": "无隔离矩阵环境",
+        "note": "缺隔离矩阵会话，补会话后复跑",
+    }
+    with kbc.connect() as conn:
+        version = _latest_version(conn, tid)
+        bound = _report(version, verdict="changes_requested")
+        bound["checks"][0] = {
+            "id": "AC-1", "result": "unverified", "evidence": "无隔离矩阵环境",
+            "note": "缺隔离矩阵会话，补会话后复跑",
+        }
+        with pytest.raises(kb.VerificationLevelBlocked) as ei:
+            kb.complete_task(
+                conn, tid, summary="还有没核验的项",
+                metadata={"acceptance_report": bound}, force=True,
+            )
+        assert "verdict_not_pass" in [b["code"] for b in ei.value.blockers]
+        assert kb.get_task(conn, tid).status == "review"
         assert kb.get_task(conn, tid).status == "review"

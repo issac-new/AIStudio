@@ -89,10 +89,10 @@ describe('diffGitSections：两种文件头写法都认', () => {
     expect(diffGitSections(text).map((s) => s.to)).toEqual(['x/one.ts', 'x/two.ts'])
   })
 
-  it('patches/series 在册补丁全量解析：文件头段数=985（改动前只认出 951）', () => {
+  it('patches/series 在册补丁全量解析：文件头段数=987（改动前只认出 951）', () => {
     const series = readFileSync(resolve(PATCHES_DIR, 'series'), 'utf8')
       .split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'))
-    expect(series.length).toBe(513)
+    expect(series.length).toBe(514)
     let sections = 0
     for (const p of series) {
       sections += diffGitSections(readFileSync(resolve(PATCHES_DIR, p), 'utf8')).length
@@ -101,7 +101,8 @@ describe('diffGitSections：两种文件头写法都认', () => {
     //        − 1 重建补丁 753 对迁移测试的净差分为零（P-2 回退 fork 适配后与上游原形一致，段消失）
     //        + 1 补丁 832（平台路由政策：四个高危域与技能供给执行面限超管）
     //        + 1 补丁 833（平台路由政策：其余自写域全部纳管）
+    //        + 2 补丁 834（验收报告 unverified：acceptance_report 与 kanban_tools_schemas 两段）
     //       （2026-12-10 实测；series 变更时随实数更新）
-    expect(sections).toBe(985)
+    expect(sections).toBe(987)
   })
 })

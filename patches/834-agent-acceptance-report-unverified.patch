@@ -1,0 +1,189 @@
+# L044 接续轮（规格 docs/superpowers/specs/2026-12-10-l043-rulings-followup-absorption.md，2026-12-10 用户裁决落地 P164/P167）：验收报告新增 unverified 判定——
+# 未能核验不得完成（有 fail/unverified 项只能 changes_requested）、na 的 note 命中「没能核验」词表即拦（na_is_unverified）；
+# kanban_complete 工具说明三态改四态。回移 814 先例：runtime 模板领先面回灌，PYTHONPATH=vendor:runtime 配方才测得到新行为。
+# 须在 823 之后（823 改 tools/kanban_tools_schemas.py 的旧三态说明）。基线 v1.0.0（hermes-agent）。
+diff --git a/hermes_cli/acceptance_report.py b/hermes_cli/acceptance_report.py
+index 7c0a80c6d..627cef6f3 100644
+--- a/hermes_cli/acceptance_report.py
++++ b/hermes_cli/acceptance_report.py
+@@ -15,15 +15,22 @@
+       "verdict": "pass" | "changes_requested",
+       "summary": "一句话结论",
+       "checks": [
+-        {"id": "AC-1", "result": "pass|fail|na",
+-         "evidence": "复跑命令/产物路径/观察结论", "note": "fail/na 必填"}
++        {"id": "AC-1", "result": "pass|fail|na|unverified",
++         "evidence": "复跑命令/产物路径/观察结论",
++         "note": "fail/na/unverified 必填"}
+       ]
+     }
+ 
+ 纪律：
+ - 条数、ID 与契约 AC 必须一一对应；不得多报、漏报、重报。
+-- 任一 ``fail`` 必须写 ``note``；``na`` 同样要说明为什么无法判定。
+-- 总体 verdict 必须与逐条结果一致；完成路径只接受 ``pass``。
++- ``fail``、``na``、``unverified`` 必须写 ``note``：fail 写这条验收条件哪里不过；
++  na 写它为何不适用于本次交付；unverified 写缺什么证据、怎样才能核验。
++- 「不适用」（``na``）与「未能核验」（``unverified``）是两种判定：验收条件适用但
++  没能核验必须报 ``unverified``。``na`` 的 note 命中 ``NA_UNVERIFIED_HINTS``
++  词表即拦（``na_is_unverified``），不得借「不适用」绕过核验。
++- 总体 verdict 必须与逐条结果一致：有 ``fail`` 或 ``unverified`` 项只能是
++  ``changes_requested``。完成路径只接受 ``pass``，带 ``unverified`` 的报告
++  不能完成。
+ - 审查者身份必须与 ``review_requested.implementer`` 不同（防自审）。
+ - 报告可显式绑定 ``reviewRequestedEventId``；显式值不是当前周期即拒（防重放）。
+ """
+@@ -34,16 +41,47 @@ from typing import Any, Iterable, Optional
+ 
+ REPORT_VERSION = 1
+ VALID_VERDICTS = frozenset({"pass", "changes_requested"})
+-VALID_RESULTS = frozenset({"pass", "fail", "na"})
++VALID_RESULTS = frozenset({"pass", "fail", "na", "unverified"})
+ VALID_REVIEWER_KINDS = frozenset({"agent", "human"})
+ MAX_CHECKS = 64
+ MAX_TEXT = 2000
+ MAX_EVIDENCE = 1000
+ MAX_REVIEWER = 120
+ 
++# 有这类项的报告总体只能是 changes_requested，因此过不了完成路径。
++_CHANGES_REQUIRED_RESULTS = frozenset({"fail", "unverified"})
++# note 必填的判定 → note 必须回答的问题；必填集合与拦截文案同源。
++_NOTE_REQUIRED = {
++    "fail": "这条验收条件哪里不过",
++    "na": "这条验收条件为何不适用于本次交付",
++    "unverified": "缺什么证据、怎样才能核验",
++}
++
+ _AC_DIGITS = re.compile(r"\d+")
+ _HEX64 = re.compile(r"^[a-f0-9]{64}$")
+ 
++# na 词表（2026-12-10 吸收轮）：``na`` 的 note 命中任一词，说明审查者写的是
++# 「没能核验」而不是「不适用」，拦 ``na_is_unverified``。这是词法判定，不是语义
++# 判定：中文按子串、英文按不分大小写的子串匹配。误伤方向在保守一侧——真不适用的
++# 说明被拦下后只需改写措辞，不会放过没能核验的项。故意不收单独的「超时」「不可用」
++# （常出现在引用了判据原文的不适用说明里）。扩充词表只改这个元组，匹配正则由它编译。
++NA_UNVERIFIED_HINTS: tuple[str, ...] = (
++    "无法判定", "无法验证", "无法核验", "无法核实", "无法确认", "无法复跑",
++    "无法检查", "未能核验", "未能验证", "未能确认", "未能复跑",
++    "没能核验", "没能验证", "没能确认", "没能复跑",
++    "未核验", "未验证", "未复跑", "没有验证", "没有核验", "没有复跑",
++    "没有证据", "缺证据", "缺少证据", "证据不足", "证据缺失",
++    "环境不具备", "环境不可用", "环境缺失", "服务不可用", "依赖不可用",
++    "没跑", "未跑", "没来得及",
++    "cannot verify", "can't verify", "unable to verify", "could not verify",
++    "not verified", "unverified", "unverifiable", "unable to confirm",
++    "could not confirm", "no evidence", "missing evidence", "not tested",
++    "untested", "did not run", "didn't run",
++)
++_NA_UNVERIFIED_RE = re.compile(
++    "|".join(re.escape(hint) for hint in NA_UNVERIFIED_HINTS), re.IGNORECASE,
++)
++
+ 
+ class AcceptanceReportViolation(ValueError):
+     """报告不满足验收契约；``blockers`` 供 UI/重试策略按 code 分支。"""
+@@ -264,7 +302,7 @@ def validate_report(
+             blockers.append(_blocker(
+                 "report_inconsistent", f"{cid} 的 result 非法",
+                 f"result 只能是 {sorted(VALID_RESULTS)}（收到 {result!r}）",
+-                "改为 pass/fail/na",
++                "改为 pass/fail/na/unverified",
+             ))
+             continue
+         evidence = _clip(_coerce_evidence(check.get("evidence")), MAX_EVIDENCE)
+@@ -275,12 +313,22 @@ def validate_report(
+                 "补证据后重试",
+             ))
+         note = _clip(check.get("note"), MAX_TEXT)
+-        if result in ("fail", "na") and not note:
++        if result in _NOTE_REQUIRED and not note:
+             blockers.append(_blocker(
+                 "report_inconsistent", f"{cid} 的 {result} 判定缺少 note",
+-                "fail/na 必须说明原因或无法判定的理由",
++                f"{result} 判定的 note 必须写明{_NOTE_REQUIRED[result]}",
+                 "补 note 后重试",
+             ))
++        if result == "na":
++            # 不看 require_pass：走 blockers 统一出口，完成路径与非完成路径都生效。
++            hit = _NA_UNVERIFIED_RE.search(note)
++            if hit:
++                blockers.append(_blocker(
++                    "na_is_unverified", f"{cid} 的 na 判定写的却是没能核验",
++                    f"note 写的是「{hit.group(0)}」——这是没能核验，不是不适用",
++                    "改用 unverified 并写明缺什么证据；确属不适用时改写 note，"
++                    "说明这条验收条件为何不适用于本次交付",
++                ))
+         normalized_checks[cid] = {
+             "id": cid, "result": result, "evidence": evidence, "note": note,
+         }
+@@ -309,24 +357,29 @@ def validate_report(
+             ))
+ 
+     if verdict in VALID_VERDICTS and normalized_checks:
+-        any_fail = any(c["result"] == "fail" for c in normalized_checks.values())
+-        if any_fail and verdict != "changes_requested":
++        needs_changes = any(
++            c["result"] in _CHANGES_REQUIRED_RESULTS
++            for c in normalized_checks.values()
++        )
++        if needs_changes and verdict != "changes_requested":
+             blockers.append(_blocker(
+                 "report_inconsistent", "总体结论与逐条结果矛盾",
+-                "存在 fail 项，但 verdict=pass",
++                "存在 fail 或 unverified 项，但 verdict=pass",
+                 "改为 changes_requested，或修正判定",
+             ))
+-        if not any_fail and verdict == "changes_requested":
++        if not needs_changes and verdict == "changes_requested":
+             blockers.append(_blocker(
+                 "report_inconsistent", "总体结论与逐条结果矛盾",
+-                "没有 fail 项，但 verdict=changes_requested",
+-                "改为 pass，或补充 fail 判定",
++                "没有 fail 或 unverified 项，但 verdict=changes_requested",
++                "改为 pass，或补充 fail/unverified 判定",
+             ))
+         if require_pass and verdict != "pass":
+             raise AcceptanceReportViolation(blockers + [_blocker(
+                 "verdict_not_pass", "审查未通过",
+                 f"report.verdict={verdict!r}，完成路径只接受 pass",
+-                "走 kanban_request_changes 退回返修；不要用完成动作表达不通过",
++                "走 kanban_request_changes 退回返修；不要用完成动作表达不通过；"
++                "有未能核验（unverified）项时补齐证据后重新审查，"
++                "不要写成不适用（na）",
+             )])
+ 
+     if blockers:
+diff --git a/tools/kanban_tools_schemas.py b/tools/kanban_tools_schemas.py
+index e967c61ab..cce05dd85 100644
+--- a/tools/kanban_tools_schemas.py
++++ b/tools/kanban_tools_schemas.py
+@@ -139,14 +139,21 @@ KANBAN_COMPLETE_SCHEMA = _schema(
+                 "``acceptance_report``: {version:1, reviewer, reviewerKind:"
+                 "agent|human, reviewRequestedEventId (optional), verdict:"
+                 "pass|changes_requested, summary, checks:[{id:'AC-1', result:"
+-                "'pass|fail|na', evidence:'command/output/path', note:'required "
+-                "for fail/na'}]}. One check per contract AC; the reviewer must "
+-                "differ from the implementer recorded on review_requested; "
+-                "completion only accepts verdict=pass (use kanban_request_changes "
+-                "to reject). When the card has an active delivery version, the "
+-                "report MUST also carry ``deliveryVersionId`` and "
+-                "``artifactChecksum`` exactly as shown in the rejection message; "
+-                "the kernel binds the report to that immutable delivery snapshot."
++                "'pass|fail|na|unverified', evidence:'command/output/path', "
++                "note:'required for fail/na/unverified'}]}. result: pass = "
++                "verified against the evidence; fail = checked and wrong; "
++                "na = this AC does not apply to the delivery (the note says "
++                "why); unverified = it applies but could not be verified "
++                "(the note says what evidence is missing). Never report na "
++                "for something you could not verify. One check per contract "
++                "AC; the reviewer must differ from the implementer recorded "
++                "on review_requested; completion only accepts verdict=pass "
++                "and rejects any fail or unverified check (use "
++                "kanban_request_changes to reject). When the card has an "
++                "active delivery version, the report MUST also carry "
++                "``deliveryVersionId`` and ``artifactChecksum`` exactly as "
++                "shown in the rejection message; the kernel binds the report "
++                "to that immutable delivery snapshot."
+         )),
+         "result": _prop("string", (
+                 "Short result log line (legacy field, maps to "

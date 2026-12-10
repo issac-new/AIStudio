@@ -1,7 +1,9 @@
 """逐条 AC 验收报告纯函数测试（结果交付批，2026-11-19）。
 
 覆盖：合法报告归一、自审拒绝、身份缺失、AC 条数/ID 不一致、重复判定、
-fail/na 缺 note、总体结论矛盾、旧评审周期重放、无 AC 可判定、证据列表归一。
+fail/na 缺 note、总体结论矛盾、旧评审周期重放、无 AC 可判定、证据列表归一、
+unverified 判定（L044，2026-12-10：未能核验不得完成、na 的 note 词表拦「写的是
+没能核验」）。
 """
 from __future__ import annotations
 
@@ -204,3 +206,72 @@ def test_norm_ac_id_and_expected_ids_are_stable():
     assert norm_ac_id("ac 7") == "AC-7"
     assert norm_ac_id("AC_2") == "AC-2"
     assert expected_criteria_ids([{"id": "AC-1"}, {"id": "ac1"}, {"id": "AC-2"}]) == ["AC-1", "AC-2"]
+
+
+def _unverified_check() -> dict:
+    return {
+        "id": "AC-1", "result": "unverified", "evidence": "无隔离矩阵环境",
+        "note": "缺隔离矩阵会话，补会话后复跑",
+    }
+
+
+def test_unverified_check_with_verdict_pass_is_rejected():
+    report = _report()
+    report["checks"][0] = _unverified_check()
+    with pytest.raises(AcceptanceReportViolation) as ei:
+        validate_report(report, expected_ids=["AC-1", "AC-2"], implementer=IMPLEMENTER,
+                        current_review_event_id=CYCLE)
+    assert "report_inconsistent" in _codes(ei.value)
+
+
+def test_unverified_with_changes_requested_cannot_complete():
+    report = _report(verdict="changes_requested")
+    report["checks"][0] = _unverified_check()
+    with pytest.raises(AcceptanceReportViolation) as ei:
+        validate_report(report, expected_ids=["AC-1", "AC-2"], implementer=IMPLEMENTER,
+                        current_review_event_id=CYCLE, require_pass=True)
+    assert "verdict_not_pass" in _codes(ei.value)
+
+
+def test_unverified_consistent_with_changes_requested_normalizes():
+    # 非完成路径下，unverified 项配 changes_requested 是一致的，放行归一。
+    report = _report(verdict="changes_requested")
+    report["checks"][0] = _unverified_check()
+    normalized = validate_report(report, expected_ids=["AC-1", "AC-2"], implementer=IMPLEMENTER,
+                                 current_review_event_id=CYCLE, require_pass=False)
+    assert normalized["verdict"] == "changes_requested"
+    assert normalized["checks"][0]["result"] == "unverified"
+
+
+def test_unverified_without_note_is_rejected():
+    report = _report()
+    report["checks"][0] = {
+        "id": "AC-1", "result": "unverified", "evidence": "无隔离矩阵环境",
+    }
+    with pytest.raises(AcceptanceReportViolation) as ei:
+        validate_report(report, expected_ids=["AC-1", "AC-2"], implementer=IMPLEMENTER,
+                        current_review_event_id=CYCLE)
+    assert "report_inconsistent" in _codes(ei.value)
+
+
+def test_na_note_hitting_unverified_hints_is_rejected():
+    report = _report()
+    report["checks"][0] = {
+        "id": "AC-1", "result": "na", "evidence": "没有跑成",
+        "note": "环境不具备，无法验证",
+    }
+    with pytest.raises(AcceptanceReportViolation) as ei:
+        validate_report(report, expected_ids=["AC-1", "AC-2"], implementer=IMPLEMENTER,
+                        current_review_event_id=CYCLE)
+    assert "na_is_unverified" in _codes(ei.value)
+
+
+def test_na_with_inapplicability_reason_passes():
+    report = _report()
+    report["checks"][0] = {
+        "id": "AC-1", "result": "na", "evidence": "交付范围清单",
+        "note": "本次交付不含该场景，这条验收条件不适用于本次交付",
+    }
+    normalized = validate_report(report, expected_ids=["AC-1", "AC-2"], implementer=IMPLEMENTER,
+                                 current_review_event_id=CYCLE)
+    assert normalized["checks"][0]["result"] == "na"
