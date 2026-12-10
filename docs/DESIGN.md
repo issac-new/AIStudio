@@ -1877,12 +1877,9 @@ Ycode 插件的内置默认值不等于会话已获授权。
 技能注册扫描、执行拦截和输出审核分别留痕，准入记录可追溯。
 
 本机凭据端点（/api/matrix/gateway-credentials）的信任域是两层叠加：
-回环四闸（同网段主机与 DNS rebinding 之外）＋有效 web 登录会话
-（同机其他 OS 账号的进程过不了验签链，规格 2026-12-08-gateway-credentials-auth-gate）。
-两层都过才下发长期凭据；未登录只回非敏感元数据，前端回落手动登录；
-取凭据一律按归属判定（超管或本人档位），越权返回 403（2026-12-09 批一规格）：
-带档位名按该档位判；无参分支按网关活动档位名
-（LOOP_MATRIX_PROFILE → active_profile 文件 → orchestrator）判，对活动档位无归属的登录用户同样 403（2026-12-10 批二规格）。
+回环四闸（同网段主机与 DNS rebinding 之外）＋有效 web 登录会话（规格 2026-12-08-gateway-credentials-auth-gate）。
+两层都过才下发长期凭据；未登录只回非敏感元数据，前端回落手动登录；取凭据一律按归属判定（超管或本人档位），越权返回 403（2026-12-09 批一规格）：
+带档位名按该档位判；无参分支按网关活动档位名（LOOP_MATRIX_PROFILE → active_profile 文件 → orchestrator）判，对活动档位无归属的登录用户同样 403（2026-12-10 批二规格）。
 
 上游没有 turn 边界 hook 时，不引入 prepareNextTurn 等价的动态替换机制。
 该决定保持为观察项，出现 hook 或明确消费方后再评审，
