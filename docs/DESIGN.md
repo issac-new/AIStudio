@@ -1877,9 +1877,9 @@ Ycode 插件的内置默认值不等于会话已获授权。
 技能注册扫描、执行拦截和输出审核分别留痕，准入记录可追溯。
 
 本机凭据端点（/api/matrix/gateway-credentials）的信任域是两层叠加：
-回环四闸（同网段主机与 DNS rebinding 之外）＋有效 web 登录会话
-（同机其他 OS 账号的进程过不了验签链，规格 2026-12-08-gateway-credentials-auth-gate）。
-两层都过才下发长期凭据；未登录只回非敏感元数据，前端回落手动登录；按档位名取凭据另须对该档位有归属（超管或本人档位），越权返回 403（2026-12-09 批一规格）。
+回环四闸（同网段主机与 DNS rebinding 之外）＋有效 web 登录会话（规格 2026-12-08-gateway-credentials-auth-gate）。
+两层都过才下发长期凭据；未登录只回非敏感元数据，前端回落手动登录；取凭据一律按归属判定（超管或本人档位），越权返回 403（2026-12-09 批一规格）：
+带档位名按该档位判；无参分支按网关活动档位名（LOOP_MATRIX_PROFILE → active_profile 文件 → orchestrator）判，对活动档位无归属的登录用户同样 403（2026-12-10 批二规格）。
 
 上游没有 turn 边界 hook 时，不引入 prepareNextTurn 等价的动态替换机制。
 该决定保持为观察项，出现 hook 或明确消费方后再评审，
@@ -2317,7 +2317,7 @@ v1.0.27-overlay 发版）：合并档 16 面墙钟 245 秒，同一棵树重跑 
 | 可信离线评测（2026-12-07） | EvalRun 可选绑定 Outcome 当前版本，Attempt 持久化 RunManifest×trace 的实际模型证据，成本读数带币种与价目指纹；同卷复评的 Outcome 版本变化即拒绝，未证实、混合或冲突样本排除出 modelcap；本批只做离线判分与比较，不做真实换模或自动路由 | 原始 A/B 指标差与经济性结论分层；只有考卷、裁判、Outcome、k、价目均一致且质量与风险读数等价时才给成本高低结论，缺证据一律 unavailable，不补零 |
 | 任务模型读投影（2026-11-04 W3/W4） | taskmodel v1 只读派生（kanban-task-fast 详情→schemaVersion/userGoal/inputRefs/artifactRefs/runs/conversation）；W4 起补丁 750 在 run 开启（claim CAS）时写 input_manifest（body sha256+附件行清单）入 task_runs.metadata，读侧 inputVersions 据实为 true | 读投影 fail-soft（缺字段 null 不猜）；宿主运行时未部署补丁 750 前，旧 runtime 认领的 run 仍无 manifest（inputVersions=false 是真实读数——生效三层：仓内已合、部署与网关重启归运维面） |
 | 执行记录关联面（2026-11-04 W3/W4） | ExecutionRecord v2 增可选 traceId/stepId/workflowVersion/promptVersion/inputRef/outputRef/retryCount/approvalId；/api/harness/execution-join 四源归并（记录/审计/批单/结果投影）；W4 起 traceId 兜底=sessionId（otel 同口径，只兜底不覆盖显式值）、run-manifest 落账置 ambient 关联（promptVersion=promptHash 生产者） | v1 旧档缺字段=未知不猜；单源缺席 available:false 不得 500；显式关联不得被兜底覆盖 |
-| 平台身份核心（2026-11-06 平台重写 P0） | Matrix 任意 IdP＋零权限建号：新身份 disabled＋空 profiles 不签 JWT/不存 session；已有账号 origin+MXID 联合绑定（冲突 409）；统一认证四通道拒普通 admin 空授权；路由政策注册表（10 受管 Router：原 6 个＋orgloop、runtime-verify、skillgov 生成面与存储面，后四域的执行与改写类写面限超管）启动双向对账+未登记写面默认 403 | 跨 IdP 认领/pending 得 token/空授权访问/跨 profile 读写四负例守门；harness/eval/orchestrator 写面按后续节奏扩登记，Outcome 写面按合同归属在域内授权（`registries/server/platform-route-policy.ts` 头注边界） |
+| 平台身份核心（2026-11-06 平台重写 P0） | Matrix 任意 IdP＋零权限建号：新身份 disabled＋空 profiles 不签 JWT/不存 session；已有账号 origin+MXID 联合绑定（冲突 409）；统一认证四通道拒普通 admin 空授权；路由政策注册表（2026-12-10 批二起全部自写域纳管：88 个注册 Router=公开 2+受保护 86，其中 78 个为补丁 833 新纳管；缺口如实留痕=identityChat/commandPost.fleetRouter/graphAssembly/loop/graph 五个 bootstrap 上下文工厂+workflowNative/ideNative 手写匹配中间件+clusterinspector 运行期 require；上游 vendor 域不在本仓登记范围）启动双向对账+未登记写面默认 403；登记测试按写面双向 parity（读面登记了就必须真实，缺登记至少要登录） | 跨 IdP 认领/pending 得 token/空授权访问/跨 profile 读写四负例守门；Outcome 写面按合同归属在域内授权（域内 authz 照旧，登记为登录档）；超管档＝执行/授权/平台机制类 58 条，逐条清单在 `registries/server/platform-route-policy.ts`（批二规格 2026-12-10-retro-batch2-default-deny） |
 | 平台执行与证据核心（2026-11-06 P0/P1） | 未知 MCP 硬拒（mcp-unknown）+真实路径沙箱（cwd 解析/canonicalize/悬垂 symlink 检出）+OS 沙箱 attestation（声明可观测化）；EvidenceRecord 九字段+追加式存储；六闸四态（缺完成键=unknown，无 M1 数值成绩） | 未知工具判 read/相对与符号链接越界/空状态首过/类型工具故障退 0 四负例守门；terminal 无证明=unavailable 不可审批放行 |
 | 平台交付核心（2026-11-06 P1） | 注入 manifest v2（逐补丁 sha256/真实状态/严格尾部增量/失败回滚）+部署三态（kept=partial）+统一上游根四入口前置+bundle 身份（build 产 bundleId，release:gate 终检缺席/畸形/过期/复算不符全拦）+release:gate 准出链（步数＝内建 3 步＋门池动态，当前 15 步；--require-pass/--no-cache/--since，waived/CONDITIONAL/缓存/过期全拦） | failed 混入 applied/deploy kept 报 complete/身份过期过门/任一步非零仍续行四负例守门；release:gate 于本批提交树全绿 |
 | 平台推演与文档核心（2026-11-06 P2） | SIM_ROOT 单一所有权（owner/driver-lock/resident/clean-lease 四因子判活，link 独占提交，product/bash/relay/sim-launch 四方共守）+烧机收据 digest 真身绑定（最新 fail 覆盖）+clearance 投影跨清场+DISP 末次适用 pairing 同构（泛指不批量解禁）+文档 marker 块生成器（真注册链单一事实源）+催办 routed/sent/received 诚实三态 | 双 owner/旧 pass 盖新 fail/清场删债/伪键回写解禁四反例守门（终审核真）；真烧机与桌面构建未活体=已知开口按 spec 红线不宣称 |

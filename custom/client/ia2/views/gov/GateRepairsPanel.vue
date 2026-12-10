@@ -39,7 +39,8 @@ const LEGAL_LABEL: Partial<Record<GateRepairState, string>> = { repair_dispatche
 async function refresh(): Promise<void> {
   busy.value = true
   loadError.value = ''
-  actionMsg.value = ''
+  // actionMsg 不在刷新时清空：流转成功后紧跟一次刷新，清空会把成功提示变成不可见
+  //（批二变更 3）。提示由下一次动作覆写。
   try {
     const res = await fetchGateRepairs('all')
     records.value = res.records

@@ -4,6 +4,8 @@
 // 角色映射写面收进平台路由政策后，非超管拿到的是统一信封的 403（只有 error 键）；面板要把
 // 这句原因显示出来，不能回落成「失败：未知」。同时守住本域老失败体（detail 键）仍可读，
 // 以及必填校验不发请求、生成成功显示落点、接口异常不炸段。
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
@@ -64,6 +66,11 @@ const callsTo = (method: string, path: string): number =>
 beforeEach(() => { fetchMock.mockReset() })
 
 describe('技能治理面板', () => {
+  it('生成器表单输入框带主题底色与前景色（批二变更 3：此前 UA 白底叠加主题白字，打的字不可见）', () => {
+    const src = readFileSync(resolve(process.cwd(), 'custom/client/kanban/components/SkillgovSection.vue'), 'utf8')
+    expect(src).toContain('background: var(--bg-input); color: var(--text-primary);')
+  })
+
   it('挂载时三个读接口各请求一次', async () => {
     const w = await openPanel()
     expect(callsTo('GET', '/api/skillgov/generator/status')).toBe(1)

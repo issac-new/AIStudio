@@ -1,7 +1,7 @@
 // packages/server/src/custom/matrix/routes.ts
 import type Koa from 'koa';
 import Router from '@koa/router';
-import { isSafeProfileName, listProfileMatrixAccounts, readGatewayMatrixEnv, readProfileMatrixEnv } from './gateway-env'
+import { isSafeProfileName, listProfileMatrixAccounts, readGatewayMatrixEnv, readProfileMatrixEnv, resolveGatewayProfile } from './gateway-env'
 import { loadMatrixSession } from './session-store';
 import { elementWebDirExists, getMatrixServerInfo } from './server-info';
 import { loadUpstreamModule } from '../lib/upstream';
@@ -196,6 +196,14 @@ export function registerMatrixAuthRoutes(app: Koa) {
         userId: env.userId,
         ...(!authed ? { limited: true } : env.kind === 'token' ? { accessToken: env.accessToken } : { password: env.password }),
       };
+      return;
+    }
+    // 批二变更 2（规格 2026-12-10-retro-batch2-default-deny）：无参分支与 ?profile= 同判据——
+    // 凭据链的 ① 是网关活动档位（resolveGatewayProfile）的 .env，②是全局单份的最近登录会话；
+    // 两级都不是「调用者本人凭证」的证明，已登录调用者须对活动档位有归属，越权 403 且不透露配置形态。
+    if (principal && !canAccessProfile(principal, resolveGatewayProfile())) {
+      ctx.status = 403;
+      ctx.body = { configured: false, reason: 'profile_forbidden' };
       return;
     }
     // 凭据链（run23 复盘根治）：①orchestrator profile .env（桌面单用户形态，

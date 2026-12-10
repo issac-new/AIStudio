@@ -147,7 +147,7 @@ onMounted(() => { void refreshGen(); void refreshRoles(); void refreshLessons() 
 .skillgov-tab.is-active { background: var(--accent-primary); color: var(--text-on-accent); border-color: var(--accent-info); }
 .skillgov-body { margin-top: 10px; font-size: 13px; }
 .skillgov-form { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
-.skillgov-form input, .skillgov-form select { border: 1px solid var(--border-color); border-radius: 4px; padding: 4px 8px; font-size: 12px; min-width: 180px; }
+.skillgov-form input, .skillgov-form select { border: 1px solid var(--border-color); border-radius: 4px; padding: 4px 8px; font-size: 12px; min-width: 180px; background: var(--bg-input); color: var(--text-primary); }
 .skillgov-form button { border: 1px solid var(--accent-info); background: var(--accent-primary); color: var(--text-on-accent); border-radius: 4px; padding: 4px 14px; font-size: 12px; cursor: pointer; }
 .skillgov-json { width: 100%; font-family: ui-monospace, monospace; font-size: 12px; border: 1px solid var(--border-color); border-radius: 4px; padding: 6px; }
 .skillgov-actions { margin-top: 6px; }
