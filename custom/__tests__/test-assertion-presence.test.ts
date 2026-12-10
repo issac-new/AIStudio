@@ -15,9 +15,18 @@
 // 字符串、模板字面量的文字、注释、正则字面量先抹成空白再数括号，所以字符串里写的假用例头、
 // 正则里的花括号都不会被当成代码。
 // 基线只许减：条目对应的用例消失或补上断言后，本守门要求删掉该条目。
-import { describe, expect, it } from 'vitest'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { join, relative, resolve } from 'node:path'
+//
+// 未完成用例审计（规格 2026-12-10-l043-rulings-followup-absorption 落地 B）：测试文件里不许有未完成用例，
+// 上面不计入的 .skip 与 .todo 由它把关，.only 也由它拦。
+//   审的是 it / test / describe / bench 沿修饰链走到 .only、.skip、.todo：.only 一律判红，被调用与
+//   取成值引用都算，也不查基线；.skip 与 .todo 被调用才判红，须在 UNFINISHED_BASELINE 里才放行。
+//   修饰链的括号不配对、或带类型参数时同样按命中报，不静默放过。
+//   有意不纳入的三处：条件跳过 skipIf / runIf，以及「cond ? it : it.skip」这类别名写法；
+//   别名导入的用例头（vitest.it.skip）认不出；经变量转调的 it.skip 认不出。
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, relative, resolve } from 'node:path'
 
 const ROOT = resolve(__dirname, '../..')
 const SCAN_ROOTS = ['custom', 'scripts', 'simharness', 'team']
@@ -33,6 +42,13 @@ const BASELINE: Array<{ case: string; reason: string }> = [
     reason: '判定端点校准探针：用途是把模型的原始答案打印给人看，默认跳过，须设 TRG_E2E 才跑',
   },
 ]
+
+/**
+ * 确要保留的未完成用例。条目格式「仓内相对路径::修饰符::用例标题」。
+ * 修饰符必须进键：同一条用例从 .skip 改成 .only 时，不能凭 .skip 的条目放行。
+ * 只许减：条目对应的用例消失后必须删除。.only 永远不查基线，这里写了 ::only:: 的条目放行不了，只会被判失效。
+ */
+const UNFINISHED_BASELINE: Array<{ case: string; reason: string }> = []
 
 // ── 扫描器（纯函数，内联文本可测）──────────────────────────────────────────
 type Tok = { v: string; pos: number }
@@ -387,14 +403,19 @@ function walk(dir: string, files: string[]): void {
   }
 }
 
-/** 全仓扫描；返回值为空表示通过。扫描器自己出错按不通过处理，不静默放过 */
-export function scanRepo(root: string = ROOT): string[] {
+/** 扫描面内的测试文件清单；断言在位与未完成用例两份全仓扫描共用，目录遍历只此一处 */
+function listTestFiles(root: string): string[] {
   const files: string[] = []
   for (const dir of SCAN_ROOTS) walk(join(root, dir), files)
+  return files
+}
+
+/** 全仓扫描；返回值为空表示通过。扫描器自己出错按不通过处理，不静默放过 */
+export function scanRepo(root: string = ROOT): string[] {
   const allowed = new Set(BASELINE.map((b) => b.case))
   const flagged = new Set<string>()
   const found: string[] = []
-  for (const file of files) {
+  for (const file of listTestFiles(root)) {
     const rel = relative(root, file).split('\\').join('/')
     try {
       const src = readFileSync(file, 'utf8')
@@ -409,6 +430,108 @@ export function scanRepo(root: string = ROOT): string[] {
   }
   for (const entry of staleBaseline([...allowed], [...flagged])) {
     found.push(`${entry}：基线条目已失效（对应用例已删除或已补上断言），请删除该条目`)
+  }
+  return found
+}
+
+// ── 未完成用例审计 ─────────────────────────────────────────────────────────
+type Mod = 'only' | 'skip' | 'todo'
+/** 一个未完成用例标记；reason 为空串表示确凿走到了修饰符，非空表示扫描器判不了（同样按命中处理） */
+type Unfinished = { line: number; head: string; mod: Mod; title: string; reason: string }
+
+/** 审计认的用例头；比 scanCases 多 describe 与 bench（整组跳过、整组独跑同样算未完成） */
+const HEADS = new Set(['it', 'test', 'describe', 'bench'])
+/** 修饰链上带参数表的中缀 */
+const CALLED_INFIX = new Set(['each', 'skipIf', 'runIf'])
+/** 修饰链上不带参数表的中缀 */
+const PLAIN_INFIX = new Set(['concurrent', 'sequential', 'fails'])
+const CHAIN_UNBALANCED = '修饰链括号不配对，扫描器无法判定'
+const CHAIN_TYPE_ARG = '修饰链带类型参数，扫描器无法判定'
+
+/**
+ * 一段测试源码里的未完成用例标记。
+ * .only 一律算：独跑的写法取成值引用（cond ? it : it.only）也是独跑。
+ * .skip 与 .todo 被调用才算：取成值引用（cond ? it : it.skip）是条件跳过的别名，不算。
+ * 修饰链走不下去时报成命中而不放过；mod 记 skip，是为了让它同 .skip 一样只有写进基线才能放行。
+ */
+export function unfinishedOf(src: string): Unfinished[] {
+  const toks = tokenize(blankOut(src))
+  const hits: Unfinished[] = []
+  for (let h = 0; h < toks.length; h += 1) {
+    const head = toks[h].v
+    if (!HEADS.has(head) || NOT_A_HEAD.has(toks[h - 1]?.v ?? '')) continue
+    let mod: Mod | null = null
+    let invoked = false
+    let title = ''
+    let reason = ''
+    const emit = (as: Mod, why: string): void => {
+      hits.push({ line: src.slice(0, toks[h].pos).split('\n').length, head, mod: as, title, reason: why })
+    }
+    for (let k = h + 1; k < toks.length;) {
+      const name = toks[k].v
+      const prop = toks[k + 1]?.v
+      if (name !== '.' || !IDENT.test(prop ?? '')) {
+        // 链走到参数表说明这个用例头在此被调用，标题取参数表第一个参数；其余 token 都说明链已走完
+        if (name === '(') { invoked = true; title = titleAt(src, toks[k].pos) }
+        break
+      }
+      if (prop === 'only' || prop === 'skip' || prop === 'todo') {
+        // 两种都写到时按 only 报：.skip.only( 是独跑
+        if (prop === 'only' || mod === null) mod = prop
+        k += 2
+        continue
+      }
+      if (CALLED_INFIX.has(prop)) {
+        // it.each<T>(…) 这类带类型参数的写法本扫描器不认，走不到后面的修饰符
+        if (toks[k + 2]?.v === '<') { reason = CHAIN_TYPE_ARG; break }
+        // 中缀取成了值（const each = it.each），后面接什么与本用例头无关
+        if (toks[k + 2]?.v !== '(') break
+        const close = matchClose(toks, k + 2)
+        if (close < 0) { reason = CHAIN_UNBALANCED; break }
+        k = close + 1
+        continue
+      }
+      if (!PLAIN_INFIX.has(prop)) break
+      k += 2
+    }
+    if (reason) emit('skip', reason)
+    else if (mod === 'only' || (mod !== null && invoked)) emit(mod, '')
+  }
+  return hits
+}
+
+/** 全仓未完成用例审计；返回值为空表示通过 */
+export function scanUnfinished(root: string = ROOT): string[] {
+  return auditUnfinished(root, UNFINISHED_BASELINE)
+}
+
+/**
+ * 审计主体。.only 直接列入，永远不查基线；.skip 与 .todo 在基线里才放行；
+ * 基线里扫不到的条目也列入。扫描器自己出错按不通过处理，不静默放过。
+ * 基线由调用方给：临时目录的用例自带基线，真实基线日后有条目时不牵连它们。
+ */
+function auditUnfinished(root: string, baseline: Array<{ case: string; reason: string }>): string[] {
+  const allowed = new Set(baseline.map((b) => b.case))
+  const flagged = new Set<string>()
+  const found: string[] = []
+  for (const file of listTestFiles(root)) {
+    const rel = relative(root, file).split('\\').join('/')
+    try {
+      const src = readFileSync(file, 'utf8')
+      for (const hit of unfinishedOf(src)) {
+        const what = hit.reason ? `${hit.head} ${hit.reason}` : `${hit.head}.${hit.mod}`
+        // .only 不查基线：它也不记进 flagged，基线里写了 ::only:: 的条目会被下面的失效检查点名
+        if (hit.mod === 'only') { found.push(`${rel}:${hit.line} 「${hit.title}」${what}`); continue }
+        const key = `${rel}::${hit.mod}::${hit.title}`
+        flagged.add(key)
+        if (!allowed.has(key)) found.push(`${rel}:${hit.line} 「${hit.title}」${what}`)
+      }
+    } catch (error) {
+      found.push(`${rel}: 扫描器出错，按不通过处理：${(error as Error).message}`)
+    }
+  }
+  for (const stale of staleBaseline([...allowed], [...flagged])) {
+    found.push(`${stale}：基线条目已失效（对应的未完成用例已删除或改了修饰符），请删除该条目`)
   }
   return found
 }
@@ -496,12 +619,165 @@ describe('断言在位扫描器（内联文本）', () => {
   })
 })
 
+// ── 未完成用例审计 ─────────────────────────────────────────────────────────
+describe('未完成用例扫描器（内联文本）', () => {
+  /** 每个命中写成「行号 用例头.修饰符「标题」」 */
+  const marks = (src: string): string[] => unfinishedOf(src).map((u) => `${u.line} ${u.head}.${u.mod}「${u.title}」`)
+
+  it('.only 一律命中：四个用例头，含链式写法', () => {
+    const src = [
+      `it.only('直接', fn)`,
+      `test.only('test', fn)`,
+      `describe.only('整组', fn)`,
+      `it.concurrent.only('并发', fn)`,
+      `it.each([[1]]).only('表驱动', fn)`,
+      `bench.only('基准', fn)`,
+    ].join('\n')
+    expect(marks(src)).toEqual([
+      '1 it.only「直接」',
+      '2 test.only「test」',
+      '3 describe.only「整组」',
+      '4 it.only「并发」',
+      '5 it.only「表驱动」',
+      '6 bench.only「基准」',
+    ])
+  })
+
+  it('.only 取成值引用也算；标题取不到给空串', () => {
+    expect(marks(`const focused = ok ? it : it.only`)).toEqual(['1 it.only「」'])
+    expect(marks(`const focused = it.only`)).toEqual(['1 it.only「」'])
+  })
+
+  it('.skip 与 .todo 被调用时命中，含表驱动的两种写法', () => {
+    const src = [
+      `it.skip('跳过', fn)`,
+      `test.skip('也跳过', fn)`,
+      `describe.skip('整组', fn)`,
+      `it.each([[1], [2]]).skip('n=%i', fn)`,
+      `it.skip.each([[1]])('表驱动跳过', fn)`,
+      `test.todo('待办')`,
+      `it.todo('也待办')`,
+    ].join('\n')
+    expect(marks(src)).toEqual([
+      '1 it.skip「跳过」',
+      '2 test.skip「也跳过」',
+      '3 describe.skip「整组」',
+      '4 it.skip「n=%i」',
+      '5 it.skip「表驱动跳过」',
+      '6 test.todo「待办」',
+      '7 it.todo「也待办」',
+    ])
+  })
+
+  it('条件跳过不命中：skipIf、runIf、取 it.skip 当别名的写法', () => {
+    expect(unfinishedOf(`it.skipIf(!ok)('条件用例', fn)`)).toEqual([])
+    expect(unfinishedOf(`describe.skipIf(!ok)('整组', () => { it('用例', () => { expect(1).toBe(1) }) })`)).toEqual([])
+    expect(unfinishedOf(`it.runIf(ok)('条件用例', fn)`)).toEqual([])
+    expect(unfinishedOf(`const maybeIt = ok ? it : it.skip\nmaybeIt('别名用例', fn)`)).toEqual([])
+    expect(unfinishedOf(`;(_e2e ? it : it.skip)('别名用例', fn)`)).toEqual([])
+  })
+
+  it('字符串、注释、模板字面量的文字里写的不算；带点的别名导入认不出', () => {
+    const src = [
+      `const text = "it.only('字符串里', fn)"`,
+      `// it.skip('注释里', fn)`,
+      `/* test.todo('块注释里') */`,
+      `vitest.it.skip('别名导入', fn)`,
+      `foo.test.skip('别的对象', fn)`,
+    ].join('\n')
+    expect(unfinishedOf(src)).toEqual([])
+    expect(unfinishedOf('it(\'外层\', () => { const s = `it.only(\'x\', fn)`; expect(s).toContain(\'only\') })')).toEqual([])
+  })
+
+  it('修饰链括号不配对、带类型参数 → 按命中报，不静默放过', () => {
+    expect(unfinishedOf(`it.skipIf(gate('x')('没写完', fn)`)).toEqual([
+      { line: 1, head: 'it', mod: 'skip', title: '', reason: '修饰链括号不配对，扫描器无法判定' },
+    ])
+    expect(unfinishedOf(`describe.runIf(ok`)).toEqual([
+      { line: 1, head: 'describe', mod: 'skip', title: '', reason: '修饰链括号不配对，扫描器无法判定' },
+    ])
+    expect(unfinishedOf(`it.each<[number]>([[1]]).skip('带类型参数', fn)`)).toEqual([
+      { line: 1, head: 'it', mod: 'skip', title: '', reason: '修饰链带类型参数，扫描器无法判定' },
+    ])
+  })
+})
+
+describe('未完成用例审计（临时目录）', () => {
+  const FILE = 'custom/x/__tests__/a.test.ts'
+  /** 造出来的文件开头：第 1 行导入，第 2 行一个健康用例，被审的写法从第 3 行起 */
+  const HEAD = `import { expect, it } from 'vitest'\nit('健康', () => { expect(1).toBe(1) })\n`
+  let dir = ''
+  beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'unfinished-audit-')) })
+  afterEach(() => { rmSync(dir, { recursive: true, force: true }) })
+  /** 在临时目录里造一个测试文件 */
+  const writeTest = (src: string): void => {
+    const file = join(dir, FILE)
+    mkdirSync(dirname(file), { recursive: true })
+    writeFileSync(file, src)
+  }
+  /** 自带一份基线来审计临时目录，不牵连真实基线 */
+  const audit = (baseline: Array<{ case: string; reason: string }> = []): string[] => auditUnfinished(dir, baseline)
+
+  it('只有健康用例 → 通过', () => {
+    writeTest(HEAD)
+    expect(audit()).toEqual([])
+  })
+
+  it('it.only → 判红并点名文件与行号；基线里写了 ::only:: 也放行不了', () => {
+    writeTest(`${HEAD}it.only('独跑', () => { expect(1).toBe(1) })\n`)
+    expect(audit([{ case: `${FILE}::only::独跑`, reason: '测试用' }])).toEqual([
+      `${FILE}:3 「独跑」it.only`,
+      `${FILE}::only::独跑：基线条目已失效（对应的未完成用例已删除或改了修饰符），请删除该条目`,
+    ])
+  })
+
+  it('it.skip → 判红并点名文件与行号', () => {
+    writeTest(`${HEAD}it.skip('跳过', () => { expect(1).toBe(1) })\n`)
+    expect(audit()).toEqual([`${FILE}:3 「跳过」it.skip`])
+  })
+
+  it('describe.skipIf → 通过', () => {
+    writeTest(`import { describe, expect, it } from 'vitest'\ndescribe.skipIf(!ok)('整组', () => { it('条件用例', () => { expect(1).toBe(1) }) })\n`)
+    expect(audit()).toEqual([])
+  })
+
+  it('.skip 与 .todo 须在基线里才放行，条目的修饰符要对得上', () => {
+    writeTest(`${HEAD}it.skip('保留', () => { expect(1).toBe(1) })\n`)
+    expect(audit([{ case: `${FILE}::skip::保留`, reason: '测试用' }])).toEqual([])
+    // 写错成 ::todo:: 的条目既放行不了 .skip，自己也因扫不到对应用例而被判失效
+    expect(audit([{ case: `${FILE}::todo::保留`, reason: '测试用' }])).toEqual([
+      `${FILE}:3 「保留」it.skip`,
+      `${FILE}::todo::保留：基线条目已失效（对应的未完成用例已删除或改了修饰符），请删除该条目`,
+    ])
+  })
+
+  it('基线条目对应的用例已不存在 → 判红并要求删条目', () => {
+    writeTest(HEAD)
+    expect(audit([{ case: `${FILE}::skip::早已删除`, reason: '测试用' }])).toEqual([
+      `${FILE}::skip::早已删除：基线条目已失效（对应的未完成用例已删除或改了修饰符），请删除该条目`,
+    ])
+  })
+})
+
 // ── 全仓扫描 ───────────────────────────────────────────────────────────────
 describe('全仓测试用例断言在位', () => {
   it('custom/、scripts/、simharness/、team/ 下每个测试用例的回调里都有断言调用', () => {
     const found = scanRepo()
     expect(found, [
       '发现没有断言的测试用例（补上真实断言，或确认是有意不断言后加入文件头 BASELINE 并写明理由）：',
+      ...found,
+    ].join('\n')).toEqual([])
+  }, 120_000)
+})
+
+describe('全仓测试用例无未完成用例', () => {
+  it('custom/、scripts/、simharness/、team/ 下的测试文件里没有 .only、.skip、.todo 用例', () => {
+    const found = scanUnfinished()
+    expect(found, [
+      '发现未完成用例，处置三选一：',
+      '  1. 删掉：写完这个用例，或连同标题一起删除；',
+      '  2. 改成条件跳过：环境不具备才跑不了的，用 skipIf / runIf；',
+      '  3. 写进基线：确要保留的 .skip / .todo，在本文件 UNFINISHED_BASELINE 加条目并写明理由；.only 不设基线。',
       ...found,
     ].join('\n')).toEqual([])
   }, 120_000)

@@ -814,3 +814,5 @@
 {"at":"2026-12-10T09:03:11Z","spec":"docs/superpowers/specs/2026-12-10-retro-batch4-gate-clearance.md","receipt":"93c70a41a9a413b8bd59bd0d3c7f0cf94ec67946","commit":"13606f933"}
 {"at":"2026-12-10T09:20:27Z","spec":"docs/superpowers/specs/2026-12-10-retro-batch4-gate-clearance.md","receipt":"7713a4eda674b42bf0771d022056b4655502e3f0","commit":"3b963f246"}
 {"at":"2026-12-10T12:33:42Z","spec":"docs/superpowers/specs/2026-12-10-formalgen-deepagent-absorption.md","receipt":"dc657f53844d49783669f2610155f73779bea30d","commit":"8db7254f7"}
+{"at":"2026-12-10T15:22:41Z","spec":"docs/superpowers/specs/2026-12-10-formalgen-deepagent-absorption.md","receipt":"3b65d91c551ab41605b94769d85cc3936dc5866d","commit":"26488d86a"}
+{"at":"2026-12-10T15:22:42Z","spec":"docs/superpowers/specs/2026-12-10-l043-rulings-followup-absorption.md","receipt":"c387360725e4cd4697e5a90776d539d3b82402ef","commit":"26488d86a"}

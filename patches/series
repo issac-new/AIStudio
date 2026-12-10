@@ -1458,3 +1458,6 @@
 # 2026-12-10 批二（规格 2026-12-10-retro-batch2-default-deny 变更 1）：其余自写域全部纳管——80 个路由器入受管清单，
 # 写面 334 条逐条登记进政策注册表（58 超管/276 登录档）。须在 832 之后（扩的是 832 的受管数组）。基线 v0.8.39。
 833-studio-platform-route-manage-rest.patch
+# L044 接续轮（规格 2026-12-10-l043-rulings-followup-absorption）：验收报告新增 unverified 判定与 na 词表拦截，
+# kanban_complete 工具说明三态改四态。须在 823 之后（823 改同一工具说明的旧三态段）。基线 v1.0.0（hermes-agent）。
+834-agent-acceptance-report-unverified.patch
