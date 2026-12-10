@@ -14,6 +14,84 @@ import { orgloopRouter } from '../../orgloop/orgloop-controller'
 import { runtimeVerifyRoutes } from '../../runtime-verify/runtime-verify'
 import skillgovGeneratorRoutes from '../../skillgov/skillgov-controller'
 import skillgovStoreRoutes from '../../skillgov/skillgov-store'
+import { approvalRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/approval-rules/approval-controller'
+import { askRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/ask/ask-controller'
+import { autonomyGovRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/autonomygov/controller'
+import { autoschedRouter } from '../../../../vendor/hermes-studio/packages/server/src/custom/autosched/schedule-generator'
+import boardStalenessRouter from '../../../../vendor/hermes-studio/packages/server/src/custom/controllers/sim/board-staleness'
+import bpaRoutes from '../../../../vendor/hermes-studio/packages/server/src/custom/bpa/bpa-controller'
+import { changeGovRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/governance/change-governance-controller'
+import { columnAutomationRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/kanban/column-automation-controller'
+import { constraintsRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/constraints/constraint-controller'
+import { contextArchiveRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/contextarchive/context-archive-controller'
+import { ctxNotesRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/ctxnotes/ctx-notes-controller'
+import { deliveryRouter } from '../../../../vendor/hermes-studio/packages/server/src/custom/delivery/delivery-controller'
+import { diagramRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/diagram/diagram-controller'
+import { earnedAutonomyRouter } from '../../../../vendor/hermes-studio/packages/server/src/custom/executioncontract/earned-autonomy'
+import { escalationRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/escalation/escalation-controller'
+import { evalRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/eval/controller'
+import { evidenceRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/evidence/evidence-controller'
+import { executionRecordsRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/execution-records/controller'
+import { expCandidatesRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/expcandidates/exp-controller'
+import { expDualRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/expdual/dual-controller'
+import { expertiseRouter } from '../../../../vendor/hermes-studio/packages/server/src/custom/expertise/expertise-controller'
+import { failerouteRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/faileroute/faileroute-controller'
+import fleetUtilizationRouter from '../../../../vendor/hermes-studio/packages/server/src/custom/controllers/sim/fleet-utilization'
+import { govBusRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/govbus/govbus-controller'
+import { governanceRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/governance/governance-controller'
+import { harnessRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/harness/harness-controller'
+import { humansimRouter } from '../../../../vendor/hermes-studio/packages/server/src/custom/humansim/humansim-controller'
+import ideAutomationsRouter from '../../../../vendor/hermes-studio/packages/server/src/custom/controllers/ide/automations'
+import ideCompactionTraceRouter from '../../../../vendor/hermes-studio/packages/server/src/custom/controllers/ide/compaction-trace'
+import ideEngineModelsRouter from '../../../../vendor/hermes-studio/packages/server/src/custom/controllers/ide/engine-models'
+import ideGitRoutes from '../../../../vendor/hermes-studio/packages/server/src/custom/controllers/ide/git'
+import ideRetryCountRoutes from '../../../../vendor/hermes-studio/packages/server/src/custom/controllers/ide/retry-counts'
+import ideRunUndoRouter from '../../../../vendor/hermes-studio/packages/server/src/custom/controllers/ide/run-undo'
+import ideSessionShareRouter from '../../../../vendor/hermes-studio/packages/server/src/custom/controllers/ide/session-share'
+import ideStorageRoutes from '../../../../vendor/hermes-studio/packages/server/src/custom/controllers/system/storage'
+import ideTaskWorkspaceRoutes from '../../../../vendor/hermes-studio/packages/server/src/custom/controllers/ide/task-workspace'
+import ideVideoFramesRouter from '../../../../vendor/hermes-studio/packages/server/src/custom/controllers/ide/video-frames'
+import ideWorktreeRouter from '../../../../vendor/hermes-studio/packages/server/src/custom/controllers/ide/worktree'
+import { impactRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/impact/impact-controller'
+import { inboxRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/inbox/inbox-controller'
+import { incidentRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/incident/incident-controller'
+import { kgEvolutionRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/kgevolution/kg-evolution-controller'
+import { mapAnnotationsRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/mapnotes/mapnotes-controller'
+import { mcpConfigRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/mcpconfig/mcp-config-controller'
+import { metricPolicyRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/metricpolicy/controller'
+import { modelPoolRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/modelpool/controller'
+import { modelcapRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/modelcap/controller'
+import { observabilityRouter } from '../../../../vendor/hermes-studio/packages/server/src/custom/observability/observability-controller'
+import { ontologyRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/ontology/ontology-controller'
+import { optAdviceRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/optadvice/optadvice-controller'
+import { orchestratorRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/orchestrator/controller'
+import { orgWorkbenchRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/orgworkbench/org-workbench-controller'
+import { outboxRouter } from '../../../../vendor/hermes-studio/packages/server/src/custom/outbox/outbox-controller'
+import { outcomeRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/outcome/outcome-controller'
+import { persistentSurfaceRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/ekko-ui/persistent-controller'
+import { precedentRouter } from '../../../../vendor/hermes-studio/packages/server/src/custom/precedent/precedent-controller'
+import { premiseLogRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/premiselog/controller'
+import { proactivityRouter } from '../../../../vendor/hermes-studio/packages/server/src/custom/proactivity/proactivity-controller'
+import { progressRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/progress/task-progress-controller'
+import { projectworkflowRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/projectworkflow/controller'
+import { reportRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/report/report-controller'
+import { reviewRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/review/review-controller'
+import { runOutcomeRouter } from '../../../../vendor/hermes-studio/packages/server/src/custom/notify/run-outcome-controller'
+import runtimeCapsRoutes from '../../../../vendor/hermes-studio/packages/server/src/custom/runtimecaps/runtime-caps-controller'
+import simCapturePlanRouter from '../../../../vendor/hermes-studio/packages/server/src/custom/controllers/sim/capture-plan'
+import simRunRouter from '../../../../vendor/hermes-studio/packages/server/src/custom/controllers/sim/run-progress'
+import { simRunSupervisorRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/simrun/router'
+import simScenariosRouter from '../../../../vendor/hermes-studio/packages/server/src/custom/controllers/sim/scenarios'
+import { simcenterRouter } from '../../../../vendor/hermes-studio/packages/server/src/custom/simcenter/simcenter-controller'
+import { standingAgendaRouter } from '../../../../vendor/hermes-studio/packages/server/src/custom/standingagenda/agenda-controller'
+import terminalToolsRoutes from '../../../../vendor/hermes-studio/packages/server/src/custom/controllers/hermes/terminal-tools'
+import { tokenMeterRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/tokens/token-meter-controller'
+import traceRoutes from '../../../../vendor/hermes-studio/packages/server/src/custom/controllers/hermes/trace'
+import { userPermsAuditRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/userperms/controller'
+import { virtualPlRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/harness/virtual-pl-controller'
+import { workitemRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/workitem/workitem-controller'
+import { zcodeEngineRoutes } from '../../../../vendor/hermes-studio/packages/server/src/custom/zcode/engine-controller'
+import { nudgeRouter } from '../../../../vendor/hermes-studio/packages/server/src/custom/kanban/owner-routed-nudge'
 import {
   assertNoPolicyPathOverlap,
   assertPlatformRoutePolicies,
@@ -22,6 +100,31 @@ import {
 } from '../authz/route-guard'
 import { platformRoutePolicies } from '../../../../registries/server/platform-route-policy'
 
+// 受管清单与 vendor bootstrap 的 platformProtectedRouters 同源（补丁 832/833）。
+// workflowNative/ideNative（手写匹配中间件）与五个 bootstrap 上下文工厂不在清单，缺口见规格 D5。
+const batch2Routers = [
+  approvalRoutes, askRoutes, autonomyGovRoutes, autoschedRouter,
+  boardStalenessRouter, bpaRoutes, changeGovRoutes, columnAutomationRoutes,
+  constraintsRoutes, contextArchiveRoutes, ctxNotesRoutes, deliveryRouter,
+  diagramRoutes, earnedAutonomyRouter, escalationRoutes, evalRoutes,
+  evidenceRoutes, executionRecordsRoutes, expCandidatesRoutes, expDualRoutes,
+  expertiseRouter, failerouteRoutes, fleetUtilizationRouter, govBusRoutes,
+  governanceRoutes, harnessRoutes, humansimRouter, ideAutomationsRouter,
+  ideCompactionTraceRouter, ideEngineModelsRouter, ideGitRoutes, ideRetryCountRoutes,
+  ideRunUndoRouter, ideSessionShareRouter, ideStorageRoutes, ideTaskWorkspaceRoutes,
+  ideVideoFramesRouter, ideWorktreeRouter, impactRoutes, inboxRoutes,
+  incidentRoutes, kgEvolutionRoutes, mapAnnotationsRoutes, mcpConfigRoutes,
+  metricPolicyRoutes, modelPoolRoutes, modelcapRoutes, observabilityRouter,
+  ontologyRoutes, optAdviceRoutes, orchestratorRoutes, orgWorkbenchRoutes,
+  outboxRouter, outcomeRoutes, persistentSurfaceRoutes, precedentRouter,
+  premiseLogRoutes, proactivityRouter, progressRoutes, projectworkflowRoutes,
+  reportRoutes, reviewRoutes, runOutcomeRouter, runtimeCapsRoutes,
+  simCapturePlanRouter, simRunRouter, simRunSupervisorRoutes, simScenariosRouter,
+  simcenterRouter, standingAgendaRouter, terminalToolsRoutes, tokenMeterRoutes,
+  traceRoutes, userPermsAuditRoutes, virtualPlRoutes, workitemRoutes,
+  zcodeEngineRoutes,
+  nudgeRouter,
+]
 const managedRouters = [
   healthRoutes,
   authPublicRoutes,
@@ -33,6 +136,7 @@ const managedRouters = [
   runtimeVerifyRoutes,
   skillgovGeneratorRoutes,
   skillgovStoreRoutes,
+  ...batch2Routers,
 ]
 
 function routeKeys(routers: Router[]): string[] {
@@ -71,10 +175,13 @@ async function runGuard(
 }
 
 describe('平台路由政策真实覆盖', () => {
-  it('注册表与实际 Router stack 双向一致，公开和写端点均显式登记', () => {
-    expect(policyKeys(platformRoutePolicies)).toEqual(routeKeys(managedRouters))
+  it('全部纳管路由器的写面与注册表双向一致；启动对账不抛（读面登记了就必须真实，缺登记至少要登录）', () => {
+    const writeKeys = (keys: string[]) => keys.filter((k) => !k.startsWith('GET '))
+    expect(writeKeys(policyKeys(platformRoutePolicies))).toEqual(writeKeys(routeKeys(managedRouters)))
+    // 读面若有登记，也必须指向真实路由（悬垂检查在 assert 内覆盖全部方法）。
     expect(() => assertPlatformRoutePolicies(managedRouters, platformRoutePolicies)).not.toThrow()
   })
+
 
   it('生产 registerRoutes 启动对账，并在公开链与认证后分别执行请求政策', () => {
     const source = readFileSync(resolve(
@@ -95,11 +202,12 @@ describe('平台路由政策真实覆盖', () => {
   })
 
   it('生产调用形态真执行：两组并集对账一次不抛，双链 enforce 均可执行（Critical 1 回归，探针取反版）', async () => {
-    // 复刻 753 注入后的生产调用形态：分组与 registry 与 bootstrap/routes.ts 完全一致
+    // 复刻生产调用形态：分组与 registry 与 bootstrap/routes.ts 完全一致（补丁 833 起受管=原 8+批二 78）
     const platformPublicRouters = [healthRoutes, authPublicRoutes]
     const platformProtectedRouters = [
       userenvRoutes, autonomyLadderRoutes, sessionModeRoutes, approvalsRoutes,
       orgloopRouter, runtimeVerifyRoutes, skillgovGeneratorRoutes, skillgovStoreRoutes,
+      ...batch2Routers,
     ]
     expect(readFileSync(resolve(
       __dirname,
@@ -113,6 +221,20 @@ describe('平台路由政策真实覆盖', () => {
     const admin = { id: 1, role: 'admin', status: 'active', profiles: ['alice'] } as const
     const ownNext = await runGuard(platformProtectedRouters, platformRoutePolicies, contextFor('GET', '/api/userenv/profiles/alice/env', admin))
     expect(ownNext).toHaveBeenCalledTimes(1)
+  })
+
+  it('bootstrap 受管数组仍含批二全部 78 个路由器（补丁冲突丢域即红；悬垂检查只保护反方向）', () => {
+    const source = readFileSync(resolve(
+      __dirname,
+      '../../../../vendor/hermes-studio/packages/server/src/bootstrap/routes.ts',
+    ), 'utf8')
+    const start = source.indexOf('const platformProtectedRouters')
+    const managed = source.slice(start, source.indexOf(']', start))
+    // 按词元断言而不是子串：approvalRoutesDropped 之类变异必须变红
+    const tokens = managed.split(/[\s,]+/).filter(Boolean)
+    for (const name of ["approvalRoutes",  "askRoutes",  "autonomyGovRoutes",  "autoschedRouter",  "boardStalenessRouter",  "bpaRoutes",  "changeGovRoutes",  "columnAutomationRoutes",  "constraintsRoutes",  "contextArchiveRoutes",  "ctxNotesRoutes",  "deliveryRouter",  "diagramRoutes",  "earnedAutonomyRouter",  "escalationRoutes",  "evalRoutes",  "evidenceRoutes",  "executionRecordsRoutes",  "expCandidatesRoutes",  "expDualRoutes",  "expertiseRouter",  "failerouteRoutes",  "fleetUtilizationRouter",  "govBusRoutes",  "governanceRoutes",  "harnessRoutes",  "humansimRouter",  "ideAutomationsRouter",  "ideCompactionTraceRouter",  "ideEngineModelsRouter",  "ideGitRoutes",  "ideRetryCountRoutes",  "ideRunUndoRouter",  "ideSessionShareRouter",  "ideStorageRoutes",  "ideTaskWorkspaceRoutes",  "ideVideoFramesRouter",  "ideWorktreeRouter",  "impactRoutes",  "inboxRoutes",  "incidentRoutes",  "kgEvolutionRoutes",  "mapAnnotationsRoutes",  "mcpConfigRoutes",  "metricPolicyRoutes",  "modelPoolRoutes",  "modelcapRoutes",  "observabilityRouter",  "ontologyRoutes",  "optAdviceRoutes",  "orchestratorRoutes",  "orgWorkbenchRoutes",  "outboxRouter",  "outcomeRoutes",  "persistentSurfaceRoutes",  "precedentRouter",  "premiseLogRoutes",  "proactivityRouter",  "progressRoutes",  "projectworkflowRoutes",  "reportRoutes",  "reviewRoutes",  "runOutcomeRouter",  "runtimeCapsRoutes",  "simCapturePlanRouter",  "simRunRouter",  "simRunSupervisorRoutes",  "simScenariosRouter",  "simcenterRouter",  "standingAgendaRouter",  "terminalToolsRoutes",  "tokenMeterRoutes",  "traceRoutes",  "userPermsAuditRoutes",  "virtualPlRoutes",  "workitemRoutes",  "zcodeEngineRoutes"]) {
+      expect(tokens, name).toContain(name)
+    }
   })
 
   it('实际写路由缺登记时启动失败并指出方法与路径', () => {

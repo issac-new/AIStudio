@@ -805,3 +805,4 @@
 {"at":"2026-12-10T00:59:45Z","spec":"docs/superpowers/specs/2026-12-09-critical-retro-batch1-stop-loss.md","receipt":"e89f046fbfd4fc5c00eb8ea0c55fe87a007b0bcc","commit":"fa18ed078"}
 {"at":"2026-12-10T01:06:54Z","spec":"docs/superpowers/specs/2026-12-09-critical-retro-batch1-stop-loss.md","receipt":"72d622a80c6044d55215a4018800fd9d26d8cf91","commit":"039be07bb"}
 {"at":"2026-12-10T02:09:48Z","spec":"docs/superpowers/specs/2026-12-10-retro-batch2-default-deny.md","receipt":"87db55fb394d3708034c2adba97f343b560fd1f5","commit":"9f6877e2b"}
+{"at":"2026-12-10T02:33:51Z","spec":"docs/superpowers/specs/2026-12-10-retro-batch2-default-deny.md","receipt":"6deb1b79bef6e33e6aa6d92d6e36610fd3f39f83","commit":"d8d43250f"}

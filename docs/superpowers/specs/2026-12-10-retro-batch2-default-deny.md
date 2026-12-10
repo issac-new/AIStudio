@@ -14,7 +14,7 @@
 ### 1. 其余自写域全部纳管（补丁 833 ＋登记表扩容）
 
 改动：
-- 补丁 `patches/833-studio-platform-route-manage-rest.patch`（series 登记在 832 之后）：把 80 个自写路由器加进 vendor bootstrap 的 `platformProtectedRouters`；两个无参工厂（workflowNativeRoutes、ideNativeRoutes）先绑定常量再入册与挂载（工厂每次调用产生新实例，直接调两次会重复挂载 watcher 类副作用）；kanban 催办路由器（nudgeRouter）新增一行 import 后入册。
+- 补丁 `patches/833-studio-platform-route-manage-rest.patch`（series 登记在 832 之后）：把 78 个自写 Router 加进 vendor bootstrap 的 `platformProtectedRouters`（受管合计 86=原 8+新 78；注册路由器合计 88=公开 2+受保护 86）；kanban 催办路由器（nudgeRouter）新增一行 import 后入册。调研时把 workflowNativeRoutes/ideNativeRoutes 误当 Router 工厂，枚举证明它们是手写路径匹配的中间件函数（无 Router 栈，controllers/ia2/workflow.ts:137、controllers/ide/native-routes.ts:43），不能入册——改列 D5 缺口，其中 DELETE /api/ia2/workflow/runs/:id 一条写面不在任何受管 Router 栈上，是本批不覆盖的已知残余。
 - 登记表 `registries/server/platform-route-policy.ts` 新增 334 条写路由登记：**58 条 super-admin（13 个域）**、276 条 authenticated。
 - 测试 `custom/server/platform/__tests__/route-policy.test.ts` 的受管清单同步扩到全部纳管路由器；断言语义从「全量 parity」改为「写面双向 parity」——与守卫的运行期语义（只强制写面、读面缺政策时至少要登录）和登记表头注（读面无强制登记）对齐；悬垂检查照旧覆盖读面。
 
@@ -24,7 +24,7 @@
 
 已知缺口（头注与登记表双处留痕，不装作全覆盖）：五个 bootstrap 上下文工厂、clusterinspector、公开挂载且自带闸的三族（matrix 回环四闸、cron-bridge token 闸、ontology-bridge 回环闸）、上游 vendor 域（钉版基线自身的授权模型，不在本仓登记范围）。
 
-验收：真实枚举测试在 91 个路由器上双向对账通过；任一纳管域新增未登记写路由时启动对账失败、请求期 403；普通角色调 58 条超管端点每条 403 且超管放行（抽样实测＋真实浏览器走查抽查）。
+验收：真实枚举测试在 88 个注册路由器上双向对账通过；任一纳管域新增未登记写路由时启动对账失败、请求期 403；普通角色调 58 条超管端点每条 403 且超管放行（抽样实测＋真实浏览器走查抽查）。
 
 ### 2. 矩阵无参凭据分支按活动档位归属收紧
 
@@ -52,8 +52,8 @@
 | D2 | 登记表测试从全量 parity 改为写面双向 parity | 守卫运行期本来就只强制写面、头注声明读面无强制登记；90+ 路由器下全量 parity 意味着任何域加一个读路由都要同步登记表，维护成本高且守卫语义不变 | 读面回归为「登记了就必须真实」（悬垂检查）＋「缺登记至少要登录」（运行期）。备选「维持全量 parity」被否：698 条里 364 条读条目只增加维护面不增加强制力 |
 | D3 | 超管清单按端点逐条判（58 条），不整域一刀切 | governanceRoutes 48 条写面里混着文档写、安全审计项目、评测集等普通产品面，整域超管会锁死普通流程角色 | 按 D2 规则逐条判，登记表内逐域注释；governance 拆 25/23。备选「整域一刀切省事」被否 |
 | D4 | 矩阵无参分支＝按活动档位名走与 `?profile=` 同一归属判定；未登录保持 200 limited | 活动档位名可推导（resolveGatewayProfile）；两分支同判据才不会有「带参被拒、无参放行」的绕行；会话过期是常态不该弹错 | 普通角色在活动档位非本人档位时自动登录桥回落手动登录。备选「整支限超管」被否：会把持有活动档位授权的普通角色也挡掉 |
-| D5 | 五个 bootstrap 上下文工厂与 clusterinspector 本批不纳管，如实记缺口 | 工厂需要 bootstrap 装配参数（强行复制装配=双实例副作用风险）；clusterinspector 内部运行期 require 在 vitest 下不可加载，进不了真实枚举守门 | 缺口在登记表头注与规格双处留痕。备选「改造 clusterinspector 加载形态」被否：懒加载是有意设计（可选子路由），改造超出授权批范围 |
-| D6 | 工厂路由器（workflowNativeRoutes/ideNativeRoutes）先绑定常量再入册 | 工厂每次调用产生新实例；直接在数组里再调一次会创建第二个实例，重复挂载 watcher/轮询类副作用 | 补丁里加两行 const 绑定 |
+| D5 | 五个 bootstrap 上下文工厂、两个手写匹配中间件与 clusterinspector 本批不纳管，如实记缺口 | 工厂需要 bootstrap 装配参数（强行复制装配=双实例副作用风险）；中间件无 Router 栈，受管数组只收 Router 实例；clusterinspector 内部运行期 require 在 vitest 下不可加载，进不了真实枚举守门 | 缺口在登记表头注与规格双处留痕；中间件的 DELETE /api/ia2/workflow/runs/:id 写面点名。备选「改造加载形态」被否：懒加载是有意设计（可选子路由），改造超出授权批范围 |
+| D6 | 枚举先行、以真实 Router 栈为事实源 | 立项枚举发现两条「看似 Router」的装配是手写匹配中间件（无栈），靠真实栈枚举才免于把中间件写进受管数组制造启动崩溃 | 登记表与测试都以枚举产物为原料生成，不手抄路径 |
 
 ## 验证
 
