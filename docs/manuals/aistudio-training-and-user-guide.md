@@ -1523,7 +1523,7 @@ Windows 离线包面向 Windows 10/11 x64，是 Web 模式，不是 Electron 桌
 
 本节由 `npm run docs:sync` 从真实载体生成：路由与特性开关出自注册链清单（`scripts/regression/route-manifest.ts`），版本出自 `package.json`，模块版本出自 `RELEASE-MANIFEST.json`。`npm run docs:check`（并入 `release:check`）对账，漂移即非零——手册不维护第二份路由清单。
 
-- 适用版本：AIStudio 1.0.30-overlay（package.json）
+- 适用版本：AIStudio 1.0.31-overlay（package.json）
 - 路由计数：routes=130（page 87 / redirect 43）；stageTabs=37；visitStates=167
 - 模块版本（RELEASE-MANIFEST.json）：cockpit 0.8.40-studio.1 · agent-teams v1.0.0-team.1 · ycode 4.2.0 · yuan-skill v2.107.4
 - 特性开关缺省（config/features.ts，经注册链解析）：agentManager=off · bpa=on · branding=on · cockpit=on · connectionsExtras=off · ekko=on · eval=on · expdual=on · extendedI18n=on · externalLinks=off · ide=on · imageAssist=off · kanbanEnhancements=on · matrixAdmin=off · matrixAuth=off · matrixChat=on · ontology=on · pet=off · skillgov=on · voice=off

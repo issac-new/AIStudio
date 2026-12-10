@@ -1,3 +1,19 @@
+# v1.0.31-overlay（2026-12-11）
+
+本版承载自 v1.0.30 以来合入主线的八条批次线，各有独立规格：批判式复盘批一至批五（`2026-12-09-critical-retro-batch1-stop-loss`、`2026-12-10-retro-batch2-default-deny`、`2026-12-10-retro-batch3-release-governance`、`2026-12-10-retro-batch4-gate-clearance`、`2026-12-10-retro-batch5-gate-infrastructure`）、FormalGen 与 DeepAgent 两文吸收轮 L043/L044（`2026-12-10-formalgen-deepagent-absorption`、`2026-12-10-l043-rulings-followup-absorption`）、台账点名刷新批（`2026-12-11-tech-ledger-refresh-studio-v0840`）、全面复盘批（`2026-12-11-full-retro-round`）。上游三树里只有 ekko-studio 换血：v0.8.39→v0.8.40（基线 `3dcc06c07f`，4 提交/52 文件，2026-12-11 探针为上游最新发布）；hermes-agent v1.0.0 与 zcode 4.2.0 维持。本地执行 `npm run release:check` 核对版本，再执行 `npm run release:packages` 打整体包。
+
+- **批判式复盘批一·止损与假绿**（9f6877e2b）：要解决的问题：普通登录能触达高危写面、证据与发布清单会把「没验过」报成「验过」。做法：高风险写面默认拒绝、证据与发布清单不再假绿、干跑与安装回滚不破坏现状。
+- **批判式复盘批二·默认拒绝收口**（76f409365）：其余自写域全部纳管路由政策、回归矩阵无参凭据按归属判定、两处界面不再报假话。
+- **批判式复盘批三·发布门收紧与治理对账**（3be9c17b7）：打包树与验收树一致闸、发布门面不静默缩水、治理脚本可自救、生成器生命周期闭合。
+- **批判式复盘批四·挂账门定谳与根治**（2072dfd01）：十二挂账门逐门台账定谳、路径枚举器空格路径 SCAN_ERROR 根治、切换器走查闭环。
+- **批五·七门基础设施**（456c798d9）：架构适应度检查器、迁移安全检查器、API 面观察管线、技术债登记簿；验证器读配置不执行。
+- **FormalGen/DeepAgent 吸收轮 L043＋L044**（27d9ffbde）：变异探针补「原件必绿、等价改写必绿」两类对照；验收报告拆开「不适用（na）」与「未能核验（unverified）」两种判定（补丁 834，na 词表拦「没能核验」措辞）、未完成用例审计进完成门；claim-check 技能升 v1.5.0 增第七层「说做又说等＝虚报」负声明条款。
+- **台账点名刷新批**（b70eb6d2b）：ekko-studio v0.8.40 换血（4 枚补丁重锚＋补丁 541 追加 PageSidebarNav 第三段——上游 star 拆除把 openHistory 悬空路由名留在 ：36，deadnav 守门抓住）；yuan 随 R158 注册表轮进 v2.107.4（11 行升基线）；九线 delta 调研三波完成，吸收落地三件（loop 引擎 push-verify/verifier 联合判别键改 clean/outcome、team-approval 判别键同型收敛）；数字总账与十二处版本消费面改齐。
+- **全面复盘批八件**（bd7dfc7ac）：`runtime:doctor` 的补丁 375 残检摘除（退役后该命令恒红，复活 rc=0）；semantica 桥断链修复——探测链 venv→venv.py311→mcp-installs/.venv×双基座（HERMES_HOME＋根 `~/.hermes` 兜底，本机实测根基座 `import semantica` OK），断链自 2026-10-12 静默两周后恢复可观测并可通路；P174 证据三态判据落地 obs-signals/eval 四面（未采集≠实测零分列、reason_code 机器码白名单、WARN 放行不伪造，守门 20 用例含变异探针）；P180 defensive-patterns 方法论档落地（pi-harness 路径包含性检查缺陷模式，分发面全链＋预算第 39 次逐例登记）；gstack tag_regex 放宽三或四段（R154/R155/R157/R158 四轮探针 git 通道回空根因收口，实测旧 0 命中新 33 命中）；DESIGN.md 机制预算叙述行滞后订正（514/514、19/19）。
+- **回归证据**：版本进位提交（本节所在提交）上全量回归 26 面带 `--no-cache`，读数记发版规格（打包前回填本条）。
+- **版本**：整体包 1.0.30-overlay → **1.0.31-overlay**；驾驶舱 0.8.39-studio.1 → **0.8.40-studio.1**（台账刷新批随底座归位）；yuan v2.107.3 → **v2.107.4**（R158 轮）；agent teams v1.0.0-team.1、Ycode 4.2.0 维持。
+- **已知问题与未做**：（1）CI 的 swarm-yuan 轴（regression-axes workflow）在本版未复跑验证，本机全量读数以发版规格为准；（2）patches/ 顶层 52 枚退役未移档补丁的归档待用户裁决（N39-4）；（3）N39 立项类 7 条与裁决类 8 条挂账待批（`2026-12-08-systemic-retro-pending-batch`）；（4）semantica 升级门维持停：①独立 clone+venv（消 pillow 共享载体红线）与②等 0.8.1+ 两条件未满足，断链修复（③）已在本版收口；（5）技能 shell 分发面词法回移的框架门禁/工具适配器存量（197+1 处）不在本版扫面，清扫待批。
+
 # v1.0.30-overlay（2026-12-09）
 
 本版承载四条线，各有独立规格：hermes-agent 基线换血 v0.23.6→v1.0.0（规格 `2026-12-08-vendor-upgrade-agent-v1000`，本仓史上最大差量）、N39 硬化批（`2026-12-09-n39-1821-harness-gates-hardening`）、技能分发面词法回移（`2026-12-09-swarm-yuan-assets-lexical-backport`）、依赖补丁重复应用守卫（`2026-12-08-dependency-patch-double-apply-guard`）。另有 yuan 版本进位消费面同步（`2026-12-09-yuan-version-consumer-sync`）。
