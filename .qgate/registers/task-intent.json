@@ -1,24 +1,26 @@
 {
-  "taskId": "retro-batch4-gate-clearance-20261210",
-  "statement": "批判式复盘批四推送卡：inventory-verify 枚举器空格路径 SCAN_ERROR 根治（环境变量传递法替代 %q 插入）、十二挂账门逐门定谳台账（七门基础设施未建=立项、五门语境/证据门）、档位切换器 403 界面走查 9/9（批一遗留闭环）；规格 2026-12-10-retro-batch4-gate-clearance",
+  "taskId": "n39-1821-harness-gates-20261209",
+  "statement": "N39-18/19/20/21 推演守门与推送留痕硬化批——用户 2026-12-09 令「完成未做」：vitest 失败输出可见、降级与缺席放行留痕、入口清配置类 GIT 变量、钉锚夹具显式 master 分支；两守门测试＋五枚变异探针；台账回填并新增 N39-22",
   "scope": [
-    "skills/**",
-    "docs/**",
-    ".qgate/**",
+    "simharness/**",
+    "custom/__tests__/**",
+    "custom/qgate/**",
     ".swarm-yuan/**",
-    "custom/qgate/**"
+    "docs/**",
+    ".qgate/registers/**"
   ],
   "acceptance": [
-    "When 项目路径含空格 Then inventory-verify 全维枚举 rc=0 无 SCAN_ERROR 且计数真实非零",
-    "When 枚举命令模板的路径值含命令替换 Then 值不成语法（不执行）",
-    "When intent 登记与修订 Then 内置门 pin 同步重绑且真内置门零接触"
+    "When run-gates.sh 内 vitest 返回非 0 Then 完整输出照常打印且退出码透传",
+    "When 回归矩阵降级或缺席降级放行 Then gate-deny.jsonl 各多一条带退出码的 prepush-bypass",
+    "When 带 GIT_CONFIG_PARAMETERS 进入 run-gates.sh Then 夹具环境已无该变量",
+    "When 苹果版 git 环境跑钉锚测试 Then 3 例通过"
   ],
-  "confirmedBy": "用户 2026-12-10 对「完成未做及后续批次」的指令",
-  "confirmedAt": "2026-12-10T09:24:01.378Z",
+  "confirmedBy": "用户 2026-12-09 对「完成未做」的指令",
+  "confirmedAt": "2026-12-09T01:51:13.860Z",
   "revisions": [
     {
-      "at": "2026-12-10T09:24:01.378Z",
-      "reason": "推送面含 .qgate 两门 pin 与 .swarm-yuan 收据账本（卡登记机制自身的文件）——范围补齐"
+      "at": "2026-12-09T01:51:13.860Z",
+      "reason": "登记文件自身与两道门绑定属随批机械件（N38 批同款）——补 .qgate/registers/** 与 custom/qgate/** 门绑定文件进范围"
     }
   ]
 }
