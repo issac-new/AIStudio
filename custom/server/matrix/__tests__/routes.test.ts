@@ -271,3 +271,74 @@ describe('按名取档位凭据的归属判定（规格 2026-12-09-critical-retr
     expect(Object.keys(anon.body)).not.toContain('accessToken')
   })
 })
+
+describe('无参凭据分支的归属判定（规格 2026-12-10-retro-batch2-default-deny 变更 2）', () => {
+  // 此前无参分支只过回环四闸＋登录软闸：任何已登录用户都能拿到网关活动档位（含其 .env
+  // 与全局最近登录会话）的三元组。现在与 ?profile= 同判据：按 resolveGatewayProfile()
+  // 的活动档位判归属，越权 403 且不透露配置形态；未登录维持 limited 元数据。
+  let hermesHome: string
+  const savedHome = process.env.HERMES_HOME
+  const principal = (role: 'super_admin' | 'user', profiles: string[]) => () =>
+    Promise.resolve({ id: 1, username: 'alice', role, status: 'active' as const, profiles })
+
+  const get = async (): Promise<{ status: number; body: Record<string, unknown> }> => {
+    const mw = routesMiddleware()
+    const ctx = fakeCtx('127.0.0.1', { host: '127.0.0.1:8647' })
+    await mw(ctx as never)
+    return { status: ctx.status as number, body: ctx.body as Record<string, unknown> }
+  }
+
+  beforeEach(() => {
+    hermesHome = mkdtempSync(join(tmpdir(), 'gw-noparam-own-'))
+    for (const name of ['orchestrator', 'alice']) {
+      const dir = join(hermesHome, 'profiles', name)
+      mkdirSync(dir, { recursive: true })
+      writeFileSync(join(dir, '.env'), [
+        'MATRIX_HOMESERVER=https://ms.example.org',
+        `MATRIX_ACCESS_TOKEN=syt_token_of_${name}`,
+        `MATRIX_USER_ID=@${name}:ms.example.org`,
+      ].join('\n'))
+    }
+    // 活动档位默认 orchestrator（不写 active_profile 文件时的回退值，gateway-env.ts:63）
+    process.env.HERMES_HOME = hermesHome
+  })
+
+  afterEach(() => {
+    setStudioSessionPrincipalForTests(null)
+    if (savedHome === undefined) delete process.env.HERMES_HOME
+    else process.env.HERMES_HOME = savedHome
+    rmSync(hermesHome, { recursive: true, force: true })
+  })
+
+  it('普通用户对活动档位无归属 → 403 profile_forbidden，响应里没有凭据或会话信息', async () => {
+    setStudioSessionPrincipalForTests(principal('user', ['alice']))
+    const res = await get()
+    expect(res.status).toBe(403)
+    expect(res.body).toEqual({ configured: false, reason: 'profile_forbidden' })
+    expect(JSON.stringify(res.body)).not.toContain('syt_token_of_orchestrator')
+  })
+
+  it('普通用户对活动档位有授权（active_profile 指向本人档位）→ 下发凭据', async () => {
+    writeFileSync(join(hermesHome, 'active_profile'), 'alice\n')
+    setStudioSessionPrincipalForTests(principal('user', ['alice']))
+    const res = await get()
+    expect(res.status).toBe(200)
+    expect(res.body).toMatchObject({ configured: true, accessToken: 'syt_token_of_alice' })
+    expect(res.body).not.toHaveProperty('limited')
+  })
+
+  it('超管无参 → 下发活动档位凭据', async () => {
+    setStudioSessionPrincipalForTests(principal('super_admin', []))
+    const res = await get()
+    expect(res.status).toBe(200)
+    expect(res.body).toMatchObject({ configured: true, accessToken: 'syt_token_of_orchestrator' })
+  })
+
+  it('未登录无参 → 维持 200＋limited（归属判定不把会话过期渲染成错误）', async () => {
+    setStudioSessionPrincipalForTests(() => Promise.resolve(null))
+    const res = await get()
+    expect(res.status).toBe(200)
+    expect(res.body).toMatchObject({ configured: true, limited: true })
+    expect(Object.keys(res.body)).not.toContain('accessToken')
+  })
+})
