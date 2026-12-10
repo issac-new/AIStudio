@@ -33,3 +33,4 @@ if [ "${VENDOR_SYNC:-0}" != "1" ]; then
   fi
 fi
 exit 0
+# swarm-yuan: shim-template-hash=a5556093a7339a45
