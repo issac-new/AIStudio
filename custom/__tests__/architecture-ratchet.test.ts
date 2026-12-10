@@ -42,7 +42,7 @@ describe('架构棘轮：只许减少', () => {
     expect(n, `新增了直接 ctx.body 赋值——请改用 custom/server/lib/http.ts（当前 ${n}）`).toBeLessThanOrEqual(1193)
   })
 
-  it('K19 `ok: false` 字面量不超过 1084 处（新失败体请用 fail()）', () => {
+  it('K19 `ok: false` 字面量不超过 1093 处（新失败体请用 fail()）', () => {
     const n = grepCount('ok:\\s*false', ['custom/server'])
     // 批三归因（2026-11-21）：996→1012＝+16，全部为纯函数 Result 形状（agenda.ts runSource
     // 三处、judgments/team 约束校验、outcome-controller 迁移助手等内部 result 联合），HTTP
@@ -103,7 +103,20 @@ describe('架构棘轮：只许减少', () => {
     // 清偿批自己没有新增字面量（规格 2026-12-08-main-reds-and-stamp-guard）。
     // 下批清偿方向：sets.ts 那一处改走 fail() 可降回 1083；Result 联合改用不含 ok 字面量的形状后
     // 同步下调上限。用例标题里的数字随上限同步（此前停在 1065）。
-    expect(n, `新增了手写 ok:false——请改用 fail()/unavailable()`).toBeLessThanOrEqual(1084)
+    // 批一止损归因（2026-12-10 批判式复盘批一「止损与假绿」，分支 fix/retro-batch1-stop-loss，基线 02bd4cf27；
+    // 按本测试同一条 git grep 逐文件对账，实测 1093＝1083+10，零余量）：
+    //   生产代码净 −4：skillgov-controller.ts 7→3——6 处手写 HTTP 失败体改走 fail()，新增目录判据的
+    //   判别联合声明与 refused 工厂各 1 处；orgloop-controller.ts 16→15——合并进行中的 409 手写体
+    //   改走 fail()；merge-run.ts 0→1——合并运行结果对象的初值（Result 累加器，非 HTTP 面）。
+    //   outcome-controller.ts 持平 8→8：两段式联签的失败出口全部走 fail()／SettleRefused。
+    //   测试断言 +14（断言/夹具计数为棘轮既定口径）：skillgov-boundary.test.ts +9、
+    //   merge-run.test.ts +3、outcome/kanban-resolution.test.ts +2。
+    // 本批新增手写 HTTP 失败体 1 处：matrix/routes.ts 的 403 profile_forbidden（取他人档位凭据）。
+    // 它与同端点既有的 400／404 分支同一信封 {configured, reason}，只改这一处会让三支不一致。
+    // ctx.body 计数同步实测 1184→1179（skillgov-controller.ts −6、matrix/routes.ts +1）。
+    // 下批清偿方向：该端点三支一起改走 fail() 后下调；merge-run.ts 初值与 Result 联合改用不含
+    // ok 字面量的形状后同步下调上限。用例标题里的数字随上限同步。
+    expect(n, `新增了手写 ok:false——请改用 fail()/unavailable()`).toBeLessThanOrEqual(1093)
   })
 
   // K19 基线 874→989（2026-11-20 收口裁决，decisions.jsonl 同日留痕）：+115 全部由

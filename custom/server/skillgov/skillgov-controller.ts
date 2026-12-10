@@ -19,6 +19,7 @@ import {
 import { homedir } from 'node:os'
 import { basename, dirname, join, resolve, sep } from 'node:path'
 import { latestSkillScan, runSkillScan, scanSkillDir } from './skill-scan'
+import { fail } from '../lib/http'
 import { attributeSkillFailure, type SkillFailureSignal } from './skill-failure-attribution'
 
 const router = new Router({ prefix: '/api/skillgov' })
@@ -74,6 +75,9 @@ function allowedRoots(): string[] {
 export type DirBoundary =
   | { ok: true; real: string }
   | { ok: false; reason: 'not_found' | 'protected_root' | 'too_broad' | 'outside_allowed_roots'; detail: string }
+/** 判据拒绝的统一形状；调用方按 `ok` 收窄后读 reason/detail。 */
+const refused = (reason: 'not_found' | 'protected_root' | 'too_broad' | 'outside_allowed_roots', detail: string): DirBoundary =>
+  ({ ok: false, reason, detail })
 
 /** 项目目录判据：解析真实路径（符号链接指向哪里就按哪里算），不在受保护根之内、
  *  也不是受保护根的上级（家目录、根分区这类范围过宽的目录同样拒绝），配置允许名单时还须落在名单内。 */
@@ -81,17 +85,17 @@ export function resolveProjectDir(input: string, roots: string[] = protectedRoot
   let real: string
   try {
     real = realpathSync(input)
-    if (!statSync(real).isDirectory()) return { ok: false, reason: 'not_found', detail: `projectDir 不是目录：${input}` }
+    if (!statSync(real).isDirectory()) return refused('not_found', `projectDir 不是目录：${input}`)
   } catch {
-    return { ok: false, reason: 'not_found', detail: `projectDir 不存在或不可解析：${input}` }
+    return refused('not_found', `projectDir 不存在或不可解析：${input}`)
   }
   const hit = roots.find((root) => isInside(real, root))
-  if (hit) return { ok: false, reason: 'protected_root', detail: `projectDir（真实路径 ${real}）落在受保护根 ${hit} 之内` }
+  if (hit) return refused('protected_root', `projectDir（真实路径 ${real}）落在受保护根 ${hit} 之内`)
   const broad = roots.find((root) => isInside(root, real))
-  if (broad) return { ok: false, reason: 'too_broad', detail: `projectDir（真实路径 ${real}）包含受保护根 ${broad}，范围过宽` }
+  if (broad) return refused('too_broad', `projectDir（真实路径 ${real}）包含受保护根 ${broad}，范围过宽`)
   const allowed = allowedRoots()
   if (allowed.length > 0 && !allowed.some((root) => isInside(real, root))) {
-    return { ok: false, reason: 'outside_allowed_roots', detail: `projectDir（真实路径 ${real}）不在 SKILLGOV_PROJECT_ROOTS 允许的目录之内` }
+    return refused('outside_allowed_roots', `projectDir（真实路径 ${real}）不在 SKILLGOV_PROJECT_ROOTS 允许的目录之内`)
   }
   return { ok: true, real }
 }
@@ -104,11 +108,11 @@ export function resolveSkillTarget(targetDir: string, roots: string[] = protecte
     realParent = realpathSync(parent)
     if (!statSync(realParent).isDirectory()) throw new Error('not a directory')
   } catch {
-    return { ok: false, reason: 'not_found', detail: `targetDir 的父目录不存在或不可解析：${parent}` }
+    return refused('not_found', `targetDir 的父目录不存在或不可解析：${parent}`)
   }
   const real = resolve(realParent, basename(resolve(targetDir)))
   const hit = roots.find((root) => isInside(real, root))
-  if (hit) return { ok: false, reason: 'protected_root', detail: `targetDir（真实路径 ${real}）落在受保护根 ${hit} 之内` }
+  if (hit) return refused('protected_root', `targetDir（真实路径 ${real}）落在受保护根 ${hit} 之内`)
   return { ok: true, real }
 }
 
@@ -222,41 +226,35 @@ router.post('/generator/run', async (ctx) => {
   const body = (ctx.request.body ?? {}) as { profile?: string; name?: string; projectDir?: string; targetDir?: string }
   const { profile, name, projectDir, targetDir } = body
   if (profile !== 'lite' && profile !== 'standard' && profile !== 'compliance') {
-    ctx.status = 400
-    ctx.body = { ok: false, detail: 'profile 必填（lite|standard|compliance）' }
+    fail(ctx, 400, 'profile 必填（lite|standard|compliance）', { extra: { detail: 'profile 必填（lite|standard|compliance）' } })
     return
   }
   if (!projectDir || !projectDir.startsWith('/') || projectDir === '/') {
-    ctx.status = 400
-    ctx.body = { ok: false, detail: 'projectDir 必填（绝对路径，禁根目录）' }
+    fail(ctx, 400, 'projectDir 必填（绝对路径，禁根目录）', { extra: { detail: 'projectDir 必填（绝对路径，禁根目录）' } })
     return
   }
   // 目录判据先于一切探测与执行：符号链接按真实路径算，落在宿主安装树、用户级技能根或本仓基线内一律拒绝。
   const project = resolveProjectDir(projectDir)
   if (!project.ok) {
-    ctx.status = 400
-    ctx.body = { ok: false, reason: project.reason, detail: project.detail }
+    fail(ctx, 400, project.detail, { extra: { reason: project.reason, detail: project.detail } })
     return
   }
   const requested = typeof name === 'string' ? name.trim() : ''
   const skillName = requested || deriveProjectSkillName(projectDir)
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(skillName)) {
-    ctx.status = 400
-    ctx.body = { ok: false, detail: 'name 不合法（字母数字开头，≤64 字符，限 [A-Za-z0-9._-]）' }
+    fail(ctx, 400, 'name 不合法（字母数字开头，≤64 字符，限 [A-Za-z0-9._-]）', { extra: { detail: 'name 不合法（字母数字开头，≤64 字符，限 [A-Za-z0-9._-]）' } })
     return
   }
   const gen = generatorPath()
   if (!existsSync(gen)) {
-    ctx.status = 409
-    ctx.body = { ok: false, reason: 'generator_unavailable', detail: `生成器不在位（${gen}）——安装 swarm-yuan 或设 SKILLGEN_PATH` }
+    fail(ctx, 409, `生成器不在位（${gen}）——安装 swarm-yuan 或设 SKILLGEN_PATH`, { code: 'generator_unavailable', extra: { reason: 'generator_unavailable', detail: `生成器不在位（${gen}）——安装 swarm-yuan 或设 SKILLGEN_PATH` } })
     return
   }
   let out: string
   if (targetDir && targetDir.startsWith('/')) {
     const target = resolveSkillTarget(targetDir)
     if (!target.ok) {
-      ctx.status = 400
-      ctx.body = { ok: false, reason: target.reason, detail: target.detail }
+      fail(ctx, 400, target.detail, { extra: { reason: target.reason, detail: target.detail } })
       return
     }
     out = target.real
@@ -274,13 +272,14 @@ router.post('/generator/run', async (ctx) => {
     })
     // 退出 0 不等于产物在位：按落点约定核对 SKILL.md，不在就如实报失败（此前照常回 ok:true）。
     if (!existsSync(join(out, 'SKILL.md'))) {
-      ctx.status = 502
-      ctx.body = {
-        ok: false,
-        reason: 'generator_output_missing',
-        detail: `生成器退出 0 但 ${join(out, 'SKILL.md')} 不在位——核对生成器输出与落点约定（第 3 个参数是技能根）`,
-        output: `${stdout}\n${stderr}`.slice(-4000),
-      }
+      fail(ctx, 502, `生成器退出 0 但 ${join(out, 'SKILL.md')} 不在位——核对生成器输出与落点约定（第 3 个参数是技能根）`, {
+        code: 'generator_output_missing',
+        extra: {
+          reason: 'generator_output_missing',
+          detail: `生成器退出 0 但 ${join(out, 'SKILL.md')} 不在位——核对生成器输出与落点约定（第 3 个参数是技能根）`,
+          output: `${stdout}\n${stderr}`.slice(-4000),
+        },
+      })
       return
     }
     // 三段治理第一段：生成即扫描（overlay 自有生成通路上的注册扫描锚点）。
@@ -310,8 +309,9 @@ router.post('/generator/run', async (ctx) => {
       } : {}),
     }
   } catch (err) {
-    ctx.status = 500
-    ctx.body = { ok: false, reason: 'generator_failed', detail: (err instanceof Error ? err.message : String(err)).slice(0, 500) }
+    fail(ctx, 500, '生成器非零退出或无法执行', {
+      extra: { reason: 'generator_failed', detail: (err instanceof Error ? err.message : String(err)).slice(0, 500) },
+    })
   }
 })
 

@@ -195,6 +195,17 @@ describe('POST /api/skillgov/generator/run', () => {
     expect(res.body).toMatchObject({ ok: false, reason: 'generator_output_missing' })
   })
 
+  it('生成器非零退出 → 500 generator_failed，失败体走统一出口并带错误原文', async () => {
+    newProject('proj')
+    writeFileSync(gen, ['#!/usr/bin/env bash', 'echo "boom: template missing" >&2', 'exit 3', ''].join('\n'))
+    process.env.SKILLGEN_PATH = gen
+    const res = await post('/api/skillgov/generator/run', { profile: 'lite', projectDir: join(root, 'proj') })
+    expect(res.status).toBe(500)
+    expect(res.body.ok).toBe(false)
+    expect(res.body).toMatchObject({ reason: 'generator_failed' })
+    expect(String(res.body.detail)).toContain('boom: template missing')
+  })
+
   it('projectDir 经符号链接指向宿主树 → 400，生成器不被调用', async () => {
     mkdirSync(join(hermesHome, 'hermes-agent'), { recursive: true })
     symlinkSync(join(hermesHome, 'hermes-agent'), join(root, 'alias'))

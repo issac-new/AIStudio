@@ -157,7 +157,7 @@ export async function runMergeRun(
         if (err.timedOut) throw err
         return false
       })
-    if (!targetPresent) return finish({ ok: false, status: 409, error: `目标分支 ${input.target} 不在远端，未执行合并` })
+    if (!targetPresent) return finish({ status: 409, error: `目标分支 ${input.target} 不在远端，未执行合并` })
     worktree = deps.mkdtemp()
     await git(root, ['worktree', 'add', '--detach', worktree, targetRef])
     result.log.push(`worktree ${worktree} at origin/${input.target}`)
@@ -179,7 +179,7 @@ export async function runMergeRun(
         for (const m of (failure.stdout || '').matchAll(CONFLICT_RE)) conflicts.push(m[1]!)
         result.log.push(`conflict ${branch}`)
         return finish({
-          ok: false, status: conflicts.length > 0 ? 409 : 500,
+          status: conflicts.length > 0 ? 409 : 500,
           error: conflicts.length > 0 ? `合并 ${branch} 冲突，目标分支未推送` : `合并 ${branch} 失败：${failure.message}`,
           ...(conflicts.length > 0 ? { conflicts } : {}),
         })
@@ -189,7 +189,7 @@ export async function runMergeRun(
     }
 
     if (result.merged.length === 0) {
-      return finish({ ok: false, status: 409, error: '没有可合并的分支，目标分支未推送' })
+      return finish({ status: 409, error: '没有可合并的分支，目标分支未推送' })
     }
     // 普通推送（非强推）：目标分支在此期间前进过就会被远端拒绝。
     await git(worktree, ['push', '-q', 'origin', `HEAD:refs/heads/${input.target}`])
@@ -197,7 +197,7 @@ export async function runMergeRun(
     return finish({ ok: true, head })
   } catch (err) {
     const failure = err as GitFailure
-    return finish({ ok: false, status: 500, error: failure.message })
+    return finish({ status: 500, error: failure.message })
   } finally {
     if (worktree) {
       // 只走 git 通道：先 remove，目录已不在就 prune。两步都失败时如实留在日志里。

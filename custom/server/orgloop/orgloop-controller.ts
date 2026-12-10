@@ -23,6 +23,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { resolve } from 'node:path'
 import { isSensitiveKey } from '../toolcontract/contract'
 import { isValidRef, runMergeRun, type MergeRunResult } from './merge-run'
+import { fail } from '../lib/http'
 
 const router = new Router({ prefix: '/api/hermes/orgloop' })
 
@@ -117,7 +118,7 @@ router.post('/merge-run', async (ctx: Context) => {
   const target = typeof b?.target === 'string' && isValidRef(b.target) ? b.target : ''
   if (requested.length === 0 || !target) { ctx.status = 400; ctx.body = { error: 'branches[] 与 target 必填（受控字符集）' }; return }
   if (branches.length === 0) { ctx.status = 400; ctx.body = { error: 'branches[] 没有合法的分支名（受控字符集；不得以 - 开头）' }; return }
-  if (mergeInFlight) { ctx.status = 409; ctx.body = { ok: false, code: 'merge_in_progress', error: '上一个合并还在执行，稍后再试' }; return }
+  if (mergeInFlight) { fail(ctx, 409, '上一个合并还在执行，稍后再试', { code: 'merge_in_progress' }); return }
   mergeInFlight = true
   try {
     const result = await mergeRunner({ root, branches, target })

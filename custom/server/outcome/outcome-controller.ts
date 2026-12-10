@@ -339,6 +339,20 @@ interface CoSignView {
   input?: Record<string, unknown>
 }
 
+/** 结算落账被拒（入参、复审时间、运营就绪门、写盘失败）：带建议状态码与原因码，
+ *  由联签路由转成统一失败响应；落账助手自己不拼失败结果对象。 */
+class SettleRefused extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+    readonly code: string,
+    readonly problems?: string[],
+  ) {
+    super(message)
+    this.name = 'SettleRefused'
+  }
+}
+
 const newProposalId = (): string => `csp-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
 
 /** 最新一条提案及它是否已被联签；账上没有提案返回 null。 */
@@ -1649,10 +1663,7 @@ export function createOutcomeRoutes(opts: OutcomeControllerOptions = {}): Router
     contract: OutcomeContract,
     record: CoSignRecord,
     actor: string,
-  ): Promise<
-    | { ok: true; body: Record<string, unknown> }
-    | { ok: false; status: number; error: string; code: string; problems?: string[] }
-  > => {
+  ): Promise<Record<string, unknown>> => {
     const id = contract.outcomeId
     const input = record.proposal.input
     const measurements = listMeasurements(id)
@@ -1660,18 +1671,17 @@ export function createOutcomeRoutes(opts: OutcomeControllerOptions = {}): Router
     // 提案到联签之间在账测量可能变了：入参校验原样重跑
     const validation = validateSettlementInput(input, contract, measurements)
     if (validation.problems.length) {
-      return { ok: false, status: 422, error: '结算入参非法', code: 'invalid_input', problems: validation.problems }
+      throw new SettleRefused(422, '结算入参非法', 'invalid_input', validation.problems)
     }
     if (input.verdict === 'unknown' && typeof input.nextReviewAt === 'number' && input.nextReviewAt <= Date.now()) {
-      return {
-        ok: false, status: 422, error: 'nextReviewAt 必须晚于签署时刻', code: 'invalid_input',
-        problems: ['verdict=unknown 的 nextReviewAt 必须晚于签署时刻（不得排在过去）'],
-      }
+      throw new SettleRefused(422, 'nextReviewAt 必须晚于签署时刻', 'invalid_input', [
+        'verdict=unknown 的 nextReviewAt 必须晚于签署时刻（不得排在过去）',
+      ])
     }
     // D4 运营就绪门：提案后团队可能变动，联签时再查一遍
     const readiness = checkOperationalReadiness(contract, getTeam(id))
     if (!readiness.ok) {
-      return { ok: false, status: 422, error: '运营就绪检查未通过（D4）', code: 'not_operationally_ready', problems: readiness.reasons }
+      throw new SettleRefused(422, '运营就绪检查未通过（D4）', 'not_operationally_ready', readiness.reasons)
     }
 
     const settlementId = String(input.settlementId ?? '')
@@ -1703,7 +1713,7 @@ export function createOutcomeRoutes(opts: OutcomeControllerOptions = {}): Router
         actor,
         contract.version,
       )
-      if (!signed.ok) return { ok: false, status: 500, error: '结算事件写入失败', code: 'write_failed' }
+      if (!signed.ok) throw new SettleRefused(500, '结算事件写入失败', 'write_failed')
     }
     const proposalId = record.proposal.proposalId
     const recordedBefore = listEvents(id, 'cosign_recorded').some(
@@ -1718,7 +1728,7 @@ export function createOutcomeRoutes(opts: OutcomeControllerOptions = {}): Router
         contract.version,
       )
       if (!recorded.ok) {
-        return { ok: false, status: 500, error: '联签事件写入失败（结算已入账，重试自愈）', code: 'write_failed' }
+        throw new SettleRefused(500, '联签事件写入失败（结算已入账，重试自愈）', 'write_failed')
       }
     }
     const movedBefore = listEvents(id, 'status_changed').some(
@@ -1735,14 +1745,14 @@ export function createOutcomeRoutes(opts: OutcomeControllerOptions = {}): Router
         contract.version,
       )
       if (!moved.ok) {
-        return { ok: false, status: 500, error: '结算后状态迁移事件写入失败（结算已入账，重试自愈）', code: 'write_failed' }
+        throw new SettleRefused(500, '结算后状态迁移事件写入失败（结算已入账，重试自愈）', 'write_failed')
       }
     }
     const next: OutcomeContract = { ...contract, status: 'settled', updatedAt: Date.now() }
     if (!persistContract(next)) {
-      return { ok: false, status: 500, error: '合同落盘失败（结算已入账，读侧以合同为准，可重试自愈）', code: 'write_failed' }
+      throw new SettleRefused(500, '合同落盘失败（结算已入账，读侧以合同为准，可重试自愈）', 'write_failed')
     }
-    return { ok: true, body: { settlement, suggestion, learning: await settlementLearningOf(next, settlement) } }
+    return { settlement, suggestion, learning: await settlementLearningOf(next, settlement) }
   }
 
   // POST /:id/settlement：结算提案（owner only；observing 起步；机器建议不代决；
@@ -1921,12 +1931,17 @@ export function createOutcomeRoutes(opts: OutcomeControllerOptions = {}): Router
         })
         return
       }
-      const settled = await settleFromProposal(contract, latest, actor)
-      if (!settled.ok) {
-        fail(ctx, settled.status, settled.error, { code: settled.code, problems: settled.problems })
-        return
+      let settled: Record<string, unknown>
+      try {
+        settled = await settleFromProposal(contract, latest, actor)
+      } catch (err) {
+        if (err instanceof SettleRefused) {
+          fail(ctx, err.status, err.message, { code: err.code, problems: err.problems })
+          return
+        }
+        throw err
       }
-      created(ctx, settled.body)
+      created(ctx, settled)
       return
     }
     // 冻结修订提案：按提案里的补丁与期望版本修订（updateContract 自带乐观并发与
