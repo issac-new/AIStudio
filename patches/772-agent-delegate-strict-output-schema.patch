@@ -1,8 +1,8 @@
 diff --git a/agent/subagents/child_run.py b/agent/subagents/child_run.py
-index b9c50f36..96ec2a53 100644
+index 999d404a..1f63224c 100644
 --- a/agent/subagents/child_run.py
 +++ b/agent/subagents/child_run.py
-@@ -679,6 +679,16 @@ def _build_result_entry(
+@@ -743,6 +743,16 @@ def _build_result_entry(
          # for validated output.
          exit_reason = "completed" if result.get("completed", False) else "max_iterations"
          status = "completed" if usable_summary else "failed"
@@ -19,7 +19,7 @@ index b9c50f36..96ec2a53 100644
  
      _cost = getattr(child, "session_estimated_cost_usd", 0.0)
      _cost_status = getattr(child, "session_cost_status", None)
-@@ -718,6 +728,11 @@ def _build_result_entry(
+@@ -782,6 +792,11 @@ def _build_result_entry(
          _failure_reason = result.get("failure_reason")
          if isinstance(_failure_reason, str) and _failure_reason:
              entry["failure_reason"] = _failure_reason
@@ -32,7 +32,7 @@ index b9c50f36..96ec2a53 100644
          _resets_at = result.get("failure_resets_at")
          if isinstance(_resets_at, (int, float)) and not isinstance(_resets_at, bool):
 diff --git a/agent/subagents/spawn.py b/agent/subagents/spawn.py
-index 0adc0307..59ca1c75 100644
+index 94c7ed53..be93dd62 100644
 --- a/agent/subagents/spawn.py
 +++ b/agent/subagents/spawn.py
 @@ -50,6 +50,7 @@ from agent.subagents.registry import (
@@ -43,7 +43,7 @@ index 0adc0307..59ca1c75 100644
  )
  from agent.subagents.tuning import pin_child_service_tier
  from agent.subagents.toolsets import (
-@@ -505,6 +506,7 @@ def _build_children(
+@@ -504,6 +505,7 @@ def _build_children(
      top_role: str, max_iterations: int, parent_agent,
      live_deleg_id: Optional[str], live_writers: list, task_images: Optional[list[Optional[list[str]]]] = None,
      rebuild: Optional[list[dict[str, Any]]] = None,
@@ -51,7 +51,7 @@ index 0adc0307..59ca1c75 100644
  ) -> tuple[list[tuple], Optional[str]]:
      """Build every child on the main thread (construction is not thread-safe), each on its task's route;
      ``(children, None)`` or ``([], error)`` on an explicit-pin preflight failure. ``rebuild`` (action='continue')
-@@ -540,6 +542,10 @@ def _build_children(
+@@ -539,6 +541,10 @@ def _build_children(
          if _task_schema is not None:
              with _quiet("Could not attach output schema to child %d", i):
                  child._delegate_output_schema = _task_schema
@@ -62,7 +62,7 @@ index 0adc0307..59ca1c75 100644
          # Validated per-task images; absent on image-less tasks, which keep the text-only goal turn.
          _t_images = task_images[i] if task_images and i < len(task_images) else None
          if _t_images:
-@@ -667,6 +673,11 @@ def delegate_task(
+@@ -666,6 +672,11 @@ def delegate_task(
      task_list, err = _normalize_task_list(goal, context, tasks, output_schema, top_role, max_children)
      if not err:
          task_schemas, err = _coerce_task_schemas(task_list, output_schema)
@@ -74,7 +74,7 @@ index 0adc0307..59ca1c75 100644
      if not err:
          task_images, err = _coerce_task_images(task_list, images)
      if not err:
-@@ -720,6 +731,7 @@ def delegate_task(
+@@ -719,6 +730,7 @@ def delegate_task(
      children, err = _build_children(
          task_list, task_schemas, routes, top_role=top_role, max_iterations=default_max_iter, parent_agent=parent_agent,
          live_deleg_id=live_deleg_id, live_writers=live_writers, task_images=task_images,
@@ -84,10 +84,10 @@ index 0adc0307..59ca1c75 100644
          return tool_error(err)
 diff --git a/tests/tools/test_delegate_strict_output_schema.py b/tests/tools/test_delegate_strict_output_schema.py
 new file mode 100644
-index 00000000..410855e0
+index 00000000..b502531c
 --- /dev/null
 +++ b/tests/tools/test_delegate_strict_output_schema.py
-@@ -0,0 +1,152 @@
+@@ -0,0 +1,188 @@
 +"""772 strict_output_schema（spec 2026-11-13-superagent-contract-closure）。
 +
 +每任务可选 ``strict_output_schema: boolean``（默认 false）：
@@ -98,9 +98,22 @@ index 00000000..410855e0
 +- 默认宽松行为字节级不变（原 test_delegate_output_schema 互证）。
 +"""
 +
++import importlib.util
++
++import pytest
++
 +from tools.delegate_task_tool import DELEGATE_TASK_SCHEMA
 +from agent.subagents.spawn import _run_single_child
 +from tools.delegate_tool_tasks import _validate_strict_flags
++
++# 2026-12-11 订正：真校验依赖 jsonschema。库缺席时上游 validate_output 走 ImportError 降级分支，
++# 把任何能解析的 JSON 都判合格（agent/subagents/output_schema.py），严格合同名存实亡——
++# 现由预检拒绝启动（TestValidatorUnavailable）；需要真校验的用例在无库环境跳过，不假绿。
++_JSONSCHEMA_AVAILABLE = importlib.util.find_spec("jsonschema") is not None
++needs_validator = pytest.mark.skipif(
++    not _JSONSCHEMA_AVAILABLE,
++    reason="需要 jsonschema 做真校验；库缺席时严格合同由预检拒绝（见 TestValidatorUnavailable）",
++)
 +
 +
 +ADDRESS_SCHEMA = {
@@ -163,6 +176,7 @@ index 00000000..410855e0
 +    return _run_single_child(0, "produce the address", child, _StubParent())
 +
 +
++@needs_validator
 +class TestStrictFailClosed:
 +    def test_strict_fail_twice_is_failed_with_raw_summary(self):
 +        child = _StubChild([{"final_response": PROSE}, {"final_response": PROSE}])
@@ -240,11 +254,33 @@ index 00000000..410855e0
 +    def test_strict_flag_advertised_per_task(self):
 +        props = DELEGATE_TASK_SCHEMA["parameters"]["properties"]["tasks"]["items"]["properties"]
 +        assert props["strict_output_schema"]["type"] == "boolean"
++        assert "jsonschema" in props["strict_output_schema"]["description"]
++
++
++class TestValidatorUnavailable:
++    """严格合同在「校验库缺席」的运行时里不得静默放行：任何子代理启动前拒绝整个调用。"""
++
++    def test_strict_rejected_before_any_child_spawns(self, monkeypatch):
++        from tools import delegate_tool_tasks as dtt
++        monkeypatch.setattr(dtt, "_strict_validator_available", lambda: False)
++        err = _validate_strict_flags([{"goal": "g", "strict_output_schema": True}], [ADDRESS_SCHEMA])
++        assert err and "jsonschema" in err and "strict_output_schema" in err
++
++    def test_lenient_flags_unaffected_when_validator_missing(self, monkeypatch):
++        from tools import delegate_tool_tasks as dtt
++        monkeypatch.setattr(dtt, "_strict_validator_available", lambda: False)
++        assert _validate_strict_flags([{"goal": "g"}], [ADDRESS_SCHEMA]) is None
++        assert _validate_strict_flags([{"goal": "g", "strict_output_schema": False}], [None]) is None
++
++    def test_validator_present_passes_prevalidation(self, monkeypatch):
++        from tools import delegate_tool_tasks as dtt
++        monkeypatch.setattr(dtt, "_strict_validator_available", lambda: True)
++        assert _validate_strict_flags([{"goal": "g", "strict_output_schema": True}], [ADDRESS_SCHEMA]) is None
 diff --git a/tools/delegate_task_tool.py b/tools/delegate_task_tool.py
-index 04c1a95b..aa397a04 100644
+index c4651719..32cc328d 100644
 --- a/tools/delegate_task_tool.py
 +++ b/tools/delegate_task_tool.py
-@@ -160,6 +160,14 @@ DELEGATE_TASK_SCHEMA = {
+@@ -160,6 +160,16 @@ DELEGATE_TASK_SCHEMA: dict[str, Any] = {
                              "schema_valid, plus schema_errors on failure — the child's raw text is still returned "
                              "as summary, never discarded). Keep it forgiving — require only fields you will read.",
                          ),
@@ -253,20 +289,33 @@ index 04c1a95b..aa397a04 100644
 +                            "Optional (default false). Set true ONLY when a machine will consume this child's "
 +                            "final answer: after the one correction retry it MUST satisfy output_schema or the "
 +                            "result is reported failed (exit_reason output_schema_invalid; the raw text stays in "
-+                            "summary). Requires output_schema on the same task. Leave false for research-style "
++                            "summary). Requires output_schema on the same task and the jsonschema package in the "
++                            "runtime (the call is rejected before any child spawns when it is missing). "
++                            "Leave false for research-style "
 +                            "tasks where the raw text is the deliverable.",
 +                        ),
                          "images": _p(
                              "array",
                              "Images this child must SEE: local file paths or http(s) URLs — e.g. a "
 diff --git a/tools/delegate_tool_tasks.py b/tools/delegate_tool_tasks.py
-index f57ef569..efc1fb28 100644
+index f57ef569..3d912c52 100644
 --- a/tools/delegate_tool_tasks.py
 +++ b/tools/delegate_tool_tasks.py
-@@ -104,6 +104,28 @@ def _normalize_task_list(
+@@ -104,6 +104,45 @@ def _normalize_task_list(
      batch_error = _validate_batch_tasks(task_list) if isinstance(tasks, list) else None
      return (None, batch_error) if batch_error else (task_list, None)
  
++
++def _strict_validator_available() -> bool:
++    """严格合同靠 jsonschema 做真校验。库缺席时上游 validate_output 走 ImportError 降级分支、
++    把任何能解析的 JSON 判合格（agent/subagents/output_schema.py），严格合同名存实亡；
++    预检据此拒绝启动——宁可显式失败，不静默放行。"""
++    try:
++        from jsonschema.validators import validator_for  # noqa: F401
++    except ImportError:
++        return False
++    return True
++
 +
 +def _validate_strict_flags(
 +    task_list: list[dict[str, Any]], task_schemas: list[Optional[dict[str, Any]]]
@@ -286,6 +335,12 @@ index f57ef569..efc1fb28 100644
 +            return (
 +                f"Task {i} sets strict_output_schema=true but declares no output_schema; "
 +                "add the schema on the same task or drop the strict flag."
++            )
++        if raw and not _strict_validator_available():
++            return (
++                f"Task {i} sets strict_output_schema=true but this runtime cannot validate output: "
++                "the jsonschema package is not installed, so schema checks silently pass. "
++                "Install jsonschema or drop the strict flag."
 +            )
 +    return None
 +

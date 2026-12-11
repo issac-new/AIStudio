@@ -159,7 +159,7 @@ index 3b64f51f..848d0ce9 100644
          abs_path = os.path.abspath(file_path)
 diff --git a/tests/tools/test_lsp_tool.py b/tests/tools/test_lsp_tool.py
 new file mode 100644
-index 00000000..bae2886c
+index 00000000..0113b3bd
 --- /dev/null
 +++ b/tests/tools/test_lsp_tool.py
 @@ -0,0 +1,296 @@
@@ -455,7 +455,7 @@ index 00000000..bae2886c
 +        from tools.registry import discover_builtin_tools, registry
 +        discover_builtin_tools()
 +        assert "lsp" in registry._tools
-+        import toolsets
++        import tools.toolsets as toolsets  # 上游 v1.0.x 把 toolsets 并入 tools 包
 +        coding = toolsets.resolve_toolset("coding")
 +        flat = json.dumps(coding if not isinstance(coding, str) else [coding])
 +        assert "lsp" in flat or coding == "lsp"

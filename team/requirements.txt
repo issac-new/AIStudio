@@ -5,15 +5,15 @@
 # itself comes from the source tree (install-route note below); the framework
 # provides: CLI chat, gateway, kanban dispatcher, skills system.
 # 版本口径（2026-10-24 供应链治理轮；2026-12-06 订正）：钉版基线已升
-# vendor/hermes-agent v1.0.0（台账见 vendor/VENDOR.md）。下界维持 0.22.4 不动
+# vendor/hermes-agent v1.0.1（台账见 vendor/VENDOR.md）。下界维持 0.22.4 不动
 #（提下界属部署行为变化、须单独裁定），上界锁 minor 防
 # 下一 minor 行为漂移无声进入团队部署（v0.23.0 换血批随基线提界 <0.24，0.23.1~0.23.6 批沿用不动；v1.0.0 换血批提界 <1.1）。
 # 安装路线（2026-12-06 实测订正）：PyPI 公网的 hermes-agent 最高 0.19.0
 #（pypi.org/pypi/hermes-agent/json 实测），下面的 >=0.22.4,<1.1 公网装不到——
 # 框架一律从 hermes-agent 源码树安装：
 #   git clone https://github.com/NousResearch/hermes-agent.git && cd hermes-agent
-#   git checkout v1.0.0 && pip install -e ".[all]"
-# 源码树装好后，本文件再用于对齐依赖面：此时 pip 已见到环境内的 hermes-agent 1.0.0，
+#   git checkout v1.0.1 && pip install -e ".[all]"
+# 源码树装好后，本文件再用于对齐依赖面：此时 pip 已见到环境内的 hermes-agent 1.0.1，
 # `pip install -r requirements.txt` 不会再回落 PyPI 解析框架行。
 
 hermes-agent[all]>=0.22.4,<1.1

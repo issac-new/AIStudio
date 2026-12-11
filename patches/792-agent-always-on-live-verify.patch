@@ -140,10 +140,10 @@ index c7ec3441..45fafaaa 100644
          """向记录的原会话注入答复事件（无路由/无 adapter 时只告警一次）。"""
 diff --git a/tests/agent/test_memory_dreaming_live.py b/tests/agent/test_memory_dreaming_live.py
 new file mode 100644
-index 00000000..b6049059
+index 00000000..9e120b84
 --- /dev/null
 +++ b/tests/agent/test_memory_dreaming_live.py
-@@ -0,0 +1,127 @@
+@@ -0,0 +1,135 @@
 +"""Live E2E for idle dreaming against the real Hindsight daemon (Always-on P5 补漏批).
 +
 +Env-gated: only runs when ``HERMES_DREAMING_LIVE=1`` AND ``hindsight_client`` is
@@ -157,6 +157,7 @@ index 00000000..b6049059
 +
 +import importlib.util
 +import json
++import os
 +import sys
 +import time
 +from pathlib import Path
@@ -164,6 +165,13 @@ index 00000000..b6049059
 +import pytest
 +
 +pytestmark = [
++    # 环境门控（模块头所述契约的落地）：本测试会连本地 Hindsight 守护进程、写 scratch bank、
++    # 触发一轮真实反思，只有显式设置 HERMES_DREAMING_LIVE=1 才运行。此前没有这道门，
++    # 历次换血批逐文件跑补丁测试集时它都真跑，每次留下一个 scratch bank。
++    pytest.mark.skipif(
++        os.environ.get("HERMES_DREAMING_LIVE") != "1",
++        reason="活体测试：仅显式设置 HERMES_DREAMING_LIVE=1 时运行（会连本地守护进程并写临时库）",
++    ),
 +    # 活体豁免：读部署插件 + 经 daemon 写 scratch bank（不经真实 home 文件面）
 +    pytest.mark.allow_real_home_io,
 +    pytest.mark.skipif(
