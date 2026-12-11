@@ -1,8 +1,8 @@
 diff --git a/packages/server/src/modules/coding-agents/services/runtime/run-manager.ts b/packages/server/src/modules/coding-agents/services/runtime/run-manager.ts
-index 07eb4de685..277dd317a7 100644
+index adf0f740f..3c5c5c918 100644
 --- a/packages/server/src/modules/coding-agents/services/runtime/run-manager.ts
 +++ b/packages/server/src/modules/coding-agents/services/runtime/run-manager.ts
-@@ -51,6 +51,9 @@
+@@ -55,6 +55,9 @@ import {
    nativeTurnContextRecoveryMessage,
    resetNativeSessionAfterContextOverflow,
  } from '../context-recovery'
@@ -12,12 +12,10 @@ index 07eb4de685..277dd317a7 100644
  
  export { isolatedCodingAgentChildEnv } from './child-env'
  
-@@ -585,8 +588,47 @@
-   const message = `${agentName} exited with code ${code ?? 'unknown'}`
-   const detail = String(stderr || '').trim()
+@@ -596,6 +599,45 @@ function exitErrorMessage(agentName: string, code: number | null, stderr?: strin
    return detail ? `${message}: ${detail}` : message
-+}
-+
+ }
+ 
 +// overlay[execution-records]: run 出口落痕（旁路观测）。appendExecutionRecord 内部
 +// 自吞异常，此处不得再包 try 改变主链路行为。outcome 契约见 record.ts：
 +// 自然退出 code===0→success、非 0→failed；管理者终止（stop/排队打断/空闲回收/关停）→timeout；
@@ -39,8 +37,8 @@ index 07eb4de685..277dd317a7 100644
 +    startedAt: run.startedAt,
 +    endedAt: Date.now(),
 +  })
- }
- 
++}
++
 +// overlay[execution-records]: 启动前拒绝——尚无 run 对象，runId 用 agentSessionId（缺省生成一次性 id），
 +// 保证被拒绝的尝试不因无 transcript 而隐形。
 +function appendCodingLaunchRejected(launch: CodingAgentRunLaunch, reason: string): void {
@@ -60,7 +58,7 @@ index 07eb4de685..277dd317a7 100644
  function appendedTextDelta(existing: string, next: string): string {
    if (!existing || !next) return next
    if (next.startsWith(existing)) return next.slice(existing.length)
-@@ -759,7 +801,11 @@
+@@ -770,7 +812,11 @@ export class CodingAgentRunManager {
    }
  
    start(launch: CodingAgentRunLaunch): { runId: string; pid: number } {
@@ -73,7 +71,7 @@ index 07eb4de685..277dd317a7 100644
      const existingRunId = this.sessionIndex.get(launch.sessionId)
      if (existingRunId) {
        const existing = this.runs.get(existingRunId)
-@@ -795,6 +841,8 @@
+@@ -806,6 +852,8 @@ export class CodingAgentRunManager {
          try {
            this.startPiRpcProcess(run)
          } catch (err) {
@@ -82,7 +80,7 @@ index 07eb4de685..277dd317a7 100644
            this.cleanupRun(run, { kill: true, reportClosed: false })
            throw err
          }
-@@ -827,7 +875,11 @@
+@@ -838,7 +886,11 @@ export class CodingAgentRunManager {
        return { runId: run.id, pid: run.currentChild?.pid || 0 }
      }
  
@@ -95,7 +93,7 @@ index 07eb4de685..277dd317a7 100644
  
      const shell = defaultShell()
      const args = process.platform === 'win32'
-@@ -867,8 +919,12 @@
+@@ -878,8 +930,12 @@ export class CodingAgentRunManager {
        this.bufferTerminalOutput(run, data)
      })
      proc.onExit(({ exitCode }: { exitCode: number }) => {
@@ -108,7 +106,7 @@ index 07eb4de685..277dd317a7 100644
        logger.info({ runId: run.id, sessionId: launch.sessionId, exitCode }, '[coding-agent-run] process exited')
      })
  
-@@ -1066,6 +1122,8 @@
+@@ -1078,6 +1134,8 @@ export class CodingAgentRunManager {
      const run = this.getBySession(sessionId)
      if (!run) return false
      if (options.reportClosed === false) run.stoppedByUser = true
@@ -117,7 +115,7 @@ index 07eb4de685..277dd317a7 100644
      this.cleanupRun(run, { kill: true, reportClosed: options.reportClosed ?? true })
      return true
    }
-@@ -1087,6 +1145,8 @@
+@@ -1104,6 +1162,8 @@ export class CodingAgentRunManager {
      // releasing the queued run so the next one can resume the native session
      // without overlapping the old process.
      run.stoppedByUser = true
@@ -126,7 +124,7 @@ index 07eb4de685..277dd317a7 100644
      const interruptedChild = run.currentChild
      const childClosed = waitForChildProcessClose(interruptedChild)
      this.cleanupRun(run, { kill: true, reportClosed: false })
-@@ -1129,6 +1189,8 @@
+@@ -1146,6 +1206,8 @@ export class CodingAgentRunManager {
      let stopped = 0
      for (const run of [...this.runs.values()]) {
        if (!predicate(run.launch)) continue
@@ -135,7 +133,7 @@ index 07eb4de685..277dd317a7 100644
        this.cleanupRun(run, { kill: true, reportClosed: options.reportClosed ?? true })
        stopped += 1
      }
-@@ -1149,6 +1211,8 @@
+@@ -1166,6 +1228,8 @@ export class CodingAgentRunManager {
          deferred += 1
          continue
        }
@@ -144,7 +142,7 @@ index 07eb4de685..277dd317a7 100644
        this.cleanupRun(run, { kill: true, reportClosed: false })
      }
      return { invalidated, deferred }
-@@ -1488,7 +1552,11 @@
+@@ -1517,7 +1581,11 @@ export class CodingAgentRunManager {
    }
  
    shutdown() {
@@ -157,7 +155,7 @@ index 07eb4de685..277dd317a7 100644
      for (const child of this.memoryExportChildren) forceKillChildProcess(child)
      this.memoryExportChildren.clear()
    }
-@@ -1565,6 +1633,8 @@
+@@ -1595,6 +1663,8 @@ export class CodingAgentRunManager {
          return
        }
        logger.info({ runId: current.id, sessionId: current.launch.sessionId, idleMs: this.idleMs }, '[coding-agent-run] closing idle hidden session')
@@ -166,7 +164,7 @@ index 07eb4de685..277dd317a7 100644
        this.cleanupRun(current, { kill: true })
      }, this.idleMs)
    }
-@@ -2143,6 +2213,9 @@
+@@ -2217,6 +2287,9 @@ export class CodingAgentRunManager {
      })
      run.currentChild = child
  
@@ -176,7 +174,7 @@ index 07eb4de685..277dd317a7 100644
      let stdoutBuffer = ''
      child.stdout?.on('data', (chunk: Buffer) => {
        this.touch(run)
-@@ -2166,9 +2239,12 @@
+@@ -2241,9 +2314,12 @@ export class CodingAgentRunManager {
      }
  
      child.on('error', (err) => {
@@ -189,7 +187,7 @@ index 07eb4de685..277dd317a7 100644
        logger.warn({ err, runId: run.id, sessionId: run.launch.sessionId }, '[coding-agent-run] claude print failed to start')
        this.handleClaudePrintResponseEvent(run, {
          type: 'response.failed',
-@@ -2196,14 +2272,21 @@
+@@ -2271,14 +2347,21 @@ export class CodingAgentRunManager {
        run.currentChild = undefined
        logger.info({ runId: run.id, sessionId: run.launch.sessionId, code }, '[coding-agent-run] claude print exited')
        if (run.stoppedByUser) return
@@ -211,7 +209,7 @@ index 07eb4de685..277dd317a7 100644
        this.handleClaudePrintResponseEvent(run, {
          type: 'response.failed',
          data: {
-@@ -3754,6 +3837,9 @@
+@@ -3944,6 +4027,9 @@ export class CodingAgentRunManager {
      if (event === 'run.completed') this.startCodingAgentMemoryExport(run)
      run.runMarker = undefined
      if (run.launch.agentId === 'pi' || run.disposeAfterTurn) {

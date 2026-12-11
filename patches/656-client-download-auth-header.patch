@@ -11,7 +11,7 @@
  }
  
 +
- /**
++/**
 + * fetch 下载/预览路径：安全加固（SecNoQueryToken）后 query token 不再被服务端
 + * 接受，且 token 出现在 URL 会泄露到日志/Referer。fetch 能带 header，故剥离
 + * URL token 并改用 Authorization。
@@ -29,7 +29,7 @@
 +  return { url: nextUrl, headers: token ? { Authorization: `Bearer ${token}` } : {} }
 +}
 +
-+/**
+ /**
   * Download a file. Uses fetch to detect errors, then creates a blob URL
   * for the browser download. Throws with error message on failure.
   */

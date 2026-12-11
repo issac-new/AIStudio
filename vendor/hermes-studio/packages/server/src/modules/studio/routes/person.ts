@@ -23,5 +23,7 @@ personRoutes.post('/api/studio/person/interactions/:id/answer', ctrl.answer)
 personRoutes.post('/api/studio/person/memory', ctrl.memory)
 
 personRoutes.get('/api/studio/person/conversations', ctrl.conversations)
+personRoutes.post('/api/studio/person/projects', ctrl.projectCreate)
 personRoutes.post('/api/studio/person/conversations', ctrl.conversationCreate)
+personRoutes.put('/api/studio/person/conversations/:id/project', ctrl.conversationMove)
 personRoutes.delete('/api/studio/person/conversations/:id', ctrl.conversationDelete)

@@ -1,3 +1,14 @@
+--- a/packages/client/src/components/hermes/skills/SkillList.vue
++++ b/packages/client/src/components/hermes/skills/SkillList.vue
+@@ -532,7 +532,7 @@
+ 
+ .skill-desc {
+     font-size: calc(var(--font-size-base, 14px) * 11 / 14);
+-    color: $text-muted;
++    color: $text-secondary;
+     white-space: nowrap;
+     overflow: hidden;
+     text-overflow: ellipsis;
 --- a/packages/client/src/components/hermes/usage/StatCards.vue
 +++ b/packages/client/src/components/hermes/usage/StatCards.vue
 @@ -74,7 +74,7 @@
@@ -18,14 +29,3 @@
  .stat-text-value { font-size: calc(var(--font-size-base, 14px) * 20 / 14); letter-spacing: 0; }
  .token-split { display: flex; flex-wrap: wrap; gap: 0 calc(4px * var(--spacing-scale, 1)); span { white-space: nowrap; } }
  
---- a/packages/client/src/components/hermes/skills/SkillList.vue
-+++ b/packages/client/src/components/hermes/skills/SkillList.vue
-@@ -532,7 +532,7 @@
- 
- .skill-desc {
-     font-size: calc(var(--font-size-base, 14px) * 11 / 14);
--    color: $text-muted;
-+    color: $text-secondary;
-     white-space: nowrap;
-     overflow: hidden;
-     text-overflow: ellipsis;

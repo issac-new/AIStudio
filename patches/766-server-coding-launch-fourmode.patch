@@ -1,4 +1,5 @@
 diff --git a/packages/server/src/modules/coding-agents/services/dsh/chat-turn.ts b/packages/server/src/modules/coding-agents/services/dsh/chat-turn.ts
+index 551c45623..5dd2a4ba8 100644
 --- a/packages/server/src/modules/coding-agents/services/dsh/chat-turn.ts
 +++ b/packages/server/src/modules/coding-agents/services/dsh/chat-turn.ts
 @@ -1,5 +1,7 @@
@@ -21,6 +22,7 @@ diff --git a/packages/server/src/modules/coding-agents/services/dsh/chat-turn.ts
        requestPermission: ({ toolCall, options }) => requestAcpPermission('DSH', toolCall, options, host.requestApproval),
      } : {}),
 diff --git a/packages/server/src/modules/coding-agents/services/index.ts b/packages/server/src/modules/coding-agents/services/index.ts
+index f352ef404..605f01d7e 100644
 --- a/packages/server/src/modules/coding-agents/services/index.ts
 +++ b/packages/server/src/modules/coding-agents/services/index.ts
 @@ -4267,6 +4267,9 @@ async function startCodingAgentRunInternal(
@@ -34,6 +36,7 @@ diff --git a/packages/server/src/modules/coding-agents/services/index.ts b/packa
      studioMcpTokenFile: input.studioMcpTokenFile,
      sessionSource: sessionSource === 'global_agent' || sessionSource === 'workflow' || sessionSource === 'group_chat'
 diff --git a/packages/server/src/modules/coding-agents/services/runtime/run-manager.ts b/packages/server/src/modules/coding-agents/services/runtime/run-manager.ts
+index 3c5c5c918..8ec38eead 100644
 --- a/packages/server/src/modules/coding-agents/services/runtime/run-manager.ts
 +++ b/packages/server/src/modules/coding-agents/services/runtime/run-manager.ts
 @@ -129,6 +129,9 @@ export interface CodingAgentRunLaunch {
@@ -47,19 +50,9 @@ diff --git a/packages/server/src/modules/coding-agents/services/runtime/run-mana
    nativeSystemPrompt?: string
    nativeMcpServers?: Record<string, any>
 diff --git a/packages/server/src/modules/coding-agents/services/zcode/chat-turn.ts b/packages/server/src/modules/coding-agents/services/zcode/chat-turn.ts
+index 7f106e3e3..1967fee7f 100644
 --- a/packages/server/src/modules/coding-agents/services/zcode/chat-turn.ts
 +++ b/packages/server/src/modules/coding-agents/services/zcode/chat-turn.ts
-@@ -47,7 +47,9 @@ export function startZcodeChatTurn(definition: { name: string }, run: ManagedCod
-     return
-   }
-   const bridge = process.platform === 'win32' && run.launch.command === process.execPath && /\.cjs$/i.test(run.launch.args[0] || '')
--  const baseArgs = [...run.launch.args, '--output-format', 'stream-json', '--mode', run.launch.approvalRequired ? 'plan' : 'yolo',
-+  // overlay[four-mode]（P1 Task 4）：--mode 优先消费四挡 nativePermissionMode（会话档经
-+  // zcodeNativeMode 归一）；未配置=现状二值 plan|yolo，默认行为不变。
-+  const baseArgs = [...run.launch.args, '--output-format', 'stream-json', '--mode', run.launch.nativePermissionMode ?? (run.launch.approvalRequired ? 'plan' : 'yolo'),
-     ...(run.nativeResumeReady && run.launch.agentNativeSessionId ? ['--resume', run.launch.agentNativeSessionId] : []),
-     ...images.flatMap(image => ['--attach', image.path])]
-   let prepared: ReturnType<typeof prepareZcodePrompt> | undefined
 @@ -43,8 +43,14 @@ export function startZcodeChatTurn(definition: { name: string }, run: ManagedCod
    run.launch.env = { ...run.launch.env, ...cuaEnvForSession(run.launch.sessionId) }
    const nativeSessionId = run.nativeResumeReady ? run.launch.agentNativeSessionId : undefined
@@ -76,3 +69,14 @@ diff --git a/packages/server/src/modules/coding-agents/services/zcode/chat-turn.
    if (useAppServer) {
      const mode = run.launch.permissionMode === 'ask' ? 'build' : run.launch.approvalRequired ? 'plan' : 'yolo'
      const { child, text, session, finish } = startNativeTurnProcess(run, input, systemPrompt, host, {
+@@ -81,7 +87,9 @@ export function startZcodeChatTurn(definition: { name: string }, run: ManagedCod
+     return
+   }
+   const bridge = process.platform === 'win32' && run.launch.command === process.execPath && /\.cjs$/i.test(run.launch.args[0] || '')
+-  const baseArgs = [...run.launch.args, '--output-format', 'stream-json', '--mode', run.launch.approvalRequired ? 'plan' : 'yolo',
++  // overlay[four-mode]（P1 Task 4）：--mode 优先消费四挡 nativePermissionMode（会话档经
++  // zcodeNativeMode 归一）；未配置=现状二值 plan|yolo，默认行为不变。
++  const baseArgs = [...run.launch.args, '--output-format', 'stream-json', '--mode', run.launch.nativePermissionMode ?? (run.launch.approvalRequired ? 'plan' : 'yolo'),
+     ...(run.nativeResumeReady && run.launch.agentNativeSessionId ? ['--resume', run.launch.agentNativeSessionId] : []),
+     ...images.flatMap(image => ['--attach', image.path])]
+   let prepared: ReturnType<typeof prepareZcodePrompt> | undefined

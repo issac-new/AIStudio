@@ -1,7 +1,8 @@
 diff --git a/packages/server/src/modules/hermes/sockets/kanban-events.ts b/packages/server/src/modules/hermes/sockets/kanban-events.ts
+index 0090955d0..5efe13a45 100644
 --- a/packages/server/src/modules/hermes/sockets/kanban-events.ts
 +++ b/packages/server/src/modules/hermes/sockets/kanban-events.ts
-@@ -42,48 +42,59 @@
+@@ -42,48 +42,59 @@ export function setupKanbanEventsWebSocket(httpServers: HttpServer | HttpServer[
    const servers = Array.isArray(httpServers) ? httpServers : [httpServers]
  
    const onUpgrade = async (req: KanbanEventsRequest, socket: Duplex, head: Buffer) => {
@@ -11,6 +12,11 @@ diff --git a/packages/server/src/modules/hermes/sockets/kanban-events.ts b/packa
 -      return
 -    }
 -    if (url.pathname !== '/api/hermes/kanban/events') return
+-
+-    if (shouldRejectUpgradeOrigin(req, config.corsOrigins)) {
+-      writeForbiddenOrigin(socket)
+-      return
+-    }
 +    try {
 +      const url = parseUpgradeRequestUrl(req)
 +      if (!url) {
@@ -19,20 +25,20 @@ diff --git a/packages/server/src/modules/hermes/sockets/kanban-events.ts b/packa
 +      }
 +      if (url.pathname !== '/api/hermes/kanban/events') return
  
--    if (shouldRejectUpgradeOrigin(req, config.corsOrigins)) {
--      writeForbiddenOrigin(socket)
--      return
--    }
-+      if (shouldRejectUpgradeOrigin(req, config.corsOrigins)) {
-+        writeForbiddenOrigin(socket)
-+        return
-+      }
- 
 -    if (await isAuthEnabled()) {
 -      const token = url.searchParams.get('token') || ''
 -      const user = await authenticateUserToken(token)
 -      if (!user) {
 -        socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n')
+-        socket.destroy()
++      if (shouldRejectUpgradeOrigin(req, config.corsOrigins)) {
++        writeForbiddenOrigin(socket)
+         return
+       }
+-      const profile = (url.searchParams.get('profile') || '').trim()
+-      if (profile && user.role !== 'super_admin' && !userCanAccessProfile(user.id, profile)) {
+-        socket.write('HTTP/1.1 403 Forbidden\r\n\r\n')
++
 +      if (await isAuthEnabled()) {
 +        const token = url.searchParams.get('token') || ''
 +        const user = await authenticateUserToken(token)
@@ -57,10 +63,15 @@ diff --git a/packages/server/src/modules/hermes/sockets/kanban-events.ts b/packa
          socket.destroy()
          return
        }
--      const profile = (url.searchParams.get('profile') || '').trim()
--      if (profile && user.role !== 'super_admin' && !userCanAccessProfile(user.id, profile)) {
--        socket.write('HTTP/1.1 403 Forbidden\r\n\r\n')
-+
+-      req.kanbanProfile = profile || undefined
+-    }
+ 
+-    try {
+-      req.kanbanBoard = kanbanCli.normalizeBoardSlug(url.searchParams.get('board'))
+-    } catch {
+-      socket.write('HTTP/1.1 400 Bad Request\r\n\r\n')
+-      socket.destroy()
+-      return
 +      wss.handleUpgrade(req, socket, head, (ws) => {
 +        wss.emit('connection', ws, req)
 +      })
@@ -72,19 +83,9 @@ diff --git a/packages/server/src/modules/hermes/sockets/kanban-events.ts b/packa
 +      logger.error(error, 'Hermes kanban WS upgrade failed')
 +      if (!socket.destroyed && socket.writable) {
 +        socket.write('HTTP/1.1 503 Service Unavailable\r\n\r\n')
-         socket.destroy()
--        return
-       }
--      req.kanbanProfile = profile || undefined
++        socket.destroy()
++      }
      }
--
--    try {
--      req.kanbanBoard = kanbanCli.normalizeBoardSlug(url.searchParams.get('board'))
--    } catch {
--      socket.write('HTTP/1.1 400 Bad Request\r\n\r\n')
--      socket.destroy()
--      return
--    }
 -
 -    wss.handleUpgrade(req, socket, head, (ws) => {
 -      wss.emit('connection', ws, req)

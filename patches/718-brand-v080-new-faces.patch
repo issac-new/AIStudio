@@ -1,204 +1,34 @@
-diff --git a/packages/desktop/scripts/publish-update-test.mjs b/packages/desktop/scripts/publish-update-test.mjs
---- a/packages/desktop/scripts/publish-update-test.mjs
-+++ b/packages/desktop/scripts/publish-update-test.mjs
-@@ -46,7 +46,7 @@
-     release: tag => JSON.parse(run(['api', `${apiRoot}/releases?per_page=100`, '--paginate', '--slurp']))
-       .flat().find(release => release.tag_name === tag) ?? null,
-     create: tag => api('releases', 'POST', { tag_name: tag, name: `Desktop update test: ${tag.replace('update-test-', '')}`,
--      body: 'Isolated Ekko Studio update testing. Test installers only. See the repository README for A → B instructions.',
-+      body: 'Isolated AIStudio update testing. Test installers only. See the repository README for A → B instructions.',
-       draft: true, prerelease: true, make_latest: 'false' }),
-     assets: id => JSON.parse(run(['api', `${apiRoot}/releases/${id}/assets?per_page=100`, '--paginate', '--slurp'])).flat(),
-     download: id => run(['api', `${apiRoot}/releases/assets/${id}`, '-H', 'Accept: application/octet-stream']),
-
-diff --git a/packages/desktop/scripts/build-update-test.mjs b/packages/desktop/scripts/build-update-test.mjs
---- a/packages/desktop/scripts/build-update-test.mjs
-+++ b/packages/desktop/scripts/build-update-test.mjs
-@@ -14,8 +14,8 @@
- const { load: loadYaml } = require('js-yaml')
- const desktopRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
- const targets = {
--  'darwin-arm64': { platform: 'darwin', args: ['--mac', 'dmg', 'zip', '--arm64'], resources: 'mac-arm64/Ekko Studio.app/Contents/Resources', manifest: 'latest-mac.yml' },
--  'darwin-x64': { platform: 'darwin', args: ['--mac', 'dmg', 'zip', '--x64'], resources: 'mac/Ekko Studio.app/Contents/Resources', manifest: 'latest-mac.yml' },
-+  'darwin-arm64': { platform: 'darwin', args: ['--mac', 'dmg', 'zip', '--arm64'], resources: 'mac-arm64/AIStudio.app/Contents/Resources', manifest: 'latest-mac.yml' },
-+  'darwin-x64': { platform: 'darwin', args: ['--mac', 'dmg', 'zip', '--x64'], resources: 'mac/AIStudio.app/Contents/Resources', manifest: 'latest-mac.yml' },
-   'win32-x64': { platform: 'win32', args: ['--win', 'nsis', '--x64'], resources: 'win-unpacked/resources', manifest: 'latest.yml' },
-   'win32-arm64': { platform: 'win32', args: ['--win', 'nsis', '--arm64'], resources: 'win-arm64-unpacked/resources', manifest: 'latest-arm64.yml' },
-   'linux-x64': { platform: 'linux', args: ['--linux', 'AppImage', '--x64'], resources: 'linux-unpacked/resources', manifest: 'latest-linux.yml' },
-
-diff --git a/packages/desktop/build/installer.nsh b/packages/desktop/build/installer.nsh
---- a/packages/desktop/build/installer.nsh
-+++ b/packages/desktop/build/installer.nsh
-@@ -1,6 +1,6 @@
- !macro stopStudioExecutable EXE_NAME LABEL
-   IfFileExists "$INSTDIR\${EXE_NAME}" 0 studioStopDone_${LABEL}
--    DetailPrint "Stopping Ekko Studio..."
-+    DetailPrint "Stopping AIStudio..."
-     InitPluginsDir
-     FileOpen $0 "$PLUGINSDIR\stop-hermes-studio.ps1" w
-     FileWrite $0 "$$ErrorActionPreference = 'SilentlyContinue'$\r$\n"
-@@ -114,7 +114,7 @@
- 
- !macro stopHermesStudioProcesses
-   ; Close either installed product name when upgrading across the rename.
--  !insertmacro stopStudioExecutable "Ekko Studio.exe" ekko
-+  !insertmacro stopStudioExecutable "AIStudio.exe" ekko
-   !insertmacro stopStudioExecutable "Hermes Studio.exe" hermes
- !macroend
- 
-
-diff --git a/packages/desktop/src/main/screenshot-windows.ts b/packages/desktop/src/main/screenshot-windows.ts
---- a/packages/desktop/src/main/screenshot-windows.ts
-+++ b/packages/desktop/src/main/screenshot-windows.ts
-@@ -32,7 +32,7 @@
-   if (!imageEditor || imageEditor.window.isDestroyed()) {
-     const window = new BrowserWindow({
-       width: 1000, height: 740, minWidth: 600, minHeight: 480, show: false,
--      title: 'Ekko Studio',
-+      title: 'AIStudio',
-       useContentSize: true, autoHideMenuBar: true, backgroundColor: '#181b22',
-       webPreferences: webPreferences(),
-     })
-
-diff --git a/packages/desktop/src/main/native-device-html.ts b/packages/desktop/src/main/native-device-html.ts
---- a/packages/desktop/src/main/native-device-html.ts
-+++ b/packages/desktop/src/main/native-device-html.ts
-@@ -19,7 +19,7 @@
-   const nonce = randomBytes(18).toString('base64')
-   const body = kind === 'button' ? `
-     <button id="device-button" aria-haspopup="menu" aria-expanded="false" aria-controls="device-menu">
--      <span id="toolbar-icon">${icons.monitor}</span><span id="device-label">Ekko Studio</span><span id="device-arrow">${icons.chevron}</span>
-+      <span id="toolbar-icon">${icons.monitor}</span><span id="device-label">AIStudio</span><span id="device-arrow">${icons.chevron}</span>
-     </button><nav id="device-menu" role="menu" hidden></nav>` : kind === 'manager' ? `
-     <main class="manager-shell">
-       <header class="manager-header"><span class="hero-icon">${icons.monitor}</span><div><p class="eyebrow">STUDIO</p><h1 id="title"></h1><p id="description" class="muted"></p></div></header>
-
-diff --git a/packages/desktop/src/main/index.ts b/packages/desktop/src/main/index.ts
---- a/packages/desktop/src/main/index.ts
-+++ b/packages/desktop/src/main/index.ts
-@@ -550,7 +550,7 @@
-         try {
-           await desktopRemoteDevices().switchTo(null)
-         } catch {
--          dialog.showErrorBox('Ekko Studio', t('desktop.switchDeviceFailed'))
-+          dialog.showErrorBox('AIStudio', t('desktop.switchDeviceFailed'))
-         }
-       },
-     },
-@@ -1783,7 +1783,7 @@
-   try { installationCoordinator.register(app.getVersion()) } catch (error) {
-     if (!(error instanceof Error) || error.message !== 'DESKTOP_INSTALLATION_IN_PROGRESS') throw error
-     await app.whenReady()
--    const choice = await dialog.showMessageBox({ type: 'warning', title: 'Ekko Studio',
-+    const choice = await dialog.showMessageBox({ type: 'warning', title: 'AIStudio',
-       message: t('update.interrupted'), buttons: [t('common.cancel'), t('update.recoverInterrupted')], defaultId: 0, cancelId: 0 })
-     if (choice.response !== 1) { app.quit(); return }
-     installationCoordinator.recoverInterruptedInstall()
-
-diff --git a/packages/desktop/src/main/login-item-settings.ts b/packages/desktop/src/main/login-item-settings.ts
---- a/packages/desktop/src/main/login-item-settings.ts
-+++ b/packages/desktop/src/main/login-item-settings.ts
-@@ -109,7 +109,7 @@
-   writeAutostartEntry(options, [
-     '[Desktop Entry]',
-     'Type=Application',
--    'Name=Ekko Studio',
-+    'Name=AIStudio',
-     `Exec=${command}`,
-     'Terminal=false',
-     'StartupNotify=false',
-
-diff --git a/packages/server/src/modules/studio/public/runs/prompt.ts b/packages/server/src/modules/studio/public/runs/prompt.ts
---- a/packages/server/src/modules/studio/public/runs/prompt.ts
-+++ b/packages/server/src/modules/studio/public/runs/prompt.ts
-@@ -151,7 +151,7 @@
-   'When the user asks to use the AIStudio MCP browser (including 内置浏览器, MCP浏览器, Studio browser, or built-in browser) and ekko_studio_browser_toolset is available, prefer that toolset. Hermes native browser tools use a different browser environment and do not share Studio tabs or login state. Use that environment only when explicitly requested or Studio browser is unavailable, and use only the browser tools actually offered by the current runtime: browser_exec on newer Hermes releases. Never assume legacy browser tools exist. For the Studio toolset, call it with action=list to discover operations, action=describe for each needed schema, then action=call. Browser MCP exposes a compact toolset rather than resources; an empty list_mcp_resources or list_mcp_resource_templates result does not mean the browser toolset is unavailable. For large pages use local selector/query/interactive_only and nextOffset; these work without JEV. After actions inspect observation, selection/value states, changed text and openedTabs. Completed means dispatched, not that the goal was achieved. If repeated actions show no relevant change, inspect a fresh region or screenshot and change strategy instead of repeating the same click.',
-   'Authentication and the configured Hermes profile are provided by the MCP server; do not add Authorization headers or copy tokens into tool arguments.',
-   'Do not use ekko_studio_use_chat_run, AIStudio session tools, /api/studio/chat-run/*, or /api/studio/sessions/* as an internal delegation mechanism. In delegate_task, subtask, or workflow-node contexts, do not create, rename, delete, or continue AIStudio sessions unless the user explicitly asked to operate AIStudio sessions; return the delegated result in the current task instead.',
--  'Ekko Studio session lookup: when the user provides a session id (for example a value like "muy...") or asks to read, inspect, or summarize a previous Studio conversation, use the ekko_studio_use_toolset MCP tool - call it with action=describe then action=call for ekko_studio_use_session_get or ekko_studio_use_session_messages, passing session_id (and profile when the id is not in the current profile). Read the transcript through that toolset instead of guessing local SQLite file paths or opening the Web UI in a browser, both of which fail silently behind the login wall.',
-+  'AIStudio session lookup: when the user provides a session id (for example a value like "muy...") or asks to read, inspect, or summarize a previous Studio conversation, use the ekko_studio_use_toolset MCP tool - call it with action=describe then action=call for ekko_studio_use_session_get or ekko_studio_use_session_messages, passing session_id (and profile when the id is not in the current profile). Read the transcript through that toolset instead of guessing local SQLite file paths or opening the Web UI in a browser, both of which fail silently behind the login wall.',
- ];
- 
- export function studioMcpUsageGuidelines(capabilities?: StudioMcpCapabilities): string {
-
-diff --git a/packages/server/src/modules/studio/controllers/auth.ts b/packages/server/src/modules/studio/controllers/auth.ts
---- a/packages/server/src/modules/studio/controllers/auth.ts
-+++ b/packages/server/src/modules/studio/controllers/auth.ts
-@@ -441,7 +441,7 @@
- /**
-  * POST /api/auth/mcu-login
-  * Authenticate with the existing username/password login for an MCU/device.
-- * When remote relay is requested or a legacy relay URL is provided, connect this Ekko Studio instance to it.
-+ * When remote relay is requested or a legacy relay URL is provided, connect this AIStudio instance to it.
-  * Body: { token, id, account, password, url? }.
-  */
- export async function microcontrollerLogin(ctx: Context) {
-
-diff --git a/packages/ekko-agent/docs/computer-use.md b/packages/ekko-agent/docs/computer-use.md
---- a/packages/ekko-agent/docs/computer-use.md
-+++ b/packages/ekko-agent/docs/computer-use.md
-@@ -39,7 +39,7 @@
- the page, returning to it, or selecting **Check again** only reads permissions.
- **Authorize** explicitly requests the selected permission and opens its System
- Settings pane; the screen request registers the app without collecting thumbnails.
--Enable Ekko Studio in that pane and return to recheck. If macOS requires a restart,
-+Enable AIStudio in that pane and return to recheck. If macOS requires a restart,
- save your work and reopen the app. These OS grants are separate from tool approvals.
- The guide is hidden in browsers, older desktop bridges, remote-server mode, Windows,
- and Linux; it never reports those environments as authorized based on local Mac grants.
-
-diff --git a/packages/client/src/i18n/locales/tr.ts b/packages/client/src/i18n/locales/tr.ts
---- a/packages/client/src/i18n/locales/tr.ts
-+++ b/packages/client/src/i18n/locales/tr.ts
-@@ -139,12 +139,12 @@
-   },
-   computerUsePermissions: {
-     "promptTitle": "Bilgisayar denetimi izin gerektiriyor",
--    "promptDescription": "Ekko Studio aşağıdaki sistem izinlerine sahip değil. İlgili masaüstü işlemleri tamamlanamayabilir.",
-+    "promptDescription": "AIStudio aşağıdaki sistem izinlerine sahip değil. İlgili masaüstü işlemleri tamamlanamayabilir.",
-     "promptLaterHint": "Daha sonra Ayarlar → Araçlar → Bilgisayar kullanımı bölümünden de izin verebilirsiniz.",
-     "promptGo": "İzinlere git",
-     "promptLater": "Şimdi değil",
-     "title": "Bilgisayar denetimi izinleri",
--    "intro": "Ekko Studio’nun bu Mac’teki uygulamaları görmesine ve denetlemesine izin verin.",
-+    "intro": "AIStudio’nun bu Mac’teki uygulamaları görmesine ve denetlemesine izin verin.",
-     "complete": "Her iki sistem izni de etkin.",
-     "refresh": "Tekrar denetle",
-     "checking": "Denetleniyor…",
-@@ -157,8 +157,8 @@
-     "accessibilityHint": "Diğer uygulamalarda tıklamak, yazmak ve denetimleri okumak için kullanılır.",
-     "screenRecordingHint": "Ekko’nun ekranı görebilmesi için uygulama pencerelerini yakalar.",
-     "authorize": "İzin ver",
--    "guide": "Sistem Ayarları → Gizlilik ve Güvenlik bölümünde Ekko Studio için izinleri etkinleştirin. Uygulama yoksa + ile ekleyin.",
--    "restartHint": "Bu sayfaya dönünce tekrar denetlenir. macOS uygulamayı yeniden açmanızı isterse çalışmanızı kaydedip Ekko Studio’yu yeniden başlatın.",
-+    "guide": "Sistem Ayarları → Gizlilik ve Güvenlik bölümünde AIStudio için izinleri etkinleştirin. Uygulama yoksa + ile ekleyin.",
-+    "restartHint": "Bu sayfaya dönünce tekrar denetlenir. macOS uygulamayı yeniden açmanızı isterse çalışmanızı kaydedip AIStudio’yu yeniden başlatın.",
-     "checkFailed": "İzinler okunamadı. Tekrar denetleyin.",
-     "openFailed": "İzin ayarları açılamadı. Sistem Ayarları → Gizlilik ve Güvenlik bölümünü elle açın."
-   },
-@@ -366,7 +366,7 @@
- 
-     title: 'Tarayıcı',
-     settings: 'Tarayıcı ayarları',
--    desktopOnly: 'Yerleşik tarayıcı yalnızca Ekko Studio Desktop sürümünde kullanılabilir.',
-+    desktopOnly: 'Yerleşik tarayıcı yalnızca AIStudio Desktop sürümünde kullanılabilir.',
-     newTab: 'Yeni sekme',
-     back: 'Geri',
-     forward: 'İleri',
-@@ -414,7 +414,7 @@
-   },
- 
-   login: {
--    title: 'Ekko Studio',
-+    title: 'AIStudio',
-     description: 'Devam etmek için kullanıcı adınızı ve parolanızı girin.',
-     placeholder: 'Erişim belirteci',
-     submit: 'Giriş yap',
-
+diff --git a/packages/client/src/i18n/locales/ar.ts b/packages/client/src/i18n/locales/ar.ts
+index 929d1030f..b25582f01 100644
+--- a/packages/client/src/i18n/locales/ar.ts
++++ b/packages/client/src/i18n/locales/ar.ts
+@@ -649,7 +649,7 @@ export default {
+   apiRelay: {
+     title: "بوابة API",
+     headline: "نماذج الذكاء الاصطناعي الرائدة عبر بوابة واحدة",
+-    description: "APIKEY.FAN هي بوابة API الشريكة لـ Ekko Studio. توفر وصولًا موحدًا إلى Claude وChatGPT وGrok وGemini وZhipu وKimi وDeepSeek وMiniMax، وهي متوافقة مع واجهات API وحزم SDK الرسمية.",
++    description: "APIKEY.FAN هي بوابة API الشريكة لـ AIStudio. توفر وصولًا موحدًا إلى Claude وChatGPT وGrok وGemini وZhipu وKimi وDeepSeek وMiniMax، وهي متوافقة مع واجهات API وحزم SDK الرسمية.",
+     zhipu: "Zhipu",
+     viewNow: "عرض الآن",
+     apiCompatible: "متوافقة مع واجهات API الرسمية",
+diff --git a/packages/client/src/i18n/locales/de.ts b/packages/client/src/i18n/locales/de.ts
+index 50f3c1155..4cedfa617 100644
+--- a/packages/client/src/i18n/locales/de.ts
++++ b/packages/client/src/i18n/locales/de.ts
+@@ -661,7 +661,7 @@ export default {
+   apiRelay: {
+     title: "API-Relay",
+     headline: "Führende KI-Modelle über ein Gateway",
+-    description: "APIKEY.FAN ist das API-Gateway von Ekko Studios Partner. Es bietet einheitlichen Zugriff auf Claude, ChatGPT, Grok, Gemini, Zhipu, Kimi, DeepSeek und MiniMax und ist mit offiziellen APIs und SDKs kompatibel.",
++    description: "APIKEY.FAN ist das API-Gateway von AIStudios Partner. Es bietet einheitlichen Zugriff auf Claude, ChatGPT, Grok, Gemini, Zhipu, Kimi, DeepSeek und MiniMax und ist mit offiziellen APIs und SDKs kompatibel.",
+     zhipu: "Zhipu",
+     viewNow: "Jetzt ansehen",
+     apiCompatible: "Mit offiziellen APIs kompatibel",
 diff --git a/packages/client/src/i18n/locales/en.ts b/packages/client/src/i18n/locales/en.ts
+index f97bae1dc..288a457eb 100644
 --- a/packages/client/src/i18n/locales/en.ts
 +++ b/packages/client/src/i18n/locales/en.ts
-@@ -99,12 +99,12 @@
+@@ -109,12 +109,12 @@ export default {
    },
    computerUsePermissions: {
      "promptTitle": "Computer Use needs permission",
@@ -213,7 +43,7 @@ diff --git a/packages/client/src/i18n/locales/en.ts b/packages/client/src/i18n/l
      "complete": "Both system permissions are enabled.",
      "refresh": "Check again",
      "checking": "Checking…",
-@@ -117,8 +117,8 @@
+@@ -127,8 +127,8 @@ export default {
      "accessibilityHint": "Click, type, and read controls in other apps.",
      "screenRecordingHint": "Capture app windows so Ekko can see the screen.",
      "authorize": "Authorize",
@@ -224,11 +54,150 @@ diff --git a/packages/client/src/i18n/locales/en.ts b/packages/client/src/i18n/l
      "checkFailed": "Could not read permissions. Try checking again.",
      "openFailed": "Could not open authorization. Open System Settings → Privacy & Security manually."
    },
-
+diff --git a/packages/client/src/i18n/locales/es.ts b/packages/client/src/i18n/locales/es.ts
+index b3f65768f..48f8e9aff 100644
+--- a/packages/client/src/i18n/locales/es.ts
++++ b/packages/client/src/i18n/locales/es.ts
+@@ -661,7 +661,7 @@ export default {
+   apiRelay: {
+     title: "Relay de API",
+     headline: "Los principales modelos de IA en una sola puerta de enlace",
+-    description: "APIKEY.FAN es la puerta de enlace de API asociada de Ekko Studio. Ofrece acceso unificado a Claude, ChatGPT, Grok, Gemini, Zhipu, Kimi, DeepSeek y MiniMax, y es compatible con las API y los SDK oficiales.",
++    description: "APIKEY.FAN es la puerta de enlace de API asociada de AIStudio. Ofrece acceso unificado a Claude, ChatGPT, Grok, Gemini, Zhipu, Kimi, DeepSeek y MiniMax, y es compatible con las API y los SDK oficiales.",
+     zhipu: "Zhipu",
+     viewNow: "Ver ahora",
+     apiCompatible: "Compatible con las API oficiales",
+diff --git a/packages/client/src/i18n/locales/fr.ts b/packages/client/src/i18n/locales/fr.ts
+index 935acf46b..d3604926d 100644
+--- a/packages/client/src/i18n/locales/fr.ts
++++ b/packages/client/src/i18n/locales/fr.ts
+@@ -661,7 +661,7 @@ export default {
+   apiRelay: {
+     title: "Relais API",
+     headline: "Les principaux modèles IA, une seule passerelle",
+-    description: "APIKEY.FAN est la passerelle API partenaire d’Ekko Studio. Elle offre un accès unifié à Claude, ChatGPT, Grok, Gemini, Zhipu, Kimi, DeepSeek et MiniMax, et est compatible avec les API et SDK officiels.",
++    description: "APIKEY.FAN est la passerelle API partenaire d’AIStudio. Elle offre un accès unifié à Claude, ChatGPT, Grok, Gemini, Zhipu, Kimi, DeepSeek et MiniMax, et est compatible avec les API et SDK officiels.",
+     zhipu: "Zhipu",
+     viewNow: "Voir maintenant",
+     apiCompatible: "Compatible avec les API officielles",
+diff --git a/packages/client/src/i18n/locales/ja.ts b/packages/client/src/i18n/locales/ja.ts
+index b8db46367..3fdebb866 100644
+--- a/packages/client/src/i18n/locales/ja.ts
++++ b/packages/client/src/i18n/locales/ja.ts
+@@ -661,7 +661,7 @@ export default {
+   apiRelay: {
+     title: "APIリレー",
+     headline: "主要なAIモデルを一つの窓口で",
+-    description: "APIKEY.FANはEkko Studioの提携APIゲートウェイです。Claude、ChatGPT、Grok、Gemini、Zhipu、Kimi、DeepSeek、MiniMaxに統一APIで接続でき、公式APIとSDKに対応しています。",
++    description: "APIKEY.FANはAIStudioの提携APIゲートウェイです。Claude、ChatGPT、Grok、Gemini、Zhipu、Kimi、DeepSeek、MiniMaxに統一APIで接続でき、公式APIとSDKに対応しています。",
+     zhipu: "Zhipu",
+     viewNow: "今すぐ見る",
+     apiCompatible: "公式API互換",
+diff --git a/packages/client/src/i18n/locales/ko.ts b/packages/client/src/i18n/locales/ko.ts
+index 24d5102fa..cef9dac10 100644
+--- a/packages/client/src/i18n/locales/ko.ts
++++ b/packages/client/src/i18n/locales/ko.ts
+@@ -661,7 +661,7 @@ export default {
+   apiRelay: {
+     title: "API 릴레이",
+     headline: "주요 AI 모델을 하나의 게이트웨이로",
+-    description: "APIKEY.FAN은 Ekko Studio의 제휴 API 게이트웨이입니다. Claude, ChatGPT, Grok, Gemini, Zhipu, Kimi, DeepSeek, MiniMax에 통합 API로 접근할 수 있으며, 공식 API 및 SDK와 호환됩니다.",
++    description: "APIKEY.FAN은 AIStudio의 제휴 API 게이트웨이입니다. Claude, ChatGPT, Grok, Gemini, Zhipu, Kimi, DeepSeek, MiniMax에 통합 API로 접근할 수 있으며, 공식 API 및 SDK와 호환됩니다.",
+     zhipu: "Zhipu",
+     viewNow: "지금 보기",
+     apiCompatible: "공식 API 호환",
+diff --git a/packages/client/src/i18n/locales/pt.ts b/packages/client/src/i18n/locales/pt.ts
+index 502277b9f..b960446dd 100644
+--- a/packages/client/src/i18n/locales/pt.ts
++++ b/packages/client/src/i18n/locales/pt.ts
+@@ -661,7 +661,7 @@ export default {
+   apiRelay: {
+     title: "Relay de API",
+     headline: "Os principais modelos de IA em um só gateway",
+-    description: "APIKEY.FAN é o gateway de API parceiro do Ekko Studio. Oferece acesso unificado a Claude, ChatGPT, Grok, Gemini, Zhipu, Kimi, DeepSeek e MiniMax e é compatível com as APIs e os SDKs oficiais.",
++    description: "APIKEY.FAN é o gateway de API parceiro do AIStudio. Oferece acesso unificado a Claude, ChatGPT, Grok, Gemini, Zhipu, Kimi, DeepSeek e MiniMax e é compatível com as APIs e os SDKs oficiais.",
+     zhipu: "Zhipu",
+     viewNow: "Ver agora",
+     apiCompatible: "Compatível com as APIs oficiais",
+diff --git a/packages/client/src/i18n/locales/ru.ts b/packages/client/src/i18n/locales/ru.ts
+index eecbb51e5..f21212c3e 100644
+--- a/packages/client/src/i18n/locales/ru.ts
++++ b/packages/client/src/i18n/locales/ru.ts
+@@ -575,7 +575,7 @@ export default {
+   apiRelay: {
+     title: "API-реле",
+     headline: "Ведущие модели ИИ через единый шлюз",
+-    description: "APIKEY.FAN — партнёрский API-шлюз Ekko Studio. Он предоставляет единый доступ к Claude, ChatGPT, Grok, Gemini, Zhipu, Kimi, DeepSeek и MiniMax и совместим с официальными API и SDK.",
++    description: "APIKEY.FAN — партнёрский API-шлюз AIStudio. Он предоставляет единый доступ к Claude, ChatGPT, Grok, Gemini, Zhipu, Kimi, DeepSeek и MiniMax и совместим с официальными API и SDK.",
+     zhipu: "Zhipu",
+     viewNow: "Посмотреть",
+     apiCompatible: "Совместимость с официальными API",
+diff --git a/packages/client/src/i18n/locales/tr.ts b/packages/client/src/i18n/locales/tr.ts
+index 9ac775e30..3d762e51f 100644
+--- a/packages/client/src/i18n/locales/tr.ts
++++ b/packages/client/src/i18n/locales/tr.ts
+@@ -144,12 +144,12 @@ export default {
+   },
+   computerUsePermissions: {
+     "promptTitle": "Bilgisayar denetimi izin gerektiriyor",
+-    "promptDescription": "Ekko Studio aşağıdaki sistem izinlerine sahip değil. İlgili masaüstü işlemleri tamamlanamayabilir.",
++    "promptDescription": "AIStudio aşağıdaki sistem izinlerine sahip değil. İlgili masaüstü işlemleri tamamlanamayabilir.",
+     "promptLaterHint": "Daha sonra Ayarlar → Araçlar → Bilgisayar kullanımı bölümünden de izin verebilirsiniz.",
+     "promptGo": "İzinlere git",
+     "promptLater": "Şimdi değil",
+     "title": "Bilgisayar denetimi izinleri",
+-    "intro": "Ekko Studio’nun bu Mac’teki uygulamaları görmesine ve denetlemesine izin verin.",
++    "intro": "AIStudio’nun bu Mac’teki uygulamaları görmesine ve denetlemesine izin verin.",
+     "complete": "Her iki sistem izni de etkin.",
+     "refresh": "Tekrar denetle",
+     "checking": "Denetleniyor…",
+@@ -162,8 +162,8 @@ export default {
+     "accessibilityHint": "Diğer uygulamalarda tıklamak, yazmak ve denetimleri okumak için kullanılır.",
+     "screenRecordingHint": "Ekko’nun ekranı görebilmesi için uygulama pencerelerini yakalar.",
+     "authorize": "İzin ver",
+-    "guide": "Sistem Ayarları → Gizlilik ve Güvenlik bölümünde Ekko Studio için izinleri etkinleştirin. Uygulama yoksa + ile ekleyin.",
+-    "restartHint": "Bu sayfaya dönünce tekrar denetlenir. macOS uygulamayı yeniden açmanızı isterse çalışmanızı kaydedip Ekko Studio’yu yeniden başlatın.",
++    "guide": "Sistem Ayarları → Gizlilik ve Güvenlik bölümünde AIStudio için izinleri etkinleştirin. Uygulama yoksa + ile ekleyin.",
++    "restartHint": "Bu sayfaya dönünce tekrar denetlenir. macOS uygulamayı yeniden açmanızı isterse çalışmanızı kaydedip AIStudio’yu yeniden başlatın.",
+     "checkFailed": "İzinler okunamadı. Tekrar denetleyin.",
+     "openFailed": "İzin ayarları açılamadı. Sistem Ayarları → Gizlilik ve Güvenlik bölümünü elle açın."
+   },
+@@ -503,7 +503,7 @@ export default {
+ 
+     title: 'Tarayıcı',
+     settings: 'Tarayıcı ayarları',
+-    desktopOnly: 'Yerleşik tarayıcı yalnızca Ekko Studio Desktop sürümünde kullanılabilir.',
++    desktopOnly: 'Yerleşik tarayıcı yalnızca AIStudio Desktop sürümünde kullanılabilir.',
+     newTab: 'Yeni sekme',
+     back: 'Geri',
+     forward: 'İleri',
+@@ -551,7 +551,7 @@ export default {
+   },
+ 
+   login: {
+-    title: 'Ekko Studio',
++    title: 'AIStudio',
+     description: 'Devam etmek için kullanıcı adınızı ve parolanızı girin.',
+     placeholder: 'Erişim belirteci',
+     submit: 'Giriş yap',
+diff --git a/packages/client/src/i18n/locales/zh-TW.ts b/packages/client/src/i18n/locales/zh-TW.ts
+index aaa060df2..7fd248f9c 100644
+--- a/packages/client/src/i18n/locales/zh-TW.ts
++++ b/packages/client/src/i18n/locales/zh-TW.ts
+@@ -649,7 +649,7 @@ export default {
+   apiRelay: {
+     title: "API 中轉",
+     headline: "一站接入主流 AI 模型",
+-    description: "APIKEY.FAN 是 Ekko Studio 的合作中轉服務，統一接入 Claude、ChatGPT、Grok、Gemini、智譜、Kimi、DeepSeek 和 MiniMax，相容官方 API 與 SDK。",
++    description: "APIKEY.FAN 是 AIStudio 的合作中轉服務，統一接入 Claude、ChatGPT、Grok、Gemini、智譜、Kimi、DeepSeek 和 MiniMax，相容官方 API 與 SDK。",
+     zhipu: "智譜",
+     viewNow: "立即查看",
+     apiCompatible: "相容官方 API",
 diff --git a/packages/client/src/i18n/locales/zh.ts b/packages/client/src/i18n/locales/zh.ts
+index 841f9e23b..ebc103ed6 100644
 --- a/packages/client/src/i18n/locales/zh.ts
 +++ b/packages/client/src/i18n/locales/zh.ts
-@@ -99,12 +99,12 @@
+@@ -109,12 +109,12 @@ export default {
    },
    computerUsePermissions: {
      "promptTitle": "电脑操作需要授权",
@@ -243,7 +212,7 @@ diff --git a/packages/client/src/i18n/locales/zh.ts b/packages/client/src/i18n/l
      "complete": "两项系统权限均已开启。",
      "refresh": "重新检测",
      "checking": "检测中…",
-@@ -117,8 +117,8 @@
+@@ -127,8 +127,8 @@ export default {
      "accessibilityHint": "用于点击、输入和读取其他应用的界面控件。",
      "screenRecordingHint": "用于获取应用窗口截图，让 Ekko 看见屏幕内容。",
      "authorize": "前往授权",
@@ -254,81 +223,134 @@ diff --git a/packages/client/src/i18n/locales/zh.ts b/packages/client/src/i18n/l
      "checkFailed": "暂时无法读取权限，请重新检测。",
      "openFailed": "无法打开授权设置，请手动前往「系统设置 → 隐私与安全性」。"
    },
-
-diff --git a/packages/mcu/m5stack-stackchan/docs/ROADMAP.md b/packages/mcu/m5stack-stackchan/docs/ROADMAP.md
---- a/packages/mcu/m5stack-stackchan/docs/ROADMAP.md
-+++ b/packages/mcu/m5stack-stackchan/docs/ROADMAP.md
-@@ -2,7 +2,7 @@
- 
- 日期：2026-10-26。状态：规划稿；实时语音、设备动作与动画接口方向已按用户要求确定，具体参数与实现待验证。
- 
--建议把这台设备定位为连接 Ekko Studio 的桌面语音助手与任务终端：用户通过触摸和语音发起请求，在设备上看到执行状态、听到回复，并通过表情和受控动作获得反馈。Studio 承担 Agent、语音识别、语音合成和任务执行；固件承担本地交互和硬件控制。
-+建议把这台设备定位为连接 AIStudio 的桌面语音助手与任务终端：用户通过触摸和语音发起请求，在设备上看到执行状态、听到回复，并通过表情和受控动作获得反馈。Studio 承担 Agent、语音识别、语音合成和任务执行；固件承担本地交互和硬件控制。
- 
- 本轮仅整理文档，暂停继续开发。本文的阶段安排是后续实施建议，不表示已获准开始实施，也不表示原厂功能会全部保留。App 开发、动画播放器实现与角色素材制作继续延后。
- 
-@@ -104,7 +104,7 @@
- flowchart LR
-     App[现有 App：后续接入] -->|BLE 配网| Device[StackChan：本地交互与硬件]
-     USB[电脑开发工具] <-->|USB：诊断与固件维护| Device
--    Device <-->|Wi-Fi：认证、状态、语音| Studio[Ekko Studio：设备与交互服务]
-+    Device <-->|Wi-Fi：认证、状态、语音| Studio[AIStudio：设备与交互服务]
-     Studio <-->|识别、推理、合成、工具| Services[Agent / STT / TTS / 任务服务]
-     Agent[后续 Studio 专用 Agent] -->|MCP tools| MCP[Studio 侧设备 MCP]
-     MCP <-->|统一设备控制服务| Studio
-
-diff --git a/packages/mcu/m5stack-stackchan/README.md b/packages/mcu/m5stack-stackchan/README.md
---- a/packages/mcu/m5stack-stackchan/README.md
-+++ b/packages/mcu/m5stack-stackchan/README.md
+diff --git a/packages/desktop/build/installer.nsh b/packages/desktop/build/installer.nsh
+index 23359f9a8..de5793808 100644
+--- a/packages/desktop/build/installer.nsh
++++ b/packages/desktop/build/installer.nsh
 @@ -1,6 +1,6 @@
- # M5Stack StackChan firmware
+ !macro stopStudioExecutable EXE_NAME LABEL
+   IfFileExists "$INSTDIR\${EXE_NAME}" 0 studioStopDone_${LABEL}
+-    DetailPrint "Stopping Ekko Studio..."
++    DetailPrint "Stopping AIStudio..."
+     InitPluginsDir
+     FileOpen $0 "$PLUGINSDIR\stop-hermes-studio.ps1" w
+     FileWrite $0 "$$ErrorActionPreference = 'SilentlyContinue'$\r$\n"
+@@ -124,7 +124,7 @@
  
--Dedicated development workspace for the new StackChan integration with Ekko Studio.
-+Dedicated development workspace for the new StackChan integration with AIStudio.
- This board project lives directly under `packages/mcu/`, alongside the existing
- `esp32-c3/` and `esp32-s3/` projects.
+ !macro stopHermesStudioProcesses
+   ; Close either installed product name when upgrading across the rename.
+-  !insertmacro stopStudioExecutable "Ekko Studio.exe" ekko
++  !insertmacro stopStudioExecutable "AIStudio.exe" ekko
+   !insertmacro stopStudioExecutable "Hermes Studio.exe" hermes
+ !macroend
  
-
-diff --git a/packages/mcu/esp32-s3/m5stack-cardputer-adv/README.md b/packages/mcu/esp32-s3/m5stack-cardputer-adv/README.md
---- a/packages/mcu/esp32-s3/m5stack-cardputer-adv/README.md
-+++ b/packages/mcu/esp32-s3/m5stack-cardputer-adv/README.md
-@@ -2,7 +2,7 @@
- 
- Development-preview **LAN application update** for [M5Stack Cardputer-Adv](https://docs.m5stack.com/en/core/Cardputer-Adv): Stamp-S3A / ESP32-S3FN8, 8 MiB Flash, no PSRAM.
- 
--This firmware connects directly to an unmodified official Ekko Studio on the same local network. It provides a 16-Agent selection catalog, Chinese keyboard input, paged chat history, and Fn+Space voice input with a five-second RAM recording limit. Runtime installation, authorization, Profile permissions and model configuration determine which Agents can actually reply.
-+This firmware connects directly to an unmodified official AIStudio on the same local network. It provides a 16-Agent selection catalog, Chinese keyboard input, paged chat history, and Fn+Space voice input with a five-second RAM recording limit. Runtime installation, authorization, Profile permissions and model configuration determine which Agents can actually reply.
- 
- **仅适用于已安装本项目双固件布局的 M5Stack Cardputer-Adv；这是局域网开发预览版，不支持远程，也不是新机首刷包。**
- 
-
-diff --git a/packages/mcu/esp32-s3/m5stack-cardputer-adv/manifest.json b/packages/mcu/esp32-s3/m5stack-cardputer-adv/manifest.json
---- a/packages/mcu/esp32-s3/m5stack-cardputer-adv/manifest.json
-+++ b/packages/mcu/esp32-s3/m5stack-cardputer-adv/manifest.json
-@@ -1,5 +1,5 @@
- {
--  "name": "M5Stack Cardputer-Adv — Ekko Studio LAN firmware",
-+  "name": "M5Stack Cardputer-Adv — AIStudio LAN firmware",
-   "firmwareVersion": "cardputer-adv-v9.0.0-dev.10-ram-lan",
-   "version": "v9.0.0-dev.10-lan",
-   "releaseStage": "development-preview",
-
-diff --git a/packages/mcu/esp32-s3/README.md b/packages/mcu/esp32-s3/README.md
---- a/packages/mcu/esp32-s3/README.md
-+++ b/packages/mcu/esp32-s3/README.md
-@@ -2,6 +2,6 @@
- 
- | Hardware | Firmware | Installation |
- | --- | --- | --- |
--| [M5Stack Cardputer-Adv](m5stack-cardputer-adv/README.md) | Ekko Studio LAN development preview | Existing project dual-firmware layout only; application update at `0x10000` |
-+| [M5Stack Cardputer-Adv](m5stack-cardputer-adv/README.md) | AIStudio LAN development preview | Existing project dual-firmware layout only; application update at `0x10000` |
- 
- Read the board-specific layout, checksum, source and validation notes before flashing. These images are separate from the ESP32-C3 `v1`/`v2` firmware and are not registered with Studio's C3 OTA endpoints.
-
+diff --git a/packages/desktop/scripts/build-update-test.mjs b/packages/desktop/scripts/build-update-test.mjs
+index be9f61f68..1c419581a 100644
+--- a/packages/desktop/scripts/build-update-test.mjs
++++ b/packages/desktop/scripts/build-update-test.mjs
+@@ -14,8 +14,8 @@ const { validateTestUpdateUrl, resolveDesktopUpdateSource, desktopUpdateChannel
+ const { load: loadYaml } = require('js-yaml')
+ const desktopRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+ const targets = {
+-  'darwin-arm64': { platform: 'darwin', args: ['--mac', 'dmg', 'zip', '--arm64'], resources: 'mac-arm64/Ekko Studio.app/Contents/Resources', manifest: 'latest-mac.yml' },
+-  'darwin-x64': { platform: 'darwin', args: ['--mac', 'dmg', 'zip', '--x64'], resources: 'mac/Ekko Studio.app/Contents/Resources', manifest: 'latest-mac.yml' },
++  'darwin-arm64': { platform: 'darwin', args: ['--mac', 'dmg', 'zip', '--arm64'], resources: 'mac-arm64/AIStudio.app/Contents/Resources', manifest: 'latest-mac.yml' },
++  'darwin-x64': { platform: 'darwin', args: ['--mac', 'dmg', 'zip', '--x64'], resources: 'mac/AIStudio.app/Contents/Resources', manifest: 'latest-mac.yml' },
+   'win32-x64': { platform: 'win32', args: ['--win', 'nsis', '--x64'], resources: 'win-unpacked/resources', manifest: 'latest.yml' },
+   'win32-arm64': { platform: 'win32', args: ['--win', 'nsis', '--arm64'], resources: 'win-arm64-unpacked/resources', manifest: 'latest-arm64.yml' },
+   'linux-x64': { platform: 'linux', args: ['--linux', 'AppImage', '--x64'], resources: 'linux-unpacked/resources', manifest: 'latest-linux.yml' },
+diff --git a/packages/desktop/scripts/publish-update-test.mjs b/packages/desktop/scripts/publish-update-test.mjs
+index 4cffb068b..55a5237ee 100644
+--- a/packages/desktop/scripts/publish-update-test.mjs
++++ b/packages/desktop/scripts/publish-update-test.mjs
+@@ -46,7 +46,7 @@ export function githubClient(run = runGh) {
+     release: tag => JSON.parse(run(['api', `${apiRoot}/releases?per_page=100`, '--paginate', '--slurp']))
+       .flat().find(release => release.tag_name === tag) ?? null,
+     create: tag => api('releases', 'POST', { tag_name: tag, name: `Desktop update test: ${tag.replace('update-test-', '')}`,
+-      body: 'Isolated Ekko Studio update testing. Test installers only. See the repository README for A → B instructions.',
++      body: 'Isolated AIStudio update testing. Test installers only. See the repository README for A → B instructions.',
+       draft: true, prerelease: true, make_latest: 'false' }),
+     assets: id => JSON.parse(run(['api', `${apiRoot}/releases/${id}/assets?per_page=100`, '--paginate', '--slurp'])).flat(),
+     download: id => run(['api', `${apiRoot}/releases/assets/${id}`, '-H', 'Accept: application/octet-stream']),
+diff --git a/packages/desktop/src/main/index.ts b/packages/desktop/src/main/index.ts
+index 101e8e465..98cfcce61 100644
+--- a/packages/desktop/src/main/index.ts
++++ b/packages/desktop/src/main/index.ts
+@@ -550,7 +550,7 @@ function updateTrayMenu() {
+         try {
+           await desktopRemoteDevices().switchTo(null)
+         } catch {
+-          dialog.showErrorBox('Ekko Studio', t('desktop.switchDeviceFailed'))
++          dialog.showErrorBox('AIStudio', t('desktop.switchDeviceFailed'))
+         }
+       },
+     },
+@@ -1793,7 +1793,7 @@ async function runDesktopApp() {
+   try { installationCoordinator.register(app.getVersion()) } catch (error) {
+     if (!(error instanceof Error) || error.message !== 'DESKTOP_INSTALLATION_IN_PROGRESS') throw error
+     await app.whenReady()
+-    const choice = await dialog.showMessageBox({ type: 'warning', title: 'Ekko Studio',
++    const choice = await dialog.showMessageBox({ type: 'warning', title: 'AIStudio',
+       message: t('update.interrupted'), buttons: [t('common.cancel'), t('update.recoverInterrupted')], defaultId: 0, cancelId: 0 })
+     if (choice.response !== 1) { app.quit(); return }
+     installationCoordinator.recoverInterruptedInstall()
+diff --git a/packages/desktop/src/main/login-item-settings.ts b/packages/desktop/src/main/login-item-settings.ts
+index f714f998e..f30bba9a5 100644
+--- a/packages/desktop/src/main/login-item-settings.ts
++++ b/packages/desktop/src/main/login-item-settings.ts
+@@ -109,7 +109,7 @@ export function setOpenAtLogin(app: LoginItemApp, openAtLogin: boolean, options:
+   writeAutostartEntry(options, [
+     '[Desktop Entry]',
+     'Type=Application',
+-    'Name=Ekko Studio',
++    'Name=AIStudio',
+     `Exec=${command}`,
+     'Terminal=false',
+     'StartupNotify=false',
+diff --git a/packages/desktop/src/main/native-device-html.ts b/packages/desktop/src/main/native-device-html.ts
+index 8941f217d..dd0777e90 100644
+--- a/packages/desktop/src/main/native-device-html.ts
++++ b/packages/desktop/src/main/native-device-html.ts
+@@ -19,7 +19,7 @@ export function nativeDeviceHtml(kind: 'button' | 'manager' | 'action'): string
+   const nonce = randomBytes(18).toString('base64')
+   const body = kind === 'button' ? `
+     <button id="device-button" aria-haspopup="menu" aria-expanded="false" aria-controls="device-menu">
+-      <span id="toolbar-icon">${icons.monitor}</span><span id="device-label">Ekko Studio</span><span id="device-arrow">${icons.chevron}</span>
++      <span id="toolbar-icon">${icons.monitor}</span><span id="device-label">AIStudio</span><span id="device-arrow">${icons.chevron}</span>
+     </button><nav id="device-menu" role="menu" hidden></nav>` : kind === 'manager' ? `
+     <main class="manager-shell">
+       <header class="manager-header"><span class="hero-icon">${icons.monitor}</span><div><p class="eyebrow">STUDIO</p><h1 id="title"></h1><p id="description" class="muted"></p></div></header>
+diff --git a/packages/desktop/src/main/screenshot-windows.ts b/packages/desktop/src/main/screenshot-windows.ts
+index 2b72c1fa4..0d9e54f3d 100644
+--- a/packages/desktop/src/main/screenshot-windows.ts
++++ b/packages/desktop/src/main/screenshot-windows.ts
+@@ -32,7 +32,7 @@ export async function prepareScreenshotImageEditor(): Promise<ScreenshotOverlayW
+   if (!imageEditor || imageEditor.window.isDestroyed()) {
+     const window = new BrowserWindow({
+       width: 1000, height: 740, minWidth: 600, minHeight: 480, show: false,
+-      title: 'Ekko Studio',
++      title: 'AIStudio',
+       useContentSize: true, autoHideMenuBar: true, backgroundColor: '#181b22',
+       webPreferences: webPreferences(),
+     })
+diff --git a/packages/ekko-agent/docs/computer-use.md b/packages/ekko-agent/docs/computer-use.md
+index 41880379d..4e5aa8fef 100644
+--- a/packages/ekko-agent/docs/computer-use.md
++++ b/packages/ekko-agent/docs/computer-use.md
+@@ -39,7 +39,7 @@ Accessibility and Screen Recording status while Computer Use is enabled. Opening
+ the page, returning to it, or selecting **Check again** only reads permissions.
+ **Authorize** explicitly requests the selected permission and opens its System
+ Settings pane; the screen request registers the app without collecting thumbnails.
+-Enable Ekko Studio in that pane and return to recheck. If macOS requires a restart,
++Enable AIStudio in that pane and return to recheck. If macOS requires a restart,
+ save your work and reopen the app. These OS grants are separate from tool approvals.
+ The guide is hidden in browsers, older desktop bridges, remote-server mode, Windows,
+ and Linux; it never reports those environments as authorized based on local Mac grants.
 diff --git a/packages/mcu/esp32-c3/v1/README.md b/packages/mcu/esp32-c3/v1/README.md
+index 03c37d6dc..ccf69ce2a 100644
 --- a/packages/mcu/esp32-c3/v1/README.md
 +++ b/packages/mcu/esp32-c3/v1/README.md
-@@ -80,9 +80,9 @@
+@@ -80,9 +80,9 @@ begins.
  ## First Boot
  
  1. The device tries the saved Wi-Fi credentials first.
@@ -340,8 +362,8 @@ diff --git a/packages/mcu/esp32-c3/v1/README.md b/packages/mcu/esp32-c3/v1/READM
  4. Select the target Wi-Fi SSID from the scanned list, or enter it manually,
     then enter the password and save.
  5. The setup page connects once, shows the router-assigned IP, opens that IP,
-
 diff --git a/packages/mcu/esp32-c3/v1/manifest.json b/packages/mcu/esp32-c3/v1/manifest.json
+index 7c2f99f96..31b4e3f13 100644
 --- a/packages/mcu/esp32-c3/v1/manifest.json
 +++ b/packages/mcu/esp32-c3/v1/manifest.json
 @@ -1,5 +1,5 @@
@@ -360,8 +382,8 @@ diff --git a/packages/mcu/esp32-c3/v1/manifest.json b/packages/mcu/esp32-c3/v1/m
      "Pre-AP Wi-Fi network scan dropdown",
      "Manual Wi-Fi SSID fallback",
      "Provisioning success page with LAN IP redirect",
-
 diff --git a/packages/mcu/esp32-c3/v2/manifest.json b/packages/mcu/esp32-c3/v2/manifest.json
+index db943a0cb..1399b82c0 100644
 --- a/packages/mcu/esp32-c3/v2/manifest.json
 +++ b/packages/mcu/esp32-c3/v2/manifest.json
 @@ -1,5 +1,5 @@
@@ -389,120 +411,99 @@ diff --git a/packages/mcu/esp32-c3/v2/manifest.json b/packages/mcu/esp32-c3/v2/m
      "Saved Wi-Fi reconnect and reprovisioning",
      "LAN and remote Hermes endpoint discovery",
      "MCU login and profile selection",
-diff --git packages/client/src/i18n/locales/zh-TW.ts packages/client/src/i18n/locales/zh-TW.ts
-index cd2f138e9..abb6cb9fe 100644
---- a/packages/client/src/i18n/locales/zh-TW.ts
-+++ b/packages/client/src/i18n/locales/zh-TW.ts
-@@ -644,7 +644,7 @@ export default {
-   apiRelay: {
-     title: "API 中轉",
-     headline: "一站接入主流 AI 模型",
--    description: "APIKEY.FAN 是 Ekko Studio 的合作中轉服務，統一接入 Claude、ChatGPT、Grok、Gemini、智譜、Kimi、DeepSeek 和 MiniMax，相容官方 API 與 SDK。",
-+    description: "APIKEY.FAN 是 AIStudio 的合作中轉服務，統一接入 Claude、ChatGPT、Grok、Gemini、智譜、Kimi、DeepSeek 和 MiniMax，相容官方 API 與 SDK。",
-     zhipu: "智譜",
-     viewNow: "立即查看",
-     apiCompatible: "相容官方 API",
-diff --git packages/client/src/i18n/locales/ar.ts packages/client/src/i18n/locales/ar.ts
-index f6d67d285..6b5235b9a 100644
---- a/packages/client/src/i18n/locales/ar.ts
-+++ b/packages/client/src/i18n/locales/ar.ts
-@@ -644,7 +644,7 @@ export default {
-   apiRelay: {
-     title: "بوابة API",
-     headline: "نماذج الذكاء الاصطناعي الرائدة عبر بوابة واحدة",
--    description: "APIKEY.FAN هي بوابة API الشريكة لـ Ekko Studio. توفر وصولًا موحدًا إلى Claude وChatGPT وGrok وGemini وZhipu وKimi وDeepSeek وMiniMax، وهي متوافقة مع واجهات API وحزم SDK الرسمية.",
-+    description: "APIKEY.FAN هي بوابة API الشريكة لـ AIStudio. توفر وصولًا موحدًا إلى Claude وChatGPT وGrok وGemini وZhipu وKimi وDeepSeek وMiniMax، وهي متوافقة مع واجهات API وحزم SDK الرسمية.",
-     zhipu: "Zhipu",
-     viewNow: "عرض الآن",
-     apiCompatible: "متوافقة مع واجهات API الرسمية",
-diff --git packages/client/src/i18n/locales/ru.ts packages/client/src/i18n/locales/ru.ts
-index 246902bb5..5e841d5ca 100644
---- a/packages/client/src/i18n/locales/ru.ts
-+++ b/packages/client/src/i18n/locales/ru.ts
-@@ -570,7 +570,7 @@ export default {
-   apiRelay: {
-     title: "API-реле",
-     headline: "Ведущие модели ИИ через единый шлюз",
--    description: "APIKEY.FAN — партнёрский API-шлюз Ekko Studio. Он предоставляет единый доступ к Claude, ChatGPT, Grok, Gemini, Zhipu, Kimi, DeepSeek и MiniMax и совместим с официальными API и SDK.",
-+    description: "APIKEY.FAN — партнёрский API-шлюз AIStudio. Он предоставляет единый доступ к Claude, ChatGPT, Grok, Gemini, Zhipu, Kimi, DeepSeek и MiniMax и совместим с официальными API и SDK.",
-     zhipu: "Zhipu",
-     viewNow: "Посмотреть",
-     apiCompatible: "Совместимость с официальными API",
-diff --git packages/client/src/i18n/locales/de.ts packages/client/src/i18n/locales/de.ts
-index e0696c1d9..d1c5e63aa 100644
---- a/packages/client/src/i18n/locales/de.ts
-+++ b/packages/client/src/i18n/locales/de.ts
-@@ -656,7 +656,7 @@ export default {
-   apiRelay: {
-     title: "API-Relay",
-     headline: "Führende KI-Modelle über ein Gateway",
--    description: "APIKEY.FAN ist das API-Gateway von Ekko Studios Partner. Es bietet einheitlichen Zugriff auf Claude, ChatGPT, Grok, Gemini, Zhipu, Kimi, DeepSeek und MiniMax und ist mit offiziellen APIs und SDKs kompatibel.",
-+    description: "APIKEY.FAN ist das API-Gateway von AIStudios Partner. Es bietet einheitlichen Zugriff auf Claude, ChatGPT, Grok, Gemini, Zhipu, Kimi, DeepSeek und MiniMax und ist mit offiziellen APIs und SDKs kompatibel.",
-     zhipu: "Zhipu",
-     viewNow: "Jetzt ansehen",
-     apiCompatible: "Mit offiziellen APIs kompatibel",
-diff --git packages/client/src/i18n/locales/es.ts packages/client/src/i18n/locales/es.ts
-index 1a2c98904..8cca71bb3 100644
---- a/packages/client/src/i18n/locales/es.ts
-+++ b/packages/client/src/i18n/locales/es.ts
-@@ -656,7 +656,7 @@ export default {
-   apiRelay: {
-     title: "Relay de API",
-     headline: "Los principales modelos de IA en una sola puerta de enlace",
--    description: "APIKEY.FAN es la puerta de enlace de API asociada de Ekko Studio. Ofrece acceso unificado a Claude, ChatGPT, Grok, Gemini, Zhipu, Kimi, DeepSeek y MiniMax, y es compatible con las API y los SDK oficiales.",
-+    description: "APIKEY.FAN es la puerta de enlace de API asociada de AIStudio. Ofrece acceso unificado a Claude, ChatGPT, Grok, Gemini, Zhipu, Kimi, DeepSeek y MiniMax, y es compatible con las API y los SDK oficiales.",
-     zhipu: "Zhipu",
-     viewNow: "Ver ahora",
-     apiCompatible: "Compatible con las API oficiales",
-diff --git packages/client/src/i18n/locales/ko.ts packages/client/src/i18n/locales/ko.ts
-index da16a284f..dfce31075 100644
---- a/packages/client/src/i18n/locales/ko.ts
-+++ b/packages/client/src/i18n/locales/ko.ts
-@@ -656,7 +656,7 @@ export default {
-   apiRelay: {
-     title: "API 릴레이",
-     headline: "주요 AI 모델을 하나의 게이트웨이로",
--    description: "APIKEY.FAN은 Ekko Studio의 제휴 API 게이트웨이입니다. Claude, ChatGPT, Grok, Gemini, Zhipu, Kimi, DeepSeek, MiniMax에 통합 API로 접근할 수 있으며, 공식 API 및 SDK와 호환됩니다.",
-+    description: "APIKEY.FAN은 AIStudio의 제휴 API 게이트웨이입니다. Claude, ChatGPT, Grok, Gemini, Zhipu, Kimi, DeepSeek, MiniMax에 통합 API로 접근할 수 있으며, 공식 API 및 SDK와 호환됩니다.",
-     zhipu: "Zhipu",
-     viewNow: "지금 보기",
-     apiCompatible: "공식 API 호환",
-diff --git packages/client/src/i18n/locales/ja.ts packages/client/src/i18n/locales/ja.ts
-index 5e333c58f..4cdea9309 100644
---- a/packages/client/src/i18n/locales/ja.ts
-+++ b/packages/client/src/i18n/locales/ja.ts
-@@ -656,7 +656,7 @@ export default {
-   apiRelay: {
-     title: "APIリレー",
-     headline: "主要なAIモデルを一つの窓口で",
--    description: "APIKEY.FANはEkko Studioの提携APIゲートウェイです。Claude、ChatGPT、Grok、Gemini、Zhipu、Kimi、DeepSeek、MiniMaxに統一APIで接続でき、公式APIとSDKに対応しています。",
-+    description: "APIKEY.FANはAIStudioの提携APIゲートウェイです。Claude、ChatGPT、Grok、Gemini、Zhipu、Kimi、DeepSeek、MiniMaxに統一APIで接続でき、公式APIとSDKに対応しています。",
-     zhipu: "Zhipu",
-     viewNow: "今すぐ見る",
-     apiCompatible: "公式API互換",
-diff --git packages/client/src/i18n/locales/fr.ts packages/client/src/i18n/locales/fr.ts
-index a49249f86..6bd57b09b 100644
---- a/packages/client/src/i18n/locales/fr.ts
-+++ b/packages/client/src/i18n/locales/fr.ts
-@@ -656,7 +656,7 @@ export default {
-   apiRelay: {
-     title: "Relais API",
-     headline: "Les principaux modèles IA, une seule passerelle",
--    description: "APIKEY.FAN est la passerelle API partenaire d’Ekko Studio. Elle offre un accès unifié à Claude, ChatGPT, Grok, Gemini, Zhipu, Kimi, DeepSeek et MiniMax, et est compatible avec les API et SDK officiels.",
-+    description: "APIKEY.FAN est la passerelle API partenaire d’AIStudio. Elle offre un accès unifié à Claude, ChatGPT, Grok, Gemini, Zhipu, Kimi, DeepSeek et MiniMax, et est compatible avec les API et SDK officiels.",
-     zhipu: "Zhipu",
-     viewNow: "Voir maintenant",
-     apiCompatible: "Compatible avec les API officielles",
-diff --git packages/client/src/i18n/locales/pt.ts packages/client/src/i18n/locales/pt.ts
-index de2d44b75..769573c38 100644
---- a/packages/client/src/i18n/locales/pt.ts
-+++ b/packages/client/src/i18n/locales/pt.ts
-@@ -656,7 +656,7 @@ export default {
-   apiRelay: {
-     title: "Relay de API",
-     headline: "Os principais modelos de IA em um só gateway",
--    description: "APIKEY.FAN é o gateway de API parceiro do Ekko Studio. Oferece acesso unificado a Claude, ChatGPT, Grok, Gemini, Zhipu, Kimi, DeepSeek e MiniMax e é compatível com as APIs e os SDKs oficiais.",
-+    description: "APIKEY.FAN é o gateway de API parceiro do AIStudio. Oferece acesso unificado a Claude, ChatGPT, Grok, Gemini, Zhipu, Kimi, DeepSeek e MiniMax e é compatível com as APIs e os SDKs oficiais.",
-     zhipu: "Zhipu",
-     viewNow: "Ver agora",
-     apiCompatible: "Compatível com as APIs oficiais",
+diff --git a/packages/mcu/esp32-s3/README.md b/packages/mcu/esp32-s3/README.md
+index da47e0d99..53ef590b5 100644
+--- a/packages/mcu/esp32-s3/README.md
++++ b/packages/mcu/esp32-s3/README.md
+@@ -2,6 +2,6 @@
+ 
+ | Hardware | Firmware | Installation |
+ | --- | --- | --- |
+-| [M5Stack Cardputer-Adv](m5stack-cardputer-adv/README.md) | Ekko Studio LAN development preview | Existing project dual-firmware layout only; application update at `0x10000` |
++| [M5Stack Cardputer-Adv](m5stack-cardputer-adv/README.md) | AIStudio LAN development preview | Existing project dual-firmware layout only; application update at `0x10000` |
+ 
+ Read the board-specific layout, checksum, source and validation notes before flashing. These images are separate from the ESP32-C3 `v1`/`v2` firmware and are not registered with Studio's C3 OTA endpoints.
+diff --git a/packages/mcu/esp32-s3/m5stack-cardputer-adv/README.md b/packages/mcu/esp32-s3/m5stack-cardputer-adv/README.md
+index 757095f43..7e0795cbd 100644
+--- a/packages/mcu/esp32-s3/m5stack-cardputer-adv/README.md
++++ b/packages/mcu/esp32-s3/m5stack-cardputer-adv/README.md
+@@ -2,7 +2,7 @@
+ 
+ Development-preview **LAN application update** for [M5Stack Cardputer-Adv](https://docs.m5stack.com/en/core/Cardputer-Adv): Stamp-S3A / ESP32-S3FN8, 8 MiB Flash, no PSRAM.
+ 
+-This firmware connects directly to an unmodified official Ekko Studio on the same local network. It provides a 16-Agent selection catalog, Chinese keyboard input, paged chat history, and Fn+Space voice input with a five-second RAM recording limit. Runtime installation, authorization, Profile permissions and model configuration determine which Agents can actually reply.
++This firmware connects directly to an unmodified official AIStudio on the same local network. It provides a 16-Agent selection catalog, Chinese keyboard input, paged chat history, and Fn+Space voice input with a five-second RAM recording limit. Runtime installation, authorization, Profile permissions and model configuration determine which Agents can actually reply.
+ 
+ **仅适用于已安装本项目双固件布局的 M5Stack Cardputer-Adv；这是局域网开发预览版，不支持远程，也不是新机首刷包。**
+ 
+diff --git a/packages/mcu/esp32-s3/m5stack-cardputer-adv/manifest.json b/packages/mcu/esp32-s3/m5stack-cardputer-adv/manifest.json
+index cd18f23ae..156b91083 100644
+--- a/packages/mcu/esp32-s3/m5stack-cardputer-adv/manifest.json
++++ b/packages/mcu/esp32-s3/m5stack-cardputer-adv/manifest.json
+@@ -1,5 +1,5 @@
+ {
+-  "name": "M5Stack Cardputer-Adv — Ekko Studio LAN firmware",
++  "name": "M5Stack Cardputer-Adv — AIStudio LAN firmware",
+   "firmwareVersion": "cardputer-adv-v9.0.0-dev.10-ram-lan",
+   "version": "v9.0.0-dev.10-lan",
+   "releaseStage": "development-preview",
+diff --git a/packages/mcu/m5stack-stackchan/README.md b/packages/mcu/m5stack-stackchan/README.md
+index 7b8312060..e5c5ce3da 100644
+--- a/packages/mcu/m5stack-stackchan/README.md
++++ b/packages/mcu/m5stack-stackchan/README.md
+@@ -1,6 +1,6 @@
+ # M5Stack StackChan firmware
+ 
+-Dedicated development workspace for the new StackChan integration with Ekko Studio.
++Dedicated development workspace for the new StackChan integration with AIStudio.
+ This board project lives directly under `packages/mcu/`, alongside the existing
+ `esp32-c3/` and `esp32-s3/` projects.
+ 
+diff --git a/packages/mcu/m5stack-stackchan/docs/ROADMAP.md b/packages/mcu/m5stack-stackchan/docs/ROADMAP.md
+index c3dff5bfe..0cca2c88e 100644
+--- a/packages/mcu/m5stack-stackchan/docs/ROADMAP.md
++++ b/packages/mcu/m5stack-stackchan/docs/ROADMAP.md
+@@ -2,7 +2,7 @@
+ 
+ 日期：2026-10-26。状态：规划稿；实时语音、设备动作与动画接口方向已按用户要求确定，具体参数与实现待验证。
+ 
+-建议把这台设备定位为连接 Ekko Studio 的桌面语音助手与任务终端：用户通过触摸和语音发起请求，在设备上看到执行状态、听到回复，并通过表情和受控动作获得反馈。Studio 承担 Agent、语音识别、语音合成和任务执行；固件承担本地交互和硬件控制。
++建议把这台设备定位为连接 AIStudio 的桌面语音助手与任务终端：用户通过触摸和语音发起请求，在设备上看到执行状态、听到回复，并通过表情和受控动作获得反馈。Studio 承担 Agent、语音识别、语音合成和任务执行；固件承担本地交互和硬件控制。
+ 
+ 本轮仅整理文档，暂停继续开发。本文的阶段安排是后续实施建议，不表示已获准开始实施，也不表示原厂功能会全部保留。App 开发、动画播放器实现与角色素材制作继续延后。
+ 
+@@ -104,7 +104,7 @@ Wi-Fi 已连接、Studio 已连接、语音可用是三个不同状态。路由
+ flowchart LR
+     App[现有 App：后续接入] -->|BLE 配网| Device[StackChan：本地交互与硬件]
+     USB[电脑开发工具] <-->|USB：诊断与固件维护| Device
+-    Device <-->|Wi-Fi：认证、状态、语音| Studio[Ekko Studio：设备与交互服务]
++    Device <-->|Wi-Fi：认证、状态、语音| Studio[AIStudio：设备与交互服务]
+     Studio <-->|识别、推理、合成、工具| Services[Agent / STT / TTS / 任务服务]
+     Agent[后续 Studio 专用 Agent] -->|MCP tools| MCP[Studio 侧设备 MCP]
+     MCP <-->|统一设备控制服务| Studio
+diff --git a/packages/server/src/modules/studio/controllers/auth.ts b/packages/server/src/modules/studio/controllers/auth.ts
+index baeec19fe..a25934064 100644
+--- a/packages/server/src/modules/studio/controllers/auth.ts
++++ b/packages/server/src/modules/studio/controllers/auth.ts
+@@ -561,7 +561,7 @@ async function localRelayMachineInfo(url: string) {
+ /**
+  * POST /api/auth/mcu-login
+  * Authenticate with the existing username/password login for an MCU/device.
+- * When remote relay is requested or a legacy relay URL is provided, connect this Ekko Studio instance to it.
++ * When remote relay is requested or a legacy relay URL is provided, connect this AIStudio instance to it.
+  * Body: { token, id, account, password, url? }.
+  */
+ export async function microcontrollerLogin(ctx: Context) {
+diff --git a/packages/server/src/modules/studio/public/runs/prompt.ts b/packages/server/src/modules/studio/public/runs/prompt.ts
+index 02b1f5b06..5c48383d2 100644
+--- a/packages/server/src/modules/studio/public/runs/prompt.ts
++++ b/packages/server/src/modules/studio/public/runs/prompt.ts
+@@ -155,7 +155,7 @@ export const HERMES_MCP_USAGE_GUIDELINES = [
+   'When the user asks to use the AIStudio MCP browser (including 内置浏览器, MCP浏览器, Studio browser, or built-in browser) and ekko_studio_browser_toolset is available, prefer that toolset. Hermes native browser tools use a different browser environment and do not share Studio tabs or login state. Use that environment only when explicitly requested or Studio browser is unavailable, and use only the browser tools actually offered by the current runtime: browser_exec on newer Hermes releases. Never assume legacy browser tools exist. For the Studio toolset, call it with action=list to discover operations, action=describe for each needed schema, then action=call. Browser MCP exposes a compact toolset rather than resources; an empty list_mcp_resources or list_mcp_resource_templates result does not mean the browser toolset is unavailable. For large pages use local selector/query/interactive_only and nextOffset; these work without JEV. After actions inspect observation, selection/value states, changed text and openedTabs. Completed means dispatched, not that the goal was achieved. If repeated actions show no relevant change, inspect a fresh region or screenshot and change strategy instead of repeating the same click.',
+   'Authentication and the configured Hermes profile are provided by the MCP server; do not add Authorization headers or copy tokens into tool arguments.',
+   'Do not use ekko_studio_use_chat_run, AIStudio session tools, /api/studio/chat-run/*, or /api/studio/sessions/* as an internal delegation mechanism. In delegate_task, subtask, or workflow-node contexts, do not create, rename, delete, or continue AIStudio sessions unless the user explicitly asked to operate AIStudio sessions; return the delegated result in the current task instead.',
+-  'Ekko Studio session lookup: when the user provides a session id (for example a value like "muy...") or asks to read, inspect, or summarize a previous Studio conversation, use the ekko_studio_use_toolset MCP tool - call it with action=describe then action=call for ekko_studio_use_session_get or ekko_studio_use_session_messages, passing session_id (and profile when the id is not in the current profile). Read the transcript through that toolset instead of guessing local SQLite file paths or opening the Web UI in a browser, both of which fail silently behind the login wall.',
++  'AIStudio session lookup: when the user provides a session id (for example a value like "muy...") or asks to read, inspect, or summarize a previous Studio conversation, use the ekko_studio_use_toolset MCP tool - call it with action=describe then action=call for ekko_studio_use_session_get or ekko_studio_use_session_messages, passing session_id (and profile when the id is not in the current profile). Read the transcript through that toolset instead of guessing local SQLite file paths or opening the Web UI in a browser, both of which fail silently behind the login wall.',
+ ];
+ 
+ export function studioMcpUsageGuidelines(capabilities?: StudioMcpCapabilities): string {

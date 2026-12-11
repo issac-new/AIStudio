@@ -1,7 +1,8 @@
 diff --git a/packages/client/src/components/hermes/chat/MarkdownRenderer.vue b/packages/client/src/components/hermes/chat/MarkdownRenderer.vue
+index 562445862..64e1f7256 100644
 --- a/packages/client/src/components/hermes/chat/MarkdownRenderer.vue
 +++ b/packages/client/src/components/hermes/chat/MarkdownRenderer.vue
-@@ -27,6 +27,11 @@
+@@ -27,6 +27,11 @@ import { personWorkspacePreviewContext } from '@/components/hermes/person/task-n
  
  const personWorkspaceContext = inject(personWorkspacePreviewContext, null)
  
@@ -13,16 +14,16 @@ diff --git a/packages/client/src/components/hermes/chat/MarkdownRenderer.vue b/p
  const LATEX_FENCE_LANGS = new Set(['latex', 'tex', 'math', 'katex'])
  function getFenceLanguage(info: string): string {
    return info.trim().split(/\s+/)[0]?.toLowerCase() ?? ''
-@@ -63,6 +68,8 @@
-     strict: 'ignore',
+@@ -64,6 +69,8 @@ function renderLatexFence(content: string): string {
    })}</div>`
  }
-+
-+const ideDeferLocalMedia = inject<boolean>('ideDeferLocalMedia', true)
  
++const ideDeferLocalMedia = inject<boolean>('ideDeferLocalMedia', true)
++
  const props = withDefaults(defineProps<{
      content: string
-@@ -288,6 +295,12 @@
+     mentionNames?: string[]
+@@ -288,6 +295,12 @@ const renderedHtml = computed(() => {
        try { decodedPath = decodeURIComponent(decodedPath) } catch { /* Keep literal paths. */ }
        return `src="${md.utils.escapeHtml(props.resolveImageUrl(normalizeLocalFilePath(decodedPath)))}"`
      }
@@ -35,7 +36,7 @@ diff --git a/packages/client/src/components/hermes/chat/MarkdownRenderer.vue b/p
      const downloadUrl = getDownloadUrl(normalizeLocalFilePath(path))
      return `src=${quote}${downloadUrl}${quote}`
    })
-@@ -307,8 +320,11 @@
+@@ -307,8 +320,11 @@ const renderedHtml = computed(() => {
      // downloadable document, so keep the player instead of opening source view.
      if (hasExtension(path, VIDEO_EXTENSIONS)) {
        const downloadUrl = getDownloadUrl(path)
@@ -48,7 +49,7 @@ diff --git a/packages/client/src/components/hermes/chat/MarkdownRenderer.vue b/p
          <div class="markdown-video-footer">
            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
              <polygon points="5 3 19 12 5 21 5 3"/>
-@@ -321,8 +337,11 @@
+@@ -321,8 +337,11 @@ const renderedHtml = computed(() => {
      // Audio files: render as inline audio player
      if (hasExtension(path, AUDIO_EXTENSIONS)) {
        const downloadUrl = getDownloadUrl(path)

@@ -26,6 +26,9 @@ export const platformRoutePolicies: PlatformRoutePolicy[] = [
   { method: 'POST', pathPattern: '/api/auth/app-login', access: 'public' },
   { method: 'POST', pathPattern: '/api/auth/mcu-login', access: 'public' },
   { method: 'POST', pathPattern: '/api/auth/matrix-login', access: 'public' },
+  // 上游 v0.8.41 新增：手机 App 连接令牌续期。与登录入口同类——不带会话，自带凭据校验
+  // （验签、只认 app 连接令牌、连接被撤销即拒）。凭据有效期语义记吸收总账 P190。
+  { method: 'POST', pathPattern: '/api/auth/app-token/refresh', access: 'public' },
 
   // userenv 读写均按 :name 授权，授权先于目录存在性与文件读写。
   { method: 'GET', pathPattern: '/api/userenv/profiles/:name/env', access: 'profile', profileParam: 'name' },

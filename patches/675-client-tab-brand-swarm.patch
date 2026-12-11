@@ -19,7 +19,6 @@
    <style>
      html,
      body,
-
 --- a/packages/client/public/manifest.webmanifest
 +++ b/packages/client/public/manifest.webmanifest
 @@ -1,7 +1,7 @@

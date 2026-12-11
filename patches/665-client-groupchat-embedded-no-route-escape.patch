@@ -1,8 +1,8 @@
 diff --git a/packages/client/src/views/hermes/GroupChatView.vue b/packages/client/src/views/hermes/GroupChatView.vue
+index d8df8cc42..c894fd318 100644
 --- a/packages/client/src/views/hermes/GroupChatView.vue
 +++ b/packages/client/src/views/hermes/GroupChatView.vue
-@@ -43,9 +43,13 @@
-     const roomId = routeRoomId.value
+@@ -44,7 +44,11 @@ async function syncRouteRoom() {
      if (!roomId) {
          if (!store.currentRoomId && store.rooms.length > 0) {
              const firstRoomId = store.rooms[0].id
@@ -15,4 +15,3 @@ diff --git a/packages/client/src/views/hermes/GroupChatView.vue b/packages/clien
              if (!disposed && routeRoomId.value === firstRoomId && store.currentRoomId !== firstRoomId) await store.joinRoom(firstRoomId)
          }
          return
-     }
