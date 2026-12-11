@@ -845,3 +845,4 @@
 {"at":"2026-12-11T20:18:40Z","spec":"docs/superpowers/specs/2026-12-12-yuan-sweep-red-closeout.md","receipt":"61b727d77e21b7e4dc3e293f7e0d5380e895936b","commit":"5f546a459"}
 {"at":"2026-12-11T20:25:19Z","spec":"docs/superpowers/specs/2026-12-12-release-packages-receipt-exempt.md","receipt":"06ae839d7ee344e1af0081885414fc7842dfb628","commit":"0900abb82"}
 {"at":"2026-12-11T20:25:33Z","spec":"docs/superpowers/specs/2026-12-12-release-packages-receipt-exempt.md","receipt":"8b8212af963ccb8c165ee8089dba408a04cbf1a1","commit":"f78c920f1"}
+{"at":"2026-12-11T23:52:56Z","spec":"docs/superpowers/specs/2026-12-11-release-v1.0.31-overlay.md","receipt":"b3f5c45fe4eb3736da8066739fd7e02216df876a","commit":"77f3983f1"}
