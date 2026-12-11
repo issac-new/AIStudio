@@ -118,3 +118,33 @@ DESIGN_SYNC: touched（docs/DESIGN.md）
 
 - 6.3 节验证分层里的发布准出描述随门池变化同步（新增入池的门、迁移与架构检查器、API 面登记）。行数不变——该文件行数被白皮书锚点引用。
 - 其余无。
+
+## 任务卡
+
+### 完成条件
+
+十二个缺口门里因基础设施未建而无法通过的七个门，各自依赖的检查器、观察管线与登记簿建成，逐门实测为 PASS，并经 `.qgate/qgate.yaml` 的 `enableGates` 复活进发布门池：`npm run arch:check`、`npm run db:migrate:check`、API 面观察管线（枚举器、入库登记、四个契约门）、债务登记簿。同批收掉三项：两个验证器读配置不再执行配置内容；发布门回执的门池清单只出现真实门 id；登记端点面对平台路由政策清单逐条交叉核对。
+
+### 输入与来源
+
+本规格「背景」节记录的接入事实（`custom/qgate/src` 的执行器契约）与四项现状实测；规则依据取自 `AGENTS.md` 目录导航 config/ 行、`architecture-ratchet.test.ts` 的 K21 头注、`custom/server/AGENTS.md` 的 K22；平台路由政策清单 `registries/server/platform-route-policy.ts`（批二已逐条对真实路由栈验证）；挂账台账 `docs/superpowers/specs/2026-12-08-systemic-retro-pending-batch.md`；订正的输入是 2026-12-12 的独立验收读数（「验证」节的变更 3 订正条）。
+
+### 工作流边界
+
+改动面是三份检查器脚本 `scripts/arch-check.mjs`、`scripts/db-migrate-check.mjs`、`scripts/api-contract.mjs`，枚举器 `custom/server/platform/api-surface-enumeration.ts`，两份基线 `config/arch-baseline.json` 与 `config/db-stores.json`，入库登记 `registries/server/api-contract.json`，债务登记簿 `.qgate/registers/debt.json`，六个项目覆盖门 `.qgate/gates/`，`package.json` 的两个脚本，`config/mechanism-budget.json`，`skills/swarm-yuan/scripts/` 的 `inventory-verify.sh` 与 `inventory-update.sh` 及其测试，`scripts/platform/release/release-gate.mjs`，以及各自的测试与本规格、`docs/DESIGN.md`。枚举器只读 `vendor/` 里的装配文件，不改 `vendor/**`；不执行 `registerRoutes`；不建迁移框架（D3）；不改挂账台账的口径（D9）。
+
+### 工具与副作用
+
+枚举器在子进程里用 ts-node 加载路由模块，加载前把 HOME、HERMES_HOME、HERMES_WEB_UI_HOME 指向临时目录，结束后恢复并删除临时目录；被加载模块留下的定时器与句柄由子进程显式退出回收。升级复演只在临时路径上建库，不碰用户目录。`node scripts/api-contract.mjs write --yes` 会整份重写入库登记，只能在差异评审之后执行。机制预算里 npmScripts 与 scripts 各加 3，上限随在册数上调；三个检查器脚本与债务登记簿在预算的退役登记里各有一条（判定器为文件是否仍在）。本批给发版流程留下两个要人做的动作：打完发布标签后把登记里的 `releasedTag` 改成新标签；发版时用 `--capture-baseline` 重录库表基线。
+
+### 结果与证据
+
+本规格「验证」节记录各变更的真树读数、变异探针（变更 1 四条、变更 2 四条、变更 3 五条与订正七条、变更 5 四条、变更 6 三条）、七门逐门实测与合并档回归。
+
+### 异常与恢复
+
+检查器自身出错时退出码是 2（基线里有规则表没有的条目、扫描面为空、路由模块加载失败、补充登记抽取不完整），门禁内核按未定处理，不当作通过；先看点名的文件与行号。观察面对不上入库登记时 `observe --check` 退出 1 并逐条列出差异：端点有增删就先评审（新路由是否登记了路由政策、有没有消费者调用），确认后再 `write --yes`。交叉核对守门变红说明登记与路由政策清单对不上，修枚举器或政策清单，不改守门。架构规则违例数超过基线时，修违例或经用户裁决后上调基线，检查器自己不放宽。
+
+### 验收反例
+
+枚举器读栈时把路由器前缀再拼一遍，登记里出现 `/api/x/api/x/y` 形态的路径，守门与门仍通过，判红例：交叉核对守门须点名叠写路径与悬空的政策条目。架构检查器的规则表被删空或扫描面为空却退出 0，判红例：须退出 2。升级复演被掏空、测试点数低于 `minTotal`，判红例：门须转为未定。债务登记簿里出现 high 或 critical 而没有 `dueDate`，或引用的台账条目不存在，判红例：守门与门须拦。`precheck.conf` 里带命令替换，验证器读配置时执行了它，判红例。发布门回执的 `gatePool` 里出现内建步的简名（如 `basic-check`），判红例。

@@ -929,6 +929,46 @@
         "path": "scripts/zcode-engine.mjs",
         "find": "function missingDependencies"
       }
+    },
+    {
+      "id": "arch-check",
+      "owner": "quality",
+      "reviewBy": "2027-03-12",
+      "retireWhen": "架构规则改由通用的导入图检查工具执行（引入 eslint 或 dependency-cruiser 一类工具并经 patches 入册，四条规则迁入其规则表）时退役；architecture.fitness 门从 enableGates 撤销时同批删除",
+      "check": {
+        "type": "filePresent",
+        "path": "scripts/arch-check.mjs"
+      }
+    },
+    {
+      "id": "db-migrate-check",
+      "owner": "quality",
+      "reviewBy": "2027-03-12",
+      "retireWhen": "仓里引入迁移框架并出现迁移文件、升级复演由迁移框架自带的测试替代时退役；schema.migration-safety 门从 enableGates 撤销时同批删除",
+      "check": {
+        "type": "filePresent",
+        "path": "scripts/db-migrate-check.mjs"
+      }
+    },
+    {
+      "id": "api-contract",
+      "owner": "quality",
+      "reviewBy": "2027-03-12",
+      "retireWhen": "API 面改由运行中的服务导出或上游文档生成覆盖 overlay 域，且消费者调用改为集中常量表、不再靠源码扫描推断时退役；四个 api 契约门从 enableGates 撤销时同批删除",
+      "check": {
+        "type": "filePresent",
+        "path": "scripts/api-contract.mjs"
+      }
+    },
+    {
+      "id": "debt-register",
+      "owner": "quality",
+      "reviewBy": "2027-03-12",
+      "retireWhen": "挂账台账改成结构化的机检账本、债务登记簿不再是 Markdown 台账的投影时，登记簿并入该账本后退役",
+      "check": {
+        "type": "filePresent",
+        "path": ".qgate/registers/debt.json"
+      }
     }
   ]
 }
