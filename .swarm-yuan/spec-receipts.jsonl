@@ -844,3 +844,4 @@
 {"at":"2026-12-11T19:08:17Z","spec":"docs/superpowers/specs/2026-12-12-vendor-upgrade-agent-v1002-studio-v0841.md","receipt":"d78752aa2d0a936e6ad27841b12006c91b009cf0","commit":"c1ab85264"}
 {"at":"2026-12-11T20:18:40Z","spec":"docs/superpowers/specs/2026-12-12-yuan-sweep-red-closeout.md","receipt":"61b727d77e21b7e4dc3e293f7e0d5380e895936b","commit":"5f546a459"}
 {"at":"2026-12-11T20:25:19Z","spec":"docs/superpowers/specs/2026-12-12-release-packages-receipt-exempt.md","receipt":"06ae839d7ee344e1af0081885414fc7842dfb628","commit":"0900abb82"}
+{"at":"2026-12-11T20:25:33Z","spec":"docs/superpowers/specs/2026-12-12-release-packages-receipt-exempt.md","receipt":"8b8212af963ccb8c165ee8089dba408a04cbf1a1","commit":"f78c920f1"}

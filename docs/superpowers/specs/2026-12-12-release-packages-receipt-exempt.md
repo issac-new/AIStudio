@@ -27,8 +27,9 @@
 
 ## 验证
 
-- 守门测试 `npx vitest run scripts/__tests__/release-packages-consistency.test.ts`：待回填。
-- 变异探针：待回填。
+- 守门测试 `npx vitest run scripts/__tests__/release-packages-consistency.test.ts`：9 用例通过（原七态加本批两态）。新加的入库态用例先断言夹具前提成立（`git status --porcelain` 对回执导出「 M」），再断言打包器既不以脏树拒绝、也不以回执不可用拒绝。
+- 变异探针（改坏打包脚本后单跑本文件，再还原复跑）：① 去掉回执豁免（批三原样的判定）→「入库的回执被准出链改写」1 例红，其余 8 例过；② 豁免面放宽到整个 `.qgate` 目录 →「回执之外的 .qgate 入库文件有未提交改动」1 例红，其余 8 例过。还原后 9 例通过。探针①做过两次：第一次的改法把脚本改出了语法错误，九例全红，不算数；按「只去掉那一段路径排除」重做后读数如上。
+- 相邻面（设计正本一句改动、设计文档索引重生成之后）：`docs-ssot-guard`、`interactive-training-manual`、`gen-doc-indexes`、`version-current-values-guard`、`aistudio-technical-whitepaper` 五个文件 88 用例通过；`node scripts/maintenance/gen-doc-indexes.mjs` 0 项问题。
 - 真实链路：回填读数记发版规格 `2026-12-11-release-v1.0.31-overlay.md`（准出链跑完后回执为未提交改动时打包器放行）。
 
 ## 设计文档影响
