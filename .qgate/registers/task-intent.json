@@ -1,26 +1,34 @@
 {
-  "taskId": "n39-1821-harness-gates-20261209",
-  "statement": "N39-18/19/20/21 推演守门与推送留痕硬化批——用户 2026-12-09 令「完成未做」：vitest 失败输出可见、降级与缺席放行留痕、入口清配置类 GIT 变量、钉锚夹具显式 master 分支；两守门测试＋五枚变异探针；台账回填并新增 N39-22",
+  "taskId": "release-v1031-overlay-20261212",
+  "statement": "v1.0.31-overlay 发版批：整体包版本进位与发布说明、发版前清偿两批（技能全量回归四个存量红 0900abb82、打包前一致性闸自锁 f78c920f1）、最终树 77f3983f1 全量 26 面读数回填；借卡用于主干合并推送与发布后证据回填",
   "scope": [
-    "simharness/**",
-    "custom/__tests__/**",
+    ".qgate/registers/**",
+    ".qgate/release-gate.json",
     "custom/qgate/**",
+    "custom/__tests__/**",
     ".swarm-yuan/**",
     "docs/**",
-    ".qgate/registers/**"
+    "vendor/**",
+    "patches/**",
+    "team/**",
+    "skills/**",
+    "scripts/**",
+    "simharness/**",
+    "registries/**",
+    "config/db-stores.json",
+    "package.json",
+    "package-lock.json",
+    "RELEASE-MANIFEST.json",
+    "RELEASE-NOTES.md",
+    "README.md",
+    "AGENTS.md"
   ],
   "acceptance": [
-    "When run-gates.sh 内 vitest 返回非 0 Then 完整输出照常打印且退出码透传",
-    "When 回归矩阵降级或缺席降级放行 Then gate-deny.jsonl 各多一条带退出码的 prepush-bypass",
-    "When 带 GIT_CONFIG_PARAMETERS 进入 run-gates.sh Then 夹具环境已无该变量",
-    "When 苹果版 git 环境跑钉锚测试 Then 3 例通过"
+    "When 发版分支最终代码树跑全量回归 Then 26 面 26 通过 0 失败 0 未执行",
+    "When npm run release:gate 与 npm run release:packages Then 准出回执 complete 且整体包与 SHA256SUMS 落 dist/release",
+    "When 打注解标签 v1.0.31-overlay Then 标签指向打包提交",
+    "When GitHub Release 与 ModelScope 本地仓发布 Then 三件资产字节数与哈希逐件相等"
   ],
-  "confirmedBy": "用户 2026-12-09 对「完成未做」的指令",
-  "confirmedAt": "2026-12-09T01:51:13.860Z",
-  "revisions": [
-    {
-      "at": "2026-12-09T01:51:13.860Z",
-      "reason": "登记文件自身与两道门绑定属随批机械件（N38 批同款）——补 .qgate/registers/** 与 custom/qgate/** 门绑定文件进范围"
-    }
-  ]
+  "confirmedBy": "用户 2026-12-11 的发版指令（GitHub 与 ModelScope 两个通道）及其后的继续指令；范围与验收由执行会话拟定",
+  "confirmedAt": "2026-12-11T23:53:13.684Z"
 }
