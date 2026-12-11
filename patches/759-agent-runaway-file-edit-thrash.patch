@@ -1,5 +1,5 @@
 diff --git a/agent/runaway_guard.py b/agent/runaway_guard.py
-index a711992b41..c240c82aa5 100644
+index a711992b..c240c82a 100644
 --- a/agent/runaway_guard.py
 +++ b/agent/runaway_guard.py
 @@ -36,6 +36,10 @@ RUNAWAY_SIGNALS = (
@@ -69,3 +69,48 @@ index a711992b41..c240c82aa5 100644
      def _check_exact_result_repeat(self, tool: str, result_fp: str) -> Optional[RunawaySignal]:
          """同工具内同一结果连续重复；跨工具的"结果不变"归 unchanged_progress_repeat。"""
          n = 0
+diff --git a/tests/agent/test_runaway_guard.py b/tests/agent/test_runaway_guard.py
+index 73b5332f..07c5d912 100644
+--- a/tests/agent/test_runaway_guard.py
++++ b/tests/agent/test_runaway_guard.py
+@@ -37,9 +37,11 @@ def _feed(guard, steps):
+ 
+ class TestSixSignals:
+     def test_vocabulary_frozen(self):
++        # 七项：2026-11-05 批 T3（补丁 759）增补 file_edit_thrash，冻结断言随之扩展。
+         assert RUNAWAY_SIGNALS == (
+             "exact_action_repeat", "exact_result_repeat", "same_error_family",
+             "abab_action_cycle", "polling_repeat", "unchanged_progress_repeat",
++            "file_edit_thrash",
+         )
+ 
+     def test_exact_action_repeat(self):
+@@ -133,3 +135,28 @@ class TestWiring:
+         for _ in range(4):
+             observe_tool_step(agent, "z", {}, "w")
+         assert agent.interrupts, "INTERRUPT=1 时信号应触发 agent.interrupt"
++
++
++class TestFileEditThrash:
++    """第七信号（补丁 759）：同文件反复编辑且其间验证连续失败才叫颤振。"""
++
++    @staticmethod
++    def _steps(path_of, fails_at):
++        return [
++            ("patch", {"path": path_of(i), "old_string": f"old {i}", "new_string": f"new {i}"},
++             f"error: patch failed on attempt {i}" if i in fails_at else f"ok {i}")
++            for i in range(5)
++        ]
++
++    def test_same_file_edits_with_failures_signal_at_threshold(self):
++        sig, idx = _feed(RunawayGuard(), self._steps(lambda i: "a.py", {1, 3}))
++        assert sig is not None and sig.signal == "file_edit_thrash" and sig.count == 5
++        assert idx == 4  # 前 4 次不够阈值，第 5 次才报
++
++    def test_clean_multistep_rewrite_not_signaled(self):
++        sig, idx = _feed(RunawayGuard(), self._steps(lambda i: "a.py", set()))
++        assert sig is None and idx is None
++
++    def test_edits_spread_over_files_not_thrash(self):
++        sig, idx = _feed(RunawayGuard(), self._steps(lambda i: f"m{i}.py", {1, 3}))
++        assert sig is None and idx is None

@@ -1,8 +1,8 @@
 diff --git a/approval/gate.py b/approval/gate.py
-index 91b55132..91ed7027 100644
+index 552fd77e..ce0e2496 100644
 --- a/approval/gate.py
 +++ b/approval/gate.py
-@@ -1604,3 +1604,24 @@ def check_execute_code_guard(code: str, env_type: str, has_host_access: bool = F
+@@ -1653,3 +1653,24 @@ def check_execute_code_guard(code: str, env_type: str, has_host_access: bool = F
  
  # Load permanent allowlist from config on module import
  load_permanent_allowlist()
@@ -29,7 +29,7 @@ index 91b55132..91ed7027 100644
 +check_dangerous_command = _ledgered_guard(tool="terminal", mode=_approval_ledger_mode)(check_dangerous_command)
 diff --git a/tests/tools/test_approval_ledger.py b/tests/tools/test_approval_ledger.py
 new file mode 100644
-index 00000000..b4d5c775
+index 00000000..5a1b1287
 --- /dev/null
 +++ b/tests/tools/test_approval_ledger.py
 @@ -0,0 +1,179 @@
@@ -39,7 +39,7 @@ index 00000000..b4d5c775
 +
 +import pytest
 +
-+from tools import approval
++from approval import gate as approval  # 上游 v1.0.x 把 tools/approval.py 迁到 approval/gate.py
 +from tools.approval_ledger import ledgered_guard, record_approval_decision
 +
 +
@@ -214,7 +214,7 @@ index 00000000..b4d5c775
 +        assert _records(tmp_path) == []
 diff --git a/tools/approval_ledger.py b/tools/approval_ledger.py
 new file mode 100644
-index 00000000..3d849c78
+index 00000000..40691332
 --- /dev/null
 +++ b/tools/approval_ledger.py
 @@ -0,0 +1,148 @@

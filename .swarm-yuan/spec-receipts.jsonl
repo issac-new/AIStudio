@@ -826,4 +826,8 @@
 {"at":"2026-12-11T00:29:20Z","spec":"docs/superpowers/specs/2026-12-11-walkthrough-probe-isolated-home-leak.md","receipt":"7788a2b15d3847cc94a95a6d67be8e002153b824","commit":"be55cee08"}
 {"at":"2026-12-11T00:30:14Z","spec":"docs/superpowers/specs/2026-12-11-walkthrough-probe-isolated-home-leak.md","receipt":"219aa8ec58529fb3325059ffc43078276cebd9b7","commit":"dc620c9e5"}
 {"at":"2026-12-11T00:30:14Z","spec":"docs/superpowers/specs/2026-12-11-release-v1.0.31-overlay.md","receipt":"6d0634136223e436b8836d1c931d77f2d0603311","commit":"dc620c9e5"}
+{"at":"2026-12-11T05:05:35Z","spec":"docs/superpowers/specs/2026-12-11-vendor-upgrade-agent-v1001.md","receipt":"ed285de9da5940976ebad50047d3ef997541276c","commit":"0e8e619ab"}
+{"at":"2026-12-11T06:00:47Z","spec":"docs/superpowers/specs/2026-12-11-vendor-upgrade-agent-v1001.md","receipt":"3677f30e17fc0adb6ba28ab73415043cbde2ea4c","commit":"eb8f86be4"}
+{"at":"2026-12-11T06:00:47Z","spec":"docs/superpowers/specs/2026-12-11-agent-patch-tests-red-closeout.md","receipt":"ecbee0ca097c865a899e8ca25eed9ae236dea926","commit":"eb8f86be4"}
+{"at":"2026-12-11T08:45:19Z","spec":"docs/superpowers/specs/2026-12-11-vendor-upgrade-agent-v1001.md","receipt":"b6009509ed4eee0055db05f911f3e88817469da1","commit":"78e956f4a"}
 {"at":"2026-12-11T13:27:02Z","spec":"docs/superpowers/specs/2026-12-11-api-contract-direct-run-guard.md","receipt":"5837c8984b1367dc0e8108d2618928345404643a","commit":"3ec787d89"}

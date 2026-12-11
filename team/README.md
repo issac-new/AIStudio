@@ -12,9 +12,17 @@ This repository distributes a multi-agent team configuration for Hermes Agent. E
 
 ### Version
 
-Current: **v1.0.0-team.1** (base upgrade 2026-12-08: hermes-agent v0.23.6 → v1.0.0, so the extension counter restarts at 1; full 3-segment base tracks vendor/VENDOR.md, `-team.N` is our extension release count; truth source: [VERSION](VERSION)). Previous line: v0.23.6-team.6.
+Current: **v1.0.1-team.1** (base upgrade 2026-12-11: hermes-agent v1.0.0 → v1.0.1, so the extension counter restarts at 1; full 3-segment base tracks vendor/VENDOR.md, `-team.N` is our extension release count; truth source: [VERSION](VERSION)). Previous line: v1.0.0-team.1.
 
-### What changed in this release (v1.0.0-team.1, 2026-12-08)
+### What changed in this release (v1.0.1-team.1, 2026-12-11)
+
+Upstream base moves from hermes-agent **v1.0.0** (`2e0157dd93`) to **v1.0.1** (`1432f26bd6`), so the extension counter restarts at 1 (spec `docs/superpowers/specs/2026-12-11-vendor-upgrade-agent-v1001.md`). Upstream calls 1.0.1 a patch release, but the window holds 1545 commits and 3044 changed files, and its full release notes are promised for 1.1.0, so this batch relies on this repository's own regression matrix.
+
+- **The agent baseline is replaced and the 121 agent-side patches are re-anchored on it**: 119 apply unchanged; 595 and 707 were ported (707 keeps both import lines where upstream and the patch added one at the same spot). No patch target was deleted or renamed upstream, and the patch routing table is unchanged.
+- **The `hermes-desktop-plugins` skill moves to 1.0.1**: its reference to the upstream plugin SDK guide follows the docs site from `website/docs/` to `apps/docs/content/en/`.
+- **Install docs move their checkout tag to v1.0.1.** `requirements.txt` keeps its `<1.1` upper bound, which already covers 1.0.1. No profile or host patch changes. This release does not update the host install tree.
+
+### What changed in v1.0.0-team.1 (2026-12-08)
 
 Upstream base moves from hermes-agent **v0.23.6** (`a6d60eda2a`) to **v1.0.0** (`2e0157dd93`), so the extension counter restarts at 1 (spec `docs/superpowers/specs/2026-12-08-vendor-upgrade-agent-v1000.md`):
 
@@ -95,7 +103,7 @@ Upstream base hermes-agent **v0.23.2 → v0.23.3** (`caafe5389a`, 1675 commits /
 - Previous releases in the 0.23.0 base line: v0.23.0-team.1..team.2 (below).
 
 ### What changed in v0.23.0-team.1 (2026-11-06)
-The current AIStudio **1.0.31-overlay** distribution carries agent teams **v1.0.0-team.1** (repo head; published assets: 1.0.29 carried v0.23.6-team.6; 1.0.18–1.0.20 carried v0.23.3-team.2, 1.0.21 carried v0.23.4-team.1, 1.0.22 carried v0.23.5-team.2, 1.0.23 and 1.0.24 carried v0.23.6-team.1, 1.0.25 carried v0.23.6-team.2, 1.0.26 carried v0.23.6-team.3, 1.0.27 carried v0.23.6-team.4, 1.0.28 carried v0.23.6-team.5), hermes-agent upstream **1.0.0** (repo head), yuan **v2.107.4**, and Ycode **4.2.0** (repo head; the published 1.0.18 and 1.0.19 assets carried 3.18.2, 1.0.20 through 1.0.28 carried 4.0.0). These module versions are independent; the yuan and Ycode versions are not part of the team extension counter.
+The current AIStudio **1.0.31-overlay** distribution carries agent teams **v1.0.1-team.1** (repo head; published assets: 1.0.30 carried v1.0.0-team.1; 1.0.29 carried v0.23.6-team.6; 1.0.18–1.0.20 carried v0.23.3-team.2, 1.0.21 carried v0.23.4-team.1, 1.0.22 carried v0.23.5-team.2, 1.0.23 and 1.0.24 carried v0.23.6-team.1, 1.0.25 carried v0.23.6-team.2, 1.0.26 carried v0.23.6-team.3, 1.0.27 carried v0.23.6-team.4, 1.0.28 carried v0.23.6-team.5), hermes-agent upstream **1.0.1** (repo head), yuan **v2.107.4**, and Ycode **4.2.0** (repo head; the published 1.0.18 and 1.0.19 assets carried 3.18.2, 1.0.20 through 1.0.28 carried 4.0.0). These module versions are independent; the yuan and Ycode versions are not part of the team extension counter.
 
 - **Base bump only**: hermes-agent base v0.22.7 → v0.23.0 (vendor upgrade 2026-11-06, spec `docs/superpowers/specs/2026-11-06-vendor-upgrade-agent-v0230.md`); extension counter reset to 1. No profile content changes.
 

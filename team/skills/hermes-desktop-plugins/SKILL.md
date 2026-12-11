@@ -1,7 +1,7 @@
 ---
 name: hermes-desktop-plugins
 description: Write desktop app plugins that add UI panes and commands.
-version: 1.0.0
+version: 1.0.1
 platforms: [linux, macos, windows]
 metadata:
   hermes:
@@ -20,7 +20,7 @@ changes. A plugin can also talk to its own Python backend namespace
 system (`~/.hermes/plugins/`) is otherwise documented separately.
 
 Full human reference (every export, area payloads, backend, security):
-`website/docs/developer-guide/desktop-plugin-sdk.md`.
+`apps/docs/content/en/developer-guide/desktop-plugin-sdk.md`.
 
 ## When to Use
 

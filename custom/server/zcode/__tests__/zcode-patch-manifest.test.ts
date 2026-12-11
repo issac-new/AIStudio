@@ -89,7 +89,7 @@ describe('diffGitSections：两种文件头写法都认', () => {
     expect(diffGitSections(text).map((s) => s.to)).toEqual(['x/one.ts', 'x/two.ts'])
   })
 
-  it('patches/series 在册补丁全量解析：文件头段数=987（改动前只认出 951）', () => {
+  it('patches/series 在册补丁全量解析：文件头段数=989（改动前只认出 951）', () => {
     const series = readFileSync(resolve(PATCHES_DIR, 'series'), 'utf8')
       .split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'))
     expect(series.length).toBe(514)
@@ -104,7 +104,10 @@ describe('diffGitSections：两种文件头写法都认', () => {
     //        + 2 补丁 834（验收报告 unverified：acceptance_report 与 kanban_tools_schemas 两段）
     //        − 1 补丁 541 v0.8.40 重锚摘段（上游整删 useStarInvitation.ts，该段随文件消亡）
     //        + 1 补丁 541 追加 PageSidebarNav 段（上游 star 拆除把 openHistory 悬空路由名留在 :36）
+    //        + 2 补丁 600 与 759 各多改一个测试文件（600 的占位指派人守卫让上游 test_kanban_tools.py
+    //          四条用例变红；759 扩了失控词表却没带上 401 的冻结断言。存量红清偿批，规格
+    //          2026-12-11-agent-patch-tests-red-closeout）
     //       （2026-12-11 实测；series 变更时随实数更新）
-    expect(sections).toBe(987)
+    expect(sections).toBe(989)
   })
 })

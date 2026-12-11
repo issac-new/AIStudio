@@ -5,8 +5,9 @@ independent（review handoff 缺失拒/逐条 AC 报告放/周期闭合拒）、
 fail-closed、非法等级值建卡即拒。
 
 2026-11-19 结果交付批：independent 的放行判据从「事件时序」升级为「当前评审周期的
-逐条 AC 验收报告 + reviewer≠implementer」；本文件随 runtime 覆盖层部署，替换
-patch 775 中的旧版测试。
+逐条 AC 验收报告 + reviewer≠implementer」；当时只随 runtime 覆盖层部署，补丁链里的
+patch 775 仍是旧版测试（对现行代码 3 条红）。2026-12-11 回植补丁链：本文件改由
+patch 775 交付，覆盖层副本与之逐字节一致。
 """
 
 from __future__ import annotations

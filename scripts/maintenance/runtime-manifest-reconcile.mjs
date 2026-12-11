@@ -52,16 +52,14 @@ const CHARACTERIZED = {
     category: 'runtime-ahead',
     note: 'HumanGate 决策 grant 只读消费者（约 196 行）为 runtime 独有扩展，未回植补丁链',
   },
-  // —— mixed：规格称「runtime 缺补丁段」，补丁链重放实测证伪——三者的 runtime 副本都是
+  // —— mixed：规格称「runtime 缺补丁段」，补丁链重放实测证伪——两者的 runtime 副本都是
   //    领先演进（重放态独有的是被 runtime 重写掉的旧形态），按规格 D3 同步会回退活体功能，
   //    本批只定性不同步；根治=把 runtime 版回植补丁链（挂账，见对账报告）。
+  //    原在这里的第三条 tests/hermes_cli/test_kanban_verification_levels.py 已于 2026-12-11
+  //    回植补丁链（patch 775 交付新版），覆盖层副本与补丁链产出逐字节一致，回到「一致」类。
   'hermes_cli/kanban_db_dispatch.py': {
     category: 'mixed',
     note: 'runtime 带 board-team-fence 强化版（_board_json_unreadable fail-closed＋board_team_keys 模块接入），补丁链停在 391/741 旧形态；同步会删掉活体围栏强化',
-  },
-  'tests/hermes_cli/test_kanban_verification_levels.py': {
-    category: 'mixed',
-    note: 'runtime 是 2026-11-19 结果交付批新版（逐条 AC 验收报告判据），文件头自述替换 775 的旧版测试；同步会把旧判据测试发回宿主',
   },
   'tests/hermes_cli/test_project_pause.py': {
     category: 'mixed',

@@ -1,8 +1,23 @@
 // 守门:变异探针的判定解析、汇总口径与「门会红、该绿时绿」实证（跑全部真实探针）。
 // spec: docs/superpowers/specs/2026-11-05-governance-truth-restoration.md（批次 B5）；
 // 基线与等价改写两类对照出自 docs/superpowers/specs/2026-12-10-formalgen-deepagent-absorption.md。
-import { describe, expect, it } from 'vitest'
+import { execFileSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { CASES, main, parseVerdict, roundOk, runCase, summarize } from '../mutation-probe.mjs'
+
+const root = resolve(import.meta.dirname, '..', '..')
+
+// 探针起真实的门禁子进程，依赖未入库的构建产物 custom/qgate/dist/cli.js。主检出里它常驻，
+// 新建的工作树与全新克隆里没有：此前全靠 qgate 测试面（它自己先构建）碰巧先建出来，而根
+// 测试面启动更早，探针必红——2026-12-11 v1.0.1 换血批合并档回归实录，14 个探针全 UNKNOWN。
+// 缺席即构建（与 scripts/mutation-probe.mjs 指出的补救命令同一条），不让守门依赖环境里碰巧存在的产物。
+beforeAll(() => {
+  if (!existsSync(resolve(root, 'custom', 'qgate', 'dist', 'cli.js'))) {
+    execFileSync('npm', ['run', 'qgate:build'], { cwd: root, stdio: 'ignore' })
+  }
+}, 180_000)
 
 describe('parseVerdict', () => {
   it('解析 PASS/FAIL/CONDITIONAL 行', () => {

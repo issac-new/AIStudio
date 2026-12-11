@@ -1,8 +1,8 @@
 diff --git a/agent/conversation_loop.py b/agent/conversation_loop.py
-index 48d00e0a..baf4193b 100644
+index 696e171..89b518b 100644
 --- a/agent/conversation_loop.py
 +++ b/agent/conversation_loop.py
-@@ -1816,6 +1816,53 @@ def _run_conversation_turn(
+@@ -1815,6 +1815,53 @@ def _run_conversation_turn(
          result.update(error=_COMPRESSION_TIMEOUT_FINAL_RESPONSE, partial=True, compression_exhausted=True)
      return result
  
@@ -56,7 +56,7 @@ index 48d00e0a..baf4193b 100644
  
  def run_conversation(
      agent,
-@@ -1850,6 +1897,11 @@ def run_conversation(
+@@ -1849,6 +1896,11 @@ def run_conversation(
  
      # Steer / redirect / interrupt set this mid-turn; the result reports whether the turn ran untouched.
      agent._turn_user_intervened = False
@@ -66,5 +66,5 @@ index 48d00e0a..baf4193b 100644
 +    # 无参考线文件=不作任何判定——累计用量统计由 state DB（usage_totals）原生承载。
 +    _profile_usage_watch(agent)
      turn_tool_tally.reset(agent)
+     agent._voice_review_reasoning = None
      # Images attached natively to this user turn stay visible to vision_analyze for the turn, so
-     # it does not embed the same pixels a second time into the same request (#76411).
