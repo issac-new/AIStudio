@@ -79,24 +79,11 @@ index f2ece3620..a1d323b1f 100644
      </div>
  
      <!-- Change password modal -->
-diff --git a/packages/client/src/i18n/locales/zh.ts b/packages/client/src/i18n/locales/zh.ts
-index 88fb194d8..5f5a3ea85 100644
---- a/packages/client/src/i18n/locales/zh.ts
-+++ b/packages/client/src/i18n/locales/zh.ts
-@@ -5257,6 +5259,8 @@ export default {
-       title: '锁定 IP 管理',
-       count: '{count} 个 IP 被锁定',
-       empty: '暂无锁定 IP',
-+      // overlay[perm]（2026-11-04 Windows 离线回归批）：非 super 403 时替代「0 个 IP+重试」
-+      superAdminOnly: '仅超级管理员可查看锁定 IP',
-       unlock: '解锁',
-       unlockAll: '全部解锁',
-       unlockAllConfirm: '确认解锁所有锁定的 IP？',
 diff --git a/packages/client/src/i18n/locales/en.ts b/packages/client/src/i18n/locales/en.ts
-index e4d92b4ab..ece772b88 100644
+index a7566c50b..6184be637 100644
 --- a/packages/client/src/i18n/locales/en.ts
 +++ b/packages/client/src/i18n/locales/en.ts
-@@ -5266,6 +5268,8 @@ export default {
+@@ -5349,6 +5349,8 @@ export default {
        title: 'Locked IPs',
        count: '{count} locked',
        empty: 'No locked IPs',
@@ -105,3 +92,16 @@ index e4d92b4ab..ece772b88 100644
        unlock: 'Unlock',
        unlockAll: 'Unlock All',
        unlockAllConfirm: 'Unlock all locked IPs?',
+diff --git a/packages/client/src/i18n/locales/zh.ts b/packages/client/src/i18n/locales/zh.ts
+index d79d0373d..21a195cac 100644
+--- a/packages/client/src/i18n/locales/zh.ts
++++ b/packages/client/src/i18n/locales/zh.ts
+@@ -5340,6 +5340,8 @@ export default {
+       title: '锁定 IP 管理',
+       count: '{count} 个 IP 被锁定',
+       empty: '暂无锁定 IP',
++      // overlay[perm]（2026-11-04 Windows 离线回归批）：非 super 403 时替代「0 个 IP+重试」
++      superAdminOnly: '仅超级管理员可查看锁定 IP',
+       unlock: '解锁',
+       unlockAll: '全部解锁',
+       unlockAllConfirm: '确认解锁所有锁定的 IP？',

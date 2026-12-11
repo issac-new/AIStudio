@@ -12,7 +12,7 @@ import { personTurnWorkspace } from './workspace'
 import { validatePersonSelection } from './catalog'
 import { selectPersonExecutionAgent } from './agents'
 import { savePersonTaskOrigin, assertPersonDeliveryOrigin, stopPersonTaskReturns, readyPersonDelivery } from './delivery'
-import { requirePersonSession } from '../../repositories/person-session-store'
+import { requirePersonSession, requireProjectPeer } from '../../repositories/person-session-store'
 import { personRequirements } from '../../contracts/person-flow'
 import { advancePersonFlow, assertPersonTaskActor, plannedPersonFlow, stopPersonFlow } from './task-flow'
 import { getPersonFlow, assertPersonStage, assertPersonStageTask, linkPersonStageTask, personTaskStage } from '../../repositories/person-stage-store'
@@ -100,7 +100,13 @@ export async function applyPersonTask(userId: number, input: Record<string, unkn
   const key = personText(input.idempotency_key, 'idempotency_key', 200)
   if (boundTask && (input.task_id !== boundTask || action === 'create' || action === 'adopt')) throw personError('Task is outside this coordinator scope', 403)
   const targetSession = ['create', 'adopt'].includes(action) ? String(input.session_id || origin?.sessionId || '') : getPersonTask(userId, String(input.task_id)).session_id
+  if (origin && action === 'record_acceptance') {
+    const assigned = personRequirements(getPersonTask(userId, String(input.task_id))).acceptance?.reviewer_session_id || targetSession
+    if (origin.sessionId !== assigned) throw personError('Only the owning Bot assigned to review may record acceptance', 403)
+  }
+  if (origin) requireProjectPeer(userId, origin.sessionId, targetSession)
   if (action !== 'stop') requirePersonSession(userId, targetSession)
+  if (action === 'adopt' && requirePersonSession(userId, targetSession).project_id) throw personError('This goal has no project', 403)
   if (origin && ['create','adopt'].includes(action) && targetSession !== origin.sessionId) {
     throw Object.assign(personError('Background work must belong to the current role. Use bot_flow_create to hand off to another conversation.',403), { code:'ROLE_HANDOFF_REQUIRED' })
   }
@@ -134,6 +140,9 @@ export async function applyPersonTask(userId: number, input: Record<string, unkn
   const decision=action==='record_acceptance' ? await prepareBotAcceptanceDecision(userId,getPersonTask(userId,String(input.task_id)),input,origin) : undefined
   const result = personOperation(userId, `task:${key}`, operationInput, () => {
     assertPersonDeliveryOrigin(userId,origin)
+    if (origin) requireProjectPeer(userId, origin.sessionId, targetSession)
+    if (acceptance?.reviewer_session_id) requireProjectPeer(userId, targetSession, acceptance.reviewer_session_id)
+    if (action === 'adopt' && requirePersonSession(userId, targetSession).project_id) throw personError('This goal has no project', 403)
     if (origin?.stage) {
       const { stage } = assertPersonStage(userId,origin.stage,origin.sessionId)
       if (targetSession !== stage.session_id || ['adopt','advance'].includes(action)) throw personError('Stage workers must belong to the receiving role',403)
@@ -141,7 +150,7 @@ export async function applyPersonTask(userId: number, input: Record<string, unkn
     }
     if (!['create','adopt','stop'].includes(action)) assertPersonStageTask(userId,String(input.task_id))
     if (action !== 'stop') requirePersonSession(userId, targetSession)
-    const plan = ['create','adopt'].includes(action) ? plannedPersonFlow(userId, input) : undefined
+    const plan = ['create','adopt'].includes(action) ? plannedPersonFlow(userId, input, targetSession) : undefined
     if (acceptance && ['create','adopt'].includes(action)) acceptance.initial_request = initialPersonAcceptanceRequest(origin?.stage ? getPersonFlow(userId,origin.stage.flowId).creator_session_id : targetSession)
     if (action === 'adopt') {
       const task = adoptPersonGoal(userId, personText(input.task_id,'task_id',100),personRevision(input.expected_revision),selection!,taskWorkspace,personText(input.goal,'goal',8000),targetSession)

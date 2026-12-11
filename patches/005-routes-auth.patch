@@ -1,16 +1,16 @@
 diff --git a/packages/server/src/modules/studio/routes/auth.ts b/packages/server/src/modules/studio/routes/auth.ts
-index ed9d2a1a2..dbe9dc105 100644
+index 8a304e9bb..f11e882a1 100644
 --- a/packages/server/src/modules/studio/routes/auth.ts
 +++ b/packages/server/src/modules/studio/routes/auth.ts
-@@ -8,6 +8,7 @@ authPublicRoutes.get('/api/auth/status', ctrl.authStatus)
- authPublicRoutes.post('/api/auth/login', ctrl.login)
+@@ -9,6 +9,7 @@ authPublicRoutes.post('/api/auth/login', ctrl.login)
  authPublicRoutes.post('/api/auth/app-login', ctrl.appLogin)
+ authPublicRoutes.post('/api/auth/app-token/refresh', ctrl.appTokenRefresh)
  authPublicRoutes.post('/api/auth/mcu-login', ctrl.microcontrollerLogin)
 +authPublicRoutes.post('/api/auth/matrix-login', ctrl.matrixLogin) // NEW
  
  // Protected routes (auth required)
  export const authProtectedRoutes = new Router()
-@@ -18,9 +19,20 @@ authProtectedRoutes.post('/api/auth/change-username', ctrl.changeUsername)
+@@ -19,9 +20,20 @@ authProtectedRoutes.post('/api/auth/change-username', ctrl.changeUsername)
  authProtectedRoutes.get('/api/auth/avatar', ctrl.getMyAvatar)
  authProtectedRoutes.put('/api/auth/avatar', ctrl.updateMyAvatar)
  authProtectedRoutes.delete('/api/auth/password', ctrl.removePassword)

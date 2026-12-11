@@ -1,9 +1,8 @@
-
 diff --git a/packages/server/src/modules/coding-agents/services/index.ts b/packages/server/src/modules/coding-agents/services/index.ts
-index 4baf39d9..860c2f14 100644
+index 8f47fdc2e..c21fac4ae 100644
 --- a/packages/server/src/modules/coding-agents/services/index.ts
 +++ b/packages/server/src/modules/coding-agents/services/index.ts
-@@ -3267,6 +3267,7 @@ export async function prepareCodingAgentLaunch(id: string, input: CodingAgentLaunchInput
+@@ -3474,7 +3474,8 @@ export async function prepareCodingAgentLaunch(id: string, input: CodingAgentLau
        if (tool.id === 'zcode' && (model || reasoningEffort)) {
          const selection = await prepareZcodeGlobalModel(rootDir, model, { ...await commandEnv(), ...execution.env }, reasoningEffort)
          execution.env = { ...execution.env, ...selection.env }
@@ -12,9 +11,9 @@ index 4baf39d9..860c2f14 100644
 +        if (selection.file) nativeFiles.push(selection.file)
        }
        return { agentId: tool.id, mode, permissionMode: input.permissionMode === 'ask' ? 'ask' : 'full_access', profile: scope.profile, provider: 'global', model, reasoningEffort, rootDir, workspaceDir,
-
+         command: execution.command, args: execution.args, env: execution.env, files: nativeFiles, nativeSystemPrompt: systemPrompt, nativeMcpServers,
 diff --git a/packages/server/src/modules/coding-agents/services/zcode/models.ts b/packages/server/src/modules/coding-agents/services/zcode/models.ts
-index 01ed9801..0f035772 100644
+index 01ed9801a..0f0357720 100644
 --- a/packages/server/src/modules/coding-agents/services/zcode/models.ts
 +++ b/packages/server/src/modules/coding-agents/services/zcode/models.ts
 @@ -2,6 +2,8 @@ import { readFile, stat } from 'node:fs/promises'
@@ -41,9 +40,8 @@ index 01ed9801..0f035772 100644
        const rule = record(raw), id = text(rule.modelId), provider = text(rule.providerId)
        const reasoningEfforts = id && provider ? zcodeReasoningEfforts(config, personal, provider, id) : undefined
        return id ? [{ id, name: id, ...(provider ? { provider } : {}), hidden: rule.config?.enabled === false,
-
 diff --git a/packages/server/src/modules/coding-agents/services/zcode/runtime-config.ts b/packages/server/src/modules/coding-agents/services/zcode/runtime-config.ts
-index 64bd5090..50355ec8 100644
+index 64bd50909..50355ec8e 100644
 --- a/packages/server/src/modules/coding-agents/services/zcode/runtime-config.ts
 +++ b/packages/server/src/modules/coding-agents/services/zcode/runtime-config.ts
 @@ -3,6 +3,8 @@ import { readFile, writeFile } from 'node:fs/promises'

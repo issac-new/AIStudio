@@ -1,4 +1,5 @@
 diff --git a/packages/client/src/components/hermes/chat/MessageList.vue b/packages/client/src/components/hermes/chat/MessageList.vue
+index ce6cf2353..80a5c6fee 100644
 --- a/packages/client/src/components/hermes/chat/MessageList.vue
 +++ b/packages/client/src/components/hermes/chat/MessageList.vue
 @@ -471,9 +471,9 @@ const showHistoryArchiveLink = computed(() => {
@@ -23,9 +24,11 @@ diff --git a/packages/client/src/components/hermes/chat/MessageList.vue b/packag
      lastRole: session.parentLastMessageRole || "",
      lastMessage: session.parentLastMessage || "",
 diff --git a/packages/client/src/views/hermes/HistoryView.vue b/packages/client/src/views/hermes/HistoryView.vue
+index 3d1800ff5..0fa98c754 100644
 --- a/packages/client/src/views/hermes/HistoryView.vue
 +++ b/packages/client/src/views/hermes/HistoryView.vue
-@@ -348,7 +348,6 @@ function openHistorySession(sessionId: string, profile?: string | null) {
+@@ -347,8 +347,7 @@ async function loadOlderHistoryMessages(sessionId: string): Promise<boolean> {
+ function openHistorySession(sessionId: string, profile?: string | null) {
    // Ordinary list navigation follows the active profile; only explicit links stay scoped.
    return router.push({
 -    name: 'hermes.historySession',
@@ -34,7 +37,7 @@ diff --git a/packages/client/src/views/hermes/HistoryView.vue b/packages/client/
      query: routeProfile.value && profile ? { profile } : undefined,
    })
  }
-@@ -360,7 +359,7 @@ async function openDefaultHistorySession(replace = false) {
+@@ -364,7 +363,7 @@ async function openDefaultHistorySession(replace = false) {
    if (!firstSession) {
      historySessionId.value = null
      historySession.value = null
@@ -43,7 +46,7 @@ diff --git a/packages/client/src/views/hermes/HistoryView.vue b/packages/client/
      return
    }
  
-@@ -393,7 +392,7 @@ async function syncRouteSession() {
+@@ -396,7 +395,7 @@ async function syncRouteSession() {
    if (!summary) {
      historySessionId.value = null
      historySession.value = null
@@ -52,7 +55,7 @@ diff --git a/packages/client/src/views/hermes/HistoryView.vue b/packages/client/
      return
    }
  
-@@ -798,7 +797,7 @@ async function handleContextMenuSelect(key: string) {
+@@ -801,7 +800,7 @@ async function handleContextMenuSelect(key: string) {
      if (!findHistorySession(contextSessionId.value)) {
        historySessionId.value = null
        historySession.value = null
@@ -61,7 +64,7 @@ diff --git a/packages/client/src/views/hermes/HistoryView.vue b/packages/client/
        await openDefaultHistorySession(true)
      }
    }
-@@ -827,7 +826,7 @@ async function handleDeleteSession(id: string, profile?: string | null) {
+@@ -830,7 +829,7 @@ async function handleDeleteSession(id: string, profile?: string | null) {
      historySession.value = null
      const next = historySessions.value[0]
      if (next) await handleSessionClick(next.id, next.profile)

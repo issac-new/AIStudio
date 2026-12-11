@@ -3,7 +3,7 @@ import { forgetPersonMemory } from '../services/person/memory'
 import { personDisplayResponse } from '../services/chat-run/person-display'
 import type { Context } from 'koa'
 import { personError, personRevision, personText } from '../contracts/person'
-import { personSnapshot, configurePerson } from '../services/person/service'
+import { personSnapshot, configurePerson, addPersonProject } from '../services/person/service'
 import { personUser, personCapabilities, personModelCatalog } from '../services/person/catalog'
 import { personTaskChat } from '../services/person/task-chat'
 import { submitPersonTaskInput } from '../services/person/task-input'
@@ -14,7 +14,7 @@ import { replyPersonQuestion } from '../services/person/runner'
 import { listPersonTasks, taskPersonExecutions, personEvents } from '../services/person/service'
 import { personExecutionModelCatalog } from '../services/person/agents'
 import { clearPerson } from '../services/person/history'
-import { personConversations, createPersonConversation, deletePersonConversation } from '../services/person/conversations'
+import { personConversations, createPersonConversation, deletePersonConversation, movePersonConversation } from '../services/person/conversations'
 import { requirePersonSession } from '../services/person/service'
 import { controlPersonFlow, createPersonFlow } from '../services/person/stage-flows'
 import { getPersonFlow, listPersonFlows } from '../services/person/service'
@@ -33,6 +33,8 @@ async function handle(ctx: Context, work: (id: number, body: Record<string, unkn
       ...(['PERSON_BOT_NAME_EXISTS', 'BOT_WORKSPACE_REQUIRED', 'WORKSPACE_UNAVAILABLE'].includes(String((error as { code?: string }).code)) ? { code: (error as { code: string }).code } : {}) }
   }
 }
+export const conversationMove = (ctx: Context) => handle(ctx, (id, body) => movePersonConversation(id, ctx.params.id, body))
+export const projectCreate = (ctx: Context) => handle(ctx, (id, body) => addPersonProject(id, body.name))
 export const snapshot = (ctx: Context) => handle(ctx, id => {
   if (ctx.query.include_flows !== undefined && !['true', 'false'].includes(String(ctx.query.include_flows))) throw personError('include_flows must be true or false')
   return personSnapshot(id, String(ctx.query.session_id || ''), { includeFlows: ctx.query.include_flows !== 'false' })
@@ -63,7 +65,7 @@ export const schedules = (ctx: Context) => handle(ctx, (id, body) => applyPerson
 export const answer = (ctx: Context) => handle(ctx, (id, body) => replyPersonQuestion(id, ctx.params.id, personRevision(body.expected_revision), personText(body.answer, 'answer', 4000)))
 export const memory = (ctx: Context) => handle(ctx, (id, body) => {
   if (body.forget !== true) throw personError('Save or correct memories through the Person conversation.')
-  return forgetPersonMemory(id, personText(body.id, 'id', 100), personRevision(body.expected_revision))
+  return forgetPersonMemory(id, personText(body.id, 'id', 100), personRevision(body.expected_revision), body.session_id ? requirePersonSession(id, personText(body.session_id, 'session_id', 100)).id : undefined)
 })
 
 export const conversations = (ctx: Context) => handle(ctx, id => personConversations(id, String(ctx.query.search || ''), Math.max(0, Number(ctx.query.offset) || 0)))

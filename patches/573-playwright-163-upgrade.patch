@@ -1,19 +1,5 @@
-
-diff --git package.json package.json
-index f22bc249f..0434acb27 100644
---- a/package.json
-+++ b/package.json
-@@ -136,7 +136,7 @@
-     "@koa/cors": "^5.0.0",
-     "@koa/router": "^15.4.0",
-     "@pinia/testing": "^1.0.3",
--    "@playwright/test": "^1.60.0",
-+    "@playwright/test": "^1.63.0",
-     "@types/adm-zip": "^0.5.8",
-     "@types/eventsource": "^1.1.15",
-     "@types/js-yaml": "^4.0.9",
-diff --git package-lock.json package-lock.json
-index 771d7f3ca..4c14218bf 100644
+diff --git a/package-lock.json b/package-lock.json
+index 96160151a..4e82b95a7 100644
 --- a/package-lock.json
 +++ b/package-lock.json
 @@ -24,16 +24,23 @@
@@ -1081,3 +1067,16 @@ index 771d7f3ca..4c14218bf 100644
        "license": "0BSD"
      }
    }
+diff --git a/package.json b/package.json
+index b9169ab6a..2cde9eacb 100644
+--- a/package.json
++++ b/package.json
+@@ -136,7 +136,7 @@
+     "@koa/cors": "^5.0.0",
+     "@koa/router": "^15.4.0",
+     "@pinia/testing": "^1.0.3",
+-    "@playwright/test": "^1.60.0",
++    "@playwright/test": "^1.63.0",
+     "@types/adm-zip": "^0.5.8",
+     "@types/eventsource": "^1.1.15",
+     "@types/js-yaml": "^4.0.9",

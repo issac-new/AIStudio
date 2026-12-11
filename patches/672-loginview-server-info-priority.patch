@@ -1,9 +1,10 @@
 diff --git a/packages/client/src/views/LoginView.vue b/packages/client/src/views/LoginView.vue
+index 300ea1a70..e8cb4a1d7 100644
 --- a/packages/client/src/views/LoginView.vue
 +++ b/packages/client/src/views/LoginView.vue
-@@ -83,15 +83,13 @@
+@@ -83,15 +83,13 @@ function clearSavedCredentials(form: 'matrix' | 'local'): void {
  }
-
+ 
  onMounted(async () => {
 -  const savedHs = localStorage.getItem('matrix_homeserver_url');
 -  if (savedHs) homeserverUrl.value = savedHs;

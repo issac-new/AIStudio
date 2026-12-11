@@ -31,18 +31,18 @@
      ctx.status = 404
      ctx.body = { error: 'Task not found' }
      return false
-@@ -142,6 +152,11 @@
-     return false
-   }
+@@ -144,6 +154,11 @@
    return true
-+}
-+
+ }
+ 
 +/** 子资源读的 board：跨板任务先解析命中板，解析不到保持请求 board（交 CLI 裁决）。 */
 +async function resolveSubresourceBoard(board: string, taskId: string): Promise<string> {
 +  return (await resolveTaskBoard(taskId, new Set([board]))) || board
- }
- 
++}
++
  function attachmentRoot(board: string): string {
+   const override = process.env.HERMES_KANBAN_ATTACHMENTS_ROOT?.trim()
+   if (override) return resolve(override)
 @@ -817,7 +832,8 @@
    if (rejectBadRequest(ctx, tail.error)) return
    try {

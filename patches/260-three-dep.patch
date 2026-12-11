@@ -1,9 +1,8 @@
 diff --git a/package.json b/package.json
-index 8f14881ed..b72de8037 100644
+index d9add8a49..b9169ab6a 100644
 --- a/package.json
 +++ b/package.json
-@@ -112,6 +112,7 @@
-     "smol-toml": "^1.8.0",
+@@ -118,6 +118,7 @@
      "socket.io": "^4.8.3",
      "socket.io-client": "^4.8.3",
      "vue-draggable-plus": "0.6.1",

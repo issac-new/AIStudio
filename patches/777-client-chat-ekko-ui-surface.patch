@@ -1,88 +1,8 @@
-diff --git a/packages/client/src/components/hermes/chat/MessageItem.vue b/packages/client/src/components/hermes/chat/MessageItem.vue
---- a/packages/client/src/components/hermes/chat/MessageItem.vue
-+++ b/packages/client/src/components/hermes/chat/MessageItem.vue
-@@ -34,6 +34,8 @@
- import { openSubagentStream, subagentIdFromToolCall } from "@/utils/hermes/subagent-stream";
- import type { WorkspaceRunChangeSummary } from "@/api/studio/sessions";
- import { isServerTtsProvider } from "@/api/studio/tts";
-+import EkkoUISurfaceCard from "@/custom/chat/components/EkkoUISurfaceCard.vue";
-+import { isSurfaceToolName } from "@/custom/chat/ekko-ui/protocol";
- import type { ProfileAvatar as ProfileAvatarData } from "@/api/hermes/profiles";
- import ProfileAvatar from "@/components/hermes/profiles/ProfileAvatar.vue";
- import ImagePreviewOverlay from "./ImagePreviewOverlay.vue";
-@@ -68,6 +70,7 @@
- const isSystem = computed(() => props.message.role === "system");
- const isAgentError = computed(() => props.message.role === "assistant" && props.message.systemType === "error");
- const isGatewayNotice = computed(() => props.message.systemType === "gateway");
-+const isEkkoSurfaceTool = computed(() => isSurfaceToolName(props.message.toolName));
- 
- const effectiveHeadingIdPrefix = computed(() => props.headingIdPrefix || `msg-${props.message.id}`);
- const isCommandMessage = computed(() => props.message.role === "command" || props.message.systemType === "command");
-@@ -924,7 +927,8 @@
-   >
-     <TaskPlanCard v-if="message.taskPlan" :plan="message.taskPlan" />
-     <template v-else-if="message.role === 'tool'">
-+      <EkkoUISurfaceCard v-if="isEkkoSurfaceTool" :message="message" />
-       <div
-         class="tool-line"
-         v-page-node="() => ({ kind: 'tool', key: message.id, text: [message.toolName, message.toolStatus].filter(Boolean).join(' · ') })"
-         :class="{ expandable: hasInlineToolDetails || isSubagentTool, 'subagent-entry': isSubagentTool }"
-diff --git a/packages/client/src/components/hermes/chat/MessageList.vue b/packages/client/src/components/hermes/chat/MessageList.vue
---- a/packages/client/src/components/hermes/chat/MessageList.vue
-+++ b/packages/client/src/components/hermes/chat/MessageList.vue
-@@ -18,6 +18,7 @@
- import VirtualMessageList from "./VirtualMessageList.vue";
- import MessageItem from "./MessageItem.vue";
- import { positionTaskPlansAtTurnEnd } from "@/utils/task-plan";
-+import { isSurfaceToolName } from "@/custom/chat/ekko-ui/protocol";
- import { parseContentBlocks, blocksQueuePreview } from "@/utils/content-blocks";
- import LiveReasoningStatus from "./LiveReasoningStatus.vue";
- import ToolRunCard from "./ToolRunCard.vue";
-@@ -252,9 +253,12 @@
-   const currentToolIds = new Set(currentToolCalls.value.map((tool) => tool.id));
-   const renderedMessages = messages
-     .filter((m) => {
--      if (props.hideToolCalls && m.role === "tool") return false;
-+      // 交互 Surface 是用户必须看到的界面，不是可隐藏的工具轨迹。
-+      const isSurface = m.role === "tool" && isSurfaceToolName(m.toolName);
-+      if (props.hideToolCalls && m.role === "tool" && !isSurface) return false;
-       if (m.id === chatStore.focusMessageId && !props.hideReasoning) return true;
-       if (m.role === "tool") {
-+        if (isSurface) return true;
-         return toolTraceVisible.value && !!m.toolName && !(isRunIndicatorActive.value && currentToolIds.has(m.id));
-       }
-       if (m.role === "assistant" && !hasRenderableAssistantContent(m)) return false;
-diff --git a/packages/client/src/components/hermes/chat/tool-run-grouping.ts b/packages/client/src/components/hermes/chat/tool-run-grouping.ts
---- a/packages/client/src/components/hermes/chat/tool-run-grouping.ts
-+++ b/packages/client/src/components/hermes/chat/tool-run-grouping.ts
-@@ -1,10 +1,12 @@
- import type { Message } from '@/stores/hermes/chat'
-+import { isSurfaceToolName } from '@/custom/chat/ekko-ui/protocol'
- 
- export function groupCompletedToolsByRun(messages: Message[], ungroupedMessageId?: string | null): Message[] {
-   const toolsByRun = new Map<string, Message[]>()
-   for (const message of messages) {
-     const runId = message.runMarker?.trim()
--    if (message.id === ungroupedMessageId || message.role !== 'tool' || message.toolStatus === 'running' || !runId) continue
-+    // 交互 Surface 是界面不是轨迹：永不并入工具折叠组。
-+    if (message.id === ungroupedMessageId || message.role !== 'tool' || isSurfaceToolName(message.toolName) || message.toolStatus === 'running' || !runId) continue
-     const tools = toolsByRun.get(runId) || []
-     tools.push(message)
-     toolsByRun.set(runId, tools)
-@@ -14,7 +16,7 @@
-   const emittedRuns = new Set<string>()
-   const grouped: Message[] = []
-   for (const message of messages) {
--    const runId = message.id !== ungroupedMessageId && message.role === 'tool' && message.toolStatus !== 'running'
-+    const runId = message.id !== ungroupedMessageId && message.role === 'tool' && !isSurfaceToolName(message.toolName) && message.toolStatus !== 'running'
-       ? message.runMarker?.trim()
-       : undefined
-     if (!runId) {
-diff --git packages/client/src/api/studio/chat.ts packages/client/src/api/studio/chat.ts
-index a4705de43..7e1b555c7 100644
+diff --git a/packages/client/src/api/studio/chat.ts b/packages/client/src/api/studio/chat.ts
+index 01b2369f0..823b45ba6 100644
 --- a/packages/client/src/api/studio/chat.ts
 +++ b/packages/client/src/api/studio/chat.ts
-@@ -840,6 +840,30 @@ export function respondToolApproval(
+@@ -850,6 +850,30 @@ export function respondToolApproval(
    return respondPendingInteraction('approval', sessionId, approvalId, { choice }, transport, profile)
  }
  
@@ -113,3 +33,85 @@ index a4705de43..7e1b555c7 100644
  export function getChatRunSocket(transport?: ChatRunTransport): Socket | null {
    if (transport && chatRunSocketTransport !== transport) return null
    return chatRunSocket
+diff --git a/packages/client/src/components/hermes/chat/MessageItem.vue b/packages/client/src/components/hermes/chat/MessageItem.vue
+index 2ddda0a9a..adc9c160a 100644
+--- a/packages/client/src/components/hermes/chat/MessageItem.vue
++++ b/packages/client/src/components/hermes/chat/MessageItem.vue
+@@ -35,6 +35,8 @@ import { formatChatTimestamp } from "@/utils/chat-timestamp";
+ import { openSubagentStream, subagentIdFromToolCall } from "@/utils/hermes/subagent-stream";
+ import type { WorkspaceRunChangeSummary } from "@/api/studio/sessions";
+ import { isServerTtsProvider } from "@/api/studio/tts";
++import EkkoUISurfaceCard from "@/custom/chat/components/EkkoUISurfaceCard.vue";
++import { isSurfaceToolName } from "@/custom/chat/ekko-ui/protocol";
+ import type { ProfileAvatar as ProfileAvatarData } from "@/api/hermes/profiles";
+ import ProfileAvatar from "@/components/hermes/profiles/ProfileAvatar.vue";
+ import ImagePreviewOverlay from "./ImagePreviewOverlay.vue";
+@@ -69,6 +71,7 @@ const toast = useMessage();
+ const isSystem = computed(() => props.message.role === "system");
+ const isAgentError = computed(() => props.message.role === "assistant" && props.message.systemType === "error");
+ const isGatewayNotice = computed(() => props.message.systemType === "gateway");
++const isEkkoSurfaceTool = computed(() => isSurfaceToolName(props.message.toolName));
+ 
+ const effectiveHeadingIdPrefix = computed(() => props.headingIdPrefix || `msg-${props.message.id}`);
+ const isCommandMessage = computed(() => props.message.role === "command" || props.message.systemType === "command");
+@@ -924,6 +927,7 @@ onBeforeUnmount(() => {
+   >
+     <TaskPlanCard v-if="message.taskPlan" :plan="message.taskPlan" />
+     <template v-else-if="message.role === 'tool'">
++      <EkkoUISurfaceCard v-if="isEkkoSurfaceTool" :message="message" />
+       <div
+         class="tool-line"
+         v-page-node="() => ({ kind: 'tool', key: message.id, text: [message.toolName, message.toolStatus].filter(Boolean).join(' · ') })"
+diff --git a/packages/client/src/components/hermes/chat/MessageList.vue b/packages/client/src/components/hermes/chat/MessageList.vue
+index 80a5c6fee..2bc704245 100644
+--- a/packages/client/src/components/hermes/chat/MessageList.vue
++++ b/packages/client/src/components/hermes/chat/MessageList.vue
+@@ -21,6 +21,7 @@ import { useI18n } from "vue-i18n";
+ import VirtualMessageList from "./VirtualMessageList.vue";
+ import MessageItem from "./MessageItem.vue";
+ import { positionTaskPlansAtTurnEnd } from "@/utils/task-plan";
++import { isSurfaceToolName } from "@/custom/chat/ekko-ui/protocol";
+ import { parseContentBlocks, blocksQueuePreview } from "@/utils/content-blocks";
+ import LiveReasoningStatus from "./LiveReasoningStatus.vue";
+ import ToolRunCard from "./ToolRunCard.vue";
+@@ -257,9 +258,12 @@ const displayMessages = computed(() => {
+   const currentToolIds = new Set(currentToolCalls.value.map((tool) => tool.id));
+   const renderedMessages = messages
+     .filter((m) => {
+-      if (props.hideToolCalls && m.role === "tool") return false;
++      // 交互 Surface 是用户必须看到的界面，不是可隐藏的工具轨迹。
++      const isSurface = m.role === "tool" && isSurfaceToolName(m.toolName);
++      if (props.hideToolCalls && m.role === "tool" && !isSurface) return false;
+       if (m.id === chatStore.focusMessageId && !props.hideReasoning) return true;
+       if (m.role === "tool") {
++        if (isSurface) return true;
+         return toolTraceVisible.value && !!m.toolName && !(isRunIndicatorActive.value && currentToolIds.has(m.id));
+       }
+       if (m.role === "assistant" && !hasRenderableAssistantContent(m)) return false;
+diff --git a/packages/client/src/components/hermes/chat/tool-run-grouping.ts b/packages/client/src/components/hermes/chat/tool-run-grouping.ts
+index 8d2fbd95a..694c3d8b6 100644
+--- a/packages/client/src/components/hermes/chat/tool-run-grouping.ts
++++ b/packages/client/src/components/hermes/chat/tool-run-grouping.ts
+@@ -1,10 +1,12 @@
+ import type { Message } from '@/stores/hermes/chat'
++import { isSurfaceToolName } from '@/custom/chat/ekko-ui/protocol'
+ 
+ export function groupCompletedToolsByRun(messages: Message[], ungroupedMessageId?: string | null): Message[] {
+   const toolsByRun = new Map<string, Message[]>()
+   for (const message of messages) {
+     const runId = message.runMarker?.trim()
+-    if (message.id === ungroupedMessageId || message.role !== 'tool' || message.toolStatus === 'running' || !runId) continue
++    // 交互 Surface 是界面不是轨迹：永不并入工具折叠组。
++    if (message.id === ungroupedMessageId || message.role !== 'tool' || isSurfaceToolName(message.toolName) || message.toolStatus === 'running' || !runId) continue
+     const tools = toolsByRun.get(runId) || []
+     tools.push(message)
+     toolsByRun.set(runId, tools)
+@@ -14,7 +16,7 @@ export function groupCompletedToolsByRun(messages: Message[], ungroupedMessageId
+   const emittedRuns = new Set<string>()
+   const grouped: Message[] = []
+   for (const message of messages) {
+-    const runId = message.id !== ungroupedMessageId && message.role === 'tool' && message.toolStatus !== 'running'
++    const runId = message.id !== ungroupedMessageId && message.role === 'tool' && !isSurfaceToolName(message.toolName) && message.toolStatus !== 'running'
+       ? message.runMarker?.trim()
+       : undefined
+     if (!runId) {

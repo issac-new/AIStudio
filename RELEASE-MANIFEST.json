@@ -15,7 +15,7 @@
         "runtime/roster/",
         "vendor/hermes-studio/"
       ],
-      "version": "0.8.40-studio.1",
+      "version": "0.8.41-studio.1",
       "versionCarrier": "RELEASE-NOTES.md",
       "buildCommand": "npm run build:dmg（缺省解析仓内 vendor/，可用 OVERLAY_UPSTREAM_ROOT 显式指向隔离构建树；产物 DMG/zip，desktop 管理独立 hermes runtime）",
       "artifacts": "vendor/hermes-studio/packages/desktop/release/",
@@ -42,7 +42,7 @@
         "RELEASE-NOTES.md",
         "RELEASE-MANIFEST.json"
       ],
-      "notes": "simharness/ 推演程序仅仓内运行、不随安装包（DMG）分发（用户裁定 2026-10-26），源码包含 simharness。runtime/pricing 与 runtime/roster 是 build.mjs 强制拷贝进 dist/server/runtime 的资源树，故本模块须自带（与 agent-teams 模块重复声明是有意的：两包都要能独立构建）。standalone 注意：patches/series 含 hermes-agent 路由补丁，独立源码包内 npm run inject 需搭配 agent-teams 源码包（或直接用整体包）——如实注记。2.x 版本线已于 2026-10-27 补记收线，现行线为 0.8.35-studio.N（2026-12-02 底座换血批起，扩展序随底座换血归 1；此前 0.8.32-studio.N 线为 2026-11-29~12-01、0.8.30-studio.N 线为 2026-11-23~28、0.8.28-studio.N 线为 2026-11-19~23、0.8.21-studio.N 线为 2026-11-13~18、0.8.20-studio.N 线为 2026-11-09~12、0.8.17-studio.N 线为 2026-11-07~08、1.0.9-studio.N 线为 2026-11-02~06）。"
+      "notes": "simharness/ 推演程序仅仓内运行、不随安装包（DMG）分发（用户裁定 2026-10-26），源码包含 simharness。runtime/pricing 与 runtime/roster 是 build.mjs 强制拷贝进 dist/server/runtime 的资源树，故本模块须自带（与 agent-teams 模块重复声明是有意的：两包都要能独立构建）。standalone 注意：patches/series 含 hermes-agent 路由补丁，独立源码包内 npm run inject 需搭配 agent-teams 源码包（或直接用整体包）——如实注记。2.x 版本线已于 2026-10-27 补记收线，现行线为 0.8.41-studio.N（2026-12-12 同步升级批起，扩展序随底座换血归 1；此前 0.8.35 至 0.8.40 各底座线见 vendor/VENDOR.md 的升级批条目、0.8.32-studio.N 线为 2026-11-29~12-01、0.8.30-studio.N 线为 2026-11-23~28、0.8.28-studio.N 线为 2026-11-19~23、0.8.21-studio.N 线为 2026-11-13~18、0.8.20-studio.N 线为 2026-11-09~12、0.8.17-studio.N 线为 2026-11-07~08、1.0.9-studio.N 线为 2026-11-02~06）。"
     },
     "agent-teams": {
       "name": "agent teams（多 profile 智能体团队）",
@@ -51,7 +51,7 @@
         "runtime/",
         "vendor/hermes-agent/"
       ],
-      "version": "v1.0.1-team.1",
+      "version": "v1.0.2-team.1",
       "versionCarrier": "team/VERSION",
       "buildCommand": "team/skills/devops/public-repo-release 六步（白名单圈资产→secret 扫描→rsync 发布仓）",
       "artifacts": "公开 git 仓工作树（issac-new/SwarmTeam 归档态）＋本清单源码包 aistudio-agent-teams-<ver>-src.tar.gz",
@@ -285,5 +285,5 @@
     "checksums": "SHA256SUMS（随 dist/release/ 目录）",
     "artifactDistribution": "two-package-only（2026-11-03 用户立法为全局长期规则：每版只上传 2 件——aistudio-full-<ver>-src.tar.gz＋swarm-yuan-offline-<ver>-everything.zip（附配套 SHA256SUMS 校验件），双通道分工：Github Release 挂两件主资产及校验件；ModelScope 更新 swarm-yuan/ 目录（everything zip＋整体源码包＋单条 SHA256SUMS-v<版本>.txt，旧版本保留；2026-11-26 用户裁决「modelscope也要发full包」改为双通道同件并收敛口径挂账 N34-11——此前 1.0.17～1.0.20 只传 everything，其 aistudio/ 目录保留 1.0.15、1.0.16 两版历史件不再更新））。四模块源码包（cockpit/agent-teams/ycode/yuan-skill）与 DMG/zip 构建物不再上传任何远端也不打包——make-release-packages 默认只打整体包，--all-modules 显式打 4+1 全量（逃生通道）。"
   },
-  "vendorBaseline": "vendor/VENDOR.md（上游钉版台账：hermes-studio v0.8.40（2026-12-11 台账点名刷新批，基线 3dcc06c07f） / hermes-agent v1.0.1（2026-12-11 升级批） / zcode 包版本 4.2.0、基线 82a618d4（2026-12-08 同步批，上游 main 头、尚无版本标签）。模块大版本对齐基准，与产品扩展序不互推）"
+  "vendorBaseline": "vendor/VENDOR.md（上游钉版台账：hermes-studio v0.8.41（2026-12-12 同步升级批） / hermes-agent v1.0.2（2026-12-12 同步升级批） / zcode 包版本 4.2.0、基线 82a618d4（2026-12-08 同步批，上游 main 头、尚无版本标签）。模块大版本对齐基准，与产品扩展序不互推）"
 }

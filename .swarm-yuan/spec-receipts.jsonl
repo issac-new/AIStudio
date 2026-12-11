@@ -835,3 +835,7 @@
 {"at":"2026-12-11T16:43:42Z","spec":"docs/superpowers/specs/2026-12-11-walkthrough-probe-isolated-home-leak.md","receipt":"6002e3d708c07ea0dbdaf03d1adcc6cd8e6c59c8","commit":"182486df1"}
 {"at":"2026-12-11T16:43:42Z","spec":"docs/superpowers/specs/2026-12-11-agent-patch-tests-red-closeout.md","receipt":"9a6e8ef353acabe042625883038a4738a60830ae","commit":"182486df1"}
 {"at":"2026-12-11T16:43:42Z","spec":"docs/superpowers/specs/2026-12-11-vendor-upgrade-agent-v1001.md","receipt":"18e0072a472ee89c9b06d64d84ab74975b751bc8","commit":"182486df1"}
+{"at":"2026-12-11T17:27:43Z","spec":"docs/superpowers/specs/2026-12-12-taskcard-return-main-push.md","receipt":"9723c1d9e21d864313f4a1a019d52342ef5b2f9c","commit":"b5d49b869"}
+{"at":"2026-12-11T18:41:10Z","spec":"docs/superpowers/specs/2026-12-12-vendor-upgrade-agent-v1002-studio-v0841.md","receipt":"aed85e4a31236c3122b8c38a40f2e6e2426c320e","commit":"9fd383021"}
+{"at":"2026-12-11T18:48:39Z","spec":"docs/superpowers/specs/2026-12-12-vendor-upgrade-agent-v1002-studio-v0841.md","receipt":"8703c1827d6cf03460b614934537f4cb3546b3a6","commit":"59f1d1676"}
+{"at":"2026-12-11T18:55:30Z","spec":"docs/superpowers/specs/2026-12-12-vendor-upgrade-agent-v1002-studio-v0841.md","receipt":"a00ff486e005f60de6a0f7c1a0dbc4af384f3cbb","commit":"b050ab094"}

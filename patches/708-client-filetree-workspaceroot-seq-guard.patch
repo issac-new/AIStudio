@@ -1,7 +1,8 @@
 diff --git a/packages/client/src/components/hermes/files/FileTree.vue b/packages/client/src/components/hermes/files/FileTree.vue
+index ffa7c1833..2df92f57b 100644
 --- a/packages/client/src/components/hermes/files/FileTree.vue
 +++ b/packages/client/src/components/hermes/files/FileTree.vue
-@@ -169,9 +169,16 @@
+@@ -169,9 +169,16 @@ watch([effectiveProfile, () => filesStore.currentWorkspaceSessionId, () => files
  }, { immediate: true })
  
  // 当 workspaceRoot 变化时（切换到不同任务），重新加载根级目录树
@@ -19,4 +20,3 @@ diff --git a/packages/client/src/components/hermes/files/FileTree.vue b/packages
  
  watch(() => filesStore.entries, async () => {
    if (!workspaceMode.value) return
-

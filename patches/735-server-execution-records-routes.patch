@@ -1,7 +1,8 @@
 diff --git a/packages/server/src/bootstrap/routes.ts b/packages/server/src/bootstrap/routes.ts
+index cdb4cb1cb..10a958cca 100644
 --- a/packages/server/src/bootstrap/routes.ts
 +++ b/packages/server/src/bootstrap/routes.ts
-@@ -290,6 +290,11 @@ import * as kanbanCli from '../modules/hermes/services/kanban/kanban-service'
+@@ -297,6 +297,11 @@ import { legacyAppApiCompatibility } from '../modules/studio/middleware/legacy-a
  // /api/projectworkflow/projects：全板任务统计聚合 + pause/resume/complete
  // （有未终结任务 422+problems；override=true 带非空 reason 放行并落佐证）。
  import { projectworkflowRoutes } from '../custom/projectworkflow/controller'
@@ -10,10 +11,10 @@ diff --git a/packages/server/src/bootstrap/routes.ts b/packages/server/src/boots
 +// （过滤/分页）+ /delegate/:taskId 详情（result+log 尾读）+ /coding/:sessionId
 +// webui 三表摘要（sessions/run_usage/workspace_run_changes，只读 fail-soft）。
 +import { executionRecordsRoutes } from '../custom/execution-records/controller'
-
+ 
  let loopStore: any = null
  const lazyStore = new Proxy({} as any, {
-@@ -614,4 +619,5 @@ export function registerRoutes(app: any, authMiddleware: Array<(ctx: Context, ne
+@@ -625,4 +630,5 @@ export function registerRoutes(app: any, authMiddleware: Array<(ctx: Context, ne
    startKgAutoSync()
    initLoopSubsystem().catch(e => console.error('[loop] init failed:', e))
    app.use(projectworkflowRoutes.routes())       // 项目工作流：项目一级状态机+完成守卫（状态面与看板库只读分离）

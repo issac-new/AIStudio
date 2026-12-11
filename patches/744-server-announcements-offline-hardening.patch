@@ -1,17 +1,3 @@
-diff --git a/packages/server/src/modules/studio/services/notifications/announcements.ts b/packages/server/src/modules/studio/services/notifications/announcements.ts
-index 31225318a..9ed409b3b 100644
---- a/packages/server/src/modules/studio/services/notifications/announcements.ts
-+++ b/packages/server/src/modules/studio/services/notifications/announcements.ts
-@@ -6,7 +6,8 @@ export async function fetchStudioAnnouncements(localeInput: unknown): Promise<un
-   url.searchParams.set('locale', locale)
-   const response = await fetch(url.toString(), {
-     headers: { Accept: 'application/json' },
--    signal: AbortSignal.timeout(10_000),
-+    // 2026-11-04 Windows 离线回归：10s 等满才 502 是页面变慢主因之一，收敛到 6s
-+    signal: AbortSignal.timeout(6_000),
-   })
-   if (!response.ok) throw new Error('announcement_fetch_failed')
-   const data = await response.json() as { ok?: boolean; platform?: string; list?: unknown }
 diff --git a/packages/server/src/modules/studio/controllers/announcements.ts b/packages/server/src/modules/studio/controllers/announcements.ts
 index 77b0b904d..83c299b1a 100644
 --- a/packages/server/src/modules/studio/controllers/announcements.ts
@@ -69,3 +55,17 @@ index 77b0b904d..83c299b1a 100644
  }
  
  export async function getAnnouncements(ctx: Context): Promise<void> {
+diff --git a/packages/server/src/modules/studio/services/notifications/announcements.ts b/packages/server/src/modules/studio/services/notifications/announcements.ts
+index 31225318a..9ed409b3b 100644
+--- a/packages/server/src/modules/studio/services/notifications/announcements.ts
++++ b/packages/server/src/modules/studio/services/notifications/announcements.ts
+@@ -6,7 +6,8 @@ export async function fetchStudioAnnouncements(localeInput: unknown): Promise<un
+   url.searchParams.set('locale', locale)
+   const response = await fetch(url.toString(), {
+     headers: { Accept: 'application/json' },
+-    signal: AbortSignal.timeout(10_000),
++    // 2026-11-04 Windows 离线回归：10s 等满才 502 是页面变慢主因之一，收敛到 6s
++    signal: AbortSignal.timeout(6_000),
+   })
+   if (!response.ok) throw new Error('announcement_fetch_failed')
+   const data = await response.json() as { ok?: boolean; platform?: string; list?: unknown }

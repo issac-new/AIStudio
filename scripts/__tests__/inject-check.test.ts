@@ -48,7 +48,9 @@ describe('inject --check 全链干跑', () => {
   })
 
   it('缺文件进 failures，不静默吞掉', () => {
-    const { result, calls } = harness({ fileExists: (p: string) => !String(p).includes('002') })
+    // 按文件名精确判缺，不能拿路径子串当判据：钩子收到的是绝对路径，检出目录名里带「002」
+    // （如 chore-vendor-agent-v1002）时两枚都会被判缺（2026-12-12 同步升级批回归实踩）。
+    const { result, calls } = harness({ fileExists: (p: string) => !/(^|\/)002-b\.patch$/.test(String(p)) })
     expect(result.failures).toHaveLength(1)
     expect(result.failures[0].patch).toBe('002-b.patch')
     expect(result.failures[0].reason).toContain('补丁文件缺失')
@@ -70,8 +72,9 @@ describe('inject --check 全链干跑', () => {
   })
 
   it('按目标树分组，agent 组单独串联检查', () => {
+    // 同上：route 收到的文本是「PATCH(绝对路径)」，按结尾的文件名判，不按路径子串判。
     const { result, calls } = harness({
-      route: (text: string) => (text.includes('002') ? 'agent' : 'studio'),
+      route: (text: string) => (text.endsWith('002-b.patch)') ? 'agent' : 'studio'),
       isAgent: (t: string) => t === 'agent',
     })
     expect(result.groups).toEqual({ studio: 1, agent: 1 })
