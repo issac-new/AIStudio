@@ -21,6 +21,7 @@ Upstream base moves from hermes-agent **v1.0.0** (`2e0157dd93`) to **v1.0.1** (`
 - **The agent baseline is replaced and the 121 agent-side patches are re-anchored on it**: 119 apply unchanged; 595 and 707 were ported (707 keeps both import lines where upstream and the patch added one at the same spot). No patch target was deleted or renamed upstream, and the patch routing table is unchanged.
 - **The `hermes-desktop-plugins` skill moves to 1.0.1**: its reference to the upstream plugin SDK guide follows the docs site from `website/docs/` to `apps/docs/content/en/`.
 - **Install docs move their checkout tag to v1.0.1.** `requirements.txt` keeps its `<1.1` upper bound, which already covers 1.0.1. No profile or host patch changes. This release does not update the host install tree.
+- **`jsonschema` is now a declared dependency.** `requirements.txt` lists it explicitly: `delegate_task` validates `strict_output_schema` output with it, and a runtime without it rejects strict tasks before any child spawns instead of passing any parseable JSON. The host gateway environments already carry 4.26.0.
 
 ### What changed in v1.0.0-team.1 (2026-12-08)
 
