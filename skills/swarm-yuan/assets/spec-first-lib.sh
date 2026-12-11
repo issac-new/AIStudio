@@ -62,22 +62,38 @@ spf_strip_placeholder() {  # $1=原始 conf 值 → stdout（占位形态剥壳�
 # 对齐债务记录于 R128 报告）。其余链（首尾空白/引号/自引用默认）保持原样。
 # 注意：<占位符> 剥离是 state-machine 侧语义（骨架 conf 占位符不得当真实值消费），
 # 由 _sm_conf_val 包装层追加——本函数不含，保证 fail-gate-hook 行为零变化。
-spf_conf_val() {  # $1=conf 文件路径（链上任一层） $2=变量名 → stdout 值（文件缺失/未配置=空）
+# conf 读取面的待读文件表。传入文件名是五层之一 → 所在目录的五层链（层名与次序同 conf.sh
+# 的 conf_files，由 test-effective-conf 的跨层对照锁定）；不是五层之一 → 只有传入文件本身。
+# 后者是 R128 起的既有契约：调用方给哪个文件就读哪个文件（test-r129 态2 与
+# tests/bats/spec-first-lib.bats 用任意文件名锁它）。批三 6d 改成只看所在目录、不认传入文件名，
+# 两个守卫同时变红——规格 2026-12-12-yuan-sweep-red-closeout。stdout 每行一个路径，实存与否由调用方判。
+_spf_conf_files() {  # $1=conf 文件路径 → stdout 待读文件（每行一个）
+  local _p="$1" _d _l
+  _d="$(dirname "$_p")"
+  case "${_p##*/}" in
+    precheck.conf|precheck.arch.conf|precheck.compliance.conf|precheck.industry.conf|precheck.patch.conf)
+      for _l in precheck.conf precheck.arch.conf precheck.compliance.conf precheck.industry.conf precheck.patch.conf; do
+        printf '%s\n' "${_d}/${_l}"
+      done ;;
+    *) printf '%s\n' "$_p" ;;
+  esac
+  return 0
+}
+
+spf_conf_val() {  # $1=conf 文件路径（五层之一=所在目录五层链，其它文件名=只读该文件） $2=变量名 → stdout 值（文件缺失/未配置=空）
   # 批三 6d（规格 2026-12-10-retro-batch3-release-governance）：五层链同读——与 conf.sh 的
   # conf_value 同语义（后层赋值胜出，赋空也算赋值）。此前只读传入单文件，升级自建的
-  # precheck.patch.conf 覆盖层对 L1/L2/L4 不可见，四层同判据在配置面分裂。链=传入文件
-  # 所在目录的五层固定序；单文件布局（无覆盖层）行为与旧版逐字节一致。spf_writable_dirs
-  # 在 R141 已同法分层；剥离/引号处理对末层胜出值只做一次。
-  local _f="$1" _k="$2"
-  local _v="" _layer _dir _lv
-  _dir="$(dirname "$_f")"
-  for _layer in precheck.conf precheck.arch.conf precheck.compliance.conf precheck.industry.conf precheck.patch.conf; do
-    _f="${_dir}/${_layer}"
+  # precheck.patch.conf 覆盖层对 L1/L2/L4 不可见，四层同判据在配置面分裂。待读文件由
+  # _spf_conf_files 给出：五层文件名走传入文件所在目录的五层固定序，其它文件名只读传入文件
+  # （单文件布局行为与旧版逐字节一致）。spf_writable_dirs 同法；剥离/引号处理对末层胜出值只做一次。
+  local _in="$1" _k="$2"
+  local _v="" _f _lv
+  while IFS= read -r _f; do
     [[ -f "$_f" ]] || continue
     grep -q "^${_k}=" "$_f" 2>/dev/null || continue
     _lv=$(grep "^${_k}=" "$_f" 2>/dev/null | tail -1 | spf_strip_comment | sed "s/^${_k}=//" || true)
     _v="$_lv"
-  done
+  done < <(_spf_conf_files "$_in")
   # R118：只剥首尾空白，保留内部空格（含空格路径不得被压扁）。
   _v="${_v#"${_v%%[![:space:]]*}"}"
   _v="${_v%"${_v##*[![:space:]]}"}"
@@ -99,15 +115,14 @@ spf_conf_val() {  # $1=conf 文件路径（链上任一层） $2=变量名 → s
 spf_writable_dirs() {  # $1=conf 文件路径 → stdout 空格分隔目录表（未配置=空）
   # 多层可见性：用户把 WRITABLE_DIRS 挪进 patch 覆盖层时，L1/L2 须读到末层胜出值
   #（与运行时链同语义；旧版只读主 conf 单文件，patch 覆盖对 hook 不可见）。
-  # 覆盖语义=后层赋值替换前层（数组整体替换），非并集。
-  local _c="$1" _v="" _layer
-  local _base_dir; _base_dir="$(dirname "$_c")"
-  for _layer in precheck.conf precheck.arch.conf precheck.compliance.conf precheck.industry.conf precheck.patch.conf; do
-    [[ -f "${_base_dir}/${_layer}" ]] || continue
-    if grep -q '^WRITABLE_DIRS=' "${_base_dir}/${_layer}" 2>/dev/null; then
-      _v=$(grep '^WRITABLE_DIRS=' "${_base_dir}/${_layer}" | tail -1 | spf_strip_comment | sed -e 's/^WRITABLE_DIRS=(//' -e 's/[[:space:]]*)[[:space:]]*$//' -e 's/"//g' || true)
+  # 覆盖语义=后层赋值替换前层（数组整体替换），非并集。待读文件同 spf_conf_val（_spf_conf_files）。
+  local _c="$1" _v="" _f
+  while IFS= read -r _f; do
+    [[ -f "$_f" ]] || continue
+    if grep -q '^WRITABLE_DIRS=' "$_f" 2>/dev/null; then
+      _v=$(grep '^WRITABLE_DIRS=' "$_f" | tail -1 | spf_strip_comment | sed -e 's/^WRITABLE_DIRS=(//' -e 's/[[:space:]]*)[[:space:]]*$//' -e 's/"//g' || true)
     fi
-  done
+  done < <(_spf_conf_files "$_c")
   printf '%s' "$_v"
   return 0
 }

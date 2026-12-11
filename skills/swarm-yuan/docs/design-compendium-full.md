@@ -483,7 +483,7 @@ fix 任务在验证层还有一条研发环境取证支线（存量项目排障�
 | 框架规则集 | 81（规则文档与门禁片段 1:1 配对） |
 | 配置变量 / 上限 | 205 / 210 |
 | 执行面代码行数 / 上限 | 引擎域源 ≤FACT_ENGINE_CODE_LOC_MAX（8600）；框架门禁注入 ≤FACT_FRAMEWORK_GATE_LOC_MAX（18469）；逐例上调登记见 facts.conf 键注记 |
-| 目标技能预算 | SKILL.md ≤11392B（≈11KiB 锚，硬顶 20000B——宿主压缩重挂载截断防线，预算可再登记、硬顶不可越）、组件库清单 ≤32KiB、上下文预算 ≤628736B（614KiB，例外逐例登记于 docs/budget-exception-ledger.md 台账）、概念体系 ≤5 |
+| 目标技能预算 | SKILL.md ≤11392B（≈11KiB 锚，硬顶 20000B——宿主压缩重挂载截断防线，预算可再登记、硬顶不可越）、组件库清单 ≤32KiB、上下文预算 ≤632832B（618KiB，例外逐例登记于 docs/budget-exception-ledger.md 台账）、概念体系 ≤5 |
 | 外部运行时 | 15 个整合（深度 4 + CLI 6 + 方法论 5；CLI 第 5/6 项 mattpocock-skills/diagram-design 为仓内物化运行时）。登记 22（含图谱备选 codegraph、两宿主、机制源 pua/semantica/pi 等）。自动检测 11 |
 | 类型目录 | 实体 17 / 关系 10 / 动作 11（assets/ontology/ 三份） |
 | 生成流程 | 13 步（唯一编号口径在 generation-flow.md）。目标技能工作流九节点 × 4 要素；研发四阶段＝分支开发→分支测试→主干合并→主干回归（⑤-⑦ 在 feature 分支、⑧ 合 main、⑨ 发布前主干全量回归） |
@@ -4111,7 +4111,7 @@ bash scripts/precheck.sh --compliance-suite  # 合规 19 门禁（强监管交�
 - **spec / spec 模板**：任务规格（每次开发任务的合同），模板 §1-§25 内容节按任务类型裁减（整数节共 26，含 §0）（§25 功能点估算 feature 档选填）。
 - **生成流程**：生成器把一个仓库变成目标技能的 13 步流程（Step 1-13，逐步详解在 references/generation-flow.md）。
 - **开发工作流**：目标技能里的九节点开发工作流（①需求理解→②探查→③设计 spec→④实施 plan→⑤编码→⑥测试→⑦独立审查→⑧合入→⑨发布，载体是目标技能的 references/workflow.md）。
-- **档（参考文档）**：references/ 目录下按需阅读的参考文档的简称（"63 档"=63 个 .md 文件；每档开头有"何时读我"路由行）。
+- **档（参考文档）**：references/ 目录下按需阅读的参考文档的简称（"64 档"=64 个 .md 文件；每档开头有"何时读我"路由行）。
 - **随技能分发**：随目标技能一起安装分发——generate-skill.sh 的 UNIVERSAL_FILES 清单列出的文件会拷进每个目标技能；不在清单里的文档只存在于生成器仓，目标技能读不到。
 - **整合**：一项被吸收的能力"从哪来、在哪个环节被使用、用不了时怎么降级"的登记关系。
 - **文档索引（capability-map.md）**：吸收内容的总清单——每个参考文档的来源、证据分级、被使用的环节、何时读；生成器侧维护，不随技能分发。
@@ -4448,6 +4448,7 @@ unset _facts_dir
 |----|-------------|---------|------|
 | lazy-generation-methodology | ponytail 蒸馏 + 行者明灵文章（B） | 开发工作流 ⑤ 编码七层下探 | 写新代码前找零件 |
 | clean-code-metrics-methodology | unclebob/ub-mode（B，GitHub API 实测 4,858★） | 开发工作流 ⑤编码/⑥测试/⑦审查 | 写改代码与测试质量口径核对 |
+| defensive-patterns | pi-harness e10c475fd（ERNDL-1588，吸收总账 P180）（B） | 开发工作流 ⑤⑥ 门禁/守卫脚本写作与审查 | 路径包含性检查、前缀判断、白名单边界校验 |
 | mattpocock-skills-methodology | mattpocock/skills v1.2.3（A） | 开发工作流 ①②③ + fix 任务路由 | 模糊需求访谈/spec 测试缝/任务纵切/诊断回路 |
 | cordis-composability-methodology | DeepSeek Harness（B） | 机制设计参考 | 设计可组合机制 |
 | knowledge-lifecycle-methodology | 京东海博文章 + OKF 核验（B） | 开发工作流 ② 读法 + 反馈回路三态 | 知识读取/更新处置 |
