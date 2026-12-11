@@ -23,7 +23,8 @@
    - 数字总账 §C 表的 yuan skill 行（仍写 v2.107.2）与整体源码包行（仍写 1.0.29-overlay）同样停在旧值；载体的真值是 v2.107.4 与 1.0.30-overlay。
    - 团队中文说明的配套句写 yuan v2.107.3，英文说明与载体都是 v2.107.4。
    - 发布清单两处：`vendorBaseline` 仍写「hermes-studio v0.8.36（2026-12-03 升级批）」；驾驶舱模块的说明仍写「现行线为 0.8.35-studio.N」，0.8.36 至 0.8.40 四条底座线都没有续上。
-7. **runtime 覆盖层**：按仓内对账工具逐件定性（禁整体重镜像，决策 D9），读数见「验证」。
+7. **runtime 覆盖层零改动**：对账工具 `--check` 提交后首跑即过，读数与上一批收口时相同，`runtime/` 没有文件需要改（上游 v1.0.2 的 106 个改动文件与覆盖层清单没有交集）。
+8. **补丁 812 的内容锁与行为测试随合流更新**（`custom/__tests__/model-pool-unify.test.ts`）：原有的内容锁锁的是补丁原文里统一条目那一句，合流后那句多了保留项，锁随新文本更新并新增一条对保留项两行的锁；新增两条行为测试，钉住「统一条目里用户自设的选项在同步后保留、路由与凭据仍由投影改写」与「还没有统一条目时从旧条目带过来」。
 
 ### 两处人工解决的冲突
 
@@ -80,12 +81,13 @@
 - [x] 真实注入演练（提交前，临时覆盖根）：`npm run inject` 全通道 **533 applied 零失败**（studio 393＋agent 121＋zcode 19），`RESULT status=complete`；第二次注入命中 noop 哨兵（「manifest v2 与 series 前缀精确一致」）。注入出的 studio 树与变基链终态树 `diff -rq`：内容不同的文件 0 个，只多注入脚本自建的 `node_modules` 与 `packages/server/src/custom` 两个软链。
 - [x] 依赖类补丁核对：573 把 `@playwright/test` 从上游的 `^1.60.0` 抬到 `^1.63.0`（上游 v0.8.41 仍是 `^1.60.0`），不构成降级；其余依赖类补丁都是新增条目。
 - [x] 品牌词核对：上游新增行里只多了一处裸「Ekko」（v0.8.41 版本更新说明 `new_0_8_41_6`）。主干现状的 `en.ts` 本来就有 32 处裸「Ekko」，属存量债，不在本批扩大范围。
-- [ ] 工作树正式注入（提交后）：读数随后回填。
-- [ ] runtime 覆盖层对账（`scripts/maintenance/runtime-manifest-reconcile.mjs --check`）：读数随后回填。
-- [ ] ruff 未定义名扫描：读数随后回填。
-- [ ] 补丁自带测试集逐文件红集：读数随后回填。
-- [ ] 接口契约登记：`observe` 与 `check` 的差异面应恰为三条新增端点；`write` 后 `check` 通过。读数随后回填。
-- [ ] `docs:sync`、文档索引、`release:check`、版本当前值守门：读数随后回填。
+- [x] 工作树正式注入（第一笔提交 `59f1d1676` 之后）：全通道 **533 applied 零失败**（studio 393＋agent 121＋zcode 19），`RESULT status=complete`；二次注入命中 noop 哨兵。运行时部署预检：补丁触碰面 144/144 同步、源缺失 0、差异 0。
+- [x] runtime 覆盖层对账（`scripts/maintenance/runtime-manifest-reconcile.mjs --check`）：提交后首跑 exit=0，一致 53、runtime 领先 4、vendor 里没有 11、双向差异 2，与上一批收口读数逐项相同，全部在定性表内；`runtime/` 零改动。
+- [x] 静态扫描（ruff 0.17.6，`--select F821`）：补丁触及的 197 个 Python 文件，注入树未定义名 0 条；其中 100 个在上游 v1.0.2 干净树里也有的，干净树 0 条（其余 97 个是补丁新增的文件）；新增 0 条。
+- [x] 补丁自带测试集逐文件红集：72 条路径逐文件隔离跑（独立 `HERMES_HOME`，首尾各做一次导入来源断言），70 个测试文件 **970 通过、3 跳过、0 红**；另 2 个是被补丁触及的非测试模块（`tests/home_io_guard.py`、`tests/contracts/_reference/authority/coordination_obligations.py`），收集不到用例、退出码 5，与此前两轮相同。相对上一批收口读数（965 通过、8 跳过、0 红）多出的 5 个通过都在 `tests/tools/test_delegate_strict_output_schema.py`（7 通过 5 跳过 → 12 通过）：那 5 例此前因校验库缺席被跳过，宿主虚拟环境装上 jsonschema 后实际执行并通过；红集逐文件相同，净红 0。
+- [x] 接口契约登记：登记前 `observe` 读到挂载点 184（枚举 159＋补充 5＋中间件 20）、端点 1434；`check` 报 5 项差异，恰为三条新增端点、端点总数 1431→1434、挂载点分类签名变化（`authPublicRoutes` 与 `personRoutes` 两个路由器的路由数变了；中间件 20、手写字面量 8 不变）。`write` 后 `check` 通过（端点 1434、挂载点 184）。登记 diff：新增 3 个端点（刷新端点 access=public，两条 Person 写接口 access=null）、`counts.endpoints` 与挂载签名更新。路由政策与契约测试两文件 56 例通过。
+- [x] 文档与版本守门：`npm run docs:sync` 在注入态树上重写投影块（routes=130），结果与第一笔提交逐字节相同；`docs:check` 通过；`release:check` 四模块对账全绿（cockpit=0.8.41-studio.1、agent-teams=v1.0.2-team.1、ycode=4.2.0、yuan-skill=v2.107.4）；版本当前值守门 14/14；培训手册守门 8/8、白皮书守门 6/6、吸收总账守门 17/17；文档索引 914 份、0 问题。
+- [x] 812 合流的行为锁：`custom/__tests__/model-pool-unify.test.ts` 11/11 通过。变异探针（改注入树里的 `hermes-projection.ts`，跑完逐字节还原）：把保留项改回只读 ekkostudio 旧条目（上游原写法），1 例红；去掉统一条目里的保留项，2 例红；去掉旧条目里的保留项，行为测试不红——旧路径会触真实账号面，按该文件既有做法不做行为调用、只靠内容锁，这一条由新增的内容锁在补丁文本上守住。
 - [ ] 合并档回归 `npm run regress -- --scope merge`：读数随后回填。
 
 ## 设计文档影响

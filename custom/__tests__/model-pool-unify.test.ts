@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url'
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const patch = readFileSync(join(repoRoot, 'patches/812-server-model-pool-unify.patch'), 'utf8')
 
-afterEach(() => vi.unstubAllEnvs())
+afterEach(() => { vi.unstubAllEnvs(); seeded = {}; written = {} })
 
 // —— 投影统一态行为测试脚手架（审查 P2-2 补：mock 账号面/存储面，真跑 synchronize）——
 const vendorServer = join(repoRoot, 'vendor/hermes-studio/packages/server/src')
@@ -19,6 +19,8 @@ let srcDir = ''
 let profileDir = ''
 let accountHome = ''
 let written: Record<string, string> = {}
+// 预置的现有文件（config.yaml 里上一次写过的供应商条目）；每个用例开始前清空。
+let seeded: Record<string, string> = {}
 
 vi.mock('../../vendor/hermes-studio/packages/server/src/modules/studio/public/provider-config', () => ({
   readConfigYamlForProfile: async () => ({}),
@@ -38,7 +40,7 @@ vi.mock('../../vendor/hermes-studio/packages/server/src/modules/studio/public/sa
   safeFileStore: {
     readText: async () => '',
     updateTexts: async (_paths: string[], fn: (current: Record<string, string>) => Promise<{ files: Record<string, string> }>) => {
-      const result = await fn({})
+      const result = await fn({ ...seeded })
       written = result?.files ?? {}
       for (const [path, content] of Object.entries(written)) writeFileSync(path, content)
       return result
@@ -73,6 +75,49 @@ describe('synchronizeHermesProvider 行为（统一态）', () => {
       expect(config).toContain(`- ${model}\n`)
     }
   })
+
+  // 上游 v0.8.41 #4001：投影只改写路由与凭据，用户自己设的供应商选项要留着。
+  // 2026-12-12 同步升级批把这个用意落到统一条目上（规格 2026-12-12-vendor-upgrade-agent-v1002-studio-v0841）。
+  const configPath = () => join(srcDir, 'config.yaml')
+  const previousConfig = (providerId: string, topK: number) => [
+    'model:',
+    `  provider: ${providerId}`,
+    'providers:',
+    `  ${providerId}:`,
+    `    name: ${providerId}`,
+    '    base_url: http://stale.invalid/v1',
+    '    api_key: STALE',
+    '    extra_body:',
+    `      top_k: ${topK}`,
+    '',
+  ].join('\n')
+  const providerEntry = async (providerId: string) => {
+    const { load } = await import('js-yaml')
+    const doc = load(written[configPath()] ?? '') as { providers: Record<string, Record<string, unknown>> }
+    return doc.providers[providerId]!
+  }
+
+  it('统一条目里用户自设的供应商选项（extra_body）在同步后保留，路由与凭据仍由投影改写', async () => {
+    vi.stubEnv('EKKO_MODEL_UPSTREAM_BASE_URL', '')
+    seeded[configPath()] = previousConfig('cc-switch-route', 5)
+    const { synchronizeHermesProvider } = await import(join(vendorServer, 'modules/studio/services/providers/hermes-projection'))
+    await synchronizeHermesProvider('p1')
+    const entry = await providerEntry('cc-switch-route')
+    expect(entry.extra_body).toEqual({ top_k: 5 })
+    expect(entry.base_url).toBe('http://127.0.0.1:15721/hermes/v1')
+    expect(entry.api_key).toBe('PROXY_MANAGED')
+  })
+
+  it('还没有统一条目时，从 ekkostudio 旧条目带过来用户自设的供应商选项（与上游的过渡行为一致）', async () => {
+    vi.stubEnv('EKKO_MODEL_UPSTREAM_BASE_URL', '')
+    seeded[configPath()] = previousConfig('ekkostudio', 7)
+    const { synchronizeHermesProvider } = await import(join(vendorServer, 'modules/studio/services/providers/hermes-projection'))
+    await synchronizeHermesProvider('p1')
+    const entry = await providerEntry('cc-switch-route')
+    expect(entry.extra_body).toEqual({ top_k: 7 })
+    expect(entry.base_url).toBe('http://127.0.0.1:15721/hermes/v1')
+    expect(entry.api_key).toBe('PROXY_MANAGED')
+  })
 })
 
 describe('resolveAgentGatewayRuntime 行为（统一态）', () => {
@@ -98,9 +143,15 @@ describe('resolveAgentGatewayRuntime 行为（统一态）', () => {
 
 describe('补丁 812 改写点内容锁', () => {
   it('投影：providers 条目带 PROXY_MANAGED＋会话亲和头，模型名裸透传', () => {
-    expect(patch).toContain("? { [UNIFIED_PROVIDER]: { name: UNIFIED_PROVIDER, base_url: upstream.baseUrl, api_key: 'PROXY_MANAGED'")
+    expect(patch).toContain("? { [UNIFIED_PROVIDER]: { ...retainedProviderOptions, name: UNIFIED_PROVIDER, base_url: upstream.baseUrl, api_key: 'PROXY_MANAGED'")
     expect(patch).toContain("session_affinity_header: 'session_id'")
     expect(patch).toContain('{ provider: UNIFIED_PROVIDER, model: value.model,')
+  })
+
+  it('投影：同步时保留用户自设的供应商选项——统一条目与旧条目都先铺保留项，保留项从当前模式对应的条目读（上游 v0.8.41 #4001 与补丁 812 合流）', () => {
+    expect(patch).toContain("const projectedProviderId = upstream.unified ? UNIFIED_PROVIDER : 'ekkostudio'")
+    expect(patch).toContain("const previousProvider = original.providers?.[projectedProviderId] ?? original.providers?.ekkostudio")
+    expect(patch).toContain(": { ekkostudio: { ...retainedProviderOptions, name: 'ekkostudio',")
   })
 
   it('投影：网关选择（hermesGatewaySelection）统一态早退且保留 legacy 分支', () => {
