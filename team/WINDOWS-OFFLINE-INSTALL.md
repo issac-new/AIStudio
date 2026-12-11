@@ -7,7 +7,7 @@
 > **0.19.0** (checked via pypi.org/pypi/hermes-agent/json), so `pip install
 > hermes-agent[all]` cannot install the ≥0.22.4 baseline this package requires.
 > The framework must come from the hermes-agent **source tree**: clone
-> `https://github.com/NousResearch/hermes-agent.git`, `git checkout v1.0.0`,
+> `https://github.com/NousResearch/hermes-agent.git`, `git checkout v1.0.1`,
 > then `pip install -e ".[all]"`. The pip steps below then cover the dependency
 > face only (`requirements.txt` / `requirements-tools.txt`); with the source-tree
 > install in place, `pip install -r requirements.txt` resolves against the
