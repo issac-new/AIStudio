@@ -1,6 +1,5 @@
-
 diff --git a/packages/client/src/api/hermes/kanban.ts b/packages/client/src/api/hermes/kanban.ts
-index 68fe80e8a..3a8667d15 100644
+index 77dff9d34..533a93710 100644
 --- a/packages/client/src/api/hermes/kanban.ts
 +++ b/packages/client/src/api/hermes/kanban.ts
 @@ -462,6 +462,13 @@ export async function blockTask(taskId: string, reason: string, opts?: KanbanBoa
@@ -17,7 +16,6 @@ index 68fe80e8a..3a8667d15 100644
  export async function unblockTasks(taskIds: string[], opts?: KanbanBoardOptions): Promise<{ ok: boolean }> {
    return request<{ ok: boolean }>(appendQuery('/api/hermes/kanban/unblock', boardParams(opts?.board)), {
      method: 'POST',
-
 diff --git a/packages/server/src/modules/hermes/controllers/kanban.ts b/packages/server/src/modules/hermes/controllers/kanban.ts
 index 205a85898..e41288bee 100644
 --- a/packages/server/src/modules/hermes/controllers/kanban.ts
@@ -52,7 +50,6 @@ index 205a85898..e41288bee 100644
  export async function unblock(ctx: Context) {
    const bodyResult = requestBody(ctx)
    if (rejectBadRequest(ctx, bodyResult.error)) return
-
 diff --git a/packages/server/src/modules/hermes/routes/kanban.ts b/packages/server/src/modules/hermes/routes/kanban.ts
 index b4b1315ee..ba73b3d18 100644
 --- a/packages/server/src/modules/hermes/routes/kanban.ts
@@ -66,7 +63,6 @@ index b4b1315ee..ba73b3d18 100644
  kanbanRoutes.post('/api/hermes/kanban/:id/block', ctrl.block)
  kanbanRoutes.post('/api/hermes/kanban/:id/assign', ctrl.assign)
  kanbanRoutes.post('/api/hermes/kanban/:id/comments', ctrl.addComment)
-
 diff --git a/packages/server/src/modules/hermes/services/kanban/kanban-service.ts b/packages/server/src/modules/hermes/services/kanban/kanban-service.ts
 index a488d8ac6..c1bc0b681 100644
 --- a/packages/server/src/modules/hermes/services/kanban/kanban-service.ts

@@ -2,11 +2,11 @@ import type { PersonTask, PersonTaskOrigin } from '../../contracts/person'
 import { personError, personText } from '../../contracts/person'
 import { personRequirements, type PersonFlowStep } from '../../contracts/person-flow'
 import { enqueuePersonExecution, getPersonExecution, getPersonTask, personDb, personEvent } from '../../repositories/person-store'
-import { requirePersonSession } from '../../repositories/person-session-store'
+import { requirePersonSession, requireProjectPeer } from '../../repositories/person-session-store'
 import { savePersonTaskOrigin } from './delivery'
 
 /** The first planner fixes the remaining route; later operations cannot replace it. */
-export function plannedPersonFlow(userId: number, input: Record<string, unknown>) {
+export function plannedPersonFlow(userId: number, input: Record<string, unknown>, creatorSessionId: string) {
   const expectation = input.return_expectation === undefined ? '' : personText(input.return_expectation, 'return_expectation', 4000)
   if (input.next_steps === undefined && !expectation) return {}
   const steps = input.next_steps === undefined ? [] : input.next_steps
@@ -14,7 +14,7 @@ export function plannedPersonFlow(userId: number, input: Record<string, unknown>
   const parsed = steps.map((step): PersonFlowStep => {
     if (!step || typeof step !== 'object' || Array.isArray(step) || Object.keys(step).some(key => !['session_id', 'goal', 'return_expectation'].includes(key))) throw personError('Invalid flow step')
     const sessionId = personText(step.session_id, 'session_id', 100)
-    requirePersonSession(userId, sessionId)
+    requireProjectPeer(userId, creatorSessionId, sessionId)
     return { session_id: sessionId, goal: personText(step.goal, 'goal', 8000),
       return_expectation: personText(step.return_expectation, 'return_expectation', 4000) }
   })
@@ -40,7 +40,7 @@ export function advancePersonFlow(task: PersonTask, message: unknown, origin?: P
   if (run.state !== 'finished' || run.requirements_revision !== task.requirements_revision || (origin?.returnExecutionId && origin.returnExecutionId !== run.id)) throw personError('Current stage has not succeeded', 409)
   const evidence = personText(message, 'message', 4000)
   const next = flow.steps[flow.index]
-  if (next) requirePersonSession(task.owner_user_id, next.session_id)
+  if (next) requireProjectPeer(task.owner_user_id, task.session_id, next.session_id)
   // Retire old callbacks in the same commit that changes ownership, so retries cannot advance twice.
   db.prepare("UPDATE person_deliveries SET state='cancelled',updated_at=? WHERE execution_id IN (SELECT id FROM person_executions WHERE task_id=?) AND state IN ('waiting','pending','queued')").run(now, task.id)
   db.prepare("UPDATE person_deliveries SET state='handled',updated_at=? WHERE execution_id=?").run(now, run.id)

@@ -1,18 +1,8 @@
-diff --git a/packages/client/src/i18n/locales/zh.ts b/packages/client/src/i18n/locales/zh.ts
---- a/packages/client/src/i18n/locales/zh.ts
-+++ b/packages/client/src/i18n/locales/zh.ts
-@@ -1008,6 +1008,7 @@
-     sec: '秒',
-     gitViewStatus: '状态',
-     gitViewGraph: '图谱',
-+    gitSosTitle: '合并冲突降级建议',
-     gitGraphTitle: '提交图谱',
-     gitGraphEmpty: '暂无提交',
-     gitGraphLoadFailed: '提交图谱加载失败',
 diff --git a/packages/client/src/i18n/locales/en.ts b/packages/client/src/i18n/locales/en.ts
+index a6a0e11a0..f97bae1dc 100644
 --- a/packages/client/src/i18n/locales/en.ts
 +++ b/packages/client/src/i18n/locales/en.ts
-@@ -1009,6 +1009,7 @@
+@@ -1045,6 +1045,7 @@ export default {
      sec: 's',
      gitViewStatus: 'Status',
      gitViewGraph: 'Graph',
@@ -20,3 +10,15 @@ diff --git a/packages/client/src/i18n/locales/en.ts b/packages/client/src/i18n/l
      gitGraphTitle: 'Commit graph',
      gitGraphEmpty: 'No commits yet',
      gitGraphLoadFailed: 'Failed to load commit graph',
+diff --git a/packages/client/src/i18n/locales/zh.ts b/packages/client/src/i18n/locales/zh.ts
+index 14f5cb066..841f9e23b 100644
+--- a/packages/client/src/i18n/locales/zh.ts
++++ b/packages/client/src/i18n/locales/zh.ts
+@@ -1044,6 +1044,7 @@ export default {
+     sec: '秒',
+     gitViewStatus: '状态',
+     gitViewGraph: '图谱',
++    gitSosTitle: '合并冲突降级建议',
+     gitGraphTitle: '提交图谱',
+     gitGraphEmpty: '暂无提交',
+     gitGraphLoadFailed: '提交图谱加载失败',

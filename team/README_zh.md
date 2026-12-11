@@ -152,19 +152,26 @@ Windows 见 [WINDOWS-INSTALL.md](WINDOWS-INSTALL.md) / [WINDOWS-OFFLINE-INSTALL.
 ### 前置条件
 
 - 已安装 [Hermes Agent](https://hermes-agent.nousresearch.com)
-  - 安装路线订正（2026-12-06）：PyPI 公网的 `hermes-agent` 最高 **0.19.0**，低于本包要求的 ≥0.22.4 基线——`pip install hermes-agent` 装不出来。请改从 hermes-agent 源码树安装：clone 上游仓 → `git checkout v1.0.1` → `pip install -e ".[all]"`。`requirements.txt` 同理（只覆盖依赖面，框架本体来自源码树）。
+  - 安装路线订正（2026-12-06）：PyPI 公网的 `hermes-agent` 最高 **0.19.0**，低于本包要求的 ≥0.22.4 基线——`pip install hermes-agent` 装不出来。请改从 hermes-agent 源码树安装：clone 上游仓 → `git checkout v1.0.2` → `pip install -e ".[all]"`。`requirements.txt` 同理（只覆盖依赖面，框架本体来自源码树）。
 - `~/hermes-docker-sandbox/workspace/` 有 git 仓库（worktree 基座）
 - API key 放 `~/.hermes/.env`（必填变量见 `shared/profiles.yaml` 与各 profile `distribution.yaml` 的 `env_requires`）
 
 ## 版本
 
-当前版本：**v1.0.1-team.1**；上一条版本线：**v1.0.0-team.1**。完整三位底座版本跟随上游基线，每次底座升级后扩展序归 1。版本真源为 [VERSION](VERSION)。
+当前版本：**v1.0.2-team.1**；上一条版本线：**v1.0.1-team.1**。完整三位底座版本跟随上游基线，每次底座升级后扩展序归 1。版本真源为 [VERSION](VERSION)。
 
 完整三位底座版本跟随 `vendor/VENDOR.md` 的 hermes-agent 基线，`-team.N` 是 AIStudio 团队扩展发布序。例如历史版本 v0.23.0-team.2：**0.23.0 是上游底座版本**，**team.2 是该底座上的第二次团队扩展发布**，不是上游的 `team.2` 版本。
 
-当前 AIStudio **1.0.30-overlay** 配套 agent teams **v1.0.1-team.1**（仓头；已发布资产：1.0.30 带 v1.0.0-team.1，1.0.18～1.0.20 带 v0.23.3-team.2，1.0.21 带 v0.23.4-team.1，1.0.22 带 v0.23.5-team.2，1.0.23 与 1.0.24 带 v0.23.6-team.1，1.0.25 带 v0.23.6-team.2，1.0.26 带 v0.23.6-team.3，1.0.27 带 v0.23.6-team.4，1.0.28 带 v0.23.6-team.5，1.0.29 带 v0.23.6-team.6）、hermes-agent 上游底座 **1.0.1**（仓头）、yuan **v2.107.3**、Ycode **4.2.0**（仓头；已发布的 1.0.18 与 1.0.19 资产为 3.18.2，1.0.20 至 1.0.28 为 4.0.0）。各模块版本独立，yuan 与 Ycode 的版本不计入 team 扩展序。
+当前 AIStudio **1.0.30-overlay** 配套 agent teams **v1.0.2-team.1**（仓头；已发布资产：1.0.30 带 v1.0.0-team.1，1.0.18～1.0.20 带 v0.23.3-team.2，1.0.21 带 v0.23.4-team.1，1.0.22 带 v0.23.5-team.2，1.0.23 与 1.0.24 带 v0.23.6-team.1，1.0.25 带 v0.23.6-team.2，1.0.26 带 v0.23.6-team.3，1.0.27 带 v0.23.6-team.4，1.0.28 带 v0.23.6-team.5，1.0.29 带 v0.23.6-team.6）、hermes-agent 上游底座 **1.0.2**（仓头）、yuan **v2.107.4**、Ycode **4.2.0**（仓头；已发布的 1.0.18 与 1.0.19 资产为 3.18.2，1.0.20 至 1.0.28 为 4.0.0）。各模块版本独立，yuan 与 Ycode 的版本不计入 team 扩展序。
 
-### 本轮变化（v1.0.1-team.1，2026-12-11）
+### 本轮变化（v1.0.2-team.1，2026-12-12）
+
+上游底座由 hermes-agent **v1.0.1**（`1432f26bd6`）升到 **v1.0.2**（`750c82d8c6`），底座升级后扩展序归 1（规格 `docs/superpowers/specs/2026-12-12-vendor-upgrade-agent-v1002-studio-v0841.md`）。窗口内有 57 个提交、106 个文件变更：补齐 v1.0.1 缺发的全平台桌面安装包、桌面端四处修复、备份与导入、Nix 容器模式，另有 CLI 回答换行的新默认值 `answer_wrap: word`。上游完整发布说明仍要等 1.1.0，本批以本仓自己的回归矩阵为准。
+
+- **121 枚 agent 面补丁在新基线上全部原样落位。** 目标文件被上游改过的只有 753 一枚，上游改的是那两个文件里另外两段（容器模式、CLI 回答换行默认值）。
+- **除版本号外，profile、技能与依赖都没有变化。** 安装文档的检出标签改为 v1.0.2。`requirements.txt` 的上界 `<1.1` 不动，已覆盖 1.0.2。本版不动宿主安装树。
+
+### v1.0.1-team.1 的变化（2026-12-11）
 
 上游底座由 hermes-agent **v1.0.0**（`2e0157dd93`）升到 **v1.0.1**（`1432f26bd6`），底座升级后扩展序归 1（规格 `docs/superpowers/specs/2026-12-11-vendor-upgrade-agent-v1001.md`）。上游称其为补丁版，但窗口内有 1545 个提交、3044 个文件变更，完整发布说明要等 1.1.0 才给，本批以本仓自己的回归矩阵为准。
 

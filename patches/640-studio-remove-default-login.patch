@@ -1,7 +1,8 @@
 diff --git a/bin/hermes-web-ui.mjs b/bin/hermes-web-ui.mjs
+index 355b78ea5..1967ec359 100755
 --- a/bin/hermes-web-ui.mjs
 +++ b/bin/hermes-web-ui.mjs
-@@ -25,7 +25,11 @@
+@@ -24,7 +24,11 @@ const LOGIN_LOCK_FILE = join(WEB_UI_HOME, '.login-lock.json')
  const WEB_UI_DB_FILE = join(WEB_UI_HOME, 'hermes-web-ui.db')
  const DEFAULT_PORT = 8648
  const DEFAULT_USERNAME = 'admin'
@@ -14,7 +15,7 @@ diff --git a/bin/hermes-web-ui.mjs b/bin/hermes-web-ui.mjs
  const DEFAULT_RESTART_GRACE_MS = 5000
  const DEFAULT_STOP_GRACE_MS = 15000
  const STOP_POLL_INTERVAL_MS = 500
-@@ -563,6 +567,18 @@
+@@ -569,6 +573,18 @@ function hashPassword(password) {
    return `scrypt:${salt}:${hash}`
  }
  
@@ -33,7 +34,7 @@ diff --git a/bin/hermes-web-ui.mjs b/bin/hermes-web-ui.mjs
  async function resetDefaultLogin(options = {}) {
    const { silent = false } = options
    mkdirSync(WEB_UI_HOME, { recursive: true })
-@@ -583,7 +599,8 @@
+@@ -589,7 +605,8 @@ async function resetDefaultLogin(options = {}) {
      `)
  
      const now = Date.now()
@@ -43,7 +44,7 @@ diff --git a/bin/hermes-web-ui.mjs b/bin/hermes-web-ui.mjs
      const existing = db.prepare('SELECT id FROM users WHERE username = ?').get(DEFAULT_USERNAME)
      if (existing?.id) {
        db.prepare(
-@@ -591,26 +608,24 @@
+@@ -597,26 +614,24 @@ async function resetDefaultLogin(options = {}) {
           SET password_hash = ?, role = 'super_admin', status = 'active', updated_at = ?
           WHERE id = ?`
        ).run(passwordHash, now, existing.id)
@@ -52,18 +53,17 @@ diff --git a/bin/hermes-web-ui.mjs b/bin/hermes-web-ui.mjs
 -        console.log(`    Database: ${WEB_UI_DB_FILE}`)
 -      }
 -      return { path: WEB_UI_DB_FILE, username: DEFAULT_USERNAME, password: DEFAULT_PASSWORD, action: 'updated' }
--    }
--
--    db.prepare(
--      `INSERT INTO users (username, password_hash, role, status, created_at, updated_at)
--       VALUES (?, ?, 'super_admin', 'active', ?, ?)`
--    ).run(DEFAULT_USERNAME, passwordHash, now, now)
 +    } else {
 +      db.prepare(
 +        `INSERT INTO users (username, password_hash, role, status, created_at, updated_at)
 +         VALUES (?, ?, 'super_admin', 'active', ?, ?)`
 +      ).run(DEFAULT_USERNAME, passwordHash, now, now)
-+    }
+     }
+-
+-    db.prepare(
+-      `INSERT INTO users (username, password_hash, role, status, created_at, updated_at)
+-       VALUES (?, ?, 'super_admin', 'active', ?, ?)`
+-    ).run(DEFAULT_USERNAME, passwordHash, now, now)
 +    writeAdminLoginFile(DEFAULT_USERNAME, password)
      if (!silent) {
 -      console.log(`  ✓ Created default login: ${DEFAULT_USERNAME} / ${DEFAULT_PASSWORD}`)
@@ -81,7 +81,7 @@ diff --git a/bin/hermes-web-ui.mjs b/bin/hermes-web-ui.mjs
  
  async function main() {
    const command = process.argv[2] || 'start'
-@@ -634,7 +649,7 @@
+@@ -640,7 +655,7 @@ Commands:
    status             Show server status
    plugins            Create, register and debug standalone plugins
    clear-login-locks  Delete the login IP lock file
@@ -90,8 +90,8 @@ diff --git a/bin/hermes-web-ui.mjs b/bin/hermes-web-ui.mjs
    update             Update to latest version and restart
    upgrade            Alias for update
    version            Show version number
-
 diff --git a/packages/client/src/components/hermes/pets/WebPet.vue b/packages/client/src/components/hermes/pets/WebPet.vue
+index 4abfc8889..04bde47fb 100644
 --- a/packages/client/src/components/hermes/pets/WebPet.vue
 +++ b/packages/client/src/components/hermes/pets/WebPet.vue
 @@ -180,22 +180,17 @@ async function ensureDesktopAuthReady(): Promise<void> {
@@ -128,12 +128,11 @@ diff --git a/packages/client/src/components/hermes/pets/WebPet.vue b/packages/cl
    }
    for (let i = 0; i < 20 && !localStorage.getItem('hermes_api_key'); i += 1) {
      await new Promise(resolve => window.setTimeout(resolve, 100))
-
-
 diff --git a/packages/client/src/i18n/locales/ar.ts b/packages/client/src/i18n/locales/ar.ts
+index 7607e4f24..929d1030f 100644
 --- a/packages/client/src/i18n/locales/ar.ts
 +++ b/packages/client/src/i18n/locales/ar.ts
-@@ -467,7 +467,7 @@ export default {
+@@ -477,7 +477,7 @@ export default {
      tokenLogin: 'الرمز',
      usernamePlaceholder: 'اسم المستخدم',
      passwordPlaceholder: 'كلمة المرور',
@@ -142,12 +141,11 @@ diff --git a/packages/client/src/i18n/locales/ar.ts b/packages/client/src/i18n/l
      credentialsRequired: 'الرجاء إدخال اسم المستخدم وكلمة المرور',
      invalidCredentials: 'اسم المستخدم أو كلمة المرور غير صحيحة',
      tooManyAttempts: 'محاولات فاشلة كثيرة، الرجاء المحاولة لاحقًا',
-
-
 diff --git a/packages/client/src/i18n/locales/de.ts b/packages/client/src/i18n/locales/de.ts
+index 66c319134..50f3c1155 100644
 --- a/packages/client/src/i18n/locales/de.ts
 +++ b/packages/client/src/i18n/locales/de.ts
-@@ -479,7 +479,7 @@ export default {
+@@ -489,7 +489,7 @@ export default {
      tokenLogin: 'Token',
      usernamePlaceholder: 'Benutzername',
      passwordPlaceholder: 'Passwort',
@@ -156,12 +154,11 @@ diff --git a/packages/client/src/i18n/locales/de.ts b/packages/client/src/i18n/l
      credentialsRequired: 'Bitte Benutzername und Passwort eingeben',
      invalidCredentials: 'Ungultiger Benutzername oder Passwort',
      tooManyAttempts: 'Zu viele fehlgeschlagene Versuche, bitte versuchen Sie es spater erneut',
-
-
 diff --git a/packages/client/src/i18n/locales/en.ts b/packages/client/src/i18n/locales/en.ts
+index 040f6a03f..2934f26ce 100644
 --- a/packages/client/src/i18n/locales/en.ts
 +++ b/packages/client/src/i18n/locales/en.ts
-@@ -503,7 +503,7 @@ export default {
+@@ -513,7 +513,7 @@ export default {
      tokenLogin: 'Token',
      usernamePlaceholder: 'Username',
      passwordPlaceholder: 'Password',
@@ -170,12 +167,11 @@ diff --git a/packages/client/src/i18n/locales/en.ts b/packages/client/src/i18n/l
      credentialsRequired: 'Please enter username and password',
      invalidCredentials: 'Invalid username or password',
      tooManyAttempts: 'Too many failed attempts, please try again later',
-
-
 diff --git a/packages/client/src/i18n/locales/es.ts b/packages/client/src/i18n/locales/es.ts
+index 25d42dfb4..b3f65768f 100644
 --- a/packages/client/src/i18n/locales/es.ts
 +++ b/packages/client/src/i18n/locales/es.ts
-@@ -479,7 +479,7 @@ export default {
+@@ -489,7 +489,7 @@ export default {
      tokenLogin: 'Token',
      usernamePlaceholder: 'Nombre de usuario',
      passwordPlaceholder: 'Contrasena',
@@ -184,12 +180,11 @@ diff --git a/packages/client/src/i18n/locales/es.ts b/packages/client/src/i18n/l
      credentialsRequired: 'Por favor, introduzca nombre de usuario y contrasena',
      invalidCredentials: 'Nombre de usuario o contrasena incorrectos',
      tooManyAttempts: 'Demasiados intentos fallidos, por favor intente mas tarde',
-
-
 diff --git a/packages/client/src/i18n/locales/fr.ts b/packages/client/src/i18n/locales/fr.ts
+index c2343facc..935acf46b 100644
 --- a/packages/client/src/i18n/locales/fr.ts
 +++ b/packages/client/src/i18n/locales/fr.ts
-@@ -479,7 +479,7 @@ export default {
+@@ -489,7 +489,7 @@ export default {
      tokenLogin: 'Jeton',
      usernamePlaceholder: 'Nom d\'utilisateur',
      passwordPlaceholder: 'Mot de passe',
@@ -198,12 +193,11 @@ diff --git a/packages/client/src/i18n/locales/fr.ts b/packages/client/src/i18n/l
      credentialsRequired: 'Veuillez entrer le nom d\'utilisateur et le mot de passe',
      invalidCredentials: 'Nom d\'utilisateur ou mot de passe incorrect',
      tooManyAttempts: 'Trop de tentatives echouees, veuillez reessayer plus tard',
-
-
 diff --git a/packages/client/src/i18n/locales/ja.ts b/packages/client/src/i18n/locales/ja.ts
+index 35aacab8c..b8db46367 100644
 --- a/packages/client/src/i18n/locales/ja.ts
 +++ b/packages/client/src/i18n/locales/ja.ts
-@@ -479,7 +479,7 @@ export default {
+@@ -489,7 +489,7 @@ export default {
      tokenLogin: 'トークン',
      usernamePlaceholder: 'ユーザー名',
      passwordPlaceholder: 'パスワード',
@@ -212,12 +206,11 @@ diff --git a/packages/client/src/i18n/locales/ja.ts b/packages/client/src/i18n/l
      credentialsRequired: 'ユーザー名とパスワードを入力してください',
      invalidCredentials: 'ユーザー名またはパスワードが正しくありません',
      tooManyAttempts: 'ログイン試行回数が多すぎます。しばらくしてからお試しください',
-
-
 diff --git a/packages/client/src/i18n/locales/ko.ts b/packages/client/src/i18n/locales/ko.ts
+index 6638340e6..24d5102fa 100644
 --- a/packages/client/src/i18n/locales/ko.ts
 +++ b/packages/client/src/i18n/locales/ko.ts
-@@ -479,7 +479,7 @@ export default {
+@@ -489,7 +489,7 @@ export default {
      tokenLogin: '토큰',
      usernamePlaceholder: '사용자 이름',
      passwordPlaceholder: '비밀번호',
@@ -226,12 +219,11 @@ diff --git a/packages/client/src/i18n/locales/ko.ts b/packages/client/src/i18n/l
      credentialsRequired: '사용자 이름과 비밀번호를 입력해 주세요',
      invalidCredentials: '사용자 이름 또는 비밀번호가 올바르지 않습니다',
      tooManyAttempts: '로그인 시도 횟수가 너무 많습니다. 잠시 후 다시 시도해 주세요',
-
-
 diff --git a/packages/client/src/i18n/locales/pt.ts b/packages/client/src/i18n/locales/pt.ts
+index 4f5f5becd..502277b9f 100644
 --- a/packages/client/src/i18n/locales/pt.ts
 +++ b/packages/client/src/i18n/locales/pt.ts
-@@ -479,7 +479,7 @@ export default {
+@@ -489,7 +489,7 @@ export default {
      tokenLogin: 'Token',
      usernamePlaceholder: 'Nome de usuário',
      passwordPlaceholder: 'Senha',
@@ -240,12 +232,11 @@ diff --git a/packages/client/src/i18n/locales/pt.ts b/packages/client/src/i18n/l
      credentialsRequired: 'Por favor, insira nome de usuário e senha',
      invalidCredentials: 'Nome de usuário ou senha incorretos',
      tooManyAttempts: 'Muitas tentativas falhadas, por favor tente novamente mais tarde',
-
-
 diff --git a/packages/client/src/i18n/locales/ru.ts b/packages/client/src/i18n/locales/ru.ts
+index 552f133d9..eecbb51e5 100644
 --- a/packages/client/src/i18n/locales/ru.ts
 +++ b/packages/client/src/i18n/locales/ru.ts
-@@ -467,7 +467,7 @@ export default {
+@@ -477,7 +477,7 @@ export default {
      tokenLogin: 'Вход по токену',
      usernamePlaceholder: 'Имя пользователя',
      passwordPlaceholder: 'Пароль',
@@ -254,12 +245,11 @@ diff --git a/packages/client/src/i18n/locales/ru.ts b/packages/client/src/i18n/l
      credentialsRequired: 'Введите имя пользователя и пароль',
      invalidCredentials: 'Неверное имя пользователя или пароль',
      tooManyAttempts: 'Слишком много неудачных попыток входа, повторите попытку позже',
-
-
 diff --git a/packages/client/src/i18n/locales/tr.ts b/packages/client/src/i18n/locales/tr.ts
+index 30a70b3ef..9ac775e30 100644
 --- a/packages/client/src/i18n/locales/tr.ts
 +++ b/packages/client/src/i18n/locales/tr.ts
-@@ -459,7 +459,7 @@ export default {
+@@ -562,7 +562,7 @@ export default {
      tokenLogin: 'Belirteç',
      usernamePlaceholder: 'Kullanıcı adı',
      passwordPlaceholder: 'Parola',
@@ -268,12 +258,11 @@ diff --git a/packages/client/src/i18n/locales/tr.ts b/packages/client/src/i18n/l
      credentialsRequired: 'Lütfen kullanıcı adı ve parola girin',
      invalidCredentials: 'Geçersiz kullanıcı adı veya parola',
      tooManyAttempts: 'Çok fazla başarısız deneme yapıldı; lütfen daha sonra tekrar deneyin',
-
-
 diff --git a/packages/client/src/i18n/locales/zh-TW.ts b/packages/client/src/i18n/locales/zh-TW.ts
+index c6bb63fa2..aaa060df2 100644
 --- a/packages/client/src/i18n/locales/zh-TW.ts
 +++ b/packages/client/src/i18n/locales/zh-TW.ts
-@@ -467,7 +467,7 @@ export default {
+@@ -477,7 +477,7 @@ export default {
      tokenLogin: '權杖登入',
      usernamePlaceholder: '使用者名稱',
      passwordPlaceholder: '密碼',
@@ -282,12 +271,11 @@ diff --git a/packages/client/src/i18n/locales/zh-TW.ts b/packages/client/src/i18
      credentialsRequired: '請輸入使用者名稱和密碼',
      invalidCredentials: '使用者名稱或密碼錯誤',
      tooManyAttempts: '登入失敗次數過多，請稍後再試',
-
-
 diff --git a/packages/client/src/i18n/locales/zh.ts b/packages/client/src/i18n/locales/zh.ts
+index b7c3df516..ed1f6b00d 100644
 --- a/packages/client/src/i18n/locales/zh.ts
 +++ b/packages/client/src/i18n/locales/zh.ts
-@@ -503,7 +503,7 @@ export default {
+@@ -513,7 +513,7 @@ export default {
      tokenLogin: '令牌登录',
      usernamePlaceholder: '用户名',
      passwordPlaceholder: '密码',
@@ -296,9 +284,8 @@ diff --git a/packages/client/src/i18n/locales/zh.ts b/packages/client/src/i18n/l
      credentialsRequired: '请输入用户名和密码',
      invalidCredentials: '用户名或密码错误',
      tooManyAttempts: '登录失败次数过多，请稍后重试',
-
-
 diff --git a/packages/client/src/utils/desktop-bridge.ts b/packages/client/src/utils/desktop-bridge.ts
+index e5ab0b5f7..26677d9a4 100644
 --- a/packages/client/src/utils/desktop-bridge.ts
 +++ b/packages/client/src/utils/desktop-bridge.ts
 @@ -214,6 +214,8 @@ export interface HermesDesktopBridge {
@@ -310,9 +297,8 @@ diff --git a/packages/client/src/utils/desktop-bridge.ts b/packages/client/src/u
    ensureAuth?: () => Promise<boolean>
    retryBootstrap: (source?: 'cf' | 'github') => Promise<void>
    restartApp?: () => Promise<boolean>
-
-
 diff --git a/packages/desktop/src/main/desktop-i18n.ts b/packages/desktop/src/main/desktop-i18n.ts
+index 784b9a22d..3430ebd52 100644
 --- a/packages/desktop/src/main/desktop-i18n.ts
 +++ b/packages/desktop/src/main/desktop-i18n.ts
 @@ -150,7 +150,7 @@ const translations: Record<DesktopLocale, Record<TranslationKey, string>> = {
@@ -396,9 +382,8 @@ diff --git a/packages/desktop/src/main/desktop-i18n.ts b/packages/desktop/src/ma
      'loginReset.confirmDetail': 'SwarmStudio will restart its local Web UI service, clear login locks, and return to the login page.',
      'loginReset.resetting': 'Resetting login...',
      'loginReset.successTitle': 'Login reset',
-
-
 diff --git a/packages/desktop/src/main/desktop-login-reset.ts b/packages/desktop/src/main/desktop-login-reset.ts
+index 0999e2256..90155584f 100644
 --- a/packages/desktop/src/main/desktop-login-reset.ts
 +++ b/packages/desktop/src/main/desktop-login-reset.ts
 @@ -1,10 +1,13 @@
@@ -502,9 +487,8 @@ diff --git a/packages/desktop/src/main/desktop-login-reset.ts b/packages/desktop
 +  if (!fresh) return ''
 +  return (await login(fresh.username, fresh.password)).jwt
  }
-
-
 diff --git a/packages/desktop/src/main/index.ts b/packages/desktop/src/main/index.ts
+index 6ef5534c5..fa3fc43e9 100644
 --- a/packages/desktop/src/main/index.ts
 +++ b/packages/desktop/src/main/index.ts
 @@ -36,7 +36,7 @@ import { bundledNode, desktopIcon, desktopLinuxTrayIcon, desktopMacTrayIcon, des
@@ -516,7 +500,7 @@ diff --git a/packages/desktop/src/main/index.ts b/packages/desktop/src/main/inde
  import { installHermesStudioCliShim, installHermesStudioMcpShim } from './cli-shim'
  import { parseHermesCliArgs, runBundledHermesCli } from './hermes-cli'
  import { installSelectionContextMenu, registerMessageSelectionContextMenuIpc } from './selection-context-menu'
-@@ -1315,6 +1315,15 @@ ipcMain.handle('hermes-desktop:get-token', () => {
+@@ -1322,6 +1322,15 @@ ipcMain.handle('hermes-desktop:get-token', () => {
    // it to a remote page: it is useless there and would leak desktop state.
    return activeRemoteServerUrl ? '' : getToken()
  })
@@ -532,9 +516,8 @@ diff --git a/packages/desktop/src/main/index.ts b/packages/desktop/src/main/inde
  ipcMain.handle('hermes-desktop:restart-app', event => {
    requireDesktopUpdaterSender(event)
    if (activeRemoteServerUrl) throw new Error('Remote service restarts must be requested from the remote server')
-
-
 diff --git a/packages/desktop/src/preload/index.ts b/packages/desktop/src/preload/index.ts
+index 73c96dc38..a7a584117 100644
 --- a/packages/desktop/src/preload/index.ts
 +++ b/packages/desktop/src/preload/index.ts
 @@ -68,6 +68,8 @@ contextBridge.exposeInMainWorld('hermesDesktop', {
@@ -546,9 +529,8 @@ diff --git a/packages/desktop/src/preload/index.ts b/packages/desktop/src/preloa
    retryBootstrap: (source?: 'cf' | 'github'): Promise<void> => ipcRenderer.invoke('hermes-desktop:retry-bootstrap', source),
    ...(!REMOTE_SERVER_MODE ? {
      restartApp: (): Promise<boolean> => ipcRenderer.invoke('hermes-desktop:restart-app'),
-
-
 diff --git a/packages/server/src/modules/studio/controllers/auth.ts b/packages/server/src/modules/studio/controllers/auth.ts
+index c88f3c19d..1c79d6a6c 100644
 --- a/packages/server/src/modules/studio/controllers/auth.ts
 +++ b/packages/server/src/modules/studio/controllers/auth.ts
 @@ -1,9 +1,7 @@
@@ -562,7 +544,7 @@ diff --git a/packages/server/src/modules/studio/controllers/auth.ts b/packages/s
    countActiveSuperAdmins,
    countUsers,
    createFromMatrix,
-@@ -89,9 +87,9 @@ export async function currentUser(ctx: Context) {
+@@ -94,9 +92,9 @@ export async function currentUser(ctx: Context) {
        updated_at: user.updated_at,
        last_login_at: user.last_login_at,
        avatar: user.avatar || '',
@@ -575,7 +557,7 @@ diff --git a/packages/server/src/modules/studio/controllers/auth.ts b/packages/s
        matrix_user_id: user.matrix_user_id,
        matrix_display_name: user.matrix_display_name,
        matrix_avatar_url: user.matrix_avatar_url,
-@@ -208,11 +206,25 @@ async function authenticatePasswordUser(
+@@ -213,11 +211,25 @@ async function authenticatePasswordUser(
    }
  
    const existingUserCount = countUsers()
@@ -605,12 +587,11 @@ diff --git a/packages/server/src/modules/studio/controllers/auth.ts b/packages/s
      recordPasswordFailure(ip)
      ctx.status = 401
      ctx.body = { error: 'Invalid username or password' }
-
-
 diff --git a/packages/server/src/modules/studio/repositories/users-store.ts b/packages/server/src/modules/studio/repositories/users-store.ts
+index 68802d5bc..79420936c 100644
 --- a/packages/server/src/modules/studio/repositories/users-store.ts
 +++ b/packages/server/src/modules/studio/repositories/users-store.ts
-@@ -46,7 +46,8 @@ export interface UserSummary {
+@@ -47,7 +47,8 @@ export interface UserSummary {
  }
  
  export const DEFAULT_USERNAME = 'admin'
@@ -620,8 +601,7 @@ diff --git a/packages/server/src/modules/studio/repositories/users-store.ts b/pa
  export const DEFAULT_PROFILE_NAME = 'default'
  
  const SCRYPT_KEY_LEN = 64
-@@ -306,22 +307,17 @@ export function replaceUserProfiles(userId: UserId, profiles: string[], defaultP
-   }
+@@ -415,21 +416,16 @@ export function replaceUserProfiles(userId: UserId, profiles: string[], defaultP
    userAccessChanged(id)
  }
  

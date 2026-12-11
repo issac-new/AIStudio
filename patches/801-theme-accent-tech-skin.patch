@@ -1,7 +1,8 @@
 diff --git a/packages/client/src/styles/theme.ts b/packages/client/src/styles/theme.ts
+index dc6824f01..775bd766f 100644
 --- a/packages/client/src/styles/theme.ts
 +++ b/packages/client/src/styles/theme.ts
-@@ -9,10 +9,10 @@
+@@ -9,10 +9,10 @@ import {
  
  export const lightThemeOverrides: GlobalThemeOverrides = {
    common: {
@@ -16,7 +17,7 @@ diff --git a/packages/client/src/styles/theme.ts b/packages/client/src/styles/th
      bodyColor: '#fafafa',
      cardColor: '#ffffff',
      modalColor: '#ffffff',
-@@ -94,10 +94,10 @@
+@@ -94,10 +94,10 @@ export const lightThemeOverrides: GlobalThemeOverrides = {
  
  export const darkThemeOverrides: GlobalThemeOverrides = {
    common: {
@@ -32,6 +33,7 @@ diff --git a/packages/client/src/styles/theme.ts b/packages/client/src/styles/th
      cardColor: '#2a2a2a',
      modalColor: '#2a2a2a',
 diff --git a/packages/client/src/styles/variables.scss b/packages/client/src/styles/variables.scss
+index 61c6bca9f..093f273f8 100644
 --- a/packages/client/src/styles/variables.scss
 +++ b/packages/client/src/styles/variables.scss
 @@ -37,9 +37,9 @@
@@ -47,6 +49,17 @@ diff --git a/packages/client/src/styles/variables.scss b/packages/client/src/sty
  
    // Text
    --text-primary: #1a1a1a;
+@@ -83,8 +83,8 @@
+   --accent-info: #4a90d9;
+ 
+   // HERMES_CUSTOM[Branding] BEGIN: RGB component variables for rgba() usage
+-  --accent-primary-rgb: 51, 51, 51;
+-  --accent-hover-rgb: 26, 26, 26;
++  --accent-primary-rgb: 8, 145, 178;
++  --accent-hover-rgb: 14, 116, 144;
+   --text-primary-rgb: 26, 26, 26;
+   --text-secondary-rgb: 102, 102, 102;
+   --text-muted-rgb: 153, 153, 153;
 @@ -127,9 +127,9 @@
    --overlay-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
  
@@ -60,17 +73,6 @@ diff --git a/packages/client/src/styles/variables.scss b/packages/client/src/sty
  
    // Text
    --text-primary: #e0e0e0;
-@@ -83,8 +83,8 @@
-   --accent-info: #4a90d9;
- 
-   // HERMES_CUSTOM[Branding] BEGIN: RGB component variables for rgba() usage
--  --accent-primary-rgb: 51, 51, 51;
--  --accent-hover-rgb: 26, 26, 26;
-+  --accent-primary-rgb: 8, 145, 178;
-+  --accent-hover-rgb: 14, 116, 144;
-   --text-primary-rgb: 26, 26, 26;
-   --text-secondary-rgb: 102, 102, 102;
-   --text-muted-rgb: 153, 153, 153;
 @@ -163,8 +163,8 @@
    --accent-info: #6ba3d6;
  

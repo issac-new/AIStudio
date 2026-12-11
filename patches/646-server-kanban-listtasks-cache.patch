@@ -5,7 +5,6 @@
  }
  function execKanbanCli(args: readonly string[], options?: ExecFileOptions) {
 -  return runQueuedKanbanExec(() => execHermes(args, options))
--}
 +  // HERMES_CUSTOM[ListTasksCache] BEGIN: 单板任务列表 TTL 缓存的写失效咽喉。
 +  // 仅 'list' 子命令是缓存的读源；其余子命令（create/update/dispatch 等写操作，
 +  // 以及 boards/stats 等本就无 service 缓存的读）一律落定即清——误清只损性能
@@ -32,7 +31,7 @@
 +    flushKanbanListTasksCache()
 +    throw err
 +  })
-+}
+ }
 +// HERMES_CUSTOM[ListTasksCache] BEGIN: 单板任务列表 service 层 TTL 缓存
 +// （2026-10-17 回归轮性能批）。HTTP 层 kanbanReadCache 已治「反复拉」，但每个
 +// 用户键的首次回源仍是一次 CLI spawn（~1.8s，旧看板页/单板链首载主因）；
@@ -50,7 +49,7 @@
  // HERMES_CUSTOM[kanban-exec-queue] END
  const BOARD_SLUG_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/
  const NO_WORKER_LOG_PATTERNS = [
-@@ -603,18 +642,53 @@
+@@ -603,19 +642,54 @@
    if (opts?.assignee) args.push('--assignee', opts.assignee)
    if (opts?.tenant) args.push('--tenant', opts.tenant)
  
@@ -83,7 +82,7 @@
      throw new Error(`Failed to list kanban tasks: ${err.message}`)
    }
  }
-+
+ 
 +// HERMES_CUSTOM[ListTasksCache] BEGIN: 后台续期（single-flight 防重入）
 +async function refreshListTasksCache(cacheKey: string, args: readonly string[]): Promise<void> {
 +  if (listTasksRefreshing.has(cacheKey)) return
@@ -102,6 +101,7 @@
 +  }
 +}
 +// HERMES_CUSTOM[ListTasksCache] END
- 
++
  export async function getTask(taskId: string, opts?: KanbanBoardOptions): Promise<KanbanTaskDetail | null> {
    try {
+     const { stdout } = await execKanbanCli([...boardArgs(opts?.board), 'show', taskId, '--json'], {

@@ -1208,7 +1208,7 @@ spec 见 `superpowers/specs/2026-11-21-model-pool-unification.md`）：
 `team/shared/profiles.yaml` 的 `shared_config.model` 同值、两处须一起改
 （spec 见 `superpowers/specs/2026-12-05-n38-round2-decisions.md`）；`glm-5.3` 是标准档，
 `aim` 只是占位符选项，另含重评审档。显式设 `EKKO_MODEL_UPSTREAM_BASE_URL=self`
-回退原 Studio 内部模型网关。白名单变更走代码与测试，不改配置文件。
+回退原 Studio 内部模型网关。白名单变更走代码与测试，不改配置文件。同步 Hermes 配置时投影只改写路由与凭据，用户在 `cc-switch-route` 条目里自己设的供应商选项（如 `extra_body`）保留（上游 v0.8.41 的用意，2026-12-12 同步升级批落到统一条目上，spec 见 `superpowers/specs/2026-12-12-vendor-upgrade-agent-v1002-studio-v0841.md`）。
 图节点可显式指定模型或能力档位并写入卡片的路由审计块；
 未指定时仍按 profile 默认。
 路由表是声明性契约，验收仍需检查实际 profile 配置与执行日志。
@@ -2055,12 +2055,12 @@ Ycode 命令行入口的 `--version` 读的是 CLI 工作区自己的版本号�
 不追逐上游 main 分支漂移。**例外：zcode** 按上游 main 同步、不看版本 tag
 （2026-10-25 用户裁定，见 `vendor/VENDOR.md`）。
 
-当前基线（核实日 2026-12-11 午后，hermes-agent v1.0.0→v1.0.1 换血批，规格 2026-12-11-vendor-upgrade-agent-v1001：hermes-agent 最新发布 v1.0.1（releases/latest `1432f26bd6`，1545 提交/3044 文件，上游完整发布说明待 v1.1.0）、基线同批进位，agent teams 进 v1.0.1-team.1；studio v0.8.40 与 zcode 4.2.0 维持）；上一轮基线（核实日 2026-12-11，台账点名刷新批，规格 2026-12-11-tech-ledger-refresh-studio-v0840：studio v0.8.39→v0.8.40（releases/latest `3dcc06c07f`，本仓基线同批进位）、hermes-agent v1.0.0 与 zcode 4.2.0 维持）；上一轮基线（核实日 2026-12-08 晚，hermes-agent v0.23.6→v1.0.0 换血批，规格 2026-12-08-vendor-upgrade-agent-v1000：hermes-agent 最新发布 v1.0.0、基线同批进位 `2e0157dd93`，agent teams 进 v1.0.0-team.1；studio v0.8.39 与 zcode 4.2.0 维持）；上一轮核实日 2026-12-08，v1.0.29-overlay 发版批复核，同日 16:59 已发布，标签钉打包提交 9023b338f：ekko-studio 最新发布 v0.8.39、hermes-agent 最新发布 v0.23.6，二者与基线一致；zcode 随同日同步批由 4.0.0 进到 4.2.0，基线提交 82a618d4 是上游 main 头，上游最新发布仍是 v4.0.0、尚未打 v4.2.0 标签；补丁 17→19，规格 2026-12-08-zcode-420-sync-tar-fix、2026-12-08-release-v1.0.29-overlay）；上一轮核实日 2026-12-07，v1.0.28-overlay 发版批复核，2026-12-08 已发布，标签钉打包提交 58448ccaf：studio v0.8.39、hermes-agent v0.23.6、zcode 4.0.0 维持，该版不换血（2026-12-07T13:16Z 探针：ekko-studio 最新发布 v0.8.39、hermes-agent 最新发布 v0.23.6、zcode 最新发布 v4.0.0，三者与基线一致；zcode 上游 main 当日新落「sync ZCode source v4.2.0」提交 82a618d43，本版未跟进，同步另立批次）；上一轮核实日 2026-12-06，v1.0.27-overlay 发版批复核，2026-12-07 已发布，标签钉打包提交 608b24adf：studio v0.8.39、hermes-agent v0.23.6、zcode 4.0.0 维持，该版不换血；同日 v1.0.26-overlay 发版轮（当日已发版，标签钉打包提交 21aa60984）的台账点名刷新批：studio v0.8.36→v0.8.39，hermes-agent v0.23.6 与 zcode 4.0.0 维持；上一轮 2026-12-04，v1.0.25-overlay 发版轮复核：studio v0.8.36、hermes-agent v0.23.6、zcode 4.0.0 三者均为上游最新发布版，该版不换血；2026-12-03 晚间台账点名刷新批：studio v0.8.35→v0.8.36，hermes-agent v0.23.6 与 zcode 4.0.0 维持；2026-12-02 批双底座换血 studio v0.8.32→v0.8.35、hermes-agent v0.23.5→v0.23.6）：
+当前基线（核实日 2026-12-12 凌晨，同步升级批，规格 2026-12-12-vendor-upgrade-agent-v1002-studio-v0841：hermes-agent 最新发布 v1.0.2（releases/latest `750c82d8c6`，57 提交/106 文件）与 ekko-studio 最新发布 v0.8.41（releases/latest `8e05bf03e`，11 提交/75 文件），两条基线同批进位，agent teams 进 v1.0.2-team.1、驾驶舱进 0.8.41-studio.1；zcode 4.2.0 维持）；上一轮基线（核实日 2026-12-11 午后，hermes-agent v1.0.0→v1.0.1 换血批，规格 2026-12-11-vendor-upgrade-agent-v1001：hermes-agent 最新发布 v1.0.1（releases/latest `1432f26bd6`，1545 提交/3044 文件，上游完整发布说明待 v1.1.0）、基线同批进位，agent teams 进 v1.0.1-team.1；studio v0.8.40 与 zcode 4.2.0 维持）；上一轮基线（核实日 2026-12-11，台账点名刷新批，规格 2026-12-11-tech-ledger-refresh-studio-v0840：studio v0.8.39→v0.8.40（releases/latest `3dcc06c07f`，本仓基线同批进位）、hermes-agent v1.0.0 与 zcode 4.2.0 维持）；上一轮基线（核实日 2026-12-08 晚，hermes-agent v0.23.6→v1.0.0 换血批，规格 2026-12-08-vendor-upgrade-agent-v1000：hermes-agent 最新发布 v1.0.0、基线同批进位 `2e0157dd93`，agent teams 进 v1.0.0-team.1；studio v0.8.39 与 zcode 4.2.0 维持）；上一轮核实日 2026-12-08，v1.0.29-overlay 发版批复核，同日 16:59 已发布，标签钉打包提交 9023b338f：ekko-studio 最新发布 v0.8.39、hermes-agent 最新发布 v0.23.6，二者与基线一致；zcode 随同日同步批由 4.0.0 进到 4.2.0，基线提交 82a618d4 是上游 main 头，上游最新发布仍是 v4.0.0、尚未打 v4.2.0 标签；补丁 17→19，规格 2026-12-08-zcode-420-sync-tar-fix、2026-12-08-release-v1.0.29-overlay）；上一轮核实日 2026-12-07，v1.0.28-overlay 发版批复核，2026-12-08 已发布，标签钉打包提交 58448ccaf：studio v0.8.39、hermes-agent v0.23.6、zcode 4.0.0 维持，该版不换血（2026-12-07T13:16Z 探针：ekko-studio 最新发布 v0.8.39、hermes-agent 最新发布 v0.23.6、zcode 最新发布 v4.0.0，三者与基线一致；zcode 上游 main 当日新落「sync ZCode source v4.2.0」提交 82a618d43，本版未跟进，同步另立批次）；上一轮核实日 2026-12-06，v1.0.27-overlay 发版批复核，2026-12-07 已发布，标签钉打包提交 608b24adf：studio v0.8.39、hermes-agent v0.23.6、zcode 4.0.0 维持，该版不换血；同日 v1.0.26-overlay 发版轮（当日已发版，标签钉打包提交 21aa60984）的台账点名刷新批：studio v0.8.36→v0.8.39，hermes-agent v0.23.6 与 zcode 4.0.0 维持；上一轮 2026-12-04，v1.0.25-overlay 发版轮复核：studio v0.8.36、hermes-agent v0.23.6、zcode 4.0.0 三者均为上游最新发布版，该版不换血；2026-12-03 晚间台账点名刷新批：studio v0.8.35→v0.8.36，hermes-agent v0.23.6 与 zcode 4.0.0 维持；2026-12-02 批双底座换血 studio v0.8.32→v0.8.35、hermes-agent v0.23.5→v0.23.6）：
 
 | 树 | 当前钉版 | 载体 |
 |---|---|---|
-| hermes-studio | v0.8.40 | `vendor/VENDOR.md` |
-| hermes-agent | v1.0.0 | `vendor/VENDOR.md` |
+| hermes-studio | v0.8.41 | `vendor/VENDOR.md` |
+| hermes-agent | v1.0.2 | `vendor/VENDOR.md` |
 | zcode | 包版本 4.2.0 | `vendor/zcode/package.json` |
 
 升级批次、补丁再生与退役记录归各自 spec 与 git 历史，不写入本节。

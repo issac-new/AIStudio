@@ -1,4 +1,17 @@
+diff --git a/packages/client/src/App.vue b/packages/client/src/App.vue
+index 356c487ab..4ae0ddfc4 100644
+--- a/packages/client/src/App.vue
++++ b/packages/client/src/App.vue
+@@ -116,6 +116,7 @@ const naiveRtl = computed(() => naiveRtlFor(locale.value));
+ const appStore = useAppStore();
+ const navigation = useNavigationStore();
+ const profilesStore = useProfilesStore();
++const authStore = useAuthStore();
+ watch(() => profilesStore.activeProfileName, async () => { await stopRemoteBrowserRelay(); await ensureRemoteBrowserRelay() });
+ const route = useRoute();
+ const isPluginPage = computed(() => ['studio.pluginPage', 'studio.pluginSettings', 'studio.pluginAgentSettings'].includes(String(route.name)));
 diff --git a/packages/client/src/stores/hermes/kanban.ts b/packages/client/src/stores/hermes/kanban.ts
+index d780aea8b..b1ba19561 100644
 --- a/packages/client/src/stores/hermes/kanban.ts
 +++ b/packages/client/src/stores/hermes/kanban.ts
 @@ -11,24 +11,6 @@ export const DEFAULT_KANBAN_BOARD = 'default'
@@ -35,15 +48,3 @@ diff --git a/packages/client/src/stores/hermes/kanban.ts b/packages/client/src/s
    const selectedBoard = ref(normalizeBoardSlug(_boardPref.value || null))
  
    const filterStatus = ref<string | null>(null)
-diff --git packages/client/src/App.vue packages/client/src/App.vue
-index c5d48957d..f29f548fb 100644
---- a/packages/client/src/App.vue
-+++ b/packages/client/src/App.vue
-@@ -115,6 +115,7 @@ const naiveRtl = computed(() => naiveRtlFor(locale.value));
- const appStore = useAppStore();
- const navigation = useNavigationStore();
- const profilesStore = useProfilesStore();
-+const authStore = useAuthStore();
- watch(() => profilesStore.activeProfileName, async () => { await stopRemoteBrowserRelay(); await ensureRemoteBrowserRelay() });
- const route = useRoute();
- const isPluginPage = computed(() => ['studio.pluginPage', 'studio.pluginSettings', 'studio.pluginAgentSettings'].includes(String(route.name)));

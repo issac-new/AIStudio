@@ -1,10 +1,9 @@
 --- a/packages/client/src/router/index.ts
 +++ b/packages/client/src/router/index.ts
-@@ -319,6 +319,25 @@
-     hermesDesktop?: { isDesktop?: boolean }
+@@ -328,6 +328,25 @@
    }).hermesDesktop?.isDesktop === true
  }
-+
+ 
 +// HERMES_CUSTOM[LazyChunkReload] BEGIN: 懒加载 chunk 拉取失败兜底（2026-10-17 回归轮 D5）。
 +// vite dev 下深模块图的动态 import 偶发失败一次（网络/transform 竞态），浏览器 ESM
 +// 模块映射会把失败按 URL 永久缓存——此后每次导航到同路由立即 reject，页面无限
@@ -23,6 +22,7 @@
 +  window.location.replace(window.location.origin + '/#' + target)
 +})
 +// HERMES_CUSTOM[LazyChunkReload] END
- 
++
  router.beforeEach(async (to, _from, next) => {
    // overlay[s3]（补遗⑤）：ekko 配置页与外链分享页默认关（VITE_CUSTOM_EKKO /
+   // VITE_CUSTOM_EXTERNAL_LINKS 再开；与 bootstrap externalLinks 摘除同键——router 守卫为第二层防线）

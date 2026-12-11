@@ -42,28 +42,6 @@
    const res = await fetch(request.url, { headers: request.headers })
    if (!res.ok) {
      const body = await res.json().catch(() => ({ error: `HTTP ${res.status}` }))
---- a/packages/client/src/components/hermes/files/FilePreview.vue
-+++ b/packages/client/src/components/hermes/files/FilePreview.vue
-@@ -123,7 +123,7 @@
-     } else if (file.workspaceSessionId) {
-       await downloadSessionWorkspaceFile(file.workspaceSessionId, file.path, file.name)
-     } else {
--      await downloadFile(file.path, file.name, file.profile)
-+      await downloadFile(file.path, file.name, file.profile, filesStore.workspaceRoot)
-     }
-   } catch (error) {
-     message.error(error instanceof Error ? error.message : t('download.downloadFailed'))
---- a/packages/client/src/components/hermes/files/FileList.vue
-+++ b/packages/client/src/components/hermes/files/FileList.vue
-@@ -83,7 +83,7 @@
- 
- async function handleDownload(entry: FileEntry) {
-   try {
--    await downloadFile(entry.path, entry.name, filesStore.currentProfile)
-+    await downloadFile(entry.path, entry.name, filesStore.currentProfile, filesStore.workspaceRoot)
-   } catch (err: any) {
-     message.error(err.message || t('files.backendError'))
-   }
 --- a/packages/client/src/components/hermes/files/FileContextMenu.vue
 +++ b/packages/client/src/components/hermes/files/FileContextMenu.vue
 @@ -91,7 +91,7 @@
@@ -75,3 +53,25 @@
        } catch (err: any) { message.error(err.message) }
        break
      case 'copyPath': {
+--- a/packages/client/src/components/hermes/files/FileList.vue
++++ b/packages/client/src/components/hermes/files/FileList.vue
+@@ -83,7 +83,7 @@
+ 
+ async function handleDownload(entry: FileEntry) {
+   try {
+-    await downloadFile(entry.path, entry.name, filesStore.currentProfile)
++    await downloadFile(entry.path, entry.name, filesStore.currentProfile, filesStore.workspaceRoot)
+   } catch (err: any) {
+     message.error(err.message || t('files.backendError'))
+   }
+--- a/packages/client/src/components/hermes/files/FilePreview.vue
++++ b/packages/client/src/components/hermes/files/FilePreview.vue
+@@ -123,7 +123,7 @@
+     } else if (file.workspaceSessionId) {
+       await downloadSessionWorkspaceFile(file.workspaceSessionId, file.path, file.name)
+     } else {
+-      await downloadFile(file.path, file.name, file.profile)
++      await downloadFile(file.path, file.name, file.profile, filesStore.workspaceRoot)
+     }
+   } catch (error) {
+     message.error(error instanceof Error ? error.message : t('download.downloadFailed'))

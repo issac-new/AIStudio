@@ -1,9 +1,10 @@
-
-diff --git packages/client/src/views/hermes/HistoryView.vue packages/client/src/views/hermes/HistoryView.vue
-index 6aec53825..e11c05cb7 100644
+diff --git a/packages/client/src/views/hermes/HistoryView.vue b/packages/client/src/views/hermes/HistoryView.vue
+index 0fa98c754..1f112f36b 100644
 --- a/packages/client/src/views/hermes/HistoryView.vue
 +++ b/packages/client/src/views/hermes/HistoryView.vue
-@@ -374,6 +374,5 @@ async function openDefaultHistorySession(replace = false) {
+@@ -372,8 +372,7 @@ async function openDefaultHistorySession(replace = false) {
+   }
+ 
    const location = {
 -    name: 'hermes.historySession',
 -    params: { sessionId: firstSession.id },
@@ -11,7 +12,7 @@ index 6aec53825..e11c05cb7 100644
      query: routeProfile.value && firstSession.profile ? { profile: firstSession.profile } : undefined,
    }
    if (replace) await router.replace(location)
-@@ -712,8 +711,7 @@ function historySessionProfile(sessionId: string): string | null {
+@@ -726,8 +725,7 @@ function historySessionProfile(sessionId: string): string | null {
  
  function buildHistorySessionUrl(sessionId: string, profile?: string | null) {
    const href = router.resolve({
