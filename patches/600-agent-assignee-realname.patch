@@ -1,8 +1,21 @@
+diff --git a/tests/tools/test_kanban_tools.py b/tests/tools/test_kanban_tools.py
+index 7b01f4ef..d80a8f1a 100644
+--- a/tests/tools/test_kanban_tools.py
++++ b/tests/tools/test_kanban_tools.py
+@@ -1535,7 +1535,7 @@ def test_child_filed_by_another_profile_keeps_parent_project_only_in_its_workspa
+     child_ws = {"same-dir": {"workspace_kind": "dir", "workspace_path": str(repo)},
+                 "omitted": {}}.get(case, {"workspace_kind": "dir", "workspace_path": str(other)})
+     payload = json.loads(kt._handle_create(
+-        {"title": "builder child", "assignee": "default", "parents": [parent_id], **child_ws}))
++        {"title": "builder child", "assignee": "builder", "parents": [parent_id], **child_ws}))
+     assert payload.get("ok") is True, payload
+     with kbc.connect_closing() as conn:
+         child = kb.get_task(conn, payload["task_id"])
 diff --git a/tools/kanban_tools.py b/tools/kanban_tools.py
-index c82c31e7d6..72bb429443 100644
+index 62486c90..034fef95 100644
 --- a/tools/kanban_tools.py
 +++ b/tools/kanban_tools.py
-@@ -1099,6 +1099,14 @@ def _handle_create(args: dict, **kw) -> str:
+@@ -1131,6 +1131,14 @@ def _handle_create(args: dict, **kw) -> str:
      assignee = args.get("assignee")
      _check(assignee, "assignee is required — name the profile that should execute this "
                       "task (the dispatcher will only spawn tasks with an assignee)")

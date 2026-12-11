@@ -12,8 +12,8 @@
 #（pypi.org/pypi/hermes-agent/json 实测），下面的 >=0.22.4,<1.1 公网装不到——
 # 框架一律从 hermes-agent 源码树安装：
 #   git clone https://github.com/NousResearch/hermes-agent.git && cd hermes-agent
-#   git checkout v1.0.0 && pip install -e ".[all]"
-# 源码树装好后，本文件再用于对齐依赖面：此时 pip 已见到环境内的 hermes-agent 1.0.0，
+#   git checkout v1.0.1 && pip install -e ".[all]"
+# 源码树装好后，本文件再用于对齐依赖面：此时 pip 已见到环境内的 hermes-agent 1.0.1，
 # `pip install -r requirements.txt` 不会再回落 PyPI 解析框架行。
 
 hermes-agent[all]>=0.22.4,<1.1

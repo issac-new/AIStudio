@@ -823,3 +823,5 @@
 {"at":"2026-12-10T18:30:34Z","spec":"docs/superpowers/specs/2026-12-11-full-retro-round.md","receipt":"a25a9d7bf5d23cc083cd9b8cb0447002bc8d24f4","commit":"b70eb6d2b"}
 {"at":"2026-12-10T18:46:10Z","spec":"docs/superpowers/specs/2026-12-11-full-retro-round.md","receipt":"65bc3792585b12a8af70f35861872f7d431f0e26","commit":"725d90563"}
 {"at":"2026-12-11T05:05:35Z","spec":"docs/superpowers/specs/2026-12-11-vendor-upgrade-agent-v1001.md","receipt":"ed285de9da5940976ebad50047d3ef997541276c","commit":"0e8e619ab"}
+{"at":"2026-12-11T06:00:47Z","spec":"docs/superpowers/specs/2026-12-11-vendor-upgrade-agent-v1001.md","receipt":"3677f30e17fc0adb6ba28ab73415043cbde2ea4c","commit":"eb8f86be4"}
+{"at":"2026-12-11T06:00:47Z","spec":"docs/superpowers/specs/2026-12-11-agent-patch-tests-red-closeout.md","receipt":"ecbee0ca097c865a899e8ca25eed9ae236dea926","commit":"eb8f86be4"}

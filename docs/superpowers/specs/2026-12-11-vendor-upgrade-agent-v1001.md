@@ -12,9 +12,14 @@
 
 1. **vendor/hermes-agent 基线换血**：`npm run vendor:sync` 显式通道整树替换（工作树 `chore-vendor-agent-v1001`，起点本地 `main`＝`0e8e619ab`），`upstream/hermes-agent` 缓存树同批 checkout 到 v1.0.1（保持干净）。入库树对象等于 `v1.0.1^{tree}`（`c314521f1`）。
 2. **agent 面补丁 121 枚在新基线落位**：119 枚直接落位，2 枚三方差分移植（595、707，见下表）。路由前缀表不扩（决策 D6）。
-3. **runtime 覆盖层**：按仓内对账工具逐件定性（禁整体重镜像，决策 D9），读数见「验证」。
+3. **runtime 覆盖层**：按仓内对账工具逐件定性（禁整体重镜像，决策 D9）。提交后首跑报 8 条未定性差异，逐件三方比对后 5 条滞后重镜像、3 条外科合并，读数见「验证」。
 4. **载体链进位**（17 个文件）：`vendor/VENDOR.md`（表行＋新条目）、`AGENTS.md`、`README.md`、`docs/DESIGN.md` 基线段、`team/VERSION`→`v1.0.1-team.1`、`team/version.json`、`team/README.md`、`team/README_zh.md`、`team/WINDOWS-OFFLINE-INSTALL.md`、`team/requirements.txt`（仅注释）、`RELEASE-MANIFEST.json`、`scripts/offline-template/install/README-windows.md`、`simharness/README.md`、设计导读、数字总账、技术组件台账、吸收总账。
-5. **一处文档漂移随批订正**：团队技能 `hermes-desktop-plugins` 1.0.0 → 1.0.1，它指向上游插件 SDK 指南的路径从 `website/docs/` 改为 `apps/docs/content/en/`（上游文档站迁址）。
+5. **三处既有文档漂移随批订正**：
+   - 团队技能 `hermes-desktop-plugins` 1.0.0 → 1.0.1，它指向上游插件 SDK 指南的路径从 `website/docs/` 改为 `apps/docs/content/en/`（上游文档站迁址）。
+   - 运维参考写「已发布的 1.0.30-overlay 资产带 v0.23.6-team.6」。v1.0.30 标签上的 `team/VERSION` 实为 v1.0.0-team.1（`git show v1.0.30-overlay^{commit}:team/VERSION` 实测），订正为 v1.0.0-team.1。
+   - 设计导读 §3.1 的上游基线句仍写 hermes-studio v0.8.39、`f37a6d94e`，而台账点名刷新批已换到 v0.8.40、`3dcc06c07f`（`vendor/VENDOR.md` 表行为准），订正。
+6. **版本消费面补齐**：载体链首版漏了 7 个文件的 12 处当前值语句——`docs/windows-x64-setup.md` 当前版本表两行、运维参考「四个模块分别为」句、技术白皮书「当前发布模块版本为」句、培训手册三处及其守门测试一处、`team/WINDOWS-OFFLINE-INSTALL.md` 两处、`team/requirements.txt` 注释两处。版本当前值守门在根测试里拦下两处后逐面全量搜出，一并补齐。
+7. **补丁自带测试集的 31 条存量红逐条定性并清偿**：12 枚补丁重生成，其中两处是真实缺口（严格输出合同在校验库缺席时静默放行、记忆沉淀的外部漂移守门失效）。定性与读数见规格 `2026-12-11-agent-patch-tests-red-closeout.md`。
 
 ### 移植的 2 枚补丁
 
@@ -63,18 +68,24 @@
 - [x] 工作树 `inject`：全通道 **533 applied 零失败**（hermes 514＝studio 393＋agent 121，zcode 19），`RESULT status=complete`；幂等二连命中 noop 哨兵（「manifest v2 与 series 前缀精确一致」）。
 - [x] 隔离点全量重放：121 枚 agent 补丁在上游 v1.0.1 干净树上从零串行应用 **121/121**；结果树与工作树 `diff -rq` 只差一个 `.git` 目录（重放树自身是 git 仓），文件内容零差异。
 - [x] 静态扫描（ruff 0.17.6，`--select F821`）：补丁触及的 197 个 Python 文件，工作树未定义名 0 条，上游干净树 0 条，新增 0 条。
-- [ ] runtime 覆盖层三方比对（`scripts/maintenance/runtime-manifest-reconcile.mjs --check`）：该工具从已提交的 HEAD 导出干净基线，须在本批提交之后跑；读数随后回填。
-- [ ] 拼合树 pytest：补丁自带测试集逐文件隔离跑，与换血前主检出同红集。
+- [x] runtime 覆盖层三方比对（`scripts/maintenance/runtime-manifest-reconcile.mjs --check`）：提交后首跑 exit=1，8 条未定性差异。逐件做三方比对（旧基线重放态为底、runtime 副本为一方、新基线重放态为另一方）：
+  - 5 条是纯滞后：`gateway/hosted_rooms.py`、`gateway/platforms/base.py`、`gateway/run_busy.py`、`locales/en.yaml`、`locales/zh.yaml` 的 runtime 副本与旧基线重放态逐行相同，直接取新重放态（滞后重镜像）。
+  - 3 条带 runtime 独有内容：`gateway/run_inbound.py` 与 `gateway/session_kanban.py` 各 2 行溯源注释，`tools/file_tools.py` 38 行陈旧会话拒写守卫。三方合并零冲突，合并结果相对新重放态只多出 runtime 独有行且数量逐一相等（外科合并）。
+  - 复跑 `--check` 通过：一致 52、runtime 领先 4、vendor 里没有 11、双向差异 3，全部在定性表内。定性表里其余 4 个领先或双向差异的文件，上游 v1.0.1 没有改过；runtime 独有的 11 件与上游无撞名。
+  - 守卫行为探针：把合并后的 `file_tools.py` 按真实模块在新基线上加载，无戳记放行、仓库内拒写、仓库外放行、装载晚于认证放行、坏戳记放行、预检包装接线共 4 组断言通过。py-runtime 面 297/297。
+  - 清偿批回植验收等级测试后复读：一致 53、runtime 领先 4、vendor 里没有 11、双向差异 2，`--check` 通过。
+- [x] 拼合树 pytest：补丁自带测试集 72 条路径逐文件隔离跑（70 个测试文件，另 2 个是补丁触及的非测试模块，收集不到用例属正常），每次运行独立 `HERMES_HOME`，首尾各做一次导入来源断言（五个顶层包都落在被测树内）。换血前主检出通过 923、红列 31；换血后通过 923、红列 31；12 个带红列的文件逐条相同，净红 0。31 条存量红的定性与清偿见规格 `2026-12-11-agent-patch-tests-red-closeout.md`。
 - [ ] `npm test` 全量与守门测试；`release:check`；文档索引。
 - [ ] 合并档回归 `npm run regress -- --scope merge`。
 
 ## 设计文档影响
 
-DESIGN_SYNC: touched —— `vendor/VENDOR.md`（台账正本：表行＋新条目）、`AGENTS.md`（vendor 行版本）、`README.md`（组件表版本行）、`docs/DESIGN.md`（基线段）、`team/README.md`／`team/README_zh.md`（版本与变化说明）、`team/VERSION`／`team/version.json`、`RELEASE-MANIFEST.json`（agent-teams 版本＋vendorBaseline）、`team/requirements.txt`（注释里的基线版本，上界不动）、`docs/superpowers/specs/2026-10-23-swarmstudio-design-ledger.md`（数字总账 hermes-agent 基线行与 teams 行）、`docs/manuals/aistudio-design-document-guide.md`（现行版本语句与台账行号锚）、`team/shared/research/tech-components-ledger-20261027/tech-components-ledger.md`（基线三树与变更日志）、`team/shared/research/absorption-ledger.md`（轮次行 L046 与记档待定 P189）、`simharness/README.md`（运行基面行）。
+DESIGN_SYNC: touched —— `vendor/VENDOR.md`（台账正本：表行＋新条目）、`AGENTS.md`（vendor 行版本）、`README.md`（组件表版本行）、`docs/DESIGN.md`（基线段）、`team/README.md`／`team/README_zh.md`（版本与变化说明）、`team/VERSION`／`team/version.json`、`RELEASE-MANIFEST.json`（agent-teams 版本＋vendorBaseline）、`team/requirements.txt`（注释里的基线版本，上界不动）、`docs/superpowers/specs/2026-10-23-swarmstudio-design-ledger.md`（数字总账 hermes-agent 基线行与 teams 行）、`docs/manuals/aistudio-design-document-guide.md`（现行版本语句与台账行号锚）、`team/shared/research/tech-components-ledger-20261027/tech-components-ledger.md`（基线三树与变更日志）、`team/shared/research/absorption-ledger.md`（轮次行 L046 与记档待定 P189）、`simharness/README.md`（运行基面行）、`docs/windows-x64-setup.md`（当前版本表的团队包与底座两行）、`docs/manuals/aistudio-operations-reference.md`（当前版本句，及已发布 1.0.30 资产配套团队包版本的错句订正）、`docs/manuals/aistudio-technical-whitepaper.md`（当前发布模块版本句）、`docs/manuals/aistudio-complete-training-manual.html`（适用版本、组织图标签、上游基线格三处）。`docs/DESIGN.md` 另因清偿批修订交接合同闭环行（见该批规格）。
 
 ## 挂账（不处置清单）
 
 | # | 项 | 终态 |
 |---|---|---|
 | H-1 | 宿主部署面 | 本批不处置（决策 D4）。宿主 `~/.hermes/hermes-agent` 仍在 v1.0.0，升级走独立的宿主升级批，须用户点头 |
+| H-2 | 覆盖层与宿主的基底差 | 本批之后 runtime 覆盖层随基线进到 v1.0.1，宿主仍在 v1.0.0，而部署脚本对「宿主基线落后于覆盖层」没有防护（`scripts/deploy-agent-runtime.mjs` 里没有任何基线比对）。宿主升级到 v1.0.1 之前，不得把本批之后的覆盖层部署到宿主，`--export-host-patch` 导出的宿主补丁同理；宿主升级批须把这一步并进去 |
 | P-1 | `gateway.api_port` 在推演环境的采用 | 吸收总账 P189，回看日 2027-03-12 |

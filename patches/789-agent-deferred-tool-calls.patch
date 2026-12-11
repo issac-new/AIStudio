@@ -1,5 +1,5 @@
 diff --git a/agent/turn_tool_round.py b/agent/turn_tool_round.py
-index 80d9c117..4d406fea 100644
+index 8b41d407..d26704ea 100644
 --- a/agent/turn_tool_round.py
 +++ b/agent/turn_tool_round.py
 @@ -47,6 +47,28 @@ class ToolRoundVerdict:
@@ -31,7 +31,7 @@ index 80d9c117..4d406fea 100644
  def run_tool_round(
      agent: Any, *, assistant_message: Any, finish_reason: Any, messages: Any,
      conversation_history: Any, api_call_count: Any, effective_task_id: Any, user_message: Any,
-@@ -176,6 +198,15 @@ def run_tool_round(
+@@ -182,6 +204,15 @@ def run_tool_round(
  
      finish_tool_round(agent)
  
@@ -48,10 +48,10 @@ index 80d9c117..4d406fea 100644
          # Tool result could not be made canonical: never send the in-memory result to
          # the model or project later events from this turn.
 diff --git a/approval/gate.py b/approval/gate.py
-index 91ed7027..7fe23fe2 100644
+index ce0e2496..ed27628a 100644
 --- a/approval/gate.py
 +++ b/approval/gate.py
-@@ -641,6 +641,69 @@ def _user_summary(outcome: str, noun: str = "command") -> str:
+@@ -643,6 +643,69 @@ def _user_summary(outcome: str, noun: str = "command") -> str:
      return t(key, noun=noun_text, window=window)
  
  
@@ -121,7 +121,7 @@ index 91ed7027..7fe23fe2 100644
  def _denied(message: str, *, pattern_key: str, description: str, outcome: str, noun: str = "command",
              **extra) -> dict:
      """Standard non-consent result: the agent must not retry or rephrase. ``user_summary`` is the
-@@ -1139,6 +1202,22 @@ def _ask_human(spec: _GateSpec, *, command: str, description: str,
+@@ -1184,6 +1247,22 @@ def _ask_human(spec: _GateSpec, *, command: str, description: str,
                              reason=f"approval was withdrawn before the user answered ({decision['cancelled']})",
                              reason_addendum="", timeout_addendum="", deny_reason=None)
              if not decision["resolved"]:
@@ -145,10 +145,10 @@ index 91ed7027..7fe23fe2 100644
                              reason_addendum="", timeout_addendum=" Silence is not consent.",
                              deny_reason=deny_reason)
 diff --git a/gateway/run.py b/gateway/run.py
-index 92edeef3..f6b72438 100644
+index 9fb43d59..b002af48 100644
 --- a/gateway/run.py
 +++ b/gateway/run.py
-@@ -2044,6 +2044,7 @@ from gateway.run_inbound import GatewayInboundMixin
+@@ -1991,6 +1991,7 @@ from gateway.run_inbound import GatewayInboundMixin
  from gateway.run_goals import GatewayGoalsMixin
  from gateway.run_followups import GatewayFollowupsMixin
  from gateway.run_dreaming import GatewayDreamingMixin
@@ -156,7 +156,7 @@ index 92edeef3..f6b72438 100644
  from gateway.run_agent_cache import GatewayAgentCacheMixin
  from gateway.run_profile_reconcile import GatewayProfileReconcileMixin
  from gateway.run_plugin_rewire import GatewayPluginRewireMixin
-@@ -3164,7 +3165,7 @@ class GatewayRunner(
+@@ -3110,7 +3111,7 @@ class GatewayRunner(
      GatewayAuthorizationMixin, GatewayKanbanWatchersMixin, GatewaySlashCommandsMixin,
      GatewayVoiceMixin, GatewayAdapterLifecycleMixin, GatewayTopicThreadsMixin, GatewayTurnMixin,
      GatewayShutdownMixin, GatewayBusySessionMixin, GatewayConfigLoadersMixin, GatewayStartupMixin,
@@ -291,10 +291,10 @@ index 00000000..c7ec3441
 +            with suppress(Exception):
 +                pass
 diff --git a/gateway/run_startup.py b/gateway/run_startup.py
-index 0eb79e10..590ebae1 100644
+index cf0c4446..20502731 100644
 --- a/gateway/run_startup.py
 +++ b/gateway/run_startup.py
-@@ -1605,7 +1605,7 @@ class GatewayStartupMixin:
+@@ -1610,7 +1610,7 @@ class GatewayStartupMixin:
          "_kanban_notifier_watcher", "_kanban_dispatcher_watcher",
      )
      _POST_RECONNECT_WATCHERS = (
@@ -352,10 +352,10 @@ index 00000000..4fc168d3
 +    assert _detect_deferred_tool_call(messages) == "id9"
 diff --git a/tests/tools/test_approval_deferred.py b/tests/tools/test_approval_deferred.py
 new file mode 100644
-index 00000000..def26a6f
+index 00000000..a3926bdc
 --- /dev/null
 +++ b/tests/tools/test_approval_deferred.py
-@@ -0,0 +1,92 @@
+@@ -0,0 +1,95 @@
 +"""Tests for approval defer-on-timeout wiring (Always-on P6)."""
 +
 +from __future__ import annotations
@@ -376,10 +376,13 @@ index 00000000..def26a6f
 +
 +
 +def _should_defer(config_value, kanban=False, cron=False):
-+    from tools import approval
++    # 上游 v1.0.x 把审批门禁迁进 approval 包（approval.gate / approval.context）；
++    # 测试环境装的是严格查找器，旧路径一律报错，这里按新路径取模块并按对象替换。
++    from approval import context as approval_context
++    from approval import gate as approval
 +
-+    with patch("tools.approval.approval_context._get_approval_config",
-+               return_value={"defer_on_timeout": config_value} if config_value is not None else {}):
++    with patch.object(approval_context, "_get_approval_config",
++                      return_value={"defer_on_timeout": config_value} if config_value is not None else {}):
 +        with patch.dict("os.environ", {
 +            **({"HERMES_KANBAN_TASK": "t1"} if kanban else {}),
 +            **({"HERMES_CRON_SESSION": "1"} if cron else {}),
@@ -412,7 +415,7 @@ index 00000000..def26a6f
 +
 +class TestDeferredResult:
 +    def test_result_carries_marker_and_ids(self):
-+        from tools.approval import _deferred_approval_result
++        from approval.gate import _deferred_approval_result
 +
 +        class Spec:
 +            noun = "command"
@@ -427,7 +430,7 @@ index 00000000..def26a6f
 +        assert "[deferred_tool_call:d1]" in result["message"]
 +
 +    def test_record_uses_captured_route(self, home):
-+        from tools.approval import _record_deferred_approval
++        from approval.gate import _record_deferred_approval
 +        from tools.deferred_calls import list_deferred
 +
 +        with patch("hermes_cli.followups.capture_route",
@@ -442,7 +445,7 @@ index 00000000..def26a6f
 +        assert rows[0]["route"]["platform"] == "matrix"
 +
 +    def test_record_without_route_returns_none(self, home):
-+        from tools.approval import _record_deferred_approval
++        from approval.gate import _record_deferred_approval
 +
 +        with patch("hermes_cli.followups.capture_route", return_value=None):
 +            assert _record_deferred_approval(

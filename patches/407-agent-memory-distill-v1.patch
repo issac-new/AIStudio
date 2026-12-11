@@ -1,9 +1,9 @@
 diff --git a/tests/tools/test_memory_consolidate.py b/tests/tools/test_memory_consolidate.py
 new file mode 100644
-index 0000000000..6d0a32740d
+index 00000000..c27de53a
 --- /dev/null
 +++ b/tests/tools/test_memory_consolidate.py
-@@ -0,0 +1,121 @@
+@@ -0,0 +1,124 @@
 +"""记忆自动沉淀 v1 守门（mimo P4 二期：规则式 distill——同文副本合一/容量剪枝/报告；
 +W1 落盘守卫、W2 精确判重、W3 无人值守不静默删除）。"""
 +
@@ -79,7 +79,10 @@ index 0000000000..6d0a32740d
 +        assert entries.count("旧条目一") == 1 and "旧条目二" in entries
 +
 +    def test_external_drift_writes_backup_and_aborts(self, tmp_path, monkeypatch):
-+        """W1 守门：外部漂移（超整面上限的自由文本）→ 上游漂移守卫写 .bak 并中止，不覆写。"""
++        """W1 守门：外部漂移（超整面上限的自由文本）→ 写 .bak 并中止，不覆写。
++
++        上游 v1.0.x 起只删的写入在漂移时可以继续，这道守门改由 distill 闭包自己守：
++        发现超限条目即报 over_budget，_mutate 留快照并中止（撤掉闭包里的守卫即红）。"""
 +        store = _seed(tmp_path, monkeypatch, ["旧条目一", "旧条目一"])
 +        path = store._path_for("memory")
 +        path.write_text(path.read_text(encoding="utf-8") + ENTRY_DELIMITER + "w" * 2200,
@@ -127,10 +130,10 @@ index 0000000000..6d0a32740d
 +        assert "consolidate" in unknown.get("error", "")
 diff --git a/tools/memory_consolidate.py b/tools/memory_consolidate.py
 new file mode 100644
-index 0000000000..6b873b101b
+index 00000000..998f67b2
 --- /dev/null
 +++ b/tools/memory_consolidate.py
-@@ -0,0 +1,163 @@
+@@ -0,0 +1,175 @@
 +"""记忆自动沉淀 v1（mimo P4 二期 auto-dream/auto-distill 的 hermes 形状）。
 +
 +Origin：MiMo-Code session/auto-dream.ts（7d/30d 周期 spawn 系统会话整理记忆）。
@@ -142,9 +145,10 @@ index 0000000000..6b873b101b
 +  调 `memory_tool(action='consolidate')` 等价入口（见模块尾部注释），不在本模块自建调度。
 +- 纪律：markdown 唯一事实源不变；distill 只做**确定性变换**（合一完全同文副本/剪枝超容
 +  项），任何非确定性改写（摘要、改写句）都不做——记忆内容只由写入方决定。
-+- 落盘纪律（W1）：写入只经 `store._mutate`（持 _file_lock + _read_raw_checked +
-+  _detect_external_drift，见 tools/memory_tool_store）；闭包从锁内重读的最新条目推导保留
-+  集，外部新增条目不在删除计划内一律保留，漂移由上游写 .bak 并中止，绝不整体覆写。
++- 落盘纪律（W1）：写入只经 `store._mutate`（持 _file_lock + _read_raw_checked，见
++  tools/memory_tool_store）；闭包从锁内重读的最新条目推导保留集，外部新增条目不在删除计划内
++  一律保留；盘上有超限条目（外部漂移）时闭包报 over_budget，由 _mutate 留快照并中止，
++  绝不整体覆写。
 +- 判重纪律（W2）：合一键=精确匹配（与上游 load/写路径的 dict.fromkeys 同口径）。大小写
 +  敏感文件系统里 /tmp/Report.md 与 /tmp/report.md 是两个文件；归一化（压空白/去大小写）
 +  只用于「疑似重复」报告，命中项不落盘删除。
@@ -256,8 +260,8 @@ index 0000000000..6b873b101b
 +
 +def apply_distill(store: Any, report: DistillReport) -> None:
 +    """把已过门禁的报告落盘（W1）：写入走 store._mutate——持 _file_lock、
-+    _read_raw_checked、_detect_external_drift（漂移时上游写 .bak 并中止），闭包从锁内
-+    重读的最新条目推导保留集：外部新增条目不在删除计划内一律保留。
++    _read_raw_checked；闭包从锁内重读的最新条目推导保留集：外部新增条目不在删除计划内
++    一律保留，盘上有超限条目（外部漂移）即报 over_budget，由 _mutate 留快照并中止。
 +
 +    同文副本合一不在闭包里删条目：_mutate 读入即 dict.fromkeys 去重（与上游 load/任一
 +    写路径同口径），随落盘自然实现——副本没有「删哪一条」的单条目标，按文本删会误删仅
@@ -270,6 +274,17 @@ index 0000000000..6b873b101b
 +            continue
 +
 +        def _apply(entries: List[str], limit: int):
++            # W1 漂移守门（2026-12-11 订正）：上游 v1.0.x 起不再一见超限条目就拒绝写入——
++            # 只删的写入可以继续（删超限条目前留快照）。超限条目多半是外部进程未按 § 分隔
++            # 追加的自由文本，本闭包若照常剪枝就把它从记忆文件里删掉了。这里发现超限条目
++            # 即报 over_budget，_mutate 据此改判为漂移：留快照并中止，外部内容原地保留。
++            if any(len(e) > limit for e in entries):
++                from tools.memory_tool_store import _error
++                return _error(
++                    "distill aborted: the store holds an entry larger than its char limit "
++                    "(free text appended without § delimiters); resolve the drift first",
++                    "over_budget",
++                )
 +            kept = [e for e in entries if e not in drop]
 +            for e in entries:
 +                if e in drop:
@@ -295,7 +310,7 @@ index 0000000000..6b873b101b
 +#     --prompt "调用 memory 工具 action=consolidate 做周期沉淀，然后报告 merged/pruned 数字"
 +# （cron 会话内模型可调 memory 工具；规则式 distill 本身无模型调用，prompt 只做报告壳。）
 diff --git a/tools/memory_tool.py b/tools/memory_tool.py
-index dfcfe7af5e..4d4d2d4095 100644
+index 41d5398d..f94fe8a4 100644
 --- a/tools/memory_tool.py
 +++ b/tools/memory_tool.py
 @@ -281,10 +281,12 @@ def _memory_tool(action, target, content, old_text, new_text, operations, store)
