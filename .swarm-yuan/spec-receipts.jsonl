@@ -823,3 +823,4 @@
 {"at":"2026-12-10T18:30:34Z","spec":"docs/superpowers/specs/2026-12-11-full-retro-round.md","receipt":"a25a9d7bf5d23cc083cd9b8cb0447002bc8d24f4","commit":"b70eb6d2b"}
 {"at":"2026-12-10T18:46:10Z","spec":"docs/superpowers/specs/2026-12-11-full-retro-round.md","receipt":"65bc3792585b12a8af70f35861872f7d431f0e26","commit":"725d90563"}
 {"at":"2026-12-10T17:00:28Z","spec":"docs/superpowers/specs/2026-12-11-api-contract-direct-run-guard.md","receipt":"59605286454b4d2a5db29d484b58c414fce2746c","commit":"0bff9ac43"}
+{"at":"2026-12-11T13:27:02Z","spec":"docs/superpowers/specs/2026-12-11-api-contract-direct-run-guard.md","receipt":"5837c8984b1367dc0e8108d2618928345404643a","commit":"3ec787d89"}

@@ -522,8 +522,8 @@ function main(argv) {
   }
 }
 
-// 直跑守卫：走 scripts/lib/cli-contract.mjs 的 isDirectRun（两侧都取真实路径再比）。本仓检出
-// 路径含符号链接，自写的地址比较经符号链接目录按绝对路径调用时恒假——主流程不执行、退出码 0、
-// 零输出，门只认退出码就会假通过（2026-12-11 实录，规格 2026-12-11-api-contract-direct-run-guard）。
+// 直跑守卫：走 scripts/lib/cli-contract.mjs 的 isDirectRun（两侧都取真实路径再比）。调用路径上
+// 只要有一级符号链接，自写的地址比较就恒假——主流程不执行、退出码 0、零输出，门只认退出码就会
+// 假通过（2026-12-11 实录，规格 2026-12-11-api-contract-direct-run-guard）。
 // 被测试或别的脚本导入时只暴露函数、不执行 CLI。
 if (isDirectRun(import.meta.url)) main(process.argv)

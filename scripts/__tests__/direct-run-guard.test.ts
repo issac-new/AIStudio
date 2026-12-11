@@ -1,7 +1,7 @@
 // 直跑判定守门（规格 2026-12-09-critical-retro-batch1-stop-loss 变更 9）。
 // scripts/ 下的脚本靠 process.argv[1] 判断「是否被直接执行」。调用方给的路径可以经过符号
 // 链接目录，与 import.meta.url 的真实路径不等——各脚本自写的比较（此前有六种写法）在这种
-// 形态下恒假：主函数不执行、退出码 0、零输出。本仓检出路径含符号链接，探针实证过静默空跑。
+// 形态下恒假：主函数不执行、退出码 0、零输出。实测时本仓检出正是经符号链接目录访问的，探针实证过静默空跑。
 // 判定收敛到 scripts/lib/cli-contract.mjs 的 isDirectRun（两侧都取真实路径再比）。
 // 2026-12-11 补漏扫（规格 2026-12-11-api-contract-direct-run-guard）：批一收敛之后全树字面
 // process.argv[1] 归零，只认字面量的那条规则对存量空转；scripts/api-contract.mjs 把 process.argv
