@@ -826,3 +826,4 @@
 {"at":"2026-12-11T06:00:47Z","spec":"docs/superpowers/specs/2026-12-11-vendor-upgrade-agent-v1001.md","receipt":"3677f30e17fc0adb6ba28ab73415043cbde2ea4c","commit":"eb8f86be4"}
 {"at":"2026-12-11T06:00:47Z","spec":"docs/superpowers/specs/2026-12-11-agent-patch-tests-red-closeout.md","receipt":"ecbee0ca097c865a899e8ca25eed9ae236dea926","commit":"eb8f86be4"}
 {"at":"2026-12-11T08:45:19Z","spec":"docs/superpowers/specs/2026-12-11-vendor-upgrade-agent-v1001.md","receipt":"b6009509ed4eee0055db05f911f3e88817469da1","commit":"78e956f4a"}
+{"at":"2026-12-11T16:48:16Z","spec":"docs/superpowers/specs/2026-12-10-retro-batch5-gate-infrastructure.md","receipt":"3d55a8a079740888c4ce1f2e9dc8f2b8b8478aa7","commit":"0e8e619ab"}

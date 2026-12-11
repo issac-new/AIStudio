@@ -51,9 +51,9 @@
 
 ### 3. API 面观察管线（四个契约门共用）
 
-**枚举器** `custom/server/platform/api-surface-enumeration.ts`。静态解析装配文件 `bootstrap/routes.ts`（以及其中的 `register*(app)` 注册助手所在的模块）的全部 `app.use(…)` 挂载点；对「标识符.routes()」形态按 import 语句定位模块，用生产同款加载器（ts-node，HOME、HERMES_HOME、HERMES_WEB_UI_HOME 指向临时目录）加载模块、取 Router 实例读 stack。`@koa/router` 15 的嵌套路由在 `use()` 时已拍平进父路由栈，读顶层栈即得全路径。不执行 `registerRoutes` 本身——它夹带启动巡检环、Loop 子系统等后台任务。
+**枚举器** `custom/server/platform/api-surface-enumeration.ts`。静态解析装配文件 `bootstrap/routes.ts`（以及其中的 `register*(app)` 注册助手所在的模块）的全部 `app.use(…)` 挂载点；对「标识符.routes()」形态按 import 语句定位模块，用生产同款加载器（ts-node，HOME、HERMES_HOME、HERMES_WEB_UI_HOME 指向临时目录）加载模块、取 Router 实例读 stack。端点路径直接取路由层路径——`@koa/router` 在注册时已把路由器前缀并入层路径（`register` 末尾执行 `setPrefix(opts.prefix)`），枚举器不再拼接前缀。`@koa/router` 15 的嵌套路由在 `use()` 时已拍平进父路由栈，读顶层栈即得全路径。不执行 `registerRoutes` 本身——它夹带启动巡检环、Loop 子系统等后台任务。
 
-**覆盖账**：每个挂载点必须归入三类之一——已枚举；补充登记（工厂创建、模块导出里取不到实例的四个：`loopRouter`、`graphRouter`、`commandPost.fleetRouter`、`graphAssembly.router`，按静态正则从工厂源码抽路由并标注来源）；非 Router 中间件（手写匹配，逐个列出）。三类之并必须等于挂载点全集；出现未归类的新挂载点，检查失败并点名行号——覆盖缺口只能显式增长，不能静默。
+**覆盖账**：每个挂载点必须归入三类之一——已枚举；补充登记（模块导出里取不到实例的五个：bootstrap 上下文工厂创建的 `loopRouter`、`graphRouter`、`commandPost.fleetRouter`、`graphAssembly.router`，加 matrix 注册函数内的本地 `router`；按静态正则从工厂源码抽路由并标注来源）；非 Router 中间件（手写匹配，逐个列出）。三类之并必须等于挂载点全集；出现未归类的新挂载点，检查失败并点名行号——覆盖缺口只能显式增长，不能静默。
 
 **观察面的性质如实声明**：加载模块读注册栈，不是对运行中服务的探测。契约不设 `requireLive`，观察文件不声明 `mode`。
 
@@ -61,7 +61,7 @@
 
 **入库登记** `registries/server/api-contract.json`：已确认的端点面（方法、路径、平台访问档）、覆盖账、消费者声明。
 
-**消费者**（matrix 门的输入）：按源码扫描四类真实消费者的端点调用——web-client（custom/client）、scripts、sim-harness、agent-runtime（runtime/ 里调本服务端的那一处）。`team/` 与 `skills/` 里的 `/api/` 字面量是第三方接口与测试夹具，不是本服务端的消费者。方法从调用写法推断（`request`/`authFetch`/`fetch` 的选项、`curl -X`、`studio <method> <path>`），推断不出的按 GET 记并计入未解析数；未解析数进登记做棘轮，只许减。请求字段期望本批不做，消费者期望落在端点级。
+**消费者**（matrix 门的输入）：按源码扫描四类真实消费者的端点调用——web-client（custom/client）、scripts、sim-harness、agent-runtime（runtime/ 里调本服务端的那一处）。`team/` 与 `skills/` 里的 `/api/` 字面量是第三方接口与测试夹具，不是本服务端的消费者。方法从调用写法推断（只看包住该字面量的那次调用的原文：`request`/`authFetch`/`fetch` 的选项、紧挨在路径之前的方法字面量、`curl -X`、`studio <method> <path>`），推断不出的计入未解析数、期望按提供面该路径的实际方法落定（端点级语义）；未解析数进登记做棘轮，只许减。请求字段期望本批不做，消费者期望落在端点级。
 
 **四门接线**（项目覆盖 `.qgate/gates/`，整份替换内置模板）：对齐门＝observe 后比较入库登记的投影与观察面；面登记门＝观察面导出的 OpenAPI 文档对入库登记声明的哈希；消费者矩阵门＝消费者期望对观察到的提供方面；破坏性变更门＝对上个发布 tag 的差异报告。
 
@@ -94,10 +94,11 @@
 | D3 | 迁移安全按「已发布形状的旧库→新代码」复演，而不是建迁移框架 | 仓里没有迁移文件，门定义的触发路径不存在；真实的升级手段就是开库路径里的 CREATE IF NOT EXISTS 加 ALTER。复演直接验这条路径，不新造机制 | 只覆盖五个自有 SQLite 库；JSON 存储不入门，登记为债。备选「引入迁移框架」被否：为过门新造一套迁移体系是手段压倒目的 |
 | D4 | 基线取自当前代码的空库，并写明其来历 | 五个库文件自 v1.0.30-overlay 未改动（`git diff` 为空），当前空库即已发布形状 | 发版时须 `--capture-baseline` 重录；不重录则两次发版间的变化累积受检，只多不少 |
 | D5 | 验证器读配置走文本读取，不给 L3 的整份 `source` 加语法白名单 | 两处验证器只需要一个键，文本读取既去掉执行又补上五层链，没有新增机制。precheck.sh 的三处 `source`（precheck.sh:416/1090/1116）是 L3 把 conf 当整份 shell 配置消费（数组、默认值都可能合法出现），白名单对分布式技能的存量项目是破坏性变更，且 conf 是项目自己写的配置 | L3 的 `source` 语义本批不动，是否收紧留待裁决（见交付说明）。备选「读取前做语法白名单」被否：白名单只能拒绝不能读取，读一个键不需要执行任何内容 |
-| D6 | API 面枚举「静态解析挂载点＋加载模块读栈」，不执行 `registerRoutes` | `registerRoutes` 夹带 `startInspectorIfEnabled()`、`initLoopSubsystem()` 等后台任务（routes.ts:674-728），门里执行它等于在准出链里起巡检环；只加载路由模块、HOME 指向临时目录，不碰用户目录 | 工厂创建的四个路由器取不到实例，走补充登记（静态抽取，标注来源）。备选「进程内起完整 Koa app」被否：副作用与隔离成本都高，且没有现成夹具 |
+| D6 | API 面枚举「静态解析挂载点＋加载模块读栈」，不执行 `registerRoutes` | `registerRoutes` 夹带 `startInspectorIfEnabled()`、`initLoopSubsystem()` 等后台任务（routes.ts:674-728），门里执行它等于在准出链里起巡检环；只加载路由模块、HOME 指向临时目录，不碰用户目录 | 工厂或注册函数内创建的五个路由器取不到实例，走补充登记（静态抽取，标注来源）。备选「进程内起完整 Koa app」被否：副作用与隔离成本都高，且没有现成夹具 |
 | D7 | 覆盖缺口显式登记且机检，不追求枚举器「全覆盖」 | 手写匹配中间件没有路由栈可读，工厂路由器取不到实例——硬凑全覆盖只能靠猜。三类之并必须等于挂载点全集，新缺口出现即失败，缺口只能显式增长 | 登记文件里有一个人工维护的覆盖账。备选「只报已枚举部分」被否：那正是「扫描面小于分发面」的同类缺陷 |
-| D8 | 消费者期望从源码扫描得出，不手写第二份清单 | 端点在调用处是内联字面量，没有中央常量表；手写清单必然与代码漂移 | 方法靠推断，推断不出的按 GET 记并进未解析数棘轮；请求字段期望本批不做 |
+| D8 | 消费者期望从源码扫描得出，不手写第二份清单 | 端点在调用处是内联字面量，没有中央常量表；手写清单必然与代码漂移 | 方法靠推断；推断不出的按提供面该路径的实际方法落期望（端点级语义）并进未解析数棘轮——这类期望出自提供面自身，没有核验力，如实计入读数；请求字段期望本批不做 |
 | D9 | 债务登记簿引用台账编号，不取代 Markdown 台账 | 台账是用户 2026-11-03 立的口径，改它要用户明示；登记簿只做可机检投影，引用悬空由守门测试拦 | 两条记录并存，靠守门测试保证不脱节 |
+| D10 | 登记端点面必须对平台路由政策清单逐条交叉核对（守门 `custom/__tests__/api-contract-policy-crosscheck.test.ts`） | 观察面与登记面出自同一份枚举代码，对账恒一致，证明不了路径正确。2026-12-12 独立验收实测：枚举器读栈时把路由器前缀又拼了一遍（层路径已含前缀），1431 个端点里 739 个路径叠写，路由政策 397 条里 384 条指向不存在的端点，而七门全部 PASS。路由政策清单是批二逐条对真实 Router 栈验证过的独立事实源 | 多一道只读守门：每条政策恰对一个端点且访问档一致、带访问档的端点数等于政策条数、登记里没有叠写路径。备选「只修读栈、不加守门」被否：同类错误换个形态还会静默复发 |
 
 ## 验证
 
@@ -109,6 +110,7 @@
 - [x] 变更 4：`.qgate/registers/debt.json` 初始 19 条（批四定谳 12 门＋N39 留待立项 8 条中的开口项，全部 medium/open）；七门实测 PASS 后按登记簿清偿纪律删除 7 条 retro-batch4-gate/* 条目（12 条在册：语境门 4＋N39 8）；守门 7/7（结构＋引用不悬空）；status 枚举与执行器源码锚死（open|in-progress|resolved，写 accepted 会判 malformed）。
 - [x] 变更 6：gatePool 改按步骤携带的门 id 取值（内建步不进池、池内步产出真实门 id）；测试 18/18（修复前新两例红）；变异探针 3/3（截前缀复活、内建步按形态收池、内建门步混池）。
 - [x] 七门逐门实测：`qgate run <id> --require-pass --no-cache` 七门全 PASS（architecture.fitness、schema.migration-safety、api.contract-alignment、api.surface-register、api.consumer-matrix、api.contract-breaking、L5.technical-debt），`.qgate/qgate.yaml` enableGates 复活（gates 49、enabled 17）；机制预算 +3 scripts（56 npmScripts/82 scripts 上限随批），回归矩阵无新面（三个新测试文件均落已登记面）。
+- [x] 变更 3 订正（读数采集于 2026-12-12，分支 `fix-api-surface-prefix-doubling`，起因是独立验收）：合入版本的登记里 1431 个端点有 739 个路径叠写——枚举器读栈时把路由器前缀又拼了一遍，而 `@koa/router` 15.5.0 的 `register` 末尾执行 `setPrefix(opts.prefix)`，层路径已含前缀。连带后果：带访问档的端点只有 13 个，路由政策 397 条里 384 条指向不存在的端点，消费者矩阵门通过时只核对了 63 条调用。七门全 PASS 证明的是自洽，不是正确（观察面与登记面出自同一份代码）。订正四处：`routerEndpoints` 直接取层路径；方法推断只在包住该字面量的那次调用的原文里找标记（旧实现取本行加上一行，紧邻两行的标记互相污染），并认位置参数形态 `call('POST', 路径, 请求体)`；字面量归一改按路径段匹配（旧实现的字符串前缀会把更长的字面量错归到较短的接口）；新增守门 `custom/__tests__/api-contract-policy-crosscheck.test.ts`。订正后读数：`observe` 挂载点 184、端点 1431、叠写 0，带访问档 397（公开 7、登录 295、档位 3、超管 92，与路由政策清单逐档相等），消费者未匹配字面量 339 降到 24、未解析方法 373 降到 238，四类消费者的期望在提供面里缺失 0 条。守门在旧登记上三条全红（384 条政策悬空、13 个带访问档端点、739 条叠写路径），订正后全绿；`custom/server/platform/__tests__/api-surface-enumeration.test.ts` 11 条、`scripts/__tests__/api-contract.test.ts` 5 条、`scripts/__tests__/api-contract-consumer-scan.test.ts` 10 条、守门 3 条全绿；服务端类型检查 0 错；`custom/__tests__` 369 条、`scripts/__tests__` 603 条全过；四个契约门逐门 PASS；变异探针 7/7 被逮住（读栈退回叠拼、登记访问档被改、端点路径被改、路径被叠写、推断退回看上一行、归一去掉段数检查、位置参数规则失效），还原逐字节一致。
 
 ## 设计文档影响
 

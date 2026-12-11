@@ -489,8 +489,11 @@ function isRouterLike(value: unknown): value is RouterLike {
   return typeof value === 'object' && value !== null && Array.isArray((value as RouterLike).stack)
 }
 
+/** 读 Router 的 stack 得端点。层路径直接取 `layer.path`：@koa/router 15.5.0 在 register 末尾对每个路由层
+ *  执行 setPrefix(this.opts.prefix)（嵌套挂载克隆进父栈的层也带挂载前缀），层路径一定已含前缀——
+ *  再拼一次 opts.prefix 会得到 '/api/x/api/x/y' 这种叠写路径，路由政策与消费者调用全部对不上
+ *  （2026-12-12 实测主干登记 1431 个端点里 739 个叠写；守门见 custom/__tests__/api-contract-policy-crosscheck.test.ts）。 */
 export function routerEndpoints(router: RouterLike): { endpoints: Array<{ method: PlatformRouteMethod; path: string }>; regexpRoutes: string[] } {
-  const prefix = router.opts?.prefix ?? ''
   const endpoints: Array<{ method: PlatformRouteMethod; path: string }> = []
   const regexpRoutes: string[] = []
   for (const layer of (router.stack as LayerLike[])) {
@@ -500,7 +503,7 @@ export function routerEndpoints(router: RouterLike): { endpoints: Array<{ method
       continue
     }
     for (const method of methods) {
-      if (isHttpMethod(method)) endpoints.push({ method, path: joinRoutePath(prefix, layer.path) })
+      if (isHttpMethod(method)) endpoints.push({ method, path: layer.path })
     }
   }
   return { endpoints, regexpRoutes }
