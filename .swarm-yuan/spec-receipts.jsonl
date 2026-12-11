@@ -829,3 +829,4 @@
 {"at":"2026-12-11T17:27:43Z","spec":"docs/superpowers/specs/2026-12-12-taskcard-return-main-push.md","receipt":"9723c1d9e21d864313f4a1a019d52342ef5b2f9c","commit":"b5d49b869"}
 {"at":"2026-12-11T18:41:10Z","spec":"docs/superpowers/specs/2026-12-12-vendor-upgrade-agent-v1002-studio-v0841.md","receipt":"aed85e4a31236c3122b8c38a40f2e6e2426c320e","commit":"9fd383021"}
 {"at":"2026-12-11T18:48:39Z","spec":"docs/superpowers/specs/2026-12-12-vendor-upgrade-agent-v1002-studio-v0841.md","receipt":"8703c1827d6cf03460b614934537f4cb3546b3a6","commit":"59f1d1676"}
+{"at":"2026-12-11T18:55:30Z","spec":"docs/superpowers/specs/2026-12-12-vendor-upgrade-agent-v1002-studio-v0841.md","receipt":"a00ff486e005f60de6a0f7c1a0dbc4af384f3cbb","commit":"b050ab094"}
