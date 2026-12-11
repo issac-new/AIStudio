@@ -28,7 +28,9 @@
 //     --hermes-home 指向隔离目录，依赖安装与写入都落在隔离侧，实测日志锚定）。
 //     首登建 super_admin 于隔离 HOME；teardown 不删隔离目录。探针侧随之获得
 //     ISOLATED_HOME_DIR=<目录>（隔离目录根，需要种数据的探针由此定位；--isolated 写盘走查用）
-//     与 IDE_SMOKE_ALLOW_NO_SESSION=1（隔离空库无会话，「会话深链」按环境条件 SKIP，不计失败）。
+//     与 IDE_SMOKE_ALLOW_NO_SESSION=1（隔离空库无会话，「会话深链」按环境条件 SKIP，不计失败）；
+//     探针的三个 HOME 与后端取同一组值（isolatedHomeEnv），调用方环境里的同名变量不透传——
+//     写盘探针与后端必须看到同一个家目录（2026-12-11 事故后加固，详见该函数头注）。
 //
 // 登录态环境语义（探针假定已认证，实测登录闸三态）：
 //   - 活体环境（惯态检出：账户库有 active 账户＋网关凭据已配）：网关一键进入路径接管，历史轮 11/11。
@@ -90,6 +92,17 @@ const OPTS = parseArgs(process.argv.slice(2))
 const PROBE = OPTS.probe
 // 自起隔离目录根（密闭化时生成；null=借用活体后端或调用方自管）。
 let isolatedDbDir = null
+
+// 后端与探针共用的三个 HOME：单一来源，两边由构造保证看到同一个家目录。非严格模式三者同为隔离目录根，
+// --isolated 再分出 hermes/ 与 kanban/ 两个子目录。调用方经 --backend-env / --probe-env 显式给过的排在后面生效。
+// 2026-12-11 事故（v1.0.31 发版回归）：探针环境此前原样透传调用方环境，会话里的 HERMES_HOME 指向真实档位，
+// 写盘探针把种子种进了真实档位而后端按隔离目录解析——探针侧同样钉住，透传的同名变量被盖掉。
+const isolatedHomeEnv = () => {
+  if (!isolatedDbDir) return {}
+  return OPTS.isolated
+    ? { HERMES_WEB_UI_HOME: isolatedDbDir, HERMES_HOME: join(isolatedDbDir, 'hermes'), HERMES_KANBAN_HOME: join(isolatedDbDir, 'kanban') }
+    : { HERMES_WEB_UI_HOME: isolatedDbDir, HERMES_HOME: isolatedDbDir, HERMES_KANBAN_HOME: isolatedDbDir }
+}
 
 const log = (line) => process.stderr.write(`[${OPTS.face}] ${line}\n`)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -187,6 +200,8 @@ function runProbe(root) {
         WALK_BASE: VITE_BASE,
         // 默认面（ide-smoke）的既有语义：自起隔离库时空库无会话按环境条件 SKIP。
         ...(isolatedDbDir ? { IDE_SMOKE_ALLOW_NO_SESSION: '1', ISOLATED_HOME_DIR: isolatedDbDir } : {}),
+        // 三个 HOME 与后端同一组值：盖掉调用方环境里的同名变量，探针不得按别的家目录种数据或判定。
+        ...isolatedHomeEnv(),
         ...Object.fromEntries(OPTS.probeEnv),
       },
       stdio: 'inherit',
@@ -263,9 +278,8 @@ async function main() {
       //    两个都指隔离目录（2026-11-21 批三隔离配方：只隔 WEB_UI 会读到宿主真实看板）。
       bootEnv = {
         NODE_ENV: 'production',
-        HERMES_WEB_UI_HOME: isolatedDbDir,
-        HERMES_HOME: isolatedDbDir,
-        HERMES_KANBAN_HOME: isolatedDbDir,
+        // 三个 HOME 取 isolatedHomeEnv()（与探针环境同一来源；--isolated 时再分出 hermes/ 与 kanban/ 两个子目录）
+        ...isolatedHomeEnv(),
         HERMES_WEB_UI_DISABLE_SKILL_INJECTION: '1',
         HERMES_WEB_UI_DISABLE_GATEWAY_AUTOSTART: '1',
         // v0.23.5 借用契约（2026-11-29 实录）：隔离 HOME 借宿主检出时，hermes 的启动链会为
@@ -281,9 +295,6 @@ async function main() {
         HERMES_DISABLE_LAZY_INSTALLS: '1',
         HERMES_BIN: hermesBinShim,
         ...(process.env.HERMES_WEB_UI_DEV_BOOTSTRAP === undefined ? { HERMES_WEB_UI_DEV_BOOTSTRAP: '1' } : {}),
-        ...(OPTS.isolated
-          ? { HERMES_HOME: join(isolatedDbDir, 'hermes'), HERMES_KANBAN_HOME: join(isolatedDbDir, 'kanban') }
-          : {}),
         ...Object.fromEntries(OPTS.backendEnv),
       }
       log(`隔离目录：${isolatedDbDir}（teardown 保留，作为面证据）`)

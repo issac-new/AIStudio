@@ -3,8 +3,9 @@
 // 由 run-ide-smoke-face.mjs 以 --face governance-rsi-walkthrough --probe 本文件 --isolated
 // --backend-env HARNESS2_APPLY=1 调起；也可手动单跑（先起包装器同款环境）。
 //
-// 只对严格隔离环境运行：ISOLATED_HOME_DIR 缺席即退出 2——本探针往家目录种数据、
-// 真实回滚文件，来历不明的后端不碰（决策 D18）。
+// 只对严格隔离环境运行：ISOLATED_HOME_DIR 缺席即退出 2；环境里的 HERMES_HOME 落在隔离目录之外
+// 同样退出 2——本探针往家目录种数据、真实回滚文件，来历不明的后端与家目录都不碰（决策 D18）。
+// 两道检查都先于浏览器加载与任何写入（2026-12-11 事故后加固，见 lib 的「隔离 HOME 契约」）。
 //
 // 编排：
 //   0. 等自动登录写好 JWT → 从页面读出接口凭据（也可直接 admin/dev-bootstrap 换新）。
@@ -17,10 +18,23 @@
 //   4. 台账 JSON 落隔离目录（面证据），退出码=失败数。
 import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isolatedHermesHome } from './governance-rsi-walkthrough-lib.mjs'
+
+const ISOLATED = process.env.ISOLATED_HOME_DIR?.trim() || ''
+
+if (!ISOLATED) {
+  console.error('[gov-rsi] 缺 ISOLATED_HOME_DIR：本探针只对 --isolated 包装器起的环境运行（决策 D18：要往家目录种数据、真回滚文件，来历不明的后端不碰）')
+  process.exit(2)
+}
+const WEB_UI_HOME = ISOLATED // 包装器把 HERMES_WEB_UI_HOME 指到隔离目录根
+const HERMES_HOME = isolatedHermesHome(ISOLATED, process.env.HERMES_HOME)
+if (!HERMES_HOME) {
+  console.error(`[gov-rsi] 拒跑：环境里的 HERMES_HOME（${process.env.HERMES_HOME}）落在隔离目录（${ISOLATED}）之外。本探针会往家目录种数据并真回滚文件，只写隔离目录内的家目录；请经 --isolated 包装器调起`)
+  process.exit(2)
+}
 
 const require = createRequire(fileURLToPath(import.meta.url))
 const { chromium } = require('playwright')
@@ -28,17 +42,10 @@ const { checkAppliedFiles, checkChampion, checkSingleFileSeed, checkTreeSeed, co
 
 const sha = (text) => createHash('sha256').update(text).digest('hex')
 
-const ISOLATED = process.env.ISOLATED_HOME_DIR?.trim() || ''
 const BASE = process.env.WALK_BASE?.trim() || 'http://localhost:8649'
 const API = 'http://127.0.0.1:8647'
-const SHOTS = process.env.WALK_SHOTS?.trim() || join(ISOLATED || mkdtempSync(join(tmpdir(), 'gov-rsi-walk-')), 'shots')
+const SHOTS = process.env.WALK_SHOTS?.trim() || join(ISOLATED, 'shots')
 
-if (!ISOLATED) {
-  console.error('[gov-rsi] 缺 ISOLATED_HOME_DIR：本探针只对 --isolated 包装器起的环境运行（决策 D18：要往家目录种数据、真回滚文件，来历不明的后端不碰）')
-  process.exit(2)
-}
-const WEB_UI_HOME = ISOLATED // 包装器把 HERMES_WEB_UI_HOME 指到隔离目录根
-const HERMES_HOME = process.env.HERMES_HOME?.trim() || join(ISOLATED, 'hermes')
 const WORKBENCH_DIR = join(WEB_UI_HOME, 'harness-workbench')
 
 const checks = []
