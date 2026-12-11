@@ -32,7 +32,7 @@
 - `npx vitest run scripts/regression/walkthrough-isolation.test.ts`：12 用例通过（变异探针读数见下）。
 - 相邻面：`governance-rsi-walkthrough.test.ts`（纯函数层既有用例）与 `scripts/__tests__/regression-matrix.test.ts`（新测试文件被根 vitest 面自动覆盖，无未登记测试文件）通过。
 - 治理走查面在「会话环境 `HERMES_HOME` 指向真实档位」这一事故原条件下复跑的结果，记在发版规格 `2026-12-11-release-v1.0.31-overlay.md`。
-- 变异探针与复跑读数在提交后回填本节。
+- 变异探针（每种改坏后单跑本测试，再还原复跑）：① 拿掉探针的拒跑分支 → 2 用例红；② 拿掉包装器探针环境里的 `isolatedHomeEnv()` → 1 用例红；③ 把判界改成字符串前缀判断 `resolve(child).startsWith(resolve(base))` → 3 用例红。还原后 12 用例通过。三种改坏都被拦下，守门有效。
 
 ## 设计文档影响
 

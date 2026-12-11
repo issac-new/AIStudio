@@ -823,3 +823,5 @@
 {"at":"2026-12-10T18:30:34Z","spec":"docs/superpowers/specs/2026-12-11-full-retro-round.md","receipt":"a25a9d7bf5d23cc083cd9b8cb0447002bc8d24f4","commit":"b70eb6d2b"}
 {"at":"2026-12-10T18:46:10Z","spec":"docs/superpowers/specs/2026-12-11-full-retro-round.md","receipt":"65bc3792585b12a8af70f35861872f7d431f0e26","commit":"725d90563"}
 {"at":"2026-12-11T00:29:20Z","spec":"docs/superpowers/specs/2026-12-11-walkthrough-probe-isolated-home-leak.md","receipt":"7788a2b15d3847cc94a95a6d67be8e002153b824","commit":"be55cee08"}
+{"at":"2026-12-11T00:30:14Z","spec":"docs/superpowers/specs/2026-12-11-walkthrough-probe-isolated-home-leak.md","receipt":"219aa8ec58529fb3325059ffc43078276cebd9b7","commit":"dc620c9e5"}
+{"at":"2026-12-11T00:30:14Z","spec":"docs/superpowers/specs/2026-12-11-release-v1.0.31-overlay.md","receipt":"6d0634136223e436b8836d1c931d77f2d0603311","commit":"dc620c9e5"}
