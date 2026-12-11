@@ -38,8 +38,9 @@ function makeFx(): Fx {
 }
 
 function writeReceipt(fx: Fx, patch: Record<string, unknown>): void {
-  // 生产形态：回执是运行态文件（.qgate gitignore 掉），提交树干净、receipt.commit==HEAD。
-  // 夹具同构：先提交全部受跟踪文件得到 HEAD₁，再把 commit=HEAD₁ 的回执写进被忽略路径。
+  // 夹具默认把回执建模成被忽略的运行态文件：先提交全部受跟踪文件得到 HEAD₁，再把 commit=HEAD₁ 的
+  // 回执写进被忽略路径，提交树干净。生产里回执自 a156ed391 起是入库文件（在忽略清单里但受跟踪），
+  // 那种形态由「入库的回执被准出链改写」一态单独建模（规格 2026-12-12-release-packages-receipt-exempt）。
   mkdirSync(join(fx.dir, '.qgate'), { recursive: true })
   const head = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: fx.dir, encoding: 'utf8' }).stdout?.trim() ?? ''
   writeFileSync(join(fx.dir, '.qgate', 'release-gate.json'), JSON.stringify({
@@ -67,6 +68,42 @@ describe('打包前一致性闸（变更 1）', () => {
       const r = fx.run()
       expect(r.out).not.toContain('工作树存在未提交改动')
       expect(r.out).toContain('release:gate') // 夹具里 gate 链不可用，但一致性闸已放行
+    } finally { rmSync(fx.dir, { recursive: true, force: true }) }
+  })
+
+  it('入库的回执被准出链改写（带当前提交号、未提交）→ 一致性闸与回执校验都放行', () => {
+    const fx = makeFx()
+    try {
+      // 回执在忽略清单里但受跟踪：强制加进索引并提交，得到「入库的旧回执」
+      mkdirSync(join(fx.dir, '.qgate'), { recursive: true })
+      writeFileSync(join(fx.dir, '.qgate', 'release-gate.json'), '{"status":"stale"}\n')
+      spawnSync('git', ['add', '-f', '.qgate/release-gate.json'], { cwd: fx.dir })
+      spawnSync('git', ['commit', '-q', '-m', 'track-receipt'], { cwd: fx.dir })
+      // 准出链在当前 HEAD 上跑完后的形态：回执带着当前提交号、处于未提交状态
+      writeReceipt(fx, {})
+      const raw = spawnSync('git', ['status', '--porcelain', '--', '.qgate/release-gate.json'], { cwd: fx.dir, encoding: 'utf8' })
+      expect(raw.stdout).toContain(' M .qgate/release-gate.json') // 夹具前提：回执在 git 眼里确实是脏的
+      const r = fx.run()
+      expect(r.out).not.toContain('工作树存在未提交改动')
+      expect(r.out).not.toContain('准出回执不可用')
+      expect(r.out).toContain('release:gate') // 夹具没有 gate 链，放行后死在 gate 属预期
+    } finally { rmSync(fx.dir, { recursive: true, force: true }) }
+  })
+
+  it('回执之外的 .qgate 入库文件有未提交改动 → 仍然拒绝（豁免面只到回执一个文件）', () => {
+    const fx = makeFx()
+    try {
+      mkdirSync(join(fx.dir, '.qgate', 'registers'), { recursive: true })
+      writeFileSync(join(fx.dir, '.qgate', 'registers', 'task-intent.json'), '{"taskId":"a"}\n')
+      spawnSync('git', ['add', '-f', '.qgate/registers/task-intent.json'], { cwd: fx.dir })
+      spawnSync('git', ['commit', '-q', '-m', 'track-register'], { cwd: fx.dir })
+      writeReceipt(fx, {})
+      writeFileSync(join(fx.dir, '.qgate', 'registers', 'task-intent.json'), '{"taskId":"b"}\n')
+      const r = fx.run()
+      expect(r.code).toBe(1)
+      expect(r.out).toContain('工作树存在未提交改动')
+      expect(r.out).toContain('.qgate/registers/task-intent.json')
+      expect(r.out).not.toContain('release:gate 未通过')
     } finally { rmSync(fx.dir, { recursive: true, force: true }) }
   })
 
