@@ -90,7 +90,8 @@
 - [x] 文档与版本守门：`npm run docs:sync` 在注入态树上重写投影块（routes=130），结果与第一笔提交逐字节相同；`docs:check` 通过；`release:check` 四模块对账全绿（cockpit=0.8.41-studio.1、agent-teams=v1.0.2-team.1、ycode=4.2.0、yuan-skill=v2.107.4）；版本当前值守门 14/14；培训手册守门 8/8、白皮书守门 6/6、吸收总账守门 17/17；文档索引 914 份、0 问题。
 - [x] 812 合流的行为锁：`custom/__tests__/model-pool-unify.test.ts` 11/11 通过。变异探针（改注入树里的 `hermes-projection.ts`，跑完逐字节还原）：把保留项改回只读 ekkostudio 旧条目（上游原写法），1 例红；去掉统一条目里的保留项，2 例红；去掉旧条目里的保留项，行为测试不红——旧路径会触真实账号面，按该文件既有做法不做行为调用、只靠内容锁，这一条由新增的内容锁在补丁文本上守住。
 - [x] 合并档回归首跑（树 `b050ab094`，2026-12-12 02:45–02:56）：16 面 15 通过、1 失败。失败面 vitest 共 1384 个文件、12143 例，只有 `scripts/__tests__/inject-check.test.ts` 的 2 例红（12127 通过、2 失败、14 跳过）。探针定因：`fileExists` 与 `route` 两个钩子收到的绝对路径都在 `…/chore-vendor-agent-v1002/patches/` 下，全都含子串 `002`，夹具的路径子串判据在这棵工作树里失效。修夹具后该文件 12/12 通过。
-- [ ] 合并档回归复跑（夹具修复提交之后的树）：读数随后回填。
+- [x] 合并档回归复跑（树 `f260640da`，2026-12-12 02:55–03:01）：**16 面 16 通过，0 失败，0 未执行**。vitest 1384 个文件、12129 例通过、14 跳过；qgate 24 个文件 246 例；sim-gates 383 例；friction-evolution 233 例；py-team、py-runtime、typecheck-client、typecheck-harness、build、release-check、dependency-audit、catalog-check、yuan-registry、governance-budget、merge-invariants、bundle-budget 各面通过。
+- [x] 合入主干：合并提交 `1df9700a1`（父提交 `9fd383021`、`f260640da`），合并树与 `git merge-tree --write-tree` 的结果、分支尖端树三者相同（`986c3c8d6141`）；入库子树对象不变（agent `6ca638b2762d`、studio `34c7dee20a28`）；主干 `npm run clean` 后合并、重新注入 533 applied 零失败、二次幂等；`merge-invariants --check` 通过。
 
 ## 设计文档影响
 
