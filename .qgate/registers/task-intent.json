@@ -1,47 +1,26 @@
 {
-  "taskId": "main-push-20261212",
-  "statement": "本地主干推送卡（用户 2026-12-12 指令「推送」）：把 2026-12-10 之后合入本地主干、尚未推送的五条批次线推送到远端——hermes-agent 基线 v1.0.0 换血到 v1.0.1（c59a3aec0）、全面复盘批八件（bd7dfc7ac）、台账点名刷新与 studio v0.8.40（b70eb6d2b）、批判式复盘批五（456c798d9）、FormalGen 与 DeepAgent 吸收轮 L043 及接续轮 L044（27d9ffbde）。范围取作业区围栏全集；验收读数取自各批规格与合并档回归",
+  "taskId": "n39-1821-harness-gates-20261209",
+  "statement": "N39-18/19/20/21 推演守门与推送留痕硬化批——用户 2026-12-09 令「完成未做」：vitest 失败输出可见、降级与缺席放行留痕、入口清配置类 GIT 变量、钉锚夹具显式 master 分支；两守门测试＋五枚变异探针；台账回填并新增 N39-22",
   "scope": [
-    "custom/**",
-    "docs/**",
-    "scripts/**",
-    "patches/**",
-    "zcode-patches/**",
     "simharness/**",
-    "runtime/**",
-    "skills/**",
-    "team/**",
-    "config/**",
-    "registries/**",
-    "assets/**",
-    "evidence/**",
-    ".qgate/**",
+    "custom/__tests__/**",
+    "custom/qgate/**",
     ".swarm-yuan/**",
-    ".github/**",
-    ".archived-patches/**",
-    "vendor/**",
-    "AGENTS.md",
-    "README.md",
-    "RELEASE-NOTES.md",
-    "RELEASE-MANIFEST.json",
-    "package.json",
-    "package-lock.json",
-    "runtime-manifest.json",
-    "vite.config.overlay.mts",
-    "vitest.config.ts"
+    "docs/**",
+    ".qgate/registers/**"
   ],
   "acceptance": [
-    "When 推送前门按本卡核对变更集 Then 本地主干相对远端主干的全部变更文件都在卡范围内",
-    "When 推送前回归档执行 Then 各测试面通过且无失败",
-    "When 推送完成 Then 远端主干尖端等于本次推送的本地主干尖端",
-    "When 推送成功 Then 此前在位的任务卡与两处门绑定按字节归还"
+    "When run-gates.sh 内 vitest 返回非 0 Then 完整输出照常打印且退出码透传",
+    "When 回归矩阵降级或缺席降级放行 Then gate-deny.jsonl 各多一条带退出码的 prepush-bypass",
+    "When 带 GIT_CONFIG_PARAMETERS 进入 run-gates.sh Then 夹具环境已无该变量",
+    "When 苹果版 git 环境跑钉锚测试 Then 3 例通过"
   ],
-  "confirmedBy": "用户 2026-12-12 对「推送」的指令；范围与验收由执行会话拟定",
-  "confirmedAt": "2026-12-11T17:14:39.108Z",
+  "confirmedBy": "用户 2026-12-09 对「完成未做」的指令",
+  "confirmedAt": "2026-12-09T01:51:13.860Z",
   "revisions": [
     {
-      "at": "2026-12-11T17:14:39.108Z",
-      "reason": "首次登记时门禁构建产物目录是指向外置盘旧副本的符号链接，两道门的绑定被写进了旧副本；已把旧副本恢复原样，本次把绑定落到本仓的门文件"
+      "at": "2026-12-09T01:51:13.860Z",
+      "reason": "登记文件自身与两道门绑定属随批机械件（N38 批同款）——补 .qgate/registers/** 与 custom/qgate/** 门绑定文件进范围"
     }
   ]
 }

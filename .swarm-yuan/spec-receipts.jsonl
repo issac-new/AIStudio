@@ -826,3 +826,4 @@
 {"at":"2026-12-11T06:00:47Z","spec":"docs/superpowers/specs/2026-12-11-vendor-upgrade-agent-v1001.md","receipt":"3677f30e17fc0adb6ba28ab73415043cbde2ea4c","commit":"eb8f86be4"}
 {"at":"2026-12-11T06:00:47Z","spec":"docs/superpowers/specs/2026-12-11-agent-patch-tests-red-closeout.md","receipt":"ecbee0ca097c865a899e8ca25eed9ae236dea926","commit":"eb8f86be4"}
 {"at":"2026-12-11T08:45:19Z","spec":"docs/superpowers/specs/2026-12-11-vendor-upgrade-agent-v1001.md","receipt":"b6009509ed4eee0055db05f911f3e88817469da1","commit":"78e956f4a"}
+{"at":"2026-12-11T17:27:43Z","spec":"docs/superpowers/specs/2026-12-12-taskcard-return-main-push.md","receipt":"9723c1d9e21d864313f4a1a019d52342ef5b2f9c","commit":"b5d49b869"}
