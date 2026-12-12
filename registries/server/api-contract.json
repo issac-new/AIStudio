@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "releasedTag": "v1.0.30-overlay",
+  "releasedTag": "v1.0.31-overlay",
   "contentSha256": "db9f55f74bc8701d175d8b3416d3abac3963d88cfb866f10c7a2feab8cb31d91",
   "endpoints": [
     {
@@ -12017,19 +12017,19 @@
           {
             "path": "/api/harness/workbench/proposals",
             "refs": [
-              "scripts/regression/governance-rsi-walkthrough.mjs:333"
+              "scripts/regression/governance-rsi-walkthrough.mjs:340"
             ]
           },
           {
             "path": "/api/harness/workbench/overview",
             "refs": [
-              "scripts/regression/governance-rsi-walkthrough.mjs:336"
+              "scripts/regression/governance-rsi-walkthrough.mjs:343"
             ]
           },
           {
             "path": "/api/harness/rsi-lifecycle",
             "refs": [
-              "scripts/regression/governance-rsi-walkthrough.mjs:337"
+              "scripts/regression/governance-rsi-walkthrough.mjs:344"
             ]
           }
         ],
@@ -12392,8 +12392,7 @@
   "lastBreaking": {
     "checked": true,
     "breaking": [],
-    "releasedTag": "v1.0.30-overlay",
-    "baselineNote": "发布 tag v1.0.30-overlay 早于建账、无登记可读——以登记初版为基线（2026-12-10T16:12:46.256Z）"
+    "releasedTag": "v1.0.31-overlay"
   },
-  "generatedAt": "2026-12-11T18:44:31.836Z"
+  "generatedAt": "2026-12-12T04:35:45.325Z"
 }

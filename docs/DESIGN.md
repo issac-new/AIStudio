@@ -2075,7 +2075,7 @@ Ycode 命令行入口的 `--version` 读的是 CLI 工作区自己的版本号�
 
 发布清单是模块、版本、产物和安装方式的唯一事实源。
 `npm run release:check` 检查清单一致性。
-默认 `node scripts/make-release-packages.mjs` 先过 release:gate 准出链再只打整体源码包（`npm run release:packages` 把预检排在准出链前，首次跑各门无新鲜证据会红）；确需四模块加整体的 4+1 全量时
+默认 `node scripts/make-release-packages.mjs` 只打整体源码包：先过打包前一致性闸（工作树干净、准出回执的提交号等于当前提交，豁免面见 6.4 节），再跑 release:gate 准出链，通过才落包（`npm run release:packages` 在它前面多一道 `release:check` 发布核对；首次使用须先在当前提交上跑过一遍 `npm run release:gate` 留下回执）；确需四模块加整体的 4+1 全量时
 显式使用 `--all-modules`。模块边界与包含清单仍保留，
 用于发布检查与改动归属，不因上传面收窄而删除。
 
@@ -2084,7 +2084,7 @@ Ycode 命令行入口的 `--version` 读的是 CLI 工作区自己的版本号�
 `config/capability-acceptance.json` 登记每项能力是可用、实验还是已退役。
 标为可用的能力，静态检查当场评估；运行期证据超过 30 天算未验证，不算通过。
 实验与已退役的能力不拦发布，但必须写明降级理由。
-`npm run release:preflight` 是六段链（qgate basic-check、qgate-health、release-report、audit-sample、release-evidence、capability-matrix），这项检查是其中最后一段。 六段链消费的 `custom/qgate/dist/cli.js` 是不入库的构建产物，2026-12-08 起由 `prerelease:preflight` 生命周期钩子在跑六段链前自动执行 `qgate:build`，干净检出不再因产物缺席失败。
+`npm run release:preflight` 是六段链（qgate basic-check、qgate-health、release-report、audit-sample、release-evidence、capability-matrix），这项检查是其中最后一段；发版用的 `npm run release:gate` 准出链（见 6.4 节）同样含这一步。 六段链消费的 `custom/qgate/dist/cli.js` 是不入库的构建产物，2026-12-08 起由 `prerelease:preflight` 生命周期钩子在跑六段链前自动执行 `qgate:build`，干净检出不再因产物缺席失败。
 
 对外只发两件主资产，各附 `SHA256SUMS` 校验件：
 

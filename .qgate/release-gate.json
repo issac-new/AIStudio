@@ -1,17 +1,34 @@
 {
-  "evidenceId": "release-gate/1796797067377",
+  "evidenceId": "release-gate/1797048102819",
   "status": "complete",
-  "commit": "c4015d2a39b76a18c94bb34943319dc5175b60f9",
-  "startedAt": 1796797067377,
-  "endedAt": 1796798230498,
+  "commit": "4a928fd3dec027fa7b6ee3080d2bcbd638226730",
+  "gatePool": [
+    "architecture.fitness",
+    "api.contract-alignment",
+    "api.surface-register",
+    "api.consumer-matrix",
+    "api.contract-breaking",
+    "L0.convention-alignment",
+    "L5.technical-debt",
+    "L1.symbol-grounding",
+    "L0.acceptance-coverage",
+    "L0.registers",
+    "L0.requirement-trace",
+    "L0.scope-check",
+    "schema.migration-safety",
+    "governance.orgscale",
+    "hrgov.workunit-contract"
+  ],
+  "startedAt": 1797048102819,
+  "endedAt": 1797049111390,
   "failedStep": null,
   "bundleIdentity": {
-    "bundleId": "46e8e9bb4ac0e6e6a5c6673c4607fa5d409477b8e86d89c5b76f8c2b06f0438b",
-    "file": "/Volumes/nvme2230/home-lab/AIStudio/vendor/hermes-studio/dist/server/bundle-identity.txt",
-    "generatedAtMs": 1796798229000,
-    "patchCount": 530,
+    "bundleId": "20205b2e4583395a30beb72308e8d50247ac67492153568eecc70d8f9d0b4131",
+    "file": "/Users/cuishi/lab/AIStudio/.claude/worktrees/chore-release-v1031/vendor/hermes-studio/dist/server/bundle-identity.txt",
+    "generatedAtMs": 1797049110532.142,
+    "patchCount": 533,
     "assetCount": 19,
-    "patchDigestsSha": "24f3fd6faa12c6e042fd059caa2861aad96bbca1f21d949faabc3d1f8c01993b",
+    "patchDigestsSha": "2c140e5088d82ba361f968ffd42aa625edb1072d0e35be99acfe790db99b0e0b",
     "runtimeManifestDigest": "9cc8c3a9323cd06d26f91b4951ae0d0b692445863cbe645c5b8797d1171811bf",
     "recomputedMatch": true
   },
@@ -22,8 +39,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1796797067481,
-      "endedAt": 1796797068701
+      "startedAt": 1797048103030,
+      "endedAt": 1797048104062
     },
     {
       "id": "gate-basic-check",
@@ -31,8 +48,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1796797068877,
-      "endedAt": 1796797897819
+      "startedAt": 1797048104217,
+      "endedAt": 1797048949070
     },
     {
       "id": "gate-harness-eval",
@@ -40,8 +57,98 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1796797898017,
-      "endedAt": 1796797901311
+      "startedAt": 1797048949272,
+      "endedAt": 1797048953131
+    },
+    {
+      "id": "gate-security-sast-audit",
+      "label": "安全审计门（SAST 来源分布）",
+      "status": "pass",
+      "exitCode": 0,
+      "failure": null,
+      "startedAt": 1797048953298,
+      "endedAt": 1797048955782
+    },
+    {
+      "id": "qgate-health",
+      "label": "qgate 健康体检（release 档，要求新鲜）",
+      "status": "pass",
+      "exitCode": 0,
+      "failure": null,
+      "startedAt": 1797048955942,
+      "endedAt": 1797048956102
+    },
+    {
+      "id": "audit-sample",
+      "label": "抽查审计记录",
+      "status": "pass",
+      "exitCode": 0,
+      "failure": null,
+      "startedAt": 1797048956259,
+      "endedAt": 1797048956412
+    },
+    {
+      "id": "release-evidence",
+      "label": "发布证据写入（不齐拒写）",
+      "status": "pass",
+      "exitCode": 0,
+      "failure": null,
+      "startedAt": 1797048956569,
+      "endedAt": 1797048956671
+    },
+    {
+      "id": "capability-matrix",
+      "label": "能力矩阵核对＋写",
+      "status": "pass",
+      "exitCode": 0,
+      "failure": null,
+      "startedAt": 1797048956830,
+      "endedAt": 1797048956871
+    },
+    {
+      "id": "gate-architecture.fitness",
+      "label": "启用门 architecture.fitness（--require-pass --no-cache）",
+      "status": "pass",
+      "exitCode": 0,
+      "failure": null,
+      "startedAt": 1797048957032,
+      "endedAt": 1797048960875
+    },
+    {
+      "id": "gate-api.contract-alignment",
+      "label": "启用门 api.contract-alignment（--require-pass --no-cache）",
+      "status": "pass",
+      "exitCode": 0,
+      "failure": null,
+      "startedAt": 1797048961029,
+      "endedAt": 1797048971538
+    },
+    {
+      "id": "gate-api.surface-register",
+      "label": "启用门 api.surface-register（--require-pass --no-cache）",
+      "status": "pass",
+      "exitCode": 0,
+      "failure": null,
+      "startedAt": 1797048971719,
+      "endedAt": 1797048982980
+    },
+    {
+      "id": "gate-api.consumer-matrix",
+      "label": "启用门 api.consumer-matrix（--require-pass --no-cache）",
+      "status": "pass",
+      "exitCode": 0,
+      "failure": null,
+      "startedAt": 1797048983155,
+      "endedAt": 1797048993535
+    },
+    {
+      "id": "gate-api.contract-breaking",
+      "label": "启用门 api.contract-breaking（--require-pass --no-cache）",
+      "status": "pass",
+      "exitCode": 0,
+      "failure": null,
+      "startedAt": 1797048993707,
+      "endedAt": 1797049003317
     },
     {
       "id": "gate-L0.convention-alignment",
@@ -49,8 +156,17 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1796797901474,
-      "endedAt": 1796797903146
+      "startedAt": 1797049003471,
+      "endedAt": 1797049005409
+    },
+    {
+      "id": "gate-L5.technical-debt",
+      "label": "启用门 L5.technical-debt（--require-pass --no-cache）",
+      "status": "pass",
+      "exitCode": 0,
+      "failure": null,
+      "startedAt": 1797049005564,
+      "endedAt": 1797049007366
     },
     {
       "id": "gate-L1.symbol-grounding",
@@ -58,8 +174,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1796797903293,
-      "endedAt": 1796797906011
+      "startedAt": 1797049007524,
+      "endedAt": 1797049010450
     },
     {
       "id": "gate-L0.acceptance-coverage",
@@ -67,8 +183,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1796797906172,
-      "endedAt": 1796797907834
+      "startedAt": 1797049010613,
+      "endedAt": 1797049012451
     },
     {
       "id": "gate-L0.registers",
@@ -76,8 +192,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1796797907976,
-      "endedAt": 1796797909659
+      "startedAt": 1797049012617,
+      "endedAt": 1797049014503
     },
     {
       "id": "gate-L0.requirement-trace",
@@ -85,8 +201,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1796797909811,
-      "endedAt": 1796797911511
+      "startedAt": 1797049014663,
+      "endedAt": 1797049016642
     },
     {
       "id": "gate-L0.scope-check",
@@ -94,8 +210,17 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1796797911659,
-      "endedAt": 1796797913313
+      "startedAt": 1797049016797,
+      "endedAt": 1797049018581
+    },
+    {
+      "id": "gate-schema.migration-safety",
+      "label": "启用门 schema.migration-safety（--require-pass --no-cache）",
+      "status": "pass",
+      "exitCode": 0,
+      "failure": null,
+      "startedAt": 1797049018738,
+      "endedAt": 1797049021987
     },
     {
       "id": "gate-governance.orgscale",
@@ -103,8 +228,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1796797913467,
-      "endedAt": 1796798014368
+      "startedAt": 1797049022145,
+      "endedAt": 1797049032427
     },
     {
       "id": "gate-hrgov.workunit-contract",
@@ -112,8 +237,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1796798014570,
-      "endedAt": 1796798167267
+      "startedAt": 1797049032626,
+      "endedAt": 1797049046976
     },
     {
       "id": "typecheck-harness",
@@ -121,8 +246,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1796798167501,
-      "endedAt": 1796798172840
+      "startedAt": 1797049047136,
+      "endedAt": 1797049052762
     },
     {
       "id": "typecheck-client",
@@ -130,8 +255,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1796798173000,
-      "endedAt": 1796798197710
+      "startedAt": 1797049052925,
+      "endedAt": 1797049081882
     },
     {
       "id": "build-full",
@@ -139,8 +264,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1796798197888,
-      "endedAt": 1796798229761
+      "startedAt": 1797049082166,
+      "endedAt": 1797049110617
     },
     {
       "id": "release-report",
@@ -148,8 +273,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1796798229907,
-      "endedAt": 1796798230045
+      "startedAt": 1797049110770,
+      "endedAt": 1797049110920
     }
   ]
 }
