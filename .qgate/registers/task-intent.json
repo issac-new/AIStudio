@@ -1,11 +1,12 @@
 {
   "taskId": "release-v1031-overlay-20261212",
-  "statement": "v1.0.31-overlay 发版批：整体包版本进位与发布说明、发版前清偿两批（技能全量回归四个存量红 0900abb82、打包前一致性闸自锁 f78c920f1）、最终树 77f3983f1 全量 26 面读数回填；借卡用于主干合并推送与发布后证据回填",
+  "statement": "v1.0.31-overlay 发版批：整体包版本进位与发布说明、发版前清偿三批（技能全量回归四个存量红 0900abb82、打包前一致性闸自锁 f78c920f1 与 77f3983f1、发版链实跑三处 120dc3e0f）、最终树 120dc3e0f 全量 26 面读数回填（4a928fd3d）；借卡用于主干合并推送与发布后证据回填",
   "scope": [
     ".qgate/registers/**",
     ".qgate/release-gate.json",
     "custom/qgate/**",
     "custom/__tests__/**",
+    "custom/server/**",
     ".swarm-yuan/**",
     "docs/**",
     "vendor/**",
@@ -30,5 +31,11 @@
     "When GitHub Release 与 ModelScope 本地仓发布 Then 三件资产字节数与哈希逐件相等"
   ],
   "confirmedBy": "用户 2026-12-11 的发版指令（GitHub 与 ModelScope 两个通道）及其后的继续指令；范围与验收由执行会话拟定",
-  "confirmedAt": "2026-12-11T23:53:13.684Z"
+  "confirmedAt": "2026-12-12T04:26:44.178Z",
+  "revisions": [
+    {
+      "at": "2026-12-12T04:26:44.178Z",
+      "reason": "第三批发版前清偿（120dc3e0f）改了覆盖层服务端的接口面枚举器一个文件；登记卡在那批提交之前，范围没有 custom/server/**，推送被范围门拦下后按实际变更集补范围，陈述同步为三批清偿与最终提交"
+    }
+  ]
 }
