@@ -52,6 +52,18 @@ EOF
 # 1h 既有回归：自引用默认与占位符不剥语义不变（R101 1a/1c 锚）
 [[ "$(spf_conf_val "$TMP/cfg/precheck.conf" SPEC_GLOB)" == 'docs/**/*.md' ]] \
   && ok "1h 自引用默认求值不变" || bad "1h 自引用默认回归"
+# 1i/1j 发版回归清偿（规格 2026-12-12-yuan-sweep-red-closeout）：传入文件名不在五层之列时只读传入文件，
+# 同目录即使有 precheck.conf 也不读——调用方给哪个文件就读哪个文件（R128 既有契约；批三 6d 的五层链
+# 只在传入文件名是五层之一时生效）。两个读取函数走同一张待读文件表。
+mkdir -p "$TMP/anyname"
+printf 'BASE_BRANCH=chain\nWRITABLE_DIRS=(chain)\n' > "$TMP/anyname/precheck.conf"
+printf "BASE_BRANCH='single'\nWRITABLE_DIRS=(single)\n" > "$TMP/anyname/custom.conf"
+[[ "$(spf_conf_val "$TMP/anyname/custom.conf" BASE_BRANCH)" == "single" ]] \
+  && ok "1i 非五层文件名：spf_conf_val 只读传入文件（不读同目录 precheck.conf）" \
+  || bad "1i 非五层文件名被当成所在目录的五层链：得到 $(spf_conf_val "$TMP/anyname/custom.conf" BASE_BRANCH)"
+[[ "$(spf_writable_dirs "$TMP/anyname/custom.conf")" == "single" ]] \
+  && ok "1j 非五层文件名：spf_writable_dirs 只读传入文件" \
+  || bad "1j 非五层文件名被当成所在目录的五层链：得到 $(spf_writable_dirs "$TMP/anyname/custom.conf")"
 
 # ===== ② spf_strip_placeholder 收敛（与旧三处习语逐字等价） =====
 _old_idiom() { # $1=值 $2=KEY → 旧手写习语的输出（测试内参照实现：前缀命中即剥壳去尾}）

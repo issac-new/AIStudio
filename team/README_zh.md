@@ -162,7 +162,7 @@ Windows 见 [WINDOWS-INSTALL.md](WINDOWS-INSTALL.md) / [WINDOWS-OFFLINE-INSTALL.
 
 完整三位底座版本跟随 `vendor/VENDOR.md` 的 hermes-agent 基线，`-team.N` 是 AIStudio 团队扩展发布序。例如历史版本 v0.23.0-team.2：**0.23.0 是上游底座版本**，**team.2 是该底座上的第二次团队扩展发布**，不是上游的 `team.2` 版本。
 
-当前 AIStudio **1.0.30-overlay** 配套 agent teams **v1.0.2-team.1**（仓头；已发布资产：1.0.30 带 v1.0.0-team.1，1.0.18～1.0.20 带 v0.23.3-team.2，1.0.21 带 v0.23.4-team.1，1.0.22 带 v0.23.5-team.2，1.0.23 与 1.0.24 带 v0.23.6-team.1，1.0.25 带 v0.23.6-team.2，1.0.26 带 v0.23.6-team.3，1.0.27 带 v0.23.6-team.4，1.0.28 带 v0.23.6-team.5，1.0.29 带 v0.23.6-team.6）、hermes-agent 上游底座 **1.0.2**（仓头）、yuan **v2.107.4**、Ycode **4.2.0**（仓头；已发布的 1.0.18 与 1.0.19 资产为 3.18.2，1.0.20 至 1.0.28 为 4.0.0）。各模块版本独立，yuan 与 Ycode 的版本不计入 team 扩展序。
+当前 AIStudio **1.0.31-overlay** 配套 agent teams **v1.0.2-team.1**（仓头；已发布资产：1.0.30 带 v1.0.0-team.1，1.0.18～1.0.20 带 v0.23.3-team.2，1.0.21 带 v0.23.4-team.1，1.0.22 带 v0.23.5-team.2，1.0.23 与 1.0.24 带 v0.23.6-team.1，1.0.25 带 v0.23.6-team.2，1.0.26 带 v0.23.6-team.3，1.0.27 带 v0.23.6-team.4，1.0.28 带 v0.23.6-team.5，1.0.29 带 v0.23.6-team.6）、hermes-agent 上游底座 **1.0.2**（仓头）、yuan **v2.107.4**、Ycode **4.2.0**（仓头；已发布的 1.0.18 与 1.0.19 资产为 3.18.2，1.0.20 至 1.0.28 为 4.0.0）。各模块版本独立，yuan 与 Ycode 的版本不计入 team 扩展序。
 
 ### 本轮变化（v1.0.2-team.1，2026-12-12）
 
@@ -178,6 +178,7 @@ Windows 见 [WINDOWS-INSTALL.md](WINDOWS-INSTALL.md) / [WINDOWS-OFFLINE-INSTALL.
 - **agent 基线整树替换，121 枚 agent 面补丁在新基线上重锚**：119 枚原样落位，595 与 707 两枚移植（707 在「上游与补丁在同一处各加一行导入」处两行都保留）。没有补丁目标被上游删除或改名，补丁路由表不变。
 - **`hermes-desktop-plugins` 技能升到 1.0.1**：它指向上游插件 SDK 指南的路径跟着文档站从 `website/docs/` 挪到 `apps/docs/content/en/`。
 - **安装文档的检出标签改为 v1.0.1。** `requirements.txt` 的上界 `<1.1` 不动，已覆盖 1.0.1。不改 profile 与宿主补丁。本版不更新宿主安装树。
+- **`jsonschema` 进依赖声明。** `requirements.txt` 明确列出它：`delegate_task` 用它对 `strict_output_schema` 的产出做真校验；运行时缺它时，严格任务在任何子代理启动前就被拒绝，不再把任何能解析的 JSON 判合格。宿主网关环境本就带着 4.26.0。
 
 ### v1.0.0-team.1 的变化（2026-12-08）
 

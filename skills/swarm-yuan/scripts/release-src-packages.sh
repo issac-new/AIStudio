@@ -143,7 +143,14 @@ while IFS= read -r name; do
     fi
     resolved="$(git -C "$TMP/$name" rev-parse HEAD)"
     if [[ "$resolved" != "$pin" ]]; then
-      echo "  ✗ ${name} 无法检出钉定 SHA ${pin}（实得 ${resolved}）" >&2; exit 1
+      echo "  ✗ ${name} 无法检出钉定 SHA ${pin}（实得 ${resolved}）" >&2
+      # 钉值若是从标签引用接口抄来的附注标签对象哈希，检出会落到它指向的提交，永远比不上钉值；
+      # 钉值须写提交哈希（<tag>^{commit}）。这里点名它指向的提交，免得再查一轮。
+      peeled="$(git -C "$TMP/$name" rev-parse --verify --quiet "${pin}^{commit}" 2>/dev/null || true)"
+      if [[ -n "$peeled" && "$peeled" == "$resolved" ]]; then
+        echo "    钉定值是附注标签对象而非提交：它指向的提交是 ${peeled}，请把钉值改记这个提交" >&2
+      fi
+      exit 1
     fi
   fi
   RESOLVED="$RESOLVED$name|$resolved|$url

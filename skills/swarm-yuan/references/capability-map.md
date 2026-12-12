@@ -47,6 +47,7 @@
 |----|-------------|---------|------|
 | lazy-generation-methodology | ponytail 蒸馏 + 行者明灵文章（B） | 开发工作流 ⑤ 编码七层下探 | 写新代码前找零件 |
 | clean-code-metrics-methodology | unclebob/ub-mode（B，GitHub API 实测 4,858★） | 开发工作流 ⑤编码/⑥测试/⑦审查 | 写改代码与测试质量口径核对 |
+| defensive-patterns | pi-harness e10c475fd（ERNDL-1588，吸收总账 P180）（B） | 开发工作流 ⑤⑥ 门禁/守卫脚本写作与审查 | 路径包含性检查、前缀判断、白名单边界校验 |
 | mattpocock-skills-methodology | mattpocock/skills v1.2.3（A） | 开发工作流 ①②③ + fix 任务路由 | 模糊需求访谈/spec 测试缝/任务纵切/诊断回路 |
 | cordis-composability-methodology | DeepSeek Harness（B） | 机制设计参考 | 设计可组合机制 |
 | knowledge-lifecycle-methodology | 京东海博文章 + OKF 核验（B） | 开发工作流 ② 读法 + 反馈回路三态 | 知识读取/更新处置 |

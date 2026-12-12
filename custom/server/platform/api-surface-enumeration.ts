@@ -18,7 +18,6 @@
 import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
-import { platformRoutePolicies } from '../../../registries/server/platform-route-policy'
 import { normalizePattern, type PlatformRouteAccess, type PlatformRouteMethod } from './authz/route-guard'
 
 export const API_SURFACE_SCHEMA_VERSION = 1
@@ -541,6 +540,13 @@ export interface EnumerateOptions {
   handwrittenFile: string
   /** 补充登记：模块导出里取不到实例的路由器挂载 */
   supplements?: SupplementDeclaration[]
+  /**
+   * 路由政策登记表（`registries/server/platform-route-policy.ts` 导出的 `platformRoutePolicies`），
+   * 由调用方加载后传入。本文件经符号链接进入上游服务端代码树参与类型检查，那边按链接后的路径
+   * 解析相对导入，到仓根登记表的相对路径解析不到；所以这里不用导入，也不给默认空表——空表会让
+   * 每个端点的访问档悄悄缺失（规格 2026-12-12-release-chain-live-closeout）。
+   */
+  routePolicies: readonly PlatformRoutePolicyLike[]
 }
 
 interface ResolvedMount {
@@ -635,6 +641,9 @@ export function resolveRouterMount(args: {
 }
 
 export function enumerateApiSurface(options: EnumerateOptions): ApiSurfaceObservation {
+  if (!Array.isArray(options.routePolicies)) {
+    throw new Error('enumerateApiSurface：缺 routePolicies（路由政策登记表须由调用方传入；不给默认空表，免得访问档整体缺失）')
+  }
   const root = resolve(options.root)
   const supplementIndex = new Map<string, SupplementDeclaration>()
   for (const supplement of options.supplements ?? []) supplementIndex.set(supplement.mount, supplement)
@@ -677,7 +686,7 @@ export function enumerateApiSurface(options: EnumerateOptions): ApiSurfaceObserv
   walk(resolve(options.entryFile), 0)
   observation.handwrittenLiterals = findHandwrittenLiterals(readFileSync(resolve(options.handwrittenFile), 'utf8'))
 
-  const accessIndex = buildAccessIndex(platformRoutePolicies)
+  const accessIndex = buildAccessIndex(options.routePolicies)
 
   // 运行期段：加载路由模块读栈。HOME 指向临时目录，被加载模块即使用户目录也不会碰到真实用户数据。
   const isoHome = mkdtempSync(join(tmpdir(), 'api-surface-home-'))

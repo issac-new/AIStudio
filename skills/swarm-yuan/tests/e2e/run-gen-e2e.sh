@@ -71,6 +71,23 @@ if [[ -z "$_hook_missing" ]]; then
 else
   bad "hooks.json 引用但生成物缺失:${_hook_missing}"
 fi
+# 发版回归清偿（规格 2026-12-12-yuan-sweep-red-closeout）：SessionStart 钩子解析项目目录用的库必须在
+# 生成物内自足。路径实存只能发现「引用的文件不存在」；换成「文件都在、调用方式不对」时命令照常合法，
+# 只是静默解析为空，「项目源码指纹已变化」的提醒不再出现。这里从钩子命令里取出给 _proj 赋值的那段
+# 命令替换原式，在生成物上原样求值，结果须等于配置里的项目目录（临时追加一行赋值，求值后按字节还原配置）。
+_ss_line="$(grep '"SessionStart"' "${SKILL_DIR}/hooks/hooks.json" 2>/dev/null)"
+_proj_expr="$(printf '%s' "${_ss_line}" | sed -E -n 's/.*_proj=\$\(([^)]*)\).*/\1/p' | sed 's/\\"/"/g')"
+_conf_backup="$(mktemp "${TMP}/conf-backup.XXXXXX")"
+cp "${SKILL_DIR}/scripts/precheck.conf" "${_conf_backup}"
+_fp_proj="${TMP}/fp-proj"; mkdir -p "${_fp_proj}"
+printf "\nPROJECT_DIR='%s'\n" "${_fp_proj}" >> "${SKILL_DIR}/scripts/precheck.conf"
+_ss_got="$(CLAUDE_PLUGIN_ROOT="${SKILL_DIR}" bash -c '_proj=$( '"${_proj_expr}"' ); printf "%s" "${_proj}"' 2>/dev/null)"
+cp "${_conf_backup}" "${SKILL_DIR}/scripts/precheck.conf"
+if [[ -n "${_proj_expr}" && "${_ss_got}" == "${_fp_proj}" ]]; then
+  ok "SessionStart 钩子在生成物内解析出 PROJECT_DIR（只用随技能分发的库）"
+else
+  bad "SessionStart 钩子解析 PROJECT_DIR 失败：得到「${_ss_got}」，期望 ${_fp_proj}；取到的赋值表达式「${_proj_expr}」"
+fi
 
 # WP-Enforce1：fail-gate-hook 挂接双事件 + conf 白名单默认空（捕获门随产物附带）
 grep -q 'fail-gate-hook' "${SKILL_DIR}/hooks/hooks.json" 2>/dev/null \

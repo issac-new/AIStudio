@@ -356,6 +356,21 @@ else
   bad "5j 非 HEAD 钉定失败（rc=$RC: $(tail -2 "$TMPROOT/release-oldpin.log" | tr '\n' ' ')）"
 fi
 
+# 5k 钉值是附注标签对象哈希（从标签引用接口抄来的形态）：检出落到它指向的提交，永远比不上钉值——
+# 须非零退出并点名它指向的提交（规格 2026-12-12-release-chain-live-closeout）
+git -C "$REPOS/gstack" tag -a -m "annotated release" v9.9.9 "$OLD_SHA"
+TAG_OBJ="$(git -C "$REPOS/gstack" rev-parse v9.9.9)"
+TAG_COMMIT="$(git -C "$REPOS/gstack" rev-parse "v9.9.9^{commit}")"
+gh_reset
+bash "$RS" 20261021 --pin "gstack=$TAG_OBJ" > "$TMPROOT/release-tagobj.log" 2>&1
+RC=$?
+if [[ "$TAG_OBJ" != "$TAG_COMMIT" && "$RC" -ne 0 ]] \
+   && grep -q '附注标签对象' "$TMPROOT/release-tagobj.log" && grep -q "$TAG_COMMIT" "$TMPROOT/release-tagobj.log"; then
+  ok "5k 钉值为附注标签对象时拒绝并点名指向的提交"
+else
+  bad "5k 附注标签对象钉值未被识别（rc=${RC}: $(tail -2 "$TMPROOT/release-tagobj.log" | tr '\n' ' ')）"
+fi
+
 # ===== ⑥ 清单 ↔ 上游基线自动对账 =====
 echo "⑥ 清单与 upstream-baseline 对账"
 MF="$REPO_ROOT/scripts/offline-manifest.conf"

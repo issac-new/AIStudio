@@ -1,6 +1,9 @@
 // api-contract.mjs 驱动纯函数测试（批五变更 3）。
 // 覆盖：方法推断、消费者字面量归一（完全匹配/前缀歧义/未匹配）、破坏性差异判定、
-// 登记对账（端点增删/访问档变化/覆盖账签名/未解析棘轮）。
+// 登记对账（端点增删/访问档变化/覆盖账签名/未解析棘轮）、入口判定（被导入时不执行命令行；
+// 经符号链接目录调用的行为验证在 direct-run-guard.test.ts 的行为表里）。
+// @vitest-environment node
+import { spawnSync } from 'node:child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -13,6 +16,16 @@ import {
 } from '../api-contract.mjs'
 
 const ep = (method: string, path: string, access = 'authenticated') => ({ method, path, access })
+
+describe('入口判定', () => {
+  it('被导入时不执行命令行：无输出、退出码 0', () => {
+    const moduleUrl = new URL('../api-contract.mjs', import.meta.url).href
+    const r = spawnSync('node', ['--input-type=module', '-e', `await import(${JSON.stringify(moduleUrl)})`], { encoding: 'utf8' })
+    expect(r.status).toBe(0)
+    expect(r.stdout).toBe('')
+    expect(r.stderr).toBe('')
+  })
+})
 
 describe('方法推断', () => {
   it('显式 method:、curl -X、studio CLI 认得出；认不出按 GET 记未解析', () => {

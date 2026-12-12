@@ -119,7 +119,43 @@ export function checkChampion(input) {
 }
 
 import { createHash } from 'node:crypto'
+import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 
 function sha256Of(text) {
   return createHash('sha256').update(text).digest('hex')
+}
+
+// ---------------------------------------------------------------------------
+// 隔离 HOME 契约：本探针往家目录种数据并真回滚文件，只写隔离目录内的家目录。
+// 2026-12-11 事故（v1.0.31 发版回归）：探针优先采用环境里的 HERMES_HOME，而会话环境把它设成了
+// 真实档位；包装器又把调用方环境原样透传给探针——种子被写进 ~/.hermes/profiles/<真实档位>/
+// （多出 profiles/p1/SOUL.md 与 skills/walk-skill/），后端却按隔离目录解析，回滚演练全部 409。
+// 修法两边各一半：包装器把探针的三个 HOME 钉成与后端相同的隔离路径；本层只认隔离目录，
+// 环境里的 HERMES_HOME 落在隔离目录之外即判拒跑。
+// ---------------------------------------------------------------------------
+
+/**
+ * child 是否位于 base 之内（含相等）。按路径分量比较：化成相对路径后排除 `..` 与 `../` 开头。
+ * 不能用 startsWith('..') 判越界——它放过 `<base>hermes` 这类同前缀兄弟；也不能用
+ * startsWith(base)——同理。纯字面比较，不解析符号链接。
+ * @param {string} base
+ * @param {string} child
+ * @returns {boolean}
+ */
+export function isInsideDir(base, child) {
+  const rel = relative(resolve(base), resolve(child))
+  return rel === '' || (rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel))
+}
+
+/**
+ * 写盘探针的 HERMES_HOME：包装器在隔离模式下把它钉成 <隔离目录>/hermes。环境没给就按这一契约取；
+ * 环境给了但落在隔离目录之外返回 null，调用方须拒跑（退出 2，且在任何写入之前）。
+ * @param {string} isolatedDir 隔离目录根（ISOLATED_HOME_DIR）
+ * @param {string | undefined} ambient 环境里的 HERMES_HOME
+ * @returns {string | null}
+ */
+export function isolatedHermesHome(isolatedDir, ambient) {
+  const given = typeof ambient === 'string' ? ambient.trim() : ''
+  if (!given) return join(isolatedDir, 'hermes')
+  return isInsideDir(isolatedDir, given) ? resolve(given) : null
 }

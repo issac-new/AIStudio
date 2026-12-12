@@ -17,3 +17,8 @@
 # `pip install -r requirements.txt` 不会再回落 PyPI 解析框架行。
 
 hermes-agent[all]>=0.22.4,<1.1
+# 2026-12-11（用户裁决「jsonschema 部署进宿主面」；规格 2026-12-11-agent-patch-tests-red-closeout）：
+# delegate_task 的 strict_output_schema 靠它做真校验。上游没有把它声明为依赖，库缺席时上游的
+# validate_output 把任何能解析的 JSON 都判合格；补丁 772 现改为在任务启动前拒绝。下界取实测版本
+#（宿主网关登记环境三代均为 4.26.0），上界锁主版本。
+jsonschema>=4.26,<5
