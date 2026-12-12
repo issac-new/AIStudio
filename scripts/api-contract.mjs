@@ -118,12 +118,15 @@ function runEnumerator(supplements) {
     const { pathToFileURL } = require('node:url');
     const req = createRequire(pathToFileURL(${JSON.stringify(SERVER_ROOT + '/package.json')}));
     const { enumerateApiSurface } = req(${JSON.stringify(join(ROOT, 'custom/server/platform/api-surface-enumeration.ts'))});
+    // 路由政策登记表在这里加载后传给枚举器：枚举器不跨目录引仓根的登记表（规格 2026-12-12-release-chain-live-closeout）。
+    const { platformRoutePolicies } = req(${JSON.stringify(join(ROOT, 'registries/server/platform-route-policy.ts'))});
     const supplements = JSON.parse(readFileSync(process.env.API_CONTRACT_SUPPLEMENTS, 'utf8'));
     const obs = enumerateApiSurface({
       root: ${JSON.stringify(ROOT)},
       entryFile: ${JSON.stringify(ENTRY_FILE)},
       handwrittenFile: ${JSON.stringify(HANDWRITTEN_FILE)},
       supplements,
+      routePolicies: platformRoutePolicies,
     });
     writeFileSync(process.env.API_CONTRACT_OUT, JSON.stringify(obs));
     process.exit(0);

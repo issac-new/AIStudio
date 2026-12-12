@@ -90,6 +90,40 @@ describe('打包前一致性闸（变更 1）', () => {
     } finally { rmSync(fx.dir, { recursive: true, force: true }) }
   })
 
+  it('入库的抽查审计账本被准出链追加（未提交）→ 一致性闸放行', () => {
+    const fx = makeFx()
+    try {
+      // 抽查审计账本是入库文件（v1.0.30 起随发版后回填提交）；链内「抽查审计记录」一步每次追加一行
+      mkdirSync(join(fx.dir, '.swarm-yuan'), { recursive: true })
+      writeFileSync(join(fx.dir, '.swarm-yuan', 'audit-samples.jsonl'), '{"generatedAt":"old"}\n')
+      spawnSync('git', ['add', '-f', '.swarm-yuan/audit-samples.jsonl'], { cwd: fx.dir })
+      spawnSync('git', ['commit', '-q', '-m', 'track-audit-ledger'], { cwd: fx.dir })
+      writeReceipt(fx, {})
+      writeFileSync(join(fx.dir, '.swarm-yuan', 'audit-samples.jsonl'), '{"generatedAt":"old"}\n{"generatedAt":"new"}\n')
+      const r = fx.run()
+      expect(r.out).not.toContain('工作树存在未提交改动')
+      expect(r.out).not.toContain('准出回执不可用')
+      expect(r.out).toContain('release:gate') // 夹具没有 gate 链，放行后死在 gate 属预期
+    } finally { rmSync(fx.dir, { recursive: true, force: true }) }
+  })
+
+  it('抽查账本之外的 .swarm-yuan 入库文件有未提交改动 → 仍然拒绝（不按目录豁免）', () => {
+    const fx = makeFx()
+    try {
+      mkdirSync(join(fx.dir, '.swarm-yuan'), { recursive: true })
+      writeFileSync(join(fx.dir, '.swarm-yuan', 'spec-receipts.jsonl'), '{"spec":"a"}\n')
+      spawnSync('git', ['add', '-f', '.swarm-yuan/spec-receipts.jsonl'], { cwd: fx.dir })
+      spawnSync('git', ['commit', '-q', '-m', 'track-receipts-ledger'], { cwd: fx.dir })
+      writeReceipt(fx, {})
+      writeFileSync(join(fx.dir, '.swarm-yuan', 'spec-receipts.jsonl'), '{"spec":"a"}\n{"spec":"b"}\n')
+      const r = fx.run()
+      expect(r.code).toBe(1)
+      expect(r.out).toContain('工作树存在未提交改动')
+      expect(r.out).toContain('.swarm-yuan/spec-receipts.jsonl')
+      expect(r.out).not.toContain('release:gate 未通过')
+    } finally { rmSync(fx.dir, { recursive: true, force: true }) }
+  })
+
   it('回执之外的 .qgate 入库文件有未提交改动 → 仍然拒绝（豁免面只到回执一个文件）', () => {
     const fx = makeFx()
     try {

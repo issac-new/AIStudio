@@ -28,18 +28,21 @@ if (DRY) {
   // git archive HEAD 只取提交树而门跑在工作树上——工作树有非 vendor 改动时两棵树不同
   // （RELEASE-MANIFEST 记有 v1.0.29「验收在 A 提交、打包在 B 提交」的三点分裂先例）。
   // vendor 注入态是预期工作态，按路径限定豁免。
-  // 准出回执同样按路径豁免（规格 2026-12-12-release-packages-receipt-exempt）：它是入库文件，准出链在
-  // 当前 HEAD 上跑完必然改写它（commit 字段）；提交它又让 HEAD 变、回执落后——不豁免则两道检查无法
-  // 同时满足。回执不是产物源码（打包只取提交树），它的新鲜度由紧随其后的回执校验与再跑一遍准出链把守。
-  // 豁免只到这一个文件：.qgate/ 下其它入库文件（登记表、任务卡）有未提交改动照样拒绝。
-  const dirty = spawnSync('git', ['status', '--porcelain', '--', '.', ':(exclude)vendor', ':(exclude).qgate/release-gate.json'], { cwd: ROOT, encoding: 'utf8' })
+  // 准出链自己写的两份入库文件同样按路径豁免（规格 2026-12-12-release-packages-receipt-exempt、
+  // 2026-12-12-release-chain-live-closeout）：准出回执 .qgate/release-gate.json——准出链在当前 HEAD 上
+  // 跑完必然改写它（commit 字段），提交它又让 HEAD 变、回执落后，不豁免则两道检查无法同时满足；
+  // 抽查审计账本 .swarm-yuan/audit-samples.jsonl——链内「抽查审计记录」一步每次追加一行。两份都不是
+  // 产物源码（打包只取提交树）；回执的新鲜度由紧随其后的回执校验与再跑一遍准出链把守。
+  // 豁免按文件名逐个列出，不到整目录：.qgate 下的登记表、任务卡，.swarm-yuan 下的规格收据台账、
+  // 复发账本等入库文件有未提交改动照样拒绝。
+  const dirty = spawnSync('git', ['status', '--porcelain', '--', '.', ':(exclude)vendor', ':(exclude).qgate/release-gate.json', ':(exclude).swarm-yuan/audit-samples.jsonl'], { cwd: ROOT, encoding: 'utf8' })
   if (dirty.status !== 0) {
     console.error(`[release:packages] git status 失败（exit=${dirty.status}）：${dirty.stderr ?? ''}`)
     process.exit(1)
   }
   const dirtyLines = String(dirty.stdout ?? '').split('\n').filter(Boolean)
   if (dirtyLines.length > 0) {
-    console.error('[release:packages] 工作树存在未提交改动（vendor 注入态与准出回执豁免）——git archive HEAD 打包的树与被验收的树不同，拒绝打包：')
+    console.error('[release:packages] 工作树存在未提交改动（vendor 注入态与准出链自写的两份入库账豁免）——git archive HEAD 打包的树与被验收的树不同，拒绝打包：')
     for (const line of dirtyLines.slice(0, 10)) console.error(`  ${line}`)
     process.exit(1)
   }
