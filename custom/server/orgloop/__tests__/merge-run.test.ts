@@ -46,6 +46,11 @@ function makeFixture(): Fixture {
   git(dir, ['init', '-q', '--bare', '--initial-branch=main', bare])
   git(dir, ['clone', '-q', bare, clone])
   git(clone, ['symbolic-ref', 'HEAD', 'refs/heads/main'])
+  // 被测代码在临时工作树里创建合并提交时，用的是仓库与环境里的 git 身份。夹具的克隆仓
+  // 自带身份（工作树共用它的配置），测试才不依赖运行机器的全局配置：持续集成的机器没有
+  // 配身份，主机名又没有域名，git 自动推断邮箱失败，三个要真做合并提交的用例全红。
+  git(clone, ['config', 'user.name', 'orgloop-test'])
+  git(clone, ['config', 'user.email', 'orgloop-test@example.invalid'])
   const commit = (file: string, content: string, message: string) => {
     writeFileSync(join(clone, file), content)
     git(clone, ['add', file])

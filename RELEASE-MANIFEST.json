@@ -253,6 +253,14 @@
       "treeHash": "c383884cded67565795ae0ea6d3e22603c56bb8c",
       "createdAt": "2026-12-09",
       "note": "v1.0.30 发布轮实际打包 commit c4015d2a3（tree c383884c）；标签 v1.0.30-overlay 为注解标签，显式钉该打包提交并推送；release:preflight 17 PASS 0 FAIL（JUnit 11,869 例 0 失败）；打包于 2026-12-09 14:38 完成在基线 HEAD=c4015d2a3：整体源码包 aistudio-full-1.0.30-overlay-src.tar.gz 373,353,426 字节（sha256 44593d97…）、everything 离线档 swarm-yuan-offline-1.0.30-overlay-everything.zip 85,191,063 字节（sha256 68a5ed12…）、校验件 221 字节；GitHub Release 三件资产上传后字节数逐一对账相等；ModelScope 本地仓 master 推送 d3632da..ac87577，当版三件哈希对账一致。本条目 2026-12-09 补记：此前清单里该 id 错登记为 v1.0.29 的提交与树（见规格 2026-12-09-critical-retro-batch1-stop-loss 变更 8），读数出处为规格 2026-12-09-release-v1.0.30-overlay。"
+    },
+    {
+      "id": "v1.0.31-overlay",
+      "tag": "v1.0.31-overlay",
+      "commit": "4a928fd3dec027fa7b6ee3080d2bcbd638226730",
+      "treeHash": "2b1d881a6c59029c17723b225cfb3b13f903f8bb",
+      "createdAt": "2026-12-12",
+      "note": "v1.0.31 发布轮实际打包 commit 4a928fd3d（tree 2b1d881a，回归读数回填之后的分支尖）；标签 v1.0.31-overlay 为注解标签，显式钉该打包提交并推送；主干合并提交 54cbc65e7（其树与打包提交相同）与推送卡修订的合并提交 7397fea7c 于 2026-12-12 12:33（北京时间）推送；发版回归：最终代码树 120dc3e0f 上全量 26 面 26 通过（带 --no-cache，墙钟 1725 秒），其后只有一笔读数回填的文档提交；准出链两轮各 27 步全过（打包前一轮 11:42:35–12:01:39 逐步合计 1138.2 秒，打包脚本内一轮 12:01:42–12:18:31 逐步合计 1003.5 秒；回执 .qgate/release-gate.json status=complete、commit=4a928fd3d；全量测试门 JUnit 12166 例 0 失败）；产物：整体源码包 aistudio-full-1.0.31-overlay-src.tar.gz 375,902,483 字节（sha256 a3fa4484…）、everything 离线档 swarm-yuan-offline-1.0.31-overlay-everything.zip 87,283,351 字节（sha256 7cd40fef…）、两行校验件 221 字节（sha256 4f34b084…）；整体包内 67440 个文件与打包提交的树逐一对应；GitHub Release 三件资产上传后字节数与摘要逐一对账相等；ModelScope 本地仓 master 推送 f2c0bd3..34d453e，当版三件哈希对账一致。读数出处为规格 2026-12-11-release-v1.0.31-overlay。"
     }
   ],
   "packaging": {
