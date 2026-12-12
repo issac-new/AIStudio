@@ -849,3 +849,4 @@
 {"at":"2026-12-12T00:16:29Z","spec":"docs/superpowers/specs/2026-12-12-release-packages-receipt-exempt.md","receipt":"30c70f64c378a0bd116fae1409ae28759af4bfbd","commit":"78afeae69"}
 {"at":"2026-12-12T00:16:29Z","spec":"docs/superpowers/specs/2026-12-12-release-chain-live-closeout.md","receipt":"54d16cd6d023a81fb81a805d74e88044da2dde96","commit":"78afeae69"}
 {"at":"2026-12-12T00:48:54Z","spec":"docs/superpowers/specs/2026-12-11-release-v1.0.31-overlay.md","receipt":"20ec4a68453329c7597bf6fcffbac687e9e0d0f8","commit":"120dc3e0f"}
+{"at":"2026-12-12T04:28:16Z","spec":"docs/superpowers/specs/2026-12-12-taskcard-revise-release-v1031.md","receipt":"a270655026996ee9425c4e0a2cc75411a632d069","commit":"4a928fd3d"}
