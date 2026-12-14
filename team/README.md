@@ -12,7 +12,7 @@ This repository distributes a multi-agent team configuration for Hermes Agent. E
 
 ### Version
 
-Current: **v1.0.2-team.1** (base upgrade 2026-12-12: hermes-agent v1.0.1 → v1.0.2, so the extension counter restarts at 1; full 3-segment base tracks vendor/VENDOR.md, `-team.N` is our extension release count; truth source: [VERSION](VERSION)). Previous line: v1.0.1-team.1.
+Current: **v1.0.3-team.1** (base upgrade 2026-12-14: hermes-agent v1.0.2 → v1.0.3, so the extension counter restarts at 1; full 3-segment base tracks vendor/VENDOR.md, `-team.N` is our extension release count; truth source: [VERSION](VERSION)). Previous line: v1.0.2-team.1.
 
 ### What changed in this release (v1.0.2-team.1, 2026-12-12)
 
@@ -111,7 +111,7 @@ Upstream base hermes-agent **v0.23.2 → v0.23.3** (`caafe5389a`, 1675 commits /
 - Previous releases in the 0.23.0 base line: v0.23.0-team.1..team.2 (below).
 
 ### What changed in v0.23.0-team.1 (2026-11-06)
-The current AIStudio **1.0.31-overlay** distribution carries agent teams **v1.0.2-team.1** (repo head; published assets: 1.0.30 carried v1.0.0-team.1; 1.0.29 carried v0.23.6-team.6; 1.0.18–1.0.20 carried v0.23.3-team.2, 1.0.21 carried v0.23.4-team.1, 1.0.22 carried v0.23.5-team.2, 1.0.23 and 1.0.24 carried v0.23.6-team.1, 1.0.25 carried v0.23.6-team.2, 1.0.26 carried v0.23.6-team.3, 1.0.27 carried v0.23.6-team.4, 1.0.28 carried v0.23.6-team.5), hermes-agent upstream **1.0.2** (repo head), yuan **v2.107.4**, and Ycode **4.2.0** (repo head; the published 1.0.18 and 1.0.19 assets carried 3.18.2, 1.0.20 through 1.0.28 carried 4.0.0). These module versions are independent; the yuan and Ycode versions are not part of the team extension counter.
+The current AIStudio **1.0.31-overlay** distribution carries agent teams **v1.0.3-team.1** (repo head; published assets: 1.0.30 carried v1.0.0-team.1; 1.0.29 carried v0.23.6-team.6; 1.0.18–1.0.20 carried v0.23.3-team.2, 1.0.21 carried v0.23.4-team.1, 1.0.22 carried v0.23.5-team.2, 1.0.23 and 1.0.24 carried v0.23.6-team.1, 1.0.25 carried v0.23.6-team.2, 1.0.26 carried v0.23.6-team.3, 1.0.27 carried v0.23.6-team.4, 1.0.28 carried v0.23.6-team.5), hermes-agent upstream **1.0.3** (repo head), yuan **v2.107.5**, and Ycode **4.2.0** (repo head; the published 1.0.18 and 1.0.19 assets carried 3.18.2, 1.0.20 through 1.0.28 carried 4.0.0). These module versions are independent; the yuan and Ycode versions are not part of the team extension counter.
 
 - **Base bump only**: hermes-agent base v0.22.7 → v0.23.0 (vendor upgrade 2026-11-06, spec `docs/superpowers/specs/2026-11-06-vendor-upgrade-agent-v0230.md`); extension counter reset to 1. No profile content changes.
 

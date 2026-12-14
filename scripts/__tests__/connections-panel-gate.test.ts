@@ -16,11 +16,13 @@ describe('702 connections 面板关闭态守门', () => {
     expect(readFileSync(resolve(ROOT, 'patches/series'), 'utf8')).toContain(PATCH_NAME)
   })
 
-  it('normalizeTab 归一考虑可用 pane：extras 关闭时缺省归一 remote，mcu 不再是合法落位', () => {
+  it('normalizeTab 归一考虑可用 pane：extras 关闭时缺省归一 studio（0.8.44 起 remote 页签改名），mcu 不再是合法落位', () => {
     // 2026-10-31 v0.8.0 升级轮：补丁文本断言改注入态树断言（同族两例先例）
+    // 2026-12-14 v0.8.44 换血轮：上游把 remote 页签改名 studio（兼容旧深链值 remote），
+    // 归一落位与守门断言随批改指 'studio'
     const tree = readFileSync(resolve(ROOT, 'vendor/hermes-studio/packages/client/src/components/hermes/connections/ConnectionsPanel.vue'), 'utf8')
-    expect(tree).toContain("if (value === 'remote' && hasRemoteDevices) return value")
-    expect(tree).toMatch(/if \(!features\.connectionsExtras\) return 'remote'/)
+    expect(tree).toContain("if ((value === 'studio' || value === 'remote') && hasRemoteDevices) return 'studio'")
+    expect(tree).toMatch(/if \(!features\.connectionsExtras\) return 'studio'/)
     expect(tree).toContain("if (value === 'mcu') return value")
   })
 
