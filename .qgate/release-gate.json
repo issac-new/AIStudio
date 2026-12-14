@@ -1,7 +1,7 @@
 {
-  "evidenceId": "release-gate/1797273988595",
+  "evidenceId": "release-gate/1797278475663",
   "status": "failed",
-  "commit": "752289fffa2d81135d5e86537bdf930b68ded835",
+  "commit": "e21bf54f6eb0da6323bb61f5788d75a9b1912f75",
   "gatePool": [
     "architecture.fitness",
     "api.contract-alignment",
@@ -19,9 +19,9 @@
     "governance.orgscale",
     "hrgov.workunit-contract"
   ],
-  "startedAt": 1797273988595,
-  "endedAt": 1797274885275,
-  "failedStep": "gate-L1.symbol-grounding",
+  "startedAt": 1797278475663,
+  "endedAt": 1797279337785,
+  "failedStep": "gate-L0.scope-check",
   "bundleIdentity": null,
   "steps": [
     {
@@ -30,8 +30,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1797273988947,
-      "endedAt": 1797273990337
+      "startedAt": 1797278476012,
+      "endedAt": 1797278477081
     },
     {
       "id": "gate-basic-check",
@@ -39,8 +39,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1797273990545,
-      "endedAt": 1797274827392
+      "startedAt": 1797278477229,
+      "endedAt": 1797279271629
     },
     {
       "id": "gate-harness-eval",
@@ -48,8 +48,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1797274827557,
-      "endedAt": 1797274831159
+      "startedAt": 1797279271809,
+      "endedAt": 1797279275156
     },
     {
       "id": "gate-security-sast-audit",
@@ -57,8 +57,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1797274831306,
-      "endedAt": 1797274833751
+      "startedAt": 1797279275316,
+      "endedAt": 1797279277785
     },
     {
       "id": "qgate-health",
@@ -66,8 +66,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1797274833908,
-      "endedAt": 1797274834996
+      "startedAt": 1797279277952,
+      "endedAt": 1797279279253
     },
     {
       "id": "audit-sample",
@@ -75,8 +75,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1797274835148,
-      "endedAt": 1797274835556
+      "startedAt": 1797279279413,
+      "endedAt": 1797279279864
     },
     {
       "id": "release-evidence",
@@ -84,8 +84,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1797274835707,
-      "endedAt": 1797274835826
+      "startedAt": 1797279280020,
+      "endedAt": 1797279280134
     },
     {
       "id": "capability-matrix",
@@ -93,8 +93,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1797274835975,
-      "endedAt": 1797274836019
+      "startedAt": 1797279280292,
+      "endedAt": 1797279280332
     },
     {
       "id": "gate-architecture.fitness",
@@ -102,8 +102,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1797274836167,
-      "endedAt": 1797274839833
+      "startedAt": 1797279280490,
+      "endedAt": 1797279284497
     },
     {
       "id": "gate-api.contract-alignment",
@@ -111,8 +111,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1797274839991,
-      "endedAt": 1797274849748
+      "startedAt": 1797279284664,
+      "endedAt": 1797279294767
     },
     {
       "id": "gate-api.surface-register",
@@ -120,8 +120,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1797274849902,
-      "endedAt": 1797274859116
+      "startedAt": 1797279294922,
+      "endedAt": 1797279304220
     },
     {
       "id": "gate-api.consumer-matrix",
@@ -129,8 +129,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1797274859268,
-      "endedAt": 1797274868653
+      "startedAt": 1797279304367,
+      "endedAt": 1797279313636
     },
     {
       "id": "gate-api.contract-breaking",
@@ -138,8 +138,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1797274868802,
-      "endedAt": 1797274878425
+      "startedAt": 1797279313792,
+      "endedAt": 1797279323083
     },
     {
       "id": "gate-L0.convention-alignment",
@@ -147,8 +147,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1797274878572,
-      "endedAt": 1797274880408
+      "startedAt": 1797279323251,
+      "endedAt": 1797279325146
     },
     {
       "id": "gate-L5.technical-debt",
@@ -156,17 +156,53 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1797274880561,
-      "endedAt": 1797274882450
+      "startedAt": 1797279325301,
+      "endedAt": 1797279327138
     },
     {
       "id": "gate-L1.symbol-grounding",
       "label": "启用门 L1.symbol-grounding（--require-pass --no-cache）",
+      "status": "pass",
+      "exitCode": 0,
+      "failure": null,
+      "startedAt": 1797279327288,
+      "endedAt": 1797279329882
+    },
+    {
+      "id": "gate-L0.acceptance-coverage",
+      "label": "启用门 L0.acceptance-coverage（--require-pass --no-cache）",
+      "status": "pass",
+      "exitCode": 0,
+      "failure": null,
+      "startedAt": 1797279330037,
+      "endedAt": 1797279331761
+    },
+    {
+      "id": "gate-L0.registers",
+      "label": "启用门 L0.registers（--require-pass --no-cache）",
+      "status": "pass",
+      "exitCode": 0,
+      "failure": null,
+      "startedAt": 1797279331917,
+      "endedAt": 1797279333690
+    },
+    {
+      "id": "gate-L0.requirement-trace",
+      "label": "启用门 L0.requirement-trace（--require-pass --no-cache）",
+      "status": "pass",
+      "exitCode": 0,
+      "failure": null,
+      "startedAt": 1797279333844,
+      "endedAt": 1797279335681
+    },
+    {
+      "id": "gate-L0.scope-check",
+      "label": "启用门 L0.scope-check（--require-pass --no-cache）",
       "status": "fail",
       "exitCode": 1,
       "failure": "exit=1",
-      "startedAt": 1797274882597,
-      "endedAt": 1797274885129
+      "startedAt": 1797279335831,
+      "endedAt": 1797279337635
     }
   ]
 }
