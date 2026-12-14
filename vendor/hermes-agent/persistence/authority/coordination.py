@@ -45,6 +45,7 @@ __all__ = [
     "OBLIGATION_FLOOD_MARKER",
     "OBLIGATION_MAX_ATTEMPTS",
     "OBLIGATION_MAX_ROWS",
+    "OBLIGATION_PEER_WAIT_MARKER",
     "OBLIGATION_RECONNECTED_MARKER",
     "OBLIGATION_RETENTION_SECONDS",
     "OBLIGATION_STALE_AFTER_SECONDS",
@@ -70,6 +71,8 @@ __all__ = [
     "acquire_turn_lease_waiting",
     "flood_not_before",
     "is_flood_error",
+    "is_peer_wait_error",
+    "is_peer_wait_error",
     "turn_lease_holder_pid",
 ]
 
@@ -126,6 +129,9 @@ OBLIGATION_RECONNECTED_MARKER = ("♻️ Recovered reply — the messaging platf
 #: The marker a claimed flood-refused row carries.
 OBLIGATION_FLOOD_MARKER = ("♻️ Recovered reply — the messaging platform's rate limit refused the original, so part of "
                            "it may already have arrived above:\n\n")
+#: The marker a peer-wait redelivery carries. The platform refused the original before accepting it (that peer had
+#: to message the bot first), so nothing can already have arrived; the note only explains the delay.
+OBLIGATION_PEER_WAIT_MARKER = "♻️ 补发的回复：这条回复之前没有送达：\n\n"
 
 _FLOOD_ERROR_PREFIX = "flood_control:"
 _FLOOD_RETRY_DEFAULT_SECONDS = 60.0
@@ -156,6 +162,17 @@ def is_flood_error(error: Any) -> bool:
     """A flood refusal: the adapters' ``flood_control:<seconds>`` result, or the platform's own flood wording."""
     text = str(error or "").strip().lower()
     return text.startswith(_FLOOD_ERROR_PREFIX) or _raw_flood_wait(text) is not None
+
+
+_PEER_WAIT_RE = re.compile(r"session not ready\b")
+
+
+def is_peer_wait_error(error: Any) -> bool:
+    """A refusal the platform keeps making until the PEER messages the bot again (the iLink adapter's ``session
+    not ready`` after its tokenless re-send): certain while it lasts, so no timer and no restart sweep may spend an
+    attempt on it. The row stays parked until a fresh inbound from that peer claims it
+    (:meth:`CoordinationRepository.sweep_peer_waiting_obligations`)."""
+    return _PEER_WAIT_RE.search(str(error or "").lower()) is not None
 
 
 def _flood_wait_seconds(error: Any) -> float:
@@ -402,7 +419,7 @@ class FinishedDelegationRow:
 
 @dataclass(frozen=True, slots=True)
 class ClaimedObligation:
-    """An obligation a sweep claimed or adopted. Fields a row leaves unset (``marker``, ``runtime_recovery``, ``last_error``, ``adopted``, ``not_before``, and ``needs_marker`` on an adopted row) are ``None``/``False``. ``attempts`` is the count after the claim (unchanged on adoption)."""
+    """An obligation a sweep claimed or adopted. Fields a row leaves unset (``marker``, ``runtime_recovery``, ``peer_wait``, ``last_error``, ``adopted``, ``not_before``, and ``needs_marker`` on an adopted row) are ``None``/``False``. ``attempts`` is the count after the claim (unchanged on adoption)."""
 
     obligation_id: str
     session_key: str
@@ -418,6 +435,7 @@ class ClaimedObligation:
     last_error: Optional[str] = None
     adopted: bool = False
     not_before: Optional[float] = None
+    peer_wait: bool = False
     routing_metadata: Optional[str] = None
 
 
@@ -616,6 +634,14 @@ class CoordinationRepository(SubagentLedger, Protocol):
 
     def sweep_failed_obligations_for_runtime(self, platform: str, *, now: Optional[float] = None, profile: Optional[str] = None, owner: OwnerStamp, due: Sequence[RetryDue]) -> tuple[ClaimedObligation, ...]:
         """``owner.started_at`` None returns () without store access; one write over ``due`` in order, each row re-checked unchanged (state, platform, profile, exact owner, ``updated_at``, ``last_error``, ``attempts``), exhausted abandoned, not yet due skipped, else claimed with the reconnect (or flood) marker."""
+        ...
+
+    def sweep_peer_waiting_obligations(self, platform: str, chat_id: str, *, now: Optional[float] = None, profile: Optional[str] = None, owner: OwnerStamp) -> tuple[ClaimedObligation, ...]:
+        """``owner.started_at`` None returns () without store access; one write over the ``failed`` rows of ``platform`` and ``chat_id`` stamped exactly to ``owner`` with the expected profile: a stale row is abandoned, a row whose error is a peer wait is claimed whatever its attempts (``attempting``, ``attempts`` + 1, error cleared) with the peer-wait marker and its pre-claim error, every other row is left alone."""
+        ...
+
+    def sweep_peer_waiting_obligations(self, platform: str, chat_id: str, *, now: Optional[float] = None, profile: Optional[str] = None, owner: OwnerStamp) -> tuple[ClaimedObligation, ...]:
+        """``owner.started_at`` None returns () without store access; one write over the ``failed`` rows of ``platform`` and ``chat_id`` stamped exactly to ``owner`` with the expected profile: a stale row is abandoned, a row whose error is a peer wait is claimed whatever its attempts (``attempting``, ``attempts`` + 1, error cleared) with the peer-wait marker and its pre-claim error, every other row is left alone."""
         ...
 
     # ── reads ──

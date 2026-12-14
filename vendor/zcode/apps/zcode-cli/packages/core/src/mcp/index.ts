@@ -31,6 +31,7 @@ import {
   normalizeMcpToolResultForModel,
 } from "./image-normalization.js";
 import { toMcpToolName, toModelVisibleMcpNamePart } from "./name.js";
+import { restoreOriginalArgKeys, sanitizeMcpInputSchema } from "./schema-sanitizer.js";
 
 export {
   createMcpAppProvidedToolEntry,
@@ -172,6 +173,10 @@ export function createMcpToolEntry(
   presentation: { pluginId?: string } = {},
   resolveLiveDescriptor?: RegisterMcpToolsOptions["resolveLiveDescriptor"],
   target?: ResolvedMcpTool,
+  // overlay 011（2026-11-23 随 zcode 4.0.0 重锚）：4.0 起执行前会用 live 描述符重建
+  // 入口。此参由重建方传入注册态（模型产出参数时所依据的）schema 的
+  // sanitized→original 映射；undefined＝本入口即模型所见，用自己算出的映射。
+  modelFacingKeyMap?: Map<string, string> | null,
 ): ToolEntry {
   const readOnly = descriptor.annotations?.readOnlyHint === true;
   // 缓存未携带执行注解，必须按可能破坏性调度，不能把未知当成 false。
@@ -184,6 +189,19 @@ export function createMcpToolEntry(
   const isHostNodeReplExecution =
     descriptor.serverName === "node_repl" && descriptor.toolName === "js";
   const isCuaAppObservation = isZCodeCuaGetAppState(descriptor);
+  // overlay 011（Qwen Code 1.0 吸收）：模型 API 对 inputSchema 顶层属性名强制
+  // ^[a-zA-Z0-9_.-]{1,64}$，第三方 MCP server 常带 `8:BizyAir.aspect_ratio` 这类
+  // 冒号参数名，未消毒会被 provider 整单拒收（工具定义级失败，模型无纠错机会）。
+  // 消毒只作用于模型面投影（descriptor 原始 schema 不动）；调用时经 keyMap 回译原名分发。
+  const sanitizedInputSchema = sanitizeMcpInputSchema(
+    createModelFacingMcpInputSchema(descriptor, isCuaAppObservation),
+    descriptor.toolName,
+  );
+  // 回译必须用「模型产出参数时所依据的那份 schema」的映射。消毒名的碰撞消歧依赖
+  // 兄弟参数名与顺序：live 描述符与注册态形状一旦不同，同一个原始参数的消毒名就会变，
+  // 按 live 映射回译会丢参或把参数错投给同名的另一个原生参数。
+  const restoreKeyMap =
+    modelFacingKeyMap === undefined ? sanitizedInputSchema.keyMap : modelFacingKeyMap;
   // 宿主 node_repl 的 js 能执行本机 Node 代码，不能沿用普通未知 MCP 的 medium/network
   // 默认值；否则权限 UI 会把文件/进程级能力错误描述成普通网络调用。
   const sideEffectScope: ModelToolSideEffectScope = isHostNodeReplExecution ? "system" : "network";
@@ -237,7 +255,7 @@ export function createMcpToolEntry(
           modelContentProtection: OFFICIAL_CUA_FRAME_MODEL_CONTENT_PROTECTION,
         }
       : {}),
-    inputSchema: createModelFacingMcpInputSchema(descriptor, isCuaAppObservation),
+    inputSchema: sanitizedInputSchema.schema as JsonSchema,
     outputSchema: McpToolOutputJsonSchema,
     metadata: {
       shouldDefer: true,
@@ -301,7 +319,11 @@ export function createMcpToolEntry(
           {
             serverName: descriptor.serverName,
             toolName: descriptor.toolName,
-            arguments: toMcpRuntimeArguments(input, isCuaAppObservation),
+            arguments:
+              restoreOriginalArgKeys(
+                toMcpRuntimeArguments(input, isCuaAppObservation),
+                restoreKeyMap,
+              ) ?? {},
             trace: {
               traceId: context.traceId,
               spanId: context.spanId,
@@ -393,6 +415,8 @@ export function createMcpToolEntry(
         presentation,
         undefined,
         resolved,
+        // 模型是照注册态 schema 产出参数的：live 入口沿用注册态回译映射。
+        sanitizedInputSchema.keyMap,
       );
       // 调度（提前执行、并发分组、可见性）按注册时定义做出；live 定义更严格时，
       // 本次不调用 handler，也不在旧并发组内重试，下一次请求会拿到新定义。

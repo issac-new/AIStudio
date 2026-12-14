@@ -54,15 +54,16 @@ it("Settings 默认启用集合与 CLI 的官方插件声明一致", () => {
   );
 });
 
-// 产品决策（2026-09-11）：电脑控制回退为默认关闭，首启不再注入 computer-use 工具集与
-// Helper 依赖。上面那条只保证两处名单同步，不阻止有人重新把 defaultEnabled 标回 true，
-// 所以这里单独把 CUA 的默认态钉住。
-it("computer-use 默认不启用（电脑控制需用户在设置页显式开启）", () => {
+// Ycode fork（overlay 006，2026-10-21 v3.16.1 基线轮）：上游自带 CUA 载荷，
+// fork 只把默认启用翻成 true——003/004 活体运行时无 Helper 依赖，上游「默认关」的成本
+// 依据在本 fork 不成立；显式关停走 SwarmStudio 电脑操作开关（setPluginEnabled 落盘
+// false 压过默认值）。上面那条只保证两处名单同步，这里单独把 CUA 的默认态钉住。
+it("computer-use 默认启用（Ycode fork 内置；上游产品线为默认关）", () => {
   const cua = OFFICIAL_PLUGIN_DEFINITIONS.find((definition) => definition.name === "computer-use");
   expect(cua).toBeDefined();
-  expect(cua?.defaultEnabled ?? false).toBe(false);
+  expect(cua?.defaultEnabled ?? false).toBe(true);
   expect(DEFAULT_ENABLED_OFFICIAL_PLUGIN_IDS.has("computer-use@zcode-plugins-official")).toBe(
-    false,
+    true,
   );
 });
 it("design 默认关闭，等待用户安装或启用", () => {

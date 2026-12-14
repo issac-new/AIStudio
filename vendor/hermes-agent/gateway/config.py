@@ -16,6 +16,8 @@ from enum import Enum
 from hermes_cli.config import get_hermes_home
 from agent.secret_scope import current_secret_scope, get_secret as _get_secret
 from gateway.shutdown_watchdog import (
+    DEFAULT_LOOP_WATCHDOG_HOSTILE_LOAD_DEFERRALS,
+    DEFAULT_LOOP_WATCHDOG_HOSTILE_LOAD_FACTOR,
     DEFAULT_LOOP_WATCHDOG_INTERVAL_S,
     DEFAULT_LOOP_WATCHDOG_MAX_STRIKES,
     DEFAULT_LOOP_WATCHDOG_TIMEOUT_S,
@@ -744,6 +746,8 @@ class GatewayConfig:
     loop_watchdog_probe_interval_s: float = DEFAULT_LOOP_WATCHDOG_INTERVAL_S
     loop_watchdog_probe_timeout_s: float = DEFAULT_LOOP_WATCHDOG_TIMEOUT_S
     loop_watchdog_max_strikes: int = DEFAULT_LOOP_WATCHDOG_MAX_STRIKES
+    loop_watchdog_hostile_load_factor: float = DEFAULT_LOOP_WATCHDOG_HOSTILE_LOAD_FACTOR
+    loop_watchdog_hostile_load_deferrals: int = DEFAULT_LOOP_WATCHDOG_HOSTILE_LOAD_DEFERRALS
     # What happens when the LAST messaging adapter goes down. ``exit`` (default) shuts the gateway
     # down with the failure verdict so a supervising service manager (systemd/launchd) restarts it;
     # ``stay_alive`` keeps the process running and leaves recovery to the reconnect watcher — for
@@ -770,7 +774,8 @@ class GatewayConfig:
         "on_all_adapters_down",
         "room_link_url", "systemd_watchdog_seconds", "loop_watchdog",
         "loop_watchdog_probe_interval_s", "loop_watchdog_probe_timeout_s",
-        "loop_watchdog_max_strikes", "unauthorized_dm_behavior", "unauthorized_dm_decline_message",
+        "loop_watchdog_max_strikes", "loop_watchdog_hostile_load_factor",
+        "loop_watchdog_hostile_load_deferrals", "unauthorized_dm_behavior", "unauthorized_dm_decline_message",
     )
 
     def __post_init__(self) -> None:
@@ -857,6 +862,12 @@ class GatewayConfig:
         max_strikes = _coerce_int(pick("loop_watchdog_max_strikes"), DEFAULT_LOOP_WATCHDOG_MAX_STRIKES)
         if not 1 <= max_strikes <= 1000:
             max_strikes = DEFAULT_LOOP_WATCHDOG_MAX_STRIKES
+        hostile_factor = bounded_float(
+            "loop_watchdog_hostile_load_factor", DEFAULT_LOOP_WATCHDOG_HOSTILE_LOAD_FACTOR, 0.0, 100.0)
+        hostile_deferrals = _coerce_int(
+            pick("loop_watchdog_hostile_load_deferrals"), DEFAULT_LOOP_WATCHDOG_HOSTILE_LOAD_DEFERRALS)
+        if not 0 <= hostile_deferrals <= 1000:
+            hostile_deferrals = DEFAULT_LOOP_WATCHDOG_HOSTILE_LOAD_DEFERRALS
 
         systemd_watchdog_seconds = coerce_systemd_watchdog_seconds(
             pick("systemd_watchdog_seconds"), key_label("systemd_watchdog_seconds")
@@ -905,6 +916,8 @@ class GatewayConfig:
             loop_watchdog_probe_interval_s=bounded_float("loop_watchdog_probe_interval_s", DEFAULT_LOOP_WATCHDOG_INTERVAL_S, 1.0, 3600.0),
             loop_watchdog_probe_timeout_s=bounded_float("loop_watchdog_probe_timeout_s", DEFAULT_LOOP_WATCHDOG_TIMEOUT_S, 1.0, 600.0),
             loop_watchdog_max_strikes=max_strikes,
+            loop_watchdog_hostile_load_factor=hostile_factor,
+            loop_watchdog_hostile_load_deferrals=hostile_deferrals,
             on_all_adapters_down=on_all_adapters_down,
             max_concurrent_sessions=max_concurrent_sessions,
             unauthorized_dm_behavior=_normalize_choice(data.get("unauthorized_dm_behavior"), UNAUTHORIZED_DM_BEHAVIORS, "pair"),

@@ -17,6 +17,7 @@ import importlib
 import logging
 import os
 import threading
+import uuid
 from typing import Any, Iterable, Optional
 
 from utils import env_var_enabled, is_truthy_value
@@ -70,6 +71,17 @@ _permanent_approved_by_home: dict[str, set] = {}
 # recently denied) entries are evicted.
 _denial_tally: dict[str, int] = {}
 _DENIAL_TALLY_MAX_SESSIONS = 256
+
+# Per-thread handoff from the outcome guard to the human-decision engine (批一 Task 11):
+# a single dict ``{"dual_sign": bool, "reason": str, "ref": outcome_ref}`` marks every
+# outcome-policy ask. Its presence makes the answer one-shot (the guard never consumes
+# session/always grants, so offering them would mislead — 审查 M3); ``dual_sign`` additionally
+# marks the high+one-way cell and ``ref`` carries the contract reference (owner/verifier names
+# go to the approval surface — 审查 I1). Set by ``_outcome_guard``, consumed (and cleared) by
+# ``_ask_human`` when it builds the gateway approval data; the guard's no-surface branch
+# clears it itself (it bypasses the human-decision engine). No thread-local residue may survive
+# either path — a stale mark would tag a later unrelated approval (审查 M1).
+_OUTCOME_TLS = threading.local()
 
 
 def _get_denial_breaker_threshold() -> int:
@@ -148,20 +160,58 @@ def unregister_gateway_notify(session_key: str) -> None:
             _gateway_queues.pop(session_key, None)
 
 
+def _dual_sign_hold(entry, choice: str, actor_id: Any = None) -> bool:
+    """True when this entry must STAY QUEUED after *choice* (审查 I1，2026-11-20：gateway 面
+    dual-sign 条目默认 deny-only；批二 Task 4 起 mxid 桥条件放开).
+
+    批二语义（spec §三）：两笔 consent 的 actor 经 people.mxids **显式登记**映射到合同
+    ownerPersonId/verificationOwnerId 两个不同 person 方释放（首签记名留队，次签另一角色
+    释放）。未登记/桥不可用/同人两票/无 actor 面（slash、session 控件）仍不放行——
+    fail-closed，文案指审批收件箱。Deny and unrecognized answers never hold: one refusal
+    settles the request, and an unrecognized answer is refused fail-closed by the waiting
+    side. Entries without the mark are untouched. Caller holds ``_lock``."""
+    if not isinstance(entry.data, dict) or not entry.data.get("dual_sign_required"):
+        return False
+    if choice in CONSENT_ANSWERS:
+        from tools.outcome_policy import dual_sign_step
+        hold, person, reason = dual_sign_step(
+            entry.data.get("outcome_ref"), actor_id, entry.data.get("dual_sign_first_person"))
+        if not hold:
+            # 释放：清记名状态，避免条目复用/审计误读
+            entry.data.pop("dual_sign_first_person", None)
+            logger.warning("Dual-sign approval (request_id=%s) RELEASED via mxid bridge: %s",
+                           entry.data.get("request_id"), reason)
+            return False
+        if person is not None and entry.data.get("dual_sign_first_person") is None:
+            # 首签记名（持久在队列快照里，审计可查）
+            entry.data["dual_sign_first_person"] = person
+        logger.warning(
+            "Dual-sign approval (request_id=%s) NOT released: %s",
+            entry.data.get("request_id"), reason)
+        return True
+    return False
+
+
 def resolve_gateway_approval(session_key: str, choice: str,
                              resolve_all: bool = False,
                              reason: Optional[str] = None,
-                             request_id: Optional[str] = None) -> int:
+                             request_id: Optional[str] = None,
+                             actor_id: Any = None) -> int:
     """Unblock waiting agent thread(s) from the gateway's /approve or /deny handler.
 
     *resolve_all* resolves every pending approval (``/approve all``); otherwise the oldest
     (FIFO) or the one matching *request_id*. *reason* is the ``/deny <reason>`` free text,
-    relayed to the agent in the BLOCKED message. Returns the number resolved.
+    relayed to the agent in the BLOCKED message. *actor_id*（卡片面透传签署人）参与双签
+    步进（批二 mxid 桥）；无 actor 的调用面 consent 仍不放行。 Returns the number resolved.
+
+    Entries marked ``dual_sign_required`` (outcome policy high+one-way) release only via the
+    mxid bridge's two-distinct-role consents (see ``_dual_sign_hold``); deny settles as usual.
     """
     # Canonicalize where the answer is stored, not only in ``grant``: coalesced followers
     # (``choice == "once"`` covers only the leader) and the protected-write and elicitation
     # gates read ``entry.result`` directly, so an alias of "once" must already be "once" here.
     choice = canonical_approval_choice(choice)
+    actor = str(actor_id).strip() if actor_id is not None and str(actor_id).strip() else None
     with _lock:
         queue = _gateway_queues.get(session_key)
         if not queue:
@@ -177,17 +227,26 @@ def resolve_gateway_approval(session_key: str, choice: str,
             queue.clear()
         else:
             targets = [queue.pop(0)]
+        released: list = []
+        held: list = []
+        for target in targets:
+            # The dual-sign gate runs inside the same critical section as the settle: a held
+            # entry must go back on the queue before anything is committed, so a waiter can
+            # never observe its entry both queued and resolved.
+            (held if _dual_sign_hold(target, choice, actor) else released).append(target)
+        for target in reversed(held):
+            queue.insert(0, target)
         if not queue:
             _gateway_queues.pop(session_key, None)
         # Popping the entry and committing its outcome are ONE critical section: the waiter's
         # ``_drop_entry`` reads ``entry.result`` under this same lock after its deadline check, so a
         # choice acked to the client here can never be popped-and-lost as a timeout (#112548).
-        for entry in targets:
+        for entry in released:
             entry.result = choice
             if reason:
                 entry.reason = reason
             entry.event.set()
-    return len(targets)
+    return len(released)
 
 
 def _entry_for_request(session_key: str, request_id: Optional[str]):
@@ -235,7 +294,9 @@ def resolve_gateway_approval_card(session_key: str, choice: str, request_id: Opt
             if not may_answer(target.authority, actor_id, admin_ids, extra, approval_commands(choice),
                               admitted=admitted):
                 return 0
-        return resolve_gateway_approval(session_key, choice, request_id=request_id)
+        # 批二 Task 4：卡片面签署人经 mxid 桥参与双签步进（两异角色释放）；
+        # CLI/transport 单身份面维持 deny-only（见 _dual_sign_hold 与 grant 闭包拦截）。
+        return resolve_gateway_approval(session_key, choice, request_id=request_id, actor_id=actor_id)
 
 
 def withdraw_gateway_approval(session_key: str, request_id: str, cause: str) -> bool:
@@ -643,6 +704,75 @@ def _user_summary(outcome: str, noun: str = "command") -> str:
     return t(key, noun=noun_text, window=window)
 
 
+def _should_defer_approval() -> bool:
+    """P6：超时是否改为延迟调用。approvals.defer_on_timeout = unattended(缺省)|always|never。
+
+    unattended 只看「无人在场」信号：kanban worker 与 cron 会话。交互会话/桌面端保持
+    fail-closed deny（有人在场时阻塞等待是正确体验，D10）。"""
+    try:
+        raw = str(approval_context._get_approval_config().get("defer_on_timeout", "unattended")).strip().lower()
+    except Exception:
+        raw = "unattended"
+    if raw == "never":
+        return False
+    if raw == "always":
+        return True
+    return bool(os.environ.get("HERMES_KANBAN_TASK") or os.environ.get("HERMES_CRON_SESSION"))
+
+
+def _record_deferred_approval(*, session_key: str, request_id: str, tool: str,
+                              preview: str, risk: str,
+                              outcome_ref: Optional[dict] = None,
+                              dual_sign_required: bool = False):
+    """落 deferred.json；路由从当前回合环境捕获（无路由=唤醒不了，返回 None）。
+    outcome_ref/dual_sign_required（审查复审 M1）：outcome-scoped 挂起携带合同引用与
+    双签标记，T12 收件箱靠它识别双签条目。"""
+    try:
+        from hermes_cli.followups import capture_route
+        from tools.deferred_calls import record_deferred
+
+        route = capture_route()
+        if not route:
+            return None
+        session_id = approval_context._session_env("HERMES_SESSION_ID") or ""
+        return record_deferred(
+            session_key=session_key,
+            session_id=session_id,
+            request_id=request_id,
+            tool=tool,
+            preview=preview,
+            risk=risk,
+            route=route,
+            outcome_ref=outcome_ref,
+            dual_sign_required=dual_sign_required,
+        )
+    except Exception:  # noqa: BLE001 - deferral must never break the approval gate
+        logger.debug("deferred approval record failed; falling back to deny", exc_info=True)
+        return None
+
+
+def _deferred_approval_result(spec, *, pattern_key: str, command: str, description: str,
+                              deferred: dict) -> dict:
+    """延迟调用的工具结果：instruction 要求结束本轮，机器标记供 turn_tool_round 识别。"""
+    marker = f"[deferred_tool_call:{deferred['id']}]"
+    return {
+        "approved": False,
+        "pattern_key": pattern_key,
+        "status": "deferred_approval",
+        "approval_pending": True,
+        "deferred": True,
+        "deferred_id": deferred["id"],
+        "request_id": deferred.get("request_id", ""),
+        "command": command,
+        "description": description,
+        "message": (
+            f"⏸ {description}. 用户批准等待超时，已挂起为延迟调用（id={deferred['id']}）。"
+            f"本轮到此结束：不要重试、改写或重新发起该 {spec.noun}；用户答复后会话会被新"
+            f"事件唤醒继续。（审批可在 AIStudio 收件箱裁决） {marker}"
+        ),
+    }
+
+
 def _denied(message: str, *, pattern_key: str, description: str, outcome: str, noun: str = "command",
             **extra) -> dict:
     """Standard non-consent result: the agent must not retry or rephrase. ``user_summary`` is the
@@ -1030,6 +1160,28 @@ _ACTION_GATE = _GateSpec(
 )
 
 
+_DUAL_SIGN_SURFACE_REFUSAL_MESSAGE = (
+    "BLOCKED by outcome policy: this action is a high-risk one-way outcome action that "
+    "requires dual sign-off — no single surface can release it. "
+    "本面为单身份通道不能放行：双签可经 mx: gateway 卡片两角签署，或在审批收件箱处理。 Do NOT retry or rephrase."
+)
+
+
+def _outcome_dual_sign_surface_refusal(description: str, pattern_key: str, noun: str = "command") -> dict:
+    """deny-only 收口（审查复审 I1，2026-11-20）：CLI prompt 与 transport 插件两面的
+    consent 不经 ``resolve_gateway_approval``（gateway 双签闸门不覆盖这两面），而
+    ``grant`` 是所有放行的必经点——outcome high+one-way 双签条目在此一律拒绝，单面
+    单人不能放行，指引到审批收件箱（批一主面；批二建 person↔mxid 桥后再开各面放行）。"""
+    logger.warning(
+        "Dual-sign approval (pattern %s) refused at the grant gate: a single surface's "
+        "consent cannot release a dual-sign outcome action — release it from the approval "
+        "inbox (高风险结果动作的双签放行请在审批收件箱处理).",
+        pattern_key,
+    )
+    return _denied(_DUAL_SIGN_SURFACE_REFUSAL_MESSAGE, pattern_key=pattern_key,
+                   description=description, outcome="dual_sign_refused", noun=noun)
+
+
 def _smart_gate(spec: _GateSpec, command: str, description: str, pattern_key: str,
                 pattern_keys: list[str], session_key: str, *,
                 human_present: bool) -> tuple[dict | None, bool]:
@@ -1045,6 +1197,22 @@ def _smart_gate(spec: _GateSpec, command: str, description: str, pattern_key: st
     verdict = _smart_verdict(command, description, pattern_key, pattern_keys, session_key)
     if verdict == "approve":
         _reset_denials(session_key)
+        # >>> swarm:smart-approve-session-cache >>>
+        # 2026-09-23 频率治理: smart APPROVE 后把 pattern 写入 session cache,
+        # 同一会话同一 pattern 只判决 1 次 (此前每条被 flag 命令都重发守门 LLM,
+        # 舰队夜间实测 ~4500 次/天微型请求)。DENY/ESCALATE 不缓存, 危险命令仍逐条审。
+        # 开关: approvals.smart_cache (默认开, 设 false 回到逐条判决)。
+        # 必须留在 APPROVE 分支内：放到判决之前，DENY/ESCALATE 的 pattern 也会进会话白名单。
+        try:
+            from approval.context import _get_approval_config
+            _sc = _get_approval_config().get("smart_cache", True)
+        except Exception:
+            _sc = True
+        if _sc:
+            approve_session(session_key, pattern_key)
+            logger.debug("Smart approval: cached APPROVE for pattern %s (session %s)",
+                         pattern_key, session_key)
+        # <<< swarm:smart-approve-session-cache <<<
         logger.debug(spec.smart_log.format(command=command[:60], description=description, session_key=session_key))
         return {"approved": True, "message": None, "smart_approved": True, "description": description}, False
     if verdict != "deny":
@@ -1092,6 +1260,12 @@ def _ask_human(spec: _GateSpec, *, command: str, description: str,
     """
     from agent.redact import redact_approval_display
 
+    # Consume (and clear) the outcome mark ONCE at entry: the payload/option surface below is
+    # the only consumer, so a CLI-only answer (no gateway data) drops it instead of leaking
+    # onto a later unrelated approval (批一 Task 11；审查 M1：no-surface 由守卫自清).
+    outcome_mark = getattr(_OUTCOME_TLS, "outcome", None)
+    _OUTCOME_TLS.outcome = None
+    outcome_ask = outcome_mark is not None
     smart_denied = False
     manual_only = not SMART_MANUAL_ONLY_DESCRIPTIONS.isdisjoint(pattern_keys)
     if smart and not manual_only:
@@ -1103,7 +1277,9 @@ def _ask_human(spec: _GateSpec, *, command: str, description: str,
     # A command the scanners could not read to the end is approved one run at a time: a session or
     # always grant on its key would wave through every later command that trips the scan budget.
     # A manual-only class (an osascript program that can discard unsaved work) is one run too.
-    one_shot = smart_denied or manual_only or _SCAN_INCOMPLETE_DESCRIPTION in pattern_keys
+    # An outcome-policy ask is one run too (审查 M3)：the outcome guard never consults the
+    # session/always stores, so offering those options would only mislead the answerer.
+    one_shot = smart_denied or manual_only or _SCAN_INCOMPLETE_DESCRIPTION in pattern_keys or outcome_ask
     allow_permanent = not one_shot
 
     def deny(template: str, outcome: str, **fmt) -> dict:
@@ -1127,6 +1303,11 @@ def _ask_human(spec: _GateSpec, *, command: str, description: str,
                 choice, pattern_key, session_key, "/".join(sorted(CONSENT_ANSWERS)))
             return _denied(_UNRECOGNIZED_ANSWER, pattern_key=pattern_key,
                            description=description, outcome="unrecognized_answer", noun=spec.noun)
+        # 审查复审 I1（2026-11-20）：deny-only 全面收口——CLI prompt 与 transport 插件两面
+        # 的 consent 不经 resolve_gateway_approval（gateway 双签闸门不覆盖），grant 是所有
+        # 放行的必经点：outcome high+one-way 双签条目一面一人不能放行。
+        if outcome_mark and outcome_mark.get("dual_sign"):
+            return _outcome_dual_sign_surface_refusal(description, pattern_key, spec.noun)
         # A smart-DENY owner override or a manual-only class is always one operation, even if an older
         # client returns "session" or "always".
         if not one_shot:
@@ -1167,8 +1348,20 @@ def _ask_human(spec: _GateSpec, *, command: str, description: str,
                 "allow_permanent": not one_shot,
                 "allow_session": not one_shot,
             }
+            # 复审 M1 前置修复：deferred 分支此前引用不存在的 ``entry``（上游 latent
+            # NameError，一触达即炸守卫）。request_id 在此预置——_ApprovalEntry 的
+            # setdefault 便沿用同值，deferred 记录与审批条目的 request_id 保真对齐。
+            data.setdefault("request_id", uuid.uuid4().hex)
             if smart_denied:
                 data["smart_denied"] = True
+            if outcome_mark:
+                # 批一 Task 11：审批条目随带合同引用（owner/verifier 供双签面点名，审查 I1）；
+                # high+one-way 格另标 dual_sign_required——gateway 面对该标记 deny-only，
+                # 放行只在审批收件箱（审查 I1）。
+                data["outcome_ref"] = dict(outcome_mark.get("ref") or {})
+                if outcome_mark.get("dual_sign"):
+                    data["dual_sign_required"] = True
+                    data["dual_sign_reason"] = outcome_mark.get("reason") or ""
             decision = _await_gateway_decision(session_key, notify_cb, data, surface="gateway", identity=command)
             if decision.get("notify_failed"):
                 return _denied(spec.notify_failed, pattern_key=pattern_key,
@@ -1184,6 +1377,25 @@ def _ask_human(spec: _GateSpec, *, command: str, description: str,
                             reason=f"approval was withdrawn before the user answered ({decision['cancelled']})",
                             reason_addendum="", timeout_addendum="", deny_reason=None)
             if not decision["resolved"]:
+                # Always-on Agents P6（2026-11-16）：无人值守场景超时不直接 deny，而是挂起为
+                # 延迟调用（落 deferred.json → 结束本轮 → 用户答复唤醒）。交互场景保持原
+                # fail-closed deny（有人在场时阻塞等待是正确体验）。
+                if _should_defer_approval():
+                    deferred_rec = _record_deferred_approval(
+                        session_key=session_key,
+                        request_id=str(data.get("request_id") or ""),
+                        tool=str(pattern_key or ""),
+                        preview=display_command,
+                        risk=str(display_description or ""),
+                        # 复审 M1：outcome-scoped 挂起携带合同引用与双签标记（T12 收件箱识别面）。
+                        outcome_ref=dict(outcome_mark.get("ref") or {}) if outcome_mark else None,
+                        dual_sign_required=bool(outcome_mark and outcome_mark.get("dual_sign")),
+                    )
+                    if deferred_rec is not None:
+                        return _deferred_approval_result(
+                            spec, pattern_key=pattern_key, command=display_command,
+                            description=description, deferred=deferred_rec,
+                        )
                 return deny(spec.gateway_refused, "timeout", reason="timed out without user response",
                             reason_addendum="", timeout_addendum=" Silence is not consent.",
                             deny_reason=deny_reason)
@@ -1402,6 +1614,95 @@ def _floor_block(command: str, *, sudo_guard: bool = False) -> dict | None:
     return _user_deny_block(command)
 
 
+def _outcome_guard(command: str) -> dict | None:
+    """Outcome 合同守卫（批一 Task 11，spec 2026-11-19-ai-native-operating-model §4.3）。
+    插在既有 floors 之后、yolo/allowlist 短路之前——合同治理面不随个人 yolo 或
+    command_allowlist 放宽（矩阵 yolo 挡 high+one-way 仍 ask＋双签）。
+
+    非 outcome-scoped（``outcome_context()`` None：env/板库绑定/合同任一环缺席）→
+    None，走既有行为。outcome-scoped 时按矩阵三出口：
+      deny（plan 只读挡）→ guardian deny 形状（smart_denied，计入 denial breaker）；
+      allow → 放行并在守卫结果携带 ``outcome_ref``（approval_ledger 落 detail）；
+      ask → 送人工门：有人面（CLI/gateway/ask）走 ``_human_decision``（gateway 审批
+      条目经 _OUTCOME_TLS 标记 dual_sign_required）；无人面落 pending 形状交审批
+      收件箱（ledger 记 approval.pending），不吃 unattended auto-approve。
+    execute_code 面未接（脚本文本会误触发命令词表），挂账后续批。"""
+    try:
+        from tools import outcome_policy
+        context = outcome_policy.outcome_context()
+    except Exception:
+        logger.debug("outcome policy unavailable; guard skipped", exc_info=True)
+        return None
+    if context is None:
+        return None
+    rule = "eval-error"
+    try:
+        decision = outcome_policy.evaluate(command, context=context)
+        rule = decision.get("rule") or rule
+        action = decision["action"]
+    except Exception:
+        # fail-closed：评估失败按 ask 处理（不猜 allow/deny）
+        logger.warning("outcome policy evaluation failed; failing closed to ask", exc_info=True)
+        action = "ask"
+        decision = {"dual_sign_required": False}
+    outcome_ref = {
+        "outcomeId": context.get("outcomeId"),
+        "contractVersion": context.get("contractVersion"),
+        # 审查 I1：owner/verifier 随终态与条目下发（收件箱执法点名双签两角色），不再是死数据。
+        "ownerPersonId": context.get("ownerPersonId"),
+        "verificationOwnerId": context.get("verificationOwnerId"),
+    }
+    if action == "deny":
+        session_key = get_current_session_key()
+        _record_denial(session_key)
+        return {
+            "approved": False,
+            "message": (
+                "BLOCKED by outcome policy: this command runs under outcome contract "
+                f"{context.get('outcomeId')} in a read-only execution mode (plan) — "
+                "outcome-scoped actions are denied. Do NOT retry, rephrase, or attempt the "
+                "same outcome via a different route."
+            ),
+            "smart_denied": True,
+            "pattern_key": f"outcome_policy:{rule}",
+            "description": "outcome contract policy (plan-readonly)",
+            "outcome_ref": outcome_ref,
+        }
+    if action == "allow":
+        return {"approved": True, "message": None, "smart_approved": True, "outcome_ref": outcome_ref}
+    # ask：人工门。标记经 _OUTCOME_TLS 传递——outcome ask 使答案面只余 once/deny（守卫不消费
+    # session/always，展示即误导，审查 M3）；high+one-way 格另带双签标记与合同引用。
+    _OUTCOME_TLS.outcome = {
+        "dual_sign": bool(decision.get("dual_sign_required")),
+        "reason": f"outcome {context.get('outcomeId')}: {rule}",
+        "ref": outcome_ref,
+    }
+    approval_callback, is_cli, is_gateway, is_ask = _presence()
+    pattern_key = f"outcome_policy:{rule}"
+    description = f"outcome policy requires approval ({rule}; outcome {context.get('outcomeId')})"
+    session_key = get_current_session_key()
+    if not is_cli and not is_gateway and not is_ask:
+        # 无人面：合同 ask 不吃 unattended auto-approve（治理面不随 single_query_mode 放宽），
+        # 落 pending 形状交审批收件箱裁决；fail-closed 不猜 allow/deny。pending 记录携带
+        # outcome 引用与双签标记（审查 M2：T12 收件箱执法依赖），且本分支不经 _ask_human
+        # 的入口清标记——此处必须自清，防 thread-local 残留误标同线程后续无关审批（审查 M1）。
+        result = _pending_result(
+            _COMMAND_GATE, session_key, command=command, description=description,
+            pattern_key=pattern_key, pattern_keys=[pattern_key], body=None, smart_denied=False,
+        )
+        result["outcome_ref"] = outcome_ref
+        if decision.get("dual_sign_required"):
+            result["dual_sign_required"] = True
+        _OUTCOME_TLS.outcome = None
+        return result
+    return _human_decision(
+        _COMMAND_GATE, command=command, description=description,
+        pattern_key=pattern_key, pattern_keys=[pattern_key],
+        session_key=session_key, approval_callback=approval_callback,
+        is_cli=is_cli, is_gateway=is_gateway, is_ask=is_ask,
+    )
+
+
 def check_dangerous_command(command: str, env_type: str,
                             approval_callback=None,
                             has_host_access: bool = False) -> dict:
@@ -1489,6 +1790,12 @@ def _command_guards(command: str, env_type: str, approval_callback, has_host_acc
     if (floor := _floor_verdict(command, env_type, has_host_access)) is not None:
         return floor
 
+    # 本仓 806（v1.0.0 换血重锚）：上游把两个入口的函数体合并进 _command_guards，守卫改插公共函数——
+    # 仍在底线检查之后、YOLO/白名单短路之前（_outcome_guard 文档的插入约束），两个入口一次覆盖。
+    outcome = _outcome_guard(command)
+    if outcome is not None:
+        return outcome
+
     if use_prepared:
         # health: allow PLC0415 -- moved as-is from check_all_command_guards; the batch module reaches back into approval.gate
         from agent.terminal_approval_batch import consume_prepared_guard
@@ -1514,6 +1821,27 @@ def _command_guards(command: str, env_type: str, approval_callback, has_host_acc
         for ctx in _unattended_contexts():
             result = _unattended_deny(command, ctx)
             if result is not None:
+                # HERMES_CUSTOM[unattended-transport] BEGIN
+                # 2026-09-28（演示轮实锤缺口修复）：kanban spawn 的 worker（-q
+                # single-query）撞危险命令被 deny 模式硬拒，审批请求无人可见、
+                # 任务自动 block。修复：deny 生效前，若 operator 显式选了插件
+                # 审批传输（security.approval.transport != builtin），先把请求
+                # 交给传输等人裁决——仅显式 once/session/always 放行；传输失败/
+                # 超时/拒绝维持原硬拒（fail-closed 语义不变）。检测层与授权面
+                # 不动（传输契约见 hermes_cli/approval_transport.py：只呈现已
+                # 脱敏请求、回传带摘要绑定的决策）。
+                _upk = str(result.get("pattern_key") or "unattended")
+                _udesc = str(result.get("description") or command)
+                attempt = _present_with_selected_transport(
+                    command=command, description=_udesc, pattern_key=_upk,
+                    pattern_keys=(_upk,), session_key=get_current_session_key(),
+                    surface=f"unattended:{ctx.name}", allow_session=True, allow_permanent=True,
+                )
+                _uchoice, _udenied = _transport_choice(
+                    attempt, pattern_key=_upk, description=_udesc)
+                if _udenied is None and _uchoice in ("once", "session", "always"):
+                    return _approved()
+                # HERMES_CUSTOM[unattended-transport] END
                 return result
         return _approved()
 
@@ -1632,3 +1960,24 @@ def check_execute_code_guard(code: str, env_type: str, has_host_access: bool = F
 
 # Load permanent allowlist from config on module import
 load_permanent_allowlist()
+
+
+# 统一审批账本（P0b-2，2026-11-10）：在守卫公共出口写终态，嵌套守卫由
+# approval_ledger 的 depth 只记最外层。不得把同一裁决在 Bridge 回调再写一遍。
+def _approval_ledger_mode() -> str:
+    if _yolo_active() or approval_context._get_approval_mode() == "off":
+        return "yolo"
+    current = approval_context._get_approval_mode()
+    if current in ("plan", "build", "guarded", "yolo"):
+        return current
+    if current == "smart":
+        return "guarded"
+    return "build"
+
+
+from tools.approval_ledger import ledgered_guard as _ledgered_guard
+
+_run_approval_gate = _ledgered_guard(tool="approval_gate", mode=_approval_ledger_mode)(_run_approval_gate)
+check_all_command_guards = _ledgered_guard(tool="terminal", mode=_approval_ledger_mode)(check_all_command_guards)
+check_execute_code_guard = _ledgered_guard(tool="execute_code", mode=_approval_ledger_mode)(check_execute_code_guard)
+check_dangerous_command = _ledgered_guard(tool="terminal", mode=_approval_ledger_mode)(check_dangerous_command)

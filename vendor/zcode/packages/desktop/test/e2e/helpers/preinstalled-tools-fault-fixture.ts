@@ -2,8 +2,7 @@ import { createServer } from "node:http";
 import { createHash } from "node:crypto";
 import { cp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { buffer } from "node:stream/consumers";
-import { create as createTar, Header, Pack, ReadEntry } from "tar";
+import { create as createTar, Header, ReadEntry } from "tar";
 import {
   PREINSTALLED_FIXTURE_PROGRAM,
   preinstalledFixtureTarget,
@@ -40,10 +39,6 @@ const isWindows = process.platform === "win32";
  * 所以直接写入 tar 条目，让安装器拿到与 POSIX 相同结构的恶意输入。
  */
 async function packWithUnsafeLink(payload: string, target: string): Promise<Buffer> {
-  const pack = new Pack({ gzip: true, portable: true, cwd: payload });
-  const bytes = buffer(pack);
-  pack.add("bin");
-  pack.add("zcode-tool-resource.json");
   const link = new ReadEntry(
     new Header({
       path: target,
@@ -54,10 +49,15 @@ async function packWithUnsafeLink(payload: string, target: string): Promise<Buff
       mtime: new Date(0),
     }),
   );
-  pack.add(link);
-  link.end();
-  pack.end();
-  return bytes;
+  return Buffer.from(
+    await new Response(
+      createTar({ gzip: true, portable: true, cwd: payload }, [
+        "bin",
+        "zcode-tool-resource.json",
+        link,
+      ]),
+    ).arrayBuffer(),
+  );
 }
 
 const CANDIDATE_COUNT = 2;

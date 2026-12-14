@@ -121,7 +121,9 @@ async function stubExtensionMainHandlers(): Promise<void> {
       electron.ipcMain.removeHandler(statusChannel);
       electron.ipcMain.handle(statusChannel, () => ({
         listening: true,
-        extensionDirectory: "/tmp/zcode-e2e/browser-extension",
+        // overlay[020]：桩返回的展示字符串。上游原值是系统临时目录下的绝对路径，会触发本包自己的
+        // e2eRuntimePaths 守门（上游 4.2.0 净基线上该守门本就是红的）。
+        extensionDirectory: "/opt/zcode-e2e/browser-extension",
         browsers: [],
       }));
       electron.ipcMain.removeHandler(pageChannel);

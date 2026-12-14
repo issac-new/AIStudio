@@ -132,6 +132,8 @@ import type {
   V4ConversationFileChangesResult,
   V4ConversationFileRewindPreviewResult,
   V4ConversationInputPredictionResult,
+  V4ImportSessionParams,
+  V4ImportSessionResult,
   V4ConversationPlansResult,
   V4ConversationWorkflowRunEventsResult,
   V4ConversationWorkflowRunArtifactDataResult,
@@ -1036,6 +1038,8 @@ export interface IZCodeAgentService {
   conversationInputPredictionV4(
     params: ZCodeAgentConversationInputPredictionParams,
   ): Promise<V4ConversationInputPredictionResult>;
+  /** 外部历史会话导入：写入 task index 事实与 legacy 迁移备份。 */
+  importSessionV4(params: V4ImportSessionParams): Promise<V4ImportSessionResult>;
   /** workflow run 事件日志分页；与 plans 同族（只读、无状态、超时重发安全）。 */
   conversationWorkflowRunEventsV4(
     params: ZCodeAgentConversationWorkflowRunEventsParams,

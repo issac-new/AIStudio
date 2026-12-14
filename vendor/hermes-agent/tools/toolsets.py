@@ -33,7 +33,7 @@ logger = logging.getLogger(__name__)
 _HERMES_CORE_TOOLS = [
     "web_search", "web_extract",
     "terminal", "process_manage",
-    "read_file", "write_file", "patch", "search_files",
+    "read_file", "write_file", "patch", "search_files", "lsp", "obs_recall",
     "vision_analyze", "image_generate",
     "skills_list", "skill_view", "skill_manage",
     "browser_exec",  # THE browser: Python over CDP (browser-harness)
@@ -45,6 +45,7 @@ _HERMES_CORE_TOOLS = [
     "clarify",
     "execute_code", "delegate_task",
     "cronjob_manage",
+    "followup_manage",  # 自设 follow-up 定时器（到期唤醒原会话，Always-on P3）
     "kanban_show", "kanban_list",
     "kanban_complete", "kanban_block", "kanban_request_review",
     "kanban_request_changes",
@@ -169,6 +170,7 @@ TOOLSETS = {
         platforms=frozenset({"desktop"}),
     ),
     "clarify": _ts("Ask the user clarifying questions (multiple-choice or open-ended)", ["clarify"]),
+    "followup": _ts("Self-set one-shot follow-up reminder that wakes THIS conversation (not a fresh cron session)", ["followup_manage"]),
     "code_execution": _ts("Run Python scripts that call tools programmatically (reduces LLM round trips)", ["execute_code"]),
     "delegation": _ts("Spawn subagents with isolated context for complex subtasks", ["delegate_task"]),
     "kanban": _ts(
@@ -645,6 +647,30 @@ def _apply_toolset_selection(tools: set, names: list[str], quiet_mode: bool, *, 
             print(f"{icon} {label} '{name}': {', '.join(resolved) if resolved else 'no tools'}")
 
 
+def _profile_tool_filter() -> tuple:
+    """Per-tool allow/deny lists (finer than toolset scope): one tool name per
+    line in <HERMES_HOME>/tool-allowlist.txt / tool-denylist.txt (# comments).
+    None = file absent/empty (no filtering). Read per call so the multiplex
+    gateway's per-turn HERMES_HOME switch is honored; results are part of the
+    tool-defs cache key, so profiles in one process never share a filter."""
+    try:
+        from pathlib import Path as _P
+        from hermes_constants import get_hermes_home
+
+        def _read(name: str):
+            f = _P(get_hermes_home()) / name
+            try:
+                lines = f.read_text(encoding="utf-8").splitlines()
+            except OSError:
+                return None
+            names = {ln.strip() for ln in lines if ln.strip() and not ln.strip().startswith("#")}
+            return frozenset(names) if names else None
+
+        return _read("tool-allowlist.txt"), _read("tool-denylist.txt")
+    except Exception:
+        return None, None
+
+
 def _select_tool_names(enabled_toolsets: Optional[list[str]], disabled_toolsets: Optional[list[str]], quiet_mode: bool) -> set:
     """Tool names requested by the toolset selection (before check_fn filtering)."""
     tools: set = set()
@@ -666,6 +692,14 @@ def _select_tool_names(enabled_toolsets: Optional[list[str]], disabled_toolsets:
     # disabled toolset are strictly stripped out. See issue #17309.
     if disabled_toolsets:
         _apply_toolset_selection(tools, disabled_toolsets, quiet_mode, disable=True)
+    # Per-tool allow/deny (finer than toolset scope; files under HERMES_HOME).
+    _allow, _deny = _profile_tool_filter()
+    if _allow is not None:
+        tools &= _allow
+    if _deny is not None:
+        tools -= _deny
+    if not quiet_mode and (_allow is not None or _deny is not None):
+        print(f"🛡  Per-tool filter: allow={len(_allow) if _allow else '—'} deny={len(_deny) if _deny else '—'} → {len(tools)} tools")
     return tools
 
 

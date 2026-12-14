@@ -193,7 +193,12 @@ def test_complete_happy_path(worker_env):
         run = kb.latest_run(conn, worker_env)
         assert run.outcome == "completed"
         assert run.summary == "got the thing done"
-        assert run.metadata == {"files": 2}
+        # t_44ed058b: complete_task 恒补 CompletionHandoff 三支柱（值可为空列表），
+        # 系统补写记入 handoff_autofilled —— 调用方原有键原样保留。
+        assert run.metadata["files"] == 2
+        for pillar in ("artifacts_produced", "findings", "decisions"):
+            assert pillar in run.metadata
+        assert "handoff_autofilled" in run.metadata
     finally:
         conn.close()
 
@@ -256,6 +261,44 @@ def test_complete_reports_registered_attachments(worker_env):
 
     readback = json.loads(kt._handle_attachments({"task_id": worker_env}))
     assert readback["attachments"] == d["attachments"]
+
+
+def test_complete_reports_attachments_from_persistent_worktree(worker_env, tmp_path):
+    """Persistent workspaces register declared files in place; no scratch copy is needed."""
+    from hermes_cli import kanban_db_connect as kbc
+    from tools import kanban_tools as kt
+
+    with kbc.connect() as conn:
+        conn.execute(
+            "UPDATE tasks SET workspace_kind = 'worktree', workspace_path = ? WHERE id = ?",
+            (str(tmp_path), worker_env),
+        )
+    artifact = tmp_path / "result.txt"
+    artifact.write_text("persistent", encoding="utf-8")
+
+    result = json.loads(kt._handle_complete({"summary": "done", "artifacts": [str(artifact)]}))
+
+    assert result["ok"] is True, result
+    assert [(a["filename"], a["stored_path"], a["size"]) for a in result["attachments"]] == [
+        ("result.txt", str(artifact.resolve()), len("persistent"))]
+
+
+def test_create_task_omitted_workspace_kind_gets_managed_dir(worker_env):
+    """Direct callers that omit workspace_kind get the dynamic default: a plain board
+    hands out a managed per-task dir. A hard "worktree" default here left cards with
+    workspace_kind='worktree' and no workspace_path, which no worker can spawn into
+    (host signature guard, 2026-10-09)."""
+    from hermes_cli import kanban_db as kb
+    from hermes_cli import kanban_db_connect as kbc
+
+    with kbc.connect() as conn:
+        task_id = kb.create_task(conn, title="plain", assignee="peer", board="default")
+        row = conn.execute(
+            "SELECT workspace_kind, workspace_path FROM tasks WHERE id = ?", (task_id,)
+        ).fetchone()
+
+    assert row["workspace_kind"] == "dir"
+    assert row["workspace_path"]
 
 
 def test_request_review_rejects_unknown_reviewer_without_mutation(monkeypatch, worker_env, tmp_path):
@@ -802,7 +845,7 @@ def test_create_explicit_scratch_ignores_ambient_board_project(
         return result["workspace_kind"], result["project_id"]
 
     assert create(**explicit) == ("scratch", None)
-    assert create() == (("worktree", project_id) if target_scoped else ("scratch", None))
+    assert create() == (("worktree", project_id) if target_scoped else ("dir", None))
 
 
 def test_link_running_child_allows_owner_but_rejects_foreign(monkeypatch, worker_env):
@@ -933,7 +976,10 @@ def test_worker_lifecycle_through_tools(worker_env):
         assert parent.current_run_id is None
         run = kb.latest_run(conn, worker_env)
         assert run.outcome == "completed"
-        assert run.metadata == {"child_task": child_out["task_id"]}
+        # t_44ed058b: 三支柱恒在（值可空），调用方键原样保留。
+        assert run.metadata["child_task"] == child_out["task_id"]
+        for pillar in ("artifacts_produced", "findings", "decisions"):
+            assert pillar in run.metadata
         # Child is todo (parent just finished, but recompute_ready may
         # have promoted it — complete_task runs recompute internally).
         child = kb.get_task(conn, child_out["task_id"])
@@ -1535,7 +1581,7 @@ def test_child_filed_by_another_profile_keeps_parent_project_only_in_its_workspa
     child_ws = {"same-dir": {"workspace_kind": "dir", "workspace_path": str(repo)},
                 "omitted": {}}.get(case, {"workspace_kind": "dir", "workspace_path": str(other)})
     payload = json.loads(kt._handle_create(
-        {"title": "builder child", "assignee": "default", "parents": [parent_id], **child_ws}))
+        {"title": "builder child", "assignee": "builder", "parents": [parent_id], **child_ws}))
     assert payload.get("ok") is True, payload
     with kbc.connect_closing() as conn:
         child = kb.get_task(conn, payload["task_id"])
@@ -1571,3 +1617,12 @@ class TestDefaultTaskId:
         assert kt._default_task_id("") == worker_env
         assert kt._default_task_id("   ") == worker_env
         assert kt._default_task_id(None) == worker_env
+
+
+def test_human_gate_store_is_shared_across_profile_homes(tmp_path, monkeypatch):
+    """Shared boards must not split one approval decision across profile stores."""
+    from tools.kanban_tools import human_gate_store_path
+
+    monkeypatch.delenv("HUMAN_GATE_STORE", raising=False)
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path / "profiles" / "orchestrator"))
+    assert human_gate_store_path() == tmp_path / "approvals" / "human-gate.json"
