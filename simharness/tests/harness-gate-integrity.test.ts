@@ -528,19 +528,14 @@ uat_evidence_body 1790930955`, root)
     expect(scen).toContain('delegate-identity.txt')
   })
 
-  it('㉓：网关挂死槽周期扫（run11 容量饥饿根治补口，patch 586——撞号清理 577→586 后引用同步）', () => {
+  it('㉓：网关挂死槽周期扫（run11 容量饥饿根治补口；2026-12-15 起 patch 586 被上游 v1.0.4 原生吸收退役，语义改验注入态树）', () => {
     const lib = read(join(MX, 'mx-lib.sh'))
-    // 产品仓路径走 PRODUCT 解析序（融合批六：单仓整合后 patches/ 在仓根；MX_OVERLAY_ROOT 逃生门保留）
-    const patchPath = join(PRODUCT, 'patches', '586-agent-gateway-wedged-agent-sweep.patch')
-    // ①patch 文件在位且含核心语义件
-    const patch577 = read(patchPath)
-    expect(patch577).toContain('_housekeeping_wedged_agent_sweep')
-    expect(patch577).toContain('call_soon_threadsafe')
-    expect(patch577).toContain('_snapshot_running_agents')
-    // ②harness 部署清单挂载（否则快照树永不应用）
-    expect(lib).toContain('586-agent-gateway-wedged-agent-sweep.patch')
-    // ③驱逐判定复用快路径原语（语义一致，不另立判据）
-    expect(patch577).toContain('_hm_evict_idle_stale_agent')
+    // ①sweep 机制原生在位（上游 v1.0.4 gateway/run.py，净基线即含；archive 档在 .archived-patches/2026-12-14-v104/）
+    const runPy = read(join(PRODUCT, 'vendor', 'hermes-agent', 'gateway', 'run.py'))
+    expect(runPy).toContain('_housekeeping_wedged_agent_sweep')
+    expect(runPy).toContain('_hm_evict_idle_stale_agent')
+    // ②harness 部署清单不再挂载已退役补丁（挂了会在净基线上应用失败）
+    expect(lib).not.toContain('586-agent-gateway-wedged-agent-sweep.patch')
   })
 
   it('㉔：Ycode 引擎驱动接线三断言（2026-10-12 hermes→ACP→Ycode 链路接线轮）', () => {
