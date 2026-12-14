@@ -11,9 +11,8 @@ index 0e2b4e51d1..8d78359bee 100644
      workspace_path       TEXT,
      branch_name          TEXT,
      -- Optional link to a first-class Project (hermes_cli/projects_db). When set,
-@@ -1224,7 +1224,10 @@ def create_task(
-         except Exception:
-             pass
+@@ -1221,6 +1221,9 @@ def create_task(
+         project_id = board_project_id
      if workspace_kind is None:
 -        workspace_kind = "scratch"
 +        # overlay: default to dir workspace on plain boards; project-scoped
