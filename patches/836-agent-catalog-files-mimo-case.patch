@@ -1,0 +1,13 @@
+# 836：identity.ts catalogFiles 补 mimo case——v0.8.44 上游新文件（switch 14 case 无 mimo），
+# union 含 mimo（393 家族）→ TS2366 非穷尽；路径口径沿 393（~/.config/mimocode）。
+diff --git a/packages/server/src/modules/coding-agents/services/models/identity.ts b/packages/server/src/modules/coding-agents/services/models/identity.ts
+--- a/packages/server/src/modules/coding-agents/services/models/identity.ts
++++ b/packages/server/src/modules/coding-agents/services/models/identity.ts
+@@ -10,6 +10,7 @@
+   const grok = () => [env.GROK_AUTH_PATH || join(env.GROK_HOME!, 'auth.json'), join(env.GROK_HOME!, 'config.toml')]
+   switch (agent) {
+     case 'codex': return files(env.CODEX_HOME!, 'auth.json', 'config.toml')
++    case 'mimo': return files(join(env.XDG_CONFIG_HOME || join(home, '.config'), 'mimocode'), 'settings.json', 'auth.json')  // patch 393 家族口径（opencode fork @ ~/.mimocode）
+     case 'pi': return files(env.PI_CODING_AGENT_DIR!, 'auth.json', 'models.json', 'settings.json')
+     case 'claude-code': return [join(home, '.claude.json'), ...files(env.CLAUDE_CONFIG_DIR || join(home, '.claude'), '.credentials.json', 'settings.json')]
+     case 'grok': return grok()

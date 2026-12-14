@@ -1462,3 +1462,4 @@
 # L044 接续轮（规格 2026-12-10-l043-rulings-followup-absorption）：验收报告新增 unverified 判定与 na 词表拦截，
 # kanban_complete 工具说明三态改四态。须在 823 之后（823 改同一工具说明的旧三态段）。基线 v1.0.0（hermes-agent）。
 834-agent-acceptance-report-unverified.patch
+836-agent-catalog-files-mimo-case.patch
