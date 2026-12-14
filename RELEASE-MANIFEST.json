@@ -271,7 +271,7 @@
     "fullPackage": {
       "name": "aistudio-full",
       "version": "1.0.32-overlay",
-      "tag": "v1.0.31-overlay",
+      "tag": "v1.0.32-overlay",
       "includes": "全仓跟踪源码（git archive HEAD）＝4 模块＋仓级基建（scripts/config/docs/reports/evidence 等）",
       "note": "整体包可仅凭源码＋pip＋npm 完成本项目安装与测试（vendor 依赖源码随包，registry 依赖在线装）。tag 指向实际打包的 commit，以树对象相同为准（标签所指提交与打包提交的树一致即满足；打标签时显式写出提交号，避免落在其后的合并提交上）；同版本号不得复用于不同内容。"
     },

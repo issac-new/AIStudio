@@ -1,7 +1,7 @@
 {
-  "evidenceId": "release-gate/1797048102819",
-  "status": "complete",
-  "commit": "4a928fd3dec027fa7b6ee3080d2bcbd638226730",
+  "evidenceId": "release-gate/1797267987081",
+  "status": "failed",
+  "commit": "18bd1152021c1210ec894773c624af653d7827e2",
   "gatePool": [
     "architecture.fitness",
     "api.contract-alignment",
@@ -19,19 +19,10 @@
     "governance.orgscale",
     "hrgov.workunit-contract"
   ],
-  "startedAt": 1797048102819,
-  "endedAt": 1797049111390,
-  "failedStep": null,
-  "bundleIdentity": {
-    "bundleId": "20205b2e4583395a30beb72308e8d50247ac67492153568eecc70d8f9d0b4131",
-    "file": "/Users/cuishi/lab/AIStudio/.claude/worktrees/chore-release-v1031/vendor/hermes-studio/dist/server/bundle-identity.txt",
-    "generatedAtMs": 1797049110532.142,
-    "patchCount": 533,
-    "assetCount": 19,
-    "patchDigestsSha": "2c140e5088d82ba361f968ffd42aa625edb1072d0e35be99acfe790db99b0e0b",
-    "runtimeManifestDigest": "9cc8c3a9323cd06d26f91b4951ae0d0b692445863cbe645c5b8797d1171811bf",
-    "recomputedMatch": true
-  },
+  "startedAt": 1797267987081,
+  "endedAt": 1797268844299,
+  "failedStep": "gate-basic-check",
+  "bundleIdentity": null,
   "steps": [
     {
       "id": "qgate-build",
@@ -39,242 +30,17 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1797048103030,
-      "endedAt": 1797048104062
+      "startedAt": 1797267987417,
+      "endedAt": 1797267988666
     },
     {
       "id": "gate-basic-check",
       "label": "全量测试门（真 npm test + JUnit 复析）",
-      "status": "pass",
-      "exitCode": 0,
-      "failure": null,
-      "startedAt": 1797048104217,
-      "endedAt": 1797048949070
-    },
-    {
-      "id": "gate-harness-eval",
-      "label": "评测门（test:eval 七维回归）",
-      "status": "pass",
-      "exitCode": 0,
-      "failure": null,
-      "startedAt": 1797048949272,
-      "endedAt": 1797048953131
-    },
-    {
-      "id": "gate-security-sast-audit",
-      "label": "安全审计门（SAST 来源分布）",
-      "status": "pass",
-      "exitCode": 0,
-      "failure": null,
-      "startedAt": 1797048953298,
-      "endedAt": 1797048955782
-    },
-    {
-      "id": "qgate-health",
-      "label": "qgate 健康体检（release 档，要求新鲜）",
-      "status": "pass",
-      "exitCode": 0,
-      "failure": null,
-      "startedAt": 1797048955942,
-      "endedAt": 1797048956102
-    },
-    {
-      "id": "audit-sample",
-      "label": "抽查审计记录",
-      "status": "pass",
-      "exitCode": 0,
-      "failure": null,
-      "startedAt": 1797048956259,
-      "endedAt": 1797048956412
-    },
-    {
-      "id": "release-evidence",
-      "label": "发布证据写入（不齐拒写）",
-      "status": "pass",
-      "exitCode": 0,
-      "failure": null,
-      "startedAt": 1797048956569,
-      "endedAt": 1797048956671
-    },
-    {
-      "id": "capability-matrix",
-      "label": "能力矩阵核对＋写",
-      "status": "pass",
-      "exitCode": 0,
-      "failure": null,
-      "startedAt": 1797048956830,
-      "endedAt": 1797048956871
-    },
-    {
-      "id": "gate-architecture.fitness",
-      "label": "启用门 architecture.fitness（--require-pass --no-cache）",
-      "status": "pass",
-      "exitCode": 0,
-      "failure": null,
-      "startedAt": 1797048957032,
-      "endedAt": 1797048960875
-    },
-    {
-      "id": "gate-api.contract-alignment",
-      "label": "启用门 api.contract-alignment（--require-pass --no-cache）",
-      "status": "pass",
-      "exitCode": 0,
-      "failure": null,
-      "startedAt": 1797048961029,
-      "endedAt": 1797048971538
-    },
-    {
-      "id": "gate-api.surface-register",
-      "label": "启用门 api.surface-register（--require-pass --no-cache）",
-      "status": "pass",
-      "exitCode": 0,
-      "failure": null,
-      "startedAt": 1797048971719,
-      "endedAt": 1797048982980
-    },
-    {
-      "id": "gate-api.consumer-matrix",
-      "label": "启用门 api.consumer-matrix（--require-pass --no-cache）",
-      "status": "pass",
-      "exitCode": 0,
-      "failure": null,
-      "startedAt": 1797048983155,
-      "endedAt": 1797048993535
-    },
-    {
-      "id": "gate-api.contract-breaking",
-      "label": "启用门 api.contract-breaking（--require-pass --no-cache）",
-      "status": "pass",
-      "exitCode": 0,
-      "failure": null,
-      "startedAt": 1797048993707,
-      "endedAt": 1797049003317
-    },
-    {
-      "id": "gate-L0.convention-alignment",
-      "label": "启用门 L0.convention-alignment（--require-pass --no-cache）",
-      "status": "pass",
-      "exitCode": 0,
-      "failure": null,
-      "startedAt": 1797049003471,
-      "endedAt": 1797049005409
-    },
-    {
-      "id": "gate-L5.technical-debt",
-      "label": "启用门 L5.technical-debt（--require-pass --no-cache）",
-      "status": "pass",
-      "exitCode": 0,
-      "failure": null,
-      "startedAt": 1797049005564,
-      "endedAt": 1797049007366
-    },
-    {
-      "id": "gate-L1.symbol-grounding",
-      "label": "启用门 L1.symbol-grounding（--require-pass --no-cache）",
-      "status": "pass",
-      "exitCode": 0,
-      "failure": null,
-      "startedAt": 1797049007524,
-      "endedAt": 1797049010450
-    },
-    {
-      "id": "gate-L0.acceptance-coverage",
-      "label": "启用门 L0.acceptance-coverage（--require-pass --no-cache）",
-      "status": "pass",
-      "exitCode": 0,
-      "failure": null,
-      "startedAt": 1797049010613,
-      "endedAt": 1797049012451
-    },
-    {
-      "id": "gate-L0.registers",
-      "label": "启用门 L0.registers（--require-pass --no-cache）",
-      "status": "pass",
-      "exitCode": 0,
-      "failure": null,
-      "startedAt": 1797049012617,
-      "endedAt": 1797049014503
-    },
-    {
-      "id": "gate-L0.requirement-trace",
-      "label": "启用门 L0.requirement-trace（--require-pass --no-cache）",
-      "status": "pass",
-      "exitCode": 0,
-      "failure": null,
-      "startedAt": 1797049014663,
-      "endedAt": 1797049016642
-    },
-    {
-      "id": "gate-L0.scope-check",
-      "label": "启用门 L0.scope-check（--require-pass --no-cache）",
-      "status": "pass",
-      "exitCode": 0,
-      "failure": null,
-      "startedAt": 1797049016797,
-      "endedAt": 1797049018581
-    },
-    {
-      "id": "gate-schema.migration-safety",
-      "label": "启用门 schema.migration-safety（--require-pass --no-cache）",
-      "status": "pass",
-      "exitCode": 0,
-      "failure": null,
-      "startedAt": 1797049018738,
-      "endedAt": 1797049021987
-    },
-    {
-      "id": "gate-governance.orgscale",
-      "label": "启用门 governance.orgscale（--require-pass --no-cache）",
-      "status": "pass",
-      "exitCode": 0,
-      "failure": null,
-      "startedAt": 1797049022145,
-      "endedAt": 1797049032427
-    },
-    {
-      "id": "gate-hrgov.workunit-contract",
-      "label": "启用门 hrgov.workunit-contract（--require-pass --no-cache）",
-      "status": "pass",
-      "exitCode": 0,
-      "failure": null,
-      "startedAt": 1797049032626,
-      "endedAt": 1797049046976
-    },
-    {
-      "id": "typecheck-harness",
-      "label": "服务端类型门（typecheck:harness）",
-      "status": "pass",
-      "exitCode": 0,
-      "failure": null,
-      "startedAt": 1797049047136,
-      "endedAt": 1797049052762
-    },
-    {
-      "id": "typecheck-client",
-      "label": "客户端类型棘轮门（typecheck:client:ratchet ≤ 基线）",
-      "status": "pass",
-      "exitCode": 0,
-      "failure": null,
-      "startedAt": 1797049052925,
-      "endedAt": 1797049081882
-    },
-    {
-      "id": "build-full",
-      "label": "完整构建（build:full：server tsc + verify-dist --server）",
-      "status": "pass",
-      "exitCode": 0,
-      "failure": null,
-      "startedAt": 1797049082166,
-      "endedAt": 1797049110617
-    },
-    {
-      "id": "release-report",
-      "label": "严格证据报告（--require-pass --no-cache --since gate 起点）",
-      "status": "pass",
-      "exitCode": 0,
-      "failure": null,
-      "startedAt": 1797049110770,
-      "endedAt": 1797049110920
+      "status": "fail",
+      "exitCode": 1,
+      "failure": "exit=1",
+      "startedAt": 1797267988914,
+      "endedAt": 1797268844123
     }
   ]
 }
