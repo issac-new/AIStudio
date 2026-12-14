@@ -35,10 +35,10 @@ spec:
         - "scripts/**/*.js"
         - "registries/**/*.ts"
         - "registries/**/*.js"
-        - "simharness/**/*.ts"
-        - "runtime/**/*.ts"
-        - "runtime/**/*.py"
-        - "skills/swarm-yuan/**/*.sh"
+        # simharness/runtime/skills 不入管辖面：appliesWhen 不含这些根（门自身设计
+        # 要求两者同源），且隔离边界法禁止产品侧配置反向引用 harness（检查①）——
+        # 2026-12-15 发版轮实录：模板同步把 simharness/** 带进 scanGlobs 被
+        # isolation-boundary 拦下，按门自身设计摘除。
         - "*.ts"
         - "*.mjs"
   evidence:
