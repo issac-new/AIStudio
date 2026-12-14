@@ -298,10 +298,9 @@ index e5ab0b5f7..26677d9a4 100644
    retryBootstrap: (source?: 'cf' | 'github') => Promise<void>
    restartApp?: () => Promise<boolean>
 diff --git a/packages/desktop/src/main/desktop-i18n.ts b/packages/desktop/src/main/desktop-i18n.ts
-index 784b9a22d..3430ebd52 100644
 --- a/packages/desktop/src/main/desktop-i18n.ts
 +++ b/packages/desktop/src/main/desktop-i18n.ts
-@@ -150,7 +150,7 @@ const translations: Record<DesktopLocale, Record<TranslationKey, string>> = {
+@@ -150,7 +150,7 @@
      'browser.selectElement': 'Select DOM element',
      'browser.selectRegion': 'Select region',
      'loginReset.confirmTitle': 'Reset login',
@@ -310,7 +309,7 @@ index 784b9a22d..3430ebd52 100644
      'loginReset.confirmDetail': 'SwarmStudio will restart its local Web UI service, clear login locks, and return to the login page.',
      'loginReset.resetting': 'Resetting login...',
      'loginReset.successTitle': 'Login reset',
-@@ -227,7 +227,7 @@ const translations: Record<DesktopLocale, Record<TranslationKey, string>> = {
+@@ -227,7 +227,7 @@
      'browser.selectElement': '选择 DOM 元素',
      'browser.selectRegion': '框选区域',
      'loginReset.confirmTitle': '重置登录',
@@ -319,7 +318,7 @@ index 784b9a22d..3430ebd52 100644
      'loginReset.confirmDetail': 'SwarmStudio 会重启本地 Web UI 服务、清除登录失败锁，然后回到登录页。',
      'loginReset.resetting': '正在重置登录...',
      'loginReset.successTitle': '登录已重置',
-@@ -304,7 +304,7 @@ const translations: Record<DesktopLocale, Record<TranslationKey, string>> = {
+@@ -304,7 +304,7 @@
      'browser.selectElement': '選擇 DOM 元素',
      'browser.selectRegion': '框選區域',
      'loginReset.confirmTitle': '重置登入',
@@ -328,7 +327,7 @@ index 784b9a22d..3430ebd52 100644
      'loginReset.confirmDetail': 'SwarmStudio 會重新啟動本地 Web UI 服務、清除登入失敗鎖，然後回到登入頁。',
      'loginReset.resetting': '正在重置登入...',
      'loginReset.successTitle': '登入已重置',
-@@ -381,7 +381,7 @@ const translations: Record<DesktopLocale, Record<TranslationKey, string>> = {
+@@ -381,7 +381,7 @@
      'browser.selectElement': 'DOM 要素を選択',
      'browser.selectRegion': '領域を選択',
      'loginReset.confirmTitle': 'Reset login',
@@ -337,7 +336,7 @@ index 784b9a22d..3430ebd52 100644
      'loginReset.confirmDetail': 'SwarmStudio will restart its local Web UI service, clear login locks, and return to the login page.',
      'loginReset.resetting': 'Resetting login...',
      'loginReset.successTitle': 'Login reset',
-@@ -458,7 +458,7 @@ const translations: Record<DesktopLocale, Record<TranslationKey, string>> = {
+@@ -458,7 +458,7 @@
      'browser.selectElement': 'DOM 요소 선택',
      'browser.selectRegion': '영역 선택',
      'loginReset.confirmTitle': 'Reset login',
@@ -346,7 +345,7 @@ index 784b9a22d..3430ebd52 100644
      'loginReset.confirmDetail': 'SwarmStudio will restart its local Web UI service, clear login locks, and return to the login page.',
      'loginReset.resetting': 'Resetting login...',
      'loginReset.successTitle': 'Login reset',
-@@ -535,7 +535,7 @@ const translations: Record<DesktopLocale, Record<TranslationKey, string>> = {
+@@ -535,7 +535,7 @@
      'browser.selectElement': 'Sélectionner un élément DOM',
      'browser.selectRegion': 'Sélectionner une zone',
      'loginReset.confirmTitle': 'Reset login',
@@ -355,7 +354,7 @@ index 784b9a22d..3430ebd52 100644
      'loginReset.confirmDetail': 'SwarmStudio will restart its local Web UI service, clear login locks, and return to the login page.',
      'loginReset.resetting': 'Resetting login...',
      'loginReset.successTitle': 'Login reset',
-@@ -612,7 +612,7 @@ const translations: Record<DesktopLocale, Record<TranslationKey, string>> = {
+@@ -612,7 +612,7 @@
      'browser.selectElement': 'Seleccionar elemento DOM',
      'browser.selectRegion': 'Seleccionar región',
      'loginReset.confirmTitle': 'Reset login',
@@ -364,7 +363,7 @@ index 784b9a22d..3430ebd52 100644
      'loginReset.confirmDetail': 'SwarmStudio will restart its local Web UI service, clear login locks, and return to the login page.',
      'loginReset.resetting': 'Resetting login...',
      'loginReset.successTitle': 'Login reset',
-@@ -689,7 +689,7 @@ const translations: Record<DesktopLocale, Record<TranslationKey, string>> = {
+@@ -689,7 +689,7 @@
      'browser.selectElement': 'DOM-Element auswählen',
      'browser.selectRegion': 'Bereich auswählen',
      'loginReset.confirmTitle': 'Reset login',
@@ -373,7 +372,7 @@ index 784b9a22d..3430ebd52 100644
      'loginReset.confirmDetail': 'SwarmStudio will restart its local Web UI service, clear login locks, and return to the login page.',
      'loginReset.resetting': 'Resetting login...',
      'loginReset.successTitle': 'Login reset',
-@@ -766,7 +766,7 @@ const translations: Record<DesktopLocale, Record<TranslationKey, string>> = {
+@@ -766,7 +766,7 @@
      'browser.selectElement': 'Selecionar elemento DOM',
      'browser.selectRegion': 'Selecionar região',
      'loginReset.confirmTitle': 'Reset login',
@@ -533,7 +532,7 @@ diff --git a/packages/server/src/modules/studio/controllers/auth.ts b/packages/s
 index c88f3c19d..1c79d6a6c 100644
 --- a/packages/server/src/modules/studio/controllers/auth.ts
 +++ b/packages/server/src/modules/studio/controllers/auth.ts
-@@ -1,9 +1,8 @@ import type { Context } from 'koa'
+@@ -1,10 +1,9 @@ import type { Context } from 'koa'
  import type { Context } from 'koa'
  import { checkPassword, recordPasswordFailure, recordPasswordSuccess, extractIp, getLockedIps, unlockIp, unlockAll } from '../services/auth/login-limiter'
  import {
@@ -544,7 +543,8 @@ index c88f3c19d..1c79d6a6c 100644
    countActiveSuperAdmins,
    countUsers,
    createFromMatrix,
-@@ -94,9 +92,9 @@ export async function currentUser(ctx: Context) {
+   createUser,
+@@ -94,9 +92,9 @@
        updated_at: user.updated_at,
        last_login_at: user.last_login_at,
        avatar: user.avatar || '',
@@ -608,7 +608,7 @@ diff --git a/packages/server/src/modules/studio/repositories/users-store.ts b/pa
  export const DEFAULT_PROFILE_NAME = 'default'
  
  const SCRYPT_KEY_LEN = 64
-@@ -307,17 +310,18 @@
+@@ -307,21 +310,22 @@
    userAccessChanged(id)
  }
  
@@ -630,3 +630,11 @@ diff --git a/packages/server/src/modules/studio/repositories/users-store.ts b/pa
  }
  
  export function bootstrapDefaultSuperAdmin(username: string, password: string): UserRecord | null {
+   if (countUsers() > 0) return null
+   if (username !== DEFAULT_USERNAME || password !== DEFAULT_PASSWORD) return null
+-  return createDefaultSuperAdmin()
++  return createSuperAdmin(username, password)
+ }
+
+
+
