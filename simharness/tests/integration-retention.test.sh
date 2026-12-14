@@ -91,7 +91,7 @@ if check2; then
 elif check2; then
   echo "② 首跑未删（并发负载瞬态假红）、重跑照删 ✓（纪律豁免面）"
 else
-  fail "② report_done 已落仍不删 integration（豁免面失效=纪律变一刀切；mx-clean rc=$CLEAN_RC）"
+  fail "② report_done 已落仍不删 integration（豁免面失效=纪律变一刀切；mx-clean rc=${CLEAN_RC}）"
   printf '%s\n' "$CLEAN_OUT" | tail -15
 fi
 
