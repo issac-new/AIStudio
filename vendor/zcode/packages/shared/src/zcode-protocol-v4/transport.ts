@@ -367,9 +367,6 @@ export const V4_METHODS = {
   conversationFileRewindPreview: "v4/conversation/fileRewindPreview",
   // workflow run 的事件日志分页（详情页审计面）：只读、无状态、超时重发安全。
   // 新方法天然偏斜安全——旧桌面根本不会调用它。
-  // overlay 002-import-session-rpc：多源会话导入写入（#22）。归一化行写入
-  // imported 会话（claude-native persist 泛化）；非幂等（重复导入=新会话）。
-  importSession: "v4/session/import",
   conversationWorkflowRunEvents: "v4/conversation/workflowRunEvents",
   conversationWorkflowRuns: "v4/conversation/workflowRuns",
   // workflow run 的用户面产物。三条同族：
@@ -783,35 +780,6 @@ export const v4ConversationWorkflowRunsResultSchema = z
 export type V4ConversationWorkflowRunsResult = z.infer<
   typeof v4ConversationWorkflowRunsResultSchema
 >;
-
-// overlay 002-import-session-rpc：多源会话导入（#22）——归一化行写入 imported 会话。
-export const v4ImportSessionParamsSchema = z
-  .object({
-    workspacePath: z.string().min(1),
-    // standalone-server 的 createSession 必须挂到已注册项目；desktop-local 可继续缺省。
-    projectId: z.string().min(1).optional(),
-    source: z.enum(["codex", "kimi", "claudeCode"]),
-    sourceId: z.string().min(1),
-    rows: z
-      .array(
-        z.object({
-          role: z.enum(["user", "assistant", "tool"]),
-          text: z.string(),
-          at: z.number(),
-        }),
-      )
-      .max(5000),
-  })
-  .strict();
-export type V4ImportSessionParams = z.infer<typeof v4ImportSessionParamsSchema>;
-
-export const v4ImportSessionResultSchema = z
-  .object({
-    sessionId: z.string().min(1),
-    rowsWritten: z.number().int().nonnegative(),
-  })
-  .strict();
-export type V4ImportSessionResult = z.infer<typeof v4ImportSessionResultSchema>;
 
 export const v4ConversationFileRewindPreviewParamsSchema = z
   .object({

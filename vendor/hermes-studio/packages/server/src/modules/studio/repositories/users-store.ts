@@ -17,11 +17,6 @@ export interface UserRecord {
   updated_at: number
   last_login_at: number | null
   avatar: string
-  matrix_user_id: string | null
-  matrix_display_name: string | null
-  matrix_avatar_url: string | null
-  matrix_homeserver_url: string | null
-  auth_source: 'local' | 'matrix'
 }
 
 export interface UserProfileRecord {
@@ -41,14 +36,10 @@ export interface UserSummary {
   created_at: number
   updated_at: number
   last_login_at: number | null
-  matrix_user_id: string | null
-  matrix_display_name: string | null
-  matrix_avatar_url: string | null
 }
 
 export const DEFAULT_USERNAME = 'admin'
-// HERMES_CUSTOM[SecNoDefaultCred]: DEFAULT_PASSWORD（'123456'）已删——出厂不再有
-// 已知默认口令；账号初始化走 CLI 随机密码或 Matrix 登录。
+export const DEFAULT_PASSWORD = '123456'
 export const DEFAULT_PROFILE_NAME = 'default'
 
 const SCRYPT_KEY_LEN = 64
@@ -92,13 +83,6 @@ export function findUserByUsername(username: string): UserRecord | null {
   return row || null
 }
 
-export function findByMatrixUserId(matrixUserId: string): UserRecord | null {
-  const db = getDb()
-  if (!db) return null
-  const row = db.prepare(`SELECT * FROM ${USERS_TABLE} WHERE matrix_user_id = ?`).get(matrixUserId) as UserRecord | undefined
-  return row || null
-}
-
 export function findFirstUser(): UserRecord | null {
   const db = getDb()
   if (!db) return null
@@ -110,7 +94,7 @@ export function listUsers(): UserSummary[] {
   const db = getDb()
   if (!db) return []
   const users = db.prepare(
-    `SELECT id, username, role, status, created_at, updated_at, last_login_at, matrix_user_id, matrix_display_name, matrix_avatar_url FROM ${USERS_TABLE} ORDER BY id ASC`
+    `SELECT id, username, role, status, created_at, updated_at, last_login_at FROM ${USERS_TABLE} ORDER BY id ASC`
   ).all() as Array<Omit<UserSummary, 'profiles' | 'default_profile'>>
   return users.map(user => {
     const profiles = listUserProfiles(user.id)
@@ -179,67 +163,6 @@ export function touchUserLogin(userId: UserId, at = Date.now()): void {
   db.prepare(`UPDATE ${USERS_TABLE} SET last_login_at = ?, updated_at = ? WHERE id = ?`).run(at, at, id)
 }
 
-export function syncMatrixMetadata(
-  userId: UserId,
-  data: {
-    displayName?: string
-    avatarUrl?: string
-    lastLoginAt?: number
-  }
-): boolean {
-  const db = getDb()
-  if (!db) return false
-  const id = normalizeUserId(userId)
-  if (!id) return false
-  const sets: string[] = []
-  const values: (string | number)[] = []
-  if (data.displayName !== undefined) {
-    sets.push('matrix_display_name = ?')
-    values.push(data.displayName)
-  }
-  if (data.avatarUrl !== undefined) {
-    sets.push('matrix_avatar_url = ?')
-    values.push(data.avatarUrl)
-  }
-  if (data.lastLoginAt !== undefined) {
-    sets.push('last_login_at = ?')
-    values.push(data.lastLoginAt)
-  }
-  if (sets.length === 0) return false
-  sets.push('updated_at = ?')
-  values.push(Date.now())
-  values.push(id)
-  const result = db.prepare(`UPDATE ${USERS_TABLE} SET ${sets.join(', ')} WHERE id = ?`).run(...values)
-  return result.changes > 0
-}
-
-export function updateMatrixUserMetadata(
-  matrixUserId: string,
-  data: {
-    role?: UserRole
-    status?: UserStatus
-  }
-): boolean {
-  const db = getDb()
-  if (!db) return false
-  const sets: string[] = []
-  const values: (string | number)[] = []
-  if (data.role !== undefined) {
-    sets.push('role = ?')
-    values.push(data.role)
-  }
-  if (data.status !== undefined) {
-    sets.push('status = ?')
-    values.push(data.status)
-  }
-  if (sets.length === 0) return false
-  sets.push('updated_at = ?')
-  values.push(Date.now())
-  values.push(matrixUserId)
-  const result = db.prepare(`UPDATE ${USERS_TABLE} SET ${sets.join(', ')} WHERE matrix_user_id = ?`).run(...values)
-  return result.changes > 0
-}
-
 export function updateUserPassword(userId: UserId, password: string): boolean {
   const db = getDb()
   if (!db) return false
@@ -302,38 +225,6 @@ export function createUser(input: {
   return user
 }
 
-export function createFromMatrix(data: {
-  matrixUserId: string
-  username: string
-  displayName: string
-  avatarUrl: string
-  homeserverUrl: string
-  role: UserRole
-  status?: UserStatus
-}): UserRecord | null {
-  const db = getDb()
-  if (!db) return null
-  const now = Date.now()
-  db.prepare(
-    `INSERT INTO ${USERS_TABLE} (username, password_hash, role, status, created_at, updated_at, matrix_user_id, matrix_display_name, matrix_avatar_url, matrix_homeserver_url, auth_source)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run(
-    data.username,
-    '', // No local password for Matrix users
-    data.role,
-    data.status || 'active',
-    now,
-    now,
-    data.matrixUserId,
-    data.displayName,
-    data.avatarUrl,
-    data.homeserverUrl,
-    'matrix'
-  )
-  // Matrix 外部身份默认零授权；管理端如需授权必须显式调用 replaceUserProfiles。
-  return findByMatrixUserId(data.matrixUserId)
-}
-
 export function updateUser(input: {
   userId: UserId
   username?: string
@@ -389,35 +280,25 @@ export function deleteUser(userId: UserId): boolean {
   }
 }
 
-type UserDatabase = NonNullable<ReturnType<typeof getDb>>
-
-function replaceUserProfilesWithDb(
-  db: UserDatabase,
-  id: number,
-  profiles: string[],
-  defaultProfile: string | null | undefined,
-  now: number,
-): void {
-  const uniqueProfiles = [...new Set(profiles.map(profile => profile.trim()).filter(Boolean))]
-  const defaultName = defaultProfile && uniqueProfiles.includes(defaultProfile) ? defaultProfile : uniqueProfiles[0] || null
-  db.prepare(`DELETE FROM ${USER_PROFILES_TABLE} WHERE user_id = ?`).run(id)
-  const stmt = db.prepare(
-    `INSERT INTO ${USER_PROFILES_TABLE} (user_id, profile_name, is_default, created_at) VALUES (?, ?, ?, ?)`
-  )
-  uniqueProfiles.forEach(profile => {
-    stmt.run(id, profile, profile === defaultName ? 1 : 0, now)
-  })
-}
-
 export function replaceUserProfiles(userId: UserId, profiles: string[], defaultProfile?: string | null): void {
   const db = getDb()
   if (!db) return
   const id = normalizeUserId(userId)
   if (!id) return
 
+  const uniqueProfiles = [...new Set(profiles.map(profile => profile.trim()).filter(Boolean))]
+  const defaultName = defaultProfile && uniqueProfiles.includes(defaultProfile) ? defaultProfile : uniqueProfiles[0] || null
+  const now = Date.now()
+
   db.exec('BEGIN')
   try {
-    replaceUserProfilesWithDb(db, id, profiles, defaultProfile, Date.now())
+    db.prepare(`DELETE FROM ${USER_PROFILES_TABLE} WHERE user_id = ?`).run(id)
+    const stmt = db.prepare(
+      `INSERT INTO ${USER_PROFILES_TABLE} (user_id, profile_name, is_default, created_at) VALUES (?, ?, ?, ?)`
+    )
+    uniqueProfiles.forEach(profile => {
+      stmt.run(id, profile, profile === defaultName ? 1 : 0, now)
+    })
     db.exec('COMMIT')
   } catch (err) {
     db.exec('ROLLBACK')
@@ -426,58 +307,21 @@ export function replaceUserProfiles(userId: UserId, profiles: string[], defaultP
   userAccessChanged(id)
 }
 
-export function updateMatrixUserAccess(
-  matrixUserId: string,
-  data: {
-    role?: UserRole
-    status?: UserStatus
-    profiles: string[]
-    defaultProfile?: string | null
-  },
-): UserRecord | null {
+export function createDefaultSuperAdmin(): UserRecord | null {
   const db = getDb()
   if (!db) return null
-  const current = findByMatrixUserId(matrixUserId)
-  if (!current) return null
-  const sets: string[] = []
-  const values: (string | number)[] = []
-  if (data.role !== undefined) {
-    sets.push('role = ?')
-    values.push(data.role)
-  }
-  if (data.status !== undefined) {
-    sets.push('status = ?')
-    values.push(data.status)
-  }
-  const now = Date.now()
-
-  db.exec('BEGIN')
-  try {
-    if (sets.length > 0) {
-      sets.push('updated_at = ?')
-      values.push(now, matrixUserId)
-      db.prepare(`UPDATE ${USERS_TABLE} SET ${sets.join(', ')} WHERE matrix_user_id = ?`).run(...values)
-    }
-    replaceUserProfilesWithDb(db, current.id, data.profiles, data.defaultProfile, now)
-    db.exec('COMMIT')
-  } catch (err) {
-    db.exec('ROLLBACK')
-    throw err
-  }
-  userAccessChanged(current.id)
-  return findByMatrixUserId(matrixUserId)
-}
-
-export function createSuperAdmin(username: string, password: string): UserRecord | null {
-  const db = getDb()
-  if (!db) return null
-  if (!username || !password) return null
 
   const now = Date.now()
   db.prepare(
     `INSERT INTO ${USERS_TABLE} (username, password_hash, role, status, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?)`
-  ).run(username, hashPassword(password), 'super_admin', 'active', now, now)
+  ).run(DEFAULT_USERNAME, hashPassword(DEFAULT_PASSWORD), 'super_admin', 'active', now, now)
 
-  return findUserByUsername(username)
+  return findUserByUsername(DEFAULT_USERNAME)
+}
+
+export function bootstrapDefaultSuperAdmin(username: string, password: string): UserRecord | null {
+  if (countUsers() > 0) return null
+  if (username !== DEFAULT_USERNAME || password !== DEFAULT_PASSWORD) return null
+  return createDefaultSuperAdmin()
 }

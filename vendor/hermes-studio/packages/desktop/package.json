@@ -1,12 +1,12 @@
 {
-  "name": "swarmstudio",
+  "name": "hermes-studio",
   "desktopName": "com.hermeswebui.studio.desktop",
   "version": "0.8.44",
-  "description": "AIStudio desktop distribution with bundled Python runtime and hermes-agent",
-  "homepage": "https://hermes-studio.ai",
+  "description": "Ekko Studio desktop app for multi-agent chat, coding, and visual workflows, with bundled local runtimes.",
+  "homepage": "https://ekkostudio.xyz",
   "author": {
-    "name": "AIStudio Contributors",
-    "email": "noreply@swarmstudio.local"
+    "name": "Ekko Studio Contributors",
+    "email": "noreply@hermes-studio.local"
   },
   "license": "BSL-1.1",
   "private": true,

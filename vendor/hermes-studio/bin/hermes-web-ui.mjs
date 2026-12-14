@@ -24,11 +24,7 @@ const LOGIN_LOCK_FILE = join(WEB_UI_HOME, '.login-lock.json')
 const WEB_UI_DB_FILE = join(WEB_UI_HOME, 'hermes-web-ui.db')
 const DEFAULT_PORT = 8648
 const DEFAULT_USERNAME = 'admin'
-// HERMES_CUSTOM[SecNoDefaultCred] BEGIN: 出厂默认口令移除（安全轮 M8b，2026-10-16）
-// reset-default-login 改为每次生成随机密码；凭据落 <home>/admin-login.json（0600，
-// 供桌面主进程代理自动登录复用），并打印一次。
-const ADMIN_LOGIN_FILE = join(WEB_UI_HOME, 'admin-login.json')
-// HERMES_CUSTOM[SecNoDefaultCred] END
+const DEFAULT_PASSWORD = '123456'
 const DEFAULT_RESTART_GRACE_MS = 5000
 const DEFAULT_STOP_GRACE_MS = 15000
 const STOP_POLL_INTERVAL_MS = 500
@@ -573,18 +569,6 @@ function hashPassword(password) {
   return `scrypt:${salt}:${hash}`
 }
 
-// HERMES_CUSTOM[SecNoDefaultCred] BEGIN: 随机密码建号/重置（安全轮 M8b，2026-10-16）
-// 旧行为=每次重置回出厂 admin/123456（已知默认口令的再生产源）。新行为=每次生成
-// 随机密码，凭据写 <home>/admin-login.json（0600，桌面主进程自动登录复用）并打印。
-function generateAdminPassword() {
-  return randomBytes(15).toString('base64url')
-}
-
-function writeAdminLoginFile(username, password) {
-  writeFileSync(ADMIN_LOGIN_FILE, `${JSON.stringify({ username, password, createdAt: Date.now() })}\n`, { mode: 0o600 })
-  try { chmodSync(ADMIN_LOGIN_FILE, 0o600) } catch { /* best-effort */ }
-}
-
 async function resetDefaultLogin(options = {}) {
   const { silent = false } = options
   mkdirSync(WEB_UI_HOME, { recursive: true })
@@ -605,8 +589,7 @@ async function resetDefaultLogin(options = {}) {
     `)
 
     const now = Date.now()
-    const password = generateAdminPassword()
-    const passwordHash = hashPassword(password)
+    const passwordHash = hashPassword(DEFAULT_PASSWORD)
     const existing = db.prepare('SELECT id FROM users WHERE username = ?').get(DEFAULT_USERNAME)
     if (existing?.id) {
       db.prepare(
@@ -614,24 +597,26 @@ async function resetDefaultLogin(options = {}) {
          SET password_hash = ?, role = 'super_admin', status = 'active', updated_at = ?
          WHERE id = ?`
       ).run(passwordHash, now, existing.id)
-    } else {
-      db.prepare(
-        `INSERT INTO users (username, password_hash, role, status, created_at, updated_at)
-         VALUES (?, ?, 'super_admin', 'active', ?, ?)`
-      ).run(DEFAULT_USERNAME, passwordHash, now, now)
+      if (!silent) {
+        console.log(`  ✓ Reset default login: ${DEFAULT_USERNAME} / ${DEFAULT_PASSWORD}`)
+        console.log(`    Database: ${WEB_UI_DB_FILE}`)
+      }
+      return { path: WEB_UI_DB_FILE, username: DEFAULT_USERNAME, password: DEFAULT_PASSWORD, action: 'updated' }
     }
-    writeAdminLoginFile(DEFAULT_USERNAME, password)
+
+    db.prepare(
+      `INSERT INTO users (username, password_hash, role, status, created_at, updated_at)
+       VALUES (?, ?, 'super_admin', 'active', ?, ?)`
+    ).run(DEFAULT_USERNAME, passwordHash, now, now)
     if (!silent) {
-      console.log(`  ✓ ${existing?.id ? 'Reset' : 'Created'} login: ${DEFAULT_USERNAME} / ${password}`)
-      console.log(`    (random password, shown once; also stored at ${ADMIN_LOGIN_FILE})`)
+      console.log(`  ✓ Created default login: ${DEFAULT_USERNAME} / ${DEFAULT_PASSWORD}`)
       console.log(`    Database: ${WEB_UI_DB_FILE}`)
     }
-    return { path: WEB_UI_DB_FILE, username: DEFAULT_USERNAME, password, action: existing?.id ? 'updated' : 'created' }
+    return { path: WEB_UI_DB_FILE, username: DEFAULT_USERNAME, password: DEFAULT_PASSWORD, action: 'created' }
   } finally {
     db.close()
   }
 }
-// HERMES_CUSTOM[SecNoDefaultCred] END
 
 async function main() {
   const command = process.argv[2] || 'start'
@@ -655,7 +640,7 @@ Commands:
   status             Show server status
   plugins            Create, register and debug standalone plugins
   clear-login-locks  Delete the login IP lock file
-  reset-default-login Create or reset the default login (${DEFAULT_USERNAME} / random password, shown once)
+  reset-default-login Create or reset the default login (${DEFAULT_USERNAME} / ${DEFAULT_PASSWORD})
   update             Update to latest version and restart
   upgrade            Alias for update
   version            Show version number

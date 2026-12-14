@@ -229,7 +229,6 @@ import {
   mergeAutomationMutationToolDenylist,
   mergeOffPeakMutationToolDenylist,
 } from "#src/zcode-agent/automationToolPolicy.js";
-import type { V4ImportSessionParams, V4ImportSessionResult } from "@zcode/shared/zcode-protocol-v4";
 import { ZCODE_AGENT_RUNTIME_UNAVAILABLE_CODE } from "./zcodeAgent.js";
 import { createContextCompositionClient } from "#src/zcode-agent/contextCompositionClient.js";
 import {
@@ -4791,11 +4790,7 @@ export function createZCodeAgentService(
         throw new Error("project.creation-unavailable");
       }
       const startedAt = Date.now();
-      // 历史导入只写会话，不执行模型；不得要求调用方先配置 provider/API Key。
-      // 普通新会话仍走模型执行门禁，避免把无配置导入的放行扩散到真实模型调用。
-      const client = params.importedHistory
-        ? await getReadOnlyClient(params)
-        : await getClient(params);
+      const client = await getClient(params);
       await ensureAccountProviderConfigSynced({
         client,
         reason: "session_create",
@@ -7552,88 +7547,6 @@ export function createZCodeAgentService(
         );
       } catch {
         return emptyInputPredictionResult("unavailable", params.requestId);
-      }
-    },
-
-    // overlay 002-import-session-rpc（#22 多源导入写入面）：外部历史事实写入 task index，
-    // legacy snapshot 只作迁移备份。tool 行并入 assistant，"[tool]" 前缀保留来源语义。
-    async importSessionV4(params: V4ImportSessionParams) {
-      const { randomUUID } = await import("node:crypto");
-      const { TaskIndexRepo } = await import("../session/taskIndexRepo.js");
-      const { buildSearchableTextFromMessages, writeImportedClaudeTaskSnapshot } =
-        await import("../session/claude-native/persistImportedClaudeTask.js");
-      if (params.rows.length === 0) {
-        throw new Error("fault.importSession.noRows");
-      }
-      const sessionId = `import-${params.source}-${randomUUID().slice(0, 8)}`;
-      const firstAt = params.rows[0]?.at ?? Date.now();
-      const lastAt = params.rows[params.rows.length - 1]?.at ?? firstAt;
-      const meta = {
-        taskId: sessionId,
-        traceId: `trace-${sessionId}`,
-        title: `[imported:${params.source}] ${params.sourceId.slice(0, 60)}`,
-        workspacePath: params.workspacePath,
-        createdAt: Math.floor(firstAt),
-        updatedAt: Math.floor(lastAt),
-        mode: "build" as const,
-        migrationSource: params.source,
-        status: "completed" as const,
-      };
-      const messages = params.rows.map((r) => ({
-        role: r.role === "user" ? ("user" as const) : ("assistant" as const),
-        content: r.role === "tool" ? `[tool] ${r.text}` : r.text,
-        timestamp: Math.floor(r.at),
-      }));
-      const snapshot = await service.createSession({
-        workspacePath: params.workspacePath,
-        ...(params.projectId ? { projectId: params.projectId } : {}),
-        sessionId,
-        sessionTraceId: meta.traceId,
-        persistence: "immediate",
-        importedHistory: {
-          source: params.source,
-          title: meta.title,
-          createdAt: meta.createdAt,
-          updatedAt: meta.updatedAt,
-          messages,
-        },
-      });
-      const sessionFileMeta = {
-        ...meta,
-        taskId: snapshot.session.sessionId,
-        traceId: snapshot.session.traceId ?? meta.traceId,
-      };
-      const sessionMessages = messages.map((message, i) => ({
-        ...message,
-        id: `${snapshot.session.sessionId}-${i}`,
-      }));
-      const repo = new TaskIndexRepo();
-      try {
-        const created = await repo.applyCliFacts({
-          meta: sessionFileMeta,
-          lastOutcome: "completed",
-        });
-        await writeImportedClaudeTaskSnapshot({
-          sessionFile: { meta: sessionFileMeta, messages: sessionMessages },
-        });
-        const taskMeta = await repo.updateTaskPresentation({
-          workspacePath: created.workspacePath,
-          ...(created.workspaceIdentity ? { workspaceIdentity: created.workspaceIdentity } : {}),
-          taskId: created.taskId,
-          presentation: { migrationSource: params.source },
-          searchableText: buildSearchableTextFromMessages(sessionMessages),
-        });
-        if (!taskMeta) throw new Error("importSession task index did not persist session facts");
-        return {
-          sessionId: taskMeta.taskId,
-          rowsWritten: sessionMessages.length,
-        } satisfies V4ImportSessionResult;
-      } finally {
-        try {
-          repo.close();
-        } catch {
-          /* best-effort */
-        }
       }
     },
 

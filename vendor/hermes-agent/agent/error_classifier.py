@@ -1241,13 +1241,6 @@ def classify_api_error(
     extra = _shape_context(c, verdict, hooked=stage in (_plugin_verdict, _profile_verdict))
     if extra:
         verdict = {**verdict, "error_context": {**(verdict.get("error_context") or {}), **extra}}
-    # run24 根治（2026-11-01，用户令「根治」）：EmptyStreamError=流式响应被上游掐断
-    # （terminal incomplete 物理重试耗尽后抛出，707 补丁族），自我声明 retryable——
-    # 显式归类 timeout（传输流断语义），否则落入 unknown 不在自动恢复梯子资格清单
-    # （_LADDER_REASONS={overloaded,server_error,timeout}），回合耗尽即死、无自恢复
-    # （run24 四现场：22:08 熔断群静默/23:49 系分停滞/03:11 编码中断/11:23 改判回合死）。
-    if type(error).__name__ == "EmptyStreamError":
-        verdict = _v(FailoverReason.timeout, retryable=True)
     message = _extract_message(error, body)
     if verdict["reason"] in (_R.auth, _R.auth_permanent):
         # An auth refusal from a non-stock route names the host, so a credential posted to the

@@ -3,15 +3,7 @@ import { fetchPetdexAsset, fetchPetdexManifest } from '../services/pets/petdex'
 
 export async function manifest(ctx: Context) {
   const force = ctx.query.force === '1' || ctx.query.force === 'true'
-  // overlay[offline]（2026-11-04 Windows 离线回归批）：原实现无 try/catch，离线
-  // 拉取异常穿透到 Koa 默认错误处理 → 裸 500 纯文本（回归实测 10.7s 后失败且
-  // 无 JSON 体）；收敛为 502 结构化错误，与 announcements 失败形态对齐。
-  try {
-    ctx.body = await fetchPetdexManifest({ force })
-  } catch {
-    ctx.status = 502
-    ctx.body = { ok: false, error: 'petdex_fetch_failed' }
-  }
+  ctx.body = await fetchPetdexManifest({ force })
 }
 
 export async function asset(ctx: Context) {

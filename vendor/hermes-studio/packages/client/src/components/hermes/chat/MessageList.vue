@@ -21,7 +21,6 @@ import { useI18n } from "vue-i18n";
 import VirtualMessageList from "./VirtualMessageList.vue";
 import MessageItem from "./MessageItem.vue";
 import { positionTaskPlansAtTurnEnd } from "@/utils/task-plan";
-import { isSurfaceToolName } from "@/custom/chat/ekko-ui/protocol";
 import { parseContentBlocks, blocksQueuePreview } from "@/utils/content-blocks";
 import LiveReasoningStatus from "./LiveReasoningStatus.vue";
 import ToolRunCard from "./ToolRunCard.vue";
@@ -35,7 +34,6 @@ import { messageScrollPositionKey, rememberMessageScrollPosition } from "./messa
 import { chatSessionAgentAvatar, personAvatarAnimation, personAvatarStyle } from "@/utils/chat-agent-avatar";
 import { parseThinking } from "@/utils/thinking-parser";
 import { groupCompletedToolsByRun } from "./tool-run-grouping";
-import GatewayNoticeBanner from "@/custom/chat/components/GatewayNoticeBanner.vue";
 import { useMessageSelection } from './useMessageSelection';
 import type { MessageSelectionRow } from './message-selection';
 import { desktopBridge } from '@/utils/desktop-bridge';
@@ -258,12 +256,9 @@ const displayMessages = computed(() => {
   const currentToolIds = new Set(currentToolCalls.value.map((tool) => tool.id));
   const renderedMessages = messages
     .filter((m) => {
-      // 交互 Surface 是用户必须看到的界面，不是可隐藏的工具轨迹。
-      const isSurface = m.role === "tool" && isSurfaceToolName(m.toolName);
-      if (props.hideToolCalls && m.role === "tool" && !isSurface) return false;
+      if (props.hideToolCalls && m.role === "tool") return false;
       if (m.id === chatStore.focusMessageId && !props.hideReasoning) return true;
       if (m.role === "tool") {
-        if (isSurface) return true;
         return toolTraceVisible.value && !!m.toolName && !(isRunIndicatorActive.value && currentToolIds.has(m.id));
       }
       if (m.role === "assistant" && !hasRenderableAssistantContent(m)) return false;
@@ -475,9 +470,9 @@ const showHistoryArchiveLink = computed(() => {
 
 const historyArchiveHref = computed(() => {
   const session = chatStore.activeSession;
-  if (!session?.id) return "#/app/history";
+  if (!session?.id) return "#/hermes/history";
   const profileQuery = session.profile ? `?profile=${encodeURIComponent(session.profile)}` : "";
-  return `#/app/history/session/${encodeURIComponent(session.id)}${profileQuery}`;
+  return `#/hermes/history/session/${encodeURIComponent(session.id)}${profileQuery}`;
 });
 
 const forkLineage = computed(() => {
@@ -486,7 +481,7 @@ const forkLineage = computed(() => {
   return {
     parentSessionId: session.parentSessionId,
     parentTitle: session.parentTitle || session.parentSessionId,
-    parentHref: `#/app/history/session/${encodeURIComponent(session.parentSessionId)}${session.profile ? `?profile=${encodeURIComponent(session.profile)}` : ""}`,
+    parentHref: `#/hermes/history/session/${encodeURIComponent(session.parentSessionId)}${session.profile ? `?profile=${encodeURIComponent(session.profile)}` : ""}`,
     canSwitchParent: chatStore.sessions.some((item) => item.id === session.parentSessionId),
     lastRole: session.parentLastMessageRole || "",
     lastMessage: session.parentLastMessage || "",
@@ -505,24 +500,6 @@ async function openForkParent(event?: MouseEvent) {
 }
 
 async function handleApproval(choice: "once" | "session" | "always" | "deny") {
-  // HERMES_CUSTOM[IdeApprovalLearning] BEGIN
-  // R2 批准即学习：上游 MessageList 按钮改为发 CustomEvent（不新增 props/emit，
-  // 避免波及全部调用点）；overlay IdeChatPane 捕获后做记忆+提示再转发
-  // respondApproval。无监听（ChatPanel 等场景）时退化为直接响应，语义零变化。
-  if (typeof window !== "undefined") {
-    const pending = chatStore.activePendingApproval;
-    window.dispatchEvent(
-      new CustomEvent("overlay:approval-decision", {
-        detail: {
-          choice,
-          sessionId: chatStore.activeSessionId,
-          toolName: pending?.description ?? "",
-          command: pending?.command ?? "",
-        },
-      }),
-    );
-  }
-  // HERMES_CUSTOM[IdeApprovalLearning] END
   try {
     await chatStore.respondApproval(choice);
   } catch {
@@ -828,7 +805,6 @@ defineExpose({
 
 <template>
   <div ref="pageRoot" data-studio-page-root class="message-list-shell" :aria-busy="isSearchLoading">
-    <GatewayNoticeBanner :session-id="chatStore.activeSessionId" :messages="chatStore.messages" />
     <NDropdown trigger="manual" placement="bottom-start" :show="selectionMenu.show"
       :x="selectionMenu.x" :y="selectionMenu.y" :options="selectionMenuOptions"
       @select="selectFromMenu" @clickoutside="selectionMenu.show = false" @update:show="selectionMenu.show = $event" />

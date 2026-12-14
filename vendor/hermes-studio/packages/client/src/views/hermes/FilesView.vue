@@ -112,14 +112,7 @@ async function loadFromRoute() {
     }
 
     if (generation === loadGeneration && filePath) {
-      // overlay[perm]（2026-11-04 Windows 离线回归批）：?file= 深链与 FileList 打开
-      // 同口径——非 super 用户 read 403 时给显式权限提示，不再静默无操作。
-      try {
-        await filesStore.openEditor(filePath, { profile })
-      } catch (err: any) {
-        const forbidden = String(err?.message || '').includes('API Error 403')
-        message.error(forbidden ? t('files.openSuperadminRequired') : (err.message || t('files.backendError')))
-      }
+      await filesStore.openEditor(filePath, { profile })
     }
   } finally {
     if (generation === loadGeneration) initializing.value = false

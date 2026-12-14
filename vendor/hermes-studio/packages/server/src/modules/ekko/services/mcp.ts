@@ -184,7 +184,7 @@ export function injectManagedEkkoMcpServers(
       result.targets.push({
         profile,
         status: 'skipped',
-        reason: `existing ${unmanagedCollision.name} MCP server is not managed by AIStudio`,
+        reason: `existing ${unmanagedCollision.name} MCP server is not managed by Ekko Studio`,
       })
       continue
     }

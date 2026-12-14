@@ -42,8 +42,6 @@ import { findWorktreeRoot, resolveDefaultSkillRoots } from "./roots.js";
 
 const ZCODE_DIR = ".zcode";
 const AGENTS_DIR = ".agents";
-// Ycode 分叉（overlay 009）：用户级 `.claude/skills` 兼容根的监听边界，用法见 createSharedSkillCatalogEntry。
-const CLAUDE_DIR = ".claude";
 
 export interface SkillCatalogSourceOptions {
   /** 不传时取当前用户目录。 */
@@ -226,8 +224,6 @@ async function createSharedSkillCatalogEntry(
     bounds: [
       join(home, ZCODE_DIR),
       join(home, AGENTS_DIR),
-      // Ycode 分叉（overlay 009）：兼容根与原生根同等待遇——skills 子目录缺失时只在 ~/.claude 之内向上找锚点。
-      join(home, CLAUDE_DIR),
       projectBound,
       ...(options.additionalDirectories ?? []),
       options.pluginStorageRoot,

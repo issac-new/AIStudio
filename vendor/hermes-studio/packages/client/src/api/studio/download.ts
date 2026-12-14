@@ -1,4 +1,4 @@
-import { ensureDesktopAuthReady, getActiveProfileName, getApiKey, getBaseUrlValue } from '../client'
+import { getActiveProfileName, getApiKey, getBaseUrlValue } from '../client'
 
 function safeDecodeURIComponent(value: string): string {
   try {
@@ -49,7 +49,7 @@ export function inferDownloadFileName(filePath: string, fileName?: string): stri
  * Construct a download URL with auth token as query parameter.
  * Token is passed via query param because <a> tags cannot set headers.
  */
-export function getDownloadUrl(filePath: string, fileName?: string, profile?: string | null, root?: string): string {
+export function getDownloadUrl(filePath: string, fileName?: string, profile?: string | null): string {
   const base = getBaseUrlValue()
 
   // Guard: if filePath is already a full download URL, extract the real path
@@ -75,40 +75,18 @@ export function getDownloadUrl(filePath: string, fileName?: string, profile?: st
   const explicitProfile = normalizeProfile(profile)
   const profileName = profile === undefined ? getActiveProfileName() : explicitProfile
   if (profileName) params.set('profile', profileName)
-  // workspaceRoot 模式：下载路径相对 root，缺 root 会在默认根下 404
-  if (root) params.set('root', root)
   const token = getApiKey()
   if (token) params.set('token', token)
   return `${base}/api/studio/files/download?${params.toString()}`
-}
-
-
-/**
- * fetch 下载/预览路径：安全加固（SecNoQueryToken）后 query token 不再被服务端
- * 接受，且 token 出现在 URL 会泄露到日志/Referer。fetch 能带 header，故剥离
- * URL token 并改用 Authorization。
- */
-function authenticatedRequest(url: string): { url: string; headers: Record<string, string> } {
-  const [base, query = ''] = url.split('?')
-  let nextUrl = url
-  if (query) {
-    const params = new URLSearchParams(query)
-    params.delete('token')
-    const rest = params.toString()
-    nextUrl = rest ? `${base}?${rest}` : base
-  }
-  const token = getApiKey()
-  return { url: nextUrl, headers: token ? { Authorization: `Bearer ${token}` } : {} }
 }
 
 /**
  * Download a file. Uses fetch to detect errors, then creates a blob URL
  * for the browser download. Throws with error message on failure.
  */
-export async function downloadFile(filePath: string, fileName?: string, profile?: string | null, root?: string): Promise<void> {
-  await ensureDesktopAuthReady()
-  const request = authenticatedRequest(getDownloadUrl(filePath, fileName, profile, root))
-  const res = await fetch(request.url, { headers: request.headers })
+export async function downloadFile(filePath: string, fileName?: string, profile?: string | null): Promise<void> {
+  const url = getDownloadUrl(filePath, fileName, profile)
+  const res = await fetch(url)
   if (!res.ok) {
     const body = await res.json().catch(() => ({ error: `HTTP ${res.status}` }))
     throw new Error(body.error || `Download failed: ${res.status}`)
@@ -128,10 +106,9 @@ export async function downloadFile(filePath: string, fileName?: string, profile?
  * Get preview file content.
  * Throws with error message on failure.
  */
-export async function fetchFileText(filePath: string, fileName?: string, profile?: string | null, root?: string): Promise<string> {
-  await ensureDesktopAuthReady()
-  const request = authenticatedRequest(getDownloadUrl(filePath, fileName, profile, root))
-  const res = await fetch(request.url, { headers: request.headers })
+export async function fetchFileText(filePath: string, fileName?: string, profile?: string | null): Promise<string> {
+  const url = getDownloadUrl(filePath, fileName, profile)
+  const res = await fetch(url)
   if (!res.ok) {
     const body = await res.json().catch(() => ({ error: `HTTP ${res.status}` }))
     throw new Error(body.error || `Preview failed: ${res.status}`)

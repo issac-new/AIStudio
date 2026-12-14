@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import * as profilesApi from '@/api/hermes/profiles'
 import type { HermesProfile, HermesProfileDetail } from '@/api/hermes/profiles'
-import { fetchAgentAvailabilitySnapshot } from '@/api/agent-status'
+import { fetchAgentStatusSnapshot } from '@/api/agent-status'
 import { useAppStore } from './app'
 
 const ACTIVE_PROFILE_STORAGE_KEY = 'hermes_active_profile_name'
@@ -65,16 +65,19 @@ export const useProfilesStore = defineStore('profiles', () => {
   async function fetchHermesProfiles() {
     loading.value = true
     try {
-      // G2（2026-10-10）：改吃无超管闸的 availability 端点（hermesReady 服务端算好，
-      // 不泄漏 path）——普通账号不再触发 /api/agents/status 403 全局权限 toast。
-      const [profilesResult, availResult] = await Promise.allSettled([
+      const [profilesResult, statusResult] = await Promise.allSettled([
         profilesApi.fetchProfiles(),
-        fetchAgentAvailabilitySnapshot(),
+        fetchAgentStatusSnapshot(),
       ])
       if (profilesResult.status === 'rejected') throw profilesResult.reason
       profiles.value = profilesResult.value
+      const hermes = statusResult.status === 'fulfilled'
+        ? statusResult.value.agents.find(agent => agent.id === 'hermes')
+        : undefined
       hermesAvailable.value = Boolean(
-        availResult.status === 'fulfilled' && availResult.value.hermesReady,
+        hermes?.installed
+        && hermes.source !== 'not-installed'
+        && hermes.path,
       )
       activeProfile.value = profiles.value.find(profile => profile.active) ?? null
       clearAllSessionCaches()

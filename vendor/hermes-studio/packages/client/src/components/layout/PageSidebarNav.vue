@@ -33,7 +33,7 @@ function openChat() {
 
 function openHistory() {
   if (props.active === 'history') return
-  void router.push('/app/history')
+  void router.push({ name: 'hermes.history' })
 }
 
 function openConnections() {

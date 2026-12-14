@@ -465,16 +465,14 @@ export const OFFICIAL_PLUGIN_DEFINITIONS: readonly OfficialPluginDefinition[] = 
     version: "0.8.0",
   },
   {
-    // 上游产品决策：默认关闭（携带系统 Helper 依赖，首启即拉 Helper）。Ycode fork
-    // （overlay 006，2026-10-21 v3.16.1 基线轮；2026-11-23 随 zcode 4.0.0 重锚）只翻转
-    // 默认启用：上游已自带 apps/zcode-cli/packages/zcode-cua-plugin 载荷（本补丁不再
-    // 补包）；003/004 把 CUA 运行时活体化为进程内 node-backend（mac=JXA+screencapture），
-    // 无 Helper/无 sharp，「默认关」的成本依据在本 fork 不成立；SwarmStudio 的电脑操作
-    // 开关（/api/ide/computer-use → setPluginEnabled）承担显式关停，用户落盘的
-    // enabledPlugins[id]=false 继续压过默认值（判定式 enabledPlugins[id] ?? defaultEnabled）。
-    // 与 packages/shared/src/plugin-marketplaces.ts 名单同步（bootstrap 单测机械对照两者）。
-    // ZCODE_CUA_DISABLE=1 仍为 fail-closed 总闸。
-    defaultEnabled: true,
+    // 产品决策：电脑控制回退为默认关闭，需用户在设置页显式开启。
+    // 因此这里不声明 defaultEnabled——computer-use 携带 MCP server 与系统 Helper 依赖，
+    // 默认开启意味着每个新用户首启即注入整套工具集并拉起 Helper。
+    // 「defaultEnabled 仅限内容型插件」的旧约定随之恢复完整。
+    // 判定式是 enabledPlugins[id] ?? defaultEnabled：曾在设置页手动开过的用户已落盘
+    // 显式 true，不受本次默认值变更影响。改回默认开启时，需同步
+    // packages/shared/src/plugin-marketplaces.ts 的名单（bootstrap 单测机械对照两者）、
+    // isZCodeCuaInternalFeatureEnabled（打包层默认 true）与输入框入口 hidden 默认值的联动语义。
     name: "computer-use",
     hostMcpServerNames: ["node_repl"],
     // 用户露出名统一为「Computer Use / 电脑控制」。包名与 producer workspace 包仍保持 zcode-cua，

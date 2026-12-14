@@ -24,9 +24,6 @@ const KNOWN_KEYS = new Set([
   'context_length', 'rate_limit_delay',
   'request_timeout_seconds', 'stale_timeout_seconds',
   'discover_models', 'extra_body', 'extra_headers', 'catalog_provider', 'runtime_provider', 'auth_provider', 'auth_scope',
-  // overlay[modelpool]（补丁 812）：投影条目携带的会话亲和头（python 侧 config_providers.py
-  // 原生消费），studio 归一化视图须识别，否则每次解析告警 unknown key。
-  'session_affinity_header',
 ])
 
 // Config is parsed repeatedly by model, provider, and context lookups.

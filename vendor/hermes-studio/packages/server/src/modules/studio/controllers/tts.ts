@@ -572,7 +572,7 @@ async function synthesizeVoiceProxyText(ctx: Context, text: string) {
     }
     ctx.status = statusForTtsError(error)
     ctx.body = {
-      error: 'AIStudio TTS failed',
+      error: 'Ekko Studio TTS failed',
       detail: sanitizeTtsError(error),
     }
   }

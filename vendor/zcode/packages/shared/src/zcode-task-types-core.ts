@@ -57,9 +57,8 @@ export interface ZCodeGlmAgentModelStateUpdatePayload {
     tokens: number;
   };
 }
-/** 外部历史迁移来源。运行时 schema 与 realtime 投影共用此词表，禁止另写 Literal 副本。 */
-export const zcodeTaskMigrationSourceValues = ["claudeCode", "codex", "kimi"] as const;
-export type ZCodeTaskMigrationSource = (typeof zcodeTaskMigrationSourceValues)[number];
+/** 外部历史迁移来源。当前只落 Claude Code，后续其它来源继续在这里扩展。 */
+export type ZCodeTaskMigrationSource = "claudeCode";
 export type ZCodeTaskGoalStatus = "active" | "paused" | "budget_limited" | "complete";
 export type ZCodeTaskTargetChangedAction =
   | "set"

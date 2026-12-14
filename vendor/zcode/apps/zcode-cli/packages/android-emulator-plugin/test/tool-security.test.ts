@@ -183,19 +183,7 @@ test("Java SDK scripts require a validated JDK instead of running their Java fal
   const java = path.join(jdk, "bin", windows ? "java.exe" : "java");
   await mkdir(path.dirname(java), { recursive: true });
   if (windows) await copyFile(process.execPath, java);
-  else {
-    await writeFile(
-      java,
-      `#!/bin/sh
-if [ "$1" = "-version" ]; then
-  printf 'openjdk version "${process.env.ANDROID_PLUGIN_JDK_MAJOR}.0.0"\\n' >&2
-  exit 0
-fi
-printf 'trusted-tool\\n'
-`,
-    );
-    await chmod(java, 0o755);
-  }
+  else await trustedExecutable(java);
   vi.stubEnv("JAVA_HOME", jdk);
   expect(await javaHome()).toBe(await realpath(jdk));
   expect(await findTool("sdkmanager")).toBe(await realpath(tool));

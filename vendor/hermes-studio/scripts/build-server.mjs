@@ -12,38 +12,14 @@ const serverOutDir = resolve(rootDir, 'dist/server')
 rmSync(serverOutDir, { recursive: true, force: true })
 mkdirSync(serverOutDir, { recursive: true })
 
-// overlay[build-escape]（patch 525）：custom 侧兄弟布局字面量 require
-// （'../../../../upstream/hermes-studio/…'，见 custom/server/zcode/projection-socket.ts）
-// 假设 overlay 检出在 ncwk/overlay——worktree/沙箱布局下该前缀不可解析、build:full 必炸
-// （2026-09-29 v5run4 沙箱实锤）。onResolve 把该前缀重锚到本仓根，两种布局同解。
-// 2026-10-18（661）：custom/server/controllers/ide 比 zcode 深一级，字面量是五个 ../；
-// 前缀统一按「任意层 ../ + upstream/hermes-studio/」匹配，两种深度同解。
-const overlayUpstreamEscapePlugin = {
-  name: 'overlay-upstream-escape',
-  setup(build) {
-    build.onResolve({ filter: /^(\.\.\/)+upstream\/hermes-studio\// }, (args) => {
-      const base = resolve(rootDir, args.path.replace(/^(\.\.\/)+upstream\/hermes-studio\//, ''))
-      for (const cand of [base + '.ts', base + '.tsx', resolve(base, 'index.ts'), base]) {
-        if (existsSync(cand)) return { path: cand }
-      }
-      return { path: base }
-    })
-  },
-}
-
 await esbuild.build({
-  plugins: [overlayUpstreamEscapePlugin],
   entryPoints: [resolve(rootDir, 'packages/server/src/index.ts')],
   bundle: true,
   platform: 'node',
   target: 'node23',
   format: 'cjs',
   outfile: resolve(serverOutDir, 'index.js'),
-  // miniprogram-automator（patch 608）：runtime-verify 的可选 SDK，未装时探针降级
-  // automatorSdk:false、verify 报 CAPABILITY_ABSENT——bundle 期外置，运行期解析。
-  // fsevents（2026-10-31 v0.8.0 升级轮）：macOS 可选原生依赖入锁后被打包，esbuild 无 .node
-  // loader——外置由运行期 node_modules 解析（与 node-pty/sharp 同策略）。
-  external: ['node-pty', 'node:sqlite', 'sharp', 'socket.io', 'miniprogram-automator', 'fsevents'],
+  external: ['node-pty', 'node:sqlite', 'sharp', 'socket.io'],
   define: {
     __APP_VERSION__: JSON.stringify(version),
   },
@@ -95,14 +71,11 @@ cpSync(
   { recursive: true },
 )
 
-// Studio Skills shared-root seed origin (spec 2026-11-10-ekko-hermes-skill-store-unification):
-// packaged as dist/studio-skills and seeded once into the machine-wide shared
-// root at startup — replaces the retired per-profile dist/ekko-skills copies.
-const studioSkillsOutDir = resolve(rootDir, 'dist/studio-skills')
-rmSync(studioSkillsOutDir, { recursive: true, force: true })
+const ekkoSkillsOutDir = resolve(rootDir, 'dist/ekko-skills')
+rmSync(ekkoSkillsOutDir, { recursive: true, force: true })
 cpSync(
   resolve(rootDir, 'packages/ekko-agent/skills'),
-  studioSkillsOutDir,
+  ekkoSkillsOutDir,
   { recursive: true },
 )
 

@@ -20,7 +20,7 @@ export function nativeDeviceHtml(kind: 'button' | 'manager' | 'action'): string 
   const nonce = randomBytes(18).toString('base64')
   const body = kind === 'button' ? `
     <button id="device-button" aria-haspopup="menu" aria-expanded="false" aria-controls="device-menu">
-      <span id="toolbar-icon">${icons.monitor}</span><span id="device-label">AIStudio</span><span id="device-arrow">${icons.chevron}</span>
+      <span id="toolbar-icon">${icons.monitor}</span><span id="device-label">Ekko Studio</span><span id="device-arrow">${icons.chevron}</span>
     </button><nav id="device-menu" role="menu" hidden></nav>` : kind === 'manager' ? `
     <main class="manager-shell">
       <header class="manager-header"><span class="hero-icon">${icons.monitor}</span><div><p class="eyebrow">STUDIO</p><h1 id="title"></h1><p id="description" class="muted"></p></div></header>

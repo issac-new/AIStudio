@@ -1,4 +1,4 @@
-import { request, getBaseUrlValue, getApiKey, getActiveProfileName, ensureDesktopAuthReady } from '../client'
+import { request, getBaseUrlValue, getApiKey, getActiveProfileName } from '../client'
 
 export type SkillSource = 'builtin' | 'hub' | 'local' | 'external'
 export type SkillTarget = 'hermes' | 'claude' | 'codex' | 'pi' | 'grok' | 'opencode' | 'dsh' | 'cursor' | 'antigravity'
@@ -152,34 +152,14 @@ export async function fetchSkillFiles(category: string, skill: string, target: S
   return res.files
 }
 
-/** 导出技能 ZIP（736）：带鉴权 fetch→blob（照 api/studio/theme.ts exportThemeArchive
- *  形态）；鉴权头照本文件 importSkill（Authorization + X-Hermes-Profile）。 */
-export async function exportSkillZip(category: string, skill: string, target: SkillTarget = 'hermes'): Promise<Blob> {
-  await ensureDesktopAuthReady()
-  const headers = new Headers()
-  const token = getApiKey()
-  if (token) headers.set('Authorization', `Bearer ${token}`)
-  const profile = getActiveProfileName()
-  if (profile) headers.set('X-Hermes-Profile', profile)
-  const c = encodeURIComponent(category)
-  const s = encodeURIComponent(skill)
-  const response = await fetch(`${getBaseUrlValue()}/api/hermes/skills/${c}/${s}/export${targetQuery(target)}`, { headers })
-  if (!response.ok) throw new Error(`Failed to export skill (${response.status})`)
-  return response.blob()
-}
-
 export async function fetchMemory(): Promise<MemoryData> {
   return request<MemoryData>('/api/hermes/memory')
 }
 
-export async function saveMemory(
-  section: 'memory' | 'user' | 'soul',
-  content: string,
-  expectedMtime?: string | number | null,
-): Promise<void> {
+export async function saveMemory(section: 'memory' | 'user' | 'soul', content: string): Promise<void> {
   await request('/api/hermes/memory', {
     method: 'POST',
-    body: JSON.stringify({ section, content, expected_mtime: expectedMtime ?? null }),
+    body: JSON.stringify({ section, content }),
   })
 }
 

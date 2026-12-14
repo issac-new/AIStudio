@@ -62,12 +62,7 @@ async function loadManifest(force = false) {
     manifest.value = await fetchPetdexManifest(force)
     visibleLimit.value = 96
   } catch (err: any) {
-    // overlay[offline]（2026-11-04 Windows 离线回归批）：离线/外部服务不可达时
-    // 原样透传「API Error 500 …」技术串，且与误导性空筛选文案同屏；改离线友好文案。
-    const raw = String(err?.message || '')
-    error.value = /petdex_fetch_failed|API Error 5\d\d|fetch failed|abort/i.test(raw)
-      ? t('petdex.offline')
-      : (raw || t('petdex.loadFailed'))
+    error.value = err?.message || t('petdex.loadFailed')
   } finally {
     loading.value = false
   }
@@ -148,9 +143,7 @@ onMounted(() => {
           </div>
         </div>
 
-        <!-- overlay[offline]（2026-11-04）：error 且无 manifest 时不渲染筛选行——
-             对不可达的清单做筛选没有意义 -->
-        <div v-if="manifest" class="filter-row">
+        <div class="filter-row">
           <NInput v-model:value="searchQuery" :placeholder="t('petdex.searchPlaceholder')" clearable />
           <NSelect v-model:value="kindFilter" :options="kindOptions" :placeholder="t('petdex.kindFilter')" clearable />
         </div>
@@ -191,9 +184,7 @@ onMounted(() => {
           </article>
         </div>
 
-        <!-- overlay[offline]（2026-11-04）：空筛选文案只在确有清单时出现，避免与
-             离线错误红条同屏误导「没有符合筛选的宠物」 -->
-        <NEmpty v-else-if="manifest" :description="t('petdex.empty')" />
+        <NEmpty v-else :description="t('petdex.empty')" />
 
         <div v-if="canShowMore" class="load-more">
           <NButton :disabled="loading" @click="showMore">

@@ -8,8 +8,6 @@ import AppConnectionsPanel from '@/components/hermes/connections/AppConnectionsP
 import McuDevicesPanel from '@/components/hermes/connections/McuDevicesPanel.vue'
 import RemoteDevicesPanel from '@/components/hermes/connections/RemoteDevicesPanel.vue'
 import { desktopBridge } from '@/utils/desktop-bridge'
-// overlay[s3]：App/MCU 两 tab 由 features.connectionsExtras 门控（模板引用须在此导入——缺失即整页渲染崩，2026-10-03 回归实锤）
-import { features } from '@/custom/features'
 
 type ConnectionTab = 'app' | 'mcu' | 'studio'
 
@@ -20,9 +18,6 @@ const hasRemoteDevices = desktopBridge()?.isDesktop === true && !!desktopBridge(
 
 function normalizeTab(value: unknown): ConnectionTab {
   if ((value === 'studio' || value === 'remote') && hasRemoteDevices) return 'studio'
-  // overlay[702]：extras 关闭时 app/mcu pane 已隐藏——任何落位（含缺省 'app' 与
-  // 深链 tab=app/mcu）归一到唯一可用 pane（0.8.44 起该页签改名 studio），避免指向隐藏页签。
-  if (!features.connectionsExtras) return 'studio'
   if (value === 'mcu') return value
   return 'app'
 }
@@ -59,7 +54,6 @@ function updateTab(value: string | number) {
     </PageHeader>
 
     <NTabs
-      v-if="features.connectionsExtras || hasRemoteDevices"
       :value="activeTab"
       class="connections-tabs"
       type="line"
@@ -67,21 +61,16 @@ function updateTab(value: string | number) {
       pane-class="connections-tab-pane"
       @update:value="updateTab"
     >
-      <NTabPane v-if="features.connectionsExtras" name="app" :tab="t('connections.tabs.app')" display-directive="if">
+      <NTabPane name="app" :tab="t('connections.tabs.app')" display-directive="if">
         <AppConnectionsPanel />
       </NTabPane>
-      <NTabPane v-if="features.connectionsExtras" name="mcu" :tab="t('connections.tabs.mcu')" display-directive="if">
+      <NTabPane name="mcu" :tab="t('connections.tabs.mcu')" display-directive="if">
         <McuDevicesPanel />
       </NTabPane>
       <NTabPane v-if="hasRemoteDevices" name="studio" :tab="t('studioNetwork.title')" display-directive="if">
         <RemoteDevicesPanel />
       </NTabPane>
     </NTabs>
-    <!-- overlay[702]：extras 关且无 remote 设备时 pane 全隐藏（含 superadmin——
-         650 的 isSuperAdmin 放行会渲染零页签空条），统一走明确空态。 -->
-    <div v-else class="connections-empty">
-      <span>{{ t('common.noData') }}</span>
-    </div>
   </div>
 </template>
 
@@ -94,24 +83,6 @@ function updateTab(value: string | number) {
   display: flex;
   flex-direction: column;
   background: var(--theme-content-bg, $bg-main-surface);
-}
-
-.connections-empty {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-muted);
-  font-size: 13px;
-}
-
-.connections-empty {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-muted);
-  font-size: 13px;
 }
 
 .connections-header-left {

@@ -6,10 +6,10 @@
         {
           "glass": false,
           "image-name": "hermes-logo.png",
-          "name": "SwarmStudio"
+          "name": "Ekko Studio"
         }
       ],
-      "name": "SwarmStudio",
+      "name": "Ekko Studio",
       "shadow": {
         "kind": "none",
         "opacity": 0.5

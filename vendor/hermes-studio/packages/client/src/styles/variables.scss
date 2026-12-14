@@ -13,7 +13,6 @@
   --bg-primary: #fafafa;
   --bg-primary-rgb: 250, 250, 250;
   --bg-secondary: #f0f0f0;
-  --bg-tertiary: #ebebeb;
   --bg-sidebar: #f5f5f5;
   --bg-card: #ffffff;
   --bg-card-rgb: 255, 255, 255;
@@ -37,14 +36,14 @@
   --border-light: #ebebeb;
 
   // Accent
-  --accent-primary: #0891b2;
-  --accent-hover: #0e7490;
-  --accent-muted: #6fb4c8;
+  --accent-primary: #333333;
+  --accent-hover: #1a1a1a;
+  --accent-muted: #888888;
 
   // Text
   --text-primary: #1a1a1a;
   --text-secondary: #666666;
-  --text-muted: #767676;
+  --text-muted: #999999;
   --input-placeholder-color: var(--text-muted);
   --input-border-color: rgba(var(--accent-primary-rgb), 0.18);
   --input-border-hover-color: rgba(var(--accent-primary-rgb), 0.32);
@@ -82,9 +81,9 @@
   --text-on-overlay: #ffffff;
   --accent-info: #4a90d9;
 
-  // HERMES_CUSTOM[Branding] BEGIN: RGB component variables for rgba() usage
-  --accent-primary-rgb: 8, 145, 178;
-  --accent-hover-rgb: 14, 116, 144;
+  // RGB components (for rgba() usage)
+  --accent-primary-rgb: 51, 51, 51;
+  --accent-hover-rgb: 26, 26, 26;
   --text-primary-rgb: 26, 26, 26;
   --text-secondary-rgb: 102, 102, 102;
   --text-muted-rgb: 153, 153, 153;
@@ -92,7 +91,6 @@
   --error-rgb: 198, 40, 40;
   --warning-rgb: 245, 127, 23;
   --accent-info-rgb: 74, 144, 217;
-  // HERMES_CUSTOM[Branding] END
 }
 
 .dark {
@@ -100,7 +98,6 @@
   --bg-primary: #1a1a1a;
   --bg-primary-rgb: 26, 26, 26;
   --bg-secondary: #252525;
-  --bg-tertiary: #2e2e2e;
   --bg-sidebar: #202020;
   --bg-card: #2a2a2a;
   --bg-card-rgb: 42, 42, 42;
@@ -127,14 +124,14 @@
   --overlay-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
 
   // Accent
-  --accent-primary: #22d3ee;
-  --accent-hover: #67e8f9;
-  --accent-muted: #2f8fa3;
+  --accent-primary: #e0e0e0;
+  --accent-hover: #f5f5f5;
+  --accent-muted: #888888;
 
   // Text
   --text-primary: #e0e0e0;
   --text-secondary: #a0a0a0;
-  --text-muted: #9a9a9a;
+  --text-muted: #888888;
 
   // Status
   --success: #66bb6a;
@@ -163,8 +160,8 @@
   --accent-info: #6ba3d6;
 
   // RGB components
-  --accent-primary-rgb: 34, 211, 238;
-  --accent-hover-rgb: 103, 232, 249;
+  --accent-primary-rgb: 224, 224, 224;
+  --accent-hover-rgb: 245, 245, 245;
   --text-primary-rgb: 224, 224, 224;
   --text-secondary-rgb: 160, 160, 160;
   --text-muted-rgb: 136, 136, 136;
@@ -172,7 +169,6 @@
   --error-rgb: 239, 83, 80;
   --warning-rgb: 255, 183, 77;
   --accent-info-rgb: 107, 163, 214;
-  // HERMES_CUSTOM[Branding] END
 }
 
 .comic {
@@ -266,88 +262,3 @@ $transition-normal: 0.25s ease;
     --studio-drawer-width: 100vw;
   }
 }
-// Utility
-$text-on-accent: var(--text-on-accent);
-$text-on-overlay: var(--text-on-overlay);
-$accent-info: var(--accent-info);
-
-// HERMES_CUSTOM[Branding] BEGIN: RGB SCSS variables (delegate to CSS custom properties)
-$accent-primary-rgb: var(--accent-primary-rgb);
-$accent-hover-rgb: var(--accent-hover-rgb);
-$text-primary-rgb: var(--text-primary-rgb);
-$text-muted-rgb: var(--text-muted-rgb);
-$success-rgb: var(--success-rgb);
-$error-rgb: var(--error-rgb);
-$warning-rgb: var(--warning-rgb);
-$accent-info-rgb: var(--accent-info-rgb);
-// HERMES_CUSTOM[Branding] END
-
-// HERMES_CUSTOM[color-family] BEGIN: 驾驶舱组件色板变量族（2026-09-28 明暗主题色调统一）
-// 背景：cockpit/ia2/kanban/loop/ide/matrix-chat 自定义组件 400+ 处引用
-// --color-* / --*-color / --primary* / --hover-* / --bg-* / --radius-* / --font-*
-// 家族，但本文件从未定义——全部回落组件内硬编码 fallback（#3b82f6/#e11d48/
-// #28bf5c/#059669 等非 Pure Ink 色，且双主题恒定不变），是明暗主题色调不
-// 统一的根因。此处一次定义、与既有 Pure Ink 变量同源；组件内 fallback 随之
-// 失效，两主题自动切换。
-// 注意：custom property 里的 var() 在声明元素上完成代换——引用其他变量的族
-// 必须亮暗两块各自显式声明，不能只声明在 :root。
-:root {
-  // 语义色族（= 既有 Pure Ink 同名值）
-  --color-primary: var(--accent-primary);
-  --primary: var(--accent-primary);
-  --primary-color: var(--accent-primary);
-  --color-on-accent: var(--text-on-accent);
-  --color-bg-primary: var(--bg-primary);
-  --color-bg-input: var(--bg-input);
-  --color-card: var(--bg-card);
-  --card-color: var(--bg-card);
-  --bg-page: var(--bg-primary);
-  --color-text-primary: var(--text-primary);
-  --color-text-secondary: var(--text-secondary);
-  --text-color-3: var(--text-muted);
-  --color-danger: var(--error);
-  --color-error: var(--error);
-  --danger: var(--error);
-  --error-color: var(--error);
-  --color-success: var(--success);
-  --success-color: var(--success);
-  --color-warning: var(--warning);
-  --warning-color: var(--warning);
-  --info: var(--accent-info);
-  --info-color: var(--accent-info);
-  --color-danger-rgb: var(--error-rgb);
-  --color-success-rgb: var(--success-rgb);
-  --color-warning-rgb: var(--warning-rgb);
-  --accent-secondary: var(--accent-muted);
-  --accent-primary-soft: rgba(var(--accent-primary-rgb), 0.12);
-  // 警戒底文字：两主题警告色均浅橙系，近黑恒 ≥6:1（白字压亮色 #f57f17 仅 2.7:1）
-  --text-on-warning: #1a1a1a;
-
-  // 交互面（暗色块重声明，见上注）
-  --hover-bg: rgba(0, 0, 0, 0.04);
-  --hover-color: rgba(0, 0, 0, 0.05);
-  --bg-hover: rgba(0, 0, 0, 0.04);
-  --bg-inset: rgba(0, 0, 0, 0.06);
-  --accent-bg: rgba(51, 51, 51, 0.08);
-
-  // 中性工具族（主题无关）
-  --radius: 6px;
-  --radius-sm: 3px;
-  --radius-micro: 3px;
-  --radius-standard: 6px;
-  --radius-large: 12px;
-  --radius-pill: 999px;
-  --font-mono: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
-  --font-code: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
-  --transition-fast: 0.15s ease;
-}
-
-.dark {
-  --hover-bg: rgba(255, 255, 255, 0.06);
-  --hover-color: rgba(255, 255, 255, 0.07);
-  --bg-hover: rgba(255, 255, 255, 0.06);
-  --bg-inset: rgba(255, 255, 255, 0.08);
-  --accent-bg: rgba(224, 224, 224, 0.10);
-  --accent-primary-soft: rgba(var(--accent-primary-rgb), 0.14);
-}
-// HERMES_CUSTOM[color-family] END

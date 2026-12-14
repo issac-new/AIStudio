@@ -149,22 +149,8 @@ export async function javaHome(): Promise<string | undefined> {
 
 async function validJavaHome(candidate: string): Promise<string | undefined> {
   const root = await externalPath(candidate, "directory");
-  if (!root) return undefined;
-  const executable = path.join(root, "bin", javaBin());
-  if (!(await externalPath(executable, "executable"))) return undefined;
-
-  // macOS 的 java_home 在请求版本不存在时会回退到其它大版本。
-  // 先通过 externalPath 拒绝项目内伪造可执行文件，再核对真实 JVM 的主版本，
-  // 避免把不匹配 JDK 当成有效运行环境（tool-security 回归 ISSUE-008）。
-  if (process.platform === "darwin") {
-    const expectedMajor = javaMajorVersion().split(".")[0];
-    const observed = await run([executable, "-version"], { timeout: 5000 });
-    if (!ok(observed)) return undefined;
-    const match = `${observed.stdout}\n${observed.stderr}`.match(/version "(\d+)(?:\.(\d+))?/);
-    if (!match) return undefined;
-    const actualMajor = match[1] === "1" ? match[2] : match[1];
-    if (actualMajor !== expectedMajor) return undefined;
-  }
+  if (!root || !(await externalPath(path.join(root, "bin", javaBin()), "executable")))
+    return undefined;
   return root;
 }
 

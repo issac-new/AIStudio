@@ -295,7 +295,6 @@ function handleSkillSaved() {
               :target="skillTarget"
               :readonly="selectedSkillReadonly"
               :can-pin="isHermesTarget"
-              :source="selectedSkillData?.source"
               @pin-toggled="handlePinToggled"
               @saved="handleSkillSaved"
             />

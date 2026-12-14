@@ -36,7 +36,6 @@ export interface HermesSessionRow {
   cost_status: string
   preview: string
   last_active: number
-  parent_session_id?: string | null
 }
 
 export interface HermesSessionSearchRow extends HermesSessionRow {
@@ -104,14 +103,6 @@ function sessionDbPathForProfile(profile?: string): string {
   if (name === 'default') return join(getHermesBaseDir(), 'state.db')
   return join(getHermesBaseDir(), 'profiles', name, 'state.db')
 }
-
-// HERMES_CUSTOM[v817] BEGIN
-// 会话库由 CLI 首次运行后才落盘：全新安装、从未启动的 profile 上文件缺席。
-// 读面按同文件既有口径降级为空结果，不让只读开库的异常冒成 500。
-function sessionDbExists(profile?: string): boolean {
-  return existsSync(profile ? sessionDbPathForProfile(profile) : sessionDbPath())
-}
-// HERMES_CUSTOM[v817] END
 
 function normalizeNumber(value: unknown, fallback = 0): number {
   if (value == null || value === '') return fallback
@@ -241,7 +232,7 @@ function normalizeTitleLikeQuery(query: string): string {
 function shouldUseLiteralContentSearch(query: string): boolean {
   const trimmed = query.trim()
   if (!trimmed) return false
-  if (new RegExp('[^\\p{L}\\p{N}\\s"*.-]', 'u').test(trimmed)) return true
+  if (/[^\p{L}\p{N}\s"*.-]/u.test(trimmed)) return true
 
   const tokens = trimmed.match(/"[^"]*"\*?|\S+/g)
   if (!tokens) return true
@@ -255,17 +246,17 @@ function shouldUseLiteralContentSearch(query: string): boolean {
     if (raw.startsWith('"') && raw.endsWith('"')) {
       const inner = raw.slice(1, -1)
       if (!inner.trim()) return true
-      if (!new RegExp('^[\\p{L}\\p{N}\\s.-]+$', 'u').test(inner)) return true
-      if ((inner.includes('.') || inner.includes('-')) && !new RegExp('^[\\p{L}\\p{N}]+(?:[.-][\\p{L}\\p{N}]+)*(?:\\s+[\\p{L}\\p{N}]+(?:[.-][\\p{L}\\p{N}]+)*)*$', 'u').test(inner)) return true
+      if (!/^[\p{L}\p{N}\s.-]+$/u.test(inner)) return true
+      if ((inner.includes('.') || inner.includes('-')) && !/^[\p{L}\p{N}]+(?:[.-][\p{L}\p{N}]+)*(?:\s+[\p{L}\p{N}]+(?:[.-][\p{L}\p{N}]+)*)*$/u.test(inner)) return true
       continue
     }
 
     if (raw.includes('.') || raw.includes('-')) {
-      if (!new RegExp('^[\\p{L}\\p{N}]+(?:[.-][\\p{L}\\p{N}]+)*$', 'u').test(raw)) return true
+      if (!/^[\p{L}\p{N}]+(?:[.-][\p{L}\p{N}]+)*$/u.test(raw)) return true
       continue
     }
 
-    if (!new RegExp('^[\\p{L}\\p{N}]+$', 'u').test(raw)) return true
+    if (!/^[\p{L}\p{N}]+$/u.test(raw)) return true
   }
 
   return false
@@ -321,7 +312,6 @@ function sanitizeFtsQuery(query: string): string {
   sanitized = sanitized.replace(/(^|\s)\*/g, '$1')
   sanitized = sanitized.trim().replace(/^(AND|OR|NOT)\b\s*/i, '')
   sanitized = sanitized.trim().replace(/\s+(AND|OR|NOT)\s*$/i, '')
-  // HERMES_CUSTOM[SecFtsRegex] 修正：原 new RegExp('\b...') 中 \b 是退格符非词边界（VULN-12 ReDoS/语义错误），改回字面量正则
   sanitized = sanitized.replace(/\b([\p{L}\p{N}]+(?:[.-][\p{L}\p{N}]+)+)\b/gu, '"$1"')
 
   for (let i = 0; i < quotedParts.length; i += 1) {
@@ -429,11 +419,9 @@ function compareSessionSummariesNewestFirst(a: HermesSessionRow, b: HermesSessio
 function projectSessionSummary(root: HermesSessionInternalRow, chain: HermesSessionInternalRow[]): HermesSessionRow {
   const latest = latestSessionInChain(chain)
   const firstPreview = chain.map(session => session.preview).find(Boolean) || root.preview
-  const parentSessionId = root.parent_session_id ?? null
   const { parent_session_id: _parentSessionId, ...rootRow } = root
   return {
     ...rootRow,
-    parent_session_id: parentSessionId,
     id: latest.id,
     model: latest.model || root.model,
     title: latest.title || root.title || titleFromPreview(firstPreview),
@@ -452,7 +440,7 @@ function projectSessionSummary(root: HermesSessionInternalRow, chain: HermesSess
     cost_status: latest.cost_status,
     preview: latest.preview || root.preview || firstPreview || '',
     last_active: latest.last_active || root.last_active,
-  } as HermesSessionRow
+  }
 }
 
 // --- In-memory session index for chain traversal ---
@@ -724,8 +712,6 @@ export async function getSessionMessagesFromDb(sessionId: string): Promise<{
   messages: HermesMessageRow[]
   session: HermesSessionRow | null
 } | null> {
-  // HERMES_CUSTOM[v817]
-  if (!sessionDbExists()) return null
   const db = await openSessionDb()
   try {
     const sessionRow = db.prepare(`
@@ -750,8 +736,6 @@ export async function getSessionMessagesFromDb(sessionId: string): Promise<{
 }
 
 export async function getSessionDetailFromDb(sessionId: string): Promise<HermesSessionDetailRow | null> {
-  // HERMES_CUSTOM[v817]
-  if (!sessionDbExists()) return null
   const db = await openSessionDb()
   try {
     const chain = loadSessionChain(db, sessionId)
@@ -773,8 +757,6 @@ export async function getSessionDetailFromDb(sessionId: string): Promise<HermesS
 }
 
 export async function getSessionDetailFromDbWithProfile(sessionId: string, profile: string): Promise<HermesSessionDetailRow | null> {
-  // HERMES_CUSTOM[v817]
-  if (!sessionDbExists(profile)) return null
   const { DatabaseSync } = await import('node:sqlite')
   const dbPath = sessionDbPathForProfile(profile)
   const db = new DatabaseSync(dbPath, { open: true, readOnly: true })
@@ -803,8 +785,6 @@ export async function getSessionDetailPaginatedFromDbWithProfile(
   offset = 0,
   limit = 150,
 ): Promise<PaginatedHermesSessionDetailResult | null> {
-  // HERMES_CUSTOM[v817]
-  if (!sessionDbExists(profile)) return null
   const db = await openSessionDb(profile)
   try {
     const chain = loadSessionChain(db, sessionId)
@@ -1645,12 +1625,10 @@ export async function getUsageStatsFromDb(
   }
 }
 
-export async function listSessionSummaries(source?: string, limit = 2000, profile?: string, includeChildren = false): Promise<HermesSessionRow[]> {
+export async function listSessionSummaries(source?: string, limit = 2000, profile?: string): Promise<HermesSessionRow[]> {
   if (!SQLITE_AVAILABLE) {
     throw new Error(`node:sqlite requires Node >= 22.5, current: ${process.versions.node}`)
   }
-  // HERMES_CUSTOM[v817]
-  if (!sessionDbExists(profile)) return []
 
   const { DatabaseSync } = await import('node:sqlite')
   const dbPath = profile ? sessionDbPathForProfile(profile) : sessionDbPath()
@@ -1661,7 +1639,6 @@ export async function listSessionSummaries(source?: string, limit = 2000, profil
     return [...idx.byId.values()]
       .filter(session => !source || session.source === source)
       .filter(session => !isCompressionContinuationChild(session, idx))
-      .filter(session => includeChildren || !session.parent_session_id)
       .map(session => projectSessionSummary(session, collectSessionChain(session, idx)))
       .sort(compareSessionSummariesNewestFirst)
       .slice(0, limit)
@@ -1678,8 +1655,6 @@ export async function listSessionSummaryGroups(
   if (!SQLITE_AVAILABLE) {
     throw new Error(`node:sqlite requires Node >= 22.5, current: ${process.versions.node}`)
   }
-  // HERMES_CUSTOM[v817]
-  if (!sessionDbExists(profile)) return { groups: [], included: [] }
 
   const db = await openSessionDb(profile)
   try {

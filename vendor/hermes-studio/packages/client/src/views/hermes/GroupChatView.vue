@@ -24,9 +24,6 @@ const routeRoomId = computed(() => {
     return typeof value === 'string' && value.trim() ? value : null
 })
 
-// overlay[v14]: standaloneEmbed — ia2 工作台嵌入态（隐藏房间侧栏；左栏即唯一导航）
-const isStandaloneEmbed = computed(() => route.meta?.standaloneEmbed === true)
-
 const routeProfile = computed(() => {
     const value = route.query?.profile
     return typeof value === 'string' && value.trim() ? value : null
@@ -44,19 +41,14 @@ async function syncRouteRoom() {
     if (!roomId) {
         if (!store.currentRoomId && store.rooms.length > 0) {
             const firstRoomId = store.rooms[0].id
-            // overlay[665]: 工作台嵌入态只 join，不改父路由——否则 /app/collab 被
-            // hermes.groupChatRoom 覆盖，整页跳出 IaShell（2026-10-19 全页走查实证）。
-            if (!isStandaloneEmbed.value) {
-                await router.replace({ name: 'hermes.groupChatRoom', params: { roomId: firstRoomId } })
-            }
+            await router.replace({ name: 'hermes.groupChatRoom', params: { roomId: firstRoomId } })
             if (!disposed && routeRoomId.value === firstRoomId && store.currentRoomId !== firstRoomId) await store.joinRoom(firstRoomId)
         }
         return
     }
 
     if (!store.rooms.some(room => room.id === roomId)) {
-        // overlay[v14]: 嵌入态深链失效回工作台首页，不跳出 /app 壳
-        await router.replace(isStandaloneEmbed.value ? '/app' : { name: 'hermes.groupChat' })
+        await router.replace({ name: 'hermes.groupChat' })
         return
     }
 
@@ -107,15 +99,12 @@ watch([routeRoomId, routeProfile], async () => {
 </script>
 
 <template>
-    <PageLoading :show="pageLoading" initial-only class="group-chat-view" :class="{ 'group-chat-view--standalone': isStandaloneEmbed }">
-        <GroupChatPanel :standalone="isStandaloneEmbed" />
+    <PageLoading :show="pageLoading" initial-only class="group-chat-view">
+        <GroupChatPanel />
     </PageLoading>
 </template>
 
 <style scoped lang="scss">
-.group-chat-view--standalone {
-    height: 100%;
-}
 .group-chat-view {
     height: 100%;
     display: flex;

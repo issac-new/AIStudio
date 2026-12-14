@@ -347,7 +347,8 @@ async function loadOlderHistoryMessages(sessionId: string): Promise<boolean> {
 function openHistorySession(sessionId: string, profile?: string | null) {
   // Ordinary list navigation follows the active profile; only explicit links stay scoped.
   return router.push({
-    path: `/app/history/session/${encodeURIComponent(sessionId)}`,
+    name: 'hermes.historySession',
+    params: { sessionId },
     query: routeProfile.value && profile ? { profile } : undefined,
   })
 }
@@ -363,7 +364,7 @@ async function openDefaultHistorySession(replace = false) {
   if (!firstSession) {
     historySessionId.value = null
     historySession.value = null
-    if (routeSessionId.value) await router.replace('/app/history')
+    if (routeSessionId.value) await router.replace({ name: 'hermes.history' })
     return
   }
 
@@ -372,7 +373,8 @@ async function openDefaultHistorySession(replace = false) {
   }
 
   const location = {
-    path: `/app/history/session/${encodeURIComponent(firstSession.id)}`,
+    name: 'hermes.historySession',
+    params: { sessionId: firstSession.id },
     query: routeProfile.value && firstSession.profile ? { profile: firstSession.profile } : undefined,
   }
   if (replace) await router.replace(location)
@@ -394,7 +396,7 @@ async function syncRouteSession() {
   if (!summary) {
     historySessionId.value = null
     historySession.value = null
-    await router.replace('/app/history')
+    await router.replace({ name: 'hermes.history' })
     return
   }
 
@@ -725,7 +727,8 @@ function historySessionProfile(sessionId: string): string | null {
 
 function buildHistorySessionUrl(sessionId: string, profile?: string | null) {
   const href = router.resolve({
-    path: `/app/history/session/${encodeURIComponent(sessionId)}`,
+    name: 'hermes.historySession',
+    params: { sessionId },
     query: profile ? { profile } : undefined,
   }).href
   return `${window.location.origin}${window.location.pathname}${href}`
@@ -798,7 +801,7 @@ async function handleContextMenuSelect(key: string) {
     if (!findHistorySession(contextSessionId.value)) {
       historySessionId.value = null
       historySession.value = null
-      await router.replace('/app/history')
+      await router.replace({ name: 'hermes.history' })
       await openDefaultHistorySession(true)
     }
   }
@@ -827,7 +830,7 @@ async function handleDeleteSession(id: string, profile?: string | null) {
     historySession.value = null
     const next = historySessions.value[0]
     if (next) await handleSessionClick(next.id, next.profile)
-    else await router.replace('/app/history')
+    else await router.replace({ name: 'hermes.history' })
   }
 
   message.success(t('chat.sessionDeleted'))

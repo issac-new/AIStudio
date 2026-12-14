@@ -17,13 +17,6 @@ function shellName(shell: string): string { return shell.split('/').pop() || 'sh
 
 // ─── Session types ──────────────────────────────────────────────
 
-// Hard cap on concurrently live PTY sessions across ALL connections.
-// macOS grants ~511 ptys system-wide; an unbounded server lets a buggy
-// client exhaust the pool for the whole OS (2026-08-28 incident: 252 leaked
-// PTYs starved posix_spawnp for every process on the machine).
-const MAX_CONCURRENT_SESSIONS = 100;
-const liveSessions = new Set<PtySession>();
-
 interface PtySession {
   id: string
   pty: { pid: number; onData: (cb: (data: string) => void) => void; onExit: (cb: (e: { exitCode: number }) => void) => void; write: (data: string) => void; kill: (signal?: string) => void; resize: (cols: number, rows: number) => void }
@@ -45,11 +38,6 @@ function generateId(): string {
 }
 
 function createSession(shell: string): PtySession {
-  if (liveSessions.size >= MAX_CONCURRENT_SESSIONS) {
-    throw new Error(
-      `Terminal session limit reached (${liveSessions.size}/${MAX_CONCURRENT_SESSIONS}). Close unused terminal tabs or restart the app.`,
-    )
-  }
   const id = generateId()
   let ptyProcess: PtySession['pty']
   try {
@@ -70,7 +58,6 @@ function createSession(shell: string): PtySession {
     pid: ptyProcess.pid,
     createdAt: Date.now(),
   }
-  liveSessions.add(session)
 
   return session
 }
@@ -79,26 +66,13 @@ function killPtySession(session: PtySession): void {
   try {
     killOwnedProcessTree(session.pid, () => session.pty.kill())
   } catch { }
-  liveSessions.delete(session)
 }
 
 // ─── WebSocket server setup ─────────────────────────────────────
 
 export function setupTerminalWebSocket(httpServers: HttpServer | HttpServer[]) {
   if (!pty) {
-    // HERMES_CUSTOM[c5-terminal-503]: pty 缺失时不再直接 return（upgrade 无人应答 →
-    // 前端 WS 永久停在 CONNECTING，表现"连接中"死循环）。注册最小应答器对该路径回 503，
-    // 前端立即 onclose 走错误/停止重连提示。
-    logger.warn('node-pty not available, terminal WebSocket will answer 503')
-    const unavailableServers = Array.isArray(httpServers) ? httpServers : [httpServers]
-    const onUpgradeUnavailable = (req: IncomingMessage, socket: Duplex) => {
-      const url = parseUpgradeRequestUrl(req)
-      if (url?.pathname === '/api/hermes/terminal') {
-        socket.write('HTTP/1.1 503 Service Unavailable\r\n\r\n')
-        socket.destroy()
-      }
-    }
-    for (const srv of unavailableServers) srv.on('upgrade', onUpgradeUnavailable)
+    logger.warn('node-pty not available, skipping terminal WebSocket setup')
     return null
   }
 
@@ -175,7 +149,6 @@ export function setupTerminalWebSocket(httpServers: HttpServer | HttpServer[]) {
 
       session.pty.onExit(({ exitCode }: { exitCode: number }) => {
         conn.outputBuffers.delete(session.id)
-        liveSessions.delete(session)
         if (ws.readyState === ws.OPEN) {
           ws.send(JSON.stringify({ type: 'exited', id: session.id, exitCode }))
         }

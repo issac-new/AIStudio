@@ -14,8 +14,8 @@ const { validateTestUpdateUrl, resolveDesktopUpdateSource, desktopUpdateChannel 
 const { load: loadYaml } = require('js-yaml')
 const desktopRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const targets = {
-  'darwin-arm64': { platform: 'darwin', args: ['--mac', 'dmg', 'zip', '--arm64'], resources: 'mac-arm64/AIStudio.app/Contents/Resources', manifest: 'latest-mac.yml' },
-  'darwin-x64': { platform: 'darwin', args: ['--mac', 'dmg', 'zip', '--x64'], resources: 'mac/AIStudio.app/Contents/Resources', manifest: 'latest-mac.yml' },
+  'darwin-arm64': { platform: 'darwin', args: ['--mac', 'dmg', 'zip', '--arm64'], resources: 'mac-arm64/Ekko Studio.app/Contents/Resources', manifest: 'latest-mac.yml' },
+  'darwin-x64': { platform: 'darwin', args: ['--mac', 'dmg', 'zip', '--x64'], resources: 'mac/Ekko Studio.app/Contents/Resources', manifest: 'latest-mac.yml' },
   'win32-x64': { platform: 'win32', args: ['--win', 'nsis', '--x64'], resources: 'win-unpacked/resources', manifest: 'latest.yml' },
   'win32-arm64': { platform: 'win32', args: ['--win', 'nsis', '--arm64'], resources: 'win-arm64-unpacked/resources', manifest: 'latest-arm64.yml' },
   'linux-x64': { platform: 'linux', args: ['--linux', 'AppImage', '--x64'], resources: 'linux-unpacked/resources', manifest: 'latest-linux.yml' },

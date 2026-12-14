@@ -35,9 +35,9 @@ import {
   type RemoteGroupAgentDescriptor,
 } from '@/api/studio/group-chat-agent-link'
 import {
-  fetchAgentAvailabilitySnapshot,
+  fetchAgentStatusSnapshot,
   isAgentStatusAvailable,
-  type AgentAvailabilitySnapshot,
+  type AgentStatusSnapshot,
 } from '@/api/agent-status'
 
 const { t } = useI18n()
@@ -46,7 +46,7 @@ const appStore = useAppStore()
 const profilesStore = useProfilesStore()
 const profileAgents = ref<RemoteGroupAgentDescriptor[]>([])
 const connections = ref<LocalGroupAgentConnection[]>([])
-const agentStatusSnapshot = ref<AgentAvailabilitySnapshot | null>(null)
+const agentStatusSnapshot = ref<AgentStatusSnapshot | null>(null)
 type GroupAgentType = RemoteGroupAgentDescriptor['agent']
 const selectedAgentType = ref<GroupAgentType>('hermes')
 const selectedProfile = ref('')
@@ -582,7 +582,7 @@ onMounted(async () => {
       listLocalGroupAgentConnections(),
       profilesStore.fetchProfiles(),
       appStore.loadModels(),
-      fetchAgentAvailabilitySnapshot(),
+      fetchAgentStatusSnapshot(),
     ])
     profileAgents.value = localAgents.agents
     connections.value = localConnections.connections

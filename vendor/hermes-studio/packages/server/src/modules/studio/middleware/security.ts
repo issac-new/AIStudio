@@ -159,18 +159,12 @@ export function securityHeaders(): Middleware {
     )
     // A real document avoids inheriting the Studio page's CSP through srcdoc.
     // Trusted plugins may load arbitrary resources; only embedding is restricted.
-    // overlay[element-web-wasm-csp]: element-web 的 rust crypto（matrix-sdk-crypto
-    // wasm）登录后实例化，全局 script-src 无 wasm 源会被 CSP 以 CompileError 拒绝
-    // （登录 200 但会话启动死锁、无 /sync，真实账号验证轮实锤）。仅 /element-web/
-    // 追加窄 token wasm-unsafe-eval（dsh 网关用的是更宽的整 eval 放行），其余
-    // 路径零加宽、不开 eval。
-    const isElementWeb = ctx.path.startsWith('/element-web/')
     ctx.set('Content-Security-Policy', pluginDocument ? "frame-ancestors 'self'" : [
       "default-src 'self'",
       "base-uri 'self'",
       "object-src 'none'",
       "frame-ancestors 'none'",
-      `script-src 'self' 'unsafe-inline' blob:${isElementWeb ? " 'wasm-unsafe-eval'" : ''}`,
+      "script-src 'self' 'unsafe-inline' blob:",
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https:",
       "font-src 'self' data:",

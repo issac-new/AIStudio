@@ -13,7 +13,6 @@ from persistence.authority.coordination import (
     OBLIGATION_FLOOD_MARKER,
     OBLIGATION_MAX_ATTEMPTS,
     OBLIGATION_MAX_ROWS,
-    OBLIGATION_PEER_WAIT_MARKER,
     OBLIGATION_RECONNECTED_MARKER,
     OBLIGATION_RETENTION_SECONDS,
     OBLIGATION_STALE_AFTER_SECONDS,
@@ -25,7 +24,6 @@ from persistence.authority.coordination import (
     RetryDue,
     flood_not_before,
     is_flood_error,
-    is_peer_wait_error,
 )
 
 __all__ = ["ObligationLedger"]
@@ -46,15 +44,14 @@ def _stamped(row: dict[str, Any], owner: OwnerStamp) -> bool:
 
 
 def _claimed_row(row: dict[str, Any], profile: str, *, needs_marker: bool, runtime: bool = False, flood: bool = False,
-                 last_error: Optional[str] = None, peer_wait: bool = False) -> ClaimedObligation:
+                 last_error: Optional[str] = None) -> ClaimedObligation:
     """The claimed obligation built from the row as it stood before the claim, its attempt counted and its marker chosen."""
-    marker = (OBLIGATION_PEER_WAIT_MARKER if peer_wait else OBLIGATION_FLOOD_MARKER if flood
-              else OBLIGATION_RECONNECTED_MARKER if runtime else None)
+    marker = OBLIGATION_FLOOD_MARKER if flood else (OBLIGATION_RECONNECTED_MARKER if runtime else None)
     return ClaimedObligation(
         obligation_id=row["obligation_id"], session_key=row["session_key"], platform=row["platform"], chat_id=row["chat_id"],
         thread_id=row["thread_id"], content=row["content"], profile=profile, attempts=row["attempts"] + 1,
         needs_marker=needs_marker, marker=marker if needs_marker and marker else None, runtime_recovery=runtime,
-        last_error=last_error or None, peer_wait=peer_wait)
+        last_error=last_error or None)
 
 
 class ObligationLedger:
@@ -121,18 +118,6 @@ class ObligationLedger:
         for row in [row for row in self._obligations().values() if row["state"] in ("pending", "attempting", "failed")]:
             if RecordedOwner(row["owner_pid"], row["owner_started_at"]) not in dead_owners:
                 continue
-            if row["state"] == "failed" and is_peer_wait_error(row["last_error"]):
-                # Parked until the peer messages the bot again, so a send now is certain to be refused: adopted
-                # whatever the attempts spent or the platform's connectivity here (only the stale cutoff ends it).
-                if (now - row["created_at"]) > OBLIGATION_STALE_AFTER_SECONDS:
-                    row.update(state="abandoned", updated_at=now)
-                    continue
-                row.update(owner_pid=owner.pid, owner_started_at=owner.started_at, adapter_profile=row["adapter_profile"] or "default")
-                claimed.append(ClaimedObligation(
-                    obligation_id=row["obligation_id"], session_key=row["session_key"], platform=row["platform"], chat_id=row["chat_id"],
-                    thread_id=row["thread_id"], content=row["content"], profile=row["adapter_profile"] or "default",
-                    attempts=row["attempts"], adopted=True))
-                continue
             if _exhausted(row, now):
                 row.update(state="abandoned", updated_at=now)
                 continue
@@ -179,40 +164,6 @@ class ObligationLedger:
                 continue
             last_error = row["last_error"]
             claimed.append(_claimed_row(row, row["adapter_profile"], needs_marker=True, runtime=True, flood=is_flood_error(last_error), last_error=last_error))
-            row.update(state="attempting", attempts=row["attempts"] + 1, updated_at=now, last_error=None)
-        return tuple(claimed)
-
-    def sweep_peer_waiting_obligations(self, platform: str, chat_id: str, *, now: Optional[float] = None, profile: Optional[str] = None, owner: OwnerStamp) -> tuple[ClaimedObligation, ...]:
-        now = now if now is not None else time.time()
-        if owner.started_at is None:
-            return ()
-        expected_profile = "default" if not profile or profile == "default" else str(profile)
-        claimed: list[ClaimedObligation] = []
-        for row in [row for row in self._obligations().values()
-                    if row["state"] == "failed" and row["platform"] == platform and row["chat_id"] == str(chat_id)]:
-            if row["adapter_profile"] != expected_profile or not _stamped(row, owner) or not is_peer_wait_error(row["last_error"]):
-                continue
-            if (now - row["created_at"]) > OBLIGATION_STALE_AFTER_SECONDS:
-                row.update(state="abandoned", updated_at=now)
-                continue
-            claimed.append(_claimed_row(row, row["adapter_profile"], needs_marker=True, peer_wait=True, last_error=row["last_error"]))
-            row.update(state="attempting", attempts=row["attempts"] + 1, updated_at=now, last_error=None)
-        return tuple(claimed)
-
-    def sweep_peer_waiting_obligations(self, platform: str, chat_id: str, *, now: Optional[float] = None, profile: Optional[str] = None, owner: OwnerStamp) -> tuple[ClaimedObligation, ...]:
-        now = now if now is not None else time.time()
-        if owner.started_at is None:
-            return ()
-        expected_profile = "default" if not profile or profile == "default" else str(profile)
-        claimed: list[ClaimedObligation] = []
-        for row in [row for row in self._obligations().values()
-                    if row["state"] == "failed" and row["platform"] == platform and row["chat_id"] == str(chat_id)]:
-            if row["adapter_profile"] != expected_profile or not _stamped(row, owner) or not is_peer_wait_error(row["last_error"]):
-                continue
-            if (now - row["created_at"]) > OBLIGATION_STALE_AFTER_SECONDS:
-                row.update(state="abandoned", updated_at=now)
-                continue
-            claimed.append(_claimed_row(row, row["adapter_profile"], needs_marker=True, peer_wait=True, last_error=row["last_error"]))
             row.update(state="attempting", attempts=row["attempts"] + 1, updated_at=now, last_error=None)
         return tuple(claimed)
 

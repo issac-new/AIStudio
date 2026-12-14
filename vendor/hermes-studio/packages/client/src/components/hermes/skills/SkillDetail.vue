@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { NSpin, useMessage } from 'naive-ui'
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
-import { exportSkillZip, fetchSkillContent, fetchSkillFiles, pinSkillApi, saveSkillContent, type SkillFileEntry, type SkillSource, type SkillTarget } from '@/api/hermes/skills'
+import { fetchSkillContent, fetchSkillFiles, pinSkillApi, saveSkillContent, type SkillFileEntry, type SkillTarget } from '@/api/hermes/skills'
 import { useI18n } from 'vue-i18n'
 
 
@@ -21,8 +21,6 @@ const props = defineProps<{
   target?: SkillTarget
   readonly?: boolean
   canPin?: boolean
-  /** 技能来源（736）：builtin/hub/local 显示「导出 ZIP」，external 只读挂载不导出（服务端同名 403 兜底） */
-  source?: SkillSource
   loadContent?: (category: string, skill: string, filePath?: string) => Promise<string>
   loadFiles?: (category: string, skill: string) => Promise<SkillFileEntry[]>
   saveContent?: (category: string, skill: string, content: string) => Promise<void>
@@ -133,30 +131,6 @@ async function saveSkill() {
 
 const pinLoading = ref(false)
 
-// 导出（736）：仅本仓三源可导；external 隐藏按钮（服务端 exportSkill 另有 403 兜底）
-const exporting = ref(false)
-const canExport = computed(() => props.source === 'builtin' || props.source === 'hub' || props.source === 'local')
-
-async function handleExport() {
-  if (exporting.value || !canExport.value) return
-  exporting.value = true
-  try {
-    const blob = await exportSkillZip(props.category, props.skill, props.target || 'hermes')
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `${props.skill.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_')}.zip`
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
-  } catch (err: any) {
-    message.error(t('skills.exportFailed') + `: ${err.message}`)
-  } finally {
-    exporting.value = false
-  }
-}
-
 async function handlePinToggle() {
   if (pinLoading.value) return
   pinLoading.value = true
@@ -184,10 +158,6 @@ watch(() => `${props.target || 'hermes'}/${props.category}/${props.skill}`, load
         <span class="detail-name">{{ skill }}</span>
       </div>
       <div class="usage-stats">
-        <button v-if="canExport && !viewingFile" class="detail-action" :disabled="exporting" :title="t('skills.exportZip')" @click="handleExport">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          <span>{{ t('skills.exportZip') }}</span>
-        </button>
         <button v-if="!readonly && !viewingFile && !editing" class="detail-action" :title="t('skills.edit')" @click="startEditing">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
           <span>{{ t('skills.edit') }}</span>

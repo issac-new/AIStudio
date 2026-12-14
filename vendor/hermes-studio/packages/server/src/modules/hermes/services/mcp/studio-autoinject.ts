@@ -236,118 +236,92 @@ function sameConfig(existing: Record<string, any>, desired: Record<string, unkno
     existing.env[MANAGED_ENV_KEY] === desiredEnv[MANAGED_ENV_KEY]
 }
 
-export interface ManagedMcpMergeResult {
-  cfg: Record<string, any>
-  changed: boolean
-  injected: boolean
-  hadManagedExisting: boolean
-  skipped: string[]
-}
-
-/**
- * 纯合并：把托管 MCP 补进一份 profile 配置（autoinject 早退根治，补丁 780）。
- *
- * 用户禁用的同名服务、非托管的同名服务都不覆盖，但**不早退**：
- * 早退会让排在前面的 api/browser/use 一旦被禁用，后面的 interaction
- * 永远补不进去（pay-orchestrator/worker-coder 实测缺 interaction 即此因）。
- * skip 原因聚合进 skipped，由调用方并入 result.reason。
- */
-export function mergeManagedMcpServers(
-  current: unknown,
-  profile: string,
-  bundledScript: string | null,
-  managedServers: ReadonlyArray<{ name: string; toolset: string }> = MANAGED_SERVERS,
-): ManagedMcpMergeResult {
-  const managedNames = new Set(managedServers.map(server => server.name))
-  const cfg = isRecord(current) ? current : {}
-  if (!isRecord(cfg.mcp_servers)) cfg.mcp_servers = {}
-  const skipped: string[] = []
-
-  let changed = false
-  let injected = false
-  let hadManagedExisting = false
-
-  for (const { name } of MANAGED_SERVERS) {
-    const legacyName = name === 'ekko-studio-interaction' ? 'ekko-studio-plan' : name.replace(/^ekko-/, 'hermes-')
-    const legacy = cfg.mcp_servers[legacyName]
-    if (!cfg.mcp_servers[name] && isManagedServer(legacy)) {
-      cfg.mcp_servers[name] = legacy
-      delete cfg.mcp_servers[legacyName]
-      changed = true
-    }
-  }
-
-  for (const [name, server] of Object.entries(cfg.mcp_servers)) {
-    if (managedNames.has(name)) continue
-    if (LEGACY_SERVER_NAMES.has(name) && !isManagedServer(server)) {
-      skipped.push(`existing ${name} MCP server is not managed by Hermes Web UI`)
-      continue
-    }
-    if (isManagedServer(server)) {
-      delete cfg.mcp_servers[name]
-      changed = true
-      hadManagedExisting = true
-    }
-  }
-
-  for (const server of managedServers) {
-    const desired = managedConfig(profile, server.name, server.toolset, bundledScript)
-    const existing = cfg.mcp_servers[server.name]
-    if (!existing) {
-      cfg.mcp_servers[server.name] = desired
-      changed = true
-      injected = true
-      continue
-    }
-    hadManagedExisting = true
-
-    if (!isManagedServer(existing)) {
-      skipped.push(`existing ${server.name} MCP server is not managed by Hermes Web UI`)
-      continue
-    }
-
-    if (isRecord(existing) && existing.enabled === false) {
-      desired.enabled = false
-      skipped.push(`existing ${server.name} MCP server is disabled by user`)
-      continue
-    }
-
-    if (!sameConfig(existing, desired)) {
-      cfg.mcp_servers[server.name] = desired.timeout === undefined && Object.hasOwn(existing, 'timeout')
-        ? { ...desired, timeout: existing.timeout }
-        : desired
-      changed = true
-    }
-  }
-
-  return { cfg, changed, injected, hadManagedExisting, skipped }
-}
-
 async function injectIntoProfile(
   profile: string,
   bundledScript: string | null,
   managedServers: ReadonlyArray<{ name: string; toolset: string }>,
 ): Promise<BundledMcpInjectionTargetResult> {
+  const managedNames = new Set(managedServers.map(server => server.name))
   return await updateConfigYamlForProfile(profile, current => {
-    const merged = mergeManagedMcpServers(current, profile, bundledScript, managedServers)
-    const reason = merged.skipped.length ? merged.skipped.join('; ') : undefined
-    if (!merged.changed) {
-      return {
-        data: merged.cfg,
-        write: false,
-        result: merged.skipped.length
-          ? { profile, status: 'skipped', reason } satisfies BundledMcpInjectionTargetResult
-          : { profile, status: 'unchanged' } satisfies BundledMcpInjectionTargetResult,
+    const cfg = isRecord(current) ? current : {}
+    if (!isRecord(cfg.mcp_servers)) cfg.mcp_servers = {}
+
+    let changed = false
+    let injected = false
+    let hadManagedExisting = false
+
+    for (const { name } of MANAGED_SERVERS) {
+      const legacyName = name === 'ekko-studio-interaction' ? 'ekko-studio-plan' : name.replace(/^ekko-/, 'hermes-')
+      const legacy = cfg.mcp_servers[legacyName]
+      if (!cfg.mcp_servers[name] && isManagedServer(legacy)) {
+        cfg.mcp_servers[name] = legacy
+        delete cfg.mcp_servers[legacyName]
+        changed = true
       }
     }
-    return {
-      data: merged.cfg,
-      result: {
-        profile,
-        status: merged.injected && !merged.hadManagedExisting ? 'injected' : 'updated',
-        ...(reason ? { reason } : {}),
-      } satisfies BundledMcpInjectionTargetResult,
+
+    for (const [name, server] of Object.entries(cfg.mcp_servers)) {
+      if (managedNames.has(name)) continue
+      if (LEGACY_SERVER_NAMES.has(name) && !isManagedServer(server)) {
+        return {
+          data: cfg,
+          write: false,
+          result: {
+            profile,
+            status: 'skipped',
+            reason: `existing ${name} MCP server is not managed by Hermes Web UI`,
+          } satisfies BundledMcpInjectionTargetResult,
+        }
+      }
+      if (isManagedServer(server)) {
+        delete cfg.mcp_servers[name]
+        changed = true
+        hadManagedExisting = true
+      }
     }
+
+    for (const server of managedServers) {
+      const desired = managedConfig(profile, server.name, server.toolset, bundledScript)
+      const existing = cfg.mcp_servers[server.name]
+      if (!existing) {
+        cfg.mcp_servers[server.name] = desired
+        changed = true
+        injected = true
+        continue
+      }
+      hadManagedExisting = true
+
+      if (!isManagedServer(existing)) {
+        return {
+          data: cfg,
+          write: false,
+          result: {
+            profile,
+            status: 'skipped',
+            reason: `existing ${server.name} MCP server is not managed by Hermes Web UI`,
+          } satisfies BundledMcpInjectionTargetResult,
+        }
+      }
+
+      if (existing.enabled === false) desired.enabled = false
+
+      if (!sameConfig(existing, desired)) {
+        cfg.mcp_servers[server.name] = desired.timeout === undefined && Object.hasOwn(existing, 'timeout')
+          ? { ...desired, timeout: existing.timeout }
+          : desired
+        changed = true
+      }
+    }
+
+    if (!changed) {
+      return {
+        data: cfg,
+        write: false,
+        result: { profile, status: 'unchanged' } satisfies BundledMcpInjectionTargetResult,
+      }
+    }
+
+    return { data: cfg, result: { profile, status: injected && !hadManagedExisting ? 'injected' : 'updated' } satisfies BundledMcpInjectionTargetResult }
   }) as BundledMcpInjectionTargetResult
 }
 

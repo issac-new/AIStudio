@@ -5,7 +5,7 @@ import { resolve } from 'path'
 import pkg from './package.json'
 
 const FRONTEND_PORT = Number(process.env.HERMES_WEB_UI_FRONTEND_PORT || 8649)
-const BACKEND_PORT = process.env.HERMES_WEB_UI_BACKEND_PORT || '8647'
+const BACKEND_PORT = process.env.HERMES_WEB_UI_BACKEND_PORT || '8648'
 const BACKEND = `http://127.0.0.1:${BACKEND_PORT}`
 
 function createProxyConfig(): ProxyOptions {
@@ -41,10 +41,6 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      // overlay custom modules — must come BEFORE '@' so '@/custom/...' resolves
-      // to the overlay custom/client dir instead of packages/client/src/custom.
-      '@/custom': resolve(__dirname, '../../overlay/custom/client'),
-      '@custom': resolve(__dirname, '../../overlay/custom/client'),
       '@': resolve(__dirname, 'packages/client/src'),
     },
   },
@@ -82,9 +78,6 @@ export default defineConfig({
       'vue-router',
       'pinia',
       'naive-ui',
-      // HERMES_CUSTOM[MatrixChat] BEGIN: pre-bundle matrix-js-sdk
-      'matrix-js-sdk',
-      // HERMES_CUSTOM[MatrixChat] END
       // Worker-only imports must be ready before opening a workbook, without a page reload.
       'read-excel-file/web-worker',
     ],

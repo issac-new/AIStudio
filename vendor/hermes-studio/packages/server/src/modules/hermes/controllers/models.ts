@@ -28,10 +28,6 @@ import { readProviderModelCatalogCache,
 } from '../services/providers/model-catalog-cache'
 import { providerEditorCapabilities, type ProviderEditableField } from '../services/providers/provider-editor'
 import { providerModelRefreshCapabilities } from '../services/providers/provider-model-refresh'
-// overlay[modelpool]（补丁 812，spec 2026-11-21-model-pool-unification）：统一模式下所有
-// 「可选模型」面（选择器 REST/投影/内嵌 runtime）一律出自白名单单组，供应商管理面
-// （allProviders/目录编辑）不受影响——用户裁决：供应商管理 UI 保留。
-import { UNIFIED_POOL, UNIFIED_PROVIDER, resolveModelUpstream, unifiedModelNames } from '../../../custom/modelpool/pool'
 
 const PROVIDER_MODEL_CATALOG = buildProviderModelMap()
 
@@ -420,14 +416,6 @@ async function buildAvailableForProfile(
   default_provider: string
   groups: AvailableGroup[]
 }> {
-  // 统一模式早退：零盘读、零账号面，直接给白名单单组（fail-fast，不猜数）。
-  const upstream = resolveModelUpstream()
-  if (upstream.unified) {
-    const unifiedGroup: AvailableGroup = { provider: UNIFIED_PROVIDER, label: 'cc-switch（统一模型池）',
-      base_url: upstream.baseUrl, models: unifiedModelNames(), api_key: '',
-      credential_configured: true, api_mode: 'codex_responses', builtin: true }
-    return { profile, default: UNIFIED_POOL.defaultModel, default_provider: UNIFIED_PROVIDER, groups: [unifiedGroup] }
-  }
   const config = await readConfigYamlForProfile(profile)
   const modelSection = config.model
   let currentDefault = ''

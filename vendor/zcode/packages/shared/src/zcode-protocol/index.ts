@@ -1,4 +1,3 @@
-import { zcodeTaskMigrationSourceValues } from "../zcode-task-types-core.js";
 import { requestVerificationReasons } from "../request-security-edition/verification-policy.js";
 import { zcodeProtocolTraceSchema } from "./trace.js";
 export * from "../app-control/contract.js";
@@ -1174,7 +1173,7 @@ export type ZCodeSessionImportMessage = z.infer<typeof zcodeSessionImportMessage
 export const zcodeSessionImportHistorySchema = z.discriminatedUnion("source", [
   z
     .object({
-      source: z.enum(zcodeTaskMigrationSourceValues),
+      source: z.literal("claudeCode"),
       title: z.string().optional(),
       createdAt: timestampMsSchema.optional(),
       updatedAt: timestampMsSchema.optional(),

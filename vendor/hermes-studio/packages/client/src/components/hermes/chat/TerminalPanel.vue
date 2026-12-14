@@ -107,10 +107,6 @@ let activeFitAddon: FitAddon | null = null;
 let resizeObserver: ResizeObserver | null = null;
 let reconnectAttempts = 0;
 const MAX_RECONNECT_ATTEMPTS = 3;
-// PTY leak guard: a pending reconnect timer must be cancellable on unmount,
-// and the async close event must not fire handlers from a dead component.
-let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
-let destroyed = false;
 let touchScrollLastY: number | null = null;
 let touchScrollRemainder = 0;
 const TOUCH_SCROLL_LINE_PX = 18;
@@ -174,7 +170,6 @@ function buildWsUrl(): string {
 }
 
 function connect() {
-  if (destroyed) return;
   if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
     connectionError.value = t('terminal.connectionFailed');
     isConnecting.value = false;
@@ -186,16 +181,14 @@ function connect() {
   isConnecting.value = true;
   reconnectAttempts++;
 
-  const sock = new WebSocket(url);
-  ws = sock;
+  ws = new WebSocket(url);
 
-  sock.onopen = () => {
+  ws.onopen = () => {
     isConnecting.value = false;
     connectionError.value = null;
   };
 
-  sock.onmessage = (event) => {
-    if (ws !== sock) return; // stale event from a replaced socket
+  ws.onmessage = (event) => {
     const data = typeof event.data === "string" ? event.data : "";
     if (data.charCodeAt(0) === 0x7b) {
       try {
@@ -206,22 +199,20 @@ function connect() {
     }
   };
 
-  sock.onclose = (event) => {
-    if (ws !== sock) return; // stale close must not touch the live socket
+  ws.onclose = (event) => {
     isConnecting.value = false;
-    ws = null;
 
     // 如果是正常关闭（code 1000）或认证失败，不重连
-    if (destroyed || event.code === 1000 || event.code === 1003 || event.code === 1008) {
+    if (event.code === 1000 || event.code === 1003 || event.code === 1008) {
       connectionError.value = t('terminal.connectionClosed');
       return;
     }
 
-    // 其他情况尝试重连（timer 可被 onUnmounted 取消）
-    reconnectTimer = setTimeout(connect, 3000);
+    // 其他情况尝试重连
+    setTimeout(connect, 3000);
   };
 
-  sock.onerror = (error) => {
+  ws.onerror = (error) => {
     console.error('[Terminal] WebSocket error:', error);
     connectionError.value = t('terminal.connectionError');
   };
@@ -460,11 +451,6 @@ watch(() => props.visible, (visible) => {
 }, { immediate: true });
 
 onUnmounted(() => {
-  destroyed = true;
-  if (reconnectTimer) {
-    clearTimeout(reconnectTimer);
-    reconnectTimer = null;
-  }
   for (const timer of initialCommandTimers) clearTimeout(timer);
   initialCommandTimers.clear();
   unmountActiveTerminal();
@@ -474,18 +460,8 @@ onUnmounted(() => {
   termMap.clear();
   activeTerm = null;
   activeFitAddon = null;
-  // Strip handlers BEFORE close(): the close event fires asynchronously after
-  // this function returns; a surviving onclose would reconnect from a dead
-  // component and leak the server-side PTY.
-  const sock = ws;
+  ws?.close();
   ws = null;
-  if (sock) {
-    sock.onopen = null;
-    sock.onmessage = null;
-    sock.onclose = null;
-    sock.onerror = null;
-    try { sock.close(); } catch { /* already closing */ }
-  }
 });
 </script>
 

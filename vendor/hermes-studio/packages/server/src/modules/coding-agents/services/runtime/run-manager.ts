@@ -14,7 +14,6 @@ import { startDshChatTurn } from '../dsh/chat-turn'
 import { agentUpdateLocked, noteAgentActivity } from '../update-lock'
 import { dirname, join } from 'path'
 import { existsSync, accessSync, chmodSync, constants as fsConstants, readFileSync, writeFileSync } from 'fs'
-import { OPENCODE_FAMILY_VARS, isOpenCodeFamily, type OpenCodeFamilyId } from '../opencode-family'
 import { spawn, type ChildProcess } from 'child_process'
 import { createSession, addMessage, getSession, updateSession, updateSessionStats } from '../../../studio/public/sessions'
 import type { ApiMode, CodingAgentImageInput } from '../../protocol/types'
@@ -55,9 +54,6 @@ import {
   nativeTurnContextRecoveryMessage,
   resetNativeSessionAfterContextOverflow,
 } from '../context-recovery'
-// overlay[execution-records]: run 出口统一落痕（spec 2026-11-04-agentteams-execution-records.md）。
-// 事实源=overlay custom/server/execution-records/record.ts，经 src/custom 符号链接解析（runtime 四级到 src）。
-import { appendExecutionRecord } from '../../../../custom/execution-records/record'
 
 export { isolatedCodingAgentChildEnv } from './child-env'
 
@@ -129,9 +125,6 @@ export interface CodingAgentRunLaunch {
   reasoningEffort?: string
   permissionMode?: 'full_access' | 'ask'
   approvalRequired?: boolean
-  // overlay[four-mode]（P1 Task 4）：四挡原生档（build|guarded|plan|yolo）；未配置=undefined 走现状二值。
-  // 字段名 nativePermissionMode：避让上游 v0.8.35 permissionMode（'full_access'|'ask'），二者并存。
-  nativePermissionMode?: 'build' | 'guarded' | 'plan' | 'yolo'
   studioMcpTokenFile?: string
   nativeSystemPrompt?: string
   nativeMcpServers?: Record<string, any>
@@ -378,10 +371,10 @@ function truncateCodingAgentToolOutputEvent(event: CanonicalResponsesEvent): Can
 }
 
 function isPrintAgent(agentId: string): boolean {
-  return isNativeCodingAgent(agentId) || agentId === 'claude-code' || agentId === 'codex' || agentId === 'pi' || agentId === 'grok' || agentId === 'antigravity' || agentId === 'cursor' || (isOpenCodeFamily(agentId) || agentId === 'dsh')
+  return isNativeCodingAgent(agentId) || agentId === 'claude-code' || agentId === 'codex' || agentId === 'pi' || agentId === 'grok' || agentId === 'antigravity' || agentId === 'cursor' || (agentId === 'opencode' || agentId === 'dsh')
 }
 
-function persistedCodingAgent(agentId: string): 'claude' | 'codex' | 'pi' | 'grok' | 'opencode' | 'mimo' | 'dsh' | 'cursor' | 'antigravity' | 'qwen' | 'kimi' | 'codebuddy' | 'qoder' | 'copilot' | 'zcode' {
+function persistedCodingAgent(agentId: string): 'claude' | 'codex' | 'pi' | 'grok' | 'opencode' | 'dsh' | 'cursor' | 'antigravity' | 'qwen' | 'kimi' | 'codebuddy' | 'qoder' | 'copilot' | 'zcode' {
   if (isNativeCodingAgent(agentId)) return agentId
   if (agentId === 'codex') return 'codex'
   if (agentId === 'pi') return 'pi'
@@ -389,12 +382,11 @@ function persistedCodingAgent(agentId: string): 'claude' | 'codex' | 'pi' | 'gro
   if (agentId === 'dsh') return 'dsh'
   if (agentId === 'opencode') return 'opencode'
   if (agentId === 'antigravity') return 'antigravity'
-  if (agentId === 'mimo') return 'mimo'
   if (agentId === 'cursor') return 'cursor'
   return 'claude'
 }
 
-export function usageCodingAgent(agentId: string): 'claude_code' | 'codex' | 'pi' | 'grok' | 'opencode' | 'mimo' | 'dsh' | 'cursor' | 'antigravity' | 'qwen' | 'kimi' | 'codebuddy' | 'qoder' | 'copilot' | 'zcode' {
+export function usageCodingAgent(agentId: string): 'claude_code' | 'codex' | 'pi' | 'grok' | 'opencode' | 'dsh' | 'cursor' | 'antigravity' | 'qwen' | 'kimi' | 'codebuddy' | 'qoder' | 'copilot' | 'zcode' {
   if (isNativeCodingAgent(agentId)) return agentId
   if (agentId === 'codex') return 'codex'
   if (agentId === 'pi') return 'pi'
@@ -402,7 +394,6 @@ export function usageCodingAgent(agentId: string): 'claude_code' | 'codex' | 'pi
   if (agentId === 'dsh') return 'dsh'
   if (agentId === 'opencode') return 'opencode'
   if (agentId === 'antigravity') return 'antigravity'
-  if (agentId === 'mimo') return 'mimo'
   if (agentId === 'cursor') return 'cursor'
   return 'claude_code'
 }
@@ -436,12 +427,11 @@ function hasManagedHermesMcpConfig(run: ManagedCodingAgentRun): boolean {
       return false
     }
   }
-  if (isOpenCodeFamily(run.launch.agentId)) {
-    const familyVars = OPENCODE_FAMILY_VARS[run.launch.agentId]
-    const configDir = String(run.launch.env?.[familyVars.configDirEnv] || '').trim()
+  if (run.launch.agentId === 'opencode') {
+    const configDir = String(run.launch.env?.OPENCODE_CONFIG_DIR || '').trim()
     if (!configDir) return false
     try {
-      const config = readFileSync(join(configDir, familyVars.configFileName), 'utf-8')
+      const config = readFileSync(join(configDir, 'opencode.json'), 'utf-8')
       return config.includes('"ekko-studio-api"') && config.includes('"ekko-studio-plugins"') && config.includes('"ekko-studio-use"') && config.includes('"ekko-studio-interaction"')
     } catch {
       return false
@@ -567,7 +557,7 @@ function codingAgentDisplayName(agentId: string): string {
   if (agentId === 'codex') return 'Codex'
   if (agentId === 'pi') return 'Pi'
   if (agentId === 'grok') return 'Grok'
-  if (isOpenCodeFamily(agentId)) return OPENCODE_FAMILY_VARS[agentId].brandName
+  if (agentId === 'opencode') return 'OpenCode'
   if (agentId === 'dsh') return 'DeepSeek Harness'
   return 'Claude Code'
 }
@@ -600,45 +590,6 @@ function exitErrorMessage(agentName: string, code: number | null, stderr?: strin
   const message = `${agentName} exited with code ${code ?? 'unknown'}`
   const detail = String(stderr || '').trim()
   return detail ? `${message}: ${detail}` : message
-}
-
-// overlay[execution-records]: run 出口落痕（旁路观测）。appendExecutionRecord 内部
-// 自吞异常，此处不得再包 try 改变主链路行为。outcome 契约见 record.ts：
-// 自然退出 code===0→success、非 0→failed；管理者终止（stop/排队打断/空闲回收/关停）→timeout；
-// 启动前拒绝（更新锁/pty 缺失/spawn 失败/CLI 缺失）→blocked+短码。
-function appendCodingRunRecord(
-  run: ManagedCodingAgentRun,
-  outcome: 'success' | 'failed' | 'timeout' | 'blocked',
-  extras: { exitCode?: number; reason?: string } = {},
-): void {
-  appendExecutionRecord({
-    kind: 'coding-run',
-    runId: run.id,
-    sessionId: run.launch.sessionId,
-    agentId: run.launch.agentId,
-    cli: run.launch.agentId,
-    outcome,
-    exitCode: extras.exitCode,
-    reason: extras.reason,
-    startedAt: run.startedAt,
-    endedAt: Date.now(),
-  })
-}
-
-// overlay[execution-records]: 启动前拒绝——尚无 run 对象，runId 用 agentSessionId（缺省生成一次性 id），
-// 保证被拒绝的尝试不因无 transcript 而隐形。
-function appendCodingLaunchRejected(launch: CodingAgentRunLaunch, reason: string): void {
-  appendExecutionRecord({
-    kind: 'coding-run',
-    runId: launch.agentSessionId || `rejected_${makeId()}`,
-    sessionId: launch.sessionId,
-    agentId: launch.agentId,
-    cli: launch.agentId,
-    outcome: 'blocked',
-    reason,
-    startedAt: Date.now(),
-    endedAt: Date.now(),
-  })
 }
 
 function appendedTextDelta(existing: string, next: string): string {
@@ -815,11 +766,7 @@ export class CodingAgentRunManager {
   }
 
   start(launch: CodingAgentRunLaunch): { runId: string; pid: number } {
-    // overlay[execution-records]: 启动前拒绝留痕（blocked），下同
-    if (agentUpdateLocked(launch.agentId)) {
-      appendCodingLaunchRejected(launch, 'agent-update-locked')
-      throw new Error('Agent is updating; retry after completion')
-    }
+    if (agentUpdateLocked(launch.agentId)) throw new Error('Agent is updating; retry after completion')
     const existingRunId = this.sessionIndex.get(launch.sessionId)
     if (existingRunId) {
       const existing = this.runs.get(existingRunId)
@@ -855,8 +802,6 @@ export class CodingAgentRunManager {
         try {
           this.startPiRpcProcess(run)
         } catch (err) {
-          // overlay[execution-records]: Pi RPC spawn 失败=启动前拒绝（blocked）
-          appendCodingRunRecord(run, 'blocked', { reason: 'pi-spawn-failed' })
           this.cleanupRun(run, { kill: true, reportClosed: false })
           throw err
         }
@@ -867,8 +812,8 @@ export class CodingAgentRunManager {
           ? 'Pi'
           : launch.agentId === 'grok'
             ? 'Grok'
-            : isOpenCodeFamily(launch.agentId)
-              ? OPENCODE_FAMILY_VARS[launch.agentId].brandName
+            : launch.agentId === 'opencode'
+              ? 'OpenCode'
             : launch.agentId === 'dsh'
               ? 'DeepSeek Harness'
             : launch.agentId === 'antigravity'
@@ -889,11 +834,7 @@ export class CodingAgentRunManager {
       return { runId: run.id, pid: run.currentChild?.pid || 0 }
     }
 
-    if (!pty) {
-      // overlay[execution-records]: 隐藏终端基建缺失=启动前拒绝（blocked）
-      appendCodingLaunchRejected(launch, 'pty-unavailable')
-      throw new Error('Hidden coding agent terminal is unavailable because node-pty is not installed')
-    }
+    if (!pty) throw new Error('Hidden coding agent terminal is unavailable because node-pty is not installed')
 
     const shell = defaultShell()
     const args = process.platform === 'win32'
@@ -933,12 +874,8 @@ export class CodingAgentRunManager {
       this.bufferTerminalOutput(run, data)
     })
     proc.onExit(({ exitCode }: { exitCode: number }) => {
-      // overlay[execution-records]: 自然退出才在此落痕；cleanupRun 已先行（stop/空闲回收/关停
-      // 先置 run.exited）的终止由触发方按 timeout 落痕，此处不重复记以免末行胜覆盖短码。
-      const managerClosed = run.exited
       run.exited = true
       this.cleanupRun(run, { kill: false })
-      if (!managerClosed) appendCodingRunRecord(run, exitCode === 0 ? 'success' : 'failed', { exitCode })
       logger.info({ runId: run.id, sessionId: launch.sessionId, exitCode }, '[coding-agent-run] process exited')
     })
 
@@ -1016,7 +953,7 @@ export class CodingAgentRunManager {
       this.startDshTurn(run, text, systemPrompt, images)
       return { runId: run.id, messageId }
     }
-    if (isOpenCodeFamily(run.launch.agentId)) {
+    if (run.launch.agentId === 'opencode') {
       this.startOpenCodeTurn(run, text, systemPrompt, images)
       return { runId: run.id, messageId }
     }
@@ -1137,8 +1074,6 @@ export class CodingAgentRunManager {
     const run = this.getBySession(sessionId)
     if (!run) return false
     if (options.reportClosed === false) run.stoppedByUser = true
-    // overlay[execution-records]: 管理者终止按 timeout 落痕（后续 pty/print close 分支见 run.exited 守卫不重复记）
-    appendCodingRunRecord(run, 'timeout', { reason: 'stopped' })
     this.cleanupRun(run, { kill: true, reportClosed: options.reportClosed ?? true })
     return true
   }
@@ -1165,8 +1100,6 @@ export class CodingAgentRunManager {
     // releasing the queued run so the next one can resume the native session
     // without overlapping the old process.
     run.stoppedByUser = true
-    // overlay[execution-records]: 排队插入打断（stop_reason=queue_insertion）按 timeout 落痕
-    appendCodingRunRecord(run, 'timeout', { reason: 'queue-insertion' })
     const interruptedChild = run.currentChild
     const childClosed = waitForChildProcessClose(interruptedChild)
     this.cleanupRun(run, { kill: true, reportClosed: false })
@@ -1209,8 +1142,6 @@ export class CodingAgentRunManager {
     let stopped = 0
     for (const run of [...this.runs.values()]) {
       if (!predicate(run.launch)) continue
-      // overlay[execution-records]: 批量终止同 stop 语义，按 timeout 落痕
-      appendCodingRunRecord(run, 'timeout', { reason: 'stopped' })
       this.cleanupRun(run, { kill: true, reportClosed: options.reportClosed ?? true })
       stopped += 1
     }
@@ -1231,8 +1162,6 @@ export class CodingAgentRunManager {
         deferred += 1
         continue
       }
-      // overlay[execution-records]: 配置失效即回收（延后 dispose 的由回合出口落痕）
-      appendCodingRunRecord(run, 'timeout', { reason: 'invalidated' })
       this.cleanupRun(run, { kill: true, reportClosed: false })
     }
     return { invalidated, deferred }
@@ -1353,7 +1282,7 @@ export class CodingAgentRunManager {
       // for transport and usage accounting only.
       return
     }
-    if ((isOpenCodeFamily(run.launch.agentId) || run.launch.agentId === 'dsh' || run.launch.agentId === 'antigravity' || isNativeCodingAgent(run.launch.agentId)) && !run.acceptingPrintEvent) {
+    if ((run.launch.agentId === 'opencode' || run.launch.agentId === 'dsh' || run.launch.agentId === 'antigravity' || isNativeCodingAgent(run.launch.agentId)) && !run.acceptingPrintEvent) {
       // Native JSON/ACP stdout is the authoritative turn stream. A single
       // turn can contain several provider requests, so treating each
       // proxy response.completed event as the turn boundary duplicates output
@@ -1419,7 +1348,7 @@ export class CodingAgentRunManager {
     if (isTerminalEvent) {
       run.assistantMessageId = this.persistTerminalResponse(run)
       const final = (storageSafeResponseEvent.data as any).response || storageSafeResponseEvent.data
-      if (run.launch.mode !== 'scoped' && !['opencode', 'mimo', 'pi'].includes(run.launch.agentId)) {
+      if (run.launch.mode !== 'scoped' && !['opencode', 'pi'].includes(run.launch.agentId)) {
         this.captureUsage(run, () => {
           const rows = (run.nativeUsage || new NativeTurnUsage()).rows(run.launch.agentId, final?.usage, final?.model || run.launch.model)
           this.recordNativeUsage(run, rows, final?.id || run.printResponseId || run.runMarker || run.id)
@@ -1584,11 +1513,7 @@ export class CodingAgentRunManager {
   }
 
   shutdown() {
-    // overlay[execution-records]: 关停=管理者终止，按 timeout 落痕
-    for (const run of [...this.runs.values()]) {
-      appendCodingRunRecord(run, 'timeout', { reason: 'server-shutdown' })
-      this.cleanupRun(run, { kill: true })
-    }
+    for (const run of [...this.runs.values()]) this.cleanupRun(run, { kill: true })
     for (const child of this.memoryExportChildren) forceKillChildProcess(child)
     this.memoryExportChildren.clear()
   }
@@ -1666,8 +1591,6 @@ export class CodingAgentRunManager {
         return
       }
       logger.info({ runId: current.id, sessionId: current.launch.sessionId, idleMs: this.idleMs }, '[coding-agent-run] closing idle hidden session')
-      // overlay[execution-records]: 空闲回收=超时路径（timeout+idle-recycled）
-      appendCodingRunRecord(current, 'timeout', { reason: 'idle-recycled' })
       this.cleanupRun(current, { kill: true })
     }, this.idleMs)
   }
@@ -2290,9 +2213,6 @@ export class CodingAgentRunManager {
     })
     run.currentChild = child
 
-    // overlay[execution-records]: spawn 失败（error 事件）时 close 随后触发，
-    // 用闭包标记让 close 分支不重复落痕（blocked 已在 error 分支记录）
-    let spawnErrored = false
     let stdoutBuffer = ''
     child.stdout?.on('data', (chunk: Buffer) => {
       this.touch(run)
@@ -2317,12 +2237,9 @@ export class CodingAgentRunManager {
     }
 
     child.on('error', (err) => {
-      spawnErrored = true
       if (run.currentChildKillTimer) clearTimeout(run.currentChildKillTimer)
       run.currentChildKillTimer = undefined
       run.currentChild = undefined
-      // overlay[execution-records]: spawn 失败/CLI 缺失（ENOENT）=启动前拒绝（blocked）
-      appendCodingRunRecord(run, 'blocked', { reason: (err as { code?: string } | null)?.code === 'ENOENT' ? 'cli-missing' : 'spawn-error' })
       logger.warn({ err, runId: run.id, sessionId: run.launch.sessionId }, '[coding-agent-run] claude print failed to start')
       this.handleClaudePrintResponseEvent(run, {
         type: 'response.failed',
@@ -2350,21 +2267,14 @@ export class CodingAgentRunManager {
       run.currentChild = undefined
       logger.info({ runId: run.id, sessionId: run.launch.sessionId, code }, '[coding-agent-run] claude print exited')
       if (run.stoppedByUser) return
-      // overlay[execution-records]: 出口落痕——只记自然退出。spawn 失败已在 error 分支按
-      // blocked 落痕；管理者终止（stop/空闲回收/关停，run.exited 已先行置位）已由触发方按
-      // timeout 落痕，此处跳过避免末行胜覆盖短码。
-      if (run.exited || spawnErrored) return
       if (run.pendingChatCompletionEvent) {
-        appendCodingRunRecord(run, run.pendingChatCompletionEvent === 'run.completed' ? 'success' : 'failed', { exitCode: code ?? undefined })
         void this.emitAndMarkPrintChatRunCompletedAfterUsage(run, run.pendingChatCompletionEvent, run.pendingChatCompletionPayload)
         return
       }
       if (code === 0) {
-        appendCodingRunRecord(run, 'success', { exitCode: 0 })
         this.completeClaudePrintTurn(run, run.claudeResultUsage)
         return
       }
-      appendCodingRunRecord(run, 'failed', { exitCode: code ?? undefined, reason: 'nonzero-exit' })
       this.handleClaudePrintResponseEvent(run, {
         type: 'response.failed',
         data: {
@@ -3361,7 +3271,7 @@ export class CodingAgentRunManager {
     return {
       spawn: spawnCodingAgentChild, isRunning: childIsRunning, terminate: terminateChildProcess,
       processError: error => childProcessErrorMessage(error, run.launch.agentId),
-      exitError: (code, stderr) => exitErrorMessage(OPENCODE_FAMILY_VARS[isOpenCodeFamily(run.launch.agentId) ? (run.launch.agentId as OpenCodeFamilyId) : 'opencode'].brandName, code, stderr),
+      exitError: (code, stderr) => exitErrorMessage('OpenCode', code, stderr),
       errorMessage: responseErrorMessage, sanitizeOutput: sanitizeCodingAgentTerminalOutput,
       appendedTextDelta, truncateToolOutput: truncateCodingAgentToolOutputForStorage,
       touch: () => this.touch(run), line: line => this.handleOpenCodeLine(run, line),
@@ -4030,9 +3940,6 @@ export class CodingAgentRunManager {
     if (event === 'run.completed') this.startCodingAgentMemoryExport(run)
     run.runMarker = undefined
     if (run.launch.agentId === 'pi' || run.disposeAfterTurn) {
-      // overlay[execution-records]: 回合后即回收（Pi 每回合一进程/失效延后 dispose）——
-      // 按本回合事件落痕，Pi 自然收工路径唯一次点
-      appendCodingRunRecord(run, event === 'run.completed' ? 'success' : 'failed', { reason: 'disposed-after-turn' })
       this.cleanupRun(run, { kill: true, reportClosed: false })
     }
     // Completion can synchronously release a queued run. Dispose the stale or

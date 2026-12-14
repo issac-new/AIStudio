@@ -146,12 +146,12 @@ export default {
   },
   computerUsePermissions: {
     "promptTitle": "Bilgisayar denetimi izin gerektiriyor",
-    "promptDescription": "AIStudio aşağıdaki sistem izinlerine sahip değil. İlgili masaüstü işlemleri tamamlanamayabilir.",
+    "promptDescription": "Ekko Studio aşağıdaki sistem izinlerine sahip değil. İlgili masaüstü işlemleri tamamlanamayabilir.",
     "promptLaterHint": "Daha sonra Ayarlar → Araçlar → Bilgisayar kullanımı bölümünden de izin verebilirsiniz.",
     "promptGo": "İzinlere git",
     "promptLater": "Şimdi değil",
     "title": "Bilgisayar denetimi izinleri",
-    "intro": "AIStudio’nun bu Mac’teki uygulamaları görmesine ve denetlemesine izin verin.",
+    "intro": "Ekko Studio’nun bu Mac’teki uygulamaları görmesine ve denetlemesine izin verin.",
     "complete": "Her iki sistem izni de etkin.",
     "refresh": "Tekrar denetle",
     "checking": "Denetleniyor…",
@@ -164,8 +164,8 @@ export default {
     "accessibilityHint": "Diğer uygulamalarda tıklamak, yazmak ve denetimleri okumak için kullanılır.",
     "screenRecordingHint": "Ekko’nun ekranı görebilmesi için uygulama pencerelerini yakalar.",
     "authorize": "İzin ver",
-    "guide": "Sistem Ayarları → Gizlilik ve Güvenlik bölümünde AIStudio için izinleri etkinleştirin. Uygulama yoksa + ile ekleyin.",
-    "restartHint": "Bu sayfaya dönünce tekrar denetlenir. macOS uygulamayı yeniden açmanızı isterse çalışmanızı kaydedip AIStudio’yu yeniden başlatın.",
+    "guide": "Sistem Ayarları → Gizlilik ve Güvenlik bölümünde Ekko Studio için izinleri etkinleştirin. Uygulama yoksa + ile ekleyin.",
+    "restartHint": "Bu sayfaya dönünce tekrar denetlenir. macOS uygulamayı yeniden açmanızı isterse çalışmanızı kaydedip Ekko Studio’yu yeniden başlatın.",
     "checkFailed": "İzinler okunamadı. Tekrar denetleyin.",
     "openFailed": "İzin ayarları açılamadı. Sistem Ayarları → Gizlilik ve Güvenlik bölümünü elle açın."
   },
@@ -532,7 +532,7 @@ export default {
 
     title: 'Tarayıcı',
     settings: 'Tarayıcı ayarları',
-    desktopOnly: 'Yerleşik tarayıcı yalnızca AIStudio Desktop sürümünde kullanılabilir.',
+    desktopOnly: 'Yerleşik tarayıcı yalnızca Ekko Studio Desktop sürümünde kullanılabilir.',
     newTab: 'Yeni sekme',
     back: 'Geri',
     forward: 'İleri',
@@ -580,7 +580,7 @@ export default {
   },
 
   login: {
-    title: 'AIStudio',
+    title: 'Ekko Studio',
     description: 'Devam etmek için kullanıcı adınızı ve parolanızı girin.',
     placeholder: 'Erişim belirteci',
     submit: 'Giriş yap',
@@ -591,7 +591,7 @@ export default {
     tokenLogin: 'Belirteç',
     usernamePlaceholder: 'Kullanıcı adı',
     passwordPlaceholder: 'Parola',
-    defaultCredentialsHint: 'İlk kez mi? Girişi masaüstü uygulamadan başlatın veya Matrix hesabınızla oturum açın.',
+    defaultCredentialsHint: 'Varsayılan kullanıcı adı: admin. Varsayılan parola: 123456.',
     credentialsRequired: 'Lütfen kullanıcı adı ve parola girin',
     invalidCredentials: 'Geçersiz kullanıcı adı veya parola',
     tooManyAttempts: 'Çok fazla başarısız deneme yapıldı; lütfen daha sonra tekrar deneyin',

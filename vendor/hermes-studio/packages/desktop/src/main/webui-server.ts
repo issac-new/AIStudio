@@ -580,7 +580,7 @@ export async function startWebUiServer(port = DEFAULT_PORT): Promise<string> {
 
   const isWin = process.platform === 'win32'
   const bridgePort = await getFreeTcpPort()
-  const workerPortBase = await getFreeTcpPortInRange(20000, 49000)
+  const workerPortBase = await getFreeTcpPortInRange(20000, 59000)
   const loginShellPath = await getLoginShellPath()
   const nvmNodeBinPaths = getNvmNodeBinPaths()
   const userSearchPath = mergePathEntries(
@@ -763,14 +763,6 @@ async function launchWebUiServer(webUiDirectory: string, entry: string, env: Nod
     + `Electron ${process.versions.electron || '-'}; Node ${process.versions.node}\n`
     + `Executable: ${executable}\nWeb UI: ${webUiDirectory}\nEntry: ${entry}`,
   )
-  // overlay[fix-window-raise]: keep the Web UI server as a normal child so its
-  // lifecycle stays bound to the Electron parent. A previous attempt used
-  // `detached: true` + `unref()` so a child killed by antivirus (e.g. during
-  // WMI enumeration) wouldn't take the desktop parent down; but on Windows
-  // that left an orphaned node.exe running the Web UI server after the user
-  // quit AIStudio, and the next launch's second-instance event re-showed
-  // the (now-restarted) window every few seconds. The WMI-polling fix
-  // (patch 129) removed the original trigger, so detached is no longer needed.
   serverProc = spawn(executable, [entry], {
     cwd: webUiDirectory,
     env,

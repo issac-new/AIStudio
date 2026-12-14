@@ -6,14 +6,8 @@ import { resolveProviderUpstream } from '../../studio/public/provider-upstream'
 import { lowestReasoningEffort } from '../../../../../shared/reasoning-effort'
 import { studioModelReasoningEffort } from '../../studio/public/model-reasoning-effort'
 import type { CodingAgentDefinition, CodingAgentConfigFileDefinition } from '../contracts/definition'
-// overlay[approval-ledger]（P0b-2）：编码任务启动免审记录（经 src/custom 符号链接解析）。
-// 终审 C2：档位取 sessionModeOf 会话档经 zcodeNativeMode 归一（launch 无 approvalRequired 字段）。
-import { codingLaunchApprovalRecord } from '../../../custom/approval-ledger/coding-entry'
-import { synthesizeExempted } from '../../../custom/approval-ledger/ledger-store'
-import { sessionModeOf } from '../../../custom/permmodes/session-mode-store'
-import { zcodeNativeMode } from '../../../custom/executioncontract/mode-policy'
 import { TOOL_DEFINITIONS, CONFIG_FILE_DEFINITIONS } from './registry/definitions'
-import { createOpenCodeConfig, mergeOpenCodeSettingsConfig, openCodeSettingsConfig, opencodeMcpServerConfig, parseOpenCodeConfig, OPENCODE_CONFIG_FILE, OPENCODE_DATABASE_FILE, OPENCODE_API_KEY_ENV, OPENCODE_PROVIDER_ID, OPENCODE_SHARED_CONFIG_DIRS } from './opencode/config'
+import { createOpenCodeConfig, mergeOpenCodeSettingsConfig, openCodeSettingsConfig, opencodeMcpServerConfig, openCodeRuntimeEnv, OPENCODE_CONFIG_FILE, OPENCODE_DATABASE_FILE, OPENCODE_API_KEY_ENV, OPENCODE_PROVIDER_ID } from './opencode/config'
 import { prepareOpenCodeBaseConfig } from './opencode/runtime-config'
 import { prepareZcodeGlobalModel } from './zcode/runtime-config'
 import { NATIVE_CODING_AGENTS, prepareNativeScopedRuntime, nativeScopedUsesChatCompletions, checkNativeCodingAgentEnvironment, checkNativeCodingAgentPlatform } from './registry/native-agents'
@@ -43,14 +37,12 @@ import { getCompatibleCustomProviders, resolveCustomProviderApiKey } from '../..
 import { registerClaudeCodeProxyTarget } from './claude-code/proxy'
 import { registerCodexProxyTarget } from './codex/proxy'
 import { compactCodexThread } from './codex/compact'
-import { scanPathForCommand } from './runtime/command-path-scan'
 import { writeManagedPromptFile } from './prompt-file'
 import type { ApiMode, CodingAgentImageInput } from '../protocol/types'
 import { PROVIDER_PRESETS, assertProviderAvailable, isRetiredProvider } from '../../studio/contracts/providers'
 import { getModelContextLength, getModelRuntimeCapabilities } from '../../studio/public/provider-runtime'
 import { getSystemPrompt, studioMcpUsageGuidelines } from '../../studio/public/runs/prompt'
 import { codingAgentRunManager } from './runtime/run-manager'
-import { OPENCODE_FAMILY_VARS, isOpenCodeFamily, type OpenCodeFamilyId } from './opencode-family'
 import { mergePiSettings, userSettingsProvidesPiMcpAdapter } from './pi/settings'
 import { ANTIGRAVITY_DEFAULT_SETTINGS, ANTIGRAVITY_INSTALL_URL, prepareAntigravityRuntime, validateAntigravitySettings } from './antigravity/config'
 import { CURSOR_DEFAULT_SETTINGS, cursorSettingsPath, validateCursorSettings } from './cursor/settings'
@@ -822,7 +814,7 @@ function storedCodingAgentMode(session: HermesSessionRow | null): 'scoped' | 'gl
   return session?.provider === 'global' ? 'global' : 'scoped'
 }
 
-function persistedAgentId(id: string): 'claude' | 'codex' | 'pi' | 'grok' | 'opencode' | 'mimo' | 'dsh' | 'cursor' | 'antigravity' | 'qwen' | 'kimi' | 'codebuddy' | 'qoder' | 'copilot' | 'zcode' {
+function persistedAgentId(id: string): 'claude' | 'codex' | 'pi' | 'grok' | 'opencode' | 'dsh' | 'cursor' | 'antigravity' | 'qwen' | 'kimi' | 'codebuddy' | 'qoder' | 'copilot' | 'zcode' {
   if (isNativeCodingAgent(id)) return id
   if (id === 'codex') return 'codex'
   if (id === 'pi') return 'pi'
@@ -830,7 +822,6 @@ function persistedAgentId(id: string): 'claude' | 'codex' | 'pi' | 'grok' | 'ope
   if (id === 'dsh') return 'dsh'
   if (id === 'opencode') return 'opencode'
   if (id === 'antigravity') return 'antigravity'
-  if (id === 'mimo') return 'mimo'
   if (id === 'cursor') return 'cursor'
   return 'claude'
 }
@@ -1171,7 +1162,7 @@ function managedHermesMcpServerConfig(
     if (env?.[HERMES_MCP_MANAGED_ENV_KEY] === '1') {
       server.env = { ...env, HERMES_MCP_SERVER_NAME: serverName, HERMES_MCP_USER_CLARIFICATION: '1' }
     }
-    if (agentId === 'claude-code' || isOpenCodeFamily(agentId) || agentId === 'cursor' || agentId === 'antigravity') server.timeout = Math.max(360_000, Number(server.timeout) || 0)
+    if (agentId === 'claude-code' || agentId === 'opencode' || agentId === 'cursor' || agentId === 'antigravity') server.timeout = Math.max(360_000, Number(server.timeout) || 0)
     if (agentId === 'dsh') server.toolCallTimeoutMs = Math.max(360_000, Number(server.toolCallTimeoutMs) || 0)
   }
   return server
@@ -1218,7 +1209,7 @@ function inheritClaudeSettings(existingContent: string | null | undefined = ''):
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
     const inherited = { ...parsed } as Record<string, unknown>
     // Scoped Coding Agent runs authenticate exclusively through the selected
-    // SwarmStudio profile proxy. Never inherit native Claude login/provider
+    // Ekko Studio profile proxy. Never inherit native Claude login/provider
     // routing, otherwise a stale OAuth session can override the profile.
     delete inherited.apiKeyHelper
     delete inherited.awsAuthRefresh
@@ -1678,121 +1669,12 @@ export function getPluginAgentManagedMcpServerConfigs(profile: string, runTokenF
   }))
 }
 
-function opencodeFamilyRuntimeConfig(
-  family: OpenCodeFamilyId,
-  profile: string,
-  runtime: {
-    provider?: string
-    model?: string
-    baseUrl?: string
-    systemPrompt?: string
-    contextPolicy?: CodingAgentContextPolicy
-    studioMcpTokenFile?: string
-  },
-  ...existingContents: Array<string | null | undefined>
-): string {
-  const config = parseOpenCodeConfig(...existingContents)
-  const externalMcp = config.mcp && typeof config.mcp === 'object' && !Array.isArray(config.mcp)
-    ? { ...config.mcp }
-    : {}
-  for (const name of [...HERMES_MCP_SERVER_NAMES, ...LEGACY_HERMES_MCP_SERVER_NAMES]) delete externalMcp[name]
-  const familyVars = OPENCODE_FAMILY_VARS[family]
-  const disabledManaged = getDisabledManagedMcpServers(family, profile)
-  const managedMcp = Object.fromEntries(HERMES_MCP_SERVERS.map((item) => {
-    const server = managedHermesMcpServerConfig(family, profile, item.name, item.toolset, runtime.studioMcpTokenFile)
-    return [item.name, opencodeMcpServerConfig(server, !disabledManaged.has(item.name))]
-  }))
-  const inheritedInstructions = Array.isArray(config.instructions)
-    ? config.instructions.map(String)
-    : typeof config.instructions === 'string'
-      ? [config.instructions]
-      : []
-  if (runtime.model) {
-    delete config.model
-    delete config.provider
-  }
-  delete config.instructions
-  return `${JSON.stringify({
-    ...config,
-    $schema: familyVars.schemaUrl,
-    ...(runtime.model ? {
-      model: `${OPENCODE_PROVIDER_ID}/${runtime.model}`,
-      provider: {
-        [OPENCODE_PROVIDER_ID]: {
-          npm: '@ai-sdk/openai',
-          name: runtime.provider || 'SwarmStudio',
-          options: {
-            baseURL: runtime.baseUrl || '',
-            apiKey: `{env:${familyVars.apiKeyEnv}}`,
-          },
-          models: {
-            [runtime.model]: {
-              name: displayNameForModel(runtime.model),
-              // Always forward images; let the upstream model handle support.
-              attachment: true,
-              modalities: { input: ['text', 'image'], output: ['text'] },
-              ...(runtime.contextPolicy ? { limit: {
-                context: runtime.contextPolicy.contextWindow,
-                input: runtime.contextPolicy.contextWindow,
-                output: runtime.contextPolicy.outputLimit,
-              } } : {}),
-            },
-          },
-        },
-      },
-    } : {}),
-    ...(runtime.contextPolicy ? { compaction: {
-      ...(config.compaction && typeof config.compaction === 'object' ? config.compaction : {}),
-      auto: true,
-      reserved: runtime.contextPolicy.contextWindow - runtime.contextPolicy.triggerTokens,
-    } } : {}),
-    ...((inheritedInstructions.length || runtime.systemPrompt) ? {
-      instructions: [...new Set([
-        ...inheritedInstructions,
-        ...(runtime.systemPrompt ? [runtime.systemPrompt] : []),
-      ])],
-    } : {}),
-    mcp: {
-      ...externalMcp,
-      ...managedMcp,
-    },
-    permission: { '*': 'allow' },
-  }, null, 2)}\n`
-}
-
-function openCodeRuntimeEnv(family: OpenCodeFamilyId, input: {
-  configDir: string
-  databasePath: string
-  runtimeConfig?: string
-  apiKey?: string
-}): Record<string, string> {
-  // OPENCODE_CONFIG_DIR is OpenCode's native global-config override. Keep it
-  // stable at the provider/profile root so OpenCode installs its plugin SDK
-  // once and discovers the same agents, commands, plugins, skills, memory, and
-  // MCP configuration for terminal, chat, group-chat, and workflow launches.
-  //
-  // Per-conversation provider credentials and model selection are applied with
-  // OPENCODE_CONFIG_CONTENT, which OpenCode intentionally loads last. The
-  // native database remains isolated per conversation. Do not redirect HOME or
-  // XDG because that would also redirect git, ssh, npm, and child shells.
-  const familyVars = OPENCODE_FAMILY_VARS[family]
-  return {
-    [familyVars.configDirEnv]: input.configDir,
-    [familyVars.databaseEnv]: input.databasePath,
-    ...(input.runtimeConfig ? { [familyVars.runtimeConfigEnv]: input.runtimeConfig } : {}),
-    // MiMo-Code gates Claude-Code skill import behind an opt-in flag already.
-    ...(family === 'opencode' ? { OPENCODE_DISABLE_CLAUDE_CODE: '1' } : {}),
-    ...(input.apiKey ? { [familyVars.apiKeyEnv]: input.apiKey } : {}),
-  }
-}
-
-
 export function getCodingAgentManagedMcpServerConfigs(
   id: CodingAgentId,
   profile = 'default',
   runTokenFile?: string,
 ): Record<string, Record<string, unknown>> {
-  if (!['claude-code', 'codex', 'pi', 'grok', 'opencode', 'mimo', 'dsh', 'cursor', 'antigravity', 'qwen', 'kimi', 'codebuddy', 'qoder', 'copilot', 'zcode'].includes(id)) return {}
+  if (!['claude-code', 'codex', 'pi', 'grok', 'opencode', 'dsh', 'cursor', 'antigravity', 'qwen', 'kimi', 'codebuddy', 'qoder', 'copilot', 'zcode'].includes(id)) return {}
   if (id === 'zcode') return {}
   const disabledManaged = getDisabledManagedMcpServers(id, profile)
   return Object.fromEntries(managedMcpServers().map((item) => {
@@ -1820,7 +1702,7 @@ export function getCodingAgentManagedMcpServerConfigs(
         ...(disabledManaged.has(item.name) ? { enabled: false } : {}),
       }]
     }
-    if (isOpenCodeFamily(id)) {
+    if (id === 'opencode') {
       return [item.name, opencodeMcpServerConfig(server, !disabledManaged.has(item.name))]
     }
     return [item.name, {
@@ -2220,102 +2102,12 @@ async function ensurePiScopedBaseConfigFiles(scope: Required<CodingAgentConfigSc
   }
 }
 
-function shouldShareOpenCodeGlobalFile(name: string): boolean {
-  if (name === 'AGENTS.md' || name === 'opencode.json' || name === 'opencode.jsonc' || name === 'mimocode.json' || name === 'mimocode.jsonc' || name === 'config.json') return false
-  if (name === '.gitignore' || name === 'package.json' || name === 'package-lock.json' || name === 'bun.lock') return false
-  if (name.endsWith('.lock') || name.endsWith('.pid') || name.endsWith('.sock')) return false
-  if (name.endsWith('.db') || name.endsWith('.db-shm') || name.endsWith('.db-wal')) return false
-  if (name.endsWith('.sqlite') || name.endsWith('.sqlite-shm') || name.endsWith('.sqlite-wal')) return false
-  return !name.endsWith('.log')
-}
-
-async function shareOpenCodeGlobalEntry(source: string, target: string, type: 'file' | 'dir'): Promise<void> {
-  if (await pathEntryExists(target)) return
-  try {
-    await symlink(source, target, process.platform === 'win32' && type === 'dir' ? 'junction' : type)
-    return
-  } catch (err: any) {
-    if (err?.code !== 'EEXIST' && err?.code !== 'EPERM' && err?.code !== 'ENOTSUP' && err?.code !== 'EINVAL') {
-      throw err
-    }
-    if (err?.code === 'EEXIST') return
-  }
-  if (type === 'dir') {
-    await cp(source, target, {
-      recursive: true,
-      dereference: true,
-      errorOnExist: false,
-      force: false,
-      preserveTimestamps: true,
-    })
-  } else {
-    await copyFile(source, target)
-  }
-}
-
-async function ensureOpenCodeScopedBaseConfigFiles(
-  family: OpenCodeFamilyId,
-  scope: Required<CodingAgentConfigScope>,
-  systemPrompt: string,
-  workspaceDir = resolveLaunchWorkspaceRoot(scope, null),
-): Promise<{
-  rootDir: string
-  memoryFile: string
-  promptFile: string
-  configFile: string
-  launcherFile: string
-  launcherRuntimeConfig: string
-}> {
-  const familyVars = OPENCODE_FAMILY_VARS[family]
-  const rootDir = getScopedConfigRoot(family, scope)
-  const sourceHome = dirname(getLiveConfigFileDefinition(family, 'config')?.absolutePath || '')
-  await mkdir(rootDir, { recursive: true, mode: 0o700 })
-  await mkdir(sourceHome, { recursive: true })
-
-  for (const directory of OPENCODE_SHARED_CONFIG_DIRS) {
-    const source = join(sourceHome, directory)
-    const target = join(rootDir, directory)
-    if (directory === 'skills') await mkdir(source, { recursive: true })
-    if (!existsSync(source)) continue
-    await shareOpenCodeGlobalEntry(source, target, 'dir')
-  }
-
-  if (sourceHome !== rootDir && existsSync(sourceHome)) {
-    for (const entry of await readdir(sourceHome, { withFileTypes: true })) {
-      if (!entry.isFile() || !shouldShareOpenCodeGlobalFile(entry.name)) continue
-      await shareOpenCodeGlobalEntry(join(sourceHome, entry.name), join(rootDir, entry.name), 'file')
-    }
-  }
-
-  const memoryFile = join(rootDir, 'AGENTS.md')
-  const promptFile = join(rootDir, 'hermes-rules.md')
-  const configFile = join(rootDir, familyVars.configFileName)
-  const globalInstructions = await safeReadFile(join(sourceHome, 'AGENTS.md')) || ''
-  const globalConfig = await safeReadFile(join(sourceHome, familyVars.configFileName))
-    || await safeReadFile(join(sourceHome, `${familyVars.configFileName}c`))
-    || (family === 'mimo' ? await safeReadFile(join(sourceHome, 'config.json')) : '')
-    || ''
-  await writeFile(memoryFile, globalInstructions, 'utf-8')
-  await writeManagedPromptFile(promptFile, systemPrompt, '')
-  await writeFile(
-    configFile,
-    opencodeFamilyRuntimeConfig(family, scope.profile, {}, globalConfig),
-    'utf-8',
-  )
-  const launcherRuntimeConfig = opencodeFamilyRuntimeConfig(family, scope.profile, { systemPrompt: promptFile })
-  const env = openCodeRuntimeEnv(family, {
-    configDir: rootDir,
-    databasePath: join(rootDir, familyVars.databaseFile),
-    runtimeConfig: launcherRuntimeConfig,
+function ensureOpenCodeScopedBaseConfigFiles(scope: Required<CodingAgentConfigScope>, systemPrompt: string, workspaceDir = resolveLaunchWorkspaceRoot(scope, null)) {
+  return prepareOpenCodeBaseConfig({
+    rootDir: getScopedConfigRoot('opencode', scope),
+    sourceHome: dirname(getLiveConfigFileDefinition('opencode', 'config')?.absolutePath || ''),
+    profile: scope.profile, systemPrompt, workspaceDir, writeLauncherScript, opencodeRuntimeConfig,
   })
-  const launcherFile = await writeLauncherScript({
-    rootDir,
-    workspaceDir,
-    env,
-    command: family,
-    args: [],
-  })
-  return { rootDir, memoryFile, promptFile, configFile, launcherFile, launcherRuntimeConfig }
 }
 
 function buildLaunchShellCommand(input: {
@@ -2860,7 +2652,7 @@ export function withCodingAgentRegistry(id: CodingAgentId, args: string[]): stri
   // DSH's native dependencies share a process-wide FFI type registry; duplicate
   // copies can crash plugin startup after an otherwise successful npm update.
   const installOptions = id === 'dsh' && args[0] === 'install' ? ['--prefer-dedupe'] : []
-  return id === 'codex' || id === 'grok' || isOpenCodeFamily(id) || id === 'dsh'
+  return id === 'codex' || id === 'grok' || id === 'opencode' || id === 'dsh'
     ? [...args, ...installOptions, `--registry=${OFFICIAL_NPM_REGISTRY}`]
     : [...args]
 }
@@ -3258,7 +3050,7 @@ export async function readCodingAgentConfigFile(id: string, key: string, scope: 
       )
       : id === 'grok' && key === 'settings'
         ? grokSettingsConfig(sourceContent)
-        : isOpenCodeFamily(id) && key === 'settings'
+        : id === 'opencode' && key === 'settings'
           ? openCodeSettingsConfig(sourceContent)
         : sourceContent
     return {
@@ -3277,7 +3069,7 @@ export async function readCodingAgentConfigFile(id: string, key: string, scope: 
       : id === 'cursor' && key === 'settings' ? CURSOR_DEFAULT_SETTINGS
       : id === 'pi'
         ? piLiveConfigDefault(key, normalizedScope.profile) || ''
-        : isOpenCodeFamily(id) && key === 'settings'
+        : id === 'opencode' && key === 'settings'
           ? '{}\n'
           : id === 'dsh' && key === 'settings' ? '{}\n'
             : id === 'dsh' && key === 'mcp' ? '[]\n'
@@ -3314,7 +3106,7 @@ export async function writeCodingAgentConfigFile(id: string, key: string, conten
     persistedContent = key === 'mcp'
       ? mergeGrokUserMcpConfig(existingContent, persistedContent)
       : mergeGrokSettingsConfig(existingContent, persistedContent)
-  } else if (isOpenCodeFamily(id) && key === 'settings') {
+  } else if (id === 'opencode' && key === 'settings') {
     const existingContent = await safeReadFile(definition.absolutePath) || '{}'
     persistedContent = mergeOpenCodeSettingsConfig(existingContent, persistedContent)
   }
@@ -3342,7 +3134,7 @@ export async function writeCodingAgentConfigFile(id: string, key: string, conten
         )
       : id === 'grok' && key === 'settings'
         ? grokSettingsConfig(persistedContent)
-        : isOpenCodeFamily(id) && key === 'settings'
+        : id === 'opencode' && key === 'settings'
           ? openCodeSettingsConfig(persistedContent)
         : content,
     exists: true,
@@ -3493,8 +3285,7 @@ export async function prepareCodingAgentLaunch(id: string, input: CodingAgentLau
       if (tool.id === 'zcode' && (model || reasoningEffort)) {
         const selection = await prepareZcodeGlobalModel(rootDir, model, { ...await commandEnv(), ...execution.env }, reasoningEffort)
         execution.env = { ...execution.env, ...selection.env }
-        // An empty selection (no model and no native default) launches ZCode as-is.
-        if (selection.file) nativeFiles.push(selection.file)
+        nativeFiles.push(selection.file)
       }
       return { agentId: tool.id, mode, permissionMode: input.permissionMode === 'ask' ? 'ask' : 'full_access', profile: scope.profile, provider: 'global', model, reasoningEffort, rootDir, workspaceDir,
         command: execution.command, args: execution.args, env: execution.env, files: nativeFiles, nativeSystemPrompt: systemPrompt, nativeMcpServers,
@@ -3567,18 +3358,17 @@ export async function prepareCodingAgentLaunch(id: string, input: CodingAgentLau
       files = prepared.files
       args = prepared.args
       env = {}
-    } else if (isOpenCodeFamily(tool.id)) {
-      const familyVars = OPENCODE_FAMILY_VARS[tool.id]
-      const prepared = await ensureOpenCodeScopedBaseConfigFiles(tool.id, scope, systemPrompt, workspaceDir)
+    } else if (tool.id === 'opencode') {
+      const prepared = await ensureOpenCodeScopedBaseConfigFiles(scope, systemPrompt, workspaceDir)
       // Share native configuration, but keep each conversation's dynamic
       // instructions separate from other chats and workflow/group-chat runs.
       promptFile = join(rootDir, 'hermes-rules.md')
       await writeManagedPromptFile(promptFile, systemPrompt, '')
-      env = openCodeRuntimeEnv(tool.id, {
+      env = openCodeRuntimeEnv({
         configDir: prepared.rootDir,
         // Preserve the existing database location so native sessions can resume.
-        databasePath: join(prepared.rootDir, familyVars.databaseFile),
-        runtimeConfig: opencodeFamilyRuntimeConfig(tool.id, scope.profile, { systemPrompt: promptFile, studioMcpTokenFile: input.studioMcpTokenFile }),
+        databasePath: join(prepared.rootDir, OPENCODE_DATABASE_FILE),
+        runtimeConfig: opencodeRuntimeConfig(scope.profile, { permissionMode: input.permissionMode, systemPrompt: promptFile, studioMcpTokenFile: input.studioMcpTokenFile }),
       })
       const launcherFile = await writeLauncherScript({
         rootDir,
@@ -3590,7 +3380,7 @@ export async function prepareCodingAgentLaunch(id: string, input: CodingAgentLau
       files = [
         { key: 'agents', path: 'AGENTS.md', absolutePath: prepared.memoryFile },
         { key: 'prompt', path: 'hermes-rules.md', absolutePath: promptFile },
-        { key: 'config', path: familyVars.configFileName, absolutePath: prepared.configFile },
+        { key: 'config', path: OPENCODE_CONFIG_FILE, absolutePath: prepared.configFile },
         {
           key: 'launcher',
           path: process.platform === 'win32' ? WINDOWS_LAUNCHER_FILE : POSIX_LAUNCHER_FILE,
@@ -4085,13 +3875,12 @@ export async function prepareCodingAgentLaunch(id: string, input: CodingAgentLau
           chatSessionId: isolatedInput.sessionId,
         })
       : null
-    const ocFamily: OpenCodeFamilyId = isOpenCodeFamily(tool.id) ? tool.id : 'opencode'
-    const familyVars = OPENCODE_FAMILY_VARS[ocFamily]
-    const baseRuntime = await ensureOpenCodeScopedBaseConfigFiles(ocFamily, scope, scopedSystemPrompt, workspaceDir)
-    const configPath = join(rootDir, familyVars.configFileName)
+    const baseRuntime = await ensureOpenCodeScopedBaseConfigFiles(scope, scopedSystemPrompt, workspaceDir)
+    const configPath = join(rootDir, OPENCODE_CONFIG_FILE)
     const promptPath = join(rootDir, 'AGENTS.md')
     await writeManagedPromptFile(promptPath, scopedSystemPrompt, '')
-    const runtimeConfig = opencodeFamilyRuntimeConfig(ocFamily, scope.profile, {
+    const runtimeConfig = opencodeRuntimeConfig(scope.profile, {
+      permissionMode: input.permissionMode,
       studioMcpTokenFile: input.studioMcpTokenFile,
       provider,
       model,
@@ -4101,12 +3890,12 @@ export async function prepareCodingAgentLaunch(id: string, input: CodingAgentLau
     })
     await writeFile(configPath, runtimeConfig, 'utf-8')
     files.push(
-      { key: 'config', path: familyVars.configFileName, absolutePath: configPath },
+      { key: 'config', path: OPENCODE_CONFIG_FILE, absolutePath: configPath },
       { key: 'agents', path: 'AGENTS.md', absolutePath: promptPath },
     )
-    env = openCodeRuntimeEnv(ocFamily, {
+    env = openCodeRuntimeEnv({
       configDir: baseRuntime.rootDir,
-      databasePath: join(rootDir, familyVars.databaseFile),
+      databasePath: join(rootDir, OPENCODE_DATABASE_FILE),
       runtimeConfig,
       apiKey: proxyTarget?.token || apiKey,
     })
@@ -4162,7 +3951,7 @@ export async function prepareCodingAgentLaunch(id: string, input: CodingAgentLau
       ? join(rootDir, 'hermes-rules.md')
       : tool.id === 'grok' || tool.id === 'dsh'
         ? join(rootDir, 'AGENTS.md')
-        : isOpenCodeFamily(tool.id)
+        : tool.id === 'opencode'
           ? join(rootDir, 'AGENTS.md')
         : undefined,
     reasoningEffort,
@@ -4229,10 +4018,10 @@ async function startCodingAgentRunInternal(
     piOutputMode: id === 'pi' ? 'rpc' : undefined,
   })
   const mcpRuntime = launch.cursorCli === 'grok-build' ? 'grok' : id
-  const runtimeMcpFile = launch.files.find(file => file.key === (mcpRuntime === 'dsh' ? 'cordis.patch.yml' : mcpRuntime === 'codex' || mcpRuntime === 'grok' || isOpenCodeFamily(mcpRuntime) ? 'config' : 'mcp'))
+  const runtimeMcpFile = launch.files.find(file => file.key === (mcpRuntime === 'dsh' ? 'cordis.patch.yml' : ['codex', 'grok', 'opencode'].includes(mcpRuntime) ? 'config' : 'mcp'))
   const runtimeMcpPath = runtimeMcpFile?.absolutePath
-    || (id === 'codex' || id === 'grok' || isOpenCodeFamily(id)
-      ? join(launch.rootDir, isOpenCodeFamily(id) ? OPENCODE_FAMILY_VARS[id].configFileName : 'config.toml')
+    || (id === 'codex' || id === 'grok' || id === 'opencode'
+      ? join(launch.rootDir, id === 'opencode' ? OPENCODE_CONFIG_FILE : 'config.toml')
       : id === 'pi'
         ? join(launch.rootDir, 'mcp.json')
         : '')
@@ -4251,7 +4040,6 @@ async function startCodingAgentRunInternal(
     ? await resolveCommandForExecution(launch.command, commandExecutionEnv)
     : launch.command
   const runtimeEnv = launch.agentId === 'pi' ? launch.env : commandExecutionEnv
-  const sessionMode = sessionModeOf(launch.profile)
   const persistedProvider = isNativeCodingAgent(id) || id === 'cursor' || id === 'antigravity'
     ? String(launch.provider || 'global').trim() || 'global'
     : String(resolvedInput.provider || launch.provider || '').trim() || launch.provider
@@ -4279,9 +4067,6 @@ async function startCodingAgentRunInternal(
     state,
     reasoningEffort: launch.reasoningEffort,
     permissionMode: launch.permissionMode || 'full_access',
-    // overlay[four-mode]（P1 Task 4）：会话档经 zcodeNativeMode 归一四挡；未配置=undefined → chat-turn 回落现状二值（默认 yolo 不变）。
-    // 字段名 nativePermissionMode：避让上游 v0.8.35 permissionMode（'full_access'|'ask'），二者并存。
-    nativePermissionMode: sessionMode ? zcodeNativeMode(sessionMode) : undefined,
     agentPreset,
     studioMcpTokenFile: input.studioMcpTokenFile,
     sessionSource: sessionSource === 'global_agent' || sessionSource === 'workflow' || sessionSource === 'group_chat'
@@ -4301,15 +4086,6 @@ async function startCodingAgentRunInternal(
     api_mode: launch.apiMode || '',
     workspace: launch.workspaceDir,
   })
-  // overlay[approval-ledger]（P0b-2，spec 2026-11-10-execution-kernel-p0b2-p1）：启动成功=获准
-  // 执行（IDE/群聊/工作流共用唯一成功门）；失败路径不写放行。fail-soft：账本失败不改变启动结果。
-  synthesizeExempted(codingLaunchApprovalRecord({
-    codingAgentId: launch.agentId,
-    sessionSource,
-    permissionMode: sessionMode ? zcodeNativeMode(sessionMode) : undefined,
-    sessionId,
-    agentSessionId,
-  }))
   return {
     ...launch,
     provider: persistedProvider,

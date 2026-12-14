@@ -160,7 +160,7 @@ export function createOpenCodeConfig(host: {
         provider: {
           [OPENCODE_PROVIDER_ID]: {
             npm: '@ai-sdk/openai',
-            name: runtime.provider || 'AIStudio',
+            name: runtime.provider || 'Ekko Studio',
             options: {
               baseURL: runtime.baseUrl || '',
               apiKey: `{env:${OPENCODE_API_KEY_ENV}}`,

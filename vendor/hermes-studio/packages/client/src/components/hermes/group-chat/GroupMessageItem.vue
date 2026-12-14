@@ -12,11 +12,6 @@ import {
     renderHighlightedCodeBlock,
 } from '../chat/highlight'
 import { parseThinking, countThinkingChars } from '@/utils/thinking-parser'
-import { isGatewayNotice as isGatewayNoticeText } from '@/custom/chat/gateway-notice'
-// HERMES_CUSTOM[P4] BEGIN: P4①② 群聊面接线——卡链接 markdown 化 + @当前登录人入高亮词表
-import { cardRefsToMarkdownLinks } from '@/custom/matrix-chat/utils/group-body-links'
-import { getStoredUsername } from '@/api/client'
-// HERMES_CUSTOM[P4] END
 import { useGlobalSpeech } from '@/composables/useSpeech'
 import { useVoiceSettings } from '@/composables/useVoiceSettings'
 import { speedToEdgeRate, hzToEdgePitch } from '@/utils/ttsHelpers'
@@ -91,8 +86,6 @@ const isAgentError = computed(() => {
     return /^Error:\s*/i.test(props.message.content || '')
 })
 
-const isGatewayNotice = computed(() => isGatewayNoticeText(props.message.content))
-
 const isSelf = computed(() => {
     return !!props.currentUserId && props.message.senderId === props.currentUserId
 })
@@ -134,13 +127,7 @@ const avatarDisplayName = computed(() => {
     return props.message.senderName || props.message.senderId || 'user'
 })
 
-const mentionNames = computed(() => {
-    // HERMES_CUSTOM[P4] BEGIN: @当前登录人高亮（P4②）——本机用户名入 mention 词表
-    const me = getStoredUsername()
-    const names = ['all', ...props.agents.map(a => a.name).filter(Boolean)]
-    return me && !names.includes(me) ? [...names, me] : names
-    // HERMES_CUSTOM[P4] END
-})
+const mentionNames = computed(() => ['all', ...props.agents.map(a => a.name).filter(Boolean)])
 const parsedThinking = computed(() => parseThinking(props.message.content || '', { streaming: !!props.message.isStreaming }))
 const hasReasoningField = computed(() => !!(props.message.reasoning && props.message.reasoning.length > 0))
 const hasThinking = computed(() => hasReasoningField.value || parsedThinking.value.hasThinking)
@@ -235,9 +222,6 @@ const displayBody = computed(() => {
         .join('\n')
 })
 const renderedDisplayBody = ref(displayBody.value)
-    // HERMES_CUSTOM[P4] BEGIN: 卡链接（P4①）——card=t_xxx 转看板卡深链 markdown
-    const groupBodyLinkified = computed(() => cardRefsToMarkdownLinks(renderedDisplayBody.value))
-    // HERMES_CUSTOM[P4] END
 let streamingMarkdownTimer: ReturnType<typeof setTimeout> | null = null
 
 function clearStreamingMarkdownTimer() {
@@ -788,7 +772,6 @@ onBeforeUnmount(() => {
                 :class="{
                     'agent-content': isAgent,
                     'agent-error': isAgentError,
-                    'gateway-notice': isGatewayNotice,
                     'speech-playing': isPlayingThisMessage && !isPausedThisMessage,
                 }"
             >
@@ -854,7 +837,7 @@ onBeforeUnmount(() => {
                     <MarkdownRenderer :content="referencedContentMarkdown" :mention-names="mentionNames" :resolve-image-url="resolveGroupImageUrl" />
                     <MarkdownRenderer v-if="parsedMessageReference.reply" :content="parsedMessageReference.reply" :mention-names="mentionNames" :resolve-image-url="resolveGroupImageUrl" />
                 </template>
-                <MarkdownRenderer v-else-if="renderedDisplayBody" :content="groupBodyLinkified" :mention-names="mentionNames" :resolve-image-url="resolveGroupImageUrl" :defer-images="!!message.isStreaming" />
+                <MarkdownRenderer v-else-if="renderedDisplayBody" :content="renderedDisplayBody" :mention-names="mentionNames" :resolve-image-url="resolveGroupImageUrl" :defer-images="!!message.isStreaming" />
                 <slot name="before-workspace-changes" />
                 <ToolChangeCard
                     v-for="change in assistantWorkspaceChanges"
@@ -971,19 +954,6 @@ onBeforeUnmount(() => {
         :deep(.markdown-body strong),
         :deep(.markdown-body code) {
             color: $error;
-        }
-    }
-
-    &.agent .msg-content.gateway-notice {
-        color: $text-secondary;
-        background-color: rgba(128, 128, 128, 0.06);
-        border: 1px solid rgba(128, 128, 128, 0.2);
-        font-size: 0.85em;
-
-        :deep(.markdown-body),
-        :deep(.markdown-body p) {
-            color: $text-secondary;
-            margin: 0;
         }
     }
 

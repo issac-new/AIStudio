@@ -1,4 +1,3 @@
-import { join } from 'path'
 import {
   createFileProvider,
   resolveProfileFilePath,
@@ -6,39 +5,13 @@ import {
   MAX_EDIT_SIZE,
 } from '../services/files/file-provider'
 import { fileContent } from '../services/files/file-operations'
-import { isPathWithin, relativePathFromBase } from '../../hermes/services/runtime/path'
-import { getHermesBaseDir } from '../../hermes/services/profiles/profile'
-// HERMES_CUSTOM[TaskWorkspaceAllowlist] BEGIN: 放行任务 workspace_path 越界请求
-import { isWithinKnownTaskWorkspace, primeTaskWorkspaceCache } from '../../../custom/services/hermes/task-workspace-cache'
-// HERMES_CUSTOM[TaskWorkspaceAllowlist] END
 import { MultipartParseError, parseMultipartBoundary, parseMultipartFilename, splitMultipart } from '../public/multipart'
 
 function requestedProfile(ctx: any): string | undefined {
   return ctx.state?.profile?.name
 }
 
-function requestedRoot(ctx: any): string | undefined {
-  const root = ctx.query.root as string | undefined
-  return root?.trim() || undefined
-}
-
 function resolveRequestPath(ctx: any, relativePath: string): string {
-  // HERMES_CUSTOM[SecFileRootSandbox] BEGIN: root 分支必须落在 hermes base 沙箱内
-  // 用 hermes base (~/.hermes) 而非 profile home 作为沙箱基底——任务 workspace
-  // 在 ~/.hermes/kanban/boards/.../workspaces/ 下，是 profile home 的兄弟目录，
-  // 用 profile home 会误拒。root 已要求 super_admin，基底放宽到 hermes base 仍安全。
-  const root = requestedRoot(ctx)
-  if (root) {
-    const hermesBase = getHermesBaseDir()
-    const candidate = relativePath ? join(root, relativePath) : root
-    // HERMES_CUSTOM[TaskWorkspaceAllowlist] BEGIN: 越界时放行已知任务 workspace_path
-    // 否则系统级任务（workspace_path=/Users/<user> 等 ~/.hermes 外目录）无法浏览
-    if (!isPathWithin(candidate, hermesBase) && !isWithinKnownTaskWorkspace(candidate)) {
-      throw Object.assign(new Error('Requested path is outside the hermes base sandbox'), { code: 'invalid_path' })
-    }
-    return candidate
-  }
-  // HERMES_CUSTOM[SecFileRootSandbox] END
   return resolveProfileFilePath(relativePath, requestedProfile(ctx))
 }
 
@@ -46,21 +19,7 @@ async function createRequestFileProvider(ctx: any) {
   return createFileProvider(requestedProfile(ctx))
 }
 
-// When a `root` is in effect, the FileProvider still computes entry.path relative
-// to the profile home (or falls back to a bare filename for paths outside home).
-// The `?root=` client model assumes entry.path is relative to `root`, so that
-// navigation like fetchEntries(entry.path) resolves correctly via join(root, path).
-// Re-base each entry's path against `root` when present; keep the provider's value otherwise.
-function rebaseEntryPath<T extends { name: string; path: string }>(entry: T, dirAbsPath: string, root: string | undefined): T {
-  if (!root) return entry
-  const absEntry = join(dirAbsPath, entry.name)
-  const rel = relativePathFromBase(absEntry, root)
-  return { ...entry, path: rel ?? entry.name }
-}
-
 function withAbsolutePath<T extends { path: string }>(ctx: any, entry: T): T & { absolutePath: string } {
-  const root = requestedRoot(ctx)
-  if (root) return { ...entry, absolutePath: join(root, entry.path) }
   return { ...entry, absolutePath: resolveRequestPath(ctx, entry.path) }
 }
 
@@ -89,35 +48,6 @@ function handleError(ctx: any, err: any) {
 // GET /api/studio/files/list?path=
 export async function list(ctx: any) {
   const relativePath = (ctx.query.path as string) || ''
-  const root = requestedRoot(ctx)
-  // HERMES_CUSTOM[TaskWorkspaceAllowlist] BEGIN: 仅越界路径需要放行清单——
-  // 沙箱内路径不再被任务 workspace CLI 预热拖住（冷刷新 ~9s 曾落在每个 TTL
-  // 窗口的首个带 root 请求上，repo wiki 列表首开即 9s+）；coding-agent 工作区
-  // 由静态前缀放行，无需等待 CLI 缓存刷新
-  if (root) {
-    const candidate = relativePath ? join(root, relativePath) : root
-    if (!isPathWithin(candidate, getHermesBaseDir()) && !isWithinKnownTaskWorkspace(candidate)) await primeTaskWorkspaceCache()
-  }
-  // HERMES_CUSTOM[TaskWorkspaceAllowlist] END
-  // HERMES_CUSTOM[SecFileRootSandbox] BEGIN: 使用 root 时要求 super_admin
-  // HERMES_CUSTOM[TaskWorkspaceReadonlyOpen] BEGIN: 任务工作区根放行只读浏览
-  // 用户令（2026-11-04 spec）：非本人的任务工作区给只读权限允许打开——已知任务
-  // 工作区（isWithinKnownTaskWorkspace，含 coding-agent 工作区）放开 list 只读
-  // 面；写面 8 端点仍 super_admin 不动。非任务根仍走 super_admin 闸。冷缓存时
-  // 先 prime 再复查（同步读接口用旧值会误拒真实任务根）。
-  if (root && ctx.state.user?.role !== 'super_admin') {
-    const candidate = relativePath ? join(root, relativePath) : root
-    if (!isWithinKnownTaskWorkspace(candidate)) {
-      await primeTaskWorkspaceCache()
-      if (!isWithinKnownTaskWorkspace(candidate)) {
-  // HERMES_CUSTOM[TaskWorkspaceReadonlyOpen] END
-    ctx.status = 403
-    ctx.body = { error: 'root parameter requires super administrator privileges', code: 'forbidden' }
-    return
-      }
-    }
-  }
-  // HERMES_CUSTOM[SecFileRootSandbox] END
   try {
     const absPath = resolveRequestPath(ctx, relativePath)
     const provider = await createRequestFileProvider(ctx)
@@ -126,8 +56,7 @@ export async function list(ctx: any) {
       if (a.isDir !== b.isDir) return a.isDir ? -1 : 1
       return a.name.localeCompare(b.name)
     })
-    const rebased = root ? entries.map(entry => rebaseEntryPath(entry, absPath, root)) : entries
-    ctx.body = { entries: rebased.map(entry => withAbsolutePath(ctx, entry)), path: relativePath, absolutePath: absPath }
+    ctx.body = { entries: entries.map(entry => withAbsolutePath(ctx, entry)), path: relativePath, absolutePath: absPath }
   } catch (err: any) {
     handleError(ctx, err)
   }
@@ -159,22 +88,6 @@ export async function read(ctx: any) {
     ctx.body = { error: 'Missing path parameter', code: 'missing_path' }
     return
   }
-  // HERMES_CUSTOM[SecFileRootSandbox] BEGIN: 使用 root 时要求 super_admin
-  // HERMES_CUSTOM[TaskWorkspaceReadonlyOpen] BEGIN: 任务工作区根放行只读浏览（同 list）
-  if (requestedRoot(ctx) && ctx.state.user?.role !== 'super_admin') {
-    const root = requestedRoot(ctx)!
-    const candidate = join(root, relativePath)
-    if (!isWithinKnownTaskWorkspace(candidate)) {
-      await primeTaskWorkspaceCache()
-      if (!isWithinKnownTaskWorkspace(candidate)) {
-  // HERMES_CUSTOM[TaskWorkspaceReadonlyOpen] END
-    ctx.status = 403
-    ctx.body = { error: 'root parameter requires super administrator privileges', code: 'forbidden' }
-    return
-      }
-    }
-  }
-  // HERMES_CUSTOM[SecFileRootSandbox] END
   try {
     const absPath = resolveRequestPath(ctx, relativePath)
     const provider = await createRequestFileProvider(ctx)

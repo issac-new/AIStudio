@@ -1,7 +1,6 @@
 import {
   AgentRuntime,
   EkkoAgentSetup,
-  EkkoDirectoryManager,
   EkkoFileLogger,
   MemoryService,
   setupEkkoAgent,
@@ -16,21 +15,15 @@ import {
   type EkkoConfig,
   type EkkoConfigPatch,
 } from '../../../../../ekko-agent/src'
-import { cpSync, mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs'
-import { randomUUID } from 'node:crypto'
-import { join } from 'node:path'
 import { config } from '../../studio/public/config'
 import { logger } from '../../studio/public/logging'
 import { getJevRuntimeConfig } from '../../studio/public/jev'
 import {
-  getProfileDir,
   getProfilesBaseDir,
   listProfileNames,
 } from '../../studio/public/profile-config'
 import { denyPendingEkkoToolApprovals } from './approvals'
 import { cancelPendingEkkoClarifications } from './clarifications'
-// HERMES_CUSTOM[tool-waterfall] P1：overlay 观测钩子（v1 只观测不拦截）
-import { ekkoToolExecuteHooks } from '../../../custom/toolpipeline/tool-hooks'
 
 export interface GlobalEkkoAgentOptions {
   setup: EkkoAgentSetup
@@ -93,8 +86,6 @@ export class GlobalEkkoAgent {
     try {
       const runtime = this.setup.createRuntime({
         ...options,
-        // HERMES_CUSTOM[tool-waterfall] P1：瀑布观测钩子（经 setup 的 runtimeOverrides 直通 AgentRuntime）
-        toolExecuteHooks: options.toolExecuteHooks ?? ekkoToolExecuteHooks,
         jev: await this.jevRuntimeConfig(),
         profile: this.options.profile || 'default',
         memory: options.memory ?? false,
@@ -183,8 +174,6 @@ export class GlobalEkkoAgent {
       return this.runtime
     }
     this.runtime = this.setup.createRuntime({
-      // HERMES_CUSTOM[tool-waterfall] P1：瀑布观测钩子（常驻 runtime 路径）
-      toolExecuteHooks: ekkoToolExecuteHooks,
       jev: jev ?? false,
       profile: this.options.profile || 'default',
       memory: this.memory ?? false,
@@ -267,64 +256,6 @@ function reloadGlobalEkkoSetupAfterRecovery(): boolean {
   return true
 }
 
-/**
- * Unified skill store (spec 2026-11-10-ekko-hermes-skill-store-unification):
- * idempotently register the read-only studio-skills shared root as an
- * external Skill directory for every known profile. User-added entries are
- * preserved; profile-local trees win on name collisions (Ekko discovers the
- * profile root first, externals after).
- */
-function registerUnifiedSkillExternalDirectories(
-  setup: EkkoAgentSetup,
-  hermesProfilesRoot: string,
-): void {
-  const sharedRoot = EkkoDirectoryManager.studioSkillsSharedRoot(hermesProfilesRoot)
-  seedStudioSkillsSharedRoot(setup, sharedRoot)
-  try {
-    for (const profile of setup.profiles()) {
-      const existing = setup.config.getSkillProfile(profile.profile)?.externalDirectories ?? []
-      if (existing.includes(sharedRoot)) continue
-      setup.config.setSkillExternalDirectories([...existing, sharedRoot], profile.profile)
-    }
-  } catch (error) {
-    // Registration is an enhancement, not a startup gate: a failure here must
-    // not take Ekko down. The Skills view exposes the same setting manually.
-    logger.warn({ sharedRoot, error: error instanceof Error ? error.message : String(error) },
-      '[ekko-agent] unified skill store external-directory registration failed')
-  }
-}
-
-/**
- * Seed the shared root from the bundled studio Skills. The bundle source is
- * the single origin (dev trees: the injected vendor package; packaged app:
- * dist/studio-skills). Seeding copies each skill under `<shared>/studio/`
- * and is idempotent — the shared root is read-only by contract, so a re-seed
- * only realigns it with the shipped origin. This replaces the old 52-copy
- * per-profile synchronization with exactly one copy per machine.
- */
-function seedStudioSkillsSharedRoot(setup: EkkoAgentSetup, sharedRoot: string): void {
-  const sourceDirectory = setup.directories.bundledSkillsSourceDirectory()
-  if (!sourceDirectory) return
-  try {
-    const studioRoot = join(sharedRoot, 'studio')
-    mkdirSync(studioRoot, { recursive: true })
-    for (const entry of readdirSync(sourceDirectory, { withFileTypes: true })) {
-      if (!entry.isDirectory()) continue
-      const target = join(studioRoot, entry.name)
-      const staging = join(studioRoot, `.${entry.name}.${randomUUID()}.tmp`)
-      rmSync(staging, { recursive: true, force: true })
-      cpSync(join(sourceDirectory, entry.name), staging, { recursive: true })
-      rmSync(target, { recursive: true, force: true })
-      renameSync(staging, target)
-    }
-  } catch (error) {
-    // Seeding is an enhancement, not a startup gate; the Skills view and the
-    // Hermes-side registration degrade to an empty shared root on failure.
-    logger.warn({ sharedRoot, sourceDirectory, error: error instanceof Error ? error.message : String(error) },
-      '[ekko-agent] studio-skills shared root seeding failed')
-  }
-}
-
 export function setupGlobalEkkoAgent(
   options: SetupGlobalEkkoAgentOptions = {},
 ): EkkoAgentSetup {
@@ -338,18 +269,13 @@ export function setupGlobalEkkoAgent(
     }
   }
   const setupOptions = globalEkkoSetupOptions
-  const hermesProfilesRoot = getProfilesBaseDir()
   globalEkkoSetup = setupEkkoAgent({
     baseDirectory: setupOptions.baseDirectory ?? config.appHome,
-    hermesRootDirectory: hermesProfilesRoot,
-    // Unified skill store (spec 2026-11-10-ekko-hermes-skill-store-unification):
-    // resolve profile skill trees through the host's own Hermes resolver.
-    resolveProfileHome: getProfileDir,
+    hermesRootDirectory: getProfilesBaseDir(),
     profiles: setupOptions.profiles ?? listProfileNames(),
     config: setupOptions.config,
     env: setupOptions.env,
   })
-  registerUnifiedSkillExternalDirectories(globalEkkoSetup, hermesProfilesRoot)
   logger.info({
     dataDirectory: globalEkkoSetup.layout.rootDirectory,
     configPath: globalEkkoSetup.layout.configPath,

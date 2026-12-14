@@ -152,7 +152,7 @@ type NormalizedBody = {
 }
 
 /**
- * Serves the App-facing relay protocol directly from AIStudio.
+ * Serves the App-facing relay protocol directly from Ekko Studio.
  *
  * The cloud relay uses the same App events but forwards them through the
  * outbound AppRelayClient. On a LAN connection this server terminates those
@@ -490,7 +490,7 @@ export class LocalAppRelayServer {
       ? false
       : Boolean(socket.data.localUserToken) && await this.authorized(socket)
     if (!authenticated && !loginRequest) {
-      return httpError(request.id, 'app_relay_unauthorized', 'Log in to AIStudio before using the App relay', 401)
+      return httpError(request.id, 'app_relay_unauthorized', 'Log in to Ekko Studio before using the App relay', 401)
     }
 
     const headers = normalizeHeaders(request.headers)

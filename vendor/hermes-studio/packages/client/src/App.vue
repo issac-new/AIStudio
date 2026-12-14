@@ -36,7 +36,6 @@ import { useAppStore } from "@/stores/hermes/app";
 import { useProfilesStore } from "@/stores/hermes/profiles";
 import { usePersonPresenceStore } from '@/stores/hermes/person-presence';
 import { isStoredSuperAdmin } from "@/api/client";
-import { useAuthStore } from "@/stores/hermes/auth";
 import AuthEventListener from "@/components/auth/AuthEventListener.vue";
 import { desktopBridge } from "@/utils/desktop-bridge";
 import { naiveLocaleFor } from "@/constants/naiveLocale";
@@ -116,7 +115,6 @@ const naiveRtl = computed(() => naiveRtlFor(locale.value));
 const appStore = useAppStore();
 const navigation = useNavigationStore();
 const profilesStore = useProfilesStore();
-const authStore = useAuthStore();
 watch(() => profilesStore.activeProfileName, async () => { await stopRemoteBrowserRelay(); await ensureRemoteBrowserRelay() });
 const route = useRoute();
 const isPluginPage = computed(() => ['studio.pluginPage', 'studio.pluginSettings', 'studio.pluginAgentSettings'].includes(String(route.name)));
@@ -214,12 +212,11 @@ const usesEkkoConfigSidebar = computed(
 const usesCodingAgentConfigSidebar = computed(
   () => route.meta?.codingAgentConfig === true,
 );
-const isFullscreen = computed(() => route.meta?.fullscreen === true);
 const showAppSidebar = computed(
   () =>
     !isLoginPage.value &&
     !isStandaloneChatPage.value &&
-    !isFullscreen.value &&
+    !usesPageSidebar.value &&
     !usesHermesConfigSidebar.value &&
     !usesEkkoConfigSidebar.value &&
     !usesCodingAgentConfigSidebar.value && !usesPluginSidebar.value,
@@ -231,8 +228,8 @@ const showMobileMenuButton = computed(
   () =>
     !isLoginPage.value &&
     !isStandaloneChatPage.value &&
-    !isFullscreen.value &&
     (showAppSidebar.value ||
+      usesPageSidebar.value ||
       usesHermesConfigSidebar.value ||
       usesEkkoConfigSidebar.value ||
       usesCodingAgentConfigSidebar.value),
@@ -268,8 +265,6 @@ const desktopTitleBarLeft = computed(() => {
   return appStore.pageSidebarExpanded ? sidebarLayoutWidth.value : 10;
 });
 const isDesktopPetRoute = computed(() => route.name === "desktop.pet");
-// overlay[p10] V5 补遗⑤ S3：宠物浮面默认关（B 档开关；组件与能力保留）
-const petsEnabled = import.meta.env.VITE_CUSTOM_PETS === "true";
 const showWebPet = computed(
   () =>
     !isLoginPage.value &&
@@ -294,7 +289,6 @@ watch(
       appStore.stopHealthPolling();
       return;
     }
-    authStore.fetchUser();
     appStore.loadModels();
     appStore.startHealthPolling();
   },
@@ -456,7 +450,7 @@ useKeyboard();
               </div>
             </div>
           </div>
-          <WebPet v-if="showWebPet && petsEnabled" />
+          <WebPet v-if="showWebPet" />
           <SessionSearchModal
             v-if="
               !isDesktopPetRoute && !isStandaloneChatPage && sessionSearchOpen
