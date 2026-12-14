@@ -25,3 +25,16 @@
 {"ts":"2026-12-06T07:40:36.000Z","category":"runtime","rootCauseClaims":6,"fixes":24,"gateDenies":0,"errorHistoryCount":0,"score":18,"needsDesignReview":true,"count":6}
 {"ts":"2026-12-06T07:40:36.000Z","category":"build","rootCauseClaims":6,"fixes":21,"gateDenies":0,"errorHistoryCount":0,"score":18,"needsDesignReview":true,"count":6}
 {"ts":"2026-12-06T07:40:36.000Z","category":"server","rootCauseClaims":2,"fixes":29,"gateDenies":0,"errorHistoryCount":0,"score":6,"needsDesignReview":false,"count":2}
+{"ts":"2026-12-14T17:52:18.325Z","category":"harness","rootCauseClaims":214,"fixes":416,"gateDenies":0,"errorHistoryCount":0,"score":642,"needsDesignReview":true,"count":214}
+{"ts":"2026-12-14T17:52:18.325Z","category":"other","rootCauseClaims":181,"fixes":684,"gateDenies":88,"errorHistoryCount":0,"score":631,"needsDesignReview":true,"count":181}
+{"ts":"2026-12-14T17:52:18.325Z","category":"client","rootCauseClaims":75,"fixes":259,"gateDenies":0,"errorHistoryCount":0,"score":225,"needsDesignReview":true,"count":75}
+{"ts":"2026-12-14T17:52:18.325Z","category":"patches","rootCauseClaims":61,"fixes":211,"gateDenies":0,"errorHistoryCount":0,"score":183,"needsDesignReview":true,"count":61}
+{"ts":"2026-12-14T17:52:18.325Z","category":"docs","rootCauseClaims":41,"fixes":92,"gateDenies":0,"errorHistoryCount":0,"score":123,"needsDesignReview":true,"count":41}
+{"ts":"2026-12-14T17:52:18.325Z","category":"report","rootCauseClaims":40,"fixes":131,"gateDenies":0,"errorHistoryCount":0,"score":120,"needsDesignReview":true,"count":40}
+{"ts":"2026-12-14T17:52:18.325Z","category":"qgate","rootCauseClaims":29,"fixes":67,"gateDenies":0,"errorHistoryCount":0,"score":87,"needsDesignReview":true,"count":29}
+{"ts":"2026-12-14T17:52:18.325Z","category":"release","rootCauseClaims":21,"fixes":59,"gateDenies":0,"errorHistoryCount":0,"score":63,"needsDesignReview":true,"count":21}
+{"ts":"2026-12-14T17:52:18.325Z","category":"aipay","rootCauseClaims":21,"fixes":97,"gateDenies":0,"errorHistoryCount":0,"score":63,"needsDesignReview":true,"count":21}
+{"ts":"2026-12-14T17:52:18.325Z","category":"review","rootCauseClaims":10,"fixes":26,"gateDenies":0,"errorHistoryCount":0,"score":30,"needsDesignReview":true,"count":10}
+{"ts":"2026-12-14T17:52:18.325Z","category":"runtime","rootCauseClaims":6,"fixes":24,"gateDenies":0,"errorHistoryCount":0,"score":18,"needsDesignReview":true,"count":6}
+{"ts":"2026-12-14T17:52:18.325Z","category":"build","rootCauseClaims":6,"fixes":22,"gateDenies":0,"errorHistoryCount":0,"score":18,"needsDesignReview":true,"count":6}
+{"ts":"2026-12-14T17:52:18.325Z","category":"server","rootCauseClaims":2,"fixes":29,"gateDenies":0,"errorHistoryCount":0,"score":6,"needsDesignReview":false,"count":2}
