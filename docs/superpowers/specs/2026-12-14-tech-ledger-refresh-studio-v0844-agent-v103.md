@@ -22,11 +22,11 @@
 
 ## 三、验证
 
-- 基线对账：入库子树对象标识与上游 `v0.8.44^{tree}` / `v1.0.3^{tree}` 逐字节一致；「仅上游有」文件核对（.gitignore 误伤面 add -f 补录）。
-- 补丁面：clean+inject 全量（studio 393＋agent 121＋zcode 19 枚）零失败，二次注入命中 noop 哨兵；失配补丁重锚/退役逐枚记录。
-- R159：`registry-render.sh --check` 全绿；`tests/test-registry.sh` 等注册表测试面全绿。
-- 回归：合并前 `npm run regress -- --axis vitest`；拼合树 pytest（agent 面有路由/结构变化时）。
-- 台账：复测读数全部当日（2026-12-14）采集，命令与读数落 §六 命令块；未采集项明标「未采集」。
+- 基线对账：✅ 入库子树对象标识与上游逐字节一致——studio `cd637b322e`＝`v0.8.44^{tree}`（提交 45e13c584）、agent `e45787098`＝`v1.0.3^{tree}`（提交 52479cc6c）；agent 换血「仅上游有」9 件（electron d.ts、plugins dist、userStories.json、p5js 技能两件）按忽略规则 add -f 补录，路径集对账 31,253＝31,253。
+- 补丁面：studio 393 枚 12 枚重锚（042/070/119/393/473×6/630/640/644/650/702/718/812）；agent 121 枚 4 枚迁址（498/499/696→goals/manager.py、613→files/tool.py）＋117/534 等重锚；终态 clean+inject 533 applied 零失败（提交 0c17a57f2 等批），二次注入 noop 哨兵（agent 面 613/696 迁址收尾后复核，见交付说明）。
+- R159：✅ `registry-render.sh --check` 全绿（G26 三十二项）；`tests/test-registry.sh` 13 ok/0 fail；`test-upstream-probe.sh` 6 ok/0 fail；`test-r118-release-hardening.sh` PASS；`test-memory-writeback.sh` 10/0；`self-check.sh --check-only` 通过；技能 v2.107.4→v2.107.5。
+- 回归：合并前 `npm run regress -- --axis vitest`（读数见交付说明）；runtime 覆盖层只读盘点对账。
+- 台账：✅ 复测读数全部当日（2026-12-14）采集，命令与读数落台账 §六 命令块与 §二-18 批注；未采集项明标「未采集」。
 
 ## 四、设计文档影响
 

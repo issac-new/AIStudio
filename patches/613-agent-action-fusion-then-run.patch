@@ -138,11 +138,10 @@ index 00000000..32460b61
 +        events = [json.loads(l) for l in ledger_path().read_text().splitlines()]
 +        outcomes = {e.get("outcome") for e in events if e["kind"] == "action_fusion"}
 +        assert {"skipped_guard", "ran"} <= outcomes
-diff --git a/tools/file_tools.py b/tools/file_tools.py
-index feac6183..d95329c0 100644
---- a/tools/file_tools.py
-+++ b/tools/file_tools.py
-@@ -916,14 +916,87 @@ def _whole_file_rewrite_hint(task_id: str, resolved: str | None, new_content: st
+diff --git a/tools/builtin/files/tool.py b/tools/builtin/files/tool.py
+--- a/tools/builtin/files/tool.py
++++ b/tools/builtin/files/tool.py
+@@ -990,14 +990,87 @@ def _whole_file_rewrite_hint(task_id: str, resolved: str | None, new_content: st
      )
  
  
@@ -231,10 +230,11 @@ index feac6183..d95329c0 100644
      """
      # write_file checks the binary-document guard before the mirror guard.
      err = (_check_sensitive_path(path, task_id)
-@@ -974,6 +1047,11 @@ def write_file_tool(path: str, content: str, task_id: str = "default",
-                     # same-task writes stay unblocked (patch_tool carries it).
-                     _mark_full_write_baseline(_resolved, task_id, getattr(result, "_content_sha256", None))
-                 _note_edited(task_id, [path], path_to_resolved, session_id)
+@@ -1055,7 +1128,12 @@ def write_file_tool(path: str, content: str, task_id: str = "default",
+                     expected_sha256_by_resolved=(
+                         {_resolved: getattr(result, "_content_sha256", None)} if _resolved else None
+                     ),
+                 )
 +                if then_run:
 +                    result_dict["then_run"] = _run_then_run_fused(
 +                        _get_file_ops(task_id), then_run,
@@ -243,7 +243,7 @@ index feac6183..d95329c0 100644
          return json.dumps(result_dict, ensure_ascii=False)
      except Exception as e:
          if _is_expected_write_exception(e):
-@@ -1015,13 +1093,14 @@ def _collect_v4a_header_paths(patch: str) -> tuple[list[str], list[str], list[st
+@@ -1097,13 +1175,14 @@ def _collect_v4a_header_paths(patch: str) -> tuple[list[str], list[str], list[st
  def patch_tool(mode: str | None = None, path: str | None = None, old_string: str | None = None,
                 new_string: str | None = None, replace_all: bool = False, patch: str | None = None,
                 task_id: str = "default", cross_profile: bool = False,
@@ -260,9 +260,9 @@ index feac6183..d95329c0 100644
      """
      shape = patch_shape({"mode": mode, "path": path, "old_string": old_string, "patch": patch})
      if shape is None:
-@@ -1082,6 +1161,13 @@ def patch_tool(mode: str | None = None, path: str | None = None, old_string: str
-                 _carry_full_write_baselines(task_id, _known, getattr(result, "_writes", ()), _path_to_resolved)
-                 # Clear failure counters so a future miss starts a fresh count.
+@@ -1176,6 +1255,13 @@ def patch_tool(mode: str | None = None, path: str | None = None, old_string: str
+                     already_recorded=_recorded,
+                 )
                  _reset_patch_failures(task_id, [_r for _r in _path_to_resolved.values() if _r])
 +                if then_run:
 +                    # Guard on the write-time hashes the patch itself recorded (3rd
@@ -274,7 +274,7 @@ index feac6183..d95329c0 100644
          # old_string-not-found hint. Failure escalation is tracked for
          # find-and-replace only (V4A misses are rare); the generic hint is suppressed when
          # patch_replace already attached a richer "Did you mean?" snippet.
-@@ -1286,6 +1372,7 @@ WRITE_FILE_SCHEMA = {
+@@ -1380,6 +1466,7 @@ WRITE_FILE_SCHEMA = {
          "properties": {
              "path": {"type": "string", "description": "Path to the file to write (will be created if it doesn't exist, overwritten if it does)"},
              "content": {"type": "string", "description": "Complete content to write to the file"},
@@ -282,7 +282,7 @@ index feac6183..d95329c0 100644
              # NOTE: the handler still accepts `cross_profile` (bool) — it now
              # bypasses only the #32049 sandbox-mirror lost-write guards, whose
              # rejection error teaches it. Unadvertised: the cross-PROFILE
-@@ -1331,6 +1418,7 @@ PATCH_SCHEMA = {
+@@ -1425,6 +1512,7 @@ PATCH_SCHEMA: dict[str, Any] = {
                  "description": "Replace all occurrences instead of requiring a unique match",
                  "default": False,
              },
@@ -290,7 +290,7 @@ index feac6183..d95329c0 100644
              # NOTE: handler still accepts `cross_profile` — see write_file's
              # NOTE (mirror-guard bypass only; unadvertised by design).
              # NOTE: handler still accepts `patch` (V4A) from ANY model — the
-@@ -1437,6 +1525,7 @@ def _handle_write_file(args, **kw):
+@@ -1531,6 +1619,7 @@ def _handle_write_file(args, **kw):
          path=args["path"], content=args["content"], task_id=tid,
          cross_profile=bool(args.get("cross_profile", False)),
          session_id=kw.get("session_id"),
@@ -298,7 +298,7 @@ index feac6183..d95329c0 100644
      ))
  
  
-@@ -1459,6 +1548,7 @@ def _handle_patch(args, **kw):
+@@ -1553,6 +1642,7 @@ def _handle_patch(args, **kw):
          replace_all=args.get("replace_all", False), patch=args.get("patch"), task_id=tid,
          cross_profile=bool(args.get("cross_profile", False)),
          session_id=kw.get("session_id"),
