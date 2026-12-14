@@ -15,6 +15,8 @@
     "team/**",
     "skills/swarm-yuan/**",
     "docs/**",
+    ".swarm-yuan/**",
+    ".qgate/**",
     "RELEASE-NOTES.md",
     "RELEASE-MANIFEST.json",
     "package.json",
@@ -23,6 +25,12 @@
   "acceptance": [
     "When clean+inject Then 全量补丁应用零失败且二次注入 noop；When 合并档回归 Then 16 面 16 过；When release:check Then 四模块对账全绿；When 台账复测 Then 65 行读数当日采集落 §六；When R159 Then 注册表 22 行查新读数落 R159 档"
   ],
-  "confirmedBy": "用户 2026-12-14「更新所有台账清单到最新版，完成升级」＋追加令（swarm-yuan 清单/升 1.0.4/合入 main/清理分支/发布 GitHub 与 ModelScope）",
-  "confirmedAt": "2026-12-14T20:15:57.712Z"
+  "confirmedBy": "用户 2026-12-14「更新所有台账清单到最新版，完成升级」＋追加令",
+  "confirmedAt": "2026-12-14T20:30:37.544Z",
+  "revisions": [
+    {
+      "at": "2026-12-14T20:30:37.544Z",
+      "reason": "复发账本与审计抽样刷新（准出 release-evidence 步要求入账）纳入本批 scope；补 .swarm-yuan/**"
+    }
+  ]
 }
