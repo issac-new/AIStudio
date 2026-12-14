@@ -19,7 +19,7 @@
     "multi-file-edit-patch": {
       "status": "implemented",
       "evidence": [
-        "vendor/hermes-agent/tools/file_tools_write_guards.py"
+        "vendor/hermes-agent/tools/builtin/files/guards.py"
       ],
       "absorbedBy": "hermes-tools"
     },
@@ -71,7 +71,7 @@
         "multi-file-edit-patch": {
           "status": "implemented",
           "evidence": [
-            "vendor/hermes-agent/tools/file_tools_write_guards.py"
+            "vendor/hermes-agent/tools/builtin/files/guards.py"
           ],
           "absorbedBy": "hermes-tools"
         },
@@ -123,7 +123,7 @@
         "multi-file-edit-patch": {
           "status": "implemented",
           "evidence": [
-            "vendor/hermes-agent/tools/file_tools_write_guards.py"
+            "vendor/hermes-agent/tools/builtin/files/guards.py"
           ],
           "absorbedBy": "hermes-tools"
         },
@@ -175,7 +175,7 @@
         "multi-file-edit-patch": {
           "status": "implemented",
           "evidence": [
-            "vendor/hermes-agent/tools/file_tools_write_guards.py"
+            "vendor/hermes-agent/tools/builtin/files/guards.py"
           ],
           "absorbedBy": "hermes-tools"
         },
@@ -227,7 +227,7 @@
         "multi-file-edit-patch": {
           "status": "implemented",
           "evidence": [
-            "vendor/hermes-agent/tools/file_tools_write_guards.py"
+            "vendor/hermes-agent/tools/builtin/files/guards.py"
           ],
           "absorbedBy": "hermes-tools"
         },
@@ -279,7 +279,7 @@
         "multi-file-edit-patch": {
           "status": "implemented",
           "evidence": [
-            "vendor/hermes-agent/tools/file_tools_write_guards.py"
+            "vendor/hermes-agent/tools/builtin/files/guards.py"
           ],
           "absorbedBy": "hermes-tools"
         },
@@ -331,7 +331,7 @@
         "multi-file-edit-patch": {
           "status": "implemented",
           "evidence": [
-            "vendor/hermes-agent/tools/file_tools_write_guards.py"
+            "vendor/hermes-agent/tools/builtin/files/guards.py"
           ],
           "absorbedBy": "hermes-tools"
         },
@@ -383,7 +383,7 @@
         "multi-file-edit-patch": {
           "status": "implemented",
           "evidence": [
-            "vendor/hermes-agent/tools/file_tools_write_guards.py"
+            "vendor/hermes-agent/tools/builtin/files/guards.py"
           ],
           "absorbedBy": "hermes-tools"
         },
@@ -435,7 +435,7 @@
         "multi-file-edit-patch": {
           "status": "implemented",
           "evidence": [
-            "vendor/hermes-agent/tools/file_tools_write_guards.py"
+            "vendor/hermes-agent/tools/builtin/files/guards.py"
           ],
           "absorbedBy": "hermes-tools"
         },
@@ -487,7 +487,7 @@
         "multi-file-edit-patch": {
           "status": "implemented",
           "evidence": [
-            "vendor/hermes-agent/tools/file_tools_write_guards.py"
+            "vendor/hermes-agent/tools/builtin/files/guards.py"
           ],
           "absorbedBy": "hermes-tools"
         },
@@ -539,7 +539,7 @@
         "multi-file-edit-patch": {
           "status": "implemented",
           "evidence": [
-            "vendor/hermes-agent/tools/file_tools_write_guards.py"
+            "vendor/hermes-agent/tools/builtin/files/guards.py"
           ],
           "absorbedBy": "hermes-tools"
         },
@@ -591,7 +591,7 @@
         "multi-file-edit-patch": {
           "status": "implemented",
           "evidence": [
-            "vendor/hermes-agent/tools/file_tools_write_guards.py"
+            "vendor/hermes-agent/tools/builtin/files/guards.py"
           ],
           "absorbedBy": "hermes-tools"
         },
@@ -643,7 +643,7 @@
         "multi-file-edit-patch": {
           "status": "implemented",
           "evidence": [
-            "vendor/hermes-agent/tools/file_tools_write_guards.py"
+            "vendor/hermes-agent/tools/builtin/files/guards.py"
           ],
           "absorbedBy": "hermes-tools"
         },
@@ -695,7 +695,7 @@
         "multi-file-edit-patch": {
           "status": "implemented",
           "evidence": [
-            "vendor/hermes-agent/tools/file_tools_write_guards.py"
+            "vendor/hermes-agent/tools/builtin/files/guards.py"
           ],
           "absorbedBy": "hermes-tools"
         },

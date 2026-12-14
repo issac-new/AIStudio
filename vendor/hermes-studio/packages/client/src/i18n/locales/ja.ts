@@ -1,5 +1,6 @@
 import { navigationMessages } from '../navigation-locales'
 import { personMessages } from '../person-messages'
+import { studioNetworkMessages } from '../studio-network-messages'
 import { remoteDeviceMessages } from '../remote-device-messages'
 import { themePresetMessages } from '../theme-preset-locales'
 import { themeAppearanceMessages } from '../theme-appearance-locales'
@@ -41,6 +42,7 @@ export default {
       "jumpUnavailable": "リンク先のメッセージは利用できません。会話を開きました。"
   },
 
+  studioNetwork: studioNetworkMessages["ja"],
   remoteDevices: remoteDeviceMessages["ja"],
   modelApi: {
     "localRoute": "ローカルアドレス",
@@ -554,6 +556,8 @@ export default {
 
   // 共通
   common: {
+    refresh: "更新",
+    remove: "削除",
     close: '閉じる',
     loading: '読み込み中...',
     cancel: 'キャンセル',
@@ -746,6 +750,39 @@ export default {
     updating: '更新中...',
     updateSuccess: '更新が完了しました。しばらくしてからページを再読み込みしてください。長時間起動しない場合は手動で起動してください。',
     updateFailed: '更新に失敗しました',
+    remoteControl: "リモート操作",
+    remoteCode: "Studio ペアリングコード",
+    remoteHint: "接続先のアプリのクラウド接続用 QR コードの横からコードをコピーして貼り付けます。他人には共有しないでください。",
+    remoteAuthorize: "追加して接続",
+    remoteDevicesTitle: "ペアリング済みの端末",
+    remoteConnectDevice: "接続",
+    remoteStop: "切断",
+    remoteFailed: "ネットワーク、端末と権限を確認してください。",
+    remoteLogin: "アカウントメニューで EkkoCloud アカウントを削除し、HTTPS または localhost で再ログインして許可してください。",
+    remoteReconnecting: "再接続中…",
+    remoteRemove: "クラウドアカウントから「{name}」を削除しますか？再接続にはペアリングが必要です。",
+    cloudLogout: "この端末で EkkoCloud からログアウト",
+    remoteInvalid: "無効または期限切れです。コードを再発行してください。",
+    websiteLogin: 'EkkoCloud にログイン',
+    websiteAccount: 'EkkoCloud アカウント',
+    accountEntitlements: 'アカウント特典',
+    appAccess: 'アプリ利用権',
+    cloudAccess: 'クラウド',
+    accessPermanent: '無期限',
+    accessIncluded: 'クラウドに付属',
+    accessInternal: '限定ベータ',
+    accessBeta: '公開ベータ',
+    accessInactive: '無効',
+    accessActive: '有効',
+    accessUntil: '{date} まで',
+    accessUnavailable: '特典を取得できません',
+    websiteCode: '確認コード',
+    websiteHint: '特典とリモート接続を同期',
+    websiteNotSignedIn: '未ログイン',
+    websitePendingTitle: 'ブラウザで確認中',
+    websitePendingHint: '下の確認コードを照合',
+    websiteForget: 'この端末で EkkoCloud アカウントを非表示にする',
+    websiteFailed: 'EkkoCloud に接続できません',
     logout: 'ログアウト',
     nodeVersionWarning: 'Node.js v{version} が検出されました。バージョン23以降にアップグレードしてください。',
     changelog: '更新履歴',
@@ -803,6 +840,9 @@ export default {
     quotaRemaining: "残り {percent}",
     quotaUsed: "使用済み {percent}",
     quotaExtraUsage: "追加支出（利用額 / 上限）",
+    quotaReauth: "再認証が必要です",
+    quotaReauthHint: "Studio を実行している端末で agy を開き、ログインを確認してから利用枠を更新してください。",
+    quotaQueryFailed: "利用枠の取得に失敗しました",
     quotaNoReading: "利用枠データなし",
     quotaModalTitle: "{name} の利用枠",
     quotaBalance: "残高",
@@ -1333,19 +1373,8 @@ export default {
       tooltip: '推論の労力',
       dragHint: 'ドラッグして選択 · 全 {count} 段階',
       defaultLabel: '既定',
-      options: {
-        default: '既定 (config.yaml)',
-        none: 'なし',
-        disabled: "オフ",
-        enabled: "オン",
-        minimal: '最小',
-        low: '低',
-        medium: '中',
-        high: '高',
-        max: 'Max',
-        xhigh: '最高',
-        ultra: 'ウルトラ',
-      },
+      configDefaultLabel: '既定 (config.yaml)',
+      emptyLabel: 'なし',
     },
     showToolCalls: 'ツール呼び出しを表示',
     pushEnabled: 'プッシュ通知を有効化',
@@ -2195,6 +2224,11 @@ export default {
       resetFailed: 'デフォルトアバターへの復元に失敗しました',
     },
     runtime: {
+      hermesNotInstalled: 'Hermes 未インストール',
+      hermesPathMissing: 'Hermes 実行ファイルのパスが未設定です',
+      hermesActivationFailed: 'Hermes の有効化に失敗しました',
+      hermesInventoryFailed: 'Hermes の検出に失敗しました',
+      bridgeUnreachable: 'ブリッジに接続できません',
       activeProfile: '現在: {name}',
       bridgeWorker: 'Bridge 状態',
       gateway: 'ゲートウェイ',
@@ -3192,6 +3226,7 @@ export default {
   },
 
   workflow: {
+    inheritProfile: 'ワークフローから継承（{profile}）',
     listActions: 'ワークフロー一覧の操作',
     quality: { results: "JEV quality observations", rerun: "Edit and rerun from this node", decision: { pass: "Passed", needs_improvement: "Needs improvement", unknown: "Unknown" } },
     title: 'ワークフロー',
@@ -3361,6 +3396,9 @@ export default {
 
   // 更新履歴
   groupChat: {
+    profileForbidden: "送信者のアカウントはこのプロファイルを使用できません。管理者にアカウントの状態とアクセス権の確認を依頼してください。",
+    profileNotFound: "Hermes のプロファイルディレクトリ直下に対象のプロファイルが見つかりません。管理者はデータのマウントを確認するか、グループ内で元のエージェントを編集し、利用可能なプロファイルを選んで保存してください。",
+    profileDirectoryUnreadable: "Hermes のプロファイルディレクトリを読み取れません。管理者がデータのマウントとディレクトリの読み取り権限を確認してから再試行してください。",
     messageAlreadySummarized: "要約済みのため削除できません",
     messageSummaryBoundaryUnknown: "要約の境界を確認できないため削除できません",
     messageSelectionHint: "メンバーのメッセージまたはエージェントの実行全体を選択できます。要約済みのメッセージは選択できません。",
@@ -3604,6 +3642,26 @@ export default {
   },
 
   changelog: {
+    new_0_8_44_1: "ワークフローの各 Hermes ノードでアクセス可能な Profile を選び、そのモデルとスキルを使用できます。未選択の場合はワークフローの Profile を継承し、実行履歴に選択が残ります。 (#4038)",
+    new_0_8_44_2: "デスクトップのデバイス一覧で Tailscale デバイス上の Studio への接続を確認し、利用できない場合は状態と開く操作を更新します。 (#4030)",
+    new_0_8_44_3: "Hermes を利用できない場合、パフォーマンス画面と Profile 状態で Bridge 接続エラーを誤表示せず、無効な Profile や Gateway の再起動を防ぎます。 (#4033, #4037)",
+    new_0_8_44_4: "グループチャットで Hermes Profile の権限、未検出、ディレクトリ読み取りの問題を区別します。管理者は履歴を保持して既存のエージェントを再割り当てできます。 (#4034)",
+    new_0_8_44_5: "Antigravity の認証情報が期限切れになるとクォータ画面に再認証が表示されます。認証情報の更新後に再読み込みでき、古いキャッシュには印が付きます。 (#4035)",
+    new_0_8_44_6: "一部の画像生成と画像編集リクエストで内部認証情報が無効と誤表示される問題を修正しました。モデルは対応する画像 API をサポートする必要があります。 (#4036)",
+    new_0_8_44_7: "Hermes 未インストール時に空の Profile を作成するとログイン後のリクエストが失敗する問題を修正しました。既存の空の設定も使用できます。 (#4040)",
+    new_0_8_43_1: "デスクトップ版の「デバイス接続 → Studio」に、保存済みのデバイスと Tailscale で見つかったデバイスが一緒に表示されます。複数の Studio を別々のウィンドウで並べて使えます。同じデバイスを再度開くと元のウィンドウに戻ります。ローカルのスーパー管理者は別の VPN クライアントをインストールせずに内蔵の Tailscale を有効にできます。 (#4027)",
+    new_0_8_43_2: "サイドバーのアカウントメニューから EkkoCloud にログインし、ブラウザーの確認コードを照合すると、アプリの利用権、クラウドサービスの状態、該当する有効期限を確認できます。利用権を読み込めない場合はカードから再試行できます。 (#4019, #4024)",
+    new_0_8_43_3: "対応するモバイルアプリのブラウザーは、既存の P2P 接続を使ってペアリング済みのパソコンの Studio ページを開けます。直接接続がない場合は WebSocket を使用します。クラウド経由の場合は対応する中継サービスが必要です。 (#4026)",
+    new_0_8_43_4: "Bot のプリセットを保存するとき、変更していないモデルは再照会しません。新しく選んだモデルを確認できない場合は、編集内容を保持したまま再試行できます。 (#4018)",
+    new_0_8_43_5: "ストリーミング応答がツール呼び出しを通知しても呼び出し内容が届かなかった場合、Studio は応答を未完了として扱い、進捗メッセージを最終回答と取り違えないようにします。 (#4022)",
+    new_0_8_43_6: "通常のチャットで Claude OAuth サブスクリプションアカウントを使う場合の互換性が向上しました。一部のモデルで返される 429 エラーに対処するため、リクエスト形式を調整しました。 (#4021)",
+    new_0_8_42_1: "Person のサイドバーで空のプロジェクトの作成、名前の変更、削除ができます。Bot の作業が終了してからプロジェクトを削除すると、Bot は「未所属」に移り、プロジェクトの共有メモリは完全に消去されます。 (#4005)",
+    new_0_8_42_2: "推論の強度を選ぶときに、モデル本来のレベル名が表示されます。既存のグローバル Codex セッションでは、モデルが対応していれば ultra または persistent を保存し、同じスレッドで会話を続けられます。 (#4016)",
+    new_0_8_42_3: "ワークフローでは、各ノードが現在のタスクに基づいてスキルを自動選択します。上流の結果や選択済みスキルの説明に含まれるキーワードで、無関係なスキルが呼び出されることを防ぎます。 (#4008)",
+    new_0_8_42_4: "設定画面で Hermes プロファイルを切り替えると会話履歴も切り替わり、再読み込み後も新しいプロファイルの会話が表示されます。 (#4014)",
+    new_0_8_42_5: "Windows でインストール済みの Hermes CLI のバージョンが空欄になる問題を修正しました。Python インタープリターと同名のフォルダーを正しく区別します。 (#4013)",
+    new_0_8_42_6: "モバイルアプリからインターネット経由で Studio に直接接続する際、最初の UDP 接続に失敗しても再試行します。失敗時の診断ログには接続統計が記録され、IP アドレスそのものは含まれません。 (#4009)",
+    new_0_8_42_7: "Studio が設定や認証情報を保存するときに既存ファイルのアクセス権を保持します。新規ファイルは既定で現在のユーザーだけが読み書きできます。 (#4010)",
     new_0_8_41_1: "Person のサイドバーで Bot をプロジェクトごとに折りたためます。Bot の追加時にプロジェクトを作成でき、会話、タスク、スケジュール、共有メモリはプロジェクトごとに管理されます。 (#3998)",
     new_0_8_41_2: "作業中でない Bot を別のプロジェクトに移したり、未割り当てに戻したりできます。タスクと会話履歴は Bot と一緒に移動し、共有メモリは元のプロジェクトに残ります。 (#4002)",
     new_0_8_41_3: "自動更新に対応したモバイルアプリでは、接続用の認証情報の有効期限が切れても、ペアリングコードを再度読み取らずに LAN またはクラウド経由で再接続できます。 (#3994)",

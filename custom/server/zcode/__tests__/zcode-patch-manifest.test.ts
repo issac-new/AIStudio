@@ -89,10 +89,10 @@ describe('diffGitSections：两种文件头写法都认', () => {
     expect(diffGitSections(text).map((s) => s.to)).toEqual(['x/one.ts', 'x/two.ts'])
   })
 
-  it('patches/series 在册补丁全量解析：文件头段数=989（改动前只认出 951）', () => {
+  it('patches/series 在册补丁全量解析：文件头段数=988（2026-12-15 patch 586 退役后；更早改动前只认出 951）', () => {
     const series = readFileSync(resolve(PATCHES_DIR, 'series'), 'utf8')
       .split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'))
-    expect(series.length).toBe(514)
+    expect(series.length).toBe(513)
     let sections = 0
     for (const p of series) {
       sections += diffGitSections(readFileSync(resolve(PATCHES_DIR, p), 'utf8')).length
@@ -108,6 +108,6 @@ describe('diffGitSections：两种文件头写法都认', () => {
     //          四条用例变红；759 扩了失控词表却没带上 401 的冻结断言。存量红清偿批，规格
     //          2026-12-11-agent-patch-tests-red-closeout）
     //       （2026-12-11 实测；series 变更时随实数更新）
-    expect(sections).toBe(989)
+    expect(sections).toBe(988)
   })
 })

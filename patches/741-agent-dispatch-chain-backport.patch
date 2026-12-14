@@ -1679,11 +1679,11 @@ diff --git a/plugins/kanban/dashboard/plugin_api.py b/plugins/kanban/dashboard/p
 index e837a345..18dfcd30 100644
 --- a/plugins/kanban/dashboard/plugin_api.py
 +++ b/plugins/kanban/dashboard/plugin_api.py
-@@ -24,8 +24,10 @@ from pathlib import Path
+@@ -24,8 +25,10 @@ from pathlib import Path
  from typing import Any, Callable, Iterator, Optional
  
  from fastapi import (
--    APIRouter, File, Form, HTTPException, Query, UploadFile, WebSocket, WebSocketDisconnect, status as http_status)
+-    APIRouter, File, Form, HTTPException, Query, Request, UploadFile, WebSocket, WebSocketDisconnect, status as http_status)
 -from fastapi.responses import FileResponse
 +    APIRouter, File, Form, HTTPException, Query, Request, Response, UploadFile, WebSocket,
 +    WebSocketDisconnect, status as http_status)

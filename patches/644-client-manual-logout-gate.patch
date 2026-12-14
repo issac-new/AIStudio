@@ -1,12 +1,16 @@
 --- a/packages/client/src/components/layout/SidebarAccountControls.vue
 +++ b/packages/client/src/components/layout/SidebarAccountControls.vue
-@@ -56,6 +56,8 @@
+@@ -56,10 +58,12 @@
  async function handleLogout() {
+   useRemoteControlStore().reset()
    const userId = getStoredUserId();
    if (userId) await clearThemeBackgroundCache(userId);
 +  // 手动登出标记：LoginView 据此跳过 C2 自动登录，避免退出后立即被 gateway 账号拉回。
 +  sessionStorage.setItem('hermes_manual_logout', '1');
-   localStorage.clear();
+   // The website display belongs to this browser, independently of the local login.
+   for (const key of Object.keys(localStorage)) {
+     if (key !== viewerStorageKey && !key.startsWith(cloudViewerPrefix)) localStorage.removeItem(key)
+   }
    window.location.reload();
  }
 --- a/packages/client/src/stores/hermes/auth.ts

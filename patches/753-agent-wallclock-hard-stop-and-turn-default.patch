@@ -21,10 +21,8 @@ index 0ba49bfc..8614c63c 100644
  def _maybe_inject_run_budget_wrapup(agent: Any, messages: list[dict[str, Any]]) -> bool:
      """Inject the one-time wall-clock wrap-up notice when past 80% of budget.
  
-@@ -1765,6 +1777,20 @@ def _run_conversation_turn(
-     while _prelude_action != "break" and (
-         (s.api_call_count < agent.max_iterations and agent.iteration_budget.remaining > 0) or agent._budget_grace_call
-     ):
+@@ -1754,4 +1763,18 @@ def _run_conversation_turn(
+     while _prelude_action != "break" and allows_another_model_call(agent, s.api_call_count):
 +        # Wall-clock hard stop (agent.run_budget_seconds): the loop only reaches this top
 +        # between iterations, so stopping here never cuts an in-flight tool call. The 80%
 +        # wrap-up notice is advice; this boundary check is the enforceable stop
@@ -142,9 +140,8 @@ diff --git a/hermes_cli/config_defaults.py b/hermes_cli/config_defaults.py
 index a3731a97..619f2bcf 100644
 --- a/hermes_cli/config_defaults.py
 +++ b/hermes_cli/config_defaults.py
-@@ -62,8 +62,9 @@ DEFAULT_CONFIG: dict[str, Any] = {
-         "storage": "hermes-home",
-     },
+@@ -59,7 +66,8 @@ DEFAULT_CONFIG: dict[str, Any] = {
+     "attachments": AttachmentsSection.defaults(),
      "agent": {
 -        # Turn cap. null = unlimited (default; caps caused silent mid-task truncation). Positive int
 -        # caps; "none"/"unlimited"/"inf"/0/-1 also mean unlimited (resolve_turn_limit).

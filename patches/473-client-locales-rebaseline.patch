@@ -404,7 +404,7 @@ index 559aa9e..99dfd4b 100644
    users: {
      title: 'Account Management',
      description: 'Create users, assign roles, and control which profiles regular admins can access.',
-@@ -534,15 +579,18 @@ export default {
+@@ -534,17 +579,20 @@ export default {
      disable: 'Disable',
      roles: {
        superAdmin: 'Super Admin',
@@ -425,15 +425,16 @@ index 559aa9e..99dfd4b 100644
 -
 -  // Common
    common: {
+     refresh: "Refresh",
+     remove: "Remove",
      close: 'Close',
      loading: 'Loading...',
-@@ -573,9 +621,12 @@ export default {
+@@ -573,9 +621,11 @@ export default {
      collapse: 'Collapse',
      start: 'Start',
      stop: 'Stop',
 +    open: 'Open',
 +    clear: 'Clear',
-+    refresh: 'Refresh',
 +    apply: 'Apply',
 +    search: 'SEARCH'
    },
@@ -2553,17 +2554,6 @@ index 559aa9e..99dfd4b 100644
      },
      attachFiles: 'Attach files',
      reasoningEffort: {
-@@ -1361,8 +3144,8 @@ export default {
-         high: 'High',
-         max: 'Max',
-         xhigh: 'Extra high',
--        ultra: 'Ultra',
--      },
-+        ultra: 'Ultra'
-+      }
-     },
-     autoPlaySpeech: 'Auto-play voice',
-     voiceInput: {
 @@ -1389,7 +3172,7 @@ export default {
      },
      showToolCalls: 'Show tool calls',
@@ -2593,7 +2583,7 @@ index 559aa9e..99dfd4b 100644
      toggleBatchMode: 'Batch selection',
      selectAll: 'Select all',
      confirmBatchDelete: 'Delete {count} selected sessions?',
-@@ -1583,11 +3364,20 @@ export default {
+@@ -1583,12 +3364,21 @@ export default {
      resumeSpeech: 'Resume',
      stopSpeech: 'Stop',
      speechNotSupported: 'Voice playback not supported in this browser',
@@ -2603,6 +2593,7 @@ index 559aa9e..99dfd4b 100644
    },
 -
    workflow: {
+     inheritProfile: 'Inherit workflow ({profile})',
 -    listActions: 'Workflow list actions',
 -    quality: { results: "JEV quality observations", rerun: "Edit and rerun from this node", decision: { pass: "Passed", needs_improvement: "Needs improvement", unknown: "Unknown" } },
 +    quality: {
@@ -3655,7 +3646,7 @@ index 559aa9e..99dfd4b 100644
    },
    profiles: {
      title: 'Profiles',
-@@ -2639,7 +4894,7 @@ export default {
+@@ -2639,12 +4894,12 @@ export default {
        saveSuccess: 'Avatar saved',
        saveFailed: 'Failed to save avatar',
        resetSuccess: 'Default avatar restored',
@@ -3663,6 +3654,11 @@ index 559aa9e..99dfd4b 100644
 +      resetFailed: 'Failed to restore default avatar'
      },
      runtime: {
+       hermesNotInstalled: 'Hermes not installed',
+       hermesPathMissing: 'Hermes executable path missing',
+       hermesActivationFailed: 'Hermes activation failed',
+       hermesInventoryFailed: 'Hermes detection failed',
+       bridgeUnreachable: 'Bridge unreachable',
        activeProfile: 'Active: {name}',
 @@ -2716,7 +4971,7 @@ export default {
      preview: 'Preview',
@@ -4065,7 +4061,7 @@ index 559aa9e..99dfd4b 100644
    terminal: {
      sessions: 'Sessions',
      newTab: 'New Terminal',
-@@ -3580,10 +5821,8 @@ export default {
+@@ -3580,13 +5821,11 @@ export default {
      noSessions: 'No terminal sessions',
      connectionFailed: 'Terminal service connection failed',
      connectionClosed: 'Terminal connection closed',
@@ -4075,6 +4071,9 @@ index 559aa9e..99dfd4b 100644
 -
 -  // Group Chat
    groupChat: {
+     profileForbidden: "The sender cannot use this profile. Ask an administrator to check the account and its profile permissions.",
+     profileNotFound: "The agent’s profile was not found at the top level. Ask an administrator to check the Hermes data mount or edit this agent in the room and select an available profile.",
+     profileDirectoryUnreadable: "Cannot read the Hermes profiles directory. Ask an administrator to check the data mount and directory permissions, then retry.",
      messageAlreadySummarized: "Already summarized; cannot delete",
      messageSummaryBoundaryUnknown: "Summary boundary unavailable; deletion disabled",
 @@ -3593,10 +5832,18 @@ export default {
@@ -5415,7 +5414,7 @@ index 33b77ca..ce101a7 100644
    users: {
      title: '账户管理',
      description: '创建用户、分配角色，并控制普通管理员可访问的配置。',
-@@ -534,15 +579,18 @@ export default {
+@@ -534,17 +579,20 @@ export default {
      disable: '禁用',
      roles: {
        superAdmin: '超级管理员',
@@ -5436,15 +5435,16 @@ index 33b77ca..ce101a7 100644
 -
 -  // 通用
    common: {
+     refresh: "刷新",
+     remove: "移除",
      close: '关闭',
      loading: '加载中...',
-@@ -573,10 +621,12 @@ export default {
+@@ -573,10 +621,11 @@ export default {
      collapse: '收起',
      start: '启动',
      stop: '停止',
 +    open: '打开',
 +    clear: '清除',
-+    refresh: '刷新',
 +    apply: 'Apply',
 +    search: 'SEARCH'
    },
@@ -7552,17 +7552,6 @@ index 33b77ca..ce101a7 100644
      },
      attachFiles: '添加附件',
      reasoningEffort: {
-@@ -1361,8 +3143,8 @@ export default {
-         high: '高',
-         max: 'Max',
-         xhigh: '超高',
--        ultra: '极致',
--      },
-+        ultra: '极致'
-+      }
-     },
-     autoPlaySpeech: '自动播放语音',
-     voiceInput: {
 @@ -1389,7 +3171,7 @@ export default {
      },
      showToolCalls: '显示工具调用',
@@ -7592,7 +7581,7 @@ index 33b77ca..ce101a7 100644
      toggleBatchMode: '批量选择',
      selectAll: '全选',
      confirmBatchDelete: '确定删除选中的 {count} 个会话？',
-@@ -1583,11 +3363,20 @@ export default {
+@@ -1583,12 +3363,21 @@ export default {
      resumeSpeech: '继续',
      stopSpeech: '停止',
      speechNotSupported: '此浏览器不支持语音播放',
@@ -7602,6 +7591,7 @@ index 33b77ca..ce101a7 100644
    },
 -
    workflow: {
+     inheritProfile: '继承工作流（{profile}）',
 -    listActions: '工作流列表操作',
 -    quality: { results: "JEV 质量观察", rerun: "编辑并从此节点重跑", decision: { pass: "已通过", needs_improvement: "需要改进", unknown: "未知" } },
 +    quality: {
@@ -8690,7 +8680,7 @@ index 33b77ca..ce101a7 100644
    profiles: {
      title: '配置',
      create: '创建配置',
-@@ -2677,7 +4885,7 @@ export default {
+@@ -2677,12 +4885,12 @@ export default {
        saveSuccess: '头像已保存',
        saveFailed: '保存头像失败',
        resetSuccess: '已恢复默认头像',
@@ -8698,6 +8688,11 @@ index 33b77ca..ce101a7 100644
 +      resetFailed: '恢复默认头像失败'
      },
      runtime: {
+       hermesNotInstalled: 'Hermes 未安装',
+       hermesPathMissing: '缺少 Hermes 可执行文件路径',
+       hermesActivationFailed: 'Hermes 激活失败',
+       hermesInventoryFailed: 'Hermes 检测失败',
+       bridgeUnreachable: '无法连接 Bridge',
        activeProfile: '当前：{name}',
 @@ -2754,7 +4962,7 @@ export default {
      preview: '预览',
@@ -9119,7 +9114,7 @@ index 33b77ca..ce101a7 100644
    terminal: {
      sessions: '会话',
      newTab: '新建终端',
-@@ -3628,10 +5820,8 @@ export default {
+@@ -3628,13 +5820,11 @@ export default {
      noSessions: '暂无终端会话',
      connectionFailed: '终端服务连接失败',
      connectionClosed: '终端连接已关闭',
@@ -9129,6 +9124,9 @@ index 33b77ca..ce101a7 100644
 -
 -  // 群聊
    groupChat: {
+     profileForbidden: "发起消息的账号无权使用该配置。请管理员核对账号状态和配置授权。",
+     profileNotFound: "在 Hermes 顶层配置目录中找不到此角色的配置。请管理员核对数据卷挂载，或在群聊中点击原角色头像，选择可用配置并保存。",
+     profileDirectoryUnreadable: "无法读取 Hermes 配置目录。请管理员核对数据卷挂载和目录读取权限后重试。",
      messageAlreadySummarized: "已被总结，无法删除",
      messageSummaryBoundaryUnknown: "无法确定总结边界，暂不可删除",
 @@ -3641,10 +5831,18 @@ export default {

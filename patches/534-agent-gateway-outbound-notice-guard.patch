@@ -218,10 +218,10 @@ index c4be2eb0..6bc72e95 100644
      def _media_delivery_scope(self, source: Optional[SessionSource]):
          """Routed home + terminal policy for post-handler text, media and error delivery;
          a no-op without a runner or outside multiplexing."""
-@@ -4391,9 +4421,14 @@ class BasePlatformAdapter(_SessionModelSettingsMixin, ABC):
+@@ -4376,9 +4406,14 @@ class BasePlatformAdapter(_SessionModelSettingsMixin, ABC):
                          or _tts_paths or _tts_caption_delivered:
                      self.pause_typing_for_chat(event.source.chat_id)
-                 if text_content and not _tts_caption_delivered:
+                 if text_content and not _tts_caption_delivered and not voice_only:
 -                    await self._send_final_text(
 -                        event, session_key, text_content, _final_thread_metadata,
 -                        is_ephemeral_response, _ephemeral_ttl, _record_delivery)
@@ -235,7 +235,7 @@ index c4be2eb0..6bc72e95 100644
 +                            is_ephemeral_response, _ephemeral_ttl, _record_delivery)
                  await self._deliver_attachments(
                      event, extracted, _final_thread_metadata,
-                     anything_sent=delivery_attempted or _tts_caption_delivered,
+                     anything_sent=delivery_attempted or _tts_caption_delivered or voice_only,
 diff --git a/tests/gateway/test_outbound_notice_guard.py b/tests/gateway/test_outbound_notice_guard.py
 new file mode 100644
 index 00000000..96891ee6

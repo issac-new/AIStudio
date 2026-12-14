@@ -1,5 +1,6 @@
 import { navigationMessages } from '../navigation-locales'
 import { personMessages } from '../person-messages'
+import { studioNetworkMessages } from '../studio-network-messages'
 import { remoteDeviceMessages } from '../remote-device-messages'
 import { themePresetMessages } from '../theme-preset-locales'
 import { themeAppearanceMessages } from '../theme-appearance-locales'
@@ -67,6 +68,7 @@ export default {
       "jumpUnavailable": "Bağlantılı mesaj kullanılamıyor. Sohbet açıldı."
   },
 
+  studioNetwork: studioNetworkMessages["tr"],
   remoteDevices: remoteDeviceMessages["tr"],
   modelApi: {
     "localRoute": "Yerel adres",
@@ -173,6 +175,26 @@ export default {
     computerUseTimeoutMs: 'Masaüstü işlemi zaman aşımı (ms)',
   },
   changelog: {
+    new_0_8_44_1: "İş akışındaki her Hermes düğümü, erişim yetkisi olan bir Profile seçerek modellerini ve becerilerini kullanabilir. Seçilmezse iş akışının Profile değeri devralınır; seçim geçmişte saklanır. (#4038)",
+    new_0_8_44_2: "Masaüstü cihaz listesi, Tailscale cihazlarındaki Studio erişimini kontrol eder; hizmet kullanılamadığında durumu ve açma işlemini günceller. (#4030)",
+    new_0_8_44_3: "Hermes kullanılamadığında performans ve Profile durumu artık yanlış Bridge bağlantı hatası göstermez; geçersiz Profile veya Gateway yeniden başlatmaları engellenir. (#4033, #4037)",
+    new_0_8_44_4: "Grup sohbeti, Hermes Profile erişim, eksik Profile ve dizin okuma sorunlarını ayırt eder. Yöneticiler sohbet geçmişini koruyarak mevcut ajanı yeniden bağlayabilir. (#4034)",
+    new_0_8_44_5: "Antigravity kimlik bilgileri sona erdiğinde kota paneli yeniden oturum açılmasını ister. Bilgileri güncelledikten sonra yenileyebilirsiniz; eski önbellek verileri belirtilir. (#4035)",
+    new_0_8_44_6: "Bazı görsel oluşturma ve düzenleme isteklerinde yanlış iç kimlik bilgisi hatası giderildi. Modelin ilgili görsel API’sini desteklemesi gerekir. (#4036)",
+    new_0_8_44_7: "Hermes yüklü değilken boş Profile oluşturulduğunda oturum açma sonrası isteklerin başarısız olması düzeltildi. Mevcut boş yapılandırmalar kullanılabilir. (#4040)",
+    new_0_8_43_1: "Masaüstünde Cihaz Bağlantıları → Studio, kayıtlı cihazlarla Tailscale üzerinden bulunanları birlikte gösterir. Birden fazla Studio’yu ayrı pencerelerde yan yana açabilirsiniz. Aynı cihazı yeniden açtığınızda mevcut penceresine dönersiniz. Yerel süper yöneticiler ayrı bir VPN istemcisi kurmadan yerleşik Tailscale’i etkinleştirebilir. (#4027)",
+    new_0_8_43_2: "Kenar çubuğundaki hesap menüsünden EkkoCloud’a giriş yapıp tarayıcıdaki onay kodunu karşılaştırarak uygulama erişiminizi, bulut hizmetlerinin durumunu ve varsa bitiş tarihini görebilirsiniz. Haklarınız yüklenemezse karttan yeniden deneyebilirsiniz. (#4019, #4024)",
+    new_0_8_43_3: "Uyumlu mobil uygulamanın tarayıcısı, eşleştirilmiş bilgisayardaki Studio sayfalarını açmak için mevcut P2P bağlantısını kullanabilir. Doğrudan bağlantı yoksa sayfalar WebSocket üzerinden yüklenebilir. Bulut bağlantıları uyumlu bir aktarma hizmeti gerektirir. (#4026)",
+    new_0_8_43_4: "Bot önayarları kaydedilirken değişmeyen model seçimleri yeniden sorgulanmaz. Yeni seçtiğiniz model geçici olarak doğrulanamazsa form değişikliklerinizi saklar ve yeniden deneyebilirsiniz. (#4018)",
+    new_0_8_43_5: "Model akış yanıtında araç çağrısı bildirip çağrının kendisini göndermezse Studio yanıtı eksik olarak işaretler. Böylece ilerleme mesajı son yanıt olarak değerlendirilmez. (#4022)",
+    new_0_8_43_6: "Normal sohbetlerde Claude OAuth abonelik hesaplarıyla uyumluluk iyileştirildi. Bazı modellerden dönen 429 hatalarını gidermek için istek biçimi güncellendi. (#4021)",
+    new_0_8_42_1: "Person kenar çubuğunda boş proje oluşturabilir, projeleri yeniden adlandırabilir veya silebilirsiniz. Botlar işlerini bitirdikten sonra projeyi silerseniz Botlar “Projesiz” grubuna taşınır ve projenin ortak belleği kalıcı olarak silinir. (#4005)",
+    new_0_8_42_2: "Akıl yürütme seçeneklerinde artık modelin kendi seviye adları gösterilir. Mevcut genel Codex oturumlarında, model destekliyorsa ultra veya persistent kaydedilebilir ve aynı konuşmaya devam edilebilir. (#4016)",
+    new_0_8_42_3: "İş akışı düğümleri becerileri kendi güncel görevlerine göre otomatik seçer. Önceki düğümlerin sonuçlarındaki veya seçilmiş becerilerin yönergelerindeki anahtar kelimeler ilgisiz becerileri tetiklemez. (#4008)",
+    new_0_8_42_4: "Ayarlar sayfasında Hermes profili değiştirildiğinde konuşma geçmişi de değişir. Sayfayı yenilediğinizde yeni profilin oturumları görünmeye devam eder. (#4014)",
+    new_0_8_42_5: "Windows’ta bazı Hermes CLI kurulumlarının sürümünün boş görünmesine neden olan sorun düzeltildi. Studio artık Python yorumlayıcısını aynı adlı klasörden ayırt eder. (#4013)",
+    new_0_8_42_6: "Mobil uygulama internet üzerinden doğrudan Studio’ya bağlanırken ilk UDP denemesi başarısız olursa yeniden dener. Hata günlüklerine ham IP adresleri yerine bağlantı istatistikleri yazılır. (#4009)",
+    new_0_8_42_7: "Studio, yapılandırmayı ve kimlik bilgilerini kaydederken mevcut dosyaların erişim izinlerini korur. Yeni dosyaları varsayılan olarak yalnızca geçerli kullanıcı okuyup yazabilir. (#4010)",
     new_0_8_41_1: "Person kenar çubuğu Botları projeye göre gruplar. Grupları daraltabilir ve Bot eklerken proje oluşturabilirsiniz. Her projenin konuşmaları, görevleri, zamanlamaları ve paylaşılan belleği ayrı tutulur. (#3998)",
     new_0_8_41_2: "Boştaki bir Botu başka bir projeye veya atanmamış Botlar grubuna taşıyabilirsiniz. Görevleri ve sohbet geçmişi Botla birlikte taşınır. Paylaşılan bellek ilk projede kalır. (#4002)",
     new_0_8_41_3: "Otomatik yenilemeyi destekleyen mobil uygulamalar, bağlantı kimlik bilgilerinin süresi dolduğunda eşleştirme kodunu yeniden taramadan yerel ağ veya bulut üzerinden tekrar bağlanabilir. (#3994)",
@@ -330,6 +352,13 @@ export default {
   },
 
   profiles: {
+    runtime: {
+      hermesNotInstalled: 'Hermes yüklü değil',
+      hermesPathMissing: 'Hermes yürütülebilir dosya yolu eksik',
+      hermesActivationFailed: 'Hermes etkinleştirilemedi',
+      hermesInventoryFailed: 'Hermes algılanamadı',
+      bridgeUnreachable: 'Köprüye ulaşılamıyor',
+    },
     model: 'Model',
   },
 
@@ -620,6 +649,8 @@ export default {
   },
 
   common: {
+    refresh: "Yenile",
+    remove: "Kaldır",
     close: 'Kapat', loading: 'Yükleniyor...', cancel: 'İptal', delete: 'Sil', edit: 'Düzenle', save: 'Kaydet',
     retry: 'Tekrar dene', reset: 'Sıfırla', saved: 'Kaydedildi', update: 'Güncelle', create: 'Oluştur',
     saveFailed: 'Kaydetme başarısız oldu', deleteFailed: 'Silme başarısız oldu', ok: 'Tamam', copied: 'Kopyalandı',
@@ -655,6 +686,39 @@ export default {
     groupAgentShort: 'Aracı', groupSystem: 'Sistem', groupSystemShort: 'Sis', groupMonitoring: 'İzleme', groupMonitoringShort: 'İzl',
     groupTools: 'Araçlar', groupToolsShort: 'Araçlar', codingAgents: 'Kodlama araçları', theme: 'Tema',
     settings: 'Ayarlar', connected: 'Bağlı', disconnected: 'Bağlantı kesildi', collapse: 'Menüyü daralt', expand: 'Menüyü genişlet',
+    remoteControl: "Uzaktan kontrol",
+    remoteCode: "Studio eşleştirme kodu",
+    remoteHint: "Hedef cihazdaki uygulamanın bulut bağlantısı QR kodunun yanındaki kodu buraya yapıştırın. Paylaşmayın.",
+    remoteAuthorize: "Ekle ve bağlan",
+    remoteDevicesTitle: "Eşleştirilmiş cihazlar",
+    remoteConnectDevice: "Bağlan",
+    remoteStop: "Bağlantıyı kes",
+    remoteFailed: "Ağı, cihazı ve izinleri kontrol edin.",
+    remoteLogin: "Hesap menüsünden EkkoCloud hesabını kaldırın ve HTTPS veya localhost üzerinden tekrar giriş yaparak izin verin.",
+    remoteReconnecting: "Yeniden bağlanılıyor…",
+    remoteRemove: "{name} bulut hesabından kaldırılsın mı? Yeniden eşleştirme gerekir.",
+    cloudLogout: "Bu cihazda EkkoCloud’dan çıkış yap",
+    remoteInvalid: "Kod geçersiz veya süresi doldu. Yeni kod oluşturun.",
+    websiteLogin: 'EkkoCloud’a giriş yap',
+    websiteAccount: 'EkkoCloud hesabı',
+    accountEntitlements: 'Hesap avantajları',
+    appAccess: 'Uygulama',
+    cloudAccess: 'Bulut hizmeti',
+    accessPermanent: 'Ömür boyu',
+    accessIncluded: 'Buluta dahil',
+    accessInternal: 'Kapalı beta',
+    accessBeta: 'Açık beta',
+    accessInactive: 'Etkin değil',
+    accessActive: 'Etkin',
+    accessUntil: '{date} tarihine kadar',
+    accessUnavailable: 'Avantajlar alınamadı',
+    websiteCode: 'Onay kodu',
+    websiteHint: 'Avantajları ve uzaktan erişimi eşitle',
+    websiteNotSignedIn: 'Giriş yapılmadı',
+    websitePendingTitle: 'Tarayıcıda onayla',
+    websitePendingHint: 'Aşağıdaki kodu doğrulayın',
+    websiteForget: 'Bu cihazda EkkoCloud hesabını gizle',
+    websiteFailed: 'EkkoCloud’a ulaşılamıyor',
     updating: 'Güncelleniyor...', updateFailed: 'Güncelleme başarısız oldu', logout: 'Çıkış yap', changelog: 'Değişiklik günlüğü',
     noChangelog: 'Değişiklik günlüğü yok', versionManagement: 'Sürüm yönetimi', updateAvailableLabel: '(Yeni sürüm)',
     dockerUpdateTitle: 'Docker güncellemesi', dockerUpdateGuide: 'Docker ortamında güncellemek için en son imajı çekip kapsayıcıyı yeniden oluşturun:',
@@ -712,17 +776,8 @@ export default {
       tooltip: 'Akıl yürütme çabası',
       dragHint: 'Seçmek için sürükleyin · {count} düzey',
       defaultLabel: 'Varsayılan',
-      options: {
-        default: 'Varsayılan (config.yaml)',
-        none: 'Yok',
-        minimal: 'En düşük',
-        low: 'Düşük',
-        medium: 'Orta',
-        high: 'Yüksek',
-        max: 'En yüksek',
-        xhigh: 'Çok yüksek',
-        ultra: 'İleri düzey',
-      },
+      configDefaultLabel: 'Varsayılan (config.yaml)',
+      emptyLabel: 'Yok',
     },
     emptyState: 'Hermes Aracısı ile bir sohbet başlatın', emptyStateAgent: '{agent} ile bir sohbet başlatın', viewOlderInHistory: 'Geçmişteki eski mesajları görüntüle',
     scrollToBottom: 'En alta kaydır', forkedFrom: 'Şuradan çatallandı:', previousLastMessage: 'Önceki son mesaj', cliEmptyState: 'Bir CLI sohbet oturumu başlatın',
@@ -734,6 +789,9 @@ export default {
     runUsageOutput: 'Çıktı jetonları', runUsageInput: 'Girdi jetonları', runUsageCache: 'Önbellek isabetleri', runUsageCost: 'Tahmini maliyet', runUsageSpeed: 'Jeton hızı', runUsageAverageSpeed: 'Ortalama hız', runUsageEstimatedSpeed: 'Tahmini hız',
   },
   groupChat: {
+    profileForbidden: "Gönderenin hesabı bu profili kullanamıyor. Yöneticiden hesabı ve profil izinlerini kontrol etmesini isteyin.",
+    profileNotFound: "Aracının profili Hermes profil dizininin en üst düzeyinde bulunamadı. Yöneticiden veri biriminin bağlantısını kontrol etmesini veya grupta mevcut aracıyı düzenleyip kullanılabilir bir profil seçmesini isteyin.",
+    profileDirectoryUnreadable: "Hermes profil dizini okunamıyor. Yöneticiden veri biriminin bağlantısını ve dizin okuma izinlerini kontrol etmesini isteyin ve yeniden deneyin.",
     messageAlreadySummarized: "Zaten özetlendi; silinemez",
     messageSummaryBoundaryUnknown: "Özet sınırı bilinmiyor; silme devre dışı",
     messageSelectionHint: "Üye mesajlarını veya tüm ajan çalıştırmalarını seçin. Özetlenmiş mesajlar seçilemez.",
@@ -1038,6 +1096,7 @@ export default {
   },
   journey: { nodeKinds: 'Düğüm türleri' },
   workflow: {
+    inheritProfile: 'İş akışından devral ({profile})',
     schedule: {
       title: 'İş akışı zamanlamaları',
       manage: 'Zamanlamaları yönet',
@@ -1308,6 +1367,9 @@ export default {
     quotaRemaining: "Kalan {percent}",
     quotaUsed: "Kullanılan {percent}",
     quotaExtraUsage: "Ek harcama (harcanan / sınır)",
+    quotaReauth: "Tekrar oturum açın",
+    quotaReauthHint: "Studio’nun çalıştığı cihazda agy uygulamasını açın, gerekirse oturum açın ve kotayı yenileyin.",
+    quotaQueryFailed: "Kota sorgusu başarısız",
     quotaNoReading: "Kota verisi yok",
     quotaModalTitle: "{name} kotası",
     quotaBalance: "Bakiye",

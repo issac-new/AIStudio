@@ -1,8 +1,8 @@
-diff --git a/hermes_cli/goals.py b/hermes_cli/goals.py
-index c00618e36b..24860ffaad 100644
---- a/hermes_cli/goals.py
-+++ b/hermes_cli/goals.py
-@@ -1019,6 +1019,30 @@ def last_user_message_from_db(session_id: Optional[str]) -> Any:
+diff --git a/hermes_cli/goals/manager.py b/hermes_cli/goals/manager.py
+--- a/hermes_cli/goals/manager.py
++++ b/hermes_cli/goals/manager.py
+@@ -1131,5 +1131,34 @@ def last_user_message_from_db(session_id: Optional[str]) -> Any:
+     except Exception:
          return ""
  
  
@@ -12,15 +12,20 @@ index c00618e36b..24860ffaad 100644
 +    自治续轮前查 SessionDB：最后用户消息 ``timestamp`` 晚于 ``state.last_turn_at``
 +    （上一自治轮开始时刻）即用户在自治轮期间插话 → 自治让位（用户消息驱动下一轮，
 +    continuation 不抢跑）。fail-open：读取失败/时间缺省一律不拦（turn 预算仍是兜底）。
++    上游 v1.0.3 起 goals.py 拆为 hermes_cli/goals/ 包，读取走
++    ``db.messages.read_transcript``（行对象 ``as_wire_row`` 取 role/timestamp）。
 +    """
 +    if not session_id or state.last_turn_at <= 0:
 +        return False
 +    try:
++        from persistence.conversation.messages import TranscriptRead
++
 +        db = _get_session_db()
 +        if db is None:
 +            return False
-+        rows = db.get_messages(str(session_id), limit=20, latest=True)
-+        for msg in reversed(rows or []):
++        rows = db.messages.read_transcript(str(session_id), TranscriptRead(limit=20, latest=True))
++        for row in reversed(rows or []):
++            msg = row.as_wire_row() if hasattr(row, "as_wire_row") else row
 +            if isinstance(msg, dict) and msg.get("role") == "user":
 +                ts = float(msg.get("timestamp") or 0)
 +                # agent SessionDB timestamp 秒级与 time.time() 同域；缺省 0 不触发。
@@ -31,9 +36,7 @@ index c00618e36b..24860ffaad 100644
 +
 +
  def gather_background_processes(task_id: Optional[str] = None, *, owner_task_id: Optional[str] = None) -> list[dict[str, Any]]:
-     """Fail-safe snapshot of RUNNING ``process_registry`` sessions for the judge; ``[]`` on any error
-     so the loop degrades to its pre-wait-barrier behavior.
-@@ -1493,6 +1517,15 @@ class GoalManager:
+@@ -1794,6 +1823,15 @@ class GoalManager:
          if self.is_waiting():
              return self._waiting_decision(state)
  

@@ -48,15 +48,15 @@ index 51b63711c..d1e0abb8c 100644
 +// overlay[s3]：App/MCU 两 tab 由 features.connectionsExtras 门控（模板引用须在此导入——缺失即整页渲染崩，2026-10-03 回归实锤）
 +import { features } from '@/custom/features'
  
- type ConnectionTab = 'app' | 'mcu' | 'remote'
+ type ConnectionTab = 'app' | 'mcu' | 'studio'
  
 @@ -18,6 +20,9 @@ const hasRemoteDevices = desktopBridge()?.isDesktop === true && !!desktopBridge(
  
  function normalizeTab(value: unknown): ConnectionTab {
-   if (value === 'remote' && hasRemoteDevices) return value
+   if ((value === 'studio' || value === 'remote') && hasRemoteDevices) return 'studio'
 +  // overlay[702]：extras 关闭时 app/mcu pane 已隐藏——任何落位（含缺省 'app' 与
-+  // 深链 tab=app/mcu）归一到唯一可用 pane，避免 activeTab 指向隐藏页签。
-+  if (!features.connectionsExtras) return 'remote'
++  // 深链 tab=app/mcu）归一到唯一可用 pane（0.8.44 起该页签改名 studio），避免指向隐藏页签。
++  if (!features.connectionsExtras) return 'studio'
    if (value === 'mcu') return value
    return 'app'
  }
@@ -80,7 +80,7 @@ index 51b63711c..d1e0abb8c 100644
 +      <NTabPane v-if="features.connectionsExtras" name="mcu" :tab="t('connections.tabs.mcu')" display-directive="if">
          <McuDevicesPanel />
        </NTabPane>
-       <NTabPane v-if="hasRemoteDevices" name="remote" :tab="t('remoteDevices.title')" display-directive="if">
+       <NTabPane v-if="hasRemoteDevices" name="studio" :tab="t('studioNetwork.title')" display-directive="if">
          <RemoteDevicesPanel />
        </NTabPane>
      </NTabs>

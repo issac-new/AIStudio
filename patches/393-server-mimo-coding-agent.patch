@@ -626,7 +626,9 @@ diff --git a/packages/server/src/modules/studio/public/agent-status-registry.ts 
 index 50d8ce44b..1a2b92a4b 100644
 --- a/packages/server/src/modules/studio/public/agent-status-registry.ts
 +++ b/packages/server/src/modules/studio/public/agent-status-registry.ts
-@@ -1,4 +1,4 @@
+@@ -1,6 +1,6 @@
+ import type { HermesRuntimeAvailability } from '../../../../../shared/hermes-runtime'
+ 
 -export type AgentStatusId = 'hermes' | 'ekko-agent' | 'claude-code' | 'codex' | 'pi' | 'grok' | 'opencode' | 'dsh' | 'cursor' | 'antigravity' | 'qwen' | 'kimi' | 'codebuddy' | 'qoder' | 'copilot' | 'zcode'
 +export type AgentStatusId = 'hermes' | 'ekko-agent' | 'claude-code' | 'codex' | 'pi' | 'grok' | 'opencode' | 'mimo' | 'dsh' | 'cursor' | 'antigravity' | 'qwen' | 'kimi' | 'codebuddy' | 'qoder' | 'copilot' | 'zcode'
  
