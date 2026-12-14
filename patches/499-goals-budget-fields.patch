@@ -16,7 +16,7 @@ diff --git a/hermes_cli/goals/manager.py b/hermes_cli/goals/manager.py
 @@ -585,7 +590,9 @@ class GoalState:
          data = json.loads(raw)
          raw_subgoals = data.get("subgoals") or []
-         ints = {k: int(data.get(k) or 0) for k in ("turns_used", "consecutive_parse_failures", "consecutive_transport_failures", "waiting_on_delegations", "blocker_checks")}
+         ints = {k: int(data.get(k) or 0) for k in ("turns_used", "consecutive_parse_failures", "consecutive_transport_failures", "waiting_on_delegations", "blocker_checks", "round")}
 -        floats = {k: float(data.get(k) or 0.0) for k in ("created_at", "last_turn_at", "waiting_until", "waiting_since", "next_blocker_check_at")}
 +        floats = {k: float(data.get(k) or 0.0) for k in ("created_at", "last_turn_at", "waiting_until", "waiting_since", "next_blocker_check_at", "wall_clock_budget_sec", "goal_started_at")}
 +        # overlay patch 499：token/墙钟预算字段（旧档缺省 0=不限，兼容不炸）。

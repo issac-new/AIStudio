@@ -140,9 +140,8 @@ diff --git a/hermes_cli/config_defaults.py b/hermes_cli/config_defaults.py
 index a3731a97..619f2bcf 100644
 --- a/hermes_cli/config_defaults.py
 +++ b/hermes_cli/config_defaults.py
-@@ -62,8 +62,9 @@ DEFAULT_CONFIG: dict[str, Any] = {
-         "storage": "hermes-home",
-     },
+@@ -59,7 +66,8 @@ DEFAULT_CONFIG: dict[str, Any] = {
+     "attachments": AttachmentsSection.defaults(),
      "agent": {
 -        # Turn cap. null = unlimited (default; caps caused silent mid-task truncation). Positive int
 -        # caps; "none"/"unlimited"/"inf"/0/-1 also mean unlimited (resolve_turn_limit).
