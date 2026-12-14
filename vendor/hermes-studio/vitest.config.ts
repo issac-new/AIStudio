@@ -7,6 +7,8 @@ export default defineConfig({
   plugins: [vue()],
   resolve: {
     alias: {
+      '@/custom': resolve(__dirname, '../../overlay/custom/client'),
+      '@custom': resolve(__dirname, '../../overlay/custom/client'),
       '@': resolve(__dirname, 'packages/client/src'),
       '/logo.png': resolve(__dirname, 'packages/client/public/logo.png'),
       '/relay-logo.png': resolve(__dirname, 'packages/client/public/relay-logo.png'),

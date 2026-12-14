@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { chmodSync, copyFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { EkkoDatabaseManager, EkkoDatabaseMigrationError } from './database'
 import {
   EkkoDirectoryManager,
@@ -61,6 +61,12 @@ import {
 export interface SetupEkkoAgentOptions extends EkkoDirectoryInitializationOptions {
   baseDirectory?: string
   profiles?: string[]
+  /**
+   * Host-injected profile-home resolver (the server passes its own
+   * `getProfileDir`). Unified skill store (spec 2026-11-10): profile skill
+   * trees resolve on the Hermes side; Ekko keeps no second copy.
+   */
+  resolveProfileHome?: (profile: string) => string
   /**
    * Installation-wide config patch applied to the canonical config before
    * Profile agents and runtime services are created.
@@ -160,7 +166,12 @@ export class EkkoAgentSetup {
       packageRoot: options.packageRoot,
     })
     this.diagnostics = new EkkoDiagnosticsRegistry()
-    this.directories = new EkkoDirectoryManager(dirname(dataDirectory))
+    this.directories = new EkkoDirectoryManager(dirname(dataDirectory), {
+      hermesProfilesRoot: options.hermesRootDirectory
+        ? resolve(options.hermesRootDirectory)
+        : undefined,
+      resolveProfileHome: options.resolveProfileHome,
+    })
     let startupSkillError: unknown
     this.layout = this.directories.initialize({
       hermesRootDirectory: options.hermesRootDirectory,
@@ -604,6 +615,9 @@ export class EkkoAgentSetup {
       skillDirectory: skillDirectory ?? profileLayout.skillDirectory,
       externalSkillDirectories,
       disabledSkillNames,
+      // Unified store: backups/archives stay in the Ekko sidecar, outside the
+      // shared Hermes profile tree (spec 2026-11-10-ekko-hermes-skill-store-unification).
+      skillSidecarDirectory: this.directories.skillSidecarDirectory(profileLayout.profile),
       authorizer: (name, input, context) => this.toolApprovals.authorize(name, input, context),
       executionTimeoutMs: config.tools.executionTimeoutMs,
       computerUse: config.tools.computerUse,

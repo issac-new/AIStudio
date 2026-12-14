@@ -451,9 +451,19 @@ export function captureComputerUseRuntimeFromEnvironment(
   env: NodeJS.ProcessEnv = process.env,
 ): ComputerUseRuntime | undefined {
   const socketPath = env[BROKER_SOCKET_ENV]?.trim();
-  if (!socketPath) return undefined;
-  if (socketPath === IN_PROCESS_BROKER_SOCKET) {
-    return createInProcessComputerUseRuntime(env);
+  if (!socketPath || socketPath === IN_PROCESS_BROKER_SOCKET) {
+    // overlay 004（Computer Use 桌面级 2026-09-29；2026-11-23 随 zcode 4.0.0 重锚）：
+    // 宿主未注入 broker socket，或 4.0 起独立 CLI 自签的哨兵值——两种「无桌面宿主」
+    // 形态都回落自包含 Node 后端 runtime（@zcode/zcode-cua index 活体，进程内直调）。
+    // 哨兵形态下 env 里留着字面量 "in-process"，而 runtime 缺省会读 env 自行推导 socket，
+    // 会把它当真实路径去连——必须先剥掉再建。上游该分支走依赖原生 addon 的进程内
+    // broker（开源构建恒报 not available in this build），本 fork 源码构建不带该 addon，
+    // 故在此接管。ZCODE_CUA_DISABLE=1 保持 fail-closed（返回 undefined → bridge
+    // 不注入 → SDK 报 unavailable，与产品闭包语义一致）。
+    if (env.ZCODE_CUA_DISABLE === "1") return undefined;
+    const embeddedEnv = { ...env };
+    delete embeddedEnv[BROKER_SOCKET_ENV];
+    return createComputerUseRuntime({ env: embeddedEnv });
   }
   return createComputerUseRuntime({
     brokerSocketPath: socketPath,

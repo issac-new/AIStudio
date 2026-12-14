@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, Iterator, Optional
 
 # Top-level, not lazy: at fire time the host may be thrashing, and a first import reads disk.
+from gateway.control_socket import _fits_sun_path, _fallback_socket_path  # HERMES_CUSTOM[tick-sock-fallback]
 from gateway.lifecycle_ledger import sample_memory, sample_oom_kills, sample_pressure_stall
 from gateway.memory_status import PRESSURE_CRITICAL, _mb, classify_pressure
 from gateway.restart import GATEWAY_SERVICE_RESTART_EXIT_CODE
@@ -45,6 +46,15 @@ DEFAULT_LOOP_WATCHDOG_TIMEOUT_S = 10.0
 # the loop it monitors) is fixed at the root by the off-loop heartbeat write + two-witness probe (#90502),
 # so the default stays tight for genuine wedges.
 DEFAULT_LOOP_WATCHDOG_MAX_STRIKES = 3
+# Hostile-load tolerance: a saturated host (loadavg far above core count) starves every asyncio loop
+# on the box, and exit(75)-into-restart does not help — the fresh gateway faces the same starved host,
+# producing a restart storm (2026-11-05: 8 gateway PID changes in 66min under loadavg 112 on a
+# 16-core host while the desktop app's own loop lagged 157s). While the 1-min loadavg stays above
+# ``hostile_load_factor`` × cpu_count, a strike escalation defers the kill and re-arms the strike
+# count, at most ``hostile_load_deferrals`` times per missed-probe streak, so a genuinely wedged
+# loop under sustained load still restarts (bounded by deferrals × strikes budget). 0 disables.
+DEFAULT_LOOP_WATCHDOG_HOSTILE_LOAD_FACTOR = 2.0
+DEFAULT_LOOP_WATCHDOG_HOSTILE_LOAD_DEFERRALS = 10
 # Liveness-kill forensics (log lines, memory sample, dump, stamp, log drain) run in a worker the kill
 # waits on for at most _FIRE_FORENSICS_BUDGET_S; inside it the memory sample gets at most
 # _FIRE_SAMPLE_BUDGET_S so a stalled procfs read still leaves time for the dump and stamp (#148527).
@@ -100,15 +110,32 @@ def _arm_loop_floor_timer(
     return _LoopFloorTimerHandle(loop, iv if iv > 0 else DEFAULT_LOOP_FLOOR_TIMER_INTERVAL_S)
 
 
+def _hostile_load_active(factor: float) -> bool:
+    """True when the 1-min loadavg is at or above ``factor`` × cpu_count. Best-effort: any failure
+    (unsupported platform, exotic read) reads as not hostile so the watchdog keeps its tight
+    default behaviour."""
+    if factor <= 0:
+        return False
+    try:
+        load_1m = os.getloadavg()[0]
+    except (OSError, AttributeError, IndexError, ValueError):  # Windows / constrained envs
+        return False
+    threshold = factor * max(1, os.cpu_count() or 1)
+    return load_1m >= threshold
+
+
 def start_loop_liveness_watchdog(
     loop: asyncio.AbstractEventLoop, *, probe_interval: float = DEFAULT_LOOP_WATCHDOG_INTERVAL_S,
     probe_timeout: float = DEFAULT_LOOP_WATCHDOG_TIMEOUT_S,
     max_strikes: int = DEFAULT_LOOP_WATCHDOG_MAX_STRIKES,
     exit_code: int = GATEWAY_SERVICE_RESTART_EXIT_CODE,
+    hostile_load_factor: float = DEFAULT_LOOP_WATCHDOG_HOSTILE_LOAD_FACTOR,
+    hostile_load_deferrals: int = DEFAULT_LOOP_WATCHDOG_HOSTILE_LOAD_DEFERRALS,
 ) -> Optional[_LoopLivenessWatchdogHandle]:
     """Start an out-of-loop watchdog that hard-exits after missed probes. The caller
     (``GatewayRunner._start_loop_liveness_guards``) enforces the ``gateway.loop_watchdog: false``
-    opt-out."""
+    opt-out. Under hostile load (see ``_hostile_load_active``) an escalation defers the kill and
+    re-arms the strikes, bounded by ``hostile_load_deferrals`` per missed-probe streak."""
     stop_event = threading.Event()
     # The thread a post-mortem has to read first is the loop's own. ``BaseEventLoop`` records it
     # while the loop runs, and this starter runs on the loop thread, so its own ident covers the
@@ -119,6 +146,7 @@ def start_loop_liveness_watchdog(
 
     def _watchdog() -> None:
         strikes = 0
+        load_deferrals = 0
         while not stop_event.wait(timeout=probe_interval):
             probe_event = threading.Event()
             try:
@@ -137,6 +165,7 @@ def start_loop_liveness_watchdog(
                 return
             if probe_event.is_set():
                 strikes = 0
+                load_deferrals = 0  # a live probe refunds the budget: each stall pays its own way
                 continue
             if stop_event.is_set():  # re-checked before each irreversible step: a late stop() wins
                 return
@@ -145,9 +174,20 @@ def start_loop_liveness_watchdog(
                 continue
             if stop_event.is_set():
                 return
+            if load_deferrals < hostile_load_deferrals and _hostile_load_active(hostile_load_factor):
+                load_deferrals += 1
+                strikes = 0
+                with contextlib.suppress(Exception):
+                    logger.warning(
+                        "Gateway event loop missed %d consecutive liveness probes but the host is "
+                        "under hostile load (1-min loadavg above %.1fx cpu count) — deferring "
+                        "watchdog kill %d/%d; a restart into the same starved host would loop.",
+                        max_strikes, hostile_load_factor, load_deferrals, hostile_load_deferrals)
+                continue
             if _run_liveness_forensics(stop_event, strikes=strikes, exit_code=exit_code,
                                        probe_interval=probe_interval, probe_timeout=probe_timeout,
-                                       loop_thread_id=loop_thread_id):
+                                       loop_thread_id=loop_thread_id,
+                                       hostile_load_deferrals_used=load_deferrals):
                 _hard_exit(exit_code)
     thread = threading.Thread(target=_watchdog, daemon=True, name="gateway-loop-liveness-watchdog")
     try:
@@ -160,7 +200,8 @@ def start_loop_liveness_watchdog(
 
 def _run_liveness_forensics(stop_event: threading.Event, *, strikes: int, exit_code: int,
                             probe_interval: float, probe_timeout: float,
-                            loop_thread_id: Optional[int] = None) -> bool:
+                            loop_thread_id: Optional[int] = None,
+                            hostile_load_deferrals_used: int = 0) -> bool:
     """Log, sample, dump, stamp and drain in one daemon worker the kill waits on for at most
     ``_FIRE_FORENSICS_BUDGET_S``, so a Python-level stall (wedged log handler, stalled disk) costs
     the forensics, not the exit (#148527).  Returns False when a ``stop()`` won the race against
@@ -315,7 +356,11 @@ def get_loop_tick_socket_path(home: Optional[Path] = None, pid: Optional[int] = 
     (#90502).
     """
     pid = int(pid if pid is not None else os.getpid())
-    return _home(home) / "state" / f"gateway.loop-tick.{pid}.sock"
+    # HERMES_CUSTOM[tick-sock-fallback]: 深路径 home（如推演 SIM_ROOT 深层目录）下
+    # 直接路径超过 AF_UNIX sun_path 上限 → 复用 control_socket 同款短路径回落，
+    # 否则 tick 服务器 bind 抛 OSError(AF_UNIX path too long)、活跃度探针全程失效。
+    direct = _home(home) / "state" / f"gateway.loop-tick.{pid}.sock"
+    return direct if _fits_sun_path(direct) else _fallback_socket_path(_home(home)).with_name(f"loop-tick.{pid}.sock")
 
 
 def get_shutdown_watchdog_dump_path(home: Optional[Path] = None) -> Path:

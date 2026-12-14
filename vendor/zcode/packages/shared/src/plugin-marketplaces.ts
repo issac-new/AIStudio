@@ -18,6 +18,10 @@ export const CLAUDE_OFFICIAL_PLUGIN_MARKETPLACE_ID = "claude-plugins-official";
 /** Settings 三类资源发现共用；Bootstrap 单测与官方 definition 的 defaultEnabled 机械对照。 */
 export const DEFAULT_ENABLED_OFFICIAL_PLUGIN_IDS: ReadonlySet<string> = new Set([
   "browser-use@zcode-plugins-official",
+  // Ycode fork（overlay 006）：上游自带 apps/zcode-cli/packages/zcode-cua-plugin
+  // 载荷（版本以该包 package.json 为准），fork 只翻转默认启用——003/004 活体运行时无
+  // Helper 依赖；与 bootstrap official-plugin-definitions 的 defaultEnabled 保持机械对照。
+  "computer-use@zcode-plugins-official",
   "image-search@zcode-plugins-official",
   "documents@zcode-plugins-official",
   "pdf@zcode-plugins-official",
@@ -31,7 +35,8 @@ export const DEFAULT_ENABLED_OFFICIAL_PLUGIN_IDS: ReadonlySet<string> = new Set(
   "plugin-creator@zcode-plugins-official",
   "zcode-guide@zcode-plugins-official",
   "zcode-site@zcode-plugins-official",
-  // 电脑控制和交互视图默认关闭，故 computer-use、visualize 不在此名单内。
+  // 电脑控制：Ycode fork 默认开启（见上方 computer-use 条目；上游产品线为默认关）；
+  // 交互视图 visualize 维持默认关。
   // 该集合必须与 official-plugin-definitions.ts 里标了 defaultEnabled 的插件逐一对应，
   // bootstrap 的「Settings 默认启用集合与 CLI 的官方插件声明一致」单测机械对照两者。
 ]);

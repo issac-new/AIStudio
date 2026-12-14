@@ -12,6 +12,8 @@ const filesStore = useFilesStore()
 const props = defineProps<{
   profile?: string | null
   workspaceKey?: string | null
+  /** 显示文件节点（IDE 右栏文件树无独立文件列表，需在树内直出文件） */
+  showFiles?: boolean
 }>()
 const emit = defineEmits<{
   (event: 'contextmenu-entry', mouseEvent: MouseEvent, entry: FileEntry): void
@@ -48,7 +50,7 @@ async function loadChildren(path: string): Promise<GitTreeOption[]> {
       rootGitStatusCount.value = result.gitStatusCount || 0
     }
     return result.entries
-      .filter(entry => workspaceMode.value || entry.isDir)
+      .filter(entry => workspaceMode.value || props.showFiles || entry.isDir)
       .sort((a, b) => a.isDir === b.isDir ? a.name.localeCompare(b.name) : a.isDir ? -1 : 1)
       .map(e => ({
         key: e.path,
@@ -166,6 +168,18 @@ watch([effectiveProfile, () => filesStore.currentWorkspaceSessionId, () => files
   if (seq === rootLoadSeq) treeData.value = nextTreeData
 }, { immediate: true })
 
+// 当 workspaceRoot 变化时（切换到不同任务），重新加载根级目录树
+// HERMES_CUSTOM[FileTreeRootSeq] BEGIN: 跨 watcher 序号守卫（overlay 708，2026-10-31 IDE 回归）——
+// 与 immediate watch/entries watch 并发时（会话根→任务根切换、兜底视图清根），
+// 旧响应可能晚到覆盖新根结果（最后写者胜错根）；与 rootLoadSeq 同一序号空间，
+// 只认最新一次装载。
+watch(() => filesStore.workspaceRoot, async () => {
+  const seq = ++rootLoadSeq
+  const next = await loadChildren('')
+  if (seq === rootLoadSeq) treeData.value = next
+})
+// HERMES_CUSTOM[FileTreeRootSeq] END
+
 watch(() => filesStore.entries, async () => {
   if (!workspaceMode.value) return
   const seq = ++rootLoadSeq
@@ -203,7 +217,11 @@ watch(() => filesStore.entries, async () => {
       expand-on-click
       block-line
       @update:selected-keys="handleSelect"
-    />
+    >
+      <template #empty>
+        <span class="file-tree__empty">{{ t('files.noSubdirs', '无子目录') }}</span>
+      </template>
+    </NTree>
   </div>
 </template>
 
@@ -312,5 +330,13 @@ watch(() => filesStore.entries, async () => {
 
 .root-status-badge {
   margin-inline-start: auto;
+}
+
+.file-tree__empty {
+  display: block;
+  padding: 16px 12px;
+  color: var(--text-muted, #999);
+  font-size: 12px;
+  text-align: center;
 }
 </style>

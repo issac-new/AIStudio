@@ -15,7 +15,9 @@ locks). Schema: tasks, task_links, task_comments, task_events, task_runs, attach
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import json
+import math
 import os
 import re
 import secrets
@@ -151,6 +153,101 @@ def _assert_not_delegated_child_mutation(path: str | Path | None = None) -> None
     if kanban_path_is_fenced(kanban_home() if path is None else path):
         raise PermissionError("delegate_task child contexts cannot mutate Kanban tasks or boards")
 
+
+
+
+
+# ── 看板写闸层（607 收编：宿主自更新带入的 sanctioned-writer guardrail）──
+GUARDRAIL_UDF_NAME = "kanban_write_sanctioned"
+
+# Every user table the kanban schema owns. install_guardrail_triggers() puts
+# an INSERT/UPDATE/DELETE guard trigger on each so NO write path — not the
+# CLI, not the structured tools, not a raw `sqlite3` process poking the file —
+# can touch board state without an attesting connection. 2026-09-01
+# t_d37428d2: a delegated child bypassed the CLI guard by shelling out to
+# `sqlite3 INSERT` directly; this layer closes that vector at the schema.
+
+_GUARDRAIL_TABLES = (
+    "tasks",
+    "task_links",
+    "task_comments",
+    "task_events",
+    "task_runs",
+    "task_attachments",
+    "kanban_notify_subs",
+)
+
+def _guardrail_trigger_name(table: str, op: str) -> str:
+    """Trigger name for *table*/*op*; also documents the DROP rollback form."""
+    return f"kanban_guard_{table}_{op}"
+
+def register_write_sanction_udf(
+    conn: sqlite3.Connection,
+    *,
+    guard_fn=None,
+) -> None:
+    """Mark *conn* as a sanctioned kanban writer for schema-level guard triggers.
+
+    Boards protected by ``install_guardrail_triggers()`` reject any INSERT /
+    UPDATE / DELETE whose WHEN clause sees ``kanban_write_sanctioned() <> 1``.
+    The guard UDF is connection-scoped, so a bare ``sqlite3`` process (no UDF
+    registered) is rejected at prepare time with "no such function" — that is
+    the fail-closed property this whole layer rests on.
+
+    ``guard_fn`` lets tests inject the attestation; production callers omit it
+    and get the delegation-context check: attestation is granted only when this
+    process is NOT a ``delegate_task`` child, mirroring
+    ``_assert_not_delegated_child_mutation()`` at the DB layer.
+    """
+    if guard_fn is None:
+        def guard_fn() -> int:
+            try:
+                from agent.delegation_context import is_delegated_child_process_context
+
+                return 0 if is_delegated_child_process_context() else 1
+            except Exception:
+                return 0
+
+    conn.create_function(GUARDRAIL_UDF_NAME, 0, guard_fn)
+# <<< swarm:kanban-guardrail-rearm <<<
+
+def install_guardrail_triggers(conn: sqlite3.Connection) -> None:
+    """Install the sanctioned-writer guard triggers on a kanban DB.
+
+    Idempotent (``CREATE TRIGGER IF NOT EXISTS``), safe to call from multiple
+    processes (DDL takes the DB write lock briefly). After installation every
+    INSERT/UPDATE/DELETE on kanban tables is rejected unless the writing
+    connection has register_write_sanction_udf's UDF registered:
+
+    * a bare ``sqlite3`` process (the 2026-09-01 incident vector) fails at
+      statement-prepare time — the WHEN clause references a function its
+      connection doesn't have — with ``no such function:
+      kanban_write_sanctioned``;
+    * a Python connection that went through ``connect`` attests via the
+      delegation-context guard and passes;
+    * an in-process delegated child that imports this module directly and
+      builds its own raw ``sqlite3.connect()`` fails the guard_fn check.
+
+    Reads are untouched. Rollback = ``DROP TRIGGER kanban_guard_<table>_<op>;``
+    (see _guardrail_trigger_name).
+    """
+    # Installing the triggers is itself a schema mutation: same trust bar.
+    _assert_not_delegated_child_mutation()
+    for table in _GUARDRAIL_TABLES:
+        for op in ("insert", "update", "delete"):
+            conn.execute(
+                f"""
+                CREATE TRIGGER IF NOT EXISTS {_guardrail_trigger_name(table, op)}
+                BEFORE {op} ON {table}
+                FOR EACH ROW
+                WHEN kanban_write_sanctioned() <> 1
+                BEGIN
+                    SELECT RAISE(ABORT,
+                        'unsanctioned kanban write (delegate child or raw sqlite3 client)');
+                END
+                """
+            )
+    conn.commit()
 
 def _fire_kanban_lifecycle_hook(event: str, task_id: str, **fields: Any) -> None:
     """Best-effort lifecycle hook. Call AFTER the write txn commits (plugins never
@@ -421,10 +518,90 @@ def current_board_path() -> Path:
     return kanban_home() / "kanban" / "current"
 
 
+def _home_default_board() -> str:
+    """HERMES_CUSTOM[home-default-board]: per-home ``kanban.default_board`` read from
+    the scoped home's user config (a multiplex profile pins its own default board in
+    its ``config.yaml``). Absent key or unreadable config falls through to the legacy
+    resolution chain — this must never raise."""
+    try:
+        from hermes_cli.config_effective import load_user_config_effective
+        kanban = (load_user_config_effective(fail_closed=True) or {}).get("kanban", {})
+    except Exception:
+        return ""
+    if isinstance(kanban, dict):
+        raw = kanban.get("default_board")
+        if isinstance(raw, str):
+            return raw.strip()
+    return ""
+
+
+# >>> swarm:kanban-session-board-context >>>
+# t_747a6eb2 (2026-11-18): a gateway process serves dozens of profiles and
+# cannot hold their per-profile HERMES_KANBAN_BOARD pins in its one
+# os.environ (that env var only reaches CLI/cron via load_hermes_dotenv).
+# Without this step, a model kanban_create call that omitted board= resolved
+# to DEFAULT_BOARD whose DB is the legacy top-level <root>/kanban.db — 4/6
+# creates from the k12edu-orchestrator desktop session silently landed on
+# the wrong board (assignee was a real profile → default dispatcher claimed
+# the cards, workers crashed on slow-disk worktree timeouts, and the
+# auto-subscribed session got internal churn notifications).
+_SESSION_PROFILE_ENV_BOARD_CACHE: dict = {}
+
+
+def _session_profile_env_board() -> str:
+    """The SERVED profile's own ``.env`` ``HERMES_KANBAN_BOARD`` — the board
+    intent of the interactive session currently executing. Read-only (never
+    mutates ``os.environ``); empty outside a session that names a profile,
+    for a profile without the key, or on any read failure. A declared board
+    that no longer exists is dropped by the caller's ``_existing`` gate,
+    preserving the legacy chain. Dispatcher-owned workers and delegated
+    children never get here: their ``HERMES_KANBAN_DB`` pin outranks this
+    whole chain in ``_board_path``."""
+    try:
+        from gateway.session_context import get_session_env
+        profile = (get_session_env("HERMES_SESSION_PROFILE", "") or "").strip()
+    except Exception:
+        return ""
+    if not profile or profile == "default":
+        return ""
+    try:
+        from hermes_cli.profiles import get_profile_dir
+        env_path = get_profile_dir(profile) / ".env"
+    except Exception:
+        return ""
+    try:
+        mtime = env_path.stat().st_mtime
+    except OSError:
+        return ""
+    key = str(env_path)
+    cached = _SESSION_PROFILE_ENV_BOARD_CACHE.get(key)
+    if cached is not None and cached[0] == mtime:
+        return cached[1]
+    value = ""
+    try:
+        for line in env_path.read_text(encoding="utf-8-sig").splitlines():
+            line = line.strip()
+            if line.startswith("export "):
+                line = line[7:].strip()
+            if line.startswith("#") or "=" not in line:
+                continue
+            name, _, raw = line.partition("=")
+            if name.strip() == "HERMES_KANBAN_BOARD":
+                value = raw.strip().strip('"').strip("'")
+                break
+    except OSError:
+        value = ""
+    _SESSION_PROFILE_ENV_BOARD_CACHE[key] = (mtime, value)
+    return value
+# <<< swarm:kanban-session-board-context <<<
+
+
 def get_current_board() -> str:
-    """Active slug: context override -> ``HERMES_KANBAN_BOARD`` -> ``<root>/kanban/current``
-    (only while that board exists) -> ``DEFAULT_BOARD``. A malformed/stale slug
-    falls through — the dispatcher must never crash on a hand-edited file."""
+    """Active slug: context override -> ``HERMES_KANBAN_BOARD`` -> the serving
+    profile's own ``.env`` ``HERMES_KANBAN_BOARD`` (interactive sessions) ->
+    per-home ``kanban.default_board`` -> ``<root>/kanban/current`` (only while
+    that board exists) -> ``DEFAULT_BOARD``. A malformed/stale slug falls
+    through — the dispatcher must never crash on a hand-edited file."""
     def _existing(candidate: str) -> Optional[str]:
         if not candidate:
             return None
@@ -444,6 +621,10 @@ def get_current_board() -> str:
     for candidate in (
         (_CURRENT_BOARD_OVERRIDE.get() or "").strip(),
         os.environ.get("HERMES_KANBAN_BOARD", "").strip(),
+        # swarm:kanban-session-board-context (t_747a6eb2): in-gateway sessions
+        # resolve the SERVED profile's .env pin before the home-wide default.
+        _session_profile_env_board(),
+        _home_default_board(),
     ):
         found = _existing(candidate)
         if found:
@@ -465,6 +646,28 @@ def get_current_board() -> str:
     return DEFAULT_BOARD
 
 
+def _atomic_write_bytes(path: Path, data: bytes) -> None:
+    """Write ``data`` to ``path`` via a same-dir temp file + ``os.replace``, so a
+    crash mid-write can never leave a truncated file behind (board.json, the
+    current-board pointer, attachment blobs)."""
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.{secrets.token_hex(4)}.tmp")
+    try:
+        with tmp.open("wb") as f:
+            f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            tmp.unlink(missing_ok=True)
+        raise
+
+
+def _atomic_write_text(path: Path, text: str) -> None:
+    """``_atomic_write_bytes`` for text (UTF-8): a crash-safe ``write_text``."""
+    _atomic_write_bytes(path, text.encode("utf-8"))
+
+
 def set_current_board(slug: str) -> Path:
     """Persist ``slug`` as the active board; returns the file written. Does NOT
     check the board exists — callers do (so ``boards switch <typo>`` errors)."""
@@ -472,7 +675,7 @@ def set_current_board(slug: str) -> Path:
     normed = _require_slug(slug)
     path = current_board_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(normed + "\n", encoding="utf-8")
+    _atomic_write_text(path, normed + "\n")
     return path
 
 
@@ -580,8 +783,33 @@ def attachments_root(board: Optional[str] = None) -> Path:
 
 
 def task_attachments_dir(task_id: str, board: Optional[str] = None) -> Path:
-    """Return the per-task attachment directory ``<root>/<task_id>/``."""
-    return attachments_root(board=board) / task_id
+    """Return the per-task attachment directory ``<root>/<task_id>/``.
+
+    ``task_id`` must be a single safe path segment (:func:`_require_task_id_segment`):
+    tool-supplied ids reach :func:`store_attachment_bytes` through here, and an
+    unchecked ``/etc/x`` or ``../../..`` would escape the attachments root and
+    create/write arbitrary locations."""
+    return attachments_root(board=board) / _require_task_id_segment(task_id)
+
+
+# ``t_<hex>`` ids are letters/digits/underscore only, but imported or
+# hand-written ids may carry dots or dashes; the point is one path segment.
+_TASK_ID_SEGMENT_RE = re.compile(r"^[A-Za-z0-9._-]+$")
+
+
+def _require_task_id_segment(task_id: str) -> str:
+    """Validate ``task_id`` as one safe path segment; ``ValueError`` naming the
+    reason for anything with a separator (``/``, ``\\``), traversal (``..``),
+    an absolute path, or an empty id. This is the trust boundary for
+    caller-supplied task ids used in filesystem paths."""
+    tid = task_id if isinstance(task_id, str) else ""
+    if (not tid or tid in (".", "..") or not _TASK_ID_SEGMENT_RE.match(tid)
+            or Path(tid).name != tid):
+        raise ValueError(
+            f"invalid task_id {task_id!r}: must be a single path-safe segment "
+            "(no '/', '\\\\', '..', or empty)"
+        )
+    return tid
 
 
 def worker_logs_dir(board: Optional[str] = None) -> Path:
@@ -625,6 +853,9 @@ class Task:
     workflow_template_id: Optional[str] = None
     current_step_key: Optional[str] = None
     skills: Optional[list] = None            # None = defaults only; [] = explicitly none
+    # Capability tags required to complete the task (capability-pool Task 8);
+    # dispatch-side demand, NOT worker force-load (see column comment above).
+    required_capabilities: Optional[list] = None
     model_override: Optional[str] = None
     provider_override: Optional[str] = None  # provider ``model_override`` belongs to
     reasoning_effort: Optional[str] = None   # VALID_REASONING_EFFORTS | "none"; NULL = profile's
@@ -640,12 +871,26 @@ class Task:
     block_recurrences: int = 0               # unblock-loop counter, see BLOCK_RECURRENCE_LIMIT
     completion_contract: Optional[str] = None
     scheduled_until: Optional[int] = None    # epoch wake deadline of a ``scheduled`` park
+    raci: Optional[dict] = None              # HERMES_CUSTOM[raci] structured RACI (JSON dict)
+    estimate_days: Optional[float] = None    # HERMES_CUSTOM[estimate] person-days; None = unestimated
+    estimate_meta: Optional[dict] = None     # estimate provenance JSON (complexity/tokens/source/...)
+    # 批二：乐观锁版本号与完成验证等级（读面——客户端据此构造 expected_version）。
+    version: int = 0
+    verification: Optional[str] = None
 
     @classmethod
     def from_row(cls, row: sqlite3.Row) -> Task:
         g = lambda col, default=None: _lossy_text(_row_get(row, col, default))
         parsed = _json_or(g("skills"))
         skills_value = [str(s) for s in parsed if s] if isinstance(parsed, list) else None
+        rc_parsed = _json_or(g("required_capabilities"))
+        required_capabilities_value = [str(s) for s in rc_parsed if s] if isinstance(rc_parsed, list) else None
+        raci_parsed = _json_or(g("raci"))
+        raci_value = raci_parsed if isinstance(raci_parsed, dict) else None
+        est_days_raw = g("estimate_days")
+        est_days_value = float(est_days_raw) if est_days_raw not in (None, "") else None
+        est_meta_parsed = _json_or(g("estimate_meta"))
+        est_meta_value = est_meta_parsed if isinstance(est_meta_parsed, dict) else None
         return cls(
             **{col: _lossy_text(row[col]) for col in _TASK_REQUIRED_COLUMNS},
             **{col: _to_epoch(g(col)) for col in _TASK_EPOCH_COLUMNS},  # outside writers may store text: epoch or None
@@ -656,8 +901,14 @@ class Task:
             consecutive_failures=g("consecutive_failures", g("spawn_failures", 0)),
             last_failure_error=g("last_failure_error", g("last_spawn_error")),
             skills=skills_value,
+            required_capabilities=required_capabilities_value,
+            raci=raci_value,
+            estimate_days=est_days_value,
+            estimate_meta=est_meta_value,
             goal_mode=bool(g("goal_mode")),
             block_recurrences=int(g("block_recurrences") or 0),
+            version=int(g("version") or 0),
+            verification=_row_get(row, "verification"),
         )
 
 
@@ -762,6 +1013,11 @@ class Event:
     payload: Optional[dict]
     created_at: int
     run_id: Optional[int] = None
+    # 批二：迁移 envelope（time=created_at 复用；历史事件四列为 None）。
+    event_version: Optional[int] = None
+    actor: Optional[str] = None
+    reason: Optional[str] = None
+    trace_id: Optional[str] = None
 
     @classmethod
     def from_row(cls, row: sqlite3.Row) -> Event:
@@ -770,6 +1026,9 @@ class Event:
             id=row["id"], task_id=row["task_id"], kind=_lossy_text(row["kind"]),
             payload=_json_or(_lossy_text(row["payload"])), created_at=_to_epoch(row["created_at"]) or 0,
             run_id=_opt_int(run_id),
+            event_version=_opt_int(_row_get(row, "event_version")),
+            actor=_row_get(row, "actor"), reason=_row_get(row, "reason"),
+            trace_id=_row_get(row, "trace_id"),
         )
 
 
@@ -787,7 +1046,7 @@ CREATE TABLE IF NOT EXISTS tasks (
     created_at           INTEGER NOT NULL,
     started_at           INTEGER,
     completed_at         INTEGER,
-    workspace_kind       TEXT NOT NULL DEFAULT 'scratch',
+    workspace_kind       TEXT NOT NULL DEFAULT 'dir',
     workspace_path       TEXT,
     branch_name          TEXT,
     -- Optional link to a first-class Project (hermes_cli/projects_db). When set,
@@ -827,6 +1086,8 @@ CREATE TABLE IF NOT EXISTS tasks (
     -- Force-loaded skills for the worker on this task, stored as JSON.
     -- Passed to the worker via `--skills`. NULL or empty array = no extras.
     skills               TEXT,
+    -- HERMES_CUSTOM[raci] Structured RACI (JSON {responsible,approver,consulted,informed}).
+    raci                 TEXT,
     -- Per-task model override. When set, the dispatcher passes -m <model>
     -- to the worker, overriding the profile's default model. NULL = use
     -- the profile default.
@@ -877,6 +1138,34 @@ CREATE TABLE IF NOT EXISTS tasks (
     -- successful completion — NOT on unblock (resetting on unblock is exactly
     -- the amnesia that let the loop run unbounded).
     block_recurrences    INTEGER NOT NULL DEFAULT 0,
+    -- HERMES_CUSTOM[estimate]（团队并行二期）：人日估算。NULL = 未评估（派发
+    -- 重排保守计 1 人日）；decompose 落库前已把超帽子卡钳到 1 天帽值。
+    estimate_days        REAL,
+    -- 估算来源 JSON（complexity/est_tokens/source 等），estimate_set 事件同源。
+    estimate_meta        TEXT,
+    -- 批二（2026-11-14）：行级乐观锁版本号——任何行 UPDATE 由触发器
+    -- trg_tasks_version_bump 自动 +1（含内核迁移路径）；expected_version
+    -- 不匹配的显式写入在动词层拒绝（409）。verification 为卡级完成验证
+    -- 等级：NULL/standard=现状；independent=需 review handoff；strict:pr=
+    -- PR acceptance 必过。
+    version              INTEGER NOT NULL DEFAULT 0,
+    verification         TEXT,
+    -- AI-native operating model batch 1 (2026-11-19): outcome contract link
+    -- (spec 2026-11-19-ai-native-operating-model-design). Written by the
+    -- Studio-side bindOutcomeToTask when a contract is activated, and
+    -- inherited by decomposed children (kanban_db_graph). Server-side
+    -- updates allow only NULL->value or same-value; re-binding to a
+    -- different outcome requires an explicit migration event (not in
+    -- batch 1 — writers must refuse).
+    outcome_id           TEXT,
+    -- Capability pool foundation Task 8 (spec 2026-11-19-capability-pool-
+    -- foundation §3.3): capability tags REQUIRED to complete this task, as a
+    -- JSON array. Semantically separate from ``skills`` (force-loaded skill
+    -- bundles for the worker); this column is the dispatch-side capability
+    -- demand consumed by the overlay capabilitypool readiness gate. NULL/[] =
+    -- not declared (legacy cards unchanged). Lexicon = capability tags
+    -- (^[a-z0-9][a-z0-9:-]*$ ≤64, shared with skills normalization).
+    required_capabilities TEXT,
     -- Wake deadline (epoch) set by ``schedule_task`` from ``--until`` / a
     -- SCHEDULED_UNTIL marker; the dispatcher tick wakes due parks. NULL =
     -- event-park, woken only by unblock.
@@ -903,7 +1192,13 @@ CREATE TABLE IF NOT EXISTS task_events (
     run_id     INTEGER,
     kind       TEXT NOT NULL,
     payload    TEXT,
-    created_at INTEGER NOT NULL
+    created_at INTEGER NOT NULL,
+    -- 批二迁移 envelope（time=created_at 复用；event_version 为事件落库时
+    -- tasks.version 的快照，触发器递增后的当前值）。
+    event_version INTEGER,
+    actor      TEXT,
+    reason     TEXT,
+    trace_id   TEXT
 );
 
 -- Historical attempt record. Each time the dispatcher claims a task, a
@@ -1114,6 +1409,42 @@ def _normalize_task_skills(skills: Optional[Iterable[str]]) -> Optional[list[str
     return cleaned
 
 
+# Capability pool Task 8：能力需求标签词法（与技能包同 SKILL_TAG_RE/≤64、拒逗号串），
+# 但**不拒 toolset 名**——能力标签是 dispatch 侧粗粒度需求（coding/review/browser
+# 都是合法能力名），toolset 拒绝是 worker 强载语义，两者不可混用。
+_CAPABILITY_TAG_RE = re.compile(r"^[a-z0-9][a-z0-9:-]*$")
+
+
+def _normalize_required_capabilities(tags: Optional[Iterable[str]]) -> Optional[list[str]]:
+    """Strip/dedupe/validate capability tags: same lexicon as skill tags, no
+    toolset-name rejection (a capability MAY share a toolset name)."""
+    if tags is None:
+        return None
+    cleaned: list[str] = []
+    seen: set[str] = set()
+    for s in tags:
+        if not s:
+            continue
+        name = str(s).strip()
+        if not name:
+            continue
+        if "," in name:
+            raise ValueError(
+                f"capability tag cannot contain comma: {name!r} "
+                f"(pass a list of separate tags instead of a comma-joined string)"
+            )
+        if not _CAPABILITY_TAG_RE.match(name) or len(name) > 64:
+            raise ValueError(
+                f"capability tag illegal: {name!r} "
+                f"(lexicon ^[a-z0-9][a-z0-9:-]*$ ≤64)"
+            )
+        if name in seen:
+            continue
+        seen.add(name)
+        cleaned.append(name)
+    return cleaned
+
+
 def create_task(
     conn: sqlite3.Connection, *, title: str, body: Optional[str] = None,
     assignee: Optional[str] = None, created_by: Optional[str] = None,
@@ -1121,6 +1452,7 @@ def create_task(
     branch_name: Optional[str] = None, tenant: Optional[str] = None, priority: int = 0,
     parents: Iterable[str] = (), triage: bool = False, idempotency_key: Optional[str] = None,
     max_runtime_seconds: Optional[int] = None, skills: Optional[Iterable[str]] = None,
+    required_capabilities: Optional[Iterable[str]] = None,
     max_retries: Optional[int] = None, model_override: Optional[str] = None,
     provider_override: Optional[str] = None, reasoning_effort: Optional[str] = None,
     goal_mode: bool = False, goal_max_turns: Optional[int] = None, initial_status: str = "running",
@@ -1128,6 +1460,8 @@ def create_task(
     project_source_task_id: Optional[str] = None,
     creator_task_id: Optional[str] = None,
     completion_contract: Optional[str] = None,
+    raci: Optional[dict] = None,
+    verification: Optional[str] = None,
 ) -> str:
     """Create a task (optionally under ``parents``); returns its id.
 
@@ -1149,6 +1483,14 @@ def create_task(
     from hermes_cli.kanban_pr_acceptance import validate_contract
 
     completion_contract = validate_contract(completion_contract)
+    # 批二：卡级验证等级（standard 缺省；independent；strict:pr）——非法值建卡即拒。
+    if verification is not None:
+        verification = str(verification).strip()
+        if verification and verification not in VALID_VERIFICATION_LEVELS:
+            raise ValueError(
+                f"verification must be one of {sorted(VALID_VERIFICATION_LEVELS)} or None, got {verification!r}"
+            )
+        verification = verification or None
     model_override, provider_override = _validate_model_override(model_override, provider_override)
     reasoning_effort = normalize_reasoning_effort(reasoning_effort)
     assignee = _canonical_assignee(assignee)
@@ -1164,7 +1506,10 @@ def create_task(
     if project_id is None and workspace_kind != "scratch":
         project_id = board_project_id
     if workspace_kind is None:
-        workspace_kind = "scratch"
+        # overlay: default to dir workspace on plain boards; project-scoped
+        # boards keep the upstream flow (scratch -> project worktree upgrade
+        # in _resolve_project_link, #106342).
+        workspace_kind = "scratch" if project_id is not None else "dir"
     if workspace_kind not in VALID_WORKSPACE_KINDS:
         raise ValueError(
             f"workspace_kind must be one of {sorted(VALID_WORKSPACE_KINDS)}, "
@@ -1180,6 +1525,9 @@ def create_task(
         owner=project_owner if project_id and project_id == board_project_id else None)
     parents = tuple(p for p in parents if p)
     skills_list = _normalize_task_skills(skills)
+    # Capability tags：独立词法（见 _normalize_required_capabilities——不拒 toolset 名，
+    # 与 worker 强载的 _normalize_task_skills 语义分离）。
+    required_capabilities_list = _normalize_required_capabilities(required_capabilities)
 
     # Idempotency check BEFORE the write txn (no lock held); a concurrent-create
     # race may insert twice, the next lookup stabilises on the newest.
@@ -1204,11 +1552,38 @@ def create_task(
     # Retry once on the extremely unlikely id collision.
     for attempt in range(2):
         task_id = _new_task_id()
+        # Overlay: a default ``dir`` task created without an explicit path lands on
+        # the managed per-task workspace dir (absolute, path-stable, cleanup-guard
+        # safe). Upstream v0.21.3 raises at resolve time on dir-without-path.
+        if workspace_kind == "dir" and not workspace_path:
+            workspace_path = str(workspaces_root(board=board) / task_id)
         try:
             # allow_nested: graph builders compose create_task under one outer
             # commit so the dispatcher never sees a half-built graph.
             with write_txn(conn, allow_nested=True):
                 task_status, tenant = initial_task_state(conn, parents, initial_status, triage, tenant)
+                # 批二补丁 807（spec 2026-11-20-ai-native-cognition-batch2 §2）：建卡带
+                # parents 时继承父卡 outcome_id——父序首个非空值胜出（与 tenant 继承
+                # 同位次语义，未绑定父不拦截「空→值」）；多父绑定到不同 outcome 即拒
+                # （805 三态纪律在建卡面的等价物：一张卡不得跨两个结果合同）。
+                # kanban_swarm 建卡与 CLI --parent 均经本函数，两路自然覆盖。
+                outcome_id = None
+                if parents:
+                    _parent_outcomes = {
+                        row["id"]: row["outcome_id"]
+                        for row in conn.execute(
+                            "SELECT id, outcome_id FROM tasks WHERE id IN ("
+                            + ",".join("?" * len(parents)) + ")", parents,
+                        )
+                    }
+                    _bound = [_parent_outcomes[pid] for pid in parents if _parent_outcomes.get(pid)]
+                    if len(set(_bound)) > 1:
+                        raise ValueError(
+                            "parents bind different outcomes ("
+                            + ", ".join(sorted(set(_bound)))
+                            + "); a task cannot join two outcomes — re-bind parents first"
+                        )
+                    outcome_id = _bound[0] if _bound else None
                 # Project worktree: fresh dir under the repo + deterministic
                 # branch, instead of the random ``wt/<id>`` worker fallback.
                 if project_obj is not None and workspace_kind == "worktree":
@@ -1217,17 +1592,18 @@ def create_task(
                     if not branch_name:
                         branch_name = _project_branch_name(project_obj, task_id, title)
 
-                conn.execute(
+                cursor = conn.execute(
                     """
-                    INSERT INTO tasks (
+                    INSERT OR IGNORE INTO tasks (
                         id, title, body, assignee, status, priority,
                         created_by, created_at, workspace_kind, workspace_path,
                         branch_name, project_id, tenant, idempotency_key,
                         max_runtime_seconds,
                         skills, max_retries, model_override, provider_override,
                         reasoning_effort,
-                        goal_mode, goal_max_turns, session_id, completion_contract
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        goal_mode, goal_max_turns, session_id, completion_contract, raci,
+                        verification, required_capabilities, outcome_id
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         task_id, title.strip(), body, assignee, task_status, priority,
@@ -1237,8 +1613,24 @@ def create_task(
                         json.dumps(skills_list) if skills_list is not None else None,
                         _opt_int(max_retries), model_override, provider_override, reasoning_effort,
                         1 if goal_mode else 0, _opt_int(goal_max_turns), session_id, completion_contract,
+                        json.dumps(raci) if isinstance(raci, dict) else None,
+                        verification,
+                        json.dumps(required_capabilities_list) if required_capabilities_list is not None else None,
+                        outcome_id,
                     ),
                 )
+                if cursor.rowcount == 0:
+                    # 跨进程同键并发（唯一索引生效）：返回既有卡，不插 links/events。
+                    if idempotency_key:
+                        row = conn.execute(
+                            "SELECT id FROM tasks WHERE idempotency_key = ? "
+                            "AND status != 'archived' "
+                            "ORDER BY created_at DESC LIMIT 1", (idempotency_key,),
+                        ).fetchone()
+                        if row:
+                            return row["id"]
+                    # 非幂等键的 id 碰撞：外层 attempt 循环重试一次。
+                    continue
                 for pid in parents:
                     _link(conn, pid, task_id)
                 _append_event(
@@ -1256,6 +1648,7 @@ def create_task(
                         "branch_name": branch_name,
                         "project_id": project_id,
                         "skills": list(skills_list) if skills_list else None,
+                        "requiredCapabilities": list(required_capabilities_list) if required_capabilities_list else None,
                         "goal_mode": bool(goal_mode) or None,
                         "model_override": model_override,
                         "provider_override": provider_override,
@@ -1286,7 +1679,7 @@ def create_task(
         except sqlite3.IntegrityError:
             if attempt == 1:
                 raise
-    raise RuntimeError("unreachable")
+    raise RuntimeError("task id collision persisted after retry")
 
 
 def _board_meta_for(board: Optional[str]) -> dict:
@@ -1486,6 +1879,41 @@ def set_reasoning_effort(conn: sqlite3.Connection, task_id: str, effort: Optiona
         "reasoning_effort_set", {"reasoning_effort": effort},
         ("reasoning_effort",), archived_msg="cannot set reasoning effort",
     )
+
+
+def set_estimate(
+    conn: sqlite3.Connection,
+    task_id: str,
+    days: Optional[float],
+    meta: Optional[dict] = None,
+) -> bool:
+    """HERMES_CUSTOM[estimate]: persist a person-day estimate (``None`` clears).
+
+    Every write lands an ``estimate_set`` event in ``task_events`` — the audit
+    chain the ready-lane workload reorder reads as truth (decompose clamps
+    over-cap children to the 1-day cap before calling in). Archived tasks are
+    refused like the other per-task setters; non-numeric/non-positive values
+    raise ``ValueError``. ``meta`` is stored verbatim as the ``estimate_meta``
+    JSON column."""
+    if days is not None:
+        if isinstance(days, bool) or not isinstance(days, (int, float)):
+            raise ValueError(f"estimate days must be a number or None, got {days!r}")
+        if not math.isfinite(float(days)) or float(days) <= 0:
+            raise ValueError(f"estimate days must be a positive finite number, got {days!r}")
+    meta_value = meta if isinstance(meta, dict) else None
+    with write_txn(conn):
+        status = _task_status(conn, task_id)
+        if status is None:
+            return False
+        if status == "archived":
+            raise RuntimeError(f"cannot set estimate on archived task {task_id}")
+        conn.execute(
+            "UPDATE tasks SET estimate_days = ?, estimate_meta = ? WHERE id = ?",
+            (days, _json_or_null(meta_value), task_id),
+        )
+        _append_event(conn, task_id, "estimate_set", {"estimate_days": days, **(meta_value or {})})
+    notify_task_updated(conn, task_id, ("estimate_days", "estimate_meta"))
+    return True
 
 
 # --- Links ---
@@ -1719,7 +2147,7 @@ def store_attachment_bytes(
     dest_dir = task_attachments_dir(task_id, board=board)
     dest_dir.mkdir(parents=True, exist_ok=True)
     dest_path = _collision_free_path(dest_dir, safe_name)
-    dest_path.write_bytes(data)
+    _atomic_write_bytes(dest_path, data)
     try:
         return add_attachment(
             conn, task_id, filename=dest_path.name, stored_path=str(dest_path.resolve()),
@@ -1804,12 +2232,29 @@ def _insert_comment(
 
 def _append_event(
     conn: sqlite3.Connection, task_id: str, kind: str, payload: Optional[dict] = None, *,
-    run_id: Optional[int] = None,
+    run_id: Optional[int] = None, collab_event_id: Optional[str] = None,
 ) -> None:
-    """Insert an event row inside the caller's txn; ``run_id`` groups it by attempt (NULL = task-scoped)."""
+    """Insert an event row inside the caller's txn; ``run_id`` groups it by attempt (NULL = task-scoped).
+
+    ``collab_event_id``（可选，边界设计 §6-T4b）：本事件由哪个 Matrix ``$event_id`` 驱动
+    （协议事件派单/回执触发看板变更时携带），并入 payload 落盘——本机留痕对外引用
+    一律锚定该 id，与 task_events 既有的本地自增 id 分工不同。"""
+    if collab_event_id:
+        payload = {**(payload or {}), "collab_event_id": collab_event_id}
+    # 批二：迁移 envelope——write_txn(envelope=...) 提供的事务上下文优先；
+    # 缺省 legacy 合成（actor=环境身份兜底、reason=legacy:<kind>），兼容期
+    # 旧调用方事件可识别可收敛。event_version 取触发器递增后的当前行值。
+    env = getattr(conn, "_kanban_txn_envelope", None) or {}
+    vrow = conn.execute("SELECT version FROM tasks WHERE id = ?", (task_id,)).fetchone()
+    _actor = env.get("actor") or os.environ.get("HERMES_KANBAN_ACTOR") or "cli"
+    _reason = env.get("reason") or f"legacy:{kind}"
+    _trace = env.get("trace_id")
     conn.execute(
-        "INSERT INTO task_events (task_id, run_id, kind, payload, created_at) "
-        "VALUES (?, ?, ?, ?, ?)", (task_id, run_id, kind, _json_or_null(payload), int(time.time())),
+        "INSERT INTO task_events (task_id, run_id, kind, payload, created_at, "
+        "event_version, actor, reason, trace_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (task_id, run_id, kind, _json_or_null(payload), int(time.time()),
+         int(vrow["version"]) if vrow is not None and vrow["version"] is not None else None,
+         _actor, _reason, _trace),
     )
 
 
@@ -1869,9 +2314,19 @@ def _task_status(conn: sqlite3.Connection, task_id: str) -> Optional[str]:
     return row["status"] if row else None
 
 
+def _coerce_run_id(value: Any) -> Optional[int]:
+    """Best-effort integer run id. A non-integer pointer (an external writer
+    stored a run slug, run27) references no ``task_runs.id`` — coerce to
+    ``None`` instead of poisoning every caller with a ValueError."""
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
 def _current_run_id(conn: sqlite3.Connection, task_id: str) -> Optional[int]:
     row = conn.execute("SELECT current_run_id FROM tasks WHERE id = ?", (task_id,)).fetchone()
-    return int(row["current_run_id"]) if row and row["current_run_id"] else None
+    return _coerce_run_id(row["current_run_id"]) if row and row["current_run_id"] else None
 
 
 # Distinguishes "caller named the acting profile" (which may legitimately be
@@ -1933,6 +2388,31 @@ def _synthesize_ended_run(
 
 
 # --- Dependency resolution (todo -> ready) ---
+
+def _run_input_manifest(conn: sqlite3.Connection, task_id: str) -> dict:
+    """W4 输入冻结（2026-11-04）：run 开启时把任务输入面快照进 run metadata——
+    body 哈希 + 附件行清单（id/文件名/字节数）。历史 run 复现的依据是快照，
+    不是开 run 时刻之后仍可变的 tasks 行；读侧（taskmodel）据此报
+    available.inputVersions=true。附件文件内容不在此哈希（体积与 IO 成本），
+    行级清单+size 足以判定「附件集是否变化」。"""
+    trow = conn.execute(
+        "SELECT body FROM tasks WHERE id = ?", (task_id,),
+    ).fetchone()
+    body_sha = None
+    if trow is not None and trow["body"]:
+        body_sha = hashlib.sha256(str(trow["body"]).encode("utf-8", "replace")).hexdigest()
+    atts = conn.execute(
+        "SELECT id, filename, size FROM task_attachments WHERE task_id = ? ORDER BY id",
+        (task_id,),
+    ).fetchall()
+    return {
+        "bodySha256": body_sha,
+        "attachments": [
+            {"id": int(a["id"]), "filename": a["filename"], "size": int(a["size"] or 0)}
+            for a in atts
+        ],
+    }
+
 
 def _has_sticky_block(conn: sqlite3.Connection, task_id: str) -> bool:
     """True when the newest ``blocked``/``unblocked``/``gave_up`` event says the
@@ -2113,12 +2593,13 @@ def _claim_and_open_run(
         INSERT INTO task_runs (
             task_id, profile, step_key, status,
             claim_lock, claim_expires, max_runtime_seconds,
-            started_at
-        ) VALUES (?, ?, ?, 'running', ?, ?, ?, ?)
+            metadata, started_at
+        ) VALUES (?, ?, ?, 'running', ?, ?, ?, ?, ?)
         """,
         (
             task_id, trow["assignee"] if trow else None, trow["current_step_key"] if trow else None,
-            lock, expires, trow["max_runtime_seconds"] if trow else None, now,
+            lock, expires, trow["max_runtime_seconds"] if trow else None,
+            _json_or_null({"input_manifest": _run_input_manifest(conn, task_id)}), now,
         ),
     )
     run_id = run_cur.lastrowid
@@ -2230,15 +2711,19 @@ def goal_run_status(
     if task is None:
         return None
     if expected_run_id is not None:
+        expected = _coerce_run_id(expected_run_id)
+        if expected is None:
+            # The caller names a run no task_runs row can carry — it owns nothing.
+            return "superseded"
         row = conn.execute(
             "SELECT outcome FROM task_runs WHERE id = ? AND task_id = ?",
-            (int(expected_run_id), task_id),
+            (expected, task_id),
         ).fetchone()
         outcome = str(row["outcome"]) if row and row["outcome"] is not None else None
         terminal_status = _RUN_OUTCOME_TERMINAL_STATUS.get(outcome)
         if terminal_status is not None:
             return terminal_status
-        if outcome is not None or task.current_run_id != int(expected_run_id):
+        if outcome is not None or _coerce_run_id(task.current_run_id) != expected:
             return "superseded"
     if task.status in {"ready", "todo"}:
         event = conn.execute(
@@ -2570,6 +3055,32 @@ class ArtifactPreservationError(RuntimeError):
     """Raised when a declared scratch deliverable cannot be preserved."""
 
 
+class VersionConflictError(ValueError):
+    """批二：expected_version 与行内 version 不匹配——旧快照覆盖新状态的显式
+    拒绝。CLI/API 映射 409 version_conflict，消息附 current/expected 两者。"""
+
+    def __init__(self, task_id: str, current, expected):
+        self.task_id, self.current, self.expected = task_id, current, expected
+        super().__init__(
+            f"version conflict on {task_id}: expected version {expected}, "
+            f"current version is {current}; re-read the task and retry"
+        )
+
+
+class VerificationLevelBlocked(ValueError):
+    """批二：卡声明的 verification 等级未满足——完成被拒（fail-closed），错误
+    文本指引下一步（request_review / 待 PR 转绿 / 补验收报告），不自动改任务状态。
+
+    ``blockers`` 是结构化拒绝原因（``{code,title,detail,action}``），供 UI 与重试
+    策略按 code 分支；旧调用方只读 ``detail`` 也兼容。
+    """
+
+    def __init__(self, level: str, detail: str, blockers: Optional[list[dict]] = None):
+        self.level, self.detail = level, detail
+        self.blockers = list(blockers or [])
+        super().__init__(f"verification level '{level}' not satisfied: {detail}")
+
+
 class LiveClaimError(ValueError):
     """``complete_task`` refused: the task is ``running`` under a live claim and
     the caller neither owns its run (``expected_run_id``) nor passed ``force``.
@@ -2599,11 +3110,374 @@ def _claim_is_live(trow) -> bool:
     )
 
 
+def _gate_completion_contract(
+    conn: sqlite3.Connection, task_id: str, *,
+    receipt: Optional[dict], workspace: Optional[str],
+) -> Optional[dict]:
+    """内核完成契约门（模型波动加固 A 层下沉，2026-11-01 演练实锤后）。
+
+    契约由派发方写入 env（``HERMES_KANBAN_DOD_CONTRACT`` + 源哈希锁）；本函数在
+    ``complete_task`` 内核边界执行——工具/CLI/面板任一完成面都必须经过这里，
+    堵住「worker 绕开 kanban_complete 工具、直接终端跑 hermes kanban complete」
+    的穿透向量（dod-drill R1/R2 实录）。返回规范化回执（无契约/通过）；
+    违规抛 :class:`ContractViolation`（ValueError 子类，调用方按既有 ValueError
+    通道结构化报错）。拒绝留痕 ``completion_blocked_contract`` 事件。
+    """
+    import os as _os
+
+    raw = _os.environ.get("HERMES_KANBAN_DOD_CONTRACT", "").strip()
+    if not raw:
+        return None
+    try:
+        from completion_contract import (
+            ContractViolation, contract_source_sha256, parse_contract, validate_receipt,
+        )
+    except ImportError as exc:  # 部署缺模块：fail-closed——宁可拒完成也不无门放行
+        raise ValueError(
+            f"kanban_complete blocked: completion-contract module unavailable ({exc}). "
+            "This is a deployment error; kanban_block with kind='dependency' and ask the "
+            "operator to re-deploy the runtime."
+        ) from None
+    try:
+        contract = parse_contract(raw)
+    except ContractViolation as exc:
+        _append_event(conn, task_id, "completion_blocked_contract",
+                      {"reason": "contract_unparseable", "detail": str(exc)[:400]})
+        raise ValueError(
+            f"kanban_complete blocked: dispatch-time completion contract is unparseable ({exc}). "
+            "This is a dispatcher/config error; kanban_block with kind='dependency' and ask the "
+            "operator to re-dispatch the card."
+        ) from None
+    if contract["mode"] == "off":
+        return None
+    if contract["mode"] != "enforce":  # warn 档：违规不拦，但事件留痕
+        try:
+            validate_receipt(contract, receipt, workspace or _os.getcwd())
+        except ContractViolation as exc:
+            _append_event(conn, task_id, "completion_contract_warning",
+                          {"detail": str(exc)[:600]})
+            return None
+    row = conn.execute("SELECT body FROM tasks WHERE id = ?", (task_id,)).fetchone()
+    expected = _os.environ.get("HERMES_KANBAN_DOD_SOURCE_SHA256", "").strip()
+    if expected and row is not None:
+        actual = contract_source_sha256(row["body"] or "")
+        if actual != expected:
+            _append_event(conn, task_id, "completion_blocked_contract", {
+                "reason": "contract_source_changed",
+                "expectedSha256": expected, "actualSha256": actual,
+            })
+            raise ValueError(
+                "kanban_complete blocked: the card's acceptance contract changed after "
+                "dispatch (AC/dod block was edited). Restore the original AC/dod block, or "
+                "ask the operator to re-dispatch. Do not fabricate a receipt for the new text."
+            ) from None
+    try:
+        validated = validate_receipt(contract, receipt, workspace or _os.getcwd())
+    except ContractViolation as exc:
+        _append_event(conn, task_id, "completion_blocked_contract", {
+            "reason": "receipt_violation", "detail": str(exc)[:600],
+            "contractSha256": contract.get("sourceSha256"),
+        })
+        raise ValueError(
+            f"kanban_complete blocked by the completion contract: {exc}. "
+            "Fix the evidence or artifact, then complete again with a corrected receipt "
+            "(kanban_complete tool receipt 参数，或 CLI --receipt)。Nothing changed; "
+            "the task is still in-flight."
+        ) from None
+    return validated
+
+
+# 批二（2026-11-14 superagent-contract-batch2）：卡级完成验证等级。
+VALID_VERIFICATION_LEVELS = frozenset({"standard", "independent", "strict:pr"})
+
+DEFAULT_MAX_REWORK_ROUNDS = 5
+
+
+def _max_rework_rounds() -> int:
+    """返修轮次上限：默认 5（对齐 SoduWork 自动返修上限）；env 可调，0/负值关闭。"""
+    raw = os.environ.get("HERMES_KANBAN_MAX_REWORK_ROUNDS", "").strip()
+    if not raw:
+        return DEFAULT_MAX_REWORK_ROUNDS
+    try:
+        return max(0, int(raw))
+    except ValueError:
+        return DEFAULT_MAX_REWORK_ROUNDS
+
+
+def _pr_acceptance_satisfied(conn: sqlite3.Connection, task_id: str) -> bool:
+    """strict:pr 判据：最新 ``pr_acceptance`` 事件的 receipt.ok（kanban 库内
+    真值——store 的 record_acceptance 在 complete 事务内落此事件，本判定只读，
+    不新增第二事实源）。"""
+    row = conn.execute(
+        "SELECT payload FROM task_events WHERE task_id = ? AND kind = 'pr_acceptance' "
+        "ORDER BY id DESC LIMIT 1",
+        (task_id,),
+    ).fetchone()
+    if row is None or not row["payload"]:
+        return False
+    try:
+        receipt = json.loads(row["payload"])
+    except (TypeError, ValueError):
+        return False
+    return bool(receipt.get("ok"))
+
+
+def _latest_review_cycle(conn: sqlite3.Connection, task_id: str) -> tuple[Optional[int], Optional[str]]:
+    """当前评审周期：最新 ``review_requested`` 的 ``(event_id, implementer)``。
+
+    没有 handoff 时返回 ``(None, None)``。取最新（DESC）而不是最早：返修后重新
+    request_review 会开新周期，验收报告只能绑定当前这次交付。
+    """
+    row = conn.execute(
+        "SELECT id, payload FROM task_events WHERE task_id = ? AND kind = 'review_requested' "
+        "ORDER BY id DESC LIMIT 1",
+        (task_id,),
+    ).fetchone()
+    if row is None:
+        return None, None
+    payload = _json_dict(row["payload"])
+    return int(row["id"]), _nonblank_str(payload.get("implementer"))
+
+
+def _acceptance_override_enabled() -> bool:
+    """显式环境闸：只在操作员确认紧急放行时使用；放行本身落 acceptance_override 事件。"""
+    return os.environ.get("HERMES_KANBAN_ACCEPTANCE_OVERRIDE", "").strip() == "1"
+
+
+def _independent_acceptance(
+    conn: sqlite3.Connection, task_id: str, metadata: Optional[dict],
+) -> tuple[bool, str, list[dict], Optional[dict]]:
+    """校验 independent 档的逐条 AC 验收报告。
+
+    返回 ``(ok, detail, blockers, normalized_report)``。报告来源固定为
+    ``complete_task(metadata=...)`` 的 ``acceptance_report`` 键；AC 来源固定为
+    任务 body 经 ``completion_contract.derive_contract`` 派生的 criteria——不新增
+    第二套卡面格式。任何模块/DB 异常都按 fail-closed 返回 blocker，不静默放行。
+    """
+    try:
+        from completion_contract import derive_contract
+        from hermes_cli.acceptance_report import (
+            AcceptanceReportViolation, expected_criteria_ids, validate_report,
+        )
+    except ImportError as exc:  # 部署缺模块：与完成契约门同哲学，宁可拒完成
+        return False, f"acceptance-report module unavailable ({exc})", [{
+            "code": "verifier_unavailable",
+            "title": "验收模块不可用",
+            "detail": str(exc)[:300],
+            "action": "修复 runtime 部署后重试；不要用完成动作绕过验收",
+        }], None
+
+    row = conn.execute("SELECT body FROM tasks WHERE id = ?", (task_id,)).fetchone()
+    body = (row["body"] if row is not None else "") or ""
+    criteria = derive_contract(body).get("criteria") or []
+    cycle_id, implementer = _latest_review_cycle(conn, task_id)
+    # 周期闭合：最新 changes_requested 晚于 review_requested，说明这一轮评审已被
+    # 打回；实现方必须先重新 request_review，旧周期上补一份通过报告不成立。
+    if cycle_id is not None:
+        last_change = conn.execute(
+            "SELECT id FROM task_events WHERE task_id = ? AND kind = 'changes_requested' "
+            "ORDER BY id DESC LIMIT 1",
+            (task_id,),
+        ).fetchone()
+        if last_change is not None and int(last_change["id"]) > int(cycle_id):
+            return False, (
+                "review cycle already closed by changes_requested; request a new review "
+                "handoff before submitting another acceptance report"
+            ), [{
+                "code": "review_cycle_closed",
+                "title": "评审周期已关闭",
+                "detail": "最新 changes_requested 晚于 review_requested，这一轮已判不通过",
+                "action": "实现方返修后重新 kanban_request_review，再提交新报告",
+            }], None
+    report = (metadata or {}).get("acceptance_report") if isinstance(metadata, dict) else None
+    if not isinstance(report, dict):
+        return False, (
+            "missing metadata.acceptance_report; verification=independent requires a "
+            "per-AC reviewer report"
+        ), [{
+            "code": "acceptance_report_missing",
+            "title": "缺少验收报告",
+            "detail": "完成调用必须携带 metadata.acceptance_report",
+            "action": "按 spec 形状提交逐条 AC 报告后重试",
+        }], None
+    try:
+        normalized = validate_report(
+            report,
+            expected_ids=expected_criteria_ids(criteria),
+            implementer=implementer,
+            current_review_event_id=cycle_id,
+        )
+    except AcceptanceReportViolation as exc:
+        return False, str(exc), exc.blockers, None
+    # 不可变交付版本绑定（结果交付后续批）：存在 active 版本时，报告必须绑定
+    # 同一 versionId/checksum；旧版本报告因 checksum 不匹配自然失效。没有版本的
+    # 历史卡保持兼容（本批不追溯造版本）。版本只在送审与完成两个时点记录，两次
+    # 记录之间卡片被改动不会产生新版本，所以还要核对卡片当前内容等于该版本。
+    from hermes_cli.delivery_version import (
+        current_delivery_checksum, latest_delivery_version, verify_delivery_version,
+    )
+    version = latest_delivery_version(conn, task_id)
+    if version is not None:
+        version_blockers: list[dict] = []
+        if not verify_delivery_version(version):
+            version_blockers.append({
+                "code": "delivery_version_corrupt",
+                "title": "交付版本自校验失败",
+                "detail": f"versionId={version.get('versionId')} 的 checksum/内容不一致",
+                "action": "重新走 request_review 生成新版本；不要手改事件载荷",
+            })
+        # 过期校验（2026-11-27）：报告绑定的是送审时冻结的内容。送审之后卡片正文或
+        # 附件有改动，照抄旧 versionId/checksum 的报告不得让改动后的卡片完成。
+        current_checksum = current_delivery_checksum(conn, task_id)
+        if current_checksum != version.get("checksum"):
+            version_blockers.append({
+                "code": "delivery_version_stale",
+                "title": "卡片在送审后被改动",
+                # 工具层只把 detail 返回给调用方（不带 action），所以下一步指引要写进 detail。
+                "detail": (
+                    f"卡片在送审后被改动：当前内容的校验和 {current_checksum[:16]}… 与交付版本 "
+                    f"{version.get('versionId')}（校验和 {str(version.get('checksum'))[:16]}…）不一致；"
+                    "实现方改完后须重新 kanban_request_review 生成新版本，审查者按新版本重新审查"
+                ),
+                "action": (
+                    "实现方改完卡片后重新 kanban_request_review 生成新版本，"
+                    "审查者按新版本重新审查并提交新报告"
+                ),
+            })
+        report_version = normalized.get("deliveryVersionId")
+        if not report_version:
+            version_blockers.append({
+                "code": "delivery_version_missing",
+                "title": "缺少交付版本绑定",
+                "detail": (
+                    "任务存在 active 交付版本，报告未携带 deliveryVersionId"
+                    f"（当前 active：{version.get('versionId')}）"
+                ),
+                "action": f"携带 {version.get('versionId')} 与 checksum {version.get('checksum')}",
+            })
+        elif report_version != version.get("versionId"):
+            version_blockers.append({
+                "code": "delivery_version_mismatch",
+                "title": "交付版本不匹配",
+                "detail": f"报告 {report_version} ≠ 当前 active {version.get('versionId')}",
+                "action": "按当前交付版本重新审查；旧版本报告不能重放",
+            })
+        report_checksum = normalized.get("artifactChecksum")
+        if not report_checksum:
+            version_blockers.append({
+                "code": "delivery_checksum_missing",
+                "title": "缺少交付校验和",
+                "detail": (
+                    "报告未携带 artifactChecksum"
+                    f"（当前 active checksum：{version.get('checksum')}）"
+                ),
+                "action": f"携带 checksum {version.get('checksum')}",
+            })
+        elif report_checksum != version.get("checksum"):
+            version_blockers.append({
+                "code": "delivery_checksum_mismatch",
+                "title": "交付校验和不匹配",
+                "detail": (
+                    f"报告 checksum {report_checksum} ≠ 当前 active {version.get('checksum')}"
+                ),
+                "action": "重新审查当前交付版本",
+            })
+        if version_blockers:
+            detail = "；".join(b["detail"] for b in version_blockers)
+            return False, f"delivery version check failed: {detail}", version_blockers, None
+        normalized["deliveryVersionId"] = version["versionId"]
+        normalized["artifactChecksum"] = version["checksum"]
+    return True, "", [], normalized
+
+
+def _gate_verification_level(
+    conn: sqlite3.Connection, task_id: str, *, pr_receipt_ok=None,
+    metadata: Optional[dict] = None,
+) -> Optional[dict]:
+    """complete_task 单点等级门（在既有 gates/DoD 门之后）。
+
+    - NULL/standard：现状零成本路径直接过。
+    - independent：需当前评审周期的逐条 AC 验收报告；reviewer 必须独立于
+      implementer，报告与契约 AC 一一对应且证据可核验（见 acceptance_report.py）。
+    - strict:pr：需 PR acceptance 事件 ok。
+    判定器异常 fail-closed（verifier_unavailable），不猜通过；拒绝落
+    ``acceptance_blocked`` / ``verification_level_result`` 事件（事务外小事务，
+    同 gate_transition 先例）。
+
+    返回 independent 通过时的 ``{"level", "acceptance_report"}``（由 complete_task
+    在完成事务内落 ``acceptance_report`` 事件）；其余档返回 None。
+    """
+    row = conn.execute("SELECT verification FROM tasks WHERE id = ?", (task_id,)).fetchone()
+    level = (row["verification"] if row else None) or "standard"
+    if level == "standard":
+        return None
+    detail, satisfied, blockers = None, None, []
+    try:
+        if level == "strict:pr":
+            # 本次 complete 的 PR 检查结果优先（green 即过）；None=无 PR 契约
+            # 或检查不可用，回落库内历史事件。
+            satisfied = (bool(pr_receipt_ok) if pr_receipt_ok is not None
+                         else _pr_acceptance_satisfied(conn, task_id))
+            detail = "latest pr_acceptance event receipt.ok" if satisfied else (
+                "no passing pr_acceptance event; wait for required PR checks "
+                "to go green, then complete again"
+            )
+        elif level == "independent":
+            satisfied, detail, blockers, normalized = _independent_acceptance(
+                conn, task_id, metadata,
+            )
+            if not satisfied and _acceptance_override_enabled():
+                with contextlib.suppress(Exception):
+                    with write_txn(conn):
+                        _append_event(conn, task_id, "acceptance_override", {
+                            "level": level,
+                            "detail": (detail or "")[:600],
+                            "blockers": blockers,
+                        })
+                satisfied, detail, blockers, normalized = (
+                    True, "acceptance override enabled (HERMES_KANBAN_ACCEPTANCE_OVERRIDE=1)",
+                    [], None,
+                )
+            if satisfied:
+                return {"level": level, "acceptance_report": normalized}
+            with contextlib.suppress(Exception):
+                with write_txn(conn):
+                    _append_event(conn, task_id, "acceptance_blocked", {
+                        "level": level,
+                        "blockers": blockers,
+                        "detail": (detail or "")[:600],
+                    })
+            raise VerificationLevelBlocked(level, detail or "acceptance report rejected", blockers)
+        else:
+            # 未知值在建/改时已拒；库内直写的畸形值按 fail-closed 处理。
+            raise ValueError(f"unknown verification level {level!r}")
+    except VerificationLevelBlocked:
+        raise
+    except Exception as exc:  # noqa: BLE001 — 判定器任何异常都不得放行
+        with contextlib.suppress(Exception):
+            with write_txn(conn):
+                _append_event(conn, task_id, "verification_level_result",
+                              {"level": level, "satisfied": False,
+                               "reason": "verifier_unavailable", "error": str(exc)[:300]})
+        raise VerificationLevelBlocked(
+            level, f"verifier_unavailable ({exc}); retry when the verifier is reachable"
+        ) from None
+    if not satisfied:
+        with contextlib.suppress(Exception):
+            with write_txn(conn):
+                _append_event(conn, task_id, "verification_level_result",
+                              {"level": level, "satisfied": False, "reason": detail})
+        raise VerificationLevelBlocked(level, detail)
+    return None
+
+
 def complete_task(
     conn: sqlite3.Connection, task_id: str, *, result: Optional[str] = None,
     summary: Optional[str] = None, metadata: Optional[dict] = None,
     created_cards: Optional[Iterable[str]] = None, expected_run_id: Optional[int] = None,
     fire_lifecycle_hook: bool = True, force: bool = False,
+    receipt: Optional[dict] = None, workspace: Optional[str] = None,
+    expected_version: Optional[int] = None,
 ) -> bool:
     """``running|ready|blocked|review -> done``; records ``result``.
 
@@ -2626,75 +3500,143 @@ def complete_task(
     # Cheap pre-check; re-checked inside the txn to close the parent-reopen race.
     if not _parents_satisfied(conn, task_id):
         return False
+    # routa 流转门禁四件套（overlay 吸收第一批 #8）：done 列声明式门（approval/
+    # checklist/validator，gateMode blocking|warning）；无 gates.json 即无门。
+    # 拒绝/告警事件留在事务外；通过事件在下方 write_txn 内补记，与状态 UPDATE 同提交。
+    from hermes_cli.kanban_gates import gate_transition
+    _, gate_payload = gate_transition(conn, task_id, "done", evidence=summary or result)
     from hermes_cli.kanban_pr_acceptance_store import prepare_acceptance, record_acceptance
     verified_cards = _gate_created_cards(conn, task_id, created_cards, summary or result)
     _gate_empty_completion(conn, task_id, result=result, summary=summary)
+    # 内核完成契约门（A 层下沉）：任何完成面（工具/CLI/面板）都必须过这里。
+    validated_receipt = _gate_completion_contract(conn, task_id, receipt=receipt, workspace=workspace)
+    if validated_receipt is not None and validated_receipt.get("ok"):
+        metadata = dict(metadata or {})
+        metadata["completion_receipt"] = validated_receipt
+        if validated_receipt.get("sourceSha256"):
+            metadata["completion_contract_sha256"] = validated_receipt["sourceSha256"]
     metadata = _merge_completion_prose_artifacts(
         conn, task_id, metadata, summary=summary, result=result,
     )
+    # >>> swarm:cq16_handoff_normalize >>>
+    # 归一位于 prose 提取之后：prose 发现的 scratch 工件落在 artifacts 键，
+    # 一并映射到 canonical artifacts_produced；artifacts 键保留（scratch 工件
+    # 持久化 _persist_scratch_completion_artifacts 依赖它）。
+    metadata = _normalize_handoff_metadata(metadata)
+    # <<< swarm:cq16_handoff_normalize <<<
     handoff_summary = summary if summary is not None else result
+    # 批二：等级满足结果随完成留痕（standard 缺省不落——零噪音）。
+    _ver_row = conn.execute("SELECT verification FROM tasks WHERE id = ?", (task_id,)).fetchone()
+    _ver_level = (_ver_row["verification"] if _ver_row else None) or "standard"
+    if _ver_level != "standard":
+        metadata = dict(metadata or {})
+        metadata["verification_result"] = {"level": _ver_level, "satisfied": True}
     acceptance = prepare_acceptance(conn, task_id, expected_run_id, metadata)
+    # 批二：卡级完成验证等级门（standard 缺省=现状零成本路径；判定 fail-closed）。
+    # 门序在 prepare_acceptance 之后：strict:pr 优先用本次 PR 检查结果
+    # （acceptance.ok），无 PR 契约的卡回落库内最新 pr_acceptance 事件——
+    # 先门后查会让 strict 卡首次 complete 必拒且 acceptance 永不落库（死锁）。
+    verification_gate = _gate_verification_level(
+        conn, task_id,
+        # prepare 返回 (snapshot, receipt)；receipt.ok=本次 PR required checks 实测
+        pr_receipt_ok=(acceptance[1].get("ok")
+                       if isinstance(acceptance, tuple) and len(acceptance) == 2
+                       and isinstance(acceptance[1], dict) else None),
+        metadata=metadata,
+    )
     if acceptance is False:
         return False
-    with write_txn(conn):
-        # Hard invariant even for human review approval: a parent may have
-        # reopened while this task waited.
-        if not _parents_satisfied(conn, task_id):
-            return False
-        if acceptance is not None and not record_acceptance(conn, task_id, acceptance):
-            return False
-        trow = conn.execute(
-            "SELECT status, claim_lock, worker_pid, worker_started_at FROM tasks WHERE id = ?",
-            (task_id,),
-        ).fetchone()
-        prior_status = trow["status"] if trow else None
-        # Refuse to close a LIVE worker's run without proof of ownership
-        # (expected_run_id) or an explicit human override (force=True); see
-        # _claim_is_live for what "live" means.
-        if expected_run_id is None and not force and trow and _claim_is_live(trow):
-            raise LiveClaimError(task_id)
-        sql = """
-                UPDATE tasks
-                   SET status       = 'done',
-                       result       = ?,
-                       completed_at = ?,
-                       claim_lock   = NULL,
-                       claim_expires= NULL,
-                       worker_pid   = NULL,
-                       block_kind   = NULL,
-                       block_recurrences = 0
-                 WHERE id = ?
-                   AND status IN ('running', 'ready', 'blocked', 'review')
-                """
-        params: tuple = (result, now, task_id)
-        if expected_run_id is not None:
-            sql += " AND current_run_id = ?"
-            params = (*params, int(expected_run_id))
-        if conn.execute(sql, params).rowcount != 1:
-            return False
-        if isinstance(metadata, dict):
-            _stage_completion_artifacts(conn, task_id, metadata, now)
-        run_id = _end_run(
-            conn, task_id, outcome="completed", status="done", summary=handoff_summary,
-            metadata=metadata,
-        )
-        # Never-claimed task: synthesize a run so the handoff fields survive.
-        if run_id is None and (summary or metadata or result or prior_status == "review"):
-            synth_summary, synth_metadata = handoff_summary, metadata
-            if prior_status == "review" and not synth_summary and not synth_metadata:
-                synth_summary = _REVIEW_APPROVED_NOTE
-                synth_metadata = {"source_status": "review", "approval": "manual"}
-            run_id = _synthesize_ended_run(
-                conn, task_id, outcome="completed", summary=synth_summary, metadata=synth_metadata,
+    # Staged copies live outside the txn: a rollback after staging must not
+    # leave orphans that make the retry stage ``name_1.ext`` beside them
+    # (same fence as ``request_review``).
+    staged_copies: list[Path] = []
+    try:
+        with write_txn(conn):
+            # Hard invariant even for human review approval: a parent may have
+            # reopened while this task waited.
+            if not _parents_satisfied(conn, task_id):
+                return False
+            if acceptance is not None and not record_acceptance(conn, task_id, acceptance):
+                return False
+            trow = conn.execute(
+                "SELECT status, claim_lock, worker_pid, worker_started_at, version FROM tasks WHERE id = ?",
+                (task_id,),
+            ).fetchone()
+            prior_status = trow["status"] if trow else None
+            # 批二 CAS：显式携带 expected_version 时先校验后并入 UPDATE WHERE——
+            # 校验与写入同事务，并发窗口内他方写入仍被 WHERE 拦住（原子拒绝）。
+            if expected_version is not None:
+                _current_version = trow["version"] if trow else None
+                if _current_version is None or int(_current_version) != int(expected_version):
+                    raise VersionConflictError(task_id, _current_version, expected_version)
+            # Refuse to close a LIVE worker's run without proof of ownership
+            # (expected_run_id) or an explicit human override (force=True); see
+            # _claim_is_live for what "live" means.
+            if expected_run_id is None and not force and trow and _claim_is_live(trow):
+                raise LiveClaimError(task_id)
+            sql = """
+                    UPDATE tasks
+                       SET status       = 'done',
+                           result       = ?,
+                           completed_at = ?,
+                           claim_lock   = NULL,
+                           claim_expires= NULL,
+                           worker_pid   = NULL,
+                           block_kind   = NULL,
+                           block_recurrences = 0
+                     WHERE id = ?
+                       AND status IN ('running', 'ready', 'blocked', 'review')
+                    """
+            params: tuple = (result, now, task_id)
+            if expected_version is not None:
+                sql += " AND version = ?"
+                params = (*params, int(expected_version))
+            if expected_run_id is not None:
+                sql += " AND current_run_id = ?"
+                params = (*params, int(expected_run_id))
+            if conn.execute(sql, params).rowcount != 1:
+                return False
+            if isinstance(metadata, dict):
+                staged_copies = _stage_completion_artifacts(conn, task_id, metadata, now)
+            # 不可变交付版本：直通完成（无 review）也冻结一次交付清单；已走过
+            # request_review 的卡同 checksum 幂等，不重复追加。
+            from hermes_cli.delivery_version import record_delivery_version
+            record_delivery_version(conn, task_id, source="complete")
+            run_id = _end_run(
+                conn, task_id, outcome="completed", status="done", summary=handoff_summary,
+                metadata=metadata,
             )
-        event_summary = handoff_summary
-        if prior_status == "review" and not event_summary:
-            event_summary = _REVIEW_APPROVED_NOTE
-        _append_event(
-            conn, task_id, "completed",
-            _completed_event_payload(result, event_summary, verified_cards, metadata),
-            run_id=run_id,
-        )
+            # Never-claimed task: synthesize a run so the handoff fields survive.
+            if run_id is None and (summary or metadata or result or prior_status == "review"):
+                synth_summary, synth_metadata = handoff_summary, metadata
+                if prior_status == "review" and not synth_summary and not synth_metadata:
+                    synth_summary = _REVIEW_APPROVED_NOTE
+                    synth_metadata = {"source_status": "review", "approval": "manual"}
+                run_id = _synthesize_ended_run(
+                    conn, task_id, outcome="completed", summary=synth_summary, metadata=synth_metadata,
+                )
+            if verification_gate and verification_gate.get("acceptance_report"):
+                # 逐条 AC 验收报告与完成状态同事务落账：回滚则报告不存在，
+                # 不存在「报告已落但任务没完成」的中间态。
+                _append_event(
+                    conn, task_id, "acceptance_report",
+                    verification_gate["acceptance_report"], run_id=run_id,
+                )
+            event_summary = handoff_summary
+            if prior_status == "review" and not event_summary:
+                event_summary = _REVIEW_APPROVED_NOTE
+            _append_event(
+                conn, task_id, "completed",
+                _completed_event_payload(result, event_summary, verified_cards, metadata),
+                run_id=run_id,
+            )
+            if gate_payload:
+                # 通过事件与状态 UPDATE 同一提交：流转不成（提前 return/回滚）就不落。
+                _append_event(conn, task_id, "column_transition", gate_payload)
+    except Exception:
+        if staged_copies:
+            _discard_staged_copies(staged_copies, staged_copies[0].parent)
+        raise
     _flag_phantom_prose_refs(conn, task_id, run_id, summary, result, verified_cards)
     # Success wipes the breaker counter (history stays on the event log).
     _clear_failure_counter(conn, task_id)
@@ -2776,14 +3718,49 @@ def _stage_completion_artifacts(
 ) -> list[Path]:
     """Copy scratch artifacts to the attachments dir and record each as an
     attachment row; returns the copies so the caller can discard them if its
-    transaction rolls back."""
+    transaction rolls back. A failure while recording the rows discards the
+    copies here first (the caller only learns them on a normal return) and
+    re-raises."""
     _persist_scratch_completion_artifacts(conn, task_id, metadata)
     staged = [Path(stored_path) for stored_path in metadata.pop("_staged_artifacts", [])]
-    for path in staged:
-        _insert_completion_attachment(
-            conn, task_id, filename=path.name, stored_path=str(path),
-            size=path.stat().st_size, created_at=now, uploaded_by=uploaded_by,
-        )
+    row = conn.execute(
+        "SELECT workspace_kind, workspace_path FROM tasks WHERE id = ?", (task_id,),
+    ).fetchone()
+    persistent_root = None
+    if row and row["workspace_kind"] in {"dir", "worktree"} and row["workspace_path"]:
+        persistent_root = Path(row["workspace_path"]).expanduser().resolve()
+    seen = {path.resolve() for path in staged}
+    try:
+        for path in staged:
+            _insert_completion_attachment(
+                conn, task_id, filename=path.name, stored_path=str(path),
+                size=path.stat().st_size, created_at=now, uploaded_by=uploaded_by,
+            )
+        if persistent_root is not None:
+            for artifact in _cleaned_artifact_paths(metadata):
+                src = Path(artifact).expanduser()
+                resolved = src.resolve()
+                if resolved in seen or not resolved.is_relative_to(persistent_root):
+                    continue
+                if not src.is_file():
+                    raise ArtifactPreservationError(
+                        f"declared workspace artifact is unavailable or not a regular file: {artifact}")
+                size = resolved.stat().st_size
+                if size > KANBAN_ATTACHMENT_MAX_BYTES:
+                    raise ArtifactPreservationError(
+                        f"declared workspace artifact exceeds the {KANBAN_ATTACHMENT_MAX_BYTES}-byte limit: {artifact}")
+                _insert_completion_attachment(
+                    conn, task_id, filename=resolved.name, stored_path=str(resolved),
+                    size=size, created_at=now, uploaded_by=uploaded_by,
+                )
+                seen.add(resolved)
+    except Exception:
+        # The caller's rollback cleanup cannot see these: its ``staged_copies``
+        # is only assigned on a normal return. Deleting here is idempotent with
+        # that cleanup (unlink missing_ok, rmdir suppressed).
+        if staged:
+            _discard_staged_copies(staged, staged[0].parent)
+        raise
     return staged
 
 
@@ -2877,6 +3854,52 @@ def _merge_completion_prose_artifacts(
     return updated
 
 
+# >>> swarm:cq16_handoff_normalize >>>
+# t_44ed058b (2026-11-22, ontology §3.2 v1.5): CompletionHandoff 三支柱归一。
+# 根因 R1：平台自身把工件写 metadata["artifacts"]（kanban_tools 的 artifacts=
+# 参数、上面的 prose 提取路径），而契约/CQ16 查 artifacts_produced——worker 照
+# 工具 schema 传参反被判不合规（45/115 张 7d done 卡被误伤）。
+# 契约（ontology §3.2 v1.5）：三键必在，值可为空列表；artifacts_produced 元素
+# 须含 path/type/markings。本函数只做「别名映射 + 空骨架」，不伪造内容；
+# 每一项系统补写都记入 metadata["handoff_autofilled"]，供 CQ16 双口径计分
+# （原生合规 vs 归一后总口径）。
+_HANDOFF_PILLARS = ("artifacts_produced", "findings", "decisions")
+_HANDOFF_ALIASES = (("artifacts", "artifacts_produced"), ("decision", "decisions"))
+
+
+def _normalize_handoff_metadata(metadata: Optional[dict]) -> dict:
+    """补齐 CompletionHandoff 三支柱：别名映射 + 缺键补空列表。
+
+    别名只在 canonical 键缺席且值非空时映射（canonical 优先，空值等价缺席）。
+    返回值是新 dict，不就地修改入参。系统补写的每一项写入
+    ``handoff_autofilled``（形如 ``artifacts->artifacts_produced`` / ``findings=[]``），
+    使「原生合规」与「机械补全后合规」可分离计分。
+    """
+    normalized = dict(metadata) if isinstance(metadata, dict) else {}
+    autofilled: list[str] = []
+    for alias, canonical in _HANDOFF_ALIASES:
+        if canonical in normalized:
+            continue
+        value = normalized.get(alias)
+        if value:
+            normalized[canonical] = value
+            autofilled.append(f"{alias}->{canonical}")
+    for key in _HANDOFF_PILLARS:
+        if key in normalized:
+            continue
+        normalized[key] = []
+        autofilled.append(f"{key}=[]")
+    if autofilled:
+        prior = normalized.get("handoff_autofilled")
+        merged = list(prior) if isinstance(prior, (list, tuple)) else []
+        for item in autofilled:
+            if item not in merged:
+                merged.append(item)
+        normalized["handoff_autofilled"] = merged
+    return normalized
+# <<< swarm:cq16_handoff_normalize <<<
+
+
 def _persist_scratch_completion_artifacts(
     conn: sqlite3.Connection, task_id: str, metadata: dict,
 ) -> None:
@@ -2923,11 +3946,25 @@ def _persist_scratch_completion_artifacts(
         problem = None
         if not src.is_file():
             problem = f"declared scratch artifact is unavailable or not a regular file: {artifact}"
-        elif resolved_src.stat().st_size > KANBAN_ATTACHMENT_MAX_BYTES:
-            problem = (
-                f"declared scratch artifact exceeds the "
-                f"{KANBAN_ATTACHMENT_MAX_BYTES}-byte limit: {artifact}"
-            )
+        else:
+            try:
+                artifact_size = resolved_src.stat().st_size
+            except OSError:
+                # TOCTOU: the source can vanish between ``is_file`` and ``stat``;
+                # a bare OSError here would skip the staged-copy cleanup below.
+                # Same fate as the unavailable branch above: discard the copies
+                # and raise ArtifactPreservationError, matching request_review's
+                # "a declared artifact that cannot be preserved raises" promise.
+                problem = (
+                    "declared scratch artifact is unavailable or not a regular "
+                    f"file: {artifact} (disappeared while staging)"
+                )
+            else:
+                if artifact_size > KANBAN_ATTACHMENT_MAX_BYTES:
+                    problem = (
+                        f"declared scratch artifact exceeds the "
+                        f"{KANBAN_ATTACHMENT_MAX_BYTES}-byte limit: {artifact}"
+                    )
         if problem:
             _discard_copies()
             raise ArtifactPreservationError(problem)
@@ -3087,6 +4124,7 @@ def edit_task(
 def block_task(
     conn: sqlite3.Connection, task_id: str, *, reason: Optional[str] = None,
     kind: Optional[str] = None, expected_run_id: Optional[int] = None,
+    expected_version: Optional[int] = None,
 ) -> bool:
     """``running``/``ready`` -> ``blocked`` (or ``todo`` / ``triage``, see
     :func:`_route_block`). ``kind='dependency'`` with no incomplete parent is
@@ -3106,8 +4144,13 @@ def block_task(
         raise ValueError(f"block kind must be one of {sorted(VALID_BLOCK_KINDS)} or None")
     with write_txn(conn):
         cur_row = conn.execute(
-            "SELECT status, block_kind, block_recurrences FROM tasks WHERE id = ?", (task_id,),
+            "SELECT status, block_kind, block_recurrences, version FROM tasks WHERE id = ?", (task_id,),
         ).fetchone()
+        # 批二 CAS：BEGIN IMMEDIATE 下事务内校验即原子（与 complete 的
+        # 校验＋WHERE 双保险行为等价——complete 高频面保留双保险，此处从简）。
+        if expected_version is not None and cur_row is not None:
+            if int(cur_row["version"]) != int(expected_version):
+                raise VersionConflictError(task_id, cur_row["version"], expected_version)
         if cur_row is None:
             return False
         # The breaker (``_record_task_failure``) parks cards ``blocked`` with no
@@ -3246,6 +4289,32 @@ def request_review(
 
     summary = redact_review_value(summary)
     metadata = redact_review_value(metadata)
+    # 返修轮次上限（SoduWork 结果交付吸收）：changes_requested 计数达到上限后
+    # 拒绝再请求评审，防止同一张卡无限「退回—重做—再审」。force=True 越过并留痕。
+    max_rounds = _max_rework_rounds()
+    if max_rounds and not force:
+        prior = conn.execute(
+            "SELECT COUNT(*) AS n FROM task_events WHERE task_id = ? AND kind = 'changes_requested'",
+            (task_id,),
+        ).fetchone()
+        rounds = int(prior["n"] if prior is not None else 0)
+        if rounds >= max_rounds:
+            with contextlib.suppress(Exception):
+                with write_txn(conn):
+                    _append_event(conn, task_id, "rework_exhausted", {
+                        "rounds": rounds, "maxRounds": max_rounds,
+                        "summary": _first_line(summary, 300) or None,
+                    })
+            return _ret(
+                False,
+                f"rework rounds exhausted ({rounds}/{max_rounds}); pass force=True "
+                "to request another review or re-scope the card",
+            )
+    # routa 流转门禁四件套（overlay 吸收第一批 #8）：review 列声明式门。
+    # GateBlockedError 向上抛（与 ArtifactPreservationError 同为拒绝语义）；拒绝/告警
+    # 事件留在事务外，通过事件在下方 write_txn 内补记，与状态 UPDATE 同提交。
+    from hermes_cli.kanban_gates import gate_transition
+    _, gate_payload = gate_transition(conn, task_id, "review", evidence=summary)
     # Declared (metadata["artifacts"]) and prose-referenced files
     # must be durable BEFORE anything can clean the scratch workspace up: for a
     # review-bound card the reviewer's completion is the cleanup trigger.
@@ -3331,15 +4400,26 @@ def request_review(
                 summary=summary, metadata=metadata, synthesize=bool(summary or metadata),
                 profile=implementer,
             )
+            # 不可变交付版本（结果交付后续批）：评审交接是对外交付的冻结点；
+            # 版本清单以持久附件为准，同 checksum 幂等。
+            from hermes_cli.delivery_version import record_delivery_version
+            delivery = record_delivery_version(
+                conn, task_id, source="request_review", created_by=implementer,
+            )
             payload: dict = {
                 "summary": _first_line(summary, 400) or None,
                 "implementer": implementer,
                 "reviewer": reviewer,
+                "deliveryVersionId": delivery["versionId"],
+                "deliveryChecksum": delivery["checksum"],
             }
             staged = _cleaned_artifact_paths(metadata)
             if staged:
                 payload["artifacts"] = staged
             _append_event(conn, task_id, "review_requested", payload, run_id=run_id)
+        if gate_payload:
+            # 通过事件与状态 UPDATE 同一提交（"回滚后无事件"不变量由此保住）。
+            _append_event(conn, task_id, "column_transition", gate_payload)
     except Exception:
         if staged_copies:
             _discard_staged_copies(staged_copies, staged_copies[0].parent)
@@ -3386,7 +4466,10 @@ def request_changes(
         current_run_id = task_row["current_run_id"]
         if task_row["status"] != "running" or current_run_id is None:
             return False, "task is not in an active review run"
-        if expected_run_id is not None and int(current_run_id) != int(expected_run_id):
+        if (
+            expected_run_id is not None
+            and _coerce_run_id(current_run_id) != _coerce_run_id(expected_run_id)
+        ):
             return False, "run_id mismatch"
 
         claimed_event = _latest_event(conn, task_id, "claimed", current_run_id)
@@ -3422,6 +4505,11 @@ def request_changes(
         run_id = _end_run(
             conn, task_id, outcome="changes_requested", status=new_status, summary=reason,
         )
+        prior_rounds = conn.execute(
+            "SELECT COUNT(*) AS n FROM task_events WHERE task_id = ? AND kind = 'changes_requested'",
+            (task_id,),
+        ).fetchone()
+        rework_round = int(prior_rounds["n"] if prior_rounds is not None else 0) + 1
         _append_event(
             conn,
             task_id,
@@ -3431,6 +4519,7 @@ def request_changes(
                 "implementer": implementer,
                 "reviewer": reviewer,
                 "status": new_status,
+                "reworkRound": rework_round,
             },
             run_id=run_id,
         )
@@ -3471,6 +4560,16 @@ def promote_task(
             f"`hermes kanban unlink <parent_id> {task_id}`)"
         )
 
+    # routa 流转门禁四件套（overlay 吸收第一批 #8）：ready 列声明式门；
+    # promote 是 (ok, reason) 语义，blocking 门拒绝转 reason 返回。
+    # dry_run 只校验不落事件（docstring: dry_run only validates）。
+    from hermes_cli.kanban_gates import GateBlockedError, gate_transition
+    try:
+        _, gate_payload = gate_transition(
+            conn, task_id, "ready", actor=actor, dry_run=dry_run)
+    except GateBlockedError as exc:
+        return False, str(exc)
+
     if dry_run:
         return True, None
 
@@ -3482,6 +4581,9 @@ def promote_task(
         if upd.rowcount != 1:
             return False, f"task {task_id} status changed during promotion"
         _append_event(conn, task_id, "promoted_manual", {"actor": actor, "reason": reason})
+        if gate_payload:
+            # 通过事件与状态 UPDATE 同一提交：状态没改成（rowcount≠1/回滚）就不落。
+            _append_event(conn, task_id, "column_transition", gate_payload)
 
     return True, None
 
@@ -3497,6 +4599,28 @@ def _reclaim_dangling_run(
         (task_id, *statuses),
     ).fetchone()
     if stale and stale["current_run_id"]:
+        run_id = _coerce_run_id(stale["current_run_id"])
+        if run_id is None:
+            # Junk pointer (external writer stored a run slug, run27): it cannot
+            # name a task_runs.id, so close whatever run rows are still open for
+            # THIS task and clear the pointer — the invariant must hold again
+            # either way, and a poison value must never kill the caller's
+            # transaction (one slug stalled the dispatcher tick for hours).
+            conn.execute(
+                """
+                UPDATE task_runs
+                   SET status = 'reclaimed', outcome = 'reclaimed',
+                       summary = COALESCE(summary, ?),
+                       ended_at = ?,
+                       claim_lock = NULL, claim_expires = NULL, worker_pid = NULL
+                 WHERE task_id = ? AND ended_at IS NULL
+                """,
+                (note, now, task_id),
+            )
+            conn.execute(
+                "UPDATE tasks SET current_run_id = NULL WHERE id = ?", (task_id,),
+            )
+            return
         conn.execute(
             """
             UPDATE task_runs
@@ -3506,7 +4630,7 @@ def _reclaim_dangling_run(
                    claim_lock = NULL, claim_expires = NULL, worker_pid = NULL
              WHERE id = ? AND ended_at IS NULL
             """,
-            (note, now, int(stale["current_run_id"])),
+            (note, now, run_id),
         )
 
 
@@ -3845,10 +4969,41 @@ def build_worker_context(conn: sqlite3.Connection, task_id: str) -> str:
     _ctx_attachments(lines, list_attachments(conn, task_id))
     _ctx_prior_attempts(lines, conn, task_id, now)
     _ctx_parent_results(lines, conn, task_id, now)
+    _ctx_checkpoint_recap(lines, task_id, task)
     _ctx_role_history(lines, conn, task, now)
     _ctx_comments(lines, list_comments(conn, task_id), now)
+    # 604 交接检查点段：轮换/分叉会话留下的机械交接记录（无则空段；fail-open）
+    with contextlib.suppress(Exception):
+        from agent.handoff_checkpoint import worker_context_block
+        _ckpt_block = worker_context_block()
+        if _ckpt_block:
+            lines.append(_ckpt_block)
     return "\n".join(lines).rstrip() + "\n"
 
+
+def _ctx_checkpoint_recap(lines: list[str], task_id: str, task: Task) -> None:
+    """recap v1（cc/codex/dsh 三源合并域，矩阵 §3.9 recap 行 P0）：任务重派时若存在
+    checkpoint（P7 写手在预算触顶/中断落盘），把 上次进展 注入开局——续跑不重做。
+    对账判级锚定任务 workspace（相对文件锚点不按网关进程 cwd 误判）；reconcile 会把
+    [unverified] 标注原子回写 checkpoint 文件（非只读），注入文本取回写前内容。无
+    workspace 不判级；load/reconcile 异常零影响。"""
+    try:
+        from agent.session_checkpoint import load_checkpoint, reconcile_checkpoint
+        _cp = load_checkpoint(str(task_id))
+        if _cp:
+            if task.workspace_path:
+                try:
+                    reconcile_checkpoint(str(task_id), workspace_root=Path(task.workspace_path))
+                except Exception:
+                    pass
+            lines.append("## 上次进展（checkpoint 续跑——已完成项勿重做）")
+            for _sec in ("goal", "done", "next", "blockers"):
+                _body = (_cp.get(_sec) or "").strip()
+                if _body and _body.lower() != "none":
+                    lines.append(f"- {_sec}: {_body[:400]}")
+            lines.append("")
+    except Exception:
+        pass
 
 # --- Stats + SLA helpers ---
 
@@ -4163,3 +5318,72 @@ from hermes_cli.kanban_db_dispatch import (
     _worker_survived_termination,
     _worker_terminal_timeout_env,
 )
+
+
+# ── 写路径启动自检（PR-4，V8.29 治理轮；run14 实锤：判词进群不进卡，根因=写闸
+#    UDF 未随连接注册）。供 `hermes kanban selfcheck`（kanban.py _cmd_selfcheck）
+#    与网关启动诊断调用；只读探测，不写任何业务数据。──
+def write_path_selfcheck(board: str | None = None) -> dict:
+    """三面探测：①sanctioned UDF 可注册且返回 1（本进程非委托子进程）②守卫触发器
+    在全部受护表在位（sqlite_master 查询）③裸连接（无 UDF）的 UPDATE 在 prepare
+    阶段被拒（fail-closed 证明——"no such function" 即设计语义）。任一面失败即
+    返回 ok=False 与明细，调用方据此 fail-fast 或告警。"""
+    import sqlite3 as _sq
+    from hermes_cli import kanban_db_connect as _kdc
+    report: dict = {"ok": True, "board": board, "checks": {}}
+    conn = None
+    try:
+        conn = _kdc.connect(board=board) if board is not None else _kdc.connect()
+    except Exception as exc:
+        return {"ok": False, "board": board, "error": f"connect failed: {exc}"}
+    try:
+        try:
+            register_write_sanction_udf(conn)
+            val = conn.execute("SELECT kanban_write_sanctioned()").fetchone()[0]
+            report["checks"]["udf_registers"] = {"ok": True, "value": val}
+        except Exception as exc:
+            report["checks"]["udf_registers"] = {"ok": False, "error": str(exc)}
+            report["ok"] = False
+        missing: list[str] = []
+        try:
+            names = {r[0] for r in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='trigger'").fetchall()}
+            for _tbl in _GUARDRAIL_TABLES:
+                if f"kanban_guard_{_tbl}_update" not in names:
+                    missing.append(_tbl)
+            report["checks"]["guard_triggers"] = {
+                "ok": not missing, "missing_tables": missing,
+                "note": "缺表=该板未装守卫触发器（607 未覆盖或旧库）"}
+            if missing:
+                report["ok"] = False
+        except Exception as exc:
+            report["checks"]["guard_triggers"] = {"ok": False, "error": str(exc)}
+            report["ok"] = False
+        try:
+            db_path = None
+            row = conn.execute("PRAGMA database_list").fetchone()
+            if row and len(row) > 2:
+                db_path = row[2]
+            if db_path:
+                bare = _sq.connect(db_path)
+                try:
+                    bare.execute("UPDATE tasks SET title=title WHERE 1=0")
+                    report["checks"]["bare_conn_rejected"] = {
+                        "ok": False, "error": "bare connection UPDATE prepared (guard NOT fail-closed)"}
+                    report["ok"] = False
+                except _sq.Error:
+                    report["checks"]["bare_conn_rejected"] = {
+                        "ok": True, "note": "prepare rejected on bare conn (fail-closed holds)"}
+                finally:
+                    bare.close()
+            else:
+                report["checks"]["bare_conn_rejected"] = {"ok": True, "note": "db path unavailable; skipped"}
+        except Exception as exc:
+            report["checks"]["bare_conn_rejected"] = {"ok": False, "error": str(exc)}
+            report["ok"] = False
+    finally:
+        try:
+            conn.close()
+        except Exception:
+            pass
+    return report

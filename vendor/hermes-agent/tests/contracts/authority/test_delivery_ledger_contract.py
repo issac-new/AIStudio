@@ -9,6 +9,8 @@ import pytest
 
 from persistence.authority.coordination import (
     OBLIGATION_FLOOD_MARKER,
+    OBLIGATION_MAX_ATTEMPTS,
+    OBLIGATION_PEER_WAIT_MARKER,
     OBLIGATION_RECONNECTED_MARKER,
     ClaimedObligation,
     FailedObligationRow,
@@ -18,6 +20,7 @@ from persistence.authority.coordination import (
     RetryDue,
     flood_not_before,
     is_flood_error,
+    is_peer_wait_error,
 )
 
 NOW = 1_800_000_000.0
@@ -162,3 +165,75 @@ def test_runtime_sweep_claims_due_unchanged_rows_of_this_owner(backend, scope_a,
         OBLIGATION_RECONNECTED_MARKER, True, "send_path_degraded", 1)
     assert claimed["o-flood"].marker == OBLIGATION_FLOOD_MARKER
     assert {row.last_error for row in coord.list_owned_failed_obligations(owner=ME)} == {"boom"}
+
+
+PEER_WAIT = ("iLink sendmessage session not ready: ret=-2 errcode=None errmsg=prepare failed"
+             " — the user must send the bot a message first (or re-pair)")
+
+
+def test_peer_wait_helpers():
+    assert is_peer_wait_error(PEER_WAIT) and is_peer_wait_error("SESSION NOT READY: x")
+    assert not is_peer_wait_error("flood_control:12") and not is_peer_wait_error("send_path_degraded")
+    assert not is_peer_wait_error(None) and not is_peer_wait_error("boom")
+
+
+def test_recoverable_sweep_adopts_a_parked_peer_wait_row(backend, scope_a, clock):
+    # CONTRACT: a dead owner's peer-wait row is adopted (owner re-stamped, no attempt spent, no marker, no deadline) whatever
+    # the attempts spent before and whether or not the platform is deliverable here; one older than 24 h is abandoned.
+    coord = backend.open(scope_a).coordination
+    record(coord, "o-stale", platform="slack")
+    coord.mark_obligation_failed(obligation_id="o-stale", error=PEER_WAIT)
+    clock[0] += 24 * 3600 + 1
+    record(coord, "o-parked")
+    coord.mark_obligation_failed(obligation_id="o-parked", error=PEER_WAIT)
+    (adopted,) = coord.sweep_recoverable_obligations(owner=ME, dead_owners=DEAD,
+                                                     deliverable_platforms=frozenset({"slack"}),
+                                                     deliverable_targets=frozenset({("slack", "default")}))
+    assert adopted == ClaimedObligation(obligation_id="o-parked", session_key="sk-o-parked", platform="telegram",
+                                        chat_id="42", thread_id=None, content="reply", profile="default",
+                                        attempts=0, adopted=True)
+    assert [(row.platform, row.last_error, row.attempts) for row in coord.list_owned_failed_obligations(owner=ME)] == [
+        ("telegram", PEER_WAIT, 0)]
+    assert coord.list_obligation_owners() == frozenset({RecordedOwner(22, 222)})
+
+
+def test_peer_wait_sweep_claims_only_that_peers_parked_rows(backend, scope_a, clock):
+    # CONTRACT: ``sweep_peer_waiting_obligations`` claims this owner's failed peer-wait rows of one chat on one bot,
+    # attempts cap notwithstanding (attempting, +1 attempt, error cleared, peer-wait marker, pre-claim error carried);
+    # other chats, bots, owners and refusal kinds stay; an unknown start time reads nothing; a stale row is abandoned.
+    coord = backend.open(scope_a).coordination
+    OTHER = OwnerStamp(pid=33, started_at=333)
+    # o-spent had spent its whole budget on an ordinary refusal before it parked, then changed hands like a restart does.
+    coord.record_delivery_obligation(obligation_id="o-spent", session_key="sk-o-spent", platform="telegram", chat_id="42",
+                                     thread_id=None, content="reply", adapter_profile="bot", owner=OLD)
+    for _ in range(OBLIGATION_MAX_ATTEMPTS):
+        coord.mark_obligation_failed(obligation_id="o-spent", error="boom")
+        coord.sweep_recoverable_obligations(owner=OLD, dead_owners=frozenset({RecordedOwner(11, 111)}))
+    coord.mark_obligation_failed(obligation_id="o-spent", error=PEER_WAIT)
+    coord.sweep_recoverable_obligations(owner=ME, dead_owners=frozenset({RecordedOwner(11, 111)}))
+    for oid, error, chat, profile, owner in (
+        ("o-parked", PEER_WAIT, "42", "bot", ME),
+        ("o-chat", PEER_WAIT, "43", "bot", ME), ("o-bot", PEER_WAIT, "42", "k12", ME),
+        ("o-owner", PEER_WAIT, "42", "bot", OTHER), ("o-boom", "boom", "42", "bot", ME),
+    ):
+        coord.record_delivery_obligation(obligation_id=oid, session_key="sk-" + oid, platform="telegram", chat_id=chat,
+                                         thread_id=None, content="reply", adapter_profile=profile, owner=owner)
+        coord.mark_obligation_failed(obligation_id=oid, error=error)
+    assert coord.sweep_peer_waiting_obligations("telegram", "42", owner=OwnerStamp(pid=22, started_at=None), profile="bot") == ()
+    assert coord.sweep_peer_waiting_obligations("telegram", "42", owner=ME, profile="elsewhere") == ()
+    claimed = {c.obligation_id: c for c in coord.sweep_peer_waiting_obligations("telegram", "42", owner=ME, profile="bot")}
+    assert set(claimed) == {"o-parked", "o-spent"}
+    for c in claimed.values():
+        assert (c.marker, c.peer_wait, c.runtime_recovery, c.last_error, c.needs_marker, c.adopted) == (
+            OBLIGATION_PEER_WAIT_MARKER, True, False, PEER_WAIT, True, False)
+    assert (claimed["o-parked"].attempts, claimed["o-spent"].attempts) == (1, OBLIGATION_MAX_ATTEMPTS + 1)
+    assert coord.sweep_peer_waiting_obligations("telegram", "42", owner=ME, profile="bot") == ()
+    assert sorted((row.adapter_profile, row.last_error, row.attempts) for row in coord.list_owned_failed_obligations(owner=ME)) == [
+        ("bot", "boom", 0), ("bot", PEER_WAIT, 0), ("k12", PEER_WAIT, 0)]
+    assert coord.list_owned_failed_obligations(owner=OTHER) == (
+        FailedObligationRow(platform="telegram", adapter_profile="bot", updated_at=NOW, last_error=PEER_WAIT, attempts=0,
+                            created_at=NOW),)
+    clock[0] += 24 * 3600 + 1
+    assert coord.sweep_peer_waiting_obligations("telegram", "43", owner=ME, profile="bot") == ()  # o-chat is past a day
+    assert sorted((row.adapter_profile, row.last_error) for row in coord.list_owned_failed_obligations(owner=ME)) == [
+        ("bot", "boom"), ("k12", PEER_WAIT)]

@@ -13,4 +13,7 @@ skillRoutes.post('/api/hermes/skills/import', ctrl.importSkill)
 skillRoutes.put('/api/hermes/skills/:category/:skill', ctrl.updateSkill)
 skillRoutes.delete('/api/hermes/skills/:category/:skill', ctrl.deleteSkill)
 skillRoutes.get('/api/hermes/skills/:category/:skill/files', ctrl.listFiles)
+// 导出（736）必须注册在下方 {*path} 通配之前：Koa Router 按注册序匹配，
+// 通配在前会把 /export 吞成 readFile_ 的路径参数。
+skillRoutes.get('/api/hermes/skills/:category/:skill/export', ctrl.exportSkill)
 skillRoutes.get('/api/hermes/skills/{*path}', ctrl.readFile_)

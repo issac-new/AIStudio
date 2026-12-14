@@ -18,10 +18,12 @@ _DESC_TASK_ID_DEFAULT = (
 _DESC_BOARD = (
     "Kanban board slug to target. When omitted, the call resolves the "
     "active board the usual way: HERMES_KANBAN_DB env → "
-    "HERMES_KANBAN_BOARD env → the 'current' symlink under the kanban "
-    "home → 'default'. Pass an explicit slug only when the caller (e.g. "
-    "a Telegram routing layer) needs to override the env-pinned active "
-    "board for this one call."
+    "HERMES_KANBAN_BOARD env → the serving profile's own .env "
+    "HERMES_KANBAN_BOARD (interactive sessions) → the 'current' symlink "
+    "under the kanban home → 'default' (whose DB is the legacy top-level "
+    "kanban.db). When your board differs from the resolution result, pass "
+    "the explicit slug — kanban_create echoes the board the card actually "
+    "landed on."
 )
 
 
@@ -95,8 +97,12 @@ KANBAN_COMPLETE_SCHEMA = _schema(
     (
         "Mark your current task done with a structured handoff for others. Prefer ``summary`` for a "
         "human-readable 1-3 sentence description of what you did; put "
-        "machine-readable facts in ``metadata`` (changed_files, "
-        "tests_run, decisions, findings, etc). At least one of "
+        "machine-readable facts in ``metadata`` — it must always carry the "
+        "CompletionHandoff triple ``artifacts_produced`` (list of "
+        "{path, type, markings} dicts), ``findings`` and ``decisions``, "
+        "writing ``[]`` for any pillar with nothing to report (keys present "
+        "is what counts, not volume; ``ontology_version`` is optional). "
+        "At least one of "
         "``summary`` or ``result`` is required. If you created new "
         "tasks via ``kanban_create`` during this run, list their ids "
         "in ``created_cards`` — the kernel verifies them so phantom "
@@ -110,6 +116,12 @@ KANBAN_COMPLETE_SCHEMA = _schema(
     ),
     {
         "task_id": _prop("string", _DESC_TASK_ID_DEFAULT),
+        "expected_version": _prop("integer", (
+                "Optional optimistic-lock version: when provided and the task row's "
+                "version differs (another writer got there first), the completion is "
+                "rejected with no state change — re-read the task and retry. Omit "
+                "for legacy best-effort."
+        )),
         "summary": _prop("string", (
                 "Human-readable handoff, 1-3 sentences. Appears in "
                 "Run History on the dashboard and in downstream "
@@ -118,8 +130,30 @@ KANBAN_COMPLETE_SCHEMA = _schema(
         "metadata": _prop("object", (
                 "Free-form dict of structured facts about this "
                 "attempt — {\"changed_files\": [...], \"tests_run\": 12, "
-                "\"findings\": [...]}. Surfaced to downstream "
-                "workers alongside ``summary``."
+                "\"findings\": [...]}. Must always include the CompletionHandoff "
+                "triple ``artifacts_produced`` (list of {path, type, markings}), "
+                "``findings`` and ``decisions`` — ``[]`` when a pillar has "
+                "nothing to report. Surfaced to downstream "
+                "workers alongside ``summary``. When the card has "
+                "verification=independent, this object MUST also carry "
+                "``acceptance_report``: {version:1, reviewer, reviewerKind:"
+                "agent|human, reviewRequestedEventId (optional), verdict:"
+                "pass|changes_requested, summary, checks:[{id:'AC-1', result:"
+                "'pass|fail|na|unverified', evidence:'command/output/path', "
+                "note:'required for fail/na/unverified'}]}. result: pass = "
+                "verified against the evidence; fail = checked and wrong; "
+                "na = this AC does not apply to the delivery (the note says "
+                "why); unverified = it applies but could not be verified "
+                "(the note says what evidence is missing). Never report na "
+                "for something you could not verify. One check per contract "
+                "AC; the reviewer must differ from the implementer recorded "
+                "on review_requested; completion only accepts verdict=pass "
+                "and rejects any fail or unverified check (use "
+                "kanban_request_changes to reject). When the card has an "
+                "active delivery version, the report MUST also carry "
+                "``deliveryVersionId`` and ``artifactChecksum`` exactly as "
+                "shown in the rejection message; the kernel binds the report "
+                "to that immutable delivery snapshot."
         )),
         "result": _prop("string", (
                 "Short result log line (legacy field, maps to "
@@ -164,6 +198,24 @@ KANBAN_COMPLETE_SCHEMA = _schema(
                 "task in-flight so you can fix the path and retry."
             ),
         },
+        "receipt": {
+            "type": "object",
+            "description": (
+                "Structured evidence receipt. REQUIRED when the card body declares "
+                "acceptance criteria (AC-1/AC-2/...) or a ```dod JSON block — the "
+                "kernel derives the contract at dispatch time and rejects a "
+                "completion without a valid receipt. Shape: "
+                '{"version":1,"criteria":[{"id":"AC-1","status":"pass|na",'
+                '"note":"why na","evidence":[{"kind":"artifact|test_report|command|doc",'
+                '"path":"relative/path","sha256":"optional"}]}],'
+                '"artifacts":["relative/path"],"verifications":[{"command":"...",'
+                '"exitCode":0,"report":"relative/tap-or-junit","format":"tap|junit"}]}. '
+                "Paths must stay inside the task workspace. TAP/JUnit reports are "
+                "re-counted by the kernel and must show zero failures; a prose "
+                'report (format "text") cannot satisfy a criterion that requires '
+                "test evidence."
+            ),
+        },
     },
     [],
 )
@@ -184,6 +236,11 @@ KANBAN_BLOCK_SCHEMA = _schema(
     ),
     {
         "task_id": _prop("string", _DESC_TASK_ID_DEFAULT),
+        "expected_version": _prop("integer", (
+                "Optional optimistic-lock version: when provided and the task row's "
+                "version differs, the block is rejected with no state change — "
+                "re-read the task and retry. Omit for legacy best-effort."
+        )),
         "reason": _prop("string", (
                 "What you need answered or what stopped you, in one or "
                 "two sentences. Don't paste the whole conversation; the "
@@ -438,9 +495,16 @@ KANBAN_CREATE_SCHEMA = _schema(
             "type": "string",
             "enum": ["scratch", "dir", "worktree"],
             "description": (
-                "Workspace flavor: 'scratch' (fresh tmp dir, "
-                "default), 'dir' (shared directory, requires "
-                "absolute workspace_path), 'worktree' (git worktree)."
+                # >>> swarm:kanban-tool-default-dir >>>
+                # Omitted -> managed per-task dir under the board workspaces
+                # root (persistent, no git checkout); on project boards the
+                # project repo worktree instead.
+                # <<< swarm:kanban-tool-default-dir <<<
+                "Workspace flavor. OMIT it for a managed per-task dir (no "
+                "git checkout; project boards use the project repo worktree "
+                "instead). 'scratch' = fresh dir deleted at completion; "
+                "'dir' = shared directory, requires absolute workspace_path; "
+                "'worktree' = git worktree (full repo checkout)."
             ),
         },
         "workspace_path": _prop("string", (
@@ -503,6 +567,17 @@ KANBAN_CREATE_SCHEMA = _schema(
                 "open-ended cards where one shot rarely finishes the "
                 "work. When false, the worker is a classic single-shot worker."
         )), "default": False},
+        "verification": _prop("string", (
+                "Optional completion-verification level for this card: 'standard' "
+                "(default, existing DoD contract gate only), 'independent' (a review "
+                "handoff verdict is required before done), or 'strict:pr' (a passing "
+                "pr_acceptance is required before done)."
+        )),
+        "raci": {
+            "type": "object",
+            "description": "Structured RACI assignment: keys responsible/approver/consulted/informed, values arrays of account names. Takes precedence over body-text RACI.",
+            "additionalProperties": { "type": "array", "items": { "type": "string" } },
+        },
         "completion_contract": {**_prop("string", (
             "Declare at creation: local-only, OWNER/REPO for PR publication, or an exact GitHub PR URL. "
             "PR tasks cannot complete until repository-required exact-head CI passes. On publication pass metadata.published_pr."

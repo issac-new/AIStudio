@@ -1,5 +1,5 @@
 import type { Context } from 'koa'
-import { existsSync, readFileSync, writeFileSync } from 'fs'
+import { existsSync, readFileSync } from 'fs'
 import { join } from 'path'
 import { readConfigYamlForProfile } from '../../studio/public/profile-config'
 import { getActiveProfileName, getProfileDir } from '../services/profiles/profile'
@@ -146,12 +146,6 @@ function resolveJobDefaults(jobs: JobRecord[], config: Record<string, any>): Job
   }))
 }
 
-function writeJobs(profile: string, jobs: JobRecord[], asArray = false): void {
-  const jobsPath = getJobsPath(profile)
-  const payload = asArray ? jobs : { jobs }
-  writeFileSync(jobsPath, `${JSON.stringify(payload, null, 2)}\n`, 'utf-8')
-}
-
 function readJobs(profile: string, includeDisabled = true): JobRecord[] {
   const jobsPath = getJobsPath(profile)
   if (!existsSync(jobsPath)) return []
@@ -210,34 +204,8 @@ function hasOwn(body: Record<string, any>, field: string): boolean {
   return Object.prototype.hasOwnProperty.call(body, field)
 }
 
-function buildInferenceUpdates(body: Record<string, any>): Record<string, string | null> {
-  const updates: Record<string, string | null> = {}
-  if (hasOwn(body, 'provider')) updates.provider = normalizeOptionalText(body.provider)
-  if (hasOwn(body, 'model')) updates.model = normalizeOptionalText(body.model)
-  if (hasOwn(body, 'base_url')) updates.base_url = normalizeOptionalText(body.base_url)
-  return updates
-}
-
-function patchJobFields(profile: string, jobId: string, fields: Record<string, any>): JobRecord | null {
-  const updates = Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined))
-  if (Object.keys(updates).length === 0) return findJob(profile, jobId)
-
-  const jobsPath = getJobsPath(profile)
-  if (!existsSync(jobsPath)) return null
-  const parsed = JSON.parse(readFileSync(jobsPath, 'utf-8'))
-  const parsedAsArray = Array.isArray(parsed)
-  const rawJobs = parsedAsArray ? parsed : parsed?.jobs
-  if (!Array.isArray(rawJobs)) return null
-
-  const index = rawJobs.findIndex((job: JobRecord) => (job.job_id || job.id) === jobId || job.id === jobId)
-  if (index === -1) return null
-  rawJobs[index] = {
-    ...rawJobs[index],
-    ...updates,
-  }
-  writeJobs(profile, rawJobs, parsedAsArray)
-  return normalizeJob(rawJobs[index])
-}
+// provider/model/base_url 一律走 `hermes cron create/edit --provider/--model/--base-url`
+// （jobs.json 单写者 = hermes cron 序列化器，patch 411/451；直写通道已随 patch 451 删除）。
 
 function getSkills(body: Record<string, any>): string[] | null {
   if (Array.isArray(body.skills)) {
@@ -375,6 +343,9 @@ export async function create(ctx: Context) {
   if (script) args.push('--script', script)
   if (body.workdir != null) args.push('--workdir', String(body.workdir))
   if (body.no_agent === true) args.push('--no-agent')
+  if (hasOwn(body, 'model')) args.push('--model', normalizeOptionalText(body.model) ?? '')
+  if (hasOwn(body, 'provider')) args.push('--provider', normalizeOptionalText(body.provider) ?? '')
+  if (hasOwn(body, 'base_url')) args.push('--base-url', normalizeOptionalText(body.base_url) ?? '')
 
   args.push(schedule)
   if (prompt) args.push(prompt)
@@ -391,9 +362,8 @@ export async function create(ctx: Context) {
       }
       throw new Error('Hermes cron command completed without creating a job')
     }
-    const inferenceUpdates = buildInferenceUpdates(body)
-    const patchedJob = patchJobFields(profile, job.job_id || job.id, inferenceUpdates)
-    ctx.body = { job: patchedJob || job }
+    const created = findJob(profile, job.job_id || job.id) || job
+    ctx.body = { job: created }
   } catch (error: any) {
     sendCommandError(ctx, error)
   }
@@ -433,15 +403,16 @@ export async function update(ctx: Context) {
   if (body.workdir != null) args.push('--workdir', String(body.workdir))
   if (body.no_agent === true) args.push('--no-agent')
   if (body.no_agent === false) args.push('--agent')
+  if (hasOwn(body, 'model')) args.push('--model', normalizeOptionalText(body.model) ?? '')
+  if (hasOwn(body, 'provider')) args.push('--provider', normalizeOptionalText(body.provider) ?? '')
+  if (hasOwn(body, 'base_url')) args.push('--base-url', normalizeOptionalText(body.base_url) ?? '')
 
   try {
-    const inferenceUpdates = buildInferenceUpdates(body)
     const hasCliUpdates = args.length > 5
     if (hasCliUpdates) {
       await runHermesCron(profile, args)
     }
-    const patchedJob = patchJobFields(profile, ctx.params.id, inferenceUpdates)
-    const job = patchedJob || findJob(profile, ctx.params.id)
+    const job = findJob(profile, ctx.params.id)
     if (!job) return sendJobNotFound(ctx)
     ctx.body = { job }
   } catch (error: any) {

@@ -5,7 +5,7 @@
 // task-realtime.ts 保留旧协议兼容接口；本文件集中定义对应的运行时 schema。
 
 import { z } from "zod";
-import type { ZCodeTaskMigrationSource, ZCodeTaskMode } from "./zcode-task-types-core.js";
+import { zcodeTaskMigrationSourceValues, type ZCodeTaskMode } from "./zcode-task-types-core.js";
 import { legacyZCodeProviderSchema } from "./zcode-agent-policy.js";
 import { zcodePermissionResponseSchema } from "./zcode-protocol-legacy-types.js";
 // merge 冲突解决：两侧分别在相邻行新增独立 import（本分支 hook trust review
@@ -27,9 +27,6 @@ const zcodeTaskModeRealtimeValues = [
   "autoEdit",
   "build",
 ] as const satisfies readonly ZCodeTaskMode[];
-const zcodeTaskMigrationSourceRealtimeValues = [
-  "claudeCode",
-] as const satisfies readonly ZCodeTaskMigrationSource[];
 const zcodeTaskChangeSummaryRealtimeSchema = z
   .object({
     fileCount: z.number().int().nonnegative(),
@@ -64,7 +61,7 @@ const taskMetaRealtimeSchema = z.object({
   runtimeEpoch: z.number().int().nonnegative().optional(),
   // relay payload 可能由旧版本桌面投影；历史 provider 值在此归一为 glm。
   provider: legacyZCodeProviderSchema.optional(),
-  migrationSource: z.enum(zcodeTaskMigrationSourceRealtimeValues).optional(),
+  migrationSource: z.enum(zcodeTaskMigrationSourceValues).optional(),
   forkedFromTaskId: nonEmptyString.optional(),
   unreadAt: z.number().int().nonnegative().optional(),
   status: z.enum(["running", "completed", "error"]).optional(),

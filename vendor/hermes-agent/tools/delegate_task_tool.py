@@ -80,6 +80,8 @@ _DESCRIPTION_HEAD = (
     "succeeded.\n"
     "- Children cannot close tracked work: a child asked to close it returns findings instead; "
     "the parent applies the transition.\n"
+    "- The subagent's final summary is the entire handoff: nothing else from the child reaches you. It should "
+    "carry done (with file:line anchors), left (concrete next steps), and blocked (kimi coder 交接话术语义)."
 )
 _DESCRIPTION_TAIL = (
     "- Children inherit the parent model unless pinned via delegation.provider / delegation.model in config.yaml."
@@ -157,6 +159,16 @@ DELEGATE_TASK_SCHEMA: dict[str, Any] = {
                             "child up front; parent validates with one bounded correction retry; result gains "
                             "schema_valid, plus schema_errors on failure — the child's raw text is still returned "
                             "as summary, never discarded). Keep it forgiving — require only fields you will read.",
+                        ),
+                        "strict_output_schema": _p(
+                            "boolean",
+                            "Optional (default false). Set true ONLY when a machine will consume this child's "
+                            "final answer: after the one correction retry it MUST satisfy output_schema or the "
+                            "result is reported failed (exit_reason output_schema_invalid; the raw text stays in "
+                            "summary). Requires output_schema on the same task and the jsonschema package in the "
+                            "runtime (the call is rejected before any child spawns when it is missing). "
+                            "Leave false for research-style "
+                            "tasks where the raw text is the deliverable.",
                         ),
                         "images": _p(
                             "array",

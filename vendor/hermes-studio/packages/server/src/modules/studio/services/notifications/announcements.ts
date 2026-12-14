@@ -6,7 +6,8 @@ export async function fetchStudioAnnouncements(localeInput: unknown): Promise<un
   url.searchParams.set('locale', locale)
   const response = await fetch(url.toString(), {
     headers: { Accept: 'application/json' },
-    signal: AbortSignal.timeout(10_000),
+    // 2026-11-04 Windows 离线回归：10s 等满才 502 是页面变慢主因之一，收敛到 6s
+    signal: AbortSignal.timeout(6_000),
   })
   if (!response.ok) throw new Error('announcement_fetch_failed')
   const data = await response.json() as { ok?: boolean; platform?: string; list?: unknown }

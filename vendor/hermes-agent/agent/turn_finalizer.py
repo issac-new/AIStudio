@@ -189,9 +189,11 @@ def _resolve_budget_fallback(
     # dispatcher-owned worker owns the task: an in-process delegate_task child or cron run
     # inherits ``HERMES_KANBAN_TASK`` via os.environ but exhausting ITS budget must not
     # close the parent's run and release its claim (#112817).
+    _kanban_task_env = os.environ.get("HERMES_KANBAN_TASK")
+    _kanban_worker = bool(_kanban_task_env) and is_dispatcher_owned_worker_context()
     _kanban_task = (
-        os.environ.get("HERMES_KANBAN_TASK")
-        if budget_exhausted and is_dispatcher_owned_worker_context() else None
+        _kanban_task_env
+        if budget_exhausted and _kanban_worker else None
     )
     # If running as a kanban worker, signal the dispatcher that the worker could not complete (rather than
     # treating it as a protocol violation). This applies whether the user-facing fallback came from the
@@ -206,6 +208,35 @@ def _resolve_budget_fallback(
     # closed it — the CAS invariant in ``_end_run`` (``WHERE ended_at IS NULL``) guarantees idempotence.
     if _kanban_task:
         _record_kanban_budget_exhausted(_kanban_task, api_call_count, agent.max_iterations, logger)
+        # P7 会话进展 checkpoint（mimo 吸收）：预算触顶触发写手——任务重开可从 checkpoint
+        # 续跑而非从零。只做状态面（不自动改任务状态/派发 next）；env 开关整体关闭；
+        # 写手故障走兜底摘要，绝不阻断收尾链。
+        try:
+            from agent.session_checkpoint import default_call_fn, write_checkpoint
+            write_checkpoint(
+                _kanban_task, api_call_count,
+                reason="budget_exhausted",
+                goal_hint=f"kanban task {_kanban_task}",
+                trajectory_digest=str(getattr(final_response, "content", "") or "")[:1200],
+                call_fn=default_call_fn,
+            )
+        except Exception:  # noqa: BLE001
+            logger.debug("session-checkpoint: budget-exhausted write skipped", exc_info=True)
+    # Always-on Agents P4（2026-11-16）：非预算触顶的 kanban worker 轮终也落进度快照——
+    # 正常轮终 10 分钟节流、中断绕过节流。任务在任何时刻都有一份 ≤800 字符进度文档，
+    # 新 Run 读它续跑而非全量重推理（文章第四类记忆）。
+    if _kanban_worker and not budget_exhausted:
+        try:
+            from agent.session_checkpoint import default_call_fn, maybe_write_turn_end_checkpoint
+
+            maybe_write_turn_end_checkpoint(
+                _kanban_task_env, api_call_count,
+                interrupted=bool(interrupted),
+                final_response=str(getattr(final_response, "content", "") or ""),
+                call_fn=default_call_fn,
+            )
+        except Exception:  # noqa: BLE001 - 写手故障不阻断收尾链
+            logger.debug("session-checkpoint: turn-end write skipped", exc_info=True)
     return final_response, _turn_exit_reason, preserved_verification_fallback, interrupted
 
 

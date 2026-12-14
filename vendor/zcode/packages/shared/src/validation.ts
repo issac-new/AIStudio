@@ -14,6 +14,7 @@ import {
 } from "./sessionCreateTelemetry.js";
 /* eslint-disable max-lines -- 运行时 schema 当前集中在共享包入口，外部 relay payload 校验加入后先保持单一导出面。 */
 import { z } from "zod";
+import { zcodeTaskMigrationSourceValues } from "./zcode-task-types-core.js";
 
 export const CREDENTIAL_PLAINTEXT_MAX_BYTES = 1_048_576;
 // UTF-8 明文经过 Base64 后会膨胀；保留 IV、tag、版本和指纹的固定开销。
@@ -1368,7 +1369,7 @@ export const hostLogResponseSchema = z.object({
 
 export { zcodeProviderSchema };
 
-export const zcodeTaskMigrationSourceSchema = z.enum(["claudeCode"]);
+export const zcodeTaskMigrationSourceSchema = z.enum(zcodeTaskMigrationSourceValues);
 
 export const hostAgentProcessSpawnedResponseSchema = z.object({
   type: z.literal("agent-process-spawned"),

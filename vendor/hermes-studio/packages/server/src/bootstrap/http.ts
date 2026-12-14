@@ -14,7 +14,7 @@ import serve from 'koa-static'
 import send from 'koa-send'
 import { relative, resolve } from 'path'
 import { mkdir } from 'fs/promises'
-import { readFileSync } from 'fs'
+import { existsSync, readFileSync } from 'fs'
 import { config, shouldCreateWebUiDataDir } from '../modules/studio/public/config'
 import { initLoginLimiter } from '../modules/studio/services/auth/login-limiter'
 import { createShutdownHandler } from './lifecycle'
@@ -26,6 +26,17 @@ import { dshPluginUi } from '../modules/coding-agents/services'
 import './chat-agent-runtime-adapter'
 import './skill-files-adapter'
 import { setGroupChatServer } from '../modules/studio/routes/group-chat'
+// overlay[command-post]: 2.13 指挥中心 —— 舰队 WS + 看板聚合 WS
+import { setupCommandPostWebSockets } from '../custom/services/hermes/command-post'
+import { authenticateUserToken as authenticateUserTokenForCommandPost, isAuthEnabled as isAuthEnabledForCommandPost } from '../modules/studio/public/auth'
+import { userCanAccessProfile as userCanAccessProfileForCommandPost } from '../modules/studio/public/users'
+// overlay[loop-socket]: Loop Engineering Socket.IO namespace
+import { setupLoopSocketNamespace } from '../custom/loop/services/loop-socket'
+// overlay[zcode-projection]: zcode 会话投影 Socket.IO namespace（R4-P2）
+import { setupZcodeProjectionSocket } from '../custom/zcode/projection-socket'
+import { setupMapnotesSocket } from '../custom/mapnotes/mapnotes-socket'
+// overlay[matrix-server-info]: element-web config.json 的 homeserver 口径=server-info 单一事实源
+import { getMatrixServerInfo } from '../custom/matrix/server-info'
 import { setChatRunServer } from '../modules/studio/public/chat-run'
 import { GroupChatServer } from '../modules/studio/public/group-chat'
 import {
@@ -408,14 +419,18 @@ export async function bootstrap() {
       const skillInjector = new HermesSkillInjector()
       const injectionResult = await skillInjector.injectMissingSkills()
       if (injectionResult.injected.length > 0) {
+        const injectedSet = new Set(injectionResult.injected)
+        const injectedArray = Array.from(injectedSet)
         logger.info({
-          injected: [...new Set(injectionResult.injected)],
+          injected: injectedArray,
           targetCount: injectionResult.targets.length,
         }, '[bootstrap] bundled skills injected')
       }
       if (injectionResult.updated.length > 0) {
+        const updatedSet = new Set(injectionResult.updated)
+        const updatedArray = Array.from(updatedSet)
         logger.info({
-          updated: [...new Set(injectionResult.updated)],
+          updated: updatedArray,
           targetCount: injectionResult.targets.length,
         }, '[bootstrap] bundled skills updated')
       }
@@ -500,6 +515,139 @@ export async function bootstrap() {
   // SPA fallback
   const distDir = resolve(__dirname, '..', 'client')
   app.use(createStaticCompressionMiddleware())
+
+  // Serve element-web static files at /element-web/*
+  // 部署方可通过 ELEMENT_WEB_DIR 指认自备静态目录；缺省沿用仓内参照目录。
+  const elementWebDir = resolve(process.env.ELEMENT_WEB_DIR?.trim() || resolve(__dirname, '..', 'element-web'))
+  // overlay[element-web-failsoft]: element-web 是参照实现，默认不入仓（verify-clean
+  // 立法）。目录缺席时 /element-web/* 静态请求 fail-soft 明示 503 available:false，
+  // 不再落「双 send 抛 404/500」悬挂面；config.json 动态端点在前一分支已返回，不受影响。
+  const elementWebAvailable = existsSync(elementWebDir)
+  app.use(async (ctx, next) => {
+    // Dynamic element-web config.json — 必须先于下方静态分支（startsWith 会把它吞成
+    // index.html，patch 008 引入的遮蔽缺陷）；homeserver 口径=server-info 单一事实源，
+    // ?hs= 显式覆盖保留（运维调试），覆盖时 server_name 按 URL hostname 推导（维持旧行为）。
+    if (ctx.path === '/element-web/config.json') {
+      const hsOverride = typeof ctx.query.hs === 'string' && ctx.query.hs.trim() !== '' ? ctx.query.hs.trim() : ''
+      const info = getMatrixServerInfo()
+      const homeserverUrl = hsOverride || info.homeserverUrl
+      ctx.type = 'application/json'
+      ctx.body = JSON.stringify({
+        'default_server_config': {
+          'm.homeserver': {
+            'base_url': homeserverUrl,
+            'server_name': hsOverride ? new URL(homeserverUrl).hostname : info.serverName,
+          },
+        },
+        'disable_custom_urls': true,
+        'disable_guests': true,
+        'brand': 'Hermes Matrix Chat',
+      })
+      return
+    }
+    if (ctx.path.startsWith('/element-web/')) {
+      if (!elementWebAvailable) {
+        ctx.status = 503
+        ctx.type = 'application/json'
+        ctx.body = JSON.stringify({
+          available: false,
+          detail: 'element-web static assets not deployed (reference implementation not shipped); /element-web/config.json remains available',
+        })
+        return
+      }
+      const relativePath = ctx.path.replace(/^\/element-web\//, '') || 'index.html'
+      try {
+        await send(ctx, relativePath, { root: elementWebDir })
+        return
+      } catch {
+        // Fall through to SPA fallback for index.html
+        await send(ctx, 'index.html', { root: elementWebDir })
+        return
+      }
+    }
+    await next()
+  })
+
+  // overlay[agent-health-proxy]: Proxy /agent-health/* → hermes-agent api_server
+  // health endpoint (for CockpitTopBar). Default port 8642 is the gateway
+  // api_server default; 8650 is the dev preview backend and is usually empty
+  // in production desktop.
+  const agentHealthTarget = process.env.HERMES_AGENT_HEALTH_URL || 'http://127.0.0.1:8650'
+  app.use(async (ctx, next) => {
+    if (ctx.path.startsWith('/agent-health/')) {
+      // HERMES_CUSTOM[SecAgentHealthPath] BEGIN: limit forwarded paths to a
+      // whitelist so callers can't probe arbitrary agent routes.
+      const sub = ctx.path.slice('/agent-health'.length)
+      const allowed = sub === '/' || sub === '/detailed' || sub === '/refs' || sub.startsWith('/refs/')
+      if (!allowed) {
+        ctx.status = 404
+        ctx.body = { error: 'Not found' }
+        return
+      }
+      const targetPath = `/health${sub}`
+      // HERMES_CUSTOM[SecAgentHealthPath] END
+      const qs = ctx.querystring ? `?${ctx.querystring}` : ''
+      // HERMES_CUSTOM[AgentHealthKey] BEGIN: gateway /health/detailed needs
+      // API_SERVER_KEY auth. Read it from ~/.hermes/.env (same file the
+      // gateway reads at startup) and inject as a Bearer header.
+      const healthHeaders: Record<string, string> = {}
+      let apiKey = process.env.API_SERVER_KEY || ''
+      if (!apiKey) {
+        try {
+          const fs = require('fs')
+          const envPath = require('path').join(require('os').homedir(), '.hermes', '.env')
+          const m = fs.readFileSync(envPath, 'utf8').match(/^API_SERVER_KEY=(.+)$/m)
+          if (m) apiKey = m[1].trim()
+        } catch { /* .env missing or unreadable, ignore */ }
+      }
+      if (apiKey) healthHeaders['Authorization'] = `Bearer ${apiKey}`
+      // HERMES_CUSTOM[AgentHealthKey] END
+      // overlay[agent-health-logging]: log every proxy attempt + outcome so
+      // Windows users can ship us the log when /agent-health/* returns 502.
+      const probeUrl = `${agentHealthTarget}${targetPath}${qs}`
+      const hadKey = !!apiKey
+      console.log(`[agent-health] proxy ${ctx.method} ${ctx.path} -> ${probeUrl} (authKey=${hadKey ? 'yes' : 'no'})`)
+      try {
+        const res = await fetch(probeUrl, { headers: healthHeaders })
+        // overlay[agent-health-detailed-fallback]: /health/detailed requires
+        // API_SERVER_KEY. If missing/wrong, fall back to the unauthenticated
+        // /health endpoint and synthesize the minimal shape CockpitTopBar needs.
+        if (sub === '/detailed' && res.status === 401) {
+          console.warn(`[agent-health] detailed returned 401; falling back to ${agentHealthTarget}/health`)
+          const fallback = await fetch(`${agentHealthTarget}/health`)
+          const fallbackText = await fallback.text()
+          if (!fallback.ok) {
+            throw new Error(`health fallback returned HTTP ${fallback.status}: ${fallbackText.slice(0, 200)}`)
+          }
+          let fallbackData: any = {}
+          try { fallbackData = JSON.parse(fallbackText) } catch { /* plain text health response */ }
+          ctx.status = 200
+          ctx.type = 'application/json'
+          ctx.body = JSON.stringify({
+            ...fallbackData,
+            status: fallbackData.status || 'ok',
+            gateway_state: 'running',
+            detailed_unavailable: true,
+          })
+          console.log(`[agent-health] detailed fallback <- 200 ${ctx.path} (gateway_state=running)`)
+        } else {
+          ctx.status = res.status
+          const contentType = res.headers.get('content-type') || 'application/json'
+          ctx.type = contentType
+          ctx.body = await res.text()
+          console.log(`[agent-health] <- ${res.status} ${ctx.path} (contentType=${contentType})`)
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? `${err.name}: ${err.message}` : String(err)
+        console.error(`[agent-health] proxy FAILED ${ctx.path} -> ${probeUrl}: ${msg}`)
+        ctx.status = 502
+        ctx.body = JSON.stringify({ error: 'Agent health endpoint unreachable', detail: msg })
+      }
+      return
+    }
+    await next()
+  })
+
   app.use(serve(distDir, {
     setHeaders(res, filePath) {
       const cacheControl = getStaticCacheControl(relative(distDir, filePath))
@@ -508,6 +656,7 @@ export async function bootstrap() {
   }))
   app.use(async (ctx) => {
     if ((ctx.method === 'GET' || ctx.method === 'HEAD') &&
+      !ctx.path.startsWith('/element-web/') &&
       !ctx.path.startsWith('/api') &&
       ctx.path !== '/health') {
       ctx.set('Cache-Control', SPA_ENTRY_CACHE_CONTROL)
@@ -547,6 +696,19 @@ export async function bootstrap() {
     close: () => kanbanEventsWebSocket.close(),
     forceClose: () => kanbanEventsWebSocket.forceClose(),
   })
+  // overlay[command-post]: 舰队 WS（跨 profile 会话快照推送）+ 看板聚合 WS
+  // （共享 watcher 扇出）。fleet tap 在 ChatRunSocket.init 后生效，此前快照
+  // 仅含 DB 会话，属预期降级。
+  const commandPostSockets = setupCommandPostWebSockets(servers, {
+    isAuthEnabled: isAuthEnabledForCommandPost,
+    authenticateUserToken: authenticateUserTokenForCommandPost,
+    userCanAccessProfile: userCanAccessProfileForCommandPost,
+  })
+  additionalShutdownSteps.push({
+    name: 'Command post WebSockets (fleet + kanban overview)',
+    close: () => commandPostSockets.close(),
+    forceClose: () => commandPostSockets.forceClose(),
+  })
   console.log('[bootstrap] terminal + kanban websocket setup')
 
   const loopbackBaseUrl = getLoopbackBaseUrl(server)
@@ -555,6 +717,11 @@ export async function bootstrap() {
   const activeGroupChatServer = new GroupChatServer(servers)
   groupChatServer = activeGroupChatServer
   setGroupChatServer(activeGroupChatServer)
+  // overlay[v14 P2B]: ChatBridge——matrix 房间 ↔ 本地群聊桥（CHAT_BRIDGE_ENABLED 门控；
+  // 动态 import 保证桥缺失/失败不阻断主进程启动）
+  void import('../custom/matrix/chat-bridge')
+    .then(m => m.startChatBridge(activeGroupChatServer))
+    .catch(() => { /* 桥启动失败不阻断 */ })
   groupAgentRelayServer = new GroupAgentRelayServer(activeGroupChatServer.getIO(), activeGroupChatServer)
   additionalShutdownSteps.push({
     name: 'Group agent relay',
@@ -632,6 +799,12 @@ export async function bootstrap() {
   registerDesktopBrowserRelay(activeGroupChatServer.getIO())
   registerPluginSessions(activeGroupChatServer.getIO())
 
+  // overlay[loop-socket]: register /loop Socket.IO namespace on the shared IO.
+  setupLoopSocketNamespace(activeGroupChatServer.getIO())
+  setupMapnotesSocket(activeGroupChatServer.getIO()) // 业务地图标注实时协同：/mapnotes 房间广播+presence（JoyAI 清偿批三 D1）
+  // overlay[zcode-projection]: register /zcode Socket.IO namespace on the shared IO.
+  setupZcodeProjectionSocket(activeGroupChatServer.getIO())
+
   startGlobalAgentServer(activeGroupChatServer.getIO(), { localBaseUrl: loopbackBaseUrl })
   console.log('[bootstrap] global agent server ready')
 
@@ -657,6 +830,9 @@ export async function bootstrap() {
       if (!dshPluginUi.handlesUpgrade(req) &&
         url.pathname !== '/api/hermes/terminal' &&
         url.pathname !== '/api/hermes/kanban/events' &&
+        // overlay[command-post]: 舰队/看板聚合 WS 须过 catch-all 白名单（上游仅列 terminal/kanban-events）
+        url.pathname !== '/api/hermes/fleet/events' &&
+        url.pathname !== '/api/hermes/kanban/overview/events' &&
         !url.pathname.startsWith('/socket.io/')) {
         socket.destroy()
       }

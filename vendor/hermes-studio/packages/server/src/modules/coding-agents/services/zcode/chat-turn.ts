@@ -7,6 +7,10 @@ import { startZcodeApprovalTurn, type ZcodeModelSelection } from './approval-tur
 import { applyZcodeEvent } from './event-adapter'
 import type { CodingAgentImageInput } from '../../protocol/types'
 import { prepareZcodePrompt } from './prompt'
+// overlay[cua-gate]（Cua 完整回路，2026-10-18）：会话级电脑操作闸——默认
+// fail-closed（ZCODE_CUA_DISABLE=1 → zcode-cua 运行时 unavailable），IDE 经
+// /api/ide/cua/session/:id 显式开启的会话才放行。策略单一事实源=custom/cua/policy。
+import { cuaEnvForSession } from '../../../../custom/cua/policy'
 
 function readZcodeGlobalModelSelection(run: ManagedCodingAgentRun): ZcodeModelSelection | undefined {
   if (run.launch.mode !== 'global' || (!run.launch.model && !run.launch.reasoningEffort)) return undefined
@@ -34,10 +38,19 @@ function readZcodeGlobalModelSelection(run: ManagedCodingAgentRun): ZcodeModelSe
 const WINDOWS_PROMPT_BRIDGE = "let input='';process.stdin.setEncoding('utf8');process.stdin.on('data',chunk=>input+=chunk);process.stdin.on('end',()=>{process.argv=[process.execPath,...JSON.parse(input)];require('node:module').runMain()})"
 
 export function startZcodeChatTurn(definition: { name: string }, run: ManagedCodingAgentRun, input: string, systemPrompt: string, host: NativeTurnHost, images: CodingAgentImageInput[] = []) {
+  // overlay[cua-gate]：闸门 env 合并进本次 spawn（不改 launch 持久面，per-turn 生效）；
+  // 置于上游 v0.8.36 的 useAppServer 分支判定之前，两条 spawn 路径都过闸。
+  run.launch.env = { ...run.launch.env, ...cuaEnvForSession(run.launch.sessionId) }
   const nativeSessionId = run.nativeResumeReady ? run.launch.agentNativeSessionId : undefined
   const globalModelSelection = readZcodeGlobalModelSelection(run)
+  // overlay[four-mode]（v0.8.36 适配）：上游 v0.8.36 让「全局模式＋已续接＋带模型/推理档」的非 ask 会话也走
+  // app-server，其档位取 approvalRequired ? plan : yolo 且不接审批钩子——本仓启动对象不设 approvalRequired
+  // （恒为 yolo），四挡会话续接时会被降成 yolo。四挡非 yolo 的会话不进这条新增分支，仍走直连路径按档位
+  // 执行（与 v0.8.35 及以前一致）；yolo 与未配置档照常进入。
+  const nativeModeNeedsApproval = run.launch.nativePermissionMode !== undefined && run.launch.nativePermissionMode !== 'yolo'
   const useAppServer = run.launch.permissionMode === 'ask'
-    || (run.launch.mode === 'global' && Boolean(nativeSessionId) && Boolean(globalModelSelection || run.launch.reasoningEffort))
+    || (run.launch.mode === 'global' && Boolean(nativeSessionId) && Boolean(globalModelSelection || run.launch.reasoningEffort)
+      && !nativeModeNeedsApproval)
   if (useAppServer) {
     const mode = run.launch.permissionMode === 'ask' ? 'build' : run.launch.approvalRequired ? 'plan' : 'yolo'
     const { child, text, session, finish } = startNativeTurnProcess(run, input, systemPrompt, host, {
@@ -74,7 +87,9 @@ export function startZcodeChatTurn(definition: { name: string }, run: ManagedCod
     return
   }
   const bridge = process.platform === 'win32' && run.launch.command === process.execPath && /\.cjs$/i.test(run.launch.args[0] || '')
-  const baseArgs = [...run.launch.args, '--output-format', 'stream-json', '--mode', run.launch.approvalRequired ? 'plan' : 'yolo',
+  // overlay[four-mode]（P1 Task 4）：--mode 优先消费四挡 nativePermissionMode（会话档经
+  // zcodeNativeMode 归一）；未配置=现状二值 plan|yolo，默认行为不变。
+  const baseArgs = [...run.launch.args, '--output-format', 'stream-json', '--mode', run.launch.nativePermissionMode ?? (run.launch.approvalRequired ? 'plan' : 'yolo'),
     ...(run.nativeResumeReady && run.launch.agentNativeSessionId ? ['--resume', run.launch.agentNativeSessionId] : []),
     ...images.flatMap(image => ['--attach', image.path])]
   let prepared: ReturnType<typeof prepareZcodePrompt> | undefined

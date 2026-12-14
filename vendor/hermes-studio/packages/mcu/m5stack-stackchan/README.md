@@ -1,6 +1,6 @@
 # M5Stack StackChan firmware
 
-Dedicated development workspace for the new StackChan integration with Ekko Studio.
+Dedicated development workspace for the new StackChan integration with AIStudio.
 This board project lives directly under `packages/mcu/`, alongside the existing
 `esp32-c3/` and `esp32-s3/` projects.
 

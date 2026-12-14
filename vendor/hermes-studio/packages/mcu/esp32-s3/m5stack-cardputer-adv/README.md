@@ -2,7 +2,7 @@
 
 Development-preview **LAN application update** for [M5Stack Cardputer-Adv](https://docs.m5stack.com/en/core/Cardputer-Adv): Stamp-S3A / ESP32-S3FN8, 8 MiB Flash, no PSRAM.
 
-This firmware connects directly to an unmodified official Ekko Studio on the same local network. It provides a 16-Agent selection catalog, Chinese keyboard input, paged chat history, and Fn+Space voice input with a five-second RAM recording limit. Runtime installation, authorization, Profile permissions and model configuration determine which Agents can actually reply.
+This firmware connects directly to an unmodified official AIStudio on the same local network. It provides a 16-Agent selection catalog, Chinese keyboard input, paged chat history, and Fn+Space voice input with a five-second RAM recording limit. Runtime installation, authorization, Profile permissions and model configuration determine which Agents can actually reply.
 
 **仅适用于已安装本项目双固件布局的 M5Stack Cardputer-Adv；这是局域网开发预览版，不支持远程，也不是新机首刷包。**
 

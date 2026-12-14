@@ -20,6 +20,8 @@ import { useI18n } from 'vue-i18n'
 import { useToolTraceVisibility } from '@/composables/useToolTraceVisibility'
 import { extractClipboardFiles } from '@/utils/clipboard-files'
 import VoiceDialogueControls from './VoiceDialogueControls.vue'
+// overlay[s3]（补遗⑤）：语音对话默认关（VITE_CUSTOM_VOICE=true 再开）
+import { features } from '@/custom/features'
 import BundleCreateModal from './BundleCreateModal.vue'
 import { BRIDGE_SESSION_COMMAND_DEFINITIONS } from '@/utils/hermes/bridge-session-commands'
 import { clampChatInputHeight, isMobileChatInputViewport } from '@/utils/chat-input-height'
@@ -557,7 +559,8 @@ function startResize(e: MouseEvent) {
 }
 
 const inputSettingsOptions = computed<DropdownOption[]>(() => [
-  {
+  // overlay[s3]：语音模式入口随 features.voice 摘除（关时不留死菜单项）
+  ...(features.voice ? [{
     label: t('realtimeVoice.mode'),
     key: 'voiceMode',
     disabled: props.draft,
@@ -565,7 +568,7 @@ const inputSettingsOptions = computed<DropdownOption[]>(() => [
       class: 'settings-voice-mode-icon',
       'aria-hidden': 'true',
     }, '◉'),
-  },
+  }] : []),
   {
     label: t('chat.showToolCalls'),
     key: 'toolTrace',
@@ -966,8 +969,25 @@ function formatTokens(n: number | null): string {
 
 // --- File attachment helpers ---
 
+// 附件大小上限（zcode chat.attachments.oversizedInline* 对齐）：PDF 20MB、视频 200MB。
+const PDF_ATTACHMENT_MAX_BYTES = 20 * 1024 * 1024
+const VIDEO_ATTACHMENT_MAX_BYTES = 200 * 1024 * 1024
+
+function formatMb(bytes: number): string {
+  return `${Math.round(bytes / (1024 * 1024))}MB`
+}
+
 function addFile(file: File) {
   if (attachments.value.find(a => a.name === file.name)) return
+  // 超限提示：拒绝入列并 toast（媒体预算类硬限制的诚实态）
+  if (/\.pdf$/i.test(file.name) && file.size > PDF_ATTACHMENT_MAX_BYTES) {
+    message.warning(t('chat.attachmentOversizedPdf', { limit: formatMb(PDF_ATTACHMENT_MAX_BYTES), size: formatMb(file.size) }))
+    return
+  }
+  if (isVideoFile(file) && file.size > VIDEO_ATTACHMENT_MAX_BYTES) {
+    message.warning(t('chat.attachmentOversizedVideo', { limit: formatMb(VIDEO_ATTACHMENT_MAX_BYTES), size: formatMb(file.size) }))
+    return
+  }
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
   const url = URL.createObjectURL(file)
   attachments.value.push({
@@ -1612,6 +1632,7 @@ function openAttachmentPreview(attachment: Attachment) {
         </div>
         <div class="input-actions">
           <VoiceDialogueControls
+            v-if="features.voice"
             :status="voiceInput.dialogue.status.value"
             :transcript="voiceInput.transcript.value"
             :error="voiceInput.error.value"

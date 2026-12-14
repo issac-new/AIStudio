@@ -139,12 +139,12 @@ export default async function verifyPackagedWebUi(context) {
     join(webUiRoot, 'bin', 'hermes-web-ui.mjs'),
     join(webUiRoot, 'bin', 'studio-home.mjs'),
     join(webUiRoot, 'dist', 'server', 'index.js'),
-    join(webUiRoot, 'dist', 'ekko-skills', 'THIRD_PARTY_NOTICES.md'),
+    join(webUiRoot, 'dist', 'studio-skills', 'THIRD_PARTY_NOTICES.md'),
     ...EKKO_BUILTIN_SKILLS.map(skill => (
-      join(webUiRoot, 'dist', 'ekko-skills', skill, 'SKILL.md')
+      join(webUiRoot, 'dist', 'studio-skills', skill, 'SKILL.md')
     )),
     ...EKKO_REQUIRED_SKILL_FILES.map(parts => (
-      join(webUiRoot, 'dist', 'ekko-skills', ...parts)
+      join(webUiRoot, 'dist', 'studio-skills', ...parts)
     )),
     join(nodePtyRoot, 'package.json'),
     join(webUiRoot, 'node_modules', 'socket.io', 'package.json'),

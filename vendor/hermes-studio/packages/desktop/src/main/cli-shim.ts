@@ -18,8 +18,8 @@ const execFileAsync = promisify(execFile)
 
 const SHIM_MARKER = 'HERMES_STUDIO_CLI_SHIM'
 const MCP_SHIM_MARKER = 'HERMES_STUDIO_MCP_SHIM'
-const PATH_MARKER_START = '# >>> Hermes Studio CLI shim >>>'
-const PATH_MARKER_END = '# <<< Hermes Studio CLI shim <<<'
+const PATH_MARKER_START = '# >>> SwarmStudio CLI shim >>>'
+const PATH_MARKER_END = '# <<< SwarmStudio CLI shim <<<'
 const WINDOWS_USER_PATH_ENV_B64 = 'HERMES_STUDIO_WINDOWS_USER_PATH_B64'
 
 type ShimInstallStatus = 'installed' | 'updated' | 'unchanged' | 'skipped'
@@ -112,7 +112,7 @@ function windowsCliForwarder(runtimePlatform: string, runtimeVersion: string): s
     "let python=path.join(virtualEnv,'Scripts','python.exe')",
     "if(!fs.existsSync(python))python=path.join(virtualEnv,'python.exe')",
     "if(!fs.existsSync(python)){virtualEnv=path.join(runtime,'python');python=path.join(virtualEnv,'python.exe')}",
-    "if(!fs.existsSync(python)){console.error('Ekko Studio Python runtime not found at '+python);console.error('Open Ekko Studio once to finish runtime setup, then retry ekko-studio cli.');process.exit(127)}",
+    "if(!fs.existsSync(python)){console.error('AIStudio Python runtime not found at '+python);console.error('Open AIStudio once to finish runtime setup, then retry hermes-studio cli.');process.exit(127)}",
     "const inheritedPath=process.env.PATH||process.env.Path||''",
     'const env={...process.env,VIRTUAL_ENV:virtualEnv,UV_PROJECT_ENVIRONMENT:virtualEnv,UV_PYTHON:python,HERMES_AGENT_ROOT:path.join(runtime,\'python\'),HERMES_AGENT_NODE:path.join(runtime,\'node\',\'node.exe\'),HERMES_AGENT_NODE_ROOT:path.join(runtime,\'node\'),AGENT_BROWSER_HOME:path.join(runtime,\'python\',\'agent-browser\'),PLAYWRIGHT_BROWSERS_PATH:path.join(runtime,\'python\',\'ms-playwright\')}',
     "for(const key of Object.keys(env))if(key.toLowerCase()==='path')delete env[key]",
@@ -169,7 +169,7 @@ export function createPowerShellShimContent(
     "  [Console]::Out.WriteLine('Usage: ekko-studio [command] [options]')",
     "  [Console]::Out.WriteLine('')",
     "  [Console]::Out.WriteLine('Commands:')",
-    "  [Console]::Out.WriteLine('  (no command)       Open Ekko Studio desktop app')",
+    "  [Console]::Out.WriteLine('  (no command)       Open AIStudio desktop app')",
     "  [Console]::Out.WriteLine('  cli [args...]      Run bundled Hermes Agent CLI')",
     "  [Console]::Out.WriteLine('  web [args...]      Run bundled hermes-web-ui command')",
     "  [Console]::Out.WriteLine('  help, -h, --help   Show this help message')",
@@ -177,7 +177,7 @@ export function createPowerShellShimContent(
     "switch ($Command.ToLowerInvariant()) {",
     "  '' {",
     '    if (!(Test-Path -LiteralPath $App -PathType Leaf)) {',
-    "      [Console]::Error.WriteLine('Ekko Studio executable not found at ' + $App)",
+    "      [Console]::Error.WriteLine('AIStudio executable not found at ' + $App)",
     '      exit 127',
     '    }',
     '    Start-Process -FilePath $App',
@@ -188,8 +188,8 @@ export function createPowerShellShimContent(
     "  '--help' { Show-HermesStudioHelp; exit 0 }",
     "  'cli' {",
     '    if (!(Test-Path -LiteralPath $Node -PathType Leaf)) {',
-    "      [Console]::Error.WriteLine('Ekko Studio Node runtime not found at ' + $Node)",
-    "      [Console]::Error.WriteLine('Open Ekko Studio once to finish runtime setup, then retry ekko-studio cli.')",
+    "      [Console]::Error.WriteLine('AIStudio Node runtime not found at ' + $Node)",
+    "      [Console]::Error.WriteLine('Open AIStudio once to finish runtime setup, then retry hermes-studio cli.')",
     '      exit 127',
     '    }',
     '    & $Node -e $CliForwarder @ForwardArgs',
@@ -197,8 +197,8 @@ export function createPowerShellShimContent(
     '  }',
     "  'web' {",
     '    if (!(Test-Path -LiteralPath $Node -PathType Leaf)) {',
-    "      [Console]::Error.WriteLine('Ekko Studio Node runtime not found at ' + $Node)",
-    "      [Console]::Error.WriteLine('Open Ekko Studio once to finish runtime setup, then retry ekko-studio web.')",
+    "      [Console]::Error.WriteLine('AIStudio Node runtime not found at ' + $Node)",
+    "      [Console]::Error.WriteLine('Open AIStudio once to finish runtime setup, then retry hermes-studio web.')",
     '      exit 127',
     '    }',
     '    if (!(Test-Path -LiteralPath $WebUiScript -PathType Leaf)) {',
@@ -209,8 +209,8 @@ export function createPowerShellShimContent(
     '    exit $LASTEXITCODE',
     '  }',
     '  default {',
-    "    [Console]::Error.WriteLine('Unknown Ekko Studio command: ' + $Command)",
-    "    [Console]::Error.WriteLine('Run ekko-studio --help for usage.')",
+    "    [Console]::Error.WriteLine('Unknown AIStudio command: ' + $Command)",
+    "    [Console]::Error.WriteLine('Run hermes-studio --help for usage.')",
     '    exit 2',
     '  }',
     '}',
@@ -241,14 +241,14 @@ export function createShimContent(
     'Usage: ekko-studio [command] [options]',
     '',
     'Commands:',
-    '  (no command)       Open Ekko Studio desktop app',
+    '  (no command)       Open AIStudio desktop app',
     '  cli [args...]      Run bundled Hermes Agent CLI',
     '  web [args...]      Run bundled hermes-web-ui command',
     '  help, -h, --help   Show this help message',
     'EOF',
     '}',
     'if [ ! -x "$APP" ]; then',
-    '  echo "Ekko Studio executable not found at $APP" >&2',
+    '  echo "AIStudio executable not found at $APP" >&2',
     '  exit 127',
     'fi',
     'unset ELECTRON_RUN_AS_NODE',
@@ -263,8 +263,8 @@ export function createShimContent(
     '  web)',
     '    shift',
     '    if [ ! -x "$NODE" ]; then',
-    '      echo "Ekko Studio Node runtime not found at $NODE" >&2',
-    '      echo "Open Ekko Studio once to finish runtime setup, then retry ekko-studio web." >&2',
+    '      echo "AIStudio Node runtime not found at $NODE" >&2',
+    '      echo "Open AIStudio once to finish runtime setup, then retry hermes-studio web." >&2',
     '      exit 127',
     '    fi',
     '    if [ ! -f "$WEBUI_SCRIPT" ]; then',
@@ -278,8 +278,8 @@ export function createShimContent(
     '    exit 0',
     '    ;;',
     '  *)',
-    '    echo "Unknown Ekko Studio command: $1" >&2',
-    '    echo "Run ekko-studio --help for usage." >&2',
+    '    echo "Unknown AIStudio command: $1" >&2',
+    '    echo "Run hermes-studio --help for usage." >&2',
     '    exit 2',
     '    ;;',
     'esac',
@@ -303,12 +303,12 @@ export function createMcpShimContent(
     `NODE=${shellQuote(nodePath)}`,
     `SCRIPT=${shellQuote(scriptPath)}`,
     'if [ ! -x "$NODE" ]; then',
-    '  echo "Ekko Studio Node runtime not found at $NODE" >&2',
-    '  echo "Open Ekko Studio once to finish runtime setup, then retry ekko-studio-mcp." >&2',
+    '  echo "AIStudio Node runtime not found at $NODE" >&2',
+    '  echo "Open AIStudio once to finish runtime setup, then retry hermes-studio-mcp." >&2',
     '  exit 127',
     'fi',
     'if [ ! -f "$SCRIPT" ]; then',
-    '  echo "Ekko Studio MCP script not found at $SCRIPT" >&2',
+    '  echo "AIStudio MCP script not found at $SCRIPT" >&2',
     '  exit 127',
     'fi',
     'if [ -z "${HERMES_WEB_UI_URL:-}" ]; then',
@@ -339,12 +339,12 @@ export function createMcpPowerShellShimContent(
     `$Script = ${powershellUtf8Value(scriptPath)}`,
     `$DefaultWebUiUrl = ${powershellUtf8Value(webUiUrl)}`,
     'if (!(Test-Path -LiteralPath $Node -PathType Leaf)) {',
-    "  [Console]::Error.WriteLine('Ekko Studio Node runtime not found at ' + $Node)",
-    "  [Console]::Error.WriteLine('Open Ekko Studio once to finish runtime setup, then retry ekko-studio-mcp.')",
+    "  [Console]::Error.WriteLine('AIStudio Node runtime not found at ' + $Node)",
+    "  [Console]::Error.WriteLine('Open AIStudio once to finish runtime setup, then retry hermes-studio-mcp.')",
     '  exit 127',
     '}',
     'if (!(Test-Path -LiteralPath $Script -PathType Leaf)) {',
-    "  [Console]::Error.WriteLine('Ekko Studio MCP script not found at ' + $Script)",
+    "  [Console]::Error.WriteLine('AIStudio MCP script not found at ' + $Script)",
     '  exit 127',
     '}',
     "if ([string]::IsNullOrWhiteSpace($env:HERMES_WEB_UI_URL)) {",
@@ -404,13 +404,19 @@ function writeWindowsShimPair(
   return 'unchanged'
 }
 
-function shellProfilePaths(homeDir: string, platform: NodeJS.Platform, env: NodeJS.ProcessEnv): string[] {
+export function shellProfilePaths(homeDir: string, platform: NodeJS.Platform, env: NodeJS.ProcessEnv): string[] {
   if (platform === 'win32') return []
 
   const shell = env.SHELL?.trim() || ''
   const name = shell.split('/').pop() || ''
   if (name === 'fish') return [join(homeDir, '.config', 'fish', 'conf.d', 'ekko-studio.fish')]
-  if (name === 'bash') return [join(homeDir, '.bash_profile'), join(homeDir, '.bashrc')]
+  // Linux desktop launches (Kylin/UKUI included) often start Electron without
+  // SHELL set; bash is the default there. .bashrc first: interactive non-login
+  // bash (GUI terminals) never reads .bash_profile, and CREATING .bash_profile
+  // would shadow an existing ~/.profile for bash login shells.
+  if (name === 'bash' || (!name && platform === 'linux')) {
+    return [join(homeDir, '.bashrc'), join(homeDir, '.bash_profile')]
+  }
   if (name === 'zsh' || platform === 'darwin') return [join(homeDir, '.zprofile'), join(homeDir, '.zshrc')]
   return [join(homeDir, '.profile')]
 }
@@ -445,7 +451,11 @@ function shellPathSnippet(platform: NodeJS.Platform, profilePath: string): strin
 }
 
 function powershellArgs(command: string): string[] {
-  return ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', command]
+  // overlay[powershell-encoded]: use -EncodedCommand to avoid $ variable
+  // mangling by Node's child_process on Windows. Base64-encode the UTF-16LE
+  // script as PowerShell -EncodedCommand requires.
+  const encoded = Buffer.from(command, 'utf16le').toString('base64')
+  return ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', encoded]
 }
 
 async function readWindowsUserPath(): Promise<string> {
@@ -455,7 +465,7 @@ async function readWindowsUserPath(): Promise<string> {
   ].join('; ')
   const { stdout } = await execFileAsync('powershell.exe', powershellArgs(command), {
     encoding: 'utf-8',
-    timeout: 3000,
+    timeout: 10_000,
     windowsHide: true,
   })
   const encoded = stdout.trim()
@@ -474,7 +484,7 @@ async function writeWindowsUserPath(pathValue: string): Promise<void> {
       ...process.env,
       [WINDOWS_USER_PATH_ENV_B64]: Buffer.from(pathValue, 'utf-8').toString('base64'),
     },
-    timeout: 3000,
+    timeout: 10_000,
     windowsHide: true,
   })
 }
@@ -567,7 +577,7 @@ export async function installHermesStudioCliShim(options: CliShimInstallOptions 
     shimPath,
     status,
     pathUpdated,
-    reason: status === 'skipped' ? 'existing ekko-studio shim is not managed by Ekko Studio' : undefined,
+    reason: status === 'skipped' ? 'existing hermes-studio shim is not managed by AIStudio' : undefined,
   }
 }
 
@@ -613,6 +623,6 @@ export async function installHermesStudioMcpShim(options: McpShimInstallOptions 
     shimPath,
     status,
     pathUpdated,
-    reason: status === 'skipped' ? 'existing ekko-studio-mcp shim is not managed by Ekko Studio' : undefined,
+    reason: status === 'skipped' ? 'existing hermes-studio-mcp shim is not managed by AIStudio' : undefined,
   }
 }

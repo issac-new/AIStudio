@@ -67,6 +67,11 @@ import { buildCompressedHistory, getOrCreateSession } from './compression'
 import { handleEkkoSessionCommand, parseEkkoRunCommand } from './ekko-session-command'
 import { resolveBridgeRunModelConfig, type RunModelGroup } from './model-config'
 import { persistRunMessages, type RunMessageDraft } from './message-persistence'
+// HERMES_CUSTOM[toolresultguard] 输入侧围栏（2026-10-06 五文轮 P1a）
+import { guardUserInput } from '../../../../custom/toolresultguard'
+// overlay[run-manifest]（P1-3）：运行清单——模型/提示词指纹/权限模式随 run 落盘。
+import { recordRunManifest } from '../../../../custom/runmanifest/run-manifest'
+import { sessionModeOf } from '../../../../custom/permmodes/session-mode-store'
 import { buildOutboundRunEvent } from './resume-payload'
 import { estimateUsageTokensFromMessages } from './usage'
 import type { BackgroundContinuationContext, ChatCodingAgentId, ContentBlock, QueuedRun, SessionState } from './types'
@@ -460,6 +465,19 @@ async function handleEkkoAgentRunImpl(
     return
   }
   const authenticatedUserId = socket.data?.user?.id == null ? undefined : String(socket.data.user.id)
+  // HERMES_CUSTOM[toolresultguard] P1a（2026-10-06 五文轮）：输入侧围栏。
+  // S0 正则预筛近零延迟，可疑才升级本地 Clef 判定（TRG_ENABLED 默认关；
+  // 超时/离线 fail-open 放行并留痕）。位于 session 状态创建之前——拒绝路径
+  // 与上方参数校验失败同构（emit + return，无需清理 isWorking/队列）。
+  const inputGuard = await guardUserInput(contentBlocksToString(data.input), {
+    sessionId,
+    profile,
+    source: 'ekko_chat',
+  })
+  if (inputGuard.blocked) {
+    socket.emit('run.failed', { event: 'run.failed', session_id: sessionId, error: `input guard blocked: ${inputGuard.reason}` })
+    return
+  }
 
   socket.join(`session:${sessionId}`)
   const state = getOrCreateSession(sessionMap, sessionId)
@@ -997,6 +1015,24 @@ async function handleEkkoAgentRunImpl(
     if (event.type === 'run.started') {
       startWorkspaceRunDiff(event.runId)
       state.runId = event.runId
+      // overlay[run-manifest]（P1-3）：记录本次运行实际使用的模型/提示词指纹/权限模式；
+      // 只落指纹不落提示词正文，fail-soft 不阻断会话。
+      try {
+        recordRunManifest({
+          runId: event.runId,
+          sessionId,
+          userId: authenticatedUserId,
+          profileId: profile,
+          model: modelConfig.model,
+          provider: modelConfig.provider,
+          apiMode,
+          reasoningEffort: persistedReasoningEffort,
+          promptHash: createHash('sha1').update(instructions).digest('hex').slice(0, 16),
+          contextRevision: storedSession?.history_revision,
+          permissionMode: sessionModeOf(profile) ?? process.env.HERMES_TOOL_ENFORCE_MODE ?? undefined,
+          workspace,
+        })
+      } catch { /* 运行清单写失败不阻断会话 */ }
       emit('run.started', {
         event: 'run.started',
         run_id: event.runId,

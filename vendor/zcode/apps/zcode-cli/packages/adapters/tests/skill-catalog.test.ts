@@ -222,12 +222,15 @@ it("watches skill roots but not existing skills, plain subdirectories or bundled
     fixedDisabledPaths: [join(bundled, "workflow", "SKILL.md")],
   });
   expect(names(loaded.outcome)).toEqual(["alpha", "builtin"]);
+  // Ycode 分叉（overlay 009）：每级多一个 `.claude/skills` 兼容根，所以是 6 个而非上游的 4 个。
   expect([...loaded.directories!].toSorted()).toEqual(
     [
       join(fixture.home, ".zcode", "skills"),
       userRoot,
+      join(fixture.home, ".claude", "skills"),
       join(fixture.workspace, ".zcode", "skills"),
       join(fixture.workspace, ".agents", "skills"),
+      join(fixture.workspace, ".claude", "skills"),
     ].toSorted(),
   );
   expect(loaded.files).toContain(join(userRoot, "SKILL.md"));
@@ -237,6 +240,39 @@ it("watches skill roots but not existing skills, plain subdirectories or bundled
   expect(loaded.files).not.toContain(join(userRoot, "pending", "SKILL.md"));
   expect(loaded.files).not.toContain(join(userRoot, ".hidden", "SKILL.md"));
   expect([...loaded.files].some((file) => file.startsWith(bundled))).toBe(false);
+});
+
+// Ycode 分叉（overlay 009）：追加 `.claude/skills` 兼容根（Claude Code 生态落点）。
+// 上游只读 `.zcode`/`.agents`；这里钉住兼容根里的技能会被加载，且同一级同名时
+// 兼容根排在原生根之后——清单层不去重，按名查找取首个命中，所以顺序即优先级。
+it("loads skills from the `.claude/skills` compatibility roots behind the native roots", async () => {
+  await writeSkill(join(fixture.home, ".claude", "skills", "claude-user"), "claude-user");
+  await writeSkill(join(fixture.workspace, ".claude", "skills", "claude-project"), "claude-project");
+  await writeSkill(join(fixture.workspace, ".claude", "skills", "shared"), "shared", "from claude");
+  await writeSkill(join(fixture.workspace, ".agents", "skills", "shared"), "shared", "from agents");
+  const loaded = await load(fixture.options);
+  expect(names(loaded.outcome)).toEqual(["claude-project", "claude-user", "shared", "shared"]);
+  expect(loaded.outcome.skills.filter((skill) => skill.name === "shared").map((skill) => skill.path)).toEqual([
+    join(fixture.workspace, ".agents", "skills", "shared", "SKILL.md"),
+    join(fixture.workspace, ".claude", "skills", "shared", "SKILL.md"),
+  ]);
+});
+
+// 兼容根同样要被监听：4.0 的目录监听只在「边界」之内向上找锚点，用户级边界原只有
+// .zcode 与 .agents。~/.claude 已存在而 skills 子目录尚未创建（装过 Claude Code 的常见
+// 形态）时，之后新建的技能必须能被正在运行的会话发现，与原生 .agents 的行为一致。
+it("watches the user-level `.claude/skills` compatibility root when its skills directory appears later", async () => {
+  await mkdir(join(fixture.home, ".claude"), { recursive: true });
+  const source = await createSkillCatalogSource(fixture.options);
+  try {
+    expect(names(source.getSnapshot())).toEqual([]);
+    await writeSkill(join(fixture.home, ".claude", "skills", "late-claude"), "late-claude");
+    await vi.waitFor(() => expect(names(source.getSnapshot())).toEqual(["late-claude"]), {
+      timeout: 5_000,
+    });
+  } finally {
+    source.close();
+  }
 });
 
 it("publishes new and removed skill directories in an open source", async () => {

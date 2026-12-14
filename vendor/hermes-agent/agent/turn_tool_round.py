@@ -47,6 +47,28 @@ class ToolRoundVerdict:
     result: Optional[dict[str, Any]] = None
 
 
+def _detect_deferred_tool_call(messages: Any) -> Optional[str]:
+    """扫本批工具结果里的延迟调用机器标记（Always-on P6）。
+
+    只扫到最近一条 assistant 消息为止（本批 staged 的 tool-call 行），不翻历史——
+    历史里的旧挂起不应结束新回合。
+    """
+    import re
+
+    for message in reversed(list(messages or [])):
+        if not isinstance(message, dict):
+            continue
+        role = message.get("role")
+        if role == "assistant":
+            break
+        if role != "tool":
+            continue
+        match = re.search(r"\[deferred_tool_call:([A-Za-z0-9_-]+)\]", str(message.get("content") or ""))
+        if match:
+            return match.group(1)
+    return None
+
+
 def run_tool_round(
     agent: Any, *, assistant_message: Any, finish_reason: Any, messages: Any,
     conversation_history: Any, api_call_count: Any, effective_task_id: Any, user_message: Any,
@@ -183,6 +205,15 @@ def run_tool_round(
     from hermes_cli.observability.shared_metrics_harness import finish_tool_round
 
     finish_tool_round(agent)
+
+    # Always-on Agents P6（2026-11-16）：有工具被批准超时挂起 → 结束本轮（Run 收口），
+    # 不占用线程等用户；答复由 gateway watcher 以新事件唤醒。
+    _deferred_id = _detect_deferred_tool_call(messages)
+    if _deferred_id:
+        agent._deferred_tool_call = _deferred_id
+        _turn_exit_reason = "deferred_tool_call"
+        final_response = "⏸ 已挂起等待用户批准；用户答复后本会话会继续。"
+        return _verdict("break")
 
     if getattr(agent, "_incremental_persistence_failed", False):
         # Tool result could not be made canonical: never send the in-memory result to

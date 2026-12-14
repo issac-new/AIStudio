@@ -59,6 +59,8 @@ async function handleLogout() {
   useRemoteControlStore().reset()
   const userId = getStoredUserId();
   if (userId) await clearThemeBackgroundCache(userId);
+  // 手动登出标记：LoginView 据此跳过 C2 自动登录，避免退出后立即被 gateway 账号拉回。
+  sessionStorage.setItem('hermes_manual_logout', '1');
   // The website display belongs to this browser, independently of the local login.
   for (const key of Object.keys(localStorage)) {
     if (key !== viewerStorageKey && !key.startsWith(cloudViewerPrefix)) localStorage.removeItem(key)

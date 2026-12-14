@@ -32,7 +32,11 @@ logger = logging.getLogger("hermes_state")
 # number of short retries makes the open succeed instead of 500-ing the whole /api/sessions poll (or any
 # other read-only opener). Deliberately NOT attempted on writable opens: a writer owns the transition, so an
 # IOERR there means a real storage/fd problem.
-_READ_POOL_MAX = 8
+# 2026-12-02 multiplex fleet sizing: this host's gateway serves ~48 profiles from
+# one process; 8 readers per file starved TUI/session-list reads (80k exhaustion
+# warnings/day, reads degrading to the locked writer). 16 = same per-file shape,
+# twice the headroom for hot profiles (orchestrator/k12edu primaries).
+_READ_POOL_MAX = 16
 
 # Bounded wait for an in-flight pooled reader to return a connection before degrading to the
 # locked writer connection: short enough not to wedge under NFS/stalled readers, long enough
@@ -41,13 +45,17 @@ _READ_POOL_MAX = 8
 _READ_POOL_WAIT_S = 0.5
 
 # Ceiling ALIVE in this PROCESS across every state.db (a multiplexed gateway
-# opens one per profile); three profiles' worth, then readers degrade likewise.
+# opens one per profile); originally three profiles' worth, then readers degrade
+# likewise. 2026-12-02: raised to 64 for the 48-profile multiplex gateway —
+# permits map 1:1 to pooled read descriptors, and 64 fds is noise against the
+# process soft limit; the EMFILE guard stays effective via the descriptor-
+# headroom gate below, which yields regardless of permit count.
 # _READ_POOL_MAX bounds one file. A multiplexed gateway serves N profiles from one process and each profile
 # has its OWN state.db, so a per-file ceiling still lets the descriptor cost grow with the profile count —
 # the same shape as the per-instance bug, one level out (#98573). Past it, readers on the (N+1)th file
 # degrade to their writer connection instead of opening descriptors, which is the same trade _READ_POOL_MAX
 # makes and for the same reason: a slow read path is recoverable, a process-wide EMFILE is not.
-_READ_POOL_PROCESS_MAX = 24
+_READ_POOL_PROCESS_MAX = 64
 
 # Warn past this many store holders on one file in one process (diagnostic:
 # writer connections cannot be rationed the way read connections can).
@@ -77,7 +85,7 @@ _FD_HEADROOM_RESERVE = 64
 
 # The fd count is a directory listing; cache it briefly so a read burst isn't a
 # syscall per query (staleness lets through at most the ceiling's worth of opens).
-_FD_USAGE_CACHE_SECONDS = 0.25
+_FD_USAGE_CACHE_SECONDS = 30.0
 
 _process_read_permits = threading.BoundedSemaphore(_READ_POOL_PROCESS_MAX)
 

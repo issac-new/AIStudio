@@ -145,7 +145,7 @@ export interface RunEvent {
   }>
   generation?: string
   queue_id?: string
-  runtime?: 'hermes' | 'ekko' | 'claude-code' | 'codex' | 'pi' | 'grok' | 'opencode' | 'dsh' | 'cursor' | 'antigravity' | 'qwen' | 'kimi' | 'codebuddy' | 'qoder' | 'copilot' | 'zcode'
+  runtime?: 'hermes' | 'ekko' | 'claude-code' | 'codex' | 'pi' | 'grok' | 'opencode' | 'mimo' | 'dsh' | 'cursor' | 'antigravity' | 'qwen' | 'kimi' | 'codebuddy' | 'qoder' | 'copilot' | 'zcode'
   phase?: 'requesting' | 'waiting_for_tool_batch' | 'stopping_current_turn' | 'starting_queued_message' | 'cancelled'
   guarantee?: 'strict' | 'immediate'
   requested_at?: number
@@ -203,7 +203,7 @@ export interface ResumeSessionPayload {
     generation: string
     run_id?: string
     queue_id: string
-    runtime: 'hermes' | 'ekko' | 'claude-code' | 'codex' | 'pi' | 'grok' | 'opencode' | 'dsh' | 'cursor' | 'antigravity' | 'qwen' | 'kimi' | 'codebuddy' | 'qoder' | 'copilot' | 'zcode'
+    runtime: 'hermes' | 'ekko' | 'claude-code' | 'codex' | 'pi' | 'grok' | 'opencode' | 'mimo' | 'dsh' | 'cursor' | 'antigravity' | 'qwen' | 'kimi' | 'codebuddy' | 'qoder' | 'copilot' | 'zcode'
     phase: 'requesting' | 'waiting_for_tool_batch' | 'stopping_current_turn' | 'starting_queued_message'
     guarantee: 'strict' | 'immediate'
     requested_at: number
@@ -848,6 +848,30 @@ export function respondToolApproval(
   profile?: string,
 ): Promise<void> {
   return respondPendingInteraction('approval', sessionId, approvalId, { choice }, transport, profile)
+}
+
+/**
+ * 回填一块声明式界面（ekko-ui/v1 Surface）。payload 只在服务端复验后交给 Agent；
+ * 前端乐观状态由工具结果校正。
+ */
+export function respondUiSurface(
+  sessionId: string,
+  surfaceId: string,
+  revision: number,
+  actionId: string,
+  payload?: unknown,
+  profile?: string,
+  transport: ChatRunTransport = 'chat-run',
+): void {
+  const socket = connectChatRun(null, transport)
+  socket.emit('ui.surface.action', {
+    session_id: sessionId,
+    surface_id: surfaceId,
+    revision,
+    action_id: actionId,
+    ...(profile ? { profile } : {}),
+    ...(payload !== undefined ? { payload } : {}),
+  })
 }
 
 export function getChatRunSocket(transport?: ChatRunTransport): Socket | null {

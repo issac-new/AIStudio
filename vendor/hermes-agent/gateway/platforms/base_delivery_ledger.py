@@ -132,13 +132,19 @@ async def finalize_final_obligation(adapter: Any, obligation_id: str, result: An
     backoff has passed instead of waiting for the next restart (#91653)."""
     try:
         from gateway.dead_targets import classify_dead_error
-        from gateway.delivery_ledger import is_reconnect_only, mark_delivered, mark_failed
+        from gateway.delivery_ledger import is_peer_wait_error, is_reconnect_only, mark_delivered, mark_failed
         if getattr(result, "success", False):
             await asyncio.to_thread(mark_delivered, obligation_id)
             return
         error = str(getattr(result, "error", "") or "")
         await asyncio.to_thread(mark_failed, obligation_id, error)
-        if is_reconnect_only(error):
+        if is_peer_wait_error(error):
+            # Parked until the peer messages the bot again: no timer can help, and the owner learns once per peer.
+            notify = getattr(adapter.gateway_runner, "_notify_owner_reply_parked", None)
+            if callable(notify):
+                asyncio.create_task(notify(event.source.platform, event.source.chat_id,
+                                            profile=getattr(delivery_adapter, "_owner_profile", None)))
+        elif is_reconnect_only(error):
             redeliver = getattr(
                 adapter.gateway_runner, "_redeliver_failed_obligations_for_platform", None)
             live = adapter._final_delivery_adapter(event.source)

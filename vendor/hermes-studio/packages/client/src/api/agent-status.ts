@@ -2,7 +2,7 @@ import { syncPluginAgentOptions } from '@/utils/agent-options'
 import type { StudioAgent } from '@/api/studio/agents'
 import { request } from './client'
 
-export type AgentStatusId = `plugin:${string}/${string}` | 'hermes' | 'ekko-agent' | 'claude-code' | 'codex' | 'pi' | 'grok' | 'opencode' | 'dsh' | 'cursor' | 'antigravity' | 'qwen' | 'kimi' | 'codebuddy' | 'qoder' | 'copilot' | 'zcode'
+export type AgentStatusId = `plugin:${string}/${string}` | 'hermes' | 'ekko-agent' | 'claude-code' | 'codex' | 'pi' | 'grok' | 'opencode' | 'mimo' | 'dsh' | 'cursor' | 'antigravity' | 'qwen' | 'kimi' | 'codebuddy' | 'qoder' | 'copilot' | 'zcode'
 export type AgentStatusSource = 'plugin' | 'managed-runtime' | 'user-cli' | 'built-in' | 'not-installed'
 
 export interface AgentStatusRecord {
@@ -32,6 +32,7 @@ export interface AgentAvailabilitySnapshot {
   revision: number
   updatedAt: string
   agents: AgentAvailabilityRecord[]
+  hermesReady?: boolean
 }
 
 export type AgentInstallationState = 'installed' | 'not-installed' | 'unknown'
@@ -48,6 +49,7 @@ const AGENT_STATUS_ALIASES: Record<string, AgentStatusId> = {
   pi: 'pi',
   grok: 'grok',
   opencode: 'opencode',
+  mimo: 'mimo',
   dsh: 'dsh',
   cursor: 'cursor',
   antigravity: 'antigravity',
@@ -65,14 +67,16 @@ export function resolveAgentStatusId(agent: string): AgentStatusId | null {
 }
 
 export function isAgentStatusAvailable(
-  snapshot: AgentStatusSnapshot | null | undefined,
+  snapshot: AgentStatusSnapshot | AgentAvailabilitySnapshot | null | undefined,
   agent: string,
 ): boolean {
   const id = resolveAgentStatusId(agent)
   if (!id) return false
   const status = snapshot?.agents.find(item => item.id === id)
   if (!status?.installed || status.source === 'not-installed') return false
-  return id !== 'hermes' || Boolean(status.path)
+  if (id !== 'hermes') return true
+  // G2（2026-10-10）：status 快照有 path 用 path；availability 快照（普通账号）用服务端算好的 hermesReady
+  return 'path' in status && status.path ? true : Boolean((snapshot as AgentAvailabilitySnapshot).hermesReady)
 }
 
 /** Uses the server's execution eligibility without exposing local installation paths. */

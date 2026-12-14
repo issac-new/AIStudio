@@ -61,7 +61,7 @@ import type { Server, Socket } from 'socket.io'
 import { randomUUID } from 'crypto'
 import { logger } from '../public/logging'
 import { getSystemPrompt } from '../public/runs/prompt'
-import { clearSessionMessages, deleteSession, getSession, getSessionMetadata, listSessions, updateMessageDisplayContent } from '../repositories/session-store'
+import { clearSessionMessages, deleteSession, getSession, getSessionMetadata, listSessions, updateMessageDisplayContent, listSessionIdsByUserId } from '../repositories/session-store'
 import { deleteSessionMessageGroups } from '../repositories/session-message-deletion'
 import { listWorkspaceRunChangesForAssistantMessages } from '../repositories/workspace-run-changes-store'
 import { getSessionCategory } from '../repositories/session-category-store'
@@ -134,6 +134,17 @@ import {
   type MobileHealthResponse,
   type MobileHealthRequest,
 } from '../services/chat-run/mobile-health'
+// overlay[fleet-tap]: 2.13 指挥中心 —— 注册实例供 custom 舰队聚合服务读取
+import { registerChatRunSocket, unregisterChatRunSocket } from '../../../custom/services/hermes/fleet-tap'
+// overlay[ekko-ui-surface]: 声明式界面挂起/回填宿主（ekko-ui/v1）
+import { SurfaceRuns } from '../../../custom/ekko-ui/surface-runs'
+import { SurfaceError } from '../../../custom/ekko-ui/contract'
+// overlay[ekko-ui-persistent]（ekko-ui v2 批二）：持久式界面的宿主登记入口。
+// 自定义代码不反向引用上游模块，所以由本类在构造时把两个能力交进去：
+// 向会话推事件、把当前轮上下文解析成会话（沿用阻塞式宿主的活动轮校验）。
+import { setPersistentSurfaceHost } from '../../../custom/ekko-ui/persistent-controller'
+import { PersistentSurfaces } from '../../../custom/ekko-ui/persistent-surfaces'
+import { SurfaceStore } from '../../../custom/ekko-ui/surface-store'
 
 type AgentBridgeBackgroundNotification = any
 type AgentBridgeBackgroundSession = any
@@ -245,7 +256,7 @@ function isBridgeRunSource(source?: string): boolean {
 function mobileLocationRunInstruction(sessionId: string | undefined, source: string | undefined): string {
   if (!sessionId || source === 'workflow' || source === 'group_chat') return ''
   return [
-    `The current Ekko Studio chat session id is ${JSON.stringify(sessionId)}.`,
+    `The current AIStudio chat session id is ${JSON.stringify(sessionId)}.`,
     'Only when the user explicitly asks to use their current mobile-device location, use ekko_studio_use_toolset to describe and call ekko_studio_use_mobile_location with this exact session_id.',
     'The App will show a one-time confirmation before sharing WGS84 coordinates. Never request location proactively, in a delegated subtask, in a workflow node, or for background tracking.',
   ].join(' ')
@@ -254,7 +265,7 @@ function mobileLocationRunInstruction(sessionId: string | undefined, source: str
 function mobileCalendarRunInstruction(sessionId: string | undefined, source: string | undefined): string {
   if (!sessionId || source === 'workflow' || source === 'group_chat') return ''
   return [
-    `The current Ekko Studio direct-chat session id is ${JSON.stringify(sessionId)}.`,
+    `The current AIStudio direct-chat session id is ${JSON.stringify(sessionId)}.`,
     'Only when the user explicitly asks to read or change calendar events, use ekko_studio_use_toolset to describe and call ekko_studio_use_mobile_calendar with this exact session_id.',
     'Only when the user explicitly asks to read or change reminders, use ekko_studio_use_toolset to describe and call ekko_studio_use_mobile_reminders with this exact session_id.',
     'The App always asks the user to share once or confirm the write. Never use these tools proactively, in delegated/workflow/group tasks, or for background access. Delete only the exact listed item after fresh App confirmation; never delete a whole recurring series.',
@@ -264,7 +275,7 @@ function mobileCalendarRunInstruction(sessionId: string | undefined, source: str
 function mobileHealthRunInstruction(sessionId: string | undefined, source: string | undefined): string {
   if (!sessionId || source === 'workflow' || source === 'group_chat') return ''
   return [
-    `The current Ekko Studio direct-chat session id is ${JSON.stringify(sessionId)}.`,
+    `The current AIStudio direct-chat session id is ${JSON.stringify(sessionId)}.`,
     'Only when the user explicitly asks to read Apple Health data from their iPhone or iPad, use ekko_studio_use_toolset to describe and call ekko_studio_use_mobile_health with this exact session_id.',
     'Health data access is available only on iOS through Apple HealthKit. The App asks the user to share once and requests system permission. This tool is read-only and limited to its allowlisted activity, sleep, heart, oxygen and body metrics for at most 31 days. Never use it proactively, for diagnosis, advertising, background collection, delegated tasks, workflows, or group chats.',
   ].join(' ')
@@ -460,6 +471,18 @@ function boundedMobileCalendarTimeout(value: unknown): number {
   if (value == null || !Number.isFinite(numeric) || numeric <= 0) return MOBILE_CALENDAR_DEFAULT_TIMEOUT_MS
   return Math.max(MOBILE_CALENDAR_MIN_TIMEOUT_MS, Math.min(MOBILE_CALENDAR_MAX_TIMEOUT_MS, numeric))
 }
+/** overlay[queue-edit]：按给定 queue_id 顺序重排队列；未列出的保持原相对序排尾部 */
+export function reorderQueueByIds(queue: QueuedRun[], orderedIds: string[]): QueuedRun[] {
+  const byId = new Map(queue.map(q => [q.queue_id, q]))
+  const next: QueuedRun[] = []
+  for (const id of orderedIds) {
+    const item = byId.get(id)
+    if (item) { next.push(item); byId.delete(id) }
+  }
+  for (const q of queue) if (byId.has(q.queue_id)) next.push(q)
+  return next
+}
+
 export class ChatRunSocket {
   private nsp: ReturnType<Server['of']>
   private bridge = createPrimaryAgentBridge()
@@ -477,6 +500,17 @@ export class ChatRunSocket {
   private readonly clarificationRuns = new ClarificationRuns((sessionId, event, payload) => {
     this.emitExternalEvent(sessionId, event, payload)
     if (event === 'clarify.resolved') this.clearClarifyEventState(sessionId, String(payload.clarify_id))
+  })
+  private readonly surfaceRuns = new SurfaceRuns((sessionId, event, payload) => {
+    this.emitExternalEvent(sessionId, event, payload)
+  })
+  // overlay[ekko-ui-persistent]: 持久式界面宿主——请求往返即返回，不挂起工具调用。
+  // 开关 EKKO_UI_PERSISTENT=0 时不登记，创建与更新返回 503（可不发版回退）。
+  private readonly persistentSurfaces = new PersistentSurfaces({
+    store: new SurfaceStore(),
+    resolveTurn: (contextId, profile) => this.surfaceRuns.resolveTurn(contextId, profile),
+    publish: (sessionId, event, payload) => { this.emitExternalEvent(sessionId, event, payload) },
+    isEnabled: () => process.env.EKKO_UI_PERSISTENT !== '0',
   })
   private bridgeResumePolls = new Set<string>()
   private readonly runWaiters = new Map<string, Set<(event: string, payload: any) => void>>()
@@ -498,6 +532,8 @@ export class ChatRunSocket {
   private readonly sessionStateSync: SessionStateSync
 
   constructor(private readonly io: Server) {
+    // overlay[ekko-ui-persistent]: 路由处理器从这里登记的宿主取依赖（自定义路由不反向引用上游模块）
+    setPersistentSurfaceHost(this.persistentSurfaces)
     this.nsp = io.of('/chat-run')
     this.sessionStateSync = new SessionStateSync(sessionId => {
       const state = this.sessionMap.get(sessionId)
@@ -597,6 +633,11 @@ export class ChatRunSocket {
     return this.clarificationRuns.request(contextId, profile, input, signal)
   }
 
+  /** 阻塞式声明式界面：工具调用挂起，用户提交/取消/超时后返回结构化结果。 */
+  requestUiSurface(contextId: string, profile: string, input: Record<string, unknown>, signal?: AbortSignal) {
+    return this.surfaceRuns.request(contextId, profile, input, signal)
+  }
+
   beginGroupTaskPlanRun(sessionId: string, profile: string, runId: string, isCurrent: () => boolean, publish: (snapshot: import('../contracts/task-plan').TaskPlanSnapshot) => void) {
     const contextId = this.taskPlanRuns.begin(sessionId, profile,
       () => ({ isWorking: isCurrent(), activeRunMarker: runId }), publish)
@@ -607,13 +648,17 @@ export class ChatRunSocket {
     if (!sessionId) return undefined
     runMcpCredentials.revoke(sessionId)
     this.clarificationRuns.finishSession(sessionId)
-    return this.taskPlanRuns.begin(sessionId, profile, () => this.sessionMap.get(sessionId), undefined, sessionTasksEnabled)
+    const contextId = this.taskPlanRuns.begin(sessionId, profile, () => this.sessionMap.get(sessionId), undefined, sessionTasksEnabled)
+    // Surface 与任务卡共用同一个 turn context：模型在同一条指令里拿到 context_id。
+    this.surfaceRuns.begin(contextId, sessionId, profile, () => this.sessionMap.get(sessionId))
+    return contextId
   }
 
   private finishTaskPlanRun(sessionId: string, event: string, payload?: any, contextId?: string) {
     if (!['run.completed', 'run.failed', 'abort.completed'].includes(event)) return
     runMcpCredentials.revoke(sessionId, contextId)
     this.clarificationRuns.finishSession(sessionId, contextId)
+    this.surfaceRuns.finishSession(sessionId, contextId)
     // A queue boundary can finish after its queued input was removed. Runtime
     // interrupt flags alone do not mean the user pressed Stop.
     const interrupted = event === 'abort.completed' || this.sessionMap.get(sessionId)?.isAborting
@@ -831,6 +876,12 @@ export class ChatRunSocket {
     this.backgroundPollTimer.unref?.()
     void this.pollBackgroundWork()
     logger.info('[chat-run-socket] Socket.IO ready at /chat-run')
+    // overlay[fleet-tap]: 舰队聚合注册（失败不影响主链路）
+    try {
+      registerChatRunSocket(this, { getSession, listSessions })
+    } catch (err) {
+      logger.warn(err, '[chat-run-socket] fleet tap registration failed')
+    }
   }
 
   // --- Auth middleware ---
@@ -1389,6 +1440,49 @@ export class ChatRunSocket {
         data.queue_id, data.session_id, state.queue.length)
     })
 
+    // overlay[queue-edit]：编辑排队消息内容（下一次执行生效）
+    socket.on('update_queued_run', (data: { session_id?: string; queue_id?: string; content?: string }) => {
+      if (!data.session_id || !data.queue_id || typeof data.content !== 'string' || !data.content.trim()) return
+      try {
+        requireSocketSessionAccess(data.session_id)
+      } catch {
+        return
+      }
+      const state = this.sessionMap.get(data.session_id)
+      if (!state?.queue.length) return
+      const item = state.queue.find(q => q.queue_id === data.queue_id)
+      if (!item) return
+      item.input = data.content
+      item.displayInput = data.content
+      this.nsp.to(`session:${data.session_id}`).emit('run.queued', {
+        event: 'run.queued',
+        session_id: data.session_id,
+        queue_length: state.queue.length,
+        queued_messages: this.serializeQueuedMessages(state.queue),
+      })
+      logger.info('[chat-run-socket] updated queued run %s for session %s', data.queue_id, data.session_id)
+    })
+
+    // overlay[queue-edit]：拖拽重排队列
+    socket.on('reorder_queued_runs', (data: { session_id?: string; queue_ids?: string[] }) => {
+      if (!data.session_id || !Array.isArray(data.queue_ids) || data.queue_ids.length === 0) return
+      try {
+        requireSocketSessionAccess(data.session_id)
+      } catch {
+        return
+      }
+      const state = this.sessionMap.get(data.session_id)
+      if (!state?.queue.length) return
+      state.queue = reorderQueueByIds(state.queue, data.queue_ids)
+      this.nsp.to(`session:${data.session_id}`).emit('run.queued', {
+        event: 'run.queued',
+        session_id: data.session_id,
+        queue_length: state.queue.length,
+        queued_messages: this.serializeQueuedMessages(state.queue),
+      })
+      logger.info('[chat-run-socket] reordered queue for session %s (queue: %d)', data.session_id, state.queue.length)
+    })
+
     socket.on('resume', async (data: { session_id?: string }) => {
       if (!data.session_id) return
       const sid = data.session_id
@@ -1583,6 +1677,57 @@ export class ChatRunSocket {
           clarify_id: data.clarify_id,
           resolved: false,
           ...(stale ? { stale: true, error: 'Clarification is no longer pending.' } : { error }),
+        })
+      }
+    })
+
+    socket.on('ui.surface.action', (data: {
+      session_id?: string
+      surface_id?: string
+      revision?: number
+      action_id?: string
+      payload?: unknown
+      profile?: string
+    }) => {
+      if (!data?.session_id || !data?.surface_id) return
+      try {
+        // 会话可能属于非握手的 profile（工作台多 profile 切换）；用会话自身 profile
+        // 做归属校验，仍与真实 session.profile 比对，不放宽。
+        requireSocketSessionAccess(data.session_id, data.profile?.trim() || undefined)
+      } catch (err) {
+        socket.emit('ui.surface.closed', {
+          event: 'ui.surface.closed',
+          session_id: data.session_id,
+          surface_id: data.surface_id,
+          status: 'closed',
+          error: err instanceof Error ? err.message : String(err),
+        })
+        return
+      }
+      try {
+        const result = this.surfaceRuns.respond(
+          data.session_id,
+          data.surface_id,
+          Number(data.revision),
+          data.action_id,
+          data.payload,
+        )
+        if (!result.resolved) {
+          socket.emit('ui.surface.closed', {
+            event: 'ui.surface.closed',
+            session_id: data.session_id,
+            surface_id: data.surface_id,
+            status: 'closed',
+            error: result.handled ? 'Surface could not be applied.' : 'Surface is no longer pending.',
+          })
+        }
+      } catch (err) {
+        socket.emit('ui.surface.closed', {
+          event: 'ui.surface.closed',
+          session_id: data.session_id,
+          surface_id: data.surface_id,
+          status: 'closed',
+          error: err instanceof SurfaceError ? err.message : err instanceof Error ? err.message : String(err),
         })
       }
     })
@@ -3977,6 +4122,10 @@ export class ChatRunSocket {
     this.stopPersonUpdates()
     this.sessionStateSync.close()
     for (const sessionId of this.sessionMap.keys()) this.finishTaskPlanRun(sessionId, 'abort.completed')
+    // overlay[fleet-tap]: 注销舰队聚合
+    try {
+      unregisterChatRunSocket()
+    } catch { /* 忽略注销失败 */ }
     if (this.backgroundPollTimer) {
       clearInterval(this.backgroundPollTimer)
       this.backgroundPollTimer = undefined

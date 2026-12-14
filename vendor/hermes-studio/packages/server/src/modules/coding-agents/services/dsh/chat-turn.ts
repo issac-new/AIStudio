@@ -1,5 +1,7 @@
 import { requestAcpPermission } from '../../protocol/acp/permission'
 import type { RequestToolApproval } from '../../protocol/acp/permission'
+// overlay[four-mode]（P1 Task 4）：DSH 布尔权限推导（经 src/custom 符号链接解析；services/dsh 四级上溯）
+import { dshPermissionRequired } from '../../../../custom/executioncontract/mode-policy'
 import type { ChildProcess } from 'node:child_process'
 import type { ManagedCodingAgentRun } from '../runtime/run-manager'
 import type { CodingAgentImageInput } from '../../protocol/types'
@@ -54,7 +56,9 @@ export function startDshChatTurn(run: ManagedCodingAgentRun, input: string, syst
   run.currentChild = child
   const isAsk = run.launch.permissionMode === 'ask'
   const turn = new DshAcpTurn(child, {
-    permissionRequired: run.launch.approvalRequired,
+    // overlay[four-mode]（P1 Task 4）：四挡在场时非 yolo 一律不自动放行（reject_once）；
+    // 未配置档=现状 approvalRequired 透传。
+    permissionRequired: dshPermissionRequired(run.launch.nativePermissionMode, run.launch.approvalRequired),
     ...(isAsk ? {
       requestPermission: ({ toolCall, options }) => requestAcpPermission('DSH', toolCall, options, host.requestApproval),
     } : {}),

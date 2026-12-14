@@ -51,7 +51,8 @@ import {
   updateSessionStats as localUpdateSessionStats,
 } from '../public/sessions'
 import { buildDbExportHistory, ExportCompressor } from '../services/context-compressor/export-compressor'
-import { getUsage, getUsageBatch } from '../public/sessions'
+import { getUnpricedHermesUsageSessions, getLocalUsageStats, getRecordedUsageSessionIds, getUsage, getUsageBatch } from '../public/sessions'
+import { getUsageRounds } from '../repositories/usage-store'
 import {
   SESSION_CATEGORY_NAME_MAX_LENGTH,
   createSessionCategory,
@@ -219,7 +220,7 @@ function mergeHermesHistorySessions(
   const importedIds = new Set(localSessions.map(session => session.id))
   const historySessionsById = new Map<string, any>()
   // Keep Hermes Agent state.db as the canonical summary when both stores have
-  // the same id. Ekko Studio contributes import/archive state and local-only
+  // the same id. AIStudio contributes import/archive state and local-only
   // coding-agent sessions without replacing the Agent-owned session fields.
   for (const session of hermesSessions) {
     historySessionsById.set(session.id, {
@@ -454,7 +455,11 @@ export async function listConversations(ctx: any) {
   const limit = ctx.query.limit ? parseInt(ctx.query.limit as string, 10) : undefined
 
   const profile = explicitProfileFilter(ctx)
+  // overlay/ncwk patch 307：archived=1 时仅返回归档会话（/ide 侧栏归档区）。
+  // 默认行为不变（该端点历史上不过滤归档），规避既有消费者回归。
+  const archivedOnly = ctx.query.archived === '1' || ctx.query.archived === 'true'
   const sessions = localListSessions(profile, source, limit && limit > 0 ? limit : 200)
+    .filter(s => isArchivedSession(s) === archivedOnly)
   const summaries: ConversationSummary[] = sessions.map(s => ({
     id: s.id,
     profile: s.profile || null,
@@ -669,6 +674,7 @@ export async function listHermesSessions(ctx: any) {
   const normalizedOffset = Number.isFinite(offset) && offset > 0 ? offset : 0
   const paginated = Boolean(source) || normalizedOffset > 0
   const candidateLimit = paginated ? normalizedOffset + effectiveLimit + 1 : effectiveLimit
+  const includeChildren = ctx.query.include_children === '1' || ctx.query.include_children === 'true'
   // Opt in so released clients that group by the raw source keep their contract.
   const agentGroups = ctx.query.agent_groups === '1'
   const allowedProfiles = allowedProfileSet(ctx)
@@ -680,7 +686,7 @@ export async function listHermesSessions(ctx: any) {
       })
     : localListSessions(profile, source, candidateLimit)
   const allSessions = isHermesAgentAvailable() && !(agentGroups && source === 'builtin_agent')
-    ? await listHermesSessionSummaries(source, candidateLimit, profile)
+    ? await listHermesSessionSummaries(source, candidateLimit, profile, includeChildren)
     : []
   if (agentGroups && allSessions.length) {
     localSessions.push(...localListSessions(profile, undefined, allSessions.length, {
@@ -1600,6 +1606,15 @@ export async function usageSingle(ctx: any) {
     return
   }
   ctx.body = result
+}
+
+// G8 每轮用量（IDE 遥测面板轮表数据源）：按 run_id 聚合 session_usage 行
+export async function usageRuns(ctx: any) {
+  const session = localGetSession(ctx.params.id)
+  if (denySessionAccess(ctx, session)) return
+  const rawLimit = parseInt(String(ctx.query?.limit ?? '50'), 10)
+  const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 200) : 50
+  ctx.body = { rounds: getUsageRounds(ctx.params.id, limit) }
 }
 
 export async function rename(ctx: any) {

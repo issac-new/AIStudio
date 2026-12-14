@@ -92,7 +92,7 @@ if (outputPath && extname(outputPath).toLowerCase() !== '.mp4') fail('--output-p
 
 const token = firstToken()
 if (!token) {
-  fail('Missing Ekko Studio server token. Check AUTH_TOKEN, HERMES_WEB_UI_HOME, HERMES_WEBUI_STATE_DIR, or ~/.hermes-web-ui/.token / ~/.ekko-studio/.token.')
+  fail('Missing AIStudio server token. Check AUTH_TOKEN, HERMES_WEB_UI_HOME, HERMES_WEBUI_STATE_DIR, or ~/.hermes-web-ui/.token / ~/.ekko-studio/.token.')
 }
 const baseUrl = String(
   process.env.HERMES_WEB_UI_URL || `http://127.0.0.1:${process.env.PORT || '8648'}`,
@@ -122,7 +122,7 @@ try {
   })
 } catch (error) {
   clearTimeout(timer)
-  fail(error?.name === 'AbortError' ? 'Ekko Studio video request timed out.' : `Ekko Studio connection failed: ${error?.message || error}`)
+  fail(error?.name === 'AbortError' ? 'AIStudio video request timed out.' : `AIStudio connection failed: ${error?.message || error}`)
 }
 clearTimeout(timer)
 
@@ -134,7 +134,7 @@ try {
   result = { error: text || response.statusText }
 }
 if (!response.ok) {
-  fail(String(result.error || `Ekko Studio returned HTTP ${response.status}.`), {
+  fail(String(result.error || `AIStudio returned HTTP ${response.status}.`), {
     status: response.status,
     code: result.code,
     request_id: result.request_id,
@@ -142,7 +142,7 @@ if (!response.ok) {
 }
 const generatedPath = String(result.output_path || '').trim()
 if (!generatedPath || !existsSync(generatedPath)) {
-  fail('Ekko Studio reported success without a verifiable MP4 output.', {
+  fail('AIStudio reported success without a verifiable MP4 output.', {
     request_id: result.request_id,
     output_path: generatedPath,
   })

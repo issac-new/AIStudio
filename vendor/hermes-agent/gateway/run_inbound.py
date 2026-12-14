@@ -1360,9 +1360,31 @@ class GatewayInboundMixin(
             await self._send_busy_ack_reply(event, self._delivery_adapter_for(source), notice)
         return True, await admit_message(authority, event)
 
+    # swarm:weixin-peer-wait-wake >>>
+    async def _wake_peer_waiting_on_inbound(self, event: MessageEvent) -> None:
+        """A message that carries iLink's per-message ``context_token`` (the weixin adapter stored it before it
+        dispatched this event) has re-opened the platform's send window for that peer: the replies parked on that
+        refusal go out now, ahead of anything this message starts. It runs before admission, like the token write it
+        follows — a parked answer belongs to a turn that was already authorized. Best-effort: the ledger, the wake
+        and their failures are all optional and never hold back intake."""
+        try:
+            source = getattr(event, "source", None)
+            platform = getattr(source, "platform", None)
+            raw = getattr(event, "raw_message", None)
+            if platform is None or not isinstance(raw, dict):
+                return
+            if not str(raw.get("context_token") or "").strip():
+                return
+            await self._redeliver_peer_waiting_obligations(
+                platform, source.chat_id, profile=getattr(source, "profile", None))
+        except Exception:
+            logger.debug("peer-wait wake on inbound failed", exc_info=True)
+    # swarm:weixin-peer-wait-wake <<<
+
     async def _handle_message(self, event: MessageEvent) -> Optional[str]:
         """Handle an incoming message from any platform: auth → command check → running-agent
         interrupt → get/create session → build context → run agent → return response."""
+        await self._wake_peer_waiting_on_inbound(event)  # swarm:weixin-peer-wait-wake
         from gateway.run import _AGENT_PENDING_SENTINEL
         _admitted = await self._hm_admit_event(event)
         if _admitted is None:
@@ -1424,7 +1446,21 @@ class GatewayInboundMixin(
         # passes the "already running" guard and spins up a duplicate agent for the same session.
         _active_session_lease, _limit_message = self._claim_active_session_slot(_quick_key, source)
         if _limit_message is not None:
-            logger.info("Rejecting new active session %s: max_concurrent_sessions reached", _quick_key)
+            # Capacity refusals are operational signals, not chat content: echoed into the
+            # room the "session limit" notice is itself a new room message that re-triggers
+            # every agent's dispatch, and every one of those refusals echoes again — a
+            # self-sustaining notification storm in multi-agent rooms. Hold the rejected
+            # event for a silent retry when a slot frees instead of dropping it, and keep
+            # the refusal in the logs only. Ownership/coordination refusals still reply:
+            # they name an actionable conflict on THIS session and cannot amplify across
+            # agents the same way.
+            from hermes_cli.active_sessions import MAX_CONCURRENT_SESSIONS
+            if getattr(_limit_message, "reason", None) in (None, MAX_CONCURRENT_SESSIONS):
+                logger.info(
+                    "Capacity refusal for %s: queued silently for retry when a slot frees "
+                    "(not echoed to chat)", _quick_key)
+                self._queue_capacity_retry(event, source, _quick_key)
+                return None
             return _limit_message
 
         event, source, is_internal = self._hm_rescue_orphaned_fifo(event, source, is_internal, _quick_key)

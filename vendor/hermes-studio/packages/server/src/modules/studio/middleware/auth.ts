@@ -31,6 +31,7 @@ export interface AuthenticatedUser {
   username: string
   role: UserRole
   profiles?: string[]
+  matrix_user_id?: string | null
 }
 
 export interface RequestProfile {
@@ -128,10 +129,22 @@ async function getJwtSecret(): Promise<string> {
   return process.env.AUTH_JWT_SECRET || await getToken()
 }
 
+// HERMES_CUSTOM[SecNoQueryToken] BEGIN: 限制 query token 仅媒体端点可用
+// JWT/server token 经 ?token= 传递会泄露到访问日志/Referer/浏览器 history（VULN-05）。
+// 仅保留无法用 header 传 token 的图片媒体端点（<img src> 场景）的 query token 支持。
+const MEDIA_QUERY_TOKEN_PATHS = new Set([
+  '/api/hermes/media/apikey-image-generate',
+  '/api/hermes/media/grok-image-to-video',
+])
+// HERMES_CUSTOM[SecNoQueryToken] END
 function requestToken(ctx: Context): string {
   const auth = ctx.headers.authorization || ''
   if (typeof auth === 'string' && auth.startsWith('Bearer ')) return auth.slice(7).trim()
-  return typeof ctx.query.token === 'string' ? ctx.query.token.trim() : ''
+  // HERMES_CUSTOM[SecNoQueryToken] 仅媒体端点允许 query token，防日志/Referer 泄露
+  if (MEDIA_QUERY_TOKEN_PATHS.has(ctx.path)) {
+    return typeof ctx.query.token === 'string' ? ctx.query.token.trim() : ''
+  }
+  return ''
 }
 
 const SERVER_TOKEN_EXACT_PATHS = new Set([
@@ -174,17 +187,18 @@ function isProtectedHttpPath(path: string): boolean {
 }
 
 export function signUserJwt(
-  user: Pick<UserRecord, 'id' | 'username' | 'role'>,
+  user: Pick<UserRecord, 'id' | 'username' | 'role' | 'matrix_user_id'>,
   secret: string,
   now = Date.now(),
   expiresSeconds = DEFAULT_EXPIRES_SECONDS,
   purpose: 'interactive' | 'model_run' = 'interactive',
 ): string {
   const iat = Math.floor(now / 1000)
-  const payload: JwtPayload = {
+  const payload = {
     sub: String(user.id),
     username: user.username,
     role: user.role,
+    matrix_user_id: user.matrix_user_id || null,
     type: 'access',
     purpose,
     aud: JWT_AUDIENCE,
@@ -257,7 +271,7 @@ export function verifyUserJwt(token: string, secret: string, now = Date.now()): 
   return verifyUserJwtPayload(token, secret, now, false)
 }
 
-export async function issueUserJwt(user: Pick<UserRecord, 'id' | 'username' | 'role'>): Promise<string> {
+export async function issueUserJwt(user: Pick<UserRecord, 'id' | 'username' | 'role' | 'matrix_user_id'>): Promise<string> {
   const secret = await getJwtSecret()
   return signUserJwt(user, secret, Date.now(), getUserJwtExpiresSeconds())
 }
@@ -271,21 +285,27 @@ export async function issueAppJwt(
   return signAppJwt(user, deviceCode, connectionType, secret, Date.now(), getUserJwtExpiresSeconds())
 }
 
-export async function issueModelRunJwt(user: Pick<UserRecord, 'id' | 'username' | 'role'>): Promise<string> {
+export async function issueModelRunJwt(user: Pick<UserRecord, 'id' | 'username' | 'role' | 'matrix_user_id'>): Promise<string> {
   const secret = await getJwtSecret()
   return signUserJwt(user, secret, Date.now(), getModelRunJwtExpiresSeconds(), 'model_run')
 }
 
-export function toAuthenticatedUser(user: Pick<UserRecord, 'id' | 'username' | 'role'>): AuthenticatedUser {
+export function toAuthenticatedUser(user: Pick<UserRecord, 'id' | 'username' | 'role' | 'matrix_user_id'>): AuthenticatedUser {
   const authenticated: AuthenticatedUser = {
     id: user.id,
     username: user.username,
     role: user.role,
+    matrix_user_id: user.matrix_user_id || undefined,
   }
   if (user.role !== 'super_admin') {
     authenticated.profiles = listUserProfiles(user.id).map(profile => profile.profile_name)
   }
   return authenticated
+}
+
+// 空授权普通账号不得进入任何认证通道；下游历史语义会把空 profiles 当作不限制。
+function hasRequiredProfileGrant(user: Pick<UserRecord, 'id' | 'role'>): boolean {
+  return user.role === 'super_admin' || listUserProfiles(user.id).length > 0
 }
 
 export async function inspectAppUserToken(token: string): Promise<AppUserTokenInspection | null> {
@@ -302,9 +322,10 @@ export async function inspectAppUserToken(token: string): Promise<AppUserTokenIn
     Number(payload.sub),
   )
   const user = findUserById(payload.sub)
+  const accountAllowed = !!user && user.status === 'active' && hasRequiredProfileGrant(user)
   return {
-    status: !user || user.status !== 'active' ? 'invalid' : status,
-    user: user?.status === 'active' ? toAuthenticatedUser(user) : null,
+    status: !accountAllowed ? 'invalid' : status,
+    user: accountAllowed ? toAuthenticatedUser(user) : null,
     deviceCode,
     connectionType,
   }
@@ -328,7 +349,7 @@ export async function authenticateUserToken(token: string, interactiveOnly = fal
   )) return null
 
   const user = findUserById(payload.sub)
-  if (!user || user.status !== 'active') return null
+  if (!user || user.status !== 'active' || !hasRequiredProfileGrant(user)) return null
   return toAuthenticatedUser(user)
 }
 
@@ -421,6 +442,9 @@ export async function requireUserJwt(ctx: Context, next: Next): Promise<void> {
       if (!key) throw new ModelApiError('Invalid or revoked API key.', 401)
       const user = findUserById(key.userId)
       if (!user || user.status !== 'active') throw new ModelApiError('The key owner is disabled or no longer exists.', 403)
+      if (!hasRequiredProfileGrant(user)) {
+        throw new ModelApiError('The key owner requires a profile grant.', 403, null, 'PROFILE_GRANT_REQUIRED')
+      }
       ctx.state.user = toAuthenticatedUser(user)
       ctx.state.modelApiKey = { id: key.id, models: key.models }
       touchModelApiKey(key.id)
@@ -503,6 +527,11 @@ export async function requireUserJwt(ctx: Context, next: Next): Promise<void> {
   if (!user || user.status !== 'active') {
     ctx.status = 403
     ctx.body = { error: 'User is disabled or does not exist' }
+    return
+  }
+  if (!hasRequiredProfileGrant(user)) {
+    ctx.status = 403
+    ctx.body = { error: 'Account requires a profile grant', code: 'PROFILE_GRANT_REQUIRED' }
     return
   }
 

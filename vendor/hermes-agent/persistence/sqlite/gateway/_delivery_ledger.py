@@ -13,9 +13,10 @@ from collections.abc import Sequence
 from typing import Any, Callable, Optional, TypeVar
 
 from persistence.authority.coordination import (
-    OBLIGATION_FLOOD_MARKER, OBLIGATION_MAX_ATTEMPTS, OBLIGATION_MAX_ROWS, OBLIGATION_RECONNECTED_MARKER,
-    OBLIGATION_RETENTION_SECONDS, OBLIGATION_STALE_AFTER_SECONDS, ClaimedObligation, FailedObligationRow, OwnerStamp,
-    RecordedOwner, RetryCandidate, RetryDue, flood_not_before, is_flood_error,
+    OBLIGATION_FLOOD_MARKER, OBLIGATION_MAX_ATTEMPTS, OBLIGATION_MAX_ROWS, OBLIGATION_PEER_WAIT_MARKER,
+    OBLIGATION_RECONNECTED_MARKER, OBLIGATION_RETENTION_SECONDS, OBLIGATION_STALE_AFTER_SECONDS, ClaimedObligation,
+    FailedObligationRow, OwnerStamp, RecordedOwner, RetryCandidate, RetryDue, flood_not_before, is_flood_error,
+    is_peer_wait_error,
 )
 from sqlite_support import add_column_if_missing
 
@@ -78,16 +79,19 @@ def _prune_unlocked(conn, now: float) -> None:
 
 def _claimed_row(oid, session_key, platform, chat_id, thread_id, content, attempts, profile, *,
                  needs_marker: bool, runtime: bool = False, flood: bool = False,
-                 last_error: Optional[str] = None, routing_metadata: Optional[str] = None) -> ClaimedObligation:
+                 last_error: Optional[str] = None, routing_metadata: Optional[str] = None,
+                 peer_wait: bool = False) -> ClaimedObligation:
     """A claimed row for redelivery. A marked row names its own cause: ``flood`` gets the flood marker at boot or at
     runtime, a ``runtime`` reconnect replay the reconnect marker, and a boot-recovered crash the caller's restart
-    marker default (``marker`` None). ``last_error`` is the row's pre-claim error."""
-    marker = OBLIGATION_FLOOD_MARKER if flood else (OBLIGATION_RECONNECTED_MARKER if runtime else None)
+    marker default (``marker`` None). ``last_error`` is the row's pre-claim error. ``peer_wait`` gets the
+    peer-wait marker (the peer's fresh inbound woke it)."""
+    marker = (OBLIGATION_PEER_WAIT_MARKER if peer_wait else OBLIGATION_FLOOD_MARKER if flood
+              else OBLIGATION_RECONNECTED_MARKER if runtime else None)
     return ClaimedObligation(
         obligation_id=oid, session_key=session_key, platform=platform, chat_id=chat_id, thread_id=thread_id,
         content=content, needs_marker=needs_marker, marker=marker if needs_marker and marker else None,
-        profile=profile, runtime_recovery=runtime, last_error=last_error or None, attempts=attempts + 1,
-        routing_metadata=routing_metadata)
+        profile=profile, runtime_recovery=runtime, peer_wait=peer_wait, last_error=last_error or None,
+        attempts=attempts + 1, routing_metadata=routing_metadata)
 
 
 def _expected_profile(profile: Optional[str]) -> str:

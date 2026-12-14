@@ -1,19 +1,25 @@
 import type { Context } from 'koa'
+// overlay[matrix-server-info]: homeserver 口径=server-info 单一事实源（原六处写死 localhost:8008）
+import { getMatrixServerInfo } from '../../../custom/matrix/server-info'
 import { checkPassword, recordPasswordFailure, recordPasswordSuccess, extractIp, getLockedIps, unlockIp, unlockAll } from '../services/auth/login-limiter'
 import {
-  DEFAULT_PASSWORD,
-  DEFAULT_USERNAME,
-  bootstrapDefaultSuperAdmin,
+  createSuperAdmin,
   countActiveSuperAdmins,
   countUsers,
+  createFromMatrix,
   createUser,
   deleteUser,
+  findByMatrixUserId,
   findUserById,
   findUserByUsername,
   getUserAvatar,
   listUserProfiles,
   listUsers,
+  replaceUserProfiles,
   setUserAvatar,
+  syncMatrixMetadata,
+  updateMatrixUserAccess,
+  updateMatrixUserMetadata,
   updateUser,
   updateUsername,
   updateUserPassword,
@@ -32,6 +38,24 @@ import {
 } from '../services/app-relay/app-connections'
 import { listProfileNamesFromDisk } from '../public/profile-config'
 import { startOutboundRelayClient, stopOutboundRelayClient } from '../public/global-agent'
+// HERMES_CUSTOM[MatrixAuth] BEGIN: Matrix 管理员服务集成
+import {
+  validateMatrixToken,
+  getMatrixUserInfo,
+  listMatrixUsers as listMatrixUsersFromServer,
+  createMatrixUser as createMatrixUserOnServer,
+  resetMatrixUserPassword as resetMatrixUserPasswordOnServer,
+  setMatrixUserActive,
+  deleteMatrixUser as deleteMatrixUserOnServer,
+} from '../../../custom/matrix/admin-service'
+// HERMES_CUSTOM[MatrixAuth] END
+// HERMES_CUSTOM[SecSsrfGuard] BEGIN: SSRF 防护（登录速率限制函数已由 upstream auth.ts 顶部 import）
+import { UnsafeUrlError, assertSafeOutboundUrl } from '../../../custom/security/url-guard'
+// HERMES_CUSTOM[SecSsrfGuard] END
+// HERMES_CUSTOM[MatrixSessionStore] BEGIN: R1 每日 Brief 投递身份——登录会话本机落盘
+import { saveMatrixSession } from '../../../custom/matrix/session-store'
+// HERMES_CUSTOM[MatrixSessionStore] END
+import { provisionMatrixIdentity } from '../../../custom/platform/identity/matrix-login'
 import { getLanEndpointKind } from '../services/network/lan-discovery'
 import { getPublicSystemInfo } from '../public/system-info'
 import { config } from '../public/config'
@@ -53,6 +77,9 @@ export async function authStatus(ctx: Context) {
  */
 export async function currentUser(ctx: Context) {
   const userId = ctx.state.user?.id
+  const username = ctx.state.user?.username
+  const role = ctx.state.user?.role
+
   const user = userId ? findUserById(userId) : null
   if (!user) {
     ctx.status = 404
@@ -69,9 +96,14 @@ export async function currentUser(ctx: Context) {
       updated_at: user.updated_at,
       last_login_at: user.last_login_at,
       avatar: user.avatar || '',
-      requiresCredentialChange: process.env.HERMES_DESKTOP === 'true'
-        ? false
-        : user.username === DEFAULT_USERNAME && verifyPassword(DEFAULT_PASSWORD, user.password_hash),
+      // HERMES_CUSTOM[SecNoDefaultCred]: 出厂默认口令已移除，不再存在"未改默认密码"
+      // 状态；字段保留（API 契约），恒为 false。
+      requiresCredentialChange: false,
+      matrix_user_id: user.matrix_user_id,
+      matrix_display_name: user.matrix_display_name,
+      matrix_avatar_url: user.matrix_avatar_url,
+      matrix_homeserver_url: user.matrix_homeserver_url,
+      auth_source: user.auth_source,
     },
   }
 }
@@ -119,7 +151,7 @@ function isValidAvatarPayload(value: unknown): { ok: true; json: string } | { ok
  */
 export async function getMyAvatar(ctx: Context) {
   const userId = ctx.state.user?.id
-  if (!userId) {
+  if (userId == null) {
     ctx.status = 401
     ctx.body = { error: 'Unauthorized' }
     return
@@ -205,11 +237,25 @@ async function authenticatePasswordUser(
     ctx.body = { error: 'Invalid username or password' }
     return { ok: false }
   }
-  const user = existingUserCount === 0
-    ? bootstrapDefaultSuperAdmin(username, password)
-    : findUserByUsername(username)
+  if (existingUserCount === 0) {
+    // HERMES_CUSTOM[SecNoDefaultCred] BEGIN: 空库不再以 admin/123456 引导（安全轮 M8b）。
+    // 显式开发门：HERMES_WEB_UI_DEV_BOOTSTRAP=1 时空库首登以提交的凭据建号。
+    if (process.env.HERMES_WEB_UI_DEV_BOOTSTRAP === '1' && username && password) {
+      const created = createSuperAdmin(username, password)
+      if (created) return { ok: true, ip, user: created }
+    }
+    recordPasswordFailure(ip)
+    ctx.status = 401
+    ctx.body = {
+      error: 'No user accounts exist. Sign in with Matrix, or create one with: hermes-web-ui reset-default-login',
+      code: 'NO_USER_ACCOUNTS',
+    }
+    return { ok: false }
+  }
+  // HERMES_CUSTOM[SecNoDefaultCred] END
+  const user = findUserByUsername(username)
 
-  if (!user || user.status !== 'active' || (existingUserCount > 0 && !verifyPassword(password, user.password_hash))) {
+  if (!user || user.status !== 'active' || !verifyPassword(password, user.password_hash)) {
     recordPasswordFailure(ip)
     ctx.status = 401
     ctx.body = { error: 'Invalid username or password' }
@@ -539,7 +585,7 @@ async function localRelayMachineInfo(url: string) {
 /**
  * POST /api/auth/mcu-login
  * Authenticate with the existing username/password login for an MCU/device.
- * When remote relay is requested or a legacy relay URL is provided, connect this Ekko Studio instance to it.
+ * When remote relay is requested or a legacy relay URL is provided, connect this AIStudio instance to it.
  * Body: { token, id, account, password, url? }.
  */
 export async function microcontrollerLogin(ctx: Context) {
@@ -745,6 +791,401 @@ function validateProfiles(profiles: string[]): string | null {
   const available = new Set(listProfileNamesFromDisk())
   const missing = profiles.find(profile => !available.has(profile))
   return missing || null
+}
+
+// Helper: get admin token from config or current user
+function getMatrixAdminToken(ctx: Context): string | null {
+  // For now, use the current user's Matrix accessToken if they are admin
+  // In production, this should come from server config
+  // TODO: Read from Hermes config system
+  return null
+}
+
+/**
+ * POST /api/auth/matrix-login
+ * Authenticate with Matrix accessToken, find/create Hermes user, return JWT.
+ */
+export async function matrixLogin(ctx: Context) {
+  const { matrixAccessToken, matrixUserId, deviceId, homeserverUrl } = ctx.request.body as {
+    matrixAccessToken?: string
+    matrixUserId?: string
+    deviceId?: string
+    homeserverUrl?: string
+  }
+
+  if (!matrixAccessToken || !matrixUserId || !homeserverUrl) {
+    ctx.status = 400
+    ctx.body = { error: 'Matrix accessToken, userId, and homeserverUrl are required' }
+    return
+  }
+
+  // HERMES_CUSTOM[SecSsrfGuard] BEGIN: 登录速率限制 + SSRF 预校验
+  // matrix-login 是公开路由（authPublicRoutes），复用 passwordLogin 同款 IP 速率限制，
+  // 阻止暴力枚举 Matrix token；并在出站前预校验 homeserverUrl，拒绝指向
+  // 私有/回环/链路本地地址（防 SSRF 探测内网与云元数据、防 token 外泄到攻击者服务器）。
+  const ssrfIp = extractIp(ctx)
+  const ssrfLimit = checkPassword(ssrfIp)
+  if (!ssrfLimit.allowed) {
+    ctx.status = ssrfLimit.status
+    ctx.body = { error: 'Too many login attempts, please try again later' }
+    return
+  }
+  let safeOrigin: string
+  try {
+    // Matrix token 经 Bearer 发往 homeserver；允许 http + 私有 IP（内网/自建 homeserver 场景）。
+    safeOrigin = await assertSafeOutboundUrl(homeserverUrl, { allowHttp: true, allowPrivateIp: true })
+  } catch (err) {
+    recordPasswordFailure(ssrfIp)
+    ctx.status = 400
+    ctx.body = { error: err instanceof UnsafeUrlError ? err.message : 'Invalid homeserver URL' }
+    return
+  }
+  // HERMES_CUSTOM[SecSsrfGuard] END
+
+  // 1. Validate the Matrix token
+  const validation = await validateMatrixToken(matrixAccessToken, safeOrigin)
+  if (!validation || validation.userId !== matrixUserId) {
+    recordPasswordFailure(ssrfIp)
+    ctx.status = 401
+    ctx.body = { error: 'Invalid Matrix access token' }
+    return
+  }
+
+  // 2. Get user info from Matrix (including admin status)
+  // Use the user's own token to check their profile; admin status requires admin token
+  const matrixInfo = await getMatrixUserInfo(matrixUserId, matrixAccessToken, safeOrigin)
+
+  // 3. 零权限供应与来源绑定；只有 active 且已授权的身份才能进入会话签发段。
+  const result = await provisionMatrixIdentity({
+    matrixAccessToken,
+    matrixUserId,
+    deviceId,
+    homeserverUrl: safeOrigin,
+    matrixInfo,
+  }, {
+    findByMatrixUserId,
+    createFromMatrix,
+    listUserProfiles,
+    syncMatrixMetadata,
+    saveMatrixSession,
+    issueUserJwt,
+    countActiveSuperAdmins,
+  }).catch((err: any) => {
+    ctx.status = 500
+    ctx.body = { error: err?.message || 'Failed to issue login token' }
+    return null
+  })
+  if (!result) return
+
+  if (result.kind === 'conflict') {
+    ctx.status = 409
+    ctx.body = { error: 'Matrix identity binding requires administrator review', code: result.code }
+    return
+  }
+  if (result.kind === 'pending') {
+    ctx.status = 403
+    ctx.body = { error: result.guidance || 'Account awaits activation and profile grant', code: result.code }
+    return
+  }
+
+  const { token, user } = result
+  recordPasswordSuccess(ssrfIp)
+  ctx.body = { token, user: {
+    id: user.id,
+    username: user.username,
+    role: user.role,
+    status: user.status,
+    matrix_user_id: user.matrix_user_id,
+    matrix_display_name: user.matrix_display_name,
+    matrix_avatar_url: user.matrix_avatar_url,
+    matrix_homeserver_url: user.matrix_homeserver_url,
+    auth_source: user.auth_source,
+    created_at: user.created_at,
+    updated_at: user.updated_at,
+    last_login_at: user.last_login_at,
+  }}
+}
+
+/**
+ * GET /api/auth/matrix-users
+ * List Matrix users merged with Hermes metadata.
+ */
+export async function listMatrixUsers(ctx: Context) {
+  const adminToken = getMatrixAdminToken(ctx)
+  const homeserverUrl = getMatrixServerInfo().homeserverUrl // overlay[matrix-server-info]: 原 TODO 写死，改单一事实源
+
+  if (!adminToken) {
+    // Fallback: return only Hermes users with matrix_user_id
+    const hermesUsers = listUsers().filter(u => u.matrix_user_id)
+    ctx.body = {
+      users: hermesUsers.map(u => ({
+        matrix_user_id: u.matrix_user_id,
+        display_name: u.matrix_display_name,
+        avatar_url: u.matrix_avatar_url,
+        role: u.role,
+        status: u.status,
+        profiles: u.profiles,
+        last_login_at: u.last_login_at,
+        is_admin: false,
+        source: 'hermes',
+      })),
+      total: hermesUsers.length,
+    }
+    return
+  }
+
+  const matrixResult = await listMatrixUsersFromServer(adminToken, homeserverUrl)
+  if (!matrixResult) {
+    ctx.status = 503
+    ctx.body = { error: 'Failed to fetch users from Matrix homeserver' }
+    return
+  }
+
+  // Merge with Hermes metadata
+  const mergedUsers = matrixResult.users.map((matrixUser: { name: string; displayname: string | null; avatar_url: string | null; is_admin: boolean; deactivated: boolean }) => {
+    const hermesUser = findByMatrixUserId(matrixUser.name)
+    return {
+      matrix_user_id: matrixUser.name,
+      display_name: matrixUser.displayname || matrixUser.name.replace(/^@/, '').split(':')[0],
+      avatar_url: matrixUser.avatar_url,
+      role: hermesUser?.role || (matrixUser.is_admin ? 'super_admin' : 'admin'),
+      status: hermesUser?.status || (matrixUser.deactivated ? 'disabled' : 'active'),
+      profiles: hermesUser ? listUserProfiles(hermesUser.id).map(p => p.profile_name) : [],
+      last_login_at: hermesUser?.last_login_at || null,
+      is_admin: matrixUser.is_admin,
+      source: 'matrix',
+    }
+  })
+
+  ctx.body = { users: mergedUsers, total: matrixResult.total }
+}
+
+/**
+ * POST /api/auth/matrix-users
+ * Create a Matrix user and Hermes metadata.
+ */
+export async function createMatrixUser(ctx: Context) {
+  const body = ctx.request.body as {
+    userId?: string
+    password?: string
+    displayName?: string
+    role?: unknown
+    profiles?: unknown
+  }
+  const userId = String(body.userId || '').trim()
+  const password = String(body.password || '')
+  const role = normalizeRole(body.role || 'admin')
+  const profiles = normalizeProfiles(body.profiles)
+
+  if (!userId || !password || password.length < 6 || !role) {
+    ctx.status = 400
+    ctx.body = { error: 'Invalid userId, password (min 6 chars), or role' }
+    return
+  }
+
+  const adminToken = getMatrixAdminToken(ctx)
+  const homeserverUrl = getMatrixServerInfo().homeserverUrl // overlay[matrix-server-info]: 原 TODO 写死，改单一事实源
+
+  if (!adminToken) {
+    ctx.status = 503
+    ctx.body = { error: 'Matrix admin API not configured' }
+    return
+  }
+
+  const created = await createMatrixUserOnServer(userId, password, adminToken, homeserverUrl)
+  if (!created) {
+    ctx.status = 500
+    ctx.body = { error: 'Failed to create Matrix user' }
+    return
+  }
+
+  // Create Hermes record
+  const localpart = userId.replace(/^@/, '').split(':')[0]
+  const hermesUser = createFromMatrix({
+    matrixUserId: userId,
+    username: localpart,
+    displayName: body.displayName || localpart,
+    avatarUrl: '',
+    homeserverUrl,
+    role,
+  })
+
+  if (profiles.length > 0 && hermesUser) {
+    replaceUserProfiles(hermesUser.id, profiles, profiles[0])
+  }
+
+  ctx.status = 201
+  ctx.body = { user: hermesUser }
+}
+
+/**
+ * PUT /api/auth/matrix-users/:id
+ * Update Matrix user (Hermes metadata + Matrix profile).
+ */
+export async function updateMatrixUser(ctx: Context) {
+  const matrixUserId = decodeURIComponent(ctx.params.id)
+  const body = ctx.request.body as {
+    displayName?: string
+    role?: unknown
+    status?: unknown
+    profiles?: unknown
+  }
+
+  const role = body.role == null ? undefined : normalizeRole(body.role)
+  const status = body.status == null ? undefined : normalizeStatus(body.status)
+  const profiles = body.profiles == null ? undefined : normalizeProfiles(body.profiles)
+
+  const hermesUser = findByMatrixUserId(matrixUserId)
+  if (!hermesUser) {
+    ctx.status = 404
+    ctx.body = { error: 'User not found' }
+    return
+  }
+
+  // 激活/角色与 profile 授权必须同一事务，任一步失败不得留下部分完成状态。
+  if (profiles !== undefined) {
+    updateMatrixUserAccess(matrixUserId, {
+      role: role || undefined,
+      status: status || undefined,
+      profiles,
+      defaultProfile: profiles[0] || null,
+    })
+  } else if (role !== undefined || status !== undefined) {
+    updateMatrixUserMetadata(matrixUserId, { role: role || undefined, status: status || undefined })
+  }
+
+  // Update Matrix display name if provided
+  if (body.displayName) {
+    const adminToken = getMatrixAdminToken(ctx)
+    const homeserverUrl = hermesUser.matrix_homeserver_url || getMatrixServerInfo().homeserverUrl
+    if (adminToken) {
+      await fetch(`${homeserverUrl}/_matrix/client/v3/profile/${encodeURIComponent(matrixUserId)}/displayname`, {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bearer ${adminToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ displayname: body.displayName }),
+      })
+    }
+  }
+
+  ctx.body = { user: findByMatrixUserId(matrixUserId) }
+}
+
+/**
+ * DELETE /api/auth/matrix-users/:id
+ * Delete a Matrix user and Hermes record.
+ */
+export async function deleteMatrixUser(ctx: Context) {
+  const matrixUserId = decodeURIComponent(ctx.params.id)
+  const hermesUser = findByMatrixUserId(matrixUserId)
+
+  if (!hermesUser) {
+    ctx.status = 404
+    ctx.body = { error: 'User not found' }
+    return
+  }
+
+  if (ctx.state.user?.id === hermesUser.id) {
+    ctx.status = 400
+    ctx.body = { error: 'You cannot delete your own account' }
+    return
+  }
+
+  if (hermesUser.role === 'super_admin' && hermesUser.status === 'active' && countActiveSuperAdmins(hermesUser.id) === 0) {
+    ctx.status = 400
+    ctx.body = { error: 'At least one active super administrator is required' }
+    return
+  }
+
+  const adminToken = getMatrixAdminToken(ctx)
+  const homeserverUrl = hermesUser.matrix_homeserver_url || getMatrixServerInfo().homeserverUrl
+
+  if (adminToken) {
+    await deleteMatrixUserOnServer(matrixUserId, adminToken, homeserverUrl)
+  }
+
+  deleteUser(hermesUser.id)
+  ctx.body = { success: true }
+}
+
+/**
+ * POST /api/auth/matrix-users/:id/deactivate
+ * Activate or deactivate a Matrix user.
+ */
+export async function deactivateMatrixUser(ctx: Context) {
+  const matrixUserId = decodeURIComponent(ctx.params.id)
+  const { active } = ctx.request.body as { active?: boolean }
+
+  if (active === undefined) {
+    ctx.status = 400
+    ctx.body = { error: 'active field is required' }
+    return
+  }
+
+  const hermesUser = findByMatrixUserId(matrixUserId)
+  if (!hermesUser) {
+    ctx.status = 404
+    ctx.body = { error: 'User not found' }
+    return
+  }
+
+  if (ctx.state.user?.id === hermesUser.id && !active) {
+    ctx.status = 400
+    ctx.body = { error: 'You cannot disable your own account' }
+    return
+  }
+
+  const adminToken = getMatrixAdminToken(ctx)
+  const homeserverUrl = hermesUser.matrix_homeserver_url || getMatrixServerInfo().homeserverUrl
+
+  if (adminToken) {
+    await setMatrixUserActive(matrixUserId, active, adminToken, homeserverUrl)
+  }
+
+  updateMatrixUserMetadata(matrixUserId, { status: active ? 'active' : 'disabled' })
+  ctx.body = { success: true }
+}
+
+/**
+ * POST /api/auth/matrix-users/:id/reset-password
+ * Reset a Matrix user's password.
+ */
+export async function resetMatrixUserPassword(ctx: Context) {
+  const matrixUserId = decodeURIComponent(ctx.params.id)
+  const { password } = ctx.request.body as { password?: string }
+
+  if (!password || password.length < 6) {
+    ctx.status = 400
+    ctx.body = { error: 'Password must be at least 6 characters' }
+    return
+  }
+
+  const hermesUser = findByMatrixUserId(matrixUserId)
+  if (!hermesUser) {
+    ctx.status = 404
+    ctx.body = { error: 'User not found' }
+    return
+  }
+
+  const adminToken = getMatrixAdminToken(ctx)
+  const homeserverUrl = hermesUser.matrix_homeserver_url || getMatrixServerInfo().homeserverUrl
+
+  if (!adminToken) {
+    ctx.status = 503
+    ctx.body = { error: 'Matrix admin API not configured' }
+    return
+  }
+
+  const ok = await resetMatrixUserPasswordOnServer(matrixUserId, password, adminToken, homeserverUrl)
+  if (!ok) {
+    ctx.status = 500
+    ctx.body = { error: 'Failed to reset password' }
+    return
+  }
+
+  ctx.body = { success: true }
 }
 
 /**

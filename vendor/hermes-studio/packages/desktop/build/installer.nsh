@@ -1,6 +1,6 @@
 !macro stopStudioExecutable EXE_NAME LABEL
   IfFileExists "$INSTDIR\${EXE_NAME}" 0 studioStopDone_${LABEL}
-    DetailPrint "Stopping Ekko Studio..."
+    DetailPrint "Stopping AIStudio..."
     InitPluginsDir
     FileOpen $0 "$PLUGINSDIR\stop-hermes-studio.ps1" w
     FileWrite $0 "$$ErrorActionPreference = 'SilentlyContinue'$\r$\n"
@@ -124,13 +124,13 @@
 
 !macro stopHermesStudioProcesses
   ; Close either installed product name when upgrading across the rename.
-  !insertmacro stopStudioExecutable "Ekko Studio.exe" ekko
+  !insertmacro stopStudioExecutable "AIStudio.exe" ekko
   !insertmacro stopStudioExecutable "Hermes Studio.exe" hermes
 !macroend
 
 !macro repairHermesStudioUninstaller
   IfFileExists "$INSTDIR\${UNINSTALL_FILENAME}" 0 hermesStudioRepairDone
-    DetailPrint "Repairing Ekko Studio uninstaller..."
+    DetailPrint "Repairing AIStudio uninstaller..."
     SetOutPath "$INSTDIR"
     Delete "$INSTDIR\${UNINSTALL_FILENAME}.hermes-repair"
     ClearErrors

@@ -58,11 +58,27 @@ function getFileIcon(entry: FileEntry): string {
   return iconMap[ext] || '📄'
 }
 
+// overlay[perm]（2026-11-04 Windows 离线回归批）：/api/studio/files/read 仅
+// super_admin——非 super 用户点开文本文件 403 时原实现裸 await（未捕获
+// rejection，仅剩全局 toast 概率性一闪），Monaco 不打开且无任何本地提示，
+// 是回归唯一用户可感知缺陷；统一 catch 并对 403 给显式权限文案。
+function isForbiddenError(err: unknown): boolean {
+  return String((err as { message?: string })?.message || '').includes('API Error 403')
+}
+
 async function handlePreview(entry: FileEntry) {
   try {
     await filesStore.openPreview(entry)
-  } catch {
-    message.error(t('files.backendError'))
+  } catch (err: any) {
+    message.error(isForbiddenError(err) ? t('files.openSuperadminRequired') : t('files.backendError'))
+  }
+}
+
+async function handleOpenEditor(entry: FileEntry) {
+  try {
+    await filesStore.openEditor(entry.path)
+  } catch (err: any) {
+    message.error(isForbiddenError(err) ? t('files.openSuperadminRequired') : (err.message || t('files.backendError')))
   }
 }
 
@@ -70,7 +86,7 @@ async function handleDoubleClick(entry: FileEntry) {
   if (entry.isDir) {
     filesStore.navigateTo(entry.path)
   } else if (isTextFile(entry.name)) {
-    await filesStore.openEditor(entry.path)
+    await handleOpenEditor(entry)
   } else if (isPreviewableFile(entry.name)) {
     await handlePreview(entry)
   }
@@ -83,7 +99,7 @@ function handleContextMenu(e: MouseEvent, entry: FileEntry) {
 
 async function handleDownload(entry: FileEntry) {
   try {
-    await downloadFile(entry.path, entry.name, filesStore.currentProfile)
+    await downloadFile(entry.path, entry.name, filesStore.currentProfile, filesStore.workspaceRoot)
   } catch (err: any) {
     message.error(err.message || t('files.backendError'))
   }
@@ -125,7 +141,7 @@ async function handleDownload(entry: FileEntry) {
           <div class="file-date" :title="formatDateTitle(entry.modTime)">{{ formatDate(entry.modTime) }}</div>
           <div class="file-actions">
             <NButton v-if="isPreviewableFile(entry.name) && !entry.isDir" size="tiny" quaternary @click.stop="handlePreview(entry)" :title="t('files.preview')">👁️</NButton>
-            <NButton v-if="isTextFile(entry.name) && !entry.isDir" size="tiny" quaternary @click.stop="filesStore.openEditor(entry.path)" :title="t('files.edit')">✏️</NButton>
+            <NButton v-if="isTextFile(entry.name) && !entry.isDir" size="tiny" quaternary @click.stop="handleOpenEditor(entry)" :title="t('files.edit')">✏️</NButton>
             <NButton v-if="!filesStore.currentWorkspaceSessionId && !filesStore.currentWorkspaceRoomId && !entry.isDir" size="tiny" quaternary @click.stop="handleDownload(entry)" :title="t('files.download')">⬇️</NButton>
           </div>
         </div>

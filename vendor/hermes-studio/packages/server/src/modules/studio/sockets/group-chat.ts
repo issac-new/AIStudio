@@ -12,6 +12,8 @@ import { publishGroupMessage, publishGroupInteraction } from '../services/webhoo
 import { publishPluginObservation } from '../services/plugins/event-source'
 import { hasMessageBeforeSendHooks, transformMessageBeforeSend } from '../services/plugins/integration'
 import { Server, Socket, Namespace } from 'socket.io'
+// overlay[v14 P2B]: ChatBridge 桥事件出口（审批请求远端通知）
+import { EventEmitter } from 'node:events'
 import type { Server as HttpServer } from 'http'
 import { mkdirSync } from 'fs'
 import { basename, join } from 'path'
@@ -2045,6 +2047,16 @@ export class ChatStorage {
         return this.mapStoredMessageRow(row)
     }
 
+    // HERMES_CUSTOM[GroupChatAutoJoin] BEGIN: last message per room for unread preview sync
+    getLastMessage(roomId: string): ChatMessage | null {
+        const rows = (this.db()?.prepare(
+            'SELECT id, roomId, senderId, senderName, content, timestamp, role, tool_call_id, tool_calls, tool_name, finish_reason, reasoning, reasoning_details, reasoning_content FROM gc_messages WHERE roomId = ? ORDER BY timestamp DESC, id DESC LIMIT 1'
+        ).all(roomId) || []) as any[]
+        if (!rows.length) return null
+        return this.mapStoredMessageRow(rows[0])
+    }
+    // HERMES_CUSTOM[GroupChatAutoJoin] END
+
     addMessage(msg: ChatMessage): void {
         this.upsertMessage(msg)
     }
@@ -3294,6 +3306,8 @@ export class GroupChatServer {
     /** Map: socket.id → numeric users.id from the web UI auth (for avatar resolution) */
     private socketAuthUserIdMap = new Map<string, number>()
     readonly agentClients = new AgentClients()
+    /** overlay[v14 P2B]: 桥订阅面（ChatBridge 消费：approval.requested 等） */
+    readonly bridgeEvents = new EventEmitter()
     private roomSummaryService: GroupRoomSummaryService
     private summaryReviewService: GroupSummaryReviewService
     private messageRoutingService: GroupMessageRoutingService
@@ -3738,6 +3752,40 @@ export class GroupChatServer {
 
     getChatRunService(): GroupChatRunService | null {
         return this.chatRunService
+    }
+
+    /**
+     * overlay[v14 P2B ChatBridge→投影化（2026-10-26 九段校正 Task 3）]: 非 socket
+     * 人类消息投影——matrix 桥把远端人的话落进本地群房做展示与留痕。只持久化+
+     * 广播，不触发 agentClients 编排：agent turn 的唯一入口是本机 hermes gateway
+     * （Matrix 原生链），本桥不再当第二套编排器。房不在返回 null。
+     */
+    publishBridgeMemberMessage(input: {
+        roomId: string
+        senderId: string
+        senderName: string
+        content: string
+        mentions?: StructuredMention[]
+    }): ChatMessage | null {
+        const room = this.storage.getRoom(input.roomId)
+        if (!room) return null
+        const message: ChatMessage = {
+            id: this.generateId(),
+            roomId: input.roomId,
+            senderId: input.senderId,
+            senderName: input.senderName,
+            senderType: 'member',
+            content: input.content,
+            timestamp: Date.now(),
+            persistedAt: Date.now(),
+            role: 'user',
+            mentions: input.mentions ?? [],
+        }
+        const saved = this.storage.saveMessageAndRefreshRoom(message)
+        this.nsp.to(input.roomId).emit('message', buildOutboundGroupMessage(saved.message))
+        this.notifyGroupReply(input.roomId, saved.message)
+        this.nsp.to(input.roomId).emit('room_updated', { roomId: input.roomId, totalTokens: saved.totalTokens })
+        return saved.message
     }
 
     publishAgentAttachmentMessage(input: {
@@ -4213,6 +4261,42 @@ export class GroupChatServer {
         }
 
         logger.debug(`[GroupChat] Connected: ${userName} (socket=${socket.id}, user=${userId})`)
+
+        // HERMES_CUSTOM[GroupChatAutoJoin] BEGIN: auto-join user's visible rooms on connect
+        // so the socket receives live `message` events for unread tracking while the user
+        // is in the cockpit (not actively viewing any group room). Unread is in-memory on
+        // the client (resets on refresh — accepted). We emit `unread_sync` with the last
+        // message per room to seed the preview; unread count starts at 0.
+        if (requestedSource === 'human' && authenticatedUser) {
+            try {
+                const visibleRooms = authenticatedUser.role === 'super_admin'
+                    ? this.storage.getAllRooms()
+                    : this.storage.getRoomsForProfiles(authenticatedUser.profiles || [])
+                const sync: { roomId: string; unreadCount: number; lastMessage: { content: string; senderName: string; ts: number } | null }[] = []
+                for (const r of visibleRooms) {
+                    let room = this.rooms.get(r.id)
+                    if (!room) {
+                        room = new ChatRoom(r.id, r.name)
+                        this.rooms.set(r.id, room)
+                    }
+                    room.addOrUpdateMember(socket.id, userId, userName, description, 'human', '')
+                    if (typeof authUserId === 'number') {
+                        this.storage.addRoomMember(r.id, userId, userName, description, '', authUserId)
+                    }
+                    socket.join(r.id)
+                    const last = this.storage.getLastMessage(r.id)
+                    sync.push({
+                        roomId: r.id,
+                        unreadCount: 0,
+                        lastMessage: last ? { content: last.content ?? '', senderName: last.senderName ?? '', ts: typeof last.timestamp === 'number' ? last.timestamp : Date.now() } : null,
+                    })
+                }
+                socket.emit('unread_sync', sync)
+            } catch (err) {
+                logger.info(`[GroupChat] auto-join failed for ${userName}: ${(err as Error).message}`)
+            }
+        }
+        // HERMES_CUSTOM[GroupChatAutoJoin] END
 
         socket.on('join', (data: { roomId?: string; name?: string; historyLimit?: number }, ack?: (response?: unknown) => void) => this.handleJoin(socket, data, ack))
         socket.on('load_pending_approvals', (_data: unknown, ack?: (response?: unknown) => void) => {
@@ -5500,6 +5584,8 @@ export class GroupChatServer {
             requestedAt: Date.now(),
         }
         this.pendingApprovalRoutes.set(routeKey, pendingRoute)
+        // overlay[v14 P2C]: 桥订阅面广播（ChatBridge → matrix 房间远端通知）
+        this.bridgeEvents.emit('approval.requested', pendingRoute)
         this.schedulePendingApprovalExpiry(routeKey, pendingRoute)
         if (!pendingRoute.ownerMemberId) {
             logger.warn(`[GroupChat] approval ${data.approval_id} has no Agent owner in room ${roomId}`)

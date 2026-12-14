@@ -1,6 +1,7 @@
 // API 面枚举器纯函数测试（批五变更 3，规格 2026-12-10-retro-batch5-gate-infrastructure）。
-// 覆盖：挂载点分类、静态抽取（单模块）与额外模块抽取、'/router' 路径片段不误报、
-// resolveRouterMount 的 extraModules 合并。加载读栈的主流程靠真树 observe 实测（见规格验证节）。
+// 覆盖：挂载点分类、运行期读栈（带前缀路由器不叠写）、静态抽取（单模块）与额外模块抽取、
+// '/router' 路径片段不误报、resolveRouterMount 的 extraModules 合并。加载读栈的主流程靠真树 observe
+// 实测（见规格验证节），登记端点面对路由政策的逐条交叉核对另见 api-contract-policy-crosscheck 守门。
 import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -11,8 +12,31 @@ import {
   extractStaticRoutes,
   findMountExpressions,
   resolveRouterMount,
+  routerEndpoints,
   type SupplementDeclaration,
 } from '../api-surface-enumeration'
+
+describe('运行期读栈', () => {
+  it('带 opts.prefix 的路由器：层路径已含前缀，直接取用，不再叠拼前缀', () => {
+    // @koa/router 在 register 末尾对每个路由层执行 setPrefix(opts.prefix)，stack 里的 path 已是全路径。
+    const router = {
+      opts: { prefix: '/api/approvals' },
+      stack: [
+        { path: '/api/approvals/pending', methods: ['GET', 'HEAD'] },
+        { path: '/api/approvals/:id/decide', methods: ['POST'] },
+        { path: '(.*)', methods: [] },
+        { path: /^\/api\/x\//, methods: ['GET'] },
+      ],
+    }
+    expect(routerEndpoints(router)).toEqual({
+      endpoints: [
+        { method: 'GET', path: '/api/approvals/pending' },
+        { method: 'POST', path: '/api/approvals/:id/decide' },
+      ],
+      regexpRoutes: [String(/^\/api\/x\//)],
+    })
+  })
+})
 
 describe('挂载点分类', () => {
   it('routes()/allowedMethods()/中间件三分类，表达式空白归一', () => {

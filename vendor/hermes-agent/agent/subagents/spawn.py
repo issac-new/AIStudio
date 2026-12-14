@@ -50,6 +50,7 @@ from agent.subagents.registry import (
 )
 from tools.delegate_tool_tasks import (
     _MAX_TASK_IMAGES, _coerce_task_images, _coerce_task_schemas, _normalize_task_images, _normalize_task_list,
+    _validate_strict_flags,
 )
 from agent.subagents.tuning import pin_child_service_tier
 from agent.subagents.toolsets import (
@@ -504,6 +505,7 @@ def _build_children(
     top_role: str, max_iterations: int, parent_agent,
     live_deleg_id: Optional[str], live_writers: list, task_images: Optional[list[Optional[list[str]]]] = None,
     rebuild: Optional[list[dict[str, Any]]] = None,
+    task_strict: Optional[list[bool]] = None,
 ) -> tuple[list[tuple], Optional[str]]:
     """Build every child on the main thread (construction is not thread-safe), each on its task's route;
     ``(children, None)`` or ``([], error)`` on an explicit-pin preflight failure. ``rebuild`` (action='continue')
@@ -539,6 +541,10 @@ def _build_children(
         if _task_schema is not None:
             with _quiet("Could not attach output schema to child %d", i):
                 child._delegate_output_schema = _task_schema
+        # 补丁 771：严格合同标志与 schema 同点附着（child_run 结果判定读取）。
+        if task_strict and i < len(task_strict) and task_strict[i]:
+            with _quiet("Could not attach strict flag to child %d", i):
+                child._delegate_strict_output = True
         # Validated per-task images; absent on image-less tasks, which keep the text-only goal turn.
         _t_images = task_images[i] if task_images and i < len(task_images) else None
         if _t_images:
@@ -667,6 +673,11 @@ def delegate_task(
     if not err:
         task_schemas, err = _coerce_task_schemas(task_list, output_schema)
     if not err:
+        # 补丁 771：strict_output_schema 预检（spawn 前）——非布尔或 strict 无 schema
+        # 即拒绝整个调用，不烧任何子代理。
+        err = _validate_strict_flags(task_list, task_schemas)
+    task_strict_flags = [bool(t.get("strict_output_schema")) for t in (task_list or [])]
+    if not err:
         task_images, err = _coerce_task_images(task_list, images)
     if not err:
         # One route per task from the active delegation provider (delegation.backend), or from credentials_cfg
@@ -719,6 +730,7 @@ def delegate_task(
     children, err = _build_children(
         task_list, task_schemas, routes, top_role=top_role, max_iterations=default_max_iter, parent_agent=parent_agent,
         live_deleg_id=live_deleg_id, live_writers=live_writers, task_images=task_images,
+        task_strict=task_strict_flags,
     )
     if err:
         return tool_error(err)

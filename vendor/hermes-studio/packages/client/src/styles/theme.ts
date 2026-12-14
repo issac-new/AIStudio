@@ -9,10 +9,10 @@ import {
 
 export const lightThemeOverrides: GlobalThemeOverrides = {
   common: {
-    primaryColor: '#333333',
-    primaryColorHover: '#1a1a1a',
-    primaryColorPressed: '#000000',
-    primaryColorSuppl: '#333333',
+    primaryColor: '#0891b2',
+    primaryColorHover: '#0e7490',
+    primaryColorPressed: '#155e75',
+    primaryColorSuppl: '#0891b2',
     bodyColor: '#fafafa',
     cardColor: '#ffffff',
     modalColor: '#ffffff',
@@ -94,10 +94,10 @@ export const lightThemeOverrides: GlobalThemeOverrides = {
 
 export const darkThemeOverrides: GlobalThemeOverrides = {
   common: {
-    primaryColor: '#e0e0e0',
-    primaryColorHover: '#f5f5f5',
-    primaryColorPressed: '#ffffff',
-    primaryColorSuppl: '#e0e0e0',
+    primaryColor: '#22d3ee',
+    primaryColorHover: '#67e8f9',
+    primaryColorPressed: '#a5f3fc',
+    primaryColorSuppl: '#22d3ee',
     bodyColor: '#1a1a1a',
     cardColor: '#2a2a2a',
     modalColor: '#2a2a2a',

@@ -1,6 +1,6 @@
 import type { HermesRuntimeAvailability } from '../../../../../shared/hermes-runtime'
 
-export type AgentStatusId = 'hermes' | 'ekko-agent' | 'claude-code' | 'codex' | 'pi' | 'grok' | 'opencode' | 'dsh' | 'cursor' | 'antigravity' | 'qwen' | 'kimi' | 'codebuddy' | 'qoder' | 'copilot' | 'zcode'
+export type AgentStatusId = 'hermes' | 'ekko-agent' | 'claude-code' | 'codex' | 'pi' | 'grok' | 'opencode' | 'mimo' | 'dsh' | 'cursor' | 'antigravity' | 'qwen' | 'kimi' | 'codebuddy' | 'qoder' | 'copilot' | 'zcode'
 
 export type AgentStatusSource =
   | 'managed-runtime'
@@ -49,9 +49,12 @@ export interface AgentAvailabilitySnapshot {
   revision: number
   updatedAt: string
   agents: AgentAvailabilityRecord[]
+  /** hermes 本体就绪（installed+source 就绪+path 在位）——普通账号可用性判定用，
+   *  不泄漏 path 本身（G2 2026-10-10：/api/agents/status 仅超管，群聊/档案面改吃本端点） */
+  hermesReady?: boolean
 }
 
-const AGENT_ORDER: AgentStatusId[] = ['hermes', 'ekko-agent', 'claude-code', 'codex', 'pi', 'grok', 'opencode', 'dsh', 'cursor', 'antigravity', 'qwen', 'kimi', 'codebuddy', 'qoder', 'copilot', 'zcode']
+const AGENT_ORDER: AgentStatusId[] = ['hermes', 'ekko-agent', 'claude-code', 'codex', 'pi', 'grok', 'opencode', 'mimo', 'dsh', 'cursor', 'antigravity', 'qwen', 'kimi', 'codebuddy', 'qoder', 'copilot', 'zcode']
 
 const DEFAULTS: Record<AgentStatusId, Omit<AgentStatusRecord, 'updatedAt'>> = {
   qwen: { id: 'qwen', name: 'Qwen Code', provider: 'Alibaba', kind: 'coding-agent', installed: false, version: '', source: 'not-installed', path: '', error: '', installations: [] },
@@ -72,10 +75,22 @@ const DEFAULTS: Record<AgentStatusId, Omit<AgentStatusRecord, 'updatedAt'>> = {
     error: '',
     installations: [],
   },
+  mimo: {
+    id: 'mimo',
+    name: 'MiMo Code',
+    provider: 'Xiaomi MiMo',
+    kind: 'coding-agent',
+    installed: false,
+    version: '',
+    source: 'not-installed',
+    path: '',
+    error: '',
+    installations: [],
+  },
   'ekko-agent': {
     id: 'ekko-agent',
     name: 'Ekko',
-    provider: 'Ekko Studio',
+    provider: 'AIStudio',
     kind: 'built-in',
     installed: true,
     version: '',
@@ -230,7 +245,9 @@ export function getAgentStatusSnapshot(): AgentStatusSnapshot {
 }
 
 export function getAgentAvailabilitySnapshot(): AgentAvailabilitySnapshot {
+  const hermes = records.get('hermes')
   return {
+    hermesReady: Boolean(hermes?.installed && hermes.source !== 'not-installed' && hermes.path),
     revision,
     updatedAt,
     agents: AGENT_ORDER.map(id => {

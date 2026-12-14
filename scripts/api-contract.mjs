@@ -173,24 +173,106 @@ function listSourceFiles(dir) {
   return out
 }
 
-/** 方法推断：字面量所在行与上一行里找显式方法标记；找不到按 GET 记并计入未解析数。 */
-export function inferMethod(lines, index) {
-  // 先看当前行自己的标记，再回看上一行——上一行的 curl -X 不该污染当前行的推断。
-  const line = lines[index] ?? ''
-  for (const source of [line, [lines[index - 1] ?? '', line].join('\n')]) {
-    const curl = /curl\s+[^]*?-X\s*(DELETE|PUT|PATCH|POST|GET)\b/.exec(source)
-    if (curl) return { method: curl[1], resolved: true }
-    const explicit = /method:\s*['"]?(DELETE|PUT|PATCH|POST|GET)['"]?/.exec(source)
-    if (explicit) return { method: explicit[1], resolved: true }
-    const cli = /\b(?:studio|hermes)\s+(DELETE|PUT|PATCH|POST|GET)\s+\S*\/api\//.exec(source)
-    if (cli) return { method: cli[1], resolved: true }
-    const verbs = /\.(?:del|remove)\s*\(|\bmethod\s*=\s*['"]?(DELETE|PUT|PATCH|POST)['"]?/.exec(source)
-    if (verbs) {
-      const m = verbs[1] ?? 'DELETE'
-      return { method: m, resolved: true }
+/** 行首括号深度：只数圆括号与方括号，引号内不计。大于 0 表示这一行是前面开起的调用的续行。 */
+function bracketDepthAtLineStart(lines, index) {
+  let depth = 0
+  for (let i = 0; i < index; i += 1) {
+    const code = (lines[i] ?? '').replace(/(['"`])(?:\\.|(?!\1).)*\1/g, '')
+    for (const ch of code) {
+      if (ch === '(' || ch === '[') depth += 1
+      else if (ch === ')' || ch === ']') depth = Math.max(0, depth - 1)
     }
   }
+  return depth
+}
+
+/** 字面量之后、同一层实参表之内的原文：字面量后紧跟逗号（后面还有实参）才往下看，走到配对的右括号为止，
+ *  最多 10 行。跨行调用把 method 选项写在后几行时靠它取到。 */
+function argsAfterLiteral(lines, index, literalEnd) {
+  const first = (lines[index] ?? '').slice(literalEnd)
+  if (!/^\s*,/.test(first)) return ''
+  const chunks = [first]
+  let depth = 0
+  for (let i = index; i < Math.min(lines.length, index + 10); i += 1) {
+    const text = i === index ? first : (lines[i] ?? '')
+    let quote = ''
+    for (let c = 0; c < text.length; c += 1) {
+      const ch = text[c]
+      if (quote) {
+        if (ch === '\\') c += 1
+        else if (ch === quote) quote = ''
+        continue
+      }
+      if (ch === "'" || ch === '"' || ch === '`') quote = ch
+      else if (ch === '(' || ch === '[' || ch === '{') depth += 1
+      else if (ch === ')' || ch === ']' || ch === '}') {
+        if (depth === 0) return chunks.join('\n')
+        depth -= 1
+      }
+    }
+    if (i !== index) chunks.push(text)
+  }
+  return chunks.join('\n')
+}
+
+/** 包住这个字面量的那一次调用的原文：从调用名起，到字面量之后同一层实参表为止。
+ *  本行找不到开括号（curl、命令行一行流）就取本行字面量之前的部分；本行是续行时把上一行接在前面。 */
+function callTextAroundLiteral(lines, index, start, end) {
+  const line = lines[index] ?? ''
+  let depth = 0
+  let from = 0
+  for (let c = start - 1; c >= 0; c -= 1) {
+    const ch = line[c]
+    if (ch === ')' || ch === ']' || ch === '}') depth += 1
+    else if (ch === '(' || ch === '[' || ch === '{') {
+      if (depth === 0) {
+        from = c
+        while (from > 0 && /[\w$.]/.test(line[from - 1])) from -= 1
+        break
+      }
+      depth -= 1
+    }
+  }
+  const continuation = index > 0 && bracketDepthAtLineStart(lines, index) > 0
+  const before = `${continuation ? `${lines[index - 1] ?? ''}\n` : ''}${line.slice(from, start)}`
+  return { before, after: argsAfterLiteral(lines, index, end) }
+}
+
+/** 方法推断：只在包住这个字面量的那次调用的原文里找显式方法标记；找不到按 GET 记并计入未解析数。
+ *  上下文不取「上一行」——并列的两个调用各占一行时，上一行的标记与本行无关（2026-12-12 实录：
+ *  紧邻两行一个带 POST、一个不带，后者被判 POST；路径叠写修复后消费者矩阵门首次真核对，把它查了出来）。 */
+export function inferMethod(lines, index, literalStart = -1, literalEnd = -1) {
+  const line = lines[index] ?? ''
+  let start = literalStart
+  let end = literalEnd
+  if (start < 0 || end < 0) {
+    const first = /(['"`])\/api\/[^'"`]*\1/.exec(line)
+    start = first?.index ?? 0
+    end = first ? first.index + first[0].length : line.length
+  }
+  const { before, after } = callTextAroundLiteral(lines, index, start, end)
+  // 位置参数形态：call('POST', 路径, 请求体)——紧挨在路径之前的方法字面量。
+  const leading = /['"`](DELETE|PUT|PATCH|POST|GET)['"`]\s*,\s*$/.exec(before)
+  if (leading) return { method: leading[1], resolved: true }
+  const source = `${before}${line.slice(start, end)}${after}`
+  const curl = /curl\s+[^]*?-X\s*(DELETE|PUT|PATCH|POST|GET)\b/.exec(source)
+  if (curl) return { method: curl[1], resolved: true }
+  const explicit = /method\s*:\s*['"]?(DELETE|PUT|PATCH|POST|GET)['"]?/.exec(source)
+  if (explicit) return { method: explicit[1], resolved: true }
+  const cli = /\b(?:studio|hermes)\s+(DELETE|PUT|PATCH|POST|GET)\s+\S*\/api\//.exec(source)
+  if (cli) return { method: cli[1], resolved: true }
+  const verbs = /\.(?:del|remove)\s*\(|\bmethod\s*=\s*['"]?(DELETE|PUT|PATCH|POST)['"]?/.exec(source)
+  if (verbs) return { method: verbs[1] ?? 'DELETE', resolved: true }
   return { method: 'GET', resolved: false }
+}
+
+/** 消费者字面量是否落在一条提供面路径模式上：段数相同、静态段逐段相等、参数段（`:id`、`*`）任意。
+ *  只做字符串前缀会把更长的字面量错归到较短的接口上——推演探针拿不存在的编号调
+ *  `/interventions/<编号>/feedback`，曾被前缀规则归到 `/interventions` 列表接口（2026-12-12 实录）。 */
+export function matchesRoutePattern(patternPath, literalSegments) {
+  const patternSegments = patternPath.split('/')
+  if (patternSegments.length !== literalSegments.length) return false
+  return patternSegments.every((segment, i) => segment.startsWith(':') || segment === '*' || segment === literalSegments[i])
 }
 
 /** 消费者扫描：四个根的 /api/ 字面量 → 逐消费者期望（端点级）＋未解析/未匹配计数。
@@ -222,7 +304,8 @@ export function scanConsumers(provKeys, roots = CONSUMER_ROOTS) {
           }
           const path = raw.replace(/\?.*$/, '').replace(/\/+$/, '') || '/'
           // 归一到提供面模式：按「路径」匹配（方法由调用处推断，提供面同路径常多方法）。
-          // 完全相等优先；否则前缀匹配（调用处常见拼具体 id 的前缀字面量），歧义不硬归一；
+          // 完全相等优先；否则按段匹配（拼了具体编号的字面量）或段边界上的前缀匹配（只写到前缀的字面量），
+          // 歧义不硬归一；
           // 匹配不到提供面的是真缺口，进 unmatched 评审面。
           // 键形如「METHOD path」：方法名长度不一（GET 3 字符、POST/DELETE/PATCH 5/6/5），
           // 必须按空格定位取路径，slice(4) 会让非 GET 方法带前导空格永不命中。
@@ -231,12 +314,16 @@ export function scanConsumers(provKeys, roots = CONSUMER_ROOTS) {
           if (provPaths.has(path)) normalized = path
           else {
             const hits = []
+            const literalSegments = path.split('/')
             for (const p of provPaths) {
-              if (p.startsWith(path) || path.startsWith(p.replace(/:[^/]+/g, 'x'))) hits.push(p)
+              // 调用处只写到前缀：提供面路径以它为前缀且落在段边界上。
+              if (p.startsWith(`${path}/`)) hits.push(p)
+              // 拼了具体编号的字面量：段数相同、静态段相等、参数段任意。
+              else if (matchesRoutePattern(p, literalSegments)) hits.push(p)
             }
             if (hits.length === 1) normalized = hits[0]
           }
-          const inf = inferMethod(lines, i)
+          const inf = inferMethod(lines, i, m.index, m.index + m[0].length)
           if (!inf.resolved) unresolved += 1
           if (normalized === null) {
             unmatchedCount += 1

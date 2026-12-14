@@ -1,4 +1,6 @@
 import { getSkillFileProvider } from '../../studio/public/skill-files'
+// overlay[skillgov] 三段治理第一段：导入即注册扫描（fail-soft——扫描失败不遮蔽导入结果）
+import { recordSkillScan } from '../../../custom/skillgov/skill-scan'
 import { assertCodingAgentSkillWritable, isSharedCodingAgentSkill } from '../../studio/public/shared-skills'
 import { mkdir, readdir, readFile, realpath, rm, stat, writeFile, cp } from 'fs/promises'
 import { homedir, tmpdir } from 'os'
@@ -772,6 +774,48 @@ export async function listFiles(ctx: any) {
   }
 }
 
+/** GET /api/hermes/skills/:category/:skill/export — 技能目录实时打包为 ZIP 下载（736）。
+ *  来源策略：builtin/hub/local 可导出；external（external_dirs 只读挂载）403——
+ *  getSkillSource 只产 builtin/hub/local 三值，external 判定等价于「解析出的目录
+ *  不在本仓技能树内」（isPathWithin），可能是他人版权资产，导出即再分发。 */
+export async function exportSkill(ctx: any) {
+  const { category } = ctx.params
+  const name = String((ctx.params as any)?.skill || '')
+  try {
+    const skillsDir = requestTargetSkillsDir(ctx)
+    const skillDir = await resolveSkillDirForTarget(ctx, category, name)
+    if (!skillDir) {
+      ctx.status = 404
+      ctx.body = { error: 'Skill not found' }
+      return
+    }
+    if (!isPathWithin(skillDir, skillsDir)) {
+      ctx.status = 403
+      ctx.body = { error: 'External skills (read-only mounted directories) cannot be exported' }
+      return
+    }
+    // 打包前先量体：超限直接 413，不把大目录读进内存（实时打包不缓存，技能可变）
+    let totalBytes = 0
+    for (const f of await listFilesRecursive(skillDir, '')) {
+      totalBytes += (await stat(join(skillDir, f.path))).size
+      if (totalBytes > MAX_SKILL_EXPORT_SIZE) {
+        ctx.status = 413
+        ctx.body = { error: `Skill directory too large to export (max ${MAX_SKILL_EXPORT_SIZE / 1024 / 1024}MB)` }
+        return
+      }
+    }
+    const zip = new AdmZip()
+    zip.addLocalFolder(skillDir, name)
+    ctx.type = 'application/zip'
+    ctx.attachment(`${name.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_')}.zip`)
+    ctx.set('Cache-Control', 'no-store')
+    ctx.body = await zip.toBufferPromise()
+  } catch (err: any) {
+    ctx.status = 500
+    ctx.body = { error: err.message }
+  }
+}
+
 export async function readFile_(ctx: any) {
   const filePath = (ctx.params as any).path
   const profileSkillsDir = requestTargetSkillsDir(ctx)
@@ -861,6 +905,13 @@ export async function pin_(ctx: any) {
 
 const MAX_SKILL_UPLOAD_SIZE = 50 * 1024 * 1024 // 50MB
 const MAX_SKILL_CONTENT_SIZE = 1024 * 1024 // 1MB
+// 导入三道限（736）：既有 MAX_SKILL_UPLOAD_SIZE 只限压缩包上传字节，高压缩比
+// zip 解压后可放大数千倍（zip-bomb），故加单 entry / 解压总量 / entry 数三道闸。
+const MAX_SKILL_ENTRY_SIZE = 50 * 1024 * 1024 // 单 entry 解压上限 50MB
+const MAX_SKILL_UNCOMPRESSED = 200 * 1024 * 1024 // 全包解压累计上限 200MB
+const MAX_SKILL_ENTRIES = 20000 // entry 数上限（防小文件风暴拖垮解包）
+// 导出体积上限（736）：打包前累计目录字节数，超限 413——与导入解压总量同档
+const MAX_SKILL_EXPORT_SIZE = 200 * 1024 * 1024 // 200MB
 
 function isValidSkillName(name: string): boolean {
   // Reject empty / path traversal / absolute paths
@@ -1155,6 +1206,8 @@ export async function importSkill(ctx: any) {
 
   let skillName = ''
   let stagingDir = ''
+  // overlay[skillgov] 两分支各自的 targetDir 提升到共享作用域（导入成功后的注册扫描要用）
+  let importedSkillDir: string | undefined
 
   try {
     if (isSingleZip) {
@@ -1176,7 +1229,17 @@ export async function importSkill(ctx: any) {
       }
 
       try {
-        for (const entry of zip.getEntries()) {
+        // 三道限之一（736）：entry 数在解包循环口一次判完（防小文件风暴）
+        const zipEntries = zip.getEntries()
+        if (zipEntries.length > MAX_SKILL_ENTRIES) {
+          ctx.status = 413
+          ctx.body = { error: `Too many zip entries: ${zipEntries.length} (max ${MAX_SKILL_ENTRIES})` }
+          return
+        }
+        // 三道限之二/三：单 entry 头部声明尺寸预检 + 解出实际字节复核并累计总量
+        //（头部声明可伪造，getData 的真实长度才是闸——照 theme archive readEntry 的不信声明原则）
+        let totalUncompressed = 0
+        for (const entry of zipEntries) {
           // Normalise to forward slashes; adm-zip uses POSIX separators internally
           // but be defensive.
           const rel = entry.entryName.replace(/\\/g, '/')
@@ -1196,8 +1259,25 @@ export async function importSkill(ctx: any) {
             await mkdir(dest, { recursive: true })
             continue
           }
+          if (entry.header.size > MAX_SKILL_ENTRY_SIZE) {
+            ctx.status = 413
+            ctx.body = { error: `Zip entry too large: ${rel} declared ${entry.header.size} bytes (max ${MAX_SKILL_ENTRY_SIZE})` }
+            return
+          }
+          const data = entry.getData()
+          if (data.length > MAX_SKILL_ENTRY_SIZE) {
+            ctx.status = 413
+            ctx.body = { error: `Zip entry too large: ${rel} inflated to ${data.length} bytes (max ${MAX_SKILL_ENTRY_SIZE})` }
+            return
+          }
+          totalUncompressed += data.length
+          if (totalUncompressed > MAX_SKILL_UNCOMPRESSED) {
+            ctx.status = 413
+            ctx.body = { error: `Zip uncompressed total exceeds limit (${totalUncompressed} bytes, max ${MAX_SKILL_UNCOMPRESSED})` }
+            return
+          }
           await mkdir(dirname(dest), { recursive: true })
-          await writeFile(dest, entry.getData())
+          await writeFile(dest, data)
         }
       } catch (err: any) {
         ctx.status = 400
@@ -1256,6 +1336,7 @@ export async function importSkill(ctx: any) {
       }
       await mkdir(targetRoot, { recursive: true })
       await cp(skillSrcDir, targetDir, { recursive: true })
+      importedSkillDir = targetDir
     } else {
       // ============ FOLDER MODE (multiple files with relative paths) ============
       // Determine top-level dir name from the first segment of every relative path
@@ -1335,9 +1416,19 @@ export async function importSkill(ctx: any) {
       }
 
       await cp(stagingSkillDir, targetDir, { recursive: true })
+      importedSkillDir = targetDir
     }
 
-    ctx.body = { success: true, name: skillName }
+    // overlay[skillgov] 导入成功即扫描（注册扫描锚点；dangerous 随响应警示，装载期执法见工具瀑布钩子）
+    let scanBlock: { verdict: string; findingsCount: number; findings: unknown[] } | undefined
+    if (importedSkillDir) {
+      try {
+        const scanned = recordSkillScan(importedSkillDir)
+        scanBlock = { verdict: scanned.verdict, findingsCount: scanned.findings.length, findings: scanned.findings.slice(0, 8) }
+      } catch { /* 扫描失败不遮蔽导入结果 */ }
+    }
+
+    ctx.body = { success: true, name: skillName, ...(scanBlock ? { scan: scanBlock } : {}) }
   } catch (err: any) {
     ctx.status = err.status || 500
     ctx.body = { error: err.message }

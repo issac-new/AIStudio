@@ -1,10 +1,12 @@
 import type { Message } from '@/stores/hermes/chat'
+import { isSurfaceToolName } from '@/custom/chat/ekko-ui/protocol'
 
 export function groupCompletedToolsByRun(messages: Message[], ungroupedMessageId?: string | null): Message[] {
   const toolsByRun = new Map<string, Message[]>()
   for (const message of messages) {
     const runId = message.runMarker?.trim()
-    if (message.id === ungroupedMessageId || message.role !== 'tool' || message.toolStatus === 'running' || !runId) continue
+    // 交互 Surface 是界面不是轨迹：永不并入工具折叠组。
+    if (message.id === ungroupedMessageId || message.role !== 'tool' || isSurfaceToolName(message.toolName) || message.toolStatus === 'running' || !runId) continue
     const tools = toolsByRun.get(runId) || []
     tools.push(message)
     toolsByRun.set(runId, tools)
@@ -14,7 +16,7 @@ export function groupCompletedToolsByRun(messages: Message[], ungroupedMessageId
   const emittedRuns = new Set<string>()
   const grouped: Message[] = []
   for (const message of messages) {
-    const runId = message.id !== ungroupedMessageId && message.role === 'tool' && message.toolStatus !== 'running'
+    const runId = message.id !== ungroupedMessageId && message.role === 'tool' && !isSurfaceToolName(message.toolName) && message.toolStatus !== 'running'
       ? message.runMarker?.trim()
       : undefined
     if (!runId) {

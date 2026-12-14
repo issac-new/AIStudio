@@ -260,6 +260,12 @@ export const useGroupChatStore = defineStore('groupChat', () => {
         return `${roomId}:${clarifyId}`
     }
     const totalMessages = ref(0)
+    // Unread tracking
+    const unreadCounts = ref<Record<string, number>>({})
+    const lastMessageMap = ref<Record<string, { content: string; senderName: string; ts: number }>>({})
+    function clearRoomUnread(roomId: string) { if (unreadCounts.value[roomId]) { const next = { ...unreadCounts.value }; delete next[roomId]; unreadCounts.value = next } }
+    function clearAllUnread() { unreadCounts.value = {} }
+    function getRoomUnread(roomId: string): number { return unreadCounts.value[roomId] ?? 0 }
     const loadedMessageCount = ref(0)
     const hasMoreBefore = ref(false)
     const isLoadingOlderMessages = ref(false)
@@ -1629,6 +1635,15 @@ export const useGroupChatStore = defineStore('groupChat', () => {
     async function loadRooms() {
         try {
             const res = await listRooms()
+            // HERMES_CUSTOM[GroupRoomsShapeGuard] BEGIN: rooms 形态守卫（overlay 710）——
+            // 回包无 rooms 数组（网关降级/错误体 200）时保留既有列表并提示，禁把
+            // undefined 写进状态：GroupChatView 的 rooms.length 随即 TypeError、群时间线
+            // 整页不挂载（run23 间歇实录第二根源；第一根源 activeRoom 竞态已根治）。
+            if (!Array.isArray(res?.rooms)) {
+                error.value = '房间列表回包形态异常（无 rooms 数组），已保留既有列表'
+                return
+            }
+            // HERMES_CUSTOM[GroupRoomsShapeGuard] END
             rooms.value = res.rooms
             sortRoomsByActivity()
         } catch (err: any) {
@@ -2069,6 +2084,11 @@ export const useGroupChatStore = defineStore('groupChat', () => {
     }
 
     return {
+        unreadCounts,
+        lastMessageMap,
+        clearRoomUnread,
+        clearAllUnread,
+        getRoomUnread,
         // State
         connected,
         currentRoomId,

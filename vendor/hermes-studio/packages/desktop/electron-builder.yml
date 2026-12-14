@@ -1,9 +1,9 @@
-appId: com.hermeswebui.studio
-productName: Ekko Studio
+appId: com.swarmstudio.app
+productName: SwarmStudio
 copyright: Copyright © 2026
 
 protocols:
-  - name: Ekko Studio provider import
+  - name: AIStudio provider import
     schemes:
       - ekko-studio
 
@@ -19,7 +19,7 @@ publish:
 buildDependenciesFromSource: false
 nodeGypRebuild: false
 npmRebuild: false
-afterPack: "./scripts/verify-packaged-webui.mjs"
+afterPack: "./scripts/after-pack-combined.cjs"
 
 files:
   - "dist/**/*"
@@ -51,7 +51,7 @@ extraResources:
       - "dist/**"
       - "!packages/desktop/**"
       # Exclude repository-root development files without dropping nested
-      # runtime assets such as dist/ekko-skills/*/scripts/**.
+      # runtime assets such as dist/studio-skills/*/scripts/**.
       - "!.git/**"
       - "!.github/**"
       - "!docs/**"
@@ -67,6 +67,10 @@ extraResources:
     to: "webui/node_modules"
     filter:
       - "**/*"
+      # 排除 Vite 缓存（deps_temp_* 家族可达 GB 级，绝不能进生产包；2.25 轮 patch 281
+      # 语义，补丁系列折叠时随 111 孤儿化丢失，本补丁按 extraResources 新结构重建）
+      - "!.vite/**"
+      - "!.tmp/**"
       # Drop other-platform node-pty prebuilds (saves ~45MB)
       - "!node-pty/prebuilds/!(${platform}-${arch})/**"
       # Linux has no bundled prebuild and loads the native module compiled by
@@ -94,15 +98,19 @@ mac:
   entitlements: build/entitlements.mac.plist
   entitlementsInherit: build/entitlements.mac.inherit.plist
   extendInfo:
-    NSMicrophoneUsageDescription: "Ekko Studio uses the microphone for voice conversations and speech transcription."
-  artifactName: "Ekko.Studio-${version}-${arch}.${ext}"
+    NSMicrophoneUsageDescription: "AIStudio uses the microphone for voice conversations and speech transcription."
+  artifactName: "SwarmStudio-${version}-${os}-${arch}.${ext}"
 
 win:
   icon: build/icon.ico
   target:
     - target: nsis
       arch: [x64, arm64]
-  artifactName: "Ekko.Studio-${version}-${arch}.${ext}"
+    # zip 为本机分发交付物（nsis 依赖 Rosetta 跑 x64 makensis，-86 在案惯例非交付物；
+    # 2.25 轮 patch 109 语义，系列折叠时孤儿化，本补丁按 v0.7.25 结构重建）
+    - target: zip
+      arch: [x64]
+  artifactName: "SwarmStudio-${version}-${os}-${arch}.${ext}"
 
 linux:
   syncDesktopName: true
@@ -113,7 +121,7 @@ linux:
     - target: deb
       arch: [x64]   # fpm has no arm64 binary; deb only on x64
   category: Development
-  artifactName: "Ekko.Studio-${version}-${arch}.${ext}"
+  artifactName: "SwarmStudio-${version}-${os}-${arch}.${ext}"
 
 deb:
   afterInstall: build/linux-after-install.tpl
