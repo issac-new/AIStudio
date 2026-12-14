@@ -1,9 +1,10 @@
-import { createPersonProject, listPersonProjects } from '../../repositories/person-projects'
-import { personMemories } from './memory'
+import { createPersonProject, hasProjectCollaboration, listPersonProjects, renamePersonProject } from '../../repositories/person-projects'
+import { deletePersonProjectMemory, personMemories } from './memory'
 import { readPersonSession, personChatBusy } from './chat-agent'
 import { personError, personRevision, personText } from '../../contracts/person'
-import { personSettings, savePersonSettings,
+import { personDb, personSettings, personTransaction, savePersonSettings,
   listPersonTasks, listPersonSchedules, personInteractions } from '../../repositories/person-store'
+import { personUpdated } from '../../repositories/person-updates'
 import { effectivePersonSettings, personModelSelection, personUser, validatePersonSelection, PERSON_REASONING_EFFORTS } from './catalog'
 import { validatePersonAgents } from './agents'
 import { isAbsolute } from 'node:path'
@@ -14,7 +15,40 @@ import { personBackgroundTaskCount } from '../../repositories/person-presence-st
 
 export function addPersonProject(userId: number, name: unknown) {
   personUser(userId)
-  return createPersonProject(userId, name)
+  const project = createPersonProject(userId, name)
+  personUpdated(userId)
+  return project
+}
+
+export function updatePersonProject(userId: number, projectId: unknown, name: unknown) {
+  personUser(userId)
+  const project = renamePersonProject(userId, projectId, name)
+  personUpdated(userId)
+  return project
+}
+
+export function deletePersonProject(userId: number, projectId: unknown) {
+  personUser(userId)
+  const id = personText(projectId, 'project_id', 100)
+  const result = personTransaction(() => {
+    const db = personDb()
+    const project = db.prepare('SELECT id,name FROM person_projects WHERE owner_user_id=? AND id=?').get(userId, id)
+    if (!project) throw personError('Project not found', 404)
+    const sessions = db.prepare("SELECT id FROM sessions WHERE CAST(studio_user_id AS TEXT)=? AND id LIKE 'person-main-%' AND project_id=?")
+      .all(String(userId), id) as Array<{ id: string }>
+    for (const session of sessions) {
+      if (personChatBusy(userId, session.id) || personHasPendingWork(userId, session.id) || hasProjectCollaboration(userId, session.id)) {
+        throw personError('Finish or stop active Bot work before deleting this project', 409)
+      }
+    }
+    db.prepare("UPDATE sessions SET project_id=NULL, history_revision=history_revision+1 WHERE CAST(studio_user_id AS TEXT)=? AND id LIKE 'person-main-%' AND project_id=?")
+      .run(String(userId), id)
+    db.prepare('DELETE FROM person_projects WHERE owner_user_id=? AND id=?').run(userId, id)
+    return { deleted: true, id, moved_count: sessions.length }
+  })
+  deletePersonProjectMemory(userId, id)
+  personUpdated(userId)
+  return result
 }
 
 export async function personSnapshot(userId: number, sessionId = '', options: { includeFlows?: boolean } = {}) {
@@ -57,7 +91,7 @@ export async function configurePerson(userId: number, input: Record<string, unkn
   if (input.reasoning_effort && !effective.reasoning_efforts.includes(input.reasoning_effort as any)) throw personError('Model does not support this reasoning effort')
   settings.reasoningEffort = effective.settings.reasoningEffort
   if (input.timezone !== undefined) { settings.timezone = personText(input.timezone, 'timezone', 100); new Intl.DateTimeFormat('en-US', { timeZone: settings.timezone }) }
-  if (input.agents !== undefined) settings.agents = await validatePersonAgents(userId, input.agents)
+  if (input.agents !== undefined) settings.agents = await validatePersonAgents(userId, input.agents, old.settings.agents)
   if (input.default_agent_id !== undefined) {
     if (input.default_agent_id === null || input.default_agent_id === '') {
       settings.defaultAgentId = null

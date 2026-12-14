@@ -6,6 +6,44 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.8.44',
+    date: '2026-12-14',
+    changes: [
+      'changelog.new_0_8_44_1',
+      'changelog.new_0_8_44_2',
+      'changelog.new_0_8_44_3',
+      'changelog.new_0_8_44_4',
+      'changelog.new_0_8_44_5',
+      'changelog.new_0_8_44_6',
+      'changelog.new_0_8_44_7',
+    ],
+  },
+  {
+    version: '0.8.43',
+    date: '2026-12-13',
+    changes: [
+      'changelog.new_0_8_43_1',
+      'changelog.new_0_8_43_2',
+      'changelog.new_0_8_43_3',
+      'changelog.new_0_8_43_4',
+      'changelog.new_0_8_43_5',
+      'changelog.new_0_8_43_6',
+    ],
+  },
+  {
+    version: '0.8.42',
+    date: '2026-12-12',
+    changes: [
+      'changelog.new_0_8_42_1',
+      'changelog.new_0_8_42_2',
+      'changelog.new_0_8_42_3',
+      'changelog.new_0_8_42_4',
+      'changelog.new_0_8_42_5',
+      'changelog.new_0_8_42_6',
+      'changelog.new_0_8_42_7',
+    ],
+  },
+  {
     version: '0.8.41',
     date: '2026-12-11',
     changes: [
@@ -17,24 +55,6 @@ export const changelog: ChangelogEntry[] = [
       'changelog.new_0_8_41_6',
       'changelog.new_0_8_41_7',
       'changelog.new_0_8_41_8',
-    ],
-  },
-  {
-    version: '0.8.40',
-    date: '2026-12-09',
-    changes: [
-      'changelog.new_0_8_40_1',
-      'changelog.new_0_8_40_2',
-      'changelog.new_0_8_40_3',
-      'changelog.new_0_8_40_4',
-    ],
-  },
-  {
-    version: '0.8.39',
-    date: '2026-12-05',
-    changes: [
-      'changelog.new_0_8_39_1',
-      'changelog.new_0_8_39_2',
     ],
   },
 ]

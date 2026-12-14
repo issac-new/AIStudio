@@ -1,5 +1,6 @@
 import { navigationMessages } from '../navigation-locales'
 import { personMessages } from '../person-messages'
+import { studioNetworkMessages } from '../studio-network-messages'
 import { remoteDeviceMessages } from '../remote-device-messages'
 import { themePresetMessages } from '../theme-preset-locales'
 import { themeAppearanceMessages } from '../theme-appearance-locales'
@@ -41,6 +42,7 @@ export default {
       "jumpUnavailable": "연결된 메시지를 사용할 수 없어 대화를 열었습니다."
   },
 
+  studioNetwork: studioNetworkMessages["ko"],
   remoteDevices: remoteDeviceMessages["ko"],
   modelApi: {
     "localRoute": "로컬 주소",
@@ -554,6 +556,8 @@ export default {
 
   // 공통
   common: {
+    refresh: "새로고침",
+    remove: "제거",
     close: '닫기',
     loading: '로딩 중...',
     cancel: '취소',
@@ -746,6 +750,39 @@ export default {
     updating: '업데이트 중...',
     updateSuccess: '업데이트가 완료되었습니다. 잠시 후 페이지를 새로고침하세요. 오랫동안 시작되지 않으면 수동으로 시작하세요.',
     updateFailed: '업데이트 실패',
+    remoteControl: "원격 제어",
+    remoteCode: "Studio 페어링 코드",
+    remoteHint: "대상 기기의 앱 클라우드 연결 QR 코드 옆에서 코드를 복사해 붙여 넣으세요. 공유하지 마세요.",
+    remoteAuthorize: "추가 및 연결",
+    remoteDevicesTitle: "페어링된 기기",
+    remoteConnectDevice: "연결",
+    remoteStop: "연결 해제",
+    remoteFailed: "네트워크, 기기 상태 및 권한을 확인하세요.",
+    remoteLogin: "계정 메뉴에서 EkkoCloud 계정을 제거하고 HTTPS 또는 localhost로 다시 로그인하여 승인하세요.",
+    remoteReconnecting: "다시 연결 중…",
+    remoteRemove: "클라우드 계정에서 {name} 기기를 제거할까요? 다시 페어링해야 합니다.",
+    cloudLogout: "이 기기에서 EkkoCloud 로그아웃",
+    remoteInvalid: "코드가 잘못되었거나 만료되었습니다. 다시 생성하세요.",
+    websiteLogin: 'EkkoCloud 로그인',
+    websiteAccount: 'EkkoCloud 계정',
+    accountEntitlements: '계정 혜택',
+    appAccess: '앱 이용권',
+    cloudAccess: '클라우드',
+    accessPermanent: '영구 이용',
+    accessIncluded: '클라우드에 포함',
+    accessInternal: '비공개 베타',
+    accessBeta: '공개 베타',
+    accessInactive: '미사용',
+    accessActive: '사용 중',
+    accessUntil: '{date}까지',
+    accessUnavailable: '혜택을 불러올 수 없음',
+    websiteCode: '확인 코드',
+    websiteHint: '혜택 및 원격 연결 동기화',
+    websiteNotSignedIn: '로그아웃됨',
+    websitePendingTitle: '브라우저 확인 대기 중',
+    websitePendingHint: '아래 확인 코드를 일치시키세요',
+    websiteForget: '이 기기에서 EkkoCloud 계정 숨기기',
+    websiteFailed: 'EkkoCloud에 연결할 수 없습니다',
     logout: '로그아웃',
     nodeVersionWarning: 'Node.js v{version}이 감지되었습니다. 버전 23 이상으로 업그레이드하세요.',
     changelog: '변경 이력',
@@ -803,6 +840,9 @@ export default {
     quotaRemaining: "{percent} 남음",
     quotaUsed: "{percent} 사용",
     quotaExtraUsage: "추가 지출 (사용액 / 한도)",
+    quotaReauth: "재인증 필요",
+    quotaReauthHint: "Studio를 실행하는 기기에서 agy를 열고 로그인 상태를 확인한 후 할당량을 새로 고치세요.",
+    quotaQueryFailed: "할당량 조회 실패",
     quotaNoReading: "할당량 정보 없음",
     quotaModalTitle: "{name} 할당량",
     quotaBalance: "잔액",
@@ -1333,19 +1373,8 @@ export default {
       tooltip: '추론 노력',
       dragHint: '드래그하여 선택 · {count}단계',
       defaultLabel: '기본값',
-      options: {
-        default: '기본값 (config.yaml)',
-        none: '없음',
-        disabled: "꺼짐",
-        enabled: "켜짐",
-        minimal: '최소',
-        low: '낮음',
-        medium: '중간',
-        high: '높음',
-        max: 'Max',
-        xhigh: '매우 높음',
-        ultra: '울트라',
-      },
+      configDefaultLabel: '기본값 (config.yaml)',
+      emptyLabel: '없음',
     },
     showToolCalls: '도구 호출 표시',
     pushEnabled: '푸시 사용',
@@ -2195,6 +2224,11 @@ export default {
       resetFailed: '기본 아바타 복원 실패',
     },
     runtime: {
+      hermesNotInstalled: 'Hermes 미설치',
+      hermesPathMissing: 'Hermes 실행 파일 경로 없음',
+      hermesActivationFailed: 'Hermes 활성화 실패',
+      hermesInventoryFailed: 'Hermes 감지 실패',
+      bridgeUnreachable: '브리지에 연결할 수 없음',
       activeProfile: '현재: {name}',
       bridgeWorker: 'Bridge 상태',
       gateway: '게이트웨이',
@@ -3192,6 +3226,7 @@ export default {
   },
 
   workflow: {
+    inheritProfile: '워크플로에서 상속 ({profile})',
     listActions: '워크플로 목록 작업',
     quality: { results: "JEV quality observations", rerun: "Edit and rerun from this node", decision: { pass: "Passed", needs_improvement: "Needs improvement", unknown: "Unknown" } },
     title: '워크플로',
@@ -3361,6 +3396,9 @@ export default {
 
   // 변경 이력
   groupChat: {
+    profileForbidden: "보낸 사람의 계정은 이 프로필을 사용할 수 없습니다. 관리자에게 계정 상태와 프로필 권한 확인을 요청하세요.",
+    profileNotFound: "Hermes 최상위 프로필 디렉터리에서 이 에이전트의 프로필을 찾을 수 없습니다. 관리자는 데이터 마운트를 확인하거나 그룹 채팅에서 기존 에이전트를 편집해 사용 가능한 프로필을 선택하고 저장하세요.",
+    profileDirectoryUnreadable: "Hermes 프로필 디렉터리를 읽을 수 없습니다. 관리자가 데이터 마운트와 디렉터리 읽기 권한을 확인한 후 다시 시도하세요.",
     messageAlreadySummarized: "이미 요약되어 삭제할 수 없습니다",
     messageSummaryBoundaryUnknown: "요약 경계를 확인할 수 없어 삭제할 수 없습니다",
     messageSelectionHint: "멤버 메시지 또는 에이전트 실행 전체를 선택하세요. 요약된 메시지는 선택할 수 없습니다.",
@@ -3604,6 +3642,26 @@ export default {
   },
 
   changelog: {
+    new_0_8_44_1: "워크플로의 각 Hermes 노드에서 접근 권한이 있는 Profile을 선택하고 해당 모델과 스킬을 사용할 수 있습니다. 선택하지 않으면 워크플로 Profile을 상속하며 실행 기록에 선택이 남습니다. (#4038)",
+    new_0_8_44_2: "데스크톱 기기 목록에서 Tailscale 기기의 Studio 연결 가능 여부를 확인하고 서비스를 사용할 수 없으면 상태와 열기 동작을 갱신합니다. (#4030)",
+    new_0_8_44_3: "Hermes를 사용할 수 없을 때 성능 화면과 Profile 상태에서 Bridge 연결 오류를 잘못 표시하지 않고 유효하지 않은 Profile 또는 Gateway 재시작을 막습니다. (#4033, #4037)",
+    new_0_8_44_4: "그룹 채팅에서 Hermes Profile의 권한, 누락 및 디렉터리 읽기 오류를 구분합니다. 관리자는 대화 기록을 유지하며 기존 에이전트를 다시 연결할 수 있습니다. (#4034)",
+    new_0_8_44_5: "Antigravity 자격 증명이 만료되면 할당량 화면에서 재인증을 안내합니다. 자격 증명을 갱신한 후 새로고침할 수 있으며 오래된 캐시에는 표시가 나타납니다. (#4035)",
+    new_0_8_44_6: "일부 이미지 생성 및 편집 요청에서 내부 자격 증명이 유효하지 않다고 잘못 표시되는 문제를 수정했습니다. 모델은 해당 이미지 API를 지원해야 합니다. (#4036)",
+    new_0_8_44_7: "Hermes가 설치되지 않은 상태에서 빈 Profile을 만들면 로그인 후 요청이 실패하는 문제를 수정했습니다. 기존 빈 설정도 사용할 수 있습니다. (#4040)",
+    new_0_8_43_1: "데스크톱의 기기 연결 → Studio에서 저장한 기기와 Tailscale로 찾은 기기를 함께 볼 수 있습니다. 여러 Studio를 별도 창에 나란히 열 수 있으며 같은 기기를 다시 열면 기존 창으로 돌아갑니다. 로컬 최고 관리자는 별도의 VPN 클라이언트를 설치하지 않고 내장 Tailscale을 활성화할 수 있습니다. (#4027)",
+    new_0_8_43_2: "사이드바 계정 메뉴에서 EkkoCloud에 로그인하고 브라우저에서 확인 코드를 대조하면 앱 이용 권한, 클라우드 서비스 상태 및 해당하는 만료일을 볼 수 있습니다. 이용 권한을 불러오지 못하면 카드에서 다시 시도할 수 있습니다. (#4019, #4024)",
+    new_0_8_43_3: "호환되는 모바일 앱의 브라우저에서 페어링된 컴퓨터의 Studio 페이지를 열 때 기존 P2P 연결을 사용할 수 있습니다. 직접 연결이 없으면 WebSocket으로 페이지를 불러옵니다. 클라우드 연결에는 호환되는 릴레이 서비스가 필요합니다. (#4026)",
+    new_0_8_43_4: "Bot 프리셋을 저장할 때 변경하지 않은 모델은 다시 조회하지 않습니다. 새로 선택한 모델을 아직 확인할 수 없으면 수정 내용이 양식에 남아 다시 시도할 수 있습니다. (#4018)",
+    new_0_8_43_5: "스트리밍 응답에서 모델이 도구 호출을 예고했지만 호출 내용을 보내지 않으면 Studio가 응답을 미완료로 표시해 진행 안내가 최종 답변으로 처리되는 일을 방지합니다. (#4022)",
+    new_0_8_43_6: "일반 채팅에서 Claude OAuth 구독 계정을 사용할 때 호환성을 개선했습니다. 일부 모델이 반환하는 429 오류에 대응하도록 요청 형식을 조정했습니다. (#4021)",
+    new_0_8_42_1: "Person 사이드바에서 빈 프로젝트를 만들거나 프로젝트 이름을 바꾸고 삭제할 수 있습니다. 프로젝트의 Bot이 작업을 마친 뒤 삭제하면 Bot은 ‘미지정’ 그룹으로 이동하고 프로젝트 공유 메모리는 영구 삭제됩니다. (#4005)",
+    new_0_8_42_2: "추론 강도 옵션에 모델이 제공하는 단계 이름이 그대로 표시됩니다. 기존 전역 Codex 세션에서 모델이 지원하는 ultra 또는 persistent를 저장하고 같은 대화를 이어갈 수 있습니다. (#4016)",
+    new_0_8_42_3: "워크플로는 현재 노드의 작업을 기준으로 스킬을 자동 선택합니다. 이전 노드의 결과나 선택한 스킬의 설명에 있는 키워드로 무관한 스킬이 실행되는 일을 방지합니다. (#4008)",
+    new_0_8_42_4: "설정 페이지에서 Hermes 프로필을 전환하면 대화 기록도 함께 전환됩니다. 새로고침 후에도 새 프로필의 대화가 표시됩니다. (#4014)",
+    new_0_8_42_5: "Windows에서 설치된 Hermes CLI의 버전이 비어 보이는 문제를 수정했습니다. 이제 Studio가 Python 인터프리터와 이름이 같은 폴더를 구분합니다. (#4013)",
+    new_0_8_42_6: "모바일 앱이 인터넷을 통해 Studio에 직접 연결할 때 첫 UDP 연결이 실패하면 재시도합니다. 실패 진단 로그에는 원본 IP 주소 없이 연결 통계만 기록됩니다. (#4009)",
+    new_0_8_42_7: "Studio가 설정과 자격 증명을 저장할 때 기존 파일의 접근 권한을 유지합니다. 새 파일은 기본적으로 현재 사용자만 읽고 쓸 수 있습니다. (#4010)",
     new_0_8_41_1: "Person 사이드바에서 프로젝트별로 Bot을 묶고 그룹을 접을 수 있습니다. Bot을 추가하면서 프로젝트를 만들 수 있고, 대화와 작업, 일정, 공유 메모리는 프로젝트별로 관리됩니다. (#3998)",
     new_0_8_41_2: "작업 중이 아닌 Bot을 다른 프로젝트로 옮기거나 미할당 그룹으로 되돌릴 수 있습니다. 작업과 대화 기록은 Bot과 함께 이동하고 공유 메모리는 원래 프로젝트에 남습니다. (#4002)",
     new_0_8_41_3: "자동 갱신을 지원하는 모바일 앱은 연결 자격 증명이 만료되어도 페어링 코드를 다시 스캔하지 않고 LAN이나 클라우드로 재연결할 수 있습니다. (#3994)",

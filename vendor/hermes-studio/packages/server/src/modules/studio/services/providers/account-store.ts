@@ -1,4 +1,5 @@
 import { coalesceProviderPool, compareProviderProfiles, mergeProviderSnapshot, type ProviderSnapshot, type ProviderPoolState } from './account-pool'
+import { parseProfileYaml } from './profile-yaml'
 import { uniqueProviderLabels } from '../../contracts/provider-identity'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
@@ -9,9 +10,27 @@ import { config } from '../../public/config'
 import { safeFileStore } from '../../public/safe-file-store'
 import { findUserById, listUsers } from '../../repositories/users-store'
 
+const profileErrors = {
+  PROFILE_FORBIDDEN: { status: 403, message: 'Profile is not accessible to this user' },
+  PROFILE_NOT_FOUND: { status: 404, message: 'Hermes profile not found in the top-level profiles directory' },
+  PROFILE_DIRECTORY_UNREADABLE: { status: 503, message: 'Cannot read the Hermes profiles directory' },
+}
+
+export class ProviderProfileError extends Error {
+  readonly status: number
+
+  constructor(readonly code: keyof typeof profileErrors) {
+    super(profileErrors[code].message)
+    this.status = profileErrors[code].status
+  }
+}
+
 export interface ProviderSources {
   profileDir(profile: string): string
-  profiles(userId: number): string[]
+  profiles(userId: number): {
+    names: string[]
+    denialReason?(name: string): ProviderProfileError['code']
+  }
   environmentKeys: string[]
   importMetadata?(profile: string, aliases?: Record<string, string>): void
   environmentMap?: Record<string, { api_key_env: string; base_url_env: string }>
@@ -45,9 +64,18 @@ export function providerAccountHome(userId = providerAccountId()): string {
   return join(root(), 'users', String(userId))
 }
 
+export function assertProviderProfileAccess(profile: string): void {
+  // A group run must never infer the sender from a profile's sole owner.
+  const userId = providerAccountId()
+  if (!sources) throw new Error('Provider sources are not configured')
+  const listing = sources.profiles(userId)
+  if (!listing.names.includes(profile)) {
+    throw new ProviderProfileError(listing.denialReason?.(profile) ?? 'PROFILE_FORBIDDEN')
+  }
+}
+
 export function providerProfileDir(profile: string): string {
-  const bound = scopes.getStore()
-  if (bound && sources && !sources.profiles(bound.userId).includes(profile || 'default')) throw Object.assign(new Error('Profile is not accessible to this user'), { status: 403 })
+  if (scopes.getStore() && sources) assertProviderProfileAccess(profile || 'default')
   return join(providerAccountHome(providerAccountId(profile)), 'profiles', digest(profile || 'default'))
 }
 
@@ -65,7 +93,7 @@ export function providerScopeKey(profile: string): string {
 
 export function providerProfiles(): string[] {
   if (!sources) throw new Error('Provider sources are not configured')
-  return [...new Set(sources.profiles(providerAccountId()))]
+  return [...new Set(sources.profiles(providerAccountId()).names)]
 }
 
 export function withProviderAccount<T>(userId: number | string, operation: () => T, profile?: string): T {
@@ -93,10 +121,7 @@ async function text(path: string): Promise<string> {
 }
 
 function providerOnlyConfig(raw: string): Record<string, any> {
-  let value: Record<string, any>
-  try { value = raw.trim() ? YAML.load(raw, { json: true }) as Record<string, any> : {} }
-  catch { throw new Error('Invalid Profile configuration') }
-  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid Profile configuration')
+  const value = parseProfileYaml(raw, 'Profile')
   return Object.fromEntries(['model', 'providers', 'custom_providers', 'fallback_providers', 'auxiliary', 'moa', 'delegation']
     .filter(key => value[key] !== undefined).map(key => [key, value[key]]))
 }

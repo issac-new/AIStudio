@@ -1,5 +1,6 @@
 import { navigationMessages } from '../navigation-locales'
 import { personMessages } from '../person-messages'
+import { studioNetworkMessages } from '../studio-network-messages'
 import { remoteDeviceMessages } from '../remote-device-messages'
 import { themePresetMessages } from '../theme-preset-locales'
 import { themeAppearanceMessages } from '../theme-appearance-locales'
@@ -41,6 +42,7 @@ export default {
       "jumpUnavailable": "关联消息已不可用，已打开所属会话"
   },
 
+  studioNetwork: studioNetworkMessages["zh"],
   remoteDevices: remoteDeviceMessages["zh"],
   modelApi: {
     "localRoute": "本地地址",
@@ -542,6 +544,8 @@ export default {
 
   // 通用
   common: {
+    refresh: "刷新",
+    remove: "移除",
     close: '关闭',
     loading: '加载中...',
     cancel: '取消',
@@ -743,6 +747,39 @@ export default {
     updating: '正在更新...',
     updateSuccess: '更新成功，请稍后刷新页面，如长时间未启动，请手动启动',
     updateFailed: '更新失败',
+    remoteControl: "远程控制",
+    remoteCode: "Studio 配对码",
+    remoteHint: "首次添加时，在目标 Studio 的 App 云端连接二维码旁复制配对码。以后可直接连接。请勿分享配对码。",
+    remoteAuthorize: "添加并连接",
+    remoteDevicesTitle: "已配对设备",
+    remoteConnectDevice: "连接",
+    remoteStop: "断开连接",
+    remoteFailed: "连接失败，请检查网络、设备状态和配对权限。",
+    remoteLogin: "请在账号菜单移除原账号，再通过 HTTPS 或本机地址登录 EkkoCloud 并授权。",
+    remoteReconnecting: "正在重新连接…",
+    remoteRemove: "从云账号移除「{name}」？再次连接需要重新配对。",
+    cloudLogout: "在此设备退出 EkkoCloud",
+    remoteInvalid: "配对码无效或已过期，请在目标设备重新生成。",
+    websiteLogin: '登录EkkoCloud',
+    websiteAccount: 'EkkoCloud 账号',
+    accountEntitlements: '账号权益',
+    appAccess: 'App 使用权',
+    cloudAccess: '云端服务',
+    accessPermanent: '永久有效',
+    accessIncluded: '随云服务开通',
+    accessInternal: '内测中',
+    accessBeta: '公测中',
+    accessInactive: '未开通',
+    accessActive: '已开通',
+    accessUntil: '有效至 {date}',
+    accessUnavailable: '权益暂不可用',
+    websiteCode: '确认码',
+    websiteHint: '同步账号权益与远程连接',
+    websiteNotSignedIn: '未登录',
+    websitePendingTitle: '等待浏览器确认',
+    websitePendingHint: '请核对下方确认码',
+    websiteForget: '在此设备隐藏 EkkoCloud 账号',
+    websiteFailed: '暂时无法连接 EkkoCloud',
     logout: '退出登录',
     nodeVersionWarning: '检测到 Node.js v{version}，请升级到23以上版本。',
     changelog: '更新日志',
@@ -791,6 +828,9 @@ export default {
     quotaRemaining: "剩余 {percent}",
     quotaUsed: "已用 {percent}",
     quotaExtraUsage: "额外支出（已花 / 上限）",
+    quotaReauth: "需重新认证",
+    quotaReauthHint: "请在运行 Studio 的设备上打开 agy，确认已登录后再刷新额度。",
+    quotaQueryFailed: "额度查询失败",
     quotaNoReading: "暂无额度数据",
     quotaModalTitle: "{name} 套餐额度",
     quotaBalance: "账户余额",
@@ -1359,19 +1399,8 @@ export default {
       tooltip: '推理强度',
       dragHint: '拖动选择 · 共 {count} 档',
       defaultLabel: '默认',
-      options: {
-        default: '默认 (config.yaml)',
-        none: '无',
-        disabled: "关闭",
-        enabled: "开启",
-        minimal: '极低',
-        low: '低',
-        medium: '中',
-        high: '高',
-        max: 'Max',
-        xhigh: '超高',
-        ultra: '极致',
-      },
+      configDefaultLabel: '默认 (config.yaml)',
+      emptyLabel: '无',
     },
     autoPlaySpeech: '自动播放语音',
     voiceInput: {
@@ -1595,6 +1624,7 @@ export default {
   },
 
   workflow: {
+    inheritProfile: '继承工作流（{profile}）',
     listActions: '工作流列表操作',
     quality: { results: "JEV 质量观察", rerun: "编辑并从此节点重跑", decision: { pass: "已通过", needs_improvement: "需要改进", unknown: "未知" } },
     title: '工作流',
@@ -2689,6 +2719,11 @@ export default {
       resetFailed: '恢复默认头像失败',
     },
     runtime: {
+      hermesNotInstalled: 'Hermes 未安装',
+      hermesPathMissing: '缺少 Hermes 可执行文件路径',
+      hermesActivationFailed: 'Hermes 激活失败',
+      hermesInventoryFailed: 'Hermes 检测失败',
+      bridgeUnreachable: '无法连接 Bridge',
       activeProfile: '当前：{name}',
       bridgeWorker: '桥接状态',
       gateway: '网关',
@@ -3642,6 +3677,9 @@ export default {
 
   // 群聊
   groupChat: {
+    profileForbidden: "发起消息的账号无权使用该配置。请管理员核对账号状态和配置授权。",
+    profileNotFound: "在 Hermes 顶层配置目录中找不到此角色的配置。请管理员核对数据卷挂载，或在群聊中点击原角色头像，选择可用配置并保存。",
+    profileDirectoryUnreadable: "无法读取 Hermes 配置目录。请管理员核对数据卷挂载和目录读取权限后重试。",
     messageAlreadySummarized: "已被总结，无法删除",
     messageSummaryBoundaryUnknown: "无法确定总结边界，暂不可删除",
     messageSelectionHint: "可选择成员消息或整次 Agent 回复；已总结的消息不可选择。",
@@ -4070,6 +4108,26 @@ export default {
 
   // 更新日志
   changelog: {
+    new_0_8_44_1: "工作流中的每个 Hermes 节点可以选择有权访问的 Profile，并使用该 Profile 的模型和技能；未选择时继承工作流的 Profile。运行记录会保留所用选择。 (#4038)",
+    new_0_8_44_2: "桌面端设备列表会检查 Tailscale 设备上的 Studio 是否可用，并在服务无法访问时更新状态和打开按钮。 (#4030)",
+    new_0_8_44_3: "Hermes 不可用时，性能页和 Profile 状态不再误报 Bridge 连接错误，并禁用无效的 Profile 或 Gateway 重启操作。 (#4033, #4037)",
+    new_0_8_44_4: "群聊中 Hermes Profile 的权限、缺失和目录读取问题会显示不同提示，管理员可重新绑定现有智能体并保留聊天记录。 (#4034)",
+    new_0_8_44_5: "Antigravity 凭据过期时，额度面板会提示重新登录；更新凭据后可刷新恢复，并标明过期的缓存数据。 (#4035)",
+    new_0_8_44_6: "修复部分图像供应商的文生图和图像编辑请求误报内部凭据无效的问题；模型仍需支持相应图像接口。 (#4036)",
+    new_0_8_44_7: "修复未安装 Hermes 时创建空 Profile 导致登录后的请求失败；已有的空配置也可继续使用。 (#4040)",
+    new_0_8_43_1: "桌面端的「设备连接 → Studio」会同时列出已保存的设备和通过 Tailscale 发现的设备。可以在独立窗口并排使用多个 Studio，再次打开同一设备会回到原窗口。本地超级管理员可启用内置 Tailscale，无需另装 VPN 客户端。 (#4027)",
+    new_0_8_43_2: "在侧栏账号菜单登录 EkkoCloud 并核对浏览器确认码后，即可查看 App 使用权、云端服务状态和适用的到期日期。权益暂时无法加载时，可以直接重试。 (#4019, #4024)",
+    new_0_8_43_3: "在配套手机 App 的浏览器中打开已配对电脑的 Studio 页面时，可以复用已有的 P2P 直连。没有直连时仍可通过 WebSocket 加载。云端连接需要支持此功能的中继服务。 (#4026)",
+    new_0_8_43_4: "保存 Bot 预设时，未改动的模型选择会跳过重复查询。新选择的模型暂时无法确认时，表单会保留修改，方便重试。 (#4018)",
+    new_0_8_43_5: "模型在流式回复中表示要调用工具却没有给出调用内容时，Studio 会将回复标记为未完成，避免把进度说明当作最终答案。 (#4022)",
+    new_0_8_43_6: "改善了普通聊天使用 Claude OAuth 订阅账号时的兼容性，针对部分模型请求返回 429 的问题调整了请求格式。 (#4021)",
+    new_0_8_42_1: "在 Person 侧栏可以新建空项目、重命名或删除项目。请先结束项目中 Bot 的工作。删除项目时，Bot 会移至「未归属」，项目共享记忆会永久清除。 (#4005)",
+    new_0_8_42_2: "推理强度选项现在显示模型提供的原名。已有的全局 Codex 会话可以保存模型支持的 ultra 或 persistent，继续使用原对话。 (#4016)",
+    new_0_8_42_3: "工作流现在根据当前节点的任务自动选择技能，避免上游结果或已选技能说明中的关键词触发无关技能。 (#4008)",
+    new_0_8_42_4: "在配置页切换 Hermes 配置后，历史记录会随之切换，刷新后也会显示新配置的会话。 (#4014)",
+    new_0_8_42_5: "修复了 Windows 上已安装的 Hermes CLI 版本可能显示为空的问题。Studio 现在能正确区分 Python 解释器与同名目录。 (#4013)",
+    new_0_8_42_6: "手机 App 从外网直连 Studio 时，首次 UDP 连接失败后会继续重试。连接失败时的诊断日志会记录连接统计，不含原始 IP 地址。 (#4009)",
+    new_0_8_42_7: "Studio 保存配置和凭证时会保留已有文件的访问权限。新建文件默认仅当前用户可读写。 (#4010)",
     new_0_8_41_1: "Person 侧栏可以按项目折叠 Bot。创建 Bot 时可直接新建项目，各项目分别管理会话、任务、定时任务和共享记忆。 (#3998)",
     new_0_8_41_2: "空闲的 Bot 可以移到其他项目或「未归属」。任务和对话历史随 Bot 移动，项目共享记忆留在原处。 (#4002)",
     new_0_8_41_3: "支持自动续期的手机 App 在局域网或云端连接凭证过期后可自动续连，已配对的设备无需重新扫码。 (#3994)",

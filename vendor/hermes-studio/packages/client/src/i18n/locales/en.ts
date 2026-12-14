@@ -1,5 +1,6 @@
 import { navigationMessages } from '../navigation-locales'
 import { personMessages } from '../person-messages'
+import { studioNetworkMessages } from '../studio-network-messages'
 import { remoteDeviceMessages } from '../remote-device-messages'
 import { themePresetMessages } from '../theme-preset-locales'
 import { themeAppearanceMessages } from '../theme-appearance-locales'
@@ -41,6 +42,7 @@ export default {
       "jumpUnavailable": "The linked message is unavailable. The conversation has been opened."
   },
 
+  studioNetwork: studioNetworkMessages["en"],
   remoteDevices: remoteDeviceMessages["en"],
   modelApi: {
     "localRoute": "Local address",
@@ -542,6 +544,8 @@ export default {
 
   // Common
   common: {
+    refresh: "Refresh",
+    remove: "Remove",
     close: 'Close',
     loading: 'Loading...',
     cancel: 'Cancel',
@@ -743,6 +747,39 @@ export default {
     updating: 'Updating...',
     updateSuccess: 'Update successful. Please refresh the page shortly. If it does not start after a while, start it manually.',
     updateFailed: 'Update failed',
+    remoteControl: "Remote control",
+    remoteCode: "Studio pairing code",
+    remoteHint: "Copy the pairing code next to the App cloud QR code on the target device and paste it here. Never share it.",
+    remoteAuthorize: "Add and connect",
+    remoteDevicesTitle: "Paired devices",
+    remoteConnectDevice: "Connect",
+    remoteStop: "Disconnect",
+    remoteFailed: "Check your network, the device and pairing permissions.",
+    remoteLogin: "Remove the EkkoCloud account from the account menu and sign in again over HTTPS or localhost to allow cloud access.",
+    remoteReconnecting: "Reconnecting…",
+    remoteRemove: "Remove {name} from this cloud account? You will need to pair it again.",
+    cloudLogout: "Sign out of EkkoCloud on this device",
+    remoteInvalid: "Invalid or expired code. Generate a new code on the target device.",
+    websiteLogin: 'Sign in to EkkoCloud',
+    websiteAccount: 'EkkoCloud account',
+    accountEntitlements: 'Account benefits',
+    appAccess: 'App access',
+    cloudAccess: 'Cloud service',
+    accessPermanent: 'Lifetime',
+    accessIncluded: 'Included with Cloud',
+    accessInternal: 'Private beta',
+    accessBeta: 'Public beta',
+    accessInactive: 'Inactive',
+    accessActive: 'Active',
+    accessUntil: 'Until {date}',
+    accessUnavailable: 'Benefits unavailable',
+    websiteCode: 'Verify code',
+    websiteHint: 'Sync benefits & remote access',
+    websiteNotSignedIn: 'Signed out',
+    websitePendingTitle: 'Confirm in browser',
+    websitePendingHint: 'Match the code below',
+    websiteForget: 'Hide the EkkoCloud account on this device',
+    websiteFailed: 'Unable to reach EkkoCloud',
     logout: 'Sign Out',
     nodeVersionWarning: 'Detected Node.js v{version}. Please upgrade to version 23 or later.',
     changelog: 'Changelog',
@@ -791,6 +828,9 @@ export default {
     quotaRemaining: "{percent} remaining",
     quotaUsed: "{percent} used",
     quotaExtraUsage: "Extra spend (spent / limit)",
+    quotaReauth: "Sign-in required",
+    quotaReauthHint: "Open agy on the Studio host, sign in if needed, then refresh the quota.",
+    quotaQueryFailed: "Quota check failed",
     quotaNoReading: "Quota unavailable",
     quotaModalTitle: "{name} quota",
     quotaBalance: "Balance",
@@ -1359,19 +1399,8 @@ export default {
       tooltip: 'Reasoning effort',
       dragHint: 'Drag to choose · {count} levels',
       defaultLabel: 'Default',
-      options: {
-        default: 'Default (config.yaml)',
-        none: 'None',
-        disabled: "Off",
-        enabled: "On",
-        minimal: 'Minimal',
-        low: 'Low',
-        medium: 'Medium',
-        high: 'High',
-        max: 'Max',
-        xhigh: 'Extra high',
-        ultra: 'Ultra',
-      },
+      configDefaultLabel: 'Default (config.yaml)',
+      emptyLabel: 'None',
     },
     autoPlaySpeech: 'Auto-play voice',
     voiceInput: {
@@ -1595,6 +1624,7 @@ export default {
   },
 
   workflow: {
+    inheritProfile: 'Inherit workflow ({profile})',
     listActions: 'Workflow list actions',
     quality: { results: "JEV quality observations", rerun: "Edit and rerun from this node", decision: { pass: "Passed", needs_improvement: "Needs improvement", unknown: "Unknown" } },
     title: 'Workflow',
@@ -2651,6 +2681,11 @@ export default {
       resetFailed: 'Failed to restore default avatar',
     },
     runtime: {
+      hermesNotInstalled: 'Hermes not installed',
+      hermesPathMissing: 'Hermes executable path missing',
+      hermesActivationFailed: 'Hermes activation failed',
+      hermesInventoryFailed: 'Hermes detection failed',
+      bridgeUnreachable: 'Bridge unreachable',
       activeProfile: 'Active: {name}',
       bridgeWorker: 'Bridge worker',
       gateway: 'Gateway',
@@ -3594,6 +3629,9 @@ export default {
 
   // Group Chat
   groupChat: {
+    profileForbidden: "The sender cannot use this profile. Ask an administrator to check the account and its profile permissions.",
+    profileNotFound: "The agent’s profile was not found at the top level. Ask an administrator to check the Hermes data mount or edit this agent in the room and select an available profile.",
+    profileDirectoryUnreadable: "Cannot read the Hermes profiles directory. Ask an administrator to check the data mount and directory permissions, then retry.",
     messageAlreadySummarized: "Already summarized; cannot delete",
     messageSummaryBoundaryUnknown: "Summary boundary unavailable; deletion disabled",
     messageSelectionHint: "Select member messages or entire agent runs. Summarized messages cannot be selected.",
@@ -4022,6 +4060,26 @@ export default {
 
   // Changelog
   changelog: {
+    new_0_8_44_1: "Each Hermes node in a workflow can select an authorized Profile and use its models and skills; otherwise it inherits the workflow Profile. Run history retains the selection. (#4038)",
+    new_0_8_44_2: "The desktop device list checks whether Studio is reachable on Tailscale devices, updating the status and open action when the service is unavailable. (#4030)",
+    new_0_8_44_3: "When Hermes is unavailable, performance and Profile status no longer falsely report Bridge connection errors, and invalid Profile or Gateway restarts are disabled. (#4033, #4037)",
+    new_0_8_44_4: "Group chat distinguishes Hermes Profile access, missing Profile and directory read errors. Administrators can rebind the existing agent while keeping chat history. (#4034)",
+    new_0_8_44_5: "The Antigravity quota panel prompts for reauthentication when credentials expire. Refresh after updating credentials to recover; stale cached readings are labeled. (#4035)",
+    new_0_8_44_6: "Fixed invalid internal credential errors for some image generation and editing requests. The selected model must still support the relevant image API. (#4036)",
+    new_0_8_44_7: "Fixed requests failing after login when an empty Profile is created without Hermes installed. Existing empty configurations remain usable. (#4040)",
+    new_0_8_43_1: "Device Connections → Studio on desktop lists saved devices alongside devices discovered through Tailscale. Open several Studios in separate windows, or reopen a device to return to its window. Local super administrators can enable built-in Tailscale without installing a separate VPN client. (#4027)",
+    new_0_8_43_2: "Sign in to EkkoCloud from the sidebar account menu and check the confirmation code in your browser to see App access, cloud service status and expiry dates where applicable. If your benefits cannot be loaded, you can retry from the card. (#4019, #4024)",
+    new_0_8_43_3: "The browser in a compatible mobile app can use an existing P2P connection to open Studio on a paired computer. Without a direct connection, pages can still load over WebSocket. Cloud connections require a compatible relay. (#4026)",
+    new_0_8_43_4: "Saving Bot presets skips model lookups for unchanged selections. If a newly selected model cannot yet be confirmed, the form keeps your edits so you can retry. (#4018)",
+    new_0_8_43_5: "If a streaming model reply announces a tool call but supplies no call, Studio marks the reply as incomplete so a progress message is not mistaken for the final answer. (#4022)",
+    new_0_8_43_6: "Improved compatibility with Claude OAuth subscription accounts in regular chats. The request format was updated to address 429 errors from some models. (#4021)",
+    new_0_8_42_1: "Create empty projects, rename them or delete them from the Person sidebar. Once the project’s Bots are idle, deleting it moves them to Unassigned and permanently clears the project’s shared memory. (#4005)",
+    new_0_8_42_2: "Reasoning options now show the model’s own level names. Existing global Codex sessions can save ultra or persistent when the model supports it and continue on the same thread. (#4016)",
+    new_0_8_42_3: "Workflow nodes now choose skills automatically from their current task. Keywords in upstream results or the instructions for selected skills no longer trigger unrelated skills. (#4008)",
+    new_0_8_42_4: "Switching Hermes profiles on the settings page also switches the conversation history. Reloading the page keeps the new profile’s sessions in view. (#4014)",
+    new_0_8_42_5: "Fixed a blank version for some Hermes CLI installations on Windows. Studio now distinguishes the Python interpreter from a directory with the same name. (#4013)",
+    new_0_8_42_6: "When the mobile app connects directly to Studio over the internet, it retries after the first UDP attempt fails. Failure logs include connection statistics without raw IP addresses. (#4009)",
+    new_0_8_42_7: "Studio preserves existing file permissions when saving configuration and credentials. New files are readable and writable only by the current user by default. (#4010)",
     new_0_8_41_1: "The Person sidebar groups Bots by project. You can collapse a group or create a project while adding a Bot. Each project has its own conversations, tasks, schedules and shared memories. (#3998)",
     new_0_8_41_2: "Move an idle Bot to another project or back to Unassigned. Its tasks and chat history move with it. Shared memories stay in the original project. (#4002)",
     new_0_8_41_3: "Mobile apps that support automatic renewal can reconnect over LAN or the cloud after their connection credentials expire, without scanning the pairing code again. (#3994)",

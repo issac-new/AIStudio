@@ -3,7 +3,7 @@
   "info": {
     "title": "Ekko Studio API",
     "description": "Ekko Studio API — chat sessions, scheduled jobs, platform channels, model management, skills, memory, logs, file browser, group chat, and terminal.",
-    "version": "0.8.41"
+    "version": "0.8.44"
   },
   "servers": [
     {
@@ -1078,6 +1078,32 @@
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/auth/private-network": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Get private-network",
+        "description": "GET /api/auth/private-network",
+        "operationId": "privateNetworkAccess",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Not found"
           }
         }
       }
@@ -21714,7 +21740,7 @@
           "Person"
         ],
         "summary": "Create projects",
-        "description": "Create an owned project or return the existing project with this name. Returns its id and name. The Person snapshot includes the project picker list.",
+        "description": "Create an owned project or return the existing project with this name. Returns its id and name. The Person snapshot and conversation list include the project list.",
         "operationId": "projectCreate",
         "security": [
           {
@@ -21752,6 +21778,93 @@
             }
           }
         }
+      }
+    },
+    "/api/studio/person/projects/{id}": {
+      "put": {
+        "tags": [
+          "Person"
+        ],
+        "summary": "Update :id",
+        "description": "Rename an owned project. Duplicate names within the same account return HTTP 409 with code PERSON_PROJECT_NAME_EXISTS.",
+        "operationId": "projectRename",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Person"
+        ],
+        "summary": "Delete :id",
+        "description": "Delete an owned project. Rejects with HTTP 409 when any Bot in the project has active chat, pending background work or active collaboration. Moves the project’s Bots to unassigned (project_id=null) and permanently deletes the project’s isolated memory store.",
+        "operationId": "projectDelete",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/api/studio/person/schedules/apply": {
