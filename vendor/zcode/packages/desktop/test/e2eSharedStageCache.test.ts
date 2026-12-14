@@ -99,25 +99,6 @@ describe("复用构建时的共享只读快照", () => {
     expect((await readdir(cacheRoot)).sort()).toEqual(["k3", "k4"]);
   });
 
-  // overlay[shared-snapshot-prune-order]（zcode-patches 017）：修改时间只有秒级精度的文件系统上，
-  // 上面那例的四个目录修改时间相同；这里把修改时间改成与建完先后相反，淘汰仍要按建完先后。
-  it("目录修改时间与建完先后不一致时，按完成标记里的时刻决定新旧", async () => {
-    const cacheRoot = join(await root(), "shared-marker");
-    const build = async (d: string) => mkdir(d, { recursive: true }).then(() => undefined);
-    const keys = ["k1", "k2", "k3", "k4"];
-    for (const key of keys) {
-      await ensureSharedSnapshot({ cacheRoot, key, build, keep: keys.length + 1 });
-      await new Promise((r) => setTimeout(r, 15));
-    }
-    const base = Date.now() - 60_000;
-    for (const [index, key] of keys.entries()) {
-      const at = new Date(base + (keys.length - index) * 1000);
-      await utimes(join(cacheRoot, key), at, at);
-    }
-    await ensureSharedSnapshot({ cacheRoot, key: "k5", build, keep: 2 });
-    expect((await readdir(cacheRoot)).sort()).toEqual(["k4", "k5"]);
-  });
-
   it("renderer 链到共享快照：内容可读、往 main 写文件不碰共享快照、删除运行目录不删共享快照", async () => {
     const base = await root();
     const out = join(base, "out");

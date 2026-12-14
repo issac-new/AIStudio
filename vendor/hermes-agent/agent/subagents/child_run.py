@@ -743,16 +743,6 @@ def _build_result_entry(
         # for validated output.
         exit_reason = "completed" if result.get("completed", False) else "max_iterations"
         status = "completed" if usable_summary else "failed"
-        # 补丁 772（2026-11-13 超级智能体吸收批一）：strict_output_schema=true 的显式
-        # 严格合同失败关闭——仅翻转「正常完成（result.completed）且 schema 不合格」
-        # 的结果为 failed；预算耗尽（completed=False，状态语义=completed+truncated）、
-        # 中断与执行错误的原始终止原因不被 output_schema_invalid 覆盖，机器消费者以
-        # truncated/schema_valid 双旗识别不可解析。
-        if (result.get("completed", False) and usable_summary
-                and bool(getattr(child, "_delegate_strict_output", False))
-                and isinstance(schema.schema, dict) and schema.valid is False):
-            status = "failed"
-            exit_reason = "output_schema_invalid"
 
     _cost = getattr(child, "session_estimated_cost_usd", 0.0)
     _cost_status = getattr(child, "session_cost_status", None)
@@ -792,11 +782,6 @@ def _build_result_entry(
         _failure_reason = result.get("failure_reason")
         if isinstance(_failure_reason, str) and _failure_reason:
             entry["failure_reason"] = _failure_reason
-        if exit_reason == "output_schema_invalid":
-            # 严格合同失败的专属判词：summary 是未验证原文，机器消费者不得当 JSON 解析。
-            entry["error"] = ("strict_output_schema: declared output_schema not satisfied after the "
-                              "correction retry; summary is the child's raw unvalidated final text "
-                              "(see schema_errors)")
         # When the limit resets (and the plan window it hit): what a resume is scheduled from.
         _resets_at = result.get("failure_resets_at")
         if isinstance(_resets_at, (int, float)) and not isinstance(_resets_at, bool):

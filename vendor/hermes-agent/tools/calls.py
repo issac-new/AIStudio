@@ -272,27 +272,6 @@ def _pre_dispatch_guards(function_name: str, function_args: dict[str, Any], skip
             logger.debug("pre_tool_call hook error: %s", _hook_err)
         if block_message is not None:
             return function_args, (tool_error(block_message), "plugin_block", block_message)
-    # Action 契约确定性门禁 (P1-2b impl-3, kanban t_cc655ecb)。落点 A:
-    # plugin pre_tool_call hook 之后、ACP edit approval 之前。gate_tool_call
-    # 内部按 action_gate.mode 分流: enforce -> 返回 block message 真实阻断;
-    # shadow -> 校验照跑、block 候选落 JSONL 日志、返回 None 不阻断。
-    # fail-closed: gate 自身异常 -> block (同 plugins.py:6354-6357 模式)。
-    # 热修移植注 (2026-11-21 批 813): agent.action_gate 模块本体是宿主现场态,
-    # 不在本移植批 16 件清单内。模块缺席(仓库拼合树/测试树)=门禁未部署, 跳过
-    # 本段; 模块在场(宿主部署面)时与宿主热修语义完全一致, 含 gate 异常 fail-closed。
-    try:
-        from agent.action_gate import gate_tool_call
-    except ImportError:
-        gate_tool_call = None
-    if gate_tool_call is not None:
-        try:
-            _gate_block = gate_tool_call(function_name, function_args)
-            if _gate_block is not None:
-                return function_args, (tool_error(_gate_block), "action_gate_block", _gate_block)
-        except Exception as _gate_err:
-            # fail-closed: 校验器自身异常 -> block (借鉴 plugins.py:6354-6357)
-            _gate_block = f"action-gate: gate error: {_gate_err} — blocked (fail-closed)"
-            return function_args, (tool_error(_gate_block), "action_gate_block", _gate_block)
 
     # ACP/Zed edit approval before any file mutation. The requester is bound
     # via ContextVar only for ACP sessions, so CLI/gateway paths are unaffected.

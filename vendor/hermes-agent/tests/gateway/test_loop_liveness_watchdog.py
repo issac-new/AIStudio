@@ -5,7 +5,6 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import json
-import os
 import logging
 import pathlib
 import threading
@@ -28,17 +27,6 @@ def _no_real_log_drain(monkeypatch):
     """A real drain stops the process-wide log listener (right before os._exit, wrong mid-suite):
     every kill in this file reaches it, so stub it unless a test installs its own recorder."""
     monkeypatch.setattr("hermes_logging.drain_log_queue", lambda timeout=1.0: None)
-
-
-import pytest
-
-
-@pytest.fixture(autouse=True)
-def _quiet_host_load(monkeypatch):
-    """Pin the host load read so watchdog kill-path tests stay deterministic on a machine that
-    happens to be under hostile load (the deferral would otherwise swallow the kill)."""
-    monkeypatch.setattr(os, "getloadavg", lambda: (0.0, 0.0, 0.0), raising=False)
-    monkeypatch.setattr(os, "cpu_count", lambda: 16, raising=False)
 
 
 def test_loop_liveness_watchdog_stop_during_dump_disarms_hard_exit():
@@ -324,34 +312,22 @@ def test_gateway_config_loop_watchdog_tuning_round_trip():
     assert default.loop_watchdog_probe_interval_s == 30.0
     assert default.loop_watchdog_probe_timeout_s == 10.0
     assert default.loop_watchdog_max_strikes == 3
-    assert default.loop_watchdog_hostile_load_factor == 2.0
-    assert default.loop_watchdog_hostile_load_deferrals == 10
 
-    # Explicit values round-trip (incl. hostile-load deferral knobs)
+    # Explicit values round-trip
     cfg = GatewayConfig.from_dict(
         {
             "loop_watchdog_probe_interval_s": 45,
             "loop_watchdog_probe_timeout_s": 15,
             "loop_watchdog_max_strikes": 12,
-            "loop_watchdog_hostile_load_factor": 3.5,
-            "loop_watchdog_hostile_load_deferrals": 25,
         }
     )
     assert cfg.loop_watchdog_probe_interval_s == 45.0
     assert cfg.loop_watchdog_probe_timeout_s == 15.0
     assert cfg.loop_watchdog_max_strikes == 12
-    assert cfg.loop_watchdog_hostile_load_factor == 3.5
-    assert cfg.loop_watchdog_hostile_load_deferrals == 25
     d = cfg.to_dict()
     assert d["loop_watchdog_probe_interval_s"] == 45.0
     assert d["loop_watchdog_probe_timeout_s"] == 15.0
     assert d["loop_watchdog_max_strikes"] == 12
-    assert d["loop_watchdog_hostile_load_factor"] == 3.5
-    assert d["loop_watchdog_hostile_load_deferrals"] == 25
-
-    # 0 deferrals disables the tolerance entirely and round-trips
-    off = GatewayConfig.from_dict({"loop_watchdog_hostile_load_deferrals": 0})
-    assert off.loop_watchdog_hostile_load_deferrals == 0
 
     # Nested gateway.* form honored
     nested = GatewayConfig.from_dict(
@@ -360,16 +336,12 @@ def test_gateway_config_loop_watchdog_tuning_round_trip():
                 "loop_watchdog_probe_interval_s": 60,
                 "loop_watchdog_probe_timeout_s": 20,
                 "loop_watchdog_max_strikes": 20,
-                "loop_watchdog_hostile_load_factor": 4.0,
-                "loop_watchdog_hostile_load_deferrals": 40,
             }
         }
     )
     assert nested.loop_watchdog_probe_interval_s == 60.0
     assert nested.loop_watchdog_probe_timeout_s == 20.0
     assert nested.loop_watchdog_max_strikes == 20
-    assert nested.loop_watchdog_hostile_load_factor == 4.0
-    assert nested.loop_watchdog_hostile_load_deferrals == 40
 
     # Malformed / degenerate values fall back to safe defaults
     clamped = GatewayConfig.from_dict(
@@ -377,15 +349,11 @@ def test_gateway_config_loop_watchdog_tuning_round_trip():
             "loop_watchdog_probe_interval_s": 0,
             "loop_watchdog_probe_timeout_s": -5,
             "loop_watchdog_max_strikes": 0,
-            "loop_watchdog_hostile_load_factor": -1.0,
-            "loop_watchdog_hostile_load_deferrals": -7,
         }
     )
     assert clamped.loop_watchdog_probe_interval_s == 30.0
     assert clamped.loop_watchdog_probe_timeout_s == 10.0
     assert clamped.loop_watchdog_max_strikes == 3
-    assert clamped.loop_watchdog_hostile_load_factor == 2.0
-    assert clamped.loop_watchdog_hostile_load_deferrals == 10
 
 def test_gateway_config_loop_watchdog_nonfinite_values_degrade():
     """NaN/Inf tuning values fall back to defaults instead of reaching the
@@ -876,98 +844,3 @@ def test_shutdown_watchdog_drains_through_the_shared_bounded_drain(monkeypatch):
     watchdog.arm_shutdown_watchdog(0.01, exit_code=7)
     assert done.wait(timeout=5.0)
     assert calls == ["drain:1.0", "mark", "exit:7"]
-
-
-
-
-def test_loop_liveness_watchdog_defers_kill_under_hostile_load():
-    """A strike escalation on a host whose loadavg is far above core count must defer the kill
-    (restart into the same starved host is a restart storm, not a recovery), but only a bounded
-    number of times: once the deferral budget is spent the kill still fires so a genuinely wedged
-    loop under sustained load restarts."""
-    loop = MagicMock(spec=asyncio.AbstractEventLoop)
-    exit_codes = []
-    fired = threading.Event()
-
-    def fake_exit(code: int) -> None:
-        exit_codes.append(code)
-        fired.set()
-
-    with (
-        patch("os.getloadavg", lambda: (999.0, 0.0, 0.0)),  # far above 2.0 × 16 cores
-        patch("gateway.shutdown_watchdog.faulthandler.dump_traceback"),
-        patch("gateway.shutdown_watchdog._mark_exited_quietly"),
-        patch("gateway.shutdown_watchdog.os._exit", side_effect=fake_exit),
-        patch("gateway.shutdown_watchdog.logger.warning") as warn,
-    ):
-        handle = start_loop_liveness_watchdog(
-            loop, probe_interval=0.01, probe_timeout=0.01, max_strikes=1,
-            hostile_load_deferrals=3,
-        )
-        assert handle is not None
-        assert fired.wait(timeout=5.0), "deferral budget exhausted but the kill never fired"
-        handle.stop()
-        handle.join(timeout=1.0)
-
-    assert exit_codes == [75]
-    assert warn.call_count == 3, f"expected exactly 3 deferrals, got {warn.call_count}"
-
-
-def test_loop_liveness_watchdog_hostile_load_deferral_keeps_gateway_alive():
-    """While the deferral budget holds, repeated escalations under hostile load must NOT kill the
-    gateway — this is the 2026-11-05 restart-storm regression: loadavg 112 on a 16-core host,
-    8 PID changes in 66 minutes."""
-    loop = MagicMock(spec=asyncio.AbstractEventLoop)
-    exit_codes = []
-    escalations = threading.Event()
-
-    with (
-        patch("os.getloadavg", lambda: (112.0, 0.0, 0.0)),
-        patch("gateway.shutdown_watchdog.faulthandler.dump_traceback"),
-        patch("gateway.shutdown_watchdog._mark_exited_quietly"),
-        patch("gateway.shutdown_watchdog.os._exit", side_effect=exit_codes.append),
-        patch("gateway.shutdown_watchdog.logger.warning",
-              side_effect=lambda *a, **k: escalations.set()) as warn,
-    ):
-        handle = start_loop_liveness_watchdog(
-            loop, probe_interval=0.01, probe_timeout=0.01, max_strikes=1,
-            hostile_load_deferrals=10_000,
-        )
-        assert handle is not None
-        assert escalations.wait(timeout=5.0), "no escalation happened — test drove nothing"
-        time.sleep(0.3)  # several more escalations should follow; bounded sleep on purpose
-        assert handle.is_alive()
-        handle.stop()
-        handle.join(timeout=1.0)
-
-    assert exit_codes == []
-    assert warn.call_count >= 5
-
-
-def test_loop_liveness_watchdog_normal_load_still_kills_on_first_escalation():
-    """Without hostile load the watchdog keeps its tight default: no deferral warning, straight
-    to the restart exit (the autouse fixture pins loadavg at 0.0)."""
-    loop = MagicMock(spec=asyncio.AbstractEventLoop)
-    exit_codes = []
-    fired = threading.Event()
-
-    def fake_exit(code: int) -> None:
-        exit_codes.append(code)
-        fired.set()
-
-    with (
-        patch("gateway.shutdown_watchdog.faulthandler.dump_traceback"),
-        patch("gateway.shutdown_watchdog._mark_exited_quietly"),
-        patch("gateway.shutdown_watchdog.os._exit", side_effect=fake_exit),
-        patch("gateway.shutdown_watchdog.logger.warning") as warn,
-    ):
-        handle = start_loop_liveness_watchdog(
-            loop, probe_interval=0.01, probe_timeout=0.01, max_strikes=1
-        )
-        assert handle is not None
-        assert fired.wait(timeout=5.0), "watchdog never fired under normal load"
-        handle.stop()
-        handle.join(timeout=1.0)
-
-    assert exit_codes == [75]
-    warn.assert_not_called()

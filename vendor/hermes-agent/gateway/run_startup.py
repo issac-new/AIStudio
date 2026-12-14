@@ -10,12 +10,9 @@ from __future__ import annotations
 import asyncio
 import dataclasses
 import faulthandler
-import hashlib
-import json
 import logging
 import os
 import signal
-import threading
 import time
 from contextlib import nullcontext, suppress
 from contextvars import copy_context
@@ -49,158 +46,6 @@ if TYPE_CHECKING:
 logger = logging.getLogger("gateway.run")
 # What adapters' ``get_chat_info`` reports for a chat every member reads (a handoff home that is no DM).
 _HANDOFF_SHARED_CHAT_TYPES = frozenset({"group", "channel", "forum", "room", "supergroup", "thread"})
-
-
-# ── Durable startup-restore queue (t_20261203: 已收消息不可因进程死亡丢失) ─────────
-# ``_startup_restore_queue`` used to be a plain in-memory list: a gateway death while the
-# restore gate was closed (2026-12-03 exit-75 storm) evaporated every queued inbound with it —
-# the platform adapter had already acknowledged delivery, so nothing re-delivered them. The
-# queue is now mirrored to ``state/gateway-startup-restore-queue.jsonl``; each record is
-# removed only after its replay completed, and gateway boot reloads the remainder.
-_RESTORE_QUEUE_MAX_AGE_SECONDS = 7 * 24 * 3600
-_restore_queue_lock = threading.Lock()
-
-
-def _restore_queue_path() -> Path:
-    from hermes_constants import get_hermes_home
-    return Path(get_hermes_home()) / "state" / "gateway-startup-restore-queue.jsonl"
-
-
-def _restore_record_key(event: "MessageEvent") -> str:
-    mid = getattr(event, "message_id", None)
-    if mid:
-        return str(mid)
-    src = getattr(event, "source", None)
-    chat = getattr(src, "chat_id", "") or ""
-    return "anon:" + hashlib.sha1(f"{chat}|{getattr(event, 'text', '')}".encode("utf-8", "replace")).hexdigest()
-
-
-def _serialize_restore_event(event: "MessageEvent") -> Optional[dict]:
-    try:
-        src = getattr(event, "source", None)
-        src_dict = dataclasses.asdict(src) if src is not None else None
-        if src_dict is not None:
-            src_dict["platform"] = str(getattr(src_dict.get("platform"), "value", src_dict.get("platform")) or "")
-        raw = getattr(event, "raw_message", None)
-        try:
-            json.dumps(raw)
-        except Exception:
-            raw = None
-        return {
-            "key": _restore_record_key(event),
-            "queued_at": time.time(),
-            "message_id": getattr(event, "message_id", None),
-            "text": getattr(event, "text", "") or "",
-            "user_id": getattr(event, "user_id", None),
-            "user_name": getattr(event, "user_name", None),
-            "source": src_dict,
-            "raw_message": raw,
-        }
-    except Exception:
-        logger.warning("startup-restore persist: serialize failed", exc_info=True)
-        return None
-
-
-def _deserialize_restore_event(rec: dict) -> Optional[MessageEvent]:
-    try:
-        src = None
-        s = rec.get("source")
-        if isinstance(s, dict) and s.get("platform"):
-            s = dict(s)
-            plat = s.pop("platform")
-            try:
-                s["platform"] = Platform(str(plat))
-            except Exception:
-                return None
-            allowed = {f.name for f in dataclasses.fields(SessionSource) if f.init}
-            src = SessionSource(**{k: v for k, v in s.items() if k in allowed})
-        return MessageEvent(
-            text=str(rec.get("text") or ""),
-            user_id=rec.get("user_id"),
-            user_name=rec.get("user_name"),
-            source=src,
-            raw_message=rec.get("raw_message"),
-            message_id=rec.get("message_id") or None,
-        )
-    except Exception:
-        logger.warning("startup-restore load: deserialize failed", exc_info=True)
-        return None
-
-
-def _restore_queue_read() -> Dict[str, dict]:
-    try:
-        lines = _restore_queue_path().read_text(encoding="utf-8").splitlines()
-    except FileNotFoundError:
-        return {}
-    except Exception:
-        logger.warning("startup-restore queue: read failed", exc_info=True)
-        return {}
-    now = time.time()
-    out: Dict[str, dict] = {}
-    for line in lines:
-        line = line.strip()
-        if not line:
-            continue
-        try:
-            rec = json.loads(line)
-        except Exception:
-            continue
-        key = str(rec.get("key") or "")
-        if not key or now - float(rec.get("queued_at") or 0) > _RESTORE_QUEUE_MAX_AGE_SECONDS:
-            continue
-        out[key] = rec
-    return out
-
-
-def _restore_queue_write(records: Dict[str, dict]) -> None:
-    path = _restore_queue_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".tmp")
-    with open(tmp, "w", encoding="utf-8") as fh:
-        for rec in records.values():
-            fh.write(json.dumps(rec, ensure_ascii=False, default=str) + "\n")
-        fh.flush()
-        os.fsync(fh.fileno())
-    os.replace(tmp, path)
-
-
-def persist_restore_queue_append(event: "MessageEvent") -> None:
-    """Mirror one queued event to disk (called from the event loop's queue path; does blocking
-    IO under the module lock — records are few, so this stays off the hot path)."""
-    rec = _serialize_restore_event(event)
-    if rec is None:
-        return
-    with _restore_queue_lock:
-        records = _restore_queue_read()
-        records[str(rec["key"])] = rec
-        _restore_queue_write(records)
-
-
-def persist_restore_queue_remove(event: "MessageEvent") -> None:
-    """Drop one settled record after its replay completed."""
-    key = _restore_record_key(event)
-    with _restore_queue_lock:
-        records = _restore_queue_read()
-        if records.pop(key, None) is not None:
-            _restore_queue_write(records)
-
-
-def load_persisted_restore_queue() -> list:
-    """Boot-time reload: return replayable events for every record left on disk (persisting
-    the age-GC'd remainder). Called from ``__init__``-time runtime init, before any platform
-    connects, so the records drain through the normal restore path."""
-    with _restore_queue_lock:
-        records = _restore_queue_read()
-        if records:
-            _restore_queue_write(records)
-    events = []
-    for rec in records.values():
-        event = _deserialize_restore_event(rec)
-        if event is not None:
-            events.append(event)
-    if events:
-        logger.info("startup-restore: recovering %d persisted inbound message(s) from previous run", len(events))
-    return events
 
 
 def recover_left_core_in(home: Path, *, hydrate_secrets: bool = True) -> list[str]:
@@ -320,9 +165,6 @@ class GatewayStartupMixin:
         if queue is None:
             queue = self._startup_restore_queue = []
         queue.append(event)
-        # Durable mirror (t_20261203): a process death must not evaporate queued inbounds.
-        with suppress(Exception):
-            persist_restore_queue_append(event)
         with suppress(Exception):
             source = event.source
             logger.info(
@@ -356,8 +198,6 @@ class GatewayStartupMixin:
                 # the gate release in _finish_startup_restore entirely.
                 logger.warning("Startup-restore queued replay failed; continuing drain", exc_info=True)
                 continue
-            with suppress(Exception):
-                persist_restore_queue_remove(event)
             drained += 1
         return drained
 
@@ -662,7 +502,7 @@ class GatewayStartupMixin:
         # No early return on an empty claim: the boot sweep may have ADOPTED flood-refused rows that are
         # not due yet, and those still need their timer armed below.
         try:
-            from gateway.delivery_ledger import RECOVERED_MARKER, is_peer_wait_error, mark_failed, release_runtime_claim
+            from gateway.delivery_ledger import RECOVERED_MARKER, mark_failed
         except Exception:
             logger.debug("delivery ledger import failed", exc_info=True)
             return 0
@@ -702,14 +542,7 @@ class GatewayStartupMixin:
                     await self._release_runtime_claim_quiet(
                         row["obligation_id"], "failed to refund unsent relay obligation %s", error=error)
                 else:
-                    if row.get("peer_wait") and is_peer_wait_error(error):
-                        # Still refused after the peer's fresh inbound: back to parked with this attempt refunded, so
-                        # the peer's next message can claim it again (no timer, no restart sweep spends attempts on it).
-                        await asyncio.to_thread(release_runtime_claim, row["obligation_id"], error)
-                        logger.info("Obligation %s to %s:%s stays parked: the platform still reports %s",
-                                    row["obligation_id"], row["platform"], row["chat_id"], error)
-                    else:
-                        await asyncio.to_thread(mark_failed, row["obligation_id"], error)
+                    await asyncio.to_thread(mark_failed, row["obligation_id"], error)
         # Whatever is still waiting on a flood penalty or a retry backoff (adopted at boot, skipped as not
         # yet due, refused again just now) gets a timer, so no rejected reply waits for the next restart.
         with _log_suppressed(logging.DEBUG, "arming flood redelivery timers failed", exc_info=True):
@@ -765,113 +598,6 @@ class GatewayStartupMixin:
             await asyncio.to_thread(lambda: [release_runtime_claim(
                 row["obligation_id"], row.get("last_error") or "send_path_degraded") for row in owned])
             raise
-
-    async def _redeliver_peer_waiting_obligations(
-        self, platform: Platform, chat_id: str, *, profile: Optional[str] = None,
-    ) -> int:
-        """Send one peer's parked replies: a fresh inbound from ``chat_id`` refreshed the token the platform wants,
-        so the rows ``failed`` with a peer wait (it refused every bot-initiated send until the peer spoke again) go
-        out now, ahead of the answer the inbound itself starts. Nothing here is due on a timer: only the peer's own
-        message claims them, one send per row per inbound, and a row refused again goes back to parked with that
-        attempt refunded (``_redeliver_claimed_obligations``). The owner hears of every redelivery. Best-effort;
-        reuses the runtime redelivery contract. Returns the redelivered count."""
-        claim, owned = None, []
-        try:
-            try:
-                from gateway.delivery_ledger import ledger_enabled, sweep_peer_waiting
-                if not await asyncio.to_thread(ledger_enabled):
-                    return 0
-                # Cancelling this task cannot stop the worker thread committing the claim: shield it so a stop
-                # landing mid-claim still learns which rows it now owns.
-                claim = asyncio.ensure_future(
-                    asyncio.to_thread(sweep_peer_waiting, platform.value, chat_id, profile=profile))
-                owned = await asyncio.shield(claim)
-            except Exception:
-                logger.debug("peer-wait delivery ledger sweep failed for %s:%s", platform.value, chat_id, exc_info=True)
-                return 0
-            if not owned:
-                return 0
-            # Same guard as the reconnect path: the answer is in the ledger, so its turn must not also resume.
-            sendable = await self._clear_resume_pending_for_claimed_obligations(owned, require_success=True)
-            sendable_ids = {row["obligation_id"] for row in sendable}
-            for row in owned:
-                if row["obligation_id"] not in sendable_ids:
-                    await self._release_runtime_claim_quiet(
-                        row["obligation_id"], "failed to release peer-wait delivery claim %s",
-                        error=row.get("last_error") or "send_path_degraded",
-                    )
-            redelivered = await self._redeliver_claimed_obligations(sendable)
-            if redelivered:
-                with _log_suppressed(logging.DEBUG, "owner notice of a peer-wait redelivery failed", exc_info=True):
-                    await self._notify_owner_reply_redelivered(platform, chat_id, redelivered, profile=profile)
-            return redelivered
-        except asyncio.CancelledError:
-            # Cancelled while owning claims (profile stop, adapter replacement): release every claim still
-            # 'attempting' with its own error, so the row stays parked instead of waiting for the next restart.
-            from gateway.delivery_ledger import release_runtime_claim
-            with suppress(Exception):
-                still_owned = await claim if claim is not None else []
-            await asyncio.to_thread(lambda: [release_runtime_claim(
-                row["obligation_id"], row.get("last_error") or "send_path_degraded") for row in still_owned])
-            raise
-
-    @staticmethod
-    def _peer_label(chat_id: str) -> str:
-        """The peer as the owner reads it in a notice: the id's local part (``<id>@im.wechat`` → ``<id>``)."""
-        return str(chat_id or "?").split("@", 1)[0][:32]
-
-    async def _notify_owner_reply_parked(self, platform: Platform, chat_id: str, *, profile: Optional[str] = None) -> None:
-        """Tell the owner a reply to ``chat_id`` is parked: the platform refuses bot-initiated sends until that peer
-        messages the bot again, so the reply waits for the peer's next message. Once per peer until its parked
-        replies have gone out: a pen pal who stays silent parks every answer for hours, and one notice per peer is
-        the whole story."""
-        try:
-            key = (platform.value, profile or "default", chat_id)
-            notified = getattr(self, "_peer_wait_notified", None)
-            if notified is None:
-                notified = self._peer_wait_notified = set()
-            if key in notified:
-                return
-            notified.add(key)
-            await self._notify_owner(
-                f"⚠ 有一条发给微信联系人 {self._peer_label(chat_id)} 的回复没有送达：对方的会话已过期，微信要求对方先给"
-                "机器人发一条消息，机器人才能回复。回复已保存，对方下次来信时会自动补发（24 小时内有效）。",
-                "reply-parked", platform=platform.value, chat_id=chat_id)
-        except Exception:
-            logger.debug("owner notice of a parked reply failed", exc_info=True)
-
-    async def _notify_owner_reply_redelivered(self, platform: Platform, chat_id: str, count: int, *,
-                                               profile: Optional[str] = None) -> None:
-        """Tell the owner the parked replies to ``chat_id`` went out, and let a later park notify again."""
-        getattr(self, "_peer_wait_notified", set()).discard((platform.value, profile or "default", chat_id))
-        await self._notify_owner(
-            f"✓ 已向微信联系人 {self._peer_label(chat_id)} 补发 {count} 条此前没有送达的回复。",
-            "reply-redelivered", platform=platform.value, chat_id=chat_id)
-
-    async def _notify_owner(self, message: str, tag: str, **context) -> bool:
-        """Best-effort notice to the owner through every served profile's home channel. A notice no channel took
-        still reaches the error log under ``tag``, so a lost or recovered reply is never silent."""
-        delivered = False
-        transports = getattr(self, "_served_home_channel_transports", None)
-        send = getattr(self, "_send_home_channel_message", None)
-        if callable(transports) and callable(send):
-            try:
-                channels = list(transports())
-            except Exception:
-                channels = []  # no usable home channel (an unconfigured runner): the log line below still goes out
-                logger.debug("owner notice could not list the home channels", exc_info=True)
-            skip_peer = (context.get("platform"), str(context.get("chat_id") or "")) if tag == "reply-parked" else None
-            for _profile, target, _cfg, home, transport in channels:
-                if skip_peer and (getattr(target, "value", str(target)), str(home.chat_id)) == skip_peer:
-                    continue  # the parked peer itself is unreachable until it speaks again
-                try:
-                    delivered = await send(target, home, transport, message,
-                                           "owner notice send failed for %s:%s: %s") or delivered
-                except Exception:
-                    logger.debug("owner notice send raised for %s:%s", target, home.chat_id, exc_info=True)
-        if not delivered:
-            logger.warning("owner notice undeliverable (%s): %s", tag, message)
-        return delivered
 
     def _resume_pending_candidates(self, platform=None) -> Optional[list]:
         from gateway.run_restored_delivery import resume_pending_candidates
@@ -1882,8 +1608,7 @@ class GatewayStartupMixin:
         "_kanban_notifier_watcher", "_kanban_dispatcher_watcher",
     )
     _POST_RECONNECT_WATCHERS = (
-        "_handoff_watcher", "_async_delegation_watcher", "_loop_wakeup_watcher", "_followup_watcher", "_dreaming_watcher", "_deferred_approval_watcher",
-        "_profile_reconcile_watcher",
+        "_handoff_watcher", "_async_delegation_watcher", "_loop_wakeup_watcher", "_profile_reconcile_watcher",
         "_delegation_auto_resume_watcher")
 
     _status_reporter: Optional[StatusReporter] = None

@@ -23,7 +23,7 @@ from typing import Any, Dict, List, Optional
 
 from gateway.dead_targets import classify_dead_error
 from hermes_constants import get_process_hermes_home
-from persistence.authority.coordination import ClaimedObligation, OwnerStamp, RetryDue, is_peer_wait_error
+from persistence.authority.coordination import ClaimedObligation, OwnerStamp, RetryDue
 
 logger = logging.getLogger(__name__)
 _DB_LOCK = threading.Lock()
@@ -153,8 +153,6 @@ def retry_not_before(updated_at: Any, last_error: Any, attempts: Any) -> Optiona
     never spends the LAST budgeted attempt. An unclassified outage can outlast any timer, and a row
     the timer abandoned would be lost for good; leaving one attempt keeps it recoverable by the boot
     sweep after a restart, which is a real recovery signal."""
-    if is_peer_wait_error(last_error):
-        return None  # parked until the peer's next inbound claims it: no timer and no restart sweep spends an attempt
     if is_flood_error(last_error):
         return flood_not_before(updated_at, last_error)
     text = str(last_error or "").strip().lower()
@@ -311,8 +309,7 @@ def _claimed_dict(row: ClaimedObligation) -> dict[str, Any]:
     FLOOD_MARKER, a runtime reconnect replay RECONNECTED_MARKER, and a boot-recovered crash keeps the
     runner's restart marker default (no ``marker`` key). ``last_error`` is the row's pre-claim error,
     carried so a runtime claim that is released unsent goes back to ``failed`` with the same error and
-    keeps its retry eligibility. An adopted flood row carries ``adopted`` and its ``not_before``. A row the
-    peer's fresh inbound claimed carries ``peer_wait``."""
+    keeps its retry eligibility. An adopted flood row carries ``adopted`` and its ``not_before``."""
     head = {"obligation_id": row.obligation_id, "session_key": row.session_key, "platform": row.platform,
             "chat_id": row.chat_id, "thread_id": row.thread_id, "content": row.content}
     if row.adopted:
@@ -320,7 +317,6 @@ def _claimed_dict(row: ClaimedObligation) -> dict[str, Any]:
                 "not_before": row.not_before}
     return {**head, "needs_marker": row.needs_marker, **({"marker": row.marker} if row.marker else {}),
             "profile": row.profile, **({"runtime_recovery": True} if row.runtime_recovery else {}),
-            **({"peer_wait": True} if row.peer_wait else {}),
             **({"last_error": row.last_error} if row.last_error else {}), "attempts": row.attempts,
             "routing_metadata": _decode_routing_snapshot(row.routing_metadata)}
 
@@ -390,22 +386,6 @@ def sweep_failed_for_runtime(platform: str, now: Optional[float] = None, *,
                                     last_error=row.last_error, attempts=row.attempts, not_before=not_before))
         claimed = store.coordination.sweep_failed_obligations_for_runtime(
             platform, now=now, profile=profile, owner=owner, due=due)
-    return [_claimed_dict(row) for row in claimed]
-
-
-def sweep_peer_waiting(platform: str, chat_id: str, now: Optional[float] = None, *,
-                       profile: Optional[str] = None) -> list[dict[str, Any]]:
-    """Claim one peer's parked replies for one adapter: the ``failed`` rows of ``chat_id`` whose refusal was a peer
-    wait, stamped to this exact process instance and profile. Called when a fresh inbound from that peer refreshed
-    the token the platform wants, so unlike the timer lanes it ignores the attempts cap (those attempts went to a
-    refusal that was certain at the time); only the stale cutoff ends a parked row, and the attempt a claim spends
-    is refunded when the send is refused again (``release_runtime_claim``). Claimed rows carry the peer-wait marker."""
-    now, (pid, started) = now if now is not None else time.time(), _owner_stamp()
-    if started is None:  # PID alone cannot distinguish this process from a stale row left after PID reuse
-        return []        # the peer-wait replay is optional, so fail closed (startup recovery remains).
-    with _DB_LOCK, _store() as store:
-        claimed = store.coordination.sweep_peer_waiting_obligations(
-            platform, chat_id, now=now, profile=profile, owner=OwnerStamp(pid=pid, started_at=started))
     return [_claimed_dict(row) for row in claimed]
 
 

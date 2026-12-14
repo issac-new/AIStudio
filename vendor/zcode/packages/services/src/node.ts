@@ -3635,7 +3635,6 @@ export async function createServerHostServices(options: {
   worktreeActivityReporter?: NonNullable<
     Parameters<typeof createLocalServices>[0]
   >["worktreeActivityReporter"];
-  preinstalledToolsBinDir?: string;
 }) {
   // 无桌面环境不能等到首次登录或 Provisioning 才发现系统库缺失。
   const credentialCipherProvider =
@@ -3684,9 +3683,6 @@ export async function createServerHostServices(options: {
     ...(options.worktreeActivityReporter
       ? { worktreeActivityReporter: options.worktreeActivityReporter }
       : {}),
-    // overlay[015]：把宿主给的预装工具入口目录转给 createLocalServices，落地在
-    // resolveSpawnEnv 的 ZCODE_PREINSTALLED_TOOLS_AVAILABLE 与 PATH 前缀下发。
-    ...(options.preinstalledToolsBinDir ? { preinstalledToolsBinDir: options.preinstalledToolsBinDir } : {}),
   });
   return { services, workspaceIdentityMapper, migrationFailedPathCount };
 }

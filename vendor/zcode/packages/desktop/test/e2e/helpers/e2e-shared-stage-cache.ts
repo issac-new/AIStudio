@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { constants, existsSync, readdirSync, statSync } from "node:fs";
-import { copyFile, mkdir, readdir, readFile, rename, rm, stat, symlink, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readdir, rename, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 
 import { stageE2EAppOutput } from "./e2e-app-output-stage.js";
@@ -89,30 +89,16 @@ async function pruneSnapshots(cacheRoot: string, current: string, keep: number) 
     (e) => e.isDirectory() && !e.name.startsWith(".tmp-"),
   );
   const aged = await Promise.all(
-    entries.map(async (e) => ({ name: e.name, time: await snapshotTime(join(cacheRoot, e.name)) })),
+    entries.map(async (e) => ({
+      name: e.name,
+      mtime: (await stat(join(cacheRoot, e.name))).mtimeMs,
+    })),
   );
-  // overlay[shared-snapshot-prune-order]（zcode-patches 017）：新旧以完成标记里的建完时刻为准，
-  // 不用目录修改时间——HFS+、FAT 这类文件系统的修改时间只有秒级精度，同一秒内建好的几份快照
-  // 修改时间相同，按它排序等于按目录读取顺序淘汰，会把较新的那份删掉、留下旧的。标记读不出来
-  // 时退回修改时间；时刻仍相同的按名字定序，同一份目录每次淘汰结果一致。
-  aged.sort(
-    (a, b) => b.time - a.time || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0),
-  );
+  aged.sort((a, b) => b.mtime - a.mtime);
   for (const old of aged.slice(keep)) {
     if (old.name === current) continue;
     await rm(join(cacheRoot, old.name), { force: true, recursive: true }).catch(() => undefined);
   }
-}
-
-/** 快照的建完时刻：完成标记正文是建完时写入的毫秒级时间戳；没有标记或解析不了时用目录修改时间。 */
-async function snapshotTime(dir: string): Promise<number> {
-  try {
-    const time = Date.parse((await readFile(join(dir, COMPLETE_MARKER), "utf8")).trim());
-    if (Number.isFinite(time)) return time;
-  } catch {
-    // 没有完成标记：建到一半的残留，按目录修改时间参与排序
-  }
-  return (await stat(dir)).mtimeMs;
 }
 
 /**

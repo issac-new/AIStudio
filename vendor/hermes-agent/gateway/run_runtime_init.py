@@ -110,14 +110,6 @@ class GatewayRuntimeInitMixin:
         # queue instead of competing with the synthetic resume turns; drained after all resume tasks end.
         self._startup_restore_in_progress = False
         self._startup_restore_queue: List[MessageEvent] = []
-        try:
-            # Durable reload (t_20261203): inbounds queued during a previous run's restore window
-            # survived its death on disk; feed them through the normal drain instead of losing them.
-            from gateway.run_startup import load_persisted_restore_queue
-            self._startup_restore_queue = load_persisted_restore_queue() or []
-        except Exception:
-            logger.warning("startup-restore durable reload failed; starting with empty queue", exc_info=True)
-            self._startup_restore_queue = []
         self._startup_restore_tasks: List[asyncio.Task] = []
         # Set by start_gateway() only for an explicit ``--replace`` launch; scoped to each adapter's
         # cold-start connect and removed before any reconnect can run.

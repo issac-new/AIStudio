@@ -9,12 +9,9 @@ from __future__ import annotations
 
 import contextlib
 import hashlib
-import logging
-import os
 import random
 import re
 import secrets
-import uuid
 import shutil
 import sqlite3
 import threading
@@ -86,13 +83,6 @@ def _sqlite_connect(path: Path) -> sqlite3.Connection:
         with contextlib.suppress(Exception):
             conn.close()
         raise
-    # 看板写闸接线（607 收编补全）：凡经本助手的连接一律注册 sanctioned-writer UDF——
-    # 旧板上残留的 kanban_guard_* 触发器在 WHEN 子句引用该函数，未注册的连接首个写
-    # 即 "no such function: kanban_write_sanctioned"（2026-10-22 升级轮 aiteam/[已移除] 等
-    # 四板 500 实锤）。委托子进程上下文由 guard_fn 判 0 拒写，fail-closed 语义不变。
-    # UDF 常量 GUARDRAIL_UDF_NAME（= "kanban_write_sanctioned"）与注册实现
-    # register_write_sanction_udf 定义于 kanban_db.py（上游 10-23 收编 UDF 层后的定义位）。
-    _kb.register_write_sanction_udf(conn)
     return conn
 
 
@@ -808,15 +798,6 @@ def connect(db_path: Optional[Path] = None, *, board: Optional[str] = None) -> s
             # threads can't race the ALTER TABLE pass with stale PRAGMA snapshots.
             if resolved not in _INITIALIZED_PATHS:
                 conn.executescript(_kb.SCHEMA_SQL)
-                # >>> swarm:kanban-guardrail-envgate >>>
-                # Opt-in deployment gate (t_d37428d2, restored 2026-10-23 after
-                # upstream moved _init_if_needed out of kanban_db.py and the old
-                # hunk lost its anchor): arm the sanctioned-writer triggers on
-                # first init when HERMES_KANBAN_WRITE_GUARDRAIL=1. Guardrail-regress
-                # P6 verifies both the =1 and =0 sides.
-                if os.environ.get("HERMES_KANBAN_WRITE_GUARDRAIL") == "1":
-                    _kb.install_guardrail_triggers(conn)
-                # <<< swarm:kanban-guardrail-envgate <<<
                 _migrate_add_optional_columns(conn)
                 identity = _file_identity(path, conn)
                 if identity is not None:
@@ -874,7 +855,7 @@ _BASE_TASK_COLUMNS = (
     ("created_by", "created_by TEXT"),
     ("started_at", "started_at INTEGER"),
     ("completed_at", "completed_at INTEGER"),
-    ("workspace_kind", "workspace_kind TEXT NOT NULL DEFAULT 'dir'"),
+    ("workspace_kind", "workspace_kind TEXT NOT NULL DEFAULT 'scratch'"),
     ("workspace_path", "workspace_path TEXT"),
     ("claim_lock", "claim_lock TEXT"),
     ("claim_expires", "claim_expires INTEGER"),
@@ -914,8 +895,6 @@ _LATER_TASK_COLUMNS = (
     ("current_step_key", "current_step_key TEXT"),
     # JSON array of skill names the dispatcher force-loads via --skills.
     ("skills", "skills TEXT"),
-    # HERMES_CUSTOM[raci] structured RACI JSON column.
-    ("raci", "raci TEXT"),
     # Per-task override for the consecutive-failure circuit breaker; NULL =
     # ``kanban.failure_limit`` config, then ``DEFAULT_FAILURE_LIMIT``.
     ("max_retries", "max_retries INTEGER"),
@@ -932,25 +911,6 @@ _LATER_TASK_COLUMNS = (
     ("block_recurrences", "block_recurrences INTEGER NOT NULL DEFAULT 0"),
     # Spawn-time start fingerprint of worker_pid (PID-reuse guard; NULL = legacy row).
     ("worker_started_at", "worker_started_at INTEGER"),
-    # HERMES_CUSTOM[estimate]（团队并行二期）：人日估算 + 来源 JSON；
-    # NULL days = 未评估（派发重排保守计 1 人日）。
-    ("estimate_days", "estimate_days REAL"),
-    ("estimate_meta", "estimate_meta TEXT"),
-    # 批二（2026-11-14 superagent-contract-batch2）：行级乐观锁版本号（触发器
-    # trg_tasks_version_bump 在任何 UPDATE 后自动递增，覆盖内核迁移路径）＋
-    # 卡级完成验证等级（NULL=standard；independent；strict:pr）。
-    ("version", "version INTEGER NOT NULL DEFAULT 0"),
-    ("verification", "verification TEXT"),
-    # AI-native operating model batch 1 (2026-11-19): outcome contract link
-    # (spec 2026-11-19-ai-native-operating-model-design). Writers allow only
-    # NULL->value / same-value (Studio-side kanban-bind.ts refuses re-bind);
-    # decomposed children inherit it at insert time (kanban_db_graph).
-    ("outcome_id", "outcome_id TEXT"),
-    # Capability pool foundation Task 8 (spec 2026-11-19-capability-pool-
-    # foundation §3.3): JSON array of capability tags required by the task;
-    # dispatch-side demand (overlay capabilitypool readiness), separate from
-    # skills (worker force-load). NULL/[] = not declared.
-    ("required_capabilities", "required_capabilities TEXT"),
     # Wake deadline (epoch) of a ``scheduled`` park; NULL = woken only by unblock.
     ("scheduled_until", "scheduled_until INTEGER"),
 )
@@ -1020,49 +980,12 @@ def _migrate_add_optional_columns(conn: sqlite3.Connection) -> None:
     conn.execute("CREATE INDEX IF NOT EXISTS idx_tasks_assignee_status ON tasks(assignee, status)")
     conn.execute("CREATE INDEX IF NOT EXISTS idx_tasks_tenant ON tasks(tenant)")
     conn.execute("CREATE INDEX IF NOT EXISTS idx_tasks_idempotency ON tasks(idempotency_key)")
-    # 幂等下沉（模型波动加固 D，2026-10-31）：跨进程唯一键。partial index 让归档卡
-    # 不挡同键重建；历史库若有并发插入留下的重复键，建索引失败只告警、保留非唯一
-    # 索引——不静默删数据，也不假装唯一性已成立。
-    try:
-        conn.execute(
-            "CREATE UNIQUE INDEX IF NOT EXISTS idx_tasks_idempotency_unique "
-            "ON tasks(idempotency_key) "
-            "WHERE idempotency_key IS NOT NULL AND status != 'archived'"
-        )
-    except sqlite3.IntegrityError:
-        logging.getLogger(__name__).warning(
-            "kanban: duplicate idempotency_key rows exist; unique index skipped "
-            "(existing non-unique index kept). Dedupe the board to enable cross-process idempotency."
-        )
     conn.execute("CREATE INDEX IF NOT EXISTS idx_tasks_session_id ON tasks(session_id)")
 
     # task_events.run_id back-fills as NULL for historical events (they predate
     # runs and can't be attributed).
     if "run_id" not in _column_names(conn, "task_events"):
         _add_column_if_missing(conn, "task_events", "run_id", "run_id INTEGER")
-    # 批二：迁移 envelope 四列（time 复用既有 created_at）。事件写入由
-    # kanban_db._append_event 统一携带；旧行为 NULL（历史事件先于 envelope）。
-    ev_cols = _column_names(conn, "task_events")
-    for _ecol, _edd in (
-        ("event_version", "event_version INTEGER"),
-        ("actor", "actor TEXT"),
-        ("reason", "reason TEXT"),
-        ("trace_id", "trace_id TEXT"),
-    ):
-        if _ecol not in ev_cols:
-            _add_column_if_missing(conn, "task_events", _ecol, _edd)
-    # 触发器：任何 tasks 行 UPDATE 后 version+1（recursive_triggers 默认 OFF，
-    # 触发器内的自增 UPDATE 不会再触发，无死循环）。这是"所有改任务行路径都
-    # 递增"的机械保证——claim/recompute_ready/reclaim 等内核路径零改动即覆盖。
-    conn.execute(
-        """
-        CREATE TRIGGER IF NOT EXISTS trg_tasks_version_bump
-        AFTER UPDATE ON tasks
-        BEGIN
-            UPDATE tasks SET version = version + 1 WHERE id = NEW.id;
-        END;
-        """
-    )
 
     # Same ordering rule as the ``tasks`` indexes above: index after column.
     conn.execute("CREATE INDEX IF NOT EXISTS idx_events_run ON task_events(run_id, id)")
@@ -1366,14 +1289,9 @@ def _main_db_file(conn: sqlite3.Connection) -> Optional[str]:
 
 
 @contextlib.contextmanager
-def write_txn(conn: sqlite3.Connection, *, allow_nested: bool = False, envelope: Optional[dict] = None):
+def write_txn(conn: sqlite3.Connection, *, allow_nested: bool = False):
     """IMMEDIATE write transaction; a claim CAS inside is atomic — at most one
     concurrent writer succeeds.
-
-    ``envelope``（批二，可选）：本次事务的迁移五要素上下文（actor/reason/trace_id；
-    version 由触发器产出、time 由事件 created_at 承载）——事务内 ``_append_event``
-    自动读取并入 task_events 的 envelope 列；缺省走 legacy 合成（actor=调用方
-    兜底、reason=``legacy:<kind>``），兼容期新旧客户端可共存。
 
     Nesting is an explicit opt-in (``allow_nested=True`` → savepoint; otherwise
     a loud ``RuntimeError``). Only composition primitives (``create_task``,
@@ -1404,10 +1322,6 @@ def write_txn(conn: sqlite3.Connection, *, allow_nested: bool = False, envelope:
         return
 
     _execute_boundary_with_retry(conn, "BEGIN IMMEDIATE")
-    # 批二：事务级 trace_id 恒有值——显式 envelope 优先，否则本事务 UUID。
-    _base_env = dict(envelope) if envelope is not None else {}
-    _base_env.setdefault("trace_id", str(uuid.uuid4()))
-    conn._kanban_txn_envelope = _base_env
     try:
         yield conn
     except Exception:
@@ -1415,10 +1329,6 @@ def write_txn(conn: sqlite3.Connection, *, allow_nested: bool = False, envelope:
         # don't let this secondary failure shadow the real one.
         with contextlib.suppress(sqlite3.OperationalError):
             conn.execute("ROLLBACK")
-        try:
-            del conn._kanban_txn_envelope
-        except AttributeError:
-            pass
         raise
     else:
         try:
@@ -1429,10 +1339,6 @@ def write_txn(conn: sqlite3.Connection, *, allow_nested: bool = False, envelope:
             with contextlib.suppress(sqlite3.OperationalError):
                 conn.execute("ROLLBACK")
             raise
-        try:
-            del conn._kanban_txn_envelope
-        except AttributeError:
-            pass
         # Post-commit torn-extend check — raise now rather than silently corrupt.
         _check_file_length_invariant(conn)
 

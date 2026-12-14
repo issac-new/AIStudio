@@ -1512,25 +1512,8 @@ def _multiplex_profile_homes(config: object) -> list[tuple[str, Path]]:
     reserved = getattr(config, "_runtime_profile_homes", None)
     if reserved is not None:
         return list(reserved)
-    from hermes_cli.profiles import get_active_profile_name, get_profile_dir, profiles_to_serve
-    homes = list(profiles_to_serve(multiplex=True))
-    # >>> swarm:multiplex-active-primary >>> (rebased 2026-10-15 onto v0.22.1's
-    # reserved-set short-circuit: bootstrap seeds _runtime_profile_homes from this
-    # fallback before freezing it, so the swap propagates into the reservation.)
-    # A multiplex gateway running as a NAMED profile (e.g. orchestrator) serves —
-    # and cron-ticks — its OWN home as the primary entry, not the default home
-    # ``profiles_to_serve`` always prepends. The default home is a *different*
-    # HERMES_HOME whose adapters never run in this process; keeping it as primary
-    # ticks an empty cron store while the active profile's real jobs never fire,
-    # and reserves the shared ``runner.adapters`` for a profile that owns none of
-    # them. When the gateway runs as the default (or a custom Docker HERMES_HOME),
-    # ``active`` is "default"/"custom" and behaviour is byte-identical to upstream.
-    active = get_active_profile_name() or "default"
-    if active not in ("default", "custom"):
-        homes = [(n, h) for n, h in homes if n not in ("default", active)]
-        homes.insert(0, (active, get_profile_dir(active)))
-    # <<< swarm:multiplex-active-primary <<<
-    return homes
+    from hermes_cli.profiles import profiles_to_serve
+    return list(profiles_to_serve(multiplex=True))
 
 
 def _cron_tick_profile_homes(config: object) -> list[tuple[str, Path]]:
@@ -1606,14 +1589,8 @@ def _handoff_watch_scopes(runner: object) -> list:
     try:
         config = getattr(runner, "config", None)
         if config is not None and getattr(config, "multiplex_profiles", False):
-            # swarm:multiplex-active-primary — skip whichever profile owns the root
-            # store. Upstream that is "default"; for a named-profile gateway it is
-            # the active profile (the primary entry), which must not be polled twice.
-            from hermes_cli.profiles import get_active_profile_name
-
-            active = get_active_profile_name() or "default"
             for name, home in _multiplex_profile_homes(config):
-                if home is None or not name or name == "default" or name == active:
+                if home is None or not name or name == "default":
                     continue
                 scopes.append((name, home))
     except Exception:
@@ -2012,9 +1989,6 @@ from gateway.run_watchers import GatewaySessionWatchersMixin
 from gateway.run_notifications import GatewayNotificationsMixin
 from gateway.run_inbound import GatewayInboundMixin
 from gateway.run_goals import GatewayGoalsMixin
-from gateway.run_followups import GatewayFollowupsMixin
-from gateway.run_dreaming import GatewayDreamingMixin
-from gateway.run_deferred import GatewayDeferredApprovalMixin
 from gateway.run_agent_cache import GatewayAgentCacheMixin
 from gateway.run_profile_reconcile import GatewayProfileReconcileMixin
 from gateway.run_plugin_rewire import GatewayPluginRewireMixin
@@ -3132,7 +3106,7 @@ class GatewayRunner(
     GatewayAuthorizationMixin, GatewayKanbanWatchersMixin, GatewaySlashCommandsMixin,
     GatewayVoiceMixin, GatewayAdapterLifecycleMixin, GatewayTopicThreadsMixin, GatewayTurnMixin,
     GatewayShutdownMixin, GatewayBusySessionMixin, GatewayConfigLoadersMixin, GatewayStartupMixin,
-    GatewaySessionWatchersMixin, GatewayNotificationsMixin, GatewayInboundMixin, GatewayGoalsMixin, GatewayFollowupsMixin, GatewayDreamingMixin, GatewayDeferredApprovalMixin,
+    GatewaySessionWatchersMixin, GatewayNotificationsMixin, GatewayInboundMixin, GatewayGoalsMixin,
     GatewayAgentCacheMixin, GatewayRuntimeInitMixin, GatewayProfileReconcileMixin, GatewayPluginRewireMixin):
     """Main gateway controller: manages adapter lifecycles, routes messages to/from the agent."""
 
@@ -4189,37 +4163,6 @@ def _drain_restart_safe_cron_deliveries(adapters, loop, runner=None) -> None:
             cron_scheduler.drain_delivery_queue(profile_adapters, loop)
 
 
-def _housekeeping_wedged_agent_sweep(runner, loop=None) -> None:
-    """run11 实锤（capacity-queue-drop-zombie / g5-session-stall）：hindsight 交互
-    卡死或马拉松回合长期占槽时，槽位驱逐检查只挂在同 key 的下一条入站消息快路径
-    上——挂死 key 无新消息则永不被扫，容量被占到人工重启网关（run11 三次实锤）。
-    本 chore 周期扫全部 running 槽并复用 _hm_evict_idle_stale_agent 的同一判定
-    （HERMES_AGENT_TIMEOUT 活动钟 + 无活动面墙钟兜底），驱逐语义与快路径完全一
-    致；有事件循环时经 call_soon_threadsafe 编排到 loop 线程执行（eviction 非线
-    程安全）。"""
-    sweep = getattr(runner, "_hm_evict_idle_stale_agent", None)
-    snapshot = getattr(runner, "_snapshot_running_agents", None)
-    if not callable(sweep) or not callable(snapshot):
-        return
-    try:
-        keys = list(snapshot() or {})
-    except Exception:
-        logger.debug("wedged-agent sweep snapshot failed", exc_info=True)
-        return
-    for key in keys:
-        if loop is not None:
-            loop.call_soon_threadsafe(_wedged_sweep_one, sweep, key)
-        else:
-            _wedged_sweep_one(sweep, key)
-
-
-def _wedged_sweep_one(sweep, key) -> None:
-    try:
-        sweep(key)
-    except Exception:
-        logger.debug("wedged-agent sweep failed for %s", key, exc_info=True)
-
-
 def _start_gateway_housekeeping(
     stop_event: threading.Event, adapters=None, loop=None, interval: int = 60, cron_provider=None, runner=None,
     cron_thread=None,
@@ -4245,8 +4188,6 @@ def _start_gateway_housekeeping(
         chores.append((1, DRAIN_LABEL, lambda: _drain_restart_safe_cron_deliveries(adapters, loop, runner)))
     chores += [
         (5, "Channel directory refresh", lambda: adapters and _housekeeping_channel_directory(adapters, loop)),
-        # run11 根治件：挂死 running 槽周期扫（无入站也扫，驱逐判定复用快路径）
-        (5, "Wedged running-agent sweep", lambda: _housekeeping_wedged_agent_sweep(runner, loop)),
         (60, "Media cache cleanup", housekeeping_media_caches),
         (60, "Paste sweep", housekeeping_paste_sweep), (1, "Disk reserve", tend_reserve)]
     # Low disk + auto-prune undecided: ask on the home channel (two syscalls; snoozed per post).

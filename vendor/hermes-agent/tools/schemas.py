@@ -20,8 +20,7 @@ from tools import context as tool_context, schema_sanitizer
 from tools.registry import (
     CHECK_FN_CACHE_BYPASS, check_fn_cache_epoch, check_fn_cache_scope, check_fn_verdict_window, discover_builtin_tools,
     registry)
-from tools.toolsets import (_is_delegated_child_context, _is_dispatcher_owned_worker, _profile_tool_filter,
-                          _select_tool_names)
+from tools.toolsets import _is_delegated_child_context, _is_dispatcher_owned_worker, _select_tool_names
 
 logger = logging.getLogger(__name__)
 
@@ -172,7 +171,6 @@ def _tool_defs_cache_key(
         bool(os.environ.get("HERMES_KANBAN_TASK")), bool(skip_tool_search_assembly),
         _is_delegated_child_context(), _is_dispatcher_owned_worker(), profile_scope, check_fn_cache_epoch(),
         hosted_scope() is not None,
-        _profile_tool_filter(),
     )
 
 

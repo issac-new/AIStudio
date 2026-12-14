@@ -417,12 +417,6 @@ class TestRequiresHermes:
         from hermes_cli.plugins_manifest import version_satisfies
         assert version_satisfies(spec, current) is expected
 
-    def test_version_parsing_has_no_python314_deprecation_warning(self, recwarn):
-        # Regression: ISSUE-007 — re.split 的 maxsplit 必须使用关键字参数
-        from hermes_cli.plugins_manifest import version_satisfies
-        assert version_satisfies(">=1.2.3.post1", "1.2.3") is True
-        assert not [w for w in recwarn.list if issubclass(w.category, DeprecationWarning)]
-
     def test_unsatisfied_requires_hermes_skips_without_importing(self, hermes_home, monkeypatch):
         """A too-new ``requires_hermes`` records an error and never runs register(); a satisfied one loads."""
         import sys
