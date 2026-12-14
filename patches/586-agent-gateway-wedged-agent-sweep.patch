@@ -47,5 +47,5 @@ index eba7127a..47931284 100644
 +        # run11 根治件：挂死 running 槽周期扫（无入站也扫，驱逐判定复用快路径）
 +        (5, "Wedged running-agent sweep", lambda: _housekeeping_wedged_agent_sweep(runner, loop)),
          (60, "Media cache cleanup", housekeeping_media_caches),
-         (60, "Paste sweep", housekeeping_paste_sweep)]
+         (60, "Paste sweep", housekeeping_paste_sweep), (1, "Disk reserve", tend_reserve)]
      # Low disk + auto-prune undecided: ask on the home channel (two syscalls; snoozed per post).
