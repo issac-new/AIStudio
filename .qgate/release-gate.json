@@ -1,7 +1,7 @@
 {
-  "evidenceId": "release-gate/1797267987081",
+  "evidenceId": "release-gate/1797270744566",
   "status": "failed",
-  "commit": "18bd1152021c1210ec894773c624af653d7827e2",
+  "commit": "664b4d6e60b8163bd07b8dec28c82a8383bcbfcf",
   "gatePool": [
     "architecture.fitness",
     "api.contract-alignment",
@@ -19,9 +19,9 @@
     "governance.orgscale",
     "hrgov.workunit-contract"
   ],
-  "startedAt": 1797267987081,
-  "endedAt": 1797268844299,
-  "failedStep": "gate-basic-check",
+  "startedAt": 1797270744566,
+  "endedAt": 1797271614872,
+  "failedStep": "capability-matrix",
   "bundleIdentity": null,
   "steps": [
     {
@@ -30,17 +30,71 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1797267987417,
-      "endedAt": 1797267988666
+      "startedAt": 1797270744802,
+      "endedAt": 1797270745998
     },
     {
       "id": "gate-basic-check",
       "label": "全量测试门（真 npm test + JUnit 复析）",
+      "status": "pass",
+      "exitCode": 0,
+      "failure": null,
+      "startedAt": 1797270746165,
+      "endedAt": 1797271604118
+    },
+    {
+      "id": "gate-harness-eval",
+      "label": "评测门（test:eval 七维回归）",
+      "status": "pass",
+      "exitCode": 0,
+      "failure": null,
+      "startedAt": 1797271604295,
+      "endedAt": 1797271608668
+    },
+    {
+      "id": "gate-security-sast-audit",
+      "label": "安全审计门（SAST 来源分布）",
+      "status": "pass",
+      "exitCode": 0,
+      "failure": null,
+      "startedAt": 1797271608835,
+      "endedAt": 1797271612028
+    },
+    {
+      "id": "qgate-health",
+      "label": "qgate 健康体检（release 档，要求新鲜）",
+      "status": "pass",
+      "exitCode": 0,
+      "failure": null,
+      "startedAt": 1797271612192,
+      "endedAt": 1797271613538
+    },
+    {
+      "id": "audit-sample",
+      "label": "抽查审计记录",
+      "status": "pass",
+      "exitCode": 0,
+      "failure": null,
+      "startedAt": 1797271613711,
+      "endedAt": 1797271614206
+    },
+    {
+      "id": "release-evidence",
+      "label": "发布证据写入（不齐拒写）",
+      "status": "pass",
+      "exitCode": 0,
+      "failure": null,
+      "startedAt": 1797271614372,
+      "endedAt": 1797271614505
+    },
+    {
+      "id": "capability-matrix",
+      "label": "能力矩阵核对＋写",
       "status": "fail",
       "exitCode": 1,
       "failure": "exit=1",
-      "startedAt": 1797267988914,
-      "endedAt": 1797268844123
+      "startedAt": 1797271614668,
+      "endedAt": 1797271614706
     }
   ]
 }

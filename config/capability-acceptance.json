@@ -8,9 +8,19 @@
       "claim": "日常工作台六阶段（搭建/需求/分析设计/开发/验收/治理）可进入",
       "status": "available",
       "checks": [
-        { "type": "fileContains", "path": "registries/client/bootstrap.ts", "pattern": "registerIa2" },
-        { "type": "fileExists", "path": "custom/client/ia2/views/WorkbenchView.vue" },
-        { "type": "fileExists", "path": "custom/server/harness/workbench/service.ts" }
+        {
+          "type": "fileContains",
+          "path": "registries/client/bootstrap.ts",
+          "pattern": "registerIa2"
+        },
+        {
+          "type": "fileExists",
+          "path": "custom/client/ia2/views/WorkbenchView.vue"
+        },
+        {
+          "type": "fileExists",
+          "path": "custom/server/harness/workbench/service.ts"
+        }
       ]
     },
     {
@@ -18,8 +28,14 @@
       "claim": "IDE 工作区（任务/会话/文件/终端/审查）可用",
       "status": "available",
       "checks": [
-        { "type": "fileExists", "path": "custom/client/ide/views/IdeShell.vue" },
-        { "type": "fileExists", "path": "custom/client/ide/views/IdeChatPane.vue" }
+        {
+          "type": "fileExists",
+          "path": "custom/client/ide/views/IdeShell.vue"
+        },
+        {
+          "type": "fileExists",
+          "path": "custom/client/ide/views/IdeChatPane.vue"
+        }
       ]
     },
     {
@@ -27,9 +43,18 @@
       "claim": "全流程推演 26 步六闸可编排与判读",
       "status": "available",
       "checks": [
-        { "type": "fileExists", "path": "simharness/aipay-scenario.sh" },
-        { "type": "fileExists", "path": "custom/server/governance/lifecycle/verdict.ts" },
-        { "type": "fileExists", "path": "custom/server/governance/lifecycle/release-state.ts" }
+        {
+          "type": "fileExists",
+          "path": "simharness/aipay-scenario.sh"
+        },
+        {
+          "type": "fileExists",
+          "path": "custom/server/governance/lifecycle/verdict.ts"
+        },
+        {
+          "type": "fileExists",
+          "path": "custom/server/governance/lifecycle/release-state.ts"
+        }
       ]
     },
     {
@@ -37,8 +62,14 @@
       "claim": "Kanban 唯一看板：卡面/泳道/催办可操作",
       "status": "available",
       "checks": [
-        { "type": "fileExists", "path": "custom/client/kanban/components/KanbanTaskDrawer.vue" },
-        { "type": "fileExists", "path": "custom/server/matrix" }
+        {
+          "type": "fileExists",
+          "path": "custom/client/kanban/components/KanbanTaskDrawer.vue"
+        },
+        {
+          "type": "fileExists",
+          "path": "custom/server/matrix"
+        }
       ]
     },
     {
@@ -46,8 +77,14 @@
       "claim": "审批收件箱与双人会签在位",
       "status": "available",
       "checks": [
-        { "type": "fileExists", "path": "custom/server/approval-inbox/approval-log.ts" },
-        { "type": "fileExists", "path": "custom/server/approval-ledger/ledger-store.ts" }
+        {
+          "type": "fileExists",
+          "path": "custom/server/approval-inbox/approval-log.ts"
+        },
+        {
+          "type": "fileExists",
+          "path": "custom/server/approval-ledger/ledger-store.ts"
+        }
       ]
     },
     {
@@ -55,8 +92,14 @@
       "claim": "评测黄金集门（P2P 材料＋judge 指纹冻结）在位",
       "status": "available",
       "checks": [
-        { "type": "fileExists", "path": "custom/server/eval/golden-gate.ts" },
-        { "type": "fileExists", "path": "custom/server/eval/__tests__/golden-gate.test.ts" }
+        {
+          "type": "fileExists",
+          "path": "custom/server/eval/golden-gate.ts"
+        },
+        {
+          "type": "fileExists",
+          "path": "custom/server/eval/__tests__/golden-gate.test.ts"
+        }
       ]
     },
     {
@@ -75,8 +118,8 @@
     {
       "id": "sim.uat-verdict",
       "claim": "UAT 判词可读出集合式验收声明",
-      "status": "available",
-      "claimNote": "N29-21 修复后有 27 判例；活体验证来自 run29（条件终态 A4 于 2026-11-12 落地）。",
+      "status": "experimental",
+      "claimNote": "N29-21 修复后有 27 判例；活体验证来自 run29（条件终态 A4 于 2026-11-12 落地）。证据 2026-12-15 超 30 天时效窗，按准出门要求降级 experimental；补新证据（重跑 UAT 判词可读性探针）后恢复 available。",
       "runtimeEvidence": {
         "evidencePath": "docs/superpowers/specs/2026-11-12-run29-retro-rootfix.md",
         "collectedAt": "2026-11-12",
