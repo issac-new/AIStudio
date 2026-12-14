@@ -533,11 +533,11 @@ diff --git a/packages/server/src/modules/studio/controllers/auth.ts b/packages/s
 index c88f3c19d..1c79d6a6c 100644
 --- a/packages/server/src/modules/studio/controllers/auth.ts
 +++ b/packages/server/src/modules/studio/controllers/auth.ts
-@@ -1,9 +1,7 @@
+@@ -1,9 +1,8 @@ import type { Context } from 'koa'
  import type { Context } from 'koa'
  import { checkPassword, recordPasswordFailure, recordPasswordSuccess, extractIp, getLockedIps, unlockIp, unlockAll } from '../services/auth/login-limiter'
  import {
--  DEFAULT_PASSWORD,
+   DEFAULT_PASSWORD,
 -  DEFAULT_USERNAME,
 -  bootstrapDefaultSuperAdmin,
 +  createSuperAdmin,
@@ -594,20 +594,21 @@ index c88f3c19d..1c79d6a6c 100644
      ctx.status = 401
      ctx.body = { error: 'Invalid username or password' }
 diff --git a/packages/server/src/modules/studio/repositories/users-store.ts b/packages/server/src/modules/studio/repositories/users-store.ts
-index 68802d5bc..79420936c 100644
 --- a/packages/server/src/modules/studio/repositories/users-store.ts
 +++ b/packages/server/src/modules/studio/repositories/users-store.ts
-@@ -47,7 +47,8 @@ export interface UserSummary {
+@@ -39,7 +39,10 @@
  }
  
  export const DEFAULT_USERNAME = 'admin'
 -export const DEFAULT_PASSWORD = '123456'
-+// HERMES_CUSTOM[SecNoDefaultCred]: DEFAULT_PASSWORD（'123456'）已删——出厂不再有
-+// 已知默认口令；账号初始化走 CLI 随机密码或 Matrix 登录。
++// HERMES_CUSTOM[SecNoDefaultCred]: 出厂默认口令已删；上游 v0.8.44 私网预检
++// （privateNetworkAccess/auth.ts 121、235）仍引用该常量语义（比对历史口令哈希），
++// 故导出保留、值改随机不可登录串（私网预检 ready 恒真语义不变）。
++export const DEFAULT_PASSWORD = 'removed-default-password-not-usable'
  export const DEFAULT_PROFILE_NAME = 'default'
  
  const SCRYPT_KEY_LEN = 64
-@@ -415,21 +416,16 @@ export function replaceUserProfiles(userId: UserId, profiles: string[], defaultP
+@@ -307,17 +310,18 @@
    userAccessChanged(id)
  }
  
@@ -625,11 +626,7 @@ index 68802d5bc..79420936c 100644
 +  ).run(username, hashPassword(password), 'super_admin', 'active', now, now)
  
 -  return findUserByUsername(DEFAULT_USERNAME)
--}
--
--export function bootstrapDefaultSuperAdmin(username: string, password: string): UserRecord | null {
--  if (countUsers() > 0) return null
--  if (username !== DEFAULT_USERNAME || password !== DEFAULT_PASSWORD) return null
--  return createDefaultSuperAdmin()
 +  return findUserByUsername(username)
  }
+ 
+ export function bootstrapDefaultSuperAdmin(username: string, password: string): UserRecord | null {

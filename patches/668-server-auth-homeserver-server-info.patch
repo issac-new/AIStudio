@@ -7,7 +7,7 @@ diff --git a/packages/server/src/modules/studio/controllers/auth.ts b/packages/s
 +import { getMatrixServerInfo } from '../../../custom/matrix/server-info'
  import { checkPassword, recordPasswordFailure, recordPasswordSuccess, extractIp, getLockedIps, unlockIp, unlockAll } from '../services/auth/login-limiter'
  import {
-   createSuperAdmin,
+   DEFAULT_PASSWORD,
 @@ -798,7 +800,7 @@ export async function matrixLogin(ctx: Context) {
   */
  export async function listMatrixUsers(ctx: Context) {
