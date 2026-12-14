@@ -36,6 +36,8 @@ spec:
         - "custom/**/*.js"
         - "config/**"
         - "scripts/**"
+        - "registries/**/*.ts"
+        - "registries/**/*.js"
         - "vitest.config.ts"
       aliases:
         "@/custom/": "./custom/client/"

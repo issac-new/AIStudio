@@ -20,6 +20,27 @@ spec:
       type: ops
       mode: symbols
       evidenceType: symbol-grounding-result
+      # 2026-12-15 发版轮实录：无 scanGlobs 时全仓走读触 5000 件顶按 readdir 序随机
+      # 截断，违规清单逐轮漂移（本轮 registries/server 的交叉核对测试导入恰被截掉，
+      # CONDITIONAL 假红）。按门自身设计声明字面根收敛管辖面（含 registries——
+      # fix-api 合并批的 route-policy 交叉核对测试导入指向该根）。
+      scanGlobs:
+        - "custom/**/*.ts"
+        - "custom/**/*.tsx"
+        - "custom/**/*.js"
+        - "custom/**/*.mjs"
+        - "custom/**/*.vue"
+        - "scripts/**/*.ts"
+        - "scripts/**/*.mjs"
+        - "scripts/**/*.js"
+        - "registries/**/*.ts"
+        - "registries/**/*.js"
+        - "simharness/**/*.ts"
+        - "runtime/**/*.ts"
+        - "runtime/**/*.py"
+        - "skills/swarm-yuan/**/*.sh"
+        - "*.ts"
+        - "*.mjs"
   evidence:
     required: [symbol-grounding-result]
   policy:
