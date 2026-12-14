@@ -118,6 +118,8 @@ export const SCAN_ALLOWLIST = [
     reason: '脱敏规则库的正则定义本体(检测器自带 PEM 标记字面量, L754-757/848, 人工核判 2026-11-02)' },
   { fileRe: /^hermes-agent-src\/apps\/desktop\/scripts\/notarize-dmg\.test\.mjs$/, pattern: 'private-key-block',
     reason: '上游测试夹具内联示例 PEM 模板, 体为 test-inline-fixture 字面量(人工核判 2026-12-03, 上游 328b1b7f367)' },
+  { fileRe: /^hermes-agent-src\/agent\/redaction\/url\.py$/, pattern: 'openai-style-key',
+    reason: '脱敏守卫说明的刻意示例键(sk-hynix-to-build-new-fab / sk-hynix-earnings-2026-12-04, 上游 #164266 文档用例, 非真实凭据; 人工核判 2026-12-15, 上游 v1.0.4 3158e0779a)' },
 ];
 export function allowlistReason(rel, pattern) {
   for (const e of SCAN_ALLOWLIST) if (e.fileRe.test(rel) && e.pattern === pattern) return e.reason;
