@@ -16,7 +16,7 @@ diff --git a/packages/client/src/components/hermes/connections/ConnectionsPanel.
 +const isSuperAdmin = isStoredSuperAdmin()
  
  function normalizeTab(value: unknown): ConnectionTab {
-   if (value === 'remote' && hasRemoteDevices) return value
+   if ((value === 'studio' || value === 'remote') && hasRemoteDevices) return 'studio'
 @@ -77,6 +79,9 @@ function updateTab(value: string | number) {
          <RemoteDevicesPanel />
        </NTabPane>

@@ -557,10 +557,16 @@ index c88f3c19d..1c79d6a6c 100644
        matrix_user_id: user.matrix_user_id,
        matrix_display_name: user.matrix_display_name,
        matrix_avatar_url: user.matrix_avatar_url,
-@@ -213,11 +211,25 @@ async function authenticatePasswordUser(
+@@ -213,17 +211,31 @@ async function authenticatePasswordUser(
    }
  
    const existingUserCount = countUsers()
+   // An account can be created or reset after the desktop preflight check.
+   if (ctx.get('x-studio-private-network') === '1' && (existingUserCount === 0 || password === DEFAULT_PASSWORD)) {
+     ctx.status = 401
+     ctx.body = { error: 'Invalid username or password' }
+     return { ok: false }
+   }
 -  const user = existingUserCount === 0
 -    ? bootstrapDefaultSuperAdmin(username, password)
 -    : findUserByUsername(username)

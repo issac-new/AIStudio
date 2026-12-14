@@ -88,10 +88,11 @@ diff --git a/packages/server/src/modules/studio/services/providers/hermes-projec
 index b5e1a4779..44b0d73d5 100644
 --- a/packages/server/src/modules/studio/services/providers/hermes-projection.ts
 +++ b/packages/server/src/modules/studio/services/providers/hermes-projection.ts
-@@ -8,6 +8,10 @@ import { config } from '../../public/config'
+@@ -8,7 +8,11 @@ import { config } from '../../public/config'
  import { safeFileStore } from '../../public/safe-file-store'
  import { bindInternalModelSession, internalModelCredential, providerProfileDir, providerSourceDir, providerAccountHome } from './account-store'
  import { providerRouteNamespace, qualifyModelRoute, logicalModelSelection } from './model-routes'
+ import { parseProfileYaml } from './profile-yaml'
 +// overlay[modelpool]（补丁 812，spec 2026-11-21-model-pool-unification）：统一模式下投影直钉
 +// cc-switch 上游，api_key=PROXY_MANAGED（真凭据在代理侧），模型名裸透传（namespace 前缀
 +// 仅服务 studio 网关反解，直钉后无消费者）。
@@ -107,7 +108,7 @@ index b5e1a4779..44b0d73d5 100644
 +  const upstream = resolveModelUpstream()
 +  const stamp = createHash('sha256').update(JSON.stringify([cfg, edits, catalog, credential.token, upstream.unified ? upstream.baseUrl : studioModelGatewayUrl()])).digest('hex')
    const marker = join(dir, 'projection.json')
-   const sourceConfig = parse(await safeFileStore.readText(join(providerSourceDir(profile), 'config.yaml')).catch(() => ''))
+   const sourceConfig = parseProfileYaml(await safeFileStore.readText(join(providerSourceDir(profile), 'config.yaml')).catch(() => ''), 'Hermes')
    if (await safeFileStore.readText(marker).catch(() => '') === stamp
 -    && sourceConfig.providers?.ekkostudio?.api_key === credential.token) return
 -  const groups = (await modelGroups(profile)).filter(group => group.provider !== 'moa' && !['ekkostudio', 'custom:ekkostudio'].includes(group.provider))

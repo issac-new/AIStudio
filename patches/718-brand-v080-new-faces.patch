@@ -276,12 +276,12 @@ diff --git a/packages/desktop/src/main/index.ts b/packages/desktop/src/main/inde
 index 101e8e465..98cfcce61 100644
 --- a/packages/desktop/src/main/index.ts
 +++ b/packages/desktop/src/main/index.ts
-@@ -550,7 +550,7 @@ function updateTrayMenu() {
+@@ -550,7 +563,7 @@ function updateTrayMenu() {
          try {
-           await desktopRemoteDevices().switchTo(null)
+           await desktopRemoteDevices().openInNewInstance(null)
          } catch {
--          dialog.showErrorBox('Ekko Studio', t('desktop.switchDeviceFailed'))
-+          dialog.showErrorBox('AIStudio', t('desktop.switchDeviceFailed'))
+-          dialog.showErrorBox('Ekko Studio', t('desktop.openDeviceFailed'))
++          dialog.showErrorBox('AIStudio', t('desktop.openDeviceFailed'))
          }
        },
      },
