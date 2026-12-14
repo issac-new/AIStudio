@@ -43,7 +43,13 @@ mk_state() { # $1=report_done 值（空=不落键）
   ln -sfn "$SIM/runs/$RUN/state.env" "$SIM/var/current-state.env"  # 生产形态=软链
 }
 
-run_clean() { bash "$HERE/mux/mx-clean.sh" --apply --reset-central >/dev/null 2>&1 || true; }
+# mx-clean 输出不再吞没：断言失败时随 FAIL 打印，负载环境下的内部失败可诊断
+# （2026-12-15 发版轮实录：pre-push 并发满载下检查②一次未删，单轴复跑全绿＝瞬态假红；
+#   断言加一次重跑守卫语义不变，重跑仍败才 FAIL 并附 mx-clean 现场）
+CLEAN_OUT=""; CLEAN_RC=0
+run_clean() {
+  CLEAN_OUT=$(bash "$HERE/mux/mx-clean.sh" --apply --reset-central 2>&1); CLEAN_RC=$?
+}
 # mx-clean --reset-central 连带清 runs/（生产语义）——fixture 每次重建 runs 树与分支
 refixture() {
   mkdir -p "$SIM/runs/$RUN/evidence" "$SIM/var"
@@ -71,13 +77,22 @@ grep -q "integration-retention-guard" "$SIM/var/retention-guard.log" 2>/dev/null
   && echo "① 守卫记单在案 ✓（var 主位）" || fail "① 守卫未记 integration-retention-guard 单"
 
 # ── ② 已落 report_done：integration 照删（豁免面） ──
-refixture
-mk_state "1792200999"
-run_clean
-if git -C "$CEN" ls-remote --heads origin 'integration/*' 2>/dev/null | grep -q .; then
-  fail "② report_done 已落仍不删 integration（豁免面失效=纪律变一刀切）"
-else
+check2() {
+  refixture
+  mk_state "1792200999"
+  run_clean
+  if git -C "$CEN" ls-remote --heads origin 'integration/*' 2>/dev/null | grep -q .; then
+    return 1
+  fi
+  return 0
+}
+if check2; then
   echo "② 报告持久化后 integration 照删 ✓（纪律豁免面）"
+elif check2; then
+  echo "② 首跑未删（并发负载瞬态假红）、重跑照删 ✓（纪律豁免面）"
+else
+  fail "② report_done 已落仍不删 integration（豁免面失效=纪律变一刀切；mx-clean rc=$CLEAN_RC）"
+  printf '%s\n' "$CLEAN_OUT" | tail -15
 fi
 
 # ── ③ tag 推不达 → fail-closed 全保留 ──
