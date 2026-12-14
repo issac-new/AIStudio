@@ -3,7 +3,7 @@
   "limits": {
     "npmScripts": 56,
     "gates": 47,
-    "patches": 514,
+    "patches": 515,
     "scripts": 82,
     "ledgers": 4,
     "zcodePatches": 19
@@ -710,6 +710,14 @@
         "债务登记簿七条 retro-batch4-gate/* 条目清偿删除（七门实测 PASS，登记簿纪律=清偿即删、历史在 git）",
         "批三 gatePool 的「截 gate- 前缀」取池法退役（变更 6：按步骤携带的门 id 取值，回执只出现真实门 id）",
         "三个检查器脚本带退役条件：随对应门退役（门退役=enableGates 撤销＋脚本同批删除），机制预算同批下调"
+      ]
+    },
+    {
+      "at": "2026-12-15",
+      "delta": "+1 patch（836-agent-catalog-files-mimo-case：v0.8.44 上游新文件 identity.ts catalogFiles switch 14 case 无 mimo，union 含 mimo 致 TS2366，补 mimo case 沿 393 家族路径口径）；+0 门 / +0 脚本 / +0 账本 / +0 npm 脚本；limits.patches 514→515",
+      "reason": "台账全量刷新批（studio v0.8.44 + agent v1.0.4 双换血）：上游新增 catalogFiles switch 后 mimo 家族（393 补丁链产物）不在 union 收敛面，类型门余红定谳为新增枚，按 834 先例补枚入链",
+      "pairedRemovals": [
+        "586-agent-gateway-wedged-agent-sweep 退役误判当轮撤销：586 上游未吸收（符号名精确核验零命中），series/VENDOR/DESIGN 三处叙事勘误归位，patches 实测数回到 514 后由 836 进位 515"
       ]
     }
   ],

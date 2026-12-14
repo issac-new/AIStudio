@@ -89,10 +89,10 @@ describe('diffGitSections：两种文件头写法都认', () => {
     expect(diffGitSections(text).map((s) => s.to)).toEqual(['x/one.ts', 'x/two.ts'])
   })
 
-  it('patches/series 在册补丁全量解析：文件头段数=989（改动前只认出 951）', () => {
+  it('patches/series 在册补丁全量解析：文件头段数=990（改动前只认出 951）', () => {
     const series = readFileSync(resolve(PATCHES_DIR, 'series'), 'utf8')
       .split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'))
-    expect(series.length).toBe(514)
+    expect(series.length).toBe(515)
     let sections = 0
     for (const p of series) {
       sections += diffGitSections(readFileSync(resolve(PATCHES_DIR, p), 'utf8')).length
@@ -107,7 +107,9 @@ describe('diffGitSections：两种文件头写法都认', () => {
     //        + 2 补丁 600 与 759 各多改一个测试文件（600 的占位指派人守卫让上游 test_kanban_tools.py
     //          四条用例变红；759 扩了失控词表却没带上 401 的冻结断言。存量红清偿批，规格
     //          2026-12-11-agent-patch-tests-red-closeout）
-    //       （2026-12-11 实测；series 变更时随实数更新）
-    expect(sections).toBe(989)
+    //        + 1 补丁 836（v0.8.44 上游新文件 identity.ts catalogFiles 补 mimo case，union 含
+    //          mimo 致 TS2366；台账刷新批 2026-12-15）
+    //       （2026-12-15 实测；series 变更时随实数更新）
+    expect(sections).toBe(990)
   })
 })
