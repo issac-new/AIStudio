@@ -1,7 +1,8 @@
 diff --git a/hermes_cli/goals/manager.py b/hermes_cli/goals/manager.py
+index 401ec62af9f..e2170dfe9e0 100644
 --- a/hermes_cli/goals/manager.py
 +++ b/hermes_cli/goals/manager.py
-@@ -773,6 +773,60 @@
+@@ -776,6 +776,60 @@ def load_goal(session_id: str) -> Optional[GoalState]:
          return None
  
  
@@ -62,7 +63,7 @@ diff --git a/hermes_cli/goals/manager.py b/hermes_cli/goals/manager.py
  def save_goal(session_id: str, state: GoalState) -> None:
      """Persist a goal to the session store. No-op if the store is unavailable."""
      if not session_id:
-@@ -1387,6 +1441,7 @@
+@@ -1399,6 +1453,7 @@ class GoalManager:
              max_turns=int(max_turns) if max_turns else self.default_max_turns,
              contract=contract if contract is not None else GoalContract(),
          )
@@ -70,7 +71,7 @@ diff --git a/hermes_cli/goals/manager.py b/hermes_cli/goals/manager.py
          return self._save()
  
      def set_contract(self, contract: GoalContract) -> Optional[GoalState]:
-@@ -1394,6 +1449,7 @@
+@@ -1406,6 +1461,7 @@ class GoalManager:
          if self._state is None:
              return None
          self._state.contract = contract or GoalContract()
@@ -78,10 +79,9 @@ diff --git a/hermes_cli/goals/manager.py b/hermes_cli/goals/manager.py
          return self._save()
  
      def pause(self, reason: str = "user-paused") -> Optional[GoalState]:
-
 diff --git a/tests/hermes_cli/test_goals_alignment_ledger.py b/tests/hermes_cli/test_goals_alignment_ledger.py
 new file mode 100644
-index 000000000..97b701d14
+index 00000000000..97b701d14cc
 --- /dev/null
 +++ b/tests/hermes_cli/test_goals_alignment_ledger.py
 @@ -0,0 +1,97 @@

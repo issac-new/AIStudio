@@ -1,5 +1,5 @@
 diff --git a/agent/memory_dreaming.py b/agent/memory_dreaming.py
-index e83c8e66..e6e3e858 100644
+index 6067f8cc..bbefcc06 100644
 --- a/agent/memory_dreaming.py
 +++ b/agent/memory_dreaming.py
 @@ -15,6 +15,7 @@
@@ -140,7 +140,7 @@ index c7ec3441..45fafaaa 100644
          """向记录的原会话注入答复事件（无路由/无 adapter 时只告警一次）。"""
 diff --git a/tests/agent/test_memory_dreaming_live.py b/tests/agent/test_memory_dreaming_live.py
 new file mode 100644
-index 00000000..9e120b84
+index 00000000..0a3c7a31
 --- /dev/null
 +++ b/tests/agent/test_memory_dreaming_live.py
 @@ -0,0 +1,135 @@
@@ -253,7 +253,7 @@ index 00000000..9e120b84
 +        assert seen, "种子事实 60s 内未可召回（daemon 抽取异常或内容无可抽取事实？）"
 +
 +        # 2) 真跑一轮 dream（force 绕过 24h 预算；预算戳落临时库）
-+        from hermes_cli.goals import _get_session_db
++        from hermes_cli.goals.manager import _get_session_db
 +        from agent.memory_dreaming import DREAM_META_KEY, run_dreaming
 +
 +        db = _get_session_db()
@@ -281,7 +281,7 @@ index 00000000..9e120b84
 +        goals._DB_CACHE.clear()
 diff --git a/tests/gateway/test_deferred_watcher_wiring.py b/tests/gateway/test_deferred_watcher_wiring.py
 new file mode 100644
-index 00000000..7cefd274
+index 00000000..bb6f13d5
 --- /dev/null
 +++ b/tests/gateway/test_deferred_watcher_wiring.py
 @@ -0,0 +1,181 @@
@@ -311,7 +311,7 @@ index 00000000..7cefd274
 +    home.mkdir()
 +    monkeypatch.setattr(Path, "home", lambda: tmp_path)
 +    monkeypatch.setenv("HERMES_HOME", str(home))
-+    from hermes_cli import goals
++    from hermes_cli.goals import manager as goals
 +
 +    goals._DB_CACHE.clear()
 +    yield home
@@ -468,7 +468,7 @@ index 00000000..7cefd274
 +            run(harness._deferred_scan_one("p1", warned_no_route=set()))  # 不抛
 diff --git a/tests/gateway/test_followup_watcher_wiring.py b/tests/gateway/test_followup_watcher_wiring.py
 new file mode 100644
-index 00000000..d22d21d6
+index 00000000..1ef6a16d
 --- /dev/null
 +++ b/tests/gateway/test_followup_watcher_wiring.py
 @@ -0,0 +1,181 @@
@@ -496,7 +496,7 @@ index 00000000..d22d21d6
 +    home.mkdir()
 +    monkeypatch.setattr(Path, "home", lambda: tmp_path)
 +    monkeypatch.setenv("HERMES_HOME", str(home))
-+    from hermes_cli import goals
++    from hermes_cli.goals import manager as goals
 +
 +    goals._DB_CACHE.clear()
 +    yield home

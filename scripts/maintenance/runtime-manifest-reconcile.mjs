@@ -44,27 +44,14 @@ const CHARACTERIZED = {
     category: 'runtime-ahead',
     note: '同 run_inbound：审查 P0-1 修复的两行溯源注释只在 runtime',
   },
-  'tools/file_tools.py': {
-    category: 'runtime-ahead',
-    note: '_check_stale_repo_write 陈旧会话拒写守卫（2026-11-21 覆写波根因防护，38 行）为 runtime 独有扩展，未回植补丁链',
-  },
-  'tools/kanban_tools.py': {
-    category: 'runtime-ahead',
-    note: 'HumanGate 决策 grant 只读消费者（约 196 行）为 runtime 独有扩展，未回植补丁链',
-  },
-  // —— mixed：规格称「runtime 缺补丁段」，补丁链重放实测证伪——两者的 runtime 副本都是
-  //    领先演进（重放态独有的是被 runtime 重写掉的旧形态），按规格 D3 同步会回退活体功能，
-  //    本批只定性不同步；根治=把 runtime 版回植补丁链（挂账，见对账报告）。
-  //    原在这里的第三条 tests/hermes_cli/test_kanban_verification_levels.py 已于 2026-12-11
-  //    回植补丁链（patch 775 交付新版），覆盖层副本与补丁链产出逐字节一致，回到「一致」类。
-  'hermes_cli/kanban_db_dispatch.py': {
-    category: 'mixed',
-    note: 'runtime 带 board-team-fence 强化版（_board_json_unreadable fail-closed＋board_team_keys 模块接入），补丁链停在 391/741 旧形态；同步会删掉活体围栏强化',
-  },
-  'tests/hermes_cli/test_project_pause.py': {
-    category: 'mixed',
-    note: 'runtime 多 tier=T1 立法说明 docstring 与参数序调整；补丁链停在 732 原版',
-  },
+  // —— 2026-12-16 更正（规格 2026-12-16-vendor-upgrade-agent-v1005）：原在这里的四条经逐行取证撤下——
+  //    tools/kanban_tools.py 的「HumanGate 只读消费者约 196 行」与 hermes_cli/kanban_db_dispatch.py 的
+  //    「围栏强化版 57 行」都是补丁重复落进覆盖层副本的整段重复：各自相对上次入库时的重放态只多一段
+  //    逐字相同的副本，补丁链本身带着同样的代码。tests/hermes_cli/test_project_pause.py 的说明文档串
+  //    已回植补丁 732。三件对齐重放态后回到「一致」类。
+  //    tools/file_tools.py 不再登记：上游 v1.0.3 把 tools/file_tools.py 拆进 tools/builtin/files/ 包并删除
+  //    原模块，这一件的类别从 runtime 领先变成「vendor 里没有」，其中的 38 行守卫 _check_stale_repo_write
+  //    自那以后不被任何代码导入。它是未定性差异，--check 应当继续为它红，处置待用户裁决（吸收总账 P195）。
   // —— vendor 里没有：runtime 独有扩展（部署面专属文件，补丁链本就不产出，manifest 登记即为部署）——
   'agent/action_gate.py': { category: 'vendor-absent', note: 'runtime 独有扩展（部署面专属，补丁链不产出）' },
   'hermes-skills/coding-delegate/SKILL.md': { category: 'vendor-absent', note: 'runtime 独有扩展（部署面专属，补丁链不产出）' },

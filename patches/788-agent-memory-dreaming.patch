@@ -1,6 +1,6 @@
 diff --git a/agent/memory_dreaming.py b/agent/memory_dreaming.py
 new file mode 100644
-index 00000000..e83c8e66
+index 00000000..6067f8cc
 --- /dev/null
 +++ b/agent/memory_dreaming.py
 @@ -0,0 +1,218 @@
@@ -216,17 +216,17 @@ index 00000000..e83c8e66
 +    """watcher 入口：取当前 profile scope 的 SessionDB 与 provider。"""
 +    db = None
 +    try:
-+        from hermes_cli.goals import _get_session_db as _goals_db
++        from hermes_cli.goals.manager import _get_session_db as _goals_db
 +
 +        db = _goals_db()
 +    except Exception:
 +        db = None
 +    return run_dreaming(now=now, db=db)
 diff --git a/gateway/run.py b/gateway/run.py
-index 43cd7360..92edeef3 100644
+index 89f2f2ff..f18d6fe5 100644
 --- a/gateway/run.py
 +++ b/gateway/run.py
-@@ -2043,6 +2043,7 @@ from gateway.run_notifications import GatewayNotificationsMixin
+@@ -1990,6 +1990,7 @@ from gateway.run_notifications import GatewayNotificationsMixin
  from gateway.run_inbound import GatewayInboundMixin
  from gateway.run_goals import GatewayGoalsMixin
  from gateway.run_followups import GatewayFollowupsMixin
@@ -234,7 +234,7 @@ index 43cd7360..92edeef3 100644
  from gateway.run_agent_cache import GatewayAgentCacheMixin
  from gateway.run_profile_reconcile import GatewayProfileReconcileMixin
  from gateway.run_plugin_rewire import GatewayPluginRewireMixin
-@@ -3163,7 +3164,7 @@ class GatewayRunner(
+@@ -3107,7 +3108,7 @@ class GatewayRunner(
      GatewayAuthorizationMixin, GatewayKanbanWatchersMixin, GatewaySlashCommandsMixin,
      GatewayVoiceMixin, GatewayAdapterLifecycleMixin, GatewayTopicThreadsMixin, GatewayTurnMixin,
      GatewayShutdownMixin, GatewayBusySessionMixin, GatewayConfigLoadersMixin, GatewayStartupMixin,
@@ -306,10 +306,10 @@ index 00000000..1229d1b8
 +                logger.debug("dreaming watcher error: %s", exc)
 +            await asyncio.sleep(interval)
 diff --git a/gateway/run_startup.py b/gateway/run_startup.py
-index 689c1707..0eb79e10 100644
+index 5c02d3b0..92f26d40 100644
 --- a/gateway/run_startup.py
 +++ b/gateway/run_startup.py
-@@ -1605,7 +1605,7 @@ class GatewayStartupMixin:
+@@ -1614,7 +1614,7 @@ class GatewayStartupMixin:
          "_kanban_notifier_watcher", "_kanban_dispatcher_watcher",
      )
      _POST_RECONNECT_WATCHERS = (

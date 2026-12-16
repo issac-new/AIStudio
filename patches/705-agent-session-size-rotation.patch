@@ -1,4 +1,5 @@
 diff --git a/gateway/session_rotation.py b/gateway/session_rotation.py
+index 9c851376927..970750b0d91 100644
 --- a/gateway/session_rotation.py
 +++ b/gateway/session_rotation.py
 @@ -7,6 +7,12 @@
@@ -14,7 +15,7 @@ diff --git a/gateway/session_rotation.py b/gateway/session_rotation.py
  两档执行（默认 report，推演轮验证后翻 auto）：
  - **report**：只追加一条建议通知 + 记轮换计数（602 sidecar 可见），不动会话——
    影子验证档；
-@@ -42,6 +48,8 @@
+@@ -42,6 +48,8 @@ DEFAULTS = {
      "watermark_streak": 2,
      "empty_streak_limit": 8,
      "cooldown_turns": 5,
@@ -23,7 +24,7 @@ diff --git a/gateway/session_rotation.py b/gateway/session_rotation.py
  }
  
  # 进程内轮换簿记：session_key -> {"last_watermarks": [...], "last_rotation_turn": int}
-@@ -71,7 +79,7 @@
+@@ -71,7 +79,7 @@ def _load_settings(gateway: Any) -> Dict[str, Any]:
          data = _load_gateway_config() or {}
          section = data.get("session_rotation")
          if isinstance(section, dict):
@@ -32,7 +33,7 @@ diff --git a/gateway/session_rotation.py b/gateway/session_rotation.py
                  with suppress(TypeError, ValueError):
                      value = int(section.get(key, cfg[key]))
                      if value > 0:
-@@ -86,6 +94,11 @@
+@@ -86,6 +94,11 @@ def _load_settings(gateway: Any) -> Dict[str, Any]:
      env_mode = os.environ.get("HERMES_SESSION_ROTATION", "").strip().lower()
      if env_mode in VALID_MODES:
          cfg["mode"] = env_mode
@@ -44,7 +45,7 @@ diff --git a/gateway/session_rotation.py b/gateway/session_rotation.py
      return cfg
  
  
-@@ -107,6 +120,13 @@
+@@ -107,6 +120,13 @@ def should_rotate(entry: Optional[Dict[str, Any]], settings: Dict[str, Any],
      if _int(entry.get("cum_api_calls")) >= settings["max_session_api_calls"]:
          reason = "cumulative-api-calls"
  
@@ -58,11 +59,11 @@ diff --git a/gateway/session_rotation.py b/gateway/session_rotation.py
      watermark = entry.get("watermark_pct")
      last_marks = book.setdefault("last_watermarks", [])
      if isinstance(watermark, (int, float)) and watermark >= settings["watermark_pct"] * 100:
-
 diff --git a/tests/gateway/test_session_rotation.py b/tests/gateway/test_session_rotation.py
+index e4ddc6ed65b..1dfc2ec8828 100644
 --- a/tests/gateway/test_session_rotation.py
 +++ b/tests/gateway/test_session_rotation.py
-@@ -14,6 +14,7 @@
+@@ -14,6 +14,7 @@ from gateway.session_rotation import DEFAULTS, should_rotate
  def _isolate(tmp_path, monkeypatch):
      monkeypatch.setenv("HERMES_HOME", str(tmp_path))
      monkeypatch.delenv("HERMES_SESSION_ROTATION", raising=False)
@@ -70,7 +71,7 @@ diff --git a/tests/gateway/test_session_rotation.py b/tests/gateway/test_session
      sr.reset_book()
      from gateway import session_telemetry as st
      st.reset_state()
-@@ -54,6 +55,14 @@
+@@ -54,6 +55,14 @@ def test_reason_empty_streak():
      assert d.rotate and d.reason == "empty-streak"
  
  

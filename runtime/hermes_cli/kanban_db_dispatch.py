@@ -21,7 +21,6 @@ from dataclasses import field
 from pathlib import Path
 from typing import Any
 from typing import Callable
-from typing import Optional
 from typing import Iterable
 from typing import Mapping
 from typing import Optional
@@ -1617,64 +1616,6 @@ def _board_team_allowlist(normalize_profile_name, board: Optional[str]) -> Optio
     return frozenset(allowed)
 
 
-def _board_json_unreadable(board: str) -> bool:
-    """``board.json`` exists but cannot be read (corrupt / not a JSON object) →
-    True; readable or file absent → False. ``read_board_metadata`` never raises
-    (a bad file degrades to a synthesized dict without ``profiles``), so telling
-    "corrupt" from "unconfigured" needs a probe of the raw file."""
-    import json
-    try:
-        path = _kb.board_metadata_path(board)
-        if not path.is_file():
-            return False
-        return not isinstance(json.loads(path.read_text(encoding="utf-8")), dict)
-    except (OSError, ValueError):
-        return True  # 在但读不动：按损坏处理（fail-closed）
-
-
-def _board_team_allowlist(normalize_profile_name, board: Optional[str]) -> Optional[frozenset]:
-    """HERMES_CUSTOM[board-team-fence]: per-board team allowlist from the board's
-    ``board.json`` team key. Accepts ``profiles`` (fence contract) and
-    ``profile_scope`` (board lifecycle UI / board.json writer). ``None`` = key
-    absent (no fence, upstream behavior). A present value is fail-closed: an empty
-    list or unreadable board.json claims nothing — a corrupt/misconfigured board
-    must never widen this dispatcher's claim scope.
-
-    ``read_board_metadata`` swallows every read error, so the ``except`` below is
-    only a last resort; the corrupt case is settled by probing the raw file via
-    :func:`_board_json_unreadable`: 存在但读不出 → ``frozenset()`` fail-closed
-    并 log；文件不存在或合法空配置（无团队键）→ ``None`` 无围栏。"""
-    if not board:
-        return None
-    try:
-        meta = _kb.read_board_metadata(board)
-    except Exception as exc:
-        _kb._log.warning(
-            "kanban: cannot read board.json team for %r (%s) — claiming no cards on it",
-            board, exc,
-        )
-        return frozenset()
-    raw = None
-    if isinstance(meta, dict):
-        from hermes_cli.board_team_keys import team_raw
-        raw = team_raw(meta)
-    if raw is None:
-        if _board_json_unreadable(board):
-            _kb._log.warning(
-                "kanban: board.json for %r is unreadable — claiming no cards on it", board,
-            )
-            return frozenset()
-        return None
-    names = [str(n) for n in raw] if isinstance(raw, (list, tuple)) else str(raw).split(",")
-    allowed = set()
-    for n in names:
-        try:
-            allowed.add(normalize_profile_name(n))
-        except ValueError:
-            continue
-    return frozenset(allowed)
-
-
 def _profile_exists_fn(board: Optional[str] = None) -> Optional[Callable[[str], bool]]:
     """``profile_exists_here``; ``None`` when unimportable and no allowlist is set (callers then trust the assignee).
 
@@ -1886,24 +1827,24 @@ def resolve_max_in_progress(configured: Optional[int]) -> Optional[int]:
     return derive_default_max_in_progress()
 
 
-def configured_max_in_progress() -> Optional[int]:
-    """Read ``kanban.max_in_progress`` from config, or None when unset/invalid.
-
-    Shared so every dispatch entry point agrees on "explicitly configured": a
-    positive integer wins, anything else falls through to the derived default.
-    """
+def _kanban_config() -> dict:
     try:
         from hermes_cli.config import load_config_readonly
-        raw = (load_config_readonly() or {}).get("kanban", {}).get("max_in_progress")
-    except Exception:
-        return None
-    if raw is None:
-        return None
-    try:
-        ival = int(raw)
-    except (TypeError, ValueError):
-        return None
-    return ival if ival >= 1 else None
+        section = (load_config_readonly() or {}).get("kanban")
+    except Exception:  # health: allow BLE001 -- an unreadable config must not stop a dispatch tick
+        return {}
+    return section if isinstance(section, dict) else {}
+
+
+def resolve_dispatch_caps(max_spawn: Optional[int] = None) -> dict:
+    """Configured ``dispatch_once`` caps (``None`` = uncapped) for every manual entry point (#143222)."""
+    cfg = _kanban_config()  # explicit max_spawn (--max / ?max=) replaces kanban.max_spawn only
+    if max_spawn is None and type(raw_spawn := cfg.get("max_spawn")) is int:
+        max_spawn = raw_spawn  # 0 pauses spawning, as the gateway reads it; a bool is a typo, not a cap
+    return {"max_spawn": max_spawn,
+            "max_in_progress": resolve_max_in_progress(_positive_int(cfg.get("max_in_progress"), 0) or None),
+            "max_in_progress_per_profile": _positive_int(cfg.get("max_in_progress_per_profile"), 0) or None,
+            "default_assignee": a.strip() or None if isinstance(a := cfg.get("default_assignee"), str) else None}
 
 
 def count_running_tasks(conn: sqlite3.Connection) -> int:
@@ -2036,19 +1977,6 @@ def dispatch_once(
     # section: a slow subscriber must never stall a sibling dispatcher's tick.
     _kb._fire_dispatch_tick_hook(result, board=board, dry_run=dry_run)
     return result
-
-
-def _call_spawn_fn(spawn_fn, task: Task, workspace: str, board: Optional[str]) -> Optional[int]:
-    """Back-compat: older spawn_fn signatures (and test stubs) accept only
-    ``(task, workspace)``; pass ``board`` only when the callable supports it."""
-    import inspect
-    try:
-        sig = inspect.signature(spawn_fn)
-        if "board" in sig.parameters:
-            return spawn_fn(task, workspace, board=board)
-        return spawn_fn(task, workspace)
-    except (TypeError, ValueError):
-        return spawn_fn(task, workspace)
 
 
 def _decision_row_value(row: sqlite3.Row, key: str) -> Any:
@@ -2229,7 +2157,7 @@ def _dispatch_lane_task(
         # worker's system prompt via KANBAN_GUIDANCE.
         claimed.skills = list(dict.fromkeys([*(claimed.skills or []), "sdlc-review"]))
     try:
-        pid = _call_spawn_fn(spawn_fn if spawn_fn is not None else _default_spawn, claimed, str(workspace), board)
+        pid = (spawn_fn if spawn_fn is not None else _default_spawn)(claimed, str(workspace), board=board)
         if pid:
             _set_worker_pid(conn, claimed.id, int(pid), run_id=claimed.current_run_id, claim_lock=claimed.claim_lock)
         # Fires AFTER the PID (when reported) is durably persisted. Best-effort.
@@ -2492,7 +2420,7 @@ def _dispatch_once_locked(
 ) -> DispatchResult:
     """One dispatcher tick: reclaim stale/crashed running tasks, promote
     todo -> ready, then atomically claim each spawnable ready/review row and
-    call ``spawn_fn(task, workspace_path, board) -> Optional[int]``, recording
+    call ``spawn_fn(task, workspace_path, board=board) -> Optional[int]``, recording
     the PID so later ticks catch crashes before the TTL. Cap semantics:
     :func:`_tick_spawn_budget`."""
     result = DispatchResult()
@@ -3043,7 +2971,7 @@ def run_daemon(
 
     Calls :func:`dispatch_once` every ``interval`` seconds; exits cleanly on
     SIGINT / SIGTERM so it is systemd-friendly. ``stop_event`` and ``on_tick``
-    are test hooks. Each tick resolves ``kanban.max_in_progress`` exactly like
+    are test hooks. Each tick resolves every ``kanban.*`` cap exactly like
     the gateway dispatcher and ``hermes kanban dispatch`` — the standalone
     daemon must not be the one uncapped entry point.
     """
@@ -3068,14 +2996,9 @@ def run_daemon(
         try:
             # Re-resolved every tick (config load is mtime-cached) so operator
             # edits apply without a restart.
-            max_in_progress = resolve_max_in_progress(configured_max_in_progress())
+            caps = resolve_dispatch_caps(max_spawn)
             with contextlib.closing(_kbc.connect()) as conn:
-                res = dispatch_once(
-                    conn,
-                    max_spawn=max_spawn,
-                    max_in_progress=max_in_progress,
-                    failure_limit=failure_limit,
-                )
+                res = dispatch_once(conn, failure_limit=failure_limit, **caps)
             if on_tick is not None:
                 with contextlib.suppress(Exception):
                     on_tick(res)

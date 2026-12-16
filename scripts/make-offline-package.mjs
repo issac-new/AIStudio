@@ -119,7 +119,7 @@ export const SCAN_ALLOWLIST = [
   { fileRe: /^hermes-agent-src\/apps\/desktop\/scripts\/notarize-dmg\.test\.mjs$/, pattern: 'private-key-block',
     reason: '上游测试夹具内联示例 PEM 模板, 体为 test-inline-fixture 字面量(人工核判 2026-12-03, 上游 328b1b7f367)' },
   { fileRe: /^hermes-agent-src\/agent\/redaction\/url\.py$/, pattern: 'openai-style-key',
-    reason: '脱敏守卫说明的刻意示例键(sk-hynix-to-build-new-fab / sk-hynix-earnings-2026-12-04, 上游 #164266 文档用例, 非真实凭据; 人工核判 2026-12-15, 上游 v1.0.4 3158e0779a)' },
+    reason: '脱敏守卫说明的刻意示例键(sk-hynix-to-build-new-fab / sk-hynix-earnings-2026-12-04, 上游 #164266 文档用例, 非真实凭据; 人工核判 2026-12-16, 上游 v1.0.5 e84079c395)' },
 ];
 export function allowlistReason(rel, pattern) {
   for (const e of SCAN_ALLOWLIST) if (e.fileRe.test(rel) && e.pattern === pattern) return e.reason;

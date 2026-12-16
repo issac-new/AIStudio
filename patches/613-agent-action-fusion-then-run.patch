@@ -1,6 +1,6 @@
 diff --git a/tests/tools/test_action_fusion_then_run.py b/tests/tools/test_action_fusion_then_run.py
 new file mode 100644
-index 00000000..32460b61
+index 00000000..18588ac1
 --- /dev/null
 +++ b/tests/tools/test_action_fusion_then_run.py
 @@ -0,0 +1,134 @@
@@ -16,7 +16,7 @@ index 00000000..32460b61
 +import pytest
 +
 +from hermes_constants import reset_hermes_home_override, set_hermes_home_override
-+from tools import file_tools as ft
++from tools.builtin.files import tool as ft
 +
 +
 +@pytest.fixture(autouse=True)
@@ -30,7 +30,7 @@ index 00000000..32460b61
 +def clean_task_state():
 +    # Per-task read-tracking/baseline state is process-global; isolate the "fusion"
 +    # task so stale baselines from other tests cannot refuse the writes.
-+    from tools import file_state, file_tools_read_tracking as rt
++    from tools.builtin.files import state as file_state, tracking as rt
 +    rt._read_tracker.pop("fusion", None)
 +    saved_locks = dict(getattr(file_state, "_task_locks", {}) or {})
 +    yield
@@ -139,6 +139,7 @@ index 00000000..32460b61
 +        outcomes = {e.get("outcome") for e in events if e["kind"] == "action_fusion"}
 +        assert {"skipped_guard", "ran"} <= outcomes
 diff --git a/tools/builtin/files/tool.py b/tools/builtin/files/tool.py
+index e4e9caeb..5a9bc349 100644
 --- a/tools/builtin/files/tool.py
 +++ b/tools/builtin/files/tool.py
 @@ -990,14 +990,87 @@ def _whole_file_rewrite_hint(task_id: str, resolved: str | None, new_content: st
@@ -230,8 +231,7 @@ diff --git a/tools/builtin/files/tool.py b/tools/builtin/files/tool.py
      """
      # write_file checks the binary-document guard before the mirror guard.
      err = (_check_sensitive_path(path, task_id)
-@@ -1055,7 +1128,12 @@ def write_file_tool(path: str, content: str, task_id: str = "default",
-                     expected_sha256_by_resolved=(
+@@ -1056,6 +1129,11 @@ def write_file_tool(path: str, content: str, task_id: str = "default",
                          {_resolved: getattr(result, "_content_sha256", None)} if _resolved else None
                      ),
                  )

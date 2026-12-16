@@ -1,7 +1,8 @@
 diff --git a/approval/gate.py b/approval/gate.py
+index 58686445d52..ec5883eee14 100644
 --- a/approval/gate.py
 +++ b/approval/gate.py
-@@ -1152,6 +1152,22 @@
+@@ -1197,6 +1197,22 @@ def _smart_gate(spec: _GateSpec, command: str, description: str, pattern_key: st
      verdict = _smart_verdict(command, description, pattern_key, pattern_keys, session_key)
      if verdict == "approve":
          _reset_denials(session_key)
@@ -25,9 +26,10 @@ diff --git a/approval/gate.py b/approval/gate.py
          return {"approved": True, "message": None, "smart_approved": True, "description": description}, False
      if verdict != "deny":
 diff --git a/gateway/run.py b/gateway/run.py
+index 5bf9432ebcb..d690082a37b 100644
 --- a/gateway/run.py
 +++ b/gateway/run.py
-@@ -1634,8 +1634,25 @@
+@@ -1512,8 +1512,25 @@ def _multiplex_profile_homes(config: object) -> list[tuple[str, Path]]:
      reserved = getattr(config, "_runtime_profile_homes", None)
      if reserved is not None:
          return list(reserved)
@@ -55,7 +57,7 @@ diff --git a/gateway/run.py b/gateway/run.py
  
  
  def _cron_tick_profile_homes(config: object) -> list[tuple[str, Path]]:
-@@ -1711,8 +1728,14 @@
+@@ -1589,8 +1606,14 @@ def _handoff_watch_scopes(runner: object) -> list:
      try:
          config = getattr(runner, "config", None)
          if config is not None and getattr(config, "multiplex_profiles", False):
@@ -71,10 +73,26 @@ diff --git a/gateway/run.py b/gateway/run.py
                      continue
                  scopes.append((name, home))
      except Exception:
+diff --git a/hermes_cli/followups.py b/hermes_cli/followups.py
+index c29b8963e1f..292778e994f 100644
+--- a/hermes_cli/followups.py
++++ b/hermes_cli/followups.py
+@@ -107,6 +107,10 @@ def _save(state: FollowupState) -> bool:
+     if db is None:
+         return False
+     try:
++        # 持久化路线裁决（热修回植 2026-11-21）：_get_session_db 返回 Persistence 句柄
++        # （goals._acquire_session_db → open_persistence），仅转发 PersistenceStore 注解面
++        # （state_meta 等）；宿主热修变体 db.set_meta/db.list_meta_prefix 是 SessionDB 包装
++        # API，不在该句柄上存在（AttributeError），故取 state_meta 直达路线。
+         db.state_meta.set(_meta_key(state.id), state.to_json())
+         return True
+     except Exception as exc:  # pragma: no cover - defensive
 diff --git a/tools/calls.py b/tools/calls.py
+index c776d913a71..f0ddcf19942 100644
 --- a/tools/calls.py
 +++ b/tools/calls.py
-@@ -201,6 +201,27 @@ def _pre_dispatch_guards(function_name: str, function_args: dict[str, Any], skip
+@@ -272,6 +272,27 @@ def _pre_dispatch_guards(function_name: str, function_args: dict[str, Any], skip
              logger.debug("pre_tool_call hook error: %s", _hook_err)
          if block_message is not None:
              return function_args, (tool_error(block_message), "plugin_block", block_message)
@@ -102,17 +120,3 @@ diff --git a/tools/calls.py b/tools/calls.py
  
      # ACP/Zed edit approval before any file mutation. The requester is bound
      # via ContextVar only for ACP sessions, so CLI/gateway paths are unaffected.
-diff --git a/hermes_cli/followups.py b/hermes_cli/followups.py
---- a/hermes_cli/followups.py
-+++ b/hermes_cli/followups.py
-@@ -107,6 +107,10 @@
-     if db is None:
-         return False
-     try:
-+        # 持久化路线裁决（热修回植 2026-11-21）：_get_session_db 返回 Persistence 句柄
-+        # （goals._acquire_session_db → open_persistence），仅转发 PersistenceStore 注解面
-+        # （state_meta 等）；宿主热修变体 db.set_meta/db.list_meta_prefix 是 SessionDB 包装
-+        # API，不在该句柄上存在（AttributeError），故取 state_meta 直达路线。
-         db.state_meta.set(_meta_key(state.id), state.to_json())
-         return True
-     except Exception as exc:  # pragma: no cover - defensive

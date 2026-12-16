@@ -27,7 +27,8 @@ from pathlib import Path
 
 import pytest
 
-from tools import approval
+# 上游把 tools/approval 正身迁入 approval/ 包（tools/approval.py 只是生成的转发垫片，测试环境对旧模块名一律报错），直接导入正身。
+import approval.gate as approval
 from tools import outcome_policy as op
 from tools.approval_ledger import record_approval_decision
 
@@ -265,7 +266,7 @@ def test_dual_sign_gateway_consent_never_releases(caplog):
     mxid 桥）——两异人签亦不放行，fail-closed 附「审批收件箱」指引文案；条目留队。"""
     entry = _enqueue_dual_sign_entry()
     rid = entry.data["request_id"]
-    with caplog.at_level("WARNING", logger="tools.approval"):
+    with caplog.at_level("WARNING", logger="approval.gate"):
         assert approval.resolve_gateway_approval("s-dual", "once", request_id=rid) == 0
         assert approval.resolve_gateway_approval("s-dual", "once", request_id=rid) == 0   # deny-only：一切 consent 皆拒（单签/再来几票/任何面）
         assert approval.resolve_gateway_approval("s-dual", "session", request_id=rid) == 0
@@ -401,7 +402,7 @@ def test_dual_sign_cli_prompt_consent_refused(monkeypatch, caplog):
                         lambda **kw: {"selected": False})
     monkeypatch.setattr(approval, "prompt_dangerous_approval", lambda *a, **kw: "once")
     monkeypatch.setattr(approval, "get_current_session_key", lambda default=None: "s", raising=False)
-    with caplog.at_level("WARNING", logger="tools.approval"):
+    with caplog.at_level("WARNING", logger="approval.gate"):
         result = approval._outcome_guard("git push origin main")
     assert result["approved"] is False
     assert result.get("outcome") == "dual_sign_refused"
@@ -574,7 +575,7 @@ def test_dual_sign_bridge_same_person_two_mxids_never_releases(tmp_path, monkeyp
     entry, rid = _enqueue_dual_sign_with_ref(
         tmp_path, monkeypatch, owner_mx="@o:t", verifier_mx="@v:t",
         people=[("p-1", ["@o:t", "@o2:t"]), ("p-2", ["@v:t"])])
-    with caplog.at_level("WARNING", logger="tools.approval"):
+    with caplog.at_level("WARNING", logger="approval.gate"):
         assert approval.resolve_gateway_approval("s-dual", "once", request_id=rid, actor_id="@o:t") == 0
         assert approval.resolve_gateway_approval("s-dual", "once", request_id=rid, actor_id="@o2:t") == 0
     assert not entry.event.is_set()
@@ -587,7 +588,7 @@ def test_dual_sign_bridge_unregistered_actor_never_releases(tmp_path, monkeypatc
     entry, rid = _enqueue_dual_sign_with_ref(
         tmp_path, monkeypatch, owner_mx="@o:t", verifier_mx="@v:t",
         people=[("p-1", ["@o:t"]), ("p-2", ["@v:t"])])
-    with caplog.at_level("WARNING", logger="tools.approval"):
+    with caplog.at_level("WARNING", logger="approval.gate"):
         assert approval.resolve_gateway_approval("s-dual", "once", request_id=rid, actor_id="@stranger:t") == 0
         assert approval.resolve_gateway_approval("s-dual", "once", request_id=rid, actor_id="@o:t") == 0
         # 首签有效后再来陌生人：仍不放行（集合不齐）
@@ -614,7 +615,7 @@ def test_dual_sign_bridge_missing_or_broken_people_fails_closed(tmp_path, monkey
             tmp_path / ("b" if broken else "m"), monkeypatch,
             owner_mx="@o:t", verifier_mx="@v:t",
             people=None, broken_people=broken)
-        with caplog.at_level("WARNING", logger="tools.approval"):
+        with caplog.at_level("WARNING", logger="approval.gate"):
             assert approval.resolve_gateway_approval("s-dual", "once", request_id=rid, actor_id="@o:t") == 0
             assert approval.resolve_gateway_approval("s-dual", "once", request_id=rid, actor_id="@v:t") == 0
         assert not entry.event.is_set()
@@ -625,7 +626,7 @@ def test_dual_sign_no_actor_surface_still_holds(tmp_path, monkeypatch, caplog):
     entry, rid = _enqueue_dual_sign_with_ref(
         tmp_path, monkeypatch, owner_mx="@o:t", verifier_mx="@v:t",
         people=[("p-1", ["@o:t"]), ("p-2", ["@v:t"])])
-    with caplog.at_level("WARNING", logger="tools.approval"):
+    with caplog.at_level("WARNING", logger="approval.gate"):
         assert approval.resolve_gateway_approval("s-dual", "once", request_id=rid) == 0
     assert not entry.event.is_set()
     assert any("签署人身份" in rec.message for rec in caplog.records)

@@ -1,5 +1,5 @@
 diff --git a/gateway/kanban_watchers.py b/gateway/kanban_watchers.py
-index 0d2a832..d69d76d 100644
+index bc23e183ed3..04ae71723de 100644
 --- a/gateway/kanban_watchers.py
 +++ b/gateway/kanban_watchers.py
 @@ -28,13 +28,17 @@ from gateway.kanban_watchers_notifier import _KanbanNotification, _notifier_coll
@@ -44,7 +44,7 @@ index 0d2a832..d69d76d 100644
                  else:
                      # Re-read the auto-decompose toggle live so disabling it
                      # takes effect on the next tick, not on restart.
-@@ -309,6 +323,17 @@ class GatewayKanbanWatchersMixin:
+@@ -313,6 +327,17 @@ class GatewayKanbanWatchersMixin:
                      any_spawned = _log_spawn_results(results)
                      ready_pending = await _to_thread_process_service(dispatcher.ready_nonempty)
                      bad_ticks = bad_ticks + 1 if ready_pending and not any_spawned else 0
@@ -62,7 +62,7 @@ index 0d2a832..d69d76d 100644
                  now = int(time.time())
                  if bad_ticks >= _HEALTH_WINDOW and now - last_warn_at >= 300:
                      held = _kbd.describe_suppression(res for _slug, res in (results or []))
-@@ -320,6 +345,23 @@ class GatewayKanbanWatchersMixin:
+@@ -324,6 +349,23 @@ class GatewayKanbanWatchersMixin:
                          bad_ticks, f" Last tick held back: {held}." if held else "",
                      )
                      last_warn_at = now
@@ -87,15 +87,13 @@ index 0d2a832..d69d76d 100644
                  logger.debug("kanban dispatcher: cancelled")
                  self._release_kanban_dispatcher_lock()
 diff --git a/gateway/kanban_watchers_dispatcher.py b/gateway/kanban_watchers_dispatcher.py
-index 52eff21..a1518d7 100644
+index 753ba15f7ff..c787d428acb 100644
 --- a/gateway/kanban_watchers_dispatcher.py
 +++ b/gateway/kanban_watchers_dispatcher.py
-@@ -343,6 +343,175 @@ def _log_spawn_results(results: Optional[list]) -> bool:
-                 len(res.auto_blocked) if hasattr(res.auto_blocked, "__len__") else 0,
-             )
+@@ -446,6 +446,175 @@ def _log_spawn_results(results: Optional[list]) -> bool:
      return any_spawned
-+
-+
+ 
+ 
 +# ---------------------------------------------------------------------------
 +# 723（2026-11-01 run24 根治·诊断面）：0 spawn 但 ready 非空的拒绝原因显形。
 +#
@@ -263,6 +261,8 @@ index 52eff21..a1518d7 100644
 +    except Exception:  # pragma: no cover - diagnostics must never break dispatch
 +        logger.debug("kanban dispatcher: refusal hint unavailable", exc_info=True)
 +        return ""
-
-
++
++
  # ── 派发器健康面（PR-1 最小面，V8.29 治理轮）──
+ # run12/run19 实锤：ready 卡滞留数小时零孵化且根因未明——先让病可见，根治用本
+ # 数据面开展。消费方：cluster-inspector/哨兵/studio 运行中心（import 本模块调
