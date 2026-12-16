@@ -89,7 +89,7 @@ describe('diffGitSections：两种文件头写法都认', () => {
     expect(diffGitSections(text).map((s) => s.to)).toEqual(['x/one.ts', 'x/two.ts'])
   })
 
-  it('patches/series 在册补丁全量解析：文件头段数=990（改动前只认出 951）', () => {
+  it('patches/series 在册补丁全量解析：文件头段数=989（改动前只认出 951）', () => {
     const series = readFileSync(resolve(PATCHES_DIR, 'series'), 'utf8')
       .split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'))
     expect(series.length).toBe(515)
@@ -109,7 +109,9 @@ describe('diffGitSections：两种文件头写法都认', () => {
     //          2026-12-11-agent-patch-tests-red-closeout）
     //        + 1 补丁 836（v0.8.44 上游新文件 identity.ts catalogFiles 补 mimo case，union 含
     //          mimo 致 TS2366；台账刷新批 2026-12-15）
-    //       （2026-12-15 实测；series 变更时随实数更新）
-    expect(sections).toBe(990)
+    //        − 1 补丁 732 v1.0.5 重锚后 hermes_cli/kanban_db_dispatch.py 的两段并成一段（该文件增删行
+    //          多重集逐行相同，增 32 删 3；台账刷新批 2026-12-16）
+    //       （2026-12-16 实测；series 变更时随实数更新）
+    expect(sections).toBe(989)
   })
 })

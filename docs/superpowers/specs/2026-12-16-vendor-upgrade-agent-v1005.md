@@ -11,7 +11,7 @@
 ## 变更
 
 1. **vendor/hermes-agent 基线换血**。工作树 `chore/vendor-agent-v1005`，起点 `origin/main`＝`7582733c6`。`git rm -r` 旧基线后用 `git archive v1.0.5^{commit}` 整树提取，整目录 `git add -f` 暂存：31,899 个路径（上游 31,766 个普通文件、133 个可执行位文件，无符号链接；上游 `.gitattributes` 没有 export-ignore，归档不丢文件）。入库子树对象等于 `v1.0.5^{tree}`（`274e3f1e92fbe0fe0ab11886eb4cbe7d7143e156`）。`upstream/hermes-agent` 缓存树同批 checkout 到 v1.0.5（干净）。
-2. **agent 面补丁 121 枚在新基线落位（整条变基法）**。旧基线上 121 枚全部原样贴上、每枚一个提交建成提交链，`git rebase --onto` 整条变基到 v1.0.5，只有 741 一枚停在冲突上。重生成 24 枚（117/372/374/498/499/604/613/634/696/705/707/723/732/741/753/771/787/799/800/803/807/813/814/828，上下文行随上游改动挪动），97 枚与原件逐字相同、保留原件。路由前缀表不扩，补丁不增不减（`patches/series` 仍是 515 枚、990 段）。
+2. **agent 面补丁 121 枚在新基线落位（整条变基法）**。旧基线上 121 枚全部原样贴上、每枚一个提交建成提交链，`git rebase --onto` 整条变基到 v1.0.5，只有 741 一枚停在冲突上。重生成 24 枚（117/372/374/498/499/604/613/634/696/705/707/723/732/741/753/771/787/799/800/803/807/813/814/828，上下文行随上游改动挪动），97 枚与原件逐字相同、保留原件。路由前缀表不扩，补丁不增不减（`patches/series` 仍是 515 枚）。文件头段数从 990 变成 989：补丁 732 在主干上是把 `hermes_cli/kanban_db_dispatch.py` 拆成两段写（后一段是追加的围栏强化块），本轮重锚后同一文件并成一段；两版在该文件上的增删行多重集逐行相同（增 32 删 3），没有丢内容。守门 `custom/server/zcode/__tests__/zcode-patch-manifest.test.ts` 的段数断言随实数改 989 并注明来历。
    - **741 的冲突**：上游 v1.0.5 删掉了已无调用点的 `_call_spawn_fn`（提交 `7d0f2705b59`，调用处改成直接传 `board=board`），741 以这个函数的尾部三行作前导上下文、在同一位置插入 `_decision_row_value` 与 `_authorize_decision_row`。解法是两个函数原位保留（仍在 `_dispatch_lane_task` 之前），不再带已删函数的上下文。变基前后逐枚比较每个补丁的实际改动，121 枚里只有 741 有变化：少 3 行——一行是它此前在 `_call_spawn_fn` 的 except 分支里重复添加的 `return spawn_fn(task, workspace)`（前一行已经 return，属于死代码；该函数已随上游删除），两行是空行。
    - 814 的三行说明注释头随补丁保留；重生成件保持原件的 `diff --git` 写法；重生成补丁的块计数校验（声明行数与体行数，新旧两侧）全部通过。
 3. **补丁自带测试红集清零，连带修掉四处真缺口**。换血前主干上补丁自带的测试有 39 条红（9 个文件），本轮逐条定性后全部清掉：
@@ -22,7 +22,7 @@
    - 以上修复都用「隔离仓逐枚提交法」落在引入该变化的补丁上（534、613、741、786、788、792、828），没有手改补丁文本。
 4. **runtime 覆盖层对齐到新重放态**。换血前主干上覆盖层对账是红的（守门模式 13 条未定性差异，退出码 1）：镜像文件自 2026-12-11 起三轮换血没有跟上。本轮逐件取证后对齐 18 个差异件：13 件是纯滞后，直接取补丁链产出；`gateway/run_inbound.py` 与 `gateway/session_kanban.py` 各带 2 行审查注释、三方合并保留；`tools/kanban_tools.py` 与 `hermes_cli/kanban_db_dispatch.py` 里原先登记为「独有扩展」的 196 行与 57 行，经逐行比对是补丁重复落进覆盖层副本的整段重复，按重复处理；`tests/hermes_cli/test_project_pause.py` 的说明文档串回植补丁 732。对账脚本 `scripts/maintenance/runtime-manifest-reconcile.mjs` 的定性表同步更正（撤下四条已不成立的登记）。
 5. **载体链进位**。agent teams 载体进 `v1.0.5-team.1`（底座升级后扩展序归 1）：`team/VERSION`、`team/version.json`（含 `upstreamCommit`）、`team/requirements.txt` 说明、两份团队说明、`RELEASE-MANIFEST.json`、`docs/windows-x64-setup.md`、`scripts/offline-template/install/README-windows.md`、四份手册里的版本陈述与 `npm run docs:sync` 投影块；断言当前值的守门夹具同步。`scripts/make-offline-package.mjs` 里脱敏示例键的人工核判戳复核到 v1.0.5（示例键仍只出现在文档串与测试夹具里）。
-6. **台账落表**。`vendor/VENDOR.md` 的 hermes-agent 行与批次批注；`docs/DESIGN.md` 当前基线段（DESIGN_SYNC: touched）；吸收总账 L049 轮次行与记档待定 P191 至 P197。
+6. **台账落表**。`vendor/VENDOR.md` 的 hermes-agent 行与批次批注；`docs/DESIGN.md` 当前基线段（DESIGN_SYNC: touched）；吸收总账 L049 轮次行与记档待定 P191 至 P198。
 
 ## 决策记录
 
@@ -55,7 +55,17 @@
 | 9 | `hermes machines` 命令、连接器按应用授权、后台审查按会话隔离等新增能力 | 不吸收 | 随基线进位即可用，本仓没有要改的消费面 |
 | 10 | 上游桌面应用与文档的改动（635 个文件） | 不吸收 | 本仓不消费 `apps/desktop` 与 `apps/docs` |
 
-裁决计数 2/0/2/3/3，成色计数 0/0/2，默认行为变更：无。
+差量材料的裁决计数 2/0/2/3/3，成色计数 0/0/2，默认行为变更：无。
+
+另有本轮验证查出的五条待裁决事项一并入账（总账轮次行的记档待定计数因此是 8）：
+
+| 编号 | 事项 |
+|---|---|
+| P194 | 覆盖层对账守门没有接进任何测试面或回归矩阵，主干上红了三轮无人看见；是否接入合并档 |
+| P195 | 覆盖层件 `tools/file_tools.py`：上游 v1.0.3 已删该模块，里面的 38 行守卫 `_check_stale_repo_write` 不再被执行；重新落位还是退役 |
+| P196 | 本批修的缺口在宿主 `~/.hermes` 是否同样存在没有核验；宿主覆盖层交付与网关重启待点头 |
+| P197 | ekko-studio 上游已发 v0.8.45、v0.8.46，本批没有带上；是否另立批次 |
+| P198 | 宿主 ZCode 应用已是 4.2.1，仓内 zcode 基线仍是 4.2.0，合并档的编码引擎配置目录快照面在换血前的主干上就是红的；归下一轮 zcode 同步批 |
 
 ## 验证
 
@@ -70,7 +80,11 @@
 - **runtime 覆盖层对账**（`runtime-manifest-reconcile.mjs`）：换血前一致 43、双向差异 14、覆盖层独有 12、领先 1，守门模式 13 条未定性；换血后一致 56、领先 2（已定性的两行审查注释）、覆盖层独有 12，未定性 1 条（`tools/file_tools.py`，存量，P195）。
 - **覆盖层叠加验证**（把对齐后的 70 件覆盖层文件按部署位置叠到换血后拼合树的副本上）：76 个测试文件通过 1007 例、红列 0（另 3 个非测试模块属正常）；125 个运行时模块导入 0 失败。覆盖层自带的 4 个测试文件按其头注的运行口径在真实仓布局里跑，109 例通过——其中 `runtime/tests/tools/test_outcome_policy.py` 原先导入上游已弃用的旧模块名 `tools.approval`（存量陈旧导入），改为直接导入 `approval.gate`。
 - **版本类守门**：`version-current-values-guard`、培训手册、交互手册、白皮书、白皮书动图、发布清单锁六个测试面 93 例通过；吸收总账守门 17 例通过。白皮书一处行号出处（`runtime/hermes_cli/kanban_db.py` 的工作区产物登记函数）随覆盖层镜像对齐偏移 5 行，出处与守门夹具的落点键同步订正。
-- 合并档回归读数随批补记在本节。
+- **合并档回归**（`npm run regress -- --scope merge --no-cache`，分支提交 `636c3d184f`）：16 面，13 通过，3 失败，0 未执行。通过的面：typecheck-harness、yuan-registry、py-runtime、typecheck-client、governance-budget、merge-invariants、dependency-audit、release-check、py-team、build、bundle-budget、qgate、friction-evolution。失败三面逐条定性：
+  - `vitest`（1389 个测试文件：1382 通过、6 跳过、1 失败；12183 例：12167 通过、15 跳过、1 失败）：失败的是补丁段数守门 `custom/server/zcode/__tests__/zcode-patch-manifest.test.ts`，期望 990、实测 989，来历见变更 2。断言随实数改 989 后该文件单跑 7 例通过。
+  - `sim-gates`：`simharness/tests/integration-retention.test.sh` 检查①（feat 分支照删、守卫记单）在回归满载下一次未过。工作树里直接单跑该脚本全绿（退出码 0），经回归入口单轴复跑（`--axis sim-gates`）1 面 1 通过。与 2026-12-15 发版轮记下的同类瞬态假红同形（该脚本头注记载满载下检查②一次未删）。
+  - `catalog-check`：编码引擎配置目录快照面报「本机 ZCode 4.2.1 无快照」。这是环境面的存量红：换血前主干 `7582733c6` 上同样为红，宿主 ZCode 应用已是 4.2.1、仓内基线是 4.2.0（P198），与本批无关。
+- **收口提交前的守门复跑**：补丁段数守门 7 例通过、吸收总账守门 17 例通过，治理预算与合并不变量两面经回归入口单轴复跑各 1 面 1 通过。
 
 ## 设计文档影响
 
@@ -104,4 +118,4 @@ DESIGN_SYNC: touched——`docs/DESIGN.md` 当前基线段：段首换成本轮�
 
 ### 验收反例
 
-入库子树对象不等于 `v1.0.5^{tree}` → 红例。任一枚 agent 补丁被跳过，或手改上下文后落位 → 红例。补丁自带测试红集里仍有红列 → 红例。覆盖层对账 `--check` 报出 `tools/file_tools.py` 之外的未定性差异 → 红例。版本当前值守门点名任何仍写 v1.0.4 的当前值语句 → 红例。吸收总账守门报 L049 或 P191 至 P197 悬空 → 红例。
+入库子树对象不等于 `v1.0.5^{tree}` → 红例。任一枚 agent 补丁被跳过，或手改上下文后落位 → 红例。补丁自带测试红集里仍有红列 → 红例。覆盖层对账 `--check` 报出 `tools/file_tools.py` 之外的未定性差异 → 红例。版本当前值守门点名任何仍写 v1.0.4 的当前值语句 → 红例。吸收总账守门报 L049 或 P191 至 P198 悬空 → 红例。
