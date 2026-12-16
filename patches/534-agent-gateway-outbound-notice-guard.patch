@@ -1,9 +1,9 @@
 diff --git a/gateway/outbound_notice_guard.py b/gateway/outbound_notice_guard.py
 new file mode 100644
-index 00000000..452d7114
+index 00000000..fb247d89
 --- /dev/null
 +++ b/gateway/outbound_notice_guard.py
-@@ -0,0 +1,166 @@
+@@ -0,0 +1,168 @@
 +"""Outbound throttle for gateway-authored chat notices.
 +
 +``_handle_message`` returns a string only for operational notices — ownership/
@@ -30,8 +30,10 @@ index 00000000..452d7114
 +from dataclasses import dataclass
 +from typing import Callable, Deque, Dict, Hashable, Optional, Tuple
 +
-+# Parsing helpers shared with the inbound twin: one parser, two guards.
-+from gateway.bot_loop_guard import _as_bool, _as_positive, _as_positive_int
++# Parsing helpers shared with the inbound twin: one parser, two guards. Boolean parsing moved to
++# utils.booleans upstream in v1.0.5 (bot_loop_guard._as_bool is gone); token sets are unchanged.
++from gateway.bot_loop_guard import _as_positive, _as_positive_int
++from utils.booleans import parse_bool
 +
 +__all__ = [
 +    "OutboundNoticeGuard",
@@ -60,7 +62,7 @@ index 00000000..452d7114
 +        return OutboundNoticeGuardSettings()
 +    defaults = OutboundNoticeGuardSettings()
 +    return OutboundNoticeGuardSettings(
-+        enabled=_as_bool(block.get("enabled"), defaults.enabled),
++        enabled=parse_bool(block.get("enabled"), defaults.enabled),
 +        dedup_seconds=_as_positive(block.get("dedup_seconds"), defaults.dedup_seconds),
 +        max_notices=_as_positive_int(block.get("max_notices"), defaults.max_notices),
 +        window_seconds=_as_positive(block.get("window_seconds"), defaults.window_seconds),
@@ -171,10 +173,10 @@ index 00000000..452d7114
 +        for key in [k for k, until in self._cooldown_until.items() if until <= idle_cutoff]:
 +            del self._cooldown_until[key]
 diff --git a/gateway/platforms/base.py b/gateway/platforms/base.py
-index c4be2eb0..6bc72e95 100644
+index 8e63d13b..df42f475 100644
 --- a/gateway/platforms/base.py
 +++ b/gateway/platforms/base.py
-@@ -3442,6 +3442,9 @@ class BasePlatformAdapter(_SessionModelSettingsMixin, ABC):
+@@ -3371,6 +3371,9 @@ class BasePlatformAdapter(_SessionModelSettingsMixin, ABC):
          thread_meta = _thread_metadata_for_event(event)
          response = await handler(event)
          text, eph_ttl = self._unwrap_ephemeral(response)
@@ -184,7 +186,7 @@ index c4be2eb0..6bc72e95 100644
          if not text:
              return
          if log_cmd is not None:
-@@ -3450,6 +3453,33 @@ class BasePlatformAdapter(_SessionModelSettingsMixin, ABC):
+@@ -3379,6 +3382,33 @@ class BasePlatformAdapter(_SessionModelSettingsMixin, ABC):
          if eph_ttl > 0 and result.success and result.message_id:
              self._schedule_ephemeral_delete(event.source.chat_id, result.message_id, eph_ttl)
  
@@ -218,7 +220,7 @@ index c4be2eb0..6bc72e95 100644
      def _media_delivery_scope(self, source: Optional[SessionSource]):
          """Routed home + terminal policy for post-handler text, media and error delivery;
          a no-op without a runner or outside multiplexing."""
-@@ -4376,9 +4406,14 @@ class BasePlatformAdapter(_SessionModelSettingsMixin, ABC):
+@@ -4321,9 +4351,14 @@ class BasePlatformAdapter(_SessionModelSettingsMixin, ABC):
                          or _tts_paths or _tts_caption_delivered:
                      self.pause_typing_for_chat(event.source.chat_id)
                  if text_content and not _tts_caption_delivered and not voice_only:

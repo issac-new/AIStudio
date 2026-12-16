@@ -1,5 +1,5 @@
 diff --git a/gateway/kanban_watchers_dispatcher.py b/gateway/kanban_watchers_dispatcher.py
-index c787d428acb..79bbc40ff4a 100644
+index c787d428..79bbc40f 100644
 --- a/gateway/kanban_watchers_dispatcher.py
 +++ b/gateway/kanban_watchers_dispatcher.py
 @@ -360,6 +360,10 @@ class _KanbanDispatcher:
@@ -65,7 +65,7 @@ index c787d428acb..79bbc40ff4a 100644
  def _default_profile_secret_scope():
      """Install the gateway launch profile's secret scope while multiplexing is on.
 diff --git a/gateway/kanban_watchers_notifier.py b/gateway/kanban_watchers_notifier.py
-index b03fa703250..a60db038734 100644
+index b03fa703..a60db038 100644
 --- a/gateway/kanban_watchers_notifier.py
 +++ b/gateway/kanban_watchers_notifier.py
 @@ -44,7 +44,9 @@ def _pin_first():
@@ -116,7 +116,7 @@ index b03fa703250..a60db038734 100644
  
  
 diff --git a/hermes_cli/kanban_db_dispatch.py b/hermes_cli/kanban_db_dispatch.py
-index 3ae558851f5..0a12ab9872e 100644
+index 3ae55885..0a12ab98 100644
 --- a/hermes_cli/kanban_db_dispatch.py
 +++ b/hermes_cli/kanban_db_dispatch.py
 @@ -25,6 +25,7 @@ from typing import Mapping
@@ -204,7 +204,7 @@ index 3ae558851f5..0a12ab9872e 100644
      # Resolved BEFORE the review reservation so the reservation can see which
 diff --git a/hermes_cli/kanban_projects_pause.py b/hermes_cli/kanban_projects_pause.py
 new file mode 100644
-index 00000000000..19cf6fa6b7e
+index 00000000..19cf6fa6
 --- /dev/null
 +++ b/hermes_cli/kanban_projects_pause.py
 @@ -0,0 +1,69 @@
@@ -278,7 +278,7 @@ index 00000000000..19cf6fa6b7e
 +        return False
 +    return project_id in paused_project_ids()
 diff --git a/locales/en.yaml b/locales/en.yaml
-index 5ed75059ac6..1a528aea2bf 100644
+index 5ed75059..1a528aea 100644
 --- a/locales/en.yaml
 +++ b/locales/en.yaml
 @@ -272,6 +272,9 @@ gateway:
@@ -292,7 +292,7 @@ index 5ed75059ac6..1a528aea2bf 100644
    personality:
      none_configured: "No personalities configured in `{path}/config.yaml`"
 diff --git a/locales/zh.yaml b/locales/zh.yaml
-index 4145f1d976c..819bd0ff467 100644
+index 4145f1d9..819bd0ff 100644
 --- a/locales/zh.yaml
 +++ b/locales/zh.yaml
 @@ -269,6 +269,9 @@ gateway:
@@ -307,10 +307,10 @@ index 4145f1d976c..819bd0ff467 100644
      header: "🎭 **可用人格**\n"
 diff --git a/tests/hermes_cli/test_project_pause.py b/tests/hermes_cli/test_project_pause.py
 new file mode 100644
-index 00000000000..c98751a889b
+index 00000000..bf81b68e
 --- /dev/null
 +++ b/tests/hermes_cli/test_project_pause.py
-@@ -0,0 +1,258 @@
+@@ -0,0 +1,260 @@
 +"""732 项目暂停拦机器派单：projects-state.json 的 paused 项目不进机器选卡面。
 +
 +行为面（三处过滤 + 通知）：
@@ -375,8 +375,10 @@ index 00000000000..c98751a889b
 +
 +def _make_task(conn, title: str, assignee: str, *, project_id=None, status="ready") -> str:
 +    """建卡后直接改 status/project_id——project_id 无 projects.db 背书时
-+    create_task 会丢弃链接，故用 UPDATE 落列（tasks 表本就带该列）。"""
-+    tid = kb.create_task(conn, title=title, body="tier=T1", assignee=assignee)
++    create_task 会丢弃链接，故用 UPDATE 落列（tasks 表本就带该列）。
++    body 首行标 tier=T1：本文件测暂停过滤，不测决策分层门——未标层按 T2
++    （批二立法）会在 spawn 前等人发 grant，与本文件断言无关，显式标 T1 隔离。"""
++    tid = kb.create_task(conn, title=title, assignee=assignee, body="tier=T1")
 +    conn.execute(
 +        "UPDATE tasks SET status = ?, project_id = ? WHERE id = ?",
 +        (status, project_id, tid),

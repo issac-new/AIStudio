@@ -24,8 +24,10 @@ from collections import OrderedDict, deque
 from dataclasses import dataclass
 from typing import Callable, Deque, Dict, Hashable, Optional, Tuple
 
-# Parsing helpers shared with the inbound twin: one parser, two guards.
-from gateway.bot_loop_guard import _as_bool, _as_positive, _as_positive_int
+# Parsing helpers shared with the inbound twin: one parser, two guards. Boolean parsing moved to
+# utils.booleans upstream in v1.0.5 (bot_loop_guard._as_bool is gone); token sets are unchanged.
+from gateway.bot_loop_guard import _as_positive, _as_positive_int
+from utils.booleans import parse_bool
 
 __all__ = [
     "OutboundNoticeGuard",
@@ -54,7 +56,7 @@ def settings_from_config(cfg) -> OutboundNoticeGuardSettings:
         return OutboundNoticeGuardSettings()
     defaults = OutboundNoticeGuardSettings()
     return OutboundNoticeGuardSettings(
-        enabled=_as_bool(block.get("enabled"), defaults.enabled),
+        enabled=parse_bool(block.get("enabled"), defaults.enabled),
         dedup_seconds=_as_positive(block.get("dedup_seconds"), defaults.dedup_seconds),
         max_notices=_as_positive_int(block.get("max_notices"), defaults.max_notices),
         window_seconds=_as_positive(block.get("window_seconds"), defaults.window_seconds),

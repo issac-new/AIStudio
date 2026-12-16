@@ -1,5 +1,5 @@
 diff --git a/gateway/delivery_ledger.py b/gateway/delivery_ledger.py
-index eb1a6fa5dde..55ac225e2cd 100644
+index eb1a6fa5..55ac225e 100644
 --- a/gateway/delivery_ledger.py
 +++ b/gateway/delivery_ledger.py
 @@ -23,7 +23,7 @@ from typing import Any, Dict, List, Optional
@@ -62,7 +62,7 @@ index eb1a6fa5dde..55ac225e2cd 100644
      """Sessions whose turn already has a saved reply that is not delivered yet.
  
 diff --git a/gateway/platforms/base_delivery_ledger.py b/gateway/platforms/base_delivery_ledger.py
-index a7960002861..f3b748099d0 100644
+index a7960002..f3b74809 100644
 --- a/gateway/platforms/base_delivery_ledger.py
 +++ b/gateway/platforms/base_delivery_ledger.py
 @@ -132,13 +132,19 @@ async def finalize_final_obligation(adapter: Any, obligation_id: str, result: An
@@ -88,7 +88,7 @@ index a7960002861..f3b748099d0 100644
                  adapter.gateway_runner, "_redeliver_failed_obligations_for_platform", None)
              live = adapter._final_delivery_adapter(event.source)
 diff --git a/gateway/run_inbound.py b/gateway/run_inbound.py
-index 9bdaf933c7a..1fbeda0e065 100644
+index 9bdaf933..1fbeda0e 100644
 --- a/gateway/run_inbound.py
 +++ b/gateway/run_inbound.py
 @@ -1341,9 +1341,31 @@ class GatewayInboundMixin(
@@ -124,7 +124,7 @@ index 9bdaf933c7a..1fbeda0e065 100644
          _admitted = await self._hm_admit_event(event)
          if _admitted is None:
 diff --git a/gateway/run_startup.py b/gateway/run_startup.py
-index 9e59a328062..83c3e40ea24 100644
+index 9e59a328..83c3e40e 100644
 --- a/gateway/run_startup.py
 +++ b/gateway/run_startup.py
 @@ -668,7 +668,7 @@ class GatewayStartupMixin:
@@ -267,7 +267,7 @@ index 9e59a328062..83c3e40ea24 100644
          from gateway.run_restored_delivery import resume_pending_candidates
          return resume_pending_candidates(self, platform)
 diff --git a/persistence/authority/coordination.py b/persistence/authority/coordination.py
-index 03995e03d6f..8296fe0cd4b 100644
+index 03995e03..8296fe0c 100644
 --- a/persistence/authority/coordination.py
 +++ b/persistence/authority/coordination.py
 @@ -45,6 +45,7 @@ __all__ = [
@@ -348,7 +348,7 @@ index 03995e03d6f..8296fe0cd4b 100644
  
      def get_compression_lock_holder(self, *, session_id: SessionId) -> Optional[str]:
 diff --git a/persistence/sqlite/gateway/_delivery_ledger.py b/persistence/sqlite/gateway/_delivery_ledger.py
-index b864f696737..e4b4fb052c4 100644
+index b864f696..37755c3c 100644
 --- a/persistence/sqlite/gateway/_delivery_ledger.py
 +++ b/persistence/sqlite/gateway/_delivery_ledger.py
 @@ -13,9 +13,10 @@ from collections.abc import Sequence
@@ -390,8 +390,87 @@ index b864f696737..e4b4fb052c4 100644
  
  
  def _expected_profile(profile: Optional[str]) -> str:
+@@ -215,6 +219,27 @@ class DeliveryObligationVerbs:
+                  owner_pid, owner_started_at, adapter_profile, last_error, updated_at, routing_metadata) in rows:
+                 if RecordedOwner(pid=owner_pid, started_at=owner_started_at) not in dead_owners:
+                     continue  # a live gateway still owns this row
++                if state == "failed" and is_peer_wait_error(last_error):
++                    # Parked until the peer messages the bot again, so a send now is certain to be refused: adopted
++                    # like a flood row inside its wait, whatever the attempts spent or the platform's connectivity
++                    # here (only the stale cutoff ends it), so the peer's next inbound can claim it.
++                    if (now - created_at) > OBLIGATION_STALE_AFTER_SECONDS:
++                        conn.execute(
++                            """UPDATE delivery_obligations
++                               SET state='abandoned', updated_at=? WHERE obligation_id=?""", (now, oid))
++                        continue
++                    cursor = conn.execute(
++                        """UPDATE delivery_obligations
++                           SET owner_pid=?, owner_started_at=?,
++                               adapter_profile=COALESCE(adapter_profile, 'default')
++                           WHERE obligation_id=? AND (owner_pid IS ? OR owner_pid=?)""",
++                        (pid, started, oid, owner_pid, owner_pid))
++                    if cursor.rowcount:
++                        claimed.append(ClaimedObligation(
++                            obligation_id=oid, session_key=session_key, platform=platform, chat_id=chat_id,
++                            thread_id=thread_id, content=content, profile=adapter_profile or "default",
++                            attempts=attempts, adopted=True))
++                    continue
+                 if attempts >= OBLIGATION_MAX_ATTEMPTS or (now - created_at) > OBLIGATION_STALE_AFTER_SECONDS:
+                     conn.execute(
+                         """UPDATE delivery_obligations
+@@ -316,6 +341,50 @@ class DeliveryObligationVerbs:
+         with translated():
+             return self._obligation_write(_do)
+ 
++    def sweep_peer_waiting_obligations(self, platform: str, chat_id: str, *, now: Optional[float] = None,
++                                       profile: Optional[str] = None, owner: OwnerStamp) -> tuple[ClaimedObligation, ...]:
++        """Claim one peer's parked replies for one adapter: a fresh inbound from ``chat_id`` refreshed the token the
++        platform wants, so its ``failed`` rows stamped to this exact process instance and profile whose error is a
++        peer wait are claimed whatever their attempts. A stale row is abandoned; any other refusal keeps its own
++        retry lane. The read and the claims share one write transaction, so no other writer lands between them."""
++        now, (pid, started) = now if now is not None else time.time(), (owner.pid, owner.started_at)
++        if started is None:  # PID alone cannot tell this process from a stale row left after PID reuse
++            return ()
++        expected_profile = _expected_profile(profile)
++        def _do(conn):
++            claimed: list[ClaimedObligation] = []
++            rows = conn.execute(
++                """SELECT obligation_id, session_key, platform, chat_id, thread_id,
++                          content, attempts, created_at, owner_pid,
++                          owner_started_at, last_error, adapter_profile, routing_metadata
++                   FROM delivery_obligations
++                   WHERE state='failed' AND platform=? AND chat_id=?
++                   ORDER BY created_at ASC""", (platform, chat_id)).fetchall()
++            for (oid, session_key, row_platform, row_chat_id, thread_id, content, attempts, created_at,
++                 owner_pid, owner_started_at, last_error, adapter_profile, routing_metadata) in rows:
++                if adapter_profile != expected_profile or owner_pid != pid or owner_started_at != started:
++                    continue
++                if not is_peer_wait_error(last_error):
++                    continue
++                if (now - created_at) > OBLIGATION_STALE_AFTER_SECONDS:
++                    conn.execute(
++                        """UPDATE delivery_obligations
++                           SET state='abandoned', updated_at=?
++                           WHERE obligation_id=? AND state='failed'""", (now, oid))
++                    continue
++                cursor = conn.execute(
++                    """UPDATE delivery_obligations
++                       SET state='attempting', attempts=attempts+1, updated_at=?, last_error=NULL
++                       WHERE obligation_id=? AND state='failed'
++                         AND owner_pid IS ? AND owner_started_at IS ?""", (now, oid, owner_pid, owner_started_at))
++                if cursor.rowcount:
++                    claimed.append(_claimed_row(oid, session_key, row_platform, row_chat_id, thread_id, content,
++                                                attempts, adapter_profile, needs_marker=True, peer_wait=True,
++                                                last_error=last_error, routing_metadata=routing_metadata))
++            return tuple(claimed)
++        with translated():
++            return self._obligation_write(_do)
++
+     # The read behind the retry schedule; the caller aggregates it per adapter.
+     def list_owned_failed_obligations(self, *, owner: OwnerStamp) -> tuple[FailedObligationRow, ...]:
+         pid, started = owner.pid, owner.started_at
 diff --git a/tests/contracts/_reference/authority/coordination_obligations.py b/tests/contracts/_reference/authority/coordination_obligations.py
-index 1e0cbd07f3d..47cc5b275e7 100644
+index 1e0cbd07..47cc5b27 100644
 --- a/tests/contracts/_reference/authority/coordination_obligations.py
 +++ b/tests/contracts/_reference/authority/coordination_obligations.py
 @@ -13,6 +13,7 @@ from persistence.authority.coordination import (
@@ -490,7 +569,7 @@ index 1e0cbd07f3d..47cc5b275e7 100644
  
      def list_owned_failed_obligations(self, *, owner: OwnerStamp) -> tuple[FailedObligationRow, ...]:
 diff --git a/tests/contracts/authority/test_delivery_ledger_contract.py b/tests/contracts/authority/test_delivery_ledger_contract.py
-index 8840599a90f..b9eda408679 100644
+index 8840599a..b9eda408 100644
 --- a/tests/contracts/authority/test_delivery_ledger_contract.py
 +++ b/tests/contracts/authority/test_delivery_ledger_contract.py
 @@ -9,6 +9,8 @@ import pytest
@@ -588,7 +667,7 @@ index 8840599a90f..b9eda408679 100644
 +        ("bot", "boom"), ("k12", PEER_WAIT)]
 diff --git a/tests/gateway/test_delivery_ledger_peer_wait.py b/tests/gateway/test_delivery_ledger_peer_wait.py
 new file mode 100644
-index 00000000000..af6e1715412
+index 00000000..af6e1715
 --- /dev/null
 +++ b/tests/gateway/test_delivery_ledger_peer_wait.py
 @@ -0,0 +1,410 @@
@@ -1003,7 +1082,7 @@ index 00000000000..af6e1715412
 +        adapter.gateway_runner._schedule_flood_redelivery.assert_not_called()
 +        assert _row("ob-1") == {"state": "failed", "attempts": 0, "last_error": PEER_WAIT, "owner_pid": os.getpid()}
 diff --git a/tests/persistence_sqlite/authority/test_coordination_obligations.py b/tests/persistence_sqlite/authority/test_coordination_obligations.py
-index b42b6ad8be6..f12a8597c3f 100644
+index b42b6ad8..f12a8597 100644
 --- a/tests/persistence_sqlite/authority/test_coordination_obligations.py
 +++ b/tests/persistence_sqlite/authority/test_coordination_obligations.py
 @@ -119,6 +119,7 @@ LEDGER_WRITES: dict[str, Callable[[Any], Any]] = {

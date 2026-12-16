@@ -5,8 +5,8 @@
 | 组件 | 当前版本 |
 |---|---|
 | AIStudio 整体 | 1.0.32-overlay |
-| agent teams | v1.0.4-team.1 |
-| hermes-agent 上游底座 | 1.0.4 |
+| agent teams | v1.0.5-team.1 |
+| hermes-agent 上游底座 | 1.0.5 |
 | yuan | v2.107.5 |
 | Ycode | 4.2.0（包版本；基线 82a618d4） |
 

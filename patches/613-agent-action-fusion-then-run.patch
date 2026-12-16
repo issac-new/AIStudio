@@ -1,6 +1,6 @@
 diff --git a/tests/tools/test_action_fusion_then_run.py b/tests/tools/test_action_fusion_then_run.py
 new file mode 100644
-index 00000000000..32460b61625
+index 00000000..18588ac1
 --- /dev/null
 +++ b/tests/tools/test_action_fusion_then_run.py
 @@ -0,0 +1,134 @@
@@ -16,7 +16,7 @@ index 00000000000..32460b61625
 +import pytest
 +
 +from hermes_constants import reset_hermes_home_override, set_hermes_home_override
-+from tools import file_tools as ft
++from tools.builtin.files import tool as ft
 +
 +
 +@pytest.fixture(autouse=True)
@@ -30,7 +30,7 @@ index 00000000000..32460b61625
 +def clean_task_state():
 +    # Per-task read-tracking/baseline state is process-global; isolate the "fusion"
 +    # task so stale baselines from other tests cannot refuse the writes.
-+    from tools import file_state, file_tools_read_tracking as rt
++    from tools.builtin.files import state as file_state, tracking as rt
 +    rt._read_tracker.pop("fusion", None)
 +    saved_locks = dict(getattr(file_state, "_task_locks", {}) or {})
 +    yield
@@ -139,7 +139,7 @@ index 00000000000..32460b61625
 +        outcomes = {e.get("outcome") for e in events if e["kind"] == "action_fusion"}
 +        assert {"skipped_guard", "ran"} <= outcomes
 diff --git a/tools/builtin/files/tool.py b/tools/builtin/files/tool.py
-index e4e9caeb48f..5a9bc34995d 100644
+index e4e9caeb..5a9bc349 100644
 --- a/tools/builtin/files/tool.py
 +++ b/tools/builtin/files/tool.py
 @@ -990,14 +990,87 @@ def _whole_file_rewrite_hint(task_id: str, resolved: str | None, new_content: st

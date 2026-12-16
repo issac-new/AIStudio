@@ -1,6 +1,6 @@
 diff --git a/completion_contract.py b/completion_contract.py
 new file mode 100644
-index 00000000000..44ff109e6ad
+index 00000000..44ff109e
 --- /dev/null
 +++ b/completion_contract.py
 @@ -0,0 +1,507 @@
@@ -512,7 +512,7 @@ index 00000000000..44ff109e6ad
 +        "totals": {"tests": total_tests, "failures": total_failures},
 +    }
 diff --git a/gateway/kanban_watchers_common.py b/gateway/kanban_watchers_common.py
-index b37bad076ac..ef5eaa89011 100644
+index b37bad07..ef5eaa89 100644
 --- a/gateway/kanban_watchers_common.py
 +++ b/gateway/kanban_watchers_common.py
 @@ -116,7 +116,42 @@ def _kanban_dispatch_allowed() -> bool:
@@ -561,7 +561,7 @@ index b37bad076ac..ef5eaa89011 100644
  def _acquire_singleton_lock(lock_path) -> tuple[Optional[object], str]:
 diff --git a/gateway/noise_filter.py b/gateway/noise_filter.py
 new file mode 100644
-index 00000000000..f7e2abfe31c
+index 00000000..f7e2abfe
 --- /dev/null
 +++ b/gateway/noise_filter.py
 @@ -0,0 +1,204 @@
@@ -770,7 +770,7 @@ index 00000000000..f7e2abfe31c
 +
 +    return None
 diff --git a/gateway/session_kanban.py b/gateway/session_kanban.py
-index 616f35fa2b9..55daee2c194 100644
+index 616f35fa..55daee2c 100644
 --- a/gateway/session_kanban.py
 +++ b/gateway/session_kanban.py
 @@ -50,10 +50,22 @@ def build_kanban_policy(connection, params, config):
@@ -811,7 +811,7 @@ index 616f35fa2b9..55daee2c194 100644
          value = _worker_terminal_timeout_env(context['max_runtime_seconds'], os.environ.get(key))
 diff --git a/hermes_cli/board_team_keys.py b/hermes_cli/board_team_keys.py
 new file mode 100644
-index 00000000000..e6c0f526228
+index 00000000..e6c0f526
 --- /dev/null
 +++ b/hermes_cli/board_team_keys.py
 @@ -0,0 +1,21 @@
@@ -837,7 +837,7 @@ index 00000000000..e6c0f526228
 +        raw = meta.get("profile_scope")
 +    return raw
 diff --git a/hermes_cli/kanban.py b/hermes_cli/kanban.py
-index 7ad95f83a7e..8be25e539fd 100644
+index 7ad95f83..8be25e53 100644
 --- a/hermes_cli/kanban.py
 +++ b/hermes_cli/kanban.py
 @@ -1099,6 +1099,27 @@ def _cmd_complete(args: argparse.Namespace) -> int:
@@ -891,7 +891,7 @@ index 7ad95f83a7e..8be25e539fd 100644
                  # complete_task returns bare False for a dependency refusal too;
                  # name the open parents instead of claiming the id is unknown.
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index f6df3a9932b..cfd52b57a86 100644
+index f6df3a99..cfd52b57 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
 @@ -16,6 +16,7 @@ from __future__ import annotations
@@ -1090,7 +1090,7 @@ index f6df3a9932b..cfd52b57a86 100644
          conn, task_id, metadata, summary=summary, result=result,
      )
 diff --git a/hermes_cli/kanban_db_connect.py b/hermes_cli/kanban_db_connect.py
-index cd460a3d90a..a0a1410a308 100644
+index cd460a3d..a0a1410a 100644
 --- a/hermes_cli/kanban_db_connect.py
 +++ b/hermes_cli/kanban_db_connect.py
 @@ -10,6 +10,7 @@ from __future__ import annotations
@@ -1138,7 +1138,7 @@ index cd460a3d90a..a0a1410a308 100644
      ("scheduled_until", "scheduled_until INTEGER"),
  )
 diff --git a/hermes_cli/kanban_db_dispatch.py b/hermes_cli/kanban_db_dispatch.py
-index 0a12ab9872e..e58bef4af88 100644
+index 0a12ab98..e58bef4a 100644
 --- a/hermes_cli/kanban_db_dispatch.py
 +++ b/hermes_cli/kanban_db_dispatch.py
 @@ -8,6 +8,7 @@ late-bound via ``_kb`` (import-cycle breaking) so monkeypatching
@@ -1370,7 +1370,7 @@ index 0a12ab9872e..e58bef4af88 100644
      # build_context_files_prompt; without it relative writes land in the gateway
      # user's home and workers load the gateway's AGENTS.md. file_tools rejects
 diff --git a/hermes_cli/kanban_decompose.py b/hermes_cli/kanban_decompose.py
-index 47d280089ab..65ea91901e8 100644
+index 47d28008..65ea9190 100644
 --- a/hermes_cli/kanban_decompose.py
 +++ b/hermes_cli/kanban_decompose.py
 @@ -13,6 +13,16 @@ expected failures). ``fanout=false`` collapses to the ``specify`` behaviour
@@ -1657,7 +1657,7 @@ index 47d280089ab..65ea91901e8 100644
      audit_author = author or _profile_author()
      if not parsed.get("fanout"):
 diff --git a/hermes_cli/kanban_parser.py b/hermes_cli/kanban_parser.py
-index 2f46b75b2b4..7ac2c83972d 100644
+index 2f46b75b..7ac2c839 100644
 --- a/hermes_cli/kanban_parser.py
 +++ b/hermes_cli/kanban_parser.py
 @@ -332,6 +332,11 @@ _SPECS = [
@@ -1673,7 +1673,7 @@ index 2f46b75b2b4..7ac2c83972d 100644
               help="Override the live-claim guard: complete a running, claimed task "
                    "even without owning its run (closes the worker's run)."),
 diff --git a/plugins/kanban/dashboard/plugin_api.py b/plugins/kanban/dashboard/plugin_api.py
-index e0dbc184d6a..a7d0862b351 100644
+index e0dbc184..a7d0862b 100644
 --- a/plugins/kanban/dashboard/plugin_api.py
 +++ b/plugins/kanban/dashboard/plugin_api.py
 @@ -25,8 +25,10 @@ from pathlib import Path
@@ -1897,7 +1897,7 @@ index e0dbc184d6a..a7d0862b351 100644
  
 diff --git a/tests/gateway/test_capacity_retry_anchor.py b/tests/gateway/test_capacity_retry_anchor.py
 new file mode 100644
-index 00000000000..1bf7f60f143
+index 00000000..1bf7f60f
 --- /dev/null
 +++ b/tests/gateway/test_capacity_retry_anchor.py
 @@ -0,0 +1,105 @@
@@ -2008,7 +2008,7 @@ index 00000000000..1bf7f60f143
 +        assert d["cap"] == 64 and d["anchors"] >= 1
 diff --git a/tests/hermes_cli/test_board_team_keys.py b/tests/hermes_cli/test_board_team_keys.py
 new file mode 100644
-index 00000000000..79564acd1b2
+index 00000000..79564acd
 --- /dev/null
 +++ b/tests/hermes_cli/test_board_team_keys.py
 @@ -0,0 +1,32 @@
@@ -2046,7 +2046,7 @@ index 00000000000..79564acd1b2
 +    assert team_raw("profiles") is None
 diff --git a/tests/hermes_cli/test_completion_contract.py b/tests/hermes_cli/test_completion_contract.py
 new file mode 100644
-index 00000000000..4df5133021d
+index 00000000..4df51330
 --- /dev/null
 +++ b/tests/hermes_cli/test_completion_contract.py
 @@ -0,0 +1,194 @@
@@ -2246,7 +2246,7 @@ index 00000000000..4df5133021d
 +        parse_contract(json.dumps({"version": 2, "mode": "enforce"}))
 diff --git a/tests/hermes_cli/test_completion_contract_gate.py b/tests/hermes_cli/test_completion_contract_gate.py
 new file mode 100644
-index 00000000000..ac68abe4546
+index 00000000..ac68abe4
 --- /dev/null
 +++ b/tests/hermes_cli/test_completion_contract_gate.py
 @@ -0,0 +1,113 @@
@@ -2365,7 +2365,7 @@ index 00000000000..ac68abe4546
 +        assert kb.complete_task(conn, tid, summary="无契约直通", workspace=str(ws), force=True) is True
 diff --git a/tests/hermes_cli/test_decision_grant.py b/tests/hermes_cli/test_decision_grant.py
 new file mode 100644
-index 00000000000..63c51f83b60
+index 00000000..63c51f83
 --- /dev/null
 +++ b/tests/hermes_cli/test_decision_grant.py
 @@ -0,0 +1,275 @@
@@ -2646,7 +2646,7 @@ index 00000000000..63c51f83b60
 +    assert grant_tools.check_decision_grant(grant, task, "T3") == (True, "ok")
 diff --git a/tests/hermes_cli/test_estimate_workload.py b/tests/hermes_cli/test_estimate_workload.py
 new file mode 100644
-index 00000000000..ee90d4a6a08
+index 00000000..ee90d4a6
 --- /dev/null
 +++ b/tests/hermes_cli/test_estimate_workload.py
 @@ -0,0 +1,136 @@
@@ -2788,7 +2788,7 @@ index 00000000000..ee90d4a6a08
 +        conn.close()
 diff --git a/tests/hermes_cli/test_kanban_decompose_estimate.py b/tests/hermes_cli/test_kanban_decompose_estimate.py
 new file mode 100644
-index 00000000000..dfd162e706d
+index 00000000..dfd162e7
 --- /dev/null
 +++ b/tests/hermes_cli/test_kanban_decompose_estimate.py
 @@ -0,0 +1,211 @@
@@ -3005,7 +3005,7 @@ index 00000000000..dfd162e706d
 +        assert calls["n"] == 1, "compliant plan must not burn a second LLM round"
 diff --git a/tests/hermes_cli/test_kanban_idempotency_unique.py b/tests/hermes_cli/test_kanban_idempotency_unique.py
 new file mode 100644
-index 00000000000..0eea2265524
+index 00000000..0eea2265
 --- /dev/null
 +++ b/tests/hermes_cli/test_kanban_idempotency_unique.py
 @@ -0,0 +1,54 @@
@@ -3065,10 +3065,10 @@ index 00000000000..0eea2265524
 +    assert first == second
 diff --git a/tests/hermes_skills/test_zcode_acp_delegate.py b/tests/hermes_skills/test_zcode_acp_delegate.py
 new file mode 100644
-index 00000000000..169f69c5328
+index 00000000..6eec372e
 --- /dev/null
 +++ b/tests/hermes_skills/test_zcode_acp_delegate.py
-@@ -0,0 +1,141 @@
+@@ -0,0 +1,145 @@
 +"""zcode-acp-delegate 引擎身份解析守门。
 +
 +resolve_engine_bin_env 的四级优先序（2026-10-26 实测矩阵定谳后）：显式 env
@@ -3081,6 +3081,8 @@ index 00000000000..169f69c5328
 +
 +import importlib.util
 +import os
++
++import pytest
 +from pathlib import Path
 +
 +# 739：宿主布局(<home>/hermes-agent/hermes-skills/...)与仓内布局(<仓根>/runtime/hermes-skills/...)
@@ -3090,6 +3092,8 @@ index 00000000000..169f69c5328
 +    for p in [Path(__file__).resolve().parents[2], Path(__file__).resolve().parents[4] / "runtime"]
 +    if (p / "hermes-skills" / "coding-delegate" / "scripts" / "zcode-acp-delegate.py").exists()
 +), None)
++
++pytestmark = pytest.mark.skipif(_SCRIPT is None, reason="overlay 技能脚本缺席：宿主布局与仓内 runtime/ 下都没有 coding-delegate")
 +
 +
 +def _load():
@@ -3211,7 +3215,7 @@ index 00000000000..169f69c5328
 +        assert doc["taskId"] == "t" and doc["exit"] == 0
 +        assert not list((tmp_path / "materials").glob(".delegate-result.*"))
 diff --git a/tools/efficiency_ledger.py b/tools/efficiency_ledger.py
-index 078dde69d8e..6ee42904c63 100644
+index 078dde69..6ee42904 100644
 --- a/tools/efficiency_ledger.py
 +++ b/tools/efficiency_ledger.py
 @@ -3,7 +3,7 @@
@@ -3224,7 +3228,7 @@ index 078dde69d8e..6ee42904c63 100644
    savings never cost audit fidelity (the paper's "full-fidelity audit trail outside
    model input" governance rule).
 diff --git a/tools/kanban_tools.py b/tools/kanban_tools.py
-index 034fef95110..c664f22a13a 100644
+index 034fef95..c664f22a 100644
 --- a/tools/kanban_tools.py
 +++ b/tools/kanban_tools.py
 @@ -8,11 +8,17 @@ shlex quoting of JSON metadata, structured-JSON failures). Humans use CLI/dashbo
@@ -3465,7 +3469,7 @@ index 034fef95110..c664f22a13a 100644
              # session's current board.
              board=args.get("board"),
 diff --git a/tools/kanban_tools_schemas.py b/tools/kanban_tools_schemas.py
-index 8e4ce6734b0..a296dfce210 100644
+index 8e4ce673..a296dfce 100644
 --- a/tools/kanban_tools_schemas.py
 +++ b/tools/kanban_tools_schemas.py
 @@ -164,6 +164,24 @@ KANBAN_COMPLETE_SCHEMA = _schema(
