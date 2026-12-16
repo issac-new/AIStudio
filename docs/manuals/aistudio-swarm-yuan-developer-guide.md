@@ -2,7 +2,7 @@
 
 本手册面向第一次接触 swarm-yuan 的研发、测试、技术负责人和技能维护者。全书以**研发人员能力的 SOP 化**为总主线：把行业标准与项目经验转化为可查询的组织资产、可执行的研发流程和可复核的交付证据。学员最终应能生成可信的项目技能，用它约束日常研发，判读门禁与测试证据，并在项目变化后更新技能。
 
-- **当前版本**：v2.107.5，依据 `RELEASE-MANIFEST.json` 的 `modules.yuan-skill.version` 与 `skills/swarm-yuan/CHANGELOG.md:3-7`。
+- **当前版本**：v2.107.6，依据 `RELEASE-MANIFEST.json` 的 `modules.yuan-skill.version` 与 `skills/swarm-yuan/CHANGELOG.md:3-7`。
 - **事实优先级**：当前脚本、配置和测试优先于有效 spec 与设计 README；历史案例只证明其所属版本和场景。易变数字以 `skills/swarm-yuan/assets/facts.conf` 为正本。
 - **编写范围**：本手册核对了当前源码与有效文档，没有在本轮执行安装、生成、激活、真实项目研发、真实 ACP 编码回合或其他真实模型编码。文中的历史数字均标明版本，不能当作本轮复测结果。
 - **核心分工**：生成器产出目标技能，目标技能约束研发；门禁检查过程与结构，真实测试和独立审查核验业务结果。
@@ -228,11 +228,11 @@ flowchart TB
 
 ### 研究与案例档案（生成器侧）
 
-`skills/swarm-yuan/docs/research/` 现有 115 篇研究档案，R 编号档跨度 R1–R159、允许同号多档（如 R124、R143 各两档）；全量清单以目录为准，`ls skills/swarm-yuan/docs/research/` 即可枚举。下表按文件名关键词分组（runtime-refresh/ponytail、regression/jvm、drill、absorption/capability-map、audit/hardening/standards，其余归基础设计与外部调研），各组合计 115（12-14 台账全量刷新批 R159 入档）：
+`skills/swarm-yuan/docs/research/` 现有 116 篇研究档案，R 编号档跨度 R1–R160、允许同号多档（如 R124、R143 各两档）；全量清单以目录为准，`ls skills/swarm-yuan/docs/research/` 即可枚举。下表按文件名关键词分组（runtime-refresh/ponytail、regression/jvm、drill、absorption/capability-map、audit/hardening/standards，其余归基础设计与外部调研），各组合计 116（12-17 台账全量刷新批 R160 入档）：
 
 | 主题 | 示例编号 | 篇数 |
 |---|---|---|
-| 运行时刷新与整合轮 | R16、R105、R140–R159（其中 59 份文件名以 `-runtime-refresh.md` 结尾，另含 R143 的 ponytail 头部空间吸收档与 `upstream-changelog.md`） | 61 |
+| 运行时刷新与整合轮 | R16、R105、R140–R160（其中 60 份文件名以 `-runtime-refresh.md` 结尾，另含 R143 的 ponytail 头部空间吸收档与 `upstream-changelog.md`） | 62 |
 | 基础设计与外部调研 | R1–R6、R9、R11–R13、R17–R19、R101–R104、R114 | 25 |
 | 真实项目回归 | R44、R72、R75、R80、R82、R83、R87、R118、R121、R124 | 10 |
 | 方法论吸收与台账 | R14、R37、R50、R86、R88、2026-10-20 台账 | 10 |
@@ -751,7 +751,7 @@ bash install-offline.sh --minimal --agents
 | 最小单元质量与拼装流水线 | 复用既有 Mapper/Service/前端单元，新增最小胶水，按 spec、分支测试、独立审查、合入和 main 回归推进 |
 | 独立全面检查 | 静态框架门禁、真实测试、分片物理直查、独立审查与双故障注入分别提供不同证据 |
 
-该轮曾检测 10 个框架，完成订单编辑 feature 与双故障注入 fix。它证明当次生成链、特定测试和三层拦截咬合，不证明当前 v2.107.5 自动获得同样数字，也不证明所有 JVM 项目都覆盖；另有一个可独立重跑的合成练习 `skills/swarm-yuan/tests/e2e/run-fieldchange-e2e.sh`，用临时 Java 样例验证字段映射和任务清单。合成练习便于教学，但不能替代真实业务项目。
+该轮曾检测 10 个框架，完成订单编辑 feature 与双故障注入 fix。它证明当次生成链、特定测试和三层拦截咬合，不证明当前 v2.107.6 自动获得同样数字，也不证明所有 JVM 项目都覆盖；另有一个可独立重跑的合成练习 `skills/swarm-yuan/tests/e2e/run-fieldchange-e2e.sh`，用临时 Java 样例验证字段映射和任务清单。合成练习便于教学，但不能替代真实业务项目。
 
 ## 19. 实训一：再生成时怎样保留真值并激活
 
