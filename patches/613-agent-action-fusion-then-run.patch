@@ -1,6 +1,6 @@
 diff --git a/tests/tools/test_action_fusion_then_run.py b/tests/tools/test_action_fusion_then_run.py
 new file mode 100644
-index 00000000..32460b61
+index 00000000000..32460b61625
 --- /dev/null
 +++ b/tests/tools/test_action_fusion_then_run.py
 @@ -0,0 +1,134 @@
@@ -139,6 +139,7 @@ index 00000000..32460b61
 +        outcomes = {e.get("outcome") for e in events if e["kind"] == "action_fusion"}
 +        assert {"skipped_guard", "ran"} <= outcomes
 diff --git a/tools/builtin/files/tool.py b/tools/builtin/files/tool.py
+index e4e9caeb48f..5a9bc34995d 100644
 --- a/tools/builtin/files/tool.py
 +++ b/tools/builtin/files/tool.py
 @@ -990,14 +990,87 @@ def _whole_file_rewrite_hint(task_id: str, resolved: str | None, new_content: st
@@ -230,8 +231,7 @@ diff --git a/tools/builtin/files/tool.py b/tools/builtin/files/tool.py
      """
      # write_file checks the binary-document guard before the mirror guard.
      err = (_check_sensitive_path(path, task_id)
-@@ -1055,7 +1128,12 @@ def write_file_tool(path: str, content: str, task_id: str = "default",
-                     expected_sha256_by_resolved=(
+@@ -1056,6 +1129,11 @@ def write_file_tool(path: str, content: str, task_id: str = "default",
                          {_resolved: getattr(result, "_content_sha256", None)} if _resolved else None
                      ),
                  )

@@ -1,12 +1,15 @@
 diff --git a/gateway/shutdown_watchdog.py b/gateway/shutdown_watchdog.py
+index 12f2d8a97ca..d7c88fbae2a 100644
 --- a/gateway/shutdown_watchdog.py
 +++ b/gateway/shutdown_watchdog.py
-@@ -25,4 +25,5 @@
+@@ -24,6 +24,7 @@ from pathlib import Path
  from typing import Any, Callable, Dict, Iterator, Optional
  
  # Top-level, not lazy: at fire time the host may be thrashing, and a first import reads disk.
 +from gateway.control_socket import _fits_sun_path, _fallback_socket_path  # HERMES_CUSTOM[tick-sock-fallback]
  from gateway.lifecycle_ledger import sample_memory, sample_oom_kills, sample_pressure_stall
+ from gateway.memory_status import PRESSURE_CRITICAL, _mb, classify_pressure
+ from gateway.restart import GATEWAY_SERVICE_RESTART_EXIT_CODE
 @@ -315,7 +316,11 @@ def get_loop_tick_socket_path(home: Optional[Path] = None, pid: Optional[int] =
      (#90502).
      """

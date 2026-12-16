@@ -1,6 +1,6 @@
 diff --git a/agent/handoff_checkpoint.py b/agent/handoff_checkpoint.py
 new file mode 100644
-index 0000000000..4207885958
+index 00000000000..4207885958e
 --- /dev/null
 +++ b/agent/handoff_checkpoint.py
 @@ -0,0 +1,185 @@
@@ -190,10 +190,10 @@ index 0000000000..4207885958
 +    )
 +    return "\n".join(lines)
 diff --git a/gateway/platforms/api_server.py b/gateway/platforms/api_server.py
-index c13594e111..9606fc867d 100644
+index 2e8ca0fe6ef..86bc1b33c15 100644
 --- a/gateway/platforms/api_server.py
 +++ b/gateway/platforms/api_server.py
-@@ -2807,6 +2807,14 @@
+@@ -2724,6 +2724,14 @@ class APIServerAdapter(OpenAICompatRoutesMixin, BasePlatformAdapter):
          except ValueError as exc:
              return _error_response(str(exc), 400, code="invalid_title")
          fork = _session_row(f) if (f := await sessions.get(fork_id)) else {"id": fork_id, "parent_session_id": source_id}
@@ -208,9 +208,8 @@ index c13594e111..9606fc867d 100644
          return web.json_response({"object": "hermes.session", "session": self._session_response(fork)}, status=201)
  
      async def _prepare_session_chat(self, request: web.Request) -> tuple:
-
 diff --git a/gateway/session_rotation.py b/gateway/session_rotation.py
-index 3945acfd86..663f1ba1a1 100644
+index 3945acfd86d..663f1ba1a18 100644
 --- a/gateway/session_rotation.py
 +++ b/gateway/session_rotation.py
 @@ -167,9 +167,18 @@ async def maybe_rotate_session(
@@ -244,10 +243,10 @@ index 3945acfd86..663f1ba1a1 100644
      except Exception:  # noqa: BLE001 - 轮换面故障绝不冒泡
          logger.warning("session rotation check failed", exc_info=True)
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index cf47c99699..11b3f1027e 100644
+index 61731f9bb49..9cc80007e78 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
-@@ -4065,6 +4065,12 @@ def build_worker_context(conn: sqlite3.Connection, task_id: str) -> str:
+@@ -3998,6 +3998,12 @@ def build_worker_context(conn: sqlite3.Connection, task_id: str) -> str:
      _ctx_checkpoint_recap(lines, task_id, task)
      _ctx_role_history(lines, conn, task, now)
      _ctx_comments(lines, list_comments(conn, task_id), now)
@@ -262,7 +261,7 @@ index cf47c99699..11b3f1027e 100644
  
 diff --git a/tests/agent/test_handoff_checkpoint.py b/tests/agent/test_handoff_checkpoint.py
 new file mode 100644
-index 0000000000..56bfa54402
+index 00000000000..56bfa544020
 --- /dev/null
 +++ b/tests/agent/test_handoff_checkpoint.py
 @@ -0,0 +1,105 @@

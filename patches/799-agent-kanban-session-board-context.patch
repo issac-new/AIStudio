@@ -1,8 +1,8 @@
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index 000000000..111111111 100644
+index 3192782d7c0..6795baa776e 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
-@@ -534,11 +534,73 @@ def _home_default_board() -> str:
+@@ -535,11 +535,73 @@ def _home_default_board() -> str:
      return ""
  
  
@@ -80,7 +80,7 @@ index 000000000..111111111 100644
      def _existing(candidate: str) -> Optional[str]:
          if not candidate:
              return None
-@@ -558,6 +620,9 @@ def get_current_board() -> str:
+@@ -559,6 +621,9 @@ def get_current_board() -> str:
      for candidate in (
          (_CURRENT_BOARD_OVERRIDE.get() or "").strip(),
          os.environ.get("HERMES_KANBAN_BOARD", "").strip(),
@@ -90,9 +90,8 @@ index 000000000..111111111 100644
          _home_default_board(),
      ):
          found = _existing(candidate)
-
 diff --git a/tools/kanban_tools.py b/tools/kanban_tools.py
-index 000000000..111111111 100644
+index 69b24973bbd..56aa394a2eb 100644
 --- a/tools/kanban_tools.py
 +++ b/tools/kanban_tools.py
 @@ -533,6 +533,27 @@ def _board(board: Optional[str], *, quiet_close: bool = False):
@@ -123,7 +122,7 @@ index 000000000..111111111 100644
  def _existing_task(kb, conn, tid: str):
      task = kb.get_task(conn, tid)
      _check(task is not None, f"task {tid} not found")
-@@ -1404,8 +1425,15 @@ def _handle_create(args: dict, **kw) -> str:
+@@ -1424,8 +1445,15 @@ def _handle_create(args: dict, **kw) -> str:
          landed = _fields(kb.get_task(conn, new_tid), _CREATED_FIELDS)
          wait = [e for e in kb.list_events(conn, new_tid) if e.kind == "dependency_wait"]
          gate = {"gated": True, "gated_by": wait[-1].payload["parent"]} if wait else {"gated": False}
@@ -141,7 +140,7 @@ index 000000000..111111111 100644
  
  
  def _live_tui_session_key(session_key: str, profile: Optional[str]) -> str:
-@@ -1480,7 +1508,7 @@ def _resolve_notify_target() -> Optional[dict[str, Any]]:
+@@ -1500,7 +1528,7 @@ def _resolve_notify_target() -> Optional[dict[str, Any]]:
          delivery_metadata=delivery_metadata or None)
  
  
@@ -150,7 +149,7 @@ index 000000000..111111111 100644
      """Subscribe the calling session to completion/block events; True iff a row was
      written (surfaced as ``subscribed`` so an orchestrator can fall back to explicit
      ``kanban_notify-subscribe``). Gated by ``kanban.auto_subscribe_on_create`` (default
-@@ -1495,6 +1523,19 @@ def _maybe_auto_subscribe(conn: Any, task_id: str) -> bool:
+@@ -1515,6 +1543,19 @@ def _maybe_auto_subscribe(conn: Any, task_id: str) -> bool:
          target = _resolve_notify_target()
          if target is None:
              return False  # CLI / cron / test — no persistent channel
@@ -170,12 +169,11 @@ index 000000000..111111111 100644
          from hermes_cli import kanban_db_notify as _kbn
          # Inheritance and explicit subscriptions already encode the delivery policy.
          # Auto-subscribe must not turn a passive destination into an agent wake.
-
 diff --git a/tools/kanban_tools_schemas.py b/tools/kanban_tools_schemas.py
-index 000000000..111111111 100644
+index 965f773fd59..56e3bd142ef 100644
 --- a/tools/kanban_tools_schemas.py
 +++ b/tools/kanban_tools_schemas.py
-@@ -15,10 +15,12 @@ _DESC_TASK_ID_DEFAULT = (
+@@ -18,10 +18,12 @@ _DESC_TASK_ID_DEFAULT = (
  _DESC_BOARD = (
      "Kanban board slug to target. When omitted, the call resolves the "
      "active board the usual way: HERMES_KANBAN_DB env → "
@@ -192,4 +190,3 @@ index 000000000..111111111 100644
  )
  
  
-
