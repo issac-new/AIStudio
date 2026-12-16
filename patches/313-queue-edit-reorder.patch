@@ -160,7 +160,7 @@ index c5b105e78..295914383 100644
    display: flex;
    align-items: center;
 diff --git a/packages/server/src/modules/studio/sockets/chat-run.ts b/packages/server/src/modules/studio/sockets/chat-run.ts
-index 3b094729f..e3332d9ea 100644
+index 3b094729f..216553af6 100644
 --- a/packages/server/src/modules/studio/sockets/chat-run.ts
 +++ b/packages/server/src/modules/studio/sockets/chat-run.ts
 @@ -465,6 +465,18 @@ function boundedMobileCalendarTimeout(value: unknown): number {
@@ -204,7 +204,7 @@ index 3b094729f..e3332d9ea 100644
 +        event: 'run.queued',
 +        session_id: data.session_id,
 +        queue_length: state.queue.length,
-+        queued_messages: this.serializeQueuedMessages(state.queue),
++        queued_messages: this.serializeQueuedMessages(state),
 +      })
 +      logger.info('[chat-run-socket] updated queued run %s for session %s', data.queue_id, data.session_id)
 +    })
@@ -224,7 +224,7 @@ index 3b094729f..e3332d9ea 100644
 +        event: 'run.queued',
 +        session_id: data.session_id,
 +        queue_length: state.queue.length,
-+        queued_messages: this.serializeQueuedMessages(state.queue),
++        queued_messages: this.serializeQueuedMessages(state),
 +      })
 +      logger.info('[chat-run-socket] reordered queue for session %s (queue: %d)', data.session_id, state.queue.length)
 +    })
