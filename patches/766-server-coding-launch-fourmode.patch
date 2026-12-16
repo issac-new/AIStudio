@@ -1,5 +1,5 @@
 diff --git a/packages/server/src/modules/coding-agents/services/dsh/chat-turn.ts b/packages/server/src/modules/coding-agents/services/dsh/chat-turn.ts
-index 551c45623..5dd2a4ba8 100644
+index 8592d9fc8..ecfe7e997 100644
 --- a/packages/server/src/modules/coding-agents/services/dsh/chat-turn.ts
 +++ b/packages/server/src/modules/coding-agents/services/dsh/chat-turn.ts
 @@ -1,5 +1,7 @@
@@ -10,7 +10,7 @@ index 551c45623..5dd2a4ba8 100644
  import type { ChildProcess } from 'node:child_process'
  import type { ManagedCodingAgentRun } from '../runtime/run-manager'
  import type { CodingAgentImageInput } from '../../protocol/types'
-@@ -54,7 +56,9 @@ export function startDshChatTurn(run: ManagedCodingAgentRun, input: string, syst
+@@ -55,7 +57,9 @@ export function startDshChatTurn(run: ManagedCodingAgentRun, input: string, syst
    run.currentChild = child
    const isAsk = run.launch.permissionMode === 'ask'
    const turn = new DshAcpTurn(child, {
@@ -18,14 +18,14 @@ index 551c45623..5dd2a4ba8 100644
 +    // overlay[four-mode]（P1 Task 4）：四挡在场时非 yolo 一律不自动放行（reject_once）；
 +    // 未配置档=现状 approvalRequired 透传。
 +    permissionRequired: dshPermissionRequired(run.launch.nativePermissionMode, run.launch.approvalRequired),
+     offerSteering: host.offerSteering,
      ...(isAsk ? {
        requestPermission: ({ toolCall, options }) => requestAcpPermission('DSH', toolCall, options, host.requestApproval),
-     } : {}),
 diff --git a/packages/server/src/modules/coding-agents/services/index.ts b/packages/server/src/modules/coding-agents/services/index.ts
-index f352ef404..605f01d7e 100644
+index 8f71a7484..ab08f0ac4 100644
 --- a/packages/server/src/modules/coding-agents/services/index.ts
 +++ b/packages/server/src/modules/coding-agents/services/index.ts
-@@ -4267,6 +4267,9 @@ async function startCodingAgentRunInternal(
+@@ -4312,6 +4312,9 @@ async function startCodingAgentRunInternal(
      state,
      reasoningEffort: launch.reasoningEffort,
      permissionMode: launch.permissionMode || 'full_access',
@@ -36,10 +36,10 @@ index f352ef404..605f01d7e 100644
      studioMcpTokenFile: input.studioMcpTokenFile,
      sessionSource: sessionSource === 'global_agent' || sessionSource === 'workflow' || sessionSource === 'group_chat'
 diff --git a/packages/server/src/modules/coding-agents/services/runtime/run-manager.ts b/packages/server/src/modules/coding-agents/services/runtime/run-manager.ts
-index 3c5c5c918..8ec38eead 100644
+index 6df806a02..151d3f711 100644
 --- a/packages/server/src/modules/coding-agents/services/runtime/run-manager.ts
 +++ b/packages/server/src/modules/coding-agents/services/runtime/run-manager.ts
-@@ -129,6 +129,9 @@ export interface CodingAgentRunLaunch {
+@@ -134,6 +134,9 @@ export interface CodingAgentRunLaunch {
    reasoningEffort?: string
    permissionMode?: 'full_access' | 'ask'
    approvalRequired?: boolean

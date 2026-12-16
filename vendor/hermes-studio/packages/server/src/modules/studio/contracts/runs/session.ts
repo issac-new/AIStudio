@@ -129,7 +129,15 @@ export type QueueInsertionPhase =
   | 'stopping_current_turn'
   | 'starting_queued_message'
 
+export type SteeringOutcome = 'injected' | 'rejected' | 'unknown'
+/** An adapter waiting on tools can withdraw an input until it writes to the child. */
+export type SendSteering = (text: string, settle: (outcome: SteeringOutcome) => void) => void | (() => boolean)
+
 export interface QueueInsertionControl {
+  /** Present only while the native adapter can atomically withdraw this item. */
+  withdrawSteering?: () => boolean
+  /** Once dispatched, only the native reply can release the selected message. */
+  endSteering?: () => void
   generation: string
   queueId: string
   runId?: string
@@ -140,8 +148,32 @@ export interface QueueInsertionControl {
 }
 
 export interface SessionState {
+  queueSteering?: {
+    runId: string
+    turnId: string
+    agent: string
+    mode?: string
+    model?: string
+    permissionMode?: string
+    send: SendSteering
+    refresh?(): void
+    beforeInsert?(): void
+  }
+  /** Only the live foreground turn may offer its native post-tool boundary. */
+  safeQueueInsertion?: {
+    runId: string
+    turnId?: string
+    request(): { status: string; phase?: string }
+    cancel?(): void
+  }
+  bridgeBoundaryRunId?: string
   /** Process-local plugin runtime ownership; never sent to clients. */
-  pluginAgent?: { id: string; flushPartial(): void }
+  pluginAgent?: {
+    id: string
+    flushPartial(): void
+    /** Available once run.started can be published with the original user input saved. */
+    interruptForQueueInsertion?: (expectedRunId: string) => boolean
+  }
   /** Manual Hermes compression also holds history against message deletion. */
   isCompressing?: boolean
   /** Explicit Stop suppresses automatic wakeups until the next user run. */
@@ -178,6 +210,7 @@ export interface SessionState {
   /** Ekko's system/tool context, kept separately from conversation history. */
   ekkoContext?: { fixedContextTokens: number }
   /** Bound to the actual agent for this turn, including account agents such as Person. */
+  cancelEkkoBoundaryInterrupt?: (expectedRunId: string) => boolean
   ekkoBoundaryInterrupt?: (expectedRunId: string) => { status: string; phase?: string; reason?: string }
   bridgeContext?: BridgeContextState
   isAborting?: boolean
@@ -210,6 +243,7 @@ export interface SessionState {
 }
 
 export interface ResponseRunState {
+  flushedCount?: number
   runMarker?: string
   responseId?: string
   reasoningMessageId?: number | string

@@ -1,7 +1,11 @@
 # Correct a task in its existing conversation
 
 When users message the main Bot, the Bot compares each follow-up with the
-saved goal and conversation. Compatible additions use the existing FIFO queue.
+saved goal and conversation. The Bot submits compatible additions through
+`continue`. Studio saves them in the task queue and automatically requests
+safe insertion when the current worker offers it for that input. If the
+capability arrives during startup, only the original worker can claim the input.
+Without a suitable capability, additions stay queued in order.
 A replacement instruction stops the current execution and then sends the latest
 request in the SAME task, Agent, workspace and native conversation. Never create
 or switch to another conversation as part of correction, clear history, or ask
@@ -13,10 +17,25 @@ Manual messages sent from task details through POST
 service. This endpoint does not call the Bot model, interpret correction/stop
 intent, cancel earlier inputs or change the saved goal. It retains input,
 ownership, revision, conversation and queue checks, and the previous append
-idempotency key format. Active work finishes before its queued follow-ups run.
-Bot-originated follow-ups still use the unchanged structured task controls:
-continue, redirect or stop according to the Bot's own decision. Explicit Stop
-and queue insertion controls also retain their existing behavior.
+idempotency key format. Manual input waits for the active worker by default.
+The task drawer offers a separate safe insertion action for each eligible
+message alongside the existing insertion and removal controls.
+
+## Safe insertion
+
+The queue snapshot maps eligible message IDs to native turns in
+`safeInsertRunIds`. Send `safe_queue_id` and `expected_run_id` with the usual
+task revision, execution ID and idempotency key. Omit `queue_id` so an older
+host cannot dispatch an immediate interruption. Acceptance and verification
+cycles and pending redirections keep their own execution boundaries.
+
+Native steering consumes a confirmed input in the same turn and returns
+one result through the original worker, using the latest callback context.
+An explicit rejection leaves the input queued. An unconfirmed delivery
+requires checking the conversation before resending. For a native tool
+boundary the runner waits for termination before starting the selected
+follow-up in the same conversation. An unavailable boundary never triggers
+an automatic immediate interruption.
 
 ## Manual follow-up result context
 
@@ -38,9 +57,22 @@ reported as a scope conflict rather than silently rewriting those criteria.
 Linked verification callbacks carry the associated development execution's
 manual request as context while retaining their own execution identity.
 
-Bot-originated executions retain their existing callback receipt, instructions,
-acceptance/repair progression and flow routing. Unmarked historical receipts
-are not retrospectively inferred to be manual or rewritten on replay.
+Ordinary result callbacks present the saved dispatch as historical data before
+recent conversation evidence. The final input is the host receipt. Follow-up
+tasks do not inherit the receipt as a new user message.
+
+## Explicit cancellation
+
+The Bot stop control and the task-detail Stop button record the stop on the
+execution before aborting the worker. After acknowledgement, the Bot can report
+the stop once with no tools, memory writes or wait dependencies. The latest
+stop replaces earlier undelivered stop notices for that task. The execution
+history, committed receipts and other tasks remain intact.
+
+The stopping turn and background callbacks cannot restart the stopped task.
+A new user turn or task-detail message can resume it after acknowledgement.
+An existing schedule retains its future triggers. Runtime interruptions and
+direction corrections keep their own recovery paths.
 
 ## Stop before sending in the same conversation
 
@@ -103,7 +135,8 @@ on the native runtime's termination guarantee; performed actions cannot be undon
 by host cancellation.
 
 Run person-task-redirection and person-task-input service tests, both acceptance
-regression suites, person-manual-result integration tests, person-result-prompt
-tests and person-task-redirection Playwright tests. Check actual
+regression suites, person-manual-result, person-task-return-convergence,
+person-task-wait, person-result-prompt and person-task-redirection Playwright
+tests. Check actual
 session identity, uninterrupted history/composer, latest authoritative input,
 stop/unwind barriers, stale callbacks, retries and same-direction queue behavior.

@@ -1,16 +1,18 @@
 diff --git a/packages/client/src/stores/hermes/chat.ts b/packages/client/src/stores/hermes/chat.ts
+index ebd128025..ccb6ced8d 100644
 --- a/packages/client/src/stores/hermes/chat.ts
 +++ b/packages/client/src/stores/hermes/chat.ts
-@@ -125,7 +125,7 @@ export interface Message {
-   // 不含 <think> 包裹标签；内容自身可以为多段纯文本。
-   reasoning?: string
+@@ -126,7 +126,7 @@ export interface Message {
    queued?: boolean
+   safeInsertRunId?: string
+   steeringPending?: boolean
 -  systemType?: 'command' | 'error' | 'fork-divider' | 'tool-run'
 +  systemType?: 'command' | 'error' | 'fork-divider' | 'tool-run' | 'gateway'
    commandAction?: string
    commandData?: Record<string, unknown>
    finishReason?: string | null
 diff --git a/packages/client/src/views/hermes/AgentManagerView.vue b/packages/client/src/views/hermes/AgentManagerView.vue
+index e04fed04e..c79639a7a 100644
 --- a/packages/client/src/views/hermes/AgentManagerView.vue
 +++ b/packages/client/src/views/hermes/AgentManagerView.vue
 @@ -9,6 +9,8 @@ import DshManagementStatus from '@/components/coding-agents/dsh/DshManagementSta
@@ -22,7 +24,7 @@ diff --git a/packages/client/src/views/hermes/AgentManagerView.vue b/packages/cl
  import { computed, defineAsyncComponent, h, onMounted, onUnmounted, ref, watch } from 'vue'
  import { useRoute, useRouter } from 'vue-router'
  import { useI18n } from 'vue-i18n'
-@@ -953,7 +955,7 @@ onUnmounted(() => {
+@@ -971,7 +973,7 @@ onUnmounted(() => {
                </div>
  
                <AgentManagerCard
@@ -32,9 +34,10 @@ diff --git a/packages/client/src/views/hermes/AgentManagerView.vue b/packages/cl
                  built-in
                  aligned
 diff --git a/packages/client/src/views/hermes/CodingAgentConfigView.vue b/packages/client/src/views/hermes/CodingAgentConfigView.vue
+index f533429b2..147dd55ec 100644
 --- a/packages/client/src/views/hermes/CodingAgentConfigView.vue
 +++ b/packages/client/src/views/hermes/CodingAgentConfigView.vue
-@@ -73,8 +73,8 @@ let loadVersion = 0
+@@ -72,8 +72,8 @@ let loadVersion = 0
  const validAgentId = computed<CodingAgentId | null>(() =>
    agentId.value in settingsKeys ? agentId.value as CodingAgentId : null,
  )
@@ -45,7 +48,7 @@ diff --git a/packages/client/src/views/hermes/CodingAgentConfigView.vue b/packag
  )
  const activeEditorKinds = computed(() => editorKinds.filter(kind =>
    validAgentId.value && settingsKeys[validAgentId.value][kind],
-@@ -158,7 +158,7 @@ watch([agentId, section], loadSettingsFiles, { immediate: true })
+@@ -157,7 +157,7 @@ watch([agentId, section], loadSettingsFiles, { immediate: true })
      <DshPluginsPanel v-if="section === 'plugins' && validAgentId === 'dsh'" />
      <DshAgentPresetsPanel v-else-if="section === 'presets' && validAgentId === 'dsh'" />
      <div v-else-if="section === 'skills'" class="coding-agent-skills-content">

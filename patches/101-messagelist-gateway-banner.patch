@@ -1,16 +1,16 @@
 diff --git a/packages/client/src/components/hermes/chat/MessageList.vue b/packages/client/src/components/hermes/chat/MessageList.vue
-index 8bda81cc5..bc14653a1 100644
+index 18712dfaf..c7b8d9cf9 100644
 --- a/packages/client/src/components/hermes/chat/MessageList.vue
 +++ b/packages/client/src/components/hermes/chat/MessageList.vue
-@@ -31,6 +31,7 @@ import { messageScrollPositionKey, rememberMessageScrollPosition } from "./messa
- import { chatSessionAgentAvatar, personAvatarAnimation, personAvatarStyle } from "@/utils/chat-agent-avatar";
+@@ -35,6 +35,7 @@ import { chatSessionAgentAvatar, personAvatarAnimation, personAvatarStyle } from
+ import { isCatalogCodingAgent, isPluginAgentId } from "@/utils/agent-catalog";
  import { parseThinking } from "@/utils/thinking-parser";
  import { groupCompletedToolsByRun } from "./tool-run-grouping";
 +import GatewayNoticeBanner from "@/custom/chat/components/GatewayNoticeBanner.vue";
  import { useMessageSelection } from './useMessageSelection';
  import type { MessageSelectionRow } from './message-selection';
  import { desktopBridge } from '@/utils/desktop-bridge';
-@@ -496,6 +497,24 @@ async function openForkParent(event?: MouseEvent) {
+@@ -508,6 +509,24 @@ async function openForkParent(event?: MouseEvent) {
  }
  
  async function handleApproval(choice: "once" | "session" | "always" | "deny") {
@@ -35,7 +35,7 @@ index 8bda81cc5..bc14653a1 100644
    try {
      await chatStore.respondApproval(choice);
    } catch {
-@@ -805,6 +824,7 @@ defineExpose({
+@@ -813,6 +832,7 @@ defineExpose({
  
  <template>
    <div ref="pageRoot" data-studio-page-root class="message-list-shell" :aria-busy="isSearchLoading">

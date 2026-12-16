@@ -85,11 +85,10 @@ index 3b43940f9..8306ab926 100644
  
  // Config is parsed repeatedly by model, provider, and context lookups.
 diff --git a/packages/server/src/modules/studio/services/providers/hermes-projection.ts b/packages/server/src/modules/studio/services/providers/hermes-projection.ts
-index b5e1a4779..44b0d73d5 100644
+index 71b641ff0..a2ae0a312 100644
 --- a/packages/server/src/modules/studio/services/providers/hermes-projection.ts
 +++ b/packages/server/src/modules/studio/services/providers/hermes-projection.ts
-@@ -8,7 +8,11 @@ import { config } from '../../public/config'
- import { safeFileStore } from '../../public/safe-file-store'
+@@ -9,6 +9,10 @@ import { safeFileStore } from '../../public/safe-file-store'
  import { bindInternalModelSession, internalModelCredential, providerProfileDir, providerSourceDir, providerAccountHome } from './account-store'
  import { providerRouteNamespace, qualifyModelRoute, logicalModelSelection } from './model-routes'
  import { parseProfileYaml } from './profile-yaml'
@@ -100,7 +99,7 @@ index b5e1a4779..44b0d73d5 100644
  
  interface Group { provider: string; models: string[]; base_url?: string }
  let modelGroups: ((profile: string) => Promise<Group[]>) | undefined
-@@ -32,23 +36,30 @@ export async function synchronizeHermesProvider(profile: string): Promise<void>
+@@ -25,23 +29,30 @@ export async function synchronizeHermesProvider(profile: string): Promise<void>
    const edits = await readSupplementalEdits(profile)
    const credential = await internalModelCredential(profile)
    const catalog = await safeFileStore.readText(join(providerAccountHome(), 'catalog.json')).catch(() => '')
@@ -139,7 +138,7 @@ index b5e1a4779..44b0d73d5 100644
    const src = providerSourceDir(profile)
    const configPath = join(src, 'config.yaml')
    const envPath = join(src, '.env')
-@@ -60,9 +71,12 @@ export async function synchronizeHermesProvider(profile: string): Promise<void>
+@@ -53,9 +64,12 @@ export async function synchronizeHermesProvider(profile: string): Promise<void>
      const projected = Object.fromEntries(await Promise.all(Object.entries(value).map(async ([key, entry]) => [key, await projectRoutes(entry)])))
      if (typeof value.model === 'string' && value.model && value.provider !== 'moa' && value.provider !== 'auto') {
        const provider = value.provider && value.provider !== 'auto' ? value.provider : defaultProvider
@@ -155,7 +154,7 @@ index b5e1a4779..44b0d73d5 100644
      }
      return projected
    }
-@@ -77,19 +91,28 @@ export async function synchronizeHermesProvider(profile: string): Promise<void>
+@@ -70,19 +84,28 @@ export async function synchronizeHermesProvider(profile: string): Promise<void>
      }
      // Existing auxiliary routes still need their original provider definitions
      // and credentials. Keep those dependencies until users choose to migrate.
@@ -190,7 +189,7 @@ index b5e1a4779..44b0d73d5 100644
      if (keepLegacy) return { files: { [configPath]: YAML.dump(original, { lineWidth: -1, noRefs: true }), [marker]: stamp }, result: undefined }
      const env = String(current[envPath] || '').split(/\r?\n/).filter(line => !envKeys.has(line.trim().split('=', 1)[0].trim())).join('\n')
      const auth = JSON.parse(current[authPath] || '{}')
-@@ -105,6 +128,11 @@ export async function hermesGatewaySelection(profile: string, provider: string,
+@@ -98,6 +121,11 @@ export async function hermesGatewaySelection(profile: string, provider: string,
    const selected = logicalModelSelection(profile, provider, model)
    if (projectionDisabled() || selected.provider === 'moa') return { model: selected.model, provider: selected.provider }
    await synchronizeHermesProvider(profile)

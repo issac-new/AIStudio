@@ -83,6 +83,10 @@ export interface PersonExecution {
   id: string; task_id: string; owner_user_id: number; requirements_revision: number
   state: PersonRunState; input_json: string; session_id: string; selection_json: string; output: string
   error: string; generation: number
+  /** Explicit Stop control, independent of the runtime's terminal state. */
+  stop_requested?: number
+  /** Only this active execution may claim the queued Bot input for automatic safe insertion. */
+  auto_insert_for?: string
   lease_until: number; created_at: number; updated_at: number; occurrence_id: string | null
   queue_priority?: number; insertion_queue_id?: string; insertion_phase?: string; insertion_error?: string
 }
