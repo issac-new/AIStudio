@@ -120,6 +120,7 @@
 - **合并档回归（提交 `85abf3a732` 的树上重跑，313 修正之后）**：仍是 16 面 15 通过，红的仍只有依赖审计、原因同上；vitest 231s、build、bundle-budget、py-team、py-runtime、sim-gates、typecheck-client、typecheck-harness、qgate 等面通过。联网恢复后的完整读数（依赖审计面转绿、四线差量补齐后的最终树）随批补记在本节。
 - **全量档回归（预分诊，在提交 `38496fe148` 的树上起跑，跑的过程中落了提交 `a4e0bb7160`，只改文档；回归入口因此判定运行期间树有变化，通过结果没有写进缓存）**：26 面 20 通过、1 失败、5 未执行，退出码 4。合并档的 16 面读数与上一条相同（15 通过，依赖审计红）；全量档独有的 4 面通过——`ide-smoke-walkthrough` 108 秒、`governance-rsi-walkthrough` 84 秒（145 项通过、0 项未过）、`yuan-self-gates` 507 秒、`yuan-sweep` 3433 秒（7 组全过，其中锁测试 143 个）。未执行的 5 面是 `yc-typecheck`、`yc-db-schema`、`yc-lint`、`yc-test-eng`、`yc-cli-build`：它们共同的准备步骤 `node scripts/zcode-engine.mjs deps`（`pnpm install --frozen-lockfile --prefer-offline`）要到 registry.npmjs.org 取包，断网下每面等约 241 秒后判准备失败。这 5 面与依赖审计面都是网络原因，要在联网恢复后于最终树上补跑。
 - **依赖审计面的镜像通道预分诊**（审计源不可达期间的替代读数，不是审计面的正式结果）：腾讯云 npm 镜像实现了 npm 的审计接口（npmmirror 没有，返回 404 NOT_IMPLEMENTED），用它跑同一套审计并套用仓内 `scripts/dependency-audit.mjs` 的判定函数。换血后的树上 studio 面 10 条（清单内 7、清单外 3，其中高危或严重 0），ycode 面 22 条（清单内 15、清单外 7，高危或严重 0），清单失效条目 0，拦截项 0；换血前的树上读数逐项相同。也就是 v0.8.46 既没有带来新通告，也没有消除旧通告；审计源可达时该面会通过，回归里的红是 P210 的假读数。清单外的 10 条都是中危或低危（protobufjs、semver、css-what），按审计面的设计不拦。正式读数待联网后在默认源上重跑；脚本与原始输出在证据目录 `tools/audit-via-mirror.mjs`、`audit-mirror-tencent*/`。
+- **合并档回归（最终树，提交 `88a76fb279` 上带 `--no-cache` 重跑）**：16 面 15 通过、1 失败，失败的仍是依赖审计、原因同上（两个面都报「共 0」，清单 19 条被判失效）。用户 2026-12-17 下午指示在 GitHub 仍不通的情况下先合入本地主干：合并依据是这一轮的 15 面、三个包的类型检查与镜像通道的审计预分诊，审计面的正式读数与三线差量裁决联网后补记（届时需重绑本规格收据）。
 
 ## 设计文档影响
 
