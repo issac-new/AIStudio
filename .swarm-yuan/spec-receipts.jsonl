@@ -874,3 +874,4 @@
 {"at":"2026-12-17T13:46:06Z","spec":"docs/superpowers/specs/2026-12-17-release-v1.0.33-overlay.md","receipt":"21839049b14b1898ddc5a5c6a52caeef9fda2b23","commit":"cfaf3d543b"}
 {"at":"2026-12-17T14:39:02Z","spec":"docs/superpowers/specs/2026-12-17-tech-ledger-refresh-studio-v0846.md","receipt":"4fe059f1eb0b56db37d0b4a2c33521cdef6a3ddb","commit":"5d20a2b963"}
 {"at":"2026-12-17T15:15:07Z","spec":"docs/superpowers/specs/2026-12-17-release-v1.0.33-overlay.md","receipt":"de8d0e91e227a61613b9f59e1e5840f2f6ddc325","commit":"5889b75716"}
+{"at":"2026-12-17T15:41:19Z","spec":"docs/superpowers/specs/2026-12-17-tech-ledger-refresh-agent-v1006.md","receipt":"10d129922aafb8c6e8165c3804f3e14b2f816bd1","commit":"9eff585ed2"}
