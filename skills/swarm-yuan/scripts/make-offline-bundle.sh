@@ -45,6 +45,7 @@ for arg in "$@"; do
       echo "  --everything     = --no-vendor + --with-vendor(knowledge) + --with-docs + --with-github-src（R134：npm/pip 可源装的一律不打包，只带源装不了的）" >&2
       echo "  --no-vendor   不携带 npm/pip 通道运行时（目标机经镜像源安装）；清单行登记 skipped，不计缺件" >&2
       echo "  --with-vendor 携带 vendor-knowledge（默认排除；含第三方规范/版权材料，按需显式启用）" >&2
+      echo "  SWARM_YUAN_SRC_PREBUILT=<目录>  复用已有的 github 源码包（钉值相同、校验和相符才复用）；上游不可达时用" >&2
       exit 0 ;;
     -*) echo "✗ 未知参数: $arg" >&2; exit 1 ;;
     *) [[ -z "$OUT_ROOT" ]] || { echo "✗ 只接受一个输出目录参数" >&2; exit 1; }; OUT_ROOT="$arg" ;;
@@ -151,7 +152,11 @@ fi
 # ①c gstack/superpowers/ECC 源码包内嵌（R134 --with-github-src，MIT 可分发；与公开 -src release 同内容同钉定）
 if [[ "$WITH_GH_SRC" -eq 1 ]]; then
   mkdir -p "$BUNDLE/vendor/github"
-  if bash "$SELF_DIR/release-src-packages.sh" --no-upload --out "$BUNDLE/vendor/github"; then
+  # 预制品复用入口：SWARM_YUAN_SRC_PREBUILT 指向上版离线档里解出的 vendor/github 目录时，
+  # 源码包脚本逐条核对钉值与校验和后复用，不再克隆上游（钉值变了会被拒绝，不会带错版本）。
+  _gh_src_args=(--no-upload --out "$BUNDLE/vendor/github")
+  [[ -n "${SWARM_YUAN_SRC_PREBUILT:-}" ]] && _gh_src_args+=(--prebuilt "$SWARM_YUAN_SRC_PREBUILT")
+  if bash "$SELF_DIR/release-src-packages.sh" "${_gh_src_args[@]}"; then
     echo "  ✓ github 源码包内嵌（gstack/superpowers/ECC + SRC-PINS.txt）"
   else
     echo "  ✗ github 源码包构建失败——everything 包不完整，中止（不允许静默缺件）" >&2

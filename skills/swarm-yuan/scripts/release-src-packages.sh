@@ -23,17 +23,22 @@ VERSION=""
 PINS_CLI=""
 NO_UPLOAD=0
 OUT_DIR=""
+PREBUILT=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --no-upload) NO_UPLOAD=1; shift ;;
     --out) [[ $# -ge 2 ]] || { echo "✗ --out 需要参数 <目录>" >&2; exit 1; }; OUT_DIR="$2"; shift 2 ;;
     --out=*) OUT_DIR="${1#--out=}"; shift ;;
+    --prebuilt) [[ $# -ge 2 ]] || { echo "✗ --prebuilt 需要参数 <目录>" >&2; exit 1; }; PREBUILT="$2"; shift 2 ;;
+    --prebuilt=*) PREBUILT="${1#--prebuilt=}"; shift ;;
     --pin)
       [[ $# -ge 2 ]] || { echo "✗ --pin 需要参数 <runtime>=<sha>" >&2; exit 1; }
       PINS_CLI="$PINS_CLI $2"; shift 2 ;;
     --pin=*) PINS_CLI="$PINS_CLI ${1#--pin=}"; shift ;;
     -h|--help)
-      echo "用法: bash $0 [YYYYMMDD] [--pin <runtime>=<40位commit SHA>]..." >&2
+      echo "用法: bash $0 [YYYYMMDD] [--pin <runtime>=<40位commit SHA>] [--prebuilt <目录>]..." >&2
+      echo "  --prebuilt <目录>  复用已有的源码包（<目录>/{<runtime>-src.zip,SHA256SUMS,SRC-PINS.txt}），" >&2
+      echo "                     钉值逐条相同且校验和相符才复用，否则中止；上游不可达时用" >&2
       exit 0 ;;
     -*) echo "✗ 未知参数: $1" >&2; exit 1 ;;
     *) [[ -z "$VERSION" ]] || { echo "✗ 只接受一个版本号参数" >&2; exit 1; }; VERSION="$1"; shift ;;
@@ -130,6 +135,26 @@ while IFS= read -r name; do
     fi
   fi
   echo "--- $name ---"
+  if [[ -n "$PREBUILT" ]]; then
+    # 预制品复用（上游不可达时的构建路径）：钉值须明确且与预制品 SRC-PINS.txt 逐字相同，
+    # zip 须登记在预制品 SHA256SUMS 里且摘要相符；任何一条不满足就中止，不回落到克隆（调用方可去掉本参数重试）。
+    if [[ -z "$pin" ]]; then
+      echo "  ✗ ${name} 没有钉定 SHA，不能复用预制品" >&2; exit 1
+    fi
+    if [[ ! -f "$PREBUILT/${name}-src.zip" ]] || ! grep -qx "${name}=${pin}" "$PREBUILT/SRC-PINS.txt" 2>/dev/null; then
+      echo "  ✗ ${name} 预制品缺失或钉值不符（要求 ${name}=${pin}）: ${PREBUILT}" >&2; exit 1
+    fi
+    _want="$(awk -v f="${name}-src.zip" '$2==f{print $1}' "$PREBUILT/SHA256SUMS" 2>/dev/null | head -1)"
+    _have="$(sha256_file "$PREBUILT/${name}-src.zip")"
+    if [[ -z "$_want" || "$_want" != "$_have" ]]; then
+      echo "  ✗ ${name} 预制品校验和不符（登记 ${_want:-无}，实得 ${_have}）" >&2; exit 1
+    fi
+    cp "$PREBUILT/${name}-src.zip" "$TMP/out/${name}-src.zip"
+    echo "  ✓ ${name}-src.zip 复用预制品 @ ${pin} ($(du -h "$TMP/out/${name}-src.zip" | cut -f1))"
+    RESOLVED="$RESOLVED$name|$pin|$url
+"
+    continue
+  fi
   if ! git clone --depth 1 --quiet "$url" "$TMP/$name" 2>/dev/null; then
     echo "  ✗ $name 克隆失败: $url" >&2; exit 1
   fi

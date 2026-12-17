@@ -94,6 +94,51 @@ if PATH="$SBG:$PATH" SWARM_YUAN_SRC_URL_GSTACK="file://$T/src/gstack" SWARM_YUAN
 else
   bad "态13 --no-upload 仍依赖 gh：$(tail -2 "$T/src.log" | tr '\n' ' ')"
 fi
+# 态17（v1.0.33 发版轮）：--prebuilt 复用预制品——钉值相同且校验和相符时不克隆上游。
+# 三个源地址都指向不存在的路径：克隆路径一旦被走到就失败，以此证明没有碰上游。
+BADURL="file://$T/upstream-unreachable"
+REUSE_ENV=(PATH="$SBG:$PATH" SWARM_YUAN_SRC_URL_GSTACK="$BADURL" SWARM_YUAN_SRC_URL_SUPERPOWERS="$BADURL" SWARM_YUAN_SRC_URL_ECC="$BADURL")
+if env "${REUSE_ENV[@]}" bash scripts/release-src-packages.sh --no-upload --prebuilt "$T/srcout" --out "$T/srcout-reuse" >"$T/reuse.log" 2>&1 \
+   && cmp -s "$T/srcout/gstack-src.zip" "$T/srcout-reuse/gstack-src.zip" \
+   && cmp -s "$T/srcout/ecc-src.zip" "$T/srcout-reuse/ecc-src.zip" \
+   && cmp -s "$T/srcout/SRC-PINS.txt" "$T/srcout-reuse/SRC-PINS.txt" \
+   && cmp -s "$T/srcout/SHA256SUMS" "$T/srcout-reuse/SHA256SUMS"; then
+  ok "态17 预制品复用成功，四件产物与首次打包逐字节相同（未克隆上游）"
+else
+  bad "态17 预制品复用失败：$(tail -2 "$T/reuse.log" | tr '\n' ' ')"
+fi
+# 态18：预制品被改动（校验和不再相符）必须拒绝，并点名原因
+mkdir -p "$T/tampered"; cp "$T/srcout"/*.zip "$T/srcout/SRC-PINS.txt" "$T/srcout/SHA256SUMS" "$T/tampered/"
+printf 'x' >> "$T/tampered/ecc-src.zip"
+if env "${REUSE_ENV[@]}" bash scripts/release-src-packages.sh --no-upload --prebuilt "$T/tampered" --out "$T/srcout-tamper" >"$T/tamper.log" 2>&1; then
+  bad "态18 校验和不符的预制品被放行"
+else
+  grep -q '校验和不符' "$T/tamper.log" && ok "态18 校验和不符的预制品被拒绝并点名" || bad "态18 拒绝了但没点名校验和：$(tail -2 "$T/tamper.log" | tr '\n' ' ')"
+fi
+# 态19：预制品是另一版提交打的（钉值不符）必须拒绝
+mkdir -p "$T/otherpin"; cp "$T/srcout"/*.zip "$T/srcout/SHA256SUMS" "$T/otherpin/"
+sed 's/^gstack=.*/gstack=0000000000000000000000000000000000000000/' "$T/srcout/SRC-PINS.txt" > "$T/otherpin/SRC-PINS.txt"
+if env "${REUSE_ENV[@]}" bash scripts/release-src-packages.sh --no-upload --prebuilt "$T/otherpin" --out "$T/srcout-other" >"$T/other.log" 2>&1; then
+  bad "态19 钉值不符的预制品被放行"
+else
+  grep -q '钉值不符' "$T/other.log" && ok "态19 钉值不符的预制品被拒绝并点名" || bad "态19 拒绝了但没点名钉值：$(tail -2 "$T/other.log" | tr '\n' ' ')"
+fi
+# 态20：整包构建入口透传——给了预制品时，上游地址不可达也能带 github 源码包出 everything 档
+OUT2="$T/out2"
+if env SWARM_YUAN_SRC_PREBUILT="$T/srcout" SWARM_YUAN_SRC_URL_GSTACK="$BADURL" SWARM_YUAN_SRC_URL_SUPERPOWERS="$BADURL" \
+   SWARM_YUAN_SRC_URL_ECC="$BADURL" bash scripts/make-offline-bundle.sh "$OUT2" --no-vendor --with-vendor --with-docs --with-github-src >"$T/build2.log" 2>&1 \
+   && cmp -s "$T/srcout/gstack-src.zip" "$(find "$OUT2" -maxdepth 1 -type d -name 'swarm-yuan-offline-*' | head -1)/vendor/github/gstack-src.zip"; then
+  ok "态20 整包入口透传预制品：上游不可达仍带出 github 源码包"
+else
+  bad "态20 预制品透传失败：$(tail -3 "$T/build2.log" | tr '\n' ' ')"
+fi
+# 态21：不给预制品而上游不可达时仍然中止（不静默缺件）
+if env SWARM_YUAN_SRC_URL_GSTACK="$BADURL" SWARM_YUAN_SRC_URL_SUPERPOWERS="$BADURL" SWARM_YUAN_SRC_URL_ECC="$BADURL" \
+   bash scripts/make-offline-bundle.sh "$T/out3" --no-vendor --with-github-src >"$T/build3.log" 2>&1; then
+  bad "态21 上游不可达且无预制品时没有中止"
+else
+  grep -q 'everything 包不完整，中止' "$T/build3.log" && ok "态21 上游不可达且无预制品时如实中止" || bad "态21 中止了但没点名：$(tail -2 "$T/build3.log" | tr '\n' ' ')"
+fi
 # 态14（审计 R7 锁）：文件名含连续双空格的校验和解析保真
 if [[ -n "$BD" ]]; then
   printf 'x\n' > "$BD/swarm-yuan/dbl  space.md"

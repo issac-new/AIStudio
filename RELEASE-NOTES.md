@@ -1,3 +1,13 @@
+# v1.0.33-overlay（2026-12-17）
+
+本版承载两条批次线，各有独立规格：台账全量刷新批（规格 `2026-12-17-tech-ledger-refresh-studio-v0846.md`，吸收总账 L050）与 hermes-agent 基线换血 v1.0.4→v1.0.5（规格 `2026-12-16-vendor-upgrade-agent-v1005.md`，后者在 v1.0.32 发版后合入主干）。另有一件随本版发版链落地的能力：everything 离线档的内嵌 github 源码包支持复用预制品（见下）。
+
+- **hermes-agent 基线换血 v1.0.4→v1.0.5**（主干合并提交 `119c59818c`）：基线 `3158e0779a`→`e84079c395`（releases/latest，1498 提交/1694 文件 +67,467/−12,060；入库子树 `274e3f1e9`＝`v1.0.5^{tree}`）；121 枚 agent 面补丁整条变基落位（重生成 24、保留 97；741 一处冲突），series 515 枚、段数 990→989；补丁自带测试红集 39→0（952 例通过，修四处真缺口）；runtime 覆盖层对齐 18 件；载体 agent teams v1.0.5-team.1；吸收总账 L049 与记档待定 P191–P198。宿主安装树未动。
+- **台账全量刷新批**（主干合并提交 `297fa9afe1`）：ekko-studio v0.8.44→v0.8.46 换血（入库子树 `fd9e79810`＝`v0.8.46^{tree}`，差量 16 提交/156 文件；394 枚 studio 面补丁整条变基重锚，其中登录页整文件保留本仓实现）；换血引入的服务端类型错误（补丁 313 未跟上上游 `serializeQueuedMessages` 改签名）批内修复；技术组件台账 65 行全量复测，判级升 🔴 2（Kimi Code、multica），ARL-Next v1.6.0 差量同轮收口（必吸收 0、移植件不需同步）回 🟢；swarm-yuan R160 注册表七行进位（技能 v2.107.6）；驾驶舱进 0.8.46-studio.1；存量缺陷 P209–P213 与决策台账续写 P216 入账待裁决。
+- **everything 离线档的内嵌 github 源码包支持复用预制品**（本版发版轮落地）：`release-src-packages.sh` 新增 `--prebuilt <目录>`，`make-offline-bundle.sh` 经 `SWARM_YUAN_SRC_PREBUILT` 透传——上游 GitHub 不可达时，可复用上一版离线档里的 `vendor/github/` 源码包；钉值逐条相同且 zip 校验和相符才复用，钉值不符或校验和不符一律拒绝并点名，不给预制品而上游不可达时如实中止（不静默缺件）。能力锁在 `test-r134-everything-bundle.sh` 态 17–21（变异探针两条：校验和比对失效、钉值比对失效各自转红）。
+- **版本**：整体包 1.0.32-overlay → **1.0.33-overlay**；驾驶舱 0.8.44-studio.1 → **0.8.46-studio.1**；agent teams v1.0.4-team.1 → **v1.0.5-team.1**（换血批归位）；yuan v2.107.5 → **v2.107.6**（R160 轮）；Ycode 4.2.0 维持。
+- **已知问题与未做**：（1）本版发版期间本机网络故障（代理隧道上游出口失效，境外站点与公共域名解析全不通）：pi-harness（1279 提交）、shirudo（175 提交）、x402（GitHub 侧 31 提交）三线差量未完成，三个子代理均按「未采集」定稿，裁决待网络恢复后补记吸收总账 L050；依赖审计面在审计源不可达时报「共 0」（存量缺陷 P210），镜像通道预分诊读数拦截项 0，正式读数待联网后补跑。（2）GitHub 通道本版未推送：主干与标签的推送、GitHub Release 发布、证据回填推送与任务卡归还延后到网络恢复；ModelScope 通道先行发布（三件哈希与本地逐件对账）。（3）八件本机已装工具落后上游（codex、dsh-TUI、claude-mem、ocr、openspec、ruflo、graphify、superpowers），升级属更新轮默认范围，因断网未做，挂吸收总账 P201。（4）存量缺陷与待裁决事项 P199–P216 见吸收总账 L050 表二；P061、P079、P087 三条回看日已到仍待裁决。
+
 # v1.0.32-overlay（2026-12-15）
 
 本版承载台账全量刷新批（规格 `2026-12-14-tech-ledger-refresh-studio-v0844-agent-v103.md`）：上游两棵树三次换血——ekko-studio v0.8.41→v0.8.44（终版基线 `e2e613327`＝main 头，25 提交/202 文件）、hermes-agent v1.0.2→v1.0.3→v1.0.4（终版基线 `3158e0779a`＝releases/latest，累计 2168 提交/3719 文件；v1.0.3 的 goals 子系统与内置文件工具两处包化带 overlay 补丁四枚迁址）、zcode 4.2.0 维持。技术组件台账 65 行全量复测、判级刷新（升 🔴 3 降 5）与七线 delta 调研收口（必吸收 7 条挂卡类）；swarm-yuan R159 注册表十三行进位（技能 v2.107.5）；载体链 agent teams v1.0.4-team.1、驾驶舱 0.8.44-studio.1。本地执行 `npm run release:check` 核对版本，再执行 `npm run release:packages` 打整体包。

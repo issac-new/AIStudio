@@ -1,26 +1,35 @@
 {
-  "taskId": "n39-1821-harness-gates-20261209",
-  "statement": "N39-18/19/20/21 推演守门与推送留痕硬化批——用户 2026-12-09 令「完成未做」：vitest 失败输出可见、降级与缺席放行留痕、入口清配置类 GIT 变量、钉锚夹具显式 master 分支；两守门测试＋五枚变异探针；台账回填并新增 N39-22",
+  "taskId": "release-v1033-overlay-20261217",
+  "statement": "发版 v1.0.33-overlay——版本进位与载体消费面进位、RELEASE-NOTES v1.0.33 节、everything 档内嵌 github 源码包的预制品复用能力（--prebuilt 双门）；本批推送承载已合入本地的 hermes-agent v1.0.5 换血批与台账全量刷新批（studio v0.8.46）两个合并",
   "scope": [
-    "simharness/**",
-    "custom/__tests__/**",
-    "custom/qgate/**",
-    ".swarm-yuan/**",
+    "vendor/**",
+    "patches/**",
+    "zcode-patches/**",
+    "skills/**",
     "docs/**",
-    ".qgate/registers/**"
+    "team/**",
+    "custom/**",
+    "config/**",
+    "scripts/**",
+    "runtime/**",
+    "simharness/**",
+    "registries/**",
+    ".qgate/**",
+    ".swarm-yuan/**",
+    "package.json",
+    "package-lock.json",
+    "RELEASE-MANIFEST.json",
+    "RELEASE-NOTES.md",
+    "RELEASE-EVIDENCE.json"
   ],
   "acceptance": [
-    "When run-gates.sh 内 vitest 返回非 0 Then 完整输出照常打印且退出码透传",
-    "When 回归矩阵降级或缺席降级放行 Then gate-deny.jsonl 各多一条带退出码的 prepush-bypass",
-    "When 带 GIT_CONFIG_PARAMETERS 进入 run-gates.sh Then 夹具环境已无该变量",
-    "When 苹果版 git 环境跑钉锚测试 Then 3 例通过"
+    "When 版本载体进位后跑版本当前值守门 Then 不点名旧值",
+    "When release:check 与 docs:check 运行 Then 四模块对账与投影块一致",
+    "When everything 档以预制品构建 Then 钉值逐条相同且校验和相符才复用、不符拒绝并点名、无预制品且上游不可达如实中止",
+    "When 准出链与打包链运行 Then 27 步全过、整体包与校验件与离线档产出且包内容与打包提交树对账相符",
+    "When ModelScope 三件推送后公网复算 Then 与本地逐件哈希相等",
+    "When 标签创建 Then 注解标签钉在打包提交上且 <tag>^{commit} 相符"
   ],
-  "confirmedBy": "用户 2026-12-09 对「完成未做」的指令",
-  "confirmedAt": "2026-12-09T01:51:13.860Z",
-  "revisions": [
-    {
-      "at": "2026-12-09T01:51:13.860Z",
-      "reason": "登记文件自身与两道门绑定属随批机械件（N38 批同款）——补 .qgate/registers/** 与 custom/qgate/** 门绑定文件进范围"
-    }
-  ]
+  "confirmedBy": "用户 2026-12-17「modelscope 先发了再说」",
+  "confirmedAt": "2026-12-17T09:16:28.707Z"
 }
