@@ -1,8 +1,8 @@
 diff --git a/packages/client/src/i18n/locales/ar.ts b/packages/client/src/i18n/locales/ar.ts
-index 929d1030f..b25582f01 100644
+index ee2950584..76d227895 100644
 --- a/packages/client/src/i18n/locales/ar.ts
 +++ b/packages/client/src/i18n/locales/ar.ts
-@@ -649,7 +649,7 @@ export default {
+@@ -657,7 +657,7 @@ export default {
    apiRelay: {
      title: "بوابة API",
      headline: "نماذج الذكاء الاصطناعي الرائدة عبر بوابة واحدة",
@@ -12,10 +12,10 @@ index 929d1030f..b25582f01 100644
      viewNow: "عرض الآن",
      apiCompatible: "متوافقة مع واجهات API الرسمية",
 diff --git a/packages/client/src/i18n/locales/de.ts b/packages/client/src/i18n/locales/de.ts
-index 50f3c1155..4cedfa617 100644
+index a969e5302..657da82b0 100644
 --- a/packages/client/src/i18n/locales/de.ts
 +++ b/packages/client/src/i18n/locales/de.ts
-@@ -661,7 +661,7 @@ export default {
+@@ -669,7 +669,7 @@ export default {
    apiRelay: {
      title: "API-Relay",
      headline: "Führende KI-Modelle über ein Gateway",
@@ -25,10 +25,10 @@ index 50f3c1155..4cedfa617 100644
      viewNow: "Jetzt ansehen",
      apiCompatible: "Mit offiziellen APIs kompatibel",
 diff --git a/packages/client/src/i18n/locales/en.ts b/packages/client/src/i18n/locales/en.ts
-index f97bae1dc..288a457eb 100644
+index 44bca7c4a..75e5b27e0 100644
 --- a/packages/client/src/i18n/locales/en.ts
 +++ b/packages/client/src/i18n/locales/en.ts
-@@ -109,12 +109,12 @@ export default {
+@@ -111,12 +111,12 @@ export default {
    },
    computerUsePermissions: {
      "promptTitle": "Computer Use needs permission",
@@ -43,7 +43,7 @@ index f97bae1dc..288a457eb 100644
      "complete": "Both system permissions are enabled.",
      "refresh": "Check again",
      "checking": "Checking…",
-@@ -127,8 +127,8 @@ export default {
+@@ -129,8 +129,8 @@ export default {
      "accessibilityHint": "Click, type, and read controls in other apps.",
      "screenRecordingHint": "Capture app windows so Ekko can see the screen.",
      "authorize": "Authorize",
@@ -55,10 +55,10 @@ index f97bae1dc..288a457eb 100644
      "openFailed": "Could not open authorization. Open System Settings → Privacy & Security manually."
    },
 diff --git a/packages/client/src/i18n/locales/es.ts b/packages/client/src/i18n/locales/es.ts
-index b3f65768f..48f8e9aff 100644
+index 3447c51e3..7d2529696 100644
 --- a/packages/client/src/i18n/locales/es.ts
 +++ b/packages/client/src/i18n/locales/es.ts
-@@ -661,7 +661,7 @@ export default {
+@@ -669,7 +669,7 @@ export default {
    apiRelay: {
      title: "Relay de API",
      headline: "Los principales modelos de IA en una sola puerta de enlace",
@@ -68,10 +68,10 @@ index b3f65768f..48f8e9aff 100644
      viewNow: "Ver ahora",
      apiCompatible: "Compatible con las API oficiales",
 diff --git a/packages/client/src/i18n/locales/fr.ts b/packages/client/src/i18n/locales/fr.ts
-index 935acf46b..d3604926d 100644
+index a03817ffe..d85690944 100644
 --- a/packages/client/src/i18n/locales/fr.ts
 +++ b/packages/client/src/i18n/locales/fr.ts
-@@ -661,7 +661,7 @@ export default {
+@@ -669,7 +669,7 @@ export default {
    apiRelay: {
      title: "Relais API",
      headline: "Les principaux modèles IA, une seule passerelle",
@@ -81,10 +81,10 @@ index 935acf46b..d3604926d 100644
      viewNow: "Voir maintenant",
      apiCompatible: "Compatible avec les API officielles",
 diff --git a/packages/client/src/i18n/locales/ja.ts b/packages/client/src/i18n/locales/ja.ts
-index b8db46367..3fdebb866 100644
+index d0b6dfc50..a01446d22 100644
 --- a/packages/client/src/i18n/locales/ja.ts
 +++ b/packages/client/src/i18n/locales/ja.ts
-@@ -661,7 +661,7 @@ export default {
+@@ -669,7 +669,7 @@ export default {
    apiRelay: {
      title: "APIリレー",
      headline: "主要なAIモデルを一つの窓口で",
@@ -94,10 +94,10 @@ index b8db46367..3fdebb866 100644
      viewNow: "今すぐ見る",
      apiCompatible: "公式API互換",
 diff --git a/packages/client/src/i18n/locales/ko.ts b/packages/client/src/i18n/locales/ko.ts
-index 24d5102fa..cef9dac10 100644
+index 220ab1be1..c5974440e 100644
 --- a/packages/client/src/i18n/locales/ko.ts
 +++ b/packages/client/src/i18n/locales/ko.ts
-@@ -661,7 +661,7 @@ export default {
+@@ -669,7 +669,7 @@ export default {
    apiRelay: {
      title: "API 릴레이",
      headline: "주요 AI 모델을 하나의 게이트웨이로",
@@ -107,10 +107,10 @@ index 24d5102fa..cef9dac10 100644
      viewNow: "지금 보기",
      apiCompatible: "공식 API 호환",
 diff --git a/packages/client/src/i18n/locales/pt.ts b/packages/client/src/i18n/locales/pt.ts
-index 502277b9f..b960446dd 100644
+index 72c1a25fc..88faffa14 100644
 --- a/packages/client/src/i18n/locales/pt.ts
 +++ b/packages/client/src/i18n/locales/pt.ts
-@@ -661,7 +661,7 @@ export default {
+@@ -669,7 +669,7 @@ export default {
    apiRelay: {
      title: "Relay de API",
      headline: "Os principais modelos de IA em um só gateway",
@@ -120,10 +120,10 @@ index 502277b9f..b960446dd 100644
      viewNow: "Ver agora",
      apiCompatible: "Compatível com as APIs oficiais",
 diff --git a/packages/client/src/i18n/locales/ru.ts b/packages/client/src/i18n/locales/ru.ts
-index eecbb51e5..f21212c3e 100644
+index ad8e644b5..e72fe0eab 100644
 --- a/packages/client/src/i18n/locales/ru.ts
 +++ b/packages/client/src/i18n/locales/ru.ts
-@@ -575,7 +575,7 @@ export default {
+@@ -583,7 +583,7 @@ export default {
    apiRelay: {
      title: "API-реле",
      headline: "Ведущие модели ИИ через единый шлюз",
@@ -133,10 +133,10 @@ index eecbb51e5..f21212c3e 100644
      viewNow: "Посмотреть",
      apiCompatible: "Совместимость с официальными API",
 diff --git a/packages/client/src/i18n/locales/tr.ts b/packages/client/src/i18n/locales/tr.ts
-index 9ac775e30..3d762e51f 100644
+index f135cb4e8..2914d36fc 100644
 --- a/packages/client/src/i18n/locales/tr.ts
 +++ b/packages/client/src/i18n/locales/tr.ts
-@@ -144,12 +144,12 @@ export default {
+@@ -146,12 +146,12 @@ export default {
    },
    computerUsePermissions: {
      "promptTitle": "Bilgisayar denetimi izin gerektiriyor",
@@ -151,7 +151,7 @@ index 9ac775e30..3d762e51f 100644
      "complete": "Her iki sistem izni de etkin.",
      "refresh": "Tekrar denetle",
      "checking": "Denetleniyor…",
-@@ -162,8 +162,8 @@ export default {
+@@ -164,8 +164,8 @@ export default {
      "accessibilityHint": "Diğer uygulamalarda tıklamak, yazmak ve denetimleri okumak için kullanılır.",
      "screenRecordingHint": "Ekko’nun ekranı görebilmesi için uygulama pencerelerini yakalar.",
      "authorize": "İzin ver",
@@ -162,7 +162,7 @@ index 9ac775e30..3d762e51f 100644
      "checkFailed": "İzinler okunamadı. Tekrar denetleyin.",
      "openFailed": "İzin ayarları açılamadı. Sistem Ayarları → Gizlilik ve Güvenlik bölümünü elle açın."
    },
-@@ -503,7 +503,7 @@ export default {
+@@ -545,7 +545,7 @@ export default {
  
      title: 'Tarayıcı',
      settings: 'Tarayıcı ayarları',
@@ -171,20 +171,20 @@ index 9ac775e30..3d762e51f 100644
      newTab: 'Yeni sekme',
      back: 'Geri',
      forward: 'İleri',
-@@ -551,7 +551,7 @@ export default {
+@@ -593,7 +593,7 @@ export default {
    },
  
    login: {
 -    title: 'Ekko Studio',
 +    title: 'AIStudio',
+     workspaceTagline: 'Yerel Öncelikli Yapay Zeka Çalışma Alanı',
      description: 'Devam etmek için kullanıcı adınızı ve parolanızı girin.',
      placeholder: 'Erişim belirteci',
-     submit: 'Giriş yap',
 diff --git a/packages/client/src/i18n/locales/zh-TW.ts b/packages/client/src/i18n/locales/zh-TW.ts
-index aaa060df2..7fd248f9c 100644
+index 55cf0c41e..c8cc1feef 100644
 --- a/packages/client/src/i18n/locales/zh-TW.ts
 +++ b/packages/client/src/i18n/locales/zh-TW.ts
-@@ -649,7 +649,7 @@ export default {
+@@ -657,7 +657,7 @@ export default {
    apiRelay: {
      title: "API 中轉",
      headline: "一站接入主流 AI 模型",
@@ -194,10 +194,10 @@ index aaa060df2..7fd248f9c 100644
      viewNow: "立即查看",
      apiCompatible: "相容官方 API",
 diff --git a/packages/client/src/i18n/locales/zh.ts b/packages/client/src/i18n/locales/zh.ts
-index 841f9e23b..ebc103ed6 100644
+index 5aa2b655d..8f793441d 100644
 --- a/packages/client/src/i18n/locales/zh.ts
 +++ b/packages/client/src/i18n/locales/zh.ts
-@@ -109,12 +109,12 @@ export default {
+@@ -111,12 +111,12 @@ export default {
    },
    computerUsePermissions: {
      "promptTitle": "电脑操作需要授权",
@@ -212,7 +212,7 @@ index 841f9e23b..ebc103ed6 100644
      "complete": "两项系统权限均已开启。",
      "refresh": "重新检测",
      "checking": "检测中…",
-@@ -127,8 +127,8 @@ export default {
+@@ -129,8 +129,8 @@ export default {
      "accessibilityHint": "用于点击、输入和读取其他应用的界面控件。",
      "screenRecordingHint": "用于获取应用窗口截图，让 Ekko 看见屏幕内容。",
      "authorize": "前往授权",
@@ -273,10 +273,10 @@ index 4cffb068b..55a5237ee 100644
      assets: id => JSON.parse(run(['api', `${apiRoot}/releases/${id}/assets?per_page=100`, '--paginate', '--slurp'])).flat(),
      download: id => run(['api', `${apiRoot}/releases/assets/${id}`, '-H', 'Accept: application/octet-stream']),
 diff --git a/packages/desktop/src/main/index.ts b/packages/desktop/src/main/index.ts
-index 101e8e465..98cfcce61 100644
+index 2eab0cf4c..83a4be2da 100644
 --- a/packages/desktop/src/main/index.ts
 +++ b/packages/desktop/src/main/index.ts
-@@ -550,7 +563,7 @@ function updateTrayMenu() {
+@@ -563,7 +563,7 @@ function updateTrayMenu() {
          try {
            await desktopRemoteDevices().openInNewInstance(null)
          } catch {
@@ -285,7 +285,7 @@ index 101e8e465..98cfcce61 100644
          }
        },
      },
-@@ -1793,7 +1793,7 @@ async function runDesktopApp() {
+@@ -1821,7 +1821,7 @@ async function runDesktopApp() {
    try { installationCoordinator.register(app.getVersion()) } catch (error) {
      if (!(error instanceof Error) || error.message !== 'DESKTOP_INSTALLATION_IN_PROGRESS') throw error
      await app.whenReady()
@@ -308,10 +308,10 @@ index f714f998e..f30bba9a5 100644
      'Terminal=false',
      'StartupNotify=false',
 diff --git a/packages/desktop/src/main/native-device-html.ts b/packages/desktop/src/main/native-device-html.ts
-index 8941f217d..dd0777e90 100644
+index e50181e3f..0f5513804 100644
 --- a/packages/desktop/src/main/native-device-html.ts
 +++ b/packages/desktop/src/main/native-device-html.ts
-@@ -19,7 +19,7 @@ export function nativeDeviceHtml(kind: 'button' | 'manager' | 'action'): string
+@@ -20,7 +20,7 @@ export function nativeDeviceHtml(kind: 'button' | 'manager' | 'action'): string
    const nonce = randomBytes(18).toString('base64')
    const body = kind === 'button' ? `
      <button id="device-button" aria-haspopup="menu" aria-expanded="false" aria-controls="device-menu">
@@ -482,10 +482,10 @@ index c3dff5bfe..0cca2c88e 100644
      Agent[后续 Studio 专用 Agent] -->|MCP tools| MCP[Studio 侧设备 MCP]
      MCP <-->|统一设备控制服务| Studio
 diff --git a/packages/server/src/modules/studio/controllers/auth.ts b/packages/server/src/modules/studio/controllers/auth.ts
-index baeec19fe..a25934064 100644
+index 5a7f70db3..88b5df44d 100644
 --- a/packages/server/src/modules/studio/controllers/auth.ts
 +++ b/packages/server/src/modules/studio/controllers/auth.ts
-@@ -561,7 +561,7 @@ async function localRelayMachineInfo(url: string) {
+@@ -584,7 +584,7 @@ async function localRelayMachineInfo(url: string) {
  /**
   * POST /api/auth/mcu-login
   * Authenticate with the existing username/password login for an MCU/device.

@@ -1,8 +1,8 @@
 diff --git a/packages/client/src/components/layout/PageSidebarFooter.vue b/packages/client/src/components/layout/PageSidebarFooter.vue
-index c11a6c5b9..562f2c66b 100644
+index e0a0490e1..5ee4a5e1e 100644
 --- a/packages/client/src/components/layout/PageSidebarFooter.vue
 +++ b/packages/client/src/components/layout/PageSidebarFooter.vue
-@@ -21,7 +21,8 @@ let sidebarObserver: ResizeObserver | undefined
+@@ -26,7 +26,8 @@ let sidebarObserver: ResizeObserver | undefined
  const trigger = ref<HTMLButtonElement | null>(null)
  const panel = ref<HTMLElement | null>(null)
  const menuId = useId()
@@ -12,7 +12,7 @@ index c11a6c5b9..562f2c66b 100644
  
  function syncSidebarWidth() {
    const sidebar = footer.value?.parentElement
-@@ -89,7 +90,7 @@ async function focusMenu() {
+@@ -100,7 +101,7 @@ async function focusMenu() {
            @keydown.up.prevent="focusMenu"
            @keydown.down.prevent="focusMenu"
          >
@@ -21,8 +21,7 @@ index c11a6c5b9..562f2c66b 100644
            <span class="account-name">{{ displayName }}</span>
            <svg class="account-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
              <polyline points="6 14 12 8 18 14" />
-@@ -106,11 +107,11 @@ async function focusMenu() {
-         @keydown.esc.stop.prevent="handleEscape"
+@@ -118,7 +119,7 @@ async function focusMenu() {
        >
          <div class="account-menu-heading">
            <div class="local-account-row">
@@ -31,9 +30,6 @@ index c11a6c5b9..562f2c66b 100644
              <div class="account-menu-identity">
                <span class="account-name" :title="displayName">{{ displayName }}</span>
                <span class="account-label">{{ t('settings.tabs.account') }}</span>
-             </div>
-           </div>
-           <WebsiteAccountRow v-if="showMenu" />
 diff --git a/packages/client/src/stores/account.ts b/packages/client/src/stores/account.ts
 index 03e2d14c7..73269c01c 100644
 --- a/packages/client/src/stores/account.ts

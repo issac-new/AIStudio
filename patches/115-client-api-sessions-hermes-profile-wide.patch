@@ -1,11 +1,11 @@
 diff --git a/packages/client/src/api/client.ts b/packages/client/src/api/client.ts
-index fea709538..f3ccd6f03 100644
+index ae82db9ee..34818dcdd 100644
 --- a/packages/client/src/api/client.ts
 +++ b/packages/client/src/api/client.ts
-@@ -152,6 +152,7 @@ function shouldAttachProfileHeader(path: string, options: RequestInit): boolean
- function isProfileWideSessionCollection(pathname: string): boolean {
+@@ -160,6 +160,7 @@ function isProfileWideSessionCollection(pathname: string): boolean {
    return pathname === '/api/studio/sessions' ||
      pathname === '/api/studio/sessions/batch-delete' ||
+     pathname === '/api/studio/sessions/batch-archive' ||
 +    pathname === '/api/studio/sessions/hermes' ||
      pathname === '/api/studio/search/sessions' ||
      pathname === '/api/studio/sessions/search' ||

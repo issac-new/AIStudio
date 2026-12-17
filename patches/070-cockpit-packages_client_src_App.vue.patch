@@ -1,8 +1,8 @@
 diff --git a/packages/client/src/App.vue b/packages/client/src/App.vue
-index 7a6d85742..9004f04ba 100644
+index 1ee9f4be9..ac0a16980 100644
 --- a/packages/client/src/App.vue
 +++ b/packages/client/src/App.vue
-@@ -35,6 +35,7 @@ import { useAppStore } from "@/stores/hermes/app";
+@@ -36,6 +36,7 @@ import { useAppStore } from "@/stores/hermes/app";
  import { useProfilesStore } from "@/stores/hermes/profiles";
  import { usePersonPresenceStore } from '@/stores/hermes/person-presence';
  import { isStoredSuperAdmin } from "@/api/client";
@@ -10,7 +10,7 @@ index 7a6d85742..9004f04ba 100644
  import AuthEventListener from "@/components/auth/AuthEventListener.vue";
  import { desktopBridge } from "@/utils/desktop-bridge";
  import { naiveLocaleFor } from "@/constants/naiveLocale";
-@@ -215,7 +216,7 @@ const showAppSidebar = computed(
+@@ -216,7 +217,7 @@ const showAppSidebar = computed(
    () =>
      !isLoginPage.value &&
      !isStandaloneChatPage.value &&
@@ -19,7 +19,7 @@ index 7a6d85742..9004f04ba 100644
      !usesHermesConfigSidebar.value &&
      !usesEkkoConfigSidebar.value &&
      !usesCodingAgentConfigSidebar.value && !usesPluginSidebar.value,
-@@ -227,8 +228,8 @@ const showMobileMenuButton = computed(
+@@ -228,8 +229,8 @@ const showMobileMenuButton = computed(
    () =>
      !isLoginPage.value &&
      !isStandaloneChatPage.value &&
@@ -29,16 +29,16 @@ index 7a6d85742..9004f04ba 100644
        usesHermesConfigSidebar.value ||
        usesEkkoConfigSidebar.value ||
        usesCodingAgentConfigSidebar.value),
-@@ -288,6 +289,7 @@ watch(
-       appStore.stopHealthPolling();
-       return;
+@@ -293,6 +294,7 @@ watch(
+     if (network?.resume && isStoredSuperAdmin()) {
+       void network.resume().catch(() => undefined);
      }
 +    authStore.fetchUser();
      appStore.loadModels();
      appStore.startHealthPolling();
    },
 diff --git a/packages/client/src/components/hermes/connections/ConnectionsPanel.vue b/packages/client/src/components/hermes/connections/ConnectionsPanel.vue
-index 51b63711c..d1e0abb8c 100644
+index 9d342c7bd..7ac56b3fa 100644
 --- a/packages/client/src/components/hermes/connections/ConnectionsPanel.vue
 +++ b/packages/client/src/components/hermes/connections/ConnectionsPanel.vue
 @@ -8,6 +8,8 @@ import AppConnectionsPanel from '@/components/hermes/connections/AppConnectionsP

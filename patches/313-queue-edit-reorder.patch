@@ -1,16 +1,10 @@
 diff --git a/packages/client/src/components/hermes/chat/MessageQueueFloatPanel.vue b/packages/client/src/components/hermes/chat/MessageQueueFloatPanel.vue
-index 93aefb9c1..17aa7a6cf 100644
+index c5b105e78..295914383 100644
 --- a/packages/client/src/components/hermes/chat/MessageQueueFloatPanel.vue
 +++ b/packages/client/src/components/hermes/chat/MessageQueueFloatPanel.vue
-@@ -1,4 +1,5 @@
- <script setup lang="ts">
-+import { ref } from 'vue'
- import { useI18n } from 'vue-i18n'
- 
- export interface MessageQueueFloatItem {
-@@ -26,9 +27,40 @@ const props = withDefaults(defineProps<{
- const emit = defineEmits<{
+@@ -35,9 +35,40 @@ const emit = defineEmits<{
    insert: [id: string]
+   'insert-safe': [id: string]
    remove: [id: string]
 +  edit: [id: string, content: string]
 +  reorder: [orderedIds: string[]]
@@ -49,7 +43,7 @@ index 93aefb9c1..17aa7a6cf 100644
  function resolvedInsertTitle(item: MessageQueueFloatItem): string {
    return props.insertTitle?.(item) || t('chat.insertQueuedMessage')
  }
-@@ -56,11 +88,41 @@ function resolvedRemoveTitle(item: MessageQueueFloatItem): string {
+@@ -82,26 +113,56 @@ function showActionHint(event: PointerEvent | FocusEvent) {
          v-for="(item, index) in items"
          :key="item.id"
          class="queue-float-item"
@@ -64,7 +58,22 @@ index 93aefb9c1..17aa7a6cf 100644
        >
          <span class="queue-index">{{ item.position || index + 1 }}</span>
          <span v-if="item.secondary" class="queue-agent">{{ item.secondary }}</span>
--        <span class="queue-text">{{ item.text }}</span>
+-        <span class="queue-text" :title="item.text">{{ item.text }}</span>
+-        <button
+-          v-if="canInsert && item.canInsertSafely"
+-          type="button"
+-          class="queue-insert queue-safe"
+-          :class="{ 'queue-insert--active': safeActive && activeInsertId === item.id }"
+-          :disabled="!!activeInsertId"
+-          :title="activeInsertId ? resolvedInsertTitle(item) : t('chat.safeInsertQueuedMessage')"
+-          :aria-label="activeInsertId ? resolvedInsertTitle(item) : t('chat.safeInsertQueuedMessage')"
+-          @click="emit('insert-safe', item.id)"
+-        >
+-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+-            <path d="M10.2 19A8.2 8.2 0 1 1 19 11.5M10.8 6.5v4.4l2.8 1.7" />
+-            <path d="M13.3 18h8.6m-3.6-3.6 3.6 3.6-3.6 3.6" stroke-width="2" />
+-          </svg>
+-        </button>
 +        <template v-if="editingId === item.id">
 +          <textarea
 +            v-model="editDraft"
@@ -88,12 +97,27 @@ index 93aefb9c1..17aa7a6cf 100644
 +            data-testid="queue-edit-btn"
 +            @click="startEdit(item)"
 +          >✎</button>
++          <button
++            v-if="canInsert && item.canInsertSafely"
++            type="button"
++            class="queue-insert queue-safe"
++            :class="{ 'queue-insert--active': safeActive && activeInsertId === item.id }"
++            :disabled="!!activeInsertId"
++            :title="activeInsertId ? resolvedInsertTitle(item) : t('chat.safeInsertQueuedMessage')"
++            :aria-label="activeInsertId ? resolvedInsertTitle(item) : t('chat.safeInsertQueuedMessage')"
++            @click="emit('insert-safe', item.id)"
++          >
++            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
++              <path d="M10.2 19A8.2 8.2 0 1 1 19 11.5M10.8 6.5v4.4l2.8 1.7" />
++              <path d="M13.3 18h8.6m-3.6-3.6 3.6 3.6-3.6 3.6" stroke-width="2" />
++            </svg>
++          </button>
 +        </template>
          <button
            v-if="canInsert"
            type="button"
-@@ -162,6 +224,42 @@ function resolvedRemoveTitle(item: MessageQueueFloatItem): string {
-   overflow-y: auto;
+@@ -196,6 +257,42 @@ function showActionHint(event: PointerEvent | FocusEvent) {
+   overscroll-behavior: contain;
  }
  
 +.queue-edit-input {
@@ -136,10 +160,10 @@ index 93aefb9c1..17aa7a6cf 100644
    display: flex;
    align-items: center;
 diff --git a/packages/server/src/modules/studio/sockets/chat-run.ts b/packages/server/src/modules/studio/sockets/chat-run.ts
-index 573c76c6a..6c7e9fe28 100644
+index 3b094729f..216553af6 100644
 --- a/packages/server/src/modules/studio/sockets/chat-run.ts
 +++ b/packages/server/src/modules/studio/sockets/chat-run.ts
-@@ -418,6 +418,18 @@ function boundedMobileCalendarTimeout(value: unknown): number {
+@@ -465,6 +465,18 @@ function boundedMobileCalendarTimeout(value: unknown): number {
    if (value == null || !Number.isFinite(numeric) || numeric <= 0) return MOBILE_CALENDAR_DEFAULT_TIMEOUT_MS
    return Math.max(MOBILE_CALENDAR_MIN_TIMEOUT_MS, Math.min(MOBILE_CALENDAR_MAX_TIMEOUT_MS, numeric))
  }
@@ -158,7 +182,7 @@ index 573c76c6a..6c7e9fe28 100644
  export class ChatRunSocket {
    private nsp: ReturnType<Server['of']>
    private bridge = createPrimaryAgentBridge()
-@@ -1176,6 +1188,49 @@ export class ChatRunSocket {
+@@ -1416,6 +1428,49 @@ export class ChatRunSocket {
          data.queue_id, data.session_id, state.queue.length)
      })
  
@@ -180,7 +204,7 @@ index 573c76c6a..6c7e9fe28 100644
 +        event: 'run.queued',
 +        session_id: data.session_id,
 +        queue_length: state.queue.length,
-+        queued_messages: this.serializeQueuedMessages(state.queue),
++        queued_messages: this.serializeQueuedMessages(state),
 +      })
 +      logger.info('[chat-run-socket] updated queued run %s for session %s', data.queue_id, data.session_id)
 +    })
@@ -200,7 +224,7 @@ index 573c76c6a..6c7e9fe28 100644
 +        event: 'run.queued',
 +        session_id: data.session_id,
 +        queue_length: state.queue.length,
-+        queued_messages: this.serializeQueuedMessages(state.queue),
++        queued_messages: this.serializeQueuedMessages(state),
 +      })
 +      logger.info('[chat-run-socket] reordered queue for session %s (queue: %d)', data.session_id, state.queue.length)
 +    })

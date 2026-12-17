@@ -1,7 +1,6 @@
 --- a/packages/client/src/components/layout/SidebarAccountControls.vue
 +++ b/packages/client/src/components/layout/SidebarAccountControls.vue
-@@ -56,10 +58,12 @@
- async function handleLogout() {
+@@ -59,6 +59,8 @@
    useRemoteControlStore().reset()
    const userId = getStoredUserId();
    if (userId) await clearThemeBackgroundCache(userId);
@@ -10,9 +9,6 @@
    // The website display belongs to this browser, independently of the local login.
    for (const key of Object.keys(localStorage)) {
      if (key !== viewerStorageKey && !key.startsWith(cloudViewerPrefix)) localStorage.removeItem(key)
-   }
-   window.location.reload();
- }
 --- a/packages/client/src/stores/hermes/auth.ts
 +++ b/packages/client/src/stores/hermes/auth.ts
 @@ -123,6 +123,8 @@
