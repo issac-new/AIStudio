@@ -33,12 +33,13 @@
 - **release:check**：四模块对账全绿（cockpit 0.8.46-studio.1、agent-teams v1.0.6-team.1、ycode 4.2.0、yuan-skill v2.107.7）；`docs:sync` 投影块重写（routes=130）。
 - **R161 轮记档** `skills/swarm-yuan/docs/research/R161-runtime-refresh.md`：5 行进位、17 行零移动、吸收落地 0；src-pins gstack 钉值 6bcda130→552dd40f（轻标签直指提交）；RELEASE-MANIFEST yuan-skill v2.107.7。
 - **四线新窗读数**（`nightly-survey/`）：x402 25c/106f（读数窗至 967776b0）、ARL-Next 2c（wih 引擎未触，移植件不需同步维持）、pi-harness 484c、shirudo 98c/279f——后两线源码级未采（子代理配额），锚不推进，P219 挂账。
+- **P219 补采收口（2026-12-18，子代理两路＋主会话补顶）**：pi-harness 增量窗 67bc0815→77f2d85e0（575c 双路对账、聚类 18 组、锚零语义漂移、p4 npm 仍 404 未发布、必吸收 0／可选 2＋1 扩充登记级）；shirudo 六轮窗 8502f17a→ee42a513（251c/481 文件 +57,429/−8,308、docs 146 占六成、威胁模型 +R30 −U7、必吸收⑤挂卡 P220）；x402 锚补顶 967776b0→b2028c6a（3c 文档级）。三线下次锚分别推进到 77f2d85e0／ee42a513／b2028c6a；报告与逐提交裁决存仓外 delta-pi-harness/（REPORT 增量节）、delta-shirudo/（REPORT 六轮窗节）。上行保留 12-17 夜口径作来历，现行以本条为准。
 - **合并档回归（最终树，`--no-cache`，经回归入口）**：首轮 16 面 13 过 3 红；三红逐一修复后按轴复跑全绿——merge-invariants（设计索引 928→929 漏登记新规格，重渲即过）、sim-gates（integration-retention.test.sh 三断言红为满负载环境抖动，复跑全绿）、vitest（根因两个：手册当前值标签停在 v1.0.5-team.1/v2.107.6、研究档案计数 116→117，七处载体进位＋manual 守门事实清单随载体更新＋zcode 段数守门 989→990 后，12183 例中仅剩的 l2-kit-parity 收据夹具一例为满套件并发下抖动——单跑 12/12 绿、vitest 面复跑 222 秒全绿两次取证）。最终读数：16 面 16 通过。
 - 期间所有当前值语境残留由 P4 守门逐句点名清零（离线模板/团队双语三处/运维参考/研发指南两处/设计导读表/Windows 指引两行），教训：载体进位要用 P4 守门反向扫残留，不能只跑 release:check。
 
 ## 设计文档影响
 
-DESIGN_SYNC: touched——`docs/DESIGN.md` 当前基线段：hermes-agent 行 v1.0.5→v1.0.6，段首核实句更新；与基线提交同批修订。
+DESIGN_SYNC: none——原批次的 touched（`docs/DESIGN.md` 当前基线段 hermes-agent 行进 v1.0.6）已在基线提交 `5cb8859f8a` 与声明同批兑现；本笔及后续 P219 收口笔为台账/规格记录面，不改产品能力与基线事实，无对账点。
 
 ## 任务卡
 
