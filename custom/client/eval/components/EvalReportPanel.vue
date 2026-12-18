@@ -202,6 +202,10 @@ function pct(v: number | null): string {
   return v === null ? '—' : `${Math.round(v * 100)}%`
 }
 
+function pct1(v: number | null | undefined): string {
+  return v === null || v === undefined ? '—' : `${(v * 100).toFixed(1)}%`
+}
+
 // —— 线上证据回填（后续批 B7）——
 const liveTargetQps = ref<number | null>(null)
 const liveAchievedQps = ref<number | null>(null)
@@ -539,12 +543,20 @@ function durationText(ms: number | null): string {
     </div>
 
     <!-- 稳定性读数（京东吸收轮：同输入重复判定 + 参照答案锚定检验） -->
-    <div v-if="run.aggregates.outputStability || run.aggregates.judgeStability" class="eval-report__seg" data-testid="eval-report-stability">
+    <div v-if="run.aggregates.outputStability || run.aggregates.judgeStability || run.aggregates.stabilityDispersion" class="eval-report__seg" data-testid="eval-report-stability">
       <span class="seg__title">{{ L.runs.stabTitle }}</span>
       <span v-if="run.aggregates.outputStability" class="seg__chip" data-testid="eval-stab-output">
         {{ L.runs.stabOutput }}：
         {{ L.runs.stabFlipRate }} {{ pct(run.aggregates.outputStability.flipRate) }}
         <em class="muted">({{ run.aggregates.outputStability.flips }}/{{ run.aggregates.outputStability.checked }}，{{ L.runs.stabRounds }} {{ run.aggregates.outputStability.rounds }})</em>
+      </span>
+      <span v-if="run.aggregates.stabilityDispersion" class="seg__chip" data-testid="eval-stab-dispersion">
+        {{ L.runs.stabDispersion }}：
+        {{ L.runs.stabDispersionVal
+          .replace('{median}', pct1(run.aggregates.stabilityDispersion.worstMedianAbsDeviation))
+          .replace('{p90}', pct1(run.aggregates.stabilityDispersion.worstP90AbsDeviation))
+          .replace('{max}', pct1(run.aggregates.stabilityDispersion.worstMaxAbsDeviation)) }}
+        <em class="muted">({{ run.aggregates.stabilityDispersion.attempts }})</em>
       </span>
       <span v-if="run.aggregates.judgeStability" class="seg__chip" data-testid="eval-stab-refleak">
         {{ L.runs.stabRefLeak }}：

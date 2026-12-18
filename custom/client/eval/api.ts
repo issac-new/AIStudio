@@ -103,6 +103,8 @@ export interface AggregatesDto {
   judgeStability?: { checked: number; flips: number; flipRate: number | null }
   /** 输出稳定性（同输入重复判定）：未开启 retest 时缺省。 */
   outputStability?: { rounds: number; checked: number; flips: number; flipRate: number | null }
+  /** 复测分数波动（各 attempt 最坏值）：无读数时缺省。 */
+  stabilityDispersion?: { attempts: number; worstMedianAbsDeviation: number; worstP90AbsDeviation: number; worstMaxAbsDeviation: number }
   processMetrics?: { toolHeadAccuracy: number | null; trajectoryMatchScore: number | null; attemptsCompared: number }
   sixDimensions?: Array<{ dim: string; value: number | null; basis: string; instrumented: boolean }>
   releaseGate?: {

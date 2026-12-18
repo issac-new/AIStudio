@@ -16,6 +16,7 @@
 //   2. 「生产比例按设计值、无生产分布对照」：黄金集 10/10/10 是设计值配比
 //      （golden-set.ts），未与生产问题分布做对照校准——配比不能宣称代表生产分布。
 import type { ReflowOrigin } from './origin'
+import type { StabilityDispersion, StabilityDispersionSummary } from './stability-dispersion'
 export type { ReflowOrigin } from './origin'
 
 /** 评测集双轨：E2E=任务级（拉警报），Process=模块级（定位责任方）。 */
@@ -490,6 +491,10 @@ export interface Attempt {
     referenceLeak?: { checked: number; flips: number; ids: string[] }
     /** 同输入重复判定读数（仅 stabilityRetest ≥2 时记录；观测读数不改判词）。 */
     outputStability?: { rounds: number; checked: number; flips: number }
+    /** 初始裁判未决断言的终审仲裁留痕（仅配置 judgeArbiterModel 时出现）。 */
+    arbitration?: { model: string; asked: number; decided: number; failed?: boolean }
+    /** 同输入复测的分数波动（仅 stabilityRetest ≥2 且至少两轮在线时出现）。 */
+    stabilityDispersion?: StabilityDispersion
   }
   passed?: boolean
   judgedAt?: number
@@ -556,6 +561,8 @@ export interface RunAggregates {
   judgeStability?: JudgeStability
   /** 输出稳定性（同输入重复判定，京东「稳定性也是指标」）：未开启 retest 时缺省。 */
   outputStability?: OutputStability
+  /** 复测分数波动聚合（各 attempt 最坏值）：无读数时缺省。 */
+  stabilityDispersion?: StabilityDispersionSummary
   /** 难度分桶（京东「诚实的难度分级」）：显式标注 P0-P3 才分桶，全未标注缺省不产噪。 */
   byDifficulty?: Array<{ tier: DifficultyTier | 'untagged'; taskCount: number; passAtK: number | null }>
   /** 责任角色分桶（京东「归因按角色切」）：失败按标注角色归因直达责任方；全未标注缺省。 */
@@ -782,6 +789,11 @@ export interface EvalConfig {
    * 默认单模型；单模型失败 fail-soft 由其余模型承接（腾讯启示：裁判与被评隔离的轻量形）。
    */
   judgeModels: string[]
+  /**
+   * 终审裁判模型（EVAL_JUDGE_ARBITER_MODEL；缺省不配置）：初始裁判未决的断言
+   * （平票/灰区/缺席）只在此配置时交终审判一次；缺省行为与今日相同。
+   */
+  judgeArbiterModel?: string
   judgeTimeoutMs: number
   /** S1 noul 概率三段映射：≥tauYes → yes；≤tauNo → no；灰区 → unknown。 */
   tauYes: number
@@ -813,10 +825,12 @@ export function loadEvalConfig(): EvalConfig {
   const judgeModels = modelsEnv
     ? modelsEnv.split(',').map((s) => s.trim()).filter(Boolean)
     : [judgeModel]
+  const judgeArbiterModel = process.env.EVAL_JUDGE_ARBITER_MODEL?.trim()
   return {
     judgeBaseUrl: process.env.EVAL_JUDGE_BASE_URL?.trim() || 'http://127.0.0.1:8000',
     judgeModel,
     judgeModels,
+    ...(judgeArbiterModel ? { judgeArbiterModel } : {}),
     judgeTimeoutMs: num('EVAL_JUDGE_TIMEOUT_MS', 12000),
     tauYes: num('EVAL_TAU_YES', 0.75),
     tauNo: num('EVAL_TAU_NO', 0.25),

@@ -13,6 +13,7 @@ import { byDifficultyOf, byExceptionOf, byLinkOf, byRoleOf, processMetricsOf, si
 import { actionLinksOf } from './actions'
 import { pyramidOf } from './pyramid'
 import { evaluateReleaseGate, loadReleaseGateConfig } from './releaseGate'
+import { summarizeDispersion } from './stability-dispersion'
 
 /** attempt 是否通过（断言全对 + outcome 通过）。 */
 export function attemptPassed(task: EvalTask, attempt: Attempt): boolean {
@@ -147,6 +148,13 @@ export function aggregateRun(set: EvalSet, run: EvalRun, config: EvalConfig): Ev
     ? { rounds: outputRounds, checked: outputChecked, flips: outputFlips, flipRate: outputFlips / outputChecked }
     : undefined
 
+  // 复测分数波动（2026-12-18 淘宝吸收 L052，M27）：各 attempt 的波动读数取最坏值汇总。
+  const stabilityDispersion = summarizeDispersion(
+    run.attempts
+      .map((attempt) => attempt.judgeMeta?.stabilityDispersion)
+      .filter((v): v is NonNullable<typeof v> => v !== undefined),
+  )
+
   run.aggregates = {
     taskCount,
     passAt1: passAt1Denom === 0 ? null : passAt1 / passAt1Denom,
@@ -182,6 +190,7 @@ export function aggregateRun(set: EvalSet, run: EvalRun, config: EvalConfig): Ev
     ...(trajectoryDiscipline ? { trajectoryDiscipline } : {}),
     ...(judgeStability ? { judgeStability } : {}),
     ...(outputStability ? { outputStability } : {}),
+    ...(stabilityDispersion ? { stabilityDispersion } : {}),
   }
 
   // 发布门禁（六维分面的 performance 读数复用其 P99/均值比，先算门禁再建分面）；
