@@ -29,6 +29,7 @@
    - `custom/client/eval/__tests__/eval-baidu-report.test.ts`：用例从「包含某百分比」升级为断言完整 chip 文案，并显式断言不含 `%%`、含尝试次数说明——批一的用例只断言包含 `12.5%`，双百分号也能判绿。
    - `custom/server/eval/judge.ts`：`arbitration` 的留痕注释与实现对齐（配置即记录、无未决断言记 `asked: 0`），不改行为。
    - 同批订正本规格「变更」第 2、4 项里与实现不一致的措辞（判词理由的字面、词条键名）。
+8. **终审须与初始裁判不同**（2026-12-18 追加，工作树 `.claude/worktrees/fix-eval-arbiter-distinct`；来自对真实判定日志的核验，读数见「验证」）：`judgeArbiterModel` 与任一初始裁判同名时按未配置处理——不发起终审调用，`judgeMeta.arbitration` 记 `{ model, asked: 0, decided: 0, ignored: 'same_as_judge' }`。`types.ts` 的 `arbitration` 类型随之加可选字段 `ignored?: 'same_as_judge'`。理由：终审发出去的是同一批问句与同一份证据，确定性后端原样返回，随机性后端只是重采样，都不是「第二意见」，却要多付一次判定调用。
 
 ## 决策记录
 
@@ -43,6 +44,7 @@
 | D7 | 成色记「机制落地」；不宣称效力落地；默认行为变更记「无」 | 以合成测试宣称效力落地 | 测试证明接线与算法正确，不等于在真实坏样本上改变过判定；默认配置下判词与门禁完全不变 |
 | D8 | 走查发现的 chip 文案缺陷按本规格追加修正，用例升级为完整文案断言 | 另立规格；或只改文案不动用例 | 缺陷出在批一自己的交付物上，追加修正保持一份决策事实源；只改文案不动用例，下次改模板还会放过 `%%`。用例升级后用变异探针验证：把模板的 `%` 加回去，用例必须判红 |
 | D9 | 在线端到端用协议一致的本地判官桩，不用真实模型 | 加载本机判定模型跑真模型端到端 | 本机判官后端未运行，为一次验证专门加载它的代价（内存与机器余量）不划算。桩验证的是「真实后端 → 真实判官 HTTP 客户端 → 终审与复测 → 聚合 → 接口 → 真实浏览器」这条链，不验证模型判定质量；模型判定质量不在本轮验证范围 |
+| D10 | 终审与任一初始裁判同名时按未配置处理，并在留痕里标 `ignored: 'same_as_judge'` | 照常调用；或在配置加载时报错 | 照常调用等于把同一问句原样再问一遍：确定性后端答案不变，随机性后端只是多一次抽样，还多付一次慢调用。配置加载时报错会让只有一个判定模型的部署连评测都起不来；留痕比报错稳妥，读运行数据的人能看到终审为什么没生效 |
 
 ## 验证
 
@@ -84,13 +86,23 @@ npm run typecheck:harness
   - 变异探针两道：模板占位符后保留 `%` → 用例判红（实际收到 `12.5%%`）；尝试次数还原为裸数字 → 用例判红（实际收到 `(2)`）；两处恢复后 73 例全绿。
   - 复跑走查（探针同步改为整句断言）：31 项全过，面耗时 82 秒（后端冷编译 57 秒）。真实浏览器里 chip 文案为「分数波动（相对中位的绝对偏差）： 中位 12.5% / P90 37.5% / 最大 37.5% (2 次尝试取最坏值)」，chip 520×25 像素、文字无溢出，稳定性段折成两行。截图存 `/Volumes/nvme2230/home-lab/walk-20261218-eval-stab/out2/`。
   - 合并档回归（`npm run regress -- --scope merge`，14:04–14:10，日志 `/Volumes/nvme2230/home-lab/walk-20261218-eval-stab/regress-merge-1.log`）：16 面 16 通过、0 失败、0 未执行——`vitest` 面 1384 文件通过、6 文件跳过，12183 用例通过、15 跳过（336 秒）；sim-gates 31 文件 383 例、qgate 25 文件 249 例、friction-evolution 15 文件 233 例；dependency-audit 6 秒通过。
-- 未做/未验证项：真实判定模型下的在线判分未做（本机判官后端未运行，见 D9）；终审能否在真实争议样本上提高判定准确率没有测，成色仍是机制落地；双轨评测、Agent-as-Judge 主动取证等 16 项挂 P 行；批一与本批的提交都未推送远端（任务卡槽位被在途的发版会话占用，本地 `main` 上的提交随 v1.0.33 发版推送）。
+
+真实判定后端核验（2026-12-18 追加；不加载模型，读本机判定服务的请求日志 `~/.hermes/logs/startlux27-autothink-requests/`（2026-11-10 至 12-09 共 8 个文件）与生产评测库的条数；只出统计，不读证据原文）：
+
+- 样本性质：期间打到判官的 237 次 Eval 判官请求全是自动化测试夹具——只有 15 个不同请求，字段各几十个字，被重复 4 到 171 次，调用方全是 `node`；生产评测库有 14 个评测集、19 次运行、真人判词 0 条，运行时间都在 2026-10-07 至 10-23。结论：本机没有带真值标注的真实评测数据。
+- 确定性：同一个请求被重复 171 次，每次都重新计算（延迟 3 到 759 秒不等），答案完全不变；15 个请求各自重复后 p 的最大漂移为 0。推论：对确定性后端，同输入复测的翻转率与分数波动恒为 0，同模型终审永远定不了案——终审与分数波动这两件机制只对随机性或多裁判后端有效。
+- 延迟：237 次调用中位 46 秒、P90 141 秒，62.9% 超过默认判官超时 12 秒（`EVAL_JUDGE_TIMEOUT_MS`）。只记录，不改默认值。
+- 「变更」第 8 项的读数（工作树 `.claude/worktrees/fix-eval-arbiter-distinct`，基线本地 `main` `ef3513226c`）：
+  - 新增两例：终审与任一初始裁判同名 → 不发起终审调用、平票保持 unknown、留痕 `{model, asked:0, decided:0, ignored:'same_as_judge'}`；单裁判加同名终审 → 灰区不因重问而定案。`custom/server/eval/__tests__` 49 文件 483 例全过，`custom/client/eval/__tests__` 13 文件 73 例全过，白皮书守门 6 例与吸收总账守门 17 例全过，`npm run typecheck:harness` 通过，`npm run typecheck:client:ratchet` 17 ≤ 基线 17；`docs/DESIGN.md` 行数不变（2444）。
+  - 变异探针：去掉同名判断 → 新增两例判红（实际调用序列多出一次同名模型的终审调用 `['m-a','m-b','m-a']`、`['m-solo','m-solo']`）；恢复后全绿。
+  - 合并档回归：待回填。
+- 未做/未验证项：终审在真实争议样本上的准确率无法在本机测——没有带真值标注的真实评测数据，本机也只有一个确定性判定模型，产生不了两路分歧；要测它，需要第二个不同的判定后端和一批带标注的争议样本。成色仍是机制落地。双轨评测、Agent-as-Judge 主动取证等 16 项挂 P 行；批一与后续各批的提交都未推送远端（任务卡槽位被发版会话占用）。
 
 ## 任务卡七项
 
 ### 业务完成条件
 
-- 配置 `EVAL_JUDGE_ARBITER_MODEL` 后，初始两路（或多数决）未决的断言可由终审模型定案并在 `judgeMeta.arbitration` 留痕；未配置时所有既有判分/校准/门禁行为逐字不变。
+- 配置 `EVAL_JUDGE_ARBITER_MODEL` 后，初始两路（或多数决）未决的断言可由终审模型定案并在 `judgeMeta.arbitration` 留痕；终审与任一初始裁判同名时不发起终审调用，留痕标 `ignored: 'same_as_judge'`；未配置时所有既有判分/校准/门禁行为逐字不变。
 - `stabilityRetest` ≥2 时产出 `judgeMeta.stabilityDispersion` 与聚合层 `stabilityDispersion`，含中位、P90、最大绝对偏差；无读数时缺省。
 - Eval 报告面板显示波动 chip；中英文案齐。
 - 吸收总账有 L052 与 P221–P236 行，`custom/__tests__/absorption-ledger.test.ts` 全过；设计文档 4.8 节同步。
@@ -101,7 +113,7 @@ npm run typecheck:harness
 
 ### 工作流边界
 
-在独立 worktree `.claude/worktrees/eval-judge-panel` 做（走查修正批在 `.claude/worktrees/fix-eval-stab-chip-text`）；只改 `custom/server/eval/`、`custom/client/eval/`、`docs/DESIGN.md`、`docs/superpowers/specs/2026-12-18-taobao-ai-native-rd-absorption.md`、`team/shared/research/absorption-ledger.md`、`docs/manuals/aistudio-design-document-index.md`（机械索引）；走查修正批只动其中 `custom/client/eval/`、`custom/server/eval/judge.ts` 的注释与本规格；不碰 `vendor/`、`patches/`、`runtime/`、宿主 `~/.hermes/` 安装树；不改 `team/version.json`；不新增门/脚本/账本/路由/npm script。走查探针与判官桩是仓外一次性件（`/Volumes/nvme2230/home-lab/walk-20261218-eval-stab/`），不入库。
+在独立 worktree `.claude/worktrees/eval-judge-panel` 做（走查修正批在 `.claude/worktrees/fix-eval-stab-chip-text`，终审同名防线在 `.claude/worktrees/fix-eval-arbiter-distinct`）；只改 `custom/server/eval/`、`custom/client/eval/`、`docs/DESIGN.md`、`docs/superpowers/specs/2026-12-18-taobao-ai-native-rd-absorption.md`、`team/shared/research/absorption-ledger.md`、`docs/manuals/aistudio-design-document-index.md`（机械索引）；走查修正批只动其中 `custom/client/eval/`、`custom/server/eval/judge.ts` 的注释与本规格；不碰 `vendor/`、`patches/`、`runtime/`、宿主 `~/.hermes/` 安装树；不改 `team/version.json`；不新增门/脚本/账本/路由/npm script。走查探针与判官桩是仓外一次性件（`/Volumes/nvme2230/home-lab/walk-20261218-eval-stab/`），不入库。
 
 ### 工具与副作用
 
@@ -126,13 +138,15 @@ git worktree、vitest（目标测试）、`npm run typecheck:harness`、`node sc
 - 为加新字段改坏 `outputStability` 旧断言或既有单测——应判不通过。
 - 客户端无读数时仍渲染 0% chip——应判不通过。
 - chip 文案出现双百分号（如 `12.5%%`），或尝试次数只显示裸数字没有说明——应判不通过。
+- 终审与初始裁判同名时仍发起终审调用，或留痕里看不出终审被忽略——应判不通过。
 - 只改代码不改吸收总账/设计文档/机械索引——应判不通过。
 
 ## 设计文档影响
 
-DESIGN_SYNC: none
+DESIGN_SYNC: touched
 
-- 原声明 `touched` 已在批一提交 `86149a827a`（合并 `bdf9377a7c`）兑现：`docs/DESIGN.md` 4.8 节「评测、记忆与经验回流」在「评测读数支持难度和角色分桶、同输入稳定性复测……」一段后补了两句——多轮重复评测增加分数波动读数（中位/P90/最大绝对偏差，见 `custom/server/eval/stability-dispersion.ts`）；初始多裁判未决断言可配独立终审模型（`EVAL_JUDGE_ARBITER_MODEL`，默认关闭），终审只定未决断言且失败保持 unknown。走查修正批只改文案模板、词条与注释，4.8 节的描述不涉及文案字面，设计正本无对账点。
-- `team/shared/research/absorption-ledger.md` 表一 L052 与表二 P221–P236 已在批一入账，走查修正批不改账。
+- `docs/DESIGN.md` 4.8 节终审那一句原地补上「终审模型与任一初始裁判同名时按未配置处理并在留痕标明」，行数不变，白皮书的行号引用不受影响。
+- 批一提交 `86149a827a`（合并 `bdf9377a7c`）已在 4.8 节「评测读数支持难度和角色分桶、同输入稳定性复测……」一段后补了两句——多轮重复评测增加分数波动读数（中位/P90/最大绝对偏差，见 `custom/server/eval/stability-dispersion.ts`）；初始多裁判未决断言可配独立终审模型（`EVAL_JUDGE_ARBITER_MODEL`，默认关闭），终审只定未决断言且失败保持 unknown。走查修正批曾把本声明改为 none；本批再动设计正本，改回 touched。
+- `team/shared/research/absorption-ledger.md` 表一 L052 与表二 P221–P236 已在批一入账，后续各批不改账。
 - `docs/manuals/aistudio-design-document-index.md` 由 `gen-doc-indexes.mjs --write` 重新生成。
 - 数字总账不涉及；`custom/server/AGENTS.md` 不新增域，无需改。

@@ -492,7 +492,14 @@ export interface Attempt {
     /** 同输入重复判定读数（仅 stabilityRetest ≥2 时记录；观测读数不改判词）。 */
     outputStability?: { rounds: number; checked: number; flips: number }
     /** 初始裁判未决断言的终审仲裁留痕（仅配置 judgeArbiterModel 时出现）。 */
-    arbitration?: { model: string; asked: number; decided: number; failed?: boolean }
+    arbitration?: {
+      model: string
+      asked: number
+      decided: number
+      failed?: boolean
+      /** 终审与任一初始裁判同名时按未配置处理：不发起调用，只留这条标记说明为什么没生效。 */
+      ignored?: 'same_as_judge'
+    }
     /** 同输入复测的分数波动（仅 stabilityRetest ≥2 且至少两轮在线时出现）。 */
     stabilityDispersion?: StabilityDispersion
   }
