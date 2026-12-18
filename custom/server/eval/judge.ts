@@ -464,7 +464,7 @@ export async function judgeAttempt(
     /** 复测分数波动读数（同输入多轮，按已检验断言的每轮通过比例算）。 */
     let stabilityDispersion: StabilityDispersion | undefined
     /** 终审仲裁留痕（配置 judgeArbiterModel 即出现；初始无未决断言记 asked 0——区分「终审已配未触发」与「未配终审」）。 */
-    let arbitration: { model: string; asked: number; decided: number; failed?: boolean } | undefined
+    let arbitration: { model: string; asked: number; decided: number; failed?: boolean; ignored?: 'same_as_judge' } | undefined
     /** 被判官终审定案的断言 → 终审模型与 p（用于判词理由与 p 留痕）。 */
     const arbitratedIds = new Map<string, { model: string; p: number }>()
 
@@ -541,7 +541,11 @@ export async function judgeAttempt(
       return { decided, means }
     }
 
-    const arbiterModel = config.judgeArbiterModel?.trim() || undefined
+    // 终审须与初始裁判是不同模型：发出去的是同一批问句与同一份证据，确定性后端原样返回（2026-12-18
+    // 实测本机判定服务同一请求重算 171 次答案不变），随机性后端只是重采样——都不是「第二意见」。
+    // 与任一初始裁判同名时按未配置处理，并在留痕里标 ignored（见 resolveWithArbiter）。
+    const requestedArbiter = config.judgeArbiterModel?.trim() || undefined
+    const arbiterModel = requestedArbiter && !models.includes(requestedArbiter) ? requestedArbiter : undefined
 
     /** 终审问未决断言：与初始裁判同缓存/熔断纪律；熔断打开、调用失败返回 null。 */
     const askArbiter = async (
@@ -588,7 +592,10 @@ export async function judgeAttempt(
     ): Promise<{ decided: Map<string, 'yes' | 'no'>; means: Map<string, number> }> => {
       const decided = new Map(result.decided)
       const means = new Map(result.means)
-      if (!arbiterModel) return { decided, means }
+      if (!arbiterModel) {
+        if (recordMeta && requestedArbiter) arbitration = { model: requestedArbiter, asked: 0, decided: 0, ignored: 'same_as_judge' }
+        return { decided, means }
+      }
       const unresolved = s1Needed.filter((id) => !decided.has(id))
       if (unresolved.length === 0) {
         if (recordMeta) arbitration = { model: arbiterModel, asked: 0, decided: 0 }

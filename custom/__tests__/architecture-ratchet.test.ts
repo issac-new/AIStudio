@@ -29,7 +29,13 @@ function grepCount(pattern: string, paths: string[]): number {
     // a2a/board-ownership parseBoardOwnership 同族——后者属存量基线未排除），非 HTTP 面；
     // 两域的 HTTP 出口在 controller 均走 ok/fail。排除是计数口径归位不是放宽：这批同时
     // 把 exp-controller 的 /extract 失败体转 fail()、注释字面量避让（净 -2 实降）。
-    const out = execFileSync('git', ['grep', '-rn', pattern, '--', ...paths, ':(exclude)custom/server/lib/http.ts', ':(exclude)custom/server/toolcontract/error-envelope.ts', ':(exclude)custom/server/result-contract/result-contract.ts', ':(exclude)custom/server/eval/golden-gate.ts', ':(exclude)custom/server/handoff/handoff-rules.ts', ':(exclude)custom/server/team-library/team-library.ts'], { cwd: ROOT, encoding: 'utf8' })
+    // knowledge/code-facts.ts / knowledge/knowledge-tree.ts（2026-12-18 吸收 L053 知识事实层批；
+    // 主干红清偿规格 2026-12-18-main-red-k19-knowledge-result-unions）同理：normalizeScope（4 处）
+    // 与 validateKnowledgeSkeleton（16 处）是纯函数 Result 联合，两文件 ctx.body 0 处；HTTP 出口在
+    // harness-controller 的 /knowledge-facts 与 /knowledge-facts/expand 走 fail()/ok()。
+    // 该批合并后主干实测 1113＝1093+20：其合并档回归读数取在功能提交之前，git grep 不搜未跟踪
+    // 文件，新增文件当时没被计到。排除是计数口径归位不是放宽，ok:false 上限不动 1093。
+    const out = execFileSync('git', ['grep', '-rn', pattern, '--', ...paths, ':(exclude)custom/server/lib/http.ts', ':(exclude)custom/server/toolcontract/error-envelope.ts', ':(exclude)custom/server/result-contract/result-contract.ts', ':(exclude)custom/server/eval/golden-gate.ts', ':(exclude)custom/server/handoff/handoff-rules.ts', ':(exclude)custom/server/team-library/team-library.ts', ':(exclude)custom/server/knowledge/code-facts.ts', ':(exclude)custom/server/knowledge/knowledge-tree.ts'], { cwd: ROOT, encoding: 'utf8' })
     return out.split('\n').filter(Boolean).length
   } catch {
     return 0

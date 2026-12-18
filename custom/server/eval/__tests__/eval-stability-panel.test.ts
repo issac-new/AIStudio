@@ -244,6 +244,39 @@ describe('judgeArbiterModel：两路初审 + 争议终审', () => {
     expect(r.judgeMeta.arbitration).toBeUndefined()
   })
 
+  it('终审与初始裁判同名 → 视为未配置：不发起终审调用、平票保持 unknown，留痕 ignored', async () => {
+    const calls: string[] = []
+    const ask: AskFn = async (req) => {
+      calls.push(req.model)
+      if (req.model === 'm-a') return { a1: 0.9 }
+      if (req.model === 'm-b') return { a1: 0.1 }
+      throw new Error(`终审不应被调用：${req.model}`)
+    }
+    const task = { ...TASK, rubric: [TASK.rubric[0]] }
+    // m-a 既是初始裁判又被配成终审：同一问句再问一遍不是「第二意见」，只多付一次调用
+    const r = await judgeAttempt(task, { transcript: '证据' }, { config: twoWay('m-a'), ask })
+    expect(calls).toEqual(['m-a', 'm-b'])
+    expect(r.verdicts[0].value).toBe('unknown')
+    expect(r.verdicts[0].reason).not.toContain('终审')
+    expect(r.judgeMeta.arbitration).toEqual({ model: 'm-a', asked: 0, decided: 0, ignored: 'same_as_judge' })
+    expect(r.judgeMeta.online).toBe(true)
+  })
+
+  it('单裁判 + 同名终审：灰区不会因重问而定案，留痕 ignored', async () => {
+    const calls: string[] = []
+    const ask: AskFn = async (req) => {
+      calls.push(req.model)
+      return { a1: 0.5 }
+    }
+    const task = { ...TASK, rubric: [TASK.rubric[0]] }
+    const r = await judgeAttempt(task, { transcript: '证据' }, {
+      config: { ...baseConfig, judgeModels: ['m-solo'], judgeArbiterModel: 'm-solo', cacheTtlMs: 0 }, ask,
+    })
+    expect(calls).toEqual(['m-solo'])
+    expect(r.verdicts[0].value).toBe('unknown')
+    expect(r.judgeMeta.arbitration).toEqual({ model: 'm-solo', asked: 0, decided: 0, ignored: 'same_as_judge' })
+  })
+
   it('loadEvalConfig 读 EVAL_JUDGE_ARBITER_MODEL：有值 trim 后带上，空/缺省无字段', () => {
     const prev = process.env.EVAL_JUDGE_ARBITER_MODEL
     try {
