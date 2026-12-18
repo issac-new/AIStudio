@@ -12,6 +12,7 @@ import type {
 } from './types'
 import { similarityVerdict } from './similarity'
 import { foldRepeats } from '../toolresultguard/fold'
+import { dispersionOf, type StabilityDispersion } from './stability-dispersion'
 import {
   Breaker, TtlCache, clefAsk, sha1Of,
   type ClefJudgeDeps, type EvalJudgeAnswers, type EvalJudgeRequest,
@@ -73,6 +74,8 @@ export interface JudgeAttemptResult {
     models?: string[]
     referenceLeak?: { checked: number; flips: number; ids: string[] }
     outputStability?: { rounds: number; checked: number; flips: number }
+    arbitration?: { model: string; asked: number; decided: number; failed?: boolean }
+    stabilityDispersion?: StabilityDispersion
   }
 }
 
@@ -458,6 +461,12 @@ export async function judgeAttempt(
     let referenceLeak: { checked: number; flips: number; ids: string[] } | undefined
     /** 同输入重复判定读数（stabilityRetest ≥2 且首轮在线时记录）。 */
     let outputStability: { rounds: number; checked: number; flips: number } | undefined
+    /** 复测分数波动读数（同输入多轮，按已检验断言的每轮通过比例算）。 */
+    let stabilityDispersion: StabilityDispersion | undefined
+    /** 终审仲裁留痕（仅配置 judgeArbiterModel 且初始有未决断言时出现）。 */
+    let arbitration: { model: string; asked: number; decided: number; failed?: boolean } | undefined
+    /** 被判官终审定案的断言 → 终审模型与 p（用于判词理由与 p 留痕）。 */
+    const arbitratedIds = new Map<string, { model: string; p: number }>()
 
   if (s1Needed.length > 0) {
     const breaker = deps.breaker ?? (sharedBreaker ??= new Breaker(config.breakerThreshold, config.breakerCooldownMs))
@@ -532,11 +541,88 @@ export async function judgeAttempt(
       return { decided, means }
     }
 
+    const arbiterModel = config.judgeArbiterModel?.trim() || undefined
+
+    /** 终审问未决断言：与初始裁判同缓存/熔断纪律；熔断打开、调用失败返回 null。 */
+    const askArbiter = async (
+      ids: string[],
+      passState: Record<string, unknown>,
+      salt?: string,
+    ): Promise<Map<string, number> | null> => {
+      if (!arbiterModel || ids.length === 0) return null
+      if (breaker.isOpen(now())) return null
+      const arbQuestions = Object.fromEntries(ids.map((id) => [id, questions[id]]))
+      const cacheKey = sha1Of(JSON.stringify({
+        state: passState, questions: arbQuestions, model: arbiterModel, salt: salt ?? null, arbiter: true,
+      }))
+      const collected = new Map<string, number>()
+      const cachedAnswers = cache.get(cacheKey, now())
+      if (cachedAnswers !== undefined) {
+        for (const id of ids) {
+          const p = cachedAnswers[id]
+          if (p !== undefined) collected.set(id, p)
+        }
+        return collected
+      }
+      try {
+        const answers = await ask({ model: arbiterModel, state: passState, questions: arbQuestions }, config)
+        breaker.recordSuccess()
+        cache.set(cacheKey, answers, now())
+        for (const id of ids) {
+          const p = answers[id]
+          if (p !== undefined) collected.set(id, p)
+        }
+        return collected
+      } catch {
+        breaker.recordFailure(now())
+        return null
+      }
+    }
+
+    /** 初始多数决之后，把仍未决的断言交终审（仅配置终审时）；recordMeta 只在首轮留痕。 */
+    const resolveWithArbiter = async (
+      result: { decided: Map<string, 'yes' | 'no'>; means: Map<string, number> },
+      passState: Record<string, unknown>,
+      salt?: string,
+      recordMeta?: boolean,
+    ): Promise<{ decided: Map<string, 'yes' | 'no'>; means: Map<string, number> }> => {
+      const decided = new Map(result.decided)
+      const means = new Map(result.means)
+      if (!arbiterModel) return { decided, means }
+      const unresolved = s1Needed.filter((id) => !decided.has(id))
+      if (unresolved.length === 0) {
+        if (recordMeta) arbitration = { model: arbiterModel, asked: 0, decided: 0 }
+        return { decided, means }
+      }
+      const answers = await askArbiter(unresolved, passState, salt)
+      if (!answers) {
+        if (recordMeta) arbitration = { model: arbiterModel, asked: unresolved.length, decided: 0, failed: true }
+        return { decided, means }
+      }
+      let decidedCount = 0
+      for (const id of unresolved) {
+        const p = answers.get(id)
+        if (p === undefined) continue
+        means.set(id, p)
+        if (p >= config.tauYes) {
+          decided.set(id, 'yes')
+          decidedCount += 1
+          if (recordMeta) arbitratedIds.set(id, { model: arbiterModel, p })
+        } else if (p <= config.tauNo) {
+          decided.set(id, 'no')
+          decidedCount += 1
+          if (recordMeta) arbitratedIds.set(id, { model: arbiterModel, p })
+        }
+      }
+      if (recordMeta) arbitration = { model: arbiterModel, asked: unresolved.length, decided: decidedCount }
+      return { decided, means }
+    }
+
     const first = await runPass(state)
     latencyMs = first.latency
     cached = !first.anyCacheMiss
     online = first.online
-    const firstResult = decideFrom(first.perModel)
+    const firstResult = await resolveWithArbiter(decideFrom(first.perModel), state, undefined, true)
     for (const [id, p] of firstResult.means) s1Values.set(id, p)
     for (const [id, value] of firstResult.decided) s1Decided.set(id, value)
 
@@ -545,7 +631,7 @@ export async function judgeAttempt(
       const stateNoRef = { ...state }
       delete stateNoRef.expected_behavior
       const second = await runPass(stateNoRef)
-      const secondResult = decideFrom(second.perModel)
+      const secondResult = await resolveWithArbiter(decideFrom(second.perModel), stateNoRef)
       const flipped: string[] = []
       let checked = 0
       for (const [id, value] of firstResult.decided) {
@@ -567,13 +653,15 @@ export async function judgeAttempt(
     const retestRounds = Math.max(0, Math.floor(options.stabilityRetest ?? 1) - 1)
     if (retestRounds > 0 && first.online) {
       const flipIds = new Set<string>()
+      const roundDecided: Map<string, 'yes' | 'no'>[] = [firstResult.decided]
       let checkedIds: string[] | null = null
       let roundsDone = 1
       for (let r = 0; r < retestRounds; r += 1) {
         const again = await runPass(state, `retest-${r}`)
         if (!again.online) break
         roundsDone += 1
-        const againResult = decideFrom(again.perModel)
+        const againResult = await resolveWithArbiter(decideFrom(again.perModel), state, `retest-${r}`)
+        roundDecided.push(againResult.decided)
         if (checkedIds === null) {
           checkedIds = [...firstResult.decided.keys()].filter((id) => againResult.decided.has(id))
         }
@@ -583,6 +671,14 @@ export async function judgeAttempt(
       }
       if (checkedIds !== null) {
         outputStability = { rounds: roundsDone, checked: checkedIds.length, flips: flipIds.size }
+        if (checkedIds.length > 0) {
+          const expectById = new Map(task.rubric.map((a) => [a.id, a.expect]))
+          const scores = roundDecided.map((decidedMap) => {
+            const hits = checkedIds.filter((id) => decidedMap.get(id) === expectById.get(id)).length
+            return hits / checkedIds.length
+          })
+          stabilityDispersion = dispersionOf(scores) ?? undefined
+        }
       }
     }
   }
@@ -591,8 +687,10 @@ export async function judgeAttempt(
   const s0ById = new Map(verdicts.map((v) => [v.assertionId, v]))
   const s1Set = new Set(s1Needed)
   const judgeLabel = config.judgeModels.length > 1 ? config.judgeModels.join(',') : config.judgeModel
-  const s1Reason = (value: 'yes' | 'no' | 'unknown', p?: number): string =>
-    `S1 ${value}${p !== undefined ? ` p=${p.toFixed(2)}` : ''}（τyes=${config.tauYes}, τno=${config.tauNo}, model=${judgeLabel}）`
+  const s1Reason = (value: 'yes' | 'no' | 'unknown', p?: number, arbitrated?: { model: string; p: number }): string =>
+    arbitrated
+      ? `S1 ${value} p=${arbitrated.p.toFixed(2)}（终审仲裁 model=${arbitrated.model}；τyes=${config.tauYes}, τno=${config.tauNo}）`
+      : `S1 ${value}${p !== undefined ? ` p=${p.toFixed(2)}` : ''}（τyes=${config.tauYes}, τno=${config.tauNo}, model=${judgeLabel}）`
   const finalVerdicts: AttemptVerdict[] = []
   for (const assertion of task.rubric) {
     const s0Verdict = s0ById.get(assertion.id)
@@ -626,7 +724,7 @@ export async function judgeAttempt(
           assertionId: assertion.id,
           value: s1Value,
           source: 's1',
-          reason: s1Reason(s1Value, p),
+          reason: s1Reason(s1Value, p, arbitratedIds.get(assertion.id)),
           ...(p !== undefined ? { p } : {}),
         })
         continue
@@ -681,6 +779,8 @@ export async function judgeAttempt(
       models: config.judgeModels,
       ...(referenceLeak ? { referenceLeak } : {}),
       ...(outputStability ? { outputStability } : {}),
+      ...(arbitration ? { arbitration } : {}),
+      ...(stabilityDispersion ? { stabilityDispersion } : {}),
     },
   }
 }

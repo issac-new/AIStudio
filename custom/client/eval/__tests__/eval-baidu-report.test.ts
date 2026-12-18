@@ -147,4 +147,25 @@ describe('EvalReportPanel 百度轮渲染（B3/B4）', () => {
     expect(w.find('[data-testid="eval-report-outcome"]').exists()).toBe(false)
     expect(w.find('[data-testid="eval-report-exec"]').exists()).toBe(false)
   })
+
+  it('复测分数波动 chip：有读数时显示中位/P90/最大；无读数不渲染', async () => {
+    vi.mocked(evalApi.getRun).mockResolvedValue({ run: runOf({
+      outputStability: { rounds: 4, checked: 2, flips: 1, flipRate: 0.5 },
+      stabilityDispersion: { attempts: 1, worstMedianAbsDeviation: 0.125, worstP90AbsDeviation: 0.25, worstMaxAbsDeviation: 0.5 },
+    }) } as never)
+    const w = mount(EvalReportPanel, { props: { runId: 'erun-baidu-01' } })
+    await flushPromises()
+    const chip = w.find('[data-testid="eval-stab-dispersion"]')
+    expect(chip.exists()).toBe(true)
+    expect(chip.text()).toContain('12.5%')
+    expect(chip.text()).toContain('25.0%')
+    expect(chip.text()).toContain('50.0%')
+
+    vi.mocked(evalApi.getRun).mockResolvedValue({ run: runOf({
+      outputStability: { rounds: 4, checked: 2, flips: 1, flipRate: 0.5 },
+    }) } as never)
+    const w2 = mount(EvalReportPanel, { props: { runId: 'erun-baidu-01' } })
+    await flushPromises()
+    expect(w2.find('[data-testid="eval-stab-dispersion"]').exists()).toBe(false)
+  })
 })
