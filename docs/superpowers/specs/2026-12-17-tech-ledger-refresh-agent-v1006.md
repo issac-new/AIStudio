@@ -33,7 +33,8 @@
 - **release:check**：四模块对账全绿（cockpit 0.8.46-studio.1、agent-teams v1.0.6-team.1、ycode 4.2.0、yuan-skill v2.107.7）；`docs:sync` 投影块重写（routes=130）。
 - **R161 轮记档** `skills/swarm-yuan/docs/research/R161-runtime-refresh.md`：5 行进位、17 行零移动、吸收落地 0；src-pins gstack 钉值 6bcda130→552dd40f（轻标签直指提交）；RELEASE-MANIFEST yuan-skill v2.107.7。
 - **四线新窗读数**（`nightly-survey/`）：x402 25c/106f（读数窗至 967776b0）、ARL-Next 2c（wih 引擎未触，移植件不需同步维持）、pi-harness 484c、shirudo 98c/279f——后两线源码级未采（子代理配额），锚不推进，P219 挂账。
-- 合并档回归（最终树，`--no-cache`）：随轮推进补记。
+- **合并档回归（最终树，`--no-cache`，经回归入口）**：首轮 16 面 13 过 3 红；三红逐一修复后按轴复跑全绿——merge-invariants（设计索引 928→929 漏登记新规格，重渲即过）、sim-gates（integration-retention.test.sh 三断言红为满负载环境抖动，复跑全绿）、vitest（根因两个：手册当前值标签停在 v1.0.5-team.1/v2.107.6、研究档案计数 116→117，七处载体进位＋manual 守门事实清单随载体更新＋zcode 段数守门 989→990 后，12183 例中仅剩的 l2-kit-parity 收据夹具一例为满套件并发下抖动——单跑 12/12 绿、vitest 面复跑 222 秒全绿两次取证）。最终读数：16 面 16 通过。
+- 期间所有当前值语境残留由 P4 守门逐句点名清零（离线模板/团队双语三处/运维参考/研发指南两处/设计导读表/Windows 指引两行），教训：载体进位要用 P4 守门反向扫残留，不能只跑 release:check。
 
 ## 设计文档影响
 
