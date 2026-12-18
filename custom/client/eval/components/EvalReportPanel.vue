@@ -556,7 +556,7 @@ function durationText(ms: number | null): string {
           .replace('{median}', pct1(run.aggregates.stabilityDispersion.worstMedianAbsDeviation))
           .replace('{p90}', pct1(run.aggregates.stabilityDispersion.worstP90AbsDeviation))
           .replace('{max}', pct1(run.aggregates.stabilityDispersion.worstMaxAbsDeviation)) }}
-        <em class="muted">({{ run.aggregates.stabilityDispersion.attempts }})</em>
+        <em class="muted">({{ L.runs.stabDispersionScope.replace('{n}', String(run.aggregates.stabilityDispersion.attempts)) }})</em>
       </span>
       <span v-if="run.aggregates.judgeStability" class="seg__chip" data-testid="eval-stab-refleak">
         {{ L.runs.stabRefLeak }}：
