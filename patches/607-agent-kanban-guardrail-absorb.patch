@@ -1,8 +1,8 @@
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index f6eaa24ef7..353ad14e7e 100644
+index 9cc80007..0915c100 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
-@@ -150,6 +150,101 @@ def _assert_not_delegated_child_mutation(path: str | Path | None = None) -> None
+@@ -152,6 +152,101 @@ def _assert_not_delegated_child_mutation(path: str | Path | None = None) -> None
          raise PermissionError("delegate_task child contexts cannot mutate Kanban tasks or boards")
  
  
@@ -105,10 +105,10 @@ index f6eaa24ef7..353ad14e7e 100644
      """Best-effort lifecycle hook. Call AFTER the write txn commits (plugins never
      run under the SQLite write lock, always see durable state); failures are
 diff --git a/hermes_cli/kanban_db_connect.py b/hermes_cli/kanban_db_connect.py
-index df71de837c..3f8755bc21 100644
+index f157cba8..da9c7592 100644
 --- a/hermes_cli/kanban_db_connect.py
 +++ b/hermes_cli/kanban_db_connect.py
-@@ -78,6 +78,11 @@ def _sqlite_connect(path: Path) -> sqlite3.Connection:
+@@ -83,6 +83,11 @@ def _sqlite_connect(path: Path) -> sqlite3.Connection:
          with contextlib.suppress(Exception):
              conn.close()
          raise
@@ -122,7 +122,7 @@ index df71de837c..3f8755bc21 100644
  
 diff --git a/tests/hermes_cli/test_kanban_guardrail_contract.py b/tests/hermes_cli/test_kanban_guardrail_contract.py
 new file mode 100644
-index 0000000000..65c83bfa5c
+index 00000000..65c83bfa
 --- /dev/null
 +++ b/tests/hermes_cli/test_kanban_guardrail_contract.py
 @@ -0,0 +1,90 @@

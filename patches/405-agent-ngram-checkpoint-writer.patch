@@ -1,8 +1,8 @@
 diff --git a/agent/conversation_loop.py b/agent/conversation_loop.py
-index 60666cd156..f0155c7ad2 100644
+index 6ebdeb3c..1d7476da 100644
 --- a/agent/conversation_loop.py
 +++ b/agent/conversation_loop.py
-@@ -1689,6 +1689,13 @@ def _run_conversation_turn(
+@@ -1772,6 +1772,13 @@ def _run_conversation_turn(
                  return _ri.result
              if _ri.action == "continue":
                  continue
@@ -17,7 +17,7 @@ index 60666cd156..f0155c7ad2 100644
                  run_tool_round if s.assistant_message.tool_calls else finish_text_response, agent, s
              )
 diff --git a/agent/runaway_guard.py b/agent/runaway_guard.py
-index a2bda853f2..8f16bd8eee 100644
+index a2bda853..8f16bd8e 100644
 --- a/agent/runaway_guard.py
 +++ b/agent/runaway_guard.py
 @@ -38,6 +38,14 @@ RUNAWAY_SIGNALS = (
@@ -162,7 +162,7 @@ index a2bda853f2..8f16bd8eee 100644
      return signal
 diff --git a/agent/session_checkpoint.py b/agent/session_checkpoint.py
 new file mode 100644
-index 0000000000..032f50801c
+index 00000000..032f5080
 --- /dev/null
 +++ b/agent/session_checkpoint.py
 @@ -0,0 +1,308 @@
@@ -475,10 +475,10 @@ index 0000000000..032f50801c
 +        return "no-check"
 +    return "no-anchor"
 diff --git a/agent/turn_finalizer.py b/agent/turn_finalizer.py
-index 9fd39ec52d..bc3f051103 100644
+index b91d191d..445bfea7 100644
 --- a/agent/turn_finalizer.py
 +++ b/agent/turn_finalizer.py
-@@ -192,6 +192,20 @@ def _resolve_budget_fallback(
+@@ -206,6 +206,20 @@ def _resolve_budget_fallback(
      # closed it — the CAS invariant in ``_end_run`` (``WHERE ended_at IS NULL``) guarantees idempotence.
      if _kanban_task:
          _record_kanban_budget_exhausted(_kanban_task, api_call_count, agent.max_iterations, logger)
@@ -501,7 +501,7 @@ index 9fd39ec52d..bc3f051103 100644
  
 diff --git a/tests/agent/test_session_checkpoint.py b/tests/agent/test_session_checkpoint.py
 new file mode 100644
-index 0000000000..fe1bf31732
+index 00000000..fe1bf317
 --- /dev/null
 +++ b/tests/agent/test_session_checkpoint.py
 @@ -0,0 +1,195 @@

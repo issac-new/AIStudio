@@ -1,8 +1,8 @@
 diff --git a/gateway/run_busy.py b/gateway/run_busy.py
-index 3d1c6322..e51aadc2 100644
+index b5157e16..764f5504 100644
 --- a/gateway/run_busy.py
 +++ b/gateway/run_busy.py
-@@ -80,6 +80,29 @@ def _tail_has_slot(tail: str, slot: str) -> bool:
+@@ -66,6 +66,29 @@ def _tail_has_slot(tail: str, slot: str) -> bool:
      return _strip_slot(tail, slot) is not None
  
  
@@ -32,7 +32,7 @@ index 3d1c6322..e51aadc2 100644
  def _same_chat_key_slots(
      key: str, *, prefix: str, chat_id: str, scope_id: Optional[str],
  ) -> Optional[tuple[str, str]]:
-@@ -396,9 +419,10 @@ class GatewayBusySessionMixin:
+@@ -591,9 +614,10 @@ class GatewayBusySessionMixin:
          since_map = getattr(self, "_capacity_retry_since", None)
          if since_map is None:
              since_map = self._capacity_retry_since = {}
@@ -45,7 +45,7 @@ index 3d1c6322..e51aadc2 100644
              not_before = now
          else:
              not_before = now + self.CAPACITY_RETRY_POLL_SEC
-@@ -424,7 +448,7 @@ class GatewayBusySessionMixin:
+@@ -619,7 +643,7 @@ class GatewayBusySessionMixin:
                  queue.pop(0)
                  since_map = getattr(self, "_capacity_retry_since", None)
                  if since_map is not None:

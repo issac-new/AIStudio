@@ -1,8 +1,8 @@
 diff --git a/agent/redact.py b/agent/redact.py
-index a5c32a8ec7..03a59f52ce 100644
+index 522bc888..c663a63a 100644
 --- a/agent/redact.py
 +++ b/agent/redact.py
-@@ -399,6 +399,13 @@ def _should_redact_assignment(key: str, value: str, *, check_keyword: bool) -> b
+@@ -473,6 +473,13 @@ def _should_redact_assignment(key: str, value: str, *, check_keyword: bool) -> b
      # a code snippet, not a leaked secret value.
      if _ENV_LOOKUP_VALUE_RE.match(value):
          return False

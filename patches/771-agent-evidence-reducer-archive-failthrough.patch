@@ -1,5 +1,5 @@
 diff --git a/tools/evidence_reducer.py b/tools/evidence_reducer.py
-index c160f328ce0..f3816e5a0c3 100644
+index c160f328..f3816e5a 100644
 --- a/tools/evidence_reducer.py
 +++ b/tools/evidence_reducer.py
 @@ -180,17 +180,22 @@ def maybe_reduce_observation(content: str, tool_name: str, tool_call_id: str,

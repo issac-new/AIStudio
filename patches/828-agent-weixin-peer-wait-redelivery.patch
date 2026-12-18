@@ -88,12 +88,12 @@ index a7960002..f3b74809 100644
                  adapter.gateway_runner, "_redeliver_failed_obligations_for_platform", None)
              live = adapter._final_delivery_adapter(event.source)
 diff --git a/gateway/run_inbound.py b/gateway/run_inbound.py
-index 9bdaf933..1fbeda0e 100644
+index 6e7d5b9d..21c015f7 100644
 --- a/gateway/run_inbound.py
 +++ b/gateway/run_inbound.py
-@@ -1341,9 +1341,31 @@ class GatewayInboundMixin(
-             await self._send_busy_ack_reply(event, self._delivery_adapter_for(source), notice)
-         return True, await admit_message(authority, event)
+@@ -1363,9 +1363,31 @@ class GatewayInboundMixin(
+             ack.cancel()
+             await asyncio.gather(ack, return_exceptions=True)
  
 +    # swarm:weixin-peer-wait-wake >>>
 +    async def _wake_peer_waiting_on_inbound(self, event: MessageEvent) -> None:
@@ -124,10 +124,10 @@ index 9bdaf933..1fbeda0e 100644
          _admitted = await self._hm_admit_event(event)
          if _admitted is None:
 diff --git a/gateway/run_startup.py b/gateway/run_startup.py
-index 9e59a328..83c3e40e 100644
+index 38312295..5408d748 100644
 --- a/gateway/run_startup.py
 +++ b/gateway/run_startup.py
-@@ -668,7 +668,7 @@ class GatewayStartupMixin:
+@@ -672,7 +672,7 @@ class GatewayStartupMixin:
          # No early return on an empty claim: the boot sweep may have ADOPTED flood-refused rows that are
          # not due yet, and those still need their timer armed below.
          try:
@@ -136,7 +136,7 @@ index 9e59a328..83c3e40e 100644
          except Exception:
              logger.debug("delivery ledger import failed", exc_info=True)
              return 0
-@@ -708,7 +708,14 @@ class GatewayStartupMixin:
+@@ -714,7 +714,14 @@ class GatewayStartupMixin:
                      await self._release_runtime_claim_quiet(
                          row["obligation_id"], "failed to refund unsent relay obligation %s", error=error)
                  else:
@@ -152,7 +152,7 @@ index 9e59a328..83c3e40e 100644
          # Whatever is still waiting on a flood penalty or a retry backoff (adopted at boot, skipped as not
          # yet due, refused again just now) gets a timer, so no rejected reply waits for the next restart.
          with _log_suppressed(logging.DEBUG, "arming flood redelivery timers failed", exc_info=True):
-@@ -765,6 +772,113 @@ class GatewayStartupMixin:
+@@ -771,6 +778,113 @@ class GatewayStartupMixin:
                  row["obligation_id"], row.get("last_error") or "send_path_degraded") for row in owned])
              raise
  

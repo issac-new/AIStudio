@@ -1,6 +1,6 @@
 diff --git a/agent/runaway_guard.py b/agent/runaway_guard.py
 new file mode 100644
-index 0000000000..a2bda853f2
+index 00000000..a2bda853
 --- /dev/null
 +++ b/agent/runaway_guard.py
 @@ -0,0 +1,240 @@
@@ -245,10 +245,10 @@ index 0000000000..a2bda853f2
 +                pass
 +    return signal
 diff --git a/agent/tool_executor.py b/agent/tool_executor.py
-index 549358c918..8d55ce65ec 100644
+index a011566b..7f61ab63 100644
 --- a/agent/tool_executor.py
 +++ b/agent/tool_executor.py
-@@ -1967,6 +1967,14 @@ def _execute_tool_calls_sequential(agent, assistant_message, messages: list, eff
+@@ -2012,6 +2012,14 @@ def _execute_tool_calls_sequential(agent, assistant_message, messages: list, eff
              display_index=i,
              tool_start_time=tool_start_time,
          )
@@ -265,7 +265,7 @@ index 549358c918..8d55ce65ec 100644
              return
 diff --git a/tests/agent/test_runaway_guard.py b/tests/agent/test_runaway_guard.py
 new file mode 100644
-index 0000000000..73b5332fb6
+index 00000000..73b5332f
 --- /dev/null
 +++ b/tests/agent/test_runaway_guard.py
 @@ -0,0 +1,135 @@

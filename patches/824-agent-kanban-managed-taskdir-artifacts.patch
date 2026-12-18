@@ -1,12 +1,8 @@
-# 824（2026-11-29 宿主修复回植批，规格 2026-11-29-host-hotfix-port-v0235）：建卡默认工作区与工作区产物登记——
-# create_task 的 workspace_kind 默认值由 814 带入的 "worktree" 改回 Optional[str] = None（无 default_workdir
-# 的看板建卡不再报错；宿主签名守卫 2026-10-09 立的口径）；_stage_completion_artifacts 对 dir/worktree 任务把
-# 工作区内的声明产物按引用登记为附件（不复制）。来源＝宿主 2026-11-18 提交 5b35f969ab0。须在 814、823 之后。
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index 986264d..1d9ec16 100644
+index ae2d60b7..c5044bc0 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
-@@ -1488,7 +1488,7 @@ def _normalize_required_capabilities(tags: Optional[Iterable[str]]) -> Optional[
+@@ -1448,7 +1448,7 @@ def _normalize_required_capabilities(tags: Optional[Iterable[str]]) -> Optional[
  def create_task(
      conn: sqlite3.Connection, *, title: str, body: Optional[str] = None,
      assignee: Optional[str] = None, created_by: Optional[str] = None,
@@ -15,7 +11,7 @@ index 986264d..1d9ec16 100644
      branch_name: Optional[str] = None, tenant: Optional[str] = None, priority: int = 0,
      parents: Iterable[str] = (), triage: bool = False, idempotency_key: Optional[str] = None,
      max_runtime_seconds: Optional[int] = None, skills: Optional[Iterable[str]] = None,
-@@ -3761,12 +3761,37 @@ def _stage_completion_artifacts(
+@@ -3723,12 +3723,37 @@ def _stage_completion_artifacts(
      re-raises."""
      _persist_scratch_completion_artifacts(conn, task_id, metadata)
      staged = [Path(stored_path) for stored_path in metadata.pop("_staged_artifacts", [])]
@@ -54,10 +50,10 @@ index 986264d..1d9ec16 100644
          # The caller's rollback cleanup cannot see these: its ``staged_copies``
          # is only assigned on a normal return. Deleting here is idempotent with
 diff --git a/tests/tools/test_kanban_tools.py b/tests/tools/test_kanban_tools.py
-index 1c4ad78..f5e3f0d 100644
+index 494e4cbd..5dab2d99 100644
 --- a/tests/tools/test_kanban_tools.py
 +++ b/tests/tools/test_kanban_tools.py
-@@ -262,6 +262,44 @@ def test_complete_reports_registered_attachments(worker_env):
+@@ -263,6 +263,44 @@ def test_complete_reports_registered_attachments(worker_env):
      assert readback["attachments"] == d["attachments"]
  
  
@@ -102,7 +98,7 @@ index 1c4ad78..f5e3f0d 100644
  def test_request_review_rejects_unknown_reviewer_without_mutation(monkeypatch, worker_env, tmp_path):
      """#106163: a non-profile ``reviewer`` (e.g. the literal "reviewer") must be
      refused with an error the model sees, leaving the task running under the
-@@ -775,7 +813,7 @@ def test_create_explicit_scratch_ignores_ambient_board_project(
+@@ -807,7 +845,7 @@ def test_create_explicit_scratch_ignores_ambient_board_project(
          return result["workspace_kind"], result["project_id"]
  
      assert create(**explicit) == ("scratch", None)

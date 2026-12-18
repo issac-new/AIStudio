@@ -1,8 +1,8 @@
 diff --git a/hermes_cli/kanban_db_connect.py b/hermes_cli/kanban_db_connect.py
-index df71de837c..80fa506291 100644
+index da9c7592..f9802e00 100644
 --- a/hermes_cli/kanban_db_connect.py
 +++ b/hermes_cli/kanban_db_connect.py
-@@ -831,7 +831,7 @@ _BASE_TASK_COLUMNS = (
+@@ -860,7 +860,7 @@ _BASE_TASK_COLUMNS = (
      ("created_by", "created_by TEXT"),
      ("started_at", "started_at INTEGER"),
      ("completed_at", "completed_at INTEGER"),
@@ -12,10 +12,10 @@ index df71de837c..80fa506291 100644
      ("claim_lock", "claim_lock TEXT"),
      ("claim_expires", "claim_expires INTEGER"),
 diff --git a/hermes_cli/kanban_db_dispatch.py b/hermes_cli/kanban_db_dispatch.py
-index f26fd2d6e5..798bd2d80f 100644
+index fc233df9..3ae55885 100644
 --- a/hermes_cli/kanban_db_dispatch.py
 +++ b/hermes_cli/kanban_db_dispatch.py
-@@ -2564,10 +2564,11 @@ def _dispatch_once_locked(
+@@ -2355,10 +2355,11 @@ def _dispatch_once_locked(
      board_cap = _resolve_board_concurrency(board)
      board_running: dict[str, int] = {}
      if board_cap is not None:
@@ -30,7 +30,7 @@ index f26fd2d6e5..798bd2d80f 100644
          dry_run=dry_run, ttl_seconds=ttl_seconds, board=board,
          failure_limit=failure_limit, spawn_fn=spawn_fn,
 diff --git a/tests/hermes_cli/test_kanban_db.py b/tests/hermes_cli/test_kanban_db.py
-index 28bd4771bc..8633e22679 100644
+index 346f19c0..45d880ba 100644
 --- a/tests/hermes_cli/test_kanban_db.py
 +++ b/tests/hermes_cli/test_kanban_db.py
 @@ -551,6 +551,7 @@ def test_respawn_guard_ignores_auth_words_in_crashed_worker_output(kanban_home):
@@ -42,7 +42,7 @@ index 28bd4771bc..8633e22679 100644
      kanban_home, monkeypatch, all_assignees_spawnable,
  ):
 diff --git a/tests/hermes_cli/test_kanban_gates.py b/tests/hermes_cli/test_kanban_gates.py
-index fe1f3d4713..3289d02e7c 100644
+index fe1f3d47..3289d02e 100644
 --- a/tests/hermes_cli/test_kanban_gates.py
 +++ b/tests/hermes_cli/test_kanban_gates.py
 @@ -26,6 +26,7 @@ if str(_WORKTREE) not in sys.path:

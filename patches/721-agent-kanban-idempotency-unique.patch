@@ -1,7 +1,8 @@
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
+index cd271522..f6df3a99 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
-@@ -1433,9 +1433,9 @@
+@@ -1393,9 +1393,9 @@ def create_task(
                      if not branch_name:
                          branch_name = _project_branch_name(project_obj, task_id, title)
  
@@ -13,7 +14,7 @@ diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
                          id, title, body, assignee, status, priority,
                          created_by, created_at, workspace_kind, workspace_path,
                          branch_name, project_id, tenant, idempotency_key,
-@@ -1456,6 +1456,18 @@
+@@ -1416,6 +1416,18 @@ def create_task(
                          json.dumps(raci) if isinstance(raci, dict) else None,
                      ),
                  )
@@ -32,7 +33,7 @@ diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
                  for pid in parents:
                      _link(conn, pid, task_id)
                  _append_event(
-@@ -1503,7 +1515,7 @@
+@@ -1463,7 +1475,7 @@ def create_task(
          except sqlite3.IntegrityError:
              if attempt == 1:
                  raise
@@ -42,9 +43,10 @@ diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
  
  def _board_meta_for(board: Optional[str]) -> dict:
 diff --git a/hermes_cli/kanban_db_connect.py b/hermes_cli/kanban_db_connect.py
+index f9802e00..cd460a3d 100644
 --- a/hermes_cli/kanban_db_connect.py
 +++ b/hermes_cli/kanban_db_connect.py
-@@ -9,6 +9,7 @@
+@@ -9,6 +9,7 @@ from __future__ import annotations
  
  import contextlib
  import hashlib
@@ -52,7 +54,7 @@ diff --git a/hermes_cli/kanban_db_connect.py b/hermes_cli/kanban_db_connect.py
  import random
  import re
  import secrets
-@@ -958,6 +959,20 @@
+@@ -987,6 +988,20 @@ def _migrate_add_optional_columns(conn: sqlite3.Connection) -> None:
      conn.execute("CREATE INDEX IF NOT EXISTS idx_tasks_assignee_status ON tasks(assignee, status)")
      conn.execute("CREATE INDEX IF NOT EXISTS idx_tasks_tenant ON tasks(tenant)")
      conn.execute("CREATE INDEX IF NOT EXISTS idx_tasks_idempotency ON tasks(idempotency_key)")

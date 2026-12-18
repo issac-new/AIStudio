@@ -1,5 +1,5 @@
 diff --git a/gateway/kanban_watchers_dispatcher.py b/gateway/kanban_watchers_dispatcher.py
-index 603d9b506a8..753ba15f7ff 100644
+index 603d9b50..753ba15f 100644
 --- a/gateway/kanban_watchers_dispatcher.py
 +++ b/gateway/kanban_watchers_dispatcher.py
 @@ -8,6 +8,7 @@ the singleton lock and the health telemetry; everything that only needs the

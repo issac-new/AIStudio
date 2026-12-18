@@ -1,5 +1,5 @@
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index 3192782d7c0..6795baa776e 100644
+index 3192782d..6795baa7 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
 @@ -535,11 +535,73 @@ def _home_default_board() -> str:
@@ -91,7 +91,7 @@ index 3192782d7c0..6795baa776e 100644
      ):
          found = _existing(candidate)
 diff --git a/tools/kanban_tools.py b/tools/kanban_tools.py
-index 69b24973bbd..56aa394a2eb 100644
+index 69b24973..56aa394a 100644
 --- a/tools/kanban_tools.py
 +++ b/tools/kanban_tools.py
 @@ -533,6 +533,27 @@ def _board(board: Optional[str], *, quiet_close: bool = False):
@@ -170,7 +170,7 @@ index 69b24973bbd..56aa394a2eb 100644
          # Inheritance and explicit subscriptions already encode the delivery policy.
          # Auto-subscribe must not turn a passive destination into an agent wake.
 diff --git a/tools/kanban_tools_schemas.py b/tools/kanban_tools_schemas.py
-index 965f773fd59..56e3bd142ef 100644
+index 965f773f..56e3bd14 100644
 --- a/tools/kanban_tools_schemas.py
 +++ b/tools/kanban_tools_schemas.py
 @@ -18,10 +18,12 @@ _DESC_TASK_ID_DEFAULT = (

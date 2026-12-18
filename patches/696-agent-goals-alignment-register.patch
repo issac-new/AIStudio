@@ -1,5 +1,5 @@
 diff --git a/hermes_cli/goals/manager.py b/hermes_cli/goals/manager.py
-index 401ec62af9f..e2170dfe9e0 100644
+index 401ec62a..e2170dfe 100644
 --- a/hermes_cli/goals/manager.py
 +++ b/hermes_cli/goals/manager.py
 @@ -776,6 +776,60 @@ def load_goal(session_id: str) -> Optional[GoalState]:
@@ -81,7 +81,7 @@ index 401ec62af9f..e2170dfe9e0 100644
      def pause(self, reason: str = "user-paused") -> Optional[GoalState]:
 diff --git a/tests/hermes_cli/test_goals_alignment_ledger.py b/tests/hermes_cli/test_goals_alignment_ledger.py
 new file mode 100644
-index 00000000000..97b701d14cc
+index 00000000..97b701d1
 --- /dev/null
 +++ b/tests/hermes_cli/test_goals_alignment_ledger.py
 @@ -0,0 +1,97 @@

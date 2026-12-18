@@ -1,5 +1,5 @@
 diff --git a/gateway/session_rotation.py b/gateway/session_rotation.py
-index 9c851376927..970750b0d91 100644
+index 9c851376..970750b0 100644
 --- a/gateway/session_rotation.py
 +++ b/gateway/session_rotation.py
 @@ -7,6 +7,12 @@
@@ -60,7 +60,7 @@ index 9c851376927..970750b0d91 100644
      last_marks = book.setdefault("last_watermarks", [])
      if isinstance(watermark, (int, float)) and watermark >= settings["watermark_pct"] * 100:
 diff --git a/tests/gateway/test_session_rotation.py b/tests/gateway/test_session_rotation.py
-index e4ddc6ed65b..1dfc2ec8828 100644
+index e4ddc6ed..1dfc2ec8 100644
 --- a/tests/gateway/test_session_rotation.py
 +++ b/tests/gateway/test_session_rotation.py
 @@ -14,6 +14,7 @@ from gateway.session_rotation import DEFAULTS, should_rotate

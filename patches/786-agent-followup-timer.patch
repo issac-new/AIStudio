@@ -166,10 +166,10 @@ index 67254ef5..ceb928c8 100644
      return _gate(profile_home, lambda store: store.coordination.has_pending_handoffs())
  
 diff --git a/gateway/run_startup.py b/gateway/run_startup.py
-index 32c20962..5c02d3b0 100644
+index a8b683b3..39324ef2 100644
 --- a/gateway/run_startup.py
 +++ b/gateway/run_startup.py
-@@ -1614,7 +1614,8 @@ class GatewayStartupMixin:
+@@ -1620,7 +1620,8 @@ class GatewayStartupMixin:
          "_kanban_notifier_watcher", "_kanban_dispatcher_watcher",
      )
      _POST_RECONNECT_WATCHERS = (

@@ -1,8 +1,8 @@
 diff --git a/gateway/hosted_rooms.py b/gateway/hosted_rooms.py
-index ff481abf1..c522205b8 100644
+index bd07b08b..aaa68b6f 100644
 --- a/gateway/hosted_rooms.py
 +++ b/gateway/hosted_rooms.py
-@@ -866,7 +866,8 @@
+@@ -420,7 +420,8 @@ def rename_room(
  def append_event(
      store: Persistence, *, placement: HostedPlacement, room_id: Any, event_id: Any, kind: Any, actor: Any,
      payload: Any, authority_gateway_id: Any = None, authority_epoch: Any = None, now: float | None = None,
@@ -12,7 +12,7 @@ index ff481abf1..c522205b8 100644
      """Append one immutable event and allocate its per-room sequence atomically; repeating an ``event_id``
      with identical content returns the original, different content fails closed. ``control_reserve`` lets a
      bounded gateway notice use the control headroom, so a room whose log is full can still say why."""
-@@ -883,6 +884,14 @@
+@@ -437,6 +438,14 @@ def append_event(
      authority_epoch = _require_positive_int(authority_epoch, "authority_epoch")
      if not isinstance(payload, dict):
          raise HostedRoomError("payload must be an object")

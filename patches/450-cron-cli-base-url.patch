@@ -1,8 +1,8 @@
 diff --git a/hermes_cli/cron.py b/hermes_cli/cron.py
-index 87dde757b..3edc9a387 100644
+index c0ea82eb..67632bfe 100644
 --- a/hermes_cli/cron.py
 +++ b/hermes_cli/cron.py
-@@ -783,7 +783,8 @@ _JOB_ARG_FIELDS = (("name", "name"), ("deliver", "deliver"), ("failure_deliver",
+@@ -809,7 +809,8 @@ _JOB_ARG_FIELDS = (("name", "name"), ("deliver", "deliver"), ("failure_deliver",
                     ("continuity", "continuity"), ("reasoning_effort", "reasoning_effort"),
                     ("interpreter", "interpreter"), ("timezone", "timezone"),
                     ("grace_minutes", "grace_minutes"), ("catch_up", "catch_up"),
@@ -13,10 +13,10 @@ index 87dde757b..3edc9a387 100644
  
  def _job_api_kwargs(args) -> dict[str, Any]:
 diff --git a/hermes_cli/subcommands/cron.py b/hermes_cli/subcommands/cron.py
-index 629bb72e73..643c09fd32 100644
+index dc46387b..0f4a5567 100644
 --- a/hermes_cli/subcommands/cron.py
 +++ b/hermes_cli/subcommands/cron.py
-@@ -88,6 +88,9 @@ def build_cron_parser(subparsers, *, cmd_cron: Callable) -> None:
+@@ -104,6 +104,9 @@ def build_cron_parser(subparsers, *, cmd_cron: Callable) -> None:
              "`hermes model` changes never touch it. Ignored when --model is given.")
      cron_create.add_argument("--provider", dest="model_provider",
          help="Inference provider paired with --model (e.g. 'openrouter', 'nous').")
@@ -26,7 +26,7 @@ index 629bb72e73..643c09fd32 100644
      cron_create.add_argument("--reasoning-effort", dest="reasoning_effort",
          help="Pin this job's reasoning (thinking) effort: none, minimal, low, "
              "medium, high, xhigh, max, or ultra. Overrides agent.reasoning_effort "
-@@ -182,6 +185,9 @@ def build_cron_parser(subparsers, *, cmd_cron: Callable) -> None:
+@@ -199,6 +202,9 @@ def build_cron_parser(subparsers, *, cmd_cron: Callable) -> None:
      cron_edit.add_argument("--grace-minutes", dest="grace_minutes",
          help="Catch-up window override in minutes (0-1440). 0 = never catch up. "
              "Pass empty string to restore the computed window.")

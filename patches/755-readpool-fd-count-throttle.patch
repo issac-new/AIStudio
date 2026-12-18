@@ -1,8 +1,8 @@
 diff --git a/persistence/sqlite/_state/readpool.py b/persistence/sqlite/_state/readpool.py
-index 1942ff04c2..2877030525 100644
+index a1950412..eafab314 100644
 --- a/persistence/sqlite/_state/readpool.py
 +++ b/persistence/sqlite/_state/readpool.py
-@@ -57,7 +57,7 @@
+@@ -77,7 +77,7 @@ _FD_HEADROOM_RESERVE = 64
  
  # The fd count is a directory listing; cache it briefly so a read burst isn't a
  # syscall per query (staleness lets through at most the ceiling's worth of opens).

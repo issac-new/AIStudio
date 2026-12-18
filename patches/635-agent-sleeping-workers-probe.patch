@@ -1,8 +1,8 @@
 diff --git a/hermes_cli/kanban.py b/hermes_cli/kanban.py
-index 442bc64ad9..87de5869da 100644
+index a0066fad..7ad95f83 100644
 --- a/hermes_cli/kanban.py
 +++ b/hermes_cli/kanban.py
-@@ -626,6 +626,33 @@ def _rows_by_task(conn, table: str, ids: list[str]) -> dict[str, list]:
+@@ -782,6 +782,33 @@ def _rows_by_task(conn, table: str, ids: list[str]) -> dict[str, list]:
      return by
  
  
@@ -37,10 +37,10 @@ index 442bc64ad9..87de5869da 100644
      """PR-4（V8.29 治理轮）：看板写路径启动自检——UDF 注册/守卫触发器/裸连接拒绝
      三面探测，任一失败非零退出（供启动 fail-fast 与 prelaunch 消费）。"""
 diff --git a/hermes_cli/kanban_parser.py b/hermes_cli/kanban_parser.py
-index a5ba663498..dee4aa64be 100644
+index 3f4eae7e..2f46b75b 100644
 --- a/hermes_cli/kanban_parser.py
 +++ b/hermes_cli/kanban_parser.py
-@@ -265,6 +265,10 @@ _SPECS = [
+@@ -291,6 +291,10 @@ _SPECS = [
               help="Release any active claim before reassigning (required if task is running)"),
          _RECLAIM_REASON,
      ], help="Reassign a task to a different profile, optionally reclaiming first"),
@@ -53,7 +53,7 @@ index a5ba663498..dee4aa64be 100644
      _cmd("diagnostics", [
 diff --git a/hermes_cli/kanban_sleeping.py b/hermes_cli/kanban_sleeping.py
 new file mode 100644
-index 0000000000..38c7a0c404
+index 00000000..38c7a0c4
 --- /dev/null
 +++ b/hermes_cli/kanban_sleeping.py
 @@ -0,0 +1,74 @@

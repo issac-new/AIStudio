@@ -1,5 +1,11 @@
 # Changelog
 
+## [v2.107.7] - 2026-12-17
+R161 运行时刷新轮（台账刷新批·二夜查，R160 读数 23 小时后）：5 行升基线，吸收落地 0。门禁数不变，无新增 check_*。
+- **基线升位 4 行**（npm/PyPI/GitHub 多通道实核，2026-12-17 夜）：claude-mem **17.13.0**（npm；42 提交/274 文件）／claude-code-host **2.1.351**（npm）／codex-security **npm-v0.14.1**（npm＋tag 双通道）／dsh **dsh-v0.3.0-rc.4**（rc 即发布通道，R160 同口径；tip 22a53e17f6）／gstack **v1.112.1.0**（轻标签直指提交 552dd40f，11 提交/105 文件）。其余 17 行零移动。
+- **吸收判断**：吸收落地 0（五个移动行均无本仓消费面缺口——claude_mem 适配层 17.13.0 下 add 缺席口径不变；claude-code/codex-security 为 host 接线行按版本轴进位；dsh 为 source 接线行随 rc 通道进位；gstack 为文档引用面）。
+- **随批**：`scripts/src-pins.conf` gstack 随轻标签进位（6bcda130→552dd40f）＋注记更新；`scripts/offline-manifest.conf` R161 注记行；轮记档 `docs/research/R161-runtime-refresh.md`。
+
 ## [v2.107.6] - 2026-12-17
 R160 运行时刷新轮（例行，R159 同型）：7 行升基线，吸收落地 0。门禁数不变（59），无新增 check_*。
 - **基线升位 7 行**（npm/GitHub 多通道实核，2026-12-17）：claude-mem **17.11.0**（npm 12-15T20:28Z，103 提交；npm 跳发 17.5–17.9、GitHub 连发七 tag；17.11.0 两处 worker 起不来的修复：死进程占端口 37777 按空闲算 #7277、卡死 worker 回收同规则＋孤儿 Chroma 进程树 Windows 清扫 #7284，Codex 默认二进制最小 PATH 自查＋doctor 同步 #7288；17.10.0 gbrain 导入 #7273、17.7.0 记忆跟随 git 分支；add 子命令仍缺席，memory-backends.sh 写回口径不变）／ocr **1.14.14**（9 提交两版：#2282 workspace review 钉共享快照、#2250 push 全 PR 审查与行内评论去重、#2303 字面占位符保留）／gstack **v1.112.0.0**（tip 0018547d＝12-17 实测 main 头，55 提交；src-pins 随 tag 提交 6bcda130；tag 后 main 再 +5 提交只记档；#5453 /merge-queue 只读技能、#5481 review-convergence 影子评估器 fail-open 只读、#5476 /autoplan 接受 umask 0077 下 owner 可读件、#5463 Gemini CLI 移除 `$(...)`/`<(...)` 子替换）／impeccable **cli-v4.13.16**（npm latest 12-14T22:57Z 发；4.13.17/18 仅 beta 标签 prerelease 不进位——R157/R159 口径延续；compare 回 diverged（cli 与 skill/engine/ext 多产品线 tag 异链）提交数不据此计）／dsh **dsh-v0.3.0-rc.3**（rc.2 CUA 进插件页＋npm 辅助程序签名＋旧 profile 兼容＋cua-mcp 官方模板；rc.3 CUA 默认启用＋虚拟指针投屏＋四处 CUA 修复）／claude-code **2.1.348**（host 行版本轴）／codex-cli **rust-v0.178.0**（npm 12-15T22:19Z，ahead 224，host 行同上）；零移动 15 行（graphify 0.9.130／GitNexus 1.6.12 license-risk／openspec 2.4.1／comet 0.5.9／gsd-core 1.25.0／codex-security 0.13.0／superpowers v7.1.0／ECC v2.2.3／ruflo v3.88.0／pua v3.5.1／pi v1.10.0／mattpocock-skills v1.3.2 tag 顶持平／diagram-design v2.6.181 tags 接口连续六轮回空、镜像跟 tag 纪律不动），物化 2 行不动，semantica 停升维持（探针 latest v0.8.0 持平）、codegraph 未定 watch 维持（latest v1.6.7 持平）。

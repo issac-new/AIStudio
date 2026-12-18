@@ -1,6 +1,6 @@
 diff --git a/agent/chat_turn_recovery.py b/agent/chat_turn_recovery.py
 new file mode 100644
-index 0000000000..c2a7f6c5a1
+index 00000000..c2a7f6c5
 --- /dev/null
 +++ b/agent/chat_turn_recovery.py
 @@ -0,0 +1,168 @@
@@ -173,10 +173,10 @@ index 0000000000..c2a7f6c5a1
 +        attempts += 1
 +    return attempts
 diff --git a/gateway/run_turn_runner.py b/gateway/run_turn_runner.py
-index ceb4f26746..ccd79cbd94 100644
+index dc0e59b3..a41d164f 100644
 --- a/gateway/run_turn_runner.py
 +++ b/gateway/run_turn_runner.py
-@@ -1031,6 +1031,36 @@ class TurnRunner(GatewayTurnProgressMixin, GatewaySessionAgentMixin):
+@@ -1243,6 +1243,36 @@ class TurnRunner(GatewayTurnProgressMixin, GatewaySessionAgentMixin):
                      result = agent.run_conversation(api_message, **kwargs)
                  finally:
                      agent._silence_marker_needs_reply = False

@@ -1,5 +1,5 @@
 diff --git a/agent/turn_tool_round.py b/agent/turn_tool_round.py
-index 8b41d407..d26704ea 100644
+index c331e206..3ed025ab 100644
 --- a/agent/turn_tool_round.py
 +++ b/agent/turn_tool_round.py
 @@ -47,6 +47,28 @@ class ToolRoundVerdict:
@@ -31,7 +31,7 @@ index 8b41d407..d26704ea 100644
  def run_tool_round(
      agent: Any, *, assistant_message: Any, finish_reason: Any, messages: Any,
      conversation_history: Any, api_call_count: Any, effective_task_id: Any, user_message: Any,
-@@ -182,6 +204,15 @@ def run_tool_round(
+@@ -184,6 +206,15 @@ def run_tool_round(
  
      finish_tool_round(agent)
  
@@ -48,10 +48,10 @@ index 8b41d407..d26704ea 100644
          # Tool result could not be made canonical: never send the in-memory result to
          # the model or project later events from this turn.
 diff --git a/approval/gate.py b/approval/gate.py
-index ce0e2496..ed27628a 100644
+index 953ba715..f39a1920 100644
 --- a/approval/gate.py
 +++ b/approval/gate.py
-@@ -643,6 +643,69 @@ def _user_summary(outcome: str, noun: str = "command") -> str:
+@@ -663,6 +663,69 @@ def _user_summary(outcome: str, noun: str = "command") -> str:
      return t(key, noun=noun_text, window=window)
  
  
@@ -121,7 +121,7 @@ index ce0e2496..ed27628a 100644
  def _denied(message: str, *, pattern_key: str, description: str, outcome: str, noun: str = "command",
              **extra) -> dict:
      """Standard non-consent result: the agent must not retry or rephrase. ``user_summary`` is the
-@@ -1184,6 +1247,22 @@ def _ask_human(spec: _GateSpec, *, command: str, description: str,
+@@ -1204,6 +1267,22 @@ def _ask_human(spec: _GateSpec, *, command: str, description: str,
                              reason=f"approval was withdrawn before the user answered ({decision['cancelled']})",
                              reason_addendum="", timeout_addendum="", deny_reason=None)
              if not decision["resolved"]:
@@ -145,7 +145,7 @@ index ce0e2496..ed27628a 100644
                              reason_addendum="", timeout_addendum=" Silence is not consent.",
                              deny_reason=deny_reason)
 diff --git a/gateway/run.py b/gateway/run.py
-index 9fb43d59..b002af48 100644
+index f18d6fe5..5bf9432e 100644
 --- a/gateway/run.py
 +++ b/gateway/run.py
 @@ -1991,6 +1991,7 @@ from gateway.run_inbound import GatewayInboundMixin
@@ -156,7 +156,7 @@ index 9fb43d59..b002af48 100644
  from gateway.run_agent_cache import GatewayAgentCacheMixin
  from gateway.run_profile_reconcile import GatewayProfileReconcileMixin
  from gateway.run_plugin_rewire import GatewayPluginRewireMixin
-@@ -3110,7 +3111,7 @@ class GatewayRunner(
+@@ -3108,7 +3109,7 @@ class GatewayRunner(
      GatewayAuthorizationMixin, GatewayKanbanWatchersMixin, GatewaySlashCommandsMixin,
      GatewayVoiceMixin, GatewayAdapterLifecycleMixin, GatewayTopicThreadsMixin, GatewayTurnMixin,
      GatewayShutdownMixin, GatewayBusySessionMixin, GatewayConfigLoadersMixin, GatewayStartupMixin,
@@ -291,10 +291,10 @@ index 00000000..c7ec3441
 +            with suppress(Exception):
 +                pass
 diff --git a/gateway/run_startup.py b/gateway/run_startup.py
-index cf0c4446..20502731 100644
+index e66b1ed5..ebeffdb7 100644
 --- a/gateway/run_startup.py
 +++ b/gateway/run_startup.py
-@@ -1610,7 +1610,7 @@ class GatewayStartupMixin:
+@@ -1620,7 +1620,7 @@ class GatewayStartupMixin:
          "_kanban_notifier_watcher", "_kanban_dispatcher_watcher",
      )
      _POST_RECONNECT_WATCHERS = (

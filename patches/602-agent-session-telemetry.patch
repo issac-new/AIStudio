@@ -1,8 +1,8 @@
 diff --git a/gateway/run_turn.py b/gateway/run_turn.py
-index 58ce57122..2edfcf095 100644
+index b0b0c3e7..7e2b3084 100644
 --- a/gateway/run_turn.py
 +++ b/gateway/run_turn.py
-@@ -273,6 +273,10 @@ class GatewayTurnMixin(GatewayBackgroundMixin, GatewayTurnPrepareMixin, GatewayT
+@@ -252,6 +252,10 @@ class GatewayTurnMixin(GatewayBackgroundMixin, GatewayTurnPrepareMixin, GatewayT
              )
              if agent_failed_early and not is_context_overflow_failure and automatic_notices_allowed(source):
                  response = self._hmwa_add_failed_turn_notice(response, self._hmwa_failed_turn_notice(agent_result))
@@ -15,7 +15,7 @@ index 58ce57122..2edfcf095 100644
              )
 diff --git a/gateway/session_telemetry.py b/gateway/session_telemetry.py
 new file mode 100644
-index 0000000000..34b23b06b4
+index 00000000..34b23b06
 --- /dev/null
 +++ b/gateway/session_telemetry.py
 @@ -0,0 +1,188 @@
@@ -209,7 +209,7 @@ index 0000000000..34b23b06b4
 +    _STATE.clear()
 diff --git a/tests/gateway/test_session_telemetry.py b/tests/gateway/test_session_telemetry.py
 new file mode 100644
-index 0000000000..0535728070
+index 00000000..05357280
 --- /dev/null
 +++ b/tests/gateway/test_session_telemetry.py
 @@ -0,0 +1,96 @@

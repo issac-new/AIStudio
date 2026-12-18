@@ -1,5 +1,5 @@
 diff --git a/gateway/session_rotation.py b/gateway/session_rotation.py
-index 663f1ba1a1..9c85137692 100644
+index 663f1ba1..9c851376 100644
 --- a/gateway/session_rotation.py
 +++ b/gateway/session_rotation.py
 @@ -89,6 +89,14 @@ def _load_settings(gateway: Any) -> Dict[str, Any]:
@@ -28,7 +28,7 @@ index 663f1ba1a1..9c85137692 100644
          return RotationDecision(False)
  
 diff --git a/gateway/session_telemetry.py b/gateway/session_telemetry.py
-index 34b23b06b4..4b128a29c6 100644
+index 34b23b06..4b128a29 100644
 --- a/gateway/session_telemetry.py
 +++ b/gateway/session_telemetry.py
 @@ -166,6 +166,12 @@ def record_turn_telemetry(
@@ -45,7 +45,7 @@ index 34b23b06b4..4b128a29c6 100644
          _flush_entry(session_key, entry)
      except Exception:  # noqa: BLE001 - 遥测旁路绝不冒泡
 diff --git a/tests/gateway/test_session_rotation.py b/tests/gateway/test_session_rotation.py
-index e53c47e06c..e4ddc6ed65 100644
+index e53c47e0..e4ddc6ed 100644
 --- a/tests/gateway/test_session_rotation.py
 +++ b/tests/gateway/test_session_rotation.py
 @@ -148,3 +148,19 @@ def test_wiring_run_turn_calls_rotation():

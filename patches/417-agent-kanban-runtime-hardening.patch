@@ -1,5 +1,5 @@
 diff --git a/hermes_cli/kanban.py b/hermes_cli/kanban.py
-index 74459f1a..86696bf4 100644
+index b02fe03b..8b8b8d78 100644
 --- a/hermes_cli/kanban.py
 +++ b/hermes_cli/kanban.py
 @@ -9,6 +9,7 @@ from __future__ import annotations
@@ -73,7 +73,7 @@ index 74459f1a..86696bf4 100644
              creator_task_id=(os.environ.get("HERMES_KANBAN_TASK")
                               if is_dispatcher_owned_worker_context() else None),
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index 565c15d4..99f61d25 100644
+index 71104867..8655c587 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
 @@ -484,6 +484,28 @@ def get_current_board() -> str:
@@ -183,7 +183,7 @@ index 565c15d4..99f61d25 100644
      -- Per-task model override. When set, the dispatcher passes -m <model>
      -- to the worker, overriding the profile's default model. NULL = use
      -- the profile default.
-@@ -1151,6 +1204,7 @@ def create_task(
+@@ -1147,6 +1200,7 @@ def create_task(
      project_source_task_id: Optional[str] = None,
      creator_task_id: Optional[str] = None,
      completion_contract: Optional[str] = None,
@@ -191,7 +191,7 @@ index 565c15d4..99f61d25 100644
  ) -> str:
      """Create a task (optionally under ``parents``); returns its id.
  
-@@ -1258,8 +1312,8 @@ def create_task(
+@@ -1253,8 +1307,8 @@ def create_task(
                          max_runtime_seconds,
                          skills, max_retries, model_override, provider_override,
                          reasoning_effort,
@@ -202,7 +202,7 @@ index 565c15d4..99f61d25 100644
                      """,
                      (
                          task_id, title.strip(), body, assignee, task_status, priority,
-@@ -1269,6 +1323,7 @@ def create_task(
+@@ -1264,6 +1318,7 @@ def create_task(
                          json.dumps(skills_list) if skills_list is not None else None,
                          _opt_int(max_retries), model_override, provider_override, reasoning_effort,
                          1 if goal_mode else 0, _opt_int(goal_max_turns), session_id, completion_contract,
@@ -210,7 +210,7 @@ index 565c15d4..99f61d25 100644
                      ),
                  )
                  for pid in parents:
-@@ -1751,7 +1806,7 @@ def store_attachment_bytes(
+@@ -1746,7 +1801,7 @@ def store_attachment_bytes(
      dest_dir = task_attachments_dir(task_id, board=board)
      dest_dir.mkdir(parents=True, exist_ok=True)
      dest_path = _collision_free_path(dest_dir, safe_name)
@@ -219,7 +219,7 @@ index 565c15d4..99f61d25 100644
      try:
          return add_attachment(
              conn, task_id, filename=dest_path.name, stored_path=str(dest_path.resolve()),
-@@ -2673,68 +2728,77 @@ def complete_task(
+@@ -2668,68 +2723,77 @@ def complete_task(
      acceptance = prepare_acceptance(conn, task_id, expected_run_id, metadata)
      if acceptance is False:
          return False
@@ -358,7 +358,7 @@ index 565c15d4..99f61d25 100644
      _flag_phantom_prose_refs(conn, task_id, run_id, summary, result, verified_cards)
      # Success wipes the breaker counter (history stays on the event log).
      _clear_failure_counter(conn, task_id)
-@@ -2816,14 +2880,24 @@ def _stage_completion_artifacts(
+@@ -2811,14 +2875,24 @@ def _stage_completion_artifacts(
  ) -> list[Path]:
      """Copy scratch artifacts to the attachments dir and record each as an
      attachment row; returns the copies so the caller can discard them if its
@@ -389,7 +389,7 @@ index 565c15d4..99f61d25 100644
      return staged
  
  
-@@ -2963,11 +3037,25 @@ def _persist_scratch_completion_artifacts(
+@@ -2958,11 +3032,25 @@ def _persist_scratch_completion_artifacts(
          problem = None
          if not src.is_file():
              problem = f"declared scratch artifact is unavailable or not a regular file: {artifact}"
@@ -421,10 +421,10 @@ index 565c15d4..99f61d25 100644
              _discard_copies()
              raise ArtifactPreservationError(problem)
 diff --git a/hermes_cli/kanban_db_boards.py b/hermes_cli/kanban_db_boards.py
-index efe8cdad..b3bbd4f0 100644
+index ac5b6e1c..22f2b652 100644
 --- a/hermes_cli/kanban_db_boards.py
 +++ b/hermes_cli/kanban_db_boards.py
-@@ -93,9 +93,7 @@ def write_board_metadata(
+@@ -100,9 +100,7 @@ def write_board_metadata(
          meta["created_at"] = int(time.time())
      path = board_metadata_path(slug)
      path.parent.mkdir(parents=True, exist_ok=True)
@@ -461,7 +461,7 @@ index 046e6308..cde69867 100644
      "scheduled_until",
  )
 diff --git a/hermes_cli/kanban_parser.py b/hermes_cli/kanban_parser.py
-index ac090c85..72856bac 100644
+index 8dfd866a..b9dbaee1 100644
 --- a/hermes_cli/kanban_parser.py
 +++ b/hermes_cli/kanban_parser.py
 @@ -215,6 +215,8 @@ _SPECS = [
@@ -697,7 +697,7 @@ index f82b0daf..62486c90 100644
              created_by=_persisted_identity(), session_id=session_id)
          landed = _fields(kb.get_task(conn, new_tid), _CREATED_FIELDS)
 diff --git a/tools/kanban_tools_schemas.py b/tools/kanban_tools_schemas.py
-index 588510f4..60d48bc7 100644
+index 74b613bd..8e4ce673 100644
 --- a/tools/kanban_tools_schemas.py
 +++ b/tools/kanban_tools_schemas.py
 @@ -503,6 +503,11 @@ KANBAN_CREATE_SCHEMA = _schema(

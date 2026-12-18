@@ -1,8 +1,8 @@
 diff --git a/approval/gate.py b/approval/gate.py
-index 58686445d52..ec5883eee14 100644
+index 6bdc69d9..d6de9717 100644
 --- a/approval/gate.py
 +++ b/approval/gate.py
-@@ -1197,6 +1197,22 @@ def _smart_gate(spec: _GateSpec, command: str, description: str, pattern_key: st
+@@ -1217,6 +1217,22 @@ def _smart_gate(spec: _GateSpec, command: str, description: str, pattern_key: st
      verdict = _smart_verdict(command, description, pattern_key, pattern_keys, session_key)
      if verdict == "approve":
          _reset_denials(session_key)
@@ -26,7 +26,7 @@ index 58686445d52..ec5883eee14 100644
          return {"approved": True, "message": None, "smart_approved": True, "description": description}, False
      if verdict != "deny":
 diff --git a/gateway/run.py b/gateway/run.py
-index 5bf9432ebcb..d690082a37b 100644
+index 5bf9432e..d690082a 100644
 --- a/gateway/run.py
 +++ b/gateway/run.py
 @@ -1512,8 +1512,25 @@ def _multiplex_profile_homes(config: object) -> list[tuple[str, Path]]:
@@ -74,10 +74,10 @@ index 5bf9432ebcb..d690082a37b 100644
                  scopes.append((name, home))
      except Exception:
 diff --git a/hermes_cli/followups.py b/hermes_cli/followups.py
-index c29b8963e1f..292778e994f 100644
+index ff717a76..3195bd19 100644
 --- a/hermes_cli/followups.py
 +++ b/hermes_cli/followups.py
-@@ -107,6 +107,10 @@ def _save(state: FollowupState) -> bool:
+@@ -108,6 +108,10 @@ def _save(state: FollowupState) -> bool:
      if db is None:
          return False
      try:
@@ -89,7 +89,7 @@ index c29b8963e1f..292778e994f 100644
          return True
      except Exception as exc:  # pragma: no cover - defensive
 diff --git a/tools/calls.py b/tools/calls.py
-index c776d913a71..f0ddcf19942 100644
+index c776d913..f0ddcf19 100644
 --- a/tools/calls.py
 +++ b/tools/calls.py
 @@ -272,6 +272,27 @@ def _pre_dispatch_guards(function_name: str, function_args: dict[str, Any], skip

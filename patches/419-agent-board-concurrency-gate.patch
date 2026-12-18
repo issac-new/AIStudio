@@ -1,8 +1,8 @@
 diff --git a/hermes_cli/kanban_db_dispatch.py b/hermes_cli/kanban_db_dispatch.py
-index a972c2fdc2..f26fd2d6e5 100644
+index 56893b05..fc233df9 100644
 --- a/hermes_cli/kanban_db_dispatch.py
 +++ b/hermes_cli/kanban_db_dispatch.py
-@@ -127,6 +127,11 @@ class DispatchResult:
+@@ -93,6 +93,11 @@ class DispatchResult:
      on multi-lane setups, NOT operator-actionable; tracked apart so health
      telemetry can tell "stuck" from "correctly idle"."""
      skipped_per_profile_capped: list[tuple[str, str, int]] = field(default_factory=list)
@@ -14,7 +14,7 @@ index a972c2fdc2..f26fd2d6e5 100644
      """``(task_id, assignee, current_running_count)`` deferred because the
      assignee is at ``kanban.max_in_progress_per_profile``. Picked up on a later
      tick; separate bucket so dashboards show "profile busy" vs "stuck"."""
-@@ -2139,6 +2144,8 @@ def _dispatch_lane_task(
+@@ -1960,6 +1965,8 @@ def _dispatch_lane_task(
      spawn_fn,
      per_profile_cap: Optional[int],
      per_profile_running: dict[str, int],
@@ -23,7 +23,7 @@ index a972c2fdc2..f26fd2d6e5 100644
  ) -> bool:
      """Guard, claim, resolve the workspace and spawn one ready/review row.
      Returns True when a spawn slot was consumed (real or ``dry_run``); every
-@@ -2173,6 +2180,13 @@ def _dispatch_lane_task(
+@@ -1994,6 +2001,13 @@ def _dispatch_lane_task(
          if current >= per_profile_cap:
              result.skipped_per_profile_capped.append((task_id, assignee, current))
              return False
@@ -37,7 +37,7 @@ index a972c2fdc2..f26fd2d6e5 100644
      guard_reason = check_respawn_guard(conn, task_id, lane=lane)
      if guard_reason is not None:
          result.respawn_guarded.append((task_id, guard_reason))
-@@ -2216,6 +2230,8 @@ def _dispatch_lane_task(
+@@ -2037,6 +2051,8 @@ def _dispatch_lane_task(
          # ticks re-query from the DB.
          if per_profile_cap is not None and name:
              per_profile_running[name] = per_profile_running.get(name, 0) + 1
@@ -46,7 +46,7 @@ index a972c2fdc2..f26fd2d6e5 100644
  
      if dry_run:
          result.spawned.append((task_id, assignee, ""))
-@@ -2434,6 +2450,24 @@ def _any_spawnable_review(
+@@ -2225,6 +2241,24 @@ def _any_spawnable_review(
      return False
  
  
@@ -71,7 +71,7 @@ index a972c2fdc2..f26fd2d6e5 100644
  def _resolve_default_assignee(default_assignee: Optional[str], board: Optional[str] = None) -> Optional[str]:
      """``kanban.default_assignee`` when it names a real profile this home may
      claim (``kanban.dispatch_profiles`` gated, same predicate as the spawn
-@@ -2525,10 +2559,20 @@ def _dispatch_once_locked(
+@@ -2316,10 +2350,20 @@ def _dispatch_once_locked(
          board=board,
      ):
          ready_budget = max(spawn_budget - 1, 0)
@@ -94,7 +94,7 @@ index a972c2fdc2..f26fd2d6e5 100644
      spawned = 0
 diff --git a/tests/hermes_cli/test_kanban_board_concurrency.py b/tests/hermes_cli/test_kanban_board_concurrency.py
 new file mode 100644
-index 0000000000..f1863fb54d
+index 00000000..fdc059b7
 --- /dev/null
 +++ b/tests/hermes_cli/test_kanban_board_concurrency.py
 @@ -0,0 +1,101 @@

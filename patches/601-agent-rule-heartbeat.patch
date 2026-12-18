@@ -1,8 +1,8 @@
 diff --git a/agent/agent_init.py b/agent/agent_init.py
-index be91a15eb5..43e4f604f7 100644
+index 3a776c7e..98165c73 100644
 --- a/agent/agent_init.py
 +++ b/agent/agent_init.py
-@@ -1397,6 +1397,12 @@ def _apply_agent_section(agent, _agent_cfg):
+@@ -1202,6 +1202,12 @@ def _apply_agent_section(agent, _agent_cfg):
      agent.budget_warning_ratio = normalize_budget_warning_ratio(
          _agent_section.get("budget_warning_ratio")
      )
@@ -17,7 +17,7 @@ index be91a15eb5..43e4f604f7 100644
      agent._tool_use_enforcement = _agent_section.get("tool_use_enforcement", "auto")
 diff --git a/agent/rule_heartbeat.py b/agent/rule_heartbeat.py
 new file mode 100644
-index 0000000000..76fc98e77f
+index 00000000..76fc98e7
 --- /dev/null
 +++ b/agent/rule_heartbeat.py
 @@ -0,0 +1,152 @@
@@ -174,10 +174,10 @@ index 0000000000..76fc98e77f
 +        return None
 +    return value if value >= 0 else None
 diff --git a/agent/turn_iteration_prep.py b/agent/turn_iteration_prep.py
-index e4a9df850c..4fff99d8d9 100644
+index 3caced51..039bd1fb 100644
 --- a/agent/turn_iteration_prep.py
 +++ b/agent/turn_iteration_prep.py
-@@ -188,6 +188,12 @@ def prepare_iteration(
+@@ -186,6 +186,12 @@ def prepare_iteration(
      # Appended to the newest tool result; never a synthetic user/system row.
      _maybe_inject_iteration_budget_warning(agent, messages)
  
@@ -192,7 +192,7 @@ index e4a9df850c..4fff99d8d9 100644
      # Identity-keyed; a rewritten list breaks the prefix match and forces a re-scan.
 diff --git a/tests/agent/test_rule_heartbeat.py b/tests/agent/test_rule_heartbeat.py
 new file mode 100644
-index 0000000000..25b3359fd9
+index 00000000..25b3359f
 --- /dev/null
 +++ b/tests/agent/test_rule_heartbeat.py
 @@ -0,0 +1,159 @@

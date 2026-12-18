@@ -1,8 +1,8 @@
 diff --git a/agent/system_prompt.py b/agent/system_prompt.py
-index 29b2a4e65d..7d0b679190 100644
+index 4ab22deb..ef7a31df 100644
 --- a/agent/system_prompt.py
 +++ b/agent/system_prompt.py
-@@ -727,6 +727,19 @@ def _join_tier(parts: list[Optional[str]]) -> str:
+@@ -786,6 +786,19 @@ def _join_tier(parts: list[Optional[str]]) -> str:
      return "\n\n".join(p.strip() for p in parts if p and p.strip())
  
  
@@ -22,7 +22,7 @@ index 29b2a4e65d..7d0b679190 100644
  def build_system_prompt_parts(agent: Any, system_message: Optional[str] = None) -> dict[str, str]:
      """Assemble the system prompt as three ordered cache tiers: ``stable`` (identity,
      guidance and the coding brief), ``context`` (caller ``system_message``, project
-@@ -746,6 +759,8 @@ def build_system_prompt_parts(agent: Any, system_message: Optional[str] = None)
+@@ -805,6 +818,8 @@ def build_system_prompt_parts(agent: Any, system_message: Optional[str] = None)
      _help_guidance_slot = len(stable_parts)
      stable_parts.append(HERMES_AGENT_HELP_GUIDANCE_NO_SKILLS)
      stable_parts.extend(_guidance_parts(agent))

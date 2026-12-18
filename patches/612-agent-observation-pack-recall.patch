@@ -376,10 +376,10 @@ index 00000000..5b8761f0
 +registry.register(name="obs_recall", toolset="file", schema=OBS_RECALL_SCHEMA,
 +                  handler=_handle_obs_recall, emoji="🗃️", max_result_size_chars=100_000)
 diff --git a/tools/results.py b/tools/results.py
-index 2796527c..2351aa17 100644
+index 4f5f8ae4..6913b3d2 100644
 --- a/tools/results.py
 +++ b/tools/results.py
-@@ -247,6 +247,9 @@ def truncate_head_tail(text: str, max_chars: int, *, label: str = "OUTPUT") -> s
+@@ -249,6 +249,9 @@ def truncate_head_tail(text: str, max_chars: int, *, label: str = "OUTPUT") -> s
  
  PERSISTED_OUTPUT_TAG = "<persisted-output>"
  PERSISTED_OUTPUT_CLOSING_TAG = "</persisted-output>"
@@ -389,7 +389,7 @@ index 2796527c..2351aa17 100644
  STORAGE_DIR = os.path.join(tempfile.gettempdir(), "hermes-results")
  _ARCHIVE_SUBDIRS = (SPILLOVER_SUBDIR, PRUNED_SUBDIR)
  # Fallback spillover age only (unreadable config); the real default is the session
-@@ -756,6 +759,19 @@ def generate_preview(content: str, max_chars: int = DEFAULT_PREVIEW_SIZE_CHARS)
+@@ -758,6 +761,19 @@ def generate_preview(content: str, max_chars: int = DEFAULT_PREVIEW_SIZE_CHARS)
      return content[:last_nl + 1 if last_nl > max_chars // 2 else max_chars], True
  
  
@@ -409,7 +409,7 @@ index 2796527c..2351aa17 100644
  class _Pageable(NamedTuple):
      """A spill file laid out as ``lead + text + trail``; only ``text`` is the result's own text."""
  
-@@ -949,22 +965,31 @@ def _write_to_sandbox(content: str, remote_path: str, env) -> bool:
+@@ -951,22 +967,31 @@ def _write_to_sandbox(content: str, remote_path: str, env) -> bool:
  
  
  def _build_persisted_message(preview: str, has_more: bool, original_size: int,
@@ -446,7 +446,7 @@ index 2796527c..2351aa17 100644
          + f"\n{PERSISTED_OUTPUT_CLOSING_TAG}")
  
  
-@@ -996,11 +1021,19 @@ def maybe_persist_tool_result(content: str, tool_name: str, tool_use_id: str, en
+@@ -998,11 +1023,19 @@ def maybe_persist_tool_result(content: str, tool_name: str, tool_use_id: str, en
      filename = _safe_result_filename(tool_use_id)
      preview, has_more = _head_tail_preview(page, config.preview_size) or generate_preview(
          persisted_content, max_chars=config.preview_size)

@@ -306,10 +306,10 @@ index 00000000..1229d1b8
 +                logger.debug("dreaming watcher error: %s", exc)
 +            await asyncio.sleep(interval)
 diff --git a/gateway/run_startup.py b/gateway/run_startup.py
-index 5c02d3b0..92f26d40 100644
+index 39324ef2..e66b1ed5 100644
 --- a/gateway/run_startup.py
 +++ b/gateway/run_startup.py
-@@ -1614,7 +1614,7 @@ class GatewayStartupMixin:
+@@ -1620,7 +1620,7 @@ class GatewayStartupMixin:
          "_kanban_notifier_watcher", "_kanban_dispatcher_watcher",
      )
      _POST_RECONNECT_WATCHERS = (

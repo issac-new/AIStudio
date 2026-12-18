@@ -1,5 +1,5 @@
 diff --git a/hermes_cli/goals/manager.py b/hermes_cli/goals/manager.py
-index 87449a55395..401ec62af9f 100644
+index 87449a55..401ec62a 100644
 --- a/hermes_cli/goals/manager.py
 +++ b/hermes_cli/goals/manager.py
 @@ -545,6 +545,11 @@ class GoalState:

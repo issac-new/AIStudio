@@ -1,5 +1,5 @@
 diff --git a/plugins/platforms/matrix/__init__.py b/plugins/platforms/matrix/__init__.py
-index d4f1d7bf0e3..b9ada87394a 100644
+index d4f1d7bf..b9ada873 100644
 --- a/plugins/platforms/matrix/__init__.py
 +++ b/plugins/platforms/matrix/__init__.py
 @@ -1,3 +1,22 @@
@@ -27,7 +27,7 @@ index d4f1d7bf0e3..b9ada87394a 100644
 +    from .adapter import register as _register_platform
 +    _register_platform(ctx)
 diff --git a/plugins/platforms/matrix/plugin.yaml b/plugins/platforms/matrix/plugin.yaml
-index 77d65d93396..54ecfa5a897 100644
+index 77d65d93..54ecfa5a 100644
 --- a/plugins/platforms/matrix/plugin.yaml
 +++ b/plugins/platforms/matrix/plugin.yaml
 @@ -7,8 +7,15 @@ description: >
@@ -49,7 +49,7 @@ index 77d65d93396..54ecfa5a897 100644
      description: "Matrix homeserver URL (e.g. https://matrix.org)"
 diff --git a/plugins/platforms/matrix/tools.py b/plugins/platforms/matrix/tools.py
 new file mode 100644
-index 00000000000..458a388a5b8
+index 00000000..458a388a
 --- /dev/null
 +++ b/plugins/platforms/matrix/tools.py
 @@ -0,0 +1,352 @@

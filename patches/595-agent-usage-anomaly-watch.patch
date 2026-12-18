@@ -1,8 +1,8 @@
 diff --git a/agent/conversation_loop.py b/agent/conversation_loop.py
-index 696e171..89b518b 100644
+index 1d7476da..b93a5aad 100644
 --- a/agent/conversation_loop.py
 +++ b/agent/conversation_loop.py
-@@ -1815,6 +1815,53 @@ def _run_conversation_turn(
+@@ -1799,6 +1799,53 @@ def _run_conversation_turn(
          result.update(error=_COMPRESSION_TIMEOUT_FINAL_RESPONSE, partial=True, compression_exhausted=True)
      return result
  
@@ -56,7 +56,7 @@ index 696e171..89b518b 100644
  
  def run_conversation(
      agent,
-@@ -1849,6 +1896,11 @@ def run_conversation(
+@@ -1833,6 +1880,11 @@ def run_conversation(
  
      # Steer / redirect / interrupt set this mid-turn; the result reports whether the turn ran untouched.
      agent._turn_user_intervened = False
