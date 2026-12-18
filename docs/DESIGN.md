@@ -1526,6 +1526,10 @@ Ycode 分叉（`zcode-patches` 009）直接读取用户目录与工作区的 `.c
 检查规则（hooks）。四层是否真被使用有读数：读取工具在工具边界按路径归层，落
 `.qgate/reads.jsonl`，经 `/api/harness/obs-signals` 的 `contextReads` 面按层与按日呈现。
 读数只用于趋势判断，不参与结算——钩子是 fire-and-forget，事件可能滞后。
+运行期的代码知识事实层从选定源码范围实时确定性抽取静态拓扑（符号、内部导入边）与
+环境变量→符号映射（`custom/server/knowledge/code-facts.ts`），不落盘快照；
+知识中间层按可选专家骨架与算法目录树组织，按预算渐进展开，并以代码事实为准核验锚点
+（`custom/server/knowledge/knowledge-tree.ts`）；只读、不改默认行为（2026-12-18 L053）。
 
 已合入主干的 spec 是有内容收据的：正文规范化后取 blob 哈希，写入
 `.swarm-yuan/spec-receipts.jsonl` 并随提交落盘。收据不符即 drift，只有显式

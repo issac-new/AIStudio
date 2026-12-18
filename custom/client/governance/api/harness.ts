@@ -508,4 +508,115 @@ export function fetchDomainReadiness(): Promise<DomainReadinessReportDto> {
   return request<DomainReadinessReportDto>('/api/harness/domain-readiness')
 }
 
+// ---- 代码知识事实层与知识中间层（2026-12-18 L053 吸收）----
+export interface KnowledgeNodeStatsDto {
+  files: number
+  symbols: number
+  envRefs: number
+  imports: number
+}
+
+export interface KnowledgeSkeletonNodeDto {
+  id: string
+  title: string
+  kind: string
+  summary: string
+  childCount: number
+  stats: KnowledgeNodeStatsDto
+}
+
+export interface KnowledgeFactsReportDto {
+  ok: boolean
+  report: {
+    available: boolean
+    root: string
+    scope: string
+    generatedAt: string
+    stats: {
+      scannedFiles: number
+      skippedFiles: number
+      truncated: boolean
+      maxFiles: number
+      byLanguage: Record<string, number>
+      symbols: number
+      exportedSymbols: number
+      imports: number
+      internalImports: number
+      externalImports: number
+      envRefs: number
+      envKeys: number
+    }
+    skeleton: KnowledgeSkeletonNodeDto[]
+    verification: {
+      nodes: number
+      verified: number
+      stale: number
+      unverifiable: number
+      anchors: number
+      missingAnchors: number
+      lineDrift: number
+    }
+    problems: string[]
+  }
+}
+
+export interface KnowledgeAnchorDto {
+  path: string
+  symbol?: string
+  envKey?: string
+  line?: number
+}
+
+export interface KnowledgeExpandedNodeDto {
+  id: string
+  title: string
+  kind: string
+  depth: number
+  summary: string
+  childCount: number
+  stats: KnowledgeNodeStatsDto
+  detail?: string
+  anchors?: KnowledgeAnchorDto[]
+}
+
+export interface KnowledgeExpandViewDto {
+  nodeId: string
+  nodes: KnowledgeExpandedNodeDto[]
+  chars: number
+  budgetChars: number
+  depth: number
+  includeDetail: boolean
+  truncated: boolean
+  stopReason: 'complete' | 'depth' | 'budget'
+  totalMatched: number
+}
+
+export interface KnowledgeExpandDto {
+  ok: boolean
+  available: boolean
+  view: KnowledgeExpandViewDto | null
+  report?: { scope: string; problems: string[] }
+}
+
+export function fetchKnowledgeFacts(scope?: string): Promise<KnowledgeFactsReportDto> {
+  const q = scope ? `?scope=${encodeURIComponent(scope)}` : ''
+  return request<KnowledgeFactsReportDto>(`/api/harness/knowledge-facts${q}`)
+}
+
+export function expandKnowledgeFacts(params: {
+  scope?: string
+  node?: string
+  depth?: number
+  budget?: number
+  detail?: boolean
+}): Promise<KnowledgeExpandDto> {
+  const qs: string[] = []
+  if (params.scope) qs.push(`scope=${encodeURIComponent(params.scope)}`)
+  if (params.node) qs.push(`node=${encodeURIComponent(params.node)}`)
+  if (params.depth !== undefined) qs.push(`depth=${encodeURIComponent(String(params.depth))}`)
+  if (params.budget !== undefined) qs.push(`budget=${encodeURIComponent(String(params.budget))}`)
+  if (params.detail) qs.push('detail=1')
+  return request<KnowledgeExpandDto>(`/api/harness/knowledge-facts/expand${qs.length > 0 ? `?${qs.join('&')}` : ''}`)
+}
+
 

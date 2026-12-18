@@ -50,6 +50,18 @@ import { collectObsAlerts } from '../obsalerts/collect'
 import { overlayCallgate, parseCallgateRule } from '../callgate/registry'
 import { loadBoardOwnership } from '../a2a/board-ownership'
 import { readDomainReadiness } from '../domain-readiness/domain-readiness'
+import { readFileSync, statSync } from 'node:fs'
+import { resolve as resolvePath } from 'node:path'
+import { repoRoot } from '../lib/upstream'
+import { canonicalScopeOf, scanRepoFacts, scopeProblemOf, type CodeFacts } from '../knowledge/code-facts'
+import {
+  buildKnowledgeTree,
+  expandKnowledgeTree,
+  validateKnowledgeSkeleton,
+  verifyKnowledgeTree,
+  type KnowledgeSkeletonNode,
+  type KnowledgeTree,
+} from '../knowledge/knowledge-tree'
 import { scanExternalSessions } from '../sessionarchive/external-cli-sessions'
 import { ledgerPathForDisplay, listEntries, registerEntry } from '../taskledger/taskledger-store'
 import { summarizeLedger } from '../taskledger/taskledger'
@@ -768,6 +780,161 @@ router.get('/board-ownership', async (ctx) => {
 // 只读、fail-soft；正本缺席/坏 YAML 走 available:false，不造空域。
 router.get('/domain-readiness', (ctx) => {
   ok(ctx, { report: readDomainReadiness() })
+})
+
+// 代码知识事实层与知识中间层（2026-12-18 L053 吸收：淘宝 AI 原生研发 M30/M31/M32 收缩吸收）。
+// 只读：实时有界扫描 scope 内代码文件 → 确定性事实 → 算法/专家骨架树 + 双轨核验；
+// 默认 scope=custom，根取 KNOWLEDGE_FACTS_ROOT 缺省 repoRoot()；可选 KNOWLEDGE_FACTS_SKELETON
+// 指向专家骨架 JSON（坏档记 problem 回落算法树）。不落盘、不写事实快照（避免第二事实源）。
+interface KnowledgeFactsCacheEntry {
+  at: number
+  facts: CodeFacts
+  tree: KnowledgeTree
+  skeletonProblem?: string
+}
+const knowledgeFactsCache = new Map<string, KnowledgeFactsCacheEntry>()
+const KNOWLEDGE_FACTS_CACHE_TTL_MS = 30_000
+const KNOWLEDGE_FACTS_CACHE_MAX = 4
+
+/** 测试隔离：清空知识事实缓存（不同根/scope 本就有不同键，重置防 TTL 内残留）。 */
+export function _resetKnowledgeFactsCacheForTests(): void {
+  knowledgeFactsCache.clear()
+}
+
+function knowledgeFactsRoot(): string {
+  const env = process.env.KNOWLEDGE_FACTS_ROOT?.trim()
+  return env ? resolvePath(env) : repoRoot()
+}
+
+/** 骨架文件指纹（路径＋mtime）：同一根/scope 下骨架被改写会换键，不绕过缓存读旧树。 */
+function skeletonCacheStamp(): { path: string; mtimeMs: number } {
+  const raw = process.env.KNOWLEDGE_FACTS_SKELETON?.trim() ?? ''
+  if (!raw) return { path: '', mtimeMs: 0 }
+  const abs = resolvePath(raw)
+  try {
+    return { path: abs, mtimeMs: statSync(abs).mtimeMs }
+  } catch {
+    return { path: abs, mtimeMs: -1 }
+  }
+}
+
+function loadKnowledgeFacts(scope: string, nowMs: number = Date.now()): KnowledgeFactsCacheEntry {
+  const root = knowledgeFactsRoot()
+  const stamp = skeletonCacheStamp()
+  const key = `${root}\u0000${scope}\u0000${stamp.path}\u0000${stamp.mtimeMs}`
+  const cached = knowledgeFactsCache.get(key)
+  if (cached && nowMs - cached.at < KNOWLEDGE_FACTS_CACHE_TTL_MS) {
+    // LRU 触碰：删后重插，让热键不被新键先挤掉。
+    knowledgeFactsCache.delete(key)
+    knowledgeFactsCache.set(key, cached)
+    return cached
+  }
+  // 先清理过期项，再按上限淘汰最旧键（Map 插入序）。
+  for (const [k, v] of knowledgeFactsCache) {
+    if (nowMs - v.at >= KNOWLEDGE_FACTS_CACHE_TTL_MS) knowledgeFactsCache.delete(k)
+  }
+  while (knowledgeFactsCache.size >= KNOWLEDGE_FACTS_CACHE_MAX) {
+    const oldest = knowledgeFactsCache.keys().next().value
+    if (oldest === undefined) break
+    knowledgeFactsCache.delete(oldest)
+  }
+  const facts = scanRepoFacts(root, { scope })
+  let skeleton: KnowledgeSkeletonNode[] | undefined
+  let skeletonProblem: string | undefined
+  if (stamp.path) {
+    try {
+      const raw = JSON.parse(readFileSync(stamp.path, 'utf8')) as unknown
+      const checked = validateKnowledgeSkeleton(raw)
+      if (checked.ok) skeleton = checked.skeleton
+      else skeletonProblem = `专家骨架无效（${checked.problem}）——回落算法树`
+    } catch (e) {
+      skeletonProblem = `专家骨架读取失败（${e instanceof Error ? e.message : String(e)}）——回落算法树`
+    }
+  }
+  const tree = buildKnowledgeTree(facts, { skeleton })
+  const entry: KnowledgeFactsCacheEntry = { at: nowMs, facts, tree, ...(skeletonProblem ? { skeletonProblem } : {}) }
+  knowledgeFactsCache.set(key, entry)
+  return entry
+}
+
+function queryString(v: unknown): string {
+  return typeof v === 'string' ? v : ''
+}
+
+router.get('/knowledge-facts', (ctx) => {
+  const rawScope = queryString(ctx.query.scope)
+  const scopeInput = rawScope.trim() === '' ? 'custom' : rawScope.trim()
+  const scopeProblem = scopeProblemOf(scopeInput)
+  if (scopeProblem) {
+    fail(ctx, 400, scopeProblem, { code: 'invalid_scope' })
+    return
+  }
+  const scope = canonicalScopeOf(scopeInput) ?? scopeInput
+  const { facts, tree, skeletonProblem } = loadKnowledgeFacts(scope)
+  const verification = verifyKnowledgeTree(tree, facts)
+  const skeleton = tree.root.children.map((n) => ({
+    id: n.id,
+    title: n.title,
+    kind: n.kind,
+    summary: n.summary,
+    childCount: n.children.length,
+    stats: n.stats,
+  }))
+  ok(ctx, {
+    report: {
+      available: facts.available,
+      root: facts.root,
+      scope: facts.scope,
+      generatedAt: facts.generatedAt,
+      stats: facts.stats,
+      skeleton,
+      verification: {
+        nodes: verification.nodes,
+        verified: verification.verified,
+        stale: verification.stale,
+        unverifiable: verification.unverifiable,
+        anchors: verification.anchors,
+        missingAnchors: verification.missingAnchors,
+        lineDrift: verification.lineDrift,
+      },
+      problems: [...facts.problems, ...(skeletonProblem ? [skeletonProblem] : [])],
+    },
+  })
+})
+
+router.get('/knowledge-facts/expand', (ctx) => {
+  const rawScope = queryString(ctx.query.scope)
+  const scopeInput = rawScope.trim() === '' ? 'custom' : rawScope.trim()
+  const scopeProblem = scopeProblemOf(scopeInput)
+  if (scopeProblem) {
+    fail(ctx, 400, scopeProblem, { code: 'invalid_scope' })
+    return
+  }
+  const scope = canonicalScopeOf(scopeInput) ?? scopeInput
+  const { facts, tree } = loadKnowledgeFacts(scope)
+  if (!facts.available) {
+    ok(ctx, {
+      available: false,
+      view: null,
+      report: { scope: facts.scope, problems: facts.problems },
+    })
+    return
+  }
+  const nodeId = queryString(ctx.query.node).trim()
+  const depthRaw = Number(queryString(ctx.query.depth))
+  const budgetRaw = Number(queryString(ctx.query.budget))
+  const detail = queryString(ctx.query.detail) === '1' || queryString(ctx.query.detail) === 'true'
+  const view = expandKnowledgeTree(tree, {
+    ...(nodeId ? { nodeId } : {}),
+    ...(Number.isFinite(depthRaw) && depthRaw > 0 ? { depth: depthRaw } : {}),
+    ...(Number.isFinite(budgetRaw) && budgetRaw > 0 ? { budgetChars: budgetRaw } : {}),
+    includeDetail: detail,
+  })
+  if (!view) {
+    fail(ctx, 404, `知识树节点不存在：${nodeId || '（空）'}`)
+    return
+  }
+  ok(ctx, { available: true, view })
 })
 
 // 外部 CLI 会话索引（2026-10-27 版本差异吸收：kimi-code 2.3.3「导入 Claude Code 与
