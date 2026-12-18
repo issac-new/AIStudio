@@ -95,7 +95,10 @@ npm run typecheck:harness
 - 「变更」第 8 项的读数（工作树 `.claude/worktrees/fix-eval-arbiter-distinct`，基线本地 `main` `ef3513226c`）：
   - 新增两例：终审与任一初始裁判同名 → 不发起终审调用、平票保持 unknown、留痕 `{model, asked:0, decided:0, ignored:'same_as_judge'}`；单裁判加同名终审 → 灰区不因重问而定案。`custom/server/eval/__tests__` 49 文件 483 例全过，`custom/client/eval/__tests__` 13 文件 73 例全过，白皮书守门 6 例与吸收总账守门 17 例全过，`npm run typecheck:harness` 通过，`npm run typecheck:client:ratchet` 17 ≤ 基线 17；`docs/DESIGN.md` 行数不变（2444）。
   - 变异探针：去掉同名判断 → 新增两例判红（实际调用序列多出一次同名模型的终审调用 `['m-a','m-b','m-a']`、`['m-solo','m-solo']`）；恢复后全绿。
-  - 合并档回归：待回填。
+  - 合并档回归（同一棵树 `08de56e29c` 跑了三轮，日志 `/Volumes/nvme2230/home-lab/walk-20261218-eval-stab/regress-merge-3.log`、`-4.log`、`-5.log`）：
+    - 第 3 轮 15/16：`vitest` 面 1384 文件、12185 例通过（含新增两例）；推演门里 `simharness/tests/mx-clean-keep-rooms.test.sh` 第③步「名单外的房间照删」没有过（当时 1 分钟负载均值 184），该用例与本次改动无关，单独复跑 3 次全绿。
+    - 第 4 轮 15/16：推演门通过（87 秒）；依赖审计面因审计源不通报假读数（已知 P210，两个面各报「共 0」）。
+    - 第 5 轮：16 面 16 通过、0 失败、0 未执行（9 面取自同树既往通过）。
 - 未做/未验证项：终审在真实争议样本上的准确率无法在本机测——没有带真值标注的真实评测数据，本机也只有一个确定性判定模型，产生不了两路分歧；要测它，需要第二个不同的判定后端和一批带标注的争议样本。成色仍是机制落地。双轨评测、Agent-as-Judge 主动取证等 16 项挂 P 行；批一与后续各批的提交都未推送远端（任务卡槽位被发版会话占用）。
 
 ## 任务卡七项
