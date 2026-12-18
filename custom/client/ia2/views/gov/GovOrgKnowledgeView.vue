@@ -11,6 +11,7 @@ import OutcomeTeamSection from '@/custom/governance/components/OutcomeTeamSectio
 import ContributionReviewSection from '@/custom/governance/components/ContributionReviewSection.vue'
 import OrgDiagnosisSection from '@/custom/governance/components/OrgDiagnosisSection.vue'
 import KnowledgeGraphSection from '@/custom/governance/components/KnowledgeGraphSection.vue'
+import KnowledgeFactsSection from '@/custom/governance/components/KnowledgeFactsSection.vue'
 import DecisionGraphSection from '@/custom/governance/components/DecisionGraphSection.vue'
 import ExpertiseSection from './ExpertiseSection.vue'
 import PrecedentSection from './PrecedentSection.vue'
@@ -36,6 +37,8 @@ const tabText = useTasksTabsText()
       <ContributionReviewSection />
       <OrgDiagnosisSection />
       <KnowledgeGraphSection />
+      <!-- 代码知识事实层与知识中间层（2026-12-18 吸收 L053） -->
+      <KnowledgeFactsSection />
       <DecisionGraphSection />
       <!-- 协作画像「谁懂什么」（2026-10-23 天猫数字员工两文吸收轮） -->
       <ExpertiseSection />
