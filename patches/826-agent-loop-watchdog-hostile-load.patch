@@ -1,15 +1,8 @@
-# 826（2026-11-29 宿主修复回植批，规格 2026-11-29-host-hotfix-port-v0235）：网关循环看门狗的高负载容忍——
-# 宿主负载远高于核数时（1 分钟负载 ≥ hostile_load_factor × 核数）升级不立即杀进程，最多推迟
-# hostile_load_deferrals 次，避免「重启进同一个过载宿主」的重启风暴（2026-11-05：负载 112 的 16 核机上
-# 66 分钟内网关 PID 变了 8 次）。实现此前只由运行时模板承载（runtime/gateway/shutdown_watchdog.py，无补丁、
-# 无测试），本补丁把它改为补丁承载并补齐 GatewayConfig 字段与测试；模板此后等于注入结果。
-# 来源＝宿主 gateway-loop-watchdog-hostile-load.patch 的 config 与测试两段（run_startup、config_defaults 两段
-# 是上游已有的无关残片，不取）。须在 372 之后（同文件）。
 diff --git a/gateway/config.py b/gateway/config.py
-index 5df6217..6c2eb6a 100644
+index 3625d217..a0398432 100644
 --- a/gateway/config.py
 +++ b/gateway/config.py
-@@ -15,6 +15,8 @@ from enum import Enum
+@@ -16,6 +16,8 @@ from enum import Enum
  from hermes_cli.config import get_hermes_home
  from agent.secret_scope import current_secret_scope, get_secret as _get_secret
  from gateway.shutdown_watchdog import (
@@ -18,7 +11,7 @@ index 5df6217..6c2eb6a 100644
      DEFAULT_LOOP_WATCHDOG_INTERVAL_S,
      DEFAULT_LOOP_WATCHDOG_MAX_STRIKES,
      DEFAULT_LOOP_WATCHDOG_TIMEOUT_S,
-@@ -672,6 +674,8 @@ class GatewayConfig:
+@@ -739,6 +741,8 @@ class GatewayConfig:
      loop_watchdog_probe_interval_s: float = DEFAULT_LOOP_WATCHDOG_INTERVAL_S
      loop_watchdog_probe_timeout_s: float = DEFAULT_LOOP_WATCHDOG_TIMEOUT_S
      loop_watchdog_max_strikes: int = DEFAULT_LOOP_WATCHDOG_MAX_STRIKES
@@ -27,7 +20,7 @@ index 5df6217..6c2eb6a 100644
      # What happens when the LAST messaging adapter goes down. ``exit`` (default) shuts the gateway
      # down with the failure verdict so a supervising service manager (systemd/launchd) restarts it;
      # ``stay_alive`` keeps the process running and leaves recovery to the reconnect watcher — for
-@@ -698,7 +702,8 @@ class GatewayConfig:
+@@ -765,7 +769,8 @@ class GatewayConfig:
          "on_all_adapters_down",
          "room_link_url", "systemd_watchdog_seconds", "loop_watchdog",
          "loop_watchdog_probe_interval_s", "loop_watchdog_probe_timeout_s",
@@ -37,7 +30,7 @@ index 5df6217..6c2eb6a 100644
      )
  
      def __post_init__(self) -> None:
-@@ -785,6 +790,12 @@ class GatewayConfig:
+@@ -852,6 +857,12 @@ class GatewayConfig:
          max_strikes = _coerce_int(pick("loop_watchdog_max_strikes"), DEFAULT_LOOP_WATCHDOG_MAX_STRIKES)
          if not 1 <= max_strikes <= 1000:
              max_strikes = DEFAULT_LOOP_WATCHDOG_MAX_STRIKES
@@ -50,7 +43,7 @@ index 5df6217..6c2eb6a 100644
  
          systemd_watchdog_seconds = coerce_systemd_watchdog_seconds(
              pick("systemd_watchdog_seconds"), key_label("systemd_watchdog_seconds")
-@@ -833,6 +844,8 @@ class GatewayConfig:
+@@ -900,6 +911,8 @@ class GatewayConfig:
              loop_watchdog_probe_interval_s=bounded_float("loop_watchdog_probe_interval_s", DEFAULT_LOOP_WATCHDOG_INTERVAL_S, 1.0, 3600.0),
              loop_watchdog_probe_timeout_s=bounded_float("loop_watchdog_probe_timeout_s", DEFAULT_LOOP_WATCHDOG_TIMEOUT_S, 1.0, 600.0),
              loop_watchdog_max_strikes=max_strikes,
@@ -60,7 +53,7 @@ index 5df6217..6c2eb6a 100644
              max_concurrent_sessions=max_concurrent_sessions,
              unauthorized_dm_behavior=_normalize_choice(data.get("unauthorized_dm_behavior"), UNAUTHORIZED_DM_BEHAVIORS, "pair"),
 diff --git a/gateway/shutdown_watchdog.py b/gateway/shutdown_watchdog.py
-index c4d374e..2a83998 100644
+index d7c88fba..e6c797aa 100644
 --- a/gateway/shutdown_watchdog.py
 +++ b/gateway/shutdown_watchdog.py
 @@ -46,6 +46,15 @@ DEFAULT_LOOP_WATCHDOG_TIMEOUT_S = 10.0
@@ -162,7 +155,7 @@ index c4d374e..2a83998 100644
      ``_FIRE_FORENSICS_BUDGET_S``, so a Python-level stall (wedged log handler, stalled disk) costs
      the forensics, not the exit (#148527).  Returns False when a ``stop()`` won the race against
 diff --git a/tests/gateway/test_loop_liveness_watchdog.py b/tests/gateway/test_loop_liveness_watchdog.py
-index cfe4f52..6408ace 100644
+index 54e073cb..5b290509 100644
 --- a/tests/gateway/test_loop_liveness_watchdog.py
 +++ b/tests/gateway/test_loop_liveness_watchdog.py
 @@ -5,6 +5,7 @@ from __future__ import annotations

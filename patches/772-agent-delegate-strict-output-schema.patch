@@ -1,8 +1,8 @@
 diff --git a/agent/subagents/child_run.py b/agent/subagents/child_run.py
-index 999d404a..1f63224c 100644
+index eb97fb8c..1487f267 100644
 --- a/agent/subagents/child_run.py
 +++ b/agent/subagents/child_run.py
-@@ -743,6 +743,16 @@ def _build_result_entry(
+@@ -760,6 +760,16 @@ def _build_result_entry(
          # for validated output.
          exit_reason = "completed" if result.get("completed", False) else "max_iterations"
          status = "completed" if usable_summary else "failed"
@@ -19,7 +19,7 @@ index 999d404a..1f63224c 100644
  
      _cost = getattr(child, "session_estimated_cost_usd", 0.0)
      _cost_status = getattr(child, "session_cost_status", None)
-@@ -782,6 +792,11 @@ def _build_result_entry(
+@@ -799,6 +809,11 @@ def _build_result_entry(
          _failure_reason = result.get("failure_reason")
          if isinstance(_failure_reason, str) and _failure_reason:
              entry["failure_reason"] = _failure_reason
@@ -32,7 +32,7 @@ index 999d404a..1f63224c 100644
          _resets_at = result.get("failure_resets_at")
          if isinstance(_resets_at, (int, float)) and not isinstance(_resets_at, bool):
 diff --git a/agent/subagents/spawn.py b/agent/subagents/spawn.py
-index 94c7ed53..be93dd62 100644
+index dc2bb6b9..01c60a51 100644
 --- a/agent/subagents/spawn.py
 +++ b/agent/subagents/spawn.py
 @@ -50,6 +50,7 @@ from agent.subagents.registry import (
@@ -43,7 +43,7 @@ index 94c7ed53..be93dd62 100644
  )
  from agent.subagents.tuning import pin_child_service_tier
  from agent.subagents.toolsets import (
-@@ -504,6 +505,7 @@ def _build_children(
+@@ -512,6 +513,7 @@ def _build_children(
      top_role: str, max_iterations: int, parent_agent,
      live_deleg_id: Optional[str], live_writers: list, task_images: Optional[list[Optional[list[str]]]] = None,
      rebuild: Optional[list[dict[str, Any]]] = None,
@@ -51,18 +51,47 @@ index 94c7ed53..be93dd62 100644
  ) -> tuple[list[tuple], Optional[str]]:
      """Build every child on the main thread (construction is not thread-safe), each on its task's route;
      ``(children, None)`` or ``([], error)`` on an explicit-pin preflight failure. ``rebuild`` (action='continue')
-@@ -539,6 +541,10 @@ def _build_children(
-         if _task_schema is not None:
-             with _quiet("Could not attach output schema to child %d", i):
-                 child._delegate_output_schema = _task_schema
-+        # 补丁 771：严格合同标志与 schema 同点附着（child_run 结果判定读取）。
-+        if task_strict and i < len(task_strict) and task_strict[i]:
-+            with _quiet("Could not attach strict flag to child %d", i):
-+                child._delegate_strict_output = True
-         # Validated per-task images; absent on image-less tasks, which keep the text-only goal turn.
-         _t_images = task_images[i] if task_images and i < len(task_images) else None
-         if _t_images:
-@@ -666,6 +672,11 @@ def delegate_task(
+@@ -562,6 +564,39 @@ def _build_children(
+                 _ident_ref = getattr(child, "_progress_identity_ref", None)
+                 if isinstance(_ident_ref, dict):
+                     _ident_ref["delegation_id"] = live_deleg_id
++        except ValueError as exc:
++            # An owner refusal can land mid-batch: the siblings built so far hold reservations.
++            _discard_built_children(children, parent_agent)
++            return [], str(exc)
++            children.append((i, t, child))
++            pin_child_service_tier(child, route.creds)
++            if isinstance(getattr(child, "_delegate_resume", None), dict):
++                child._delegate_resume["route"] = route
++            if _task_schema is not None:
++                with _quiet("Could not attach output schema to child %d", i):
++                    child._delegate_output_schema = _task_schema
++            # 补丁 771：严格合同标志与 schema 同点附着（child_run 结果判定读取）。
++            if task_strict and i < len(task_strict) and task_strict[i]:
++                with _quiet("Could not attach strict flag to child %d", i):
++                    child._delegate_strict_output = True
++            # Validated per-task images; absent on image-less tasks, which keep the text-only goal turn.
++            _t_images = task_images[i] if task_images and i < len(task_images) else None
++            if _t_images:
++                with _quiet("Could not attach images to child %d", i):
++                    child._delegate_images = _t_images
++            # Tee progress events into the live transcript (wrapper keeps the
++            # _flush contract and swallows writer failures).
++            _writer = live_writers[i] if i < len(live_writers) else None
++            if _writer is not None:
++                child.tool_progress_callback = wrap_progress_callback(getattr(child, "tool_progress_callback", None), _writer)
++                child._live_transcript_path = str(_writer.path)
++            if route.report() is not None:
++                child._delegate_route = route.report()
++            if live_deleg_id:
++                child._delegation_id = live_deleg_id
++                _ident_ref = getattr(child, "_progress_identity_ref", None)
++                if isinstance(_ident_ref, dict):
++                    _ident_ref["delegation_id"] = live_deleg_id
+         except ValueError as exc:
+             # An owner refusal can land mid-batch: the siblings built so far hold reservations.
+             _discard_built_children(children, parent_agent)
+@@ -679,6 +714,11 @@ def delegate_task(
      task_list, err = _normalize_task_list(goal, context, tasks, output_schema, top_role, max_children)
      if not err:
          task_schemas, err = _coerce_task_schemas(task_list, output_schema)
@@ -74,7 +103,7 @@ index 94c7ed53..be93dd62 100644
      if not err:
          task_images, err = _coerce_task_images(task_list, images)
      if not err:
-@@ -719,6 +730,7 @@ def delegate_task(
+@@ -732,6 +772,7 @@ def delegate_task(
      children, err = _build_children(
          task_list, task_schemas, routes, top_role=top_role, max_iterations=default_max_iter, parent_agent=parent_agent,
          live_deleg_id=live_deleg_id, live_writers=live_writers, task_images=task_images,

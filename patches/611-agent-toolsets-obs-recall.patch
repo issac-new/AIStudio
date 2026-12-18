@@ -1,8 +1,8 @@
 diff --git a/tools/toolsets.py b/tools/toolsets.py
-index 0241b1ac..fb8a637b 100644
+index 3286efa7..8cde5193 100644
 --- a/tools/toolsets.py
 +++ b/tools/toolsets.py
-@@ -32,7 +32,7 @@ logger = logging.getLogger(__name__)
+@@ -33,7 +33,7 @@ logger = logging.getLogger(__name__)
  _HERMES_CORE_TOOLS = [
      "web_search", "web_extract",
      "terminal", "process_manage",

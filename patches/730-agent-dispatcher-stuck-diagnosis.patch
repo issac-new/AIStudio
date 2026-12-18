@@ -1,7 +1,8 @@
 diff --git a/gateway/kanban_watchers.py b/gateway/kanban_watchers.py
+index 04ae7172..b6d43ba0 100644
 --- a/gateway/kanban_watchers.py
 +++ b/gateway/kanban_watchers.py
-@@ -337,13 +337,31 @@
+@@ -341,13 +341,31 @@ class GatewayKanbanWatchersMixin:
                  now = int(time.time())
                  if bad_ticks >= _HEALTH_WINDOW and now - last_warn_at >= 300:
                      held = _kbd.describe_suppression(res for _slug, res in (results or []))

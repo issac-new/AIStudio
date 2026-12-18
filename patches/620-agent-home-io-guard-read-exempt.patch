@@ -1,8 +1,8 @@
 diff --git a/tests/home_io_guard.py b/tests/home_io_guard.py
-index 877d27fd7c..75c4203b5c 100644
+index 6f0b7384..c76d9851 100644
 --- a/tests/home_io_guard.py
 +++ b/tests/home_io_guard.py
-@@ -100,6 +100,22 @@ class HomeIOGuard:
+@@ -120,6 +120,22 @@ class HomeIOGuard:
              for prefix in _INTERPRETER_PREFIX_STRS:
                  if _within(absolute, prefix) or (metadata and _contains(absolute, prefix)):
                      return
@@ -25,7 +25,7 @@ index 877d27fd7c..75c4203b5c 100644
              # Check the lexical path first: resolving must not probe a protected
              # tree merely to decide that the original path was forbidden.
              for root in roots:
-@@ -177,15 +193,16 @@ class HomeIOGuard:
+@@ -197,15 +213,16 @@ class HomeIOGuard:
          for module in (builtins, io):
              wrap(module, "open", (("file", None),), destructive=open_writes)
          for name in ("mkdir", "unlink", "remove", "rmdir", "chmod", "utime"):

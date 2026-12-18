@@ -1,6 +1,6 @@
 diff --git a/tests/tools/test_memory_index.py b/tests/tools/test_memory_index.py
 new file mode 100644
-index 0000000000..2b96f2bfec
+index 00000000..2b96f2bf
 --- /dev/null
 +++ b/tests/tools/test_memory_index.py
 @@ -0,0 +1,90 @@
@@ -96,7 +96,7 @@ index 0000000000..2b96f2bfec
 +        assert "search" in unknown.get("error", "")
 diff --git a/tools/memory_index.py b/tools/memory_index.py
 new file mode 100644
-index 0000000000..24764dc384
+index 00000000..24764dc3
 --- /dev/null
 +++ b/tools/memory_index.py
 @@ -0,0 +1,158 @@
@@ -259,7 +259,7 @@ index 0000000000..24764dc384
 +                pass
 +            self._conn = None
 diff --git a/tools/memory_tool.py b/tools/memory_tool.py
-index abf8342f0b..dfcfe7af5e 100644
+index 4de9814d..41d5398d 100644
 --- a/tools/memory_tool.py
 +++ b/tools/memory_tool.py
 @@ -277,10 +277,14 @@ def _memory_tool(action, target, content, old_text, new_text, operations, store)

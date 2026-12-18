@@ -1,9 +1,6 @@
-# 814（2026-11-22 回归根治批 F6）：hermes_cli runtime 领先面回灌——11-19 交付域批只落 runtime 未回移 vendor，
-# 拼合树 pytest 配方（PYTHONPATH=vendor:runtime）对 runtime 独有模块失明（15 例结构性红）；
-# 按 741 dispatch 回灌先例回移：acceptance_report/delivery_version 新文件 + kanban_db 221 行领先（验收门/交付版本域）。
 diff --git a/hermes_cli/acceptance_report.py b/hermes_cli/acceptance_report.py
 new file mode 100644
-index 00000000000..7c0a80c6db5
+index 00000000..7c0a80c6
 --- /dev/null
 +++ b/hermes_cli/acceptance_report.py
 @@ -0,0 +1,345 @@
@@ -354,7 +351,7 @@ index 00000000000..7c0a80c6db5
 +    }
 diff --git a/hermes_cli/delivery_version.py b/hermes_cli/delivery_version.py
 new file mode 100644
-index 00000000000..0b63b7a3a4a
+index 00000000..0b63b7a3
 --- /dev/null
 +++ b/hermes_cli/delivery_version.py
 @@ -0,0 +1,191 @@
@@ -550,7 +547,7 @@ index 00000000000..0b63b7a3a4a
 +    _append_event(conn, task_id, DELIVERY_VERSION_KIND, version)
 +    return version
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index c619f1bb2e8..2983eb9bae3 100644
+index c619f1bb..2983eb9b 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
 @@ -1448,7 +1448,7 @@ def _normalize_required_capabilities(tags: Optional[Iterable[str]]) -> Optional[

@@ -1,8 +1,8 @@
 diff --git a/approval/gate.py b/approval/gate.py
-index 33239515..91b55132 100644
+index 1eea1fc4..4b16a409 100644
 --- a/approval/gate.py
 +++ b/approval/gate.py
-@@ -1467,6 +1467,27 @@ def check_all_command_guards(command: str, env_type: str,
+@@ -1534,6 +1534,27 @@ def _command_guards(command: str, env_type: str, approval_callback, has_host_acc
          for ctx in _unattended_contexts():
              result = _unattended_deny(command, ctx)
              if result is not None:

@@ -1,8 +1,8 @@
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index cd14dc277..cbe715aa9 100644
+index 533e617f..100fe9fa 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
-@@ -1910,9 +1910,19 @@ def _task_status(conn: sqlite3.Connection, task_id: str) -> Optional[str]:
+@@ -2114,9 +2114,19 @@ def _task_status(conn: sqlite3.Connection, task_id: str) -> Optional[str]:
      return row["status"] if row else None
  
  
@@ -23,7 +23,7 @@ index cd14dc277..cbe715aa9 100644
  
  
  # Distinguishes "caller named the acting profile" (which may legitimately be
-@@ -2268,15 +2278,19 @@ def goal_run_status(
+@@ -2501,15 +2511,19 @@ def goal_run_status(
      if task is None:
          return None
      if expected_run_id is not None:
@@ -45,7 +45,7 @@ index cd14dc277..cbe715aa9 100644
              return "superseded"
      if task.status in {"ready", "todo"}:
          event = conn.execute(
-@@ -3424,7 +3438,10 @@ def request_changes(
+@@ -3791,7 +3805,10 @@ def request_changes(
          current_run_id = task_row["current_run_id"]
          if task_row["status"] != "running" or current_run_id is None:
              return False, "task is not in an active review run"
@@ -57,7 +57,7 @@ index cd14dc277..cbe715aa9 100644
              return False, "run_id mismatch"
  
          claimed_event = _latest_event(conn, task_id, "claimed", current_run_id)
-@@ -3535,6 +3552,28 @@ def _reclaim_dangling_run(
+@@ -3915,6 +3932,28 @@ def _reclaim_dangling_run(
          (task_id, *statuses),
      ).fetchone()
      if stale and stale["current_run_id"]:
@@ -86,7 +86,7 @@ index cd14dc277..cbe715aa9 100644
          conn.execute(
              """
              UPDATE task_runs
-@@ -3544,7 +3583,7 @@ def _reclaim_dangling_run(
+@@ -3924,7 +3963,7 @@ def _reclaim_dangling_run(
                     claim_lock = NULL, claim_expires = NULL, worker_pid = NULL
               WHERE id = ? AND ended_at IS NULL
              """,
@@ -96,10 +96,10 @@ index cd14dc277..cbe715aa9 100644
  
  
 diff --git a/tools/kanban_tools.py b/tools/kanban_tools.py
-index c8b64c095..9614d3318 100644
+index c664f22a..7dd86d02 100644
 --- a/tools/kanban_tools.py
 +++ b/tools/kanban_tools.py
-@@ -1104,6 +1104,18 @@ def _handle_create(args: dict, **kw) -> str:
+@@ -1340,6 +1340,18 @@ def _handle_create(args: dict, **kw) -> str:
      # mutate review evidence or race its checkout). Project identity is the one safe thing
      # to inherit implicitly (the DB turns it into a fresh per-task worktree).
      workspace_kind, workspace_path = args.get("workspace_kind"), args.get("workspace_path")

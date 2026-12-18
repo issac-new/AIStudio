@@ -1,5 +1,5 @@
 diff --git a/hermes_cli/skills_hub.py b/hermes_cli/skills_hub.py
-index 9da626a..c9cb719 100644
+index a5da2b6b..5d5bc7d7 100644
 --- a/hermes_cli/skills_hub.py
 +++ b/hermes_cli/skills_hub.py
 @@ -258,7 +258,18 @@ def _resolve_short_name(name: str, sources, console: Console, attempt: Optional[
@@ -21,7 +21,7 @@ index 9da626a..c9cb719 100644
      first_meta = None
      first_meta_source = None
      for src in sources:
-@@ -764,6 +775,13 @@ def _registry_prefixes() -> tuple:
+@@ -812,6 +823,13 @@ def _registry_prefixes() -> tuple:
  
  
  def _registry_from_identifier(identifier: str) -> str:
@@ -37,7 +37,7 @@ index 9da626a..c9cb719 100644
          return "well-known"
 diff --git a/tests/tools/test_skills_hub_uri.py b/tests/tools/test_skills_hub_uri.py
 new file mode 100644
-index 0000000..3521923
+index 00000000..3521923a
 --- /dev/null
 +++ b/tests/tools/test_skills_hub_uri.py
 @@ -0,0 +1,73 @@
@@ -116,7 +116,7 @@ index 0000000..3521923
 +    assert parse_skill_uri("official/Foo Bar") == ("official", "official/Foo Bar")
 diff --git a/tools/skills_hub_uri.py b/tools/skills_hub_uri.py
 new file mode 100644
-index 0000000..033080c
+index 00000000..033080c1
 --- /dev/null
 +++ b/tools/skills_hub_uri.py
 @@ -0,0 +1,68 @@

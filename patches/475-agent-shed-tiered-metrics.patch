@@ -1,8 +1,8 @@
 diff --git a/agent/context_compressor.py b/agent/context_compressor.py
-index fbb116de..8209e325 100644
+index 6cfab408..a21a147c 100644
 --- a/agent/context_compressor.py
 +++ b/agent/context_compressor.py
-@@ -773,6 +773,9 @@ def _is_protected_skill_row(tool_name: str, tool_args: str, protected_skills: Op
+@@ -783,6 +783,9 @@ def _is_protected_skill_row(tool_name: str, tool_args: str, protected_skills: Op
  # user answer is never re-summarized away on a later prune pass.
  _PRUNE_MIN_CHARS = 200
  
@@ -12,7 +12,7 @@ index fbb116de..8209e325 100644
  # Ghost-skill defense: the ONE canonical prune marker; emit sites and presence
  # checks must use the same string so they cannot drift.
  # Ghost-skill defense (#32106): when compaction reduces an old ``skill_view`` result to a 1-line metadata
-@@ -2049,7 +2052,10 @@ class ContextCompressor(
+@@ -2018,7 +2021,10 @@ class ContextCompressor(
      ProactivePruneMixin, CompactionWindowMixin, DurableStateMixin, ContextEngine,
  ):
      """Default context engine: prune tool results, protect head/tail, summarize the middle
@@ -24,7 +24,7 @@ index fbb116de..8209e325 100644
  
      @property
      def name(self) -> str:
-@@ -3096,10 +3102,17 @@ class ContextCompressor(
+@@ -3065,10 +3071,17 @@ class ContextCompressor(
              c = result[i].get("content", "")
              return len(c) if isinstance(c, str) else _content_length_for_budget(c)
  
@@ -43,7 +43,7 @@ index fbb116de..8209e325 100644
          )
          reclaimed = 0
          demoted = 0
-@@ -3111,6 +3124,13 @@ class ContextCompressor(
+@@ -3080,6 +3093,13 @@ class ContextCompressor(
                      result, i, call_id_to_tool, min_prune_chars, protected_skills):
                  demoted += 1
                  reclaimed += max(0, before - _content_len(i))

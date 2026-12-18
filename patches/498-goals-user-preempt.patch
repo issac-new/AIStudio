@@ -1,5 +1,5 @@
 diff --git a/hermes_cli/goals/manager.py b/hermes_cli/goals/manager.py
-index 7c9f5224f9d..87449a55395 100644
+index 7c9f5224..87449a55 100644
 --- a/hermes_cli/goals/manager.py
 +++ b/hermes_cli/goals/manager.py
 @@ -1135,6 +1135,35 @@ def last_user_message_from_db(session_id: Optional[str]) -> Any:

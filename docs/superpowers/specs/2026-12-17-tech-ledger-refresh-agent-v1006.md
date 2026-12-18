@@ -24,7 +24,16 @@
 ## 验证
 
 - 查新读数存 `/Volumes/nvme2230/home-lab/ledger-refresh-20261217/nightly-survey/`（逐项独立重试的 gh api/npm/PyPI 输出）。
-- （随轮推进补记：补丁链重放读数、注入读数、类型检查、注册表渲染校验、合并档回归。）
+- - **补丁链变基（链仓 `/Volumes/nvme2230/home-lab/agent-v1006-port/chain-repo`，双基线 v1.0.5/v1.0.6 各落一提交）**：121 枚补丁按上轮清单铺链（首建漏 `git add -A` 漏新建文件——kanban_gates.py 等建文件块全丢，592 注入假红暴露后重建链，教训记「链仓铺链必须 add -A 再 commit」）；整条 rebase 到 v1.0.6 只在 772 一处冲突（上游把批构建重排进 try/except＋children 先注册，两侧合成）。从零重放与变基链终态一致。
+- **重生成 109 枚**（内容随变基位移），118/404 两枚随上游 PyYAML→hermes_yaml 迁移改 import（`import hermes_yaml as yaml`／profiles.py 改 safe_dump），11 枚变基后空贴保留原文件；补丁段数守门随批核对。
+- **注入**：`npm run clean && npm run inject` RESULT status=complete（534 枚全过，运行时部署影子同步 145/145、差异 0）；二次注入幂等 complete。
+- **补丁自带测试红集**（补丁触碰的 72 个测试文件，上游 CI 一致性跑法 `vendor/hermes-agent/scripts/run_tests.sh`，隔离环境自建）：首跑 2 红（test_agent_roster 两例），根因＝上游 v1.0.6 移除 PyYAML 改带 hermes_yaml 兼容层、我方补丁 `import yaml` 失效——修 118/404 后终跑 **72 文件 971 例 0 失败 3 跳过**。
+- **三个包类型检查**（P211 教训口径，vendor/hermes-studio 注入树）：server 0 错、ekko-agent 0 错、desktop 2 错＝P212 存量语法错（813/1973 两行，换血前同在，非本批引入）。
+- **注册表一致性**：`registry-render.sh --check` 全绿（upstream-baseline 状态表块重渲两次——进位后与 dsh 订正后各一次）。
+- **release:check**：四模块对账全绿（cockpit 0.8.46-studio.1、agent-teams v1.0.6-team.1、ycode 4.2.0、yuan-skill v2.107.7）；`docs:sync` 投影块重写（routes=130）。
+- **R161 轮记档** `skills/swarm-yuan/docs/research/R161-runtime-refresh.md`：5 行进位、17 行零移动、吸收落地 0；src-pins gstack 钉值 6bcda130→552dd40f（轻标签直指提交）；RELEASE-MANIFEST yuan-skill v2.107.7。
+- **四线新窗读数**（`nightly-survey/`）：x402 25c/106f（读数窗至 967776b0）、ARL-Next 2c（wih 引擎未触，移植件不需同步维持）、pi-harness 484c、shirudo 98c/279f——后两线源码级未采（子代理配额），锚不推进，P219 挂账。
+- 合并档回归（最终树，`--no-cache`）：随轮推进补记。
 
 ## 设计文档影响
 

@@ -1,8 +1,8 @@
 diff --git a/approval/gate.py b/approval/gate.py
-index 552fd77e..ce0e2496 100644
+index 4b16a409..953ba715 100644
 --- a/approval/gate.py
 +++ b/approval/gate.py
-@@ -1653,3 +1653,24 @@ def check_execute_code_guard(code: str, env_type: str, has_host_access: bool = F
+@@ -1676,3 +1676,24 @@ def check_execute_code_guard(code: str, env_type: str, has_host_access: bool = F
  
  # Load permanent allowlist from config on module import
  load_permanent_allowlist()

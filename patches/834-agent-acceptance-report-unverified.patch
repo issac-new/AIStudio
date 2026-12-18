@@ -1,9 +1,5 @@
-# L044 接续轮（规格 docs/superpowers/specs/2026-12-10-l043-rulings-followup-absorption.md，2026-12-10 用户裁决落地 P164/P167）：验收报告新增 unverified 判定——
-# 未能核验不得完成（有 fail/unverified 项只能 changes_requested）、na 的 note 命中「没能核验」词表即拦（na_is_unverified）；
-# kanban_complete 工具说明三态改四态。回移 814 先例：runtime 模板领先面回灌，PYTHONPATH=vendor:runtime 配方才测得到新行为。
-# 须在 823 之后（823 改 tools/kanban_tools_schemas.py 的旧三态说明）。基线 v1.0.0（hermes-agent）。
 diff --git a/hermes_cli/acceptance_report.py b/hermes_cli/acceptance_report.py
-index 7c0a80c6d..627cef6f3 100644
+index 7c0a80c6..627cef6f 100644
 --- a/hermes_cli/acceptance_report.py
 +++ b/hermes_cli/acceptance_report.py
 @@ -15,15 +15,22 @@
@@ -154,7 +150,7 @@ index 7c0a80c6d..627cef6f3 100644
  
      if blockers:
 diff --git a/tools/kanban_tools_schemas.py b/tools/kanban_tools_schemas.py
-index e967c61ab..cce05dd85 100644
+index 12c20b21..38cd3027 100644
 --- a/tools/kanban_tools_schemas.py
 +++ b/tools/kanban_tools_schemas.py
 @@ -139,14 +139,21 @@ KANBAN_COMPLETE_SCHEMA = _schema(

@@ -1,9 +1,5 @@
-# 822（2026-11-27 用户裁决立项）：交付版本过期校验——独立验收在完成前核对「卡片当前内容的校验和＝交付版本的校验和」。
-# 交付版本只在 request_review 与 complete_task 记录，两次记录之间改正文、改验收条件措辞或增删附件不会产生
-# 新版本；此前照抄旧 versionId/checksum 的报告仍能让改动后的卡片完成。拦截码 delivery_version_stale。
-# runtime/hermes_cli 同批改动（模板与本补丁结果逐字节一致）；须在 814 之后。规格 2026-11-27-delivery-version-stale-guard。
 diff --git a/hermes_cli/delivery_version.py b/hermes_cli/delivery_version.py
-index 0b63b7a..3455a97 100644
+index 0b63b7a3..3455a970 100644
 --- a/hermes_cli/delivery_version.py
 +++ b/hermes_cli/delivery_version.py
 @@ -12,6 +12,9 @@
@@ -48,10 +44,10 @@ index 0b63b7a..3455a97 100644
      current = latest_delivery_version(conn, task_id)
      if current is not None and current.get("checksum") == checksum:
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index 05f25eb..a2c8610 100644
+index 2983eb9b..73041078 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
-@@ -3349,8 +3349,11 @@ def _independent_acceptance(
+@@ -3311,8 +3311,11 @@ def _independent_acceptance(
          return False, str(exc), exc.blockers, None
      # 不可变交付版本绑定（结果交付后续批）：存在 active 版本时，报告必须绑定
      # 同一 versionId/checksum；旧版本报告因 checksum 不匹配自然失效。没有版本的
@@ -65,7 +61,7 @@ index 05f25eb..a2c8610 100644
      version = latest_delivery_version(conn, task_id)
      if version is not None:
          version_blockers: list[dict] = []
-@@ -3361,6 +3364,24 @@ def _independent_acceptance(
+@@ -3323,6 +3326,24 @@ def _independent_acceptance(
                  "detail": f"versionId={version.get('versionId')} 的 checksum/内容不一致",
                  "action": "重新走 request_review 生成新版本；不要手改事件载荷",
              })

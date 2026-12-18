@@ -1,5 +1,5 @@
 diff --git a/agent/session_checkpoint.py b/agent/session_checkpoint.py
-index 032f50801c2..8b51cec0735 100644
+index 032f5080..8b51cec0 100644
 --- a/agent/session_checkpoint.py
 +++ b/agent/session_checkpoint.py
 @@ -25,6 +25,7 @@ from __future__ import annotations
@@ -74,7 +74,7 @@ index 032f50801c2..8b51cec0735 100644
      if memory_root is not None:
          return Path(memory_root) / "checkpoints"
 diff --git a/agent/turn_finalizer.py b/agent/turn_finalizer.py
-index 445bfea75db..8d52dbc2637 100644
+index 445bfea7..8d52dbc2 100644
 --- a/agent/turn_finalizer.py
 +++ b/agent/turn_finalizer.py
 @@ -189,9 +189,11 @@ def _resolve_budget_fallback(
@@ -115,7 +115,7 @@ index 445bfea75db..8d52dbc2637 100644
  
 diff --git a/tests/agent/test_session_checkpoint_turn_end.py b/tests/agent/test_session_checkpoint_turn_end.py
 new file mode 100644
-index 00000000000..f3bd7e6d42c
+index 00000000..f3bd7e6d
 --- /dev/null
 +++ b/tests/agent/test_session_checkpoint_turn_end.py
 @@ -0,0 +1,76 @@

@@ -1,6 +1,6 @@
 diff --git a/agent/agent_roster.py b/agent/agent_roster.py
 new file mode 100644
-index 0000000000..5f0567bfbd
+index 00000000..7b484145
 --- /dev/null
 +++ b/agent/agent_roster.py
 @@ -0,0 +1,151 @@
@@ -114,7 +114,7 @@ index 0000000000..5f0567bfbd
 +    try:
 +        if not p.is_file():
 +            return roster
-+        import yaml  # hermes 栈已有 yaml 依赖
++        import hermes_yaml as yaml  # v1.0.6 起上游栈用 hermes_yaml（ruamel 兼容层）替代 PyYAML
 +        raw = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
 +        if not isinstance(raw, dict):
 +            raise ValueError("roster YAML 顶层须为映射")
@@ -155,9 +155,31 @@ index 0000000000..5f0567bfbd
 +def reset_roster_cache() -> None:
 +    global _cached
 +    _cached = None
+diff --git a/hermes_cli/profiles.py b/hermes_cli/profiles.py
+index 751a6ef4..153acd22 100644
+--- a/hermes_cli/profiles.py
++++ b/hermes_cli/profiles.py
+@@ -1380,7 +1380,7 @@ def _ensure_run_trace_enabled_in_config(profile_dir: Path) -> None:
+     duplicating or removing existing entries.
+     """
+     # v1.0.6 起上游栈用 hermes_yaml（ruamel 兼容层）替代 PyYAML，import yaml 不再可用。
+-    from hermes_yaml import safe_load as yaml_safe_load
++    import hermes_yaml as _yaml_compat
+ 
+     config_path = profile_dir / "config.yaml"
+     try:
+@@ -1405,7 +1405,7 @@ def _ensure_run_trace_enabled_in_config(profile_dir: Path) -> None:
+         cfg["plugins"] = plugins_cfg
+ 
+         with open(config_path, "w", encoding="utf-8") as f:
+-            yaml.dump(cfg, f, default_flow_style=False, allow_unicode=True, sort_keys=False)
++            _yaml_compat.safe_dump(cfg, f, default_flow_style=False, allow_unicode=True, sort_keys=False)
+     except Exception:
+         pass  # best-effort — don't fail profile creation
+ 
 diff --git a/tests/agent/test_agent_roster.py b/tests/agent/test_agent_roster.py
 new file mode 100644
-index 0000000000..20291f5267
+index 00000000..9834a92f
 --- /dev/null
 +++ b/tests/agent/test_agent_roster.py
 @@ -0,0 +1,93 @@

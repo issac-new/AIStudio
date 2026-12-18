@@ -1,8 +1,8 @@
 diff --git a/persistence/sqlite/_schema_ddl.py b/persistence/sqlite/_schema_ddl.py
-index 035e9aa9..25527c8e 100644
+index 11bdbf9c..11f99009 100644
 --- a/persistence/sqlite/_schema_ddl.py
 +++ b/persistence/sqlite/_schema_ddl.py
-@@ -512,7 +512,15 @@ CREATE INDEX IF NOT EXISTS idx_session_model_usage_session ON session_model_usag
+@@ -521,7 +521,15 @@ CREATE INDEX IF NOT EXISTS idx_session_model_usage_session ON session_model_usag
  CREATE INDEX IF NOT EXISTS idx_session_model_usage_model ON session_model_usage(model);
  CREATE INDEX IF NOT EXISTS idx_async_delegations_delivery
      ON async_delegations(delivery_state, completed_at);
@@ -20,7 +20,7 @@ index 035e9aa9..25527c8e 100644
  # These state_meta indexes read ``value``; create_state_meta_value_indexes builds them after _reconcile_columns.
  # Local-lineage lookup (persistence.sqlite.conversation._store.local.local_lineage_index)
 diff --git a/persistence/sqlite/conversation/_store/messages.py b/persistence/sqlite/conversation/_store/messages.py
-index 980abb96..25a616b5 100644
+index 970ae77e..e0b2c9fe 100644
 --- a/persistence/sqlite/conversation/_store/messages.py
 +++ b/persistence/sqlite/conversation/_store/messages.py
 @@ -308,6 +308,27 @@ def _decoded_repair_row(holder: StoreHolder, row) -> dict[str, Any]:

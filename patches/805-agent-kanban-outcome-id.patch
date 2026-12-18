@@ -1,5 +1,5 @@
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index a298afd0..c859dda9 100644
+index 6795baa7..3d10cc43 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
 @@ -1144,6 +1144,14 @@ CREATE TABLE IF NOT EXISTS tasks (

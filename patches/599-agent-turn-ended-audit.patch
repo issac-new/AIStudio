@@ -1,8 +1,8 @@
 diff --git a/agent/conversation_loop.py b/agent/conversation_loop.py
-index 5634fc13e9..a4a8a231e4 100644
+index b93a5aad..c36bc262 100644
 --- a/agent/conversation_loop.py
 +++ b/agent/conversation_loop.py
-@@ -1919,6 +1919,13 @@
+@@ -1908,6 +1908,13 @@ def run_conversation(
                  prelude=prelude,
              )
          finally:

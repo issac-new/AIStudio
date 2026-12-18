@@ -1,5 +1,5 @@
 diff --git a/gateway/kanban_watchers.py b/gateway/kanban_watchers.py
-index bc23e183ed3..04ae71723de 100644
+index bc23e183..04ae7172 100644
 --- a/gateway/kanban_watchers.py
 +++ b/gateway/kanban_watchers.py
 @@ -28,13 +28,17 @@ from gateway.kanban_watchers_notifier import _KanbanNotification, _notifier_coll
@@ -87,7 +87,7 @@ index bc23e183ed3..04ae71723de 100644
                  logger.debug("kanban dispatcher: cancelled")
                  self._release_kanban_dispatcher_lock()
 diff --git a/gateway/kanban_watchers_dispatcher.py b/gateway/kanban_watchers_dispatcher.py
-index 753ba15f7ff..c787d428acb 100644
+index 753ba15f..c787d428 100644
 --- a/gateway/kanban_watchers_dispatcher.py
 +++ b/gateway/kanban_watchers_dispatcher.py
 @@ -446,6 +446,175 @@ def _log_spawn_results(results: Optional[list]) -> bool:
