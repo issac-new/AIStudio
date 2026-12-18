@@ -463,7 +463,7 @@ export async function judgeAttempt(
     let outputStability: { rounds: number; checked: number; flips: number } | undefined
     /** 复测分数波动读数（同输入多轮，按已检验断言的每轮通过比例算）。 */
     let stabilityDispersion: StabilityDispersion | undefined
-    /** 终审仲裁留痕（仅配置 judgeArbiterModel 且初始有未决断言时出现）。 */
+    /** 终审仲裁留痕（配置 judgeArbiterModel 即出现；初始无未决断言记 asked 0——区分「终审已配未触发」与「未配终审」）。 */
     let arbitration: { model: string; asked: number; decided: number; failed?: boolean } | undefined
     /** 被判官终审定案的断言 → 终审模型与 p（用于判词理由与 p 留痕）。 */
     const arbitratedIds = new Map<string, { model: string; p: number }>()
