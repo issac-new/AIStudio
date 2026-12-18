@@ -31,7 +31,7 @@
 
 - 目标测试（2026-12-18 23:42，`npx vitest run custom/__tests__/architecture-ratchet.test.ts`）：7 例全过，570 毫秒。
 - 变异探针（同日）：临时去掉 `knowledge-tree.ts` 一处排除后复跑，K19 `ok: false` 用例转红，报「expected 1109 to be less than or equal to 1093」（1113 减去仍被排除的 `code-facts.ts` 4 处）；恢复排除后复跑 7 例全过。
-- 合并档回归：待回填。
+- 合并档回归（`npm run regress -- --scope merge`，2026-12-18 23:43 起等负载闸约 9 分钟、23:58 结束；日志 `/Volumes/nvme2230/home-lab/walk-20261218-eval-stab/regress-merge-8.log`；树 `374db9e3b2`，读数取在提交之后）：16 面 16 通过、0 失败、0 未执行；`vitest` 面 1388 文件通过、6 文件跳过，12219 用例通过、15 跳过、0 失败。对照：清偿前的第 7 轮（`regress-merge-7.log`，树 `4836928a57`）15/16，`vitest` 面 2 例失败——本用例（实测 1113）与 `kanban-title-edit.regression-1.test.ts`（宿主命令行「更新后未重启网关」的瞬时环境失败，单独复跑 2 例全过）。
 
 ## 任务卡七项
 
