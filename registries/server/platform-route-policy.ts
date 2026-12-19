@@ -154,6 +154,8 @@ export const platformRoutePolicies: PlatformRoutePolicy[] = [
   { method: 'POST', pathPattern: '/api/constraints', access: 'authenticated' },
   { method: 'DELETE', pathPattern: '/api/constraints/:id', access: 'authenticated' },
   { method: 'PATCH', pathPattern: '/api/constraints/:id', access: 'authenticated' },
+  // 纠偏提取把人工裁决说明原文返回给调用方，且会写注册表：限超管（2026-12-19 L057）
+  { method: 'POST', pathPattern: '/api/constraints/extract', access: 'super-admin' },
   { method: 'POST', pathPattern: '/api/constraints/preview', access: 'authenticated' },
   // contextArchiveRoutes
   { method: 'POST', pathPattern: '/api/context-archive/advance', access: 'authenticated' },

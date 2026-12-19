@@ -220,10 +220,20 @@ export interface ConstraintCardDto {
   statement: string
   scope: { columns?: string[]; specialists?: string[]; keywords?: string[] }
   sourceAnchor: string
+  /** 提取候选才有（2026-12-19 L057）：来源锚在服务端拆好的可读部分。 */
+  correction?: ConstraintCorrectionDto
   effectiveRun?: string
   enabled: boolean
   createdAt: string
   updatedAt: string
+}
+
+export interface ConstraintCorrectionDto {
+  signal: 'decision' | 'needs-input'
+  decision?: 'approved' | 'rejected'
+  day: string
+  /** 结构定位：板名/任务号/评论号，不含标题。 */
+  origin: string
 }
 
 export interface ConstraintInputDto {
@@ -240,6 +250,22 @@ export interface ConstraintPreviewDto {
   briefLine: string | null
 }
 
+/** 纠偏提取结果：计数、裁决人明细、新落的候选卡（全部停用）与读不到的源。 */
+export interface ConstraintExtractDto {
+  ok: boolean
+  result: {
+    days: number
+    created: ConstraintCardDto[]
+    skippedExisting: number
+    skippedDismissed: number
+    decisions: { total: number; decided: number; inWindow: number; withNote: number; trivial: number; notHuman: number }
+    deciders: Array<{ name: string; kind: 'human' | 'agent' | 'unregistered'; decided: number }>
+    needsInput: { boards: number; windows: number; resolved: number; comments: number; humanComments: number }
+    sources: { gate: string; kanban: string; identities: string }
+    problems: Record<string, string>
+  }
+}
+
 function parseList(v: string): string[] {
   return v.split(/[,，;；\s]+/).map((s) => s.trim()).filter(Boolean)
 }
@@ -251,9 +277,12 @@ export const constraintsApi = {
   update: (id: string, input: ConstraintInputDto) =>
     req<{ ok: boolean; card: ConstraintCardDto }>(`/api/constraints/${id}`, { method: 'PATCH', body: JSON.stringify(input) }),
   remove: (id: string) =>
-    req<{ ok: boolean }>(`/api/constraints/${id}`, { method: 'DELETE' }),
+    req<{ ok: boolean; warning?: string }>(`/api/constraints/${id}`, { method: 'DELETE' }),
   preview: (target: { column?: string; specialist?: string; title?: string; body?: string }) =>
     req<ConstraintPreviewDto>('/api/constraints/preview', { method: 'POST', body: JSON.stringify(target) }),
+  /** 纠偏提取（超管）：把人工介入时人说的话落成停用的候选卡。 */
+  extract: (days: number) =>
+    req<ConstraintExtractDto>('/api/constraints/extract', { method: 'POST', body: JSON.stringify({ days }) }),
 }
 
 export { parseList }

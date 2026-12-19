@@ -7,6 +7,11 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { createRouter, createMemoryHistory } from 'vue-router'
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ locale: { value: 'zh' } }) }))
+// 登录态只用到「是不是超管」；用例里按需拨动（纠偏提取是超管写面）
+const authState = vi.hoisted(() => ({ super: true }))
+vi.mock('@/stores/hermes/auth', () => ({
+  useAuthStore: () => ({ get isSuperAdmin() { return authState.super } }),
+}))
 const { flowMount } = vi.hoisted(() => ({ flowMount: vi.fn() }))
 vi.mock('@vue-flow/core', () => ({
   VueFlow: {
@@ -37,6 +42,7 @@ vi.mock('@/custom/ontology/api', () => ({
     update: vi.fn(),
     remove: vi.fn(),
     preview: vi.fn(),
+    extract: vi.fn(),
   },
   parseList: (v: string) => v.split(/[,，;；\s]+/).map((s: string) => s.trim()).filter(Boolean),
 }))
@@ -255,5 +261,171 @@ describe('OntologyView 冒烟', () => {
     const flow = w.findComponent({ name: 'VueFlow' })
     expect(flow.props('defaultViewport')).toEqual({ x: 10, y: 12, zoom: 0.65 })
     expect(flow.props('minZoom')).toBe(0.15)
+  })
+})
+
+describe('约束卡页签：纠偏提取与候选改写（2026-12-19 L057）', () => {
+  const candidate = {
+    id: 'ctr-002', statement: '新增接口要先登记契约', scope: { columns: ['done', 'ready', 'review', 'todo'] },
+    sourceAnchor: 'correction://decision/rejected/2026-12-18/alpha/T-1#ab12cd34',
+    correction: { signal: 'decision', decision: 'rejected', day: '2026-12-18', origin: 'alpha/T-1' },
+    enabled: false, createdAt: '2026-12-19T12:00:00.000Z', updatedAt: '2026-12-19T12:00:00.000Z',
+  }
+  const handMade = {
+    id: 'ctr-001', statement: '在已有 API 上扩展能力，不新增并列 API', scope: { columns: ['devimpl'] },
+    sourceAnchor: 'specs/x.md', enabled: true,
+    createdAt: '2026-10-14T00:00:00Z', updatedAt: '2026-10-14T00:00:00Z',
+  }
+  const extractPayload = {
+    ok: true,
+    result: {
+      days: 90, created: [candidate], skippedExisting: 1, skippedDismissed: 0,
+      decisions: { total: 344, decided: 344, inWindow: 120, withNote: 20, trivial: 15, notHuman: 2 },
+      deciders: [
+        { name: 'shi', kind: 'human', decided: 60 },
+        { name: 'owner-auto', kind: 'unregistered', decided: 58 },
+        { name: 'bot-a', kind: 'agent', decided: 2 },
+      ],
+      needsInput: { boards: 3, windows: 28, resolved: 28, comments: 62, humanComments: 0 },
+      sources: { gate: 'ok', kanban: 'degraded', identities: 'ok' },
+      problems: { kanban: '1 处读不到：broken：不是数据库' },
+    },
+  }
+
+  async function openConstraints() {
+    const w = mountView()
+    await flushPromises()
+    await w.find('[data-testid="onto-tab-constraints"]').trigger('click')
+    await flushPromises()
+    return w
+  }
+
+  const textOf = (w: ReturnType<typeof mountView>, selector: string): string => w.find(selector).text()
+
+  beforeEach(() => {
+    authState.super = true
+    ctrMocks.list.mockResolvedValue({ ok: true, cards: [handMade, candidate] })
+    ctrMocks.extract.mockResolvedValue(extractPayload)
+    ctrMocks.update.mockResolvedValue({ ok: true, card: candidate })
+    ctrMocks.remove.mockResolvedValue({ ok: true })
+  })
+
+  it('非超管不显示提取区（超管写面）', async () => {
+    authState.super = false
+    const w = await openConstraints()
+    expect(w.find('[data-testid="ontology-ctr-extract"]').exists()).toBe(false)
+  })
+
+  it('超管点提取：按时间窗调用；摘要逐行等于预期，读不到的源也列出来', async () => {
+    const w = await openConstraints()
+    await w.find('[data-testid="ontology-ctr-extract-days"]').setValue('30')
+    await w.find('[data-testid="ontology-ctr-extract-button"]').trigger('click')
+    await flushPromises()
+    expect(ctrMocks.extract).toHaveBeenCalledWith(30)
+    const lines = w.find('[data-testid="ontology-ctr-extract-result"]').findAll('p').map((p) => p.text())
+    expect(lines).toEqual([
+      '新建候选 1 张（停用）；已有同说法的跳过 1；删过的不再提 0；无实质内容跳过 15',
+      '人工裁决：近 90 天内 120 条，带说明 20，不是人做的 2',
+      '需要人输入：查了 3 个看板库，共 28 个窗口（已解除 28），窗口内评论 62 条，登记为人的 0 条',
+      '裁决人：shi（人·60） · owner-auto（未登记·58） · bot-a（代理·2）',
+      '1 处读不到：broken：不是数据库',
+    ])
+  })
+
+  it('没有新候选、也没有任何可报的跳过数：摘要第一行是「没有新的候选」', async () => {
+    ctrMocks.extract.mockResolvedValue({ ok: true, result: { ...extractPayload.result, created: [], skippedExisting: 0, deciders: [], problems: {}, decisions: { ...extractPayload.result.decisions, trivial: 0 } } })
+    const w = await openConstraints()
+    await w.find('[data-testid="ontology-ctr-extract-button"]').trigger('click')
+    await flushPromises()
+    const lines = w.find('[data-testid="ontology-ctr-extract-result"]').findAll('p').map((p) => p.text())
+    expect(lines[0]).toBe('没有新的候选')
+    expect(lines).toHaveLength(3)
+  })
+
+  it('提取被拒或失败：错误行如实显示，不留半截结果', async () => {
+    ctrMocks.extract.mockRejectedValue(new Error('API Error 500: 纠偏提取失败：约束卡注册表读不到或写不了'))
+    const w = await openConstraints()
+    await w.find('[data-testid="ontology-ctr-extract-button"]').trigger('click')
+    await flushPromises()
+    expect(textOf(w, '[data-testid="ontology-constraints-error"]')).toBe('API Error 500: 纠偏提取失败：约束卡注册表读不到或写不了')
+    expect(w.find('[data-testid="ontology-ctr-extract-result"]').exists()).toBe(false)
+  })
+
+  it('上一次提取成功过、这一次失败：上一次的摘要撤下，只留错误行', async () => {
+    const w = await openConstraints()
+    await w.find('[data-testid="ontology-ctr-extract-button"]').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-testid="ontology-ctr-extract-result"]').exists()).toBe(true)
+    ctrMocks.extract.mockRejectedValueOnce(new Error('API Error 500: 纠偏提取失败'))
+    await w.find('[data-testid="ontology-ctr-extract-button"]').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-testid="ontology-ctr-extract-result"]').exists()).toBe(false)
+    expect(textOf(w, '[data-testid="ontology-constraints-error"]')).toBe('API Error 500: 纠偏提取失败')
+  })
+
+  it('没有新建候选、但有跳过数：摘要照常报数，不写「没有新的候选」', async () => {
+    ctrMocks.extract.mockResolvedValue({ ok: true, result: { ...extractPayload.result, created: [], skippedExisting: 3 } })
+    const w = await openConstraints()
+    await w.find('[data-testid="ontology-ctr-extract-button"]').trigger('click')
+    await flushPromises()
+    const lines = w.find('[data-testid="ontology-ctr-extract-result"]').findAll('p').map((p) => p.text())
+    expect(lines[0]).toBe('新建候选 0 张（停用）；已有同说法的跳过 3；删过的不再提 0；无实质内容跳过 15')
+  })
+
+  it('候选行带标记与可读来源；手建卡照显示来源锚原文、没有标记', async () => {
+    const w = await openConstraints()
+    expect(textOf(w, '[data-testid="ontology-ctr-candidate-ctr-002"]')).toBe('纠偏候选')
+    expect(textOf(w, '[data-testid="ontology-ctr-source-ctr-002"]')).toBe('人工裁决（驳回） · 2026-12-18 · alpha/T-1')
+    expect(textOf(w, '[data-testid="ontology-ctr-source-ctr-001"]')).toBe('specs/x.md')
+    expect(w.find('[data-testid="ontology-ctr-candidate-ctr-001"]').exists()).toBe(false)
+  })
+
+  it('编辑候选：表单载入这张卡；保存时带上原来的启停状态（停用保持停用）', async () => {
+    const w = await openConstraints()
+    await w.find('[data-testid="ontology-ctr-edit-ctr-002"]').trigger('click')
+    expect(textOf(w, '[data-testid="ontology-ctr-form-title"]')).toBe('改卡 ctr-002（启停状态不变）')
+    expect((w.find('[data-testid="ontology-ctr-statement"]').element as HTMLTextAreaElement).value).toBe('新增接口要先登记契约')
+    expect((w.find('[data-testid="ontology-ctr-columns"]').element as HTMLInputElement).value).toBe('done, ready, review, todo')
+    await w.find('[data-testid="ontology-ctr-statement"]').setValue('新增接口必须先登记契约，再写实现')
+    await w.find('[data-testid="ontology-ctr-columns"]').setValue('ready')
+    await w.find('[data-testid="ontology-ctr-save"]').trigger('click')
+    await flushPromises()
+    expect(ctrMocks.update).toHaveBeenCalledTimes(1)
+    const [id, input] = ctrMocks.update.mock.calls[0] as [string, { statement: string; enabled: boolean; scope: { columns: string[] }; sourceAnchor: string }]
+    expect([id, input.statement, input.enabled, input.scope.columns, input.sourceAnchor]).toEqual([
+      'ctr-002', '新增接口必须先登记契约，再写实现', false, ['ready'], 'correction://decision/rejected/2026-12-18/alpha/T-1#ab12cd34',
+    ])
+    // 保存后回到建卡态、表单清空
+    expect(textOf(w, '[data-testid="ontology-ctr-form-title"]')).toBe('建卡')
+    expect((w.find('[data-testid="ontology-ctr-statement"]').element as HTMLTextAreaElement).value).toBe('')
+    expect(w.find('[data-testid="ontology-ctr-save"]').exists()).toBe(false)
+  })
+
+  it('编辑校验不过：清空适用范围后保存被挡在本地，不发请求', async () => {
+    const w = await openConstraints()
+    await w.find('[data-testid="ontology-ctr-edit-ctr-002"]').trigger('click')
+    await w.find('[data-testid="ontology-ctr-columns"]').setValue('')
+    await w.find('[data-testid="ontology-ctr-save"]').trigger('click')
+    await flushPromises()
+    expect(ctrMocks.update).not.toHaveBeenCalled()
+    expect(textOf(w, '[data-testid="ontology-constraints-error"]')).toBe('适用范围至少一维（列/角色/关键词）')
+  })
+
+  it('取消编辑：回到建卡态并清空表单', async () => {
+    const w = await openConstraints()
+    await w.find('[data-testid="ontology-ctr-edit-ctr-002"]').trigger('click')
+    await w.find('[data-testid="ontology-ctr-cancel"]').trigger('click')
+    expect(textOf(w, '[data-testid="ontology-ctr-form-title"]')).toBe('建卡')
+    expect((w.find('[data-testid="ontology-ctr-statement"]').element as HTMLTextAreaElement).value).toBe('')
+    expect(w.find('[data-testid="ontology-ctr-create"]').exists()).toBe(true)
+  })
+
+  it('删除带回告警时如实显示', async () => {
+    ctrMocks.remove.mockResolvedValue({ ok: true, warning: '弃用记录没写上：下次提取这张卡可能再出现' })
+    const w = await openConstraints()
+    await w.find('[data-testid="ontology-ctr-row-ctr-002"]').findAll('button')[2]!.trigger('click')
+    await flushPromises()
+    expect(ctrMocks.remove).toHaveBeenCalledWith('ctr-002')
+    expect(textOf(w, '[data-testid="ontology-constraints-error"]')).toBe('弃用记录没写上：下次提取这张卡可能再出现')
   })
 })

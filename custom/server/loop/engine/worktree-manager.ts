@@ -14,6 +14,11 @@ export interface WorktreeRepoOpts {
    *  IDE worktree 端点显式传 repoRoot,保证建/绑/回收落在同一 repo 的
    *  .loop/worktrees(此前 create 落 cwd、bind 取 repo,两路径分叉)。 */
   repoRoot?: string
+  /** 起点提交（缺省主仓 HEAD）：分叉重建时传检查点记下的提交号（2026-12-19 L057）。 */
+  commit?: string
+  /** 工作树落点的根（含 worktrees/ 的那一级）。缺省随 repoRoot 或引擎 base；
+   *  分叉重建时显式传源树所在的根，并与 repoRoot 分开给——主仓与落点不必是同一个目录。 */
+  baseDir?: string
 }
 
 export class WorktreeManager {
@@ -23,11 +28,16 @@ export class WorktreeManager {
 
   /** create/remove 的落点锚（repoRoot 显式时落 repoRoot/.loop，否则引擎缺省 base） */
   private baseFor(opts: WorktreeRepoOpts): string {
+    if (opts.baseDir) return resolve(opts.baseDir)
     return opts.repoRoot ? resolve(opts.repoRoot, '.loop') : this.baseDir
   }
 
   async create(contract: TaskContract, opts: WorktreeRepoOpts = {}): Promise<string> {
-    const worktreeId = contract.id.replace('task/', 'wt-')
+    return this.createAt(contract.id.replace('task/', 'wt-'), opts)
+  }
+
+  /** 按给定工作树号建树；目录名由调用方定（分叉重建用派生名，免得覆盖源运行的工作树）。 */
+  async createAt(worktreeId: string, opts: WorktreeRepoOpts = {}): Promise<string> {
     const repoRoot = opts.repoRoot ?? process.cwd()
     const base = this.baseFor(opts)
     const wtPath = resolve(base, 'worktrees', worktreeId)
@@ -41,7 +51,7 @@ export class WorktreeManager {
     await fs.mkdir(resolve(base, 'worktrees'), { recursive: true })
 
     // Create detached-HEAD worktree(-C 显式锚定主仓,不再依赖 server cwd 恰好是仓库)
-    await execFileAsync('git', ['-C', repoRoot, 'worktree', 'add', '--detach', wtPath, 'HEAD'], { windowsHide: true })
+    await execFileAsync('git', ['-C', repoRoot, 'worktree', 'add', '--detach', wtPath, opts.commit ?? 'HEAD'], { windowsHide: true })
 
     // Copy .worktreeinclude files
     await this.copyIncludedFiles(wtPath, repoRoot, base)

@@ -274,4 +274,6 @@ export interface GraphDeps {
   subgraphRunner?: (subgraphId: string, state: StateValues, ctx: NodeContext) => Promise<NodeResult>
   /** 函数表：function 节点 config.execute 为字符串时按名解析 */
   fnTable?: Record<string, NodeDef['execute']>
+  /** 保存检查点时读代码位置（2026-12-19 L057）；缺省读真 git（见 code-position.ts）。 */
+  codePositionReader?: (worktreeIds: readonly string[]) => Promise<import('./code-position').CheckpointCodePosition[]>
 }

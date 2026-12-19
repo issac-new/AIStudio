@@ -5,6 +5,15 @@
 // fork = time-travel 最小可用形态：复制指定 superStep 的检查点到新 run，并记 run.forked 事件
 
 import type { EventLogStore, StoredCheckpoint } from './event-log-store'
+import { remapStateWorktreeIds } from './code-position'
+
+/** 分叉时重建的工作树：源树号 → 新树号，按哪个提交号建的，源树当时是否干净。 */
+export interface ForkWorktree {
+  from: string
+  to: string
+  commit: string
+  sourceDirty: boolean
+}
 
 export class CheckpointManager {
   constructor(private log: EventLogStore) {}
@@ -34,8 +43,10 @@ export class CheckpointManager {
    * fork — 复制指定 superStep 的检查点到 newRunId（新 id、runId 替换、其余字段不变，含 joinLedger），
    * 并向 newRunId 日志追加 run.forked（payload: fromRunId / fromSuperStep）。
    * 源检查点不存在时抛错。
+   * 传了工作树映射时（2026-12-19 L057）：副本状态里的工作树号改指到新树，副本的代码位置换成新树的，
+   * 映射随 run.forked 一起落日志。
    */
-  async fork(runId: string, superStep: number, newRunId: string): Promise<StoredCheckpoint> {
+  async fork(runId: string, superStep: number, newRunId: string, worktrees: readonly ForkWorktree[] = []): Promise<StoredCheckpoint> {
     const src = await this.getAt(runId, superStep)
     if (!src) {
       throw new Error(`CheckpointManager.fork: checkpoint not found (runId=${runId}, superStep=${superStep})`)
@@ -46,6 +57,21 @@ export class CheckpointManager {
       id: `${src.id}-fork-${newRunId}`,
       runId: newRunId,
     }))
+    if (worktrees.length) {
+      // 不改指的话重建出来的树没人用，分叉线仍会去写源运行的工作树
+      remapStateWorktreeIds(forked.state, Object.fromEntries(worktrees.map((w) => [w.from, w.to])))
+      forked.codePositions = (src.codePositions ?? []).map((position) => {
+        const rebuilt = worktrees.find((w) => w.from === position.worktreeId)
+        if (!rebuilt) return position
+        return {
+          ...position,
+          worktreeId: rebuilt.to,
+          path: position.path.slice(0, position.path.length - position.worktreeId.length) + rebuilt.to,
+          dirty: false,
+          forkedFrom: { worktreeId: position.worktreeId, dirty: position.dirty },
+        }
+      })
+    }
     await this.log.saveCheckpoint(forked)
     await this.log.append({
       runId: newRunId,
@@ -53,7 +79,7 @@ export class CheckpointManager {
       ts: Date.now(),
       kind: 'run.forked',
       superStep,
-      payload: { fromRunId: runId, fromSuperStep: superStep },
+      payload: { fromRunId: runId, fromSuperStep: superStep, worktrees },
     })
     return forked
   }

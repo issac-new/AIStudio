@@ -27,7 +27,8 @@ Koa 服务端扩展层。每个域一个目录，`*-controller.ts` 挂 REST，�
 | `approval-ledger/` | 统一审批账本（P0b）：append-only JSONL，三态记录同 schema（pending/resolved/exempted 只差 decidedBy）；只记不裁，fail-soft；入口层合成点=tool-hooks（Ekko 瀑布）＋mention-dispatch（@zcode 派发），后续入口逐批接入 |
 | `toolpipeline/` | 工具执行瀑布：审计 → 结果围栏 → 技能治理 → 执法门 |
 | `harness/` | 治理读模型（能力目录/成本账/成熟度/九层体检；`decision-rights.ts` 判断权地图与 `approval-oversight.ts` 判断负载读数，`/api/harness/decision-rights` 与 `/approval-oversight`，2026-12-19 吸收 L054；`requirement-autonomy.ts` 需求自主完成率读数，`/api/harness/requirement-autonomy`，2026-12-19 吸收 L056） |
-| `loop/graph/` | 图执行器、检查点、重试与停滞检测 |
+| `constraints/` | 约束卡：卡片存取与启停、派单简报注入（`constraint-inject.ts`，卡片缺席或损坏不阻断派发）与派单预演；`constraint-extract.ts` 纠偏提取（`POST /api/constraints/extract`，仅超管）把人工把关记录里带说明的裁决与需要人输入窗口内人写的评论落成停用的候选卡，删过的候选记进同目录 `dismissed.json` 不再提（2026-12-19 吸收 L057）；与 `approval-rules/` 的边界：那里裁「这次放不放行」，这里存「以后派单要带上的一句话」 |
+| `loop/graph/` | 图执行器、检查点、重试与停滞检测；检查点带代码位置（`code-position.ts`：仓、提交号、有无未提交改动），分叉时按记下的提交号重建工作树、副本状态改指新树，重建失败整次分叉拒绝（2026-12-19 吸收 L057） |
 | `approval-rules/` | 审批规则与决策（candidates/evaluate/decide/rules；patch 402 挂载） |
 | `approval-inbox/` | 审批收件箱与历史（pending 多源聚合/就地裁决/history；patch 488 挂载）；`kanban-decision-intake.ts` 是其中一个待办来源——只读扫各看板库里等授权的卡，并提供「登记并裁决」端点 `POST /api/approvals/human-gate/kanban/task/decide`（登记是系统身份、裁决是认证操作者；T2 批准必须带 `choice`） |
 | `eval/` | 评测集、回放判定、发布门 |
@@ -38,7 +39,7 @@ Koa 服务端扩展层。每个域一个目录，`*-controller.ts` 挂 REST，�
 | `govbus/` | 治理事件总线（append-only JSONL） |
 | `evidence/` | 任务证据台账（hash 链防篡改） |
 | `trust/` | 长程任务可信执行（主张三态审计/完成态双准入/工作区完整性栅栏/原子断点，fail-closed） |
-| `orchestrator/` | 编排域：Trigger/Thread/订阅/Decision/Mandate/准入表/策略版本/看板事件桥/语义评估（gateway 会话）/汇总（window + 静默规则）/评估轮（patch 719 挂载 `/api/orchestrator/*`）；只做事件→授权→工单引用，不复制 kanban 与 loop 的状态机 |
+| `orchestrator/` | 编排域：Trigger/Thread/订阅/Decision/Mandate/准入表/策略版本/看板事件桥/语义评估（gateway 会话）/汇总（window + 静默规则）/评估轮（patch 719 挂载 `/api/orchestrator/*`）；只做事件→授权→工单引用，不复制 kanban 与 loop 的状态机；`gate-runner.ts` 只读质量门禁运行器（节拍第五步，沙箱里跑只读 git 检查与声明的命令、结论落证据账，默认关闭，`GET /api/orchestrator/gate-runner`，2026-12-19 吸收 L057） |
 | `userenv/` | profile 环境变量读写面（N01：`~/.hermes/profiles/<name>/.env` 直读直写/敏感值掩码回显/原子替换+备份/审计 jsonl；挂载补丁待后续批） |
 | `team-library/` | 团队库读模型与建议选择（EvoTeam 吸收，2026-11-08）：家族＝四维身份＋候选名单＋版本史＋成败证据；只出 reuse/cold_start 建议，不接管派单（`/api/harness/team-library/*`） |
 | `handoff/` | 交接契约族：质量账本（只读）/验收断言/主张回执/阶段键/团队作用域交接规则（`handoff-rules.ts` 建议注入，不阻断派发） |

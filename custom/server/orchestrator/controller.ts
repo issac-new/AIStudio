@@ -7,12 +7,14 @@ import { requireAuthenticatedActor } from '../approval-inbox/human-gate'
 import { fail, ok } from '../lib/http'
 import { defaultCells, getAdmission, listAdmissions, normalizeAdmission, setAdmission } from './admission'
 import { deliverPendingDigests } from './delivery'
+import { defaultGateRunner, gateOnTick } from './gate-runner'
 import { ingestTrigger } from './ingest'
 import { bridgeAll, kanbanDbPaths } from './kanban-bridge'
 import { activeMandateFor, issueMandate, revalidate, revoke } from './mandate'
 import { evaluatePending } from './pass'
 import { currentPolicyVersion } from './policy-version'
 import { insertDigest, listAssignments, listDecisions, listDigests, listMandates, listThreads, listTriggers, markDigestDelivered } from './store'
+import { detectSandboxSupport } from '../sandbox/exec-sandbox'
 import { summarize } from './summarizer'
 import { markRead, pendingFor, subscribe, subscriptionsOf } from './thread'
 import { evalOnTick, runOrchestratorTick, tickIntervalMs } from './tick'
@@ -289,7 +291,13 @@ router.post('/deliver', async ctx => {
   ok(ctx, { ...result, triggeredBy: actor.username })
 })
 
-/** 编排轮：桥接 → 评估 → 汇总 → 投递，一次走完（手动触发；定时器见文件末尾）。 */
+/** 只读门禁运行器的现状（2026-12-19 L057）：开关、状态机位置、最近一次推进结果、沙箱能力。 */
+router.get('/gate-runner', async ctx => {
+  const runner = defaultGateRunner()
+  ok(ctx, { enabled: gateOnTick(), ...runner.status(), sandbox: detectSandboxSupport() })
+})
+
+/** 编排轮：桥接 → 评估 → 汇总 → 投递（→ 只读门禁，默认关），一次走完（手动触发；定时器见文件末尾）。 */
 router.post('/tick', async ctx => {
   const actor = requireActorOrFail(ctx)
   if (!actor) return
@@ -298,11 +306,14 @@ router.post('/tick', async ctx => {
     const n = Number(v)
     return Number.isFinite(n) ? n : d
   }
+  // body.gate 是布尔值时才覆盖环境变量：不传就按部署配置走
+  const gate = typeof body.gate === 'boolean' ? body.gate : undefined
   const result = await runOrchestratorTick({
     bridgeLimit: num(body.bridgeLimit, 100),
     evalLimit: num(body.evalLimit, 2),
     evalEnabled: body.evalEnabled === undefined ? evalOnTick() : body.evalEnabled !== false,
     deliverLimit: num(body.deliverLimit, 20),
+    ...(gate === undefined ? {} : { gate }),
   })
   ok(ctx, { ...result, triggeredBy: actor.username })
 })

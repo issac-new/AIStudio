@@ -4,9 +4,11 @@
 // - 桥接必跑（只读看板库，按游标增量）；
 // - 评估受 evalEnabled 控制（每次评估都会调一次模型，默认限量）；
 // - 汇总只对**有订阅的线程**生成；生成后推进订阅游标，避免同一批事件反复汇总；
-// - 投递复用 delivery.ts，成功置 delivered。
+// - 投递复用 delivery.ts，成功置 delivered；
+// - 只读门禁默认关闭（2026-12-19 L057，ORCHESTRATOR_GATE_ON_TICK=1 开）：每轮推进一步，只落证据。
 // 失败不抛：任一步出错记入 errors，其余步骤继续（fail-soft，不静默）。
 import { deliverPendingDigests, type DeliveryResult } from './delivery'
+import { defaultGateRunner, gateOnTick, type GateTickResult, type GateRunner } from './gate-runner'
 import { evaluatePending, type EvaluationPassResult } from './pass'
 import { bridgeAll } from './kanban-bridge'
 import { insertDigest, listThreads } from './store'
@@ -21,6 +23,8 @@ export interface TickResult {
   delivered: number
   skippedDeliver: number
   errors: string[]
+  /** 只读门禁这一步的推进结果；没开这一步时没有这个键。 */
+  gate?: GateTickResult
 }
 
 export interface TickOptions {
@@ -33,6 +37,10 @@ export interface TickOptions {
   dbPaths?: string[]
   /** 测试注入：替换语义评估实现。 */
   evaluate?: (trigger: Trigger, context: Trigger[]) => Promise<SemanticVerdict>
+  /** 只读门禁这一步开不开：缺省看环境变量 ORCHESTRATOR_GATE_ON_TICK。 */
+  gate?: boolean
+  /** 测试注入：替换门禁运行器（缺省用进程级单例）。 */
+  gateRunner?: Pick<GateRunner, 'advance'>
 }
 
 /** 汇总生成：对有订阅的线程，把订阅者游标之后的增量事件合成一条并推进游标。 */
@@ -109,6 +117,16 @@ export async function runOrchestratorTick(opts: TickOptions = {}): Promise<TickR
     if (delivery.failed) result.errors.push(`deliver_failed:${delivery.failed}`)
   } catch (e) {
     result.errors.push(`deliver:${e instanceof Error ? e.message : String(e)}`)
+  }
+
+  // 5) 只读门禁（默认关闭）：每轮按小队状态机推进一步；派出去的那一次在途时只报「停等」
+  const gateEnabled = opts.gate ?? gateOnTick(opts.env ?? process.env)
+  if (gateEnabled) {
+    try {
+      result.gate = await (opts.gateRunner ?? defaultGateRunner()).advance()
+    } catch (e) {
+      result.errors.push(`gate:${e instanceof Error ? e.message : String(e)}`)
+    }
   }
 
   return result
