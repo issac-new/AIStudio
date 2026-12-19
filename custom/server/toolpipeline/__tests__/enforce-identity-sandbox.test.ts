@@ -387,6 +387,33 @@ describe('执行契约单一事实源（P2 Task 4 挂账②：sandboxNetworkViol
     }
   })
 
+  it('sandboxNetworkUnconfigured：两个名单都没配且带 http(s) 地址才提示；配了任一名单、非浏览器工具、不带地址都不提示（P242 只告警）', async () => {
+    const contracts = await import('../../../platform/contracts/execution')
+    delete process.env.HERMES_BROWSER_ALLOWLIST
+    delete process.env.HERMES_BROWSER_DENYLIST
+    try {
+      expect(contracts.sandboxNetworkUnconfigured('browser_navigate', { url: 'https://a.example/x' })).toBe(true)
+      expect(contracts.sandboxNetworkUnconfigured('delegate_task', { target_url: 'http://a.example' })).toBe(true)
+      // 不带地址的动作（点击、按键）本来就不判域名，与名单配没配无关。
+      expect(contracts.sandboxNetworkUnconfigured('browser_click', { selector: '#a' })).toBe(false)
+      expect(contracts.sandboxNetworkUnconfigured('browser_navigate', { url: 'about:blank' })).toBe(false)
+      expect(contracts.sandboxNetworkUnconfigured('terminal_exec', { url: 'https://a.example' })).toBe(false)
+      // 配了任一名单就不再是「未配置」。
+      process.env.HERMES_BROWSER_ALLOWLIST = 'good.example'
+      expect(contracts.sandboxNetworkUnconfigured('browser_navigate', { url: 'https://a.example/x' })).toBe(false)
+      delete process.env.HERMES_BROWSER_ALLOWLIST
+      process.env.HERMES_BROWSER_DENYLIST = 'evil.example'
+      expect(contracts.sandboxNetworkUnconfigured('browser_navigate', { url: 'https://a.example/x' })).toBe(false)
+      delete process.env.HERMES_BROWSER_DENYLIST
+      // 与拒绝判定同前提：未配置时拒绝判定恒为空，提示只在这个时候出现。
+      expect(contracts.sandboxNetworkViolation('browser_navigate', { url: 'https://a.example/x' })).toBeNull()
+      expect(contracts.sandboxNetworkUnconfigured('browser_navigate', { url: 'https://a.example/x' }, {})).toBe(true)
+    } finally {
+      delete process.env.HERMES_BROWSER_ALLOWLIST
+      delete process.env.HERMES_BROWSER_DENYLIST
+    }
+  })
+
   it('执法门 re-export SkippedNoContext 契约类型（旧导入面不破）', async () => {
     const { readFileSync } = await import('node:fs')
     const { resolve } = await import('node:path')

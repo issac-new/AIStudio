@@ -146,6 +146,9 @@ export interface ApprovalOversightReport {
     allow: number
     deny: number
     approvalDemand: number
+    /** 窗口内放行时带「网络名单未配置」提示的条数：浏览器或委托目标没有域名约束。提示不是裁决，
+     *  这些条目已经计入 allow。只告警不拦（吸收总账 P242，2026-12-19 L054 后续批）。 */
+    unrestrictedBrowser: number
   }
   byDay: OversightDay[]
   byRule: OversightRule[]
@@ -212,6 +215,7 @@ export function buildApprovalOversight(input: ApprovalOversightInput): ApprovalO
   let deny = 0
   let approvalDemand = 0
   let withoutSession = 0
+  let unrestrictedBrowser = 0
 
   for (const e of decisions) {
     const demand = APPROVAL_CLASS_RULES.has(e.rule)
@@ -220,6 +224,7 @@ export function buildApprovalOversight(input: ApprovalOversightInput): ApprovalO
     d.decisions += 1
     if (e.allow) { d.allow += 1; allow += 1 } else { d.deny += 1; deny += 1 }
     if (demand) { d.approvalDemand += 1; approvalDemand += 1 }
+    if (e.allow && e.advisory === 'network-unconfigured') unrestrictedBrowser += 1
     byDay.set(day, d)
 
     const r = byRule.get(e.rule) ?? { rule: e.rule, count: 0, denied: 0, approvalDemand: demand }
@@ -289,6 +294,7 @@ export function buildApprovalOversight(input: ApprovalOversightInput): ApprovalO
       allow,
       deny,
       approvalDemand,
+      unrestrictedBrowser,
     },
     byDay: [...byDay.values()].sort((a, b) => a.day.localeCompare(b.day)),
     byRule: [...byRule.values()].sort((a, b) => b.count - a.count || b.denied - a.denied),

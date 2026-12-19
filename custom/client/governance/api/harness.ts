@@ -686,6 +686,8 @@ export interface ApprovalOversightDto {
       allow: number
       deny: number
       approvalDemand: number
+      /** 窗口内放行时带「网络名单未配置」提示的条数（浏览器或委托目标没有域名约束）；旧服务端不带这个字段 */
+      unrestrictedBrowser?: number
     }
     byDay: { day: string; decisions: number; allow: number; deny: number; approvalDemand: number }[]
     byRule: { rule: string; count: number; denied: number; approvalDemand: boolean }[]

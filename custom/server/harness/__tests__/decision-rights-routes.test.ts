@@ -1,6 +1,6 @@
 // 判断权地图与判断负载读数的只读路由守门（2026-12-19 吸收 L054）：真 Koa + fetch，
 // 各来源目录指到临时目录，夹具按用例写，不读本机的真实账本。
-// 同日后续批补：两个读模型的文案随 locale 返回。
+// 同日后续批补：两个读模型的文案随 locale 返回；浏览器放行带「网络名单未配置」提示的条数（P242 只告警）。
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -292,6 +292,19 @@ describe('GET /api/harness/approval-oversight', () => {
     expect(body.report.pending.oldestAgeMinutes).toBeGreaterThanOrEqual(119)
     expect(body.report.pending.oldestAgeMinutes).toBeLessThanOrEqual(121)
     expect(body.report.noteCoverage).toEqual({ humanRejections: 2, withNote: 1, rate: 0.5 })
+  })
+
+  it('带「网络名单未配置」提示的浏览器放行：条数随读数返回，照常计入放行（P242 只告警）', async () => {
+    const now = Date.now()
+    await seed({
+      lines: [
+        { ts: now - 3000, tool: 'browser_navigate', sessionId: 'sess-a', enforcing: true, allow: true, rule: 'ladder-pass', advisory: 'network-unconfigured' },
+        { ts: now - 2000, tool: 'browser_navigate', sessionId: 'sess-a', enforcing: true, allow: true, rule: 'ladder-pass' },
+      ],
+      history: [],
+    })
+    const report = (await get('/api/harness/approval-oversight')).body.report
+    expect(report.decisions).toMatchObject({ analyzed: 2, allow: 2, deny: 0, approvalDemand: 0, unrestrictedBrowser: 1 })
   })
 
   it('窗口参数不合法时回落 7 天；读数面写的窗口与实际查的窗口一致', async () => {

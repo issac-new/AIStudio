@@ -4,6 +4,7 @@
 // 文案语言（2026-12-19 L054 后续批，规格 2026-12-19-harness-readmodels-locale.md）：上面的中文用例
 // 一条不改，证明中文回包逐字不变；文末新增英文用例——两张文案表键集合相等、英文表不含汉字、
 // ASCII 数据下各形态的英文回包逐字段不含汉字、缺省语言与显式 zh 回包相等。
+// 唯一改了断言的是网络节的未配置说明：按规格 2026-12-19-browser-network-unconfigured-advisory.md 补了半句。
 import { describe, it, expect, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -95,7 +96,7 @@ describe('判断权地图：结构与次序', () => {
     const notes = Object.fromEntries(report.sections.filter((s) => !s.available).map((s) => [s.id, s.note]))
     expect(Object.keys(notes).sort()).toEqual(['autonomy-ladder', 'identity', 'managed', 'network', 'responsibility-cards', 'tool-policy'])
     expect(notes.identity).toBe('没有身份声明工具白名单（未登记不等于已治理）')
-    expect(notes.network).toBe('白名单与黑名单都未配置：浏览器目标不受域名限制')
+    expect(notes.network).toBe('白名单与黑名单都未配置：浏览器目标不受域名限制；带目标地址的放行照常进行，决策账条目上带一条提示')
   })
 })
 

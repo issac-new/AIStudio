@@ -60,7 +60,7 @@ describe('判断负载读数：零数据与按日', () => {
     const r = build([])
     expect(r.available).toBe(true)
     expect(r.sources).toEqual({ decisions: 'ok', pending: 'ok', approvalLog: 'ok' })
-    expect(r.decisions).toEqual({ available: false, analyzed: 0, total: 0, truncated: false, withoutSession: 0, allow: 0, deny: 0, approvalDemand: 0 })
+    expect(r.decisions).toEqual({ available: false, analyzed: 0, total: 0, truncated: false, withoutSession: 0, allow: 0, deny: 0, approvalDemand: 0, unrestrictedBrowser: 0 })
     expect(r.byDay).toEqual([])
     expect(r.byRule).toEqual([])
     expect(r.byTool).toEqual([])
@@ -109,6 +109,18 @@ describe('判断负载读数：零数据与按日', () => {
     expect(r.decisions.approvalDemand).toBe(2)
     expect(r.decisions.deny).toBe(4)
     expect(r.byRule.find((x) => x.rule === 'sandbox-path')).toMatchObject({ count: 1, denied: 1, approvalDemand: false })
+  })
+  it('带「网络名单未配置」提示的放行单独计数；拒绝条目与不带提示的不算（P242 只告警）', () => {
+    const r = build([
+      entry({ tool: 'browser_navigate', advisory: 'network-unconfigured' }),
+      entry({ tool: 'browser_navigate', advisory: 'network-unconfigured' }),
+      entry({ tool: 'browser_navigate' }),
+      entry({ tool: 'git', allow: false, rule: 'mode-off', advisory: 'network-unconfigured' }),
+    ])
+    expect(r.decisions).toMatchObject({ analyzed: 4, allow: 3, deny: 1, approvalDemand: 0, unrestrictedBrowser: 2 })
+    // 提示只汇成条数，不随读数外扩成明细。
+    expect(JSON.stringify(r)).not.toContain('"advisory"')
+    expect(build([entry()]).decisions.unrestrictedBrowser).toBe(0)
   })
 })
 

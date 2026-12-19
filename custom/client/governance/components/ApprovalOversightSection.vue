@@ -74,6 +74,13 @@ const noTimestampText = computed<string>(() => {
   return n === 1 ? L.value.approvalOversightNoTimestampOne : L.value.approvalOversightNoTimestamp.replace('{n}', String(n))
 })
 const problemList = computed<string[]>(() => Object.entries(report.value?.problems ?? {}).map(([k, v]) => `${k}${P.value.colon}${v}`))
+/** 网络名单未配置时的浏览器放行条数（只告警不拦，P242）：大于 0 才提示，为 0 时判断权地图的网络节
+ *  已经写明未配置；旧服务端不带这个字段，同样不出提示。 */
+const unrestrictedBrowser = computed(() => report.value?.decisions.unrestrictedBrowser ?? 0)
+// 恰好一次时英文用单数句，理由同上。
+const unrestrictedText = computed<string>(() => (unrestrictedBrowser.value === 1
+  ? L.value.approvalOversightUnrestrictedBrowserOne
+  : L.value.approvalOversightUnrestrictedBrowser.replace('{n}', String(unrestrictedBrowser.value))))
 
 /** 等待时长按量级换单位：不足一小时显示分钟，48 小时内显示小时（刚过一天时「25.0 小时」比「1 天」有信息量），
  *  更久显示天；未来时刻（时钟偏移）服务端已按 0 计。 */
@@ -153,6 +160,7 @@ watch(isZh, () => void refresh())
 
           <div v-if="!report.decisions.available" class="ao__missing" data-testid="harness-ao-nodata">{{ L.approvalOversightNoData }}</div>
           <div v-if="report.decisions.truncated" class="ao__warn" data-testid="harness-ao-truncated">{{ truncatedText }}</div>
+          <div v-if="unrestrictedBrowser > 0" class="ao__warn" data-testid="harness-ao-unrestricted-browser">{{ unrestrictedText }}</div>
           <p v-if="report.decisions.withoutSession > 0" class="ao__note" data-testid="harness-ao-without-session">{{ withoutSessionText }}</p>
 
           <div class="ao__cols">

@@ -200,7 +200,8 @@ const zhText = {
   },
   network: {
     source: 'HERMES_BROWSER_ALLOWLIST / HERMES_BROWSER_DENYLIST；执法门策略链 0 之后',
-    note: '白名单与黑名单都未配置：浏览器目标不受域名限制',
+    // 名单未配置时带目标地址的放行照常进行，执法门只在决策账条目上带一条提示（规格 2026-12-19-browser-network-unconfigured-advisory.md）。
+    note: '白名单与黑名单都未配置：浏览器目标不受域名限制；带目标地址的放行照常进行，决策账条目上带一条提示',
     allow: {
       subject: '浏览器目标域名白名单',
       boundary: (domains: string) => `只放行：${domains}`,
@@ -386,7 +387,7 @@ const enText: DecisionRightsText = {
   },
   network: {
     source: 'HERMES_BROWSER_ALLOWLIST / HERMES_BROWSER_DENYLIST; after enforcement gate policy chain 0',
-    note: 'Neither the allowlist nor the denylist is configured: browser targets are not restricted by domain',
+    note: 'Neither the allowlist nor the denylist is configured: browser targets are not restricted by domain; calls that carry a target address are allowed as usual and their decision ledger entries carry an advisory note',
     allow: {
       subject: 'Browser target domain allowlist',
       boundary: (domains) => `Only these are allowed: ${domains}`,

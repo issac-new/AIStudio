@@ -897,3 +897,4 @@
 {"at":"2026-12-19T14:22:18Z","spec":"docs/superpowers/specs/2026-12-19-taobao-requirement-autonomy-absorption.md","receipt":"2b83e97e39d9eba873751d3ed0a5183000193f8e","commit":"16d382dfe0"}
 {"at":"2026-12-19T19:04:06Z","spec":"docs/superpowers/specs/2026-12-19-mx-approval-queue-created-at-ms.md","receipt":"5a79b5094703cae80af541fecdf6bae3feacdf17","commit":"660ce076c8"}
 {"at":"2026-12-19T19:09:27Z","spec":"docs/superpowers/specs/2026-12-19-harness-readmodels-locale.md","receipt":"e42282b69b93c7c13b719222d48fe7d43c6cc817","commit":"22a9c06ea9"}
+{"at":"2026-12-19T19:10:08Z","spec":"docs/superpowers/specs/2026-12-19-browser-network-unconfigured-advisory.md","receipt":"e8d6366286009acd36b1ee02d8e61e956e2db6cc","commit":"90b64797f0"}

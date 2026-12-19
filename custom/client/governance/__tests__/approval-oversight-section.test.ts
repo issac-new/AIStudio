@@ -286,6 +286,23 @@ describe('ApprovalOversightSection', () => {
     legacy.unmount()
   })
 
+  it('网络名单未配置的浏览器放行：条数大于 0 才出提示并写对条数；为 0 或旧服务端不带字段不出提示（P242 只告警）', async () => {
+    const base = report().report.decisions
+    vi.mocked(api.fetchApprovalOversight).mockResolvedValueOnce(report({ decisions: { ...base, unrestrictedBrowser: 3 } }) as any)
+    const w = await mountSection()
+    await flushPromises()
+    expect(w.find('[data-testid="harness-ao-unrestricted-browser"]').text()).toBe('窗口内有 3 次浏览器目标放行时网络名单未配置，没有判目标域名；配置 HERMES_BROWSER_ALLOWLIST 或 HERMES_BROWSER_DENYLIST 后才会判')
+    w.unmount()
+
+    for (const decisions of [{ ...base, unrestrictedBrowser: 0 }, base]) {
+      vi.mocked(api.fetchApprovalOversight).mockResolvedValueOnce(report({ decisions }) as any)
+      const x = await mountSection()
+      await flushPromises()
+      expect(x.find('[data-testid="harness-ao-unrestricted-browser"]').exists()).toBe(false)
+      x.unmount()
+    }
+  })
+
   it('英文界面恰好一条没有可用的创建时刻时用单数句；两条以上用复数句；拼在词条外的标点是半角', async () => {
     // 把桩的界面语言切到英文再挂载（区块监听语言切换会重新取数，所以先切语言、等一轮再挂），
     // 量完切回。
@@ -294,6 +311,7 @@ describe('ApprovalOversightSection', () => {
     try {
       vi.mocked(api.fetchApprovalOversight).mockResolvedValueOnce(report({
         pending: { total: 3, byRisk: { high: 0, medium: 3, low: 0 }, oldestAgeMinutes: 1500, over24h: 1, withoutTimestamp: 1 },
+        decisions: { ...report().report.decisions, unrestrictedBrowser: 1 },
       }) as any)
       const one = await mountSection()
       await flushPromises()
@@ -301,15 +319,18 @@ describe('ApprovalOversightSection', () => {
       const flat = (sel: string) => one.find(sel).text().replace(/\s+/g, ' ').trim()
       expect(flat('[data-testid="harness-ao-pending"]')).toBe('Pending 3 (Longest wait 25.0 h), 1 over 24 hours')
       expect(flat('[data-testid="harness-ao-note"]')).toBe('Human rejections with a reason 2 / 5 (40%)')
+      expect(flat('[data-testid="harness-ao-unrestricted-browser"]')).toBe('1 browser target was allowed in the window with no network list configured, so its target domain was not checked; set HERMES_BROWSER_ALLOWLIST or HERMES_BROWSER_DENYLIST to have it checked')
       expect(one.find('[data-testid="harness-ao-pending-no-time"]').text()).toBe('1 more pending item has no usable creation time, so its wait cannot be measured')
       one.unmount()
 
       vi.mocked(api.fetchApprovalOversight).mockResolvedValueOnce(report({
         pending: { total: 2, byRisk: { high: 0, medium: 2, low: 0 }, oldestAgeMinutes: null, over24h: 0, withoutTimestamp: 2 },
+        decisions: { ...report().report.decisions, unrestrictedBrowser: 2 },
       }) as any)
       const two = await mountSection()
       await flushPromises()
       expect(two.find('[data-testid="harness-ao-pending-no-time"]').text()).toBe('2 more pending items have no usable creation time, so their wait cannot be measured')
+      expect(two.find('[data-testid="harness-ao-unrestricted-browser"]').text().replace(/\s+/g, ' ').trim()).toBe('2 browser targets were allowed in the window with no network list configured, so their target domains were not checked; set HERMES_BROWSER_ALLOWLIST or HERMES_BROWSER_DENYLIST to have them checked')
       two.unmount()
     } finally {
       stubLocale().value = 'zh-CN'
@@ -335,8 +356,8 @@ describe('ApprovalOversightSection', () => {
     const zh = governanceMessages.zh.governance.harness as Record<string, string>
     const en = governanceMessages.en.governance.harness as Record<string, string>
     const keys = Object.keys(zh).filter((k) => k.startsWith('approvalOversight'))
-    // zh 侧前缀 approvalOversight 的词条共 35（含「读不到」三词条与「没有可用的创建时刻」两句）。
-    expect(keys.length).toBeGreaterThanOrEqual(35)
+    // zh 侧前缀 approvalOversight 的词条共 36（含「读不到」三词条、「没有可用的创建时刻」两句与「网络名单未配置」提示）。
+    expect(keys.length).toBeGreaterThanOrEqual(36)
     const placeholders = (s: string) => (s.match(/\{[a-z]+\}/g) ?? []).sort()
     for (const k of keys) {
       expect(typeof en[k], `en 缺 ${k}`).toBe('string')
