@@ -201,10 +201,16 @@ describe('二期②③：matrix 提醒 + destructive 审批联动', () => {
     })
     process.env.CLUSTER_INSPECTOR_DESTRUCTIVE = 'approval'
     try {
+      const enqueuedAt = Date.now()
       const r1 = await mkInsp().runOnce()
       expect(r1.actions?.some((a) => a.startsWith('approval-requested:'))).toBe(true)
       const q = readFileSync(join(dir, 'mx-requests.jsonl'), 'utf-8')
-      const eid = (JSON.parse(q.trim().split('\n')[0]) as { eid: string }).eid
+      const firstLine = JSON.parse(q.trim().split('\n')[0]) as { eid: string; createdAt: unknown }
+      const eid = firstLine.eid
+      // 入队时刻按收件箱契约是毫秒数：收件箱按毫秒数消费，写成日期文本会算不出等待时长。
+      expect(Number.isInteger(firstLine.createdAt)).toBe(true)
+      expect(firstLine.createdAt as number).toBeGreaterThanOrEqual(enqueuedAt)
+      expect(firstLine.createdAt as number).toBeLessThanOrEqual(Date.now())
       // 裁决 approve → 下一轮重启
       mkdirSync(join(dir, 'responses'), { recursive: true })
       writeFileSync(join(dir, 'responses', `${eid}.json`), JSON.stringify({ decision: 'approve' }))
