@@ -1537,6 +1537,14 @@ Ycode 分叉（`zcode-patches` 009）直接读取用户目录与工作区的 `.c
 环境变量→符号映射（`custom/server/knowledge/code-facts.ts`），不落盘快照；
 知识中间层按可选专家骨架与算法目录树组织，按预算渐进展开，并以代码事实为准核验锚点
 （`custom/server/knowledge/knowledge-tree.ts`）；只读、不改默认行为（2026-12-18 L053）。
+事实层另接三路来源：功能开关→引用符号（`features.<key>`，只认绑定了 features 模块值的文件）、
+运行事实（web-ui 状态根的工具执行审计、编码运行记录、运行结果，与仓内门禁运行记录、门禁
+拒绝与审计台账，`custom/server/knowledge/runtime-facts.ts`）、规则矩阵（门禁、机制退役条件、
+回归轴、功能开关，`rule-matrix.ts`），都带「来源文件:行」锚点，敏感原文不外泄。专家骨架缺省
+取自仓内域索引表（根与 `custom/server`、`custom/client` 的 AGENTS.md，读时抽取、显式骨架优先，
+`domain-skeleton.ts`）。中间层之上有三件消费面（2026-12-19 L055）：决策焦点寻址沿「骨架→索引→
+内容」找最小可执行知识、骨架入口优先、可反向排除（`knowledge-address.ts`）；AI 健康度五维加权
+对照 80 分基线（`ai-health.ts`）；轨迹校准（`knowledge-calibration.ts`）。全部只读。
 
 已合入主干的 spec 是有内容收据的：正文规范化后取 blob 哈希，写入
 `.swarm-yuan/spec-receipts.jsonl` 并随提交落盘。收据不符即 drift，只有显式

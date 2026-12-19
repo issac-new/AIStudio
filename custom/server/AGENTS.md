@@ -34,7 +34,7 @@ Koa 服务端扩展层。每个域一个目录，`*-controller.ts` 挂 REST，�
 | `delivery-contract/` | 交付六型×每型运行证据要求的单一事实源；证据种类词表与 `docs/evidence/` 目录核验（2026-12-02 运行证据闭环） |
 | `runtime-verify/` | 运行证据生产者注册表：小程序真开发者工具、浏览器走查（Playwright）、服务冒烟（spawn+健康检查）；`/api/hermes/runtime-verify/*` |
 | `domain-readiness/` | 业务域上下文就绪度只读读数（domain-registry 三轴指针可达性；`/api/harness/domain-readiness`，2026-12-02 吸收 L032 批二） |
-| `knowledge/` | 板级共享知识图谱（`board-graph.ts`，`/api/governance/knowledge-graph/*`）与代码知识事实层/知识中间层（`code-facts.ts` 实时确定性抽取符号、内部导入、环境变量→符号映射；`knowledge-tree.ts` 专家骨架＋算法目录树、预算内渐进展开、以代码事实为准核验锚点；`/api/harness/knowledge-facts` 与 `/knowledge-facts/expand`，2026-12-18 吸收 L053） |
+| `knowledge/` | 板级共享知识图谱（`board-graph.ts`，`/api/governance/knowledge-graph/*`）与代码知识线：事实层 `code-facts.ts`（实时确定性抽取符号、内部导入、环境变量→符号、功能开关→符号）＋ `runtime-facts.ts`（运行事实与读/改/拦轨迹信号，敏感原文不外泄）＋ `rule-matrix.ts`（门禁/退役条件/回归轴/功能开关四类规则行，带 文件:行 锚点）；中间层 `knowledge-tree.ts`（专家骨架＋算法目录树、预算内渐进展开、以代码事实为准核验）、`domain-skeleton.ts`（缺省专家骨架：读根与 `custom/server`、`custom/client` 的 AGENTS.md 域索引表，读时抽取、显式骨架文件优先）与 `knowledge-address.ts`（决策焦点寻址、骨架入口优先、反向排除）；消费面 `ai-health.ts`（代码库 AI 健康度，80 分基线）与 `knowledge-calibration.ts`（过期/成文后变更/查阅后变更/骨架候选）；端点 `/api/harness/knowledge-facts`、`/expand`、`/address`、`/ai-health`、`/calibration`、`/rules`、`/runtime`，全部只读（2026-12-18 吸收 L053、2026-12-19 L055） |
 | `govbus/` | 治理事件总线（append-only JSONL） |
 | `evidence/` | 任务证据台账（hash 链防篡改） |
 | `trust/` | 长程任务可信执行（主张三态审计/完成态双准入/工作区完整性栅栏/原子断点，fail-closed） |

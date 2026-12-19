@@ -152,7 +152,7 @@ HumanGate store 还有历史兼容边界：可识别的旧版裸 grant 行会升
 
 运行拓扑的目标与默认收敛形态是每个运行节点一个 hermes gateway，复用该节点多个 profile。多机通过受控 peer API、Matrix 和 Git 制品协作，不设全网唯一中央网关，也不允许产品功能绕过本机 gateway 另起执行链。`docs/DESIGN.md §4.2`
 
-代码改造分两类：A 类只新增 `custom/`、注册表或配置；B 类改变上游行为，必须进入补丁序列。`vendor/` 的 git 跟踪内容保持 pristine，注入后的脏态是构建结果，不是新基线。某一通道里一枚补丁应用失败时，回滚该通道本次已改的文件并记为失败，其余通道照常继续，不把半套注入当成完成；series 登记的补丁文件缺失仍会中止。注入清单逐补丁记录 sha256 与真实状态，但验收仍要看目标代码和实际运行，不能只看清单。`docs/DESIGN.md §5.1`；`docs/DESIGN.md:1946-1948`；`scripts/platform/inject/executor.mjs:3-11`；`vendor/VENDOR.md:1-15`
+代码改造分两类：A 类只新增 `custom/`、注册表或配置；B 类改变上游行为，必须进入补丁序列。`vendor/` 的 git 跟踪内容保持 pristine，注入后的脏态是构建结果，不是新基线。某一通道里一枚补丁应用失败时，回滚该通道本次已改的文件并记为失败，其余通道照常继续，不把半套注入当成完成；series 登记的补丁文件缺失仍会中止。注入清单逐补丁记录 sha256 与真实状态，但验收仍要看目标代码和实际运行，不能只看清单。`docs/DESIGN.md §5.1`；`docs/DESIGN.md:1961-1963`；`scripts/platform/inject/executor.mjs:3-11`；`vendor/VENDOR.md:1-15`
 
 交付部署按四步走：检查准入资料和回滚，技术评审与运维评审独立投票，按批准路径实施，进入观察窗并完成机械复验与回访。发布动作不等于任务可以立即收口。`docs/DESIGN.md §4.5`
 

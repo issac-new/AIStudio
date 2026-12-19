@@ -525,6 +525,12 @@ export interface KnowledgeSkeletonNodeDto {
   stats: KnowledgeNodeStatsDto
 }
 
+export interface KnowledgeSkeletonSourceDto {
+  kind: 'env' | 'default' | 'none'
+  sources: Array<{ path: string; nodes: number }>
+  problems: string[]
+}
+
 export interface KnowledgeFactsReportDto {
   ok: boolean
   report: {
@@ -545,8 +551,14 @@ export interface KnowledgeFactsReportDto {
       externalImports: number
       envRefs: number
       envKeys: number
+      flagRefs?: number
+      flagKeys?: number
     }
+    /** 开关 key → 引用数与其中测试文件里的引用数（2026-12-19 L055）；旧后端不回此字段。 */
+    flags?: Array<{ key: string; references: number; testReferences?: number }>
     skeleton: KnowledgeSkeletonNodeDto[]
+    /** 专家骨架来源（2026-12-19 L055 补）：显式文件、仓内域索引表，或没有骨架；旧后端不回此字段。 */
+    skeletonSource?: KnowledgeSkeletonSourceDto
     verification: {
       nodes: number
       verified: number
@@ -712,3 +724,232 @@ export function fetchApprovalOversight(days = 7): Promise<ApprovalOversightDto> 
 }
 
 
+
+// ---- 知识线清偿（2026-12-19 L055 吸收）：树形寻址、代码库 AI 健康度、轨迹校准、规则矩阵、运行事实 ----
+export interface AddressHitDto {
+  nodeId: string
+  title: string
+  kind: string
+  pathIds: string[]
+  pathTitles: string[]
+  depth: number
+  score: number
+  matched: string[]
+  inherited: string[]
+  evidence: string[]
+  view: {
+    nodeId: string
+    nodes: Array<{ id: string; title: string; kind: string; depth: number; summary: string; childCount: number; detail?: string }>
+    chars: number
+    budgetChars: number
+    truncated: boolean
+    stopReason: string
+  } | null
+}
+
+export interface AddressResultDto {
+  query: string
+  tokens: string[]
+  unmatched: string[]
+  hits: AddressHitDto[]
+  excluded: Array<{ nodeId: string; title: string; reason: string }>
+  budgetChars: number
+  truncated: boolean
+  stats: { nodes: number; candidates: number; pruned: number }
+  notes: string[]
+}
+
+export interface KnowledgeAddressDto {
+  ok: boolean
+  available: boolean
+  result: AddressResultDto | null
+  report?: { scope: string; problems: string[] }
+}
+
+export type AiHealthDimensionIdDto = 'size' | 'navigable' | 'testProximity' | 'fanOut' | 'headerComment'
+
+export interface AiHealthWeakFileDto {
+  path: string
+  language: string
+  lines: number
+  symbols: number
+  internalImports: number
+  tested: boolean | null
+  headerComment: boolean
+}
+
+export interface AiRepoHealthReportDto {
+  available: boolean
+  scope: string
+  generatedAt: string
+  score: number | null
+  baseline: number
+  passed: boolean
+  thresholds: { maxFileLines: number; maxInternalImportsPerFile: number }
+  dimensions: Array<{
+    id: AiHealthDimensionIdDto
+    weight: number
+    score: number | null
+    passedFiles: number
+    countedFiles: number
+    skippedNote?: string
+  }>
+  anchorValidity: { score: number | null; note: string }
+  directories: Array<{ path: string; files: number; score: number | null; weakest: string | null }>
+  weakest: {
+    largestFiles: AiHealthWeakFileDto[]
+    noSymbolFiles: AiHealthWeakFileDto[]
+    untestedByDir: Array<{ path: string; sources: number; untested: number }>
+  }
+  caveats: string[]
+  problems: string[]
+}
+
+export interface AiRepoHealthDto {
+  ok: boolean
+  report: AiRepoHealthReportDto
+}
+
+export type CalibrationFreshnessDto = 'fresh' | 'stale' | 'drifted' | 'consulted-then-changed' | 'unknown'
+export type CalibrationSuggestionDto = 'reextract' | 'review' | 'none'
+
+export interface NodeCalibrationDto {
+  nodeId: string
+  title: string
+  kind: 'root' | 'skeleton' | 'directory' | 'file' | 'symbol' | 'env' | 'unsorted'
+  pathTitles: string[]
+  reads: number
+  edits: number
+  denies: number
+  lastSignalAt: number | null
+  lastEditAt: number | null
+  anchorStatus: 'verified' | 'stale' | 'unverifiable'
+  freshness: CalibrationFreshnessDto
+  reasons: string[]
+  suggestion: CalibrationSuggestionDto
+}
+
+export interface KnowledgeCalibrationReportDto {
+  available: boolean
+  generatedAt: string
+  scope: string
+  windowDays: number | null
+  /** coverage＝保留下来的信号实际覆盖的最早与最晚时间：标称窗口 30 天，实际可能短得多；旧后端不回此字段。 */
+  signals: { available: boolean; total: number; byKind: { read: number; edit: number; deny: number }; coverage?: { from: string | null; to: string | null }; note: string }
+  nodes: number
+  /** 带自身锚点的节点数（叶与专家骨架）；summary 五类相加等于它。 */
+  anchoredNodes: number
+  summary: { fresh: number; stale: number; drifted: number; consultedThenChanged: number; unknown: number }
+  attention: NodeCalibrationDto[]
+  hotNodes: NodeCalibrationDto[]
+  skeletonCandidates: Array<{ nodeId: string; pathTitles: string[]; signals: number; files: number; reason: string }>
+  notes: string[]
+}
+
+export interface KnowledgeCalibrationDto {
+  ok: boolean
+  report: KnowledgeCalibrationReportDto
+}
+
+export type RuleKindDto = 'gate' | 'sunset' | 'regression-axis' | 'feature-flag'
+
+export interface RuleRowDto {
+  id: string
+  kind: RuleKindDto
+  title: string
+  summary: string
+  source: { path: string; line: number }
+  enforcedBy: string
+  trigger?: string
+  action?: string
+  owner?: string
+  retireWhen?: string
+  reviewBy?: string
+  extra?: Record<string, string | number | boolean | null>
+}
+
+export interface RuleMatrixReportDto {
+  available: boolean
+  generatedAt: string
+  kinds: RuleKindDto[]
+  rows: RuleRowDto[]
+  stats: { total: number; byKind: Record<RuleKindDto, number>; truncated: boolean }
+  problems: string[]
+}
+
+export interface RuleMatrixDto {
+  ok: boolean
+  report: RuleMatrixReportDto
+}
+
+export interface RuntimeEventDto {
+  id: string
+  source: string
+  file: string
+  line: number
+  at: string | null
+  kind: string
+  subject: string
+  outcome: string | null
+  detail: Record<string, string | number | boolean | null>
+}
+
+export interface RuntimeEdgeDto {
+  from: string
+  to: string
+  kind: string
+  count: number
+  lastAt: string | null
+  evidence: Array<{ file: string; line: number }>
+}
+
+export interface RuntimeFactsReportDto {
+  available: boolean
+  generatedAt: string
+  windowDays: number
+  sources: Array<{ id: string; files: number; events: number; bytes: number; truncated: boolean; problem?: string }>
+  events: RuntimeEventDto[]
+  edges: RuntimeEdgeDto[]
+  stats: { events: number; edges: number; edgesTotal?: number; files: number; oldestAt: string | null; newestAt: string | null }
+  problems: string[]
+}
+
+export interface RuntimeFactsDto {
+  ok: boolean
+  report: RuntimeFactsReportDto
+}
+
+export function addressKnowledgeFacts(params: { q: string; budget?: number; limit?: number; exclude?: string[] }): Promise<KnowledgeAddressDto> {
+  const qs: string[] = [`q=${encodeURIComponent(params.q)}`]
+  if (params.budget !== undefined) qs.push(`budget=${encodeURIComponent(String(params.budget))}`)
+  if (params.limit !== undefined) qs.push(`limit=${encodeURIComponent(String(params.limit))}`)
+  for (const e of params.exclude ?? []) qs.push(`exclude=${encodeURIComponent(e)}`)
+  return request<KnowledgeAddressDto>(`/api/harness/knowledge-facts/address?${qs.join('&')}`)
+}
+
+export function fetchAiRepoHealth(scope?: string): Promise<AiRepoHealthDto> {
+  const q = scope ? `?scope=${encodeURIComponent(scope)}` : ''
+  return request<AiRepoHealthDto>(`/api/harness/knowledge-facts/ai-health${q}`)
+}
+
+export function fetchKnowledgeCalibration(params?: { scope?: string; days?: number }): Promise<KnowledgeCalibrationDto> {
+  const qs: string[] = []
+  if (params?.scope) qs.push(`scope=${encodeURIComponent(params.scope)}`)
+  if (params?.days !== undefined) qs.push(`days=${encodeURIComponent(String(params.days))}`)
+  return request<KnowledgeCalibrationDto>(`/api/harness/knowledge-facts/calibration${qs.length > 0 ? `?${qs.join('&')}` : ''}`)
+}
+
+export function fetchRuleMatrix(params?: { scope?: string; kind?: RuleKindDto; limit?: number }): Promise<RuleMatrixDto> {
+  const qs: string[] = []
+  if (params?.scope) qs.push(`scope=${encodeURIComponent(params.scope)}`)
+  if (params?.kind) qs.push(`kind=${encodeURIComponent(params.kind)}`)
+  if (params?.limit !== undefined) qs.push(`limit=${encodeURIComponent(String(params.limit))}`)
+  return request<RuleMatrixDto>(`/api/harness/knowledge-facts/rules${qs.length > 0 ? `?${qs.join('&')}` : ''}`)
+}
+
+export function fetchRuntimeFacts(params?: { days?: number; limit?: number }): Promise<RuntimeFactsDto> {
+  const qs: string[] = []
+  if (params?.days !== undefined) qs.push(`days=${encodeURIComponent(String(params.days))}`)
+  if (params?.limit !== undefined) qs.push(`limit=${encodeURIComponent(String(params.limit))}`)
+  return request<RuntimeFactsDto>(`/api/harness/knowledge-facts/runtime${qs.length > 0 ? `?${qs.join('&')}` : ''}`)
+}

@@ -33,6 +33,8 @@ export interface CodeFileFact {
   language: CodeLanguage
   lines: number
   bytes: number
+  /** 首个非空行是否为注释（ts/js: `//`、`/*`；vue: `<!--`；py: `#` 或三引号）。供代码库 AI 健康度的头注维度使用。 */
+  headerComment: boolean
 }
 
 export interface CodeSymbolFact {
@@ -71,6 +73,20 @@ export interface ConfigMapFact {
   references: Array<{ path: string; line: number; symbol: string | null; via: EnvRefVia }>
 }
 
+/** 功能开关引用（`features.<key>`，仅限从 config/features 导入 features 的文件；归最近声明符号）。 */
+export interface FlagRefFact {
+  key: string
+  path: string
+  line: number
+  symbol: string | null
+}
+
+/** 开关 key → 引用清单（「动态开关与类/方法的映射」）。 */
+export interface FlagMapFact {
+  key: string
+  references: Array<{ path: string; line: number; symbol: string | null }>
+}
+
 export interface CodeFactsStats {
   scannedFiles: number
   skippedFiles: number
@@ -84,6 +100,8 @@ export interface CodeFactsStats {
   externalImports: number
   envRefs: number
   envKeys: number
+  flagRefs: number
+  flagKeys: number
 }
 
 export interface CodeFacts {
@@ -96,6 +114,8 @@ export interface CodeFacts {
   imports: CodeImportFact[]
   envRefs: EnvRefFact[]
   configMaps: ConfigMapFact[]
+  flagRefs: FlagRefFact[]
+  flagMaps: FlagMapFact[]
   problems: string[]
   stats: CodeFactsStats
 }
@@ -179,6 +199,8 @@ function emptyStats(maxFiles: number): CodeFactsStats {
     externalImports: 0,
     envRefs: 0,
     envKeys: 0,
+    flagRefs: 0,
+    flagKeys: 0,
   }
 }
 
@@ -193,6 +215,8 @@ function emptyFacts(root: string, scope: string, generatedAt: string, maxFiles: 
     imports: [],
     envRefs: [],
     configMaps: [],
+    flagRefs: [],
+    flagMaps: [],
     problems: [],
     stats: emptyStats(maxFiles),
   }
@@ -460,6 +484,63 @@ function nearestSymbolAt(symbols: RawSymbol[], line: number): string | null {
   return best?.name ?? null
 }
 
+// 文件是否从 config/features 模块绑定了名为 features 的值（多行 import 块按 extractTsImports 同法向后拼接）。
+// 只导入类型（import type { FeatureConfig }、{ type X }）、起别名（features as f）或模块路径里恰好带
+// features 字样的都不算——它们不会绑定名为 features 的值，也就不会产生裸的 features.<key> 引用。
+function importsFeaturesObject(lines: string[]): boolean {
+  for (let i = 0; i < lines.length; i += 1) {
+    const trimmed = (lines[i] ?? '').trim()
+    if (!/^import\b/.test(trimmed)) continue
+    let candidate = trimmed
+    for (let j = i + 1; j < Math.min(lines.length, i + 8) && !/\bfrom\s*['"]/.test(candidate); j += 1) {
+      candidate += ` ${(lines[j] ?? '').trim()}`
+    }
+    // 整句 type 导入不会绑定名为 features 的值，下面按绑定名单判定即可，不必单看 type 关键字。
+    const m = /^import\s+([\s\S]*?)\s+from\s+['"][^'"]*\/features(?:\.ts)?['"];?\s*$/.exec(candidate)
+    if (!m) continue
+    const clause = m[1] ?? ''
+    const braced = /\{([^}]*)\}/.exec(clause)
+    const defaultPart = braced ? clause.slice(0, braced.index) : clause
+    if (/^features\s*(?:,|$)/.test(defaultPart.trim())) return true
+    const names = braced ? braced[1]!.split(',').map((n) => n.trim()).filter((n) => /^features$/.test(n)) : []
+    if (names.length > 0) return true
+  }
+  return false
+}
+
+// 开关引用：裸 `features.<key>`；前面是标识符或点（如 metadata.features.x）的不算。
+const FLAG_REF_RE = /(?<![\w$.])features\.([A-Za-z_$][\w$]*)/g
+
+function extractFlagRefs(lines: string[], rawSymbols: RawSymbol[]): Array<{ key: string; line: number; symbol: string | null }> {
+  if (!importsFeaturesObject(lines)) return []
+  const out: Array<{ key: string; line: number; symbol: string | null }> = []
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i] ?? ''
+    if (!line.includes('features.')) continue
+    FLAG_REF_RE.lastIndex = 0
+    let m = FLAG_REF_RE.exec(line)
+    while (m) {
+      const key = m[1] ?? ''
+      if (key) out.push({ key, line: i + 1, symbol: nearestSymbolAt(rawSymbols, i + 1) })
+      m = FLAG_REF_RE.exec(line)
+    }
+  }
+  return out
+}
+
+// 首个非空行是否注释头：按语言取注释起始记号。
+function hasHeaderComment(content: string, language: CodeLanguage): boolean {
+  for (const raw of content.split('\n')) {
+    const line = raw.trim()
+    // shebang（#!/usr/bin/env node）是启动声明不是头注：跳过再看下一行，js 与 py 口径一致。
+    if (!line || line.startsWith('#!')) continue
+    if (language === 'vue') return line.startsWith('<!--')
+    if (language === 'py') return line.startsWith('#') || line.startsWith('"""') || line.startsWith("'''")
+    return line.startsWith('//') || line.startsWith('/*')
+  }
+  return false
+}
+
 // JS/TS 相对说明符解析：扩展名补全、目录 index、以及 TS 常见的 .js→.ts/.tsx 映射。
 function resolveTsSpecifier(fromPath: string, specifier: string, fileSet: Set<string>): string | null {
   if (!specifier.startsWith('.')) return null
@@ -531,6 +612,7 @@ export function extractCodeFacts(inputs: readonly CodeFactsInputFile[], opts: Ex
   const symbolSeen = new Set<string>()
   const imports: CodeImportFact[] = []
   const envRefs: EnvRefFact[] = []
+  const flagRefs: FlagRefFact[] = []
 
   for (const file of unique) {
     const lines = lineCountOf(file.content)
@@ -539,6 +621,7 @@ export function extractCodeFacts(inputs: readonly CodeFactsInputFile[], opts: Ex
       language: file.language,
       lines,
       bytes: Buffer.byteLength(file.content, 'utf8'),
+      headerComment: hasHeaderComment(file.content, file.language),
     })
 
     const tsLines = file.language === 'py' ? null : tsSourceLines(file.content, file.language)
@@ -604,6 +687,9 @@ export function extractCodeFacts(inputs: readonly CodeFactsInputFile[], opts: Ex
           via: r.via,
         })
       }
+      for (const r of extractFlagRefs(linesForTs, rawSymbols)) {
+        flagRefs.push({ key: r.key, path: file.path, line: r.line, symbol: r.symbol })
+      }
     }
   }
 
@@ -639,11 +725,34 @@ export function extractCodeFacts(inputs: readonly CodeFactsInputFile[], opts: Ex
   }
   const configMaps = [...mapByKey.values()].sort((a, b) => a.key.localeCompare(b.key))
 
+  // 开关映射：同文件同行同 key 只记一条；key → 引用清单按 key 排序。
+  const flagSeen = new Set<string>()
+  const dedupFlags: FlagRefFact[] = []
+  for (const r of flagRefs) {
+    const key = `${r.path}|${r.line}|${r.key}`
+    if (flagSeen.has(key)) continue
+    flagSeen.add(key)
+    dedupFlags.push(r)
+  }
+  dedupFlags.sort((a, b) => a.path.localeCompare(b.path) || a.line - b.line || a.key.localeCompare(b.key))
+  const flagsByKey = new Map<string, FlagMapFact>()
+  for (const r of dedupFlags) {
+    let entry = flagsByKey.get(r.key)
+    if (!entry) {
+      entry = { key: r.key, references: [] }
+      flagsByKey.set(r.key, entry)
+    }
+    entry.references.push({ path: r.path, line: r.line, symbol: r.symbol })
+  }
+  const flagMaps = [...flagsByKey.values()].sort((a, b) => a.key.localeCompare(b.key))
+
   facts.files.sort((a, b) => a.path.localeCompare(b.path))
   facts.symbols = symbols.sort((a, b) => a.path.localeCompare(b.path) || a.line - b.line || a.name.localeCompare(b.name))
   facts.imports = dedupImports
   facts.envRefs = dedupEnv
   facts.configMaps = configMaps
+  facts.flagRefs = dedupFlags
+  facts.flagMaps = flagMaps
   facts.stats.symbols = facts.symbols.length
   facts.stats.exportedSymbols = facts.symbols.filter((s) => s.exported).length
   facts.stats.imports = facts.imports.length
@@ -651,6 +760,8 @@ export function extractCodeFacts(inputs: readonly CodeFactsInputFile[], opts: Ex
   facts.stats.externalImports = facts.imports.filter((i) => i.external).length
   facts.stats.envRefs = facts.envRefs.length
   facts.stats.envKeys = facts.configMaps.length
+  facts.stats.flagRefs = facts.flagRefs.length
+  facts.stats.flagKeys = facts.flagMaps.length
   return facts
 }
 

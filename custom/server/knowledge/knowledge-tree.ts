@@ -294,7 +294,8 @@ function finalizeNode(node: KnowledgeNode): void {
 
 /**
  * 构建知识中间层树。无骨架时按 scope 相对目录组织（根 → 目录 → 文件 → 符号/环境变量）；
- * 给骨架时按最深的匹配骨架节点挂文件，未匹配文件进「未归类」桶（不丢弃）。
+ * 给骨架时按最深的匹配骨架节点挂文件（带 pathPrefix 的骨架节点下保留目录层级），未匹配文件
+ * 进「未归类」桶（同样保留目录层级，不丢弃）。
  */
 export function buildKnowledgeTree(facts: CodeFacts, options: BuildTreeOptions = {}): KnowledgeTree {
   const symbolsByPath = new Map<string, CodeFacts['symbols']>()
@@ -340,11 +341,44 @@ export function buildKnowledgeTree(facts: CodeFacts, options: BuildTreeOptions =
       anchors: [],
       children: [],
     }
+    // 骨架节点带 pathPrefix 时保留其下的目录层级（相对该前缀），大域才能按子目录下钻；
+    // 只按 symbol/envKey 匹配、或文件不在前缀边界内的，直接挂在骨架节点下。
+    const dirNodes = new Map<string, KnowledgeNode>()
+    const dirUnder = (owner: KnowledgeNode, relDir: string, repoDir: string): KnowledgeNode => {
+      if (relDir === '') return owner
+      const key = `${owner.id}\u0000${repoDir}`
+      const existing = dirNodes.get(key)
+      if (existing) return existing
+      const cut = relDir.lastIndexOf('/')
+      let id = `dir:${repoDir}`
+      let n = 1
+      while (usedIds.has(id)) { id = `dir:${repoDir}#${n}`; n += 1 }
+      usedIds.add(id)
+      const node: KnowledgeNode = { id, title: relDir.slice(cut + 1), kind: 'directory', summary: '', stats: emptyStats(), anchors: [], children: [] }
+      dirNodes.set(key, node)
+      dirUnder(owner, cut >= 0 ? relDir.slice(0, cut) : '', cut >= 0 ? repoDir.slice(0, repoDir.lastIndexOf('/')) : '').children.push(node)
+      return node
+    }
     for (const f of files) {
       const fileNode = buildFileNode(f.path, facts, symbolsByPath, envByPath, internalImportsByPath)
       const hit = deepestSkeletonMatch(options.skeleton, f.path, symbolsByPath, envByPath)
-      if (hit) skIndex.get(hit.sk)?.children.push(fileNode)
-      else unsorted.children.push(fileNode)
+      if (!hit) {
+        // 未归类桶同样保留目录层级（相对 scope）：不然这里的目录聚不出骨架候选，也没法按目录下钻。
+        const rel = scopeRelative(f.path, facts.scope)
+        const cut = rel.lastIndexOf('/')
+        dirUnder(unsorted, cut >= 0 ? rel.slice(0, cut) : '', cut >= 0 ? f.path.slice(0, f.path.lastIndexOf('/')) : '').children.push(fileNode)
+        continue
+      }
+      const owner = skIndex.get(hit.sk)
+      if (!owner) continue
+      const prefix = hit.sk.match?.pathPrefix?.replace(/\/+$/, '') ?? ''
+      const rel = f.path === prefix ? '' : prefix && f.path.startsWith(`${prefix}/`) ? f.path.slice(prefix.length + 1) : null
+      if (rel === null) {
+        owner.children.push(fileNode)
+        continue
+      }
+      const cut = rel.lastIndexOf('/')
+      dirUnder(owner, cut >= 0 ? rel.slice(0, cut) : '', cut >= 0 ? f.path.slice(0, f.path.lastIndexOf('/')) : '').children.push(fileNode)
     }
     if (unsorted.children.length > 0) root.children.push(unsorted)
   } else {
@@ -675,6 +709,12 @@ function verifyWithLookup(claim: { anchors?: readonly KnowledgeAnchor[] } | Know
 
 export function verifyKnowledgeNode(claim: { anchors?: readonly KnowledgeAnchor[] } | KnowledgeNode, facts: CodeFacts): VerifyResult {
   return verifyWithLookup(claim, buildLookup(facts))
+}
+
+/** 成批核验：查找表只建一次，结果与 claims 同序（比逐个调 verifyKnowledgeNode 省得多）。 */
+export function verifyKnowledgeNodes(claims: ReadonlyArray<{ anchors?: readonly KnowledgeAnchor[] } | KnowledgeNode>, facts: CodeFacts): VerifyResult[] {
+  const lookup = buildLookup(facts)
+  return claims.map((c) => verifyWithLookup(c, lookup))
 }
 
 /** 树级核验汇总：逐节点核验，统计三态计数与 stale 清单。 */

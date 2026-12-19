@@ -54,9 +54,10 @@ import { loadBoardOwnership } from '../a2a/board-ownership'
 import { readDomainReadiness } from '../domain-readiness/domain-readiness'
 import { readDecisionRights } from './decision-rights'
 import { readApprovalOversight } from './approval-oversight'
-import { readFileSync, statSync } from 'node:fs'
-import { resolve as resolvePath } from 'node:path'
+import { lstatSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { join as joinPath, resolve as resolvePath } from 'node:path'
 import { repoRoot } from '../lib/upstream'
+import { hermesWebUiHome } from '../lib/paths'
 import { canonicalScopeOf, scanRepoFacts, scopeProblemOf, type CodeFacts } from '../knowledge/code-facts'
 import {
   buildKnowledgeTree,
@@ -66,6 +67,14 @@ import {
   type KnowledgeSkeletonNode,
   type KnowledgeTree,
 } from '../knowledge/knowledge-tree'
+import { addressKnowledge } from '../knowledge/knowledge-address'
+import { scoreAiHealth } from '../knowledge/ai-health'
+import { readRuleMatrix, RULE_KINDS, type RuleKind } from '../knowledge/rule-matrix'
+import { collectTrajectorySignals, readRuntimeFacts, type TrajectorySignalsReport } from '../knowledge/runtime-facts'
+import { calibrateKnowledge } from '../knowledge/knowledge-calibration'
+import {
+  buildDefaultSkeleton, countSkeletonNodes, defaultSkeletonStamp, readDefaultSkeletonSources,
+} from '../knowledge/domain-skeleton'
 import { scanExternalSessions } from '../sessionarchive/external-cli-sessions'
 import { ledgerPathForDisplay, listEntries, registerEntry } from '../taskledger/taskledger-store'
 import { summarizeLedger } from '../taskledger/taskledger'
@@ -801,19 +810,30 @@ router.get('/approval-oversight', (ctx) => {
 // 只读：实时有界扫描 scope 内代码文件 → 确定性事实 → 算法/专家骨架树 + 双轨核验；
 // 默认 scope=custom，根取 KNOWLEDGE_FACTS_ROOT 缺省 repoRoot()；可选 KNOWLEDGE_FACTS_SKELETON
 // 指向专家骨架 JSON（坏档记 problem 回落算法树）。不落盘、不写事实快照（避免第二事实源）。
+// 骨架来源三分（2026-12-19 L055 补）：显式文件 > 仓内域索引表（AGENTS.md 的「目录导航」
+// 「关键域索引」「目录速查」，读时抽取）> 无骨架走算法树。
+export interface KnowledgeSkeletonSource {
+  kind: 'env' | 'default' | 'none'
+  sources: Array<{ path: string; nodes: number }>
+  problems: string[]
+}
 interface KnowledgeFactsCacheEntry {
   at: number
   facts: CodeFacts
   tree: KnowledgeTree
   skeletonProblem?: string
+  skeletonSource: KnowledgeSkeletonSource
+  /** 骨架成文时间（epoch ms）：显式文件取其 mtime，默认骨架取各来源里最早的 mtime；无骨架为 null。 */
+  knowledgeAuthoredAt: number | null
 }
 const knowledgeFactsCache = new Map<string, KnowledgeFactsCacheEntry>()
 const KNOWLEDGE_FACTS_CACHE_TTL_MS = 30_000
 const KNOWLEDGE_FACTS_CACHE_MAX = 4
 
-/** 测试隔离：清空知识事实缓存（不同根/scope 本就有不同键，重置防 TTL 内残留）。 */
+/** 测试隔离：清空知识事实缓存与运行记录短缓存（不同根/scope 本就有不同键，重置防 TTL 内残留）。 */
 export function _resetKnowledgeFactsCacheForTests(): void {
   knowledgeFactsCache.clear()
+  runtimeReadCache.length = 0
 }
 
 function knowledgeFactsRoot(): string {
@@ -835,8 +855,15 @@ function skeletonCacheStamp(): { path: string; mtimeMs: number } {
 
 function loadKnowledgeFacts(scope: string, nowMs: number = Date.now()): KnowledgeFactsCacheEntry {
   const root = knowledgeFactsRoot()
-  const stamp = skeletonCacheStamp()
-  const key = `${root}\u0000${scope}\u0000${stamp.path}\u0000${stamp.mtimeMs}`
+  const envStamp = skeletonCacheStamp()
+  // 缓存键带上全部来源指纹：域索引被改写会换键，不绕过缓存读旧树。
+  const defaultStamps = envStamp.path ? [] : defaultSkeletonStamp(root)
+  const stampKey = envStamp.path
+    ? `env\u0000${envStamp.path}\u0000${envStamp.mtimeMs}`
+    : defaultStamps.length > 0
+      ? `default\u0000${defaultStamps.map((s) => `${s.path}\u0000${s.mtimeMs}`).join('\u0001')}`
+      : 'none'
+  const key = `${root}\u0000${scope}\u0000${stampKey}`
   const cached = knowledgeFactsCache.get(key)
   if (cached && nowMs - cached.at < KNOWLEDGE_FACTS_CACHE_TTL_MS) {
     // LRU 触碰：删后重插，让热键不被新键先挤掉。
@@ -856,36 +883,162 @@ function loadKnowledgeFacts(scope: string, nowMs: number = Date.now()): Knowledg
   const facts = scanRepoFacts(root, { scope })
   let skeleton: KnowledgeSkeletonNode[] | undefined
   let skeletonProblem: string | undefined
-  if (stamp.path) {
+  let skeletonSource: KnowledgeSkeletonSource = { kind: 'none', sources: [], problems: [] }
+  let knowledgeAuthoredAt: number | null = null
+  if (envStamp.path) {
+    skeletonSource = { kind: 'env', sources: [], problems: [] }
+    knowledgeAuthoredAt = envStamp.mtimeMs > 0 ? envStamp.mtimeMs : null
     try {
-      const raw = JSON.parse(readFileSync(stamp.path, 'utf8')) as unknown
+      const raw = JSON.parse(readFileSync(envStamp.path, 'utf8')) as unknown
       const checked = validateKnowledgeSkeleton(raw)
-      if (checked.ok) skeleton = checked.skeleton
-      else skeletonProblem = `专家骨架无效（${checked.problem}）——回落算法树`
+      if (checked.ok) {
+        skeleton = checked.skeleton
+        skeletonSource = { kind: 'env', sources: [{ path: basenameOf(envStamp.path), nodes: countSkeletonNodes(checked.skeleton) }], problems: [] }
+      } else skeletonProblem = `专家骨架无效（${checked.problem}）——回落算法树`
     } catch (e) {
       skeletonProblem = `专家骨架读取失败（${e instanceof Error ? e.message : String(e)}）——回落算法树`
     }
+  } else if (defaultStamps.length > 0) {
+    const read = readDefaultSkeletonSources(root, defaultStamps)
+    const built = buildDefaultSkeleton(read.sources, {
+      ...(facts.available ? { knownFiles: facts.files.map((f) => f.path) } : {}),
+      scope: facts.scope,
+    })
+    skeleton = built.skeleton
+    // 成文时间取「本范围内有节点留下的来源」里最早的修改时间：偏保守，宁多报需复核。
+    const remaining = skeletonSourcePathsOf(built.skeleton)
+    const contributing = defaultStamps.filter((s) => remaining.has(s.path))
+    skeletonSource = {
+      kind: 'default',
+      sources: built.sources.map((b) => ({ path: b.path, nodes: b.nodes })),
+      problems: [...read.problems, ...built.sources.filter((b) => b.problem).map((b) => `${b.path}：${b.problem}`), ...built.problems],
+    }
+    knowledgeAuthoredAt = contributing.length > 0 ? Math.min(...contributing.map((s) => s.mtimeMs)) : null
   }
   const tree = buildKnowledgeTree(facts, { skeleton })
-  const entry: KnowledgeFactsCacheEntry = { at: nowMs, facts, tree, ...(skeletonProblem ? { skeletonProblem } : {}) }
+  const entry: KnowledgeFactsCacheEntry = {
+    at: nowMs,
+    facts,
+    tree,
+    skeletonSource,
+    knowledgeAuthoredAt,
+    ...(skeletonProblem ? { skeletonProblem } : {}),
+  }
   knowledgeFactsCache.set(key, entry)
   return entry
 }
+
+function basenameOf(p: string): string {
+  return p.includes('/') ? p.slice(p.lastIndexOf('/') + 1) : p
+}
+
+/** 骨架节点归属的来源文件：默认骨架的节点 id 是「<来源路径>:<行路径>」。 */
+function skeletonSourcePathsOf(nodes: readonly KnowledgeSkeletonNode[]): Set<string> {
+  const out = new Set<string>()
+  const visit = (list: readonly KnowledgeSkeletonNode[]): void => {
+    for (const n of list) {
+      const cut = n.id.indexOf(':')
+      if (cut > 0) out.add(n.id.slice(0, cut))
+      visit(n.children ?? [])
+    }
+  }
+  visit(nodes)
+  return out
+}
+
+const KNOWLEDGE_FLAGS_MAX = 200
+/** 测试文件（__tests__ 目录下或 .test./.spec. 后缀）：开关读数里把测试引用单列。 */
+const KNOWLEDGE_TEST_PATH_RE = /(^|\/)__tests__\/|\.(test|spec)\.[cm]?[jt]sx?$/
 
 function queryString(v: unknown): string {
   return typeof v === 'string' ? v : ''
 }
 
-router.get('/knowledge-facts', (ctx) => {
+/** 知识端点共用的 scope 解析：缺省 custom；非法时回 400 并返回 null。 */
+function knowledgeScopeOf(ctx: Parameters<typeof fail>[0]): string | null {
   const rawScope = queryString(ctx.query.scope)
   const scopeInput = rawScope.trim() === '' ? 'custom' : rawScope.trim()
   const scopeProblem = scopeProblemOf(scopeInput)
   if (scopeProblem) {
     fail(ctx, 400, scopeProblem, { code: 'invalid_scope' })
-    return
+    return null
   }
-  const scope = canonicalScopeOf(scopeInput) ?? scopeInput
-  const { facts, tree, skeletonProblem } = loadKnowledgeFacts(scope)
+  return canonicalScopeOf(scopeInput) ?? scopeInput
+}
+
+/**
+ * 运行记录读取的短缓存：主检出上最近 800 个门禁运行记录有 28 MiB，运行事实与校准两个端点每次
+ * 请求都同步重读会把事件循环卡住。键里带来源指纹（台账修改时间、文件数），来源一变即失效。
+ */
+const runtimeReadCache: Array<{ key: string; at: number; value: unknown }> = []
+function cachedRuntimeRead<T>(key: string, read: () => T, nowMs: number = Date.now()): T {
+  const hit = runtimeReadCache.find((c) => c.key === key)
+  if (hit && nowMs - hit.at < KNOWLEDGE_FACTS_CACHE_TTL_MS) return hit.value as T
+  const value = read()
+  runtimeReadCache.push({ key, at: nowMs, value })
+  while (runtimeReadCache.length > 4) runtimeReadCache.shift()
+  return value
+}
+/** 运行记录来源指纹：几份台账的修改时间与两个目录的文件数（不读内容）。 */
+function runtimeSourceStamp(root: string, webUiHome: string): string {
+  const parts: string[] = []
+  const mtimeOf = (p: string): string => {
+    try {
+      return String(Math.floor(statSync(p).mtimeMs))
+    } catch {
+      return '-'
+    }
+  }
+  const countOf = (d: string): string => {
+    try {
+      return String(readdirSync(d).length)
+    } catch {
+      return '-'
+    }
+  }
+  for (const rel of ['.qgate/runs', '.qgate/reads.jsonl', '.swarm-yuan/gate-deny.jsonl', '.swarm-yuan/gate-audit.jsonl']) {
+    parts.push(rel.endsWith('.jsonl') ? mtimeOf(joinPath(root, rel)) : countOf(joinPath(root, rel)))
+  }
+  for (const rel of ['tool-exec-audit', 'execution-records', 'run-outcome/run-outcomes.jsonl']) {
+    parts.push(rel.endsWith('.jsonl') ? mtimeOf(joinPath(webUiHome, rel)) : countOf(joinPath(webUiHome, rel)))
+  }
+  return parts.join('|')
+}
+function runtimeFactsOf(root: string, webUiHome: string, windowDays: number, maxEvents: number) {
+  const key = `facts ${root} ${webUiHome} ${windowDays} ${maxEvents} ${runtimeSourceStamp(root, webUiHome)}`
+  return cachedRuntimeRead(key, () => readRuntimeFacts({ repoRoot: root, webUiHome, windowDays, maxEvents }))
+}
+function trajectorySignalsOf(root: string, webUiHome: string, windowDays: number, knownPaths: ReadonlySet<string> | undefined, scope: string | undefined) {
+  const key = `signals ${root} ${windowDays} ${knownPaths ? knownPaths.size : '-'} ${scope ?? '-'} ${runtimeSourceStamp(root, webUiHome)}`
+  return cachedRuntimeRead(key, () => collectTrajectorySignals({ repoRoot: root, windowDays, ...(knownPaths ? { knownPaths } : {}), ...(scope ? { scope } : {}) })) as TrajectorySignalsReport
+}
+
+/** 锚点文件的修改时间（epoch ms）：只 stat 事实层扫到的仓内相对路径，越界路径与符号链接跳过。 */
+function anchorMtimesOf(root: string, facts: CodeFacts): Map<string, number> {
+  const out = new Map<string, number>()
+  for (const f of facts.files) {
+    const rel = f.path
+    if (!rel || rel.startsWith('/') || rel.split('/').includes('..')) continue
+    try {
+      const st = lstatSync(joinPath(root, rel))
+      if (st.isFile() && !st.isSymbolicLink()) out.set(rel, st.mtimeMs)
+    } catch {
+      // 单个文件 stat 失败只让它不判漂移，不阻断校准。
+    }
+  }
+  return out
+}
+
+/** 查询串里的正整数参数：缺省或非法返回 fallback。 */
+function positiveIntOf(raw: unknown, fallback: number): number {
+  const n = Number(queryString(raw))
+  return Number.isFinite(n) && n > 0 ? n : fallback
+}
+
+router.get('/knowledge-facts', (ctx) => {
+  const scope = knowledgeScopeOf(ctx)
+  if (scope === null) return
+  const { facts, tree, skeletonProblem, skeletonSource } = loadKnowledgeFacts(scope)
   const verification = verifyKnowledgeTree(tree, facts)
   const skeleton = tree.root.children.map((n) => ({
     id: n.id,
@@ -902,7 +1055,9 @@ router.get('/knowledge-facts', (ctx) => {
       scope: facts.scope,
       generatedAt: facts.generatedAt,
       stats: facts.stats,
+      flags: facts.flagMaps.slice(0, KNOWLEDGE_FLAGS_MAX).map((m) => ({ key: m.key, references: m.references.length, testReferences: m.references.filter((r) => KNOWLEDGE_TEST_PATH_RE.test(r.path)).length })),
       skeleton,
+      skeletonSource,
       verification: {
         nodes: verification.nodes,
         verified: verification.verified,
@@ -912,20 +1067,18 @@ router.get('/knowledge-facts', (ctx) => {
         missingAnchors: verification.missingAnchors,
         lineDrift: verification.lineDrift,
       },
-      problems: [...facts.problems, ...(skeletonProblem ? [skeletonProblem] : [])],
+      problems: [
+        ...facts.problems,
+        ...(skeletonProblem ? [skeletonProblem] : []),
+        ...(facts.flagMaps.length > KNOWLEDGE_FLAGS_MAX ? [`功能开关共 ${facts.flagMaps.length} 个，只列前 ${KNOWLEDGE_FLAGS_MAX} 个`] : []),
+      ],
     },
   })
 })
 
 router.get('/knowledge-facts/expand', (ctx) => {
-  const rawScope = queryString(ctx.query.scope)
-  const scopeInput = rawScope.trim() === '' ? 'custom' : rawScope.trim()
-  const scopeProblem = scopeProblemOf(scopeInput)
-  if (scopeProblem) {
-    fail(ctx, 400, scopeProblem, { code: 'invalid_scope' })
-    return
-  }
-  const scope = canonicalScopeOf(scopeInput) ?? scopeInput
+  const scope = knowledgeScopeOf(ctx)
+  if (scope === null) return
   const { facts, tree } = loadKnowledgeFacts(scope)
   if (!facts.available) {
     ok(ctx, {
@@ -950,6 +1103,93 @@ router.get('/knowledge-facts/expand', (ctx) => {
     return
   }
   ok(ctx, { available: true, view })
+})
+
+// 树形寻址（2026-12-18 L055：淘宝 M32 余项）——给决策焦点文本，沿「骨架→索引→内容」
+// 找最小可执行知识；`-词` 或 exclude= 反向排除。查询长度有上限，截断在 notes 披露。
+const KNOWLEDGE_ADDRESS_QUERY_MAX = 1000
+const KNOWLEDGE_ADDRESS_EXCLUDE_MAX = 8
+
+router.get('/knowledge-facts/address', (ctx) => {
+  const scope = knowledgeScopeOf(ctx)
+  if (scope === null) return
+  const { facts, tree } = loadKnowledgeFacts(scope)
+  if (!facts.available) {
+    ok(ctx, { available: false, result: null, report: { scope: facts.scope, problems: facts.problems } })
+    return
+  }
+  const rawQuery = queryString(ctx.query.q)
+  const queryTruncated = rawQuery.length > KNOWLEDGE_ADDRESS_QUERY_MAX
+  const excludeRaw = (Array.isArray(ctx.query.exclude) ? ctx.query.exclude : [ctx.query.exclude])
+    .filter((e): e is string => typeof e === 'string').map((e) => e.trim()).filter((e) => e.length > 0)
+  const exclude = excludeRaw.slice(0, KNOWLEDGE_ADDRESS_EXCLUDE_MAX)
+  const budget = positiveIntOf(ctx.query.budget, 0)
+  const limit = positiveIntOf(ctx.query.limit, 0)
+  const result = addressKnowledge(tree, {
+    query: queryTruncated ? rawQuery.slice(0, KNOWLEDGE_ADDRESS_QUERY_MAX) : rawQuery,
+    ...(budget > 0 ? { budgetChars: budget } : {}),
+    ...(limit > 0 ? { limit } : {}),
+    exclude,
+  })
+  if (queryTruncated) result.notes.push(`查询超过 ${KNOWLEDGE_ADDRESS_QUERY_MAX} 字符，已截断`)
+  if (excludeRaw.length > exclude.length) result.notes.push(`排除项最多 ${KNOWLEDGE_ADDRESS_EXCLUDE_MAX} 个，多余项已忽略`)
+  ok(ctx, { available: true, result })
+})
+
+// 规则矩阵（2026-12-19 L055：淘宝 M30 余项）——四类规则声明源读成带 文件:行 锚点的规则行。
+router.get('/knowledge-facts/rules', (ctx) => {
+  const scope = knowledgeScopeOf(ctx)
+  if (scope === null) return
+  const { facts } = loadKnowledgeFacts(scope)
+  const kindRaw = Array.isArray(ctx.query.kind) ? ctx.query.kind : [ctx.query.kind]
+  const kinds = kindRaw
+    .filter((k): k is string => typeof k === 'string')
+    .map((k) => k.trim())
+    .filter((k): k is RuleKind => (RULE_KINDS as readonly string[]).includes(k))
+  const report = readRuleMatrix({
+    repoRoot: knowledgeFactsRoot(),
+    flagMaps: facts.available ? facts.flagMaps : null,
+    ...(kinds.length > 0 ? { kinds } : {}),
+    limit: positiveIntOf(ctx.query.limit, 400),
+  })
+  ok(ctx, { report })
+})
+
+// 运行事实（2026-12-19 L055：淘宝 M30 余项）——web-ui 状态根与仓内的结构化运行记录 → 事件与运行期关系边。
+router.get('/knowledge-facts/runtime', (ctx) => {
+  const days = positiveIntOf(ctx.query.days, 30)
+  ok(ctx, { report: runtimeFactsOf(knowledgeFactsRoot(), hermesWebUiHome(), days, positiveIntOf(ctx.query.limit, 2000)) })
+})
+
+// 轨迹校准（2026-12-19 L055：淘宝 M07/P223 收缩吸收）——读/改/拦信号聚合到知识节点，
+// 给出过期、成文后变更、查阅后变更与骨架候选；骨架成文时间取骨架来源文件的修改时间。
+router.get('/knowledge-facts/calibration', (ctx) => {
+  const scope = knowledgeScopeOf(ctx)
+  if (scope === null) return
+  const root = knowledgeFactsRoot()
+  const days = positiveIntOf(ctx.query.days, 30)
+  const { facts, tree, knowledgeAuthoredAt } = loadKnowledgeFacts(scope)
+  // 只留归属得到知识节点的信号：vendor、依赖目录、已删除文件的改动不进校准（不然会占满信号上限）。
+  const signals = trajectorySignalsOf(root, hermesWebUiHome(), days, facts.available ? new Set(facts.files.map((f) => f.path)) : undefined, facts.available ? facts.scope : undefined)
+  const report = calibrateKnowledge({
+    tree,
+    facts,
+    signals,
+    fileMtimes: facts.available ? anchorMtimesOf(root, facts) : null,
+    knowledgeAuthoredAt,
+    windowDays: days,
+  })
+  ok(ctx, { report })
+})
+
+// 代码库 AI 健康度（2026-12-18 L055：淘宝 M36/P236 收缩吸收）——五维度加权总分对照 80 分基线；
+// 锚点有效率为参考项，只看专家骨架节点，没配骨架时为 null。
+router.get('/knowledge-facts/ai-health', (ctx) => {
+  const scope = knowledgeScopeOf(ctx)
+  if (scope === null) return
+  const { facts, tree } = loadKnowledgeFacts(scope)
+  const report = scoreAiHealth(facts, { tree })
+  ok(ctx, { report })
 })
 
 // 外部 CLI 会话索引（2026-10-27 版本差异吸收：kimi-code 2.3.3「导入 Claude Code 与

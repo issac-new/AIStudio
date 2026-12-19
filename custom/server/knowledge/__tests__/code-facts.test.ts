@@ -241,3 +241,133 @@ describe('scanRepoFacts：有界目录扫描', () => {
     expect(sized.stats.skippedFiles).toBeGreaterThanOrEqual(1)
   })
 })
+
+// 2026-12-18 L055：开关→符号映射（动态开关与类/方法的映射）与头注事实（健康度头注维度）。
+describe('开关→符号映射与头注（L055）', () => {
+  it('从 features 模块导入的文件里 features.<key> 归到最近声明符号，并按 key 聚合', () => {
+    const facts = extractCodeFacts([
+      {
+        path: 'custom/client/a.ts',
+        content: [
+          "import { features } from '../../config/features'",
+          '',
+          'export function showPet() {',
+          '  return features.pet',
+          '}',
+          '',
+          'export function openIde() {',
+          '  if (features.ide) {',
+          '    return 1',
+          '  }',
+          '  return features.pet ? 2 : 0',
+          '}',
+        ].join('\n'),
+      },
+      {
+        path: 'custom/client/b.ts',
+        content: "import { features } from '../../config/features'\nexport const x = () => features.pet\n",
+      },
+    ])
+    expect(facts.flagRefs.map((r) => `${r.path}:${r.line}:${r.key}:${r.symbol}`)).toEqual([
+      'custom/client/a.ts:4:pet:showPet',
+      'custom/client/a.ts:8:ide:openIde',
+      'custom/client/a.ts:11:pet:openIde',
+      'custom/client/b.ts:2:pet:x',
+    ])
+    expect(facts.flagMaps.map((m) => m.key)).toEqual(['ide', 'pet'])
+    expect(facts.flagMaps.find((m) => m.key === 'pet')?.references).toHaveLength(3)
+    expect(facts.stats.flagRefs).toBe(4)
+    expect(facts.stats.flagKeys).toBe(2)
+  })
+
+  it('没导入 features 的文件里 features.x 不算；metadata.features.x 这类属性访问不算', () => {
+    const facts = extractCodeFacts([
+      {
+        path: 'custom/client/c.ts',
+        content: [
+          'export function f(meta: { features: { x: boolean } }) {',
+          '  return meta.features.x',
+          '}',
+          'const g = { features: { x: 1 } }',
+          'export function h() { return g.features.x }',
+        ].join('\n'),
+      },
+      {
+        path: 'custom/client/d.ts',
+        content: [
+          "import { features } from '../../config/features'",
+          'export function k(o: { features: { x: boolean } }) { return o.features.x }',
+        ].join('\n'),
+      },
+      // 裸 features.x 但没从 features 模块导入：导入守卫必须自己挡下来（变异探针 2026-12-19：
+      // 只放属性访问的夹具考不到这条守卫——不导入也会被「前面是点」的正则挡掉）。
+      { path: 'custom/client/e.ts', content: 'export function m() { return features.x }\n' },
+      { path: 'custom/client/f.ts', content: "import { features } from './local-features'\nexport function n() { return features.x }\n" },
+    ])
+    expect(facts.flagRefs).toHaveLength(0)
+    expect(facts.stats.flagRefs).toBe(0)
+    expect(facts.stats.flagKeys).toBe(0)
+  })
+
+  it('多行 import 块导入 features 也认；注释里的 features.x 不抽', () => {
+    const facts = extractCodeFacts([
+      {
+        path: 'custom/client/e.ts',
+        content: [
+          'import {',
+          '  other,',
+          '  features,',
+          "} from '../../config/features'",
+          'export function m() {',
+          '  // features.pet 已退役',
+          '  return features.pet',
+          '}',
+        ].join('\n'),
+      },
+    ])
+    expect(facts.flagRefs.map((r) => `${r.line}:${r.key}:${r.symbol}`)).toEqual(['7:pet:m'])
+  })
+
+  it('只导入类型或起别名的导入不算绑定了 features：裸 features.x 不计入', () => {
+    const facts = extractCodeFacts([
+      { path: 'custom/client/type-only.ts', content: "import type { FeatureConfig } from '../../config/features'\nexport const a: FeatureConfig = { pet: true }\nexport const uses = () => features.pet\n" },
+      { path: 'custom/client/mixed.ts', content: "import { type FeatureConfig, features as f } from '../../config/features'\nexport const b = () => features.pet\n" },
+      { path: 'custom/client/other-module.ts', content: "import { features } from './my-features'\nexport const c = () => features.pet\n" },
+      // 真绑定了：默认导入、具名导入（含混入类型说明符）都算
+      { path: 'custom/client/default.ts', content: "import features from '../../config/features'\nexport const d = () => features.pet\n" },
+      { path: 'custom/client/named.ts', content: "import { type FeatureConfig, features } from '../../config/features'\nexport const e = () => features.ide\n" },
+    ])
+    expect(facts.flagRefs.map((r) => `${r.path}:${r.key}`)).toEqual(['custom/client/default.ts:pet', 'custom/client/named.ts:ide'])
+  })
+
+  it('headerComment：ts 行注释/块注释、vue HTML 注释、py 井号或 docstring 为真，代码开头为假', () => {
+    const facts = extractCodeFacts([
+      { path: 'custom/a.ts', content: '\n// overlay 头注\nexport const a = 1\n' },
+      { path: 'custom/b.ts', content: '/** 块注释 */\nexport const b = 1\n' },
+      { path: 'custom/c.ts', content: 'export const c = 1\n' },
+      { path: 'custom/d.vue', content: '<!-- 说明 -->\n<template><div /></template>\n' },
+      { path: 'custom/e.vue', content: '<script setup lang="ts">\nconst x = 1\n</script>\n' },
+      { path: 'custom/f.py', content: '# 说明\nX = 1\n' },
+      { path: 'custom/g.py', content: '"""模块说明"""\nX = 1\n' },
+      { path: 'custom/h.py', content: 'X = 1\n' },
+      // shebang 不是头注：跳过它再看下一行，js 与 py 同一口径
+      { path: 'custom/i.mjs', content: '#!/usr/bin/env node\n// 说明\nexport const i = 1\n' },
+      { path: 'custom/j.mjs', content: '#!/usr/bin/env node\nexport const j = 1\n' },
+      { path: 'custom/k.py', content: '#!/usr/bin/env python3\n# 说明\nX = 1\n' },
+    ])
+    const byPath = Object.fromEntries(facts.files.map((f) => [f.path, f.headerComment]))
+    expect(byPath).toEqual({
+      'custom/a.ts': true,
+      'custom/b.ts': true,
+      'custom/c.ts': false,
+      'custom/d.vue': true,
+      'custom/e.vue': false,
+      'custom/f.py': true,
+      'custom/g.py': true,
+      'custom/h.py': false,
+      'custom/i.mjs': true,
+      'custom/j.mjs': false,
+      'custom/k.py': true,
+    })
+  })
+})
