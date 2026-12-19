@@ -1,0 +1,264 @@
+// 判断负载读数区块守门（2026-12-19 吸收 L054）：读数渲染、风暴候选标记、等待时长换算、
+// 没有决策记录与截断的提示、窗口切换、失败与不可用如实显示、「没有记录」与「读不到」分开；中英词条成对。
+// @vitest-environment jsdom
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { mount, flushPromises } from '@vue/test-utils'
+import { createI18n } from 'vue-i18n'
+
+const api = await import('@/custom/governance/api/harness')
+
+vi.mock('@/custom/governance/api/harness', () => ({
+  fetchApprovalOversight: vi.fn(),
+}))
+
+const i18n = createI18n({ legacy: false, locale: 'zh-CN', messages: {} })
+
+async function mountSection() {
+  const { default: ApprovalOversightSection } = await import('@/custom/governance/components/ApprovalOversightSection.vue')
+  return mount(ApprovalOversightSection, { global: { plugins: [i18n] } })
+}
+
+const report = (over: Record<string, any> = {}) => ({
+  ok: true,
+  report: {
+    available: true,
+    generatedAt: 1766092800000,
+    windowDays: 7,
+    decisions: { available: true, analyzed: 42, total: 42, truncated: false, withoutSession: 3, allow: 20, deny: 22, approvalDemand: 31 },
+    byDay: [
+      { day: '2026-12-18', decisions: 12, allow: 8, deny: 4, approvalDemand: 3 },
+      { day: '2026-12-19', decisions: 30, allow: 12, deny: 18, approvalDemand: 28 },
+    ],
+    byRule: [
+      { rule: 'policy-require-approval', count: 25, denied: 25, approvalDemand: true },
+      { rule: 'mode-pass', count: 20, denied: 0, approvalDemand: false },
+      { rule: 'mode-off', count: 5, denied: 5, approvalDemand: false },
+    ],
+    byTool: [{ tool: 'git', decisions: 25, deny: 25, approvalDemand: 25 }],
+    bySession: [
+      { sessionId: 'sess-storm', decisions: 30, approvalDemand: 22, deny: 22, activeDays: 1, peak: { day: '2026-12-19', approvalDemand: 22 }, storm: true },
+      { sessionId: 'sess-quiet', decisions: 9, approvalDemand: 6, deny: 6, activeDays: 2, peak: { day: '2026-12-18', approvalDemand: 3 }, storm: false },
+    ],
+    storms: 1,
+    threshold: { stormPerSessionDay: 20 },
+    pending: { total: 4, byRisk: { high: 1, medium: 2, low: 1 }, oldestAgeMinutes: 1500, over24h: 2 },
+    noteCoverage: { humanRejections: 5, withNote: 2, rate: 0.4 },
+    limits: ['裁决延迟算不出：审批历史只记裁决时刻，不记请求时刻'],
+    problems: {},
+    ...over,
+  },
+})
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  vi.mocked(api.fetchApprovalOversight).mockResolvedValue(report() as any)
+})
+
+describe('ApprovalOversightSection', () => {
+  it('渲染总量、风暴候选、待处理等待时长、留理由比例与四个分布', async () => {
+    const w = await mountSection()
+    await flushPromises()
+    expect(api.fetchApprovalOversight).toHaveBeenCalledWith(7)
+    expect(w.find('[data-testid="harness-ao-demand"]').text()).toBe('31')
+    expect(w.find('[data-testid="harness-ao-decisions"]').text()).toBe('42')
+    expect(w.find('[data-testid="harness-ao-deny"]').text()).toBe('22')
+    expect(w.find('[data-testid="harness-ao-storms"]').text()).toBe('1')
+    expect(w.find('[data-testid="harness-ao-storm"]').classes()).toContain('ao__stat--warn')
+    // 1500 分钟＝25 小时；超 24 小时的条数一并给出。
+    const pending = w.find('[data-testid="harness-ao-pending"]').text()
+    expect(pending).toContain('4')
+    expect(pending).toContain('25.0 小时')
+    expect(pending).toContain('超 24 小时 2 条')
+    expect(w.find('[data-testid="harness-ao-note"]').text()).toContain('2 / 5（40%）')
+    expect(w.text()).toContain('单个会话一天内人审需求达到 20 次，标为风暴候选')
+
+    const rules = w.findAll('[data-testid="harness-ao-rule"]')
+    expect(rules).toHaveLength(3)
+    expect(rules[0]!.text()).toContain('policy-require-approval')
+    expect(rules[0]!.find('.ao__chip--ask').text()).toBe('需人审')
+    expect(rules[1]!.find('.ao__chip--ask').exists()).toBe(false)
+    expect(rules[2]!.text()).toContain('5')
+
+    expect(w.findAll('[data-testid="harness-ao-day"]').map((d) => d.text())).toEqual([
+      '2026-12-18人审需求 3 · 裁决 12',
+      '2026-12-19人审需求 28 · 裁决 30',
+    ])
+    expect(w.findAll('[data-testid="harness-ao-tool"]')).toHaveLength(1)
+    const sessions = w.findAll('[data-testid="harness-ao-session"]')
+    expect(sessions.map((s) => s.attributes('data-storm'))).toEqual(['1', '0'])
+    expect(sessions[0]!.find('[data-testid="harness-ao-storm-chip"]').text()).toBe('风暴候选 · 2026-12-19 22')
+    expect(sessions[1]!.find('[data-testid="harness-ao-storm-chip"]').exists()).toBe(false)
+    // 没带会话标识的裁决数与「回答不了的事」都摊在面上。
+    expect(w.find('[data-testid="harness-ao-without-session"]').text()).toBe('另有 3 条裁决没带会话标识，只计入总量')
+    expect(w.find('[data-testid="harness-ao-limits"]').text()).toContain('裁决延迟算不出')
+    expect(w.find('[data-testid="harness-ao-nodata"]').exists()).toBe(false)
+    expect(w.find('[data-testid="harness-ao-truncated"]').exists()).toBe(false)
+    expect(w.find('[data-testid="harness-ao-problems"]').exists()).toBe(false)
+  })
+
+  it('窗口内没有决策记录时亮提示，不把 0 当读数；截断时给出已分析与总条数', async () => {
+    vi.mocked(api.fetchApprovalOversight).mockResolvedValueOnce(report({
+      decisions: { available: false, analyzed: 0, total: 0, truncated: false, withoutSession: 0, allow: 0, deny: 0, approvalDemand: 0 },
+      byDay: [], byRule: [], byTool: [], bySession: [], storms: 0,
+    }) as any)
+    const w = await mountSection()
+    await flushPromises()
+    expect(w.find('[data-testid="harness-ao-nodata"]').text()).toBe('窗口内没有执法决策记录——可能没开执法、没有产生调用，或记录已过 14 天保留期')
+    expect(w.findAll('[data-testid="harness-ao-rules"]').length).toBe(0)
+    w.unmount()
+
+    vi.mocked(api.fetchApprovalOversight).mockResolvedValueOnce(report({
+      decisions: { available: true, analyzed: 5000, total: 6500, truncated: true, withoutSession: 0, allow: 2500, deny: 2500, approvalDemand: 10 },
+    }) as any)
+    const t = await mountSection()
+    await flushPromises()
+    expect(t.find('[data-testid="harness-ao-truncated"]').text()).toBe('决策账超出单次读取上限：以下只统计了最近 5000 条，窗口内共 6500 条')
+    t.unmount()
+  })
+
+  it('等待时长按量级换算；没有人工否决与来源读不到时各有各的说法', async () => {
+    const minutes = await mountSection()
+    await flushPromises()
+    vi.mocked(api.fetchApprovalOversight).mockResolvedValueOnce(report({ pending: { total: 1, byRisk: { high: 0, medium: 1, low: 0 }, oldestAgeMinutes: 40, over24h: 0 } }) as any)
+    await minutes.find('[data-testid="harness-ao-refresh"]').trigger('click')
+    await flushPromises()
+    expect(minutes.find('[data-testid="harness-ao-pending"]').text()).toContain('40 分钟')
+    minutes.unmount()
+
+    // 夹具要在挂载前备好：区块挂载时就会取数。
+    vi.mocked(api.fetchApprovalOversight).mockResolvedValueOnce(report({
+      pending: { total: 2, byRisk: { high: 0, medium: 2, low: 0 }, oldestAgeMinutes: 3 * 1440 + 30, over24h: 2 },
+      noteCoverage: { humanRejections: 0, withNote: 0, rate: null },
+      problems: { pendingSources: 'kanban-decision（pay）读不到：板库不可用' },
+    }) as any)
+    const days = await mountSection()
+    await flushPromises()
+    expect(days.find('[data-testid="harness-ao-pending"]').text()).toContain('3 天')
+    expect(days.find('[data-testid="harness-ao-note"]').text()).toContain('窗口内没有人工否决')
+    expect(days.find('[data-testid="harness-ao-problems"]').text()).toContain('kanban-decision（pay）读不到：板库不可用')
+    days.unmount()
+  })
+
+  it('切换窗口会按新天数重新取数；没有待处理时不显示等待时长', async () => {
+    const w = await mountSection()
+    vi.mocked(api.fetchApprovalOversight).mockResolvedValueOnce(report({
+      windowDays: 14,
+      pending: { total: 0, byRisk: { high: 0, medium: 0, low: 0 }, oldestAgeMinutes: null, over24h: 0 },
+    }) as any)
+    await flushPromises()
+    const windows = w.findAll('[data-testid="harness-ao-window"]')
+    expect(windows.map((b) => b.text())).toEqual(['最近 7 天', '最近 14 天'])
+    expect(windows[0]!.classes()).toContain('ao__window--on')
+    await windows[1]!.trigger('click')
+    await flushPromises()
+    expect(api.fetchApprovalOversight).toHaveBeenLastCalledWith(14)
+    expect(windows[1]!.classes()).toContain('ao__window--on')
+    expect(windows[0]!.classes()).not.toContain('ao__window--on')
+    expect(w.find('[data-testid="harness-ao-pending"]').text()).not.toContain('最久已等')
+  })
+
+  it('报告不可用与接口抛错如实显示；不可用时读不到的来源与原因照样列出', async () => {
+    vi.mocked(api.fetchApprovalOversight).mockResolvedValueOnce(report({
+      available: false,
+      sources: { decisions: 'failed', pending: 'failed', approvalLog: 'failed' },
+      problems: { decisions: '决策账窗口内的 1 个日文件都读不到（policy-decisions-2026-12-19.jsonl），本次没有读数' },
+    }) as any)
+    const w = await mountSection()
+    await flushPromises()
+    expect(w.find('[data-testid="harness-ao-unavailable"]').text()).toBe('判断负载读数不可用')
+    expect(w.find('[data-testid="harness-ao-summary"]').exists()).toBe(false)
+    expect(w.find('[data-testid="harness-ao-limits"]').exists()).toBe(false)
+    expect(w.find('[data-testid="harness-ao-problems"]').text()).toContain('决策账窗口内的 1 个日文件都读不到')
+    w.unmount()
+
+    vi.mocked(api.fetchApprovalOversight).mockRejectedValueOnce(new Error('network down'))
+    const err = await mountSection()
+    await flushPromises()
+    expect(err.find('[data-testid="harness-ao-error"]').text()).toBe('加载失败：network down')
+    err.unmount()
+  })
+
+  it('三个来源都读到了但没有记录：提示没有记录，数字照实是 0，不说「不可用」', async () => {
+    vi.mocked(api.fetchApprovalOversight).mockResolvedValueOnce(report({
+      sources: { decisions: 'ok', pending: 'ok', approvalLog: 'ok' },
+      decisions: { available: false, analyzed: 0, total: 0, truncated: false, withoutSession: 0, allow: 0, deny: 0, approvalDemand: 0 },
+      byDay: [], byRule: [], byTool: [], bySession: [], storms: 0,
+      pending: { total: 0, byRisk: { high: 0, medium: 0, low: 0 }, oldestAgeMinutes: null, over24h: 0 },
+      noteCoverage: { humanRejections: 0, withNote: 0, rate: null },
+    }) as any)
+    const w = await mountSection()
+    await flushPromises()
+    expect(w.find('[data-testid="harness-ao-unavailable"]').exists()).toBe(false)
+    expect(w.find('[data-testid="harness-ao-nodata"]').text()).toContain('窗口内没有执法决策记录')
+    expect(w.find('[data-testid="harness-ao-demand"]').text()).toBe('0')
+    expect(w.find('[data-testid="harness-ao-pending"]').text()).toBe('待处理 0')
+    expect(w.find('[data-testid="harness-ao-problems"]').exists()).toBe(false)
+    // 四个分布都没有记录时各自写「没有记录」，不留空白；零匹配等于没检查。
+    expect(w.findAll('.ao__empty')).toHaveLength(4)
+    w.unmount()
+  })
+
+  it('来源读不到：由它算出的数字不显示成 0，写「读不到」并给出原因；决策账读不到时不再说「没有记录」', async () => {
+    const zero = { available: false, analyzed: 0, total: 0, truncated: false, withoutSession: 0, allow: 0, deny: 0, approvalDemand: 0 }
+    const empty = { byDay: [], byRule: [], byTool: [], bySession: [], storms: 0 }
+    vi.mocked(api.fetchApprovalOversight).mockResolvedValueOnce(report({
+      ...empty,
+      decisions: zero,
+      sources: { decisions: 'failed', pending: 'ok', approvalLog: 'ok' },
+      problems: { decisions: '决策账窗口内的 1 个日文件都读不到（policy-decisions-2026-12-19.jsonl），本次没有读数' },
+    }) as any)
+    const ledger = await mountSection()
+    await flushPromises()
+    expect(ledger.find('[data-testid="harness-ao-decisions-failed"]').text()).toBe('执法决策账读不到：人审需求与按规则、按日、按工具、按会话的分布，本次没有读数')
+    expect(ledger.find('[data-testid="harness-ao-demand"]').exists()).toBe(false)
+    expect(ledger.find('[data-testid="harness-ao-rules"]').exists()).toBe(false)
+    expect(ledger.find('[data-testid="harness-ao-nodata"]').exists()).toBe(false)
+    expect(ledger.find('[data-testid="harness-ao-problems"]').text()).toContain('都读不到')
+    // 其余两个来源读到了，照常显示。
+    expect(ledger.find('[data-testid="harness-ao-pending"]').text()).toContain('4')
+    expect(ledger.find('[data-testid="harness-ao-note"]').text()).toContain('2 / 5（40%）')
+    ledger.unmount()
+
+    vi.mocked(api.fetchApprovalOversight).mockResolvedValueOnce(report({
+      sources: { decisions: 'degraded', pending: 'failed', approvalLog: 'failed' },
+      problems: {
+        decisions: '决策账有 3 行损坏被跳过，窗口内的条数可能偏少',
+        pending: '审批收件箱读取失败：EACCES',
+        approvalLog: '审批历史解析失败，加载器已把原文件隔离',
+      },
+    }) as any)
+    const part = await mountSection()
+    await flushPromises()
+    expect(part.find('[data-testid="harness-ao-decisions-degraded"]').text()).toBe('有记录没读到，条数可能偏少')
+    expect(part.find('[data-testid="harness-ao-demand"]').text()).toBe('31')
+    expect(part.find('[data-testid="harness-ao-pending-unreadable"]').text()).toBe('读不到')
+    expect(part.find('[data-testid="harness-ao-pending"]').text()).not.toContain('最久已等')
+    expect(part.find('[data-testid="harness-ao-note"]').text()).toBe('人否决时留了理由 读不到')
+    part.unmount()
+
+    vi.mocked(api.fetchApprovalOversight).mockResolvedValueOnce(report({
+      sources: { decisions: 'ok', pending: 'degraded', approvalLog: 'ok' },
+      problems: { pendingSources: 'kanban-decision（pay）读不到：板库不可用' },
+    }) as any)
+    const inbox = await mountSection()
+    await flushPromises()
+    expect(inbox.find('[data-testid="harness-ao-pending"]').text()).toContain('4')
+    expect(inbox.find('[data-testid="harness-ao-pending-degraded"]').text()).toBe('（有记录没读到，条数可能偏少）')
+    inbox.unmount()
+  })
+
+  it('中英词条成对（approvalOversight 键在 zh/en 两侧齐备，占位符一致）', async () => {
+    const { governanceMessages } = await import('@/custom/governance/i18n')
+    const zh = governanceMessages.zh.governance.harness as Record<string, string>
+    const en = governanceMessages.en.governance.harness as Record<string, string>
+    const keys = Object.keys(zh).filter((k) => k.startsWith('approvalOversight'))
+    // zh 侧前缀 approvalOversight 的词条共 33（含「读不到」三词条）。
+    expect(keys.length).toBeGreaterThanOrEqual(33)
+    const placeholders = (s: string) => (s.match(/\{[a-z]+\}/g) ?? []).sort()
+    for (const k of keys) {
+      expect(typeof en[k], `en 缺 ${k}`).toBe('string')
+      expect(placeholders(en[k]), `${k} 占位符两侧不一致`).toEqual(placeholders(zh[k] ?? ''))
+    }
+    expect(en.approvalOversightTitle).toBe('Judgment Load')
+  })
+})

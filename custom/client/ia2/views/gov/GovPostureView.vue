@@ -7,12 +7,17 @@ import EmergencyStopSection from '@/custom/governance/components/EmergencyStopSe
 import McpSecuritySection from '@/custom/governance/components/McpSecuritySection.vue'
 // 2026-11-05 组织治理能力批：自治刻度与责任边界（AL0-AL5/三圈/双签/户口缺口）
 import AutonomyScaleSection from '@/custom/governance/components/AutonomyScaleSection.vue'
+// 2026-12-19 吸收 L054：判断权地图（谁拍板、边界、怎样上报）与判断负载读数（人审需求堆在哪）
+import DecisionRightsSection from '@/custom/governance/components/DecisionRightsSection.vue'
+import ApprovalOversightSection from '@/custom/governance/components/ApprovalOversightSection.vue'
 </script>
 
 <template>
   <div class="gp" data-testid="gov-posture-view">
     <PostureSection />
     <AutonomyScaleSection />
+    <DecisionRightsSection />
+    <ApprovalOversightSection />
     <EmergencyStopSection />
     <McpSecuritySection />
   </div>
