@@ -706,6 +706,8 @@ export interface ApprovalOversightDto {
       byRisk: { high: number; medium: number; low: number }
       oldestAgeMinutes: number | null
       over24h: number
+      /** 没有可用创建时刻的条目数；这些条目算不出等待时长 */
+      withoutTimestamp: number
     }
     noteCoverage: { humanRejections: number; withNote: number; rate: number | null }
     limits: string[]

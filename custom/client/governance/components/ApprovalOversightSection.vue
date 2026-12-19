@@ -12,10 +12,12 @@ import { fetchApprovalOversight, type ApprovalOversightDto } from '@/custom/gove
 type Text = Record<string, string>
 
 const i18nCtx = useI18n()
-const L = computed<Text>(() => {
-  const loc = String((i18nCtx as { locale?: { value?: string } })?.locale?.value ?? 'zh')
-  return loc.startsWith('zh') ? governanceMessages.zh.governance.harness : governanceMessages.en.governance.harness
-})
+const isZh = computed(() => String((i18nCtx as { locale?: { value?: string } })?.locale?.value ?? 'zh').startsWith('zh'))
+const L = computed<Text>(() => (isZh.value ? governanceMessages.zh.governance.harness : governanceMessages.en.governance.harness))
+// 模板里拼在词条外面的标点跟着界面语言走：中文全角，英文半角（括号前留一个空格）。
+const P = computed(() => (isZh.value
+  ? { open: '（', close: '）', comma: '，', colon: '：' }
+  : { open: ' (', close: ')', comma: ', ', colon: ': ' }))
 
 const data = ref<ApprovalOversightDto | null>(null)
 const error = ref('')
@@ -55,7 +57,7 @@ const noteText = computed<string>(() => {
   if (sourceOf('approvalLog') === 'failed') return L.value.approvalOversightUnreadable
   const c = report.value?.noteCoverage
   if (!c || c.rate === null) return L.value.approvalOversightNoRejection
-  return `${c.withNote} / ${c.humanRejections}（${Math.round(c.rate * 100)}%）`
+  return `${c.withNote} / ${c.humanRejections}${P.value.open}${Math.round(c.rate * 100)}%${P.value.close}`
 })
 const truncatedText = computed<string>(() =>
   L.value.approvalOversightTruncated
@@ -64,7 +66,12 @@ const truncatedText = computed<string>(() =>
 )
 const over24hText = computed<string>(() => L.value.approvalOversightOver24h.replace('{n}', String(report.value?.pending.over24h ?? 0)))
 const withoutSessionText = computed<string>(() => L.value.approvalOversightWithoutSession.replace('{n}', String(report.value?.decisions.withoutSession ?? 0)))
-const problemList = computed<string[]>(() => Object.entries(report.value?.problems ?? {}).map(([k, v]) => `${k}：${v}`))
+// 恰好一条时英文的动词与代词要变单数（「1 more pending item has … its wait」），中文两句相同。
+const noTimestampText = computed<string>(() => {
+  const n = report.value?.pending.withoutTimestamp ?? 0
+  return n === 1 ? L.value.approvalOversightNoTimestampOne : L.value.approvalOversightNoTimestamp.replace('{n}', String(n))
+})
+const problemList = computed<string[]>(() => Object.entries(report.value?.problems ?? {}).map(([k, v]) => `${k}${P.value.colon}${v}`))
 
 /** 等待时长按量级换单位：不足一小时显示分钟，48 小时内显示小时（刚过一天时「25.0 小时」比「1 天」有信息量），
  *  更久显示天；未来时刻（时钟偏移）服务端已按 0 计。 */
@@ -104,7 +111,7 @@ onMounted(() => void refresh())
       </div>
     </div>
     <p class="ao__sub">{{ L.approvalOversightSub }}</p>
-    <div v-if="error" class="ao__error" data-testid="harness-ao-error">{{ L.loadFailed }}：{{ error }}</div>
+    <div v-if="error" class="ao__error" data-testid="harness-ao-error">{{ L.loadFailed }}{{ P.colon }}{{ error }}</div>
 
     <template v-if="report">
       <div v-if="!report.available" class="ao__missing" data-testid="harness-ao-unavailable">{{ L.approvalOversightUnavailable }}</div>
@@ -128,13 +135,14 @@ onMounted(() => void refresh())
             </template>
             <template v-else>
               {{ L.approvalOversightPending }} <strong>{{ report.pending.total }}</strong>
-              <em v-if="report.pending.oldestAgeMinutes !== null">（{{ L.approvalOversightOldest }} {{ age(report.pending.oldestAgeMinutes) }}）</em>
-              <em v-if="report.pending.over24h > 0">，{{ over24hText }}</em>
-              <em v-if="pendingDegraded" class="ao__unreadable" data-testid="harness-ao-pending-degraded">（{{ L.approvalOversightPartial }}）</em>
+              <em v-if="report.pending.oldestAgeMinutes !== null">{{ P.open }}{{ L.approvalOversightOldest }} {{ age(report.pending.oldestAgeMinutes) }}{{ P.close }}</em>
+              <em v-if="report.pending.over24h > 0">{{ P.comma }}{{ over24hText }}</em>
+              <em v-if="pendingDegraded" class="ao__unreadable" data-testid="harness-ao-pending-degraded">{{ P.open }}{{ L.approvalOversightPartial }}{{ P.close }}</em>
             </template>
           </span>
           <span class="ao__stat" data-testid="harness-ao-note">{{ L.approvalOversightNoteCoverage }} <strong>{{ noteText }}</strong></span>
         </div>
+        <p v-if="report.pending.withoutTimestamp > 0" class="ao__note ao__note--top" data-testid="harness-ao-pending-no-time">{{ noTimestampText }}</p>
 
         <template v-if="!decisionsFailed">
           <p class="ao__hint">{{ L.approvalOversightThreshold.replace('{n}', String(report.threshold.stormPerSessionDay)) }}</p>
@@ -230,6 +238,7 @@ onMounted(() => void refresh())
 .ao__stat--warn strong { color: var(--danger); }
 .ao__hint { margin: 6px 0 10px; color: var(--text-muted); font-size: 11px; }
 .ao__note { margin: 0 0 8px; color: var(--text-muted); font-size: 11px; }
+.ao__note--top { margin: 8px 0 0; }
 .ao__cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
 .ao__section { font-size: 12px; font-weight: 600; margin-bottom: 4px; }
 .ao__list { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow-y: auto; }

@@ -11,6 +11,14 @@ vi.mock('@/custom/governance/api/harness', () => ({
   fetchApprovalOversight: vi.fn(),
 }))
 
+// 全局 setup 把 useI18n 换成只有 t 的桩（没有 locale），组件在单测里只会走中文分支。
+// 本文件换成带 locale 的桩，英文分支才量得到（真实页面上的英文另由隔离环境浏览器走查）。
+const i18nStub = vi.hoisted(() => ({ locale: { value: 'zh-CN' } }))
+vi.mock('vue-i18n', async () => {
+  const actual = await vi.importActual<typeof import('vue-i18n')>('vue-i18n')
+  return { ...actual, useI18n: () => ({ t: (key: string) => key, locale: i18nStub.locale }) }
+})
+
 const i18n = createI18n({ legacy: false, locale: 'zh-CN', messages: {} })
 
 async function mountSection() {
@@ -247,13 +255,67 @@ describe('ApprovalOversightSection', () => {
     inbox.unmount()
   })
 
+  it('有待处理项没有可用的创建时刻时提示条数；全部没有时刻时只提示条数，不显示最久等待', async () => {
+    vi.mocked(api.fetchApprovalOversight).mockResolvedValueOnce(report({
+      pending: { total: 3, byRisk: { high: 0, medium: 3, low: 0 }, oldestAgeMinutes: 1500, over24h: 1, withoutTimestamp: 1 },
+    }) as any)
+    const some = await mountSection()
+    await flushPromises()
+    expect(some.find('[data-testid="harness-ao-pending"]').text()).toContain('25.0 小时')
+    expect(some.find('[data-testid="harness-ao-pending-no-time"]').text()).toBe('待处理里另有 1 条没有可用的创建时刻，算不出等待时长')
+    some.unmount()
+
+    vi.mocked(api.fetchApprovalOversight).mockResolvedValueOnce(report({
+      pending: { total: 2, byRisk: { high: 0, medium: 2, low: 0 }, oldestAgeMinutes: null, over24h: 0, withoutTimestamp: 2 },
+    }) as any)
+    const all = await mountSection()
+    await flushPromises()
+    expect(all.find('[data-testid="harness-ao-pending"]').text()).not.toContain('最久已等')
+    expect(all.find('[data-testid="harness-ao-pending-no-time"]').text()).toBe('待处理里另有 2 条没有可用的创建时刻，算不出等待时长')
+    all.unmount()
+
+    // 旧服务端不带这个字段时不提示。
+    const legacy = await mountSection()
+    await flushPromises()
+    expect(legacy.find('[data-testid="harness-ao-pending-no-time"]').exists()).toBe(false)
+    legacy.unmount()
+  })
+
+  it('英文界面恰好一条没有可用的创建时刻时用单数句；两条以上用复数句；拼在词条外的标点是半角', async () => {
+    // 把桩的界面语言切到英文再挂载，量完切回。
+    i18nStub.locale.value = 'en-US'
+    try {
+      vi.mocked(api.fetchApprovalOversight).mockResolvedValueOnce(report({
+        pending: { total: 3, byRisk: { high: 0, medium: 3, low: 0 }, oldestAgeMinutes: 1500, over24h: 1, withoutTimestamp: 1 },
+      }) as any)
+      const one = await mountSection()
+      await flushPromises()
+      expect(one.find('.ao__title').text()).toBe('Judgment Load')
+      const flat = (sel: string) => one.find(sel).text().replace(/\s+/g, ' ').trim()
+      expect(flat('[data-testid="harness-ao-pending"]')).toBe('Pending 3 (Longest wait 25.0 h), 1 over 24 hours')
+      expect(flat('[data-testid="harness-ao-note"]')).toBe('Human rejections with a reason 2 / 5 (40%)')
+      expect(one.find('[data-testid="harness-ao-pending-no-time"]').text()).toBe('1 more pending item has no usable creation time, so its wait cannot be measured')
+      one.unmount()
+
+      vi.mocked(api.fetchApprovalOversight).mockResolvedValueOnce(report({
+        pending: { total: 2, byRisk: { high: 0, medium: 2, low: 0 }, oldestAgeMinutes: null, over24h: 0, withoutTimestamp: 2 },
+      }) as any)
+      const two = await mountSection()
+      await flushPromises()
+      expect(two.find('[data-testid="harness-ao-pending-no-time"]').text()).toBe('2 more pending items have no usable creation time, so their wait cannot be measured')
+      two.unmount()
+    } finally {
+      i18nStub.locale.value = 'zh-CN'
+    }
+  })
+
   it('中英词条成对（approvalOversight 键在 zh/en 两侧齐备，占位符一致）', async () => {
     const { governanceMessages } = await import('@/custom/governance/i18n')
     const zh = governanceMessages.zh.governance.harness as Record<string, string>
     const en = governanceMessages.en.governance.harness as Record<string, string>
     const keys = Object.keys(zh).filter((k) => k.startsWith('approvalOversight'))
-    // zh 侧前缀 approvalOversight 的词条共 33（含「读不到」三词条）。
-    expect(keys.length).toBeGreaterThanOrEqual(33)
+    // zh 侧前缀 approvalOversight 的词条共 35（含「读不到」三词条与「没有可用的创建时刻」两句）。
+    expect(keys.length).toBeGreaterThanOrEqual(35)
     const placeholders = (s: string) => (s.match(/\{[a-z]+\}/g) ?? []).sort()
     for (const k of keys) {
       expect(typeof en[k], `en 缺 ${k}`).toBe('string')

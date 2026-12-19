@@ -12,6 +12,8 @@ import { join } from 'node:path'
 import { policyDecisionDir, queryPolicyDecisions, type PolicyDecisionEntry } from '../toolpipeline/policy-decisions'
 import { collectPendingItems, type PendingItem, type PendingSourceIssue } from '../approval-inbox/pending-sources'
 import { queryApprovalLog, resolveApprovalLogPath, type ApprovalLogEntry } from '../approval-inbox/approval-log'
+import { APPROVAL_DECISIONS } from '../approval-rules/approval-domain'
+import { APPROVE_DECISIONS, DENY_DECISIONS } from '../autonomygov/dualsign'
 
 /** 单个会话一天内的人审需求达到这个数，标为风暴候选。 */
 export const STORM_THRESHOLD_PER_SESSION_DAY = 20
@@ -20,8 +22,36 @@ export const OVERSIGHT_TOP_N = 10
 /** 决策账单次查询上限（policy-decisions 的硬上限），超出即标截断。 */
 export const OVERSIGHT_QUERY_LIMIT = 5000
 
-/** 人推翻智能体或策略建议的裁决词（批准不欠理由）。 */
-const REJECT_DECISIONS: ReadonlySet<string> = new Set(['reject', 'deny', 'denied_for_session', 'request_changes'])
+/** 人工裁决词的分类：批准、推翻、其他（待裁决、只留评）。词都取自既有定义，不另造词表——
+ *  approval-rules 的冻结八态、autonomygov 的批准词与拒绝词；另收评审的打回，以及工作台与
+ *  人工门落账时写的过去式。批准不欠理由，只有「推翻」才问有没有留原因。 */
+export function classifyApprovalDecision(decision: string): 'approve' | 'reject' | 'other' {
+  if ((APPROVAL_DECISIONS as readonly string[]).includes(decision)) {
+    if (decision.startsWith('denied') || decision === 'hard_blocked') return 'reject'
+    return decision === 'pending' ? 'other' : 'approve'
+  }
+  if (DENY_DECISIONS.includes(decision) || decision === 'rejected' || decision === 'denied' || decision === 'request_changes') return 'reject'
+  if ((APPROVE_DECISIONS as readonly string[]).includes(decision) || decision === 'approved') return 'approve'
+  return 'other'
+}
+
+/** 真人明确做出的否决：来源是人工，授权强度不是代批或规则推断（旧记录没有强度字段，按真人算），
+ *  且裁决词属于「推翻」。 */
+function isExplicitHumanRejection(e: ApprovalLogEntry): boolean {
+  return (e.source ?? 'human') === 'human'
+    && (e.strength === undefined || e.strength === 'explicit')
+    && classifyApprovalDecision(e.decision) === 'reject'
+}
+
+/** 创建时刻：毫秒数原样用，日期文本解析成毫秒数；缺失、0（收件箱在条目没带时刻时补的占位）、
+ *  解析不了的都算没有可用时刻，返回 null。 */
+export function createdAtMs(value: unknown): number | null {
+  let ms: number
+  if (typeof value === 'number') ms = value
+  else if (typeof value === 'string' && value.trim()) ms = Date.parse(value)
+  else return null
+  return Number.isFinite(ms) && ms > 0 ? ms : null
+}
 
 const MINUTE_MS = 60_000
 const DAY_MS = 86_400_000
@@ -77,9 +107,11 @@ export interface ApprovalOversightReport {
   pending: {
     total: number
     byRisk: { high: number; medium: number; low: number }
-    /** 最旧一条等了多久；没有待处理时为 null */
+    /** 有可用创建时刻的条目里，最旧一条等了多久；一条都没有时为 null */
     oldestAgeMinutes: number | null
     over24h: number
+    /** 没有可用创建时刻的条目数；这些条目算不出等待时长，不计入上面两项 */
+    withoutTimestamp: number
   }
   noteCoverage: {
     humanRejections: number
@@ -180,12 +212,13 @@ export function buildApprovalOversight(input: ApprovalOversightInput): ApprovalO
   const byDemand = (a: { approvalDemand: number; decisions: number }, b: { approvalDemand: number; decisions: number }) =>
     b.approvalDemand - a.approvalDemand || b.decisions - a.decisions
 
-  const ages = pending.map((p) => (now - p.createdAt) / MINUTE_MS)
+  const stamped = pending.map((p) => createdAtMs(p.createdAt)).filter((ms): ms is number => ms !== null)
+  const ages = stamped.map((ms) => (now - ms) / MINUTE_MS)
   const byRisk = { high: 0, medium: 0, low: 0 }
   for (const p of pending) byRisk[p.risk === 'high' ? 'high' : p.risk === 'low' ? 'low' : 'medium'] += 1
   // 理由覆盖率跟着窗口走：区块写的是「窗口内没有人工否决」，窗口外的旧否决不能算进来。
   const cutoff = now - input.windowDays * DAY_MS
-  const rejections = approvalLog.filter((e) => e.ts >= cutoff && (e.source ?? 'human') === 'human' && REJECT_DECISIONS.has(e.decision))
+  const rejections = approvalLog.filter((e) => e.ts >= cutoff && isExplicitHumanRejection(e))
   const withNote = rejections.filter((e) => (e.note ?? '').trim() !== '').length
 
   return {
@@ -214,6 +247,7 @@ export function buildApprovalOversight(input: ApprovalOversightInput): ApprovalO
       byRisk,
       oldestAgeMinutes: ages.length ? Math.max(0, Math.round(Math.max(...ages))) : null,
       over24h: ages.filter((a) => a > 24 * 60).length,
+      withoutTimestamp: pending.length - stamped.length,
     },
     noteCoverage: {
       humanRejections: rejections.length,
