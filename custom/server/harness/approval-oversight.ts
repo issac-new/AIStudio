@@ -14,6 +14,7 @@ import { collectPendingItems, type PendingItem, type PendingSourceIssue } from '
 import { queryApprovalLog, resolveApprovalLogPath, type ApprovalLogEntry } from '../approval-inbox/approval-log'
 import { APPROVAL_DECISIONS } from '../approval-rules/approval-domain'
 import { APPROVE_DECISIONS, DENY_DECISIONS } from '../autonomygov/dualsign'
+import { enCount, enForm, type ReadModelLocale } from './read-model-locale'
 
 /** 单个会话一天内的人审需求达到这个数，标为风暴候选。 */
 export const STORM_THRESHOLD_PER_SESSION_DAY = 20
@@ -21,6 +22,55 @@ export const STORM_THRESHOLD_PER_SESSION_DAY = 20
 export const OVERSIGHT_TOP_N = 10
 /** 决策账单次查询上限（policy-decisions 的硬上限），超出即标截断。 */
 export const OVERSIGHT_QUERY_LIMIT = 5000
+
+/** 读模型自己的文案，按语言分两张（2026-12-19 L054 后续批，规格 2026-12-19-harness-readmodels-locale.md）。
+ *  数据自带的文字不走这里：收件箱来源名、别的模块抛出的错误原文按原样拼进句子。 */
+const zhText = {
+  listSep: '、',
+  clauseSep: '；',
+  noTool: '（未记工具）',
+  limits: [
+    '裁决延迟算不出：审批历史只记裁决时刻，不记请求时刻',
+    '「人要读的产出量」没有数据面，这里用需要人审的裁决数作代理',
+    '按会话统计依赖运行时自报的会话标识，未带标识的裁决只计入总量',
+    '决策账保留 14 天，窗口再长也只有这些',
+    '理由覆盖率只看审批历史里窗口内的记录，而审批历史一次最多取最近 500 条',
+  ],
+  problems: {
+    ledgerAllUnreadable: (count: number, names: string) => `决策账窗口内的 ${count} 个日文件都读不到（${names}），本次没有读数`,
+    ledgerSomeUnreadable: (count: number, names: string) => `决策账有 ${count} 个日文件读不到（${names}），窗口内的条数可能偏少`,
+    ledgerBrokenLines: (count: number) => `决策账有 ${count} 行损坏被跳过，窗口内的条数可能偏少`,
+    decisionsReadFailed: (message: string) => `执法决策账读取失败：${message}`,
+    pendingReadFailed: (message: string) => `审批收件箱读取失败：${message}`,
+    pendingSourceUnreadable: (source: string, board: string | null, error: string) => `${source}${board ? `（${board}）` : ''}读不到：${error}`,
+    approvalLogQuarantined: '审批历史解析失败，加载器已把原文件隔离（同目录 .corrupt-* 后缀），理由覆盖率本次没有读数',
+    approvalLogReadFailed: (message: string) => `审批历史读取失败：${message}`,
+  },
+}
+type OversightText = typeof zhText
+const enText: OversightText = {
+  listSep: ', ',
+  clauseSep: '; ',
+  noTool: '(tool not recorded)',
+  limits: [
+    'Decision latency cannot be computed: the approval history records only the decision time, not the request time',
+    'There is no data surface for how much output humans must read; the number of decisions that need human approval is used as a proxy',
+    'Per-session statistics rely on session ids reported by the runtime; decisions without one are counted only in the totals',
+    'The decision ledger is retained for 14 days; a longer window has no more than that',
+    'The reason-coverage rate looks only at approval-history records inside the window, and the history is fetched at most 500 most recent entries at a time',
+  ],
+  problems: {
+    ledgerAllUnreadable: (count, names) => `All ${enCount(count, 'decision-ledger day file', 'decision-ledger day files')} in the window ${enForm(count, 'is', 'are')} unreadable (${names}); no reading this time`,
+    ledgerSomeUnreadable: (count, names) => `${enCount(count, 'decision-ledger day file', 'decision-ledger day files')} ${enForm(count, 'is', 'are')} unreadable (${names}); counts in the window may be low`,
+    ledgerBrokenLines: (count) => `${enCount(count, 'corrupt decision-ledger line', 'corrupt decision-ledger lines')} ${enForm(count, 'was', 'were')} skipped; counts in the window may be low`,
+    decisionsReadFailed: (message) => `Failed to read the enforcement decision ledger: ${message}`,
+    pendingReadFailed: (message) => `Failed to read the approval inbox: ${message}`,
+    pendingSourceUnreadable: (source, board, error) => `${source}${board ? ` (${board})` : ''} is unreadable: ${error}`,
+    approvalLogQuarantined: 'The approval history failed to parse; the loader has quarantined the original file (same directory, .corrupt-* suffix); no reason-coverage reading this time',
+    approvalLogReadFailed: (message) => `Failed to read the approval history: ${message}`,
+  },
+}
+export const OVERSIGHT_TEXT: Record<ReadModelLocale, OversightText> = { zh: zhText, en: enText }
 
 /** 人工裁决词的分类：批准、推翻、其他（待裁决、只留评）。词都取自既有定义，不另造词表——
  *  approval-rules 的冻结八态、autonomygov 的批准词与拒绝词；另收评审的打回，以及工作台与
@@ -137,6 +187,8 @@ export interface ApprovalOversightInput {
   approvalLog: ApprovalLogEntry[]
   /** 来源读取状态；调用方没给时按都读到算 */
   sources?: OversightSources
+  /** 文案语言；调用方没给时按中文 */
+  locale?: ReadModelLocale
 }
 
 /** 与决策账文件名同一个日戳口径（本地时间）。 */
@@ -149,6 +201,8 @@ export function dayStampOf(ms: number): string {
 export function buildApprovalOversight(input: ApprovalOversightInput): ApprovalOversightReport {
   const { now, decisions, pending, approvalLog } = input
   const sources: OversightSources = input.sources ?? { decisions: 'ok', pending: 'ok', approvalLog: 'ok' }
+  // 文案变量不叫 t：循环体里已有按工具累加的 t，重名会在「没记工具名」的分支上踩到暂时性死区。
+  const text = OVERSIGHT_TEXT[input.locale ?? 'zh']
 
   const byDay = new Map<string, OversightDay>()
   const byRule = new Map<string, OversightRule>()
@@ -173,7 +227,7 @@ export function buildApprovalOversight(input: ApprovalOversightInput): ApprovalO
     if (!e.allow) r.denied += 1
     byRule.set(e.rule, r)
 
-    const tool = e.tool || '（未记工具）'
+    const tool = e.tool || text.noTool
     const t = byTool.get(tool) ?? { tool, decisions: 0, deny: 0, approvalDemand: 0 }
     t.decisions += 1
     if (!e.allow) t.deny += 1
@@ -254,20 +308,14 @@ export function buildApprovalOversight(input: ApprovalOversightInput): ApprovalO
       withNote,
       rate: rejections.length ? Math.round((withNote / rejections.length) * 1000) / 1000 : null,
     },
-    limits: [
-      '裁决延迟算不出：审批历史只记裁决时刻，不记请求时刻',
-      '「人要读的产出量」没有数据面，这里用需要人审的裁决数作代理',
-      '按会话统计依赖运行时自报的会话标识，未带标识的裁决只计入总量',
-      '决策账保留 14 天，窗口再长也只有这些',
-      '理由覆盖率只看审批历史里窗口内的记录，而审批历史一次最多取最近 500 条',
-    ],
+    limits: [...text.limits],
     problems: {},
   }
 }
 
 /** 决策账查询把读不到的目录与文件按空账处理、坏行跳过，读数面因此分不清「没有记录」和「读不到」。
  *  这里只读地复核窗口内的日文件（文件名与截止日口径与查询相同），不改既有查询；目录不存在＝还没有账，算读到。 */
-function probeDecisionLedger(windowDays: number, now: number): { failed: boolean; problem: string | null } {
+function probeDecisionLedger(windowDays: number, now: number, t: OversightText): { failed: boolean; problem: string | null } {
   const cutoffDay = dayStampOf(now - windowDays * DAY_MS)
   try {
     const dir = policyDecisionDir()
@@ -294,28 +342,29 @@ function probeDecisionLedger(windowDays: number, now: number): { failed: boolean
       }
     }
     if (unreadable.length === files) {
-      return { failed: true, problem: `决策账窗口内的 ${files} 个日文件都读不到（${unreadable.join('、')}），本次没有读数` }
+      return { failed: true, problem: t.problems.ledgerAllUnreadable(files, unreadable.join(t.listSep)) }
     }
     if (unreadable.length) {
-      return { failed: false, problem: `决策账有 ${unreadable.length} 个日文件读不到（${unreadable.join('、')}），窗口内的条数可能偏少` }
+      return { failed: false, problem: t.problems.ledgerSomeUnreadable(unreadable.length, unreadable.join(t.listSep)) }
     }
-    if (brokenLines) return { failed: false, problem: `决策账有 ${brokenLines} 行损坏被跳过，窗口内的条数可能偏少` }
+    if (brokenLines) return { failed: false, problem: t.problems.ledgerBrokenLines(brokenLines) }
     return { failed: false, problem: null }
   } catch (e) {
-    return { failed: true, problem: `执法决策账读取失败：${e instanceof Error ? e.message : String(e)}` }
+    return { failed: true, problem: t.problems.decisionsReadFailed(e instanceof Error ? e.message : String(e)) }
   }
 }
 
 /** 生产读数：三份数据各读各的；哪个来源读不到或只读到一部分记进 sources 与 problems，其余照算。 */
-export function readApprovalOversight(rawDays: number, now = Date.now()): ApprovalOversightReport {
+export function readApprovalOversight(rawDays: number, now = Date.now(), locale: ReadModelLocale = 'zh'): ApprovalOversightReport {
   const problems: Record<string, string> = {}
   const msg = (e: unknown): string => (e instanceof Error ? e.message : String(e))
+  const t = OVERSIGHT_TEXT[locale]
   const sources: OversightSources = { decisions: 'ok', pending: 'ok', approvalLog: 'ok' }
   // 与 queryPolicyDecisions 同一条钳位：读数面写的窗口与实际查的窗口才是同一个。
   const windowDays = Math.min(90, Math.max(1, Math.round(rawDays)))
   let total = 0
   let decisions: PolicyDecisionEntry[] = []
-  const ledger = probeDecisionLedger(windowDays, now)
+  const ledger = probeDecisionLedger(windowDays, now, t)
   if (ledger.problem) {
     sources.decisions = ledger.failed ? 'failed' : 'degraded'
     problems.decisions = ledger.problem
@@ -326,15 +375,15 @@ export function readApprovalOversight(rawDays: number, now = Date.now()): Approv
     decisions = q.entries
   } catch (e) {
     sources.decisions = 'failed'
-    problems.decisions = `执法决策账读取失败：${msg(e)}`
+    problems.decisions = t.problems.decisionsReadFailed(msg(e))
   }
   let pending: PendingItem[] = []
   const issues: PendingSourceIssue[] = []
-  try { pending = collectPendingItems(issues) } catch (e) { sources.pending = 'failed'; problems.pending = `审批收件箱读取失败：${msg(e)}` }
+  try { pending = collectPendingItems(issues) } catch (e) { sources.pending = 'failed'; problems.pending = t.problems.pendingReadFailed(msg(e)) }
   // 收件箱某个来源降级时聚合不中断，但要把「读不到」随读数外显，不把它当成「没有待处理」。
   if (issues.length) {
     sources.pending = 'degraded'
-    problems.pendingSources = issues.map((i) => `${i.source}${i.board ? `（${i.board}）` : ''}读不到：${i.error}`).join('；')
+    problems.pendingSources = issues.map((i) => t.problems.pendingSourceUnreadable(i.source, i.board ?? null, i.error)).join(t.clauseSep)
   }
   let approvalLog: ApprovalLogEntry[] = []
   const logFile = resolveApprovalLogPath()
@@ -344,12 +393,12 @@ export function readApprovalOversight(rawDays: number, now = Date.now()): Approv
     // 审批历史的加载器遇到损坏文件会先把原文件隔离（改名 .corrupt-*）再按空处理：读前在、读后不在就是这个动作。
     if (existed && !existsSync(logFile)) {
       sources.approvalLog = 'failed'
-      problems.approvalLog = '审批历史解析失败，加载器已把原文件隔离（同目录 .corrupt-* 后缀），理由覆盖率本次没有读数'
+      problems.approvalLog = t.problems.approvalLogQuarantined
     }
   } catch (e) {
     sources.approvalLog = 'failed'
-    problems.approvalLog = `审批历史读取失败：${msg(e)}`
+    problems.approvalLog = t.problems.approvalLogReadFailed(msg(e))
   }
-  const report = buildApprovalOversight({ now, windowDays, total, decisions, pending, approvalLog, sources })
+  const report = buildApprovalOversight({ now, windowDays, total, decisions, pending, approvalLog, sources, locale })
   return { ...report, problems }
 }

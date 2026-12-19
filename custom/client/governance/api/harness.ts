@@ -717,12 +717,15 @@ export interface ApprovalOversightDto {
   }
 }
 
-export function fetchDecisionRights(): Promise<DecisionRightsDto> {
-  return request<DecisionRightsDto>('/api/harness/decision-rights')
+/** 治理读模型的文案语言：与界面语言一致（只认 zh 与 en）。读模型自己的文案随它返回，数据自带的文字不翻译。 */
+export type HarnessReadModelLocale = 'zh' | 'en'
+
+export function fetchDecisionRights(locale: HarnessReadModelLocale = 'zh'): Promise<DecisionRightsDto> {
+  return request<DecisionRightsDto>(`/api/harness/decision-rights?locale=${locale}`)
 }
 
-export function fetchApprovalOversight(days = 7): Promise<ApprovalOversightDto> {
-  return request<ApprovalOversightDto>(`/api/harness/approval-oversight?days=${encodeURIComponent(String(days))}`)
+export function fetchApprovalOversight(days = 7, locale: HarnessReadModelLocale = 'zh'): Promise<ApprovalOversightDto> {
+  return request<ApprovalOversightDto>(`/api/harness/approval-oversight?days=${encodeURIComponent(String(days))}&locale=${locale}`)
 }
 
 

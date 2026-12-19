@@ -4,10 +4,10 @@
      按工具、按会话的分布。「没有记录」与「读不到」分开显示：某个来源读不到时，由它算出的
      数字不显示成 0；都读到了但没有记录时，照实给出没有记录的提示。 -->
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { governanceMessages } from '@/custom/governance/i18n'
-import { fetchApprovalOversight, type ApprovalOversightDto } from '@/custom/governance/api/harness'
+import { fetchApprovalOversight, type ApprovalOversightDto, type HarnessReadModelLocale } from '@/custom/governance/api/harness'
 
 type Text = Record<string, string>
 
@@ -18,6 +18,8 @@ const L = computed<Text>(() => (isZh.value ? governanceMessages.zh.governance.ha
 const P = computed(() => (isZh.value
   ? { open: '（', close: '）', comma: '，', colon: '：' }
   : { open: ' (', close: ')', comma: ', ', colon: ': ' }))
+/** 取数带界面语言：行内文字（读数的局限、读取失败的说明）由服务端按语言生成。 */
+const locale = (): HarnessReadModelLocale => (isZh.value ? 'zh' : 'en')
 
 const data = ref<ApprovalOversightDto | null>(null)
 const error = ref('')
@@ -29,7 +31,7 @@ async function refresh(): Promise<void> {
   busy.value = true
   error.value = ''
   try {
-    data.value = await fetchApprovalOversight(days.value)
+    data.value = await fetchApprovalOversight(days.value, locale())
   } catch (e) {
     data.value = null
     error.value = e instanceof Error ? e.message : String(e)
@@ -85,6 +87,8 @@ function stormText(s: { peak: { day: string; approvalDemand: number } }): string
 }
 
 onMounted(() => void refresh())
+// 界面语言切换后重新取数：读数的局限与读取失败的说明由服务端按语言生成，不重取就是中英混排。
+watch(isZh, () => void refresh())
 </script>
 
 <template>

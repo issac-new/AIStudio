@@ -12,12 +12,17 @@ vi.mock('@/custom/governance/api/harness', () => ({
 }))
 
 // 全局 setup 把 useI18n 换成只有 t 的桩（没有 locale），组件在单测里只会走中文分支。
-// 本文件换成带 locale 的桩，英文分支才量得到（真实页面上的英文另由隔离环境浏览器走查）。
-const i18nStub = vi.hoisted(() => ({ locale: { value: 'zh-CN' } }))
+// 本文件换成带 locale 的响应式桩：英文分支量得到，区块监听界面语言切换后重新取数也量得到
+// （真实页面上的英文另由隔离环境浏览器走查）。
+const i18nStub = vi.hoisted(() => ({ locale: undefined as unknown }))
 vi.mock('vue-i18n', async () => {
   const actual = await vi.importActual<typeof import('vue-i18n')>('vue-i18n')
+  const { reactive } = await import('vue')
+  i18nStub.locale ??= reactive({ value: 'zh-CN' })
   return { ...actual, useI18n: () => ({ t: (key: string) => key, locale: i18nStub.locale }) }
 })
+/** 桩的界面语言值；区块首次导入时才建出来，所以用函数取。 */
+const stubLocale = (): { value: string } => i18nStub.locale as { value: string }
 
 const i18n = createI18n({ legacy: false, locale: 'zh-CN', messages: {} })
 
@@ -66,7 +71,7 @@ describe('ApprovalOversightSection', () => {
   it('渲染总量、风暴候选、待处理等待时长、留理由比例与四个分布', async () => {
     const w = await mountSection()
     await flushPromises()
-    expect(api.fetchApprovalOversight).toHaveBeenCalledWith(7)
+    expect(api.fetchApprovalOversight).toHaveBeenCalledWith(7, 'zh')
     expect(w.find('[data-testid="harness-ao-demand"]').text()).toBe('31')
     expect(w.find('[data-testid="harness-ao-decisions"]').text()).toBe('42')
     expect(w.find('[data-testid="harness-ao-deny"]').text()).toBe('22')
@@ -159,7 +164,7 @@ describe('ApprovalOversightSection', () => {
     expect(windows[0]!.classes()).toContain('ao__window--on')
     await windows[1]!.trigger('click')
     await flushPromises()
-    expect(api.fetchApprovalOversight).toHaveBeenLastCalledWith(14)
+    expect(api.fetchApprovalOversight).toHaveBeenLastCalledWith(14, 'zh')
     expect(windows[1]!.classes()).toContain('ao__window--on')
     expect(windows[0]!.classes()).not.toContain('ao__window--on')
     expect(w.find('[data-testid="harness-ao-pending"]').text()).not.toContain('最久已等')
@@ -282,8 +287,10 @@ describe('ApprovalOversightSection', () => {
   })
 
   it('英文界面恰好一条没有可用的创建时刻时用单数句；两条以上用复数句；拼在词条外的标点是半角', async () => {
-    // 把桩的界面语言切到英文再挂载，量完切回。
-    i18nStub.locale.value = 'en-US'
+    // 把桩的界面语言切到英文再挂载（区块监听语言切换会重新取数，所以先切语言、等一轮再挂），
+    // 量完切回。
+    stubLocale().value = 'en-US'
+    await flushPromises()
     try {
       vi.mocked(api.fetchApprovalOversight).mockResolvedValueOnce(report({
         pending: { total: 3, byRisk: { high: 0, medium: 3, low: 0 }, oldestAgeMinutes: 1500, over24h: 1, withoutTimestamp: 1 },
@@ -305,8 +312,22 @@ describe('ApprovalOversightSection', () => {
       expect(two.find('[data-testid="harness-ao-pending-no-time"]').text()).toBe('2 more pending items have no usable creation time, so their wait cannot be measured')
       two.unmount()
     } finally {
-      i18nStub.locale.value = 'zh-CN'
+      stubLocale().value = 'zh-CN'
     }
+  })
+
+  it('取数带界面语言；界面语言切换后重新取数', async () => {
+    const w = await mountSection()
+    await flushPromises()
+    expect(api.fetchApprovalOversight).toHaveBeenLastCalledWith(7, 'zh')
+    stubLocale().value = 'en-US'
+    await flushPromises()
+    expect(api.fetchApprovalOversight).toHaveBeenLastCalledWith(7, 'en')
+    expect(w.find('.ao__title').text()).toBe('Judgment Load')
+    stubLocale().value = 'zh-CN'
+    await flushPromises()
+    expect(api.fetchApprovalOversight).toHaveBeenLastCalledWith(7, 'zh')
+    w.unmount()
   })
 
   it('中英词条成对（approvalOversight 键在 zh/en 两侧齐备，占位符一致）', async () => {

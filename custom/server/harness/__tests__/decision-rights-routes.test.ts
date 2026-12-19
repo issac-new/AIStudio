@@ -1,5 +1,6 @@
 // 判断权地图与判断负载读数的只读路由守门（2026-12-19 吸收 L054）：真 Koa + fetch，
 // 各来源目录指到临时目录，夹具按用例写，不读本机的真实账本。
+// 同日后续批补：两个读模型的文案随 locale 返回。
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -298,5 +299,92 @@ describe('GET /api/harness/approval-oversight', () => {
     expect(body.report.windowDays).toBe(7)
     const wide = await get('/api/harness/approval-oversight?days=30')
     expect(wide.body.report.windowDays).toBe(30)
+  })
+})
+
+describe('两个读模型的文案随 locale 返回（2026-12-19 L054 后续批）', () => {
+  const CJK = /[\u3400-\u9fff]/
+  /** 把各开关都打开，让十二节里能出行的节都出行（身份册、阶梯、责任卡在夹具里没有数据）。 */
+  const turnEverythingOn = () => {
+    process.env.HERMES_TOOL_SANDBOX_ROOTS = '/work'
+    process.env.HERMES_BROWSER_ALLOWLIST = 'a.com'
+    process.env.HERMES_BUDGET_ENFORCE = '1'
+    process.env.HERMES_PROACTIVITY_ENFORCE = '1'
+    process.env.HERMES_TOOL_ENFORCE_MODE = 'plan'
+  }
+  const turnEverythingOff = () => {
+    for (const key of ['HERMES_TOOL_SANDBOX_ROOTS', 'HERMES_BROWSER_ALLOWLIST', 'HERMES_BUDGET_ENFORCE', 'HERMES_PROACTIVITY_ENFORCE', 'HERMES_TOOL_ENFORCE_MODE']) delete process.env[key]
+  }
+
+  it('判断权地图 locale=en：英文回包整包不含汉字（数据用 ASCII 录入）；结构与中文回包相同', async () => {
+    // 部署侧策略文件换成 ASCII 录入的数据：「整包不含汉字」才不用给数据自带的文字留例外。
+    writeFileSync(
+      join(dir, 'policies', 'policies.json'),
+      JSON.stringify({
+        version: 1,
+        mode: 'strict',
+        updatedBy: 'bob',
+        rules: [{ id: 'allow-read', name: 'read-only tools', enabled: true, priority: 10, action: 'allow', match: { categories: ['read'], argPattern: 'ls\\s' } }],
+      }),
+    )
+    turnEverythingOn()
+    try {
+      const { status, body } = await get('/api/harness/decision-rights?locale=en')
+      expect(status).toBe(200)
+      expect(body.ok).toBe(true)
+      expect(JSON.stringify(body)).not.toMatch(CJK)
+      const zh = (await get('/api/harness/decision-rights?locale=zh')).body.report
+      const en = body.report
+      // 两种语言只是文字不同：节、次序、行、规则编号、参与判定的标记都一样。
+      const shape = (report: any) => report.sections.map((s: any) => ({ id: s.id, order: s.order, available: s.available, rows: s.rows.map((r: any) => [r.id, r.decider, r.rules.join('+'), r.active ?? null]) }))
+      expect(shape(en)).toEqual(shape(zh))
+      expect(JSON.stringify(zh)).toMatch(CJK)
+    } finally {
+      turnEverythingOff()
+    }
+  })
+
+  it('判断权地图：数据自带的文字不翻译（策略规则名与更新人原样），节说明是英文', async () => {
+    const { body } = await get('/api/harness/decision-rights?locale=en')
+    const policy = body.report.sections.find((s: any) => s.id === 'tool-policy')
+    expect(policy.rows.find((r: any) => r.id === 'policy:ask-push')).toMatchObject({ subject: '推送先审', owner: '李四' })
+    expect(policy.source).not.toMatch(CJK)
+    expect(policy.rows.find((r: any) => r.id === 'policy:default').subject).not.toMatch(CJK)
+  })
+
+  it('判断权地图：locale 只认 zh 与 en；缺省、拼写错、重复参数都回落中文', async () => {
+    const base = (await get('/api/harness/decision-rights')).body.report
+    for (const query of ['?locale=zh', '?locale=fr', '?locale=', '?locale=en&locale=zh']) {
+      const { body } = await get(`/api/harness/decision-rights${query}`)
+      expect(body.report.sections, query).toEqual(base.sections)
+    }
+  })
+
+  it('判断负载 locale=en：回答不了的事是英文；日文件读不到与审批历史被隔离的说明也是英文', async () => {
+    await seed({ history: '{"not": [' })
+    const now = Date.now()
+    const file = join(ledgerDir(), `policy-decisions-${stampOf(now)}.jsonl`)
+    rmSync(file)
+    mkdirSync(file)
+    const report = (await get('/api/harness/approval-oversight?locale=en')).body.report
+    expect(report.limits).toHaveLength(5)
+    expect(JSON.stringify(report.limits)).not.toMatch(CJK)
+    expect(report.sources).toEqual({ decisions: 'failed', pending: 'ok', approvalLog: 'failed' })
+    expect(report.problems.decisions).toContain('unreadable')
+    expect(report.problems.decisions).not.toMatch(CJK)
+    expect(report.problems.approvalLog).toContain('quarantined')
+    expect(report.problems.approvalLog).not.toMatch(CJK)
+  })
+
+  it('判断负载：坏行被跳过的说明随语言返回，非法值回落中文', async () => {
+    const now = Date.now()
+    await seed({ lines: [{ ts: now - 1000, tool: 'git', sessionId: 'sess-a', enforcing: true, allow: false, rule: 'policy-require-approval' }], history: [] })
+    writeFileSync(join(ledgerDir(), `policy-decisions-${stampOf(now)}.jsonl`), '{"broken": \n{"tool":"x"}\n', { flag: 'a' })
+    const en = (await get('/api/harness/approval-oversight?locale=en')).body.report
+    expect(en.sources.decisions).toBe('degraded')
+    expect(en.problems.decisions).toContain('2 corrupt decision-ledger lines')
+    expect(en.problems.decisions).not.toMatch(CJK)
+    const bad = (await get('/api/harness/approval-oversight?locale=xx')).body.report
+    expect(bad.problems.decisions).toBe('决策账有 2 行损坏被跳过，窗口内的条数可能偏少')
   })
 })

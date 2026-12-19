@@ -1,5 +1,5 @@
 // 判断权地图区块守门（2026-12-19 吸收 L054）：节标题与判定词走词条、未配置与读取失败如实显示、
-// 总闸关闭时逐行标「未参与」、接口失败显示错误行；中英词条成对。
+// 总闸关闭时逐行标「未参与」、接口失败显示错误行；中英词条成对；取数带界面语言、切换后重取。
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
@@ -10,6 +10,17 @@ const api = await import('@/custom/governance/api/harness')
 vi.mock('@/custom/governance/api/harness', () => ({
   fetchDecisionRights: vi.fn(),
 }))
+
+// 全局 setup 的 useI18n 桩没有 locale。本文件换成带 locale 的响应式桩，量得到「取数带界面语言、
+// 界面语言切换后重新取数」（2026-12-19 L054 后续批）。
+const i18nStub = vi.hoisted(() => ({ locale: undefined as unknown }))
+vi.mock('vue-i18n', async () => {
+  const actual = await vi.importActual<typeof import('vue-i18n')>('vue-i18n')
+  const { reactive } = await import('vue')
+  i18nStub.locale ??= reactive({ value: 'zh-CN' })
+  return { ...actual, useI18n: () => ({ t: (key: string) => key, locale: i18nStub.locale }) }
+})
+const stubLocale = (): { value: string } => i18nStub.locale as { value: string }
 
 const i18n = createI18n({ legacy: false, locale: 'zh-CN', messages: {} })
 
@@ -147,6 +158,20 @@ describe('DecisionRightsSection', () => {
     await flushPromises()
     expect(api.fetchDecisionRights).toHaveBeenCalledTimes(4)
     ok.unmount()
+  })
+
+  it('取数带界面语言；界面语言切换后重新取数', async () => {
+    const w = await mountSection()
+    await flushPromises()
+    expect(api.fetchDecisionRights).toHaveBeenLastCalledWith('zh')
+    stubLocale().value = 'en-US'
+    await flushPromises()
+    expect(api.fetchDecisionRights).toHaveBeenLastCalledWith('en')
+    expect(w.find('.dr__title').text()).toBe('Decision Rights Map')
+    stubLocale().value = 'zh-CN'
+    await flushPromises()
+    expect(api.fetchDecisionRights).toHaveBeenLastCalledWith('zh')
+    w.unmount()
   })
 
   it('中英词条成对（decisionRights 键在 zh/en 两侧齐备）', async () => {

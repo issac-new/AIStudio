@@ -55,6 +55,7 @@ import { loadBoardOwnership } from '../a2a/board-ownership'
 import { readDomainReadiness } from '../domain-readiness/domain-readiness'
 import { readDecisionRights } from './decision-rights'
 import { readApprovalOversight } from './approval-oversight'
+import { readModelLocaleOf } from './read-model-locale'
 import { requirementAutonomyCached } from './requirement-autonomy'
 import { lstatSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join as joinPath, resolve as resolvePath } from 'node:path'
@@ -800,12 +801,13 @@ router.get('/domain-readiness', (ctx) => {
 // 判断权地图与判断负载读数（2026-12-19 吸收 L054）：只读、fail-soft。
 // 地图按执法门判定顺序取既有函数与配置拼行，不新造判断权配置；读数以「人审需求」
 // （执法门判为可走审批桥的拒绝）作判断负载的代理，测不到的维度在 limits 里明说。
+// 两个读模型自己的文案随 locale 返回（只认 zh 与 en，其余按中文）；数据自带的文字不翻译。
 router.get('/decision-rights', (ctx) => {
-  ok(ctx, { report: readDecisionRights() })
+  ok(ctx, { report: readDecisionRights(Date.now(), readModelLocaleOf(ctx.query.locale)) })
 })
 
 router.get('/approval-oversight', (ctx) => {
-  ok(ctx, { report: readApprovalOversight(daysOf(ctx.query.days)) })
+  ok(ctx, { report: readApprovalOversight(daysOf(ctx.query.days), Date.now(), readModelLocaleOf(ctx.query.locale)) })
 })
 
 // 需求自主完成率读数（2026-12-19 吸收 L056）：只读、fail-soft。需求按看板任务与发起会话两种口径并排，
