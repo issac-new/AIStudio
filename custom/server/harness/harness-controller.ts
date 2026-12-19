@@ -12,6 +12,7 @@
  *   GET  /api/harness/policy-decisions?days=        执法放行/拒绝决策账（P0-2）
  *   GET  /api/harness/decision-rights              判断权地图（2026-12-19 吸收 L054：按执法顺序列谁拍板、边界、怎样上报）
  *   GET  /api/harness/approval-oversight?days=     判断负载读数（人审需求、集中度、风暴候选、积压时长、理由覆盖率）
+ *   GET  /api/harness/requirement-autonomy?days=   需求自主完成率读数（两种需求口径并排、四档分布、阶段门槛判定；默认 90 天）
  *   GET  /api/harness/run-manifests?days=            运行清单与运行级成本（P1-3）
  *   GET  /api/harness/obs-signals?days=7           观测信号聚合（2026-10-19：请求量/token拆分/TTFT/429 率，按日分桶）
  *   GET  /api/harness/obs-alerts?days=7            基线漂移四类告警（2026-10-19：成本/延迟/错误率/质量，24h vs N 天基线）
@@ -54,6 +55,7 @@ import { loadBoardOwnership } from '../a2a/board-ownership'
 import { readDomainReadiness } from '../domain-readiness/domain-readiness'
 import { readDecisionRights } from './decision-rights'
 import { readApprovalOversight } from './approval-oversight'
+import { requirementAutonomyCached } from './requirement-autonomy'
 import { lstatSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join as joinPath, resolve as resolvePath } from 'node:path'
 import { repoRoot } from '../lib/upstream'
@@ -804,6 +806,12 @@ router.get('/decision-rights', (ctx) => {
 
 router.get('/approval-oversight', (ctx) => {
   ok(ctx, { report: readApprovalOversight(daysOf(ctx.query.days)) })
+})
+
+// 需求自主完成率读数（2026-12-19 吸收 L056）：只读、fail-soft。需求按看板任务与发起会话两种口径并排，
+// 人工介入只数可观测的四个信号，阶段按文章门槛判定；不改派单、审批、阶梯行为。
+router.get('/requirement-autonomy', async (ctx) => {
+  ok(ctx, { report: await requirementAutonomyCached(ctx.query.days) })
 })
 
 // 代码知识事实层与知识中间层（2026-12-18 L053 吸收：淘宝 AI 原生研发 M30/M31/M32 收缩吸收）。

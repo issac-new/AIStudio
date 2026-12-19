@@ -955,3 +955,69 @@ export function fetchRuntimeFacts(params?: { days?: number; limit?: number }): P
   if (params?.limit !== undefined) qs.push(`limit=${encodeURIComponent(String(params.limit))}`)
   return request<RuntimeFactsDto>(`/api/harness/knowledge-facts/runtime${qs.length > 0 ? `?${qs.join('&')}` : ''}`)
 }
+
+// ---- 需求自主完成率读数（2026-12-19 吸收 L056）----
+// 类型与 server harness/requirement-autonomy.ts 的回包逐字段对齐。
+export type AutonomyStageDto = 'full' | 'half' | 'none'
+export type AutonomySourceStateDto = 'ok' | 'degraded' | 'failed'
+export type SessionChannelClassDto = 'human' | 'automation' | 'ambiguous' | 'unknown'
+
+export interface AutonomyReadingDto {
+  units: number
+  autonomous: number
+  /** 样本不足时为 null */
+  rate: number | null
+  stage: AutonomyStageDto | null
+  median: number | null
+  p90: number | null
+  max: number | null
+  distribution: { zero: number; low: number; mid: number; high: number }
+  interventions: { waitEpisodes: number; needsInput: number; humanEvents: number; humanMessages: number; total: number }
+  /** 介入最多的那 10% 需求占全部介入的比例；没有介入时为 null */
+  concentration: number | null
+  top: Array<{ board: string; tasks: number; interventions: number; channel: string }>
+  smallSample: boolean
+}
+
+export interface RequirementAutonomyDto {
+  ok: boolean
+  report: {
+    available: boolean
+    generatedAt: number
+    windowDays: number
+    byTask: AutonomyReadingDto
+    bySession: AutonomyReadingDto
+    threshold: { maxInterventions: number; halfSupervisedRate: number; fullAutonomyRate: number; minSample: number }
+    sources: { kanban: AutonomySourceStateDto; sessions: AutonomySourceStateDto; identities: AutonomySourceStateDto }
+    channels: Array<{ source: string; channel: SessionChannelClassDto; units: number }>
+    coverage: {
+      kanbanDbs: number
+      unreadableKanbanDbs: number
+      skippedBoardDirs: number
+      sessionDbs: number
+      unreadableSessionDbs: number
+      tasksTotal: number
+      deliveredTasks: number
+      inWindowTasks: number
+      discardedTasks: number
+      withoutCompletionTime: number
+      tasksWithoutSession: number
+      unmatchedSessionTasks: number
+      unfinishedUnits: number
+      automationUnits: number
+      ambiguousUnits: number
+      unmatchedUnits: number
+      instantPasses: number
+      unregisteredActorEvents: number
+      registeredActorEvents: number
+      identities: number
+      humanIdentities: number
+    }
+    limits: string[]
+    problems: Record<string, string>
+  }
+}
+
+export function fetchRequirementAutonomy(days = 90): Promise<RequirementAutonomyDto> {
+  return request<RequirementAutonomyDto>(`/api/harness/requirement-autonomy?days=${encodeURIComponent(String(days))}`)
+}

@@ -10,6 +10,8 @@ import AutonomyScaleSection from '@/custom/governance/components/AutonomyScaleSe
 // 2026-12-19 吸收 L054：判断权地图（谁拍板、边界、怎样上报）与判断负载读数（人审需求堆在哪）
 import DecisionRightsSection from '@/custom/governance/components/DecisionRightsSection.vue'
 import ApprovalOversightSection from '@/custom/governance/components/ApprovalOversightSection.vue'
+// 2026-12-19 吸收 L056：需求自主完成率（两种需求口径并排，人工介入不超过 10 次的占比与阶段判定）
+import RequirementAutonomySection from '@/custom/governance/components/RequirementAutonomySection.vue'
 </script>
 
 <template>
@@ -18,6 +20,7 @@ import ApprovalOversightSection from '@/custom/governance/components/ApprovalOve
     <AutonomyScaleSection />
     <DecisionRightsSection />
     <ApprovalOversightSection />
+    <RequirementAutonomySection />
     <EmergencyStopSection />
     <McpSecuritySection />
   </div>

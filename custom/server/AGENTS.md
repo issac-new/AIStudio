@@ -26,7 +26,7 @@ Koa 服务端扩展层。每个域一个目录，`*-controller.ts` 挂 REST，�
 | `executioncontract/` | 执行面契约四表（四挡权限模式/编码后端白名单/审批账本 schema/会话标识映射/事件语义/工具风险分级），正本=config/execution-contract.json；P0a 只读不写（spec 2026-11-10-execution-kernel-unification） |
 | `approval-ledger/` | 统一审批账本（P0b）：append-only JSONL，三态记录同 schema（pending/resolved/exempted 只差 decidedBy）；只记不裁，fail-soft；入口层合成点=tool-hooks（Ekko 瀑布）＋mention-dispatch（@zcode 派发），后续入口逐批接入 |
 | `toolpipeline/` | 工具执行瀑布：审计 → 结果围栏 → 技能治理 → 执法门 |
-| `harness/` | 治理读模型（能力目录/成本账/成熟度/九层体检；`decision-rights.ts` 判断权地图与 `approval-oversight.ts` 判断负载读数，`/api/harness/decision-rights` 与 `/approval-oversight`，2026-12-19 吸收 L054） |
+| `harness/` | 治理读模型（能力目录/成本账/成熟度/九层体检；`decision-rights.ts` 判断权地图与 `approval-oversight.ts` 判断负载读数，`/api/harness/decision-rights` 与 `/approval-oversight`，2026-12-19 吸收 L054；`requirement-autonomy.ts` 需求自主完成率读数，`/api/harness/requirement-autonomy`，2026-12-19 吸收 L056） |
 | `loop/graph/` | 图执行器、检查点、重试与停滞检测 |
 | `approval-rules/` | 审批规则与决策（candidates/evaluate/decide/rules；patch 402 挂载） |
 | `approval-inbox/` | 审批收件箱与历史（pending 多源聚合/就地裁决/history；patch 488 挂载）；`kanban-decision-intake.ts` 是其中一个待办来源——只读扫各看板库里等授权的卡，并提供「登记并裁决」端点 `POST /api/approvals/human-gate/kanban/task/decide`（登记是系统身份、裁决是认证操作者；T2 批准必须带 `choice`） |
