@@ -270,6 +270,29 @@ describe('GET /api/harness/approval-oversight', () => {
     expect(readdirSync(join(dir, 'web', 'approvals')).some((n) => /^history\.json\.corrupt-\d+$/.test(n))).toBe(true)
   })
 
+  it('消息审批通道的待处理项：带日期文本的算得出等待时长，不带时刻的单列；冻结词表里的否决计入理由覆盖率', async () => {
+    const now = Date.now()
+    await seed({
+      history: [
+        { id: 'h1', ts: now - 5000, actor: '张三', targetKind: 'command', targetId: 'c1', targetTitle: '推送', decision: 'denied_once', note: '先补回归' },
+        { id: 'h2', ts: now - 4000, actor: '张三', targetKind: 'command', targetId: 'c2', targetTitle: '读文件', decision: 'denied_once' },
+      ],
+    })
+    // 队列目录是 HERMES_HOME 下的 approvals；入队方把时刻写成了日期文本（本机实录）。
+    const queue = join(dir, 'home', 'approvals')
+    mkdirSync(queue, { recursive: true })
+    writeFileSync(join(queue, 'mx-requests.jsonl'), [
+      JSON.stringify({ eid: 'route-iso', title: '跑测试', detail: 'npm test', createdAt: new Date(now - 2 * 3_600_000).toISOString() }),
+      JSON.stringify({ eid: 'route-none', title: '没有时刻', detail: 'npm run build' }),
+    ].join('\n') + '\n')
+    const { status, body } = await get('/api/harness/approval-oversight')
+    expect(status).toBe(200)
+    expect(body.report.pending).toMatchObject({ total: 2, withoutTimestamp: 1, over24h: 0 })
+    expect(body.report.pending.oldestAgeMinutes).toBeGreaterThanOrEqual(119)
+    expect(body.report.pending.oldestAgeMinutes).toBeLessThanOrEqual(121)
+    expect(body.report.noteCoverage).toEqual({ humanRejections: 2, withNote: 1, rate: 0.5 })
+  })
+
   it('窗口参数不合法时回落 7 天；读数面写的窗口与实际查的窗口一致', async () => {
     const { body } = await get('/api/harness/approval-oversight?days=abc')
     expect(body.report.windowDays).toBe(7)

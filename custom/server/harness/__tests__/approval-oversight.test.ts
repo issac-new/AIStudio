@@ -1,12 +1,17 @@
-// 判断负载读数单元（2026-12-19 吸收 L054）：纯函数各维度、阈值两头、截断、零数据与来源读取状态。
+// 判断负载读数单元（2026-12-19 吸收 L054，同日真实数据后续修正）：纯函数各维度、阈值两头、截断、
+// 零数据、来源读取状态、裁决词分类与创建时刻。
 import { describe, it, expect } from 'vitest'
 import {
   OVERSIGHT_QUERY_LIMIT,
   OVERSIGHT_TOP_N,
   STORM_THRESHOLD_PER_SESSION_DAY,
   buildApprovalOversight,
+  classifyApprovalDecision,
+  createdAtMs,
   dayStampOf,
 } from '../approval-oversight'
+import { APPROVAL_DECISIONS } from '../../approval-rules/approval-domain'
+import { APPROVE_DECISIONS, DENY_DECISIONS } from '../../autonomygov/dualsign'
 import type { PolicyDecisionEntry } from '../../toolpipeline/policy-decisions'
 import type { PendingItem } from '../../approval-inbox/pending-sources'
 import type { ApprovalLogEntry } from '../../approval-inbox/approval-log'
@@ -60,7 +65,7 @@ describe('判断负载读数：零数据与按日', () => {
     expect(r.byTool).toEqual([])
     expect(r.bySession).toEqual([])
     expect(r.storms).toBe(0)
-    expect(r.pending).toEqual({ total: 0, byRisk: { high: 0, medium: 0, low: 0 }, oldestAgeMinutes: null, over24h: 0 })
+    expect(r.pending).toEqual({ total: 0, byRisk: { high: 0, medium: 0, low: 0 }, oldestAgeMinutes: null, over24h: 0, withoutTimestamp: 0 })
     expect(r.noteCoverage).toEqual({ humanRejections: 0, withNote: 0, rate: null })
   })
 
@@ -185,7 +190,7 @@ describe('判断负载读数：截断、积压与理由', () => {
         pending(NOW - 25 * HOUR, 'medium'),
       ],
     })
-    expect(r.pending).toEqual({ total: 3, byRisk: { high: 1, medium: 1, low: 1 }, oldestAgeMinutes: 25 * 60, over24h: 2 })
+    expect(r.pending).toEqual({ total: 3, byRisk: { high: 1, medium: 1, low: 1 }, oldestAgeMinutes: 25 * 60, over24h: 2, withoutTimestamp: 0 })
     expect(r.available).toBe(true)
     expect(r.decisions.available).toBe(false)
   })
@@ -219,6 +224,69 @@ describe('判断负载读数：截断、积压与理由', () => {
     expect(inside.noteCoverage).toEqual({ humanRejections: 1, withNote: 1, rate: 1 })
     const wider = build([], { windowDays: 14, approvalLog: [log({ ts: NOW - 7 * DAY - 1, source: 'human', note: '旧账' })] })
     expect(wider.noteCoverage.humanRejections).toBe(1)
+  })
+
+  it('裁决词分类：冻结八态每个词都有明确分类；收件箱、评审与工作台的词各归其位', () => {
+    const expected: Record<string, 'approve' | 'reject' | 'other'> = {
+      pending: 'other',
+      approved_once: 'approve',
+      approved_for_session: 'approve',
+      approved_scoped: 'approve',
+      execpolicy_amendment: 'approve',
+      denied_once: 'reject',
+      denied_for_session: 'reject',
+      hard_blocked: 'reject',
+    }
+    // 词表加了词而这里没跟着分类，下一行当场转红。
+    expect(Object.keys(expected).sort()).toEqual([...APPROVAL_DECISIONS].sort())
+    for (const [word, kind] of Object.entries(expected)) expect(classifyApprovalDecision(word), word).toBe(kind)
+    // 收件箱自己的批准词与拒绝词（autonomygov 的两张单源清单）也各归其位。
+    for (const word of APPROVE_DECISIONS) expect(classifyApprovalDecision(word), word).toBe('approve')
+    for (const word of DENY_DECISIONS) expect(classifyApprovalDecision(word), word).toBe('reject')
+    for (const word of ['approved']) expect(classifyApprovalDecision(word), word).toBe('approve')
+    for (const word of ['denied', 'rejected', 'request_changes']) expect(classifyApprovalDecision(word), word).toBe('reject')
+    expect(classifyApprovalDecision('comment')).toBe('other')
+    expect(classifyApprovalDecision('没见过的词')).toBe('other')
+  })
+
+  it('理由覆盖率数得全也数得准：冻结词表里的否决、工作台的过去式、评审打回都算；代批、规则推断与策略否决不算', () => {
+    const r = build([], {
+      approvalLog: [
+        log({ decision: 'denied_once', note: '越权' }),
+        log({ decision: 'hard_blocked', source: 'human' }),
+        log({ decision: 'rejected', source: 'human', note: '改了生产配置' }),
+        log({ decision: 'denied_for_session' }),
+        log({ decision: 'denied_once', source: 'human', strength: 'delegated', note: '代批' }),
+        log({ decision: 'reject', source: 'human', strength: 'inferred', note: '规则推断' }),
+        log({ decision: 'rejected', source: 'policy' }),
+        log({ decision: 'approve', source: 'human', strength: 'explicit' }),
+        log({ decision: 'comment', source: 'human' }),
+      ],
+    })
+    expect(r.noteCoverage).toEqual({ humanRejections: 4, withNote: 2, rate: 0.5 })
+  })
+
+  it('待处理项的创建时刻：毫秒数与日期文本都认；缺失、0、解析不了的算没有可用时刻；最久等待只在有时刻的条目里取', () => {
+    expect(createdAtMs(NOW)).toBe(NOW)
+    expect(createdAtMs(0)).toBeNull()
+    expect(createdAtMs('2026-12-19T00:00:00Z')).toBe(Date.parse('2026-12-19T00:00:00Z'))
+    expect(createdAtMs('不是日期')).toBeNull()
+    expect(createdAtMs(null)).toBeNull()
+    expect(createdAtMs(undefined)).toBeNull()
+    const noTime = (risk: PendingItem['risk']): PendingItem => ({ ...pending(0, risk), createdAt: undefined as unknown as number })
+    const r = build([], {
+      pending: [
+        pending(NOW - 30 * 60_000, 'low'),
+        { ...pending(0), createdAt: new Date(NOW - 3 * HOUR).toISOString() as unknown as number },
+        { ...pending(0), createdAt: '不是日期' as unknown as number },
+        { ...pending(0), createdAt: 0 },
+        noTime('medium'),
+      ],
+    })
+    expect(r.pending).toEqual({ total: 5, byRisk: { high: 0, medium: 4, low: 1 }, oldestAgeMinutes: 180, over24h: 0, withoutTimestamp: 3 })
+    // 全都没有可用时刻：最久等待为 null，不报 0，也不报非数。
+    const none = build([], { pending: [noTime('high')] })
+    expect(none.pending).toEqual({ total: 1, byRisk: { high: 1, medium: 0, low: 0 }, oldestAgeMinutes: null, over24h: 0, withoutTimestamp: 1 })
   })
 
   it('读数自带回答不了的事与阈值', () => {
