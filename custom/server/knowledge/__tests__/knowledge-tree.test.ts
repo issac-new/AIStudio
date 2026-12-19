@@ -100,7 +100,32 @@ describe('buildKnowledgeTree：算法树与专家骨架', () => {
     const api = findKnowledgeNode(tree.root, 'skel:api')!
     expect(api.children.map((c) => c.title)).toEqual(['a.ts'])
     const unsorted = findKnowledgeNode(tree.root, 'unsorted')!
-    expect(unsorted.children.map((c) => c.title)).toEqual(['b.ts'])
+    expect(unsorted.children.map((c) => c.title)).toEqual(['server2'])
+    expect(unsorted.children[0]?.children.map((c) => c.title)).toEqual(['b.ts'])
+  })
+
+  it('骨架带 pathPrefix 时其下保留目录层级（大域可按子目录下钻）；只按 symbol 匹配的骨架节点下文件直挂', () => {
+    const skeleton: KnowledgeSkeletonNode[] = [
+      { id: 'api', title: 'API 层', match: { pathPrefix: 'custom/server' } },
+      { id: 'sym', title: '按符号归集', match: { symbol: 'boot' } },
+    ]
+    const tree = buildKnowledgeTree(facts, { skeleton })
+    const api = findKnowledgeNode(tree.root, 'skel:api')!
+    // 直接文件挂在骨架节点下；子目录成为目录节点，再往下一层才是文件
+    expect(api.children.map((c) => `${c.kind}:${c.title}`)).toEqual(['file:a.ts', 'directory:sub'])
+    const sub = findKnowledgeNode(tree.root, 'dir:custom/server/sub')!
+    expect(sub.kind).toBe('directory')
+    expect(sub.children.map((c) => c.title)).toEqual(['b.ts'])
+    expect(api.stats).toEqual({ files: 2, symbols: 3, envRefs: 1, imports: 1 })
+    // 只按 symbol 匹配的骨架节点没有路径基准：文件直接挂在节点下，不造目录层级
+    const sym = findKnowledgeNode(tree.root, 'skel:sym')!
+    expect(sym.children.map((c) => `${c.kind}:${c.title}`)).toEqual(['file:view.vue'])
+    expect(findKnowledgeNode(tree.root, 'unsorted')).toBeNull()
+    // 目录节点 id 全树唯一
+    const ids: string[] = []
+    const walk = (n: KnowledgeNode): void => { ids.push(n.id); n.children.forEach(walk) }
+    walk(tree.root)
+    expect(new Set(ids).size).toBe(ids.length)
   })
 
   it('未匹配文件进「未归类」桶而不是被丢弃', () => {
@@ -108,7 +133,10 @@ describe('buildKnowledgeTree：算法树与专家骨架', () => {
     const tree = buildKnowledgeTree(facts, { skeleton })
     const unsorted = findKnowledgeNode(tree.root, 'unsorted')!
     expect(unsorted.title).toBe('未归类')
-    expect(unsorted.children.map((c) => c.title).sort()).toEqual(['a.ts', 'b.ts'])
+    // 桶内按 scope 相对路径保留目录层级：server 下是 a.ts 与 sub，sub 下是 b.ts
+    expect(unsorted.children.map((c) => `${c.kind}:${c.title}`)).toEqual(['directory:server'])
+    expect(findKnowledgeNode(tree.root, 'dir:custom/server')?.children.map((c) => c.title)).toEqual(['a.ts', 'sub'])
+    expect(findKnowledgeNode(tree.root, 'dir:custom/server/sub')?.children.map((c) => c.title)).toEqual(['b.ts'])
     expect(tree.root.stats.files).toBe(3)
   })
 
