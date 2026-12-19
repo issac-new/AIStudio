@@ -619,4 +619,96 @@ export function expandKnowledgeFacts(params: {
   return request<KnowledgeExpandDto>(`/api/harness/knowledge-facts/expand${qs.length > 0 ? `?${qs.join('&')}` : ''}`)
 }
 
+// ---- 判断权地图与判断负载读数（2026-12-19 吸收 L054）----
+// 类型与 server harness/decision-rights.ts、harness/approval-oversight.ts 的回包逐字段对齐。
+export type DecisionDeciderDto = 'human' | 'agent' | 'policy'
+
+export interface DecisionRightRowDto {
+  id: string
+  subject: string
+  decider: DecisionDeciderDto
+  decision: string
+  boundary?: string
+  escalation?: string
+  owner?: string
+  rules: string[]
+  active?: boolean
+}
+
+export interface DecisionRightsSectionDto {
+  id: string
+  order: number | null
+  available: boolean
+  problem?: string
+  note?: string
+  source: string
+  rows: DecisionRightRowDto[]
+}
+
+export interface DecisionRightsDto {
+  ok: boolean
+  report: {
+    available: boolean
+    generatedAt: number
+    enforceOn: boolean
+    approvalClassRules: string[]
+    sections: DecisionRightsSectionDto[]
+  }
+}
+
+/** 判断负载读数一个来源的读取状态：ok＝读到；degraded＝只读到一部分；failed＝读不到。 */
+export type OversightSourceDto = 'ok' | 'degraded' | 'failed'
+
+export interface ApprovalOversightDto {
+  ok: boolean
+  report: {
+    available: boolean
+    generatedAt: number
+    windowDays: number
+    decisions: {
+      available: boolean
+      analyzed: number
+      total: number
+      truncated: boolean
+      withoutSession: number
+      allow: number
+      deny: number
+      approvalDemand: number
+    }
+    byDay: { day: string; decisions: number; allow: number; deny: number; approvalDemand: number }[]
+    byRule: { rule: string; count: number; denied: number; approvalDemand: boolean }[]
+    byTool: { tool: string; decisions: number; deny: number; approvalDemand: number }[]
+    bySession: {
+      sessionId: string
+      decisions: number
+      approvalDemand: number
+      deny: number
+      activeDays: number
+      peak: { day: string; approvalDemand: number }
+      storm: boolean
+    }[]
+    storms: number
+    threshold: { stormPerSessionDay: number }
+    pending: {
+      total: number
+      byRisk: { high: number; medium: number; low: number }
+      oldestAgeMinutes: number | null
+      over24h: number
+    }
+    noteCoverage: { humanRejections: number; withNote: number; rate: number | null }
+    limits: string[]
+    /** 三个来源各自的读取状态；来源读不到时由它算出的数字不是读数。旧服务端不带这个字段，按都读到算 */
+    sources?: { decisions: OversightSourceDto; pending: OversightSourceDto; approvalLog: OversightSourceDto }
+    problems: Record<string, string>
+  }
+}
+
+export function fetchDecisionRights(): Promise<DecisionRightsDto> {
+  return request<DecisionRightsDto>('/api/harness/decision-rights')
+}
+
+export function fetchApprovalOversight(days = 7): Promise<ApprovalOversightDto> {
+  return request<ApprovalOversightDto>(`/api/harness/approval-oversight?days=${encodeURIComponent(String(days))}`)
+}
+
 

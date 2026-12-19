@@ -10,6 +10,8 @@
  *   GET  /api/harness/tool-audit?days=&limit=      工具执行审计查询（窗口/身份/结果过滤+聚合）
  *   GET  /api/harness/execution-join?runId=&taskId= 执行关联单点归并（W3：记录/审计/批单/结果四源一次取）
  *   GET  /api/harness/policy-decisions?days=        执法放行/拒绝决策账（P0-2）
+ *   GET  /api/harness/decision-rights              判断权地图（2026-12-19 吸收 L054：按执法顺序列谁拍板、边界、怎样上报）
+ *   GET  /api/harness/approval-oversight?days=     判断负载读数（人审需求、集中度、风暴候选、积压时长、理由覆盖率）
  *   GET  /api/harness/run-manifests?days=            运行清单与运行级成本（P1-3）
  *   GET  /api/harness/obs-signals?days=7           观测信号聚合（2026-10-19：请求量/token拆分/TTFT/429 率，按日分桶）
  *   GET  /api/harness/obs-alerts?days=7            基线漂移四类告警（2026-10-19：成本/延迟/错误率/质量，24h vs N 天基线）
@@ -50,6 +52,8 @@ import { collectObsAlerts } from '../obsalerts/collect'
 import { overlayCallgate, parseCallgateRule } from '../callgate/registry'
 import { loadBoardOwnership } from '../a2a/board-ownership'
 import { readDomainReadiness } from '../domain-readiness/domain-readiness'
+import { readDecisionRights } from './decision-rights'
+import { readApprovalOversight } from './approval-oversight'
 import { readFileSync, statSync } from 'node:fs'
 import { resolve as resolvePath } from 'node:path'
 import { repoRoot } from '../lib/upstream'
@@ -780,6 +784,17 @@ router.get('/board-ownership', async (ctx) => {
 // 只读、fail-soft；正本缺席/坏 YAML 走 available:false，不造空域。
 router.get('/domain-readiness', (ctx) => {
   ok(ctx, { report: readDomainReadiness() })
+})
+
+// 判断权地图与判断负载读数（2026-12-19 吸收 L054）：只读、fail-soft。
+// 地图按执法门判定顺序取既有函数与配置拼行，不新造判断权配置；读数以「人审需求」
+// （执法门判为可走审批桥的拒绝）作判断负载的代理，测不到的维度在 limits 里明说。
+router.get('/decision-rights', (ctx) => {
+  ok(ctx, { report: readDecisionRights() })
+})
+
+router.get('/approval-oversight', (ctx) => {
+  ok(ctx, { report: readApprovalOversight(daysOf(ctx.query.days)) })
 })
 
 // 代码知识事实层与知识中间层（2026-12-18 L053 吸收：淘宝 AI 原生研发 M30/M31/M32 收缩吸收）。
