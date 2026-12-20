@@ -1,5 +1,5 @@
 diff --git a/agent/context_compressor.py b/agent/context_compressor.py
-index 6cfab408..a21a147c 100644
+index 7d159a87..8f8b79f8 100644
 --- a/agent/context_compressor.py
 +++ b/agent/context_compressor.py
 @@ -783,6 +783,9 @@ def _is_protected_skill_row(tool_name: str, tool_args: str, protected_skills: Op

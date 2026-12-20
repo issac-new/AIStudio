@@ -62,10 +62,10 @@ index 1513a3a5..fe3f5659 100644
 -    return json.dumps(_execute_and_aggregate(batch), ensure_ascii=False)
 +    return json.dumps(mark_entry_summaries(_execute_and_aggregate(batch)), ensure_ascii=False)
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index 3b976aa8..71104867 100644
+index df847986..414ed52e 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
-@@ -3901,11 +3901,36 @@ def build_worker_context(conn: sqlite3.Connection, task_id: str) -> str:
+@@ -3888,11 +3888,36 @@ def build_worker_context(conn: sqlite3.Connection, task_id: str) -> str:
      _ctx_attachments(lines, list_attachments(conn, task_id))
      _ctx_prior_attempts(lines, conn, task_id, now)
      _ctx_parent_results(lines, conn, task_id, now)

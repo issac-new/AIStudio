@@ -1,8 +1,8 @@
 diff --git a/agent/conversation_loop.py b/agent/conversation_loop.py
-index 1d7476da..b93a5aad 100644
+index d7c4d1bf..3df6fbef 100644
 --- a/agent/conversation_loop.py
 +++ b/agent/conversation_loop.py
-@@ -1799,6 +1799,53 @@ def _run_conversation_turn(
+@@ -1805,6 +1805,53 @@ def _run_conversation_turn(
          result.update(error=_COMPRESSION_TIMEOUT_FINAL_RESPONSE, partial=True, compression_exhausted=True)
      return result
  
@@ -56,8 +56,8 @@ index 1d7476da..b93a5aad 100644
  
  def run_conversation(
      agent,
-@@ -1833,6 +1880,11 @@ def run_conversation(
- 
+@@ -1841,6 +1888,11 @@ def run_conversation(
+     agent._hold_silence_reply = hold_silence_reply is True
      # Steer / redirect / interrupt set this mid-turn; the result reports whether the turn ran untouched.
      agent._turn_user_intervened = False
 +    # Per-profile usage anomaly watch (2026-10-10 用户裁定：统计+预警，不限额不阻断)：

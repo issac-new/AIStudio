@@ -1,5 +1,5 @@
 diff --git a/agent/context_compressor.py b/agent/context_compressor.py
-index 2f599090..6f29e233 100644
+index b4f02921..1fee4dd5 100644
 --- a/agent/context_compressor.py
 +++ b/agent/context_compressor.py
 @@ -1976,7 +1976,13 @@ work, describe the reverse signal accurately and DO NOT carry forward the

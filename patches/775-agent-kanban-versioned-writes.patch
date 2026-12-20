@@ -33,10 +33,10 @@ index 8be25e53..f1797b09 100644
  
  
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index 100fe9fa..3192782d 100644
+index 72e44b7f..1ad272b6 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
-@@ -806,6 +806,9 @@ class Task:
+@@ -805,6 +805,9 @@ class Task:
      raci: Optional[dict] = None              # HERMES_CUSTOM[raci] structured RACI (JSON dict)
      estimate_days: Optional[float] = None    # HERMES_CUSTOM[estimate] person-days; None = unestimated
      estimate_meta: Optional[dict] = None     # estimate provenance JSON (complexity/tokens/source/...)
@@ -46,7 +46,7 @@ index 100fe9fa..3192782d 100644
  
      @classmethod
      def from_row(cls, row: sqlite3.Row) -> Task:
-@@ -833,6 +836,8 @@ class Task:
+@@ -832,6 +835,8 @@ class Task:
              estimate_meta=est_meta_value,
              goal_mode=bool(g("goal_mode")),
              block_recurrences=int(g("block_recurrences") or 0),
@@ -55,7 +55,7 @@ index 100fe9fa..3192782d 100644
          )
  
  
-@@ -937,6 +942,11 @@ class Event:
+@@ -936,6 +941,11 @@ class Event:
      payload: Optional[dict]
      created_at: int
      run_id: Optional[int] = None
@@ -67,7 +67,7 @@ index 100fe9fa..3192782d 100644
  
      @classmethod
      def from_row(cls, row: sqlite3.Row) -> Event:
-@@ -945,6 +955,9 @@ class Event:
+@@ -944,6 +954,9 @@ class Event:
              id=row["id"], task_id=row["task_id"], kind=_lossy_text(row["kind"]),
              payload=_json_or(_lossy_text(row["payload"])), created_at=_to_epoch(row["created_at"]) or 0,
              run_id=_opt_int(run_id),
@@ -77,7 +77,7 @@ index 100fe9fa..3192782d 100644
          )
  
  
-@@ -1059,6 +1072,13 @@ CREATE TABLE IF NOT EXISTS tasks (
+@@ -1058,6 +1071,13 @@ CREATE TABLE IF NOT EXISTS tasks (
      estimate_days        REAL,
      -- 估算来源 JSON（complexity/est_tokens/source 等），estimate_set 事件同源。
      estimate_meta        TEXT,
@@ -91,7 +91,7 @@ index 100fe9fa..3192782d 100644
      -- Wake deadline (epoch) set by ``schedule_task`` from ``--until`` / a
      -- SCHEDULED_UNTIL marker; the dispatcher tick wakes due parks. NULL =
      -- event-park, woken only by unblock.
-@@ -1085,7 +1105,13 @@ CREATE TABLE IF NOT EXISTS task_events (
+@@ -1084,7 +1104,13 @@ CREATE TABLE IF NOT EXISTS task_events (
      run_id     INTEGER,
      kind       TEXT NOT NULL,
      payload    TEXT,
@@ -106,7 +106,7 @@ index 100fe9fa..3192782d 100644
  );
  
  -- Historical attempt record. Each time the dispatcher claims a task, a
-@@ -1311,6 +1337,7 @@ def create_task(
+@@ -1310,6 +1336,7 @@ def create_task(
      creator_task_id: Optional[str] = None,
      completion_contract: Optional[str] = None,
      raci: Optional[dict] = None,
@@ -114,7 +114,7 @@ index 100fe9fa..3192782d 100644
  ) -> str:
      """Create a task (optionally under ``parents``); returns its id.
  
-@@ -1332,6 +1359,14 @@ def create_task(
+@@ -1331,6 +1358,14 @@ def create_task(
      from hermes_cli.kanban_pr_acceptance import validate_contract
  
      completion_contract = validate_contract(completion_contract)
@@ -129,7 +129,7 @@ index 100fe9fa..3192782d 100644
      model_override, provider_override = _validate_model_override(model_override, provider_override)
      reasoning_effort = normalize_reasoning_effort(reasoning_effort)
      assignee = _canonical_assignee(assignee)
-@@ -1417,8 +1452,9 @@ def create_task(
+@@ -1416,8 +1451,9 @@ def create_task(
                          max_runtime_seconds,
                          skills, max_retries, model_override, provider_override,
                          reasoning_effort,
@@ -141,7 +141,7 @@ index 100fe9fa..3192782d 100644
                      """,
                      (
                          task_id, title.strip(), body, assignee, task_status, priority,
-@@ -1429,6 +1465,7 @@ def create_task(
+@@ -1428,6 +1464,7 @@ def create_task(
                          _opt_int(max_retries), model_override, provider_override, reasoning_effort,
                          1 if goal_mode else 0, _opt_int(goal_max_turns), session_id, completion_contract,
                          json.dumps(raci) if isinstance(raci, dict) else None,
@@ -149,7 +149,7 @@ index 100fe9fa..3192782d 100644
                      ),
                  )
                  if cursor.rowcount == 0:
-@@ -2052,9 +2089,20 @@ def _append_event(
+@@ -2039,9 +2076,20 @@ def _append_event(
      一律锚定该 id，与 task_events 既有的本地自增 id 分工不同。"""
      if collab_event_id:
          payload = {**(payload or {}), "collab_event_id": collab_event_id}
@@ -172,7 +172,7 @@ index 100fe9fa..3192782d 100644
      )
  
  
-@@ -2855,6 +2903,27 @@ class ArtifactPreservationError(RuntimeError):
+@@ -2842,6 +2890,27 @@ class ArtifactPreservationError(RuntimeError):
      """Raised when a declared scratch deliverable cannot be preserved."""
  
  
@@ -200,7 +200,7 @@ index 100fe9fa..3192782d 100644
  class LiveClaimError(ValueError):
      """``complete_task`` refused: the task is ``running`` under a live claim and
      the caller neither owns its run (``expected_run_id``) nor passed ``force``.
-@@ -2961,12 +3030,107 @@ def _gate_completion_contract(
+@@ -2948,12 +3017,107 @@ def _gate_completion_contract(
      return validated
  
  
@@ -308,7 +308,7 @@ index 100fe9fa..3192782d 100644
  ) -> bool:
      """``running|ready|blocked|review -> done``; records ``result``.
  
-@@ -3008,7 +3172,24 @@ def complete_task(
+@@ -2995,7 +3159,24 @@ def complete_task(
          conn, task_id, metadata, summary=summary, result=result,
      )
      handoff_summary = summary if summary is not None else result
@@ -333,7 +333,7 @@ index 100fe9fa..3192782d 100644
      if acceptance is False:
          return False
      # Staged copies live outside the txn: a rollback after staging must not
-@@ -3024,10 +3205,16 @@ def complete_task(
+@@ -3011,10 +3192,16 @@ def complete_task(
              if acceptance is not None and not record_acceptance(conn, task_id, acceptance):
                  return False
              trow = conn.execute(
@@ -351,7 +351,7 @@ index 100fe9fa..3192782d 100644
              # Refuse to close a LIVE worker's run without proof of ownership
              # (expected_run_id) or an explicit human override (force=True); see
              # _claim_is_live for what "live" means.
-@@ -3047,6 +3234,9 @@ def complete_task(
+@@ -3034,6 +3221,9 @@ def complete_task(
                         AND status IN ('running', 'ready', 'blocked', 'review')
                      """
              params: tuple = (result, now, task_id)
@@ -361,7 +361,7 @@ index 100fe9fa..3192782d 100644
              if expected_run_id is not None:
                  sql += " AND current_run_id = ?"
                  params = (*params, int(expected_run_id))
-@@ -3498,6 +3688,7 @@ def edit_task(
+@@ -3485,6 +3675,7 @@ def edit_task(
  def block_task(
      conn: sqlite3.Connection, task_id: str, *, reason: Optional[str] = None,
      kind: Optional[str] = None, expected_run_id: Optional[int] = None,
@@ -369,7 +369,7 @@ index 100fe9fa..3192782d 100644
  ) -> bool:
      """``running``/``ready`` -> ``blocked`` (or ``todo`` / ``triage``, see
      :func:`_route_block`). ``kind='dependency'`` with no incomplete parent is
-@@ -3517,8 +3708,13 @@ def block_task(
+@@ -3504,8 +3695,13 @@ def block_task(
          raise ValueError(f"block kind must be one of {sorted(VALID_BLOCK_KINDS)} or None")
      with write_txn(conn):
          cur_row = conn.execute(
@@ -489,10 +489,10 @@ index a0a1410a..55275323 100644
          _check_file_length_invariant(conn)
  
 diff --git a/hermes_cli/kanban_parser.py b/hermes_cli/kanban_parser.py
-index 7ac2c839..51b4d4b0 100644
+index 52d2d6ed..e1c94568 100644
 --- a/hermes_cli/kanban_parser.py
 +++ b/hermes_cli/kanban_parser.py
-@@ -183,6 +183,10 @@ _SPECS = [
+@@ -181,6 +181,10 @@ _SPECS = [
                    "worktree under the project's primary repo with a "
                    "deterministic branch. See `hermes project list`."),
          _TENANT,
@@ -503,7 +503,7 @@ index 7ac2c839..51b4d4b0 100644
          _PRIORITY,
          _arg("--triage", action="store_true",
               help="Park in triage — a specifier will flesh out the spec and promote to todo"),
-@@ -340,6 +344,9 @@ _SPECS = [
+@@ -338,6 +342,9 @@ _SPECS = [
          _arg("--force", action="store_true",
               help="Override the live-claim guard: complete a running, claimed task "
                    "even without owning its run (closes the worker's run)."),
@@ -513,7 +513,7 @@ index 7ac2c839..51b4d4b0 100644
      ], help="Mark one or more tasks done"),
      _cmd("edit", [
          _TASK_ID,
-@@ -359,6 +366,9 @@ _SPECS = [
+@@ -357,6 +364,9 @@ _SPECS = [
                    "blocked for a human; 'transient' marks a maybe-flaky failure. "
                    "Repeated same-kind re-blocks after unblock route the task to "
                    "triage to break unblock loops. Omit for a generic block."),

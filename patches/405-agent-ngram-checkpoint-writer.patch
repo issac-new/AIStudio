@@ -1,8 +1,8 @@
 diff --git a/agent/conversation_loop.py b/agent/conversation_loop.py
-index 6ebdeb3c..1d7476da 100644
+index e76d7c57..d7c4d1bf 100644
 --- a/agent/conversation_loop.py
 +++ b/agent/conversation_loop.py
-@@ -1772,6 +1772,13 @@ def _run_conversation_turn(
+@@ -1778,6 +1778,13 @@ def _run_conversation_turn(
                  return _ri.result
              if _ri.action == "continue":
                  continue
@@ -475,7 +475,7 @@ index 00000000..032f5080
 +        return "no-check"
 +    return "no-anchor"
 diff --git a/agent/turn_finalizer.py b/agent/turn_finalizer.py
-index b91d191d..445bfea7 100644
+index fc8600f2..33b0f9c3 100644
 --- a/agent/turn_finalizer.py
 +++ b/agent/turn_finalizer.py
 @@ -206,6 +206,20 @@ def _resolve_budget_fallback(

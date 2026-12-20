@@ -1,5 +1,5 @@
 diff --git a/agent/conversation_loop.py b/agent/conversation_loop.py
-index c36bc262..2d81bc82 100644
+index abab8520..e5218f25 100644
 --- a/agent/conversation_loop.py
 +++ b/agent/conversation_loop.py
 @@ -136,6 +136,18 @@ def _review_input_budget_exhausted(agent: Any) -> bool:
@@ -21,7 +21,7 @@ index c36bc262..2d81bc82 100644
  def _maybe_inject_run_budget_wrapup(agent: Any, messages: list[dict[str, Any]]) -> bool:
      """Inject the one-time wall-clock wrap-up notice when past 80% of budget.
  
-@@ -1738,6 +1750,20 @@ def _run_conversation_turn(
+@@ -1744,6 +1756,20 @@ def _run_conversation_turn(
      if _prelude_action == "return":
          return _prelude_result
      while _prelude_action != "break" and allows_another_model_call(agent, s.api_call_count):
@@ -88,10 +88,10 @@ index 181dd0bf..8e44d31a 100644
  def _get_oneshot_max_children() -> int:
      """delegation.oneshot_max_children (total children per finite one-shot session; 0 = unlimited)."""
 diff --git a/cli.py b/cli.py
-index a924e1af..5449f373 100644
+index f6fb4a1d..944b2ce5 100644
 --- a/cli.py
 +++ b/cli.py
-@@ -1772,7 +1772,7 @@ def main(
+@@ -1774,7 +1774,7 @@ def main(
          reasoning: Reasoning effort for this run (none|minimal|low|medium|high|xhigh|max|ultra). Overrides agent.reasoning_effort.
          api_key: API key for authentication
          base_url: Base URL for the API
@@ -139,7 +139,7 @@ index 54b841db..a7300bf3 100644
      # bool is a subclass of int; reject explicitly so True/False don't become 1/0.
      if raw is None or isinstance(raw, bool):
 diff --git a/hermes_cli/config_defaults.py b/hermes_cli/config_defaults.py
-index b28206c2..f427b3f8 100644
+index 14ff1da6..1c8f8d42 100644
 --- a/hermes_cli/config_defaults.py
 +++ b/hermes_cli/config_defaults.py
 @@ -57,8 +57,9 @@ DEFAULT_CONFIG: dict[str, Any] = {
@@ -155,7 +155,7 @@ index b28206c2..f427b3f8 100644
          # Optional one-time model-visible checkpoint warning before a finite turn cap is exhausted.
          # null = off; set a ratio strictly between 0 and 1 (for example, 0.75).
 diff --git a/run_agent.py b/run_agent.py
-index 4a417b77..e39573fc 100644
+index caf674a1..e3aece8c 100644
 --- a/run_agent.py
 +++ b/run_agent.py
 @@ -240,7 +240,7 @@ class AIAgent(

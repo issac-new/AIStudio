@@ -1,8 +1,8 @@
 diff --git a/gateway/run_turn.py b/gateway/run_turn.py
-index 7e2b3084..c12aa163 100644
+index ff804d3c..e65f3f30 100644
 --- a/gateway/run_turn.py
 +++ b/gateway/run_turn.py
-@@ -256,6 +256,12 @@ class GatewayTurnMixin(GatewayBackgroundMixin, GatewayTurnPrepareMixin, GatewayT
+@@ -255,6 +255,12 @@ class GatewayTurnMixin(GatewayBackgroundMixin, GatewayTurnPrepareMixin, GatewayT
              # cluster inspector (D9 watermark / D10 cadence / D11 runaway). Fail-open by design.
              from gateway.session_telemetry import record_turn_telemetry
              record_turn_telemetry(self, session_entry, agent_result, source)

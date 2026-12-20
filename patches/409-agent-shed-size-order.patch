@@ -1,5 +1,5 @@
 diff --git a/agent/context_compressor.py b/agent/context_compressor.py
-index 6f29e233..6cfab408 100644
+index 1fee4dd5..7d159a87 100644
 --- a/agent/context_compressor.py
 +++ b/agent/context_compressor.py
 @@ -3050,9 +3050,42 @@ class ContextCompressor(

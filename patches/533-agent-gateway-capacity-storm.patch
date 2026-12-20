@@ -1,8 +1,8 @@
 diff --git a/gateway/run_busy.py b/gateway/run_busy.py
-index fb2ff684..b5157e16 100644
+index de571dfa..b909e1c3 100644
 --- a/gateway/run_busy.py
 +++ b/gateway/run_busy.py
-@@ -563,6 +563,84 @@ class GatewayBusySessionMixin:
+@@ -569,6 +569,84 @@ class GatewayBusySessionMixin:
          from hermes_cli.active_sessions import active_session_limit_message
          return active_session_limit_message(active_count, max_sessions)
  
@@ -88,10 +88,10 @@ index fb2ff684..b5157e16 100644
          self, session_key: str, source: SessionSource
      ) -> tuple[Any, Optional[str]]:
 diff --git a/gateway/run_inbound.py b/gateway/run_inbound.py
-index d3c6aa47..6e7d5b9d 100644
+index 6502d1c5..3cde6399 100644
 --- a/gateway/run_inbound.py
 +++ b/gateway/run_inbound.py
-@@ -1427,7 +1427,21 @@ class GatewayInboundMixin(
+@@ -1429,7 +1429,21 @@ class GatewayInboundMixin(
          # passes the "already running" guard and spins up a duplicate agent for the same session.
          _active_session_lease, _limit_message = self._claim_active_session_slot(_quick_key, source)
          if _limit_message is not None:

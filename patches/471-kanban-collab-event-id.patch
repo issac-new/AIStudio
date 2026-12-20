@@ -1,8 +1,8 @@
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index 8655c587..61731f9b 100644
+index e71b03d4..0c13e426 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
-@@ -1886,9 +1886,15 @@ def _insert_comment(
+@@ -1873,9 +1873,15 @@ def _insert_comment(
  
  def _append_event(
      conn: sqlite3.Connection, task_id: str, kind: str, payload: Optional[dict] = None, *,

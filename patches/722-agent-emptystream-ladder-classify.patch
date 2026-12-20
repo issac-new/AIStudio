@@ -1,8 +1,8 @@
 diff --git a/agent/error_classifier.py b/agent/error_classifier.py
-index 8f92ef23..defc61a1 100644
+index afcffc9f..0c4bb305 100644
 --- a/agent/error_classifier.py
 +++ b/agent/error_classifier.py
-@@ -1241,6 +1241,13 @@ def classify_api_error(
+@@ -1227,6 +1227,13 @@ def classify_api_error(
      extra = _shape_context(c, verdict, hooked=stage in (_plugin_verdict, _profile_verdict))
      if extra:
          verdict = {**verdict, "error_context": {**(verdict.get("error_context") or {}), **extra}}

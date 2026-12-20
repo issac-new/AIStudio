@@ -1,11 +1,11 @@
 diff --git a/gateway/platforms/base.py b/gateway/platforms/base.py
-index f31110a2..47e26113 100644
+index 40ad20c4..e2fbfdaa 100644
 --- a/gateway/platforms/base.py
 +++ b/gateway/platforms/base.py
-@@ -4176,10 +4176,24 @@ class BasePlatformAdapter(_SessionModelSettingsMixin, ABC):
-             force_document_attachments=extracted.force_document_attachments,
-             human_delay=human_delay, metadata=metadata, record_delivery=record_delivery)
-         if not (anything_sent or images or local_files or media_files) and extracted.pre_extract.strip():
+@@ -4174,10 +4174,24 @@ class BasePlatformAdapter(_SessionModelSettingsMixin, ABC):
+         if extracted.staging_failed:
+             await live._notify_media_delivery_failure(event.source.chat_id, "", metadata=metadata)
+         elif not (anything_sent or images or local_files or media_files) and extracted.pre_extract.strip():
 -            logger.error("[%s] response_delivery_dropped: non-empty response "
 -                         "(%d chars) produced no delivered message or attachment "
 -                         "for %s (empty after extract, recovery yielded nothing).", self.name,

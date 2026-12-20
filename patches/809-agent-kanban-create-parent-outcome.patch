@@ -1,8 +1,8 @@
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index d396d7c2..c619f1bb 100644
+index c577bef4..ff957269 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
-@@ -1562,6 +1562,28 @@ def create_task(
+@@ -1561,6 +1561,28 @@ def create_task(
              # commit so the dispatcher never sees a half-built graph.
              with write_txn(conn, allow_nested=True):
                  task_status, tenant = initial_task_state(conn, parents, initial_status, triage, tenant)
@@ -31,7 +31,7 @@ index d396d7c2..c619f1bb 100644
                  # Project worktree: fresh dir under the repo + deterministic
                  # branch, instead of the random ``wt/<id>`` worker fallback.
                  if project_obj is not None and workspace_kind == "worktree":
-@@ -1580,8 +1602,8 @@ def create_task(
+@@ -1579,8 +1601,8 @@ def create_task(
                          skills, max_retries, model_override, provider_override,
                          reasoning_effort,
                          goal_mode, goal_max_turns, session_id, completion_contract, raci,
@@ -42,7 +42,7 @@ index d396d7c2..c619f1bb 100644
                      """,
                      (
                          task_id, title.strip(), body, assignee, task_status, priority,
-@@ -1594,6 +1616,7 @@ def create_task(
+@@ -1593,6 +1615,7 @@ def create_task(
                          json.dumps(raci) if isinstance(raci, dict) else None,
                          verification,
                          json.dumps(required_capabilities_list) if required_capabilities_list is not None else None,

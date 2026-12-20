@@ -1,8 +1,8 @@
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index cd271522..f6df3a99 100644
+index b40f3df8..51c3b8f3 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
-@@ -1393,9 +1393,9 @@ def create_task(
+@@ -1392,9 +1392,9 @@ def create_task(
                      if not branch_name:
                          branch_name = _project_branch_name(project_obj, task_id, title)
  
@@ -14,7 +14,7 @@ index cd271522..f6df3a99 100644
                          id, title, body, assignee, status, priority,
                          created_by, created_at, workspace_kind, workspace_path,
                          branch_name, project_id, tenant, idempotency_key,
-@@ -1416,6 +1416,18 @@ def create_task(
+@@ -1415,6 +1415,18 @@ def create_task(
                          json.dumps(raci) if isinstance(raci, dict) else None,
                      ),
                  )
@@ -33,7 +33,7 @@ index cd271522..f6df3a99 100644
                  for pid in parents:
                      _link(conn, pid, task_id)
                  _append_event(
-@@ -1463,7 +1475,7 @@ def create_task(
+@@ -1462,7 +1474,7 @@ def create_task(
          except sqlite3.IntegrityError:
              if attempt == 1:
                  raise

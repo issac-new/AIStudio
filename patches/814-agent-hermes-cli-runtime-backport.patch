@@ -547,10 +547,10 @@ index 00000000..0b63b7a3
 +    _append_event(conn, task_id, DELIVERY_VERSION_KIND, version)
 +    return version
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index c619f1bb..2983eb9b 100644
+index ff957269..caff7d6c 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
-@@ -1448,7 +1448,7 @@ def _normalize_required_capabilities(tags: Optional[Iterable[str]]) -> Optional[
+@@ -1447,7 +1447,7 @@ def _normalize_required_capabilities(tags: Optional[Iterable[str]]) -> Optional[
  def create_task(
      conn: sqlite3.Connection, *, title: str, body: Optional[str] = None,
      assignee: Optional[str] = None, created_by: Optional[str] = None,
@@ -559,7 +559,7 @@ index c619f1bb..2983eb9b 100644
      branch_name: Optional[str] = None, tenant: Optional[str] = None, priority: int = 0,
      parents: Iterable[str] = (), triage: bool = False, idempotency_key: Optional[str] = None,
      max_runtime_seconds: Optional[int] = None, skills: Optional[Iterable[str]] = None,
-@@ -1562,7 +1562,7 @@ def create_task(
+@@ -1561,7 +1561,7 @@ def create_task(
              # commit so the dispatcher never sees a half-built graph.
              with write_txn(conn, allow_nested=True):
                  task_status, tenant = initial_task_state(conn, parents, initial_status, triage, tenant)
@@ -568,7 +568,7 @@ index c619f1bb..2983eb9b 100644
                  # parents 时继承父卡 outcome_id——父序首个非空值胜出（与 tenant 继承
                  # 同位次语义，未绑定父不拦截「空→值」）；多父绑定到不同 outcome 即拒
                  # （805 三态纪律在建卡面的等价物：一张卡不得跨两个结果合同）。
-@@ -3069,10 +3069,15 @@ class VersionConflictError(ValueError):
+@@ -3056,10 +3056,15 @@ class VersionConflictError(ValueError):
  
  class VerificationLevelBlocked(ValueError):
      """批二：卡声明的 verification 等级未满足——完成被拒（fail-closed），错误
@@ -586,7 +586,7 @@ index c619f1bb..2983eb9b 100644
          super().__init__(f"verification level '{level}' not satisfied: {detail}")
  
  
-@@ -3185,6 +3190,19 @@ def _gate_completion_contract(
+@@ -3172,6 +3177,19 @@ def _gate_completion_contract(
  # 批二（2026-11-14 superagent-contract-batch2）：卡级完成验证等级。
  VALID_VERIFICATION_LEVELS = frozenset({"standard", "independent", "strict:pr"})
  
@@ -606,7 +606,7 @@ index c619f1bb..2983eb9b 100644
  
  def _pr_acceptance_satisfied(conn: sqlite3.Connection, task_id: str) -> bool:
      """strict:pr 判据：最新 ``pr_acceptance`` 事件的 receipt.ok（kanban 库内
-@@ -3204,40 +3222,175 @@ def _pr_acceptance_satisfied(conn: sqlite3.Connection, task_id: str) -> bool:
+@@ -3191,40 +3209,175 @@ def _pr_acceptance_satisfied(conn: sqlite3.Connection, task_id: str) -> bool:
      return bool(receipt.get("ok"))
  
  
@@ -803,7 +803,7 @@ index c619f1bb..2983eb9b 100644
      try:
          if level == "strict:pr":
              # 本次 complete 的 PR 检查结果优先（green 即过）；None=无 PR 契约
-@@ -3249,11 +3402,31 @@ def _gate_verification_level(conn: sqlite3.Connection, task_id: str, *, pr_recei
+@@ -3236,11 +3389,31 @@ def _gate_verification_level(conn: sqlite3.Connection, task_id: str, *, pr_recei
                  "to go green, then complete again"
              )
          elif level == "independent":
@@ -839,7 +839,7 @@ index c619f1bb..2983eb9b 100644
          else:
              # 未知值在建/改时已拒；库内直写的畸形值按 fail-closed 处理。
              raise ValueError(f"unknown verification level {level!r}")
-@@ -3274,6 +3447,7 @@ def _gate_verification_level(conn: sqlite3.Connection, task_id: str, *, pr_recei
+@@ -3261,6 +3434,7 @@ def _gate_verification_level(conn: sqlite3.Connection, task_id: str, *, pr_recei
                  _append_event(conn, task_id, "verification_level_result",
                                {"level": level, "satisfied": False, "reason": detail})
          raise VerificationLevelBlocked(level, detail)
@@ -847,7 +847,7 @@ index c619f1bb..2983eb9b 100644
  
  
  def complete_task(
-@@ -3335,12 +3509,13 @@ def complete_task(
+@@ -3322,12 +3496,13 @@ def complete_task(
      # 门序在 prepare_acceptance 之后：strict:pr 优先用本次 PR 检查结果
      # （acceptance.ok），无 PR 契约的卡回落库内最新 pr_acceptance 事件——
      # 先门后查会让 strict 卡首次 complete 必拒且 acceptance 永不落库（死锁）。
@@ -862,7 +862,7 @@ index c619f1bb..2983eb9b 100644
      )
      if acceptance is False:
          return False
-@@ -3396,6 +3571,10 @@ def complete_task(
+@@ -3383,6 +3558,10 @@ def complete_task(
                  return False
              if isinstance(metadata, dict):
                  staged_copies = _stage_completion_artifacts(conn, task_id, metadata, now)
@@ -873,7 +873,7 @@ index c619f1bb..2983eb9b 100644
              run_id = _end_run(
                  conn, task_id, outcome="completed", status="done", summary=handoff_summary,
                  metadata=metadata,
-@@ -3409,6 +3588,13 @@ def complete_task(
+@@ -3396,6 +3575,13 @@ def complete_task(
                  run_id = _synthesize_ended_run(
                      conn, task_id, outcome="completed", summary=synth_summary, metadata=synth_metadata,
                  )
@@ -887,7 +887,7 @@ index c619f1bb..2983eb9b 100644
              event_summary = handoff_summary
              if prior_status == "review" and not event_summary:
                  event_summary = _REVIEW_APPROVED_NOTE
-@@ -4005,6 +4191,27 @@ def request_review(
+@@ -3992,6 +4178,27 @@ def request_review(
  
      summary = redact_review_value(summary)
      metadata = redact_review_value(metadata)
@@ -915,7 +915,7 @@ index c619f1bb..2983eb9b 100644
      # routa 流转门禁四件套（overlay 吸收第一批 #8）：review 列声明式门。
      # GateBlockedError 向上抛（与 ArtifactPreservationError 同为拒绝语义）；拒绝/告警
      # 事件留在事务外，通过事件在下方 write_txn 内补记，与状态 UPDATE 同提交。
-@@ -4095,10 +4302,18 @@ def request_review(
+@@ -4082,10 +4289,18 @@ def request_review(
                  summary=summary, metadata=metadata, synthesize=bool(summary or metadata),
                  profile=implementer,
              )
@@ -934,7 +934,7 @@ index c619f1bb..2983eb9b 100644
              }
              staged = _cleaned_artifact_paths(metadata)
              if staged:
-@@ -4192,6 +4407,11 @@ def request_changes(
+@@ -4179,6 +4394,11 @@ def request_changes(
          run_id = _end_run(
              conn, task_id, outcome="changes_requested", status=new_status, summary=reason,
          )
@@ -946,7 +946,7 @@ index c619f1bb..2983eb9b 100644
          _append_event(
              conn,
              task_id,
-@@ -4201,6 +4421,7 @@ def request_changes(
+@@ -4188,6 +4408,7 @@ def request_changes(
                  "implementer": implementer,
                  "reviewer": reviewer,
                  "status": new_status,

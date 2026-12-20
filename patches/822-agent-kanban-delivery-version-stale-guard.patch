@@ -44,10 +44,10 @@ index 0b63b7a3..3455a970 100644
      current = latest_delivery_version(conn, task_id)
      if current is not None and current.get("checksum") == checksum:
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index 2983eb9b..73041078 100644
+index caff7d6c..7d695384 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
-@@ -3311,8 +3311,11 @@ def _independent_acceptance(
+@@ -3298,8 +3298,11 @@ def _independent_acceptance(
          return False, str(exc), exc.blockers, None
      # 不可变交付版本绑定（结果交付后续批）：存在 active 版本时，报告必须绑定
      # 同一 versionId/checksum；旧版本报告因 checksum 不匹配自然失效。没有版本的
@@ -61,7 +61,7 @@ index 2983eb9b..73041078 100644
      version = latest_delivery_version(conn, task_id)
      if version is not None:
          version_blockers: list[dict] = []
-@@ -3323,6 +3326,24 @@ def _independent_acceptance(
+@@ -3310,6 +3313,24 @@ def _independent_acceptance(
                  "detail": f"versionId={version.get('versionId')} 的 checksum/内容不一致",
                  "action": "重新走 request_review 生成新版本；不要手改事件载荷",
              })

@@ -88,10 +88,10 @@ index a7960002..f3b74809 100644
                  adapter.gateway_runner, "_redeliver_failed_obligations_for_platform", None)
              live = adapter._final_delivery_adapter(event.source)
 diff --git a/gateway/run_inbound.py b/gateway/run_inbound.py
-index 6e7d5b9d..21c015f7 100644
+index 3cde6399..ab53aa9b 100644
 --- a/gateway/run_inbound.py
 +++ b/gateway/run_inbound.py
-@@ -1363,9 +1363,31 @@ class GatewayInboundMixin(
+@@ -1365,9 +1365,31 @@ class GatewayInboundMixin(
              ack.cancel()
              await asyncio.gather(ack, return_exceptions=True)
  

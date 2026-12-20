@@ -173,10 +173,10 @@ index 00000000..c2a7f6c5
 +        attempts += 1
 +    return attempts
 diff --git a/gateway/run_turn_runner.py b/gateway/run_turn_runner.py
-index dc0e59b3..a41d164f 100644
+index 90b2bf4b..86b80ebf 100644
 --- a/gateway/run_turn_runner.py
 +++ b/gateway/run_turn_runner.py
-@@ -1243,6 +1243,36 @@ class TurnRunner(GatewayTurnProgressMixin, GatewaySessionAgentMixin):
+@@ -1248,6 +1248,36 @@ class TurnRunner(GatewayTurnProgressMixin, GatewaySessionAgentMixin):
                      result = agent.run_conversation(api_message, **kwargs)
                  finally:
                      agent._silence_marker_needs_reply = False
