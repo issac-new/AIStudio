@@ -370,6 +370,25 @@ export interface StateModelDoc {
  * 词表来源跨版本两形态：≤v2026.9.x 为 kanban_db.py 内字面量；v0.21.x 起 kanban_db 重构，
  * VALID_STATUSES 变为 `from ...kanban_workflow import DEFAULT_STATUSES as VALID_STATUSES`
  * （= DEFAULT_WORKFLOW 列词表 ∪ ARCHIVED）。两条路都解析，词表漂移即守门红。 */
+function extractWorkflowFacts(sourcePath: string, runOutcomeTerminal: Record<string, string>): {
+  validStatuses: string[]
+  runOutcomeTerminal: Record<string, string>
+} | null {
+  try {
+    const wf = readFileSync(sourcePath, 'utf8')
+    const start = wf.search(/^DEFAULT_WORKFLOW = Workflow\(/m)
+    const end = wf.search(/^DEFAULT_STATUSES = /m)
+    if (start < 0 || end <= start) return null
+    const block = wf.slice(start, end)
+    const cols = [...block.matchAll(/Column\("([a-z_]+)"/g)].map((m) => m[1])
+    const am = wf.match(/^ARCHIVED = "([a-z_]+)"$/m)
+    if (!cols.length || !am) return null
+    return { validStatuses: [...cols, am[1]], runOutcomeTerminal }
+  } catch {
+    return null
+  }
+}
+
 export function extractKanbanStatusFacts(kanbanDbPath: string): {
   validStatuses: string[]
   runOutcomeTerminal: Record<string, string>
@@ -385,16 +404,16 @@ export function extractKanbanStatusFacts(kanbanDbPath: string): {
     }
     const im = src.match(/from\s+[\w.]*kanban_workflow\s+import\s+DEFAULT_STATUSES\s+as\s+VALID_STATUSES/)
     if (im) {
-      const wfPath = resolve(kanbanDbPath, '..', 'kanban_workflow.py')
-      const wf = readFileSync(wfPath, 'utf8')
-      const start = wf.search(/^DEFAULT_WORKFLOW = Workflow\(/m)
-      const end = wf.search(/^DEFAULT_STATUSES = /m)
-      if (start >= 0 && end > start) {
-        const block = wf.slice(start, end)
-        const cols = [...block.matchAll(/Column\("([a-z_]+)"/g)].map((m) => m[1])
-        const am = wf.match(/^ARCHIVED = "([a-z_]+)"$/m)
-        if (cols.length && am) return { validStatuses: [...cols, am[1]], runOutcomeTerminal }
-      }
+      const facts = extractWorkflowFacts(resolve(kanbanDbPath, '..', 'kanban_workflow.py'), runOutcomeTerminal)
+      if (facts) return facts
+    }
+    // v1.0.8 起 kanban_db 把 VALID_STATUSES 的 import 移到 kanban_constants 转出口——
+    // 词表真源仍是 kanban_workflow.py，沿 re-export 找过去（锚点换模块不改词表）。
+    const cm = src.match(/from\s+[\w.]*kanban_constants\s+import\s+[\s\S]*?VALID_STATUSES,?\n\)/)
+    if (cm) {
+      // kanban_constants 只是 re-export（自身 import 自 kanban_workflow），词表真源在 workflow 文件
+      const facts = extractWorkflowFacts(resolve(kanbanDbPath, '..', 'kanban_workflow.py'), runOutcomeTerminal)
+      if (facts) return facts
     }
     return null
   } catch {
