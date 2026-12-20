@@ -133,6 +133,10 @@
       "kind": "external-writer"
     },
     {
+      "file": "custom/server/harness/requirement-autonomy.ts",
+      "kind": "external-readonly"
+    },
+    {
       "file": "custom/server/harness/workbench/store.ts",
       "kind": "owned"
     },
