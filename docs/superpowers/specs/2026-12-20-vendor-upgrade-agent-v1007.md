@@ -24,7 +24,7 @@
 - **载体链进位**：team/VERSION 首行 v1.0.7-team.1、version.json（base 1.0.7、commit 364f6582025）、VENDOR.md 行与批注（VENDOR_SYNC 单路径提交）、RELEASE-MANIFEST、team/README 双语、windows-x64-setup、运维参考、设计导读、培训手册 HTML、守门事实清单、DESIGN 基线段；`docs:sync` 重渲投影块；release:check 四模块全绿；版本当前值守门＋zcode 段数守门（990 维持）21 例全过。
 - **v1.0.8 第二跳变基（用户同日改令「升级到1.0.8吧」）**：链整链从 v1.0.7 态再变基到 v1.0.8（2089 提交窗口），12 枚补丁 15 处冲突逐一合成（564/395×2/397×2/450×2/499/594×2/612/614/696×2/753/789×2/806；594 的 data_use 通路被上游 DispatchFacts 吸收，审计行保留；614 证据缩减器改在上游新 `_spill_tool_result` 抽象之前仅对文本结果运行）；83 枚重生成。注入 clean 全车道后以正确序列重放：complete＋二次幂等。
 - **红集未执行（上游缺陷，如实记档）**：v1.0.8 的 uv.lock 在 darwin/py3.14 无解（`hermes-plugin-matrix-darwin-deps` 同时钉 mautrix==0.21.1 与 ==0.21.2），环境自举失败；上游 main 的 uv.lock 自 v1.0.8 零改动（未修）。72 文件红集在本树不可执行，换血的可执行验证由注入幂等＋三包类型检查（server/ekko 0 错、desktop 2 错＝P212 存量）＋合并档回归承担；lock 修复后补跑，挂 P252。
-- **合并档回归**：首跑负载闸未放行（桌面侧 Docker＋存储索引把 1 分钟负载顶到 177–287，等满 1 小时按环境不满足退出，非树原因）；已挂负载门控链等回落后自动重跑，读数随批补记。
+- **合并档回归（16 面，长等待闸）**：首轮 16 面 12 过 4 红，逐一归因后按轴复跑——merge-invariants（设计索引 936→937 漏登记新规格，重渲即过）、vitest（两类：R162 当前值残留十余处由 P4 守门枚举清零＝自伤已修；governance-ontology 三例＝v1.0.8 把 kanban_db 的 VALID_STATUSES import 移到 kanban_constants 转出口，`extractKanbanStatusFacts` 加第三条路径沿 re-export 直读 kanban_workflow.py，九态词表零漂移＝真集成面已修并入提交）、sim-gates（retention 守卫抖动，复跑绿）、py-team（内置盘剩余空间 4.4GB/2.7GB 低于宿主安全更新预检 10GB 阈值，20 例全部是同一预检拒绝＝环境红，磁盘大户为宿主 installs 54G 与 Docker 58G，不在本批处置范围）。最终读数：14 面 16 过 2 红（py-team＝内置盘空间环境红、vitest＝kanban-title-edit 一例撞宿主活体进程的 install.lock 文件锁（flock 持有者 python3.11 pid 99481），均为环境红）。
 
 ## 设计文档影响
 
