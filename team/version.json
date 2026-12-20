@@ -1,6 +1,6 @@
 {
   "version": "v1.0.8-team.1",
-  "base": "1.0.7",
+  "base": "1.0.8",
   "extension": "team",
   "extN": 1,
   "upstreamCommit": "364f6582025",
