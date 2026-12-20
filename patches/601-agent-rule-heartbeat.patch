@@ -1,8 +1,8 @@
 diff --git a/agent/agent_init.py b/agent/agent_init.py
-index 3a776c7e..98165c73 100644
+index 2ddea9f5..ab55fb70 100644
 --- a/agent/agent_init.py
 +++ b/agent/agent_init.py
-@@ -1202,6 +1202,12 @@ def _apply_agent_section(agent, _agent_cfg):
+@@ -1203,6 +1203,12 @@ def _apply_agent_section(agent, _agent_cfg):
      agent.budget_warning_ratio = normalize_budget_warning_ratio(
          _agent_section.get("budget_warning_ratio")
      )
@@ -174,10 +174,10 @@ index 00000000..76fc98e7
 +        return None
 +    return value if value >= 0 else None
 diff --git a/agent/turn_iteration_prep.py b/agent/turn_iteration_prep.py
-index 3caced51..039bd1fb 100644
+index 8ddf6884..529cd0a2 100644
 --- a/agent/turn_iteration_prep.py
 +++ b/agent/turn_iteration_prep.py
-@@ -186,6 +186,12 @@ def prepare_iteration(
+@@ -190,6 +190,12 @@ def prepare_iteration(
      # Appended to the newest tool result; never a synthetic user/system row.
      _maybe_inject_iteration_budget_warning(agent, messages)
  

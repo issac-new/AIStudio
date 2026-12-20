@@ -1,5 +1,5 @@
 diff --git a/hermes_cli/kanban.py b/hermes_cli/kanban.py
-index b02fe03b..8b8b8d78 100644
+index 2088c41e..ef5b91ac 100644
 --- a/hermes_cli/kanban.py
 +++ b/hermes_cli/kanban.py
 @@ -9,6 +9,7 @@ from __future__ import annotations

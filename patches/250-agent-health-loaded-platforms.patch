@@ -1,5 +1,5 @@
 diff --git a/gateway/platforms/api_server.py b/gateway/platforms/api_server.py
-index eaccf90d..34b4ae97 100644
+index acf77bc2..b8a8ea74 100644
 --- a/gateway/platforms/api_server.py
 +++ b/gateway/platforms/api_server.py
 @@ -2243,6 +2243,18 @@ class APIServerAdapter(OpenAICompatRoutesMixin, BasePlatformAdapter):

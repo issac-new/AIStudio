@@ -245,10 +245,10 @@ index 00000000..a2bda853
 +                pass
 +    return signal
 diff --git a/agent/tool_executor.py b/agent/tool_executor.py
-index a011566b..7f61ab63 100644
+index 072b9c7a..c509d85b 100644
 --- a/agent/tool_executor.py
 +++ b/agent/tool_executor.py
-@@ -2012,6 +2012,14 @@ def _execute_tool_calls_sequential(agent, assistant_message, messages: list, eff
+@@ -2001,6 +2001,14 @@ def _execute_tool_calls_sequential(agent, assistant_message, messages: list, eff
              display_index=i,
              tool_start_time=tool_start_time,
          )

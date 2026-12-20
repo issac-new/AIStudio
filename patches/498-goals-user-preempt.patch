@@ -1,8 +1,8 @@
 diff --git a/hermes_cli/goals/manager.py b/hermes_cli/goals/manager.py
-index dfceffa6..6a58194f 100644
+index a0a7981d..13d4abcf 100644
 --- a/hermes_cli/goals/manager.py
 +++ b/hermes_cli/goals/manager.py
-@@ -1057,6 +1057,35 @@ def last_user_message_from_db(session_id: Optional[str]) -> Any:
+@@ -1121,6 +1121,35 @@ def last_user_message_from_db(session_id: Optional[str]) -> Any:
          return ""
  
  
@@ -38,7 +38,7 @@ index dfceffa6..6a58194f 100644
  def gather_background_processes(task_id: Optional[str] = None, *, owner_task_id: Optional[str] = None) -> list[dict[str, Any]]:
      """Fail-safe snapshot of RUNNING ``process_registry`` sessions; ``[]`` on any error. NOT a /goal
      input: background processes never hold, park or wake the goal loop (``evaluate_after_turn``
-@@ -1745,6 +1774,15 @@ class GoalManager:
+@@ -1868,6 +1897,15 @@ class GoalManager:
          if live > 0:
              return self._subagents_decision(live)
  

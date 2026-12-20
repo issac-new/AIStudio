@@ -1,5 +1,5 @@
 diff --git a/agent/file_safety.py b/agent/file_safety.py
-index 3c9d7beb..b00a8bd2 100644
+index d37f98d9..644697a9 100644
 --- a/agent/file_safety.py
 +++ b/agent/file_safety.py
 @@ -384,11 +384,29 @@ def build_write_denied_prefixes(home: str) -> list[str]:

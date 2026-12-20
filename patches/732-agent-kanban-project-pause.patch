@@ -278,7 +278,7 @@ index 00000000..19cf6fa6
 +        return False
 +    return project_id in paused_project_ids()
 diff --git a/locales/en.yaml b/locales/en.yaml
-index 5ed75059..1a528aea 100644
+index 0750d162..064c2452 100644
 --- a/locales/en.yaml
 +++ b/locales/en.yaml
 @@ -272,6 +272,9 @@ gateway:
@@ -292,7 +292,7 @@ index 5ed75059..1a528aea 100644
    personality:
      none_configured: "No personalities configured in `{path}/config.yaml`"
 diff --git a/locales/zh.yaml b/locales/zh.yaml
-index 4145f1d9..819bd0ff 100644
+index 276fb415..20a3994c 100644
 --- a/locales/zh.yaml
 +++ b/locales/zh.yaml
 @@ -269,6 +269,9 @@ gateway:

@@ -223,18 +223,18 @@ index 00000000..6067f8cc
 +        db = None
 +    return run_dreaming(now=now, db=db)
 diff --git a/gateway/run.py b/gateway/run.py
-index 89f2f2ff..f18d6fe5 100644
+index 4731cdad..448e087a 100644
 --- a/gateway/run.py
 +++ b/gateway/run.py
-@@ -1990,6 +1990,7 @@ from gateway.run_notifications import GatewayNotificationsMixin
- from gateway.run_inbound import GatewayInboundMixin
+@@ -1988,6 +1988,7 @@ from gateway.run_inbound import GatewayInboundMixin
+ from gateway.run_inbound_media import observed_media_text
  from gateway.run_goals import GatewayGoalsMixin
  from gateway.run_followups import GatewayFollowupsMixin
 +from gateway.run_dreaming import GatewayDreamingMixin
  from gateway.run_agent_cache import GatewayAgentCacheMixin
  from gateway.run_profile_reconcile import GatewayProfileReconcileMixin
  from gateway.run_plugin_rewire import GatewayPluginRewireMixin
-@@ -3107,7 +3108,7 @@ class GatewayRunner(
+@@ -3076,7 +3077,7 @@ class GatewayRunner(
      GatewayAuthorizationMixin, GatewayKanbanWatchersMixin, GatewaySlashCommandsMixin,
      GatewayVoiceMixin, GatewayAdapterLifecycleMixin, GatewayTopicThreadsMixin, GatewayTurnMixin,
      GatewayShutdownMixin, GatewayBusySessionMixin, GatewayConfigLoadersMixin, GatewayStartupMixin,
@@ -306,10 +306,10 @@ index 00000000..1229d1b8
 +                logger.debug("dreaming watcher error: %s", exc)
 +            await asyncio.sleep(interval)
 diff --git a/gateway/run_startup.py b/gateway/run_startup.py
-index 39324ef2..e66b1ed5 100644
+index 57126765..aa518a6e 100644
 --- a/gateway/run_startup.py
 +++ b/gateway/run_startup.py
-@@ -1620,7 +1620,7 @@ class GatewayStartupMixin:
+@@ -1630,7 +1630,7 @@ class GatewayStartupMixin:
          "_kanban_notifier_watcher", "_kanban_dispatcher_watcher",
      )
      _POST_RECONNECT_WATCHERS = (

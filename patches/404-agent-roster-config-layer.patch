@@ -156,10 +156,10 @@ index 00000000..7b484145
 +    global _cached
 +    _cached = None
 diff --git a/hermes_cli/profiles.py b/hermes_cli/profiles.py
-index 751a6ef4..153acd22 100644
+index fb58f7e8..c68253ac 100644
 --- a/hermes_cli/profiles.py
 +++ b/hermes_cli/profiles.py
-@@ -1380,7 +1380,7 @@ def _ensure_run_trace_enabled_in_config(profile_dir: Path) -> None:
+@@ -1374,7 +1374,7 @@ def _ensure_run_trace_enabled_in_config(profile_dir: Path) -> None:
      duplicating or removing existing entries.
      """
      # v1.0.6 起上游栈用 hermes_yaml（ruamel 兼容层）替代 PyYAML，import yaml 不再可用。
@@ -168,7 +168,7 @@ index 751a6ef4..153acd22 100644
  
      config_path = profile_dir / "config.yaml"
      try:
-@@ -1405,7 +1405,7 @@ def _ensure_run_trace_enabled_in_config(profile_dir: Path) -> None:
+@@ -1399,7 +1399,7 @@ def _ensure_run_trace_enabled_in_config(profile_dir: Path) -> None:
          cfg["plugins"] = plugins_cfg
  
          with open(config_path, "w", encoding="utf-8") as f:

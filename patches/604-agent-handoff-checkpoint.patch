@@ -190,7 +190,7 @@ index 00000000..42078859
 +    )
 +    return "\n".join(lines)
 diff --git a/gateway/platforms/api_server.py b/gateway/platforms/api_server.py
-index 34b4ae97..8ae1cad5 100644
+index b8a8ea74..9f15323b 100644
 --- a/gateway/platforms/api_server.py
 +++ b/gateway/platforms/api_server.py
 @@ -2724,6 +2724,14 @@ class APIServerAdapter(OpenAICompatRoutesMixin, BasePlatformAdapter):

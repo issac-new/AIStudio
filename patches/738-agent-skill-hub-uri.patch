@@ -1,8 +1,8 @@
 diff --git a/hermes_cli/skills_hub.py b/hermes_cli/skills_hub.py
-index a5da2b6b..5d5bc7d7 100644
+index e992eb8a..df2fd1e4 100644
 --- a/hermes_cli/skills_hub.py
 +++ b/hermes_cli/skills_hub.py
-@@ -258,7 +258,18 @@ def _resolve_short_name(name: str, sources, console: Console, attempt: Optional[
+@@ -290,7 +290,18 @@ def _resolve_short_name(name: str, sources, console: Console, attempt: Optional[
  def _resolve_source_meta_and_bundle(identifier: str, sources):
      """(meta, bundle, source) from ONE adapter — mixing skills.sh metadata with a ClawHub zip of
      a same-named skill once showed the wrong SKILL.md. Falls back to the first meta-only hit.
@@ -21,7 +21,7 @@ index a5da2b6b..5d5bc7d7 100644
      first_meta = None
      first_meta_source = None
      for src in sources:
-@@ -812,6 +823,13 @@ def _registry_prefixes() -> tuple:
+@@ -857,6 +868,13 @@ def _registry_prefixes() -> tuple:
  
  
  def _registry_from_identifier(identifier: str) -> str:

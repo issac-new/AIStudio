@@ -1,8 +1,8 @@
 diff --git a/agent/context_compressor.py b/agent/context_compressor.py
-index 1fee4dd5..7d159a87 100644
+index 74ac0aec..766af971 100644
 --- a/agent/context_compressor.py
 +++ b/agent/context_compressor.py
-@@ -3050,9 +3050,42 @@ class ContextCompressor(
+@@ -2969,9 +2969,42 @@ class ContextCompressor(
              ceiling = min(ceiling, int(ctx * TAIL_MAX_CONTEXT_FRACTION))
          return max(ceiling, token_budget)
  
@@ -45,7 +45,7 @@ index 1fee4dd5..7d159a87 100644
      ) -> tuple[list[dict[str, Any]], int]:
          """Project old tool-result bodies to bounded summaries without rewriting tool-call arguments.
          Returns ``(messages, count)``; token budget (when given) takes priority over the
-@@ -3078,10 +3111,9 @@ class ContextCompressor(
+@@ -2997,10 +3030,9 @@ class ContextCompressor(
          # _render_tool_call_for_summary(). An unread round too big to spare can straddle the boundary: its
          # rows before it keep the same head/tail excerpt the pressure pass gives the rest (#137105).
          unread = _pending_tool_round(result)
@@ -60,10 +60,10 @@ index 1fee4dd5..7d159a87 100644
          # Pass 3: retire image payloads inside the protected tail; re-sent embeds otherwise make
          # compression look ineffective and trip anti-thrash. Newest frames stay live.
 diff --git a/agent/context_compressor_prune.py b/agent/context_compressor_prune.py
-index 61699d7f..919f5071 100644
+index e433875f..aa89c162 100644
 --- a/agent/context_compressor_prune.py
 +++ b/agent/context_compressor_prune.py
-@@ -241,8 +241,12 @@ class ProactivePruneMixin:
+@@ -314,8 +314,12 @@ class ProactivePruneMixin:
          if 0 < boundary < len(messages) and messages[boundary].get("role") == "tool":
              boundary = self._align_boundary_backward(messages, boundary)
          protect_tail = len(messages) - boundary

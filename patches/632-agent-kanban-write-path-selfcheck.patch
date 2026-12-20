@@ -1,5 +1,5 @@
 diff --git a/hermes_cli/kanban.py b/hermes_cli/kanban.py
-index 8b8b8d78..a0066fad 100644
+index ef5b91ac..1779c40b 100644
 --- a/hermes_cli/kanban.py
 +++ b/hermes_cli/kanban.py
 @@ -782,6 +782,15 @@ def _rows_by_task(conn, table: str, ids: list[str]) -> dict[str, list]:

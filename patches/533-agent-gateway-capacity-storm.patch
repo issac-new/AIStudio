@@ -1,8 +1,8 @@
 diff --git a/gateway/run_busy.py b/gateway/run_busy.py
-index de571dfa..b909e1c3 100644
+index 4f3a3eaf..529096b2 100644
 --- a/gateway/run_busy.py
 +++ b/gateway/run_busy.py
-@@ -569,6 +569,84 @@ class GatewayBusySessionMixin:
+@@ -591,6 +591,84 @@ class GatewayBusySessionMixin:
          from hermes_cli.active_sessions import active_session_limit_message
          return active_session_limit_message(active_count, max_sessions)
  
@@ -88,7 +88,7 @@ index de571dfa..b909e1c3 100644
          self, session_key: str, source: SessionSource
      ) -> tuple[Any, Optional[str]]:
 diff --git a/gateway/run_inbound.py b/gateway/run_inbound.py
-index 6502d1c5..3cde6399 100644
+index 2fe83d48..6aa8262f 100644
 --- a/gateway/run_inbound.py
 +++ b/gateway/run_inbound.py
 @@ -1429,7 +1429,21 @@ class GatewayInboundMixin(

@@ -66,10 +66,10 @@ index 00000000..0b939c10
 +        out[key] = value
 +    return out
 diff --git a/gateway/run_turn_runner.py b/gateway/run_turn_runner.py
-index 14f00ee1..bda81cde 100644
+index 238dc979..db3e72b3 100644
 --- a/gateway/run_turn_runner.py
 +++ b/gateway/run_turn_runner.py
-@@ -1256,14 +1256,14 @@ class TurnRunner(GatewayTurnProgressMixin, GatewaySessionAgentMixin):
+@@ -1301,14 +1301,14 @@ class TurnRunner(GatewayTurnProgressMixin, GatewaySessionAgentMixin):
                  # 用户原始消息（去掉 persist_* 与 prelude，历史取自上一回合 messages）。
                  try:
                      from agent.chat_turn_recovery import run_chat_recovery

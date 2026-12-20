@@ -1,19 +1,19 @@
 diff --git a/hermes_cli/cron.py b/hermes_cli/cron.py
-index c0ea82eb..67632bfe 100644
+index f5de9224..674f102e 100644
 --- a/hermes_cli/cron.py
 +++ b/hermes_cli/cron.py
-@@ -809,7 +809,8 @@ _JOB_ARG_FIELDS = (("name", "name"), ("deliver", "deliver"), ("failure_deliver",
+@@ -832,7 +832,8 @@ _JOB_ARG_FIELDS = (("name", "name"), ("deliver", "deliver"), ("failure_deliver",
                     ("continuity", "continuity"), ("reasoning_effort", "reasoning_effort"),
                     ("interpreter", "interpreter"), ("timezone", "timezone"),
-                    ("grace_minutes", "grace_minutes"), ("catch_up", "catch_up"),
--                   ("wrap_response", "wrap_response"))
-+                   ("wrap_response", "wrap_response"),
+                    ("grace_minutes", "grace_minutes"), ("jitter_seconds", "jitter_seconds"),
+-                   ("catch_up", "catch_up"), ("wrap_response", "wrap_response"))
++                   ("catch_up", "catch_up"), ("wrap_response", "wrap_response"),
 +                   ("base_url", "base_url"))
  
  
  def _job_api_kwargs(args) -> dict[str, Any]:
 diff --git a/hermes_cli/subcommands/cron.py b/hermes_cli/subcommands/cron.py
-index dc46387b..0f4a5567 100644
+index cfbbeb9c..5d8c97f6 100644
 --- a/hermes_cli/subcommands/cron.py
 +++ b/hermes_cli/subcommands/cron.py
 @@ -104,6 +104,9 @@ def build_cron_parser(subparsers, *, cmd_cron: Callable) -> None:
@@ -26,10 +26,10 @@ index dc46387b..0f4a5567 100644
      cron_create.add_argument("--reasoning-effort", dest="reasoning_effort",
          help="Pin this job's reasoning (thinking) effort: none, minimal, low, "
              "medium, high, xhigh, max, or ultra. Overrides agent.reasoning_effort "
-@@ -199,6 +202,9 @@ def build_cron_parser(subparsers, *, cmd_cron: Callable) -> None:
-     cron_edit.add_argument("--grace-minutes", dest="grace_minutes",
-         help="Catch-up window override in minutes (0-1440). 0 = never catch up. "
+@@ -204,6 +207,9 @@ def build_cron_parser(subparsers, *, cmd_cron: Callable) -> None:
              "Pass empty string to restore the computed window.")
+     cron_edit.add_argument("--jitter-seconds", dest="jitter_seconds",
+         help="Fixed late start of 0..N seconds (max 3600) for each cron slot. 0 clears.")
 +    cron_edit.add_argument("--base-url", dest="base_url",
 +        help="Inference base URL paired with --model/--provider (custom "
 +            "endpoints). Pass empty string to clear.")

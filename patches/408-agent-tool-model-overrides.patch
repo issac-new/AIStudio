@@ -1,8 +1,8 @@
 diff --git a/agent/agent_init.py b/agent/agent_init.py
-index 8220cf0b..3a776c7e 100644
+index 500708a6..2ddea9f5 100644
 --- a/agent/agent_init.py
 +++ b/agent/agent_init.py
-@@ -991,6 +991,12 @@ def _load_tools(agent, enabled_toolsets, disabled_toolsets):
+@@ -992,6 +992,12 @@ def _load_tools(agent, enabled_toolsets, disabled_toolsets):
      agent._tool_snapshot_selection = tool_selection_key(enabled_toolsets, disabled_toolsets)  # tools[] freeze gate
      agent.tools = agent_tool_surface(agent, tool_schemas.get_tool_definitions(
          enabled_toolsets=enabled_toolsets, disabled_toolsets=disabled_toolsets, quiet_mode=agent.quiet_mode) or [])

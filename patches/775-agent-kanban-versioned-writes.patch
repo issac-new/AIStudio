@@ -1,5 +1,5 @@
 diff --git a/hermes_cli/kanban.py b/hermes_cli/kanban.py
-index 8be25e53..f1797b09 100644
+index a3806f25..d034af13 100644
 --- a/hermes_cli/kanban.py
 +++ b/hermes_cli/kanban.py
 @@ -387,6 +387,7 @@ def _cmd_create(args: argparse.Namespace) -> int:

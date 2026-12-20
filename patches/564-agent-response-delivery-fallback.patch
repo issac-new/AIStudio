@@ -1,5 +1,5 @@
 diff --git a/gateway/platforms/base.py b/gateway/platforms/base.py
-index 40ad20c4..e2fbfdaa 100644
+index e2c5f75d..5804cf0f 100644
 --- a/gateway/platforms/base.py
 +++ b/gateway/platforms/base.py
 @@ -4174,10 +4174,24 @@ class BasePlatformAdapter(_SessionModelSettingsMixin, ABC):

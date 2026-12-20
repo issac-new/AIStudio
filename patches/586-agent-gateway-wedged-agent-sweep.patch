@@ -1,8 +1,8 @@
 diff --git a/gateway/run.py b/gateway/run.py
-index 18fc52a4..0656319d 100644
+index 3f4e2b77..5b4bfbf9 100644
 --- a/gateway/run.py
 +++ b/gateway/run.py
-@@ -4163,6 +4163,37 @@ def _drain_restart_safe_cron_deliveries(adapters, loop, runner=None) -> None:
+@@ -4128,6 +4128,37 @@ def _drain_restart_safe_cron_deliveries(adapters, loop, runner=None) -> None:
              cron_scheduler.drain_delivery_queue(profile_adapters, loop)
  
  
@@ -40,7 +40,7 @@ index 18fc52a4..0656319d 100644
  def _start_gateway_housekeeping(
      stop_event: threading.Event, adapters=None, loop=None, interval: int = 60, cron_provider=None, runner=None,
      cron_thread=None,
-@@ -4188,6 +4219,8 @@ def _start_gateway_housekeeping(
+@@ -4153,6 +4184,8 @@ def _start_gateway_housekeeping(
          chores.append((1, DRAIN_LABEL, lambda: _drain_restart_safe_cron_deliveries(adapters, loop, runner)))
      chores += [
          (5, "Channel directory refresh", lambda: adapters and _housekeeping_channel_directory(adapters, loop)),

@@ -1,5 +1,5 @@
 diff --git a/approval/gate.py b/approval/gate.py
-index f39a1920..6bdc69d9 100644
+index 673ee997..d1ac546f 100644
 --- a/approval/gate.py
 +++ b/approval/gate.py
 @@ -17,6 +17,7 @@ import importlib
@@ -7,7 +7,7 @@ index f39a1920..6bdc69d9 100644
  import os
  import threading
 +import uuid
- from typing import Any, Iterable, Optional
+ from typing import Any, Callable, Iterable, Optional
  
  from utils import env_var_enabled, is_truthy_value
 @@ -71,6 +72,17 @@ _permanent_approved_by_home: dict[str, set] = {}
@@ -153,7 +153,7 @@ index f39a1920..6bdc69d9 100644
          )
      except Exception:  # noqa: BLE001 - deferral must never break the approval gate
          logger.debug("deferred approval record failed; falling back to deny", exc_info=True)
-@@ -1113,6 +1180,28 @@ _ACTION_GATE = _GateSpec(
+@@ -1120,6 +1187,28 @@ _ACTION_GATE = _GateSpec(
  )
  
  
@@ -182,7 +182,7 @@ index f39a1920..6bdc69d9 100644
  def _smart_gate(spec: _GateSpec, command: str, description: str, pattern_key: str,
                  pattern_keys: list[str], session_key: str, *,
                  human_present: bool) -> tuple[dict | None, bool]:
-@@ -1175,6 +1264,12 @@ def _ask_human(spec: _GateSpec, *, command: str, description: str,
+@@ -1182,6 +1271,12 @@ def _ask_human(spec: _GateSpec, *, command: str, description: str,
      """
      from agent.redact import redact_approval_display
  
@@ -195,7 +195,7 @@ index f39a1920..6bdc69d9 100644
      smart_denied = False
      manual_only = not SMART_MANUAL_ONLY_DESCRIPTIONS.isdisjoint(pattern_keys)
      if smart and not manual_only:
-@@ -1186,7 +1281,9 @@ def _ask_human(spec: _GateSpec, *, command: str, description: str,
+@@ -1193,7 +1288,9 @@ def _ask_human(spec: _GateSpec, *, command: str, description: str,
      # A command the scanners could not read to the end is approved one run at a time: a session or
      # always grant on its key would wave through every later command that trips the scan budget.
      # A manual-only class (an osascript program that can discard unsaved work) is one run too.
@@ -206,7 +206,7 @@ index f39a1920..6bdc69d9 100644
      allow_permanent = not one_shot
  
      def deny(template: str, outcome: str, **fmt) -> dict:
-@@ -1210,6 +1307,11 @@ def _ask_human(spec: _GateSpec, *, command: str, description: str,
+@@ -1217,6 +1314,11 @@ def _ask_human(spec: _GateSpec, *, command: str, description: str,
                  choice, pattern_key, session_key, "/".join(sorted(CONSENT_ANSWERS)))
              return _denied(_UNRECOGNIZED_ANSWER, pattern_key=pattern_key,
                             description=description, outcome="unrecognized_answer", noun=spec.noun)
@@ -218,7 +218,7 @@ index f39a1920..6bdc69d9 100644
          # A smart-DENY owner override or a manual-only class is always one operation, even if an older
          # client returns "session" or "always".
          if not one_shot:
-@@ -1250,8 +1352,20 @@ def _ask_human(spec: _GateSpec, *, command: str, description: str,
+@@ -1257,8 +1359,20 @@ def _ask_human(spec: _GateSpec, *, command: str, description: str,
                  "allow_permanent": not one_shot,
                  "allow_session": not one_shot,
              }
@@ -239,7 +239,7 @@ index f39a1920..6bdc69d9 100644
              decision = _await_gateway_decision(session_key, notify_cb, data, surface="gateway", identity=command)
              if decision.get("notify_failed"):
                  return _denied(spec.notify_failed, pattern_key=pattern_key,
-@@ -1273,10 +1387,13 @@ def _ask_human(spec: _GateSpec, *, command: str, description: str,
+@@ -1280,10 +1394,13 @@ def _ask_human(spec: _GateSpec, *, command: str, description: str,
                  if _should_defer_approval():
                      deferred_rec = _record_deferred_approval(
                          session_key=session_key,
@@ -256,7 +256,7 @@ index f39a1920..6bdc69d9 100644
                      )
                      if deferred_rec is not None:
                          return _deferred_approval_result(
-@@ -1501,6 +1618,95 @@ def _floor_block(command: str, *, sudo_guard: bool = False) -> dict | None:
+@@ -1508,6 +1625,95 @@ def _floor_block(command: str, *, sudo_guard: bool = False) -> dict | None:
      return _user_deny_block(command)
  
  
@@ -352,7 +352,7 @@ index f39a1920..6bdc69d9 100644
  def check_dangerous_command(command: str, env_type: str,
                              approval_callback=None,
                              has_host_access: bool = False) -> dict:
-@@ -1588,6 +1794,12 @@ def _command_guards(command: str, env_type: str, approval_callback, has_host_acc
+@@ -1595,6 +1801,12 @@ def _command_guards(command: str, env_type: str, approval_callback, has_host_acc
      if (floor := _floor_verdict(command, env_type, has_host_access)) is not None:
          return floor
  

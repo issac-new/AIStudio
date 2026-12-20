@@ -770,7 +770,7 @@ index 00000000..f7e2abfe
 +
 +    return None
 diff --git a/gateway/session_kanban.py b/gateway/session_kanban.py
-index dbda4581..348e2926 100644
+index 8a18ac93..6441aff3 100644
 --- a/gateway/session_kanban.py
 +++ b/gateway/session_kanban.py
 @@ -50,10 +50,22 @@ def build_kanban_policy(connection, params, config):
@@ -837,7 +837,7 @@ index 00000000..e6c0f526
 +        raw = meta.get("profile_scope")
 +    return raw
 diff --git a/hermes_cli/kanban.py b/hermes_cli/kanban.py
-index 7ad95f83..8be25e53 100644
+index e7f0bf7e..a3806f25 100644
 --- a/hermes_cli/kanban.py
 +++ b/hermes_cli/kanban.py
 @@ -1099,6 +1099,27 @@ def _cmd_complete(args: argparse.Namespace) -> int:
