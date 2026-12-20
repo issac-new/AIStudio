@@ -16,7 +16,13 @@
 
 ## 验证
 
-（随轮推进补记：链仓变基读数、注入读数、红集、类型检查、载体链、合并档回归。）
+- **补丁链变基（链仓 `/Volumes/nvme2230/home-lab/agent-v1007-port/chain-repo`，v1.0.6/v1.0.7 双基线）**：121 枚铺链（`git add -A`，0 空贴）；整条 rebase 到 v1.0.7 只在 564 一处冲突（上游在兜底分支前新增 `staging_failed` 通知分支，两侧合成，Python 语法核过）。
+- **重生成 56 枚、保留 65**；工作树补丁 56 枚随批更新。
+- **注入**：`npm run clean && npm run inject` RESULT status=complete；二次注入幂等 complete。
+- **补丁自带测试红集**（72 文件，`vendor/hermes-agent/scripts/run_tests.sh` CI 一致性跑法）：首跑在隔离环境自举时撞网络超时中断（PyPI 可达但慢）；重跑 **72 文件 971 例 0 失败 3 跳过**。
+- **三个包类型检查**：server 0 错、ekko-agent 0 错、desktop 2 错＝P212 存量语法错（813/1973 两行，换血前同在）。
+- **载体链进位**：team/VERSION 首行 v1.0.7-team.1、version.json（base 1.0.7、commit 364f6582025）、VENDOR.md 行与批注（VENDOR_SYNC 单路径提交）、RELEASE-MANIFEST、team/README 双语、windows-x64-setup、运维参考、设计导读、培训手册 HTML、守门事实清单、DESIGN 基线段；`docs:sync` 重渲投影块；release:check 四模块全绿；版本当前值守门＋zcode 段数守门（990 维持）21 例全过。
+- **合并档回归**：首跑负载闸未放行（桌面侧 Docker＋存储索引把 1 分钟负载顶到 177–287，等满 1 小时按环境不满足退出，非树原因）；已挂负载门控链等回落后自动重跑，读数随批补记。
 
 ## 设计文档影响
 
