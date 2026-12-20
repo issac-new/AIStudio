@@ -23,7 +23,7 @@
 - **三个包类型检查**：server 0 错、ekko-agent 0 错、desktop 2 错＝P212 存量语法错（813/1973 两行，换血前同在）。
 - **载体链进位**：team/VERSION 首行 v1.0.7-team.1、version.json（base 1.0.7、commit 364f6582025）、VENDOR.md 行与批注（VENDOR_SYNC 单路径提交）、RELEASE-MANIFEST、team/README 双语、windows-x64-setup、运维参考、设计导读、培训手册 HTML、守门事实清单、DESIGN 基线段；`docs:sync` 重渲投影块；release:check 四模块全绿；版本当前值守门＋zcode 段数守门（990 维持）21 例全过。
 - **v1.0.8 第二跳变基（用户同日改令「升级到1.0.8吧」）**：链整链从 v1.0.7 态再变基到 v1.0.8（2089 提交窗口），12 枚补丁 15 处冲突逐一合成（564/395×2/397×2/450×2/499/594×2/612/614/696×2/753/789×2/806；594 的 data_use 通路被上游 DispatchFacts 吸收，审计行保留；614 证据缩减器改在上游新 `_spill_tool_result` 抽象之前仅对文本结果运行）；83 枚重生成。注入 clean 全车道后以正确序列重放：complete＋二次幂等。
-- **红集未执行（上游缺陷，如实记档）**：v1.0.8 的 uv.lock 在 darwin/py3.14 无解（`hermes-plugin-matrix-darwin-deps` 同时钉 mautrix==0.21.1 与 ==0.21.2），环境自举失败；上游 main 的 uv.lock 自 v1.0.8 零改动（未修）。72 文件红集在本树不可执行，换血的可执行验证由注入幂等＋三包类型检查（server/ekko 0 错、desktop 2 错＝P212 存量）＋合并档回归承担；lock 修复后补跑，挂 P221。
+- **红集未执行（上游缺陷，如实记档）**：v1.0.8 的 uv.lock 在 darwin/py3.14 无解（`hermes-plugin-matrix-darwin-deps` 同时钉 mautrix==0.21.1 与 ==0.21.2），环境自举失败；上游 main 的 uv.lock 自 v1.0.8 零改动（未修）。72 文件红集在本树不可执行，换血的可执行验证由注入幂等＋三包类型检查（server/ekko 0 错、desktop 2 错＝P212 存量）＋合并档回归承担；lock 修复后补跑，挂 P252。
 - **合并档回归**：首跑负载闸未放行（桌面侧 Docker＋存储索引把 1 分钟负载顶到 177–287，等满 1 小时按环境不满足退出，非树原因）；已挂负载门控链等回落后自动重跑，读数随批补记。
 
 ## 设计文档影响
