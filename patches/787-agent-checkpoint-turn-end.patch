@@ -74,7 +74,7 @@ index 032f5080..8b51cec0 100644
      if memory_root is not None:
          return Path(memory_root) / "checkpoints"
 diff --git a/agent/turn_finalizer.py b/agent/turn_finalizer.py
-index 445bfea7..8d52dbc2 100644
+index c317a2bb..916f3f29 100644
 --- a/agent/turn_finalizer.py
 +++ b/agent/turn_finalizer.py
 @@ -189,9 +189,11 @@ def _resolve_budget_fallback(

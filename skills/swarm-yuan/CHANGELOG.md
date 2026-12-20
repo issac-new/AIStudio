@@ -1,5 +1,11 @@
 # Changelog
 
+## [v2.107.8] - 2026-12-20
+R162 运行时刷新轮（随 v1.0.34 发版批；R161 读数两天后）：7 行升基线，吸收落地 0。门禁数不变，无新增 check_*。
+- **基线升位 7 行**（npm/PyPI/GitHub tags 多通道实核，2026-12-20）：claude-mem **17.16.1**／claude-code-host **2.1.353**／codex-host **rust-v0.179.0**／comet **0.6.0**（跨 minor，升级门＝派卡）／graphify **0.9.131**（PyPI）／ocr **1.14.16**／gstack **v1.113.1.0**（轻标签直指提交 67df8093d8）。其余 15 行零移动。
+- **吸收判断**：吸收落地 0（移动行均无本仓消费面缺口；comet 跨 minor 派卡记台账）。
+- **随批**：`scripts/src-pins.conf` gstack 随轻标签进位（552dd40f→67df8093d8）；`scripts/offline-manifest.conf` R162 注记行。
+
 ## [v2.107.7] - 2026-12-17
 R161 运行时刷新轮（台账刷新批·二夜查，R160 读数 23 小时后）：5 行升基线，吸收落地 0。门禁数不变，无新增 check_*。
 - **基线升位 4 行**（npm/PyPI/GitHub 多通道实核，2026-12-17 夜）：claude-mem **17.13.0**（npm；42 提交/274 文件）／claude-code-host **2.1.351**（npm）／codex-security **npm-v0.14.1**（npm＋tag 双通道）／dsh **dsh-v0.3.0-rc.4**（rc 即发布通道，R160 同口径；tip 22a53e17f6）／gstack **v1.112.1.0**（轻标签直指提交 552dd40f，11 提交/105 文件）。其余 17 行零移动。

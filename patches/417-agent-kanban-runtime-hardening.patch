@@ -1,5 +1,5 @@
 diff --git a/hermes_cli/kanban.py b/hermes_cli/kanban.py
-index b02fe03b..8b8b8d78 100644
+index 2088c41e..ef5b91ac 100644
 --- a/hermes_cli/kanban.py
 +++ b/hermes_cli/kanban.py
 @@ -9,6 +9,7 @@ from __future__ import annotations
@@ -73,10 +73,10 @@ index b02fe03b..8b8b8d78 100644
              creator_task_id=(os.environ.get("HERMES_KANBAN_TASK")
                               if is_dispatcher_owned_worker_context() else None),
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index 71104867..8655c587 100644
+index 414ed52e..e71b03d4 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
-@@ -484,6 +484,28 @@ def get_current_board() -> str:
+@@ -483,6 +483,28 @@ def get_current_board() -> str:
      return DEFAULT_BOARD
  
  
@@ -105,7 +105,7 @@ index 71104867..8655c587 100644
  def set_current_board(slug: str) -> Path:
      """Persist ``slug`` as the active board; returns the file written. Does NOT
      check the board exists — callers do (so ``boards switch <typo>`` errors)."""
-@@ -491,7 +513,7 @@ def set_current_board(slug: str) -> Path:
+@@ -490,7 +512,7 @@ def set_current_board(slug: str) -> Path:
      normed = _require_slug(slug)
      path = current_board_path()
      path.parent.mkdir(parents=True, exist_ok=True)
@@ -114,7 +114,7 @@ index 71104867..8655c587 100644
      return path
  
  
-@@ -599,8 +621,33 @@ def attachments_root(board: Optional[str] = None) -> Path:
+@@ -598,8 +620,33 @@ def attachments_root(board: Optional[str] = None) -> Path:
  
  
  def task_attachments_dir(task_id: str, board: Optional[str] = None) -> Path:
@@ -150,7 +150,7 @@ index 71104867..8655c587 100644
  
  
  def worker_logs_dir(board: Optional[str] = None) -> Path:
-@@ -659,12 +706,15 @@ class Task:
+@@ -658,12 +705,15 @@ class Task:
      block_recurrences: int = 0               # unblock-loop counter, see BLOCK_RECURRENCE_LIMIT
      completion_contract: Optional[str] = None
      scheduled_until: Optional[int] = None    # epoch wake deadline of a ``scheduled`` park
@@ -166,7 +166,7 @@ index 71104867..8655c587 100644
          return cls(
              **{col: _lossy_text(row[col]) for col in _TASK_REQUIRED_COLUMNS},
              **{col: _to_epoch(g(col)) for col in _TASK_EPOCH_COLUMNS},  # outside writers may store text: epoch or None
-@@ -675,6 +725,7 @@ class Task:
+@@ -674,6 +724,7 @@ class Task:
              consecutive_failures=g("consecutive_failures", g("spawn_failures", 0)),
              last_failure_error=g("last_failure_error", g("last_spawn_error")),
              skills=skills_value,
@@ -174,7 +174,7 @@ index 71104867..8655c587 100644
              goal_mode=bool(g("goal_mode")),
              block_recurrences=int(g("block_recurrences") or 0),
          )
-@@ -846,6 +897,8 @@ CREATE TABLE IF NOT EXISTS tasks (
+@@ -845,6 +896,8 @@ CREATE TABLE IF NOT EXISTS tasks (
      -- Force-loaded skills for the worker on this task, stored as JSON.
      -- Passed to the worker via `--skills`. NULL or empty array = no extras.
      skills               TEXT,
@@ -183,7 +183,7 @@ index 71104867..8655c587 100644
      -- Per-task model override. When set, the dispatcher passes -m <model>
      -- to the worker, overriding the profile's default model. NULL = use
      -- the profile default.
-@@ -1147,6 +1200,7 @@ def create_task(
+@@ -1146,6 +1199,7 @@ def create_task(
      project_source_task_id: Optional[str] = None,
      creator_task_id: Optional[str] = None,
      completion_contract: Optional[str] = None,
@@ -191,7 +191,7 @@ index 71104867..8655c587 100644
  ) -> str:
      """Create a task (optionally under ``parents``); returns its id.
  
-@@ -1253,8 +1307,8 @@ def create_task(
+@@ -1252,8 +1306,8 @@ def create_task(
                          max_runtime_seconds,
                          skills, max_retries, model_override, provider_override,
                          reasoning_effort,
@@ -202,7 +202,7 @@ index 71104867..8655c587 100644
                      """,
                      (
                          task_id, title.strip(), body, assignee, task_status, priority,
-@@ -1264,6 +1318,7 @@ def create_task(
+@@ -1263,6 +1317,7 @@ def create_task(
                          json.dumps(skills_list) if skills_list is not None else None,
                          _opt_int(max_retries), model_override, provider_override, reasoning_effort,
                          1 if goal_mode else 0, _opt_int(goal_max_turns), session_id, completion_contract,
@@ -210,7 +210,7 @@ index 71104867..8655c587 100644
                      ),
                  )
                  for pid in parents:
-@@ -1746,7 +1801,7 @@ def store_attachment_bytes(
+@@ -1733,7 +1788,7 @@ def store_attachment_bytes(
      dest_dir = task_attachments_dir(task_id, board=board)
      dest_dir.mkdir(parents=True, exist_ok=True)
      dest_path = _collision_free_path(dest_dir, safe_name)
@@ -219,7 +219,7 @@ index 71104867..8655c587 100644
      try:
          return add_attachment(
              conn, task_id, filename=dest_path.name, stored_path=str(dest_path.resolve()),
-@@ -2668,68 +2723,77 @@ def complete_task(
+@@ -2655,68 +2710,77 @@ def complete_task(
      acceptance = prepare_acceptance(conn, task_id, expected_run_id, metadata)
      if acceptance is False:
          return False
@@ -358,7 +358,7 @@ index 71104867..8655c587 100644
      _flag_phantom_prose_refs(conn, task_id, run_id, summary, result, verified_cards)
      # Success wipes the breaker counter (history stays on the event log).
      _clear_failure_counter(conn, task_id)
-@@ -2811,14 +2875,24 @@ def _stage_completion_artifacts(
+@@ -2798,14 +2862,24 @@ def _stage_completion_artifacts(
  ) -> list[Path]:
      """Copy scratch artifacts to the attachments dir and record each as an
      attachment row; returns the copies so the caller can discard them if its
@@ -389,7 +389,7 @@ index 71104867..8655c587 100644
      return staged
  
  
-@@ -2958,11 +3032,25 @@ def _persist_scratch_completion_artifacts(
+@@ -2945,11 +3019,25 @@ def _persist_scratch_completion_artifacts(
          problem = None
          if not src.is_file():
              problem = f"declared scratch artifact is unavailable or not a regular file: {artifact}"
@@ -461,10 +461,10 @@ index 046e6308..cde69867 100644
      "scheduled_until",
  )
 diff --git a/hermes_cli/kanban_parser.py b/hermes_cli/kanban_parser.py
-index 8dfd866a..b9dbaee1 100644
+index 4a0b7eb0..cae878f2 100644
 --- a/hermes_cli/kanban_parser.py
 +++ b/hermes_cli/kanban_parser.py
-@@ -215,6 +215,8 @@ _SPECS = [
+@@ -213,6 +213,8 @@ _SPECS = [
               help="Pin the worker's thinking depth for this task "
                    "(minimal/low/medium/high/xhigh/max/ultra, or 'none' for thinking "
                    "off). Omit to use the assignee profile's agent.reasoning_effort."),

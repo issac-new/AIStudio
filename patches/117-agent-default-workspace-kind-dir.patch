@@ -1,8 +1,8 @@
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index 55f86c5e..9d789cfb 100644
+index 0f326adf..78928836 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
-@@ -787,7 +787,7 @@ CREATE TABLE IF NOT EXISTS tasks (
+@@ -786,7 +786,7 @@ CREATE TABLE IF NOT EXISTS tasks (
      created_at           INTEGER NOT NULL,
      started_at           INTEGER,
      completed_at         INTEGER,
@@ -11,7 +11,7 @@ index 55f86c5e..9d789cfb 100644
      workspace_path       TEXT,
      branch_name          TEXT,
      -- Optional link to a first-class Project (hermes_cli/projects_db). When set,
-@@ -1164,7 +1164,10 @@ def create_task(
+@@ -1163,7 +1163,10 @@ def create_task(
      if project_id is None and workspace_kind != "scratch":
          project_id = board_project_id
      if workspace_kind is None:
@@ -23,7 +23,7 @@ index 55f86c5e..9d789cfb 100644
      if workspace_kind not in VALID_WORKSPACE_KINDS:
          raise ValueError(
              f"workspace_kind must be one of {sorted(VALID_WORKSPACE_KINDS)}, "
-@@ -1204,6 +1207,11 @@ def create_task(
+@@ -1203,6 +1206,11 @@ def create_task(
      # Retry once on the extremely unlikely id collision.
      for attempt in range(2):
          task_id = _new_task_id()
@@ -36,7 +36,7 @@ index 55f86c5e..9d789cfb 100644
              # allow_nested: graph builders compose create_task under one outer
              # commit so the dispatcher never sees a half-built graph.
 diff --git a/plugins/kanban/dashboard/plugin_api.py b/plugins/kanban/dashboard/plugin_api.py
-index 2f99c192..e0dbc184 100644
+index 615660c5..50f6fe8f 100644
 --- a/plugins/kanban/dashboard/plugin_api.py
 +++ b/plugins/kanban/dashboard/plugin_api.py
 @@ -462,7 +462,7 @@ class CreateTaskBody(BaseModel):

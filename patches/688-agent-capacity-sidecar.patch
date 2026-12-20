@@ -1,8 +1,8 @@
 diff --git a/gateway/run_busy.py b/gateway/run_busy.py
-index 764f5504..8f058bd1 100644
+index 779c6554..68238a4c 100644
 --- a/gateway/run_busy.py
 +++ b/gateway/run_busy.py
-@@ -594,6 +594,29 @@ class GatewayBusySessionMixin:
+@@ -622,6 +622,29 @@ class GatewayBusySessionMixin:
      CAPACITY_RETRY_MAX_AGE_SEC = 20 * 60.0
      CAPACITY_RETRY_MAX_PENDING = 64
  
@@ -32,7 +32,7 @@ index 764f5504..8f058bd1 100644
      def _queue_capacity_retry(self, event: MessageEvent, source: SessionSource, session_key: str) -> bool:
          """Hold *event* for a silent retry when a session slot frees; False when the
          bounded queue is full (then the event is dropped WITH a log line, not silently)."""
-@@ -626,6 +649,7 @@ class GatewayBusySessionMixin:
+@@ -654,6 +677,7 @@ class GatewayBusySessionMixin:
              for k in [k for k, v in since_map.items() if now - v > self.CAPACITY_RETRY_MAX_AGE_SEC]:
                  since_map.pop(k, None)
          pending.append((first_seen if first_seen is not None else now, event, source, session_key, not_before))
@@ -40,7 +40,7 @@ index 764f5504..8f058bd1 100644
          pump = getattr(self, "_capacity_retry_task", None)
          if pump is None or pump.done():
              if pump is not None and not pump.cancelled():
-@@ -647,6 +671,7 @@ class GatewayBusySessionMixin:
+@@ -675,6 +699,7 @@ class GatewayBusySessionMixin:
                  logger.warning(
                      "Capacity retry for %s expired after %.0fs; dropping",
                      session_key, self.CAPACITY_RETRY_MAX_AGE_SEC)
@@ -48,7 +48,7 @@ index 764f5504..8f058bd1 100644
                  continue
              if now < not_before:
                  await asyncio.sleep(min(self.CAPACITY_RETRY_POLL_SEC, not_before - now))
-@@ -662,6 +687,7 @@ class GatewayBusySessionMixin:
+@@ -690,6 +715,7 @@ class GatewayBusySessionMixin:
                      logger.warning("Capacity retry for %s has no delivery adapter; dropping", session_key)
                      continue
                  await adapter.handle_message(event)

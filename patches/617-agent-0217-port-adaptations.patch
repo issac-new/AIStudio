@@ -12,10 +12,10 @@ index da9c7592..f9802e00 100644
      ("claim_lock", "claim_lock TEXT"),
      ("claim_expires", "claim_expires INTEGER"),
 diff --git a/hermes_cli/kanban_db_dispatch.py b/hermes_cli/kanban_db_dispatch.py
-index fc233df9..3ae55885 100644
+index 06e71a05..433b8722 100644
 --- a/hermes_cli/kanban_db_dispatch.py
 +++ b/hermes_cli/kanban_db_dispatch.py
-@@ -2355,10 +2355,11 @@ def _dispatch_once_locked(
+@@ -2353,10 +2353,11 @@ def _dispatch_once_locked(
      board_cap = _resolve_board_concurrency(board)
      board_running: dict[str, int] = {}
      if board_cap is not None:

@@ -1,16 +1,16 @@
 diff --git a/gateway/run.py b/gateway/run.py
-index 0656319d..89f2f2ff 100644
+index 5b4bfbf9..4731cdad 100644
 --- a/gateway/run.py
 +++ b/gateway/run.py
-@@ -1989,6 +1989,7 @@ from gateway.run_watchers import GatewaySessionWatchersMixin
- from gateway.run_notifications import GatewayNotificationsMixin
+@@ -1987,6 +1987,7 @@ from gateway.run_notifications import GatewayNotificationsMixin
  from gateway.run_inbound import GatewayInboundMixin
+ from gateway.run_inbound_media import observed_media_text
  from gateway.run_goals import GatewayGoalsMixin
 +from gateway.run_followups import GatewayFollowupsMixin
  from gateway.run_agent_cache import GatewayAgentCacheMixin
  from gateway.run_profile_reconcile import GatewayProfileReconcileMixin
  from gateway.run_plugin_rewire import GatewayPluginRewireMixin
-@@ -3106,7 +3107,7 @@ class GatewayRunner(
+@@ -3075,7 +3076,7 @@ class GatewayRunner(
      GatewayAuthorizationMixin, GatewayKanbanWatchersMixin, GatewaySlashCommandsMixin,
      GatewayVoiceMixin, GatewayAdapterLifecycleMixin, GatewayTopicThreadsMixin, GatewayTurnMixin,
      GatewayShutdownMixin, GatewayBusySessionMixin, GatewayConfigLoadersMixin, GatewayStartupMixin,
@@ -166,10 +166,10 @@ index 67254ef5..ceb928c8 100644
      return _gate(profile_home, lambda store: store.coordination.has_pending_handoffs())
  
 diff --git a/gateway/run_startup.py b/gateway/run_startup.py
-index a8b683b3..39324ef2 100644
+index c4afff57..57126765 100644
 --- a/gateway/run_startup.py
 +++ b/gateway/run_startup.py
-@@ -1620,7 +1620,8 @@ class GatewayStartupMixin:
+@@ -1630,7 +1630,8 @@ class GatewayStartupMixin:
          "_kanban_notifier_watcher", "_kanban_dispatcher_watcher",
      )
      _POST_RECONNECT_WATCHERS = (

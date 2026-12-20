@@ -1,5 +1,5 @@
 diff --git a/gateway/run_runtime_init.py b/gateway/run_runtime_init.py
-index 1b0bc1b5..9ed2ca10 100644
+index 2e05752b..f08a9aa9 100644
 --- a/gateway/run_runtime_init.py
 +++ b/gateway/run_runtime_init.py
 @@ -110,6 +110,14 @@ class GatewayRuntimeInitMixin:
@@ -18,7 +18,7 @@ index 1b0bc1b5..9ed2ca10 100644
          # Set by start_gateway() only for an explicit ``--replace`` launch; scoped to each adapter's
          # cold-start connect and removed before any reconnect can run.
 diff --git a/gateway/run_startup.py b/gateway/run_startup.py
-index ebeffdb7..38312295 100644
+index e47399b7..773b9610 100644
 --- a/gateway/run_startup.py
 +++ b/gateway/run_startup.py
 @@ -10,9 +10,12 @@ from __future__ import annotations
@@ -193,7 +193,7 @@ index ebeffdb7..38312295 100644
  def recover_left_core_in(home: Path, *, hydrate_secrets: bool = True) -> list[str]:
      """Install the catalog plugin of every feature that left core (Home Assistant) *home* uses, and every
      catalog platform plugin whose credentials *home* has (:mod:`hermes_cli.catalog_platforms`), in *home*'s
-@@ -171,6 +326,9 @@ class GatewayStartupMixin:
+@@ -176,6 +331,9 @@ class GatewayStartupMixin:
          if queue is None:
              queue = self._startup_restore_queue = []
          queue.append(event)
@@ -203,7 +203,7 @@ index ebeffdb7..38312295 100644
          with suppress(Exception):
              source = event.source
              logger.info(
-@@ -204,6 +362,8 @@ class GatewayStartupMixin:
+@@ -209,6 +367,8 @@ class GatewayStartupMixin:
                  # the gate release in _finish_startup_restore entirely.
                  logger.warning("Startup-restore queued replay failed; continuing drain", exc_info=True)
                  continue

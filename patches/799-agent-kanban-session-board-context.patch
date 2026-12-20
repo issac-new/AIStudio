@@ -1,8 +1,8 @@
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index 3192782d..6795baa7 100644
+index 1ad272b6..ef4ecab0 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
-@@ -535,11 +535,73 @@ def _home_default_board() -> str:
+@@ -534,11 +534,73 @@ def _home_default_board() -> str:
      return ""
  
  
@@ -80,7 +80,7 @@ index 3192782d..6795baa7 100644
      def _existing(candidate: str) -> Optional[str]:
          if not candidate:
              return None
-@@ -559,6 +621,9 @@ def get_current_board() -> str:
+@@ -558,6 +620,9 @@ def get_current_board() -> str:
      for candidate in (
          (_CURRENT_BOARD_OVERRIDE.get() or "").strip(),
          os.environ.get("HERMES_KANBAN_BOARD", "").strip(),

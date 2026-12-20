@@ -1,8 +1,8 @@
 diff --git a/approval/gate.py b/approval/gate.py
-index 6bdc69d9..d6de9717 100644
+index d1ac546f..2abbf1ed 100644
 --- a/approval/gate.py
 +++ b/approval/gate.py
-@@ -1217,6 +1217,22 @@ def _smart_gate(spec: _GateSpec, command: str, description: str, pattern_key: st
+@@ -1224,6 +1224,22 @@ def _smart_gate(spec: _GateSpec, command: str, description: str, pattern_key: st
      verdict = _smart_verdict(command, description, pattern_key, pattern_keys, session_key)
      if verdict == "approve":
          _reset_denials(session_key)
@@ -26,10 +26,10 @@ index 6bdc69d9..d6de9717 100644
          return {"approved": True, "message": None, "smart_approved": True, "description": description}, False
      if verdict != "deny":
 diff --git a/gateway/run.py b/gateway/run.py
-index 5bf9432e..d690082a 100644
+index 18e023d8..cf5ff7e6 100644
 --- a/gateway/run.py
 +++ b/gateway/run.py
-@@ -1512,8 +1512,25 @@ def _multiplex_profile_homes(config: object) -> list[tuple[str, Path]]:
+@@ -1511,8 +1511,25 @@ def _multiplex_profile_homes(config: object) -> list[tuple[str, Path]]:
      reserved = getattr(config, "_runtime_profile_homes", None)
      if reserved is not None:
          return list(reserved)
@@ -57,7 +57,7 @@ index 5bf9432e..d690082a 100644
  
  
  def _cron_tick_profile_homes(config: object) -> list[tuple[str, Path]]:
-@@ -1589,8 +1606,14 @@ def _handoff_watch_scopes(runner: object) -> list:
+@@ -1588,8 +1605,14 @@ def _handoff_watch_scopes(runner: object) -> list:
      try:
          config = getattr(runner, "config", None)
          if config is not None and getattr(config, "multiplex_profiles", False):
@@ -89,10 +89,10 @@ index ff717a76..3195bd19 100644
          return True
      except Exception as exc:  # pragma: no cover - defensive
 diff --git a/tools/calls.py b/tools/calls.py
-index c776d913..f0ddcf19 100644
+index 5c1ccdc1..8e2bd594 100644
 --- a/tools/calls.py
 +++ b/tools/calls.py
-@@ -272,6 +272,27 @@ def _pre_dispatch_guards(function_name: str, function_args: dict[str, Any], skip
+@@ -275,6 +275,27 @@ def _pre_dispatch_guards(function_name: str, function_args: dict[str, Any], skip
              logger.debug("pre_tool_call hook error: %s", _hook_err)
          if block_message is not None:
              return function_args, (tool_error(block_message), "plugin_block", block_message)

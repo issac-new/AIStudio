@@ -1,8 +1,8 @@
 diff --git a/agent/conversation_loop.py b/agent/conversation_loop.py
-index c36bc262..2d81bc82 100644
+index 42e21cae..343540ca 100644
 --- a/agent/conversation_loop.py
 +++ b/agent/conversation_loop.py
-@@ -136,6 +136,18 @@ def _review_input_budget_exhausted(agent: Any) -> bool:
+@@ -137,6 +137,18 @@ def _review_input_budget_exhausted(agent: Any) -> bool:
      return isinstance(used, int) and not isinstance(used, bool) and used >= budget
  
  
@@ -21,7 +21,7 @@ index c36bc262..2d81bc82 100644
  def _maybe_inject_run_budget_wrapup(agent: Any, messages: list[dict[str, Any]]) -> bool:
      """Inject the one-time wall-clock wrap-up notice when past 80% of budget.
  
-@@ -1738,6 +1750,20 @@ def _run_conversation_turn(
+@@ -1749,6 +1761,20 @@ def _run_conversation_turn(
      if _prelude_action == "return":
          return _prelude_result
      while _prelude_action != "break" and allows_another_model_call(agent, s.api_call_count):
@@ -60,13 +60,13 @@ index 7711bc24..21bf036f 100644
  """
  
 diff --git a/agent/subagents/config.py b/agent/subagents/config.py
-index 181dd0bf..8e44d31a 100644
+index a77e1856..b8a3c941 100644
 --- a/agent/subagents/config.py
 +++ b/agent/subagents/config.py
 @@ -7,7 +7,7 @@ from contextlib import contextmanager
  from contextvars import ContextVar
  from typing import Any, Dict, Iterator, List, NamedTuple, Optional
- from utils import base_url_hostname, is_truthy_value
+ from utils import base_url_hostname, is_truthy_value, same_base_url_origin
 -from hermes_cli.config import resolve_turn_limit
 +from hermes_cli.config import TURN_LIMIT_UNLIMITED, resolve_turn_limit
  from hermes_cli.fallback_config import scoped_fallback_chain
@@ -88,10 +88,10 @@ index 181dd0bf..8e44d31a 100644
  def _get_oneshot_max_children() -> int:
      """delegation.oneshot_max_children (total children per finite one-shot session; 0 = unlimited)."""
 diff --git a/cli.py b/cli.py
-index a924e1af..5449f373 100644
+index b46041d8..fb7feae8 100644
 --- a/cli.py
 +++ b/cli.py
-@@ -1772,7 +1772,7 @@ def main(
+@@ -1774,7 +1774,7 @@ def main(
          reasoning: Reasoning effort for this run (none|minimal|low|medium|high|xhigh|max|ultra). Overrides agent.reasoning_effort.
          api_key: API key for authentication
          base_url: Base URL for the API
@@ -114,7 +114,7 @@ index fa14fc09..087f706f 100644
          "Optional wall-clock budget in seconds for each conversation run. "
          "At 80%% elapsed the agent gets a one-time wrap-up notice, and "
 diff --git a/hermes_cli/config.py b/hermes_cli/config.py
-index 54b841db..a7300bf3 100644
+index 99982478..0cc88bf6 100644
 --- a/hermes_cli/config.py
 +++ b/hermes_cli/config.py
 @@ -1540,12 +1540,19 @@ def _canonicalize_config(config: dict[str, Any]) -> dict[str, Any]:
@@ -139,7 +139,7 @@ index 54b841db..a7300bf3 100644
      # bool is a subclass of int; reject explicitly so True/False don't become 1/0.
      if raw is None or isinstance(raw, bool):
 diff --git a/hermes_cli/config_defaults.py b/hermes_cli/config_defaults.py
-index b28206c2..f427b3f8 100644
+index 26af08ce..1add6a46 100644
 --- a/hermes_cli/config_defaults.py
 +++ b/hermes_cli/config_defaults.py
 @@ -57,8 +57,9 @@ DEFAULT_CONFIG: dict[str, Any] = {
@@ -155,7 +155,7 @@ index b28206c2..f427b3f8 100644
          # Optional one-time model-visible checkpoint warning before a finite turn cap is exhausted.
          # null = off; set a ratio strictly between 0 and 1 (for example, 0.75).
 diff --git a/run_agent.py b/run_agent.py
-index 4a417b77..e39573fc 100644
+index 29a510f9..873c4ec4 100644
 --- a/run_agent.py
 +++ b/run_agent.py
 @@ -240,7 +240,7 @@ class AIAgent(

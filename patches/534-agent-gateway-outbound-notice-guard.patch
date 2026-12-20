@@ -173,10 +173,10 @@ index 00000000..fb247d89
 +        for key in [k for k, until in self._cooldown_until.items() if until <= idle_cutoff]:
 +            del self._cooldown_until[key]
 diff --git a/gateway/platforms/base.py b/gateway/platforms/base.py
-index 418617d3..f31110a2 100644
+index 72b48160..e2c5f75d 100644
 --- a/gateway/platforms/base.py
 +++ b/gateway/platforms/base.py
-@@ -3375,6 +3375,9 @@ class BasePlatformAdapter(_SessionModelSettingsMixin, ABC):
+@@ -3369,6 +3369,9 @@ class BasePlatformAdapter(_SessionModelSettingsMixin, ABC):
          thread_meta = _thread_metadata_for_event(event)
          response = await handler(event)
          text, eph_ttl = self._unwrap_ephemeral(response)
@@ -186,7 +186,7 @@ index 418617d3..f31110a2 100644
          if not text:
              return
          if log_cmd is not None:
-@@ -3383,6 +3386,33 @@ class BasePlatformAdapter(_SessionModelSettingsMixin, ABC):
+@@ -3377,6 +3380,33 @@ class BasePlatformAdapter(_SessionModelSettingsMixin, ABC):
          if eph_ttl > 0 and result.success and result.message_id:
              self._schedule_ephemeral_delete(event.source.chat_id, result.message_id, eph_ttl)
  

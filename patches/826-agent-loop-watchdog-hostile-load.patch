@@ -1,5 +1,5 @@
 diff --git a/gateway/config.py b/gateway/config.py
-index 3625d217..a0398432 100644
+index a4551868..4aba0a7a 100644
 --- a/gateway/config.py
 +++ b/gateway/config.py
 @@ -16,6 +16,8 @@ from enum import Enum

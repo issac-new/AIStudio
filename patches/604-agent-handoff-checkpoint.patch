@@ -190,7 +190,7 @@ index 00000000..42078859
 +    )
 +    return "\n".join(lines)
 diff --git a/gateway/platforms/api_server.py b/gateway/platforms/api_server.py
-index 34b4ae97..8ae1cad5 100644
+index b8a8ea74..9f15323b 100644
 --- a/gateway/platforms/api_server.py
 +++ b/gateway/platforms/api_server.py
 @@ -2724,6 +2724,14 @@ class APIServerAdapter(OpenAICompatRoutesMixin, BasePlatformAdapter):
@@ -243,10 +243,10 @@ index 3945acfd..663f1ba1 100644
      except Exception:  # noqa: BLE001 - 轮换面故障绝不冒泡
          logger.warning("session rotation check failed", exc_info=True)
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index 61731f9b..9cc80007 100644
+index 0c13e426..092cb540 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
-@@ -3998,6 +3998,12 @@ def build_worker_context(conn: sqlite3.Connection, task_id: str) -> str:
+@@ -3985,6 +3985,12 @@ def build_worker_context(conn: sqlite3.Connection, task_id: str) -> str:
      _ctx_checkpoint_recap(lines, task_id, task)
      _ctx_role_history(lines, conn, task, now)
      _ctx_comments(lines, list_comments(conn, task_id), now)

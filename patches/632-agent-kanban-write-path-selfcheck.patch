@@ -1,5 +1,5 @@
 diff --git a/hermes_cli/kanban.py b/hermes_cli/kanban.py
-index 8b8b8d78..a0066fad 100644
+index ef5b91ac..1779c40b 100644
 --- a/hermes_cli/kanban.py
 +++ b/hermes_cli/kanban.py
 @@ -782,6 +782,15 @@ def _rows_by_task(conn, table: str, ids: list[str]) -> dict[str, list]:
@@ -19,10 +19,10 @@ index 8b8b8d78..a0066fad 100644
      """List active diagnostics on the board via the same rule engine the dashboard uses."""
      from hermes_cli import kanban_diagnostics as kd
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index 0915c100..cd271522 100644
+index b803c128..b40f3df8 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
-@@ -4439,3 +4439,72 @@ from hermes_cli.kanban_db_dispatch import (
+@@ -4426,3 +4426,72 @@ from hermes_cli.kanban_db_dispatch import (
      _worker_survived_termination,
      _worker_terminal_timeout_env,
  )
@@ -96,10 +96,10 @@ index 0915c100..cd271522 100644
 +            pass
 +    return report
 diff --git a/hermes_cli/kanban_parser.py b/hermes_cli/kanban_parser.py
-index b9dbaee1..3f4eae7e 100644
+index cae878f2..ed6e3f8e 100644
 --- a/hermes_cli/kanban_parser.py
 +++ b/hermes_cli/kanban_parser.py
-@@ -291,6 +291,8 @@ _SPECS = [
+@@ -289,6 +289,8 @@ _SPECS = [
               help="Release any active claim before reassigning (required if task is running)"),
          _RECLAIM_REASON,
      ], help="Reassign a task to a different profile, optionally reclaiming first"),

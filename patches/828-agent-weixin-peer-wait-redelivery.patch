@@ -88,10 +88,10 @@ index a7960002..f3b74809 100644
                  adapter.gateway_runner, "_redeliver_failed_obligations_for_platform", None)
              live = adapter._final_delivery_adapter(event.source)
 diff --git a/gateway/run_inbound.py b/gateway/run_inbound.py
-index 6e7d5b9d..21c015f7 100644
+index 6aa8262f..8a4d473d 100644
 --- a/gateway/run_inbound.py
 +++ b/gateway/run_inbound.py
-@@ -1363,9 +1363,31 @@ class GatewayInboundMixin(
+@@ -1365,9 +1365,31 @@ class GatewayInboundMixin(
              ack.cancel()
              await asyncio.gather(ack, return_exceptions=True)
  
@@ -124,10 +124,10 @@ index 6e7d5b9d..21c015f7 100644
          _admitted = await self._hm_admit_event(event)
          if _admitted is None:
 diff --git a/gateway/run_startup.py b/gateway/run_startup.py
-index 38312295..5408d748 100644
+index 773b9610..b031a750 100644
 --- a/gateway/run_startup.py
 +++ b/gateway/run_startup.py
-@@ -672,7 +672,7 @@ class GatewayStartupMixin:
+@@ -677,7 +677,7 @@ class GatewayStartupMixin:
          # No early return on an empty claim: the boot sweep may have ADOPTED flood-refused rows that are
          # not due yet, and those still need their timer armed below.
          try:
@@ -136,7 +136,7 @@ index 38312295..5408d748 100644
          except Exception:
              logger.debug("delivery ledger import failed", exc_info=True)
              return 0
-@@ -714,7 +714,14 @@ class GatewayStartupMixin:
+@@ -719,7 +719,14 @@ class GatewayStartupMixin:
                      await self._release_runtime_claim_quiet(
                          row["obligation_id"], "failed to refund unsent relay obligation %s", error=error)
                  else:
@@ -152,7 +152,7 @@ index 38312295..5408d748 100644
          # Whatever is still waiting on a flood penalty or a retry backoff (adopted at boot, skipped as not
          # yet due, refused again just now) gets a timer, so no rejected reply waits for the next restart.
          with _log_suppressed(logging.DEBUG, "arming flood redelivery timers failed", exc_info=True):
-@@ -771,6 +778,113 @@ class GatewayStartupMixin:
+@@ -776,6 +783,113 @@ class GatewayStartupMixin:
                  row["obligation_id"], row.get("last_error") or "send_path_degraded") for row in owned])
              raise
  
@@ -267,10 +267,10 @@ index 38312295..5408d748 100644
          from gateway.run_restored_delivery import resume_pending_candidates
          return resume_pending_candidates(self, platform)
 diff --git a/persistence/authority/coordination.py b/persistence/authority/coordination.py
-index 03995e03..8296fe0c 100644
+index fb35f9ac..fa7b34b9 100644
 --- a/persistence/authority/coordination.py
 +++ b/persistence/authority/coordination.py
-@@ -45,6 +45,7 @@ __all__ = [
+@@ -46,6 +46,7 @@ __all__ = [
      "OBLIGATION_FLOOD_MARKER",
      "OBLIGATION_MAX_ATTEMPTS",
      "OBLIGATION_MAX_ROWS",
@@ -278,7 +278,7 @@ index 03995e03..8296fe0c 100644
      "OBLIGATION_RECONNECTED_MARKER",
      "OBLIGATION_RETENTION_SECONDS",
      "OBLIGATION_STALE_AFTER_SECONDS",
-@@ -71,6 +72,8 @@ __all__ = [
+@@ -72,6 +73,8 @@ __all__ = [
      "cancelled_delegation_payload",
      "flood_not_before",
      "is_flood_error",
@@ -287,7 +287,7 @@ index 03995e03..8296fe0c 100644
      "turn_lease_holder_pid",
  ]
  
-@@ -127,6 +130,9 @@ OBLIGATION_RECONNECTED_MARKER = ("♻️ Recovered reply — the messaging platf
+@@ -130,6 +133,9 @@ OBLIGATION_RECONNECTED_MARKER = ("♻️ Recovered reply — the messaging platf
  #: The marker a claimed flood-refused row carries.
  OBLIGATION_FLOOD_MARKER = ("♻️ Recovered reply — the messaging platform's rate limit refused the original, so part of "
                             "it may already have arrived above:\n\n")
@@ -297,7 +297,7 @@ index 03995e03..8296fe0c 100644
  
  _FLOOD_ERROR_PREFIX = "flood_control:"
  _FLOOD_RETRY_DEFAULT_SECONDS = 60.0
-@@ -159,6 +165,17 @@ def is_flood_error(error: Any) -> bool:
+@@ -162,6 +168,17 @@ def is_flood_error(error: Any) -> bool:
      return text.startswith(_FLOOD_ERROR_PREFIX) or _raw_flood_wait(text) is not None
  
  
@@ -315,7 +315,7 @@ index 03995e03..8296fe0c 100644
  def _flood_wait_seconds(error: Any) -> float:
      text = str(error or "").strip().lower()
      wait = _FLOOD_RETRY_DEFAULT_SECONDS
-@@ -430,7 +447,7 @@ class FinishedDelegationRow:
+@@ -433,7 +450,7 @@ class FinishedDelegationRow:
  
  @dataclass(frozen=True, slots=True)
  class ClaimedObligation:
@@ -324,7 +324,7 @@ index 03995e03..8296fe0c 100644
  
      obligation_id: str
      session_key: str
-@@ -446,6 +463,7 @@ class ClaimedObligation:
+@@ -449,6 +466,7 @@ class ClaimedObligation:
      last_error: Optional[str] = None
      adopted: bool = False
      not_before: Optional[float] = None
@@ -332,7 +332,7 @@ index 03995e03..8296fe0c 100644
      routing_metadata: Optional[str] = None
  
  
-@@ -646,6 +664,14 @@ class CoordinationRepository(SubagentLedger, Protocol):
+@@ -652,6 +670,14 @@ class CoordinationRepository(SubagentLedger, Protocol):
          """``owner.started_at`` None returns () without store access; one write over ``due`` in order, each row re-checked unchanged (state, platform, profile, exact owner, ``updated_at``, ``last_error``, ``attempts``), exhausted abandoned, not yet due skipped, else claimed with the reconnect (or flood) marker."""
          ...
  

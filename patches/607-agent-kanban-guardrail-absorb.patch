@@ -1,8 +1,8 @@
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index 9cc80007..0915c100 100644
+index 092cb540..b803c128 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
-@@ -152,6 +152,101 @@ def _assert_not_delegated_child_mutation(path: str | Path | None = None) -> None
+@@ -153,6 +153,101 @@ def _assert_not_delegated_child_mutation(path: str | Path | None = None) -> None
          raise PermissionError("delegate_task child contexts cannot mutate Kanban tasks or boards")
  
  

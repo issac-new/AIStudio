@@ -1,8 +1,8 @@
 diff --git a/agent/tool_executor.py b/agent/tool_executor.py
-index 7f61ab63..45f84318 100644
+index c509d85b..3d7eaea4 100644
 --- a/agent/tool_executor.py
 +++ b/agent/tool_executor.py
-@@ -82,6 +82,22 @@ logger = logging.getLogger(__name__)
+@@ -87,6 +87,22 @@ logger = logging.getLogger(__name__)
  _pairing_tool_call_id = coalesce_tool_call_id  # canonical id used by the persisted assistant message
  
  
@@ -25,19 +25,19 @@ index 7f61ab63..45f84318 100644
  def _tc_name(tool_call: Any) -> str:
      return getattr(getattr(tool_call, "function", None), "name", "") or "tool"
  
-@@ -1172,6 +1188,7 @@ def _commit_tool_result(
-             function_result = agent._append_guardrail_observation(
-                 function_name, function_args, function_result, failed=is_error, tool_call_id=tool_call_id,
-             )
+@@ -1151,6 +1167,7 @@ def _commit_tool_result(
+         if not blocked:
+             function_result = (guardrail or agent._append_guardrail_observation)(
+                 function_name, function_args, function_result, failed=is_error, tool_call_id=tool_call_id)
 +        _tool_audit_append(function_name, is_error, tool_duration)
          if is_error:
              logger.warning("Tool %s returned error (%.2fs): %s", function_name, tool_duration, error_preview(function_result))
          elif success_log_chars is not None:
-@@ -1465,6 +1482,7 @@ class _ConcurrentBatch:
+@@ -1477,6 +1494,7 @@ class _ConcurrentBatch:
              logger.info(
                  "tool %s completed (%.2fs, %d chars)", ref.name, duration, result_chars
              )
 +        _tool_audit_append(ref.name, is_error, duration)
-         return _ToolOutcome(ref, result, duration, is_error, blocked, data_use)
+         return _ToolOutcome(ref, result, duration, is_error, blocked, facts)
  
      def run_worker(self, index: int, start_order: int) -> None:

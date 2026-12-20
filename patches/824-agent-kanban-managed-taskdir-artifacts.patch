@@ -1,8 +1,8 @@
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index ae2d60b7..c5044bc0 100644
+index ad22a430..587561c2 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
-@@ -1448,7 +1448,7 @@ def _normalize_required_capabilities(tags: Optional[Iterable[str]]) -> Optional[
+@@ -1447,7 +1447,7 @@ def _normalize_required_capabilities(tags: Optional[Iterable[str]]) -> Optional[
  def create_task(
      conn: sqlite3.Connection, *, title: str, body: Optional[str] = None,
      assignee: Optional[str] = None, created_by: Optional[str] = None,
@@ -11,7 +11,7 @@ index ae2d60b7..c5044bc0 100644
      branch_name: Optional[str] = None, tenant: Optional[str] = None, priority: int = 0,
      parents: Iterable[str] = (), triage: bool = False, idempotency_key: Optional[str] = None,
      max_runtime_seconds: Optional[int] = None, skills: Optional[Iterable[str]] = None,
-@@ -3723,12 +3723,37 @@ def _stage_completion_artifacts(
+@@ -3710,12 +3710,37 @@ def _stage_completion_artifacts(
      re-raises."""
      _persist_scratch_completion_artifacts(conn, task_id, metadata)
      staged = [Path(stored_path) for stored_path in metadata.pop("_staged_artifacts", [])]

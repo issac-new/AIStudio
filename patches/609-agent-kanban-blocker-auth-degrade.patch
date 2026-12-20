@@ -1,8 +1,8 @@
 diff --git a/hermes_cli/kanban_db_dispatch.py b/hermes_cli/kanban_db_dispatch.py
-index f1e86d32..56893b05 100644
+index 39b29777..81de6fda 100644
 --- a/hermes_cli/kanban_db_dispatch.py
 +++ b/hermes_cli/kanban_db_dispatch.py
-@@ -125,6 +125,12 @@ class DispatchResult:
+@@ -123,6 +123,12 @@ class DispatchResult:
      Reclaim/promotion bookkeeping still ran; deferred tasks stay queued."""
  
  
@@ -15,7 +15,7 @@ index f1e86d32..56893b05 100644
  def describe_suppression(results: Iterable[Optional[DispatchResult]]) -> str:
      """One line naming why the tick(s) held ready work back, or ``""``.
  
-@@ -2001,6 +2007,29 @@ def _dispatch_lane_task(
+@@ -1999,6 +2005,29 @@ def _dispatch_lane_task(
          if not dry_run:
              with _kb.write_txn(conn):
                  _kb._append_event(conn, task_id, "respawn_guarded", {"reason": guard_reason})

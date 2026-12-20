@@ -1,8 +1,8 @@
 diff --git a/hermes_cli/goals/manager.py b/hermes_cli/goals/manager.py
-index 401ec62a..e2170dfe 100644
+index af7ee02c..1e345136 100644
 --- a/hermes_cli/goals/manager.py
 +++ b/hermes_cli/goals/manager.py
-@@ -776,6 +776,60 @@ def load_goal(session_id: str) -> Optional[GoalState]:
+@@ -777,6 +777,60 @@ def load_goal(session_id: str) -> Optional[GoalState]:
          return None
  
  
@@ -60,21 +60,21 @@ index 401ec62a..e2170dfe 100644
 +        logger.debug("GoalManager: alignment ledger upsert failed (fail-soft): %s", exc)
 +
 +
- def save_goal(session_id: str, state: GoalState) -> None:
-     """Persist a goal to the session store. No-op if the store is unavailable."""
-     if not session_id:
-@@ -1399,6 +1453,7 @@ class GoalManager:
+ def _write_goal(db, key: str, state: GoalState, new_blocker: bool, *, expected: str | None = None) -> bool:
+     if new_blocker:
+         def encode(seq: int) -> str:
+@@ -1386,6 +1440,7 @@ class GoalManager:
              max_turns=int(max_turns) if max_turns else self.default_max_turns,
              contract=contract if contract is not None else GoalContract(),
          )
 +        _alignment_ledger_upsert(self.session_id, goal, self._state.contract)
          return self._save()
  
-     def set_contract(self, contract: GoalContract) -> Optional[GoalState]:
-@@ -1406,6 +1461,7 @@ class GoalManager:
-         if self._state is None:
+     def edit(self, text: str, *, expected_title: str) -> GoalState:
+@@ -1430,6 +1485,7 @@ class GoalManager:
              return None
          self._state.contract = contract or GoalContract()
+         self._state.evidence.clear()
 +        _alignment_ledger_upsert(self.session_id, self._state.goal, self._state.contract)
          return self._save()
  

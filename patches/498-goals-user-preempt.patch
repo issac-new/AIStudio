@@ -1,8 +1,8 @@
 diff --git a/hermes_cli/goals/manager.py b/hermes_cli/goals/manager.py
-index 7c9f5224..87449a55 100644
+index a0a7981d..13d4abcf 100644
 --- a/hermes_cli/goals/manager.py
 +++ b/hermes_cli/goals/manager.py
-@@ -1135,6 +1135,35 @@ def last_user_message_from_db(session_id: Optional[str]) -> Any:
+@@ -1121,6 +1121,35 @@ def last_user_message_from_db(session_id: Optional[str]) -> Any:
          return ""
  
  
@@ -36,11 +36,11 @@ index 7c9f5224..87449a55 100644
 +
 +
  def gather_background_processes(task_id: Optional[str] = None, *, owner_task_id: Optional[str] = None) -> list[dict[str, Any]]:
-     """Fail-safe snapshot of RUNNING ``process_registry`` sessions for the judge; ``[]`` on any error
-     so the loop degrades to its pre-wait-barrier behavior.
-@@ -1810,6 +1839,15 @@ class GoalManager:
-         if self.is_waiting():
-             return self._waiting_decision(state)
+     """Fail-safe snapshot of RUNNING ``process_registry`` sessions; ``[]`` on any error. NOT a /goal
+     input: background processes never hold, park or wake the goal loop (``evaluate_after_turn``
+@@ -1868,6 +1897,15 @@ class GoalManager:
+         if live > 0:
+             return self._subagents_decision(live)
  
 +        # GOAL-05 让位（overlay patch 498）：用户在自治轮期间插话 → 暂停让位，
 +        # 用户消息驱动下一轮（自治 continuation 不抢跑）。

@@ -1,5 +1,5 @@
 diff --git a/agent/lsp/client.py b/agent/lsp/client.py
-index 2f67e71b..16049832 100644
+index 85521b95..724a89db 100644
 --- a/agent/lsp/client.py
 +++ b/agent/lsp/client.py
 @@ -526,6 +526,14 @@ class LSPClient:
@@ -18,19 +18,19 @@ index 2f67e71b..16049832 100644
          self._require_open(method)
          try:
 diff --git a/agent/lsp/manager.py b/agent/lsp/manager.py
-index 3b64f51f..848d0ce9 100644
+index 48df1ead..7c214b1c 100644
 --- a/agent/lsp/manager.py
 +++ b/agent/lsp/manager.py
-@@ -21,7 +21,7 @@ import time
- from typing import Any, Callable, Dict, List, Optional, Tuple
+@@ -22,7 +22,7 @@ from dataclasses import dataclass
+ from typing import Any, Callable, Optional
  
  from agent.lsp import eventlog
--from agent.lsp.client import DIAGNOSTICS_DOCUMENT_WAIT, LSPClient, _diagnostic_key as _diag_key
+-from agent.lsp.client import DIAGNOSTICS_DOCUMENT_WAIT, LSPClient
 +from agent.lsp.client import DIAGNOSTICS_DOCUMENT_WAIT, LSPClient, _diagnostic_key as _diag_key, file_uri
  from agent.lsp.edit_check import EditChecks
  from agent.lsp.servers import (
-     SERVERS, UNTRUSTED_SAFE_SERVERS, ServerContext, ServerDef, custom_servers, language_id_for, servers_for_file,
-@@ -30,6 +30,9 @@ from agent.lsp.workspace import clear_cache, is_trusted_workspace, operator_work
+     SERVERS, UNTRUSTED_SAFE_SERVERS, ServerContext, ServerDef, custom_servers, resolve_command, servers_for_file,
+@@ -33,6 +33,9 @@ from agent.lsp.workspace import (
  
  logger = logging.getLogger("agent.lsp.manager")
  
@@ -38,12 +38,63 @@ index 3b64f51f..848d0ce9 100644
 +_NO_CLIENT = object()
 +
  DEFAULT_IDLE_TIMEOUT = 600  # seconds; servers idle for >10min get reaped
- _DELTA_BASELINE_CAP = 256  # per-file pre-write snapshots; paths never written again would otherwise live forever (#62950)
  MIN_IDLE_TIMEOUT = 30  # floor for config values; must exceed any per-op wait budget
-@@ -456,6 +459,116 @@ class LSPService:
-             eventlog.log_clean(server_id, file_path)
-         return diags
  
+@@ -471,6 +474,187 @@ class LSPService:
+         return edit_check.start(self, file_path, server=resolved.server, pre_text=pre_text, post_text=post_text,
+                                 owner=owner, carry=carry)
+ 
++    def _set_delta_baseline(self, abs_path: str, diags: _Diags) -> None:
++        """Store a baseline, refreshing recency (pop + reinsert) so eviction tracks write order.
++        Callers run on arbitrary threads; the multi-step mutation needs the lock (callers don't hold it)."""
++        with self._state_lock:
++            self._delta_baseline.pop(abs_path, None)
++            self._delta_baseline[abs_path] = diags
++            while len(self._delta_baseline) > _DELTA_BASELINE_CAP:
++                del self._delta_baseline[next(iter(self._delta_baseline))]
++
++    def get_diagnostics_sync(
++        self, file_path: str, *, delta: bool = True, timeout: Optional[float] = None,
++        line_shift: Optional[Callable[[int], Optional[int]]] = None,
++    ) -> _Diags:
++        """Synchronously open ``file_path``, wait for diagnostics, return them.  Never raises.
++
++        With ``delta`` (default) the result excludes the :meth:`snapshot_baseline`; ``line_shift`` (from
++        :func:`agent.lsp.range_shift.build_line_shift`) remaps that baseline into post-edit coordinates
++        first, so pre-existing diagnostics that merely moved don't look introduced by this edit.
++        ``[]`` when LSP is disabled, nothing matches, or the server can't be spawned.
++        """
++        if not self.enabled_for(file_path):
++            return []
++        srv = self._server_for(file_path)
++        server_id = srv.server_id  # enabled_for guarantees a match
++        try:
++            budget = self._wait_budget(file_path)
++            t = timeout if timeout is not None else budget + 2.0
++            diags = self._loop.run(self._open_and_wait_async(file_path, budget=budget, srv=srv), timeout=t)
++        except Exception as e:
++            if isinstance(e, asyncio.TimeoutError):
++                eventlog.log_timeout(server_id, file_path)
++                logger.debug("LSP diagnostics timeout for %s: %s", file_path, e)
++            else:
++                eventlog.log_server_error(server_id, file_path, e)
++                logger.debug("LSP diagnostics fetch failed for %s: %s", file_path, e)
++            self._mark_broken_for_file(file_path, e, srv)
++            return []
++        if diags is None:
++            # Server alive but no verdict on the post-edit content in budget (common for tsserver on big
++            # projects).  Report "no data" rather than stale stores — that would be the ghost-diagnostics
++            # bug.  Not marked broken: slow is not dead.
++            eventlog.log_timeout(server_id, file_path, kind="fresh diagnostics")
++            return []
++        if delta:
++            diags = self._apply_delta(file_path, diags, line_shift)
++        if diags:
++            eventlog.log_diagnostics(server_id, file_path, len(diags))
++        else:
++            eventlog.log_clean(server_id, file_path)
++        return diags
++
 +    # ── Read-only navigation (P2, 2026-09-24: agent-callable LSP) ──────────────
 +    # Mirrors MiMo-Code tool/lsp.ts: five read-only operations exposed to the
 +    # model. Writes stay on write_file/patch; navigation never mutates docs.
@@ -154,9 +205,29 @@ index 3b64f51f..848d0ce9 100644
 +            result = await client.navigation_request(method, params, timeout=max(wait, 1.0))
 +        return result
 +
-     def _apply_delta(self, file_path: str, diags: _Diags, line_shift: Optional[Callable[[int], Optional[int]]]) -> _Diags:
-         """Drop diagnostics present in the pre-write baseline, then roll the baseline forward."""
-         abs_path = os.path.abspath(file_path)
++    def _apply_delta(self, file_path: str, diags: _Diags, line_shift: Optional[Callable[[int], Optional[int]]]) -> _Diags:
++        """Drop diagnostics present in the pre-write baseline, then roll the baseline forward."""
++        abs_path = os.path.abspath(file_path)
++        baseline = self._delta_baseline.get(abs_path) or []
++        if baseline:
++            if line_shift is not None:
++                # Entries that map into a deleted region drop out — they no longer apply.
++                from agent.lsp.range_shift import shift_baseline
++                baseline = shift_baseline(baseline, line_shift)
++            seen = {_diag_key(d) for d in baseline}
++            diags = [d for d in diags if _diag_key(d) not in seen]
++        # Roll the baseline forward so the next call is a delta against this state.
++        try:
++            fresh = self._loop.run(self._current_diags_async(file_path), timeout=2.0) or []
++        except Exception:
++            fresh = []
++        if fresh:
++            self._set_delta_baseline(abs_path, fresh)
++        return diags
++
+     def _detach_broken(self, file_path: str, exc: BaseException,
+                        srv: Optional[ServerDef] = None) -> Optional[LSPClient]:
+         """Mark the file's ``(server_id, root)`` pair broken after an outer timeout/error, drop its
 diff --git a/tests/tools/test_lsp_tool.py b/tests/tools/test_lsp_tool.py
 new file mode 100644
 index 00000000..0113b3bd

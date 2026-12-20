@@ -1,5 +1,5 @@
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index cfd52b57..533e617f 100644
+index b959f052..ac5464a7 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
 @@ -15,6 +15,7 @@ locks). Schema: tasks, task_links, task_comments, task_events, task_runs, attach
@@ -10,7 +10,7 @@ index cfd52b57..533e617f 100644
  import json
  import math
  import os
-@@ -2178,6 +2179,31 @@ def _synthesize_ended_run(
+@@ -2165,6 +2166,31 @@ def _synthesize_ended_run(
  
  # --- Dependency resolution (todo -> ready) ---
  
@@ -42,7 +42,7 @@ index cfd52b57..533e617f 100644
  def _has_sticky_block(conn: sqlite3.Connection, task_id: str) -> bool:
      """True when the newest ``blocked``/``unblocked``/``gave_up`` event says the
      block must wait for an operator: an explicit ``kanban_block`` (#28712), or a
-@@ -2357,12 +2383,13 @@ def _claim_and_open_run(
+@@ -2344,12 +2370,13 @@ def _claim_and_open_run(
          INSERT INTO task_runs (
              task_id, profile, step_key, status,
              claim_lock, claim_expires, max_runtime_seconds,

@@ -1,8 +1,8 @@
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index 533e617f..100fe9fa 100644
+index ac5464a7..72e44b7f 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
-@@ -2114,9 +2114,19 @@ def _task_status(conn: sqlite3.Connection, task_id: str) -> Optional[str]:
+@@ -2101,9 +2101,19 @@ def _task_status(conn: sqlite3.Connection, task_id: str) -> Optional[str]:
      return row["status"] if row else None
  
  
@@ -23,7 +23,7 @@ index 533e617f..100fe9fa 100644
  
  
  # Distinguishes "caller named the acting profile" (which may legitimately be
-@@ -2501,15 +2511,19 @@ def goal_run_status(
+@@ -2488,15 +2498,19 @@ def goal_run_status(
      if task is None:
          return None
      if expected_run_id is not None:
@@ -45,7 +45,7 @@ index 533e617f..100fe9fa 100644
              return "superseded"
      if task.status in {"ready", "todo"}:
          event = conn.execute(
-@@ -3791,7 +3805,10 @@ def request_changes(
+@@ -3778,7 +3792,10 @@ def request_changes(
          current_run_id = task_row["current_run_id"]
          if task_row["status"] != "running" or current_run_id is None:
              return False, "task is not in an active review run"
@@ -57,7 +57,7 @@ index 533e617f..100fe9fa 100644
              return False, "run_id mismatch"
  
          claimed_event = _latest_event(conn, task_id, "claimed", current_run_id)
-@@ -3915,6 +3932,28 @@ def _reclaim_dangling_run(
+@@ -3902,6 +3919,28 @@ def _reclaim_dangling_run(
          (task_id, *statuses),
      ).fetchone()
      if stale and stale["current_run_id"]:
@@ -86,7 +86,7 @@ index 533e617f..100fe9fa 100644
          conn.execute(
              """
              UPDATE task_runs
-@@ -3924,7 +3963,7 @@ def _reclaim_dangling_run(
+@@ -3911,7 +3950,7 @@ def _reclaim_dangling_run(
                     claim_lock = NULL, claim_expires = NULL, worker_pid = NULL
               WHERE id = ? AND ended_at IS NULL
              """,
