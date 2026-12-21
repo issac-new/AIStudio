@@ -904,3 +904,6 @@
 {"at":"2026-12-20T11:42:45Z","spec":"docs/superpowers/specs/2026-12-20-release-v1.0.34-overlay.md","receipt":"dceab66327f11e1301d6a9f79114b1a7104ec633","commit":"2df4ec0acd"}
 {"at":"2026-12-19T20:35:58Z","spec":"docs/superpowers/specs/2026-12-19-taobao-infra-overlay-absorption.md","receipt":"093e5274736f5cc862c7fafb05abae31c4418bc1","commit":"660ce076c8"}
 {"at":"2026-12-19T20:40:55Z","spec":"docs/superpowers/specs/2026-12-19-taobao-infra-overlay-absorption.md","receipt":"5f648be90e32782c02a315facc47ba879d0d3dd3","commit":"2c29449ff7"}
+{"at":"2026-12-19T19:04:06Z","spec":"docs/superpowers/specs/2026-12-19-mx-approval-queue-created-at-ms.md","receipt":"5a79b5094703cae80af541fecdf6bae3feacdf17","commit":"660ce076c8"}
+{"at":"2026-12-19T19:09:27Z","spec":"docs/superpowers/specs/2026-12-19-harness-readmodels-locale.md","receipt":"e42282b69b93c7c13b719222d48fe7d43c6cc817","commit":"22a9c06ea9"}
+{"at":"2026-12-19T19:10:08Z","spec":"docs/superpowers/specs/2026-12-19-browser-network-unconfigured-advisory.md","receipt":"e8d6366286009acd36b1ee02d8e61e956e2db6cc","commit":"90b64797f0"}

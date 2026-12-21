@@ -50,6 +50,7 @@ import {
   mcpCategoryOf,
   osSandboxAttestation,
   parseEnvList,
+  sandboxNetworkUnconfigured,
   sandboxNetworkViolation,
   sandboxPathViolation,
   sandboxRootsConfigured,
@@ -711,6 +712,9 @@ function logPolicyDecision(
     ...(verdict.policyRuleId ? { policyRuleId: verdict.policyRuleId } : {}),
     risk: riskOfCall(tool, input),
     reason: verdict.allow === false ? verdict.error.slice(0, 200) : undefined,
+    // 放行的浏览器/委托目标在网络名单未配置时没有域名约束：照常放行，账上带一条提示
+    // （吸收总账 P242「只告警」，2026-12-19 L054 后续批）。提示不是裁决，规则编号不变。
+    ...(verdict.allow === true && sandboxNetworkUnconfigured(tool, input) ? { advisory: 'network-unconfigured' as const } : {}),
   })
 }
 

@@ -1,8 +1,9 @@
-// 判断负载读数单元（2026-12-19 吸收 L054，同日真实数据后续修正）：纯函数各维度、阈值两头、截断、
-// 零数据、来源读取状态、裁决词分类与创建时刻。
+// 判断负载读数单元（2026-12-19 吸收 L054，同日真实数据后续修正与英文文案）：纯函数各维度、阈值两头、
+// 截断、零数据、来源读取状态、裁决词分类与创建时刻；中英两张文案表成对、英文回包不含汉字。
 import { describe, it, expect } from 'vitest'
 import {
   OVERSIGHT_QUERY_LIMIT,
+  OVERSIGHT_TEXT,
   OVERSIGHT_TOP_N,
   STORM_THRESHOLD_PER_SESSION_DAY,
   buildApprovalOversight,
@@ -59,7 +60,7 @@ describe('判断负载读数：零数据与按日', () => {
     const r = build([])
     expect(r.available).toBe(true)
     expect(r.sources).toEqual({ decisions: 'ok', pending: 'ok', approvalLog: 'ok' })
-    expect(r.decisions).toEqual({ available: false, analyzed: 0, total: 0, truncated: false, withoutSession: 0, allow: 0, deny: 0, approvalDemand: 0 })
+    expect(r.decisions).toEqual({ available: false, analyzed: 0, total: 0, truncated: false, withoutSession: 0, allow: 0, deny: 0, approvalDemand: 0, unrestrictedBrowser: 0 })
     expect(r.byDay).toEqual([])
     expect(r.byRule).toEqual([])
     expect(r.byTool).toEqual([])
@@ -108,6 +109,18 @@ describe('判断负载读数：零数据与按日', () => {
     expect(r.decisions.approvalDemand).toBe(2)
     expect(r.decisions.deny).toBe(4)
     expect(r.byRule.find((x) => x.rule === 'sandbox-path')).toMatchObject({ count: 1, denied: 1, approvalDemand: false })
+  })
+  it('带「网络名单未配置」提示的放行单独计数；拒绝条目与不带提示的不算（P242 只告警）', () => {
+    const r = build([
+      entry({ tool: 'browser_navigate', advisory: 'network-unconfigured' }),
+      entry({ tool: 'browser_navigate', advisory: 'network-unconfigured' }),
+      entry({ tool: 'browser_navigate' }),
+      entry({ tool: 'git', allow: false, rule: 'mode-off', advisory: 'network-unconfigured' }),
+    ])
+    expect(r.decisions).toMatchObject({ analyzed: 4, allow: 3, deny: 1, approvalDemand: 0, unrestrictedBrowser: 2 })
+    // 提示只汇成条数，不随读数外扩成明细。
+    expect(JSON.stringify(r)).not.toContain('"advisory"')
+    expect(build([entry()]).decisions.unrestrictedBrowser).toBe(0)
   })
 })
 
@@ -296,5 +309,61 @@ describe('判断负载读数：截断、积压与理由', () => {
     // 理由覆盖率只取审批历史最近 500 条，这个上限要随读数说出来。
     expect(r.limits.some((l) => l.includes('500'))).toBe(true)
     expect(r.windowDays).toBe(7)
+  })
+})
+
+describe('判断负载读数：英文文案（2026-12-19 L054 后续批）', () => {
+  const CJK = /[\u3400-\u9fff]/
+  /** 递归收集键路径，只留叶子（字符串、函数、空容器）；带参数的句子是函数叶子，必须两种语言各有一份。 */
+  const keyPaths = (o: unknown, prefix = ''): string[] => {
+    if (o === null || typeof o !== 'object') return []
+    return Object.entries(o as Record<string, unknown>).flatMap(([k, v]) => {
+      const path = `${prefix}.${k}`
+      if (typeof v === 'function') return [path]
+      if (v && typeof v === 'object') return Object.keys(v as object).length ? keyPaths(v, path) : [path]
+      return [path]
+    })
+  }
+  /** 所有文字叶子：字符串原样，函数取源码。 */
+  const leaves = (o: unknown): string[] => {
+    if (typeof o === 'string') return [o]
+    if (typeof o === 'function') return [String(o)]
+    if (o && typeof o === 'object') return Object.values(o as Record<string, unknown>).flatMap(leaves)
+    return []
+  }
+
+  it('两张文案表的键路径集合相等，英文表里没有汉字', () => {
+    const zhKeys = keyPaths(OVERSIGHT_TEXT.zh).sort()
+    const enKeys = keyPaths(OVERSIGHT_TEXT.en).sort()
+    expect(enKeys).toEqual(zhKeys)
+    // 键路径确实采到了东西（空集合对空集合也相等，那样的相等不算守门）。
+    expect(zhKeys.length).toBeGreaterThan(15)
+    expect(zhKeys).toContain('.problems.pendingSourceUnreadable')
+    expect(leaves(OVERSIGHT_TEXT.en).filter((s) => CJK.test(s))).toEqual([])
+  })
+
+  it('英文回包：回答不了的事与「没记工具名」的归并都是英文；计数照常', () => {
+    const r = build([entry({ tool: '' }), entry()], { locale: 'en' })
+    expect(r.limits).toEqual(OVERSIGHT_TEXT.en.limits)
+    expect(r.byTool.map((t) => t.tool)).toEqual(['(tool not recorded)', 'terminal_exec'])
+    expect(JSON.stringify(r)).not.toMatch(CJK)
+  })
+
+  it('中文回包逐字不变；缺省语言与显式 zh 相等', () => {
+    const implicit = build([entry({ tool: '' })])
+    const explicit = build([entry({ tool: '' })], { locale: 'zh' })
+    expect(explicit).toEqual(implicit)
+    expect(implicit.limits).toEqual(OVERSIGHT_TEXT.zh.limits)
+    expect(implicit.byTool[0].tool).toBe('（未记工具）')
+  })
+
+  it('带数量的英文说明：1 用单数，其余用复数（读不到的日文件、被跳过的坏行）', () => {
+    const p = OVERSIGHT_TEXT.en.problems
+    expect(p.ledgerBrokenLines(1)).toBe('1 corrupt decision-ledger line was skipped; counts in the window may be low')
+    expect(p.ledgerBrokenLines(2)).toBe('2 corrupt decision-ledger lines were skipped; counts in the window may be low')
+    expect(p.ledgerAllUnreadable(1, '2026-12-19')).toBe('All 1 decision-ledger day file in the window is unreadable (2026-12-19); no reading this time')
+    expect(p.ledgerAllUnreadable(2, '2026-12-18, 2026-12-19')).toBe('All 2 decision-ledger day files in the window are unreadable (2026-12-18, 2026-12-19); no reading this time')
+    expect(p.ledgerSomeUnreadable(1, '2026-12-19')).toBe('1 decision-ledger day file is unreadable (2026-12-19); counts in the window may be low')
+    expect(p.ledgerSomeUnreadable(3, 'a, b, c')).toBe('3 decision-ledger day files are unreadable (a, b, c); counts in the window may be low')
   })
 })

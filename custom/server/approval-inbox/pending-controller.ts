@@ -104,7 +104,8 @@ function writeDeferredResponse(deferredId: string, choice: string, actor: string
 
 // ── mx 审批通道（backlog ③ 审批面统一·产品侧读+裁决，2026-10-06）──
 // harness（Matrix/推演）审批请求经 <approvals>/mx-requests.jsonl 入队（每行
-// {eid,title,detail,sessionId?,profile?,createdAt}，eid=Matrix $event_id 全局幂等锚）；
+// {eid,title,detail,sessionId?,profile?,createdAt}，eid=Matrix $event_id 全局幂等锚，
+// createdAt=入队时刻的毫秒数，契约注释见 pending-sources.ts）；
 // 裁决走 mx: decide 分支写 mx-responses/<safe-eid>.json（tmp+rename 原子，与
 // fleetfile 同款），harness 侧轮询消费（③b）。防双通道重批三重幂等闸：
 // ①approved.events 行首 eid 命中（Matrix 反应通道已批）②mx-responses 响应文件在

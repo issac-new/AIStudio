@@ -3,7 +3,7 @@
      按执法顺序分节展示「判断对象 / 谁来做 / 判定 / 边界 / 超出怎样上报 / 责任人」。
      总闸关闭、来源读取失败、尚未配置都如实显示，不把「有规则」显示成「在执法」。 -->
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { governanceMessages } from '@/custom/governance/i18n'
 import {
@@ -11,15 +11,16 @@ import {
   type DecisionDeciderDto,
   type DecisionRightsDto,
   type DecisionRightsSectionDto,
+  type HarnessReadModelLocale,
 } from '@/custom/governance/api/harness'
 
 type Text = Record<string, string>
 
 const i18nCtx = useI18n()
-const L = computed<Text>(() => {
-  const loc = String((i18nCtx as { locale?: { value?: string } })?.locale?.value ?? 'zh')
-  return loc.startsWith('zh') ? governanceMessages.zh.governance.harness : governanceMessages.en.governance.harness
-})
+const isZh = computed(() => String((i18nCtx as { locale?: { value?: string } })?.locale?.value ?? 'zh').startsWith('zh'))
+const L = computed<Text>(() => (isZh.value ? governanceMessages.zh.governance.harness : governanceMessages.en.governance.harness))
+/** 取数带界面语言：行内文字（判断对象、边界、上报方式、节说明）由服务端按语言生成。 */
+const locale = (): HarnessReadModelLocale => (isZh.value ? 'zh' : 'en')
 
 const data = ref<DecisionRightsDto | null>(null)
 const error = ref('')
@@ -29,7 +30,7 @@ async function refresh(): Promise<void> {
   busy.value = true
   error.value = ''
   try {
-    data.value = await fetchDecisionRights()
+    data.value = await fetchDecisionRights(locale())
   } catch (e) {
     data.value = null
     error.value = e instanceof Error ? e.message : String(e)
@@ -97,6 +98,8 @@ function statusOf(s: DecisionRightsSectionDto): { kind: 'ok' | 'unset' | 'failed
 const fill = (v?: string): string => (v && v.trim() ? v : '—')
 
 onMounted(() => void refresh())
+// 界面语言切换后重新取数：行内文字由服务端按语言生成，不重取就是中英混排。
+watch(isZh, () => void refresh())
 </script>
 
 <template>

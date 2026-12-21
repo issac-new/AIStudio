@@ -4,10 +4,10 @@
      按工具、按会话的分布。「没有记录」与「读不到」分开显示：某个来源读不到时，由它算出的
      数字不显示成 0；都读到了但没有记录时，照实给出没有记录的提示。 -->
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { governanceMessages } from '@/custom/governance/i18n'
-import { fetchApprovalOversight, type ApprovalOversightDto } from '@/custom/governance/api/harness'
+import { fetchApprovalOversight, type ApprovalOversightDto, type HarnessReadModelLocale } from '@/custom/governance/api/harness'
 
 type Text = Record<string, string>
 
@@ -18,6 +18,8 @@ const L = computed<Text>(() => (isZh.value ? governanceMessages.zh.governance.ha
 const P = computed(() => (isZh.value
   ? { open: '（', close: '）', comma: '，', colon: '：' }
   : { open: ' (', close: ')', comma: ', ', colon: ': ' }))
+/** 取数带界面语言：行内文字（读数的局限、读取失败的说明）由服务端按语言生成。 */
+const locale = (): HarnessReadModelLocale => (isZh.value ? 'zh' : 'en')
 
 const data = ref<ApprovalOversightDto | null>(null)
 const error = ref('')
@@ -29,7 +31,7 @@ async function refresh(): Promise<void> {
   busy.value = true
   error.value = ''
   try {
-    data.value = await fetchApprovalOversight(days.value)
+    data.value = await fetchApprovalOversight(days.value, locale())
   } catch (e) {
     data.value = null
     error.value = e instanceof Error ? e.message : String(e)
@@ -72,6 +74,13 @@ const noTimestampText = computed<string>(() => {
   return n === 1 ? L.value.approvalOversightNoTimestampOne : L.value.approvalOversightNoTimestamp.replace('{n}', String(n))
 })
 const problemList = computed<string[]>(() => Object.entries(report.value?.problems ?? {}).map(([k, v]) => `${k}${P.value.colon}${v}`))
+/** 网络名单未配置时的浏览器放行条数（只告警不拦，P242）：大于 0 才提示，为 0 时判断权地图的网络节
+ *  已经写明未配置；旧服务端不带这个字段，同样不出提示。 */
+const unrestrictedBrowser = computed(() => report.value?.decisions.unrestrictedBrowser ?? 0)
+// 恰好一次时英文用单数句，理由同上。
+const unrestrictedText = computed<string>(() => (unrestrictedBrowser.value === 1
+  ? L.value.approvalOversightUnrestrictedBrowserOne
+  : L.value.approvalOversightUnrestrictedBrowser.replace('{n}', String(unrestrictedBrowser.value))))
 
 /** 等待时长按量级换单位：不足一小时显示分钟，48 小时内显示小时（刚过一天时「25.0 小时」比「1 天」有信息量），
  *  更久显示天；未来时刻（时钟偏移）服务端已按 0 计。 */
@@ -85,6 +94,8 @@ function stormText(s: { peak: { day: string; approvalDemand: number } }): string
 }
 
 onMounted(() => void refresh())
+// 界面语言切换后重新取数：读数的局限与读取失败的说明由服务端按语言生成，不重取就是中英混排。
+watch(isZh, () => void refresh())
 </script>
 
 <template>
@@ -149,6 +160,7 @@ onMounted(() => void refresh())
 
           <div v-if="!report.decisions.available" class="ao__missing" data-testid="harness-ao-nodata">{{ L.approvalOversightNoData }}</div>
           <div v-if="report.decisions.truncated" class="ao__warn" data-testid="harness-ao-truncated">{{ truncatedText }}</div>
+          <div v-if="unrestrictedBrowser > 0" class="ao__warn" data-testid="harness-ao-unrestricted-browser">{{ unrestrictedText }}</div>
           <p v-if="report.decisions.withoutSession > 0" class="ao__note" data-testid="harness-ao-without-session">{{ withoutSessionText }}</p>
 
           <div class="ao__cols">

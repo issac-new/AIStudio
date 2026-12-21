@@ -1,6 +1,6 @@
 // overlay/custom/server/toolpipeline/__tests__/enforce-gate.test.ts
 // H3 v1 执法门守门测试：三级策略链 × 总闸 × fail-open × govbus 留痕。
-import { describe, it, expect, beforeEach, afterAll } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, afterAll } from 'vitest'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -284,6 +284,46 @@ describe('预算策略文件损坏（budget-policy-unavailable）', () => {
     expect(v).toMatchObject({ allow: false })
     expect((v as { error: string }).error).not.toContain('预算策略文件损坏')
     cleanup()
+  })
+})
+
+// 吸收总账 P242「只告警」（2026-12-19 L054 后续批）：浏览器或委托目标在网络名单未配置时照常放行，
+// 决策账条目带 advisory；配了任一名单、非浏览器工具、不带地址的条目不带。提示不是裁决：规则编号与放行不变。
+describe('网络名单未配置时的放行提示（P242 只告警）', () => {
+  let decisionDir: string
+  beforeEach(() => {
+    decisionDir = mkdtempSync(join(tmpdir(), 'enforce-advisory-'))
+    _usePolicyDecisionDirForTests(decisionDir)
+    process.env.POLICY_DECISION_DIR = decisionDir
+    delete process.env.HERMES_BROWSER_ALLOWLIST
+    delete process.env.HERMES_BROWSER_DENYLIST
+    // auto 档：常规调用放行且处于执法态（既没有阶梯也没有权限档时不执法、不落账）。
+    upsertLadder({ target: 'agent-x', level: 'auto', maxRiskTier: 'high' })
+  })
+  afterEach(() => {
+    delete process.env.POLICY_DECISION_DIR
+    delete process.env.HERMES_BROWSER_ALLOWLIST
+    delete process.env.HERMES_BROWSER_DENYLIST
+    rmSync(decisionDir, { recursive: true, force: true })
+  })
+
+  const entries = () => queryPolicyDecisions({ days: 1 }).entries
+
+  it('名单未配置：浏览器导航照常放行，条目带 network-unconfigured 提示，规则编号不变', async () => {
+    const hook = ekkoEnforceGateHook()
+    expect(await hook.preExecute!('browser_navigate', { url: 'https://example.com/a' }, { profileId: 'agent-x' })).toBeUndefined()
+    expect(entries()).toHaveLength(1)
+    expect(entries()[0]).toMatchObject({ tool: 'browser_navigate', allow: true, enforcing: true, rule: 'ladder-pass', advisory: 'network-unconfigured' })
+  })
+
+  it('配了任一名单、非浏览器工具、不带地址：放行照旧，条目不带提示', async () => {
+    const hook = ekkoEnforceGateHook()
+    expect(await hook.preExecute!('browser_click', { selector: '#a' }, { profileId: 'agent-x' })).toBeUndefined()
+    expect(await hook.preExecute!('read_file', { path: '/x' }, { profileId: 'agent-x' })).toBeUndefined()
+    process.env.HERMES_BROWSER_ALLOWLIST = 'example.com'
+    expect(await hook.preExecute!('browser_navigate', { url: 'https://example.com/a' }, { profileId: 'agent-x' })).toBeUndefined()
+    expect(entries().map((e) => e.tool).sort()).toEqual(['browser_click', 'browser_navigate', 'read_file'])
+    expect(entries().every((e) => e.advisory === undefined)).toBe(true)
   })
 })
 

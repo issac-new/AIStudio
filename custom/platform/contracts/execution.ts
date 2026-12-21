@@ -111,24 +111,44 @@ export function parseEnvList(name: string, env: NodeJS.ProcessEnv = process.env)
 /** 浏览器/委托动作的 URL 提取键（裁决层可判目标域的入参形态）。 */
 const URL_KEYS = ['url', 'href', 'link', 'target_url', 'navigate_to']
 
+/** 裁决层能判目标域的工具：浏览器工具与委托动作。 */
+function targetsNetwork(tool: string): boolean {
+  return tool.startsWith('browser_') || tool === 'delegate_task'
+}
+
+/** 入参里的 http(s) 目标地址；没有就是 null（点击、按键这类动作不带地址，裁决层不判目标域）。 */
+function targetUrlOf(input: Record<string, unknown>): string | null {
+  for (const key of URL_KEYS) {
+    const v = input[key]
+    if (typeof v === 'string' && /^https?:\/\//i.test(v)) return v
+  }
+  return null
+}
+
 /** 沙箱网络边界（P1 终审挂账②，P2 Task 4 上移至契约硬边界段——与 sandboxPathViolation
  *  同段同源）：浏览器/委托工具的目标 URL 准入。配置了 HERMES_BROWSER_ALLOWLIST/
  *  DENYLIST 才生效（未配置=不假装有网络边界）；denylist 优先（browsersec 语义）；
  *  无 URL 的浏览器动作（click/press）裁决层不可判目标域，交独立 profile 隔离。
  *  返回拒绝说明串或 null。 */
 export function sandboxNetworkViolation(tool: string, input: Record<string, unknown>, env: NodeJS.ProcessEnv = process.env): string | null {
-  if (!tool.startsWith('browser_') && tool !== 'delegate_task') return null
+  if (!targetsNetwork(tool)) return null
   const allow = parseEnvList('HERMES_BROWSER_ALLOWLIST', env)
   const deny = parseEnvList('HERMES_BROWSER_DENYLIST', env)
   if (allow.length === 0 && deny.length === 0) return null
-  let url: string | null = null
-  for (const key of URL_KEYS) {
-    const v = input[key]
-    if (typeof v === 'string' && /^https?:\/\//i.test(v)) { url = v; break }
-  }
+  const url = targetUrlOf(input)
   if (!url) return null
   const decision = browserVerdict(url, { allowlist: allow, denylist: deny, isolatedProfile: true })
   return decision.verdict === 'deny' ? `${url}（${decision.reason}）` : null
+}
+
+/** 网络名单未配置时的放行提示（吸收总账 P242「只告警」，2026-12-19 L054 后续批）：浏览器/委托工具
+ *  带着 http(s) 目标地址、而白名单与黑名单都没配——这次放行没有域名约束。只提示不拦：调用照常放行，
+ *  执法门落账时在决策账条目上带 advisory。与 sandboxNetworkViolation 同一组判定前提（工具范围、
+ *  名单口径、地址键），两个名单配了任何一个就是 false。 */
+export function sandboxNetworkUnconfigured(tool: string, input: Record<string, unknown>, env: NodeJS.ProcessEnv = process.env): boolean {
+  if (!targetsNetwork(tool)) return false
+  if (parseEnvList('HERMES_BROWSER_ALLOWLIST', env).length > 0 || parseEnvList('HERMES_BROWSER_DENYLIST', env).length > 0) return false
+  return targetUrlOf(input) !== null
 }
 
 /** 已配置沙箱根非空=沙箱模式开启（terminal 证明门据此执法）。 */

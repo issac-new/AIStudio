@@ -416,7 +416,9 @@ export class ClusterInspector {
         mkdirSync(dir, { recursive: true })
         const q = join(dir, 'mx-requests.jsonl')
         if (existsSync(q) && (readFileSync(q, 'utf-8').includes(eid) || this.destructiveQueue.has(eid))) continue
-        appendFileSync(q, `${JSON.stringify({ eid, title: `集群巡检：建议重启网关（${a.detector}）`, detail: a.summary, profile: 'default', createdAt: new Date().toISOString() })}
+        // createdAt 按收件箱契约写毫秒数（pending-sources.ts 的 MxRequestEntry）；写成日期文本会让
+        // 按毫秒数消费的地方算不出等待时长（2026-12-19 L054 后续批，规格 2026-12-19-mx-approval-queue-created-at-ms.md）。
+        appendFileSync(q, `${JSON.stringify({ eid, title: `集群巡检：建议重启网关（${a.detector}）`, detail: a.summary, profile: 'default', createdAt: Date.now() })}
 `)
         this.destructiveQueue.set(eid, 'default')
         acted.push(`approval-requested:${eid}`)

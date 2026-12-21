@@ -28,10 +28,16 @@ export interface PolicyDecisionEntry {
   risk?: 'low' | 'medium' | 'high'
   /** 拒绝原因摘要（≤200 字符）。 */
   reason?: string
+  /** 放行时带的提示（不是裁决，不改变放行，规则编号不变）。network-unconfigured＝浏览器或委托
+   *  的目标在网络名单（HERMES_BROWSER_ALLOWLIST / DENYLIST）未配置时放行，没有域名约束
+   *  （吸收总账 P242「只告警」，2026-12-19 L054 后续批）。 */
+  advisory?: PolicyDecisionAdvisory
   /** 前向链字段（2026-10-21 AGT 吸收轮 B）：升级前落账的旧条目无此二字段（unchained）。 */
   prevHash?: string
   hash?: string
 }
+
+export type PolicyDecisionAdvisory = 'network-unconfigured'
 
 const DAY_CAP = 5000
 const RETAIN_DAYS = 14
