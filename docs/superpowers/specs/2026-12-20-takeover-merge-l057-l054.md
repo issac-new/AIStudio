@@ -24,6 +24,10 @@
 
 - **合并档回归（接管后最终树，`--no-cache`）**：首轮 16 面 13 过 3 环境红；**按轴复跑 4 面 4 过**——governance-budget（sunset 五条 reviewBy=2026-12-20 当日到期治理红，复核顺延 2027-03-20 后绿，工件逐一验证在位）、vitest（级联清零）、py-team（内置盘归档回血后 14Gi 过 10GB 阈值）、sim-gates（retention 抖动复跑绿）。终态：合并档 16 面全过（含 L057/L054-batch 两分支内容）。
 
+## 任务卡（借还记录）
+
+推送卡两阶段：接管推送借槽 `takeover-merge-l057-l054-20261220`（scope 首次漏 registries/** 被 scope-check 点名，--revise 补上后两门 PASS，卡哈希 6114f542）；推送完成（origin/main e318311d3e）后按字节复位 n39-1821-harness-gates-20261209（借卡父提交 297fa9afe1 的三件树态）。
+
 ## 设计文档影响
 
 DESIGN_SYNC: none——接管合并与 sunset 复核不改产品行为；两分支各自的 DESIGN 修订随其合并提交兑现。

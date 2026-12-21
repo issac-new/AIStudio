@@ -1,24 +1,26 @@
 {
-  "taskId": "takeover-merge-l057-l054-20261220",
-  "statement": "接管在途会话分支 feat/infra-overlay-l057 与 feat/l054-decisions-batch 合入主干（属主让渡）：L057 覆盖层三条＋L054 决策账三提交（含 registries 契约登记变更）；sunset 五条到期复核顺延 2027-03-20；AGENTS.md 冲突标记修复",
+  "taskId": "n39-1821-harness-gates-20261209",
+  "statement": "N39-18/19/20/21 推演守门与推送留痕硬化批——用户 2026-12-09 令「完成未做」：vitest 失败输出可见、降级与缺席放行留痕、入口清配置类 GIT 变量、钉锚夹具显式 master 分支；两守门测试＋五枚变异探针；台账回填并新增 N39-22",
   "scope": [
-    "custom/**",
-    "config/**",
-    "docs/**",
-    ".qgate/**",
+    "simharness/**",
+    "custom/__tests__/**",
+    "custom/qgate/**",
     ".swarm-yuan/**",
-    "team/**",
-    "registries/**"
+    "docs/**",
+    ".qgate/registers/**"
   ],
   "acceptance": [
-    "When 接管合并提交入库 Then 合并档回归 16 面全过（sunset 复核与内置盘回血后按轴复跑绿）"
+    "When run-gates.sh 内 vitest 返回非 0 Then 完整输出照常打印且退出码透传",
+    "When 回归矩阵降级或缺席降级放行 Then gate-deny.jsonl 各多一条带退出码的 prepush-bypass",
+    "When 带 GIT_CONFIG_PARAMETERS 进入 run-gates.sh Then 夹具环境已无该变量",
+    "When 苹果版 git 环境跑钉锚测试 Then 3 例通过"
   ],
-  "confirmedBy": "用户指令「接管在途会话分支和工作树 完成合并及清理」＋「按建议推进」",
-  "confirmedAt": "2026-12-21T03:47:07.492Z",
+  "confirmedBy": "用户 2026-12-09 对「完成未做」的指令",
+  "confirmedAt": "2026-12-09T01:51:13.860Z",
   "revisions": [
     {
-      "at": "2026-12-21T03:47:07.492Z",
-      "reason": "接管合并带入 L054/L057 批的 registries/server 契约登记变更（api-contract.json＋platform-route-policy.ts），scope 补 registries/**"
+      "at": "2026-12-09T01:51:13.860Z",
+      "reason": "登记文件自身与两道门绑定属随批机械件（N38 批同款）——补 .qgate/registers/** 与 custom/qgate/** 门绑定文件进范围"
     }
   ]
 }
