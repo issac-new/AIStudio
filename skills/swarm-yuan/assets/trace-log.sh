@@ -304,6 +304,15 @@ if [[ "$DECISION_MODE" -eq 1 ]]; then
     # semantica 溯源哈希链吸收（provenance/schemas.py:102 三字段）：决策行追加
     # seq + previous_checksum + checksum——body 篡改/行删除（后继 prev 失配）/重编号（seq 断档）
     # 三类破坏均可由 --verify-chain 检出。checksum = cksum("seq|prev|body")，写读两侧同构。
+    # P216 冻结（2026-12-20）：账本已于 2026-12-08 退役（末行 UserChallenge 退役声明），
+    # 决策改写各规格「决策记录」段——写侧 fail-closed，防止退役后再有追加（8 行流失教训）。
+    if [[ -f "$STATE_DIR/decisions.jsonl" ]]; then
+      _dec_frozen=$(tail -1 "$STATE_DIR/decisions.jsonl" 2>/dev/null || printf '')
+      if printf '%s' "$_dec_frozen" | grep -q '本账本冻结为历史'; then
+        echo "✗ trace-log: decisions.jsonl 已冻结（2026-12-08 退役声明为末行，P216）——决策写规格「决策记录」段，不在本账本留痕" >&2
+        exit 1
+      fi
+    fi
     _acquire_decision_lock || exit 0
     _dec_seq=1; _dec_prev=""
     if [[ -f "$STATE_DIR/decisions.jsonl" ]]; then

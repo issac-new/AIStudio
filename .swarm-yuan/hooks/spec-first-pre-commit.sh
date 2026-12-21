@@ -12,7 +12,7 @@
 #   SPEC_GLOB 无已批准 spec（含「## 决策记录」段且非占位）∧ SKILL.md 非 draft。
 # 放行（fail-open，与 L1 同失败哲学）：判定库/conf 缺失、开关未启用、WRITABLE_DIRS 未配、
 #   draft 骨架期、staged 为空或不触及可写区、已有已批准 spec。
-# 逃生门披露：git commit --no-verify 跳过本钩（git 标准机制）——刻意绕过由 L3 门禁与
+# 绕过说明：git commit --no-verify 机械上仍可跳过本钩（git 标准机制），但按规则 14 与 shirudo 判例③，本钩的用户可见文案不再提示该路径（2026-12-20 P217）——刻意绕过由 L3 门禁与
 #   L4 状态机 build 准入兜底，deny 落盘 gate-deny.jsonl 可审计。
 #
 # 退出码：0=放行/豁免；1=拦截。装配/卸载见 generate-skill.sh Step 9（core.hooksPath）。
@@ -104,7 +104,7 @@ if [[ "$_ds_req" == "1" && -n "$_ds_docs" ]]; then
     _e="$(printf '%s' "$_ds_violation" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' | tr -d '\r\n')"
     printf '{"ts":"%s","tool":"git-commit","target":"%s","gates":"design-sync"}\n' "$_ts" "$_e" >> "$_audit_dir/gate-deny.jsonl" 2>/dev/null || true
     echo "✗ swarm-yuan design-sync（L2 提交时强拦）: ${_ds_violation}" >&2
-    echo "  解除方式: 1) 写治理 spec（含「## 决策记录」+「设计文档影响」段）随本批提交；2) 把声明触及的设计文档修订并入本批；3) 确属无需更新——spec 声明改 DESIGN_SYNC: none 附理由（节点⑦审查背书）；4) 逃生门: git commit --no-verify（L3 门禁兜底，deny 已落盘 gate-deny.jsonl）。" >&2
+    echo "  解除方式: 1) 写治理 spec（含「## 决策记录」+「设计文档影响」段）随本批提交；2) 把声明触及的设计文档修订并入本批；3) 确属无需更新——spec 声明改 DESIGN_SYNC: none 附理由（节点⑦审查背书）。" >&2
     exit 1
   fi
 fi
@@ -137,7 +137,7 @@ if [[ -n "${_approved:-}${_governing:-}" ]]; then
           _e="$(printf '%s' "$_sec_v" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' | tr -d '\r\n')"
           printf '{"ts":"%s","tool":"git-commit","target":"%s","gates":"spec-sections"}\n' "$_ts" "$_e" >> "$_audit_dir/gate-deny.jsonl" 2>/dev/null || true
           echo "✗ swarm-yuan spec-sections（L2 提交时强拦）: ${_sec_v}" >&2
-          echo "  解除方式: 1) 补齐四段（变更/决策记录/验证/设计文档影响），「变更」「验证」须有实质内容；2) 确属存量债——把该 spec 加入 .swarm-yuan/spec-sections-baseline.txt（只许减，达标即删）；3) 逃生门: git commit --no-verify（L3 门禁兜底）。" >&2
+          echo "  解除方式: 1) 补齐四段（变更/决策记录/验证/设计文档影响），「变更」「验证」须有实质内容；2) 确属存量债——把该 spec 加入 .swarm-yuan/spec-sections-baseline.txt（只许减，达标即删）。" >&2
           exit 1
         fi
         echo "⚠ swarm-yuan spec-sections（warn）: ${_sec_v}——置 SPEC_SECTIONS_ENFORCE=block 或 conf 同名键即强拦" >&2
@@ -151,7 +151,7 @@ if [[ -n "${_approved:-}${_governing:-}" ]]; then
           _e2="$(printf '%s' "$_tc_v" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' | tr -d '\r\n')"
           printf '{"ts":"%s","tool":"git-commit","target":"%s","gates":"spec-taskcard"}\n' "$_ts2" "$_e2" >> "$ROOT/.swarm-yuan/gate-deny.jsonl" 2>/dev/null || true
           echo "✗ swarm-yuan spec-taskcard（L2 提交时强拦）: ${_tc_v}" >&2
-          echo "  解除方式: 1) 按模板补齐任务卡七项标题（完成条件/输入与来源/工作流边界/工具与副作用/结果与证据/异常与恢复/验收反例）；2) 确属存量债——该 spec 已在 .swarm-yuan/spec-taskcard-baseline.txt（只许减）；3) 逃生门: git commit --no-verify（L3 门禁兜底）。" >&2
+          echo "  解除方式: 1) 按模板补齐任务卡七项标题（完成条件/输入与来源/工作流边界/工具与副作用/结果与证据/异常与恢复/验收反例）；2) 确属存量债——该 spec 已在 .swarm-yuan/spec-taskcard-baseline.txt（只许减）。" >&2
           exit 1
         fi
         echo "⚠ swarm-yuan spec-taskcard（warn）: ${_tc_v}——置 SPEC_TASKCARD_ENFORCE=block 或 conf 同名键即强拦" >&2
@@ -169,7 +169,7 @@ if [[ -n "${_approved:-}${_governing:-}" ]]; then
             _e="spec-receipt drift: ${_l2_spec}（已合入基分支的决策记录被改写，绑定收据 ${_rc_v#drift:}）"
             printf '{"ts":"%s","tool":"git-commit","target":"%s","gates":"spec-receipt"}\n' "$_ts" "$_e" >> "$_audit_dir/gate-deny.jsonl" 2>/dev/null || true
             echo "✗ swarm-yuan spec-receipt（L2 提交时强拦）: ${_e}" >&2
-            echo "  解除方式: 1) 确认改动是被授权的决策修订——SPEC_REBIND=1 git commit 显式重绑并落痕；2) 撤回对已合入 spec 的改写；3) 逃生门: git commit --no-verify（L3 门禁兜底）。" >&2
+            echo "  解除方式: 1) 确认改动是被授权的决策修订——SPEC_REBIND=1 git commit 显式重绑并落痕；2) 撤回对已合入 spec 的改写。" >&2
             exit 1
           fi
           echo "⚠ swarm-yuan spec-receipt（warn）: ${_l2_spec} 内容与已绑定收据不符——确属授权修订请 SPEC_REBIND=1 git commit 重绑（置 SPEC_RECEIPT_ENFORCE=block 即强拦）" >&2
@@ -191,5 +191,5 @@ _e="$(printf '%s' "$_hit" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' | tr -d '\r\n')"
 printf '{"ts":"%s","tool":"git-commit","target":"%s","gates":"spec-required"}\n' "$_ts" "$_e" >> "$_audit_dir/gate-deny.jsonl" 2>/dev/null || true
 
 echo "✗ swarm-yuan spec-first（L2 提交时强拦）: staged 改动触及可写源码区（如 ${_hit}）但本变更集无已批准 spec（须含「## 决策记录」段且非占位；R109-D8 起=spec 须随本分支提交或本次 staged 携带，工作区历史 spec 不再放行）——流程强制：先 spec 再编码。" >&2
-echo "  解除方式: 1) 本分支先提交 spec（含「## 决策记录」段）或将 spec 与本次改动同提交；2) 确认改动确属源码区（否则检查 WRITABLE_DIRS 配置）；3) 显式豁免: precheck.conf 置 SPEC_REQUIRED=0 并落痕 decisions.jsonl；4) 逃生门: git commit --no-verify（git 标准机制——L3 门禁与状态机 build 准入兜底，deny 已落盘 gate-deny.jsonl）。" >&2
+echo "  解除方式: 1) 本分支先提交 spec（含「## 决策记录」段）或将 spec 与本次改动同提交；2) 确认改动确属源码区（否则检查 WRITABLE_DIRS 配置）；3) 显式豁免: precheck.conf 置 SPEC_REQUIRED=0 并把豁免决策记入本批 spec 的「决策记录」段（decisions.jsonl 已冻结，2026-12-20 P216）。" >&2
 exit 1

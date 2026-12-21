@@ -213,3 +213,20 @@ describe('spec 内容收据（漂移检测语义）', () => {
     }
   })
 })
+
+
+describe('P217 逃生口文案守门（shirudo 判例③：拒绝类报错不指绕过路）', () => {
+  // 判据（shirudo 六轮必吸收③）：L2 钩子的用户可见输出行不得提示 --no-verify 绕过路径；
+  // 变异探针=把任一输出行加回「逃生门: git commit --no-verify」必被判红（2026-12-20 实录：
+  // 五条提示移除前本文件旧态即红）。头注的绕过说明是源码注释，不在输出面，不在守门范围。
+  it('钩子与模板的输出行不含 no-verify 绕过提示', () => {
+    for (const p of [KIT_PC, ASSET_PC]) {
+      const hook = readFileSync(p, 'utf8')
+      const outLines = hook.split('\n').filter((l) => /^\s*(echo|printf)\s/.test(l))
+      expect(outLines.length, `${p} 输出行非空`).toBeGreaterThan(0)
+      for (const l of outLines) {
+        expect(l, `${p} 输出行提示绕过路径: ${l.slice(0, 100)}`).not.toMatch(/no-verify/)
+      }
+    }
+  })
+})

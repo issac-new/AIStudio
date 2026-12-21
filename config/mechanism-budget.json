@@ -977,6 +977,17 @@
         "type": "filePresent",
         "path": ".qgate/registers/debt.json"
       }
+    },
+    {
+      "id": "l2-escape-hatch-copy-guard",
+      "owner": "quality",
+      "reviewBy": "2027-03-21",
+      "retireWhen": "规则 14 退役或钩子文案守门并入生成器自检后",
+      "check": {
+        "type": "filePresent",
+        "path": "custom/__tests__/l2-kit-parity.test.ts"
+      },
+      "note": "P217（shirudo 六轮必吸收③）：L2 钩子输出行不含 no-verify 绕过提示，变异探针已验；配对降级＝本批移除五条逃生门提示（.swarm-yuan/hooks 与 assets/hooks 字节同步）"
     }
   ]
 }
