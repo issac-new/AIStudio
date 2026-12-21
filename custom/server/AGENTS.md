@@ -26,14 +26,9 @@ Koa 服务端扩展层。每个域一个目录，`*-controller.ts` 挂 REST，�
 | `executioncontract/` | 执行面契约四表（四挡权限模式/编码后端白名单/审批账本 schema/会话标识映射/事件语义/工具风险分级），正本=config/execution-contract.json；P0a 只读不写（spec 2026-11-10-execution-kernel-unification） |
 | `approval-ledger/` | 统一审批账本（P0b）：append-only JSONL，三态记录同 schema（pending/resolved/exempted 只差 decidedBy）；只记不裁，fail-soft；入口层合成点=tool-hooks（Ekko 瀑布）＋mention-dispatch（@zcode 派发），后续入口逐批接入 |
 | `toolpipeline/` | 工具执行瀑布：审计 → 结果围栏 → 技能治理 → 执法门 |
-<<<<<<< HEAD
-| `harness/` | 治理读模型（能力目录/成本账/成熟度/九层体检；`decision-rights.ts` 判断权地图与 `approval-oversight.ts` 判断负载读数，`/api/harness/decision-rights` 与 `/approval-oversight`，2026-12-19 吸收 L054；`requirement-autonomy.ts` 需求自主完成率读数，`/api/harness/requirement-autonomy`，2026-12-19 吸收 L056） |
+| `harness/` | 治理读模型（能力目录/成本账/成熟度/九层体检；`decision-rights.ts` 判断权地图与 `approval-oversight.ts` 判断负载读数，`/api/harness/decision-rights` 与 `/approval-oversight`，2026-12-19 吸收 L054，两者的文案随 `?locale=`（`zh`、`en`，缺省中文）返回、语言判定在 `read-model-locale.ts`；`requirement-autonomy.ts` 需求自主完成率读数，`/api/harness/requirement-autonomy`，2026-12-19 吸收 L056） |
 | `constraints/` | 约束卡：卡片存取与启停、派单简报注入（`constraint-inject.ts`，卡片缺席或损坏不阻断派发）与派单预演；`constraint-extract.ts` 纠偏提取（`POST /api/constraints/extract`，仅超管）把人工把关记录里带说明的裁决与需要人输入窗口内人写的评论落成停用的候选卡，删过的候选记进同目录 `dismissed.json` 不再提（2026-12-19 吸收 L057）；与 `approval-rules/` 的边界：那里裁「这次放不放行」，这里存「以后派单要带上的一句话」 |
 | `loop/graph/` | 图执行器、检查点、重试与停滞检测；检查点带代码位置（`code-position.ts`：仓、提交号、有无未提交改动），分叉时按记下的提交号重建工作树、副本状态改指新树，重建失败整次分叉拒绝（2026-12-19 吸收 L057） |
-=======
-| `harness/` | 治理读模型（能力目录/成本账/成熟度/九层体检；`decision-rights.ts` 判断权地图与 `approval-oversight.ts` 判断负载读数，`/api/harness/decision-rights` 与 `/approval-oversight`，2026-12-19 吸收 L054，两者的文案随 `?locale=`（`zh`、`en`，缺省中文）返回、语言判定在 `read-model-locale.ts`；`requirement-autonomy.ts` 需求自主完成率读数，`/api/harness/requirement-autonomy`，2026-12-19 吸收 L056） |
-| `loop/graph/` | 图执行器、检查点、重试与停滞检测 |
->>>>>>> feat/l054-decisions-batch
 | `approval-rules/` | 审批规则与决策（candidates/evaluate/decide/rules；patch 402 挂载） |
 | `approval-inbox/` | 审批收件箱与历史（pending 多源聚合/就地裁决/history；patch 488 挂载）；`kanban-decision-intake.ts` 是其中一个待办来源——只读扫各看板库里等授权的卡，并提供「登记并裁决」端点 `POST /api/approvals/human-gate/kanban/task/decide`（登记是系统身份、裁决是认证操作者；T2 批准必须带 `choice`） |
 | `eval/` | 评测集、回放判定、发布门 |
