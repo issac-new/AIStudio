@@ -1,5 +1,5 @@
 diff --git a/agent/tool_executor.py b/agent/tool_executor.py
-index c509d85b..3d7eaea4 100644
+index 817849df..e6c4a9d2 100644
 --- a/agent/tool_executor.py
 +++ b/agent/tool_executor.py
 @@ -87,6 +87,22 @@ logger = logging.getLogger(__name__)

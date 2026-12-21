@@ -1,5 +1,5 @@
 diff --git a/agent/tool_executor.py b/agent/tool_executor.py
-index 3d7eaea4..c4e3b63c 100644
+index e6c4a9d2..7cfde64b 100644
 --- a/agent/tool_executor.py
 +++ b/agent/tool_executor.py
 @@ -1188,7 +1188,20 @@ def _commit_tool_result(

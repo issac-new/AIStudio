@@ -18,7 +18,7 @@ index 85521b95..724a89db 100644
          self._require_open(method)
          try:
 diff --git a/agent/lsp/manager.py b/agent/lsp/manager.py
-index 48df1ead..7c214b1c 100644
+index 48df1ead..5acd5c81 100644
 --- a/agent/lsp/manager.py
 +++ b/agent/lsp/manager.py
 @@ -22,7 +22,7 @@ from dataclasses import dataclass
@@ -40,10 +40,47 @@ index 48df1ead..7c214b1c 100644
  DEFAULT_IDLE_TIMEOUT = 600  # seconds; servers idle for >10min get reaped
  MIN_IDLE_TIMEOUT = 30  # floor for config values; must exceed any per-op wait budget
  
-@@ -471,6 +474,187 @@ class LSPService:
+@@ -471,6 +474,224 @@ class LSPService:
          return edit_check.start(self, file_path, server=resolved.server, pre_text=pre_text, post_text=post_text,
                                  owner=owner, carry=carry)
  
++    def enabled_for(self, file_path: str) -> bool:
++        """True iff LSP should run for this file: registered non-disabled server, git workspace,
++        and pair not broken (a failed server costs nothing until ``hermes lsp restart`` / exit).
++
++        v1.0.8 重构删掉了本方法但留了三处调用（navigation_sync 两处＋397 的
++        get_diagnostics_sync 一处）——按 v1.0.6 体补回（397 兼容垫片，P252）。"""
++        srv = self._server_for(file_path) if self._enabled else None
++        if srv is None or srv.server_id in self._disabled_servers:
++            return False
++        key = self._broken_key(srv, file_path)
++        if key is None:
++            return False
++        if self._root_excluded(key[1]):
++            eventlog.log_root_excluded(srv.server_id, key[1], file_path, invalid=self._exclude_roots is None)
++            return False
++        self._note_operator_roots()
++        if self._untrusted_denied(srv, key[1], file_path, self._trusted(key[1])):
++            return False
++        if self._is_broken(key):
++            eventlog.log_skipped_broken(srv.server_id, key[1], file_path, retry_in=self._broken_retry_in(key))
++            return False
++        return True
++
++    def _mark_broken_for_file(self, file_path: str, exc: BaseException, srv: Optional[ServerDef] = None) -> None:
++        """Tool-thread bridge of :meth:`_detach_broken`: shuts the client down through the loop.
++
++        v1.0.8 重构把同步方法改为全 async（_detach_broken/_mark_broken_for_file_async），
++        397 的 v1.0.6 体 diagnostics 路径（与自建测试）仍按同步桥调用——按 v1.0.6 体补回
++        （397 兼容垫片，P252）。"""
++        client = self._detach_broken(file_path, exc, srv)
++        if client is not None:
++            try:
++                # Fire-and-forget shutdown — we're already on a slow path.
++                self._loop.run(client.shutdown(), timeout=1.0)
++            except Exception:
++                pass
++
 +    def _set_delta_baseline(self, abs_path: str, diags: _Diags) -> None:
 +        """Store a baseline, refreshing recency (pop + reinsert) so eviction tracks write order.
 +        Callers run on arbitrary threads; the multi-step mutation needs the lock (callers don't hold it)."""
@@ -228,6 +265,28 @@ index 48df1ead..7c214b1c 100644
      def _detach_broken(self, file_path: str, exc: BaseException,
                         srv: Optional[ServerDef] = None) -> Optional[LSPClient]:
          """Mark the file's ``(server_id, root)`` pair broken after an outer timeout/error, drop its
+diff --git a/agent/tool_executor.py b/agent/tool_executor.py
+index fc7f2877..ede679bf 100644
+--- a/agent/tool_executor.py
++++ b/agent/tool_executor.py
+@@ -1948,7 +1948,7 @@ def execute_tool_calls_sequential(agent, assistant_message, messages: list, effe
+             if not _append_skipped_tool_results(
+                 agent, messages, remaining, effective_task_id,
+                 content=_CASCADE_SKIP_CONTENT,
+-                hook_error_type="tool_fail_cascade",
++                emit_cancelled_hook=True,
+                 flush_stage="cascade-cancelled tool result",
+             ):
+                 return
+@@ -2054,7 +2054,7 @@ def execute_tool_calls_segmented(agent, assistant_message, messages: list, effec
+             if not _append_skipped_tool_results(
+                 agent, messages, remaining, effective_task_id,
+                 content=_CASCADE_SKIP_CONTENT,
+-                hook_error_type="tool_fail_cascade",
++                emit_cancelled_hook=True,
+                 flush_stage="cascade-cancelled tool result",
+             ):
+                 return
 diff --git a/tests/tools/test_lsp_tool.py b/tests/tools/test_lsp_tool.py
 new file mode 100644
 index 00000000..0113b3bd

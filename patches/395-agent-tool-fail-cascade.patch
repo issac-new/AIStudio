@@ -1,5 +1,5 @@
 diff --git a/agent/tool_executor.py b/agent/tool_executor.py
-index 6b51a6d4..072b9c7a 100644
+index 6b51a6d4..fc7f2877 100644
 --- a/agent/tool_executor.py
 +++ b/agent/tool_executor.py
 @@ -209,6 +209,51 @@ def _resolve_concurrent_tool_timeout() -> float | None:
@@ -46,7 +46,7 @@ index 6b51a6d4..072b9c7a 100644
 +    return _append_skipped_tool_results(
 +        agent, messages, remaining, effective_task_id,
 +        content=_CASCADE_SKIP_CONTENT,
-+        hook_error_type="tool_fail_cascade",
++        emit_cancelled_hook=True,
 +        flush_stage="cascade-cancelled tool result",
 +    )
 +

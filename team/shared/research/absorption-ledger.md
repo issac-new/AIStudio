@@ -321,8 +321,8 @@
 | P248 | L054 | 成果—判断设计法（成果清单、判断清单、判断权地图、成果单元与专业中心、意图与把关五步；四步起步）：本仓有规格先行与结果合同，没有「先列判断、再分配判断权」的设计步 | 2027-03-19 | 记档待定 |
 | P249 | L054 | 人推翻 AI 建议时记录原因：审批否决理由是可选项；L054 批先让理由覆盖率可见（`GET /api/harness/approval-oversight`），改成必填要动默认行为。2026-12-19 对着本机真实数据核过：近 30 天审批历史 500 条全是批准，人工否决 0 条，暂无缺口证据；读数里的否决词同日按冻结词表补全（规格 `docs/superpowers/specs/2026-12-19-decision-rights-real-data-followup.md`）。用户采纳「先看真实读数再定」，2027-01-02 回看 | 2027-01-02 | 记档待定 |
 | P250 | L054 | 智能体扩大使用范围前评审、此后定期清理：身份生命周期已有准入与退役门槛（`custom/server/agentidentity/lifecycle.ts`），技能面缺范围阶梯与自动定期清理 | 2027-03-19 | 记档待定 |
-| P251 | L051 | 注册表 comet 行跨 minor（0.5.9→0.6.0，R162 复测实测）按升级门派卡：差量调研（rpamis/comet，0.6.0）与是否升级本机 CLI 由裁决人定；npm 通道行基线已进位 0.6.0 | 2027-03-20 | 记档待定 |
-| P252 | L051 | 上游 v1.0.8 的 uv.lock 在 darwin/py3.14 无解（hermes-plugin-matrix-darwin-deps 双钉 mautrix==0.21.1/0.21.2，hermes pm doctor 同报），72 文件补丁红集在 v1.0.8 树不可执行（错误原文与上游 main 零改动证据见 spec 2026-12-20-vendor-upgrade-agent-v1007 验证段）；触发＝上游修复 lock 或 darwin 分解后，在最终树补跑红集（agent-v1006-port/redset-files.txt 清单口径） | 2027-03-20 | 记档待定 |
+| P251 | L051 | 注册表 comet 行跨 minor（0.5.9→0.6.0，R162 复测实测）按升级门派卡：差量调研（rpamis/comet，0.6.0）与是否升级本机 CLI 由裁决人定；npm 通道行基线已进位 0.6.0 | 2027-03-20 |  吸收  |
+| P252 | L051 | 上游 v1.0.8 的 uv.lock 在 darwin/py3.14 无解（hermes-plugin-matrix-darwin-deps 双钉 mautrix==0.21.1/0.21.2），72 文件补丁红集在 v1.0.8 树不可执行——**2026-12-21 已收口**：隔离家 `HERMES_HOME=$(mktemp -d)` 自举推翻「不可执行」（测试依赖取自 conda py312 直跑，不经 hermes pm 的 uv.lock 解析；双钉只影响宿主 pm 合成包）；首跑暴露 395/397 三处 v1.0.6 体兼容缺陷（`emit_cancelled_hook` 签名、`enabled_for`、`_mark_broken_for_file` 垫片）均已修，终验 72 文件 971 过 0 失败（读数与决策见 spec 2026-12-21-pending-closeout-p216-p217-and-more） | 2027-03-20 |  吸收  |
 记档待定项的退役判据沿用域退役判据：多轮确认人与智能体都不用才退役，入站引用数只是静态证据。
 
 ## 三、规程地图
