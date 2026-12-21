@@ -1,38 +1,26 @@
 {
-  "taskId": "pending-closeout-p216-p252-20261221",
-  "statement": "挂账清偿批推送：P216 决策账冻结＋写侧 fail-closed、P217 逃生门文案清除＋守门、v1.0.32 批次条目补登、主检出外置盘 symlink 移除、P251 comet 0.6.0 升级、P252 红集补跑收口（395/397 三处 v1.0.6 体兼容缺陷修复＋隔离家终验 72 文件 971 过 0 失败）＋借卡登记面三件",
+  "taskId": "n39-1821-harness-gates-20261209",
+  "statement": "N39-18/19/20/21 推演守门与推送留痕硬化批——用户 2026-12-09 令「完成未做」：vitest 失败输出可见、降级与缺席放行留痕、入口清配置类 GIT 变量、钉锚夹具显式 master 分支；两守门测试＋五枚变异探针；台账回填并新增 N39-22",
   "scope": [
-    ".qgate/registers/task-intent.json",
-    "custom/qgate/gate-packs/l0/gates/scope-check.yaml",
-    "custom/qgate/gate-packs/l0/gates/intent-drift.yaml",
-    ".swarm-yuan/decisions.jsonl",
-    ".swarm-yuan/hooks/**",
-    "RELEASE-MANIFEST.json",
-    "config/mechanism-budget.json",
-    "custom/__tests__/l2-kit-parity.test.ts",
-    "docs/manuals/**",
-    "docs/superpowers/specs/2026-12-21-pending-closeout-p216-p217-and-more.md",
-    "patches/395-agent-tool-fail-cascade.patch",
-    "patches/397-agent-lsp-tool.patch",
-    "patches/401-agent-runaway-guard-six-signals.patch",
-    "patches/594-agent-tool-audit-ledger.patch",
-    "patches/614-agent-evidence-reducer.patch",
-    "skills/swarm-yuan/assets/hooks/**",
-    "skills/swarm-yuan/assets/trace-log.sh",
-    "team/shared/research/absorption-ledger.md"
+    "simharness/**",
+    "custom/__tests__/**",
+    "custom/qgate/**",
+    ".swarm-yuan/**",
+    "docs/**",
+    ".qgate/registers/**"
   ],
   "acceptance": [
-    "When decisions.jsonl 冻结后 trace-log --decision 写入 Then exit 1 且行数不变",
-    "When 钩子输出行含 no-verify Then l2-kit-parity 守门红",
-    "When releaseBatches 缺 v1.0.32 或与 tag 树不符 Then release:check 红",
-    "When 红集 72 文件有失败 Then P252 不收口"
+    "When run-gates.sh 内 vitest 返回非 0 Then 完整输出照常打印且退出码透传",
+    "When 回归矩阵降级或缺席降级放行 Then gate-deny.jsonl 各多一条带退出码的 prepush-bypass",
+    "When 带 GIT_CONFIG_PARAMETERS 进入 run-gates.sh Then 夹具环境已无该变量",
+    "When 苹果版 git 环境跑钉锚测试 Then 3 例通过"
   ],
-  "confirmedBy": "sess_f8d5d640",
-  "confirmedAt": "2026-12-21T07:49:17.378Z",
+  "confirmedBy": "用户 2026-12-09 对「完成未做」的指令",
+  "confirmedAt": "2026-12-09T01:51:13.860Z",
   "revisions": [
     {
-      "at": "2026-12-21T07:49:17.378Z",
-      "reason": "借卡提交自身三件（卡＋两门绑定）登记面未入 scope 被 scope-check 点名——按历次借卡口径补登记面"
+      "at": "2026-12-09T01:51:13.860Z",
+      "reason": "登记文件自身与两道门绑定属随批机械件（N38 批同款）——补 .qgate/registers/** 与 custom/qgate/** 门绑定文件进范围"
     }
   ]
 }
