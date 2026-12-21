@@ -1,17 +1,24 @@
 {
   "taskId": "takeover-merge-l057-l054-20261220",
-  "statement": "接管在途会话分支 feat/infra-overlay-l057 与 feat/l054-decisions-batch 合入主干（属主让渡）：L057 覆盖层三条＋L054 决策账三提交；sunset 五条到期复核顺延 2027-03-20；AGENTS.md 冲突标记修复",
+  "statement": "接管在途会话分支 feat/infra-overlay-l057 与 feat/l054-decisions-batch 合入主干（属主让渡）：L057 覆盖层三条＋L054 决策账三提交（含 registries 契约登记变更）；sunset 五条到期复核顺延 2027-03-20；AGENTS.md 冲突标记修复",
   "scope": [
     "custom/**",
     "config/**",
     "docs/**",
     ".qgate/**",
     ".swarm-yuan/**",
-    "team/**"
+    "team/**",
+    "registries/**"
   ],
   "acceptance": [
     "When 接管合并提交入库 Then 合并档回归 16 面全过（sunset 复核与内置盘回血后按轴复跑绿）"
   ],
   "confirmedBy": "用户指令「接管在途会话分支和工作树 完成合并及清理」＋「按建议推进」",
-  "confirmedAt": "2026-12-21T03:44:21.824Z"
+  "confirmedAt": "2026-12-21T03:47:07.492Z",
+  "revisions": [
+    {
+      "at": "2026-12-21T03:47:07.492Z",
+      "reason": "接管合并带入 L054/L057 批的 registries/server 契约登记变更（api-contract.json＋platform-route-policy.ts），scope 补 registries/**"
+    }
+  ]
 }
