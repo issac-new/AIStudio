@@ -285,6 +285,14 @@
       "treeHash": "69dd51c24d39ab9da2fbbd8a40f68c09cc4b13dc",
       "createdAt": "2026-12-20",
       "note": "v1.0.34 发布轮实际打包提交 dbc0a362f2（树 69dd51c24d；标签为注解标签显式钉该提交， dbc0a362f2 即打包链准出修复「补登记 requirement-autonomy.ts node:sqlite 取用」提交）；准出链四轮拦点全清（设计索引惯性第四次、宿主 pm install 同步、L056 缺登记 sqlite 真红、l2-kit-parity 收据夹具抖动）；产物：整体源码包 aistudio-full-1.0.34-overlay-src.tar.gz 380,507,882B（sha256 33f277f2…）、everything 离线档 swarm-yuan-offline-1.0.34-overlay-everything.zip 90,354,663B（sha256 259225c9…）、两行校验件 221B；双通道回验全绿：ModelScope b558801..1ceb371（公网流式复算逐件相等）、GitHub main e5dfcb5b1d..dbc0a362f2 推送＋注解标签 v1.0.34-overlay＋Release 三资产 digest 逐件相等；pre-push 回归矩阵 6 面 6 过；宿主 installs 114 快照搬外置盘（内置盘 2.4Gi→16Gi）。承载批次：hermes-agent 基线换血 v1.0.6→v1.0.8（规格 2026-12-20-vendor-upgrade-agent-v1007）＋R162 注册表刷新（技能 v2.107.8）＋L050/P219 收口。本条目为 12-20 轮漏记、2026-12-21 补记（读数出处：发版规格 2026-12-20-release-v1.0.34-overlay 与项目记忆 release-v1034-full-cycle-20261220；tag/tree/远端包含关系本轮经 git 实测核验）。"
+    },
+    {
+      "id": "v1.0.35-overlay",
+      "tag": "v1.0.35-overlay",
+      "commit": "2b4e77ed521771e59e4f1c251c6e2c16d9e4c930",
+      "treeHash": "97edc371d3b554bc472fe7ac074b2ee412ad2adf",
+      "createdAt": "2026-12-21",
+      "note": "v1.0.35 发布轮实际打包提交 2b4e77ed52（树 97edc371d3；标签 v1.0.35-overlay 为注解标签显式钉该提交；该提交含准出真红清偿两批与借卡 93d5480b、src-pins gstack 剥皮修正）；准出链六轮拦点全清（worktree 缺 qgate dist 构建、全量测试门四例真红＝手册字面量与段数守门 991 与两处 node:sqlite 登记、L0.scope-check 发版借卡提前、src-pins 钉值重跑）；产物：整体源码包 aistudio-full-1.0.35-overlay-src.tar.gz 380,603,686B（sha256 90a56baa…）、everything 离线档 swarm-yuan-offline-1.0.35-overlay-everything.zip 90,355,488B（sha256 b4086d13…）；整体包 69,373 文件与 3 符号链接与打包提交树逐一对应；everything 技能本体 2881 文件与 v1.0.34 发布件同口径；预制品复用门在 src-pins 修正后放行（三件内嵌源码包 gstack/superpowers/ecc 与 v1.0.34 逐字节相同）。承载批次：挂账清偿批（P216/P217/v1.0.32 补登/symlink/P251/P252 红集收口，规格 2026-12-21-pending-closeout-p216-p217-and-more）＋卡归还批＋版本进位批。ModelScope 与 GitHub 双通道读数随轮补记本条目。"
     }
   ],
   "packaging": {
