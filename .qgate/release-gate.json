@@ -1,7 +1,7 @@
 {
-  "evidenceId": "release-gate/1797768596184",
+  "evidenceId": "release-gate/1797843988276",
   "status": "failed",
-  "commit": "12b03d536f9f81cd674989b9917176e37ec34d08",
+  "commit": "890d4a176acd15ee6d8e4df4f310dc4fda4552ec",
   "gatePool": [
     "architecture.fitness",
     "api.contract-alignment",
@@ -19,8 +19,8 @@
     "governance.orgscale",
     "hrgov.workunit-contract"
   ],
-  "startedAt": 1797768596184,
-  "endedAt": 1797769498585,
+  "startedAt": 1797843988276,
+  "endedAt": 1797845229757,
   "failedStep": "gate-basic-check",
   "bundleIdentity": null,
   "steps": [
@@ -30,8 +30,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1797768596451,
-      "endedAt": 1797768597617
+      "startedAt": 1797843988581,
+      "endedAt": 1797843990155
     },
     {
       "id": "gate-basic-check",
@@ -39,8 +39,8 @@
       "status": "fail",
       "exitCode": 1,
       "failure": "exit=1",
-      "startedAt": 1797768597876,
-      "endedAt": 1797769498394
+      "startedAt": 1797843990451,
+      "endedAt": 1797845229366
     }
   ]
 }
