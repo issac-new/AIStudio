@@ -805,7 +805,7 @@
     {
       "id": "spec-fidelity",
       "owner": "quality",
-      "reviewBy": "2026-12-20",
+      "reviewBy": "2027-03-20",
       "retireWhen": "spec 质量检查并入 L2 提交钩子且存量基线清空后",
       "check": {
         "type": "symbolPresent",
@@ -816,7 +816,7 @@
     {
       "id": "harness-doctor",
       "owner": "harness",
-      "reviewBy": "2026-12-20",
+      "reviewBy": "2027-03-20",
       "retireWhen": "nine-layers 端点覆盖同等检查且 CI 消费后",
       "check": {
         "type": "filePresent",
@@ -826,7 +826,7 @@
     {
       "id": "ai-native-scorecard",
       "owner": "harness",
-      "reviewBy": "2026-12-20",
+      "reviewBy": "2027-03-20",
       "retireWhen": "四套成熟度自检合一后",
       "check": {
         "type": "filePresent",
@@ -836,7 +836,7 @@
     {
       "id": "context-overhead",
       "owner": "observability",
-      "reviewBy": "2026-12-20",
+      "reviewBy": "2027-03-20",
       "retireWhen": "token 口径成本账覆盖上下文比值后",
       "check": {
         "type": "filePresent",
@@ -846,7 +846,7 @@
     {
       "id": "termination-codes",
       "owner": "loop",
-      "reviewBy": "2026-12-20",
+      "reviewBy": "2027-03-20",
       "retireWhen": "四族终止词表统一为单一枚举后",
       "check": {
         "type": "filePresent",
