@@ -22,6 +22,8 @@
 
 （合并档回归读数随轮补记；接管过程中 AGENTS.md 一次 python 落错检出导致的带标记入库由 `d8b5c94340` 修复并在此如实记档。）
 
+- **合并档回归（接管后最终树，`--no-cache`）**：首轮 16 面 13 过 3 环境红；**按轴复跑 4 面 4 过**——governance-budget（sunset 五条 reviewBy=2026-12-20 当日到期治理红，复核顺延 2027-03-20 后绿，工件逐一验证在位）、vitest（级联清零）、py-team（内置盘归档回血后 14Gi 过 10GB 阈值）、sim-gates（retention 抖动复跑绿）。终态：合并档 16 面全过（含 L057/L054-batch 两分支内容）。
+
 ## 设计文档影响
 
 DESIGN_SYNC: none——接管合并与 sunset 复核不改产品行为；两分支各自的 DESIGN 修订随其合并提交兑现。

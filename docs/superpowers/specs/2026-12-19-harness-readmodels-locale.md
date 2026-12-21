@@ -29,6 +29,7 @@
 
 ## 验证
 
+- **接管合并补充（2026-12-20）**：本规格随 `feat/l054-decisions-batch` 按属主让渡接管合入主干（合并提交 `48570eb9e5`）；接管后最终树合并档 16 面全过（读数出处=接管规格 2026-12-20-takeover-merge-l057-l054）。
 - 单元（`decision-rights.test.ts`、`approval-oversight.test.ts`）：既有中文用例不改，证明中文回包逐字不变；新增英文用例——用 ASCII 数据种一组输入形态（总闸开关、托管锁定、沙箱开关、策略严格与宽松、阶梯在位与否、各来源读取失败），英文回包逐字段不含汉字；两张文案表的键集合相等。
 - 路由（`decision-rights-routes.test.ts`）：`locale=en` 回包不含汉字；非法值回落中文；缺省回包与上一批一致。
 - 区块（两份组件测试）：取数带语言参数；界面语言切换后重新取数。
@@ -50,4 +51,4 @@
 
 ## 设计文档影响
 
-DESIGN_SYNC: touched——`docs/DESIGN.md` 4.6 节两个读模型那一段补一句：两个读模型自己的文案随界面语言返回，数据自带的文字按录入时的语言显示。接口登记只记方法与路径，不加字段。
+DESIGN_SYNC: none——原批次的 touched（`docs/DESIGN.md` 4.6 节两读模型 locale 句）已随 `feat/l054-decisions-batch` 的合并提交兑现；本笔回填只补验证读数，无对账点。
