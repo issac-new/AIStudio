@@ -57,6 +57,10 @@
       "kind": "external-readonly"
     },
     {
+      "file": "custom/server/constraints/constraint-extract.ts",
+      "kind": "external-readonly"
+    },
+    {
       "file": "custom/server/contextarchive/advance.ts",
       "kind": "external-readonly"
     },
@@ -170,6 +174,10 @@
     },
     {
       "file": "custom/server/orchestrator/delivery.ts",
+      "kind": "external-readonly"
+    },
+    {
+      "file": "custom/server/orchestrator/gate-runner.ts",
       "kind": "external-readonly"
     },
     {
