@@ -1,5 +1,11 @@
 # Changelog
 
+## [v2.107.9] - 2026-12-21
+挂账清偿批（随 v1.0.35 发版批）：L2 钩子用户可见文案治理两件（shirudo 六轮必吸收③落地），门禁数不变，无新增 check_*。
+- **P217 逃生门文案清除**：`hooks/spec-first-pre-commit.sh` 五条拒绝提示的「逃生门: git commit --no-verify」子句全删（含篡改类），`:194` 豁免指引改指 spec 决策记录段；头注改绕过说明（机械上可跳过、文案不再提示）。守门＝`custom/__tests__/l2-kit-parity.test.ts` 新增「输出行不含 no-verify 绕过提示」用例（变异探针已验）。
+- **P216 决策账写侧冻结**：`trace-log.sh --decision` 追加前查账本冻结声明，fail-closed exit 1（`.swarm-yuan/decisions.jsonl` 冻结于 167 行退役声明；决策改走规格「决策记录」段）。
+- **随批**：本仓两份副本（`.swarm-yuan/hooks/` ↔ `skills/swarm-yuan/assets/hooks/`）字节同步由 l2-kit-parity 守门锁定。
+
 ## [v2.107.8] - 2026-12-20
 R162 运行时刷新轮（随 v1.0.34 发版批；R161 读数两天后）：7 行升基线，吸收落地 0。门禁数不变，无新增 check_*。
 - **基线升位 7 行**（npm/PyPI/GitHub tags 多通道实核，2026-12-20）：claude-mem **17.16.1**／claude-code-host **2.1.353**／codex-host **rust-v0.179.0**／comet **0.6.0**（跨 minor，升级门＝派卡）／graphify **0.9.131**（PyPI）／ocr **1.14.16**／gstack **v1.113.1.0**（轻标签直指提交 67df8093d8）。其余 15 行零移动。

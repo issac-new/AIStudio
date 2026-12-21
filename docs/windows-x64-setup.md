@@ -4,10 +4,10 @@
 
 | 组件 | 当前版本 |
 |---|---|
-| AIStudio 整体 | 1.0.34-overlay |
-| agent teams | v1.0.8-team.1 |
+| AIStudio 整体 | 1.0.35-overlay |
+| agent teams | v1.0.8-team.2 |
 | hermes-agent 上游底座 | 1.0.8 |
-| yuan | v2.107.8 |
+| yuan | v2.107.9 |
 | Ycode | 4.2.0（包版本；基线 82a618d4） |
 
 ## 一、当前形态与边界
@@ -79,7 +79,7 @@ npm run dev
 npm run offline:package
 ```
 
-产物为 `dist/offline/aistudio-offline-<full版>-win64.zip`；当前整体版本对应 `aistudio-offline-1.0.34-overlay-win64.zip`（以发版时实际包名为准）。包内包含全仓源码快照、本机 hermes-agent 工作树快照、脱敏 env/zcode 模板和 PowerShell 安装链。hermes-agent 快照的实际基线与本地改动量以当次生成的 `HERMES-AGENT-SNAPSHOT.md` 和 `local-mods.patch` 为准，不使用固定文件数。
+产物为 `dist/offline/aistudio-offline-<full版>-win64.zip`；当前整体版本对应 `aistudio-offline-1.0.35-overlay-win64.zip`（以发版时实际包名为准）。包内包含全仓源码快照、本机 hermes-agent 工作树快照、脱敏 env/zcode 模板和 PowerShell 安装链。hermes-agent 快照的实际基线与本地改动量以当次生成的 `HERMES-AGENT-SNAPSHOT.md` 和 `local-mods.patch` 为准，不使用固定文件数。
 
 ### 3.2 在 Windows 目标机安装
 

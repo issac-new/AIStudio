@@ -1,26 +1,29 @@
 {
-  "taskId": "n39-1821-harness-gates-20261209",
-  "statement": "N39-18/19/20/21 推演守门与推送留痕硬化批——用户 2026-12-09 令「完成未做」：vitest 失败输出可见、降级与缺席放行留痕、入口清配置类 GIT 变量、钉锚夹具显式 master 分支；两守门测试＋五枚变异探针；台账回填并新增 N39-22",
+  "taskId": "release-v1035-overlay-20261221",
+  "statement": "v1.0.35-overlay 发版批：版本载体链进位（package/清单/teams team.2/技能 v2.107.9/手册十余处）、v1.0.34 批次条目补登、准出真红清偿（四手册字面量、段数守门 991、两处 node:sqlite 登记）、打包与双通道发布（ModelScope 三件＋GitHub tag+Release 三资产）",
   "scope": [
-    "simharness/**",
-    "custom/__tests__/**",
-    "custom/qgate/**",
-    ".swarm-yuan/**",
+    "RELEASE-MANIFEST.json",
+    "RELEASE-NOTES.md",
+    "package.json",
+    "package-lock.json",
+    "team/**",
+    "skills/**",
     "docs/**",
-    ".qgate/registers/**"
+    "custom/**",
+    "config/**",
+    "scripts/**",
+    "patches/**",
+    "vendor/**",
+    "registries/**",
+    ".qgate/**",
+    ".swarm-yuan/**"
   ],
   "acceptance": [
-    "When run-gates.sh 内 vitest 返回非 0 Then 完整输出照常打印且退出码透传",
-    "When 回归矩阵降级或缺席降级放行 Then gate-deny.jsonl 各多一条带退出码的 prepush-bypass",
-    "When 带 GIT_CONFIG_PARAMETERS 进入 run-gates.sh Then 夹具环境已无该变量",
-    "When 苹果版 git 环境跑钉锚测试 Then 3 例通过"
+    "When 版本当前值守门扫旧值 Then 红",
+    "When releaseBatches 缺 v1.0.34 或 tag 树不符 Then release:check 红",
+    "When 准出链任一门非 PASS Then 不打包",
+    "When ModelScope/GitHub 三件与本地哈希不一致 Then 回验红"
   ],
-  "confirmedBy": "用户 2026-12-09 对「完成未做」的指令",
-  "confirmedAt": "2026-12-09T01:51:13.860Z",
-  "revisions": [
-    {
-      "at": "2026-12-09T01:51:13.860Z",
-      "reason": "登记文件自身与两道门绑定属随批机械件（N38 批同款）——补 .qgate/registers/** 与 custom/qgate/** 门绑定文件进范围"
-    }
-  ]
+  "confirmedBy": "sess_f8d5d640",
+  "confirmedAt": "2026-12-21T12:36:50.452Z"
 }
