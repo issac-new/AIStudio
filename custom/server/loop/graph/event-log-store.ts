@@ -13,6 +13,7 @@ import type { SQLInputValue } from 'node:sqlite'
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import type { GraphRunSpecStamp, StoredGraphRunSpec } from './run-spec-snapshot'
+import type { CheckpointCodePosition } from './code-position'
 
 export interface GraphLogEvent {
   seq: number
@@ -62,6 +63,9 @@ export interface StoredCheckpoint {
   createdAt: string
   /** join 屏障簿记（Task 4 F2 引入；旧 checkpoint 可无此字段，读取方按 emptyJoinLedger 兜底） */
   joinLedger?: JoinLedger
+  /** 代码位置（2026-12-19 L057）：保存这一刻状态里每个在用工作树的主仓根、提交号、有无未提交改动。
+   *  旧 checkpoint 没有这个字段；状态里没有工作树时也没有。 */
+  codePositions?: CheckpointCodePosition[]
 }
 
 export interface StoredGraphSpec {
@@ -226,7 +230,7 @@ class SqliteEventLogStore implements EventLogStore {
         super_step INTEGER NOT NULL, state TEXT NOT NULL, next_nodes TEXT NOT NULL,
         pending_interrupts TEXT NOT NULL, iter_counters TEXT NOT NULL,
         total_cost REAL NOT NULL, started_at_ms INTEGER NOT NULL, created_at TEXT NOT NULL,
-        join_ledger TEXT
+        join_ledger TEXT, code_positions TEXT
       );
       CREATE INDEX IF NOT EXISTS idx_graph_cp_run ON graph_checkpoints(run_id, super_step);
       CREATE TABLE IF NOT EXISTS graph_specs (
@@ -249,6 +253,12 @@ class SqliteEventLogStore implements EventLogStore {
     // P3 台账（事件幂等）：旧 graph_events 表补 eid 列（同 join_ledger 先例）
     try {
       db.exec(`ALTER TABLE graph_events ADD COLUMN eid TEXT`)
+    } catch {
+      // 列已存在
+    }
+    // 代码位置（2026-12-19 L057）：旧库补 code_positions 列（同 join_ledger 先例）
+    try {
+      db.exec(`ALTER TABLE graph_checkpoints ADD COLUMN code_positions TEXT`)
     } catch {
       // 列已存在
     }
@@ -303,11 +313,12 @@ class SqliteEventLogStore implements EventLogStore {
   async saveCheckpoint(c: StoredCheckpoint): Promise<void> {
     this.db.prepare(
       `INSERT INTO graph_checkpoints
-       (id, run_id, graph_id, super_step, state, next_nodes, pending_interrupts, iter_counters, total_cost, started_at_ms, created_at, join_ledger)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       (id, run_id, graph_id, super_step, state, next_nodes, pending_interrupts, iter_counters, total_cost, started_at_ms, created_at, join_ledger, code_positions)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(c.id, c.runId, c.graphId, c.superStep, JSON.stringify(c.state), JSON.stringify(c.nextNodes),
       JSON.stringify(c.pendingInterrupts), JSON.stringify(c.iterCounters), c.totalCost, c.startedAtMs, c.createdAt,
-      JSON.stringify(c.joinLedger ?? emptyJoinLedger()))
+      JSON.stringify(c.joinLedger ?? emptyJoinLedger()),
+      c.codePositions === undefined ? null : JSON.stringify(c.codePositions))
   }
 
   async getLatestCheckpoint(runId: string): Promise<StoredCheckpoint | null> {
@@ -418,6 +429,18 @@ function rowToCheckpoint(r: Record<string, unknown>): StoredCheckpoint {
     createdAt: r.created_at as string,
     // 旧行无 join_ledger 列值（NULL）→ 兜底空簿记
     joinLedger: r.join_ledger ? JSON.parse(r.join_ledger as string) as JoinLedger : emptyJoinLedger(),
+    // 旧行没有代码位置（NULL 或坏 JSON）→ 不带这个字段
+    ...parseCodePositions(r.code_positions),
+  }
+}
+
+function parseCodePositions(raw: unknown): { codePositions?: CheckpointCodePosition[] } {
+  if (typeof raw !== 'string' || !raw) return {}
+  try {
+    const parsed = JSON.parse(raw) as unknown
+    return Array.isArray(parsed) ? { codePositions: parsed as CheckpointCodePosition[] } : {}
+  } catch {
+    return {}
   }
 }
 

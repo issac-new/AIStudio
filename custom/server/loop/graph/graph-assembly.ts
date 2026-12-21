@@ -178,6 +178,8 @@ export function createGraphAssembly(opts: GraphAssemblyOpts): GraphAssembly {
   let directorRuntimeFactory: ((token?: string) => CustomSpecRuntime) | null = null
   const graphService = new GraphService({
     eventLog,
+    // 分叉重建工作树与阶段节点建树用同一个管理器（2026-12-19 L057）
+    worktreeManager: opts.engineDeps.worktreeManager,
     loadRunDefinition: async (runId, context) => {
       const stored = await eventLog.getRunSpec(runId)
       if (!stored) return null

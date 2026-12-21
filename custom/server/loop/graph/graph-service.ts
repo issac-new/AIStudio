@@ -21,7 +21,9 @@ import type {
   GraphDef, GraphInstance, GraphStatus, StateValues, GraphEvent, GraphDeps,
 } from './types'
 import { GraphRuntime } from './graph-runtime'
-import { CheckpointManager } from './checkpoint-manager'
+import { CheckpointManager, type ForkWorktree } from './checkpoint-manager'
+import type { WorktreeManager } from '../engine/worktree-manager'
+import type { CheckpointCodePosition } from './code-position'
 import type { EventLogStore, GraphLogEvent, StoredCheckpoint } from './event-log-store'
 import type { GraphSpec } from './graph-spec'
 import type { GraphSpecSnapshotMeta, StoredGraphRunSpec } from './run-spec-snapshot'
@@ -43,6 +45,8 @@ export interface GraphDefinitionContext {
 export interface GraphServiceOptions {
   eventLog: EventLogStore
   deps?: Partial<GraphDeps>
+  /** 分叉时重建工作树用（2026-12-19 L057）：与阶段节点建树用的是同一个管理器；不传则不重建。 */
+  worktreeManager?: Pick<WorktreeManager, 'createAt' | 'remove'>
   /** pinned run 在 resume/fork-start 按当前上下文重新 hydrate；context 只透传，不持久化。 */
   loadRunDefinition?(
     runId: string,
@@ -215,22 +219,32 @@ export class GraphService {
     // fork 同 UUID 化（P1 Task 8，同 startRun 的重建复用缺陷面）
     const forkedId = `run-${rec.graphId}-fork-${newRunSuffix()}`
     const ts = new Date().toISOString()
+    // 分叉重建工作树（2026-12-19 L057）：基底检查点记了代码位置，就先按提交号把树重建出来。
+    // 先重建、后落账：后面任何一步失败都把已建的树回收掉，不留半截分叉。
+    const base = await this.checkpointManager.getAt(runId, superStep)
+    const worktrees = base ? await this.rebuildForkWorktrees(base, forkedId) : []
     let copiedSnapshot: StoredGraphRunSpec | null = null
-    if (rec.specSource === 'run-snapshot') {
-      if (!rec.snapshot) throw new Error(`run_spec_snapshot_missing: ${runId}`)
-      try {
-        copiedSnapshot = await this.eventLog.copyRunSpec(runId, forkedId, {
-          createdAt: ts,
-          createdBy: rec.snapshot.meta.createdBy,
-        })
-      } catch (error) {
-        if (error instanceof Error && error.message === `Graph run spec not found: ${runId}`) {
-          throw new Error(`run_spec_snapshot_missing: ${runId}`)
+    let forkedCheckpoint: StoredCheckpoint
+    try {
+      if (rec.specSource === 'run-snapshot') {
+        if (!rec.snapshot) throw new Error(`run_spec_snapshot_missing: ${runId}`)
+        try {
+          copiedSnapshot = await this.eventLog.copyRunSpec(runId, forkedId, {
+            createdAt: ts,
+            createdBy: rec.snapshot.meta.createdBy,
+          })
+        } catch (error) {
+          if (error instanceof Error && error.message === `Graph run spec not found: ${runId}`) {
+            throw new Error(`run_spec_snapshot_missing: ${runId}`)
+          }
+          throw error
         }
-        throw error
       }
+      forkedCheckpoint = await this.checkpointManager.fork(runId, superStep, forkedId, worktrees)
+    } catch (error) {
+      await this.discardForkWorktrees(worktrees, base?.codePositions ?? [])
+      throw error
     }
-    const forkedCheckpoint = await this.checkpointManager.fork(runId, superStep, forkedId)
 
     // P3 台账（T2：graph.forked live 副本无 eid）：fork 内已把 run.forked 落进
     // forkedId 日志流，该流此刻 paused 无并发写入——latestSeq 即 run.forked 的 seq，
@@ -278,6 +292,50 @@ export class GraphService {
       forkBase: { checkpoint: forkedCheckpoint },
     })
     return { runId: forkedId }
+  }
+
+  /** 分叉重建：新树用派生名（源树号加 -fork-<分叉后缀>），落在源树所在的根下，绝不碰源树。 */
+  private async rebuildForkWorktrees(base: StoredCheckpoint, forkedId: string): Promise<ForkWorktree[]> {
+    const positions = base.codePositions ?? []
+    const manager = this.opts.worktreeManager
+    // 没装配工作树管理器（或装配的是没有 createAt 的旧桩）：不重建，分叉副本照旧共用源运行的工作树
+    if (!positions.length || !manager || typeof manager.createAt !== 'function') return []
+    const marker = forkedId.lastIndexOf('-fork-')
+    const suffix = marker >= 0 ? forkedId.slice(marker + 6) : forkedId
+    const done: ForkWorktree[] = []
+    try {
+      for (const position of positions) {
+        const tail = `/worktrees/${position.worktreeId}`
+        if (!position.path.endsWith(tail)) {
+          throw new Error(`工作树路径与工作树号对不上：${position.path}`)
+        }
+        const to = `${position.worktreeId}-fork-${suffix}`
+        await manager.createAt(to, { repoRoot: position.repo, commit: position.commit, baseDir: position.path.slice(0, position.path.length - tail.length) })
+        done.push({ from: position.worktreeId, to, commit: position.commit, sourceDirty: position.dirty })
+      }
+    } catch (error) {
+      await this.discardForkWorktrees(done, positions)
+      throw new Error(`fork_worktree_rebuild_failed: ${(error as Error).message}`)
+    }
+    return done
+  }
+
+  /** 回收这次分叉已重建的工作树；回收失败不掩盖原错。 */
+  private async discardForkWorktrees(
+    worktrees: readonly ForkWorktree[],
+    positions: readonly CheckpointCodePosition[],
+  ): Promise<void> {
+    const manager = this.opts.worktreeManager
+    if (!manager || typeof manager.remove !== 'function') return
+    for (const worktree of worktrees) {
+      const source = positions.find((p) => p.worktreeId === worktree.from)
+      if (!source) continue
+      const tail = `/worktrees/${source.worktreeId}`
+      await manager.remove(worktree.to, {
+        repoRoot: source.repo,
+        baseDir: source.path.slice(0, source.path.length - tail.length),
+      }).catch(() => { /* 回收失败不掩盖原错 */ })
+    }
   }
 
   getRun(runId: string): RunInfo | null {

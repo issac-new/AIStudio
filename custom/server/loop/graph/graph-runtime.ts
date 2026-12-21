@@ -36,6 +36,7 @@ import { CheckpointManager } from './checkpoint-manager'
 import { evaluatePredicate } from './predicate'
 import type { EventLogStore, StoredCheckpoint, GraphLogEvent, JoinLedger } from './event-log-store'
 import { emptyJoinLedger } from './event-log-store'
+import { listStateWorktreeIds, readCodePositions } from './code-position'
 import { classifyToolError, computeBackoffMs, type RetryPolicy } from '../../toolcontract/contract'
 
 export interface GraphRuntimeOptions {
@@ -997,6 +998,12 @@ export class GraphRuntime {
       startedAtMs,
       createdAt: ts,
       joinLedger,
+    }
+    // 代码位置（2026-12-19 L057）：建树之后代理还会继续提交，只有保存这一刻的位置才是「这一步对应的代码」。
+    // 状态里没有在用的工作树就不带这个字段；某个树读不出就不记那一个。
+    const worktreeIds = listStateWorktreeIds(stored.state)
+    if (worktreeIds.length) {
+      stored.codePositions = await (this.deps.codePositionReader ?? readCodePositions)(worktreeIds)
     }
 
     if (this.checkpointManager) {
