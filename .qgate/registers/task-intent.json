@@ -1,58 +1,26 @@
 {
-  "taskId": "l058-openviking-team-context-20261222",
-  "statement": "OpenViking 团队上下文吸收 L058 落地与推送：私有池与共享副本隔离、全字段密钥闸、L0/L1/L2 投影、显式取代与冲突尾注人工写保护编译、只读过程索引、默认停用约定与 14 天盘点 dry-run、L058 规格与吸收总账（P253-P259）",
+  "taskId": "n39-1821-harness-gates-20261209",
+  "statement": "N39-18/19/20/21 推演守门与推送留痕硬化批——用户 2026-12-09 令「完成未做」：vitest 失败输出可见、降级与缺席放行留痕、入口清配置类 GIT 变量、钉锚夹具显式 master 分支；两守门测试＋五枚变异探针；台账回填并新增 N39-22",
   "scope": [
-    ".qgate/registers/task-intent.json",
-    ".swarm-yuan/spec-receipts.jsonl",
-    "custom/client/governance/__tests__/context-share-section.test.ts",
-    "custom/client/governance/api/harness.ts",
-    "custom/client/governance/components/ContextShareSection.vue",
-    "custom/client/governance/i18n.ts",
-    "custom/client/ia2/views/gov/GovOrgKnowledgeView.vue",
-    "custom/qgate/gate-packs/l0/gates/intent-drift.yaml",
-    "custom/qgate/gate-packs/l0/gates/scope-check.yaml",
-    "custom/server/AGENTS.md",
-    "custom/server/contextshare/__tests__/compiler-core.test.ts",
-    "custom/server/contextshare/__tests__/compiler-runner.test.ts",
-    "custom/server/contextshare/__tests__/context-share-routes.test.ts",
-    "custom/server/contextshare/__tests__/contract-layers.test.ts",
-    "custom/server/contextshare/__tests__/conventions-coldstart.test.ts",
-    "custom/server/contextshare/__tests__/n-fixes.test.ts",
-    "custom/server/contextshare/__tests__/pool.test.ts",
-    "custom/server/contextshare/__tests__/review-fixes.test.ts",
-    "custom/server/contextshare/claim-resolution.ts",
-    "custom/server/contextshare/cold-start.ts",
-    "custom/server/contextshare/compile-inputs.ts",
-    "custom/server/contextshare/compile-runner.ts",
-    "custom/server/contextshare/compile-state.ts",
-    "custom/server/contextshare/conflict-contract.ts",
-    "custom/server/contextshare/context-share-controller.ts",
-    "custom/server/contextshare/conventions.ts",
-    "custom/server/contextshare/layers.ts",
-    "custom/server/contextshare/namespace-guard.ts",
-    "custom/server/contextshare/playbook-compiler.ts",
-    "custom/server/contextshare/pool-store.ts",
-    "custom/server/contextshare/pool.ts",
-    "custom/server/contextshare/process-index.ts",
-    "custom/server/contextshare/provenance-guard.ts",
-    "custom/server/contextshare/share-safety.ts",
-    "custom/server/contextshare/store.ts",
-    "custom/server/contextshare/types.ts",
-    "custom/server/contextshare/wiki-compiler.ts",
-    "custom/server/harness/harness-controller.ts",
-    "docs/DESIGN.md",
-    "docs/manuals/aistudio-design-document-index.md",
-    "docs/superpowers/specs/2026-12-22-openviking-team-context-absorption.md",
-    "registries/server/api-contract.json",
-    "registries/server/platform-route-policy.ts",
-    "team/shared/research/absorption-ledger.md"
+    "simharness/**",
+    "custom/__tests__/**",
+    "custom/qgate/**",
+    ".swarm-yuan/**",
+    "docs/**",
+    ".qgate/registers/**"
   ],
   "acceptance": [
-    "When 非属主或超管查询他人私有条目或团队共享作用域 Then 响应不含他人私有原文与私有暗号且只回 shared 条目",
-    "When 共享文本或六类元数据字段携带密钥原值 Then 返回 422 secret_in_text 且响应不含密钥子串",
-    "When 编译页含人工冲突记录且人工锚丢失或尾注损坏或回滚写失败 Then 拒绝覆盖并按错误码如实报告回滚结果",
-    "When 触发约定安装或 14 天盘点预演 Then 约定卡默认 enabled=false 幂等跳过已安装项且盘点 dry-run 零写业务库"
+    "When run-gates.sh 内 vitest 返回非 0 Then 完整输出照常打印且退出码透传",
+    "When 回归矩阵降级或缺席降级放行 Then gate-deny.jsonl 各多一条带退出码的 prepush-bypass",
+    "When 带 GIT_CONFIG_PARAMETERS 进入 run-gates.sh Then 夹具环境已无该变量",
+    "When 苹果版 git 环境跑钉锚测试 Then 3 例通过"
   ],
-  "confirmedBy": "用户 2026-12-22 指令：深入调研 https://mp.weixin.qq.com/s/b8HMcpdSg2RNhtTlwwoTsg 完善 AIStudio（吸收轮收口推送，按仓规第 14 条借用任务卡，推送完成后按字节归还）",
-  "confirmedAt": "2026-12-22T06:24:32.727Z"
+  "confirmedBy": "用户 2026-12-09 对「完成未做」的指令",
+  "confirmedAt": "2026-12-09T01:51:13.860Z",
+  "revisions": [
+    {
+      "at": "2026-12-09T01:51:13.860Z",
+      "reason": "登记文件自身与两道门绑定属随批机械件（N38 批同款）——补 .qgate/registers/** 与 custom/qgate/** 门绑定文件进范围"
+    }
+  ]
 }
