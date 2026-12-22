@@ -269,7 +269,40 @@
 
 ### 实现后验证记录（实跑后回填）
 
-本节记录各验证维度的真实命令、退出码与读数；若有未通过或未执行项按仓规第 5 条如实写明原因与影响。
+以下读数均在提交 `da507beff` 对应的最终代码上实跑采集（文档回填不再改动代码逻辑），未通过项与原因如实保留。
+
+1. **目标单元与路由测试**（2026-12-22 14:20 在本 worktree 复跑，单文件或单目录直跑）：
+   - `npx vitest run custom/server/contextshare/__tests__ --no-cache`：退出码 0，`Test Files 8 passed (8)`，`Tests 198 passed (198)`（覆盖池隔离/共享/撤回、密钥六字段逐字段独立注毒、PII 脱敏共享副本、冲突 12 字段契约与人工锚写保护、主张组显式取代与并查集、L0/L1/L2、过程索引与 debt 行定位、Wiki/Playbook 编译与回滚三错误码、约定与冷启动 dry-run、HTTP 与平台政策）。
+   - `npx vitest run custom/client/governance/__tests__/context-share-section.test.ts --no-cache`：退出码 0，`Tests 11 passed (11)`。
+2. **总账、设计索引、白皮书与公开分发标识守门**（同日实跑）：
+   - `npx vitest run custom/__tests__/absorption-ledger.test.ts --no-cache`：退出码 0，`Tests 17 passed (17)`（L058 与 P253–P259 入账、表一/表二格式与链接对账全过）。
+   - `npx vitest run custom/__tests__/docs-ssot-guard.test.ts --no-cache`：退出码 0，`Tests 7 passed (7)`。
+   - `npx vitest run custom/__tests__/aistudio-technical-whitepaper.test.ts --no-cache`：退出码 0，`Tests 6 passed (6)`（`docs/DESIGN.md` 仅第 1552 行行内追加、净增 0 行，`git diff --numstat` 为 `1 1`）。
+   - `PYTHONDONTWRITEBYTECODE=1 python3 -m pytest team/tests/test_internal_process_ids.py -q`：`2 passed in 6.20s`（公开 `team/` 下零内部卡号与进程标识）。
+3. **类型、契约、架构、数据库、预算与合并不变量**（同日实跑）：
+   - `npm run typecheck:harness`：退出码 0。`npm run typecheck:client:ratchet`：`✓ typecheck:client 棘轮：17 ≤ 基线 17`（全量计数等于基线 17 即零新增客户端类型错误）。
+   - `npm run api:contract -- check`：`对账一致（端点 1462、挂载点 184、消费者未解析 238/未匹配 24）`；`npm run api:contract -- observe --check`：`挂载点 184（枚举 159＋补充 5＋中间件 20）、端点 1462（静态 44）、未归类 0`，均退出码 0。7 条 POST 全部在 `platform-route-policy.ts` 显式登记（5 `authenticated`、2 `super-admin`），路由测试断言 `harnessRoutes.stack` 路径无叠写前缀。
+   - `npm run arch:check`：`结果：通过（退出码 0）`。`npm run db:migrate:check`：`登记扫描通过（46 个取用文件：owned 5 / external-readonly 36 / external-writer 5）`，`升级复演 19 测试点（=库×表）全绿`（本域用 JSON 文件存储、不新增 SQLite 库）。
+   - `node scripts/governance-lint.mjs --budget`：`0 problem(s), 44 warning(s)`（44 条 warning 全为已冻结 `decisions.jsonl` 历史行缺字段存量告警；机制上限各项未动、在册数未增，rc=0）。
+   - `node scripts/maintenance/gen-doc-indexes.mjs --check`：`actual=949 linked=949 nov=360`，`0 problem(s)`。`node scripts/merge-invariants.mjs --check`：`merge-invariants: pass`（release-manifest、docs-index、l2-parity、receipts 915 rows、qgate-health 全 pass）。
+4. **独立蓝军审查**：共 4 轮子代理蓝军审查与修复复验。首轮发现 P0/P1/P2 级问题（L2 回读私有池原始行、部分元数据字段未过密钥闸、人工记录按锚去重丢失、noop 硬编码冲突 0、回滚失败误报已回滚等），第二轮发现 N 系列（主张组键与页面分组耦合、链式取代当前陈述过滤、ownerTag 掩码、回滚先比后写等），逐条修复并补测试后，最终轮蓝军裁决 `通过（无 P0/P1）`。末轮蓝军另拦截一处 `types.ts` 中 `activeClaimIds` 类型声明漏 `git add`，已单独提交 `da507beff` 补齐并复跑 `typecheck:harness` 退出码 0、确认非 vendor 工作区干净。
+5. **变异探针**：25 枚变异探针在基线全绿前提下实跑，**24 枚杀死**（判据：rc≠0 且失败用例数 >0 且输出含 `FAIL` 用例行，输出先剥 ANSI），**1 枚未杀死为实证等价变异** `MUT09`（`conflict-contract.ts` 旧尾注 `!prep.success` 冗余首道分支：原码与去掉该判断的变异码在同一坏尾注输入下均返回 `{success:false, code:'existing-conflicts-unreadable', ...}`，实跑对比返回逐字节一致）。探针编写与调试期间还真实抓出两处测试写法盲区并根治：多字段同时注毒互相兜底掩盖单字段扫描（改为逐字段独立注毒后 MUT22 杀死）、私有池不变量掩盖 `matchTeam` 的 visibility 检查（补 `pool.json` 脏行 `private` 带 `teamKey` 独立用例后 MUT03 杀死）。结果留档于仓外 `/tmp/openviking-absorb/mutation_results_final.json` 与 `/tmp/openviking-absorb/mut09_equivalence.json`。
+6. **合并档官方回归**（`npm run regress -- --scope merge`，走整机单飞锁与负载闸，日志 `/Volumes/nvme2230/lab-scratch/openviking-l058/regress-merge-final.log`）：
+   - 整窗结论：`回归矩阵 merge：16 面，13 通过，3 失败，0 未执行`。
+   - 13 个通过面：`vitest`（`Test Files 1418 passed | 6 skipped (1424)`、`Tests 12840 passed | 15 skipped (12855)`）、`typecheck-harness`、`typecheck-client`、`build`、`bundle-budget`、`qgate`（25 文件 249 用例全过）、`merge-invariants`、`governance-budget`、`release-check`、`catalog-check`、`py-runtime`（`297 passed in 23.23s`）、`yuan-registry`、`friction-evolution`（15 文件 233 用例全过）。
+   - 失败面 1 `sim-gates`：合并 8 轴并发窗口内仅 `mx-clean-keep-rooms.test.sh` ③ 两行红（`!z` 未删、汇总行未报保留 2 间）。回归退出后单轴官方复跑 `npm run regress -- --axis sim-gates` 退出码 0：`Test Files 31 passed (31)`、`Tests 383 passed (383)`，`mx-clean-keep-rooms` 与全部 shell 门脚本全绿（`regress-axis-simgates2.log`）。`git diff --name-only origin/main...HEAD` 确认本批零改动 `simharness/`，定性为高负载并发时序抖动。
+   - 失败面 2 `py-team`：合并并发窗口内置盘可用降到 7.5–9.8 GiB，触发 `host-safe-update.sh` 默认 `HSU_MIN_FREE_GB=10`（判定式 `avail_kb < 10×1024×1024`）预检拒绝；44 个失败全部集中在 `team/tests/test_host_safe_update.py`（43 例断言文本含「预检不通过：检出树所在盘可用空间不足」，1 例 `test_sigterm_during_update_releases_the_lock_and_restores_watchdogs` 因预检拒绝未进入更新器报「更新器没有被调用」），`test_internal_process_ids` 零失败。单轴官方复跑 `npm run regress -- --axis py-team` 退出码 0：`130 passed in 112.79s`（`regress-axis-pyteam2.log`）。本批 `team/` 下仅改总账一个 Markdown 文件。
+   - 失败面 3 `dependency-audit`：外部 npm 通告库对已锁定 ycode 依赖新增清单外通告。在主检出 `origin/main`（`9589a1f597`）直接执行 `node scripts/dependency-audit.mjs` 同样退出码 1 且数字逐项一致：`studio: 共 10（清单内 7，新出现 3，其中高危/严重 0）`、`ycode: 共 23（清单内 15，新出现 8，其中高危/严重 1）`。本批未改任何 `package.json` 或 lockfile，属存量基线红；未擅自扩大白名单或升级依赖，列入交付待用户裁决项（该面 `scopes` 仅 `merge`/`full`，不在推送前 `prepush` 档）。
+7. **隔离环境真实后端＋真实 Edge 浏览器走查**（`--isolated` 自起后端 8647 与前端 8649，隔离 HOME 独立临时目录、`CONTEXT_SHARE_STORE` 指向外置盘，走查结束自起进程树全部回收，端口复查无监听）：
+   - 最终一轮（2026-12-22，输出目录 `/Volumes/nvme2230/lab-scratch/openviking-l058/walkthrough-final2`）**31 项检查 31 PASS、0 FAIL**，`summary.json` 记录 `total=31, passed=31, failed=0, pageErrors=[]`，探针退出码 0，全程耗时 91s。
+   - 覆盖要点：未登录 GET `/pool` 401；创建恒 `private`；本人共享 `default` 后 `sharedText` 手机号掩码而本人 `text` 原文保留；含 `sk-` 密钥共享返回 422 `secret_in_text` 且响应体不含密钥子串；`project-wiki` 首次编译 `initial`、跨源互斥取值识别出 `unresolvedConflicts=1`、产物 `index.md` 不含私有暗号 `WALK_PRIV_777`；同输入复编译 `noop`；`team-playbook` 编译成功；`/#/app/board?tab=gov-org` 深链区块可见；中文标题逐字相等「团队上下文共享与知识编译」；切「团队共享」后接口只回 `shared` 条目且接口响应与池区块 DOM 均不含 `WALK_PRIV_777`；UI 表单新建私有条目落库并按返回 `id` 回显对应行、API 复查 `count=1`；点「读原文片段」L2 摘录显示可见文本且不读 `pool.json` 原始行、不含服务端绝对路径；UI 首次编译非 noop、二次编译 noop 提示整句相等「源未变化：零写入（noop）」并显示未结冲突计数；过程索引渲染真实决策计数与挂账行；约定两次安装幂等显示「已存在跳过 4」且后端核对 4 张卡全部 `enabled=false`；14 天盘点显示三桶计数与只读 dry-run 说明；英文标题逐字相等、英文按钮 `Run compile`；全程 `pageErrors=0`。
+   - 截图与记录（全部在仓外外置盘，不入 `evidence/`）：`walkthrough-final2/summary.json`、`walkthrough-final2/run.log`、`walkthrough-final2/section-zh.png`、`walkthrough-final2/section-en.png`，已打开截图实物核对池列表、L0/L1/L2、编译结果、过程索引与约定区块排版正常。
+   - 前两轮走查各有 1 项探针断言失败，经排查均为探针等待条件不区分新旧 DOM 的误报而非产品缺陷：首轮点 `scope-team` 后等「有任意行含已共享」，该条件在点击前的 `mine` 列表已成立，读到未刷新旧 DOM；次轮点新建后等全页 `body.innerText` 含新文本，先被 `L1` 概览 `<pre>` 渲染命中而 `poolItems` 尚未完成赋值。分别改为 `waitForResponse` 校验接口体并等 `poolBusy` 刷新按钮恢复空闲、按新建响应 `id` 等专属行 `context-share-text-<id>` 可见后通过，产品代码未因此改动；两轮原始证据保留在 `walkthrough/` 与 `walkthrough-final/` 供复核。
+8. **未做与未验证边界**：
+   - 未安装外部 OpenViking、未起外部 server、未调用 LLM 做语义编译；本批编译与抽取均为确定性规则，符合 `默认行为变更: 无` 与成色 `机制` 档口径。
+   - 未向宿主认证镜像 `~/.hermes/hermes-agent` 写入任何文件；约定候选卡保持默认停用，未经管理员在约束卡界面显式启用不会进入派单简报。
+   - `dependency-audit` 的 ycode 清单外通告（含 1 条高危）未在本批处理，待用户裁决是否另立项升级依赖或评估后登记白名单。
+   - 7 条 `记档待定` 机制（P253–P259）未落地，已带解阻条件与回看日挂入总账表二。
 
 ## 任务卡七项
 
