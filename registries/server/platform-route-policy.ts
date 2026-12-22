@@ -326,6 +326,14 @@ export const platformRoutePolicies: PlatformRoutePolicy[] = [
   { method: 'POST', pathPattern: '/api/harness/workbench/proposals/suggest', access: 'authenticated' },
   { method: 'POST', pathPattern: '/api/harness/workbench/schedule/bootstrap', access: 'authenticated' },
   { method: 'POST', pathPattern: '/api/harness/workbench/schedule/validate', access: 'authenticated' },
+  // contextShareRoutes（挂于 harnessRoutes /context-share，2026-12-22 L058）：7 条写面（5 authenticated、2 super-admin）
+  { method: 'POST', pathPattern: '/api/harness/context-share/pool', access: 'authenticated' },
+  { method: 'POST', pathPattern: '/api/harness/context-share/pool/:id/share', access: 'authenticated' },
+  { method: 'POST', pathPattern: '/api/harness/context-share/pool/:id/unshare', access: 'authenticated' },
+  { method: 'POST', pathPattern: '/api/harness/context-share/compile', access: 'authenticated' },
+  { method: 'POST', pathPattern: '/api/harness/context-share/conventions/install', access: 'super-admin' },
+  { method: 'POST', pathPattern: '/api/harness/context-share/conventions/dismiss', access: 'super-admin' },
+  { method: 'POST', pathPattern: '/api/harness/context-share/onboarding/preview', access: 'authenticated' },
   // humansimRouter（1 条超管）
   { method: 'POST', pathPattern: '/api/hermes/humansim/send', access: 'super-admin' },
   // ideAutomationsRouter

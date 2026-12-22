@@ -1026,3 +1026,177 @@ export interface RequirementAutonomyDto {
 export function fetchRequirementAutonomy(days = 90): Promise<RequirementAutonomyDto> {
   return request<RequirementAutonomyDto>(`/api/harness/requirement-autonomy?days=${encodeURIComponent(String(days))}`)
 }
+
+
+// ---- 团队上下文共享与知识编译（2026-12-22 吸收 L058）----
+// 类型与服务端 contextshare/context-share-controller.ts 回包对齐；POST 显式 method 便于契约消费者扫描。
+export interface ContextPoolItemDto {
+  id: string
+  kind: 'preference' | 'decision' | 'experience' | 'fact' | 'note'
+  text: string
+  sharedText: string | null
+  ownerUserId: string
+  visibility: 'private' | 'shared'
+  teamKey: string | null
+  sourceRef: string
+  contentHash: string
+  lineageKey: string
+  subjectKey: string | null
+  value: string | null
+  ownerTag: string | null
+  revision: number
+  createdAt: string
+  updatedAt: string
+  sharedAt: string | null
+  sharedBy: string | null
+  unsharedAt: string | null
+  ownedByMe?: boolean
+}
+
+export interface ContextPoolListDto {
+  ok: boolean
+  items: ContextPoolItemDto[]
+  count: number
+  visibilityScope: 'mine' | 'team' | 'all'
+  teamKey: string | null
+}
+
+export function fetchContextPool(params?: { visibilityScope?: 'mine' | 'team' | 'all'; teamKey?: string; q?: string }): Promise<ContextPoolListDto> {
+  const qs: string[] = []
+  if (params?.visibilityScope) qs.push(`visibilityScope=${encodeURIComponent(params.visibilityScope)}`)
+  if (params?.teamKey) qs.push(`teamKey=${encodeURIComponent(params.teamKey)}`)
+  if (params?.q) qs.push(`q=${encodeURIComponent(params.q)}`)
+  return request<ContextPoolListDto>(`/api/harness/context-share/pool${qs.length ? `?${qs.join('&')}` : ''}`)
+}
+
+export function createContextPoolItem(input: { kind: string; text: string; sourceRef: string }): Promise<{ ok: boolean; item: ContextPoolItemDto }> {
+  return request<{ ok: boolean; item: ContextPoolItemDto }>('/api/harness/context-share/pool', { method: 'POST', body: JSON.stringify(input) })
+}
+
+export function shareContextPoolItem(id: string, input: { teamKey: string }): Promise<{ ok: boolean; item: ContextPoolItemDto; redacted: boolean }> {
+  return request<{ ok: boolean; item: ContextPoolItemDto; redacted: boolean }>(`/api/harness/context-share/pool/${encodeURIComponent(id)}/share`, { method: 'POST', body: JSON.stringify(input) })
+}
+
+export function unshareContextPoolItem(id: string): Promise<{ ok: boolean; item: ContextPoolItemDto }> {
+  return request<{ ok: boolean; item: ContextPoolItemDto }>(`/api/harness/context-share/pool/${encodeURIComponent(id)}/unshare`, { method: 'POST', body: JSON.stringify({}) })
+}
+
+export interface ContextLayersDto {
+  ok: boolean
+  available?: boolean
+  note?: string
+  view?: {
+    l0: string
+    l1: string
+    l2Refs: Array<{ path: string; startLine: number; endLine: number }>
+    maintenance: 'auto' | 'manual'
+    sourceCount: number
+    effectiveDetail: 'abstract' | 'overview'
+  } | null
+  refresh?: {
+    action: 'refresh-now' | 'noop' | 'mark-pending'
+    reason: string
+    nextPendingChanges: number
+  }
+}
+
+export function fetchContextLayers(params?: {
+  visibilityScope?: 'mine' | 'team' | 'all'
+  teamKey?: string
+  detail?: 'abstract' | 'overview' | 'full'
+  knownL0?: string
+  pendingChanges?: number
+}): Promise<ContextLayersDto> {
+  const qs: string[] = []
+  if (params?.visibilityScope) qs.push(`visibilityScope=${encodeURIComponent(params.visibilityScope)}`)
+  if (params?.teamKey) qs.push(`teamKey=${encodeURIComponent(params.teamKey)}`)
+  if (params?.detail) qs.push(`detail=${encodeURIComponent(params.detail)}`)
+  if (params?.knownL0 !== undefined) qs.push(`knownL0=${encodeURIComponent(params.knownL0)}`)
+  if (params?.pendingChanges !== undefined) qs.push(`pendingChanges=${encodeURIComponent(String(params.pendingChanges))}`)
+  return request<ContextLayersDto>(`/api/harness/context-share/layers${qs.length ? `?${qs.join('&')}` : ''}`)
+}
+
+export interface ContextL2ExcerptDto {
+  ok: boolean
+  available?: boolean
+  note?: string
+  layer?: 'L2'
+  refIndex?: number
+  excerpt?: { path: string; startLine: number; endLine: number; text: string; truncated: boolean }
+}
+
+export function fetchContextLayerL2(params: { refIndex: number; visibilityScope?: 'mine' | 'team' | 'all'; teamKey?: string }): Promise<ContextL2ExcerptDto> {
+  const qs: string[] = [`refIndex=${encodeURIComponent(String(params.refIndex))}`]
+  if (params.visibilityScope) qs.push(`visibilityScope=${encodeURIComponent(params.visibilityScope)}`)
+  if (params.teamKey) qs.push(`teamKey=${encodeURIComponent(params.teamKey)}`)
+  return request<ContextL2ExcerptDto>(`/api/harness/context-share/layers/l2?${qs.join('&')}`)
+}
+
+export interface ContextProcessIndexDto {
+  ok: boolean
+  report: {
+    available: boolean
+    generatedAt: string
+    decisions: Array<{ decision: string; rationale: string; rejected: string[]; anchor: { path: string; line: number } }>
+    rejectedAlternatives: Array<{ text: string; decision: string; anchor: { path: string; line: number } }>
+    pendingItems: Array<{ id: string; item: string; reviewBy: string; overdue: boolean; owner: string | null; anchor: { path: string; line: number } }>
+    counts: { decisions: number; rejectedAlternatives: number; pendingItems: number; overduePendingItems: number; debtOpenItems: number; openKgConflicts: number | null }
+    problems: string[]
+  }
+}
+
+export function fetchContextProcessIndex(params?: { q?: string; limit?: number }): Promise<ContextProcessIndexDto> {
+  const qs: string[] = []
+  if (params?.q) qs.push(`q=${encodeURIComponent(params.q)}`)
+  if (params?.limit !== undefined) qs.push(`limit=${encodeURIComponent(String(params.limit))}`)
+  return request<ContextProcessIndexDto>(`/api/harness/context-share/process-index${qs.length ? `?${qs.join('&')}` : ''}`)
+}
+
+export interface ContextCompileResultDto {
+  ok: boolean
+  result?: {
+    name: string
+    profile: string
+    mode: 'initial' | 'full' | 'incremental' | 'noop'
+    completionStatus: string
+    written: number
+    unchanged: number
+    removedPages: number
+    archivedPreservedPages: number
+    droppedUnverifiedAnchor: number
+    unresolvedConflicts: number
+    pages: string[]
+  }
+  warnings?: string[]
+}
+
+export function compileContextShare(input: { name: string; profile: 'project-wiki' | 'team-playbook'; teamKey: string }): Promise<ContextCompileResultDto> {
+  return request<ContextCompileResultDto>('/api/harness/context-share/compile', { method: 'POST', body: JSON.stringify(input) })
+}
+
+export interface ContextConventionInstallDto {
+  ok: boolean
+  result?: { installed: number; createdIds: string[]; skippedExisting: number; skippedDismissed: number; enabled: boolean }
+  note?: string
+}
+
+export function installContextConventions(): Promise<ContextConventionInstallDto> {
+  return request<ContextConventionInstallDto>('/api/harness/context-share/conventions/install', { method: 'POST', body: JSON.stringify({}) })
+}
+
+export interface ContextColdStartDto {
+  ok: boolean
+  dryRun?: boolean
+  note?: string
+  plan?: {
+    totalCandidates: number
+    byTarget: { 'personal-memory': number; 'personal-resources': number; 'shared-candidate': number }
+    skippedByReason: Record<string, number>
+    overflow: number
+    selected: Array<{ id: string; title: string; target: string; reasons: string[]; sourceRef: string }>
+  }
+}
+
+export function previewContextColdStart(input?: { days?: number }): Promise<ContextColdStartDto> {
+  return request<ContextColdStartDto>('/api/harness/context-share/onboarding/preview', { method: 'POST', body: JSON.stringify(input ?? {}) })
+}
