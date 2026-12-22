@@ -82,11 +82,19 @@ for (const key of REQUIRED_MODULES) {
         const j = JSON.parse(readCarrier(mod.machineCarrier))
         if (j.version !== mod.version) fail(key, `机器载体 ${mod.machineCarrier} version=${j.version} ≠ 清单 ${mod.version}`)
         let baseV = ''
+        let baseCommit = ''
         try {
           const vt = readCarrier('vendor/VENDOR.md')
           baseV = new RegExp('hermes-agent \\| `[^`]+` \\| v?(\\d+\\.\\d+\\.\\d+)').exec(vt)?.[1] ?? ''
+          baseCommit = new RegExp('^\\| hermes-agent \\| `([0-9a-f]{7,40})` \\|', 'm').exec(vt)?.[1] ?? ''
         } catch { /* VENDOR.md 缺失由后面的基线块单独报 */ }
         if (baseV && String(j.base) !== baseV) fail(key, `机器载体 base=${j.base} ≠ VENDOR.md hermes-agent ${baseV}`)
+        // 2026-12-23 复盘批变更 7（吸收总账 P263）：upstreamCommit 此前无人读，停在上一底座的提交
+        // 也没人发现。与 VENDOR.md 的 hermes-agent 行比，提交号按前缀相比（两边缩写位数可不同）。
+        const upstreamCommit = String(j.upstreamCommit ?? '')
+        if (baseCommit && !(baseCommit.startsWith(upstreamCommit) || upstreamCommit.startsWith(baseCommit))) {
+          fail(key, `机器载体 upstreamCommit=${upstreamCommit || '缺失'} ≠ VENDOR.md hermes-agent 提交 ${baseCommit}`)
+        }
         if (`${j.base}-${j.extension}.${j.extN}` !== mod.version.replace(/^v/, '')) {
           fail(key, `机器载体三段(${j.base}-${j.extension}.${j.extN}) 与清单版本 ${mod.version} 不一致`)
         }
@@ -285,6 +293,35 @@ let bindingEnforced = false
       fail('packaging', `${label} 标签 ${String(b.tag)} 不在本仓`)
     } else if (git(['rev-parse', `${tagCommit.out}^{tree}`]).out !== b.treeHash) {
       fail('packaging', `${label} 标签 ${String(b.tag)} 所指提交的树与 treeHash 不同（标签与发布包内容对不上）`)
+    }
+  }
+}
+
+// ── 发布批次 ↔ 发布说明版本节（2026-12-23 复盘批变更 7，吸收总账 P263）──
+// 此前只比「## 版本」节首行：批次登记了、发布说明没写对应版本节，照样全绿（v1.0.33、
+// v1.0.34 两节是事后补的）。口径：从 NOTES_SECTION_SINCE 起每条批次都要有「# <id>」一级节；
+// 反过来，一级版本节点名的版本必须已登记为批次。起点写死而不取「第一条带版本节的批次」——
+// 那样删掉最早一版的版本节，起点会自动后移，照样通过。v1.0.17 及更早的批次没有独立版本节
+// （记在「## 版本」节的驾驶舱行里），不追溯。
+{
+  const NOTES_SECTION_SINCE = 'v1.0.18-overlay'
+  const tuple = (id) => /^v(\d+)\.(\d+)\.(\d+)-overlay$/.exec(String(id))?.slice(1).map(Number) ?? null
+  const notBelow = (a, floor) => a[0] > floor[0] || (a[0] === floor[0] && (a[1] > floor[1] || (a[1] === floor[1] && a[2] >= floor[2])))
+  const floor = tuple(NOTES_SECTION_SINCE)
+  const batches = (Array.isArray(manifest.releaseBatches) ? manifest.releaseBatches : [])
+    .filter(b => b && typeof b === 'object' && typeof b.id === 'string')
+  if (batches.length > 0 && floor) {
+    let notes = ''
+    try { notes = readCarrier('RELEASE-NOTES.md') } catch (e) { fail('packaging', e.message) }
+    if (notes) {
+      const sectioned = new Set([...notes.matchAll(/^# (v\d+\.\d+\.\d+-overlay)\b/gm)].map(m => m[1]))
+      const missing = batches
+        .filter(b => { const t = tuple(b.id); return t && notBelow(t, floor) && !sectioned.has(b.id) })
+        .map(b => b.id)
+      if (missing.length > 0) fail('packaging', `以下批次在 RELEASE-NOTES.md 缺一级版本节：${missing.join('、')}`)
+      const registered = new Set(batches.map(b => b.id))
+      const orphan = [...sectioned].filter(id => !registered.has(id))
+      if (orphan.length > 0) fail('packaging', `RELEASE-NOTES.md 的一级版本节不是已登记批次：${orphan.join('、')}`)
     }
   }
 }

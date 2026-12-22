@@ -24,12 +24,17 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 # 上游根解析序与 serve-server.mjs / build.mjs 一致：显式 env ＞ 仓内 vendor ＞ 旧兄弟 upstream。
 # 单仓检出没有 ../upstream，旧写法在此必坏（2026-10-28 对齐）。
+# 第三段只在检出缺 vendor 时可达：兄弟目录也不在就报错退出——原先 cd 失败后变量为空，
+# node 会在错误的目录里启动（2026-12-23 复盘批变更 6）。
 if [ -n "${OVERLAY_UPSTREAM_ROOT:-}" ]; then
   UPSTREAM_DIR="$OVERLAY_UPSTREAM_ROOT/hermes-studio"
 elif [ -d "$REPO_ROOT/vendor/hermes-studio" ]; then
   UPSTREAM_DIR="$REPO_ROOT/vendor/hermes-studio"
+elif [ -d "$REPO_ROOT/../upstream/hermes-studio" ]; then
+  UPSTREAM_DIR="$REPO_ROOT/../upstream/hermes-studio"
 else
-  UPSTREAM_DIR="$(cd "$REPO_ROOT/../upstream/hermes-studio" && pwd)"
+  echo "[serve-server] 找不到上游树：$REPO_ROOT/vendor/hermes-studio 与旧兄弟目录 $REPO_ROOT/../upstream/hermes-studio 都不存在" >&2
+  exit 1
 fi
 
 export TS_NODE_PROJECT=packages/server/tsconfig.json

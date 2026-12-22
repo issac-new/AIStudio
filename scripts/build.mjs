@@ -44,6 +44,11 @@ run(
 );
 // 3. server 类型检查
 run(bin('typescript/bin/tsc') + ' --noEmit -p packages/server/tsconfig.json', upstream, 'tsc server type-check');
+// 3b. ekko-agent 类型检查（2026-12-23 复盘批变更 3）：不在 server 的 tsconfig 覆盖内，此前
+// 合并档与发版链都不编译它。桌面包的完整类型检查要 electron 的类型声明——那要
+// npm ci --prefix packages/desktop（下载 electron），只在 build-dmg 装完依赖后做；合并档
+// 里由桌面源码语法门（custom/__tests__/desktop-syntax-gate.test.ts）兜底。
+run(bin('typescript/bin/tsc') + ' --noEmit -p packages/ekko-agent/tsconfig.json', upstream, 'tsc ekko-agent type-check');
 // 4. server 打包
 run('node scripts/build-server.mjs', upstream, 'build-server → dist/server');
 // 5. 运行时配置资源随包（P1 Task 7 起复制到**真** dist/server/runtime——build-server

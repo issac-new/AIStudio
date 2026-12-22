@@ -100,6 +100,39 @@ describe('normalize 审计输出解析', () => {
       { id: 'GHSA-c475-qrg2-pj4r', name: 'basic-ftp', severity: 'high' },
     ])
   })
+
+  // 2026-12-23 复盘批（规格 2026-12-23-full-retro-guards-isolation 变更 2，存量 P210）：
+  // 没拿到审计结果与拿到零发现是两回事；前者返回 null 让调用方记「未执行」。
+  it('审计源不可达：npm 报错对象（只有 error、没有 vulnerabilities）判不可用，不产出零条发现', () => {
+    const raw = JSON.stringify({
+      error: { code: 'ENOTFOUND', summary: 'request to https://registry.npmjs.org/ failed, reason: getaddrinfo ENOTFOUND' },
+    })
+    expect(normalize(raw, 'npm')).toBeNull()
+  })
+
+  it('审计源不可达：pnpm 报错对象（只有 error、没有 advisories）判不可用', () => {
+    expect(normalize(JSON.stringify({ error: { message: 'ERR_PNPM_FETCH_404' } }), 'pnpm')).toBeNull()
+  })
+
+  it('空输出、非 JSON 输出、JSON 数组都判不可用', () => {
+    expect(normalize('', 'npm')).toBeNull()
+    expect(normalize('npm ERR! network request failed', 'npm')).toBeNull()
+    expect(normalize('[1,2]', 'npm')).toBeNull()
+  })
+
+  it('真的零发现：带空表的合法输出返回空清单（不是 null）', () => {
+    const npmZero = JSON.stringify({ auditReportVersion: 2, vulnerabilities: {}, metadata: { vulnerabilities: { total: 0 } } })
+    const pnpmZero = JSON.stringify({ actions: [], advisories: {}, muted: {}, metadata: { vulnerabilities: { total: 0 } } })
+    expect(normalize(npmZero, 'npm')).toEqual([])
+    expect(normalize(pnpmZero, 'pnpm')).toEqual([])
+  })
+
+  it('既有口径不变：npm 数字通告号回退「包@影响范围」时范围取自条目', () => {
+    const raw = JSON.stringify({
+      vulnerabilities: { katex: { name: 'katex', severity: 'low', via: [{ source: 1, severity: 'low' }], range: '0.11.0 - 0.18.1' } },
+    })
+    expect(normalize(raw, 'npm')).toEqual([{ id: 'katex@0.11.0 - 0.18.1', name: 'katex', severity: 'low' }])
+  })
 })
 
 describe('isEntryStillApplicable / findStaleEntries（2026-12-08 批三：清单失效条目检查）', () => {

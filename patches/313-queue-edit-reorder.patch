@@ -232,3 +232,75 @@ index 3b094729f..216553af6 100644
      socket.on('resume', async (data: { session_id?: string }) => {
        if (!data.session_id) return
        const sid = data.session_id
+diff --git a/packages/client/src/stores/hermes/chat.ts b/packages/client/src/stores/hermes/chat.ts
+index ebd128025..a8999268f 100644
+--- a/packages/client/src/stores/hermes/chat.ts
++++ b/packages/client/src/stores/hermes/chat.ts
+@@ -3366,6 +3366,25 @@ function createChatState(scopedSessionId?: string) {
+     })
+   }
+ 
++  // overlay[queue-edit]：编辑排队消息内容与拖拽重排。服务端改完会广播 run.queued，列表随广播刷新。
++  function editQueuedMessage(sessionId: string, messageId: string, content: string) {
++    const text = content.trim()
++    if (!text) return
++    getChatRunSocket(runtimeTransport())?.emit('update_queued_run', {
++      session_id: sessionId,
++      queue_id: messageId,
++      content: text,
++    })
++  }
++
++  function reorderQueuedMessages(sessionId: string, orderedIds: string[]) {
++    if (!orderedIds.length) return
++    getChatRunSocket(runtimeTransport())?.emit('reorder_queued_runs', {
++      session_id: sessionId,
++      queue_ids: orderedIds,
++    })
++  }
++
+   function replaceQueueInsertionState(sessionId: string, raw: ResumeSessionPayload['queueInsertion'] | RunEvent | null | undefined) {
+     const nextMap = new Map(queueInsertionStates.value)
+     const phase = raw?.phase
+@@ -6053,6 +6072,8 @@ function createChatState(scopedSessionId?: string) {
+     getSubagentStream,
+     removeQueuedMessage,
+     insertQueuedMessage,
++    editQueuedMessage,
++    reorderQueuedMessages,
+     setMessageReference,
+     clearMessageReference,
+     isLoadingSessions,
+
+diff --git a/packages/client/src/components/hermes/chat/MessageList.vue b/packages/client/src/components/hermes/chat/MessageList.vue
+index c7b8d9cf9..910405bce 100644
+--- a/packages/client/src/components/hermes/chat/MessageList.vue
++++ b/packages/client/src/components/hermes/chat/MessageList.vue
+@@ -554,6 +554,18 @@ function removeQueuedMessage(messageId: string) {
+   chatStore.removeQueuedMessage(sid, messageId);
+ }
+ 
++function editQueuedMessage(messageId: string, content: string) {
++  const sid = chatStore.activeSessionId;
++  if (!sid) return;
++  chatStore.editQueuedMessage(sid, messageId, content);
++}
++
++function reorderQueuedMessages(orderedIds: string[]) {
++  const sid = chatStore.activeSessionId;
++  if (!sid) return;
++  chatStore.reorderQueuedMessages(sid, orderedIds);
++}
++
+ function insertQueuedMessage(messageId: string, mode: 'safe' | 'immediate' = 'immediate') {
+   const sid = chatStore.activeSessionId;
+   if (!sid || activeQueueInsertion.value) return;
+@@ -1308,6 +1320,8 @@ defineExpose({
+           @insert-safe="id => insertQueuedMessage(id, 'safe')"
+           @insert="insertQueuedMessage"
+           @remove="removeQueuedMessage"
++          @edit="editQueuedMessage"
++          @reorder="reorderQueuedMessages"
+         />
+       </Transition>
+     </div>

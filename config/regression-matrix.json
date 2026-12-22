@@ -129,7 +129,7 @@
     },
     {
       "id": "build",
-      "title": "前端构建与出厂口令扫描",
+      "title": "完整构建（接口清单、客户端、服务端与 ekko-agent 类型检查、服务端打包、运行时资源、产物完整性门禁）",
       "scopes": [
         "merge",
         "full"
@@ -141,9 +141,9 @@
         "argv": [
           "npm",
           "run",
-          "build"
+          "build:full"
         ],
-        "timeoutMs": 900000
+        "timeoutMs": 1800000
       },
       "covers": [],
       "ci": null

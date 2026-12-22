@@ -280,6 +280,73 @@ describe('releaseBatches 身份绑定（规格 2026-12-09-critical-retro-batch1-
   })
 })
 
+describe('批次 ↔ 发布说明版本节、团队包提交号（规格 2026-12-23-full-retro-guards-isolation 变更 7，吸收总账 P263）', () => {
+  type Batch = Record<string, string>
+  const batchIds = (): string[] => (loadManifest() as unknown as { releaseBatches: Batch[] }).releaseBatches.map((b) => b.id)
+
+  /** 把发布说明改写后经覆盖钩子送入（真文件不动）。 */
+  function runWithNotes(rewrite: (notes: string) => string): { code: number; stderr: string } {
+    const dir = mkdtempSync(join(tmpdir(), 'release-notes-'))
+    const fixture = join(dir, 'RELEASE-NOTES.md')
+    writeFileSync(fixture, rewrite(readFileSync(join(ROOT, 'RELEASE-NOTES.md'), 'utf8')), 'utf8')
+    const out = runCheck({ AIStudio_TestCarrierOverride: JSON.stringify({ 'RELEASE-NOTES.md': fixture }) })
+    rmSync(dir, { recursive: true, force: true })
+    return out
+  }
+
+  /** 把某批次的一级版本节标题降成普通文字（内容保留，只是不再是「# <id>」）。 */
+  const demote = (notes: string, id: string) => notes.replace(new RegExp(`^# ${id.replace(/\./g, '\\.')}(?=[（(\\s])`, 'm'), `（已归档）${id}`)
+
+  it('正例：发布说明原样经覆盖钩子送入 → exit 0', () => {
+    const out = runWithNotes((notes) => `${notes}\n`)
+    expect(out.code, out.stderr).toBe(0)
+  })
+
+  it('删掉起点那一版（v1.0.18）的版本节 → 非零并点名；起点写死，不随删除后移', () => {
+    const notes = readFileSync(join(ROOT, 'RELEASE-NOTES.md'), 'utf8')
+    expect(notes, '真实发布说明里 v1.0.18 应有一级版本节').toMatch(/^# v1\.0\.18-overlay/m)
+    const out = runWithNotes((text) => demote(text, 'v1.0.18-overlay'))
+    expect(out.code).not.toBe(0)
+    expect(out.stderr).toContain('缺一级版本节：v1.0.18-overlay')
+  })
+
+  it('删掉中间一版的版本节 → 非零并点名该批次', () => {
+    const out = runWithNotes((text) => demote(text, 'v1.0.30-overlay'))
+    expect(out.code).not.toBe(0)
+    expect(out.stderr).toContain('缺一级版本节：v1.0.30-overlay')
+  })
+
+  it('发布说明多出一个未登记批次的一级版本节 → 非零并点名', () => {
+    const out = runWithNotes((text) => `# v1.0.99-overlay（伪造）\n\n正文。\n\n${text}`)
+    expect(out.code).not.toBe(0)
+    expect(out.stderr).toContain('一级版本节不是已登记批次：v1.0.99-overlay')
+  })
+
+  it('起点之前的批次（v1.0.17 及更早）不要求独立版本节：真实清单里确有无版本节的早期批次且校验仍绿', () => {
+    const notes = readFileSync(join(ROOT, 'RELEASE-NOTES.md'), 'utf8')
+    const sectioned = new Set([...notes.matchAll(/^# (v\d+\.\d+\.\d+-overlay)\b/gm)].map((m) => m[1]))
+    const early = batchIds().filter((id) => !sectioned.has(id))
+    expect(early.length, '真实清单应有若干起点之前、没有独立版本节的批次').toBeGreaterThan(0)
+    expect(early.every((id) => /^v1\.0\.(?:[0-9]|1[0-7])-overlay$/.test(id)), '没有版本节的只应是 v1.0.17 及更早').toBe(true)
+  })
+
+  it('团队包机器载体的 upstreamCommit ≠ VENDOR.md 的 hermes-agent 提交 → 非零并点名（真实历史值：停在上一底座的 364f6582025）', () => {
+    const m = loadManifest() as unknown as { modules: Record<string, { machineCarrier?: string }> }
+    const carrier = m.modules['agent-teams'].machineCarrier
+    expect(carrier).toBe('team/version.json')
+    const dir = mkdtempSync(join(tmpdir(), 'team-version-'))
+    const fixture = join(dir, 'version.json')
+    const machine = JSON.parse(readFileSync(join(ROOT, carrier!), 'utf8')) as { upstreamCommit: string }
+    expect(machine.upstreamCommit, '真实机器载体应带 upstreamCommit').toBeTruthy()
+    expect(machine.upstreamCommit).not.toBe('364f6582025')
+    writeFileSync(fixture, JSON.stringify({ ...machine, upstreamCommit: '364f6582025' }), 'utf8')
+    const out = runCheck({ AIStudio_TestCarrierOverride: JSON.stringify({ [carrier!]: fixture }) })
+    rmSync(dir, { recursive: true, force: true })
+    expect(out.code).not.toBe(0)
+    expect(out.stderr).toContain('upstreamCommit=364f6582025')
+  })
+})
+
 describe('浅克隆 fail-closed（规格 2026-12-10-retro-batch3-release-governance 变更 2）', () => {
   // 批一 D6 当时浅克隆只警告——绑定核验整体跳过的发布核对是假绿通道。默认改为非零退出，
   // 逃生门 AISTUDIO_RELEASE_CHECK_ALLOW_INCOMPLETE_GIT=1 接回批一口径（警告＋未核验标注）。

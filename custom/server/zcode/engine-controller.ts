@@ -66,7 +66,7 @@ export function setAuthEnabledProbeForTests(fn: (() => Promise<boolean>) | null)
 async function isAuthEnabled(): Promise<boolean> {
   if (testAuthEnabled) return testAuthEnabled()
   try {
-    // 字面量 require 供构建期打包；dev 下字面量解析不到时由 lib/upstream 按 env→vendor→upstream 回退。
+    // 字面量 require 供构建期打包；开发态由 lib/upstream 先按解析序取当前检出的树，字面量排其后（见该模块头注）。
     const auth = loadUpstreamModule(
       () => require('../../../../upstream/hermes-studio/packages/server/src/modules/studio/public/auth'),
       'hermes-studio', 'packages', 'server', 'src', 'modules', 'studio', 'public', 'auth',

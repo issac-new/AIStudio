@@ -8,6 +8,8 @@
 // 被测文件是上游源码,经统一解析序定位(env → 仓内 vendor → 旧兄弟 upstream,
 // custom/test/upstream-root 单一事实源):此前静态 import 硬编码兄弟 ../upstream,
 // CI 单检出上不存在即整文件红;vendor 注入态同路径存在(patch 268 注入)。
+// 类型标注取仓内 vendor 的相对路径(vendor 入库,任何检出都解析得到;旧写法上溯进
+// 兄弟 upstream,只有带垫片的机器解析得到——2026-12-23 复盘批变更 6)。
 // 未注入树上显式 skip(与 after-pack-combined 同款纪律)。
 import { existsSync } from 'fs'
 import { pathToFileURL } from 'url'
@@ -15,7 +17,7 @@ import { describe, it, expect, afterEach } from 'vitest'
 import { upstreamPath } from '../../test/upstream-root'
 
 const sandboxModulePath = upstreamPath('hermes-studio', 'packages', 'desktop', 'src', 'main', 'linux-sandbox.ts')
-type LinuxSandboxModule = typeof import('../../../../upstream/hermes-studio/packages/desktop/src/main/linux-sandbox')
+type LinuxSandboxModule = typeof import('../../../../vendor/hermes-studio/packages/desktop/src/main/linux-sandbox')
 const mod: LinuxSandboxModule | null = existsSync(sandboxModulePath)
   ? await import(pathToFileURL(sandboxModulePath).href) as LinuxSandboxModule
   : null

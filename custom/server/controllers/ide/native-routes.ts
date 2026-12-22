@@ -27,6 +27,7 @@ import { handleCliSessions, handleDevtoolsLaunch, handleDevtoolsList } from './d
 import { handleUsageContext, handleUsageRounds, handleUsageSessions, handleUsageSummary, handleUsageTools, matchZcodeUsageRoute } from './zcode-usage'
 import { atomicWriteJson } from '../../lib/fs-store'
 import { underHermes } from '../../lib/paths'
+import { loadUpstreamModule } from '../../lib/upstream'
 import { fail, ok } from '../../lib/http'
 import { cuaBrokerHost, cuaBrokerHostFor } from '../../cua/broker'
 import { ControlStateUnreadableError, getControl, release, takeOver } from '../../cua/control'
@@ -375,27 +376,33 @@ async function handleSemanticaStatus(ctx: Context): Promise<void> {
 }
 
 // ── G6 远程工作区：复用 Hermes FileProvider（local|docker|ssh|singularity）。
-// 上游模块经符号链接真实路径解析（custom/server/controllers/ide 上五级到 overlay 根，
-// 再进 upstream）——与 zcode engine-controller 的 require 先例同型。惰性装载：
-// 单测/未配置环境下不加载 file-provider 的重依赖。
+// 上游模块走 lib/upstream 的统一加载器：字面量供构建期打包，开发态按解析序取当前检出的
+// vendor。2026-12-23 复盘批变更 6 之前是两处裸 require——干净检出上开发态必抛找不到模块，
+// 被调用方的 catch 吞成 backend_error。惰性装载：单测/未配置环境下不加载 file-provider 的重依赖。
 function remoteProfile(ctx: Context): string | undefined {
   const q = ctx.query?.profile
   return typeof q === 'string' && q.trim() ? q.trim() : undefined
 }
 
 function realRemoteDeps(): RemoteDeps {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const fp = require('../../../../../upstream/hermes-studio/packages/server/src/modules/studio/services/files/file-provider') as {
-    getTerminalConfig: RemoteDeps['getTerminalConfig']
-    createFileProvider: (p?: string) => Promise<{
-      listDir: (d: string) => Promise<Array<{ name: string; path: string; isDir: boolean; size: number }>>
-    }>
-  }
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const pc = require('../../../../../upstream/hermes-studio/packages/server/src/modules/studio/public/profile-config') as {
-    getActiveProfileDir: () => string
-    getProfileDir: (p: string) => string
-  }
+  const fp = loadUpstreamModule(
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    () => require('../../../../../upstream/hermes-studio/packages/server/src/modules/studio/services/files/file-provider') as {
+      getTerminalConfig: RemoteDeps['getTerminalConfig']
+      createFileProvider: (p?: string) => Promise<{
+        listDir: (d: string) => Promise<Array<{ name: string; path: string; isDir: boolean; size: number }>>
+      }>
+    },
+    'hermes-studio', 'packages/server/src/modules/studio/services/files/file-provider',
+  )
+  const pc = loadUpstreamModule(
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    () => require('../../../../../upstream/hermes-studio/packages/server/src/modules/studio/public/profile-config') as {
+      getActiveProfileDir: () => string
+      getProfileDir: (p: string) => string
+    },
+    'hermes-studio', 'packages/server/src/modules/studio/public/profile-config',
+  )
   return {
     getTerminalConfig: (p) => fp.getTerminalConfig(p),
     createProvider: (p) => fp.createFileProvider(p),

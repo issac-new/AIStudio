@@ -5,12 +5,6 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'fs'
 import { resolve } from 'path'
 
-const UPSTREAM_CLIENT = '../../../../../upstream/hermes-studio/packages/client/src'
-
-function readUpstream(rel: string): string {
-  return readFileSync(resolve(__dirname, `${UPSTREAM_CLIENT}/${rel}`), 'utf8')
-}
-
 describe('B8 patch 503/500 漂移守卫', () => {
   it('patch 503 文件在档：emitEditResend helper + 按钮 + 样式', () => {
     const patch = readFileSync(resolve(__dirname, '../../../../patches/503-client-messageitem-edit-resend.patch'), 'utf8')
