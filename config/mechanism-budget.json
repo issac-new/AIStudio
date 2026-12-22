@@ -6,7 +6,7 @@
     "patches": 515,
     "scripts": 82,
     "ledgers": 4,
-    "zcodePatches": 19
+    "zcodePatches": 20
   },
   "changes": [
     {
@@ -718,6 +718,15 @@
       "reason": "台账全量刷新批（studio v0.8.44 + agent v1.0.4 双换血）：上游新增 catalogFiles switch 后 mimo 家族（393 补丁链产物）不在 union 收敛面，类型门余红定谳为新增枚，按 834 先例补枚入链",
       "pairedRemovals": [
         "586-agent-gateway-wedged-agent-sweep 退役误判当轮撤销：586 上游未吸收（符号名精确核验零命中），series/VENDOR/DESIGN 三处叙事勘误归位，patches 实测数回到 514 后由 836 进位 515"
+      ]
+    },
+    {
+      "at": "2026-12-22",
+      "delta": "+1 zcode 补丁（021-deps-security-overrides-20261222：Ycode 依赖三次刷新，parse5 族整族升到 8.1.1 并抬五条既有钉值、新增八条覆盖项）；+0 门 / +0 脚本 / +0 账本 / +0 npm scripts；limits.zcodePatches 19→20",
+      "reason": "用户 2026-12-22 裁决 1A（L058 交付待裁决项 1）：依赖审计面在主干基线上有 1 条清单外高危（parse5 GHSA-wp8c-jm64-5g84 / CVE-2026-133245，两个连续低位代理项令 parse、parseFragment 与流式入口抛未捕获 RangeError），另立依赖安全批升级 ycode 锁定版本并回归引擎测试面。规格 docs/superpowers/specs/2026-12-22-ycode-deps-security-refresh.md",
+      "pairedRemovals": [
+        "补丁随上游重锚日常增减、不贴死（governance-lint 的 RATCHET_LIMIT_KEYS 不含 patches 与 zcodePatches），无配对退役；021 的退役条件写在其 series 头注：上游刷新锁文件后复扫，通告已清则连同 013/014/016 一并收编或退役",
+        "已接受通告清单条数不变（19）：本批修掉的通告原本就在清单外，清掉后无需新增白名单；config/accepted-vulnerabilities.json 零改动"
       ]
     }
   ],

@@ -212,3 +212,20 @@
 #      放行是绕开规则，去掉系统 /tmp 字面量才是把原因修掉。
 #      退役条件：上游自己改掉这处字符串或登记豁免后，随基线换血收编或退役。
 020-desktop-e2e-stub-path-guard.patch
+# 021（2026-12-22 用户裁决 1A 依赖安全批，spec 2026-12-22-ycode-deps-security-refresh）：Ycode 依赖三次刷新（生产＋开发）。
+#      背景：依赖审计面报 1 条清单外高危（parse5 GHSA-wp8c-jm64-5g84 / CVE-2026-133245：两个连续低位代理项让 parse、parseFragment
+#      与流式入口抛未捕获 RangeError，进程崩溃）。parse5 7.3.0 的引入路径有两条：packages/design-runtime 的直接依赖（设计运行时
+#      解析设计产出的 HTML，带位置信息；产品内唯一真实调用方）与 cheerio 1.2.0、hast-util-from-html 2.0.x、hast-util-raw 9.1.x 的
+#      传递依赖。cheerio 最新版仍声明 parse5 ^7，只升 design-runtime 清不掉通告，故用根覆盖项整族升到 8.1.1。
+#      依据：parse5 8.1.1 发布说明一次修复 19 个安全相关问题（有 CVE 的两条）；配套适配器 8.x 本就为 parse5 8 而写；本仓源码
+#      对 cheerio 零导入（webfetch 自 4.2.0 起用正则转 Markdown），属遗留声明依赖，序列化差异在产品内不可达。
+#      外置沙箱对照（cheerio 1.2.0 × parse5 7.3.0 对 × 8.1.1）：39 个场景 35 项逐字节相同、1 项是漏洞修复本身（四个入口由抛错变不抛）、
+#      3 项同属「属性值里的尖括号序列化为 &lt; &gt;」（解析所得属性值逐字相同，重新解析得到同一棵树）。
+#      做法：根 package.json 的 pnpm.overrides 原位抬 5 条既有钉值（tar@7 7.5.24、protobufjs@7 7.6.6、vite@7 7.3.8、vite@8 8.1.7、
+#      fast-xml-parser@5 5.12.1），新增 8 条（parse5、parse5-htmlparser2-tree-adapter@7、parse5-parser-stream@7、hast-util-from-html@2、
+#      hast-util-raw@9、semver@7、semver@6、http-cache-semantics@4）；pnpm-lock.yaml 是据此重新解析的结果（pnpm 10.33.2 --lockfile-only）。
+#      候选版本全部取源站实测发布满 7 天者。重解析后包条目 2473→2472（覆盖项合并同名多版本：parse5 两条并一条、entities 四条并三条、semver 四条并三条，domhandler 与 domelementtype 各多一条给适配器 8 用，没有包被整个移除）、15 个包的版本集合变化、真降级 0。
+#      仍在清单外但不拦门的 3 条生产面通告（css-what 需 6→8 跨大版本，经 cheerio-select 引入，产品内不可达）留到基线换血；
+#      tar 的另 15 条通告修复线在 8.x，019 已把 desktop 的直接依赖升到 8.x，其余为构建期工具链依赖。
+#      生效条件、验证面与退役条件同 013/014/016；上游刷新锁文件后复扫，通告已清则连同前序依赖类补丁一并收编或退役。
+021-deps-security-overrides-20261222.patch
