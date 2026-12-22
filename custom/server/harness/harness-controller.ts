@@ -57,6 +57,7 @@ import { readDecisionRights } from './decision-rights'
 import { readApprovalOversight } from './approval-oversight'
 import { readModelLocaleOf } from './read-model-locale'
 import { requirementAutonomyCached } from './requirement-autonomy'
+import { contextShareRoutes } from '../contextshare/context-share-controller'
 import { lstatSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join as joinPath, resolve as resolvePath } from 'node:path'
 import { repoRoot } from '../lib/upstream'
@@ -139,6 +140,8 @@ router.use('/workbench', workbenchRoutes.routes(), workbenchRoutes.allowedMethod
 router.use('/handoff', handoffRoutes.routes(), handoffRoutes.allowedMethods())
 // 会话摩擦分析（2026-12-02）：GET /friction/sessions、POST /friction/analyses、GET /friction/analyses/:id
 router.use('/friction', frictionRoutes.routes(), frictionRoutes.allowedMethods())
+// 团队上下文共享与知识编译（2026-12-22 L058）：子路由挂既有前缀，不新增 bootstrap patch
+router.use('/context-share', contextShareRoutes.routes(), contextShareRoutes.allowedMethods())
 
 // 会话溯源（2026-11-15）：sessionId/taskId → 决策轨迹＋持久意图＋交付证据与 diff（只读聚合）。
 router.get('/lineage', (ctx) => {

@@ -14,6 +14,7 @@ import KnowledgeGraphSection from '@/custom/governance/components/KnowledgeGraph
 import KnowledgeFactsSection from '@/custom/governance/components/KnowledgeFactsSection.vue'
 import AiRepoHealthSection from '@/custom/governance/components/AiRepoHealthSection.vue'
 import RuleMatrixSection from '@/custom/governance/components/RuleMatrixSection.vue'
+import ContextShareSection from '@/custom/governance/components/ContextShareSection.vue'
 import DecisionGraphSection from '@/custom/governance/components/DecisionGraphSection.vue'
 import ExpertiseSection from './ExpertiseSection.vue'
 import PrecedentSection from './PrecedentSection.vue'
@@ -44,6 +45,8 @@ const tabText = useTasksTabsText()
       <!-- 代码库 AI 健康度（总分对照 80 分基线）与规则矩阵/运行事实（2026-12-19 吸收 L055） -->
       <AiRepoHealthSection />
       <RuleMatrixSection />
+      <!-- 团队上下文共享与知识编译（2026-12-22 吸收 L058）：个人私享隔离、知识编译、过程索引与冷启动预演 -->
+      <ContextShareSection />
       <DecisionGraphSection />
       <!-- 协作画像「谁懂什么」（2026-10-23 天猫数字员工两文吸收轮） -->
       <ExpertiseSection />

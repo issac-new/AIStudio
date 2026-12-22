@@ -46,6 +46,7 @@ Koa 服务端扩展层。每个域一个目录，`*-controller.ts` 挂 REST，�
 | `outcome/` | 业务结果合同域（AI 原生运行模型批一，`OUTCOME_WORKBENCH=1` 启用）：合同状态机＋追加制事件哈希链＋版本绑定测量＋结算＋派单最小上下文快照＋决策画像矩阵（riskTier 判据正身在此，`approval-inbox/risk-tier.ts` 退为薄委托）；与 `approval-inbox/` 边界＝outcome 绑定条目以合同门为权威（`dual_sign_required` 双签），风险档闸只管未绑定条目；挂载补丁 804（看板列 805/审批守卫 806 为 agent 侧接线） |
 | `bpa/` | 流程架构域（APQC PCF 分级＋治理体检＋PEMM 成熟度＋场景准入）：`bpa-admission.ts` 四条排除规则三态判定（业务主责/可比基线/数据合规/重大影响复核，纯函数）、`bpa-admission-store.ts` 追加式签署结论账本（可进试点/暂缓，登录身份签署、原子写）；只披露不设门——命中不阻断结果合同创建（2026-11-28 德勤方法论吸收批 D7）；节点场景准入字段（trigger/dataSources/dataCompliance/majorImpact/reviewer）经 PUT /node 整体透传，编辑器必须同步保存（漏同步=改名即丢） |
 | `friction/` | 显式授权会话的对话轮摩擦分析、知识候选与Agent/技能提案；写面fail-closed，无定时扫描 |
+| `contextshare/` | 团队上下文共享与知识编译（2026-12-22 L058）：个人默认私有与本人显式共享池（`pool-store.ts`，`text` 私有原文与 `sharedText` 脱敏共享副本分存，`teamKey` 绑既有 profile 授权；他人 `private` 含超管不可读、不可代共享）、共享前密钥拒绝闸与 PII 掩码（`share-safety.ts`）、L0/L1/L2 视图与刷新节流及人工 L0 保护（`layers.ts`）、规格决策/被否/总账待定与 debt 只读投影（`process-index.ts`）、确定性知识编译（`wiki-compiler.ts`/`playbook-compiler.ts`/`compile-runner.ts`：冲突尾注机械闸与人工结论写保护、禁按时间选边、`owner` 字段、内容哈希增量 noop 与失败快照回滚、来源撤回摘除与人工页 `_preserved` 归档）、命名空间写入代码守卫（`namespace-guard.ts`）、默认停用约定候选卡（`conventions.ts`）与 14 天盘点 dry-run（`cold-start.ts`）；端点 `/api/harness/context-share/*`（子路由挂 `harness-controller.ts`）；与近义域边界：`knowledge/` 管代码符号/规则事实，`friction/` 管会话摩擦评审候选，`constraints/` 存约束卡注册表，`expcandidates/` 管经验试用期，本域只管「个人显式共享→团队可读上下文与知识编译产物」 |
 
 ## 测试约定
 

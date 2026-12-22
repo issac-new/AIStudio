@@ -66,6 +66,7 @@
 | L055 | 2026-12-19 | 无新材料：L052 记档待定项 P223、P234 余项、P235 余项、P236 的续轮落地（用户 2026-12-18 令「完成未做」，针对 L053 交付说明列出的未做项）。P234 余项收缩吸收：功能开关→引用符号映射（`custom/server/knowledge/code-facts.ts` 的 flagMaps）、运行事实（`runtime-facts.ts`，六源事件与运行期关系边，带 来源文件:行 锚点，敏感原文不外泄）、规则矩阵（`rule-matrix.ts`，门禁、机制退役条件、回归轴、功能开关四类共 128 行）；P235 余项收缩吸收：树形寻址（`knowledge-address.ts`，沿「骨架→索引→内容」找最小可执行知识，骨架入口优先，带反向排除边界）与缺省专家骨架（`domain-skeleton.ts`，读根与 `custom/server`、`custom/client` 的 AGENTS.md 域索引表，读时抽取、显式骨架文件优先；此前不配显式文件时真实仓上中文查询一次都命中不了），并订正「模型内化」属 M33 已裁不吸收、不是本项缺口；P223 收缩吸收：轨迹校准（`knowledge-calibration.ts`，读/改/拦信号聚合到知识节点，给出过期、成文后变更、查阅后变更与骨架候选）；P236 收缩吸收：代码库 AI 健康度（`ai-health.ts`，五维度加权对照 80 分基线，口径本仓自定）。端点 `/knowledge-facts/address`、`/ai-health`、`/calibration`、`/rules`、`/runtime` 与治理区块；只读，不改默认行为。经只读子代理独立审查（P1 7 条、P2 14 条全部清偿，P3 清理）与隔离环境真实浏览器走查 36 项、变异探针 51 个点；读数见规格。另盘点 L052 余项 P221、P222、P224 至 P233 共 12 项：逐项核对本轮事实后维持记档待定并写明解阻条件（P224 的需求落点寻址子项记等效印证），不改变裁决计数 | 不适用 | AIStudio | 0/4/0/0/0 | 0/4/0 | 无 | `docs/superpowers/specs/2026-12-18-taobao-knowledge-line-closeout-absorption.md` | 2027-01-18 |
 | L056 | 2026-12-19 | 无新材料：L052 记档待定项 P221、P222 的续轮落地（用户 2026-12-19 令「按建议完成」，针对 L055 交付说明列出的待裁决项）。P221 收缩吸收：需求自主完成率读数 `custom/server/harness/requirement-autonomy.ts`（`GET /api/harness/requirement-autonomy?days=`），需求按看板任务与发起会话两种口径并排、不合成一个数，人工介入只数可观测的四个信号，三个来源带读取状态，回包不带任务标题、会话号、人名与消息正文；P222 收缩吸收：阶段判定函数 `judgeStage` 照文章门槛，只读、不接阶梯、不改派单默认行为。客户端 `RequirementAutonomySection.vue` 挂治理姿态页签。本机近 90 天读数：按看板任务 1604 个全部自主（100%），按发起会话 968 个需求自主完成率 94.0%，都是全托管；超过 10 次介入的需求 58 个，介入最多的一成需求占全部介入的 92.8%。口径已于 2026-12-19 获用户确认（对交付说明的待裁决项令「按建议执行」），要否决仍改读数模块的常量与纯函数。P225 至 P230 维持记档待定，各出一份带源码锚点的立项方案（规格「P225 至 P230 立项方案」一节），并更正 P225 行「主动召回已有」 | 不适用 | AIStudio | 0/2/0/0/0 | 0/2/0 | 无 | `docs/superpowers/specs/2026-12-19-taobao-requirement-autonomy-absorption.md` | 2027-01-18 |
 | L057 | 2026-12-20 | 无新材料：L052 记档待定项 P227、P228、P230 的续轮落地（用户 2026-12-19 令「按建议执行」，针对 L056 交付说明列出的待裁决项；本轮只做三条的覆盖层一小步，运行时一大步未动）。P227 收缩吸收：纠偏提取 `custom/server/constraints/constraint-extract.ts`（`POST /api/constraints/extract`，仅超管），从人工把关记录里带说明的裁决与需要人输入窗口内人写的评论取材（代批、自动放行、没记模式下自批与登记为代理的裁决不算人的话），落成停用的候选约束卡，派单时照现有约束卡通道注入；P230 收缩吸收：只读质量门禁运行器 `custom/server/orchestrator/gate-runner.ts`（`GET /api/orchestrator/gate-runner`），接编排节拍第五步与小队状态机的评估、派单、回收三个纯函数，在沙箱里跑只读 git 检查与声明的命令并把结论落证据账，默认关闭（`ORCHESTRATOR_GATE_ON_TICK=1` 才开；`tasks` 表没有工作区列的旧看板库跳过）；P228 收缩吸收：检查点带代码位置（`custom/server/loop/graph/code-position.ts`，仓、提交号、有无未提交改动，存检查点时落盘），分叉时按记下的提交号重建工作树、副本状态改指新树，重建或落账失败整次分叉拒绝并回收已建的树。三条的运行时一半（压缩后自动回补、闲置休眠与唤醒、门禁角色工具级只读）要改 `vendor/hermes-agent`、走补丁与宿主管线，未做、须用户明示发起；P225、P226、P229 维持记档待定。守门：服务端 36、25、16 条，客户端 18 条；变异探针 48 处全部被杀死；隔离环境走查 52 项全过（真实浏览器 31 项、真实服务进程实跑 21 项），实跑抓到并改掉一处产品缺陷（旧表结构的看板库被算成读失败、报错不带库名） | 不适用 | AIStudio | 0/3/0/0/0 | 0/3/0 | 有 | `docs/superpowers/specs/2026-12-19-taobao-infra-overlay-absorption.md` | 2027-01-19 |
+| L058 | 2026-12-22 | 微信公众号「火山引擎Agent社区」《OpenViking 团队协作：让团队里的每个 Agent 共享同一份上下文》（2026-12-15，全文 4,500 字符与 19 图关键帧全读）＋一手开源仓 `volcengine/OpenViking` 源码级核对（tag `v0.5.9` = `bcb3127477e645ac2d3198b7ece9f1f28a9520b2`，另对照 `v0.5.10` 增量；原文/图片/关键帧存档 `~/.hermes/shared/research/20261222-openviking-team-context/`）。同源查重四路零命中；文章可信度 C（真伪混合：「45 种格式含 3D/CAD 解析」「默认拆七类记忆」「冲突以最新为准」「私有记忆不被编译」「Token 少 63.2%」等在源码无出处或方向讲反）。35 条原子机制裁决：吸收 8、收缩吸收 11、等效印证 4、记档待定 7（P253–P259）、不吸收 5。落地 19 条均 clean-room TypeScript 实现（避开上游 AGPL 文本复制）并挂在既有 `harnessRoutes` 下`/api/harness/context-share/*`：个人默认私有与本人显式共享/撤回池（`private` 对超管也不可见，`teamKey` 绑既有 profile 授权）、共享前密钥拒绝闸与 PII 掩码、L0/L1/L2 三层视图与刷新节流及人工 L0 保护、过程上下文只读投影（规格决策记录/总账/debt，不写已冻结 decisions.jsonl）、项目 Wiki 与团队手册确定性编译（四级证据标签与证据族去重、页冲突尾注机械闸与人工修复原句保护、显式 owner 字段、禁按时间新旧选边、哈希基线增量与 noop 零写、失败快照回滚、来源撤回联动摘除与人工页归档）、命名空间写入代码守卫、默认停用协作约定候选卡（复用既有约束卡注入）与 14 天盘点 dry-run 分类。全部只读或手动触发，产物落 `HERMES_WEB_UI_HOME` 自有目录。到期挂账复核：P079 查实已于 `f9d99b9e31`（提交 `f9d99b9e31`）落地，更正卡号占位为提交锚点并改 `吸收`；P003/P061/P087 维持挂账并注记顺延回看日至 2027-01-21 | 源码级 | AIStudio | 8/11/4/7/5 | 0/19/0 | 无 | `docs/superpowers/specs/2026-12-22-openviking-team-context-absorption.md` | 2027-01-21 |
 
 ## 二、记档待定
 
@@ -73,7 +74,7 @@
 |---|---|---|---|---|
 | P001 | L008 | `ROUTING_MIN_RANK1` 初值 90，待对生成物实测后调整 | 2027-01-02 | 记档待定 |
 | P002 | L009 | 上下文开销比的 token 口径（现为字符代理比值） | 2027-01-04 | 记档待定 |
-| P003 | `docs/superpowers/specs/2026-10-19-harness2-improvement-workbench.md` | OO-Harness 的 base、specialized、router 骨架（首提于该正本第 322 行，2026-10-19；L010 二次挂账） | 2026-12-18 | 记档待定 |
+| P003 | `docs/superpowers/specs/2026-10-19-harness2-improvement-workbench.md` | OO-Harness 的 base、specialized、router 骨架（首提于该正本第 322 行，2026-10-19；L010 二次挂账）。2026-12-22 L058 到期复核：复核 custom/ 与 skills/ 仍无 OO-Harness base/specialized/router 骨架代码，解阻条件未变，维持记档待定并顺延回看日至 2027-01-21 | 2027-01-21 | 记档待定 |
 | P004 | L013 | LLM 硬准入 | 2027-01-11 | 记档待定 |
 | P005 | L013 | 手册批 5（资产登记册与 Agent Release） | 2027-01-11 | 记档待定 |
 | P006 | L014 | `evaluateFourMode` 接入执行链 | 2027-01-15 | 记档待定 |
@@ -137,7 +138,7 @@
 | P058 | L027 | element-web 可选：studio 侧 js-sdk 精确钉版，`vendor/hermes-studio/package.json` 的 `^41.8.0-rc.0` 是 RC 上的浮动范围 | 2026-12-29 | 记档待定 |
 | P059 | L027 | element-web 可选：#35888 主题修复吸收评估；只有挂载面配置自定义主题时才相关，当前未配 | 2026-12-29 | 记档待定 |
 | P060 | L027 | ARL-Next 可选 S3：静态 API 接口候选提取（f05d14dc，约 355 行加接线）；纯静态，无发包。2026-11-29 由 L028 执行落地（wih-secret-hunter 1.2.0，规则 api_endpoint 默认关闭，守门测试 26 例） | 2026-12-29 | 吸收 |
-| P061 | L027 | ARL-Next 可选 S4：同源 API 可达性探测（e51b3d8d，约 208 行加接线）；属主动发包，会把工具从只读变成有限主动，须用户裁决 | 2026-12-13 | 记档待定 |
+| P061 | L027 | ARL-Next 可选 S4：同源 API 可达性探测（e51b3d8d，约 208 行加接线）；属主动发包，会把工具从只读变成有限主动，须用户裁决。2026-12-22 L058 到期复核：主动发包会把工具从只读改为有限主动，用户尚未裁决，不擅自执行，维持记档待定并顺延回看日至 2027-01-21 | 2027-01-21 | 记档待定 |
 | P062 | L027 | SkillOpt 可选 O1：配对 A/B evalkit，McNemar 检验加 bootstrap 加任务 id 配对强制（evalkit.py:165-313）；本集群样本量小，需先适配 | 2026-12-29 | 记档待定 |
 | P063 | L027 | SkillOpt 可选 O2：纵向轨迹预算加解析重试（slow_update.py:116-146；#470）；编辑预算在上下文侧的对偶 | 2026-12-29 | 记档待定 |
 | P064 | L027 | SkillOpt 可选 O3：任务输出契约注入，防学到评测器无法兑现的规则（backend.py:380-414） | 2026-12-29 | 记档待定 |
@@ -155,7 +156,7 @@
 | P076 | L027 | OpenExecutive 可选 O3：工具结果语言分层——写给模型的话不得进入人读的面（take_the_lead.py:4145、:4201，#1037）；worker 汇报与 kanban comment 混入给 agent 的指令语时 | 2026-12-29 | 记档待定 |
 | P077 | L027 | OpenExecutive 可选 O4：thought_signature 跨模型会话迁移——历史里别家模型的无签名调用用官方 placeholder 补齐（vendors.py:31、:139-147，#998）；cc-switch 故障切换与 MoA 槽位切换的会话兼容，provider 侧有官方等价物时才适用 | 2026-12-29 | 记档待定 |
 | P078 | L027 | OpenExecutive 可选 O5：按事不按词去重加分窗读——记主意不记措辞，清单类读取在条数上限处分窗（take_on.py:27-30，#1046）；建议与卡去重、read_file 分页与 API 列表上限 | 2026-12-29 | 记档待定 |
-| P079 | L027 | OpenExecutive 必吸收 M4 的 yaml 落点：`team/shared/decision-tiers.yaml` 增理由冲突消解——多理由取等待面更宽者、中间档只对显式白名单理由等待、先问后读次序跟踪（levels.py:101、:226-273、:343-358）；该文件按 change_rule 只由 platform 域以提案修改，须向 platform-ontology-curator 提案。提案已于 2026-11-29 递交 platform 看板卡 <card-id>（执行人 platform-ontology-curator），等维护角色处理 | 2026-12-13 | 记档待定 |
+| P079 | L027 | OpenExecutive 必吸收 M4 的 yaml 落点：`team/shared/decision-tiers.yaml` 理由冲突消解（多理由取等待面更宽者、中间档只对显式白名单理由等待、先问后读次序跟踪）。2026-12-22 L058 到期复核更正：该提案实际已于 2026-11-29 由提交 `f9d99b9e31` 落进 `team/shared/decision-tiers.yaml`（第 274 行增补节与 `balanced_wait_reasons`），原台账漏更新且卡号格留占位文本；公开分发账只锚提交号不写内部卡号，处置由记档待定改为 `吸收` | 2027-01-21 | 吸收 |
 | P080 | L027 | pi-harness 可选 O1：chord 对象级准入（admit/denied/revocation，slices/04-admission.md:3-8）；子代理与工具网关参照。基线「无对应面」判定改「有部分对应面、观察」 | 2026-12-29 | 记档待定 |
 | P081 | L027 | pi-harness 可选 O2：waker 有界唤醒（AT_ONCE=4）加孤儿清扫逐项报告（waker.ts:16-17、sweep.ts:1-7）；dispatcher 派工风暴与孤儿 workspace 清理对照，已有 kanban-batch-closeout 作回归对照 | 2026-12-29 | 记档待定 |
 | P082 | L027 | pi-harness 可选 O3：发布目录兼容最低客户端版本纪律（catalog/README.md:45-51）；profile 配置分发与技能分发的向前兼容检查 | 2026-12-29 | 记档待定 |
@@ -163,7 +164,7 @@
 | P084 | L027 | pi-harness 可选 O5：答案对象不可变加只通知变化（access.ts:6-8、answer.ts:1-3）；Gateway 事件流增量通知语义 | 2026-12-29 | 记档待定 |
 | P085 | L027 | pi-harness 观察：VIRTUAL_MODULES 之下新增的虚拟模型注册（loader.ts:514-527）单独观察，不改变整包不吸收判定（报告 §6 X4） | 2026-12-29 | 记档待定 |
 | P086 | L029 | 循环任务的小批试点与前几次运行观察期：新自动流程先跑有限样本，确认完成判定、自检、边界、预算和人工审批稳定后再扩大；与 P025 的排班授权判定分开设计 | 2027-01-01 | 记档待定 |
-| P087 | L030 | FDE 能力成熟度模型 210 条能力要求逐条对账；公告只含 5 域、18 项与 L1–L5 公开定义，正式全文未取得，取得后另建来源版本，不改写公告版历史自评 | 2026-12-16 | 记档待定 |
+| P087 | L030 | FDE 能力成熟度模型 210 条能力要求逐条对账；公告只含 5 域、18 项与 L1–L5 公开定义，正式全文未取得，取得后另建来源版本，不改写公告版历史自评。2026-12-22 L058 到期复核：FDE 210 条正式全文仍未取得，公告版只有 5 域 18 项，不拿公告版凑数，维持记档待定并顺延回看日至 2027-01-21 | 2027-01-21 | 记档待定 |
 | P088 | L031 | 持久化浏览器 Profile（按 Bot 隔离登录态）：文章用它保留登录态；本仓无多账号浏览器自动化场景，先记档，触发条件＝真做多账号浏览器自动化时再评估 | 2027-01-01 | 记档待定 |
 | P089 | L032 | 平台能力持续评测（操作准确率与读数准确率）：文章给移动端约 93% 操作准确率，但本仓无真实平台与源数据基准；取得可对照的平台读数后另立评测维度，不先用工具成功率冒充 | 2027-01-01 | 记档待定 |
 | P090 | L032 | 移动端结构化验证（控件树/网络/日志/Mock/切账号切环境）：CUA 仅桌面三平台，`mobile-app` 契约要求的运行证据无生产者；有 Android/iOS 设备与待装 App 后按 runtime-verify 注册表补 | 2027-01-01 | 记档待定 |
@@ -323,6 +324,13 @@
 | P250 | L054 | 智能体扩大使用范围前评审、此后定期清理：身份生命周期已有准入与退役门槛（`custom/server/agentidentity/lifecycle.ts`），技能面缺范围阶梯与自动定期清理 | 2027-03-19 | 记档待定 |
 | P251 | L051 | 注册表 comet 行跨 minor（0.5.9→0.6.0，R162 复测实测）按升级门派卡：差量调研（rpamis/comet，0.6.0）与是否升级本机 CLI 由裁决人定；npm 通道行基线已进位 0.6.0 | 2027-03-20 |  吸收  |
 | P252 | L051 | 上游 v1.0.8 的 uv.lock 在 darwin/py3.14 无解（hermes-plugin-matrix-darwin-deps 双钉 mautrix==0.21.1/0.21.2），72 文件补丁红集在 v1.0.8 树不可执行——**2026-12-21 已收口**：隔离家 `HERMES_HOME=$(mktemp -d)` 自举推翻「不可执行」（测试依赖取自 conda py312 直跑，不经 hermes pm 的 uv.lock 解析；双钉只影响宿主 pm 合成包）；首跑暴露 395/397 三处 v1.0.6 体兼容缺陷（`emit_cancelled_hook` 签名、`enabled_for`、`_mark_broken_for_file` 垫片）均已修，终验 72 文件 971 过 0 失败（读数与决策见 spec 2026-12-21-pending-closeout-p216-p217-and-more） | 2027-03-20 |  吸收  |
+| P253 | L058 | OpenViking 目录级三档 ACL（read=1/write=3/manage=7 位掩码、inherit/restricted 继承与断开继承时继续刷新 inherited）模型：源 acl.enabled 默认 false。引入 AIStudio 属权限模型扩展，须用户裁决团队粒度与默认档位；本轮共享池只用既有 profile 授权 teamKey 与代码命名空间守卫（机制 M05，规格 2026-12-22-openviking-team-context-absorption.md） | 2027-03-22 | 记档待定 |
+| P254 | L058 | OpenViking 会话 commit 异步记忆提取与自动 commit 阈值策略（源默认关，推荐 15 万 token / 100 条 / 闲置 1 天）：改会话生命周期与后台 LLM 抽取会改默认行为并增模型开销，只能走 hermes 运行时补丁与宿主管线，须用户明示发起（机制 M11，同规格） | 2027-03-22 | 记档待定 |
+| P255 | L058 | owner 绑定隐私占位符与运行时/子进程还原（带属主前缀的 ov_privacy 引用、MCP header 解析、ov privacy run 环境变量注入加输出遮罩）：源 current.json 明文存值、privacy.mode 默认 off、restore 默认 true；本仓仓规为密钥只存 env 名，是否建占位符执行链须用户单独立项裁决（本轮共享闸已拒密钥原值，机制 M21） | 2027-03-22 | 记档待定 |
+| P256 | L058 | 14 天冷启动盘点的真实批量导入执行（dry-run 之后的正式写入：写个人记忆/个人资料或把共享候选正式入团队池）：涉及跨 profile 会话归属授权、用户记忆库写入与逐批确认方式，须用户裁决；本轮只落 planRecentWorkImport 只读 dry-run 分类计划器（机制 M26） | 2027-03-22 | 记档待定 |
+| P257 | L058 | 定时编译调度负载（daily/weekly 加 hour/minute，源全局 scheduler 默认关、省略时间 00:00–03:59 散列而非 09:00）：按本仓「一负载一登记处」（cron-bridge）纪律优先接 hermes cron 回调而非新 setInterval，触发频率、执行凭据与模型/磁盘预算须用户裁决（机制 M28） | 2027-03-22 | 记档待定 |
+| P258 | L058 | 外部资产定时同步 Watch（飞书 doc/wiki/sheets/bitable、Git 仓、sitemap/RSS，分钟间隔 watch_interval、飞书 wiki 默认不递归）：需外部平台凭据与外网主动拉取授权，须用户指定平台与授权范围（机制 M29） | 2027-03-22 | 记档待定 |
+| P259 | L058 | 接入外部 OpenViking 服务或 hermes openviking 插件试点（hermes 目录已钉 3.0.2 / 69cfdc1d，默认未装）：目录披露对话与工具结果外发、localhost 服务 forget/write/ACL 工具默认免审批（含 cron 与委派）、Quick Local 复制 Hermes 静态 LLM key 到文件且 server 驻留、AGPL-3.0 服务边界；另实测 hermes-plugin 内无团队冷启动 14 天引导实现。须用户在隔离环境安全评估后明示是否试点（机制 M31） | 2027-02-20 | 记档待定 |
 记档待定项的退役判据沿用域退役判据：多轮确认人与智能体都不用才退役，入站引用数只是静态证据。
 
 ## 三、规程地图

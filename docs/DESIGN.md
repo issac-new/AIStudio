@@ -1549,7 +1549,7 @@ Ycode 分叉（`zcode-patches` 009）直接读取用户目录与工作区的 `.c
 取自仓内域索引表（根与 `custom/server`、`custom/client` 的 AGENTS.md，读时抽取、显式骨架优先，
 `domain-skeleton.ts`）。中间层之上有三件消费面（2026-12-19 L055）：决策焦点寻址沿「骨架→索引→
 内容」找最小可执行知识、骨架入口优先、可反向排除（`knowledge-address.ts`）；AI 健康度五维加权
-对照 80 分基线（`ai-health.ts`）；轨迹校准（`knowledge-calibration.ts`）。全部只读。
+对照 80 分基线（`ai-health.ts`）；轨迹校准（`knowledge-calibration.ts`）。全部只读。团队上下文共享线（2026-12-22 吸收 L058，`contextshare/`）在此之外补个人默认私有与本人显式共享池、共享前密钥拒绝闸、L0/L1/L2 抽取式三层视图与刷新节流、规格决策与被否/未决只读投影、服务端确定性知识编译（Wiki 与手册、页冲突尾注与人工结论写保护、哈希增量 noop 与失败回滚）、默认停用约定候选卡与 14 天盘点 dry-run，挂在 `/api/harness/context-share/*`，只读或手动触发。
 
 已合入主干的 spec 是有内容收据的：正文规范化后取 blob 哈希，写入
 `.swarm-yuan/spec-receipts.jsonl` 并随提交落盘。收据不符即 drift，只有显式
