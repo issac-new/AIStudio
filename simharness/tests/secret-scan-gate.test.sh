@@ -110,10 +110,11 @@ is_fake() {
   [ -n "$v" ] || return 1
   case "$v" in AKIA*EXAMPLE) return 0 ;; esac
   lower="$(printf '%s' "$v" | tr 'A-Z' 'a-z')"
-  if printf '%s' "$lower" | grep -Eq 'abcdefghijklmnop|zyxwvut|a1b2c3|12345678'; then return 0; fi
+  # 三处都先把投影读进命令替换、再喂给 grep：内建输出直接接带 -q 的 grep 是 bash 3.2 的断管道陷阱（词法门点名）
+  if grep -Eq 'abcdefghijklmnop|zyxwvut|a1b2c3|12345678' <<< "$lower"; then return 0; fi
   # 字母投影含 8 位顺序字母表、或数字投影含 8 位顺序数字＝顺序造出来的假值（如 Xk9aA9aA9…、1a2b3c…）
-  if printf '%s' "$lower" | tr -cd 'a-z' | grep -qE 'abcdefgh|zyxwvuts|hgfedcba'; then return 0; fi
-  if printf '%s' "$v" | tr -cd '0-9' | grep -qE '12345678|01234567|87654321'; then return 0; fi
+  if grep -qE 'abcdefgh|zyxwvuts|hgfedcba' <<< "$(printf '%s' "$lower" | tr -cd 'a-z')"; then return 0; fi
+  if grep -qE '12345678|01234567|87654321' <<< "$(printf '%s' "$v" | tr -cd '0-9')"; then return 0; fi
   body="$lower"
   case "$lower" in
     sk-*) body="${lower#sk-}" ;;
@@ -137,7 +138,7 @@ scan_repo() {
     [ -n "$line" ] || continue
     path="${line%%:*}"; rest="${line#*:}"; lineno="${rest%%:*}"; content="${rest#*:}"
     # 占位/示例字面命中=安全（环境变量名/占位符不是密钥）
-    if printf '%s' "$content" | grep -qE "$SAFE_LITERALS"; then continue; fi
+    if grep -qE "$SAFE_LITERALS" <<< "$content"; then continue; fi
     # 白名单登记的具体假 token 字面=安全（逐行 substring 匹配）
     local entry safe=0
     while IFS= read -r entry; do
