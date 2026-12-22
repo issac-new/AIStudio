@@ -89,10 +89,10 @@ describe('diffGitSections：两种文件头写法都认', () => {
     expect(diffGitSections(text).map((s) => s.to)).toEqual(['x/one.ts', 'x/two.ts'])
   })
 
-  it('patches/series 在册补丁全量解析：文件头段数=990（2026-12-22 studio v0.8.48 换血退役 819 后；此前 991；R161 前 989；agent v1.0.6 变基 118/404 两枚随 hermes_yaml 迁移各增 1 段；v1.0.7→v1.0.8 双跳变基与 395/397 兼容修复重生成后 2026-12-21 实测 991）', () => {
+  it('patches/series 在册补丁全量解析：文件头段数=992（2026-12-23 补丁 837 入册后；此前 990；R161 前 989；agent v1.0.6 变基 118/404 两枚随 hermes_yaml 迁移各增 1 段；v1.0.7→v1.0.8 双跳变基与 395/397 兼容修复重生成后 2026-12-21 实测 991）', () => {
     const series = readFileSync(resolve(PATCHES_DIR, 'series'), 'utf8')
       .split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'))
-    expect(series.length).toBe(514)
+    expect(series.length).toBe(515)
     let sections = 0
     for (const p of series) {
       sections += diffGitSections(readFileSync(resolve(PATCHES_DIR, p), 'utf8')).length
@@ -114,7 +114,9 @@ describe('diffGitSections：两种文件头写法都认', () => {
     //       （2026-12-16 实测 990；v1.0.8 双跳变基与 395/397 重生成后 2026-12-21 实测 991；
     //         − 1 补丁 819 退役（2026-12-22 studio v0.8.48 换血：上游锁文件 follow-redirects 已是 1.16.3，
     //           该补丁整条变基后成空提交）
+    //         + 2 补丁 837（studio 生产依赖安全收尾：package.json 的 overrides 与 package-lock.json 两段；
+    //           台账全量刷新批 2026-12-23）
     //         series 变更时随实数更新）
-    expect(sections).toBe(990)
+    expect(sections).toBe(992)
   })
 })

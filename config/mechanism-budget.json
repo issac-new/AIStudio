@@ -3,10 +3,10 @@
   "limits": {
     "npmScripts": 56,
     "gates": 47,
-    "patches": 514,
+    "patches": 515,
     "scripts": 82,
     "ledgers": 4,
-    "zcodePatches": 20
+    "zcodePatches": 21
   },
   "changes": [
     {
@@ -727,6 +727,24 @@
       "pairedRemovals": [
         "补丁随上游重锚日常增减、不贴死（governance-lint 的 RATCHET_LIMIT_KEYS 不含 patches 与 zcodePatches），无配对退役；021 的退役条件写在其 series 头注：上游刷新锁文件后复扫，通告已清则连同 013/014/016 一并收编或退役",
         "已接受通告清单条数不变（19）：本批修掉的通告原本就在清单外，清掉后无需新增白名单；config/accepted-vulnerabilities.json 零改动"
+      ]
+    },
+    {
+      "at": "2026-12-23",
+      "delta": "+1 zcode 补丁（022-deps-security-overrides-20261223：Ycode 依赖四次刷新，axios@1 抬到 1.22.0、新增 es-toolkit@1 钉值、把 013 钉的 hono@4 与 shadcn>postcss-selector-parser 抬到修复版本、删两处无人引用的 cheerio 声明）；+0 门 / +0 脚本 / +0 账本 / +0 npm scripts；limits.zcodePatches 20→21",
+      "reason": "2026-12-23 台账全量刷新批收口（用户令「更新台账中的所有清单组件及运行时、skill、上游调研物等到最新版」，合并前依赖审计面必须转绿）：依赖审计面在 Ycode 生产面报 4 条清单外高危（axios 的 GHSA-6746-99mh-37fc、es-toolkit 的 GHSA-mc5p-3gj7-h877、domutils 的 GHSA-42h4-gpjh-8xhf 与 GHSA-67qx-9g9r-35qr）。规格 docs/superpowers/specs/2026-12-22-tech-ledger-refresh-studio-v0848.md 变更 10",
+      "pairedRemovals": [
+        "补丁随上游重锚日常增减、不贴死（governance-lint 的 RATCHET_LIMIT_KEYS 不含 patches 与 zcodePatches），无配对退役；022 的退役条件写在其 series 头注：上游刷新锁文件后复扫，通告已清则连同 013/014/016/021 一并收编或退役",
+        "已接受通告清单 19→18：studio 面的 engine.io@<=6.6.12 登记的退役条件（下次 hermes-studio 基线换血后 npm audit 复扫不再报本条）已满足，按条件清退；config/accepted-vulnerabilities.json 净减一条"
+      ]
+    },
+    {
+      "at": "2026-12-23",
+      "delta": "+1 patch（837-studio-deps-protobufjs-semver-override：studio 生产依赖安全收尾，根 package.json 的 overrides 新增 protobufjs@7 = 7.6.6 与 semver@7 = 7.8.6，package-lock.json 随之重解析两个条目）；+0 门 / +0 脚本 / +0 账本 / +0 npm scripts；limits.patches 514→515",
+      "reason": "2026-12-23 台账全量刷新批收口（规格 docs/superpowers/specs/2026-12-22-tech-ledger-refresh-studio-v0848.md 变更 10）：依赖审计面在 studio 生产面报 3 条清单外通告（protobufjs 的 GHSA-vr58-973w-rrxh 与 GHSA-85hq-9rm8-3w8q，经 @larksuiteoapi/node-sdk 引入；semver 的 GHSA-rfgr-cjwv-66j6，经 sharp 引入），上游 v0.8.48 的锁文件仍是带通告的版本；做法同 818（覆盖声明加锁文件重解析）",
+      "pairedRemovals": [
+        "补丁随上游重锚日常增减、不贴死（governance-lint 的 RATCHET_LIMIT_KEYS 不含 patches 与 zcodePatches），无配对退役；837 的退役条件写在它的 series 注释：上游锁文件升到修复版本后复扫，通告已清则退役",
+        "已接受通告清单不增：本批修掉的通告原本就在清单外，清掉后无需新增白名单"
       ]
     }
   ],

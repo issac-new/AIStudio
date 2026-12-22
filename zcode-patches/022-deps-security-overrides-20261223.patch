@@ -1,0 +1,394 @@
+diff --git a/package.json b/package.json
+index 900a4ca05..4cc12c092 100644
+--- a/package.json
++++ b/package.json
+@@ -141,9 +141,9 @@
+       "electron-to-chromium": "1.5.452",
+       "react": "19.2.7",
+       "react-dom": "19.2.7",
+-      "axios@1": "1.20.0",
++      "axios@1": "1.22.0",
+       "qs@6": "6.16.1",
+-      "hono@4": "4.13.16",
++      "hono@4": "4.13.26",
+       "@hono/node-server@1": "1.19.19",
+       "@modelcontextprotocol/sdk@1": "1.32.0",
+       "@modelcontextprotocol/client@2": "2.3.0",
+@@ -191,7 +191,7 @@
+       "express>body-parser": "2.4.0",
+       "ajv>fast-uri": "3.1.9",
+       "browserslist@4": "4.28.7",
+-      "shadcn>postcss-selector-parser": "7.1.6",
++      "shadcn>postcss-selector-parser": "7.1.8",
+       "minimatch@10>brace-expansion": "5.0.12",
+       "browserslist>baseline-browser-mapping": "2.11.0",
+       "@ai-sdk/provider-utils@4": "4.0.69",
+@@ -202,7 +202,8 @@
+       "hast-util-raw@9": "9.2.2",
+       "semver@7": "7.8.6",
+       "semver@6": "6.3.2",
+-      "http-cache-semantics@4": "4.3.0"
++      "http-cache-semantics@4": "4.3.0",
++      "es-toolkit@1": "1.54.0"
+     },
+     "patchedDependencies": {
+       "@radix-ui/react-collapsible@1.1.12": "patches/@radix-ui__react-collapsible@1.1.12.patch",
+diff --git a/apps/zcode-cli/packages/adapters/package.json b/apps/zcode-cli/packages/adapters/package.json
+index c5492c014..686a0e97e 100644
+--- a/apps/zcode-cli/packages/adapters/package.json
++++ b/apps/zcode-cli/packages/adapters/package.json
+@@ -121,7 +121,6 @@
+     "@zcode/shared": "workspace:*",
+     "@zcode/zcode-cua": "workspace:*",
+     "ai": "6.0.193",
+-    "cheerio": "^1.0.0",
+     "chokidar": "4.0.3",
+     "iconv-lite": "0.7.2",
+     "jimp": "^1.6.1",
+diff --git a/apps/zcode-cli/packages/core/package.json b/apps/zcode-cli/packages/core/package.json
+index 9c7aad126..4e1ee552b 100644
+--- a/apps/zcode-cli/packages/core/package.json
++++ b/apps/zcode-cli/packages/core/package.json
+@@ -43,7 +43,6 @@
+     "@zcode/shared": "workspace:*",
+     "@zcode/shared-types": "workspace:*",
+     "@zcode/zcode-cua": "workspace:*",
+-    "cheerio": "^1.0.0",
+     "diff": "^9.0.0",
+     "ipaddr.js": "1.9.1",
+     "marked": "16.4.2",
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index c4cfaa58e..6293d2fb1 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -9,9 +9,9 @@ overrides:
+   electron-to-chromium: 1.5.452
+   react: 19.2.7
+   react-dom: 19.2.7
+-  axios@1: 1.20.0
++  axios@1: 1.22.0
+   qs@6: 6.16.1
+-  hono@4: 4.13.16
++  hono@4: 4.13.26
+   '@hono/node-server@1': 1.19.19
+   '@modelcontextprotocol/sdk@1': 1.32.0
+   '@modelcontextprotocol/client@2': 2.3.0
+@@ -59,7 +59,7 @@ overrides:
+   express>body-parser: 2.4.0
+   ajv>fast-uri: 3.1.9
+   browserslist@4: 4.28.7
+-  shadcn>postcss-selector-parser: 7.1.6
++  shadcn>postcss-selector-parser: 7.1.8
+   minimatch@10>brace-expansion: 5.0.12
+   browserslist>baseline-browser-mapping: 2.11.0
+   '@ai-sdk/provider-utils@4': 4.0.69
+@@ -71,6 +71,7 @@ overrides:
+   semver@7: 7.8.6
+   semver@6: 6.3.2
+   http-cache-semantics@4: 4.3.0
++  es-toolkit@1: 1.54.0
+ 
+ patchedDependencies:
+   '@ai-sdk/anthropic@3.0.81':
+@@ -330,9 +331,6 @@ importers:
+       ai:
+         specifier: 6.0.193
+         version: 6.0.193(zod@4.6.6)
+-      cheerio:
+-        specifier: ^1.0.0
+-        version: 1.2.0
+       chokidar:
+         specifier: 4.0.3
+         version: 4.0.3(patch_hash=f3c42aafb24ac5ab412c2aae5ddba7db2048877ebcb859e37708ec6d728e0807)
+@@ -581,9 +579,6 @@ importers:
+       '@zcode/zcode-cua':
+         specifier: workspace:*
+         version: link:../../../../packages/zcode-cua
+-      cheerio:
+-        specifier: ^1.0.0
+-        version: 1.2.0
+       diff:
+         specifier: ^9.0.0
+         version: 9.0.0
+@@ -617,13 +612,13 @@ importers:
+     dependencies:
+       '@hono/node-server':
+         specifier: 1.19.19
+-        version: 1.19.19(hono@4.13.16)
++        version: 1.19.19(hono@4.13.26)
+       '@zcode/shared':
+         specifier: workspace:*
+         version: link:../../../../packages/shared
+       hono:
+-        specifier: 4.13.16
+-        version: 4.13.16
++        specifier: 4.13.26
++        version: 4.13.26
+       http-mitm-proxy:
+         specifier: ^1.1.0
+         version: 1.1.0
+@@ -1464,10 +1459,10 @@ importers:
+     dependencies:
+       '@hono/node-server':
+         specifier: 1.19.19
+-        version: 1.19.19(hono@4.13.16)
++        version: 1.19.19(hono@4.13.26)
+       '@hono/node-ws':
+         specifier: ^1.3.0
+-        version: 1.3.0(@hono/node-server@1.19.19(hono@4.13.16))(hono@4.13.16)
++        version: 1.3.0(@hono/node-server@1.19.19(hono@4.13.26))(hono@4.13.26)
+       '@lydell/node-pty-darwin-arm64':
+         specifier: 1.2.0-beta.10
+         version: 1.2.0-beta.10
+@@ -1496,8 +1491,8 @@ importers:
+         specifier: workspace:*
+         version: link:../shared
+       axios:
+-        specifier: 1.20.0
+-        version: 1.20.0
++        specifier: 1.22.0
++        version: 1.22.0
+       combined-stream:
+         specifier: ^1.0.8
+         version: 1.0.8
+@@ -1508,8 +1503,8 @@ importers:
+         specifier: 4.0.6
+         version: 4.0.6
+       hono:
+-        specifier: 4.13.16
+-        version: 4.13.16
++        specifier: 4.13.26
++        version: 4.13.26
+       node-forge:
+         specifier: 1.4.4
+         version: 1.4.4
+@@ -2247,10 +2242,10 @@ importers:
+     dependencies:
+       '@hono/node-server':
+         specifier: 1.19.19
+-        version: 1.19.19(hono@4.13.16)
++        version: 1.19.19(hono@4.13.26)
+       '@hono/node-ws':
+         specifier: ^1.3.0
+-        version: 1.3.0(@hono/node-server@1.19.19(hono@4.13.16))(hono@4.13.16)
++        version: 1.3.0(@hono/node-server@1.19.19(hono@4.13.26))(hono@4.13.26)
+       '@napi-rs/keyring':
+         specifier: 2.1.2
+         version: 2.1.2
+@@ -2264,8 +2259,8 @@ importers:
+         specifier: workspace:*
+         version: link:../shared
+       hono:
+-        specifier: 4.13.16
+-        version: 4.13.16
++        specifier: 4.13.26
++        version: 4.13.26
+       ws:
+         specifier: 8.21.0
+         version: 8.21.0
+@@ -3205,7 +3200,7 @@ packages:
+     resolution: {integrity: sha512-Fy9R7PACOzHU9LDpfnuzVyuVYevKQRcEG2mZhmfc+DRdmayEd3RVfa2XOt2IgGcPNgA77Yk63KBszepcMFK5Ng==}
+     engines: {node: '>=18.14.1'}
+     peerDependencies:
+-      hono: 4.13.16
++      hono: 4.13.26
+ 
+   '@hono/node-ws@1.3.0':
+     resolution: {integrity: sha512-ju25YbbvLuXdqBCmLZLqnNYu1nbHIQjoyUqA8ApZOeL1k4skuiTcw5SW77/5SUYo2Xi2NVBJoVlfQurnKEp03Q==}
+@@ -3213,7 +3208,7 @@ packages:
+     deprecated: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+     peerDependencies:
+       '@hono/node-server': 1.19.19
+-      hono: 4.13.16
++      hono: 4.13.26
+ 
+   '@humanfs/core@0.19.2':
+     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
+@@ -7409,8 +7404,8 @@ packages:
+   aws4@1.13.2:
+     resolution: {integrity: sha512-lHe62zvbTB5eEABUVi/AwVh0ZKY9rMMDhmm+eeyuuUQbQ3+J+fONVQOZyj+DdrvD4BY33uYniyRJ4UJIaSKAfw==}
+ 
+-  axios@1.20.0:
+-    resolution: {integrity: sha512-r8aOh8j9cGKpgQAqpzrUHnSIc6a59Y3Xf/cv8sy1DrHCkZHzQGEuoq1tARk6qSyDdtQGSDgpb9kFlruzPvrgwg==}
++  axios@1.22.0:
++    resolution: {integrity: sha512-lVasoE0YvI6ep7jo1dAsukB7lV6VO7uqQZv03ylIc4g7Y2Vamnl0Fim+EBPgp24gUPgqbDXRAMvynAW4KK119g==}
+ 
+   b4a@1.8.0:
+     resolution: {integrity: sha512-qRuSmNSkGQaHwNbM7J78Wwy+ghLEYF1zNrSeMxj4Kgw6y33O3mXcQ6Ie9fRvfU/YnxWkOchPXbaLb73TkIsfdg==}
+@@ -8656,8 +8651,8 @@ packages:
+     resolution: {integrity: sha512-yPDz7wqpg1/mmHLmS3tcfTfbw5f1eryXvyghYBffGdERwe+mV7ZcWzTR8LR17Kvqt3qfPurjlonmnq3MKXIOXw==}
+     engines: {node: '>= 0.4'}
+ 
+-  es-toolkit@1.46.1:
+-    resolution: {integrity: sha512-5eNtXOs3tbfxXOj04tjjseeWkRWaoCjdEI+96DgwzZoe6c9juL49pXlzAFTI72aWC9Y8p7168g6XIKjh7k6pyQ==}
++  es-toolkit@1.54.0:
++    resolution: {integrity: sha512-FJGi3boRWj37yPXkjLxSJnz0NZoDrBZbmWFz1EBu4bi57oeiOubUrucPwm4TEF4z5G4RIfD28utqMrXa/evTNQ==}
+ 
+   es6-error@4.1.1:
+     resolution: {integrity: sha512-Um/+FxMr9CISWh0bi5Zv0iOD+4cFh5qLeks1qhAopKVAJw3drgKbKySikp7wGhDL0HPeaja0P5ULZrxLkniUVg==}
+@@ -9353,8 +9348,8 @@ packages:
+     resolution: {integrity: sha512-Xwwo44whKBVCYoliBQwaPvtd/2tYFkRQtXDWj1nackaV2JPXx3L0+Jvd8/qCJ2p+ML0/XVkJ2q+Mr+UVdpJK5w==}
+     engines: {node: '>=12.0.0'}
+ 
+-  hono@4.13.16:
+-    resolution: {integrity: sha512-AOLOEhvrV+iH92xXCnFr/5+3KjPKcI3xP63XJtX5spAnkznPdHijlIsUTpi7/9EhWqrTCekw5c5zh1K+YsVw7A==}
++  hono@4.13.26:
++    resolution: {integrity: sha512-VHFrQfA69ha3J0bpxZ0P0GgoKVv6vMH6kmhYC5jmWfRrDt3z5GspR7UrCSyDAc63reI9VvsfdWvPUXjzNU3xYQ==}
+     engines: {node: '>=16.9.0'}
+ 
+   hookified@1.15.1:
+@@ -11383,8 +11378,8 @@ packages:
+     resolution: {integrity: sha512-TEHFzb5KRDKaOgJ4TYE+0jyJtFbjLvkdVOu0fZ2b6MTWzoqZd4Le+61aEppWkvTlYePgOX4ATL1wsAIPMLTw6Q==}
+     engines: {node: '>=4'}
+ 
+-  postcss-selector-parser@7.1.6:
+-    resolution: {integrity: sha512-7qASPzhKF2l2KLboRZux8CCTRMdGiV08vWmyKzPz22qZ7ZjQBOeY7rNzNoCLSUiftJ7HUq0GERHmxw/t0dCdMw==}
++  postcss-selector-parser@7.1.8:
++    resolution: {integrity: sha512-4CrD1SdKVx3bWOXG6Mh5YI9s/NTEgMq4T+O0T4wj2JqGhxbi8BAPc8BJYDVrVOqXBbWGX7YMO3f3ldOSscdCew==}
+     engines: {node: '>=4'}
+ 
+   postcss@8.5.23:
+@@ -14488,14 +14483,14 @@ snapshots:
+ 
+   '@fontsource/noto-sans-sc@5.3.1': {}
+ 
+-  '@hono/node-server@1.19.19(hono@4.13.16)':
++  '@hono/node-server@1.19.19(hono@4.13.26)':
+     dependencies:
+-      hono: 4.13.16
++      hono: 4.13.26
+ 
+-  '@hono/node-ws@1.3.0(@hono/node-server@1.19.19(hono@4.13.16))(hono@4.13.16)':
++  '@hono/node-ws@1.3.0(@hono/node-server@1.19.19(hono@4.13.26))(hono@4.13.26)':
+     dependencies:
+-      '@hono/node-server': 1.19.19(hono@4.13.16)
+-      hono: 4.13.16
++      '@hono/node-server': 1.19.19(hono@4.13.26)
++      hono: 4.13.26
+       ws: 8.21.0
+     transitivePeerDependencies:
+       - bufferutil
+@@ -14980,7 +14975,7 @@ snapshots:
+ 
+   '@larksuiteoapi/node-sdk@1.61.1':
+     dependencies:
+-      axios: 1.20.0
++      axios: 1.22.0
+       lodash.identity: 3.0.0
+       lodash.merge: 4.6.2
+       lodash.pickby: 4.6.0
+@@ -14995,7 +14990,7 @@ snapshots:
+ 
+   '@larksuiteoapi/node-sdk@1.64.0':
+     dependencies:
+-      axios: 1.20.0
++      axios: 1.22.0
+       lodash.identity: 3.0.0
+       lodash.merge: 4.6.2
+       lodash.pickby: 4.6.0
+@@ -15282,7 +15277,7 @@ snapshots:
+ 
+   '@modelcontextprotocol/sdk@1.32.0(zod@3.25.76)':
+     dependencies:
+-      '@hono/node-server': 1.19.19(hono@4.13.16)
++      '@hono/node-server': 1.19.19(hono@4.13.26)
+       ajv: 8.18.0
+       ajv-formats: 3.0.1(ajv@8.18.0)
+       content-type: 1.0.5
+@@ -15292,7 +15287,7 @@ snapshots:
+       eventsource-parser: 3.1.1
+       express: 5.2.1
+       express-rate-limit: 8.3.2(express@5.2.1)
+-      hono: 4.13.16
++      hono: 4.13.26
+       jose: 6.2.2
+       json-schema-typed: 8.0.2
+       pkce-challenge: 5.0.1
+@@ -15304,7 +15299,7 @@ snapshots:
+ 
+   '@modelcontextprotocol/sdk@1.32.0(zod@4.6.6)':
+     dependencies:
+-      '@hono/node-server': 1.19.19(hono@4.13.16)
++      '@hono/node-server': 1.19.19(hono@4.13.26)
+       ajv: 8.18.0
+       ajv-formats: 3.0.1(ajv@8.18.0)
+       content-type: 1.0.5
+@@ -15314,7 +15309,7 @@ snapshots:
+       eventsource-parser: 3.1.1
+       express: 5.2.1
+       express-rate-limit: 8.3.2(express@5.2.1)
+-      hono: 4.13.16
++      hono: 4.13.26
+       jose: 6.2.2
+       json-schema-typed: 8.0.2
+       pkce-challenge: 5.0.1
+@@ -18703,12 +18698,11 @@ snapshots:
+ 
+   aws4@1.13.2: {}
+ 
+-  axios@1.20.0:
++  axios@1.22.0:
+     dependencies:
+       follow-redirects: 1.16.2
+       form-data: 4.0.6
+       https-proxy-agent: 5.0.1
+-      proxy-from-env: 2.1.0
+     transitivePeerDependencies:
+       - debug
+       - supports-color
+@@ -20099,7 +20093,7 @@ snapshots:
+       is-date-object: 1.1.0
+       is-symbol: 1.1.1
+ 
+-  es-toolkit@1.46.1: {}
++  es-toolkit@1.54.0: {}
+ 
+   es6-error@4.1.1:
+     optional: true
+@@ -21076,7 +21070,7 @@ snapshots:
+ 
+   highlight.js@11.11.1: {}
+ 
+-  hono@4.13.16: {}
++  hono@4.13.26: {}
+ 
+   hookified@1.15.1: {}
+ 
+@@ -22259,7 +22253,7 @@ snapshots:
+       dagre-d3-es: 7.0.14
+       dayjs: 1.11.20
+       dompurify: 3.5.1
+-      es-toolkit: 1.46.1
++      es-toolkit: 1.54.0
+       katex: 0.16.45
+       khroma: 2.1.0
+       marked: 16.4.2
+@@ -23534,9 +23528,8 @@ snapshots:
+       cssesc: 3.0.0
+       util-deprecate: 1.0.2
+ 
+-  postcss-selector-parser@7.1.6:
++  postcss-selector-parser@7.1.8:
+     dependencies:
+-      cssesc: 3.0.0
+       util-deprecate: 1.0.2
+ 
+   postcss@8.5.23:
+@@ -24055,7 +24048,7 @@ snapshots:
+       '@reduxjs/toolkit': 2.12.0(react-redux@9.3.0(@types/react@19.2.14)(react@19.2.7)(redux@5.0.1))(react@19.2.7)
+       clsx: 2.1.1
+       decimal.js-light: 2.5.1
+-      es-toolkit: 1.46.1
++      es-toolkit: 1.54.0
+       eventemitter3: 5.0.4
+       immer: 10.2.0
+       react: 19.2.7
+@@ -24572,7 +24565,7 @@ snapshots:
+       open: 11.0.0
+       ora: 8.2.0
+       postcss: 8.5.23
+-      postcss-selector-parser: 7.1.6
++      postcss-selector-parser: 7.1.8
+       prompts: 2.4.2
+       recast: 0.23.11
+       stringify-object: 5.0.0

@@ -41,6 +41,14 @@
 
 9. **本机已装的注册表工具备份后升级**（更新轮默认范围）：claude-mem 17.13.0→17.18.1、ocr 1.14.14→1.15.0、openspec 2.4.1→2.4.2、codex-security 0.13.0→0.15.1、ruflo 3.88.0→3.88.1、graphifyy 0.9.130→0.9.132（uv 工具，按精确钉值重装）、codex-cli 0.178.0→0.179.0；claude 2.1.355、comet 0.6.0、gitnexus 1.6.12 已是最新不动。升级前五个 npm 包打包备份并带校验和（`tools-upgrade/backups/`），升级后逐件读回版本并做 `--help` 冒烟，全过；全局包清单范围外零变化。安装通道的坑见决策 D10。
 
+10. **依赖安全收尾：Ycode 补丁 022、studio 补丁 837、清退 engine.io**。换血后的树上，依赖审计面（合并档的一面）在两个生产面共报清单外通告 16 条，其中高危 4 条，合并档会拦。Ycode 面 13 条：10 条来自 2026-12-22 18:38 至 19:48Z 之间新发布的五个包的通告（axios、es-toolkit、domutils、postcss-selector-parser、hono），是上一批（021）做完之后才出现的；另 3 条是 css-what，021 因修复线要跨大版本没修。studio 面 3 条是 protobufjs 两条与 semver 一条，和 021 在 Ycode 面修掉的是同一组通告，上游 v0.8.48 的锁文件没带修复版。
+    - **Ycode 面**：新增 `zcode-patches/022-deps-security-overrides-20261223.patch`（4 个文件、36 块）。根 `package.json` 的 `pnpm.overrides` 把 `axios@1` 从 1.20.0 抬到 1.22.0（GHSA-6746-99mh-37fc，高危）、新增 `es-toolkit@1` 钉 1.54.0（GHSA-mc5p-3gj7-h877，高危），另把 013 钉的两条既有覆盖项原位抬到修复版本——`hono@4` 4.13.16→4.13.26（GHSA-fchq-xxfc-3c5m，低危）、`shadcn>postcss-selector-parser` 7.1.6→7.1.8（GHSA-67xj-gfww-g738，中危）。`apps/zcode-cli/packages/adapters` 与 `packages/core` 两份清单各删一行 `cheerio` 声明：domutils 的 6 条通告（高危 2、中危 4）与 css-what 的 3 条中危在生产面都只经这两处声明引入，而 Ycode 源码对 cheerio 零导入；domutils 的修复线 4.1.0 要跨大版本，cheerio 最新版 1.2.0 仍声明 domutils ^3.2.2，所以删声明而不加覆盖项。`pnpm-lock.yaml` 是据此重新解析的结果。两处连带变化来自上游自己改依赖：axios 1.22.0 起不再依赖 `proxy-from-env`（该包 2.1.0 的代码已内置为 `lib/helpers/proxyFromEnv.js`，读环境变量代理的行为不变，取发布包源码核实），postcss-selector-parser 7.1.8 起不再依赖 `cssesc`。
+    - **studio 面**：新增 `patches/837-studio-deps-protobufjs-semver-override.patch`（2 个文件、3 块），照 818 的做法。根 `package.json` 的 `overrides` 新增带版本限定的 `protobufjs@7` = 7.6.6（GHSA-vr58-973w-rrxh 中危、GHSA-85hq-9rm8-3w8q 低危，经 `@larksuiteoapi/node-sdk` 引入）与 `semver@7` = 7.8.6（GHSA-rfgr-cjwv-66j6 中危，经 `sharp` 引入）；`package-lock.json` 随之重新解析，只动两个条目的版本、下载地址、校验和三个字段。studio 面补丁 393 → 394 枚，`patches/` 在册 514 → 515。
+    - 候选版本都取源站实测发布满 7 天者（021 立的口径）：axios 1.22.0（2026-12-02 发布；1.23.0 发布未满一天不取）、es-toolkit 1.54.0（12-11）、hono 4.13.26（12-12）、postcss-selector-parser 7.1.8（11-08）、protobufjs 7.6.6（08-27）、semver 7.8.6（11-02）。
+    - **重解析不落在工作树的 `vendor/` 目录里**（决策 D14）：两棵树都只把清单文件复制到外置盘的临时目录，在那里解析，再把结果做成补丁。起因是本批早先直接在注入态的 `vendor/zcode` 上手改四个文件后重解析，随后 `npm run clean` 撤出时 013 与 021 反向应用失败、注入清单记 `failed`（注入是事务化的，一回滚就拒绝增量注入），只能 `git checkout HEAD -- vendor/zcode` 后全量重放。
+    - **清退 engine.io**：已接受通告清单里的 `engine.io@<=6.6.12` 登记的退役条件是「下次 hermes-studio 基线换血后 npm audit 复扫不再报本条」，v0.8.48 换血后复扫已不报，按条件移除，清单 19 → 18 条。
+    - **配套登记**：两个 series 的说明块；`config/mechanism-budget.json`（`zcodePatches` 20→21、`patches` 514→515，各一条变更记录）；`RELEASE-MANIFEST.json`（Ycode 活跃补丁 21 条）；`RELEASE-NOTES.md`；`vendor/VENDOR.md`；`docs/DESIGN.md`（预算句、依赖安全刷新决策表两行）；培训稿字面量。守门四处：新增 `custom/__tests__/ycode-deps-security-022.test.ts`（7 例）与 `custom/__tests__/studio-deps-security-837.test.ts`（5 例，都只读文件、不加载 vendor 源码）；`custom/__tests__/zcode-patches-guard.test.ts` 的被覆盖选择器点名清单加两条；`custom/server/zcode/__tests__/zcode-patch-manifest.test.ts` 的在册数与段数改 515 与 992。
+
 ## 决策记录
 
 | # | 决策 | 依据 | 代价与备选 |
@@ -57,6 +65,8 @@
 | D11 | 团队包钉版值本轮不动，基准环境失效记档待裁决 | `team/requirements-tools.txt` 写明钉值等于宿主 `~/.hermes/legacy/venv.py311` 的实测版本；该环境 12-15 之后只剩 48 个包，14 个钉版工具里 12 个已不在里面；宿主现行运行时是 `~/.hermes/hermes-agent/.venv`（Python 3.14.7，117 个包），其中 aiohttp 3.14.5、cryptography 50.0.2、requests 2.34.2 高于钉值。换基准并重定钉值是部署口径变更 | 钉值与现行环境不一致的状态继续存在，直到裁决 |
 | D12 | 台账存量不一致在本批订正，守门缺口另记 | 这些不一致都是机械核对能发现的（版本串对账、表行与核对段对账）；本批只订正数据，不新增守门（新增机制须在机制预算登记并配对退役项） | 同类不一致还可能再出现，守门缺口记吸收总账待定项 |
 | D9 | 推送不在本批 | 用户指令里推送是发版那一步的动作；本批只合入本地主干 | 本地主干领先远端，待发版批 |
+| D13 | 依赖安全收尾把中低危的清单外通告一并修掉，不只清拦门的高危 | 剩下的 5 条都在同大版本内有修复版、修复版发布满 7 天、重解析各一次十几秒；用户指令里有「修复暴露出的所有问题」；021 决策 D5 不修的那一类是跨大版本或无修复版，这 5 条不属于 | studio 面多一枚补丁（在册 515、段数 992），上游换血时多一枚要重锚；备选是只清高危，代价是带着 5 条已知通告发版 |
+| D14 | 锁文件重解析在外置盘的临时目录里做，不在工作树的 vendor 目录上手改 | 注入态的 vendor 文件一旦被手改，`npm run clean` 的反向应用就失败，注入清单记 `failed` 后只能回退整棵树重放（本批实踩）；临时目录只装清单文件，解析更快更省内存 | 临时目录要凑齐全部工作区清单与补丁文件（Ycode 90 份 `package.json`），少一份解析结果就不可信；核对办法是注入后的文件与临时目录结果逐字节相同 |
 
 决策只记在本节（`.swarm-yuan/decisions.jsonl` 已退役）。
 
@@ -106,18 +116,25 @@ pi-harness v1.10.0→v1.11.0（源码级，窗口 3,329 提交，逐条锚点见
 - **注册表与离线清单**：`registry-render.sh --check` 全绿；回归入口单轴跑 `yuan-registry` 通过（15 秒）；`test-r118-release-hardening.sh` 读数「6d 对账覆盖 10 个版本化清单行（同步 10／显式豁免 0）」，PASS——订正前该对账有六行失配。
 - **机制预算**：补丁 819 退役后在册 514，`config/mechanism-budget.json` 的 `limits.patches` 同批 515→514；`node scripts/governance-lint.mjs --budget` 读数 0 个问题（44 条警告都是已退役的决策账本存量）；补丁段数守门按实数改 990，通过。
 - **本机工具升级**：七个命令逐件读回版本并与注册表基线相等，`--help` 冒烟全过，全局包清单范围外零变化。
-- **合并档回归**：未执行。两次起跑——第一次停在负载闸（1 分钟负载 73.4、48.6，上限 30；负载来自宿主的 Docker 守护进程与后台服务，不是本会话），第二次过了负载闸后在等整机回归锁（另一会话正在跑推送前档），为不占对方的锁位主动停掉。待负载与锁空出后在最终树上跑，读数补记于此。
+- **依赖审计（2026-12-23 实跑，收口后的最终树）**：`node scripts/dependency-audit.mjs` 退出码 0——studio 面共 4（清单内 4、新出现 0、高危 0），ycode 面共 15（清单内 15、新出现 0、高危 0），清单元数据完整度 18／18，失效条目 0。读数逐面的来历：
+  - Ycode 面生产依赖审计（`pnpm audit --prod`）补丁 022 之前 28 条（按通告号去重 27；高危 11、中危 14、低危 3），清单外 13 条、其中高危 4；之后 15 条（去重 14；高危 7、中危 6、低危 2），清单外 0。清掉的 13 条：axios 1、es-toolkit 1、domutils 6、css-what 3、hono 1、postcss-selector-parser 1。「之前」的读数是把补丁生成前的锁文件快照放在外置盘临时目录里重跑审计取得的，不是转抄。
+  - studio 面生产依赖审计（`npm audit --omit=dev`）补丁 837 之前 7 条（清单内 4、清单外 3：protobufjs 两条、semver 一条）；之后 4 条，全部在清单内。
+- **重解析读数**（都在外置盘临时目录里做，2026-12-23 实跑）：Ycode 15 秒、峰值常驻内存 1.04 GB，包条目 2472 → 2472、不同包名 1994 不变，版本集合变化的只有 axios（1.20.0→1.22.0）、es-toolkit（1.46.1→1.54.0）、hono（4.13.16→4.13.26）、postcss-selector-parser（7.1.6→7.1.8），被整个移除的包 0、新增的包 0、真降级 0；四个包的依赖变化与源站清单逐项吻合。studio 0.82 秒、峰值 143 MB，锁文件只动两个条目各三个字段（增 6 行删 6 行），两个校验和与源站 `dist.integrity` 逐字相同，再解析一遍锁文件不变。
+- **从零重放（收口后）**：工作树先 `npm run clean`（`vendor/` 下零脏文件），换上重生成的 022、加入 837 后 `npm run inject`：`RESULT status=complete`，应用 536 枚（studio 394、agent 121、zcode 21）、失败 0；六个文件（Ycode 的根清单、锁文件、adapters 与 core 两份清单，studio 的根清单与锁文件）与临时目录里重解析的结果逐字节相同。二次注入命中空操作哨兵（「manifest v2 与 series 前缀精确一致」），幂等成立。
+- **守门**：受登记影响的 17 个测试文件逐个单文件直跑全过——补丁 022 守门 7 例、补丁 837 守门 4 例通过 1 例按条件跳过、Ycode 补丁机制守门 6 例、补丁序列解析守门 7 例、补丁序列守门 2 例、机制预算重复键 5 例、预算退役 11 例、版本当前值 14 例、完整培训稿 8 例、交互培训稿 51 例、补丁 021 守门 5 例、引擎链 5 例、发布清单核对 26 例、回归矩阵 50 例、依赖审计 19 例、注入空操作守门 20 例、MiMo 接入 7 例。变异探针 12 个全部被杀、原树复跑退出码 0：补丁 837 守门 6 个（序列去掉 837、补丁里 semver 钉值改回 7.8.5、新校验和改动一位、注入态根清单删掉一条覆盖声明、注入态锁文件版本退回 7.6.5、注入清单里抹掉 837），补丁 022 守门 4 个（补丁里 hono 钉值改错、补丁里被抬的旧值一行被删、注入态根清单钉值改动、注入态锁文件 hono 版本全改），在册数与段数守门 1 个（序列去掉 837），补丁机制守门 1 个（点名清单去掉两条）。022 首版（只含 axios 与 es-toolkit）另跑过 5 个探针加 1 个手工探针（往源码里加一行 cheerio 导入），全部被杀。
+- **机制预算**：补丁 837 入册后在册 515，`limits.patches` 同批 514→515；`zcodePatches` 20→21。
+- **合并档回归**：未执行。三次都没跑成——第一次停在负载闸（1 分钟负载 73.4、48.6，上限 30；负载来自宿主的 Docker 守护进程与后台服务，不是本会话），第二次过了负载闸后在等整机回归锁（另一会话正在跑推送前档），为不占对方的锁位主动停掉；第三次（12-23 收口时）没有起跑，因为机器空闲内存只有 241 MB、交换区已用 11.8 GB（上限 13.3 GB）、系统盘只剩 3.5 GB，多进程并行的回归会把交换区顶到写满系统盘。待负载、锁与内存空出后在最终树上跑，读数补记于此。没有改走全量 `npm test` 或直接 `npx vitest run` 绕过入口。
 - **pi-harness v1.11.0 的源码级 delta 调研**：完成，裁决见「差量吸收裁决」第二张表。子代理全程只读（`git -C` 显式指仓，克隆零写操作）；主会话在克隆上复算十项读数（全窗 3,329、merge 80、锚窗 1,272、净新增 697、差量 7,844 文件、`v1.11.0^{commit}`、`PROTOCOL_VERSION = 5`、links 头注、`apps/` 目录无 p4、mutations.ts 29）与聚类文件（57 簇合计 3,329），另经 npm 官方源与 `git ls-remote` 复核两项外部事实（pi-roam latest 1.11.0、p4 名义 404；标签顶 v1.11.0），与报告全部一致。未采集项两处已在「变更」第 4 条写明。
 
 ## 设计文档影响
 
-DESIGN_SYNC: touched——`docs/DESIGN.md` 当前基线段写的是 ekko-studio v0.8.46，须随批改成 v0.8.48（子树对象标识、补丁枚数 393、重锚结论）；与规格同一提交兑现。
+DESIGN_SYNC: touched——`docs/DESIGN.md` 当前基线段写的是 ekko-studio v0.8.46，须随批改成 v0.8.48（子树对象标识、补丁枚数 393、重锚结论）；与规格同一提交兑现。变更 10 另触三处：机制预算句随补丁 837 入册改 515／515，依赖安全刷新决策表补 022 与 837 两行。
 
 ## 任务卡
 
 ### 完成条件
 
-`vendor/hermes-studio` 的入库子树等于上游 `v0.8.48^{tree}`；393 枚 studio 面补丁在新基线上零失败、零跳过落位（一次性仓从零重放与真实注入各核一次，二次注入空操作）；三个包的类型检查与换血前的树比错误集不增；技术组件台账全部行当日实测；跨阈值线的 delta 报告与裁决入账；swarm-yuan 注册表进位且技能自带检查全绿；载体链与版本消费面的当前值全部指到 v0.8.48；合并档回归通过。
+`vendor/hermes-studio` 的入库子树等于上游 `v0.8.48^{tree}`；studio 面补丁 394 枚（换血变基后的 393 枚加收口时新增的 837）在新基线上零失败、零跳过落位（一次性仓从零重放与真实注入各核一次，二次注入空操作）；三个包的类型检查与换血前的树比错误集不增；技术组件台账全部行当日实测；跨阈值线的 delta 报告与裁决入账；swarm-yuan 注册表进位且技能自带检查全绿；载体链与版本消费面的当前值全部指到 v0.8.48；依赖审计面退出码 0 且两个生产面的清单外通告为 0；合并档回归通过。
 
 ### 输入与来源
 
@@ -125,11 +142,11 @@ DESIGN_SYNC: touched——`docs/DESIGN.md` 当前基线段写的是 ekko-studio 
 
 ### 工作流边界
 
-只改 `vendor/hermes-studio` 基线、`patches/` 里的 studio 面补丁、载体链与版本消费面、技术组件台账与吸收总账、swarm-yuan 注册表与轮记档。不动 hermes-agent 与 zcode 基线；不动宿主安装树与网关。
+只改 `vendor/hermes-studio` 基线、`patches/` 里的 studio 面补丁、载体链与版本消费面、技术组件台账与吸收总账、swarm-yuan 注册表与轮记档；收口时另改 `zcode-patches/`（变更 10 的补丁 022）。不动 hermes-agent 与 zcode 基线；不动宿主安装树与网关。
 
 ### 工具与副作用
 
-带 `VENDOR_SYNC=1` 的提交是基线替换的提交通道；`scripts/inject.mjs` 做全量重放。补丁变基在外置盘 `/Volumes/nvme2230/home-lab/ledger-refresh-20261222/chain-repo` 的一次性仓里做，不碰主检出。`upstream/hermes-studio` 缓存树同批 checkout 到 v0.8.48（保持「缓存树与钉版同提交」规则）。
+带 `VENDOR_SYNC=1` 的提交是基线替换的提交通道；`scripts/inject.mjs` 做全量重放。补丁变基在外置盘 `/Volumes/nvme2230/home-lab/ledger-refresh-20261222/chain-repo` 的一次性仓里做，不碰主检出。依赖锁文件的重解析在外置盘同目录 `retro-20261223/p022b/` 的两个临时目录里做（`zcode-skeleton`、`studio-skeleton`，只装清单文件与补丁文件），结果做成补丁经注入通道落树。`upstream/hermes-studio` 缓存树同批 checkout 到 v0.8.48（保持「缓存树与钉版同提交」规则）。
 
 ### 结果与证据
 
@@ -141,4 +158,4 @@ DESIGN_SYNC: touched——`docs/DESIGN.md` 当前基线段写的是 ekko-studio 
 
 ### 验收反例
 
-入库子树对象不等于 `v0.8.48^{tree}` → 红例。任一枚 studio 补丁被跳过 → 红例。台账里有行的读数不是当日实测 → 红例。版本当前值守门点名任何仍写 v0.8.46 的当前值语句 → 红例。吸收总账守门报 L059 悬空 → 红例。
+入库子树对象不等于 `v0.8.48^{tree}` → 红例。任一枚 studio 补丁被跳过 → 红例。台账里有行的读数不是当日实测 → 红例。版本当前值守门点名任何仍写 v0.8.46 的当前值语句 → 红例。吸收总账守门报 L059 悬空 → 红例。依赖审计面报任何一条清单外通告 → 红例。注入态里 hono、postcss-selector-parser、protobufjs、semver 任何一个不是修复版本 → 红例。

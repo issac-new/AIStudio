@@ -229,3 +229,21 @@
 #      tar 的另 15 条通告修复线在 8.x，019 已把 desktop 的直接依赖升到 8.x，其余为构建期工具链依赖。
 #      生效条件、验证面与退役条件同 013/014/016；上游刷新锁文件后复扫，通告已清则连同前序依赖类补丁一并收编或退役。
 021-deps-security-overrides-20261222.patch
+# 022（2026-12-23 台账全量刷新批收口，spec 2026-12-22-tech-ledger-refresh-studio-v0848 变更 10）：Ycode 依赖四次刷新（生产面）。
+#      背景：依赖审计面在 Ycode 生产面报 4 条清单外高危。axios 1.20.0 的 GHSA-6746-99mh-37fc（fetch 信号清理里原型污染的
+#      unsubscribe 导致未捕获异常，修复线 1.21.0）；es-toolkit 1.46.1 的 GHSA-mc5p-3gj7-h877（compat 的 template 把攻击者可控的
+#      选项编译进可执行源码，修复线 1.53.1，经 packages/share-ui > @streamdown/mermaid > mermaid 引入）；domutils 3.2.2 的
+#      GHSA-42h4-gpjh-8xhf 与 GHSA-67qx-9g9r-35qr（修复线 4.1.0，跨大版本），它在生产面唯一的引入路径是 adapters 与 core 两处 cheerio 声明。
+#      依据：Ycode 源码对 cheerio 零导入（全树只有这两处声明、锁文件与第三方清单提到它；021 已实证 webfetch 自 4.2.0 起用正则转 Markdown），
+#      属遗留声明依赖。cheerio 最新版 1.2.0 仍声明 domutils ^3.2.2，强推 domutils 4 要跨大版本且无人消费，所以删声明、不加覆盖项。
+#      做法：根 package.json 的 pnpm.overrides 把 axios@1 抬到 1.22.0，新增 es-toolkit@1 = 1.54.0，另把 013 钉的两条既有覆盖项原位
+#      抬到修复版本——hono@4 4.13.16→4.13.26（GHSA-fchq-xxfc-3c5m，低危，经 @hono/node-server 与 @hono/node-ws 引入）、
+#      shadcn>postcss-selector-parser 7.1.6→7.1.8（GHSA-67xj-gfww-g738，中危）；删 adapters 与 core 两处 cheerio 声明；
+#      pnpm-lock.yaml 是据此重新解析的结果（pnpm 10.33.2 --lockfile-only）。候选版本取源站实测发布满 7 天者：axios 1.23.0 发布未满一天，
+#      取 1.22.0（2026-12-02 发布）；es-toolkit 取 1.54.0（2026-12-11 发布）；hono 4.13.26 发布于 2026-12-12，
+#      postcss-selector-parser 7.1.8 发布于 2026-11-08。重解析后包条目 2472→2472、不同包名 1994 不变，
+#      只有 axios、es-toolkit、hono、postcss-selector-parser 四个包的版本集合变化，没有包被增删，真降级 0；cheerio 与 domutils 仍留在
+#      锁文件里（webdriverio 9.27.0 的开发依赖带着它们），不再进生产面。axios 1.22.0 起不再依赖 proxy-from-env（该包 2.1.0 的代码
+#      已内置为 lib/helpers/proxyFromEnv.js），读环境变量代理的行为不变。
+#      生效条件、验证面与退役条件同 013/014/016/021；上游刷新锁文件后复扫，通告已清则连同前序依赖类补丁一并收编或退役。
+022-deps-security-overrides-20261223.patch

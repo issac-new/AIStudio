@@ -1,0 +1,43 @@
+diff --git a/package.json b/package.json
+index 877708076..a8d5cf4d0 100644
+--- a/package.json
++++ b/package.json
+@@ -199,6 +199,8 @@
+   },
+   "overrides": {
+     "follow-redirects": "^1.16.3",
++    "protobufjs@7": "7.6.6",
++    "semver@7": "7.8.6",
+     "sherpa-onnx-darwin-arm64": "1.13.3",
+     "sherpa-onnx-darwin-x64": "1.13.3",
+     "sherpa-onnx-linux-arm64": "1.13.3",
+diff --git a/package-lock.json b/package-lock.json
+index 4d8188a51..287875df7 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -10842,9 +10842,9 @@
+       "license": "ISC"
+     },
+     "node_modules/protobufjs": {
+-      "version": "7.6.5",
+-      "resolved": "https://registry.npmjs.org/protobufjs/-/protobufjs-7.6.5.tgz",
+-      "integrity": "sha512-/FPD0nUc9jH6rfFjji9IBqOz4pcSE3CsT1m7Ep6Mdb0LxSUMj8hgl6GomOvZzpNpAqqGaXA0P3VSrZLFzIhQrw==",
++      "version": "7.6.6",
++      "resolved": "https://registry.npmjs.org/protobufjs/-/protobufjs-7.6.6.tgz",
++      "integrity": "sha512-dYDWdjSl5RNb7SgPxGQcRU+GtvP7s2fpkrY0r432PcOIaZ0/rBcxEZnQN67iJhFuQiVw754JDoPruPCNdGsbjg==",
+       "hasInstallScript": true,
+       "license": "BSD-3-Clause",
+       "dependencies": {
+@@ -11667,9 +11667,9 @@
+       "license": "MIT"
+     },
+     "node_modules/semver": {
+-      "version": "7.8.5",
+-      "resolved": "https://registry.npmjs.org/semver/-/semver-7.8.5.tgz",
+-      "integrity": "sha512-Y7/KDsb8LjooZpwaqGyulO6DQlksgCncchHGk+sZIY4SBvUocMBEFH5Ur1fI4dV+Jvl0w6cjvucaIi40puRioA==",
++      "version": "7.8.6",
++      "resolved": "https://registry.npmjs.org/semver/-/semver-7.8.6.tgz",
++      "integrity": "sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==",
+       "license": "ISC",
+       "bin": {
+         "semver": "bin/semver.js"

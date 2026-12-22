@@ -156,13 +156,13 @@ describe('isEntryStillApplicable / findStaleEntries（2026-12-08 批三：清单
 describe('真实清单守门（config/accepted-vulnerabilities.json）', () => {
   const real = loadAccepted(readFileSync(resolve(root, 'config/accepted-vulnerabilities.json'), 'utf8'))
 
-  it('19 条全部是 v2 完整对象（缺一条元数据即红；12-02 漂移扩容 14→32、12-03 再扩 32→34、12-04 再扩 34→40，同日 N38-1 清偿后收回 4 条到 36，12-05 余量批扩 36→37，12-08 zcode 4.2.0 同步批随补丁 019 清退 tar 族 17 条到 20，同日七项裁决执行批清退 @opentelemetry/core 一条到 19）', () => {
-    expect(real.total).toBe(19)
-    expect(real.complete).toBe(19)
+  it('18 条全部是 v2 完整对象（缺一条元数据即红；12-02 漂移扩容 14→32、12-03 再扩 32→34、12-04 再扩 34→40，同日 N38-1 清偿后收回 4 条到 36，12-05 余量批扩 36→37，12-08 zcode 4.2.0 同步批随补丁 019 清退 tar 族 17 条到 20，同日七项裁决执行批清退 @opentelemetry/core 一条到 19，12-23 台账全量刷新批按退役条件清退 engine.io 一条到 18）', () => {
+    expect(real.total).toBe(18)
+    expect(real.complete).toBe(18)
     expect(real.warnings).toEqual([])
   })
 
-  it('19 条全部登记 severity（npm 五档口径；失效条目分级 blocking/告警的依据，缺一条即红）', () => {
+  it('18 条全部登记 severity（npm 五档口径；失效条目分级 blocking/告警的依据，缺一条即红）', () => {
     const doc = JSON.parse(readFileSync(resolve(root, 'config/accepted-vulnerabilities.json'), 'utf8')) as {
       accepted: Array<{ id: string; severity?: string }>
     }
@@ -171,6 +171,10 @@ describe('真实清单守门（config/accepted-vulnerabilities.json）', () => {
       expect(entry.severity, `${entry.id} 缺 severity`).toBeTruthy()
       expect(allowed.has(String(entry.severity)), `${entry.id} severity=${entry.severity} 不在 npm 五档内`).toBe(true)
     }
+  })
+
+  it('engine.io 的 engine.io@<=6.6.12 已不在清单：登记的退役条件是「下次 hermes-studio 基线换血后 npm audit 复扫不再报本条」，v0.8.48 换血后复扫已不报，按条件移除', () => {
+    expect(real.ids.has('engine.io@<=6.6.12')).toBe(false)
   })
 
   it('@opentelemetry/core 的 GHSA-8988-4f7v-96qf 已不在清单：覆盖项把它钉到 2.12.0（高于修复线 2.8.0），Ycode 原始审计不再报这条，按登记的退役条件移除', () => {
