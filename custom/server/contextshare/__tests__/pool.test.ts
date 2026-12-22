@@ -558,3 +558,39 @@ describe('namespace-guard', () => {
     }
   })
 })
+
+
+describe('防御纵深：pool.json 被手工改坏出现 private 却带 teamKey 的脏行', () => {
+  it('matchTeam 的 visibility 条件独立拦截脏行 private，而非只依赖 teamKey 为 null 不变量', () => {
+    const dirty: ContextItem = {
+      id: 'dirty-1',
+      kind: 'note',
+      text: 'DIRTY_PRIVATE_CANARY',
+      sharedText: 'DIRTY_SHARED_TEXT',
+      ownerUserId: 'user-a',
+      visibility: 'private',
+      teamKey: 'team-a',
+      sourceRef: 'manual-edit',
+      contentHash: 'h',
+      lineageKey: 'l',
+      subjectKey: null,
+      value: null,
+      ownerTag: null,
+      revision: 1,
+      createdAt: '2026-12-22T00:00:00.000Z',
+      updatedAt: '2026-12-22T00:00:00.000Z',
+      sharedAt: null,
+      sharedBy: null,
+      unsharedAt: null,
+    }
+    const viewerB = viewerContextOf({ id: 'u-b', role: 'user', profiles: ['team-a'] }, OTHER, false)
+    const viewerAdmin = viewerContextOf({ id: 'u-admin', role: 'super_admin' }, ADMIN_ACTOR, false)
+    expect(filterByVisibility([dirty], viewerB, 'team')).toEqual([])
+    expect(filterByVisibility([dirty], viewerB, 'all')).toEqual([])
+    expect(filterByVisibility([dirty], viewerAdmin, 'team')).toEqual([])
+    expect(filterByVisibility([dirty], viewerAdmin, 'all')).toEqual([])
+    // 本人 mine 仍能看到自己名下的条目
+    const viewerOwner = viewerContextOf({ id: 'u-a', role: 'user', profiles: ['team-a'] }, OWNER, false)
+    expect(filterByVisibility([dirty], viewerOwner, 'mine').map((x) => x.id)).toEqual(['dirty-1'])
+  })
+})
