@@ -123,7 +123,7 @@
 - `pool-store.ts`（M02、M22）：`createPrivateItem`（**恒 `visibility: 'private'`**，即使入参带 `visibility: 'shared'` 也在控制器层 400 拒绝直建共享）、`shareItem(id, actor, teamKey, expectedRevision)`（仅本人；`canUseTeamKey` 校验；`sanitizeSharedText` 安全闸不过抛带状态码 422 与 `code: 'secret_in_text'` 的错误，只回规则名；CAS `expectedRevision` 不符 409；同内容同 teamKey 幂等返回）、`unshareItem(id, actor)`（仅本人，回 `private` 记 `unsharedAt`）。文件写入 `mode: 0o600`。
 - `provenance-guard.ts`（M34）：`verifyProvenanceAnchor(root, anchor)` 校验仓相对路径（禁绝对路径与 `..` 逃逸）、文件存在且是普通文件、`line` 在 `1..行数` 内且该行非空白；`computeSourceHashes` 计算 sha256。带无效锚点的候选在编译前剔除并计 `droppedUnverifiedAnchor`，宁缺毋假。
 - `layers.ts`（M06、M07）：`buildLayers`（L0 自动摘要 ≤256 字符码点安全截断、`manualAbstract` 非空时人工 L0 原样保留且 `maintenance: 'manual'` 不被自动覆盖；L1 Markdown 导航 ≤4000 字符超预算截断并明示；L2 精确 `{path,startLine,endLine}` 锚点列表，非法行段剔除计数）；`decideOverviewRefresh`（纯函数实现 L0 未变 `noop` 且保留 pending 计数、≤32 项或无基线或 `force` 立即 `refresh-now`、宽目录 `pending` 累计变化达 `0.10` 才刷新否则 `mark-pending`）；`readL2Excerpt` 按锚点读真实行段并带 `path:start-end` 头，标 `layer: 'L2'` 绝不把摘要冒充原文。
-- `conflict-contract.ts`（M14、M15）：自有尾注标记 `<!-- CONTEXT_CONFLICTS ... -->`、自有人工标记常量 `HUMAN_FIX_PLAN = '人工已确认，以当前正文为准'` 与 `HUMAN_RESOLUTION_BASIS = '人工确认'`。`ContextConflict` 12 字段（源 11 字段语义＋`owner: string | null`）。纯函数 `validateConflictRecord`、`parseConflictsBlock`（逗号分隔 JSON 对象、禁外层数组、禁尾逗号、保留每条原始 JSON 切片）、`searchableBody`（剥 frontmatter、HTML 注释非换行字符置空格）、`prepareContextPage`（恰好一个尾注且在 EOF；人工记录 `match_text` 必须在正文逐字命中否则拒写；自动记录剔除无锚项、同锚优先 `unfixed`、同锚有人工记录时去其自动 `fixed`；返回规范化正文、未结数与剔除数）、`mergeProtectedConflicts`（旧页尾注损坏拒覆盖；旧人工记录原样保留且其锚点必须在新正文存在否则拒覆盖；合并新自动记录后统一过 `prepareContextPage`）、`buildHumanContradiction`（生成 `human_conclusion`＋`unfixed` 记录，不动人工原句）。所有校验失败返回结构化 `code` 与字段名，不回显字段原值。
+- `conflict-contract.ts`（M14、M15）：自有尾注标记 `<!-- CONTEXT_CONFLICTS ... -->`、自有人工标记常量 `HUMAN_FIX_PLAN = '人工已确认，以当前正文为准'` 与 `HUMAN_RESOLUTION_BASIS = '人工确认'`。`ContextConflict` 12 字段（源 11 字段语义＋`owner: string | null`）。纯函数 `validateConflictRecord`、`parseConflictsBlock`（逗号分隔 JSON 对象、禁外层数组、禁尾逗号、保留每条原始 JSON 切片）、`searchableBody`（剥 frontmatter、HTML 注释非换行字符置空格）、`prepareContextPage`（恰好一个尾注且在 EOF；人工记录 `match_text` 必须在正文逐字命中否则拒写，且**人工记录之间绝不按 `match_text` 互相去重**（多条确认/补充原样全保留）；自动记录剔除无锚项、同锚优先 `unfixed`、同锚有人工记录时去其自动 `fixed`；返回规范化正文、未结数与剔除数）、`mergeProtectedConflicts`（旧页尾注损坏拒覆盖；旧人工记录原样保留且其锚点必须在新正文存在否则拒覆盖；合并新自动记录后统一过 `prepareContextPage`）、`buildHumanContradiction`（生成 `human_conclusion`＋`unfixed` 记录，不动人工原句）。所有校验失败返回结构化 `code` 与字段名，不回显字段原值。
 - `claim-resolution.ts`（M16）：`resolveSubjectClaims(claims)` 纯函数。`subjectKey` 相同的声明分组：若存在 `supersedes` 显式指向另一条 id 或 `statusTier: 'final'` 取代 `'draft'` 的适用关系，采用被指向方并给出 `basis`（含来源 `path:line`），产出 `fixed` 结果；否则只要同组出现两个及以上不同 `value` 就判未决：正文并列双方说法与出处（不静默二选一、**绝不比较 `updatedAtMs` 选新者**），产出 `unfixed` 冲突（`conflict_type` 按有无人工标记取 `opinion`/`fact` 或 `human_conclusion`，`owner` 取声明方显式提供的 `ownerTag` 或 `null` 待认领）。`severity` 涉权限/密钥/支付/删除关键词判 `high`，其余默认 `medium`。
 - `compile-inputs.ts`（M17）：只从三处取编译输入：① 共享池中 `visibility === 'shared'` 且 `teamKey` 等于指定值的条目（存储层即按 shared 过滤）；② `listConstraintCards()` 中 `enabled === true` 的卡；③ `process-index` 的公开过程源与总账未决项。私有池条目根本不进入输入数组（函数签名只接受已过滤的 shared 列表，并在控制器组装时保证）。
 - `process-index.ts`（配合 M12/M16/M34）：只读扫描 `docs/superpowers/specs/*.md` 的 `## 决策记录` 段（解析表格行与 `- ` 列表行，提取决策陈述、`（否决：…）` 备选、显式 `取代/废止/推翻` 指向、spec 头部 `> 状态` 判断 `draft`/`final` 档），吸收总账 `## 二、记档待定` 表中处置为 `记档待定` 的行（`owner` 如实为 `null` 因总账无 owner 列，`回看日` 早于今日标 `overdue`），以及 `.qgate/registers/debt.json` 未解决挂账项（带真实 `owner`）。每条都带 `{path, line}` 行锚点与原文行；另安全只读 `listConflictInbox()` 统计 KG 未决冲突数（读失败记 `null` 不猜 0）。不写任何文件，不碰 `.swarm-yuan/decisions.jsonl`。
@@ -216,6 +216,16 @@
 | M25 | `cold-start.ts` `planRecentWorkImport`（`POST /onboarding/preview`） | `conventions-coldstart.test.ts`、`context-share-routes.test.ts` |
 | M34 | `provenance-guard.ts` `verifyProvenanceAnchor`（`compile-runner.ts` 对全部编译输入执行核验） | `contract-layers.test.ts`、`compiler-runner.test.ts` |
 
+### 6. 独立蓝军审查修复收敛（首轮实现后独立审查查出，已全部修复并配回归测试）
+
+第一轮独立蓝军审查实跑复现出 1 个 P0 与 6 个 P1、12 个 P2；本轮全部逐条修复，并由 `custom/server/contextshare/__tests__/review-fixes.test.ts` 等测试逐条锁死（不改变原裁决矩阵 35 条计数与 19 条落地归属）：
+
+- **L2 泄露与性能（P0-1、P1-1）**：旧实现把 L2 锚点指到磁盘 `pool.json` 的对象行段，非属主读 L2 会拿到未掩码私有 `text`；且每条目重读全文件两次（200 条实测 401 次读、约 22 秒事件循环阻塞）。修复后 L2 直接取 `filterByVisibility` 已投影后的内存文本（非属主恒为 `sharedText`），`pool.json` 每次请求只读一次；编译期找记录行号改用 `store.ts` `makeJsonLineLookup`（每文件建一次索引闭包，内存查 N 次）。`l2Refs` 与 `excerpt.path` 只给 `sourceRef` 标签，不外泄服务端绝对路径。
+- **密钥闸全字段与规则绕过（P1-2、P1-3）**：`shareItem` 对 `text`、`value`、`subjectKey`、`ownerTag`、`lineageKey`、`sourceRef` 全部字段跑密钥闸；非属主投影与编译输入对元数据字段再过 PII 掩码。密钥正则补 `DB_PASSWORD`/`export API_KEY` 等下划线前缀键名（阈值 6 位），`isNonSecretReference` 要求整串 `${VAR}`/`<...>`/`***` 闭合才豁免、纯 hex 串不当环境变量名豁免。所有跨域复用方（含 `process-index` 的 spec/总账/debt 三源）统一走 `share-safety` 同一密钥规则族。
+- **人工记录保全与裁决准确（P1-4、P2-8）**：人工记录不再按 `match_text` 互相去重；部分取代后的未决统计与正文列举只用剩余候选，被取代旧说法不复活进争议列表。`hasHumanRecords` 优先按结构化尾注 `humanCount` 判定（正文提到标记串不误判），尾注损坏时只在尾注片段内保守匹配。
+- **编译状态与回滚诚实（P1-5、P1-6、P2-5、P2-6）**：见上方「异常与恢复」更新后的错误码与 `skippedPages`/`unresolvedConflicts` 基线口径；`sourceHashes` 改为哈希 `CompileSourceEntry` 全规范化字段，改 `lineageKey` 等不再误报 noop。`rollbackSnapshot` 对每个文件、目录、基线独立捕获继续恢复并汇总失败清单。
+- **边界与解析加固（P2-1、P2-2、P2-3、P2-4、P2-9、P2-10、P2-11、P2-12）**：`localOperator` 只对无登录用户兜底、显式 `status` 非 `active` 拒绝、`shareItem` 内部也查 `canUseTeamKey`；`value` 等字段加上限（超限 400、超大请求体传输层 413）；frontmatter `title`/`description` 统一 `JSON.stringify` 双引号 YAML 标量防 YAML 注入；`namespaceDirOf` 改单射编码（`alice@corp` 与 `alice_corp` 目录永不碰撞）；表格切列识别反引号内管道与转义 `\|`、提取补「推翻」、`debt` 行号改顺序游标精确匹配 id；`pool.json` 损坏时写请求兜底 500（参数错仍 400）。客户端第 3 小节真正渲染近期决策与被否备选列表（不只计数），切作用域或写操作同步刷新三层视图并收起旧 L2 摘录防错位，接入 `/compile-status` 显示基线状态。
+
 ## 决策记录
 
 | 编号 | 决策 | 依据 | 代价与备选 |
@@ -285,8 +295,8 @@
 ### 异常与恢复
 
 - 私有池 `pool.json` JSON 损坏：读与写都抛错（不静默当空账覆写）；GET 返回 500 `pool_read_failed`，POST 返回 500 且不写坏文件，人工恢复备份后可用。
-- 来源文件在编译期间被删或行号越界：`provenance-guard` 剔除该锚点并计 `droppedUnverifiedAnchor`，产物只写有实锚来源的陈述；若整页因此无来源支撑则不产该页并在结果里记 `skippedPages`。
-- 单页冲突校验失败（含旧人工锚丢失）：整次编译中止，按内存快照恢复本次已触碰的全部文件到跑前字节，基线不变，错误码 `compile_page_rejected` 或 `compile_write_rolled_back`。
+- 来源文件在编译期间被删或行号越界：`provenance-guard` 剔除该锚点并计 `droppedUnverifiedAnchor`，产物只写有实锚来源的陈述；若整页因此无有效来源支撑则不产该页（`analysis/open-items.md` 在无未决项时也不产空页，`index.md` 仅在至少有一个内容页时生成），并在结果里按「全锚有效应产页集合与实际产出页集合差」记真实的 `skippedPages`；基线持久化 `unresolvedConflicts` 与 `skippedPages`，`noop` 复跑原样返回上次值而不把未结冲突谎报为 0。
+- 单页冲突校验失败（含旧人工锚丢失）：整次编译中止，按内存快照恢复本次已触碰的全部文件到跑前字节，基线不变，HTTP 返回 409 与错误码 `compile_page_rejected`（附 `rejectCode` 与相对页路径白名单字段）。普通写盘或基线写失败且回滚完整时返回 500 与 `compile_write_rolled_back`。**若回滚动作自身再发生 IO 失败（双故障）**，返回 500 与 `compile_rollback_failed` 并明确告知「回滚未完全完成、目录可能不一致」，绝不宣称「原有产物未变」。基线文件损坏不可解析时返回 500 `baseline_unreadable` 拒绝重算。非法 `name`（非 `1..64` 位安全字符）与超长或非字符串 `instruction` 返回 400。
 - 弃用记录 `convention-dismissed.json` 损坏：install 整体失败返回 500 且不建卡（不冒重提风险），与 L057 提取器的「弃用坏了继续提」取舍不同，理由写进代码注释。
 - 回退整体变更：本批全部挂在既有路由之后的新子路径与新数据目录下，回退本批提交即恢复；已落盘的 `constraints.json` 停用候选卡默认不注入，删除即可。
 

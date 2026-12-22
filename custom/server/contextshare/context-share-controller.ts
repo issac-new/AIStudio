@@ -11,7 +11,7 @@ import { repoRoot } from '../lib/upstream'
 import { requireAuthenticatedActor } from '../approval-inbox/human-gate'
 import { listConflictInbox } from '../knowledge/board-graph'
 import { listConstraintCards, storeDir as constraintStoreDir } from '../constraints/constraint-store'
-import { jsonRecordLineAnchor, poolFilePath } from './store'
+import { makeJsonLineLookup, poolFilePath } from './store'
 import { createPrivateItem, listPoolItems, shareItem, unshareItem } from './pool-store'
 import { canUseTeamKey, filterByVisibility, viewerContextOf } from './pool'
 import { findSecretRisks } from './share-safety'
@@ -25,6 +25,7 @@ import { CONTEXT_KINDS } from './types'
 import type {
   ActorIdentity,
   CompileProfile,
+  ContextItem,
   CompileSourceEntry,
   ContextKind,
   LayerItem,
@@ -156,7 +157,7 @@ router.post('/pool', async (ctx) => {
     })
     created(ctx, { item })
   } catch (e) {
-    replyError(ctx, e, 400, 'pool_create_failed', '私有条目参数不合法')
+    replyError(ctx, e, 500, 'pool_create_failed', '创建失败（存储不可写或状态异常）')
   }
 })
 
@@ -182,7 +183,7 @@ router.post('/pool/:id/share', async (ctx) => {
     ? body.expectedRevision
     : undefined
   try {
-    const item = shareItem(actor, ctx.params.id, { teamKey, ...(expectedRevision !== undefined ? { expectedRevision } : {}) })
+    const item = shareItem(actor, ctx.params.id, { teamKey, user: rawUser(ctx), localOperator: localOperatorOn(), ...(expectedRevision !== undefined ? { expectedRevision } : {}) })
     ok(ctx, { item, redacted: (item.sharedText ?? '') !== item.text })
   } catch (e) {
     replyError(ctx, e, 500, 'pool_share_failed', '共享失败（存储不可写或条目状态异常）')
@@ -219,47 +220,28 @@ router.get('/process-index', (ctx) => {
   }
 })
 
-/** 抽取池条目在 pool.json 里的完整 JSON 对象块起止行（L2 原文行段），兜底退回 id 行。 */
-function poolObjectLineRange(id: string, idLine: number): { startLine: number; endLine: number } {
-  try {
-    const lines = readFileSync(poolFilePath(), 'utf8').split(/\r?\n/)
-    let startLine = idLine
-    for (let ln = idLine; ln >= Math.max(1, idLine - 10); ln--) {
-      if (/^\s*\{\s*$/.test(lines[ln - 1] ?? '')) { startLine = ln; break }
-    }
-    let endLine = idLine
-    for (let ln = idLine; ln <= Math.min(lines.length, idLine + 30); ln++) {
-      if (/^\s*\},?\s*$/.test(lines[ln - 1] ?? '')) { endLine = ln; break }
-    }
-    return { startLine, endLine: Math.max(startLine, endLine) }
-  } catch {
-    return { startLine: idLine, endLine: idLine }
-  }
-}
-
-/** 两个 layers 端点共用的可见 L2 锚点集构造：只遍历当前调用者可见的条目，保证他人不可见条目的行段永远不在列表里。 */
-function visibleLayerItems(ctx: Context, actor: ActorIdentity, vs: VisibilityScope, teamKey?: string): LayerItem[] {
+/** 一次请求只读一次池存储并完成权限过滤与非属主投影；下游两个映射函数纯内存运行不再读盘。 */
+function visiblePoolItems(ctx: Context, actor: ActorIdentity, vs: VisibilityScope, teamKey?: string): ContextItem[] {
   const viewer = viewerContextOf(rawUser(ctx), actor, localOperatorOn())
-  const visible = filterByVisibility(listPoolItems(), viewer, vs, {
+  return filterByVisibility(listPoolItems(), viewer, vs, {
     ...(teamKey ? { teamKey } : {}),
     limit: 200,
   })
-  const items: LayerItem[] = []
-  for (const item of visible) {
-    const anchor = jsonRecordLineAnchor(poolFilePath(), item.id)
-    if (!anchor) continue
-    const range = poolObjectLineRange(item.id, anchor.line)
-    const text = item.text.replace(/\s+/g, ' ').trim()
-    items.push({
-      title: `${item.kind} · ${item.id}`,
-      summary: text.slice(0, 160),
-      path: anchor.path,
-      startLine: range.startLine,
-      endLine: range.endLine,
-      group: item.kind,
-    })
-  }
-  return items
+}
+
+function layerItemsFromVisible(visible: ContextItem[]): LayerItem[] {
+  return visible.map((item) => ({
+    title: `${item.kind} · ${item.id}`,
+    summary: item.text.replace(/\s+/g, ' ').trim().slice(0, 160),
+    path: item.sourceRef,
+    startLine: 1,
+    endLine: 1,
+    group: item.kind,
+  }))
+}
+
+function l2TextsFromVisible(visible: ContextItem[]): Array<{ label: string; text: string }> {
+  return visible.map((item) => ({ label: item.sourceRef, text: item.text }))
 }
 
 function layersScopeOf(ctx: Context, defScope: VisibilityScope): { vs: VisibilityScope; teamKey?: string; detail: 'abstract' | 'overview' | 'full' } | null {
@@ -287,13 +269,16 @@ router.get('/layers', (ctx) => {
   const scope = layersScopeOf(ctx, 'team')
   if (!scope) return
   try {
-    const items = visibleLayerItems(ctx, actor, scope.vs, scope.teamKey)
+    const visible = visiblePoolItems(ctx, actor, scope.vs, scope.teamKey)
+    const items = layerItemsFromVisible(visible)
+    const l2List = l2TextsFromVisible(visible)
     const view = buildLayers({
       title: scope.teamKey ? `团队空间 ${scope.teamKey} 的共享上下文` : `当前作用域（${scope.vs}）可见上下文`,
       items,
       detail: scope.detail,
     })
-    // 父概览刷新节流判定（M07）：调用方传上一轮看到的 knownL0 时判定 L0 是否真变，未变 noop 且保留挂起变更计数。
+    // L2 列表只展示来源标签；片段经 /layers/l2 从投影文本读取，不暴露 pool.json 行段与绝对路径
+    view.l2Refs = l2List.map((v) => ({ path: v.label, startLine: 0, endLine: 0 }))
     const knownL0 = typeof ctx.query.knownL0 === 'string' ? ctx.query.knownL0 : undefined
     const pendingChanges = parseIntInRange(ctx.query.pendingChanges, 0, 0, 1_000_000)
     const refresh = decideOverviewRefresh({
@@ -309,27 +294,23 @@ router.get('/layers', (ctx) => {
   }
 })
 
-// L2 原文受控摘录（M06）：refIndex 只索引服务端按当前身份重算出的可见 l2Refs，绝不接受客户端传文件路径，杜绝任意文件读取。
+// L2 原文受控摘录（M06 + P0-1）：refIndex 索引当前身份可见条目的已投影文本（非属主=sharedText），不回读 pool.json。
 router.get('/layers/l2', (ctx) => {
   const actor = actorOf(ctx)
   if (!actor) return
   const scope = layersScopeOf(ctx, 'team')
   if (!scope) return
   try {
-    const items = visibleLayerItems(ctx, actor, scope.vs, scope.teamKey)
-    const view = buildLayers({
-      title: scope.teamKey ? `团队空间 ${scope.teamKey} 的共享上下文` : `当前作用域（${scope.vs}）可见上下文`,
-      items,
-      detail: 'overview',
-    })
+    const entries = l2TextsFromVisible(visiblePoolItems(ctx, actor, scope.vs, scope.teamKey))
     const rawIdx = Number(ctx.query.refIndex)
     const refIndex = Number.isInteger(rawIdx) && rawIdx >= 0 ? rawIdx : -1
-    const ref = refIndex >= 0 ? view.l2Refs[refIndex] : undefined
-    if (!ref) {
+    const entry = refIndex >= 0 ? entries[refIndex] : undefined
+    if (!entry) {
       fail(ctx, 404, '指定的 L2 来源序号不存在或不在当前可见范围内', { code: 'l2_ref_not_found' })
       return
     }
-    const excerpt = readL2Excerpt(currentRepoRoot(), ref, 3000)
+    const lineCount = Math.max(1, entry.text.split('\n').length)
+    const excerpt = readL2Excerpt(currentRepoRoot(), { path: entry.label, startLine: 1, endLine: lineCount }, 3000, entry.text)
     if (!excerpt) {
       fail(ctx, 404, 'L2 来源原文当前不可读', { code: 'l2_source_unreadable' })
       return
@@ -345,16 +326,18 @@ router.get('/layers/l2', (ctx) => {
 function compileEntriesForTeam(teamKey: string, warnings: string[]): CompileSourceEntry[] {
   const entries: CompileSourceEntry[] = []
   const sharedItems = selectSharedPoolItems(listPoolItems(), teamKey)
+  const poolLineOf = makeJsonLineLookup(poolFilePath())
   for (const item of sharedItems) {
-    const anchor = jsonRecordLineAnchor(poolFilePath(), item.id)
+    const anchor = poolLineOf(item.id)
     if (!anchor) continue
     entries.push(poolEntryOf(item, anchor))
   }
   const cards = listConstraintCards().filter((c) => c.enabled)
   const cDir = constraintStoreDir()
   const cFile = join(cDir, 'constraints.json')
+  const cardLineOf = makeJsonLineLookup(cFile)
   for (const card of cards) {
-    const anchor = jsonRecordLineAnchor(cFile, card.id)
+    const anchor = cardLineOf(card.id)
     if (!anchor) continue
     entries.push(constraintEntryOf(card, anchor))
   }
@@ -364,12 +347,14 @@ function compileEntriesForTeam(teamKey: string, warnings: string[]): CompileSour
   if (decisions.length > pickedDecisions.length) {
     warnings.push(`规格决策来源超过 ${PROCESS_DECISION_COMPILE_CAP} 条，按文件名日期倒序截取前 ${PROCESS_DECISION_COMPILE_CAP} 条（完整清单见 process-index）`)
   }
+  const specBuilt: Array<{ d: (typeof pickedDecisions)[number]; entry: CompileSourceEntry; rel: string }> = []
+  const byLocalDocId = new Map<string, CompileSourceEntry>()
   for (const d of pickedDecisions) {
     const rel = d.anchor.path
     const slug = rel.split('/').pop()!.replace(/\.md$/, '')
     const reasonPart = d.rationale ? `；依据：${d.rationale.slice(0, 160)}` : ''
     const rejPart = d.rejected.length ? `；被否备选：${d.rejected.join('；').slice(0, 200)}` : ''
-    entries.push({
+    const entry: CompileSourceEntry = {
       key: `spec-decision:${rel}:${d.anchor.line}`,
       topic: slug,
       title: d.decision.slice(0, 48),
@@ -380,8 +365,26 @@ function compileEntriesForTeam(teamKey: string, warnings: string[]): CompileSour
       subjectKey: null,
       sourceRef: d.anchor,
       statusTier: d.statusTier,
-    })
+    }
+    specBuilt.push({ d, entry, rel })
+    if (d.decisionId) byLocalDocId.set(`${rel}#${d.decisionId}`, entry)
   }
+  // 只把同一份规格内显式「取代/废止/推翻 Dn」指向真实存在的 D 编号配对为同一 subjectKey 竞争组：
+  // 普通决策不设 subjectKey/value，避免前缀误配制造假冲突（P2-7 接线，不拿未解析字段凑数）。
+  for (const { d, entry, rel } of specBuilt) {
+    for (const token of d.supersedes) {
+      if (!/^D\d+$/.test(token)) continue
+      const target = byLocalDocId.get(`${rel}#${token}`)
+      if (!target || target.key === entry.key) continue
+      entry.supersedeKeys = [...(entry.supersedeKeys ?? []), target.key]
+      const groupKey = `${rel}#${token}`
+      entry.subjectKey = groupKey
+      entry.value = entry.text
+      target.subjectKey = groupKey
+      target.value = target.text
+    }
+  }
+  for (const { entry } of specBuilt) entries.push(entry)
   const pendings = report.pendingItems.slice(0, PROCESS_PENDING_COMPILE_CAP)
   if (report.pendingItems.length > pendings.length) {
     warnings.push(`总账未决项超过 ${PROCESS_PENDING_COMPILE_CAP} 条，只编入前 ${PROCESS_PENDING_COMPILE_CAP} 条`)
@@ -447,11 +450,15 @@ router.post('/compile', async (ctx) => {
     fail(ctx, 403, '无权读取该团队空间的共享上下文用于编译', { code: 'team_forbidden' })
     return
   }
-  const instruction = typeof body.instruction === 'string' ? body.instruction.slice(0, 2000) : ''
-  if (instruction.length > 2000) {
-    fail(ctx, 400, 'instruction 过长', { code: 'invalid_instruction' })
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(name)) {
+    fail(ctx, 400, '编译名称须为 1..64 位字母、数字、下划线或连字符', { code: 'invalid_name' })
     return
   }
+  if (body.instruction !== undefined && (typeof body.instruction !== 'string' || body.instruction.length > 2000)) {
+    fail(ctx, 400, 'instruction 须为不超过 2000 字的字符串', { code: 'invalid_instruction' })
+    return
+  }
+  const instruction = typeof body.instruction === 'string' ? body.instruction : ''
   const warnings: string[] = []
   try {
     const entries = compileEntriesForTeam(teamKey, warnings)
@@ -468,10 +475,32 @@ router.post('/compile', async (ctx) => {
     })
     ok(ctx, { result, warnings })
   } catch (e) {
-    const err = e as { code?: unknown } | null
-    const code = typeof err?.code === 'string' && err.code ? err.code : 'compile_failed'
-    // 只回错误码与安全固定文案，不把底层异常原文外发（防带文件片段）
-    fail(ctx, 422, '编译未执行或被拒绝（已保持原有产物与基线不变）', { code })
+    const err = e as { code?: unknown; rejectCode?: unknown; page?: unknown } | null
+    const code = typeof err?.code === 'string' ? err.code : ''
+    // 按白名单错误码如实区分「人工保护拒绝已回滚」「写盘失败已回滚」「回滚未完成」与「基线损坏拒绝」（P1-6/P2-5）
+    if (code === 'compile_page_rejected') {
+      const rejectCode = typeof err?.rejectCode === 'string' ? err.rejectCode : 'page_rejected'
+      const rawPage = typeof err?.page === 'string' ? err.page : ''
+      const safePage = rawPage && !rawPage.includes('..') && !rawPage.startsWith('/') && rawPage.length <= 200 ? rawPage : ''
+      fail(ctx, 409, '编译被拒绝：页面人工结论或冲突尾注保护校验未通过（原有产物与基线已回滚不变）', {
+        code: 'compile_page_rejected',
+        problems: [rejectCode, ...(safePage ? [`页面：${safePage}`] : [])],
+      })
+      return
+    }
+    if (code === 'compile_rollback_failed') {
+      fail(ctx, 500, '编译失败且回滚未完全完成，产物目录可能处于不一致状态，请人工核查后再编译', { code: 'compile_rollback_failed' })
+      return
+    }
+    if (code === 'compile_write_rolled_back') {
+      fail(ctx, 500, '编译写盘失败，已回滚到跑前状态', { code: 'compile_write_rolled_back' })
+      return
+    }
+    if (code === 'baseline-unreadable') {
+      fail(ctx, 500, '编译基线文件损坏，已拒绝重算以保护人工结论页', { code: 'baseline_unreadable' })
+      return
+    }
+    fail(ctx, 500, '编译失败（存储不可读或未预期异常）', { code: 'compile_failed' })
   }
 })
 

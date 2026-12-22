@@ -182,54 +182,53 @@ export function readL2Excerpt(
   root: string,
   ref: { path: string; startLine: number; endLine: number },
   maxChars?: number,
+  contentOverride?: string,
 ): { path: string; startLine: number; endLine: number; text: string; truncated: boolean } | null {
-  if (typeof ref.path !== 'string' || ref.path.length === 0) return null
-  if (!Number.isInteger(ref.startLine) || !Number.isInteger(ref.endLine)) return null
-  if (ref.startLine < 1 || ref.endLine < ref.startLine) return null
+  const budget = typeof maxChars === 'number' && Number.isFinite(maxChars)
+    ? Math.max(100, Math.floor(maxChars))
+    : 8000
+  if (!ref || !Number.isInteger(ref.startLine) || !Number.isInteger(ref.endLine) || ref.startLine < 1 || ref.endLine < ref.startLine) return null
 
-  const abs = isAbsolute(ref.path) ? resolve(ref.path) : resolve(root, ref.path)
-  if (!isAbsolute(ref.path)) {
-    const base = resolve(root)
-    if (!abs.startsWith(`${base}${sep}`)) return null
-  }
-
-  try {
-    const stat = statSync(abs)
+  let text: string
+  let actualEndLine: number
+  if (contentOverride !== undefined) {
+    // 内存已投影文本模式（生产池 L2 使用）：只切调用方已按权限过滤/脱敏后的字符串，绝不回读磁盘原记录
+    const lines = contentOverride.split('\n')
+    actualEndLine = lines.length
+    text = contentOverride
+  } else {
+    if (typeof ref.path !== 'string' || !ref.path) return null
+    const abs = isAbsolute(ref.path) ? resolve(ref.path) : resolve(root, ref.path)
+    if (!isAbsolute(ref.path) && !abs.startsWith(resolve(root) + sep)) return null
+    let stat
+    try {
+      stat = statSync(abs)
+    } catch {
+      return null
+    }
     if (!stat.isFile()) return null
-  } catch {
-    return null
+    let raw: string
+    try {
+      raw = readFileSync(abs, 'utf8')
+    } catch {
+      return null
+    }
+    const splitLines = raw.split(/\r?\n/)
+    if (splitLines.length > 1 && splitLines[splitLines.length - 1] === '') splitLines.pop()
+    const actualLines = raw.length === 0 ? [] : splitLines
+    if (ref.startLine > actualLines.length) return null
+    actualEndLine = Math.min(ref.endLine, actualLines.length)
+    text = actualLines.slice(ref.startLine - 1, actualEndLine).join('\n')
   }
 
-  const budget =
-    typeof maxChars === 'number' && Number.isFinite(maxChars) && maxChars > 0
-      ? Math.max(100, Math.floor(maxChars))
-      : 8000
-
-  let raw: string
-  try {
-    raw = readFileSync(abs, 'utf8')
-  } catch {
-    return null
-  }
-
-  const splitLines = raw.split(/\r?\n/)
-  if (splitLines.length > 1 && splitLines[splitLines.length - 1] === '') splitLines.pop()
-  const actualLines = raw.length === 0 ? [] : splitLines
-  if (ref.startLine > actualLines.length) return null
-
-  const actualEndLine = Math.min(ref.endLine, actualLines.length)
-  let text = actualLines.slice(ref.startLine - 1, actualEndLine).join('\n')
-  let truncated = false
-  if (text.length > budget) {
-    text = Array.from(text).slice(0, budget).join('')
-    truncated = true
-  }
-
+  const codePoints = Array.from(text)
+  const truncated = codePoints.length > budget
+  const outText = truncated ? codePoints.slice(0, budget).join('') : text
   return {
     path: ref.path,
     startLine: ref.startLine,
     endLine: actualEndLine,
-    text,
+    text: outText,
     truncated,
   }
 }

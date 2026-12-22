@@ -42,16 +42,31 @@ export function readJsonStrict<T>(file: string, empty: () => T): T {
   }
 }
 
-/** 在格式化 JSON 文件里找指定 id 记录所在的 1-based 行号，作为物理可核来源锚点；找不到返回 null。 */
-export function jsonRecordLineAnchor(filePath: string, id: string): { path: string; line: number } | null {
+/**
+ * 建一次性的「id → 文件内行号锚点」查询闭包：整个文件只读取与分行一次，
+ * 后续查 N 个条目都是内存查找（防逐条 readFileSync 造成的 O(N²) 事件循环阻塞）。
+ */
+export function makeJsonLineLookup(filePath: string): (id: string) => { path: string; line: number } | null {
+  let lines: string[] | null = null
   try {
-    const lines = readFileSync(filePath, 'utf8').split(/\r?\n/)
-    const needle = `"id": ${JSON.stringify(id)}`
-    const idx = lines.findIndex((l) => l.includes(needle))
-    if (idx >= 0) return { path: filePath, line: idx + 1 }
-    return null
+    lines = readFileSync(filePath, 'utf8').split(/\r?\n/)
   } catch {
-    return null
+    return () => null
+  }
+  const lineById = new Map<string, number>()
+  for (let i = 0; i < lines.length; i++) {
+    const m = /"id":\s*("(?:[^"\\]|\\.)*")/.exec(lines[i] ?? '')
+    if (!m || !m[1]) continue
+    try {
+      const idVal = JSON.parse(m[1]) as unknown
+      if (typeof idVal === 'string' && !lineById.has(idVal)) lineById.set(idVal, i + 1)
+    } catch {
+      // 非字符串 id 跳过
+    }
+  }
+  return (id: string) => {
+    const line = lineById.get(id)
+    return line !== undefined ? { path: filePath, line } : null
   }
 }
 

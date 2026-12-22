@@ -371,7 +371,7 @@ describe('compile-runner 执行与回滚', () => {
       err1 = e
     }
     expect(err1).toBeTruthy()
-    expect((err1 as { code?: string }).code).toBe('compile_rolled_back')
+    expect((err1 as { code?: string }).code).toBe('compile_page_rejected')
     expect(readFileSync(targetAbs, 'utf8')).toBe(humanVersion)
     expect(readFileSync(baselinePathOf(owner, name), 'utf8')).toBe(baseBeforeRun2)
     const afterRun2 = listMarkdownMap(outDir)
@@ -391,7 +391,7 @@ describe('compile-runner 执行与回滚', () => {
       err2 = e
     }
     expect(err2).toBeTruthy()
-    expect((err2 as { code?: string }).code).toBe('compile_rolled_back')
+    expect((err2 as { code?: string }).code).toBe('compile_page_rejected')
     expect(readFileSync(targetAbs, 'utf8')).toBe(corruptOriginal)
     expect(readFileSync(baselinePathOf(owner, name), 'utf8')).toBe(baseBeforeRun3)
   })
@@ -481,7 +481,7 @@ describe('compile-runner 执行与回滚', () => {
       caught = e
     }
     expect(caught).toBeTruthy()
-    expect((caught as { code?: string }).code).toBe('compile_rolled_back')
+    expect((caught as { code?: string }).code).toBe('compile_write_rolled_back')
 
     const afterFiles = listMarkdownMap(outDir)
     expect(afterFiles.size).toBe(beforeFiles.size)

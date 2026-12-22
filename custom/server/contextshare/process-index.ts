@@ -3,6 +3,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import type { SourceAnchor } from './types'
+import { hasSecretRisk } from './share-safety'
 
 export interface DecisionRow {
   decision: string
@@ -12,6 +13,8 @@ export interface DecisionRow {
   statusTier: 'draft' | 'final'
   status: string | null
   subjectKey: string
+  /** 行首或首格形如 D12 的本地编号（用于同规格内显式取代链定位）。 */
+  decisionId?: string | null
   anchor: SourceAnchor
 }
 
@@ -58,12 +61,8 @@ export interface ProcessIndexReport {
   truncated: boolean
 }
 
-// 密钥前缀特征：命中行只跳过并记录 path:line，绝不把原句写进结果或 problems。
-const SECRET_LINE_RE = /sk-[A-Za-z0-9]{16,}|-----BEGIN/
-
-function hasSecret(text: string): boolean {
-  return SECRET_LINE_RE.test(text)
-}
+// 密钥判定复用 share-safety 全量规则族（覆盖 sk-proj-、ghp_、password=、Bearer 等），命中行只跳过记位置不记原句。
+const hasSecret = hasSecretRisk
 
 function cleanInline(text: string): string {
   return (text ?? '').replace(/\s+/g, ' ').trim()
@@ -84,9 +83,39 @@ function isCodeToken(s: string): boolean {
 }
 
 function splitTableRow(line: string): string[] {
-  const trimmed = line.trim()
-  if (!trimmed.startsWith('|')) return []
-  return trimmed.split('|').slice(1, -1).map((s) => s.trim())
+  const s = line.trim()
+  if (!s.startsWith('|')) return []
+  // 反引号代码段内的 | 与转义 \| 不是列分隔符；无尾 | 时末格也不得被砍掉（P2-9）
+  const cells: string[] = []
+  let curCell = ''
+  let tickLen = 0
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i]!
+    if (ch === '\\' && s[i + 1] === '|') {
+      curCell += '\\|'
+      i += 1
+      continue
+    }
+    if (ch === '`') {
+      let run = 1
+      while (s[i + run] === '`') run += 1
+      if (tickLen === 0) tickLen = run
+      else if (tickLen === run) tickLen = 0
+      curCell += s.slice(i, i + run)
+      i += run - 1
+      continue
+    }
+    if (ch === '|' && tickLen === 0) {
+      cells.push(curCell)
+      curCell = ''
+    } else {
+      curCell += ch
+    }
+  }
+  cells.push(curCell)
+  let out = cells.slice(1)
+  if (s.endsWith('|') && !s.endsWith('\\|')) out = out.slice(0, -1)
+  return out.map((x) => x.trim())
 }
 
 function isTableSeparator(line: string | undefined): boolean {
@@ -119,7 +148,7 @@ function extractRejected(text: string): string[] {
 function extractSupersedes(text: string): string[] {
   const out: string[] = []
   const seen = new Set<string>()
-  for (const m of text.matchAll(/(?:取代|废止)\s*([A-Za-z0-9_.:/-]{2,60})/g)) {
+  for (const m of text.matchAll(/(?:取代|废止|推翻)\s*([A-Za-z0-9_.:/-]{2,60})/g)) {
     const token = (m[1] ?? '').replace(/[.:]+$/g, '')
     if (token && !seen.has(token)) {
       seen.add(token)
@@ -210,6 +239,13 @@ function extractSpecDecisions(relPath: string, content: string): SpecExtractResu
       if (cells.length <= needMax) continue
 
       let decisionRaw = cleanInline(cells[header.decisionCol] ?? '')
+      // D 编号在「编号」列（通常第 0 格），而非「决策」列（review P2-7 接线测试实锤修正）
+      let decisionId: string | null = cells.slice(0, 2).map((c) => c.trim()).find((c) => /^D\d+$/.test(c)) ?? null
+      const inlineIdMatch = decisionRaw.match(/^(D\d+)\s*[：:]\s*(.+)$/)
+      if (inlineIdMatch && inlineIdMatch[1] && inlineIdMatch[2]) {
+        decisionId = inlineIdMatch[1]
+        decisionRaw = cleanInline(inlineIdMatch[2])
+      }
       let subjectKey: string | null = null
       let statementCol = header.decisionCol
 
@@ -242,6 +278,7 @@ function extractSpecDecisions(relPath: string, content: string): SpecExtractResu
         statusTier,
         status,
         subjectKey: subjectKey ?? normalizeSubjectKey(decision),
+        decisionId,
         anchor: { path: relPath, line: lineNo },
       })
       continue
@@ -252,7 +289,11 @@ function extractSpecDecisions(relPath: string, content: string): SpecExtractResu
 
     const listMatch = line.match(/^\s*[-*]\s+(.+)/)
     if (!listMatch || !listMatch[1]) continue
-    const contentText = cleanInline(listMatch[1])
+    const rawListText = cleanInline(listMatch[1])
+    if (!rawListText) continue
+    const listIdMatch = rawListText.match(/^(D\d+)\s*[：:]\s*(.+)$/)
+    const decisionId = listIdMatch && listIdMatch[1] ? listIdMatch[1] : null
+    const contentText = listIdMatch && listIdMatch[2] ? cleanInline(listIdMatch[2]) : rawListText
     if (!contentText) continue
     if (hasSecret(line) || hasSecret(contentText)) {
       sensitiveLineNumbers.push(lineNo)
@@ -266,6 +307,7 @@ function extractSpecDecisions(relPath: string, content: string): SpecExtractResu
       statusTier,
       status,
       subjectKey: normalizeSubjectKey(contentText),
+      decisionId,
       anchor: { path: relPath, line: lineNo },
     })
   }
@@ -318,6 +360,7 @@ export function parseLedgerPending(relPath: string, content: string, todayIso: s
     const maxCol = Math.max(cols.id, cols.origin, cols.item, cols.review, cols.action)
     if (cells.length <= maxCol) continue
     if ((cells[cols.action] ?? '').trim() !== '记档待定') continue
+    if (hasSecret(line)) continue
     const id = cleanInline(cells[cols.id] ?? '')
     if (!id) continue
     const reviewBy = cleanInline(cells[cols.review] ?? '')
@@ -352,7 +395,10 @@ export function parseDebtRegister(relPath: string, jsonText: string): DebtRow[] 
     if (Array.isArray(items)) list = items
   }
   const lines = jsonText.split(/\r?\n/)
+  const escapeRe = (v: string): string => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const out: DebtRow[] = []
+  // 顺序游标 + 完整 JSON 字符串精确匹配 id：防止 id='2' 命中前一条 '"id": "12"' 行号（P2-9）
+  let cursor = 0
   for (const entry of list) {
     if (entry === null || typeof entry !== 'object') continue
     const obj = entry as RawDebtItem
@@ -360,10 +406,16 @@ export function parseDebtRegister(relPath: string, jsonText: string): DebtRow[] 
     if (!id) continue
     const status = typeof obj.status === 'string' ? obj.status : ''
     if (status === 'resolved') continue
-    const idx = lines.findIndex((l) => l.includes('"id"') && l.includes(id))
+    const needleRe = new RegExp('"id"\\s*:\\s*' + escapeRe(JSON.stringify(id)) + '\\s*[,}]')
+    let idx = -1
+    for (let li = cursor; li < lines.length; li++) {
+      if (needleRe.test(lines[li] ?? '')) { idx = li; break }
+    }
     if (idx < 0) continue
+    cursor = idx + 1
     const owner = typeof obj.owner === 'string' && obj.owner.trim() ? obj.owner.trim() : null
     const description = typeof obj.description === 'string' ? sliceChars(cleanInline(obj.description), 300) : ''
+    if (hasSecret(description) || (owner !== null && hasSecret(owner))) continue
     out.push({
       id,
       owner,

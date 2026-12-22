@@ -1200,3 +1200,13 @@ export interface ContextColdStartDto {
 export function previewContextColdStart(input?: { days?: number }): Promise<ContextColdStartDto> {
   return request<ContextColdStartDto>('/api/harness/context-share/onboarding/preview', { method: 'POST', body: JSON.stringify(input ?? {}) })
 }
+
+
+export function fetchContextCompileStatus(name: string): Promise<{
+  ok: boolean
+  status: { available: boolean; name: string; mode?: string; lastCompiledAt?: string; pages: string[] }
+}> {
+  return request<{ ok: boolean; status: { available: boolean; name: string; mode?: string; lastCompiledAt?: string; pages: string[] } }>(
+    `/api/harness/context-share/compile-status?name=${encodeURIComponent(name)}`,
+  )
+}

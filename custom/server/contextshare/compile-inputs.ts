@@ -1,6 +1,9 @@
 // 编译输入组装与私有隔离防线（L058 吸收 M17）：纯函数无 IO。
 // 约束：非属主可见文本只取 sharedText，绝不在共享编译中回退读取 text（本人私有原文）。
 import type { CompileSourceEntry, ContextItem, EvidenceLevel, SourceAnchor } from './types'
+import { redactLines } from '../contextarchive/redact'
+
+const maskPii = (v: string): string => redactLines([v], [])[0] ?? v
 
 export function poolEntryOf(item: ContextItem, anchor: SourceAnchor): CompileSourceEntry {
   if (item.visibility !== 'shared' || item.sharedText === null) {
@@ -18,16 +21,19 @@ export function poolEntryOf(item: ContextItem, anchor: SourceAnchor): CompileSou
         ? '共享事实'
         : '共享笔记'
   const flatText = item.sharedText.replace(/\s+/g, ' ').trim()
+  const skMasked = item.subjectKey ? maskPii(item.subjectKey) : null
+  const valMasked = item.value ? maskPii(item.value) : null
+  const safeTopic = maskPii(topic)
   return {
     key: `pool:${item.id}`,
-    topic,
-    title: (item.subjectKey && item.subjectKey.trim()) || flatText.slice(0, 30) || item.id,
+    topic: safeTopic,
+    title: (skMasked && skMasked.trim()) || flatText.slice(0, 30) || item.id,
     text: item.sharedText,
     kind,
     evidenceLevel,
     lineageKey: item.lineageKey || item.sourceRef,
-    subjectKey: item.subjectKey,
-    value: item.value,
+    subjectKey: skMasked,
+    value: valMasked,
     ownerTag: item.ownerTag,
     sourceRef: { path: anchor.path, line: anchor.line },
   }

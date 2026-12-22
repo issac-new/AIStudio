@@ -297,7 +297,6 @@ export function prepareContextPage(markdown: string): PreparePageResult {
   const bodyForMatch = searchableBodyOf(markdown.slice(0, matchStart))
   const keptIndices = new Set<number>()
   const humanAnchors = new Set<string>()
-  const seenHumanAnchors = new Set<string>()
 
   for (const entry of entries) {
     if (!isHumanRecord(entry.record)) continue
@@ -309,10 +308,8 @@ export function prepareContextPage(markdown: string): PreparePageResult {
       )
     }
     humanAnchors.add(anchor)
-    if (!seenHumanAnchors.has(anchor)) {
-      seenHumanAnchors.add(anchor)
-      keptIndices.add(entry.index)
-    }
+    // 人工记录绝不按 match_text 互相去重：同一结论的多条人工确认/补充全部原样保留（P1-4）。
+    keptIndices.add(entry.index)
   }
 
   const autoByAnchor = new Map<string, Array<{ index: number; record: ContextConflict }>>()
@@ -422,7 +419,12 @@ export function mergeProtectedConflicts(
 }
 
 export function hasHumanRecords(markdown: string): boolean {
-  return markdown.includes(HUMAN_FIX_PLAN)
+  // 优先按结构化尾注判定，避免正文普通句子提到人工标记串就被误判成人工保护页；
+  // 尾注损坏解析失败时，只在尾注块片段内查人工标记（保守留档方向不丢数据）。
+  const prep = prepareContextPage(markdown)
+  if (prep.success) return prep.humanCount > 0
+  const m = /<!--\s*CONTEXT_CONFLICTS\b[\s\S]*$/i.exec(markdown)
+  return m !== null && m[0].includes(HUMAN_FIX_PLAN)
 }
 
 export function buildHumanContradiction(

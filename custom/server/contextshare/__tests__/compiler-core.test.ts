@@ -1,5 +1,6 @@
 // 编译核心纯逻辑测试：process-index / compile-inputs / compile-state / wiki-compiler / playbook-compiler。
 // 本文件只 import 无跨属主运行时依赖的模块，可独立运行。
+import yaml from 'js-yaml'
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -62,10 +63,11 @@ function makeEntry(overrides: Partial<CompileSourceEntry> & { key: string }): Co
 
 function frontmatterField(markdown: string, field: string): string {
   const m = markdown.match(/^---\n([\s\S]*?)\n---/)
-  if (!m || !m[1]) throw new Error('missing frontmatter block')
-  const line = m[1].split('\n').find((l) => l.startsWith(`${field}:`))
-  if (line === undefined) throw new Error(`missing frontmatter field ${field}`)
-  return line.slice(field.length + 1).trim()
+  if (!m || m[1] === undefined) throw new Error('missing frontmatter block')
+  const parsed = yaml.load(m[1]) as Record<string, unknown> | null
+  const v = parsed ? parsed[field] : undefined
+  if (typeof v !== 'string') throw new Error(`missing or non-string frontmatter field ${field}`)
+  return v
 }
 
 function firstH1(markdown: string): string {

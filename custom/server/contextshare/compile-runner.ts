@@ -36,7 +36,7 @@ export function compileOutputDir(ownerNamespace: string, name: string, env?: Nod
   const norm = normalizeCompileName(name)
   const rootOut = resolve(outputsRootDir(env))
   const ownerSeg = namespaceDirOf(ownerNamespace)
-  const guard = checkSharedPathWrite(ownerSeg, `${ownerSeg}/${norm}`)
+  const guard = checkSharedPathWrite(ownerNamespace, `${ownerSeg}/${norm}`)
   if (!guard.allowed) throw new Error(`compile namespace guard rejected target: ${guard.code}`)
   const dir = resolve(rootOut, ownerSeg, norm)
   const rel = relative(rootOut, dir)
@@ -106,22 +106,34 @@ function rollbackSnapshot(
   baselineFile: string,
   beforeBaselineRaw: string | null,
   beforeBaselineMtimeMs: number | null,
-): void {
-  // 1. 先恢复原文件内容与时间戳。
+  faultHook?: (absPath: string) => void,
+): string[] {
+  // 回滚自身任何一步失败都必须收集并继续后续恢复动作（绝不因一处失败中断整轮回滚再谎报成功，P1-6）。
+  const failures: string[] = []
+  // 1. 先恢复原文件内容与时间戳（逐文件独立 try/catch）。
   for (const [rel, item] of snap.files) {
     const abs = join(outDir, rel)
-    atomicWriteText(abs, item.content, { mode: 0o600 })
     try {
-      utimesSync(abs, new Date(item.atimeMs), new Date(item.mtimeMs))
+      faultHook?.(abs)
+      atomicWriteText(abs, item.content, { mode: 0o600 })
+      try {
+        utimesSync(abs, new Date(item.atimeMs), new Date(item.mtimeMs))
+      } catch {
+        // 时间戳恢复失败不影响内容正确性。
+      }
     } catch {
-      // 时间戳恢复失败不影响内容正确性。
+      failures.push(`restore:${rel}`)
     }
   }
   // 2. 删除本次新建但快照外的全部 .md（含移入 _preserved 的副本）。
   for (const rel of listMarkdownRelPaths(outDir)) {
     if (!snap.files.has(rel)) {
       const abs = join(outDir, rel)
-      if (existsSync(abs)) rmSync(abs, { force: true })
+      try {
+        if (existsSync(abs)) rmSync(abs, { force: true })
+      } catch {
+        failures.push(`remove:${rel}`)
+      }
     }
   }
   // 3. 清理本次新增目录（自底向上仅删空目录，绝不递归强删非空目录）。
@@ -148,22 +160,28 @@ function rollbackSnapshot(
       }
     }
   }
-  // 4. 基线兜底恢复（正常写基线是最后一步且原子写，此处防御基线写中途异常）。
-  if (beforeBaselineRaw === null) {
-    if (existsSync(baselineFile)) rmSync(baselineFile, { force: true })
-  } else {
-    const current = existsSync(baselineFile) ? readFileSync(baselineFile, 'utf8') : null
-    if (current !== beforeBaselineRaw) {
-      atomicWriteText(baselineFile, beforeBaselineRaw, { mode: 0o600 })
-      if (beforeBaselineMtimeMs !== null) {
-        try {
-          utimesSync(baselineFile, new Date(beforeBaselineMtimeMs), new Date(beforeBaselineMtimeMs))
-        } catch {
-          // 忽略时间戳恢复失败。
+  // 4. 基线兜底恢复（独立 try/catch）。
+  try {
+    if (beforeBaselineRaw === null) {
+      if (existsSync(baselineFile)) rmSync(baselineFile, { force: true })
+    } else {
+      const current = existsSync(baselineFile) ? readFileSync(baselineFile, 'utf8') : null
+      if (current !== beforeBaselineRaw) {
+        faultHook?.(baselineFile)
+        atomicWriteText(baselineFile, beforeBaselineRaw, { mode: 0o600 })
+        if (beforeBaselineMtimeMs !== null) {
+          try {
+            utimesSync(baselineFile, new Date(beforeBaselineMtimeMs), new Date(beforeBaselineMtimeMs))
+          } catch {
+            // 忽略时间戳恢复失败。
+          }
         }
       }
     }
+  } catch {
+    failures.push('baseline')
   }
+  return failures
 }
 
 function readBaselineForRun(file: string): { hasBaseline: boolean; baseline: StoredBaseline | null } {
@@ -236,6 +254,8 @@ export async function runCompile(opts: {
   nowSec?: number
   nowMs?: number
   __failBeforeWriteIndexForTests?: number
+  /** 测试专用故障注入钩子：page-write / baseline-write / rollback-write 阶段抛错模拟磁盘双故障。 */
+  __faultForTests?: (phase: 'page-write' | 'baseline-write' | 'rollback-write', absPath: string) => void
 }): Promise<CompileRunSummary> {
   const ownerSeg = namespaceDirOf(opts.ownerNamespace)
   if (!ownerSeg || !ownerSeg.trim()) throw new Error('owner namespace required')
@@ -273,6 +293,20 @@ export async function runCompile(opts: {
         : compileTeamPlaybook({ entries: cleanEntries, withIndex, nowSec })
 
     const expectedPages = Object.keys(output.bodies).sort()
+    // 计算「若锚点全有效本应产出的页」与「剔除坏锚后实际产出页」的差集，作为真实 skippedPages（P1-5）
+    let skippedPages = 0
+    if (droppedUnverifiedAnchor > 0) {
+      const rawByKey = new Map<string, CompileSourceEntry>()
+      const sortedRaw = [...opts.entries].sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
+      for (const e of sortedRaw) {
+        if (!rawByKey.has(e.key)) rawByKey.set(e.key, e)
+      }
+      const rawEntries = [...rawByKey.values()]
+      const rawOut = profile === 'project-wiki'
+        ? compileProjectWiki({ entries: rawEntries, nowSec })
+        : compileTeamPlaybook({ entries: rawEntries, withIndex, nowSec })
+      skippedPages = Object.keys(rawOut.bodies).filter((p) => !(p in output.bodies)).length
+    }
     const existingPagesOnDisk = new Set<string>()
     for (const rel of expectedPages) {
       const abs = safePagePath(outDir, rel)
@@ -281,7 +315,22 @@ export async function runCompile(opts: {
 
     const sourceHashes: Record<string, string> = {}
     for (const e of cleanEntries) {
-      sourceHashes[e.key] = computeContentHash(`${e.text}|${e.title}|${e.sourceRef.path}:${e.sourceRef.line}`)
+      // 哈希参与渲染的全部规范化字段（lineageKey/value/subjectKey/kind/evidenceLevel 等变化都不能误报 noop，P2-6）
+      sourceHashes[e.key] = computeContentHash(JSON.stringify({
+        key: e.key,
+        topic: e.topic,
+        title: e.title,
+        text: e.text,
+        kind: e.kind,
+        evidenceLevel: e.evidenceLevel,
+        lineageKey: e.lineageKey,
+        subjectKey: e.subjectKey ?? null,
+        value: e.value ?? null,
+        ownerTag: e.ownerTag ?? null,
+        supersedeKeys: e.supersedeKeys ?? null,
+        statusTier: e.statusTier ?? null,
+        sourceRef: { path: e.sourceRef.path, line: e.sourceRef.line },
+      }))
     }
     const execSig = executionSignatureOf({
       profile,
@@ -313,8 +362,8 @@ export async function runCompile(opts: {
         removedPages: 0,
         archivedPreservedPages: 0,
         droppedUnverifiedAnchor,
-        unresolvedConflicts: 0,
-        skippedPages: 0,
+        unresolvedConflicts: baseline.unresolvedConflicts ?? 0,
+        skippedPages: baseline.skippedPages ?? 0,
         pages: expectedPages,
         outputDir: outDir,
         compiledAt: baseline.lastCompiledAt,
@@ -330,7 +379,6 @@ export async function runCompile(opts: {
     let removedPages = 0
     let archivedPreservedPages = 0
     let unresolvedConflicts = 0
-    const skippedPages = 0
 
     try {
       mkdirSync(outDir, { recursive: true })
@@ -355,6 +403,7 @@ export async function runCompile(opts: {
           })
         }
         if (res.content !== existing) {
+          opts.__faultForTests?.('page-write', absPath)
           atomicWriteText(absPath, res.content, { mode: 0o600 })
           written++
         } else {
@@ -409,7 +458,10 @@ export async function runCompile(opts: {
         pages: expectedPages,
         lastMode: plan.mode,
         lastCompiledAt: compiledAt,
+        unresolvedConflicts,
+        skippedPages,
       }
+      opts.__faultForTests?.('baseline-write', baseFile)
       atomicWriteJson(baseFile, nextBaseline, { mode: 0o600 })
 
       return {
@@ -430,15 +482,43 @@ export async function runCompile(opts: {
         compiledAt,
       }
     } catch (err) {
+      let rbFailures: string[] = []
       try {
-        rollbackSnapshot(outDir, snap, baseFile, beforeBaselineRaw, beforeBaselineMtimeMs)
+        rbFailures = rollbackSnapshot(
+          outDir,
+          snap,
+          baseFile,
+          beforeBaselineRaw,
+          beforeBaselineMtimeMs,
+          (abs) => opts.__faultForTests?.('rollback-write', abs),
+        )
       } catch {
-        // 回滚自身异常不吞掉主错误码；调用方仍收到 compile_rolled_back 以便告警核查。
+        rbFailures = ['rollback-unhandled']
       }
       const causeCode = err !== null && typeof err === 'object' && 'code' in err && typeof (err as { code?: unknown }).code === 'string'
         ? ((err as { code: string }).code)
         : 'unknown'
-      throw Object.assign(new Error('编译失败已回滚'), { code: 'compile_rolled_back', causeCode })
+      if (rbFailures.length > 0) {
+        throw Object.assign(new Error('编译回滚未完全完成，产物目录可能不一致'), {
+          code: 'compile_rollback_failed',
+          failedCount: rbFailures.length,
+          causeCode,
+        })
+      }
+      if (causeCode === 'compile_page_rejected') {
+        const rawRej = err as { rejectCode?: unknown; page?: unknown }
+        const rejectCode = typeof rawRej.rejectCode === 'string' ? rawRej.rejectCode : 'page_rejected'
+        const page = typeof rawRej.page === 'string' ? rawRej.page : ''
+        throw Object.assign(new Error('编译页面未通过冲突保护校验（已回滚到跑前状态）'), {
+          code: 'compile_page_rejected',
+          rejectCode,
+          page,
+        })
+      }
+      throw Object.assign(new Error('编译写盘或基线更新失败（已回滚到跑前状态）'), {
+        code: 'compile_write_rolled_back',
+        causeCode,
+      })
     }
   })
 }

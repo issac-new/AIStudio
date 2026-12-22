@@ -155,13 +155,15 @@ export function resolveClaims(
       continue
     }
 
-    const sortedValues = [...distinctValues].sort(compareStrings)
+    // 未决统计与正文列举只用剩余候选 candidates，已被显式取代/被 final 排除的旧说法不得复活为争议一方（P2-8）。
+    const candidateValueSet = new Set(candidates.map((item) => item.value))
+    const sortedValues = [...candidateValueSet].sort(compareStrings)
     const valueSummaries = sortedValues.map((value) => {
       const flat = singleLine(value)
       return truncateCodePoints(flat.length > 0 ? flat : '（空取值）', 40)
     })
 
-    const displayOrder = [...group].sort((a, b) =>
+    const displayOrder = [...candidates].sort((a, b) =>
       compareStrings(a.sourceRef.path, b.sourceRef.path) ||
       a.sourceRef.line - b.sourceRef.line ||
       compareStrings(a.id, b.id) ||
@@ -176,19 +178,20 @@ export function resolveClaims(
       seenLines.add(line)
       statementLines.push(line)
     }
-    const bodySentences = [...statementLines, `- ${UNRESOLVED_SENTENCE}`]
+    const unresolvedSentence = excluded.size > 0 ? '部分旧说法已被显式取代，但剩余候选仍存在分歧，暂不作定论。' : UNRESOLVED_SENTENCE
+    const bodySentences = [...statementLines, `- ${unresolvedSentence}`]
 
     const sourceReasons = displayOrder.map((item) =>
       `${formatAnchor(item.sourceRef)} 的陈述为「${truncateCodePoints(singleLine(nonEmptyStatement(item)), 120)}」`,
     )
     const reason = `分歧各方来源与主张：${sourceReasons.join('；')}。解决所需证据或裁决：需补充权威来源的显式取代声明、正式决议状态或人工裁决结论后复核。`
 
-    const hasHumanFix = group.some((item) => item.hasHumanFix === true)
+    const hasHumanFix = candidates.some((item) => item.hasHumanFix === true)
     const conflictType = hasHumanFix ? 'human_conclusion' : hasDraft && !hasFinal ? 'opinion' : 'fact'
-    const severity = group.some((item) => HIGH_RISK_PATTERN.test(item.statement) || HIGH_RISK_PATTERN.test(item.value))
+    const severity = candidates.some((item) => HIGH_RISK_PATTERN.test(item.statement) || HIGH_RISK_PATTERN.test(item.value))
       ? 'high'
       : 'medium'
-    const ownerTags = group
+    const ownerTags = candidates
       .map((item) => item.ownerTag)
       .filter((tag): tag is string => typeof tag === 'string' && tag.trim().length > 0)
       .sort(compareStrings)
@@ -199,18 +202,20 @@ export function resolveClaims(
       resolved: false,
       chosenClaimIds: [],
       bodySentences,
-      resolutionBasis: `未决：存在 ${sortedValues.length} 种互斥取值且无显式取代或正式状态依据，保留各方署名说法待裁决。`,
+      resolutionBasis: excluded.size > 0
+        ? `未决：部分旧说法已被显式取代或正式决议排除（${excluded.size} 条已排除），剩余候选存在 ${sortedValues.length} 种互斥取值待裁决。`
+        : `未决：存在 ${sortedValues.length} 种互斥取值且无显式取代或正式状态依据，保留各方署名说法待裁决。`,
     })
 
     const problemDescription = `${sortedValues.length} 种不同取值存在分歧：${valueSummaries.join(' / ')}`
     // human_conclusion 分支统一经 buildHumanContradiction 构造骨架（severity 与 owner 继承人工侧），再补具体分歧说明。
     const record: ContextConflict = hasHumanFix
       ? {
-          ...buildHumanContradiction({ severity, owner }, UNRESOLVED_SENTENCE, reason, nowSec),
+          ...buildHumanContradiction({ severity, owner }, unresolvedSentence, reason, nowSec),
           problem_description: problemDescription,
         }
       : {
-          match_text: UNRESOLVED_SENTENCE,
+          match_text: unresolvedSentence,
           problem_description: problemDescription,
           reason,
           severity,
@@ -238,7 +243,7 @@ export function resolveSubjectConflicts(input: {
   entries: CompileSourceEntry[]
   nowSec: number
   makeMatchText: (label: string) => string
-}): { conflicts: ContextConflict[]; matchSentences: string[] } {
+}): { conflicts: ContextConflict[]; matchSentences: string[]; resolvedNotes: string[] } {
   const grouped = new Map<string, CompileSourceEntry[]>()
   for (const e of input.entries) {
     const sk = e.subjectKey === null || e.subjectKey === undefined ? '' : String(e.subjectKey).trim()
@@ -249,6 +254,7 @@ export function resolveSubjectConflicts(input: {
   }
   const conflicts: ContextConflict[] = []
   const matchSentences: string[] = []
+  const resolvedNotes: string[] = []
   const usedMatch = new Set<string>()
   for (const sk of Array.from(grouped.keys()).sort(compareStrings)) {
     const group = grouped.get(sk) ?? []
@@ -265,8 +271,13 @@ export function resolveSubjectConflicts(input: {
     }))
     const resolved = resolveClaims(claims, input.nowSec)
     const g = resolved.groups[0]
+    if (!g) continue
+    if (g.resolved) {
+      if (g.resolutionBasis.includes('取代') || g.resolutionBasis.includes('正式状态')) resolvedNotes.push(g.resolutionBasis)
+      continue
+    }
     const base = resolved.conflicts[0]
-    if (!g || g.resolved || !base) continue
+    if (!base) continue
     const flatLabel = sk.replace(/[「」\n]/g, '').replace(/\s+/g, ' ').trim() || '相关结论'
     const baseLabel = flatLabel.length > 24 ? flatLabel.slice(0, 24) : flatLabel
     let matchText = input.makeMatchText(baseLabel)
@@ -279,5 +290,5 @@ export function resolveSubjectConflicts(input: {
     conflicts.push({ ...base, match_text: matchText })
     matchSentences.push(matchText)
   }
-  return { conflicts, matchSentences }
+  return { conflicts, matchSentences, resolvedNotes }
 }

@@ -9,6 +9,7 @@ import {
   compileContextShare,
   createContextPoolItem,
   fetchContextLayerL2,
+  fetchContextCompileStatus,
   fetchContextLayers,
   fetchContextPool,
   fetchContextProcessIndex,
@@ -65,7 +66,13 @@ async function loadPool(): Promise<void> {
 
 async function setScope(s: 'mine' | 'team' | 'all'): Promise<void> {
   poolScope.value = s
-  await loadPool()
+  resetL2Selection()
+  await Promise.all([loadPool(), loadLayers()])
+}
+
+async function runPoolQuery(): Promise<void> {
+  resetL2Selection()
+  await Promise.all([loadPool(), loadLayers()])
 }
 
 async function submitCreate(): Promise<void> {
@@ -73,7 +80,8 @@ async function submitCreate(): Promise<void> {
   try {
     await createContextPoolItem({ kind: newKind.value, text: newText.value, sourceRef: newSourceRef.value })
     newText.value = ''
-    await loadPool()
+    resetL2Selection()
+    await Promise.all([loadPool(), loadLayers()])
   } catch (e) {
     poolError.value = e instanceof Error ? e.message : String(e)
   }
@@ -89,7 +97,8 @@ async function confirmShare(item: ContextPoolItemDto): Promise<void> {
   try {
     await shareContextPoolItem(item.id, { teamKey: shareTeamKeyInput.value.trim() })
     sharingId.value = ''
-    await loadPool()
+    resetL2Selection()
+    await Promise.all([loadPool(), loadLayers()])
   } catch (e) {
     const code = (e as { code?: unknown } | null)?.code
     const base = e instanceof Error ? e.message : String(e)
@@ -101,7 +110,8 @@ async function doUnshare(item: ContextPoolItemDto): Promise<void> {
   poolError.value = ''
   try {
     await unshareContextPoolItem(item.id)
-    await loadPool()
+    resetL2Selection()
+    await Promise.all([loadPool(), loadLayers()])
   } catch (e) {
     poolError.value = e instanceof Error ? e.message : String(e)
   }
@@ -114,9 +124,29 @@ const layersError = ref('')
 const l2OpenIndex = ref<number | null>(null)
 const l2Excerpt = ref<ContextL2ExcerptDto['excerpt'] | null>(null)
 const l2Busy = ref(false)
+const compileStatusInfo = ref<{ mode?: string; lastCompiledAt?: string; pageCount: number } | null>(null)
+
+function resetL2Selection(): void {
+  l2OpenIndex.value = null
+  l2Excerpt.value = null
+}
+
+async function loadCompileStatus(): Promise<void> {
+  try {
+    const res = await fetchContextCompileStatus(compileName.value.trim())
+    if (res.status && res.status.available) {
+      compileStatusInfo.value = { mode: res.status.mode, lastCompiledAt: res.status.lastCompiledAt, pageCount: (res.status.pages ?? []).length }
+    } else {
+      compileStatusInfo.value = null
+    }
+  } catch {
+    compileStatusInfo.value = null
+  }
+}
 
 async function loadLayers(): Promise<void> {
   layersError.value = ''
+  resetL2Selection()
   try {
     const prevL0 = layersData.value?.l0
     const res = await fetchContextLayers({
@@ -204,6 +234,7 @@ async function runCompile(): Promise<void> {
     compileError.value = e instanceof Error ? e.message : String(e)
   } finally {
     compileBusy.value = false
+    void loadCompileStatus()
   }
 }
 
@@ -223,6 +254,8 @@ async function loadProcess(): Promise<void> {
 }
 
 const pendingPreview = computed(() => (processReport.value?.pendingItems ?? []).slice(0, 5))
+const decisionPreview = computed(() => (processReport.value?.decisions ?? []).slice(0, 5))
+const rejectedPreview = computed(() => (processReport.value?.rejectedAlternatives ?? []).slice(0, 5))
 
 // ---- 4. 协作约定候选与 14 天盘点预演 ----
 const convBusy = ref(false)
@@ -274,6 +307,7 @@ async function refreshAll(): Promise<void> {
 
 onMounted(() => {
   void refreshAll()
+  void loadCompileStatus()
 })
 </script>
 
@@ -316,7 +350,7 @@ onMounted(() => {
         >{{ L.scopeAll }}</button>
         <input v-model="poolTeamKey" class="cs__input" :placeholder="L.teamKeyPlaceholder" data-testid="context-share-teamkey-input" />
         <input v-model="poolQ" class="cs__input cs__input--grow" :placeholder="L.qPlaceholder" data-testid="context-share-q-input" />
-        <button type="button" class="cs__btn" data-testid="context-share-query" @click="loadPool">{{ L.queryBtn }}</button>
+        <button type="button" class="cs__btn" data-testid="context-share-query" @click="runPoolQuery">{{ L.queryBtn }}</button>
       </div>
       <div class="cs__row">
         <select v-model="newKind" class="cs__input cs__input--narrow" data-testid="context-share-new-kind">
@@ -372,6 +406,9 @@ onMounted(() => {
     <!-- 2. L0/L1/L2 概览与知识编译 -->
     <div class="cs__block" data-testid="context-share-compile-block">
       <h4 class="cs__h4">{{ L.compileTitle }}</h4>
+      <p v-if="compileStatusInfo" class="cs__meta" data-testid="context-share-compile-status">
+        {{ L.lastCompileLabel }}：{{ compileStatusInfo.mode || '—' }} · {{ compileStatusInfo.pageCount }} · {{ compileStatusInfo.lastCompiledAt || '—' }}
+      </p>
       <div class="cs__layers">
         <p v-if="layersError" class="cs__warn" data-testid="context-share-layers-unavailable">{{ layersError }}</p>
         <template v-if="layersData">
@@ -389,7 +426,7 @@ onMounted(() => {
             <strong>{{ L.l2Title }}</strong>
             <ul class="cs__list">
               <li v-for="(ref, idx) in layersData.l2Refs.slice(0, 5)" :key="`${ref.path}:${ref.startLine}`" class="cs__item" data-testid="context-share-l2-ref">
-                <span>{{ ref.path }}:{{ ref.startLine }}-{{ ref.endLine }}</span>
+                <span>{{ ref.path }}</span>
                 <button type="button" class="cs__btn" data-testid="context-share-l2-btn" :disabled="l2Busy" @click="toggleL2(idx)">
                   {{ l2OpenIndex === idx ? L.closeL2 : L.l2Btn }}
                 </button>
@@ -440,6 +477,16 @@ onMounted(() => {
           </span>
         </div>
         <ul class="cs__list">
+          <li v-for="(d, i) in decisionPreview" :key="`d-${i}`" class="cs__item" data-testid="context-share-decision-row">
+            <span class="cs__chip">{{ L.decisionsLabel }}</span>
+            <span>{{ d.anchor.path }}:{{ d.anchor.line }}</span>
+            <p class="cs__item-text">{{ d.decision }}</p>
+          </li>
+          <li v-for="(r, i) in rejectedPreview" :key="`r-${i}`" class="cs__item" data-testid="context-share-rejected-row">
+            <span class="cs__chip">{{ L.rejectedLabel }}</span>
+            <span>{{ r.anchor.path }}:{{ r.anchor.line }}</span>
+            <p class="cs__item-text">{{ r.text }}</p>
+          </li>
           <li v-for="p in pendingPreview" :key="p.id" class="cs__item" data-testid="context-share-pending-row">
             <span class="cs__chip">{{ p.id }}</span>
             <span v-if="p.overdue" class="cs__chip cs__chip--warn">{{ L.overdueLabel }}</span>

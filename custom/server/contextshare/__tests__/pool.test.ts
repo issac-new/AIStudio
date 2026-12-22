@@ -165,16 +165,25 @@ describe('sanitizeSharedText', () => {
 })
 
 describe('canUseTeamKey 与 viewerContextOf', () => {
-  it('超管角色直接可用团队密钥，普通成员按 profiles 匹配', () => {
-    expect(canUseTeamKey({ role: 'super_admin', status: 'disabled' }, 'team-a', false)).toBe(true)
+  it('超管可用团队密钥，普通成员按 profiles 匹配；disabled/suspended 显式状态一律拒绝', () => {
+    expect(canUseTeamKey({ role: 'super_admin' }, 'team-a', false)).toBe(true)
+    expect(canUseTeamKey({ role: 'super_admin', status: 'disabled' }, 'team-a', false)).toBe(false)
+    expect(canUseTeamKey({ role: 'user', status: 'suspended', profiles: ['team-a'] }, 'team-a', false)).toBe(false)
+    // 上游 toAuthenticatedUser 不写 status：缺省状态但有 profiles 的正常用户可用
     const member = { role: 'user', profiles: ['team-a'], status: 'active' }
     expect(canUseTeamKey(member, 'team-a', false)).toBe(true)
+    expect(canUseTeamKey({ role: 'user', profiles: ['team-a'] }, 'team-a', false)).toBe(true)
     expect(canUseTeamKey(member, 'team-b', false)).toBe(false)
   })
 
-  it('status=disabled 普通用户即使有 profiles 也不可用，localOperator=true 放行非成员', () => {
+  it('status=disabled 普通用户不可用；localOperator 只对无登录用户兜底，不给已登录普通用户跨团队通行证', () => {
     expect(canUseTeamKey({ role: 'user', profiles: ['team-a'], status: 'disabled' }, 'team-a', false)).toBe(false)
-    expect(canUseTeamKey({ role: 'user', profiles: [], status: 'active' }, 'team-x', true)).toBe(true)
+    // 已登录用户即使 localOperator=true 也只能用自己的 profiles
+    expect(canUseTeamKey({ role: 'user', profiles: [], status: 'active' }, 'team-x', true)).toBe(false)
+    expect(canUseTeamKey({ role: 'user', profiles: ['team-a'] }, 'team-x', true)).toBe(false)
+    // 无登录用户的单机本地操作者兜底才可用
+    expect(canUseTeamKey(null, 'team-x', true)).toBe(true)
+    expect(canUseTeamKey(null, 'team-x', false)).toBe(false)
     expect(canUseTeamKey(null, 'team-x', false)).toBe(false)
   })
 
@@ -191,8 +200,12 @@ describe('canUseTeamKey 与 viewerContextOf', () => {
     )
     expect(v.userId).toBe('user-a')
     expect(v.isSuperAdmin).toBe(false)
-    expect(v.allTeams).toBe(true)
+    // 已登录普通用户的 allTeams 不因 localOperator 环境变量打开（P2-1 修复）
+    expect(v.allTeams).toBe(false)
     expect(v.teamKeys).toEqual(['team-a', 'team-b'])
+    const vLocal = viewerContextOf(null, { id: 'local-op', username: 'local-op', role: 'local_operator' }, true)
+    expect(vLocal.allTeams).toBe(true)
+    expect(vLocal.isSuperAdmin).toBe(false)
     const vAdmin = viewerContextOf({ role: 'super_admin' }, OWNER, false)
     expect(vAdmin.isSuperAdmin).toBe(true)
     expect(vAdmin.allTeams).toBe(true)
@@ -398,7 +411,7 @@ describe('pool-store', () => {
     const item = createPrivateItem(OWNER, { kind: 'fact', text: '待共享', sourceRef: 's1' })
     const adminShare = captureError(() => shareItem(ADMIN_ACTOR, item.id, { teamKey: 'team-a' }))
     const otherShare = captureError(() => shareItem(OTHER, item.id, { teamKey: 'team-a' }))
-    const missing = captureError(() => shareItem(OWNER, 'ctx-99999', { teamKey: 'team-a' }))
+    const missing = captureError(() => shareItem(OWNER, 'ctx-99999', { teamKey: 'team-a', user: { role: 'user', profiles: ['team-a'] } }))
     const emptyKey = captureError(() => shareItem(OWNER, item.id, { teamKey: '   ' }))
     expect(adminShare.status).toBe(403)
     expect(adminShare.code).toBe('not_item_owner')
@@ -413,7 +426,7 @@ describe('pool-store', () => {
   it('本人 share 成功：原 text 不变、sharedText 脱敏、文件含 ***、同团队重复 share 幂等不改写文件', () => {
     const raw = '手机号 13812345678，邮箱 a@b.com'
     const created = createPrivateItem(OWNER, { kind: 'experience', text: raw, sourceRef: 's1' })
-    const shared = shareItem(OWNER, created.id, { teamKey: 'team-a' })
+    const shared = shareItem(OWNER, created.id, { teamKey: 'team-a', user: { role: 'user', profiles: ['team-a'] } })
     expect(shared.visibility).toBe('shared')
     expect(shared.teamKey).toBe('team-a')
     expect(shared.text).toBe(raw)
@@ -427,7 +440,7 @@ describe('pool-store', () => {
     expect(onDisk).toContain(raw)
 
     const fileIno = statSync(poolFilePath()).ino
-    const again = shareItem(OWNER, created.id, { teamKey: 'team-a' })
+    const again = shareItem(OWNER, created.id, { teamKey: 'team-a', user: { role: 'user', profiles: ['team-a'] } })
     expect(again.revision).toBe(2)
     expect(statSync(poolFilePath()).ino).toBe(fileIno)
   })
@@ -436,7 +449,7 @@ describe('pool-store', () => {
     const secret = 'sk-proj-ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
     const created = createPrivateItem(OWNER, { kind: 'note', text: `密钥备份 ${secret}`, sourceRef: 's1' })
     const before = readFileSync(poolFilePath(), 'utf8')
-    const err = captureError(() => shareItem(OWNER, created.id, { teamKey: 'team-a' }))
+    const err = captureError(() => shareItem(OWNER, created.id, { teamKey: 'team-a', user: { role: 'user', profiles: ['team-a'] } }))
     expect(err.status).toBe(422)
     expect(err.code).toBe('secret_in_text')
     expect(err.message + JSON.stringify(err.problems)).not.toContain(secret)
@@ -447,16 +460,16 @@ describe('pool-store', () => {
 
   it('CAS：expectedRevision 不匹配抛 409 revision_conflict，匹配则共享成功', () => {
     const created = createPrivateItem(OWNER, { kind: 'fact', text: '版本控制', sourceRef: 's1' })
-    const conflict = captureError(() => shareItem(OWNER, created.id, { teamKey: 'team-a', expectedRevision: 99 }))
+    const conflict = captureError(() => shareItem(OWNER, created.id, { teamKey: 'team-a', user: { role: 'user', profiles: ['team-a'] }, expectedRevision: 99 }))
     expect(conflict.status).toBe(409)
     expect(conflict.code).toBe('revision_conflict')
-    const ok = shareItem(OWNER, created.id, { teamKey: 'team-a', expectedRevision: created.revision })
+    const ok = shareItem(OWNER, created.id, { teamKey: 'team-a', user: { role: 'user', profiles: ['team-a'] }, expectedRevision: created.revision })
     expect(ok.revision).toBe(created.revision + 1)
   })
 
   it('unshare 后回 private、sharedText 与 teamKey 清空、revision 递增；重复撤回幂等且非属主拒绝', () => {
     const created = createPrivateItem(OWNER, { kind: 'fact', text: '公开再撤回', sourceRef: 's1' })
-    const shared = shareItem(OWNER, created.id, { teamKey: 'team-a' })
+    const shared = shareItem(OWNER, created.id, { teamKey: 'team-a', user: { role: 'user', profiles: ['team-a'] } })
     const adminUnshare = captureError(() => unshareItem(ADMIN_ACTOR, created.id))
     expect(adminUnshare.status).toBe(403)
     expect(adminUnshare.code).toBe('not_item_owner')
@@ -516,7 +529,9 @@ describe('namespace-guard', () => {
       expect(dir.includes('\\')).toBe(false)
     }
     expect(namespaceDirOf('张三')).toBe('张三')
-    expect(namespaceDirOf('a/b')).toBe('a_b')
+    expect(namespaceDirOf('a/b')).not.toBe('a_b')
+    expect(namespaceDirOf('alice@corp')).not.toBe(namespaceDirOf('alice_corp'))
+    expect(namespaceDirOf('a/b')).not.toBe(namespaceDirOf('a_b'))
   })
 
   it('本人命名空间内的相对路径允许写入（含多级与中文段）', () => {

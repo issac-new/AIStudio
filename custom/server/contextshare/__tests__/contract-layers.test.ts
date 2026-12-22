@@ -479,16 +479,22 @@ describe('parseBlockPayload 与 prepareContextPage', () => {
     expect(nonHuman.success && nonHuman.droppedCount).toBe(1)
   })
 
-  it('重复人工记录按同 match_text 去重保留第一条并计入 droppedCount', () => {
+  it('同一 match_text 的多条不同人工记录全部原样保留、不互相去重（P1-4 修复）', () => {
     const h1 = makeHuman({ reason: '第一次人工确认说明' })
-    const h2 = makeHuman({ reason: '重复人工确认说明' })
+    const h2 = makeHuman({ reason: '第二次补充人工确认说明' })
     const result = prepareContextPage(pageWithRecords(pageBody(), [h1, h2]))
     expect(result.success).toBe(true)
     if (!result.success) throw new Error('expected success')
-    expect(result.humanCount).toBe(1)
-    expect(result.droppedCount).toBe(1)
+    expect(result.humanCount).toBe(2)
+    expect(result.droppedCount).toBe(0)
     expect(result.content).toContain('第一次人工确认说明')
-    expect(result.content).not.toContain('重复人工确认说明')
+    expect(result.content).toContain('第二次补充人工确认说明')
+
+    const merged = mergeProtectedConflicts(pageWithRecords(pageBody(), [h1, h2]), pageBody(), [], 1800000000)
+    expect(merged.success).toBe(true)
+    if (!merged.success) throw new Error('expected merge success')
+    expect(merged.content).toContain('第一次人工确认说明')
+    expect(merged.content).toContain('第二次补充人工确认说明')
   })
 })
 

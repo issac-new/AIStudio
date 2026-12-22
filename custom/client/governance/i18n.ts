@@ -77,6 +77,7 @@ export const governanceMessages = {
           actionNow: "立即刷新",
           actionPending: "累计变化待达阈值",
           closeL2: "收起原文",
+          lastCompileLabel: "基线编译状态",
       },
       harness: {
         // 通用
@@ -1028,6 +1029,7 @@ export const governanceMessages = {
           actionNow: "Refresh now",
           actionPending: "Pending below threshold",
           closeL2: "Hide excerpt",
+          lastCompileLabel: "Baseline compile status",
       },
       harness: {
         // shared

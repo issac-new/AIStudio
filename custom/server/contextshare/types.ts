@@ -201,6 +201,9 @@ export interface BaselineShape {
   pages: string[]
   lastMode: string
   lastCompiledAt: string
+  /** 上次成功编译完成时的未结冲突数与跳过页数（noop 复跑原样返回，不得谎报 0）。 */
+  unresolvedConflicts?: number
+  skippedPages?: number
 }
 
 // ---- 冷启动盘点（M25）----

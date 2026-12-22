@@ -10,6 +10,7 @@ const createContextPoolItemMock = vi.fn()
 const shareContextPoolItemMock = vi.fn()
 const unshareContextPoolItemMock = vi.fn()
 const fetchContextLayersMock = vi.fn()
+const fetchContextCompileStatusMock = vi.fn()
 const fetchContextLayerL2Mock = vi.fn()
 const fetchContextProcessIndexMock = vi.fn()
 const compileContextShareMock = vi.fn()
@@ -22,6 +23,7 @@ vi.mock('@/custom/governance/api/harness', () => ({
   shareContextPoolItem: (...args: unknown[]) => shareContextPoolItemMock(...args),
   unshareContextPoolItem: (...args: unknown[]) => unshareContextPoolItemMock(...args),
   fetchContextLayers: (...args: unknown[]) => fetchContextLayersMock(...args),
+  fetchContextCompileStatus: (...args: unknown[]) => fetchContextCompileStatusMock(...args),
   fetchContextLayerL2: (...args: unknown[]) => fetchContextLayerL2Mock(...args),
   fetchContextProcessIndex: (...args: unknown[]) => fetchContextProcessIndexMock(...args),
   compileContextShare: (...args: unknown[]) => compileContextShareMock(...args),
@@ -105,8 +107,12 @@ function processResp(openKg: number | null = 3) {
       available: true,
       generatedAt: '2026-12-22T00:00:00.000Z',
       sources: { specs: 'ok', ledger: 'ok', debt: 'ok', kgConflicts: openKg === null ? 'disabled' : 'ok' },
-      decisions: [],
-      rejectedAlternatives: [],
+      decisions: [
+        { decision: '单次导入上限定为 500 行', rationale: '门店老机器', rejected: ['不限行'], anchor: { path: 'docs/superpowers/specs/a.md', line: 12 } },
+      ],
+      rejectedAlternatives: [
+        { text: '不限行导入', decision: '单次导入上限定为 500 行', anchor: { path: 'docs/superpowers/specs/a.md', line: 12 } },
+      ],
       pendingItems: [
         { id: 'P253', item: '目录级三档 ACL 待裁决', origin: 'L058', reviewBy: '2026-12-01', overdue: true, owner: null, anchor: { path: 'team/shared/research/absorption-ledger.md', line: 330 } },
       ],
@@ -121,6 +127,10 @@ function processResp(openKg: number | null = 3) {
 function setupDefaults() {
   fetchContextPoolMock.mockReset().mockResolvedValue(poolResp())
   fetchContextLayersMock.mockReset().mockResolvedValue(layersResp())
+  fetchContextCompileStatusMock.mockReset().mockResolvedValue({
+    ok: true,
+    status: { available: true, name: 'team-context', mode: 'incremental', lastCompiledAt: '2026-12-22T01:00:00.000Z', pages: ['index.md', 'concept/a.md'] },
+  })
   fetchContextLayerL2Mock.mockReset().mockResolvedValue({
     ok: true,
     layer: 'L2',
@@ -171,6 +181,13 @@ describe('ContextShareSection', () => {
     expect(w.findAll('[data-testid="context-share-pool-row"]')).toHaveLength(3)
     expect(w.findAll('[data-testid="context-share-share-btn"]')).toHaveLength(1)
     expect(w.findAll('[data-testid="context-share-unshare-btn"]')).toHaveLength(1)
+    expect(w.findAll('[data-testid="context-share-decision-row"]')).toHaveLength(1)
+    expect(w.find('[data-testid="context-share-decision-row"]').text()).toContain('单次导入上限定为 500 行')
+    expect(w.find('[data-testid="context-share-decision-row"]').text()).toContain('docs/superpowers/specs/a.md:12')
+    expect(w.findAll('[data-testid="context-share-rejected-row"]')).toHaveLength(1)
+    expect(w.find('[data-testid="context-share-rejected-row"]').text()).toContain('不限行导入')
+    expect(w.find('[data-testid="context-share-compile-status"]').text()).toContain('incremental')
+    expect(fetchContextCompileStatusMock).toHaveBeenCalled()
     expect(w.find('[data-testid="context-share-l0"]').text()).toContain('共 2 项')
     expect(w.find('[data-testid="context-share-l1"]').text()).toContain('来源：/tmp/pool.json:12-12')
     expect(w.findAll('[data-testid="context-share-l2-ref"]')).toHaveLength(1)
@@ -210,6 +227,19 @@ describe('ContextShareSection', () => {
     await flushPromises()
     expect(fetchContextPoolMock).toHaveBeenLastCalledWith(expect.objectContaining({ visibilityScope: 'team' }))
     expect(w.find('[data-testid="context-share-scope-team"]').classes()).toContain('cs__chip-btn--on')
+    expect(fetchContextLayersMock).toHaveBeenLastCalledWith(expect.objectContaining({ visibilityScope: 'team' }))
+  })
+
+  it('先展开 L2 再切作用域时收起旧摘录并重取三层概览，防新作用域序号错位', async () => {
+    const w = await mountSection()
+    await w.find('[data-testid="context-share-l2-btn"]').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-testid="context-share-l2-excerpt"]').exists()).toBe(true)
+    const before = fetchContextLayersMock.mock.calls.length
+    await w.find('[data-testid="context-share-scope-team"]').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-testid="context-share-l2-excerpt"]').exists()).toBe(false)
+    expect(fetchContextLayersMock.mock.calls.length).toBeGreaterThan(before)
   })
 
   it('新建私有条目后刷新列表；加载失败清空列表不展示旧数据', async () => {

@@ -46,6 +46,7 @@ function safeDescription(text: string): string {
 interface SubjectGroupOutcome {
   conflicts: ContextConflict[]
   matchSentences: string[]
+  resolvedNotes: string[]
 }
 
 function resolveSubjectGroups(
@@ -72,11 +73,12 @@ interface WikiPageDraft {
 }
 
 function renderKnowledgePage(draft: Omit<WikiPageDraft, 'content'> & { intro: string; bodyLines: string[] }): string {
+  // JSON.stringify 双引号标量是合法 YAML 1.2 标量，转义引号、反斜杠、冒号与 #，防 YAML 注入/截断（P2-3）。
   return [
     '---',
     `type: ${draft.frontmatterType}`,
-    `title: ${draft.title}`,
-    `description: ${draft.description}`,
+    `title: ${JSON.stringify(draft.title)}`,
+    `description: ${JSON.stringify(draft.description)}`,
     'tags: [team-context]',
     '---',
     `# ${draft.title}`,
@@ -93,8 +95,8 @@ function renderIndexPage(title: string, pages: WikiPageDraft[]): string {
   const lines: string[] = [
     '---',
     'type: index',
-    `title: ${title}`,
-    `description: ${description}`,
+    `title: ${JSON.stringify(title)}`,
+    `description: ${JSON.stringify(description)}`,
     'tags: [team-context]',
     '---',
     `# ${title}`,
@@ -168,11 +170,12 @@ export function compileProjectWiki(input: { title?: string; entries: CompileSour
     const relPath = allocatePath(`concept/${slug}.md`)
     const title = sanitizeSingleLine(topic)
     const description = safeDescription(`汇总「${title}」机制与约束相关的共享规则、适用条件与来源依据。`)
-    const { conflicts, matchSentences } = resolveSubjectGroups(group, input.nowSec, (label) =>
+    const { conflicts, matchSentences, resolvedNotes } = resolveSubjectGroups(group, input.nowSec, (label) =>
       `关于「${label}」的说法尚未达成一致，现有共享来源无显式取代依据，各陈述并列保留。`,
     )
     const bodyLines: string[] = []
     for (const s of matchSentences) bodyLines.push(s, '')
+    for (const note of resolvedNotes) bodyLines.push(`- 已消解依据：${note}`, '')
     bodyLines.push('## 规则要点', '', ...group.map(entryBullet))
     const content = renderKnowledgePage({
       relPath,
@@ -194,11 +197,12 @@ export function compileProjectWiki(input: { title?: string; entries: CompileSour
     const relPath = allocatePath(`entity/${slug}.md`)
     const title = sanitizeSingleLine(topic)
     const description = safeDescription(`汇总「${title}」主题下团队已共享的事实、偏好与经验条目及出处。`)
-    const { conflicts, matchSentences } = resolveSubjectGroups(group, input.nowSec, (label) =>
+    const { conflicts, matchSentences, resolvedNotes } = resolveSubjectGroups(group, input.nowSec, (label) =>
       `关于「${label}」的说法尚未达成一致，现有共享来源无显式取代依据，各陈述并列保留。`,
     )
     const bodyLines: string[] = []
     for (const s of matchSentences) bodyLines.push(s, '')
+    for (const note of resolvedNotes) bodyLines.push(`- 已消解依据：${note}`, '')
     bodyLines.push('## 主题条目', '', ...group.map(entryBullet))
     const content = renderKnowledgePage({
       relPath,
@@ -229,11 +233,12 @@ export function compileProjectWiki(input: { title?: string; entries: CompileSour
     const relPath = allocatePath(`decision/${slug}.md`)
     const title = sanitizeSingleLine(subject)
     const description = safeDescription(`记录「${title}」相关的过程决策、依据与已否备选，保留来源锚点供核对。`)
-    const { conflicts, matchSentences } = resolveSubjectGroups(group, input.nowSec, (label) =>
+    const { conflicts, matchSentences, resolvedNotes } = resolveSubjectGroups(group, input.nowSec, (label) =>
       `关于「${label}」的决策结论尚未达成一致，现有共享来源无显式取代依据，各陈述并列保留。`,
     )
     const bodyLines: string[] = []
     for (const s of matchSentences) bodyLines.push(s, '')
+    for (const note of resolvedNotes) bodyLines.push(`- 已消解依据：${note}`, '')
     bodyLines.push('## 当前有效陈述', '', ...group.map(entryBullet))
     const content = renderKnowledgePage({
       relPath,
@@ -263,26 +268,28 @@ export function compileProjectWiki(input: { title?: string; entries: CompileSour
       openLines.push(`- ${flat(e.text)}（owner：${owner}；回看：${reviewBy}；来源：${e.sourceRef.path}:${e.sourceRef.line}）`)
     }
   }
-  const openRel = 'analysis/open-items.md'
-  usedRelPaths.add(openRel)
-  drafts.push({
-    relPath: openRel,
-    category: 'analysis',
-    frontmatterType: 'analysis',
-    title: openTitle,
-    description: openDescription,
-    content: renderKnowledgePage({
+  if (pendingItems.length > 0) {
+    const openRel = 'analysis/open-items.md'
+    usedRelPaths.add(openRel)
+    drafts.push({
       relPath: openRel,
       category: 'analysis',
       frontmatterType: 'analysis',
       title: openTitle,
       description: openDescription,
+      content: renderKnowledgePage({
+        relPath: openRel,
+        category: 'analysis',
+        frontmatterType: 'analysis',
+        title: openTitle,
+        description: openDescription,
+        conflicts: [],
+        intro: `本页汇总团队共享过程源中尚未关闭的待办与挂账事项，共 ${pendingItems.length} 条，供成员认领与按期回看。`,
+        bodyLines: openLines,
+      }),
       conflicts: [],
-      intro: `本页汇总团队共享过程源中尚未关闭的待办与挂账事项，共 ${pendingItems.length} 条，供成员认领与按期回看。`,
-      bodyLines: openLines,
-    }),
-    conflicts: [],
-  })
+    })
+  }
 
   const bodies: Record<string, string> = {}
   drafts.sort((a, b) => (a.relPath < b.relPath ? -1 : a.relPath > b.relPath ? 1 : 0))
@@ -292,8 +299,11 @@ export function compileProjectWiki(input: { title?: string; entries: CompileSour
   }
 
   const wikiTitle = sanitizeSingleLine(input.title && input.title.trim() ? input.title : '项目知识 Wiki')
-  bodies['index.md'] = renderIndexPage(wikiTitle, drafts)
-  conflictsByPage['index.md'] = []
+  // 没有任何有效内容页时不产空导航页（配合 skippedPages 真实计数，P1-5）
+  if (drafts.length > 0) {
+    bodies['index.md'] = renderIndexPage(wikiTitle, drafts)
+    conflictsByPage['index.md'] = []
+  }
 
   const conflictCount = Object.values(conflictsByPage).reduce((sum, list) => sum + list.length, 0)
   return {

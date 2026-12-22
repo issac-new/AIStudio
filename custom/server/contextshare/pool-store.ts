@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { CONTEXT_KINDS } from './types'
 import type { ActorIdentity, ContextItem, ContextKind, PoolStoreShape } from './types'
 import { atomicWriteJson, poolFilePath, readJsonStrict } from './store'
-import { MAX_ITEM_TEXT, MAX_POOL_ITEMS, MAX_SOURCE_REF } from './pool'
+import { canUseTeamKey, MAX_ITEM_TEXT, MAX_LINEAGE_KEY, MAX_OWNER_TAG, MAX_POOL_ITEMS, MAX_SOURCE_REF, MAX_SUBJECT_KEY, MAX_VALUE_TEXT } from './pool'
 import { findSecretRisks, sanitizeSharedText } from './share-safety'
 
 function httpError(status: number, code: string, message: string, problems?: string[]): Error {
@@ -26,8 +26,13 @@ function writePool(store: PoolStoreShape): void {
   atomicWriteJson(poolFilePath(), store, { mode: 0o600 })
 }
 
-function nullableString(value: unknown): string | null {
-  return typeof value === 'string' ? value : null
+function limitedOptional(value: unknown, max: number, field: string): string | null {
+  if (value === undefined || value === null || value === '') return null
+  if (typeof value !== 'string') throw httpError(400, 'invalid_field_type', `${field} 必须是字符串`)
+  const t = value.trim()
+  if (!t) return null
+  if (t.length > max) throw httpError(400, 'field_too_long', `${field} 长度超过上限 ${max}`)
+  return t
 }
 
 export function listPoolItems(): ContextItem[] {
@@ -58,6 +63,11 @@ export function createPrivateItem(
     throw httpError(400, 'source_ref_too_long', `来源标识长度超过上限 ${MAX_SOURCE_REF}`)
   }
 
+  const subjectKey = limitedOptional(input.subjectKey, MAX_SUBJECT_KEY, 'subjectKey')
+  const value = limitedOptional(input.value, MAX_VALUE_TEXT, 'value')
+  const ownerTag = limitedOptional(input.ownerTag, MAX_OWNER_TAG, 'ownerTag')
+  const lineageIn = limitedOptional(input.lineageKey, MAX_LINEAGE_KEY, 'lineageKey')
+
   const store = readPool()
   if (store.items.length >= MAX_POOL_ITEMS) throw httpError(409, 'pool_full', '共享池条目数已达上限')
 
@@ -71,7 +81,6 @@ export function createPrivateItem(
   store.nextSeq = seq + 1
 
   const nowIso = new Date().toISOString()
-  const customLineage = typeof input.lineageKey === 'string' ? input.lineageKey.trim() : ''
   const item: ContextItem = {
     id,
     kind: input.kind,
@@ -82,10 +91,10 @@ export function createPrivateItem(
     teamKey: null,
     sourceRef,
     contentHash: createHash('sha256').update(text).digest('hex'),
-    lineageKey: customLineage || sourceRef,
-    subjectKey: nullableString(input.subjectKey),
-    value: nullableString(input.value),
-    ownerTag: nullableString(input.ownerTag),
+    lineageKey: lineageIn || sourceRef,
+    subjectKey,
+    value,
+    ownerTag,
     revision: 1,
     createdAt: nowIso,
     updatedAt: nowIso,
@@ -101,7 +110,13 @@ export function createPrivateItem(
 export function shareItem(
   actor: ActorIdentity,
   id: string,
-  opts: { teamKey: string; expectedRevision?: number },
+  opts: {
+    teamKey: string
+    expectedRevision?: number
+    /** 调用方当前认证用户对象（用于 shareItem 内部复核 teamKey 权限，不依赖控制器前置检查） */
+    user?: { role?: string; profiles?: string[]; status?: string } | null
+    localOperator?: boolean
+  },
 ): ContextItem {
   const store = readPool()
   const idx = store.items.findIndex((it) => it.id === id)
@@ -112,6 +127,9 @@ export function shareItem(
 
   const teamKey = opts && typeof opts.teamKey === 'string' ? opts.teamKey.trim() : ''
   if (!teamKey) throw httpError(400, 'invalid_team_key', 'teamKey 不能为空')
+  if (!canUseTeamKey(opts?.user ?? null, teamKey, opts?.localOperator === true)) {
+    throw httpError(403, 'team_forbidden', '无权向该团队空间共享')
+  }
   if (
     opts &&
     typeof opts.expectedRevision === 'number' &&
@@ -121,16 +139,39 @@ export function shareItem(
     throw httpError(409, 'revision_conflict', '条目版本已变化，请刷新后重试')
   }
 
-  const result = sanitizeSharedText(item.text)
-  if (result.safe === false) {
-    const risks = findSecretRisks(item.text)
-    const problems = result.rules.map((rule) => {
-      const lines = [...new Set(risks.filter((r) => r.rule === rule).map((r) => r.line))]
-        .sort((a, b) => a - b)
-      return `${rule}（行 ${lines.join('、')}）`
-    })
-    throw httpError(422, 'secret_in_text', result.reason, problems)
+  // 所有会外发或进编译的字段逐个过密钥闸（不只查 text，堵住 value/subjectKey 等字段旁路）
+  const checkFields: Array<[string, string]> = [
+    ['text', item.text],
+    ['value', item.value ?? ''],
+    ['subjectKey', item.subjectKey ?? ''],
+    ['ownerTag', item.ownerTag ?? ''],
+    ['lineageKey', item.lineageKey ?? ''],
+    ['sourceRef', item.sourceRef],
+  ]
+  const problems: string[] = []
+  const ruleSet = new Set<string>()
+  const lineSet = new Set<number>()
+  for (const [field, val] of checkFields) {
+    if (!val) continue
+    const risks = findSecretRisks(val)
+    for (const r of risks) {
+      ruleSet.add(r.rule)
+      lineSet.add(r.line)
+      problems.push(`${r.rule}（字段 ${field}，行 ${r.line}）`)
+    }
   }
+  if (ruleSet.size > 0) {
+    const rules = [...ruleSet].sort()
+    const lines = [...lineSet].sort((a, b) => a - b)
+    throw httpError(
+      422,
+      'secret_in_text',
+      `共享字段含密钥/凭据形态（规则：${rules.join('、')}），请改用环境变量名引用后再共享`,
+      problems.slice(0, 20),
+    )
+  }
+  const result = sanitizeSharedText(item.text)
+  if (result.safe === false) throw httpError(422, 'secret_in_text', result.reason)
 
   // 已在同一团队共享且脱敏副本非空：幂等返回，不重写文件、不增版本。
   if (item.visibility === 'shared' && item.teamKey === teamKey && item.sharedText !== null) {

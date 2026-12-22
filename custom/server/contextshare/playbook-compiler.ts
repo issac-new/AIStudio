@@ -30,7 +30,7 @@ function safeDescription(text: string): string {
   return flat(text).replace(/冲突/g, '分歧待核') || '汇总团队共享的可复用做法与适用边界。'
 }
 
-function resolveSubjectGroups(entries: CompileSourceEntry[], nowSec: number): { conflicts: ContextConflict[]; matchSentences: string[] } {
+function resolveSubjectGroups(entries: CompileSourceEntry[], nowSec: number): { conflicts: ContextConflict[]; matchSentences: string[]; resolvedNotes: string[] } {
   return resolveSubjectConflicts({
     entries,
     nowSec,
@@ -98,14 +98,14 @@ export function compileTeamPlaybook(input: { entries: CompileSourceEntry[]; with
       else supplement.push(e)
     }
 
-    const { conflicts, matchSentences } = resolveSubjectGroups(group, input.nowSec)
+    const { conflicts, matchSentences, resolvedNotes } = resolveSubjectGroups(group, input.nowSec)
     const renderBullet = (e: CompileSourceEntry): string => `- [${e.evidenceLevel}] ${flat(e.text)}（来源：${e.sourceRef.path}:${e.sourceRef.line}）`
 
     const lines: string[] = [
       '---',
       'type: distillation',
-      `title: ${title}`,
-      `description: ${description}`,
+      `title: ${JSON.stringify(title)}`,
+      `description: ${JSON.stringify(description)}`,
       '---',
       `# ${title}`,
       '',
@@ -115,6 +115,7 @@ export function compileTeamPlaybook(input: { entries: CompileSourceEntry[]; with
       '',
     ]
     for (const s of matchSentences) lines.push(s, '')
+    for (const note of resolvedNotes) lines.push(`- 已消解依据：${note}`, '')
 
     if (checklist.length > 0) {
       lines.push('## 检查清单与适用边界', '', ...checklist.map(renderBullet), '')
@@ -139,8 +140,8 @@ export function compileTeamPlaybook(input: { entries: CompileSourceEntry[]; with
     const lines: string[] = [
       '---',
       'type: index',
-      `title: ${indexTitle}`,
-      `description: ${indexDescription}`,
+      `title: ${JSON.stringify(indexTitle)}`,
+      `description: ${JSON.stringify(indexDescription)}`,
       '---',
       `# ${indexTitle}`,
       '',

@@ -350,12 +350,11 @@ describe('context-share HTTP 与平台政策守卫', () => {
 
     const l2 = await call('alice', 'GET', '/api/harness/context-share/layers/l2?visibilityScope=mine&refIndex=0')
     expect(l2.status).toBe(200)
-    const ex = l2.json.excerpt as { startLine: number; endLine: number; text: string }
-    expect(ex.text).toContain('FACT_IN_L2_BLOCK')
-    // 用真实 pool.json 的行独立复算服务端返回的切片行范围与内容一致
-    const poolLines = readFileSync(join(process.env.CONTEXT_SHARE_STORE!, 'pool.json'), 'utf8').split(/\r?\n/)
-    const expectedSlice = poolLines.slice(ex.startLine - 1, ex.endLine).join('\n')
-    expect(ex.text).toBe(expectedSlice)
+    const ex = l2.json.excerpt as { path: string; startLine: number; endLine: number; text: string }
+    expect(ex.text).toBe('L2 原文里的关键事实句子 FACT_IN_L2_BLOCK')
+    // L2 现在直接返回投影文本而非 pool.json 原始行段，path 用用户来源标签（不暴露服务端绝对路径）
+    expect(ex.path).toBe('file.md:9')
+    expect(ex.path).not.toContain('pool.json')
 
     const badIdx = await call('alice', 'GET', '/api/harness/context-share/layers/l2?visibilityScope=mine&refIndex=999')
     expect(badIdx.status).toBe(404)
