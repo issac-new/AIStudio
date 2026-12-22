@@ -95,6 +95,7 @@ export function resolveClaims(
         subjectKey: bucket.subjectKey,
         resolved: true,
         chosenClaimIds: [chosen.id],
+        activeClaimIds: group.map((item) => item.id).sort(compareStrings),
         bodySentences: [nonEmptyStatement(chosen)],
         resolutionBasis,
       })
@@ -149,6 +150,7 @@ export function resolveClaims(
         subjectKey: bucket.subjectKey,
         resolved: true,
         chosenClaimIds: chosenIds,
+        activeClaimIds: chosenIds,
         bodySentences: [nonEmptyStatement(chosen)],
         resolutionBasis: basisParts.join('；'),
       })
@@ -201,6 +203,7 @@ export function resolveClaims(
       subjectKey: bucket.subjectKey,
       resolved: false,
       chosenClaimIds: [],
+      activeClaimIds: candidates.map((item) => item.id).sort(compareStrings),
       bodySentences,
       resolutionBasis: excluded.size > 0
         ? `未决：部分旧说法已被显式取代或正式决议排除（${excluded.size} 条已排除），剩余候选存在 ${sortedValues.length} 种互斥取值待裁决。`
@@ -287,16 +290,15 @@ export function resolveSubjectConflicts(input: {
       continue
     }
     if (g.resolved) {
-      // 已消解组只让 chosenClaimIds（胜出项）进当前有效陈述；被显式排除项不混入。
-      for (const id of g.chosenClaimIds) activeKeys.add(id)
+      for (const id of g.activeClaimIds) activeKeys.add(id)
       if (new Set(group.map((e) => String(e.value))).size > 1) {
         resolvedNotes.push(g.resolutionBasis)
       }
       continue
     }
 
-    // 未决组保留全部剩余候选在正文并列展示
-    for (const e of group) activeKeys.add(e.key)
+    // 未决组只保留未被显式取代的剩余候选（g.activeClaimIds），已被取代旧说法不混入当前有效陈述
+    for (const id of g.activeClaimIds) activeKeys.add(id)
     const base = resolved.conflicts[0]
     if (!base) continue
     const flatLabel = sk.replace(/[「」\n]/g, '').replace(/\s+/g, ' ').trim() || '相关结论'
@@ -308,7 +310,7 @@ export function resolveSubjectConflicts(input: {
       matchText = input.makeMatchText(`${baseLabel}-${seq}`)
     }
     usedMatch.add(matchText)
-    conflicts.push({ ...base, match_text: matchText })
+    conflicts.push({ ...base, match_text: matchText, reason: `${base.reason}（${g.resolutionBasis}）` })
     matchSentences.push(matchText)
   }
 

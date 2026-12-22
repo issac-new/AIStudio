@@ -249,4 +249,52 @@ describe('蓝军复验 N 系列回归', () => {
     const act = viewerContextOf({ role: 'super_admin', status: 'active' }, actor, false)
     expect(act.allTeams).toBe(true)
   })
+
+  it('P1-1 复验残余洞：两条同时推翻 D1（800 与 1200）未决分歧时 D1 不进当前有效陈述', async () => {
+    const specDir = join(process.env.OVERLAY_REPO_ROOT!, 'docs', 'superpowers', 'specs')
+    writeFileSync(join(specDir, '2026-12-22-rivals.md'), [
+      '# r', '> 状态：已合并', '## 决策记录',
+      '| 编号 | 决策 | 依据 | 代价与备选 |', '|---|---|---|---|',
+      '| D1 | 原方案旧上限 500 行 | 旧 | 无 |',
+      '| D2 | 推翻 D1 改成上限 800 行 | 方案乙 | 无 |',
+      '| D3 | 推翻 D1 改成上限 1200 行 | 方案丙 | 无 |',
+      '',
+    ].join('\n'))
+    const r = await call('alice', 'POST', '/api/harness/context-share/compile', { name: 'rv', profile: 'project-wiki', teamKey: 'team-a' })
+    expect(r.status).toBe(200)
+    const pageAbs = join(process.env.CONTEXT_SHARE_STORE!, 'outputs', 'u-alice', 'rv', 'decision', '2026-12-22-rivals.md')
+    const body = readFileSync(pageAbs, 'utf8')
+    const cur = body.split('## 当前有效陈述')[1]?.split('## 已被取代')[0] ?? ''
+    expect(cur).toContain('改成上限 800 行')
+    expect(cur).toContain('改成上限 1200 行')
+    expect(cur).not.toContain('原方案旧上限 500 行')
+    const hist = body.split('## 已被取代')[1] ?? ''
+    expect(hist).toContain('原方案旧上限 500 行')
+    const prep = prepareContextPage(body)
+    expect(prep.success && prep.unresolvedCount).toBe(1)
+    expect(prep.success).toBe(true); expect(body).toContain('部分旧说法已被显式取代')
+  })
+
+  it('P2 复验同值一致：两个同值来源都留在当前有效陈述，不误标进已被取代历史节', async () => {
+    const { compileProjectWiki } = await import('../wiki-compiler')
+    const out = compileProjectWiki({
+      nowSec: 1700000000,
+      entries: [
+        { key: 's1', topic: 't', title: 't', subjectKey: 'sv', value: 'sameV', text: '表述甲文本', kind: 'decision', evidenceLevel: 'observation', lineageKey: 'l', sourceRef: { path: 'a.md', line: 1 } },
+        { key: 's2', topic: 't', title: 't', subjectKey: 'sv', value: 'sameV', text: '表述乙文本', kind: 'decision', evidenceLevel: 'observation', lineageKey: 'l', sourceRef: { path: 'a.md', line: 2 } },
+      ],
+    })
+    const body = Object.values(out.bodies).find((b) => b.includes('表述甲文本')) ?? ''
+    const cur = body.split('## 当前有效陈述')[1] ?? ''
+    expect(cur).toContain('表述甲文本')
+    expect(cur).toContain('表述乙文本')
+    expect(body).not.toContain('已被取代的旧说法')
+  })
+
+  it('P3 负整数数值 id 也能在 parseDebtRegister 中精确命中', () => {
+    const debt = JSON.stringify([{ description: '负号数值 id', status: 'open', id: -1 }], null, 2)
+    const rows = parseDebtRegister('.qgate/registers/debt.json', debt)
+    expect(rows).toHaveLength(1)
+    expect(debt.split('\n')[rows[0]!.anchor.line - 1]).toContain('"id": -1')
+  })
 })

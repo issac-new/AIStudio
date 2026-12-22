@@ -400,7 +400,7 @@ export function parseDebtRegister(relPath: string, jsonText: string): DebtRow[] 
   const lineById = new Map<string, number>()
   for (let li = 0; li < lines.length; li++) {
     const text = lines[li] ?? ''
-    for (const m of text.matchAll(/"id"\s*:\s*("(?:[^"\\]|\\.)*"|\d+)/g)) {
+    for (const m of text.matchAll(/"id"\s*:\s*("(?:[^"\\]|\\.)*"|-?\d+)/g)) {
       const token = m[1]
       if (!token) continue
       try {
