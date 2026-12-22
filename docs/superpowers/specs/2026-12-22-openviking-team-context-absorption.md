@@ -19,7 +19,7 @@
 - 仓内既有 OpenViking 触点：`vendor/hermes-agent/plugin-catalog/openviking.yaml`（hermes 社区插件目录条目，钉 `3.0.2`、上游提交 `69cfdc1d3f2d37791df9051e500a64a8beae72ee`，默认未安装），`runtime/hermes_cli/subcommands/memory.py` 帮助文字列出 `openviking` 为可选外部记忆 provider；`custom/` 生产代码对 `openviking` 零引用。
 
 第 5 步规定动作读出开工时已到回看日（`<= 2026-12-22`）且处置仍为 `记档待定` 的行，逐条实核后处理：
-- `P079`（OpenExecutive 理由冲突消解落 `decision-tiers.yaml`，原回看日 2026-12-13）：**台账漏更新，实际早已落地**。`team/shared/decision-tiers.yaml:274` 已有「理由冲突消解」增补节与 `balanced_wait_reasons`（`:306`），由提交 `f9d99b9e31`（看板卡 `t_24608696`）于 2026-11-29 提交入库。台账「事项」里的卡号还是字面占位 `<card-id>`。本轮将卡号更正为 `t_24608696`、补实测锚点、处置改为 `吸收`。
+- `P079`（OpenExecutive 理由冲突消解落 `decision-tiers.yaml`，原回看日 2026-12-13）：**台账漏更新，实际早已落地**。`team/shared/decision-tiers.yaml:274` 已有「理由冲突消解」增补节与 `balanced_wait_reasons`（`:306`），由提交 `f9d99b9e31`（看板卡 `f9d99b9e31`）于 2026-11-29 提交入库。台账「事项」里的卡号还是字面占位 `<card-id>`。本轮将卡号更正为 `f9d99b9e31`、补实测锚点、处置改为 `吸收`。
 - `P003`（OO-Harness 的 base/specialized/router 骨架，原回看日 2026-12-18）：复核 `custom/` 与 `skills/` 仍无对应落地代码（只命中历史规格与总账），维持 `记档待定`，回看日顺延至 `2027-01-21`。
 - `P061`（ARL-Next 可选 S4 同源 API 主动可达性探测，原回看日 2026-12-13）：属把工具从只读改为主动发包，用户尚未裁决，维持 `记档待定` 不顺手执行，回看日顺延至 `2027-01-21`。
 - `P087`（FDE 210 条能力要求正式全文对账，原回看日 2026-12-16）：正式全文仍未取得（公告版仅 5 域 18 项），维持 `记档待定` 不拿公告版凑数，回看日顺延至 `2027-01-21`。
@@ -175,7 +175,7 @@
 
 - `custom/server/AGENTS.md` 的「关键域索引」表新增一行 `contextshare/`（写清与 `knowledge/`、`friction/`、`constraints/`、`expcandidates/` 边界；两列表格式保持可被 `domain-skeleton.ts` 读取）。
 - `docs/DESIGN.md`：§4.7 现有段落末尾行内追加一句能力说明（净增行数为 0，避免白皮书 `landing` 行号守门后移；追加行避开任何 `landing` 键起始行）。
-- `team/shared/research/absorption-ledger.md`：表一新增 `L058`（`来源档` 逐字指向本规格）；表二新增 `P253`–`P259` 七条挂账行（提出处 `L058`，回看日 M31 外部接入试点为 `2027-02-20`，其余六项 `2027-03-22`）；同批修订到期复核的 `P079`（改 `吸收` 并补卡号 `t_24608696` 与锚点）与 `P003`/`P061`/`P087`（维持挂账、记复核日期与顺延回看日 `2027-01-21`）。
+- `team/shared/research/absorption-ledger.md`：表一新增 `L058`（`来源档` 逐字指向本规格）；表二新增 `P253`–`P259` 七条挂账行（提出处 `L058`，回看日 M31 外部接入试点为 `2027-02-20`，其余六项 `2027-03-22`）；同批修订到期复核的 `P079`（改 `吸收` 并补提交锚点 `f9d99b9e31`）与 `P003`/`P061`/`P087`（维持挂账、记复核日期与顺延回看日 `2027-01-21`）。
 - 新增设计索引重渲 `docs/manuals/aistudio-design-document-index.md`（`node scripts/maintenance/gen-doc-indexes.mjs --write`）。
 - 服务端测试放 `custom/server/contextshare/__tests__/`（天然被根 vitest 面 `covers: custom/**/*.test.ts` 覆盖，无需改 `config/regression-matrix.json` 的 `covers`）；客户端测试放 `custom/client/governance/__tests__/context-share-section.test.ts`。测试内禁止 `.only`/`.skip`/`.todo`、每个 `it` 内必有断言、不写单行 `if (...) return;`。
 
@@ -254,7 +254,7 @@
 - 一手源码核验：克隆 `https://github.com/volcengine/OpenViking` 至外置盘 `/Volumes/nvme2230/lab-scratch/openviking-l058/repo/ov`，检出 `v0.5.9`（`git rev-parse HEAD` = `bcb3127477e645ac2d3198b7ece9f1f28a9520b2`）；`git fetch origin tag v0.5.10` 后只读核对 `v0.5.9..v0.5.10` 差量（含 MCP `forget` 改名 `rm`、新增 `mv` 与 Compile CLI、compile run 保留清理、多 worker 写 `index.md` 分工、`llm-wiki` `time_unix` 参数等 2026-12-15 后演进，均不影响上述 v0.5.9 锚点）。
 - 仓内基线：`npx vitest run custom/__tests__/absorption-ledger.test.ts` 主检出 17/17 通过（耗时 0.34s）；`node scripts/governance-lint.mjs --budget` 只读实跑退出码 0、`0 problem(s)`；`patches` 在册 515/515（满额，确认不能加挂载补丁）。
 - 路由层展开实测：`node`（ts-node `skipProject`）加载 `harnessRoutes` 检查 `/friction` 各层，`router.use` 子路由在 `harnessRoutes.stack` 中直接展开为完整路径层（如 `/api/harness/friction/analyses` 的 `methods` 为 `["POST"]`），证明挂子路由无需改 `route-policy.test.ts` 的 `managedRouters` 且路径不会叠写前缀。
-- 挂账复核：`git log -S "理由冲突消解" --oneline -- team/shared/decision-tiers.yaml` 命中 `f9d99b9e31`（卡 `t_24608696`），证实 P079 已于 2026-11-29 落地而台账漏更新。
+- 挂账复核：`git log -S "理由冲突消解" --oneline -- team/shared/decision-tiers.yaml` 命中 `f9d99b9e31`（卡 `f9d99b9e31`），证实 P079 已于 2026-11-29 落地而台账漏更新。
 
 ### 实现后验证记录（实跑后回填）
 

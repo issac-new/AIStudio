@@ -39,7 +39,7 @@ export function viewerContextOf(
   actor: ActorIdentity,
   localOperator?: boolean,
 ): ViewerContext {
-  const isSuperAdmin = user?.role === 'super_admin' && user?.status !== 'disabled'
+  const isSuperAdmin = user?.role === 'super_admin' && (user.status === undefined || user.status === 'active')
   const localOperatorFlag = localOperator === undefined ? envLocalOperator() : localOperator
   const teamKeys = Array.isArray(user?.profiles)
     ? (user.profiles as unknown[]).filter((p): p is string => typeof p === 'string' && p.trim().length > 0)

@@ -236,6 +236,7 @@ function layerItemsFromVisible(visible: ContextItem[]): LayerItem[] {
     path: item.sourceRef,
     startLine: 1,
     endLine: 1,
+    omitLineSuffix: true,
     group: item.kind,
   }))
 }
@@ -278,7 +279,7 @@ router.get('/layers', (ctx) => {
       detail: scope.detail,
     })
     // L2 列表只展示来源标签；片段经 /layers/l2 从投影文本读取，不暴露 pool.json 行段与绝对路径
-    view.l2Refs = l2List.map((v) => ({ path: v.label, startLine: 0, endLine: 0 }))
+    view.l2Refs = l2List.map((v) => ({ path: v.label, startLine: 1, endLine: Math.max(1, v.text.split('\n').length) }))
     const knownL0 = typeof ctx.query.knownL0 === 'string' ? ctx.query.knownL0 : undefined
     const pendingChanges = parseIntInRange(ctx.query.pendingChanges, 0, 0, 1_000_000)
     const refresh = decideOverviewRefresh({
@@ -369,19 +370,44 @@ function compileEntriesForTeam(teamKey: string, warnings: string[]): CompileSour
     specBuilt.push({ d, entry, rel })
     if (d.decisionId) byLocalDocId.set(`${rel}#${d.decisionId}`, entry)
   }
-  // 只把同一份规格内显式「取代/废止/推翻 Dn」指向真实存在的 D 编号配对为同一 subjectKey 竞争组：
-  // 普通决策不设 subjectKey/value，避免前缀误配制造假冲突（P2-7 接线，不拿未解析字段凑数）。
+  // 以同规格真实存在 D 编号之间的显式取代边建并查集连通分量（根取字典序最小 key，与遍历顺序无关），
+  // 链式取代（D2 推翻 D1、D4 推翻 D2）只合成一个完整主张组，避免逐边覆写拆散（N-1）。
+  const ufParent = new Map<string, string>()
+  const findRoot = (k: string): string => {
+    let curK = k
+    while (ufParent.get(curK) !== undefined && ufParent.get(curK) !== curK) curK = ufParent.get(curK) as string
+    return curK
+  }
+  const unionKeys = (a: string, b: string): void => {
+    const ra = findRoot(a)
+    const rb = findRoot(b)
+    if (ra !== rb) ufParent.set(ra < rb ? rb : ra, ra < rb ? ra : rb)
+  }
+  for (const { entry } of specBuilt) ufParent.set(entry.key, entry.key)
   for (const { d, entry, rel } of specBuilt) {
     for (const token of d.supersedes) {
       if (!/^D\d+$/.test(token)) continue
       const target = byLocalDocId.get(`${rel}#${token}`)
       if (!target || target.key === entry.key) continue
       entry.supersedeKeys = [...(entry.supersedeKeys ?? []), target.key]
-      const groupKey = `${rel}#${token}`
-      entry.subjectKey = groupKey
-      entry.value = entry.text
-      target.subjectKey = groupKey
-      target.value = target.text
+      unionKeys(entry.key, target.key)
+    }
+  }
+  const compMembers = new Map<string, CompileSourceEntry[]>()
+  for (const { entry } of specBuilt) {
+    const r = findRoot(entry.key)
+    const arr = compMembers.get(r) ?? []
+    arr.push(entry)
+    compMembers.set(r, arr)
+  }
+  for (const members of compMembers.values()) {
+    if (members.length < 2) continue
+    members.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
+    const groupKey = members[0]!.key
+    for (const m of members) {
+      m.claimGroupKey = groupKey
+      m.value = m.text
+      // m.subjectKey 保持 null：裁决组键绝不参与 Wiki 页分组
     }
   }
   for (const { entry } of specBuilt) entries.push(entry)

@@ -55,13 +55,14 @@ export function makeJsonLineLookup(filePath: string): (id: string) => { path: st
   }
   const lineById = new Map<string, number>()
   for (let i = 0; i < lines.length; i++) {
-    const m = /"id":\s*("(?:[^"\\]|\\.)*")/.exec(lines[i] ?? '')
-    if (!m || !m[1]) continue
-    try {
-      const idVal = JSON.parse(m[1]) as unknown
-      if (typeof idVal === 'string' && !lineById.has(idVal)) lineById.set(idVal, i + 1)
-    } catch {
-      // 非字符串 id 跳过
+    for (const m of (lines[i] ?? '').matchAll(/"id":\s*("(?:[^"\\]|\\.)*")/g)) {
+      if (!m[1]) continue
+      try {
+        const idVal = JSON.parse(m[1]) as unknown
+        if (typeof idVal === 'string' && !lineById.has(idVal)) lineById.set(idVal, i + 1)
+      } catch {
+        // 非字符串 id 跳过
+      }
     }
   }
   return (id: string) => {

@@ -34,7 +34,7 @@ export function poolEntryOf(item: ContextItem, anchor: SourceAnchor): CompileSou
     lineageKey: item.lineageKey || item.sourceRef,
     subjectKey: skMasked,
     value: valMasked,
-    ownerTag: item.ownerTag,
+    ownerTag: item.ownerTag !== null ? maskPii(item.ownerTag) : null,
     sourceRef: { path: anchor.path, line: anchor.line },
   }
 }

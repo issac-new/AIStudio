@@ -243,22 +243,33 @@ export function resolveSubjectConflicts(input: {
   entries: CompileSourceEntry[]
   nowSec: number
   makeMatchText: (label: string) => string
-}): { conflicts: ContextConflict[]; matchSentences: string[]; resolvedNotes: string[] } {
+}): { conflicts: ContextConflict[]; matchSentences: string[]; resolvedNotes: string[]; activeKeys: string[] } {
+  const activeKeys = new Set<string>()
   const grouped = new Map<string, CompileSourceEntry[]>()
   for (const e of input.entries) {
-    const sk = e.subjectKey === null || e.subjectKey === undefined ? '' : String(e.subjectKey).trim()
-    if (!sk || e.value === null || e.value === undefined) continue
+    // 主张组键优先取 claimGroupKey，兼容直接给 subjectKey 的调用；两者皆空则各自独立不参竞争。
+    const sk = (e.claimGroupKey && e.claimGroupKey.trim()) || (e.subjectKey ? String(e.subjectKey).trim() : '')
+    if (!sk || e.value === null || e.value === undefined) {
+      activeKeys.add(e.key)
+      continue
+    }
     const list = grouped.get(sk) ?? []
     list.push(e)
     grouped.set(sk, list)
   }
+
   const conflicts: ContextConflict[] = []
   const matchSentences: string[] = []
   const resolvedNotes: string[] = []
   const usedMatch = new Set<string>()
+
   for (const sk of Array.from(grouped.keys()).sort(compareStrings)) {
     const group = grouped.get(sk) ?? []
-    if (new Set(group.map((e) => String(e.value))).size <= 1) continue
+    if (group.length === 0) continue
+    if (group.length === 1) {
+      activeKeys.add(group[0]!.key)
+      continue
+    }
     const claims: ClaimInput[] = group.map((e) => ({
       id: e.key,
       subjectKey: sk,
@@ -271,11 +282,21 @@ export function resolveSubjectConflicts(input: {
     }))
     const resolved = resolveClaims(claims, input.nowSec)
     const g = resolved.groups[0]
-    if (!g) continue
-    if (g.resolved) {
-      if (g.resolutionBasis.includes('取代') || g.resolutionBasis.includes('正式状态')) resolvedNotes.push(g.resolutionBasis)
+    if (!g) {
+      activeKeys.add(group[0]!.key)
       continue
     }
+    if (g.resolved) {
+      // 已消解组只让 chosenClaimIds（胜出项）进当前有效陈述；被显式排除项不混入。
+      for (const id of g.chosenClaimIds) activeKeys.add(id)
+      if (new Set(group.map((e) => String(e.value))).size > 1) {
+        resolvedNotes.push(g.resolutionBasis)
+      }
+      continue
+    }
+
+    // 未决组保留全部剩余候选在正文并列展示
+    for (const e of group) activeKeys.add(e.key)
     const base = resolved.conflicts[0]
     if (!base) continue
     const flatLabel = sk.replace(/[「」\n]/g, '').replace(/\s+/g, ' ').trim() || '相关结论'
@@ -290,5 +311,11 @@ export function resolveSubjectConflicts(input: {
     conflicts.push({ ...base, match_text: matchText })
     matchSentences.push(matchText)
   }
-  return { conflicts, matchSentences, resolvedNotes }
+
+  return {
+    conflicts,
+    matchSentences,
+    resolvedNotes,
+    activeKeys: Array.from(activeKeys).sort(compareStrings),
+  }
 }

@@ -113,8 +113,8 @@ export function shareItem(
   opts: {
     teamKey: string
     expectedRevision?: number
-    /** 调用方当前认证用户对象（用于 shareItem 内部复核 teamKey 权限，不依赖控制器前置检查） */
-    user?: { role?: string; profiles?: string[]; status?: string } | null
+    /** 调用方当前认证用户对象（必传键；单机本地兜底显式传 null 并配 localOperator: true） */
+    user: { role?: string; profiles?: string[]; status?: string } | null
     localOperator?: boolean
   },
 ): ContextItem {
@@ -127,7 +127,7 @@ export function shareItem(
 
   const teamKey = opts && typeof opts.teamKey === 'string' ? opts.teamKey.trim() : ''
   if (!teamKey) throw httpError(400, 'invalid_team_key', 'teamKey 不能为空')
-  if (!canUseTeamKey(opts?.user ?? null, teamKey, opts?.localOperator === true)) {
+  if (!canUseTeamKey(opts.user, teamKey, opts.localOperator === true)) {
     throw httpError(403, 'team_forbidden', '无权向该团队空间共享')
   }
   if (

@@ -95,6 +95,8 @@ export interface LayerItem {
   path: string
   startLine: number
   endLine: number
+  /** 来源标签条目（非文件行号锚点）置 true 时 L1 只显示来源标签，不拼占位行号。 */
+  omitLineSuffix?: boolean
   group?: string
   updatedAtMs?: number | null
 }
@@ -151,6 +153,8 @@ export interface CompileSourceEntry {
   evidenceLevel: EvidenceLevel
   lineageKey: string
   subjectKey?: string | null
+  /** 主张冲突组键（与页面分组解耦）：同组条目作为同一问题的竞争说法进入 resolveClaims。 */
+  claimGroupKey?: string
   value?: string | null
   ownerTag?: string | null
   sourceRef: SourceAnchor

@@ -100,7 +100,8 @@ export function buildLayers(input: {
     const lines = bucket.map((item) => {
       const flatSummary = item.summary.replace(/\s+/g, ' ').trim()
       const shortSummary = truncateCodePoints(flatSummary, 160)
-      return `- ${item.title}：${shortSummary}（来源：${item.path}:${item.startLine}-${item.endLine}）`
+      const srcLabel = item.omitLineSuffix ? item.path : `${item.path}:${item.startLine}-${item.endLine}`
+      return `- ${item.title}：${shortSummary}（来源：${srcLabel}）`
     })
     sections.push(`### ${name}\n${lines.join('\n')}`)
   }

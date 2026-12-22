@@ -114,6 +114,14 @@ function rollbackSnapshot(
   for (const [rel, item] of snap.files) {
     const abs = join(outDir, rel)
     try {
+      // 内容与快照逐字相同即未改动：跳过重写，保留原 inode/mtime，且只读目录未改字节不触发假恢复失败（N-4）
+      let alreadySame = false
+      try {
+        alreadySame = readFileSync(abs, 'utf8') === item.content
+      } catch {
+        alreadySame = false
+      }
+      if (alreadySame) continue
       faultHook?.(abs)
       atomicWriteText(abs, item.content, { mode: 0o600 })
       try {
@@ -325,6 +333,7 @@ export async function runCompile(opts: {
         evidenceLevel: e.evidenceLevel,
         lineageKey: e.lineageKey,
         subjectKey: e.subjectKey ?? null,
+        claimGroupKey: e.claimGroupKey ?? null,
         value: e.value ?? null,
         ownerTag: e.ownerTag ?? null,
         supersedeKeys: e.supersedeKeys ?? null,

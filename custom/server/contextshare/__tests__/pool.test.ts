@@ -409,10 +409,10 @@ describe('pool-store', () => {
 
   it('非属主 share 抛 403 not_item_owner（super_admin 也不豁免），不存在 404，空 teamKey 400', () => {
     const item = createPrivateItem(OWNER, { kind: 'fact', text: '待共享', sourceRef: 's1' })
-    const adminShare = captureError(() => shareItem(ADMIN_ACTOR, item.id, { teamKey: 'team-a' }))
-    const otherShare = captureError(() => shareItem(OTHER, item.id, { teamKey: 'team-a' }))
+    const adminShare = captureError(() => shareItem(ADMIN_ACTOR, item.id, { teamKey: 'team-a', user: null }))
+    const otherShare = captureError(() => shareItem(OTHER, item.id, { teamKey: 'team-a', user: null }))
     const missing = captureError(() => shareItem(OWNER, 'ctx-99999', { teamKey: 'team-a', user: { role: 'user', profiles: ['team-a'] } }))
-    const emptyKey = captureError(() => shareItem(OWNER, item.id, { teamKey: '   ' }))
+    const emptyKey = captureError(() => shareItem(OWNER, item.id, { teamKey: '   ', user: { role: 'user', profiles: ['team-a'] } }))
     expect(adminShare.status).toBe(403)
     expect(adminShare.code).toBe('not_item_owner')
     expect(otherShare.code).toBe('not_item_owner')

@@ -47,6 +47,7 @@ interface SubjectGroupOutcome {
   conflicts: ContextConflict[]
   matchSentences: string[]
   resolvedNotes: string[]
+  activeKeys: string[]
 }
 
 function resolveSubjectGroups(
@@ -217,11 +218,11 @@ export function compileProjectWiki(input: { title?: string; entries: CompileSour
     drafts.push({ relPath, category: 'entity', frontmatterType: 'entity', title, description, content, conflicts })
   }
 
-  // 3. decision → decision/<subjectOrTopicSlug>.md
+  // 3. decision → decision/<topicSlug>.md（页面分组只认 topic，不借用主张裁决组键，防路径残片标题页 N-1）
   const decisions = input.entries.filter((e) => e.kind === 'decision')
   const decisionMap = new Map<string, CompileSourceEntry[]>()
   for (const e of decisions) {
-    const subject = e.subjectKey && String(e.subjectKey).trim() ? String(e.subjectKey).trim() : flat(e.topic) || '综合决策'
+    const subject = flat(e.topic) || '综合决策'
     const arr = decisionMap.get(subject) ?? []
     arr.push(e)
     decisionMap.set(subject, arr)
@@ -233,13 +234,19 @@ export function compileProjectWiki(input: { title?: string; entries: CompileSour
     const relPath = allocatePath(`decision/${slug}.md`)
     const title = sanitizeSingleLine(subject)
     const description = safeDescription(`记录「${title}」相关的过程决策、依据与已否备选，保留来源锚点供核对。`)
-    const { conflicts, matchSentences, resolvedNotes } = resolveSubjectGroups(group, input.nowSec, (label) =>
+    const { conflicts, matchSentences, resolvedNotes, activeKeys } = resolveSubjectGroups(group, input.nowSec, (label) =>
       `关于「${label}」的决策结论尚未达成一致，现有共享来源无显式取代依据，各陈述并列保留。`,
     )
+    const activeSet = new Set(activeKeys)
+    const activeGroup = group.filter((e) => activeSet.has(e.key))
+    const supersededGroup = group.filter((e) => !activeSet.has(e.key))
     const bodyLines: string[] = []
     for (const s of matchSentences) bodyLines.push(s, '')
     for (const note of resolvedNotes) bodyLines.push(`- 已消解依据：${note}`, '')
-    bodyLines.push('## 当前有效陈述', '', ...group.map(entryBullet))
+    bodyLines.push('## 当前有效陈述', '', ...activeGroup.map(entryBullet))
+    if (supersededGroup.length > 0) {
+      bodyLines.push('', '## 已被取代的旧说法（历史留痕）', '', ...supersededGroup.map(entryBullet))
+    }
     const content = renderKnowledgePage({
       relPath,
       category: 'decision',

@@ -395,10 +395,23 @@ export function parseDebtRegister(relPath: string, jsonText: string): DebtRow[] 
     if (Array.isArray(items)) list = items
   }
   const lines = jsonText.split(/\r?\n/)
-  const escapeRe = (v: string): string => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  // 一次遍历全部行，用全局 matchAll 提取所有精确 JSON 字符串 id 值建立 id→行号 映射：
+  // 兼容 id 在末字段（后无逗号）与单行紧凑多对象；精确字符串值使 id='2' 永不误中 '"id": "12"'（N-3）。
+  const lineById = new Map<string, number>()
+  for (let li = 0; li < lines.length; li++) {
+    const text = lines[li] ?? ''
+    for (const m of text.matchAll(/"id"\s*:\s*("(?:[^"\\]|\\.)*"|\d+)/g)) {
+      const token = m[1]
+      if (!token) continue
+      try {
+        const val = JSON.parse(token) as unknown
+        if ((typeof val === 'string' || typeof val === 'number') && !lineById.has(String(val))) lineById.set(String(val), li)
+      } catch {
+        // 忽略非字符串字面量片段
+      }
+    }
+  }
   const out: DebtRow[] = []
-  // 顺序游标 + 完整 JSON 字符串精确匹配 id：防止 id='2' 命中前一条 '"id": "12"' 行号（P2-9）
-  let cursor = 0
   for (const entry of list) {
     if (entry === null || typeof entry !== 'object') continue
     const obj = entry as RawDebtItem
@@ -406,13 +419,8 @@ export function parseDebtRegister(relPath: string, jsonText: string): DebtRow[] 
     if (!id) continue
     const status = typeof obj.status === 'string' ? obj.status : ''
     if (status === 'resolved') continue
-    const needleRe = new RegExp('"id"\\s*:\\s*' + escapeRe(JSON.stringify(id)) + '\\s*[,}]')
-    let idx = -1
-    for (let li = cursor; li < lines.length; li++) {
-      if (needleRe.test(lines[li] ?? '')) { idx = li; break }
-    }
-    if (idx < 0) continue
-    cursor = idx + 1
+    const idx = lineById.get(id)
+    if (idx === undefined) continue
     const owner = typeof obj.owner === 'string' && obj.owner.trim() ? obj.owner.trim() : null
     const description = typeof obj.description === 'string' ? sliceChars(cleanInline(obj.description), 300) : ''
     if (hasSecret(description) || (owner !== null && hasSecret(owner))) continue

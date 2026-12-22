@@ -210,7 +210,7 @@ describe('蓝军审查 P0 与 P1 回归', () => {
 
     // 直接调 shareItem 缺 user 上下文时 fail-closed
     const cleanItem = createPrivateItem({ id: 'u-alice', username: 'alice', role: 'user' }, { kind: 'fact', text: '干净条目供 store 测试', sourceRef: 's9' })
-    expect(() => shareItem({ id: 'u-alice', username: 'alice', role: 'user' }, cleanItem.id, { teamKey: 'team-a' })).toThrowError()
+    expect(() => shareItem({ id: 'u-alice', username: 'alice', role: 'user' }, cleanItem.id, { teamKey: 'team-a', user: null })).toThrowError()
 
     // value 带手机号（非密钥）共享后，Bob 的 /pool 与编译产物均不含手机号原值
     const c2 = await call('alice', 'POST', '/api/harness/context-share/pool', {
@@ -320,19 +320,30 @@ describe('蓝军审查 P0 与 P1 回归', () => {
     expect(first.mode).toBe('initial')
     const beforeSnap = new Map(mdFilesUnder(first.outputDir).map((f) => [f, readFileSync(f, 'utf8')]))
 
-    // 双故障：page-write 第一次即抛错 + rollback-write 抛错
-    let rbWrites = 0
+    // 页面已写改、基线写失败但回滚正常：应回 write_rolled_back 且字节完整恢复
+    const modEntry = entry({ key: 'k1', topic: 'T1', text: '改版甲', sourceRef: anchor })
+    let okRbErr: unknown
+    try {
+      await runCompile({
+        ...base,
+        entries: [modEntry, e2],
+        __faultForTests: (phase) => {
+          if (phase === 'baseline-write') throw new Error('injected baseline write failure')
+        },
+      })
+    } catch (err) { okRbErr = err }
+    expect((okRbErr as { code?: string })?.code).toBe('compile_write_rolled_back')
+    for (const [f, content] of beforeSnap) expect(readFileSync(f, 'utf8')).toBe(content)
+
+    // 真双故障：基线写失败 + 回滚写也失败 → 必须抛 compile_rollback_failed 绝不谎报已回滚
     let doubleFaultErr: unknown
     try {
       await runCompile({
         ...base,
-        entries: [entry({ key: 'k1', topic: 'T1', text: '改版甲', sourceRef: anchor }), e2],
+        entries: [modEntry, e2],
         __faultForTests: (phase) => {
-          if (phase === 'page-write') throw new Error('disk full on write')
-          if (phase === 'rollback-write') {
-            rbWrites += 1
-            throw new Error('disk still failing on rollback')
-          }
+          if (phase === 'baseline-write') throw new Error('disk full on baseline write')
+          if (phase === 'rollback-write') throw new Error('disk still failing on rollback')
         },
       })
     } catch (err) {
@@ -340,14 +351,9 @@ describe('蓝军审查 P0 与 P1 回归', () => {
     }
     expect(doubleFaultErr).toBeTruthy()
     expect((doubleFaultErr as { code?: string }).code).toBe('compile_rollback_failed')
-    expect(rbWrites).toBeGreaterThan(0)
 
-    // 恢复正常后，人工锚丢失抛 compile_page_rejected 且回滚成功
-    const filesAfter = new Map(mdFilesUnder(first.outputDir).map((f) => [f, readFileSync(f, 'utf8')]))
-    // 先恢复干净状态再跑一轮正常编译覆盖掉双故障现场
+    // 去掉故障注入恢复正常编译，回到干净基线供后续断言
     await runCompile({ ...base, entries: [e1, e2] })
-    void beforeSnap
-    void filesAfter
 
     // 人工保护拒绝：改产物注入人工尾注并保留在基线活跃集
     const pages1 = first.pages
@@ -545,9 +551,13 @@ describe('蓝军审查 P2/P3 纯函数与编译回归', () => {
     expect(decFiles.length).toBeGreaterThan(0)
     const allDec = decFiles.map((f) => readFileSync(f, 'utf8')).join('\n---PAGE---\n')
     expect(allDec).toContain('已消解依据：')
-    const linkedPage = decFiles.find((f) => readFileSync(f, 'utf8').includes('已消解依据：'))
-    expect(linkedPage).toBeTruthy()
-    const prep = prepareContextPage(readFileSync(linkedPage!, 'utf8'))
+    expect(decFiles.some((f) => f.endsWith('2026-12-02-link-test.md'))).toBe(true)
+    const linkedPage = decFiles.find((f) => f.endsWith('2026-12-02-link-test.md'))!
+    const body = readFileSync(linkedPage, 'utf8')
+    const curSection = body.split('## 当前有效陈述')[1]?.split('## 已被取代')[0] ?? ''
+    expect(curSection).toContain('推翻 D1 改为单次导入上限 1000 行')
+    expect(curSection).not.toContain('单次导入上限定为 500 行；')
+    const prep = prepareContextPage(body)
     expect(prep.success && prep.unresolvedCount).toBe(0)
   })
 
