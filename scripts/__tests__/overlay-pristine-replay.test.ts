@@ -108,14 +108,16 @@ function cleanupAll(): void {
 // 正常退出时的兜底（退出钩子里只能跑同步代码，removeWorktree 全用同步调用）。被中断时走不到这里，靠下次运行的清扫。
 process.once('exit', cleanupAll)
 
-beforeAll(sweepStaleReplayWorktrees)
+// 清扫耗时随陈旧工作树的数量与大小走（外置盘上删一棵 1 GB 的要十几秒；2026-12-23 实测删两棵 11.1 秒）。
+// 钩子默认上限 10 秒会把一次成功的清扫判成超时、整套用例被跳过，所以清扫与用例级清理都显式放宽。
+beforeAll(sweepStaleReplayWorktrees, 300_000)
 afterEach(() => {
   if (current) {
     removeWorktree(current)
     createdWTs.delete(current)
     current = null
   }
-})
+}, 300_000)
 // 兜底：用例中途抛错时 afterEach 仍会跑，这里再清一遍并核对
 afterAll(() => {
   cleanupAll()
