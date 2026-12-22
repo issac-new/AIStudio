@@ -62,10 +62,10 @@ index f7ee280bb..040e3a93e 100644
 +  return `<studio_interaction_context>\nWhen a missing user decision materially affects the task, call ekko_studio_clarify from the same ekko-studio-interaction MCP server used for task cards, with a concise question and optional choices. This tool displays the existing Studio/App question UI and waits for the user's response. Use it instead of terminal input or native interactive tools unavailable in headless mode. If tools are deferred, search for ekko-studio-interaction / clarify and use the discovered tool name. A timeout, dismissal, or cancellation is not user approval. Never use it from delegated subagents or background tasks. When structured input (several fields or a choice set the user edits before anything is sent) is clearer than chat, call ekko_studio_show_surface from the same MCP server with one complete ekko-ui/v1 spec and wait for the submission; it uses this same context_id.\nCurrent turn context_id="${contextId}". Use only this interaction context, never an id from earlier messages.\n</studio_interaction_context>`
  }
 diff --git a/packages/server/src/modules/studio/services/task-plan-runs.ts b/packages/server/src/modules/studio/services/task-plan-runs.ts
-index 04a1f6e5d..bcd5b24e4 100644
+index af489d867..6a59ed1a2 100644
 --- a/packages/server/src/modules/studio/services/task-plan-runs.ts
 +++ b/packages/server/src/modules/studio/services/task-plan-runs.ts
-@@ -135,7 +135,7 @@ export class TaskPlanRuns {
+@@ -136,7 +136,7 @@ export class TaskPlanRuns {
  }
  
  export function taskPlanRunInstruction(): string {
@@ -75,10 +75,10 @@ index 04a1f6e5d..bcd5b24e4 100644
  
  export function sessionTasksRunInstruction(): string {
 diff --git a/packages/server/src/modules/studio/sockets/chat-run.ts b/packages/server/src/modules/studio/sockets/chat-run.ts
-index b290795f3..f10fcd55a 100644
+index 412906223..29caa46bd 100644
 --- a/packages/server/src/modules/studio/sockets/chat-run.ts
 +++ b/packages/server/src/modules/studio/sockets/chat-run.ts
-@@ -135,6 +135,9 @@ import {
+@@ -140,6 +140,9 @@ import {
  } from '../services/chat-run/mobile-health'
  // overlay[fleet-tap]: 2.13 指挥中心 —— 注册实例供 custom 舰队聚合服务读取
  import { registerChatRunSocket, unregisterChatRunSocket } from '../../../custom/services/hermes/fleet-tap'
@@ -88,7 +88,7 @@ index b290795f3..f10fcd55a 100644
  
  type AgentBridgeBackgroundNotification = any
  type AgentBridgeBackgroundSession = any
-@@ -491,6 +494,9 @@ export class ChatRunSocket {
+@@ -496,6 +499,9 @@ export class ChatRunSocket {
      this.emitExternalEvent(sessionId, event, payload)
      if (event === 'clarify.resolved') this.clearClarifyEventState(sessionId, String(payload.clarify_id))
    })
@@ -98,7 +98,7 @@ index b290795f3..f10fcd55a 100644
    private bridgeResumePolls = new Set<string>()
    private readonly runWaiters = new Map<string, Set<(event: string, payload: any) => void>>()
    private readonly runHandlers = new Map<string, Set<Promise<void>>>()
-@@ -610,6 +616,11 @@ export class ChatRunSocket {
+@@ -620,6 +626,11 @@ export class ChatRunSocket {
      return this.clarificationRuns.request(contextId, profile, input, signal)
    }
  
@@ -110,12 +110,12 @@ index b290795f3..f10fcd55a 100644
    beginGroupTaskPlanRun(sessionId: string, profile: string, runId: string, isCurrent: () => boolean, publish: (snapshot: import('../contracts/task-plan').TaskPlanSnapshot) => void) {
      const contextId = this.taskPlanRuns.begin(sessionId, profile,
        () => ({ isWorking: isCurrent(), activeRunMarker: runId }), publish)
-@@ -620,13 +631,17 @@ export class ChatRunSocket {
+@@ -630,13 +641,17 @@ export class ChatRunSocket {
      if (!sessionId) return undefined
      runMcpCredentials.revoke(sessionId)
      this.clarificationRuns.finishSession(sessionId)
--    return this.taskPlanRuns.begin(sessionId, profile, () => this.sessionMap.get(sessionId), undefined, sessionTasksEnabled)
-+    const contextId = this.taskPlanRuns.begin(sessionId, profile, () => this.sessionMap.get(sessionId), undefined, sessionTasksEnabled)
+-    return this.taskPlanRuns.begin(sessionId, profile, () => this.sessionMap.get(sessionId), undefined, sessionTasksEnabled, requesterId)
++    const contextId = this.taskPlanRuns.begin(sessionId, profile, () => this.sessionMap.get(sessionId), undefined, sessionTasksEnabled, requesterId)
 +    // Surface 与任务卡共用同一个 turn context：模型在同一条指令里拿到 context_id。
 +    this.surfaceRuns.begin(contextId, sessionId, profile, () => this.sessionMap.get(sessionId))
 +    return contextId
@@ -129,7 +129,7 @@ index b290795f3..f10fcd55a 100644
      // A queue boundary can finish after its queued input was removed. Runtime
      // interrupt flags alone do not mean the user pressed Stop.
      const interrupted = event === 'abort.completed' || this.sessionMap.get(sessionId)?.isAborting
-@@ -1647,6 +1662,57 @@ export class ChatRunSocket {
+@@ -1675,6 +1690,57 @@ export class ChatRunSocket {
        }
      })
  

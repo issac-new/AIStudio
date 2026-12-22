@@ -1441,7 +1441,10 @@ async function openNewChatPage(options: { preserveSidebar?: boolean } = {}) {
   isBatchMode.value = false;
   selectedSessionKeys.value.clear();
   showBatchDeleteConfirm.value = false;
-  const saved = loadNewChatFormPreferences(getStoredUserId());
+  const preferences = loadNewChatFormPreferences(getStoredUserId());
+  // A previous profile's provider, model and manual credentials belong together.
+  const saved = profilesStore.activeProfileName && preferences?.profile !== profilesStore.activeProfileName
+    ? null : preferences;
   restoringNewChatForm = true;
   newChatApiModeManual.value = saved?.apiModeManual ?? !!saved?.apiMode;
   preferredNewChatAgent = saved?.agent || loadNewChatAgent();
@@ -2468,6 +2471,7 @@ async function openSessionModelPicker(sessionId: string | null, event?: MouseEve
     sessionModelValue.value = nativeModelPickerId(newChatNativeCatalog.value?.models, newChatNativeSelection.value.model);
     sessionModelProvider.value = `native:${newChatAgent.value}`;
     showSessionModelPicker.value = true;
+    if (!newChatAgent.value.startsWith("plugin:")) void reloadNewChatNativeModels();
     return;
   }
   const requestedSession =

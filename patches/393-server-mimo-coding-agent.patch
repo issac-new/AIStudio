@@ -1,5 +1,5 @@
 diff --git a/packages/server/src/modules/coding-agents/services/index.ts b/packages/server/src/modules/coding-agents/services/index.ts
-index a13ee95bc..eefb97b3c 100644
+index 0e85760f3..969ca522a 100644
 --- a/packages/server/src/modules/coding-agents/services/index.ts
 +++ b/packages/server/src/modules/coding-agents/services/index.ts
 @@ -8,7 +8,7 @@ import { lowestReasoningEffort } from '../../../../../shared/reasoning-effort'
@@ -19,7 +19,7 @@ index a13ee95bc..eefb97b3c 100644
  import { mergePiSettings, userSettingsProvidesPiMcpAdapter } from './pi/settings'
  import { ANTIGRAVITY_DEFAULT_SETTINGS, ANTIGRAVITY_INSTALL_URL, prepareAntigravityRuntime, validateAntigravitySettings } from './antigravity/config'
  import { readAntigravityUsage, type AntigravityUsage } from './antigravity/usage'
-@@ -816,7 +817,7 @@ function storedCodingAgentMode(session: HermesSessionRow | null): 'scoped' | 'gl
+@@ -818,7 +819,7 @@ function storedCodingAgentMode(session: HermesSessionRow | null): 'scoped' | 'gl
    return session?.provider === 'global' ? 'global' : 'scoped'
  }
  
@@ -28,7 +28,7 @@ index a13ee95bc..eefb97b3c 100644
    if (isNativeCodingAgent(id)) return id
    if (id === 'codex') return 'codex'
    if (id === 'pi') return 'pi'
-@@ -824,6 +825,7 @@ function persistedAgentId(id: string): 'claude' | 'codex' | 'pi' | 'grok' | 'ope
+@@ -826,6 +827,7 @@ function persistedAgentId(id: string): 'claude' | 'codex' | 'pi' | 'grok' | 'ope
    if (id === 'dsh') return 'dsh'
    if (id === 'opencode') return 'opencode'
    if (id === 'antigravity') return 'antigravity'
@@ -36,7 +36,7 @@ index a13ee95bc..eefb97b3c 100644
    if (id === 'cursor') return 'cursor'
    return 'claude'
  }
-@@ -1164,7 +1166,7 @@ function managedHermesMcpServerConfig(
+@@ -1172,7 +1174,7 @@ function managedHermesMcpServerConfig(
      if (env?.[HERMES_MCP_MANAGED_ENV_KEY] === '1') {
        server.env = { ...env, HERMES_MCP_SERVER_NAME: serverName, HERMES_MCP_USER_CLARIFICATION: '1' }
      }
@@ -45,7 +45,7 @@ index a13ee95bc..eefb97b3c 100644
      if (agentId === 'dsh') server.toolCallTimeoutMs = Math.max(360_000, Number(server.toolCallTimeoutMs) || 0)
    }
    return server
-@@ -1821,7 +1823,7 @@ export function getCodingAgentManagedMcpServerConfigs(
+@@ -1829,7 +1831,7 @@ export function getCodingAgentManagedMcpServerConfigs(
          ...(disabledManaged.has(item.name) ? { enabled: false } : {}),
        }]
      }
@@ -54,7 +54,7 @@ index a13ee95bc..eefb97b3c 100644
        return [item.name, opencodeMcpServerConfig(server, !disabledManaged.has(item.name))]
      }
      return [item.name, {
-@@ -2221,12 +2223,102 @@ async function ensurePiScopedBaseConfigFiles(scope: Required<CodingAgentConfigSc
+@@ -2229,12 +2231,102 @@ async function ensurePiScopedBaseConfigFiles(scope: Required<CodingAgentConfigSc
    }
  }
  
@@ -162,7 +162,7 @@ index a13ee95bc..eefb97b3c 100644
  }
  
  function buildLaunchShellCommand(input: {
-@@ -2783,7 +2875,7 @@ export function withCodingAgentRegistry(id: CodingAgentId, args: string[]): stri
+@@ -2791,7 +2883,7 @@ export function withCodingAgentRegistry(id: CodingAgentId, args: string[]): stri
    // DSH's native dependencies share a process-wide FFI type registry; duplicate
    // copies can crash plugin startup after an otherwise successful npm update.
    const installOptions = id === 'dsh' && args[0] === 'install' ? ['--prefer-dedupe'] : []
@@ -171,7 +171,7 @@ index a13ee95bc..eefb97b3c 100644
      ? [...args, ...installOptions, `--registry=${OFFICIAL_NPM_REGISTRY}`]
      : [...args]
  }
-@@ -3181,7 +3273,7 @@ export async function readCodingAgentConfigFile(id: string, key: string, scope:
+@@ -3189,7 +3281,7 @@ export async function readCodingAgentConfigFile(id: string, key: string, scope:
        )
        : id === 'grok' && key === 'settings'
          ? grokSettingsConfig(sourceContent)
@@ -180,7 +180,7 @@ index a13ee95bc..eefb97b3c 100644
            ? openCodeSettingsConfig(sourceContent)
          : sourceContent
      return {
-@@ -3200,7 +3292,7 @@ export async function readCodingAgentConfigFile(id: string, key: string, scope:
+@@ -3208,7 +3300,7 @@ export async function readCodingAgentConfigFile(id: string, key: string, scope:
        : id === 'cursor' && key === 'settings' ? CURSOR_DEFAULT_SETTINGS
        : id === 'pi'
          ? piLiveConfigDefault(key, normalizedScope.profile) || ''
@@ -189,7 +189,7 @@ index a13ee95bc..eefb97b3c 100644
            ? '{}\n'
            : id === 'dsh' && key === 'settings' ? '{}\n'
              : id === 'dsh' && key === 'mcp' ? '[]\n'
-@@ -3237,7 +3329,7 @@ export async function writeCodingAgentConfigFile(id: string, key: string, conten
+@@ -3245,7 +3337,7 @@ export async function writeCodingAgentConfigFile(id: string, key: string, conten
      persistedContent = key === 'mcp'
        ? mergeGrokUserMcpConfig(existingContent, persistedContent)
        : mergeGrokSettingsConfig(existingContent, persistedContent)
@@ -198,7 +198,7 @@ index a13ee95bc..eefb97b3c 100644
      const existingContent = await safeReadFile(definition.absolutePath) || '{}'
      persistedContent = mergeOpenCodeSettingsConfig(existingContent, persistedContent)
    }
-@@ -3265,7 +3357,7 @@ export async function writeCodingAgentConfigFile(id: string, key: string, conten
+@@ -3273,7 +3365,7 @@ export async function writeCodingAgentConfigFile(id: string, key: string, conten
          )
        : id === 'grok' && key === 'settings'
          ? grokSettingsConfig(persistedContent)
@@ -207,7 +207,7 @@ index a13ee95bc..eefb97b3c 100644
            ? openCodeSettingsConfig(persistedContent)
          : content,
      exists: true,
-@@ -3493,17 +3585,18 @@ export async function prepareCodingAgentLaunch(id: string, input: CodingAgentLau
+@@ -3501,17 +3593,18 @@ export async function prepareCodingAgentLaunch(id: string, input: CodingAgentLau
        files = prepared.files
        args = prepared.args
        env = {}
@@ -231,7 +231,7 @@ index a13ee95bc..eefb97b3c 100644
        })
        const launcherFile = await writeLauncherScript({
          rootDir,
-@@ -3515,7 +3608,7 @@ export async function prepareCodingAgentLaunch(id: string, input: CodingAgentLau
+@@ -3523,7 +3616,7 @@ export async function prepareCodingAgentLaunch(id: string, input: CodingAgentLau
        files = [
          { key: 'agents', path: 'AGENTS.md', absolutePath: prepared.memoryFile },
          { key: 'prompt', path: 'hermes-rules.md', absolutePath: promptFile },
@@ -240,7 +240,7 @@ index a13ee95bc..eefb97b3c 100644
          {
            key: 'launcher',
            path: process.platform === 'win32' ? WINDOWS_LAUNCHER_FILE : POSIX_LAUNCHER_FILE,
-@@ -4011,12 +4104,13 @@ export async function prepareCodingAgentLaunch(id: string, input: CodingAgentLau
+@@ -4019,12 +4112,13 @@ export async function prepareCodingAgentLaunch(id: string, input: CodingAgentLau
            chatSessionId: isolatedInput.sessionId,
          })
        : null
@@ -258,7 +258,7 @@ index a13ee95bc..eefb97b3c 100644
        studioMcpTokenFile: input.studioMcpTokenFile,
        provider,
        model,
-@@ -4026,12 +4120,12 @@ export async function prepareCodingAgentLaunch(id: string, input: CodingAgentLau
+@@ -4034,12 +4128,12 @@ export async function prepareCodingAgentLaunch(id: string, input: CodingAgentLau
      })
      await writeFile(configPath, runtimeConfig, 'utf-8')
      files.push(
@@ -274,7 +274,7 @@ index a13ee95bc..eefb97b3c 100644
        runtimeConfig,
        apiKey: proxyTarget?.token || apiKey,
      })
-@@ -4087,7 +4181,7 @@ export async function prepareCodingAgentLaunch(id: string, input: CodingAgentLau
+@@ -4095,7 +4189,7 @@ export async function prepareCodingAgentLaunch(id: string, input: CodingAgentLau
        ? join(rootDir, 'hermes-rules.md')
        : tool.id === 'grok' || tool.id === 'dsh'
          ? join(rootDir, 'AGENTS.md')
@@ -283,7 +283,7 @@ index a13ee95bc..eefb97b3c 100644
            ? join(rootDir, 'AGENTS.md')
          : undefined,
      reasoningEffort,
-@@ -4154,10 +4248,10 @@ async function startCodingAgentRunInternal(
+@@ -4162,10 +4256,10 @@ async function startCodingAgentRunInternal(
      piOutputMode: id === 'pi' ? 'rpc' : undefined,
    })
    const mcpRuntime = launch.cursorCli === 'grok-build' ? 'grok' : id
@@ -458,7 +458,7 @@ index 8a4941e58..236240cfb 100644
    cursor: CURSOR_CONFIG_FILES,
  }
 diff --git a/packages/server/src/modules/coding-agents/services/runtime/run-manager.ts b/packages/server/src/modules/coding-agents/services/runtime/run-manager.ts
-index 1ba819a7f..36113379f 100644
+index b80923f4e..aa59fb60c 100644
 --- a/packages/server/src/modules/coding-agents/services/runtime/run-manager.ts
 +++ b/packages/server/src/modules/coding-agents/services/runtime/run-manager.ts
 @@ -16,6 +16,7 @@ import { agentUpdateLocked, noteAgentActivity } from '../update-lock'
@@ -517,7 +517,7 @@ index 1ba819a7f..36113379f 100644
      try {
 -      const config = readFileSync(join(configDir, 'opencode.json'), 'utf-8')
 +      const config = readFileSync(join(configDir, familyVars.configFileName), 'utf-8')
-       return config.includes('"ekko-studio-api"') && config.includes('"ekko-studio-plugins"') && config.includes('"ekko-studio-use"') && config.includes('"ekko-studio-interaction"')
+       return config.includes('"ekko-studio-api"') && config.includes('"ekko-studio-plugins"') && config.includes('"ekko-studio-devices"') && config.includes('"ekko-studio-use"') && config.includes('"ekko-studio-interaction"')
      } catch {
        return false
 @@ -565,7 +569,7 @@ function codingAgentDisplayName(agentId: string): string {
@@ -601,10 +601,10 @@ index d6b164515..da6b5b1b7 100644
    antigravity: 'coding',
    qwen: 'coding',
 diff --git a/packages/server/src/modules/studio/contracts/runs/session.ts b/packages/server/src/modules/studio/contracts/runs/session.ts
-index 3ff5c6598..4d172f61b 100644
+index f14a349dc..52019e4a6 100644
 --- a/packages/server/src/modules/studio/contracts/runs/session.ts
 +++ b/packages/server/src/modules/studio/contracts/runs/session.ts
-@@ -218,7 +218,7 @@ export interface SessionState {
+@@ -219,7 +219,7 @@ export interface SessionState {
    queueInsertion?: QueueInsertionControl
    responseRun?: ResponseRunState
    source?: ChatRunSource
@@ -613,7 +613,7 @@ index 3ff5c6598..4d172f61b 100644
    webhookRoomId?: string
    webhookWorkflowId?: string
    webhookWorkflowNodeId?: string
-@@ -268,7 +268,7 @@ export interface BridgeContextState {
+@@ -270,7 +270,7 @@ export interface BridgeContextState {
  }
  
  export type ChatRunSource = 'api_server' | 'cli' | 'coding_agent' | 'builtin_agent' | 'global_agent' | 'workflow' | 'group_chat'

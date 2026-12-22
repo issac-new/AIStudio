@@ -3,10 +3,10 @@
 @@ -1,4 +1,4 @@
 -import { getActiveProfileName, getApiKey, getBaseUrlValue } from '../client'
 +import { ensureDesktopAuthReady, getActiveProfileName, getApiKey, getBaseUrlValue } from '../client'
+ import { saveBlob } from './binary-content'
  
  function safeDecodeURIComponent(value: string): string {
-   try {
-@@ -80,13 +80,33 @@
+@@ -81,13 +81,33 @@
    return `${base}/api/studio/files/download?${params.toString()}`
  }
  
@@ -42,7 +42,42 @@
    if (!res.ok) {
      const body = await res.json().catch(() => ({ error: `HTTP ${res.status}` }))
      throw new Error(body.error || `Download failed: ${res.status}`)
-@@ -107,8 +127,9 @@
+@@ -95,11 +115,33 @@
+   saveBlob(await res.blob(), inferDownloadFileName(filePath, fileName))
+ }
+ 
++/**
++ * HERMES_CUSTOM[SecNoQueryToken]: 预览图片地址是否是 Studio 自己的接口（与接口基址同源
++ * 且路径以 /api/ 开头）。只有这类地址走 authenticatedRequest；blob:/data: 与外部图片原样请求。
++ */
++function isStudioApiUrl(url: URL): boolean {
++  if (url.protocol !== 'http:' && url.protocol !== 'https:') return false
++  let apiOrigin: string
++  try {
++    apiOrigin = new URL(getBaseUrlValue() || document.baseURI, document.baseURI).origin
++  } catch {
++    return false
++  }
++  return url.origin === apiOrigin && url.pathname.startsWith('/api/')
++}
++
+ export async function downloadPreviewImage(src: string, fileName?: string): Promise<void> {
+   // Reuse the exact preview URL, including its profile or share scope. Never
+   // attach Studio credentials to an external Markdown image.
++  // HERMES_CUSTOM[SecNoQueryToken]: Studio 接口地址不接受 query token，改走 authenticatedRequest
++  //（剥 query token、改带 Authorization）；与 downloadFile / fetchFileText 同一口径。
+   const url = new URL(src, document.baseURI)
+-  const response = await fetch(url)
++  let request: { url: string; headers: Record<string, string> } = { url: url.href, headers: {} }
++  if (isStudioApiUrl(url)) {
++    await ensureDesktopAuthReady()
++    request = authenticatedRequest(url.href)
++  }
++  const response = await fetch(request.url, { headers: request.headers })
+   if (!response.ok) throw new Error('Image download failed')
+   const blob = await response.blob()
+   if (blob.type && !blob.type.startsWith('image/') && blob.type !== 'application/octet-stream') {
+@@ -121,8 +163,9 @@
   * Throws with error message on failure.
   */
  export async function fetchFileText(filePath: string, fileName?: string, profile?: string | null): Promise<string> {

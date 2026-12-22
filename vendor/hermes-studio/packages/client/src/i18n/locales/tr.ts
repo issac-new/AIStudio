@@ -33,6 +33,23 @@ const writeApprovalMessages = {
 }
 
 export default {
+  runtimeVersions: {
+    transfer: {
+      fallback: 'Geçici hatalarda diğer resmi kaynağa geç',
+      custom: 'Özel kaynak',
+      retryAt: 'Yeniden deneme zamanı {time}',
+      limited: 'Çok fazla istek. Bekleyin veya kaynağı değiştirin.',
+      network: 'Bağlantı kesildi veya zaman aşımı oldu. Yeniden deneyin veya kaynağı değiştirin.',
+      missing: 'Dosya bulunamadı. Sürümü kontrol edin.',
+      denied: 'Erişim reddedildi. İzinleri kontrol edin.',
+      invalid: 'Geçersiz bildirim veya yanıt. Kaynağı kontrol edin.',
+      checksum: 'Sağlama toplamı eşleşmiyor. Kaynağı denetleyip yeniden deneyin.',
+      disk: 'Disk alanını ve izinleri kontrol edin.',
+      extract: 'Çıkarma veya doğrulama başarısız. Arşivi kontrol edin.',
+      install: 'Kurulum başarısız. Hedef klasörü kontrol edin.',
+      http: 'İndirme başarısız. Tekrar deneyin veya kaynağı değiştirin.',
+    },
+  },
   starInvitation: {
     title: "Ekko Studio’ya yıldız vermek ister misiniz?",
     body: "Studio işinize yaradıysa GitHub’da bir yıldız vererek başkalarının da projeyi keşfetmesine yardımcı olabilirsiniz.",
@@ -175,6 +192,19 @@ export default {
     computerUseTimeoutMs: 'Masaüstü işlemi zaman aşımı (ms)',
   },
   changelog: {
+    new_0_8_48_1: "Hermes Runtime ve Web UI indirmeleri kesinti sonrası devam etmeyi, hız sınırlamasında yeniden denemeyi ve resmi kaynaklar arasında geçişi destekler; kaynak ve durum gösterilir. Özel kaynaklar otomatik değiştirilmez. (#4105)",
+    new_0_8_48_2: "İstemci çevrimdışıyken Hermes arka plan sonucunun iletilememesi nedeniyle üst oturumun takılması düzeltildi. Başlatma başarısız olursa bağlam korunur ve yeniden denenir. (#4093)",
+    new_0_8_48_3: "APIKey varsayılan sunucusu ai.api.tm olarak değiştirildi. Eski ayarlar başlangıçta yedeklenip taşınır; anahtarlar ve diğer sağlayıcılar korunur. (#4094)",
+    new_0_8_48_4: "Agent durumu eksik CLI ile eksik Node veya npm durumunu ayırt eder. (#4100)",
+    new_0_8_48_5: "Studio desteklenen sistemlerde veri dizini izinlerini kısıtlar. İşlem başarısız olursa uyarı kaydedilir ve başlatma sürer. (#4086)",
+    new_0_8_48_6: "axios ve ws dahil bağımlılıklar güvenlik düzeltmeleriyle güncellendi. (#4103)",
+    new_0_8_47_1: "Sohbetlerde, eklerde, iş akışlarında veya dosya panelinde önizlenen bir görseli sağ tıklayarak indirebilirsiniz. Kaydettikten sonra önizleme açık kalır. (#4062)",
+    new_0_8_47_2: "Masaüstünde Hermes çalışırken Python artık imzalı uygulama kaynaklarına bayt kodu önbelleği yazmaz. (#4070)",
+    new_0_8_47_3: "Kenar çubuğundan profil değiştirdiğinizde yeni sohbetler ve oturum listesi seçilen profili kullanır. Eski bağlantılar ve kayıtlı formlar önceki model veya elle girilmiş kimlik bilgilerini taşımaz. (#4073)",
+    new_0_8_47_4: "Masaüstünde her Studio cihazı için otomatik oturum açmayı ayarlayabilirsiniz. Yerel süper yöneticiler yapay zekâdan bağlı cihazlardaki oturumlara göz atmasını ve kullanıcı ile asistanın metnini geçerli profile kopyalamasını isteyebilir. (#4082)",
+    new_0_8_47_5: "Uzak terminaller varsayılan olarak kapalıdır. İki cihazı güncelleyip ikisinde de süper yönetici olarak oturum açtıktan sonra otomatik girişli her cihaz için yapay zekâya terminal izni verebilirsiniz. İzin geçerli oturum boyunca sürer ve geri alındığında terminaller kapanır. (#4082)",
+    new_0_8_47_6: "Masaüstü ve web, yerleşik kodlama ajanlarının sunucuda kayıtlı model listesini paylaşır. Liste yeniden başlatmalar ve başarısız yenilemeler sonrasında korunur. CLI hesabını değiştirince elle yenileyebilirsiniz. (#4083)",
+    new_0_8_47_7: "Studio, Hermes profili oluştururken artık 15 saniye yerine 3 dakikaya kadar bekler. Böylece varsayılan eklentilerin kurulmasına daha fazla zaman kalır ve zaman aşımından sonra yeniden denerken profil adının kullanımda görünmesi daha seyrek yaşanır. (#4085)",
     new_0_8_46_1: "Bire bir sohbetlerde mesaj kuyruğu, uyumlu Agent araçları tamamlandıktan sonra düz metni güvenle ekleyebilir veya yanıtı hemen kesip ekleyebilir. Kuyruk simgeleri ve durumları iyileştirildi; AGY için 1.5.31 ve hazır çalışma zamanı Hook gerekir. (#4055, #4056, #4058)",
     new_0_8_46_2: "Bot görev önerileri önce güvenli eklemeyi dener; görev ayrıntılarından elle de seçilebilir. Desteklenmeyen veya açıkça reddedilen mesajlar kuyrukta kalır; teslimi belirsiz mesajlar otomatik yeniden gönderilmez. (#4059)",
     new_0_8_46_3: "Eşleştirilmiş cihazın sahibi, App tarayıcısından bilgisayarın geri döngü adresindeki geçerli TCP bağlantı noktalarına erişebilir; ayrı oturum koruması olmayan yalnızca yerel hizmetler de dahildir. (#4054)",
@@ -665,6 +695,9 @@ export default {
     status: { active: 'Etkin', disabled: 'Devre dışı' },
   },
 
+  files: {
+    downloadImage: 'Görseli indir',
+  },
   common: {
     refresh: "Yenile",
     remove: "Kaldır",
