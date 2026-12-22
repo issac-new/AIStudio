@@ -85,7 +85,13 @@
 7. 守门 `custom/__tests__/zcode-patches-guard.test.ts`：6 例通过。变异探针：从点名清单抽掉三项后该用例失败 1 例，还原后文件 sha256 前缀 `1205ade9748d5fc1` 与原文件一致。
 8. 机制预算：`node scripts/governance-lint.mjs --budget` 输出 `0 problem(s), 44 warning(s)`（44 条为已冻结 `decisions.jsonl` 的存量行缺字段告警）。
 9. 新守门 `custom/__tests__/ycode-deps-security-021.test.ts`：5 例通过。变异探针三例全部被杀——锁文件换回阶段 0 快照后 3 例失败；`package.json` 里 parse5 钉回 7.3.0 后 1 例失败；补丁文件里删掉 tar@7 抬值行后 1 例失败。还原后三文件 sha256 前缀与变异前一致（锁文件 `85233492378c8352`、`package.json` `ad3e93c754b60a7d`、补丁 `5edc1ea19a82be0e`）。这条守门的条目数断言还抓出了本规格初稿的一处口径错误（见第 5 项）。
-10. 实施后验证（净基线 clean+inject 幂等、引擎五面、CLI 构建装载、合并档回归）在本批合并前回填。
+10. 净基线注入：工作树先 `npm run clean` 回到净基线（zcode 的 `package.json` 只剩上游自带的 4 条覆盖项，`vendor/` 下零脏文件），再 `npm run inject`：20 枚补丁全部应用、`RESULT status=complete`，注入态 `package.json` 与 `pnpm-lock.yaml` 和补丁生成态逐字节一致（sha256 `ad3e93c7…` 与 `85233492…`）。二次注入命中 noop 哨兵（补丁面无事可做），幂等成立。这一步同时说明 021 在 013／014／016 之后按「后序覆盖前序」正确叠加。
+11. 真实安装树上的修复验证（工作树 `vendor/zcode/node_modules`，按新锁文件装入）：adapters、core、design-runtime 三个使用方都解析到 parse5 8.1.1；cheerio 1.2.0 解析到 parse5 8.1.1、适配器 8.0.2、流式包 8.1.1；整个安装树里 parse5 只有 1 份副本。漏洞触发输入在 cheerio 的 `load`、原生 `parse`、原生 `parseFragment` 三个入口全部不抛错。
+12. 依赖审计复扫（同上真实注入的工作树，经补丁通道注入后）：退出码 0，`status=pass`，`blocking=0`，读数与第 6 项相同。其间有一次结果文件未落盘，原因是机器负载处于 100 以上的尖峰，重跑后取得本读数。
+13. 引擎回归（官方入口 `npm run regress -- --axis <面>`，机器负载 20 至 120 之间波动）：`yc-typecheck` 298 秒通过、`yc-db-schema` 7 秒通过、`yc-lint` 4 秒通过，三面退出码均为 0。
+14. `yc-test-eng`：`Test Files 182 passed | 3 skipped (185)`、`Tests 1196 passed | 25 skipped (1221)`，85 秒，退出码 0。该面包含 adapters 包（cheerio 所在的包）的测试与 019 带的 tar 解包守门用例。
+15. `yc-cli-build`：依赖补丁完整性核对通过（10 枚、31 块，问题 0）；分叉 CLI 按依赖闭包构建 `Tasks: 11 successful, 11 total`；在一次性 HOME 下装载并执行 `--version`，输出 `0.18.4`；14 秒，退出码 0。2026-12-08 那次「四面全绿而分叉 CLI 在 esbuild 一步失败」由本面拦截，本批同一面通过。
+16. 引擎五面（类型检查、工程测试、库表契约、静态检查、分叉 CLI 构建与装载）全部通过。合并档回归的读数在合并前回填。
 
 ## 任务卡七项
 
