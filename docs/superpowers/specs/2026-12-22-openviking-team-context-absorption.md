@@ -152,6 +152,7 @@
 | POST | `/api/harness/context-share/pool/:id/unshare` | `authenticated` | 本人撤回（非本人 403） |
 | GET | `/api/harness/context-share/process-index` | 未单列（登录即可） | 只读决策/被否备选/未决项投影与 KG 未决冲突计数，支持 `q`、`limit` |
 | GET | `/api/harness/context-share/layers` | 未单列（登录即可） | 对当前 `visibilityScope`（默认 `team`）可见来源生成 L0/L1/L2 视图；参数 `detail=abstract/overview/full`（目录视图 `full` 封顶为 `overview` 并回 `effectiveDetail`）、`teamKey` |
+| GET | `/api/harness/context-share/layers/l2` | 未单列（登录即可） | 按 `refIndex` 读取服务端按当前身份重算出的可见 `l2Refs` 对应真实行段摘录（`readL2Excerpt`）；不接受客户端传文件路径，越界序号 404 |
 | GET | `/api/harness/context-share/compile-status` | 未单列（登录即可） | 读本人命名空间下指定 `name` 的基线与产物页清单（只读，跨人目录因按本人身份拼路径不可达） |
 | POST | `/api/harness/context-share/compile` | `authenticated` | 手动触发编译：body 白名单 `{ name, profile, teamKey, instruction?, withIndex? }`（多余键 400 `unknown_fields`）；`teamKey` 过 `canUseTeamKey`；输出目录固定为 `storeDir()/outputs/<actorId>/<name>`（服务端拼路径，客户端传 `ownerNamespace`/`targetDir` 一律 400 拒绝） |
 | POST | `/api/harness/context-share/conventions/install` | `super-admin` | 落 4 张停用约定候选卡（幂等、跳过 dismissed），政策与域内 `denyUnlessSuperAdmin` 双闸 |
@@ -164,10 +165,10 @@
 
 - 新增 `custom/client/governance/components/ContextShareSection.vue`：单卡片内含四个并列小节（不做卡片内部 tab 导航，守单层页签纪律），各自独立错误态：
   1. 上下文池：作用域选择（`mine`/`team`/`all`）＋ `teamKey` 输入（团队视图用）＋关键词查询；新建私有条目表单；本人条目按状态显示「共享到团队」（输入/预填 teamKey）或「撤回」；他人条目绝不显示操作按钮；密钥被拒时展示服务端 `error` 与规则码提示改用环境变量名。
-  2. 知识编译与三层概览：选择 `project-wiki`/`team-playbook`、填名称与 `teamKey` 后点「编译」→ 显示 `mode`（`noop` 显示「源未变，零写入」）、写入/未变页数、未结冲突数、被剔除坏锚点数；旁边只读展示 L0 摘要与 L1 概览（随当前作用域与 `teamKey` 刷新）。
+  2. 知识编译与三层概览：选择 `project-wiki`/`team-playbook`、填名称与 `teamKey` 后点「编译」→ 显示 `mode`（`noop` 显示「源未变，零写入」）、写入/未变页数、未结冲突数、被剔除坏锚点数；旁边展示 L0 摘要、L1 概览与 L2 来源列表（每条可点按钮按需读取受控原文片段），并显示节流刷新判定（前端刷新时回传上一轮 `knownL0`，由服务端 `decideOverviewRefresh` 计算 noop/立即刷新/累计挂起）。
   3. 过程上下文只读索引：展示近期决定、被否备选与未决项（带 `path:line` 来源锚点与逾期标记、`owner` 为空显示「待认领」），只读不可在此改源。
   4. 协作约定与冷启动预演：「生成约定候选卡（默认停用）」按钮与结果计数（提示去约束卡面板审阅启用）；「14 天工作盘点预演」按钮展示三桶与四类跳过原因计数并明示「仅预演，未写任何数据」。
-- API 封装加在 `custom/client/governance/api/harness.ts`（走 `@/api/client` 的 `request`，POST 用静态 URL 字面量加显式 `method: 'POST'` 与 `JSON.stringify` body，便于契约消费者扫描精确识别）；文案在 `custom/client/governance/i18n.ts` 的 `governance.harness` 下新增 `contextShare` 子对象（zh/en 成对），组件沿用 `KnowledgeFactsSection.vue` 的本地字典 `L` 读取方式，不改上游 locale 补丁。
+- API 封装加在 `custom/client/governance/api/harness.ts`（走 `@/api/client` 的 `request`，POST 用静态 URL 字面量加显式 `method: 'POST'` 与 `JSON.stringify` body，便于契约消费者扫描精确识别）；文案在 `custom/client/governance/i18n.ts` 的 `governance` 下新增 `contextShare` 子对象（与 `harness` 同级、zh/en 成对共 69 键；不能放进 `governance.harness`——那层被 `ApprovalOversightSection` 等三个组件按 `Record<string, string>` 平铺消费，塞嵌套对象会触发 TS2769 棘轮），组件沿用 `KnowledgeFactsSection.vue` 的本地字典 `L` 读取方式，不改上游 locale 补丁。
 - 挂载点 `custom/client/ia2/views/gov/GovOrgKnowledgeView.vue`：import 后放在 `<RuleMatrixSection />` 之后（2 行纯新增，不改 `stage-tabs.ts`、不改路由注册表）。
 
 ### 4. 文档、总账与守门测试
@@ -188,6 +189,32 @@
 - 验收 6（禁按时间选边与 owner）：当两条同 `subjectKey` 不同 `value` 的声明仅时间新旧不同而无显式取代关系时，`resolveClaims` 判 `unfixed` 且双方来源都保留、`owner` 为 `null` 时不伪造名字；存在显式 `supersedes` 或 `final` 对 `draft` 时才消解为 `fixed` 并给出 `resolution_basis`。
 - 验收 7（约定默认停用与注入链路）：当调用 `installConventionDrafts` 后，新卡全部 `enabled === false` 且 `constraintLinesForDispatch` 不含它们；手动启用其中一张后，`constraintLinesForDispatch({ column: 其适用列 })` 返回含该卡陈述的行；重复安装跳过已有卡，`dismissConventionDraft` 后再安装不再生成该卡。
 - 验收 8（HTTP 权限与路由登记）：普通登录用户调 `/conventions/install` 返回 403；未登录访问 `GET /context-share/pool`（经平台政策守卫）返回 401；非属主调 `/pool/:id/share` 返回 403；`route-policy.test.ts` 与 `api-contract-policy-crosscheck.test.ts` 全绿。
+
+### 5. 19 条落地机制的实现与测试对账表
+
+19 条落地机制与代码符号、测试文件逐条对账（无只定义不接线的孤岛导出；跨模块重复冲突逻辑已收敛到 `claim-resolution.ts`）：
+
+| 机制 | 实现落点（模块 / 函数） | 覆盖测试文件 |
+|---|---|---|
+| M01 | `pool.ts` `canUseTeamKey`/`viewerContextOf`＋`ContextItem.ownerUserId`/`teamKey` | `pool.test.ts`、`context-share-routes.test.ts` |
+| M02 | `pool-store.ts` `createPrivateItem`/`shareItem`/`unshareItem`（`text` 私有原文与 `sharedText` 脱敏副本分存） | `pool.test.ts`、`context-share-routes.test.ts` |
+| M03 | `pool.ts` `filterByVisibility`（先过滤后匹配排序截断，非属主只拿 `sharedText` 投影） | `pool.test.ts` |
+| M06 | `layers.ts` `buildLayers`/`readL2Excerpt`；端点 `GET /layers`、`GET /layers/l2`；前端 L2 片段查看 | `contract-layers.test.ts`、`context-share-routes.test.ts`、`context-share-section.test.ts` |
+| M07 | `layers.ts` `decideOverviewRefresh` 与 `manualAbstract` 保护；接入 `GET /layers` 的 `refresh` 字段与前端 `knownL0` 回传 | `contract-layers.test.ts`、`context-share-routes.test.ts`、`context-share-section.test.ts` |
+| M12 | `wiki-compiler.ts` `compileProjectWiki`＋`compile-runner.ts` `runCompile`（`POST /compile`） | `compiler-core.test.ts`、`compiler-runner.test.ts`、`context-share-routes.test.ts` |
+| M13 | `playbook-compiler.ts` `compileTeamPlaybook`（四级证据标签、lineage 族去重计数） | `compiler-core.test.ts` |
+| M14 | `conflict-contract.ts` `prepareContextPage`（12 字段校验、剥 frontmatter 与屏蔽注释核锚、优先 unfixed） | `contract-layers.test.ts` |
+| M15 | `conflict-contract.ts` `mergeProtectedConflicts`（接入 `compile-runner.ts` 每页写前必经点）与 `buildHumanContradiction`（接入 `resolveClaims` 人工冲突分支） | `contract-layers.test.ts`、`compiler-runner.test.ts` |
+| M16 | `claim-resolution.ts` `resolveClaims` 与 `resolveSubjectConflicts` 作为唯一冲突裁决实现，`wiki-compiler.ts` 与 `playbook-compiler.ts` 均委托它（消除重复副本）；`owner` 字段进尾注 schema | `contract-layers.test.ts`、`compiler-core.test.ts` |
+| M17 | `compile-inputs.ts` `selectSharedPoolItems`/`poolEntryOf`＋`context-share-controller.ts` `compileEntriesForTeam` | `compiler-core.test.ts`、`context-share-routes.test.ts` |
+| M18 | `compile-state.ts` `planCompile`＋`compile-runner.ts` 逐页内容比较与 noop 短路 | `compiler-core.test.ts`、`compiler-runner.test.ts`、`context-share-routes.test.ts` |
+| M19 | `compile-runner.ts` 目标目录 Promise 串行链与写前内存快照回滚 | `compiler-runner.test.ts` |
+| M20 | `compile-runner.ts` 非活跃旧页移除与含人工记录页 `_preserved/` 归档 | `compiler-runner.test.ts`、`context-share-routes.test.ts` |
+| M22 | `share-safety.ts` `findSecretRisks`/`sanitizeSharedText`（被 `pool-store.ts` share 调用） | `pool.test.ts`、`context-share-routes.test.ts` |
+| M23 | `namespace-guard.ts` `checkSharedPathWrite`/`namespaceDirOf`（`compile-runner.ts` `compileOutputDir` 实际调用守卫） | `pool.test.ts`、`compiler-runner.test.ts` |
+| M24 | `conventions.ts` `installConventionDrafts`/`dismissConventionDraft`（`POST /conventions/install`、`/dismiss`） | `conventions-coldstart.test.ts`、`context-share-routes.test.ts` |
+| M25 | `cold-start.ts` `planRecentWorkImport`（`POST /onboarding/preview`） | `conventions-coldstart.test.ts`、`context-share-routes.test.ts` |
+| M34 | `provenance-guard.ts` `verifyProvenanceAnchor`（`compile-runner.ts` 对全部编译输入执行核验） | `contract-layers.test.ts`、`compiler-runner.test.ts` |
 
 ## 决策记录
 

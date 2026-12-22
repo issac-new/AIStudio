@@ -909,3 +909,4 @@
 {"at":"2026-12-19T19:10:08Z","spec":"docs/superpowers/specs/2026-12-19-browser-network-unconfigured-advisory.md","receipt":"e8d6366286009acd36b1ee02d8e61e956e2db6cc","commit":"90b64797f0"}
 {"at":"2026-12-21T09:05:20Z","spec":"docs/superpowers/specs/2026-12-21-release-v1.0.35-overlay.md","receipt":"69c22cdad3b177e6159e5e4ebd71df94f71a1051","commit":"1e3ab6f73d"}
 {"at":"2026-12-22T03:58:18Z","spec":"docs/superpowers/specs/2026-12-22-openviking-team-context-absorption.md","receipt":"f2b730c5a4b22d7b1398352d0422caf7950285a6","commit":"9589a1f597"}
+{"at":"2026-12-22T04:32:23Z","spec":"docs/superpowers/specs/2026-12-22-openviking-team-context-absorption.md","receipt":"80a555d0bc4d6bca8e168f1399245e531231d04a","commit":"6ccfbc3820"}
