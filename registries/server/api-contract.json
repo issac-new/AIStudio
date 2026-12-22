@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "releasedTag": "v1.0.32-overlay",
-  "contentSha256": "591927455117686611b48b1e7c980d9dc06130a5750028b89ecb419f0d4a6441",
+  "contentSha256": "c97a5203c093e2cd63cf6b8d6ac75a662b13eb7657b217edd64eb00d8dbf9ed4",
   "endpoints": [
     {
       "method": "GET",
@@ -1122,6 +1122,13 @@
       "access": null,
       "source": "runtime",
       "router": "ctxNotesRoutes"
+    },
+    {
+      "method": "POST",
+      "path": "/api/desktop/device-sessions",
+      "access": null,
+      "source": "runtime",
+      "router": "deviceSessionRoutes"
     },
     {
       "method": "GET",
@@ -10239,25 +10246,25 @@
     }
   ],
   "coverage": {
-    "mountSignature": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:484|middleware|0\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:485|middleware|0\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:488|middleware|0\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:489|enumerated|2\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:490|enumerated|6\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:491|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:492|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:493|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:494|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:495|enumerated|12\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:496|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:497|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:507|middleware|0\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:508|middleware|0\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:515|middleware|0\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:516|middleware|0\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:517|middleware|0\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:520|enumerated|20\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:521|enumerated|14\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:522|enumerated|15\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:523|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:524|enumerated|6\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:525|enumerated|9\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:526|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:527|enumerated|4\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:528|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:529|enumerated|35\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:530|enumerated|2\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:531|enumerated|12\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:532|enumerated|2\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:533|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:534|enumerated|5\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:535|enumerated|14\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:536|enumerated|69\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:537|enumerated|14\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:538|enumerated|27\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:539|enumerated|4\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:544|middleware|0\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:547|middleware|0\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:548|enumerated|15\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:549|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:550|enumerated|11\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:551|enumerated|5\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:552|enumerated|2\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:555|middleware|0\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:556|enumerated|12\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:557|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:558|middleware|0\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:559|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:560|enumerated|2\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:561|enumerated|14\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:562|enumerated|10\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:563|enumerated|12\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:564|enumerated|2\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:565|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:566|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:567|enumerated|5\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:568|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:569|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:570|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:571|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:572|enumerated|9\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:573|enumerated|8\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:574|enumerated|54\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:575|enumerated|10\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:576|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:577|enumerated|9\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:578|enumerated|2\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:579|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:587|middleware|0\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:588|middleware|0\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:589|supplement|8\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:590|enumerated|47\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:591|enumerated|21\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:592|enumerated|10\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:593|enumerated|17\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:594|enumerated|7\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:595|enumerated|4\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:596|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:597|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:598|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:601|middleware|0\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:602|enumerated|7\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:603|middleware|0\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:604|enumerated|11\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:605|enumerated|2\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:606|enumerated|4\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:607|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:608|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:609|enumerated|2\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:610|enumerated|8\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:611|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:612|enumerated|8\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:613|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:614|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:615|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:616|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:617|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:618|enumerated|2\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:619|enumerated|5\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:620|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:621|enumerated|4\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:622|enumerated|2\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:624|middleware|0\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:628|middleware|0\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:630|middleware|0\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:631|enumerated|21\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:632|enumerated|5\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:633|enumerated|14\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:634|enumerated|27\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:650|enumerated|13\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:651|enumerated|97\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:652|enumerated|4\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:653|enumerated|6\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:654|enumerated|134\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:655|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:656|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:657|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:658|enumerated|2\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:659|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:660|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:661|enumerated|2\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:662|enumerated|65\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:663|enumerated|7\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:664|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:665|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:666|enumerated|2\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:667|enumerated|4\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:668|enumerated|10\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:669|enumerated|11\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:670|enumerated|12\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:671|enumerated|2\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:672|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:673|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:675|enumerated|6\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:677|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:678|enumerated|2\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:679|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:680|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:681|enumerated|11\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:682|enumerated|25\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:683|enumerated|8\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:684|enumerated|6\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:685|enumerated|2\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:686|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:687|enumerated|16\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:688|enumerated|5\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:689|enumerated|8\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:690|enumerated|2\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:691|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:692|enumerated|2\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:693|enumerated|2\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:694|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:695|enumerated|21\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:696|enumerated|5\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:697|enumerated|9\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:699|enumerated|19\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:700|enumerated|25\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:701|enumerated|4\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:702|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:703|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:704|enumerated|4\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:705|enumerated|23\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:706|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:707|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:708|enumerated|5\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:709|enumerated|4\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:710|enumerated|6\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:711|enumerated|5\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:712|enumerated|6\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:713|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:714|enumerated|2\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:715|enumerated|4\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:716|enumerated|15\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:717|supplement|12\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:718|supplement|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:721|supplement|18\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:729|enumerated|6\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:730|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:731|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:732|enumerated|2\nvendor/hermes-studio/packages/server/src/custom/matrix/routes.ts:256|supplement|3\nvendor/hermes-studio/packages/server/src/custom/loop/graph/cron-bridge.ts:58|middleware|0\nvendor/hermes-studio/packages/server/src/custom/kanban/index.ts:8|enumerated|1",
+    "mountSignature": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:485|middleware|0\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:486|middleware|0\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:489|middleware|0\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:490|enumerated|2\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:491|enumerated|6\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:492|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:493|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:494|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:495|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:496|enumerated|12\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:497|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:498|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:508|middleware|0\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:509|middleware|0\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:516|middleware|0\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:517|middleware|0\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:518|middleware|0\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:521|enumerated|20\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:522|enumerated|14\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:523|enumerated|15\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:524|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:525|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:526|enumerated|6\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:527|enumerated|9\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:528|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:529|enumerated|4\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:530|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:531|enumerated|35\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:532|enumerated|2\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:533|enumerated|12\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:534|enumerated|2\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:535|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:536|enumerated|5\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:537|enumerated|14\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:538|enumerated|69\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:539|enumerated|14\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:540|enumerated|27\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:541|enumerated|4\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:546|middleware|0\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:549|middleware|0\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:550|enumerated|15\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:551|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:552|enumerated|11\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:553|enumerated|5\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:554|enumerated|2\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:557|middleware|0\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:558|enumerated|12\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:559|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:560|middleware|0\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:561|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:562|enumerated|2\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:563|enumerated|14\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:564|enumerated|10\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:565|enumerated|12\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:566|enumerated|2\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:567|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:568|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:569|enumerated|5\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:570|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:571|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:572|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:573|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:574|enumerated|9\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:575|enumerated|8\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:576|enumerated|54\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:577|enumerated|10\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:578|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:579|enumerated|9\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:580|enumerated|2\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:581|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:589|middleware|0\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:590|middleware|0\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:591|supplement|8\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:592|enumerated|47\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:593|enumerated|21\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:594|enumerated|10\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:595|enumerated|17\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:596|enumerated|7\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:597|enumerated|4\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:598|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:599|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:600|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:603|middleware|0\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:604|enumerated|7\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:605|middleware|0\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:606|enumerated|11\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:607|enumerated|2\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:608|enumerated|4\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:609|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:610|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:611|enumerated|2\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:612|enumerated|8\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:613|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:614|enumerated|8\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:615|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:616|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:617|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:618|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:619|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:620|enumerated|2\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:621|enumerated|5\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:622|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:623|enumerated|4\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:624|enumerated|2\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:626|middleware|0\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:630|middleware|0\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:632|middleware|0\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:633|enumerated|21\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:634|enumerated|5\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:635|enumerated|14\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:636|enumerated|27\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:652|enumerated|13\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:653|enumerated|97\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:654|enumerated|4\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:655|enumerated|6\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:656|enumerated|134\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:657|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:658|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:659|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:660|enumerated|2\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:661|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:662|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:663|enumerated|2\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:664|enumerated|65\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:665|enumerated|7\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:666|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:667|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:668|enumerated|2\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:669|enumerated|4\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:670|enumerated|10\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:671|enumerated|11\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:672|enumerated|12\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:673|enumerated|2\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:674|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:675|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:677|enumerated|6\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:679|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:680|enumerated|2\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:681|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:682|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:683|enumerated|11\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:684|enumerated|25\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:685|enumerated|8\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:686|enumerated|6\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:687|enumerated|2\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:688|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:689|enumerated|16\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:690|enumerated|5\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:691|enumerated|8\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:692|enumerated|2\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:693|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:694|enumerated|2\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:695|enumerated|2\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:696|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:697|enumerated|21\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:698|enumerated|5\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:699|enumerated|9\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:701|enumerated|19\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:702|enumerated|25\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:703|enumerated|4\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:704|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:705|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:706|enumerated|4\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:707|enumerated|23\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:708|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:709|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:710|enumerated|5\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:711|enumerated|4\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:712|enumerated|6\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:713|enumerated|5\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:714|enumerated|6\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:715|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:716|enumerated|2\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:717|enumerated|4\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:718|enumerated|15\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:719|supplement|12\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:720|supplement|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:723|supplement|18\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:731|enumerated|6\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:732|enumerated|3\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:733|enumerated|1\nvendor/hermes-studio/packages/server/src/bootstrap/routes.ts:734|enumerated|2\nvendor/hermes-studio/packages/server/src/custom/matrix/routes.ts:256|supplement|3\nvendor/hermes-studio/packages/server/src/custom/loop/graph/cron-bridge.ts:58|middleware|0\nvendor/hermes-studio/packages/server/src/custom/kanban/index.ts:8|enumerated|1",
     "supplements": [
       {
-        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:589",
+        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:591",
         "routes": 8,
         "note": "createFleetRouter 工厂创建，经 command-post 单例挂载"
       },
       {
-        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:717",
+        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:719",
         "routes": 12,
         "note": "工厂 createLoopRouter 创建，模块导出里取不到实例"
       },
       {
-        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:718",
+        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:720",
         "routes": 3,
         "note": "工厂 createGraphRouter 创建"
       },
       {
-        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:721",
+        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:723",
         "routes": 18,
         "note": "路由面横跨两模块：graph-rest 建路由器、graph-assembly 追加 engine/mind 两条 GET"
       },
@@ -10269,79 +10276,79 @@
     ],
     "middleware": [
       {
-        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:484",
+        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:485",
         "expr": "legacyAppApiCompatibility"
       },
       {
-        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:485",
+        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:486",
         "expr": "enforcePlatformRoutePolicy(platformPublicRouters, platformRoutePolicies)"
       },
       {
-        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:488",
+        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:489",
         "expr": "modelGatewayMiddleware"
       },
       {
-        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:507",
+        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:508",
         "expr": "middleware"
       },
       {
-        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:508",
+        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:509",
         "expr": "enforcePlatformRoutePolicy(platformProtectedRouters, platformRoutePolicies)"
       },
       {
-        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:515",
+        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:516",
         "expr": "userPermsAuditMiddleware"
       },
       {
-        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:516",
+        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:517",
         "expr": "legacyProviderCredentials"
       },
       {
-        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:517",
+        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:518",
         "expr": "providerAccountMiddleware"
       },
       {
-        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:544",
+        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:546",
         "expr": "profileReadCache"
       },
       {
-        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:547",
+        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:549",
         "expr": "createProfileFast404({ listProfileNames: listProfileNamesFromDisk })"
       },
       {
-        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:555",
+        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:557",
         "expr": "skillsReadCache"
       },
       {
-        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:558",
+        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:560",
         "expr": "pluginsReadCache"
       },
       {
-        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:587",
+        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:589",
         "expr": "kanbanTaskFast404"
       },
       {
-        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:588",
+        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:590",
         "expr": "kanbanReadCache"
       },
       {
-        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:601",
+        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:603",
         "expr": "mcpReadCache"
       },
       {
-        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:603",
+        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:605",
         "expr": "runtimeVersionsReadCache"
       },
       {
-        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:624",
+        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:626",
         "expr": "identityChatNativeRoutes({ canAccessProfile: (user, profile) => userCanAccessProfileForCommandPost(user.id, profile), })"
       },
       {
-        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:628",
+        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:630",
         "expr": "workflowNativeRoutes()"
       },
       {
-        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:630",
+        "at": "vendor/hermes-studio/packages/server/src/bootstrap/routes.ts:632",
         "expr": "ideNativeRoutes()"
       },
       {
@@ -10351,55 +10358,55 @@
     ],
     "handwritten": [
       {
-        "line": 207,
+        "line": 208,
         "operator": "!==",
         "literal": "/api/desktop/shutdown"
       },
       {
-        "line": 248,
+        "line": 249,
         "operator": "!==",
         "literal": "/health/ready"
       },
       {
-        "line": 530,
+        "line": 537,
         "operator": "===",
         "literal": "/element-web/config.json"
       },
       {
-        "line": 548,
+        "line": 555,
         "operator": ".startsWith(",
         "literal": "/element-web/"
       },
       {
-        "line": 577,
+        "line": 584,
         "operator": ".startsWith(",
         "literal": "/agent-health/"
       },
       {
-        "line": 659,
+        "line": 666,
         "operator": ".startsWith(",
         "literal": "/element-web/"
       },
       {
-        "line": 660,
+        "line": 667,
         "operator": ".startsWith(",
         "literal": "/api"
       },
       {
-        "line": 661,
+        "line": 668,
         "operator": "!==",
         "literal": "/health"
       }
     ],
     "counts": {
-      "mountSites": 184,
-      "enumerated": 159,
+      "mountSites": 185,
+      "enumerated": 160,
       "supplement": 5,
       "middleware": 20,
       "unclassified": 0,
       "allowedMethods": 1,
       "duplicateDeclarations": 1,
-      "endpoints": 1462,
+      "endpoints": 1463,
       "staticEndpoints": 44
     }
   },
@@ -12425,5 +12432,5 @@
     "breaking": [],
     "releasedTag": "v1.0.32-overlay"
   },
-  "generatedAt": "2026-12-22T05:25:38.467Z"
+  "generatedAt": "2026-12-22T16:35:20.418Z"
 }
