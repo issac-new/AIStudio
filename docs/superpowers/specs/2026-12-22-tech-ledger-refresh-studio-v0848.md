@@ -25,17 +25,20 @@
    - **819 退役**（锁文件把 follow-redirects 钉到 1.16.3）：变基后成空提交。逐字核验：上游 v0.8.48 的锁文件里 `node_modules/follow-redirects` 已是 1.16.3（旧基线 1.16.0），与该补丁要写的三个字段完全相同；818（清单里的覆盖声明 `^1.16.3`）保留，上游日后回退时仍由它兜住。
    - 重生成 10 枚（042/310/393/473/576/656/691/778/779/818，其余 383 枚与原件逐字相同、保留原件），全部通过块计数校验（308 块，声明行数与体行数两侧都对）。逐枚比较变基前后的实际改动，393 枚里只有 310、656、778、779 四枚的增删行有变化，都是上面写明的合成或适配。
 
-3. **技术组件台账全行复测**：待回填。
+3. **技术组件台账全行复测**（`team/shared/research/tech-components-ledger-20261027/tech-components-ledger.md` §三 65 行）：采集窗口 2026-12-22T15:49–16:02Z，一路只读子代理逐行测量（gh api、npm view、PyPI json、官方 changelog），主会话抽核八行逐项一致。读数：发版 19 行、主干或标签前进 13 行、零变化 25 行、退役 7 行、复活观察 1 行；未采集 1 行（Sonic Harness，闭源无公开通道）。判级变动 3 行：addyosmani/agent-skills 🟢→🔴（0.6.19→0.6.20，锚后 41 个提交的增量未读）、agent-desktop 🟡→🟢（npm 与本机都是 1.4.1，12-11 记的「落后一版」解除）、Qwen Code 🟢→🔴（跨 minor v0.31.0，v0.30.3 后主干 1,200 个提交）。退役线复活检查 7 线零复活。节级修订落 §二-20 批注、§六 命令块、§七勘误 #33、§八变更日志。上一轮全量复测是 2026-12-17；12-20、12-21 两轮没有做全量复测（12-20 只做四线 tips 复测），本批补齐。证据存仓外 `/Volumes/nvme2230/home-lab/ledger-refresh-20261222/ledger-rows/`（`readings.json`、`REPORT.md`、`raw-*.txt`）。
 
 4. **跨阈值线的源码级 delta 调研**：待回填。
 
-5. **swarm-yuan 运行时注册表 R163**：22 行多通道查新（正门探针 `upstream-probe.sh --json` 加逐行 `npm view`、`git ls-remote` 复核）。版本轴上移动 9 行：graphify v0.9.130→0.9.132（PyPI）、claude-mem v17.16.1→17.18.1、ocr v1.14.16→1.15.0、openspec v2.4.1→2.4.2、codex-security npm-v0.14.1→0.15.1、ruflo v3.88.0→3.88.1、impeccable cli-v4.13.16→4.13.20、pi v1.10.0→v1.11.0、claude-code v2.1.353→2.1.355；零移动 11 行（GitNexus、comet、gsd-core、mattpocock-skills、diagram-design、superpowers、gstack、ECC、dsh、pua、semantica）；codegraph 基线仍是「未定」（上游已到 v1.6.7，watch 行只记读数）。进位与吸收裁决：待回填。
+5. **swarm-yuan 运行时注册表 R163**：22 行多通道查新（正门探针 `upstream-probe.sh --json` 加逐行 `npm view`、`git ls-remote` 复核）。版本轴上移动 9 行：graphify v0.9.130→0.9.132（PyPI）、claude-mem v17.16.1→17.18.1、ocr v1.14.16→1.15.0、openspec v2.4.1→2.4.2、codex-security npm-v0.14.1→0.15.1、ruflo v3.88.0→3.88.1、impeccable cli-v4.13.16→4.13.20、pi v1.10.0→v1.11.0、claude-code v2.1.353→2.1.355；零移动 11 行（GitNexus、comet、gsd-core、mattpocock-skills、diagram-design、superpowers、gstack、ECC、dsh、pua、semantica）；codegraph 基线仍是「未定」（上游已到 v1.6.7，watch 行只记读数）。探针报「漂移」的另 4 行是基线串带通道前缀或提交后缀造成的字符串假漂移（GitNexus、gsd-core、codex-cli、codex-security、gstack、dsh），逐行复核后不计。**吸收落地 0**：深度行 claude-mem、ocr、graphify 在新版下调用面不变；claude-code 是宿主接线行；其余是命令行接线或文档引用面。技能版本 v2.107.9→v2.107.10，轮记档 `skills/swarm-yuan/docs/research/R163-runtime-refresh.md`。
+   - **存量不一致同批订正**（盘点查出，都不是本批引入）：`scripts/offline-manifest.conf` 的数据行停在 R160，R161、R162 两轮只加了注记行，codex-security、ocr、claude-mem、claude-code-host、codex-host、comet 六行落后于注册表（这个对账测试只挂在全量档的技能全量面上，合并档与准出链都不跑）；R162 的注记与 CHANGELOG 写 graphify 进到 0.9.131，但提交 `75f44f228d` 没改注册表的 graphify 行；R162 轮记档缺建，上游变更日志缺 R161、R162 两条轮注；技能 README 版本徽章停在 v2.107.6。订正后对账测试读数「同步 10／显式豁免 0」。
 
 6. **hermes-agent 与 zcode 基线持平**。hermes-agent 上游 releases/latest 仍是 v1.0.8（2026-12-20T08:07:16Z，与钉版同提交），main 领先 1,236 个提交属 canary 流，按既定口径不跟；zcode 上游 main 头仍是 `82a618d4`（与钉版同提交，领先 0）。
 
-7. **载体链**：待回填。
+7. **载体链**：驾驶舱进 `0.8.48-studio.1`（底座升级后扩展序归 1），yuan 进 `v2.107.10`；`RELEASE-MANIFEST.json`、`RELEASE-NOTES.md`（「版本」节首行）、九份手册与研发指南、Windows 安装文档、离线模板说明、团队说明同步；守门夹具 `aistudio-complete-training-manual.test.ts` 的五值字面量随批更新；`npm run docs:check` 投影一致，`npm run release:check` 四模块对账全绿（发布批次 24 条身份绑定一致）。**载体存量不一致同批订正**（盘点查出）：`team/version.json` 的 `upstreamCommit` 停在 v1.0.7 的提交 `364f6582025`，与 base 1.0.8 不符，改为 v1.0.8 的 `a6a705983d7`，note 里两处都写「v1.0.8-team.1」的沿革句改正；`team/requirements.txt` 的注释仍写 v1.0.5；`RELEASE-MANIFEST.json` 的 `vendorBaseline` 文案仍写 v0.8.41 与 v1.0.2；数字总账 §C 六行表值自 2026-12-12 起没随载体进位（核对段每轮都写，表行没改；版本当前值守门只校验设计导读里的对齐句，不读总账本身）；`RELEASE-NOTES.md` 缺 v1.0.34、v1.0.35 两节，按两份发版规格的读数补写；完整培训稿 meta 行残留 team.1 与 v2.107.8；`docs/DESIGN.md` 当前基线段里夹着 12-17 轮的旧叙事句（「hermes-agent 最新发布 v1.0.5、与基线相同」），与同段前文矛盾，已改。
 
-8. **台账落表**：`vendor/VENDOR.md` 的 hermes-studio 行与批次批注；`docs/DESIGN.md` 当前基线段（DESIGN_SYNC: touched）；吸收总账 L059 轮次行。
+8. **台账落表**：`vendor/VENDOR.md` 的 hermes-studio 行与批次批注；`docs/DESIGN.md` 当前基线段（DESIGN_SYNC: touched）；数字总账 §C 六行表值与核对段；吸收总账 L059 轮次行与记档待定项。
+
+9. **本机已装的注册表工具备份后升级**（更新轮默认范围）：claude-mem 17.13.0→17.18.1、ocr 1.14.14→1.15.0、openspec 2.4.1→2.4.2、codex-security 0.13.0→0.15.1、ruflo 3.88.0→3.88.1、graphifyy 0.9.130→0.9.132（uv 工具，按精确钉值重装）、codex-cli 0.178.0→0.179.0；claude 2.1.355、comet 0.6.0、gitnexus 1.6.12 已是最新不动。升级前五个 npm 包打包备份并带校验和（`tools-upgrade/backups/`），升级后逐件读回版本并做 `--help` 冒烟，全过；全局包清单范围外零变化。安装通道的坑见决策 D10。
 
 ## 决策记录
 
@@ -49,6 +52,9 @@
 | D6 | 上游的设备自动登录、远程会话浏览与导入、远程终端随基线进位，不改默认值 | 上游默认：自动登录按设备单独设置，远程终端默认关闭、授权仅本次登录期间有效；本仓没有要改的消费面 | 新增了跨设备访问面：新端点要进契约登记与路由政策，权限与默认值在全量回归的安全面实测 |
 | D7 | 上游的 APIKey 启动迁移随基线进位 | 迁移范围窄：只改主机名恰为 `api.apikey.fan`、`api.apikey.fun`（及旧域名 `apikey.fun`）的地址，自定义主机不动，写前留备份；这是**默认行为变更**，首次启动会改写 Hermes 配置与 Studio 账号文件里的这几处地址 | 不想要这个行为的部署方只能事后从备份还原 |
 | D8 | 共用依赖实例按新锁文件重装，放在合入主干之后做 | axios 与 ws 的安全修复在锁文件里，不重装则运行中的服务端与构建出的前端包仍用旧版；共用实例是所有会话共享的资源，重装要等本批合入后在主检出做 | 重装的几分钟内其他工作树的测试会受影响（当前无其他在途工作树） |
+| D10 | 本机工具经官方源安装，不改用户级 npm 源配置 | 用户级 `~/.npmrc` 把源指到 npmmirror；刚发布的版本在镜像上还没有，`npm install` 报 notarget 而 `npm view` 正常。仓规写明「新装/重装一律走官方源」 | 只在安装命令上带 `--registry` 参数；用户终端里的默认源没动 |
+| D11 | 团队包钉版值本轮不动，基准环境失效记档待裁决 | `team/requirements-tools.txt` 写明钉值等于宿主 `~/.hermes/legacy/venv.py311` 的实测版本；该环境 12-15 之后只剩 48 个包，14 个钉版工具里 12 个已不在里面；宿主现行运行时是 `~/.hermes/hermes-agent/.venv`（Python 3.14.7，117 个包），其中 aiohttp 3.14.5、cryptography 50.0.2、requests 2.34.2 高于钉值。换基准并重定钉值是部署口径变更 | 钉值与现行环境不一致的状态继续存在，直到裁决 |
+| D12 | 台账存量不一致在本批订正，守门缺口另记 | 这些不一致都是机械核对能发现的（版本串对账、表行与核对段对账）；本批只订正数据，不新增守门（新增机制须在机制预算登记并配对退役项） | 同类不一致还可能再出现，守门缺口记吸收总账待定项 |
 | D9 | 推送不在本批 | 用户指令里推送是发版那一步的动作；本批只合入本地主干 | 本地主干领先远端，待发版批 |
 
 决策只记在本节（`.swarm-yuan/decisions.jsonl` 已退役）。
