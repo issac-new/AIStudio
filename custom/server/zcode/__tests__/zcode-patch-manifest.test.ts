@@ -89,7 +89,7 @@ describe('diffGitSections：两种文件头写法都认', () => {
     expect(diffGitSections(text).map((s) => s.to)).toEqual(['x/one.ts', 'x/two.ts'])
   })
 
-  it('patches/series 在册补丁全量解析：文件头段数=992（2026-12-23 补丁 837 入册后；此前 990；R161 前 989；agent v1.0.6 变基 118/404 两枚随 hermes_yaml 迁移各增 1 段；v1.0.7→v1.0.8 双跳变基与 395/397 兼容修复重生成后 2026-12-21 实测 991）', () => {
+  it('patches/series 在册补丁全量解析：文件头段数=994（2026-12-23 补丁 313 补回客户端接线后；此前 992＝补丁 837 入册后；R161 前 989；agent v1.0.6 变基 118/404 两枚随 hermes_yaml 迁移各增 1 段；v1.0.7→v1.0.8 双跳变基与 395/397 兼容修复重生成后 2026-12-21 实测 991）', () => {
     const series = readFileSync(resolve(PATCHES_DIR, 'series'), 'utf8')
       .split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'))
     expect(series.length).toBe(515)
@@ -116,7 +116,9 @@ describe('diffGitSections：两种文件头写法都认', () => {
     //           该补丁整条变基后成空提交）
     //         + 2 补丁 837（studio 生产依赖安全收尾：package.json 的 overrides 与 package-lock.json 两段；
     //           台账全量刷新批 2026-12-23）
+    //         + 2 补丁 313（排队消息编辑与拖拽的客户端接线补回：聊天状态仓库与消息列表两个文件各增一段；
+    //           复盘改进批 2026-12-23，规格 2026-12-23-full-retro-guards-isolation 变更 5）
     //         series 变更时随实数更新）
-    expect(sections).toBe(992)
+    expect(sections).toBe(994)
   })
 })

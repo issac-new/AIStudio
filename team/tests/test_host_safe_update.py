@@ -503,6 +503,10 @@ class Host:
             "HSU_DRAIN_POLL": "1",
             "HSU_RESTART_WAIT": "5",
             "HSU_STATUS_WAIT": "2",
+            # 阈值不随真机磁盘余量浮动：夹具的检出树在临时目录里，脚本查的是它所在盘的真实可用空间，
+            # 系统盘长期不足 10 GB 时整套用例在预检就被拒（2026-12-19、12-23 两次环境红，44 例）。
+            # 测阈值本身的用例自己传值。
+            "HSU_MIN_FREE_GB": "0",
         })
         base.update(extra)
         return base
