@@ -134,6 +134,8 @@ export interface ClaimGroupResult {
   subjectKey: string
   resolved: boolean
   chosenClaimIds: string[]
+  /** 当前有效展示候选 id（所有非排除候选；同值佐证与未决候选均保留，被取代项不在内）。 */
+  activeClaimIds: string[]
   bodySentences: string[]
   resolutionBasis: string
 }
