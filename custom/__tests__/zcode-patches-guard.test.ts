@@ -84,11 +84,21 @@ describe('zcode-patches 受管机制（R2 守门）', () => {
   // 016（2026-12-04，挂账 N38-1）起同一选择器后序补丁覆盖前序：016 把 013 钉的 dompurify@3 与
   // node-forge@1 改到修复版本。按序列顺序收集，后写覆盖先写，只对最终生效的那一条断言；
   // 被覆盖的旧版本若还在树里，说明后序补丁没打上。
+  // 021（2026-12-22，用户裁决 1A 依赖安全批）沿用同一做法：既有钉值不改原补丁（已注入的树反向
+  // 应用要靠原补丁哈希），由后序补丁覆盖。被覆盖过的选择器在 OVERRIDDEN_BY_LATER_DEPS_PATCH 逐个点名。
   it('注入态：依赖安全刷新（序列里全部 deps 类补丁）的覆盖项已在 zcode 树的 package.json 与锁文件里（补丁只在干净树上生效一次；同一选择器后序覆盖前序）', () => {
     const depsPatches = series.filter((p) => /^0\d{2}-deps-.*\.patch$/.test(p))
     expect(depsPatches.some((p) => p.startsWith('013-')), 'series 未登记 013').toBe(true)
     expect(depsPatches.some((p) => p.startsWith('014-')), 'series 未登记 014').toBe(true)
     expect(depsPatches.some((p) => p.startsWith('016-')), 'series 未登记 016').toBe(true)
+    expect(depsPatches.some((p) => p.startsWith('021-')), 'series 未登记 021').toBe(true)
+    // 被后序依赖类补丁以 + 行重写过的选择器：dompurify@3、node-forge@1 由 016 覆盖 013；tar@7、protobufjs@7（013）与
+    // vite@7、vite@8、fast-xml-parser@5（014）由 021 抬到修复版本；@ai-sdk/provider-utils@4 的值未被 021 改动
+    //（仍是 013 换血批定的 4.0.69），它出现在 021 的 + 行里只因新增行接在它后面、行尾多了逗号——按 + 行计数它同样
+    // 算一次重写，故在此点名。多一个被覆盖的选择器就要在这里点名：去重差值随之变化，漏登记会让本断言红。
+    const OVERRIDDEN_BY_LATER_DEPS_PATCH = new Set([
+      'dompurify@3', 'node-forge@1', 'tar@7', 'protobufjs@7', 'vite@7', 'vite@8', 'fast-xml-parser@5', '@ai-sdk/provider-utils@4',
+    ])
     let total = 0
     if (!existsSync(resolve(ZCODE_ROOT, 'package.json'))) return // zcode 树不存在时跳过（未克隆环境）
     const injected = existsSync(resolve(ZCODE_ROOT, 'packages/zcode-cua/node-backend.js'))
@@ -109,7 +119,17 @@ describe('zcode-patches 受管机制（R2 守门）', () => {
       }
     }
     expect(total, '依赖类补丁的覆盖项总数').toBeGreaterThan(40)
-    expect(effective.size, '去重后的覆盖项数').toBe(total - 2) // dompurify@3 与 node-forge@1 各被 016 覆盖一次
+    // 写过同一选择器的依赖类补丁数之和 = 覆盖项总行数；去重后每个被覆盖的选择器只算一次
+    const writtenBy = new Map<string, number>()
+    for (const patchName of depsPatches) {
+      const text = readOverlay(`zcode-patches/${patchName}`)
+      const manifestHunk = text.slice(text.indexOf('diff --git a/package.json '), text.indexOf('diff --git a/pnpm-lock.yaml '))
+      const overridesHunk = manifestHunk.slice(0, manifestHunk.indexOf('patchedDependencies') === -1 ? undefined : manifestHunk.indexOf('"patchedDependencies": {'))
+      for (const m of overridesHunk.matchAll(/^\+\s+"([^"]+)": "([^"]+)",?$/gm)) writtenBy.set(m[1], (writtenBy.get(m[1]) ?? 0) + 1)
+    }
+    const overridden = [...writtenBy].filter(([, n]) => n > 1).map(([s]) => s).sort()
+    expect(overridden, '被后序依赖类补丁覆盖的选择器清单变了：新覆盖一个要在 OVERRIDDEN_BY_LATER_DEPS_PATCH 点名').toEqual([...OVERRIDDEN_BY_LATER_DEPS_PATCH].sort())
+    expect(effective.size, '去重后的覆盖项数').toBe(total - OVERRIDDEN_BY_LATER_DEPS_PATCH.size)
     for (const [selector, { version, patch }] of effective) {
       const inManifest = manifest.includes(`${JSON.stringify(selector)}: ${JSON.stringify(version)}`)
       // 锁文件顶部 overrides 段按 YAML 单引号记选择器

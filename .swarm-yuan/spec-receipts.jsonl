@@ -914,3 +914,6 @@
 {"at":"2026-12-22T05:44:15Z","spec":"docs/superpowers/specs/2026-12-22-openviking-team-context-absorption.md","receipt":"b245759d6f0fbb295adfbe0aa866780b1ff0d3d9","commit":"9e70054342"}
 {"at":"2026-12-22T05:44:29Z","spec":"docs/superpowers/specs/2026-12-22-openviking-team-context-absorption.md","receipt":"bf613e73f1fbf9285d1b1a8c0e30917527434791","commit":"17fc78b4dc"}
 {"at":"2026-12-22T06:22:41Z","spec":"docs/superpowers/specs/2026-12-22-openviking-team-context-absorption.md","receipt":"2423a2dd87c8402f4a99325294b27fbd65232f9c","commit":"da507beff5"}
+{"at":"2026-12-22T15:49:28Z","spec":"docs/superpowers/specs/2026-12-22-ycode-deps-security-refresh.md","receipt":"d50b3f5c3e1f3af1b4e76b23026a7c0ce9215df9","commit":"2738b62847"}
+{"at":"2026-12-22T16:07:00Z","spec":"docs/superpowers/specs/2026-12-22-ycode-deps-security-refresh.md","receipt":"8ba9217682ae3dd5dfc098c0a87039188c2c90f7","commit":"cce9a94ba9"}
+{"at":"2026-12-22T16:22:07Z","spec":"docs/superpowers/specs/2026-12-22-ycode-deps-security-refresh.md","receipt":"e4649b4d0aaf0d7545d81b567d4f3d5a6adb7dc1","commit":"6a273b9d05"}
