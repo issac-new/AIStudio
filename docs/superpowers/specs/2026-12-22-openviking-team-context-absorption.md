@@ -224,7 +224,18 @@
 - **密钥闸全字段与规则绕过（P1-2、P1-3）**：`shareItem` 对 `text`、`value`、`subjectKey`、`ownerTag`、`lineageKey`、`sourceRef` 全部字段跑密钥闸；非属主投影与编译输入对元数据字段再过 PII 掩码。密钥正则补 `DB_PASSWORD`/`export API_KEY` 等下划线前缀键名（阈值 6 位），`isNonSecretReference` 要求整串 `${VAR}`/`<...>`/`***` 闭合才豁免、纯 hex 串不当环境变量名豁免。所有跨域复用方（含 `process-index` 的 spec/总账/debt 三源）统一走 `share-safety` 同一密钥规则族。
 - **人工记录保全与裁决准确（P1-4、P2-8）**：人工记录不再按 `match_text` 互相去重；部分取代后的未决统计与正文列举只用剩余候选，被取代旧说法不复活进争议列表。`hasHumanRecords` 优先按结构化尾注 `humanCount` 判定（正文提到标记串不误判），尾注损坏时只在尾注片段内保守匹配。
 - **编译状态与回滚诚实（P1-5、P1-6、P2-5、P2-6）**：见上方「异常与恢复」更新后的错误码与 `skippedPages`/`unresolvedConflicts` 基线口径；`sourceHashes` 改为哈希 `CompileSourceEntry` 全规范化字段，改 `lineageKey` 等不再误报 noop。`rollbackSnapshot` 对每个文件、目录、基线独立捕获继续恢复并汇总失败清单。
-- **边界与解析加固（P2-1、P2-2、P2-3、P2-4、P2-9、P2-10、P2-11、P2-12）**：`localOperator` 只对无登录用户兜底、显式 `status` 非 `active` 拒绝、`shareItem` 内部也查 `canUseTeamKey`；`value` 等字段加上限（超限 400、超大请求体传输层 413）；frontmatter `title`/`description` 统一 `JSON.stringify` 双引号 YAML 标量防 YAML 注入；`namespaceDirOf` 改单射编码（`alice@corp` 与 `alice_corp` 目录永不碰撞）；表格切列识别反引号内管道与转义 `\|`、提取补「推翻」、`debt` 行号改顺序游标精确匹配 id；`pool.json` 损坏时写请求兜底 500（参数错仍 400）。客户端第 3 小节真正渲染近期决策与被否备选列表（不只计数），切作用域或写操作同步刷新三层视图并收起旧 L2 摘录防错位，接入 `/compile-status` 显示基线状态。
+- **边界与解析加固（P2-1、P2-2、P2-3、P2-4、P2-5、P2-6、P2-8、P2-9、P2-10、P2-11、P2-12；P2-7 经复验重构见下）**：`localOperator` 只对无登录用户兜底、显式 `status` 非 `active` 拒绝、`shareItem` 内部也查 `canUseTeamKey`；`value` 等字段加上限（超限 400、超大请求体传输层 413）；frontmatter `title`/`description` 统一 `JSON.stringify` 双引号 YAML 标量防 YAML 注入；`namespaceDirOf` 改单射编码（`alice@corp` 与 `alice_corp` 目录永不碰撞）；表格切列识别反引号内管道与转义 `\|`、提取补「推翻」、`debt` 行号改顺序游标精确匹配 id；`pool.json` 损坏时写请求兜底 500（参数错仍 400）。客户端第 3 小节真正渲染近期决策与被否备选列表（不只计数），切作用域或写操作同步刷新三层视图并收起旧 L2 摘录防错位，接入 `/compile-status` 显示基线状态。
+
+### 7. 蓝军复验后续收敛（第二轮审查）
+
+第二轮复验确认上轮 P0-1 与 P1-1 至 P1-6 全部真正修好，另查出 P2-7 接线新引入的一处 P1 回归（编号 N-1）与几条小项，本批已全部处理：
+
+- **N-1（P1，链式取代拆散页与旧说法复活）**：原因是 `subjectKey` 同时被当作「主张冲突组键」和「Wiki 页分组键」，且逐边循环覆写 `target.subjectKey` 把 `D2 推翻 D1、D4 推翻 D2` 拆散，编译器又无条件把整组全写进「当前有效陈述」。修复：① `CompileSourceEntry` 增加独立 `claimGroupKey`，与 `subjectKey`/`topic` 解耦；② `wiki-compiler` 的 decision 页固定按 `topic`（规格 slug）分组成 `decision/<规格 slug>.md`；③ `context-share-controller` 用并查集按同规格真实 `D` 编号显式取代边求连通分量（根取字典序最小 key），整组赋同一个 `claimGroupKey` 与 `value`，有向 `supersedeKeys` 指向被取代目标 key；④ `claim-resolution.resolveSubjectConflicts` 返回 `activeKeys`（已消解组只含 `chosenClaimIds` 胜出项，未决组含全部有效候选），编译器「当前有效陈述」只写 `activeKeys` 内条目，被取代项单列「已被取代的旧说法（历史留痕）」小节，绝不混进当前结论；⑤ `sourceHashes` 纳入 `claimGroupKey`。回归测试 `n-fixes.test.ts` 覆盖三节点链与简单对。
+- **N-2（ownerTag PII 掩码漏点）**：`compile-inputs.ts` 对 `ownerTag` 补 `maskPii`，尾注 `owner` 字段不再出现明文手机号。
+- **N-3（debt 行号定位漏项）**：`parseDebtRegister` 改为一次遍历全部行用全局 `matchAll` 提取 `"id": <JSON 字符串或数值>` 精确建 `id → 行号` 映射（去掉末尾逗号/括号限制与逐行游标跳跃），兼容 `id` 在末字段无逗号与单行紧凑多对象，同时保持 `id='2'` 与 `'12'` 精确区分；`store.ts` `makeJsonLineLookup` 同步改 `matchAll`。
+- **N-4（回滚重写未改动文件造成假恢复失败）**：`rollbackSnapshot` 第 1 步先读磁盘内容比对快照，逐字相同即跳过 `atomicWriteText`（保留原 inode/mtime）；真实 `0o555` 只读目录测试证明零字节改动时不误报 `compile_rollback_failed`，而返回 `compile_write_rolled_back`。
+- **N-5（L1 占位行号与 `l2Refs` 类型口径）**：`LayerItem` 增加 `omitLineSuffix`，池来源标签条目在 L1 显示为 `来源：<sourceRef>` 不拼 `:1-1` 占位行号；`/layers` 的 `l2Refs` 返回与 `/layers/l2` 片段一致的 `startLine`/`endLine`（1 起至实际行数）。
+- **N-6（一致性收尾）**：`viewerContextOf` 的 `isSuperAdmin`/`allTeams` 与 `canUseTeamKey` 统一排除显式非 `active` 状态；`shareItem` 的 `opts.user` 在 TS 类型改为必传键（本地单机兜底显式传 `null` 加 `localOperator: true`）；`match_text` 口径补充说明：本仓沿上游脚本做的是「给定字符串在剔除 frontmatter 与屏蔽 HTML 注释后的正文中逐字子串包含」（`includes`），调用方与编译器提供完整句作为锚点，不做句法边界切分（上游同款语义，避免误拒带标点锚句）。公开分发总账严守内部标识红线：不写内部看板卡号，提案出处统一锚定落地提交号 `f9d99b9e31`（修正了首轮把卡号写进公开 `team/` 总账导致的守门红）。
 
 ## 决策记录
 
