@@ -9,7 +9,7 @@
 
 - 阻断项是 parse5 的 `GHSA-wp8c-jm64-5g84`（CVE-2026-133245，高危，2026-11-19 发布）：两个连续低位代理项（U+DC00 U+DC00）被当成一对解码，得到越界码点 0x110000，`parse`、`parseFragment` 与流式入口抛未捕获 `RangeError`，进程崩溃。影响范围 `>=7.0.0 <8.1.1`。
 - 受影响版本 7.3.0 在锁文件里有两条引入路径：
-  - 直接依赖：`packages/design-runtime` 钉 7.3.0。设计运行时用 `parse` 带位置信息解析设计产出的 HTML（`src/sourceEdit.ts:47` 与 `:273`，只用 `parse` 与两个类型），是产品内唯一真实调用方，解析对象会受模型输出影响。
+  - 直接依赖：`packages/design-runtime` 钉 7.3.0。设计运行时用 `parse` 带位置信息解析设计产出的 HTML（`src/sourceEdit.ts:47` 与 `:273`，只用 `parse` 与两个类型），是产品内唯一导入 parse5 的文件。它导出的五个函数经包入口转出口，产品代码里的引用方只有一处：界面包的 React 钩子 `packages/ui/src/browser-use/useBrowserDesignSourceWriter.ts`（浏览器设计模式的属性面板写回源文件，解析对象是模型改写过的页面源码）。引擎服务端打包产物与部署位分叉 CLI 包里既没有 parse5，也没有这段消费方代码；界面那条路径上 parse5 是运行时从 `node_modules` 加载的，修复落到磁盘靠按新锁文件重装依赖（核实读数见「验证」第 19 项）。
   - 传递依赖：cheerio 1.2.0、hast-util-from-html 2.0.3、hast-util-raw 9.1.0 都声明 parse5 ^7。
 - cheerio 最新版 1.2.0 仍声明 parse5 ^7.3.0。只把 design-runtime 升到 8.1.1，7.3.0 仍留在依赖图里，通告不会消。
 
@@ -74,7 +74,7 @@
 
 ## 验证
 
-以下读数均为 2026-12-22 实跑采集。
+以下读数均为 2026-12-22 至 12-23 实跑采集。
 
 1. 漏洞触发条件复现（外置沙箱，cheerio 1.2.0 配 parse5 7.3.0）：`load('<p>\uDC00\uDC00</p>').html()` 抛 `RangeError: Invalid code point 1114112`；四个入口（整页、片段、原生 `parse`、原生 `parseFragment`）全部抛错。同一输入在 parse5 8.1.1 上四个入口全部不抛。
 2. 行为对照（同上沙箱）：39 个场景，35 项摘要值相同，4 项不同（1 项漏洞修复、3 项属性值尖括号转义）；零探针报错。探针第一版有三处自身问题，订正后才取得本读数：候选沙箱最初只把 parse5 8.1.1 装成顶层依赖、cheerio 仍解析到 7.3.0（假等价）；沙箱 pnpm 版本比仓库的新、忽略了 `pnpm.overrides`；版本读取在隔离布局下读不到（改为从磁盘路径读实际加载的文件）。
@@ -94,6 +94,7 @@
 16. 引擎五面（类型检查、工程测试、库表契约、静态检查、分叉 CLI 构建与装载）在同一棵树上逐面全部通过。
 17. 合并档回归（`npm run regress -- --scope merge`）：**未执行**。回归入口的负载闸等了 600 秒，1 分钟负载一直在 32 至 202 之间（上限 30；另一会话启动了 Docker 容器栈并在拉镜像），按环境不满足退出码 2。没有改走全量 `npm test` 或直接 `npx vitest run` 绕过入口。
 18. 合入前的替代验证（仓规允许的单目录直跑，两路并发）：`custom/__tests__` 47 文件 381 例、`scripts/__tests__` 54 文件 611 例，全部通过。本批不改任何服务端与客户端源码，受影响面就是这两个目录里的治理守门（补丁序列、发布清单、机制预算、文档索引、培训材料）。全量根测试面的其余部分（服务端与客户端单元测试）与构建面在本批合入前没有取得读数；用户知情后裁决合入。合并档回归在机器负载回落后补跑，读数补记在本节。
+19. 漏洞代码落点核实（2026-12-23 合入后在主检出只读采集）。取 parse5 分词器的五个错误码字符串作指纹（`control-character-in-input-stream`、`noncharacter-in-input-stream`、`surrogate-in-input-stream`、`unexpected-null-character`、`unknown-named-character-reference`），在 parse5 7.3.0 的发行文件里命中 4 个文件、在 8.1.1 里命中 2 个文件。同一组指纹在部署位分叉 CLI 包 `~/.hermes/ycode/zcode.cjs`（2026-12-09 构建，31.9 MB）、工作树新构建的同名包、主检出 zcode 树八条产物线（design-runtime、formal-proof、provider、server、services、shared、ui、zcode-server-cli）的全部 3297 个构建文件里命中数都是 0。构建文件里与 parse5 有关的只有一处外部导入（`packages/design-runtime/dist/sourceEdit.js` 第 1 行）；含消费方代码的构建文件只有 4 个（design-runtime 的 `index.js` 与 `sourceEdit.js`、ui 的 `browser-use/useBrowserDesignMode.js` 与 `useBrowserDesignSourceWriter.js`），服务端产物与部署位 CLI 包里没有。所以本机现有产物没有执行 parse5 的路径；主检出安装树 `vendor/zcode/node_modules` 里的 parse5 仍是 7.3.0（entities 8.0.0、hast-util-from-html 2.0.3、hast-util-raw 9.1.0），由引擎脚本的 `deps`／`ensure` 按锁文件摘要判定未就绪后重装，回归矩阵引擎面的准备步会走到它。021 抬值的其余包里，部署位 CLI 包含 protobufjs 与 semver 的代码（指纹在包源码里命中 9 与 2 个文件，在部署位包里命中 44 与 3 处），不含 cheerio、tar、fast-xml-parser、http-cache-semantics、vite。本项前两轮读数无效，订正后才取得：`git grep -E` 不支持 `\b` 词边界，首轮「五个函数零引用」是假阴性，以定义文件作阳性对照后查出界面钩子；`grep -r` 与被包装的 `find` 不跟随指向外置盘的 `dist` 符号链接，首轮产物扫描一个文件都没遍历到。
 
 ## 任务卡七项
 
