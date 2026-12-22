@@ -976,6 +976,7 @@
 - [2026-12-22-openviking-team-context-absorption.md](../superpowers/specs/2026-12-22-openviking-team-context-absorption.md)
 - [2026-12-22-taskcard-return-l058-push.md](../superpowers/specs/2026-12-22-taskcard-return-l058-push.md)
 - [2026-12-22-ycode-deps-security-refresh.md](../superpowers/specs/2026-12-22-ycode-deps-security-refresh.md)
+- [2026-12-22-tech-ledger-refresh-studio-v0848.md](../superpowers/specs/2026-12-22-tech-ledger-refresh-studio-v0848.md)
 
 ## archive（2 份，不计入上述根目录）
 归档文件只承担历史保留作用。`README.md` 说明归档范围，V2 运行手册描述旧拓扑与旧流程，均不得据此指导当前实现。
