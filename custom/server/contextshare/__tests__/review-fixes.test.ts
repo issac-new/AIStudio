@@ -184,22 +184,33 @@ describe('蓝军审查 P0 与 P1 回归', () => {
     }
   })
 
-  it('P1-2 value/subjectKey 等所有外发字段都过密钥闸，PII 在非属主视图与编译里被掩码', async () => {
-    const badVal = 'sk-proj-1234567890abcdefghijklmnopQRSTUVWXYZ'
-    const badSubj = 'password=SuperSecretPass777'
-    const c = await call('alice', 'POST', '/api/harness/context-share/pool', {
-      kind: 'fact', text: '普通描述', sourceRef: 's2', value: badVal, subjectKey: badSubj,
-    })
-    expect(c.status).toBe(201)
-    const id = (c.json.item as { id: string }).id
-    const sh = await call('alice', 'POST', `/api/harness/context-share/pool/${id}/share`, { teamKey: 'team-a' })
-    expect(sh.status).toBe(422)
-    expect(sh.json.code).toBe('secret_in_text')
-    expect(sh.text).not.toContain(badVal)
-    expect(sh.text).not.toContain('SuperSecretPass777')
+  it('P1-2 每个外发字段单独携带密钥都各自被 422 拒绝（逐字段独立断言防交叉掩盖）', async () => {
+    const secretVal = 'sk-proj-1234567890abcdefghijklmnopQRSTUVWXYZ'
+    const secretFieldCases: Array<[string, unknown]> = [
+      ['value', secretVal],
+      ['subjectKey', 'password=SuperSecretPass777'],
+      ['ownerTag', secretVal],
+      ['lineageKey', secretVal],
+    ]
+    for (const [field, payloadVal] of secretFieldCases) {
+      const c = await call('alice', 'POST', '/api/harness/context-share/pool', {
+        kind: 'fact', text: '干净正文无密钥', sourceRef: 'clean-src', [field]: payloadVal,
+      })
+      expect(c.status, field).toBe(201)
+      const id = (c.json.item as { id: string }).id
+      const sh = await call('alice', 'POST', `/api/harness/context-share/pool/${id}/share`, { teamKey: 'team-a' })
+      expect(sh.status, field).toBe(422)
+      expect(sh.json.code, field).toBe('secret_in_text')
+      expect(sh.text).not.toContain(secretVal)
+      expect(sh.text).not.toContain('SuperSecretPass777')
+      const items = await call('alice', 'GET', '/api/harness/context-share/pool?visibilityScope=mine&q=干净正文')
+      const mineList = items.json.items as Array<{ id: string; visibility: string }>
+      expect(mineList.find((x) => x.id === id)?.visibility, field).toBe('private')
+    }
 
     // 直接调 shareItem 缺 user 上下文时 fail-closed
-    expect(() => shareItem({ id: 'u-alice', username: 'alice', role: 'user' }, id, { teamKey: 'team-a' })).toThrowError()
+    const cleanItem = createPrivateItem({ id: 'u-alice', username: 'alice', role: 'user' }, { kind: 'fact', text: '干净条目供 store 测试', sourceRef: 's9' })
+    expect(() => shareItem({ id: 'u-alice', username: 'alice', role: 'user' }, cleanItem.id, { teamKey: 'team-a' })).toThrowError()
 
     // value 带手机号（非密钥）共享后，Bob 的 /pool 与编译产物均不含手机号原值
     const c2 = await call('alice', 'POST', '/api/harness/context-share/pool', {
@@ -211,7 +222,6 @@ describe('蓝军审查 P0 与 P1 回归', () => {
     const bobPool = await call('bob', 'GET', '/api/harness/context-share/pool?visibilityScope=team')
     expect(bobPool.text).toContain('***')
     expect(bobPool.text).not.toContain('13912345678')
-    // 编译用可见来源（此处 bob 编译 team-a 共享源，源文件在 pool.json 内可核）
     const comp = await call('bob', 'POST', '/api/harness/context-share/compile', { name: 'piiwiki', profile: 'team-playbook', teamKey: 'team-a' })
     expect(comp.status).toBe(200)
     const outDir = (comp.json.result as { outputDir: string }).outputDir

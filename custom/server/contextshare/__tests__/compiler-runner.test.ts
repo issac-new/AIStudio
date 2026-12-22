@@ -13,7 +13,7 @@ import {
   bodyWithoutTrailer,
 } from '../conflict-contract'
 import { namespaceDirOf } from '../namespace-guard'
-import { jsonRecordLineAnchor } from '../store'
+import { makeJsonLineLookup } from '../store'
 import type { CompileSourceEntry, ContextConflict, ContextItem } from '../types'
 
 let storeDir = ''
@@ -286,8 +286,9 @@ describe('compile-runner 执行与回滚', () => {
     const selected = selectSharedPoolItems(items, 'team-1')
     expect(selected).toHaveLength(1)
     const entries: CompileSourceEntry[] = []
+    const lineOf = makeJsonLineLookup(poolFile)
     for (const item of selected) {
-      const anchor = jsonRecordLineAnchor(poolFile, item.id)
+      const anchor = lineOf(item.id)
       expect(anchor).not.toBeNull()
       entries.push(poolEntryOf(item, anchor ?? { path: poolFile, line: 1 }))
     }
