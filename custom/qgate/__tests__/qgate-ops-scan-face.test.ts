@@ -22,6 +22,11 @@ function makeHugeWorkspace(): string {
   return ws
 }
 
+/** 大仓夹具用例的超时：每条用例都在临时目录里造 5001 个文件再整树走读，是 I/O 型用例，
+ *  不适用单元测试 5 秒缺省（2026-12-23 v1.0.36 发版轮实录：临时目录在外置盘、机器高负载时
+ *  6.7 秒超时假红；判据是走读面的截断与剪枝行为，不是耗时）。 */
+const HUGE_WS_TIMEOUT_MS = 30_000
+
 function opsExecutor(over: Partial<ExecutorSpec> & { mode: string; evidenceType?: string }): ExecutorSpec {
   return {
     id: 'e1',
@@ -45,7 +50,7 @@ describe('conventions 走读面（round-2：截断 fail-closed + 字面根剪枝
       expect(ev.result).toBe('error')
       expect(ev.summary).toContain('truncated')
     } finally { rmSync(ws, { recursive: true, force: true }) }
-  })
+  }, HUGE_WS_TIMEOUT_MS)
 
   it('规则 paths 字面根（custom/**）→ bulk/ 整树剪枝、走读完整不触顶 → 正常判定（非 error）', async () => {
     const ws = makeHugeWorkspace()
@@ -59,7 +64,7 @@ describe('conventions 走读面（round-2：截断 fail-closed + 字面根剪枝
       expect(ev.result).not.toBe('error')
       expect(ev.result).toBe('pass') // custom 面内 0 命中——完整面上的干净才是证据
     } finally { rmSync(ws, { recursive: true, force: true }) }
-  })
+  }, HUGE_WS_TIMEOUT_MS)
 })
 
 describe('writing-style 走读面（round-2：同口径）', () => {
@@ -76,7 +81,7 @@ describe('writing-style 走读面（round-2：同口径）', () => {
       })
       expect(pruned.result).not.toBe('error')
     } finally { rmSync(ws, { recursive: true, force: true }) }
-  })
+  }, HUGE_WS_TIMEOUT_MS)
 })
 
 describe('symbols 走读面（Task 10 已修，回归锚定）', () => {
@@ -94,7 +99,7 @@ describe('symbols 走读面（Task 10 已修，回归锚定）', () => {
       expect(bare.result).toBe('error')
       expect(bare.summary).toContain('truncated')
     } finally { rmSync(ws, { recursive: true, force: true }) }
-  })
+  }, HUGE_WS_TIMEOUT_MS)
 })
 
 // 2026-11-22 发版轮实录回归：相对 .json 导入的数据文件不在 scanGlobs 扫描宇宙内，
