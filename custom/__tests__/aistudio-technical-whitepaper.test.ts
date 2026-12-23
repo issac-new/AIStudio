@@ -120,7 +120,7 @@ describe('AIStudio 技术白皮书', () => {
       'docs/DESIGN.md:941-952': '### 3.10 五类治理接',
       'docs/DESIGN.md:542-632': '### 3.1 分层协作与总',
       'docs/DESIGN.md:749-796': '### 3.6 编排域（su',
-      'docs/DESIGN.md:893-938': '### 3.9 权威数据源与',
+      'docs/DESIGN.md:893-939': '### 3.9 权威数据源与',
       'custom/server/orchestrator/admission.ts:21-35': '/** 缺省单元：名单内且明',
       'docs/DESIGN.md:306-358': '### 2.5 全流程推演',
       'docs/USAGE.md:55-95': '## 2、三种工作模式怎么走',

@@ -151,7 +151,7 @@ Source（来源声明）
 
 接入方式分 `off`、`observe`、`auto`，默认 `observe`。订阅只给上下文，不授权；只有明确准入且 `accept` 才进入工单引用。看板管工单与执行，loop 管单工单内部图，编排层不复制这两套状态机。
 
-**证据出处**：`docs/DESIGN.md:542-632`（三层职责）、`docs/DESIGN.md:749-796`（编排对象链）、`docs/DESIGN.md:893-938`（权威数据与跨域契约）、`custom/server/orchestrator/admission.ts:21-35`（准入方式）。
+**证据出处**：`docs/DESIGN.md:542-632`（三层职责）、`docs/DESIGN.md:749-796`（编排对象链）、`docs/DESIGN.md:893-939`（权威数据与跨域契约）、`custom/server/orchestrator/admission.ts:21-35`（准入方式）。
 
 ---
 
