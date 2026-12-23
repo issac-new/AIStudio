@@ -942,3 +942,9 @@
 {"at":"2026-12-23T00:35:14Z","spec":"docs/superpowers/specs/2026-12-22-ycode-deps-security-refresh.md","receipt":"7daf5f0afabffba4d4f8948a3e3cd3a2dc3c3b81","commit":"12e6dac85c"}
 {"at":"2026-12-23T01:28:17Z","spec":"docs/superpowers/specs/2026-12-23-full-retro-guards-isolation.md","receipt":"3cb97e72e33305f25ed445b7a9a543d498b063a5","commit":"0123de997b"}
 {"at":"2026-12-23T01:28:33Z","spec":"docs/superpowers/specs/2026-12-22-tech-ledger-refresh-studio-v0848.md","receipt":"6bd7dea74abe24533c66c032df3e8595fbe0b8fd","commit":"86da06dfb5"}
+{"at":"2026-12-23T02:03:57Z","spec":"docs/superpowers/specs/2026-12-23-full-regression-and-fixes.md","receipt":"ad34ee22cdcce39f9f191044819e296e423f3c65","commit":"05ca8f8307"}
+{"at":"2026-12-23T02:12:08Z","spec":"docs/superpowers/specs/2026-12-23-full-regression-and-fixes.md","receipt":"752a846147d12115a2497262022621c8f3a74818","commit":"a3156bc1d3"}
+{"at":"2026-12-23T03:01:10Z","spec":"docs/superpowers/specs/2026-12-23-full-regression-and-fixes.md","receipt":"931264a4964ec39770a786bea75b1a2f7c3a9c83","commit":"a742b6d173"}
+{"at":"2026-12-23T04:15:33Z","spec":"docs/superpowers/specs/2026-12-23-full-regression-and-fixes.md","receipt":"a2c70020be379e08ab61e94ee497846abd1a11e5","commit":"f02ce9471b"}
+{"at":"2026-12-23T04:55:28Z","spec":"docs/superpowers/specs/2026-12-23-full-regression-and-fixes.md","receipt":"c21671a9670840d9406b8af38b5e2990e8c834f0","commit":"d3448bb697"}
+{"at":"2026-12-23T05:42:02Z","spec":"docs/superpowers/specs/2026-12-23-full-regression-and-fixes.md","receipt":"91f9a70898f75d6fa5187b362829e6cf2a17044c","commit":"bbc56e8cb0"}

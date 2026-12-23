@@ -382,4 +382,31 @@ echo '{"hook_event_name":"PostToolUse","tool_name":"Bash","tool_input":{"command
 [[ -f "$TMP/p36/.swarm-yuan/.gate-fail-flag" ]] \
   && ok "态37 precheck --doctor（非门禁调用）rc=0 不清 flag" || bad "态37 doctor 误清 flag"
 
+# 态38（2026-12-23 回归修复批）：cwd 在 git 工作树的子目录里、顶层已有 .swarm-yuan/——旗标按顶层读
+# （子目录里的写操作照样拦），留痕落顶层，子目录里不得建出 .swarm-yuan/。旧实现两项都反：
+# 旗标从子目录读、读不到即放行（cd 一下就绕过拦截），留痕建在子目录里（实录：vendor/zcode/ 下多出
+# 一个未跟踪的 .swarm-yuan/）。
+setup_proj "$TMP/p38" ""
+git -C "$TMP/p38" init -q
+mkdir -p "$TMP/p38/sub"
+out=$(printf '%s' '{"hook_event_name":"PreToolUse","tool_name":"Write","tool_input":{"file_path":"'$TMP'/p38/src/foo.py"},"cwd":"'$TMP'/p38/sub"}' | bash "$HOOK" 2>&1)
+grep -q '"permissionDecision":"deny"' <<< "$out" && ok "态38 子目录里的 Write 按顶层旗标拦下" || bad "态38 子目录里没拦: $out"
+[[ -f "$TMP/p38/.swarm-yuan/gate-deny.jsonl" && ! -e "$TMP/p38/sub/.swarm-yuan" ]] \
+  && ok "态38 留痕落顶层、子目录里没有 .swarm-yuan/" || bad "态38 留痕落错位置"
+
+# 态39：顶层没有 .swarm-yuan/ 的仓库（全新的，或 cwd 侧才是项目）——保持原语义，落在 cwd
+setup_proj "$TMP/p39/sub" ""
+git -C "$TMP/p39" init -q
+rm -f "$TMP/p39/sub/.swarm-yuan/gate-deny.jsonl"
+printf '%s' '{"hook_event_name":"PreToolUse","tool_name":"Write","tool_input":{"file_path":"'$TMP'/p39/sub/src/foo.py"},"cwd":"'$TMP'/p39/sub"}' | bash "$HOOK" >/dev/null 2>&1
+[[ -f "$TMP/p39/sub/.swarm-yuan/gate-deny.jsonl" && ! -e "$TMP/p39/.swarm-yuan" ]] \
+  && ok "态39 顶层没有 .swarm-yuan/ 时仍落在 cwd" || bad "态39 原语义被改"
+
+# 态40：不在 git 工作树里的嵌套目录——同上，落在 cwd
+setup_proj "$TMP/p40/sub" ""
+rm -f "$TMP/p40/sub/.swarm-yuan/gate-deny.jsonl"
+printf '%s' '{"hook_event_name":"PreToolUse","tool_name":"Write","tool_input":{"file_path":"'$TMP'/p40/sub/src/foo.py"},"cwd":"'$TMP'/p40/sub"}' | bash "$HOOK" >/dev/null 2>&1
+[[ -f "$TMP/p40/sub/.swarm-yuan/gate-deny.jsonl" && ! -e "$TMP/p40/.swarm-yuan" ]] \
+  && ok "态40 不在 git 工作树里时落在 cwd" || bad "态40 原语义被改"
+
 [[ $FAIL -eq 0 ]] && { echo "PASS test-fail-gate-hook"; exit 0; } || { echo "FAIL test-fail-gate-hook" >&2; exit 1; }

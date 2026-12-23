@@ -11,7 +11,7 @@
 import { describe, expect, it } from 'vitest'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { buildOverlayPlan } from '../inject.mjs'
@@ -43,6 +43,10 @@ function fixture(withNodeModules: boolean, { injected = true } = {}) {
   // 「已注入」形态：清单落在 OVERLAY_STATE_OUT 指向的临时目录；夹具树不在 git 仓里，哨兵无从取证，
   // 按注入侧既定口径放行，所以这里考的是清单与计划的对账。
   if (injected) writeManifestAtomic(manifest, injectedManifest())
+  // 真 pnpm 重装时会把缺的包装回来（补丁只打一遍）；假 pnpm 照此办理：FAKE_PNPM_RESTORE 指向「一遍态」
+  // 的包目录，装的时候缺哪个补哪个。不设就是只建 node_modules 根（2026-12-23 起「包不在」算问题，
+  // 依赖这一行为的用例要显式给模板，否则测到的是拒绝）。
+  let restore = ''
   mkdirSync(join(root, 'packages/server/dist'), { recursive: true })
   // CLI 产物占位：让 install-cli 跳过构建，只验证依赖判据这一段
   mkdirSync(join(root, 'apps/zcode-cli/packages/cli/dist'), { recursive: true })
@@ -63,7 +67,7 @@ function fixture(withNodeModules: boolean, { injected = true } = {}) {
   // 构建调用不记日志（install-cli 的安装次数只数安装），但像真构建一样把产物写出来——
   // 产物内容进戳记之后，「重建」必须有可观察的结果。服务端入口引用分块 chunk-AAAA，
   // 后者再引用下级分块 chunk-BBBB，用来验证两级分块都在产物集合里。
-  writeFileSync(fakePnpm, '#!/bin/sh\ncase "$*" in *"run build"*) printf \'import("./chunk-AAAA.js");\\n\' > packages/server/dist/entry-http.js; printf \'import("./chunk-BBBB.js");\\n\' > packages/server/dist/chunk-AAAA.js; printf \'export {};\\n\' > packages/server/dist/chunk-BBBB.js ;; *"--filter @zcode/cli build"*) printf \'built-cli\\n\' > apps/zcode-cli/packages/cli/dist/zcode.cjs ;; *) echo "${ELECTRON_SKIP_BINARY_DOWNLOAD}|$*" >> "$FAKE_PNPM_LOG" ;; esac\n[ -n "${FAKE_PNPM_FAIL:-}" ] && exit 7\ncase "$*" in install*) mkdir -p node_modules ;; esac\nexit 0\n')
+  writeFileSync(fakePnpm, '#!/bin/sh\ncase "$*" in *"run build"*) printf \'import("./chunk-AAAA.js");\\n\' > packages/server/dist/entry-http.js; printf \'import("./chunk-BBBB.js");\\n\' > packages/server/dist/chunk-AAAA.js; printf \'export {};\\n\' > packages/server/dist/chunk-BBBB.js ;; *"--filter @zcode/cli build"*) printf \'built-cli\\n\' > apps/zcode-cli/packages/cli/dist/zcode.cjs ;; *) echo "${ELECTRON_SKIP_BINARY_DOWNLOAD}|$*" >> "$FAKE_PNPM_LOG" ;; esac\n[ -n "${FAKE_PNPM_FAIL:-}" ] && exit 7\ncase "$*" in install*) mkdir -p node_modules; if [ -n "${FAKE_PNPM_RESTORE:-}" ]; then for d in "$FAKE_PNPM_RESTORE"/*; do [ -d "$d" ] || continue; [ -d "node_modules/$(basename "$d")" ] || cp -R "$d" node_modules/; done; fi ;; esac\nexit 0\n')
   chmodSync(fakePnpm, 0o755)
   const env = (fail = false) => ({
     PATH: `${bin}:${process.env.PATH ?? ''}`,
@@ -74,6 +78,7 @@ function fixture(withNodeModules: boolean, { injected = true } = {}) {
     HOME: tmp,
     FAKE_PNPM_LOG: log,
     FAKE_PNPM_FAIL: fail ? '1' : '',
+    FAKE_PNPM_RESTORE: restore,
   })
   return {
     tmp, root, log, manifest,
@@ -81,6 +86,8 @@ function fixture(withNodeModules: boolean, { injected = true } = {}) {
     calls: () => readFileSync(log, 'utf8').split('\n').filter(Boolean),
     stamp: () => (existsSync(join(root, STAMP)) ? readFileSync(join(root, STAMP), 'utf8').trim() : null),
     setLock: (text: string) => writeFileSync(join(root, 'pnpm-lock.yaml'), text),
+    // 假 pnpm 重装时从哪个目录把缺的包补回来（见 writeDepPatchFixture 的 restore）
+    restoreFrom: (dir: string) => { restore = dir },
     // 撤掉「已注入」的凭据：对应 npm run clean 之后清单被删的树
     uninject: () => rmSync(manifest, { force: true }),
     dispose: () => rmSync(tmp, { recursive: true, force: true }),
@@ -271,7 +278,7 @@ describe.skipIf(process.platform === 'win32')('zcode-engine ensure：产物被�
 // ── 预装文档工具注入面（2026-11-25 P1，spec 2026-11-25-preinstalled-tools-injection）──
 // 守门四态：production 命中返回 env（PATH 前缀＋变量）；目录缺失→null；
 // bin 为空目录→null（半成品不注入）；身份回退序 production 缺失→preview 命中。
-import { artifactsDigest, dependencyPatchState, describeDependencyPatchState, parseDependencyPatch, preinstalledToolsEnv, sourceFingerprint, stampText, zcodeInjectState, zcodeInjectionDigest } from '../zcode-engine.mjs'
+import { artifactsDigest, dependencyInstallPathArgs, dependencyPatchState, describeDependencyPatchState, parseDependencyPatch, preinstalledToolsEnv, sourceFingerprint, stampText, zcodeInjectState, zcodeInjectionDigest } from '../zcode-engine.mjs'
 
 describe('preinstalledToolsEnv：预装文档工具宿主注入（P1）', () => {
   const makeHome = (identities: Array<{ id: string; entries: string[] }>) => {
@@ -525,14 +532,22 @@ function depTree(manifest: unknown, patches: Record<string, string>, files: Reco
   return { root, dispose: () => rmSync(root, { recursive: true, force: true }) }
 }
 
-// 进程级用例用：把带依赖补丁的夹具写进 fixture() 的树
-function writeDepPatchFixture(root: string, applied: number) {
+// 进程级用例用：把带依赖补丁的夹具写进 fixture() 的树。restore 为真时另写一份「补丁打了一遍」的
+// 包目录到 .fake-restore/，配 f.restoreFrom 用——模拟真 pnpm 重装把被删的包按一遍态装回来。
+function writeDepPatchFixture(root: string, applied: number, { restore = false } = {}) {
   mkdirSync(join(root, 'patches'), { recursive: true })
   writeFileSync(join(root, 'package.json'), JSON.stringify(DEP_MANIFEST))
   writeFileSync(join(root, 'patches/fake-pkg.patch'), DEP_PATCH)
-  for (const [rel, text] of Object.entries(fakePkgFiles(applied))) {
+  const files = fakePkgFiles(applied)
+  for (const [rel, text] of Object.entries(files)) {
     mkdirSync(dirname(join(root, rel)), { recursive: true })
     writeFileSync(join(root, rel), text)
+  }
+  if (!restore) return
+  for (const [rel, text] of Object.entries(fakePkgFiles(1))) {
+    const target = join(root, '.fake-restore', rel.replace(/^node_modules[/\\]/, ''))
+    mkdirSync(dirname(target), { recursive: true })
+    writeFileSync(target, text)
   }
 }
 
@@ -639,6 +654,17 @@ describe('dependencyPatchState：依赖补丁完整性', () => {
     } finally { absent.dispose(); noTarget.dispose() }
   })
 
+  it('包没装而 requireInstalled 打开（deps、ensure、install-cli、dep-patches 四个模式）→ 判 package-missing，不进 skipped', () => {
+    const absent = depTree(DEP_MANIFEST, { 'fake-pkg.patch': DEP_PATCH }, {})
+    try {
+      const s = dependencyPatchState({ root: absent.root, requireInstalled: true })
+      expect(s.ok).toBe(false)
+      expect(s.skipped).toEqual([])
+      expect(s.problems).toEqual([{ patch: 'fake-pkg@1.0.0', file: 'package.json', kind: 'package-missing' }])
+      expect(describeDependencyPatchState(s).join('\n')).toContain('包不在：fake-pkg@1.0.0 package.json')
+    } finally { absent.dispose() }
+  })
+
   it('package.json 读不到或没登记依赖补丁 → 没有可核对的，ok 且写明 note（既有夹具树、旧布局都是这种形态）', () => {
     const none = depTree({ name: 'fake-zcode', private: true, pnpm: { overrides: {} } }, {}, {})
     const broken = depTree('{ not json', {}, {})
@@ -711,25 +737,66 @@ describe.skipIf(process.platform === 'win32')('zcode-engine：依赖补丁不完
     } finally { f.dispose() }
   })
 
-  it('deps 模式：重复时先自愈（删包重装一次），修好后再跑不重复安装、退出 0', () => {
+  it('deps 模式：重复时先自愈（删包重装一次），重装把包按一遍态装回来；再跑不重复安装、退出 0', () => {
     const f = fixture(true)
     try {
-      writeDepPatchFixture(f.root, 2)
+      writeDepPatchFixture(f.root, 2, { restore: true })
+      f.restoreFrom(join(f.root, '.fake-restore'))
       const bad = f.run('deps')
-      // 重复应用属可自愈：deps 会删掉 fake-pkg 重装一次（假 pnpm 的 install 分支只建 node_modules 根），
-      // 重装后 fake-pkg 不在 → 该包记「未安装」不判，deps 通过。
+      // 重复应用属可自愈：deps 删掉 fake-pkg 重装一次；真 pnpm 重装会把包按一遍态装回来，假 pnpm 从模板补
       expect(bad.status).toBe(0)
       expect(bad.stdout).toContain('可自愈')
       expect(bad.stdout).toContain('已移除 fake-pkg')
+      expect(bad.stdout).toContain('核对通过 1，认不出 0，未安装 0，问题 0')
       expect(f.calls()).toEqual(['1|install --frozen-lockfile --prefer-offline', '1|install --frozen-lockfile --prefer-offline']) // 就绪指纹缺失装一次＋自愈重装一次
-      // 自愈把 fake-pkg 删了且假 pnpm 不重建它：先补回一遍态的包，再验证「依赖就绪时不重复安装」
-      writeDepPatchFixture(f.root, 1)
-      lockStampReady(f)
+      expect(readFileSync(join(f.root, 'node_modules/fake-pkg/dist/index.js'), 'utf8')).toBe(depPatchedText(1))
       const good = f.run('deps')
       expect(good.status).toBe(0)
       expect(good.stdout).toContain('不重复安装')
       expect(good.stdout).toContain('核对通过 1')
       expect(f.calls()).toHaveLength(2)
+    } finally { f.dispose() }
+  })
+
+  it('deps 模式：自愈删了包、重装没把它装回来 → 判「包不在」、退出 1（不再把未安装当通过）', () => {
+    const f = fixture(true)
+    try {
+      lockStampReady(f)
+      writeDepPatchFixture(f.root, 2)
+      const r = f.run('deps')
+      expect(r.status).toBe(1)
+      expect(r.stdout).toContain('问题 1')
+      expect(r.stderr).toContain('包不在：fake-pkg@1.0.0')
+      expect(r.stderr).toContain('deps 不构建、不部署')
+      expect(existsSync(join(f.root, 'node_modules/fake-pkg'))).toBe(false)
+      expect(f.calls()).toEqual(['1|install --frozen-lockfile --prefer-offline']) // 只有自愈那一次重装
+    } finally { f.dispose() }
+  })
+
+  it('补丁登记的包不在：deps 补装一次仍不在就拒绝；ensure、install-cli、dep-patches 都退出 1 并点名', () => {
+    const f = fixture(true)
+    try {
+      writeDepPatchFixture(f.root, 1)
+      rmSync(join(f.root, 'node_modules/fake-pkg'), { recursive: true, force: true })
+      lockStampReady(f)
+      const deps = f.run('deps')
+      expect(deps.status).toBe(1)
+      expect(deps.stdout).toContain('可自愈（包不在）：重装一次')
+      expect(deps.stderr).toContain('包不在：fake-pkg@1.0.0')
+      expect(f.calls()).toEqual(['1|install --frozen-lockfile --prefer-offline'])
+      const ensure = f.run()
+      expect(ensure.status).toBe(1)
+      expect(ensure.stderr).toContain('包不在：fake-pkg@1.0.0')
+      expect(ensure.stderr).toContain('ensure 不构建、不部署')
+      const install = f.run('install-cli')
+      expect(install.status).toBe(1)
+      expect(install.stderr).toContain('install-cli 不构建、不部署')
+      expect(existsSync(join(f.tmp, '.hermes/ycode/zcode.cjs'))).toBe(false)
+      const only = f.run('dep-patches')
+      expect(only.status).toBe(1)
+      expect(only.stdout).toContain('包不在：fake-pkg@1.0.0')
+      expect(only.stdout).not.toContain('未安装 1')
+      expect(f.calls()).toHaveLength(1) // 三个只核对的模式不装依赖
     } finally { f.dispose() }
   })
 
@@ -752,14 +819,123 @@ describe.skipIf(process.platform === 'win32')('zcode-engine：依赖补丁不完
     const f = fixture(true)
     try {
       lockStampReady(f)
-      writeDepPatchFixture(f.root, 2) // 同锁文件原样重装后的形态：补丁段打了两遍
+      writeDepPatchFixture(f.root, 2, { restore: true }) // 同锁文件原样重装后的形态：补丁段打了两遍
+      f.restoreFrom(join(f.root, '.fake-restore'))
       const r = f.run('deps')
       expect(r.status).toBe(0)
       expect(r.stdout).toContain('可自愈')
       expect(r.stdout).toContain('已移除 fake-pkg')
       expect(r.stdout).toContain('重装一次')
-      // 假 pnpm 的 install 分支只建 node_modules 根，不会重建 fake-pkg → 该包记「未安装」不判，deps 通过
-      expect(r.stdout).toContain('问题 0')
+      expect(r.stdout).toContain('核对通过 1，认不出 0，未安装 0，问题 0')
+      expect(readFileSync(join(f.root, 'node_modules/fake-pkg/dist/index.js'), 'utf8')).toBe(depPatchedText(1))
+    } finally { f.dispose() }
+  })
+})
+
+// 2026-12-23（规格 2026-12-23-full-regression-and-fixes 变更 1）：pnpm 安装前核对现有依赖目录的布局版本、
+// 下载仓库位置与虚拟仓库目录，任一项不等就要求清掉整个目录重装，没有终端时直接中止。依赖目录是符号
+// 链接、实例记着别的下载仓库，这两种既有布局都会撞上（实录：lab 迁到内置盘后 Ycode 共享依赖实例的
+// node_modules 指向外置盘）。安装命令按实例现状补两个参数，不清目录。
+describe('dependencyInstallPathArgs：pnpm 增量安装的路径参数', () => {
+  const tree = () => {
+    const root = mkdtempSync(join(tmpdir(), 'zcode-engine-pathargs-'))
+    return { root, modules: join(root, 'node_modules'), dispose: () => rmSync(root, { recursive: true, force: true }) }
+  }
+
+  it('依赖目录不在 → 不加参数', () => {
+    const t = tree()
+    try { expect(dependencyInstallPathArgs({ root: t.root })).toEqual([]) } finally { t.dispose() }
+  })
+
+  it('依赖目录是真实目录、没记仓库位置 → 不加参数（既有安装命令原样）', () => {
+    const t = tree()
+    try {
+      mkdirSync(t.modules)
+      expect(dependencyInstallPathArgs({ root: t.root })).toEqual([])
+    } finally { t.dispose() }
+  })
+
+  it('依赖目录是符号链接 → --virtual-store-dir 指向真实路径下的 .pnpm', () => {
+    const t = tree()
+    try {
+      const real = join(t.root, 'elsewhere', 'nm')
+      mkdirSync(real, { recursive: true })
+      symlinkSync(real, t.modules)
+      expect(dependencyInstallPathArgs({ root: t.root })).toEqual(['--virtual-store-dir', join(realpathSync(real), '.pnpm')])
+    } finally { t.dispose() }
+  })
+
+  it('.modules.yaml 记着还在的仓库位置（JSON 与 YAML 两种写法）→ --store-dir 去掉版本后缀', () => {
+    const t = tree()
+    try {
+      mkdirSync(t.modules)
+      const store = join(t.root, 'store')
+      mkdirSync(join(store, 'v10'), { recursive: true })
+      writeFileSync(join(t.modules, '.modules.yaml'), JSON.stringify({ layoutVersion: 5, storeDir: join(store, 'v10') }))
+      expect(dependencyInstallPathArgs({ root: t.root })).toEqual(['--store-dir', store])
+      writeFileSync(join(t.modules, '.modules.yaml'), `layoutVersion: 5\nstoreDir: ${join(store, 'v10')}\n`)
+      expect(dependencyInstallPathArgs({ root: t.root })).toEqual(['--store-dir', store])
+    } finally { t.dispose() }
+  })
+
+  it('记着的仓库目录已不在、没记、或写法认不出 → 不加 --store-dir（退回 pnpm 默认仓库）', () => {
+    const t = tree()
+    try {
+      mkdirSync(t.modules)
+      const cases = [
+        JSON.stringify({ storeDir: join(t.root, 'gone', 'v10') }), // 目录不在
+        JSON.stringify({ layoutVersion: 5 }), // 没记
+        '{ not json at all', // 认不出
+        '',
+      ]
+      for (const text of cases) {
+        writeFileSync(join(t.modules, '.modules.yaml'), text)
+        expect(dependencyInstallPathArgs({ root: t.root }), text).toEqual([])
+      }
+    } finally { t.dispose() }
+  })
+
+  it('两种布局叠加 → 两个参数都在，虚拟仓库目录在前', () => {
+    const t = tree()
+    try {
+      const real = join(t.root, 'elsewhere', 'nm')
+      const store = join(t.root, 'store')
+      mkdirSync(real, { recursive: true })
+      mkdirSync(join(store, 'v10'), { recursive: true })
+      symlinkSync(real, t.modules)
+      writeFileSync(join(real, '.modules.yaml'), JSON.stringify({ storeDir: join(store, 'v10') }))
+      expect(dependencyInstallPathArgs({ root: t.root })).toEqual([
+        '--virtual-store-dir', join(realpathSync(real), '.pnpm'), '--store-dir', store,
+      ])
+    } finally { t.dispose() }
+  })
+})
+
+describe.skipIf(process.platform === 'win32')('zcode-engine：依赖目录是符号链接、记着别的仓库时，安装命令带路径参数', () => {
+  it('首次安装的命令带 --virtual-store-dir 与 --store-dir；日志写明；指纹写进真实目录', () => {
+    const f = fixture(true)
+    try {
+      const real = join(f.tmp, 'nm-real')
+      const store = join(f.tmp, 'pnpm-store')
+      mkdirSync(real)
+      mkdirSync(join(store, 'v10'), { recursive: true })
+      rmSync(join(f.root, 'node_modules'), { recursive: true, force: true })
+      symlinkSync(real, join(f.root, 'node_modules'))
+      writeFileSync(join(real, '.modules.yaml'), JSON.stringify({ storeDir: join(store, 'v10') }))
+      const r = f.run()
+      expect(r.status).toBe(0)
+      expect(f.calls()[0]).toBe(`1|install --frozen-lockfile --prefer-offline --virtual-store-dir ${join(realpathSync(real), '.pnpm')} --store-dir ${store}`)
+      expect(r.stdout).toContain('依赖目录现状要求的路径参数')
+      expect(f.stamp()).toBe(digest('lockfile: v1\n'))
+      expect(existsSync(join(real, '.aistudio-lock-sha256'))).toBe(true)
+    } finally { f.dispose() }
+  })
+
+  it('真实目录的既有布局：安装命令不变（回归守门，防参数无条件加上）', () => {
+    const f = fixture(false)
+    try {
+      expect(f.run().status).toBe(0)
+      expect(f.calls()).toEqual(['1|install --frozen-lockfile --prefer-offline'])
     } finally { f.dispose() }
   })
 })

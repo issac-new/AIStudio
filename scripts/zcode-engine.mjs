@@ -25,17 +25,22 @@
 //     上游用 pnpm patchedDependencies 就地打补丁,增量安装会把同一枚补丁重复打(实录:两个
 //     @ai-sdk 包各多出一段走不到的视频分支,部署位带着它跑了半天)。ensure 与 install-cli 在
 //     依赖就绪之后按 dependencyPatchState 核对;deps 模式给回归矩阵的引擎面当准备步(锁文件
-//     没变不重复装——原样重装正是重复打补丁的来源),dep-patches 模式只核对。
+//     没变不重复装——原样重装正是重复打补丁的来源),dep-patches 模式只核对。补丁登记的包不在
+//     依赖目录里同样算不完整(2026-12-23:自愈删包后重装失败,两个包缺席而检查报「问题 0」)。
+//   - pnpm install 按依赖实例的现状补路径参数(2026-12-23,规格 2026-12-23-full-regression-and-fixes):
+//     pnpm 每次安装前核对现有依赖目录的布局版本、下载仓库位置与虚拟仓库目录,任一项与现在要用的
+//     不等就要求清掉整个目录重装,没有终端时直接中止(实录:ERR_PNPM_ABORTED_REMOVE_MODULES_DIR_NO_TTY)。
+//     依赖目录是符号链接、实例记着别的下载仓库,这两种布局都会撞上;见 dependencyInstallPathArgs。
 //   - pnpm install 必须 ELECTRON_SKIP_BINARY_DOWNLOAD=1(否则 electron
 //     postinstall 挂死 GitHub 源,R1 实证);桌面构建需求另行全量装。
 //   - serve 前台托管(stdio inherit,Ctrl+C 传导);:3030 已被监听视为
 //     引擎已在跑,不重复拉起(幂等)。
 import { spawn, spawnSync } from 'child_process';
 import { createHash } from 'crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'fs';
 import { createConnection } from 'net';
 import { homedir } from 'os';
-import { relative, resolve } from 'path';
+import { join, relative, resolve } from 'path';
 // 注入侧的清单、计划与哨兵：引擎脚本只读它们来判「树是否已注入」，不触发注入
 // （inject.mjs 有直跑守卫，被 import 时不产生副作用）。
 import { overlayRoots, statePaths, captureTreeOids, buildOverlayPlan } from './inject.mjs';
@@ -235,9 +240,12 @@ const lineWeight = (lines) => lines.reduce((m, l) => Math.max(m, l.replace(/\s+/
  *   - 块带删除行时，「应用之前的样子」（前文＋删除行＋后文）必须为 0——还在是没应用。
  * 包没装、目标是二进制段、块全是短行：不判，分别记进 skipped、unchecked。package.json 读不到或
  * 没登记依赖补丁时没有可核对的，ok 为真并写明 note（夹具树、旧布局都是这种形态）。
+ * requireInstalled 打开时「包没装」改记 package-missing 问题：deps、ensure、install-cli、dep-patches
+ * 四个模式跑在依赖安装之后，依赖目录在而补丁登记的包不在，说明树不完整（2026-12-23 实录：自愈
+ * 删了两个 @ai-sdk 包、重装失败，检查却报「未安装 2，问题 0」）；缺省关着，夹具与纯函数用例照旧。
  * 入参可注入，守门用；缺省读真实 vendor/zcode。
  */
-export function dependencyPatchState({ root = zcodeRoot, read = readFileSync, exists = existsSync } = {}) {
+export function dependencyPatchState({ root = zcodeRoot, read = readFileSync, exists = existsSync, requireInstalled = false } = {}) {
   const state = { ok: true, patches: 0, hunks: 0, checked: 0, unchecked: [], skipped: [], problems: [], note: null };
   let manifest;
   try {
@@ -268,7 +276,8 @@ export function dependencyPatchState({ root = zcodeRoot, read = readFileSync, ex
       continue;
     }
     if (!exists(resolve(modules, name, 'package.json'))) {
-      state.skipped.push(`${spec}：未安装`);
+      if (requireInstalled) state.problems.push({ patch: spec, file: 'package.json', kind: 'package-missing' });
+      else state.skipped.push(`${spec}：未安装`);
       continue;
     }
     for (const [target, parsed] of parseDependencyPatch(patchText)) {
@@ -330,6 +339,7 @@ export function describeDependencyPatchState(state) {
     else if (p.kind === 'missing') lines.push(`  没应用全：${at}——应用后的样子应有 ${p.expected} 处，找到 ${p.found} 处（${p.sample}…）`);
     else if (p.kind === 'not-applied') lines.push(`  没应用：${at}——应用前的样子还在（${p.sample}…）`);
     else if (p.kind === 'target-missing') lines.push(`  目标文件不在：${at}`);
+    else if (p.kind === 'package-missing') lines.push(`  包不在：${at}——补丁登记的包在依赖目录里缺席，重装一次`);
     else lines.push(`  补丁文件不在：${at}`);
   }
   return lines;
@@ -345,7 +355,7 @@ function refuseBrokenDependencyPatches(state, mode) {
 
 // 构建与部署之前的依赖补丁检查：不完整就退出。
 function requireDependencyPatchesIntact(mode) {
-  const state = dependencyPatchState();
+  const state = dependencyPatchState({ requireInstalled: true });
   if (state.ok) return;
   refuseBrokenDependencyPatches(state, mode);
 }
@@ -353,28 +363,33 @@ function requireDependencyPatchesIntact(mode) {
 // deps 模式（回归矩阵引擎面的准备步）在判定之前的自愈（2026-12-09，持续集成 Ycode 作业实证）：
 // 持续集成是「注入→pnpm install→跑五个面」，面与面之间不重建依赖树；pnpm 在「装过一遍」的树上
 // 再跑一句 install 会把 @ai-sdk 两个包的依赖补丁再打一遍（补丁段 1→2），deps 步若不处理，第二个
-// 面起全部被判重复应用挡住。这里对这两类已知可自愈的问题处理一次：
+// 面起全部被判重复应用挡住。这里对这三类已知可自愈的问题处理一次：
 //   - repeated（同一枚补丁打了多遍）：把该包从 node_modules 里删掉，再装一次（实测回到 1 段）；
 //   - target-missing（补丁目标文件不在，多见于 vitest 这类版本漂移的包）：补装一次。
+//   - package-missing（补丁登记的包不在，2026-12-23）：补装一次，不删东西。
 // 处理完再判定；仍不过才拒绝。ensure 与 install-cli 不自愈——它们面向部署位，坏了要人来看。
 function healDependencyPatches(state, logTag) {
   const byPackage = new Map();
   for (const p of state.problems) {
-    if (p.kind !== 'repeated' && p.kind !== 'target-missing') return false;
+    if (p.kind !== 'repeated' && p.kind !== 'target-missing' && p.kind !== 'package-missing') return false;
     byPackage.set(p.patch, p.kind);
   }
   if (byPackage.size === 0) return false;
   const modules = resolve(zcodeRoot, 'node_modules');
   const removed = [];
-  for (const spec of byPackage.keys()) {
+  for (const [spec, kind] of byPackage) {
+    if (kind === 'package-missing') continue;
     const name = spec.slice(0, spec.lastIndexOf('@'));
     const dir = resolve(modules, name);
     if (!existsSync(dir)) continue;
     rmSync(dir, { recursive: true, force: true });
     removed.push(name);
   }
-  if (removed.length === 0) return false;
-  log(logTag, `依赖补丁可自愈（${[...byPackage.values()].includes('repeated') ? '重复应用' : ''}${[...byPackage.values()].includes('repeated') && [...byPackage.values()].includes('target-missing') ? '、' : ''}${[...byPackage.values()].includes('target-missing') ? '目标文件不在' : ''}）：已移除 ${removed.join('、')}，重装一次`);
+  const reinstallOnly = [...byPackage.values()].includes('package-missing');
+  if (removed.length === 0 && !reinstallOnly) return false;
+  const kindLabels = { repeated: '重复应用', 'target-missing': '目标文件不在', 'package-missing': '包不在' };
+  const label = Object.keys(kindLabels).filter((k) => [...byPackage.values()].includes(k)).map((k) => kindLabels[k]).join('、');
+  log(logTag, `依赖补丁可自愈（${label}）：${removed.length > 0 ? `已移除 ${removed.join('、')}，` : ''}重装一次`);
   return installDependencies('依赖补丁自愈重装', logTag);
 }
 
@@ -570,11 +585,50 @@ function missingDependencies() {
   return null;
 }
 
+/**
+ * pnpm 增量安装的路径参数（2026-12-23，规格 2026-12-23-full-regression-and-fixes 变更 1）。
+ * pnpm 每次安装前核对现有依赖目录的三项——布局版本、下载仓库位置、虚拟仓库目录——任一项与现在
+ * 要用的不等，就要求把整个目录清掉重装；没有终端时不询问、直接中止。两种既有布局会撞上，这里按
+ * 实例现状补参数，不动目录：
+ *   - 依赖目录是符号链接（lab 迁到内置盘后大件留在外置盘）：pnpm 把上一轮记下的相对虚拟仓库目录
+ *     按真实路径还原，本轮却按逻辑路径算——显式给真实路径下的 .pnpm；
+ *   - 实例记着别的下载仓库（.modules.yaml 的 storeDir，pnpm 10 写 JSON、更早的版本写 YAML）：
+ *     沿用它，去掉版本后缀（v10 一类），pnpm 自己会接回去；记着的目录已不在就不给，退回默认仓库。
+ * 依赖目录整个不在时没有可核对的，返回空数组。入参可注入，守门用；缺省读真实 vendor/zcode。
+ */
+export function dependencyInstallPathArgs({ root = zcodeRoot, read = readFileSync, exists = existsSync, lstat = lstatSync, realpath = realpathSync } = {}) {
+  const args = [];
+  const modules = resolve(root, 'node_modules');
+  if (!exists(modules)) return args;
+  let isLink = false;
+  try { isLink = lstat(modules).isSymbolicLink(); } catch { /* 取状态的工夫目录被替换：按真实目录处理 */ }
+  if (isLink) args.push('--virtual-store-dir', join(realpath(modules), '.pnpm'));
+  const recorded = recordedStoreDir(resolve(modules, '.modules.yaml'), { read, exists });
+  if (recorded) args.push('--store-dir', recorded);
+  return args;
+}
+
+// .modules.yaml 记的下载仓库：返回去掉版本后缀的目录。读不到、没记、格式认不出、目录已不在，都返回 null。
+function recordedStoreDir(modulesYaml, { read = readFileSync, exists = existsSync } = {}) {
+  let text;
+  try { text = read(modulesYaml, 'utf8'); } catch { return null; }
+  let dir = null;
+  try { dir = JSON.parse(text)?.storeDir ?? null; } catch {
+    const match = /^\s*"?storeDir"?\s*:\s*["']?([^"'\r\n]+?)["']?\s*$/m.exec(text);
+    dir = match ? match[1] : null;
+  }
+  if (typeof dir !== 'string' || !dir) return null;
+  const base = dir.replace(/[/\\]v\d+$/, '');
+  return base && exists(base) ? base : null;
+}
+
 // 返回是否装成；装成才写指纹，失败则下次启动重试。
 function installDependencies(reason, tag) {
   const frozen = existsSync(lockfile);
   log(tag, `${reason},执行 pnpm install${frozen ? ' --frozen-lockfile' : ''}(跳过 electron 二进制)`);
-  const ok = run('pnpm', frozen ? ['install', '--frozen-lockfile', '--prefer-offline'] : ['install'],
+  const args = [...(frozen ? ['install', '--frozen-lockfile', '--prefer-offline'] : ['install']), ...dependencyInstallPathArgs()];
+  if (args.length > (frozen ? 3 : 1)) log(tag, `依赖目录现状要求的路径参数: ${args.slice(frozen ? 3 : 1).join(' ')}`);
+  const ok = run('pnpm', args,
     { env: { ...process.env, ELECTRON_SKIP_BINARY_DOWNLOAD: '1' }, allowFailure: true });
   if (ok && existsSync(lockfile)) {
     writeFileSync(lockStamp, `${lockfileDigest()}\n`);
@@ -710,8 +764,8 @@ if (isEntry && mode === 'ensure') await ensure();
 else if (isEntry && mode === 'serve') await serve();
 else if (isEntry && mode === 'install-cli') await installCli();
 else if (isEntry && mode === 'dep-patches') {
-  // 只核对：不触发安装、构建与部署，给人排查与守门用例用。
-  const state = dependencyPatchState();
+  // 只核对：不触发安装、构建与部署，给人排查与守门用例用。补丁登记的包不在也算不完整。
+  const state = dependencyPatchState({ requireInstalled: true });
   for (const line of describeDependencyPatchState(state)) console.log(`[zcode-engine:dep-patches] ${line}`);
   if (!state.ok) {
     console.error('[zcode-engine:dep-patches] 把 vendor/zcode/node_modules 改名移开后重跑（ensure 会按锁文件重装；原样重装会把补丁重复打到已打过补丁的文件上）');
@@ -734,11 +788,11 @@ else if (isEntry && mode === 'deps') {
     log('deps', '依赖已就绪(锁文件未变),不重复安装');
   }
   // 核对结果总是打一行总数：回归日志里看得出「这一步真核对了」；可自愈的问题（重复应用、
-  // 目标文件不在）先自愈一次再判定，仍不过才退出 1——持续集成 Ycode 作业实测 pnpm 会在装过的
-  // 树上把补丁再打一遍，第二个面起全被挡住就不是守门而是挡路。
-  let state = dependencyPatchState();
+  // 目标文件不在、补丁登记的包不在）先自愈一次再判定，仍不过才退出 1——持续集成 Ycode 作业实测
+  // pnpm 会在装过的树上把补丁再打一遍，第二个面起全被挡住就不是守门而是挡路。
+  let state = dependencyPatchState({ requireInstalled: true });
   if (!state.ok && healDependencyPatches(state, 'deps')) {
-    state = dependencyPatchState();
+    state = dependencyPatchState({ requireInstalled: true });
   }
   console.log(`[zcode-engine:deps] ${describeDependencyPatchState(state)[0]}`);
   if (!state.ok) refuseBrokenDependencyPatches(state, 'deps');

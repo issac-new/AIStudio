@@ -225,6 +225,109 @@ describe('ekko/hermes 技能存储合一（spec 2026-11-10-ekko-hermes-skill-sto
       expect(tops.length).toBe(22);
     });
   });
+
+  // 2026-12-23 全量回归补（规格 2026-12-23-full-regression-and-fixes 变更 7）：①～⑤ 只核对
+  // 补丁文件与迁移脚本，没有一条把档位代理真的构造出来。补丁 760 改了目录推导、没改上游在
+  // 代理构造时做的目录校验，于是守门全绿而运行时必败（Ekko 四页接口 400，自 11-10 起）。
+  // 这里按服务器接线的方式（services/manager.ts setupGlobalEkkoAgent：baseDirectory＝
+  // 应用目录、hermesRootDirectory＝档位根、resolveProfileHome＝getProfileDir）真实构造，
+  // 全部落在临时目录，不读本机 ~/.hermes。
+  describe('⑥ 行为级：档位代理在合一后的目录布局下建得起来', () => {
+    const ekkoAgentSrc = join(repoRoot, 'vendor', 'hermes-studio', 'packages', 'ekko-agent', 'src');
+    type SetupModule = typeof import('../../vendor/hermes-studio/packages/ekko-agent/src/setup');
+    type ProfileAgentModule = typeof import('../../vendor/hermes-studio/packages/ekko-agent/src/agent/profile-agent');
+
+    function inTempHome<T>(run: (home: string) => T): T {
+      const home = mkdtempSync(join(tmpdir(), 'ekko-unified-guard-'));
+      try {
+        return run(home);
+      } finally {
+        rmSync(home, { recursive: true, force: true });
+      }
+    }
+
+    // env 按 packaged 应用给（NODE_ENV=production）：Ekko 的数据目录落在应用目录下的 .ekko；
+    // 不给的话上游按开发环境把数据目录算进包目录里。
+    const packagedEnv = { NODE_ENV: 'production' };
+
+    it('注入档位目录解析器（服务器的接法）：默认档位与命名档位的代理都建得起来，技能目录落在各自档位目录之下', async () => {
+      const { EkkoAgentSetup } = await import(`${ekkoAgentSrc}/setup.ts`) as SetupModule;
+      await inTempHome(async (home) => {
+        const hermes = join(home, 'hermes');
+        // 与上游 getProfileDir 同规则：默认档位＝Hermes 根，命名档位＝<根>/profiles/<名>
+        const profileHome = (profile: string): string =>
+          profile === 'default' ? hermes : join(hermes, 'profiles', profile);
+        const setup = new EkkoAgentSetup({
+          baseDirectory: join(home, 'app'),
+          hermesRootDirectory: join(hermes, 'profiles'),
+          resolveProfileHome: profileHome,
+          profiles: ['default', 'team'],
+          env: packagedEnv,
+        });
+        try {
+          for (const profile of ['default', 'team']) {
+            const agent = setup.getAgent(profile);
+            expect(agent.profile).toBe(profile);
+            expect(agent.layout.skillDirectory).toBe(join(profileHome(profile), 'skills'));
+          }
+        } finally {
+          setup.close();
+        }
+      });
+    });
+
+    it('不给 Hermes 根（独立布局）：技能目录落在 Ekko 自己的侧车区，代理也建得起来', async () => {
+      const { EkkoAgentSetup } = await import(`${ekkoAgentSrc}/setup.ts`) as SetupModule;
+      await inTempHome(async (home) => {
+        const setup = new EkkoAgentSetup({
+          baseDirectory: join(home, 'app'),
+          profiles: ['default'],
+          env: packagedEnv,
+        });
+        try {
+          const agent = setup.getAgent('default');
+          expect(agent.layout.skillDirectory).toBe(join(home, 'app', '.ekko', 'skill-sidecar', 'default', 'skills'));
+        } finally {
+          setup.close();
+        }
+      });
+    });
+
+    it('校验本身：布局里的技能目录既不是目录推导给出的那个、也不在 Ekko 技能根之下 → 拒绝', async () => {
+      const { EkkoProfileAgent } = await import(`${ekkoAgentSrc}/agent/profile-agent.ts`) as ProfileAgentModule;
+      await inTempHome((home) => {
+        const ekkoRoot = join(home, 'app', '.ekko');
+        const stray = join(home, 'elsewhere', 'skills');
+        // 除技能目录外其余目录都给合规值：日志与工作区目录各自落在对应根的下一级。
+        // 给错的话校验会先在别的断言上抛出同一条报错，这条用例就测不到技能目录那一条。
+        const options = {
+          profile: 'default',
+          layout: {
+            profile: 'default',
+            skillDirectory: stray,
+            logDirectory: join(ekkoRoot, 'logs', 'default'),
+            workspaceDirectory: join(ekkoRoot, 'workspace', 'default'),
+          },
+          directories: { profileSkillsPath: () => join(home, 'hermes', 'skills') },
+          rootDirectory: ekkoRoot,
+          skillsDirectory: join(ekkoRoot, 'skills'),
+          logsDirectory: join(ekkoRoot, 'logs'),
+          workspaceDirectory: join(ekkoRoot, 'workspace'),
+          config: { ensureDefaults: () => ({ schemaVersion: 1 }) },
+        };
+        // 校验是构造函数里第一道关：其余协作者还没被用到，不需要给。
+        let caught: unknown;
+        try {
+          new EkkoProfileAgent(options as never);
+        } catch (error) {
+          caught = error;
+        }
+        expect(caught).toBeInstanceOf(Error);
+        // 报错点名的必须是那个技能目录——点名别的目录说明是别的断言拦下的。
+        expect((caught as Error).message).toBe(`Ekko profile directory is outside its managed root: ${stray}`);
+      });
+    });
+  });
 });
 
 function src(rel: string): string {

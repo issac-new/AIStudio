@@ -308,7 +308,8 @@ if [[ "$DECISION_MODE" -eq 1 ]]; then
     # 决策改写各规格「决策记录」段——写侧 fail-closed，防止退役后再有追加（8 行流失教训）。
     if [[ -f "$STATE_DIR/decisions.jsonl" ]]; then
       _dec_frozen=$(tail -1 "$STATE_DIR/decisions.jsonl" 2>/dev/null || printf '')
-      if printf '%s' "$_dec_frozen" | grep -q '本账本冻结为历史'; then
+      # 先读后查（here-string）：内建输出不直接接带 -q 的 grep（仓内词法门的写法）
+      if grep -q '本账本冻结为历史' <<< "$_dec_frozen"; then
         echo "✗ trace-log: decisions.jsonl 已冻结（2026-12-08 退役声明为末行，P216）——决策写规格「决策记录」段，不在本账本留痕" >&2
         exit 1
       fi

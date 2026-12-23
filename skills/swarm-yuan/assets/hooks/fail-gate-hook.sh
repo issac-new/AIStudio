@@ -247,6 +247,14 @@ fi
 # 解析（CLAUDE_PLUGIN_ROOT → CWD（测试/单目录布局）→ 脚本自身位置）；项目侧（.swarm-yuan、
 # spec 搜索）保持 CWD 语义不变。
 ROOT="${CWD:-$(pwd)}"                       # 项目侧：状态/留痕/spec 搜索
+# 2026-12-23：cwd 落在 git 工作树的子目录里、且顶层已有 .swarm-yuan/ 时，项目侧以顶层为准。
+# 否则 cd 进 vendor/ 一类子目录再跑命令，留痕会建在那个子目录里（实录：主检出的 vendor/zcode/ 下
+# 多出一个未跟踪的 .swarm-yuan/），失败旗标也从子目录读、读不到——等于 cd 一下就绕过拦截。
+# 顶层没有 .swarm-yuan/ 的全新仓库、不在 git 工作树里的目录、单目录布局，保持原语义（落在 cwd）。
+_sm_top="$(git -C "$ROOT" rev-parse --show-toplevel 2>/dev/null)"
+if [[ -n "$_sm_top" && "$_sm_top" != "$ROOT" && -d "$_sm_top/.swarm-yuan" ]]; then
+  ROOT="$_sm_top"
+fi
 FLAG_DIR="$ROOT/.swarm-yuan"
 FLAG="$FLAG_DIR/.gate-fail-flag"
 _sm_self="$(cd "$(dirname "$0")" && pwd)"

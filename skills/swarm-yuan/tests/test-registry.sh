@@ -99,7 +99,8 @@ EOF
   echo "COMPARED $cmp"
 }
 REAL_OUT=$(cmp_manifest "$ROOT/scripts/offline-manifest.conf" "$ROOT/assets/registry/runtimes.tsv")
-if printf '%s\n' "$REAL_OUT" | grep -qx 'COMPARED 10' && ! printf '%s\n' "$REAL_OUT" | grep -q '^DRIFT'; then
+# 先读后查（here-string）：grep -q 一命中就退出，内建输出直接接管道会在 pipefail 下拿到断管道的退出码（仓内词法门的写法）
+if grep -qx 'COMPARED 10' <<< "$REAL_OUT" && ! grep -q '^DRIFT' <<< "$REAL_OUT"; then
   ok "离线清单 10 行带版本安装行与注册表基线逐行一致"
 else
   bad "离线清单与注册表基线不一致：$(printf '%s' "$REAL_OUT" | tr '\n' ';')"
@@ -122,7 +123,7 @@ awk -F'|' -v id="$MUT_ID" -v old="$MUT_SPEC" -v new="$MUT_NEW_SPEC" \
   "$ROOT/scripts/offline-manifest.conf" > "$TMP/manifest-mut.conf"
 if [ -n "$MUT_LINE" ] && grep -qF "|$MUT_NEW_SPEC|" "$TMP/manifest-mut.conf"; then ok "变异已写入（${MUT_ID} ${MUT_VER}→${MUT_NEW}）"; else bad "变异未写入（清单里找不到带版本的 npm 安装行，或测试自身改写失效）"; fi
 MUT_OUT=$(cmp_manifest "$TMP/manifest-mut.conf" "$ROOT/assets/registry/runtimes.tsv")
-if [ -n "$MUT_ID" ] && printf '%s\n' "$MUT_OUT" | grep -q "^DRIFT $MUT_ID: 清单 $MUT_NEW "; then
+if [ -n "$MUT_ID" ] && grep -q "^DRIFT $MUT_ID: 清单 $MUT_NEW " <<< "$MUT_OUT"; then
   ok "变异必红（清单版本与注册表不一致被检出）"
 else
   bad "清单落后注册表未被发现：$(printf '%s' "$MUT_OUT" | tr '\n' ';')"

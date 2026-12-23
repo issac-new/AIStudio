@@ -89,7 +89,7 @@ describe('diffGitSections：两种文件头写法都认', () => {
     expect(diffGitSections(text).map((s) => s.to)).toEqual(['x/one.ts', 'x/two.ts'])
   })
 
-  it('patches/series 在册补丁全量解析：文件头段数=994（2026-12-23 补丁 313 补回客户端接线后；此前 992＝补丁 837 入册后；R161 前 989；agent v1.0.6 变基 118/404 两枚随 hermes_yaml 迁移各增 1 段；v1.0.7→v1.0.8 双跳变基与 395/397 兼容修复重生成后 2026-12-21 实测 991）', () => {
+  it('patches/series 在册补丁全量解析：文件头段数=995（2026-12-23 全量回归修复批给补丁 760 增一节改上游目录校验后；此前 994＝补丁 313 补回客户端接线后；992＝补丁 837 入册后；R161 前 989；agent v1.0.6 变基 118/404 两枚随 hermes_yaml 迁移各增 1 段；v1.0.7→v1.0.8 双跳变基与 395/397 兼容修复重生成后 2026-12-21 实测 991）', () => {
     const series = readFileSync(resolve(PATCHES_DIR, 'series'), 'utf8')
       .split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'))
     expect(series.length).toBe(515)
@@ -118,7 +118,10 @@ describe('diffGitSections：两种文件头写法都认', () => {
     //           台账全量刷新批 2026-12-23）
     //         + 2 补丁 313（排队消息编辑与拖拽的客户端接线补回：聊天状态仓库与消息列表两个文件各增一段；
     //           复盘改进批 2026-12-23，规格 2026-12-23-full-retro-guards-isolation 变更 5）
+    //         + 1 补丁 760（技能存储合一：目录推导挪了技能目录、上游的档位目录校验没跟上，补一节改
+    //           packages/ekko-agent/src/agent/profile-agent.ts；全量回归修复批 2026-12-23，
+    //           规格 2026-12-23-full-regression-and-fixes 变更 7）
     //         series 变更时随实数更新）
-    expect(sections).toBe(994)
+    expect(sections).toBe(995)
   })
 })
