@@ -940,3 +940,4 @@
 {"at":"2026-12-23T01:06:06Z","spec":"docs/superpowers/specs/2026-12-23-design-doc-revision.md","receipt":"68e89f274b95061b89d732606b9e28c5ae42aeaf","commit":"7968fe1153"}
 {"at":"2026-12-23T00:24:38Z","spec":"docs/superpowers/specs/2026-12-22-ycode-deps-security-refresh.md","receipt":"1fc67dd0044f0c8bc9f8703b190d899e43f26bf1","commit":"0b76a86a37"}
 {"at":"2026-12-23T00:35:14Z","spec":"docs/superpowers/specs/2026-12-22-ycode-deps-security-refresh.md","receipt":"7daf5f0afabffba4d4f8948a3e3cd3a2dc3c3b81","commit":"12e6dac85c"}
+{"at":"2026-12-23T01:28:17Z","spec":"docs/superpowers/specs/2026-12-23-full-retro-guards-isolation.md","receipt":"3cb97e72e33305f25ed445b7a9a543d498b063a5","commit":"0123de997b"}
