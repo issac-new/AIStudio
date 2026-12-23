@@ -17,7 +17,8 @@ import { describe, it, expect, afterEach } from 'vitest'
 import { upstreamPath } from '../../test/upstream-root'
 
 const sandboxModulePath = upstreamPath('hermes-studio', 'packages', 'desktop', 'src', 'main', 'linux-sandbox.ts')
-type LinuxSandboxModule = typeof import('../../../../vendor/hermes-studio/packages/desktop/src/main/linux-sandbox')
+// 本文件在仓内 custom/desktop/__tests__ 下，到仓根上溯三级。
+type LinuxSandboxModule = typeof import('../../../vendor/hermes-studio/packages/desktop/src/main/linux-sandbox')
 const mod: LinuxSandboxModule | null = existsSync(sandboxModulePath)
   ? await import(pathToFileURL(sandboxModulePath).href) as LinuxSandboxModule
   : null

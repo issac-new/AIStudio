@@ -94,18 +94,20 @@ describe('版本当前值语境结构守门（P4）', () => {
     ])
   })
 
-  it('中文团队说明：「配套 agent teams」「当前版本：」两处只认当前 teams 版本', () => {
+  it('中文团队说明：「配套 agent teams」「当前版本：」两处只认当前 teams 版本；底座句的 hermes-agent／yuan／Ycode 等于载体', () => {
     guard('team/README_zh.md', [
       { re: /配套 agent teams\s*\*\*(v[\d.]+-team\.\d+)\*\*/g, expected: [teams] },
       { re: /当前版本[：:]\s*\*\*(v[\d.]+-team\.\d+)/g, expected: [teams] },
+      { re: /hermes-agent 上游底座 \*\*([\d.]+)\*\*（仓头）、yuan \*\*(v[\d.]+\.\d+)\*\*、Ycode \*\*(\d+\.\d+\.\d+)\*\*/g, expected: [agentBase, yuan, ycode] },
     ])
   })
 
-  it('英文团队说明：Current 行与 distribution carries 句的整体包／teams／yuan／Ycode 等于载体', () => {
+  it('英文团队说明：Current 行与 distribution carries 句的整体包／teams／hermes-agent 底座／yuan／Ycode 等于载体', () => {
     guard('team/README.md', [
       { re: /Current:\s*\*\*(v[\d.]+-team\.\d+)\*\*/g, expected: [teams] },
       { re: /The current AIStudio \*\*([\d.]+-overlay)\*\* distribution/g, expected: [full] },
       { re: /carries agent teams \*\*(v[\d.]+-team\.\d+)\*\*/g, expected: [teams] },
+      { re: /hermes-agent upstream \*\*([\d.]+)\*\* \(repo head\)/g, expected: [agentBase] },
       { re: /yuan \*\*(v[\d.]+\.\d+)\*\*, and Ycode \*\*(\d+\.\d+\.\d+)\*\*/g, expected: [yuan, ycode] },
     ])
   })

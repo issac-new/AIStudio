@@ -87,17 +87,21 @@ describe('上游路径字面量：custom/ 与 scripts/ 只经解析助手或加�
 
   it('扫描面没有违规', () => {
     const offenders: string[] = []
+    let scanned = 0
     const self = relative(OVERLAY_ROOT, __filename)
     for (const root of SCAN_ROOTS) {
       for (const file of walk(join(OVERLAY_ROOT, root))) {
         const rel = relative(OVERLAY_ROOT, file)
         // 本文件的示例串按定义带着旧路径写法，不扫自己
         if (rel === self || ALLOWED.has(rel)) continue
+        scanned += 1
         for (const line of findLegacyLiterals(readFileSync(file, 'utf8'))) {
           offenders.push(`${rel}:${line}  ${readFileSync(file, 'utf8').split('\n')[line - 1].trim()}`)
         }
       }
     }
+    // 扫描面非空：目录布局或扩展名清单变了、walk 一个文件都没扫到时，「零违规」会空洞通过（2026-12-23 实数 3330）
+    expect(scanned, '扫描到的文本文件数（太少等于没扫）').toBeGreaterThan(1000)
     expect(offenders, '写死了相对上溯进旧兄弟 upstream 的路径——改走解析助手，或在 ALLOWED 写明理由').toEqual([])
   })
 

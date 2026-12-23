@@ -116,9 +116,11 @@ is_fake() {
   if grep -qE 'abcdefgh|zyxwvuts|hgfedcba' <<< "$(printf '%s' "$lower" | tr -cd 'a-z')"; then return 0; fi
   if grep -qE '12345678|01234567|87654321' <<< "$(printf '%s' "$v" | tr -cd '0-9')"; then return 0; fi
   body="$lower"
+  # Slack 令牌的主体跟在族前缀（xoxb-、xoxa-、xoxrs- 这类）后面第一个短横线之后；原先按前两个短横线截，
+  # xoxb-test-token-… 被截成 token-…，「test 开头」这条假值判据就认不出它
   case "$lower" in
     sk-*) body="${lower#sk-}" ;;
-    xox?-*|xox??-*) body="${lower#*-*-*}" ;;
+    xox?-*|xox??-*) body="${lower#*-}" ;;
   esac
   case "$body" in
     abc*|test*|mock*|fake*|dummy*|example*|sample*|your*|placeholder*|notreal*) return 0 ;;
@@ -137,19 +139,19 @@ scan_repo() {
   while IFS= read -r line; do
     [ -n "$line" ] || continue
     path="${line%%:*}"; rest="${line#*:}"; lineno="${rest%%:*}"; content="${rest#*:}"
-    # 占位/示例字面命中=安全（环境变量名/占位符不是密钥）
-    if grep -qE "$SAFE_LITERALS" <<< "$content"; then continue; fi
-    # 白名单登记的具体假 token 字面=安全（逐行 substring 匹配）
-    local entry safe=0
-    while IFS= read -r entry; do
-      [ -n "$entry" ] || continue
-      case "$content" in *"$entry"*) safe=1; break ;; esac
-    done <<< "$WL_ENTRIES"
-    [ "$safe" = 1 ] && continue
     masked="$content"; kept=""
     while IFS= read -r m; do
       [ -n "$m" ] || continue
       core="$(core_of "$m")"
+      # 占位/示例字面、白名单登记的假令牌，都按命中主体判，不按整行判：按整行判的话，
+      # 同一行里挨着占位词或白名单字面量的真密钥会被一并放走。
+      if grep -qE "$SAFE_LITERALS" <<< "$core"; then continue; fi
+      local entry safe=0
+      while IFS= read -r entry; do
+        [ -n "$entry" ] || continue
+        case "$core" in *"$entry"*) safe=1; break ;; esac
+      done <<< "$WL_ENTRIES"
+      [ "$safe" = 1 ] && continue
       case "$core" in
         -*)  # 私钥块：同文件里没有 base64 长行就只是个标记字符串
           if [ "$(grep -cE "$PEM_BODY" "$root/$path" 2>/dev/null || true)" -gt 0 ]; then kept="$kept privkey"; fi ;;
@@ -164,23 +166,26 @@ scan_repo() {
   done < <(git -C "$root" grep -nIE "$PAT" -- . ':(exclude)vendor' 2>/dev/null || true)
 }
 
-# 反例自检：临时仓里植入两枚形态上不像假令牌的值，必须恰好报出两处；干净文件与孤立的私钥标记不得误报。
+# 反例自检：临时仓里植入三枚形态上不像假令牌的值，必须恰好报出三处；干净文件与孤立的私钥标记不得误报。
+# 第三枚与一个占位词同一行：占位放行只认命中主体，不许因为同一行里有占位词就把旁边的真值一并放走。
 # 植入值在源码里拆成两段、运行时再拼起来——门扫不到自己的反例，也就不必给自己开白名单。
 self_test() {
-  local t n key_val aws_tail
+  local t n key_val aws_tail mix_val
   key_val='t3r1LKyfU4wLFfUYYu1ZagCumCWvDFc5'
   aws_tail='U9GKLM4CCZ7550R9'
+  mix_val='Wq7Rt2Yh9Kx4Pz6Nv8Bc3Md5Lg'
   t="$(mktemp -d /tmp/secret-scan-selftest.XXXXXX)" || return 1
   printf 'const cfg = { apiKey: "%s" };\n' "$key_val" > "$t/a.js"
   printf 'key_id = AKIA%s\n' "$aws_tail" > "$t/b.yaml"
   printf '%s\n' 'const clean = 1;' > "$t/c.js"
   printf '%s\n' '-----BEGIN RSA PRIVATE KEY-----' > "$t/d.txt"
+  printf 'const retry = { token: "${RETRY_TOKEN}", apiKey: "%s" };\n' "$mix_val" > "$t/e.js"
   git -C "$t" init -q && git -C "$t" add -A || { rm -rf "$t"; return 1; }
   scan_repo "$t"
   n="$HITS"
   rm -rf "$t"
-  if [ "$n" -ne 2 ]; then
-    echo "FAIL 反例自检：植入 2 枚假令牌，扫描报出 ${n} 处（应恰好 2 处）"
+  if [ "$n" -ne 3 ]; then
+    echo "FAIL 反例自检：植入 3 枚假令牌，扫描报出 ${n} 处（应恰好 3 处）"
     return 1
   fi
   return 0
@@ -209,7 +214,7 @@ main() {
     echo "FAIL 密钥泄漏扫描：${HITS} 处未登记命中（轮换泄漏 key+登记白名单或改为占位符）"
     return 1
   fi
-  echo "PASS 密钥泄漏扫描（${SCANNED} 个跟踪文件，零未登记命中；反例自检 2/2 报出）"
+  echo "PASS 密钥泄漏扫描（${SCANNED} 个跟踪文件，零未登记命中；反例自检 3/3 报出）"
 }
 
 # 被别的脚本 source 时不执行；只有作为命令运行才扫描。

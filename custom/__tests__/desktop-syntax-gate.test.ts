@@ -55,6 +55,9 @@ describe('桌面端源码语法门', () => {
     const sources = desktopSources(upstreamPath('hermes-studio', 'packages', 'desktop', 'src'))
     expect(sources.length, '扫描到的源码文件数（为 0 等于没扫）').toBeGreaterThan(10)
     expect(sources.some(([name]) => name === 'main/index.ts'), '主进程入口必须在扫描面内').toBe(true)
+    // 注入标记：main/linux-sandbox.ts 只由系列补丁带进来，纯净上游没有这个文件。少了它说明这棵树没注入过——
+    // 纯净上游本来就没有语法错，不拦的话「没注入」和「注入后没问题」分不开。
+    expect(sources.some(([name]) => name === 'main/linux-sandbox.ts'), '扫描面里没有系列补丁带进来的文件（这棵树注入过吗）').toBe(true)
     expect(parseDiagnostics(sources)).toEqual([])
   })
 })

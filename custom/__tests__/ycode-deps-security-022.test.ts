@@ -139,7 +139,8 @@ describe('zcode-patch 022：Ycode 依赖四次刷新', () => {
         names.add(key.slice(0, key.lastIndexOf('@')))
       }
     }
-    // 021 之后实测：包条目 2472、不同包名 1994。022 只换两个包的版本，条目数不变。
+    // 021 之后实测：包条目 2472、不同包名 1994。022 换四个包的版本（axios、hono、es-toolkit、
+    // postcss-selector-parser@7）并删 adapters/core 两处 cheerio 声明，条目数与包名数不变。
     expect(names.size).toBe(1994)
     expect(entries).toBe(2472)
   })

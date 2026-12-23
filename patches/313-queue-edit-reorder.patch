@@ -1,5 +1,5 @@
 diff --git a/packages/client/src/components/hermes/chat/MessageQueueFloatPanel.vue b/packages/client/src/components/hermes/chat/MessageQueueFloatPanel.vue
-index c5b105e78..295914383 100644
+index c5b105e78..e5c1657e1 100644
 --- a/packages/client/src/components/hermes/chat/MessageQueueFloatPanel.vue
 +++ b/packages/client/src/components/hermes/chat/MessageQueueFloatPanel.vue
 @@ -35,9 +35,40 @@ const emit = defineEmits<{
@@ -116,7 +116,7 @@ index c5b105e78..295914383 100644
          <button
            v-if="canInsert"
            type="button"
-@@ -196,6 +257,42 @@ function showActionHint(event: PointerEvent | FocusEvent) {
+@@ -196,6 +257,24 @@ function showActionHint(event: PointerEvent | FocusEvent) {
    overscroll-behavior: contain;
  }
  
@@ -138,24 +138,6 @@ index c5b105e78..295914383 100644
 +  opacity: 0.45;
 +}
 +
-+
-+.queue-edit-input {
-+  flex: 1;
-+  min-width: 0;
-+  resize: vertical;
-+  font: inherit;
-+  font-size: 12px;
-+  padding: 4px 6px;
-+  border: 1px solid rgba(var(--accent-info-rgb), 0.6);
-+  border-radius: 6px;
-+  background: transparent;
-+  color: inherit;
-+  outline: none;
-+}
-+
-+.queue-float-item.is-dragging {
-+  opacity: 0.45;
-+}
  .queue-float-item {
    display: flex;
    align-items: center;

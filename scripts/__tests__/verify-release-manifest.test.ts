@@ -345,6 +345,25 @@ describe('批次 ↔ 发布说明版本节、团队包提交号（规格 2026-12
     expect(out.code).not.toBe(0)
     expect(out.stderr).toContain('upstreamCommit=364f6582025')
   })
+
+  it('团队包机器载体的 upstreamCommit 被删掉或为空 → 非零并点名缺失（空串是任何提交号的前缀，不单独拦会全绿）', () => {
+    const m = loadManifest() as unknown as { modules: Record<string, { machineCarrier?: string }> }
+    const carrier = m.modules['agent-teams'].machineCarrier
+    const dir = mkdtempSync(join(tmpdir(), 'team-version-'))
+    try {
+      const real = JSON.parse(readFileSync(join(ROOT, carrier!), 'utf8')) as { upstreamCommit: string }
+      const { upstreamCommit: _drop, ...rest } = real
+      for (const [label, value] of [['字段缺席', rest], ['字段为空', { ...rest, upstreamCommit: '' }]] as const) {
+        const fixture = join(dir, `version-${label === '字段缺席' ? 'absent' : 'empty'}.json`)
+        writeFileSync(fixture, JSON.stringify(value), 'utf8')
+        const out = runCheck({ AIStudio_TestCarrierOverride: JSON.stringify({ [carrier!]: fixture }) })
+        expect(out.code, label).not.toBe(0)
+        expect(out.stderr, label).toContain('upstreamCommit=缺失')
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
 })
 
 describe('浅克隆 fail-closed（规格 2026-12-10-retro-batch3-release-governance 变更 2）', () => {

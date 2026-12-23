@@ -91,8 +91,9 @@ for (const key of REQUIRED_MODULES) {
         if (baseV && String(j.base) !== baseV) fail(key, `机器载体 base=${j.base} ≠ VENDOR.md hermes-agent ${baseV}`)
         // 2026-12-23 复盘批变更 7（吸收总账 P263）：upstreamCommit 此前无人读，停在上一底座的提交
         // 也没人发现。与 VENDOR.md 的 hermes-agent 行比，提交号按前缀相比（两边缩写位数可不同）。
-        const upstreamCommit = String(j.upstreamCommit ?? '')
-        if (baseCommit && !(baseCommit.startsWith(upstreamCommit) || upstreamCommit.startsWith(baseCommit))) {
+        // 空串是任何字符串的前缀：字段整段缺席时不单独拦，这里反而全绿，所以缺席或为空也报。
+        const upstreamCommit = String(j.upstreamCommit ?? '').trim()
+        if (baseCommit && (!upstreamCommit || !(baseCommit.startsWith(upstreamCommit) || upstreamCommit.startsWith(baseCommit)))) {
           fail(key, `机器载体 upstreamCommit=${upstreamCommit || '缺失'} ≠ VENDOR.md hermes-agent 提交 ${baseCommit}`)
         }
         if (`${j.base}-${j.extension}.${j.extN}` !== mod.version.replace(/^v/, '')) {

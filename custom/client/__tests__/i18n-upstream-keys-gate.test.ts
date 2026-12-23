@@ -70,6 +70,10 @@ describe('i18n 上游词条保全（系列补丁不得永久丢弃上游键）',
     it(`${lang}.ts：纯净上游词条全部仍可达（删则须在系列内回填）`, () => {
       const pristine = keysOf(pristineLocale(lang))
       const { deleted, added } = seriesKeyDelta(lang)
+      // 两边都非空才算对过账：上游词条文件改成带引号的键、或系列补丁换了路径写法时，
+      // 键的正则零命中，「被丢弃的键为空」会空洞通过（2026-12-23 实数：纯净 3098／3080，系列删 250／215、增 2351／2354）
+      expect(pristine.size, `${lang}.ts 纯净上游词条数`).toBeGreaterThan(1000)
+      expect(deleted.size + added.size, `${lang}.ts 系列补丁触及的词条键数`).toBeGreaterThan(0)
       const effective = new Set<string>([...pristine].filter((k) => !deleted.has(k)))
       for (const k of added) effective.add(k)
       const dropped = [...pristine].filter((k) => !effective.has(k)).sort()
