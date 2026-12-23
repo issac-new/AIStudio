@@ -948,3 +948,10 @@
 {"at":"2026-12-23T04:15:33Z","spec":"docs/superpowers/specs/2026-12-23-full-regression-and-fixes.md","receipt":"a2c70020be379e08ab61e94ee497846abd1a11e5","commit":"f02ce9471b"}
 {"at":"2026-12-23T04:55:28Z","spec":"docs/superpowers/specs/2026-12-23-full-regression-and-fixes.md","receipt":"c21671a9670840d9406b8af38b5e2990e8c834f0","commit":"d3448bb697"}
 {"at":"2026-12-23T05:42:02Z","spec":"docs/superpowers/specs/2026-12-23-full-regression-and-fixes.md","receipt":"91f9a70898f75d6fa5187b362829e6cf2a17044c","commit":"bbc56e8cb0"}
+{"at":"2026-12-23T06:01:22Z","spec":"docs/superpowers/specs/2026-12-23-release-v1.0.36-overlay.md","receipt":"117b4264b48dcbf4af12a46ceb339181e7865295","commit":"64c370c236"}
+{"at":"2026-12-23T06:02:29Z","spec":"docs/superpowers/specs/2026-12-23-release-v1.0.36-overlay.md","receipt":"e460b7181630923e26162ae1ef19925a20214622","commit":"894d08c6e2"}
+{"at":"2026-12-23T07:29:58Z","spec":"docs/superpowers/specs/2026-12-23-offline-bundle-version-stamp.md","receipt":"3fa4490d557974a77f43d2b861d788ce7784d03f","commit":"52beebf275"}
+{"at":"2026-12-23T08:49:37Z","spec":"docs/superpowers/specs/2026-12-23-release-gate-test-timeout-headroom.md","receipt":"3d56ab322e3fb6115b3ac4e188a30e6436c192c1","commit":"ca7cc5bd31"}
+{"at":"2026-12-23T09:28:35Z","spec":"docs/superpowers/specs/2026-12-23-release-gate-test-timeout-headroom.md","receipt":"903ccab0cddf3d9bf6b6879f2da1641318003b0f","commit":"0bfe684650"}
+{"at":"2026-12-23T10:40:04Z","spec":"docs/superpowers/specs/2026-12-23-clock-boundary-flaky-assertions.md","receipt":"e5e2f238c330df4de15d513612bfc94e92dd81f9","commit":"d14ddc4e5b"}
+{"at":"2026-12-23T11:47:37Z","spec":"docs/superpowers/specs/2026-12-23-release-v1.0.36-overlay.md","receipt":"871b8a961df9d7040788e00929f0c3466641dbc4","commit":"b055d47a52"}

@@ -114,6 +114,39 @@ if [[ -d "$BD" ]]; then
   fi
 fi
 
+# 态5 包名被 SWARM_YUAN_OFFLINE_VER 覆写时版本溯源随覆写值（2026-12-23 v1.0.36 发版轮抓出：
+# v1.0.35 发布件的 .bundle-version 记成 v1.0.34-overlay-25-g…，离线安装后 --version 报的是上一版）
+T2="$T/override"; mkdir -p "$T2"
+SWARM_YUAN_OFFLINE_VER=9.9.8-stamp bash scripts/make-offline-bundle.sh "$T2" --no-vendor >"$T2/build.log" 2>&1
+BD2="$T2/swarm-yuan-offline-9.9.8-stamp-novendor"
+_ov="$(sed -n 's/^version=//p' "$BD2/swarm-yuan/.bundle-version" 2>/dev/null | head -1)"
+if [[ "$_ov" == "v9.9.8-stamp" ]]; then
+  ok "态5a 包名覆写时 .bundle-version 记覆写值（${_ov}）"
+else
+  bad "态5a 包名覆写后 .bundle-version 记的是「${_ov:-缺失}」：$(tail -3 "$T2/build.log" | tr '\n' ' ')"
+fi
+_ob="$(sed -n 's/^bundle=//p' "$BD2/swarm-yuan/.bundle-version" 2>/dev/null | head -1)"
+if [[ "$_ob" == "swarm-yuan-offline-9.9.8-stamp-novendor" ]]; then
+  ok "态5b 覆写时 bundle= 行与包名一致（${_ob}）"
+else
+  bad "态5b 覆写时 bundle= 行是「${_ob:-缺失}」"
+fi
+_v5=$(cd "$BD2/swarm-yuan" && bash install.sh --version 2>/dev/null | head -1)
+if [[ "$_v5" == *"v9.9.8-stamp"* ]]; then
+  ok "态5c 覆写包内 install.sh --version 报覆写值（${_v5}）"
+else
+  bad "态5c 覆写包内 --version 报的不是覆写值：$_v5"
+fi
+# 态5d 覆写值自带 v 前缀（技能本体的标签形如 swarm-yuan-v2.95.0）：溯源不得叠成两个 v
+T3="$T/override-v"; mkdir -p "$T3"
+SWARM_YUAN_OFFLINE_VER=v9.9.7-stamp bash scripts/make-offline-bundle.sh "$T3" --no-vendor >"$T3/build.log" 2>&1
+_ov2="$(sed -n 's/^version=//p' "$T3/swarm-yuan-offline-v9.9.7-stamp-novendor/swarm-yuan/.bundle-version" 2>/dev/null | head -1)"
+if [[ "$_ov2" == "v9.9.7-stamp" ]]; then
+  ok "态5d 覆写值自带 v 前缀时溯源不叠 v（${_ov2}）"
+else
+  bad "态5d 覆写值自带 v 前缀时溯源是「${_ov2:-缺失}」"
+fi
+
 rm -rf "$T"
 if [[ "$FAIL" -eq 0 ]]; then
   echo "test-r133-offline-complete: 全部通过"

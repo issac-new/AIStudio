@@ -70,6 +70,9 @@ const flush = () => new Promise(r => setImmediate(r))
 describe('RunSpawner', () => {
   it('poll spawns a run for a due idle loop and writes back nextTickAt when stopMet=false', async () => {
     const { spawner, updates, byId, compile } = makeSpawner([makeLoop()], makeGraph('loop-loop-1', { stopMet: false }))
+    // 与动作前的时刻比：断言在 run 之后执行，重排到的下一个刻度可能已经到了
+    // （2026-12-23 v1.0.36 发版轮实录：assembly.test.ts 同型断言跨 5 分钟刻度假红）
+    const startedAt = Date.now()
     await spawner.poll()
     await vi.waitFor(() => expect(updates.some(u => u.patch.status === 'idle')).toBe(true))
 
@@ -77,7 +80,7 @@ describe('RunSpawner', () => {
     const loop = byId.get('loop-1')!
     expect(loop.status).toBe('idle')
     expect(loop.nextTickAt).not.toBeNull()
-    expect(new Date(loop.nextTickAt!).getTime()).toBeGreaterThan(Date.now())
+    expect(new Date(loop.nextTickAt!).getTime()).toBeGreaterThan(startedAt)
   })
 
   it('marks loop completed when stopMet=true (no reschedule)', async () => {

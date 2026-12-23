@@ -1271,14 +1271,26 @@ describe('loopTickTarget.scheduleLoop (C3)', () => {
     loop.nextTickAt = new Date(Date.now() - 60_000).toISOString()
     const rec = makeRecordingStore([loop])
     const a = onAssembly(rec)
+    // 重排后的时刻与动作前的时刻比，不与断言当时的时刻比：断言在 run 之后执行，排到的下一个刻度
+    // 可能在 run 期间已经到点（2026-12-23 v1.0.36 发版轮实录：18:19:59 排到 18:20:00.000，
+    // 1 秒后断言 18:20:00.962 → 假红）。收尾把时钟拨到排定时刻之后重断言一次，钉住这一点。
+    const startedAt = Date.now()
     a.loopTickTarget.scheduleLoop(loop)
     // run 全链路（discovery 空 → stop-check end）→ 回 idle + 重排 + 迭代数 +1
     await vi.waitFor(() => {
       const cur = rec.byId.get('loop-1')!
       expect(cur.status).toBe('idle')
       expect(cur.stats.currentIteration).toBe(1)
-      expect(new Date(cur.nextTickAt!).getTime()).toBeGreaterThan(Date.now())
+      expect(new Date(cur.nextTickAt!).getTime()).toBeGreaterThan(startedAt)
     })
+    const rescheduled = new Date(rec.byId.get('loop-1')!.nextTickAt!).getTime()
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(rescheduled + 1_000)
+      expect(rescheduled).toBeGreaterThan(startedAt)
+    } finally {
+      vi.useRealTimers()
+    }
     expect(rec.updates.some(u => u.patch.status === 'running')).toBe(true)
     a.stop()
   })
@@ -1324,12 +1336,14 @@ describe('P2 调度收尾（台账①②）', () => {
     const rec = makeRecordingStore([loop])
     const a = onAssembly(rec)
 
+    // 与动作前的时刻比：断言在异步之后执行，排到的下一个刻度可能已经到了（同 C3 首例）
+    const startedAt = Date.now()
     a.loopTickTarget.scheduleLoop(loop)
 
     // 首次时间落库（经 store 写回）
     await vi.waitFor(() => expect(rec.byId.get('loop-1')!.nextTickAt).not.toBeNull())
     const armed = new Date(rec.byId.get('loop-1')!.nextTickAt!).getTime()
-    expect(armed).toBeGreaterThan(Date.now())
+    expect(armed).toBeGreaterThan(startedAt)
 
     // 到期后 poll 周期内触发首 run：跑完回 idle、迭代 +1
     rec.byId.get('loop-1')!.nextTickAt = new Date(Date.now() - 1_000).toISOString()
@@ -1398,11 +1412,13 @@ describe('assembly start(): crash recovery (C2/I9)', () => {
       e.type === 'loop.stuck' && String((e as { reason?: string }).reason).includes('restart-recovery'))).toBe(true)
 
     // spawner 轮询命中白名单 → 自动恢复触发一次，跑完回 idle + 重排
+    // 与动作前的时刻比：断言在 run 之后执行，重排到的下一个刻度可能已经到了（同 C3 首例）
+    const startedAt = Date.now()
     await a.spawner!.poll()
     await vi.waitFor(() => {
       const cur = rec.byId.get('loop-1')!
       expect(cur.status).toBe('idle')
-      expect(new Date(cur.nextTickAt!).getTime()).toBeGreaterThan(Date.now())
+      expect(new Date(cur.nextTickAt!).getTime()).toBeGreaterThan(startedAt)
     })
     // 白名单一次性：loop 已 idle，重复 poll 不再触发（无新迭代）
     const iterations = rec.byId.get('loop-1')!.stats.currentIteration
