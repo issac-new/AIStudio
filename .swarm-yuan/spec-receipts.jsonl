@@ -938,3 +938,5 @@
 {"at":"2026-12-23T01:04:45Z","spec":"docs/superpowers/specs/2026-12-23-full-retro-guards-isolation.md","receipt":"56196e4c58047ade50b4a848af93e3996e2fcafe","commit":"fae60a56de"}
 {"at":"2026-12-23T01:05:53Z","spec":"docs/superpowers/specs/2026-12-22-tech-ledger-refresh-studio-v0848.md","receipt":"aa3e01709f2198224deecc05d16d5f72f384e869","commit":"d235dd1ec0"}
 {"at":"2026-12-23T01:06:06Z","spec":"docs/superpowers/specs/2026-12-23-design-doc-revision.md","receipt":"68e89f274b95061b89d732606b9e28c5ae42aeaf","commit":"7968fe1153"}
+{"at":"2026-12-23T00:24:38Z","spec":"docs/superpowers/specs/2026-12-22-ycode-deps-security-refresh.md","receipt":"1fc67dd0044f0c8bc9f8703b190d899e43f26bf1","commit":"0b76a86a37"}
+{"at":"2026-12-23T00:35:14Z","spec":"docs/superpowers/specs/2026-12-22-ycode-deps-security-refresh.md","receipt":"7daf5f0afabffba4d4f8948a3e3cd3a2dc3c3b81","commit":"12e6dac85c"}
