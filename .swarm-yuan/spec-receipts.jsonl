@@ -951,3 +951,4 @@
 {"at":"2026-12-23T06:01:22Z","spec":"docs/superpowers/specs/2026-12-23-release-v1.0.36-overlay.md","receipt":"117b4264b48dcbf4af12a46ceb339181e7865295","commit":"64c370c236"}
 {"at":"2026-12-23T06:02:29Z","spec":"docs/superpowers/specs/2026-12-23-release-v1.0.36-overlay.md","receipt":"e460b7181630923e26162ae1ef19925a20214622","commit":"894d08c6e2"}
 {"at":"2026-12-23T07:29:58Z","spec":"docs/superpowers/specs/2026-12-23-offline-bundle-version-stamp.md","receipt":"3fa4490d557974a77f43d2b861d788ce7784d03f","commit":"52beebf275"}
+{"at":"2026-12-23T08:49:37Z","spec":"docs/superpowers/specs/2026-12-23-release-gate-test-timeout-headroom.md","receipt":"3d56ab322e3fb6115b3ac4e188a30e6436c192c1","commit":"ca7cc5bd31"}
