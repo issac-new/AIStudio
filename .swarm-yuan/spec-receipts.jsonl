@@ -949,3 +949,4 @@
 {"at":"2026-12-23T04:55:28Z","spec":"docs/superpowers/specs/2026-12-23-full-regression-and-fixes.md","receipt":"c21671a9670840d9406b8af38b5e2990e8c834f0","commit":"d3448bb697"}
 {"at":"2026-12-23T05:42:02Z","spec":"docs/superpowers/specs/2026-12-23-full-regression-and-fixes.md","receipt":"91f9a70898f75d6fa5187b362829e6cf2a17044c","commit":"bbc56e8cb0"}
 {"at":"2026-12-23T06:01:22Z","spec":"docs/superpowers/specs/2026-12-23-release-v1.0.36-overlay.md","receipt":"117b4264b48dcbf4af12a46ceb339181e7865295","commit":"64c370c236"}
+{"at":"2026-12-23T06:02:29Z","spec":"docs/superpowers/specs/2026-12-23-release-v1.0.36-overlay.md","receipt":"e460b7181630923e26162ae1ef19925a20214622","commit":"894d08c6e2"}
