@@ -25,7 +25,13 @@
    - 修法：当前目录在 git 工作树的子目录里、且顶层已有 `.swarm-yuan/` 时，项目侧根取顶层。顶层没有这个目录的全新仓库、不在 git 工作树里的目录、技能自测的单目录布局，保持原语义。技能 CHANGELOG 的未发布版本节（v2.107.10）补记一条，连同复盘批对 `tests/test-registry.sh` 的订正。
    - 没有做的：宿主上已安装的技能（`~/.agents/skills/swarm-yuan`）不随本仓改动自动更新，会话里生效的仍是旧钩子，直到技能重新安装；生成过的项目技能实例（`simharness/skills/aipaydev-dev` 里的同名钩子是早一版的快照，与模板本就不同步）不重生成。
 
-4. 全量档还在跑（09:48 起跑）。它暴露的问题与修法跑完后记在本节的后续各条。
+4. **技能设计汇编重生成**（`skills/swarm-yuan/docs/design-compendium-full.md`，经 `scripts/build-compendium.sh --regen`）。全量档的技能全量回归报「汇编陈旧」：汇编内嵌的六卷正本快照里，卷一的版本徽章还停在 v2.107.6、卷三的上游基线有四行停在旧版本（claude-mem、ocr、openspec、comet）。R162、R163 两轮刷新改了正本没重灌汇编；合并档与推送前档里没有这一检查（它在技能全量回归的第⑦组与一条锁测试里，只在全量档跑）。重灌后六卷与正本逐字节一致，差异只有这五处。
+
+5. **三处 shell 词法违规改成先读后查**（`skills/swarm-yuan/tests/test-registry.sh` 两处、`skills/swarm-yuan/assets/trace-log.sh` 一处）。技能自带的词法门禁止「内建输出直接接带 `-q` 的 grep」（`grep -q` 一命中就退出，写端在 `pipefail` 下拿到断管道的退出码），指路的写法是 here-string。两处在复盘改进批改 `test-registry.sh` 的变异探针时引入——那一批只单跑了 `test-registry.sh` 本身，没跑技能的词法门，与同一批密钥扫描门的漏法相同；一处在 12-21 的决策账冻结批（`f18db1770a`）引入，`trace-log.sh` 是技能分发面的文件，已随 v1.0.35 发出去。三处都改成 here-string，判定逻辑不变。
+
+6. **全量档里 Ycode 三面红在环境，不在代码**（没有代码改动，记处置与缺口）。类型检查、工程测试、分叉 CLI 构建三面同一个原因：外置盘临时检出的 `vendor/zcode/node_modules` 是指向共用实例的符号链接，而 pnpm 给工作区各包建的链接（`packages/*/node_modules/@zcode/*`、各包自己的 `.bin`）是每棵树自有的，不随根实例共享。于是满屏「找不到 `@zcode/provider`」「`tsc: command not found`」：类型检查 133 个模块解析错，工程测试 185 个文件里 34 个失败。连续集成是全新安装，没有这个形态。处置：给临时检出装一份自己的实例（外置盘同一卷上从既有下载仓库硬链接，不占多少空间），五个引擎面在它上面重跑，读数见验证节。缺口记档：本仓的开发工作树由 `ensure-injected` 把 `vendor/zcode/node_modules` 链到主检出的实例，在这种工作树里跑引擎面会同样失败，而推送前档按路径会触发引擎面；根实例里的工作区链接指向最后一次安装的那棵树，多棵树共用一个实例时互相牵连。怎么处置（工作树各装各的实例、或引擎面只在主检出跑）属设计决定，列在交付说明的待裁决项里。
+
+7. 全量档的读数与两个走查面、薄版全路由走查的结果见验证节。
 
 ## 决策记录
 
@@ -35,14 +41,19 @@
 | D2 | 「包不在」在三个模式里都算问题，纯函数默认不算 | 三个模式跑在真实安装之后，依赖目录在而补丁登记的包不在，说明树不完整；夹具树只有清单，不能因缺包报错 | 可选依赖装的补丁包在个别平台缺席会被拦——现在的十枚补丁都是常规依赖，没有这种形态；出现时再按包声明区分 |
 | D3 | 假 pnpm 学会重装回包，用例断言落在「核对通过」上 | 原用例靠未安装不判转绿，是测试迁就实现；假 pnpm 不重建包，就测不到自愈后的真实形态 | 夹具多一个「一遍态」模板目录 |
 | D4 | 失败闸只在「顶层已有 `.swarm-yuan/`」时上溯到仓库顶层 | 那个目录是「这里已是项目」的凭据；没有它就上溯，技能自测的临时目录与 cwd 一侧才是项目的布局会被改掉语义 | 每次钩子调用多一次 `git rev-parse`（毫秒级）；git 不在或不在工作树里时原样 |
+| D5 | 汇编只重灌、不加守门；词法违规只改写法 | 陈旧的来历是两轮刷新没跑全量档，不是检查缺失（全量档里本来就有、这次也报了）；三处改写法不动判定 | 合并档与推送前档仍不查汇编新鲜度，下次刷新再漏要等全量档才报 |
+| D6 | Ycode 引擎面在临时检出里用独立实例重跑，不改矩阵、不改脚本 | 根因是「根实例可共享、工作区链接不可共享」的环境形态，代码在连续集成与主检出里都对；在脚本里补「链接缺失就装」会让多棵树争用同一个根实例里的链接 | 共用实例的工作树里引擎面照旧跑不起来，待裁决（变更 6） |
 
 决策只记在本节（`.swarm-yuan/decisions.jsonl` 已退役）。
 
 ## 验证
 
-读数都是 2026-12-23 取的；全量档还在跑，它的读数与随之而来的修复跑完后另记。
+读数都是 2026-12-23 取的。
 
-- 变更 3 的用例：`skills/swarm-yuan/tests/test-fail-gate-hook.sh` 新增态 38 至 40（子目录里的写操作按顶层旗标拦下、留痕落顶层且子目录里没有 `.swarm-yuan/`；顶层没有该目录的仓库与不在 git 工作树里的嵌套目录仍落在当前目录），系统自带的 bash 3.2 与 PATH 里的 bash 结果相同，全过。探针：把「项目侧根取顶层」那一行去掉，态 38 的两条断言都转红（子目录里没拦、留痕落错位置），按字节还原后复跑通过。连带 `test-hook-contracts.sh` 34 例、`test-gate-rules.sh`、`test-gate-deny-integration.sh` 6 例通过。技能全量回归的两个面（自举门、全量回归）在修复后的树上重跑，读数随全量档一并记。
+- 变更 4、5 的用例：汇编重灌后 `build-compendium.sh --check` 六卷新鲜；全量档里红的三个锁测试单独复跑全过——`test-shell-lexical-contract` 4 项 4 过、`test-runner-contract` 16 例 16 过、`test-r141-compendium-fullcheck` 全部断言通过；`test-registry` 16 例 16 过（改写法的两行就在它里面）。系统自带的 bash 3.2 实跑。
+- 变更 6 的重跑与修复后的树上的整套回归（合并档、技能两个面、Ycode 五个面）：读数在跑完后记在本节末尾。
+
+- 变更 3 的用例：`skills/swarm-yuan/tests/test-fail-gate-hook.sh` 新增态 38 至 40（子目录里的写操作按顶层旗标拦下、留痕落顶层且子目录里没有 `.swarm-yuan/`；顶层没有该目录的仓库与不在 git 工作树里的嵌套目录仍落在当前目录），系统自带的 bash 3.2 与 PATH 里的 bash 结果相同，全过。探针：把「项目侧根取顶层」那一行去掉，态 38 的两条断言都转红（子目录里没拦、留痕落错位置），按字节还原后复跑通过。连带 `test-hook-contracts.sh` 34 例、`test-gate-rules.sh`、`test-gate-deny-integration.sh` 6 例通过。
 
 - 全量档起跑前的状态：主检出重新注入后 `RESULT status=complete`；共用依赖按新锁文件重装（`npm install` 15 个包变化，5 秒，注入态的清单与锁文件字节未变），axios 1.20.0→1.22.0、ws 8.21.2→8.23.4 到位。
 
@@ -51,7 +62,8 @@
 - 变更 1、2 的用例：`scripts/__tests__/zcode-engine-ensure.test.ts` 55 例通过（改 2 例、新增 11 例）。改的两例原先靠「未安装不判」转绿，现在断言自愈后补丁核对通过 1 块、文件内容回到一遍态。新增的：路径参数的纯函数 6 例（目录不在、真实目录、符号链接、记着的仓库位置 JSON 与 YAML 两种写法、目录已不在／没记／认不出、两种布局叠加）与进程级 2 例（首装命令带两个参数且指纹写进真实目录；真实目录的既有布局命令不变）；补丁状态 1 例（开关打开时包不在记 `package-missing`）；进程级 2 例（自愈删了包、重装没装回来退出 1；包不在时 deps 补装一次仍不在就拒绝，ensure、install-cli、dep-patches 都退出 1 并点名）。连带三个测试文件通过：引擎指纹 13 例、直跑守卫 7 例、回归矩阵 50 例。白皮书出处 6 例、版本当前值 17 例通过（设计文档只在一行内续写，行数仍 2501）。
 - 变更 1、2 的探针（仓外 `retro-20261223/mut-engine-deps.json`，8 个全杀，原树复跑通过，脚本按字节还原）：符号链接不给 `--virtual-store-dir`、不沿用记着的仓库位置、记着的目录已不在仍给 `--store-dir`，各由路径参数的对应用例转红；包不在回到「记未安装不判」、自愈后的判定不带开关、自愈不认 `package-missing`、只补装不删包时自愈放弃、ensure 与 install-cli 的检查不带开关，各由补丁状态的拒绝用例转红。
 - 真实树上的等价核对：新函数对着主检出的 `vendor/zcode` 求值，得到 `--virtual-store-dir /Volumes/nvme2230/home-lab/AIStudio/vendor/zcode/node_modules/.pnpm --store-dir /Volumes/nvme2230/.pnpm-store`，与上面手工验证过的那条命令逐字相同；开关打开的补丁检查对同一棵树报「31 块：核对通过 25，认不出 6，未安装 0，问题 0」。
-- 全量档 26 面：在外置盘临时检出 `05ca8f8307` 上跑（09:48 起跑，`--no-cache --jobs 1`，根测试面工作进程 2，带看门狗）；读数等它跑完另记一笔。
+- 全量档 26 面（2026-12-23 09:48 至 10:50，外置盘临时检出 `05ca8f8307`，`--no-cache --jobs 1`，根测试面工作进程 2，带看门狗、未触发）：**22 通过、4 失败、0 未执行**。通过的 22 面：vitest 673 秒（1431 个文件里 1426 个通过、5 个跳过；12907 例里 12894 例通过、13 例跳过）、typecheck-harness 8 秒、typecheck-client 39 秒、build 55 秒、bundle-budget、qgate 21 秒、governance-budget 1 秒、merge-invariants 2 秒、sim-gates 149 秒、py-runtime 28 秒、py-team 151 秒、yuan-registry 17 秒、yuan-self-gates 68 秒、yc-db-schema 6 秒、yc-lint 3 秒、friction-evolution 9 秒、dependency-audit 7 秒、release-check 5 秒、catalog-check 2 秒、ide-smoke-walkthrough 158 秒、governance-rsi-walkthrough 113 秒、capability-matrix。
+  - 失败的 4 面逐个定性。yuan-sweep（1949 秒）：七组里两组红——锁测试 143 个里 3 个失败（`test-r141-compendium-fullcheck`、`test-runner-contract`、`test-shell-lexical-contract`），汇编新鲜度检查红；都是真问题，即变更 4、5。yc-typecheck（133 秒）、yc-test-eng（108 秒）、yc-cli-build（4 秒）：环境问题，即变更 6。
 
 ## 设计文档影响
 
