@@ -293,7 +293,15 @@
       "treeHash": "97edc371d3b554bc472fe7ac074b2ee412ad2adf",
       "createdAt": "2026-12-21",
       "note": "v1.0.35 发布轮实际打包提交 2b4e77ed52（树 97edc371d3；标签 v1.0.35-overlay 为注解标签显式钉该提交；该提交含准出真红清偿两批与借卡 93d5480b、src-pins gstack 剥皮修正）；准出链六轮拦点全清（worktree 缺 qgate dist 构建、全量测试门四例真红＝手册字面量与段数守门 991 与两处 node:sqlite 登记、L0.scope-check 发版借卡提前、src-pins 钉值重跑）；产物：整体源码包 aistudio-full-1.0.35-overlay-src.tar.gz 380,603,686B（sha256 90a56baa…）、everything 离线档 swarm-yuan-offline-1.0.35-overlay-everything.zip 90,355,488B（sha256 b4086d13…）；整体包 69,373 文件与 3 符号链接与打包提交树逐一对应；everything 技能本体 2881 文件与 v1.0.34 发布件同口径；预制品复用门在 src-pins 修正后放行（三件内嵌源码包 gstack/superpowers/ecc 与 v1.0.34 逐字节相同）。承载批次：挂账清偿批（P216/P217/v1.0.32 补登/symlink/P251/P252 红集收口，规格 2026-12-21-pending-closeout-p216-p217-and-more）＋卡归还批＋版本进位批。ModelScope 与 GitHub 双通道读数随轮补记本条目。"
-    }
+    },
+      {
+        "id": "v1.0.36-overlay",
+        "tag": "v1.0.36-overlay",
+        "commit": "b055d47a52b7352bd726e3cdaeaa0ad19891ea7c",
+        "treeHash": "6559359d960e90b4396e8152c0a8ec6f7ca7ab53",
+        "createdAt": "2026-12-23",
+        "note": "v1.0.36 发布轮实际打包提交 b055d47a52（树 6559359d95；标签 v1.0.36-overlay 为注解标签显式钉该提交）；准出链当天八跑四过：首轮被复发账本读数超期拦下（重跑报告入库），其后依次被全量测试门 20 分钟超时（套件 12921 例、串行墙钟 17 至 22 分钟）、超时绊线读到被截空的报告、循环调度测试跨 5 分钟刻度的时序假红各拦一次，三处都修在根因上后最终提交 27 步全过两遍（19:17 准出、19:40 打包内置复跑；打包前另在最终提交上跑合并档回归 16 面 16 通过、技能全量档两面通过）；产物：整体源码包 aistudio-full-1.0.36-overlay-src.tar.gz 381,026,759B（sha256 5b532993…）、everything 离线档 swarm-yuan-offline-1.0.36-overlay-everything.zip 90,366,512B（sha256 3f861340…）；整体包 69,453 文件与 3 符号链接与打包提交树逐一对上（路径、链接目标、逐文件内容哈希；56 个 .bat/.ps1 按 eol=crlf 属性换行、2 件 LFS 展开为实体）；everything 技能本体 2880 个跟踪文件逐一对上，包内校验清单 3023 条复算一致，版本溯源记 v1.0.36-overlay；三件内嵌源码包经预制品复用门（钉值与 v1.0.35 相同）。承载批次：台账全量刷新批（规格 2026-12-22-tech-ledger-refresh-studio-v0848）＋全面复盘改进批（2026-12-23-full-retro-guards-isolation）＋整体设计修订（2026-12-23-design-doc-revision）＋全功能、非功能与安全回归及修复批（2026-12-23-full-regression-and-fixes）＋发版中途三处修复（2026-12-23-offline-bundle-version-stamp、2026-12-23-release-gate-test-timeout-headroom、2026-12-23-clock-boundary-flaky-assertions）＋发版载体进位与借卡。ModelScope 与 GitHub 双通道读数在推送后记入发布说明的「发版读数」。"
+      }
   ],
   "packaging": {
     "format": "tar.gz",
