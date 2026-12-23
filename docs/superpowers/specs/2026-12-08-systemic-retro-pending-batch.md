@@ -77,7 +77,7 @@
 
 ### N39-11 管道断言残留的定性
 
-- 锚点：`simharness/tests` 与 `simharness/mux` 里 `| grep -q` 写法 40 行、13 个文件（主会话口径，没有逐行判定是否真有竞态；2026-12-23 复盘批复测：`simharness/tests` 18 行 7 个文件、`simharness/mux` 39 行 15 个文件，合计 57 行 22 个文件，同一口径、同样未逐行判定）；非测试脚本里的 80 处已记在 `docs/superpowers/specs/2026-12-08-decisions-execution-zcode-release.md` 的留待裁决项。
+- 锚点：`simharness/tests` 与 `simharness/mux` 里 `| grep -q` 写法 40 行、13 个文件（主会话口径，没有逐行判定是否真有竞态；2026-12-23 复盘批复测：`simharness/tests` 18 行 7 个文件、`simharness/mux` 39 行 15 个文件，合计 57 行 22 个文件，同一口径、同样未逐行判定；同日稍晚的词法修正（规格 2026-12-23-full-retro-guards-isolation 变更 11）把密钥扫描门的 3 行改成先读后查，按字面 `| grep -q` 复测为 `simharness/tests` 15 行 6 个文件、`simharness/mux` 39 行 15 个文件，合计 54 行 21 个文件）；非测试脚本里的 80 处已记在 `docs/superpowers/specs/2026-12-08-decisions-execution-zcode-release.md` 的留待裁决项。
 - 根因层：2026-12-08 那一批只改了推演测试脚本里的 48 处。
 - 验收判据：一次裁决覆盖测试与非测试脚本；逐行定性之后改写有竞态的写法，并加一条防回潮的守门。
 - 状态：并入既有留待裁决项（复盘批决策 D3 第七项）。
