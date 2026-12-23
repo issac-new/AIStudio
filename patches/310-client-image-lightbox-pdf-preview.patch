@@ -1,17 +1,20 @@
 diff --git a/packages/client/src/components/hermes/chat/ImagePreviewOverlay.vue b/packages/client/src/components/hermes/chat/ImagePreviewOverlay.vue
-index 71a700e2..96e99e9a 100644
+index 79c4540a4..a6073b373 100644
 --- a/packages/client/src/components/hermes/chat/ImagePreviewOverlay.vue
 +++ b/packages/client/src/components/hermes/chat/ImagePreviewOverlay.vue
-@@ -1,17 +1,89 @@
+@@ -1,14 +1,28 @@
  <script setup lang="ts">
--import { onMounted, onUnmounted } from 'vue'
+-import { onMounted, onUnmounted, ref } from 'vue'
 +// ImagePreviewOverlay — 聊天图片查看器（zcode markdownImage 对齐）：
 +// 上一张/下一张（图集模式）、放大/缩小（按钮 + 滚轮）、下载、Esc/背景点击关闭。
 +// 兼容旧用法：仅传 src/alt 时为单图模式（无前后导航）。
 +import { computed, onMounted, onUnmounted, ref } from 'vue'
-+import { useI18n } from 'vue-i18n'
+ import { useMessage } from 'naive-ui'
+ import { useI18n } from 'vue-i18n'
+ import { downloadPreviewImage } from '@/api/studio/download'
+ import ImageDownloadMenu from '../files/ImageDownloadMenu.vue'
  
--defineProps<{
+-const props = defineProps<{
 +const props = withDefaults(defineProps<{
    src: string
 -  alt: string
@@ -32,10 +35,11 @@ index 71a700e2..96e99e9a 100644
  
  const emit = defineEmits<{
    close: []
- }>()
+@@ -19,11 +33,44 @@ const message = useMessage()
+ const menu = ref<InstanceType<typeof ImageDownloadMenu> | null>(null)
+ const downloading = ref(false)
  
-+const { t } = useI18n()
-+
+-async function handleDownload() {
 +const gallery = computed(() => (props.images?.length ? props.images : [props.src]))
 +const idx = ref(Math.max(0, Math.min(props.startIndex, gallery.value.length - 1)))
 +const scale = ref(1)
@@ -67,24 +71,29 @@ index 71a700e2..96e99e9a 100644
 +  clampScale(scale.value / 1.25)
 +}
 +
-+function guessName(url: string): string {
-+  if (props.downloadName) return props.downloadName
-+  const m = url.match(/([^/?#]+)(?:[?#].*)?$/)
-+  return m?.[1] || 'image'
-+}
-+
-+function download(): void {
-+  const a = document.createElement('a')
-+  a.href = currentSrc.value
-+  a.download = guessName(currentSrc.value)
-+  document.body.appendChild(a)
-+  a.click()
-+  a.remove()
-+}
-+
++// 工具栏下载与右键下载走同一条通路：取图用的是预览自己的地址（自带 profile 或分享范围），
++// 不往外部 Markdown 图片上附加 Studio 凭据；图集模式下下载的是当前显示的那一张。
++async function handleDownload(): Promise<void> {
+   if (downloading.value) return
+   downloading.value = true
+   try {
+-    await downloadPreviewImage(props.src, props.alt)
++    await downloadPreviewImage(currentSrc.value, props.downloadName || props.alt)
+   } catch {
+     message.error(t('download.downloadFailed'))
+   } finally {
+@@ -32,10 +79,23 @@ async function handleDownload() {
+ }
+ 
  function handleKeydown(event: KeyboardEvent) {
-   if (event.key === 'Escape') emit('close')
-+  else if (event.key === 'ArrowLeft') { event.preventDefault(); prev() }
+-  if (event.key === 'Escape' && !menu.value?.visible) emit('close')
++  // 右键菜单开着时，方向键留给菜单；Esc 先关菜单（捕获阶段先于下拉组件处理）
++  if (event.key === 'Escape') {
++    if (!menu.value?.visible) emit('close')
++    return
++  }
++  if (menu.value?.visible) return
++  if (event.key === 'ArrowLeft') { event.preventDefault(); prev() }
 +  else if (event.key === 'ArrowRight') { event.preventDefault(); next() }
 +  else if (event.key === '+' || event.key === '=') { event.preventDefault(); zoomIn() }
 +  else if (event.key === '-') { event.preventDefault(); zoomOut() }
@@ -95,28 +104,34 @@ index 71a700e2..96e99e9a 100644
 +  clampScale(scale.value * (event.deltaY < 0 ? 1.12 : 1 / 1.12))
  }
  
- onMounted(() => window.addEventListener('keydown', handleKeydown))
-@@ -26,8 +98,27 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
+-// Check the menu before the dropdown handles Escape and dismisses itself.
+ onMounted(() => window.addEventListener('keydown', handleKeydown, true))
+ onUnmounted(() => window.removeEventListener('keydown', handleKeydown, true))
+ </script>
+@@ -48,15 +108,29 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown, true))
        aria-modal="true"
        :aria-label="alt"
        @click.self="emit('close')"
 +      @wheel.prevent="handleWheel"
      >
--      <img :src="src" :alt="alt" class="image-preview-img" @click="emit('close')" />
-+      <img
+       <img
+-        :src="src"
 +        :src="currentSrc"
-+        :alt="alt"
-+        class="image-preview-img"
+         :alt="alt"
+         class="image-preview-img"
 +        :style="{ transform: `scale(${scale})` }"
 +        @dblclick="scale = 1"
-+      />
+         @contextmenu.prevent.stop="menu?.open($event)"
+-        @click="emit('close')"
+       />
+       <ImageDownloadMenu ref="menu" :downloading="downloading" @download="handleDownload" />
 +
 +      <div class="image-preview-toolbar" @click.stop>
 +        <button v-if="inGallery" type="button" class="image-preview-btn" :title="t('chat.imagePrev')" :aria-label="t('chat.imagePrev')" @click="prev">‹</button>
 +        <button type="button" class="image-preview-btn" :title="t('chat.imageZoomOut')" :aria-label="t('chat.imageZoomOut')" @click="zoomOut">−</button>
 +        <span class="image-preview-scale">{{ Math.round(scale * 100) }}%</span>
 +        <button type="button" class="image-preview-btn" :title="t('chat.imageZoomIn')" :aria-label="t('chat.imageZoomIn')" @click="zoomIn">+</button>
-+        <button type="button" class="image-preview-btn" :title="t('chat.imageDownload')" :aria-label="t('chat.imageDownload')" @click="download">⤓</button>
++        <button type="button" class="image-preview-btn" :title="t('chat.imageDownload')" :aria-label="t('chat.imageDownload')" :disabled="downloading" @click="handleDownload">⤓</button>
 +        <button v-if="inGallery" type="button" class="image-preview-btn" :title="t('chat.imageNext')" :aria-label="t('chat.imageNext')" @click="next">›</button>
 +        <button type="button" class="image-preview-btn image-preview-btn--close" :title="t('common.close')" :aria-label="t('common.close')" @click="emit('close')">✕</button>
 +      </div>
@@ -125,7 +140,7 @@ index 71a700e2..96e99e9a 100644
      </div>
    </Teleport>
  </template>
-@@ -42,7 +133,6 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
+@@ -72,7 +146,6 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown, true))
    justify-content: center;
    padding: 5vh 5vw;
    background: rgba(0, 0, 0, 0.85);
@@ -133,7 +148,7 @@ index 71a700e2..96e99e9a 100644
  }
  
  .image-preview-img {
-@@ -52,5 +142,57 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
+@@ -82,5 +155,57 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown, true))
    object-fit: contain;
    border-radius: var(--radius-component, 6px);
    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
@@ -192,12 +207,15 @@ index 71a700e2..96e99e9a 100644
  }
  </style>
 diff --git a/packages/client/src/components/hermes/chat/MessageItem.vue b/packages/client/src/components/hermes/chat/MessageItem.vue
+index 848f7ca85..2ddda0a9a 100644
 --- a/packages/client/src/components/hermes/chat/MessageItem.vue
 +++ b/packages/client/src/components/hermes/chat/MessageItem.vue
-@@ -231,6 +231,44 @@
+@@ -203,7 +203,45 @@ function getContentFileUrl(file: DisplayContentFile): string {
+ 
  const toolExpanded = ref(false);
  const expandedWorkspaceChangeIds = ref(new Set<string>());
- const previewUrl = ref<string | null>(null);
+-const previewImage = ref<{ url: string; name: string } | null>(null);
++const previewUrl = ref<string | null>(null);
 +// 图片查看器图集态（zcode markdownImage 对齐）：本条消息的图片集合 + 点击位索引
 +const previewImages = ref<string[]>([]);
 +const previewStartIndex = ref(0);
@@ -239,16 +257,16 @@ diff --git a/packages/client/src/components/hermes/chat/MessageItem.vue b/packag
  const selectedToolChangeFileId = ref<number | null>(null);
  
  const chatStore = useChatStore();
-@@ -1069,7 +1107,7 @@
+@@ -1047,7 +1085,7 @@ onBeforeUnmount(() => {
                      :src="att.url"
                      :alt="att.name"
                      class="msg-attachment-thumb"
--                    @click="previewUrl = att.url"
+-                    @click="previewImage = { url: att.url, name: att.name }"
 +                    @click="openUserAttachmentGallery(att)"
                    />
                  </template>
                  <template v-else-if="message.role === 'user' && isVideo(att.type, att.name) && att.url">
-@@ -1086,7 +1124,7 @@
+@@ -1064,7 +1102,7 @@ onBeforeUnmount(() => {
                    </div>
                  </template>
                  <template v-else>
@@ -257,16 +275,16 @@ diff --git a/packages/client/src/components/hermes/chat/MessageItem.vue b/packag
                      <svg
                        width="16"
                        height="16"
-@@ -1178,7 +1216,7 @@
+@@ -1160,7 +1198,7 @@ onBeforeUnmount(() => {
                          :src="getContentFileUrl(file)"
                          :alt="file.name"
                          class="msg-attachment-thumb"
--                        @click="previewUrl = getContentFileUrl(file)"
+-                        @click="previewImage = { url: getContentFileUrl(file), name: file.name }"
 +                        @click="openContentImageGallery(file)"
                        />
                      </template>
                      <template v-else-if="file.type === 'video'">
-@@ -1196,9 +1234,9 @@
+@@ -1178,9 +1216,9 @@ onBeforeUnmount(() => {
                      <template v-else>
                        <div
                          class="msg-attachment-file"
@@ -278,16 +296,21 @@ diff --git a/packages/client/src/components/hermes/chat/MessageItem.vue b/packag
                        >
                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-@@ -1333,9 +1371,30 @@
+@@ -1314,11 +1352,32 @@ onBeforeUnmount(() => {
+     </template>
+   </div>
    <ImagePreviewOverlay
-     v-if="previewUrl"
-     :src="previewUrl"
--    alt=""
+-    v-if="previewImage"
+-    :src="previewImage.url"
+-    :alt="previewImage.name"
+-    @close="previewImage = null"
++    v-if="previewUrl"
++    :src="previewUrl"
 +    :alt="previewName"
 +    :download-name="previewName || undefined"
 +    :images="previewImages.length ? previewImages : undefined"
 +    :start-index="previewStartIndex"
-     @close="previewUrl = null"
++    @close="previewUrl = null"
    />
 +  <Teleport to="body">
 +    <div

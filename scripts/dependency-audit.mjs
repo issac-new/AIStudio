@@ -3,8 +3,9 @@
 // 依赖漏洞审计面（2026-11-25，挂账 N35-11）：在 studio 与 Ycode 两处执行生产依赖审计，
 // 与一份“已接受的通告”清单比对——清单内的高危/中危不拦，清单外的高危或严重才失败。
 // 设计理由（规格 2026-11-24-full-retro-pending-closeout N35-11）：审计要联网、结果随新通告
-// 变化，放进推送前会让无关提交变红；只在全量档跑，且只拦“清单之外的严重/高危”。
-// 退出码遵循 config/cli-contract.json：0 通过，1 有清单外的高危或严重，2 工具链缺席。
+// 变化，放进推送前会让无关提交变红；合并档与全量档跑，且只拦“清单之外的严重/高危”。
+// 退出码遵循 config/cli-contract.json：0 通过，1 有清单外的高危或严重，2 有审计面未执行
+// （目录缺席、工具缺席、审计源不可达或输出不是审计结果——没拿到的结果不能算通过）。
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -21,6 +22,9 @@ const jsonMode = args.includes('--json')
 // 每项含 via 通告数组），pnpm 顶层是 advisories（按通告聚合，每项含 findings）。统一成
 // [{id, name, severity}]：id 取 GitHub advisory 号（GHSA-…）或 CVE，匹配不到时回退到
 // “包@影响版本”作键——清单里的条目也按同一口径写。
+// 没拿到审计结果时返回 null（2026-12-23 复盘批，规格 2026-12-23-full-retro-guards-isolation
+// 变更 2，存量 P210）：审计源不可达时 npm/pnpm 输出的是只有 error 的报错对象，没有那张表。
+// 原先把它解析成空数组，调用方当成「可用、零发现」，两个面各报「共 0」——没结果被写成了通过。
 export function normalize(raw, tool) {
   let j
   try {
@@ -28,10 +32,13 @@ export function normalize(raw, tool) {
   } catch {
     return null
   }
+  if (j === null || typeof j !== 'object' || j.error !== undefined) return null
+  const table = tool === 'npm' ? j.vulnerabilities : j.advisories
+  if (table === null || typeof table !== 'object') return null
   const out = []
   const push = (id, name, severity) => out.push({ id: String(id), name, severity })
   if (tool === 'npm') {
-    for (const [name, v] of Object.entries(j.vulnerabilities ?? {})) {
+    for (const [name, v] of Object.entries(table)) {
       for (const via of v.via ?? []) {
         if (via && typeof via === 'object') {
           const id = /^GHSA-/i.test(via.source ?? '') ? via.source : `${name}@${v.range}`
@@ -40,12 +47,14 @@ export function normalize(raw, tool) {
       }
     }
   } else {
-    for (const a of Object.values(j.advisories ?? {})) {
+    for (const a of Object.values(table)) {
       for (const f of a.findings ?? []) push(a.github_advisory_id ?? `${a.module_name}@${f.version}`, a.module_name, a.severity)
     }
   }
   return out
 }
+
+const NO_RESULT = '审计输出里没有结果表（既不是漏洞清单也不是空清单）'
 
 function audit(cwd, tool, registry) {
   const cmd = tool === 'npm'
@@ -53,13 +62,15 @@ function audit(cwd, tool, registry) {
     : [tool, ['audit', '--prod', '--json', `--registry=${registry}`]]
   try {
     const raw = execFileSync(cmd[0], cmd[1], { cwd, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] })
-    return { ok: true, findings: normalize(raw, tool) ?? [] }
+    const parsed = normalize(raw, tool)
+    return parsed ? { ok: true, findings: parsed } : { ok: false, reason: NO_RESULT }
   } catch (e) {
-    // npm/pnpm 有漏洞时以非零退出，stdout 里仍是完整 JSON——照常解析
+    // npm/pnpm 有漏洞时以非零退出，stdout 里仍是完整 JSON——照常解析；
+    // 解析不出结果表（报错对象、空输出）就是这一面没有执行，不能记成零发现。
     const raw = e.stdout?.toString?.() ?? ''
     const parsed = normalize(raw, tool)
     if (parsed) return { ok: true, findings: parsed }
-    return { ok: false, reason: String(e.message).slice(0, 200) }
+    return { ok: false, reason: `${NO_RESULT}；${String(e.message).slice(0, 160)}` }
   }
 }
 
@@ -199,7 +210,11 @@ function main() {
     }
     for (const u of unavailable) console.warn(`[dependency-audit] 未执行: ${u}`)
   }
-  if (unavailable.length === surfaces.length) process.exit(2) // 两个面都跑不了才算工具链缺席
+  // 有任何一面没执行就不判通过（2026-12-23 复盘批）：只审到一半的树不能报「通过」。
+  if (unavailable.length > 0) {
+    console.error(`[dependency-audit] ${unavailable.length} 个审计面未执行（${unavailable.join('；')}），本次不判通过`)
+    process.exit(2)
+  }
   process.exit(blocking > 0 ? 1 : 0)
 }
 

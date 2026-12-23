@@ -1,9 +1,9 @@
 diff --git a/package.json b/package.json
-index 144ffc0..f5f7531 100644
+index b61885e0f..877708076 100644
 --- a/package.json
 +++ b/package.json
 @@ -198,6 +198,7 @@
-     "ws": "^8.20.0"
+     "ws": "^8.23.4"
    },
    "overrides": {
 +    "follow-redirects": "^1.16.3",

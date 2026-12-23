@@ -92,12 +92,15 @@ describe('zcode-patches 受管机制（R2 守门）', () => {
     expect(depsPatches.some((p) => p.startsWith('014-')), 'series 未登记 014').toBe(true)
     expect(depsPatches.some((p) => p.startsWith('016-')), 'series 未登记 016').toBe(true)
     expect(depsPatches.some((p) => p.startsWith('021-')), 'series 未登记 021').toBe(true)
+    expect(depsPatches.some((p) => p.startsWith('022-')), 'series 未登记 022').toBe(true)
     // 被后序依赖类补丁以 + 行重写过的选择器：dompurify@3、node-forge@1 由 016 覆盖 013；tar@7、protobufjs@7（013）与
-    // vite@7、vite@8、fast-xml-parser@5（014）由 021 抬到修复版本；@ai-sdk/provider-utils@4 的值未被 021 改动
-    //（仍是 013 换血批定的 4.0.69），它出现在 021 的 + 行里只因新增行接在它后面、行尾多了逗号——按 + 行计数它同样
-    // 算一次重写，故在此点名。多一个被覆盖的选择器就要在这里点名：去重差值随之变化，漏登记会让本断言红。
+    // vite@7、vite@8、fast-xml-parser@5（014）由 021 抬到修复版本；axios@1、hono@4、shadcn>postcss-selector-parser（013）由 022 抬到修复版本。
+    // @ai-sdk/provider-utils@4（021 里）与 http-cache-semantics@4（022 里）的值未被改动，出现在 + 行里只因新增行接在
+    // 它后面、行尾多了逗号——按 + 行计数它同样算一次重写，故在此点名。多一个被覆盖的选择器就要在这里点名：
+    // 去重差值随之变化，漏登记会让本断言红。
     const OVERRIDDEN_BY_LATER_DEPS_PATCH = new Set([
       'dompurify@3', 'node-forge@1', 'tar@7', 'protobufjs@7', 'vite@7', 'vite@8', 'fast-xml-parser@5', '@ai-sdk/provider-utils@4',
+      'axios@1', 'http-cache-semantics@4', 'hono@4', 'shadcn>postcss-selector-parser',
     ])
     let total = 0
     if (!existsSync(resolve(ZCODE_ROOT, 'package.json'))) return // zcode 树不存在时跳过（未克隆环境）

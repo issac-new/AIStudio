@@ -1,5 +1,5 @@
 diff --git a/bin/ekko-studio-mcp.mjs b/bin/ekko-studio-mcp.mjs
-index 820cd4870..5d0d19357 100755
+index a78ece058..f6da199f9 100755
 --- a/bin/ekko-studio-mcp.mjs
 +++ b/bin/ekko-studio-mcp.mjs
 @@ -245,7 +245,7 @@ async function requestEnvelope(path, options = {}) {
@@ -11,16 +11,16 @@ index 820cd4870..5d0d19357 100755
      ? String(options.body?.context_id || '') : undefined
    const runCredential = readRunCredential(profile, contextId)
    const token = runCredential?.token || readToken(options.token, options.allowTokenFile !== false, profile)
-@@ -258,7 +258,7 @@ async function requestEnvelope(path, options = {}) {
-     ...(profile ? { 'X-Hermes-Profile': profile } : {}),
+@@ -259,7 +259,7 @@ async function requestEnvelope(path, options = {}) {
      ...(runCredential ? { 'X-Studio-Run-Context': runCredential.context_id } : {}),
    }
--  const fetchRequest = path === '/api/studio/mobile-calendar/request' || path === '/api/studio/mobile-health/request' || path === '/api/studio/clarifications/request' ? fetchMobileConsent : fetch
-+  const fetchRequest = path === '/api/studio/mobile-calendar/request' || path === '/api/studio/mobile-health/request' || path === '/api/studio/clarifications/request' || path === '/api/studio/surfaces/request' ? fetchMobileConsent : fetch
+   const terminal = path === '/api/desktop/device-sessions' && body?.action === 'terminal_exec'
+-  const fetchRequest = terminal || path === '/api/studio/mobile-calendar/request' || path === '/api/studio/mobile-health/request' || path === '/api/studio/clarifications/request'
++  const fetchRequest = terminal || path === '/api/studio/mobile-calendar/request' || path === '/api/studio/mobile-health/request' || path === '/api/studio/clarifications/request' || path === '/api/studio/surfaces/request'
+     ? (url, init) => fetchLongRequest(url, init, terminal ? 645_000 : 330_000)
+     : fetch
    const response = await fetchRequest(`${baseUrl()}${appendQuery(path, options.query)}`, {
-     method,
-     headers,
-@@ -1234,6 +1234,16 @@ const tools = [
+@@ -1248,6 +1248,16 @@ const tools = [
        choices: { type: 'array', maxItems: 20, items: { type: 'string', minLength: 1, maxLength: 500 } },
      }, ['context_id', 'question']),
    },
@@ -37,7 +37,7 @@ index 820cd4870..5d0d19357 100755
    {
      name: 'ekko_studio_update_plan',
      toolset: 'plan',
-@@ -2099,6 +2109,10 @@ async function callToolInner(name, args = {}, signal) {
+@@ -2168,6 +2178,10 @@ async function callToolInner(name, args = {}, signal) {
        return jsonText(await request('/api/studio/clarifications/request', withAuthArgs(args, {
          method: 'POST', body: pickDefined(args, ['context_id', 'question', 'choices']), signal,
        })))

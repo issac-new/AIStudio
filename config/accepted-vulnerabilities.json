@@ -130,14 +130,6 @@
       "retireWhen": "studio 面把 cross-spawn 升到 ≥7.1.1（做法同 zcode 补丁 016）后 npm audit 复扫不再报本条即移除"
     },
     {
-      "id": "engine.io@<=6.6.12",
-      "package": "engine.io",
-      "severity": "high",
-      "reason": "studio 面高危：npm 通告库新增 engine.io 通告（socket 层），传递依赖，随上游基线升级清偿。",
-      "tracking": "N37-1",
-      "retireWhen": "下次 hermes-studio 基线换血后 npm audit 复扫不再报本条"
-    },
-    {
       "id": "ws@8.0.0 - 8.22.2",
       "package": "ws",
       "severity": "high",

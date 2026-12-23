@@ -18,9 +18,9 @@ const featuresState = vi.hoisted(() => ({
 vi.mock('../../../../config/features', () => ({ features: featuresState }))
 
 const routerStubs = vi.hoisted(() => ({ addRoute: vi.fn() }))
-vi.mock('../../../../../upstream/hermes-studio/packages/client/src/router', () => ({ default: routerStubs }))
-// OVERLAY_UPSTREAM_ROOT 隔离树模式下 @ 别名与相对路径解析成两个模块 ID——
-// 双 mock 覆盖（对默认共享树模式无副作用）。
+// bootstrap 只经 @ 别名引入上游 router，mock 这一个模块号即可。原先另有一条按相对路径
+// （上五级进旧兄弟 upstream）的 mock，没有任何代码经那个模块号引入——2026-12-23 复盘批
+// 变更 6 删除。
 vi.mock('@/router', () => ({ default: routerStubs }))
 
 const ia2Stubs = vi.hoisted(() => ({

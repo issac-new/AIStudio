@@ -1400,13 +1400,9 @@
 # （跨源重定向时凭据头处理不当，GHSA-q3jh-wrc6-jgq8 等），修复版 1.16.3 在 axios 声明的范围内；
 # 沿用清单既有的 overrides 机制钉版本，上游升级后自然吸收。装好后须在 vendor/hermes-studio 重跑 npm install。
 818-studio-follow-redirects-override.patch
-
-# 819（2026-11-25 挂账清偿批 B）：与 818 配套，把锁文件里 follow-redirects 的条目钉到 1.16.3。
-# 818 只在清单的 overrides 里声明了 ^1.16.3，锁文件仍记 1.16.0——而 npm audit 看的是锁文件：
-# 任何按入库锁文件审计的地方（新克隆、CI）照旧报三条高危，尽管普通 npm install 会把实装修好。
-# 只改该条目的 version/resolved/integrity 三个字段；唯一依赖方 axios 的范围 ^1.16.0 包含 1.16.3。
-# 先例：576（chromium-bidi 的构建依赖也写进了锁文件）。上游基线升级后随 818 一并退役。
-819-studio-follow-redirects-lockfile.patch
+# 819（锁文件把 follow-redirects 条目钉到 1.16.3，与 818 配套）已于 2026-12-22 退役：上游 v0.8.48 把 axios
+# 升到 1.22.0，锁文件里的 follow-redirects 随之是 1.16.3，该补丁整条变基后成空提交。818 的 overrides 声明保留，
+# 上游日后回退时仍由它兜住。
 # 对话内声明式界面 v2 批二（2026-11-25，spec 2026-11-25-ekko-ui-v2-batch2）：持久式界面。
 # 820：ekko-studio-interaction MCP 新增五个非阻塞工具 surface_create / _update / _inspect / _close / _catalog，
 # 并订正 show_surface 描述里硬编码的部件清单（改为指向目录工具，消除第二份事实源）。须在 779 之后。
@@ -1463,3 +1459,13 @@
 # kanban_complete 工具说明三态改四态。须在 823 之后（823 改同一工具说明的旧三态段）。基线 v1.0.0（hermes-agent）。
 834-agent-acceptance-report-unverified.patch
 836-agent-catalog-files-mimo-case.patch
+# 837（2026-12-23 台账全量刷新批收口，spec 2026-12-22-tech-ledger-refresh-studio-v0848 变更 10）：studio 生产依赖安全收尾。
+#      背景：依赖审计面在 studio 生产面报 3 条清单外通告——protobufjs 7.6.5 的 GHSA-vr58-973w-rrxh（中危，Any.fromObject 无界递归）与
+#      GHSA-85hq-9rm8-3w8q（低危，畸形输入跨字段与消息边界解码），经 @larksuiteoapi/node-sdk 引入；semver 7.8.5 的 GHSA-rfgr-cjwv-66j6
+#      （中危，范围解析正则拒绝服务），经 sharp 引入。上游 v0.8.48 的锁文件仍是这两个版本。
+#      做法（同 818）：根 package.json 的 overrides 新增 protobufjs@7 = 7.6.6、semver@7 = 7.8.6（带版本限定，不波及别的大版本）；
+#      package-lock.json 是据此重新解析的结果（npm 10.9.9 --package-lock-only），只动两个条目的 version、resolved、integrity 三个字段。
+#      候选版本取源站实测发布满 7 天者：protobufjs 7.6.6 发布于 2026-08-27，semver 7.8.6 发布于 2026-11-02。
+#      须在 818 之后（改同一个 overrides 块，且上下文取全部补丁落位后的锁文件）。生效条件与退役条件同 818：上游锁文件升到修复版本后
+#      复扫，通告已清则退役。
+837-studio-deps-protobufjs-semver-override.patch

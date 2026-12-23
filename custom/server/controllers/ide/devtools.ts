@@ -21,6 +21,7 @@ import { homedir } from 'node:os'
 import { join, resolve, win32 } from 'node:path'
 import type { Context } from 'koa'
 import { synthesizeExempted } from '../../approval-ledger/ledger-store'
+import { upstreamFile } from '../../lib/upstream'
 
 // ── 白名单与纯函数层（测试锚点）──────────────────────────────────────────────
 
@@ -56,9 +57,11 @@ export interface LaunchPlan { file: string; args: string[] }
 
 /** 受管 fork 源码树的 zcode CLI（npm run zcode:ensure 的构建产物）。
  *  ZCode.app 内置的 Resources/glm/zcode.cjs 离开 app 的 Electron 进程无法解析
- *  @zcode/tui（实测 Cannot find package），不能用于终端直启。 */
-export const ZCODE_CLI_DIST = resolve(
-  __dirname, '../../../..', '../upstream/zcode/apps/zcode-cli/packages/cli/dist/zcode.cjs',
+ *  @zcode/tui（实测 Cannot find package），不能用于终端直启。
+ *  路径按仓规第 9 条解析序取（lib/upstream），不相对上溯——工作树里上溯会经垫片落到
+ *  主检出的构建产物（2026-12-23 复盘批变更 6）。 */
+export const ZCODE_CLI_DIST = upstreamFile(
+  'zcode', 'apps', 'zcode-cli', 'packages', 'cli', 'dist', 'zcode.cjs',
 )
 
 /** 返回可执行的 zcode CLI 路径：fork 构建产物优先，缺席时回落 PATH 的 zcode。 */

@@ -1,9 +1,9 @@
 // R5-#5 守门：四恢复选项组合契约（claude-code 概念级，zcode v4 原语组合）。
 import { describe, it, expect } from 'vitest'
-import { readFileSync } from 'fs'
+import { existsSync, readFileSync } from 'fs'
 import { resolve } from 'path'
 import { CHECKPOINT_RECOVERY_MODES, buildRecoveryEnvelopes, isCheckpointRecoveryMode } from '../checkpoint-options'
-import { loadEngineCommandValidator, REPO_ROOT } from '../../__tests__/helpers/engine-command-validator'
+import { loadEngineCommandValidator, ENGINE_PROTOCOL_ENTRY } from '../../__tests__/helpers/engine-command-validator'
 import { buildCreateSessionEnvelope } from '../cas-command'
 
 const OVERLAY_ROOT = resolve(__dirname, '../../../..')
@@ -85,7 +85,10 @@ describe('引擎命令入口校验（N34-1）', () => {
   })
 
   it('引擎协议源文件在位（守门不是空跑）', () => {
-    expect(REPO_ROOT.endsWith('AIStudio') || REPO_ROOT.includes('/.claude/worktrees/')).toBe(true)
+    // 断言的是校验函数实际打包的那个源文件。原先断言检出目录的名字（以 AIStudio 结尾或在 .claude/worktrees 下）：
+    // 检出放在别的路径（仓外临时检出）时误报，源文件真缺席时照样通过。
+    expect(existsSync(ENGINE_PROTOCOL_ENTRY)).toBe(true)
+    expect(readFileSync(ENGINE_PROTOCOL_ENTRY, 'utf8')).toContain('parseCommandEnvelope')
   })
 })
 

@@ -101,20 +101,21 @@
 
 | 对象 | 核实值 | 版本载体 |
 |---|---|---|
-| hermes-studio 基线 | v0.8.41 | `vendor/VENDOR.md` |
-| hermes-agent 基线 | v1.0.2 | `vendor/VENDOR.md` |
+| hermes-studio 基线 | v0.8.48 | `vendor/VENDOR.md` |
+| hermes-agent 基线 | v1.0.8 | `vendor/VENDOR.md` |
 | zcode 基线谱系 | 4.2.0 线（包版本 4.2.0 @82a618d4，2026-12-08 同步批，上游 main 头、尚无版本标签），同步跟随上游 main | `vendor/VENDOR.md` |
-| 驾驶舱模块 | 0.8.41-studio.1 | `RELEASE-NOTES.md` |
-| agent teams 模块 | v1.0.2-team.1 | `team/VERSION` |
+| 驾驶舱模块 | 0.8.48-studio.1 | `RELEASE-NOTES.md` |
+| agent teams 模块 | v1.0.8-team.2 | `team/VERSION` |
 | Ycode 模块 | 4.2.0 | `vendor/zcode/package.json` |
 | Electron 桌面 runtime | 独立钉版，不与 agent teams 模块互推 | `vendor/hermes-studio/packages/desktop/build/runtime-release.json` |
-| yuan skill 模块 | v2.107.4 | `skills/swarm-yuan/CHANGELOG.md` |
-| 整体源码包 | 1.0.30-overlay | 仓根 `package.json` 与发布清单 |
+| yuan skill 模块 | v2.107.10 | `skills/swarm-yuan/CHANGELOG.md` |
+| 整体源码包 | 1.0.35-overlay | 仓根 `package.json` 与发布清单 |
 | 平台重写批次（2026-11-05~06） | P0 身份/执行/证据＋P1 注入/交付/发布门＋P2 推演/文档三域核心；补丁 757/758 两枚平台载体（原拟 755/756，让号后落 757/758；755 为 readpool 批占用）；分文未升模块版本号（随下个发布轮进位） | `docs/superpowers/specs/2026-11-05-platform-rewrite-design.md` 及其三段「实施验证」小节 |
 
 zcode 的基线谱系、包版本和补丁序列是三个不同口径。
 不得把其中任意一个字段单独改写成另外两个字段。
 2026-11-01 核对：hermes-studio 已升级至 v0.8.0（44 处补丁冲突处置完毕，全量与构建绿）；hermes-agent 最新稳定仍 v0.22.5（本表即当前钉版）；zcode 已同步 3.17.1（8/8 补丁，引擎构建绿）。本表所记即当前钉版，不以「上游最新」替代基线。
+2026-12-22 台账全量刷新批核对（规格 2026-12-22-tech-ledger-refresh-studio-v0848）：hermes-studio 基线行 v0.8.46→v0.8.48（`9c79a08f1`，14 提交/132 文件 +5,165/−467；394 枚补丁整条变基重锚，7 枚人工合成、10 枚重生成、819 退役，studio 面余 393 枚）、驾驶舱行进 0.8.48-studio.1、yuan 行随 R163 九行进位到 v2.107.10；其余各行持平（hermes-agent v1.0.8／zcode 4.2.0 @82a618d4／teams v1.0.8-team.2／整体源码包 1.0.35-overlay）。同批订正本表自 2026-12-12 起未随载体进位的六行表值：此前表值停在 v0.8.41／v1.0.2／0.8.41-studio.1／v1.0.2-team.1／v2.107.4／1.0.30-overlay，而载体实值已是 v0.8.46／v1.0.8／0.8.46-studio.1／v1.0.8-team.2／v2.107.9／1.0.35-overlay——核对段每轮都在写，表行没改；版本当前值守门只校验设计导读里的对齐句，不读本表。
 2026-11-03 台账刷新批核对：全表六行随载体真值对齐（studio v1.0.9／agent v0.22.6／zcode 3.17.2 @a9fe401e／cockpit studio.9／teams team.1 底座段随 v0.22.6 归 1／yuan v2.99.1）——前三行此前随各自升级批进位，本批补 zcode 同步并清偿 §C 滞留的模块行旧值；各值以载体文件为准。
 2026-11-18 热修回灌批核对：v0.23.2 批挂账 N-4' 清偿（宿主 7 热修提交回灌为补丁 794/798/799/800，795/796/797 全吸收退役；runtime 终对账 56/0/6；spec 2026-11-18-agent-hotfix-backport-deploy）；版本行不动（v0.23.2-team.1 持平，仅补丁面扩 492→496）。
 2026-12-03 晚台账点名刷新批核对：studio 行随基线升 v0.8.36（aa99fd8ca，v0.8.35→v0.8.36 为 4 提交/70 文件 +1705/−237，spec 2026-12-03-tech-ledger-refresh-delta-absorption；补丁面 042/664 重锚、766 新增 v0.8.36 语义适配、0 退役，clean+inject 523/523 零失败幂等二连）、驾驶舱行随底座换血归 0.8.36-studio.1（扩展序归 1，声明前进、包不重发）；yuan 行进 v2.106.0（R153 七行升基线）；agent／zcode／teams 行持平（v0.23.6／4.0.0 @a4b44451／v0.23.6-team.1）。订正两处存量滞后：yuan 行表值 v2.104.0 与整体源码包行表值 1.0.23-overlay 此前未随载体进位（表下核对段已是新值而表行未改），本批对齐 v2.106.0／1.0.24-overlay。

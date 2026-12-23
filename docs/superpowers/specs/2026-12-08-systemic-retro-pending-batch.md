@@ -77,7 +77,7 @@
 
 ### N39-11 管道断言残留的定性
 
-- 锚点：`simharness/tests` 与 `simharness/mux` 里 `| grep -q` 写法 40 行、13 个文件（主会话口径，没有逐行判定是否真有竞态）；非测试脚本里的 80 处已记在 `docs/superpowers/specs/2026-12-08-decisions-execution-zcode-release.md` 的留待裁决项。
+- 锚点：`simharness/tests` 与 `simharness/mux` 里 `| grep -q` 写法 40 行、13 个文件（主会话口径，没有逐行判定是否真有竞态；2026-12-23 复盘批复测：`simharness/tests` 18 行 7 个文件、`simharness/mux` 39 行 15 个文件，合计 57 行 22 个文件，同一口径、同样未逐行判定；同日稍晚的词法修正（规格 2026-12-23-full-retro-guards-isolation 变更 11）把密钥扫描门的 3 行改成先读后查，按字面 `| grep -q` 复测为 `simharness/tests` 15 行 6 个文件、`simharness/mux` 39 行 15 个文件，合计 54 行 21 个文件）；非测试脚本里的 80 处已记在 `docs/superpowers/specs/2026-12-08-decisions-execution-zcode-release.md` 的留待裁决项。
 - 根因层：2026-12-08 那一批只改了推演测试脚本里的 48 处。
 - 验收判据：一次裁决覆盖测试与非测试脚本；逐行定性之后改写有竞态的写法，并加一条防回潮的守门。
 - 状态：并入既有留待裁决项（复盘批决策 D3 第七项）。
@@ -119,7 +119,7 @@
 
 ### N39-17 observer 会话检索的 60 秒缓存用例存在 1 毫秒竞态
 
-- 锚点：`custom/server/simcenter/__tests__/observer.test.ts` 的「60s 缓存内重复同词查询命中缓存（fetchedAt 不变）」，2026-12-08 合并档回归实测 `expected 1796731689038 to be 1796731689037`（两次查询落在毫秒边界两侧）。主会话未改动 observer 相关代码，属存量间歇红。
+- 锚点：`custom/server/simcenter/__tests__/observer.test.ts` 的「60s 缓存内重复同词查询命中缓存（fetchedAt 不变）」，2026-12-08 合并档回归实测 `expected 1796731689038 to be 1796731689037`（两次查询落在毫秒边界两侧）。主会话未改动 observer 相关代码，属存量间歇红。2026-12-23 复盘批核对：该用例现位于 `custom/server/simcenter/__tests__/observer-sessions.test.ts:108`，断言是比较两次响应的 `fetchedAt`，旧文件已不存在；单文件连跑 20 次 0 红，未做全量档复测。
 - 根因层：断言直接比较毫秒时间戳，没有容忍同一次缓存写入的边界抖动。
 - 验收判据：改成断言「第二次 fetchedAt 等于第一次」且以缓存快照为基准（不在两次查询间重取），或给断言加 1 毫秒容差并注释理由；连跑 20 次不红。
 - 状态：留待立项（环境类间歇红，不阻断本轮）。

@@ -17,7 +17,9 @@ export interface EnvelopeVerdict {
 export type EngineCommandValidator = (envelope: unknown) => EnvelopeVerdict
 
 export const REPO_ROOT = resolve(__dirname, '../../../../')
-const ENTRY = join(REPO_ROOT, 'vendor/zcode/packages/shared/src/zcode-protocol-v4/command.ts')
+/** 守门「引擎协议源文件在位」断言的对象：就是下面实际打包的那个源文件。 */
+export const ENGINE_PROTOCOL_ENTRY = join(REPO_ROOT, 'vendor/zcode/packages/shared/src/zcode-protocol-v4/command.ts')
+const ENTRY = ENGINE_PROTOCOL_ENTRY
 
 let cached: Promise<EngineCommandValidator> | null = null
 

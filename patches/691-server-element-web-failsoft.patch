@@ -1,16 +1,17 @@
 diff --git a/packages/server/src/bootstrap/http.ts b/packages/server/src/bootstrap/http.ts
+index aebe06b9e..213d74c15 100644
 --- a/packages/server/src/bootstrap/http.ts
 +++ b/packages/server/src/bootstrap/http.ts
-@@ -8,7 +8,7 @@ import serve from 'koa-static'
+@@ -14,7 +14,7 @@ import serve from 'koa-static'
  import send from 'koa-send'
  import { relative, resolve } from 'path'
  import { mkdir } from 'fs/promises'
 -import { readFileSync } from 'fs'
 +import { existsSync, readFileSync } from 'fs'
  import { config, shouldCreateWebUiDataDir } from '../modules/studio/public/config'
+ import { ensurePrivateDirectory } from '../modules/studio/public/private-directory'
  import { initLoginLimiter } from '../modules/studio/services/auth/login-limiter'
- import { createShutdownHandler } from './lifecycle'
-@@ -522,6 +522,10 @@ export async function bootstrap() {
+@@ -520,6 +520,10 @@ export async function bootstrap() {
  
    // Serve element-web static files at /element-web/*
    const elementWebDir = resolve(__dirname, '..', 'element-web')
@@ -21,7 +22,7 @@ diff --git a/packages/server/src/bootstrap/http.ts b/packages/server/src/bootstr
    app.use(async (ctx, next) => {
      // Dynamic element-web config.json — 必须先于下方静态分支（startsWith 会把它吞成
      // index.html，patch 008 引入的遮蔽缺陷）；homeserver 口径=server-info 单一事实源，
-@@ -545,6 +549,15 @@ export async function bootstrap() {
+@@ -543,6 +547,15 @@ export async function bootstrap() {
        return
      }
      if (ctx.path.startsWith('/element-web/')) {

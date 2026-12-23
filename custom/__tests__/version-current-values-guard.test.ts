@@ -9,7 +9,7 @@
 // 零命中，由每条规则 >=1 的存在断言抓住（守门不失明）。
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const root = resolve(import.meta.dirname, '../..')
@@ -94,18 +94,20 @@ describe('版本当前值语境结构守门（P4）', () => {
     ])
   })
 
-  it('中文团队说明：「配套 agent teams」「当前版本：」两处只认当前 teams 版本', () => {
+  it('中文团队说明：「配套 agent teams」「当前版本：」两处只认当前 teams 版本；底座句的 hermes-agent／yuan／Ycode 等于载体', () => {
     guard('team/README_zh.md', [
       { re: /配套 agent teams\s*\*\*(v[\d.]+-team\.\d+)\*\*/g, expected: [teams] },
       { re: /当前版本[：:]\s*\*\*(v[\d.]+-team\.\d+)/g, expected: [teams] },
+      { re: /hermes-agent 上游底座 \*\*([\d.]+)\*\*（仓头）、yuan \*\*(v[\d.]+\.\d+)\*\*、Ycode \*\*(\d+\.\d+\.\d+)\*\*/g, expected: [agentBase, yuan, ycode] },
     ])
   })
 
-  it('英文团队说明：Current 行与 distribution carries 句的整体包／teams／yuan／Ycode 等于载体', () => {
+  it('英文团队说明：Current 行与 distribution carries 句的整体包／teams／hermes-agent 底座／yuan／Ycode 等于载体', () => {
     guard('team/README.md', [
       { re: /Current:\s*\*\*(v[\d.]+-team\.\d+)\*\*/g, expected: [teams] },
       { re: /The current AIStudio \*\*([\d.]+-overlay)\*\* distribution/g, expected: [full] },
       { re: /carries agent teams \*\*(v[\d.]+-team\.\d+)\*\*/g, expected: [teams] },
+      { re: /hermes-agent upstream \*\*([\d.]+)\*\* \(repo head\)/g, expected: [agentBase] },
       { re: /yuan \*\*(v[\d.]+\.\d+)\*\*, and Ycode \*\*(\d+\.\d+\.\d+)\*\*/g, expected: [yuan, ycode] },
     ])
   })
@@ -174,5 +176,50 @@ describe('版本当前值语境结构守门（P4）', () => {
     guard('docs/manuals/aistudio-design-document-guide.md', assetRules)
     guard('docs/manuals/aistudio-training-and-user-guide.md', [...assetRules, { re: /SHA256SUMS-v([\d.]+-overlay)\.txt/g, expected: [full] }])
     guard('docs/manuals/aistudio-operations-reference.md', [...assetRules, { re: /SHA256SUMS-v([\d.]+-overlay)\.txt/g, expected: [full], min: 2 }])
+  })
+
+  // 以下三例是 2026-12-23 复盘批变更 7（规格 2026-12-23-full-retro-guards-isolation，吸收总账
+  // P263）：这几处载体此前只有主角有守门、配角没有对账，2026-12-22 盘点时全部漂了。
+  it('数字总账 §C 版本基线表：八个版本行逐行等于载体（此前只核对设计导读里的对齐句）', () => {
+    const ledger = read('docs/superpowers/specs/2026-10-23-swarmstudio-design-ledger.md')
+    const section = ledger.slice(ledger.indexOf('## C、版本基线'))
+    expect(section, '数字总账缺「## C、版本基线」节').not.toBe('')
+    const head = section.indexOf('| 对象 | 核实值 | 版本载体 |')
+    expect(head, '§C 应有「对象｜核实值｜版本载体」三列表').toBeGreaterThan(-1)
+    const table = section.slice(head, section.indexOf('\n\n', head))
+    // 表体行以「||」起头（文件里的既有写法），解析时容忍多出的一个竖线
+    const rows = new Map([...table.matchAll(/^\|\|?\s*(.+?)\s*\|\s*(.+?)\s*\|\s*([^|]+?)\s*\|$/gm)].map(m => [m[1]!, m[2]!]))
+    expect(rows.has('hermes-studio 基线'), '§C 表应含「hermes-studio 基线」行（模式漏配则守门失明）').toBe(true)
+    expect(rows.get('hermes-studio 基线'), 'hermes-studio 基线行').toBe(`v${studioBase}`)
+    expect(rows.get('hermes-agent 基线'), 'hermes-agent 基线行').toBe(`v${agentBase}`)
+    expect(rows.get('zcode 基线谱系'), 'zcode 基线谱系行的版本').toMatch(new RegExp(`^${ycode.replace(/\./g, '\\.')} 线`))
+    expect(rows.get('zcode 基线谱系'), 'zcode 基线谱系行的基线提交').toContain(`@${manifest.modules.ycode!.baselineCommit}`)
+    expect(rows.get('驾驶舱模块'), '驾驶舱模块行').toBe(cockpit)
+    expect(rows.get('agent teams 模块'), 'agent teams 模块行').toBe(teams)
+    expect(rows.get('Ycode 模块'), 'Ycode 模块行').toBe(ycode)
+    expect(rows.get('yuan skill 模块'), 'yuan skill 模块行').toBe(yuan)
+    expect(rows.get('整体源码包'), '整体源码包行').toBe(full)
+  })
+
+  it('技能 README 的版本徽章与发布链接等于 CHANGELOG 最新版本节（也等于发布清单 yuan 模块）', () => {
+    const readme = read('skills/swarm-yuan/README.md')
+    const badge = /img\.shields\.io\/badge\/release-(v[\d.]+)-/.exec(readme)?.[1] ?? ''
+    const link = /Swarm-yuan\/releases\/tag\/(v[\d.]+)\)/.exec(readme)?.[1] ?? ''
+    const head = /^## \[(v[\d.]+)\]/m.exec(read('skills/swarm-yuan/CHANGELOG.md'))?.[1] ?? ''
+    expect(head, 'CHANGELOG 首个版本标题').toBe(yuan)
+    expect(badge, 'README 徽章版本').toBe(head)
+    expect(link, 'README 徽章链接的发布标签').toBe(head)
+  })
+
+  it('变更日志点名的轮记档都在档；编号最大的轮记档已在变更日志留号', () => {
+    const changelog = read('skills/swarm-yuan/CHANGELOG.md')
+    const dir = resolve(root, 'skills/swarm-yuan/docs/research')
+    const cited = [...changelog.matchAll(/docs\/research\/(R\d+-[\w.-]+\.md)/g)].map(m => m[1]!)
+    expect(cited.length, '变更日志里没有任何轮记档路径——模式漏配，守门失明').toBeGreaterThan(5)
+    for (const rel of cited) expect(existsSync(resolve(dir, rel)), `变更日志点名的轮记档不在档：${rel}`).toBe(true)
+    const rounds = readdirSync(dir).map(file => /^R(\d+)-/.exec(file)?.[1]).filter((n): n is string => !!n).map(Number)
+    expect(rounds.length, '轮记档目录异常').toBeGreaterThan(100)
+    const newest = `R${Math.max(...rounds)}`
+    expect(changelog, `编号最大的轮记档 ${newest} 须在变更日志里留号`).toContain(newest)
   })
 })

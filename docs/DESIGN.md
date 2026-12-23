@@ -2,7 +2,7 @@
 
 > AIStudio 唯一整合设计正本。
 
-> **阅读导航**（全文 6 章＋2 附表，约 2350 行；按角色选路径，不必线性通读）
+> **阅读导航**（全文 6 章＋2 附表，约 2500 行；按角色选路径，不必线性通读）
 > - **决策者**：§1 理念（为什么做、边界在哪）→ §2 设计（产品形态）→ 附表 A 需求追踪
 > - **架构师**：§3 架构（三层边界与协作位置）→ §4 实现（机制契约）→ §5 工程实施
 > - **实施/运维**：§5 工程实施（注入、部署、发布）→ §6 验证与维护 → `docs/manuals/aistudio-operations-reference.md`
@@ -1528,7 +1528,7 @@ Ycode 分叉（`zcode-patches` 009）直接读取用户目录与工作区的 `.c
 `team/shared/research/absorption-ledger.md`；开工先查账，裁决只用五个判定词（吸收、收缩吸收、
 等效印证、记档待定、不吸收），落地必报三档成色（语义、机制、效力），记档待定项带回看日。
 机制预算对门、脚本、账本、npm 脚本与补丁两类要求上限等于在册数：退役机制后同批下调上限，
-上限高于在册数与超限同样算预算失守。补丁两类随上游重锚或让号增减时，同批把上限调到在册数（当前登记与在册数一致：patches 515／515、zcodePatches 20／20——补丁 827 随宿主修复回植批、828/829/830 随 N38 第二轮批、831 随 studio v0.8.39 换血的类型门禁修复批、834 随 L044 接续轮（验收报告 unverified）入册、836 随台账全量刷新批入册，zcode 016 随 Ycode 依赖二次刷新批、zcode 017 与 018 随挂账 N38 余量清偿批、019 与 020 随 zcode 4.2.0 同步批、021 随 Ycode 依赖三次刷新批入册时同批对齐；2026-12-11 复盘批订正本行滞后值 513／513、17／17，2026-12-22 依赖三次刷新批订正本行滞后值 514／514、19／19）；
+上限高于在册数与超限同样算预算失守。补丁两类随上游重锚或让号增减时，同批把上限调到在册数（当前登记与在册数一致：patches 515／515、zcodePatches 21／21，逐次增减的来历在 `config/mechanism-budget.json` 的 `changes` 里）；
 2026-11-26 起废止「不按此贴死」豁免（先例：patches 562→504，spec 2026-11-26-full-retro-design-revision-batch）。
 
 能力层决策台账只增不改。修正以新决策记录并标注替代关系，不回写历史结论。
@@ -1966,6 +1966,8 @@ Ycode 插件的内置默认值不等于会话已获授权。
 | 合并丢失或死锚 | 合入后证据失效 | 分支保留、锚点活性检查 |
 | 驱动误改 | 运行中改脚本，行为错乱 | 冻结、原子替换 |
 | 帧壳页或刷单 | 页面像完成，实际无产物 | 幂等键、产物哈希、独立验收、帧隔离 |
+| 守门空转 | 扫描目标靠目录形态判断，一个文件都没扫也报通过 | 零扫描即失败、带反例自检（密钥扫描门、路径字面量守门） |
+| 隔离击穿 | 兼容垫片让旧路径落到别的检出，工作树读到主检出的代码 | 上游路径统一解析序、开发态懒加载同序、路径字面量守门 |
 
 失效模式不是历史清单，而是设计检查表。
 新增问题先入差距台账，再决定是否升级为原则、门禁或测试。
@@ -1992,6 +1994,9 @@ series 登记的补丁文件缺失时仍会中止。
 验收仍须检查目标代码和实际运行，不能只看清单状态。
 运行面部署另有逐补丁哈希与真实状态的 manifest；注入清单与部署 manifest
 是两个口径，不能互相替代。
+注入态的 `vendor/` 文件不得手改。撤出靠反向应用补丁，手改过的文件撤不出，注入清单记失败后增量注入被拒，
+只能回退整棵树全量重放。依赖锁文件要重新解析时，把清单文件复制到仓外临时目录里解析，
+再把结果做成补丁经注入通道落树。
 
 ### 5.2 变更工作流
 
@@ -2081,11 +2086,16 @@ Ycode 命令行入口的 `--version` 读的是 CLI 工作区自己的版本号�
 不追逐上游 main 分支漂移。**例外：zcode** 按上游 main 同步、不看版本 tag
 （2026-10-25 用户裁定，见 `vendor/VENDOR.md`）。
 
-当前基线（核实日 2026-12-20，换血批，规格 2026-12-20-vendor-upgrade-agent-v1007：hermes-agent 钉 v1.0.8（同日两令：先同步宿主 v1.0.7、后改令升 v1.0.8；`a6a705983d7`＝`v1.0.8^{commit}`，2026-12-20T08:07Z 发版；v1.0.7→v1.0.8 窗口 2089 提交（31 merge）/2159 文件 +121,288/−20,507；v1.0.6→v1.0.7 为 489 提交/925 文件）；ekko-studio 最新发布 v0.8.46（releases/latest，2026-12-16T05:22Z 发布，`33d1940ce`＝`v0.8.46^{commit}`，恰为 main 头，16 提交/156 文件 +7,476/−1,260，入库子树 `fd9e79810`＝`v0.8.46^{tree}`；394 枚补丁整条变基重锚，17 枚重生成，其中只有 025 与 313 的实际改动有变化——025 登录页整文件保留本仓版本），驾驶舱进 0.8.46-studio.1；hermes-agent 最新发布 v1.0.5、与基线相同，维持；zcode 上游 main 头与钉版同提交 `82a618d4`，维持，宿主应用的 4.2.1 只重建了词条快照）；上一轮基线（核实日 2026-12-16，hermes-agent v1.0.4→v1.0.5 换血批（用户明令，规格 2026-12-16-vendor-upgrade-agent-v1005）：hermes-agent 最新发布 v1.0.5（releases/latest，2026-12-16T13:28Z 发布，`e84079c395`＝`v1.0.5^{commit}`，1498 提交/1694 文件 +67,467/−12,060，入库子树 `274e3f1e9`＝`v1.0.5^{tree}`；121 枚补丁整条变基重锚，24 枚重生成，其中只有 741 的实际改动有变化），agent teams 进 v1.0.8-team.1；ekko-studio 上游已发 v0.8.45、v0.8.46 但本批按用户点名的范围没有带上，维持 v0.8.44；zcode 4.2.0 维持）；上一轮基线（核实日 2026-12-14，台账全量刷新批：ekko-studio 最新发布 v0.8.43（releases/latest，12-13）但 v0.8.44 tag 已落（12-14）且恰为 main 头，本批钉 v0.8.44（`e2e613327`，25 提交/202 文件 +11,986/−1,581，入库子树对象与上游 tag 树同标识 `cd637b322e`）；hermes-agent 最新发布 v1.0.3（releases/latest `0d1146454c`，1687 提交/2366 文件）同批换血进位（入库子树 `e45787098`＝`v1.0.3^{tree}`；goals.py/file_tools.py 两处上游包化带 overlay 补丁 498/499/613/696 迁址），agent teams 进 v1.0.3-team.1、驾驶舱进 0.8.44-studio.1；同日追加换血 v1.0.3→v1.0.4（用户明令，`3158e0779a`＝releases/latest，入库子树 `9be305f064`＝`v1.0.4^{tree}`，499/753 重锚），teams 进 v1.0.4-team.1；zcode 上游 main 头与钉版同提交 `82a618d4` 维持；规格 2026-12-14-tech-ledger-refresh-studio-v0844-agent-v103）；上一轮基线（核实日 2026-12-12，v1.0.31-overlay 发版轮发版前复核：ekko-studio 最新发布 v0.8.41、hermes-agent 最新发布 v1.0.2，与基线逐一相同，zcode 上游 main 头与钉版同提交 `82a618d4`；同日凌晨同步升级批把两条基线进到位，规格 2026-12-12-vendor-upgrade-agent-v1002-studio-v0841：hermes-agent 最新发布 v1.0.2（releases/latest `750c82d8c6`，57 提交/106 文件）与 ekko-studio 最新发布 v0.8.41（releases/latest `8e05bf03e`，11 提交/75 文件），两条基线同批进位，agent teams 进 v1.0.2-team.1、驾驶舱进 0.8.41-studio.1；zcode 4.2.0 维持）；上一轮基线（核实日 2026-12-11 午后，hermes-agent v1.0.0→v1.0.1 换血批，规格 2026-12-11-vendor-upgrade-agent-v1001：hermes-agent 最新发布 v1.0.1（releases/latest `1432f26bd6`，1545 提交/3044 文件，上游完整发布说明待 v1.1.0）、基线同批进位，agent teams 进 v1.0.1-team.1；studio v0.8.40 与 zcode 4.2.0 维持）；上一轮基线（核实日 2026-12-11，台账点名刷新批，规格 2026-12-11-tech-ledger-refresh-studio-v0840：studio v0.8.39→v0.8.40（releases/latest `3dcc06c07f`，本仓基线同批进位）、hermes-agent v1.0.0 与 zcode 4.2.0 维持）；上一轮基线（核实日 2026-12-08 晚，hermes-agent v0.23.6→v1.0.0 换血批，规格 2026-12-08-vendor-upgrade-agent-v1000：hermes-agent 最新发布 v1.0.0、基线同批进位 `2e0157dd93`，agent teams 进 v1.0.0-team.1；studio v0.8.39 与 zcode 4.2.0 维持）；上一轮核实日 2026-12-08，v1.0.29-overlay 发版批复核，同日 16:59 已发布，标签钉打包提交 9023b338f：ekko-studio 最新发布 v0.8.39、hermes-agent 最新发布 v0.23.6，二者与基线一致；zcode 随同日同步批由 4.0.0 进到 4.2.0，基线提交 82a618d4 是上游 main 头，上游最新发布仍是 v4.0.0、尚未打 v4.2.0 标签；补丁 17→19，规格 2026-12-08-zcode-420-sync-tar-fix、2026-12-08-release-v1.0.29-overlay）；上一轮核实日 2026-12-07，v1.0.28-overlay 发版批复核，2026-12-08 已发布，标签钉打包提交 58448ccaf：studio v0.8.39、hermes-agent v0.23.6、zcode 4.0.0 维持，该版不换血（2026-12-07T13:16Z 探针：ekko-studio 最新发布 v0.8.39、hermes-agent 最新发布 v0.23.6、zcode 最新发布 v4.0.0，三者与基线一致；zcode 上游 main 当日新落「sync ZCode source v4.2.0」提交 82a618d43，本版未跟进，同步另立批次）；上一轮核实日 2026-12-06，v1.0.27-overlay 发版批复核，2026-12-07 已发布，标签钉打包提交 608b24adf：studio v0.8.39、hermes-agent v0.23.6、zcode 4.0.0 维持，该版不换血；同日 v1.0.26-overlay 发版轮（当日已发版，标签钉打包提交 21aa60984）的台账点名刷新批：studio v0.8.36→v0.8.39，hermes-agent v0.23.6 与 zcode 4.0.0 维持；上一轮 2026-12-04，v1.0.25-overlay 发版轮复核：studio v0.8.36、hermes-agent v0.23.6、zcode 4.0.0 三者均为上游最新发布版，该版不换血；2026-12-03 晚间台账点名刷新批：studio v0.8.35→v0.8.36，hermes-agent v0.23.6 与 zcode 4.0.0 维持；2026-12-02 批双底座换血 studio v0.8.32→v0.8.35、hermes-agent v0.23.5→v0.23.6）：
+当前基线（核实日 2026-12-23）：ekko-studio 钉 v0.8.48（releases/latest，2026-12-22 发布，`9c79a08f1`＝`v0.8.48^{commit}`，
+是上游 main 的祖先），驾驶舱 0.8.48-studio.1，studio 面 394 枚补丁；hermes-agent 钉 v1.0.8（releases/latest，2026-12-20 发布，
+`a6a705983d7`＝`v1.0.8^{commit}`），121 枚补丁，上游 main 领先的提交属 canary 流、不跟；zcode 包版本 4.2.0（提交 `82a618d4`，
+上游 main 头），21 枚分叉补丁。studio 这一轮升级（v0.8.46→v0.8.48）带来四条默认行为变更，随基线进位、未改默认值：数据目录启动时收成 0700；
+首次启动把旧域名的 APIKey 地址迁到新的默认地址；新增设备自动登录、远程会话浏览与导入、远程终端（默认关闭）；桌面端启动时给每个档位补一项托管 MCP 服务 `ekko-studio-devices`（设备互联工具集）。
+各轮升级的差量与重锚记录在 `vendor/VENDOR.md` 与对应规格，本节不重复：
 
 | 树 | 当前钉版 | 载体 |
 |---|---|---|
-| hermes-studio | v0.8.46 | `vendor/VENDOR.md` |
+| hermes-studio | v0.8.48 | `vendor/VENDOR.md` |
 | hermes-agent | v1.0.8 | `vendor/VENDOR.md` |
 | zcode | 包版本 4.2.0 | `vendor/zcode/package.json` |
 
@@ -2131,6 +2141,12 @@ simharness 随驾驶舱源码发布，但不因此进入桌面安装包。
 桌面 runtime 由安装或首次启动按钉版获取，下载后按可用 SHA256 校验。
 桌面版本升级必须考虑本机缓存，不能复用旧版本号冒充新包。
 单仓构建的上游根按显式 `OVERLAY_UPSTREAM_ROOT`＞仓内 `vendor/`＞旧兄弟 `upstream/` 解析；
+服务端开发态的懒加载（`custom/server/lib/upstream.ts`）取同一解析序，并且先于 `require` 里的字面量：
+关联工作树里 `<检出>/../upstream` 是通向主检出的垫片，字面量会加载到主检出的代码。打包产物里
+字面量已被内联，仍是字面量优先。
+`custom/` 与 `scripts/` 的代码不得写死上溯进旧兄弟目录的路径：测试读上游源码走
+`custom/test/upstream-root.ts`，脚本走 `scripts/platform/lib/upstream-root.mjs`，服务端模块走
+加载器；守门是 `custom/__tests__/upstream-path-literal-guard.test.ts`。
 使用隔离构建树时须显式设置该环境变量并检查实际输出路径；未做逐平台验收就保持未验证。
 
 运行时部署到宿主（`scripts/deploy-agent-runtime.mjs`）有三条约束。
@@ -2176,10 +2192,11 @@ npm run serve
 | 本机 gateway | 8650，profile 复用入口 |
 | 注入与还原 | `npm run inject` / `npm run clean` |
 | 根 vitest（只覆盖 `custom/` 与 `scripts/`，不是全量） | `npm test` |
-| 回归矩阵：合并前 | `npm run regress -- --scope merge`（根 vitest、类型检查、构建，加推送前的全部测试面） |
+| 回归矩阵：合并前 | `npm run regress -- --scope merge`（根 vitest、类型检查、完整构建，加推送前的全部测试面） |
 | 回归矩阵：全量 | `npm run regress -- --scope full`（另含 swarm-yuan 全量、Ycode 工程测试与分叉 CLI 包构建、发布检查；yuan-sweep 锁测试并行度自适应 min(8, CPU 核数)，`SWEEP_JOBS` 可显式覆盖） |
-| 服务端类型检查 | `npm run typecheck:harness` |
-| 全量构建 | `npm run build:full` |
+| 服务端类型检查 | `npm run typecheck:harness`（只覆盖 `custom/server`） |
+| 全量构建 | `npm run build:full`：接口清单、客户端打包、服务端与 ekko-agent 类型检查、服务端打包、运行时资源、产物完整性门禁；合并档的 `build` 面跑的就是它 |
+| 桌面源码语法门 | 根 vitest 里的 `custom/__tests__/desktop-syntax-gate.test.ts`，只做语法诊断。桌面完整类型检查要 electron 的类型声明，只在打包链 `npm run build:dmg` 装完桌面包依赖后做 |
 | 基线同步 | `npm run vendor:sync`，提交需显式 `VENDOR_SYNC=1`；合并、拣选、回退进行中 vendor 变更不自动撤出（丢内容的兜底是推送前核对合并提交）。并发推送受任务卡单槽位约束（仓规第 14 条），合并后静态不变量由 `scripts/merge-invariants.mjs --check` 在 pre-push 与合并脚本双点拦截。 |
 | 发布检查与打包 | `npm run release:check` / `npm run release:packages` |
 
@@ -2227,7 +2244,10 @@ npm run serve
 继承这些变量就会波及调用方仓库及其远端（2026-11-24 事故）。推送前档里，推演 harness 门、Python runtime
 与 team 测试每次推送都跑（2026-11-21 的两处真红就是由 `runtime/` 与 `docs/` 的改动
 引起、却断在推演门上，触发路径写窄就会漏），Ycode 与 swarm-yuan 锁测试按变更路径触发；
-根 vitest 全量留给合并前纪律。Ycode 五个面里有一个是构建面 `yc-cli-build`（2026-12-08 起）：
+根 vitest 全量留给合并前纪律。合并档的 `build` 面（2026-12-23 起）跑完整构建 `npm run build:full`：
+此前它只跑前端打包，三棵上游代码树（服务端、ekko-agent、桌面）的类型检查在合并档里一个都不跑。
+同一批把 ekko-agent 的类型检查加进完整构建；桌面端因要 electron 的类型声明，改在根 vitest 里设源码语法门。
+Ycode 五个面里有一个是构建面 `yc-cli-build`（2026-12-08 起）：
 按依赖闭包构建分叉 CLI 包（`apps/zcode-cli` 的 `zcode.cjs`，即装到 `~/.hermes/ycode` 的引擎
 部署物），再在一次性 HOME 下装载一次。加这一面是因为一次事故：依赖覆盖项把一个包钉到低于
 依赖方声明下限的版本，类型检查、工程测试、库表契约、静态检查四面全绿，分叉 CLI 到部署时
@@ -2305,6 +2325,14 @@ v1.0.27-overlay 发版）：合并档 16 面墙钟 245 秒，同一棵树重跑 
 执行器的测试各用私有锁目录，不抢整机的锁。守门是 `scripts/__tests__/regression-gate.test.ts`：锁的归属与残留判定、
 排队与负载的假时钟用例、子进程的真实并发与优先级读数、真信号的收尾顺序、以及真进程的入口接线。
 
+测试的临时产物与系统盘（2026-12-23 起）。补丁重放守门（`scripts/__tests__/overlay-pristine-replay.test.ts`）要在
+临时目录里建整仓检出的工作树，约 1 GB。它被中断过一次（进程没了，收尾钩子没跑），工作树与 git 注册留在系统盘，
+当天系统盘只剩 2.3 GB。现在它每个用例跑完当场删自己的工作树，进程正常退出时再兜底清一遍，开跑前清扫
+进程已不在的陈旧重放工作树。进程被中断时前两招来不及执行（守门跑的是同步子进程，信号处理器要等当前命令
+跑完才轮到，而回归执行器强杀前只等 1.5 秒），中断留下的工作树靠清扫在下次运行时自愈。清扫只认
+`overlay-replay-<进程号>-<序号>` 这个名字，仓内 `.claude/worktrees/` 下的开发工作树不在清扫范围。临时目录默认是
+系统临时目录；系统盘紧张时把 `AISTUDIO_TEST_SCRATCH` 指到别的盘，重放工作树落在那里。
+
 每条需求在附表 A 有承接章节；能自动验证的走测试，
 不能自动验证的走查并留证据。
 每一层只证明自身覆盖的范围。
@@ -2343,7 +2371,7 @@ v1.0.27-overlay 发版）：合并档 16 面墙钟 245 秒，同一棵树重跑 
 | 可信离线评测（2026-12-07） | EvalRun 可选绑定 Outcome 当前版本，Attempt 持久化 RunManifest×trace 的实际模型证据，成本读数带币种与价目指纹；同卷复评的 Outcome 版本变化即拒绝，未证实、混合或冲突样本排除出 modelcap；本批只做离线判分与比较，不做真实换模或自动路由 | 原始 A/B 指标差与经济性结论分层；只有考卷、裁判、Outcome、k、价目均一致且质量与风险读数等价时才给成本高低结论，缺证据一律 unavailable，不补零 |
 | 任务模型读投影（2026-11-04 W3/W4） | taskmodel v1 只读派生（kanban-task-fast 详情→schemaVersion/userGoal/inputRefs/artifactRefs/runs/conversation）；W4 起补丁 750 在 run 开启（claim CAS）时写 input_manifest（body sha256+附件行清单）入 task_runs.metadata，读侧 inputVersions 据实为 true | 读投影 fail-soft（缺字段 null 不猜）；宿主运行时未部署补丁 750 前，旧 runtime 认领的 run 仍无 manifest（inputVersions=false 是真实读数——生效三层：仓内已合、部署与网关重启归运维面） |
 | 执行记录关联面（2026-11-04 W3/W4） | ExecutionRecord v2 增可选 traceId/stepId/workflowVersion/promptVersion/inputRef/outputRef/retryCount/approvalId；/api/harness/execution-join 四源归并（记录/审计/批单/结果投影）；W4 起 traceId 兜底=sessionId（otel 同口径，只兜底不覆盖显式值）、run-manifest 落账置 ambient 关联（promptVersion=promptHash 生产者） | v1 旧档缺字段=未知不猜；单源缺席 available:false 不得 500；显式关联不得被兜底覆盖 |
-| 平台身份核心（2026-11-06 平台重写 P0） | Matrix 任意 IdP＋零权限建号：新身份 disabled＋空 profiles 不签 JWT/不存 session；已有账号 origin+MXID 联合绑定（冲突 409）；统一认证四通道拒普通 admin 空授权；路由政策注册表（2026-12-10 批二起全部自写域纳管：88 个注册 Router=公开 2+受保护 86，其中 78 个为补丁 833 新纳管；缺口如实留痕=identityChat/commandPost.fleetRouter/graphAssembly/loop/graph 五个 bootstrap 上下文工厂+workflowNative/ideNative 手写匹配中间件+clusterinspector 运行期 require；上游 vendor 域不在本仓登记范围）启动双向对账+未登记写面默认 403；登记测试按写面双向 parity（读面登记了就必须真实，缺登记至少要登录） | 跨 IdP 认领/pending 得 token/空授权访问/跨 profile 读写四负例守门；Outcome 写面按合同归属在域内授权（域内 authz 照旧，登记为登录档）；超管档＝执行/授权/平台机制类 58 条，逐条清单在 `registries/server/platform-route-policy.ts`（批二规格 2026-12-10-retro-batch2-default-deny） |
+| 平台身份核心（2026-11-06 平台重写 P0） | Matrix 任意 IdP＋零权限建号：新身份 disabled＋空 profiles 不签 JWT/不存 session；已有账号 origin+MXID 联合绑定（冲突 409）；统一认证四通道拒普通 admin 空授权；路由政策注册表（2026-12-10 批二起全部自写域纳管：88 个注册 Router=公开 2+受保护 86，其中 78 个为补丁 833 新纳管；缺口如实留痕=identityChat/commandPost.fleetRouter/graphAssembly/loop/graph 五个 bootstrap 上下文工厂+workflowNative/ideNative 手写匹配中间件+clusterinspector 运行期 require+matrix 回环四闸、cron-bridge、ontology-bridge 三族公开挂载（自带闸）；上游 vendor 域不在本仓登记范围）启动双向对账+未登记写面默认 403；登记测试按写面双向 parity（读面登记了就必须真实，缺登记至少要登录） | 跨 IdP 认领/pending 得 token/空授权访问/跨 profile 读写四负例守门；Outcome 写面按合同归属在域内授权（域内 authz 照旧，登记为登录档）；超管档＝执行、授权、平台机制与身份管理类端点，逐条清单在 `registries/server/platform-route-policy.ts`，各档条数以该清单为准（批二规格 2026-12-10-retro-batch2-default-deny） |
 | 平台执行与证据核心（2026-11-06 P0/P1） | 未知 MCP 硬拒（mcp-unknown）+真实路径沙箱（cwd 解析/canonicalize/悬垂 symlink 检出）+OS 沙箱 attestation（声明可观测化）；EvidenceRecord 九字段+追加式存储；六闸四态（缺完成键=unknown，无 M1 数值成绩） | 未知工具判 read/相对与符号链接越界/空状态首过/类型工具故障退 0 四负例守门；terminal 无证明=unavailable 不可审批放行 |
 | 平台交付核心（2026-11-06 P1） | 注入 manifest v2（逐补丁 sha256/真实状态/严格尾部增量/失败回滚）+部署三态（kept=partial）+统一上游根四入口前置+bundle 身份（build 产 bundleId，release:gate 终检缺席/畸形/过期/复算不符全拦）+release:gate 准出链（步数＝内建固定步＋门池动态＋2026-12-10 批三起实测择优的固定缺口门清单＋同日批五起七门基础设施建成入池：architecture.fitness=arch:check 四规则基线棘轮、schema.migration-safety=五 SQLite 库升级复演、api 四契约门=API 面观察管线对入库登记 `registries/server/api-contract.json`（枚举器＋覆盖账＋消费者矩阵；端点路径取路由层路径，登记端点面对平台路由政策清单逐条交叉核对，守门 api-contract-policy-crosscheck）、L5.technical-debt=债务登记簿 `.qgate/registers/debt.json`；--require-pass/--no-cache/--since，waived/CONDITIONAL/缓存/过期全拦；生效门池清单写 .qgate/release-gate.json 回执；正式打包前须工作树干净〔vendor 注入态豁免；准出链自写的两份入库账同样豁免——准出回执（准出链在当前 HEAD 上跑完必然改写它，提交它又使回执落后于 HEAD）与抽查审计账本（链内抽查审计记录一步每次追加一行），2026-12-12 起按文件名逐个豁免、不到整目录，规格 2026-12-12-release-packages-receipt-exempt、2026-12-12-release-chain-live-closeout〕且回执 commit==HEAD；发布核对浅克隆/非 git 仓 fail-closed，逃生门 AISTUDIO_RELEASE_CHECK_ALLOW_INCOMPLETE_GIT=1；release:packages 主链去重后全走 gate） | failed 混入 applied/deploy kept 报 complete/身份过期过门/任一步非零仍续行四负例守门；release:gate 于本批提交树全绿；七门逐门实测 PASS 见批五规格验证节（2026-12-10-retro-batch5-gate-infrastructure） |
 | 平台推演与文档核心（2026-11-06 P2） | SIM_ROOT 单一所有权（owner/driver-lock/resident/clean-lease 四因子判活，link 独占提交，product/bash/relay/sim-launch 四方共守）+烧机收据 digest 真身绑定（最新 fail 覆盖）+clearance 投影跨清场+DISP 末次适用 pairing 同构（泛指不批量解禁）+文档 marker 块生成器（真注册链单一事实源）+催办 routed/sent/received 诚实三态 | 双 owner/旧 pass 盖新 fail/清场删债/伪键回写解禁四反例守门（终审核真）；真烧机与桌面构建未活体=已知开口按 spec 红线不宣称 |
@@ -2360,15 +2388,19 @@ v1.0.27-overlay 发版）：合并档 16 面墙钟 245 秒，同一棵树重跑 
 | 注入尾部增量（2026-11-24） | 增量注入改为按通道比对前缀：非末位通道的尾部追加不再被误判成中插；此前给 hermes-studio 通道每加一枚补丁都被迫全量重放 | `inject-manifest` 三例（通道尾部追加放行、同通道中插仍拒、通道顺序颠倒仍拒）；补丁 817 经增量通道真实应用 |
 | Ycode 依赖安全刷新（2026-11-24） | Ycode 基线锁文件的生产依赖审计报出 266 条通告（严重 3、高危 93），上游没有更新可同步。zcode-patch 013 在根 `package.json` 的 `pnpm.overrides` 追加 38 条，把带通告的包钉到同大版本内的最小修补版本，锁文件随之重新解析；刷新后余 13 条（严重 0、高危 5），都要跨大版本才能修或属 Electron 本体，挂账待裁决。引擎依赖是否就绪改为以锁文件为准：`node_modules` 里记录锁文件指纹，指纹落后即补装；此前只看目录在不在，已有安装不会跟进锁文件变化。续批（同日）：开发依赖同样处理（zcode-patch 014，含测试框架升到 4.1.12），Ycode 全部依赖通告 77→20 条，剩下的都只能跨大版本才能修或属 Electron 本体；依赖审计进合并前档与全量档（`dependency-audit` 面），比对已接受通告清单，清单之外的高危或严重才失败 | 把关测试逐条核对覆盖项已在 `vendor/zcode` 的 `package.json` 与锁文件里，干净树不得带覆盖项；`zcode-engine-ensure` 八例锁指纹判据与失败时的降级；Ycode 四条验证面在同一棵树上全过 |
 | Ycode 生产依赖二次刷新（2026-12-04） | 新报六条生产依赖通告，三条在同一大版本内修复：zcode-patch 016 在根 `package.json` 的 `pnpm.overrides` 把 dompurify 钉到 3.5.1、node-forge 钉到 1.4.4，新增 cross-spawn 钉 7.1.2（它经 MCP 客户端的 stdio 传输可达，工作区文件声明的 MCP 服务器参数会流到这里，只在 Windows 经 cmd.exe 起进程时成立），锁文件随之重新解析；另两条跨大版本（tar、minimatch）留到基线换血。已接受通告清单 40→36 条。同一选择器后序依赖类补丁覆盖前序 | 守门测试按序列顺序收集覆盖项、后写覆盖先写，再逐条核对注入态的 `package.json` 与锁文件；清单守门锁 37 条（12-05 余量批扩 36→37）并断言已修四条不在、tar 与 minimatch 两条仍在；`dependency-audit` 面复扫 Ycode 生产依赖 31 条全在清单内；Ycode 类型检查、库表契约、静态检查三面在新锁文件的树上通过 |
-| Ycode 依赖三次刷新（2026-12-22） | 依赖审计面在主干基线上有 1 条清单外高危：parse5 的 CVE-2026-133245，两个连续低位代理项让 `parse`、`parseFragment` 与流式入口抛未捕获 `RangeError`，进程崩溃。受影响的 parse5 7.3.0 有两条引入路径：`packages/design-runtime` 的直接依赖（设计运行时解析设计产出的 HTML，产品内唯一导入 parse5 的文件，其五个导出函数只有界面包的 React 钩子 `useBrowserDesignSourceWriter` 一处引用），以及 cheerio、hast-util-from-html、hast-util-raw 的传递依赖。cheerio 最新版仍声明 parse5 ^7，只升直接依赖清不掉通告，zcode-patch 021 改用根 `pnpm.overrides` 把整族升到 8.1.1（配套适配器 8.0.2 与 8.1.1、hast-util-from-html 2.1.0、hast-util-raw 9.2.2），同一补丁另把 tar@7、protobufjs@7、vite@7、vite@8、fast-xml-parser@5 五条既有钉值抬到修复版本，新增 semver@6、semver@7、http-cache-semantics@4 三条覆盖项；锁文件随之重新解析。已接受通告清单条数不变（19 条），本批修掉的通告原本就在清单外 | 强推 cheerio 用 parse5 8 的依据是实测：本仓源码对 cheerio 零导入（网页抓取工具自 4.2.0 起用正则转 Markdown），属遗留的声明依赖；外置沙箱对照 cheerio 1.2.0 配 parse5 7.3.0 与 8.1.1，39 个场景 35 项逐字节相同、1 项是漏洞修复本身、3 项同属属性值里的尖括号序列化为 `&lt;` `&gt;`（解析所得属性值逐字相同）。重解析后包条目 2473→2472（覆盖项合并了 parse5、entities、semver 的同名多版本，没有包被整个移除）、15 个包的版本集合变化、真降级 0。守门把「被后序依赖类补丁覆盖的选择器」从写死差值改为点名清单，漏登记即红。漏洞代码的落点另有实测：parse5 不在部署位分叉 CLI 包里，也不在主检出 zcode 树八条产物线的全部 3297 个构建文件里（五个分词器错误码指纹 0 命中），构建文件里与它有关的只有 design-runtime 产物的一处外部导入，含消费方代码的 4 个文件全在 design-runtime 与界面包的库产物里，服务端产物没有。现有产物因此没有执行 parse5 的路径，修复落到磁盘靠按新锁文件重装依赖。部署位分叉 CLI 包里含 protobufjs 与 semver 的代码，不含 cheerio、tar、fast-xml-parser、http-cache-semantics、vite。合并档回归 16 面 15 通过，失败的一面是依赖审计：2026-12-22 新发布了四条高危通告（axios、es-toolkit、domutils），与本批抬值的包没有交集，处置另立批次。其中 domutils 的修复版属于下一代技术栈，覆盖项修不了（沙箱实证：强推后 cheerio 的选择器与增删改路径全部抛错），只能等 cheerio 升代或把通告列进已接受清单 |
+| Ycode 依赖三次刷新（2026-12-22） | 依赖审计面在主干基线上有 1 条清单外高危：parse5 的 CVE-2026-133245，两个连续低位代理项让 `parse`、`parseFragment` 与流式入口抛未捕获 `RangeError`，进程崩溃。受影响的 parse5 7.3.0 有两条引入路径：`packages/design-runtime` 的直接依赖（设计运行时解析设计产出的 HTML，产品内唯一导入 parse5 的文件，其五个导出函数只有界面包的 React 钩子 `useBrowserDesignSourceWriter` 一处引用），以及 cheerio、hast-util-from-html、hast-util-raw 的传递依赖。cheerio 最新版仍声明 parse5 ^7，只升直接依赖清不掉通告，zcode-patch 021 改用根 `pnpm.overrides` 把整族升到 8.1.1（配套适配器 8.0.2 与 8.1.1、hast-util-from-html 2.1.0、hast-util-raw 9.2.2），同一补丁另把 tar@7、protobufjs@7、vite@7、vite@8、fast-xml-parser@5 五条既有钉值抬到修复版本，新增 semver@6、semver@7、http-cache-semantics@4 三条覆盖项；锁文件随之重新解析。已接受通告清单条数不变（19 条），本批修掉的通告原本就在清单外 | 强推 cheerio 用 parse5 8 的依据是实测：本仓源码对 cheerio 零导入（网页抓取工具自 4.2.0 起用正则转 Markdown），属遗留的声明依赖；外置沙箱对照 cheerio 1.2.0 配 parse5 7.3.0 与 8.1.1，39 个场景 35 项逐字节相同、1 项是漏洞修复本身、3 项同属属性值里的尖括号序列化为 `&lt;` `&gt;`（解析所得属性值逐字相同）。重解析后包条目 2473→2472（覆盖项合并了 parse5、entities、semver 的同名多版本，没有包被整个移除）、15 个包的版本集合变化、真降级 0。守门把「被后序依赖类补丁覆盖的选择器」从写死差值改为点名清单，漏登记即红。漏洞代码的落点另有实测：parse5 不在部署位分叉 CLI 包里，也不在主检出 zcode 树八条产物线的全部 3297 个构建文件里（五个分词器错误码指纹 0 命中），构建文件里与它有关的只有 design-runtime 产物的一处外部导入，含消费方代码的 4 个文件全在 design-runtime 与界面包的库产物里，服务端产物没有。现有产物因此没有执行 parse5 的路径，修复落到磁盘靠按新锁文件重装依赖。部署位分叉 CLI 包里含 protobufjs 与 semver 的代码，不含 cheerio、tar、fast-xml-parser、http-cache-semantics、vite。合并档回归 16 面 15 通过，失败的一面是依赖审计：2026-12-22 新发布了四条高危通告（axios、es-toolkit、domutils），与本批抬值的包没有交集，处置另立批次。其中 domutils 的修复版属于下一代技术栈，覆盖项修不了（沙箱实证：强推后 cheerio 的选择器与增删改路径全部抛错），只能等 cheerio 升代或把通告列进已接受清单。下一批（2026-12-23）改为删掉两处没人使用的 cheerio 声明，domutils 的六条通告随之不在生产依赖里，见下一行 |
+| Ycode 依赖四次刷新（2026-12-23） | 依赖审计面在 Ycode 生产面报 4 条清单外高危：axios 1.20.0 的 GHSA-6746-99mh-37fc（fetch 信号清理里原型污染的 unsubscribe 导致未捕获异常，修复线 1.21.0）、es-toolkit 1.46.1 的 GHSA-mc5p-3gj7-h877（compat 的 template 把攻击者可控的选项编译进可执行源码，修复线 1.53.1，经 share-ui 的 @streamdown/mermaid 引入）、domutils 3.2.2 的 GHSA-42h4-gpjh-8xhf 与 GHSA-67qx-9g9r-35qr（修复线 4.1.0，跨大版本）。domutils 在生产面唯一的引入路径是 adapters 与 core 两处 cheerio 声明，而 Ycode 源码对 cheerio 零导入（全树只有这两处声明与锁文件、第三方清单提到它）。另有两条 2026-12-22 傍晚发布的中低危通告，同大版本就有修复版：hono 4.13.16 的 GHSA-fchq-xxfc-3c5m（低危，修复线 4.13.26）、postcss-selector-parser 7.1.6 的 GHSA-67xj-gfww-g738（中危，修复线 7.1.8） | zcode-patch 022 把根 `pnpm.overrides` 的 axios@1 抬到 1.22.0、新增 es-toolkit@1 = 1.54.0，把 013 钉的 hono@4 与 shadcn>postcss-selector-parser 原位抬到 4.13.26 与 7.1.8，并删掉两处 cheerio 声明；锁文件随之重新解析。cheerio 最新版 1.2.0 仍声明 domutils ^3.2.2，强推 domutils 4 要跨大版本且无人消费，所以删声明而不是加覆盖项 | 候选版本取源站实测发布满 7 天者：axios 1.23.0 发布未满一天，取 1.22.0（2026-12-02 发布）；es-toolkit 取 1.54.0（2026-12-11 发布）；hono 4.13.26 发布于 2026-12-12，postcss-selector-parser 7.1.8 发布于 2026-11-08。重解析（pnpm 10.33.2 --lockfile-only）后包条目 2472 不变、不同包名 1994 不变，只有 axios、es-toolkit、hono、postcss-selector-parser 四个包的版本集合变化，没有包被增删，真降级 0。cheerio 与 domutils 仍留在锁文件里（webdriverio 9.27.0 的开发依赖带着它们），不再进生产面：Ycode 生产面通告 28 条降到 15 条，清单外 13 条降到 0（高危 4 条降到 0）。axios 1.22.0 起不再依赖 proxy-from-env（该包 2.1.0 的代码已内置为 lib/helpers/proxyFromEnv.js），读环境变量代理的行为不变。守门 `custom/__tests__/ycode-deps-security-022.test.ts` 锁补丁触及的四个文件、四条钉值与三条被抬的旧值、两处删除、注入态的版本与导入方，并断言 Ycode 源码对 cheerio 零导入 |
+| studio 生产依赖安全收尾（2026-12-23） | 依赖审计面在 studio 生产面报 3 条清单外通告：protobufjs 7.6.5 的 GHSA-vr58-973w-rrxh（中危，Any.fromObject 无界递归）与 GHSA-85hq-9rm8-3w8q（低危，畸形输入跨字段解码），经 @larksuiteoapi/node-sdk 引入；semver 7.8.5 的 GHSA-rfgr-cjwv-66j6（中危，范围解析正则拒绝服务），经 sharp 引入。上游 v0.8.48 的锁文件仍是这两个版本 | 补丁 837 照 818 的做法：根 `overrides` 新增带版本限定的 protobufjs@7 = 7.6.6 与 semver@7 = 7.8.6，锁文件随之重新解析，只动两个条目的版本、下载地址、校验和三个字段 | 候选版本取源站实测发布满 7 天者：protobufjs 7.6.6 发布于 2026-08-27，semver 7.8.6 发布于 2026-11-02。重解析（npm 10.9.9 --package-lock-only）后再跑一遍锁文件不变；两个条目的校验和与源站一致。studio 生产面通告 7 条降到 4 条，余下 4 条都在已接受清单内（清单外 3 条降到 0）。守门 `custom/__tests__/studio-deps-security-837.test.ts` 锁补丁的文件清单、两条覆盖声明、两个锁文件条目的三个字段与注入态的版本 |
 | Ycode 共享快照淘汰顺序（2026-12-05） | 端到端测试复用构建产物的只读快照按目录修改时间排序淘汰，HFS+、FAT 这类文件系统的修改时间只有秒级精度，同一秒内建好的快照分不出先后，会删掉较新的那份。zcode-patch 017 让淘汰改读完成标记正文里的毫秒级建完时刻（标记本来就在写），读不到时退回修改时间，时刻仍相同的按名字定序。上游用例「只保留最近几份快照」自 v1.0.24 轮起在工程测试面恒红（仓所在外置卷是 HFS+），此前按环境性存量红放行，本批起撤销该口径 | 新增一例守门：把四个目录的修改时间改成与建完先后相反，淘汰仍按建完先后。它不依赖文件系统精度；对照探针只放新用例不放修复时两例皆红，修复进位后 7 例全过 |
-依赖豁免失效检查（2026-12-08 批三落地）：`dependency-audit` 除拦清单外新高危/严重外，逐条检查清单条目是否仍被审计结果命中（id 逐字匹配为主，条目登记的 package 仍有同包通告也算命中）；已不命中的按条目登记的 severity 分级——高/严重/中计入 blocking，低危或未登记只告警，有审计面不可用时跳过该检查防误报。runtime 清单对账（同批）：`scripts/maintenance/runtime-manifest-reconcile.mjs` 把补丁链在临时目录重放到应有注入态后与 `runtime/` 逐字节比对，差异分三类（runtime 领先/mixed/vendor 里没有），须在脚本内定性表登记否则 `--check` 红；首账 54 条一致、18 条差异全部定性，见 `docs/superpowers/specs/2026-12-08-runtime-manifest-reconcile.md`。
 | Ycode 分叉 CLI 打包与依赖覆盖对齐（2026-12-05） | 分叉 CLI 的打包脚本要求装入的 Zod 等于 `packages/shared` 钉的那一个精确 4.x 版本（为的是包里只有一份 Zod）。zcode-patch 013 起根 `package.json` 的 `pnpm.overrides` 把 zod 钉到 4.6.6，装进来的就是 4.6.6，与声明的 4.6.5 对不上，`turbo run build --filter=@zcode/cli...` 在这一步直接失败。自 013 入册起分叉 CLI 构建不出来，此前没有构建动作所以没有暴露；重装宿主引擎时撞上。zcode-patch 018 让期望版本先看根覆盖项里精确的 4.x 版本，单副本校验不变；不改 013（改它会变哈希，已注入的树反向应用会失败） | 验收是分叉 CLI 的构建本身：补丁前 `Expected Zod v4 4.6.5, found 4.6.6` 共 208 处报错，补丁后 `readZodBuildVersion()` 读出 4.6.6、构建通过，产物经隔离 HOME 下的 ACP 冒烟 |
-| 挂账清偿（2026-11-25） | 全面复盘批的 12 条挂账按用户指令逐条处置。降标守卫此前有三处问题：判定范围一律上溯到整个仓库（随别的目录的在途改动变红）、`.skip` 与 `TODO` 等四条规则因 awk 的 `\b` 不是词边界而从未生效、自举门里守卫脚本不可达一直被跳过；现在只判项目目录，规则复活并各自有会转红的夹具，自举门真执行。机制预算的 15 条退役登记全部带机检判定器；注入干跑在已注入的树上直接说明原因。宿主 hermes 的依赖环境同步属宿主侧，只读复查、如实记录 | `test-floor-guard-scope` 七例与守卫夹具十组（换回旧版守卫转红）；治理检查器对无判定器的登记报错；`inject-check` 的真实进程用例；自举门日志里守卫为“通过”而非“跳过”；终态全量档当时 21 面里 20 面在同一棵树上有通过记录（当前矩阵 25 面；技能全量回归 7 阶段单次连跑全过）；根测试面当时 10,240 例通过、1 例未取得通过记录——它要先清空注入态，另一会话的 8647 服务在运行时安全检查按设计拒绝；等价验证为全新 worktree 全量注入当时在册补丁全部应用；彼时在册 523 枚） |
+| 守门失效与工作树隔离（2026-12-23） | 复盘核实出七类问题，各修在根因上。守门写在旧目录布局上：密钥扫描门按目录形态找扫描目标，一个仓都没扫却恒通过，现在扫本仓 git 跟踪文件（`vendor/` 除外），零扫描即失败，带反例自检；上游文案键守门用「上游目录带 `.git`」判断在不在，单仓整合后在任何检出里都被整文件跳过，现在纯净上游取本仓提交基线里的 vendor 文件。没拿到结果被当成零发现：依赖审计的解析函数遇到审计源不可达的报错对象判「未执行」，不再产出零条发现。功能随重基线丢失而守门只测组件：排队消息编辑与拖拽的客户端接线（补丁 313）补回，加四环接线守门。补丁链没有类型检查面：补丁 043 两处重锚残片让桌面主进程源码少一个右花括号，自 2026-10-21 起桌面安装包编不出来而无人发现；残片已删，合并档的 `build` 面改跑完整构建，完整构建加 ekko-agent 类型检查，桌面端设源码语法门。兼容垫片让旧路径静默落到主检出：关联工作树里 `<检出>/../upstream` 是通向主检出的垫片，服务端开发态懒加载改为先按解析序取当前检出的树，原生命由两处裸 `require` 与 IDE 启动引擎产物的路径一并走解析序，新增「不得写死旧路径」守门。一个事实抄在多处而配角没有对账：发布批次与发布说明版本节、团队包提交号、数字总账版本行、技能 README 徽章、轮记档引用、离线清单与注册表，六处对账并进既有守门。测试的临时产物只在正常收尾时回收：补丁重放守门被中断后在系统盘留下 1 GB 的工作树，现在每个用例跑完当场删、开跑前清扫进程已不在的陈旧工作树，临时目录可用 `AISTUDIO_TEST_SCRATCH` 指到别的盘。测试读了真机环境里的一个数：宿主安全更新的契约测试随系统盘余量变红，夹具里把磁盘阈值设为 0 | 各守门都过变异探针：加载器单测 8 例杀 6 个变异，路径守门 3 例杀 7 个，桌面语法门 2 例杀 4 个（其中两个是主干残片的回放），载体守门杀 6 个。文案键守门复活后首跑：中英文案键 3098 与 3080 个，被系列补丁永久丢弃 0。重放守门的清扫逻辑另有一例守卫与四个变异探针（清扫不看进程死活、死活恒判还在、清扫范围扩到开发工作树目录、用例级清理被去掉），并在一个真实的陈旧样本上实测：开跑 12 秒清掉。规格见 `docs/superpowers/specs/2026-12-23-full-retro-guards-isolation.md` |
+| 挂账清偿（2026-11-25） | 全面复盘批的 12 条挂账按用户指令逐条处置。降标守卫此前有三处问题：判定范围一律上溯到整个仓库（随别的目录的在途改动变红）、`.skip` 与 `TODO` 等四条规则因 awk 的 `\b` 不是词边界而从未生效、自举门里守卫脚本不可达一直被跳过；现在只判项目目录，规则复活并各自有会转红的夹具，自举门真执行。机制预算的 15 条退役登记全部带机检判定器；注入干跑在已注入的树上直接说明原因。宿主 hermes 的依赖环境同步属宿主侧，只读复查、如实记录 | `test-floor-guard-scope` 七例与守卫夹具十组（换回旧版守卫转红）；治理检查器对无判定器的登记报错；`inject-check` 的真实进程用例；自举门日志里守卫为“通过”而非“跳过”；终态全量档当时 21 面里 20 面在同一棵树上有通过记录（当时矩阵 25 面，2026-12-23 为 26 面；技能全量回归 7 阶段单次连跑全过）；根测试面当时 10,240 例通过、1 例未取得通过记录——它要先清空注入态，另一会话的 8647 服务在运行时安全检查按设计拒绝；等价验证为全新 worktree 全量注入当时在册补丁全部应用；彼时在册 523 枚） |
 | 接口时延基线（2026-11-25） | 首次采集：隔离实例上治理、能力目录、审批等业务读面中位 4 至 15 毫秒；`/health` 是唯一慢面（中位 85、P95 138、最大 823 毫秒），因为它每次请求都现场聚合网关、agent 桥、worker 等多个子系统的状态 | 低频刷新维持现状；若改为高频轮询，须先给 `/health` 加缓存并把缓存过期与子系统探测超时写进契约；首载时延（2026-11-25 首次采集，构建产物口径）：load 1.84 秒、Vue 应用就绪 2.50 秒、46 个请求 0 失败；累计下载约 25MB（未压缩），其中 Monaco 的按需 worker 占大头（ts.worker 单文件 7.7MB），全部 JS 的 gzip 合计 8.8MB，测量未开压缩故属上界 |
 | 技能 references 体积预算（2026-11-25 记录） | 技能生成器对 `references/*.md` 的合计体积设了上限（624,640 字节，按注册表只统计分发、离线可用、lite/standard 档且非机器事实源的文件），超限即拒绝激活并提示分片 | 新增内容先算余量：超限时压缩措辞或把大文件拆成按需加载的分片，**不上调上限**；本轮加两条合同条款触发过该预算（超 435 字节），压缩后回到线内 |
 | 吸收制度合一（2026-11-28） | 外来材料的吸收只有一份规程正本（`team/skills/devops/article-methodology-fusion`，跨对象总规程）和一本总账（`team/shared/research/absorption-ledger.md`）：仓内发起的每轮写一行，记档待定项逐条成行并带回看日，裁决只用五个判定词，落地必报成色；规格按域登记机制（`scripts/spec-archive.mjs`）退役 | 守门 `custom/__tests__/absorption-ledger.test.ts`；记档待定行到期由下一轮吸收开工时读出并汇报。hermes 夜间自主轮次当前不入账（要在宿主与仓之间双向同步，属新增机制，未做） |
 | AI 落地方法论吸收批（2026-11-28） | 读数不造假七项：九层体检对「机制在位但窗口内无事件」判无法评估；五流诊断读库失败显式给未知；评分卡两项权限结论改读治理姿态实数；执法总闸读数三处统一；流程成熟度九项打齐才画雷达；虚拟损益用量库缺席时成本为空；人机团队成功率实算。流程架构加场景准入（见 2.6）。另增单位成本可得率读数 | 场景准入尚无任何真实签署（面板已走查，签署留待首个真实场景）；六问第 3、5 问仍无真实数据源（挂账）；准入规则不打分、不加权、不阻断结果合同创建 |
+
+依赖豁免失效检查（2026-12-08 批三落地）：`dependency-audit` 除拦清单外新高危/严重外，逐条检查清单条目是否仍被审计结果命中（id 逐字匹配为主，条目登记的 package 仍有同包通告也算命中）；已不命中的按条目登记的 severity 分级——高/严重/中计入 blocking，低危或未登记只告警，有审计面不可用时跳过该检查防误报。runtime 清单对账（同批）：`scripts/maintenance/runtime-manifest-reconcile.mjs` 把补丁链在临时目录重放到应有注入态后与 `runtime/` 逐字节比对，差异分三类（runtime 领先/mixed/vendor 里没有），须在脚本内定性表登记否则 `--check` 红；首账 54 条一致、18 条差异全部定性，见 `docs/superpowers/specs/2026-12-08-runtime-manifest-reconcile.md`。
 
 这些边界是实现检查项，不是新的设计原则。
 主要代码锚点为 `zcode-acp-delegate.py` 的 `resolve_engine_bin_env`、

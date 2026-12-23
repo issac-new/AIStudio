@@ -151,7 +151,7 @@ Source（来源声明）
 
 接入方式分 `off`、`observe`、`auto`，默认 `observe`。订阅只给上下文，不授权；只有明确准入且 `accept` 才进入工单引用。看板管工单与执行，loop 管单工单内部图，编排层不复制这两套状态机。
 
-**证据出处**：`docs/DESIGN.md:542-632`（三层职责）、`docs/DESIGN.md:749-796`（编排对象链）、`docs/DESIGN.md:893-938`（权威数据与跨域契约）、`custom/server/orchestrator/admission.ts:21-35`（准入方式）。
+**证据出处**：`docs/DESIGN.md:542-632`（三层职责）、`docs/DESIGN.md:749-796`（编排对象链）、`docs/DESIGN.md:893-939`（权威数据与跨域契约）、`custom/server/orchestrator/admission.ts:21-35`（准入方式）。
 
 ---
 
@@ -513,7 +513,7 @@ lsof -a -p <网关的 python 进程 PID> -Fn | grep environments/
 
 ### 8.4 发布与桌面形态
 
-当前发布模块版本为：驾驶舱 `0.8.46-studio.1`、agent teams `v1.0.8-team.2`、Ycode `4.2.0`、yuan skill `v2.107.9`。版本号只说明发布载体，不说明所有环境已经验收。
+当前发布模块版本为：驾驶舱 `0.8.48-studio.1`、agent teams `v1.0.8-team.2`、Ycode `4.2.0`、yuan skill `v2.107.10`。版本号只说明发布载体，不说明所有环境已经验收。
 
 浏览器 Web 版是日常主要形态，Electron 桌面构建是可选能力。桌面 runtime 独立管理，版本不与 agent teams 模块互推；Windows 桌面包需要在 Windows 主机构建。
 
@@ -527,7 +527,7 @@ lsof -a -p <网关的 python 进程 PID> -Fn | grep environments/
 
 长期记忆的目标正身是 Hindsight，bank 按机器与 profile 分区；Ekko 双记忆退役与存量迁移仍是目标，不把“统一记忆”写成已经完成。记忆写入、保留、受控注入和模型换代后的复验各有边界，未登记或未批准的内容不得作为事实注入。
 
-**证据出处**：`docs/DESIGN.md:1978-2147`（工程实施与发布）、`docs/manuals/aistudio-operations-reference.md:133-141`（环境快照核对）、`runtime/gateway/shutdown_watchdog.py:41-57`（循环看门狗）、`config/cli-contract.json:2-28`（命令行契约）。
+**证据出处**：`docs/DESIGN.md:1980-2163`（工程实施与发布）、`docs/manuals/aistudio-operations-reference.md:133-141`（环境快照核对）、`runtime/gateway/shutdown_watchdog.py:41-57`（循环看门狗）、`config/cli-contract.json:2-28`（命令行契约）。
 
 ---
 
@@ -586,7 +586,7 @@ node vendor/hermes-studio/bin/hermes-web-ui.mjs reset-default-login
 
 完整的启动、排障、运维命令见[《使用指南》](../USAGE.md)与[《管理员运维参考》](aistudio-operations-reference.md)。
 
-**证据出处**：`docs/USAGE.md:7-52`（启动）、`docs/USAGE.md:113-157`（角色与排障）、`docs/DESIGN.md:2155-2196`（最小使用路径与角色阅读路径）。
+**证据出处**：`docs/USAGE.md:7-52`（启动）、`docs/USAGE.md:113-157`（角色与排障）、`docs/DESIGN.md:2171-2213`（最小使用路径与角色阅读路径）。
 
 ---
 
@@ -672,7 +672,7 @@ run29 六门全过，但总监派发 51 次只有 5 次走通；run30 六门全�
 - 浏览器走查通道可配置，不能把某个默认浏览器或一次走查结果当成所有环境的证明；
 - 本白皮书是静态整合，编写过程没有重新执行真实模型调用、生产发布或宿主升级。
 
-**证据出处**：`docs/DESIGN.md:2198-2381`（验证分层与开放边界）、`docs/manuals/aistudio-training-and-user-guide.md:60-72`（证据分级）、`docs/manuals/aistudio-training-and-user-guide.md:1241-1304`（run28 及后续对照）、`config/regression-matrix.json`（测试面与关口正本）。观测读数只用于判断与改进，不作个人评分、排名或未经证实的因果信用分配。
+**证据出处**：`docs/DESIGN.md:2215-2411`（验证分层与开放边界）、`docs/manuals/aistudio-training-and-user-guide.md:60-72`（证据分级）、`docs/manuals/aistudio-training-and-user-guide.md:1241-1304`（run28 及后续对照）、`config/regression-matrix.json`（测试面与关口正本）。观测读数只用于判断与改进，不作个人评分、排名或未经证实的因果信用分配。
 
 ---
 

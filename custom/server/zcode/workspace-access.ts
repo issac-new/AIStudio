@@ -50,12 +50,12 @@ export function normalizeWorkspacePath(p: string): string {
 }
 
 /**
- * 缺省归属面：lazy require upstream public/sessions + public/users（真实路径按 overlay
- * 与 upstream 兄弟布局解析，见文件头注释）。加载失败返回 null（调用侧 fail closed）。
+ * 缺省归属面：经 lib/upstream 懒加载 upstream public/sessions + public/users（字面量供
+ * 构建期打包，开发态按解析序取当前检出的树）。加载失败返回 null（调用侧 fail closed）。
  */
 function loadUpstreamWorkspaceAccess(): WorkspaceAccessDeps | null {
   try {
-    // 字面量 require 供构建期打包；dev 回退见 lib/upstream。
+    // 字面量 require 供构建期打包；开发态先按解析序取当前检出的树，见 lib/upstream 头注。
     const sessions = loadUpstreamModule(
       () => require('../../../../upstream/hermes-studio/packages/server/src/modules/studio/public/sessions'),
       'hermes-studio', 'packages', 'server', 'src', 'modules', 'studio', 'public', 'sessions',

@@ -32,12 +32,11 @@ export interface ZcodeNamespaceAuth {
  * 缺省鉴权面 = upstream studio 的 public/auth（pet-state.ts authMiddleware 同款语义）。
  * custom 不做静态 import upstream（symlink 真实路径陷阱，见 services/hermes/fleet-events.ts
  * 头注释：src/custom 符号链接 realpath 回 overlay 侧，静态相对 import 落不到 upstream 树）。
- * 这里用懒加载 require 字面量按真实路径取（overlay/custom/server/zcode → ../../../../upstream/...，
- * 与 vitest.config.ts、__tests__ 的 '../upstream/hermes-studio' 兄弟布局同源）：esbuild
- * 构建期会把该字面量打进 bundle（打包产物同样可用），ts-node 运行期走盘上相对解析。
+ * 这里经 lib/upstream 懒加载：require 里的字面量供 esbuild 构建期打进 bundle（打包产物用），
+ * 开发态由加载器按解析序取当前检出的 vendor，不靠盘上相对解析（2026-12-23 复盘批变更 6）。
  */
 function loadUpstreamAuth(): ZcodeNamespaceAuth {
-  // 字面量 require 供构建期打包；dev 回退见 lib/upstream。
+  // 字面量 require 供构建期打包；开发态先按解析序取当前检出的树，见 lib/upstream 头注。
   const mod = loadUpstreamModule(
     () => require('../../../../upstream/hermes-studio/packages/server/src/modules/studio/public/auth'),
     'hermes-studio', 'packages', 'server', 'src', 'modules', 'studio', 'public', 'auth',

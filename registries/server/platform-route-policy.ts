@@ -7,8 +7,9 @@ import type { PlatformRoutePolicy } from '../../custom/server/platform/authz/rou
  * 边界声明（P1 Task 1 立法；2026-12-10 批二全量纳管改写）：
  * 默认拒绝（写路由未登记即 403）覆盖全部自写域——公开面 health/auth、批一的 userenv、
  * autonomy-ladder、permmodes、approvals、orgloop、runtime-verify、skillgov 生成面与
- * 存储面（含技能供给），以及 2026-12-10 批二新纳管的 80 个路由器（全部写面逐条登记：
- * 58 条 super-admin＝执行/授权/平台机制/身份管理类，276 条 authenticated＝产品与遥测面，
+ * 存储面（含技能供给），以及 2026-12-10 批二新纳管的 80 个路由器（全部写面逐条登记；
+ * 批二收官时 58 条 super-admin＝执行/授权/平台机制/身份管理类、276 条 authenticated＝产品与遥测面，
+ * 其后各批续有增补，各档条数以本清单为准；
  * 规格与分级规则见 docs/superpowers/specs/2026-12-10-retro-batch2-default-deny.md）。
  * 已知缺口（如实留痕，不在保护范围内）：identityChatNativeRoutes、commandPost.fleetRouter、
  * graphAssembly.router、loopRouter、graphRouter 五个 bootstrap 上下文工厂；clusterinspector

@@ -15,7 +15,7 @@
         "runtime/roster/",
         "vendor/hermes-studio/"
       ],
-      "version": "0.8.46-studio.1",
+      "version": "0.8.48-studio.1",
       "versionCarrier": "RELEASE-NOTES.md",
       "buildCommand": "npm run build:dmg（缺省解析仓内 vendor/，可用 OVERLAY_UPSTREAM_ROOT 显式指向隔离构建树；产物 DMG/zip，desktop 管理独立 hermes runtime）",
       "artifacts": "vendor/hermes-studio/packages/desktop/release/",
@@ -81,16 +81,16 @@
         "vendor/zcode/",
         "zcode-patches/"
       ],
-      "notes": "以 zcode 底座版本为基线版本（用户修订 2026-10-27）：version=vendor/zcode/package.json 的 version 字段（4.2.0，2026-12-08 同步批自 4.0.0 进位）；基线 commit 82a618d4（上游 main 头，2026-12-08 同步批，上游此时尚未打版本标签）见 zcode-patches/series 头，activePatchCount=活跃补丁数（当前 20：002-021；014 为 2026-11-25 Ycode 开发依赖安全刷新（013 同族做法），015 为 2026-11-25 P1 预装文档工具接线——合并期让号自 014，独立服务端接上游 resolveSpawnEnv），016 为 2026-12-04 Ycode 生产依赖二次刷新（cross-spawn、dompurify、node-forge 三条覆盖项，做法同 013），017 为 2026-12-05 共享快照淘汰顺序修复（改读完成标记里的建完时刻，不再依赖文件系统时间戳精度），018 为 2026-12-05 分叉 CLI 打包脚本的 Zod 期望版本取依赖覆盖项（013 起覆盖到 4.6.6 后打包脚本与声明版本对不上，构建失败），019 为 2026-12-08 桌面端预装工具解包升到 tar 8.1.5 并迁到 tar 8 新接口（清掉依赖审计面的 tar 通告族），020 为 2026-12-08 上游一处端到端用例的桩字符串改到系统临时目录之外（上游 4.2.0 净基线上它自己的 e2eRuntimePaths 守门是红的）；2026-12-08 同步批另把 013 的 `@ai-sdk/provider-utils@4` 钉值由 4.0.33 抬到 4.0.69（上游的 `@ai-sdk/google@3.0.152` 精确声明 4.0.69，钉在 4.0.33 等于降级，分叉 CLI 打包失败）；同日七项裁决执行批把 014 的 `@opentelemetry/core@2` 钉值由 2.8.0 抬到 2.12.0（抬后降级扫描归零），021 为 2026-12-22 依赖三次刷新（parse5 族整族升到 8.1.1 清掉 CVE-2026-133245，另抬 tar@7、protobufjs@7、vite@7、vite@8、fast-xml-parser@5 五条既有钉值并新增 semver@6/@7、http-cache-semantics@4 等八条覆盖项；重解析后没有包被整个移除、真降级 0，依赖审计面转绿）。CLI 入口 `--version` 输出的是 CLI 工作区版本（apps/zcode-cli/package.json，4.2.0 基线下为 0.18.4），与仓根 4.2.0 分属两套版本号。",
+      "notes": "以 zcode 底座版本为基线版本（用户修订 2026-10-27）：version=vendor/zcode/package.json 的 version 字段（4.2.0，2026-12-08 同步批自 4.0.0 进位）；基线 commit 82a618d4（上游 main 头，2026-12-08 同步批，上游此时尚未打版本标签）见 zcode-patches/series 头，activePatchCount=活跃补丁数（当前 21：002-022；014 为 2026-11-25 Ycode 开发依赖安全刷新（013 同族做法），015 为 2026-11-25 P1 预装文档工具接线——合并期让号自 014，独立服务端接上游 resolveSpawnEnv），016 为 2026-12-04 Ycode 生产依赖二次刷新（cross-spawn、dompurify、node-forge 三条覆盖项，做法同 013），017 为 2026-12-05 共享快照淘汰顺序修复（改读完成标记里的建完时刻，不再依赖文件系统时间戳精度），018 为 2026-12-05 分叉 CLI 打包脚本的 Zod 期望版本取依赖覆盖项（013 起覆盖到 4.6.6 后打包脚本与声明版本对不上，构建失败），019 为 2026-12-08 桌面端预装工具解包升到 tar 8.1.5 并迁到 tar 8 新接口（清掉依赖审计面的 tar 通告族），020 为 2026-12-08 上游一处端到端用例的桩字符串改到系统临时目录之外（上游 4.2.0 净基线上它自己的 e2eRuntimePaths 守门是红的）；2026-12-08 同步批另把 013 的 `@ai-sdk/provider-utils@4` 钉值由 4.0.33 抬到 4.0.69（上游的 `@ai-sdk/google@3.0.152` 精确声明 4.0.69，钉在 4.0.33 等于降级，分叉 CLI 打包失败）；同日七项裁决执行批把 014 的 `@opentelemetry/core@2` 钉值由 2.8.0 抬到 2.12.0（抬后降级扫描归零），021 为 2026-12-22 依赖三次刷新（parse5 族整族升到 8.1.1 清掉 CVE-2026-133245，另抬 tar@7、protobufjs@7、vite@7、vite@8、fast-xml-parser@5 五条既有钉值并新增 semver@6/@7、http-cache-semantics@4 等八条覆盖项；重解析后没有包被整个移除、真降级 0，依赖审计面转绿），022 为 2026-12-23 依赖四次刷新（axios@1 抬到 1.22.0、新增 es-toolkit@1 钉值 1.54.0、把 013 钉的 hono@4 与 shadcn>postcss-selector-parser 抬到修复版本 4.13.26 与 7.1.8、删 adapters 与 core 两处无人引用的 cheerio 声明——domutils 在生产面唯一的引入路径；Ycode 生产面通告 28→15、清单外 13→0，清单外高危 4→0）。CLI 入口 `--version` 输出的是 CLI 工作区版本（apps/zcode-cli/package.json，4.2.0 基线下为 0.18.4），与仓根 4.2.0 分属两套版本号。",
       "baselineCommit": "82a618d4",
-      "activePatchCount": "20"
+      "activePatchCount": "21"
     },
     "yuan-skill": {
       "name": "yuan skill（swarm-yuan 项目技能生成器）",
       "includes": [
         "skills/swarm-yuan/"
       ],
-      "version": "v2.107.9",
+      "version": "v2.107.10",
       "versionCarrier": "skills/swarm-yuan/CHANGELOG.md",
       "buildCommand": "bash skills/swarm-yuan/scripts/make-offline-bundle.sh（脚本在 skills/swarm-yuan/scripts/；三档：novendor 5M / 全量 ~52M / everything ~71M）",
       "artifacts": "skills/swarm-yuan/dist/swarm-yuan-offline-<ver>.zip（SHA256SUMS 随包）＋本清单源码包 aistudio-yuan-skill-<ver>-src.tar.gz",
@@ -325,5 +325,5 @@
     "checksums": "SHA256SUMS（随 dist/release/ 目录）",
     "artifactDistribution": "two-package-only（2026-11-03 用户立法为全局长期规则：每版只上传 2 件——aistudio-full-<ver>-src.tar.gz＋swarm-yuan-offline-<ver>-everything.zip（附配套 SHA256SUMS 校验件），双通道分工：Github Release 挂两件主资产及校验件；ModelScope 更新 swarm-yuan/ 目录（everything zip＋整体源码包＋单条 SHA256SUMS-v<版本>.txt，旧版本保留；2026-11-26 用户裁决「modelscope也要发full包」改为双通道同件并收敛口径挂账 N34-11——此前 1.0.17～1.0.20 只传 everything，其 aistudio/ 目录保留 1.0.15、1.0.16 两版历史件不再更新））。四模块源码包（cockpit/agent-teams/ycode/yuan-skill）与 DMG/zip 构建物不再上传任何远端也不打包——make-release-packages 默认只打整体包，--all-modules 显式打 4+1 全量（逃生通道）。"
   },
-  "vendorBaseline": "vendor/VENDOR.md（上游钉版台账：hermes-studio v0.8.41（2026-12-12 同步升级批） / hermes-agent v1.0.2（2026-12-12 同步升级批） / zcode 包版本 4.2.0、基线 82a618d4（2026-12-08 同步批，上游 main 头、尚无版本标签）。模块大版本对齐基准，与产品扩展序不互推）"
+  "vendorBaseline": "vendor/VENDOR.md（上游钉版台账：hermes-studio v0.8.48（2026-12-22 台账全量刷新批） / hermes-agent v1.0.8（2026-12-20 换血批） / zcode 包版本 4.2.0、基线 82a618d4（2026-12-08 同步批，上游 main 头、尚无版本标签）。模块大版本对齐基准，与产品扩展序不互推）"
 }

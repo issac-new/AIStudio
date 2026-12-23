@@ -628,13 +628,10 @@ diff --git a/packages/desktop/src/main/index.ts b/packages/desktop/src/main/inde
      backgroundColor: '#1a1a1a',
      autoHideMenuBar: true,
      show: false,
-@@ -784,6 +786,108 @@ async function openChatWindow(sessionIdInput: unknown, profileInput?: unknown):
+@@ -784,6 +786,101 @@ async function openChatWindow(sessionIdInput: unknown, profileInput?: unknown):
    await chatWindow.loadURL(url)
  }
  
-+  await chatWindow.loadURL(url)
-+}
-+
 +// overlay[wm]: 驾驶舱操作页弹出独立窗口（2026-09-18 统一导航 /goal 追加）。
 +// 与 openChatWindow 同模式（preload + window-kind 标记 + 去重聚焦），key = 路由
 +// 路径含 query（渲染侧已带 standalone=1，独立窗口据此渲染精简壳）。
@@ -729,10 +726,6 @@ diff --git a/packages/desktop/src/main/index.ts b/packages/desktop/src/main/inde
 +
 +  await panelWindow.loadURL(url)
 +}
-+
-+async function initializeDesktopBrowser(): Promise<void> {
-+  if (!mainWindow || mainWindow.isDestroyed() || browserManager) return
-+  const root = join(webUiHome(), 'desktop-browser')
 +
  async function initializeDesktopBrowser(): Promise<void> {
    if (!mainWindow || mainWindow.isDestroyed() || browserManager) return

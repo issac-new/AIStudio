@@ -2,7 +2,8 @@ import { persistRunMessages } from '../services/chat-run/message-persistence'
 import { flushResponseRunToDb } from '../services/chat-run/response-stream'
 import type { SteeringOutcome } from '../contracts/runs/session'
 import { canAccessWorkflowSession } from '../services/workflow/node-profile'
-import { bindProviderSocket } from '../public/provider-account'
+import { bindProviderSocket, withProviderAccount } from '../public/provider-account'
+import { studioSessionAccount } from '../contracts/runs/usage'
 import { stripLegacyProviderCredential } from '../contracts/legacy-provider-credential'
 import { respondAgentInteraction } from '../services/agents/interactions'
 import { personDisplayPage, personDisplayEvents, personDisplayBackgroundTasks, personDisplayEvent } from '../services/chat-run/person-display'
@@ -494,6 +495,7 @@ export class ChatRunSocket {
   private backgroundBrokerId?: string
   private backgroundPollRetryAt = 0
   private backgroundActivityGraceUntil = 0
+  private readonly delayedBackgroundReleases = new Map<NodeJS.Timeout, () => Promise<void>>()
   private closing = false
   private stopUsageUpdates: () => void
   private stopPersonUpdates: () => void
@@ -576,8 +578,12 @@ export class ChatRunSocket {
     return this.taskPlanRuns.update(contextId, profile, input)
   }
 
-  private sessionTasksContext(contextId: string, profile: string) {
-    const sessionId = this.taskPlanRuns.sessionForContext(contextId, profile)
+  deviceTerminalSession(contextId: string, profile: string, userId: number) {
+    return this.sessionTasksContext(contextId, profile, userId)
+  }
+
+  private sessionTasksContext(contextId: string, profile: string, requesterId?: number) {
+    const sessionId = this.taskPlanRuns.sessionForContext(contextId, profile, requesterId)
     const session = getSession(sessionId)
     const state = this.sessionMap.get(sessionId)
     if (!session || (session.profile || 'default') !== profile
@@ -606,11 +612,11 @@ export class ChatRunSocket {
     return { contextId, finish: (state: 'ended' | 'interrupted' | 'failed') => this.taskPlanRuns.finish(contextId, state) }
   }
 
-  private beginTaskPlanRun(sessionId: string | undefined, profile: string, sessionTasksEnabled = true) {
+  private beginTaskPlanRun(sessionId: string | undefined, profile: string, sessionTasksEnabled = true, requesterId?: number) {
     if (!sessionId) return undefined
     runMcpCredentials.revoke(sessionId)
     this.clarificationRuns.finishSession(sessionId)
-    return this.taskPlanRuns.begin(sessionId, profile, () => this.sessionMap.get(sessionId), undefined, sessionTasksEnabled)
+    return this.taskPlanRuns.begin(sessionId, profile, () => this.sessionMap.get(sessionId), undefined, sessionTasksEnabled, requesterId)
   }
 
   private finishTaskPlanRun(sessionId: string, event: string, payload?: any, contextId?: string) {
@@ -2102,7 +2108,7 @@ export class ChatRunSocket {
         return
       }
 
-      const planContext = mcpCapabilities.interaction ? this.beginTaskPlanRun(data.session_id, profile, !data.background_delegation_id) : undefined
+      const planContext = mcpCapabilities.interaction ? this.beginTaskPlanRun(data.session_id, profile, !data.background_delegation_id, socket.data?.user?.id) : undefined
       if (planContext) data.instructions = [data.instructions, taskPlanRunInstruction()].filter(Boolean).join('\n\n')
       let fullInstructions = data.instructions
         ? `${getSystemPrompt(undefined, { source, mcpCapabilities })}\n${data.instructions}`
@@ -2181,7 +2187,7 @@ export class ChatRunSocket {
 
     const isCommand = typeof data.input === 'string' && parseCodingAgentSessionCommand(data.input)
     const groupRun = source === 'group_chat' || data.session_source === 'group_chat'
-    const planContext = isCommand || !mcpCapabilities.interaction ? undefined : this.beginTaskPlanRun(data.session_id, profile)
+    const planContext = isCommand || !mcpCapabilities.interaction ? undefined : this.beginTaskPlanRun(data.session_id, profile, true, data.background_delegation_id ? undefined : socket.data?.user?.id)
     const credentialContext = planContext || (groupRun && !isCommand ? this.beginTaskPlanRun(data.session_id, profile) : undefined)
     const interactionContext = planContext && source !== 'workflow' && data.session_source !== 'workflow'
       && source !== 'global_agent' && data.session_source !== 'global_agent' ? planContext : undefined
@@ -2324,16 +2330,58 @@ export class ChatRunSocket {
         if (socket) return socket
       }
     }
+    return this.detachedBackgroundSocket(sessionId)
+  }
+
+  private detachedBackgroundSocket(sessionId: string, user?: AuthenticatedUser): Socket {
     return {
       id: `background-run-${sessionId}`,
       connected: false,
-      data: {},
+      data: user ? { user } : {},
       join: () => {},
       emit: (event: string, payload: any) => this.nsp.to(`session:${sessionId}`).emit(event, payload),
       to: (roomName: string) => ({
         emit: (event: string, payload: any) => this.nsp.to(roomName).emit(event, payload),
       }),
     } as unknown as Socket
+  }
+
+  private async startHermesReturn(
+    sessionId: string, profile: string, runProfile: string, start: (socket: Socket) => Promise<void>,
+  ) {
+    // Resolve the owner at dequeue time. A room member or the previous turn may
+    // belong to a different account, even when both can use the same Profile.
+    const session = getSession(sessionId)
+    const owner = session && studioSessionAccount(session)
+    const user = owner && findUserById(owner)
+    if (!session || !isHermesWorkerBackedSession(session) || !user || user.status !== 'active'
+      || profile !== (session.profile || 'default') || runProfile !== profile
+      || !this.canAccessProfile(user, profile) || !canAccessWorkflowSession(user, session)) {
+      throw new Error('Background delivery account or Profile is unavailable')
+    }
+    const { id, username, role } = user
+    const socket = this.detachedBackgroundSocket(sessionId, { id, username, role })
+    return withProviderAccount(id, () => start(socket), profile)
+  }
+
+  private releaseUnstartedReturn(sessionId: string, profile: string, delegationId: string, claimId: string, repeated: boolean) {
+    const release = async () => {
+      this.backgroundActivityGraceUntil = Math.max(this.backgroundActivityGraceUntil, Date.now() + 30_000)
+      try {
+        await this.backgroundBridge.releaseBackgroundNotification(sessionId, profile, delegationId, claimId)
+      } catch (err) {
+        logger.warn(err, '[chat-run-socket] failed to release background return %s', delegationId)
+      }
+    }
+    // Release requeues immediately. Back off persistent failures (e.g. a disabled
+    // account) without blocking the session queue or polling for other sessions.
+    if (!repeated || this.closing) return void release()
+    const timer = setTimeout(() => {
+      this.delayedBackgroundReleases.delete(timer)
+      void release()
+    }, 30_000)
+    timer.unref()
+    this.delayedBackgroundReleases.set(timer, release)
   }
 
   private async scheduleBackgroundNotification(notification: AgentBridgeBackgroundNotification) {
@@ -2426,7 +2474,7 @@ export class ChatRunSocket {
     state.isWorking = true
     state.profile = next.profile
     state.source = next.source
-    this.runQueuedItem(this.socketForBackgroundRun(sessionId), sessionId, next, next.profile)
+    this.runQueuedItem(this.detachedBackgroundSocket(sessionId), sessionId, next, next.profile)
   }
 
   private needsBackgroundPoll(): boolean {
@@ -3208,7 +3256,10 @@ export class ChatRunSocket {
       dequeued_queue_id: next.queue_id,
       queued_messages: this.serializeQueuedMessages(state),
     })
-    this.runQueuedItem(socket, sessionId, next, fallbackProfile)
+    // A client may have joined and queued input during an offline callback.
+    const origin = socket.id === `background-run-${sessionId}` && next.originSocketId
+      ? this.nsp.sockets.get(next.originSocketId) : undefined
+    this.runQueuedItem(origin || socket, sessionId, next, fallbackProfile)
     return true
   }
 
@@ -3272,7 +3323,7 @@ export class ChatRunSocket {
       : next.profile || fallbackProfile
     let deliverySettled = false
     let deliveryError = 'Result reporting interrupted'
-    const execution = this.executeRun(socket, {
+    const start = (client: Socket) => this.executeRun(client, {
       onEvent: next.personStageDelivery ? (event:string,payload:any) => {
         if (event !== 'run.completed' && event !== 'run.failed') return
         deliverySettled = true
@@ -3320,7 +3371,42 @@ export class ChatRunSocket {
       background_claim_id: next.backgroundClaimId,
       autonomous: next.autonomous,
     }, runProfile, skipUserMessage, backgroundContinuationContext, next.pushTargetId)
-    void execution.catch(error => {
+    const { backgroundDelegationId, backgroundClaimId } = next
+    if (backgroundDelegationId && backgroundClaimId) {
+      if (!state) return this.releaseUnstartedReturn(sessionId, next.profile, backgroundDelegationId, backgroundClaimId, false)
+      state.startingBackgroundClaimId = backgroundClaimId
+      const startedAt = state.runStartedAt
+      void this.startHermesReturn(sessionId, next.profile, runProfile, client => {
+        socket = client
+        return start(client)
+      }).catch(error => {
+        // Once Bridge takes over, it alone settles the claim and advances the queue.
+        if (state.startingBackgroundClaimId !== backgroundClaimId) return
+        logger.warn(error, '[chat-run-socket] failed to start background return %s', backgroundDelegationId)
+        const delegation = state.backgroundDelegations?.[backgroundDelegationId]
+        this.releaseUnstartedReturn(sessionId, next.profile, backgroundDelegationId, backgroundClaimId, !!delegation?.admissionFailed)
+        if (this.sessionMap.get(sessionId) !== state || state.runStartedAt !== startedAt
+          || !state.isWorking || state.runId || state.abortController || state.isAborting) return
+        state.isWorking = false
+        state.profile = undefined
+        state.activeRunMarker = undefined
+        if (delegation) {
+          delegation.status = 'failed'
+          delegation.admissionFailed = true
+          delegation.updatedAt = Date.now()
+        }
+        this.emitExternalEvent(sessionId, 'run.failed', {
+          event: 'run.failed', queue_id: next.queue_id, delegation_id: backgroundDelegationId, autonomous: true,
+          error: 'Background result could not be delivered', queue_remaining: state.queue.length,
+          background_pending: this.backgroundPendingCount(state, sessionId),
+        })
+        this.dequeueNextQueuedRun(socket, sessionId, fallbackProfile)
+      }).finally(() => {
+        if (state.startingBackgroundClaimId === backgroundClaimId) state.startingBackgroundClaimId = undefined
+      })
+      return
+    }
+    void start(socket).catch(error => {
       if (!next.personDelivery && !next.personStageDelivery) { logger.warn(error, 'Queued run failed'); return }
       deliveryError = String(error)
       const state = this.sessionMap.get(sessionId)
@@ -3834,6 +3920,7 @@ export class ChatRunSocket {
   }
 
   private socketForQueuedRun(sessionId: string, next?: QueuedRun): Socket | null {
+    if (next?.backgroundClaimId) return this.detachedBackgroundSocket(sessionId)
     if (next?.personDelivery || next?.personStageDelivery) return this.socketForBackgroundRun(sessionId)
     if (next?.originSocketId) {
       const origin = this.nsp.sockets.get(next.originSocketId)
@@ -4233,6 +4320,11 @@ export class ChatRunSocket {
       this.finishMobileHealthRequest(requestId, { status: 'error', error: { code: 'health_failed' } })
     }
     const releaseClaims: Array<Promise<unknown>> = []
+    for (const [timer, release] of this.delayedBackgroundReleases) {
+      clearTimeout(timer)
+      releaseClaims.push(release())
+    }
+    this.delayedBackgroundReleases.clear()
     for (const [sessionId, state] of this.sessionMap.entries()) {
       if (state.abortController) {
         try {

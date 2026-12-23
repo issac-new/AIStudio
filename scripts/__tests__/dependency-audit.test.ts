@@ -100,6 +100,39 @@ describe('normalize 审计输出解析', () => {
       { id: 'GHSA-c475-qrg2-pj4r', name: 'basic-ftp', severity: 'high' },
     ])
   })
+
+  // 2026-12-23 复盘批（规格 2026-12-23-full-retro-guards-isolation 变更 2，存量 P210）：
+  // 没拿到审计结果与拿到零发现是两回事；前者返回 null 让调用方记「未执行」。
+  it('审计源不可达：npm 报错对象（只有 error、没有 vulnerabilities）判不可用，不产出零条发现', () => {
+    const raw = JSON.stringify({
+      error: { code: 'ENOTFOUND', summary: 'request to https://registry.npmjs.org/ failed, reason: getaddrinfo ENOTFOUND' },
+    })
+    expect(normalize(raw, 'npm')).toBeNull()
+  })
+
+  it('审计源不可达：pnpm 报错对象（只有 error、没有 advisories）判不可用', () => {
+    expect(normalize(JSON.stringify({ error: { message: 'ERR_PNPM_FETCH_404' } }), 'pnpm')).toBeNull()
+  })
+
+  it('空输出、非 JSON 输出、JSON 数组都判不可用', () => {
+    expect(normalize('', 'npm')).toBeNull()
+    expect(normalize('npm ERR! network request failed', 'npm')).toBeNull()
+    expect(normalize('[1,2]', 'npm')).toBeNull()
+  })
+
+  it('真的零发现：带空表的合法输出返回空清单（不是 null）', () => {
+    const npmZero = JSON.stringify({ auditReportVersion: 2, vulnerabilities: {}, metadata: { vulnerabilities: { total: 0 } } })
+    const pnpmZero = JSON.stringify({ actions: [], advisories: {}, muted: {}, metadata: { vulnerabilities: { total: 0 } } })
+    expect(normalize(npmZero, 'npm')).toEqual([])
+    expect(normalize(pnpmZero, 'pnpm')).toEqual([])
+  })
+
+  it('既有口径不变：npm 数字通告号回退「包@影响范围」时范围取自条目', () => {
+    const raw = JSON.stringify({
+      vulnerabilities: { katex: { name: 'katex', severity: 'low', via: [{ source: 1, severity: 'low' }], range: '0.11.0 - 0.18.1' } },
+    })
+    expect(normalize(raw, 'npm')).toEqual([{ id: 'katex@0.11.0 - 0.18.1', name: 'katex', severity: 'low' }])
+  })
 })
 
 describe('isEntryStillApplicable / findStaleEntries（2026-12-08 批三：清单失效条目检查）', () => {
@@ -156,13 +189,13 @@ describe('isEntryStillApplicable / findStaleEntries（2026-12-08 批三：清单
 describe('真实清单守门（config/accepted-vulnerabilities.json）', () => {
   const real = loadAccepted(readFileSync(resolve(root, 'config/accepted-vulnerabilities.json'), 'utf8'))
 
-  it('19 条全部是 v2 完整对象（缺一条元数据即红；12-02 漂移扩容 14→32、12-03 再扩 32→34、12-04 再扩 34→40，同日 N38-1 清偿后收回 4 条到 36，12-05 余量批扩 36→37，12-08 zcode 4.2.0 同步批随补丁 019 清退 tar 族 17 条到 20，同日七项裁决执行批清退 @opentelemetry/core 一条到 19）', () => {
-    expect(real.total).toBe(19)
-    expect(real.complete).toBe(19)
+  it('18 条全部是 v2 完整对象（缺一条元数据即红；12-02 漂移扩容 14→32、12-03 再扩 32→34、12-04 再扩 34→40，同日 N38-1 清偿后收回 4 条到 36，12-05 余量批扩 36→37，12-08 zcode 4.2.0 同步批随补丁 019 清退 tar 族 17 条到 20，同日七项裁决执行批清退 @opentelemetry/core 一条到 19，12-23 台账全量刷新批按退役条件清退 engine.io 一条到 18）', () => {
+    expect(real.total).toBe(18)
+    expect(real.complete).toBe(18)
     expect(real.warnings).toEqual([])
   })
 
-  it('19 条全部登记 severity（npm 五档口径；失效条目分级 blocking/告警的依据，缺一条即红）', () => {
+  it('18 条全部登记 severity（npm 五档口径；失效条目分级 blocking/告警的依据，缺一条即红）', () => {
     const doc = JSON.parse(readFileSync(resolve(root, 'config/accepted-vulnerabilities.json'), 'utf8')) as {
       accepted: Array<{ id: string; severity?: string }>
     }
@@ -171,6 +204,10 @@ describe('真实清单守门（config/accepted-vulnerabilities.json）', () => {
       expect(entry.severity, `${entry.id} 缺 severity`).toBeTruthy()
       expect(allowed.has(String(entry.severity)), `${entry.id} severity=${entry.severity} 不在 npm 五档内`).toBe(true)
     }
+  })
+
+  it('engine.io 的 engine.io@<=6.6.12 已不在清单：登记的退役条件是「下次 hermes-studio 基线换血后 npm audit 复扫不再报本条」，v0.8.48 换血后复扫已不报，按条件移除', () => {
+    expect(real.ids.has('engine.io@<=6.6.12')).toBe(false)
   })
 
   it('@opentelemetry/core 的 GHSA-8988-4f7v-96qf 已不在清单：覆盖项把它钉到 2.12.0（高于修复线 2.8.0），Ycode 原始审计不再报这条，按登记的退役条件移除', () => {
