@@ -89,6 +89,12 @@
   - 连带守门：`patches-series-guard` 2 例、白皮书出处 6 例、`aistudio-complete-training-manual` 8 例、`deploy-patch-touched` 14 例、`gen-doc-indexes` 10 例、`inject-clean-v2` 9 例通过；白皮书落点 44 条对本批上一提交无偏移（设计文档 2501 行变 2502 行，新增行在全部落点之后）；设计文档索引由生成器补登本规格（954 份变 955 份）后 `interactive-training-manual` 51 例通过；`docs:check` 通过。
 - 修复批在 `d3448bb697` 上的合并档（外置盘临时检出，`--no-cache --jobs 1`，根测试面工作进程 2，带看门狗、未触发；12:38 至 12:53）：**16 面 15 通过、1 失败、0 未执行**。失败的 vitest 面只红一条，即上面那条段数守门（期望 994、实得 995）；其余 1425 个文件通过、5 个跳过，12907 例通过、13 例跳过，面耗时 533 秒。更新后该文件 7 例通过；根测试面在新尖上的复跑读数记在本节末尾。其余 15 面与耗时：typecheck-harness 6 秒、typecheck-client 29 秒、build 35 秒、bundle-budget、qgate 13 秒、governance-budget 1 秒、merge-invariants 1 秒、sim-gates 89 秒、py-runtime 21 秒、py-team 114 秒、yuan-registry 11 秒、friction-evolution 6 秒、dependency-audit 7 秒、release-check 2 秒、catalog-check 1 秒。
 
+**修复后的树上的整套回归（26 面）**。树是分支尖 `bbc56e8cb0`；`d3448bb697` 与它只差一条守门的期望值和这份规格，两棵树上的读数合在一起算。
+
+- 外置盘临时检出（`--no-cache --jobs 1`，根测试面工作进程 2，带看门狗、未触发，临时目录在外置盘）。合并档：`d3448bb697` 上 15 面通过、根测试面红一条（段数守门，已随第五笔更新）；根测试面在 `bbc56e8cb0` 上复跑通过，1426 个文件通过、5 个跳过，12908 例通过、13 例跳过，607 秒（13:25 至 13:35）。全量档独有的五个非引擎面（12:53 至 13:24）：yuan-self-gates 53 秒、yuan-sweep 1587 秒（修复前三处真红）、ide-smoke-walkthrough 111 秒、governance-rsi-walkthrough 82 秒、capability-matrix，5 面 5 过。
+- 主检出里的 Ycode 五个面（13:36 起）。修复批不改 `vendor/` 与 `zcode-patches/`（对主干零差异文件），主检出当时的树是 `05ca8f8307`，引擎面读的树与分支尖相同；准备步 `deps` 报「依赖已就绪」与「31 块：核对通过 25，认不出 6，未安装 0，问题 0」。yc-typecheck 10 秒、yc-db-schema 3 秒、yc-lint 2 秒、yc-cli-build 3 秒通过。yc-test-eng 第一轮红一条：`packages/desktop/test/devElectronAppBundle.test.ts` 的「源 Electron 启动器变了要重建」。原因在临时目录——我把它放在外置盘，HFS+ 的修改时间只有秒级精度，而上游按「大小加修改时间」判断源文件变没变（`scripts/devElectronAppBundle.mjs` 的源指纹），同一秒内先后写入同样大小的内容被判成没变。同一个文件把临时目录换到系统盘（APFS）9 例全过；整面在系统盘临时目录下复跑通过，182 个文件通过、3 个跳过，1196 例通过、25 例跳过，91 秒。连续集成与日常的推送前钩子用的都是系统盘临时目录，没有这个形态。
+- 合计：26 面在分支尖上都有通过读数。过程中两处红都不是代码问题——共用根实例的临时检出里引擎面跑不起来（变更 6），临时目录在 HFS+ 上时上游一条用例必红（同 zcode-patch 017 修过的那一类，要不要照样打补丁列在待裁决项里）。
+
 ## 设计文档影响
 
 DESIGN_SYNC: touched——`docs/DESIGN.md` 讲 Ycode 构建与部署前两道检查的那一段补一句：依赖安装按实例现状补路径参数（依赖目录是符号链接、下载仓库位置变了两种情形），补丁登记的包不在也算不完整。日期变更表补一行「全量回归修复批（2026-12-23）」：记本批三类修正（引擎脚本两处、失败闸在仓库子目录里以顶层为准、Ekko 档位目录校验跟上技能存储合一）、各自的守门，与三件没有做的事。
