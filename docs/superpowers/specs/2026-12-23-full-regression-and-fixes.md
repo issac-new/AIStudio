@@ -31,7 +31,13 @@
 
 6. **全量档里 Ycode 三面红在环境，不在代码**（没有代码改动，记处置与缺口）。类型检查、工程测试、分叉 CLI 构建三面同一个原因：外置盘临时检出的 `vendor/zcode/node_modules` 是指向共用实例的符号链接，而 pnpm 给工作区各包建的链接（`packages/*/node_modules/@zcode/*`、各包自己的 `.bin`）是每棵树自有的，不随根实例共享。于是满屏「找不到 `@zcode/provider`」「`tsc: command not found`」：类型检查 133 个模块解析错，工程测试 185 个文件里 34 个失败。连续集成是全新安装，没有这个形态。处置：给临时检出装一份自己的实例（外置盘同一卷上从既有下载仓库硬链接，不占多少空间），五个引擎面在它上面重跑，读数见验证节。缺口记档：本仓的开发工作树由 `ensure-injected` 把 `vendor/zcode/node_modules` 链到主检出的实例，在这种工作树里跑引擎面会同样失败，而推送前档按路径会触发引擎面；根实例里的工作区链接指向最后一次安装的那棵树，多棵树共用一个实例时互相牵连。怎么处置（工作树各装各的实例、或引擎面只在主检出跑）属设计决定，列在交付说明的待裁决项里。
 
-7. 全量档的读数与两个走查面、薄版全路由走查的结果见验证节。
+7. **Ekko 档位目录校验跟上技能存储合一**（`patches/760-ekko-skill-store-unified-directories.patch` 增一节，改上游 `packages/ekko-agent/src/agent/profile-agent.ts`；行为测试补在 `custom/__tests__/ekko-skill-store-unification.test.ts`）。
+   - 现象：薄版全路由走查里 Ekko 四个页面（记忆、技能、MCP、设置）的接口全部 400，页面提示「Ekko profile directory is outside its managed root: <Hermes 档位目录>/skills」。这不是隔离环境特有的：用户本机 Studio 服务端日志 `~/.hermes-web-ui/logs/server.log` 里有同一条报错 47 处，首处在 2026-11-10、末处在 2026-12-02（日志最后写入日）——从技能存储合一那天起，本机的 Ekko 页面一直如此。
+   - 根因：补丁 760 把档位技能目录从 Ekko 自己的 `.ekko/skills/<档位>` 挪到 Hermes 档位目录下的 `skills`，但只改了目录推导（`directories.ts`、`setup.ts`），没改上游在档位代理构造时做的目录校验。`profile-agent.ts` 的 `validateProfileAgent` 仍要求技能目录落在 `.ekko/skills` 之内、`.ekko` 根之下，合一之后两个条件都不成立，档位代理一构造就抛错，四个接口把异常包成 400 返回。当时的测试只核对补丁文件在、含关键改造点，没有一条测试真的把档位代理构造出来，所以守门全绿而运行时必败。
+   - 修法：补丁 760 增一节改这个校验函数。档位技能目录正是目录推导给出的那个路径时，它的受管根是对应的 Hermes 档位目录——必须严格在该目录之下，也就是它的 `skills` 子目录；目录仍落在 `.ekko` 树里时，沿用原来的 Ekko 技能根与 `.ekko` 根两条断言。日志目录与工作区目录的断言不动。
+   - 防复发：测试文件补一组行为级用例，按服务器接线的方式（注入档位目录解析器）在临时目录里真实构造 Ekko 代理，再建出默认档位与一个命名档位的代理。旧补丁下这组用例必红（探针实测，见验证节），修后通过。
+
+8. **薄版全路由走查的读数与逐条定性**（没有产品代码改动，记在验证节）。走查覆盖路由清单的全部页面、重定向与阶段页签，共 289 个访问态，272 个通过、17 条记录待定性；定性之后真问题只有上一条（4 条记录），其余 13 条分三类：设计内的 404（凭据未配置、功能门未开）、走查工具自己的分类与归属（纯跳转的起始页、插件缺失态页、跨页事件流的归属）、把文件名误判成未翻译文案。
 
 ## 决策记录
 
@@ -43,6 +49,8 @@
 | D4 | 失败闸只在「顶层已有 `.swarm-yuan/`」时上溯到仓库顶层 | 那个目录是「这里已是项目」的凭据；没有它就上溯，技能自测的临时目录与 cwd 一侧才是项目的布局会被改掉语义 | 每次钩子调用多一次 `git rev-parse`（毫秒级）；git 不在或不在工作树里时原样 |
 | D5 | 汇编只重灌、不加守门；词法违规只改写法 | 陈旧的来历是两轮刷新没跑全量档，不是检查缺失（全量档里本来就有、这次也报了）；三处改写法不动判定 | 合并档与推送前档仍不查汇编新鲜度，下次刷新再漏要等全量档才报 |
 | D6 | Ycode 引擎面在临时检出里用独立实例重跑，不改矩阵、不改脚本 | 根因是「根实例可共享、工作区链接不可共享」的环境形态，代码在连续集成与主检出里都对；在脚本里补「链接缺失就装」会让多棵树争用同一个根实例里的链接 | 共用实例的工作树里引擎面照旧跑不起来，待裁决（变更 6） |
+| D7 | 目录校验的修正并入补丁 760，不新增补丁；受管根取「目录推导给出的那个路径」 | 校验与目录推导是同一个改动的两半，760 当初只做了推导那一半；并入后读 760 就能看全，补丁在册数与机制预算不动。判「是不是合一后的布局」用目录推导的结果比对，不另设开关，免得接线与校验各持一份布局声明 | 760 的内容变了，已发布版本里的 760 与本版不同——按补丁文件哈希对账旧版会不一致；上游把目录推导改回 Ekko 自有树时，这一节要随 760 一起退役 |
+| D8 | 走查工具的三类误报记档、不改产品 | 起始页按设计就是跳转、插件缺失态按设计给「返回插件中心」、事件流在翻页时被浏览器中止；产品行为都对，是工具把跳转当页面等、把文件名当文案键 | 工具的清单与归属规则后续另行修订（仓外工具，不入库） |
 
 决策只记在本节（`.swarm-yuan/decisions.jsonl` 已退役）。
 
@@ -65,23 +73,36 @@
 - 全量档 26 面（2026-12-23 09:48 至 10:50，外置盘临时检出 `05ca8f8307`，`--no-cache --jobs 1`，根测试面工作进程 2，带看门狗、未触发）：**22 通过、4 失败、0 未执行**。通过的 22 面：vitest 673 秒（1431 个文件里 1426 个通过、5 个跳过；12907 例里 12894 例通过、13 例跳过）、typecheck-harness 8 秒、typecheck-client 39 秒、build 55 秒、bundle-budget、qgate 21 秒、governance-budget 1 秒、merge-invariants 2 秒、sim-gates 149 秒、py-runtime 28 秒、py-team 151 秒、yuan-registry 17 秒、yuan-self-gates 68 秒、yc-db-schema 6 秒、yc-lint 3 秒、friction-evolution 9 秒、dependency-audit 7 秒、release-check 5 秒、catalog-check 2 秒、ide-smoke-walkthrough 158 秒、governance-rsi-walkthrough 113 秒、capability-matrix。
   - 失败的 4 面逐个定性。yuan-sweep（1949 秒）：七组里两组红——锁测试 143 个里 3 个失败（`test-r141-compendium-fullcheck`、`test-runner-contract`、`test-shell-lexical-contract`），汇编新鲜度检查红；都是真问题，即变更 4、5。yc-typecheck（133 秒）、yc-test-eng（108 秒）、yc-cli-build（4 秒）：环境问题，即变更 6。
 
+- 薄版全路由走查（仓外工具 `tools/walk-routes-thin.mjs`，经仓内包装器 `run-ide-smoke-face.mjs --face walk-routes --isolated` 在隔离环境里自起后端与前端，Edge 通道）。两轮。首轮 10:59 起跑，11:02:44 被看门狗终止：系统盘可用读到 19358MB，低于我给看门狗设的 20000MB 下限。终止前 111 个访问态通过，之后日志里的 114 条「浏览器已关闭」是终止造成的，不是页面问题。本机系统盘可用在 22000MB 与 42000MB 之间摆动，来由在本轮之外（见交付说明）；下限调到 10000MB 后重跑，11:13 至 11:17，286 秒，看门狗未触发，进程树常驻内存峰值 346MB。**289 个访问态，272 个通过、17 条记录**（路由清单的 87 个页面、43 个重定向、37 个阶段页签，加逐页的提示、注册表空态、跨页延迟请求等核对项）。
+  - 17 条逐条定性。真问题 4 条，同一个根因：`ekko.memory`、`ekko.skills`、`ekko.mcp`、`ekko.settings` 四页的接口返回 400，页面提示「加载 Ekko 配置失败: … Ekko profile directory is outside its managed root: <隔离家目录>/hermes/skills」，即变更 7。
+  - 设计内的 404，7 条。`/api/matrix/gateway-credentials` 在 5 个访问态（`/app/collab/history/session/:sessionId`、`/app/journey`、`ia2.deliveryCases`、`groupChat.link`、阶段页签 `5/cases`）返回 404：本机没有配 Matrix 凭据时它按设计回 404 加 `configured:false`，客户端据此回落手动登录（`custom/server/matrix/routes.ts` 的 `gateway-credentials` 路由）。`/api/harness/fde-maturity` 与 `/assessments` 在 `ia2.govMetrics` 与阶段页签 `6/metrics` 返回 404：内部自评的功能门 `FDE_SELF_ASSESSMENT` 未开时按设计回 404，客户端据此隐藏该节（`custom/server/harness/harness-controller.ts` 的 `fdeSelfAssessmentClosed`）。
+  - 走查工具自己的分类与归属，5 条。起始页 `studio.start`（路径 `/home`）在上游路由里就是纯跳转，落地到导航首项（新环境是 `/person`），工具把它当页面等路径不变，超时记 P1。`studio.pluginSettings`、`studio.pluginAgentSettings`、`studio.pluginPage` 三页带着不存在的插件编号访问，页面给出「此页面不可用，请检查插件状态或页面地址」与「返回插件中心」按钮（截图核对），工具按正文字数少于阈值记 P1。`ia2.notFound` 上的 `/api/studio/plugins/events` 是壳层的长轮询事件流，翻页时被浏览器中止；同样的记录在其余 8 个页面上被工具归为「跨页延迟请求、不归入本页」，只有这一页落进了本页窗口。
+  - 误判 1 条：阶段页签 `6/posture` 报「未翻译文案键 settings.json」。页面文本里是决策权来源说明里的文件名「managed-settings.json」（`custom/server/harness/decision-rights.ts`），工具把带点的标识当成了文案键。
+  - 核对截图时的一处自纠：治理阶段的页签条在缩略图里看着像有两个「审计与变更」，放大裁切后是 15 项，与 `custom/client/ia2/stage-tabs.ts` 的定义逐项一致，没有重复页签。
+- 变更 7 的用例（`custom/__tests__/ekko-skill-store-unification.test.ts` ⑥ 组三条）：
+  - 未修的树上（本批提交 `f02ce9471b` 的注入态）前两条红，报的正是真实故障那一条，调用链是 `assertManagedDirectory → validateProfileAgent → new EkkoProfileAgent → createProfileAgent → new EkkoAgentSetup`，代理在 `EkkoAgentSetup` 的构造函数里就建不起来；不给 Hermes 根的独立布局同样红（技能目录落在 Ekko 侧车区，也不在 `.ekko/skills` 之下）。
+  - 补丁 760 增一节之后 `npm run clean` 与 `npm run inject` 全量重放，`RESULT status=complete`；注入后的 `profile-agent.ts` 与补丁那一节逐行对应（18 行增、3 行删）；该文件 16 例全过（原 13 例加新增 3 例）。
+  - 变异探针 3 个全杀（仓外 `retro-20261223/mut-ekko-guard.json`，按字节还原后原树复跑通过）：受管根不看目录推导、一律取技能目录的上一级，拒绝用例转红；受管根一律取 Ekko 技能根（回到修正前），两条建代理用例转红；合一布局也恢复 `.ekko` 根断言，两条建代理用例转红。
+  - 探针第一轮抓到用例自己的毛病：拒绝用例的夹具里，工作区目录给成了与工作区根同一个路径，校验先在工作区那条断言上抛出同一条报错，「等于不设防」的变异因此存活。夹具改成其余目录都合规、断言改成核对报错点名的正是那个技能目录之后，3 个全杀。
+  - 连带守门：`patches-series-guard` 2 例、白皮书出处 6 例、`aistudio-complete-training-manual` 8 例、`deploy-patch-touched` 14 例、`gen-doc-indexes` 10 例、`inject-clean-v2` 9 例通过；白皮书落点 44 条对本批上一提交无偏移（设计文档 2501 行变 2502 行，新增行在全部落点之后）；设计文档索引由生成器补登本规格（954 份变 955 份）后 `interactive-training-manual` 51 例通过；`docs:check` 通过。
+
 ## 设计文档影响
 
-DESIGN_SYNC: touched——`docs/DESIGN.md` 讲 Ycode 构建与部署前两道检查的那一段补一句：依赖安装按实例现状补路径参数（依赖目录是符号链接、下载仓库位置变了两种情形），补丁登记的包不在也算不完整。
+DESIGN_SYNC: touched——`docs/DESIGN.md` 讲 Ycode 构建与部署前两道检查的那一段补一句：依赖安装按实例现状补路径参数（依赖目录是符号链接、下载仓库位置变了两种情形），补丁登记的包不在也算不完整。日期变更表补一行「全量回归修复批（2026-12-23）」：记本批三类修正（引擎脚本两处、失败闸在仓库子目录里以顶层为准、Ekko 档位目录校验跟上技能存储合一）、各自的守门，与三件没有做的事。
 
 ## 任务卡
 
 ### 完成条件
 
-Ycode 共享依赖实例是「依赖目录为符号链接、仓库位置与默认不同」的形态时，`deps` 模式能完成增量安装且不清目录；补丁登记的包不在时 `deps`、`ensure`、`dep-patches` 都退出非零并点名；自愈重装后包仍不在时退出非零；在仓库子目录里调起失败闸，旗标按顶层读、留痕落顶层、子目录里不建 `.swarm-yuan/`；全量档 26 面在修复后的树上通过，红面逐条有定性。
+Ycode 共享依赖实例是「依赖目录为符号链接、仓库位置与默认不同」的形态时，`deps` 模式能完成增量安装且不清目录；补丁登记的包不在时 `deps`、`ensure`、`dep-patches` 都退出非零并点名；自愈重装后包仍不在时退出非零；在仓库子目录里调起失败闸，旗标按顶层读、留痕落顶层、子目录里不建 `.swarm-yuan/`；按服务器接线的方式构造 Ekko 代理、档位技能目录在 Hermes 档位目录之下时，默认档位与命名档位的代理都建得起来，目录推导之外的路径仍被拒绝；隔离环境里 Ekko 四个页面的接口不再返回 400；全量档 26 面在修复后的树上通过，红面逐条有定性。
 
 ### 输入与来源
 
-回归矩阵 `config/regression-matrix.json`；`scripts/zcode-engine.mjs`；Ycode 共享依赖实例 `/Volumes/nvme2230/home-lab/AIStudio/vendor/zcode/node_modules` 的 `.modules.yaml`；pnpm 10.33.2 打包源码的兼容性检查；全量档回归日志；swarm-yuan 技能的失败闸钩子与它的测试。
+回归矩阵 `config/regression-matrix.json`；`scripts/zcode-engine.mjs`；Ycode 共享依赖实例 `/Volumes/nvme2230/home-lab/AIStudio/vendor/zcode/node_modules` 的 `.modules.yaml`；pnpm 10.33.2 打包源码的兼容性检查；全量档回归日志；swarm-yuan 技能的失败闸钩子与它的测试；薄版全路由走查的台账与截图；用户本机 Studio 服务端日志里的 47 处报错；技能存储合一的规格 `2026-11-10-ekko-hermes-skill-store-unification.md` 与补丁 760。
 
 ### 工作流边界
 
-改 `scripts/zcode-engine.mjs` 及其测试、失败闸钩子及其测试与技能 CHANGELOG、全量回归暴露问题的对应文件、`docs/DESIGN.md` 的一句。不动宿主安装树与网关；不改用户级 npm 与 pnpm 配置；不迁移依赖实例与下载仓库；不重生成已生成的项目技能实例。
+改 `scripts/zcode-engine.mjs` 及其测试、失败闸钩子及其测试与技能 CHANGELOG、全量回归暴露问题的对应文件、补丁 760 与它的守门测试、`docs/DESIGN.md` 的两处。不动宿主安装树与网关；不改用户级 npm 与 pnpm 配置；不迁移依赖实例与下载仓库；不重生成已生成的项目技能实例。
 
 ### 工具与副作用
 
@@ -97,4 +118,4 @@ Ycode 共享依赖实例是「依赖目录为符号链接、仓库位置与默�
 
 ### 验收反例
 
-依赖目录是符号链接的实例上 `deps` 模式仍要求清目录 → 红例。`.modules.yaml` 记的仓库目录已不存在却仍把 `--store-dir` 指过去 → 红例。补丁登记的包不在而 `deps` 退出 0 → 红例。自愈把包删了、重装没装回来而 `deps` 退出 0 → 红例。用例靠「未安装不判」转绿 → 红例。在仓库子目录里调起失败闸，顶层旗标在位而写操作被放行 → 红例。子目录里建出 `.swarm-yuan/` → 红例。顶层没有 `.swarm-yuan/` 时留痕却被挪到顶层 → 红例。
+依赖目录是符号链接的实例上 `deps` 模式仍要求清目录 → 红例。`.modules.yaml` 记的仓库目录已不存在却仍把 `--store-dir` 指过去 → 红例。补丁登记的包不在而 `deps` 退出 0 → 红例。自愈把包删了、重装没装回来而 `deps` 退出 0 → 红例。用例靠「未安装不判」转绿 → 红例。在仓库子目录里调起失败闸，顶层旗标在位而写操作被放行 → 红例。子目录里建出 `.swarm-yuan/` → 红例。顶层没有 `.swarm-yuan/` 时留痕却被挪到顶层 → 红例。档位技能目录在 Hermes 档位目录之下、构造档位代理却报「outside its managed root」→ 红例。技能目录既不在 Hermes 档位目录之下、也不在 Ekko 技能根之下而校验放行 → 红例。只核对补丁文件在、不构造代理的用例当成这处的守门 → 红例。

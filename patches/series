@@ -1201,6 +1201,10 @@
 #      <hermes root>/hermes-agent/studio-skills 并按 profile 注册 external_directories；
 #      ekko 备份/归档落点外移 .ekko/skill-sidecar（防 hermes rglob 扫成幽灵技能）；
 #      一次性迁移器（v3 marker）搬旧树独有技能进 hermes 树（同名 hermes 版胜）后删旧树。
+#      2026-12-23 补（全量回归修复批，spec 2026-12-23-full-regression-and-fixes 变更 7）：760 增一节改
+#      packages/ekko-agent/src/agent/profile-agent.ts 的目录校验。技能目录落出 .ekko 之后，档位代理
+#      一构造就被上游的 validateProfileAgent 拒掉（Ekko 四页接口 400，自 11-10 起）；受管根改为
+#      随目录推导走——技能目录就是推导给出的那个路径时，以它所在的档位目录为根。
 760-ekko-skill-store-unified-directories.patch
 761-ekko-skill-sidecar-tools-skills.patch
 762-ekko-shared-root-seed-external-registry.patch

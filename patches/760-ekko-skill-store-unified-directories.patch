@@ -421,3 +421,49 @@ index 82aa3f3..a2e50cb 100644
        authorizer: (name, input, context) => this.toolApprovals.authorize(name, input, context),
        executionTimeoutMs: config.tools.executionTimeoutMs,
        computerUse: config.tools.computerUse,
+diff --git a/packages/ekko-agent/src/agent/profile-agent.ts b/packages/ekko-agent/src/agent/profile-agent.ts
+index b0b5928..5d111b0 100644
+--- a/packages/ekko-agent/src/agent/profile-agent.ts
++++ b/packages/ekko-agent/src/agent/profile-agent.ts
+@@ -1,5 +1,5 @@
+ import { statSync } from 'node:fs'
+-import { relative, resolve } from 'node:path'
++import { dirname, relative, resolve } from 'node:path'
+ import type { EkkoConfigStore } from '../config-store'
+ import type { EkkoConversationStore } from '../conversations/store'
+ import type { EkkoDatabaseManager } from '../database'
+@@ -132,10 +132,13 @@ function validateProfileAgent(
+   if (options.layout.profile !== options.profile) {
+     throw new Error(`Ekko profile layout mismatch: ${options.profile} != ${options.layout.profile}`)
+   }
+-  assertManagedDirectory('skill', options.layout.skillDirectory, options.skillsDirectory, false)
++  assertManagedDirectory('skill', options.layout.skillDirectory, skillManagedRoot(options), false)
+   assertManagedDirectory('log', options.layout.logDirectory, options.logsDirectory, false)
+   assertManagedDirectory('workspace', options.layout.workspaceDirectory, options.workspaceDirectory)
+-  assertInsideRoot(options.layout.skillDirectory, options.rootDirectory)
++  // Legacy layout only: the Ekko root bound does not reach the Hermes profile tree.
++  if (skillManagedRoot(options) === options.skillsDirectory) {
++    assertInsideRoot(options.layout.skillDirectory, options.rootDirectory)
++  }
+   assertInsideRoot(options.layout.logDirectory, options.rootDirectory)
+   assertInsideRoot(options.layout.workspaceDirectory, options.rootDirectory)
+   return {
+@@ -149,6 +152,18 @@ function validateProfileAgent(
+   }
+ }
+ 
++/**
++ * Managed root of the profile Skill directory. Unified skill store: the tree is
++ * the directory derivation's own answer — the Hermes profile's `skills`
++ * directory (the Ekko sidecar area without a Hermes root) — which lives
++ * outside the Ekko skills root by design, so its root is the parent the
++ * derivation resolved. Any other layout keeps the Ekko skills root.
++ */
++function skillManagedRoot(options: EkkoProfileAgentOptions): string {
++  const unified = resolve(options.directories.profileSkillsPath(options.profile))
++  return resolve(options.layout.skillDirectory) === unified ? dirname(unified) : options.skillsDirectory
++}
++
+ function assertManagedDirectory(kind: string, path: string, parent: string, required = true): void {
+   assertInsideRoot(path, parent)
+   let isDirectory = false
