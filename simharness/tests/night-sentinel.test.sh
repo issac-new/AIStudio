@@ -74,7 +74,10 @@ echo '[{"id":"t9","assignee":"aa","title":"X"}]' > "$CTRL/running.json"
 echo $((NOW - 9999)) > "$CTRL/rw-aa"
 : > "$LOG"; : > "$CTRL/sent.log"
 eval "$BODY" >/dev/null 2>&1 & BG=$!
-sleep 3; kill $BG 2>/dev/null; wait $BG 2>/dev/null; BG=
+# 余量与 ① 同口径（2026-12-23 v1.0.36 发版轮实录）：首轮轮询 1 秒，记「→ 催办」日志之后还要走
+# compensate 再发消息；机器高负载时这一段超过原先的 3 秒，守护在发消息前被 kill，sent.log 为空假红。
+# 8 秒留足余量，行为判据不变。
+sleep 8; kill $BG 2>/dev/null; wait $BG 2>/dev/null; BG=
 if grep -q "休眠唤醒：aa" "$LOG" && grep -qE "MENTION=@aa-agent.*t9" "$CTRL/sent.log" && grep -q "仅回话不动手" "$CTRL/sent.log"; then
   echo "PASS ② 休眠催办（@aa、带卡号、真做判词语义）"
 else echo "FAIL ② log=$(tail -3 "$LOG"|tr '\n' ';') sent=$(cat "$CTRL/sent.log" 2>/dev/null)"; fails=1; fi
