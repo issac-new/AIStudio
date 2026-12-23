@@ -7,6 +7,13 @@ import { mount } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (k: string) => k }) }))
+// 上游 v0.8.48 起灯箱自己调 useMessage（下载失败提示），挂载处没有 NMessageProvider 时 setup 直接抛错。
+// 只把消息接口打桩，NDropdown 等其余导出保持真实：右键下载菜单照常挂载，Esc 关闭要读它的 visible。
+const downloadFailed = vi.fn()
+vi.mock('naive-ui', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('naive-ui')>()),
+  useMessage: () => ({ error: downloadFailed }),
+}))
 
 import { isSessionModelInvalid, firstAvailableModel } from '../utils/modelInvalid'
 import ImagePreviewOverlay from '@/components/hermes/chat/ImagePreviewOverlay.vue'
