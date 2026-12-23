@@ -53,7 +53,9 @@ describe('CentralizedScheduler', () => {
   it('computeNextTick uses cron-parser v5 API', () => {
     const store: Partial<LoopStateStore> = { listLoops: vi.fn() }
     const sched = new CentralizedScheduler(store as any, {} as any)
+    // 与计算前的时刻比：刻度恰好在计算与断言之间到点时，与断言当时的时刻比会假红
+    const before = Date.now()
     const next = sched.computeNextTick(makeLoop(null))
-    expect(new Date(next).getTime()).toBeGreaterThan(Date.now())
+    expect(new Date(next).getTime()).toBeGreaterThan(before)
   })
 })
