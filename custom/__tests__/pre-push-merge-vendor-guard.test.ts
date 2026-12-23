@@ -109,4 +109,51 @@ describe('merge-vendor-guard（推送前核对）', () => {
     expect(runGuard(dir, base, tip)).toBe('')
     rmSync(dir, { recursive: true, force: true })
   })
+
+  it('把主干合进分支（反向同步）不报：分支侧 vendor 比主干新，主干自共同祖先起 vendor 未变', () => {
+    // 2026-12-23 v1.0.36 发版轮实录：分支里带着 vendor 换血，把主干同步合进分支后，
+    // 合并提交的第二父是主干（vendor 旧）、第一父是分支（vendor 新）。旧判据拿第二父与第一父比，
+    // 把「分支侧的 vendor 变更完整保留」误报成「丢掉了分支侧的 vendor 变更」，推送被拦。
+    const dir = makeRepo()
+    const root = git(dir, ['rev-parse', 'HEAD']).trim()
+    git(dir, ['checkout', '-qb', 'feat'])
+    writeFileSync(join(dir, 'vendor', 'f'), 'v2\n')
+    git(dir, ['add', '-A'])
+    git(dir, ['commit', '-qm', 'feat'], { VENDOR_SYNC: '1' })
+    git(dir, ['checkout', '-qf', 'main'])
+    writeFileSync(join(dir, 'c.txt'), 'main\n')
+    git(dir, ['add', '-A'])
+    git(dir, ['commit', '-qm', 'mainchange'])
+    git(dir, ['checkout', '-qf', 'feat'])
+    git(dir, ['merge', '--no-ff', 'main', '-m', "Merge branch 'main' into feat"])
+    const tip = git(dir, ['rev-parse', 'HEAD']).trim()
+    expect(git(dir, ['rev-parse', 'HEAD:vendor']).trim()).toBe(git(dir, ['rev-parse', 'HEAD^1:vendor']).trim())
+    expect(runGuard(dir, root, tip)).toBe('')
+    rmSync(dir, { recursive: true, force: true })
+  })
+
+  it('反向同步里主干一侧的 vendor 变更被丢弃仍然报', () => {
+    // 对照：第二父（主干）自己改过 vendor，合并提交却与第一父的 vendor 树相同——这是真丢内容。
+    const dir = makeRepo()
+    const root = git(dir, ['rev-parse', 'HEAD']).trim()
+    git(dir, ['checkout', '-qb', 'feat'])
+    writeFileSync(join(dir, 'feat.txt'), 'feat\n')
+    writeFileSync(join(dir, 'c.txt'), 'feat\n')
+    git(dir, ['add', '-A'])
+    git(dir, ['commit', '-qm', 'feat'])
+    git(dir, ['checkout', '-qf', 'main'])
+    writeFileSync(join(dir, 'vendor', 'f'), 'v2\n')
+    writeFileSync(join(dir, 'c.txt'), 'main\n')
+    git(dir, ['add', '-A'])
+    git(dir, ['commit', '-qm', 'main vendor change'], { VENDOR_SYNC: '1' })
+    git(dir, ['checkout', '-qf', 'feat'])
+    try { git(dir, ['merge', '--no-ff', 'main', '-m', 'merge']) } catch { /* 冲突预期 */ }
+    writeFileSync(join(dir, 'c.txt'), 'resolved\n')
+    git(dir, ['add', 'c.txt'])
+    git(dir, ['reset', '-q', 'HEAD', '--', 'vendor/'])
+    git(dir, ['commit', '-qm', 'merge resolved'])
+    const tip = git(dir, ['rev-parse', 'HEAD']).trim()
+    expect(runGuard(dir, root, tip)).toBe(tip)
+    rmSync(dir, { recursive: true, force: true })
+  })
 })

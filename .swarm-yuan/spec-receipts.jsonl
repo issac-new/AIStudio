@@ -955,3 +955,4 @@
 {"at":"2026-12-23T09:28:35Z","spec":"docs/superpowers/specs/2026-12-23-release-gate-test-timeout-headroom.md","receipt":"903ccab0cddf3d9bf6b6879f2da1641318003b0f","commit":"0bfe684650"}
 {"at":"2026-12-23T10:40:04Z","spec":"docs/superpowers/specs/2026-12-23-clock-boundary-flaky-assertions.md","receipt":"e5e2f238c330df4de15d513612bfc94e92dd81f9","commit":"d14ddc4e5b"}
 {"at":"2026-12-23T11:47:37Z","spec":"docs/superpowers/specs/2026-12-23-release-v1.0.36-overlay.md","receipt":"871b8a961df9d7040788e00929f0c3466641dbc4","commit":"b055d47a52"}
+{"at":"2026-12-23T11:54:42Z","spec":"docs/superpowers/specs/2026-12-23-merge-vendor-guard-reversed-merge.md","receipt":"3d685d023a7a2147bce27c1ed936e6f1a0accee3","commit":"738a6bf03c"}
