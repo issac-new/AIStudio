@@ -1473,3 +1473,11 @@
 #      须在 818 之后（改同一个 overrides 块，且上下文取全部补丁落位后的锁文件）。生效条件与退役条件同 818：上游锁文件升到修复版本后
 #      复扫，通告已清则退役。
 837-studio-deps-protobufjs-semver-override.patch
+# 838（规格 2026-12-23-ci-walk-leftovers）：起始页与登录默认落点改落驾驶舱总览 /app。
+#      背景：上游 v0.8.23 起 login-redirect 默认值由 /hermes/chat 改 /home，/home 是按导航顺序启动的空渲染页
+#      （首项＝本仓侧栏没有入口的 /person）；2026-11-19 换血到 v0.8.28 时带入，297/298 的改判条件 `=== '/hermes/chat'`
+#      自此恒不成立，登录默认落点实际变成 /person，偏离 2026-09-18 统一导航裁决。
+#      做法：改两处——默认值改 /app；/home 路由记录改 redirect /app（桌面主窗口加载的也是 /home）。
+#      须在 297/298 之后（同改 router/index.ts；守卫里的 studio.start 分支自此不再触达）。
+#      退役条件：上游把登录默认落点做成可配置、且本仓配置为 /app 时复扫。基线 v0.8.48。
+838-studio-client-start-page-landing-app.patch

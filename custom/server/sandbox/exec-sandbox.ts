@@ -6,7 +6,7 @@
 //   - 其余/探测失败：unavailable——调用方必须 fail-closed（拒绝执行），绝不降级裸跑。
 // 消费方：qgate command executor（sandbox: true 档）等；红队沙箱攻防后续轮接线。
 import { spawn, spawnSync } from 'node:child_process'
-import { realpathSync } from 'node:fs'
+import { realpathSync, statSync } from 'node:fs'
 
 export type SandboxBackend = 'darwin-sandbox-exec' | 'linux-bwrap' | 'none'
 
@@ -40,6 +40,10 @@ export interface SandboxRunOptions {
 export interface SandboxDeps {
   /** 可注入探测函数（测试用）；缺省 which 真探测。 */
   probe?: (bin: string) => boolean
+  /** 平台覆盖（测试用）；缺省取本机。 */
+  platform?: NodeJS.Platform
+  /** 进程边界（测试用）；缺省真 spawn。 */
+  spawn?: typeof spawn
 }
 
 /** 探测本机沙箱能力（每次真探测，不缓存——能力可被系统策略收回，缓存会造假）。
@@ -56,17 +60,18 @@ export function detectSandboxSupport(deps: SandboxDeps = {}): SandboxSupport {
       return false
     }
   })
-  if (process.platform === 'darwin') {
+  const platform = deps.platform ?? process.platform
+  if (platform === 'darwin') {
     return probe('sandbox-exec')
       ? { backend: 'darwin-sandbox-exec', available: true, detail: 'sandbox-exec (seatbelt) available' }
       : { backend: 'none', available: false, detail: 'sandbox-exec not found on darwin' }
   }
-  if (process.platform === 'linux') {
+  if (platform === 'linux') {
     return probe('bwrap')
       ? { backend: 'linux-bwrap', available: true, detail: 'bwrap (bubblewrap) available' }
       : { backend: 'none', available: false, detail: 'bwrap not found on linux' }
   }
-  return { backend: 'none', available: false, detail: `no OS sandbox backend for platform ${process.platform}` }
+  return { backend: 'none', available: false, detail: `no OS sandbox backend for platform ${platform}` }
 }
 
 /** darwin seatbelt profile：禁网、禁写（白名单目录放行）、其余默认拒绝以外的执行/读放行。
@@ -87,11 +92,24 @@ ${allowWrites}
 (deny network*)`
 }
 
-/** linux bwrap 参数：只挂根只读 + 白名单目录可写、清 env、断网。 */
+/** 设备节点（如 /dev/null）：按 stat 判，不看路径前缀；取不到属性的路径按普通绑定处理。 */
+function isDeviceNode(root: string): boolean {
+  try {
+    const st = statSync(root)
+    return st.isCharacterDevice() || st.isBlockDevice()
+  } catch {
+    return false
+  }
+}
+
+/** linux bwrap 参数：只挂根只读 + 白名单目录可写、清 env、断网。
+ * 白名单里的设备节点必须走 --dev-bind：bwrap 给普通 --bind 的挂载加「禁设备访问」标志，
+ * 只读根挂进来时 /dev 下的设备节点同样被禁，git 一启动就打不开 /dev/null（退出 128）。
+ * 只对点名的设备放行；不用 --dev /dev，那会连带放开 /dev/zero、/dev/shm。 */
 function bwrapArgv(opts: SandboxRunOptions, env: Record<string, string>): string[] {
   const argv = ['--unshare-net', '--die-with-parent', '--ro-bind', '/', '/', '--clearenv']
   for (const [key, value] of Object.entries(env)) argv.push('--setenv', key, value)
-  for (const root of opts.writableRoots ?? []) argv.push('--bind', root, root)
+  for (const root of opts.writableRoots ?? []) argv.push(isDeviceNode(root) ? '--dev-bind' : '--bind', root, root)
   argv.push('--chdir', opts.cwd, '--', ...opts.argv)
   return argv
 }
@@ -126,7 +144,7 @@ export async function runSandboxed(opts: SandboxRunOptions, deps: SandboxDeps = 
   return await new Promise<SandboxRunResult>((resolve) => {
     let child
     try {
-      child = spawn(argv[0], argv.slice(1), { cwd: opts.cwd, env, stdio: ['ignore', 'pipe', 'pipe'] })
+      child = (deps.spawn ?? spawn)(argv[0], argv.slice(1), { cwd: opts.cwd, env, stdio: ['ignore', 'pipe', 'pipe'] })
     } catch (e) {
       resolve({
         status: 'error', stdout: '', stderr: '', stdoutTruncated: false, stderrTruncated: false,

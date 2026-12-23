@@ -957,3 +957,4 @@
 {"at":"2026-12-23T11:47:37Z","spec":"docs/superpowers/specs/2026-12-23-release-v1.0.36-overlay.md","receipt":"871b8a961df9d7040788e00929f0c3466641dbc4","commit":"b055d47a52"}
 {"at":"2026-12-23T11:54:42Z","spec":"docs/superpowers/specs/2026-12-23-merge-vendor-guard-reversed-merge.md","receipt":"3d685d023a7a2147bce27c1ed936e6f1a0accee3","commit":"738a6bf03c"}
 {"at":"2026-12-23T12:54:35Z","spec":"docs/superpowers/specs/2026-12-23-load-sensitive-test-margins.md","receipt":"7e86ed98e5084390774ef992ab95dd21be707656","commit":"d6b4af00a2"}
+{"at":"2026-12-23T15:31:21Z","spec":"docs/superpowers/specs/2026-12-23-ci-walk-leftovers.md","receipt":"4f0cbf68efdef9e0fe81c1ac1d799b11a0772163","commit":"53337416d7"}

@@ -15,16 +15,16 @@
 | 类别 | 数量 | 计数说明 | 主要证据 |
 |---|---:|---|---|
 | 默认内容路由 | **84** | 工作总览、项目与执行记录等 19 + 六阶段 6 + SIM 9 + 专题 5 + IDE 1 + 独立 Matrix 2 + 收编设置/Hermes 27 + 未收编上游页 15 | `scripts/regression/route-manifest.ts`；分章数字见第二至九章 |
-| 重定向 | **43** | 注入态真实注册链 43 条，含上游的 `/hermes/version-preview`（见第八节说明）、pet=false 的 petdex 重定向与全匹配兜底 1 条 | `custom/client/ia2/routes.ts:56-70,140-147`；`patches/297-client-router-cockpit-family-removal.patch:84-86` |
+| 重定向 | **44** | 注入态真实注册链 44 条，含上游的 `/hermes/version-preview`（见第八节说明）、起始页 `/home`（补丁 838 改为跳转 `/app`）、pet=false 的 petdex 重定向与全匹配兜底 1 条 | `custom/client/ia2/routes.ts:56-70,140-147`；`patches/297-client-router-cockpit-family-removal.patch:84-86` |
 | 默认禁用的公开外链 | **2** | 路由记录存在，默认守卫送回 `/app`，不计入 84 个可用内容页 | `patches/523-client-s3-entries-gates.patch:15-18` |
 | 桌面桥条件页 | **2** | 浏览器与下载历史，仅 `hasDesktopBrowserBridge()` 为真时注册，不计入 84 | `vendor/hermes-studio/packages/client/src/router/index.ts:294-305` |
 | 六阶段页签 | **37** | ①6、②4、③4、④5、⑤6、⑥12 | `custom/client/ia2/stage-tabs.ts:30-89` |
 | 五专题页签 | **32** | 评测 9、技能治理 3、本体 9、流程架构 7、经验台账 4 | 各专题主视图里的页签注册表 |
 | IDE 辅助栏页签 | **23** | 编码 3、知识 3、观测 6、协作 4、工具与配置 7 | `custom/client/ide/views/IdeSidePane.vue:66-94` |
 
-**本次注入态实跑结果是 130 条路由、87 页、43 重定向。**87 页的构成是：84 个默认内容页 + 2 个默认被禁的公开外链 + 1 个空渲染的起始页 `/home`。桌面桥两页在无桌面桥的环境不注册，不提前计入默认 Web 页面。`route-manifest.ts` 另生成 37 个阶段页签，因此走查态总数为 167。
+**本次注入态实跑结果是 130 条路由、86 页、44 重定向。**86 页的构成是：84 个默认内容页 + 2 个默认被禁的公开外链。起始页 `/home` 是跳转 `/app` 的重定向，不计入页面。桌面桥两页在无桌面桥的环境不注册，不提前计入默认 Web 页面。`route-manifest.ts` 另生成 37 个阶段页签，因此走查态总数为 167。
 
-与上一轮（2026-11-24）相比，页面数由 82 变为 87，原因有三处，都在本轮订正：收编设置那一章多算了一个已不存在的版本预览页（上游 v0.8.28 已删除，现为重定向）；漏收了上游的插件四页与起始页；经验台账页 `/app/expdual` 在 2026-11-12 加入产品时，路由清单生成器没有同步登记，本轮已补上。
+与上一轮（2026-11-24）相比，页面数由 82 变为 87，原因有三处，都在本轮订正：收编设置那一章多算了一个已不存在的版本预览页（上游 v0.8.28 已删除，现为重定向）；漏收了上游的插件四页与起始页；经验台账页 `/app/expdual` 在 2026-11-12 加入产品时，路由清单生成器没有同步登记，本轮已补上。2026-12-23 起始页 `/home` 由补丁 838 改为跳转 `/app`，页面数变为 86、重定向 44。
 
 项目列表和项目详情两页在这 84 页内；旧 `/hermes/history*` 两页已由补丁退役；全匹配的兜底重定向计入第十一节。计数只取注入态的真实注册链，不把未注入的临时结果当成产品计数。
 
@@ -367,25 +367,26 @@ CUA 浮窗另有「效果摘要」折叠段：按需拉取工作区改动（分�
 | 14 | `/studio/plugin-settings/:pluginId/:viewId` 插件设置 | 指定插件的设置视图，真实写插件配置。`vendor/hermes-studio/packages/client/src/router/index.ts:12`；同上 `PluginPageView.vue` |
 | 15 | `/studio/plugin-agent-settings/:pluginId/:viewId?` 插件的智能体设置 | 插件面向 coding agent 的设置视图，`:viewId` 可选。`vendor/hermes-studio/packages/client/src/router/index.ts:13`；同上 `PluginPageView.vue` |
 
-第 12—15 行是上游基线自带的插件路由，2026-11-24 盘点时漏收，不是其后新增；2026-11-26 文档刷新批补入。起始页 `/home` 不在本表，见第十章。
+第 12—15 行是上游基线自带的插件路由，2026-11-24 盘点时漏收，不是其后新增；2026-11-26 文档刷新批补入。起始页 `/home` 是重定向，见第十一章。
 
 ---
 
-## 十、默认禁外链、空渲染页与桌面条件页：5 个不计入 84 的页面
+## 十、默认禁外链与桌面条件页：4 个不计入 84 的页面
 
 | 类型 | 路由 | 默认行为与实现 |
 |---|---|---|
 | 默认禁公开外链 | `/share/group-chat/:inviteCode?` | 记录为 `public + inviteOnly`，但 `externalLinks=false` 时先被守卫送回 `/app`；设 `VITE_CUSTOM_EXTERNAL_LINKS=true` 才放行。`vendor/hermes-studio/packages/client/src/router/index.ts:36-41`；`patches/523-client-s3-entries-gates.patch:15-18` |
 | 默认禁公开外链 | `/group-chat-link` | 独立群聊链接页，默认同一守卫送回 `/app`；其 meta 没有 `public`，启用后仍按登录规则处理。`vendor/hermes-studio/packages/client/src/router/index.ts:42-47,340-355`；`patches/523-client-s3-entries-gates.patch:18` |
-| 空渲染页 | `/home` 起始页 | 组件什么都不渲染（`render: () => null`）。它是已登录用户再访问登录页时的默认去向，桌面壳除外（`vendor/hermes-studio/packages/client/src/utils/login-redirect.ts:1-7`、`vendor/hermes-studio/packages/client/src/router/index.ts:342-346`）；导航守卫遇到这个路由名时也不显示页面，而是按启动导航的解析结果改到真正的起始页（`vendor/hermes-studio/packages/client/src/router/index.ts:357-363`）。所以它计入页面数，不计入可用内容页。`vendor/hermes-studio/packages/client/src/router/index.ts:10` |
 | 桌面桥条件页 | `/hermes/browser` | 仅 `hasDesktopBrowserBridge()` 为真注册，管理桌面浏览器，不收编进 IaLegacyShell。`vendor/hermes-studio/packages/client/src/router/index.ts:294-305`；不并入本仓路由树的说明见 `custom/client/ia2/routes.ts:536` |
 | 桌面桥条件页 | `/hermes/browser/downloads` | 同一桌面桥条件下注册下载历史。`vendor/hermes-studio/packages/client/src/router/index.ts:294-299`；`vendor/hermes-studio/packages/client/src/views/hermes/BrowserDownloadsView.vue:8-10,19,26-29,44-49` |
 
-另外两个常见“条件存在但仍计入 84”的例子：`/desktop-pet` 与 `/studio/agents`。前者路由仍注册，后者是上游 super_admin 路由仍在；它们不属于本节五个额外页面。
+另外两个常见“条件存在但仍计入 84”的例子：`/desktop-pet` 与 `/studio/agents`。
+
+起始页 `/home` 不在此列：它原是上游的空渲染页，由导航守卫按账号保存的导航顺序改道（首项是 `/person`）；补丁 838 把它改为跳转 `/app`，与登录默认落点一致，计入第十一章的重定向（`patches/838-studio-client-start-page-landing-app.patch`）。前者路由仍注册，后者是上游 super_admin 路由仍在；它们不属于本节五个额外页面。
 
 ---
 
-## 十一、43 个重定向：旧链接到底落在哪里
+## 十一、44 个重定向：旧链接到底落在哪里
 
 含参路径中的 `:runId`、`:sessionId`、`:roomId` 按对应参数传递。标注“保 query”的记录会保留原筛选/上下文；未标的不应自行假设所有 query 都有消费者。
 
@@ -433,9 +434,10 @@ CUA 浮窗另有「效果摘要」折叠段：按需拉取工作区改动（分�
 | 40 | `/app/collab/session/:sessionId` | `/app/s/chat/:sessionId`，保参数。`custom/client/ia2/routes.ts:65` |
 | 41 | `/hermes/version-preview` | `/studio/plugins`。上游基线的重定向：版本预览视图自 v0.8.28 起删除，改为独立插件；本仓原收编条目已退役。`vendor/hermes-studio/packages/client/src/router/index.ts`（`/hermes/version-preview` 条目） |
 | 42 | `/hermes/petdex` | pet=false 时去 `/app/gov/settings`；不是可用内容页，开启 pet 后才注册图鉴页。`custom/client/ia2/routes.ts:140-147` |
-| 43 | `/:pathMatch(.*)*` | 注入补丁先兜底 `/app`，`ia2NotFoundGuard` 识别该兜底并改到 `/app/not-found?from=<原地址>`；已知旧链接不重定向到 404。`patches/297-client-router-cockpit-family-removal.patch:83-85`；`custom/client/ia2/routes.ts:173-194` |
+| 43 | `/home` | `/app`。上游基线的起始页原为空渲染页，补丁 838 改为跳转，登录默认落点同为此处。`patches/838-studio-client-start-page-landing-app.patch`；基线 `vendor/hermes-studio/packages/client/src/utils/login-redirect.ts:1` 的默认值是 `/home`，由该补丁改成 `/app` |
+| 44 | `/:pathMatch(.*)*` | 注入补丁先兜底 `/app`，`ia2NotFoundGuard` 识别该兜底并改到 `/app/not-found?from=<原地址>`；已知旧链接不重定向到 404。`patches/297-client-router-cockpit-family-removal.patch:83-85`；`custom/client/ia2/routes.ts:173-194` |
 
-### 两类不计入 43 的“看起来像重定向”行为
+### 两类不计入 44 的“看起来像重定向”行为
 
 - `/app/sim?tab=orchestration|settings` 是 `beforeEnter` 规范化，分别去独立编排/设置页，并只保留 `run/from`；其他 `tab` 放行。实现：`custom/client/ia2/routes.ts:155-171`。
 - `/app/board?tab=<旧签>` 是组件内旧签迁移，10 个旧键去 SIM/治理路由，非法键回看板；不是独立 route record。实现：`custom/client/ia2/views/TasksView.vue:13-36,115-139`。
@@ -508,8 +510,8 @@ CUA 浮窗另有「效果摘要」折叠段：按需拉取工作区改动（分�
 
 ## 十四、讲师最容易讲错的边界
 
-1. **“84 是仓库全部页面”不准确。**84 是默认 Web 配置下扣除两个禁公开外链与一个空渲染起始页后的内容路由，包含 projects 两页与 records 两页；桌面桥还条件增加 2 页，默认禁用外链也仍有 2 条注册记录。
-2. **“43 是组件内所有跳转”不准确。**43 只数 route record，含 pet=false 的 petdex 重定向；SIM 的 `beforeEnter` 和看板组件内旧签迁移另列，不重复计数。
+1. **“84 是仓库全部页面”不准确。**84 是默认 Web 配置下扣除两个禁公开外链后的内容路由，包含 projects 两页与 records 两页；桌面桥还条件增加 2 页，默认禁用外链也仍有 2 条注册记录。
+2. **“43 是组件内所有跳转”不准确。**44 只数 route record，含 pet=false 的 petdex 重定向；SIM 的 `beforeEnter` 和看板组件内旧签迁移另列，不重复计数。
 3. **“阶段 37 签包含看板、SIM、专题”不准确。**37 仅 `STAGE_TABS`；看板本地 4 签、SIM 4 签、专题 32 签、IDE 23 签分别计算。
 4. **“推演不碰真实数据”错误。**导演台启动明确创建真实看板任务并调用代理；只有模块拆解离线回退、红队规则评估、本地白板等标为模拟/离线的部分才可按离线讲。
 5. **“所有审批都写服务端”错误。**IDE `deliver` 的通过/退回只是 sessionStorage 本地标记；正式审批要去收件箱、G5 或治理面板。

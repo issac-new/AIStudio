@@ -97,7 +97,11 @@ jobs:
 
   macos-bsd-compat:
     name: macOS BSD compatibility
-    runs-on: macos-latest
+    # 托管 arm64 macOS 运行机两次未被接单（2026-12-23：排队 15 分钟后取消、零步骤；运行机注释
+    # 「Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer
+    # queue times」）。本作业验的是 BSD 用户态与 Bash 3.2，与指令集无关，改用 Intel 标签；
+    # arm64 容量恢复后可回迁。
+    runs-on: macos-15-intel
     timeout-minutes: 20
     defaults:
       run:

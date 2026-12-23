@@ -28,6 +28,13 @@ const CANONICAL_PAGES = new Set([
   'share.groupChat', 'groupChat.link',
 ])
 
+// 说明性空态（2026-12-23 全路由走查）：占位 pluginId 不存在时，插件三页渲染「此页面不可用」
+// 提示页（图标＋一句说明＋返回按钮），正文不足空白判据的 40 字。与 allowBlank 不同：声明后
+// 走查仍要求页面带说明文字才算到达，真白屏照旧记缺陷。
+const EXPLANATORY_EMPTY_STATE_PAGES = new Set([
+  'studio.pluginPage', 'studio.pluginSettings', 'studio.pluginAgentSettings',
+])
+
 // expected 声明面（2026-11-04 Windows 离线回归批固化判定口径，spec
 // 2026-11-04-win-regression-p1-fixes）：按路由名声明「设计内失败」类别——
 // roleGate=角色门 401/403；failClosed=环境变量未配置的 503；negative404=占位
@@ -130,6 +137,7 @@ async function main(): Promise<void> {
           // 未认证提示/占位房号空壳），合法空态；内容验收须专项轮带真实会话
           // （2026-11-02 全功能回归轮定性，spec 2026-11-02-full-regression-fixes）。
           || record.name === 'matrix.client' || record.name === 'matrix.clientRoom',
+        expectEmptyState: EXPLANATORY_EMPTY_STATE_PAGES.has(String(record.name ?? '')),
         expect: EXPECT_BY_NAME[String(record.name ?? '')] ?? [],
       }))
     const stagePaths: Record<number, string> = {

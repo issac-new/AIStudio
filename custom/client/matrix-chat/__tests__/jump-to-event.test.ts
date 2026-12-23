@@ -76,7 +76,8 @@ describe('C3 jumpToEvent：loadOlderMessages 返回 0 不再一律当"到头"', 
     const t0 = Date.now()
     await store.jumpToEvent('evt-missing')
     expect(store.selectedEventId).toBeNull()
-    // 到头走 break（毫秒级返回）；误走等待重试会 ≥2s（20 次 × 100ms）
-    expect(Date.now() - t0).toBeLessThan(200)
+    // 到头走 break（毫秒级返回）；误走等待重试会 ≥2s（20 次 × 100ms）。上界取 600ms：
+    // 留出高负载下的一次调度停顿，仍是慢路径的三分之一（2026-12-23 全量回归轮）。
+    expect(Date.now() - t0).toBeLessThan(600)
   })
 })

@@ -9,6 +9,8 @@
 // - 只落证据：不移卡、不阻断流转、不改派单简报。
 // - 证据里不带命令输出原文，只带判定与计数：输出里可能夹带秘密，证据台账是长期保存的。
 import { DatabaseSync } from 'node:sqlite'
+import { existsSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 import { appendEvidence, listEvidence, type EvidenceRecord, type VerificationVerdict } from '../evidence/evidence-store'
 import { kanbanHome } from '../lib/paths'
 import { detectSandboxSupport, runSandboxed, type SandboxRunResult, type SandboxSupport } from '../sandbox/exec-sandbox'
@@ -177,6 +179,17 @@ export function gateEvidenceId(taskId: string, head: string | null): string {
 }
 
 /** 执行结果的一句话：不带输出原文。 */
+/** 不经 git、只看目录：工作区或其上级有没有 .git（目录或文件都算——工作树与子模块里是文件）。 */
+function looksLikeGitRepo(workspace: string): boolean {
+  let current = resolve(workspace)
+  for (;;) {
+    if (existsSync(join(current, '.git'))) return true
+    const parent = dirname(current)
+    if (parent === current) return false
+    current = parent
+  }
+}
+
 export function describeRun(r: SandboxRunResult): string {
   if (r.status === 'timeout') return `超时（${clip(r.detail ?? '超过时限')}）`
   if (r.status === 'unavailable') return `沙箱不可用：${clip(r.detail ?? '原因未说明')}`
@@ -363,7 +376,17 @@ export class GateRunner {
     if (head.exitCode === 0) return { kind: 'repo', head: head.stdout.trim() }
     const dir = await this.run({ argv: ['git', 'rev-parse', '--git-dir'], cwd: workspace })
     if (dir.status !== 'ok') return { kind: 'unknown', detail: describeRun(dir) }
-    if (dir.exitCode !== 0) return { kind: 'unknown', detail: '工作区不是 git 仓' }
+    if (dir.exitCode !== 0) {
+      // 两条探测都失败时不一律记成「不是 git 仓」（2026-12-23 CI 存量红定谳：Linux 上 git 在沙箱里
+      // 一启动就打不开 /dev/null，证据却写着「工作区不是 git 仓」，把排查引向错误方向）。
+      // 目录里有 .git 而探测失败＝仓在，git 起不来。
+      return {
+        kind: 'unknown',
+        detail: looksLikeGitRepo(workspace)
+          ? `工作区是 git 仓，但 git 在沙箱里起不来（探测退出码 ${dir.exitCode}）`
+          : '工作区不是 git 仓',
+      }
+    }
     return { kind: 'no-commit' }
   }
 

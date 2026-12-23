@@ -3,7 +3,7 @@
   "limits": {
     "npmScripts": 56,
     "gates": 47,
-    "patches": 515,
+    "patches": 516,
     "scripts": 82,
     "ledgers": 4,
     "zcodePatches": 21
@@ -745,6 +745,14 @@
       "pairedRemovals": [
         "补丁随上游重锚日常增减、不贴死（governance-lint 的 RATCHET_LIMIT_KEYS 不含 patches 与 zcodePatches），无配对退役；837 的退役条件写在它的 series 注释：上游锁文件升到修复版本后复扫，通告已清则退役",
         "已接受通告清单不增：本批修掉的通告原本就在清单外，清掉后无需新增白名单"
+      ]
+    },
+    {
+      "at": "2026-12-23",
+      "delta": "+1 patch（838-studio-client-start-page-landing-app：起始页与登录默认落点改落 /app，login-redirect 默认值与 /home 路由记录各一处）；+0 门 / +0 脚本 / +0 账本 / +0 npm scripts；limits.patches 515→516",
+      "reason": "2026-12-23 全功能回归收尾（规格 docs/superpowers/specs/2026-12-23-ci-walk-leftovers.md）：上游 v0.8.23 起登录默认落点改 /home（按导航顺序启动，首项是本仓侧栏没有入口的 /person），2026-11-19 换血带入后补丁 297/298 的改判条件恒不成立，登录默认落点实际变成 /person，偏离 2026-09-18 统一导航裁决",
+      "pairedRemovals": [
+        "补丁随上游重锚日常增减、不贴死（governance-lint 的 RATCHET_LIMIT_KEYS 不含 patches 与 zcodePatches），无配对退役；838 的退役条件写在它的 series 注释：上游把登录默认落点做成可配置且本仓配置为 /app 时复扫"
       ]
     }
   ],
