@@ -175,7 +175,13 @@ describe('版本当前值语境结构守门（P4）', () => {
     // 设计导读只写两件资产名；校验件名（SHA256SUMS-v<版本>.txt）出现在培训手册与运维参考。
     guard('docs/manuals/aistudio-design-document-guide.md', assetRules)
     guard('docs/manuals/aistudio-training-and-user-guide.md', [...assetRules, { re: /SHA256SUMS-v([\d.]+-overlay)\.txt/g, expected: [full] }])
-    guard('docs/manuals/aistudio-operations-reference.md', [...assetRules, { re: /SHA256SUMS-v([\d.]+-overlay)\.txt/g, expected: [full], min: 2 }])
+    guard('docs/manuals/aistudio-operations-reference.md', [
+      ...assetRules,
+      { re: /SHA256SUMS-v([\d.]+-overlay)\.txt/g, expected: [full], min: 2 },
+      // 2026-12-23 v1.0.36 发版轮：发版配方里的包名覆写值停在 1.0.33 两版没人发现——资产名规则
+      // 盯不到它（规格 2026-12-23-offline-bundle-version-stamp）。
+      { re: /SWARM_YUAN_OFFLINE_VER=([\d.]+-overlay)/g, expected: [full] },
+    ])
   })
 
   // 以下三例是 2026-12-23 复盘批变更 7（规格 2026-12-23-full-retro-guards-isolation，吸收总账

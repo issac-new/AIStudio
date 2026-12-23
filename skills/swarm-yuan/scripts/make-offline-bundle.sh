@@ -131,6 +131,12 @@ if [[ ! "$_bv_ver" =~ ^v[0-9] ]]; then
   _cv=$(sed -nE 's/^## \[(v[0-9]+\.[0-9]+\.[0-9]+)\].*/\1/p' "$SKILL_ROOT/CHANGELOG.md" 2>/dev/null | head -1 || true)
   [[ -n "$_cv" ]] && _bv_ver="${_cv}${_bv_sha:+-g$_bv_sha}"
 fi
+# 包名被 SWARM_YUAN_OFFLINE_VER 覆写时版本溯源随它走（R146 只覆写了包名）：打包时本版的标签
+# 还没打，describe 只会报「上一版加提交数」——v1.0.35 发布件实测记成 v1.0.34-overlay-25-g…，
+# 离线安装后 install.sh --version 跟着报旧版。统一写成 v 前缀，与标签名同形。
+if [[ -n "${SWARM_YUAN_OFFLINE_VER:-}" ]]; then
+  _bv_ver="v${VER#v}"
+fi
 cat > "$BUNDLE/$SRC_BASE/.bundle-version" <<EOF
 version=${_bv_ver:-unknown}
 source_commit=${_bv_sha:-unknown}

@@ -502,7 +502,7 @@ npm run release:packages -- --dry-run
 ```bash
 cd <本仓根目录>
 npm run release:packages
-SWARM_YUAN_OFFLINE_VER=1.0.33-overlay \
+SWARM_YUAN_OFFLINE_VER=1.0.36-overlay \
   bash skills/swarm-yuan/scripts/make-offline-bundle.sh --everything
 cd <本仓根目录>/dist
 shasum -a 256 \
@@ -511,7 +511,7 @@ shasum -a 256 \
   > release/SHA256SUMS-v1.0.36-overlay.txt
 ```
 
-full 默认只打整体包并生成 `dist/release/SHA256SUMS`。`scripts/make-release-packages.mjs` 的准出前置段（release:gate 调用与 dry-run 分流）。发版前须有一次复发读数（7 天内），由 release-evidence 把关：`npm run release:packages` 先跑 `release:preflight`，其中 `scripts/release-evidence.mjs` 检查 `.swarm-yuan/recurrence.jsonl` 的最近读数，超过 7 天或账本缺失即红，修法是发版前跑 `node scripts/recurrence-report.mjs`，并把账本新增行带进发版回填提交。最后一段命令为两件资产生成配套校验文件，文件名和双通道布局遵循 `docs/superpowers/specs/2026-11-03-release-asset-policy-twopackage.md` 的两包口径节。注意 everything 资产名的版本前**没有 `v`**，SUMS 文件名则使用 `SHA256SUMS-v<版本>.txt`。yuan 的 everything 当前采用 R134：`--no-vendor + knowledge + docs + github-src`，技能本体随包，**可经 pip/npm 镜像安装的运行时不内嵌**，所以 everything 不等于完全断网自足。`skills/swarm-yuan/scripts/make-offline-bundle.sh:33-47,53-65`、`docs/superpowers/specs/2026-11-07-r143-runtime-refresh-regression-release.md:32-36`、`RELEASE-NOTES.md:48-52`。
+full 默认只打整体包并生成 `dist/release/SHA256SUMS`。`scripts/make-release-packages.mjs` 的准出前置段（release:gate 调用与 dry-run 分流）。发版前须有一次复发读数（7 天内），由 release-evidence 把关：`npm run release:packages` 先跑 `release:preflight`，其中 `scripts/release-evidence.mjs` 检查 `.swarm-yuan/recurrence.jsonl` 的最近读数，超过 7 天或账本缺失即红，修法是发版前跑 `node scripts/recurrence-report.mjs`，并把账本新增行带进发版回填提交。最后一段命令为两件资产生成配套校验文件，文件名和双通道布局遵循 `docs/superpowers/specs/2026-11-03-release-asset-policy-twopackage.md` 的两包口径节。注意 everything 资产名的版本前**没有 `v`**，SUMS 文件名则使用 `SHA256SUMS-v<版本>.txt`。包名覆写值同时写进包内的版本溯源 `swarm-yuan/.bundle-version`（`version=` 行写成 `v` 加覆写值，与标签名同形）：打包时本版标签还没打，不覆写就会按 `git describe` 记成上一版加提交数，离线安装后 `install.sh --version` 报旧版（v1.0.35 发布件实录，规格 `docs/superpowers/specs/2026-12-23-offline-bundle-version-stamp.md`）。yuan 的 everything 当前采用 R134：`--no-vendor + knowledge + docs + github-src`，技能本体随包，**可经 pip/npm 镜像安装的运行时不内嵌**，所以 everything 不等于完全断网自足。`skills/swarm-yuan/scripts/make-offline-bundle.sh:33-47,53-65`、`docs/superpowers/specs/2026-11-07-r143-runtime-refresh-regression-release.md:32-36`、`RELEASE-NOTES.md:48-52`。
 
 **【只读】本地校验示例：**
 
