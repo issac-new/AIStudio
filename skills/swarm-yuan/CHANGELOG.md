@@ -5,6 +5,7 @@ R163 运行时刷新轮（台账全量刷新批，规格 2026-12-22-tech-ledger-
 - **基线升位 9 行**（npm／PyPI／GitHub tags 多通道实核，2026-12-22）：claude-mem **17.18.1**（82 提交/255 文件，主题＝记忆采集可靠性）／ocr **1.15.0**（跨 minor；11 提交/133 文件）／openspec **2.4.2**／codex-security **npm-v0.15.1**（npm＋tag 双通道）／ruflo **3.88.1**／impeccable **4.13.20**／pi **v1.11.0**（2026-12-21 正式版；v1.10.0…v1.11.0 共 3,329 提交，跨 minor，源码级 delta 调研在本批规格）／claude-code-host **2.1.355**／graphify **0.9.132**（PyPI）。其余 13 行零移动。
 - **存量不一致订正**（本轮盘点查出）：`scripts/offline-manifest.conf` 数据行停在 R160——R161、R162 两轮只加了注记行，codex-security／ocr／claude-mem／claude-code-host／codex-host／comet 六行落后于注册表，本轮追平；R162 注记写了 graphify 0.9.131 但 `assets/registry/runtimes.tsv` 的 graphify 行没改，本轮订正到 0.9.132；`docs/research/R162-runtime-refresh.md` 缺建、`docs/research/upstream-changelog.md` 缺 R161、R162 两条轮注，本轮补齐；`README.md` 版本徽章停在 v2.107.6，本轮跟到 v2.107.10。
 - **随批**：`docs/upstream-baseline.md` 经 `registry-render.sh --write-upstream-baseline` 重渲；`assets/facts.generated.conf` 重生成；轮记档 `docs/research/R163-runtime-refresh.md`；`RELEASE-MANIFEST.json` yuan-skill v2.107.9→v2.107.10。
+- **随 v1.0.36 回归修复批（2026-12-23，规格 2026-12-23-full-regression-and-fixes）**：`assets/hooks/fail-gate-hook.sh` 在 git 工作树的子目录里被调起时，项目侧以仓库顶层为准——失败旗标按顶层读（原先从子目录读、读不到即放行，cd 一下就绕过拦截），留痕落顶层（原先建在子目录里，实录为主检出 `vendor/zcode/` 下多出一个未跟踪的 `.swarm-yuan/`）；顶层没有 `.swarm-yuan/` 时保持原语义。守门＝`tests/test-fail-gate-hook.sh` 态 38 至 40（去掉上溯，态 38 的两条断言转红）。同批另有复盘改进批对 `tests/test-registry.sh` 的订正（变异探针不再写死组件版本号）。门禁数不变，无新增 check_*。
 
 ## [v2.107.9] - 2026-12-21
 挂账清偿批（随 v1.0.35 发版批）：L2 钩子用户可见文案治理两件（shirudo 六轮必吸收③落地），门禁数不变，无新增 check_*。
