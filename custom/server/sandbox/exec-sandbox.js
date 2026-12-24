@@ -1,3 +1,4 @@
+// 由 scripts/build-sandbox-cjs.mjs 从 exec-sandbox.ts 生成，勿手改；改源码后重跑 npm run qgate:build。
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.detectSandboxSupport = detectSandboxSupport;
@@ -26,17 +27,18 @@ function detectSandboxSupport(deps = {}) {
             return false;
         }
     });
-    if (process.platform === 'darwin') {
+    const platform = deps.platform ?? process.platform;
+    if (platform === 'darwin') {
         return probe('sandbox-exec')
             ? { backend: 'darwin-sandbox-exec', available: true, detail: 'sandbox-exec (seatbelt) available' }
             : { backend: 'none', available: false, detail: 'sandbox-exec not found on darwin' };
     }
-    if (process.platform === 'linux') {
+    if (platform === 'linux') {
         return probe('bwrap')
             ? { backend: 'linux-bwrap', available: true, detail: 'bwrap (bubblewrap) available' }
             : { backend: 'none', available: false, detail: 'bwrap not found on linux' };
     }
-    return { backend: 'none', available: false, detail: `no OS sandbox backend for platform ${process.platform}` };
+    return { backend: 'none', available: false, detail: `no OS sandbox backend for platform ${platform}` };
 }
 /** darwin seatbelt profile：禁网、禁写（白名单目录放行）、其余默认拒绝以外的执行/读放行。
  * 白名单根先 realpath 归一（/tmp 等符号链接下 subpath 按真实路径 /private/... 匹配）。 */
@@ -60,13 +62,26 @@ function seatbeltProfile(writableRoots) {
 ${allowWrites}
 (deny network*)`;
 }
-/** linux bwrap 参数：只挂根只读 + 白名单目录可写、清 env、断网。 */
+/** 设备节点（如 /dev/null）：按 stat 判，不看路径前缀；取不到属性的路径按普通绑定处理。 */
+function isDeviceNode(root) {
+    try {
+        const st = (0, node_fs_1.statSync)(root);
+        return st.isCharacterDevice() || st.isBlockDevice();
+    }
+    catch {
+        return false;
+    }
+}
+/** linux bwrap 参数：只挂根只读 + 白名单目录可写、清 env、断网。
+ * 白名单里的设备节点必须走 --dev-bind：bwrap 给普通 --bind 的挂载加「禁设备访问」标志，
+ * 只读根挂进来时 /dev 下的设备节点同样被禁，git 一启动就打不开 /dev/null（退出 128）。
+ * 只对点名的设备放行；不用 --dev /dev，那会连带放开 /dev/zero、/dev/shm。 */
 function bwrapArgv(opts, env) {
     const argv = ['--unshare-net', '--die-with-parent', '--ro-bind', '/', '/', '--clearenv'];
     for (const [key, value] of Object.entries(env))
         argv.push('--setenv', key, value);
     for (const root of opts.writableRoots ?? [])
-        argv.push('--bind', root, root);
+        argv.push(isDeviceNode(root) ? '--dev-bind' : '--bind', root, root);
     argv.push('--chdir', opts.cwd, '--', ...opts.argv);
     return argv;
 }
@@ -85,7 +100,10 @@ function sanitizedEnv(allowlist) {
 async function runSandboxed(opts, deps = {}) {
     const support = detectSandboxSupport(deps);
     if (!support.available) {
-        return { status: 'unavailable', stdout: '', stderr: '', detail: support.detail };
+        return {
+            status: 'unavailable', stdout: '', stderr: '',
+            stdoutTruncated: false, stderrTruncated: false, detail: support.detail,
+        };
     }
     const env = sanitizedEnv(opts.envAllowlist ?? []);
     let argv;
@@ -98,30 +116,55 @@ async function runSandboxed(opts, deps = {}) {
     return await new Promise((resolve) => {
         let child;
         try {
-            child = (0, node_child_process_1.spawn)(argv[0], argv.slice(1), { cwd: opts.cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
+            child = (deps.spawn ?? node_child_process_1.spawn)(argv[0], argv.slice(1), { cwd: opts.cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
         }
         catch (e) {
-            resolve({ status: 'error', stdout: '', stderr: '', detail: `spawn failed: ${e.message}` });
+            resolve({
+                status: 'error', stdout: '', stderr: '', stdoutTruncated: false, stderrTruncated: false,
+                detail: `spawn failed: ${e.message}`,
+            });
             return;
         }
         let stdout = '';
         let stderr = '';
+        let stdoutTruncated = false;
+        let stderrTruncated = false;
         let timedOut = false;
         const timer = setTimeout(() => {
             timedOut = true;
             child.kill('SIGKILL');
         }, opts.timeoutMs ?? 120_000);
-        child.stdout?.on('data', (c) => { if (stdout.length < 64_000)
-            stdout += String(c); });
-        child.stderr?.on('data', (c) => { if (stderr.length < 64_000)
-            stderr += String(c); });
-        child.on('error', (e) => { clearTimeout(timer); resolve({ status: 'error', stdout, stderr, detail: e.message }); });
+        child.stdout?.on('data', (c) => {
+            const text = String(c);
+            const remaining = 64_000 - stdout.length;
+            if (remaining > 0)
+                stdout += text.slice(0, remaining);
+            if (text.length > remaining)
+                stdoutTruncated = true;
+        });
+        child.stderr?.on('data', (c) => {
+            const text = String(c);
+            const remaining = 64_000 - stderr.length;
+            if (remaining > 0)
+                stderr += text.slice(0, remaining);
+            if (text.length > remaining)
+                stderrTruncated = true;
+        });
+        child.on('error', (e) => {
+            clearTimeout(timer);
+            resolve({ status: 'error', stdout, stderr, stdoutTruncated, stderrTruncated, detail: e.message });
+        });
         child.on('close', (code) => {
             clearTimeout(timer);
-            if (timedOut)
-                resolve({ status: 'timeout', stdout, stderr, detail: `timed out after ${opts.timeoutMs ?? 120_000}ms` });
-            else
-                resolve({ status: 'ok', exitCode: code, stdout, stderr });
+            if (timedOut) {
+                resolve({
+                    status: 'timeout', stdout, stderr, stdoutTruncated, stderrTruncated,
+                    detail: `timed out after ${opts.timeoutMs ?? 120_000}ms`,
+                });
+            }
+            else {
+                resolve({ status: 'ok', exitCode: code, stdout, stderr, stdoutTruncated, stderrTruncated });
+            }
         });
     });
 }

@@ -964,3 +964,4 @@
 {"at":"2026-12-24T09:34:44Z","spec":"docs/superpowers/specs/2026-12-24-vendor-upgrade-agent-v1100.md","receipt":"647a5a4e73b06b7993b4f58f58e84d055a23d0d7","commit":"31d06d8ecb"}
 {"at":"2026-12-24T09:45:27Z","spec":"docs/superpowers/specs/2026-12-24-vendor-upgrade-agent-v1100.md","receipt":"16d4e1b83206f19b4d8a0ece6d3c158b0651c4e7","commit":"08c9204881"}
 {"at":"2026-12-24T15:46:38Z","spec":"docs/superpowers/specs/2026-12-24-team-profile-refresh.md","receipt":"d1068f297fc07673e507f0d34d87600862238e11","commit":"4dc2bdf0fb"}
+{"at":"2026-12-24T16:28:40Z","spec":"docs/superpowers/specs/2026-12-25-sandbox-cjs-artifact-parity.md","receipt":"752c40bfacde6a51d39134fc67c69e499def2e42","commit":"bdb3df1dc9"}

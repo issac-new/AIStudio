@@ -7,7 +7,8 @@ import { existsSync, readFileSync } from 'node:fs'
 import type { Evidence, ExecutorSpec } from '../core/types.js'
 import { parseRawOutput } from '../core/raw-evidence.js'
 import { createRequire } from 'node:module'
-// exec-sandbox 单一事实源在 custom/server/sandbox/（overlay 树内；ts-node CJS 可载）。
+// exec-sandbox 单一事实源是 custom/server/sandbox/exec-sandbox.ts；这里加载的 .js 是它的入库生成物
+// （scripts/build-sandbox-cjs.mjs 产出，npm run qgate:build 先生成；字节一致性由 sandbox-cjs-parity 守门锁）。
 // qgate 独立部署（dist）无宿主树——createRequire 动态探测，缺席即 unavailable（fail-closed）。
 const requireFromQgate = createRequire(import.meta.url)
 // 手写最小接口（不经 import type——那会把包外文件拉进 rootDir 编译面）
