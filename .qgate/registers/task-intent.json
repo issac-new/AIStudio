@@ -1,23 +1,26 @@
 {
-  "taskId": "ci-walk-leftovers-20261223",
-  "statement": "v1.0.36 发版后回归遗留收口批——用户 2026-12-22 令「修复暴露出的所有问题」：Linux 门禁沙箱里的设备节点绑定与误诊说明、补丁 838 起始页与登录默认落点、路由清单的说明性空态声明、一处测试耗时上界、swarm-yuan 的 macOS 运行机",
+  "taskId": "n39-1821-harness-gates-20261209",
+  "statement": "N39-18/19/20/21 推演守门与推送留痕硬化批——用户 2026-12-09 令「完成未做」：vitest 失败输出可见、降级与缺席放行留痕、入口清配置类 GIT 变量、钉锚夹具显式 master 分支；两守门测试＋五枚变异探针；台账回填并新增 N39-22",
   "scope": [
-    ".github/**",
-    "config/**",
-    "custom/**",
-    "docs/**",
-    "patches/**",
-    "scripts/**",
-    "vendor/VENDOR.md",
+    "simharness/**",
+    "custom/__tests__/**",
+    "custom/qgate/**",
     ".swarm-yuan/**",
-    ".qgate/**"
+    "docs/**",
+    ".qgate/registers/**"
   ],
   "acceptance": [
-    "When Linux 上逐拍门禁在沙箱里跑 git Then /dev/null 以 --dev-bind 绑定、提交号读得到，证据不再写「工作区不是 git 仓»",
-    "When 访问 /home 或登录后不带 redirect 参数 Then 落到 /app",
-    "When 跑全路由走查 Then 167 项全部到达、0 条缺陷",
-    "When 跑合并档回归 Then 16 面全部通过"
+    "When run-gates.sh 内 vitest 返回非 0 Then 完整输出照常打印且退出码透传",
+    "When 回归矩阵降级或缺席降级放行 Then gate-deny.jsonl 各多一条带退出码的 prepush-bypass",
+    "When 带 GIT_CONFIG_PARAMETERS 进入 run-gates.sh Then 夹具环境已无该变量",
+    "When 苹果版 git 环境跑钉锚测试 Then 3 例通过"
   ],
-  "confirmedBy": "用户 2026-12-22 指令发起；范围与验收由执行会话拟定（规格 2026-12-23-ci-walk-leftovers）",
-  "confirmedAt": "2026-12-23T15:36:03.017Z"
+  "confirmedBy": "用户 2026-12-09 对「完成未做」的指令",
+  "confirmedAt": "2026-12-09T01:51:13.860Z",
+  "revisions": [
+    {
+      "at": "2026-12-09T01:51:13.860Z",
+      "reason": "登记文件自身与两道门绑定属随批机械件（N38 批同款）——补 .qgate/registers/** 与 custom/qgate/** 门绑定文件进范围"
+    }
+  ]
 }
