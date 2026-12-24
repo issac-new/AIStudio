@@ -38,6 +38,18 @@ describe('全功能路由清单生成器', () => {
     expect(manifest.routes.every((r: any) => r.visitPath && !r.visitPath.includes('/:'))).toBe(true)
     expect(manifest.routes.every((r: any) => r.kind === 'page' || r.kind === 'redirect')).toBe(true)
     expect(manifest.counts.visitStates).toBe(manifest.routes.length + manifest.stageTabs.length)
+    // 插件缺失态三路由（占位 pluginId 不存在）渲染「此页面不可用」提示页，正文不足空白判据：
+    // 清单须声明说明性空态，否则全路由走查按白屏记 P1（2026-12-23，规格 2026-12-23-ci-walk-leftovers）。
+    // 声明面两头卡：三条必须在册，其余页面不得借该声明躲过白屏判据。
+    expect(
+      manifest.routes.filter((r: any) => r.expectEmptyState).map((r: any) => r.name).sort(),
+    ).toEqual(['studio.pluginAgentSettings', 'studio.pluginPage', 'studio.pluginSettings'])
+    for (const name of ['studio.pluginPage', 'studio.pluginSettings', 'studio.pluginAgentSettings']) {
+      expect(manifest.routes.find((r: any) => r.name === name)?.kind, `${name} 应为页面`).toBe('page')
+    }
+    // 起始页 /home 是跳转（补丁 838：登录默认落点与起始页都落 /app）。它此前是按导航顺序改道的
+    // 空渲染页，清单按页面访问时等不到目标而超时（2026-12-23 全路由走查实录）。
+    expect(manifest.routes.find((r: any) => r.name === 'studio.start')?.kind).toBe('redirect')
   })
 
   // 2026-11-04 Windows 离线回归批固化判定口径：expect 字段四类枚举 + 声明路由真实在册

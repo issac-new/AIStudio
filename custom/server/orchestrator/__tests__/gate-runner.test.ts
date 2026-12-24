@@ -357,6 +357,22 @@ describe('派单、停等、回收', () => {
     expect((await runner.advance()).verdict).toBe('conditional')
   })
 
+  // 2026-12-23 CI 存量红定谳：Linux 上 /dev/null 被普通绑定进沙箱时 git 一启动就退出 128，两条探测都失败，
+  // 从前一律记成「工作区不是 git 仓」。仓在而 git 起不来时，证据必须照实说。
+  it('工作区是 git 仓而两条探测都失败：证据写「git 起不来」，不写「不是 git 仓」', async () => {
+    const ws = join(dir, 'ws-with-git')
+    mkdirSync(join(ws, '.git'), { recursive: true })
+    writeBoard('alpha', [['T-1', 'review', ws]])
+    const s = gitScript({ repo: false })
+    const runner = new GateRunner({ run: s.run, detect: available, kanbanHome: join(dir, 'kanban'), commands: [] })
+    await runner.advance()
+    await runner.idle()
+    expect(await runner.advance()).toMatchObject({ verdict: 'conditional', evidenceId: 'gate-T-1-nogit' })
+    const basis = lastGateRecord('T-1')?.basis ?? ''
+    expect(basis).toContain('committed=inconclusive（工作区是 git 仓，但 git 在沙箱里起不来（探测退出码 128）')
+    expect(basis).not.toContain('不是 git 仓')
+  })
+
   it('工作区不是 git 仓：存疑证据一条；之后不再重试', async () => {
     seedOne()
     const s = gitScript({ repo: false })
@@ -501,7 +517,8 @@ describe('真沙箱、真 git', () => {
     const runner = new GateRunner({ kanbanHome: join(dir, 'kanban'), commands: [] })
     await runner.advance()
     await runner.idle()
-    expect(await runner.advance()).toMatchObject({ verdict: 'pass', evidenceId: `gate-T-1-${head}`, added: true })
+    // 断言消息带上证据依据：红的时候看得到沙箱里到底判成了什么（2026-12-23 CI 存量红排查时看不到）
+    expect(await runner.advance(), lastGateRecord('T-1')?.basis).toMatchObject({ verdict: 'pass', evidenceId: `gate-T-1-${head}`, added: true })
     writeFileSync(join(repo, 'scratch.txt'), 'tmp\n')
     git('commit', '-q', '--allow-empty', '-m', 'second')
     const head2 = git('rev-parse', 'HEAD').trim()

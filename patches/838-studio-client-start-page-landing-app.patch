@@ -1,0 +1,27 @@
+diff --git a/packages/client/src/router/index.ts b/packages/client/src/router/index.ts
+index 28f1356..50ae8a0 100644
+--- a/packages/client/src/router/index.ts
++++ b/packages/client/src/router/index.ts
+@@ -7,7 +7,9 @@ import { captureProviderImport } from '@/utils/provider-import'
+ const router = createRouter({
+   history: createWebHashHistory(),
+   routes: [
+-    { path: '/home', name: 'studio.start', component: { render: () => null } },
++    // overlay[nav]: /home 起始页改为跳转 /app（与登录默认落点一致；桌面主窗口加载的也是 /home）。
++    // 上游按导航顺序启动的分支（守卫里的 studio.start）自此不再触达。
++    { path: '/home', name: 'studio.start', redirect: '/app' },
+     { path: '/studio/plugins', name: 'studio.plugins', component: () => import('@/views/StudioPluginsView.vue') },
+     { path: '/studio/plugin-settings/:pluginId/:viewId', name: 'studio.pluginSettings', component: () => import('@/views/PluginPageView.vue') },
+     { path: '/studio/plugin-agent-settings/:pluginId/:viewId?', name: 'studio.pluginAgentSettings', component: () => import('@/views/PluginPageView.vue') },
+diff --git a/packages/client/src/utils/login-redirect.ts b/packages/client/src/utils/login-redirect.ts
+index 5b9a9d7..7348228 100644
+--- a/packages/client/src/utils/login-redirect.ts
++++ b/packages/client/src/utils/login-redirect.ts
+@@ -1,4 +1,6 @@
+-const DEFAULT_LOGIN_REDIRECT = '/home'
++// overlay[nav]: 登录默认落驾驶舱总览 /app（2026-09-18 统一导航裁决）。上游 v0.8.23 起改判 /home
++// （按导航顺序启动，首项是本仓侧栏没有入口的 /person），补丁 297/298 的改判条件随之失效。
++const DEFAULT_LOGIN_REDIRECT = '/app'
+ 
+ export function resolveLoginRedirect(value: unknown): string {
+   const redirect = typeof value === 'string' ? value : ''
