@@ -1,8 +1,8 @@
 diff --git a/agent/tool_executor.py b/agent/tool_executor.py
-index 6b51a6d4..fc7f2877 100644
+index bbf796ffd00..5d171a03e5c 100644
 --- a/agent/tool_executor.py
 +++ b/agent/tool_executor.py
-@@ -209,6 +209,51 @@ def _resolve_concurrent_tool_timeout() -> float | None:
+@@ -212,6 +212,51 @@ def _resolve_concurrent_tool_timeout() -> float | None:
      )
  
  
@@ -54,7 +54,7 @@ index 6b51a6d4..fc7f2877 100644
  def _flush_session_db_after_tool_progress(agent, messages: list, *, stage: str, ahead: tuple = ()) -> bool:
      """Flush tool-call progress to the session DB before any UI sees it (a tool side effect can kill the process
      before turn-end persistence runs). ``ahead`` rows (concurrent results that finished before an earlier call) are
-@@ -467,6 +512,13 @@ class _ManagedToolResult:
+@@ -470,6 +515,13 @@ class _ManagedToolResult:
      blocked: bool
      dispatched: bool
      facts: DispatchFacts = field(default_factory=DispatchFacts)
@@ -68,7 +68,7 @@ index 6b51a6d4..fc7f2877 100644
  
  
  class _ToolTimeoutResult(str):
-@@ -1855,6 +1907,7 @@ def _publish_sequential_result(agent, messages: list, ref: _ToolCallRef, managed
+@@ -1871,6 +1923,7 @@ def _publish_sequential_result(agent, messages: list, ref: _ToolCallRef, managed
      # Multimodal dict results (_multimodal=True) are not sliceable as strings.
      _result_len = len(function_result) if isinstance(function_result, str) else len(str(function_result))
      _is_error_result, _ = _detect_tool_failure(ref.name, function_result)
@@ -76,9 +76,9 @@ index 6b51a6d4..fc7f2877 100644
      committed = _commit_tool_result(
          agent, messages, ref, function_result,
          budget=budget, tool_duration=tool_duration, is_error=_is_error_result, blocked=managed.blocked,
-@@ -1883,11 +1936,23 @@ def _publish_sequential_result(agent, messages: list, ref: _ToolCallRef, managed
+@@ -1898,11 +1951,23 @@ def _publish_sequential_result(agent, messages: list, ref: _ToolCallRef, managed
+ 
  def execute_tool_calls_sequential(agent, assistant_message, messages: list, effective_task_id: str, api_call_count: int = 0, *, finalize: bool = True) -> None:
-     from types import SimpleNamespace
      from agent.terminal_approval_batch import terminal_approval_batch, terminal_approval_runs
 -    for calls in terminal_approval_runs(agent, assistant_message.tool_calls):
 +    groups = list(terminal_approval_runs(agent, assistant_message.tool_calls))
@@ -101,7 +101,7 @@ index 6b51a6d4..fc7f2877 100644
      if finalize:
          _finalize_tool_batch(agent, messages, effective_task_id, len(assistant_message.tool_calls), _budget_for_agent(agent))
  
-@@ -1920,6 +1985,10 @@ def _execute_tool_calls_sequential(agent, assistant_message, messages: list, eff
+@@ -1935,6 +2000,10 @@ def _execute_tool_calls_sequential(agent, assistant_message, messages: list, eff
          if pc.parse_error is not None:
              if not _append_invalid_arguments_result(agent, messages, ref, pc.parse_error):
                  return
@@ -112,7 +112,7 @@ index 6b51a6d4..fc7f2877 100644
              continue
  
          tool_start_time = time.time()
-@@ -1936,6 +2005,15 @@ def _execute_tool_calls_sequential(agent, assistant_message, messages: list, eff
+@@ -1951,6 +2020,15 @@ def _execute_tool_calls_sequential(agent, assistant_message, messages: list, eff
                                            budget=_tool_budget, transform_applied=dispatch.transform_applied):
              return
  
@@ -128,7 +128,7 @@ index 6b51a6d4..fc7f2877 100644
          if agent._interrupt_requested and i < len(tool_calls):
              if not _skip_remaining_sequential(
                  agent, messages, tool_calls[i:], effective_task_id,
-@@ -1967,9 +2045,20 @@ def execute_tool_calls_segmented(agent, assistant_message, messages: list, effec
+@@ -1980,9 +2058,20 @@ def execute_tool_calls_segmented(agent, assistant_message, messages: list, effec
      if segments is None:
          segments = plan_tool_execution(agent, assistant_message.tool_calls, effective_task_id)
  
@@ -152,7 +152,7 @@ index 6b51a6d4..fc7f2877 100644
          run_segment(agent, segment_message, messages, effective_task_id, api_call_count, finalize=False)
 diff --git a/tests/agent/test_tool_fail_cascade.py b/tests/agent/test_tool_fail_cascade.py
 new file mode 100644
-index 00000000..d37ca91f
+index 00000000000..d37ca91f56c
 --- /dev/null
 +++ b/tests/agent/test_tool_fail_cascade.py
 @@ -0,0 +1,247 @@

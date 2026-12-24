@@ -31,7 +31,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable, Optional
 
-from hermes_cli.kanban_workflow import DEFAULT_STATUSES as VALID_STATUSES
+from hermes_cli.kanban_constants import (
+    DEFAULT_CLAIM_TTL_SECONDS,
+    VALID_BLOCK_KINDS,
+    VALID_INITIAL_STATUSES,
+    VALID_SORT_ORDERS,
+    VALID_STATUSES,
+)
 from hermes_cli.kanban_db_project_link import board_project_link, lookup_project, project_from_source_task
 from tools.toolsets import get_toolset_names
 from utils import unlink_files_older_than
@@ -107,11 +113,6 @@ def _git_out(cwd: Path, *args: str, timeout: int = 30) -> Optional[str]:
 
 
 # --- Constants ---
-
-VALID_INITIAL_STATUSES = {"running", "blocked"}
-
-# Typed block reasons (routing in ``_route_block``); ``None`` = legacy un-typed.
-VALID_BLOCK_KINDS = {"dependency", "needs_input", "capability", "transient"}
 
 # Same-reason block -> unblock -> re-block cycles before routing to ``triage``.
 # Counts unblock recurrences, NOT dispatcher failures (``DEFAULT_FAILURE_LIMIT``).
@@ -373,9 +374,7 @@ def _fire_dispatch_tick_hook(
         _log.debug("kanban dispatch tick hook failed: %s", exc)
 
 
-# Claim window before the next tick reclaims a running task; long workers
-# ``heartbeat_claim`` or raise it via HERMES_KANBAN_CLAIM_TTL_SECONDS.
-DEFAULT_CLAIM_TTL_SECONDS = 15 * 60
+# ``DEFAULT_CLAIM_TTL_SECONDS`` is re-exported from ``kanban_constants``.
 
 # A live PID with a heartbeat older than this is wedged and reclaimed anyway
 # (``_touch_activity`` keeps genuinely active workers fresh).
@@ -1756,19 +1755,7 @@ def get_task(conn: sqlite3.Connection, task_id: str) -> Optional[Task]:
     return Task.from_row(row) if row else None
 
 
-# Canonical sort-order mappings for ``hermes kanban list --sort``.
-# Each value is a raw SQL fragment appended after ``ORDER BY``.
-VALID_SORT_ORDERS: dict[str, str] = {
-    "created": "created_at ASC, id ASC",
-    "created-desc": "created_at DESC, id DESC",
-    "priority": "priority DESC, created_at ASC",
-    "priority-desc": "priority ASC, created_at ASC",
-    "status": "status ASC, created_at ASC",
-    "assignee": "assignee ASC, created_at ASC",
-    "title": "title ASC, id ASC",
-    "updated": "started_at DESC NULLS LAST, created_at DESC",
-    "completed-desc": "completed_at DESC NULLS LAST, id DESC",
-}
+# ``VALID_SORT_ORDERS`` is re-exported from ``kanban_constants``.
 
 
 def list_tasks(
@@ -4950,35 +4937,17 @@ def delete_task(conn: sqlite3.Connection, task_id: str) -> bool:
 
 # --- Worker context builder (what a spawned worker sees) ---
 
-def build_worker_context(conn: sqlite3.Connection, task_id: str) -> str:
+def build_worker_context(conn: sqlite3.Connection, task_id: str, *, compact: bool = False) -> str:
     """Everything a worker should read about its task: header, body,
     attachments, prior attempts, done-parent handoffs, the assignee's recent
-    work, comments. Lists are tail-capped and fields char-capped
-    (``_CTX_MAX_*``) so the prompt stays bounded on pathological boards."""
+    work, comments. Lists are tail-capped. Fields are whole unless the result is
+    over the tool-result limit, or *compact* is asked for; then each is char-capped (``_CTX_MAX_*``) and
+    says how to read the rest."""
     task = get_task(conn, task_id)
     if not task:
         raise ValueError(f"unknown task {task_id}")
-    from hermes_cli.kanban_db_context import (
-        _ctx_attachments, _ctx_comments, _ctx_header, _ctx_parent_results, _ctx_prior_attempts,
-        _ctx_role_history,
-    )
-    # One clock reading so every relative age in this rendering agrees.
-    now = int(time.time())
-    lines: list[str] = []
-    _ctx_header(lines, task)
-    _ctx_attachments(lines, list_attachments(conn, task_id))
-    _ctx_prior_attempts(lines, conn, task_id, now)
-    _ctx_parent_results(lines, conn, task_id, now)
-    _ctx_checkpoint_recap(lines, task_id, task)
-    _ctx_role_history(lines, conn, task, now)
-    _ctx_comments(lines, list_comments(conn, task_id), now)
-    # 604 交接检查点段：轮换/分叉会话留下的机械交接记录（无则空段；fail-open）
-    with contextlib.suppress(Exception):
-        from agent.handoff_checkpoint import worker_context_block
-        _ckpt_block = worker_context_block()
-        if _ckpt_block:
-            lines.append(_ckpt_block)
-    return "\n".join(lines).rstrip() + "\n"
+    from hermes_cli.kanban_db_context import render_worker_context
+    return render_worker_context(conn, task, compact=compact)
 
 
 def _ctx_checkpoint_recap(lines: list[str], task_id: str, task: Task) -> None:

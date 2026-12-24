@@ -1,8 +1,8 @@
 diff --git a/approval/gate.py b/approval/gate.py
-index d1ac546f..2abbf1ed 100644
+index 5982539150b..f8ad974edef 100644
 --- a/approval/gate.py
 +++ b/approval/gate.py
-@@ -1224,6 +1224,22 @@ def _smart_gate(spec: _GateSpec, command: str, description: str, pattern_key: st
+@@ -1451,6 +1451,22 @@ def _smart_gate(spec: _GateSpec, command: str, description: str, pattern_key: st
      verdict = _smart_verdict(command, description, pattern_key, pattern_keys, session_key)
      if verdict == "approve":
          _reset_denials(session_key)
@@ -26,10 +26,10 @@ index d1ac546f..2abbf1ed 100644
          return {"approved": True, "message": None, "smart_approved": True, "description": description}, False
      if verdict != "deny":
 diff --git a/gateway/run.py b/gateway/run.py
-index 18e023d8..cf5ff7e6 100644
+index 989cd44d174..4482e4645ee 100644
 --- a/gateway/run.py
 +++ b/gateway/run.py
-@@ -1511,8 +1511,25 @@ def _multiplex_profile_homes(config: object) -> list[tuple[str, Path]]:
+@@ -1509,8 +1509,25 @@ def _multiplex_profile_homes(config: object) -> list[tuple[str, Path]]:
      reserved = getattr(config, "_runtime_profile_homes", None)
      if reserved is not None:
          return list(reserved)
@@ -57,7 +57,7 @@ index 18e023d8..cf5ff7e6 100644
  
  
  def _cron_tick_profile_homes(config: object) -> list[tuple[str, Path]]:
-@@ -1588,8 +1605,14 @@ def _handoff_watch_scopes(runner: object) -> list:
+@@ -1586,8 +1603,14 @@ def _handoff_watch_scopes(runner: object) -> list:
      try:
          config = getattr(runner, "config", None)
          if config is not None and getattr(config, "multiplex_profiles", False):
@@ -74,7 +74,7 @@ index 18e023d8..cf5ff7e6 100644
                  scopes.append((name, home))
      except Exception:
 diff --git a/hermes_cli/followups.py b/hermes_cli/followups.py
-index ff717a76..3195bd19 100644
+index ff717a7630f..3195bd1983d 100644
 --- a/hermes_cli/followups.py
 +++ b/hermes_cli/followups.py
 @@ -108,6 +108,10 @@ def _save(state: FollowupState) -> bool:
@@ -89,13 +89,13 @@ index ff717a76..3195bd19 100644
          return True
      except Exception as exc:  # pragma: no cover - defensive
 diff --git a/tools/calls.py b/tools/calls.py
-index 5c1ccdc1..8e2bd594 100644
+index 2585a0aed6b..1b6300afb11 100644
 --- a/tools/calls.py
 +++ b/tools/calls.py
-@@ -275,6 +275,27 @@ def _pre_dispatch_guards(function_name: str, function_args: dict[str, Any], skip
-             logger.debug("pre_tool_call hook error: %s", _hook_err)
-         if block_message is not None:
-             return function_args, (tool_error(block_message), "plugin_block", block_message)
+@@ -285,6 +285,27 @@ def _pre_dispatch_guards(function_name: str, function_args: dict[str, Any], skip
+             # hook's instruction to the agent.
+             block_message = elide(block_message, DEFAULT_RESULT_SIZE_CHARS)
+             return function_args, (json.dumps({"error": block_message}, ensure_ascii=False), "plugin_block", block_message)
 +    # Action 契约确定性门禁 (P1-2b impl-3, kanban t_cc655ecb)。落点 A:
 +    # plugin pre_tool_call hook 之后、ACP edit approval 之前。gate_tool_call
 +    # 内部按 action_gate.mode 分流: enforce -> 返回 block message 真实阻断;

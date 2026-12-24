@@ -1,16 +1,16 @@
 diff --git a/approval/gate.py b/approval/gate.py
-index 673ee997..d1ac546f 100644
+index 44e312c345c..5982539150b 100644
 --- a/approval/gate.py
 +++ b/approval/gate.py
-@@ -17,6 +17,7 @@ import importlib
- import logging
+@@ -18,6 +18,7 @@ import logging
  import os
  import threading
+ from copy import deepcopy
 +import uuid
  from typing import Any, Callable, Iterable, Optional
  
  from utils import env_var_enabled, is_truthy_value
-@@ -71,6 +72,17 @@ _permanent_approved_by_home: dict[str, set] = {}
+@@ -87,6 +88,17 @@ _permanent_approved_by_home: dict[str, set] = {}
  _denial_tally: dict[str, int] = {}
  _DENIAL_TALLY_MAX_SESSIONS = 256
  
@@ -28,7 +28,7 @@ index 673ee997..d1ac546f 100644
  
  def _get_denial_breaker_threshold() -> int:
      """``approvals.denial_breaker_threshold``: default 3; 0 or negative disables."""
-@@ -148,20 +160,58 @@ def unregister_gateway_notify(session_key: str) -> None:
+@@ -164,11 +176,44 @@ def unregister_gateway_notify(session_key: str) -> None:
              _gateway_queues.pop(session_key, None)
  
  
@@ -67,16 +67,18 @@ index 673ee997..d1ac546f 100644
  def resolve_gateway_approval(session_key: str, choice: str,
                               resolve_all: bool = False,
                               reason: Optional[str] = None,
--                             request_id: Optional[str] = None) -> int:
-+                             request_id: Optional[str] = None,
+                              request_id: Optional[str] = None,
+-                             include: Optional[list] = None) -> int:
++                             include: Optional[list] = None,
 +                             actor_id: Any = None) -> int:
      """Unblock waiting agent thread(s) from the gateway's /approve or /deny handler.
  
      *resolve_all* resolves every pending approval (``/approve all``); otherwise the oldest
-     (FIFO) or the one matching *request_id*. *reason* is the ``/deny <reason>`` free text,
--    relayed to the agent in the BLOCKED message. Returns the number resolved.
-+    relayed to the agent in the BLOCKED message. *actor_id*（卡片面透传签署人）参与双签
-+    步进（批二 mxid 桥）；无 actor 的调用面 consent 仍不放行。 Returns the number resolved.
+@@ -176,11 +221,16 @@ def resolve_gateway_approval(session_key: str, choice: str,
+     relayed to the agent in the BLOCKED message. *include* (1-based): a batched card's kept jobs.
+     Returns the number resolved. A non-deny *include* must name jobs of the ONE card answered: with
+     *resolve_all*, or a number that card does not list, it raises ``ValueError`` and settles nothing.
++    *actor_id*（卡片面透传签署人）参与双签步进（批二 mxid 桥）；无 actor 的调用面 consent 仍不放行。
 +
 +    Entries marked ``dual_sign_required`` (outcome policy high+one-way) release only via the
 +    mxid bridge's two-distinct-role consents (see ``_dual_sign_hold``); deny settles as usual.
@@ -86,13 +88,13 @@ index 673ee997..d1ac546f 100644
      # gates read ``entry.result`` directly, so an alias of "once" must already be "once" here.
      choice = canonical_approval_choice(choice)
 +    actor = str(actor_id).strip() if actor_id is not None and str(actor_id).strip() else None
-     with _lock:
+     with _lock:  # the card checked is the card settled: one critical section
          queue = _gateway_queues.get(session_key)
-         if not queue:
-@@ -177,17 +227,26 @@ def resolve_gateway_approval(session_key: str, choice: str,
-             queue.clear()
-         else:
-             targets = [queue.pop(0)]
+         entry = _entry_for_request(session_key, request_id) if request_id else None
+@@ -192,19 +242,28 @@ def resolve_gateway_approval(session_key: str, choice: str,
+             raise ValueError(f"a job selection names jobs of the one card answered, not {sorted(include)}")
+         for target in targets:
+             queue.remove(target)
 +        released: list = []
 +        held: list = []
 +        for target in targets:
@@ -109,16 +111,18 @@ index 673ee997..d1ac546f 100644
          # choice acked to the client here can never be popped-and-lost as a timeout (#112548).
 -        for entry in targets:
 +        for entry in released:
-             entry.result = choice
+             entry.result = _settled_choice(entry, choice)
              if reason:
                  entry.reason = reason
+             if include is not None:  # [] = every job unticked: keeps none, never "all of them"
+                 entry.include = list(include)
              entry.event.set()
 -    return len(targets)
 +    return len(released)
  
  
- def _entry_for_request(session_key: str, request_id: Optional[str]):
-@@ -255,7 +314,9 @@ def resolve_gateway_approval_card(session_key: str, choice: str, request_id: Opt
+ def _settled_choice(entry, choice: str) -> str:
+@@ -291,7 +350,9 @@ def resolve_gateway_approval_card(session_key: str, choice: str, request_id: Opt
              if not may_answer(target.authority, actor_id, admin_ids, extra, approval_commands(choice),
                                admitted=admitted):
                  return 0
@@ -129,7 +133,7 @@ index 673ee997..d1ac546f 100644
  
  
  def withdraw_gateway_approval(session_key: str, request_id: str, cause: str) -> bool:
-@@ -680,8 +741,12 @@ def _should_defer_approval() -> bool:
+@@ -896,8 +957,12 @@ def _should_defer_approval() -> bool:
  
  
  def _record_deferred_approval(*, session_key: str, request_id: str, tool: str,
@@ -144,7 +148,7 @@ index 673ee997..d1ac546f 100644
      try:
          from hermes_cli.followups import capture_route
          from tools.deferred_calls import record_deferred
-@@ -698,6 +763,8 @@ def _record_deferred_approval(*, session_key: str, request_id: str, tool: str,
+@@ -914,6 +979,8 @@ def _record_deferred_approval(*, session_key: str, request_id: str, tool: str,
              preview=preview,
              risk=risk,
              route=route,
@@ -153,7 +157,7 @@ index 673ee997..d1ac546f 100644
          )
      except Exception:  # noqa: BLE001 - deferral must never break the approval gate
          logger.debug("deferred approval record failed; falling back to deny", exc_info=True)
-@@ -1120,6 +1187,28 @@ _ACTION_GATE = _GateSpec(
+@@ -1347,6 +1414,28 @@ _ACTION_GATE = _GateSpec(
  )
  
  
@@ -182,7 +186,7 @@ index 673ee997..d1ac546f 100644
  def _smart_gate(spec: _GateSpec, command: str, description: str, pattern_key: str,
                  pattern_keys: list[str], session_key: str, *,
                  human_present: bool) -> tuple[dict | None, bool]:
-@@ -1182,6 +1271,12 @@ def _ask_human(spec: _GateSpec, *, command: str, description: str,
+@@ -1465,6 +1554,12 @@ def _ask_human(spec: _GateSpec, *, command: str, description: str,
      """
      from agent.redact import redact_approval_display
  
@@ -195,18 +199,18 @@ index 673ee997..d1ac546f 100644
      smart_denied = False
      manual_only = not SMART_MANUAL_ONLY_DESCRIPTIONS.isdisjoint(pattern_keys)
      if smart and not manual_only:
-@@ -1193,7 +1288,9 @@ def _ask_human(spec: _GateSpec, *, command: str, description: str,
+@@ -1476,7 +1571,9 @@ def _ask_human(spec: _GateSpec, *, command: str, description: str,
      # A command the scanners could not read to the end is approved one run at a time: a session or
      # always grant on its key would wave through every later command that trips the scan budget.
-     # A manual-only class (an osascript program that can discard unsaved work) is one run too.
--    one_shot = smart_denied or manual_only or _SCAN_INCOMPLETE_DESCRIPTION in pattern_keys
+     # A manual-only class (an osascript program that can discard unsaved work) is one run too, as is ``once_only``.
+-    one_shot = once_only or smart_denied or manual_only or _SCAN_INCOMPLETE_DESCRIPTION in pattern_keys
 +    # An outcome-policy ask is one run too (审查 M3)：the outcome guard never consults the
 +    # session/always stores, so offering those options would only mislead the answerer.
-+    one_shot = smart_denied or manual_only or _SCAN_INCOMPLETE_DESCRIPTION in pattern_keys or outcome_ask
-     allow_permanent = not one_shot
- 
-     def deny(template: str, outcome: str, **fmt) -> dict:
-@@ -1217,6 +1314,11 @@ def _ask_human(spec: _GateSpec, *, command: str, description: str,
++    one_shot = once_only or smart_denied or manual_only or _SCAN_INCOMPLETE_DESCRIPTION in pattern_keys or outcome_ask
+     # Opt-in (approvals.shared_chat_always: false): a shared chat with request-scoped approvers grants
+     # at most this chat's session, so no Always rule lets every later member's identical command through.
+     allow_permanent = not one_shot and not ((is_gateway or is_ask) and _shared_chat_withholds_always())
+@@ -1509,6 +1606,11 @@ def _ask_human(spec: _GateSpec, *, command: str, description: str,
                  choice, pattern_key, session_key, "/".join(sorted(CONSENT_ANSWERS)))
              return _denied(_UNRECOGNIZED_ANSWER, pattern_key=pattern_key,
                             description=description, outcome="unrecognized_answer", noun=spec.noun)
@@ -215,19 +219,17 @@ index 673ee997..d1ac546f 100644
 +        # 放行的必经点：outcome high+one-way 双签条目一面一人不能放行。
 +        if outcome_mark and outcome_mark.get("dual_sign"):
 +            return _outcome_dual_sign_surface_refusal(description, pattern_key, spec.noun)
+         if effect is not None and (stale := effect.stale_answer()):  # its account changed: grants nothing
+             return _denied(stale, pattern_key=pattern_key, description=description, outcome="blocked", noun=spec.noun)
          # A smart-DENY owner override or a manual-only class is always one operation, even if an older
-         # client returns "session" or "always".
-         if not one_shot:
-@@ -1257,8 +1359,20 @@ def _ask_human(spec: _GateSpec, *, command: str, description: str,
-                 "allow_permanent": not one_shot,
-                 "allow_session": not one_shot,
-             }
+@@ -1556,6 +1658,18 @@ def _ask_human(spec: _GateSpec, *, command: str, description: str,
+                                             for job in jobs or ()]))
+             # Typed rule an expired card may still save for next time (approval/expired_rules.py).
+             data.update(rule_proposal_field(pattern_keys, allow_permanent=allow_permanent, kind=spec.noun))
 +            # 复审 M1 前置修复：deferred 分支此前引用不存在的 ``entry``（上游 latent
 +            # NameError，一触达即炸守卫）。request_id 在此预置——_ApprovalEntry 的
 +            # setdefault 便沿用同值，deferred 记录与审批条目的 request_id 保真对齐。
 +            data.setdefault("request_id", uuid.uuid4().hex)
-             if smart_denied:
-                 data["smart_denied"] = True
 +            if outcome_mark:
 +                # 批一 Task 11：审批条目随带合同引用（owner/verifier 供双签面点名，审查 I1）；
 +                # high+one-way 格另标 dual_sign_required——gateway 面对该标记 deny-only，
@@ -236,10 +238,10 @@ index 673ee997..d1ac546f 100644
 +                if outcome_mark.get("dual_sign"):
 +                    data["dual_sign_required"] = True
 +                    data["dual_sign_reason"] = outcome_mark.get("reason") or ""
-             decision = _await_gateway_decision(session_key, notify_cb, data, surface="gateway", identity=command)
-             if decision.get("notify_failed"):
-                 return _denied(spec.notify_failed, pattern_key=pattern_key,
-@@ -1280,10 +1394,13 @@ def _ask_human(spec: _GateSpec, *, command: str, description: str,
+             # Neither a once-only answer nor a card read from another account record shares a parallel call's prompt;
+             # nor does a job card (two cards naming one job can list different jobs: a follower would adopt the other's ticks).
+             decision = _await_gateway_decision(session_key, notify_cb, data, surface="gateway",
+@@ -1581,10 +1695,13 @@ def _ask_human(spec: _GateSpec, *, command: str, description: str,
                  if _should_defer_approval():
                      deferred_rec = _record_deferred_approval(
                          session_key=session_key,
@@ -256,7 +258,7 @@ index 673ee997..d1ac546f 100644
                      )
                      if deferred_rec is not None:
                          return _deferred_approval_result(
-@@ -1508,6 +1625,95 @@ def _floor_block(command: str, *, sudo_guard: bool = False) -> dict | None:
+@@ -1818,6 +1935,95 @@ def _floor_block(command: str, *, sudo_guard: bool = False) -> dict | None:
      return _user_deny_block(command)
  
  
@@ -352,7 +354,7 @@ index 673ee997..d1ac546f 100644
  def check_dangerous_command(command: str, env_type: str,
                              approval_callback=None,
                              has_host_access: bool = False) -> dict:
-@@ -1595,6 +1801,12 @@ def _command_guards(command: str, env_type: str, approval_callback, has_host_acc
+@@ -1911,6 +2117,12 @@ def _command_guards(command: str, env_type: str, approval_callback, has_host_acc
      if (floor := _floor_verdict(command, env_type, has_host_access)) is not None:
          return floor
  
@@ -366,7 +368,7 @@ index 673ee997..d1ac546f 100644
          # health: allow PLC0415 -- moved as-is from check_all_command_guards; the batch module reaches back into approval.gate
          from agent.terminal_approval_batch import consume_prepared_guard
 diff --git a/tools/approval_ledger.py b/tools/approval_ledger.py
-index 40691332..aa04f388 100644
+index 406913325f5..aa04f388738 100644
 --- a/tools/approval_ledger.py
 +++ b/tools/approval_ledger.py
 @@ -87,6 +87,24 @@ def record_approval_decision(
@@ -395,7 +397,7 @@ index 40691332..aa04f388 100644
              "recordType": record_type,
              "tool": str(tool),
 diff --git a/tools/deferred_calls.py b/tools/deferred_calls.py
-index 281451f3..695e4ef3 100644
+index 281451f3cbf..695e4ef38d1 100644
 --- a/tools/deferred_calls.py
 +++ b/tools/deferred_calls.py
 @@ -80,10 +80,15 @@ def record_deferred(
@@ -428,7 +430,7 @@ index 281451f3..695e4ef3 100644
      if len(records) > MAX_RECORDS:
 diff --git a/tools/outcome_policy.py b/tools/outcome_policy.py
 new file mode 100644
-index 00000000..a1492418
+index 00000000000..a149241895c
 --- /dev/null
 +++ b/tools/outcome_policy.py
 @@ -0,0 +1,429 @@

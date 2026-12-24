@@ -1,5 +1,5 @@
 diff --git a/gateway/config.py b/gateway/config.py
-index a4551868..4aba0a7a 100644
+index a45518682c6..4aba0a7a9e6 100644
 --- a/gateway/config.py
 +++ b/gateway/config.py
 @@ -16,6 +16,8 @@ from enum import Enum
@@ -53,7 +53,7 @@ index a4551868..4aba0a7a 100644
              max_concurrent_sessions=max_concurrent_sessions,
              unauthorized_dm_behavior=_normalize_choice(data.get("unauthorized_dm_behavior"), UNAUTHORIZED_DM_BEHAVIORS, "pair"),
 diff --git a/gateway/shutdown_watchdog.py b/gateway/shutdown_watchdog.py
-index d7c88fba..e6c797aa 100644
+index d7c88fbae2a..e6c797aaace 100644
 --- a/gateway/shutdown_watchdog.py
 +++ b/gateway/shutdown_watchdog.py
 @@ -46,6 +46,15 @@ DEFAULT_LOOP_WATCHDOG_TIMEOUT_S = 10.0
@@ -155,7 +155,7 @@ index d7c88fba..e6c797aa 100644
      ``_FIRE_FORENSICS_BUDGET_S``, so a Python-level stall (wedged log handler, stalled disk) costs
      the forensics, not the exit (#148527).  Returns False when a ``stop()`` won the race against
 diff --git a/tests/gateway/test_loop_liveness_watchdog.py b/tests/gateway/test_loop_liveness_watchdog.py
-index 54e073cb..5b290509 100644
+index e53637e1151..d4ac69e060e 100644
 --- a/tests/gateway/test_loop_liveness_watchdog.py
 +++ b/tests/gateway/test_loop_liveness_watchdog.py
 @@ -5,6 +5,7 @@ from __future__ import annotations
@@ -184,60 +184,7 @@ index 54e073cb..5b290509 100644
  def test_loop_liveness_watchdog_stop_during_dump_disarms_hard_exit():
      loop = MagicMock(spec=asyncio.AbstractEventLoop)
      handle_ready = threading.Event()
-@@ -312,22 +324,34 @@ def test_gateway_config_loop_watchdog_tuning_round_trip():
-     assert default.loop_watchdog_probe_interval_s == 30.0
-     assert default.loop_watchdog_probe_timeout_s == 10.0
-     assert default.loop_watchdog_max_strikes == 3
-+    assert default.loop_watchdog_hostile_load_factor == 2.0
-+    assert default.loop_watchdog_hostile_load_deferrals == 10
- 
--    # Explicit values round-trip
-+    # Explicit values round-trip (incl. hostile-load deferral knobs)
-     cfg = GatewayConfig.from_dict(
-         {
-             "loop_watchdog_probe_interval_s": 45,
-             "loop_watchdog_probe_timeout_s": 15,
-             "loop_watchdog_max_strikes": 12,
-+            "loop_watchdog_hostile_load_factor": 3.5,
-+            "loop_watchdog_hostile_load_deferrals": 25,
-         }
-     )
-     assert cfg.loop_watchdog_probe_interval_s == 45.0
-     assert cfg.loop_watchdog_probe_timeout_s == 15.0
-     assert cfg.loop_watchdog_max_strikes == 12
-+    assert cfg.loop_watchdog_hostile_load_factor == 3.5
-+    assert cfg.loop_watchdog_hostile_load_deferrals == 25
-     d = cfg.to_dict()
-     assert d["loop_watchdog_probe_interval_s"] == 45.0
-     assert d["loop_watchdog_probe_timeout_s"] == 15.0
-     assert d["loop_watchdog_max_strikes"] == 12
-+    assert d["loop_watchdog_hostile_load_factor"] == 3.5
-+    assert d["loop_watchdog_hostile_load_deferrals"] == 25
-+
-+    # 0 deferrals disables the tolerance entirely and round-trips
-+    off = GatewayConfig.from_dict({"loop_watchdog_hostile_load_deferrals": 0})
-+    assert off.loop_watchdog_hostile_load_deferrals == 0
- 
-     # Nested gateway.* form honored
-     nested = GatewayConfig.from_dict(
-@@ -336,12 +360,16 @@ def test_gateway_config_loop_watchdog_tuning_round_trip():
-                 "loop_watchdog_probe_interval_s": 60,
-                 "loop_watchdog_probe_timeout_s": 20,
-                 "loop_watchdog_max_strikes": 20,
-+                "loop_watchdog_hostile_load_factor": 4.0,
-+                "loop_watchdog_hostile_load_deferrals": 40,
-             }
-         }
-     )
-     assert nested.loop_watchdog_probe_interval_s == 60.0
-     assert nested.loop_watchdog_probe_timeout_s == 20.0
-     assert nested.loop_watchdog_max_strikes == 20
-+    assert nested.loop_watchdog_hostile_load_factor == 4.0
-+    assert nested.loop_watchdog_hostile_load_deferrals == 40
- 
-     # Malformed / degenerate values fall back to safe defaults
-     clamped = GatewayConfig.from_dict(
-@@ -349,11 +377,15 @@ def test_gateway_config_loop_watchdog_tuning_round_trip():
+@@ -233,11 +245,72 @@ def test_gateway_config_loop_watchdog_malformed_tuning_falls_back():
              "loop_watchdog_probe_interval_s": 0,
              "loop_watchdog_probe_timeout_s": -5,
              "loop_watchdog_max_strikes": 0,
@@ -250,15 +197,70 @@ index 54e073cb..5b290509 100644
      assert clamped.loop_watchdog_max_strikes == 3
 +    assert clamped.loop_watchdog_hostile_load_factor == 2.0
 +    assert clamped.loop_watchdog_hostile_load_deferrals == 10
++
++def test_gateway_config_loop_watchdog_hostile_load_knobs_round_trip():
++    """Hostile-load deferral knobs (overlay 826): defaults, explicit round-trip, 0 disables, nested form."""
++    from gateway.config import GatewayConfig  # 本地导入：上游 v1.1.0 删掉两条旧测试后文件头不再导入它
++
++    # Defaults
++    default = GatewayConfig.from_dict({})
++    assert default.loop_watchdog is True
++    assert default.loop_watchdog_probe_interval_s == 30.0
++    assert default.loop_watchdog_probe_timeout_s == 10.0
++    assert default.loop_watchdog_max_strikes == 3
++    assert default.loop_watchdog_hostile_load_factor == 2.0
++    assert default.loop_watchdog_hostile_load_deferrals == 10
++
++    # Explicit values round-trip (incl. hostile-load deferral knobs)
++    cfg = GatewayConfig.from_dict(
++        {
++            "loop_watchdog_probe_interval_s": 45,
++            "loop_watchdog_probe_timeout_s": 15,
++            "loop_watchdog_max_strikes": 12,
++            "loop_watchdog_hostile_load_factor": 3.5,
++            "loop_watchdog_hostile_load_deferrals": 25,
++        }
++    )
++    assert cfg.loop_watchdog_probe_interval_s == 45.0
++    assert cfg.loop_watchdog_probe_timeout_s == 15.0
++    assert cfg.loop_watchdog_max_strikes == 12
++    assert cfg.loop_watchdog_hostile_load_factor == 3.5
++    assert cfg.loop_watchdog_hostile_load_deferrals == 25
++    d = cfg.to_dict()
++    assert d["loop_watchdog_probe_interval_s"] == 45.0
++    assert d["loop_watchdog_probe_timeout_s"] == 15.0
++    assert d["loop_watchdog_max_strikes"] == 12
++    assert d["loop_watchdog_hostile_load_factor"] == 3.5
++    assert d["loop_watchdog_hostile_load_deferrals"] == 25
++
++    # 0 deferrals disables the tolerance entirely and round-trips
++    off = GatewayConfig.from_dict({"loop_watchdog_hostile_load_deferrals": 0})
++    assert off.loop_watchdog_hostile_load_deferrals == 0
++
++    # Nested gateway.* form honored
++    nested = GatewayConfig.from_dict(
++        {
++            "gateway": {
++                "loop_watchdog_probe_interval_s": 60,
++                "loop_watchdog_probe_timeout_s": 20,
++                "loop_watchdog_max_strikes": 20,
++                "loop_watchdog_hostile_load_factor": 4.0,
++                "loop_watchdog_hostile_load_deferrals": 40,
++            }
++        }
++    )
++    assert nested.loop_watchdog_probe_interval_s == 60.0
++    assert nested.loop_watchdog_probe_timeout_s == 20.0
++    assert nested.loop_watchdog_max_strikes == 20
++    assert nested.loop_watchdog_hostile_load_factor == 4.0
++    assert nested.loop_watchdog_hostile_load_deferrals == 40
  
  def test_gateway_config_loop_watchdog_nonfinite_values_degrade():
      """NaN/Inf tuning values fall back to defaults instead of reaching the
-@@ -844,3 +876,98 @@ def test_shutdown_watchdog_drains_through_the_shared_bounded_drain(monkeypatch):
-     watchdog.arm_shutdown_watchdog(0.01, exit_code=7)
-     assert done.wait(timeout=5.0)
-     assert calls == ["drain:1.0", "mark", "exit:7"]
-+
-+
+@@ -712,3 +785,96 @@ def test_liveness_kill_survives_a_worker_thread_failing_to_build(tmp_path, monke
+         snapshot = _dump_snapshot(tmp_path)
+         assert "host_memory_pressure" not in snapshot and snapshot["strikes"] == 1
+         assert _sentinel(tmp_path)["exit_reason"] == "loop_liveness_watchdog"
 +
 +
 +def test_loop_liveness_watchdog_defers_kill_under_hostile_load():

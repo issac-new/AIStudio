@@ -1,8 +1,8 @@
 diff --git a/hermes_cli/skills_hub.py b/hermes_cli/skills_hub.py
-index e992eb8a..df2fd1e4 100644
+index 230bf52a5ac..803c9391073 100644
 --- a/hermes_cli/skills_hub.py
 +++ b/hermes_cli/skills_hub.py
-@@ -290,7 +290,18 @@ def _resolve_short_name(name: str, sources, console: Console, attempt: Optional[
+@@ -304,7 +304,18 @@ def _resolve_short_name(name: str, sources, console: Console, attempt: Optional[
  def _resolve_source_meta_and_bundle(identifier: str, sources):
      """(meta, bundle, source) from ONE adapter — mixing skills.sh metadata with a ClawHub zip of
      a same-named skill once showed the wrong SKILL.md. Falls back to the first meta-only hit.
@@ -21,23 +21,44 @@ index e992eb8a..df2fd1e4 100644
      first_meta = None
      first_meta_source = None
      for src in sources:
-@@ -857,6 +868,13 @@ def _registry_prefixes() -> tuple:
+@@ -911,6 +922,17 @@ def _install_bundled(c: Console, name: str, invalidate_cache: bool) -> tuple:
+     return SimpleNamespace(name=name, source="bundled"), "success", True
  
  
- def _registry_from_identifier(identifier: str) -> str:
++def _registry_from_identifier(identifier: str) -> str:
 +    # overlay[737] 先走统一解析器（前缀表与其保持单一事实源）；解析器有意排除
-+    # 的形态（well-known 裸 URL、index.json）回落原有判定——除 nacos:// 由
-+    # unresolved 变为具名 nacos 外，其余标识符映射等价不变。
++    # 的形态（well-known 裸 URL、index.json）回落上游判定（搜索面共用的
++    # registry_from_identifier）——除 nacos:// 由 unresolved 变为具名 nacos 外，
++    # 其余标识符映射等价不变。
++    from tools.skills_hub_search import registry_from_identifier
 +    from tools.skills_hub_uri import parse_skill_uri
 +    parsed = parse_skill_uri(identifier)
 +    if parsed is not None:
 +        return parsed[0]
-     lowered = identifier.lower()
-     if lowered.startswith(("http://", "https://")) and "/.well-known/skills/" in lowered:
-         return "well-known"
++    return registry_from_identifier(identifier)
+ def _record_skill_install(identifier: str, bundle, outcome: str, attempt: Optional[dict] = None,
+                           error: Optional[BaseException] = None) -> None:
+     """One shared-metrics extension install: official optional skills are the catalog, URL skills
+@@ -1040,7 +1062,6 @@ def _install_skill(identifier: str, category: str, force: bool, c: Console, skip
+     from tools.skills_hub_install import bundle_content_hash
+     from tools.skills_hub import ensure_hub_dirs, skills_hub_http_session
+     from tools.skills_hub_install import discard_quarantine, install_from_quarantine, quarantine_bundle
+-    from tools.skills_hub_search import registry_from_identifier
+     from tools.skills_guard import should_allow_install
+     ensure_hub_dirs()
+     from tools.skills_sync_bundled_ops import bundled_skill_for_install
+@@ -1070,7 +1091,7 @@ def _install_skill(identifier: str, category: str, force: bool, c: Console, skip
+     if _matched_source is not None:
+         attempt["registry"] = _matched_source.source_id() or "other"
+     elif attempt.get("registry") == "unresolved":
+-        attempt["registry"] = registry_from_identifier(identifier)
++        attempt["registry"] = _registry_from_identifier(identifier)
+     if not bundle:
+         attempt["failure_class"] = _print_fetch_failure(c, sources, identifier, meta=meta, source=_matched_source)
+         return None, "failed", False
 diff --git a/tests/tools/test_skills_hub_uri.py b/tests/tools/test_skills_hub_uri.py
 new file mode 100644
-index 00000000..3521923a
+index 00000000000..3521923ad30
 --- /dev/null
 +++ b/tests/tools/test_skills_hub_uri.py
 @@ -0,0 +1,73 @@
@@ -116,7 +137,7 @@ index 00000000..3521923a
 +    assert parse_skill_uri("official/Foo Bar") == ("official", "official/Foo Bar")
 diff --git a/tools/skills_hub_uri.py b/tools/skills_hub_uri.py
 new file mode 100644
-index 00000000..033080c1
+index 00000000000..033080c13b1
 --- /dev/null
 +++ b/tools/skills_hub_uri.py
 @@ -0,0 +1,68 @@

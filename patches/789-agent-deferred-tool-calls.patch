@@ -1,9 +1,9 @@
 diff --git a/agent/turn_tool_round.py b/agent/turn_tool_round.py
-index 3f72fcbd..f187aa6d 100644
+index b58af8236be..bb987f1a789 100644
 --- a/agent/turn_tool_round.py
 +++ b/agent/turn_tool_round.py
-@@ -54,6 +54,28 @@ def _fill_missing_call_ids(agent: Any, tool_calls: Any) -> None:
-             tc.id = agent._deterministic_call_id(tc.function.name, tc.function.arguments, index)
+@@ -46,6 +46,28 @@ class ToolRoundVerdict:
+     result: Optional[dict[str, Any]] = None
  
  
 +def _detect_deferred_tool_call(messages: Any) -> Optional[str]:
@@ -31,7 +31,7 @@ index 3f72fcbd..f187aa6d 100644
  def run_tool_round(
      agent: Any, *, assistant_message: Any, finish_reason: Any, messages: Any,
      conversation_history: Any, api_call_count: Any, effective_task_id: Any, user_message: Any,
-@@ -191,6 +213,15 @@ def run_tool_round(
+@@ -182,6 +204,15 @@ def run_tool_round(
  
      finish_tool_round(agent)
  
@@ -48,10 +48,10 @@ index 3f72fcbd..f187aa6d 100644
          # Tool result (or its dispatch record) could not be made canonical: never send the in-memory
          # result to the model or project later events from this turn. Explain here: an empty reply over
 diff --git a/approval/gate.py b/approval/gate.py
-index 4c62e36e..673ee997 100644
+index 7378220c7d2..44e312c345c 100644
 --- a/approval/gate.py
 +++ b/approval/gate.py
-@@ -663,6 +663,69 @@ def _user_summary(outcome: str, noun: str = "command") -> str:
+@@ -879,6 +879,69 @@ def _user_summary(outcome: str, noun: str = "command") -> str:
      return t(key, noun=noun_text, window=window)
  
  
@@ -121,7 +121,7 @@ index 4c62e36e..673ee997 100644
  def _denied(message: str, *, pattern_key: str, description: str, outcome: str, noun: str = "command",
              **extra) -> dict:
      """Standard non-consent result: the agent must not retry or rephrase. ``user_summary`` is the
-@@ -1211,6 +1274,22 @@ def _ask_human(spec: _GateSpec, *, command: str, description: str,
+@@ -1512,6 +1575,22 @@ def _ask_human(spec: _GateSpec, *, command: str, description: str,
                              reason=f"approval was withdrawn before the user answered ({decision['cancelled']})",
                              reason_addendum="", timeout_addendum="", deny_reason=None)
              if not decision["resolved"]:
@@ -145,10 +145,10 @@ index 4c62e36e..673ee997 100644
                              reason_addendum="", timeout_addendum=" Silence is not consent.",
                              deny_reason=deny_reason)
 diff --git a/gateway/run.py b/gateway/run.py
-index 448e087a..18e023d8 100644
+index 6c5b0c3b68d..989cd44d174 100644
 --- a/gateway/run.py
 +++ b/gateway/run.py
-@@ -1989,6 +1989,7 @@ from gateway.run_inbound_media import observed_media_text
+@@ -1988,6 +1988,7 @@ from gateway.run_inbound_media import observed_media_text
  from gateway.run_goals import GatewayGoalsMixin
  from gateway.run_followups import GatewayFollowupsMixin
  from gateway.run_dreaming import GatewayDreamingMixin
@@ -156,7 +156,7 @@ index 448e087a..18e023d8 100644
  from gateway.run_agent_cache import GatewayAgentCacheMixin
  from gateway.run_profile_reconcile import GatewayProfileReconcileMixin
  from gateway.run_plugin_rewire import GatewayPluginRewireMixin
-@@ -3077,7 +3078,7 @@ class GatewayRunner(
+@@ -3076,7 +3077,7 @@ class GatewayRunner(
      GatewayAuthorizationMixin, GatewayKanbanWatchersMixin, GatewaySlashCommandsMixin,
      GatewayVoiceMixin, GatewayAdapterLifecycleMixin, GatewayTopicThreadsMixin, GatewayTurnMixin,
      GatewayShutdownMixin, GatewayBusySessionMixin, GatewayConfigLoadersMixin, GatewayStartupMixin,
@@ -167,7 +167,7 @@ index 448e087a..18e023d8 100644
  
 diff --git a/gateway/run_deferred.py b/gateway/run_deferred.py
 new file mode 100644
-index 00000000..c7ec3441
+index 00000000000..c7ec3441984
 --- /dev/null
 +++ b/gateway/run_deferred.py
 @@ -0,0 +1,119 @@
@@ -291,7 +291,7 @@ index 00000000..c7ec3441
 +            with suppress(Exception):
 +                pass
 diff --git a/gateway/run_startup.py b/gateway/run_startup.py
-index aa518a6e..e47399b7 100644
+index 9ef3d579393..2e1d4e0b34a 100644
 --- a/gateway/run_startup.py
 +++ b/gateway/run_startup.py
 @@ -1630,7 +1630,7 @@ class GatewayStartupMixin:
@@ -305,7 +305,7 @@ index aa518a6e..e47399b7 100644
  
 diff --git a/tests/agent/test_turn_tool_round_deferred.py b/tests/agent/test_turn_tool_round_deferred.py
 new file mode 100644
-index 00000000..4fc168d3
+index 00000000000..4fc168d3add
 --- /dev/null
 +++ b/tests/agent/test_turn_tool_round_deferred.py
 @@ -0,0 +1,41 @@
@@ -352,7 +352,7 @@ index 00000000..4fc168d3
 +    assert _detect_deferred_tool_call(messages) == "id9"
 diff --git a/tests/tools/test_approval_deferred.py b/tests/tools/test_approval_deferred.py
 new file mode 100644
-index 00000000..a3926bdc
+index 00000000000..a3926bdc861
 --- /dev/null
 +++ b/tests/tools/test_approval_deferred.py
 @@ -0,0 +1,95 @@
@@ -453,7 +453,7 @@ index 00000000..a3926bdc
 +            ) is None
 diff --git a/tests/tools/test_deferred_calls.py b/tests/tools/test_deferred_calls.py
 new file mode 100644
-index 00000000..0225b867
+index 00000000000..0225b86756e
 --- /dev/null
 +++ b/tests/tools/test_deferred_calls.py
 @@ -0,0 +1,73 @@
@@ -532,7 +532,7 @@ index 00000000..0225b867
 +    assert read_response("bad") is None
 diff --git a/tools/deferred_calls.py b/tools/deferred_calls.py
 new file mode 100644
-index 00000000..281451f3
+index 00000000000..281451f3cbf
 --- /dev/null
 +++ b/tools/deferred_calls.py
 @@ -0,0 +1,170 @@

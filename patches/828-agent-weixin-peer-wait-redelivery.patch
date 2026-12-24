@@ -1,17 +1,17 @@
 diff --git a/gateway/delivery_ledger.py b/gateway/delivery_ledger.py
-index eb1a6fa5..55ac225e 100644
+index dcd770f3cba..192f3bda46d 100644
 --- a/gateway/delivery_ledger.py
 +++ b/gateway/delivery_ledger.py
-@@ -23,7 +23,7 @@ from typing import Any, Dict, List, Optional
+@@ -24,7 +24,7 @@ from typing import Any, Dict, List, Optional
  
- from gateway.dead_targets import classify_dead_error
+ from gateway.dead_targets import classify_dead_error, refused_for_good
  from hermes_constants import get_process_hermes_home
 -from persistence.authority.coordination import ClaimedObligation, OwnerStamp, RetryDue
 +from persistence.authority.coordination import ClaimedObligation, OwnerStamp, RetryDue, is_peer_wait_error
  
  logger = logging.getLogger(__name__)
  _DB_LOCK = threading.Lock()
-@@ -153,6 +153,8 @@ def retry_not_before(updated_at: Any, last_error: Any, attempts: Any) -> Optiona
+@@ -154,6 +154,8 @@ def retry_not_before(updated_at: Any, last_error: Any, attempts: Any) -> Optiona
      never spends the LAST budgeted attempt. An unclassified outage can outlast any timer, and a row
      the timer abandoned would be lost for good; leaving one attempt keeps it recoverable by the boot
      sweep after a restart, which is a real recovery signal."""
@@ -20,7 +20,7 @@ index eb1a6fa5..55ac225e 100644
      if is_flood_error(last_error):
          return flood_not_before(updated_at, last_error)
      text = str(last_error or "").strip().lower()
-@@ -303,7 +305,8 @@ def _claimed_dict(row: ClaimedObligation) -> dict[str, Any]:
+@@ -317,7 +319,8 @@ def _claimed_dict(row: ClaimedObligation) -> dict[str, Any]:
      FLOOD_MARKER, a runtime reconnect replay RECONNECTED_MARKER, and a boot-recovered crash keeps the
      runner's restart marker default (no ``marker`` key). ``last_error`` is the row's pre-claim error,
      carried so a runtime claim that is released unsent goes back to ``failed`` with the same error and
@@ -30,7 +30,7 @@ index eb1a6fa5..55ac225e 100644
      head = {"obligation_id": row.obligation_id, "session_key": row.session_key, "platform": row.platform,
              "chat_id": row.chat_id, "thread_id": row.thread_id, "content": row.content}
      if row.adopted:
-@@ -311,6 +314,7 @@ def _claimed_dict(row: ClaimedObligation) -> dict[str, Any]:
+@@ -325,6 +328,7 @@ def _claimed_dict(row: ClaimedObligation) -> dict[str, Any]:
                  "not_before": row.not_before}
      return {**head, "needs_marker": row.needs_marker, **({"marker": row.marker} if row.marker else {}),
              "profile": row.profile, **({"runtime_recovery": True} if row.runtime_recovery else {}),
@@ -38,7 +38,7 @@ index eb1a6fa5..55ac225e 100644
              **({"last_error": row.last_error} if row.last_error else {}), "attempts": row.attempts,
              "routing_metadata": _decode_routing_snapshot(row.routing_metadata)}
  
-@@ -383,6 +387,22 @@ def sweep_failed_for_runtime(platform: str, now: Optional[float] = None, *,
+@@ -397,6 +401,22 @@ def sweep_failed_for_runtime(platform: str, now: Optional[float] = None, *,
      return [_claimed_dict(row) for row in claimed]
  
  
@@ -62,36 +62,40 @@ index eb1a6fa5..55ac225e 100644
      """Sessions whose turn already has a saved reply that is not delivered yet.
  
 diff --git a/gateway/platforms/base_delivery_ledger.py b/gateway/platforms/base_delivery_ledger.py
-index a7960002..f3b74809 100644
+index 3a6cc074348..050d4ff6177 100644
 --- a/gateway/platforms/base_delivery_ledger.py
 +++ b/gateway/platforms/base_delivery_ledger.py
-@@ -132,13 +132,19 @@ async def finalize_final_obligation(adapter: Any, obligation_id: str, result: An
-     backoff has passed instead of waiting for the next restart (#91653)."""
+@@ -133,14 +133,21 @@ async def finalize_final_obligation(adapter: Any, obligation_id: str, result: An
+     for good is settled: nothing is armed and no sweep picks it up."""
      try:
          from gateway.dead_targets import classify_dead_error
--        from gateway.delivery_ledger import is_reconnect_only, mark_delivered, mark_failed
-+        from gateway.delivery_ledger import is_peer_wait_error, is_reconnect_only, mark_delivered, mark_failed
+-        from gateway.delivery_ledger import is_reconnect_only, mark_delivered, mark_refused
++        from gateway.delivery_ledger import is_peer_wait_error, is_reconnect_only, mark_delivered, mark_failed, mark_refused
          if getattr(result, "success", False):
              await asyncio.to_thread(mark_delivered, obligation_id)
              return
          error = str(getattr(result, "error", "") or "")
-         await asyncio.to_thread(mark_failed, obligation_id, error)
+-        if await asyncio.to_thread(mark_refused, obligation_id, result, error):
+-            return
 -        if is_reconnect_only(error):
 +        if is_peer_wait_error(error):
++            await asyncio.to_thread(mark_failed, obligation_id, error)
 +            # Parked until the peer messages the bot again: no timer can help, and the owner learns once per peer.
 +            notify = getattr(adapter.gateway_runner, "_notify_owner_reply_parked", None)
 +            if callable(notify):
 +                asyncio.create_task(notify(event.source.platform, event.source.chat_id,
 +                                            profile=getattr(delivery_adapter, "_owner_profile", None)))
++        elif await asyncio.to_thread(mark_refused, obligation_id, result, error):
++            return  # refused for good: settled here, nothing is armed and no sweep picks it up
 +        elif is_reconnect_only(error):
              redeliver = getattr(
                  adapter.gateway_runner, "_redeliver_failed_obligations_for_platform", None)
              live = adapter._final_delivery_adapter(event.source)
 diff --git a/gateway/run_inbound.py b/gateway/run_inbound.py
-index 6aa8262f..8a4d473d 100644
+index a208d3033f6..5d2e8f4580a 100644
 --- a/gateway/run_inbound.py
 +++ b/gateway/run_inbound.py
-@@ -1365,9 +1365,31 @@ class GatewayInboundMixin(
+@@ -1371,9 +1371,31 @@ class GatewayInboundMixin(
              ack.cancel()
              await asyncio.gather(ack, return_exceptions=True)
  
@@ -124,15 +128,15 @@ index 6aa8262f..8a4d473d 100644
          _admitted = await self._hm_admit_event(event)
          if _admitted is None:
 diff --git a/gateway/run_startup.py b/gateway/run_startup.py
-index 773b9610..b031a750 100644
+index 4008904067e..227c7978900 100644
 --- a/gateway/run_startup.py
 +++ b/gateway/run_startup.py
 @@ -677,7 +677,7 @@ class GatewayStartupMixin:
          # No early return on an empty claim: the boot sweep may have ADOPTED flood-refused rows that are
          # not due yet, and those still need their timer armed below.
          try:
--            from gateway.delivery_ledger import RECOVERED_MARKER, mark_failed
-+            from gateway.delivery_ledger import RECOVERED_MARKER, is_peer_wait_error, mark_failed, release_runtime_claim
+-            from gateway.delivery_ledger import RECOVERED_MARKER, mark_refused
++            from gateway.delivery_ledger import RECOVERED_MARKER, is_peer_wait_error, mark_refused, release_runtime_claim
          except Exception:
              logger.debug("delivery ledger import failed", exc_info=True)
              return 0
@@ -140,7 +144,7 @@ index 773b9610..b031a750 100644
                      await self._release_runtime_claim_quiet(
                          row["obligation_id"], "failed to refund unsent relay obligation %s", error=error)
                  else:
--                    await asyncio.to_thread(mark_failed, row["obligation_id"], error)
+-                    await asyncio.to_thread(mark_refused, row["obligation_id"], result, error)
 +                    if row.get("peer_wait") and is_peer_wait_error(error):
 +                        # Still refused after the peer's fresh inbound: back to parked with this attempt refunded, so
 +                        # the peer's next message can claim it again (no timer, no restart sweep spends attempts on it).
@@ -148,7 +152,7 @@ index 773b9610..b031a750 100644
 +                        logger.info("Obligation %s to %s:%s stays parked: the platform still reports %s",
 +                                    row["obligation_id"], row["platform"], row["chat_id"], error)
 +                    else:
-+                        await asyncio.to_thread(mark_failed, row["obligation_id"], error)
++                        await asyncio.to_thread(mark_refused, row["obligation_id"], result, error)
          # Whatever is still waiting on a flood penalty or a retry backoff (adopted at boot, skipped as not
          # yet due, refused again just now) gets a timer, so no rejected reply waits for the next restart.
          with _log_suppressed(logging.DEBUG, "arming flood redelivery timers failed", exc_info=True):
@@ -267,7 +271,7 @@ index 773b9610..b031a750 100644
          from gateway.run_restored_delivery import resume_pending_candidates
          return resume_pending_candidates(self, platform)
 diff --git a/persistence/authority/coordination.py b/persistence/authority/coordination.py
-index fb35f9ac..fa7b34b9 100644
+index a27b1be332b..b73fb8b2650 100644
 --- a/persistence/authority/coordination.py
 +++ b/persistence/authority/coordination.py
 @@ -46,6 +46,7 @@ __all__ = [
@@ -332,7 +336,7 @@ index fb35f9ac..fa7b34b9 100644
      routing_metadata: Optional[str] = None
  
  
-@@ -652,6 +670,14 @@ class CoordinationRepository(SubagentLedger, Protocol):
+@@ -656,6 +674,14 @@ class CoordinationRepository(SubagentLedger, Protocol):
          """``owner.started_at`` None returns () without store access; one write over ``due`` in order, each row re-checked unchanged (state, platform, profile, exact owner, ``updated_at``, ``last_error``, ``attempts``), exhausted abandoned, not yet due skipped, else claimed with the reconnect (or flood) marker."""
          ...
  
@@ -348,7 +352,7 @@ index fb35f9ac..fa7b34b9 100644
  
      def get_compression_lock_holder(self, *, session_id: SessionId) -> Optional[str]:
 diff --git a/persistence/sqlite/gateway/_delivery_ledger.py b/persistence/sqlite/gateway/_delivery_ledger.py
-index b864f696..37755c3c 100644
+index af0a3fc625c..11d636964dc 100644
 --- a/persistence/sqlite/gateway/_delivery_ledger.py
 +++ b/persistence/sqlite/gateway/_delivery_ledger.py
 @@ -13,9 +13,10 @@ from collections.abc import Sequence
@@ -390,7 +394,7 @@ index b864f696..37755c3c 100644
  
  
  def _expected_profile(profile: Optional[str]) -> str:
-@@ -215,6 +219,27 @@ class DeliveryObligationVerbs:
+@@ -218,6 +222,27 @@ class DeliveryObligationVerbs:
                   owner_pid, owner_started_at, adapter_profile, last_error, updated_at, routing_metadata) in rows:
                  if RecordedOwner(pid=owner_pid, started_at=owner_started_at) not in dead_owners:
                      continue  # a live gateway still owns this row
@@ -418,7 +422,7 @@ index b864f696..37755c3c 100644
                  if attempts >= OBLIGATION_MAX_ATTEMPTS or (now - created_at) > OBLIGATION_STALE_AFTER_SECONDS:
                      conn.execute(
                          """UPDATE delivery_obligations
-@@ -316,6 +341,50 @@ class DeliveryObligationVerbs:
+@@ -319,6 +344,50 @@ class DeliveryObligationVerbs:
          with translated():
              return self._obligation_write(_do)
  
@@ -470,7 +474,7 @@ index b864f696..37755c3c 100644
      def list_owned_failed_obligations(self, *, owner: OwnerStamp) -> tuple[FailedObligationRow, ...]:
          pid, started = owner.pid, owner.started_at
 diff --git a/tests/contracts/_reference/authority/coordination_obligations.py b/tests/contracts/_reference/authority/coordination_obligations.py
-index 1e0cbd07..47cc5b27 100644
+index 889b5830d1b..2b0936db53c 100644
 --- a/tests/contracts/_reference/authority/coordination_obligations.py
 +++ b/tests/contracts/_reference/authority/coordination_obligations.py
 @@ -13,6 +13,7 @@ from persistence.authority.coordination import (
@@ -508,7 +512,7 @@ index 1e0cbd07..47cc5b27 100644
  
  
  class ObligationLedger:
-@@ -118,6 +121,18 @@ class ObligationLedger:
+@@ -121,6 +124,18 @@ class ObligationLedger:
          for row in [row for row in self._obligations().values() if row["state"] in ("pending", "attempting", "failed")]:
              if RecordedOwner(row["owner_pid"], row["owner_started_at"]) not in dead_owners:
                  continue
@@ -527,7 +531,7 @@ index 1e0cbd07..47cc5b27 100644
              if _exhausted(row, now):
                  row.update(state="abandoned", updated_at=now)
                  continue
-@@ -167,6 +182,40 @@ class ObligationLedger:
+@@ -170,6 +185,40 @@ class ObligationLedger:
              row.update(state="attempting", attempts=row["attempts"] + 1, updated_at=now, last_error=None)
          return tuple(claimed)
  
@@ -569,7 +573,7 @@ index 1e0cbd07..47cc5b27 100644
  
      def list_owned_failed_obligations(self, *, owner: OwnerStamp) -> tuple[FailedObligationRow, ...]:
 diff --git a/tests/contracts/authority/test_delivery_ledger_contract.py b/tests/contracts/authority/test_delivery_ledger_contract.py
-index 8840599a..b9eda408 100644
+index 8ec3e33a65c..d213185cd25 100644
 --- a/tests/contracts/authority/test_delivery_ledger_contract.py
 +++ b/tests/contracts/authority/test_delivery_ledger_contract.py
 @@ -9,6 +9,8 @@ import pytest
@@ -589,7 +593,7 @@ index 8840599a..b9eda408 100644
  )
  
  NOW = 1_800_000_000.0
-@@ -162,3 +165,75 @@ def test_runtime_sweep_claims_due_unchanged_rows_of_this_owner(backend, scope_a,
+@@ -175,3 +178,75 @@ def test_runtime_sweep_claims_due_unchanged_rows_of_this_owner(backend, scope_a,
          OBLIGATION_RECONNECTED_MARKER, True, "send_path_degraded", 1)
      assert claimed["o-flood"].marker == OBLIGATION_FLOOD_MARKER
      assert {row.last_error for row in coord.list_owned_failed_obligations(owner=ME)} == {"boom"}
@@ -667,7 +671,7 @@ index 8840599a..b9eda408 100644
 +        ("bot", "boom"), ("k12", PEER_WAIT)]
 diff --git a/tests/gateway/test_delivery_ledger_peer_wait.py b/tests/gateway/test_delivery_ledger_peer_wait.py
 new file mode 100644
-index 00000000..af6e1715
+index 00000000000..af6e1715412
 --- /dev/null
 +++ b/tests/gateway/test_delivery_ledger_peer_wait.py
 @@ -0,0 +1,410 @@
@@ -1082,7 +1086,7 @@ index 00000000..af6e1715
 +        adapter.gateway_runner._schedule_flood_redelivery.assert_not_called()
 +        assert _row("ob-1") == {"state": "failed", "attempts": 0, "last_error": PEER_WAIT, "owner_pid": os.getpid()}
 diff --git a/tests/persistence_sqlite/authority/test_coordination_obligations.py b/tests/persistence_sqlite/authority/test_coordination_obligations.py
-index b42b6ad8..f12a8597 100644
+index b42b6ad8be6..f12a8597c3f 100644
 --- a/tests/persistence_sqlite/authority/test_coordination_obligations.py
 +++ b/tests/persistence_sqlite/authority/test_coordination_obligations.py
 @@ -119,6 +119,7 @@ LEDGER_WRITES: dict[str, Callable[[Any], Any]] = {
