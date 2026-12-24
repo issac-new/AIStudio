@@ -1,11 +1,11 @@
 diff --git a/agent/conversation_loop.py b/agent/conversation_loop.py
-index 8bb1f8f2..42e21cae 100644
+index 34f15d3fe0c..e98887bdd00 100644
 --- a/agent/conversation_loop.py
 +++ b/agent/conversation_loop.py
-@@ -1923,6 +1923,13 @@ def run_conversation(
-                 prelude=prelude,
-             )
+@@ -1918,6 +1918,13 @@ def run_conversation(
          finally:
+             from agent.turn_usage import flush_pending_moa_usage
+             flush_pending_moa_usage(agent)
 +            # G4 回合结束遥测（2026-10-11 产品缺口补齐）：回合结束即入审计台账——
 +            # 零交付收场（末轮短句无工具调用）由此可观测（run14 六小时停摆的可观测根因）。
 +            try:

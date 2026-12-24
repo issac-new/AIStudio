@@ -1,6 +1,6 @@
 diff --git a/agent/handoff_checkpoint.py b/agent/handoff_checkpoint.py
 new file mode 100644
-index 00000000..42078859
+index 00000000000..4207885958e
 --- /dev/null
 +++ b/agent/handoff_checkpoint.py
 @@ -0,0 +1,185 @@
@@ -190,10 +190,10 @@ index 00000000..42078859
 +    )
 +    return "\n".join(lines)
 diff --git a/gateway/platforms/api_server.py b/gateway/platforms/api_server.py
-index b8a8ea74..9f15323b 100644
+index 9d23e8590b4..aec3bcb5401 100644
 --- a/gateway/platforms/api_server.py
 +++ b/gateway/platforms/api_server.py
-@@ -2724,6 +2724,14 @@ class APIServerAdapter(OpenAICompatRoutesMixin, BasePlatformAdapter):
+@@ -2707,6 +2707,14 @@ class APIServerAdapter(OpenAICompatRoutesMixin, BasePlatformAdapter):
          except ValueError as exc:
              return _error_response(str(exc), 400, code="invalid_title")
          fork = _session_row(f) if (f := await sessions.get(fork_id)) else {"id": fork_id, "parent_session_id": source_id}
@@ -209,7 +209,7 @@ index b8a8ea74..9f15323b 100644
  
      async def _prepare_session_chat(self, request: web.Request) -> tuple:
 diff --git a/gateway/session_rotation.py b/gateway/session_rotation.py
-index 3945acfd..663f1ba1 100644
+index 3945acfd86d..663f1ba1a18 100644
 --- a/gateway/session_rotation.py
 +++ b/gateway/session_rotation.py
 @@ -167,9 +167,18 @@ async def maybe_rotate_session(
@@ -242,29 +242,37 @@ index 3945acfd..663f1ba1 100644
          return (response or "") + AUTO_NOTICE.format(reason=reason), session_entry
      except Exception:  # noqa: BLE001 - 轮换面故障绝不冒泡
          logger.warning("session rotation check failed", exc_info=True)
-diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index 0c13e426..092cb540 100644
---- a/hermes_cli/kanban_db.py
-+++ b/hermes_cli/kanban_db.py
-@@ -3985,6 +3985,12 @@ def build_worker_context(conn: sqlite3.Connection, task_id: str) -> str:
-     _ctx_checkpoint_recap(lines, task_id, task)
-     _ctx_role_history(lines, conn, task, now)
-     _ctx_comments(lines, list_comments(conn, task_id), now)
-+    # 604 交接检查点段：轮换/分叉会话留下的机械交接记录（无则空段；fail-open）
-+    with contextlib.suppress(Exception):
-+        from agent.handoff_checkpoint import worker_context_block
-+        _ckpt_block = worker_context_block()
-+        if _ckpt_block:
-+            lines.append(_ckpt_block)
-     return "\n".join(lines).rstrip() + "\n"
+diff --git a/hermes_cli/kanban_db_context.py b/hermes_cli/kanban_db_context.py
+index f511b9296ce..3fdd6028cba 100644
+--- a/hermes_cli/kanban_db_context.py
++++ b/hermes_cli/kanban_db_context.py
+@@ -8,6 +8,7 @@ Split out of ``hermes_cli.kanban_db``; origin-resident helpers are reached late-
  
+ from __future__ import annotations
  
++import contextlib
+ import json
+ import os
+ import sqlite3
+@@ -257,6 +258,12 @@ def render_worker_context(conn: sqlite3.Connection, task: Task, *, compact: bool
+         _kb._ctx_checkpoint_recap(lines, task.id, task)
+         _ctx_role_history(lines, conn, task, now)
+         _ctx_comments(lines, _kb.list_comments(conn, task.id), task.id, now, capped)
++        # 604 交接检查点段：轮换/分叉会话留下的机械交接记录（无则空段；fail-open）
++        with contextlib.suppress(Exception):
++            from agent.handoff_checkpoint import worker_context_block
++            _ckpt_block = worker_context_block()
++            if _ckpt_block:
++                lines.append(_ckpt_block)
+         return "\n".join(lines).rstrip() + "\n"
+ 
+     whole = "" if compact else render(capped=False)
 diff --git a/tests/agent/test_handoff_checkpoint.py b/tests/agent/test_handoff_checkpoint.py
 new file mode 100644
-index 00000000..56bfa544
+index 00000000000..c9157a7b3fe
 --- /dev/null
 +++ b/tests/agent/test_handoff_checkpoint.py
-@@ -0,0 +1,105 @@
+@@ -0,0 +1,106 @@
 +"""交接检查点（604）：写读回环、note 构造、轮换/fork/worker 三接线。"""
 +import zoneinfo  # noqa: F401 预导入：本机 venv 标准库在真实 hermes home 下，护栏窗口内
 +                 # 惰性导入会被 home_io_guard 误伤（同 602/603 测试）。
@@ -364,8 +372,9 @@ index 00000000..56bfa544
 +
 +def test_wiring_worker_context_and_fork_reference_module():
 +    from pathlib import Path
-+    import hermes_cli.kanban_db as kdb
-+    source = Path(kdb.__file__).read_text(encoding="utf-8")
++    # 上游 v1.1.0 把工人上下文的拼装挪进 kanban_db_context.py，接线随之挪到那里
++    import hermes_cli.kanban_db_context as kctx
++    source = Path(kctx.__file__).read_text(encoding="utf-8")
 +    assert "from agent.handoff_checkpoint import worker_context_block" in source
 +    import gateway.platforms.api_server as srv
 +    source = Path(srv.__file__).read_text(encoding="utf-8")

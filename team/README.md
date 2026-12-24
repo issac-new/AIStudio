@@ -12,9 +12,18 @@ This repository distributes a multi-agent team configuration for Hermes Agent. E
 
 ### Version
 
-Current: **v1.0.8-team.3** (content update 2026-12-23: tech-components ledger full re-measure, absorption-ledger L059 and P260–P264 rows, requirements pins and the host-safe-update contract test; previous content update 2026-12-21: absorption-ledger P252 closeout row; base stays hermes-agent v1.0.8 from the 2026-12-17 upgrade that restarted the extension counter at 1; full 3-segment base tracks vendor/VENDOR.md, `-team.N` is our extension release count; truth source: [VERSION](VERSION)). Previous line: v1.0.4-team.1.
+Current: **v1.1.0-team.1** (base upgrade 2026-12-24: hermes-agent v1.0.8 → v1.1.0, so the extension counter restarts at 1; spec `docs/superpowers/specs/2026-12-24-vendor-upgrade-agent-v1100.md`; what changed is listed right below). Previous line: v1.0.8-team.3 (content update 2026-12-23: tech-components ledger full re-measure, absorption-ledger L059 and P260–P264 rows, requirements pins and the host-safe-update contract test; previous content update 2026-12-21: absorption-ledger P252 closeout row; base stays hermes-agent v1.0.8 from the 2026-12-17 upgrade that restarted the extension counter at 1; full 3-segment base tracks vendor/VENDOR.md, `-team.N` is our extension release count; truth source: [VERSION](VERSION)). Earlier line: v1.0.4-team.1.
 
-### What changed in this release (v1.0.2-team.1, 2026-12-12)
+### What changed in v1.1.0-team.1 (2026-12-24)
+
+Upstream base moves from hermes-agent **v1.0.8** (`a6a705983d7`) to **v1.1.0** (`064c0c9df2d`), so the extension counter restarts at 1 (spec `docs/superpowers/specs/2026-12-24-vendor-upgrade-agent-v1100.md`). The window is 2,187 commits (95 merges) over 6,054 files.
+
+- **All 121 agent-side patches are re-anchored on the new base.** 15 were regenerated; 11 of them needed a hand merge where upstream had moved the code the patch attaches to (approval gate, delivery ledger, kanban worker context, turn-start steering).
+- **`requirements.txt` raises the framework upper bound to `<1.2`.** The lower bound stays at 0.22.4.
+- **One new upstream default to know about:** with `cron.proactive` unset, the agent may suggest a scheduled job when a conversation mentions a trip, a deadline or a price to watch; nothing is saved until the suggestion is approved. Set `cron.proactive: "off"` in a profile's `config.yaml` to stop it. The other behavior changes in this window are listed in the spec.
+- **This release does not update the host installation.** `~/.hermes/hermes-agent` stays on the version it has until the host upgrade is approved separately.
+
+### What changed in v1.0.2-team.1 (2026-12-12)
 
 Upstream base moves from hermes-agent **v1.0.1** (`1432f26bd6`) to **v1.0.2** (`750c82d8c6`), so the extension counter restarts at 1 (spec `docs/superpowers/specs/2026-12-12-vendor-upgrade-agent-v1002-studio-v0841.md`). The window holds 57 commits and 106 changed files: the desktop builds v1.0.1 left out, four desktop fixes, backup and import, Nix container mode, and a new CLI default `answer_wrap: word`. Upstream again defers its full release notes to 1.1.0, so this batch relies on this repository's own regression matrix.
 
@@ -111,7 +120,7 @@ Upstream base hermes-agent **v0.23.2 → v0.23.3** (`caafe5389a`, 1675 commits /
 - Previous releases in the 0.23.0 base line: v0.23.0-team.1..team.2 (below).
 
 ### What changed in v0.23.0-team.1 (2026-11-06)
-The current AIStudio **1.0.36-overlay** distribution carries agent teams **v1.0.8-team.3** (repo head; 1.0.35 carried v1.0.8-team.2; the published 1.0.32-overlay assets carried v1.0.4-team.1; 1.0.30 carried v1.0.0-team.1; 1.0.29 carried v0.23.6-team.6; 1.0.18–1.0.20 carried v0.23.3-team.2, 1.0.21 carried v0.23.4-team.1, 1.0.22 carried v0.23.5-team.2, 1.0.23 and 1.0.24 carried v0.23.6-team.1, 1.0.25 carried v0.23.6-team.2, 1.0.26 carried v0.23.6-team.3, 1.0.27 carried v0.23.6-team.4, 1.0.28 carried v0.23.6-team.5), hermes-agent upstream **1.0.8** (repo head), yuan **v2.107.10**, and Ycode **4.2.0** (repo head; the published 1.0.18 and 1.0.19 assets carried 3.18.2, 1.0.20 through 1.0.28 carried 4.0.0). These module versions are independent; the yuan and Ycode versions are not part of the team extension counter.
+The current AIStudio **1.0.36-overlay** distribution carries agent teams **v1.1.0-team.1** (repo head; 1.0.36 carried v1.0.8-team.3; 1.0.35 carried v1.0.8-team.2; the published 1.0.32-overlay assets carried v1.0.4-team.1; 1.0.30 carried v1.0.0-team.1; 1.0.29 carried v0.23.6-team.6; 1.0.18–1.0.20 carried v0.23.3-team.2, 1.0.21 carried v0.23.4-team.1, 1.0.22 carried v0.23.5-team.2, 1.0.23 and 1.0.24 carried v0.23.6-team.1, 1.0.25 carried v0.23.6-team.2, 1.0.26 carried v0.23.6-team.3, 1.0.27 carried v0.23.6-team.4, 1.0.28 carried v0.23.6-team.5), hermes-agent upstream **1.1.0** (repo head), yuan **v2.107.10**, and Ycode **4.2.0** (repo head; the published 1.0.18 and 1.0.19 assets carried 3.18.2, 1.0.20 through 1.0.28 carried 4.0.0). These module versions are independent; the yuan and Ycode versions are not part of the team extension counter.
 
 - **Base bump only**: hermes-agent base v0.22.7 → v0.23.0 (vendor upgrade 2026-11-06, spec `docs/superpowers/specs/2026-11-06-vendor-upgrade-agent-v0230.md`); extension counter reset to 1. No profile content changes.
 

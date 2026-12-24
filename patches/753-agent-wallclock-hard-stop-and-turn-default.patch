@@ -1,8 +1,8 @@
 diff --git a/agent/conversation_loop.py b/agent/conversation_loop.py
-index 42e21cae..343540ca 100644
+index e98887bdd00..bcfd3de5643 100644
 --- a/agent/conversation_loop.py
 +++ b/agent/conversation_loop.py
-@@ -137,6 +137,18 @@ def _review_input_budget_exhausted(agent: Any) -> bool:
+@@ -133,6 +133,18 @@ def _review_input_budget_exhausted(agent: Any) -> bool:
      return isinstance(used, int) and not isinstance(used, bool) and used >= budget
  
  
@@ -21,7 +21,7 @@ index 42e21cae..343540ca 100644
  def _maybe_inject_run_budget_wrapup(agent: Any, messages: list[dict[str, Any]]) -> bool:
      """Inject the one-time wall-clock wrap-up notice when past 80% of budget.
  
-@@ -1749,6 +1761,20 @@ def _run_conversation_turn(
+@@ -1741,6 +1753,20 @@ def _run_conversation_turn(
      if _prelude_action == "return":
          return _prelude_result
      while _prelude_action != "break" and allows_another_model_call(agent, s.api_call_count):
@@ -43,7 +43,7 @@ index 42e21cae..343540ca 100644
              break
          _run_phase(prepare_iteration, agent, s)
 diff --git a/agent/iteration_budget.py b/agent/iteration_budget.py
-index 7711bc24..21bf036f 100644
+index 7711bc243db..21bf036fe5f 100644
 --- a/agent/iteration_budget.py
 +++ b/agent/iteration_budget.py
 @@ -1,8 +1,10 @@
@@ -60,7 +60,7 @@ index 7711bc24..21bf036f 100644
  """
  
 diff --git a/agent/subagents/config.py b/agent/subagents/config.py
-index a77e1856..b8a3c941 100644
+index 871c2a0a49d..ec60027b532 100644
 --- a/agent/subagents/config.py
 +++ b/agent/subagents/config.py
 @@ -7,7 +7,7 @@ from contextlib import contextmanager
@@ -72,7 +72,7 @@ index a77e1856..b8a3c941 100644
  from hermes_cli.fallback_config import scoped_fallback_chain
  
  logger = logging.getLogger("agent.subagents.spawn")  # log-record parity with the origin module
-@@ -74,9 +74,11 @@ def _warn_once(flag_name: str, message: str, *args: Any) -> None:
+@@ -78,9 +78,11 @@ def _warn_once(flag_name: str, message: str, *args: Any) -> None:
  
  def _get_max_iterations() -> int:
      """delegation.max_iterations, parsed exactly like agent.max_turns: unset/null/0/-1/"unlimited" mean no cap
@@ -88,10 +88,10 @@ index a77e1856..b8a3c941 100644
  def _get_oneshot_max_children() -> int:
      """delegation.oneshot_max_children (total children per finite one-shot session; 0 = unlimited)."""
 diff --git a/cli.py b/cli.py
-index b46041d8..fb7feae8 100644
+index 4743cb5032a..e8b911f1ad9 100644
 --- a/cli.py
 +++ b/cli.py
-@@ -1774,7 +1774,7 @@ def main(
+@@ -1783,7 +1783,7 @@ def main(
          reasoning: Reasoning effort for this run (none|minimal|low|medium|high|xhigh|max|ultra). Overrides agent.reasoning_effort.
          api_key: API key for authentication
          base_url: Base URL for the API
@@ -101,7 +101,7 @@ index b46041d8..fb7feae8 100644
          compact: Use compact display mode
          list_tools: List available tools and exit
 diff --git a/hermes_cli/_parser.py b/hermes_cli/_parser.py
-index fa14fc09..087f706f 100644
+index fa14fc093bf..087f706ff14 100644
 --- a/hermes_cli/_parser.py
 +++ b/hermes_cli/_parser.py
 @@ -301,7 +301,7 @@ def _build_chat_parser(subparsers) -> argparse.ArgumentParser:
@@ -114,10 +114,10 @@ index fa14fc09..087f706f 100644
          "Optional wall-clock budget in seconds for each conversation run. "
          "At 80%% elapsed the agent gets a one-time wrap-up notice, and "
 diff --git a/hermes_cli/config.py b/hermes_cli/config.py
-index 99982478..0cc88bf6 100644
+index 01102370b7d..25076c0fd49 100644
 --- a/hermes_cli/config.py
 +++ b/hermes_cli/config.py
-@@ -1540,12 +1540,19 @@ def _canonicalize_config(config: dict[str, Any]) -> dict[str, Any]:
+@@ -1538,12 +1538,19 @@ def _canonicalize_config(config: dict[str, Any]) -> dict[str, Any]:
  # the iteration budget without an "unlimited" special case, and is unreachable in practice.
  TURN_LIMIT_UNLIMITED = sys.maxsize
  
@@ -139,7 +139,7 @@ index 99982478..0cc88bf6 100644
      # bool is a subclass of int; reject explicitly so True/False don't become 1/0.
      if raw is None or isinstance(raw, bool):
 diff --git a/hermes_cli/config_defaults.py b/hermes_cli/config_defaults.py
-index 26af08ce..1add6a46 100644
+index 92203a82cc1..dd6ddc21cae 100644
 --- a/hermes_cli/config_defaults.py
 +++ b/hermes_cli/config_defaults.py
 @@ -57,8 +57,9 @@ DEFAULT_CONFIG: dict[str, Any] = {
@@ -155,7 +155,7 @@ index 26af08ce..1add6a46 100644
          # Optional one-time model-visible checkpoint warning before a finite turn cap is exhausted.
          # null = off; set a ratio strictly between 0 and 1 (for example, 0.75).
 diff --git a/run_agent.py b/run_agent.py
-index 29a510f9..873c4ec4 100644
+index 1c12199a0e5..c3035017068 100644
 --- a/run_agent.py
 +++ b/run_agent.py
 @@ -240,7 +240,7 @@ class AIAgent(
@@ -168,7 +168,7 @@ index 29a510f9..873c4ec4 100644
          enabled_toolsets: list[str] | None = None, disabled_toolsets: list[str] | None = None,
          save_trajectories: bool = False, verbose_logging: bool = False, quiet_mode: bool = False,
 diff --git a/tests/agent/test_run_budget.py b/tests/agent/test_run_budget.py
-index 5d3482de..188b48d6 100644
+index 5d3482de1ad..188b48d6c98 100644
 --- a/tests/agent/test_run_budget.py
 +++ b/tests/agent/test_run_budget.py
 @@ -375,3 +375,28 @@ def test_gemini_long_decode_scales_implicit_stale_timeout_by_hops(monkeypatch, t
@@ -201,7 +201,7 @@ index 5d3482de..188b48d6 100644
 +    assert _run_budget_exhausted(_StubAgent(budget=0.5, started=time.time() - 1)) is True
 +    assert _run_budget_exhausted(_StubAgent(budget=0.5, started=time.time())) is False
 diff --git a/tests/hermes_cli/test_resolve_turn_limit.py b/tests/hermes_cli/test_resolve_turn_limit.py
-index d8e56fd0..52f06e31 100644
+index 66cee22fc00..902550ab394 100644
 --- a/tests/hermes_cli/test_resolve_turn_limit.py
 +++ b/tests/hermes_cli/test_resolve_turn_limit.py
 @@ -8,7 +8,7 @@ garbage) and the config→env bridge in the gateway and TUI resolvers.
@@ -213,7 +213,7 @@ index d8e56fd0..52f06e31 100644
  
  
  class TestNumericValues:
-@@ -56,37 +56,38 @@ class TestUnlimitedSpellings:
+@@ -52,28 +52,29 @@ class TestUnlimitedSpellings:
  
  class TestAbsentAndDefault:
      def test_none_returns_default(self):
@@ -229,12 +229,6 @@ index d8e56fd0..52f06e31 100644
      def test_empty_string_returns_default(self):
 -        assert resolve_turn_limit("") == TURN_LIMIT_UNLIMITED
 +        assert resolve_turn_limit("") == TURN_LIMIT_DEFAULT
- 
-     def test_whitespace_only_returns_default(self):
--        assert resolve_turn_limit("   ") == TURN_LIMIT_UNLIMITED
-+        assert resolve_turn_limit("   ") == TURN_LIMIT_DEFAULT
- 
- 
  
  class TestInvalidInputs:
      def test_bool_rejected(self):
@@ -256,11 +250,5 @@ index d8e56fd0..52f06e31 100644
 +        assert resolve_turn_limit([]) == TURN_LIMIT_DEFAULT
 +        assert resolve_turn_limit([90]) == TURN_LIMIT_DEFAULT
  
-     def test_dict_returns_default(self):
--        assert resolve_turn_limit({}) == TURN_LIMIT_UNLIMITED
--        assert resolve_turn_limit({"max_turns": 90}) == TURN_LIMIT_UNLIMITED
-+        assert resolve_turn_limit({}) == TURN_LIMIT_DEFAULT
-+        assert resolve_turn_limit({"max_turns": 90}) == TURN_LIMIT_DEFAULT
- 
- 
- 
+ class TestGatewayBridgeNullHandling:
+     """Verify that _bridge_max_turns_from_config does NOT serialize Python None

@@ -1,5 +1,5 @@
 diff --git a/agent/subagents/progress.py b/agent/subagents/progress.py
-index ea25f3b3..60e45018 100644
+index 7482cd9b586..6acf32d842b 100644
 --- a/agent/subagents/progress.py
 +++ b/agent/subagents/progress.py
 @@ -150,7 +150,10 @@ _COMPLETION_INSTRUCTIONS = (
@@ -16,7 +16,7 @@ index ea25f3b3..60e45018 100644
      "\n## Subagent Spawning (Orchestrator Role)\n"
 diff --git a/tests/tools/test_delegate_handoff_phrase.py b/tests/tools/test_delegate_handoff_phrase.py
 new file mode 100644
-index 00000000..ad6d4d8b
+index 00000000000..ad6d4d8b989
 --- /dev/null
 +++ b/tests/tools/test_delegate_handoff_phrase.py
 @@ -0,0 +1,28 @@
@@ -49,11 +49,11 @@ index 00000000..ad6d4d8b
 +        assert "final summary is the entire handoff" in desc
 +        assert "your final summary" not in desc  # 父侧描述不得以子代理口吻说话
 diff --git a/tools/delegate_task_tool.py b/tools/delegate_task_tool.py
-index 20076fe0..c4651719 100644
+index b450840c2bc..054dd275cab 100644
 --- a/tools/delegate_task_tool.py
 +++ b/tools/delegate_task_tool.py
 @@ -80,6 +80,8 @@ _DESCRIPTION_HEAD = (
-     "succeeded.\n"
+     "success.\n"
      "- Children cannot close tracked work: a child asked to close it returns findings instead; "
      "the parent applies the transition.\n"
 +    "- The subagent's final summary is the entire handoff: nothing else from the child reaches you. It should "

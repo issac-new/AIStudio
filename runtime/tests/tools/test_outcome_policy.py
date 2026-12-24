@@ -356,7 +356,8 @@ def test_outcome_ask_gateway_payload_omits_session_always_options(monkeypatch):
     monkeypatch.setattr(op, "outcome_context", lambda: _CTX_DUAL)
     captured = {}
 
-    def fake_await(session_key, notify_cb, data, surface="gateway", identity=None):
+    def fake_await(session_key, notify_cb, data, *, surface="gateway", identity=None, coalesce=True):
+        # 上游 v1.1.0 起该方法改关键字-only 并新增 coalesce（补丁 806 的合成调用点随之传参），桩跟上真实签名
         captured.update(data)
         return {"resolved": True, "choice": "deny", "reason": None}
 

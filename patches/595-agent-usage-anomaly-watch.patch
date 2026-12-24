@@ -1,8 +1,8 @@
 diff --git a/agent/conversation_loop.py b/agent/conversation_loop.py
-index 9c373446..8bb1f8f2 100644
+index f4e576001db..34f15d3fe0c 100644
 --- a/agent/conversation_loop.py
 +++ b/agent/conversation_loop.py
-@@ -1810,6 +1810,53 @@ def _run_conversation_turn(
+@@ -1802,6 +1802,53 @@ def _run_conversation_turn(
          result.update(error=_COMPRESSION_TIMEOUT_FINAL_RESPONSE, partial=True, compression_exhausted=True)
      return result
  
@@ -54,12 +54,12 @@ index 9c373446..8bb1f8f2 100644
 +        return
 +
  
+ @turn_retry_receipt.turn_scoped
  def run_conversation(
-     agent,
-@@ -1848,6 +1895,11 @@ def run_conversation(
+@@ -1842,6 +1889,11 @@ def run_conversation(
+     preload_turn_completion_modules()
      agent._hold_silence_reply = hold_silence_reply is True
-     # Steer / redirect / interrupt set this mid-turn; the result reports whether the turn ran untouched.
-     agent._turn_user_intervened = False
+     begin_turn_steering(agent)
 +    # Per-profile usage anomaly watch (2026-10-10 用户裁定：统计+预警，不限额不阻断)：
 +    # 可选 HERMES_HOME/usage-warn.txt 为软参考线（纯整数）；越过 50/80/95% 各记一条
 +    # 预警到 state/usage-anomalies.jsonl 并 logger.warning（同档幂等只记一次）。

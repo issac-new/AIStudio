@@ -20,7 +20,7 @@ vi.mock('../../squadcoord/squad-coordinator', async (importOriginal) => {
   return { ...actual, dispatch: vi.fn(actual.dispatch), collect: vi.fn(actual.collect), reevaluate: vi.fn(actual.reevaluate) }
 })
 import { runOrchestratorTick, type TickResult } from '../tick'
-import { detectSandboxSupport, type SandboxRunResult, type SandboxSupport } from '../../sandbox/exec-sandbox'
+import { detectSandboxSupport, runSandboxed, type SandboxRunResult, type SandboxSupport } from '../../sandbox/exec-sandbox'
 import { appendEvidence, listEvidence } from '../../evidence/evidence-store'
 
 let dir = ''
@@ -36,6 +36,15 @@ const ok = (stdout = '', exitCode = 0): SandboxRunResult => ({ status: 'ok', exi
 const HEAD = 'a'.repeat(40)
 const HEAD2 = 'b'.repeat(40)
 const available = (): SandboxSupport => ({ backend: 'darwin-sandbox-exec', available: true, detail: '测试用假沙箱' })
+
+/** 真沙箱里 git 的报错线索：门禁没判出 pass 时用同一组参数再探一次，把报错原话带进断言消息（仓库路径换成占位符）。
+ *  证据台账不留命令输出（gate-runner 头注的纪律）；这里只进测试消息，仓库是临时夹具。 */
+const sandboxedGitClue = async (cwd: string, outcome: { verdict?: string } | null | undefined): Promise<string> => {
+  if (outcome?.verdict === 'pass') return '干净仓判定通过'
+  const r = await runSandboxed({ argv: ['git', 'rev-parse', '--verify', 'HEAD'], cwd, writableRoots: ['/dev/null'], timeoutMs: 20_000 })
+  const line = r.stderr.split('\n').find((l) => l.trim()) ?? r.stdout.trim()
+  return `同参再探：status=${r.status} 退出码=${r.exitCode} 报错=${line.replaceAll(cwd, '<仓库>').slice(0, 200)}`
+}
 
 /** 命令脚本：按参数第一段分派；记下每次调用以便断言「跑了什么、没跑什么」。 */
 function script(handler: (argv: string[], cwd: string) => SandboxRunResult | undefined) {
@@ -517,8 +526,11 @@ describe('真沙箱、真 git', () => {
     const runner = new GateRunner({ kanbanHome: join(dir, 'kanban'), commands: [] })
     await runner.advance()
     await runner.idle()
-    // 断言消息带上证据依据：红的时候看得到沙箱里到底判成了什么（2026-12-23 CI 存量红排查时看不到）
-    expect(await runner.advance(), lastGateRecord('T-1')?.basis).toMatchObject({ verdict: 'pass', evidenceId: `gate-T-1-${head}`, added: true })
+    // 断言消息带上证据依据：红的时候看得到沙箱里到底判成了什么（2026-12-23 CI 存量红排查时看不到）；
+    // 没判出 pass 时另带沙箱里 git 的报错原话——2026-12-24 持续集成上换成 --dev-bind 后仍是退出码 128，
+    // 三个发行版容器里同参都能过，原因只能在运行机上看
+    const first = await runner.advance()
+    expect(first, `${lastGateRecord('T-1')?.basis}；${await sandboxedGitClue(repo, first)}`).toMatchObject({ verdict: 'pass', evidenceId: `gate-T-1-${head}`, added: true })
     writeFileSync(join(repo, 'scratch.txt'), 'tmp\n')
     git('commit', '-q', '--allow-empty', '-m', 'second')
     const head2 = git('rev-parse', 'HEAD').trim()

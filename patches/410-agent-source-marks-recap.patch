@@ -1,8 +1,8 @@
 diff --git a/agent/subagents/batch.py b/agent/subagents/batch.py
-index aac7431d..a9be3bc1 100644
+index ed90218b399..b08468054f4 100644
 --- a/agent/subagents/batch.py
 +++ b/agent/subagents/batch.py
-@@ -230,6 +230,43 @@ def _run_children_parallel(batch: _Batch, results: list, *, honor_parent_interru
+@@ -232,6 +232,43 @@ def _run_children_parallel(batch: _Batch, results: list, *, honor_parent_interru
                  _release_unstarted_child(batch, _child_by_index.get(idx))
      results.sort(key=lambda r: r["task_index"])  # match input order
  
@@ -46,7 +46,7 @@ index aac7431d..a9be3bc1 100644
  def _execute_and_aggregate(batch: _Batch, *, honor_parent_interrupt: bool = True) -> dict:
      """Run the batch's built children, join, finalize (hooks + cost rollup), return the combined dict. Shared by the
      sync path and the background runner; a background runner receives a per-group unit (a subset of the call's
-@@ -284,7 +321,7 @@ def _execute_and_aggregate(batch: _Batch, *, honor_parent_interrupt: bool = True
+@@ -286,7 +323,7 @@ def _execute_and_aggregate(batch: _Batch, *, honor_parent_interrupt: bool = True
          combined["live_transcripts"] = unit_paths
      if batch.group is not None:
          combined["group"] = batch.group
@@ -55,24 +55,18 @@ index aac7431d..a9be3bc1 100644
  
  _SYNC_FALLBACK_NOTES = {
      "no_async": (
-@@ -668,4 +705,4 @@ def _run_batch(batch: _Batch, background: bool) -> str:
+@@ -683,4 +720,4 @@ def _run_batch(batch: _Batch, background: bool) -> str:
      )
      if batch.detached_only or (background and not session_joins_delegation(batch.parent_agent)):
          return _dispatch_background(batch)
 -    return json.dumps(_execute_and_aggregate(batch), ensure_ascii=False)
 +    return json.dumps(mark_entry_summaries(_execute_and_aggregate(batch)), ensure_ascii=False)
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index df847986..414ed52e 100644
+index c6798ff11aa..a5b0e207701 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
-@@ -3888,11 +3888,36 @@ def build_worker_context(conn: sqlite3.Connection, task_id: str) -> str:
-     _ctx_attachments(lines, list_attachments(conn, task_id))
-     _ctx_prior_attempts(lines, conn, task_id, now)
-     _ctx_parent_results(lines, conn, task_id, now)
-+    _ctx_checkpoint_recap(lines, task_id, task)
-     _ctx_role_history(lines, conn, task, now)
-     _ctx_comments(lines, list_comments(conn, task_id), now)
-     return "\n".join(lines).rstrip() + "\n"
+@@ -3882,6 +3882,30 @@ def build_worker_context(conn: sqlite3.Connection, task_id: str, *, compact: boo
+     return render_worker_context(conn, task, compact=compact)
  
  
 +def _ctx_checkpoint_recap(lines: list[str], task_id: str, task: Task) -> None:
@@ -102,9 +96,21 @@ index df847986..414ed52e 100644
  # --- Stats + SLA helpers ---
  
  def board_stats(conn: sqlite3.Connection) -> dict:
+diff --git a/hermes_cli/kanban_db_context.py b/hermes_cli/kanban_db_context.py
+index 5b9acf5fa00..f511b9296ce 100644
+--- a/hermes_cli/kanban_db_context.py
++++ b/hermes_cli/kanban_db_context.py
+@@ -254,6 +254,7 @@ def render_worker_context(conn: sqlite3.Connection, task: Task, *, compact: bool
+         _ctx_attachments(lines, _kb.list_attachments(conn, task.id))
+         _ctx_prior_attempts(lines, conn, task.id, now, capped)
+         _ctx_parent_results(lines, conn, task.id, now, capped)
++        _kb._ctx_checkpoint_recap(lines, task.id, task)
+         _ctx_role_history(lines, conn, task, now)
+         _ctx_comments(lines, _kb.list_comments(conn, task.id), task.id, now, capped)
+         return "\n".join(lines).rstrip() + "\n"
 diff --git a/tests/agent/subagents/test_subagent_source_marks.py b/tests/agent/subagents/test_subagent_source_marks.py
 new file mode 100644
-index 00000000..b62d0317
+index 00000000000..b62d03171b9
 --- /dev/null
 +++ b/tests/agent/subagents/test_subagent_source_marks.py
 @@ -0,0 +1,88 @@
@@ -198,7 +204,7 @@ index 00000000..b62d0317
 +        assert s.split("⟦subagent-output:0⟧", 1)[1].count("⟦subagent-output:1⟧") == 0
 diff --git a/tests/hermes_cli/test_kanban_recap.py b/tests/hermes_cli/test_kanban_recap.py
 new file mode 100644
-index 00000000..d31bfe23
+index 00000000000..d31bfe2394b
 --- /dev/null
 +++ b/tests/hermes_cli/test_kanban_recap.py
 @@ -0,0 +1,90 @@

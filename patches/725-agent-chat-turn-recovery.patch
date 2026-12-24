@@ -1,6 +1,6 @@
 diff --git a/agent/chat_turn_recovery.py b/agent/chat_turn_recovery.py
 new file mode 100644
-index 00000000..c2a7f6c5
+index 00000000000..c2a7f6c5a1e
 --- /dev/null
 +++ b/agent/chat_turn_recovery.py
 @@ -0,0 +1,168 @@
@@ -173,11 +173,11 @@ index 00000000..c2a7f6c5
 +        attempts += 1
 +    return attempts
 diff --git a/gateway/run_turn_runner.py b/gateway/run_turn_runner.py
-index 87a72fc8..b7bfeac9 100644
+index a791065dc61..5cc89dae370 100644
 --- a/gateway/run_turn_runner.py
 +++ b/gateway/run_turn_runner.py
-@@ -1293,6 +1293,36 @@ class TurnRunner(GatewayTurnProgressMixin, GatewaySessionAgentMixin):
-                     result = agent.run_conversation(api_message, **kwargs)
+@@ -1343,6 +1343,36 @@ class TurnRunner(GatewayTurnProgressMixin, GatewaySessionAgentMixin):
+                         _apply_claude_code_refusal_if_applicable(result, agent, claude_refused())
                  finally:
                      agent._silence_marker_needs_reply = False
 +                # run24 复盘批（2026-11-02，chat 恢复第二块）：回合终态失败后在**同一会话、

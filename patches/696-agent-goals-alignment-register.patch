@@ -1,8 +1,8 @@
 diff --git a/hermes_cli/goals/manager.py b/hermes_cli/goals/manager.py
-index af7ee02c..1e345136 100644
+index c96d63a3528..3f18af69e48 100644
 --- a/hermes_cli/goals/manager.py
 +++ b/hermes_cli/goals/manager.py
-@@ -777,6 +777,60 @@ def load_goal(session_id: str) -> Optional[GoalState]:
+@@ -776,6 +776,60 @@ def load_goal(session_id: str) -> Optional[GoalState]:
          return None
  
  
@@ -63,15 +63,15 @@ index af7ee02c..1e345136 100644
  def _write_goal(db, key: str, state: GoalState, new_blocker: bool, *, expected: str | None = None) -> bool:
      if new_blocker:
          def encode(seq: int) -> str:
-@@ -1386,6 +1440,7 @@ class GoalManager:
+@@ -1377,6 +1431,7 @@ class GoalManager:
              max_turns=int(max_turns) if max_turns else self.default_max_turns,
              contract=contract if contract is not None else GoalContract(),
          )
 +        _alignment_ledger_upsert(self.session_id, goal, self._state.contract)
          return self._save()
  
-     def edit(self, text: str, *, expected_title: str) -> GoalState:
-@@ -1430,6 +1485,7 @@ class GoalManager:
+     def edit(self, text: str, *, expected_title: str, expected_created_at: float | None = None) -> GoalState:
+@@ -1426,6 +1481,7 @@ class GoalManager:
              return None
          self._state.contract = contract or GoalContract()
          self._state.evidence.clear()
@@ -81,7 +81,7 @@ index af7ee02c..1e345136 100644
      def pause(self, reason: str = "user-paused") -> Optional[GoalState]:
 diff --git a/tests/hermes_cli/test_goals_alignment_ledger.py b/tests/hermes_cli/test_goals_alignment_ledger.py
 new file mode 100644
-index 00000000..97b701d1
+index 00000000000..97b701d14cc
 --- /dev/null
 +++ b/tests/hermes_cli/test_goals_alignment_ledger.py
 @@ -0,0 +1,97 @@

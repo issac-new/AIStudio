@@ -1,5 +1,5 @@
 diff --git a/hermes_cli/kanban.py b/hermes_cli/kanban.py
-index 2088c41e..ef5b91ac 100644
+index 2088c41e048..ef5b91ac446 100644
 --- a/hermes_cli/kanban.py
 +++ b/hermes_cli/kanban.py
 @@ -9,6 +9,7 @@ from __future__ import annotations
@@ -73,7 +73,7 @@ index 2088c41e..ef5b91ac 100644
              creator_task_id=(os.environ.get("HERMES_KANBAN_TASK")
                               if is_dispatcher_owned_worker_context() else None),
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index 414ed52e..e71b03d4 100644
+index a5b0e207701..e34f5864b4f 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
 @@ -483,6 +483,28 @@ def get_current_board() -> str:
@@ -421,7 +421,7 @@ index 414ed52e..e71b03d4 100644
              _discard_copies()
              raise ArtifactPreservationError(problem)
 diff --git a/hermes_cli/kanban_db_boards.py b/hermes_cli/kanban_db_boards.py
-index ac5b6e1c..22f2b652 100644
+index ac5b6e1c09c..22f2b652de7 100644
 --- a/hermes_cli/kanban_db_boards.py
 +++ b/hermes_cli/kanban_db_boards.py
 @@ -100,9 +100,7 @@ def write_board_metadata(
@@ -436,7 +436,7 @@ index ac5b6e1c..22f2b652 100644
      return meta
  
 diff --git a/hermes_cli/kanban_db_connect.py b/hermes_cli/kanban_db_connect.py
-index 3da95d71..f157cba8 100644
+index 3da95d714ed..f157cba893c 100644
 --- a/hermes_cli/kanban_db_connect.py
 +++ b/hermes_cli/kanban_db_connect.py
 @@ -895,6 +895,8 @@ _LATER_TASK_COLUMNS = (
@@ -449,7 +449,7 @@ index 3da95d71..f157cba8 100644
      # ``kanban.failure_limit`` config, then ``DEFAULT_FAILURE_LIMIT``.
      ("max_retries", "max_retries INTEGER"),
 diff --git a/hermes_cli/kanban_output.py b/hermes_cli/kanban_output.py
-index 046e6308..cde69867 100644
+index 046e6308e5f..cde6986755d 100644
 --- a/hermes_cli/kanban_output.py
 +++ b/hermes_cli/kanban_output.py
 @@ -19,6 +19,7 @@ _TASK_DICT_FIELDS = (
@@ -461,7 +461,7 @@ index 046e6308..cde69867 100644
      "scheduled_until",
  )
 diff --git a/hermes_cli/kanban_parser.py b/hermes_cli/kanban_parser.py
-index 4a0b7eb0..cae878f2 100644
+index 4a0b7eb0f51..cae878f2b4a 100644
 --- a/hermes_cli/kanban_parser.py
 +++ b/hermes_cli/kanban_parser.py
 @@ -213,6 +213,8 @@ _SPECS = [
@@ -474,7 +474,7 @@ index 4a0b7eb0..cae878f2 100644
               help="local-only (default), OWNER/REPO for publication, or exact GitHub PR URL; required CI gates done."),
          _arg("--goal", action="store_true", dest="goal_mode",
 diff --git a/plugins/platforms/matrix/tools.py b/plugins/platforms/matrix/tools.py
-index 458a388a..84d6d1d3 100644
+index 458a388a5b8..84d6d1d3002 100644
 --- a/plugins/platforms/matrix/tools.py
 +++ b/plugins/platforms/matrix/tools.py
 @@ -27,6 +27,7 @@ logger = logging.getLogger(__name__)
@@ -552,7 +552,7 @@ index 458a388a..84d6d1d3 100644
          [],
          "📋",
 diff --git a/tests/hermes_cli/test_kanban_cli.py b/tests/hermes_cli/test_kanban_cli.py
-index 5cb1d21f..1e661543 100644
+index 5cb1d21f9ca..1e6615431d0 100644
 --- a/tests/hermes_cli/test_kanban_cli.py
 +++ b/tests/hermes_cli/test_kanban_cli.py
 @@ -321,3 +321,27 @@ def test_schedule_bogus_until_exits_nonzero(kanban_home, capsys):
@@ -584,10 +584,10 @@ index 5cb1d21f..1e661543 100644
 +    assert kc._parse_duration("1d") == 86400
 +    assert kc._parse_duration("45") == 45
 diff --git a/tests/hermes_cli/test_kanban_db.py b/tests/hermes_cli/test_kanban_db.py
-index 6e424144..346f19c0 100644
+index cf90a4dfcb0..a1661d280ad 100644
 --- a/tests/hermes_cli/test_kanban_db.py
 +++ b/tests/hermes_cli/test_kanban_db.py
-@@ -2079,3 +2079,96 @@ def test_archive_non_running_task_does_not_attempt_termination(kanban_home):
+@@ -2002,3 +2002,98 @@ def test_archive_non_running_task_does_not_attempt_termination(kanban_home):
              (t,),
          ).fetchone()
          assert row is None
@@ -613,6 +613,8 @@ index 6e424144..346f19c0 100644
 +def test_atomic_write_text_is_replace_based(tmp_path):
 +    """R4: a failed replace leaves the old content byte-intact and no temp file
 +    behind; the pre-fix in-place ``write_text`` truncated the target."""
++    import os  # 本地导入：上游 v1.1.0 起该测试模块的文件头不再导入 os
++
 +    target = tmp_path / "board.json"
 +    target.write_text("old\n", encoding="utf-8")
 +
@@ -685,10 +687,10 @@ index 6e424144..346f19c0 100644
 +        assert kb.get_task(conn, t).status == "running"
 +        assert not attachment_dir.exists() or not any(attachment_dir.iterdir())
 diff --git a/tools/kanban_tools.py b/tools/kanban_tools.py
-index f82b0daf..62486c90 100644
+index 4eb5b2835d8..8cbd55c59e7 100644
 --- a/tools/kanban_tools.py
 +++ b/tools/kanban_tools.py
-@@ -1183,6 +1183,7 @@ def _handle_create(args: dict, **kw) -> str:
+@@ -1189,6 +1189,7 @@ def _handle_create(args: dict, **kw) -> str:
              model_override=model_override, provider_override=provider_override,
              goal_mode=goal_mode, goal_max_turns=_opt_int(args.get("goal_max_turns")),
              completion_contract=args.get("completion_contract"),
@@ -697,7 +699,7 @@ index f82b0daf..62486c90 100644
              created_by=_persisted_identity(), session_id=session_id)
          landed = _fields(kb.get_task(conn, new_tid), _CREATED_FIELDS)
 diff --git a/tools/kanban_tools_schemas.py b/tools/kanban_tools_schemas.py
-index 74b613bd..8e4ce673 100644
+index 74b613bd620..8e4ce6734b0 100644
 --- a/tools/kanban_tools_schemas.py
 +++ b/tools/kanban_tools_schemas.py
 @@ -503,6 +503,11 @@ KANBAN_CREATE_SCHEMA = _schema(

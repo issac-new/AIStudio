@@ -89,7 +89,7 @@ describe('diffGitSections：两种文件头写法都认', () => {
     expect(diffGitSections(text).map((s) => s.to)).toEqual(['x/one.ts', 'x/two.ts'])
   })
 
-  it('patches/series 在册补丁全量解析：文件头段数=997（2026-12-23 CI 与走查遗留批补丁 838 入册后；此前 995＝2026-12-23 全量回归修复批给补丁 760 增一节改上游目录校验后；994＝补丁 313 补回客户端接线后；992＝补丁 837 入册后；R161 前 989；agent v1.0.6 变基 118/404 两枚随 hermes_yaml 迁移各增 1 段；v1.0.7→v1.0.8 双跳变基与 395/397 兼容修复重生成后 2026-12-21 实测 991）', () => {
+  it('patches/series 在册补丁全量解析：文件头段数=998（2026-12-24 hermes-agent v1.1.0 升级批补丁 410 在上游新承载文件 kanban_db_context.py 多一段后；此前 997＝2026-12-23 CI 与走查遗留批补丁 838 入册后；此前 995＝2026-12-23 全量回归修复批给补丁 760 增一节改上游目录校验后；994＝补丁 313 补回客户端接线后；992＝补丁 837 入册后；R161 前 989；agent v1.0.6 变基 118/404 两枚随 hermes_yaml 迁移各增 1 段；v1.0.7→v1.0.8 双跳变基与 395/397 兼容修复重生成后 2026-12-21 实测 991）', () => {
     const series = readFileSync(resolve(PATCHES_DIR, 'series'), 'utf8')
       .split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'))
     expect(series.length).toBe(516)
@@ -123,7 +123,9 @@ describe('diffGitSections：两种文件头写法都认', () => {
     //           规格 2026-12-23-full-regression-and-fixes 变更 7）
     //         + 2 补丁 838（起始页与登录默认落点改落 /app：login-redirect.ts 与 router/index.ts 两段；
     //           CI 与走查遗留批 2026-12-23，规格 2026-12-23-ci-walk-leftovers）
+    //         + 1 补丁 410（v1.1.0 升级批：上次进展段挪进上游的 kanban_db_context.py，多一个文件段；补丁 604 的
+    //           kanban_db.py 段换成同一文件，净 0。规格 2026-12-24-vendor-upgrade-agent-v1100）
     //         series 变更时随实数更新）
-    expect(sections).toBe(997)
+    expect(sections).toBe(998)
   })
 })
