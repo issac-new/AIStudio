@@ -47,7 +47,7 @@ metadata:
 
 ## 服务台账（升级机制速查，动手前先实测核对，禁盲信本表）
 
-- **hindsight-api-slim**：uv tool 安装 + 每日定时自动更新守护
+- **hindsight-api-slim**：uv tool 安装 + 每日 04:47 自动更新守护
   `~/.hermes/bin/hindsight-auto-update.sh`（备份→升级→健康门→失败自动回滚全套）。
   评估升级先跑它的 `--status`；手动 `uv tool upgrade` 仅用于守护失效时。
 - **matrix synapse**：`~/matrix-docker/` docker compose；sqlite 单文件 db 挂宿主机

@@ -2729,7 +2729,7 @@ flowchart LR
 
 ### 4.38 技能供给中央事实源与跨机同步（skill-provisioning + Windows 拉取侧，2026-10-18/19）
 
-> 来源：三处同源映射（skill-catalog 文档 / mx-lib 硬编码 / skillgov 死声明）收编为一（commit 0f40e34），后续演进为中央仓事实源 + Windows 侧计划任务拉取（commits a398b69/c08240d/7542d3a/ac60c3c，远程 /Users/YOURNAME/lab/hermes-shared.git 双向同步）。
+> 来源：三处同源映射（skill-catalog 文档 / mx-lib 硬编码 / skillgov 死声明）收编为一（commit 0f40e34），后续演进为中央仓事实源 + Windows 侧计划任务拉取（commits a398b69/c08240d/7542d3a/ac60c3c，远程 /Volumes/YOURVOLUME/home-lab/hermes-shared.git 双向同步）。
 
 **机制核心：「每个角色该挂哪些 skill」此前有三处说法，任何一处漂移即三口径打架；收编为 `_shared/skill-provisioning.json` 单一事实源（role match → skills 清单 + 源 note），Windows 侧用计划任务每日 06:40 拉取并回传能力上报。** 同轮完成无源裁决批：11 个唯一 skill 名无来源定性的清零（2 个补源入 host 全局、9 个移除——目录名误判/profile 自建/sim 专属/catalog 愿景名，裁决明细入 note 字段）；skill-catalog.md 降级为只读参考件（期望源已收敛中央仓）。
 

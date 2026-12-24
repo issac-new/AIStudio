@@ -11,7 +11,7 @@
 set -u
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
 
-DRILL="/Users/YOURNAME/hermes-docker-sandbox/workspace/YOURWORKBENCH/gap_workspaces/<gap-id>/scripts/run_dr_drill.sh"
+DRILL="/Users/YOURNAME/hermes-docker-sandbox/workspace/<nightly-loop-repo>/gap_workspaces/<gap-id>/scripts/run_dr_drill.sh"
 LOG="$HOME/.hermes/logs/dr-drill-cron.log"
 TS="$(date '+%F %T')"
 
@@ -49,7 +49,7 @@ echo "$TS DR_DRILL ALERT [STALE_BACKUP]: $REASON" >> "$LOG"
 echo "$OUT" | grep -E '通过:|DEGRADED|FAIL|🚨|领先|远端不可达' >> "$LOG" 2>/dev/null || true
 
 # 路径1: stdout 留档 + 微信腿直达（<card-id>：原 deliver=weixin 卫星通道不可服务）
-DRILL_MSG="$(printf '🚨 DR_DRILL ALERT [STALE_BACKUP]: 季度恢复演练未全过 — %s\n---\n%s\n---\n完整报告见 workspace YOURWORKBENCH/gap_workspaces/<gap-id>/results/ 最新时间戳文件\n' "$REASON" "$(echo "$OUT" | grep -E '场景|通过:|PASS|FAIL|DEGRADED|🚨|领先|远端|报告:|证据:' || true)")"
+DRILL_MSG="$(printf '🚨 DR_DRILL ALERT [STALE_BACKUP]: 季度恢复演练未全过 — %s\n---\n%s\n---\n完整报告见 workspace <nightly-loop-repo>/gap_workspaces/<gap-id>/results/ 最新时间戳文件\n' "$REASON" "$(echo "$OUT" | grep -E '场景|通过:|PASS|FAIL|DEGRADED|🚨|领先|远端|报告:|证据:' || true)")"
 printf '%s' "$DRILL_MSG" | /Users/YOURNAME/.hermes/hermes-agent/.venv/bin/python \
   /Users/YOURNAME/.hermes/profiles/ops-sre/scripts/weixin_alert_send.py "dr-drill-quarterly" \
   || echo "[weixin-leg] FAILED rc=$? — 告警全文仍在本 stdout" >&2

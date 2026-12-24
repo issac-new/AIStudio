@@ -68,7 +68,7 @@ mkdir -p <archive>/$tid
 
 ## Pitfalls
 
-- **归档循环的 `$f` 是相对名，cp/cmp/rsync 必须锚 `$wt/$f`**：`git -C $wt ls-files --others` 输出的是相对路径名；任何在脚本 CWD 解析它的读写（launchd 跑时 CWD=/）都会让「先存档再删」保险网静默变零归档，或归到 CWD 同名冒充文件（2026-11-18 实证：批量回收脚本与手跑对账脚本同款 bug，后者丢了某张卡的过程探针；已修——cmp/cp 均改 `$wt/$f` 并从 `/` 干跑验证 saved=1）。新写对账脚本时把归档循环放在 `cd "$wt"` 之后，或全部用绝对路径。
+- **归档循环的 `$f` 是相对名，cp/cmp/rsync 必须锚 `$wt/$f`**：`git -C $wt ls-files --others` 输出的是相对路径名；任何在脚本 CWD 解析它的读写（launchd 跑时 CWD=/）都会让「先存档再删」保险网静默变零归档，或归到 CWD 同名冒充文件（2026-11-18 实证：正典 `worktree-daily-reclaim.sh` 与手跑对账脚本同款 bug，后者丢了 <card-id> 的过程探针；已修——cmp/cp 均改 `$wt/$f` 并从 `/` 干跑验证 saved=1）。新写对账脚本时把归档循环放在 `cd "$wt"` 之后，或全部用绝对路径。
 - **半成品 checkout 里禁用裸 `git add`**：worktree add 超时被打断后，目录可能留下「index 引用 2100+ 文件但盘上只 checkout 了部分」的半成品状态（status 显示大量未暂存 ` D` 删除）。此时任何裸 `git add` 都会触发全索引刷新，把全部缺失文件登记为 staged 删除——一次 commit 就能制造百万行假删除。只提交自己的文件用底层管道命令：`git update-index --add --cacheinfo 100644,$(git hash-object <file>),<path>`（不刷新其他条目），并在 commit 前用 `git diff --cached --numstat` 门禁校验（staged 文件数正确且删除列全为 0；注意用 `awk '$2 != 0'` 判删除列，`grep -cv '^4\t0'` 这类字面模式会误报）。万一已提交假删除：`git reset --soft HEAD~1` + `git reset -q`（mixed 清 index，缺失文件回到未暂存 ` D` 原状）+ update-index 重来；soft/mixed reset 不触碰工作区文件，历史遗留的 ` D` 原样保留。
 - **归档去重（防归档本身成磁盘大户）**：批量回收半成品 worktree 时，同一大产物常被每份 worktree 各拷一遍（如 7G 加密档案 × 24 份 = 147G）。入档前对每个未追踪文件先与主仓同名文件 `cmp`，**主仓已有且内容相同就跳过**，仅主仓没有或内容不同的才写档；档内跨 tid 再 `diff -rq` 去一次重。否则「先存档再删」的保险网反成新的空间黑洞。
 - **locked "initializing" 是超时残留**：正常锁有任务理由，这个锁是 worktree add 被杀时留下的；unlock+remove-force 是唯一出路，勿绕过。

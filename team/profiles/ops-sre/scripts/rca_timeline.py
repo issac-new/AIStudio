@@ -264,9 +264,9 @@ def src_proxy_latency(t0, t1, db, out, base=None):
 # ---------------------------------------------------------------- SLO patrol (source 6)
 
 DEFAULT_PATROL_JSONLS = [
-    "/Volumes/YOURVOLUME/lab/hermes-docker-sandbox/workspace/YOURWORKBENCH/"
+    "/Volumes/YOURVOLUME/lab/hermes-docker-sandbox/workspace/<nightly-loop-repo>/"
     "gap_workspaces/<gap-id>/patrol-run.jsonl",
-    "/Users/YOURNAME/hermes-docker-sandbox/workspace/YOURWORKBENCH/"
+    "/Users/YOURNAME/hermes-docker-sandbox/workspace/<nightly-loop-repo>/"
     "gap_workspaces/<gap-id>/patrol-run.jsonl",
 ]
 

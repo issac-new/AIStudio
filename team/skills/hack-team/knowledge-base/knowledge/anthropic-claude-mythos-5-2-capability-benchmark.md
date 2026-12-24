@@ -7,11 +7,11 @@
 
 ## 完整打法
 
-（判定 ADOPT 限定增量）
+（<gap-id> / <card-id>；判定 ADOPT 限定增量）
 
 一手源：helpnetsecurity 2026-11-10
 （anthropic-claude-fable-and-mythos-5-2-safeguards，经 r.jina.ai 中转抓取实测
-200；FreeBuf 512008 二手转述）。
+200，全文在 gap workspace mythos_src.txt；FreeBuf 512008 二手转述）。
 
 ### 能力基准（红方相关）
 

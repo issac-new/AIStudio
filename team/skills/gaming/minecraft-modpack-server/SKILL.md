@@ -42,9 +42,15 @@ Look for: `startserver.sh`, installer jar (neoforge/forge), `user_jvm_args.txt`,
 Check the script to determine: mod loader type, version, and required Java version.
 
 ### 2. Install Java
-- Minecraft 1.21+ → Java 21: `sudo apt install openjdk-21-jre-headless`
-- Minecraft 1.18-1.20 → Java 17: `sudo apt install openjdk-17-jre-headless`
-- Minecraft 1.16 and below → Java 8: `sudo apt install openjdk-8-jre-headless`
+- Minecraft 1.21+ → Java 21:
+  - macOS: `brew install openjdk@21 && sudo ln -sfn "$(brew --prefix openjdk@21)/libexec/openjdk.jdk" /Library/Java/JavaVirtualMachines/openjdk-21.jdk`
+  - Linux: `sudo apt install openjdk-21-jre-headless`
+- Minecraft 1.18-1.20 → Java 17:
+  - macOS: `brew install openjdk@17 && sudo ln -sfn "$(brew --prefix openjdk@17)/libexec/openjdk.jdk" /Library/Java/JavaVirtualMachines/openjdk-17.jdk`
+  - Linux: `sudo apt install openjdk-17-jre-headless`
+- Minecraft 1.16 and below → Java 8:
+  - macOS: `brew install --cask temurin@8`
+  - Linux: `sudo apt install openjdk-8-jre-headless`
 - Verify: `java -version`
 
 ### 3. Install the Mod Loader

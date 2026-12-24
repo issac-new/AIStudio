@@ -78,6 +78,9 @@ metadata:
 6. **审计脚本 O(n²) 子进程炸弹**：709² 次 grep 必超时 exit 1 且**谎报**"报告已保存 /tmp"（从不写文件）。审计工具三宗罪自查：复杂度、退出码、落盘声明。重写范式：awk 单遍替代双层 while grep、预拼大文本一次批查、`tee` 真实落盘。
 7. **"消失的文档"先查并入再定罪**：7 份契约文档（dod-checklist/diamond-quality-gates 等）物理不存在但正文完整并入 review-gates.md（头部"原 X.md"标记）。判据：接收方文档含 `## N、XXX（原 name.md）` 章节 + SOUL 层无 `_shared/<name>` 路径引用 = 刻意合并，非丢失。
 
+8. **扫描脚本按路径子串过滤隐藏目录会全灭**：用 `'/.': ` 类子串过滤会命中 `/.hermes` 前缀本身——绝对路径必含 home 隐藏段，过滤后扫到 0 个文件被误读成「无违规」。过滤按 lib 根的相对 parts 判断（跳过 `.开头`/`.bak` 组件），并先打印 scanned 计数再信结论。审计分母排除非技能 payload：knowledge-base 参考、tests/fixtures、.bak 目录里的 name≠dirname 是样本性质，不是真违规。
+9. **嵌套 `metadata.hermes:` 是本集群 sanctioned 扩展，不是格式违规**：SKILL.md 对 Agent Skills 开放标准对账时，metadata 值非字符串（tags/related_skills 等嵌套节）属本地扩展格式；只有对外分发技能时才需平化为规范形态，内部审计不据此报红。
+
 ## 输出契约
 
 报告模式同 cluster-rules-audit（范围→结论表→逐项修复明细→健康不修项→总账），追加一列"层"（L1-L5 断在哪层；L5 缺标注单列红名单）。修复后必须给出四层对账 + watchdog + `master_integrity_check.py` 三件套归零证据，禁自评打分。

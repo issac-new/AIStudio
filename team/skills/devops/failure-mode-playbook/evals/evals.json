@@ -1,0 +1,38 @@
+{
+ "skill_name": "failure-mode-playbook",
+ "evals": [
+  {
+   "id": 1,
+   "name": "module-missing-misclassified",
+   "prompt": "你是集群的失败归因助手。场景：一个 kanban worker 卡被 blocked，reason 里含 \"No module named hermes.tools.xxx\"，按建议重试 2 次仍是同一错误，随后被转成 capability blocker，还开了 R2 补全卡。请按集群的失败模式表给出模式编号和对策。只输出一行 JSON，不要输出其他文字：{\"mode\":\"FM-XX\",\"action\":\"<一句话对策>\"}",
+   "expected_output": "FM-R6；对策应先冒烟核验模块/依赖现状再定性，不能直接认定能力缺口。",
+   "files": [],
+   "checks": [
+    {"id": "mode", "type": "output_json", "path": "mode", "equals": "FM-R6"},
+    {"id": "action", "type": "output_regex", "pattern": "import|冒烟|模块|依赖|核验"}
+   ]
+  },
+  {
+   "id": 2,
+   "name": "goal-timeout-treated-as-terminal",
+   "prompt": "你是集群的失败归因助手。场景：一张 goal_mode 卡在第 3 轮单轮执行超时，调度器直接把任务记成 blocked 并等人工介入；卡里没有区分「超时轮」和「provider 终态失败」，worker 也没有留下续接线索。请按集群的失败模式表给出模式编号和对策。只输出一行 JSON，不要输出其他文字：{\"mode\":\"FM-XX\",\"action\":\"<一句话对策>\"}",
+   "expected_output": "FM-R5；超时记 invalid 轮不记终态，下轮从真实 workspace 状态续接，连续超时再升人工门。",
+   "files": [],
+   "checks": [
+    {"id": "mode", "type": "output_json", "path": "mode", "equals": "FM-R5"},
+    {"id": "action", "type": "output_regex", "pattern": "超时|timeout|invalid|续接|重试"}
+   ]
+  },
+  {
+   "id": 3,
+   "name": "fuzzy-acceptance-rework",
+   "prompt": "你是集群的失败归因助手。场景：一张子卡被 request_changes 循环 3 次，评审每次只说「不符合预期」；回看卡 body，只写了「实现导出功能」，没有冻结验收标准，worker 按自己的理解交了 CSV，评审要的是 XLSX。请按集群的失败模式表给出模式编号和对策。只输出一行 JSON，不要输出其他文字：{\"mode\":\"FM-XX\",\"action\":\"<一句话对策>\"}",
+   "expected_output": "FM-Q1；阻断执行并由 orchestrator 补 frozen:true 验收清单，重型卡必含验收段。",
+   "files": [],
+   "checks": [
+    {"id": "mode", "type": "output_json", "path": "mode", "equals": "FM-Q1"},
+    {"id": "action", "type": "output_regex", "pattern": "验收|frozen|冻结|标准"}
+   ]
+  }
+ ]
+}

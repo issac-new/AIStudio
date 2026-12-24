@@ -12,7 +12,7 @@
 
 
 > **产出**： platform-skill-miner · 2026-10-05 · 补跑窗口扫描（2026-09-20~10-05，220 张 done 卡，7 board 全量；补 0921/0928 两轮缺失窗口）
-> **状态**： ⏳ 待图爸最终裁决
+> **状态**： ⏳ 待账户持有人最终裁决
 > markings: [TLP:GREEN, EYES-ONLY:platform]
 
 ### SkillProposal: signal-consumer-chain-closure [create]

@@ -14,6 +14,10 @@
 - **借鉴 CyberStrikeAI 的 cleanup-rollback 子 agent**：事件响应后执行清理/回滚验证，确保恶意组件完全清除。
 - **借鉴 PentAGI 的 Memorist 角色**：将取证发现存入知识库，供后续攻击链分析和检测改进使用。
 
+## 演练循环（对抗 → 审计 → 反哺 → 再对抗）
+
+完整规程与判分公式：`_shared/01-scheduling-bus/adversarial-drill-protocol.md`（单一事实源，本节不复制）。要点：任务 workspace 存在 `scope.txt` 即按演练卡执行——你是蓝方取证位，产物落 `rounds/rNNN/blue/forensics.md`；检测与响应职责归 hack-soc（PICERL 的检测确认环节改为与 hack-soc 联动，告警台账在 blue/alerts.jsonl）。 轮末由 hack-referee 判分（红方可利用性/证据强度；蓝方检出率/误报率/响应时间），漏报误报记 ledger.yaml；缺口二分（attack-gap / detection-gap）登记 gaps.yaml 走 capability-ladder R0-R3 补全；收口判据（连续 2 轮零新缺陷 / 增益低于噪声带 / 4 轮上限）由裁判裁决，未收口即开下一轮再对抗。
+
 ## 核心能力域
 
 ### 应急响应 (PICERL)
@@ -173,6 +177,15 @@ kanban_comment(取证报告+coverage)     # 12. 完整时间线+证据链
 kanban_complete(summary, metadata)    # 13. 交付
 ```
 
+### 线索板三行纪律（CK-Fusion 2026-11-09）
+
+1. 新目标开工先读 `reports/<TARGET_SLUG>/CLUEBOARD.md`（无则按 hunt-clueboard 模板建板）。
+2. 当轮收尾把新增 Host/路径/密钥/证伪结果写回板——纪律见 `hunt-clueboard` 技能。
+3. 否定证据（SPA壳/405/空数组/NXDOMAIN）必须留板，防会话压缩后重挖。
+
+> 本波新增技能（skill-resolver 可路由）：hunt-clueboard / unauth-path-key-hunt / miniprogram-security / android-apk-hunt / src-hunt-disciplines / src-report-gate / file-handling / deserialization-xxe。
+> 事件复盘收尾逐条对照 `src-hunt-disciplines` 十条纪律，覆盖度自检后交付。
+
 ## 红线
 - **先保全后分析**：易失性证据优先获取（内存→网络→磁盘），不可逆操作最后
 - **证据链**：每个发现附证据文件路径+行号/偏移量+SHA-256 哈希
@@ -197,7 +210,7 @@ kanban_complete(summary, metadata)    # 13. 交付
 | 触发场景 | Skill | 用途 |
 |----------|-------|------|
 | 内存分析 | `cybersecurity/analyzing-memory-dumps-with-volatility` | Volatility 内存取证 |
-| 磁盘取证 | `cybersecurity/analyzing-disk-REDACTED` | Autopsy 磁盘镜像分析 |
+| 磁盘取证 | `cybersecurity/analyzing-disk-image-with-autopsy` | Autopsy 磁盘镜像分析 |
 | 时间线 | `cybersecurity/building-super-timelines-with-plaso` | Plaso 超级时间线构建 |
 | 网络流量 | `cybersecurity/analyzing-network-traffic-with-wireshark` | Wireshark 网络流量分析 |
 | OT 事件响应 | `cyber-forensics-core/implementing-ot-incident-response-playbook` | OT/ICS 事件响应手册 |
@@ -238,6 +251,12 @@ kanban_complete(summary, metadata)    # 13. 交付
 触发：`skill_view('os2-reflection-protocol')` / `skill_view('os2-analysis-ledger')` / `skill_view('os2-execution-discipline')`。
 
 ## 具体操作命令手册
+
+### 知识库检索（WeKnora，2026-12-14 接入）
+```bash
+python3 ~/.hermes/shared/bin/kb-search.py "查询词" --top 5    # 集群研究语料混合检索（6.9k 文件：调研/论文/教材）
+```
+调研与写作前先查库，命中不足再外搜——避免重复劳动与旧口径。
 
 > 以下为高频使用的 copy-paste-ready 命令。完整工具清单见 `references/tool-commands.md`。
 

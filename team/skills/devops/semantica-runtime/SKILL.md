@@ -6,7 +6,7 @@ description: >
   /Users/YOURNAME/.hermes/semantica/kg.json, and upstream sync anchors. Use when
   a task needs to inspect, query, or extend the semantica KG, or check
   semantica MCP tool availability/health.
-version: 1.3.0
+version: 1.4.0
 ---
 
 # semantica-runtime
@@ -26,14 +26,14 @@ checks, MCP access, common graph operations, and upstream sync anchors.
 
 | Anchor | Value | Source |
 |---|---|---|
-| Pinned version | 0.7.0 | pip install semantica==0.7.0 |
-| Upstream main at delta | 1e14db0af8d78890b9a1513b49bef264cbb59e9b（2026-11-13） | gh api commits/main（delta 报告 research/semantica-delta-20261113/，<card-id>；compare 91858beb→1e14db0af ahead_by=60） |
-| Upstream unreleased dev | 0.8.0（pyproject，**256 commits ahead of v0.7.0** = 196+60，未上 PyPI） | delta 报告 2026-11-13 §0 |
+| Pinned version | **0.8.0**（2026-12-15 升级落地；dry-run 门 PASS 零依赖移动；MCP 21→22，KG 5 nodes 完整） | pip install semantica==0.8.0 实测 |
+| Release tag | **v0.8.0**（2026-12-08T20:22 发版；link_decisions/SEMANTICA_KG_AUTO_RELOAD/record_decision 保留字修复/retrieve_context max_results 修复均随版） | gh api releases（2026-12-15 实测） |
+| Upstream main at delta | a71639c3b（12-03 delta 收口）；12-15 复测 compare a71639c3b...HEAD=26c（调研卡 <card-id> 进行中） | compare API |
+| Next gate | 升级门已消费；下次升级=发版后重跑 dry-run（仅含 semantica 本体→放行；异版本移动→停，转评估卡） | 本节 gate 定义 |
 | Release tag | v0.7.0 (commit 2a9afec6) | semantica CHANGELOG.md:12（截至 2026-10-28 无 0.8.0 tag） |
 | Next breaking (0.8.0) | requires-python >=3.11 + pillow>=13.0.0（07f0f6ae2，#2103）——升级前必须先解决 hermes-agent 的 Pillow==12.3.0 / requests==2.33.0 锁定 | delta 报告 §1/§2.3 |
 | Tarball sha256 at research | 275af1c2c145624c5b433b834d024d9c5390730d23199f6dbcf2fc4fb95d5bcd | shasum -a 256 |
 | Research report | research/2026-09-23-semantica-source-analysis.md (<card-id>) | file:line refs 37 |
-| Requests constraint | ~~venv pins requests==2.33.0~~ **已被外部升级破锁**（2026-11-13 实测 requests 2.34.2 / pillow 13.0.0 在装，semantica-requests pip check 红线消失；hermes-agent METADATA 仍锁 2.33.0/12.3.0 但≠实际约束）。余 3 行红（browser-harness/gradio/transformers）为无关既有债 | delta 报告 2026-11-13 §4 |
 
 0.x upstream evolves fast with breaking changes (v0.7.0 had 4). Before any
 upgrade, diff the CHANGELOG breaking section; bump the anchors above in the
@@ -46,8 +46,9 @@ Unreleased 是聚合面且**会开发中途 backfill**（13 → 135 行实证）
 
 ## Runtime Layout
 
-- Install: Hermes venv only (`/Users/YOURNAME/.hermes/hermes-agent/venv`), never
+- Install: Hermes venv only (`/Users/YOURNAME/.hermes/hermes-agent/venv.py311`——本机实测真路径，非 `venv`；config.yaml mcp_servers.semantica 为权威源), never
   system Python (hermes-tool-dependencies rule).
+- **PYTHONPATH 隔离（2026-12-15 勘误 #23）**：会话环境注入 py3.14 树 site-packages→cp314 二进制被 py3.11 加载→工具调用全崩（tools/list 不触发、历轮检查全漏）。装/跑一律 `env -u PYTHONPATH`；生产 spawn 面 config.yaml semantica env 已加 `PYTHONPATH: ''` 隔离（勿删）。
 - MCP entry: `python -m semantica_mcp.mcp` (independent package, 21 tools —
   upstream's main entry; the built-in `semantica/mcp_server` has only 15).
 - KG persistence: `/Users/YOURNAME/.hermes/semantica/kg.json` (auto-loaded on
@@ -59,21 +60,24 @@ Unreleased 是聚合面且**会开发中途 backfill**（13 → 135 行实证）
 ## Copy-Paste Command Handbook
 
 ```bash
-VENV=/Users/YOURNAME/.hermes/hermes-agent/venv
+VENV=/Users/YOURNAME/.hermes/hermes-agent/venv.py311
 
 # 1. Health check: import + version (exit 0 = healthy)
-$VENV/bin/python -c "import semantica; print(semantica.__version__)"
+env -u PYTHONPATH $VENV/bin/python -c "import semantica; print(semantica.__version__)"
 
-# 2. Health check: MCP server boots and lists tools (expect 21)
+# 2. Health check: MCP server boots AND a real tool call succeeds (expect 22; tools/list 不触发图模块导入，历轮只查 tools/list 漏掉过全崩故障——勘误 #23 后标准含 CALL)
 export SEMANTICA_KG_PATH=/Users/YOURNAME/.hermes/semantica/kg.json
 echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"hc","version":"1"}}}
 {"jsonrpc":"2.0","method":"notifications/initialized"}
-{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | $VENV/bin/python -m semantica_mcp.mcp 2>/dev/null | head -2
+{"jsonrpc":"2.0","id":2,"method":"tools/list"}
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get_graph_summary","arguments":{}}}' | env -u PYTHONPATH $VENV/bin/python -m semantica_mcp.mcp 2>/dev/null | tail -1
 
 # 3. Inspect KG snapshot size / node ids without starting the server
 python3 -c "import json; g=json.load(open('/Users/YOURNAME/.hermes/semantica/kg.json')); print('nodes:', len(g.get('nodes',[])))"
 
 # 4. Upgrade (after CHANGELOG breaking-section diff + anchor bump)
+#    升级门 2026-12-15 已消费（0.8.0 在役）；下次升级=新发版后重跑 dry-run：仅含 semantica 本体→放行；异版本移动→停转评估卡
+#    pip 装/跑一律 env -u PYTHONPATH（PYTHONPATH 污染会让 pip 误判依赖已满足→静默烂图，勘误 #23）
 #    0.8.0 gate: if dry-run would move pillow/requests -> STOP, stay on 0.7.0
 #    (hermes-agent pins Pillow==12.3.0/requests==2.33.0; gradio locks pillow<13)
 $VENV/bin/pip install --dry-run semantica  # check delta first
@@ -108,17 +112,18 @@ $VENV/bin/pip install semantica==<new-version>
   源不可用/损坏时拒绝访问=fail-closed）。**该 env 只应在确有外部写入者时开启**；
   修订版校验不是跨进程锁（上游文档明示）；mutation 保存改走 session.save_graph()
   契约，持久化被阻断时从静默变为抛 ValueError——技能使用方对错误面变化要有预期。
-- **0.7.0 mine — record_decision metadata reserved words** (delta 报告
+- **~~0.7.0 mine — record_decision metadata reserved words~~（fixed in 0.8.0，随版验证 2026-12-15）** (delta 报告
   research/semantica-delta-20261028/ §4.1, fixed upstream 8fec65d51/#1871):
   on 0.7.0, if the `metadata` dict contains any reserved key — `id`,
   `entities`, `valid_from`, `valid_until`, `content`, `recorded_at` —
-  add_node raises a TypeError that is silently swallowed: the caller gets
+  add_node raises a TypeError that is silently swallowed. **0.8.0 起修复随版，六保留字 workaround 退役。**
   an id back, but the node never lands in the graph and `save_to_file`
   writes an empty graph. Until the fix ships in a release,
   record_decision metadata keys must be self-coined names only — never
   the six reserved words above.
-- **0.7.0 mine — retrieve_context ignores max_results** (delta 报告 §4.1,
+- **~~0.7.0 mine — retrieve_context ignores max_results~~（fixed in 0.8.0，随版验证 2026-12-15）** (delta 报告 §4.1,
   fixed upstream a06aef920/#1826): on 0.7.0, `max_results` is silently
+  ignored. **0.8.0 起修复随版；top_k 参数仍可用。**
   ignored (tool always returns the default 5). Call retrieve_context with
   `top_k` only — do not pass `max_results`.
 - Full-snapshot persistence: write amplification grows with graph size;

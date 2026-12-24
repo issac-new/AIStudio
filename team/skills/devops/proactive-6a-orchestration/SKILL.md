@@ -2,7 +2,7 @@
 name: proactive-6a-orchestration
 description: >-
   Use when 治理 agent 主动行为：出站打扰/派卡时机/授权分级/主动性评测，6A 诊断入手。
-version: 1.0.0
+version: 1.3.0
 author: Hermes Agent (orchestrator)
 license: MIT
 metadata:
@@ -10,8 +10,8 @@ metadata:
     tags: [devops, orchestration, proactiveness, 6a, interruption, autonomy]
     source: >-
       Proactive AI for Superintelligent Agents 综述融合（UIUC/Google/Stanford 2026）。
-      裁决正本：内部调研存档的融合裁决书，不随本包发布；
-      机制蒸馏 digest×8 + 6A 对位映射文档同存该档。论文：
+      裁决正本：shared/research/20261114-proactive-ai-6a/FUSION-VERDICT-20261114.md；
+      机制蒸馏 digest×8 + hermes-6a-mapping.md 同目录。论文：
       storage.googleapis.com/gweb-research2023-media/pubtools/1048480.pdf（204页）
 ---
 
@@ -26,7 +26,7 @@ metadata:
 - 写裁决/DROP/翻案决定时（→§八 条件锚）
 
 > 单一事实源：本 skill 是 6A 融合的操作面正本；裁决依据与机制溯源在
-> 内部调研存档（融合裁决书 + digest 八件），不随本包发布。
+> `~/.hermes/shared/research/20261114-proactive-ai-6a/`（FUSION-VERDICT + digest 八件）。
 > 核心定义（§8）：主动性 = 在任务欠规范的剩余决策空间内行使被委托的裁量权；主动性可以扩大，而执行权限保持有界。
 
 ## 一、6A 对位速查（诊断入口）
@@ -68,7 +68,7 @@ metadata:
 3. **未落盘的试用不计入持久状态**：重启不残留、审计单独归类，禁把「试过」当「在用」汇报。
 
 反例：发现新 MCP 即写入 config.toml 永久连接（应先试后问）；试用失败的工具留在配置里腐化。
-实测锚：nacos-plugin mcp_trial（saved=false + operationId + realUse=completed，证据在内部调研存档，不随本包发布）。
+实测锚：nacos-plugin mcp_trial（saved=false + operationId + realUse=completed，`~/.hermes/shared/research/20261202-nacos-agent-plugin/`，remote.py L177-197）。
 
 ## 三、出手门与打扰治理（该不该/何时）
 
@@ -81,6 +81,40 @@ metadata:
 反例：凌晨推送 medium 级发现（应攒到早报）；同一根因 N 张卡 blocked 逐条轰炸（应聚合一个事件——alert-triage §2a 已有）。
 
 **习得性沉默反制（P13）**：降档规则自身会诱发「为避免烦扰而学会沉默」——该类降档不豁免 urgent/安全类；周审计复核双向（过吵与过沉默都算失衡：该报未报=漏报，与 §十 时机准度的沉默面同口径）。
+
+### 泄漏处置：内部运维消息已进用户通道（档 1 内容误走档 3/4 通道）
+
+巡检告警/自我改进回顾/派工复盘这类内部消息出现在用户微信时，按三步定位后改投递、不改检查：
+
+1. **日志反查 tag**：投递日志（hermes send 类）每条带 `tag=<发送方身份>` 字段——tag 即泄漏源名字，先于一切猜测。
+2. **tag→job 全 profile 枚举**：`hermes cron list` 只列当前 profile；泄漏 job 常藏在域归属的卫星 profile 名下（如 ops 类 job 在 ops-sre）。逐 profile 跑：
+   ```bash
+   for prof in $(ls ~/.hermes/profiles/ | grep -vE "^_|shared"); do
+     hermes cron list --profile "$prof" 2>/dev/null | grep -iB1 -A5 "<tag关键词>"
+   done
+   ```
+3. **job→投递点**：no_agent cron 的投递腿内嵌在 wrapper 脚本里（非引擎）。处置=停聊天腿、保留检查与落盘日志（内部正本，orchestrator 例行读取）；腿代码注释保留备查，禁整任务删除。
+
+第三类泄漏源：会话轮换建议通知（`[session rotation recommended] … consider /new` 追加在回复尾部）。根因=网关长会话轮换默认 report 档（只建议不动手，触限即发）。处置=`hermes config set session_rotation.mode auto --force` 逐 profile 落（auto=触限自动轮换+交接检查点，不再附加建议文本）。
+
+收尾回顾类泄漏先查 config 开关再考虑改源码——回顾机制照跑、聊天通知独立可关（display 层 `memory_notifications: off`）。
+
+**开关要落全，且逐 profile 显式落键**：枚举所有启用 weixin 通道的 profile 逐一改（grep 各 profile config.yaml 对应段），只改当前 profile 会从其他通道续漏——泄漏按通道治理不按 profile 治理。home 侧（~/.hermes/config.yaml）已有的配置不作为 profile 缺省——profile config 是独立文件，缺键即回落引擎默认（session_rotation 在 home 设了 auto、三个 weixin profile 无此节仍走 report，即此坑实例）；补新顶层键用 `hermes config set <key> <val> --force`（不带 --force 会被 CLI 拒）。
+
+**纠正范围=全部用户面，不是投诉来源那一个通道**：用户对某类消息说「不要发」时，处置自动覆盖所有用户通道——个人类通道与全部 agent team 同规则同日生效，并在跨 team 共享规则单点（全队必读的 rules 文件）落一条同义规则；只修投诉来源通道，下个通道复发就是二次投诉。
+
+
+**开关改完 ≠ 生效**：通知开关在会话接线时读取，不逐条发送时读取——网关进程启动早于 config 修改时间时，已接线会话仍持旧值继续发。落开关后必核时序（网关进程启动时间 vs config mtime），早于 = 必须重启网关才生效；重启完成前禁向用户宣称「已彻底停止」。
+
+**Agent 侧禁自重启网关（三层守卫全拦）**：网关进程内跑 gateway 生命周期命令、launchctl submit（任意 label，守卫不查 job 与网关的独立性）、cronjob_manage 建 gateway 重启脚本任务——三条路均被 action-gate 拦（防 SIGTERM-respawn 循环），换动词绕不过。合法收口 = 请用户在网关外的 shell（iTerm）手动跑 `~/.local/bin/hermes gateway restart`（给绝对路径——用户 shell 的 `hermes` 可能指向别处安装，命令静默发到空处无报错；用户多次「已重启」而进程时间不变即此因）；无 --yes 时存在活跃会话（含 agent 自己正在回复的轮次）会拒绝执行，由用户择时跑。重启后新会话读到新开关，泄漏即止。重启生效的机械验证（PID/SIGTERM/trap 日志三证据）与用户自报「已重启」的取证见 hermes-gateway-operations「Agent 侧重启全被拦」节。
+
+**生效路径看读点定，不一律等重启**：会话接线时读的配置（通知开关类）必须重启；每回合读的配置（session_rotation 判定在回合末钩子逐次 _load_settings）改完即生效。判别法=查配置键的调用点（session build vs turn hook），先判读点再决定要不要麻烦用户重启。
+
+**通道修复会引爆 PARKED 积压**：投递通道故障期间消息静默积压，修复后一次性送达——用户会突然收到本不该发的旧告警。修通道前先盘积压队列里有什么，泄漏源先止血再放行通道。
+
+**处置后静默收尾**：用户点名「不要发某类消息」是禁令不是提问。处置动作本身不得再产生任何发往用户的新消息：不发机制解释（「这个 job 是什么、为什么触发」——解释就是同类噪声的续发），不发「明白/已修复/以后不再」类确认（确认同样打扰）。合法回复只有两种：用户主动问出的问题、用户要的交付物。判读投诉消息先问「这是在禁止还是在提问」，禁令以零回复收尾。
+
+验证：wrapper 改完 `bash -n` / config 改完 yaml 解析；等下一轮 cron 触发确认零投递——确认结果记日志/落盘即可，不发「已关闭」类回复。
 
 ## 四、证据充分性三问（下结论/派卡/交付前）
 
@@ -145,7 +179,7 @@ metadata:
 
 ## 十二、校准原则补录（P7/P9/P11，2026-11-14 收尾批补录）
 
-> 溯源：综述 §7.1.2/§7.2「经过校准的主动性」原则逐条（P1–P14）；P1-P6/P10 已由 §二/§三/tier 既有物覆盖，此三条为增量。
+> 溯源：digest-ch3-ch7.md「P1–P14 校准主动性原则」节（§7.1.2/§7.2 原文锚点）；P1-P6/P10 已由 §二/§三/tier 既有物覆盖，此三条为增量。
 
 - **P7 目标来源分级授权**：目标按来源分四类——用户显式请求 / 常设委托（cron/standing objective）/ 推断需求（差异建卡）/ 自生成目标——越不扎根显式意图，授权要求越强。差异驱动建卡（§六）属第三类：建卡门槛必须高于常设委托执行，理由字段带锚点是最低要求。
 - **P9 形式权力须匹配实际权力**：agent 可靠筛选信息、选择默认、择时干预获得**实际**权力，即使用户形式上保留批准权。审查面不只看「门在不在」——抽查提议卡的信息完备性（是否只给了单侧证据）与默认项设置权归属。
@@ -153,7 +187,7 @@ metadata:
 
 ## Related Skills
 
-- alert-triage-rules（§七 打断预算增补，2026-11-14）——出站级别与去向正本
+- alert-triage-rules（§七 打断预算增补，2026-11-14）——出站级别与去向正本；本 skill §三A 泄漏处置为其执行面
 - delegation-brief-format（剩余决策空间 residual: 字段）——任务书正本
 - agent-eval-system-design（主动性评测维度）——评测正本
 - capability-ladder（§13 挣得自主权）——授权阶梯正本

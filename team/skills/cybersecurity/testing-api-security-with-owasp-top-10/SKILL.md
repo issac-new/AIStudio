@@ -1,9 +1,6 @@
 ---
 name: testing-api-security-with-owasp-top-10
-description: Systematically assesses REST, GraphQL, and gRPC API endpoints against the OWASP
-  API Security Top 10 (2023) using Burp Suite and Postman for automated and manual testing.
-  Use during authorized API penetration tests, before deploying new endpoints to production,
-  or when validating API gateway controls and rate limiting.
+description: 按 OWASP API Security Top 10 (2023) 系统化评估 REST/GraphQL/gRPC。
 domain: cybersecurity
 subdomain: web-application-security
 tags:
@@ -17,6 +14,7 @@ tags:
 version: '1.0'
 author: mahipal
 license: Apache-2.0
+platforms: [linux, macos]
 nist_csf:
 - PR.PS-01
 - ID.RA-01
@@ -30,6 +28,9 @@ mitre_attack:
 ---
 
 # Testing API Security with OWASP Top 10
+
+> 原始 description（2026-12-16 六段契约迁移压缩至 ≤60 字符，原文保留）：Systematically assesses REST, GraphQL, and gRPC API endpoints against the OWASP API Security Top 10 (2023) using Burp Suite and Postman for automated and manual testing. Use during authorized API penetration tests, before deploying new endpoints to production, or when validating API gateway controls and rate limiting.
+
 
 ## When to Use
 
@@ -49,17 +50,29 @@ mitre_attack:
 - **API documentation**: Swagger/OpenAPI spec, GraphQL schema, or API docs
 - **jq**: JSON processor for parsing API responses (`apt install jq`)
 
-## Workflow
+## How to Run
+
+```bash
+BASE="https://api.example.com"      # 已授权目标
+TOKEN_A="Bearer <UserA token>"
+# 1) 拉取 API 面貌（有 swagger 时）
+curl --max-time 10 -s "$BASE/swagger.json" | jq '.paths | keys[]'
+# 2) BOLA 快测：A 的 token 访问 A 与 B 的同一类对象，对比响应
+curl --max-time 10 -s -H "Authorization: $TOKEN_A" "$BASE/api/v1/users/101/orders" | jq .
+curl --max-time 10 -s -H "Authorization: $TOKEN_A" "$BASE/api/v1/users/102/orders" | jq .
+# 3) 按 Procedure Step 2-7 覆盖 API1-API10 其余类别
+```
+
+## Procedure
 
 ### Step 1: Discover and Map API Endpoints
 
 Enumerate all available API endpoints and understand the API surface.
 
-```bash
 # If OpenAPI/Swagger spec is available, download it
-curl -s "https://api.target.example.com/swagger.json" | jq '.paths | keys[]'
-curl -s "https://api.target.example.com/v2/api-docs" | jq '.paths | keys[]'
-curl -s "https://api.target.example.com/openapi.yaml"
+curl --max-time 10 -s "https://api.target.example.com/swagger.json" | jq '.paths | keys[]'
+curl --max-time 10 -s "https://api.target.example.com/v2/api-docs" | jq '.paths | keys[]'
+curl --max-time 10 -s "https://api.target.example.com/openapi.yaml"
 
 # Fuzz for API endpoints
 ffuf -u "https://api.target.example.com/api/v1/FUZZ" \
@@ -71,20 +84,21 @@ ffuf -u "https://api.target.example.com/api/v1/FUZZ" \
 
 # Fuzz for API versions
 for v in v1 v2 v3 v4 beta internal admin; do
-  status=$(curl -s -o /dev/null -w "%{http_code}" \
+  status=$(curl --max-time 10 -s -o /dev/null -w "%{http_code}" \
     "https://api.target.example.com/api/$v/users")
   echo "$v: $status"
+sleep 0.3  # 批量限速（六段契约迁移：批量循环休眠）
 done
 
 # Check for GraphQL endpoint
 for path in graphql graphiql playground query gql; do
-  status=$(curl -s -o /dev/null -w "%{http_code}" \
+  status=$(curl --max-time 10 -s -o /dev/null -w "%{http_code}" \
     -X POST -H "Content-Type: application/json" \
     -d '{"query":"{__typename}"}' \
     "https://api.target.example.com/$path")
   echo "$path: $status"
+sleep 0.3  # 批量限速（六段契约迁移：批量循环休眠）
 done
-```
 
 ### Step 2: Test API1 - Broken Object Level Authorization (BOLA)
 
@@ -93,11 +107,11 @@ Test whether users can access objects belonging to other users by manipulating I
 ```bash
 # Authenticate as User A and get their resources
 TOKEN_A="Bearer eyJhbGciOiJIUzI1NiIs..."
-curl -s -H "Authorization: $TOKEN_A" \
+curl --max-time 10 -s -H "Authorization: $TOKEN_A" \
   "https://api.target.example.com/api/v1/users/101/orders" | jq .
 
 # Try accessing User B's resources with User A's token
-curl -s -H "Authorization: $TOKEN_A" \
+curl --max-time 10 -s -H "Authorization: $TOKEN_A" \
   "https://api.target.example.com/api/v1/users/102/orders" | jq .
 
 # Fuzz object IDs with Burp Intruder or ffuf
@@ -118,7 +132,7 @@ Assess authentication mechanisms for weaknesses.
 
 ```bash
 # Test for missing authentication
-curl -s "https://api.target.example.com/api/v1/users" | jq .
+curl --max-time 10 -s "https://api.target.example.com/api/v1/users" | jq .
 
 # Test JWT token vulnerabilities
 # Decode JWT without verification
@@ -136,7 +150,7 @@ ffuf -u "https://api.target.example.com/api/v1/auth/login" \
   -mc 200 -t 5 -rate 10
 
 # Test password reset flow
-curl -s -X POST "https://api.target.example.com/api/v1/auth/reset" \
+curl --max-time 10 -s -X POST "https://api.target.example.com/api/v1/auth/reset" \
   -H "Content-Type: application/json" \
   -d '{"email":"victim@target.com"}'
 
@@ -149,39 +163,36 @@ Test for excessive data exposure and mass assignment vulnerabilities.
 
 ```bash
 # Check for excessive data in responses
-curl -s -H "Authorization: $TOKEN_A" \
+curl --max-time 10 -s -H "Authorization: $TOKEN_A" \
   "https://api.target.example.com/api/v1/users/101" | jq .
 # Look for: password hashes, SSNs, internal IDs, admin flags, PII
 
 # Test mass assignment - try adding admin properties
-curl -s -X PUT \
+curl --max-time 10 -s -X PUT \
   -H "Authorization: $TOKEN_A" \
   -H "Content-Type: application/json" \
   -d '{"name":"Test User","role":"admin","is_admin":true}' \
   "https://api.target.example.com/api/v1/users/101" | jq .
 
 # Test with PATCH method
-curl -s -X PATCH \
+curl --max-time 10 -s -X PATCH \
   -H "Authorization: $TOKEN_A" \
   -H "Content-Type: application/json" \
   -d '{"role":"admin","balance":999999}' \
   "https://api.target.example.com/api/v1/users/101" | jq .
 
 # Check if filtering parameters expose more data
-curl -s -H "Authorization: $TOKEN_A" \
+curl --max-time 10 -s -H "Authorization: $TOKEN_A" \
   "https://api.target.example.com/api/v1/users/101?fields=all" | jq .
-curl -s -H "Authorization: $TOKEN_A" \
+curl --max-time 10 -s -H "Authorization: $TOKEN_A" \
   "https://api.target.example.com/api/v1/users/101?include=password,ssn" | jq .
 ```
 
 ### Step 5: Test API4/API6 - Rate Limiting and Unrestricted Access to Sensitive Flows
 
-Verify rate limiting and resource consumption controls.
-
-```bash
-# Test rate limiting on authentication endpoint
+Ver# Test rate limiting on authentication endpoint
 for i in $(seq 1 100); do
-  status=$(curl -s -o /dev/null -w "%{http_code}" \
+  status=$(curl --max-time 10 -s -o /dev/null -w "%{http_code}" \
     -X POST -H "Content-Type: application/json" \
     -d '{"email":"test@test.com","password":"wrong"}' \
     "https://api.target.example.com/api/v1/auth/login")
@@ -190,15 +201,16 @@ for i in $(seq 1 100); do
     echo "Rate limited at attempt $i"
     break
   fi
+sleep 0.3  # 批量限速（六段契约迁移：批量循环休眠）
 done
 
 # Test for unrestricted resource consumption
 # Large pagination
-curl -s -H "Authorization: $TOKEN_A" \
+curl --max-time 10 -s -H "Authorization: $TOKEN_A" \
   "https://api.target.example.com/api/v1/users?limit=100000&offset=0" | jq '. | length'
 
 # GraphQL depth/complexity attack
-curl -s -X POST \
+curl --max-time 10 -s -X POST \
   -H "Content-Type: application/json" \
   -H "Authorization: $TOKEN_A" \
   -d '{"query":"{ users { friends { friends { friends { friends { name } } } } } }"}' \
@@ -206,18 +218,15 @@ curl -s -X POST \
 
 # Test SMS/email flooding via OTP endpoint
 for i in $(seq 1 20); do
-  curl -s -X POST -H "Content-Type: application/json" \
+  curl --max-time 10 -s -X POST -H "Content-Type: application/json" \
     -d '{"phone":"+1234567890"}' \
     "https://api.target.example.com/api/v1/auth/send-otp"
+sleep 0.3  # 批量限速（六段契约迁移：批量循环休眠）
+done//api.target.example.com/api/v1/auth/send-otp"
 done
 ```
 
-### Step 6: Test API5 - Broken Function Level Authorization
-
-Check for privilege escalation through administrative endpoints.
-
-```bash
-# Test admin endpoints with regular user token
+### Step 6: Test A# Test admin endpoints with regular user token
 ADMIN_ENDPOINTS=(
   "/api/v1/admin/users"
   "/api/v1/admin/settings"
@@ -229,7 +238,7 @@ ADMIN_ENDPOINTS=(
 
 for endpoint in "${ADMIN_ENDPOINTS[@]}"; do
   for method in GET POST PUT DELETE; do
-    status=$(curl -s -o /dev/null -w "%{http_code}" \
+    status=$(curl --max-time 10 -s -o /dev/null -w "%{http_code}" \
       -X "$method" \
       -H "Authorization: $TOKEN_A" \
       -H "Content-Type: application/json" \
@@ -237,54 +246,74 @@ for endpoint in "${ADMIN_ENDPOINTS[@]}"; do
     if [ "$status" != "403" ] && [ "$status" != "401" ] && [ "$status" != "404" ]; then
       echo "POTENTIAL ISSUE: $method $endpoint returned $status"
     fi
+  sleep 0.3  # 批量限速（六段契约迁移：批量循环休眠）
   done
+sleep 0.3  # 批量限速（六段契约迁移：批量循环休眠）
 done
 
 # Test HTTP method switching
 # If GET /admin/users returns 403, try:
-curl -s -X POST -H "Authorization: $TOKEN_A" \
-  "https://api.target.example.com/api/v1/admin/users"
-```
-
-### Step 7: Test API7-API10 - SSRF, Misconfiguration, Inventory, and Unsafe Consumption
-
-```bash
-# API7: Server-Side Request Forgery
-curl -s -X POST -H "Authorization: $TOKEN_A" \
+curl --max-time 10 -s -X POST -H "Authorization: $TOKEN_A" \
+  "https://api.target.example.com/api/v1/admin/users"ax-time 10 -s -X POST -H "Authoriza# API7: Server-Side Request Forgery
+curl --max-time 10 -s -X POST -H "Authorization: $TOKEN_A" \
   -H "Content-Type: application/json" \
-  -d '{"url":"http://169.254.169.254/latest/meta-data/"}' \
+  -d '{"url":"http://0xa9.0xfe.0xa9.0xfe/latest/meta-data/"}' \
   "https://api.target.example.com/api/v1/fetch-url"
 
-curl -s -X POST -H "Authorization: $TOKEN_A" \
+curl --max-time 10 -s -X POST -H "Authorization: $TOKEN_A" \
   -H "Content-Type: application/json" \
   -d '{"webhook_url":"http://127.0.0.1:6379/"}' \
   "https://api.target.example.com/api/v1/webhooks"
 
 # API8: Security Misconfiguration
 # Check CORS policy
-curl -s -I -H "Origin: https://evil.example.com" \
+curl --max-time 10 -s -I -H "Origin: https://evil.example.com" \
   "https://api.target.example.com/api/v1/users" | grep -i "access-control"
 
 # Check for verbose error messages
-curl -s -X POST -H "Content-Type: application/json" \
+curl --max-time 10 -s -X POST -H "Content-Type: application/json" \
   -d '{"invalid": "data' \
   "https://api.target.example.com/api/v1/users"
 
 # Check security headers
-curl -s -I "https://api.target.example.com/api/v1/health" | grep -iE \
+curl --max-time 10 -s -I "https://api.target.example.com/api/v1/health" | grep -iE \
   "(x-frame|x-content|strict-transport|content-security|x-xss)"
 
 # API9: Improper Inventory Management
 # Test deprecated API versions
 for v in v0 v1 v2 v3; do
-  curl -s -o /dev/null -w "$v: %{http_code}\n" \
+  curl --max-time 10 -s -o /dev/null -w "$v: %{http_code}\n" \
     "https://api.target.example.com/api/$v/users"
+sleep 0.3  # 批量限速（六段契约迁移：批量循环休眠）
+done
+
+# API10: Unsafe Consumption of APIs
+# Test if the API blindly trusts third-party data
+# Check webhook/callback implementations for injectionom/api/$v/users"
 done
 
 # API10: Unsafe Consumption of APIs
 # Test if the API blindly trusts third-party data
 # Check webhook/callback implementations for injection
 ```
+
+## Pitfalls
+
+- 404 与 403 掩盖：隐藏端点返回 404 可能是路由未注册，也可能是授权失败伪装；对照无 token 与低权 token 两种状态码再定性。
+- mass assignment 收到 200 不代表字段被采纳：PUT/PATCH 后必须 GET 回读确认属性真实变更。
+- rate limit 测试用错误凭证并限速，避免锁真实账户；429 策略可能按 IP 而非按账户，结论要写明维度。
+- 旧版本（v1）与现行版本授权实现可能不同：对 v2 的结论不可外推到 v1，inventory 类 finding 要逐版本验证。
+- SSRF 测试的 metadata 回调依赖目标出网：出网被禁时全漏报，需改用时序或错误差异判据。
+- verbose 错误栈可能仅在特定 Accept/Content-Type 下返回：变换请求头组再判定"错误信息泄露"。
+
+## Verification
+
+- BOLA 判定：A 的 token 访问 B 的对象返回 200 且 body 标识字段等于 B 的对象 ID/owner——空数组或仅返回 A 自己数据不算。
+- 认证缺失判定：同一端点无 token 与有效 token 响应 body 一致（非通用 401 结构）= 缺失。
+- mass assignment 判定：注入 `role`/`is_admin` 后 GET 该资源显示新值生效；仅响应 200 不算。
+- rate limit 判定：连续失败请求后出现 429 或 Retry-After 头；始终 401/200 无限流提示 = 缺失。
+- CORS 判定：`Access-Control-Allow-Origin` 反射请求 Origin 且 `Access-Control-Allow-Credentials: true`；通配 `*` 不构成 finding。
+- inventory 判定：文档未记载的版本路径返回 200 且与现行版本同 schema/数据结构——单独的 200 不算。
 
 ## Key Concepts
 

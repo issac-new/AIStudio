@@ -1,18 +1,6 @@
 ---
 name: conducting-cyber-risk-assessment-with-nist-800-30
-description: >-
-  Conduct a defensible cybersecurity risk assessment using the NIST SP 800-30 Rev 1
-  methodology: prepare scope and a risk model, identify threat sources and threat events,
-  identify vulnerabilities and predisposing conditions, determine likelihood and impact,
-  compute risk, and communicate results as a prioritized risk register. Use when an
-  organization needs an actual risk *assessment* (not a maturity score), when a control
-  framework (CSF, ISO 27001, RMF, SOC 2, PCI) requires a documented risk analysis as input,
-  when leadership asks "what are our top risks and how bad are they", when assessing risk
-  for a new system or major change, or when building a risk register from scratch. This is
-  the methodology that feeds framework selection, ATO packages, and treatment decisions.
-  Keywords: risk assessment, NIST 800-30, threat modeling, likelihood and impact, risk
-  register, risk analysis, threat sources, vulnerabilities, risk determination, qualitative
-  risk, risk matrix, residual risk, risk treatment.
+description: 按 NIST SP 800-30 Rev.1 执行风险评定并产出风险登记册。
 domain: cybersecurity
 subdomain: compliance-governance
 tags:
@@ -27,6 +15,7 @@ tags:
 version: "1.0"
 author: andrewibrah
 license: Apache-2.0
+platforms: [linux, macos]
 nist_csf:
 - GV.RM-01
 - ID.RA-01
@@ -42,6 +31,9 @@ mitre_attack:
 ---
 
 # Conducting a Cyber Risk Assessment with NIST SP 800-30
+
+> 原始 description（2026-12-16 六段契约迁移压缩至 ≤60 字符，原文保留）：Conduct a defensible cybersecurity risk assessment using the NIST SP 800-30 Rev 1 methodology: prepare scope and a risk model, identify threat sources and threat events, identify vulnerabilities and predisposing conditions, determine likelihood and impact, compute risk, and communicate results as a prioritized risk register. Use when an organization needs an actual risk *assessment* (not a maturity score), when a control framework (CSF, ISO 27001, RMF, SOC 2, PCI) requires a documented risk analysis as input, when leadership asks "what are our top risks and how bad are they", when assessing risk for a new system or major change, or when building a risk register from scratch. This is the methodology that feeds framework selection, ATO packages, and treatment decisions. Keywords: risk assessment, NIST 800-30, threat modeling, likelihood and impact, risk register, risk analysis, threat sources, vulnerabilities, risk determination, qualitative risk, risk matrix, residual risk, risk treatment.
+
 
 ## When to Use
 
@@ -60,7 +52,18 @@ mitre_attack:
 - Agreement on the **risk model and scales** before scoring, so results are comparable and repeatable (see `references/standards.md`).
 - Familiarity with the three-tier risk-management context from NIST SP 800-39 (organization, mission/business process, information system).
 
-## Workflow
+## How to Run
+
+```bash
+# 0) 锁定风险模型与刻度（Procedure Step 1：scales 定了就不能改，保证可复现）
+# 1) 用模板起草评定报告
+cp assets/template.md "${OUTPUT_DIR:-./output}/risk-assessment-draft.md"
+# 2) 用评分脚本从风险输入 JSON 生成登记册（likelihood × impact → 等级）
+python3 scripts/process.py --input risk_inputs.json --output "${OUTPUT_DIR:-./output}/risk-register.md"
+# 3) 按 Procedure Step 2-5 完成威胁识别、评级、沟通与处置
+```
+
+## Procedure
 
 NIST SP 800-30 Rev 1 defines four steps. Steps 1 and 4 bookend the assessment; Step 2 is the analytic core.
 
@@ -95,6 +98,23 @@ Risk is not static. Define a refresh cadence and the triggers that force re-asse
 
 ### 5. Drive treatment decisions
 Hand the ranked register to risk owners. For each risk choose a treatment — **mitigate** (add/strengthen controls), **transfer** (insurance, contractual), **avoid** (stop the activity), or **accept** (document residual risk with an authorizing signature). Re-score residual risk after planned controls to show the post-treatment position.
+
+## Pitfalls
+
+- 把成熟度评分（CSF/NIST CSF Tier）当风险评估：两者产物不同，800-30 的产出是带 likelihood/impact 的风险登记册，不是等级分。
+- likelihood × impact 机械相乘掩盖不确定性：每条风险必须记录 uncertainty 与关键假设（800-30 对此有明确要求），否则结果不可辩护。
+- 威胁事件清单只列已知漏洞对应事件：Appendix E 全集 + ATT&CK 映射兜底，防"看不见的威胁源"被系统性漏掉。
+- 风险矩阵刻度未先锁定：评分中途改刻度会使已评风险不可比——Procedure Step 1 要求先冻结 risk model。
+- residual risk 忘记重算：控制实施后必须复评残余风险并向授权人更新，登记册只写 inherent 风险会被审计挑战。
+- 范围只覆盖 IT 系统漏掉 OT/云/第三方：scope 决定结论边界，Tier 1/2/3 层级要在报告里显式声明。
+
+## Verification
+
+- 登记册完整性判定：每条风险六要素齐备（threat event / asset / likelihood / impact / risk level / treatment+owner），缺任一项不可提交。
+- 可复算判定：任意抽查一条，risk level = 矩阵(likelihood, impact) 复算结果一致（scripts/process.py 与人工评分双轨一致）。
+- 排序判定：top risks 按等级降序排列，同等级内 impact 高者优先。
+- ATT&CK 映射判定：全部 adversarial 威胁事件有 technique 编号；accidental/structural/environmental 事件不强制。
+- 处置闭环判定：每条风险有 mitigate/transfer/avoid/accept 四选一且 accept 附授权人签字或记录；mitigate 项有 residual risk 复评值。
 
 ## Key Concepts
 

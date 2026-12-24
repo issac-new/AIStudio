@@ -1,6 +1,6 @@
 # SkillProposal: kanban-transient-outage-recovery [create]
 
-> **落地状态**: ✅ 已合并 2026-08-25（图爸裁决方案A）：patch 入 devops-worker/kanban-triage-stall-recovery v1.2.0——4 判例扩充 + cli.py:21625 源码根因 + 反复熔断升级节 + 恢复后验证 checklist
+> **落地状态**: ✅ 已合并 2026-08-25（账户持有人裁决方案A）：patch 入 devops-worker/kanban-triage-stall-recovery v1.2.0——4 判例扩充 + cli.py:21625 源码根因 + 反复熔断升级节 + 恢复后验证 checklist
 
 
 > 产出： platform-skill-miner · 2026-08-25 · 基线挖掘 <card-id>

@@ -20,7 +20,7 @@ import subprocess
 import sys
 from datetime import datetime, timezone, timedelta
 
-WORKDIR = "/Volumes/YOURVOLUME/lab/hermes-docker-sandbox/workspace/remediation/F-1-protocol-violation-consumer"  # 低频大件留 nvme（挂载守卫见 main 入口）
+WORKDIR = "/Users/YOURNAME/hermes-data/workspace/remediation/F-1-protocol-violation-consumer"
 # 10-20: nvme 冻结卷常不挂载, 扫描器(唯一事实源,禁自写SQL)只在该盘——
 # 未挂载时 SKIP(exit 0)防每夜 rc1 噪音; 挂载后自动恢复实跑。对齐 skill-full-backup 的 SKIP 模式。
 import sys as _sys
@@ -29,7 +29,7 @@ if not os.path.isdir(WORKDIR):
     _sys.exit(0)
 SCANNER = os.path.join(WORKDIR, "scan_protocol_violations.py")
 HERMES = os.path.expanduser("~/.hermes/hermes-agent/.hermes/bin/hermes")
-PARENT_TASK = "<card-id>"
+PARENT_TASK = "<card-id>"  # 2026-11-09 锚卡切换: <card-id>(已删)→<card-id>, 定义镜像 ~/.hermes/cron/protocol_violation_consumer.json 已同步
 DRY_RUN = os.environ.get("DRY_RUN") == "1"
 CST = timezone(timedelta(hours=8))
 
@@ -78,8 +78,8 @@ def main() -> int:
 
     actions.append(f"kanban comment {PARENT_TASK}  # 报告 {len(report_text)} 字符")
     if not DRY_RUN:
-        # --board ops 必须显式：launchd loop 上下文里没有 HERMES_KANBAN_BOARD 时，CLI 会落到 default 板，
-        # 评论会挂到不存在的任务上；锚卡在 ops 板。
+        # --board ops 必须显式：launchd loop 上下文无 HERMES_KANBAN_BOARD 时 CLI
+        # 落 default 板 → unknown task(11-09 02:15 实锤)。锚卡 <card-id> 在 ops 板。
         c = run([HERMES, "kanban", "--board", "ops", "comment", PARENT_TASK, report_text])
         if c.returncode != 0:
             print(f"[F-1] comment 失败（不 mark-posted，下周重投）: {(c.stderr or c.stdout)[-300:]}")

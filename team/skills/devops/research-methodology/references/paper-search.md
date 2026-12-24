@@ -1,6 +1,6 @@
 # 多源文献检索配方（paper-search）
 
-> 来源：microsoft/ResearchStudio-Idea `skills/paper_search`（MIT；2026-11-19 融合）。
+> 来源：microsoft/ResearchStudio-Idea `skills/paper_search`（MIT；2026-11-19 融合；tarball 正本 `~/.hermes/shared/research/20261119-researchstudio-idea/rs-src/`）。
 > 定位：学术文献的**可执行多源检索工具面**。信源选择与合规纪律（知网/Sci-Hub 禁用等）单一事实源在 `source-map.md` §2，本配方不重复。
 
 ## 工具与用法

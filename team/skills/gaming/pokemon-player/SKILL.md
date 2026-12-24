@@ -22,11 +22,20 @@ set up a Python 3.10+ virtual environment. Use uv (preferred for speed)
 to create the venv and install the package in editable mode with the
 pyboy extra. If uv is not available, fall back to python3 -m venv + pip.
 
-On this machine it is already set up at /home/teknium/pokemon-agent
-with a venv ready — just cd there and source .venv/bin/activate.
+On this machine, check `~/pokemon-agent` (or `$POKEMON_AGENT_DIR` if set) first.
+If absent, set it up from scratch:
 
-You also need a ROM file. Ask the user for theirs. On this machine
-one exists at roms/pokemon_red.gb inside that directory.
+```bash
+git clone https://github.com/NousResearch/pokemon-agent.git ~/pokemon-agent
+cd ~/pokemon-agent
+uv venv && source .venv/bin/activate && uv pip install -e ".[pyboy]"
+```
+
+Do NOT assume another user's home path exists. Reuse `~/pokemon-agent/.venv`
+via `source ~/pokemon-agent/.venv/bin/activate` when already present.
+
+You also need a ROM file. Ask the user for theirs (e.g. place it at
+`~/pokemon-agent/roms/pokemon_red.gb` if the user provides one there).
 NEVER download or provide ROM files — always ask the user.
 
 ### 2. Start the game server

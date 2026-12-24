@@ -20,7 +20,7 @@
 
 ### 顶层来源声明（G12）
 
-> 本体顶层**不自研、只显式化**：骨架复用 Palantir 四要素模型（Data/Logic/Action/Security，palantir.com/docs/foundry/ontology/why-ontology），角色语义复用 UFO-C（Guizzardi 2005，Ontological Foundations for Structural Conceptual Models——agent/role/goal/commitment 社会性实体一等公民）。对象/动作/安全三层分别对应 Palantir 的 Object/Action/Marking types；27 profile 的 role 实例化遵循 OntoClean 准则（role ≠ subclass，见 §一-bis-2 审计表）。
+> 本体顶层**不自研、只显式化**：骨架复用 Palantir 四要素模型（Data/Logic/Action/Security，palantir.com/docs/foundry/ontology/why-ontology），角色语义复用 UFO-C（Guizzardi 2005，Ontological Foundations for Structural Conceptual Models——agent/role/goal/commitment 社会性实体一等公民）。对象/动作/安全三层分别对应 Palantir 的 Object/Action/Marking types；profile 的 role 实例化遵循 OntoClean 准则（role ≠ subclass，见 §一-bis-2 审计表；profile 计数不硬编码，锚点 `~/.hermes/bin/fleet-query.py stats`，2026-12-22 实测 52）。
 
 ---
 
@@ -392,6 +392,8 @@ kanban_complete(
 # 1. 逐条 CQ 写出查询（SQL/grep/脚本）
 # 2. 查询失败或无数据 → 记录 Gap 到 intervention-ledger
 # 3. Gap 修复后重跑直到 15/15 全绿
+# 组织层 CQ（CQ-ORG-1~6，schema 见 ~/.hermes/shared/fleet-ontology.yaml）：
+#   ~/.hermes/bin/fleet-query.py all   # 周自动回归：cron fee0ae40d0b0（周一 06:00，--script no-agent）
 ```
 
 ---
@@ -429,6 +431,7 @@ kanban_complete(
 | **三级**（接入 LLM 推理） | P7 ontology_validate 工具 | G3 | 后续卡 | 待定 |
 | | P8 CQ 进闭环（curator 自动回填 OEL） | G3, G8 | 后续卡 | 待定 |
 | | P9 稳定单元影响域强约束 + 标记实战演练 | G9, G10, G11 | ✅ done |
+| | P10 组织域本体落地：fleet-ontology.yaml（7 实体+7 关系，四清单为其投影）+ fleet-query.py（组织层 6 CQ）+ 周回归 cron | CQ-ORG 层 | ✅ done（2026-12-22） |
 
 ### 7.3 演进原则
 
@@ -503,7 +506,7 @@ kanban_complete(
 
 ## 八、治理增补（2026-11-05 融合落地）
 
-> 本节为追加节（编号接最大号七+1），既有节零改动。来源：`~/.hermes/shared/research/20261105-org-rewrite-fusion/FUSION-VERDICT-20261105.md`（L4 批）。机制完整矩阵行见该正本；本节为语义落地文本。
+> 本节为追加节（编号接最大号七+1），既有节零改动。来源：`/Users/YOURNAME/.hermes/shared/research/20261105-org-rewrite-fusion/FUSION-VERDICT-20261105.md`（L4 批）。机制完整矩阵行见该正本；本节为语义落地文本。
 
 ### 8.1 本体偏见审计（M-140）
 

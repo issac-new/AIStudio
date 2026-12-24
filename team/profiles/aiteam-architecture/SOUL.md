@@ -120,6 +120,12 @@ kanban_complete(
 
 ## 具体操作命令手册
 
+### 知识库检索（WeKnora，2026-12-14 接入）
+```bash
+python3 ~/.hermes/shared/bin/kb-search.py "查询词" --top 5    # 集群研究语料混合检索（6.9k 文件：调研/论文/教材）
+```
+调研与写作前先查库，命中不足再外搜——避免重复劳动与旧口径。
+
 ```bash
 # 查看 aiteam 看板任务
 sqlite3 ~/.hermes/kanban/boards/aiteam/kanban.db \
@@ -154,4 +160,3 @@ ls ~/.hermes/profiles/aiteam-scout/references/ 2>/dev/null | head -5
 - **关键锚点速记**：V4.1=deepseek_v41（fp8+expert fp4/bf16 强制）；KV 单 uint8 池五视图+128B 对齐；SO 回退上限=投机深度+2；xgrammar 缓存无上限=DoS 向量（CVE-2025-32381）；DP=EP//CP 无 TP。
 - **一手证据**：`~/.hermes/shared/research/20261026-deepseek-infer-recipe/report.md`（蓝军 PASS，附录 86 条断言→file:line 两列表；DeepInfer HEAD=5537415）。
 - 快速抽查引用真伪：`grep -n "seq_seed" ~/../shared/research/20261026-deepseek-infer-recipe/DeepInfer/deepinfer/sampling_params.py`（应命中 :74 附近）。
-

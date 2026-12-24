@@ -84,12 +84,26 @@ def fence_profile(name, spec, expected_provider, apply, msgs, log_fh):
         if ename in board:
             stats["kept"] += 1
             # 降级: 共享层同名的真实目录 → symlink(修 update copytree 残留)
+            # 2026-12-13 安全化双保险: ①仅纯共享副本(全部条目在 shared 同名)才降级,
+            # 混合/自定义目录跳过告警(实例: <private-domain>-orchestrator/<private-domain> 内含自定义
+            # child-observation-analysis, 旧 rmtree 无归档已销毁该内容, 不可再生);
+            # ②降级前先 move 进 skills-archive(先存档再删), 不再 rmtree。
             if entry.is_dir() and not entry.is_symlink() and (SHARED_LAYER / ename).is_dir():
-                if apply:
-                    shutil.rmtree(entry)
-                    entry.symlink_to(SHARED_LAYER / ename, target_is_directory=True)
-                stats["demoted"] += 1
-                log_out(msgs, f"    demote dir->symlink: {name}/{ename}", log_fh)
+                shared_names = {x.name for x in (SHARED_LAYER / ename).iterdir()}
+                prof_names = {x.name for x in entry.iterdir()}
+                if prof_names <= shared_names:
+                    if apply:
+                        ARCHIVE.mkdir(parents=True, exist_ok=True)
+                        dest = ARCHIVE / name / f"{ename}.demoted-{int(time.time())}"
+                        shutil.move(str(entry), str(dest))
+                        with open(ARCHIVE / "MANIFEST.md", "a", encoding="utf-8") as mf:
+                            mf.write(f"- {ename} | profile={name} | {now} | demote 前 PureCopy 存档 | 恢复: mv 回 profiles/{name}/skills/\n")
+                        entry.symlink_to(SHARED_LAYER / ename, target_is_directory=True)
+                    stats["demoted"] += 1
+                    log_out(msgs, f"    demote dir->symlink: {name}/{ename}", log_fh)
+                else:
+                    stats["kept"] += 1
+                    log_out(msgs, f"    ⚠ skip demote (含自定义条目=自留地保留): {name}/{ename} custom={sorted(prof_names - shared_names)[:5]}", log_fh)
             continue
         # 不在 board → 剪除
         if entry.is_symlink():

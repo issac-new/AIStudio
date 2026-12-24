@@ -1,7 +1,7 @@
 ---
 name: pdf-scan-ocr-pipeline
 description: Use when OCR-ing a scanned PDF with no text layer on macOS.
-version: 1.0.0
+version: 1.2.0
 platforms: [macos]
 environments: []
 metadata:
@@ -28,6 +28,7 @@ metadata:
 | **ocrmac (Apple Vision)** | 6.2s/页，中文印刷体近完美，免 GPU/免下载模型 | ✅ **首选** |
 | paddleocr 2.9.1 | `np.sctypes` 在 NumPy 2.0 被移除 → import 崩溃 | ❌ 环境冲突 |
 | tesseract (homebrew) | `chi_sim+eng --psm 3` 200dpi 中文印刷体语义完整（实测 600-1400 字符/页），`xargs -P4` 或 multiprocessing 并行提速 | ✅ 已装时的稳妥备选 |
+| **Swift Vision (swiftc 预编译)** | 免 Python 依赖直调 Vision；必须 `swiftc -O` 预编译成二进制再跑——`swift` 解释模式首跑现场编译，极易撞单步超时 | ✅ tesseract 缺中文包时的替代 |
 | easyocr | 未装 | 备选 |
 
 **判定无文本层**（先做，别盲目 OCR）：
@@ -80,3 +81,7 @@ grep -c '<!-- p' <out>/<某章>.md   # 锚点完整性
 4. **conda 探针噪音**：ocrmac 触发 conda 环境探针可能打印无害报错，只要 `[N/M] pg/min` 进度在涨即正常，别误判失败。
 5. **超大 PDF**：>50MB read_file 工具会拒，用 pymupdf；OCR 中途 dpi=200 足够（300 无显著增益但更慢）。
 6. **并行 OCR 的空文件是写入占位**：多进程逐页写出时空 txt 常是刚创建还没写完的占位——判进度看「非空文件数」而非文件总数，别把空文件当失败页；单页最终仍为空再对该页升 dpi 重试，终验以页数全 + 无 OCR ERROR 为准。
+7. **受限执行上下文先 1 页探针再批跑**：Vision OCR 依赖 ANE（Neural Engine），受限执行上下文可能拿不到导致产量为零——先对 1 页试跑确认有产出，产量为零换非受限终端跑整本，别对着几百页空转超时。
+8. **OCR 文本进向量库前按段清洗**：CJK 字间空格压缩 + 乱码字符占比过滤 + 剔除盗版电子书 promo 行——乱码段以假语义污染检索排序，查询会命中乱码而非目标内容（细则见 kb-platform-deployment runbook 批量预处理节）。
+9. **批量提取/OCR 的多进程脚本必带 `if __name__ == '__main__'` 保护**：macOS spawn 模式下每个子进程会重执行顶层代码——无保护的脚本递归自毁（症状：日志出现 N 组重复头 + semaphore 泄漏报错，产物为零）；顶层只放函数定义，进程池创建与入口逻辑全收进 main 守卫。
+10. **多册批量 OCR 用册级分片，改 worker 数必须全员重启**：队列排序后按 `books[wid::N]` 切给独立 worker 进程，每 worker 串行跑整册（逐页渲染→OCR→拼接），每册完成即写记账文件并 flush——册是天然断点单元，页级并行收益低且复杂。N 是分片常量：热加 worker 会与旧 worker 重复处理同一册——改并发数必须先杀全部旧 worker → 改 N → 全量重启，记账读回过滤已完成册后损失为零。Vision 多进程实测近线性扩展（2→6 worker 合计速率约 3 倍，厚册 ~130 页时册级并行是唯一有效提速轴）；启动通道（terminal 后台/nohup）都可能被网关回收，重拉前先盘面对账把已产出未记账的册补进账本。清点存活 worker 别用 `pgrep -f` 裸数——它匹配完整命令行，`bash -c` 包装层与真实 worker 各算一条，虚高一倍易误判「旧 worker 没死透/在重复处理」；按脚本名精确匹配并排除 bash 包装后再定性。

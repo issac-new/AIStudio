@@ -6,134 +6,154 @@ nodes:
   agents:
     - name: aiteam-architecture
       toolsets: [hermes-cli, kanban, memory]
-      skills_count: 2
-      runs: {done: 14, failed: 6, timed_out: 0, crashed: 6}
-      reliability: 0.7
+      skills_count: 5
+      runs: {done: 19, failed: 14, timed_out: 0, crashed: 14}
+      reliability: 0.576
     - name: aiteam-embodied
       toolsets: [hermes-cli, kanban, memory]
-      skills_count: 2
-      runs: {done: 10, failed: 13, timed_out: 0, crashed: 11}
-      reliability: 0.435
+      skills_count: 5
+      runs: {done: 13, failed: 27, timed_out: 0, crashed: 25}
+      reliability: 0.325
     - name: aiteam-multimodal
       toolsets: [hermes-cli, kanban, memory]
-      skills_count: 2
-      runs: {done: 9, failed: 9, timed_out: 0, crashed: 8}
-      reliability: 0.5
+      skills_count: 5
+      runs: {done: 11, failed: 20, timed_out: 0, crashed: 19}
+      reliability: 0.355
     - name: aiteam-scout
       toolsets: [hermes-cli, kanban, memory]
-      skills_count: 2
-      runs: {done: 12, failed: 7, timed_out: 0, crashed: 7}
-      reliability: 0.632
+      skills_count: 5
+      runs: {done: 28, failed: 25, timed_out: 0, crashed: 25}
+      reliability: 0.528
     - name: aiteam-training
       toolsets: [hermes-cli, acp, kanban, memory]
-      skills_count: 4
-      runs: {done: 11, failed: 9, timed_out: 0, crashed: 8}
-      reliability: 0.55
+      skills_count: 6
+      runs: {done: 15, failed: 23, timed_out: 0, crashed: 22}
+      reliability: 0.395
     - name: data-arch
       toolsets: [hermes-cli, acp, kanban, memory]
-      skills_count: 7
-      runs: {done: 4, failed: 0, timed_out: 0, crashed: 0}
-      reliability: 1.0
+      skills_count: 6
+      runs: {done: 14, failed: 8, timed_out: 1, crashed: 7}
+      reliability: 0.636
     - name: data-flink
       toolsets: [hermes-cli, acp, kanban, memory]
-      skills_count: 7
-      runs: {done: 2, failed: 0, timed_out: 0, crashed: 0}
-      reliability: 1.0
+      skills_count: 6
+      runs: {done: 10, failed: 12, timed_out: 6, crashed: 6}
+      reliability: 0.455
     - name: data-infra
       toolsets: [hermes-cli, acp, kanban, memory]
-      skills_count: 7
-      runs: {done: 3, failed: 1, timed_out: 0, crashed: 1}
-      reliability: 0.75
+      skills_count: 6
+      runs: {done: 18, failed: 10, timed_out: 3, crashed: 6}
+      reliability: 0.643
     - name: eda-ai
       toolsets: [hermes-cli, acp, kanban, memory]
-      skills_count: 8
-      runs: {done: 5, failed: 18, timed_out: 1, crashed: 16}
-      reliability: 0.217
+      skills_count: 7
+      runs: {done: 87, failed: 61, timed_out: 2, crashed: 58}
+      reliability: 0.588
     - name: eda-ams
       toolsets: [hermes-cli, acp, kanban, memory]
-      skills_count: 8
+      skills_count: 7
       runs: {done: 0, failed: 0, timed_out: 0, crashed: 0}
       reliability: null
     - name: eda-arch
       toolsets: [hermes-cli, acp, kanban, memory]
-      skills_count: 8
-      runs: {done: 1, failed: 0, timed_out: 0, crashed: 0}
-      reliability: 1.0
+      skills_count: 7
+      runs: {done: 3, failed: 1, timed_out: 0, crashed: 1}
+      reliability: 0.75
     - name: eda-backend
       toolsets: [hermes-cli, acp, kanban, memory]
-      skills_count: 8
-      runs: {done: 0, failed: 0, timed_out: 0, crashed: 0}
-      reliability: null
+      skills_count: 7
+      runs: {done: 2, failed: 7, timed_out: 0, crashed: 7}
+      reliability: 0.222
     - name: eda-dv
       toolsets: [hermes-cli, acp, kanban, memory]
-      skills_count: 8
+      skills_count: 7
       runs: {done: 0, failed: 0, timed_out: 0, crashed: 0}
       reliability: null
     - name: eda-ipcore
       toolsets: [hermes-cli, acp, kanban, memory]
-      skills_count: 8
+      skills_count: 7
       runs: {done: 0, failed: 0, timed_out: 0, crashed: 0}
       reliability: null
     - name: eda-packtest
       toolsets: [hermes-cli, acp, kanban, memory]
-      skills_count: 8
-      runs: {done: 0, failed: 0, timed_out: 0, crashed: 0}
-      reliability: null
+      skills_count: 7
+      runs: {done: 1, failed: 1, timed_out: 0, crashed: 1}
+      reliability: 0.5
     - name: eda-pdk
       toolsets: [hermes-cli, acp, kanban, memory]
-      skills_count: 8
-      runs: {done: 0, failed: 0, timed_out: 0, crashed: 0}
-      reliability: null
+      skills_count: 7
+      runs: {done: 1, failed: 3, timed_out: 0, crashed: 3}
+      reliability: 0.25
     - name: eda-physics
       toolsets: [hermes-cli, acp, kanban, memory]
-      skills_count: 8
-      runs: {done: 0, failed: 0, timed_out: 0, crashed: 0}
-      reliability: null
-    - name: eda-toolchain
+      skills_count: 7
+      runs: {done: 1, failed: 4, timed_out: 0, crashed: 4}
+      reliability: 0.2
+    - name: eda-rev
       toolsets: [hermes-cli, acp, kanban, memory]
       skills_count: 7
+      runs: {done: 2, failed: 7, timed_out: 1, crashed: 6}
+      reliability: 0.222
+    - name: eda-toolchain
+      toolsets: [hermes-cli, acp, kanban, memory]
+      skills_count: 6
       runs: {done: 0, failed: 0, timed_out: 0, crashed: 0}
       reliability: null
     - name: hack-auditor
       capabilities: [compliance-audit, iam-audit, vuln-management, supply-chain, zero-trust]
       substitutes: [ops-devops(partial)]
       toolsets: [hermes-cli, kanban, memory]
-      skills_count: 9
-      runs: {done: 33, failed: 13, timed_out: 3, crashed: 10}
-      reliability: 0.717
+      skills_count: 8
+      runs: {done: 146, failed: 57, timed_out: 4, crashed: 53}
+      reliability: 0.719
     - name: hack-exploit
       capabilities: [web-exploit, container-escape, cloud-pentest, c2-infra, red-team]
       substitutes: [hack-recon(partial)]
       toolsets: [hermes-cli, acp, kanban, memory]
-      skills_count: 9
-      runs: {done: 5, failed: 10, timed_out: 0, crashed: 10}
-      reliability: 0.333
+      skills_count: 8
+      runs: {done: 21, failed: 18, timed_out: 0, crashed: 18}
+      reliability: 0.538
     - name: hack-forensics
       capabilities: [memory-forensics, malware-analysis, cloud-forensics, incident-response, threat-hunting]
       substitutes: [hack-recon(partial)]
       toolsets: [hermes-cli, kanban, memory]
-      skills_count: 8
-      runs: {done: 2, failed: 0, timed_out: 0, crashed: 0}
-      reliability: 1.0
+      skills_count: 3
+      runs: {done: 15, failed: 5, timed_out: 1, crashed: 4}
+      reliability: 0.75
     - name: hack-recon
       capabilities: [osint, network-recon, threat-intel, cloud-asset-discovery, osint-automation]
       toolsets: [hermes-cli, kanban, memory]
-      skills_count: 9
-      runs: {done: 11, failed: 11, timed_out: 2, crashed: 9}
-      reliability: 0.5
+      skills_count: 8
+      runs: {done: 22, failed: 20, timed_out: 2, crashed: 18}
+      reliability: 0.524
+    - name: hack-referee
+      toolsets: [hermes-cli, kanban, memory]
+      skills_count: 1
+      runs: {done: 4, failed: 0, timed_out: 0, crashed: 0}
+      reliability: 1.0
+    - name: hack-soc
+      toolsets: [hermes-cli, kanban, memory]
+      skills_count: 6
+      runs: {done: 9, failed: 2, timed_out: 0, crashed: 2}
+      reliability: 0.818
+    - name: lcm-dev-test
+      toolsets: [hermes-cli]
+      skills_count: 17
+      runs: {done: 0, failed: 0, timed_out: 0, crashed: 0}
+      reliability: null
     - name: ops-devops
       capabilities: [ci-cd, container-orchestration, iac, deployment, infra-automation]
       substitutes: [worker-coder(partial)]
       toolsets: [hermes-cli, acp, kanban, memory]
       skills_count: 8
-      runs: {done: 30, failed: 36, timed_out: 5, crashed: 27}
-      reliability: 0.455
+      runs: {done: 58, failed: 51, timed_out: 6, crashed: 40}
+      reliability: 0.532
     - name: ops-eval
       capabilities: [quality-baseline, eval-design, regression-test, benchmark, metrics-design]
       toolsets: [hermes-cli, acp, kanban, memory]
       skills_count: 6
-      runs: {done: 0, failed: 6, timed_out: 0, crashed: 5}
-      reliability: 0.0
+      runs: {done: 1, failed: 6, timed_out: 0, crashed: 5}
+      reliability: 0.143
     - name: ops-incident-commander
       capabilities: [incident-command, war-room, postmortem, stakeholder-comm, recovery-planning]
       substitutes: [ops-sre(partial)]
@@ -146,41 +166,41 @@ nodes:
       substitutes: [ops-devops(partial)]
       toolsets: [hermes-cli, acp, kanban, memory]
       skills_count: 6
-      runs: {done: 11, failed: 10, timed_out: 0, crashed: 9}
-      reliability: 0.524
+      runs: {done: 51, failed: 59, timed_out: 1, crashed: 56}
+      reliability: 0.464
     - name: orchestrator
       capabilities: [routing, decomposition, dispatch, priority-judgment, cross-board-coordination]
       toolsets: [hermes-cli, kanban, memory, messaging]
       skills_count: 8
-      runs: {done: 87, failed: 32, timed_out: 2, crashed: 26}
-      reliability: 0.731
+      runs: {done: 151, failed: 43, timed_out: 2, crashed: 35}
+      reliability: 0.778
     - name: pay-clearing
       toolsets: [hermes-cli, acp, kanban, memory]
-      skills_count: 6
+      skills_count: 5
       runs: {done: 1, failed: 2, timed_out: 0, crashed: 2}
       reliability: 0.333
     - name: pay-fintech
       toolsets: [hermes-cli, acp, kanban, memory]
-      skills_count: 6
-      runs: {done: 25, failed: 25, timed_out: 0, crashed: 25}
-      reliability: 0.5
+      skills_count: 5
+      runs: {done: 122, failed: 64, timed_out: 0, crashed: 64}
+      reliability: 0.656
     - name: pay-infra
       toolsets: [hermes-cli, acp, kanban, memory]
-      skills_count: 7
-      runs: {done: 3, failed: 4, timed_out: 0, crashed: 4}
-      reliability: 0.429
+      skills_count: 6
+      runs: {done: 4, failed: 4, timed_out: 0, crashed: 4}
+      reliability: 0.5
     - name: platform-ontology-curator
       capabilities: [ontology-design, marking-rules, cq-regression, soul-audit, schema-evolution]
       toolsets: [hermes-cli, acp, kanban, memory]
       skills_count: 8
-      runs: {done: 41, failed: 15, timed_out: 0, crashed: 15}
-      reliability: 0.732
+      runs: {done: 97, failed: 66, timed_out: 1, crashed: 65}
+      reliability: 0.595
     - name: platform-skill-miner
       capabilities: [skill-mining, pattern-recognition, skill-fusion, knowledge-distillation, skill-governance]
       toolsets: [hermes-cli, acp, kanban, memory, skills]
       skills_count: 8
-      runs: {done: 52, failed: 30, timed_out: 0, crashed: 29}
-      reliability: 0.634
+      runs: {done: 116, failed: 72, timed_out: 1, crashed: 70}
+      reliability: 0.617
     - name: product-manager
       capabilities: [prd-writing, roadmap, stakeholder-management, prioritization, user-research]
       substitutes: [product-researcher(partial)]
@@ -193,29 +213,49 @@ nodes:
       substitutes: [product-manager(partial)]
       toolsets: [hermes-cli, kanban, memory]
       skills_count: 6
-      runs: {done: 3, failed: 1, timed_out: 1, crashed: 0}
-      reliability: 0.75
+      runs: {done: 19, failed: 16, timed_out: 1, crashed: 15}
+      reliability: 0.543
+    - name: skill-eval-sandbox
+      toolsets: []
+      skills_count: 12
+      runs: {done: 0, failed: 0, timed_out: 0, crashed: 0}
+      reliability: null
+    - name: skill-eval-tmp
+      toolsets: []
+      skills_count: 12
+      runs: {done: 0, failed: 0, timed_out: 0, crashed: 0}
+      reliability: null
+    - name: skill-eval-tmp-off
+      toolsets: []
+      skills_count: 12
+      runs: {done: 0, failed: 0, timed_out: 0, crashed: 0}
+      reliability: null
     - name: worker-coder
       capabilities: [coding, code-review, acp-claude, debugging, refactoring]
       substitutes: [worker-tester(partial), ops-devops(deploy)]
       toolsets: [hermes-cli, acp, kanban, memory]
-      skills_count: 11
-      runs: {done: 82, failed: 91, timed_out: 13, crashed: 65}
-      reliability: 0.474
+      skills_count: 10
+      runs: {done: 171, failed: 192, timed_out: 17, crashed: 154}
+      reliability: 0.471
     - name: worker-researcher
       capabilities: [deep-research, web-search, report-writing, evidence-collection, synthesis]
       substitutes: [product-researcher(partial)]
       toolsets: [hermes-cli, acp, kanban, memory]
-      skills_count: 11
-      runs: {done: 69, failed: 26, timed_out: 4, crashed: 20}
-      reliability: 0.726
+      skills_count: 10
+      runs: {done: 172, failed: 212, timed_out: 7, crashed: 201}
+      reliability: 0.448
     - name: worker-tester
       capabilities: [testing, code-review, unit-test, integration-test, e2e-test]
       substitutes: [worker-coder(partial)]
       toolsets: [hermes-cli, acp, kanban, memory]
       skills_count: 9
-      runs: {done: 16, failed: 7, timed_out: 1, crashed: 5}
-      reliability: 0.696
+      runs: {done: 30, failed: 9, timed_out: 1, crashed: 7}
+      reliability: 0.769
+    - name: xiao-csw-cashier-mp
+      toolsets: []
+      skills_count: 16
+      runs: {done: 0, failed: 0, timed_out: 0, crashed: 0}
+      reliability: null
 
   # 技能依赖/组合关系（手工策展，论文 §5.1 capability substrate）
   skill_relations:

@@ -1,6 +1,6 @@
 ---
 name: performing-nist-csf-maturity-assessment
-description: Conduct a NIST Cybersecurity Framework (CSF) 2.0 maturity assessment across the six core Functions (Govern, Identify, Protect, Detect, Respond, Recover), scoring organizational posture against the four Implementation Tiers (Partial, Risk-Informed, Repeatable, Adaptive) and producing an improvement roadmap. Use when benchmarking an organization's cybersecurity program maturity or preparing a CSF-based gap analysis and remediation plan.
+description: NIST CSF 2.0 成熟度评估：六职能×四层级评分与改进路线图。
 domain: cybersecurity
 subdomain: compliance-governance
 tags:
@@ -19,12 +19,16 @@ nist_csf:
 version: '1.0'
 author: mahipal
 license: Apache-2.0
+platforms: [linux, macos]
 mitre_attack:
 - T1078
 - T1530
 - T1685.002
 ---
 # Performing NIST CSF Maturity Assessment
+
+> 原始 description（2026-12-16 六段契约迁移压缩至 ≤60 字符，原文保留）：Conduct a NIST Cybersecurity Framework (CSF) 2.0 maturity assessment across the six core Functions (Govern, Identify, Protect, Detect, Respond, Recover), scoring organizational posture against the four Implementation Tiers (Partial, Risk-Informed, Repeatable, Adaptive) and producing an improvement roadmap. Use when benchmarking an organization's cybersecurity program maturity or preparing a CSF-based gap analysis and remediation plan.
+
 
 ## Overview
 The NIST Cybersecurity Framework (CSF) 2.0, released in February 2024, provides a comprehensive taxonomy for managing cybersecurity risk through six core Functions: Govern, Identify, Protect, Detect, Respond, and Recover. This skill covers conducting a maturity assessment against the CSF, using the four Implementation Tiers (Partial, Risk-Informed, Repeatable, Adaptive) to measure organizational cybersecurity posture and create improvement roadmaps.
@@ -42,6 +46,17 @@ The NIST Cybersecurity Framework (CSF) 2.0, released in February 2024, provides 
 - Access to NIST CSF 2.0 documentation and reference tool
 - Knowledge of organizational IT/OT environment and security controls
 - Stakeholder access across business units for assessment interviews
+
+## How to Run
+
+```bash
+# 0) 取 CSF 2.0 参考工具与组织现有安全文档
+OUT="${OUTPUT_DIR:-./output}/csf"; mkdir -p "$OUT"
+# 1) 建 Current Profile 评分底稿（22 Categories × 4 Tiers）
+for fn in GV ID PR DE RS RC; do touch "$OUT/current-profile-$fn.md"; sleep 0.3; done
+# 2) 按 Procedure Phase 1-5：访谈取证 → 逐 Subcategory 评 tier → 定 target → 出 gap 路线图
+# 评分口径见 Core Concepts（Tiers 1-4 判据），证据引用写进每项评分旁
+```
 
 ## Core Concepts
 
@@ -72,7 +87,7 @@ The NIST Cybersecurity Framework (CSF) 2.0, released in February 2024, provides 
 | Tier 3 | Repeatable | Formal policies; consistently implemented; regularly updated |
 | Tier 4 | Adaptive | Continuous improvement; real-time risk response; lessons learned integrated |
 
-## Workflow
+## Procedure
 
 ### Phase 1: Scoping and Preparation (Weeks 1-2)
 1. Define assessment scope (enterprise-wide vs. business unit)
@@ -127,12 +142,20 @@ The NIST Cybersecurity Framework (CSF) 2.0, released in February 2024, provides 
 - Improvement Roadmap with Priorities
 - Executive Summary and Dashboard
 
-## Common Pitfalls
+## Pitfalls
 - Assessing technology only without evaluating governance and people
 - Setting unrealistic target tiers without resource commitment
 - Treating assessment as one-time rather than continuous process
 - Ignoring the new Govern function in CSF 2.0
 - Not aligning CSF assessment with existing compliance requirements (ISO 27001, SOC 2)
+
+## Verification
+
+- 覆盖完整性判定：22 个 Categories（GV 6 / ID 3 / PR 5 / DE 2 / RS 4 / RC 2）逐个有 tier 评分，缺评按"未评估"显式标注而非默认 0。
+- 证据判定：每个 tier 评分旁有可指认的证据引用（政策文档/工具报告/访谈纪要），无证据引用的评分标 Inferred。
+- 差账一致判定：gap 列表数值 = target tier − current tier 逐项一致，roadmap 条目与 gap 一一对应。
+- 目标合理性判定：每 Function 的 target tier 有资源/预算依据（Phase 3 要求），"全部拉到 Tier 4"无资源支撑的目标按 Pitfalls 退回。
+- 路线图判定：每项举措有 owner、时间框（0-3/3-12/12-24 月分档）与度量方式，否则不可跟踪。
 
 ## References
 - NIST CSF 2.0: https://csf.tools/reference/nist-cybersecurity-framework/v2-0/

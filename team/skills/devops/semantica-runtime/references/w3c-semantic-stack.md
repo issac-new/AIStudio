@@ -56,7 +56,7 @@ Identity（跨系统跨时间身份连续）→ Fact（观测≠事实，候选�
 
 ## 六、辅助词汇表速查（2026-11-27 增补）
 
-> 来源：OMBOK 行业本体目录文融合。五条链接当日 curl 验证 200。行业域全景的详表另有单一事实源文档，本节只留速查行。
+> 来源：OMBOK 行业本体目录文融合（research/20261127-ombok-ontology-landscape/）。五条链接当日 curl 验证 200。详情与行业域全景见 `~/.hermes/shared/domain-knowledge/ontology/ontology-landscape.md`（单一事实源，本节只留速查行）。
 
 | 词汇表 | 管什么 | 评估外部语义方案时的判断点 |
 |---|---|---|
@@ -66,4 +66,4 @@ Identity（跨系统跨时间身份连续）→ Fact（观测≠事实，候选�
 | SSN/SOSA | 传感器、观测、采样语义 | IoT/工业互联网底层语义对齐的检查基准 |
 | Schema.org | 搜索引擎共用网页结构化词汇 | SEO/富摘要面；GoodRelations 已被其吸收 |
 
-（裁决：收缩吸收进本参照表——速查行留此，详表归单一事实源文档，防双表漂移。）
+（裁决：收缩吸收进本参照表——速查行留此，详表归 ontology-landscape.md，防双表漂移。见 FUSION-REPORT.md 行 5。）

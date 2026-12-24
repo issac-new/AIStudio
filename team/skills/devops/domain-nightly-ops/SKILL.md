@@ -1,7 +1,7 @@
 ---
 name: domain-nightly-ops
 description: Use when 域夜间调研报告缺失/补跑/微信投递失败时：产物三态判定→串行补跑→补投队列，勿整卡重跑。
-version: 1.0.0
+version: 1.1.0
 metadata:
   hermes:
     unattended: ok
@@ -22,6 +22,8 @@ metadata:
 
 投递判定看 log 里 `email rc=0`：报告脚本双通道内嵌（weixin + 邮件），weixin 失败不阻塞邮件步——邮件已 rc=0 = 报告已到达用户，缺口只剩微信补投。
 
+判「已生成」前先核条目数：断网夜可能产出「0 条空转 PDF」——文件在、内容无实质（fetch note=err），按未生成处置；其 fetch 缓存同为 err 态，见下节排查。
+
 ## 补跑铁律：串行 + 间隔
 
 - 调度器积压补射会同秒并发 exec 同一脚本多实例，全部 `Interrupted system call`（exit 126）秒死且零产物。人工补跑同理：多域必须串行 + 域间 `sleep 30`，绝不并行触发。
@@ -39,6 +41,18 @@ metadata:
 - 全部投递点已改入队（2026-09-07）：domain_nightly.sh / [已移除].sh / nightly_radar.sh / nightly_radar_supervisor.sh / nightly_radar.py（PDF enqueue；文字摘要仍直投）。新加投递点一律 enqueue，禁止直投 `hermes send -t weixin`。
 - `hermes send` 只收单个消息位置参数；附件用 `MEDIA:<绝对路径>` 内联在消息文本里，不要拆成第二个参数。
 - 邮件通道（__ROTATED-20261014__）不受限流影响，微信限流期用户仍能收到全部报告——补投不紧急，等 tick 自然消化。
+
+## 补跑 0 条 ≠ 源全灭——先查三层再怪源
+
+单域补跑入口：`NIGHT_DATE=<业务日期> bash domain_nightly.sh <domain>`。补跑产出仍 0/N 条且本机「网络正常」时按序查，勿反复盲跑：
+
+1. **err 缓存幂等陷阱**：失败抓取也落盘缓存文件（note=err）——「文件存在」≠「抓取成功」，复用缓存前必须核对 note/状态字段；err 缓存不得作幂等依据，否则断网夜写的空缓存把此后每次补跑永久钉死在 0 条。
+2. **内外网分流探测**：国内域名 dig/curl 可达而国外全超时 = 代理层故障，不是源的问题（TUN 模式半死典型态：默认路由+DNS 仍被接管、上游隧道已断）。诊断序：国内外 dig 对照 → `route get default` / `scutil --dns` 看 DNS 归属 → utun 归属（`scutil --nc list`）——确认是用户的翻墙代理后勿擅动（代理=用户资产，改动需用户授权），先补跑有国内源的域。
+3. **单源容错核对**：fetch 循环对每个源（含特殊 fn：HF/arxiv/GitHub 类）独立 try/except——单源网络异常直达顶层会整域崩死（rc≠0 且零产物）；容错修好前，一源异常永远拖死全域，主源网络恢复也救不回来。
+
+## 补跑后 digest 必须重建重发
+
+域补跑只重建域产物；digest 是当日各 PDF 的拼接快照，不随域补跑自动重生。回填完成后必须重建 digest 并 `python3 scripts/nightly_digest.py <业务日期> --force` 重发——修好的内容不重发等于没修。
 
 ## 与主库 runbook 的关系
 

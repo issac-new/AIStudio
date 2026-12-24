@@ -1,6 +1,6 @@
 # egress-audit-alert-rules.yaml v1 — unknown 超阈值微信告警规则
-# 来源: 周期值守接入
-# 读取方: egress-audit-watchdog.sh（同目录，cron 日检 job 每日 06:30 加载）
+# 任务卡: <card-id>（<gap-id> 后续 · 周期值守接入）
+# 读取方: egress-audit-watchdog.sh（~/.hermes/scripts/，cron 日检 job 每日 06:30 加载）
 # 契约: 告警条件二选一触发——①unknown 较 7 日基线中位数增幅 >50%；②单日 unknown >3000
 # 分级: severity=medium（对齐 _shared/02-org-orchestration/alert-triage-rules.md：与进行中
 #       任务相关但不阻塞、值得知道不急处理；文案前缀 severity: medium 固定标注）
@@ -14,10 +14,10 @@ rule:
   severity: medium            # 文案标注用；对齐 alert-triage-rules.md 四级分级
   channel: weixin             # cron deliver=weixin；触发时才输出（无输出不投递）
   schedule: "30 6 * * *"      # 每日 06:30（对齐雷达错峰惯例，不抢 05:00 窗口）
-  scanner: ~/.hermes/profiles/ops-sre/scripts/egress_write_audit.py
-  daily_dir: ~/.hermes/profiles/ops-sre/state/egress-audit/daily
+  scanner: /Volumes/YOURVOLUME/lab/hermes-docker-sandbox/workspace/<nightly-loop-repo>/gap_workspaces/<gap-id>/egress_write_audit.py
+  daily_dir: /Volumes/YOURVOLUME/lab/hermes-docker-sandbox/workspace/<nightly-loop-repo>/gap_workspaces/<gap-id>/daily
   # 基线窗口: 取 daily/ 最近 7 份历史报告 unknown 计数的中位数（含今日）；不足 7 份时
-  # 全量取中位数；仅首日无历史时回落到 seed_baseline（=首轮真实扫描 1058）
+  # 全量取中位数；仅首日无历史时回落到 seed_baseline（=首轮真实扫描 1058，scan 20260918_3e5d67）
   baseline:
     window_days: 7
     method: median
@@ -30,4 +30,4 @@ rule:
     基线(7日中位数): {baseline_median} | 增幅: {growth_pct}%
     触发规则: {triggered_rules}
     scan_id: {scan_id} | 报告: {report_path}
-    处置入口: profiles/ops-sre/state/egress-audit/GAP-CLOSURE-REPORT.md §五（复跑+白名单裁决走官方通道）
+    处置入口: 父卡 <gap-id> GAP-CLOSURE-REPORT.md §五（复跑+白名单裁决走官方通道）

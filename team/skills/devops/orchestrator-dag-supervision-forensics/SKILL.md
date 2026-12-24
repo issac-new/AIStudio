@@ -1,7 +1,7 @@
 ---
 name: orchestrator-dag-supervision-forensics
 description: "Use when 监督在跑 kanban DAG：板库定位/update窗口取证/停机续接/dispatch输出解析"
-version: 1.0.0
+version: 1.4.0
 platforms: [macos]
 metadata:
   hermes:
@@ -67,6 +67,20 @@ proxy-closeout），metadata 写明「complete 撞更新重放窗口，四步取
 ⑤ 裁决=续写时 **comment 必须写死精确接续点**——从哪节哪个截断处接、参数
 口径、剩余步骤顺序——然后再 unblock。只评论「继续」不给接续点，重派
 worker 会从头重写而非续写，等于废弃已保留的现场。
+
+## 5. 多卡波次监视器：scratch 轮询脚本 + 后台心跳（用户令「定时汇报进度」时）
+
+1. 在会话 scratch 写轮询脚本：固定监视卡号表 → 每 N 分钟（5 分钟实测合适）直读板库 `tasks.status` 与上次快照 diff，状态变化行+定时摘要打到 stdout；脚本自身不退出——用 terminal `background=true, notify=true` 拉起，心跳事件就是播报触发器。
+2. 每跳顺序：先 sqlite 直读核出新完卡 → 独立复验（自测重跑、生产指纹）→ 才发进度播报；零变化跳一行带过，不编造进展。
+3. 中途新开的卡（修复卡/补漏卡）不在脚本卡号表里——每跳另查板库全量 running/done 集，别只盯建监视器时的旧表；监视器是播报辅助不是事实源，事实源永远是板库直读。
+4. 总账收口后 kill 监视器进程，不留孤儿轮询。
+5. 串行波次链（升级三波这类「上一波回归全绿才许下一波开工」）用同板 `parents` 表达：波 2 parents=[波 1]、波 3 parents=[波 2]，波间验收门写进各波卡 body（frozen 验收项 + 「回归不过即 block 不硬切」红线）——dispatcher 自动放行下一波，禁止用人工盯守时序代替 parents 门。
+6. 长链监视器加停滞告警：running 卡心跳距今 >15 分钟即打 ALERT 退出（长链上假活/秒死要人介入），别只等 done 事件——`sqlite3 <板库> "SELECT status, last_heartbeat_at FROM tasks WHERE id='...'"` 一查即得。
+7. 监视集合只收在跑卡：已知停驻卡（blocked 等用户裁决、needs_input 等处置）是预期态不是告警条件——把「非 running 即异常」当判据，监视器会在每个轮询周期误报退出。建脚本时先写明预期态集合（哪张卡该停在哪、为什么），告警判据改成「偏离预期态」；链上按计划停驻的卡（如等磁盘写锁解除）留在背景，不进监视表。
+8. 终止判定先于告警判定，且哨兵值不得撞真实阈值：「全 done→收口退出」检查放循环体最前；
+   「无 running 卡」用 status 集合直接判（COUNT running=0），禁止用心跳差聚合加魔数哨兵
+   （COALESCE 兑底值会与停滞阈值相撞，恰在链收口、无卡在跑那一刻触发假 ALERT 抢先 exit，
+   完成事件被误报成故障，验收人还得多跑一轮取证才能确认其实是全绿）
 
 ## Pitfalls
 

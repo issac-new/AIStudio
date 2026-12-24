@@ -7,12 +7,12 @@
 理由与形态裁决建议：
 1. 提案自述已给出「独立 create vs 章节并入」二选一。按「合一>散落」与先例（provider-meltdown 提案终以合并收口），**建议 patch 并入 `hermes-source-patch-persistence` 新增「上游 rebase 后 re-derive」章**：三件套（创建/持久化）+ drift-triage（诊断）+ re-derive（执行）构成完整生命周期，拆三个入口反而增加版本漂移点。
 2. 并入时把九步流程的⑦（三方测试数字）与⑧（patch 落盘+旧版 .bak）保留为硬步骤——<card-id> 的「17 红是基设冲突非 re-derive 偏差」判例必须原样保留（防误诊价值最高的单条）。
-3. 若图爸裁决独立 create，命名无撞名冲突（本日 find 核验），可直接用。
+3. 若账户持有人裁决独立 create，命名无撞名冲突（本日 find 核验），可直接用。
 
 
 
 > **产出**： platform-skill-miner · 2026-10-05 · 补跑窗口扫描（2026-09-20~10-05，220 张 done 卡，7 board 全量；补 0921/0928 两轮缺失窗口）
-> **状态**： ⏳ 待图爸最终裁决
+> **状态**： ⏳ 待账户持有人最终裁决
 > markings: [TLP:GREEN, EYES-ONLY:platform]
 
 ### SkillProposal: patch-rederive-on-upstream-rebase [create]
@@ -33,6 +33,6 @@
   3. 陷阱 → 锚点位移≠语义冲突（上游在锚点间插 helper 只需重锚，勿误判弃置）；测试红先判基设冲突（home_io_guard/隔离 HERMES_HOME 要求）再判补丁偏差，17 红可能是结构冲突非 re-derive 错误；no-newline 尾 hunk 常是无功能 diff 工件；worker 进程内跑 kanban selftest 会继承产线 DB pin=沙箱假隔离（先剥 HERMES_KANBAN_DB 等 5 pin）；双会话并发写源码树→patch 管线旧基线回写留 .bak.<epoch> 孪生（写入前好版可 cp 恢复）；完成即 commit——patch 管线不覆盖未 commit 工作树改动。
   4. 验证 → 三方测试数字（pristine N/0 → +tests 红数可解释 → +main N+Δ/0）；`git apply --check new.patch tests.patch` 共存 rc=0；reverse-check rc=0（幂等）；marker `grep -c` = 期望值；HFHS 零污染沙箱冒烟（隔离 HERMES_HOME 实测新行为）；真实板库 migration 实测（涉及 schema 时）。
 
-**与既有 skill 关系**: 补充 `hermes-source-patch-persistence`（其「三件套流程」止步于 patch 生成与 watchdog；本提案覆盖 update 冲突后的 re-derive 执行面）+ `source-tree-drift-triage`（其三态定性止步于诊断选路；本提案承接「基线真丢/需重放」分支的具体执行）。备选形式：作为 patch 并入 hermes-source-patch-persistence 新增「上游 rebase 后 re-derive」章节——独立 create 与章节 patch 二选一，交 curator/图爸裁决（先例：provider-meltdown 提案最终以「已实现否决」收口，裁决倾向合并入既有载体）。
+**与既有 skill 关系**: 补充 `hermes-source-patch-persistence`（其「三件套流程」止步于 patch 生成与 watchdog；本提案覆盖 update 冲突后的 re-derive 执行面）+ `source-tree-drift-triage`（其三态定性止步于诊断选路；本提案承接「基线真丢/需重放」分支的具体执行）。备选形式：作为 patch 并入 hermes-source-patch-persistence 新增「上游 rebase 后 re-derive」章节——独立 create 与章节 patch 二选一，交 curator/账户持有人裁决（先例：provider-meltdown 提案最终以「已实现否决」收口，裁决倾向合并入既有载体）。
 
 **预期收益**: 每次 hermes update 后 6-8 个存量补丁的 re-derive 从逐卡摸索变标准流程；10-01 六卡实测每卡 3-5 run，标准化预计省 30-50% 轮次；防两类已发生的误诊——「锚点位移误判语义冲突导致整 hunk 弃置」与「测试基设冲突误判为 re-derive 偏差导致无效返工」（<card-id> 实证基设改写后 +17 修复 0 回归）。

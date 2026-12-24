@@ -103,3 +103,14 @@ frozen 验收命令的模式与产物真实形态不符（标题有无 § 前缀
 worker 收尾常删上游 tarball/快照，报告里的「删除前路径」不可复跑。蓝军抽查
    须自行重拉对应 tag/tarball 再比对：上游侧语义级吻合（docstring/注释逐字、
    行号零漂移）+ 本地侧行号精确命中，合起来才是真源码级读过的证据。
+
+### 9. 采集通道与对账口径的三个实测坑（2026-12-15 openexec 116c 轮）
+①上轮 git clone 443 失败不代表本轮也失败——先重试 `git clone --filter=blob:none --no-checkout`，
+成功则树核验/成员集合 diff 全本地化，可复跑性优于 tarball+快照 diff；promisor 批量拉 blob
+可能 RPC 中断（curl 52/28），重试即过，后段按小批量降本。
+②release notes 对账「非 feat/fix 入 notes=0」不是铁律：perf 可进 Changed 节（#1234 先例），
+refactor 型结构变化（如整子系统退役 #1186）零 notes 行——缺席/幽灵判定按类型规则逐版跑脚本，
+不写死全局断言。
+③核「已吸收勿重提」时 grep 词先对产物真实措辞实测：落地内容可能是英文节名
+（如「Sensitive data hygiene: four rules」），中文关键词零命中≠未落地——
+先列章节标题再定向 grep（即坑 6 在吸收状态核查上的变体）。

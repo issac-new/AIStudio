@@ -38,7 +38,7 @@ metadata:
 
 1. **挖掘**：platform-skill-miner 扫 done 卡（sqlite 只读 `immutable=1`），frequency≥3 硬门槛；1-2 次只标"观察项"
 2. **提案**：四段式（触发→步骤→陷阱→验证）+ task_id 证据链 ≥3 + **去重对照表**（每个"不提议"也要给证据理由——最高频模式可能是已被充分覆盖的，不为凑数硬提）
-3. **裁决**：图爸逐案（批准 / 合并 / 拒绝）。**合并优先于新建**——与既有 skill 重叠的提案 patch 进既有 skill，防 skill 膨胀
+3. **裁决**：账户持有人逐案（批准 / 合并 / 拒绝）。**合并优先于新建**——与既有 skill 重叠的提案 patch 进既有 skill，防 skill 膨胀
 4. **落地**：skill_manage create 或 patch；新 skill 落盘后立即按 open-source-skill-fusion pitfall#6 验证可见性（索引收录 + 子会话加载）
 5. **归档**：提案文件头加落地状态行 → 移入 `_shared/skill-proposals/archived/`，目录清空等下轮
 6. **cron**：`skill-mining-weekly`（周一 10:00）= 周度挖掘 + 每月 1 日所在周 14 天全量窗口 + 存量提案评审通道（评审意见写提案头，移 `archived/pending-decision/` 等裁决）+ evals 摘要落 `~/.hermes/evals/skill-mining-<date>.md`
@@ -77,8 +77,8 @@ grep -n '^||' <file>   # 有任何输出 = 表格破了，逐行修掉多余 |
 
 ### 3. 跨 profile skill patch 的归属判断
 
-融合落地常需 patch 的 skill（如 `kanban-triage-stall-recovery`、`soul-protocol-block-insertion`）实体在 `~/.hermes/skills/`（default profile master），orchestrator 侧只是 symlink。直接 `patch` 触发 cross-profile soft guard。当前会话是图爸**前台在场并明确裁决**（"1批准，2合并，3加"）后，用 `cross_profile=True` 落地——**后台/无人值守会话不要这样做**：按 open-source-skill-fusion pitfall#19，审批超时会 hard-block，替代路径是做成独立 skill 并在 Related Skills 交叉引用。
+融合落地常需 patch 的 skill（如 `kanban-triage-stall-recovery`、`soul-protocol-block-insertion`）实体在 `~/.hermes/skills/`（default profile master），orchestrator 侧只是 symlink。直接 `patch` 触发 cross-profile soft guard。当前会话是账户持有人**前台在场并明确裁决**（"1批准，2合并，3加"）后，用 `cross_profile=True` 落地——**后台/无人值守会话不要这样做**：按 open-source-skill-fusion pitfall#19，审批超时会 hard-block，替代路径是做成独立 skill 并在 Related Skills 交叉引用。
 
 ## 四、落地顺序纪律（多 Harness/多机制融合时）
 
-按「已落地→零代码→shadow→代码」排序，每阶段后停等验收（图爸裁决词如"全部"/"1批准，2合并"再继续），不连续推进。零代码形态优先级：cron + 文档 patch > 新脚本 > 改源码。TTVV 用 shadow（只观测）先行，失败标签用文档级四类下拉（不增加 worker 写作量）。
+按「已落地→零代码→shadow→代码」排序，每阶段后停等验收（账户持有人裁决词如"全部"/"1批准，2合并"再继续），不连续推进。零代码形态优先级：cron + 文档 patch > 新脚本 > 改源码。TTVV 用 shadow（只观测）先行，失败标签用文档级四类下拉（不增加 worker 写作量）。

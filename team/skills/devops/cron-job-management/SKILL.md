@@ -79,9 +79,9 @@ RuntimeError: Skipped to prevent unintended spend: global inference config drift
   "provider": "cc-switch-route"
 }
 ```
-`cronjob action=update` **不暴露 pin 参数**，必须改文件。改前备份（`.bak-MMDD`）。
+改前备份（`.bak-MMDD`）。
 
-⚠️ **旧修法已失效（2026-11-17 实锤）**：`provider: "custom:cc-switch" + base_url: "http://127.0.0.1:15721"` 会被新版 hermes 凭据安全检查拒绝：`blocked for safety: base_url ... is not allowed for provider 'custom:cc-switch'`（命名 provider 的凭据只准发往自身端点）。同款 pin 的 job 若 last_run 早于该版本更新则暂时不报错，下次触发必挂（判例：周频作业连错 2 次，同款 pin 的月频作业未爆雷只因月度尚未触发）。修法=provider 换 `cc-switch-route` + **删 base_url 字段**（置 null），模型跟全局 `glm-5.3`。
+⚠️ **旧修法已失效（2026-11-17 实锤）**：`provider: "custom:cc-switch" + base_url: "http://127.0.0.1:15721"` 会被新版 hermes 凭据安全检查拒绝：`blocked for safety: base_url ... is not allowed for provider 'custom:cc-switch'`（命名 provider 的凭据只准发往自身端点）。同款 pin 的 job 若 last_run 早于该版本更新则暂时不报错，下次触发必挂（判例：skill-mining-weekly 连错 2 次，ttvv-monthly 同款 pin 未爆雷只因月度未触发）。修法=provider 换 `cc-switch-route` + **删 base_url 字段**（置 null），模型跟全局 `glm-5.3`。
 
 **no_agent 脚本 job 不受影响**（不经过 LLM）。
 
@@ -127,6 +127,24 @@ cronjob action=run job_id=<id>
 与 launchd 入口每夜双跑（同日 2 行 full-done 即实证）。改启动方式时 grep 三消费者：
 复活看门狗 WHITELIST、存活看门狗 alert 里写死的 `hermes cron run <id>` 处置命令、BANNED 名单。
 
+## v4.4 降外置盘依赖（2026-12-05 用户裁决「降低对外置盘的依赖」）
+
+- **背景实锤**：`~/hermes-docker-sandbox/workspace` 是 YOURVOLUME HFS+ 卷的**目录硬链接视图**（非 symlink：真目录外观 + 两侧同 dev/inode + mount 无 bind——HFS+ 目录硬链接，疑 11-28 盘救援产物）。卷半夜弹出 → 全链写失败 + render Chrome SIGTRAP。盘状态劣化（重挂 120s 超时、du lab 180s 超时）。
+- **新架构**：热数据 home 化——运行时正典 = `~/hermes-data/workspace`（rsync 全量 14G/235k 文件迁移，增量对账零差异）；nvme 降级为备份镜像/冷存档角色。旧硬链接路径**保留不删**（HFS+ 目录硬链接 rm/mv 行为不可预测，动它有数据全灭风险），两侧放 REDIRECT-MOVED-TO-hermes-data.md。
+- **引用切换清单**（19 处/9 文件，备份于 schedule-archive-20261205/refswitch-backup/）：loop R 变量 7 处、render_loop_graph.py 4 处 nvme 硬路径、session_friction_scan 2、publish_drift_audit 2、protocol_violation_consumer 1、meta_watchdog/fin_sentinel/render_loop_graph_cron 各 1。**坑：同名脚本双位置**（session_friction_scan 等在 ~/.hermes/scripts 与 workspace 各一份，patch 前先 grep loop 调用点确认正典）。
+- **venv 迁移三件套**：shebang 批改（.venv/bin 34 文件指旧 nvme 绝对路径）+ activate 系列 + pyvenv.cfg（base python 不变无需动）。验证=venv python import 依赖 + console script 实跑（chardetect）。
+- **rsync 老版 mac 坑**：`--info=stats2` 不认（2.6.9），用 `--stats`；235k 小文件实测 ~28MB/s（10G 约 8 分钟）；完成后必须增量 rsync --itemize-changes 对账（迁移窗口内的源侧 patch 由此补齐）。
+- zcode acp cwd → `~/hermes-data/zcode-acp`（radar_llm 默认值已改）；state-db 备份主位 → `~/.hermes/backups/state` + nvme 镜像段（挂载才镜像）；`~/.hermes/backups` symlink 解除（nvme 原件留档 backups.nvme-20261128-link）。
+- 留置 nvme（有意不迁）：clef 决策模型文件（/Volumes/YOURVOLUME/lm-studio-model，大文件且 serve 未运行）、temins 外部仓库、冷存档区 archive/、skill 备份副本。
+- loop 挂载守卫 v4.3→v4.4 语义降级：fail-fast exit 9 改「记录一行继续跑」——nvme 不再是主链依赖，备份步自带未挂载 SKIP。
+
+## v4.0 收敛架构（2026-10-20 用户裁决）→ v4.3 二次收敛（2026-12-05 用户裁决「只保留夜间loop graph，整合其他定时，无效的删掉」）
+
+- v4.0 基态：夜间 Loop 唯一入口 = launchd `ai.hermes.unified-nightly-loop`（02:15）；保留独立 cron 四类（高频看门狗/weixin 告警/<private-domain> 推送/载体 job）。v4.3 复盘实锤 v4.0 折入时 **plist 未删干净**（env-sweeper/shared-pull/swarm-yuan-install-sync 三 plist 残留且未置 Disabled=每日双跑实锤，loop 注释「plist 已 bootout+disable」与实盘不符）——**折入验证必须含 plist 文件删除核验，bootout≠删文件**。
+- v4.3 处置（12 plist + 5 cron 删，存档 `~/.hermes/schedule-archive-20261205/`，nvme 弹出期落 home 盘）：僵尸 5 plist（gateway-sim 二进制丢失 exit78 / tupang plist XML 损坏 exit2 / startlux×2 未加载且 :8000 无服务=决策点 fail-open 不依赖 / session-wire-watchdog 解释器 venv 消失）；双源 3 plist（loop 已折）；整合折入 4（sessions-export/optimize 月度 DOM=01+当月哨兵、state-db-backup 日两次→一次、hindsight-auto-update）；cron 删 5（过期一次性/测试残留/已禁×2/季度DR 被 ops-sre 11-07 月度重建版取代——**正典=重建版，旧版同功能双排程判冗余**），BANNED 追加 5 id。
+- **YOURVOLUME 卷弹出 = 夜间管道头号环境威胁**（v4.3 发现）：workspace/hermes-zcode-acp/存档区全在 nvme 上，mount-YOURVOLUME plist 只登录时挂一次，半夜弹出后 loop 全链写失败 + render Chrome SIGTRAP（`path_service 1001` 实为卷半死读错误）。loop 已加挂载守卫（fail-fast exit 9，由 06:30 存活看门狗捕捉）；`~/.hermes/backups` 是 nvme symlink——home 盘侧存档勿放该路径。
+- launchd 清理判据（v4.3 实操沉淀）：僵尸三信号升级为四信号=①目标二进制/解释器不存在 ②plist XML 损坏（launchctl 加载即 fail）③未加载且端口无服务 ④功能已被 loop 折入步覆盖（grep loop 确认后删 plist 防双跑）。`launchctl list` 退出码列非零（1/3/78）+ plist 在 = 加载即崩的指纹。
+- 删除执行顺序纪律（本次踩坑）：折入步先入 loop → 验证语法 → **再删 plist**（顺序颠倒会留双跑窗口）；僵尸类可立即删。bootout 报「No such process」= 本就未加载（符合僵尸判定，正常）。
 ## v4.0 收敛架构（2026-10-20 用户裁决，当前态）
 
 - 夜间 Loop 唯一入口 = launchd `ai.hermes.unified-nightly-loop`（02:15）；cron 入口 3e1690d29660
@@ -225,12 +243,12 @@ if key and _re.match(r"^\s{6}- ", line):
 
 **补跑顺序纪律**：先修 script 解析（shim），再 cronjob action=run 补跑（等 async 结果块），最后 gap dispatch 重放 + 邮件对账。补跑会整链重放（含建卡/邮件），勿先手动跑脚本再 run job（会双投递）。
 
-## 坑：no-agent 告警链两连断（2026-11-14 实证，积压多日无人知）
+## 坑：no-agent 告警链两连断（2026-11-14 实证，232h 积压无人知）
 
-- **断链一：deliver=local ≠ 投人**。看门狗家族脚本头注释写的「stdout 经 cron 投微信」是 weixin 会话轮换前的历史语义；轮换后（loop 注释「已停微信后仅留档」）所有 no-agent 告警只落 `cron/output/<jobid>/*.md` 无人可见。判别：`grep -l weixin <脚本>` 零命中 + output 目录告警堆积 = 中招。修复模式（kanban_stuck_watchdog 判例）：脚本内 `$H send -t weixin "<body>"` 直推 + 同签名 md5 6h 去重（防每天数十条刷屏）+ 失败静默（下轮 30min 自然重试，通道修复即自动恢复流动）。上游根修=weixin home_channel __ROTATED__ 占位。
-- **断链二：cron 脚本内禁写 venv 绝对路径**。`H=.../hermes-agent/venv/bin` 随 hermes update 迁移到 `.hermes/bin` 后 No such file or directory——自动 dispatch 静默断效多日（告警又因断链一无人见，双重静默）。一律用稳定 wrapper `/Users/YOURNAME/.local/bin/hermes`（sh 转发壳，update 免疫）。
-- **三副本纪律**：cron 脚本单一事实源放正本仓（镜像目录实为指向卷内镜像的符号链接），`~/.hermes/scripts/` 与 profile `scripts/` 只放 2 行转发壳；三副本曾漂移出两版（部分形态在其中一版意外丢失）。
-- **积压卡配对根因**：ready 卡长期零拾取 + 事件流 `skipped_nonspawnable` = 跨板外部 assignee（判据与改派见 `kanban-task-pickup-diagnosis` §外部 assignee 不可 spawn 分诊）；积压卡改派板内 profile 后 1 个 tick 内即恢复 running。
+- **断链一：deliver=local ≠ 投人**。看门狗家族脚本头注释写的「stdout 经 cron 投微信」是 2026-10-14 weixin 会话轮换前的历史语义；轮换后（loop 注释「已停微信后仅留档」）所有 no-agent 告警只落 `cron/output/<jobid>/*.md` 无人可见。判别：`grep -l weixin <脚本>` 零命中 + output 目录告警堆积 = 中招。修复模式（kanban_stuck_watchdog v1.3 判例）：脚本内 `$H send -t weixin "<body>"` 直推 + 同签名 md5 6h 去重（防 48 条/天刷屏）+ 失败静默（下轮 30min 自然重试，通道修复即自动恢复流动）。上游根修=weixin home_channel __ROTATED__ 占位（修复卡 <private-domain>/<card-id>）。
+- **断链二：cron 脚本内禁写 venv 绝对路径**。`H=.../hermes-agent/venv/bin` 随 hermes update 迁移到 `.hermes/bin` 后 No such file or directory——形态 C 自动 dispatch 静默断效 9 天（告警又因断链一无人见，双重静默）。一律用稳定 wrapper `/Users/YOURNAME/.local/bin/hermes`（74B sh 转发壳，update 免疫）。
+- **三副本纪律**：cron 脚本单一事实源放 <nightly-loop-repo> 仓（`hermes-docker-sandbox` 实为 `/Volumes/YOURVOLUME/lab-mirror` 符号链接），`~/.hermes/scripts/` 与 profile `scripts/` 只放 2 行转发壳；2026-11-14 前三副本已漂移出 v1.1/v1.2 两版（形态 D 在 v1.2 意外丢失）。
+- **积压卡配对根因**：ready 卡长期零拾取 + 事件流 `skipped_nonspawnable` = 跨板外部 assignee（判据与改派见 `kanban-task-pickup-diagnosis` §外部 assignee 不可 spawn 分诊）；本日 3 张 20-232h 积压卡改派板内 profile 后 1 个 tick 内全部 running。
 
 ## 复盘后机械验证
 

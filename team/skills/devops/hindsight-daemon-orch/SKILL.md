@@ -140,12 +140,12 @@ recurs, candidates are a Docker post-restart hook running the same single-row-st
 reset (`WHERE status='processing' AND claimed_at < now() - interval '1 hour'`) or a
 cron watchdog; both are uninstalled pending a second occurrence.
 
-## Crash-loop: external-volume PermissionError on restart
+## Crash-loop: external-volume PermissionError on restart (482 cycles, 2026-11-08)
 
-Symptom: daemon crash-loops with `PermissionError`
-repeating hundreds of times, then self-heals when the volume becomes ready.
+Symptom: daemon crash-loops from 18:55 with `PermissionError: '/Volumes/YOURVOLUME'`
+repeating hundreds of times, then self-heals at 22:08 when the volume becomes ready.
 Pattern: HF model cache path lives on the external nvme volume; after a host restart
-the daemon starts before the volume is mounted/permitted, every
+(09:41 in this case) the daemon starts before the volume is mounted/permitted, every
 model load raises PermissionError, launchd restarts it, loop.
 
 Diagnosis fingerprint: `/tmp/hindsight-api.log` full of PermissionError on the
@@ -161,5 +161,5 @@ before exec. During a crash loop, waiting for volume readiness is sufficient —
 no manual restart needed once the mount appears.
 
 Log retention note: StandardOutPath pointing at /tmp loses pre-crash history
-(a crash loop may leave the log with only post-crash content). Move it to ~/.hermes/logs/ if
+(this incident: log only had content from 18:55). Move it to ~/.hermes/logs/ if
 forensic completeness matters.

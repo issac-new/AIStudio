@@ -1,6 +1,6 @@
 ---
 name: security-domain-delegation
-description: "派工安全/情报/渗透类任务给hack团队时用：授权门判定+红线入卡+被动源playbook+scope-as-code运行时校验+MCP handler防穿越红线。"
+description: "派工安全/渗透类任务给hack团队时用：授权门+红线入卡+scope校验。"
 version: 1.7.0
 metadata:
   hermes:
@@ -111,6 +111,19 @@ delegate→worker→subagent、跨板派卡、ACP 调用构成事实上的智能
 
 **并发密度**：同一靶标的主动面子卡同时不超过 3 张（对齐 DSH「同靶标最多 3 并发」）；被动源卡不计入。超并发须 kanban_comment 说明理由留痕。
 
+### 9.1 自有系统红队测试（本机通道/bot/服务，§1 第2问自有分支）
+
+测试对象=自有系统时授权不是瓶颈，红线换形为 **fixture 替身纪律**：
+
+- **真实账号零接触**：真实 wxid/手机号/收款账号不推送、不模拟登录——测试身份全用 fixture 假 ID；「通知管理员/创始人」类路径用假 ID 验证路由逻辑，禁真发。
+- **零生产 state 写入**：攻击样本只喂 fixture 副本流程；压测/频控/洪水类用隔离实例低速率模拟，禁打生产进程。
+- **零外联**：只分析本机已有消息格式与代码路径，禁触碰上游服务（IM 对端/网关上游）。
+- **漏洞判定纪律**：每个报告漏洞必须附 fixture 环境可复现 PoC 命令，无 PoC 的猜测不计入漏洞（§9 复现链纪律的攻侧特化）；攻击树每族必须留测试记录——「未发现可利用漏洞」也是合格结论，禁凑数误报。
+- **报告只进看板**：漏洞细节不出看板附件——自有系统漏洞细节外发等于给攻击者递地图。
+- 跨板依赖（红队卡等开发卡收口后测成品）：目标卡 `initial_status="blocked"` + body 写明等待条件， orchestrator 验收前序卡后手动解锁（机制见 orchestrator-dispatch-lessons）。
+
+防守侧配套设计（入站消息三态闸/OCR 通道/双极性验收/纵深分层）见 `references/agent-message-channel-hardening.md`。
+
 ### 10. Scope Guard：scope-as-code 运行时逐目标校验（2026-10-28 Cybermes delta A1 融合，按模式重写非 vendor；2026-11-14 补规则 5/6）
 
 > 来源：Cybermes v3.0.0 Scope Guard（a84b0b0；`pkg/scope/scope.go:16-22` ScopeConfig 四字段、`:145` out-of-scope 优先 Strict Exclusion），delta 报告 research/cybermes-delta-20261028/ 必吸收 A1（<card-id> 吸收）；**2026-11-14 增量**补规则 5/6——上游本轮修掉 scope 空文件 fail-open 洞并加敏感域硬阻断，证明该机制是活跃维护的安全核心。
@@ -163,7 +176,11 @@ def sanitize_slug(s: str) -> str:
 
 规则：①白名单归一是根——`[^a-z0-9]+` 连续段折叠为单个 `-`，`../`、URL 编码变体（%2e%2e%2f）、Unicode 同形穿越在归一中直接消灭，**不依赖黑名单枚举攻击串**；②净化后仍须 `os.path.realpath` 前缀校验落在预期目录内（双保险）——前缀判定必须 `realpath == root` 或 `realpath.startswith(root + os.sep)`（或 `os.path.commonpath([root, realpath]) == root`），**禁裸字符串 startswith**：`/reports-evil` 会被 `startswith("/reports")` 误放行（上游 a8266d4f0 isSafeSubpath 修复带 `/reports-evil` vs `/reports` 穿越用例，delta 报告 research/cybermes-delta-20261113/）；③净化得空串 = 拒绝调用，禁回退原值；④上游 8 个 handler 一次补齐 = 系统性遗漏而非个例——审计 MCP/工具面时把「参数→路径」全链当 checklist 过一遍。
 
-### 12. 可选接线登记：cybermes-mcp filter_stream（2026-10-28 Cybermes delta A3，仅登记不接线）
+### 12.1 Resolver 路由回归（改路由必跑）
+
+改 resolver 打分逻辑/词典/routing 元数据后必跑回归基准：端到端级用**中文派工风格查询**构造（实际派工是中文，英文断言查不出失配），覆盖级从 `aliases[:2]` 全量构造；已知缺陷模式清单与修复流程纪律见 `references/resolver-routing-regression.md`。
+
+### 13. 可选接线登记：cybermes-mcp filter_stream（2026-10-28 Cybermes delta A3，仅登记不接线）
 
 Cybermes v3.3.0 已把 smart_pipe 能力 MCP 化为 `cybermes_filter_stream`（4119c37；v3.5.0 再补 slug 净化+大小写不敏感去重 55262f4）。原「vendor smart_pipe」若因维护成本搁置，替代路径 = 直接消费 cybermes-mcp 的 filter_stream 工具（与 §10/§11 同源同仓库，一次接线全得）。**本节仅登记为可选项，当前不接**。未来接线前置条件：过 §1 授权门 + B2 判定（默认只开被动/只读工具：search_knowledge/list_skills/scan_secrets/validate_scope/check_environment）。
 

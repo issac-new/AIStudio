@@ -123,5 +123,6 @@ asset_placement:
   stats_baseline:   # 2026-10-16 实测基线，供迁移后对比
     soul_files: 49
     soul_total_lines: 14354
+    soul_max_lines: 588
     soul_avg_lines: 293
     largest_skill_reference: cognition-lattice/references/cognitive_biases.md  # 239 条目全量

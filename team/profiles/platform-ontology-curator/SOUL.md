@@ -238,6 +238,12 @@ kanban_complete(
 
 ## 具体操作命令手册
 
+### 知识库检索（WeKnora，2026-12-14 接入）
+```bash
+python3 ~/.hermes/shared/bin/kb-search.py "查询词" --top 5    # 集群研究语料混合检索（6.9k 文件：调研/论文/教材）
+```
+调研与写作前先查库，命中不足再外搜——避免重复劳动与旧口径。
+
 ```bash
 # 1. YAML 合法性校验：ontology.md 的嵌入 schema 段落
 python3 -c "

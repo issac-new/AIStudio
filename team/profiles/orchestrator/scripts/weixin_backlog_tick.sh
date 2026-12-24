@@ -1,6 +1,3 @@
 #!/bin/bash
-# weixin_backlog_tick.sh — 补投队列 tick shim（cron 不传参 + 脚本必须在 profile scripts/ 内）
-# 2026-09-07 修复：原 job script 指向 profile scripts/ 但脚本只在全局 ~/.hermes/scripts/
-# （Script not found 44 连败）；且 cron 子进程无 WEIXIN_HOME_CHANNEL（No home channel 报错）。
-export WEIXIN_HOME_CHANNEL="__ROTATED-20261014__"
-exec /usr/bin/python3 /Users/YOURNAME/.hermes/scripts/weixin_backlog_deliver.py tick --max 3
+# shim -> /Users/YOURNAME/.hermes/scripts/weixin_backlog_tick.sh (2026-11-04 脱敏污染还原:原脱敏副本为旧版本,收敛到主份)
+exec bash /Users/YOURNAME/.hermes/scripts/weixin_backlog_tick.sh "$@"

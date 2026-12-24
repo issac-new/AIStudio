@@ -1,12 +1,6 @@
 ---
 name: securing-aws-iam-permissions
-description: 'Hardens AWS IAM configurations to enforce least-privilege access, covering
-  IAM policy scoping, permission boundaries, IAM Access Analyzer integration, and credential
-  rotation strategies. Use when reducing the blast radius of compromised AWS identities,
-  auditing overly permissive IAM policies, or setting up permission boundaries and
-  Access Analyzer findings review across cloud accounts.
-
-  '
+description: AWS IAM 最小权限加固：策略收敛/Access Analyzer/密钥轮换。
 domain: cybersecurity
 subdomain: cloud-security
 tags:
@@ -18,6 +12,7 @@ tags:
 version: 1.0.0
 author: mahipal
 license: Apache-2.0
+platforms: [linux, macos]
 nist_csf:
 - PR.IR-01
 - ID.AM-08
@@ -59,6 +54,9 @@ mitre_f3:
 
 # Securing AWS IAM Permissions
 
+> 原始 description（2026-12-16 六段契约迁移压缩至 ≤60 字符，原文保留）：Hardens AWS IAM configurations to enforce least-privilege access, covering IAM policy scoping, permission boundaries, IAM Access Analyzer integration, and credential rotation strategies. Use when reducing the blast radius of compromised AWS identities, auditing overly permissive IAM policies, or setting up permission boundaries and Access Analyzer findings review across cloud accounts. 
+
+
 ## When to Use
 
 - When onboarding new AWS accounts or workloads that require scoped IAM policies
@@ -76,7 +74,21 @@ mitre_f3:
 - AWS CloudTrail enabled for at least 90 days of API activity history
 - Familiarity with JSON-based IAM policy syntax and ARN resource notation
 
-## Workflow
+## How to Run
+
+```bash
+# 0) 确认 AWS CLI 已配置（Prerequisites）
+OUT="${OUTPUT_DIR:-./output}/iam"; mkdir -p "$OUT"
+# 1) 存量盘点快测（Procedure Step 1）
+aws iam generate-credential-report
+aws iam get-credential-report --query 'Content' --output text | base64 -d > "$OUT/iam-report.csv"
+# 2) 建 Access Analyzer 并过 ACTIVE findings（Procedure Step 2）
+aws accessanalyzer create-analyzer --analyzer-name account-analyzer --type ACCOUNT
+aws accessanalyzer list-findings --analyzer-arn "<analyzer-arn>" --filter '{"status": {"eq": ["ACTIVE"]}}'
+# 3) 按 Procedure Step 3-6 收敛策略、加边界、强制 MFA、持续监控
+```
+
+## Procedure
 
 ### Step 1: Inventory Existing IAM Entities and Policies
 
@@ -263,6 +275,23 @@ aws events put-rule \
     }
   }'
 ```
+
+## Pitfalls
+
+- Access Analyzer 的策略建议基于近 90 天 CloudTrail：低频/季节性任务的操作会被建议切掉——上线前按业务日历校验，勿直接采纳。
+- 并行切换期新旧角色并存：旧 AdministratorAccess 策略未按期删除 = 残留过权，切换要有回收清单。
+- `Lambda:InvokeFunction` 不按函数 ARN 收敛等于保留横向通道（文件 Scenario 已提）：通配到具体 function ARN。
+- 泄露密钥先 deactivate 再查 CloudTrail，最后删除：直接删除会丢取证窗口（文件 Scenario 已强调）。
+- credential report 生成是异步的：先 `generate-credential-report` 轮询 `generate-state=COMPLETE` 再取内容，取旧报告会误判。
+- SCP 只对 Organizations 成员账户生效：单账户环境等价物是 permission boundary + identity policy，勿只写 SCP 就收工。
+
+## Verification
+
+- 外部共享判定：Access Analyzer ACTIVE findings 归零，或每条有 archive/resolve 记录与复核时间。
+- 密钥卫生判定：credential report 中 password_active 且 MFA 缺失的人账户 = 0；>90 天 ACTIVE 的 access key = 0（或逐条 exception）。
+- 根账户判定：无 ACTIVE access key（CIS 1.4）且 root 有 MFA（CIS 1.5）——CloudTrail 中无 Root 使用记录（监控规则在位）。
+- 策略收敛判定：改后角色经 IAM Policy Simulator 模拟，allow 集合与业务需求一致、deny 覆盖 IAM 写操作；模拟通过才替换生产策略。
+- 持续监控判定：EventBridge/Config 规则就位后做一次演练（如创建测试 key）确认告警真实触发。
 
 ## Key Concepts
 

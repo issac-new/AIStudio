@@ -52,7 +52,7 @@ except ImportError:
 
 # 自报 bot 身份（kanban <card-id>）：按授权任务调用、目标为纳入监控的站点，
 # 无隐匿需求，对齐 Wikimedia UA 政策 <name>/<version> (<contact>)。
-# 集中策略清单：YOURWORKBENCH/scripts/ua_policy.py + ua-disposition.md（部署树隔离，自持副本）。
+# 集中策略清单：<nightly-loop-repo>/scripts/ua_policy.py + ua-disposition.md（部署树隔离，自持副本）。
 UA = "wih-drift-monitor/1.0 (authorized site-drift monitoring; hack-team wih-secret-hunter)"
 FETCH_TIMEOUT = (5.0, 15.0)
 

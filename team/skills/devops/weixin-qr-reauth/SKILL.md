@@ -120,3 +120,7 @@ refresh it and only a QR re-scan recovers (see `weixin-send-troubleshooting`
 - `weixin-channel-configuration` — where account files must live, profile-env
   pitfalls
 - `weixin-multi-account-delivery` — account/chat selection, send_weixin_direct
+- `<private-domain>-invite` (<private-domain>-orchestrator profile) — generalizes this rotation
+  mechanism into a reusable `serve-qr` CLI (one-time rotating codes +
+  auto-reloading page + in-URL access token + Tailscale funnel). Build any
+  one-time-code scan page (invite codes, join links) on that same pattern.

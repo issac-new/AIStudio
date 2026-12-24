@@ -3,7 +3,7 @@
 - 概括: AIxCC/FLAWED/EPSS 三支柱回源数字与口径纪律，红队与审计引用锚
 - 类型: fact
 - 日期: 2026-12-02
-- 来源: AI安全推进计划《AI赋能漏洞管理——从"漏洞中心"到"暴露面中心"的范式重构》2026-10-17（mp.weixin.qq.com/s/GHJscwbVVF-f3rD8H-fTjw）；三支柱 2026-12-02 回源核验
+- 来源: AI安全推进计划《AI赋能漏洞管理——从"漏洞中心"到"暴露面中心"的范式重构》2026-10-17（mp.weixin.qq.com/s/GHJscwbVVF-f3rD8H-fTjw）；三支柱 2026-12-02 回源核验，证据= shared/research/20261202-vm-ai-paradigm-fusion/RESEARCH-EVIDENCE.md
 
 ## 完整打法
 
@@ -18,7 +18,7 @@
 
 ### 口径纪律（引用必带）
 
-1. AIxCC：**旧口径「70 题/77%/61%」已作废**（DARPA 官方 editor's note 修正为 63 题）；源报告用旧口径，引用时须更正。
+1. AIxCC：**旧口径「70 题/77%/61%」已作废**（DARPA 官方 editor's note 修正为 63 题）；源报告 A14 用旧口径，引用时须更正。
 2. FLAWED：26% 与 ToB 86% **双口径并陈**，禁单引 26% 吓阻修复方、也禁单引 86% 夸大能力。
 3. EPSS 阈值 10% 是**任意示例**，coverage 损 19 点换 effort 降 55 点是预算决策。
 

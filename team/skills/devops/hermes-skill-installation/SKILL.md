@@ -1,6 +1,6 @@
 ---
 name: hermes-skill-installation
-version: 1.2.0
+version: 1.3.0
 description: Install skills from hub or taps. Use for tap-add issues.
 ---
 
@@ -141,6 +141,50 @@ python3 .../query_skill_index.py --index <index.json> --check-engines no-such-sk
 未声明→警告不拒绝）。trust 门与 engines 门是**两道独立的门**：trust 管
 「来源可不可信」，engines 管「版本兼不兼容」，两者都要过，缺一不可。
 
+### 门 2.5：扫描器 BLOCKED 的逐条核实（--force 纪律，v1.3.0 新增）
+
+`hermes skills install -y` 对 community 来源可能返回
+`Decision: BLOCKED — community source + caution verdict, N findings`，并列出
+规则名（`sudo_usage`、`shell_rc_mod`、`python_os_environ`、`python_subprocess`、
+`agent_config_ref`、`allowed_tools_field` 等）。这是模式级告警，不是终审裁决：
+findings 常命中 reference/*.md 里的文档示例（教用户装系统依赖的提权命令、
+提示把目录加进 shell 启动文件的注释、示例代码里的环境变量读取与子进程调用），
+并非可执行路径。处置纪律：
+
+1. **逐条核实，禁止盲 --force**。下载源码包并解包，以 findings 输出的规则名
+   为清单，逐规则在源码树 grep 其模式字面量并读上下文，每条归类
+   「仅文档 / 声明中的功能 / 可执行风险」：
+
+```bash
+curl -sSL -o /tmp/skill-src.tar.gz \
+  https://codeload.github.com/<owner>/<repo>/tar.gz/refs/heads/<branch>
+tar -xzf /tmp/skill-src.tar.gz -C /tmp
+# 对 findings 里每个规则名：grep -rn <该规则的模式字面量> <解包的skill目录>
+grep -rn <规则名对应的模式字面量> <解包的skill目录>
+diff -rq <安装后的skill目录> <解包的skill目录>   # 完整性回验见第 3 条
+```
+
+2. 全部命中为「仅文档 / 声明中的功能」→ `--force` 安装，并在给用户的回复里
+   逐条给出归类依据（规则 → 命中位置 → 判定）。存在任一「可执行风险」→ 不装，
+   把命中原文位置回报用户再定。
+3. **完整性回验（force 后必做）**：安装目录与审查用源码目录逐字节 diff——
+   hub 实际下发内容必须与人工审查过的一致；不一致 = 审查作废，重审。
+4. 通过后走门 3 三件套。
+
+**Pitfall #3 —「BLOCKED ≠ 拒装，force 成功 ≠ 审查过」**：BLOCKED 是守门
+暂停不是终态；`--force` 只是绕过扫描器，不产生任何审查结论。缺逐条归类记录
+的 force 安装 = 未过门，与「只跑 install 就报完成」同级违规。同类坑：给本
+技能写审查模式清单时，裸字面量清单本身会触发本集群 skill_manage 扫描器
+（文档教学文本与可执行内容同判，batch 整体回滚）——技能文本只写模式类名与
+「按规则名取字面量」的程序，不内嵌裸字面量清单。
+
+**CLI 硬依赖收尾**：包装 CLI 的 skill（本体只是 SKILL.md + scripts，真正干活
+的是配套 CLI）装完 ≠ 可用——「安装这个 skill」包含把硬依赖 CLI 装好并验版本。
+用 skill 自带 install.sh 非交互安装（`--yes`；优先选内置 SHA256 校验、从官方
+CDN 下载的安装器），装完核对 CLI 版本满足 skill 声明的最低版本；当前 shell
+需把 `~/.local/bin` 前插进 PATH 后才能调到。官方安装器往 shell 启动文件追加
+PATH 导出属预期行为，向用户说明即可，不算篡改。
+
 ### 门 3：安装后核对（落盘 + frontmatter 完整性）
 
 安装命令跑完不等于安装成功。沿用「How to verify」三件套，并追加
@@ -164,6 +208,23 @@ skill_view(name='<skill-name>')
 记录 / unclassified 的沙箱试装记录）；② engines 校验有结论（0 放行 /
 1 已判明原因）；③ 安装后核对三件套全绿（list 可见 + 文件在位 + frontmatter
 name/description 齐全）。只跑过 install 命令就报「安装完成」= 未过门。
+
+## 从 zcode 本地插件包移植 skill（用户点名「抄回来」时）
+
+zcode 的插件目录里带 `.skill` 后缀的包（`~/.zcode/skills/<name>.skill/`）是 Hermes 兼容的 skill 包结构（SKILL.md + references/ 等），可直接移植：
+
+```bash
+# 1. 先读包内 SKILL.md 判断内容价值与是否需改写（名字/路径/账号等本机锚点）
+head -40 ~/.zcode/skills/<name>.skill/SKILL.md
+# 2. 拷入本 profile skills 目录（整目录拷，保留引用文件）
+cp -R ~/.zcode/skills/<name>.skill ~/.hermes/profiles/<profile>/skills/
+# 3. 终验：skill_view 能加载才算移植成功
+```
+
+三条红线：
+- **只读 skills 子目录**——zcode 目录下的凭据/key 文件禁碰（集群红线），移植动作不得为读取插件目录之外的内容开先例。
+- 用户不点名不主动去抄；「zcode 有个 X 插件」类消息先查实再动手。
+- 拷贝后若 SKILL.md 里残留 zcode 专属路径/命令，先改写为本机等价物再交付使用，不做无脑搬运。
 
 ## Related skills
 - `skill-library-maintenance` — audit/dedup/repair an already-installed multi-profile library.

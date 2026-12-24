@@ -1,7 +1,7 @@
 ---
 name: skill-library-maintenance
 description: "Audit, deduplicate, and repair a multi-profile Hermes skill library. Detect physical-copy redundancy across profiles, convert to symlinks, repair self-referencing symlink loops in shared, and restore lost content from GitHub distribution repo. Use when ~/.hermes/skills has broken loops, profiles have stale physical copies, or after a fusion/clawskills install leaves duplicates."
-version: 1.2.0
+version: 1.3.0
 metadata:
   hermes:
     tags: [skills, maintenance, deduplication, symlinks, cleanup]
@@ -189,6 +189,35 @@ find ~/.hermes/profiles/*/skills -maxdepth 3 -name SKILL.md \
   counts separate the stale draft from the accepted original.
 - The deeper lesson: "entity gone" claims must be verified against the full
   disk surface (central lib + every profile + archive), not one search root.
+
+## Mode 8: Platform-Declaration × Host Mismatch Audit（平台声明×宿主失配审计，2026-12-19 落地 2026-11-21 P1）
+
+任一条件触发：①例行审计（Mode 1-7）顺带跑；②外部 skill 融合入池收尾；
+③本机首条命令即 `command not found` / `No such file or directory`（如 `cd /home/teknium`）；
+④frontmatter `platforms` 与宿主 OS 信号不符。
+
+1. **扫描（只读）**：解析 `~/.hermes/skills` 与 `~/.hermes/profiles/_shared/skills` 全部
+   `SKILL.md` 的 frontmatter `platforms`（限首个 `---` 对之间；正文出现 `platforms:` 不算）。
+   仅取声明含 `macos` 的技能，正文 grep 三类信号：
+   `sudo\s+apt(-get)?\s+(install|update|upgrade)`、`systemctl\s+(enable|start|stop|status|restart)`、
+   `/home/<其他用户>/` 外来绝对路径（排除 `$HOME`、占位符与 user/username 示例）。
+2. **宿主核验**：`shutil.which('apt')`/`which('systemctl')` 为 None 且 `which('brew')` 命中即坐实
+   macOS 宿主；外来路径用 `os.path.exists` 判死——本机不存在 ≠ 可 `mkdir` 补（那是上游机器
+   已 setup 就绪的表述，必须改为从零 setup 或收窄 platforms）。
+3. **频率口径**：命中按「声明含 macos 且宿主不兼容信号在场」双重条件计。无 `platforms`
+   声明的 Linux 目标机 playbook（如 cybersecurity-* 靶机操作）声明缺失 ≠ 失配，不计入。
+   教学/改写类技能（如 `agent-soul-patching`）中作为 `old_string` 匹配输入、注释或双轨
+   对照表出现的 apt 命令非本机可执行安装步，不计失配（2026-12-19 复核补此豁免）。
+4. **判级**：apt/systemctl 命中＝安装步必失败；外来绝对路径＝定位步必失败。任一即声明平台不可用。
+5. **改写三选一**：
+   a) 命令双轨化（`linux: sudo apt install X` / `macos: brew install X`，先探测宿主再择一）；
+   b) 路径参数化（优先 `SKILL_DIR` 占位符）；
+   c) `platforms` 收窄（实际只服务 Linux 目标机时移除 `macos` 声明，不改正文，诚实于能力边界）。
+   注意 apt→brew 非逐词替换：包名（`openjdk-21-jre-headless` → `openjdk@21`）与服务管理
+   （`systemctl` → `launchctl`/`brew services`）不同。
+6. **复验闭环**：重跑扫描器对被修技能归零；首条命令跑 `--version`/`--help` 级冒烟；扫描器可挂
+   `harness-entropy-management` 作周期巡检项。审计只产「命中清单+改写方案」，合并走
+   `skill_manage patch`（curator 通道），不在审计轮顺手改库。
 
 ## Category Classification
 

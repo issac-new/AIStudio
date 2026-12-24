@@ -24,7 +24,17 @@ Backup snapshots live at `~/.hermes/tool-prune-backup-20260805/`
 
 ## Canonical Toolset (2026-08-05, post-prune)
 
-### brew leaves (73) — by team
+### brew leaves (135) — rebaselined 2026-12-06 (was 123 on 11-09, 101 on 08-11, 73 on 08-05)
+
++12 since 11-09 = hack recon/AD + ops/cloud/EDA tooling increments (exact
+delta snapshot: `~/.hermes/tool-prune-backup-20261206/`). Earlier +22 since
+08-11 = EDA 工具链 (icarus-verilog verilator yosys wabt sbt kotlin gradle
+xcodegen) + hack 扩充 (amass apktool katana sleuthkit subfinder syft wireshark
+tesseract recon-ng rizin 等) + 基础件 (ffmpeg prometheus librdkafka ollama whisper.cpp)。
+快照: ~/.hermes/tool-prune-backup-20261109/。gemini-cli 2026-11-02 被重装、
+2026-11-09 按禁装政策再次卸载（无 SOUL/脚本消费者）。
+2026-12-06: watchdog 脚本 TOOL_EXPECTED 同步到 135（11-09 的 skill 重定基线
+当时漏改脚本，101 一直生效到本日）。
 
 | Team | Tools |
 |------|-------|
@@ -45,13 +55,21 @@ Backup snapshots live at `~/.hermes/tool-prune-backup-20260805/`
 `echarts` `harness-monitor` `hermes-web-ui` `kanban` `npm` `corepack`
 `pptxgenjs` `promptfoo` `ruflo` `gitnexus` `gitlab-ci-local` `sharp`
 
-### pipx (10) — all hack-team
+### pipx (22) — rebaselined 2026-12-06 (was 10)
+
+基线 10 个 hack-team 工具不变；+12 = hack recon/AD（bloodhound netexec mitm6
+dnsrecon dirsearch dirhunt droopescan paramspider wafw00f zizmor）+ 实用件
+git-filter-repo、tccli（腾讯云 CLI）。
 
 `arjun bandit certipy-ad commix cupp impacket pip-audit shodan volatility3 whatweb`
 
-### uv tools (3)
+### uv tools (6) — rebaselined 2026-12-06 (was 3)
 
-`browser-act-cli` `hindsight-api-slim` `skill-seekers`
+`browser-act-cli` `skill-seekers` + 新增 `bilibili-cli` `cisco-ai-mcp-scanner`
+`velox-mcp-audit` `graphifyy`。hindsight-api-slim 现装在 `~/.hermes/uv-tools`
+(UV_TOOLS_DIR)，不出现在默认 `uv tool list`。
+⚠ graphifyy 在下方 Pruned 名单（2026-11-09 前后已卸载过一次），现又以 uv tool
+身份回归 — 疑似重装，处置（再卸载或转正）待 owner 裁决，2026-12-06 仅登记。
 
 ### conda envs (3)
 
@@ -79,11 +97,11 @@ consumers (`brew uses` = none).
 ## Verification
 
 ```bash
-# drift check — compare against canonical counts
-echo "brew leaves: $(brew leaves | wc -l)"        # expect ~73
-echo "npm global: $(npm ls -g --depth=0 | tail -n +2 | wc -l)"  # expect ~16
-echo "pipx: $(pipx list --short | wc -l)"         # expect 10
-echo "uv tools: $(uv tool list | grep -c '^[a-z]')" # expect 3
+# drift check — compare against canonical counts (2026-12-06)
+echo "brew leaves: $(brew leaves | wc -l)"        # expect ~135
+echo "npm global: $(npm ls -g --depth=0 | tail -n +2 | wc -l)"  # expect ~25
+echo "pipx: $(pipx list --short | wc -l)"         # expect 22
+echo "uv tools: $(uv tool list | grep -c '^[a-z]')" # expect 6
 echo "conda envs: $(conda env list | grep -c envs/)" # expect 3
 
 # orphan check — a leaf with no dependents AND no SOUL reference is a prune candidate

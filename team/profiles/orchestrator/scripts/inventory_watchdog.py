@@ -40,19 +40,37 @@ def _load_boards():
         if not isinstance(spec, dict) or prof.startswith("shared_config"):
             continue
         items = set()
+        pinned = set()
         for k in ("skills_enabled", "skills_pinned"):
             v = spec.get(k)
             if isinstance(v, list):
                 items.update(str(x) for x in v)
+                if k == "skills_pinned":
+                    pinned.update(str(x) for x in v)
         if items:
             boards[prof] = items
+            PINNED[prof] = pinned
     return boards
 
-def _expected_count(board):
+
+PINNED = {}
+
+def _expected_count(board, prof_dir=None):
+    """共享层推导的期望技能数; 2026-12-13 追加: 已钉(pinned)而共享层没有的
+    自定义技能按 profile 侧真实目录计数——pin 是显式声明, 计入期望;
+    未 pin 的私挂目录不计, 不掩盖膨胀。"""
     n = 0
     for cat in board:
         d = SHARED / cat
         if not d.is_dir():
+            if prof_dir is not None:
+                pd = prof_dir / cat
+                if pd.is_dir() and not pd.is_symlink():
+                    if (pd / "SKILL.md").exists():
+                        n += 1
+                    else:
+                        n += sum(1 for sub in pd.iterdir()
+                                 if sub.is_dir() and (sub / "SKILL.md").exists())
             continue
         if (d / "SKILL.md").exists():   # 顶层单例技能
             n += 1
@@ -60,9 +78,11 @@ def _expected_count(board):
         n += sum(1 for sub in d.iterdir() if sub.is_dir() and (sub / "SKILL.md").exists())
     return n
 
-EXPECTED = {p: _expected_count(b) for p, b in _load_boards().items() if _expected_count(b) > 0}
+EXPECTED = {p: _expected_count(b, PROFILES / p / "skills")
+            for p, b in _load_boards().items()
+            if _expected_count(b, PROFILES / p / "skills") > 0}
 TOLERANCE = 0.25          # ±25% drift allowed before flagging
-HARD_MIN, HARD_MAX = 20, 600   # absolute sanity rails (全家桶 regression => ~1000)
+HARD_MIN, HARD_MAX = 20, 700   # absolute sanity rails (全家桶 regression => ~1000); 2026-12-16: 600→700 (hack-forensics 合法增长至 614 触顶, 700 仍低于 regression 防线 1000)
 
 def count_skills(skills_dir: Path) -> int:
     n = 0
@@ -123,12 +143,18 @@ for prof, expected in EXPECTED.items():
     # custom-only real dirs (e.g. [已移除]) are legitimate.
     if prof == "orchestrator":
         continue
-    real_dir_copies = [
-        e.name
-        for e in sd.iterdir()
-        if e.is_dir() and not e.is_symlink()
-        and not e.name.startswith(".") and (SHARED / e.name).is_dir()
-    ]
+    real_dir_copies = []
+    for e in sd.iterdir():
+        if not (e.is_dir() and not e.is_symlink()
+                and not e.name.startswith(".") and (SHARED / e.name).is_dir()):
+            continue
+        # 2026-12-13 v3.22 三分补全: 纯共享副本才计 DIRCOPIES; 含自定义条目
+        # (shared 无同名)的混合/自留地目录不报——裸名匹配会冤枉合法自定义目录
+        # (实测: <private-domain>-orchestrator/<private-domain> 装的是自定义 child-observation-analysis)。
+        shared_names = {x.name for x in (SHARED / e.name).iterdir()}
+        prof_names = {x.name for x in e.iterdir()}
+        if prof_names <= shared_names:
+            real_dir_copies.append(e.name)
     if real_dir_copies:
         problems.append(
             f"DIRCOPIES {prof}: {len(real_dir_copies)} real-dir shared-category copies "
@@ -148,17 +174,61 @@ for b in broken_links():
     problems.append(f"BROKEN link: {b}")
 
 # 4. zero-skill stub categories in shared (skip dot-dirs like .curator_backups/.hub)
+# 2026-12-24 self-heal (<card-id>): ungoverned default-home syncs (hermes update /
+# gateway restart / PM plugin-check run with HERMES_HOME=~/.hermes =>
+# _current_profile_name()=None => allowlist=None fail-open) re-seed bundled
+# DESCRIPTION-only stubs for off-board categories on every run. note-taking is the
+# proven case: bundled obsidian is deferred to external studio-skills, so the
+# category can never fill; board removal (2026-12-20) only fences profiles under
+# profiles/. Heal = archive DESCRIPTION-only OFF-BOARD stubs (reversible, same
+# _stub-quarantine convention as 2026-12-13/16/20); BOARDed stubs keep flagging
+# (real config drift, exactly what this rule caught on 12-04/12-18). Fail-closed:
+# when the board cannot be parsed, heal nothing and flag as before.
+import shutil as _shutil
+import time as _time
+
+_all_boarded: set = set()
+for _items in _load_boards().values():
+    _all_boarded |= set(_items)
+_board_known = bool(_all_boarded)          # empty/undecodable board => no heal
+_healed: list = []
+_HEAL_CAP = 5                              # blast-radius guard: mass-drift goes to a human
 for cat in SHARED.iterdir():
     if cat.name.startswith("."):
         continue
     if cat.is_dir() and not any(cat.rglob("SKILL.md")):
+        if _board_known and cat.name not in _all_boarded and len(_healed) < _HEAL_CAP:
+            qdir = HERMES / "skills-archive" / ("_stub-quarantine-" + _time.strftime("%Y%m%d"))
+            qdir.mkdir(parents=True, exist_ok=True)
+            dest = qdir / cat.name
+            _n = 2
+            while dest.exists():
+                dest = qdir / f"{cat.name}-{_n}"
+                _n += 1
+            _shutil.move(str(cat), str(dest))
+            (qdir / f"MANIFEST-{dest.name}.md").write_text(
+                f"# {dest.name} 空壳自愈归档（{_time.strftime('%Y-%m-%d %H:%M:%S')}）\n\n"
+                f"- 原路径: {cat}\n"
+                f"- 判定: off-board 纯 DESCRIPTION 空壳（无 SKILL.md；类目不在任何 board）\n"
+                f"- 成因: 默认 home 同步（update/gateway/PM）allowlist=None fail-open，"
+                f"每次重播 bundled DESCRIPTION；技能实体被 external 遮蔽永不定容\n"
+                f"- 召回: mv {dest} {cat}\n",
+                encoding="utf-8",
+            )
+            _healed.append(f"{cat.name} -> {dest}")
+            continue
         problems.append(f"EMPTY stub category in shared: {cat.name}")
+if _healed:
+    print(f"self-heal: archived off-board DESCRIPTION-only stubs ({len(_healed)}):")
+    for h in _healed:
+        print(f"  - {h}")
+    print("(reversible; restore via MANIFEST in skills-archive/_stub-quarantine-<date>)")
 
 if problems:
     print(f"skill-board drift detected ({len(problems)} issues):")
     for p in problems:
         print(f"  - {p}")
-    print("Fix: ~/.hermes/hermes-agent/.hermes/bin/hermes skill-fence apply --with-configs")
+    print("Fix: /usr/bin/python3 ~/.hermes/shared/skill-fence.py apply --profile <profile> (board=shared/profiles.yaml 单一事实源; 越界真目录进 skills-archive 可召回)")
     sys.exit(1)
 # healthy: stay silent
 
@@ -177,8 +247,25 @@ def _count(cmd, skip=0):
         return -1   # tool missing entirely -> flag
 
 def _conda_envs():
+    # 2026-12-16: 夜跑(launchd)PATH 无 conda(/opt/anaconda3/condabin)——skill-board 段
+    # 修复后 tool 段首次真正执行会假阳性, 探针加候选安装位解析。
+    exe = None
     try:
-        out = subprocess.run(["conda", "env", "list"], capture_output=True, text=True, timeout=60).stdout
+        import shutil as _sh
+        exe = _sh.which("conda")
+    except Exception:
+        exe = None
+    if not exe:
+        for c in ("/opt/anaconda3/condabin/conda", "/opt/miniconda3/condabin/conda",
+                  str(Path.home() / "miniconda3/condabin/conda"),
+                  str(Path.home() / "anaconda3/condabin/conda")):
+            if os.path.isfile(c):
+                exe = c
+                break
+    if not exe:
+        return -1
+    try:
+        out = subprocess.run([exe, "env", "list"], capture_output=True, text=True, timeout=60).stdout
         return len([l for l in out.splitlines()
                     if l.strip() and not l.startswith("#") and "/envs/" in l])
     except Exception:
@@ -195,10 +282,10 @@ uv_n        = len([l for l in subprocess.run(["uv", "tool", "list"],
 conda_n     = _conda_envs()
 
 TOOL_EXPECTED = {
-    "brew leaves (~101)": (brew_leaves, 101, 0.20),  # rebaselined 2026-08-11 (was 73; +28 = hack team security tools)
+    "brew leaves (~135)": (brew_leaves, 135, 0.20),  # rebaselined 2026-12-06 (was 101 on 08-11; skill rebaselined to 123 on 11-09 but this script missed it; +12 since 11-09 = hack recon/AD + ops/cloud/EDA tooling)
     "npm global (~25)":  (npm_global, 25, 0.35),  # rebaselined 2026-09-02 (was 16; +9 agent-workflow CLIs: dsh/dsh-tui/openspec/codex-security/claude-code/open-code-review/gitlab-ci-local/corepack + claude-mem(Claude Code plugin, usage 2263) + cnpm(user 08-28 npmmirror))
-    "pipx (10)":         (pipx_n, 10, 0.30),
-    "uv tools (3)":      (uv_n, 3, 0.50),
+    "pipx (22)":         (pipx_n, 22, 0.30),  # rebaselined 2026-12-06 (was 10; +12 = hack recon/AD: bloodhound netexec mitm6 dnsrecon dirsearch dirhunt droopescan paramspider wafw00f zizmor + git-filter-repo + tccli)
+    "uv tools (6)":      (uv_n, 6, 0.50),  # rebaselined 2026-12-06 (was 3; hindsight-api-slim now lives under ~/.hermes/uv-tools (UV_TOOLS_DIR), not in default uv tool list; +4 = bilibili-cli cisco-ai-mcp-scanner velox-mcp-audit graphifyy)
     "conda envs (3)":    (conda_n, 3, 0.50),
 }
 for name, (actual, expected, tol) in TOOL_EXPECTED.items():
@@ -223,4 +310,3 @@ if tool_problems:
         print(f"  - {p}")
     print("Fix: skill_view('devops:tool-inventory-baseline').")
     sys.exit(1)
-

@@ -17,11 +17,11 @@ metadata:
 - 需要对本机 app/包/二进制/网站捕获取证或结构分析时（MCP 工具已在会话内，直接用）。
 - REA CLI/MCP 报 provider_unavailable、连接失败、产物解析失败时。
 
-集群已把 morluto/rea 作为逆向执行引擎接入：`hermes mcp add rea --command rea --args mcp`，**263 个 MCP 工具**全启用（orchestrator profile config；6.10.1 实测 inventory 263/263 一致，6.9 时代为 170）。本机 **6.10.1**（2026-11-20 发布，2026-11-22 升级+doctor 复验+kuna 反编译实测；473k★）。调研报告（架构/gap/落地路径）：`~/hermes-docker-sandbox/workspace/research/rea-research-report.md`。
+集群已把 morluto/rea 作为逆向执行引擎接入：`hermes mcp add rea --command rea --args mcp`，**263 个 MCP 工具**全启用（orchestrator profile config；6.10.1 实测 inventory 263/263 一致，6.9 时代为 170）。本机 **6.10.1**（2026-11-20 发布，2026-11-22 升级+doctor 复验+kuna 反编译实测；473k★）。调研报告（架构/gap/落地路径）：`~/hermes-docker-sandbox/workspace/research/rea-research-report.md`；生态 delta（2026-11-03）：`~/.hermes/shared/research/rea-ecosystem-delta-20261103/DELTA-REPORT.md`。
 
 **6.10.1 新面（2026-11-22 实测可用）**：①UEFI 固件三工具（volumes/files/AMI NVRAM 离线 CLI+MCP，#12342）；②Android boot image + OTA payload 检查；③包元数据面（Maven/Gradle/NuGet，#9487/#11378/#10674）；④ELF 动态依赖+required symbol versions+独立 debug 文件链接+DWARF CU 离线；⑤cargo-auditable 依赖（WASM）+ Go/Rust 依赖导出 CycloneDX；⑥CPython 3.14/3.15 bytecode；⑦NES 2.0 容器；⑧Ghidra 12.2 lane 扩 DOS COM + RISC-V/MIPS32/PowerPC64 ELF；⑨setup 管理 fx/Junie/Goose/Kilo 注册+MCP catalog profile 显式选择+Hermes/Goose YAML alias 保留修复（#11019）；⑩**Evidence revision 2**（硬切，见下节）。
 
-**Evidence revision 2 迁移注记（6.10 breaking，本机已实测）**：新生成 evidence 一律 `evidence_format: 2`，subject 身份化——`subject.identity` 取代 `subject.digest/format/architecture`（file 身份用 sha256），identity 参与 Evidence ID 计算。**旧 observations/bundles/snapshots 必须用 6.10 重建**（重导出旧 observation 不会更新其身份）；6.7-era artifact summaries 需重建后才能用于 `compare_artifacts`。本机无持久 evidence 依赖（skill/报告零 `ev_` 硬引用），实测 `rea decompile ... --provider kuna` 直出 format 2（subject.identity sha256 在位），无需迁移动作。
+**Evidence revision 2 迁移注记（6.10 breaking，本机已实测）**：新生成 evidence 一律 `evidence_format: 2`，subject 身份化——`subject.identity` 取代 `subject.digest/format/architecture`（file 身份用 sha256），identity 参与 Evidence ID 计算。**旧 observations/bundles/snapshots 必须用 6.10 重建**（重导出旧 observation 不会更新其身份）；6.7-era artifact summaries 需重建后才能用于 `compare_artifacts`。本机无持久 evidence 依赖（skill/报告零 `ev_` 硬引用），实测 `rea decompile ... --provider kuna` 直出 format 2（ev_a886271b…，subject.identity sha256 在位），无需迁移动作。
 
 ## 命令速查
 
@@ -73,7 +73,7 @@ Node 门槛：^22.23.4 || ^24.22.1 || >=26.12.1（23/25 不支持；本机 24.22
 
 ## Clean-Room 净室重构工作流（2026-11-03 PoC 实证）
 
-文章核心方法论「黑盒→拆解→SPEC→AI 重构→Oracle 校验→循环修正」的操作配方（首证：transform 函数 100,009 用例零不匹配）：
+文章核心方法论「黑盒→拆解→SPEC→AI 重构→Oracle 校验→循环修正」的操作配方（首证：transform 函数 100,009 用例零不匹配，产物 research/rea-ecosystem-delta-20261103/round2/）：
 
 1. **靶与拆解**：`nm <bin>` 取函数地址 → `rea decompile <bin> 0x<addr> --provider kuna` 出伪代码（带 evidence_id）。
 2. **写 SPEC.md**：只凭伪代码写行为规格（签名/输入域/按序步骤/常量/无符号语义/输出域）——反编译器输出的运算符优先级渲染（如 `a + b ^ c`）必须按 C 优先级解读并显式写进 SPEC；原始源码不可见。
@@ -83,10 +83,10 @@ Node 门槛：^22.23.4 || ^24.22.1 || >=26.12.1（23/25 不支持；本机 24.22
 
 ### 多 provider 交叉验证（2026-11-03 三路实证）
 
-同一函数（净室靶 `_transform`）经 Kuna/Ghidra/Hopper 三路独立反编译：
-- **Kuna ≡ Ghidra**：常量集 7/7 一致、归一化后运算序列逐字符一致（机械脚本比对）。
+同一函数（净室靶 `_transform`）经 Kuna/Ghidra/Hopper 三路独立反编译（evidence ev_b51a1a9d/ev_953b6ac1/ev_0ca0983e）：
+- **Kuna ≡ Ghidra**：常量集 7/7 一致、归一化后运算序列逐字符一致（机械脚本比对，产物 round3/）。
 - **Hopper 是指令级抽象层**：`%2001` 被降级为魔数乘法（`*0x603538b`）、`>>2/13/15` 变除法、含 64 位符号扩展——**不可与源码级输出直接结构对拍**，须先做常量除法还原。
-- 方法论：交叉验证以 Kuna/Ghidra 为同层基准；Hopper 用于指令级取证。
+- 方法论：交叉验证以 Kuna/Ghidra 为同层基准；Hopper 用于指令级取证。常量集+归一化运算骨架的脚本化比对模板见 round3（比对脚本内嵌 delta 报告 §八）。
 
 ### 重构质量门（吸收自 Dryxio/reagent 11 条 parity 信号，2026-11-03）
 
@@ -103,7 +103,7 @@ hermes 会话导出的 `PYTHONPATH` 指向 py3.14 venv site-packages——**其�
 3. **Evidence 三要素是验收标准**：引用 REA 结论必须带 evidence_id（内容寻址 ev_ 前缀）+ confidence/authority + limitations；limitations 明示的覆盖缺口不得当作「无此行为」。
 4. **改注册配置走 hermes mcp add**：config.yaml 手改被工具层拒绝（安全敏感）；env 附加用 `--env KEY=VALUE` 重注册。`--args` 是 REMAINDER——`--env` 必须放在 `--args` 之前，否则 env 键值被吞进 server 启动参数：配置看似写入、环境变量实际没配，到 rea doctor 才暴露。server 需要进程级 env（GHIDRA_INSTALL_DIR/JAVA_HOME 类）时用 wrapper 脚本内嵌 env + config env 注入双保险，任一通道失效另一个兜底。**（2026-10-12 判例）**PyYAML 直写 profile config.yaml 的 mcp_servers 段运行时实际有效（worker 会话内 170 工具可用、调用全成功），但 `rea doctor` 会报 registration:hermes state=stale——那是 REA 侧登记簿不认识手写段的 cosmetic 噪音，不阻塞作业；消除噪音走 `hermes mcp add` 正式重注册。
 5. **不跑 `rea setup`**：它会探测并写入 Claude Code/Cursor 等其他 agent 配置；集群接入只走 `hermes mcp add`。
-6. 本机边界：pwntools/pwndbg 类（ELF 布局/崩溃转储）上游标注 Linux x64，macOS 不可用。angr/capa/ipsw/webcrack/adb 已于 2026-11-03 装齐（见「周边工具」表）；ILSpy/dnSpy（.NET 深调试）需 dotnet SDK，仍按需。
+6. 本机边界：pwntools/pwndbg 类（ELF 布局/崩溃转储）上游标注 Linux x64，macOS 不可用。angr/capa/ipsw/webcrack/adb 已于 2026-11-03 装齐（见「周边工具」表）；ILSpy/dnSpy（.NET 深调试）需 dotnet SDK，仍按需（delta 报告 §五）。
 7. **Ghidra 深度 provider 已全通（2026-10-11）**：Ghidra 12.1.4 在 `~/lab/tools/ghidra_12.1.4_PUBLIC`（含源码构建的 mac_arm_64 decompile）；MCP 注册走 wrapper `~/lab/tools/rea-mcp-wrapper.sh`（内嵌 GHIDRA_INSTALL_DIR+JAVA_HOME=temurin-21，2026-11-03 增 REA_KUNA_COMMAND 与 REA_JADX_MCP_JAR）。系统二进制是 fat/arm64e，Ghidra 不支持 universal——先 `lipo -thin x86_64` 切片再分析。源码构建纪要：`gradle -I gradle/support/fetchDependencies.gradle` 后需手动把 `dependencies/downloads/` 的 jar/tlb cp 进 `flatRepo/`，再 `gradle --no-daemon :Decompiler:buildNatives`（46s）。
 8. 反编译 CLI：`rea decompile <path> --procedure <名或地址>`（函数名不对会报 Unknown procedure，先用 nm/entry 地址 0x100000f60 类入口试；`--provider kuna` 可显式选 provider，冒烟样例 jq `_main` @0x100001130）。
 9. **供应链（2026-11-03）**：npm 只认 `rea-agents` 包；GitHub 只认 morluto/rea——上游 README 明示存在同名假仓/复刻 README 钓鱼，装错来源=恶意代码进 MCP。升级用 `rea update`，装完 `rea doctor` 复验。

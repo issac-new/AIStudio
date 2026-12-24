@@ -1,7 +1,7 @@
 ---
 name: agent-eval-system-design
 description: Use when 设计 agent 评测体系或盘点评测空白：六维度覆盖矩阵、L0 全对门禁、Pass^k 回归。
-version: 1.3.0
+version: 1.4.0
 author: orchestrator
 license: MIT
 platforms: [macos, linux]
@@ -14,8 +14,8 @@ metadata:
 # Agent 评测体系设计
 
 > 来源：2026-11-13 微信三文调研。架构框架来自《Agent Evaluation 评测体系架构图》
-> （视觉转录，原图属内部调研存档，未随技能收纳）；
-> 运营纪律来自一篇阿里投研平台实战文章（作者自述）。
+> （视觉转录，存档 research/20261113-wechat3-hermes-fusion/article1-diagram0.png）；
+> 运营纪律来自阿里投研平台实战（岳元，文章自述）。报告：同目录 REPORT.md。
 
 评测的目的不是给 agent 打一个分，而是找到问题、定位原因、验证改进，让每一次
 模型/规则升级都有依据。好的评测体系 = 更高的产品质量 + 更快的迭代速度 +
@@ -92,11 +92,11 @@ hermes 现有资产盘点（2026-11-13，防双事实源，本节只登记不定
 
 ## 6. 主动性评测维度（2026-11-14 Proactive AI 6A 融合增补）
 
-> 来源：Proactive AI for Superintelligent Agents 综述 §5 三层指标体系 + 一次融合裁决的裁决簇
-> （裁决记录与调研存档属内部存档，未随技能收纳；
-> 溯源条目编号从略）。
+> 来源：Proactive AI for Superintelligent Agents 综述 §5 三层指标体系 + 裁决簇 A5
+> （FUSION-VERDICT-20261114，存档 shared/research/20261114-proactive-ai-6a/，
+> 溯源 M5-2/10/17/21/32、M6c-8、M6b-25、M6c-15、M6d-32、M7-1）。
 > 收缩声明：综述 38 指标全量不可承受（单用户无标注源与统计力），收缩为机制层四 + 用户层二；
-> 收缩依据见该轮裁决的收缩条款。操作判据正本：skill `proactive-6a-orchestration` §十。
+> 收缩依据见裁决 S1。操作判据正本：skill `proactive-6a-orchestration` §十。
 
 评测 agent 主动行为（cron loop/雷达/自动推送/自主建卡）时，在任务效用层（既有后评价周报）之外加两层：
 
@@ -122,7 +122,7 @@ hermes 现有资产盘点（2026-11-13，防双事实源，本节只登记不定
 
 ## 7. 评测成本工程与出题质检（2026-11-16 银翼增量融合）
 
-> 来源：公众号「银翼AI评测室」《评测平台Token成本》mid 2247484705 + 《评测数据工厂》mid 2247484750 + 《数据飞轮》mid 2247484556（全文存档属内部调研存档，未随技能收纳）。
+> 来源：公众号「银翼AI评测室」《评测平台Token成本》mid 2247484705 + 《评测数据工厂》mid 2247484750 + 《数据飞轮》mid 2247484556，全文存档 `~/.hermes/shared/research/20261116-wechat-delta/corpus/`。
 
 **双成本口径分离**：被测对象的 token 成本 vs 评测自身开销（判分/归因/合成/校验四区块，占比约 45-55/25-30/10-15/5-10%）必须分开记账——token-meter 现只记前者，evals 跑分自身烧的 token 无人单独计量；回归报告加一行「评测自身开销」。
 
@@ -135,7 +135,7 @@ hermes 现有资产盘点（2026-11-13，防双事实源，本节只登记不定
 
 **覆盖矩阵自动补洞**：t-Way 组合优化（t=2/3 保证任意两两因子组合至少覆盖一次，压用例数）+ 空洞检测（理论矩阵 vs 已有测试集算填充率，高风险空槽自动生成 Target Slot）——六维覆盖矩阵从「盘点工具」升级为「自动补洞闭环」。
 
-**BadCase 变体扩容算子（反事实五维）**：同义口语化/噪声注入/边界突破/隐式意图/多意图混杂，一个事故 → 10+ 变体；**步数红线 = 失败轨迹步数 + 2**（走得比出事时还绕，结果对了也判不合格，防绕远骗过用例）。与 `failure-mode-playbook` 的 BadCase 五要素模板配套使用。
+**BadCase 变体扩容算子（反事实五维）**：同义口语化/噪声注入/边界突破/隐式意图/多意图混杂，一个事故 → 10+ 变体；**步数红线 = 失败轨迹步数 + 2**（走得比出事时还绕，结果对了也判不合格，防绕远骗过用例）。与 X1 五要素模板配套使用。
 
 ## 8. 原始运行留证+可重评（2026-11-23 addyosmani delta 融合）
 
@@ -163,9 +163,9 @@ hermes 对应：guardrail-regress 已有 manifest 预期 rc（判据）与运行
 
 ## 9. 技能级评测层（Skill Creator 2.0 融合，2026-11-23）
 
-> 来源：Anthropic《Improving skill-creator》+ `anthropics/skills` skill-creator（一手源存档未随技能收纳）。与 §8 的关系：§8 管运行留证与重评，本节管「单个技能作为被测单元」的评测层。
+> 来源：Anthropic《Improving skill-creator》+ `anthropics/skills` skill-creator（一手源存档 `~/.hermes/shared/research/20261123-skill-creator-2/`）。与 §8 的关系：§8 管运行留证与重评，本节管「单个技能作为被测单元」的评测层。
 
-车队现有评测覆盖模型/路由/护栏（baseline T1-T17、guardrail 探针、后评价周报），**缺单个技能的评测**：机械扫描全库技能，基线带 `evals/` 的为 0 个；首个试点 `failure-mode-playbook` 已建 3 用例并跑出正式 A/B（with 1.00 vs baseline 0.17，delta +0.83，+46K tokens/例）。这留下一类盲区——技能改坏了只能等生产 bad case。
+车队现有评测覆盖模型/路由/护栏（baseline T1-T17、guardrail 探针、后评价周报），**缺单个技能的评测**：2026-11-23 机械扫描 827 个有效技能，基线 0 个带 `evals/`；首个试点 `failure-mode-playbook` 已建 3 用例并跑出正式 A/B（2026-11-24：with 1.00 vs baseline 0.17，delta +0.83，+46K tokens/例）。这留下一类盲区——技能改坏了只能等生产 bad case。
 
 - **最小资产**：每技能 `evals/evals.json`（prompt / expected_output / files / checks）。跑批工具 `~/.hermes/evals/skill-evals/skill_eval.py`（init / run / report）。
 - **两臂对照**：`with_skill` vs `without_skill`。基线必须无工具（`-t ''`）；否则模型会从全机可读的技能库 grep 答案，A/B 失效（实测污染：基线 160K tokens / 5 次工具调用后仍答对）。
@@ -173,6 +173,8 @@ hermes 对应：guardrail-regress 已有 manifest 预期 rc（判据）与运行
 - **两类技能退役判据不同**：capability uplift 在「无技能基线追平」时可退役（模型已内化）；encoded preference 只在流程变更时更新，不因模型升级自动退役。
 - **接线六维矩阵**：技能级 eval 是「任务能力 × 工具调用」两维的切片；评测自身开销按 §7 双成本口径单列，不混入被测技能 token。
 - **承接路由面触发回归（2026-12-03 增 v1.3.0）**：技能 description（调度路由面）变更后的触发正例＋相邻负例回归，由本节 skill_eval.py 两臂对照现成承接——改一句 description 配两组 evals 用例的样板见 `skill-frontmatter-batch-editing` §七（上游 addyosmani #620/#823）。
+- **评分运行环境隔离（2026-12-24 增 v1.4.0；来源：addyosmani/agent-skills v0.6.21 #838/3ce6762，scripts/run-evals.js:55-57 ISOLATION_FLAGS + evals/README.md:46-50）**：评分运行必须把用户配置与凭证排除在评分进程外——上游样板是 executor 与 grader 双侧加 `--setting-sources ""` 等隔离旗标，贡献者自己的 ~/.claude（CLAUDE.md/rules/skills/plugins/hooks/MCP）不再进入评分，「两个人评同一 case 测的是同一个技能」。承载环境声明：评测用 throwaway git 目录**不是 OS 沙箱**（本地跑行为评测须用无凭证容器/VM）；被忽略 settings 后 provider 变量改 shell 导出。本侧 skill_eval.py 调用 CLI 模型时同条款适用。
+- **grader 只评技能可见增量（2026-12-24 增 v1.4.0；来源：#870/640c7a8，evals/README.md:142-146 judge 三版实录）**：judge 判据加严会埋掉两臂差异——上游三版迭代：加「regression guard」要求 → 两臂全 fail 把差异埋掉；加「keep-or-revert rule」→ 选票分裂 2/6 vs 0/6；终版只评「诊断+修复+新旧计时」→ 5/6 vs 0/6 全票区分。**grade only what the case can show**：judge 断言必须只测基线跳过而技能新增的步骤。
 - **反模式**：只报通过率不报成本；用 1 条用例代表技能；断言写成主观描述（不可机械判）；改完不扩测试集。
 
 ## Pitfalls

@@ -10,11 +10,11 @@ metadata:
 
 # 环境敌对期的 kanban 在途卡监督（orchestrator 本域）
 
-触发：多卡连环崩溃、crash 文本为流截断 / 收据 unknown / 会话保存失败（无 403、无 ImportError）、宿主负载高（`sysctl -n vm.loadavg` 1 分钟值远高于本机常态，某次高载夜判例 >150）或网关被外部监管链周期性回收。崩溃分类与网关运维的权威源在 default 侧 `orchestrator-worker-failure-triage` / `hermes-gateway-operations`（读无边界）；本件只管**监督闭环**：判环境 → 停车 → 守窗口 → 错峰放行 → 产物保全。
+触发：多卡连环崩溃、crash 文本为流截断 / 收据 unknown / 会话保存失败（无 403、无 ImportError）、宿主负载高（`sysctl -n vm.loadavg` 1 分钟值 >150）或网关被外部监管链周期性回收。崩溃分类与网关运维的权威源在 default 侧 `orchestrator-worker-failure-triage` / `hermes-gateway-operations`（读无边界）；本件只管**监督闭环**：判环境 → 停车 → 守窗口 → 错峰放行 → 产物保全。
 
 ## 1. 判环境敌对，勿 debug 任务
 
-负载持续高位 + 多卡同窗连环死 = 宿主环境问题，勿 debug 任务定义、worker 能力、provider——查了白烧一轮。前提认知：产物幂等落盘，每轮 run 死前写到哪、下轮从哪续，连环崩不等于进度归零。
+负载持续 >150 + 多卡同窗连环死 = 宿主环境问题，勿 debug 任务定义、worker 能力、provider——查了白烧一轮。前提认知：产物幂等落盘，每轮 run 死前写到哪、下轮从哪续，连环崩不等于进度归零。
 
 ## 2. 通知 ≠ 现状，动作前读实况
 
@@ -31,10 +31,10 @@ metadata:
 
 `terminal(background=true, notify=true)` 起一次性循环：每 60-120s 测一个条件，命中即 echo 标记退出，退出通知精确唤醒 orchestrator。两类实用条件：
 - **负载哨兵**：1 分钟值 < 阈值 = 健康窗口开（解封被压的卡）。
-- **卡泊哨兵**：sqlite 查目标卡 status='blocked' = 真停车（防 dispatcher 快速自动重排队掩盖停车信号）。
+- **卡泊哨兵**：sqlite 查目标卡 status='blocked' = 真停车（防 dispatcher 快速自动重排队掩盖停车信号）。反向坑同等常见：**ready 不是终态**——running→ready 的回落是 spawn 崩溃退避，dispatcher 一个 tick（~60s）内即重拾，把 ready 写进哨兵退出条件会让哨兵在任务最脆弱的时刻撒手（实证两连：配额墙期两张执行卡弹回 ready 被当「到达终态」退出，实际 worker 数秒后重跑）。哨兵退出集只能是 done/gave_up/archived；观察到 running→ready 瞬跳记一行继续盯，停滞阈值对它照常生效。
 
 哨兵必带硬超时（60-120min）防永不触发；命中后按当时实况处置，不沿用挂哨兵时的预估。
-**哨兵脚本三坑**：① sqlite URI 必须整体加引号（`sqlite3 "file:...db?immutable=1" "SELECT ..."`）——zsh 把裸 URI 里的 `?` 当通配符展开报 no matches，查询静默返回空串，哨兵从出生就是瞎的（卡泊条件永假，停车漏报许久才发现）；② 后台 shell 是 zsh -lic，登录配置（conda init 报错等）会在输出里掺杂噪声，退出标记行必须 grep 自己的专属前缀（如 LOAD_WINDOW/B_PARKED）；③ 哨兵进程会死（非超时退出），重要监控位要配合 ps 存活性双保险，不能只信「没通知=没事」。
+**哨兵脚本三坑（2026-11-05 实证）**：① sqlite URI 必须整体加引号（`sqlite3 "file:...db?immutable=1" "SELECT ..."`）——zsh 把裸 URI 里的 `?` 当通配符展开报 no matches，查询静默返回空串，哨兵从出生就是瞎的（卡泊条件永假，停车漏报 90 分钟才发现）；② 后台 shell 是 zsh -lic，登录配置（conda init 报错等）会在输出里掺杂噪声，退出标记行必须 grep 自己的专属前缀（如 LOAD_WINDOW/B_PARKED）；③ 哨兵进程会死（非超时退出），重要监控位要配合 ps 存活性双保险，不能只信「没通知=没事」。
 
 ## 5. 产物保全与验收
 

@@ -1,13 +1,6 @@
 ---
 name: testing-api-for-broken-object-level-authorization
-description: 'Tests REST and GraphQL APIs for Broken Object Level Authorization (BOLA/IDOR,
-  OWASP API1:2023) by intercepting API calls, identifying object ID parameters (numeric
-  IDs, UUIDs, slugs), and systematically substituting IDs belonging to other users
-  to check whether the server enforces per-object authorization. Use when asked to
-  test BOLA or IDOR in an API, verify object-level authorization, or assess an API
-  for access control bypass.
-
-  '
+description: 检测 REST/GraphQL BOLA/IDOR：替换对象 ID 验证对象级授权。
 domain: cybersecurity
 subdomain: api-security
 tags:
@@ -20,6 +13,7 @@ tags:
 version: 1.0.0
 author: mahipal
 license: Apache-2.0
+platforms: [linux, macos]
 nist_csf:
 - PR.PS-01
 - ID.RA-01
@@ -33,6 +27,9 @@ mitre_attack:
 - T1070
 ---
 # Testing API for Broken Object Level Authorization
+
+> 原始 description（2026-12-16 六段契约迁移压缩至 ≤60 字符，原文保留）：Tests REST and GraphQL APIs for Broken Object Level Authorization (BOLA/IDOR, OWASP API1:2023) by intercepting API calls, identifying object ID parameters (numeric IDs, UUIDs, slugs), and systematically substituting IDs belonging to other users to check whether the server enforces per-object authorization. Use when asked to test BOLA or IDOR in an API, verify object-level authorization, or assess an API for access control bypass. 
+
 
 ## When to Use
 
@@ -54,19 +51,30 @@ mitre_attack:
 - Python 3.10+ with `requests` library for scripted testing
 - Autorize Burp extension installed for automated BOLA detection
 
-## Workflow
+## How to Run
+
+```bash
+BASE="https://api.example.com"        # 已授权目标（书面授权+双测试账户）
+TOKEN_A="Bearer <UserA token>"; TOKEN_B="Bearer <UserB token>"
+# 1) 取 A、B 各自对象清单（如 /users/me + /users/{id}/orders）
+# 2) 交换测试：A 的 token 访问 B 的对象
+curl --max-time 10 -s -H "Authorization: $TOKEN_A" "$BASE/api/v1/orders/<B_order_id>" | jq .
+# 3) 响应含 B 对象数据 = BOLA 命中；按 Procedure Step 3-6 覆盖写/删/嵌套/批量/GraphQL
+```
+
+## Procedure
 
 ### Step 1: API Endpoint Discovery and Object ID Mapping
 
 Enumerate all API endpoints and identify parameters that reference objects:
 
 **From OpenAPI/Swagger Specification:**
-```bash
 # Download and parse the OpenAPI spec
-curl -s https://target-api.example.com/api/docs/swagger.json | python3 -m json.tool
+curl --max-time 10 -s https://target-api.example.com/api/docs/swagger.json | python3 -m json.tool
 
 # Extract all endpoints with path parameters
-curl -s https://target-api.example.com/api/docs/swagger.json | \
+curl --max-time 10 -s https://target-api.example.com/api/docs/swagger.json | \
+sleep 0.3  # 连续请求限速
   python3 -c "
 import json, sys
 spec = json.load(sys.stdin)
@@ -77,7 +85,6 @@ for path, methods in spec.get('paths', {}).items():
             if params:
                 print(f'{method.upper()} {path} -> params: {params}')
 "
-```
 
 **From Burp Suite Traffic:**
 1. Browse the application as User A, exercising all features that involve data creation and retrieval
@@ -308,6 +315,24 @@ query {
   }
 }
 ```
+
+## Pitfalls
+
+- UUID 不是 BOLA 防线：UUID 可从响应体、日志、Referer 或其他 API 泄露后直接命中；泄露路径要单独测。
+- 嵌套资源常只校验父资源授权（`/users/{A}/orders/{B}` 中校验了 A 而漏了 B）：父子 ID 分别交换测试。
+- 批量端点接收 ID 数组时，只测单 ID 会漏：构造混合数组（A+B 的 ID）观察返回集。
+- 只测 GET 会漏掉写路径：PATCH/PUT/DELETE 的 BOLA 危害更大，必须逐一覆盖。
+- 404 可能是掩蔽拒绝（防枚举）：对照"已知存在但不属于自己"与"确认不存在"的响应差异。
+- GraphQL relay `node(id:)` 的 global ID 是 base64 明文（`Order:5003`）：解码后递增再编码即可伪造，UUID 化只是混淆。
+
+## Verification
+
+- 读 BOLA 判定：A 的 token + B 的对象 ID 返回 200，且 body 内标识字段（id/owner/user_id）等于 B 的值——200 单独不算、返回 A 自己数据不算。
+- 写 BOLA 判定：A 的 token PATCH B 的资源后，以 B 的 token GET 确认变更真实生效；仅响应 200 不算。
+- 删 BOLA 判定：DELETE 后 B 的 token GET 该资源返回 404/不可达；未实际执行则标注 Inferred。
+- 批量判定：混合 ID 的 batch/export 请求返回包含 B 对象完整数据的集合。
+- GraphQL 判定：`node(id:<B>)` 或 `user(id:<B>)` 返回 B 的字段值（email/phoneNumber 等）；errors 响应不算命中。
+- Autorize 结果定性：红（bypassed）必须人工比对 A/B 响应差异后确认；橙（ambiguous）逐条手动复测，不得直接引用工具结论。
 
 ## Key Concepts
 

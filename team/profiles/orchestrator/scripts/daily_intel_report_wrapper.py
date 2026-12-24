@@ -26,7 +26,7 @@ import html as htmlmod
 from datetime import datetime, timedelta
 
 # ─── 路径配置 ───
-LIFE_DIR = "${HOME}/hermes-docker-sandbox/workspace/YOURWORKBENCH"
+LIFE_DIR = "${HOME}/hermes-data/workspace/<nightly-loop-repo>"
 REPORTS_DIR = os.path.join(LIFE_DIR, "reports")
 WECHAT_DIR = os.path.join(LIFE_DIR, "wechat_daily")
 SCRIPTS_DIR = os.path.join(LIFE_DIR, "scripts")

@@ -123,6 +123,12 @@ kanban_complete(
 
 ## 具体操作命令手册
 
+### 知识库检索（WeKnora，2026-12-14 接入）
+```bash
+python3 ~/.hermes/shared/bin/kb-search.py "查询词" --top 5    # 集群研究语料混合检索（6.9k 文件：调研/论文/教材）
+```
+调研与写作前先查库，命中不足再外搜——避免重复劳动与旧口径。
+
 ```bash
 # 查看 aiteam 看板任务
 sqlite3 ~/.hermes/kanban/boards/aiteam/kanban.db \
@@ -157,4 +163,3 @@ ls ~/.hermes/profiles/aiteam-scout/references/ 2>/dev/null | head -5
 - **图像预算速记**（两仓跨仓印证）：patch=14、下采样 3:1、上限 1024 token、面积下限 544²；`token_count=n_llm_h×(n_llm_w+1)+2`（1×1→184 tokens，8192²→994）；预处理对齐细节：透明背景 #FDFDFD、补边中灰 BGR(127,127,127)、银行家舍入。
 - **防注入底线**：特殊 token 显式分轨编码（special_ranges+剥 added vocabulary），用户手打拼写不可伪造控制 token。
 - **一手证据**：`~/.hermes/shared/research/20261026-deepseek-infer-recipe/report.md` §8/§13（蓝军 PASS；deepseek-recipe HEAD=935817c）。
-

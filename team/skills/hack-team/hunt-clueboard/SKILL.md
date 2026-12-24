@@ -86,6 +86,8 @@ TARGET_SLUG 按 `target-scoped-workspace` 规范由 Host 生成（`api-gw.exampl
 
 建板：复制本 skill 目录 `CLUEBOARD.template.md` → 填 TARGET_SLUG 和开工日。已有板则只读补写，不另起。
 
+自由跳种子队列（CK v2.2 SEEDS.template.md 增量，2026-12-24）：只给品牌/集团名时，复制 `references/SEEDS.template.md` → `reports/<TARGET_SLUG>/SEEDS.md`（P0-P2 优先级 + pending/doing/done/cold 四态 + 每种子闭环记录 + 回灌），一个种子闭环再换下一个，禁止一次搜完所有种子再挖。
+
 ## 读写协议
 
 ### 开工（每轮对话第一次碰这个目标）

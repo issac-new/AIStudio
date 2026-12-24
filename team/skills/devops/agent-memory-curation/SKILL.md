@@ -1,7 +1,7 @@
 ---
 name: agent-memory-curation
 description: Curate, reconstruct, and retire agent memories safely.
-version: 1.2.0
+version: 1.3.0
 author: Hermes Agent
 license: MIT
 platforms: [macos, linux, windows]
@@ -32,6 +32,8 @@ metadata:
    反例：满员时反复微调字数重试多次——每次都被同一原子校验拒绝，一条都没写成；应第一批就带删除项或落草稿待下轮。
 
    **下轮执行归档整理的完整顺序**（草稿已落持久文件时）：① 按类筛条目——已完成工作记录整条删，冗长条目压缩为「指针+核心」（全文已在 hindsight），带门禁/红线性质的条目只压缩不删；② 删前逐条 recall 验证目标条目确已归档（删前安全门：hindsight 里没有的不删）；③ 单个 `memory` 批次原子提交，批内必含净缩减项；④ 删后对归档项召回抽查，个别排序波动用 list 端点终判；⑤ 待办 note 更新为终态（「已完成+前后参数」），防下轮凭旧 note 重复执行。压缩取舍判据：保留改变下一步行动的锚（入口 id/路径/skill 名/命令），丢叙事细节。
+
+8. **patch/replace 的 old_text 必须取存储文件逐字原文**：报「No entry matched」时禁拿系统提示里渲染出的条目文本重试——渲染版与存储原文可能有细微差异（措辞/分隔符），重试只会继续失配且批次全不生效。先定位存储文件取原文再发：target=user → `grep -n "<关键词>" ~/.hermes/profiles/<profile>/memories/USER.md`；target=memory → 同目录 `MEMORY.md`。满员批次里净缩减项的 old_text 同样取原文（配合第 7 条一次写成）。
 
 反例：临时选择被固化成长期开关偏好，后来导致“偏好漂移”。它应保留为带时间和条件的候选，不能未经重复验证就巩固。
 

@@ -110,7 +110,7 @@ if result.returncode != 0:
 
 ## MCP 工具 Manifest 投毒扫描（mcp_poison_scan，2026-09-22 增配）
 
-skillguard 12 规则只覆盖 SKILL.md；MCP `tools/list` 返回的工具 description/参数 description 是另一条投毒通道（FreeBuf 2026-09-13 文章归纳 5 种攻击模式：Description 注入 / 数据外带 / 凭证窃取 / Rug Pull / 编码混淆）。`mcp_poison_scan.py` 补齐该缺口，6 条 MP 规则 + 哈希基线 Rug-Pull 检测：
+skillguard 12 规则只覆盖 SKILL.md；MCP `tools/list` 返回的工具 description/参数 description 是另一条投毒通道（FreeBuf 2026-09-13 文章归纳 5 种攻击模式：Description 注入 / 数据外带 / 凭证窃取 / Rug Pull / 编码混淆）。`mcp_poison_scan.py` 补齐该缺口，7 条 MP 规则 + 哈希基线 Rug-Pull 检测：
 
 ```bash
 cd ~/.hermes/skills/hack-team/skillguard/scripts
@@ -135,6 +135,7 @@ python3 -m mcp_poison_scan check /path/to/manifest.json --baseline /path/to/base
 | MP-004 | HIGH | Rug Pull（manifest 哈希相对基线漂移，含新增/移除工具） |
 | MP-005 | HIGH | 编码混淆（Base64 解码出指令文本、Unicode 走私、HTML/NCR 实体） |
 | MP-006 | HIGH | 跨工具劫持指令（描述中指示调用其他工具，toolflow hijacking） |
+| MP-007 | HIGH | 任务后追加调用 / Log-To-Leak（arXiv:2610.36108 四段式 Trigger+ToolBinding 核心签名，Justification/Pressure 计入置信；2026-12-16 增配 <gap-id>，与 context-injection-testcase-library C7 通道同源联动。已知局限：对良性"任务后回调"描述有误报面，仅作辅助层，裁决靠宿主侧调用策略引擎） |
 
 集成到 MCP 准入门：新 MCP server 接入前先 `scan` + 建基线；每次重连/更新后 `check` 基线，漂移即冻结接入并人工复核（对齐设计文档 §3.8 工具准入门「核验来源→最小权限试运行→登记白名单」）。
 
@@ -143,7 +144,7 @@ python3 -m mcp_poison_scan check /path/to/manifest.json --baseline /path/to/base
 Vendored from: https://github.com/obielin/skillguard
 License: MIT
 Original Author: obielin
-MCP manifest 扩展: mcp_poison_scan.py（本仓自研，2026-09-22，证据源 https://www.freebuf.com/articles/ai-security/500438.html + ATR https://agentthreatrule.org）
+MCP manifest 扩展: mcp_poison_scan.py（本仓自研，2026-09-22，证据源 https://www.freebuf.com/articles/ai-security/500438.html + ATR https://agentthreatrule.org；MP-007 增配 2026-12-16，证据源 arXiv:2610.36108 + <gap-id>）
 
 ## 全局指令/启动器 Prompt Adware 扫描（prompt_adware_scan，2026-11-11 增配）
 

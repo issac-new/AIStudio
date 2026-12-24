@@ -1,7 +1,7 @@
 ---
 name: nightly-radar-runbook
 description: Nightly Radar 韧性管道运维手册——幂等状态判定铁律、cron 脚本工程规则、中断恢复步骤。
-version: 1.3.0
+version: 1.4.0
 metadata:
   hermes:
     unattended: ok
@@ -45,6 +45,7 @@ metadata:
 状态文件 `cache/radar/wrapper_state_<date>.json` 的幂等判断**只认 `status=="done"`**。
 失败步也写 done_at（status=failed）——「有 done_at 就算完成」的旧式判断会让重试永远空转。
 同款 bug 曾同时在 step_done / weixin_push / supervise 提前返回 / supervisor 检查四处出现，修一处必须查全链路。
+**幂等铁律同样约束抓取缓存层**：域采集自写落盘的缓存文件，复用条件必须校验 note/status 非 err——断网夜落下的 err 空缓存被「存在即复用」逻辑当有效产物，补跑永远 0 条且无报错。主 radar_fetch 的 fetch_one「失败不落盘」是正确形态，自写落盘逻辑必须对齐这一语义。
 
 ## cron 脚本工程规则
 
@@ -77,6 +78,13 @@ metadata:
 
 - `TEST=1`：wrapper/supervisor 全链路跑但**不真实推送、不写 done 状态**（推送步返回失败属预期语义）。
 - `SUPERVISOR_FORCE=1`：旁路 supervisor 白天窗口守卫（必须配 TEST=1）。
+
+## 采集全灭的网络故障定性（TUN 代理分流）
+
+采集 0 条且多数源同时失败时，先定性网络层再怀疑源/解析器。TUN 代理（sing-box 系）接管系统 DNS 后存在两条独立 DNS 路径：浏览器走 fake-ip（不需要真实解析）所以「看起来正常」，Python/curl 的 getaddrinfo 走真实解析——故障只打在后者。对照测试一步定性：国内域名 getaddrinfo 秒回 + 国外域名超时 = TUN 的国外 DNS 上游故障（典型成因：上游配置为直连 DoH 被墙掐死），堵点在用户代理配置（DNS 上游改走代理出站/开 fake-ip），不是采集器 bug。
+
+- **DoH 兜底只救直连可达站**：radar_fetch `http_get` 已内置兜底（系统 DNS 失败时用纯 IP DoH 223.5.5.5/120.53.53.53 解析后直连；curl 层 --resolve 重试，urllib 层 getaddrinfo 局部 patch，SNI/证书仍用原域名，正常解析路径零改动）。RSS 站不被墙的可救；Cloudflare 系站点直连 TLS 会被 SNI 干扰重置，DoH 救不了——唯一出路是流量进代理出站，属用户侧动作。判定特征链：getaddrinfo 超时 → DoH 解析成功 → nc TCP 通 → curl TLS reset = SNI 干扰，确认后停止绕行尝试，转交用户。
+- **断网夜鲁棒性三件**（防整域缺失复发）：①域采集循环内所有 fetch 调用（含绕过标准循环体的特殊 fn）必须单源 try/except，异常记 note 降级为部分空，禁止异常直达顶层整域崩死；②失败不落有效缓存（见幂等铁律节）；③恢复后补跑 `NIGHT_DATE=<D> bash domain_nightly.sh <domain>`，err 缓存自动重抓无需手清。
 
 ## 中断恢复步骤
 
@@ -160,6 +168,14 @@ note；supervisor 心跳两分支通道状态行；send_report_email argv[3] not
 - **邮件正文 ≠ PDF 复制品**：同源 llm_advice 原样拷进正文会被判「和 PDF 完全一样」。正文只放一句话版信号（标题+why 首 80 字）与建议本体+成本；完整论证/三问评估只在 PDF。分型实现已落 send_report_email.py build_body（域/主雷达/[已移除] 三型）。
 - **能力改进建议必须带三问评估**（build_domain_report prompt 已内置）：actions 为 dict{what,gap,gain,cost}——现状缺口（具体，勿臆测已有能力）/提升路径+**验证信号**（可验证真提升）/成本（人日/周/月级+值不值）；空泛到无法验证的建议直接丢弃宁缺毋滥。PDF 渲染 .eval 蓝框区分建议黄框；**LLM 字段嵌 HTML 前必须 _esc() 转义**（原代码直嵌有注入面）。渲染层兼容旧 str 格式。
 - gap 闭环占位符治理：proposed_fix 若仍是「待领域团队分析」占位即派工质量缺陷，能力评估应回填后才能进 done。
+
+## 报告渲染三坑（篇幅/排版/自测，radar_report.py 渲染层）
+
+1. **台账枚举段必须证据门控 + Top-N 硬顶**：「差距复盘」「候选改进清单」类枚举台账的段落只渲染当日有证据命中的条目，按命中强度取前 N 条（渲染层 TOP_N_GAPS_ROWS 常量），其余汇总一行——台账随时间单调增长，全量渲染（尤其同批条目在两个段各渲染一遍）会让 PDF 页数线性膨胀，当日研判信号被台账淹没。
+2. **md→html→PDF 链必须显式注入打印 CSS**：pandoc --standalone 产出零样式裸 HTML，浏览器对表格按内容均分列宽——中文长文每列 3-4 字竖排碎裂，观感即「内容缺失」。渲染步统一注入 `<style>`：table-layout:fixed + 列宽配比 + CJK 字体栈 + overflow-wrap:anywhere；新加渲染步必须随步带 CSS，不能依赖下游补。
+3. **selftest 断言在原始版本上也挂 = fixture 缺陷**：先 stash 对照原版复跑——原版同样挂则修 fixture（如 gap 的 domain 值不在 DOMAIN_ASSIGNEE 映射表）让断言真实生效；把恒 FAIL 断言当「历史遗留」留着，等于这条回归永远护不住。
+4. **重渲染必须绕开 LLM 步**：radar_llm_brief 每跑必烧 LLM（无当日缓存）。渲染层修复后补渲染（重出 md/PDF）时，直接复用现役 md 的「〇、今日研判」段拼装进新渲染结果再出 PDF——radar_report --dispatch 全量重写 md 会抹掉该段（STEPS 顺序纪律同源），零 LLM 消耗完成重渲染。
+5. **表格单元格截断必须走词边界并清洗空链接**：按字符硬切英文长标题会切断单词或留下未闭合的反引号/括号，空 URL 渲染成 `[链接]()` 会让邮件客户端与 PDF 表格排版混乱。标题超宽时优先在末尾空格/连字符/标点处截断（找不到边界才硬切）并补 `…`，同时配平反引号；无链接条目统一输出 `—` 而非 `[链接]()`。注意 `radar_report --dispatch` 只对当夜新渲染的 md 生效——给历史业务日 `--force` 重发邮件时读的是旧 md，邮件端的窄屏表格适配必须放在 digest 拼装层（见 `nightly-loop-ops` digest 规则）。
 
 ## 报告数字回查（verify_numbers.py，2026-10-18 融合 <card-id>）
 

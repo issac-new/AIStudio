@@ -1,7 +1,7 @@
 ---
 name: weixin-send-troubleshooting
 description: "Diagnose and fix WeChat/Weixin outbound message failures: iLink 'rate limited' errors, session timeout (errcode -14), gateway-dead stale state, and hermes send CLI home-channel issues. Covers the iLink errcode -14 vs -2 diagnostic, the stale gateway_state.json trap, and the WeChat long-reply-split-with-PDF format rule."
-version: 1.0.0
+version: 1.0.1
 platforms: [macos, linux]
 metadata:
   hermes:
@@ -31,7 +31,7 @@ send failed
   ├─ "rate limited; cooldown active 30s"
   │    → curl iLink directly (see §1) — READ THE RAW errmsg, do not act on -2 alone
   │       ├─ errcode -14 "session timeout" → §1a (probe getconfig first: account vs context token)
-  │       └─ errcode -2 "prepare failed"   → §1c (server-side delivery block, do not retry)
+  │       └─ errcode -2 "prepare failed"   → §1c (two flavors: cross-chat block vs send-session-not-ready; judge from logs)
   │       └─ errcode -2 (any other errmsg) → §1b (genuine rate limit, classify duration)
   │
   ├─ "No home channel set for weixin"
@@ -62,12 +62,22 @@ expired. The loop exhausts and surfaces the generic "rate limited" error.
 
 ### Always curl iLink directly to see the real error
 
+**🔴 探针 headers 必须完整，否则 -14 是误报（2026-12-09 实证）**：缺
+`AuthorizationType: ilink_bot_token` 或 `X-WECHAT-UIN` 时，getconfig/sendmessage/
+getupdates 三面全部返回 `errcode -14 "session timeout"`——形似账号级死亡，实际
+账号活着（完整 headers 下 getconfig 返回 `ilink_user_id required` 健康签名、
+sendmessage 直接给 message_id）。权威 headers 构造见
+`gateway/platforms/weixin.py` 的 `_headers()`（6 个头，UIN 是随机 4 字节 base64）。
+
 ```bash
-TOKEN="<account_token from weixin/accounts/*.bot.json>"
-TO="<target_chat_id>"
+TOKEN=$(python3 -c "import json; print(json.load(open('/Users/YOURNAME/.hermes/weixin/accounts/<id>@im.bot.json'))['token'])")
+UIN=$(python3 -c "import base64,secrets; print(base64.b64encode(str(int.from_bytes(secrets.token_bytes(4),'big')).encode()).decode())")
+TO="<target_chat_id>@im.wechat"
 curl -sS -X POST "https://ilinkai.weixin.qq.com/ilink/bot/sendmessage" \
-  -H "Content-Type: application/json" \
-  -d "{\"msg\":{\"from_user_id\":\"\",\"to_user_id\":\"$TO\",\"client_id\":\"diag\",\"message_type\":2,\"message_state\":3,\"item_list\":[{\"type\":1,\"text_item\":{\"text\":\".\"}}]}}"
+  -H "Content-Type: application/json" -H "AuthorizationType: ilink_bot_token" \
+  -H "Authorization: Bearer $TOKEN" -H "iLink-App-Id: bot" \
+  -H "iLink-App-ClientVersion: 131584" -H "X-WECHAT-UIN: $UIN" \
+  -d "{\"msg\":{\"from_user_id\":\"\",\"to_user_id\":\"$TO\",\"client_id\":\"diag\",\"message_type\":2,\"message_state\":3,\"item_list\":[{\"type\":1,\"text_item\":{\"text\":\".\"}}]},\"base_info\":{\"channel_version\":\"2.2.0\"}}"
 ```
 
 | Response | Meaning | Fix |
@@ -117,22 +127,65 @@ frequency limiter rejected the send — the local 30s cooldown circuit is just t
 adapter's reaction to it. Do NOT assume it is transient: verify with cheap
 read-only endpoints before choosing a strategy.
 
-### §1c `-2 "prepare failed"` — server-side delivery block, do not retry
+### §1c `-2 "prepare failed"` — two flavors; classify before acting
 
 When the raw errmsg is exactly `prepare failed` on a **getconfig-healthy** account,
-it is a per-chat server-side delivery block, NOT a rate limit. The account can be
-fully authenticated yet still refuse to deliver to THAT chat — canonical case: a
-bot account bound to one WeChat (e.g. the account owner's bot) cannot send into another bot's
-bound WeChat (a second account holder's chat).
+it is a server-side rejection, NOT a rate limit — there is no throttle to wait out.
+Two flavors look identical on the wire and need opposite handling:
 
-- **Retrying is futile** — the block is per-chat, not a cooldown; looping only
-  re-opens the local 30s cooldown and burns time.
+| Flavor | Binding | Recovery |
+| A. Cross-chat block | bot account bound to one WeChat; target chat belongs to a DIFFERENT bot's user (e.g. one user's bot sending into another user's chat) | Permanent — nothing local clears it; route through the account bound to that chat or escalate. |
+|--------|---------|----------|
+| B. Send session not ready | bot sending to its OWN bound peer (the chat it serves every day) | Transient — clears once the peer's next message wave arrives; do not chase config or re-pair on first sight. |
+
+- **Never loop sendmessage on either flavor** — each attempt re-opens the local
+  30s cooldown and still tells you nothing about which flavor you are in.
+- **Pronounce delivery from logs, never from `response ready`**:
+  - failure always writes `ERROR ... [Weixin] send failed to=<peer>` (plus
+    `Fallback send also failed` when the plain-text fallback dies too);
+  - success writes only `INFO ... [Weixin] Sending response (N chars) to <peer>`
+    with **no ERROR following** — a turn can say `response ready` and still have
+    delivered nothing; the ERROR line is the verdict;
+  - flavor B leaves the replies queued as delivery obligations: when the peer
+    next messages, the gateway logs `Redelivered recovered final response to
+    <peer> (obligation <id>, attempt 1)` once per queued reply and sends them
+    automatically — no manual re-send needed. Before re-sending a "missing"
+    reply, grep for this line: the peer may already have it.
+- **Flavor B is not instantaneous**: a send issued seconds after the inbound that
+  merely STARTED a long turn can still fail; it recovers on the peer's follow-up
+  wave. Between those two events, do not conclude the account is dead.
+- **Two different bot adapters failing with `prepare failed` in the same window**
+  points at iLink-side session state, not local config — stop auditing local
+  wiring and verify account health with the read-only getconfig probe.
 - **A healthy sibling account is NOT a fallback delivery path** into another
   account's chat. Route through the account actually bound to the target chat, or
   escalate — never fall back to a sibling account and call deliverable arrival
   that never happened.
 - Same wire rules as §1a for account-level expiry: if the bound account's getconfig
   is -14, the block is upstream and needs QR re-auth before anything is sent.
+
+### §1e Peer-session decay is periodic — falsify expiry claims against the send ledger
+
+- **A healthy channel decays again on its own**: the iLink peer `context_token`
+  goes stale after ~24h without an inbound message from the peer. This is a
+  platform characteristic, not a defect — expect it to recur on any low-traffic
+  peer (e.g. a cron-alert target), and recover it the §1a way (one inbound from
+  the peer; announce that in the alert channel design, not as an incident).
+- **Any "session expired / channel dead" claim has a timestamp — check it against
+  the send ledger.** A periodic push task should log one line per attempt
+  (`OK/PARKED + tag + message_id`) — that log is the channel's standing health
+  ledger. An expiry diagnosis written into a ticket/card may already be stale:
+  OK lines **after** the claim's moment falsify it, and no card face makes an old
+  diagnosis true again. Before acting on any expiry claim, grep the ledger for
+  the most recent OK entries.
+- **When a stored expiry claim is disputed** (a user or a later check says the
+  channel actually works), do not argue with the card face — grep the ledger AND
+  fire one live probe send for a fresh `message_id`. Ledger OK lines after the
+  claim + one live OK close the dispute on evidence; re-litigating a stale
+  diagnosis (arguing timelines, re-reading old ticket text) settles nothing.
+- **Wrap scheduled sends in one shared sender script** (single log file, JSON
+  output with `message_id`, tag = purpose + date) so every downstream diagnostic
+  cites the same ledger instead of proving health ad hoc per task.
 
 **Classify duration first** (same token, direct curl — read endpoints bypass the
 sendmessage limiter):
@@ -270,6 +323,12 @@ deployment — embed it in the reply workflow, not just memory.
 - Generate the PDF with Chrome headless (`--print-to-pdf`) from an HTML
   file, the same pipeline used for reports and presentations.
 - Short replies (a few paragraphs) do NOT need the split+PDF treatment.
+
+## Large attachment packaging (delivering files via MEDIA:)
+
+- WeChat attachment cap is **25 MB decoded** — `stat` the archive before sending. For source trees, strip `test/` and `doc/` directories to fit, then state the strip scope, the full-source clone command, and SHA256 of every file in a README inside the archive. Verify by extracting to a temp dir and spot-checking key files — a successful zip build does not prove the contents are right.
+- **Never build a zip containing non-ASCII filenames with the `zip` CLI** — it writes CP437-encoded names, so Chinese filenames arrive as mojibake on the receiver's end. Use Python `zipfile` (writes the UTF-8 flag correctly): `zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED, compresslevel=9)` and `write()` each file; then re-open and verify `namelist()` shows the names intact.
+- When a GitHub release has no source-code asset, pull the tag tarball straight from codeload: `https://codeload.github.com/<org>/<repo>/tar.gz/refs/tags/<tag>`. Verify with `file` that it is gzip data, not an HTML 404 page, before shipping.
 
 ## Related Skills
 

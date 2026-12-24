@@ -27,7 +27,7 @@ if [ -f "$SRC" ]; then
 - 归档时间: $(date '+%F %T')
 - 源路径: $SRC (验证通过后源已删除, 本归档为唯一副本)
 - 大小: $SZ / SHA256: $H1
-- 触发: cold-archive-before-delete 归档验证
+- 触发: 2026-11-19 内置盘清理 (Data 卷 99%)
 EOF
     echo "VERIFIED sha256=$H1"
     exit 0
@@ -54,7 +54,7 @@ if diff -q "$DEST/manifest.sha256.src" "$DEST/manifest.sha256.dst" >/dev/null; t
 - 源路径: $SRC (验证通过后源已删除, 本归档为唯一副本)
 - 源大小: $SZ / 文件数: $N
 - 校验: SHA256 全量清单 diff 一致 (VERIFIED)
-- 触发: cold-archive-before-delete 归档验证
+- 触发: 2026-11-19 内置盘清理 (Data 卷 99%)
 EOF
   echo "VERIFIED files=$N size=$SZ"
 else

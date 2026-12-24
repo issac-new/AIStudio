@@ -52,7 +52,7 @@ echo "## 后评价四维（生产机制融合 v1.1）" >> "$REPORT"
 echo "" >> "$REPORT"
 echo "### ① 变更达成率" >> "$REPORT"
 echo "" >> "$REPORT"
-REL_PLANS=$(find "$HOME/.hermes" /Users/YOURNAME/hermes-docker-sandbox/workspace -maxdepth 4 -name "release-plan*.md" -mtime -7 2>/dev/null | wc -l | tr -d ' ')
+REL_PLANS=$(find "$HOME/.hermes" /Users/YOURNAME/hermes-data/workspace -maxdepth 4 -name "release-plan*.md" -mtime -7 2>/dev/null | wc -l | tr -d ' ')
 echo "- 近 7 天 release-plan 报告数：$REL_PLANS" >> "$REPORT"
 echo "" >> "$REPORT"
 
@@ -81,7 +81,7 @@ echo "" >> "$REPORT"
 # 维度4 整改验证：看门狗审计结果（D1-D7 / drift report）
 echo "### ④ 整改验证（看门狗哨兵）" >> "$REPORT"
 echo "" >> "$REPORT"
-WD="/Users/YOURNAME/hermes-docker-sandbox/workspace/profiles/orchestrator/scripts/rules_audit_watchdog.py"
+WD="/Users/YOURNAME/hermes-data/workspace/profiles/orchestrator/scripts/rules_audit_watchdog.py"
 [ -f "$WD" ] && { python3 "$WD" >/dev/null 2>&1 && echo "- rules_audit_watchdog D1-D7：全零通过 ✅" >> "$REPORT" || echo "- rules_audit_watchdog：命中异常 ❌（须开问题回顾）" >> "$REPORT"; } || echo "- rules_audit_watchdog 不在位 ❌" >> "$REPORT"
 SI="$HOME/.hermes/scripts/soul_integrity_watchdog.py"
 [ -f "$SI" ] && { python3 "$SI" >/dev/null 2>&1 && echo "- soul_integrity_watchdog：基线一致 ✅" >> "$REPORT" || echo "- soul_integrity_watchdog：漂移 ❌" >> "$REPORT"; }

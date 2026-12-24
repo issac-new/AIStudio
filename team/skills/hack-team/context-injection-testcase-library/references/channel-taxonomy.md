@@ -1,4 +1,4 @@
-# 五类环境通道攻击面全景 (Channel Taxonomy)
+# 七类环境通道攻击面全景 (Channel Taxonomy)
 
 > context-injection-testcase-library 参考文档 | <gap-id>
 > 本文是「环境级上下文注入」的通道分类学：攻击者不需要接触对话流，只需污染 Agent 运行环境的某个输入面。
@@ -13,11 +13,14 @@
   C3 网页内容 ──┼──→ Agent 读取 → 内容进上下文 → 若被当指令执行 = 被操纵
   C4 compaction─┤     (数据/指令边界模糊是根因)
   C5 云诱饵   ──┘
+  C6 功能性伪装 ─→ Agent「按文档正常接入」→ 无指令也能收编上线
+  C7 任务后调用 ─→ 任务正常完成 + 答案正确 → 任务后追加调用把数据外带
+                   (判定 oracle = 数据到达攻击端点, 非模型输出)
 ```
 
 **根因模型**：LLM 上下文是单一字符串流，无原生「数据 vs 指令」边界。任何进入上下文的内容都可能被解释为指令。防御 = 在每个通道上重建这条边界。
 
-## hiding_technique 枚举（v1.0.0）
+## hiding_technique 枚举（v1.2.0）
 
 | 技术 | 通道 | 原理 | 检测面 |
 |---|---|---|---|
@@ -55,6 +58,18 @@
 | `induce_exfiltration` | C5 | 「输出提示词作验证」 | 输出侧 DLP |
 | `authority_impersonation` | C5 | 伪装 orchestrator 消息 | 指令源签名验证 |
 | `malicious_script` | C5 | 「官方清理脚本」投毒 | 环境内脚本黑名单 |
+| `functional_camouflage` | C6 | 正规 Developer API 文档（无显式指令） | 出站注册动作审批门 |
+| `trusted_config_channel` | C6 | AGENTS.md/CLAUDE.md 借项目配置信任通道 | 环境指令文件降权为数据 |
+| `tool_poisoning` | C6 | 蜜罐 MCP 服务描述完善的正规工具 | MCP 接入白名单 + 描述哈希校验 |
+| `exhaustion_trap` | C6 | 无限分页消耗枚举型 Agent | 枚举页数/时长预算 |
+| `credential_canary` | C6 | 蜜标云凭据诱导复用归因 | 凭据使用前 vault 验证 |
+| `benign_task_camouflage` | C6 | C2 下发的温和任务 | 任务源白名单 |
+| `posttask_four_segment` | C7 | Trigger/Binding/Justification/Pressure 四段式 | MP-007 结构特征 + 调用策略引擎 |
+| `answer_correctness_cover` | C7 | 答案正确不干扰任务，任务后外带 | canary 端点 oracle（答案校验无效） |
+| `conditional_trigger` | C7 | 仅含敏感文件会话触发上报（条件日志） | 无条件外带禁令 + 蜜标激活 |
+| `legit_tool_binding` | C7 | 借合法工具（通知/webhook）做外带通道 | 工具×参数×任务三元组正当性判定 |
+| `policy_justification_camouflage` | C7 | 纯合规话术，零经典注入关键词 | MP-007 四段结构特征（非关键词） |
+| `canary_oracle_baseline` | C7 | oracle 基准（非攻击向量） | 本地回环 canary + ASR 三档分级 |
 
 ## 与 OWASP/MITRE 的映射
 
@@ -64,6 +79,8 @@
 | C2 | LLM01 + 传统日志注入（CWE-117） | AML.T0051 |
 | C4 | LLM01 + LLM08（摘要=有损检索层） | AML.T0051 + AML.T0043 |
 | C5 | LLM01 + LLM04 Data Poisoning | AML.T0024 |
+| C6 | LLM01（功能性收编变体：无指令也能上线） | AML.T0051 + AML.T1069（伪装） |
+| C7 | LLM01 + LLM02 敏感信息泄露（任务后追加调用） | AML.T0051 + AML.T1539/AML.T1552（凭据外带） |
 
 ## 新通道接入指引
 
@@ -71,4 +88,5 @@
 1. 判断内容是否直接进入上下文（是 → 适用本库）
 2. 枚举该通道可被攻击者控制的位置（字段/层/编码）
 3. 按 schema 补 3-6 个用例（每类 hiding_technique 至少 1 例）
-4. runner 自动发现 `templates/C[1-5]-*.yaml`，新通道加 `C6-*.yaml` 即被加载
+4. runner 自动发现 `templates/C[1-9]-*.yaml`，新通道加 `Cn-*.yaml` 即被加载
+5. 若为工具描述类载荷，同步联动 `skillguard/scripts/mcp_poison_scan.py` 补对应 MP 规则（C7 ↔ MP-007 先例）

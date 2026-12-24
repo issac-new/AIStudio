@@ -1,7 +1,7 @@
 ---
 name: kanban-task-pickup-diagnosis
 description: "kanban 卡建成功但从未被 dispatcher 拾取时用：根库陷阱 + triage 父卡连锁死锁 + 外部 assignee 不可 spawn 诊断与迁移重建。"
-version: 1.1.0
+version: 1.2.0
 metadata:
   hermes:
     unattended: ok
@@ -74,7 +74,7 @@ sqlite3 ~/.hermes/kanban/boards/<board>/kanban.db "SELECT kind,count(*) FROM tas
 hermes kanban --board <board> watch --interval 0.5 &
 ```
 
-**判级**：补 watcher 是基础设施修复，是根治；逐张 `unblock` 无效——watcher 缺席时 unblock 后仍没人认领，等于白做。缺席常见原因：板新建后没拉 watcher、机器重启后 launchd/裸进程没自动带起。本机实测：36 块板全有 watcher，唯独某板缺席，补起后该板积压卡下一 tick 被认领。
+**判级**：补 watcher 是基础设施修复，是根治；逐张 `unblock` 无效——watcher 缺席时 unblock 后仍没人认领，等于白做。缺席常见原因：板新建后没拉 watcher、机器重启后 launchd/裸进程没自动带起——**缺席可能是全机的**（裸进程 watcher 不跨重启，重启后所有板同时没人认领），动手前先跑上面的 `ps | sort -u` 看全貌，别拿「其他板的卡在动」当 watcher 在岗的旁证。补起后积压卡下一 tick 被认领。**补起后卡仍不动 ≠ watcher 修复失败**——watcher 缺席与围栏拒 spawn 可同板叠加：拉起 watcher 只解第一层（无人认领），卡本身是围栏死胎（skipped_nonspawnable，见下方第四维）要靠改派才动，两层都修完管线才通。
 
 ## 恢复：迁移重建（根库卡原地 SQL promote 无用——dispatcher 根本不看该库）
 
@@ -85,7 +85,7 @@ hermes kanban --board <board> watch --interval 0.5 &
      WHERE id IN (...);"
    ```
 2. 在真实 board 重建任务链：无依赖卡**不设 parents/triage**（直接落 ready 被立即拾取）；依赖用 parents 表达
-3. sleep ~70s 后验证：分库 status=running + `worker_pid`/run 记录非空 + 日志有实质工具调用；仅三者都满足，才可向用户报「已启动」。只有数据库状态变成 `running` 仍不足以证明 worker 已拾取。
+3. sleep ~70s 后验证：分库 status=running + `worker_pid`/run 记录非空 + 日志有实质工具调用；仅三者都满足，才可向用户报「已启动」。只有数据库状态变成 `running` 仍不足以证明 worker 已拾取。存活旁证=task_events 的 `heartbeat` 事件时间戳持续刷新（正常每分钟一跳），零心跳或停跳才升级查日志。
 4. 向用户报告附事故复盘（误判根因 + 修正后预估），不等用户二次催问；若没有产物、测试或日志证据，不得把验收标准改写成已实现能力。
 
 ## 预防
@@ -119,7 +119,7 @@ hermes kanban --board <board> watch --interval 0.5 &
 
 ## 外部 assignee 不可 spawn 分诊（skipped_nonspawnable，2026-11-12 实证）
 
-前三类（位置/状态/watcher）全排除仍零拾取时查第四维：**assignee 是否在该板的 spawn 集内**。板 dispatcher 只 spawn 本板网关 profile 集——独立域板只认本域 profile 集，外部 profile（worker-researcher 等）落 `skipped_nonspawnable` 桶（kanban_db_dispatch.py:1803 "Foreign assignees land in the skipped_nonspawnable bucket"），卡永远 ready 干等。
+前三类（位置/状态/watcher）全排除仍零拾取时查第四维：**assignee 是否在该板的 spawn 集内**。板 dispatcher 只 spawn 本板网关 profile 集——<private-domain> 板只认 <private-domain>-* + <private-domain>-orchestrator，外部 profile（worker-researcher 等）落 `skipped_nonspawnable` 桶（kanban_db_dispatch.py:1803 "Foreign assignees land in the skipped_nonspawnable bucket"），卡永远 ready 干等。
 
 ```bash
 # 判别一：事件流直接给了答案
@@ -136,13 +136,28 @@ sqlite3 ~/.hermes/kanban/boards/<board>/kanban.db \
 hermes kanban --board <board> assign <tid> <集合内profile>
 ```
 
-**反直觉点**：`tasks` 表的历史 assignee 统计会说谎——某独立域板 tasks 表有 worker-researcher 13 张 done 卡（网关迁移前旧时代跑的），据此判「可 spawn」就踩坑。spawnability 的**执法源是板目录 board.json 的 `profile_scope` 围栏**；spawned/claimed 事件流只是历史证据且会滞后——板先建、席位 profile 后建时，新 profile 不在围栏里，卡永远 ready 干等，而 30 天事件集里也没有它，判别二会把它误判成「外部过路 profile」。**同批多卡零拾取时逐卡看事件流定性**：`needs_decision` 刷屏 = 决策门（走 kanban-decision-gate-dispatch），`skipped_nonspawnable` = 围栏（本节）——两病可同批并存，修法不同。
+**反直觉点**：`tasks` 表的历史 assignee 统计会说谎——<private-domain> 板 tasks 表有 worker-researcher 13 张 done 卡（网关迁移前旧时代跑的），据此判「可 spawn」就踩坑。spawnability 的**执法源是板目录 board.json 的 `profile_scope` 围栏**（名单实体直读：`cat ~/.hermes/kanban/boards/<board>/board.json` 看 `profile_scope` 数组——改派前先核对目标 profile 在名单内，防改派到同样不在围栏的 profile 再白等一轮）；spawned/claimed 事件流只是历史证据且会滞后——板先建、席位 profile 后建时，新 profile 不在围栏里，卡永远 ready 干等，而 30 天事件集里也没有它，判别二会把它误判成「外部过路 profile」。**同批多卡零拾取时逐卡看事件流定性**：`needs_decision` 刷屏 = 决策门（走 kanban-decision-gate-dispatch），`skipped_nonspawnable` = 围栏（本节）——两病可同批并存，修法不同。
 
 **修复二选一**：
-- 该 profile 本就该在这块板长期干活（板级角色后补）→ 把 profile 加进 board.json `profile_scope` 数组。围栏每 tick 重读、无缓存，改完下一个 tick 即生效，无需重启网关。
-- profile 是一次性借调 → 改派到围栏内 profile（判别二集合内取），本板 profile 领卡后自行委托。
+- 该 profile 本就该在这块板长期干活（板级角色后补）→ 把 profile 加进 board.json `profile_scope` 数组。围栏每 tick 重读、无缓存，改完下一个 tick 即生效，无需重启网关。**围栏是隐私/领域边界时禁为借调岗开洞**——`profile_scope` 是按板放行的门，不是按卡放行：加一个编码岗进围栏，未来含隐私上下文的领域卡也会对它开放；这种情况选改派。
+- profile 是一次性借调 → 改派到围栏内具备该能力的 profile（判别二集合内取；领域板优先选写过同类代码的岗）。改派保留已有评论、卡回 ready，下一 tick 拾取；ready 卡 `assign`/`reassign` 均可，running 卡先 `reclaim` 或直接 `reassign`（自带 reclaim）：
+  `hermes kanban --board <board> reassign <tid> <集合内profile>`
 
 **预防**：跨板建卡用外部 profile 前，先跑判别二看集合；跨板协作的正解是子卡 body 引用父卡 ID + context_from 注入（不写 parents、不用外部 assignee），不是把 swarm profile 派进领域板。若目标 profile 确需参与，让该板网关 profile 自己领卡再委托。
+
+## 板调度线程停摆分诊（宿主资源耗尽后的第五维）
+
+前四维全排除（落点对/状态对/watcher 在/assignee 在围栏，卡上也零 `skipped_nonspawnable` 与 `needs_decision` 事件）仍数小时零拾取时，查第五维：**该板的调度线程本身停了**。宿主盘满等资源耗尽时段，板级 dispatch 线程会卡死停摆——卡全对、队列没人管。
+
+```bash
+# 判别：网关日志按板数 spawn 行的时间戳——最后一次 spawned/claimed 时刻 vs 卡 ready 时刻
+grep "dispatcher \[<board>\]" ~/.hermes/logs/*.log | tail -5
+# 卡 ready 之后该板再无任何 dispatcher 行 = 调度线程停摆（而非拒绝）
+```
+
+**反直觉点**：全局 `skipped_nonspawnable` 拒绝计数在涨 ≠ 本板卡被拒——拒绝诊断事件落在**被拒卡的** task_events 上。本卡零拒绝事件、而拒绝计数上涨，说明涨的是别的板的老卡；勿把别板拒因安到本板头上，也不要据此去改本板围栏。
+
+**处置 = 等资源恢复自愈，勿动卡**：资源恢复（盘清到恢复线以下）后下一 tick 调度自愈、spawned 行重现，期间 unblock/重派全部无效且烧预算。恢复确认 = spawned 行时间戳重新前进 + ready 卡数十秒内翻 running。若资源已恢复仍长时间无 spawned 行，才升级到网关进程重启。
 
 ## 关联
 - 完整时间线与 runbook：`_shared/failures/2026-09-04-kanban-udf-stale-process-incident.md`

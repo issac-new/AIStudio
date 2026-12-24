@@ -1,7 +1,7 @@
 ---
 name: skill-frontmatter-batch-editing
 description: 批量给技能库补/改 frontmatter 字段时用：三形态分支、幂等备份、分母净化、冒烟验收。
-version: 1.1.0
+version: 1.2.0
 metadata:
   hermes:
     unattended: confirm
@@ -76,7 +76,7 @@ glob `**/SKILL.md` 会同时收进**不属于索引面**的东西：
 - 要在本 profile 留档 → 建本 profile 本地技能承载，或在回复里明确列出待改项交人工；
 - **不要**为了绕开拒绝而在本 profile 新建同名副本——会造成双事实源。
 
-## 七、description 变更须配触发回归（2026-12-03 增 v1.1.0；来源：addyosmani/agent-skills #620/#823，L035 轮）
+## 七、description 变更须配触发回归（2026-12-03 增 v1.1.0、2026-12-24 增 v1.2.0；来源：addyosmani/agent-skills #620/#823 L035 轮 + #870 v0.6.21 轮）
 
 改任何技能的 description（路由面）时，同一批必须配一组触发正例＋一组相邻负例回归，结果留证：
 description 是调度路由的唯一依据，一句话改动可能让原本触发的场景静默失效、或让相邻场景误触发。
@@ -84,3 +84,5 @@ description 是调度路由的唯一依据，一句话改动可能让原本触�
 负例 9 相邻提示不误触）＋一条 graded case（实测修复留证）。本侧承接：技能级评测工具链用
 agent-eval-system-design §9 的 skill_eval.py 两臂对照；批量编辑完成后在验收步追加——
 改动过 description 的每个技能，跑正例（该触发）＋负例（相邻不误触）各至少一组，结果写进交付说明。
+
+**多子句触发句逐子句配正例（v1.2.0 增补）**：description 触发句含多个子句时，每个子句须分别配正例回归。上游样板 `perf-fires-on-why-slow` 把「optimize this function」与「why is this function slow?」两半分别评测：去句 0/12、带句 12/12（addyosmani/agent-skills v0.6.21 #870/640c7a8，evals/plugin/perf-fires-on-why-slow/prompt.md）。只给整句单一正例，半句失效会静默漏检——与 v1.1.0 的正负例对是同一判据的两面：负例防误触，逐子句正例防半句失效。

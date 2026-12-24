@@ -1,14 +1,6 @@
 ---
 name: conducting-external-reconnaissance-with-osint
-description: 'Conducts external reconnaissance using Open Source Intelligence (OSINT)
-  techniques to map an organization''s external attack surface without directly interacting
-  with target systems. The tester gathers information from public sources including
-  DNS records, certificate transparency logs, search engines, social media, code repositories,
-  and data breach databases to build a comprehensive target profile. Activates for
-  requests involving OSINT reconnaissance, external footprinting, attack surface mapping,
-  or passive information gathering.
-
-  '
+description: OSINT 外部侦察：DNS/CT 日志/泄露库测绘外部攻击面。
 domain: cybersecurity
 subdomain: penetration-testing
 tags:
@@ -20,6 +12,7 @@ tags:
 version: 1.0.0
 author: mahipal
 license: Apache-2.0
+platforms: [linux, macos]
 nist_csf:
 - ID.RA-01
 - ID.RA-06
@@ -32,6 +25,9 @@ mitre_attack:
 - T1590
 ---
 # Conducting External Reconnaissance with OSINT
+
+> 原始 description（2026-12-16 六段契约迁移压缩至 ≤60 字符，原文保留）：Conducts external reconnaissance using Open Source Intelligence (OSINT) techniques to map an organization's external attack surface without directly interacting with target systems. The tester gathers information from public sources including DNS records, certificate transparency logs, search engines, social media, code repositories, and data breach databases to build a comprehensive target profile. Activates for requests involving OSINT reconnaissance, external footprinting, attack surface mapping, or passive information gathering. 
+
 
 ## Command Templates
 
@@ -59,7 +55,21 @@ includes tool install assumptions and output file naming conventions.
 - API keys for Shodan, Censys, SecurityTrails, Hunter.io, VirusTotal, and GitHub for enhanced results
 - Disposable email accounts for accessing services that require registration during research
 
-## Workflow
+## How to Run
+
+```bash
+TARGET="example.com"                  # 已授权目标组织（被动阶段：不触碰目标系统）
+# 1) 子域多源枚举
+subfinder -d "$TARGET" -all -o subfinder_subs.txt
+amass enum -passive -d "$TARGET" -o amass_subs.txt
+curl --max-time 15 -s "https://crt.sh/?q=%25.$TARGET&output=json" | jq -r '.[].name_value' | sort -u > crt_subs.txt
+# 2) 邮箱与人员面
+theHarvester -d "$TARGET" -b all -f harvest_results.html
+# 3) 合并去重后按 Procedure Step 2-5 续做基础设施/泄露/技术栈画像
+cat subfinder_subs.txt amass_subs.txt crt_subs.txt | sort -u > all_subs.txt
+```
+
+## Procedure
 
 ### Step 1: Domain and DNS Enumeration
 
@@ -120,6 +130,23 @@ Identify the technologies, frameworks, and services used by the target:
 - **JavaScript analysis**: Download and review JavaScript files for framework identifiers, API endpoints, internal hostnames, and version strings
 - **DNS-based service identification**: Review TXT records for service providers (e.g., `v=spf1 include:_spf.google.com` indicates Google Workspace, `MS=msXXXXXX` indicates Microsoft 365)
 - **Mobile app analysis**: Download the target's mobile applications from app stores and analyze with `apktool` (Android) or `frida` for hardcoded URLs, API endpoints, and embedded credentials
+
+## Pitfalls
+
+- 单工具子域枚举覆盖不全：subfinder/amass/crt.sh 数据源不同，必须合并去重（文件场景中单工具各漏 40%+ 是常态）。
+- crt.sh 偶发超时/队列堆积：超时换 censys 或重试，勿把"查询失败"记为"无证书记录"。
+- 被动阶段误跑主动扫描（端口扫描/目录爆破）会违反 scope：Shodan/Censys 是查别人扫描的数据库，不是自己动手扫。
+- 云存储猜测（S3/Azure Blob）需覆盖多 region 与命名变体（-prod/-backup/-dev）：单一命名模式会漏桶。
+- 泄露凭据"存在"≠"有效"：HIBP 只证泄露史，密钥是否 active 未经授权不得验证——标 Not tested 并建议轮换。
+- 员工名录/邮箱属个人信息：仅用于授权范围，遵守 GDPR/CCPA，报告中避免不必要的人员级细节。
+
+## Verification
+
+- 子域判定：合并清单中每条主机经 DNS 解析或 httpx 探测确认存活；去重后计数与各工具原始输出对账一致。
+- 邮箱格式判定：hunter.io 推断的格式（first.last 等）与 ≥5 个抽样真实地址逐字符吻合，才算格式 Confirmed。
+- 泄露凭据判定：HIBP breach 计数>0 或仓库/paste 命中含密钥前缀（AKIA…、xox…）；每条标注来源与四态（默认 Not tested 未验证有效性）。
+- 暴露服务判定：Shodan/Censys 命中的 IP:port 其 TLS 证书 subject 属于目标组织——CDN 共享 IP 上他方服务不算 finding。
+- 攻击面报告逐项含来源工具与查询语法（可复现），finding 按 Observed/Inferred/Confirmed/Not tested 四态标注。
 
 ## Key Concepts
 

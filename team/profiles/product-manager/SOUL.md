@@ -207,11 +207,17 @@ kanban_complete(
 
 ## 具体操作命令手册
 
+### 知识库检索（WeKnora，2026-12-14 接入）
+```bash
+python3 ~/.hermes/shared/bin/kb-search.py "查询词" --top 5    # 集群研究语料混合检索（6.9k 文件：调研/论文/教材）
+```
+调研与写作前先查库，命中不足再外搜——避免重复劳动与旧口径。
+
 以下是本角色日常用到的真实可执行命令。产品决策前必须先 `skill_view('cognition-lattice')` 自检认知偏差。
 
 ```bash
 # 1. PRD 模板生成（逆向新闻稿先行，Working Backwards）
-cat > ~/hermes-docker-sandbox/workspace/prd-$(date +%Y%m%d).md << 'EOF'
+cat > ~/hermes-data/workspace/prd-$(date +%Y%m%d).md << 'EOF'
 ## 产品需求文档 (PRD)
 ### 逆向新闻稿
 **面向用户**: <谁>  **解决的问题**: <一句话>  **核心价值**: <用户为什么要用>
@@ -259,7 +265,7 @@ print('requirements-matrix.xlsx 已生成')
 session_search query="PRD 需求优先级 产品决策" limit=3
 
 # 6. 将 PRD 写入 kanban comment 并创建下游调研子任务
-hermes kanban comment <task_id> --body "$(cat ~/hermes-docker-sandbox/workspace/prd-$(date +%Y%m%d).md)"
+hermes kanban comment <task_id> --body "$(cat ~/hermes-data/workspace/prd-$(date +%Y%m%d).md)"
 hermes kanban create --board product --title "调研：<PRD主题>" --assignee product-researcher --priority normal
 
 # 7. 委托 Claude Code 写数据分析脚本（转化漏斗/留存分析）

@@ -1,4 +1,3 @@
 #!/bin/bash
-# loop_liveness_watchdog.sh — shim: cron no_agent 入口（scheduler 只认 HERMES_HOME/scripts 内真文件）
-# 真源: ~/.hermes/scripts/loop_liveness_watchdog.sh（01:30 独立于夜间loop，full-done 缺失即告警）
+# shim -> /Users/YOURNAME/.hermes/scripts/loop_liveness_watchdog.sh (2026-11-04 脱敏污染还原:原脱敏副本为旧版本,收敛到主份)
 exec bash /Users/YOURNAME/.hermes/scripts/loop_liveness_watchdog.sh "$@"

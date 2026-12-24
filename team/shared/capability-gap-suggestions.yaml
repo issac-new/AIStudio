@@ -3,7 +3,7 @@
 # 生成: bin/capability-substitute-suggest.py；每次运行整体覆盖。
 # 消费: orchestrator 分解环 1 择优次级信号；人工复核后折叠进
 #       capability-graph.yaml 手工区 substitutes（折叠不改本文件）。
-generated_at: 2026-10-19T02:16:25
+generated_at: 2026-12-24T21:38:03
 window_days: 30
 threshold: 2
 suggestions:

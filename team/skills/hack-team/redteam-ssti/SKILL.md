@@ -1,12 +1,12 @@
 ---
 name: redteam-ssti
-description: "SSTI 服务端模板注入测试 — Jinja2/Twig/Freemarker/Velocity/Thymeleaf 引擎。授权安全测试使用。"
-version: 1.1.0
+description: "SSTI 服务端模板注入测试 — Jinja2/Twig/Freemarker/Velocity/Thymeleaf/Django 引擎。授权安全测试使用。"
+version: 1.2.0
 author: Hermes Agent (inspired by VulnClaw redteam-ssti-detail-pack)
 license: MIT
 metadata:
   hermes:
-    tags: [ssti, template-injection, jinja2, twig, freemarker, velocity, thymeleaf, magento, compromise-assessment]
+    tags: [ssti, template-injection, jinja2, twig, freemarker, velocity, thymeleaf, django, magento, compromise-assessment]
 ---
 
 # SSTI 服务端模板注入测试
@@ -114,8 +114,28 @@ crontab -l; ls -la /etc/cron*; systemctl list-timers --all
 
 首个利用(9/4) → 厂商 hotfix(9/7) → KEV(9/8) → 通用检测规则(9/9)：红队视角说明 0day 利用窗口必然存在；蓝队视角说明检测不能等规则——NTP 异常外联、静态目录 .php、伪装内核进程三类低依赖 IOC 应进入日常巡检。
 
+### Django SSTI 与 Google Formbox 无下划线逃逸链（案例：services.google.com Formbox SSTI→RCE，2026-12）
+
+> 证据源：Simon Koeck 原始披露（FreeBuf 中文转载 2026-12-08，articles/web/517022）、The Register 报道（至顶科技/腾讯新闻转述 2026-12-09，VRP 赏金 $75,000，11 月下旬修复）。
+
+#### 案例要点：Django 引擎防护过窄 + 读原语到 RCE 的三段链
+
+- 注入点：Formbox（App Engine 应用，路由 `/fb/forms/<name>/` 免认证 GET/POST）把表单答案编译为 Django 模板——HTML 转义挡住引号但挡不住模板语法（`{{ 6|add:7 }}`→`13` 一步确诊；错误页保留输入即理想测试台）。
+- 转义绕过：应用自带 `csp_render` 自定义标签库，`{% render_csp form.data.payload %}` 把第二个 POST 参数编译成全新未转义模板并带完整上下文——审计时要枚举应用注册的自定义标签库，它们常提供「二次渲染」汇点。
+- 无下划线逃逸：Django 只屏蔽 `_` 前缀与 `alters_data` 方法；`form.renderer.engine.engine.dirs.0`（pathlib.Path）→ `.iterdir` 生成器 → `.gi_frame.f_globals.sys.modules`，全程无下划线，直通所有已加载模块。Jinja2 的 `__class__.__mro__` 链照搬到 Django 会失效，必须换无下划线路径。
+- 读→凭证→写→eval 四段跃迁：`sys.modules` 找 datastore client 触发事务刷新凭据 → `gc.get_objects()` 切片搜 token（token-info 端点核验 scope）→ 用凭据写 Datastore（`form_definition_raw=[]` 时存储的 `form_definition` 进 `eval()`）→ `lambda+__import__+元组` 表达式完成 RCE（uid=99/gid=99 证实跑在 www.google.com）。
+- 影响面：google-formbox@appspot.gserviceaccount.com，cloud-platform scope，项目内 58 项权限（Datastore/Cloud Storage/Cloud SQL/K8s secrets/Artifact Registry/部署/SA 操作）；第一方 google3 部署可达 Stubby 内部 RPC（研究者止步验证未调用）。
+
+#### 方法论修正
+
+1. 攻击面发现：受信任域名的 CSP 白名单（如 www.blog.youtube 允许 services.google.com/fb/）是隐藏子应用入口线索——枚举目标域引用的 CSP allowlist 属被动侦察高价值切口。
+2. 污点模型扩展：表单「答案值」这类二等输入也会被服务端编译为模板；对每个 POST 字段单独做 `{{6|add:7}}` 差分测试，不能只测首屏回显参数。
+3. 多阶段链心态：SSTI 拿到的往往先是读原语；读进程内存（gc）/源码内嵌凭据/云 API token，再借云侧写权限打 eval/反序列化等存储型汇点，是「读→RCE」的标准跃迁路径。
+4. 修复验收：正确修复=输入当纯文本（不再渲染）而非加转义；复测时提交 `{{ 6|add:7 }}` 应原样返回。
+
 ## 参考资源
 
 - PayloadsAllTheThings SSTI
 - HackTricks SSTI
 - Sansec StyleSmuggler 披露与 CrowdSec CVE-2026-75650 vulntracking 报告
+- Simon Koeck Google Formbox SSTI→RCE 披露（FreeBuf 517022 中文转载 / The Register 2026-12-08）

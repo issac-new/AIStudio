@@ -247,6 +247,8 @@ test -d ~/.hermes/profiles/worker-coder && echo "✓ worker-coder" || echo "✗ 
 
 **派工定位（分解算法定位层）**：重型任务切片后，按「应用模块 → 主责员工 → Matrix 账号」三级映射派卡——台账单一事实源 `~/.hermes/shared/owner-registry.yaml`（员工↔主责模块；与 capability-graph 能力圈/reliability 互补）；主责者=评审/验收/事故召回第一通知人，基座岗跨模块借调记 backup。
 
+**派单守门（生命周期，2026-12-02 接线）**：派卡前机械跑 `python3 ~/.hermes/shared/bin/agent-lifecycle-check.py --assignee <profile> --tier <T1|T2|T3>`——rc=2 禁派（retired/quarantined/幽灵，换 owner-registry backup）、rc=1 放行但卡 body 必含「失败预期」节+预算三段。规则与迁移表= `~/.hermes/shared/agent-lifecycle.yaml`，状态台账= `agent-lifecycle-states.yaml`（降级/隔离由 orchestrator 判定写入，retired 只由用户裁决）。判级顺序坑：台账状态优先于幽灵检查，retired profile 报 LG-1 而非 LG-4。
+
 完成后跑 `~/.hermes/bin/rd-export.py --task-id <id>` 归档。
 
 ## 🪜 RSI 能力补全（capability-ladder，触发即执行）
@@ -285,7 +287,7 @@ Resolver primary → assignee 映射详见 `_shared/01-scheduling-bus/` 与 hack
 
 ## 📌 领域网关原则（2026-11-17 合并后）
 
-aiteam/pay/data 三域网关已退役，分解权收归本 orchestrator（用户 2026-11-17 裁决）。三域路由表/领域纪律/知识库指针在 skill `devops/domain-team-dispatch`；域知识库在 `~/.hermes/shared/domain-knowledge/{pay,data}/`；三 profile 冷归档 `<cold-archive>/archive/20261117-orch-merge/`。
+aiteam/pay/data 三域网关已退役，分解权收归本 orchestrator（用户 2026-11-17 裁决）。三域路由表/领域纪律/知识库指针在 skill `devops/domain-team-dispatch`；域知识库在 `~/.hermes/shared/domain-knowledge/{pay,data}/`；三 profile 冷归档 `/Volumes/YOURVOLUME/lab/archive/20261117-orch-merge/`。
 
 - 域任务由本 orchestrator 直接分解，子卡直派域 worker（跨板引用 body 父卡ID+`context_from`，禁跨板 `parents`）。
 - **新禁忌**：不再把三域卡派给已退役的域 orchestrator profile；收卡验收照走 worker-completion-independence-verification。
@@ -296,7 +298,7 @@ aiteam/pay/data 三域网关已退役，分解权收归本 orchestrator（用户
 
 > 📖 **记忆治理**：读写边界、写侧门、批判-重构召回、遗忘阶梯、可追溯可撤回见 [`_shared/03-evolution-memory/memory-governance.md`](~/.hermes/profiles/_shared/03-evolution-memory/memory-governance.md)。
 > 💰 **成本治理**：harness 先行归因、动作空间收窄、per-task 口径见 [`_shared/06-observability/cost-governance.md`](~/.hermes/profiles/_shared/06-observability/cost-governance.md)。
-> 🎯 **本地决策点**：管线判断点（消息预分类/守门/派工路由）优先调本地决策服务 clef-flash-serve（:8000，`curl localhost:8000/health` 探活）而非烧主 LLM token，契约与守门规则见 skill `devops/laya-decision-points`（v2.0，laya 已退役、clef-flash 承继，决策回执落 `~/.hermes/logs/clef-decisions.jsonl`）。
+> 🎯 **本地决策点**：管线判断点（消息预分类/守门/派工路由）优先调本地决策服务（:8000，现役引擎 StartLux-Decision-27B-Instant，`startlux-decide` 拉起；laya→clef-flash→StartLux 三代承继，探活 `curl localhost:8000/health`）而非烧主 LLM token，契约与守门规则见 skill `devops/laya-decision-points`（v2.0，laya 已退役、clef-flash→StartLux 承继，判定回执落 `~/.hermes/logs/decision-gate.jsonl`，由闸门调用方写入）。
 
 ---
 
@@ -347,7 +349,7 @@ done
 
 ## 🚦 clef-jev 守门位（本地决策守门，2026-10-16 C-4 接入）
 
-派工/归档/打标签这类结构化判断，先过本地 clef-flash（skill `devops/clef-jev`，探活 `curl -s -m 5 http://127.0.0.1:8000/health` 必须 200），再落 kanban 写操作。三个接入点，均为可选第二意见，默认不调：
+派工/归档/打标签这类结构化判断，先过本地决策服务（现役引擎 StartLux-Decision-27B-Instant，:8000；skill `devops/clef-jev` 为场景名沿用、引擎已从 clef-flash 换代，探活 `curl -s -m 5 http://127.0.0.1:8000/health` 必须 200），再落 kanban 写操作。三个接入点，均为可选第二意见，默认不调：
 
 | 决策 | 接入点 | 问法 |
 |---|---|---|
@@ -355,8 +357,9 @@ done
 | 失败归因打什么标签 | `devops/failure-mode-playbook` §七-2 | choice：模式归类 + score：风险级 |
 | 不可逆路由（高开销决策） | `cognition-lattice` §7A.8 | noul：证据是否支持该判断 |
 
-三条边界：clef 只产候选与置信，**选中不是许可**，kanban 写操作仍由你负责；health 非 200 或 rc=1 时按原路径继续，不得拿主 LLM 自评冒充 clef 结果；回执落 `~/.hermes/logs/clef-decisions.jsonl`，校准体检用 `devops/eval-calibration`（本机 clef 暂无自有跑数，不得引用上游 Jev 的 85%）。
+三条边界：决策服务只产候选与置信，**选中不是许可**，kanban 写操作仍由你负责；health 非 200 或 rc=1 时按原路径继续，不得拿主 LLM 自评冒充决策服务结果；判定回执落 `~/.hermes/logs/decision-gate.jsonl`（闸门调用方写入），校准体检用 `devops/eval-calibration`（本机决策服务暂无自有跑数，不得引用上游 Jev 的 85%）。
 
+> 查新锚点（2026-11-19，Level 1 全撞）：机制承继 typed decision model 族——this-that-model-1.0（arXiv 2609.23886，校准 Brier 一等公民）与 Jev 1.13 agent 决策点实测（arXiv 2610.24649，成本 +19% 无收益的负结果）——对外表述禁宣称首创；残余 delta=生产校准回路+编排任务治理决策点。选项通道攻击（arXiv 2610.12292）实测所有防御可被击破 → 决策服务维持 fail-closed+校准体检。详见 `~/.hermes/shared/research/20261119-researchstudio-idea/scoopcheck-exercise/scoopcheck-report.md`。
 ## 输出契约
 
 > 本任务的产出遵循 `~/.hermes/profiles/_shared/02-org-orchestration/ontology.md` 定义的对象模型。

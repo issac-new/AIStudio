@@ -105,6 +105,12 @@ released 2026-11-05). v20.0→v20.1 enterprise-domain STIX-diff verified:
 v20.1 is a data-maintenance release (non-enterprise domains/corrections).
 Reports citing v20.0 need no technique re-baselining; cite v20.1 going forward.
 
+**Refreshed 2026-12-24**: ATT&CK **v20.2** is current (attack-stix-data,
+released 2026-12-23). v20.1→v20.2 enterprise-domain STIX-diff verified:
+**zero delta** again — 15 tactics / 706 techniques identical. v20.2 is
+another data-maintenance release. Cite v20.2 in new reports; no technique
+re-baselining needed from v20.0/v20.1.
+
 ### OWASP / PTES
 
 - **OWASP WSTG**: current stable = **v4.2** (web + PDF). Repo updates edge
@@ -136,6 +142,9 @@ low stars).
 ### Autonomous pentest platforms (2026-11 new category) — AntiFox
 
 > 来源：2026-11-13 微信调研（华盟网/Violet Walker 转述），仓库事实经 2026-11-13 GitHub API 实测。
+> **Refreshed 2026-12-24**：v2.0.3 → **v2.3.0**（released 2026-12-19），
+> 636★ → **1,168★**，pushed 2026-12-20，持续活跃。下述 v2.0 架构事实仍有效
+> （双图架构/事件驱动/HITL 主线未变），引用时标版本号。
 
 - **Repo**: https://github.com/AntiFox-AI/antifox —— 实测 636★ / 386 forks /
   AGPL-3.0 / latest v2.0.3（2026-10-30）/ pushed 2026-10-31，活跃。二次开发自
@@ -193,6 +202,28 @@ When a popular tool's original repo is deleted, GitHub sprouts 0★ copies.
 A search may surface these. Match by description and star history — a tool
 that was 2k★ last year appearing at 0★ today means the original is gone,
 not that the tool shrank.
+
+### Verify tool identity with `file $(which X)` — PyPI name collisions shadow real security tools
+
+Before recording a tool as "installed at version N" or upgrading it, confirm
+the binary at its PATH location is actually the security tool: PyPI console
+scripts (`pip install httpx`, `pip install whatweb`) install launchers to
+`~/.local/bin` / `/opt/homebrew/bin` that shadow the real tool earlier in
+PATH — `which` returns a path, the presence check passes, but the program
+is a Python library CLI, not the scanner. One `file $(which <tool>)` line
+distinguishes a compiled Go/Ruby binary from a `#!.../python` script; when
+collided, install the real tool to a user dir (`~/go/bin`, `~/lab/tools/`,
+brew) and register that path in the inventory instead of the shadowed one.
+
+### Upstream dmg is an .mpkg installer → `pkgutil --expand-full` extracts without sudo
+
+When brew lags upstream and the vendor ships a `.dmg` containing an `.mpkg`
+(installer package requiring root), don't stop at "needs sudo": attach and
+expand the payload yourself —
+`hdiutil attach <dmg> && pkgutil --expand-full /Volumes/<vol>/<pkg>.mpkg /tmp/<x>`
+then copy the binaries out of the expanded `Payload` tree into a user dir
+and register that path. Works for tools like nmap where the brew formula
+trails the vendor release; leaves system dirs untouched.
 
 ## Related Skills
 

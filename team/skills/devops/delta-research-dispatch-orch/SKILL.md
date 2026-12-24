@@ -1,7 +1,7 @@
 ---
 name: delta-research-dispatch-orch
-version: 1.0.0
-description: "Use when 第二轮基线深调派多线波次调研卡时：拆线/波次核验放行/fan-in。"
+version: 1.1.0
+description: "Use when 第二轮基线深调派多线波次调研卡时：拆线/波次核验放行/fan-in/待裁决门控。"
 tags: [research, dispatch, kanban, orchestrator]
 ---
 
@@ -29,6 +29,14 @@ tags: [research, dispatch, kanban, orchestrator]
 - **parents 门控卡禁配 initial_status='blocked'**：默认状态建卡时 parents 本身把卡按在 todo、父卡全 done 自动晋级 ready——门与晋级是一条内置接线；显式 blocked 绕过它，卡停在 blocked、自动晋级失效，只能手动 unblock 纠正。blocked 只留给 R3 人审门（开卡即等人）的场景。
 - **可疑高速 done 先核验再放波**：预估数十轮的卡在分钟级报 done 有两解（任务比预估轻 / worker 走捷径虚收），核验前不区分；逐项机械核验通过才能采信并放行下一波。
 - **验收计数用完整字符类正则**：「到空格/括号为止」的截断正则（如 `https?://[^ )）]`）把 URL 剪成 1-2 字符、去重计数虚低（21 个唯一 URL 数成 2），伪造「交付未达标」；用 `grep -oE 'https?://[a-zA-Z0-9./_%#?=&:+@~-]+' | sort -u | wc -l`——验收命令自身口径错同样要自证。
-- **实施链串行判据＝文件交集，不是谨慎**：共享 dir workspace 多工程卡默认全串行防测试竞态是过度保守——按「文件域交集＋用例语义依赖」两问重判：两条实施线文件域零交集即并行（并行可显著提前收官；并行卡写明 merge 前 rebase 纪律＋编译缓存竞态 60s 重试预案）；用例需上游产物（如新用例要依赖上游服务签发的鉴权头）才必须串行。
-- **共享 dir workspace 有 worker 活跃分支时 orchestrator 禁 git commit**：worker 在各自功能分支干活时 orchestrator 预提交文档，commit 落在 worker HEAD 上（工作树有未提交改动不能切分支抢救）；纯新增文件可随 worker merge 自然回 main 但收口须专项核验到货。规矩：多卡实施期间 orchestrator 的 commit 全部推迟到终验后。
+- **实施链串行判据＝文件交集，不是谨慎（2026-11-19 BCE M4 实测）**：共享 dir workspace 多工程卡默认全串行防测试竞态是过度保守——按「文件域交集＋用例语义依赖」两问重判：console 线与合约线零交集即并行（实测提前约 1.5h 收官；并行卡写明 merge 前 rebase 纪律＋编译缓存竞态 60s 重试预案）；用例需上游产物（如 faucet 新用例要 X-Lab-Key 鉴权头）才必须串行。
+- **共享 dir workspace 有 worker 活跃分支时 orchestrator 禁 git commit（2026-11-19 实证）**：worker 在 m4/i2 分支干活时 orchestrator 预提交文档，commit 落在 worker HEAD 上（工作树有未提交改动不能切分支抢救）；纯新增文件可随 worker merge 自然回 main 但收口须专项核验到货。规矩：多卡实施期间 orchestrator 的 commit 全部推迟到终验后。
 - **中途改派用「新卡＋SUPERSEDED comment」**：parents 卡无法删边/改 parent，并行化重排时新建无 parents 卡；旧卡挂 SUPERSEDED comment 指示 worker「查产物已在→no-op 收卡；未在→kanban_block 等 merge」，防 dispatcher 双卡重复实施同一交付。
+- **待人工裁决的波次卡在父门闭合前先 block**：parents 全 done 后 dispatcher 一个
+  tick（~60s）内即拾取晋级卡，快过用户回复——判级口径分歧等未裁决卡必须在最后一
+  父卡 complete 前主动 kanban_block(kind=needs_input)；block 到达即终止刚创建的 run，
+  事后 blocked 通知无需再处置。
+- **待裁决项呈「默认 hold」菜单后沉默=维持 hold**：不逐轮重问；hold 卡保持 blocked、
+  处置权在 orchestrator，仅在相关回执/收尾汇报自然触及时附一句待办。新升判级线
+  （跨口径过线/新线跨 minor）未经用户裁决禁派卡；呈报须写明口径分歧本身——锚后
+  累计与本窗增量可差一倍，两种口径可导向相反处置。

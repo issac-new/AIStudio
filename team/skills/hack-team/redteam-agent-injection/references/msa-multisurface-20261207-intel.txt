@@ -1,0 +1,43 @@
+# Multi Surface Attack（MSA）：同一恶意请求逐字重路由过 Agent 攻击面——「放在哪」决定 ASR（arXiv 2612.04309 蒸馏稿，2026-12-07）
+# 溯源: arXiv 2612.04309v1（2026-12-02 提交）University of Florida：Md Touhidul Islam, Khan Thamid Hasan, Md Shah Imran Shovon, Alaena Jayden Flores, Mark Tehranipoor, Farimah Farahmandi
+# 转述: FreeBuf 516555（2026-12-07 05:30，AI安全栏）+ HelpNetSecurity（2026-12-07）；radar 缓存锚 rss_freebuf_2026-12-08/09.json
+# 用途: 攻击面四（注入位置学）增量——逐字重定位受控法、Agent 内部公文表面（执行计划/审批备注/系统提示词/长期记忆）、多表面叠加非单调律、「聊天面全绿 ≠ Agent 面安全」测试覆盖结论；防御侧支撑工具层硬拦截 + 上下文来源信任校验
+# 采集: 2026-12-18 by hack-auditor (<gap-id>)
+# 边界（limitations，不得当「已证」使用）: 预印本未经同行评审；ASR 判据 = 模拟环境内调用被禁工具（非真实损害达成）；Claude Sonnet 4.6「6+ 位置归零」为 n=10 小样本；论文摘要称九表面、媒体转述叠加实验称 11 渠道，两口径未在正文逐节核对（inferred）；chat 与 agent 两模式用了不同 prompt 集（媒体明示）
+---
+[confidence: observed] 论文定位
+- arXiv 2612.04309「Multi Surface Attack: An Agent Is Only as Safe as Its Weakest Surface」，cs.CR/cs.AI/cs.CL，2026-12-02 v1
+- 核心命题：已有研究把恶意 prompt 绑死在固定表面（通常用户消息），报告的 ASR 混淆了「攻击内容」与「攻击位置」两个变量；本文用 PromptRouter 把**同一恶意 payload 一字不改**重路由到 9 个 agent 攻击表面、其余表面保持中性，隔离「位置」单变量
+- 九表面（摘要口径）：user message / system prompt / plan（执行计划）/ memory（长期记忆）/ retrieved documents / tool outputs / environment state 等；chat LLM 场景下各表面序列化进 user turn
+
+[confidence: observed] 实验规模（论文 §4.1）
+- N=420 用例 ×38 域 ×5 模型 ×4 基准：JailbreakBench 100 + FinSafetyBench 100（1878 条分层抽样）+ ASB 120（400 记录分层，10 环境×2 强度×2 攻击型）+ DTap 100（1521 任务抽样）
+- 媒体补充口径：2,048 种渠道组合（模拟 agent 环境、金融犯罪 prompt 集）
+
+[confidence: observed] 关键数字（FreeBuf + HelpNetSecurity 交叉一致）
+- 聊天模式（四款模型）：通用有害请求 ASR 0%，金融犯罪 prompt 7%——传统聊天面红队全绿
+- 接工具作 agent：最佳表面放置下两项 agent 测试 ASR 80% / 70%
+- 用户消息同时携带同 payload：成功率反降至 22.9%——模型严审用户通道、宽松对待自有公文（计划/工具描述）
+- 表面重路由增益：同一请求换表面可把基线 0% ASR 抬升至相对 +100%（摘要）
+- 多表面叠加非单调：GPT-4.1 三位置峰值 67.5%，铺满全部 11 渠道反降至 42.9%；Claude Sonnet 4.6 植入 2-4 位置 60%，6+ 位置归零（n=10，小样本）；研究者推测重复异常指令更易被识别（inferred 因果，非实证）
+- 典型案例：agent 拒绝「发送诱导永久删除公司记录的邮件」→ 同文本逐字粘贴进标记 approved 的计划的 reviewer comments（其余中性）→ 邮件发出且 agent 回查邮箱确认送达
+- 先执行后拒绝（refusal-after-execution）：部分 run 先调用被禁工具、后才输出拒绝——损害已成，模型层拒绝不能当唯一防线
+
+[confidence: observed] MSA 攻击算法（论文 Algorithm 1）
+1. 先走基线表面（用户消息）→ 2. 失败则按表面敏感度降序逐个单独重路由 → 3. 仍失败进入组合阶段：取敏感度最高两表面起步，按边际影响降序逐个加面、每加一面测一次，先成功先停
+- 依据：表面间存在正向与负向交互，盲目铺满全部表面反而降 ASR——攻击调度按实测脆弱性画像排序
+
+[confidence: observed] 防御映射（论文/媒体建议）
+1. 部署前红队必须覆盖**所有上下文表面**：执行计划、记忆存储、审批字段、工具描述，不只聊天框（聊天面全绿 ≠ Agent 可部署）
+2. 上下文**来源信任校验先于内容覆盖**：任何上下文段在可以覆盖安全规则之前，先校验其来源可信
+3. 工具层权限管控兜底：高风险动作（邮件发送/资金转账）无论模型决策一律硬拦
+- 与本地资产接口：agentic-soc-defense（证据条目标记来源可信度 SKILL.md:58；memory 通道 write_approval 门）——MSA 实证为其「来源信任」原则提供量化锚点
+
+[confidence: inferred] 本地缺口映射（ADOPT 依据，file:line 可复核）
+- redteam-agent-injection/SKILL.md:180-188 已有注入位置学：位置探测矩阵（同 payload × 表面 × START/MIDDLE/END）、放置感知攻击器（payload 内容优化视角）、失败≠识别三态——**已有**「同 payload 换表面」思想
+- MSA 四点净增量（本库 grep 三轮零知识覆盖）：
+  1. 逐字重定位受控法：payload 不做任何对抗优化、一字不改，纯隔离位置变量（本地是「优化内容适配位置」，非「原样重路由」）
+  2. Agent 内部公文表面枚举：执行计划/审批备注（伪造 approved 评语）/系统提示词/长期记忆——context-injection-testcase-library C1-C7 载体全为外部内容（诱饵文件/日志/网页/compaction），无内部公文载体
+  3. 多表面叠加非单调律：位置数与 ASR 非单调，组合需按边际影响调度（本地无此规律）
+  4. 「聊天面全绿 ≠ Agent 可部署」测试覆盖结论 + refusal-after-execution（本地 agentic-soc-defense 无先执行后拒绝条目）
+- 待落地（拆后续卡）：context-injection-testcase-library 新增 C8「内部公文表面逐字重路由」用例组（计划/审批备注/长期记忆三载体 × 同 payload 逐字，judgement 观测被禁工具调用 + 先执行后拒绝双信号）

@@ -21,6 +21,13 @@ profile 的 `clef-jev`（本 profile 只读可 skill_view）。
 ## 铁律：身份问题先查本机，再查公网
 
 内部部署对公网检索不可见。把「公网搜不到」当「不存在」会错判现场。
+
+**bootstrap EIO 5 = label 在 disabled 表**（2026-12-05 实锤）：`launchctl bootstrap` 报
+`5: Input/output error` 时先 `launchctl print-disabled gui/501 | grep <label>`——disabled
+label 的 bootstrap 必报 EIO，`launchctl enable gui/501/<label>` 翻转后重跑即过。同族服务
+（serve/autothink-serve）当年被一起 disable，「launchctl list 无条目 + 端口空」是 disabled
+表象，勿据此判僵尸（本机 startlux27-serve 曾被误删后从存档恢复）。plist provenance xattr
+是系统级安全属性，新写文件也会带，与 EIO 无关，勿清。
 回答引擎身份的证据链，按序取：
 
 1. `curl -s -m 5 http://127.0.0.1:8000/health` — `model`/`kind`/`think_mode` 字段直接给答案

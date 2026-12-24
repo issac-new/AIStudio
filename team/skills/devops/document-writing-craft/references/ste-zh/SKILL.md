@@ -6,7 +6,7 @@ metadata:
   hermes:
     source: "融合 lemonhall/asd-ste100-skill-zh v1.0.0（主体）+ timwhitez/asd-ste100-zh-skill（保真纪律），同源于 danyuchn/asd-ste100-skill（MIT），2026-10-08 安装"
     tags: [devops, writing, chinese, ste100, quality]
-    related_skills: [document-writing-craft, ai-writing-detox, as-is-design-doc, design-doc-feynman-craft]
+    related: [../writing-craft.md]
 ---
 
 # 受控中文技术写作（ASD-STE100 中文化）
@@ -16,16 +16,16 @@ metadata:
 - **linter 命令**（stdlib-only，Python 3.8+，直接 copy-paste）：
   ```bash
   # 机械首查（写完必跑；硬违规超过 baseline 时退出码 1）
-  python3 ~/.hermes/skills/devops/ste-zh/scripts/ste-lint-zh.py <文件.md>
-  python3 ~/.hermes/skills/devops/ste-zh/scripts/ste-lint-zh.py --json <文件.md>      # 结构化输出
-  python3 ~/.hermes/skills/devops/ste-zh/scripts/ste-lint-zh.py --max-chars 25 <文件> # 程序步骤口径
-  python3 ~/.hermes/skills/devops/ste-zh/scripts/ste-lint-zh.py --baseline 12 <文件>  # 存量文档接入
-  python3 ~/.hermes/skills/devops/ste-zh/scripts/ste-lint-zh.py --selftest            # 自检 20 项
+  python3 <skill-root>/references/ste-zh/scripts/ste-lint-zh.py <文件.md>
+  python3 <skill-root>/references/ste-zh/scripts/ste-lint-zh.py --json <文件.md>      # 结构化输出
+  python3 <skill-root>/references/ste-zh/scripts/ste-lint-zh.py --max-chars 25 <文件> # 程序步骤口径
+  python3 <skill-root>/references/ste-zh/scripts/ste-lint-zh.py --baseline 12 <文件>  # 存量文档接入
+  python3 <skill-root>/references/ste-zh/scripts/ste-lint-zh.py --selftest            # 自检 20 项
   # 纯英文文本才用（中文输入 fail-closed，退出码 2 = 未检查，不当成功）
-  python3 ~/.hermes/skills/devops/ste-zh/scripts/ste-lint-en.py <文件>
+  python3 <skill-root>/references/ste-zh/scripts/ste-lint-en.py <文件>
   ```
-- **三层分工**：本技能管**句子级受控纪律**；文档结构/主旨/取舍归 `document-writing-craft`；
-  AI 味修辞检测归 `ai-writing-detox`（其 `scripts/check_ai_flavor.py` 管破折号密度/排版对称性）。
+- **三层分工**：本件管**句子级受控纪律**；文档结构/主旨/取舍归 `../writing-craft.md`；
+  AI 味修辞检测见 `../writing-craft.md` 第十节（破折号密度/排版对称性/渲染词量化阈值）。
   写长文档三层全过；改一句话只过本层。
 - **验收证据**：交付改写类任务时，把 linter 前后 `--json` 硬违规计数写进 kanban_complete 的 `metadata.findings`。
 - **产物落盘**：改写样例与对比产物写任务 workspace 绝对路径，禁 /tmp。
@@ -202,8 +202,8 @@ ASD-STE100 是航空业为了「维修工不可能读错」而做的受控英语
 
 | 层 | 技能 | 管什么 | 一句话判据 |
 |---|---|---|---|
-| 结构思想层 | `document-writing-craft` | 主旨/文眼/取舍/用典/见人见事见数据 | 文档有没有魂 |
-| AI 味修辞层 | `ai-writing-detox` | 破折号密度/排版对称性/渲染词/总结腔 | 读起来像不像机器 |
+| 结构思想层 | `../writing-craft.md` | 主旨/文眼/取舍/用典/见人见事见数据 | 文档有没有魂 |
+| AI 味修辞层 | `../writing-craft.md` 第十节 | 破折号密度/排版对称性/渲染词/总结腔 | 读起来像不像机器 |
 | 句子受控层（本技能） | `ste-zh` | 一句一动作/主动/一词一义/保情态/去虚动词 | 读者会不会读错 |
 
 写报告/设计文档：三层全过（先结构、后受控、终检 AI 味）。改一句话/一条验收标准：只过本层。

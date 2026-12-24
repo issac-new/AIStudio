@@ -23,8 +23,9 @@ PATTERNS = {
     "repo": re.compile(r"life-workbench"),
     # 家庭域：域名、六个学科档位、环境变量前缀
     "family-domain": re.compile(r"(?i)k12edu|k12-(?:arts|character|chinese|language|physical|stem)\b"),
-    # 家庭称呼与家庭域专有名词
-    "family-role": re.compile(r"爸爸|妈妈|孩子记忆|孩子昵称|孩子档案|children-registry|mom-feedback|dad-weixin"),
+    # 家庭称呼与家庭域专有名词。末尾一支是「单字＋爸/妈」的称呼式昵称（2026-12-24 第三段：初版导出期带入的
+    # 账户持有人家庭称谓，此前两段的词表都盖不住）；泛称「爸妈」「爸爸妈妈」不算。守门文件自身不写它的字面量
+    "family-role": re.compile(r"爸爸|妈妈|孩子记忆|孩子昵称|孩子档案|children-registry|mom-feedback|dad-weixin|(?![爸妈])[\u4e00-\u9fff][爸妈]"),
     # 微信用户标识：全值与省略形
     "wxid": re.compile(
         r"(?<![A-Za-z0-9<_.-])[A-Za-z0-9_-]{20,}@im\.wechat|[A-Za-z0-9_-]{4,}\.\.\.@im\.wechat"
@@ -89,10 +90,14 @@ def test_detector_catches_every_class_on_content_and_paths():
         ("repo", "workspace/life-workbench/scripts"),
         ("family-domain", "<private-domain>-orchestrator、k12-stem、K12EDU_WEIXIN_TOKEN"),
         ("family-role", "爸爸 妈妈 孩子记忆 dad-weixin"),
+        ("family-role", "供甲爸知悉、待乙妈终裁"),
         ("wxid", "wxid_xxxxxxxxxxxxxxxx@im.wechat"),
     ]
     for key, text in samples:
         assert any(hit.startswith(key + " ") for hit in find_hits(text)), f"检测器漏掉 {key}：{text}"
+    # 称呼式昵称换任何一个前置字都要命中（守门自身的等价变异对照）
+    for bad in ("供丙爸知悉", "待丁妈终裁", "戊爸 / orchestrator"):
+        assert any(hit.startswith("family-role ") for hit in find_hits(bad)), f"检测器漏掉称呼式昵称：{bad}"
     for label, path in {
         "card in path": "team/x/scripts/wakeup_t_1adfee32.sh",
         "family domain in path": "team/x/k12-stem/config.yaml",
@@ -101,6 +106,7 @@ def test_detector_catches_every_class_on_content_and_paths():
         assert PATH_PATTERN.search(path), f"路径检测漏掉 {label}"
     # 占位符与通用说法不得误报
     for clean in ("<card-id>", "<gap-id>", "<nightly-loop-repo>", "YOURWORKBENCH", "<private-domain>", "t_evals179043484",
-                  "t_[0-9a-f]{8}", "K12 雷达", "macbook12", "家长", "孩子", "母亲的论证", "second account holder's WeChat"):
+                  "t_[0-9a-f]{8}", "K12 雷达", "macbook12", "家长", "孩子", "母亲的论证", "second account holder's WeChat",
+                  "账户持有人裁决、账户持有人终裁", "爸妈"):
         assert not find_hits(clean), f"误报：{clean}"
         assert not PATH_PATTERN.search(clean), f"路径误报：{clean}"
