@@ -16,7 +16,7 @@ tags: [aistudio, sync, mirror, desensitize, github]
 类：~/.hermes 侧（skills/scripts/profile 配置）发生变更后，判定 AIStudio
 （`~/lab/AIStudio`，github issac-new/AIStudio，公开仓）是否需要跟随更新，
 以及手工增量同步的执行程序。全量重建/脱敏扫描归用户侧脚本
-（`cache/scratch/{sync,rebuild,scrub_<private-domain>_eda}.py`），本 skill 只管增量。
+（`cache/scratch/{sync,rebuild,scrub_<domain>}.py`），本 skill 只管增量。
 
 ## When to Use
 

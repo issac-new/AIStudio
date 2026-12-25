@@ -33,7 +33,7 @@ PLACEHOLDER_MARKS = (
 )
 SEVERITY_RANK = {"high": 2, "medium": 1}
 DOMAIN_ASSIGNEE = {
-    "agent": "worker-coder", "llm": "worker-coder", "eda": "[已移除]",
+    "agent": "worker-coder", "llm": "worker-coder",
     "hack": "hack-auditor", "[已移除]": "[已移除]",
     "pay": "pay-orchestrator", "tech": "platform-skill-miner",
     "data": "data-orchestrator", "platform": "platform-ontology-curator",

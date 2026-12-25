@@ -151,7 +151,7 @@ for f in sorted(glob.glob(os.path.expanduser('~/.hermes/profiles/*/skills/*/SKIL
 
 > 前线部署协议详见 [`_shared/01-scheduling-bus/forward-deployed-protocol.md`](~/.hermes/profiles/_shared/01-scheduling-bus/forward-deployed-protocol.md)（read_file + search_files + session_search + hindsight_recall）。
 
-> ACP 权限分级详见 [`_shared/03-evolution-memory/action-risk.md`](~/.hermes/profiles/_shared/03-evolution-memory/action-risk.md)（orchestrator/researcher/[已移除]/product=dontAsk，coder/tester/ops/eda/platform=acceptEdits，hack=bypassPermissions+Guardian 强制二审）。
+> ACP 权限分级详见 [`_shared/03-evolution-memory/action-risk.md`](~/.hermes/profiles/_shared/03-evolution-memory/action-risk.md)（orchestrator/researcher/[已移除]/product=dontAsk，coder/tester/ops/platform=acceptEdits，hack=bypassPermissions+Guardian 强制二审）。
 
 ## 交付与验收（输出契约）
 

@@ -34,7 +34,7 @@ symlink loops, and lost custom skills.
 
 ### Mode 1: Physical-Copy Redundancy
 
-Non-orchestrator profiles (product-*, ops-*, eda-*, hack-*) accumulate **physical
+Non-orchestrator profiles (product-*, ops-*, hack-*) accumulate **physical
 copies** of the same skill categories. Orchestrator uses symlinks correctly; other
 profiles don't. Each profile wastes 5–15 MB; 11 profiles = 73–114 MB total.
 

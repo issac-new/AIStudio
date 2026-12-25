@@ -261,7 +261,7 @@ tail ~/.hermes/profiles/[已移除]/logs/gateway.log | grep -i 'weixin.*Connecte
 重启前**必须**先查全集群 running 任务，空窗才动手：
 
 ```bash
-for b in swarm hack product ops eda platform [已移除]; do
+for b in swarm hack product ops platform [已移除]; do
   db=~/.hermes/kanban/boards/$b/kanban.db
   [ -f "$db" ] && sqlite3 "$db" \
     "SELECT '$b', id, assignee FROM tasks WHERE status='running';" 2>/dev/null

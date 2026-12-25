@@ -252,7 +252,7 @@ Articles can be 2K-10K chars（实测长文 HTML 3.5MB / 正文 10.8K chars 仍�
 The Sogou-discovery workflow above feeds directly into the **Analysis Report Structure** below:
 - Treat the discovered+sogou-resolved articles as the `urls` batch.
 - Each extracted article already carries `title` + `content`; cluster by keyword, then write the report.
-- For "research all articles from account X and apply to domain Y" (e.g. improve EDA team from readsemi), map each article to the relevant profile/team via keyword scoring, produce a coverage matrix, then a capability-gap list. See `references/account-research-template.md` for a ready-made report skeleton.
+- For "research all articles from account X and apply to domain Y" (e.g. improve a team's domain skills from one account), map each article to the relevant profile/team via keyword scoring, produce a coverage matrix, then a capability-gap list. See `references/account-research-template.md` for a ready-made report skeleton.
 
 ## Related Skills
 

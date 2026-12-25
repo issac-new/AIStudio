@@ -108,7 +108,7 @@
     {
       "id": "0ccf161ff8ad",
       "name": "skill-mining-weekly",
-      "prompt": "扫描各 board 最近完成的 kanban 任务卡（status=done），识别反复出现的操作模式（frequency≥3 才提议）。窗口规则：每月 1 日所在周扫近 14 天（兼作半月全量窗口，覆盖 board 全量：swarm hack product ops eda platform [已移除]），其余周一扫近 7 天。产出 SkillProposal 到 ~/.hermes/profiles/_shared/skill-proposals/（四段式骨架+task_id 证据链），与既有 skill 库去重。只提议不落地（不调 skill_manage）。同时在本 job 内承担评审通道：对 skill-proposals/ 目录中尚未归档（不在 archived/）的存量提案给出评审意见（批准/合并/拒绝+理由），写入提案文件头部「评审意见」段，评审后移入 archived/pending-decision/ 等用户最终裁决。挖掘结果摘要写入 ~/.hermes/evals/skill-mining-$(date +%Y%m%d).md（含：扫描任务数/识别模式数/已覆盖数/新提案数/提案名称列表/评审意见数）。若无新模式且无存量提案，静默退出不产文件。sqlite 只读 immutable=1。详细作业循环见 platform-skill-miner SOUL.md。",
+      "prompt": "扫描各 board 最近完成的 kanban 任务卡（status=done），识别反复出现的操作模式（frequency≥3 才提议）。窗口规则：每月 1 日所在周扫近 14 天（兼作半月全量窗口，覆盖 board 全量：swarm hack product ops platform [已移除]），其余周一扫近 7 天。产出 SkillProposal 到 ~/.hermes/profiles/_shared/skill-proposals/（四段式骨架+task_id 证据链），与既有 skill 库去重。只提议不落地（不调 skill_manage）。同时在本 job 内承担评审通道：对 skill-proposals/ 目录中尚未归档（不在 archived/）的存量提案给出评审意见（批准/合并/拒绝+理由），写入提案文件头部「评审意见」段，评审后移入 archived/pending-decision/ 等用户最终裁决。挖掘结果摘要写入 ~/.hermes/evals/skill-mining-$(date +%Y%m%d).md（含：扫描任务数/识别模式数/已覆盖数/新提案数/提案名称列表/评审意见数）。若无新模式且无存量提案，静默退出不产文件。sqlite 只读 immutable=1。详细作业循环见 platform-skill-miner SOUL.md。",
       "skills": [
         "skill-library-maintenance"
       ],
@@ -360,7 +360,7 @@
       "fire_claim": null,
       "last_failure": {
         "at": "2026-10-19T14:30:02.334969+08:00",
-        "detail": "Script exited with code 127\nstderr:\nbash: /Users/YOURNAME/hermes-docker-sandbox/workspace/YOURWORKBENCH/scripts/kanban_stuck_watchdog.sh: No such file or directory"
+        "detail": "Script exited with code 127\nstderr:\nbash: /Users/YOURNAME/hermes-docker-sandbox/workspace/YOURWORKBENCH/scripts/kanban_s"
       }
     },
     {
@@ -415,7 +415,7 @@
       "fire_claim": null,
       "last_failure": {
         "at": "2026-10-15T22:25:54.556454+08:00",
-        "detail": "Script exited with code 1\nstderr:\nError processing line 1 of /Users/YOURNAME/.hermes/installs/3b3e454ed645e059/environments/f7cad9457a4e4ef98967799c6a234262/venv/lib/python3.14/site-packages/__editable__.hermes_agent-0.0.0.pth:\n\nFatal Python error: init_import_site: Failed to import the site module\nPython runtime state: initialized\nTraceback (most recent call last):\n  File \"<frozen site>\", line 213, in addpackage\n  File \"<string>\", line 1, in <module>\n  File \"/Users/YOURNAME/.hermes/installs/3b3e454ed645e059/environments/f7cad9457a4e4ef98967799c6a234262/venv/lib/python3.14/site-packages/__editable___hermes_agent_0_0_0_finder.py\", line 7, in <module>\n    from pathlib import Path\n  File \"/Users/YOURNAME/.hermes/tools/python-3.14.7+202****0901-darwin-arm64/lib/python3.14/pathlib/__init__.py\", line 15, in <module>\n    from glob import _StringGlobber, _no_recurse_symlinks\n  File \"/Users/YOURNAME/.hermes/tools/python-3.14.7+202****0901-darwin-arm64/lib/python3.14/glob.py\", line 5, in <module>\n    import re\n  File \"/Users/YOURNAME/.hermes/tools/python-3.14.7+202****0901-darwin-arm64/lib/python3.14/re/__init__.py\", line 381, in <module>\n    import copyreg\nModuleNotFoundError: No module named 'copyreg'\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<frozen site>\", line 722, in <module>\n  File \"<frozen site>\", line 705, in main\n  File \"<frozen site>\", line 640, in venv\n  File \"<frozen site>\", line 428, in addsitepackages\n  File \"<frozen site>\", line 254, in addsitedir\n  File \"<frozen site>\", line 223, in addpackage\n  File \"/Users/YOURNAME/.hermes/tools/python-3.14.7+202****0901-darwin-arm64/lib/python3.14/traceback.py\", line 7, in <module>\n    import textwrap\nModuleNotFoundError: No module named 'textwrap'"
+        "detail": "Script exited with code 1\nstderr:\nError processing line 1 of /Users/YOURNAME/.hermes/installs/3b3e454ed645e059/environme"
       }
     },
     {
@@ -623,7 +623,7 @@
       },
       "last_failure": {
         "at": "2026-10-16T01:56:27.859420+08:00",
-        "detail": "Script exited with code 1\nstderr:\nTraceback (most recent call last):\n  File \"/Users/YOURNAME/.hermes/bin/capability-gap-watchdog.py\", line 243, in <module>\n    raise SystemExit(main())\n                     ~~~~^^\n  File \"/Users/YOURNAME/.hermes/bin/capability-gap-watchdog.py\", line 227, in main\n    created = _create_remediation(item, subs, args.dry_run)\n  File \"/Users/YOURNAME/.hermes/bin/capability-gap-watchdog.py\", line 184, in _create_remediation\n    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=90)\n  File \"/Users/YOURNAME/.hermes/tools/python-3.14.7+202****0901-darwin-arm64/lib/python3.14/subprocess.py\", line 557, in run\n    stdout, stderr = process.communicate(input, timeout=timeout)\n                     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/YOURNAME/.hermes/tools/python-3.14.7+202****0901-darwin-arm64/lib/python3.14/subprocess.py\", line 1221, in communicate\n    stdout, stderr = self._communicate(input, endtime, timeout)\n                     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/YOURNAME/.hermes/tools/python-3.14.7+202****0901-darwin-arm64/lib/python3.14/subprocess.py\", line 2154, in _communicate\n    self._check_timeout(endtime, orig_timeout, stdout, stderr)\n    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/YOURNAME/.hermes/tools/python-3.14.7+202****0901-darwin-arm64/lib/python3.14/subprocess.py\", line 1268, in _check_timeout\n    raise TimeoutExpired(\n    ...<2 lines>...\n            stderr=b''.join(stderr_seq) if stderr_seq else None)\nsubprocess.TimeoutExpired: Command '['hermes', 'kanban', '--board', 'platform', 'create', '[rsi] R2 for eda:<card-id> [夜间差距] 落地 Evidence-Driven 验证管线：形式等价+PPA ', '--body', 'rsi:src=eda:<card-id> rung=R2 attempt=1\\n\\n来源：capability-gap-watchdog 巡检发现能力缺口卡。\\n缺口卡：eda 板 <card-id>「[夜间差距] 落地 Evidence-Driven 验证管线：形式等价+PPA 回归+审计日志三件套」（assignee=eda-ai，block_kind=capability）\\n\\nR0 首选借调：（capability-graph 无替代岗登记）。orchestrator 确认借调则关闭本卡并换人派单。\\nR1 挂载：先查 _shared/06-observability/skill-catalog.md 是否已有现成 skill 可挂载。\\nR2 生成：确无现成，走 swarm-yuan 流A 为目标仓库生成目标技能；mark-active 激活须人审（staged 提案）。\\n\\n完成定义：按 capability-ladder §6 回流——gap_register 置 done（附修复方案）、 orchestrator 对原卡 unblock 重派、原任务验收命令重跑退出码 0。\\nmarkings: TLP:GREEN/CLEAR', '--assignee', 'platform-skill-miner', '--idempotency-key', 'rsi:eda:<card-id>:R2', '--created-by', 'capability-gap-watchdog', '--json']' timed out after 90 seconds"
+        "detail": "Script exited with code 1\nstderr:\nTraceback (most recent call last):\n  File \"/Users/YOURNAME/.hermes/bin/capability-gap-"
       }
     },
     {
@@ -717,7 +717,7 @@
       "last_delivery_unverified": null,
       "last_failure": {
         "at": "2026-10-20T01:30:45.150647+08:00",
-        "detail": "Script exited with code 1\nstderr:\nwatchdog step1 failed: tip: Authorization required; follow the agently mail skill OAuth login flow."
+        "detail": "Script exited with code 1\nstderr:\nwatchdog step1 failed: tip: Authorization required; follow the agently mail skill OAut"
       },
       "failure_streak": 0,
       "deliver": "local",

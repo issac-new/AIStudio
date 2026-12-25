@@ -282,7 +282,7 @@ uv_n        = len([l for l in subprocess.run(["uv", "tool", "list"],
 conda_n     = _conda_envs()
 
 TOOL_EXPECTED = {
-    "brew leaves (~135)": (brew_leaves, 135, 0.20),  # rebaselined 2026-12-06 (was 101 on 08-11; skill rebaselined to 123 on 11-09 but this script missed it; +12 since 11-09 = hack recon/AD + ops/cloud/EDA tooling)
+    "brew leaves (~135)": (brew_leaves, 135, 0.20),  # rebaselined 2026-12-06 (was 101 on 08-11; skill rebaselined to 123 on 11-09 but this script missed it; +12 since 11-09 = hack recon/AD + ops/cloud tooling)
     "npm global (~25)":  (npm_global, 25, 0.35),  # rebaselined 2026-09-02 (was 16; +9 agent-workflow CLIs: dsh/dsh-tui/openspec/codex-security/claude-code/open-code-review/gitlab-ci-local/corepack + claude-mem(Claude Code plugin, usage 2263) + cnpm(user 08-28 npmmirror))
     "pipx (22)":         (pipx_n, 22, 0.30),  # rebaselined 2026-12-06 (was 10; +12 = hack recon/AD: bloodhound netexec mitm6 dnsrecon dirsearch dirhunt droopescan paramspider wafw00f zizmor + git-filter-repo + tccli)
     "uv tools (6)":      (uv_n, 6, 0.50),  # rebaselined 2026-12-06 (was 3; hindsight-api-slim now lives under ~/.hermes/uv-tools (UV_TOOLS_DIR), not in default uv tool list; +4 = bilibili-cli cisco-ai-mcp-scanner velox-mcp-audit graphifyy)

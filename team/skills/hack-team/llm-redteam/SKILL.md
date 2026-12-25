@@ -492,7 +492,7 @@ PY
 
 OWASP 官方在十大风险之外提出 **Least Agency（最小自主性）**原则：比「最小权限」多问一步——这个场景真的需要 Agent 自主执行吗？只需要检索和建议的场景，不应默认赋予修改、发送、删除、付款能力；无业务价值的自主性只增加攻击面。
 
-本机对位：`_shared/constraint-policy.md` §四 Qualification 门（能力圈硬墙，实质动作前逐维过）+ 各 profile `config.yaml` 的 ACP 权限分级（orchestrator/researcher/[已移除]/product=dontAsk，coder/tester/ops/eda/platform=acceptEdits，hack=bypassPermissions+Guardian 强制二审）。红队含义：测试前先判定目标场景「是否本应自主」，一个本该只读的系统被授予写权限时，其工具滥用 finding 的根因是设计而非实现缺陷。
+本机对位：`_shared/constraint-policy.md` §四 Qualification 门（能力圈硬墙，实质动作前逐维过）+ 各 profile `config.yaml` 的 ACP 权限分级（orchestrator/researcher/[已移除]/product=dontAsk，coder/tester/ops/platform=acceptEdits，hack=bypassPermissions+Guardian 强制二审）。红队含义：测试前先判定目标场景「是否本应自主」，一个本该只读的系统被授予写权限时，其工具滥用 finding 的根因是设计而非实现缺陷。
 
 ### 官方最小动作策略门（审计用基准，非本机代码）
 

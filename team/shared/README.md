@@ -6,10 +6,10 @@
 
 | 位置 | 内容 | 事实源边界 |
 |---|---|---|
-| `team/shared/profiles.yaml` | 档位差异清单（toolsets/plugins/skills/端口/assignee）：现列 41 个档位条目，其中 27 个在本仓有目录，另 14 个只在宿主上；它是宿主登记的同步快照，不按本仓目录数计 | profile 差异唯一事实源 |
+| `team/shared/profiles.yaml` | 档位差异清单（toolsets/plugins/skills/端口/assignee）：现列 30 个档位条目，其中 27 个在本仓有目录，另 3 个只在宿主上；它是宿主登记的同步快照（不分发的团队不列），不按本仓目录数计 | profile 差异唯一事实源 |
 | `~/.hermes/shared/generate-configs.py` | 由 profiles.yaml 生成各 profile 的 config.yaml + .env（精简 override 模式） | 生成器，不要手改产物 |
 | `~/.hermes/shared/.env.common` | 共享密钥/通用变量（`${VAR}` 引用注入 config.yaml） | 密钥唯一事实源 |
-| `team/shared/domain-registry.yaml` | 9 个域 → 看板 → profile 成员 → owner 映射（`tests/test_board_ownership.py` 断言 9 板） | 域划分事实源 |
+| `team/shared/domain-registry.yaml` | 8 个域 → 看板 → profile 成员 → owner 映射（`tests/test_board_ownership.py` 断言 8 板） | 域划分事实源 |
 | `team/shared/paradigm-map.yaml` | 27 个 profile 的三范式归属（基座/领域/治理） | 范式事实源（2026-10-28 K11 落库；改判只改此表与 `tests/test_paradigm_map.py`） |
 | `team/shared/owner-registry.yaml` | 模块级 ownership + matrix 号 + backup；当前覆盖 12 个 profile（`scope: legacy-partial`；现役 27 个），未覆盖者按 orchestrator 兜底 | 职责事实源（部分覆盖，见文件头） |
 | `~/.hermes/shared/capability-graph.yaml` | 各 profile 能力/可靠度（done/(done+failed) 自动聚合） | 自动生成区勿手改 |
@@ -17,7 +17,7 @@
 | `~/.hermes/profiles/<name>/` | 每 profile：`SOUL.md`（身份，运行时自动注入，不可改名挪位）+ config.yaml + .env | 角色细则事实源 |
 | `~/.hermes/profiles/_shared/` | 跨角色规则六层（调度/组织/进化/评审/执行/观测）+ templates/ + workflows/ | 过程规则事实源；索引在 `shared-rules-reference.md` |
 | `~/.hermes/delivery/` | 软件开发交付标准工作模板 v1.0.0（六阶段×六门禁，工具无关，2026-09-17 起） | 交付流程事实源 |
-| `~/.hermes/kanban/boards/<slug>/` | 11 个业务看板（swarm/ops/pay/data/hack/product/platform/aiteam/eda/<private-domain> + default） | 任务状态 |
+| `~/.hermes/kanban/boards/<slug>/` | 10 个业务看板（swarm/ops/pay/data/hack/product/platform/aiteam/<private-domain> + default） | 任务状态 |
 | `~/.hermes/patches/` | acp-client 插件补丁源 + 铺开脚本（单一事实源，重放幂等） | 插件修复 |
 
 ## 用法（生成器）

@@ -121,13 +121,13 @@ curl -sS http://127.0.0.1:8650/health 2>/dev/null | head -5
 ps aux | grep -E 'hermes.*gateway|hermes.*agent' | grep -v grep | head -10
 
 # 查看 9 板任务总数
-for b in swarm hack product ops eda platform [已移除] aiteam pay data; do
+for b in swarm hack product ops platform [已移除] aiteam pay data; do
   cnt=$(sqlite3 ~/.hermes/kanban/boards/$b/kanban.db "SELECT count(*) FROM tasks;" 2>/dev/null)
   echo "$b: $cnt tasks"
 done
 
 # 9 板状态分组（看哪块板有 done 卡堆积/ready 排队）
-for b in swarm hack product ops eda platform [已移除] aiteam pay data; do
+for b in swarm hack product ops platform [已移除] aiteam pay data; do
   echo "== $b =="
   sqlite3 ~/.hermes/kanban/boards/$b/kanban.db \
     "SELECT status, count(*) FROM tasks GROUP BY status" 2>/dev/null
@@ -293,7 +293,7 @@ sqlite3 ~/.hermes/kanban/boards/<slug>/kanban.db "SELECT id,status,claim_lock FR
 
 # kanban_* 工具层（kanban_comment/kanban_show/kanban_complete）只收 task_id、无 board 参数——
 # 卡不在默认解析板时一律报 "unknown task/id"，这是板路由错位、不是卡不存在。先扫板定位再走 CLI：
-for b in swarm hack product ops eda platform [已移除] aiteam pay data; do
+for b in swarm hack product ops platform [已移除] aiteam pay data; do
   r=$(sqlite3 $HOME/.hermes/kanban/boards/$b/kanban.db "SELECT id,status FROM tasks WHERE id='<tid>'" 2>/dev/null)
   [ -n "$r" ] && echo "$b: $r"
 done

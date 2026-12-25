@@ -22,6 +22,7 @@ Content update; the base stays hermes-agent **v1.1.0**. Specs: `docs/superpowers
 - **A privacy gap is closed.** 22 lines in 13 files had carried a family-style nickname of the account holder since the first export in late October. They now use the role wording "account holder", and the identifier guard gains a pattern for this class (one Chinese character followed by a parent title), so every tracked file is checked for it.
 - **Private-domain registry entries are left out.** Entries the host added for private domains are removed from the four registries (58 lines in total). Four generic rules that the host first wrote in a family context are reworded with role terms and kept.
 - **Ledgers re-measured.** The tech-components ledger is re-measured for all 65 rows and gains a row for Alibaba's AgentTeams (anchor v1.2.5, current v1.3.0); the absorption ledger records the round as L061.
+- **The EDA team is no longer distributed.** On the account holder's instruction (2026-12-25) the EDA team leaves the public package: its 11 profile entries and the domain entry in the four registries, its deployment skill, charter and domain notes, and every reference that treated it as a board or a team. Mentions of the field as an industry topic (intel radar, research ledgers, intelligence data) stay and are pinned file by file in the guard (`tests/test_distribution_exclusions.py`, spec `docs/superpowers/specs/2026-12-25-team-package-exclude-eda.md`).
 - **This release does not update the host installation.**
 
 ### What changed in v1.1.0-team.1 (2026-12-24)
@@ -266,7 +267,7 @@ Gateway Messages (Matrix/Weixin/API Server/Email)
    (4)      (2)    (4)      (2)    (5)   (3)   (3)   (4)
 ```
 
-**8 Kanban Boards**（与 `team/shared/domain-registry.yaml` 的活跃条目逐条对应）: `swarm` (software), `product` (PM), `ops` (SRE), `platform` (self-improvement), `aiteam` (AI research), `pay` (payment/clearing), `data` (data stack), `hack` (authorized security testing). `eda`（IC design）已于 2026-10-28 标 retired（仅剩 orchestrator 成员，无领域执行者），条目保留作历史锚。
+**8 Kanban Boards**（与 `team/shared/domain-registry.yaml` 的活跃条目逐条对应）: `swarm` (software), `product` (PM), `ops` (SRE), `platform` (self-improvement), `aiteam` (AI research), `pay` (payment/clearing), `data` (data stack), `hack` (authorized security testing). `eda` 团队不随公开包分发（2026-12-25 起，登记条目与技能一并移除）。
 
 ## Key Features / 核心特性
 

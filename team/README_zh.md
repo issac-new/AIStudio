@@ -8,7 +8,7 @@
 
 本仓库分发 Hermes Agent 多智能体团队配置。每个 profile 有独立的 SOUL.md 人格、config.yaml 配置和角色专属规则。Orchestrator 是所有 Gateway 消息（Matrix/Weixin/API Server/Email）的唯一入口，通过看板将任务路由到专家 profile。
 
-**27 个 profile** · **8 个团队** · **8 个看板**（eda 域 2026-10-28 退役）· 全量 skills + 六层 _shared 共享规则
+**27 个 profile** · **8 个团队** · **8 个看板** · 全量 skills + 六层 _shared 共享规则
 
 ## Profile 名册
 
@@ -172,6 +172,7 @@ Windows 见 [WINDOWS-INSTALL.md](WINDOWS-INSTALL.md) / [WINDOWS-OFFLINE-INSTALL.
 - **补上一处隐私缺口。** 自十月底首次导出起，13 个文件 22 行带着账户持有人的家庭称呼式昵称，现统一为角色泛称「账户持有人」；标识守门补了「单字加父称或母称」一类，入库文件逐个扫。
 - **私有域登记条目不带。** 宿主在四个登记表里新增的私有域条目整块去掉（共 58 行）；宿主新写的 4 条通用规则改成角色泛称后保留。
 - **台账复测。** 技术组件台账 65 行全量复测，并补建阿里 AgentTeams 一行（锚 v1.2.5，现行 v1.3.0）；吸收总账记 L061。
+- **eda 团队不再随包分发。** 按账户持有人 2026-12-25 的指令，eda 团队退出公开包：四个登记表里的 11 个档位条目与领域条目、它的部署技能、团队章程与领域文档，以及把它当看板或团队的引用。行业选题里的提法（情报雷达、调研台账、情报数据）保留，并由守门逐文件钉死（`tests/test_distribution_exclusions.py`，规格 `docs/superpowers/specs/2026-12-25-team-package-exclude-eda.md`）。
 - **本版不升级宿主安装树。**
 
 ### 上一版线的变化（v1.0.2-team.1，2026-12-12）

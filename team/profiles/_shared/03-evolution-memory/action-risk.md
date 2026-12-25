@@ -637,7 +637,7 @@ dontAsk → acceptEdits → auto → plan → bypassPermissions
 ### SOUL 内单行引用
 
 ```
-ACP 权限分级（详见 _shared/03-evolution-memory/action-risk.md 第四章）：orchestrator/researcher/[已移除]/product=dontAsk，coder/tester/ops/eda/platform=acceptEdits，hack=bypassPermissions+Guardian 强制二审。
+ACP 权限分级（详见 _shared/03-evolution-memory/action-risk.md 第四章）：orchestrator/researcher/[已移除]/product=dontAsk，coder/tester/ops/platform=acceptEdits，hack=bypassPermissions+Guardian 强制二审。
 ```
 
 ---

@@ -95,24 +95,3 @@ domains:
   owner_of_domain: orchestrator  # 20261117 域网关并入
   owner_label: orchestrator
   owner_account_env: BOARD_OWNER_ORCHESTRATOR
-- domain: eda
-  board: eda
-  profiles:
-  - orchestrator
-  - eda-arch
-  - eda-ipcore
-  - eda-dv
-  - eda-backend
-  - eda-ams
-  - eda-physics
-  - eda-toolchain
-  - eda-pdk
-  - eda-packtest
-  - eda-ai
-  knowledge: []
-  target_skill: null
-  status: active
-  owner_of_domain: eda-arch
-  owner_label: eda-arch
-  owner_account_env: BOARD_OWNER_EDA_ARCH
-  note: 在整体设计文档中不体现（用户口径），运行态活跃

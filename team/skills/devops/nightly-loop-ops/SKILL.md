@@ -70,7 +70,7 @@ metadata:
 - **render visual-check Runtime.evaluate 15s 超时**：白天机器有载时的瞬态，直接重试一次
   render 即过（12-20 实证首跑超时回滚、二跑 rc0 visual=pass）。
 - 当日补跑判色终态更新实例：两步 rc1→rc0 + backfill 注记入快照，重渲染 red0/yellow2/green11，
-  剩余黄如实指向另案（llm-waste S3 hindsight 预算，eda bank 883>800）。
+  剩余黄如实指向另案（llm-waste S3 hindsight 预算，单个 bank 超过 800 条）。
 
 ## v4.9 四步连环黄灯根治（2026-12-16，用户令「修复近期夜间loop graph 任务问题，解决预览报告中存在的问题」）
 

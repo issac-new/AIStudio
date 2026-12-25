@@ -199,7 +199,7 @@ routed:heavy:<工具数估>  # 级别: light/medium/heavy
 常用速查：
 ```bash
 # 9 板任务总览
-for b in swarm hack product ops eda platform [已移除] aiteam pay data; do echo "== $b =="; sqlite3 file:$HOME/.hermes/kanban/boards/$b/kanban.db 'SELECT status,count(*) FROM tasks GROUP BY status' 2>/dev/null; done
+for b in swarm hack product ops platform [已移除] aiteam pay data; do echo "== $b =="; sqlite3 file:$HOME/.hermes/kanban/boards/$b/kanban.db 'SELECT status,count(*) FROM tasks GROUP BY status' 2>/dev/null; done
 
 # Markings 校验
 python3 -c "import yaml; c=yaml.safe_load(open('$HOME/.hermes/profiles/<assignee>/config.yaml')); print(c.get('clearances'))"
@@ -319,7 +319,7 @@ sqlite3 file:$HOME/.hermes/kanban/boards/swarm/kanban.db?immutable=1 \
 
 # 网关与看板健康速查
 curl -s localhost:8650/health 2>/dev/null | head -3
-for b in swarm hack product ops eda platform [已移除] aiteam pay data; do
+for b in swarm hack product ops platform [已移除] aiteam pay data; do
   echo "== $b =="; sqlite3 file:$HOME/.hermes/kanban/boards/$b/kanban.db?immutable=1 \
   "SELECT status, count(*) FROM tasks GROUP BY status" 2>/dev/null;
 done

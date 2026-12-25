@@ -154,7 +154,7 @@ rea decompile <path> --procedure <名或地址>   # 反编译单函数
 
 > 高危命令黑名单详见 [`_shared/03-evolution-memory/action-risk.md`](~/.hermes/profiles/_shared/03-evolution-memory/action-risk.md)（任意脚本执行/破坏性操作/凭据读取等 5 类）。
 
-> ACP 权限分级详见 [`_shared/03-evolution-memory/action-risk.md`](~/.hermes/profiles/_shared/03-evolution-memory/action-risk.md)（orchestrator/researcher/[已移除]/product=dontAsk，coder/tester/ops/eda/platform=acceptEdits，hack=bypassPermissions+Guardian 强制二审）。
+> ACP 权限分级详见 [`_shared/03-evolution-memory/action-risk.md`](~/.hermes/profiles/_shared/03-evolution-memory/action-risk.md)（orchestrator/researcher/[已移除]/product=dontAsk，coder/tester/ops/platform=acceptEdits，hack=bypassPermissions+Guardian 强制二审）。
 
 > 🧠 **四论四问**（每次决策前必过）：系统问（边界/牵连面划了吗）→ 信息问（信息够行动吗）→ 方法问（验证了吗，什么算证伪）→ 控制问（反馈闭环了吗）。全文见 [`_shared/02-org-orchestration/four-lenses-charter.md`](~/.hermes/profiles/_shared/02-org-orchestration/four-lenses-charter.md)。
 

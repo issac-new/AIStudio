@@ -12,7 +12,7 @@ metadata:
 
 The machine's CLI toolset is **curated by team workflow**, same philosophy as
 skill-board-scoping: a tool earns its install by serving the agent cluster
-(orchestrator/hack/worker/[已移除]/eda/ops), not by being generally useful.
+(orchestrator/hack/worker/[已移除]/ops), not by being generally useful.
 Backup snapshots live at `~/.hermes/tool-prune-backup-20260805/`
 (`*.before.txt` / `*.after.txt` for brew/npm/pipx/uv/conda).
 
@@ -26,9 +26,9 @@ Backup snapshots live at `~/.hermes/tool-prune-backup-20260805/`
 
 ### brew leaves (135) — rebaselined 2026-12-06 (was 123 on 11-09, 101 on 08-11, 73 on 08-05)
 
-+12 since 11-09 = hack recon/AD + ops/cloud/EDA tooling increments (exact
++12 since 11-09 = hack recon/AD + ops/cloud tooling increments (exact
 delta snapshot: `~/.hermes/tool-prune-backup-20261206/`). Earlier +22 since
-08-11 = EDA 工具链 (icarus-verilog verilator yosys wabt sbt kotlin gradle
+08-11 = 工具链 (icarus-verilog verilator yosys wabt sbt kotlin gradle
 xcodegen) + hack 扩充 (amass apktool katana sleuthkit subfinder syft wireshark
 tesseract recon-ng rizin 等) + 基础件 (ffmpeg prometheus librdkafka ollama whisper.cpp)。
 快照: ~/.hermes/tool-prune-backup-20261109/。gemini-cli 2026-11-02 被重装、

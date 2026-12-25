@@ -71,9 +71,9 @@ except Exception as e:
 # ── S3: hindsight 日预算（2026-11-22 改为 per-bank 口径）──
 # 缺陷现场：阈值 800 是「单 bank 时代」定的（基线 3081 次/日 → 整改目标 ≤800）。
 # 但 ~/.hermes/hindsight/config.json 的 bank_id_template=hermes-{profile} 让每个
-# profile 各占一个 bank，实测 14 个 bank 并发（eda 537 / swarm 425 / aiteam 308 /
+# profile 各占一个 bank，实测 13 个 bank 并发（swarm 425 / aiteam 308 /
 # hack 270 / ops 174 / data 156 / pay 148 / <private-domain> 140 / product 112 / platform 86 /
-# <private-domain> 45），全库合计 4401 次而单 bank 峰值仅 537——把全库当单 bank 量，必然夜夜超标，
+# <private-domain> 45），全库合计 3864 次而单 bank 峰值仅 425——把全库当单 bank 量，必然夜夜超标，
 # 属口径过时而非浪费（同时段 S1/S2/S4/S5 全 PASS，无风暴指纹）。
 # 现口径（2026-12-24, <card-id> 定案）：cap 按 bank 的**付费行**判
 # （COUNT FILTER provider IS DISTINCT FROM 'local'；provider=local 是免费本地

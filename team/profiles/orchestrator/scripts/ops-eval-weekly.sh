@@ -12,7 +12,7 @@ echo "" >> "$REPORT"
 echo "> 由 ops-eval cron job 自动生成 | 灵感来源：Palantir AIP Evals" >> "$REPORT"
 echo "" >> "$REPORT"
 
-for board in swarm hack product ops eda platform; do
+for board in swarm hack product ops platform; do
   DB="$HOME/.hermes/kanban/boards/$board/kanban.db"
   if [ ! -f "$DB" ]; then continue; fi
   
