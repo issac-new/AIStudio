@@ -22,9 +22,11 @@
 //   --inspect-config 只报告基址/输出/凭据来源，不跑探测
 // 退出码（契约）：0=十九组全绿；1=有探测失败；2=全量 fetch failed＝基座不可达（环境态）；3=用法错误。
 //
-// 纪律：脚本只读/只算，不写业务数据；acceptance 探测会在临时目录里造两个文件（探针自带清理）。
-// 状态机类端点（projectworkflow complete/pause）只打「不落库的拒绝分支」——成功路径会写
-// projects-state.json 且 completed 是终态无 reopen，探测造项目=留永久脏态（spec 2026-11-04 D3）。
+// 纪律：脚本只读/只算，不写业务数据；两处例外——acceptance 探测会在临时目录里造两个文件（探针自带清理）；
+// projectworkflow 的拒绝分支自 2026-12-25 起会给目标项目的时间线追加一条被拒事件（每项目至多 50 条，
+// 规格见 custom/server/projectworkflow/state-store.ts 头注），除此之外不落库。
+// 状态机类端点（projectworkflow complete/pause）只打拒绝分支——成功路径会改项目状态且 completed 是终态
+// 无 reopen，探测造项目=留永久脏态（spec 2026-11-04 D3）。
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import {
@@ -378,7 +380,7 @@ results.push(await probe('projectworkflow', '负例：未清账 complete→422 �
   const r = await call('GET', '/api/projectworkflow/projects')
   const target = (r.body?.projects ?? []).find((p) => (p.taskStats?.total ?? 0) - (p.taskStats?.byStatus?.done ?? 0) - (p.taskStats?.byStatus?.archived ?? 0) > 0)
   if (!target) return { skipped: '本轮无未终结项目，负例无触发条件（全量正负行为由守门测试夹具验证）' }
-  // 新鲜取单项目缩小竞态窗：两分支都在「有未终结任务」前提下走拒绝路径，不落库；
+  // 新鲜取单项目缩小竞态窗：两分支都在「有未终结任务」前提下走拒绝路径（项目状态不变，只多两条被拒事件）；
   // 若毫秒窗内任务恰好清空则放弃负例（skip 不是 fail——服务无错）
   const d = await call('GET', `/api/projectworkflow/projects/${encodeURIComponent(target.id)}`)
   if (!Array.isArray(d.body?.unfinishedTasks) || d.body.unfinishedTasks.length === 0) {

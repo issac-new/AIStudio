@@ -2,8 +2,8 @@
      项目详情页：route param id → 详情 + 刷新（DirectorRunDetail 骨架：
      useRoute + watch + 返回入口）。四区：统计卡（total/byStatus）/ 未终结
      任务表（id/status/board/title）/ 任务拓扑折叠区（mermaid 品牌 iframe）/
-     timeline 倒序列表（时间+kind+detail）。
-     操作条同列表页三按钮（共享 useProjectActions 编排）。 -->
+     timeline 倒序列表（时间+种类标签+说明；被拒事件给人话，原始 detail 留作悬停提示）。
+     操作条同列表页三按钮（共享 useProjectActions 编排；暂停先开确认框填可选原因）。 -->
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -12,10 +12,11 @@ import { NButton } from 'naive-ui'
 import { fetchMermaidBrand, fetchProject, fetchProjectGraph, type ProjectDetailData } from '../api/projects'
 import {
   TOPOLOGY_PANEL_INITIAL, actionAvailability, distributionRows, formatEpochTime, statusBadgeClass, statusLabel,
-  timelineDescending, topologyNeedsLoad, topologyPanelNext, type TopologyPanelState,
+  timelineDescending, timelineEventView, topologyNeedsLoad, topologyPanelNext, type TopologyPanelState,
 } from '../utils'
 import { useProjectActions } from '../composables/useProjectActions'
 import ProjectCompleteDialog from '../components/ProjectCompleteDialog.vue'
+import ProjectPauseDialog from '../components/ProjectPauseDialog.vue'
 // 品牌 HTML 展示安全形态同 IdeWikiPane：wrapGenUiHtml 注 CSP（无网络/无外链）
 // 后 iframe sandbox srcdoc；brandedFrameHeight 从 viewBox 估高。纯函数无副作用。
 import { wrapGenUiHtml } from '../../ide/utils/genui'
@@ -112,7 +113,9 @@ const actions = useProjectActions(refresh)
 
 const distRows = computed(() => distributionRows(project.value?.taskStats.byStatus ?? {}))
 const unfinished = computed(() => project.value?.unfinished ?? [])
-const timeline = computed(() => timelineDescending(project.value?.timeline ?? []))
+/** 时间线行：倒序事件 + 展示文案（被拒事件给人话，原始 detail 留作悬停提示） */
+const timelineRows = computed(() => timelineDescending(project.value?.timeline ?? [])
+  .map((event) => ({ event, view: timelineEventView(event, locale.value) })))
 /** 操作条可用性（同列表页矩阵；读取期/操作中叠加禁用） */
 const avail = computed(() => actionAvailability(project.value?.status ?? 'completed'))
 const busy = computed(() => actions.busyId.value === projectId.value)
@@ -181,13 +184,13 @@ function backToList(): void {
             size="small"
             :disabled="!avail.pause || busy"
             data-testid="project-detail-pause"
-            @click="actions.pauseOrResume(project, true)"
+            @click="actions.requestPause(project)"
           >{{ zh ? '暂停' : 'Pause' }}</NButton>
           <NButton
             size="small"
             :disabled="!avail.resume || busy"
             data-testid="project-detail-resume"
-            @click="actions.pauseOrResume(project, false)"
+            @click="actions.resume(project)"
           >{{ zh ? '恢复' : 'Resume' }}</NButton>
           <NButton
             size="small"
@@ -259,21 +262,32 @@ function backToList(): void {
 
       <section class="prd__card" data-testid="project-detail-timeline">
         <h3 class="prd__h">{{ zh ? '时间线（倒序）' : 'Timeline (latest first)' }}</h3>
-        <p v-if="!timeline.length" class="prd__muted">{{ zh ? '还没有时间线记录。' : 'No timeline events yet.' }}</p>
+        <p v-if="!timelineRows.length" class="prd__muted">{{ zh ? '还没有时间线记录。' : 'No timeline events yet.' }}</p>
         <ul v-else class="prd__timeline">
           <li
-            v-for="(e, i) in timeline"
-            :key="`${e.at}-${e.kind}-${i}`"
+            v-for="({ event, view }, i) in timelineRows"
+            :key="`${event.at}-${event.kind}-${i}`"
             class="prd__event"
             :data-testid="`project-detail-timeline-${i}`"
+            :title="view.rawDetail"
           >
-            <span class="prd__ts">{{ formatEpochTime(e.at, locale) }}</span>
-            <span class="prd__kind">{{ e.kind }}</span>
-            <span v-if="e.detail" class="prd__detail">{{ e.detail }}</span>
+            <span class="prd__ts">{{ formatEpochTime(event.at, locale) }}</span>
+            <span class="prd__kind" :class="{ 'prd__kind--rejected': event.kind === 'rejected' }">{{ view.label }}</span>
+            <span v-if="view.text" class="prd__detail">{{ view.text }}</span>
           </li>
         </ul>
       </section>
     </template>
+
+    <ProjectPauseDialog
+      :show="actions.pauseOpen.value"
+      :project-id="actions.pauseTarget.value?.id ?? ''"
+      :reason="actions.pauseReason.value"
+      :busy="actions.pauseBusy.value"
+      @update:show="(v: boolean) => { if (!v) actions.closePause() }"
+      @update:reason="(v: string) => { actions.pauseReason.value = v }"
+      @confirm="actions.confirmPause()"
+    />
 
     <ProjectCompleteDialog
       :show="actions.confirmOpen.value"
@@ -320,6 +334,8 @@ function backToList(): void {
 .prd__event { display: flex; gap: 10px; font-size: var(--ia-fs-aux, 11px); }
 .prd__ts { color: var(--text-muted); min-width: 130px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .prd__kind { min-width: 96px; word-break: break-all; }
+/* 被拒的控制尝试：与「已暂停」徽标同一警示色，和成功流转区分 */
+.prd__kind--rejected { color: var(--ia-stale); }
 .prd__detail { color: var(--text-muted); word-break: break-all; }
 /* 状态徽标与列表页同 token（active 绿/paused 黄/completed 灰） */
 .prj-badge { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 999px; font-size: var(--ia-fs-aux, 11px); border: 1px solid var(--border-color); white-space: nowrap; }

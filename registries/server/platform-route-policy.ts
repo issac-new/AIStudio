@@ -34,6 +34,8 @@ export const platformRoutePolicies: PlatformRoutePolicy[] = [
   // userenv 读写均按 :name 授权，授权先于目录存在性与文件读写。
   { method: 'GET', pathPattern: '/api/userenv/profiles/:name/env', access: 'profile', profileParam: 'name' },
   { method: 'PUT', pathPattern: '/api/userenv/profiles/:name/env', access: 'profile', profileParam: 'name' },
+  // 回滚与整表写同档；备份名取自请求体，只认该档案目录内的 .env.bak-* 普通文件，越界即 400。
+  { method: 'POST', pathPattern: '/api/userenv/profiles/:name/env/rollback', access: 'profile', profileParam: 'name' },
 
   // 自治阶梯读面保留登录语义，配置写面限平台超级管理员。
   { method: 'GET', pathPattern: '/api/hermes/autonomy-ladder', access: 'authenticated' },

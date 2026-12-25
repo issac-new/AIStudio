@@ -1,5 +1,6 @@
 // overlay/custom/client/projects/composables/useProjectActions.ts
 // 暂停/恢复/完成三动作的共享编排（列表页与详情页同款行为）：
+//   暂停 → 先开暂停确认框（原因可选），确认后才发请求；
 //   成功 → toast + 回调刷新；422 → 弹「未终结任务 + 豁免理由」确认框；
 //   其余失败（含 409 恢复已完成）→ toast 服务端 error 文案。
 // toast 走 naive-ui useMessage（SwarmKanbanView 同款；provider 在上游 App.vue）。
@@ -25,16 +26,49 @@ export function useProjectActions(refresh: () => Promise<unknown>) {
   const confirmProblems = ref<UnfinishedTask[]>([])
   const overrideReason = ref('')
   const overrideBusy = ref(false)
+  /** 暂停确认框：原因可选，确认后才发暂停请求 */
+  const pauseTarget = ref<ProjectActionsTarget | null>(null)
+  const pauseReason = ref('')
+  const pauseBusy = ref(false)
 
   const confirmOpen = computed(() => confirmTarget.value !== null)
+  const pauseOpen = computed(() => pauseTarget.value !== null)
   /** 豁免理由必填（空理由不发起 override——服务端契约 reason 是豁免凭据） */
   const overrideReady = computed(() => confirmTarget.value !== null && overrideReason.value.trim().length > 0)
 
-  async function pauseOrResume(target: ProjectActionsTarget, paused: boolean): Promise<void> {
+  /** 点「暂停」只开确认框，不发请求；原因在关闭时清空（closePause 单点） */
+  function requestPause(target: ProjectActionsTarget): void {
+    pauseTarget.value = target
+  }
+
+  function closePause(): void {
+    pauseTarget.value = null
+    pauseReason.value = ''
+  }
+
+  /** 确认暂停：原因去首尾空白后随请求发出；空原因照常暂停 */
+  async function confirmPause(): Promise<void> {
+    const target = pauseTarget.value
+    if (!target) return
+    pauseBusy.value = true
+    try {
+      await setProjectPaused(target.id, true, pauseReason.value.trim())
+      message.success('项目已暂停')
+      closePause()
+      await refresh()
+    } catch (e) {
+      message.error(e instanceof Error ? e.message : String(e))
+    } finally {
+      pauseBusy.value = false
+    }
+  }
+
+  /** 恢复：直接发请求，无确认框 */
+  async function resume(target: ProjectActionsTarget): Promise<void> {
     busyId.value = target.id
     try {
-      await setProjectPaused(target.id, paused)
-      message.success(paused ? '项目已暂停' : '项目已恢复')
+      await setProjectPaused(target.id, false)
+      message.success('项目已恢复')
       await refresh()
     } catch (e) {
       message.error(e instanceof Error ? e.message : String(e))
@@ -89,6 +123,7 @@ export function useProjectActions(refresh: () => Promise<unknown>) {
 
   return {
     busyId, confirmOpen, confirmTarget, confirmProblems, overrideReason, overrideBusy, overrideReady,
-    pauseOrResume, complete, forceComplete, closeConfirm,
+    pauseOpen, pauseTarget, pauseReason, pauseBusy,
+    requestPause, confirmPause, closePause, resume, complete, forceComplete, closeConfirm,
   }
 }
