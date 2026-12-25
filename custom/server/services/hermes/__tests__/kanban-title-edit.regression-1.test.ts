@@ -18,7 +18,14 @@ import { join } from 'node:path'
 const hermesBin = process.env.HERMES_BIN?.trim() || 'hermes'
 /** 冷启动耗时（实测 11 秒）的五倍；超时不再是静默跳过的理由，而是一条显式失败。 */
 const HERMES_PROBE_TIMEOUT_MS = 60_000
-const hermesProbe = spawnSync(hermesBin, ['--version'], { timeout: HERMES_PROBE_TIMEOUT_MS })
+// 超时后原样再探一次，连续两次超时才算探针失败；非零退出与二进制缺席不重试。
+// 来源（规格 2026-12-25-release-v1.0.37-overlay 复盘第 13 行）：机器 1 分钟负载约 20（10 核）时
+// 探针单次超过 60 秒，随后单独计时 5 秒——高负载下的单次超时是环境瞬时，不是二进制卡死；
+// 真卡死时第二次照样超时，仍然显式失败。
+const probeHermes = () => spawnSync(hermesBin, ['--version'], { timeout: HERMES_PROBE_TIMEOUT_MS })
+const firstProbe = probeHermes()
+const hermesProbe =
+  (firstProbe.error as NodeJS.ErrnoException | undefined)?.code === 'ETIMEDOUT' ? probeHermes() : firstProbe
 const hermesMissing = (hermesProbe.error as NodeJS.ErrnoException | undefined)?.code === 'ENOENT'
 const hermesAvailable = hermesProbe.status === 0
 
