@@ -1,8 +1,8 @@
 diff --git a/packages/client/src/components/hermes/chat/MarkdownRenderer.vue b/packages/client/src/components/hermes/chat/MarkdownRenderer.vue
-index 562445862..64e1f7256 100644
+index 86c331f0..85c35d8d 100644
 --- a/packages/client/src/components/hermes/chat/MarkdownRenderer.vue
 +++ b/packages/client/src/components/hermes/chat/MarkdownRenderer.vue
-@@ -27,6 +27,11 @@ import { personWorkspacePreviewContext } from '@/components/hermes/person/task-n
+@@ -28,6 +28,11 @@ import { personWorkspacePreviewContext } from '@/components/hermes/person/task-n
  
  const personWorkspaceContext = inject(personWorkspacePreviewContext, null)
  
@@ -14,7 +14,7 @@ index 562445862..64e1f7256 100644
  const LATEX_FENCE_LANGS = new Set(['latex', 'tex', 'math', 'katex'])
  function getFenceLanguage(info: string): string {
    return info.trim().split(/\s+/)[0]?.toLowerCase() ?? ''
-@@ -64,6 +69,8 @@ function renderLatexFence(content: string): string {
+@@ -65,6 +70,8 @@ function renderLatexFence(content: string): string {
    })}</div>`
  }
  
@@ -23,7 +23,7 @@ index 562445862..64e1f7256 100644
  const props = withDefaults(defineProps<{
      content: string
      mentionNames?: string[]
-@@ -288,6 +295,12 @@ const renderedHtml = computed(() => {
+@@ -289,6 +296,12 @@ const renderedHtml = computed(() => {
        try { decodedPath = decodeURIComponent(decodedPath) } catch { /* Keep literal paths. */ }
        return `src="${md.utils.escapeHtml(props.resolveImageUrl(normalizeLocalFilePath(decodedPath)))}"`
      }
@@ -36,20 +36,20 @@ index 562445862..64e1f7256 100644
      const downloadUrl = getDownloadUrl(normalizeLocalFilePath(path))
      return `src=${quote}${downloadUrl}${quote}`
    })
-@@ -307,8 +320,11 @@ const renderedHtml = computed(() => {
+@@ -308,8 +321,11 @@ const renderedHtml = computed(() => {
      // downloadable document, so keep the player instead of opening source view.
      if (hasExtension(path, VIDEO_EXTENSIONS)) {
        const downloadUrl = getDownloadUrl(path)
 +      const videoAttrs = ideDeferLocalMedia
 +        ? `preload="none" data-local-media="${md.utils.escapeHtml(path)}"`
-+        : `preload="metadata" src="${downloadUrl}"`
++        : `preload="metadata" src="${md.utils.escapeHtml(downloadUrl)}"`
        return `<div class="markdown-video-container">
--        <video class="markdown-video" controls preload="metadata" src="${downloadUrl}"></video>
+-        <video class="markdown-video" controls preload="metadata" src="${md.utils.escapeHtml(downloadUrl)}"></video>
 +        <video class="markdown-video" controls ${videoAttrs}></video>
-         <div class="markdown-video-footer">
-           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+         <button type="button" class="markdown-video-footer">
+           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
              <polygon points="5 3 19 12 5 21 5 3"/>
-@@ -321,8 +337,11 @@ const renderedHtml = computed(() => {
+@@ -324,8 +340,11 @@ const renderedHtml = computed(() => {
      // Audio files: render as inline audio player
      if (hasExtension(path, AUDIO_EXTENSIONS)) {
        const downloadUrl = getDownloadUrl(path)

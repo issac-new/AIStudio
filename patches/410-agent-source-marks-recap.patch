@@ -1,9 +1,9 @@
 diff --git a/agent/subagents/batch.py b/agent/subagents/batch.py
-index ed90218b399..b08468054f4 100644
+index 41f613ee76..27067e2ef0 100644
 --- a/agent/subagents/batch.py
 +++ b/agent/subagents/batch.py
-@@ -232,6 +232,43 @@ def _run_children_parallel(batch: _Batch, results: list, *, honor_parent_interru
-                 _release_unstarted_child(batch, _child_by_index.get(idx))
+@@ -351,6 +351,43 @@ def _run_children_parallel(batch: _Batch, results: list, *, honor_parent_interru
+                 _release_unstarted_child(batch.parent_agent, _child_by_index.get(idx), "Parent agent interrupted before this task started")
      results.sort(key=lambda r: r["task_index"])  # match input order
  
 +# ── 子代理结果来源标头（claude-code 2.1.277 概念吸收，矩阵 §3.7 P0）──
@@ -43,26 +43,29 @@ index ed90218b399..b08468054f4 100644
 +    return payload
 +
 +
- def _execute_and_aggregate(batch: _Batch, *, honor_parent_interrupt: bool = True) -> dict:
+ def _execute_and_aggregate(batch: _Batch, *, honor_parent_interrupt: bool = True, withdrawn: tuple = ()) -> dict:
      """Run the batch's built children, join, finalize (hooks + cost rollup), return the combined dict. Shared by the
      sync path and the background runner; a background runner receives a per-group unit (a subset of the call's
-@@ -286,7 +323,7 @@ def _execute_and_aggregate(batch: _Batch, *, honor_parent_interrupt: bool = True
-         combined["live_transcripts"] = unit_paths
-     if batch.group is not None:
-         combined["group"] = batch.group
+@@ -415,7 +452,7 @@ def _execute_and_aggregate(batch: _Batch, *, honor_parent_interrupt: bool = True
+     trigger = batch.waves.trigger_for(batch.unit_key) if batch.waves is not None else None
+     if trigger is not None:
+         combined["fail_fast"] = trigger
 -    return combined
 +    return mark_entry_summaries(combined)
  
- _SYNC_FALLBACK_NOTES = {
-     "no_async": (
-@@ -683,4 +720,4 @@ def _run_batch(batch: _Batch, background: bool) -> str:
-     )
-     if batch.detached_only or (background and not session_joins_delegation(batch.parent_agent)):
-         return _dispatch_background(batch)
--    return json.dumps(_execute_and_aggregate(batch), ensure_ascii=False)
-+    return json.dumps(mark_entry_summaries(_execute_and_aggregate(batch)), ensure_ascii=False)
+ def _never_started_unit(batch: _Batch, why: str, status: str = "error") -> dict:
+     """A detached unit handed out whose runner never ran: its children get the unstarted teardown, and each task a
+@@ -916,7 +953,7 @@ def _run_batch(batch: _Batch, background: bool) -> str:
+     try:
+         if batch.detached_only or (background and not session_joins_delegation(batch.parent_agent)):
+             return _dispatch_background(batch)
+-        return json.dumps(_execute_and_aggregate(batch), ensure_ascii=False)
++        return json.dumps(mark_entry_summaries(_execute_and_aggregate(batch)), ensure_ascii=False)
+     except BaseException:
+         _release_unlaunched_children(batch)
+         raise
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index c6798ff11aa..a5b0e207701 100644
+index c6798ff11a..a5b0e20770 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
 @@ -3882,6 +3882,30 @@ def build_worker_context(conn: sqlite3.Connection, task_id: str, *, compact: boo
@@ -97,7 +100,7 @@ index c6798ff11aa..a5b0e207701 100644
  
  def board_stats(conn: sqlite3.Connection) -> dict:
 diff --git a/hermes_cli/kanban_db_context.py b/hermes_cli/kanban_db_context.py
-index 5b9acf5fa00..f511b9296ce 100644
+index 5b9acf5fa0..f511b9296c 100644
 --- a/hermes_cli/kanban_db_context.py
 +++ b/hermes_cli/kanban_db_context.py
 @@ -254,6 +254,7 @@ def render_worker_context(conn: sqlite3.Connection, task: Task, *, compact: bool
@@ -110,10 +113,10 @@ index 5b9acf5fa00..f511b9296ce 100644
          return "\n".join(lines).rstrip() + "\n"
 diff --git a/tests/agent/subagents/test_subagent_source_marks.py b/tests/agent/subagents/test_subagent_source_marks.py
 new file mode 100644
-index 00000000000..b62d03171b9
+index 0000000000..74778174f7
 --- /dev/null
 +++ b/tests/agent/subagents/test_subagent_source_marks.py
-@@ -0,0 +1,88 @@
+@@ -0,0 +1,91 @@
 +"""子代理结果来源标头守门（claude-code 2.1.277 概念吸收，矩阵 §3.7 P0：防冒充注入）。"""
 +
 +from __future__ import annotations
@@ -187,6 +190,9 @@ index 00000000000..b62d03171b9
 +            live_writers=[],
 +            live_paths=[],
 +            refused=[],
++            waves=None,  # 上游 v1.1.1 起 _execute_and_aggregate 读波浪调度器；None＝不排队
++            unit_key=None,
++            owner_kwargs=dict,  # 上游 v1.1.1 起 _register_queued 读它
 +            live_deleg_id=None,
 +            live_home=None,
 +            group=None,
@@ -204,7 +210,7 @@ index 00000000000..b62d03171b9
 +        assert s.split("⟦subagent-output:0⟧", 1)[1].count("⟦subagent-output:1⟧") == 0
 diff --git a/tests/hermes_cli/test_kanban_recap.py b/tests/hermes_cli/test_kanban_recap.py
 new file mode 100644
-index 00000000000..d31bfe2394b
+index 0000000000..d31bfe2394
 --- /dev/null
 +++ b/tests/hermes_cli/test_kanban_recap.py
 @@ -0,0 +1,90 @@
