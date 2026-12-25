@@ -1,7 +1,7 @@
 {
-  "evidenceId": "release-gate/1798024657136",
+  "evidenceId": "release-gate/1798184386238",
   "status": "complete",
-  "commit": "b055d47a52b7352bd726e3cdaeaa0ad19891ea7c",
+  "commit": "490a3d51463e8643a11d8fefb924600fb64f8376",
   "gatePool": [
     "architecture.fitness",
     "api.contract-alignment",
@@ -19,16 +19,16 @@
     "governance.orgscale",
     "hrgov.workunit-contract"
   ],
-  "startedAt": 1798024657136,
-  "endedAt": 1798026047828,
+  "startedAt": 1798184386238,
+  "endedAt": 1798185473822,
   "failedStep": null,
   "bundleIdentity": {
-    "bundleId": "d6b3b1b822fe5598f8b71b98f384304ea6c0e54082649d20c423838c01e529ad",
-    "file": "/Volumes/nvme2230/home-lab/ledger-refresh-20261222/retro-20261223/merge-regress-wt/vendor/hermes-studio/dist/server/bundle-identity.txt",
-    "generatedAtMs": 1798026046000,
-    "patchCount": 536,
+    "bundleId": "6adaaec5fd53b1978cdb950092d4f9fa785419ef1e48f4bd6536e94415bafc78",
+    "file": "/Users/cuishi/lab/AIStudio/.claude/worktrees/release-v1037/vendor/hermes-studio/dist/server/bundle-identity.txt",
+    "generatedAtMs": 1798185472935.6418,
+    "patchCount": 537,
     "assetCount": 19,
-    "patchDigestsSha": "030b28ff0f1894df7588fe298fc28b862e9265868f6533e6336bda2bd4915b44",
+    "patchDigestsSha": "48d775f450e45b96fbf0d245b8c6e1ba629bc09de8e634f1e24fcd702a2a447e",
     "runtimeManifestDigest": "9cc8c3a9323cd06d26f91b4951ae0d0b692445863cbe645c5b8797d1171811bf",
     "recomputedMatch": true
   },
@@ -39,8 +39,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1798024657355,
-      "endedAt": 1798024658505
+      "startedAt": 1798184386480,
+      "endedAt": 1798184388401
     },
     {
       "id": "gate-basic-check",
@@ -48,8 +48,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1798024658760,
-      "endedAt": 1798025810095
+      "startedAt": 1798184388592,
+      "endedAt": 1798185306533
     },
     {
       "id": "gate-harness-eval",
@@ -57,8 +57,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1798025810394,
-      "endedAt": 1798025818286
+      "startedAt": 1798185306713,
+      "endedAt": 1798185310865
     },
     {
       "id": "gate-security-sast-audit",
@@ -66,8 +66,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1798025818496,
-      "endedAt": 1798025821801
+      "startedAt": 1798185311029,
+      "endedAt": 1798185313597
     },
     {
       "id": "qgate-health",
@@ -75,8 +75,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1798025822053,
-      "endedAt": 1798025822287
+      "startedAt": 1798185313756,
+      "endedAt": 1798185313911
     },
     {
       "id": "audit-sample",
@@ -84,8 +84,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1798025822536,
-      "endedAt": 1798025822757
+      "startedAt": 1798185314072,
+      "endedAt": 1798185314230
     },
     {
       "id": "release-evidence",
@@ -93,8 +93,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1798025823117,
-      "endedAt": 1798025823260
+      "startedAt": 1798185314396,
+      "endedAt": 1798185314514
     },
     {
       "id": "capability-matrix",
@@ -102,8 +102,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1798025823513,
-      "endedAt": 1798025823582
+      "startedAt": 1798185314682,
+      "endedAt": 1798185314725
     },
     {
       "id": "gate-architecture.fitness",
@@ -111,8 +111,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1798025823834,
-      "endedAt": 1798025829108
+      "startedAt": 1798185314893,
+      "endedAt": 1798185319049
     },
     {
       "id": "gate-api.contract-alignment",
@@ -120,8 +120,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1798025829353,
-      "endedAt": 1798025845228
+      "startedAt": 1798185319208,
+      "endedAt": 1798185330337
     },
     {
       "id": "gate-api.surface-register",
@@ -129,8 +129,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1798025845516,
-      "endedAt": 1798025861943
+      "startedAt": 1798185330507,
+      "endedAt": 1798185341120
     },
     {
       "id": "gate-api.consumer-matrix",
@@ -138,8 +138,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1798025862238,
-      "endedAt": 1798025878143
+      "startedAt": 1798185341288,
+      "endedAt": 1798185351997
     },
     {
       "id": "gate-api.contract-breaking",
@@ -147,8 +147,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1798025878473,
-      "endedAt": 1798025894009
+      "startedAt": 1798185352159,
+      "endedAt": 1798185362940
     },
     {
       "id": "gate-L0.convention-alignment",
@@ -156,8 +156,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1798025894287,
-      "endedAt": 1798025897237
+      "startedAt": 1798185363100,
+      "endedAt": 1798185365141
     },
     {
       "id": "gate-L5.technical-debt",
@@ -165,8 +165,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1798025897487,
-      "endedAt": 1798025899908
+      "startedAt": 1798185365309,
+      "endedAt": 1798185367423
     },
     {
       "id": "gate-L1.symbol-grounding",
@@ -174,8 +174,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1798025900165,
-      "endedAt": 1798025904066
+      "startedAt": 1798185367594,
+      "endedAt": 1798185370509
     },
     {
       "id": "gate-L0.acceptance-coverage",
@@ -183,8 +183,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1798025904314,
-      "endedAt": 1798025906590
+      "startedAt": 1798185370669,
+      "endedAt": 1798185372624
     },
     {
       "id": "gate-L0.registers",
@@ -192,8 +192,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1798025906879,
-      "endedAt": 1798025909165
+      "startedAt": 1798185372782,
+      "endedAt": 1798185374795
     },
     {
       "id": "gate-L0.requirement-trace",
@@ -201,8 +201,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1798025909409,
-      "endedAt": 1798025911864
+      "startedAt": 1798185374957,
+      "endedAt": 1798185377094
     },
     {
       "id": "gate-L0.scope-check",
@@ -210,8 +210,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1798025912128,
-      "endedAt": 1798025914453
+      "startedAt": 1798185377257,
+      "endedAt": 1798185379261
     },
     {
       "id": "gate-schema.migration-safety",
@@ -219,8 +219,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1798025914693,
-      "endedAt": 1798025919455
+      "startedAt": 1798185379425,
+      "endedAt": 1798185382675
     },
     {
       "id": "gate-governance.orgscale",
@@ -228,8 +228,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1798025919703,
-      "endedAt": 1798025930222
+      "startedAt": 1798185382834,
+      "endedAt": 1798185392908
     },
     {
       "id": "gate-hrgov.workunit-contract",
@@ -237,8 +237,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1798025930544,
-      "endedAt": 1798025946272
+      "startedAt": 1798185393070,
+      "endedAt": 1798185407013
     },
     {
       "id": "typecheck-harness",
@@ -246,8 +246,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1798025946553,
-      "endedAt": 1798025955966
+      "startedAt": 1798185407174,
+      "endedAt": 1798185412885
     },
     {
       "id": "typecheck-client",
@@ -255,8 +255,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1798025956217,
-      "endedAt": 1798025999012
+      "startedAt": 1798185413053,
+      "endedAt": 1798185442077
     },
     {
       "id": "build-full",
@@ -264,8 +264,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1798025999347,
-      "endedAt": 1798026046503
+      "startedAt": 1798185442256,
+      "endedAt": 1798185473025
     },
     {
       "id": "release-report",
@@ -273,8 +273,8 @@
       "status": "pass",
       "exitCode": 0,
       "failure": null,
-      "startedAt": 1798026046797,
-      "endedAt": 1798026047037
+      "startedAt": 1798185473185,
+      "endedAt": 1798185473329
     }
   ]
 }
