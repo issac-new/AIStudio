@@ -968,3 +968,4 @@
 {"at":"2026-12-25T04:03:51Z","spec":"docs/superpowers/specs/2026-12-24-tech-ledger-refresh-agentteams-l061.md","receipt":"68293577d83423e074c2ff34f4a8589468eff4ca","commit":"810fef0560"}
 {"at":"2026-12-25T04:09:49Z","spec":"docs/superpowers/specs/2026-12-25-agentteams-delta-landings.md","receipt":"2a3f4a25d2e439e45830e8de44206882ea89121b","commit":"99fdb7ec02"}
 {"at":"2026-12-25T04:10:26Z","spec":"docs/superpowers/specs/2026-12-25-sandbox-cjs-artifact-parity.md","receipt":"c99c62ecd419854c05ccbdbf7f8051448edaf0f4","commit":"e3d8994409"}
+{"at":"2026-12-25T04:12:58Z","spec":"docs/superpowers/specs/2026-12-25-release-v1.0.37-overlay.md","receipt":"909c33e5a60252ffbf4e6e98c399a220a3de3042","commit":"2afa88115d"}
