@@ -272,10 +272,22 @@ describe('utils：时间线被拒事件说人话（正文不显示内部代号�
     expect(timelineEventView({ at: 1, kind: 'rejected' }, 'en').text).toBe('Unrecognised reason')
   })
 
-  it('非被拒事件沿用原始 kind 与 detail（既有渲染不变）', () => {
+  it('成功流转：标签写人话，明细拆成原因与操作者，原始明细留给悬停提示', () => {
     expect(timelineEventView({ at: 1, kind: 'pause', detail: 'actor=ops reason=等待外部评审' }, 'zh'))
-      .toEqual({ label: 'pause', text: 'actor=ops reason=等待外部评审' })
-    expect(timelineEventView({ at: 1, kind: 'complete' }, 'zh')).toEqual({ label: 'complete', text: '' })
+      .toEqual({ label: '暂停', text: '原因：等待外部评审（操作者：ops）', rawDetail: 'actor=ops reason=等待外部评审' })
+    expect(timelineEventView({ at: 1, kind: 'resume', detail: 'actor=ops' }, 'en'))
+      .toEqual({ label: 'Resume', text: ' (by ops)', rawDetail: 'actor=ops' })
+    expect(timelineEventView({ at: 1, kind: 'complete_override', detail: 'actor=ops reason=评审已通过' }, 'zh').label).toBe('强制完成')
+    // 原因里带空格与等号也读完整
+    expect(timelineEventView({ at: 1, kind: 'pause', detail: 'actor=张 三 reason=等 A=1 再说' }, 'zh').text).toBe('原因：等 A=1 再说（操作者：张 三）')
+    expect(timelineEventView({ at: 1, kind: 'complete' }, 'zh')).toEqual({ label: '完成', text: '' })
+  })
+
+  it('认不出的事件种类或读不出键值对的明细原样显示', () => {
+    expect(timelineEventView({ at: 1, kind: 'custom_event', detail: '随便写的说明' }, 'zh'))
+      .toEqual({ label: 'custom_event', text: '随便写的说明', rawDetail: '随便写的说明' })
+    expect(timelineEventView({ at: 1, kind: 'pause', detail: '手工导入的历史记录' }, 'en'))
+      .toEqual({ label: 'Pause', text: '手工导入的历史记录', rawDetail: '手工导入的历史记录' })
   })
 
   it('parseRejectedDetail：操作者带空格也读得全；读不出回 null', () => {

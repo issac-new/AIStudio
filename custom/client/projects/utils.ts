@@ -116,22 +116,40 @@ const REJECTED_REASON_LABEL = new Map<string, BiText>([
   ['override_reason_required', { zh: '缺少绕过理由', en: 'The override reason is missing' }],
 ])
 
+/** 成功流转事件的标签（键=服务端 kind）；不认识的 kind 原样显示 */
+const EVENT_KIND_LABEL = new Map<string, BiText>([
+  ['pause', { zh: '暂停', en: 'Pause' }],
+  ['resume', { zh: '恢复', en: 'Resume' }],
+  ['complete', { zh: '完成', en: 'Complete' }],
+  ['complete_override', { zh: '强制完成', en: 'Forced completion' }],
+])
+// 服务端把原因写在明细末尾（actor=<操作者>[ reason=<原因>]），原因本身可以带空格
+const DETAIL_REASON_RE = /(?:^|\s)reason=(.*)$/
+
 /** 时间线一行的展示文案 */
 export interface TimelineEventView {
   /** 种类标签 */
   label: string
   /** 说明 */
   text: string
-  /** 服务端原始 detail；被拒事件留作悬停提示（正文不显示内部代号） */
+  /** 服务端原始明细，留作悬停提示（正文不显示内部代号与键值对写法） */
   rawDetail?: string
 }
 
 /**
- * 时间线一行怎么写：被拒事件给「被拒：<动作>」加原因人话与操作者；
- * 其余事件沿用原始 kind 与 detail。
+ * 时间线一行怎么写：标签一律写人话——成功流转是暂停／恢复／完成／强制完成，
+ * 被拒的写「被拒：<动作>」；说明拆成原因与操作者。认不出的 kind、读不出键值对的明细原样显示。
  */
 export function timelineEventView(event: ProjectTimelineEvent, locale: 'zh' | 'en'): TimelineEventView {
-  if (event.kind !== 'rejected') return { label: event.kind, text: event.detail ?? '' }
+  const whoOf = (actor: string): string => (locale === 'zh' ? `（操作者：${actor}）` : ` (by ${actor})`)
+  if (event.kind !== 'rejected') {
+    const label = EVENT_KIND_LABEL.get(event.kind)?.[locale] ?? event.kind
+    const reason = DETAIL_REASON_RE.exec(event.detail ?? '')?.[1]
+    const actor = REJECTED_ACTOR_RE.exec(event.detail ?? '')?.[1]
+    if (!reason && !actor) return { label, text: event.detail ?? '', rawDetail: event.detail }
+    const why = reason ? (locale === 'zh' ? `原因：${reason}` : `Reason: ${reason}`) : ''
+    return { label, text: `${why}${actor ? whoOf(actor) : ''}`, rawDetail: event.detail }
+  }
   const parts = parseRejectedDetail(event.detail)
   const action = parts ? REJECTED_ACTION_LABEL.get(parts.action)?.[locale] : undefined
   const reason = parts ? REJECTED_REASON_LABEL.get(parts.code)?.[locale] : undefined
@@ -139,7 +157,7 @@ export function timelineEventView(event: ProjectTimelineEvent, locale: 'zh' | 'e
     ? (locale === 'zh' ? `被拒：${action}` : `Rejected: ${action}`)
     : (locale === 'zh' ? '被拒的操作' : 'Rejected action')
   const why = reason ?? (locale === 'zh' ? '原因未收录' : 'Unrecognised reason')
-  const who = parts?.actor ? (locale === 'zh' ? `（操作者：${parts.actor}）` : ` (by ${parts.actor})`) : ''
+  const who = parts?.actor ? whoOf(parts.actor) : ''
   return { label, text: `${why}${who}`, rawDetail: event.detail }
 }
 

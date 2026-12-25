@@ -28,7 +28,7 @@
 1. `POST /projects/:id/pause` 接受可选 `reason`（请求体或查询串），写进时间线事件的 `detail`。
 2. 上述三类被拒绝的控制尝试在时间线追加一条 `kind: "rejected"` 的事件，`detail` 记 `action=<pause|resume|complete> actor=<操作者> code=<错误码>`，项目状态不变。
 3. 每个项目的 `rejected` 事件最多保留 50 条，超出丢最旧的被拒事件；其余事件不裁。
-4. 客户端 `custom/client/projects/`：暂停先弹确认框、可填原因（新组件 `components/ProjectPauseDialog.vue`）；时间线列出被拒的控制尝试。
+4. 客户端 `custom/client/projects/`：暂停先弹确认框、可填原因（新组件 `components/ProjectPauseDialog.vue`）；时间线列出被拒的控制尝试，事件标签统一写人话（暂停／恢复／完成／强制完成，被拒的写「被拒：动作」），说明拆成原因与操作者，服务端原始明细放在悬停提示里。
 
 **顺带订正的既有缺陷：项目客户端接口层按想象的形状解析响应。** 两端在 2026-11-04 同一批建立时，客户端的详情函数读 `project` 包装层、暂停回执读 `body.project`、把 422 的未终结任务清单当对象数组；服务端返回的是扁平字段（未终结任务在 `unfinishedTasks`）与「看板/卡号 [状态] 标题」字符串清单。客户端测试的桩照想象的形状写，三个星期全绿，真实应用里详情页一直显示「项目数据暂不可用」、暂停成功被报成失败。订正客户端接口层（`custom/client/projects/api/projects.ts`）并新增两端契约测试 `custom/__tests__/project-client-server-contract.test.ts`：把客户端接口函数接到进程内起的真路由上，两端任何一端改了形状立刻红。
 
@@ -56,6 +56,7 @@
 | D16 | 暂停确认框用 `UiDialogShell`；完成豁免框仍用 `NModal` | 新组件照既有对话框壳的写法；完成框不迁，避免顺手改动扩大范围 | 两种壳并存，迁不迁另议 |
 | D17 | 订正客户端接口层并加两端契约测试，不改服务端响应形状 | 服务端形状是登记表与脚本都在用的既成契约；错的是客户端 | 无 |
 | D18 | 面板用独立的「读到过」标志把关，不用「有没有版本号」 | 旧服务端不返回版本号时也要能保存；读取失败的路径恰好也不带版本号，服务端不会拦 | 无 |
+| D19 | 时间线的事件标签统一写人话，成功流转的说明也拆成原因与操作者 | 定向走查截图里成功流转显示成 `pause actor=admin reason=…`、被拒事件却是人话标签，两种写法并排，没有背景的人读不懂前一种 | 认不出的种类与读不出键值对的明细原样显示；原始明细留在悬停提示里 |
 
 决策只记在本节。
 
@@ -68,14 +69,19 @@
 | 环境变量域服务端 `custom/server/userenv` | 1 文件 58 例全过（改前 26 例，本轮新增 32 例） |
 | 客户端 `custom/client/ia2` | 129 文件 1069 例全过；其中 `userenv-client.test.ts` 8→14 例、`userenv-panel.test.ts` 6→14 例 |
 | 项目工作流域服务端 `custom/server/projectworkflow` | 3 文件 43 例全过；`projectworkflow.test.ts` 13→23 例 |
-| 客户端 `custom/client/projects` | 2 文件 42 例全过；`project-views.test.ts` 为新文件 9 例，`projects-api.test.ts` 24→33 例且桩改成服务端真实形状 |
+| 客户端 `custom/client/projects` | 2 文件 43 例全过；`project-views.test.ts` 为新文件 9 例，`projects-api.test.ts` 24→34 例且桩改成服务端真实形状 |
 | 两端契约 `custom/__tests__/project-client-server-contract.test.ts` | 5 例全过（列表、详情扁平字段、暂停带原因、422 字符串清单解析与被拒事件、恢复已完成项目 409） |
 | 两张登记表交叉核对 | `custom/__tests__/api-contract-policy-crosscheck.test.ts` 3 例、`scripts/__tests__/api-contract.test.ts` 6 例、`scripts/__tests__/api-contract-consumer-scan.test.ts` 10 例全过；接口契约登记表按 `scripts/api-contract.mjs` 重生成，端点 1463→1464 |
 | 类型检查 | `npm run typecheck:harness` 退出码 0；`npx vue-tsc --noEmit -p tsconfig.client.json` 17 行，与改前相同（都是存量） |
 
 变异探针（仓外脚本 `/Volumes/nvme2230/home-lab/release-v1037/tools/mutation-probe-landings.py`：改坏一处、跑对应用例、按原字节复原并核对哈希）8 条全部转红、复原一致：版本前置不校验→7 例红；备份文件名不校验→3；被拒尝试不留痕→5；暂停原因不进时间线→2；面板读取失败后仍可保存→1；面板保存不带版本号→2；422 清单不解析→1；详情不读扁平字段→1。探针第一版里的「详情清单不解析」没有转红：服务端详情的 `unfinishedTasks` 本来就是对象数组，客户端对它只是原样透传，改坏与不改等价，已换成针对 422 字符串清单的探针。
 
-本节没有采集的读数：真实浏览器走查（环境变量面板的过期提示、备份列表与回滚确认；项目页暂停确认框与时间线被拒事件）留到全量回归的走查面统一做。
+真实浏览器定向走查（2026-12-25，仓外探针 `/Volumes/nvme2230/home-lab/release-v1037/tools/ui-delta-probe-v1037.mjs`，经仓内走查包装器 `run-ide-smoke-face.mjs --isolated` 调起：三个 HOME 指向一次性目录、自起后端与前端、Edge 无头）20 例全过：
+
+- 环境变量面板 11 例：读到后保存按钮可用；列出 `.env` 里的两行；敏感值掩码展示；盘上文件被别人改过后保存被判过期并提示、没有落盘；重新加载后拿到别人的键；保存落盘（新键与别人的键都在）；备份列表出现；每份备份的回滚按钮都可用；回滚到会改动敏感值的旧备份时要求确认并列出键名；取消确认后 `.env` 没有被改动；回滚到最新备份后文件回到保存前内容（两次都弹过确认）。
+- 项目工作流 9 例：列表聚合到项目行；带原因暂停成功、页面没有报错；详情页数据可用（不再显示「项目数据暂不可用」）；未终结任务列成表格；时间线有暂停事件并带原因；完成被守卫拦下、清单列出未终结任务；时间线记下被拒的完成尝试（标签「被拒：完成」，悬停提示里是原始明细）；恢复后暂停按钮重新可用；状态文件里项目行有暂停、被拒、恢复三类事件。
+
+走查里顺手改的一处：成功流转的时间线条目原先显示成 `pause actor=admin reason=…`，与被拒事件的人话标签并排（决策 D19），改后两类写法一致，用例同步更新。
 
 已知未改：暂停原因没有长度上限（与完成豁免理由同一口径，记待裁决）；时间线同一毫秒内的事件顺序与状态文件的进程间锁是既有口径；`simharness/mux/mx-capability-probes.mjs` 的头注与负例注释已订正（拒绝分支会给目标项目时间线追加被拒事件，除此之外不落库），探针本体由回归矩阵的 sim-gates 面跑。
 

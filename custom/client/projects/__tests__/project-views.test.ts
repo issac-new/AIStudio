@@ -52,8 +52,8 @@ beforeEach(() => {
   api.setProjectPaused.mockResolvedValue({ ...summary, status: 'paused' })
 })
 
-describe('详情页时间线：被拒事件说人话', () => {
-  it('被拒事件写「被拒：完成」与原因人话；内部代号只在悬停提示里；其余事件原样', async () => {
+describe('详情页时间线：事件标签写人话', () => {
+  it('被拒事件写「被拒：完成」与原因人话；成功流转写人话标签、原因与操作者；原始明细只在悬停提示里', async () => {
     api.fetchProject.mockResolvedValue(detail({
       timeline: [
         { at: 1_000, kind: 'pause', detail: 'actor=ops reason=等待外部评审' },
@@ -72,9 +72,10 @@ describe('详情页时间线：被拒事件说人话', () => {
     expect(rejectedRow.find('.prd__kind--rejected').exists()).toBe(true)
 
     const pauseRow = w.find('[data-testid="project-detail-timeline-1"]')
-    expect(pauseRow.text()).toContain('pause')
-    expect(pauseRow.text()).toContain('actor=ops reason=等待外部评审')
-    expect(pauseRow.attributes('title')).toBeUndefined()
+    expect(pauseRow.text()).toContain('暂停')
+    expect(pauseRow.text()).toContain('原因：等待外部评审（操作者：ops）')
+    expect(pauseRow.text()).not.toContain('actor=ops')
+    expect(pauseRow.attributes('title')).toBe('actor=ops reason=等待外部评审')
     expect(pauseRow.find('.prd__kind--rejected').exists()).toBe(false)
   })
 
