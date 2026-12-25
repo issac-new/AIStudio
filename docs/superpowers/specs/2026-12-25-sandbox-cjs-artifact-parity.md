@@ -43,6 +43,7 @@
 - **守门** `custom/__tests__/sandbox-cjs-parity.test.ts` 三例全过。变异探针两条都被杀：往 `exec-sandbox.js` 末尾加一行注释，第一例红；在 `custom/server/` 下放一对同名的 `.ts` 与 `.js`，第三例红；复原后三例绿。
 - **受影响的测试逐个直跑**：`custom/server/sandbox/` 2 文件 15 例、`gate-runner.test.ts` 26 例、`exec-probe.test.ts` 6 例、`qgate-command-sandbox.test.ts` 3 例、`gate-executor.test.ts` 57 例，全过（本机是 macOS，走 seatbelt 分支；Linux 分支由持续集成验证）。
 - **类型检查** `npm run typecheck:harness` 通过；**门禁框架构建** `npm run qgate:build`（含新生成步骤）退出 0、产出 `custom/qgate/dist/cli.js`；**机制预算** `node scripts/governance-lint.mjs --budget` 0 个问题。
+- **脚本直跑守门** `scripts/__tests__/direct-run-guard.test.ts` 10 例全过。首版生成器手写了入口路径比较，被这条守门点名（仓规：根目录脚本的直跑判定一律走 `scripts/lib/cli-contract.mjs` 的 `isDirectRun`），已改用；改后 `--check` 仍退出 0。
 
 未采集：修复后的持续集成读数要等本批推送后才有；持续集成机的 bubblewrap 版本与内核和对照容器不同，`--dev-bind` 在那边是否同样放行设备访问以那次读数为准。
 

@@ -15,7 +15,7 @@
 import { createRequire } from 'node:module'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { isDirectRun } from './lib/cli-contract.mjs'
 
 const ROOT = resolve(import.meta.dirname, '..')
 const SRC = 'custom/server/sandbox/exec-sandbox.ts'
@@ -84,6 +84,7 @@ function main(argv) {
   return 0
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// 直跑守卫：走 scripts/lib/cli-contract.mjs 的 isDirectRun（两侧都取真实路径再比）
+if (isDirectRun(import.meta.url)) {
   process.exit(main(process.argv.slice(2)))
 }
