@@ -13,19 +13,19 @@
 | 1 | `vendor/hermes-agent`（基线，单独一笔 `VENDOR_SYNC=1` 提交） | 整树替换为 `v1.1.1^{tree}`（`7855a0fa8d9dd1c9bf3c375fcc4838068df1daf3`） |
 | 2 | `vendor/hermes-studio`（基线，单独一笔 `VENDOR_SYNC=1` 提交） | 整树替换为 `v0.8.49^{tree}`（`235fcd7069c39bdb96ad6b62e1e1fa55bd550a72`） |
 | 3 | `patches/` agent 面 121 枚 | 整条在新基线上重锚：重生成 4 枚（400、410、753、772），保留 117 枚；`patches/series` 条目与顺序不变 |
-| 4 | `patches/` studio 面 395 枚 | 整条在新基线上重锚：重生成 10 枚（042、310、313、329、377、523、660、690、760、837），保留 385 枚 |
+| 4 | `patches/` studio 面 395 枚 | 整条在新基线上重锚：换上 7 枚重生成件（042、310、329、377、523、660、690），其余 388 枚保留原件（313、760、837 重生成后只差文件次序，保留原件） |
 | 5 | `runtime/` 覆盖层镜像 | 按三方对账结果同步到新的补丁链产出（对账读数记在「验证」） |
 | 6 | `team/VERSION`、`team/version.json`、`team/README.md`、`team/README_zh.md`、`team/requirements.txt` | 团队包版本进位 `v1.1.1-team.1`，基线提交号同步；框架依赖上界 `<1.2` 不动（决策 D7） |
 | 7 | `RELEASE-MANIFEST.json`、设计导读、设计文档索引、数字总账 §C | 驾驶舱进位 `0.8.49-studio.1`；基线读数 v1.1.0→v1.1.1、v0.8.48→v0.8.49 |
 | 8 | `vendor/VENDOR.md`、`AGENTS.md`、`docs/DESIGN.md` 当前基线段、手册与研发指南里写当前版本号的句子 | 基线读数随载体进位 |
-| 9 | `custom/server/zcode/__tests__/zcode-patch-manifest.test.ts`、完整培训手册守门的版本夹具 | 补丁文件头段数与版本夹具按实数改 |
+| 9 | `custom/__tests__/aistudio-complete-training-manual.test.ts` | 完整培训手册守门的版本夹具改到新的驾驶舱与团队包版本；补丁段数守门（`custom/server/zcode/__tests__/zcode-patch-manifest.test.ts`）读到段数仍是 998，不改 |
 | 10 | `team/shared/research/absorption-ledger.md`、技术组件台账 §八 | 新增 L062 行与三条留待裁决项（P279 至 P281）；技术组件台账写一行变更日志 |
-| 11 | `registries/server/api-contract.json` | 在注入态重生成；上游这一窗没有新增或改动路由声明，差异只应是行号平移 |
+| 11 | `registries/server/api-contract.json` | 核对后不改：注入态观察到的挂载点与端点同入库登记一致（读数见「验证」） |
 
 验收口径：
 
 - 当暂存入库的两棵子树对象分别等于 `v1.1.1^{tree}` 与 `v0.8.49^{tree}`，那么基线替换算完成（内容寻址相等）。
-- 当 `npm run inject` 报 status=complete、516 枚补丁零失败零跳过，那么补丁链在新基线上成立。
+- 当 `npm run inject` 报 status=complete、`patches/series` 的 516 枚与 `zcode-patches/series` 的 21 枚共 537 枚零失败零跳过，那么补丁链在新基线上成立。
 - 当注入态的两棵树与链仓从零重放的终态树逐文件相同，那么仓内结果与链仓里核对过的是同一份。
 
 ### 两个上游窗口
@@ -101,7 +101,7 @@
 | agent | 410（`agent/subagents/batch.py`，三块） | 上游给 `_execute_and_aggregate` 加了 `withdrawn` 参数、在返回前加了波浪触发两行、新增 `_never_started_unit`、把启动入口包进 `try` | 标记函数块取补丁；签名与结构取上游；聚合函数的返回处与同步路径的返回行包来源标记；新函数 `_never_started_unit` 不包（决策 D4） |
 | agent | 753（`agent/subagents/config.py`） | 上游把配置读取失败态挪进新模块 `hermes_cli.config_read_errors`，在导入区多了一行 | 补丁的导入行（多一个 `TURN_LIMIT_UNLIMITED`）与上游新增的一行并存 |
 
-其余重生成件只有上下文平移或文件次序变化：agent 的 400（上游改了会话日志段的取值写法）与 772（上游把 `delegate_task` 的一部分拆成 `_spawn`）；studio 的 313、760、837 只是文件次序随 `git show` 的路径排序变了、索引行更新；377、523 是上下文随上游挪动。十枚里没有一枚带说明头，重生成不丢注释。
+其余重生成件只有上下文平移：agent 的 400（上游改了会话日志段的取值写法）与 772（上游把 `delegate_task` 的一部分拆成 `_spawn`）；studio 的 377、523 是上下文随上游挪动。studio 的 313、760、837 在链仓里重生成后只差文件次序（随 `git show` 的路径排序变了）与索引行，增删行与上下文和原件相同，仓里保留原件（837 的守门按「根清单在前、锁文件在后」的次序读补丁）。十四枚里没有一枚带说明头，重生成不丢注释。
 
 ## 验证
 
@@ -115,10 +115,40 @@
 
 **补丁链变基（一次性仓，对象库借用上游源仓）**：
 
-- agent：121 枚在 v1.1.0 上全部原样落位；变基停在 2 枚（410 的 `batch.py` 三块、753 的 `config.py` 一块）；重生成 4 枚（400、410、753、772），保留 117 枚，没有补丁变空；从零重放 121 枚全贴上，终态树 `ccac59c923216ddaf79573eec3a17f2f38e78601` 与变基链终态树相等。`chain-delta.py` 逐枚比较变基前后的实际改动，121 枚里只有 410 的增删行有变化：同步路径那一行随上游的 `try` 多缩进一层，内容不变。
-- studio：395 枚在 v0.8.48 上全部原样落位；变基停在 5 枚（042、310、329、660、690）；重生成 10 枚，保留 385 枚，没有补丁变空；从零重放 395 枚全贴上，终态树 `7dc46b4d675383c518c0258a9022a3fab568b329` 与变基链终态树相等。逐枚比较只有 660 的增删行有变化，就是决策 D5 移植的那一处转义。
+- agent：121 枚在 v1.1.0 上全部原样落位；变基停在 2 枚（410 的 `batch.py` 三块、753 的 `config.py` 一块）；重生成 4 枚（400、410、753、772），保留 117 枚，没有补丁变空；从零重放 121 枚全贴上，终态树 `0d160097c21529dd29d4b989c2cdf33a9e888e30` 与变基链终态树相等。`chain-delta.py` 逐枚比较变基前后的实际改动，121 枚里只有 410 有变化，两处：`batch.py` 同步路径那一行随上游的 `try` 多缩进一层，内容不变；410 自带的测试文件多 3 行夹具（来历见「运行期核对」的补修一段）。
+- studio：395 枚在 v0.8.48 上全部原样落位；变基停在 5 枚（042、310、329、660、690）；链仓重生成 10 枚，保留 385 枚，没有补丁变空；从零重放 395 枚全贴上，终态树 `7dc46b4d675383c518c0258a9022a3fab568b329` 与变基链终态树相等。逐枚比较只有 660 的增删行有变化，就是决策 D5 移植的那一处转义。仓里只换上其中 7 枚；313、760、837 保留原件后重新撤出再注入，读数见下。
 
-仓内落地后的读数（基线对账、注入、运行期核对、守门与回归）在本批收口时补记于本节。
+**仓内落地后的读数**（工作树 `.claude/worktrees/vendor-v1101-v0849`）
+
+*基线与注入*
+
+- 两棵子树暂存入库时各取一次暂存区的子树对象：`vendor/hermes-studio`＝`235fcd7069c39bdb96ad6b62e1e1fa55bd550a72`、`vendor/hermes-agent`＝`7855a0fa8d9dd1c9bf3c375fcc4838068df1daf3`，分别等于 `v0.8.49^{tree}` 与 `v1.1.1^{tree}`；暂存差量 86 文件 +2,427/−307 与 604 文件 +46,447/−4,354，与上游读数逐项相同。
+- `npm run inject` 三轮都是 status=complete：`patches/series` 的 516 枚加 `zcode-patches/series` 的 21 枚共 537 枚全部应用（agent 121、studio 395、zcode 21），失败 0、跳过 0；首轮之后紧接着再注入一次，报与 series 前缀一致的空操作。
+- 换上最终补丁集后的最后一轮先 `npm run clean` 再注入。撤出日志里有一行告警：410 反向失败后继续清理未跟踪文件。原因是当时 `patches/410` 已换成补修后的文件，树里的注入态还是按旧文件打上去的。随后撤出脚本按索引复位了四件残留（studio 的 `package-lock.json`，agent 的 `agent/subagents/batch.py`、`hermes_cli/kanban_db.py`、`hermes_cli/kanban_db_context.py`）。注入脚本带脏树门，vendor 对提交不干净就拒绝注入；随后的注入走到 status=complete，537 枚应用、失败 0。
+- 注入态对链仓终态：agent 树逐文件比对只多一个测试缓存目录（测试留下的，已挪到仓外，不在入库面）；studio 树只多注入器自己建的两条链接（`node_modules`、`packages/server/src/custom`）。工作树全量注入得到的 agent 树与链仓终态树 `0d160097c2…` 内容相同。
+
+*覆盖层对账*（`runtime-manifest.json` 70 件；底取每件上次入库那一刻的重放态，两侧是 `runtime/` 副本与换血后重放态）：36 件是覆盖层独有的新增文件，上游树里没有对应文件，不参与对账。上游也有的 34 件里，29 件与换血后重放态逐字节相同；3 件是纯滞后（`hermes_cli/skills_hub.py` 上游本轮 +2/−1，`locales/en.yaml` 与 `locales/zh.yaml` 各 +26），直接取新重放态；2 件带覆盖层独有的注释行（`gateway/run_inbound.py`、`gateway/session_kanban.py` 各 2 行，上游本轮没有改这两个文件），三方合并后独有行一行不少、新重放态一行不丢，冲突 0 处。`runtime/` 实际改动 3 个文件 +54/−1。写回后再干跑一遍：纯滞后 0 件，三方合并 2 件全部通过。
+
+*运行期核对*（agent。旧树＝主检出的注入态，即 v1.1.0 上的重放态；新树＝本批工作树的注入态。两棵都是真实仓布局，隔离家目录放外置盘，测试禁写缓存）
+
+| 核对 | 旧树 | 新树首跑 | 新树补修 410 后复跑 |
+|---|---|---|---|
+| 逐文件测试红集（72 个文件各起一次 pytest） | 红 0，通过 941 例 | 红 1，通过 940 例 | 红 0，通过 941 例 |
+| 逐模块导入扫描（126 个非测试模块各起一个子进程导入） | 失败 0 | 失败 0 | 没有重跑 |
+| 静态导入名核对 | 18 处报出 | 18 处，同一批 | 没有重跑 |
+| 导入来源收尾复核（模块都落在被测树内） | 通过 | 通过 | 通过 |
+
+红集首跑的那一例红是 410 自带的测试 `tests/agent/subagents/test_subagent_source_marks.py::TestRealAggregateChain::test_run_batch_tool_json_marks_results`：测试里手造的假批次缺三个字段（`waves`、`unit_key`、`owner_kwargs`），上游 v1.1.1 的 `_execute_and_aggregate` 与 `_register_queued` 开始读它们。补修落在链仓里 410 那一枚提交上：给假批次补这三个字段（每行带来源注释），重生成 410；改后在链仓里把其余补丁重放完，从零重放的终态树等于变基链终态树 `0d160097c2…`，逐枚对账多出的变化就是测试文件那 3 行。两侧各有 2 个文件退出码 5（没有收集到用例：一个是供契约测试引用的参考模块 `tests/contracts/_reference/authority/coordination_obligations.py`，一个是家目录写入围栏脚本 `tests/home_io_guard.py`），旧树也一样。静态导入名的 18 处都在带 `__getattr__` 惰性导出的两个模块上（`tools.skills_hub`、`tools.connectors`），是核对工具的已知误报，旧树报出同一批。
+
+*studio 三个包的类型检查*（同一条命令在新旧两棵注入树各跑一遍，比错误集）：服务端新旧都是 0 错；ekko-agent 新旧都是 0 错；desktop 新旧都停在同一条配置报错（TS5107：`moduleResolution=node10` 在共用依赖实例的 TypeScript 6.0.3 下已弃用，编译器没有进入文件检查），错误集相同。上一批规格记的 desktop 读数是「2 个语法错」，与本次两棵树的读数都不同，差异的来历没有查；这一面不在合并档回归里，本批不改桌面端编译配置。
+
+*契约登记*：`node scripts/api-contract.mjs observe --check` 退出码 0，挂载点 185、端点 1464、未归类 0，与入库登记一致，`registries/server/api-contract.json` 不改。
+
+*载体与守门*：`npm run release:check` 四模块对账全绿（驾驶舱 0.8.49-studio.1、agent teams v1.1.1-team.1）；设计文档索引 975 份规格 0 个问题；机制预算 `governance-lint --budget` 0 个问题（补丁在册 516 不变）；合并后静态不变量 `merge-invariants --check` 通过。`custom/__tests__`、`custom/server/zcode/__tests__`、`scripts/__tests__` 三个目录的目标测试首跑 119 个文件 1130 例，红 6 例，逐条处置如下；处置后的读数记在「合并档回归」。
+
+1. 补丁 837 守门 3 例：守门按「根清单在前、锁文件在后」的次序读补丁，链仓重生成件按路径排序。处置是 313、760、837 三枚还原为原件（重生成件与原件只差文件次序与索引行）。
+2. 纯净重放守门 2 例：守门在 HEAD 的临时工作树里重放已提交的补丁，重生成件当时还没提交。处置是提交补丁后复跑。
+3. 技术白皮书 1 例：证据出处指向 `docs/DESIGN.md` 的行号，本批把当前基线段写长了 2 行。处置是把该段压回原行数（全文 2502 行不变）。
 
 ## 设计文档影响
 
@@ -140,7 +170,7 @@ DESIGN_SYNC: touched——`docs/DESIGN.md` 当前基线段的 hermes-agent 行�
 
 ### 工具与副作用
 
-`scripts/vendor-sync.sh <tree> <升级源根>`（两棵树各一次）；`VENDOR_SYNC=1 git add vendor/<tree>` 单独提交基线；`npm run inject`（工作树的 `vendor/` 已是注入态，改补丁文件后用索引复位法回退再全量注入，不跑 `npm run clean`）；覆盖层三方对账（`runtime-merge-v1005.py`）；一次性隔离家跑测试（放外置盘）；合并档回归。
+`scripts/vendor-sync.sh <tree> <升级源根>`（两棵树各一次）；`VENDOR_SYNC=1 git add vendor/<tree>` 单独提交基线；`npm run inject`（首轮注入后改补丁文件时用索引复位法回退再全量注入；换上最终补丁集后的最后一轮按 `npm run clean` 再 `npm run inject` 走，撤出日志里的告警读数见「验证」）；覆盖层三方对账（`runtime-merge.py`，本批的工具副本，底取上次入库那一刻的重放态）；一次性隔离家跑测试（放外置盘）；合并档回归。
 
 ### 结果与证据
 
@@ -153,6 +183,7 @@ DESIGN_SYNC: touched——`docs/DESIGN.md` 当前基线段的 hermes-agent 行�
 ### 验收反例
 
 - 任一入库子树对象不等于上游标签的树 → 红例。
-- 任一枚补丁被跳过，或重锚后某文件相对首次入库的增删行数大幅缩水 → 红例（本批已知的两处增删行变化是 410 的一行缩进与 660 的一处转义移植，逐条对应决策 D4、D5）。
+- 任一枚补丁被跳过，或重锚后某文件相对首次入库的增删行数大幅缩水 → 红例（本批已知的三处增删行变化是 410 的一行缩进、410 测试文件的 3 行夹具补修、660 的一处转义移植，逐条对应决策 D4、D5 与「运行期核对」的补修一段）。
+- 只看注入成功和仓内测试目录全绿就宣布运行期无缺口 → 红例：410 自带测试的夹具滞后只在补丁链重放出来的树里逐文件起跑时暴露。
 - 上游源仓没切到目标标签就跑 `vendor-sync` → 红例。
 - 只看补丁贴不贴得上就宣布补丁链完好 → 红例：660 不同时移植上游的转义也贴得上，但丢了上游的修复；逐枚对账只认增删行，这一处靠人工读合成点。
