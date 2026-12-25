@@ -150,6 +150,16 @@
 2. 纯净重放守门 2 例：守门在 HEAD 的临时工作树里重放已提交的补丁，重生成件当时还没提交。处置是提交补丁后复跑。
 3. 技术白皮书 1 例：证据出处指向 `docs/DESIGN.md` 的行号，本批把当前基线段写长了 2 行。处置是把该段压回原行数（全文 2502 行不变）。
 
+*合并档回归*（`npm run regress -- --scope merge`，工作树 HEAD `b8228d0b83`，02:40:49 开跑、02:48:01 结束）：回归矩阵 merge 档 16 面，16 通过，0 失败，0 未执行。根 vitest 1435 个文件里 1430 通过、5 按条件跳过，13,014 例里 13,001 通过、13 跳过，其中有纯净重放守门 3 例（上面第 2 条处置后的复跑结果）；推演门 31 个文件 383 例、会话摩擦面 15 个文件 233 例、qgate 自测 25 个文件 249 例全过；`runtime/tests` 297 例、`team/tests` 137 例全过；服务端类型检查、客户端类型棘轮、完整构建、包体积预算（入口包 23.24MB，预算 25MB）、机制预算、合并不变量、依赖审计（studio 4 条、Ycode 15 条都在清单内，新出现 0）、发布核对、编码引擎配置目录快照各面通过。三个目录（`custom/__tests__`、`custom/server/zcode/__tests__`、`scripts/__tests__`）都在根 vitest 里，首跑六例红对应的三处处置后全绿。两处运行记录：开跑时 1 分钟负载 34 到 35，高于入口的负载闸（核数的 3 倍，30），排队约两分钟后放行，当时机器上有别的任务在拷贝 Docker 数据文件；回归提示「9 面的通过结果没有落盘：运行期间树有变化」，变化来自构建面重新生成的 `vendor/hermes-studio/docs/openapi.json` 与测试写出的缓存文件，都不在入库面。
+
+*没验证到的*
+
+- 660 与上游新指令 `v-markdown-html`（`packages/client/src/components/hermes/chat/markdownHtml.ts`）的交互只做了源码判读（决策 D5），没有做浏览器走查。
+- 宿主安装树没有导出覆盖补丁、没有部署（不在本批）。
+- desktop 包的类型检查两棵树都停在 TS5107 配置报错，没有进入文件检查。
+- agent 窗口里不带 PR 号的提交没有逐条读，按目录分布与补丁热点读过；逐条发布说明要等 v1.2.0。
+- 没有做网关活体走查，运行期结论来自测试红集与导入扫描。
+
 ## 设计文档影响
 
 DESIGN_SYNC: touched——`docs/DESIGN.md` 当前基线段的 hermes-agent 行改为 v1.1.1、ekko-studio 行改为 v0.8.49、驾驶舱版本与核实日同步，并写入本轮的默认行为变更；`docs/superpowers/specs/2026-10-23-swarmstudio-design-ledger.md` §C 的四行表值（hermes-studio 基线、hermes-agent 基线、驾驶舱模块、agent teams 模块）与核对段随载体对齐；`team/shared/research/absorption-ledger.md` 新增 L062 行与 P279 至 P281。与规格同一提交兑现。
