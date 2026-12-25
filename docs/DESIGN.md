@@ -2086,8 +2086,8 @@ Ycode 命令行入口的 `--version` 读的是 CLI 工作区自己的版本号�
 不追逐上游 main 分支漂移。**例外：zcode** 按上游 main 同步、不看版本 tag
 （2026-10-25 用户裁定，见 `vendor/VENDOR.md`）。
 
-当前基线（核实日 2026-12-24）：ekko-studio 钉 v0.8.48（releases/latest，2026-12-22 发布，`9c79a08f1`＝`v0.8.48^{commit}`，
-是上游 main 的祖先），驾驶舱 0.8.48-studio.1，studio 面 395 枚补丁；hermes-agent 钉 v1.1.0（releases/latest，2026-12-23 发布，
+当前基线（核实日 2026-12-25）：ekko-studio 钉 v0.8.48（2026-12-22 发布，`9c79a08f1`＝`v0.8.48^{commit}`，
+是上游 main 的祖先；核实日上游已再发 v0.8.49 与 hermes-agent v1.1.1，换血另立批次），驾驶舱 0.8.48-studio.1，studio 面 395 枚补丁；hermes-agent 钉 v1.1.0（2026-12-23 发布，
 `064c0c9df2d`＝`v1.1.0^{commit}`；2026-12-24 升级批规格 `2026-12-24-vendor-upgrade-agent-v1100`），121 枚补丁，上游 main 领先的提交属 canary 流、不跟；zcode 包版本 4.2.0（提交 `82a618d4`，
 上游 main 头），21 枚分叉补丁。studio 这一轮升级（v0.8.46→v0.8.48）带来四条默认行为变更，随基线进位、未改默认值：数据目录启动时收成 0700；
 首次启动把旧域名的 APIKey 地址迁到新的默认地址；新增设备自动登录、远程会话浏览与导入、远程终端（默认关闭）；桌面端启动时给每个档位补一项托管 MCP 服务 `ekko-studio-devices`（设备互联工具集）。
