@@ -198,3 +198,5 @@ clearances:
   - EYES-ONLY:aiteam
 _left_core_installed:
   - langfuse
+cron:
+  proactive: 'off'

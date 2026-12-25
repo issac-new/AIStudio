@@ -327,3 +327,5 @@ telemetry:
     enabled: false
     send: false
     offer_version: 2
+cron:
+  proactive: 'off'

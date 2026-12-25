@@ -168,11 +168,12 @@ Windows 见 [WINDOWS-INSTALL.md](WINDOWS-INSTALL.md) / [WINDOWS-OFFLINE-INSTALL.
 
 内容更新，底座维持 hermes-agent **v1.1.0**。规格：`docs/superpowers/specs/2026-12-24-team-profile-refresh.md`（团队包回灌）、`docs/superpowers/specs/2026-12-24-tech-ledger-refresh-agentteams-l061.md`（台账刷新与吸收轮）。
 
-- **档位、技能与共享文件按宿主已装内容刷新。** 公开包上一次带入宿主变化是 2026-12-05，本版带回此后三周的演进：已有文件更新 234 个（档位 70、技能 157、共享 7），新增 71 个，另有 351 处随包的第三方插件副本镜像到宿主现行版本。与此前一致，不带各档位的 `config.yaml`、宿主的 `profiles.yaml`、定时任务定义与运行态文件。
+- **档位、技能与共享文件按宿主已装内容刷新。** 公开包上一次带入宿主变化是 2026-12-05，本版带回此后三周的演进：已有文件更新 234 个（档位 70、技能 157、共享 7），新增 71 个，另有 351 处随包的第三方插件副本镜像到宿主现行版本。与此前一致，不带宿主的 `profiles.yaml`、定时任务定义与运行态文件；各档位的 `config.yaml` 也没有按宿主刷新（包里仍是 2026-12-05 取下的脱敏副本）。
 - **补上一处隐私缺口。** 自十月底首次导出起，13 个文件 22 行带着账户持有人的家庭称呼式昵称，现统一为角色泛称「账户持有人」；标识守门补了「单字加父称或母称」一类，入库文件逐个扫。
 - **私有域登记条目不带。** 宿主在四个登记表里新增的私有域条目整块去掉（共 58 行）；宿主新写的 4 条通用规则改成角色泛称后保留。
 - **台账复测。** 技术组件台账 65 行全量复测，并补建阿里 AgentTeams 一行（锚 v1.2.5，现行 v1.3.0）；吸收总账记 L061。
 - **eda 团队不再随包分发。** 按账户持有人 2026-12-25 的指令，eda 团队退出公开包：四个登记表里的 11 个档位条目与领域条目、它的部署技能、团队章程与领域文档，以及把它当看板或团队的引用。行业选题里的提法（情报雷达、调研台账、情报数据）保留，并由守门逐文件钉死（`tests/test_distribution_exclusions.py`，规格 `docs/superpowers/specs/2026-12-25-team-package-exclude-eda.md`）。
+- **各档位的主动建议定时任务统一写成关。** 上游 hermes-agent v1.1.0 起 `cron.proactive` 未设即开：智能体听到行程、截止日、要盯的价格会主动建议定时任务（批准后才保存）。配置生成器现在给每个档位的 `config.yaml` 写出 `cron.proactive: 'off'`，包里 27 份 `config.yaml` 都带这一行，两处守门钉住（`tests/test_generate_configs_guards.py`、`tests/test_cron_proactive_off.py`；规格 `docs/superpowers/specs/2026-12-25-team-cron-proactive-off.md`）。要给某个档位开，在 `profiles.yaml` 该档位下声明 `cron: {proactive: 'on'}`。
 - **本版不升级宿主安装树。**
 
 ### 上一版线的变化（v1.0.2-team.1，2026-12-12）

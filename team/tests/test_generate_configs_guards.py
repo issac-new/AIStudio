@@ -1,7 +1,8 @@
-"""generate-configs.py 三项守门的契约：插件停用守门、预览模式保密、studio-skills 外部目录登记。
+"""generate-configs.py 四项守门的契约：插件停用守门、预览模式保密、studio-skills 外部目录登记、
+主动建议定时任务的开关显式写关。
 
 前两项的验收探针与生成器同目录分发，这里驱动探针，并用变异对照证明探针测得出守门缺失
-（机制存在不等于生效）。第三项是公开包独有的登记段，直接在临时 home 里跑生成器断言。
+（机制存在不等于生效）。后两项是公开包独有的段落，直接在临时 home 里跑生成器断言。
 生成器一律在临时 home 里跑，不读写真实的 ~/.hermes。
 """
 from __future__ import annotations
@@ -53,12 +54,12 @@ def _mutated(old: str, new: str) -> Path:
     return path
 
 
-def _generate(generator: Path, home: Path) -> dict:
+def _generate(generator: Path, home: Path, profiles_yaml: str = PROFILES_YAML) -> dict:
     """在临时 home 里以 --profile p1 跑一次生成器，返回落盘的 config.yaml。"""
     shared, profiles = home / "shared", home / "profiles"
     (profiles / "p1").mkdir(parents=True, exist_ok=True)
     shared.mkdir(parents=True, exist_ok=True)
-    (shared / "profiles.yaml").write_text(PROFILES_YAML, encoding="utf-8")
+    (shared / "profiles.yaml").write_text(profiles_yaml, encoding="utf-8")
     spec = importlib.util.spec_from_file_location("generate_configs_under_test", generator)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -111,3 +112,47 @@ def test_studio_skills_registration_is_required():
     mutant = _mutated("if STUDIO_SKILLS_DEPLOY_DIR not in dirs:", "if False:")
     # 登记段关掉后键仍在、列表为空：对照断言看的是目录有没有进列表
     assert _generate(mutant, home)["skills"]["external_dirs"] == []
+
+
+def test_cron_proactive_written_off_unless_declared():
+    # 上游 v1.1.0 起 cron.proactive 未设即开；生成器只写覆盖项，不写这一项等于跟着上游默认走。
+    # 断言的是字符串 'off'：不带引号的 off 会被 YAML 1.1 读成布尔假，上游虽然也当关处理，
+    # 但读配置的人与工具会看成开关类型不对。
+    home = Path(tempfile.mkdtemp(prefix="gen-cron-"))
+    assert _generate(GENERATOR, home)["cron"] == {"proactive": "off"}
+    # shared_config.cron 声明了别的键、没写 proactive：照抄并补上开关（每个变体用各自的临时 home——
+    # 同一个 home 里换一份声明重跑，会被插件停用守门当成要冲掉已启用的插件而拒绝写入）
+    shared_only = textwrap.dedent(
+        """\
+        profiles:
+          p1:
+            model: m
+        shared_config:
+          cron:
+            wrap_response: true
+        """
+    )
+    home = Path(tempfile.mkdtemp(prefix="gen-cron-shared-"))
+    assert _generate(GENERATOR, home, shared_only)["cron"] == {"wrap_response": True, "proactive": "off"}
+    # 档位自己的 cron 声明优先于 shared_config.cron，声明了 proactive 就以声明为准
+    declared = textwrap.dedent(
+        """\
+        profiles:
+          p1:
+            model: m
+            cron:
+              proactive: 'on'
+        shared_config:
+          cron:
+            wrap_response: true
+        """
+    )
+    home = Path(tempfile.mkdtemp(prefix="gen-cron-declared-"))
+    assert _generate(GENERATOR, home, declared)["cron"] == {"proactive": "on"}
+
+
+def test_cron_proactive_emission_is_required():
+    # 对照：把补默认值那一句去掉，上面的断言测得出缺失（段还在、开关没了）
+    home = Path(tempfile.mkdtemp(prefix="gen-cron-mutant-"))
+    mutant = _mutated('cron_cfg.setdefault("proactive", CRON_PROACTIVE)', "pass")
+    assert _generate(mutant, home)["cron"] == {}

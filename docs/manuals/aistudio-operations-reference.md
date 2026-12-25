@@ -809,12 +809,14 @@ HERMES_HOME=<profile 目录> hermes cron update ttvv-monthly-report --schedule 3
 | 文件或目录 | 由谁按哪份输入生成 | 什么时候会被覆盖 | 人要注意什么 |
 |---|---|---|---|
 | 各 profile 的 `.env` | `team/shared/generate-configs.py`。输入是 `team/shared/profiles.yaml` 里各 profile 的 `env_extra`，加上共享变量文件 `.env.common`。 | 该脚本不带 `--dry-run` 或 `--diff` 运行时，整体重写。 | 生成的 `.env` 文件头写明不要手工编辑。`.env.common` 不在仓里，仓内只有只列变量名的 `.env.common.example`。 |
-| 各 profile 的 `config.yaml` | 同一脚本。输入是 `profiles.yaml` 的 `shared_config` 段和各 profile 自己的段。 | 同上一行。另有两条路也会重新生成：`team/shared/skill-fence.py` 以 `apply --with-configs` 运行时，会重建主模型供应商与 `profiles.yaml` 不一致的 profile；`hermes update` 之后由 git 的 post-merge 钩子（合并完成后自动执行的脚本）调起，钩子文件在宿主上，仓内只有脚本注释为证。 | 生成时只保留原文件里十个自动管理段（`mcp_servers`、`clearances`、`moa` 等），其余键全部重写。不在保留名单里的手改字段会丢。 |
+| 各 profile 的 `config.yaml` | 同一脚本。输入是 `profiles.yaml` 的 `shared_config` 段和各 profile 自己的段。 | 同上一行。另有两条路也会重新生成：`team/shared/skill-fence.py` 以 `apply --with-configs` 运行时，会重建主模型供应商与 `profiles.yaml` 不一致的 profile；`hermes update` 之后由 git 的 post-merge 钩子（合并完成后自动执行的脚本）调起，钩子文件在宿主上，仓内只有脚本注释为证。 | 生成时只保留原文件里保留名单（生成器的 `PRESERVE_KEYS`）内的自动管理段，其余键全部重写。不在保留名单里的手改字段会丢。 |
 | 各 profile 的 `skills/` 挂载目录 | `team/shared/skill-fence.py`。输入是 `profiles.yaml` 的 `skills_enabled`（允许的类目）和 `skills_pinned`（单独点名的技能）。 | `skill-fence.py apply` 运行时，以及上面说的 post-merge 钩子。 | 声明之外的条目，符号链接被删，真实目录被移进 `skills-archive/<profile>/`，不删除，并记入 `MANIFEST.md`。声明了却缺失的条目被补成指向共享层的链接。没有声明 `skills_enabled` 的 profile 不受管理。 |
 | 主配置 `config.yaml` 里的 `max_in_progress` 和 `max_in_progress_per_profile` 两行 | `evo_concurrency_watchdog.py`（见 16.1）。 | 并发档位不是 L0 时，每 5 分钟检查一次。 | 只替换这两个数字，保留注释。L0 时不写。改这两个数之前先确认档位，否则会被改回。自上游 v0.23.6 起网关内嵌派单器每拍重读这两个值，不用重启网关（见本节末）。 |
 | `cron/jobs.json` 的运行态字段（`next_run_at`、`last_run_at`、`last_status`、`failure_streak` 等），以及 `cron/output/`、锁文件、临时文件 | 调度器。 | 每次调度。 | 任务定义可以改，运行态字段不要改：`next_run_at` 由调度器在发现它与表达式不符时自行重算。改任务定义的做法见 16.5。 |
 
 第二行最容易出事。手改的值当时生效，下一次生成被写回旧值，文件语法仍然合法，启动也不报错。识别办法是看修改时间：多个 profile 的 `config.yaml` 和 `profiles.yaml` 的修改时间落在同一秒，说明生成脚本刚跑过。所以修任何要在全部 profile 生效的字段，改 `profiles.yaml` 这个来源。想先看会改成什么，用 `generate-configs.py --diff`，或者不带参数运行 `skill-fence.py`，两者都只预览、不写文件。
+
+主动建议定时任务的开关 `cron.proactive` 属于第二行说的「来源在脚本里」的字段。上游 v1.1.0 起这个键未设即开（智能体听到行程、截止日、要盯的价格会主动建议定时任务，批准后才保存）。2026-12-25 起生成器给每个 profile 都写出 `cron.proactive: 'off'`，所以要给某个 profile 打开，不要手改 `config.yaml`，在 `profiles.yaml` 该 profile 下声明 `cron: {proactive: 'on'}`。两处守门分别在 `team/tests/test_generate_configs_guards.py`（生成器的产物）与 `team/tests/test_cron_proactive_off.py`（包里现成的配置文件），规格 `docs/superpowers/specs/2026-12-25-team-cron-proactive-off.md`。
 
 并发配置还有两处要留意。第一，仓内 orchestrator 的 `config.yaml` 模板里也有这两个键，值是 8 和 5；派单器实际读主配置还是 profile 自己的配置，取决于网关以哪个运行根目录启动，本文未核实。第二，上游 v0.23.6 起（本仓现行基线），网关内嵌派单器每拍重读 `max_spawn`、`max_in_progress`、`max_in_progress_per_profile` 三个并发上限：配置文件改了，下一拍生效（60 秒一拍），不用重启；派单器的其余配置仍是启动时读取一次。重读到的值不可信（文件读不出、为空、不是数字）时保持当前值并告警一次。`runtime/gateway/kanban_watchers_dispatcher.py:207-233`、`vendor/hermes-agent/gateway/kanban_watchers.py:302-308`。要确认运行中的网关已经按新值派单，看网关日志里那行 `applies without a restart`。Studio 一侧由 `npm run inject` 生成的文件见第 3.2 节，这里不重复。
 
