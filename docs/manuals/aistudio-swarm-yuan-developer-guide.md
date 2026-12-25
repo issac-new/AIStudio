@@ -228,11 +228,11 @@ flowchart TB
 
 ### 研究与案例档案（生成器侧）
 
-`skills/swarm-yuan/docs/research/` 现有 119 篇研究档案，R 编号档跨度 R1–R163、允许同号多档（如 R124、R143 各两档）；全量清单以目录为准，`ls skills/swarm-yuan/docs/research/` 即可枚举。下表按文件名关键词分组（runtime-refresh/ponytail、regression/jvm、drill、absorption/capability-map、audit/hardening/standards，其余归基础设计与外部调研），各组合计 119（12-17 台账全量刷新批 R160 入档；12-18 R161 运行时刷新轮补 1；12-22 台账全量刷新批补建 R162 记档并新增 R163）：
+`skills/swarm-yuan/docs/research/` 现有 120 篇研究档案，R 编号档跨度 R1–R164、允许同号多档（如 R124、R143 各两档）；全量清单以目录为准，`ls skills/swarm-yuan/docs/research/` 即可枚举。下表按文件名关键词分组（runtime-refresh/ponytail、regression/jvm、drill、absorption/capability-map、audit/hardening/standards，其余归基础设计与外部调研），各组合计 120（12-17 台账全量刷新批 R160 入档；12-18 R161 运行时刷新轮补 1；12-22 台账全量刷新批补建 R162 记档并新增 R163）：
 
 | 主题 | 示例编号 | 篇数 |
 |---|---|---|
-| 运行时刷新与整合轮 | R16、R105、R140–R163（其中 63 份文件名以 `-runtime-refresh.md` 结尾，另含 R143 的 ponytail 头部空间吸收档与 `upstream-changelog.md`） | 65 |
+| 运行时刷新与整合轮 | R16、R105、R140–R163（其中 64 份文件名以 `-runtime-refresh.md` 结尾，另含 R143 的 ponytail 头部空间吸收档与 `upstream-changelog.md`） | 66 |
 | 基础设计与外部调研 | R1–R6、R9、R11–R13、R17–R19、R101–R104、R114 | 25 |
 | 真实项目回归 | R44、R72、R75、R80、R82、R83、R87、R118、R121、R124 | 10 |
 | 方法论吸收与台账 | R14、R37、R50、R86、R88、2026-10-20 台账 | 10 |
