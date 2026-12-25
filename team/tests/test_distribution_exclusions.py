@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import subprocess
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -16,7 +17,7 @@ NEVER_PUBLISH_SKILLS = ("closed-webapp-bundle-recon",)
 def test_never_publish_skills_are_absent_from_team_tree():
     # 回流入分发副本（同步、解引用复制）时在这里拦下，不等到对外发布
     present = sorted(
-        str(path.relative_to(REPO)) for name in NEVER_PUBLISH_SKILLS for path in TEAM.rglob(name)
+        f"team/{rel}" for name in NEVER_PUBLISH_SKILLS for rel in _tracked_team_files() if Path(rel).name == name
     )
     assert present == [], f"不分发的技能出现在分发副本里：{present}"
 
@@ -81,13 +82,22 @@ STALE_COPY = re.compile(r"\.stale-pre-|(^|[/])\.bak(?![a-z])|\.rollback")
 SKIP_DIRS = {"tests", "__pycache__", ".git"}
 
 
+def _tracked_team_files():
+    """分发面＝git 跟踪面（扫描面等于分发面）。本地检出的运行态文件（team/.gitignore
+    忽略的影子账本等）不随包分发，按文件系统扫会把它们当分发内容——2026-12-25 推送实录：
+    主检出的 action_gate_shadow.jsonl 里整词 eda ×233 把白名单守门假红。"""
+    out = subprocess.run(
+        ["git", "ls-files", "--", "."], cwd=TEAM, capture_output=True, text=True, check=True,
+    ).stdout.splitlines()
+    return sorted(set(out))
+
+
 def _team_text_files():
-    for path in sorted(TEAM.rglob("*")):
-        rel = path.relative_to(TEAM)
-        if not path.is_file() or SKIP_DIRS & set(rel.parts):
+    for rel in _tracked_team_files():
+        if SKIP_DIRS & set(Path(rel).parts):
             continue
         try:
-            yield str(rel), path.read_text(encoding="utf-8")
+            yield rel, (TEAM / rel).read_text(encoding="utf-8")
         except (UnicodeDecodeError, OSError):
             # 二进制或读不出的是另一类问题（隐私守门与脚本语法守门各自负责）
             continue
@@ -106,12 +116,12 @@ def test_never_publish_team_files_are_absent_from_team_tree():
         return NEVER_PUBLISH_TEAM in [token.lower() for token in re.split(r"[-_.]", name)]
 
     present = []
-    for path in TEAM.rglob("*"):
-        rel = path.relative_to(TEAM)
-        if any(named_after_team(part) for part in rel.parts):
-            present.append(str(rel))
-        elif path.is_file() and str(rel) in NEVER_PUBLISH_TEAM_FILES:
-            present.append(str(rel))
+    for rel in _tracked_team_files():
+        parts = Path(rel).parts
+        if any(named_after_team(part) for part in parts):
+            present.append(rel)
+        elif rel in NEVER_PUBLISH_TEAM_FILES:
+            present.append(rel)
     assert present == [], f"不分发的团队文件出现在分发副本里：{sorted(present)}"
 
 
@@ -127,5 +137,5 @@ def test_team_word_only_in_allowlisted_files_with_pinned_counts():
 
 
 def test_team_tree_has_no_stale_backup_copies():
-    stale = [str(path.relative_to(REPO)) for path in TEAM.rglob("*") if STALE_COPY.search(path.name)]
+    stale = [rel for rel in _tracked_team_files() if STALE_COPY.search(Path(rel).name)]
     assert stale == [], f"同步工具留下的陈旧备份副本出现在分发副本里：{stale}"
