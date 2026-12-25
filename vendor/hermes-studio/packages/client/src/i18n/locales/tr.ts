@@ -33,6 +33,27 @@ const writeApprovalMessages = {
 }
 
 export default {
+  codeReview: {
+    title: "İncele",
+    previous: "Önceki dosya",
+    next: "Sonraki dosya",
+    viewed: "İncelendi",
+    fileNote: "Dosya yorumu",
+    partial: "Değişiklik kaydı eksik. Bazı dosya veya satırlar görünmeyebilir.",
+    oldLine: "Eski satır {line}",
+    newLine: "Yeni satır {line}",
+    noteAt: "Yorum ekle · {location}",
+    placeholder: "Değişiklik önerin…",
+    done: "Bitti",
+    comments: "Yorumlar ({count})",
+    hint: "Yorum için satır numarasına tıklayın",
+    insert: "Sohbete ekle",
+    ask: "Ajandan inceleme iste",
+    wrongSession: "İlk sohbete dönüp tekrar deneyin.",
+    inserted: "Taslağa eklendi. Göndermeden önce kontrol edin.",
+    feedback: "Bu yorumları güncel kodla karşılaştır. Her maddeyi uygula ve doğrula. Atladığın önerileri gerekçelendir.",
+    request: "Bu dosyalardaki ilgili değişiklikleri düzenleme yapmadan incele. Hataları, gerilemeleri ve eksik testleri ara. Bulguları önem sırasına göre dosya, satır ve çözüm önerisiyle listele. Doğrulayamadığın noktaları belirt.",
+  },
   runtimeVersions: {
     transfer: {
       fallback: 'Geçici hatalarda diğer resmi kaynağa geç',
@@ -192,6 +213,15 @@ export default {
     computerUseTimeoutMs: 'Masaüstü işlemi zaman aşımı (ms)',
   },
   changelog: {
+    new_0_8_49_1: "Bire bir sohbette bu turun değişiklikleri dosya ve satır bazında incelenip yorumlar taslakta toplanabilir. Taslağa eklenmeyen yorumlar yenilemede silinir. (#4109)",
+    new_0_8_49_2: "Akış ve mesaj kaydı sırasında video oynatma korunur; başlıkla oynatma, duraklatma ve yeniden deneme yapılabilir. (#4110)",
+    new_0_8_49_3: "Klasör bırakıldığında uyarı gösterilir ve birlikte bırakılan dosyalar korunur; giriş alanının çevresine bırakılan dosyalar da alınır. (#4111, #4122)",
+    new_0_8_49_4: "Ctrl+N yeni sohbeti açar ve mevcut taslağı korur. (#4121)",
+    new_0_8_49_5: "Tamamlanan Codex turlarının işlenmesi iyileştirildi; kısa yanıtlar korunur ve gerçek hatalar ayrı gösterilir. (#4114)",
+    new_0_8_49_6: "AGY bire bir sohbette güvenli ekleme, belirli sürüm yerine çalışma zamanı Hook el sıkışmasıyla açılır. (#4115)",
+    new_0_8_49_7: "Yeni Bot bağımsız doğrulamalarında varsayılan toplam süre sınırı yoktur; mevcut görevler ve açık sınırlar korunur. (#4113)",
+    new_0_8_49_8: "Ekko Studio lisansı BSL 1.1 yerine MIT oldu; üçüncü taraf bileşenler kendi lisanslarını korur. (#4119)",
+    new_0_8_49_9: "Masaüstü tar bağımlılığı güvenlik düzeltmeleriyle 8.0.2 sürümüne güncellendi. (#4120)",
     new_0_8_48_1: "Hermes Runtime ve Web UI indirmeleri kesinti sonrası devam etmeyi, hız sınırlamasında yeniden denemeyi ve resmi kaynaklar arasında geçişi destekler; kaynak ve durum gösterilir. Özel kaynaklar otomatik değiştirilmez. (#4105)",
     new_0_8_48_2: "İstemci çevrimdışıyken Hermes arka plan sonucunun iletilememesi nedeniyle üst oturumun takılması düzeltildi. Başlatma başarısız olursa bağlam korunur ve yeniden denenir. (#4093)",
     new_0_8_48_3: "APIKey varsayılan sunucusu ai.api.tm olarak değiştirildi. Eski ayarlar başlangıçta yedeklenip taşınır; anahtarlar ve diğer sağlayıcılar korunur. (#4094)",
@@ -842,7 +872,7 @@ export default {
     emptyState: 'Hermes Aracısı ile bir sohbet başlatın', emptyStateAgent: '{agent} ile bir sohbet başlatın', viewOlderInHistory: 'Geçmişteki eski mesajları görüntüle',
     scrollToBottom: 'En alta kaydır', forkedFrom: 'Şuradan çatallandı:', previousLastMessage: 'Önceki son mesaj', cliEmptyState: 'Bir CLI sohbet oturumu başlatın',
     outlineTitle: 'Konuşma özeti', outlineEmpty: 'Konuşma içeriği yok', outlineUserQuestion: 'Kullanıcı sorusu',
-    inputPlaceholder: 'Mesaj yazın... (Göndermek için Enter, yeni satır için Shift+Enter)', inputPlaceholderMobile: 'Mesaj yazın...', removeAttachment: '{name} ekini kaldır', dropFilesHint: 'Eklemek için dosyaları bırakın', inputHeightResizeHint: 'Sohbet giriş alanını yeniden boyutlandırmak için sürükleyin. Sıfırlamak için çift tıklayın.',
+    inputPlaceholder: 'Mesaj yazın... (Göndermek için Enter, yeni satır için Shift+Enter)', inputPlaceholderMobile: 'Mesaj yazın...', removeAttachment: '{name} ekini kaldır', dropFilesHint: 'Eklemek için dosyaları bırakın', foldersNotAttachable: 'Klasörler eklenemez: {names}', inputHeightResizeHint: 'Sohbet giriş alanını yeniden boyutlandırmak için sürükleyin. Sıfırlamak için çift tıklayın.',
     contextRemaining: 'kaldı', contextClickToEdit: 'Bağlam uzunluğunu düzenlemek için tıklayın', contextEditTitle: 'Bağlam uzunluğunu düzenle',
     contextEditDesc: 'Mevcut model için bağlam uzunluğu sınırını belirleyin (jeton cinsinden)', contextEditPlaceholder: 'Bağlam uzunluğunu girin',
     contextEditSave: 'Kaydet', contextEditCancel: 'İptal', contextEditInvalid: 'Lütfen geçerli bir bağlam uzunluğu girin', contextEditSuccess: 'Bağlam uzunluğu güncellendi', contextEditFailed: 'Güncelleme başarısız oldu',

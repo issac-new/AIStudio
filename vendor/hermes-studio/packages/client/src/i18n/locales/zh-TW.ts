@@ -7,6 +7,27 @@ import { themeAppearanceMessages } from '../theme-appearance-locales'
 import { socialMessagesZhTw } from '../social-messages'
 
 export default {
+  codeReview: {
+    title: "審查",
+    previous: "上一個檔案",
+    next: "下一個檔案",
+    viewed: "已審閱",
+    fileNote: "檔案註解",
+    partial: "本輪變更記錄不完整，部分檔案或程式碼可能未顯示。",
+    oldLine: "原第 {line} 行",
+    newLine: "新第 {line} 行",
+    noteAt: "註解{location}",
+    placeholder: "填寫修改建議…",
+    done: "完成",
+    comments: "{count} 則註解",
+    hint: "點擊行號新增註解",
+    insert: "將註解加入輸入框",
+    ask: "請 Agent 審查",
+    wrongSession: "請回到原對話後重試。",
+    inserted: "已加入輸入框，確認後傳送。",
+    feedback: "請對照目前的程式碼確認以下審查意見，逐項修改並驗證。請說明未採納的意見及原因。",
+    request: "請以唯讀方式審查以下檔案的相關變更，檢查邏輯錯誤、回歸風險與缺少的測試。依嚴重程度列出問題，附檔案、行號與修正建議。請註明不確定之處，暫不修改檔案。",
+  },
   starInvitation: {
     title: "願意給 Ekko Studio 一個 Star 嗎？",
     body: "如果 Studio 幫上了忙，歡迎在 GitHub 上給專案點個 Star，讓更多人發現它。",
@@ -1338,6 +1359,7 @@ export default {
     inputPlaceholderMobile: '輸入訊息...',
     removeAttachment: '移除附件 {name}',
     dropFilesHint: '放開以新增附件',
+    foldersNotAttachable: '無法附加資料夾：{names}',
     inputHeightResizeHint: '拖曳調整聊天輸入框高度，雙擊可恢復自動高度。',
     slashCommandArgs: {
       message: '<訊息>',
@@ -4037,6 +4059,15 @@ export default {
 
   // 更新日誌
   changelog: {
+    new_0_8_49_1: "單聊可逐檔、逐行審查本輪變更並彙整批註至草稿；未轉入草稿的批註會在重新整理後清除。 (#4109)",
+    new_0_8_49_2: "串流回覆及訊息儲存時保留影片播放狀態，標題可播放、暫停及重試。 (#4110)",
+    new_0_8_49_3: "拖放資料夾時顯示提示並保留同時拖入的檔案；輸入框周圍空白區域也可接收檔案。 (#4111, #4122)",
+    new_0_8_49_4: "Ctrl+N 開啟新增聊天頁，並保留已開啟頁面中的草稿。 (#4121)",
+    new_0_8_49_5: "改善 Codex 已完成回合的結算，保留串流短回覆並獨立顯示實際錯誤。 (#4114)",
+    new_0_8_49_6: "AGY 單聊安全插入改依執行階段 Hook 握手啟用，不再限制特定版本。 (#4115)",
+    new_0_8_49_7: "新建 Bot 獨立驗收預設不設總時限；既有任務及明確設定的時限不變。 (#4113)",
+    new_0_8_49_8: "Ekko Studio 由 BSL 1.1 改用 MIT 授權，第三方元件保留各自授權。 (#4119)",
+    new_0_8_49_9: "桌面端 tar 相依套件更新至 8.0.2，包含安全修正。 (#4120)",
     new_0_8_48_1: "Hermes Runtime 與 Web UI 下載支援斷線續傳、限流重試及官方來源回退，並顯示實際來源和重試狀態；自訂來源不會自動回退。 (#4105)",
     new_0_8_48_2: "修正客戶端離線時 Hermes 背景任務回傳失敗可能導致父會話卡住的問題，啟動失敗後會保留上下文並重試。 (#4093)",
     new_0_8_48_3: "APIKey 預設上游切換至 ai.api.tm，舊設定啟動時備份並遷移，保留金鑰及其他服務商設定。 (#4094)",

@@ -7,6 +7,27 @@ import { themeAppearanceMessages } from '../theme-appearance-locales'
 import { socialMessagesFr } from '../social-messages-locales'
 
 export default {
+  codeReview: {
+    title: "Relecture",
+    previous: "Fichier précédent",
+    next: "Fichier suivant",
+    viewed: "Vu",
+    fileNote: "Commenter le fichier",
+    partial: "Modifications incomplètes. Des fichiers ou des lignes peuvent manquer.",
+    oldLine: "Ancienne ligne {line}",
+    newLine: "Nouvelle ligne {line}",
+    noteAt: "Commenter · {location}",
+    placeholder: "Proposer une modification…",
+    done: "Terminé",
+    comments: "Commentaires ({count})",
+    hint: "Cliquez sur un numéro de ligne pour commenter",
+    insert: "Ajouter au chat",
+    ask: "Demander une relecture",
+    wrongSession: "Revenez au chat d’origine et réessayez.",
+    inserted: "Ajouté au brouillon. Vérifiez avant l’envoi.",
+    feedback: "Vérifie ces commentaires par rapport au code actuel. Traite et valide chaque point. Justifie les suggestions écartées.",
+    request: "Relis les modifications pertinentes de ces fichiers sans les modifier. Recherche les bogues, les régressions et les tests manquants. Classe les problèmes par gravité avec fichier, ligne et correction proposée. Indique les points non vérifiés.",
+  },
   starInvitation: {
     title: "Envie de donner une étoile à Ekko Studio ?",
     body: "Si Studio vous a été utile, une étoile sur GitHub aidera d’autres personnes à découvrir le projet.",
@@ -1322,6 +1343,7 @@ export default {
     inputPlaceholderMobile: 'Tapez un message...',
     removeAttachment: 'Retirer la pièce jointe {name}',
     dropFilesHint: 'Déposez les fichiers à joindre',
+    foldersNotAttachable: 'Impossible de joindre des dossiers : {names}',
     inputHeightResizeHint: 'Faites glisser pour changer la hauteur du champ de chat, double-cliquez pour reinitialiser.',
     slashCommandArgs: {
       message: '<message>',
@@ -3675,6 +3697,15 @@ jobTriggered: 'Job declenche',
   },
 
   changelog: {
+    new_0_8_49_1: "En discussion individuelle, examinez les changements par fichier et par ligne et regroupez les commentaires dans le brouillon. Les commentaires non ajoutés disparaissent au rechargement. (#4109)",
+    new_0_8_49_2: "La lecture vidéo est conservée pendant le flux et l’enregistrement ; le titre permet de lire, mettre en pause et réessayer. (#4110)",
+    new_0_8_49_3: "Le dépôt de dossiers affiche un avertissement et conserve les fichiers associés ; les fichiers déposés autour du champ sont aussi acceptés. (#4111, #4122)",
+    new_0_8_49_4: "Ctrl+N ouvre une nouvelle discussion et conserve le brouillon existant. (#4121)",
+    new_0_8_49_5: "Les tours Codex terminés sont mieux traités : les réponses courtes sont conservées et les erreurs réelles affichées séparément. (#4114)",
+    new_0_8_49_6: "L’insertion sûre AGY en discussion individuelle dépend du dialogue du Hook plutôt que d’une version précise. (#4115)",
+    new_0_8_49_7: "Les nouvelles validations indépendantes Bot n’ont plus de délai global par défaut ; les tâches existantes et délais explicites sont conservés. (#4113)",
+    new_0_8_49_8: "Ekko Studio passe de BSL 1.1 à MIT ; les composants tiers conservent leurs licences. (#4119)",
+    new_0_8_49_9: "La dépendance tar du bureau passe à 8.0.2 avec des correctifs de sécurité. (#4120)",
     new_0_8_48_1: "Les téléchargements de Hermes Runtime et de l’interface Web peuvent reprendre après interruption, réessayer après limitation et changer de source officielle. La source et l’état sont affichés ; les sources personnalisées ne basculent pas automatiquement. (#4105)",
     new_0_8_48_2: "Correction du blocage de la session parente lorsque le retour d’une tâche Hermes échouait hors ligne. Les démarrages échoués conservent le contexte et sont réessayés. (#4093)",
     new_0_8_48_3: "Le serveur APIKey par défaut devient ai.api.tm. Les anciens réglages sont sauvegardés et migrés au démarrage, en conservant les clés et les autres fournisseurs. (#4094)",
