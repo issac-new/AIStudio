@@ -2,7 +2,7 @@
 name: redteam-ssrf
 description: "SSRF 服务端请求伪造测试 — 基础/盲 SSRF、协议走私、中外云元数据（AWS/GCP/Azure/阿里/腾讯）、Flask/Django/DRF/Next.js 框架级 sink 表、探测载荷四模块、白盒 grep 清单。Use when 授权测试中验证服务端可控 URL 请求、云元数据泄露或白盒定位 SSRF sink；不含 XXE/CSRF/防御侧审计。"
 version: 1.1.0
-author: Hermes Agent (inspired by VulnClaw redteam-ssrf-detail-pack)
+author: Hermes Agent (inspired by VulnClaw redteam-ssrf-detail-pack; v1.1.0 框架 sink 库来自 <gap-id>)
 license: MIT
 metadata:
   hermes:
@@ -11,11 +11,11 @@ metadata:
 
 # SSRF 服务端请求伪造测试
 
-> **版本**: v1.1.0（2026-12-02）。v1.0.0 通用流程保留；本版新增框架级 sink 表、中外云元数据端点补全、探测载荷四模块、白盒 grep 清单。
+> **版本**: v1.1.0（2026-12-02，<gap-id> / <card-id>）。v1.0.0 通用流程保留；本版新增框架级 sink 表、中外云元数据端点补全、探测载荷四模块、白盒 grep 清单。
 > **来源**: 触发源为 FreeBuf《SSRF 漏洞的跨框架利用：从 Flask 到 Next.js》（2026-11-12，二手转述）。全部框架断言已对官方文档/OWASP 复核；仅原文实验数字保留「原文实验值、未独立复现」标注。
 > **markings**: TLP:GREEN/CLEAR
 > **占位符**: TARGET=授权测试目标；ATTACKER-BOX=测试方自控的回调/重定向主机。所有载荷仅限授权环境执行。
-> **证据标签**: [官方]=厂商官方文档（随文附 URL）；[OWASP]=OWASP SSRF Prevention Cheat Sheet；[原文]=FreeBuf 原文转述或实验值，未独立复现；[社区]=社区资料（PayloadsAllTheThings）。复核日期 2026-12-02。
+> **证据标签**: [官方]=厂商官方文档（随文附 URL）；[OWASP]=OWASP SSRF Prevention Cheat Sheet；[原文]=FreeBuf 原文转述或实验值，未独立复现；[社区]=社区资料（PayloadsAllTheThings）。复核 2026-12-02 初版；2026-12-22 收口复验 13 个断言域全绿（9 项缓存命中、4 项新鲜核验、requests 双通道），存档于 hack-exploit profile cache/web/。
 
 ## 触发条件 / When to Use
 
@@ -224,7 +224,7 @@ curl "http://169.254.169.254/latest/meta-data/" -H "X-aws-ec2-metadata-token: <T
 
 ### 模块二：定时端口探测
 
-判据（尚未实测，判据为方法论设计；TCP 三态为标准行为）：
+判据（本卡未实测，判据为方法论设计；TCP 三态为标准行为）：
 
 - closed：RST 快速返回 → 应用报「连接拒绝」类错误，耗时短
 - open 且协议握手前静默（Redis 6379、Mongo 27017、MySQL 3306）：连接建立后无数据 → 挂起/超时

@@ -208,6 +208,10 @@ PRESERVE_KEYS = ["mcp_servers", "platform_toolsets", "known_plugin_toolsets",
                  "_left_core_installed", "_left_core_scoped", "action_gate",
                  "hooks", "telemetry"]
 
+# 主动建议定时任务的开关（上游 cron.proactive）的团队默认值。带引号是必须的：不带引号的 off
+# 会被 YAML 1.1 读成布尔假。规格 2026-12-25-team-cron-proactive-off。
+CRON_PROACTIVE = "off"
+
 
 def load_env_common(path: Path) -> dict[str, str]:
     env = {}
@@ -355,6 +359,13 @@ def generate_config_yaml(profile_name: str, profile_cfg: dict, existing_cfg: dic
     cfg["approvals"] = approvals_cfg if approvals_cfg else {
         "mode": "manual",
     }
+    # cron 段必须显式写出主动建议定时任务的开关：上游 v1.1.0 起 cron.proactive 未设即开，
+    # 本生成器只写覆盖项，不写这一项等于跟着上游默认走；而且重新生成时不在产物里的键会被冲掉，
+    # 手补进 config.yaml 的会在下一次生成后丢失。profiles.yaml 里档位的 cron 声明优先，
+    # 其次 shared_config.cron；两处都没写 proactive 时取 CRON_PROACTIVE。
+    cron_cfg = dict(profile_cfg.get("cron") or shared.get("cron") or {})
+    cron_cfg.setdefault("proactive", CRON_PROACTIVE)
+    cfg["cron"] = cron_cfg
     # Auxiliary tasks (title/compression/session_search/web_extract/vision/approval):
     # REQUIRED for k3-main profiles — api.kimi.com/coding speaks Anthropic wire only,
     # aux defaulting to main provider → OpenAI-format → HTTP 404. Pin to damoxing.

@@ -121,13 +121,13 @@ curl -sS http://127.0.0.1:8650/health 2>/dev/null | head -5
 ps aux | grep -E 'hermes.*gateway|hermes.*agent' | grep -v grep | head -10
 
 # 查看 9 板任务总数
-for b in swarm hack product ops eda platform [已移除] aiteam pay data; do
+for b in swarm hack product ops platform [已移除] aiteam pay data; do
   cnt=$(sqlite3 ~/.hermes/kanban/boards/$b/kanban.db "SELECT count(*) FROM tasks;" 2>/dev/null)
   echo "$b: $cnt tasks"
 done
 
 # 9 板状态分组（看哪块板有 done 卡堆积/ready 排队）
-for b in swarm hack product ops eda platform [已移除] aiteam pay data; do
+for b in swarm hack product ops platform [已移除] aiteam pay data; do
   echo "== $b =="
   sqlite3 ~/.hermes/kanban/boards/$b/kanban.db \
     "SELECT status, count(*) FROM tasks GROUP BY status" 2>/dev/null
@@ -164,7 +164,7 @@ sqlite3 ~/.hermes/kanban/boards/<slug>/kanban.db \
 hermes kanban --board <slug> watch --interval 0.5 &
 ```
 
-**判级**：能补 watcher 是基础设施修复（推荐根治）；逐张 `unblock` 无效——watcher 缺席时 unblock 后仍没人认领。watcher 缺席的常见原因：板新建后没拉 watcher、机器重启后 launchd/裸进程没自动带起。本机实测：36 块板全有 watcher，唯独某板缺席，补起后该板积压卡下一 tick 被认领。详细分诊见 `kanban-task-pickup-diagnosis`（default profile，跨 profile patch 走 `hermes -p default` 或直接编辑源文件）。
+**判级**：能补 watcher 是基础设施修复（推荐根治）；逐张 `unblock` 无效——watcher 缺席时 unblock 后仍没人认领。watcher 缺席的常见原因：板新建后没拉 watcher、机器重启后 launchd/裸进程没自动带起。watcher 缺席可能是全机的——裸进程 watcher 不跨机器重启，重启后所有板同时没人认领；动手前先 `ps -eo args | grep -oE "kanban --board [a-z-]+ watch" | sort -u` 看全貌，别拿「其他板的卡在动」当 watcher 在岗的旁证。补起后积压卡下一 tick 被认领。详细分诊见 `kanban-task-pickup-diagnosis`（default profile，跨 profile patch 走 `hermes -p default` 或直接编辑源文件）。
 
 ## 能力图与并行波次（Graph Engineering 机制，派卡前用）
 ```bash
@@ -281,6 +281,10 @@ sqlite3 file:$HOME/.hermes/kanban/boards/<slug>/kanban.db \
 hermes kanban --board data unblock t_xxx    # blocked → ready（父门控自动判定）/ todo
 hermes kanban --board data archive t_xxx    # 归档（同族合一处置、终态收档用）；归档前先 kanban_comment 留处置依据
 
+# 改派（kanban_* 工具层无 reassign/assign 动作）：reassign 自带 reclaim 适配 running 卡；改派保留评论、卡回 ready 下一 tick 拾取
+hermes kanban --board <slug> reassign t_xxx <profile>     # 围栏板改派必选围栏内 profile（board.json profile_scope）
+hermes kanban --board <slug> reclaim t_xxx                # 仅释放 worker claim 不改派
+
 # 自持卡收尾：kanban_complete 工具对 claim_lock=本会话自身 gateway 的卡也拒（报 live worker claim，
 # 工具参数无 expected_run_id）→ 直接走 CLI --force 收；收前可查 claim 归属判定是否 self-claim
 sqlite3 ~/.hermes/kanban/boards/<slug>/kanban.db "SELECT id,status,claim_lock FROM task_runs WHERE task_id='t_xxx' ORDER BY id DESC LIMIT 1;"
@@ -289,7 +293,7 @@ sqlite3 ~/.hermes/kanban/boards/<slug>/kanban.db "SELECT id,status,claim_lock FR
 
 # kanban_* 工具层（kanban_comment/kanban_show/kanban_complete）只收 task_id、无 board 参数——
 # 卡不在默认解析板时一律报 "unknown task/id"，这是板路由错位、不是卡不存在。先扫板定位再走 CLI：
-for b in swarm hack product ops eda platform [已移除] aiteam pay data; do
+for b in swarm hack product ops platform [已移除] aiteam pay data; do
   r=$(sqlite3 $HOME/.hermes/kanban/boards/$b/kanban.db "SELECT id,status FROM tasks WHERE id='<tid>'" 2>/dev/null)
   [ -n "$r" ] && echo "$b: $r"
 done

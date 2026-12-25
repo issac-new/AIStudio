@@ -49,11 +49,14 @@ for LOG in "${LOGS[@]}"; do
 done
 
 if [ "$N" -gt 0 ]; then
-  echo "🔔 STALE_BACKUP 备份失效告警：检出 ${N} 条未消费标记行（$(date '+%F %T')）"
-  echo "----------"
-  printf '%s' "$ALERT"
-  echo "----------"
-  echo "含义：备份 push/演练链路报失效。runbook：查 tupang-auto-push.log 尾部与 dr-drill 最新报告（workspace YOURWORKBENCH/gap_workspaces/）。"
+  # ---- 告警文本组装（<card-id>：先入 MSG 变量供微信腿与 stdout 双消费）----
+  MSG="$(printf '🔔 STALE_BACKUP 备份失效告警：检出 %s 条未消费标记行（%s）\n----------\n%s----------\n含义：备份 push/演练链路报失效。runbook：查 tupang-auto-push.log 尾部与 dr-drill 最新报告（workspace <nightly-loop-repo>/gap_workspaces/）。\n' "$N" "$(date '+%F %T')" "$ALERT")"
+  # ---- 微信腿（<card-id>）：原 cron deliver=weixin 卫星通道不可服务 + SMTP 邮件腿同断
+  #      （~/.hermes/.env EMAIL_* 全注释）→ 微信直发腿为唯一活通道。失败不阻断 stdout/rc。----
+  printf '%s' "$MSG" | /Users/YOURNAME/.hermes/hermes-agent/.venv/bin/python \
+    /Users/YOURNAME/.hermes/profiles/ops-sre/scripts/weixin_alert_send.py "stale-backup-consumer" \
+    || echo "[weixin-leg] FAILED rc=$? — 告警全文仍在本 stdout" >&2
+  printf '%s' "$MSG"
 
   # ---- 邮件腿：同一告警文本同步发 SMTP（失败不阻断 stdout 投递主路径）----
   python3 - "$ALERT" <<'PYEOF' 1>&2

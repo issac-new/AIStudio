@@ -73,7 +73,7 @@ SKIP <case> | reason: <环境缺什么> | detected_at: <时间>
 
 ### 6. 四态门验收纪律（双态→四态扩展，2026-11-14 增 v1.1.0）
 
-> 来源：addyosmani/agent-skills（四态门验收纪律）。上游锚：skills/constraint-driven-development/SKILL.md:189-191,310 + PR #694（commits ba3d99e/afcafdf）。
+> 来源：addyosmani/agent-skills 增量调研必吸收项 A1（四态门验收纪律）。上游锚：skills/constraint-driven-development/SKILL.md:189-191,310 + PR #694（commits ba3d99e/afcafdf）。
 
 板斧 1「双态 fixture」的完整形态是**四态**。称某条规则 enforced 前，用真实 CI 命令把四种状态各跑一遍：
 
@@ -90,7 +90,7 @@ SKIP <case> | reason: <环境缺什么> | detected_at: <时间>
 
 ### 7. 周测回放基准（card week bench）——2026-11-17 增 v1.2.0
 
-> 来源: ForeactLabs/OpenExecutive（原 SenteLabsAI）。上游锚: `tests/integration/test_card_week.py:1-60`（模块 docstring 即机制定义，#876@02fee325）+ `tests/fixtures/card_week.json`（503 行 9 事件，#878@bf9ed75f 补文案按钮断言）；HEAD=223fd38d（2026-11-17）。
+> 来源: ForeactLabs/OpenExecutive（原 SenteLabsAI）增量调研必吸收 N1。上游锚: `tests/integration/test_card_week.py:1-60`（模块 docstring 即机制定义，#876@02fee325）+ `tests/fixtures/card_week.json`（503 行 9 事件，#878@bf9ed75f 补文案按钮断言）；HEAD=223fd38d（2026-11-17 调研 <card-id>，报告 §4.1 M 类）。
 
 双态/四态 fixture 验的是**单条规则**的拒绝力/放行力；周测回放验的是**整套系统过全管线**的行为。形态四步：
 

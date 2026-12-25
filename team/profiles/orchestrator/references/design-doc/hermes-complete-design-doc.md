@@ -330,7 +330,7 @@ flowchart LR
 六维之上的四条结构规律（全部实测支撑）：
 
 1. **知识深度梯度**（②，挂载数 2026-11-28 复测）：hack（462/651）> orchestrator（407）> swarm（378-384）> 中层 pay/data/ops/platform（354-369，已趋同）> product/aiteam（28-29）——与「安全全链路 > 编排+研发主力 > 领域交付 > 轻研究」的编制定位吻合；中层趋同源于 10-18/19 技能供给轮（§4.38）把基座类目铺平，data 3 岗另以整目录符号链接共享 pay-infra 挂载（2026-09-04 起，data-infra 实测与 pay-infra 同 369）。
-2. **协议挂接深度与风险正相关**（④）四层拓扑：全员公约层（four-lenses+language-standard，在册 27/27；全磁盘 SOUL 44/53）→ 主干协议层（output-contract 44、ontology 在册 27/27）→ wide 层（exit-protocol 33）→ 域专属层（constraint-policy 仅 hack×4）。口径说明：11-17 三域网关岗退役后全磁盘 SOUL 53 份 = 在册 27 + 域外编制 22（eda/<private-domain> 等，不入本文档口径）+ 运行态临时 profile 4（skill-eval 技能评测沙盒 3 个（2026-11-23/25 建）+ 小程序收银 agent 1 个，不入编制）。
+2. **协议挂接深度与风险正相关**（④）四层拓扑：全员公约层（four-lenses+language-standard，在册 27/27；全磁盘 SOUL 44/53）→ 主干协议层（output-contract 44、ontology 在册 27/27）→ wide 层（exit-protocol 33）→ 域专属层（constraint-policy 仅 hack×4）。口径说明：11-17 三域网关岗退役后全磁盘 SOUL 53 份 = 在册 27 + 域外编制 22（<private-domain> 等，不入本文档口径）+ 运行态临时 profile 4（skill-eval 技能评测沙盒 3 个（2026-11-23/25 建）+ 小程序收银 agent 1 个，不入编制）。
 3. **编排型 vs 执行型 SOUL 分野**（⑤）：编排型「表+规则」短而引用密；执行型「循环+清单」长而自含（worker-coder 51 处协议引用为最）。知识外置方向一致：新域知识下沉 _shared/knowledge 或 skill，SOUL 保精简。
 4. **脚本机制四类设计模式**（③）：度量采集只读零副作用；门禁 fail-closed+退出码契约；夜间自动化幂等+断点续跑；看门狗周期巡检走 sanctioned 通道+交叉互检。
 
@@ -1839,7 +1839,7 @@ flowchart LR
 
 **领域调研雷达实现**（脚本在 `~/.hermes/scripts/`，工作目录 `<nightly-loop-repo>/`）：
 
-- 域间错峰 30s 单循环串行：统一夜间 loop 内 `for dom in hack eda pay aiteam data ops platform product` 逐域跑 `domain_nightly.sh <dom>`（v4.0 折入后无独立 cron 时点）；域→岗派工映射（2026-11-20 随网关合并修正，<nightly-loop-repo> `scripts/domain_nightly.py` + `gap_register.py` 双件同改）：hack→hack-auditor、pay→pay-fintech、aiteam→aiteam-scout、data→data-arch、ops→ops-sre、platform→platform-ontology-curator、product→product-researcher、eda→eda-ai（域外编制）；<private-domain> 走独立 `k12_nightly_daily.sh`→<private-domain>-orchestrator（独立网关编制保留）；tech 走主管道主雷达→platform-skill-miner。派工判据：open 且（high 或 medium 积压 >7 天）的差距 → 建 ready 卡，每次运行上限 3 张。
+- 域间错峰 30s 单循环串行：统一夜间 loop 内 `for dom in hack pay aiteam data ops platform product` 逐域跑 `domain_nightly.sh <dom>`（v4.0 折入后无独立 cron 时点）；域→岗派工映射（2026-11-20 随网关合并修正，<nightly-loop-repo> `scripts/domain_nightly.py` + `gap_register.py` 双件同改）：hack→hack-auditor、pay→pay-fintech、aiteam→aiteam-scout、data→data-arch、ops→ops-sre、platform→platform-ontology-curator、product→product-researcher；<private-domain> 走独立 `k12_nightly_daily.sh`→<private-domain>-orchestrator（独立网关编制保留）；tech 走主管道主雷达→platform-skill-miner。派工判据：open 且（high 或 medium 积压 >7 天）的差距 → 建 ready 卡，每次运行上限 3 张。
 - **运行态注（2026-12-02）**：夜间 Loop 当日经历「用户裁决停止 → 同日反转恢复（v4.2）」：launchd enabled、看门狗 922320a901e3 active、白名单已回挂；剩余一步 `launchctl bootstrap` 注册入口须用户 iTerm 侧执行（守卫 #30719 禁 agent 侧代跑）——用户裁决边界，agent 侧只报状态不动 launchd。
 - 管道四件：`domain_nightly.py`（域雷达抓取，DOMAINS dict 配置 50 个源分十域，官方机构与行业媒体两级混编，中文+英文双关键词表，`strip_html` 两轮剥标签防穿透）；`radar_llm.py`（全管线唯一 LLM 咽喉，免费窗内自动切 zcode 零额度通道、一次失败即回退计费路径，zcode 通道探针前置）；`build_domain_report.py`（LLM 域分析师 → Markdown → pandoc → PDF）；`send_report_email.py`（邮件兜底通道）。
 - 闭环三步实现：`domain_closure.py` 的 `sync`（高分条目登记 `gap_register.yaml`，同日同域上限 3 条、内容指纹后缀防撞）→ `dispatch`（severity=high 未派工差距自动建卡到域板+域 assignee，幂等键防重，`--created-by gap-register` 结构化署名——<gap-id> 起补齐：此前缺省署名 user 致 10 板 197 张夜间卡与真人卡混署，审计无法回答「谁请求的」；历史卡无 CLI 回填通道，归属可从卡体「来源：夜间深度调研自动登记」段恢复）→ `docsync`（done 且有 resolved_fix 的差距回写外置台账 `gap-closure-ledger.md`，锚点防重）；另有 `docsync_catchup.sh` 每日 08:00 对全部域补跑一遍，两条触发路径均幂等。
@@ -2729,7 +2729,7 @@ flowchart LR
 
 ### 4.38 技能供给中央事实源与跨机同步（skill-provisioning + Windows 拉取侧，2026-10-18/19）
 
-> 来源：三处同源映射（skill-catalog 文档 / mx-lib 硬编码 / skillgov 死声明）收编为一（commit 0f40e34），后续演进为中央仓事实源 + Windows 侧计划任务拉取（commits a398b69/c08240d/7542d3a/ac60c3c，远程 /Users/YOURNAME/lab/hermes-shared.git 双向同步）。
+> 来源：三处同源映射（skill-catalog 文档 / mx-lib 硬编码 / skillgov 死声明）收编为一（commit 0f40e34），后续演进为中央仓事实源 + Windows 侧计划任务拉取（commits a398b69/c08240d/7542d3a/ac60c3c，远程 /Volumes/YOURVOLUME/home-lab/hermes-shared.git 双向同步）。
 
 **机制核心：「每个角色该挂哪些 skill」此前有三处说法，任何一处漂移即三口径打架；收编为 `_shared/skill-provisioning.json` 单一事实源（role match → skills 清单 + 源 note），Windows 侧用计划任务每日 06:40 拉取并回传能力上报。** 同轮完成无源裁决批：11 个唯一 skill 名无来源定性的清零（2 个补源入 host 全局、9 个移除——目录名误判/profile 自建/sim 专属/catalog 愿景名，裁决明细入 note 字段）；skill-catalog.md 降级为只读参考件（期望源已收敛中央仓）。
 
@@ -3151,7 +3151,7 @@ flowchart LR
 
 | 术语 | 大白话定义 | 说明 |
 |---|---|---|
-| **agent / profile** | 一个有自己名字、工具、记忆和「岗位说明书」的 AI 员工 | 每个配置目录（如 `worker-coder`）就是一个 profile；本文档中两词同义，在册共 27 个（另有域外编制 eda/<private-domain> 等不入本文档口径） |
+| **agent / profile** | 一个有自己名字、工具、记忆和「岗位说明书」的 AI 员工 | 每个配置目录（如 `worker-coder`）就是一个 profile；本文档中两词同义，在册共 27 个（另有域外编制 <private-domain> 等不入本文档口径） |
 | **orchestrator** | 总调度台（前台+派单员），自己不动手干活 | 唯一接收外部消息的入口；只决定「谁来做」，不做「怎么做」（§3.1） |
 | **worker** | 干实际活的 agent（写代码/调研/测试/渗透/清算合规等） | 8 个团队共 26 个 worker + 1 个 orchestrator = 27 |
 | **团队（team）** | 一组同一领域的 worker，如 hack（安全攻防）、pay（支付清算）、swarm（基座研发） | 共 8 个团队；同团队共享记忆库、共用工位纪律 |

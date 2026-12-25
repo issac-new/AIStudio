@@ -208,3 +208,5 @@ clearances:
   - TLP:CLEAR
 _left_core_installed:
   - langfuse
+cron:
+  proactive: 'off'

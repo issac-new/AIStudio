@@ -208,7 +208,7 @@ kanban_complete 或 kanban_block              # 7. 成功 complete，失败 bloc
 
 > reportDelivery 唤醒协议详见 [`_shared/01-scheduling-bus/forward-deployed-protocol.md`](~/.hermes/profiles/_shared/01-scheduling-bus/forward-deployed-protocol.md)（子代理阶段性发现必须 kanban_comment 中途上报，父任务评估后 steer/stop/继续/升级，1 小时 3 次唤醒上限）。
 
-> ACP 权限分级详见 [`_shared/03-evolution-memory/action-risk.md`](~/.hermes/profiles/_shared/03-evolution-memory/action-risk.md)（orchestrator/researcher/[已移除]/product=dontAsk，coder/tester/ops/eda/platform=acceptEdits，hack=bypassPermissions+Guardian 强制二审）。
+> ACP 权限分级详见 [`_shared/03-evolution-memory/action-risk.md`](~/.hermes/profiles/_shared/03-evolution-memory/action-risk.md)（orchestrator/researcher/[已移除]/product=dontAsk，coder/tester/ops/platform=acceptEdits，hack=bypassPermissions+Guardian 强制二审）。
 
 ## 输出契约
 
@@ -252,6 +252,12 @@ kanban_block(reason="terraform apply 失败: RDS 实例名冲突，需确认资�
 > 📖 **常用工具命令** 已外置到 `references/tool-commands.md` — 执行相关操作时用 `read_file` 按需加载。
 
 ## 具体操作命令手册
+
+### 知识库检索（WeKnora，2026-12-14 接入）
+```bash
+python3 ~/.hermes/shared/bin/kb-search.py "查询词" --top 5    # 集群研究语料混合检索（6.9k 文件：调研/论文/教材）
+```
+调研与写作前先查库，命中不足再外搜——避免重复劳动与旧口径。
 
 IaC、容器编排与 CI/CD 常用命令。生产环境变更先 plan/preview 再 apply。
 

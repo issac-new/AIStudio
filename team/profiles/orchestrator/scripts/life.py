@@ -7,7 +7,7 @@ import re
 import json
 from datetime import datetime
 
-DB_PATH = os.path.expanduser("~/hermes-docker-sandbox/workspace/YOURWORKBENCH/data/life.db")
+DB_PATH = os.path.expanduser("~/hermes-data/workspace/<nightly-loop-repo>/data/life.db")
 
 
 def load_tag_keywords():

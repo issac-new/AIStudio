@@ -88,7 +88,7 @@ Use a SINGLE `memory` call with an `operations` array. This is atomic — the ch
 
 ```
 memory(target="memory", operations=[
-  {action: "replace", old_text: "long verbose entry...", content: "compressed entry"},
+  {action: "patch", old_text: "long verbose entry...", content: "compressed entry"},
   {action: "remove", old_text: "stale TODO entry"},
   {action: "remove", old_text: "duplicated entry that's in USER.md"},
   {action: "add", content: "new operational pit discovered this session"}
@@ -133,6 +133,7 @@ When deduplicating, keep the entry in the more appropriate file and remove from 
 
 - **条目内容禁含 § 字符**：MEMORY.md 用 § 作条目分隔符，内容里的章节引用符（`§7.3`）或带前缀的路径段都会撞分隔符把一条切成多条碎片（每片仍计字数且语义断裂）。章节引用写「7.3节」，路径写「同目录X.yaml」这类短形。污染入口不止一个，别枚举入口——防线是写后机械校验。
 - **写后必做 split-check**：批量写入后 read 磁盘文件按 § split，条目数必须等于预期条数；条目数变多=分隔符撞车碎片化，先合并复原再收工。memory 工具的 success 回执抓不住碎片。
+- **patch 是替换不是追加**：给现有条目补内容时 old_text 取条目尾部唯一小片段做锚点，content=「该片段原文+新增」；old_text 传整段而 content 只写新增，整段被替换成新增（旧内容静默销毁）。success 回执的 patched_entries_after 必须逐字核对旧内容仍在位再收工。
 - **Deleting without Hindsight verification**: If you remove an entry and Hindsight doesn't have the detail, it's gone. Always `hindsight_recall` before removing anything non-trivial.
 - **Keeping too much detail**: Model pricing, token quotas, deployment step-by-step, and cost analysis are all available in Hindsight. They waste MEMORY's every-turn injection budget.
 - **Keeping stale TODOs**: "Skill欠账" (skill debt) entries that reference completed work are task progress, not durable facts. Remove them.

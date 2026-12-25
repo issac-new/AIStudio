@@ -123,8 +123,16 @@ def main() -> int:
 
     problems: list[str] = []
 
-    if rc_g == 1:
-        problems.append("[L1 sha256台账] 检出漂移:")
+    if rc_g == 1 and rc_s == 1:
+        # 2026-12-16 语义对齐（v3.18 裁决落地）: 检出漂移且已版本化收编 = 设计动作,
+        # info 留痕不算故障。旧逻辑当晚 rc1 次日才绿，与 L2 的 11-08 修正不一致
+        # （每夜自然演进都会走 检出→收编→当晚rc1，12-04~12-16 连夜黄灯即此因）。
+        print("[L1 sha256台账] info: 检出漂移但已版本化收编 (DRIFT-COMMITTED):")
+        for ln in out_g.splitlines():
+            if ln.strip():
+                print("  " + ln)
+    elif rc_g == 1:
+        problems.append("[L1 sha256台账] 检出漂移 (未版本化):")
         problems += ["  " + ln for ln in out_g.splitlines() if ln.strip()]
     elif rc_g == 2:
         # 基线缺失/环境错误：只告警，不自动重建（重建=掩盖事件）
@@ -152,6 +160,13 @@ def main() -> int:
     if l3_alerts:
         problems += l3_alerts
 
+    # 漂移已版本化后，把 guard 基线对齐到当前（版本化）状态：同一次变更集合只告警一次；
+    # 历史漂移永久留在 git 里可追溯。2026-12-16: 挪出 problems 块——检出+已收编的 info
+    # 路径也要对齐台账，否则台账不更新、下轮又检出同样的漂移。
+    if rc_g == 1 and rc_s in (0, 1):
+        rc_b, out_b = run([sys.executable, str(GUARD), "--baseline"])
+        print(f"[基线对齐] guard --baseline rc={rc_b} {out_b.splitlines()[-1] if out_b else ''}")
+
     if problems:
         print(f"SOUL-INTEGRITY DRIFT ({len(problems)} 段) @ {time_str()}:")
         for ln in problems:
@@ -166,11 +181,6 @@ def main() -> int:
             if rc == 0 and out:
                 print("[归因线索] git 快照最近 3 条:")
                 print("  " + out.replace("\n", "\n  "))
-        # 漂移已版本化后，把 guard 基线对齐到当前（版本化）状态：
-        # 同一次变更集合只告警一次；历史漂移永久留在 git 里可追溯。
-        if rc_g == 1 and rc_s in (0, 1):
-            rc_b, out_b = run([sys.executable, str(GUARD), "--baseline"])
-            print(f"[基线对齐] guard --baseline rc={rc_b} {out_b.splitlines()[-1] if out_b else ''}")
         return 1
 
     # 全净：一行健康摘要（含 L3 对账锚点；deliver=local 落 job 输出历史，不打扰任何渠道）

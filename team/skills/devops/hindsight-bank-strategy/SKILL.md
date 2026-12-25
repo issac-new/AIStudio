@@ -7,7 +7,7 @@ description: >-
   per-team recommendation for centralized-routing multi-board deployments.
   Use when setting up Hindsight for a multi-profile team, deciding bank
   isolation strategy, or when bank_id_template needs changing.
-version: 1.0.0
+version: 1.1.0
 author: Hermes Agent
 license: MIT
 metadata:
@@ -27,6 +27,8 @@ profiles in a multi-profile deployment.
 - Deciding whether agents should share memory banks or have isolated banks
 - Changing `bank_id_template` or `bank_id` in `hindsight/config.json`
 - Auditing memory isolation between teams (e.g. hack team vs swarm team)
+- Designing multi-tenant (end-user) bank isolation with controlled sharing
+  (consumer deployments where each family/user gets a bank)
 
 ## Bank ID Resolution Mechanism
 
@@ -48,7 +50,7 @@ The `setup-hindsight-banks.py` script at `~/.hermes/shared/` auto-detects the
 machine MAC and sets `bank_id_template`. **2026-09-02 定稿：本集群采用
 Per-Team (Model C)** — `bank_id = hermes-<MAC>-<team>`（静态，template 置空），
 同 team 内多 profile 共享一个 bank。当前 8 team 8 bank：
-swarm/hack/product/ops/eda/platform/[已移除]/aiteam。
+swarm/hack/product/ops/platform/[已移除]/aiteam。
 
 ## Three Sharing Models
 
@@ -193,6 +195,31 @@ recall from old bank and retain to new (见 hindsight-cross-bank-sync；本集�
   banks. Old memories remain accessible via the old bank_id but won't be
   auto-injected. Manual migration (recall old -> retain new) is needed to
   transfer knowledge.
+
+## Consumer Multi-Tenant Banks: Isolate by Default, Share by Signed Grant
+
+Agent-team models above decide knowledge flow BETWEEN AGENTS. Consumer
+deployments (e.g. per-family banks for end users) need a second layer: sharing
+policy enforced at retrieval time. Rules:
+
+- **Bank per consumer circle** (e.g. `<private-domain>-<userid>`); unregistered IDs isolate
+  naturally; same-circle multi-user sharing via `bank_alias` — bank config is
+  the cheap part.
+- **Sharing = signed grant records, not config**: `grant(asset, to-circle,
+  scope, expiry, grantor)` / `revoke`, all into an audit hash chain; the
+  grantor must be an admin of the asset's own circle.
+- **Retrieval gate before any cross-circle recall/query**: requester circle !=
+  asset circle → look up grants; no valid (unexpired, scope-matching) grant →
+  deny, fail-closed. Unknown asset → deny.
+- **Red-line sharing classes are hard-coded refusals**, not config options
+  (e.g. family-to-family memory sharing must never be grantable).
+- **Implement the gate as a policy layer** (strategy JSON + check + grant/revoke
+  CLI + audit chain + thin wrappers over kb-search/recall entry points) — do
+  not modify the hindsight daemon; SOUL rules route agent queries through the
+  gate.
+- Honest boundary: the gate blocks mechanical cross-circle reads (agents,
+  tools); human-carried knowledge is not technically preventable — SOUL
+  discipline + audit trail only.
 
 ## Related Skills
 

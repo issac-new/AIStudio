@@ -1,7 +1,7 @@
 ---
 name: delegation-brief-format
 description: "委派任务书格式规范：kanban_create body 模板（任务ID/验收标准/必读context清单/WHAT-not-HOW/交付格式）。用于 orchestrator 分解任务与 worker 派生子任务。"
-version: 1.14.0
+version: 1.17.0
 metadata:
   hermes:
     tags: [devops, delegation, kanban, brief-format, maestro-fusion]
@@ -14,8 +14,9 @@ metadata:
 > 增补（2026-08-16）：LongHorizon-Harness 任务契约 12 项精简版嵌入（完整 12 项原文见 skill `devops/longhorizon-harness-research` 附录 A1/A2），`## 任务` 段从"一句话目标"升级为结构化契约。
 > 增补（2026-09-17）：`## 交付格式` 段升级 Node Contract 双路径 schema 纪律（Graph Engineering with Claude 融合，存档 `research/wechat-fusion-20260917/`）。
 > 增补（2026-10-10）：`### 7` 新增任务协同图五问前置（麦肯锡 Orchestration Chart 融合，存档 `research/article-fusion-20261010/`）。
-> 增补（2026-11-14）：`### 4.1` 剩余决策空间显式化 residual: 字段（Proactive AI 6A 融合）。
+> 增补（2026-11-14）：`### 4.1` 剩余决策空间显式化 residual: 字段（Proactive AI 6A 融合，存档 `shared/research/20261114-proactive-ai-6a/`）。
 > 增补（2026-11-19）：`### 4.2` 所有权框架句——收敛/重构类编码卡条件适用（Anthropic《Prompting Claude Fable 5.2》融合，simonwillison.net/2026/Nov/10/prompting-claude-fable-52/）。
+> 增补（2026-12-24）：`### 11` 墙钟验收不进 worker 运行时——观察期转 detached+定时跟进，跟进任务须显式配工具面。
 > 定位：**执行前防线**——保证下游 worker 拿到自包含、可验收、不越界的任务卡。
 > 版本：1.7.0（1.3.0 Node Contract 双路径 schema；1.4.0 任务协同图五问前置；1.5.0 增补 Pitfalls §6/§7：上游方案混档范围圈定 + SOUL/config 改造卡三防线；1.6.0 增补 §8：审批门硬隔离——需人审项降档草稿 + 反向验收 grep + 并行卡范围互斥；1.7.0 增补 §2.2：调研类卡可数验收结构；**1.8.0 增补 §8.1：人机协同交接——用户裁决变更的落点**；1.8.1 增补 §7.1：派工侧 Problem Framing 五判据——数据/频率/Action/确认人/异常探针；**1.9.0 增补 §5 工具预算三段化 + §5.1 五档配对 rubric + §5.2 三档输出 + §2.1 过程判据与合成测试（HarnessPro 融合，存档 `research/harnesspro-fusion-20261023/`）**；1.14.0 增补「委派前决策三问」与 §8 原子 delta 执行条款（2026-12-07 十篇吸收轮 P150，自宿主技能 agent-teams-fusion 并入，来源已逐条核对）
 
@@ -42,7 +43,7 @@ metadata:
 ```markdown
 ## 任务
 <一句话目标 + 可度量验收标准>
-Source spec: <可选——本卡所依据的来源（上游卡 id/调研报告路径+段落/spec 文件）。有来源必带；执行前核对计划与该来源一致，不符停下问，绝不静默执行另一个 spec 生成的计划（源 addyosmani/agent-skills 0.6.16 #383）>
+Source spec: <可选——本卡所依据的来源（上游卡 id/调研报告路径+段落/spec 文件）。有来源必带；执行前核对计划与该来源一致，不符停下问，绝不静默执行另一个 spec 生成的计划（源 addyosmani/agent-skills 0.6.16 #383）。规格在活文档（设计文档/PRD）时写「路径+§节号+先通读对应节勿凭记忆」——卡 body 只写切片边界与冻结验收，不复述设计原文：复述即制造第二事实源，文档改版后卡内旧规格就是漂移源>
 
 ## 必读 context（开工前按序读完，未读不开工）
 1. <绝对路径或 kanban task id> — <读它的目的>
@@ -139,6 +140,7 @@ Source spec: <可选——本卡所依据的来源（上游卡 id/调研报告�
 - **强制语**："未读不开工"——worker 的 kanban_show 后第一步是按清单 read_file
 - **显式最小注入**：列举必读文件，而不是让 worker 自由漫游整个仓库
 - **精确到行**：对长文档标注行号区间（如 `SKILL.md:87-99`）
+- **卡内路径先验活再冻结**：写进 body 的脚本/配置路径必须先验证是现役生产体（mtime 近期 + 有真实消费者证据：cron/loop/config 引用它），不是记忆面或仓库面的陈旧副本——同一路径常有多代副本共存，冻结旧副本进卡，worker 要么白跑定位、要么把改动落错文件。验证命令：`ls -l <路径>` 看_mtime + `grep -rl <路径> ~/.hermes/cron/ ~/.hermes/scripts/*.sh 2>/dev/null` 找消费者；找不到消费者的路径不许进卡，改写「先定位活体再动工」指令让 worker 自行核
 - 与 BMAD M2 "Extract-don't-ingest" 联动：上游已提取 digest 的，清单指向 digest 而非原文
 
 ### 4. WHAT-not-HOW 原则
@@ -150,6 +152,7 @@ Source spec: <可选——本卡所依据的来源（上游卡 id/调研报告�
 ### 4.1 剩余决策空间显式化（2026-11-14 Proactive AI 6A 融合）
 
 > 来源：Proactive AI for Superintelligent Agents 综述 §1 Figure 2（residual decision space）。
+> 裁决 C1（FUSION-VERDICT-20261114，存档 shared/research/20261114-proactive-ai-6a/）。
 > 概念：任务 = 显式说明部分（目标/约束/验收）+ 剩余决策空间（未被逐项说清的取舍/细节/意外/重规划）。主动性 = 在剩余空间内行使被委托的裁量权——剩余空间显式声明后，worker 才知道裁量边界在哪。
 
 重型卡 `## WHAT-not-HOW` 段可加 `residual:` 字段，把剩余决策空间显式化：
@@ -364,6 +367,31 @@ fan-out 研究子代理的 goal 用编号问题列表（Q1..Qn）组织，每问
 - **output_schema 至少要求 `file_path` + `line_count` + `key_findings`**——落盘路径进 schema 才能机械验收（`ls` + `wc -l` 核产物在场非空），不采信 summary 自述；骨架先行与预算分段照 `deep-research-workflow` Step 3 写进 goal。
 - **反方检索义务随 goal 下发**——对主推方案至少一次负面检索（怀疑者关键词），矛盾双源并列写入报告，禁择优站队。
 
+### 10. 高风险技术假设前置 PoC 停止点（跨实现兼容类卡）
+
+卡的核心可行性假设若属**二元可验的高风险点**（格式比特级兼容 / 跨语言互操作 / 平台原语存在性），把它做成本卡第一步 frozen 验收项，并写死停止点三要素：
+1. **首日只跑 PoC 判定，不实施**——判定成本一轮，实施返工数十轮；
+2. **判定不过 = 停手上报**（kanban_comment 报差异细节），附预写好的降级方案；
+3. **降级方案标注「待派工方拍板，禁 worker 自行降级」**——worker 面对交付压力倾向静默换方案保交付，停止点把换方案的决策权收回派工方。
+
+```text
+❌ 高风险假设只写进前置假设节、无停止点 → 实施过半才发现不兼容，静默降级。
+✅ AC-1（frozen）= 互操作 PoC：A 侧 seal → B 侧 unseal 与反向双方向各过；
+   不过 → kanban_comment 报差异 + 降级方案，等派工方拍板，不继续实施。
+```
+
+配套验收形态：跨实现加密/数据格式类卡的正向验收写**双向互操作**（A→B 与 B→A 两方向都过才算过，单向通过可能是格式巧合）；配套假设节每条带复核日期（哪一步实测复核该假设）。
+
+**派工方先跑判决性 PoC，再回写预算（判定成本 ≪ 派发等待时）**：首日 PoC 若属派工方一轮就能跑掉的二元问题（探针两侧都在本机、交换数据是测试向量），派工方亲自跑掉并把结论回写卡内，不把它留给 worker 在首日重验——回写四件套缺一不可：①kanban_comment 写明双向判定结果与库版本锁；②显式指令「跳过首日 PoC、直接实施」；③预算三段同步下调（省下的判定轮次不占实施预算，下调写进同一条 comment，卡 body 不改）；④PoC 资产落持久层（卡工作区外的仓库路径）供 worker 复用与后续卡引用。配套纪律：向用户给挂钟工期时按构成拆解（拾取等待 + 轮次×单轮耗时 + 测试跑批 + 卡间串行），禁拿拍脑袋天数硬顶；被质疑时当场消掉构成中唯一可廉价消除的不确定点再修正预期。
+
+### 11. 墙钟验收不进 worker 运行时（2026-12-24 实证）
+
+验收项写「连续运行 ≥24h / 观察 7 天」这类墙钟时长时，worker 在场守观察窗**必然**撞卡运行时上限被终止——这是卡设计错误，不是 worker 失误；同口径重派还会再撞。正确拆法：
+
+1. **worker 只做三件**：构建 + 启动（作业以 detached 容器/launchd 常驻脱离 worker 进程）+ 降级链实测（mock 故障注入必跑）+ 观察手册；
+2. **观察期转移**给 detached 运行体，到期跟进挂 cronjob/定时卡（写明判读命令与判据），不依赖 worker 在场；
+3. **跟进定时任务必须带工具面**：定时任务默认只读工具面，到点要读卡状态/写 kanban 的跟进任务必须显式配 terminal+kanban 写面——只读哨兵看得到状态却动不了卡。
+
 ## 与其他 skill 的联动
 
 - `scale-adaptive-routing`：路由门判定任务规模后，用本模板写 body
@@ -378,7 +406,7 @@ fan-out 研究子代理的 goal 用编号问题列表（Q1..Qn）组织，每问
 
 （来源：CMU *Better Harnesses, Smaller Models*，2026-09-15 融合，存档 `research/fusion-20260915-memory-cost/`。）
 
-## 试点卡条款（2026-11-05 融合落地）
+## 试点卡条款（M-31+M-80，2026-11-05 融合落地）
 
 试点/首批生产类卡（新能力首次进 fleet）的 body 除七要素外必含：
 1. **评测集清单**：30-50 例或显式对齐既有 evals 集（基准名+题号），禁「跑通即验收」；
@@ -386,7 +414,7 @@ fan-out 研究子代理的 goal 用编号问题列表（Q1..Qn）组织，每问
 3. 冻结验收命令必含评测集实跑项。
 
 worker 见试点卡缺上述任一项 → `kanban_block(kind="needs_input")` 并注明缺哪项。
-（语义正本：`_shared/01-scheduling-bus/forward-deployed-protocol.md` §六。）
+（来源：FUSION-VERDICT-20261105 M-31/M-80，语义正本 `_shared/01-scheduling-bus/forward-deployed-protocol.md` §六。）
 
 ## 与 Hermes 的集成映射
 

@@ -58,6 +58,7 @@ metadata:
   - 探针/巡检类段落合成研判句，不搬运清单——违规明细原文与扫描计数（「扫描 N 个」「缺失 N 条」）是缺失清单+元数据=流水账，信息密度低。合成结构：健康结论（done/失败比）→ 风险定性（点名对象+性质定性如「SOUL 协议合规缺失、非功能故障」+待核卡号）→ 能力沉淀白话 → 行动项（积压/待裁决）。数字全部取自原料原文，禁止编造；结构化解析失败回退原样输出，格式漂移不断供。
   - 段落锚定先看原料结构，标题锚不可假设——判断段常在第一个 `## ` 标题之前（evo 三点式：资源效率/系统风险/能力沉淀），`r'^## '` 锚永远抓不到，按内容锚抓；上游 cron 提示词噪声（CRON_FAILURE/RECURSION 字样）显式过滤。
 - **聚合 Markdown 送渲染前必须过块结构修复 + li 计数断言**——聚合器若删空行，段落与 `- ` 列表间无空行时 python-markdown 走 lazy continuation，列表并进段落挤成一行（源 md 本身也可能 `**行动清单**：` 后无空行直接接列表）。修法：抽段保留空行（max_lines 只数非空行），出口统一过 `_fix_blocks()`——列表行紧贴异类块（段落/异型列表）自动补空行，`_md_section` 与 `_evo_core` 共用；验证=渲染后数 `<li>` 个数与信号+行动项数一致，不信「源 md 本身格式正确」。
+- **手机排版三铁律（2026-12-21 整改，全部落在聚合/渲染层）**：①关键排版必须内联（`_INLINE_STYLES` 逐标签注入）——手机邮件客户端（QQ邮箱 App/Gmail App）剥离 `<head><style>` 后 head-only 样式=零排版；外层 680px 容器+viewport 兜桌面。②正文侧信号表卡片化（`_radar_cards`：标题+摘要+「源·分·原文」small 元信息行；摘要截断走中文句读回退，禁词中硬截出病句），完整表格只在 PDF。③`build_body` 出口必过 `_fix_blocks()`——相邻非空行块型互异（text/list/table/html）自动补空行；粗体行紧贴列表时 python-markdown lazy continuation 会把列表并进段落挤成一行（实测研判/行动清单/evo 三点式全灭，验收=渲染后 `<li>` 计数对账）。
 - evo 段回归断言：`CRON_FAILURE not in body`、`扫描 profile not in body`、`集群产出 in body`。
 - **digest 六项整体改版（2026-10-20 用户裁定，document-writing-craft 驱动）**：
   - [已移除] 段空洞根因=只抓 md 的 `<div class="suggest">` 2 条；改走 llm_advice JSON（weekly_focus+relevant 3 条 why+suggestions 3 条），缺 JSON 回退 md。
@@ -68,6 +69,8 @@ metadata:
   - **舆情本质洞察层（2026-10-20 追加）**：观点组加 `insight` 字段（≤50字渲染≤70）——结构性驱动/因果机制：为什么现在发生、谁在推动、改变了什么利益/力量格局。prompt 给反例锚定：「XX加速」是现象、「因为YY门槛/利润/监管变了所以XX」是机制；允许基于描述合理推断、禁编造具体数字/机构名/人物。渲染为组标题下 `- 本质：…` 缩进行。实测：zcode 首试超时会自动降级 direct 同模型成功（降级链设计生效），洞察质量判据=写机制不写现象复述。
   - 全文去 AI 味：标题/落款 emoji 删除、`——` 归一为 `：`、落款平实句。
   - 附件瘦身：`_slim_pdf` 从「差距复盘」页起裁掉台账倾倒段（主雷达 37 页中 33 页是台账），找不到锚点原样返回不误裁；合并 PDF 63→30 页。
+- **正文手机瘦身基线（2026-12-21 用户令）**：正文 ≤3300 字（原 4966）。形态：科技舆情节前置（opencli 36kr hot+zhihu hot 科技过滤，_pulse_section）→主雷达（信号卡 5 张+同事件标题前 16 字去重+摘要 60 字+研判正文 260 字+研判信号 why 70 字）→八域单行速览（`- **域**: 态势句≤90字`）→<private-domain>→evo（10 行）。过度压缩会伤「内参判断密度」红线，研判信号三条不砍。
+- **PDF A4 化（2026-12-21 用户令：PC 阅读模式/A4 布局）**：三个生成器（nightly_radar.py/build_<private-domain>_report.py/build_domain_report.py）CSS 统一 `@page{size:A4 portrait;margin:16mm 14mm}`+body margin:0（@page 接管）+正文 13px/行距 1.7——Chrome print-to-pdf 无 @page 规则时默认 Letter 纸（旧版实测 612×792）；验收=pymupdf 首页尺寸 595×842pt。模板先例=daily_intel_report.py。
 - **PDF 能力改进建议必须带三问评估**（build_domain_report prompt 内置）：actions=dict{what,gap,gain,cost}——现状缺口（具体，勿臆测已有）/提升路径+**验证信号**（可验证真提升）/成本（人日/周/月级+值不值）；空泛无法验证的建议直接丢弃。渲染 .eval 蓝框区分建议黄框；LLM 字段嵌 HTML 前必须 `_esc()` 转义。正文侧 dict 只取 what+cost 并标注「评估全文见 PDF」；渲染兼容旧 str。
 - gap 闭环占位符治理：proposed_fix 仍是「待领域团队分析」占位即派工质量缺陷，评估回填后才能进 done。
 
@@ -81,8 +84,9 @@ metadata:
 
 改 `nightly_digest.py` 后按序执行，缺一不可：
 1. 离线渲染：import 模块 → `build_digest_pdf(date)` + `build_body(date, parts, evo)` + `build_html(body)`，跑断言（无流水账标题、无探针元数据、`<li>` 计数、研判句在位）；同时落 md+HTML 双预览文件（如 `~/nightly_digest_body_<date>.md/.html`）供用户浏览器过目——用户要预览时给绝对路径。
-2. `py_compile` 终验后 `nightly_digest.py <date> --force` 补发当日版，让修复立即落地，不等当晚 Loop。
+2. `py_compile` 终验后 `nightly_digest.py <date> --force` 补发当日版，让修复立即落地，不等当晚 Loop。**必须用 LWB `.venv/bin/python` 跑**（系统 python3 缺 pymupdf，直接跑 ModuleNotFoundError）。
 3. grep sent 目录核验 from=swarmstudio@agent.qq.com 且 has_attachments=true——用户看的是邮箱实发版，不是离线渲染版。
+4. 视觉验收：headless Chrome 以 `--window-size=390,3400` 截手机视口图。本机 Chrome `--headless` 报 path_service FATAL/udd 容器创建失败，换同内核 **Microsoft Edge** 同参数即可（记得显式 `--user-data-dir`）。
 
 ## 验收清单
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## [v2.107.11] - 2026-12-25
+R164 运行时刷新轮（台账全量刷新批，规格 2026-12-24-tech-ledger-refresh-agentteams-l061.md；R163 读数两天后）：8 行移动进位，吸收落地 0。门禁数不变，无新增 check_*。
+- **基线升位 8 行**（22 行多通道实核，2026-12-24）：claude-mem **17.20.2**（跨两个 minor：识别出的密钥默认脱敏、提示前做一次常设规则检查、十余种令牌类型脱敏；243 提交）／ocr **1.15.1**（`--max-tools` 由下限改上限）／codex-security **npm-v0.17.0**（破坏性变更：多趟补丁改为应用评分最高的已审补丁，本仓无这条调用）／graphify **0.9.133**（PyPI；多种语言提取器输出有变，AST 缓存 schema 70→71，升级后首次构建全量重抽）／claude-code-host **2.1.358**／codex-host **rust-v0.180.0**（`--effort`；符合条件的工作区写会话默认走自动审批复审）／gstack **v1.114.1.0**（评审强度按不可逆性分档；附注标签钉值取剥皮提交 776333f4c1）／dsh **dsh-v0.3.0-rc.5**。其余 14 行零移动；探针读数里的 8 行字符串假漂移逐行复核后不计。
+- **等效印证 3、记档待定 3**：读数与判据见 `docs/research/R164-runtime-refresh.md` 第二节；记档待定三条（评审强度按不可逆性分档、未显式写出的删除目标先求值、工作区写会话的审批默认值）进吸收总账 L061。
+- **随批**：`scripts/offline-manifest.conf` 六行数据行进位并加 R164 注记行；`scripts/src-pins.conf` 的 gstack 钉值换记新剥皮提交；`docs/upstream-baseline.md` 经 `registry-render.sh --write-upstream-baseline` 重渲；`assets/facts.generated.conf` 重生成；轮记档 `docs/research/R164-runtime-refresh.md`；`docs/research/upstream-changelog.md` 追加 R164 轮注；`README.md` 版本徽章跟到 v2.107.11；`RELEASE-MANIFEST.json` yuan-skill v2.107.10→v2.107.11。
+- **本机四件备份后升级**：claude-mem 17.20.2、ocr 1.15.1、codex-security 0.17.0（npm 全局，显式官方源）、graphify 0.9.133（uv 精确钉值重装）；旧版包与校验和留在仓外备份目录。
+- **随批改进**：`scripts/registry-render.sh --write-upstream-baseline` 在状态表有变化时提示接着重灌设计汇编——汇编第三卷逐字节嵌入这份文件，漏了重灌则技能全量回归第 ⑦ 步必红（R163、R164 两轮都漏过）。门禁数不变，无新增 check_*。
+
 ## [v2.107.10] - 2026-12-22
 R163 运行时刷新轮（台账全量刷新批，规格 2026-12-22-tech-ledger-refresh-studio-v0848；R162 读数两天后）：9 行升基线，吸收落地 0。门禁数不变，无新增 check_*。
 - **基线升位 9 行**（npm／PyPI／GitHub tags 多通道实核，2026-12-22）：claude-mem **17.18.1**（82 提交/255 文件，主题＝记忆采集可靠性）／ocr **1.15.0**（跨 minor；11 提交/133 文件）／openspec **2.4.2**／codex-security **npm-v0.15.1**（npm＋tag 双通道）／ruflo **3.88.1**／impeccable **4.13.20**／pi **v1.11.0**（2026-12-21 正式版；v1.10.0…v1.11.0 共 3,329 提交，跨 minor，源码级 delta 调研在本批规格）／claude-code-host **2.1.355**／graphify **0.9.132**（PyPI）。其余 13 行零移动。

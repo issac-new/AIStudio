@@ -23,7 +23,7 @@ status: REJECTED — 无消费者场景（2026-09-25 最终裁决）
 - **定性**：这是 <card-id>（Repo-To-Skill 论文差距分析，判定 TRACK）的副产物 auto-draft——论文方法值得跟踪，但提案把「论文里的工具用法」写成了「本集群操作手册」，触发条件（"when an agent needs to install AREX-Skill"）在本集群无真实场景，属**无消费者的 skill**（同 triage 态墓地教训：机制存在、运行时无调用方）。
 - **与既有 skill 关系核查**：集群已有 `repo-to-skill`（distilling GitHub repos into draft SKILL.md）与 `open-source-skill-fusion-v2`，本提案的四段式内容本质是 AREX 特有的 DisCo CLI 用法，方法论层无增量。
 - **复活条件**（若未来裁决接入 AREX-Skill）：① DisCo CLI 实际安装且 `disco --version` 可用；② 至少 1 个真实业务任务用它消费过 skill 库。届时按本提案正文重新起草（内容本身准确），并补「接入后首个实战任务」的 task_id 证据。
-- **处置**：保留本文件在 pending-decision/ 供图爸知悉（提案文件本身不删，防重复挖掘），但不进入落地队列。
+- **处置**：保留本文件在 pending-decision/ 供账户持有人知悉（提案文件本身不删，防重复挖掘），但不进入落地队列。
 
 ## 触发条件
 Use when an agent needs to install, route, or consume AREX-Skill repo skills

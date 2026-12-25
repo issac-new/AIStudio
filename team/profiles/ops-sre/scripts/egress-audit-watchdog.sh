@@ -1,6 +1,6 @@
 #!/bin/bash
 # egress-audit-watchdog.sh — egress_write_audit 周期值守（cron no_agent 日检）
-# 来源: 周期值守接入
+# 任务卡: <card-id>（<gap-id> 后续）
 # 职责: 每日跑 egress_write_audit.py → 产物落 daily/ → unknown 超阈值时输出微信告警段
 #       （规则: egress-audit-alert-rules.yaml；severity=medium；无告警时 stdout 空 → cron
 #        no_agent 语义自动不投递）
@@ -8,10 +8,11 @@
 #       继续用历史值评估（可在告警段标注 source_error）；set -u 防变量笔误静默错判
 set -u
 
-# 2026-11-12 载体持久化搬迁：
+# 2026-11-12 <card-id>（<gap-id> 残留②）载体持久化搬迁：
 # 引擎/规则/allowlist → profiles/ops-sre/scripts/（dr_drill.sh、slo_threshold_patrol.py 同先例），
 # daily/ 报告 + events.jsonl + 处置 runbook → profiles/ops-sre/state/egress-audit/。
-# 旧位置（lab 下临时工作区）已冻结并加 MIGRATED 标记。
+# 原 GAP_DIR=/Volumes/YOURVOLUME/lab/...gap_workspaces/<gap-id>（lab 旧挂载、外置盘、
+# git-ignored 临时区）已冻结加 MIGRATED 标记；回滚=cp .bak-20261112-pre-migration 回本文件。
 OPS_HOME="/Users/YOURNAME/.hermes/profiles/ops-sre"
 DAILY_DIR="$OPS_HOME/state/egress-audit/daily"
 EVENTS_LOG="$OPS_HOME/state/egress-audit/egress_audit_events.jsonl"
@@ -51,7 +52,8 @@ fi
 
 # ② 阈值评估 + 告警输出（规则文件驱动；基线=daily/ 最近 7 份【历史】报告 unknown 中位数，
 #    不含今日——尖峰不被当日值稀释，对比口径=今日 vs 7 日基线中位数）
-$PY - "$RULES" "$DAILY_DIR" "$SCAN_JSON" "$UNKNOWN" "$SCAN_ID" "$TS" "$SCAN_OUT" <<'PYEOF'
+# <card-id>：输出捕获进 ALERT_OUT（微信腿消费），stdout 语义不变（空=不投递）
+ALERT_OUT=$($PY - "$RULES" "$DAILY_DIR" "$SCAN_JSON" "$UNKNOWN" "$SCAN_ID" "$TS" "$SCAN_OUT" <<'PYEOF'
 import json, os, re, sys
 
 rules_path, daily_dir, scan_json, unknown_s, scan_id, ts, scan_out = sys.argv[1:8]
@@ -119,3 +121,13 @@ print('触发规则: %s' % '; '.join(triggered))
 print('scan_id: %s | 报告: %s' % (scan_id or '(n/a)', report_rel))
 print('处置入口: profiles/ops-sre/state/egress-audit/GAP-CLOSURE-REPORT.md §五（复跑+白名单裁决走官方通道）')
 PYEOF
+)
+
+# ---- 微信腿（<card-id>）：告警段非空 → 直发微信（原 cron deliver=weixin 在 multiplex
+#      卫星 profile 下三段全断，见卡内根因）。腿失败不改 stdout/rc 语义，stderr 留痕。----
+if [ -n "$ALERT_OUT" ]; then
+  printf '%s\n' "$ALERT_OUT" | /Users/YOURNAME/.hermes/hermes-agent/.venv/bin/python \
+    /Users/YOURNAME/.hermes/profiles/ops-sre/scripts/weixin_alert_send.py "egress-audit-watchdog" \
+    || echo "[weixin-leg] FAILED rc=$? — 告警全文仍在本 stdout" >&2
+  printf '%s\n' "$ALERT_OUT"
+fi

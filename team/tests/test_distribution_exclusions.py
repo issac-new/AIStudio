@@ -1,6 +1,8 @@
-"""公开包不分发的技能：分发副本里不得出现其本体，发布技能的文档必须点名它并带本体确认命令。"""
+"""公开包不分发的对象：技能与团队。分发副本里不得出现其本体与登记条目，发布技能的文档必须点名并带核对规则。"""
 from __future__ import annotations
 
+import re
+import subprocess
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -15,7 +17,7 @@ NEVER_PUBLISH_SKILLS = ("closed-webapp-bundle-recon",)
 def test_never_publish_skills_are_absent_from_team_tree():
     # 回流入分发副本（同步、解引用复制）时在这里拦下，不等到对外发布
     present = sorted(
-        str(path.relative_to(REPO)) for name in NEVER_PUBLISH_SKILLS for path in TEAM.rglob(name)
+        f"team/{rel}" for name in NEVER_PUBLISH_SKILLS for rel in _tracked_team_files() if Path(rel).name == name
     )
     assert present == [], f"不分发的技能出现在分发副本里：{present}"
 
@@ -47,3 +49,93 @@ def test_release_patterns_file_has_the_body_check_for_every_never_publish_skill(
     text = RELEASE_PATTERNS.read_text(encoding="utf-8")
     missing = [name for name in NEVER_PUBLISH_SKILLS if f'-name "{name}"' not in text]
     assert missing == [], f"扫描清单缺少本体确认命令：{missing}"
+
+
+# ---- 不分发的团队（2026-12-25 用户令：eda teams 的内容不要带；家庭域团队由 test_internal_process_ids 的 family-domain 项负责）----
+NEVER_PUBLISH_TEAM = "eda"
+# 路径里按 `-`、`_`、`.` 切词后含团队名的文件与目录一律不许出现；名字里切不出团队名的团队文件在这里点名
+NEVER_PUBLISH_TEAM_FILES = (
+    "profiles/_shared/knowledge/readsemi_advanced_packaging_domain.md",
+)
+# 整词团队名只许出现在这些文件里（行业选题、情报数据、调研台账、发布规则、自述说明），行数守恒；加一处都要过评审再改这里
+TEAM_MENTION_ALLOWLIST = {
+    "README.md": 4,
+    "README_zh.md": 3,
+    "profiles/orchestrator/scripts/fetch_wechat_keywords.py": 1,
+    "skills/devops/nightly-intel-radar/SKILL.md": 2,
+    "skills/devops/nightly-report-delivery/SKILL.md": 1,
+    "skills/devops/public-repo-release-orch/SKILL.md": 2,
+    "skills/devops/public-repo-release/references/secret-scan-patterns.md": 1,
+    "skills/hack-team/reverse-ecosystem-index/data/entries.json": 14,
+    "shared/research/tech-components-ledger-20261027/tech-components-ledger.md": 9,
+    "shared/research/tech-components-ledger-20261027/archive/tech-components-ledger-20261027.md": 1,
+}
+TEAM_WORD = re.compile(r"(?i)(?<![A-Za-z0-9])" + re.escape(NEVER_PUBLISH_TEAM) + r"(?![A-Za-z0-9])")
+TEAM_REGISTRIES = (
+    "shared/profiles.yaml",
+    "shared/domain-registry.yaml",
+    "shared/capability-graph.yaml",
+    "shared/.model-snapshot.json",
+)
+# 发布规则的杂质清单同类：同步工具留下的陈旧备份副本
+STALE_COPY = re.compile(r"\.stale-pre-|(^|[/])\.bak(?![a-z])|\.rollback")
+SKIP_DIRS = {"tests", "__pycache__", ".git"}
+
+
+def _tracked_team_files():
+    """分发面＝git 跟踪面（扫描面等于分发面）。本地检出的运行态文件（team/.gitignore
+    忽略的影子账本等）不随包分发，按文件系统扫会把它们当分发内容——2026-12-25 推送实录：
+    主检出的 action_gate_shadow.jsonl 里整词 eda ×233 把白名单守门假红。"""
+    out = subprocess.run(
+        ["git", "ls-files", "--", "."], cwd=TEAM, capture_output=True, text=True, check=True,
+    ).stdout.splitlines()
+    return sorted(set(out))
+
+
+def _team_text_files():
+    for rel in _tracked_team_files():
+        if SKIP_DIRS & set(Path(rel).parts):
+            continue
+        try:
+            yield rel, (TEAM / rel).read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            # 二进制或读不出的是另一类问题（隐私守门与脚本语法守门各自负责）
+            continue
+
+
+def _diff(found: dict, expected: dict) -> str:
+    extra = {k: v for k, v in found.items() if k not in expected}
+    missing = {k: v for k, v in expected.items() if k not in found}
+    changed = {k: (found[k], expected[k]) for k in found if k in expected and found[k] != expected[k]}
+    return f"白名单外出现 {extra}；白名单里没有 {missing}；行数变了（实数, 钉的）{changed}"
+
+
+def test_never_publish_team_files_are_absent_from_team_tree():
+    # 回流入分发副本（同步、解引用复制）时在这里拦下，不等到对外发布
+    def named_after_team(name: str) -> bool:
+        return NEVER_PUBLISH_TEAM in [token.lower() for token in re.split(r"[-_.]", name)]
+
+    present = []
+    for rel in _tracked_team_files():
+        parts = Path(rel).parts
+        if any(named_after_team(part) for part in parts):
+            present.append(rel)
+        elif rel in NEVER_PUBLISH_TEAM_FILES:
+            present.append(rel)
+    assert present == [], f"不分发的团队文件出现在分发副本里：{sorted(present)}"
+
+
+def test_never_publish_team_absent_from_registries():
+    hits = {rel: len(TEAM_WORD.findall((TEAM / rel).read_text(encoding="utf-8"))) for rel in TEAM_REGISTRIES}
+    hits = {k: v for k, v in hits.items() if v}
+    assert hits == {}, f"不分发的团队仍有登记条目：{hits}"
+
+
+def test_team_word_only_in_allowlisted_files_with_pinned_counts():
+    found = {rel: len(TEAM_WORD.findall(text)) for rel, text in _team_text_files() if TEAM_WORD.search(text)}
+    assert found == TEAM_MENTION_ALLOWLIST, _diff(found, TEAM_MENTION_ALLOWLIST)
+
+
+def test_team_tree_has_no_stale_backup_copies():
+    stale = [rel for rel in _tracked_team_files() if STALE_COPY.search(Path(rel).name)]
+    assert stale == [], f"同步工具留下的陈旧备份副本出现在分发副本里：{stale}"

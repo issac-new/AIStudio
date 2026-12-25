@@ -485,7 +485,7 @@ powershell -ExecutionPolicy Bypass -File install\install-windows.ps1
 1. `aistudio-full-<ver>-src.tar.gz`。
 2. `swarm-yuan-offline-<ver>-everything.zip`，附配套 SHA256SUMS。
 
-GitHub Release 与 ModelScope 都只发布 full 与 yuan everything 两件主资产及配套 SHA256SUMS；四模块源码包和 DMG/zip 构建物不再上传，旧远端资产默认保留。当前整体版本为 1.0.36-overlay，四个模块分别为 cockpit 0.8.48-studio.1、agent-teams v1.1.0-team.1、Ycode 4.2.0、yuan v2.107.10。agent-teams 是仓头值，已发布的 1.0.32-overlay 资产带 v1.0.4-team.1、1.0.30-overlay 资产带 v1.0.0-team.1。`docs/superpowers/specs/2026-11-03-release-asset-policy-twopackage.md:3-15`、`RELEASE-MANIFEST.json` 的 `modules.*.version` 四行与 `packaging.fullPackage`、`releaseBatches` 两节、`RELEASE-NOTES.md` 顶部当前版本小节与「产物分发口径」「版本」两节（按节与字段指位，不用行号）。
+GitHub Release 与 ModelScope 都只发布 full 与 yuan everything 两件主资产及配套 SHA256SUMS；四模块源码包和 DMG/zip 构建物不再上传，旧远端资产默认保留。当前整体版本为 1.0.37-overlay，四个模块分别为 cockpit 0.8.48-studio.1、agent-teams v1.1.0-team.2、Ycode 4.2.0、yuan v2.107.11。agent-teams 是仓头值，已发布的 1.0.32-overlay 资产带 v1.0.4-team.1、1.0.30-overlay 资产带 v1.0.0-team.1。`docs/superpowers/specs/2026-11-03-release-asset-policy-twopackage.md:3-15`、`RELEASE-MANIFEST.json` 的 `modules.*.version` 四行与 `packaging.fullPackage`、`releaseBatches` 两节、`RELEASE-NOTES.md` 顶部当前版本小节与「产物分发口径」「版本」两节（按节与字段指位，不用行号）。
 
 **【只读】发布对账和 dry-run：**
 
@@ -502,13 +502,13 @@ npm run release:packages -- --dry-run
 ```bash
 cd <本仓根目录>
 npm run release:packages
-SWARM_YUAN_OFFLINE_VER=1.0.36-overlay \
+SWARM_YUAN_OFFLINE_VER=1.0.37-overlay \
   bash skills/swarm-yuan/scripts/make-offline-bundle.sh --everything
 cd <本仓根目录>/dist
 shasum -a 256 \
-  release/aistudio-full-1.0.36-overlay-src.tar.gz \
-  swarm-yuan-offline-1.0.36-overlay-everything.zip \
-  > release/SHA256SUMS-v1.0.36-overlay.txt
+  release/aistudio-full-1.0.37-overlay-src.tar.gz \
+  swarm-yuan-offline-1.0.37-overlay-everything.zip \
+  > release/SHA256SUMS-v1.0.37-overlay.txt
 ```
 
 full 默认只打整体包并生成 `dist/release/SHA256SUMS`。`scripts/make-release-packages.mjs` 的准出前置段（release:gate 调用与 dry-run 分流）。发版前须有一次复发读数（7 天内），由 release-evidence 把关：`npm run release:packages` 先跑 `release:preflight`，其中 `scripts/release-evidence.mjs` 检查 `.swarm-yuan/recurrence.jsonl` 的最近读数，超过 7 天或账本缺失即红，修法是发版前跑 `node scripts/recurrence-report.mjs`，并把账本新增行带进发版回填提交。最后一段命令为两件资产生成配套校验文件，文件名和双通道布局遵循 `docs/superpowers/specs/2026-11-03-release-asset-policy-twopackage.md` 的两包口径节。注意 everything 资产名的版本前**没有 `v`**，SUMS 文件名则使用 `SHA256SUMS-v<版本>.txt`。包名覆写值同时写进包内的版本溯源 `swarm-yuan/.bundle-version`（`version=` 行写成 `v` 加覆写值，与标签名同形）：打包时本版标签还没打，不覆写就会按 `git describe` 记成上一版加提交数，离线安装后 `install.sh --version` 报旧版（v1.0.35 发布件实录，规格 `docs/superpowers/specs/2026-12-23-offline-bundle-version-stamp.md`）。yuan 的 everything 当前采用 R134：`--no-vendor + knowledge + docs + github-src`，技能本体随包，**可经 pip/npm 镜像安装的运行时不内嵌**，所以 everything 不等于完全断网自足。`skills/swarm-yuan/scripts/make-offline-bundle.sh:33-47,53-65`、`docs/superpowers/specs/2026-11-07-r143-runtime-refresh-regression-release.md:32-36`、`RELEASE-NOTES.md:48-52`。准出链里的全量测试门（`.qgate/gates/engineering.basic-check.yaml`）串行跑整套测试，超时按墙钟的双倍校准：最近一份 junit 的用例总时长超过超时的一半时，`scripts/__tests__/release-gate-test-timeout.test.ts` 点名重校（v1.0.36 发版轮实测 17 至 22 分钟撞 20 分钟的线，抬到 40 分钟；规格 `docs/superpowers/specs/2026-12-23-release-gate-test-timeout-headroom.md`）。
@@ -519,7 +519,7 @@ full 默认只打整体包并生成 `dist/release/SHA256SUMS`。`scripts/make-re
 cd <本仓根目录>/dist/release
 shasum -a 256 -c SHA256SUMS
 cd <本仓根目录>/dist
-shasum -a 256 -c release/SHA256SUMS-v1.0.36-overlay.txt
+shasum -a 256 -c release/SHA256SUMS-v1.0.37-overlay.txt
 ```
 
 Windows 用 `Get-FileHash <文件> -Algorithm SHA256` 逐件核对。上传和远端替换属于【外部写】，需要单独发布授权；发布后还要回下载并重新算 hash，不能以本地打包成功代替远端验证。当前发布纪律见 `docs/superpowers/specs/2026-11-08-release-v1.0.14-overlay.md` 的发布纪律节与 `RELEASE-MANIFEST.json` 的 `packaging.note`。
@@ -809,12 +809,14 @@ HERMES_HOME=<profile 目录> hermes cron update ttvv-monthly-report --schedule 3
 | 文件或目录 | 由谁按哪份输入生成 | 什么时候会被覆盖 | 人要注意什么 |
 |---|---|---|---|
 | 各 profile 的 `.env` | `team/shared/generate-configs.py`。输入是 `team/shared/profiles.yaml` 里各 profile 的 `env_extra`，加上共享变量文件 `.env.common`。 | 该脚本不带 `--dry-run` 或 `--diff` 运行时，整体重写。 | 生成的 `.env` 文件头写明不要手工编辑。`.env.common` 不在仓里，仓内只有只列变量名的 `.env.common.example`。 |
-| 各 profile 的 `config.yaml` | 同一脚本。输入是 `profiles.yaml` 的 `shared_config` 段和各 profile 自己的段。 | 同上一行。另有两条路也会重新生成：`team/shared/skill-fence.py` 以 `apply --with-configs` 运行时，会重建主模型供应商与 `profiles.yaml` 不一致的 profile；`hermes update` 之后由 git 的 post-merge 钩子（合并完成后自动执行的脚本）调起，钩子文件在宿主上，仓内只有脚本注释为证。 | 生成时只保留原文件里十个自动管理段（`mcp_servers`、`clearances`、`moa` 等），其余键全部重写。不在保留名单里的手改字段会丢。 |
+| 各 profile 的 `config.yaml` | 同一脚本。输入是 `profiles.yaml` 的 `shared_config` 段和各 profile 自己的段。 | 同上一行。另有两条路也会重新生成：`team/shared/skill-fence.py` 以 `apply --with-configs` 运行时，会重建主模型供应商与 `profiles.yaml` 不一致的 profile；`hermes update` 之后由 git 的 post-merge 钩子（合并完成后自动执行的脚本）调起，钩子文件在宿主上，仓内只有脚本注释为证。 | 生成时只保留原文件里保留名单（生成器的 `PRESERVE_KEYS`）内的自动管理段，其余键全部重写。不在保留名单里的手改字段会丢。 |
 | 各 profile 的 `skills/` 挂载目录 | `team/shared/skill-fence.py`。输入是 `profiles.yaml` 的 `skills_enabled`（允许的类目）和 `skills_pinned`（单独点名的技能）。 | `skill-fence.py apply` 运行时，以及上面说的 post-merge 钩子。 | 声明之外的条目，符号链接被删，真实目录被移进 `skills-archive/<profile>/`，不删除，并记入 `MANIFEST.md`。声明了却缺失的条目被补成指向共享层的链接。没有声明 `skills_enabled` 的 profile 不受管理。 |
 | 主配置 `config.yaml` 里的 `max_in_progress` 和 `max_in_progress_per_profile` 两行 | `evo_concurrency_watchdog.py`（见 16.1）。 | 并发档位不是 L0 时，每 5 分钟检查一次。 | 只替换这两个数字，保留注释。L0 时不写。改这两个数之前先确认档位，否则会被改回。自上游 v0.23.6 起网关内嵌派单器每拍重读这两个值，不用重启网关（见本节末）。 |
 | `cron/jobs.json` 的运行态字段（`next_run_at`、`last_run_at`、`last_status`、`failure_streak` 等），以及 `cron/output/`、锁文件、临时文件 | 调度器。 | 每次调度。 | 任务定义可以改，运行态字段不要改：`next_run_at` 由调度器在发现它与表达式不符时自行重算。改任务定义的做法见 16.5。 |
 
 第二行最容易出事。手改的值当时生效，下一次生成被写回旧值，文件语法仍然合法，启动也不报错。识别办法是看修改时间：多个 profile 的 `config.yaml` 和 `profiles.yaml` 的修改时间落在同一秒，说明生成脚本刚跑过。所以修任何要在全部 profile 生效的字段，改 `profiles.yaml` 这个来源。想先看会改成什么，用 `generate-configs.py --diff`，或者不带参数运行 `skill-fence.py`，两者都只预览、不写文件。
+
+主动建议定时任务的开关 `cron.proactive` 属于第二行说的「来源在脚本里」的字段。上游 v1.1.0 起这个键未设即开（智能体听到行程、截止日、要盯的价格会主动建议定时任务，批准后才保存）。2026-12-25 起生成器给每个 profile 都写出 `cron.proactive: 'off'`，所以要给某个 profile 打开，不要手改 `config.yaml`，在 `profiles.yaml` 该 profile 下声明 `cron: {proactive: 'on'}`。两处守门分别在 `team/tests/test_generate_configs_guards.py`（生成器的产物）与 `team/tests/test_cron_proactive_off.py`（包里现成的配置文件），规格 `docs/superpowers/specs/2026-12-25-team-cron-proactive-off.md`。
 
 并发配置还有两处要留意。第一，仓内 orchestrator 的 `config.yaml` 模板里也有这两个键，值是 8 和 5；派单器实际读主配置还是 profile 自己的配置，取决于网关以哪个运行根目录启动，本文未核实。第二，上游 v0.23.6 起（本仓现行基线），网关内嵌派单器每拍重读 `max_spawn`、`max_in_progress`、`max_in_progress_per_profile` 三个并发上限：配置文件改了，下一拍生效（60 秒一拍），不用重启；派单器的其余配置仍是启动时读取一次。重读到的值不可信（文件读不出、为空、不是数字）时保持当前值并告警一次。`runtime/gateway/kanban_watchers_dispatcher.py:207-233`、`vendor/hermes-agent/gateway/kanban_watchers.py:302-308`。要确认运行中的网关已经按新值派单，看网关日志里那行 `applies without a restart`。Studio 一侧由 `npm run inject` 生成的文件见第 3.2 节，这里不重复。
 

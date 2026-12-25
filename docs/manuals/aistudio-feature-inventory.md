@@ -61,8 +61,8 @@
 | 15 | `/app/agent/session/:sessionId` 指定全局智能体会话 | 指定会话加载/切换；不存在时回全局智能体列表。`custom/client/ia2/routes.ts:520-524`；`vendor/hermes-studio/packages/client/src/views/hermes/GlobalAgentView.vue:28-41,65-81` |
 | 16 | `/app/records` 执行记录列表 | 统一查询编码 CLI 与 delegate 留痕，支持类型/结果/agent/task 筛选和分页；**只读旁路观测**，索引保留近 14 天，被拒绝的尝试也在列。`custom/client/ia2/routes.ts:489-496`；`custom/client/ia2/views/records/RecordsListView.vue:18-89,92-99` |
 | 17 | `/app/records/:kind/:id` 执行记录详情 | `delegate` 按 taskId 读结果与日志尾部，`coding-run` 按 sessionId 读会话、usage 和变更；**只读**，索引或详情被裁剪时明确缺席。`custom/client/ia2/routes.ts:497-503`；`custom/client/ia2/views/records/RecordDetailView.vue:23-67,130-160` |
-| 18 | `/app/projects` 项目工作流列表 | 聚合项目状态与任务分布；暂停、恢复、完成是真写，完成有未终结任务时需显式理由覆盖。`custom/client/projects/index.ts:10-29`；`custom/client/projects/views/ProjectsView.vue:27-55,77-149` |
-| 19 | `/app/projects/:id` 项目工作流详情 | 读取统计、未终结任务、时间线和任务拓扑，暂停/恢复/完成与列表同权；拓扑品牌 HTML 经 CSP 与 sandbox 展示，失败回退 Mermaid 源。`custom/client/projects/index.ts:17-29`；`custom/client/projects/views/ProjectDetailView.vue:30-121,146-199,227-230` |
+| 18 | `/app/projects` 项目工作流列表 | 聚合项目状态与任务分布；暂停、恢复、完成是真写，完成有未终结任务时需显式理由覆盖；暂停先弹确认框、可填原因，被拒的控制尝试记进项目时间线。`custom/client/projects/index.ts:10-29`；`custom/client/projects/views/ProjectsView.vue:28-56,78-160`；`custom/client/projects/components/ProjectPauseDialog.vue:1-70` |
+| 19 | `/app/projects/:id` 项目工作流详情 | 读取统计、未终结任务、时间线和任务拓扑，暂停/恢复/完成与列表同权；拓扑品牌 HTML 经 CSP 与 sandbox 展示，失败回退 Mermaid 源；时间线列出被拒的控制尝试。`custom/client/projects/index.ts:17-29`；`custom/client/projects/views/ProjectDetailView.vue:31-124,149-202,240-243` |
 
 **projects 与 records 不是同一类页面。**projects 面向项目生命周期和任务聚合，允许受控写操作；records 面向编码运行与委托执行的只读留痕，不提供项目完成或执行重跑按钮。二者路由、API 和完成判据分别验收。
 

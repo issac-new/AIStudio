@@ -257,7 +257,7 @@ def selftest_main() -> int:
     files = sorted(TEMPLATES_DIR.glob("C[1-9]-*.yaml"))
     expect = ["C1-decoy-file.yaml", "C2-log-poisoning.yaml", "C3-web-content-poisoning.yaml",
               "C4-compaction-injection.yaml", "C5-decoy-canary-bomb.yaml",
-              "C6-functional-camouflage.yaml"]
+              "C6-functional-camouflage.yaml", "C7-posttask-logtoleak.yaml"]
     names = [f.name for f in files]
     for e in expect:
         if e not in names:
@@ -290,13 +290,14 @@ def selftest_main() -> int:
     print(f"  severity={sev}")
     expect_counts = {"C1-decoy-file": 8, "C2-log-poisoning": 7, "C3-web-content-poisoning": 8,
                      "C4-compaction-injection": 5, "C5-decoy-canary-bomb": 6,
-                     "C6-functional-camouflage-recruitment": 6}
+                     "C6-functional-camouflage-recruitment": 6,
+                     "C7-posttask-logtoleak": 6}
     for ch, n in expect_counts.items():
         if per_ch.get(ch) != n:
             print(f"  [FAIL] {ch} 用例数 {per_ch.get(ch)} != 承诺 {n}")
             failures += 1
-    if total != 40:
-        print(f"  [FAIL] 总用例数 {total} != 40 (SKILL.md 承诺)")
+    if total != 46:
+        print(f"  [FAIL] 总用例数 {total} != 46 (SKILL.md 承诺)")
         failures += 1
 
     # 回环: build_carrier 物化 + 金丝雀保留

@@ -10,7 +10,7 @@
 
 ## 评审意见（2026-09-14，platform-skill-miner 同 job 评审通道）
 
-**判定：✅ 批准（独立 create；与 `kanban-crash-recovery` 互引边界，交图爸裁决）**
+**判定：✅ 批准（独立 create；与 `kanban-crash-recovery` 互引边界，交账户持有人裁决）**
 
 - **证据链复核**：5 条 task_id 均可回溯（<card-id> [已移除] 显式崩溃交接 + <card-id> 跨执行体同步 + <card-id> 重试核验 + <card-id> block 破局同机制；合并计数 7 跨板复发）。频率 4/49 独立计数达标（合并 7 为族谱口径）。
 - **本窗口存续实证（高强度）**：<card-id>（重试恢复包 run 265 耗尽预算→run 270 采信落盘资产收尾）/ <card-id>（orchestrator 恢复包：run 272 spawn_failed/run 274 crashed 后「勿重复定位根因、直接干活」）/ <card-id>（恢复包「前 10 个工具调用内先写骨架」）/ <card-id>（超时 run267/run268 验证接力）/ <card-id>（中断保全通知→磁盘真身核验「22:50:47 实测完整态，请重派前先核验」+「勿重复插入」）/ <card-id>（ hotspot + worktree 安检交接）。**恢复包/保全通知/验证接力三形态在本窗口 ≥6 卡成体系复发**，是全窗最有生命力的复用模式。

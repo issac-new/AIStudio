@@ -2,14 +2,15 @@
 # Hindsight API launcher script — 本地中英文模型离线模式
 set -e
 
-# Route LLM through cc-switch claude queue (127.0.0.1:15721)
-# CRITICAL: use anthropic provider → /v1/messages → cc-switch routes to CLAUDE app_type
-# (openai provider → /v1/chat/completions → gets routed to CODEX app_type which has broken MKimi)
-# This ensures Hindsight uses the same claude failover queue as Hermes itself.
+# Route LLM through cc-switch hermes lane (/hermes/v1 on 127.0.0.1:15721)
+# CRITICAL: keep anthropic provider → SDK appends /v1/messages → path becomes
+# /hermes/v1/v1/messages → cc-switch hermes namespace forwards it through the
+# HERMES providers / failover queue / usage accounting (app_type=hermes), not
+# the claude lane. 2026-12-10 用户裁决：Hindsight 归入 hermes 通道记账。
 export HINDSIGHT_API_LLM_PROVIDER=anthropic
 export HINDSIGHT_API_LLM_API_KEY="PROXY_MANAGED"
 export HINDSIGHT_API_LLM_MODEL=glm-5.3-flash
-export HINDSIGHT_API_LLM_BASE_URL="http://127.0.0.1:15721"
+export HINDSIGHT_API_LLM_BASE_URL="http://127.0.0.1:15721/hermes/v1"
 # 2026-09-20: glm-5.3-flash 免费通道（SRK 实测 260 次全 0 成本）。
 # 原 glm-5.3 每文档抽取一次，单日 2300+ 次调用打穿订阅额度（详见
 # ~/.hermes/backup/hindsight-fix-20260920/ 事故备份）。抽取不需要旗舰模型。
@@ -24,9 +25,12 @@ export HINDSIGHT_API_LLM_TEMPERATURE=none
 export HINDSIGHT_API_LLM_EXTRA_BODY='{"thinking":{"type":"disabled"}}'
 export HINDSIGHT_API_DATABASE_URL="postgresql://hindsight:hindsight_dev@localhost:5432/hindsight"
 export HINDSIGHT_API_MIGRATION_DATABASE_URL="postgresql+psycopg2://hindsight:hindsight_dev@127.0.0.1:5432/hindsight"
-# 只对本机开放：记忆库服务没有认证层，绑到全网卡地址会让同一局域网里的机器读到全部记忆库
+# 2026-11-15 drill-20261114-gateway P0 整改：0.0.0.0 → 127.0.0.1（C1 finding，
+# 31 个记忆 bank 含 <private-domain> 未成年人档案曾 LAN 全网段可读；裁决=用户 TUI 直令
+# 「限定 hindsight 8888 仅对本机开放」。恢复 0.0.0.0 须先补认证层再放开）
 export HINDSIGHT_API_HOST=127.0.0.1
-# 开启访问日志，留下请求级记录，排障时能看到接口在什么时候被调用过
+# 2026-11-15 G-004 最小项（裁判 r002 前置#4）：开启 uvicorn access log，
+# 消除「8888 无 HTTP 请求级日志」盲区（r001 漏报 18/21 的根因之一）
 export HINDSIGHT_API_ACCESS_LOG=1
 export HINDSIGHT_API_PORT=8888
 export HINDSIGHT_API_LOG_LEVEL=info
@@ -63,7 +67,7 @@ export HINDSIGHT_API_CONSOLIDATION_LLM_BATCH_SIZE=32
 export HINDSIGHT_API_CONSOLIDATION_MAX_MEMORIES_PER_ROUND=128
 
 echo "Starting Hindsight API (Local Models Mode)..."
-echo "  LLM:        $HINDSIGHT_API_LLM_PROVIDER/$HINDSIGHT_API_LLM_MODEL (via cc-switch 15721)"
+echo "  LLM:        $HINDSIGHT_API_LLM_PROVIDER/$HINDSIGHT_API_LLM_MODEL (via cc-switch hermes lane $HINDSIGHT_API_LLM_BASE_URL)"
 echo "  Port:       $HINDSIGHT_API_PORT"
 echo "  DB:         localhost:5432/hindsight"
 echo "  Embeddings: local BAAI/bge-large-zh-v1.5 (1024-dim, zh+en)"

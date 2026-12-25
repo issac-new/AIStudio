@@ -1,6 +1,6 @@
 ---
 name: building-identity-governance-lifecycle-process
-description: Design identity governance and lifecycle (IGA) programs on platforms like SailPoint, Saviynt, or Entra ID Governance, covering joiner-mover-leaver (JML) automation, role mining, access requests, periodic recertification, and orphaned-account remediation sourced from an HR feed. Use when automating cross-system JML provisioning, remediating former-employee access, or building lifecycle processes for SOX, HIPAA, or GDPR compliance.
+description: IGA 身份治理：JML 自动化/角色挖掘/定期重认证/孤儿账号清理。
 domain: cybersecurity
 subdomain: identity-access-management
 tags:
@@ -13,6 +13,7 @@ tags:
 version: '1.0'
 author: mahipal
 license: Apache-2.0
+platforms: [linux, macos]
 nist_ai_rmf:
 - GOVERN-1.1
 - GOVERN-1.7
@@ -59,6 +60,9 @@ mitre_f3:
 
 # Building Identity Governance Lifecycle Process
 
+> 原始 description（2026-12-16 六段契约迁移压缩至 ≤60 字符，原文保留）：Design identity governance and lifecycle (IGA) programs on platforms like SailPoint, Saviynt, or Entra ID Governance, covering joiner-mover-leaver (JML) automation, role mining, access requests, periodic recertification, and orphaned-account remediation sourced from an HR feed. Use when automating cross-system JML provisioning, remediating former-employee access, or building lifecycle processes for SOX, HIPAA, or GDPR compliance.
+
+
 ## When to Use
 
 - Organization lacks automated joiner-mover-leaver (JML) processes for identity management
@@ -79,7 +83,24 @@ mitre_f3:
 - Defined organizational role structure and reporting hierarchy
 - Stakeholder buy-in from HR, IT, security, and business unit managers
 
-## Workflow
+## How to Run
+
+```bash
+# 0) 配置 HR 连接器（Procedure Step 2 的 Workday 连接配置）
+OUT="${OUTPUT_DIR:-./output}/iga"; mkdir -p "$OUT"
+# 1) 全量对账基线：HR 活跃名单 vs 各应用账号（Procedure Step 5 孤儿检测）
+python3 - <<'EOF'
+import pandas as pd
+acc = pd.read_csv("${OUTPUT_DIR:-./output}/iga/app_accounts.csv")   # 应用账号导出
+hr  = pd.read_csv("${OUTPUT_DIR:-./output}/iga/hr_active.csv")      # HR 活跃员工导出
+orphans = acc[~acc["employee_id"].isin(set(hr["employee_id"]))]
+orphans.to_csv("${OUTPUT_DIR:-./output}/iga/orphans.csv", index=False)
+print(f"orphans: {len(orphans)} / accounts: {len(acc)}")
+EOF
+# 2) 按 Procedure Step 1-5 建状态机、接 HR feed、挖 birthright 角色、建审批流、清孤儿
+```
+
+## Procedure
 
 ### Step 1: Define Identity Lifecycle States and Transitions
 
@@ -630,6 +651,25 @@ class OrphanedAccountDetector:
 
         return sorted(plan, key=lambda x: ["CRITICAL", "HIGH", "MEDIUM", "LOW"].index(x["risk_level"]))
 ```
+
+## Pitfalls
+
+- HR feed 延迟或字段缺失（termination_date 为空）会导致 LEAVER 漏判：监控 delta 同步时间戳，缺失关键字段的 worker 进异常队列而非静默跳过。
+- birthright 80% 阈值对小团队（<5 人）不稳定：设最小样本数下限，小群体走显式审批而非自动挖掘。
+- 角色重叠 70% 阈值可能合并职责不同的职级：consolidation 建议必须过业务验证（Procedure Step 4 审批链同理）。
+- 孤儿账号清理前核对合规例外：SOX/HIPAA 留任要求、法务 hold 的账号要走例外登记，直接删除会产生合规违规。
+- LOA（休假）状态保留权限但禁登录：reactivation 日期来自 HR feed，日期错误会导致提前恢复访问或滞留停用。
+- REHIRE 必须按新 job code 重新计算权限：沿用离职前权限（权限回魂）是审计高频缺陷。
+- 承包商/供应商不在 HR 系统内（文件 Pitfalls 已提）：身份源需覆盖非雇员类型，否则他们全部被误判为孤儿或漏管。
+
+## Verification
+
+- Leaver SLA 判定：抽样 ≥20 条 termination 事件，HR 状态变更到 AD 禁用+应用回收 ≤1 小时（Output Format 的 SLA 口径）。
+- 孤儿检测判定：`detect_orphaned_accounts` 输出中每条 CRITICAL/HIGH 在 SLA（4h/24h）内处置或登记例外；uncorrelated 账号（无 employee_id）全部单列。
+- JML 状态机判定：抽样身份的全生命周期（PRE_HIRE→DELETED）每步迁移有 IGA audit log 记录且动作与状态机定义一致。
+- 权限回魂判定：REHIRE 员工的当前权限集 = 新 job code 的 birthright 集合，不含旧岗位独有权限。
+- 重认证判定：季度 review 完成率 100%，未响应者默认回收并有记录；SOD 冲突（workflow 的 check_sod）无未处理违规。
+- 指标对账判定：Output Format 报告中的 provisioning/orphan 计数与 IGA 平台导出一致（防报告美化）。
 
 ## Key Concepts
 

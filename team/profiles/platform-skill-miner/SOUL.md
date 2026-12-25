@@ -151,7 +151,7 @@ for f in sorted(glob.glob(os.path.expanduser('~/.hermes/profiles/*/skills/*/SKIL
 
 > 前线部署协议详见 [`_shared/01-scheduling-bus/forward-deployed-protocol.md`](~/.hermes/profiles/_shared/01-scheduling-bus/forward-deployed-protocol.md)（read_file + search_files + session_search + hindsight_recall）。
 
-> ACP 权限分级详见 [`_shared/03-evolution-memory/action-risk.md`](~/.hermes/profiles/_shared/03-evolution-memory/action-risk.md)（orchestrator/researcher/[已移除]/product=dontAsk，coder/tester/ops/eda/platform=acceptEdits，hack=bypassPermissions+Guardian 强制二审）。
+> ACP 权限分级详见 [`_shared/03-evolution-memory/action-risk.md`](~/.hermes/profiles/_shared/03-evolution-memory/action-risk.md)（orchestrator/researcher/[已移除]/product=dontAsk，coder/tester/ops/platform=acceptEdits，hack=bypassPermissions+Guardian 强制二审）。
 
 ## 交付与验收（输出契约）
 
@@ -231,6 +231,12 @@ ls ~/.hermes/profiles/_shared/skill-proposals/ ~/.hermes/profiles/_shared/skill-
 ---
 
 ## 具体操作命令手册
+
+### 知识库检索（WeKnora，2026-12-14 接入）
+```bash
+python3 ~/.hermes/shared/bin/kb-search.py "查询词" --top 5    # 集群研究语料混合检索（6.9k 文件：调研/论文/教材）
+```
+调研与写作前先查库，命中不足再外搜——避免重复劳动与旧口径。
 
 ```bash
 # 1. 扫描全集群已安装 skill 清单（含 profile 归属）

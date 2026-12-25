@@ -8,7 +8,7 @@
 
 本仓库分发 Hermes Agent 多智能体团队配置。每个 profile 有独立的 SOUL.md 人格、config.yaml 配置和角色专属规则。Orchestrator 是所有 Gateway 消息（Matrix/Weixin/API Server/Email）的唯一入口，通过看板将任务路由到专家 profile。
 
-**27 个 profile** · **8 个团队** · **8 个看板**（eda 域 2026-10-28 退役）· 全量 skills + 六层 _shared 共享规则
+**27 个 profile** · **8 个团队** · **8 个看板** · 全量 skills + 六层 _shared 共享规则
 
 ## Profile 名册
 
@@ -158,13 +158,25 @@ Windows 见 [WINDOWS-INSTALL.md](WINDOWS-INSTALL.md) / [WINDOWS-OFFLINE-INSTALL.
 
 ## 版本
 
-当前版本：**v1.1.0-team.1**；上一条版本线：**v1.0.8-team.3**。完整三位底座版本跟随上游基线，每次底座升级后扩展序归 1。版本真源为 [VERSION](VERSION)。
+当前版本：**v1.1.0-team.2**；上一条版本线：**v1.1.0-team.1**。完整三位底座版本跟随上游基线，每次底座升级后扩展序归 1。版本真源为 [VERSION](VERSION)。
 
 完整三位底座版本跟随 `vendor/VENDOR.md` 的 hermes-agent 基线，`-team.N` 是 AIStudio 团队扩展发布序。例如历史版本 v0.23.0-team.2：**0.23.0 是上游底座版本**，**team.2 是该底座上的第二次团队扩展发布**，不是上游的 `team.2` 版本。
 
-当前 AIStudio **1.0.36-overlay** 配套 agent teams **v1.1.0-team.1**（仓头；1.0.36 带 v1.0.8-team.3；1.0.35 带 v1.0.8-team.2；已发布的 1.0.32-overlay 资产带 v1.0.4-team.1；1.0.30 带 v1.0.0-team.1，1.0.18～1.0.20 带 v0.23.3-team.2，1.0.21 带 v0.23.4-team.1，1.0.22 带 v0.23.5-team.2，1.0.23 与 1.0.24 带 v0.23.6-team.1，1.0.25 带 v0.23.6-team.2，1.0.26 带 v0.23.6-team.3，1.0.27 带 v0.23.6-team.4，1.0.28 带 v0.23.6-team.5，1.0.29 带 v0.23.6-team.6）、hermes-agent 上游底座 **1.1.0**（仓头）、yuan **v2.107.10**、Ycode **4.2.0**（仓头；已发布的 1.0.18 与 1.0.19 资产为 3.18.2，1.0.20 至 1.0.28 为 4.0.0）。各模块版本独立，yuan 与 Ycode 的版本不计入 team 扩展序。
+当前 AIStudio **1.0.37-overlay** 配套 agent teams **v1.1.0-team.2**（仓头；1.0.36 带 v1.1.0-team.1；1.0.36 带 v1.0.8-team.3；1.0.35 带 v1.0.8-team.2；已发布的 1.0.32-overlay 资产带 v1.0.4-team.1；1.0.30 带 v1.0.0-team.1，1.0.18～1.0.20 带 v0.23.3-team.2，1.0.21 带 v0.23.4-team.1，1.0.22 带 v0.23.5-team.2，1.0.23 与 1.0.24 带 v0.23.6-team.1，1.0.25 带 v0.23.6-team.2，1.0.26 带 v0.23.6-team.3，1.0.27 带 v0.23.6-team.4，1.0.28 带 v0.23.6-team.5，1.0.29 带 v0.23.6-team.6）、hermes-agent 上游底座 **1.1.0**（仓头）、yuan **v2.107.11**、Ycode **4.2.0**（仓头；已发布的 1.0.18 与 1.0.19 资产为 3.18.2，1.0.20 至 1.0.28 为 4.0.0）。各模块版本独立，yuan 与 Ycode 的版本不计入 team 扩展序。
 
-### 本轮变化（v1.0.2-team.1，2026-12-12）
+### 本轮变化（v1.1.0-team.2，2026-12-25）
+
+内容更新，底座维持 hermes-agent **v1.1.0**。规格：`docs/superpowers/specs/2026-12-24-team-profile-refresh.md`（团队包回灌）、`docs/superpowers/specs/2026-12-24-tech-ledger-refresh-agentteams-l061.md`（台账刷新与吸收轮）。
+
+- **档位、技能与共享文件按宿主已装内容刷新。** 公开包上一次带入宿主变化是 2026-12-05，本版带回此后三周的演进：已有文件更新 234 个（档位 70、技能 157、共享 7），新增 71 个，另有 351 处随包的第三方插件副本镜像到宿主现行版本。与此前一致，不带宿主的 `profiles.yaml`、定时任务定义与运行态文件；各档位的 `config.yaml` 也没有按宿主刷新（包里仍是 2026-12-05 取下的脱敏副本）。
+- **补上一处隐私缺口。** 自十月底首次导出起，13 个文件 22 行带着账户持有人的家庭称呼式昵称，现统一为角色泛称「账户持有人」；标识守门补了「单字加父称或母称」一类，入库文件逐个扫。
+- **私有域登记条目不带。** 宿主在四个登记表里新增的私有域条目整块去掉（共 58 行）；宿主新写的 4 条通用规则改成角色泛称后保留。
+- **台账复测。** 技术组件台账 65 行全量复测，并补建阿里 AgentTeams 一行（锚 v1.2.5，现行 v1.3.0）；吸收总账记 L061。
+- **eda 团队不再随包分发。** 按账户持有人 2026-12-25 的指令，eda 团队退出公开包：四个登记表里的 11 个档位条目与领域条目、它的部署技能、团队章程与领域文档，以及把它当看板或团队的引用。行业选题里的提法（情报雷达、调研台账、情报数据）保留，并由守门逐文件钉死（`tests/test_distribution_exclusions.py`，规格 `docs/superpowers/specs/2026-12-25-team-package-exclude-eda.md`）。
+- **各档位的主动建议定时任务统一写成关。** 上游 hermes-agent v1.1.0 起 `cron.proactive` 未设即开：智能体听到行程、截止日、要盯的价格会主动建议定时任务（批准后才保存）。配置生成器现在给每个档位的 `config.yaml` 写出 `cron.proactive: 'off'`，包里 27 份 `config.yaml` 都带这一行，两处守门钉住（`tests/test_generate_configs_guards.py`、`tests/test_cron_proactive_off.py`；规格 `docs/superpowers/specs/2026-12-25-team-cron-proactive-off.md`）。要给某个档位开，在 `profiles.yaml` 该档位下声明 `cron: {proactive: 'on'}`。
+- **本版不升级宿主安装树。**
+
+### 上一版线的变化（v1.0.2-team.1，2026-12-12）
 
 上游底座由 hermes-agent **v1.0.1**（`1432f26bd6`）升到 **v1.0.2**（`750c82d8c6`），底座升级后扩展序归 1（规格 `docs/superpowers/specs/2026-12-12-vendor-upgrade-agent-v1002-studio-v0841.md`）。窗口内有 57 个提交、106 个文件变更：补齐 v1.0.1 缺发的全平台桌面安装包、桌面端四处修复、备份与导入、Nix 容器模式，另有 CLI 回答换行的新默认值 `answer_wrap: word`。上游完整发布说明仍要等 1.1.0，本批以本仓自己的回归矩阵为准。
 

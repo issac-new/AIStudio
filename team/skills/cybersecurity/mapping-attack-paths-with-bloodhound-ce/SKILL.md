@@ -1,6 +1,6 @@
 ---
 name: mapping-attack-paths-with-bloodhound-ce
-description: Collect Active Directory data with SharpHound and Entra ID data with AzureHound, ingest into BloodHound Community Edition, and analyze on-prem, cloud, and hybrid attack paths using built-in queries and custom Cypher. Use during authorized red-team or penetration-test engagements to map privilege-escalation chains toward domain/tenant compromise.
+description: BloodHound CE 采集分析 AD/Entra 攻击路径与提权链。
 domain: cybersecurity
 subdomain: red-teaming
 tags:
@@ -15,12 +15,16 @@ tags:
 version: '1.0'
 author: mahipal
 license: Apache-2.0
+platforms: [linux, macos]
 nist_csf:
 - ID.AM-03
 mitre_attack:
 - T1069
 ---
 # Mapping Attack Paths with BloodHound CE
+
+> 原始 description（2026-12-16 六段契约迁移压缩至 ≤60 字符，原文保留）：Collect Active Directory data with SharpHound and Entra ID data with AzureHound, ingest into BloodHound Community Edition, and analyze on-prem, cloud, and hybrid attack paths using built-in queries and custom Cypher. Use during authorized red-team or penetration-test engagements to map privilege-escalation chains toward domain/tenant compromise.
+
 
 > **Legal Notice:** This skill is for authorized security testing, red-team engagements, and educational purposes only. Active Directory and Entra ID reconnaissance reveals privilege-escalation chains that lead to full domain/tenant compromise. Use only against environments you own or have explicit written authorization (rules of engagement) to test. Unauthorized use violates the Computer Fraud and Abuse Act and equivalent laws.
 
@@ -51,7 +55,7 @@ As of recent CE releases, when both an AD domain and its synced Entra ID tenant 
 - The collectors:
   ```bash
   # Deploy BloodHound CE (pulls Postgres, Neo4j, and the BloodHound API)
-  curl -L https://ghst.ly/getbhce -o docker-compose.yml
+  curl --max-time 30 -L https://ghst.ly/getbhce -o docker-compose.yml
   docker compose pull
   docker compose up -d
   # Reveal the randomly generated initial admin password
@@ -64,6 +68,17 @@ As of recent CE releases, when both an AD domain and its synced Entra ID tenant 
   # SharpHound CE collector: download SharpHound.zip from the BloodHound CE
   # web UI (Administration -> Download Collectors), transfer to a domain-joined host.
   ```
+
+## How to Run
+
+```bash
+# 1) 部署 BloodHound CE 并取初始密码（Prerequisites 中的 docker compose 流程）
+docker compose up -d && docker compose logs bloodhound 2>&1 | grep -i "Initial Password"
+# 2) 采集：域内主机跑 SharpHound（-c All），云端跑 AzureHound（凭据/JWT）
+./azurehound list -u "user@corp.com" -p "$PASSWORD" -t "corp.com" -o entra.json
+# 3) UI File Ingest 导入两个数据集 → Mark Owned → 跑内置查询
+# 4) 命中提权链后按 Procedure Step 7 写自定义 Cypher（含 hybrid 查询）
+```
 
 ## Objectives
 
@@ -83,7 +98,7 @@ As of recent CE releases, when both an AD domain and its synced Entra ID tenant 
 | T1482 | Domain Trust Discovery | Collecting and analyzing domain/forest trust relationships as graph edges |
 | T1018 | Remote System Discovery | Enumerating domain computers and their relationships (sessions, local admin) |
 
-## Workflow
+## Procedure
 
 ### Step 1: Deploy BloodHound CE and log in
 Bring up the stack, retrieve the generated password, and reset it on first login.
@@ -134,18 +149,18 @@ Upload the SharpHound ZIP and the AzureHound JSON through **Administration -> Fi
 
 ```bash
 # API ingest (after obtaining a JWT from /api/v2/login)
-TOKEN=$(curl -s http://localhost:8080/api/v2/login \
+TOKEN=$(curl --max-time 30 -s http://localhost:8080/api/v2/login \
   -H 'Content-Type: application/json' \
   -d '{"login_method":"secret","username":"admin","secret":"<password>"}' \
   | python -c "import sys,json;print(json.load(sys.stdin)['data']['session_token'])")
 
 # Start a file-upload job, then PUT the collector ZIP/JSON to it
-JOB=$(curl -s -X POST http://localhost:8080/api/v2/file-upload/start \
+JOB=$(curl --max-time 30 -s -X POST http://localhost:8080/api/v2/file-upload/start \
   -H "Authorization: Bearer $TOKEN" | python -c "import sys,json;print(json.load(sys.stdin)['data']['id'])")
-curl -s -X PUT "http://localhost:8080/api/v2/file-upload/$JOB" \
+curl --max-time 30 -s -X PUT "http://localhost:8080/api/v2/file-upload/$JOB" \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/zip' \
   --data-binary @C:/Temp/BloodHound.zip
-curl -s -X POST "http://localhost:8080/api/v2/file-upload/$JOB/end" \
+curl --max-time 30 -s -X POST "http://localhost:8080/api/v2/file-upload/$JOB/end" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -215,7 +230,23 @@ Rank paths by hop count, stealth (avoid noisy edges like HasSession requiring ho
 | ADCSESC1..ESC8 | Certificate services misconfig | Enroll a cert as a privileged principal |
 | SyncedToEntraUser / AZGlobalAdmin | Hybrid identity edges | On-prem foothold -> cloud Global Admin |
 
-## Validation Criteria
+## Pitfalls
+
+- SharpHound `-c All` 会对 DC 产生大量 LDAP 查询：生产域控避开业务高峰，或先用 `-c DCOnly`（无本机会话采集）降噪。
+- Session 循环采集 2 小时窗口可能恰好漏掉 Tier-0 用户登录：多轮/错峰采集后再下"无会话路径"结论。
+- AzureHound 需要目录读权限：用最小只读角色采集，避免为采数把高权凭据暴露在采集机。
+- ingest job 出现 failed 条目时路径图不完整：先修复数据再分析，否则 shortestPath 会漏真实路径。
+- 图边 ≠ 可利用：GenericAll 到 DA 中间每跳都要确认动作可执行（如确能改密），CE 图谱是候选不是结论。
+- hybrid 路径依赖 AD 与 Entra 两边同期数据：跨期采集（改密/同步延迟）会生成真实环境不存在的"假路径"。
+
+## Verification
+
+- 路径判定：shortestPath 输出的每一跳边类型在 CE 边表中真实存在，且关键边（DCSync/ForceChangePassword）经授权动作复核——图上存在但不可执行的标 Inferred。
+- DCSync 判定：对象具备 Replicating Directory Changes(+All) 扩展权且域功能级别允许；仅 Graph 边不算。
+- 数据完整性判定：两次 ingest job 均 completed 无 failed，且对象/边计数不低于上轮（计数下降=采集不全，需重采）。
+- hybrid 判定：跨云路径两端对象的 `lastcollected` 时间戳在同一采集窗口内，否则标注数据跨期。
+- Kerberoastable 判定：`hasspn:true` 用户列表与 `GetUserSPNs` 类工具结果交叉一致。
+- 输出报告逐条含：起点 principal、边序列、所需动作、修复建议；未执行的利用步骤标 Not tested。
 
 - [ ] BloodHound CE deployed and reachable; default admin password rotated
 - [ ] SharpHound data collected from all in-scope domains

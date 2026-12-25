@@ -11,7 +11,7 @@
 
 
 > **产出**： platform-skill-miner cron · 2026-10-19 · 7 天窗口（2026-10-12 ~ 10-19，142 张 done 卡，10 板）
-> **状态**： ✅ 已评审（批准）· 待图爸终裁
+> **状态**： ✅ 已评审（批准）· 待账户持有人终裁
 > markings: [TLP:GREEN]
 
 ### SkillProposal: knowledge-patch-landing [create]
@@ -41,6 +41,6 @@
    - grep 只数自己新写的关键词会自证成功——负向 grep 与「原节仍在位」grep 是防自欺的两条腿
 4. 验证 → 收口 comment 五要素齐全：备份路径+字节实测、版本号前后值、diff 删失行数+解释、≥2 个 grep 计数实测值、（含代码时）CLI 正反运行 rc 值；复核者可逐项重跑
 
-**与既有 skill 关系**: `fusion-landing-audit`（融合裁决落地审计：原子粒度对账/判定禁连带/插入锚点纪律）只覆盖融合裁决场景；`document-evidence-closeout` 覆盖文档+运行时证据收口但无五件套命令形态。本提案提炼的是跨域共用收口微协议。**备选形态**：并入 fusion-landing-audit 泛化为「知识落地收口」章（合一>散落原则），create 与 patch 二选一交 curator/图爸裁决。
+**与既有 skill 关系**: `fusion-landing-audit`（融合裁决落地审计：原子粒度对账/判定禁连带/插入锚点纪律）只覆盖融合裁决场景；`document-evidence-closeout` 覆盖文档+运行时证据收口但无五件套命令形态。本提案提炼的是跨域共用收口微协议。**备选形态**：并入 fusion-landing-audit 泛化为「知识落地收口」章（合一>散落原则），create 与 patch 二选一交 curator/账户持有人裁决。
 
 **预期收益**: 本窗 4 卡各自重新推导同一协议（每卡 comment 重复写备份+校验步骤）；标准化后知识 patch 收口变机械清单。反例证明缺代码层终验时虚假完成可存活到下次真实使用才暴露——五件套把暴露时点从「使用时」提前到「收口时」。

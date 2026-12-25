@@ -7,9 +7,9 @@
 
 ## 完整打法
 
-（判定 ADOPT 限定增量，知识资产层）
+（<gap-id> / <card-id>；判定 ADOPT 限定增量，知识资产层）
 
-一手源（r.jina.ai 中转抓取实测 200）：
+一手源（r.jina.ai 中转抓取实测 200，快照在本卡 workspace evidence/）：
 - N-able 官方 HF3 发行说明 `status.n-able.com/2026/11/16/n-central-2026-4-hf3-release-notes/`
   （nable_hf3_release_notes.txt，build 2026.4.1.39，2026-11-16 21:04 UTC）
 - THN 11-13 利用专题 `thehackernews.com/2026/11/hackers-exploit-n-central-flaws-to.html`
@@ -18,7 +18,7 @@
   （thn_20261117_17cve_patch_excerpt.md，17 CVE 清单逐字摘录）
 - MSPNightmare 24 CVE 仓库 `github.com/MSPNightmare/CVEs/tree/main/0-Days/N-Central N-Able`
   （mspnightmare_24cves_repo.txt，commit 9891d21 2026-11-16）
-- 二手转述 FreeBuf 512937（2026-11-18 前后）
+- 二手转述 FreeBuf 512937（2026-11-18 前后，本卡 gap 登记触发源）
 
 ### 事件时间线（五源拼合）
 
@@ -128,7 +128,7 @@ latest patch"——但**旧热修（HF2）确实被打穿**（19/21 受害者实
 
 ### 证据要求
 
-复跑者应留：四件快照（nable_hf3_release_notes.txt /
+复跑者应留：四件快照（本 workspace evidence/ 下 nable_hf3_release_notes.txt /
 thn_20261113_exploitation_21servers.txt / thn_20261117_17cve_patch_excerpt.md /
 mspnightmare_24cves_repo.txt）；IOC 引用须与官方公告逐字符一致（IP/端口段/
 路径不得改写）；"21 台服务器"表述必须带 "19 台已打 Hotfix 2" 限定；

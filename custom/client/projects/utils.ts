@@ -76,6 +76,91 @@ export function formatEpochTime(at: number, locale: 'zh' | 'en'): string {
     : String(at)
 }
 
+// --- 时间线展示文案（被拒事件说人话；视图只消费不复制判定） ---
+
+/** 被拒事件 detail 的读出结果（服务端写法：action=<动作> actor=<操作者> code=<错误码>）；缺项为空串 */
+export interface RejectedAttemptParts {
+  action: string
+  actor: string
+  code: string
+}
+
+type BiText = { zh: string; en: string }
+
+const REJECTED_ACTION_RE = /(?:^|\s)action=(\S+)/
+// 操作者可能带空格：读到下一个「 空白+键=」或行尾为止
+const REJECTED_ACTOR_RE = /(?:^|\s)actor=(.*?)(?=\s+[a-z_]+=|$)/
+const REJECTED_CODE_RE = /(?:^|\s)code=(\S+)/
+
+/** 读被拒事件的动作、操作者、错误码；三项都读不出回 null */
+export function parseRejectedDetail(detail?: string): RejectedAttemptParts | null {
+  if (!detail) return null
+  const parts: RejectedAttemptParts = {
+    action: REJECTED_ACTION_RE.exec(detail)?.[1] ?? '',
+    actor: REJECTED_ACTOR_RE.exec(detail)?.[1] ?? '',
+    code: REJECTED_CODE_RE.exec(detail)?.[1] ?? '',
+  }
+  return parts.action || parts.actor || parts.code ? parts : null
+}
+
+const REJECTED_ACTION_LABEL = new Map<string, BiText>([
+  ['pause', { zh: '暂停', en: 'Pause' }],
+  ['resume', { zh: '恢复', en: 'Resume' }],
+  ['complete', { zh: '完成', en: 'Complete' }],
+])
+
+/** 被拒原因的人话（键=服务端错误码）；不认识的码回落通用文案，原码只留在悬停提示里 */
+const REJECTED_REASON_LABEL = new Map<string, BiText>([
+  ['completed_terminal', { zh: '项目已完成', en: 'The project is already completed' }],
+  ['unfinished_tasks', { zh: '有未终结任务', en: 'Unfinished tasks remain' }],
+  ['override_reason_required', { zh: '缺少绕过理由', en: 'The override reason is missing' }],
+])
+
+/** 成功流转事件的标签（键=服务端 kind）；不认识的 kind 原样显示 */
+const EVENT_KIND_LABEL = new Map<string, BiText>([
+  ['pause', { zh: '暂停', en: 'Pause' }],
+  ['resume', { zh: '恢复', en: 'Resume' }],
+  ['complete', { zh: '完成', en: 'Complete' }],
+  ['complete_override', { zh: '强制完成', en: 'Forced completion' }],
+])
+// 服务端把原因写在明细末尾（actor=<操作者>[ reason=<原因>]），原因本身可以带空格
+const DETAIL_REASON_RE = /(?:^|\s)reason=(.*)$/
+
+/** 时间线一行的展示文案 */
+export interface TimelineEventView {
+  /** 种类标签 */
+  label: string
+  /** 说明 */
+  text: string
+  /** 服务端原始明细，留作悬停提示（正文不显示内部代号与键值对写法） */
+  rawDetail?: string
+}
+
+/**
+ * 时间线一行怎么写：标签一律写人话——成功流转是暂停／恢复／完成／强制完成，
+ * 被拒的写「被拒：<动作>」；说明拆成原因与操作者。认不出的 kind、读不出键值对的明细原样显示。
+ */
+export function timelineEventView(event: ProjectTimelineEvent, locale: 'zh' | 'en'): TimelineEventView {
+  const whoOf = (actor: string): string => (locale === 'zh' ? `（操作者：${actor}）` : ` (by ${actor})`)
+  if (event.kind !== 'rejected') {
+    const label = EVENT_KIND_LABEL.get(event.kind)?.[locale] ?? event.kind
+    const reason = DETAIL_REASON_RE.exec(event.detail ?? '')?.[1]
+    const actor = REJECTED_ACTOR_RE.exec(event.detail ?? '')?.[1]
+    if (!reason && !actor) return { label, text: event.detail ?? '', rawDetail: event.detail }
+    const why = reason ? (locale === 'zh' ? `原因：${reason}` : `Reason: ${reason}`) : ''
+    return { label, text: `${why}${actor ? whoOf(actor) : ''}`, rawDetail: event.detail }
+  }
+  const parts = parseRejectedDetail(event.detail)
+  const action = parts ? REJECTED_ACTION_LABEL.get(parts.action)?.[locale] : undefined
+  const reason = parts ? REJECTED_REASON_LABEL.get(parts.code)?.[locale] : undefined
+  const label = action
+    ? (locale === 'zh' ? `被拒：${action}` : `Rejected: ${action}`)
+    : (locale === 'zh' ? '被拒的操作' : 'Rejected action')
+  const why = reason ?? (locale === 'zh' ? '原因未收录' : 'Unrecognised reason')
+  const who = parts?.actor ? whoOf(parts.actor) : ''
+  return { label, text: `${why}${who}`, rawDetail: event.detail }
+}
+
 // --- 拓扑折叠区状态机（纯函数供测试；视图只消费不复制判定） ---
 
 /** 折叠区状态：idle 未加载 / loading 拉取+渲染中 / ok iframe 可显 / fallback

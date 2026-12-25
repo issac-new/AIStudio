@@ -9,6 +9,12 @@ metadata:
 
 # T2/T3 决策门：HumanGate 授权登记与派发放行
 
+> **⚠ 2026-12-05 起部分失效（owner 裁决）**：用户裁决「T2 卡及所有的审批都自动决策，不要阻塞任务的运行」——
+> 自动授权循环 `human_gate_auto_approve.py`（cron 56c3c48bb134，每分钟）已接管：挂门卡自动登记 grant 放行，
+> 不再需要人工走本技能的五步程序。本技能保留价值：① 循环故障时的手工放行配方（五步程序仍精确）② store schema
+> 与指纹陷阱知识 ③ 回滚后恢复人审时的操作手册。owner_override 全文见 `~/.hermes/shared/decision-tiers.yaml`
+> `owner_override.human-gate-auto-approve` 节（含回滚程序）。
+
 触发：卡 body 路由行标 `tier=T2/T3` 的卡停在 ready 零拾取；task_events 每 tick 一条
 `needs_decision {"tier":"..","reason":"missing_grant"}`；手动 `hermes kanban --board <slug> dispatch`
 同样 Spawned: 0。这不是 watcher 缺席也不是卡故障，是决策分层门的机械执法——T1 卡无此门。
@@ -41,7 +47,7 @@ metadata:
   dispatcher 用 `_decision_row_value` 读行、缺列得 None，故登记侧不设该键或显式 None。
   用 created_at/0 替位必得 revision_mismatch。勿试图从既往授权 entry 反推向量——
   旧任务多半已归档、行已不在活跃板库，反推必死；直接按源码读行语义构造
-  （实测 null 向量一次过网关验证、下一 tick 自动 spawn）。
+  （实测 null 向量三卡一次过网关验证、下一 tick 全部 spawn）。
 - **双 store 陷阱**：profile 会话的 human_gate_store_path() 解析到 profile 级，网关解析到共享级；
   以 `ps eww <gateway_pid>` 的 HERMES_HOME 为准，写前先确认。
 - **agent 禁自批准**：无用户裁决词就勿登记——把裁决请求呈给用户（选项化一句话裁决），拿到后再走本程序；
@@ -61,7 +67,7 @@ metadata:
   hermes_cli.config→hermes_yaml 拉 ruamel 而 ModuleNotFoundError 秒崩（execute_code kernel
   环境有 ruamel 所以登记时不暴露，两环境依赖集不同）。修法：脚本内嵌 stdlib 指纹自实现
   （serialize 固定键序 canonical JSON + sha256，照抄 serialize_task_revision），并在有 ruamel 的
-  环境先与权威 compute_task_revision 逐卡对拍（全部一致才算数）；上游 kanban_tools 变更后
+  环境先与权威 compute_task_revision 逐卡对拍（19/19 一致才算数）；上游 kanban_tools 变更后
   须重新对拍再信自实现。
 - **验证必须在 store 落盘之后**：authorize_task_execution 每次从磁盘重读 store——
   落盘前验证读到的是旧内容，必得 missing_grant 假阴性。脚本顺序固定：
@@ -87,7 +93,7 @@ metadata:
 
 症状：网关日志 `dispatcher stuck: ready queue non-empty ... 0 workers spawned`，聚合 `needs_decision(missing_grant)=N`；通常同时出现 `skipped_nonspawnable=M`（那条是 board.json team fence，另一个原因，别混）。
 
-判据：把**全板** ready 卡按 `decision_tier_for_task` 的规则（body 前两行是否含 `tier=T1|T2|T3`）分一遍。实测判例：一批 ready 卡里绝大多数为 `T2(unmarked)`，主体是夜间自动建的调研卡——这是「未标层按 T2 从严」立法的批量后果，既不是 watcher 缺席，也不是单卡故障。**不要逐张找 watcher。**
+判据：把**全板** ready 卡按 `decision_tier_for_task` 的规则（body 前两行是否含 `tier=T1|T2|T3`）分一遍。2026-11-23 实测：44 张 ready 卡里 36 张全部 `T2(unmarked)`，主体是每晚自动建的 `[夜间差距]` 调研卡——这是 2026-11-19「未标层按 T2 从严」立法的批量后果，既不是 watcher 缺席，也不是单卡故障。**不要逐张找 watcher。**
 
 处置边界不变：批量停摆同样「agent 禁自批准」，只呈交人类裁决。给存量卡批量补 `tier=` 属**改判**不属修 bug——需要定层依据 + 用户裁决，不能以「它们本来就该跑」为由自行补。
 
@@ -101,11 +107,11 @@ metadata:
 2. **逃生口即审计口**：force-publish 类越权不做隐藏后门，做成独立管理操作：要求 admin 身份、留操作者与对象、状态直接置 online。事后按「谁 force 了什么」一条查询拉全。
 
 对照本 skill 的 HumanGate：HumanGate 拦的是**派发**（spawn 前查 grant）；本模式拦的是**写动作**（发布前查状态）。新门按哪个落，取决于风险在执行还是落地。
-实测锚：对 Nacos AI Registry 实例的 publish/force-publish 接口实测（publish 拒+force-publish 200 online；调研报告属内部存档，未随技能收纳）。
+实测锚：`~/.hermes/shared/research/20261202-nacos-agent-plugin/REPORT.md` §3/§4（publish 拒+force-publish 200 online）。
 
 ## 渐进放权：连续无改动放行 → 转 T1 提议流（2026-11-14 增 v1.3.0）
 
-> 来源: OpenExecutive 增量调研必吸收 B2（上游 SenteLabs/OpenExecutive main@f76e5095；调研报告属内部存档，未随技能收纳）。判例正本: `~/.hermes/shared/decision-tiers.yaml` → `progressive_delegation_20261114` 节。
+> 来源: OpenExecutive 增量调研必吸收 B2（上游 SenteLabs/OpenExecutive main@f76e5095；报告 `workspace/research/openexec-delta-20261113/openexec-delta-20261113.md` §四.2/§六 B2）。判例正本: `~/.hermes/shared/decision-tiers.yaml` → `progressive_delegation_20261114` 节。
 > 上游锚: `orchestrator/go_on_its_own.py:1-18`（offers: approved SUGGEST_AFTER times unchanged → offer）+ `orchestrator/take_the_lead.py:99`（SUGGEST_AFTER=3）+ commit #780@e53f7f38。
 
 放行登记时顺手做授权演进（顺序在放行程序五步之后）:
@@ -118,4 +124,4 @@ metadata:
 ✗ 反例: 以「同类卡都顺利」为由，跳过登记提议直接把新卡标 T1。无审批历史留痕，升档不可审计。
 ✓ 正例: 本 skill 的放行留痕（human-gate entry 的 note）就是计数数据源，提议引 entry id 为证。
 
-例证（调研报告的判定）: openexec delta 调研类卡已连续三次顺利交付（三份 delta 报告链）。此类再派 T2/T3 门卡即符合提议条件；该判例落地后所建的首张卡自身即该类第一波 T1 卡。
+例证（报告 §六 B2 判定）: openexec delta 调研类卡已三次顺利交付（2026-10-18/10-28/11-13 三份 delta 报告链）。此类再派 T2/T3 门卡即符合提议条件；本判例落地卡 <card-id> 自身即该类 wave1 T1 卡。

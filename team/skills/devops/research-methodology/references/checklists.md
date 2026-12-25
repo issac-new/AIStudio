@@ -147,8 +147,8 @@
 | 2.5 三角验证 V1-V4 | 4 | p66-485 | part1 M36, part2 M4-6, part3 6.5 |
 | 2.6 报告撰写 R1-R12 | 12 | p33-492 | part1 M3/M7/M8/M18c/M20/M23/M29, part3 6.1.8/6.2.5/6.4.4, part4 6.1 |
 | 2.7 伦理合规 L1-L8 | 8 | p37-105 | part1 M5/M19/M25-M33 |
-| 2.10 增补 S11/E17/V5/R13 | 4 | — | 公开上游（ResearchStudio / CCFA-Skills，出处见 2.10） |
-| 2.11 增补 T6/S12/E18/V6/R14 | 5 | — | 公开上游（K-Dense scientific-agent-skills，出处见 2.11） |
+| 2.10 增补 S11/E17/V5/R13 | 4 | — | shared/research/20261119-researchstudio-idea/（批次一 ResearchStudio / 批次二 CCFA-Skills） |
+| 2.11 增补 T6/S12/E18/V6/R14 | 5 | — | shared/research/20261120-scientific-agent-skills/（批次三 K-Dense scientific-agent-skills） |
 | **合计** | **64**（Babbie 55 + 批次增补 9） | | |
 
 ## 2.9 与既有红线的对接关系（不重复定义，只加指针）
@@ -162,20 +162,20 @@
 | L1/L2 合规前置 | codex-guardian-review 高危命令二审 | 调研域的合规清单接入同一 fail-closed 哲学 |
 | S11/E17/V5 增补 | references/paper-search.md / scoop-check.md | 清单条目是纪律本体，工具与程序详版在配方文件（单一事实源分工） |
 
-## 2.10 增补（2026-11-19 融合：ResearchStudio-Idea + CCFA-Skills）
+## 2.10 增补（2026-11-19 融合：批次一 ResearchStudio-Idea + 批次二 CCFA-Skills）
 
-> 来源一：github.com/microsoft/ResearchStudio（MIT）；来源二：github.com/mikubaka88/CCFA-Skills（MIT，v0.12.1）。
+> 批次一来源：github.com/microsoft/ResearchStudio（MIT）；tarball 正本 `rs-src/`。批次二来源：github.com/mikubaka88/CCFA-Skills（MIT，v0.12.1 正典存档 `archive/supp2-2-readme-canonical.md`）；裁决见 `supp2-batch-notes.md` 与 `FUSION-VERDICT-20261119.md`。
 
 | # | 检查项 | 来源锚点 |
 |---|---|---|
 | S11 | 硬过滤举证在删：对检索/文献集做语义过滤时，判据是用户原始问题而非改写检索式；题名+摘要都读过才许判 irrelevant；不确定=保留；被删集不展示但未过滤全量记录须落盘可审计；存活集全量呈现（摘要/表格只增不替）；该判断禁降级到更便宜的模型档 | 上游 skills/paper_search/SKILL.md Step 1.5（L204-243） |
 | E17 | 模型记忆召回是独立证据类：从训练记忆补充的文献/事实一律标 `model-recall` 出处，与 API 检索结果去重后并列呈现；细节不确定标 verify 或留空，宁缺勿造——幻觉文献与真文献在结果表里无法区分 | 上游 paper_search SKILL.md model_knowledge 节（L306-360）+ scoop_check SKILL.md Step 2（L49-56） |
 | V5 | 查新四轴判定：发布「首创/无先例/填补空白」类断言前，主张拆成问题设定/核心机制/关键洞见/应用域四轴，对最近邻先例逐轴比对，5 级重合度取 worst-case，产出一句具名 delta 陈述；写不出 delta = 主张需重构并点名堵截先例；彻底搜空（记录 query）本身可作新颖性证据 | 上游 skills/scoop_check/SKILL.md 全程序；操作面 `references/scoop-check.md` |
-| R13 | 交付前四向对账：调研报告定稿前对「关键主张 ↔ 数字/口径 ↔ 术语 ↔ 图表/引用锚点」做全文交叉核验——每个承重主张能追到唯一数字源；同一数字在摘要/正文/结论三处同值；术语一词一义不轮换近义词；图表与正文断言一致。对账问题落清单（问题→修复→复验）后再交付 | CCFA-Skills ccf-integrity-auditor |
+| R13 | 交付前四向对账：调研报告定稿前对「关键主张 ↔ 数字/口径 ↔ 术语 ↔ 图表/引用锚点」做全文交叉核验——每个承重主张能追到唯一数字源；同一数字在摘要/正文/结论三处同值；术语一词一义不轮换近义词；图表与正文断言一致。对账问题落清单（问题→修复→复验）后再交付 | CCFA-Skills ccf-integrity-auditor（批次二 CS-7）；正典存档 `archive/supp2-2-readme-canonical.md` |
 
-## 2.11 增补（2026-11-20 融合：K-Dense scientific-agent-skills）
+## 2.11 增补（2026-11-20 融合：批次三 K-Dense scientific-agent-skills）
 
-> 来源：github.com/K-Dense-AI/scientific-agent-skills（MIT, v2.72.0, 177 skills）+ arXiv:2609.00065v2 + K-Dense 官方博客 4 篇 + 10 个方法论类 SKILL.md 采样。
+> 来源：github.com/K-Dense-AI/scientific-agent-skills（MIT, v2.72.0, 177 skills）+ arXiv:2609.00065v2 + K-Dense 官方博客 4 篇 + 10 个方法论类 SKILL.md 采样；正典存档 `shared/research/20261120-scientific-agent-skills/`，裁决矩阵见同目录 FUSION-VERDICT-20261120.md。
 
 | # | 检查项 | 来源锚点 |
 |---|---|---|
@@ -184,6 +184,14 @@
 | E18 | 证据绑定与行锚引证：关键主张↔证据显式绑定（claim↔source 可查表）；引证钉到存档全文的行锚（L45-L52 或 file:line），摘要级/转述级结果不得冒充全文可引；检索命中≠验证——snippet/摘要/他人参考文献/模型记忆只算发现线索，打开原文核对才算验证；措辞改动后重验再更新绑定 | skills-sample/scientific-writing.md Evidence binding 节 + paperclip.md Citations 节 + research-lookup.md verified_references 定义 |
 | V6 | 复现优先于生成：能用「重跑已知数字」检验的主张优先复现——复现输出可与已发表值 diff，ground truth by construction；执行复现成功≠判断质量成立（复现只证明码能出那个数，设计对不对仍是人的裁决）；无可跑材料（可得性墙：无码无数据）时降级为文档级证据并显式声明 | blogs/reproduction-not-generation.md（SocSci-Repro-Bench 78%论文/93%任务 vs REPRO-Bench 判断质量 21.4%） |
 | R14 | 交付物可信度十问自检：交付前自问——①每个关键主张的源可打开吗 ②进分析的原始数据可指认吗 ③产生结论的代码/流程可重跑吗 ④驱动结论的假设可点名吗 ⑤「找到的」与「推断的」分开了吗 ⑥试过又放弃的路径留痕了吗 ⑦四向对账过了吗（R13） ⑧方法细节够第三方复算吗（R9） ⑨会话与中间产物可审计吗 ⑩敢在质疑的同行面前辩护吗。过度宣称是 agent 研究产出第一大失败模式（K-Bench 01：overclaiming 31% 打标、诚实类失败连带 40%；伴生信号=截断+缺产物成群出现，见一群查一群）；自验证频次（重读/重跑/断言次数）是质量最便宜的可观测代理（实测 24 vs 0.6 次/轮，41x 差距且追踪得分排序）——交付物至少含一次对自身产物的机械复核记录 | blogs/verification-bottleneck.md 十问清单 + k-bench-01.md §3/§4 |
+
+## 2.12 增补（2026-12-05 融合：OpenCLI smart-search 采集预算纪律）
+
+> 来源：github.com/jackwener/opencli（Apache-2.0，v2.0.3 tarball）skills/smart-search/SKILL.md；源码正本与本仓调研报告 `shared/research/20261205-opencli-intel-fusion/report.md`。
+
+| # | 检查项 | 来源锚点 |
+|---|---|---|
+| S13 | 采集调用预算：单题预算制——同一意图链（含追问/澄清/补条件）=一题；AI 源每题 ≤1 次（用户点名比较才可加，仍各 1 次），非 AI 源默认 ≤2 次且第 2 次必须带明确收窄理由（时间/地区/类别/排序限定），禁第 3 次；信息仍不足=停搜并明示缺口，禁靠堆调用硬凑。真执行才计数（list/-h 预检与帮助不计）；失败（报错/超时/验证码/反爬/登录态异常）也算 1 次，防无限重试；每次真调用立即记台账（site/query/count/status），达限记「已跳过：<site> 达到频率上限」 | opencli skills/smart-search/SKILL.md 单题预算与频率限制节 |
 
 ---
 

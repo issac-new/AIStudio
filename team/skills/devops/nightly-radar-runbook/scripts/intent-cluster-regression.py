@@ -26,7 +26,7 @@ import sys
 
 import yaml
 
-WORKBENCH = os.path.expanduser("~/hermes-docker-sandbox/workspace/YOURWORKBENCH")
+WORKBENCH = os.path.expanduser("~/hermes-docker-sandbox/workspace/<nightly-loop-repo>")
 DC_PATH = os.path.join(WORKBENCH, "scripts", "domain_closure.py")
 GAP_REGISTER = os.path.join(WORKBENCH, "gap_register.yaml")
 

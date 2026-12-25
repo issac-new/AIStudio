@@ -7,7 +7,7 @@
 
 ## 完整打法
 
-（一手源 security.paloaltonetworks.com CVE-2026-0330 与 CVE-2026-0322 公告 + cve.org/cveawg API 记录 + CISA KEV JSON 实测（r.jina.ai 中转）+ FreeBuf 512163 正文全文（浏览器 UA 直连 49423 字节）+ CybersecurityNews/isecurify 2026-11-12 转述交叉一致）
+（<gap-id> / <card-id>；一手源 security.paloaltonetworks.com CVE-2026-0330 与 CVE-2026-0322 公告 + cve.org/cveawg API 记录 + CISA KEV JSON 实测（r.jina.ai 中转）+ FreeBuf 512163 正文全文（浏览器 UA 直连 49423 字节）+ CybersecurityNews/isecurify 2026-11-12 转述交叉一致）
 
 ### 漏洞事实
 
@@ -44,4 +44,4 @@
 - CISA KEV known_exploited_vulnerabilities.json 实测：CVE-2026-0322 dateAdded 2026-10-14 dueDate 2026-10-17；CVE-2026-0330 未收录
 - CybersecurityNews / iSecurify 2026-11-12 转述（标题与 FreeBuf 512163 逐词对应）
 - HKCERT 2026-11-23（CVE-2026-123007/123633，NGINX HTTP/2 同面叠加）
-- FreeBuf 512163（2026-11-12 发布；正文全文已抓取核实，全部关键事实与本条目一致，修复版本表含更早维护线 hotfix 号）
+- FreeBuf 512163（差距登记源，2026-11-12 发布；正文全文已抓取核实，全部关键事实与本条目一致，修复版本表含更早维护线 hotfix 号）

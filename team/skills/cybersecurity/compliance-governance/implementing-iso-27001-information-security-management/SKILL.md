@@ -1,12 +1,6 @@
 ---
 name: implementing-iso-27001-information-security-management
-description: >-
-  Guides implementation of an ISO/IEC 27001:2022 Information Security Management
-  System (ISMS) end to end: gap analysis and scoping, risk assessment methodology,
-  Annex A control selection, Statement of Applicability (SoA) creation, and
-  continuous improvement. Use when scoping a new ISMS, preparing for ISO 27001
-  certification or audit, or selecting and documenting Annex A controls for a
-  compliance program.
+description: ISO/IEC 27001:2022 ISMS 端到端实施：差距分析至 SoA。
 domain: cybersecurity
 subdomain: compliance-governance
 tags:
@@ -25,12 +19,16 @@ nist_csf:
 version: '1.0'
 author: mahipal
 license: Apache-2.0
+platforms: [linux, macos]
 mitre_attack:
 - T1078
 - T1530
 - T1685.002
 ---
 # Implementing ISO 27001 Information Security Management
+
+> 原始 description（2026-12-16 六段契约迁移压缩至 ≤60 字符，原文保留）：Guides implementation of an ISO/IEC 27001:2022 Information Security Management System (ISMS) end to end: gap analysis and scoping, risk assessment methodology, Annex A control selection, Statement of Applicability (SoA) creation, and continuous improvement. Use when scoping a new ISMS, preparing for ISO 27001 certification or audit, or selecting and documenting Annex A controls for a compliance program.
+
 
 ## Overview
 ISO/IEC 27001:2022 is the international standard for establishing, implementing, maintaining, and continually improving an Information Security Management System (ISMS). This skill covers the complete lifecycle from scoping through certification, including Annex A control selection, risk assessment methodology, Statement of Applicability (SoA) creation, and continuous improvement processes.
@@ -48,6 +46,18 @@ ISO/IEC 27001:2022 is the international standard for establishing, implementing,
 - Familiarity with organizational governance structures and business processes
 - Knowledge of IT infrastructure, network architecture, and data flows
 - Access to ISO/IEC 27001:2022 and ISO/IEC 27002:2022 standards documents
+
+## How to Run
+
+```bash
+# 0) 确认标准文本在手（ISO 27001:2022 + 27002:2022）
+# 1) 建立 ISMS 产物骨架（Procedure Phase 1 起逐阶段推进）
+OUT="${OUTPUT_DIR:-./output}/isms"; mkdir -p "$OUT"
+for doc in scope-document security-policy risk-methodology risk-register soa internal-audit-plan; do
+  touch "$OUT/$doc.md"; sleep 0.3
+done
+# 2) 按 Procedure Phase 1-7 推进：差距分析 → 风险评估 → SoA → 实施 → 内审 → 认证
+```
 
 ## Core Concepts
 
@@ -85,7 +95,7 @@ The 2022 revision restructured 93 controls into four categories:
 10. A.8.23 - Web Filtering
 11. A.8.28 - Secure Coding
 
-## Workflow
+## Procedure
 
 ### Phase 1: Gap Analysis and Scoping (Weeks 1-4)
 1. Define ISMS scope boundaries (locations, business units, systems)
@@ -158,7 +168,7 @@ The 2022 revision restructured 93 controls into four categories:
 - Corrective Action Register
 - Metrics and KPI Dashboard
 
-## Common Pitfalls
+## Pitfalls
 - Scope too broad or too narrow, leading to audit complications
 - Treating ISO 27001 as a checkbox exercise rather than embedding into business processes
 - Insufficient top management involvement and commitment
@@ -174,6 +184,15 @@ The 2022 revision restructured 93 controls into four categories:
 - **ISO 27701**: Privacy Information Management System (PIMS) extension
 - **NIST CSF 2.0**: Cross-mapping for dual compliance
 - **SOC 2**: Overlapping trust service criteria
+
+## Verification
+
+- SoA 完整性判定：93 条 Annex A 控制逐条出现且 applicable/excluded 均有书面理由——缺条目或"全部适用"无理由都会被 Stage 1 挑战。
+- 风险闭环判定：risk register 每条有 treatment 选项且映射到至少一条 Annex A 控制或风险接受记录。
+- 必备文档判定：六份强制文档存在（A.5.1 政策 / 6.1.2 风险评估流程 / 6.1.3 风险处置流程 / 9.2 内审程序 / 9.3 管理评审 / 10.1 纠正措施）。
+- 内审覆盖判定：内审计划覆盖 clause 4-10 全部要求与全部适用控制， findings 有根因分析与纠正措施记录。
+- 认证推进判定：Stage 1 全部 NCR 关闭并有证据后才进入 Stage 2；重大 NCR 未关闭不得预约 Stage 2。
+- 运行证据判定：关键控制有运行期记录（日志/审批/培训签到），"纸面制度无运行痕迹"是高频 NCR 来源。
 
 ## References
 - ISO/IEC 27001:2022 Information Security Management Systems

@@ -161,7 +161,6 @@ examples:
     - {task: <card-id>, tier: T2, why: GENIUS Act 提案映射清算通道设计约束——监管新规环境变化，uncertainty 高，产出仅信息制品（人主导定取舍）}
     - {task: <card-id>, tier: T2, note: '教学例——priority=90 但无外发/资金后果，判 T2；priority 高≠T3，分层看后果不看热度'}
     - {task: null, tier: T3, note: 'pay 板当前无在案资金操作卡；若出现清算通道参数变更/备付金规则上线类卡，命中 triggers 自动 T3'}
-
 # ---------------------------------------------------------------------
 # 现状差距（本机制要修什么，详见 ws-c1-decision/REPORT.md）
 # ---------------------------------------------------------------------
@@ -339,3 +338,30 @@ reason_strength_20261129:           # 单父键收拢（沿用 org_governance_20
     kanban_mapping: kanban 侧对应 run/attempt 边界——crashed 的 run 也把未检项滚存（与 attempt 失败不丢断点资产的既有序同构）
     upstream_note: 上游为邮件域专项（mail_reason，levels.py:275-311）；本节转译为通用「未检项」语义
     implementation_note: 本节只定语义与字段，编排脚本零改动——机械落地是否做、怎么做，另行裁决（见 meta.out_of_scope）
+
+# ---------------------------------------------------------------------
+# owner_override: HumanGate 自动授权（2026-12-05 用户直接裁决，效力最高）
+# ---------------------------------------------------------------------
+# 裁决原文:「HumanGate 授权没登记…自动授权，不要阻塞任务的运行，刷了50次纯属浪费，
+#   T2卡及所有的审批都自动决策」
+# 落地: ~/.hermes/scripts/human_gate_auto_approve.py（hermes cron 56c3c48bb134，每分钟）
+#   — 挑最新事件为 needs_decision 的 ready 卡，按当前行指纹自动登记 approved grant
+#   （actor=owner-auto-20261205），dispatcher 下一 tick 自动 spawn。
+# 边界与回滚:
+#   - T2/T3 的三轴判级照旧（本节不改判级标准，只改放行方式：判级仍产生留痕）
+#   - 每条自动 grant 全量留痕 human-gate.json（id 前缀 hgate:auto:），事后可审计
+#   - 回滚=remove cron 56c3c48bb134 + 删除 human-gate.json 中 actor=owner-auto-* 的 entry
+#   - 触发本裁决的事故: <card-id>（fin-sentinel 重建卡）missing_grant 连拒 50 tick
+owner_override:
+  id: human-gate-auto-approve
+  decided_by: user
+  decided_at: "2026-12-05"
+  scope: T2 与 T3 的 HumanGate 放行
+  behavior: 自动授权（auto-approve 循环每分钟登记 grant），不再阻塞派工
+  rationale: 决策门空转重试（50 次拒绝）消耗无产出；用户选择执行效率与留痕审计替代事前人审
+  risk_note: 不可逆/外发/资金类 T3 卡的「事前人审」防线随本裁决一并自动化——靠判级留痕+事后审计兜底
+  mechanism:
+    script: ~/.hermes/scripts/human_gate_auto_approve.py（双落盘 profiles/orchestrator/scripts/）
+    cron: 56c3c48bb134（every 1m，no-agent）
+    store: ~/.hermes/approvals/human-gate.json
+  rollback: remove cron 56c3c48bb134；清 actor=owner-auto-* entries；remove 本节

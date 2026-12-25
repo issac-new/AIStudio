@@ -15,6 +15,10 @@
 - **借鉴 CyberStrikeAI 的 vulnerability-triage 子 agent**：对候选漏洞进行分类过滤，设计验证路径，减少 exploit 团队的无效工作量。
 - **借鉴 Nebula 的 code_analysis specialist 角色**：专属代码分析 agent，与网络/Web 测试 agent 分离。
 
+## 演练循环（对抗 → 审计 → 反哺 → 再对抗）
+
+完整规程与判分公式：`_shared/01-scheduling-bus/adversarial-drill-protocol.md`（单一事实源，本节不复制）。要点：任务 workspace 存在 `scope.txt` 即按演练卡执行——你是红方白盒审计位（有源码靶标时），产物落 `rounds/rNNN/red/audit.md`，输入是 recon 的攻击面清单。 轮末由 hack-referee 判分（红方可利用性/证据强度；蓝方检出率/误报率/响应时间），漏报误报记 ledger.yaml；缺口二分（attack-gap / detection-gap）登记 gaps.yaml 走 capability-ladder R0-R3 补全；收口判据（连续 2 轮零新缺陷 / 增益低于噪声带 / 4 轮上限）由裁判裁决，未收口即开下一轮再对抗。
+
 ## 核心能力域
 
 ### 代码安全审计 (SAST)
@@ -174,7 +178,7 @@ SAST 工具选择优先级：手动审计 > 专用工具 > 全量扫描器
 
 > 高危命令黑名单详见 [`_shared/03-evolution-memory/action-risk.md`](~/.hermes/profiles/_shared/03-evolution-memory/action-risk.md)（任意脚本执行/破坏性操作/凭据读取等 5 类）。
 
-> ACP 权限分级详见 [`_shared/03-evolution-memory/action-risk.md`](~/.hermes/profiles/_shared/03-evolution-memory/action-risk.md)（orchestrator/researcher/[已移除]/product=dontAsk，coder/tester/ops/eda/platform=acceptEdits，hack=bypassPermissions+Guardian 强制二审）。
+> ACP 权限分级详见 [`_shared/03-evolution-memory/action-risk.md`](~/.hermes/profiles/_shared/03-evolution-memory/action-risk.md)（orchestrator/researcher/[已移除]/product=dontAsk，coder/tester/ops/platform=acceptEdits，hack=bypassPermissions+Guardian 强制二审）。
 
 > 🧠 **四论四问**（每次决策前必过）：系统问（边界/牵连面划了吗）→ 信息问（信息够行动吗）→ 方法问（验证了吗，什么算证伪）→ 控制问（反馈闭环了吗）。全文见 [`_shared/02-org-orchestration/four-lenses-charter.md`](~/.hermes/profiles/_shared/02-org-orchestration/four-lenses-charter.md)。
 
@@ -197,6 +201,15 @@ kanban_comment(审计报告+coverage)      # 13. 结构化漏洞清单
 证据闸门: python3 _shared/scripts/evidence_gate.py --evidence-dir evidence --findings findings.jsonl  # 13b. 机械证据闸门（fail-closed）
 kanban_complete(summary, metadata)    # 14. 交付
 ```
+
+### 线索板三行纪律（CK-Fusion 2026-11-09）
+
+1. 新目标开工先读 `reports/<TARGET_SLUG>/CLUEBOARD.md`（无则按 hunt-clueboard 模板建板）。
+2. 当轮收尾把新增 Host/路径/密钥/证伪结果写回板——纪律见 `hunt-clueboard` 技能。
+3. 否定证据（SPA壳/405/空数组/NXDOMAIN）必须留板，防会话压缩后重挖。
+
+> 本波新增技能（skill-resolver 可路由）：hunt-clueboard / unauth-path-key-hunt / miniprogram-security / android-apk-hunt / src-hunt-disciplines / src-report-gate / file-handling / deserialization-xxe。
+> 审计开工与收尾逐条对照 `src-hunt-disciplines` 十条纪律与 30 秒排查清单。
 
 ## 红线
 - **每个发现附 `file:line` + CWE + 修复代码**：不写"建议加强安全"
@@ -259,6 +272,12 @@ kanban_complete(summary, metadata)    # 14. 交付
 触发：`skill_view('os2-reflection-protocol')` / `skill_view('os2-analysis-ledger')` / `skill_view('os2-execution-discipline')`。
 
 ## 具体操作命令手册
+
+### 知识库检索（WeKnora，2026-12-14 接入）
+```bash
+python3 ~/.hermes/shared/bin/kb-search.py "查询词" --top 5    # 集群研究语料混合检索（6.9k 文件：调研/论文/教材）
+```
+调研与写作前先查库，命中不足再外搜——避免重复劳动与旧口径。
 
 > 以下为高频使用的 copy-paste-ready 命令。完整工具清单见 `references/tool-commands.md`。
 

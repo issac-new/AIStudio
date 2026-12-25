@@ -1,11 +1,6 @@
 ---
 name: implementing-aws-iam-permission-boundaries
-description: Configures AWS IAM permission boundaries that cap the maximum permissions
-  an identity-based policy can grant to a user or role, so effective permissions
-  are the intersection of the identity policy and the boundary even if the policy
-  grants AdministratorAccess. Use when letting security teams delegate IAM role and
-  policy creation to developers for self-service while enforcing least-privilege
-  ceilings and preventing privilege escalation.
+description: AWS IAM 权限边界实施：委派自服务同时封顶最大权限。
 domain: cybersecurity
 subdomain: identity-access-management
 tags:
@@ -18,6 +13,7 @@ tags:
 version: '1.0'
 author: mahipal
 license: Apache-2.0
+platforms: [linux, macos]
 nist_csf:
 - PR.AA-01
 - PR.AA-02
@@ -32,6 +28,9 @@ mitre_attack:
 ---
 
 # Implementing AWS IAM Permission Boundaries
+
+> 原始 description（2026-12-16 六段契约迁移压缩至 ≤60 字符，原文保留）：Configures AWS IAM permission boundaries that cap the maximum permissions an identity-based policy can grant to a user or role, so effective permissions are the intersection of the identity policy and the boundary even if the policy grants AdministratorAccess. Use when letting security teams delegate IAM role and policy creation to developers for self-service while enforcing least-privilege ceilings and preventing privilege escalation.
+
 
 ## Overview
 
@@ -51,6 +50,18 @@ IAM permission boundaries are an advanced AWS feature that sets the maximum perm
 - Understanding of AWS IAM policy language (JSON)
 - AWS CLI v2 configured with appropriate credentials
 - Terraform or CloudFormation for infrastructure-as-code deployment
+
+## How to Run
+
+```bash
+# 0) 定义边界策略 JSON（Procedure Step 1 的 DeveloperBoundary）
+OUT="${OUTPUT_DIR:-./output}/iamb"; mkdir -p "$OUT"
+# 1) 建边界策略并挂到角色（Procedure Step 3）
+aws iam create-policy --policy-name DeveloperBoundary --policy-document file://developer-boundary.json
+aws iam put-role-permissions-boundary --role-name developer-role \
+  --permissions-boundary "arn:aws:iam::<account-id>:policy/DeveloperBoundary"
+# 2) 按 Procedure Step 4-5：加防自改 deny → Terraform 固化 → 验证提权被阻断
+```
 
 ## Core Concepts
 
@@ -86,7 +97,7 @@ The entity can only perform an action if ALL applicable policy types allow it.
 | Multi-Tenant Workloads | Ensure tenant-specific roles cannot access other tenants' resources |
 | CI/CD Pipeline Roles | Restrict automation roles to specific services |
 
-## Workflow
+## Procedure
 
 ### Step 1: Define the Permission Boundary Policy
 
@@ -250,7 +261,22 @@ resource "aws_iam_role" "app_role" {
 }
 ```
 
-## Validation Checklist
+## Pitfalls
+
+- 边界只是"交集上限"：explicit deny、SCP、resource policy 仍独立生效——边界不能替代这些层，误当唯一防线会漏防。
+- 边界缺 `iam:PassRole` 条件时，开发者仍能把 AdministratorAccess 角色传给 Lambda：PassRole 必须带 `iam:PassedToService` + 角色 ARN 前缀限定（Step 1 的 AllowIAMPassRole 结构）。
+- 边界缺 `DenyBoundaryDeletion/Removal` 时开发者可自摘边界：deny 语句是 Step 4 的硬要求，缺一即等于没做。
+- 委托策略缺 `iam:PermissionsBoundary` condition 时可创建无边界角色：CreateRole 与 AttachRolePolicy 必须都强制边界条件。
+- 边界策略本身要防改：CreatePolicyVersion/DeletePolicy 的 deny + 版本入 git，防止边界被静默放宽。
+- service-linked roles 与部分服务角色不受边界约束：审计时单独核查这类身份。
+
+## Verification
+
+- 交集语义判定：`aws iam simulate-principal-policy` 对"AdministratorAccess + DeveloperBoundary"组合返回——`s3:*`=allowed 且 `iam:CreateUser`=explicitDeny；结果与交集模型一致。
+- 委托闭环判定：开发者委托策略下创建"无边界角色"被 AccessDenied（条件不满足）；带边界创建成功。
+- 防自改判定：开发者尝试 `DeleteRolePermissionsBoundary`/修改边界策略被 explicitDeny。
+- 提权阻断判定：原 Procedure 验收项（privesc paths tested）复测仍阻断——边界版本变更后必须重测。
+- 版本管控判定：边界策略 JSON 在 git 且与 AWS 侧默认版本一致（`GetPolicyVersion` 对账）。
 
 - [ ] Permission boundary policy created and reviewed by security team
 - [ ] Boundary includes deny statements preventing self-modification

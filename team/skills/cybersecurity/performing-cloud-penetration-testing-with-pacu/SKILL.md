@@ -1,12 +1,6 @@
 ---
 name: performing-cloud-penetration-testing-with-pacu
-description: 'Run authorized AWS penetration tests with Pacu, the open-source AWS exploitation
-  framework, to enumerate IAM configuration, scan for privilege escalation paths, and
-  test data access and lateral movement using compromised credentials. Use when conducting
-  authorized red-team assessments of AWS environments, validating IAM policies and
-  SCPs, or determining the blast radius of compromised AWS credentials.
-
-  '
+description: Pacu AWS 渗透测试：IAM 枚举/提权路径/横向移动评估。
 domain: cybersecurity
 subdomain: cloud-security
 tags:
@@ -19,6 +13,7 @@ tags:
 version: '1.0'
 author: mahipal
 license: Apache-2.0
+platforms: [linux, macos]
 nist_csf:
 - PR.IR-01
 - ID.AM-08
@@ -33,6 +28,9 @@ mitre_attack:
 ---
 
 # Performing Cloud Penetration Testing with Pacu
+
+> 原始 description（2026-12-16 六段契约迁移压缩至 ≤60 字符，原文保留）：Run authorized AWS penetration tests with Pacu, the open-source AWS exploitation framework, to enumerate IAM configuration, scan for privilege escalation paths, and test data access and lateral movement using compromised credentials. Use when conducting authorized red-team assessments of AWS environments, validating IAM policies and SCPs, or determining the blast radius of compromised AWS credentials. 
+
 
 ## When to Use
 
@@ -53,7 +51,21 @@ mitre_attack:
 - GuardDuty enabled to validate detection of Pacu activities
 - Emergency contact and rollback procedures documented
 
-## Workflow
+## How to Run
+
+```bash
+# 0) 装好 Pacu 与测试凭据（Prerequisites；CloudTrail/GuardDuty 已开启）
+pacu
+# 1) 建会话并确认身份
+Pacu > set_keys --key-alias pentest-target
+Pacu > whoami
+# 2) 枚举与提权扫描
+Pacu > run iam__enum_users_roles_policies_groups
+Pacu > run iam__privesc_scan
+# 3) 按 Procedure Step 4-6 测数据访问/横向移动并核检测与清理
+```
+
+## Procedure
 
 ### Step 1: Initialize Pacu Session and Configure Credentials
 
@@ -219,6 +231,24 @@ Pacu > data all > pacu-session-export.json
 aws iam delete-user --user-name pacu-test-user 2>/dev/null
 aws iam delete-access-key --user-name pacu-test-user --access-key-id AKIA... 2>/dev/null
 ```
+
+## Pitfalls
+
+- Pacu 动作全部进 CloudTrail 且高频：先与 SOC 约定 IP 白名单/窗口，否则蓝军响应会污染"检测时间"指标。
+- `iam__privesc_scan --escalate` 会真实创建/修改 IAM 资源（policy version、role 等）：仅授权环境执行，并记录创建物清单供清理。
+- `s3__download_bucket` 对大桶全量下载耗时且产生费用：设对象数/字节上限，抽样证明可读即可。
+- GuardDuty 告警有分钟级延迟：报告里"未检测到"必须以窗口结束后复查为准，不能凭测试当时无告警下结论。
+- 起始凭据权限过高会让提权链失真：按 Prerequisites 用受限凭据模拟真实失窃场景。
+- 会话数据（data iam/s3）落盘含敏感值：产物目录权限收紧，报告中密钥值脱敏。
+
+## Verification
+
+- 提权判定：`iam__privesc_scan` 报告的路径在 `--escalate` 后经 `sts get-caller-identity`/`whoami` 确认新权限真实生效——仅扫描器列出不算 Exploited。
+- 数据访问判定：下载对象清单含 bucket/key/时间戳；Secrets Manager/SSM 取值脱敏后逐条记录，未读取的标 Not tested。
+- 横向判定：`sts__assume_role` 成功返回临时凭证且 CloudTrail 出现对应 AssumeRole 事件（双源印证）。
+- 检测判定：GuardDuty/SecurityHub finding 时间戳落在动作之后窗口内且类型与动作对应（如 Recon/PrivilegeEscalation）；记录发现延迟。
+- 清理判定：测试用户/密钥删除后 `aws iam get-user` 返回 NoSuchEntity；`--escalate` 创建的 policy/role 全部移除，残留清单为空。
+- 全链路按四态标注；未执行的破坏性步骤（如数据破坏）显式标 Not tested 而非省略。
 
 ## Key Concepts
 

@@ -29,6 +29,13 @@ triggers:
 
 ## 恢复流程
 
+0. **先做读写探针（一步定生死，别盲目重试）**：
+   ```bash
+   WX=~/Library/Containers/com.tencent.xinWeChat/Data/Documents/xwechat_files
+   test -e "$WX" && echo exists; head -c 20 "$WX"/*/msg/file/*/*.pdf 2>&1 | head -2
+   ```
+   判据：`test -e` 为真但读/列目录报 `Operation not permitted` = **TCC 拦截**（macOS 隐私沙箱，不是路径写错）。此时 bash cp / python open / glob / ls 全部同报错，**不要再换工具重试**——两条可行出口：① 请用户把目标文件从微信拖到 `~/Downloads`（最省事）；② 请用户给运行本会话的终端 App（iTerm/Terminal）授「完全磁盘访问权限」（系统设置 → 隐私与安全性），授权后整个目录树即可读。`osascript` 驱动 Finder 复制在此场景会挂起超时，别用。
+
 1. **定位微信数据目录**：
    ```bash
    WX=~/Library/Containers/com.tencent.xinWeChat/Data/Documents/xwechat_files/*/msg/file
@@ -51,6 +58,8 @@ triggers:
 - **消息数据库是加密的**（SQLCipher，magic bytes 随机）——`sqlite3` 打开报 "file is not a database"，密钥在系统 Keychain，无法直接解密
 - **微信 AX 树不暴露聊天文本**——AppleScript `entire contents` 返回空，无法 GUI 读取消息内容
 - **vision 配额可能耗尽**——截图辅助分析不可靠时，走文件路径优先
+- **整棵 xwechat_files 树可被 TCC 拦住**：`stat`/`test -e` 成功但 open/readdir 报 EPERM（微信的 `temp/RWTemp/` 预览目录与 `msg/file/` 同样受限）。这是 macOS 隐私权限而非文件不存在，处置见流程第 0 步；未授权时任何进程内工具（cp/python/osascript）都无法绕过。
+- **temp/RWTemp 是暂存预览目录**：未入库的附件只在此处，微信清理后即消失；能从 `msg/file/<月>/` 取到正本就不要依赖 temp 路径。
 
 ## 真实案例
 

@@ -138,11 +138,11 @@ kanban_create(
 
 ---
 
-## 0.5 Board 路由规则（七看板统一调度：swarm/hack/product/ops/eda/platform/[已移除]，2026-08-21 对齐实机）
+## 0.5 Board 路由规则（六看板统一调度：swarm/hack/product/ops/platform/[已移除]，2026-08-21 对齐实机）
 
 ### 域景
 
-系统当前有七个业务看板（swarm/hack/product/ops/eda/platform/[已移除]，另有 default/kanban001 遗留非业务板），由 orchestrator 统一路由；实机 27 profile（2026-08-21 对齐）：
+系统当前有六个业务看板（swarm/hack/product/ops/platform/[已移除]，另有 default/kanban001 遗留非业务板），由 orchestrator 统一路由；实机 27 profile（2026-08-21 对齐）：
 
 | 看板 | slug | 用途 | profile_scope |
 |------|------|------|---------------|
@@ -180,7 +180,6 @@ Matrix / Email / Weixin / API Server 消息到达
    ├─ 安全/黑客领域？ → board="hack", 按 `references/hack-assignee-rules.md`（原 §0.5.3 已外置） 分配 hack profile
    ├─ 产品/市场/用户研究？ → board="product", 按 `references/product-routing-rules.md`（原 §0.5.7 已外置） 分配 product profile
    ├─ 运维/SRE/事件响应？ → board="ops", 按 `references/ops-routing-rules.md`（原 §0.5.8 已外置） 分配 ops profile
-   ├─ EDA/电子设计/芯片/仿真？ → board="eda", 按 `references/[已移除].md`（原 §0.5.9 已外置） 分配 eda profile
    ├─ [已移除]教育/儿童学习/亲子/学科启蒙？ → board="[已移除]", 按 `references/[已移除].md`（原 §0.5.10 已外置） 分配 [已移除] 教师 profile
    ├─ 支付/清算/报文标准/金融合规？ → board="pay", 分配 pay-* profile（pay-orchestrator 分解，2026-09-03 起）
    ├─ AI前沿研究/论文调研/架构追踪/模型情报？ → board="aiteam", 分解后分配 aiteam-* profile（aiteam-orchestrator 分解：architecture/multimodal/embodied/training/scout 五岗，2026-09-04 接线）
@@ -224,19 +223,16 @@ Matrix / Email / Weixin / API Server 消息到达
 
 > 📖 **Ops 看板路由规则** 已外置到 `references/ops-routing-rules.md` — 路由判定时用 `read_file` 按需加载。
 
-> 📖 **EDA 看板路由规则** 已外置到 `references/[已移除].md` — 路由判定时用 `read_file` 按需加载。
-
 > 📖 **路由示例** 已外置到 `references/routing-examples.md` — 路由判定时用 `read_file` 按需加载。
 
 ### 0.5.6 路由判定优先级
 
-1. **用户明确指定看板**: 消息中包含 `[hack]` / `[security]` / `[product]` / `[ops]` / `[eda]` 前缀 → 强制路由到对应看板
+1. **用户明确指定看板**: 消息中包含 `[hack]` / `[security]` / `[product]` / `[ops]` 前缀 → 强制路由到对应看板
 2. **用户明确指定 assignee**: 消息中 `@hack-recon` / `@product-manager` / `@ops-sre` / `@[已移除]` 等 → 路由到对应看板并分配该 assignee
 3. **安全关键词匹配**: 按 `references/board-keywords.md`（安全关键词表，原 §0.5.2 已外置） 关键词表匹配 → `hack` 看板
 4. **产品关键词匹配**: 按 `references/product-routing-rules.md`（原 §0.5.7 已外置） 关键词表匹配 → `product` 看板
 5. **运维关键词匹配**: 按 `references/ops-routing-rules.md`（原 §0.5.8 已外置） 关键词表匹配 → `ops` 看板
-6. **EDA 关键词匹配**: 按 `references/[已移除].md`（原 §0.5.9 已外置） 关键词表匹配 → `eda` 看板
-7. **默认**: 无匹配 → `swarm` 看板
+6. **默认**: 无匹配 → `swarm` 看板
 
 ### 0.5.10 方法论路由建议（PUA Methodology Router）
 
@@ -253,7 +249,6 @@ Matrix / Email / Weixin / API Server 消息到达
 | **swarm** (研究) | research/search | ⚫ 百度 | 搜索第一 + 信息检索 |
 | **product** | 产品/用户研究 | 🟧 小米 | 参与感三三法则 + 和用户交朋友 |
 | **ops** | deploy/config/运维 | 🟠 阿里 | 定目标→追过程→拿结果 + 复盘四步法 |
-| **eda** | 仿真/芯片设计 | 🔶 Amazon + 🟡 字节 | Working Backwards + A/B Test 数据驱动 |
 | **通用/模糊** | 无明确类型 | 🟠 阿里 | 通用闭环（默认） |
 
 **失败切换链**：worker 连续失败时，按失败模式切换方法论（不回头，不重复）：
@@ -461,9 +456,6 @@ Orchestrator **不进行智能分类**（安全分类除外，见 §0.5），创
 - `ops-devops`: IaC、CI/CD流水线、K8s、零停机部署
 - `ops-eval`: 6维评估、周报生成
 - 已降级为 skill：`executive-summary`
-
-**EDA 看板**（4 profile）:
-- 已降级为 skill：`optical-computing`
 
 **Platform 看板**（2 profile）:
 - `platform-skill-miner`: skill 挖掘 + 封装（吸收 tool-builder）

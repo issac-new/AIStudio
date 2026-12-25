@@ -39,7 +39,7 @@ tags: [long-session, context-compression, discipline, kanban-acceptance]
 
 ## 长作业重启后逐会话截断告示（2026-12-03 增 v1.2.0）
 
-> 来源：OpenExecutive #1141@d6133cdb（长作业后台化，重启后逐 chat 留截断告示）。与上文「截断续跑语义」分工：那节管单轮输出超限的续跑（worker 自己的轮），本节管宿主/网关重启把长作业拦腰切断后的告知义务；崩溃回合的失败落盘与在途对账归 `kanban-crash-recovery`。
+> 来源：OpenExecutive #1141@d6133cdb（长作业后台化，重启后逐 chat 留截断告示；delta 报告 `openexec-delta-20261203/REPORT.md` §6.3 第 2 件）。与上文「截断续跑语义」分工：那节管单轮输出超限的续跑（worker 自己的轮），本节管宿主/网关重启把长作业拦腰切断后的告知义务；崩溃回合的失败落盘与在途对账归 `kanban-crash-recovery`。
 
 规则：长作业（后台跑批/夜间 loop/无人值守回合）被宿主或网关重启切断时，恢复方必须**逐会话**补截断告示——写明哪个会话的哪个作业断在哪个进度点，不静默续跑、不把切断伪装成正常结束；告示在该会话恢复可见的第一轮呈现给请求者。
 

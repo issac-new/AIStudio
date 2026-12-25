@@ -1,7 +1,7 @@
 ---
 name: kanban-heavy-fusion-playbook
 description: "重型多日融合卡的端到端 playbook。Use when 派发或执行 ≥30 轮、多输入、多交付（skill/文档/工具）的重型融合卡：派工五段式、验收冻结、分波次推进、收口与设计文档同步；不适用单交付常规卡与纯调研归档。"
-version: 1.1.0
+version: 1.2.0
 author: orchestrator
 license: MIT
 platforms: [macos, linux]
@@ -60,6 +60,14 @@ metadata:
 - [ ] 编号纪律（一类一号，全文一致）
 - [ ] 报告文件落在持久层，worktree 摘除前保全 + cmp 校验
 ```
+
+#### 1.5 多卡批次：工具链冒烟卡先行
+
+条目型批次任务（每条一产物的清单批处理）依赖新工具链（下载器/ASR/编译器等）时，先派一张小卡：装齐工具+跑通 1-2 条端到端+把验证过的流程固化成单个脚本（参数=条目 URL/ID），RECEIPT 记选型与实测耗时。批次卡只消费脚本——禁止每张批次卡各自装环境：重复装机是最大时间黑洞，且各卡选型漂移导致批次间产物不一致。
+
+- 依赖链：ENV 冒烟卡 → 批次卡 → fan-in 落地卡（落地卡 parents=全部批次卡）。
+- 同 profile 并发 ≤3：用 priority 错峰 + 给后波批次卡挂前波父卡硬依赖控制波次。
+- per-item 台账 jsonl：每完成一条立即追加一行（条目 ID+产物路径）——worker 崩溃重派按台账续跑不丢已完成条目；失败条目记 failed 台账（ID+原因）继续下一条，禁单条卡死整卡。
 
 ### 阶段 2：worker 执行（dispatcher 自动派发）
 

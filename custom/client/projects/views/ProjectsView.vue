@@ -1,7 +1,7 @@
 <!-- overlay/custom/client/projects/views/ProjectsView.vue
-     项目列表页：表格（项目 id/状态徽标/任务分布/操作）+ 完成豁免确认框。
+     项目列表页：表格（项目 id/状态徽标/任务分布/操作）+ 完成豁免确认框 + 暂停确认框。
      消费 /api/projectworkflow/projects；行内操作走 pause/resume/complete
-     （共享编排 composables/useProjectActions）。挂在 IaShell 专题壳内
+     （共享编排 composables/useProjectActions；暂停先开确认框填可选原因）。挂在 IaShell 专题壳内
      （ProjectShellView 包装，IaFeatureShell 先例），左侧常用组「项目」入口同源。 -->
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
@@ -14,6 +14,7 @@ import {
 } from '../utils'
 import { useProjectActions } from '../composables/useProjectActions'
 import ProjectCompleteDialog from '../components/ProjectCompleteDialog.vue'
+import ProjectPauseDialog from '../components/ProjectPauseDialog.vue'
 
 const router = useRouter()
 const i18nCtx = useI18n() as { locale?: { value?: string } }
@@ -116,13 +117,13 @@ function rowActions(p: ProjectSummary): { pause: boolean; resume: boolean; compl
                   size="tiny"
                   :disabled="!rowActions(p).pause"
                   :data-testid="`projects-pause-${p.id}`"
-                  @click="actions.pauseOrResume(p, true)"
+                  @click="actions.requestPause(p)"
                 >{{ zh ? '暂停' : 'Pause' }}</NButton>
                 <NButton
                   size="tiny"
                   :disabled="!rowActions(p).resume"
                   :data-testid="`projects-resume-${p.id}`"
-                  @click="actions.pauseOrResume(p, false)"
+                  @click="actions.resume(p)"
                 >{{ zh ? '恢复' : 'Resume' }}</NButton>
                 <NButton
                   size="tiny"
@@ -146,6 +147,16 @@ function rowActions(p: ProjectSummary): { pause: boolean; resume: boolean; compl
       @update:show="(v: boolean) => { if (!v) actions.closeConfirm() }"
       @update:reason="(v: string) => { actions.overrideReason.value = v }"
       @force="actions.forceComplete()"
+    />
+
+    <ProjectPauseDialog
+      :show="actions.pauseOpen.value"
+      :project-id="actions.pauseTarget.value?.id ?? ''"
+      :reason="actions.pauseReason.value"
+      :busy="actions.pauseBusy.value"
+      @update:show="(v: boolean) => { if (!v) actions.closePause() }"
+      @update:reason="(v: string) => { actions.pauseReason.value = v }"
+      @confirm="actions.confirmPause()"
     />
   </div>
 </template>

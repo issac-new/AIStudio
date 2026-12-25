@@ -9,11 +9,11 @@ tags: [research, wechat, patch-notes]
 
 主技能 `wechat-article-research` 与补丁存档 `wechat-research-patch-notes` 均归 default profile，orchestrator 的 skill_manage 通道拒写（错误提示：not found in active profile）。本 skill 暂存 orchestrator 会话实证出的修正；curator 合并时与 default 侧 patch-notes 对账去重，按下方「合并落点」写入主技能后可删本文件对应条目。
 
-## 品牌名与账号名分离类账号的实证修正（账号过滤、查询冷却与全文墙补偿链）
+## 2026-11-19 模安局实证修正（品牌名/账号名分离号，10 篇全量增量）
 
 ### 修正 1：搜狗卡片账号字段≠搜索关键词，过滤前先采卡片账号名
 
-主技能 Sogou Step 1「verify the named account matches before fetching」易被读成「账号字段≠搜索词 = 失配/无关结果」。实证：搜某品牌名首查 10 卡账号过滤零命中——卡片账号字段实为另一名称（品牌名与注册账号名分离，被搜的品牌名只是报告用名）。
+主技能 Sogou Step 1「verify the named account matches before fetching」易被读成「账号字段≠搜索词 = 失配/无关结果」。实证：搜品牌名「模安局」首查 10 卡账号过滤零命中——卡片账号字段实为「管铭」（品牌名与注册账号名分离，模安局是报告品牌名）。
 
 规则：账号过滤前先从卡片原文提取实际账号名集合（`class="all-time-y2"`），以卡片值为过滤锚；首查零命中先查卡片账号字段，勿先改正则。
 

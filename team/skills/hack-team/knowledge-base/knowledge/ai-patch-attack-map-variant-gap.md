@@ -7,7 +7,7 @@
 
 ## 完整打法
 
-（判定 ADOPT（限定增量）——机制面集群已有承载（S4b 三判据/Daybreak 复测/fp-check），真增量=六组量化基准 + Trail of Bits「补丁提交前变体回归」实践的头部机构一手锚）
+（<gap-id> / <card-id>；判定 ADOPT（限定增量）——机制面集群已有承载（S4b 三判据/Daybreak 复测/fp-check），真增量=六组量化基准 + Trail of Bits「补丁提交前变体回归」实践的头部机构一手锚）
 
 ### 证据锚
 

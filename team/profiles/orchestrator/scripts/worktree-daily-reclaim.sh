@@ -3,7 +3,7 @@
 # 来源：2026-09-17 实战（36 worktree / 216G 回收）；教训已固化本脚本
 # 纪律：先存档再删；blocked 卡不动；NO-CARD 不动；remediation/ 等特殊前缀不动
 set -u
-MAIN=/Users/YOURNAME/hermes-docker-sandbox/workspace
+MAIN=/Users/YOURNAME/hermes-data/workspace
 CENTRAL_DB="$HOME/.hermes/kanban.db"
 BOARDS_DIR="$HOME/.hermes/kanban/boards"
 ARCHIVE_BASE=/Volumes/YOURVOLUME/lab/_trash/wt-untracked-daily

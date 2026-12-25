@@ -34,7 +34,7 @@ print(f"profiles={n} aux_flash={n_aux}(期望 13×{n}) lane_ok={n_lane}(期望 {
 ```
 
    aux 钉在 `shared_config.auxiliary`（源头）与产品层两处——只改产品层会被 regenerate 洗回；源头漂移先扫再改（见 model-fleet-migration Step 1）。
-5b. **终验解析器必须与生产同款**：批量改 config 后的复验必须用 `hermes_yaml.safe_load`（hermes venv python，ruamel 严格模式，重复键报错）——PyYAML 宽松模式静默吞重复键造成假绿（实证：regex 删条目时块尾更深缩进行未被 `\1  \S` 匹配删净，残键被解析进上一条目 extra_body，全舰队重复键假绿终验，网关 fallback 报 internal error）。删 YAML 列表块的 regex 必须覆盖块内所有子缩进行（含比块键更深的多级缩进）。
+5b. **终验解析器必须与生产同款**：批量改 config 后的复验必须用 `hermes_yaml.safe_load`（hermes venv python，ruamel 严格模式，重复键报错）——PyYAML 宽松模式静默吞重复键造成假绿（2026-11-09 实证：regex 删条目时块尾 6 空格缩进行未被 `\1  \S` 匹配删净，残键被解析进上一条目 extra_body，47 profile 重复键假绿终验，网关 fallback 报 internal error）。删 YAML 列表块的 regex 必须覆盖块内所有子缩进行（含比块键更深的多级缩进）。
 6. **served-model 冒烟按 lane 发**：hermes lane 走 `POST http://127.0.0.1:15721/hermes/v1/responses`（codex Responses 形态）；根路径 `/v1/messages` 是 claude lane——用它验证 cc-switch-route 流量 = 验错组。透传铁证 = 代理日志最新行 `model == request_model`：
 
 ```bash

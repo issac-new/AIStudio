@@ -29,6 +29,7 @@
 | `check-bundle-budget.mjs` | `npm run check:bundle` |
 | `forge-benchmark.mjs` | `npm run bench:expert` |
 | `verify-release-manifest.mjs` / `make-release-packages.mjs` | `npm run release:check` / `npm run release:packages` |
+| `build-sandbox-cjs.mjs` | `npm run qgate:build` 的第一步：把沙箱模块源码生成 CommonJS 产物（`--check` 只比对；字节一致性守门 `custom/__tests__/sandbox-cjs-parity.test.ts` 也调用它） |
 | `deploy-agent-runtime.mjs` | 由 `inject.mjs` 在注入出口调用（按 `runtime-manifest.json` 同步运行时）；`build.mjs` 不调用它，只复用同一套上游根解析约定。目标与模板不同默认保留，`--force` 才覆盖 |
 
 ## 根目录其余常驻项

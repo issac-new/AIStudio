@@ -27,7 +27,7 @@ export interface ProjectOverride {
   at: number
 }
 
-/** timeline 事件：kind ∈ pause | resume | complete | complete_override。 */
+/** timeline 事件：kind ∈ pause | resume | complete | complete_override | rejected（被拒的控制尝试）。 */
 export interface TimelineEvent {
   at: number
   kind: string
@@ -134,7 +134,53 @@ export function setStatus(
     ...(status === 'completed' && opts.override && opts.reason
       ? { override: { reason: opts.reason, actor: opts.actor, at } }
       : {}),
-    timeline: [...current.timeline, { at, kind, ...(detail ? { detail } : {}) }],
+    timeline: appendTimelineEvent(current.timeline, { at, kind, ...(detail ? { detail } : {}) }),
+  }
+  state.projects[projectId] = next
+  writeState(state, env)
+  return next
+}
+
+/** 每个项目保留的被拒事件上限（规格 2026-12-25-agentteams-delta-landings D7：只裁被拒类，成功流转永不裁）。 */
+export const REJECTED_TIMELINE_MAX = 50
+
+/** 被拒的控制尝试：action=被拒的动作，code=接口返回的错误码。 */
+export interface RejectedAttempt {
+  action: 'pause' | 'resume' | 'complete'
+  actor: string
+  code: string
+}
+
+/** 追加一条事件；被拒事件超上限时丢最旧的被拒事件（按追加顺序），其余事件原序保留。 */
+function appendTimelineEvent(timeline: TimelineEvent[], event: TimelineEvent): TimelineEvent[] {
+  const next = [...timeline, event]
+  const rejected = timeline.filter((e) => e.kind === 'rejected')
+  const overflow = rejected.length + (event.kind === 'rejected' ? 1 : 0) - REJECTED_TIMELINE_MAX
+  if (overflow <= 0) return next
+  const oldest = new Set(rejected.slice(0, overflow))
+  return next.filter((e) => !oldest.has(e))
+}
+
+/**
+ * 记一条被拒的控制尝试：只追加 rejected 事件，项目状态与其他字段不动（规格
+ * 2026-12-25-agentteams-delta-landings 变更二、D6）。项目尚无状态行时按缺省
+ * active 建行——时间线挂在行上，不建行无处可记。
+ */
+export function appendRejected(
+  projectId: string,
+  attempt: RejectedAttempt,
+  env: NodeJS.ProcessEnv = process.env,
+  now: () => number = Date.now,
+): ProjectStateEntry {
+  const state = readState(env)
+  const current: ProjectStateEntry = state.projects[projectId] ?? { status: 'active', timeline: [] }
+  const next: ProjectStateEntry = {
+    ...current,
+    timeline: appendTimelineEvent(Array.isArray(current.timeline) ? current.timeline : [], {
+      at: now(),
+      kind: 'rejected',
+      detail: `action=${attempt.action} actor=${attempt.actor} code=${attempt.code}`,
+    }),
   }
   state.projects[projectId] = next
   writeState(state, env)

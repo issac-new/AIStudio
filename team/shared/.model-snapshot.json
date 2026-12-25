@@ -20,22 +20,6 @@
    "default": "glm-5.3-flash",
    "provider": "cc-switch-route"
   },
-  "eda-ai": {
-   "default": "glm-5.3-flash",
-   "provider": "cc-switch-route"
-  },
-  "eda-ipcore": {
-   "default": "glm-5.3-flash",
-   "provider": "cc-switch-route"
-  },
-  "eda-physics": {
-   "default": "glm-5.3-flash",
-   "provider": "cc-switch-route"
-  },
-  "eda-toolchain": {
-   "default": "glm-5.3-flash",
-   "provider": "cc-switch-route"
-  },
   "hack-auditor": {
    "default": "glm-5.3-flash",
    "provider": "cc-switch-route"
@@ -129,34 +113,6 @@
    "provider": "cc-switch-route"
   },
   "data-infra": {
-   "default": "glm-5.3-flash",
-   "provider": "cc-switch-route"
-  },
-  "eda-arch": {
-   "default": "glm-5.3-flash",
-   "provider": "cc-switch-route"
-  },
-  "eda-dv": {
-   "default": "glm-5.3-flash",
-   "provider": "cc-switch-route"
-  },
-  "eda-backend": {
-   "default": "glm-5.3-flash",
-   "provider": "cc-switch-route"
-  },
-  "eda-ams": {
-   "default": "glm-5.3-flash",
-   "provider": "cc-switch-route"
-  },
-  "eda-pdk": {
-   "default": "glm-5.3-flash",
-   "provider": "cc-switch-route"
-  },
-  "eda-packtest": {
-   "default": "glm-5.3-flash",
-   "provider": "cc-switch-route"
-  },
-  "eda-rev": {
    "default": "glm-5.3-flash",
    "provider": "cc-switch-route"
   },

@@ -1,7 +1,7 @@
 ---
 name: macos-disk-cleanup
 description: "Use when disk ≥90% full. Reclaim space across macOS."
-version: 1.2.0
+version: 1.3.0
 platforms: [macos]
 metadata:
   hermes:
@@ -51,6 +51,8 @@ du -sh ~/.local/* 2>/dev/null | sort -hr              # pipx, share, etc.
 Drill into any dir >2G with the same pattern. See `references/known-hogs.md`
 for the catalog of usual suspects on a dev machine.
 
+**Close the df-vs-du account before picking targets.** Sum the sweep findings and reconcile against the Data volume's used total; unaccounted tens of GB means a blind spot. Classic blind spots: (a) **symlinks masquerading as real dirs** — `ls -la ~/` before trusting any big "candidate"; `~/X.on-external-*` entries pointing at an external volume occupy 0B locally while `du` happily follows them into fake reclaim candidates; (b) files deleted while still held open (`lsof +L1 | awk '$7 > 1000000000'`) — space returns only when the holder restarts; (c) non-home system areas (/Applications, /Library, /private/var).
+
 ## Step 3 — Present Three Tiers, Let User Pick
 
 **This framework worked well — always use it.** Categorize every finding into:
@@ -64,6 +66,8 @@ for the catalog of usual suspects on a dev machine.
 Let the user reply per-tier (e.g. "1 全删; 2 只留 Chrome; 3 不动"). Never auto-delete tier 🟡.
 
 Number every finding so the user can reply with a short verdict list ("A; 1 执行; 6 删") — present the final 执行清单 with the same numbers so replies map 1:1.
+
+**Every numbered item must be self-describing — one item per line, never a compact table.** Each item carries: absolute path, what the data is in plain language, why it's safe (or what breaks when removed), and the freed estimate. The user must understand every number without follow-up questions; a terse-table menu fails this and forces a re-presentation round.
 
 ## Step 4 — Execute by Category
 
@@ -89,6 +93,8 @@ docker system df
 ```
 
 - **Docker.raw sparse-file trap has a second layer: `docker system df` undercounts when containerd image store is on.** With `UseContainerdSnapshotter=true` (Docker Desktop ≥4.30 default-on for new installs), pulled images live in the in-VM `desktop-containerd` store, invisible to `docker system df` (2026-10-14: df said 18G "content", VM-internal truth was 35G across /var/lib/docker 26G + desktop-containerd 16G minus shared blobs). Measure the real hole with: `docker run --rm --privileged --pid=host justincormack/nsenter1 df -h /var/lib` vs host `du -hd 0` on Docker.raw. Reclaimable-by-compaction = host_du − VM_df_used (was ~4G, not 20G).
+
+- **`docker rmi` refuses while stopped containers reference the image** — grep `docker ps -a` for dependents and remove them first. Old-version images kept as rollback tags are legitimate reclaim only AFTER the new version verifies; public-registry images are reversible reclaims (remove now, `docker pull` again at deploy time).
 
 ### Dev tool caches (tier 🟢, safe)
 
@@ -124,6 +130,7 @@ veto deletion:
 2. **Nested repos**: the project root often has NO `.git` while subdirs are independent repos (`git -C root rev-parse` exits 128 — don't stop there). Enumerate: `for d in */ .[!.]*/; do test -d "$d/.git" && echo "$d"; done`. Per repo: `git -C <repo> remote get-url origin` + `git -C <repo> status -s`. Clean clone with public remote → 🟢 re-cloneable. Dirty repo → export `git -C <repo> diff > <repo>.patch` to external disk FIRST, then 🟢.
 3. **Open-file dependency**: `lsof +D <subdir>` (slow on huge trees — scope to the suspect subdir). An env/install dir held open by running processes is load-bearing (🔴); an identically-shaped sibling with zero lsof hits is a stale copy (🟢).
 4. **References & duplicate backups**: `grep -rn <install-id> <project>/{config,bin,central}` for wiring; check `.archive/` siblings for the same install id — a local archive duplicating an already-archived generation is deletable.
+5. **Kanban workspace references (fleet)**: before moving/deleting a workspace dir, query every board DB for ACTIVE-status tasks (`ready/running/todo/scheduled/blocked/triage`) whose `workspace_path LIKE '%<dirname>%'` — workspace_path references veto the move; body-text mentions don't. Retarget those cards to the canonical path first, or skip the move.
 
 WIP detector: `grep -rl <dirname> <project>/docs --include="*.md"` — a fresh spec/upgrade doc naming the dir means work in progress → 🔴 regardless of git state.
 
@@ -152,6 +159,8 @@ shasum -a 256 <src> $DEST/<file>       # single files: SHA256 must match
   proven.
 - **The manifest lives inside the archive dir**, so the archive is
   self-describing once the source is gone.
+- **Live-service data needs stop-first ordering**: stop the daemon (`brew services stop <x>` + `pkill -f <x>`) before migrating its data dir, and record the restore command in the manifest. An active single-file sqlite (mtime updating, `-shm`/`-wal` siblings present) is NEVER a migration candidate — migrate only mtime-gated side artifacts, never the live db.
+- **Huge trees: replace `diff -rq` with dual count+bytes verification.** At 50k+ files a byte-level diff runs minutes; `find <src> -type f | wc -l` plus a byte-sum (`stat -f %z`) comparing source vs copy is seconds-fast — any mismatch keeps the source.
 
 ### Home-directory Hygiene (tier 🟢/🟡)
 
@@ -251,6 +260,7 @@ that was at 97% reclaims 40-65G and lands at 80-85%.
   temp cleanup is not exception-safe — fix the script, don't just delete dirs.
   Also check the script's log: log stops writing while dirs keep appearing =
   silent mid-run death (disk full was the trigger).
+- **`~/.hermes/backups/state` and `~/.hermes/shared/kb-backups` are rolling-policy backup sets, not junk — never bulk-prune them in a cleanup pass.** Standing user ruling: backups live primarily on the external disk; the machine keeps only the newest copy. `~/.hermes/bin/state_db_backup.py` enforces this itself (KEEP_LOCAL=1 local, KEEP_MIRROR=3 on `/Volumes/YOURVOLUME/hermes-backups/state`, mirror pruned in-step). KB backups (`weknora-*.sql.gz`, ~2-day local rolling) have no located writer script yet (searched bin/scripts/services/cron/LaunchAgents/nightly-loop — all miss so far), so migrate older copies to `/Volumes/YOURVOLUME/hermes-backups/kb-backups/` by hand. To locate any auto-generated file's writer, grep its filename pattern in the small script dirs first (bin, scripts, services) — a whole-`~/.hermes` grep times out the terminal, sliced greps are instant.
 - **Launchd background shells have a broken PATH.** `terminal(background=true)`
   scripts failed on `basename`/`stat` (`command not found`). Use absolute paths
   (`/usr/bin/basename`) or wrap the extraction loop in Python `subprocess`.
@@ -276,6 +286,8 @@ that was at 97% reclaims 40-65G and lands at 80-85%.
 - **Pause auto-commit launchd jobs during history rewrite.** Move the plist to
   `~/Library/LaunchAgents/disabled-archive/` + `launchctl bootout`; `bootout`
   alone can fail with `Bad request` — moving the plist is the reliable pause.
+- **Hysteresis thresholds: free to the RELEASE line, not the trigger line.** Services that lock under disk pressure release at a lower threshold than they trip (data-stack write lock: reject >95%, release ≤93%); when follow-on work will consume space (queued image pulls), budget gate-time availability, not current. Check the external archive volume's free space too — the migration target can be near-full itself.
+- **Near-ENOSPC ordering: delete-only reclaims first, migrations second.** At avail <5G, reversible delete-only reclaims (regenerable caches, re-pullable images) land in seconds; archive-then-delete migrations are safe (read-local, write-external) but slow — start them after the first relief lands.
 
 ## Related Skills
 

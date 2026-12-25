@@ -2,7 +2,7 @@
 name: wechat-article-research
 description: >-
   Fetch and extract content from WeChat Official Account (mp.weixin.qq.com) articles using curl + regex parsing, then produce structured analysis reports. Use when the user provides WeChat article URLs and asks for research, analysis, or content extraction.
-version: 1.4.0
+version: 1.4.1
 platforms: [macos, linux]
 metadata:
   hermes:
@@ -124,13 +124,23 @@ When the user names a WeChat account (e.g. `readsemi`) and wants the **whole acc
 
 ## 站点直连通道 — 公众号有同名站点时零反爬全量枚举（2026-11-19 模安局实证）
 
+**官网内嵌种子变体（2026-12-09 匠师匠课实证）**：讲师/工作室类公众号常是无 sitemap/feed 的纯营销单页站，但首页「视听中心/精选文章」区直接内嵌 mp.weixin 短链（本例 8 篇）——curl 首页正则 `mp\.weixin\.qq\.com/s/[A-Za-z0-9_-]{12,}` 即得种子，比 sitemap 探测更快。此类号常不用合集功能（种子无 album_id），互链也极少（8 篇仅扩出 1 篇且为平台模板页）——互链图爬取前先抽 2 篇验证内嵌链接密度，密度≤1 即弃通道。镜像站补枚举：53ai.com 类转载站按 `/news/<栏目>/<数字id>.html` 连续编号，可 seq 扫 ID 段 + grep 作者名过滤（本例 640-700 段仅 1 篇命中，镜像非系统性）；注意 53ai 页面偶发 GBK 编码，subprocess 需二进制读取 + errors=ignore。m.sogou.com type=weixin 参数已噪音化（2026-12-09 实测：返回通用网页搜索，结果全是电视剧《一代匠师》），不再是微信垂直通道。
+
+**opencli 通道矩阵（2026-12-09 匠师匠课实证，opencli v2.0.3 + Edge 隔离 profile）**：
+- 扩展安装免手点：`curl -L https://github.com/jackwener/OpenCLI/releases/download/v2.0.3/opencli-extension-v1.0.27.zip` 解压到 `~/.opencli/extension`，然后 `"/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge" --user-data-dir="$HOME/.opencli/edge-profile" --load-extension="$HOME/.opencli/extension" --no-first-run` 起隔离实例（不碰用户主浏览器），`opencli doctor` 轮询 extensionConnected=true（本例秒连）。
+- `opencli weixin search`（weixin.sogou.com）撞 IP 级空体软墙时**真实浏览器同样空体**（`<html><head></head><body></body></html>`）——墙是 IP 级不是指纹级，换通道无用，直接弃。
+- **活通道 `www.sogou.com/iweixin?tab=weixin_vertical&query=<q>`**：从 weixin.sogou.com 首页表单提交会跳到这里，真实浏览器可渲染结果卡（标题+摘要+昵称+日期，锚点含 mp.weixin 签名链 src=11&signature=）。但召回质量看号——本例对目标号召回为零（搜狗索引未收录），泛词全是别家噪音。签名链直接 open 不跳转（缺 referer），须从结果页点击。
+- `opencli weixin download --url <mp.weixin短链> --output <dir>`：**最稳通道**——过微信验证墙（自带 verification-timeout），产出带作者/官方发布时间（精确到分钟）/原文链接头的干净 Markdown + 本地图片。适合已知 URL 的批量精加工，不适合发现。
+- `opencli google search` 可跑（google.com.hk 出口），精确匹配 `"号名"` 只回官网；`opencli weread search` 只搜图书不搜公众号；`opencli zhihu search` 需登录态（隔离 profile 无）；`opencli bilibili search` 对该类培训号零召回。
+- 真浏览器百度（`www.baidu.com/s?wd=`）比 curl 版多挖出工商实体（爱企查/企查查）、百度百科词条、B 站视频线索——curl 版百度只回 2.6KB 空壳。
+
 公众号运营方常同步运营同名网站（模安局→moanju.org）。**发现公众号调研任务先花一次 curl 探站点**，命中则整条微信/搜狗反爬栈全绕开：
 
 1. **站点探测**：`curl -s <猜的域名>/sitemap.xml`（200 且是 sitemapindex 即命中）；域名从转述文内链/文末落款/搜狗摘要线索找。
 2. **全量枚举权威 = 子 sitemap**（如 `/sitemap-0.xml`）：一次拿全 post URL（模安局 310 篇）。陷阱：列表页与归档页常是 JS 渲染（curl 只见壳），`?page=` 分页多数无效——**勿在列表页上耗**，直接 sitemap。
 3. **feed.xml 滚动窗陷阱**：RSS 常只含最近 30 条且带 `content:encoded` 全文——当「近期增量」速查可以，当全量枚举不行。
 4. **文章页日期元素**：用语义 class（模安局 `post-header-date`）取发布日；裸 `<span>(日期)</span>` 正则会误抓「最新文章侧栏」日期（实证 29/30 篇全错成侧栏日期）——抓完抽 2 篇与 feed pubDate 对账再批量用。
-5. **增量判定**：sitemap URL 集合 − 上轮落库 slug 集 = 增量；比 msgid 判新更稳（站点 slug 稳定）。
+5. **增量判定**：sitemap URL 集合 − 上轮落库 slug 集 = 增量；比 msgid 判新更稳（站点 slug 稳定）。**基线必须存 raw sitemap 快照全量**（2026-12-07 moanju 实证：基线只存 /posts/ 子集时，393−310 会把 73 个上轮已存在的非 posts URL 误报增量；对 raw 快照 376 差集才得真增量 17）。每轮判完把当轮 raw sitemap 另存（如 moanju-sitemap-<日期>.xml）作下轮差集基线。
 6. **文章页本身无墙**，4~5s 限速批量直抓正文（`<article>` 区去标签）；manifest 状态机 + 文件锁 + 死锁清理照旧。
 
 ## 合集/互链发现 — 有种子 URL 时首选通道（Sogou 被墙的替代路）
@@ -154,6 +164,8 @@ Sogou 对代理出口 IP 会连续弹点选验证码：连解 2-3 轮仍换新�
 - **源台账单一事实源**：`~/.hermes/shared/research/wechat-accounts-ledger.yaml`（T1 深度号带 biz+album_id+baseline_mid 走合集通道；T2 活跃号走搜狗矩阵；T3 存量低频）。
 - **巡检脚本**：用本技能模板 `templates/sogou-sweep.py`，拷到当次工作目录改路径即用——勿引用某次会话目录里的副本（会话产物会被归档清理）。状态机 `sogou-delta.json` 幂等续跑（只跳过 status=ok），顺带累计 `candidate-accounts.json` 候选池。
 - **sweep 设计契约（后台反爬跑批四件套，缺一即失控）**：① 文件锁 `sweep.lock` 防多实例——两个进程对同一搜狗 IP 加倍探测，墙永不冷却；② 每账号重试上限 ≤2 次、退避 75/150s，禁 6 连撞式长退避；③ 全局熔断——连续 3 个账号撞墙即退出，静默 ≥1-2 小时后改时段重跑（IP 被标记期间继续撞只保温）；④ 进度输出 `[k/N] 账号: delta=x (累计Xs, 预计剩余~Ys)` 加结束汇总（ok/增量/未穿透清单）——看日志的人必须随时知道还剩多少、何时结束，只输出 sleep 行即违此条。
+- **轮边界与假零增量陷阱（2026-12-07 实证）**：状态机 `status=ok` 只用于轮内幂等续跑——跨轮直接跑 sweep.py 会全部跳过（零查询、假性零增量、还会误更新台账 sogou_swept）。轮末三件：① batch 文件各号写 `{"account": x, "since": <本轮日期>}`（since 变更即失效旧 ok，sweep 跳过逻辑须带 since 匹配）；② 归档当轮 sogou-delta.json 为 sogou-delta-<日期>.json 后重置；③ 台账更新 sogou_swept=当日。墙轮例外：walled>0 只记日志退出，sogou_swept 不动（下轮节流自动通过、冷却继续累计）。
+- **搜狗空体软墙（2026-12-07 实证，新墙形）**：查询端点对 curl 返回 200 + Content-Type: text/plain + 0 字节（换新 cookie 无效、根页 68KB 正常、浏览器同窗撞 🐴 Verify 墙）——不是 antispider 页，只认 antispider 的墙检测会漏判成 ok/零卡。sweep 墙判定须含 `len(html)<4000`；跑批前先单发一次探针确认返回体非空再放行全批。
 - **候选晋升规则**：sweep 结果卡里非目标账号按近期发布频次累计；同域频次≥5 且近 30 天有发布 → 人工判定入 T2；禁自动入账。
 - **合集页浏览器墙 ≠ curl 墙**：album 页浏览器打开撞 Verify，appmsgalbum 端点 curl 敞开——两者通道独立。
 
@@ -240,7 +252,7 @@ Articles can be 2K-10K chars（实测长文 HTML 3.5MB / 正文 10.8K chars 仍�
 The Sogou-discovery workflow above feeds directly into the **Analysis Report Structure** below:
 - Treat the discovered+sogou-resolved articles as the `urls` batch.
 - Each extracted article already carries `title` + `content`; cluster by keyword, then write the report.
-- For "research all articles from account X and apply to domain Y" (e.g. improve EDA team from readsemi), map each article to the relevant profile/team via keyword scoring, produce a coverage matrix, then a capability-gap list. See `references/account-research-template.md` for a ready-made report skeleton.
+- For "research all articles from account X and apply to domain Y" (e.g. improve a team's domain skills from one account), map each article to the relevant profile/team via keyword scoring, produce a coverage matrix, then a capability-gap list. See `references/account-research-template.md` for a ready-made report skeleton.
 
 ## Related Skills
 

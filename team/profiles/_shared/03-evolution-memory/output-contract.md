@@ -132,7 +132,7 @@ kanban_comment(body=(
 - [ ] 每条 Recommendation 有验收标准（怎么算"做完了"）
 - [ ] Methodology 可复现（给出具体命令）
 - [ ] Appendix 有完整索引（非"详见上文"）
-- [ ] **重型多轮任务必含「已验证行为 / 未验证遗留」两节**（HoH 融合 A+E 双状态，2026-09-04）：多轮推进的重型任务（hack 攻击面验证、eda 签核链、跨阶段编码）合并报告必须显式区分「已验证行为（Verified，附验证证据锚点）」与「未验证遗留（Gap，附未验证原因）」——下游任务依据此节规划，不用靠猜重建哪些结论可信
+- [ ] **重型多轮任务必含「已验证行为 / 未验证遗留」两节**（HoH 融合 A+E 双状态，2026-09-04）：多轮推进的重型任务（hack 攻击面验证、跨阶段编码）合并报告必须显式区分「已验证行为（Verified，附验证证据锚点）」与「未验证遗留（Gap，附未验证原因）」——下游任务依据此节规划，不用靠猜重建哪些结论可信
 - [ ] **Checklist 反射核对面**（QwenPaw-Data 软验证回路收缩吸收，2026-10-14）：数据分析类无编译器反馈的交付（调研/审计/报告/教案），验证目标从「证明结论正确」降档为「确认方法被可复现、可审查地执行」。worker 收尾前按冻结验收项逐条生成自检清单并附证据锚（file:line/退出码/命令输出）；验收方按同一清单逐项独立复跑（对齐 skill `worker-completion-independence-verification`），不新增独立评审 agent 岗（judge 独立性纪律已覆盖）。清单随交付物落盘，缺清单按「未验证」处理。
 
 #### Checklist 反射核对面（QwenPaw-Data 软验证融合，2026-10-14）
@@ -231,7 +231,6 @@ metadata={
 ### 2.3 领域特定检查项
 
 - **代码类 worker**：必须跑完整 test suite，不接受"我改了 X 但没跑测试"
-- **EDA 类**：必须跑 EDA 脚本 + 核验 S 参数曲线/眼图/PDN 阻抗在物理上合理
 - **Hack 类**：必须交叉校验 3 源（ASN+DNS+证书），至少 3 个独立来源确认
 - **研究类**：必须三角验证 + 标注时效 + 列取舍依据
 
@@ -408,7 +407,7 @@ worker `kanban_complete` 前的自查纪律：
 - [ ] **事故/返工类任务**：完成前产物中必须含回流卡 id（`[incident-reflux]` 前缀，parents 指向事故卡）——postmortem 不回流 = Loop 未闭合，不予验收（2026-08-27，来源 Playbook Maintain）
 - [ ] 重型任务（triage=True）worker 开工时在工作区落 `plan.md`，四节结构：**Files that change / Order of work / Risks / Proof**（来源 Playbook L820-850）。实现偏离计划时同 commit 更新 plan.md；完成时 Proof 节并入 kanban_comment 验证段
 
-#### 编码类（worker-coder / ops-devops / eda）
+#### 编码类（worker-coder / ops-devops）
 - [ ] 语法检查通过（`python -m py_compile` / `tsc --noEmit` / `bash -n`）
 - [ ] 类型检查通过（如项目有 type hints）
 - [ ] 单元测试全绿（`pytest -v` 或对应框架）
@@ -458,7 +457,7 @@ worker `kanban_complete` 前的自查纪律：
 |---|---|---|
 | `[context-gap]` | 上下文/信息缺失（语义层空白、缺凭据、上游交接不足） | `[context-gap] 缺少生产 DB 只读账号` |
 | `[tool-failure]` | 工具/环境失败（网络、安装失败、外部服务 5xx） | `[tool-failure] npm registry 403` |
-| `[routing-error]` | 路由/分派错误（任务派错 profile、缺前置依赖卡） | `[routing-error] 需要 eda 领域知识但派给了 worker-coder` |
+| `[routing-error]` | 路由/分派错误（任务派错 profile、缺前置依赖卡） | `[routing-error] 需要安全领域知识但派给了 worker-coder` |
 | `[capability-gap]` | 能力缺口（没有对应 skill/工具，任务本身可做但集群暂不具备） | `[capability-gap] 无 PDF 扫描件 OCR 能力` |
 
 标签后接一两句具体说明。轻量任务豁免。orchestrator 月度汇总四类分布 → 分布异常时修 routing 规则或补 skill。

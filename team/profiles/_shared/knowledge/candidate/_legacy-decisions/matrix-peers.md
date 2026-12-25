@@ -1,6 +1,6 @@
 # Matrix 对端账号台账（matrix-peers）
 
-> 维护人：图爸 / orchestrator
+> 维护人：账户持有人 / orchestrator
 > 更新日期：2026-08-20
 > 用途：记录 Matrix 网络中的账号性质，供 `MATRIX_IGNORE_USER_PATTERNS` 黑名单配置与跨机协作路由参考
 
@@ -16,7 +16,7 @@
 
 | MXID | 显示名 | 性质 | 备注 |
 |------|--------|------|------|
-| `@YOURNAME:matrix.test` | Verify User | **人类（图爸）** | 管理员/验证用户，**不可加入黑名单** |
+| `@YOURNAME:matrix.test` | Verify User | **人类（账户持有人）** | 管理员/验证用户，**不可加入黑名单** |
 | `@testuser2:matrix.test` | testuser2 | **人类** | 测试账号，**不可加入黑名单** |
 
 ## 对端机器 bot（跨机协作对象，需黑名单屏蔽）

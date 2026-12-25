@@ -1,6 +1,6 @@
 {
   "name": "aistudio",
-  "version": "1.0.36-overlay",
+  "version": "1.0.37-overlay",
   "private": true,
   "type": "module",
   "description": "AIStudio：单一完整项目仓（产品面+Matrix+hermes agent+Ycode+swarm-yuan 技能+simharness）；vendor/ 钉版基线经构建期注入",
@@ -56,7 +56,7 @@
     "typecheck:client:ratchet": "node scripts/typecheck-client-baseline.mjs --check",
     "skill:build": "node scripts/skill-build.mjs",
     "hooks:install": "node scripts/install-hooks.mjs",
-    "qgate:build": "tsc -p custom/qgate/tsconfig.json",
+    "qgate:build": "node scripts/build-sandbox-cjs.mjs && tsc -p custom/qgate/tsconfig.json",
     "watch:board-staleness": "node scripts/board-staleness-watchdog.mjs",
     "arch:check": "node scripts/arch-check.mjs",
     "db:migrate:check": "node scripts/db-migrate-check.mjs",

@@ -102,6 +102,90 @@ resolved as above). Counting pitfall: script counts `npm ls -g --depth=0`
 skip=1; `corepack@` has no version — off-by-one vs manual count is inside
 tolerance, use the script's own command when rebaselining.
 
+## 5. Watchdog two-layer masking + EMPTY-check symlink blindness (2026-12-06)
+
+- `inventory_watchdog.py` runs the BOARD section first and `sys.exit(1)`s on
+  drift BEFORE the tool-inventory section — board drift MASKS tool drift.
+  After the board section goes green, expect latent TOOL-DRIFT to surface on
+  the very next run; budget a round for it.
+- The EMPTY-stub check uses `cat.rglob("SKILL.md")` which does NOT follow
+  symlinked subdirs — pure link-farm shared categories (entries symlinked into
+  `~/.hermes/hermes-agent/skills/<cat>/`) ALWAYS report "EMPTY stub". Real
+  fix = materialize real copies from the repo (removes the false positive AND
+  restores lost registrations in one move); 清壳 would trip MASTER-GONE,
+  patching the checker is outside a drift-card's boundary.
+- MASTER-SHRINK root cause class: individual symlinks vanish from shared
+  link-farm categories with NO audit trail (curator ran `"no changes"`, hub
+  audit.log silent, no 分类挪动 elsewhere in shared). software-development
+  lost `github`+`spike` this way (8→6). Materializing the repo's full
+  category set restores the snapshot baseline exactly; the master snapshot
+  auto-refreshes on the first healthy run.
+- Script/skill baseline divergence: the 11-09 rebaseline updated
+  `tool-inventory-baseline` SKILL.md (brew 123) but NOT the watchdog's
+  TOOL_EXPECTED (stayed 101). On every rebaseline, update BOTH surfaces.
+  Rebaseline is a count-登记 operation with dated in-script comments
+  (08-11, 09-02, 12-06 precedents); do NOT uninstall tools to chase a stale
+  baseline.
+- UNSCOPED registration via text-surgical profiles.yaml edit: locate blocks
+  dynamically (anchor/alias node sharing exists — never round-trip through
+  yaml.safe_load→dump, it destroys comments), append minimal blocks
+  (`skills_enabled:` list + `skills_pinned: []`), then verify no OTHER
+  profile's expected-count changed. Demotions follow the fleet convention
+  `~/.hermes/skills-archive/<profile>/<cat>.<epoch>/` — check that dir before
+  assuming loss: the fence's post-merge run archives real-dir copies there
+  (aiteam-scout's custom kanban-gap-card-recovery landed there 00:09, not
+  deleted), and it races with worker fixes on active update windows.
+
+## 5. New per-profile config keys silently fall back to defaults (fleet coverage gap, 2026-12-06)
+
+A config key configured ONLY in main `~/.hermes/config.yaml` does NOT reach other
+profiles: profile-gated gateways read `<profile>/config.yaml` (via HERMES_HOME
+override in `gateway/run.py::_gateway_config_home`), so any section missing from
+a profile file falls back to code DEFAULTS. Found 2026-12-06:
+`session_rotation.mode=auto` existed in main (since before 12-05 23:40) but 0/52
+profiles had the section → every profile session ran report mode while default
+ran auto. Symptom: `[session rotation recommended] ... Auto-rotation is disabled
+(report mode)` appended to replies in non-default profiles.
+
+Fix pattern (same as §1: single source first, then point-sync, never mid-session
+full regen):
+1. Add the section to `shared_config` in `~/.hermes/shared/profiles.yaml`
+   (ruamel round-trip to preserve comments; backup first).
+2. Point-sync: yaml-load each `profiles/*/config.yaml`, set ONLY the new key,
+   safe_dump; skip `_`-prefixed dirs; count CHANGED/SAME/ERR.
+3. Verify with the REAL load path, not file reads: subprocess with
+   `HERMES_HOME=<profile>` calling `gateway.run._load_gateway_config()` —
+   assert the parsed section.
+
+Mechanism note: `gateway/session_rotation.py::_load_settings` re-reads config
+every turn (no cache) → point-sync takes effect without gateway restart.
+`soft_rotate_tokens`: upstream default 60000 is a run23-measured toxicity
+threshold; user adjudicated 2026-12-06 to raise the fleet value to 512000
+(512K) — do NOT "fix" it back to 60000; the adjudication supersedes the
+upstream rationale.
+
+## 6. Retiring a mechanism must retire its guard anchors
+
+Retiring a patch/mechanism by renaming its artifact (`retired-*.bak-*`) — or an
+upstream update removing the target directory — does NOT retire the validator
+that still probes the old path. The guard keeps reporting the ghost on every
+run (update-safety checks, watchdogs, post-merge hooks), and the report reads
+as a NEW drift even though the retirement was deliberate.
+
+Rule: when retiring any patch/mechanism, grep the guard surface for every
+anchor referencing the artifact and retire the checks in the same change:
+```bash
+grep -rln "<artifact-name>" ~/.hermes/bin/ ~/.hermes/hermes-agent/.git/hooks/ \
+  ~/.hermes/scripts/ 2>/dev/null
+```
+
+Preferred fix shape = conditional exemption, not deletion: check the artifact's
+directory/file existence — present → run the original strict check unchanged;
+absent → emit ok with a retirement note. This auto-restores strict checking if
+the plugin ever returns and keeps the validator green during the retired period;
+deleting the check loses it for good. Verify with the validator's --check-only
+run: exit 0 and the retirement note visible.
+
 ## Session references
 
 - Full 2026-09-02 restabilize run with exact commands and verification output:

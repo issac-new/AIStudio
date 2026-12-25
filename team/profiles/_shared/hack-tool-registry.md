@@ -28,14 +28,15 @@
 
 | 工具 | 安装源 | 类别 | 用途 |
 |------|--------|------|------|
-| nmap / masscan / rustscan | brew | 网络 | 端口/服务/OS 识别 |
-| nuclei / subfinder / httpx | `go install` (projectdiscovery) | 网络/Web | 模板化漏洞探测、子域、存活 |
+| nmap（brew 7.993，2026-12-24 升）/ masscan（1.3.2）/ rustscan（brew 2.4.1，2026-12-24 恢复装） | brew | 网络 | 端口/服务/OS 识别 |
+| nuclei（3.11.1）/ subfinder（2.17.0）/ httpx（pd v1.13.1） | `go install` (projectdiscovery) → `~/go/bin/` | 网络/Web | 模板化漏洞探测、子域、存活。⚠️ `/opt/homebrew/bin/httpx` 是 PyPI 同名 python 包，**非** pd 版；探测时必须 `~/go/bin/httpx` 或先 `file $(which httpx)` 验明 |
 | ffuf / gobuster | brew/go | Web | 目录/参数爆破 |
 | theHarvester / recon-ng / dnstwist / shodan | pip | 网络/OSINT | 邮箱/子域/泄露聚合 |
 | sqlmap / searchsploit / msfconsole | 系统 | 利用 | 注入/EXP/Metasploit |
 | bandit / semgrep / trivy / tfsec | pip | 审计 | SAST/SCA/IaC/容器 |
 | volatility3 / plaso / foremost / binwalk / ewf* | 系统 | 取证 | 内存/时间线/雕刻/镜像 |
-| gowitness | `go install` | 网络 | 截图式资产指纹 |
+| gowitness（`go install` → `~/go/bin/`，canonical = sensepost/gowitness） | `go install` | 网络 | 截图式资产指纹 |
+| whatweb（git 版 0.6.4，`~/lab/tools/WhatWeb/whatweb`） | git clone | Web | Web 指纹/CMS 识别。⚠️ `~/.local/bin/whatweb`（pipx）与 `~/.local/bin/httpx`（pip）均为 PyPI 同名 python 包，非安全工具正身，调用须用全路径 |
 | **wih_engine.py** | `skills/hack-team/wih-secret-hunter/scripts/`（ARL-Next 移植, GPL-3.0） | Web/敏感信息 | JS chunk 4 级瀑布解析挖掘云凭据/AK/JWT/身份证；`python3 wih_engine.py --sites <url> --min-risk CRITICAL` |
 
 ### 4. 外部 MCP（YunkunSec 有，本机现状）
@@ -45,7 +46,7 @@
 | fetch（httpx） | 等价 = `web_extract` + `curl` via terminal | 已覆盖 |
 | memory（JSON） | 等价 = `hindsight_*` + `memory` | 已覆盖 |
 | chrome-devtools | 等价 = `browser_exec`（非标准 MCP 协议，但能力等价） | 已覆盖 |
-| **burp** | ❌ 未接入 | HTTP 抓包/重放/漏洞扫描未 wire 到 hack profile；需 `java -jar burp-mcp` + 在 config 注册；当前 exploit SOUL 仅以 headless jar 方式引用（`references/burping...`） |
+| **burp** | 🟡 jar 已验证，MCP wire 待执行 | **2026-12-16 更新**：Burp Suite Pro 2026.10.1（/Users/YOURNAME/burpsuite.jar）已装并实测可启动（需 JDK 21：`/Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home/bin/java`，系统默认 17 会报 UnsupportedClassVersionError）；Pro License 内置。剩余动作=按 Phase 1 Staged Action 执行 Extension 加载与 config 注册（burp_mcp_activate.py） |
 
 ---
 

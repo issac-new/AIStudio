@@ -84,7 +84,7 @@ TASK_TYPE_KWS = {
     "file-upload": ["文件上传", "上传绕过", "upload bypass", "文件上传绕过"],
     "compliance": ["合规", "compliance", "等保", "cmc", "iso27001"],
     "ir": ["ir", "应急", "事件响应", "取证", "forensics"],
-    "methodology": ["方法论", "playbook", "流程", "coverage", "持续学习"],
+    "methodology": ["方法论", "playbook", "工作流程", "coverage", "持续学习"],
     "prioritization": ["优先级", "triage", "prioritization", "修复优先", "处置优先"],
     "report": ["报告", "report", "sarif", "导出", "格式化"],
 }
@@ -113,13 +113,19 @@ FORMAT_KWS = {
     "wxapkg-or-appid": ["小程序", "wxapkg", "appid"],
 }
 
+def _kw_hit(kw: str, tl: str) -> bool:
+    """2026-12-16 修正：短 ASCII 词（≤3 字符，如 ad/ir/c2）用词边界匹配，防子串误命中（'host-header' 含 'ad' 实证）；长词与中文保持子串。"""
+    if re.fullmatch(r"[a-z0-9._-]{1,3}", kw):
+        return re.search(r"(?:^|[^a-z0-9])" + re.escape(kw) + r"(?:[^a-z0-9]|$)", tl) is not None
+    return kw in tl
+
 def _detect(keywords: dict[str, list[str]], text: str) -> list[str]:
     tl = text.lower()
-    return [k for k, v in keywords.items() if any(kw in tl for kw in v)]
+    return [k for k, v in keywords.items() if any(_kw_hit(kw, tl) for kw in v)]
 
 def _detect_set(kws: set[str], text: str) -> list[str]:
     tl = text.lower()
-    return sorted(k for k in kws if k in tl)
+    return sorted(k for k in kws if _kw_hit(k, tl))
 
 def normalize_task(task_text: str, explicit: dict = None) -> dict:
     tl = task_text.lower()
@@ -133,6 +139,7 @@ def normalize_task(task_text: str, explicit: dict = None) -> dict:
         "vuln_hints": _detect_set(VULN_KWS, tl),
         "task_types": _detect(TASK_TYPE_KWS, tl),
         "keywords": set(re.findall(r"[a-z0-9._-]{2,}", tl)),
+        "_text_lower": tl,
         "explicit": set(explicit_list),
         "formats": _detect(FORMAT_KWS, tl),
     }
@@ -178,8 +185,9 @@ def score_skill(skill: SkillEntry, sig: dict) -> tuple[float, str]:
             gain = W_TYPED * len(hits)
             s += gain
             reasons.append(f"{dim}:{sorted(hits)}+{gain:.1f}")
-    # 2) alias
-    alias_hits = set(skill.aliases) & sig["keywords"]
+    # 2) alias（2026-12-16 修正：改为子串匹配，支持中文 alias——ASCII 词集匹配对中文派工查询永远失配，回归基准 L2 10/20 FAIL 实证）
+    tl_full = sig.get("_text_lower", "")
+    alias_hits = {a for a in skill.aliases if a and a.lower() in tl_full}
     if alias_hits:
         gain = W_ALIAS * len(alias_hits)
         s += gain
@@ -188,6 +196,15 @@ def score_skill(skill: SkillEntry, sig: dict) -> tuple[float, str]:
     if skill.input_format and skill.input_format in sig["formats"]:
         s += W_FORMAT
         reasons.append(f"format:{skill.input_format}+{W_FORMAT:.1f}")
+    # 2026-12-16 broad 降权：仅当 broad 件命中 ≥3 个 typed 维度（全频段件抢专项位）时罚 ×0.8；
+    # 泛查询下 broad 方法论件（2 维命中）是合理 primary，不罚（回归基准「完整渗透测试」案例实证）
+    typed_dims_hit = sum(
+        1 for dim in ("phase", "target_type", "technologies", "vuln_hints", "task_types")
+        if set(skill.routing.get(dim, [])) & set(sig[dim])
+    )
+    if getattr(skill, "is_broad_knowledge", False) and typed_dims_hit >= 3:
+        s *= 0.8
+        reasons.append(f"broad*0.8(dims={typed_dims_hit})")
     return s, "; ".join(reasons)
 
 def resolve(task_text: str, routing_path: str, explicit: dict = None) -> dict:
@@ -198,7 +215,12 @@ def resolve(task_text: str, routing_path: str, explicit: dict = None) -> dict:
         sig["phase"], sig["target_type"], sig["technologies"],
         sig["vuln_hints"], sig["task_types"]
     )
-    if not any(pentest_dims) and not sig["explicit"]:
+    # 2026-12-16 修正：abstain 判定补 alias 豁免（原注释含"无 alias"但代码未查——401/403 纯数字查询被误拦）
+    tl_ab = sig.get("_text_lower", "")
+    alias_exempt = not any(pentest_dims) and not sig["explicit"] and any(
+        a and a.lower() in tl_ab for sk0 in skills for a in sk0.aliases
+    )
+    if not any(pentest_dims) and not sig["explicit"] and not alias_exempt:
         return {
             "primary": None, "supports": [], "confidence": 0.0,
             "reason": "non-pentest input, abstain",
@@ -215,16 +237,20 @@ def resolve(task_text: str, routing_path: str, explicit: dict = None) -> dict:
             "reason": "no skill scored above zero",
             "provenance": {"sig": {k: sorted(v) if isinstance(v, set) else v for k, v in sig.items()}}
         }
-    # 排序：分数降序 -> 非 broad 优先 -> typed 命中维度数多者优先 -> id 字典序
+    # 排序：分数降序 -> 非 broad 优先 -> typed 命中维度数多者优先 -> alias 特异性高者优先（2026-12-16 回归基准新增） -> id 字典序
     def typed_hit_count(sk):
         cnt = 0
         for dim in ("phase", "target_type", "technologies", "vuln_hints", "task_types"):
             cnt += len(set(sk.routing.get(dim, [])) & set(sig[dim]))
         return cnt
+    def alias_hit_count(sk):
+        tl = sig.get("_text_lower", "")
+        return sum(1 for a in sk.aliases if a and a.lower() in tl)
     scored.sort(key=lambda t: (
         -t[0],
         t[2].is_broad_knowledge,
         -typed_hit_count(t[2]),
+        -alias_hit_count(t[2]),
         t[2].id,
     ))
     p_score, p_reason, primary = scored[0]

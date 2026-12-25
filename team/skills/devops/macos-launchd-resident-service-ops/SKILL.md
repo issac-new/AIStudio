@@ -77,3 +77,8 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/<label>.plist
 - **bootout 报错≠失败**：目标 label 本就未加载时 bootout 报错，继续走 disable 即可。
 - **skill_dir 判归属不可靠**：symlink 板下 skill_view 显示 orchestrator 视图路径，
   实际归 default——写前先发单 op 探针，细节见 `orchestrator-profile-skill-writeback`。
+- **launchd 守护窄 PATH + 多网卡选错广播地址**：launchd 环境的 PATH 远窄于交互 shell，
+  裸调 `ipconfig` 等外部命令会扑空；多网卡机器（Docker/VPN 桥接 172.x 段）按默认路由
+  选广播 IP 会选中桥接地址，SSDP/UPnP 广播发错网段，局域网设备（手机投屏发现）看不到服务。
+  修法：plist ProgramArguments 全用绝对路径 + EnvironmentVariables 显式补 PATH（含 /usr/sbin），
+  IP 探测显式选 LAN 子网接口而非默认路由；验收锚 = 守护日志里的广播 IP 必须等于本机局域网地址。

@@ -7,9 +7,9 @@
 
 ## 完整打法
 
-（判定 ADOPT 限定增量）
+（<gap-id> / <card-id>；判定 ADOPT 限定增量）
 
-一手源（r.jina.ai 中转抓取实测 200）：
+一手源（r.jina.ai 中转抓取实测 200，全文在 <gap-id> workspace）：
 - Cursor 官方安全通告 `cursor.com/blog/claude-code-extension-security-notice`（10-29 首发，文末标注 10-30 更新 IOC 与受影响版本；
   cursor_ext_notice.txt，9.2KB，含全量 IOC + 官方清理脚本地址）
 - Cursor 官方 11-13 溯源更新 `cursor.com/blog/security-incident-update`
@@ -117,6 +117,6 @@ home 路径/环境变量**名**（不含值）/工作目录/git email/公网 IP�
 
 ### 证据要求
 
-复跑者应留：三源全文快照（cursor_incident_update.txt /
+复跑者应留：三源全文快照（本 workspace cursor_incident_update.txt /
 cursor_ext_notice.txt / freebuf_512563.html）；IOC 引用须与一手通告逐字符一致
 （哈希/指纹/IP/文件路径不得改写）；「5000 用户」表述必须带「潜在分发规模」限定。

@@ -13,7 +13,7 @@ metadata:
 
 # Skill 调优生产化（焚诀）
 
-> 来源：2026-11-13 微信三文调研（阿里投研平台 37 skill 生产化实战，岳元），原文调研报告存于内部调研存档 §三。数字均为文章自述（未独立复现），引用时保留「文章自述」标注。
+> 来源：2026-11-13 微信三文调研（阿里投研平台 37 skill 生产化实战，岳元），存档 `~/.hermes/shared/research/20261113-wechat3-hermes-fusion/REPORT.md` §三。数字均为文章自述（未独立复现），引用时保留「文章自述」标注。
 
 AI 批量生成 skill 快（文本生成），生产化慢（运行时组件打磨）——「能生成」距「能生产」隔着一整套工程体系：路由分得准、结构拆得省、规则写得狠、案例配得真、评测兜得住。本 skill 是这套工程体系的操作规范。
 
@@ -74,7 +74,7 @@ hermes 同构映射：`_shared/` 各层文档=L1 基座；各 profile SOUL 的�
 3. **例句（few-shot）买的是确定性，不是准确率**：文章自述 +2.4pp 准确率不惊艳但兜底率 4.59%→1.08%、P95 延迟减半。判别边界由例句和规则给出，抽象描述划不出相邻意图的界线
 4. **旧系统最值钱的资产是判别规则**：迁移/替换新旧系统时，把旧系统的边界裁决判例提炼合入新分类规则（文章自述：准确率主力 +10.27pp 来自旧系统判别经验而非例句）
 
-窄判别任务（路由/分类/打标）用小模型——判别边界由例句和规则给出，模型规模不是瓶颈。hermes 落地即本地决策服务（:8000），本条为其架构依据。
+窄判别任务（路由/分类/打标）用小模型——判别边界由例句和规则给出，模型规模不是瓶颈。hermes 落地即 clef-flash 本地决策服务（:8000），本条为其架构依据。
 
 ## 6. bad case 五步法
 
@@ -104,7 +104,7 @@ hermes 同构映射：`_shared/` 各层文档=L1 基座；各 profile SOUL 的�
 
 ## 9. Skill Creator 2.0 工程闭环（2026-11-23 融合）
 
-> 来源：Anthropic 官方《Improving skill-creator: Test, measure, and refine Agent Skills》+ `anthropics/skills` 的 `skills/skill-creator`（SKILL.md 32,987 字符、scripts/ 9 个、agents/ 3 个、references/schemas.md）。一手源已存档于内部调研存档。与本文关系：§3 管 description 路由、§4 管分层；本节补「技能要能被测量、能回归、能被模型升级淘汰」的闭环。文章转述里的 `agent-skill-bench` CLI 与「200-800 Token 决策树」在一手源中不存在，不按文章口径落地。
+> 来源：Anthropic 官方《Improving skill-creator: Test, measure, and refine Agent Skills》+ `anthropics/skills` 的 `skills/skill-creator`（SKILL.md 32,987 字符、scripts/ 9 个、agents/ 3 个、references/schemas.md）。一手源存档 `~/.hermes/shared/research/20261123-skill-creator-2/`。与本文关系：§3 管 description 路由、§4 管分层；本节补「技能要能被测量、能回归、能被模型升级淘汰」的闭环。文章转述里的 `agent-skill-bench` CLI 与「200-800 Token 决策树」在一手源中不存在，不按文章口径落地。
 
 ### 9.1 两类技能，两种淘汰信号
 
@@ -136,7 +136,7 @@ hermes 同构映射：`_shared/` 各层文档=L1 基座；各 profile SOUL 的�
 }
 ```
 
-支撑工具：`skill_eval.py`（`init` / `run` / `report`；checks 支持 output_json / output_regex / output_contains / file_exists / file_contains / file_regex / command）。该脚本不随本包分发，缺失时按上述 schema 自行实现或人工对照。断言优先机械可判；写作风格、设计审美这类主观技能用人评，不硬凑断言。
+支撑工具：`~/.hermes/evals/skill-evals/skill_eval.py`（`init` / `run` / `report`；checks 支持 output_json / output_regex / output_contains / file_exists / file_contains / file_regex / command）。断言优先机械可判；写作风格、设计审美这类主观技能用人评，不硬凑断言。
 
 ### 9.3 两臂对照与基线污染（Hermes 实测）
 
@@ -144,7 +144,7 @@ hermes 同构映射：`_shared/` 各层文档=L1 基座；各 profile SOUL 的�
 - **基线必须无工具**：Hermes 的技能库在全机可读，基线若保留 terminal/read_file，模型会 grep 技能库抄答案（实测：有技能 50K tokens 给 FM-R6；无工具基线 2.2K tokens 给 FM-DEP；不隔离工具时基线也能读到技能并答对，A/B 失效）。
 - 用专用 `skill-eval-sandbox` profile（config 从源 profile 复制、skills/ 只放被测技能），不污染生产 profile。
 - 指标不止通过率：time/tokens 同记。技能提升 10pp 但多烧 40K tokens，是产品取舍不是自动胜利。
-- 正式 A/B 实测（`failure-mode-playbook` 3 用例）：with_skill **1.00 ± 0.00** / without **0.17 ± 0.24**，delta **+0.83**，代价 +46K tokens/例——基线远未追平，技能不退役；单 run 方差大，正式结论跑 `--runs 2+`。
+- 首个正式 A/B（2026-11-24，`failure-mode-playbook` 3 用例）：with_skill **1.00 ± 0.00** / without **0.17 ± 0.24**，delta **+0.83**，代价 +46K tokens/例——基线远未追平，技能不退役；单 run 方差大，正式结论跑 `--runs 2+`。
 
 ### 9.4 触发优化（description 的回归测试）
 
@@ -159,7 +159,7 @@ hermes 同构映射：`_shared/` 各层文档=L1 基座；各 profile SOUL 的�
 - `references/*.md` > 300 行加目录（Contents/目录/TOC）。
 - `name` = 目录名、kebab-case、≤64 字符；description 1-1024 字符、不含 `<>`。
 - 相对链接必须指向存在的文件；`scripts/` 只在「跨用例重复出现 ≥3 次」时抽取，不预建空目录。
-- 门禁工具：`python3 skill-anatomy-lint.py --strict`（error 即 rc=1）。该脚本不随本包分发，缺失时按上述阈值人工核对。
+- 门禁工具：`python3 ~/.hermes/bin/skill-anatomy-lint.py --strict`（error 即 rc=1）。
 
 ### 9.6 迭代循环与反模式
 
@@ -171,7 +171,7 @@ hermes 同构映射：`_shared/` 各层文档=L1 基座；各 profile SOUL 的�
 - **反例缺失是最常见单点缺陷**：审 skill 先看 description 和路由表有没有 not-to-use 面
 - **把「评测集分数高」当「没问题」**：简单集虚高且让你低估优化手段价值（→ agent-eval-system-design §评测集调优）
 - 修改别人 skill 时先查它是否他 profile 实体的 symlink（skill_manage patch 报 not found 即是），在 orchestrator 侧建可写承接技能，勿手改共享存储
-- **AI 味的系统性来源之一是技能间规则冲突，不是文笔**（CCFA-Skills v0.11.0 实证：写作要求删自辩 vs 评审模板要求补局限 vs 检索义务要求再找线索——三条规则打架产出防御性文风）：bad case 显示「AI 味」时先查当前加载的技能集合里哪两条规则互相打架（消冲突/定优先级），再考虑逐句润色；审新 SKILL.md 规则时同步扫描既有相关技能的冲突面（来源：2026-11-19 CCFA-Skills 批次融合的内部调研存档）
+- **AI 味的系统性来源之一是技能间规则冲突，不是文笔**（CCFA-Skills v0.11.0 实证：写作要求删自辩 vs 评审模板要求补局限 vs 检索义务要求再找线索——三条规则打架产出防御性文风）：bad case 显示「AI 味」时先查当前加载的技能集合里哪两条规则互相打架（消冲突/定优先级），再考虑逐句润色；审新 SKILL.md 规则时同步扫描既有相关技能的冲突面（来源 2026-11-19 CCFA-Skills 批次融合，存档 shared/research/20261119-researchstudio-idea/supp2-batch-notes.md CS-6）
 
 ## Related Skills
 

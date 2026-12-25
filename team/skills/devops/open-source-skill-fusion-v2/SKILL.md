@@ -22,6 +22,13 @@ metadata:
 
 ## 前置步骤（v2 新增）
 
+### Step 0: 出口可达性门（境外 repo 调研前置）
+
+`curl -s --max-time 10 https://api.github.com/rate_limit` 返回 JSON 才进入 Step 0a；
+空/报错 = 出口阻断，按 `egress-blockade-diagnostics` 五层链归因后再定（禁凭用户/浏览器侧
+「已恢复」宣称直接开跑——浏览器插件代理不惠及 shell）。用户明示网络受限时可直接走
+「机制级融合先行 + 回源验证队列挂起」模式（触发条件=该单命令门转绿），证据分级降为 B 级显式声明。
+
 ### Step 0a: 多候选仓库消歧
 
 用户给的项目名可能在 GitHub 有多个候选（如 "maestro" 有 8+ 个同名项目）：
@@ -378,7 +385,7 @@ README 与 examples/asset 描述的「开放 provider 列表」是**宣传态**�
 **单卡合并的好处**:worker 一轮生命周期内能完成全部 3 件,git history 干净,跨板 comment 一致。**不**给「先派 WARNING 卡, 再派报告卡, 再派 commit 卡」三段式——那是 per-step 安全但浪费 3 个 worker spawn。判据: T9 蓝军卡 + 6+ 张 done 实施卡后, 单派 T10 合并三件套, 验收 = 「WARNING 处置+ final-report 落盘+ commit draft 在 final-report 末尾」三项全过。
 
 ### 17. 融合后留「显式不吸收清单」防重复评估
-裁决矩阵（keep/new/downgrade/drop 逐机制判定）落进融合报告，**DROP 项必须连理由一起写明**（例：「AB/影子/巡检——batch=1 单人集群无线上流量，语境不适」）。否则后续会话拿到同一上游资料，会从零重评一遍已被否决的机制。吸收项落点遵循单一事实源：机制细节写进资产文件（如 evals baseline），设计文档正文只放一句增量摘要+文件锚，不双写。
+裁决矩阵（keep/new/downgrade/drop 逐机制判定）落进融合报告，**DROP 项必须连理由一起写明**（例：「AB/影子/巡检——batch=1 单人集群无线上流量，语境不适」）。否则后续会话拿到同一上游资料，会从零重评一遍已被否决的机制。机制级清单之外，team 级还要维护**外部调研吸收台账**（四层：已落地融合/参照登记未落地/工具目录调研/判定不吸收；每项带日期+落地产物+存档路径）——各次散落的 FUSION-REPORT 定期汇编成一份台账（hack team 基线样例：`shared/research/20261216-hack-teams-tech-stack/hack-teams-external-research-ledger.md`），新调研启动前先查台账 D 层，防对同一外部源整轮重评。吸收项落点遵循单一事实源：机制细节写进资产文件（如 evals baseline），设计文档正文只放一句增量摘要+文件锚，不双写。
 
 ### 18. 年龄段/多版本数据集的查询 CLI 必须带消歧维度，示例命令同轮同步
 同名记录存在 N 个年龄段版本的数据集（实测一个词条 53 个候选），resolve 多命中**禁静默返回第一个**——首命中可能锚到高年龄段版本，下游按错误锚点备课且无任何报错。纪律：(1) 多命中先按数据的关键区分维过滤（如 `--age`），过滤后仍多命中把候选清单（含区分维取值）打 stderr 引导消歧；(2) 给 CLI 加消歧参数的**同一轮**同步更新 SKILL.md 全部示例命令——使用者按示例 copy-paste，示例不带消歧参数=批量复现错误锚点。
@@ -403,3 +410,15 @@ OpenExecutive 七机制融合全部落在 `_shared/` 协议文档 + config 约�
 判定顺序：能用 prompt/协议层表达就不改源码；能用现有 kanban 原语组合就不造新引擎。
 批量接线模式：新 _shared 协议写完后，对引用既有姊妹文件（如 review-gates.md）的 profile
 批量插入 `> 详见 [_shared/X.md]` 引用行（本会话 27/27 profile 一轮 python 脚本完成）。
+
+### 24. 台账登记的存档路径会悬空——旧融合基线从技能标注+KB 重建，不依赖旧报告文件
+
+外部调研吸收台账里登记的 FUSION-REPORT 存档路径是写时快照，文件可能已被清理；
+派增量融合卡前**禁把台账路径直接写进卡 body 当基线**（worker 拿到悬空路径会空转）。
+重建前轮融合基线的两个可靠源：
+- **已吸收清单 = 活跃技能树里的 `source:`/`license:` 溯源标注**（`grep -rl "<上游名>" ~/.hermes/skills/<team>/*/SKILL.md`）——
+  这是单一事实源，台账里的计数会漂（实测台账记 8 技能、grep 标注数出 9 个）；
+- **旧报告正文 = KB 检索拉回**（`kb-search.py "<上游名> 融合" --top 3`）——被 nightly 导入过的文档
+  在源文件删除后仍在知识库可检索，清单在 `~/.hermes/shared/kb-import-manifest.json`。
+orchestrator 侦察阶段就把「精确已吸收名单 + KB 可拉回旧报告」两项写进卡 body，
+worker 不再重复找基线。

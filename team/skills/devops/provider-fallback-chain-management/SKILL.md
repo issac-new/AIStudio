@@ -201,6 +201,79 @@ hermes chat -q "Reply with exactly: TEST_OK" -Q --max-turns 1
 # Must print TEST_OK. If it prints "${VAR_NAME}" → profile .env missing key.
 ```
 
+## Chain Health Audit & Post-Change Verification
+
+A chain is only as good as its weakest hop. Rewriting it is half the job;
+verifying every hop with a real call is the other half.
+
+### A. Audit each hop's liveness with a real call
+
+```bash
+# Every hop: real /v1/models call with the hop's own key
+code=$(curl -sS -m 20 -o /tmp/hop.out -w '%{http_code}' \
+  -H "Authorization: Bearer $KEY" "$BASE/v1/models")
+```
+
+Verdicts: 200 = live hop. 401 = wrong/invalid key (fix the key, don't
+reorder). 429 **"weekly usage limit" / "quota will reset"** = hard block
+until the window resets — the hop is DEAD, remove it from the chain; it
+is not a transient retryable and will never serve during the outage.
+402 = insufficient balance (still a valid auto-skip fallback per below).
+
+### B. Service-principal key hygiene across the whole fleet
+
+Built-in providers (deepseek etc.) authenticate from the profile's `.env`
+var. A placeholder/truncated key (e.g. 20 chars instead of a full-length
+key) produces 401 on every call — and is easy to miss because a
+connection error fires before auth, masking it. Validate and normalize:
+
+```python
+import glob, os, re
+valid = '<the key that passed curl /v1/models>'
+for p in glob.glob(os.path.expanduser('~/.hermes/profiles/*/.env')):
+    out, changed = [], False
+    for ln in open(p):
+        m = re.match(r'^(DEEPSEEK_API_KEY=)(.*)', ln)
+        if m and len(m.group(2).strip()) < 30:   # stale/placeholder
+            out.append('DEEPSEEK_API_KEY=' + valid + '\n'); changed = True
+        else:
+            out.append(ln)
+    if changed:
+        open(p, 'w').writelines(out)
+```
+
+Back up every touched `.env` first (`~/.hermes/backups/<fix>-<ts>/envs/`).
+
+### C. Prove each path served, from logs not from hopes
+
+Both CLI and gateway threads log to the profile's `logs/agent.log`. A
+successful turn writes `API call #1: model=<m> provider=<p>`; an
+activated fallback writes `Fallback to <provider>/<model>: attached
+fallback credential pool` immediately before it. Three-path proof:
+
+1. Primary direct: `hermes --profile <p> chat -q "只回复:PRIMARY_OK" -Q --max-turns 1`
+   → `agent.log` shows `provider=<primary>` and **no** `Fallback to` line.
+2. Auto-fallback: induce a primary failure (or wait for the real one) →
+   `agent.log` shows `Fallback to <fallback>/<model>` then a 200 `API call #1`
+   on the fallback provider.
+3. Forced fallback: `hermes --profile <p> chat -q ... --provider custom:<name>`
+   → `provider=custom` in `agent.log`.
+
+Fleet-wide shape check after editing:
+
+```bash
+grep -rA3 '^fallback_providers:' ~/.hermes/profiles/*/config.yaml \
+  | grep -E 'provider:|model:' | sort | uniq -c
+```
+
+### D. No gateway restart needed for chain/env edits
+
+Messaging gateways re-sync the fallback chain each turn (fail-closed on a
+bad config read) and spawn each session with the profile's current `.env`.
+Do not claim a restart is required — instead confirm via the live
+activation line in `agent.log` (step C2). If you want a restart anyway,
+that is operator preference, not a correctness requirement.
+
 ## Time-Based Provider Toggle (Peak-Hour Disable)
 
 Two patterns, pick based on what changes:
@@ -250,6 +323,26 @@ use Pattern A (cron removes the provider from the chain entirely).
 If the API Server (port 8650) exposes model routes, they reference provider
 names. After rewriting providers, update `platforms.api_server.extra.model_routes`
 to point to the new `custom:<name>` providers, else external clients get 404.
+
+### A fallback hop with exhausted quota is a dead end, not a safety net
+
+Before trusting a chain, call every hop. A 429 "weekly (7-day) usage
+limit" on a fallback provider means any primary hiccup becomes a user-facing
+failure — the chain "works" in config and dies exactly when it is needed.
+Remove dead hops and re-verify; keep the provider block only if its key
+must be preserved for after the window resets.
+
+### Session-level model_override can name a provider that no longer exists
+
+`model_override: custom:<name>` stored on a session (e.g. in
+`sessions.json`) survives config rewrites. If `<name>` is not in
+`custom_providers`, resolution silently falls back to the profile default —
+which may itself be misconfigured. Do not hand-edit live session state to
+"fix" it (risk of overwrite/corruption); confirm the effective provider
+from `agent.log` `API call #1 ... provider=` and treat the stale override
+as cosmetic. Once the config/default route is fixed, the gateway re-resolves
+the session on its next turn — `turn_context` logs a `model was just switched
+from ... via ...` note — so the override self-heals; keep hands off session files.
 
 ### deepseek 402 (insufficient balance) is safe in fallback chain
 

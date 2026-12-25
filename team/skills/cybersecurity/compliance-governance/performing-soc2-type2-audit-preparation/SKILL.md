@@ -1,14 +1,6 @@
 ---
 name: performing-soc2-type2-audit-preparation
-description: 'Automates SOC 2 Type II audit preparation including gap assessment against
-  AICPA Trust Services Criteria (CC1-CC9), evidence collection from cloud providers
-  and identity systems, control testing validation, remediation tracking, and continuous
-  compliance monitoring. Covers all five TSC categories (Security, Availability, Processing
-  Integrity, Confidentiality, Privacy) with automated evidence gathering from AWS,
-  Azure, GCP, Okta, GitHub, and Jira. Use when preparing for or maintaining SOC 2
-  Type II certification.
-
-  '
+description: SOC 2 Type II 审计准备：差距评估/证据收集/控制测试与整改跟踪。
 domain: cybersecurity
 subdomain: governance-risk-compliance
 tags:
@@ -21,6 +13,7 @@ tags:
 version: '1.0'
 author: mukul975
 license: Apache-2.0
+platforms: [linux, macos]
 nist_csf:
 - GV.OC-01
 - GV.RM-01
@@ -35,6 +28,9 @@ mitre_attack:
 ---
 
 # Performing SOC 2 Type II Audit Preparation
+
+> 原始 description（2026-12-16 六段契约迁移压缩至 ≤60 字符，原文保留）：Automates SOC 2 Type II audit preparation including gap assessment against AICPA Trust Services Criteria (CC1-CC9), evidence collection from cloud providers and identity systems, control testing validation, remediation tracking, and continuous compliance monitoring. Covers all five TSC categories (Security, Availability, Processing Integrity, Confidentiality, Privacy) with automated evidence gathering from AWS, Azure, GCP, Okta, GitHub, and Jira. Use when preparing for or maintaining SOC 2 Type II certification. 
+
 
 ## When to Use
 
@@ -55,7 +51,23 @@ mitre_attack:
 - Python 3.8+ with `boto3`, `requests`, `pyyaml` dependencies
 - Appropriate authorization to collect compliance evidence
 
-## Instructions
+## How to Run
+
+```bash
+# 0) 确认审计周期与适用 TSC 类别（Security CC1-CC9 必选 + 业务选定类）
+OUT="${OUTPUT_DIR:-./output}/soc2"; mkdir -p "$OUT"
+# 1) 证据采集快测（Procedure §4 的 boto3 采集，只读权限）
+python3 - <<'EOF'
+import boto3, json
+iam = boto3.client("iam")
+users = iam.list_users()["Users"]
+mfa = {u["UserName"]: len(iam.list_mfa_devices(UserName=u["UserName"])["MFADevices"]) > 0 for u in users}
+print(json.dumps({"users_total": len(users), "mfa_enabled": sum(mfa.values())}, indent=1))
+EOF
+# 2) 按 Procedure §1-7 建控制矩阵、持续采集、验证有效性、打包证据
+```
+
+## Procedure
 
 ### 1. Understand the Trust Services Criteria
 
@@ -235,6 +247,24 @@ evidence_package = {
     },
 }
 ```
+
+## Pitfalls
+
+- Type II 要证明"整段审计期内持续有效运行"：单点截图不算证据，采集必须覆盖整个 3-12 个月窗口并含时间戳。
+- 只采 Security（CC）忽略业务选定的其他 TSC：适用性判定（Availability/PI/C/Privacy）要在 readiness 阶段书面确定。
+- 采集凭据权限过大本身会成 finding：一律用只读权限，collect 脚本不含写操作。
+- 控制例外必须如实呈报：期间内未审批合并的 PR、MFA 缺失用户是 CISA 定义的控制偏差，隐瞒构成审计失败。
+- 自动化检查的"通过"要可复核：每条 check 留原始导出（json/csv），不接受只有结论没有原始数据的证据。
+- Privacy 类别仅在处理个人信息时适用：适用性错判（应选未选）会导致范围缺口。
+
+## Verification
+
+- CC6.1 判定：IAM 用户 MFA 状态清单中 enabled=false 数为 0，或每条有 exception 记录与补偿控制。
+- CC7.1 判定：所有 trail `IsLogging=true` 且 `LogFileValidationEnabled=true`、多 region trail 存在；关停时段必须能解释。
+- CC8.1 判定：审计期内 merged PR 无 approval 数为 0；>0 需逐条 exception 文档化并进入整改跟踪。
+- CC6.2 判定：季度 access review 有完成记录，离职用户 offboarding 票据与系统内实际回收时间一致。
+- 证据包判定：每个 criteria 至少 1 份系统导出的外部证据（Okta/AWS/GitHub 原始导出），自写声明不算。
+- 缺口闭环判定：gap_assessment 中 status=partial/gap 的条目全部有 remediation 计划与 owner，无悬空项。
 
 ## Examples
 

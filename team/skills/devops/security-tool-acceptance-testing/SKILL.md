@@ -1,7 +1,7 @@
 ---
 name: security-tool-acceptance-testing
-version: 1.6.0
-description: "安全工具脚本验收：回环 fixture 零外网测试+状态机复测+工具形状边界自检。"
+version: 1.6.2
+description: "Use when 验收安全/检测/路由类工具脚本：fixture+状态机+形状自检+基线首跑+双极eval+路由回归。"
 platforms: [macos, linux]
 ---
 
@@ -122,16 +122,40 @@ threading.Thread(target=server.serve_forever, daemon=True).start()
 - **三条独立防线逐条验**：只凭 `file:line` 能复查；报告通道（终端与日志都算）不再泄漏；删除行不复活内容就能定位。
 - 原文：v0.6.18 `references/floor-guard.md`:12、59-90、176-178（提交 9c7f62d2、ca5d610c）；调研报告 `~/.hermes/shared/research/addyosmani-agent-skills-delta-20261129/REPORT.md` §五 N1。
 
+## 配方九：匹配类路由器回归基准——关键词/alias 打分选主（2026-12-16 增 v1.6.0）
 ## 配方九：威胁模型条目稳定编号演进记账法（shirudo delta，2026-12-06 增 v1.6.0）
 
+> 来源：hack 团队 resolver 路由回归基准（115 断言全绿）实战提炼；被测对象=关键词/alias 加权打分选主的路由器（派工查询→primary skill）。回归基准脚本与被测器同居 `profiles/_shared/scripts/`，跑一遍即知漂移。
 > 来源：shirudo-dev/shirudo 增量调研必吸收（HEAD f852db19，U4 关闭轮）。上游锚：`Documentation/security/threat-model.rst:33-46` 编号注册表——G/A/ADV/T/R/U 全系编号是提交、issue、页面都可引用的稳定 ID；本轮新增 A16（假设「密码算法未被破译」，7ce92f8e）与 R24/R25（`:2094`/`:2117`）；U4 关闭＝从未决清单摘号且 Residual 行同步改（`R8,R9,U3,U4,U15` → `R8,R9,U3,U15`）。调研报告：`/Volumes/nvme2230/home-lab/aistudio-delta-evidence-20261206/shirudo-rakazo-archify/REPORT.md` §一。
 
+- **基准查询用真实调用方的语言构造**：实际派工查询是中文，基准却纯英文构造 → 中文信号词失效这一整类缺陷全部漏网（实测：alias 提取只认 ASCII 词，中文查询永远失配，英文基准全绿）。先看调用方真实输入形态，再写基准。
+- **回归查询从被测条目的 aliases 字段机械构造**（aliases[:2] 拼接最优）：手写泛查询导致同族条目词表雷同不可分辨（假漂移）；aliases[:3] 反而互相稀释（同族互相抢分增多），[:2] 是实测最优；剩余个别漂移条目补独特 alias 根治，不改基准阈值迁就。
+- **词典匹配类四个结构性缺陷逐项探测**：①关键词提取只认某字符集（ASCII-only 提取 → 非该字符集输入全部失配）；②短词（≤2 字符）子串误命中（'ad' 在 'host-header' 里也算命中 → 短词必须词边界匹配）；③broad 条目抢分（泛条目在专项查询下胜出 → broad 且多维命中才罚，无条件罚误伤泛查询）；④abstain 判定与注释不符（代码注释说「且无 alias」但没查 alias → 门禁误拦合法查询）。
+- **首次跑基准全绿≠好事**：新基准首跑应暴露存量缺陷（实测首轮 10+ 处真实路由漂移），全绿是修到全绿不是构造到全绿；若首跑即全绿，先怀疑基准太松。
+- **打分回执可解释化**：路由器带 debug 打分明细输出（逐条目得分+命中源），漂移归因从猜变读——四类结构性缺陷全靠打分明细定位。
 威胁模型/裁决矩阵条目按稳定编号演进：①新增假设给新 A 号、新风险给新 R 号，在册编号上限只增不减（上游本轮 R 上限 23→25、A 15→16）；②关闭只改状态——移出未决清单、关联 Residual 行摘号，号位永久保留；③编号不重用不重排，引用方（spec/报告/台账）持旧号仍可追溯；④每次增/关各自独立提交留痕。本仓适用：`decisions.jsonl` 编号条目、安全类 spec 的威胁/风险清单。
 
+## 配方十：hack-team 校验器调用契约与 profile 穿透验证（2026-12-24 增 v1.7.0）
 ## 配方十：密码敏捷性诚实披露（shirudo R25 范式，2026-12-06 增 v1.6.0）
 
+hack 团队两个常驻校验器 + 装机可见性穿透检查，验收时按此契约调用——核心陷阱是「脚本路径解析崩了会被误读成校验结论」：
 > 来源：shirudo threat-model.rst:2117-2132 R25「ML-DSA-87 and SHA-2 as single points of failure」——收紧到单算法的同时显式披露单点故障面：每类工件只带一个签名、无算法回退（原文 "Neither algorithm has a fallback"）、内核 X.509 解析不收 hash-based 方案、签名配置不能切换算法，ML-DSA-87 被伪造或 SHA-2 出 second-preimage 后哪些保证（G1/G5/G7）失效逐条点名。
 
+**validate_hack_skills.py**（技能质量基线校验器）：
+
+- 默认 `--root cybersecurity`——验 `hack-team` 类目技能必须显式 `--root hack-team`，且 `--files` 接**绝对路径**；相对/带前缀路径触发 `relative_to ValueError`（脚本把入参与 root 绝对路径做子路径比对，相对路径永不匹配）。
+- 输出里出现 `ValueError`/`Traceback` = 路径解析崩溃不是校验结论；必须读到逐文件 ERROR/WARN 行才算 verdict，崩溃路径的退出码不可依赖。
+- 正确形态：`python3 validate_hack_skills.py --root hack-team --files ~/.hermes/skills/hack-team/<skill>/SKILL.md --strict` → 零输出即零问题。
+
+**resolver_regression.py**（路由回归基准）：
+
+- 断言总数随 skill_routing.json 条目增长（基线 115 → 增 3 条目后 118），比对口径 = 「存量断言零回退 + 新增条目 L1 全过」；真结论看尾部 `[ALL-PASS]` 行，不要死记断言总数。
+- 基准查询构造、四类结构性缺陷探测见配方九。
+
+**profile skills 穿透验证**（新技能落 master 后对 N 个 profile 验可见性）：
+
+- profile 的 skills 目录是**类目层级**挂载：`~/.hermes/profiles/<profile>/skills/<category>/<skill>/SKILL.md`，不是 `skills/<skill>/SKILL.md`——不带类目层拼路径，6 profile 全部 FAIL 是假阴性（实测踩过：核验脚本漏 `hack-team/` 一层，与 worker 的 18/18 PASS 矛盾，探真实布局后才对齐）。
+- 验证前 `ls ~/.hermes/profiles/<任一profile>/skills/` 确认类目层名；穿透数 = profile 数 × 新技能数，逐 `os.path.isfile` 全 PASS 才收。
 安全设计引入算法假设时，三条披露齐才算诚实：①算法假设是显式编号条目——写明依赖哪个算法、该假设被破译后哪些保证失效；②无回退就明说无回退，不暗示有备选，并给失效替代路径（换算法要动哪些签名配置、哪个环节物理不收第二类签名）；③披露与机制同文同轮演进（R25 随 A16 同轮登记），不是事后附录。与本仓「失败不隐瞒」红线同构：安全类 spec 含密码/算法假设时照此模板落，不写「采用 X 故安全」式无锚断言。
 
 ## 已知坑
@@ -139,6 +163,7 @@ threading.Thread(target=server.serve_forever, daemon=True).start()
 - **第三方包新 Python 版本兼容**：装包后先探针最简调用（如 `Simhash(text).value`），溢出/异常时改走替代构造路径（如 features 列表构造），并在移植文件里注释原因。系统 Python 常 PEP 668 拒装——用 /tmp 一次性 venv 测试。
 - **退出码契约三态**（0=有发现/1=无发现/2=错误）：三态都要实测，特别是「不可写 state 路径 → exit 2 无 traceback」这类 fail-closed 分支。
 - **fixtures 覆盖坏输入**：空文件 + 坏 JSON + 未归类文件各至少一个，断言降级而非崩溃。
+- **期望失败的探针禁只断言 `rc != 0`**：argparse 参数顺序/参数名过期也返回 rc=2，探针假 PASS——根本没测到被守的逻辑（守门器本体正常、探针参数过期的实录两例）。期望失败用例必须断言具体错误签名（stderr 文本或语义退出码段）；探针自身报 rc=2 时先单跑目标命令看 stderr，先判「探针参数过期还是被测工具真坏」再动手，别直接改被测工具。
 
 ## 验收留痕
 

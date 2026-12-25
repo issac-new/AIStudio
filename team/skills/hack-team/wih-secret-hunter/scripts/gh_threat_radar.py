@@ -59,7 +59,7 @@ ROUTES = ("cve", "tools", "leak")
 LEAK_SECRET_WORDS = ("password", "secret", "credential", "token", "private-key")
 LEAK_QUALIFIERS = ("in:name,description,readme",)
 
-UA = {"User-Agent": "gh-threat-radar/1.0 (security monitoring)",
+UA = {"User-Agent": "gh-threat-radar/1.0 (security monitoring; kanban <card-id>)",
       "Accept": "application/vnd.github+json"}
 
 

@@ -24,6 +24,7 @@ export interface ProjectSummary {
   taskStats: ProjectTaskStats
 }
 
+/** 时间线事件（kind：pause/resume/complete/complete_override 为成功流转；rejected 为被拒的控制尝试） */
 export interface ProjectTimelineEvent {
   /** epoch ms */
   at: number
@@ -39,10 +40,18 @@ export interface UnfinishedTask {
   board: string
 }
 
-/** 详情（GET /projects/:id 的 project 形状，列表条目超集） */
+/** 详情（GET /projects/:id 的响应，列表条目超集）。服务端是扁平字段、没有 project 包装层，
+ *  未终结任务的字段名是 unfinishedTasks——这里统一成 unfinished，视图只认这一份形状。 */
 export interface ProjectDetailData extends ProjectSummary {
   timeline: ProjectTimelineEvent[]
   unfinished: UnfinishedTask[]
+}
+
+/** 动作端点的成功回执：服务端只回 id、status 与暂停时间，不带任务统计 */
+export interface ProjectActionAck {
+  id: string
+  status: ProjectStatus
+  pausedAt?: number
 }
 
 /** 动作端点失败：status + 服务端 error 文案 + 422 未终结任务清单 */
@@ -59,6 +68,23 @@ export class ProjectActionError extends Error {
 
 export function isProjectActionError(e: unknown): e is ProjectActionError {
   return e instanceof ProjectActionError
+}
+
+/** 未终结任务项：服务端 422 的 problems 是「看板/卡号 [状态] 标题」字符串，解析成表格要的对象；
+ *  已是对象的照收（将来服务端改成对象也不必再改这里）；认不出的字符串原样放进 id，不丢行。 */
+export function parseUnfinishedTask(item: unknown): UnfinishedTask {
+  if (item && typeof item === 'object' && typeof (item as { id?: unknown }).id === 'string') {
+    return item as UnfinishedTask
+  }
+  const text = String(item ?? '')
+  const m = /^(.+?)\/(\S+)\s+\[([^\]]*)\]\s?(.*)$/.exec(text)
+  return m
+    ? { board: m[1]!, id: m[2]!, status: m[3]!, title: m[4] ?? '' }
+    : { board: '', id: text, status: '', title: '' }
+}
+
+function parseUnfinishedTasks(raw: unknown): UnfinishedTask[] {
+  return Array.isArray(raw) ? raw.map(parseUnfinishedTask) : []
 }
 
 /** 本地 json 包装（同 sim-director.ts：非 2xx 抛「路径 → 状态：正文截断」） */
@@ -78,9 +104,10 @@ type ActionBody = Record<string, unknown> & { ok?: boolean; error?: string; prob
  * 动作端点 POST：统一解析错误体的契约字段。
  * 成功返回解析后的响应体；非 2xx 抛 ProjectActionError（message 优先取服务端
  * error，缺失回落 json() 同款「路径 → 状态：正文截断」；422 的 problems 原样透传）。
+ * payload 传入时按 JSON 请求体发出（authFetch 自动带 application/json）。
  */
-async function postAction(path: string): Promise<ActionBody> {
-  const res = await authFetch(path, { method: 'POST' })
+async function postAction(path: string, payload?: Record<string, unknown>): Promise<ActionBody> {
+  const res = await authFetch(path, { method: 'POST', ...(payload ? { body: JSON.stringify(payload) } : {}) })
   const text = await res.text().catch(() => '')
   let body: ActionBody = {}
   if (text) {
@@ -91,7 +118,7 @@ async function postAction(path: string): Promise<ActionBody> {
     }
   }
   if (!res.ok) {
-    const problems = Array.isArray(body.problems) ? (body.problems as UnfinishedTask[]) : []
+    const problems = Array.isArray(body.problems) ? parseUnfinishedTasks(body.problems) : []
     throw new ProjectActionError(
       String(body.error ?? `${path} → ${res.status}${text ? `：${text.slice(0, 160)}` : ''}`),
       res.status,
@@ -108,25 +135,41 @@ export async function fetchProjects(): Promise<ProjectSummary[]> {
   return r.projects ?? []
 }
 
-/** 项目详情（id 走 encodeURIComponent，防路径段注入） */
+/** 项目详情（id 走 encodeURIComponent，防路径段注入）。响应是服务端的扁平字段；
+ *  缺 id、status 或任务统计即契约违约抛错，不猜形状。 */
 export async function fetchProject(id: string): Promise<ProjectDetailData> {
-  const r = await json<{ ok: boolean; project?: ProjectDetailData }>(
+  const r = await json<ProjectDetailData & { ok?: unknown; unfinishedTasks?: unknown }>(
     `/api/projectworkflow/projects/${encodeURIComponent(id)}`,
   )
-  if (!r.ok || !r.project) throw new Error('项目详情获取失败')
-  return r.project
+  if (!r.ok || typeof r.id !== 'string' || typeof r.status !== 'string' || !r.taskStats) {
+    throw new Error('项目详情获取失败')
+  }
+  const { unfinishedTasks, ...rest } = r
+  delete (rest as { ok?: unknown }).ok
+  return { ...rest, timeline: Array.isArray(r.timeline) ? r.timeline : [], unfinished: parseUnfinishedTasks(unfinishedTasks) }
 }
 
 /**
- * 暂停（paused=true）/ 恢复（paused=false）：同端点族二选一，返回动作后的
- * 项目快照。恢复已完成项目 → 409 ProjectActionError（服务端 error 文案）。
+ * 暂停（paused=true）/ 恢复（paused=false）：同端点族二选一，返回动作后的回执。
+ * 恢复已完成项目 → 409 ProjectActionError（服务端 error 文案）。
+ * 暂停原因可选：非空时随请求体 { reason } 发出，服务端记进时间线；恢复不带原因。
  */
-export async function setProjectPaused(id: string, paused: boolean): Promise<ProjectSummary> {
+export async function setProjectPaused(id: string, paused: boolean, reason?: string): Promise<ProjectActionAck> {
   const action = paused ? 'pause' : 'resume'
-  const body = await postAction(`/api/projectworkflow/projects/${encodeURIComponent(id)}/${action}`)
-  const project = body.project as ProjectSummary | undefined
-  if (!project) throw new Error(`${action} 响应缺少 project`)
-  return project
+  const pauseReason = paused ? reason?.trim() : ''
+  const body = await postAction(
+    `/api/projectworkflow/projects/${encodeURIComponent(id)}/${action}`,
+    pauseReason ? { reason: pauseReason } : undefined,
+  )
+  const ack = body as Partial<ProjectActionAck>
+  if (!body.ok || typeof ack.id !== 'string' || typeof ack.status !== 'string') {
+    throw new Error(`${action} 响应缺少项目状态`)
+  }
+  return {
+    id: ack.id,
+    status: ack.status,
+    ...(typeof ack.pausedAt === 'number' ? { pausedAt: ack.pausedAt } : {}),
+  }
 }
 
 /**

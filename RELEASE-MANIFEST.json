@@ -51,7 +51,7 @@
         "runtime/",
         "vendor/hermes-agent/"
       ],
-      "version": "v1.1.0-team.1",
+      "version": "v1.1.0-team.2",
       "versionCarrier": "team/VERSION",
       "buildCommand": "team/skills/devops/public-repo-release 六步（白名单圈资产→secret 扫描→rsync 发布仓）",
       "artifacts": "公开 git 仓工作树（issac-new/SwarmTeam 归档态）＋本清单源码包 aistudio-agent-teams-<ver>-src.tar.gz",
@@ -90,7 +90,7 @@
       "includes": [
         "skills/swarm-yuan/"
       ],
-      "version": "v2.107.10",
+      "version": "v2.107.11",
       "versionCarrier": "skills/swarm-yuan/CHANGELOG.md",
       "buildCommand": "bash skills/swarm-yuan/scripts/make-offline-bundle.sh（脚本在 skills/swarm-yuan/scripts/；三档：novendor 5M / 全量 ~52M / everything ~71M）",
       "artifacts": "skills/swarm-yuan/dist/swarm-yuan-offline-<ver>.zip（SHA256SUMS 随包）＋本清单源码包 aistudio-yuan-skill-<ver>-src.tar.gz",
@@ -301,6 +301,14 @@
         "treeHash": "6559359d960e90b4396e8152c0a8ec6f7ca7ab53",
         "createdAt": "2026-12-23",
         "note": "v1.0.36 发布轮实际打包提交 b055d47a52（树 6559359d95；标签 v1.0.36-overlay 为注解标签显式钉该提交）；准出链当天八跑四过：首轮被复发账本读数超期拦下（重跑报告入库），其后依次被全量测试门 20 分钟超时（套件 12921 例、串行墙钟 17 至 22 分钟）、超时绊线读到被截空的报告、循环调度测试跨 5 分钟刻度的时序假红各拦一次，三处都修在根因上后最终提交 27 步全过两遍（19:17 准出、19:40 打包内置复跑；打包前另在最终提交上跑合并档回归 16 面 16 通过、技能全量档两面通过）；产物：整体源码包 aistudio-full-1.0.36-overlay-src.tar.gz 381,026,759B（sha256 5b532993…）、everything 离线档 swarm-yuan-offline-1.0.36-overlay-everything.zip 90,366,512B（sha256 3f861340…）；整体包 69,453 文件与 3 符号链接与打包提交树逐一对上（路径、链接目标、逐文件内容哈希；56 个 .bat/.ps1 按 eol=crlf 属性换行、2 件 LFS 展开为实体）；everything 技能本体 2880 个跟踪文件逐一对上，包内校验清单 3023 条复算一致，版本溯源记 v1.0.36-overlay；三件内嵌源码包经预制品复用门（钉值与 v1.0.35 相同）。承载批次：台账全量刷新批（规格 2026-12-22-tech-ledger-refresh-studio-v0848）＋全面复盘改进批（2026-12-23-full-retro-guards-isolation）＋整体设计修订（2026-12-23-design-doc-revision）＋全功能、非功能与安全回归及修复批（2026-12-23-full-regression-and-fixes）＋发版中途三处修复（2026-12-23-offline-bundle-version-stamp、2026-12-23-release-gate-test-timeout-headroom、2026-12-23-clock-boundary-flaky-assertions）＋发版载体进位与借卡。ModelScope 与 GitHub 双通道读数在推送后记入发布说明的「发版读数」。"
+      },
+      {
+        "id": "v1.0.37-overlay",
+        "tag": "v1.0.37-overlay",
+        "commit": "490a3d51463e8643a11d8fefb924600fb64f8376",
+        "treeHash": "542011c5d71d746d562ac0d3d000b224d837c70d",
+        "createdAt": "2026-12-25",
+        "note": "v1.0.37 发布轮实际打包提交 490a3d5146（树 542011c5d7；标签 v1.0.37-overlay 为注解标签显式钉该提交）；准出链三跑三过：探针修复提交 0a7ec7454e 上 27 步全过一遍（14:40–15:02，全量测试门 17.8 分钟），其后的团队档位收口批改变了树，在最终提交上 27 步全过两遍（15:21 准出、15:39 打包内置复跑，全量测试门 15.0 与 15.3 分钟）；打包前全量回归 26 面 26 通过、其后改动涉及的面按轴复跑，并在最终提交上合并档回归 16 面 16 通过（vitest 1430 文件 13001 例）；产物：整体源码包 aistudio-full-1.0.37-overlay-src.tar.gz 381,910,442B（sha256 f6256ced…）、everything 离线档 swarm-yuan-offline-1.0.37-overlay-everything.zip 89,818,001B（sha256 09cbf2ba…）；整体包 70,106 文件与 3 符号链接与打包提交树逐一对上（路径、链接目标、逐文件内容哈希；56 个 .bat/.ps1 按 eol=crlf 属性换行、2 件 LFS 展开为实体）；everything 技能本体 2880 个跟踪文件逐一对上，包内校验清单 3024 条复算一致，版本溯源记 v1.0.37-overlay；三件内嵌源码包按刷新后的钉值现打（gstack 776333f4、superpowers 22f0b463、ecc c05b2d66），上一版预制品被钉值核对拒绝、未复用；团队包里没有 eda 与 k12edu 团队的路径，27 份档位配置显式把 cron.proactive 写成关。承载批次：CI 与全路由走查遗留收口批（规格 2026-12-23-ci-walk-leftovers）＋hermes-agent 基线升级批 v1.0.8→v1.1.0（规格 2026-12-24-vendor-upgrade-agent-v1100）＋团队包回灌批（规格 2026-12-24-team-profile-refresh）＋台账全量刷新与 AgentTeams 差量吸收批（规格 2026-12-24-tech-ledger-refresh-agentteams-l061 与落地规格 2026-12-25-agentteams-delta-landings）＋持续集成三连红根治（规格 2026-12-25-sandbox-cjs-artifact-parity）＋公开团队包去除 eda 团队内容（规格 2026-12-25-team-package-exclude-eda）＋团队档位主动建议定时任务统一写成关（规格 2026-12-25-team-cron-proactive-off）＋发版中途两处修复（探针重试、时间线标签人话）＋版本进位批。ModelScope 与 GitHub 双通道读数随轮补记本条目"
       }
   ],
   "packaging": {
@@ -310,8 +318,8 @@
     "depSourcePolicy": "第三方依赖源码随包（用户裁定 2026-10-27）：vendor/ 三树为无法经 pip/npm 安装的上游源码，随所属模块整树入包（git archive 只取跟踪文件，node_modules/dist 等产物天然不入）；可经 pip/npm 在线安装的依赖不随包，安装时解析",
     "fullPackage": {
       "name": "aistudio-full",
-      "version": "1.0.36-overlay",
-      "tag": "v1.0.36-overlay",
+      "version": "1.0.37-overlay",
+      "tag": "v1.0.37-overlay",
       "includes": "全仓跟踪源码（git archive HEAD）＝4 模块＋仓级基建（scripts/config/docs/reports/evidence 等）",
       "note": "整体包可仅凭源码＋pip＋npm 完成本项目安装与测试（vendor 依赖源码随包，registry 依赖在线装）。tag 指向实际打包的 commit，以树对象相同为准（标签所指提交与打包提交的树一致即满足；打标签时显式写出提交号，避免落在其后的合并提交上）；同版本号不得复用于不同内容。"
     },

@@ -151,7 +151,7 @@ kanban_complete 或 kanban_block              # 9. 行动项跟踪完毕 complet
 
 > 完成定义清单详见 [`_shared/03-evolution-memory/output-contract.md`](~/.hermes/profiles/_shared/03-evolution-memory/output-contract.md)（通用 4 项 + 领域特定 + 交接质量 + 证据强度自评，≤74 分不 complete）。
 
-> ACP 权限分级详见 [`_shared/03-evolution-memory/action-risk.md`](~/.hermes/profiles/_shared/03-evolution-memory/action-risk.md)（orchestrator/researcher/[已移除]/product=dontAsk，coder/tester/ops/eda/platform=acceptEdits，hack=bypassPermissions+Guardian 强制二审）。
+> ACP 权限分级详见 [`_shared/03-evolution-memory/action-risk.md`](~/.hermes/profiles/_shared/03-evolution-memory/action-risk.md)（orchestrator/researcher/[已移除]/product=dontAsk，coder/tester/ops/platform=acceptEdits，hack=bypassPermissions+Guardian 强制二审）。
 
 ## 输出契约
 
@@ -214,6 +214,12 @@ read_file ~/.hermes/profiles/_shared/03-evolution-memory/output-contract.md
 ---
 
 ## 具体操作命令手册
+
+### 知识库检索（WeKnora，2026-12-14 接入）
+```bash
+python3 ~/.hermes/shared/bin/kb-search.py "查询词" --top 5    # 集群研究语料混合检索（6.9k 文件：调研/论文/教材）
+```
+调研与写作前先查库，命中不足再外搜——避免重复劳动与旧口径。
 
 事故响应与复盘常用命令。黄金信号优先：错误率 → 延迟 → 饱和度 → 流量。
 

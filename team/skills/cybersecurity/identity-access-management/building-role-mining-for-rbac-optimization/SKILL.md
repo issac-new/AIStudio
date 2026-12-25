@@ -1,10 +1,6 @@
 ---
 name: building-role-mining-for-rbac-optimization
-description: Apply bottom-up and top-down role mining techniques, including clustering
-  algorithms and formal concept analysis, to discover optimal RBAC roles from existing
-  user-permission assignments, consolidating overlapping roles and enforcing least
-  privilege. Use when an identity program needs to reduce role explosion or redesign
-  its RBAC role set from access data.
+description: RBAC 角色挖掘：自底向上聚类与形式概念分析优化角色集。
 domain: cybersecurity
 subdomain: identity-access-management
 tags:
@@ -17,6 +13,7 @@ tags:
 version: '1.0'
 author: mahipal
 license: Apache-2.0
+platforms: [linux, macos]
 nist_csf:
 - PR.AA-01
 - PR.AA-02
@@ -29,6 +26,9 @@ mitre_attack:
 ---
 
 # Building Role Mining for RBAC Optimization
+
+> 原始 description（2026-12-16 六段契约迁移压缩至 ≤60 字符，原文保留）：Apply bottom-up and top-down role mining techniques, including clustering algorithms and formal concept analysis, to discover optimal RBAC roles from existing user-permission assignments, consolidating overlapping roles and enforcing least privilege. Use when an identity program needs to reduce role explosion or redesign its RBAC role set from access data.
+
 
 ## Overview
 
@@ -49,6 +49,21 @@ Role mining is the process of analyzing existing user-permission assignments to 
 - Python 3.9+ with pandas, scikit-learn, numpy
 - Understanding of organizational structure and job functions
 - Stakeholder access for role validation workshops
+
+## How to Run
+
+```bash
+# 0) 准备用户-权限指派导出（user_id,permission_id 两列 CSV）
+OUT="${OUTPUT_DIR:-./output}/roles"; mkdir -p "$OUT"
+# 1) 建 UPA 矩阵并看分布（Procedure Step 1）
+python3 - <<'EOF'
+import pandas as pd
+a = pd.read_csv("user_permissions.csv")
+upa = (a.pivot_table(index="user_id", columns="permission_id", aggfunc="size", fill_value=0) > 0).astype(int)
+print(f"users={upa.shape[0]} permissions={upa.shape[1]} density={upa.values.sum()/upa.size:.2%}")
+EOF
+# 2) 按 Procedure Step 2-5：聚类/FCA 挖角色 → 指标评估 → 业务验证
+```
 
 ## Core Concepts
 
@@ -79,7 +94,7 @@ Role mining is the process of analyzing existing user-permission assignments to 
 | Weighted Structural Complexity (WSC) | Sum of role-user + role-permission assignments | Minimize |
 | Deviation | Extra permissions not covered by assigned roles | < 5% |
 
-## Workflow
+## Procedure
 
 ### Step 1: Extract User-Permission Data
 
@@ -241,7 +256,21 @@ After mining candidate roles:
 4. Refine roles based on feedback and re-evaluate metrics
 5. Document role definitions with business justification
 
-## Validation Checklist
+## Pitfalls
+
+- FCA 全组合枚举在权限数 >40 时组合爆炸：文件代码有 concepts>100 截断——截断后必须复测 coverage，否则覆盖率虚高。
+- silhouette 最优 k 是数学最优不是业务最优：最终角色数以业务验证（Procedure Step 5）裁决，两个指标冲突时记录取舍。
+- UPA 矩阵密度 >30% 时角色区分度崩塌：先剔除全员共有的 base 权限再挖掘，否则聚出"超级角色"。
+- 例外账号（临时权限/特权账号）会拉偏聚类：挖掘前单列或剔除，作为例外清单独立管理。
+- 挖掘结果直接替换生产角色有业务中断风险：先影子运行（新角色并行不生效），比对再切换。
+
+## Verification
+
+- 过拟合判定：留出 10% 用户不参与挖掘，角色集对留出集的 coverage 与全量 coverage 差 ≤5 个百分点。
+- 角色核心判定：每角色 core permissions 在簇内频率 ≥80%（与 mine_roles_clustering 阈值一致），低于阈值的行回人工审。
+- 指标判定：coverage >95%、deviation <5%（Core Concepts 指标表阈值）；WSC 相比挖掘前下降。
+- 业务验证判定：每个角色有业务名称与 justification，业务方 workshop 签认记录在案。
+- 异常判定：deviation 中的 extra permissions 逐条归因（误挖/例外账号/应回收权限），不得静默保留。
 
 - [ ] User-permission matrix extracted from all identity sources
 - [ ] Multiple mining algorithms compared (clustering, FCA)

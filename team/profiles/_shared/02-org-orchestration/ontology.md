@@ -1,7 +1,7 @@
 # 共享 Ontology — 跨团队对象模型契约
 
 > 灵感来源：Palantir Ontology（data + logic + action + security 四要素集成）
-> 适用范围：所有 Hermes agent team（swarm/hack/product/ops/eda/platform）
+> 适用范围：所有 Hermes agent team（swarm/hack/product/ops/platform）
 > 作用：所有 SOUL.md 的「输出契约」段必须引用本文件的 object types；kanban_complete 的 metadata 必须用本文件定义的 property 名
 
 ---
@@ -20,7 +20,7 @@
 
 ### 顶层来源声明（G12）
 
-> 本体顶层**不自研、只显式化**：骨架复用 Palantir 四要素模型（Data/Logic/Action/Security，palantir.com/docs/foundry/ontology/why-ontology），角色语义复用 UFO-C（Guizzardi 2005，Ontological Foundations for Structural Conceptual Models——agent/role/goal/commitment 社会性实体一等公民）。对象/动作/安全三层分别对应 Palantir 的 Object/Action/Marking types；27 profile 的 role 实例化遵循 OntoClean 准则（role ≠ subclass，见 §一-bis-2 审计表）。
+> 本体顶层**不自研、只显式化**：骨架复用 Palantir 四要素模型（Data/Logic/Action/Security，palantir.com/docs/foundry/ontology/why-ontology），角色语义复用 UFO-C（Guizzardi 2005，Ontological Foundations for Structural Conceptual Models——agent/role/goal/commitment 社会性实体一等公民）。对象/动作/安全三层分别对应 Palantir 的 Object/Action/Marking types；profile 的 role 实例化遵循 OntoClean 准则（role ≠ subclass，见 §一-bis-2 审计表；profile 计数不硬编码，锚点 `~/.hermes/bin/fleet-query.py stats`，2026-12-22 实测 52）。
 
 ---
 
@@ -36,7 +36,7 @@ properties:
   status: {type: enum, values: [triage, todo, scheduled, ready, running, blocked, review, done, archived]}  # 对齐 kanban_db.py:100 的 9 态实现
   assignee: {type: string, desc: "执行者 profile 名"}
   priority: {type: int, range: "0-30"}
-  board: {type: enum, values: [swarm, hack, product, ops, eda, platform, [已移除]]}
+  board: {type: enum, values: [swarm, hack, product, ops, platform, [已移除]]}
   parents: {type: "list[ref:Task]", desc: "依赖的任务"}
   children: {type: "list[ref:Task]", desc: "派生的子任务"}
   created_at: {type: datetime}
@@ -141,7 +141,7 @@ links:
 ```yaml
 object_type: Knowledge
 properties:
-  domain: {type: enum, values: [devops, security, eda, ops, product, [已移除], swarm]}  # v1.3: 补 [已移除]/swarm——共享对象记忆每日 swarm↔[已移除] 双写
+  domain: {type: enum, values: [devops, security, ops, product, [已移除], swarm]}  # v1.3: 补 [已移除]/swarm——共享对象记忆每日 swarm↔[已移除] 双写
   pattern: {type: string, desc: "识别到的重复模式"}
   frequency: {type: int, desc: "出现次数"}
   abstracted: {type: bool}
@@ -392,6 +392,8 @@ kanban_complete(
 # 1. 逐条 CQ 写出查询（SQL/grep/脚本）
 # 2. 查询失败或无数据 → 记录 Gap 到 intervention-ledger
 # 3. Gap 修复后重跑直到 15/15 全绿
+# 组织层 CQ（CQ-ORG-1~6，schema 见 ~/.hermes/shared/fleet-ontology.yaml）：
+#   ~/.hermes/bin/fleet-query.py all   # 周自动回归：cron fee0ae40d0b0（周一 06:00，--script no-agent）
 ```
 
 ---
@@ -410,7 +412,7 @@ kanban_complete(
 | **G4** | 对象间关系仅 prose 无物理外键 | Finding.evidence / Decision.based_on / Report.cites 只在 body 文本 | 🟠 HIGH |
 | **G5** | Process/ValueChain 仅装饰性概念 | 无实例/字段，产能指标无法采集 | 🟠 HIGH |
 | **G6** | metadata 字段名不合规 | 仅 swarm 4/81 done 含 artifacts_produced；其余 6 board = 0 | 🟠 HIGH |
-| **G7** | markings 列缺失 4/7 board | eda/hack/ops/platform 无 markings 列（C1 已补齐） | 🟠 HIGH |
+| **G7** | markings 列缺失 4/7 board（含一个已不分发的看板） | hack/ops/platform 无 markings 列（C1 已补齐） | 🟠 HIGH |
 | **G8** | CQ/OEL/引用审计未接 cron | `ontology-cq-regression.py` 与 `oel_aggregate.py` 存在但无 cron 绑定 | 🟡 MEDIUM |
 | **G9** | 无本体演化影响面分析工具 | 改动 ontology.md 依赖人工 grep | 🟡 MEDIUM |
 | **G10** | 稳定单元影响域弱连接 | worker 写 `impacted:[...]` 无校验 | 🟡 MEDIUM |
@@ -429,6 +431,7 @@ kanban_complete(
 | **三级**（接入 LLM 推理） | P7 ontology_validate 工具 | G3 | 后续卡 | 待定 |
 | | P8 CQ 进闭环（curator 自动回填 OEL） | G3, G8 | 后续卡 | 待定 |
 | | P9 稳定单元影响域强约束 + 标记实战演练 | G9, G10, G11 | ✅ done |
+| | P10 组织域本体落地：fleet-ontology.yaml（7 实体+7 关系，四清单为其投影）+ fleet-query.py（组织层 6 CQ）+ 周回归 cron | CQ-ORG 层 | ✅ done（2026-12-22） |
 
 ### 7.3 演进原则
 
@@ -503,7 +506,7 @@ kanban_complete(
 
 ## 八、治理增补（2026-11-05 融合落地）
 
-> 本节为追加节（编号接最大号七+1），既有节零改动。来源：`~/.hermes/shared/research/20261105-org-rewrite-fusion/FUSION-VERDICT-20261105.md`（L4 批）。机制完整矩阵行见该正本；本节为语义落地文本。
+> 本节为追加节（编号接最大号七+1），既有节零改动。来源：`/Users/YOURNAME/.hermes/shared/research/20261105-org-rewrite-fusion/FUSION-VERDICT-20261105.md`（L4 批）。机制完整矩阵行见该正本；本节为语义落地文本。
 
 ### 8.1 本体偏见审计（M-140）
 

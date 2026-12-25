@@ -164,6 +164,20 @@ Authoritative shape is `_send_items()` / `_send_message()` in
 
 - Never trust `hermes send -p <profile>` to target a secondary account —
   verify the returned chat_id.
+- **`hermes send` 的目录解析读 profile home，不是 main home**（2026-12-09 实证）：
+  TUI/CLI 会话里 `HERMES_HOME=~/.hermes/profiles/<profile>`，`hermes send --to weixin:<id>`
+  解析的是 `~/.hermes/profiles/<profile>/channel_directory.json`——main home 的同名文件
+  写了也没用（报 "Could not resolve ... no channel-directory entry matched"）。
+  修法双写：① profile home `channel_directory.json` 的 `platforms.weixin[]` 加
+  `{"id": "<chat_id>", "name": "<友好名>", "thread_id": null, "type": "dm"}`（立即生效，
+  但网关每 5 分钟重建会覆盖）；② profile home `channel_aliases.json` 写
+  `{"weixin": {"<chat_id>": "<友好名>"}}`（用户 overlay，重建时 re-apply，持久）。
+  条目格式权威源：`gateway/channel_directory.py` 的 entries.append 构造。
+- **发送成功核验链**（gateway.log 被 kanban 报错刷屏时）：`hermes send` 输出 "sent"
+  = send_message_tool success 分支；过程中 `gateway.error.log` 的
+  `[Weixin] send chunk failed attempt=N/5` 若后续无 attempt N+1 记录 = 重试已成功；
+  `owner notice ... reply-redelivered ✓ 已补发` 证明该联系人通道当下可用；
+  历史送达凭证在 `~/.hermes/logs/weixin_alert_send.log`（含 message_id）。
 - Secondary account context tokens live in the PROFILE's weixin/accounts
   dir, not the main home; `send_weixin_direct` restores from
   `get_hermes_home()/weixin/accounts` (the MAIN home). Missing peer token
@@ -173,6 +187,10 @@ Authoritative shape is `_send_items()` / `_send_message()` in
   server-side window. Use a sibling account or wait.
 - 8651 api_server requires `API_SERVER_KEY` from the profile's .env for
   `/v1/*` calls; it does not expose an outbound push endpoint.
+- **`send_weixin_direct` 代码位置漂移**（2026-12-09 实证）：主树
+  `gateway/platforms/weixin.py` 可能不存在（微信平台代码在 worktree
+  `.worktrees/<task>/gateway/platforms/weixin.py`，未合并回主树）——import 前先
+  `ls` 确认，不存在则走 `hermes send`（补目录条目后）而非直调。
 
 ## Related Skills
 

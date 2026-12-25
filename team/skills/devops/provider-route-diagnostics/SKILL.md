@@ -89,6 +89,30 @@ See `references/ccswitch-opencode-case.md` for the verified failure pattern and 
   (exit 69, looks like a silent no-op) — point `ProgramArguments` at the
   Hermes venv python.
 
+## Delivered error names a provider you did not pin — it is the fallback's last leg
+
+- When a session is pinned to provider X but the surfaced error names provider Y
+  (Y's 429/401/5xx/quota message), the reported error came from the LAST hop of
+  `fallback_providers`, not from the pin. The primary's real cause rides in the
+  activation line:
+  `⚠️ Model fallback: <model> via <provider> could not respond (<real cause>); using <fb-model> via <fb-provider>.`
+  Grep it before theorising:
+  `grep -E "Model fallback|API call failed" ~/.hermes/profiles/<profile>/logs/agent.log ~/.hermes/logs/gateway.error.log | tail`
+  The parenthesized cause (401 invalid key, connection error) is the primary; a 429
+  "weekly usage limit" on the fallback is the fallback's own quota. Answering the
+  user's "why does my pinned provider X produce Y's error" means naming both hops:
+  fix the primary AND replace the dead fallback hop — a correct pin buys nothing
+  when the chain behind it is dead.
+- `sessions.model_override: custom:<name>` can name a provider missing from
+  `custom_providers` after a rewrite; resolution then silently drops to the
+  profile's default `model.provider`, so the effective route is NOT what the
+  override says. Verify the EFFECTIVE route from `agent.log`
+  `API call #1 ... provider=`, never from the override value.
+- Fixing the config is enough — after the next turn the gateway re-resolves the
+  session: `turn_context` carries a `model was just switched from ... via ...`
+  note and later `API call #1 ... provider=` lines show the corrected provider.
+  Do not hand-edit live session state.
+
 ## Fallback entries MUST carry explicit api_mode (three-layer rule)
 
 - Every `fallback_providers` entry pointing at cc-switch must declare

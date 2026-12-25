@@ -7,7 +7,7 @@ tags: [research, supplement, report-patch, orchestrator]
 # 补充批次融合（报告交付后用户追加素材）— orchestrator 侧程序
 
 > 触发：调研报告已交付，用户追加「补充调研素材：URL…以及本地 docx…」。
-> 定位：default profile 的 `deep-research-workflow` 管初次深研全流程，本 skill 只管**多轮补充素材融入已交付报告**这一段——default 原件权威，本件不重复其内容。
+> 定位：default profile 的 `deep-research-workflow` 管初次深研全流程，本 skill 只管**多轮补充素材融入已交付报告**这一段，且含 default 侧 `document-writing-craft` 待回写的两条豁免/锚点纪律（见 §5/§6）——default 原件权威，本件不重复其内容。
 
 ## 0. 总原则
 
@@ -88,7 +88,7 @@ manifest 记录来源/字数/文件对应。铁律：汇总前必须全文读完
 
 - 引文/表格行 = protected spans，永不因去 AI 味改动。
 - 自述散文段的被动/长句 = 修。
-- **枚举式条目长句 = 豁免**：分类定义、映射表行、框架清单内部是同构并列信息，拆句破坏条目完整性与可扫描性。判据：拆开后读者须跨句重组才能复原一个完整分类/映射，即不拆。
+- **枚举式条目长句 = 豁免**：分类定义、映射表行、框架清单内部是同构并列信息，拆句破坏条目完整性与可扫描性。判据：拆开后读者须跨句重组才能复原一个完整分类/映射，即不拆。（此条为 default 侧 `document-writing-craft` §10.7 豁免表的待回写增量——回写后删本行注记。）
 
 ## 6. 收尾自检
 

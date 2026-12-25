@@ -1,6 +1,6 @@
 # 查新/撞车检查程序（scoop-check）
 
-> 来源：microsoft/ResearchStudio-Idea `skills/scoop_check`（MIT；2026-11-19 融合收缩）。上游的 Claude Code 工具引用（WebFetch/Read/AskUserQuestion/TaskCreate）已 hermes 化为 web_extract/read_file/免追问。
+> 来源：microsoft/ResearchStudio-Idea `skills/scoop_check`（MIT；2026-11-19 融合收缩；tarball 正本 `~/.hermes/shared/research/20261119-researchstudio-idea/rs-src/`）。上游的 Claude Code 工具引用（WebFetch/Read/AskUserQuestion/TaskCreate）已 hermes 化为 web_extract/read_file/免追问。
 > 触发：发布「首创/无先例/填补空白」类断言前；调研报告 gap 节定稿前；融合任务宣称「集群空白」前的语义查重升级。
 > 两输入：**研究问题** + **主张的新颖点**（novelty claim——新方法/新定理/新数据集/新框架/新洞见）。缺失或含混时按最合理推断继续，全程不追问用户（V5 条目的操作面）。
 
@@ -16,7 +16,7 @@
 ### 2. 三问检索 + 记忆增广
 
 - Q1 原问题复述；Q2 宽域 3-5 词；Q3 方法签名 5-8 词。
-- 三问都走 `paper-search.md` 配方；结果合并后按规范标题去重。**要摘要字段走 programmatic API**（stdout 不带摘要）。
+- 三问都走 `paper-search.md` 配方；结果合并后按规范标题去重。**要摘要字段走 programmatic API**（stdout 不带摘要）——驱动脚本样例：`~/.hermes/shared/research/20261119-researchstudio-idea/scoopcheck-exercise/run_search.py`（三问合并去重+triage TSV 一次产出）。
 - 记忆召回补漏：补 0-5 条高置信相关文献，标 `Source: model-recall`，与检索结果去重，细节不确定留空（E17）。**漏掉 canonical reference 是查新失败最常见的方式**——检索靠关键词匹配，系统性漏掉表述不同法的地标工作。
 
 ### 3. 摘要级 triage

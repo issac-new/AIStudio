@@ -5,7 +5,7 @@ description: >-
   workflow from `hermes profile create` through SOUL/rules authoring,
   skills_enabled optimization, Hindsight bank setup, and config regeneration.
   Complements hermes-profile-config (which covers config editing patterns).
-version: 1.1.0
+version: 1.2.0
 author: Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -48,6 +48,24 @@ Write a role-specific SOUL.md — NOT the generic 513B default. Must include:
 3. **Standard work cycle** (kanban_show → cd workspace → execute → kanban_complete)
 4. **Collaboration protocol** (upstream/downstream handoffs — which agents feed you, which you feed)
 5. **Exit protocol** — every run MUST end with `kanban_complete` or `kanban_block`. Ending with plain text = protocol violation = wastes a failure-limit slot.
+
+### 2.5 Contract/protocol injection gate (mandatory before step 3)
+
+> 2026-12-19 落地 2026-10-13 P1：把契约缺口的发现时点从 T+1 夜间探针提前到入网当时。
+> 适用范围：舰队成员 profile 创建通道。**`skill-eval-*` 评测沙箱创建通道（eval 工具链）不适用**
+> ——沙箱 SOUL 刻意最小化，注入协议段会污染评测基线（2026-11-24 P1 红线）。
+
+1. **共享协议引用块**：加载 `devops/soul-protocol-block-insertion`，注入三段引用
+   （`ontology.md` / `forward-deployed-protocol.md` / `marking-rules.md`）。
+2. **Ontology 三段契约**：加载 `devops/ontology-contract-injector --profile <new-name>`，
+   注入 CompletionHandoff / Staged Action / Markings 传播义务（复用其 `--profile` 增量注入）。
+3. **结构段保底**：若角色化 SOUL 未采用三段手册结构（如直接用默认 SOUL 起步），至少写入
+   `## 具体操作命令手册` / `## 补充工具与命令` / `## 高级用法与实战技巧` 三个标题段并指向
+   对应内容来源 skill；不要求注入完整手册正文。
+4. **关卡复验（入网完成的必要条件）**：调用 `evo_nightly._soul_check` 单源判定（或按
+   `^##\s*[^\w\s#]*\s*<段名>[^\n]*$` 同语义正则 + `ontology.md` 子串），4/4 命中才允许进入
+   步骤 8 收尾；禁止自写裸子串或带 emoji 全串 grep（emoji-header 误报教训）。未命中回到
+   2.5，禁止带缺入网。
 
 ### 3. Write `<new-name>_rules.md` (detailed rules)
 
@@ -146,7 +164,7 @@ hermes profile list   # verify new profile appears
 3. **清理部署环境**：`hermes profile delete` + profiles.yaml 移除 + regenerate 之后，核查残留（skills symlinks、cron jobs、launchd plist、Hindsight bank、hindsight cron），发现即清
 4. **凭证与权限回收**：该 profile 独占的 API key、vault 条目、审批面授权在停用时同步撤销
 
-### 🔴 profiles.yaml 锚点陷阱
+### 🔴 profiles.yaml 锚点陷阱（2026-11-17 实战：三域 orchestrator 合并退役）
 
 profiles.yaml 是 PyYAML dump 产物，同域 profile 常共享锚点：某块（如 `data-orchestrator`）
 定义 `&id001..&id005`，兄弟块（data-arch/flink/infra）用 `*idNNN` 别名引用。**直接删定义块
@@ -166,8 +184,8 @@ profiles.yaml 是 PyYAML dump 产物，同域 profile 常共享锚点：某块�
 
 ### 退役前必查的活资产（比路由表更容易漏）
 
-域 orchestrator 的 `references/` 常是下游 worker SOUL 重度引用的活知识库。
-删除前：grep 下游 SOUL 引用形态 → 知识库迁居到 profile 无关的幸存位置（如
+域 orchestrator 的 `references/` 常是下游 worker SOUL 重度引用的活知识库（实测 pay 三 worker
+各引 10 次）。删除前：grep 下游 SOUL 引用形态 → 知识库迁居到 profile 无关的幸存位置（如
 `~/.hermes/shared/domain-knowledge/<域>/`，gitignore 防大文本入 git）→ sed 重定向全部下游
 SOUL 路径 → 再删 profile。冷归档（tar+SHA256 复验）先行，探针卡验证新路径可读后收工。
 

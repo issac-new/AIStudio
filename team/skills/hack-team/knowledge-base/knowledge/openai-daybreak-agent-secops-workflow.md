@@ -7,7 +7,7 @@
 
 ## 完整打法
 
-（判定 ADOPT（限定增量）——机制面集群已有等效承载，真增量=商业闭环证据 + 三态裁决/补丁验证工作流的一手锚点）
+（<gap-id> / <card-id>；判定 ADOPT（限定增量）——机制面集群已有等效承载，真增量=商业闭环证据 + 三态裁决/补丁验证工作流的一手锚点）
 
 - 事件（observed，OpenAI 官方产品页 + SecurityWeek 2026-11-13 + FreeBuf 512454 二手转述，三源一致）：
   OpenAI 2026-11-12 在 Cyber at the Frontier 活动发布 Daybreak 双产品：
@@ -22,7 +22,7 @@
     GitHub 仓库（默认分支全量或指定路径）、监控新提交、设定期扫描、PR 合并前
     安全审核；桌面应用支持扫本地未提交修改；deep scan 多轮模式（更多时间+token）。
   - **补丁不自动部署**（SecurityWeek 明示）——合并决定权在工程师。
-  - 补充（FreeBuf 512428 转述，二手标注）：Defense Factory
+  - 补充（<gap-id> / FreeBuf 512428 转述，二手标注）：Defense Factory
     agent 搭载「GPT-6 Cyber 等 OpenAI 网络安全专用模型」——**仅 512428 转述，
     官方产品页（2026-11-25 复核）未载模型名**；其持续监控仓库+传入提交并自动生成
     修复的始终在线服务，512428 称为 **Codex Security Cloud**（产品页"scan new
@@ -49,7 +49,7 @@
   | 人工合并硬门禁 | inline fix 由 worker-coder 执行 + 人工 review | 已有 |
   | Blue/Red 准入分层 | hack-team 攻/防 profile 分工 + 授权门 | 已有 |
   | 红队模块验证 bounty/扫描器产出 | audit-orchestration 四阶段 + verify_finding.py | 已有 |
-- **真增量（本条落库理由）**：
+- **真增量（本卡落库理由）**：
   1. **商业闭环证据**：AI agent 安全测试→修复流水线的头部厂商产品化时点锚
      （2026-11-12），接续 openai-948（进攻侧成本模型）与 anthropic-mythos-5-2
      （能力基准），构成 OpenAI 系安全能力时间线第三锚；
@@ -72,5 +72,14 @@
   - https://www.securityweek.com/openai-unveils-daybreak-red-team-defense-factory-security-tools/
     （2026-11-13；发布时点 + Wiz/Snyk/Endor Labs 导入 + 补丁不自动部署）
   - https://www.freebuf.com/articles/development/512454.html（二手转述，触达源）
-  - https://www.freebuf.com/news/512428.html（二手转述，触达源；
+  - https://www.freebuf.com/news/512428.html（二手转述，<gap-id> 触达源；
     独有细节=GPT-6 Cyber 模型名 + Codex Security Cloud 服务名，均待一手确认）
+
+> 更新（2026-12-14，<gap-id> / <card-id>）：GPT-6 Cyber 模型名已一手确认——
+> openai.com/index/introducing-gpt-6-cyber：ExploitGym 48.5%（GPT-5.6 Cyber 32.1%）、
+> ExploitGym Honeypot 越界回避 99.93%（无部署提示）/100%（有部署提示）、
+> RemoteExploitBench 完成 95%（GPT-6 Astra 拒答 100%）、Preparedness 定级 Critical、
+> 81 个 Firefox 高危已出 MFSA 2026-118；948 LPE 即 GPT-6 Cyber 产出（openai-948
+> 条目归因同步升级，本条不改正文）。原 512428 独有细节中「Codex Security Cloud
+> 服务名」仍未在一手页出现，待确认口径不变。
+> 详见 knowledge/mopmonk-exploitgym-security-llm-landscape.md

@@ -58,12 +58,12 @@ Run these in order. Every finding must trace to a command output.
 | P | Failure | Detected how | Example (2026-08 audit) |
 |---|---------|--------------|--------------------------|
 | P0 | **Foreign skills in team profile** (template-copy pollution) | grep for obviously-foreign skill names across all profiles | `[已移除]`, `optical-computing`, `weapon-generation`, `sprint-prioritization` present in ALL 4 hack profiles |
-| P0 | **Domain skill missing from owning team** | skill exists but only under a non-owner profile | `[已移除]` only in orchestrator; eda×4 have none |
+| P0 | **Domain skill missing from owning team** | skill exists but only under a non-owner profile | `[已移除]` only in orchestrator; some teams have none |
 | P0 | **Domain skill unreachable by consumers** | skill in team orchestrator only, members lack link | `[已移除]` only in [已移除]; 6 teachers have no access |
 | P1 | **Team skills piled on orchestrator** | orchestrator real dirs include team-domain skills | orchestrator owns [已移除] + hack-team/ |
 | P1 | **Physical copies + symlink dual track** | dir count > link count per profile; diff empty | 10 categories duplicated per profile; `.curator_backups` 10M + `.hub` 1.8M junk in worker profiles |
 | P2 | **Model divergence from baseline** | model dict differs from user's unified rule | hack×4 still `kimi-k3`, rest of fleet `glm-5.2` |
-| P2 | **Toolsets don't match role** | config toolsets lack the tools the skills need | hack/eda/ops have no terminal/web/computer-use; [已移除] teachers have no web |
+| P2 | **Toolsets don't match role** | config toolsets lack the tools the skills need | hack/ops have no terminal/web/computer-use; [已移除] teachers have no web |
 
 ## Report Shape
 
@@ -79,7 +79,7 @@ execute the fixes — P0 cleanup first, symlink conversion only after backup.
    and productivity-management skills). Always grep for foreign skill names
    across the team before trusting a profile's inventory.
 2. **Ownership = consumer, not creator**: `[已移除]` lives in
-   orchestrator because a prior session created it there — but the EDA team
+   orchestrator because a prior session created it there — but the owning team
    is the consumer and couldn't load it. After creating a domain skill,
    LINK IT to the owning team's profiles; orchestrator is the router, not
    the library.

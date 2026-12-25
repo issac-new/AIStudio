@@ -20,7 +20,7 @@ metadata:
 - 官方安装落点：`~/.local/share/openmotion/`（install.json + run-mcp.mjs + data/ + apps/<ver>-<hash>/）。
 - `install.json` 的 `hosts` 映射记录已注册宿主（可能已含 zcode 等）。**只加不改**，禁止覆盖其他宿主注册。
 - 若已有安装：复用同一 home/data，直接用 `setup --host hermes` 加注册；**不要**再克隆源码另起实例（文档禁止混用、静默切换）。
-- 版本以 `install.json.version` 为准（appRoot 含 commit 指纹）。
+- 版本以 `install.json.version` 为准（当前机器 0.1.1，appRoot 含 commit 指纹）。
 
 ## 已验证流程
 1. 现状核查：
@@ -63,7 +63,7 @@ metadata:
 - `openmotion_export_request` 首次常报 `VERSION_CONFLICT`：首次 `open_preview(action:open)` 会做源归一化并推进 revision/versionId，导出前必须**重新** `get_project` 取最新二元组；每次导出前都重读。
 - 导出响应小坑：job 在 `structuredContent.job`（id 字段为 `job.id`，非顶层 jobId）；轮询 `get_project {projectId, exportJobId: job.id}`，状态在 `exportJob.state`，完成后 `exportJob.verification.file` 是 MP4 绝对路径。
 - lint：`node <appRoot>/scripts/lint-project.mjs <appRoot> <项目副本目录>`，先 scratch 副本跑到 0 error/0 warning 再 `edit_project` 写入受管工程。
-- lint 警告 `composition_heavy_overlay_count_high`：≥30 个元素带 radial-gradient/filter:blur/clip-path 会致渲染前段黑屏（实测）；棋子/卡片改 linear-gradient+内阴影可清零。
+- lint 警告 `composition_heavy_overlay_count_high`：≥30 个元素带 radial-gradient/filter:blur/clip-path 会致渲染前段黑屏（场信号实测）；棋子/卡片改 linear-gradient+内阴影可清零。
 - 原生动画硬约束：timed 元素 class="clip"+data-start/duration；场景内动画用 `fromTo`，后续时段的 fromTo 必须 `immediateRender:false`（否则 t=0 就应用中间态）；timeline 注册 `window.__timelines[compositionId]`；禁 `.play()`/`repeat:-1`/`Date.now`/`Math.random`。
 - 交付态：TUI 无内嵌浏览器面板，previewUrl 用系统默认浏览器打开并如实说明；`open_preview action=complete_generation` 用 begin 返回的 `inlineWork.id` 作 workId。
 

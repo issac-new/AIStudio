@@ -10,12 +10,12 @@
 
 ## 评审意见（2026-09-07，platform-skill-miner 同 job 评审通道）
 
-**判定：✅ 批准（建议合并为 `cc-switch-provider-troubleshooting` 的 patch 而非独立 create，二选一交图爸）**
+**判定：✅ 批准（建议合并为 `cc-switch-provider-troubleshooting` 的 patch 而非独立 create，二选一交账户持有人）**
 
 - **证据链复核**：6 条 task_id 均可在 swarm/platform 板回溯（本窗口 2026-09-01 前完成，跨窗口复发模式成立）。频率 6/125 达标。
 - **去重核查**：与 `cc-switch-provider-troubleshooting`（代理侧诊断）、`orchestrator-worker-failure-triage`（spawn 即死三分类，含 provider 熔断复位命令）存在职责交叠。特别是 orchestrator-worker-failure-triage 的「分类 3」已覆盖「provider 层熔断风暴：复位熔断 + 切 provider」——本提案的增量点收窄为 **① rc=0 误判 protocol_violation 的分类纪律（overloaded→tempfail）② 自愈层双通道投递**。
 - **裁决建议**：方案 A（推荐）＝将 ①② 作为 patch 并入 `orchestrator-worker-failure-triage`（同为编排侧，读者同一人），引用 cc-switch-provider-troubleshooting 做诊断层；方案 B＝独立 create 并在 When to Use 与上述两 skill 写明三向边界。
-- **时效注记**：<card-id> 已落地 error_classifier tempfail 分类，根治侧已生效；本提案价值在固化**编排纪律侧**（reset 前先探活、双通道投递）。若图爸裁决合并，删除与 orchestrator-worker-failure-triage 重复的熔断复位步骤。
+- **时效注记**：<card-id> 已落地 error_classifier tempfail 分类，根治侧已生效；本提案价值在固化**编排纪律侧**（reset 前先探活、双通道投递）。若账户持有人裁决合并，删除与 orchestrator-worker-failure-triage 重复的熔断复位步骤。
 
 ## 触发条件
 

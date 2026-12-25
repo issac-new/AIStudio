@@ -357,7 +357,7 @@ data 团队的能力载体分两层：**技术层**（版本锁定 + 部署拓�
 
 每专属领域团队一个独立夜间调研 job（八域 cron 错峰排班：23:30 hack → 23:50 [已移除] → 00:10 pay → 00:30 aiteam → 00:50 data → 01:10 ops → 01:30 platform → 01:50 product，均 no-agent cron，wrapper 在 `~/.hermes/scripts/` 为真实文件副本）；tech 与 [已移除] 走主管道（§5.11 末的主雷达 job 与 [已移除] 教育夜间日报 job）。域→板映射：hack→hack(hack-auditor)、[已移除]→[已移除]([已移除])、pay→pay(pay-fintech)、aiteam→aiteam(aiteam-orchestrator)、data→data(data-orchestrator)、ops→ops(ops-sre)、platform→platform(platform-ontology-curator)、product→product(product-researcher)。
 
-**管道**（脚本在 `~/.hermes/scripts/`，工作目录 `YOURWORKBENCH/`）：
+**管道**（脚本在 `~/.hermes/scripts/`，工作目录 `<nightly-loop-repo>/`）：
 - `domain_nightly.py` — 域雷达抓取（`DOMAINS` dict 配置：50 个源分十域，每域 4-6 源、监控机构与行业媒体两级混编——pay 域含美联储/欧央行官方新闻稿作合规锚点；keywords 领域加权排序，中文关键词+英文关键词双表覆盖源语言域；`strip_html` 两轮剥标签防 escaped-HTML 源穿透污染原料；缓存 `cache/radar/summary_domain_<domain>_<date>.json`）
 - `radar_llm.py` — 全管线唯一 LLM 调用咽喉（`ask_llm_json`：平衡括号 JSON 提取 + 3 次线性退避重试）。**免费窗路由**：夜间畅用窗口内（`zcode_free_window.py` 机械判定，进程级缓存）自动经 acp-client 插件切 `provider="zcode"` 零额度完成分析；zcode 一次失败即进程级禁用、剩余尝试回退 `hermes -z` 计费路径（免费不复用）；日志 `via=zcode|hermes` 供通道用量审计
 - `build_domain_report.py` / `build_[已移除].py` — LLM 域分析师（TEAM_BRIEF 视角注入；原料 400 字/条；硬约束「标题判断≤1条、空摘要跳过」）→ Markdown → pandoc → Chrome headless PDF；LLM 研判 JSON 落盘 `llm_advice_*.json` 供邮件正文提取
@@ -366,7 +366,7 @@ data 团队的能力载体分两层：**技术层**（版本锁定 + 部署拓�
 
 **投递双通道**：微信 PDF 经补投队列异步投递（见下方看门狗族），邮件直发不受限流影响为兜底通道；域报告 wrapper 的微信投递一律走 `weixin_backlog_deliver.py enqueue` 入队，禁止直投。
 
-**差距登记 schema**（`YOURWORKBENCH/gap_register.yaml`）：id/domain/description/evidence/severity(high≥9分, medium≥3分)/proposed_fix/status(open→dispatched→done，done→open 重开时必填 reopened_date/reopen_reason)/kanban_task_id/created_date/resolved_date/resolved_fix——重开字段保证「后续改动使已验证修复失效」显式留痕，重开条目下轮 docsync 自动重新进入派工视野。
+**差距登记 schema**（`<nightly-loop-repo>/gap_register.yaml`）：id/domain/description/evidence/severity(high≥9分, medium≥3分)/proposed_fix/status(open→dispatched→done，done→open 重开时必填 reopened_date/reopen_reason)/kanban_task_id/created_date/resolved_date/resolved_fix——重开字段保证「后续改动使已验证修复失效」显式留痕，重开条目下轮 docsync 自动重新进入派工视野。
 
 **演进链路**：雷达信号 → gap 登记 → high 自动派工域团队 → worker 改进完成 kanban done → 次日 docsync 把改进固化进本设计文档（每个 done 差距一条 `<!-- gap-closed -->` 记录）。
 

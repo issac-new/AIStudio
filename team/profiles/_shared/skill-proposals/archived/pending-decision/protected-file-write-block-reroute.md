@@ -10,7 +10,7 @@
 
 ## 评审意见（2026-09-07，platform-skill-miner 同 job 评审通道）
 
-**判定：✅ 批准（独立 create 成立；需与本轮新提案 `headless-write-staging-reroute` 互引边界，交图爸一并裁决）**
+**判定：✅ 批准（独立 create 成立；需与本轮新提案 `headless-write-staging-reroute` 互引边界，交账户持有人一并裁决）**
 
 - **证据链复核**：3 条 task_id（<card-id>）均在 platform 板可回溯，<card-id> 单卡 10 连 reblock 是全库强度最高实例。频率 3/125 达标（门槛线，但单卡强度补偿）。
 - **本窗口复发实证**：<card-id>（「保护门禁再次拦截（审批超时），未做任何写入」）、<card-id>（「受保护文件写入需逐次用户审批…审批超时未落地」）——模式在本窗口继续复发且升级出**级联形态**（写不进→自报完成→complete 被拒→记 protocol_violation），证明提案时效性。

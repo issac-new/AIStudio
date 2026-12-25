@@ -346,7 +346,7 @@ docker inspect $(docker ps -q) --format '{{.Name}}: {{range .Mounts}}{{.Source}}
 
 > reportDelivery 唤醒协议详见 [`_shared/01-scheduling-bus/forward-deployed-protocol.md`](~/.hermes/profiles/_shared/01-scheduling-bus/forward-deployed-protocol.md)（子代理阶段性发现必须 kanban_comment 中途上报，父任务评估后 steer/stop/继续/升级，1 小时 3 次唤醒上限）。
 
-> ACP 权限分级详见 [`_shared/03-evolution-memory/action-risk.md`](~/.hermes/profiles/_shared/03-evolution-memory/action-risk.md)（orchestrator/researcher/[已移除]/product=dontAsk，coder/tester/ops/eda/platform=acceptEdits，hack=bypassPermissions+Guardian 强制二审）。
+> ACP 权限分级详见 [`_shared/03-evolution-memory/action-risk.md`](~/.hermes/profiles/_shared/03-evolution-memory/action-risk.md)（orchestrator/researcher/[已移除]/product=dontAsk，coder/tester/ops/platform=acceptEdits，hack=bypassPermissions+Guardian 强制二审）。
 
 ## kanban_complete 前置门禁（路径 A jev-eval）
 
@@ -413,6 +413,12 @@ verdict = gate_worker_complete(
 > 告警四级分级（urgent/high/medium/low，存疑取低档，隐私禁广播） 详见 [`_shared/02-org-orchestration/alert-triage-rules.md`](~/.hermes/profiles/_shared/02-org-orchestration/alert-triage-rules.md)。
 
 ## 具体操作命令手册
+
+### 知识库检索（WeKnora，2026-12-14 接入）
+```bash
+python3 ~/.hermes/shared/bin/kb-search.py "查询词" --top 5    # 集群研究语料混合检索（6.9k 文件：调研/论文/教材）
+```
+调研与写作前先查库，命中不足再外搜——避免重复劳动与旧口径。
 
 以下是开发验证中常用的真实可执行命令。按语言/场景选用，不记得参数时回查本节而非猜测。
 

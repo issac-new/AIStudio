@@ -20,7 +20,6 @@ profile×skills audit on a 30-profile Hermes deployment.
 | _shared | (6 skills) | real dirs: apikey-image-gen, bailian-image-gen, grok-image-to-video, hyperframes, markdown-viewer, remotion |
 | orchestrator | 1 | 56 real dirs + 19 shared symlinks (54M, biggest) |
 | hack | auditor/exploit/forensics/recon | 61 SKILL.md each: 10 local dirs + 11–13 symlinks (6.1M ×4) |
-| eda | ai/ipcore/physics/toolchain | 8 local dirs + 5 symlinks (NO domain skills) |
 | ops | devops/eval/incident-commander/sre | 8 local dirs + 5 symlinks |
 | platform | ontology-curator/skill-miner | 8–9 local dirs + 4 symlinks |
 | product | manager/researcher | 8 local dirs + 4 symlinks |
@@ -66,7 +65,7 @@ batch copy dragged a sibling profile's skills into the security team.
 
 ### P0 — Domain skills missing from owning teams
 - `[已移除]` (with SKILL.md) exists ONLY in orchestrator's
-  skills; eda×4 have no domain skills at all. Creator ≠ consumer.
+  skills; some teams have no domain skills at all. Creator ≠ consumer.
 - `[已移除]` exists only in [已移除]; the 6 teachers
   ([已移除]/character/chinese/language/physical/stem) have NO domain skills
   and no link to it. Shared layer has zero [已移除] skills.
@@ -86,7 +85,7 @@ User baseline: ALL profiles glm-5.2 (custom:cc-switch). hack×4 still
 kimi-k3 — the only team not migrated. All other 25 profiles glm-5.2.
 
 ### P2 — Toolsets don't match role
-- hack/eda/ops/worker: `['hermes-cli','acp','kanban','memory']` — no
+- hack/ops/worker: `['hermes-cli','acp','kanban','memory']` — no
   terminal/web/computer-use, yet hack claims security execution.
 - [已移除] teachers: no web — research symlink is a dead capability for
   lesson research.
@@ -97,6 +96,6 @@ kimi-k3 — the only team not migrated. All other 25 profiles glm-5.2.
 
 ## Recommended fix order
 1. Remove the 6 foreign skills from hack×4 (or move to the owning team).
-2. Symlink [已移除] → eda×4; [已移除] → teachers×6.
+2. Symlink the domain skills to the owning teams' profiles.
 3. Convert duplicated local dirs to shared symlinks; clean .curator_backups/.hub.
 4. Align hack models to glm-5.2; calibrate toolsets per role.

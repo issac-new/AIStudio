@@ -1,7 +1,7 @@
 ---
 name: research-methodology
-description: Use when 调研开题/检索/证据/三角验证/报告/伦理检查、多源文献检索、查新/撞车判定时。64 条检查清单单一事实源：开题 T1-T6、检索 S1-S12、证据 E1-E18、验证 V1-V6、报告 R1-R14、伦理 L1-L8，附判例对照；一手信源地图见 references/source-map.md；多源文献检索工具见 references/paper-search.md；查新四轴判定见 references/scoop-check.md；15 个 ideation 模式卡见 references/ideation-patterns/。
-version: 1.4.0
+description: Use when 调研开题/检索/证据/三角验证/报告/伦理检查、多源文献检索、查新/撞车判定时。64+1 条检查清单单一事实源：开题 T1-T6、检索 S1-S13、证据 E1-E18、验证 V1-V6、报告 R1-R14、伦理 L1-L8，附判例对照；一手信源地图见 references/source-map.md；多源文献检索工具见 references/paper-search.md；查新四轴判定见 references/scoop-check.md；15 个 ideation 模式卡见 references/ideation-patterns/。
+version: 1.5.0
 metadata:
   hermes:
     tags: [devops, research, methodology, checklist]
@@ -10,16 +10,16 @@ metadata:
 
 # 调研方法论（research-methodology）
 
-> 底座规则。64 条清单本体见 `references/checklists.md`（2026-10-17 从 research/ 归档层恢复为 skill——历史报告称「新建 skill」但实际未落盘，本次补齐；2026-11-19 增补 S11/E17/V5/R13 四条，来源 ResearchStudio-Idea + CCFA-Skills；2026-11-20 增补 T6/S12/E18/V6/R14 五条，来源 K-Dense scientific-agent-skills）。
+> 底座规则。64 条清单本体见 `references/checklists.md`（2026-10-17 从 research/ 归档层恢复为 skill——历史报告称「新建 skill」但实际未落盘，本次补齐；2026-11-19 增补 S11/E17/V5/R13 四条，来源 ResearchStudio-Idea + CCFA-Skills；2026-11-20 增补 T6/S12/E18/V6/R14 五条，来源 K-Dense scientific-agent-skills，存档 shared/research/20261120-scientific-agent-skills/）。
 > 下游消费方 `deep-research-workflow` 引用本 skill 为方法论来源；本 skill 是被引方，不反向依赖工作流。
-> 专题配方：停维/闭源产品的历史工件考古（Wayback CDX/镜像替代/假件校验/工件账本/开源血统锚定）见 `references/defunct-product-artifacts.md`；六类一手信源地图（政府库/学术库/咨询报告/财报与投关/专业社区/业内人）见 `references/source-map.md`；多源文献检索（六 API 源去重/语义过滤/model-recall 增广）见 `references/paper-search.md`；查新四轴判定与 delta 陈述见 `references/scoop-check.md`；15 个 ideation 模式卡见 `references/ideation-patterns/`（三份均来源 microsoft/ResearchStudio-Idea，2026-11-19 融合）。
+> 专题配方：停维/闭源产品的历史工件考古（Wayback CDX/镜像替代/假件校验/工件账本/开源血统锚定）见 `references/defunct-product-artifacts.md`；六类一手信源地图（政府库/学术库/咨询报告/财报与投关/专业社区/业内人）见 `references/source-map.md`；多源文献检索（六 API 源去重/语义过滤/model-recall 增广）见 `references/paper-search.md`；查新四轴判定与 delta 陈述见 `references/scoop-check.md`；15 个 ideation 模式卡见 `references/ideation-patterns/`（三份均来源 microsoft/ResearchStudio-Idea，2026-11-19 融合，存档 shared/research/20261119-researchstudio-idea/）。
 
 ## 一、六段编号体系（用时查表，不用通读）
 
 | 段 | 编号 | 管什么 | 何时过 |
 |---|---|---|---|
 | 开题 | T1-T6 | 问题边界/可答性/口径冻结/预注册 | 立项时 |
-| 检索 | S1-S12 | 源选择/检索式/时效/多源交叉/硬过滤举证在删/计数对账 | 检索时 |
+| 检索 | S1-S13 | 源选择/检索式/时效/多源交叉/硬过滤举证在删/计数对账/采集调用预算 | 检索与采集时 |
 | 证据 | E1-E18 | 引文锚点/时效标注/证据分级/模型记忆召回溯源/证据绑定 | 引用时 |
 | 三角验证 | V1-V6 | 回源比对/多源一致/矛盾裁决/查新四轴判定/复现优先 | 结论前 |
 | 报告 | R1-R14 | 结论先行/结构/数字口径/交付前四向对账/可信度十问 | 成文时 |

@@ -23,16 +23,23 @@ metadata:
 
 ## 知识回流层（2026-11-27 补齐）
 
-调研结果此前只走 PDF→微信外送＋卡片 result 留底，从未回流团队知识库。
-现已补齐：`radar_knowledge_distill.py` 扫全部雷达板的 done/archived 差距卡
+调研结果此前只走 PDF→微信外送＋卡片 result 留底（有留底的卡共 53 张），从未回流团队知识库。
+现已补齐：`<nightly-loop-repo>/scripts/radar_knowledge_distill.py` 扫全部雷达板的 done/archived 差距卡
 （标题以 [夜间差距] 开头，或 workspace_path 含 gap_workspaces；result 非空且未蒸馏过），
 蒸馏为 `~/.hermes/knowledge/candidate/auto/<day>-<task_id>-radar-distill-<slug>.md`
-（source: radar-knowledge-distill，status: pending-review；LLM 失败降级原文摘录 confidence: low，由后续 sweep 第二遍重蒸馏升级；
+（source: radar-knowledge-distill，status: pending-review；LLM 失败降级原文摘录 confidence: low，由包装器第二遍重蒸馏升级；
 连续 2 张失败熔断本轮；幂等键=条目文件名含 task_id）。
 
-- 夜间常态化：由夜间定时任务跑蒸馏扫描（两遍：增量扫捞与低置信度重试各有上限；fail-soft 不影响主链）
+- 夜间常态化：hermes cron `f3cfd9153c50`「雷达知识回流-sweep」每晚 03:45 跑
+  `~/.hermes/profiles/orchestrator/scripts/radar_knowledge_distill_sweep.sh`（两遍：增量扫捞 cap 12 ＋ retry-low cap 6；fail-soft 不影响主链）
+- 存量回填：2026-11-28 完成，53 张全部蒸馏（confidence: medium），幂等复验零待办
 - 验收：`python3 scripts/radar_knowledge_distill.py --selftest` 单次探测 LLM 通道（不写盘，失败 exit 1）；2026-11-28 已在 cron 调度器环境实跑通过
 - 晋升纪律：条目在 candidate 层待 owner review，转正后按 ROUTING 进 main/applications；快变情报内容不进 main
+- 沙箱活体判别：以 `readlink ~/hermes-docker-sandbox` 为准，目录名（lab／lab-mirror）和单个 diff 片段都不说明新旧。
+  事故留痕：`lab-mirror/hermes-docker-sandbox` 曾是 10 月中下旬起的活体目标，2026-11-26 被磁盘清理误删，
+  夜间循环从 11-26 的 10/10 域掉到 11-27 的 0/10 域；现活体 `lab/hermes-docker-sandbox` 为混合代际
+  （`domain_nightly.sh` 停在 09-21、指向不存在的 `~/.hermes/hermes-agent/venv`，循环脚本期望的是 LWB `.venv`）。
+  本层只依赖看板库与 radar_llm，不受抓取管道运行状态影响。
 
 ## archify 类 HTML 状态页验收配方（实证的通用解法）
 
@@ -239,6 +246,79 @@ docsync 原只挂在每条管线收尾（建卡后立即跑），但 worker 完�
 **⚠️ 建设期总纪律（2026-09-09 user 裁决，适用全部夜间管道设计）**：本机环境处于建设期——①高质量优先，**不激进优化 token 消耗**；②现状≠永久现状，环境缺口以「待建」视角登记 gap_register（如 TUI transcript 持久化缺失 <gap-id>、iLink 通道无探针 <gap-id>），禁止静默降级掩盖缺口；③判死参数放宽（backlog dead-letter 阈值 8 且语义=挂起待人工审查，非放弃）；④通道故障醒目告警（zcode 🔴 级），计费回退是兜底不是终点。
 
 **⚠️ 已知非阻塞项**：① `hermes update` 的 fleet_restart_pending 义务未清偿（每次 CLI 启动打良性警告；下次用户跑 `hermes update` 自然清除）；② 09-08 午后 iLink 账号级惩罚冷却（连败 16+ 次），白天 tick 退避不烧冷却，夜间低频窗口自然恢复；③ 所有脚本改动经 py_compile/bash -n 验证，<nightly-loop-repo> 与 ~/.hermes/scripts 均不在 git 管理内（沿用既有惯例）。
+
+## aiteam 域 AI 源台账（2026-12-21 用户令扩源后，9 源）
+
+- ✅ 稳定 8 源：qbitai / oschina / deepmind / arxiv(key=主雷达同名零请求复用) /
+  **ai_openai**（T1 闭源阵营一手，feed 1481 items 注意截 blocks[:30]）/
+  **ai_mistral**（T1 开源权重阵营）/
+  **ai_mit_tr**（T2 权威分析）/**ai_theverge**（T2 atom entry 形态）。hf_daily_papers 第 9 源
+  （HF API 429 限流抖动，err 空缓存可重试夜间自愈，同域名禁叠加 blog 源）。
+- ❌ 不入：ai_geekpark（站点改版 /rss 返 113B JS 空壳）、机器之心 RSS（HTML 壳）、
+  Anthropic/Meta AI 官方 RSS（全路径 404/Error，已下线）、Google Research（与 deepmind 同系重叠）。
+- 扩英文源必须同步补英文 keywords（厂商名 openai/anthropic/grok + reasoning/multimodal/benchmark）。
+
+## opencli 全域接线（2026-12-21 用户令：全域信息源+舆情用 opencli 能力/素材库）
+
+- **接线机制**：opencli 源只在主雷达 radar_fetch.SOURCES 抓取落缓存，域 spec 用
+  `('主雷达同key', 'cache:主雷达同key', '域tag')` 引用——run_fetch 的 cache: 前缀跳过远程抓取，
+  幂等复用主雷达当日缓存（unified loop 中 radar_fetch 先跑，零额外请求）。
+- **全域映射**：hack+osv_watch / pay+em_kuaixun+sina_news / data+platform+github_trending /
+  ops+hn_new / product+producthunt / aiteam+aibase_news / eda 无对口 adapter 不硬凑。
+- **舆情素材层**（digest 舆情节 _pulse_section）：36kr hot（科技媒体天然相关，Top4）+
+  zhihu hot（社会热榜，强科技词过滤后 Top3——12-05「不接主雷达」裁决语境=技术信号链，舆情层过滤后可用）；
+  weibo hot adapter 404 不接。12-05 实测台账在 radar_fetch.py SOURCES 注释区。
+- **坑**：hf models 与 hf_daily_papers 同域名叠加请求撞 429（不接，待错峰）；
+  opencli list 的 query 是位置参数（非 --query）；adapter 输出统一 `-f json`，
+  data 数组行字段映射走 fetch_opencli_stream 的 title_key/url_key/snippet_keys。
+
+## 域信号缺失投诉的定位三步（2026-12-21 aiteam「缺模型/推理/训练框架」实证）
+
+收到「某域缺某类信息」时按序查，勿先改 prompt：
+1. **查源活性**：summary 的 sources_ok/n；逐源冒烟（domain_nightly.fetch_rss_generic/特殊 fn）。
+   实证：hf_daily_papers 凌晨瞬断（模型层主源断供）+ ai_geekpark 稳死（站点改版，/rss 返 113B JS 跳转空壳；
+   /rss.xml /feed/RSSHub 路由全不可用，机器之心 RSS 同为 HTML 壳——中文 AI 媒体 RSS 面已近枯）。
+2. **查关键词覆盖面**：域 keywords 表对目标类条目的命中率（summary top_items 里 score=0 占比）。
+   实证：aiteam 原表纯应用层词，模型类条目（Gemini 发布/训练数据）全部 0 分排序退化。
+   修法：keywords 按「模型发布开源/推理框架/训练框架集群/架构效率」四象扩容（ASCII 词 word-boundary
+   可命中版本号如 'gpt'→'GPT-6.3'；复词形态要写全如 fine-tuning/fine-tuned）。
+3. **查 LLM 选取层**：llm_advice JSON 的 signals 是否覆盖该层——原料有但 LLM 不选=选取缺陷，
+   build_domain_report prompt 加硬约束（「关键信号必须覆盖技术层纵深」）。
+
+**换源纪律**：新源与既有源同域叠加会撞限流（HF blog+HF papers 同域名 429，http_get 不识别 429 页
+解析静默空——探测时要克制）；优先选 key 与主雷达一致的源（如 arXiv，key='arxiv' 零请求复用当日缓存）。
+扩 keywords 后必须用当日真实缓存干跑重打分验证（run_fetch 幂等复用源缓存，零额外抓取）。
+
+## 邮件正文与 PDF 版式纪律（移动端正文 / A4 附件）
+
+合并邮件正文组装在 nightly_digest.py build_body，HTML 渲染在 send_report_email.py build_html
+（全管道共享渲染器，单报告邮件同受益）。
+
+**正文 HTML 全内联样式，head 样式表不作唯一载体**：手机邮件客户端（QQ 邮箱/Gmail App 等）
+普遍剥离 `<head><style>`，样式全放 head=手机端裸排版。排版指令写进每个标签的 style 属性
++ viewport meta + 单列容器；head 样式只留作 PC 端增强。
+
+**python-markdown lazy continuation 坑**：段落行后无空行直接跟 `- `/`1. ` 列表或表格，
+会全部并进上一段落——粗体引导行（`**xx**：`）与列表之间、说明文字与表格之间必须空行。
+症状=信号表/列表渲染成一段带长 URL 的纯文本；先查空行再怀疑渲染器。
+
+**正文瘦身目标与截断梯度**：目标 ~3400 字（±300），再压伤内参判断密度。梯度：
+摘要 60 / 信号 why 70 / 标题 40 / 研判正文行 260 字。信号卡按标题前缀去重
+（同事件连发多条只留最新），**去重后 enumerate 重排编号**——沿用原表行号必跳号。
+研判段行数上限 8 保住行动清单条目（那是内参的行动部分，压正文先压 why 再压行数）；
+段尾截断会留悬空的「**xx**：」粗体标题行，组装时剥离（仅当其后无列表项才算悬空）。
+
+**附件 PDF 统一 A4**：三个生成器（主雷达/域/<private-domain>）CSS 必须带
+`@page { size: A4 portrait; margin: 18mm 16mm }`，body 边距交还 @page、正文 13px/行距 1.7。
+Chrome 无 @page 声明时默认 Letter 而非 A4；页尺寸验收=pymupdf 实测 page.rect=595×842pt。
+
+**移动端视觉验收**：headless Chrome 撞环境级故障（path_service FATAL 类）时改用同内核
+Edge + 显式 `--user-data-dir` 出图；390px 视口截图后**先裁右缘竖条放大判定真伪溢出再动手**——
+中英混排 break-all 断行把英文词断在行尾，形似裁切实为正常换行。
+
+**补发与核验**：改渲染逻辑后 `nightly_digest.py <date> --force` 重跑补发当日版（幂等复用源缓存；
+必须用 <nightly-loop-repo> 的 .venv python——系统 python3 缺 pymupdf）。实发核验=
+`agently-cli message +list --dir sent --limit 1` 看 from/attachments/主题。
 
 ## Related Skills
 

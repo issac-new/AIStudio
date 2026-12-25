@@ -239,8 +239,16 @@ upstream_baseline_write() {
     }
     /^<!-- <<< registry:runtimes <<</ { skip=0; next }
     !skip { print }
-  ' "$doc" > "$doc.new" && mv "$doc.new" "$doc"
-  say "✓ 已重渲 docs/upstream-baseline.md 状态表块"
+  ' "$doc" > "$doc.new" || exit 1
+  if cmp -s "$doc" "$doc.new"; then
+    rm -f "$doc.new"
+    say "✓ docs/upstream-baseline.md 状态表块已是最新"
+  else
+    mv "$doc.new" "$doc"
+    say "✓ 已重渲 docs/upstream-baseline.md 状态表块"
+    # 汇编第三卷逐字节嵌入本文件：这里变了不重灌，技能全量回归第 ⑦ 步必红（R163、R164 两轮都漏过，靠兜底才补）
+    warn "upstream-baseline.md 有变化——接着跑 bash scripts/build-compendium.sh --regen 重灌设计汇编"
+  fi
 }
 
 upstream_baseline_check() {

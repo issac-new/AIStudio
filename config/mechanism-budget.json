@@ -4,7 +4,7 @@
     "npmScripts": 56,
     "gates": 47,
     "patches": 516,
-    "scripts": 82,
+    "scripts": 83,
     "ledgers": 4,
     "zcodePatches": 21
   },
@@ -754,6 +754,14 @@
       "pairedRemovals": [
         "补丁随上游重锚日常增减、不贴死（governance-lint 的 RATCHET_LIMIT_KEYS 不含 patches 与 zcodePatches），无配对退役；838 的退役条件写在它的 series 注释：上游把登录默认落点做成可配置且本仓配置为 /app 时复扫"
       ]
+    },
+    {
+      "at": "2026-12-25",
+      "delta": "+1 script（build-sandbox-cjs：沙箱模块源码生成 CommonJS 产物）；+0 门 / +0 账本 / +0 npm scripts；limits.scripts 82→83",
+      "reason": "持续集成真沙箱用例连红三次的根因：custom/server/sandbox/exec-sandbox.js 是手维护的编译副本，源码 11-16、12-23 两次修改后没跟；测试框架与 ts-node 对不带扩展名的导入先解析 .js，门禁运行器、编排控制器、红队探测及其测试一直跑在旧实现上，12-23 的 --dev-bind 修复没进持续集成（规格 docs/superpowers/specs/2026-12-25-sandbox-cjs-artifact-parity.md）",
+      "pairedRemovals": [
+        "配对降级＝手维护的编译副本 exec-sandbox.js／.d.ts 从可独立编辑的第二份源码降级为生成物（只许由 build-sandbox-cjs 生成，字节一致性由 custom/__tests__/sandbox-cjs-parity.test.ts 锁）"
+      ]
     }
   ],
   "sunset": [
@@ -1023,6 +1031,16 @@
         "path": "custom/__tests__/l2-kit-parity.test.ts"
       },
       "note": "P217（shirudo 六轮必吸收③）：L2 钩子输出行不含 no-verify 绕过提示，变异探针已验；配对降级＝本批移除五条逃生门提示（.swarm-yuan/hooks 与 assets/hooks 字节同步）"
+    },
+    {
+      "id": "sandbox-cjs-generator",
+      "owner": "quality",
+      "reviewBy": "2027-03-25",
+      "retireWhen": "门禁框架的命令执行器不再经 createRequire 加载入库的 CommonJS 产物时（qgate 构建把沙箱模块纳入自己的编译面，或经共享包加载），生成器与两份入库产物一并退役",
+      "check": {
+        "type": "filePresent",
+        "path": "scripts/build-sandbox-cjs.mjs"
+      }
     }
   ]
 }

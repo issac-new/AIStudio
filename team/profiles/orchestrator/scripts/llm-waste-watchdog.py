@@ -6,9 +6,11 @@
      → 撞墙重试未熔断（对应审计 W1: 30天16.1万发白撞）
   S2 空烧: 近24h status=200 且 output=0 且 input>1000 的请求数 > ZERO_OUT_DAILY(默认30)
      → 白烧指纹（对应审计 W3: 3755发/104M token）
-  S3 hindsight 日预算: 近24h 任一 bank 的 llm_requests > HINDSIGHT_BANK_CAP(默认800/bank)
+  S3 hindsight 日预算: 近24h 任一 bank 的 llm_requests 付费行数 > HINDSIGHT_BANK_CAP(默认800/bank)
      → consolidation/retain 风暴（对应 10-02 反弹: 6086 次）。多 bank 时代按 per-bank 判，
        全库合计只作观测；HINDSIGHT_DAILY_CAP>0 可另开全库总闸（默认 0=关）。
+       2026-12-24 起只计付费行（provider != 'local'）——免费本地 embedding/rerank
+       0 成本，混计会把健康有机负载误判为超预算（<card-id> 定案）。
   S4 zcode 跨天常驻会话: 近24h 有会话 input+cache > ZCODE_SESSION_BUDGET_M(默认3000M)
      → goal 会话常驻重放（对应审计 W2: top1 会话 2707M/4天）
 
@@ -66,33 +68,57 @@ try:
 except Exception as e:
     check("S1/S2-ccswitch-db", False, f"读失败: {e}", "检查 cc-switch.db 可读性")
 
-# ── S3: hindsight 日预算 ──
+# ── S3: hindsight 日预算（2026-11-22 改为 per-bank 口径）──
+# 缺陷现场：阈值 800 是「单 bank 时代」定的（基线 3081 次/日 → 整改目标 ≤800）。
+# 但 ~/.hermes/hindsight/config.json 的 bank_id_template=hermes-{profile} 让每个
+# profile 各占一个 bank，实测 13 个 bank 并发（swarm 425 / aiteam 308 /
+# hack 270 / ops 174 / data 156 / pay 148 / <private-domain> 140 / product 112 / platform 86 /
+# <private-domain> 45），全库合计 3864 次而单 bank 峰值仅 425——把全库当单 bank 量，必然夜夜超标，
+# 属口径过时而非浪费（同时段 S1/S2/S4/S5 全 PASS，无风暴指纹）。
+# 现口径（2026-12-24, <card-id> 定案）：cap 按 bank 的**付费行**判
+# （COUNT FILTER provider IS DISTINCT FROM 'local'；provider=local 是免费本地
+# embedding/rerank，0 成本，占行数 ~60%——混计会把健康有机负载误判超预算）。
+# 10-02 反弹事故（6086 次/日）全为付费 LLM 风暴，付费口径检测力不变。
+# 全库合计 + bank 数只作趋势观测。若要恢复全局总闸，设 HINDSIGHT_DAILY_CAP>0。
 try:
     r = subprocess.run(
         ["docker", "exec", "hindsight-db-1", "psql", "-U", "hindsight", "-d", "hindsight", "-t", "-A", "-F", "|", "-c",
-         "SELECT bank_id, COUNT(*) FROM llm_requests "
-         "WHERE started_at >= now() - interval '24 hours' GROUP BY bank_id ORDER BY 2 DESC;"],
+         "SELECT bank_id, COUNT(*), "
+         "COUNT(*) FILTER (WHERE provider IS DISTINCT FROM 'local') "
+         "FROM llm_requests "
+         "WHERE started_at >= now() - interval '24 hours' GROUP BY bank_id "
+         "ORDER BY 3 DESC;"],
         capture_output=True, text=True, timeout=30)
     rows = []
     for line in r.stdout.strip().splitlines():
         if "|" in line:
-            bank, _, n = line.rpartition("|")
-            if n.strip().isdigit():
-                rows.append((bank.strip(), int(n)))
+            parts = line.split("|")
+            if len(parts) >= 3 and parts[-1].strip().isdigit() and parts[-2].strip().isdigit():
+                bank = "|".join(parts[:-2])  # bank_id 理论无 |，仍防御
+                rows.append((bank, int(parts[-2].strip()), int(parts[-1].strip())))
+    # 2026-12-09: 空结果 ≠ 故障。DB 容器重建/服务停摆后 24h 窗口内 0 条请求是
+    # 合法状态（0 请求必然 0 超 cap）；只有查询本身失败（rc!=0/stderr 非空）
+    # 才判 FAIL。原逻辑「空结果=FAIL」在服务恢复后夜夜误报。
+    if r.returncode != 0 or r.stderr.strip():
+        raise RuntimeError(f"查询失败 rc={r.returncode} (stderr={r.stderr.strip()[:120]})")
     if not rows:
-        raise RuntimeError(f"空结果 (stderr={r.stderr.strip()[:120]})")
-    total = sum(n for _, n in rows)
-    worst_bank, worst_n = rows[0]
-    over = [f"{b}={n}" for b, n in rows if n > HINDSIGHT_BANK_CAP]
-    per_bank_ok = not over
-    total_ok = HINDSIGHT_DAILY_CAP <= 0 or total <= HINDSIGHT_DAILY_CAP
-    check("S3-hindsight-budget", per_bank_ok and total_ok,
-          f"近24h 单bank峰值 {worst_n} @{worst_bank} (阈值 {HINDSIGHT_BANK_CAP}/bank); "
-          f"全库合计 {total} 次 / {len(rows)} bank"
-          + (f"; 超限 bank: {', '.join(over[:5])}" if over else "")
-          + (f"; 全局总闸 {HINDSIGHT_DAILY_CAP} 触发" if not total_ok else ""),
-          "单 bank 超限=该 bank 的 retain/consolidation 风暴: "
-          "按小时×operation 分组定位触发源；批量同步日预期超限需豁免记录")
+        check("S3-hindsight-budget", True,
+              "近24h 0 条 llm_requests（服务静默期，0 请求 0 超 cap）", "")
+        rows = None
+    if rows is not None:
+        total = sum(t for _, t, _ in rows)
+        total_paid = sum(p for _, _, p in rows)
+        worst_bank, worst_total, worst_paid = rows[0]
+        over = [f"{b}={p}" for b, _, p in rows if p > HINDSIGHT_BANK_CAP]
+        per_bank_ok = not over
+        total_ok = HINDSIGHT_DAILY_CAP <= 0 or total_paid <= HINDSIGHT_DAILY_CAP
+        check("S3-hindsight-budget", per_bank_ok and total_ok,
+              f"近24h 单bank付费峰值 {worst_paid} @{worst_bank} (阈值 {HINDSIGHT_BANK_CAP}/bank); "
+              f"全库付费 {total_paid} / 总行 {total} 次 / {len(rows)} bank"
+              + (f"; 超限 bank(付费): {', '.join(over[:5])}" if over else "")
+              + (f"; 全局总闸 {HINDSIGHT_DAILY_CAP} 触发" if not total_ok else ""),
+              "单 bank 付费行超限=该 bank 的 retain/consolidation 风暴: "
+              "按小时×operation 分组定位触发源；批量同步日预期超限需豁免记录")
 except Exception as e:
     check("S3-hindsight", False, f"查询失败: {e}", "检查 hindsight-db-1 docker 容器")
 
