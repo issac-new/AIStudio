@@ -6,7 +6,11 @@ boardless `kanban list`，sim CLI 无板形态是状态相关空态——垫片�
 import json, os, stat, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 
-REAL = "/Users/cuishi/lab/ncwk-sim-mux/bin/hermes-sim"
+# SIM 根解析与 mx-lib 拓扑常量段同序：env（AIPAY_SIM_ROOT）优先，缺省回落本机 NVMe 挂载位
+# （与 mx-sim-gateway-service / mx-prelaunch-check 同形）。换机、迁移或并行多套 SIM 只设
+# 该 env，不改本文件。
+SIM_ROOT = os.environ.get("AIPAY_SIM_ROOT") or "/Users/cuishi/lab/ncwk-sim-mux"
+REAL = os.path.join(SIM_ROOT, "bin", "hermes-sim")
 CACHE = "/tmp/hermes-shim-cache." + str(os.getuid())
 
 def run(args):

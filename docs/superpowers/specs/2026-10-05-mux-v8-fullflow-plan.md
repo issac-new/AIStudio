@@ -40,7 +40,7 @@ AIStudio 是一个让 AI 像一家软件公司一样干活的桌面工作台。�
 
 ### 词表
 
-读这份方案前，认识三十五个词：
+读这份方案前，认识三十九个词：
 
 | 词 | 一句话解释 |
 |---|---|
@@ -79,6 +79,10 @@ AIStudio 是一个让 AI 像一家软件公司一样干活的桌面工作台。�
 | PEMM | 流程成熟度模型（哈默）：5 流程能动因素+4 企业能力，各按 P0-P4 自评，短板决定论算总体；变革前后对比用趋势线 |
 | 端到端链路 | L3 流程的驱动/支撑关系枚举成路径（起点=无上游、终点=无下游）；孤岛/断头/环路三态检测 |
 | 流程架构治理同步 | 推演程序（simharness aipay-scenario.sh）retro 步 G6 治理证据族三导出（清单/体检/对标）+复盘模板「流程架构治理」小节（六维度表）+机械核对判据第 11 条；方案 §2.6 第 11 条为契约正本 |
+| 超管（平台超级管理员） | studio 里权限最高的一类账号。自路由政策默认拒绝两批起，邀请建号、注册表写入、运行时自证、推演启停等写面只对超管开放；推演主持方（director）经 `studio_login` 用 admin 身份换取超管令牌，员工账号拿不到，被拒属设计行为（§5.21 第 8 条） |
+| 纯净源 / 宿主源 | 推演给 agent 供给源码的两个来路。纯净源是从仓内 `vendor/hermes-agent` 基线导出、再按补丁序列打补丁的树（开关 `HERMES_AGENT_SRC_PRISTINE=1`）；宿主源是直接取宿主安装树的快照（§5.17 第 2 条、§5.21 第 16 条） |
+| 可贴性 | 一枚补丁在当前基线上贴得上，或者内容已经在位。基线换版后补丁上下文漂移会贴不上，所以每次换版都要重新核对（§5.21 第 1 条） |
+| 证据三态 | 观测信号接口对「读数有没有证据」的自述：`collected` 是采到了，`measured_zero` 是采到了且确实是零，其余是读不到。报告只在采到时画数（§5.21 第 11 条） |
 
 **这份方案怎么读：像看一部纪录片。**
 - 主线=§2.4 的七幕旅程：一张需求单怎么流过这家公司（序幕搭台→需求上锁→分析→设计与排期→并行生产→发布验收→复盘交付）。
@@ -95,7 +99,7 @@ AIStudio 是一个让 AI 像一家软件公司一样干活的桌面工作台。�
 > - 术语：产品面与推演域术语以总述词表为单一事实源。
 > - 文风验收线：正文散文长句清零（保留主句+必要参数括注形态），表格枚举与冻结面步条为公文合法保留形态。
 
-> **运行基面（2026-12-06 状态同步）**：推演执行基线随仓内 vendor 基线进位至 hermes-agent v0.23.6／hermes-studio v0.8.39（驾驶舱 0.8.39-studio.1）／zcode 4.0.0（v0.23.6 换血 2026-12-03 完成，spec `2026-12-02-tech-ledger-latest-compat`；studio v0.8.39 进位 2026-12-06 完成，529 枚 series＋17 枚 zcode-patches 净基线全量重放零失败、重注入幂等二连＋noop 哨兵过，spec `2026-12-06-tech-ledger-refresh-studio-v0839`；整体包本发版批进位 v1.0.26-overlay）。宿主 `~/.hermes/hermes-agent` 已同日切 v0.23.6 并完成覆盖层收敛部署（38 补丁零失败重放＋部署面 33 保留差异逐项定性完成，spec `2026-12-03-host-upgrade-v0236`）——H-1 已解决；`HERMES_AGENT_SRC_PRISTINE=1` 开关保留（mx-setup 从本仓基线导出纯净树再打补丁，§5.17 第 2 条），宿主源与仓内基线一致后仍建议走快照供给，不直连宿主活体树。SIM 实体环境维持 2026-11-18 归档轮拆除态；重建入口 `mux/mx-setup.sh`（agent 供给部署与 config 幂等盖章自带），run33 开跑前按本批条款重建。模型车道：cc-switch hermes 车道故障转移队列终态 CGLM 主／xglm 死钥待换／SGLM fallback（§5.18 第 2 条；mx-setup 4f 供给我检）。**Matrix 通道锚五件套铁律（2026-11-29 凌晨定谳，§5.19 第 1 条）**：pm 代际环境重建后必须 uv 全量注入 matrix 锚五件再起网关。SIM_ROOT 已外移 NVMe（符号链接保路径，写入面转 NVMe）。本文以下条款为重建后运行规则，不因拆除失效。
+> **运行基面（2026-12-24 状态同步）**：推演执行基线随仓内 vendor 基线进位至 hermes-agent v1.1.0（提交 `064c0c9df2d`）／hermes-studio v0.8.48（驾驶舱载体 0.8.48-studio.1）／zcode 4.2.0（`82a618d4`）／整体包 v1.0.36-overlay（hermes-agent 换血 2026-12-24 完成，spec `2026-12-24-vendor-upgrade-agent-v1100`；studio 进位 2026-12-22 完成，spec `2026-12-22-tech-ledger-refresh-studio-v0848`；zcode 同步 2026-12-08 完成，spec `2026-12-08-zcode-420-sync-tar-fix`；本段状态同步 spec `2026-12-24-design-sim-plan-program-sync`）。补丁序列现状：`patches/series` 516 枚（agent 121、studio 395）加 `zcode-patches/series` 21 枚，重放读数以台账 `vendor/VENDOR.md` 为准。宿主 `~/.hermes/hermes-agent` 安装树已切 v1.1.0，但宿主树里补丁 803、410、604 的内容不在位（宿主补丁登记脚本自 2026-12-22 起未改）。这属于宿主覆盖内容滞后，本批只通报不处置，挂账见 spec `2026-12-24-design-sim-plan-program-sync` 第 N11 项。`HERMES_AGENT_SRC_PRISTINE=1` 开关保留（mx-setup 从本仓基线导出纯净树再打补丁，§5.17 第 2 条），宿主源与仓内基线一致后仍建议走快照供给，不直连宿主活体树；滞后未消除期间开跑用纯净源，判据见 §5.21 第 16 条。SIM 实体环境维持 2026-11-18 归档轮拆除态；重建入口 `mux/mx-setup.sh`（agent 供给部署与 config 幂等盖章自带），run33 开跑前按本批条款重建。模型车道：cc-switch hermes 车道故障转移队列终态 CGLM 主／xglm 死钥待换／SGLM fallback（§5.18 第 2 条；mx-setup 4f 供给我检）。**Matrix 通道锚五件套铁律（2026-11-29 凌晨定谳，§5.19 第 1 条）**：pm 代际环境重建后必须 uv 全量注入 matrix 锚五件再起网关。SIM_ROOT 已外移 NVMe（符号链接保路径，写入面转 NVMe）。本文以下条款为重建后运行规则，不因拆除失效。
 ## 一、方案目标
 
 > **本部分导读**：回答「为什么考、考什么、考不过的边界在哪」。先立三条总原则（§1.1），说明执行形态的终态方向（§1.1.1）与环境纪律（§1.1.2）。然后是要验证的三条假设（§1.2）、做完后应具备的能力清单（§1.3）、明确不考的内容（§1.4）与产品愿景双态声明（§1.5）。
@@ -469,7 +473,7 @@ graph TB
 **步 3｜登录**
 
 **这步做什么**：登录 AIStudio 工作台，两种方式。
-- 默认 matrix 账号免密自动登录（凭 gateway 已配置通道）。
+- 默认 matrix 账号免密自动登录（凭 gateway 已配置通道）。自动登录所用的端点（`/api/matrix/gateway-credentials`）的取证只证端点在位：登录会话软闸上线后，不带令牌的请求只回元数据，不当作契约证明（§5.21 第 15 条）。
 - 也可登录页用 matrix 地址+账号+密码登录。
 
 **操作指引**（驱动脚本按此执行，源=aipay-scenario.sh；人读操作路径同此）
@@ -1060,7 +1064,7 @@ graph TB
 | 16 | ③分析设计·任务分解（/app/stage/design?tab=tasks）主卡归档 |
 | 17 | ③分析设计·排期（/app/stage/design?tab=schedule）排期计划；DEV-* 时间窗口+依赖链 |
 | 18 | IDE 工作区（/app/ide?task=:id）：任务简报「任务工作区」「任务会话」两块；文件树/终端/记忆跟随任务根；运行监控在④开发·质量与测试或全流程推演·运行监控 |
-| 18b | 目标运行时验证面：POST /api/hermes/runtime-verify/miniprogram（微信开发者工具自动化通道编译+启动+首帧，runtime-proof 记录+探针 health）——G3⑦ 前端工程类判据的产品生产面 |
+| 18b | 目标运行时验证面：员工用 miniprogram-automator（小程序自动化工具）直跑，编译、启动、取首帧，runtime-proof 记录随分支提交；产品端点 POST /api/hermes/runtime-verify/miniprogram 自路由政策默认拒绝两批起仅超管可调，不作为员工通道（§5.21 第 7 条）——G3⑦ 前端工程类判据的产品生产面 |
 | 19 | ④开发·看板（/app/stage/build?tab=board）qi 板测试卡；独立测试报告入仓，G4 在④开发·质量与测试页签 |
 | 20 | ⑤验收·G5 审批（/app/stage/accept?tab=g5）：七项检查+人工批准留痕（approved.events）；并行评审编排器可拆腿 |
 | 21 | ⑤验收·需求追溯（/app/stage/accept?tab=trace）：AC 逐条判定链与验收书 |
@@ -1228,7 +1232,7 @@ graph TB
 
 13. **技能产出 Grader 环**：评估对象＝spec §19 测试设计段。S0 机械结构四判（MAET 四路径行、路径类型列、GWT 列、§19.3 checklist 非空）零判定费先判；S1 语义四维（MAET 完备性、GWT 具体性、边界覆盖、断言可验证性）经 AskFn 打分，问句只含 spec 文本、不携带期望答案。基线快照 append-only，按 run 对比通过率 delta。fail-open：ask 不可用或熔断时 S1 全维 unknown；S0 全过而 S1 全 unknown＝CONDITIONAL（非 PASS）。产品面＝/app/eval 技能评估页签；端点 `POST /api/eval/skill-grade`。消费位：报告证据八「技能评估」行（本轮无 §19 工件则如实 no_data），不进 G4-E 判据。
 
-边界（如实登记）：本条为运行时评测口径的机制契约，计入测试报告评测节与产品成效呈现（§5.4.4 成效口径三）。六道关卡判据不变；G4/G5 按 §5.3 增补评测子门，六闸名称不变。QPS 压测判据=峰值×2 持续 ≥30s 错误率 <1%＋达成 ≥90%＋p99 ≤2×p50；TTFT 未采到真实会话首 token 时延即如实列证据缺口。
+边界（如实登记）：本条为运行时评测口径的机制契约，计入测试报告评测节与产品成效呈现（§5.4.4 成效口径三）。六道关卡判据不变；G4/G5 按 §5.3 增补评测子门，六闸名称不变。QPS 压测判据=峰值×2 持续 ≥30s 错误率 <1%＋达成 ≥90%＋p99 ≤2×p50；TTFT 未采到真实会话首 token 时延即如实列证据缺口。另登记两处读数消费位：判官终审（两路独立初审有争议时交终审仲裁）与评分波动统计（规格 `2026-12-18-taobao-ai-native-rd-absorption`）；评测运行的 Outcome 引用与同卷成本比较（规格 `2026-12-07-outcome-eval-evidence-binding`）。两处都只登记读数，不进判据，不新增探测组。
 
 #### 2.6.4 运行优化面（三挡调优与经验受控注入）
 
@@ -1317,7 +1321,7 @@ graph TB
 | 3 | 线上证据回填 | `POST /runs/:id/live-evidence`；QPS 数据源=`mx-load-probe.py --json` | G4-E；未回填如实 no_data |
 | 4 | 发布门台账 | `POST/GET /api/hermes/sim/release-gate` → `evidence/release-gate.jsonl`（run/decision/actor/ts） | 步 20 G5 通过；报告证据九；审计查 16 |
 | 5 | UAT 判定台账 | `POST /api/hermes/sim/uat-verdict`、`GET /api/hermes/sim/uat-verdicts` → `evidence/uat-verdicts.jsonl`（逐条 AC 三态） | 步 21；报告证据九；审计查 16 |
-| 6 | 观测信号与基线告警 | `GET /api/harness/obs-signals` 与 `/api/harness/obs-alerts`（请求量/token/TTFT/429/工具失败；四类漂移） | 步 24 快照；报告证据九；复盘读数表 |
+| 6 | 观测信号与基线告警 | `GET /api/harness/obs-signals` 与 `/api/harness/obs-alerts`（请求量/token/TTFT/429/工具失败；四类漂移）；响应带证据状态 `evidenceStatus` 与原因码 `reasonCode`，状态不是 `collected` 或 `measured_zero` 时，报告该行写「读不到」并带原因码，不画零值；`measured_zero` 是实测为零，照常画数（§5.21 第 11 条） | 步 24 快照；报告证据九；复盘读数表 |
 | 7 | 评审治理与改进实验 | 生命周期与证据链见 §2.6.15／§2.6.16；读数 `GET /api/review/gov/metrics`、`GET /api/harness/workbench/overview` 与 `/experiences` | 步 24 快照；报告证据九 |
 
 > 本节只登记读数端点与消费位；评审治理生命周期与改进实验证据链的完整机制见 §2.6.15／§2.6.16。
@@ -1420,7 +1424,7 @@ G6 验收判据不变（本节是消费面增量，不是新闸）；从 run23 �
 
 - **治理姿态（governance posture）**：按 profile 对照「已声明的期望」与「实际生效值」，三态灯 governed／partial／bare；未声明的键按 bare 计（不等于关闭），偏差逐项列出。产品面＝⑥治理·治理姿态（/app/stage/govern?tab=posture）与 `GET /api/governance/posture`；紧急停止 `STOP-ALL` 为总闸。与 §1.5「推演姿态（run posture）」同名不同物：前者是产品运行配置的生效值对账，后者是本轮推演的代偿政策。
 - **主动性两轴**：横轴 L1-L5＝「谁定义问题」（人定义→AI 提议→AI 定义人确认→AI 定义例外上报→AI 自主定义）；纵轴五档＝「做到哪一步」（只建议→草稿→执行待批→执行后报→自主执行）。两轴组合成派单与执法的第四级策略源（工具瀑布在权限档之后读取），违规形态含 `proactivity-inform-only`／`draft-cap`／`goal-drift`；产品面＝⑥治理·主动性两轴（只读投影，编辑入口回①搭建·环境与资产）。
-- **推演消费位**：步 23 审计意见书引用姿态偏差清单与主动性越界事件；步 24 复盘读数表列「姿态灯分布／主动性两轴分布／越界处置数」。不进六闸判据；姿态 bare 或主动性越界本身不构成 FAIL，只作治理读数与问题单来源。
+- **推演消费位**：步 23 审计意见书引用姿态偏差清单与主动性越界事件；步 24 复盘读数表列「姿态灯分布／主动性两轴分布／越界处置数」。不进六闸判据；姿态 bare 或主动性越界本身不构成 FAIL，只作治理读数与问题单来源。另登记两处读数消费位：判断负载读数（`GET /api/harness/approval-oversight`，给出每日人审需求与拒绝量、按规则与工具的集中度、积压时长）与需求自主完成率读数（`GET /api/harness/requirement-autonomy`，按发起会话与看板任务两种口径并排给出，并判所处阶段）。两处都只登记读数，不进判据，不新增探测组（规格 `2026-12-19-agent-scaling-org-redesign-absorption`、`2026-12-19-taobao-requirement-autonomy-absorption`）。
 
 #### 2.6.14 审计质量：安全审计与长程可信
 
@@ -2298,8 +2302,8 @@ G1(5min) → 派发(2min) → 最慢模块分析(45min) → 该模块 G2(15min) 
 |---|---|---|
 | G1 需求上锁 | ①逐条 AC 可机械化判定（≥3，禁空话）②范围外清单③影响面（模块/接口/数据）④涉敏评估（涉敏出 ISO27001 摘要）⑤两轮不齐不得开工 | freeze 文件四要素+AC 编号清单 |
 | G2 架构治理评审 | ①设计五要素（背景/方案/接口/数据/风险）②爆炸半径排查（对照三清单）③验证计划前移④备选方案≥2 且有取舍⑤历史偏差硬性拦截（命中项已显式回应；检索由分组记忆与问题台账面执行） | 评审记录结构化留痕+检索结论 |
-| G3 编码门禁 | ①无设计不编码②需求-代码-测试一一对应③pay-core≥8/其余≥6 全绿④金额分 int64⑤渠道本地 mock⑥testlog 随分支脚本实际核验⑦**前端工程类交付目标运行时可运行**：真实开发者工具自动化通道编译+启动+首帧，runtime-proof（launchOk/screenshot/checkedAt）随分支提交，产品能力=POST /api/hermes/runtime-verify/miniprogram（单测全绿不等于可运行——run14 教训：小程序网络层无基址注入，单测测不到）⑧写入关卡标志 g3_code_pass | DEV 分支+testlog+runtime-proof+标志写入时间戳 |
-| G4 独立验证 | ①测试者≠写码者②缺陷报→修→验全关③只认本轮记录④测试报告六要素⑤执行输出证明实际执行⑥实跑 commit 与基线同祖⑦**跨模块契约测试**：服务应用↔核心模块接口双向实测（方法名/参数形态/返回形状；被消费接口逐条契约用例；测试未执行=缺陷非声明态——run14 实锤 merchant-api↔pay-core 漂移漏网）；**判据 17 执法器**=报告审计器机械检查测试报告含「契约用例」清单（缺失即 FAIL，run 编号 20261102 起适用——run24 实锤：模板已立法而审计器从未检查，G4 通过但报告全文零契约用例）⑧前端工程类运行冒烟（真工具首帧，与 runtime-proof 同源）⑨**评测子门 G4-E**：评测运行+红队（良性误报 ≤20%）+评估器三角（裁判离线不得有 S1 判词）+能力维度覆盖（0/7 记 gap）+集锚点（漂移判 FAIL）；PASS 置 g4_eval_pass，GAP 记录缺口并放行，FAIL 不置 g4_pass；⑩增线上证据回填与失败样本处置链（未关项只记问题单，不改 G4-E 三态）；⑪**新能力探测十七组**：`capability-probes.json` 在场且 `failed=0`，负例全红（判据见 §5.11；2026-11-04 起由驱动 testpass 步自动生成——failed>0 即 g4_pass 不置位，不靠报告期追认） | 测试报告+契约用例清单+commit 回填关联卡+eval-summary.json+remediations.json |
+| G3 编码门禁 | ①无设计不编码②需求-代码-测试一一对应③pay-core≥8/其余≥6 全绿④金额分 int64⑤渠道本地 mock⑥testlog 随分支脚本实际核验⑦**前端工程类交付目标运行时可运行**：真实开发者工具自动化通道编译+启动+首帧，runtime-proof（launchOk/screenshot/checkedAt）随分支提交，由员工用 miniprogram-automator 直跑取证，产品端点 POST /api/hermes/runtime-verify/miniprogram 仅超管可调、不作为员工通道（§5.21 第 7 条；单测全绿不等于可运行——run14 教训：小程序网络层无基址注入，单测测不到）⑧写入关卡标志 g3_code_pass | DEV 分支+testlog+runtime-proof+标志写入时间戳 |
+| G4 独立验证 | ①测试者≠写码者②缺陷报→修→验全关③只认本轮记录④测试报告六要素⑤执行输出证明实际执行⑥实跑 commit 与基线同祖⑦**跨模块契约测试**：服务应用↔核心模块接口双向实测（方法名/参数形态/返回形状；被消费接口逐条契约用例；测试未执行=缺陷非声明态——run14 实锤 merchant-api↔pay-core 漂移漏网）；**判据 17 执法器**=报告审计器机械检查测试报告含「契约用例」清单（缺失即 FAIL，run 编号 20261102 起适用——run24 实锤：模板已立法而审计器从未检查，G4 通过但报告全文零契约用例）⑧前端工程类运行冒烟（真工具首帧，与 runtime-proof 同源）⑨**评测子门 G4-E**：评测运行+红队（良性误报 ≤20%）+评估器三角（裁判离线不得有 S1 判词）+能力维度覆盖（0/7 记 gap）+集锚点（漂移判 FAIL）；PASS 置 g4_eval_pass，GAP 记录缺口并放行，FAIL 不置 g4_pass；⑩增线上证据回填与失败样本处置链（未关项只记问题单，不改 G4-E 三态）；⑪**新能力探测十九组**：`capability-probes.json` 在场且 `failed=0`，负例全红（判据见 §5.11；2026-11-04 起由驱动 testpass 步自动生成——failed>0 即 g4_pass 不置位，不靠报告期追认） | 测试报告+契约用例清单+commit 回填关联卡+eval-summary.json+remediations.json |
 | G5 发布准出 | ①测试证据挂卡②构建同 commit 可复现③依赖无新增④回滚具体化（数字阈值+命令级+72h 观察窗）⑤灰度三档各档观察期⑥发布说明面向用户收益⑦HumanGate 批准可反查；⑧G4-E 已过或 gap 已登记（g4_eval_pass/g4_eval_gap 二选一）；判词只认评审卡结构化字段；FAIL 即冻结；⑨发布门台账 append-only（台账与评审卡不一致以评审卡为准） | 七项结论行+评审卡 body+批准事件+eval-summary.json+release-gate.jsonl |
 | G6 复盘 | ①三段式②行动项四要素③治理度量实测④问题单 100% DISP 回写⑤经验入分组记忆库；⑥闸键=`retro_done`（步 24），`report_done` 只作步 26 完成键 | 复盘文档+治理报告+台账+gate 键 retro_done |
 
@@ -2807,7 +2811,7 @@ G1(5min) → 派发(2min) → 最慢模块分析(45min) → 该模块 G2(15min) 
 - 规范符合性抽查：对照 §5.8.3 映射表逐族抽一项。
 - 豁免台账核对：每条豁免五字段齐（对象/规则/理由/审批人/日期）；理由空=无效豁免。
 - 资金相关变更双人复核记录（不相容岗位分离——银监发〔2014〕40 号口径）。
-- 涉敏单支付红线对账：敏感认证数据零存储/传输加密/日志零卡号，三条逐条给结论。
+- 涉敏单支付红线对账：敏感认证数据零存储/传输加密/日志零卡号，三条逐条给结论；安全用例计数为 0 时结论写「待核（随 G5 复核）」而不写「在案」，值守遇「待核」不计缺陷（§5.21 第 14 条）。
 
 准出·过程证据：
 - 抽样方法声明：抽了什么、按什么规则、覆盖多少。
@@ -2961,7 +2965,7 @@ run25（20261102-v8-run25，11 小时 04 分、六闸全过）收尾阶段暴露
 | 16 | Always-on 账面（2026-11-17 组） | run-outcome 账本/stats（total=0 时 `silenceShare=null` 不猜数）；outbox 只读端点＋backlog 读数 | 词表外 runKind→400（校验先于落账）；非法 recipient→400（校验先于入队＋零痕迹复核）；dispatch 类 POST 不探（会真派发通知） |
 | 17 | kanban 行级版本（2026-11-17 组；2026-11-26 读面扩列清偿） | 任务列表形状断言：version/verification 两列已进 CLI JSON 读面（补丁 793）——在场即断言数值形状；单测环境不挂 vendor 路由时 skip-safe 如实取证 | `expectedVersion=-1` 提交 complete→409 `version_conflict`（构造性永不匹配，事务回滚）＋拒后卡面状态未变复核；无在册卡 skip-safe |
 | 18 | sim-product 产品面（2026-11-26 组；路线图 P1/P2/P3 重建端到端载体） | `GET /api/sim/scenarios` 回 `{available,scenarios:[{name,roster?}]}`（注入 `SIM_SCENARIOS_ROOT` 后 available:true 且数组非空；缺席时 available:false 同样如实）；`GET /api/sim/capture-plan` 回 `{available,plan[]}` 四态投影（词表 page/none/repo/file 内）；`GET /api/simrun/supervisor/status` 回 `{ts,state,events[]}`（state.enabled 布尔；disabled 须带 reason） | ——（三面只读投影无拒绝语义，组 5/6/7 先例） |
-| 19 | l034-faces（2026-12-03 组；语义详见 §5.20 第 1-3 条） | `GET /api/harness/sim-launch/status` 回 `enabled` 布尔＋`lastStopAudit` 字段在位（未启用态如实：lastStopAudit=null、running=false，不伪造审计）；`GET /api/harness/friction/discover?source=studio` 回 `ok:true`＋`available` 布尔——available:true 时 `rows` 数组＋`total` 数值，源缺席 available:false 带 note 降级不伪造空干净 | 未启用/无运行时 `POST /api/harness/sim-launch/stop` 必须拒止（403/409＋`ok:false`，停止不静默成功）；`friction/discover?source=bogus` → 400 `invalid_source` |
+| 19 | l034-faces（2026-12-03 组；语义详见 §5.20 第 1-3 条） | `GET /api/harness/sim-launch/status` 回 `enabled` 布尔＋`lastStopAudit` 字段在位（未启用态如实：lastStopAudit=null、running=false，不伪造审计）；`GET /api/harness/friction/discover?source=studio` 回 `ok:true`＋`available` 布尔——available:true 时 `rows` 数组＋`total` 数值，源缺席 available:false 带 note 降级不伪造空干净 | 未启用/无运行时 `POST /api/harness/sim-launch/stop` 必须拒止且按双令牌判读（§5.21 第 9 条）：主负例用超管令牌探，要求 403/409＋`ok:false` 且错误文案不是路由守卫的「需要平台超级管理员权限」，停止不静默成功（有在跑的运行时时超管的停止会真停，不发请求、如实记跳过）；对照负例用员工令牌探，要求被路由守卫拒；`friction/discover?source=bogus` → 400 `invalid_source` |
 
 **准出规则**：`capability-probes.json` 必须在场，`failed=0`；任一负例转绿（本该拒的放行了）即判 G4 不通过——负例是这些能力的存在理由，负例失效等于能力失效。十九组里第 4 组若无真实证据台账、第 9 组若无带 project_id 的未终结项目、第 17 组若无在册卡，允许只跑可得例并在报告写明缺省理由，属如实缺省而非跳过。**生产方**：testpass 步驱动自动执行（2026-11-04 接线；此前立法无生产方、每轮证据缺席），退出码非 0 → `g4_capability_blocked`＋g4_pass 不置位。
 
@@ -3015,7 +3019,7 @@ run30 后五个产品批（52ec7f384 proactive 清偿／950655d05 超级智能�
 2. **proactive 三端点探针**（§5.11 表组 15）：earned-autonomy/apply 只做保证被拒负例（缺 profile→400、冷启动 hold→409 `no_tighten`，非破坏零写入）；lineage 三源聚合形状（sources＋未覆盖面声明在位）；standingagenda `?cardId=` 卡级过滤生效。
 3. **complete 语义新口径（批二）**：行级乐观锁 expected_version CAS 不匹配 409 `version_conflict`、卡级 verification 三档不满足 fail-closed 拒完成（判定器异常也拒）——组 17 探针负例证 CAS 能力（正例受读面断点限制：version/verification 两列未进 `_TASK_DICT_FIELDS` CLI JSON 序列化面，客户端无法从 REST 构造 expected_version，读面扩列挂账下批补丁）；**run31 任务书不强制 verification 档位卡**（验收环不叠加二次验证依赖，档位卡活体留 run32 可选标定）；值守与审计判读「旧快照写回 409」为新正确行为不计缺陷。
 4. **LoopForge 完成判读口径**：graph 面 archived 不算成功（DONE_STATUSES 收窄）、DryRun 仅显式 shadow 可注入、不可执行节点 422 稳定码、pinned run 缺快照 fail-closed；RunSpawner/ShadowRunner 维持 legacy-unpinned 兼容态。run31 缺省 preset 派发（§5.14 第 6 条），判读遇 409/422 稳定码按新语义解读。
-5. **Ekko autoinject 影响面（补丁 780）**：fleet 托管 MCP 装配从「整份早退」改「逐服务合并」——开跑后抽 1 个 profile 取证 api/browser/use/interaction 四服务齐备（配置或 studio 日志证据）；缺件记问题单不静默。
+5. **Ekko autoinject 影响面（补丁 780）**：fleet 托管 MCP 装配从「整份早退」改「逐服务合并」——开跑后抽 1 个 profile 取证六项托管服务齐备，即 api、browser、use、interaction、plugins、devices（上游 v0.8.47 起由四项扩为六项，devices 是设备互联工具集，§5.21 第 10 条），证据取配置或 studio 日志；缺件记问题单不静默。
 6. **studio preload 安全加固入仓**（S-L2 JWT 预载 fail-closed＋G-004 访问遥测 fail-open，批 `fix/sim-studio-preload-hardening`）：preload 件入仓＋幂等供给，fresh 环境 mx-up 自愈不再砖死；mx-lib 属机制面，digest 变化须重烧或合规豁免（run31 实走 WAIVED 通道清偿）。
 7. **数字总账 §C 随批进位**（v0.8.21／3.18.2／v1.0.16 族，核实日 2026-11-17）＋VENDOR.md zcode 台账行补正（merge 撤出漏入第四次清偿）——数字滞后是设计复盘「补账抬位」的载体面清偿。
 8. **N31 台账终局回写（已清账）**：N31-4（WAIVED 通道清偿，digest 2b242687、豁免 02:21 留档）＋N31-5（开跑窗内）已清偿；N31-1/2/3 终局对账见 `2026-11-18-run31-full-retrospective.md` §四（N31-2a 部分归零——新现 g3-local-gate-missing 6 起 ISSUE、g4-contract-breaking 9 起 ISSUE（12/10 为 ISSUE+DISP 总提及口径）；N31-3 警告生效未复现）。
@@ -3073,3 +3077,24 @@ run32 首段（2026-11-28 23:14 启动）遭遇模型车道双层故障与 SIM_R
 2. **/stop 只读 audit 判据**：停止返回体 audit＝停止前后 ps 快照差集找残留子进程；采集失败 `available:false` 不判干净；SIGKILL 后 10s 补审计写 lastStopAudit。值守巡检可用 `audit.residual` 替代盲 ps 扫描。
 3. **摩擦候选发现**：`GET /api/harness/friction/discover` 人触发形态（零模型零写盘）；源缺席 available:false（读模型降级，不伪造空干净）；分数只置顶不是质量结论；面板「找出可疑会话」为界面入口。
 4. **部署冒烟命令表探针**：deploy-agent-runtime 部署后冒烟从 import 可导入下探到命令表逐命令 handler 解析，缺一即 failed 整批回滚（import 通过≠可服务，run_busy 旧命令表事故根治）；探针不适用（上游改名致属性缺失）降级放行，不因重构误杀合法部署。
+
+### 5.21 run33 开跑前吸收条款（2026-12-24 立；run33 开跑前生效）
+
+上一次同步是 2026-12-06（提交 `7566327310`），此后 83 个合并批合入主干，hermes-agent 由 v0.23.6 到 v1.1.0、studio 由 v0.8.39 到 v0.8.48、zcode 由 4.0.0 到 4.2.0；按「会改变推演中 agent 实际遭遇的运行时行为、推演程序的运行前提或判读口径」筛选后吸收为十六条（spec `2026-12-24-design-sim-plan-program-sync`）：
+
+1. **推演专用补丁随基线重锚与可贴性把关**：补丁 643（`patches/643-agent-mautrix-darwin-ungate.patch`，让 macOS 装上不带加密依赖的 Matrix 库）按 v1.1.0 重新生成，因为上游把加密相关依赖拆进 `matrix-e2ee` 分组，`matrix` 分组首行改为裸的 `mautrix==0.21.2`。把关测试 `simharness/tests/sim-baseline-sync.test.sh` 对 `_rt` 清单里不在 `patches/series` 的补丁逐枚对仓内注入态树做只读试贴，已知缺口以显式豁免条目登记并带到期条件。上游 v1.0.0（2026-12-08 进仓）起 `matrix` 分组首行就是裸 mautrix，643 从那时起贴不上；run32 之后推演实体环境没有重建，所以问题一直没暴露。
+2. **纯净源供给的覆盖层镜像与回灌次序**：补丁 604 的一段落在上游新建的 `hermes_cli/kanban_db_context.py`，在纯净树上贴不上。覆盖层补 `runtime/gateway/platforms/api_server.py` 与 `runtime/hermes_cli/kanban_db_context.py` 两面镜像，并登记进运行时清单。回灌源在纯净源下只取覆盖层，在宿主源下先取宿主树，宿主树不含补丁内容时再取覆盖层；程序用来识别「语义已在位」的标记 `HISTORY_CAP` 以子串误命中基线里的 `_READ_HISTORY_CAP`，这一事登记挂账，本批不改标记匹配。
+3. **派单层缺省进 launchd 环境段**：`KANBAN_UNMARKED_TIER` 写进 `gateway_env`（`simharness/mux/mx-sim-gateway-service.sh`），取值 `${MX_KANBAN_UNMARKED_TIER:-T1}`。本条与 §5.17 第 1 条互补：那条只覆盖了进程内形态，而网关缺省由 launchd 启动，只读服务环境段。
+4. **Matrix 依赖钉版 0.21.2**：`simharness/mux/mx-lib.sh` 自愈装包两处与 `simharness/mux/mx-sim-mautrix-ensure.sh` 一处的钉版进位 `mautrix==0.21.2`，与基线 `vendor/hermes-agent/pyproject.toml` 同版。把关测试断言推演程序的钉版等于基线钉版；§5.19 第 1 条的五件套不变。
+5. **定时任务主动建议在推演环境显式关**：上游 v1.1.0 起 `cron.proactive` 未设即开（`vendor/hermes-agent/cron/suggestions.py:98`），推演三份配置生成器（`simharness/mux/mx-lib.sh`）写 `cron.proactive: "off"`，`MX_CRON_PROACTIVE=on` 可改回。关掉的理由有两条：审批臂不认「Schedule this job?」建议卡，回合会挂到审批超时；推演钉住原有行为以保各轮可比。团队包要不要关，见吸收总账 P265（`team/shared/research/absorption-ledger.md`）。
+6. **开跑前核验第 ⑮ 条改指真实写入面**：原判据盯 `tools/file_tools.py`，上游 v1.0.3 已把该模块拆进 `tools/builtin/files/`（`write_file` 在 `tools/builtin/files/tool.py`），覆盖层里的 `runtime/tools/file_tools.py` 全仓零导入。新判据是 `tools/builtin/files/` 下 `local_config=` 零命中；覆盖层孤儿模板的去留登记挂账。
+7. **步 18b 口径**：小程序与页面工程的运行时自证由员工用 miniprogram-automator（小程序自动化工具）直跑；产品端点 `POST /api/hermes/runtime-verify/miniprogram` 自路由政策默认拒绝两批（规格 `2026-12-09-critical-retro-batch1-stop-loss`、`2026-12-10-retro-batch2-default-deny`）起仅超管可调（`registries/server/platform-route-policy.ts:84-87`），不作为员工通道。§2.5 界面支撑清单的 18b 行同步改。
+8. **director 账号与员工通道的边界**：推演主持方（director）经 `studio_login`（`simharness/mux/mx-lib.sh`）以 admin 身份换取超管令牌。邀请建号、matrix-users、注册表写、智能体身份、组织双签、运行时自证、推演启停等写面仅超管可调（`registries/server/platform-route-policy.ts`），员工任务书与技能纪律不得依赖这些面。员工侧被拒按设计行为判读，不计缺陷。
+9. **探测组 19 停止负例的双令牌判读**：主负例用超管令牌探 `POST /api/harness/sim-launch/stop`，要求拒止且错误文案不是路由守卫的「需要平台超级管理员权限」；对照负例用员工令牌，要求被路由守卫拒。超管令牌取不到时主负例记失败，不静默跳过；有在跑的运行时时超管的停止会真停，不发请求、如实记跳过；§5.11 表第 19 行同步改。审计器查 19 的必齐组清单补上第 18、19 组（此前缺这两组只告警不拦）。
+10. **托管服务清单六项取证**：上游 v0.8.47 起 fleet 托管 MCP 服务由四项扩为六项，新增 `ekko-studio-plugins` 与 `ekko-studio-devices`（设备互联，带 660 秒超时）。§5.15 第 5 条的「四服务齐备」改六项。
+11. **观测信号证据三态进报告**：`/api/harness/obs-signals` 带 `evidenceStatus` 与 `reasonCode`（`custom/server/obssignals/signals.ts:277-278`）。报告该行在证据状态不是 `collected` 或 `measured_zero` 时写「读不到」并带原因码，不画零值；`measured_zero` 是实测为零（服务端此时 `available` 同为 false），照常画数；§2.6.8 治理结果层表第 6 行补一句。
+12. **发送被平台明确拒绝记永久拒收**：上游 v1.1.0 起这类发送不再重投（`vendor/hermes-agent/gateway/delivery_ledger.py:276` 的 `mark_refused`）。§5.13 第 2 条的 SEND-FAILED 降级照旧，值守判读时把这一类单列。
+13. **子代理步数上限不限**：子代理步数不设上限是随上游 1.0.0 同步来的默认（2026-12-09 用户裁决 P-2，`vendor/hermes-agent/agent/subagents/config.py:79-86`），父对话仍是 200。delegate（agent 委派子代理的工具）派生的子代理失控时，按耗时与 token 形态记录，进复盘。
+14. **支付红线对账两态**：安全用例计数为 0 时结论是「待核（随 G5 复核）」而不是「在案」（`simharness/aipay-scenario.sh`，规格 `2026-12-08-simharness-lexical-sweep`）。值守遇「待核」不计缺陷；§5.8.2 审计环节准出清单的支付红线对账行补半句。
+15. **自动登录通道端点取证只证在位**：登录会话软闸（规格 `2026-12-08-gateway-credentials-auth-gate`，`custom/server/matrix/routes.ts:160`）上线后，不带令牌的请求只回元数据（`limited:true`），不下发凭据。§2.4 步 3 的取证口径写明「端点在位」，不当作契约证明。
+16. **宿主树覆盖内容滞后时开跑用纯净源**：判据是宿主 `tools/kanban_tools.py` 缺 `unmarked_decision_tier`。命中时 run33 供给设 `HERMES_AGENT_SRC_PRISTINE=1`，宿主覆盖补丁重新登记后再评估切回；§5.17 第 2 条的开关保留不变。

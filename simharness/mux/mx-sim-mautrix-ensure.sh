@@ -31,7 +31,7 @@ SIM="${AIPAY_SIM_ROOT:-$(cd "$(dirname "$0")/../../.." && pwd)/ncwk-sim-mux}"
 PYBIN="$(sed -n 's/^exec "\([^"]*\)".*/\1/p' "$SIM/bin/hermes-sim" 2>/dev/null | head -1)"
 [ -x "$PYBIN" ] || { echo "✗ 解析不到 wrapper 解释器（$SIM/bin/hermes-sim）"; exit 2; }
 UV_BIN="$(command -v uv || echo "$HOME/.local/bin/uv")"
-MAUTRIX_PIN="mautrix==0.21.1"   # 与上游 matrix extra 同版钉
+MAUTRIX_PIN="mautrix==0.21.2"   # 与上游 matrix extra 同版钉（vendor/hermes-agent/pyproject.toml；换基线时与 mx-lib matrix_adapter_selfheal 同改）
 
 probe() {
   HERMES_HOME="$SIM/hermes" "$PYBIN" -I -c '

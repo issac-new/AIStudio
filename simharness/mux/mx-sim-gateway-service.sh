@@ -33,6 +33,8 @@ READY_WAIT="${MX_GATEWAY_READY_WAIT:-90}"
 
 # ── 环境链（与 mx-up.sh nohup 形态逐项一致，防补漏回落宿主家目录）──
 gateway_env() {
+  # 派单层缺省（规格 2026-12-24 变更 4）：取值与缺省同 mx-lib 的 KANBAN_UNMARKED_TIER；
+  # launchd 只读本环境段、不继承调用方进程树，段里缺它=网关回落上游未标层缺省 T2。
   # KANBAN_GATE_GUARD 可选面（MX_GATE_GUARD 设了才带）
   local guard=""
   if [ -n "${MX_GATE_GUARD:-}" ]; then
@@ -55,7 +57,9 @@ gateway_env() {
     <key>HERMES_GATEWAY_BUSY_INPUT_MODE</key>
     <string>queue</string>
     <key>HERMES_BIN</key>
-    <string>$HERMES_BIN</string>$guard
+    <string>$HERMES_BIN</string>
+    <key>KANBAN_UNMARKED_TIER</key>
+    <string>${MX_KANBAN_UNMARKED_TIER:-T1}</string>$guard
 EOF
 }
 

@@ -988,6 +988,7 @@
 - [2026-12-23-release-gate-test-timeout-headroom.md](../superpowers/specs/2026-12-23-release-gate-test-timeout-headroom.md)
 - [2026-12-23-release-v1.0.36-overlay.md](../superpowers/specs/2026-12-23-release-v1.0.36-overlay.md)
 - [2026-12-23-taskcard-return-v1036-push.md](../superpowers/specs/2026-12-23-taskcard-return-v1036-push.md)
+- [2026-12-24-design-sim-plan-program-sync.md](../superpowers/specs/2026-12-24-design-sim-plan-program-sync.md)
 - [2026-12-24-taskcard-return-agent-v1100-push.md](../superpowers/specs/2026-12-24-taskcard-return-agent-v1100-push.md)
 - [2026-12-24-taskcard-return-ci-walk-leftovers-push.md](../superpowers/specs/2026-12-24-taskcard-return-ci-walk-leftovers-push.md)
 - [2026-12-24-team-profile-refresh.md](../superpowers/specs/2026-12-24-team-profile-refresh.md)

@@ -89,18 +89,24 @@ _mx_diag_suppress || log "诊断抑制收敛告警（S3：No home channel 噪音
 # 空（D5 决策「P0 不动提示词」预期的空缺面，run28 数据立证 P1 必要）。每次 mx-up 幂等
 # 收敛：wei 主 profile 的 agent.system_prompt 补总监职能词（已在位则跳过）。
 _mx_p1_director_prompt() {
-  local _cfg="${HERMES_ROOT}/profiles/wei/config.yaml" _kw="总监派发职权"
+  local _cfg="${HERMES_ROOT}/profiles/wei/config.yaml" _kw="总监派发职权" _py _errf _rc
   [ -f "$_cfg" ] || return 0
   grep -q "$_kw" "$_cfg" && return 0
-  python3 - "$_cfg" <<'PYIN' 2>/dev/null || return 0
+  # 解释器选择同 _mx_diag_suppress（HERMES_AGENT_VENV 优先，其次 _mx_yaml_py）：裸 python3
+  # 不带 yaml 时 import 失败，补全不会生效。
+  _py="${HERMES_AGENT_VENV:-}"
+  [[ -n "$_py" && -x "$_py" ]] || _py=$(_mx_yaml_py) || { log "P1 总监职能词收敛跳过：无带 yaml 的解释器（HERMES_AGENT_VENV 未设或不可执行，_mx_yaml_py 候选均缺 yaml）——wei config.yaml 手工补 agent.system_prompt"; return 0; }
+  # 失败不静默（规格 2026-12-24-design-sim-plan-program-sync）：此前 2>/dev/null || return 0
+  # 把解释器缺 yaml、语法错一并吞掉，补全永不生效而日志无痕。失败仍不阻断启动，只留带原因的告警。
+  _errf="$(mktemp -t mx-p1-director.XXXXXX)"
+  "$_py" - "$_cfg" <<'PYIN' 2>"$_errf"
 import sys, yaml
 p = sys.argv[1]
 cfg = yaml.safe_load(open(p, encoding='utf8')) or {}
 a = cfg.get('agent') or {}
 sp = a.get('system_prompt') or ''
 if '总监' not in sp:
-    a['system_prompt'] = (sp + '
-' if sp else '') + (
+    a['system_prompt'] = (sp + '\n' if sp else '') + (
         '【总监派发职权】你是团队负责人（总监）。收到「需求草稿移交」或团队等待派发的消息时：'
         '1）立即自主拆分为具体任务书（对象+验收行+双凭证要求），向对应职能 agent 派发，不要等待或转交；'
         '2）8 分钟内必须产出任务书并派发（超时窗有限）；3）无法决断时给出兜底拆分并如实标注不确定项。')
@@ -108,8 +114,16 @@ if '总监' not in sp:
     yaml.safe_dump(cfg, open(p, 'w', encoding='utf8'), allow_unicode=True, sort_keys=False)
     print('p1-director-prompt converged')
 PYIN
+  _rc=$?
+  if [ "$_rc" -eq 0 ]; then
+    log "P1 总监职能词收敛：wei config.yaml 已补总监派发职权"
+  else
+    log "P1 总监职能词收敛失败（rc=${_rc}，不阻断启动；wei config.yaml 手工补 agent.system_prompt）：$(tail -2 "$_errf" | tr '\n' ' ' | cut -c1-240)"
+  fi
+  rm -f "$_errf"
+  return 0
 }
-_mx_p1_director_prompt || log "P1 总监职能词收敛告警（wei config.yaml 手工补 agent.system_prompt）"
+_mx_p1_director_prompt
 
 # ── host 共存检查（G5 证据面）────────────────────────────
 host_health=$(curl -sf "$HOST_ORCH_HEALTH" -m 3 || true)

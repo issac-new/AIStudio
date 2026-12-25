@@ -1804,7 +1804,8 @@ DEVSPECS
 
   # ── 18b 目标运行时验证面核验（run26 N10 接线 2026-11-03，fail-soft）──
   # 方案 §2.5 步18b：小程序工程交付须有 runtime-proof（微信开发者工具编译+启动+首帧；
-  # aipaydev-dev 技能纪律 8 / 产品端点 /api/hermes/runtime-verify/miniprogram）。
+  # aipaydev-dev 技能纪律 8＝员工直跑 miniprogram-automator；产品端点
+  # /api/hermes/runtime-verify/miniprogram 仅平台超级管理员可用，不是员工通道）。
   # 核验=中央仓 origin/main 的 docs/evidence/DEV-MP-runtime-proof.json 本轮新鲜且
   # launchOk=true（repo_has 自带新鲜度判定，防旧轮 proof 假真值）；缺席=声明态登记
   # issues（不阻断 devimpl——G3⑦ 按 V8.17 红线②降级凭证族，与 testlog 缺席同处置）。
@@ -2265,7 +2266,7 @@ if step_reached testpass && [[ -z "$(sget testpass_done)" ]]; then
     sset g4_contract_gap 1
     note "[契约] G4 强制线：观察产物缺席——fail-closed 记录"
   fi
-  # ── 新能力探测（方案 §5.11 十七组；2026-11-03 立、2026-11-04 扩组并接线、2026-11-17 run31 扩至十七组）──
+  # ── 新能力探测（方案 §5.11 十九组；2026-11-03 立、2026-11-04 扩组并接线、2026-11-17 run31 扩至十七组、2026-12-03 L034 批扩至十九组）──
   # 上轮立法（§5.11＋审计查19）但驱动从未生成证据——每轮只能靠审计环 WARN，等于没验。
   # 本轮接线：G4 段对生效 studio 全量探测一次；负例红（rc=1）→ g4_pass 不置位
   # （§5.11 准出规则：负例转绿=能力失效，当轮拦截，不靠报告期追认）。
@@ -2273,16 +2274,20 @@ if step_reached testpass && [[ -z "$(sget testpass_done)" ]]; then
   # 环境态，不判能力失效、不写 g4_capability_blocked——不置 testpass_done 即退出，
   # 监督器断点重进后基座恢复自动重判（run27 当晚两次手工状态键手术的产品化）。
   # profile=fanfan（run27 实锤：SIM 42 档无 default，404 先于语义判定钉死 userenv 组）。
+  # --admin-token=导演超管令牌（studio_login）：组 19 停止主负例须以超管身份证明停止守卫会拒，
+  # 员工令牌只拿得到路由守卫的 403（2026-12-24 规格 D7）；取不到时探测 rc=1，主负例明细带
+  # admin-token-unavailable，不跳过。
   _cap_rc=0
   node "$SCRIPT_DIR/mux/mx-capability-probes.mjs" --base "http://127.0.0.1:${STUDIO_PORT:-8802}" \
-    --out "$EVID_DIR" --profile fanfan --token "$(jwt_of fanfan 2>/dev/null || true)" || _cap_rc=$?
+    --out "$EVID_DIR" --profile fanfan --token "$(jwt_of fanfan 2>/dev/null || true)" \
+    --admin-token "$(studio_login 2>/dev/null || true)" || _cap_rc=$?
   if (( _cap_rc == 2 )); then
     echo "ISSUE|g4-probe-unreachable|drivers|新能力探测全量 fetch failed＝基座（网关/studio）停摆环境态，不判能力失效——不冻结 testpass 段，断点重进待基座恢复重判（run27 复盘根治）" >> "$EVID_DIR/issues.log"
     note "[G4] 新能力探测基座不可达（环境态）——不置 testpass_done，断点重进重判"
     fail "G4 能力探测基座不可达（网关/studio 停摆）——等基座恢复后断点重进自动重判"
   fi
   if (( _cap_rc == 0 )); then
-    note "[G4] 新能力探测十七组全绿（evidence/capability-probes.json）"
+    note "[G4] 新能力探测十九组全绿（evidence/capability-probes.json）"
   else
     note "[G4] 新能力探测 rc=${_cap_rc}——g4_pass 不置位（详见 evidence/capability-probes.json）"
   fi
