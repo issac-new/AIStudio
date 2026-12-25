@@ -1000,6 +1000,7 @@
 - [2026-12-25-taskcard-return-release-v1037-push.md](../superpowers/specs/2026-12-25-taskcard-return-release-v1037-push.md)
 - [2026-12-25-team-cron-proactive-off.md](../superpowers/specs/2026-12-25-team-cron-proactive-off.md)
 - [2026-12-25-team-package-exclude-eda.md](../superpowers/specs/2026-12-25-team-package-exclude-eda.md)
+- [2026-12-26-vendor-upgrade-agent-v1101-studio-v0849.md](../superpowers/specs/2026-12-26-vendor-upgrade-agent-v1101-studio-v0849.md)
 
 ## archive（2 份，不计入上述根目录）
 归档文件只承担历史保留作用。`README.md` 说明归档范围，V2 运行手册描述旧拓扑与旧流程，均不得据此指导当前实现。
