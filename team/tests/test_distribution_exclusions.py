@@ -5,6 +5,10 @@ import re
 import subprocess
 from pathlib import Path
 
+import pytest
+
+from test_internal_process_ids import OUTSIDE_TEAM_SKIP, _repo_text_files, _tracked_repo
+
 REPO = Path(__file__).resolve().parents[2]
 TEAM = REPO / "team"
 RELEASE_SKILL = TEAM / "skills" / "devops" / "public-repo-release" / "SKILL.md"
@@ -139,3 +143,17 @@ def test_team_word_only_in_allowlisted_files_with_pinned_counts():
 def test_team_tree_has_no_stale_backup_copies():
     stale = [rel for rel in _tracked_team_files() if STALE_COPY.search(Path(rel).name)]
     assert stale == [], f"同步工具留下的陈旧备份副本出现在分发副本里：{stale}"
+
+
+def test_team_word_outside_team_only_in_governance_records():
+    # 2026-12-26 主干隐私面清偿批：运行时记录与测试夹具都在团队目录之外，重出规则此前盖不到。
+    # 团队目录之外，整词团队名只许出现在项目自己的治理记录里（规格、收据账本、发布说明与清单如实记着
+    # 这件事，沿用旧版发布件重出规格的裁决）；跳过面与 test_internal_process_ids 共用一处定义
+    if not _tracked_repo():
+        pytest.skip("没有 git，取不到入库面")
+    found = {
+        rel: len(TEAM_WORD.findall(text))
+        for rel, text in _repo_text_files(("team/", *OUTSIDE_TEAM_SKIP))
+        if TEAM_WORD.search(text)
+    }
+    assert found == {}, f"团队目录之外的非治理面出现不分发的团队名：{found}"

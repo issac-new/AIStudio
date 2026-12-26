@@ -55,7 +55,7 @@ home 各部署一份并在该 home 的 `config.yaml` `plugins.enabled` 启用：
 |---|---|---|
 | 根 `~/.hermes` | `~/.hermes/plugins/weixin-noise-filter/` | `~/.hermes/config.yaml`（635 行插入） |
 | `profiles/orchestrator` | `…/profiles/orchestrator/plugins/weixin-noise-filter/` | 其 `config.yaml`（135 行插入） |
-| `profiles/k12edu-orchestrator` | `…/profiles/k12edu-orchestrator/plugins/weixin-noise-filter/` | 其 `config.yaml`（128 行插入） |
+| `profiles/<private-domain>-orchestrator` | `…/profiles/<private-domain>-orchestrator/plugins/weixin-noise-filter/` | 其 `config.yaml`（128 行插入） |
 
 根 home 的 weixin 平台本身 disabled（`platforms.weixin.enabled: false`），其
 插件副本是兜底：将来根作用域重开 weixin 无需再接线。其他 profile 若日后启
@@ -79,8 +79,8 @@ home 各部署一份并在该 home 的 `config.yaml` `plugins.enabled` 启用：
 ## 重新应用
 
 ```bash
-SRC=/Users/cuishi/lab/AIStudio/runtime/host-patches/weixin-noise-filter   # 或对应 worktree
-for d in ~/.hermes/plugins ~/.hermes/profiles/orchestrator/plugins ~/.hermes/profiles/k12edu-orchestrator/plugins; do
+SRC=/Users/YOURNAME/lab/AIStudio/runtime/host-patches/weixin-noise-filter   # 或对应 worktree
+for d in ~/.hermes/plugins ~/.hermes/profiles/orchestrator/plugins ~/.hermes/profiles/<private-domain>-orchestrator/plugins; do
   mkdir -p "$d/weixin-noise-filter" && cp "$SRC/plugin.yaml" "$SRC/__init__.py" "$d/weixin-noise-filter/"
 done
 # 各 home config.yaml 的 plugins.enabled 列表追加一行 "    - weixin-noise-filter"

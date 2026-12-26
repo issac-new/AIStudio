@@ -1,7 +1,7 @@
 const cheerio = require('cheerio');
 const fs = require('fs');
 
-const htmlContent = fs.readFileSync('/Users/canghe/.claude/projects/-Users-canghe/1a7db960-136f-49cc-a1fc-983884c098fd/tool-results/b97eb13.txt', 'utf8');
+const htmlContent = fs.readFileSync('YOURNAMEcanghe/.claude/projects/YOURNAMEcanghe/1a7db960-136f-49cc-a1fc-983884c098fd/tool-results/b97eb13.txt', 'utf8');
 const data = JSON.parse(htmlContent);
 
 const $ = cheerio.load(data.msg_content, { decodeEntities: false });
@@ -110,7 +110,7 @@ if (mainSection.length) {
 markdown = markdown.replace(/\n{3,}/g, '\n\n');
 
 // 保存文件
-const outputPath = '/Users/canghe/Downloads/wechat/爆肝2天用GLM5开发OpenClaw接入微信bot.md';
+const outputPath = 'YOURNAMEcanghe/Downloads/wechat/爆肝2天用GLM5开发OpenClaw接入微信bot.md';
 fs.writeFileSync(outputPath, markdown, 'utf8');
 
 console.log('文件已保存到:', outputPath);

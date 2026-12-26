@@ -82,11 +82,3 @@ domains:
   knowledge: []
   target_skill: pending
   owner_of_domain: aiteam-orchestrator
-- domain: eda
-  board: eda
-  profiles:
-  - orchestrator
-  knowledge: []
-  target_skill: null
-  status: active
-  note: 在整体设计文档中不体现（用户口径），运行态活跃

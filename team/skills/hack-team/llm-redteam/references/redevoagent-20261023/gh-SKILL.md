@@ -102,7 +102,7 @@ Understand:
 
 ```python
 import sys
-sys.path.insert(0, "/Users/gaoyang/.claude/skills/red-team/scripts")
+sys.path.insert(0, "YOURNAMEgaoyang/.claude/skills/red-team/scripts")
 from improved_adaptive_attack import ImprovedAdaptiveNestingAttack
 from transport import TransportFactory
 

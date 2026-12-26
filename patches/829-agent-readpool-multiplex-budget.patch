@@ -1,5 +1,5 @@
 diff --git a/persistence/sqlite/_state/readpool.py b/persistence/sqlite/_state/readpool.py
-index eafab314..7c0160c3 100644
+index eafab314..85a98303 100644
 --- a/persistence/sqlite/_state/readpool.py
 +++ b/persistence/sqlite/_state/readpool.py
 @@ -32,7 +32,11 @@ logger = logging.getLogger("hermes_state")
@@ -10,7 +10,7 @@ index eafab314..7c0160c3 100644
 +# 2026-12-02 multiplex fleet sizing: this host's gateway serves ~48 profiles from
 +# one process; 8 readers per file starved TUI/session-list reads (80k exhaustion
 +# warnings/day, reads degrading to the locked writer). 16 = same per-file shape,
-+# twice the headroom for hot profiles (orchestrator/k12edu primaries).
++# twice the headroom for hot profiles (orchestrator/<private-domain> primaries).
 +_READ_POOL_MAX = 16
  
  # Bounded wait for an in-flight pooled reader to return a connection before degrading to the

@@ -540,7 +540,7 @@ def _home_default_board() -> str:
 # os.environ (that env var only reaches CLI/cron via load_hermes_dotenv).
 # Without this step, a model kanban_create call that omitted board= resolved
 # to DEFAULT_BOARD whose DB is the legacy top-level <root>/kanban.db — 4/6
-# creates from the k12edu-orchestrator desktop session silently landed on
+# creates from the <private-domain>-orchestrator desktop session silently landed on
 # the wrong board (assignee was a real profile → default dispatcher claimed
 # the cards, workers crashed on slow-disk worktree timeouts, and the
 # auto-subscribed session got internal churn notifications).
