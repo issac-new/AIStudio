@@ -1,26 +1,18 @@
 {
-  "taskId": "n39-1821-harness-gates-20261209",
-  "statement": "N39-18/19/20/21 推演守门与推送留痕硬化批——用户 2026-12-09 令「完成未做」：vitest 失败输出可见、降级与缺席放行留痕、入口清配置类 GIT 变量、钉锚夹具显式 master 分支；两守门测试＋五枚变异探针；台账回填并新增 N39-22",
+  "taskId": "privacy-surface-closeout-20261227",
+  "statement": "按建议完成批推送：主干隐私面清偿与守门扩面（合并提交 da795c5074，分支尖 82cba24891）连同上一批推送后的任务卡归还提交 71dbba0558；范围写实际变更集（runtime、patches、team、custom、docs、收据账本与任务卡登记），验收条目取规格 2026-12-26-main-privacy-surface-closeout 的验证读数",
   "scope": [
-    "simharness/**",
-    "custom/__tests__/**",
-    "custom/qgate/**",
-    ".swarm-yuan/**",
     "docs/**",
-    ".qgate/registers/**"
+    "patches/**",
+    "team/**",
+    "runtime/**",
+    "custom/**",
+    ".swarm-yuan/**",
+    ".qgate/**"
   ],
   "acceptance": [
-    "When run-gates.sh 内 vitest 返回非 0 Then 完整输出照常打印且退出码透传",
-    "When 回归矩阵降级或缺席降级放行 Then gate-deny.jsonl 各多一条带退出码的 prepush-bypass",
-    "When 带 GIT_CONFIG_PARAMETERS 进入 run-gates.sh Then 夹具环境已无该变量",
-    "When 苹果版 git 环境跑钉锚测试 Then 3 例通过"
+    "When 推送前门禁 QGATE L0 与矩阵推送前档 Then 全过；When 规格 2026-12-26-main-privacy-surface-closeout 与合并提交对账 Then 验证节读数与提交说明一致；When 合并后静态不变量 Then 通过（索引 981、收据 999）"
   ],
-  "confirmedBy": "用户 2026-12-09 对「完成未做」的指令",
-  "confirmedAt": "2026-12-09T01:51:13.860Z",
-  "revisions": [
-    {
-      "at": "2026-12-09T01:51:13.860Z",
-      "reason": "登记文件自身与两道门绑定属随批机械件（N38 批同款）——补 .qgate/registers/** 与 custom/qgate/** 门绑定文件进范围"
-    }
-  ]
+  "confirmedBy": "用户 2026-12-26 令「按建议完成」（含本地压着的归还提交随推送带上去）",
+  "confirmedAt": "2026-12-26T16:29:21.080Z"
 }
