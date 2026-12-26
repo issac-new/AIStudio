@@ -168,7 +168,7 @@ Windows 见 [WINDOWS-INSTALL.md](WINDOWS-INSTALL.md) / [WINDOWS-OFFLINE-INSTALL.
 
 上游底座由 hermes-agent **v1.1.0**（`064c0c9df2d`）升到 **v1.1.1**（`4f19896848cf`），底座升级后扩展序归 1（规格 `docs/superpowers/specs/2026-12-26-vendor-upgrade-agent-v1101-studio-v0849.md`）。窗口内 275 个提交（零合并）、604 个文件。
 
-- **随底座进位的上游默认行为（不替你改值）：** `config.yaml` 读不出来又没有最近一次可读副本时，新的子代理派发被拒绝；压缩上下文时摘要的令牌上界从一万降到四千，未设 `auxiliary.compression.reasoning_effort` 时摘要按「低」推理强度。后一条保持上游默认并记入吸收总账待裁决项（P279）。
+- **随底座进位的上游默认行为（不替你改值）：** `config.yaml` 读不出来又没有最近一次可读副本时，新的子代理派发被拒绝；压缩上下文时摘要的令牌上界从一万降到四千，未设 `auxiliary.compression.reasoning_effort` 时摘要按「低」推理强度。后一条保持上游默认（吸收总账 P279，2026-12-26 已裁决不改值）。
 - **大批派发可以排队。** 新增两个可选键：`delegation.max_tasks_per_call`（0＝与并发上限相同，行为同前）与 `delegation.max_cost_usd_per_call`（0＝不设上限），默认都关。
 - **本版不升级宿主安装树。** 宿主已是 v1.1.1，仓内基线本版追平。
 

@@ -20,7 +20,7 @@ Previous: **v1.1.0-team.2** (content update 2026-12-25: host-installed profiles 
 
 Upstream base moves from hermes-agent **v1.1.0** (`064c0c9df2d`) to **v1.1.1** (`4f19896848cf`), so the extension counter restarts at 1 (spec `docs/superpowers/specs/2026-12-26-vendor-upgrade-agent-v1101-studio-v0849.md`). The window is 275 commits (no merges) over 604 files.
 
-- **Upstream default behaviour that comes with the base (no value is changed for you):** when `config.yaml` cannot be read and no last-known-good copy exists, a new subagent fan-out is refused; compaction summaries get a lower token budget (ceiling 10,000 → 4,000) and run at low reasoning effort unless `auxiliary.compression.reasoning_effort` is set. The second one is left at the upstream default and recorded for a decision (absorption ledger P279).
+- **Upstream default behaviour that comes with the base (no value is changed for you):** when `config.yaml` cannot be read and no last-known-good copy exists, a new subagent fan-out is refused; compaction summaries get a lower token budget (ceiling 10,000 → 4,000) and run at low reasoning effort unless `auxiliary.compression.reasoning_effort` is set. The second one is left at the upstream default (absorption ledger P279; decided 2026-12-26, no value is set for you).
 - **Large fan-outs can queue.** Two optional keys are added: `delegation.max_tasks_per_call` (0 = the concurrency limit, as before) and `delegation.max_cost_usd_per_call` (0 = no ceiling). Both default to off.
 - **This release does not update the host installation.** The host already runs v1.1.1; the repository baseline now matches it.
 
