@@ -105,9 +105,11 @@ if [[ -z "${HERMES_AGENT_SRC_PRISTINE:-}" && -r "$SIM_ROOT/var/agent-src.mode" ]
 fi
 
 # 派单层逃生（2026-11-26 run32 同步批，方案 §5.17 第 1 条）：补丁 803 起未标层卡缺省
-# 按 T2 执行、派发器认领前验证持久化授权（kanban_db_dispatch.py:2289-2300）——推演建卡
+# 按 T2 执行、派发器认领前验证持久化授权（kanban_db_dispatch.py:2103-2110）——推演建卡
 # 不带层标记，T2 语义下无授权记录即 needs_decision 不派发（全员停摆）。推演组织模型未
-# 接入授权持久化，缺省 T1 恢复 run31 直通语义；env 仅进推演进程树，产品宿主档不变。
+# 接入授权持久化，缺省 T1 恢复 run31 直通语义；env 进推演进程树与 launchd 环境段
+# （mx-sim-gateway-service.sh gateway_env——网关缺省由 launchd 拉起，只读 plist 环境段，
+# 2026-12-24 补），产品宿主档不变。
 KANBAN_UNMARKED_TIER="${MX_KANBAN_UNMARKED_TIER:-T1}"
 export KANBAN_UNMARKED_TIER
 
@@ -396,7 +398,9 @@ mx_login() { # <localpart> <password> → access_token
 }
 # ── 称谓纪律·显示名（2026-10-14 用户指令：截图身份一律职能称呼）──────────
 # 单一事实源=synapse displayname：studio 侧每次 matrix-login 经 syncMatrixMetadata
-# 自动回填 users.matrix_display_name（server controllers/auth.ts:711/727），故只需
+# 自动回填 users.matrix_display_name（studio 登录链 custom/server/platform/identity/matrix-login.ts:145；
+# controllers/auth.ts:860 把 syncMatrixMetadata 注入该链——2026-12-24 订正，原锚 auth.ts:711/727
+# 已随上游拆分失效），故只需
 # 注册链在 token 就绪后 PUT 一次。账号名/mxid 仍是机器锚不动；仅显示名换称呼。
 displayname_of() { # <账号（含 -agent 后缀）> → 职能称呼（缺省回落 localpart）
   case "$1" in
@@ -1048,15 +1052,22 @@ mx_drift_audit() { # <patchname> <patchfile> <tree> —— 只在「语义已在
       # 真正接线文件在 SIM 是旧副本；provision 只复制 git 跟踪文件，未跟踪的接线文件
       # 永远回灌不进来 → 每次 mx-up 都卡在这里）。收敛法：该文件若在宿主树存在且
       # 含补丁内容，直接从宿主回灌（宿主=补丁态权威），回灌后再判一次。
-      local _hf
-      if [[ "${HERMES_AGENT_SRC_PRISTINE:-0}" == "1" && -f "$OVERLAY_ROOT/runtime/$tf" ]]; then
-        # pristine 源（2026-11-26 run32）：整理态权威=runtime 覆盖层模板——宿主有
-        # H-1 漂移（31 件滞后），从宿主回灌会把漂移带进快照（604→605 冲突实录）
-        _hf="$OVERLAY_ROOT/runtime/$tf"
+      # 回灌源次序（规格 2026-12-24 D4）：纯净源只认 runtime 覆盖层模板（宿主有
+      # H-1 漂移，2026-11-26 run32 从宿主回灌致 604→605 冲突实录）；宿主源先取宿主树，
+      # 宿主树复制过去仍缺补丁内容（宿主覆盖内容滞后：604 的 kanban_db_context.py
+      # 2026-12-24 实录）再取覆盖层兜底。
+      local _hf _lab _ci
+      local _cand=() _labs=()
+      if [[ "${HERMES_AGENT_SRC_PRISTINE:-0}" == "1" ]]; then
+        _cand=("$OVERLAY_ROOT/runtime/$tf"); _labs=("覆盖层")
       else
-        _hf="${HERMES_AGENT_SRC_FROM:-$HOME/.hermes/hermes-agent}/$tf"
+        _cand=("${HERMES_AGENT_SRC_FROM:-$HOME/.hermes/hermes-agent}/$tf" "$OVERLAY_ROOT/runtime/$tf")
+        _labs=("宿主树" "覆盖层")
       fi
-      if [ -f "$_hf" ]; then
+      _ci=0
+      while [ "$_ci" -lt "${#_cand[@]}" ]; do
+        _hf="${_cand[$_ci]}"; _lab="${_labs[$_ci]}"; _ci=$((_ci + 1))
+        [ -f "$_hf" ] || continue
         mkdir -p "$(dirname "$tree/$tf")"
         cp "$_hf" "$tree/$tf"
         found=0
@@ -1068,10 +1079,14 @@ mx_drift_audit() { # <patchname> <patchfile> <tree> —— 只在「语义已在
           /^diff --git / { inf = 0 }
           inf && /^\+/ { print substr($0, 2) }
         ' "$pf")
-        [ "$found" = 1 ] && log "漂移自愈：${pname} 目标文件 ${tf} 已回灌（源=${_hf}）"
-      fi
+        if [ "$found" = 1 ]; then
+          log "漂移自愈：${pname} 目标文件 ${tf} 已回灌（源=${_lab} ${_hf}）"
+          break
+        fi
+        [ "$_ci" -lt "${#_cand[@]}" ] && log "漂移自愈：${pname} 目标文件 ${tf} 取自${_lab}（${_hf}）仍缺补丁内容，改试下一回灌源"
+      done
       if [ "$found" = 0 ]; then
-        fail "漂移守卫：${pname} 半应用态（$tf 缺补丁新增内容，宿主回灌亦不可用）——deploy-agent-runtime --apply --force 收敛或回灌 runtime/ 模板后重跑"
+        fail "漂移守卫：${pname} 半应用态（$tf 缺补丁新增内容，宿主树与覆盖层回灌均不可用）——deploy-agent-runtime --apply --force 收敛或回灌 runtime/ 模板后重跑"
       fi
     fi
   done < <(git -C "$tree" apply --numstat "$pf" 2>/dev/null)
@@ -1081,12 +1096,13 @@ mx_apply_agent_patches() {
   local tree="${HERMES_AGENT_TREE:-$AGENT_SRC}"
   [[ -d "$tree/.git" ]] || fail "不是 git 仓库：$tree"
   # 长会话治理轮（2026-10-11）：401/457 首次入 SIM 通道（此前仅工作区树可达，SIM/宿主从未执行）；601-605 新增（心跳/遥测/轮换/检查点/监督接线）。
-  _rt=(390-agent-kanban-home-default-board.patch 391-agent-kanban-board-team-fence.patch 533-agent-gateway-capacity-storm.patch 534-agent-gateway-outbound-notice-guard.patch 564-agent-response-delivery-fallback.patch 569-agent-kanban-gate-guard.patch 586-agent-gateway-wedged-agent-sweep.patch 593-agent-per-tool-allowlist.patch 594-agent-tool-audit-ledger.patch 595-agent-usage-anomaly-watch.patch 596-agent-write-fence-roots.patch 599-agent-turn-ended-audit.patch 600-agent-assignee-realname.patch 401-agent-runaway-guard-six-signals.patch 457-agent-runaway-supervisor.patch 601-agent-rule-heartbeat.patch 602-agent-session-telemetry.patch 603-agent-session-rotation.patch 604-agent-handoff-checkpoint.patch 605-agent-runaway-supervisor-wiring.patch 609-agent-kanban-blocker-auth-degrade.patch 611-agent-session-rotation-itercap.patch 612-agent-capacity-retry-anchor.patch 636-agent-turn-end-delivery-guard.patch 637-agent-gateway-continuation-pump.patch 643-agent-mautrix-darwin-ungate.patch 705-agent-session-size-rotation.patch 707-agent-codex-terminal-incomplete-retry.patch 722-agent-emptystream-ladder-classify.patch 723-agent-dispatcher-refusal-reasons.patch 725-agent-chat-turn-recovery.patch 726-agent-chat-recovery-kwarg-fix.patch 729-agent-recovery-kwargs-pure.patch)
-  for p in "${_rt[@]}"; do  # 636=干完不交卷 push 兜底；637=网关续作泵（静默根治，V8.35）；643=darwin 裸 mautrix 解门控（原拟 638 与 638-server-simcenter-routes 撞号改 643）（2026-10-17 macOS pm 正规安装无 mautrix 根治，B 案正路；配套锁重解+mx-sim-mautrix-ensure.sh A 案兜底）；705=会话上下文绝对尺寸轮换（run23 实证：上下文涨到 76K-241K 被上游流截断，水位百分比口径在长上限模型上永不咬合）；707=terminal-incomplete 掐流残响不得当完成（run23 实证：只 WARNING 后照常结算，回合成终态不再进重试面）。722=EmptyStreamError 归类 timeout 入自动恢复梯子（run24 四现场：流掐断回合耗尽即死无自恢复）；723=dispatcher「ready 非空 0 spawn」拒绝原因聚合（run24 实证 196 tick；根因=板级团队围栏拒子编制 assignee）。725=chat 回合终态失败后同会话续做恢复（run24 四现场：回合死即静止，只能人工 DM 唤醒）；726=修 725 的 kwarg 冲突（run25 G2 熔断实锤：kwargs 带 conversation_history 撞显式实参，recovery 哑火）。729=recovery 转发白名单抽纯函数（行为可测；与 726 同判定点收敛）。701-704/706 非 agent 面（产品/custom）不在本清单
+  _rt=(390-agent-kanban-home-default-board.patch 391-agent-kanban-board-team-fence.patch 533-agent-gateway-capacity-storm.patch 534-agent-gateway-outbound-notice-guard.patch 564-agent-response-delivery-fallback.patch 569-agent-kanban-gate-guard.patch 586-agent-gateway-wedged-agent-sweep.patch 593-agent-per-tool-allowlist.patch 594-agent-tool-audit-ledger.patch 595-agent-usage-anomaly-watch.patch 596-agent-write-fence-roots.patch 599-agent-turn-ended-audit.patch 600-agent-assignee-realname.patch 401-agent-runaway-guard-six-signals.patch 457-agent-runaway-supervisor.patch 601-agent-rule-heartbeat.patch 602-agent-session-telemetry.patch 603-agent-session-rotation.patch 604-agent-handoff-checkpoint.patch 605-agent-runaway-supervisor-wiring.patch 609-agent-kanban-blocker-auth-degrade.patch 611-agent-session-rotation-itercap.patch 612-agent-capacity-retry-anchor.patch 643-agent-mautrix-darwin-ungate.patch 705-agent-session-size-rotation.patch 707-agent-codex-terminal-incomplete-retry.patch 722-agent-emptystream-ladder-classify.patch 723-agent-dispatcher-refusal-reasons.patch 725-agent-chat-turn-recovery.patch 726-agent-chat-recovery-kwarg-fix.patch 729-agent-recovery-kwargs-pure.patch)
+  for p in "${_rt[@]}"; do  # 636（干完不交卷 push 兜底）与 637（网关续作泵）已于 2026-12-26 退役归档：两枚对 v1.1.0 起贴不上，新增内容在覆盖层镜像、仓内注入态、纯净基线三处都不在位，推演供给走到这里会中断（规格 2026-12-24-design-sim-plan-program-sync 挂账 N3，用户裁决取退役；补丁文件在 .archived-patches/2026-12-26-sim-rt-retire/）。两项机械兜位自此缺位，方案纪律 66 的派发词约束仍在。643=darwin 裸 mautrix 解门控（原拟 638 与 638-server-simcenter-routes 撞号改 643）（2026-10-17 macOS pm 正规安装无 mautrix 根治，B 案正路；配套锁重解+mx-sim-mautrix-ensure.sh A 案兜底）；705=会话上下文绝对尺寸轮换（run23 实证：上下文涨到 76K-241K 被上游流截断，水位百分比口径在长上限模型上永不咬合）；707=terminal-incomplete 掐流残响不得当完成（run23 实证：只 WARNING 后照常结算，回合成终态不再进重试面）。722=EmptyStreamError 归类 timeout 入自动恢复梯子（run24 四现场：流掐断回合耗尽即死无自恢复）；723=dispatcher「ready 非空 0 spawn」拒绝原因聚合（run24 实证 196 tick；根因=板级团队围栏拒子编制 assignee）。725=chat 回合终态失败后同会话续做恢复（run24 四现场：回合死即静止，只能人工 DM 唤醒）；726=修 725 的 kwarg 冲突（run25 G2 熔断实锤：kwargs 带 conversation_history 撞显式实参，recovery 哑火）。729=recovery 转发白名单抽纯函数（行为可测；与 726 同判定点收敛）。701-704/706 非 agent 面（产品/custom）不在本清单
     local pf="$PATCH_DIR/$p"
     [[ -f "$pf" ]] || fail "缺 patch 文件：$pf"
-    # pristine 源专通道（2026-11-26 run32 重建实录）：本清单补丁按 v0.22.x 基线撰写，
-    # 对 v0.23.4 纯净树上下文多失配（604 起 apply --check 连环失配）；而 1b 的 runtime
+    # pristine 源专通道（2026-11-26 run32 重建实录）：立通道时本清单补丁按 v0.22.x 基线撰写，
+    # 对 v0.23.4 纯净树上下文多失配（604 起 apply --check 连环失配）；入 patches/series 的各枚
+    # 已于 2026-12-24 随 v1.1.0 重锚，通道保留的依据仍是下面的整体替换语义。而 1b 的 runtime
     # 覆盖层会整体替换目标文件（整理态已含各补丁语义）。凡**非测试**目标文件全部被
     # runtime/ 覆盖者直接跳过——跳过依据=下一步整体替换提供语义，非「已在位」造假；
     # tests/ 不计（SIM 执行面不跑仓内单测，覆盖层本就不携带）；覆盖不到的代码文件
@@ -1217,11 +1233,24 @@ mx_restore_idempotency_fix() {
 # 直连通道 helper 目录（mx_model_channel.py 所在；BASH_SOURCE 定位免依赖调用方 SCRIPT_DIR）
 _MX_MUX_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd)"
 
+# 定时任务主动建议档位（规格 2026-12-24 变更 6）：上游 v1.1.0 起 cron.proactive 未设即开
+# （cron/suggestions.py suggestion_policy），推演环境显式关——审批臂不认「Schedule this
+# job?」建议卡，开着会把回合挂到审批超时；钉住行为各轮才可比。MX_CRON_PROACTIVE=on
+# 改回。档位单一事实源在本函数：三生成器经 env CRON_PROACTIVE 读它，改规则只改这里。
+_mx_cron_proactive() { # → 打印 on|off；非法值记一行日志后按 off（log 走 stderr，可放进命令替换）
+  case "${MX_CRON_PROACTIVE:-}" in
+    on) echo on ;;
+    off) echo off ;;
+    '') echo off ;;
+    *) log "MX_CRON_PROACTIVE=${MX_CRON_PROACTIVE} 取值非法（只认 on/off），按 off"; echo off ;;
+  esac
+}
+
 write_root_config() {
   mkdir -p "$HERMES_ROOT" "$LOCK_DIR" "$CREDS_DIR" "$PIDS_DIR" "$LOGS_DIR" "$EVID_DIR" "$WEBUI_HOME"
   chmod 700 "$SIM_ROOT"
   _mxpy=$(_mx_yaml_py) || fail "write_root_config：无 yaml 可用解释器（venv 与系统 python3 均缺）——先修环境"
-  GW_PORT="$GW_PORT" MX_MUX_DIR="$_MX_MUX_DIR" "$_mxpy" - "$HOME/.hermes/config.yaml" > "$HERMES_ROOT/config.yaml" <<'PYEOF'
+  GW_PORT="$GW_PORT" MX_MUX_DIR="$_MX_MUX_DIR" CRON_PROACTIVE="$(_mx_cron_proactive)" "$_mxpy" - "$HOME/.hermes/config.yaml" > "$HERMES_ROOT/config.yaml" <<'PYEOF'
 import sys, yaml, os
 src = yaml.safe_load(open(sys.argv[1]))
 keys = ('model', 'fallback_providers', 'custom_providers', 'model_catalog', 'toolsets', 'agent')
@@ -1275,6 +1304,10 @@ if mu:
     cps = [c for c in (out.get('custom_providers') or []) if c.get('name') != 'dashscope']
     cps.insert(0, {'name': 'dashscope', 'base_url': mu, 'api_key': mk, 'model': mn})
     out['custom_providers'] = cps
+# cron.proactive 显式落（规格 2026-12-24 变更 6；同构拷贝 ×3，档位单一事实源=mx-lib
+# _mx_cron_proactive）：已有 cron 映射时合并，不覆盖其它键。
+_cron = out.get('cron')
+out['cron'] = {**(_cron if isinstance(_cron, dict) else {}), 'proactive': os.environ['CRON_PROACTIVE']}
 yaml.safe_dump(out, open(sys.stdout.fileno(), 'w'), allow_unicode=True, sort_keys=False)
 PYEOF
   chmod 600 "$HERMES_ROOT/config.yaml"
@@ -1355,7 +1388,7 @@ write_user_profile() { # <user>：Orchestrator profile——仅账号和配置�
   mkdir -p "$PROF"
   local defboard; defboard=$(first_board_of "$u")
   _mxpy=$(_mx_yaml_py) || fail "write_user_profile：无 yaml 可用解释器——先修环境"
-  GW_PORT="$GW_PORT" DEF_BOARD="$defboard" MX_MUX_DIR="$_MX_MUX_DIR" "$_mxpy" - "$HOME/.hermes/config.yaml" > "$PROF/config.yaml" <<'PYEOF'
+  GW_PORT="$GW_PORT" DEF_BOARD="$defboard" MX_MUX_DIR="$_MX_MUX_DIR" CRON_PROACTIVE="$(_mx_cron_proactive)" "$_mxpy" - "$HOME/.hermes/config.yaml" > "$PROF/config.yaml" <<'PYEOF'
 import sys, yaml, os
 src = yaml.safe_load(open(sys.argv[1]))
 keys = ('model', 'fallback_providers', 'custom_providers', 'model_catalog', 'toolsets', 'agent')
@@ -1408,6 +1441,10 @@ out['auxiliary'] = {'background_review': {'enabled': _bg in ('1', 'true', 'yes')
 _re = os.environ.get('MX_REASONING_EFFORT', '')
 if _re and isinstance(out.get('agent'), dict):
     out['agent']['reasoning_effort'] = _re
+# cron.proactive 显式落（规格 2026-12-24 变更 6；同构拷贝 ×3，档位单一事实源=mx-lib
+# _mx_cron_proactive）：已有 cron 映射时合并，不覆盖其它键。
+_cron = out.get('cron')
+out['cron'] = {**(_cron if isinstance(_cron, dict) else {}), 'proactive': os.environ['CRON_PROACTIVE']}
 yaml.safe_dump(out, open(sys.stdout.fileno(), 'w'), allow_unicode=True, sort_keys=False)
 PYEOF
   chmod 600 "$PROF/config.yaml"
@@ -1437,7 +1474,7 @@ write_agent_profile() { # <user> <agent-id>：研发专职 agent profile（无 m
   defboard=$(boards_of "$u" | tr ' ' '\n' | grep ":$a$" | head -1 | cut -d: -f1)
   mkdir -p "$PROF"
   _mxpy=$(_mx_yaml_py) || fail "write_agent_profile：无 yaml 可用解释器——先修环境"
-  DEF_BOARD="$defboard" MX_MUX_DIR="$_MX_MUX_DIR" "$_mxpy" - "$HOME/.hermes/config.yaml" > "$PROF/config.yaml" <<'PYEOF'
+  DEF_BOARD="$defboard" MX_MUX_DIR="$_MX_MUX_DIR" CRON_PROACTIVE="$(_mx_cron_proactive)" "$_mxpy" - "$HOME/.hermes/config.yaml" > "$PROF/config.yaml" <<'PYEOF'
 import sys, yaml, os
 src = yaml.safe_load(open(sys.argv[1]))
 keys = ('model', 'fallback_providers', 'custom_providers', 'model_catalog', 'toolsets', 'agent')
@@ -1480,6 +1517,10 @@ out['auxiliary'] = {'background_review': {'enabled': _bg in ('1', 'true', 'yes')
 _re = os.environ.get('MX_REASONING_EFFORT', '')
 if _re and isinstance(out.get('agent'), dict):
     out['agent']['reasoning_effort'] = _re
+# cron.proactive 显式落（规格 2026-12-24 变更 6；同构拷贝 ×3，档位单一事实源=mx-lib
+# _mx_cron_proactive）：已有 cron 映射时合并，不覆盖其它键。
+_cron = out.get('cron')
+out['cron'] = {**(_cron if isinstance(_cron, dict) else {}), 'proactive': os.environ['CRON_PROACTIVE']}
 yaml.safe_dump(out, open(sys.stdout.fileno(), 'w'), allow_unicode=True, sort_keys=False)
 PYEOF
   chmod 600 "$PROF/config.yaml"
@@ -1520,7 +1561,7 @@ roster_snapshot() { # 编制对账（边界设计 §6-T5）：agent-roster.yaml 
   # extraRoles 显式声明（sim 场景角色属场景数据，允许扩展但不许静默漂移）。
   # agent-id 经环境变量传给 python（heredoc 会抢占 stdin，管道传参必丢）。
   # 健壮化（H2）：roles 含映射项时 set(roles) 抛 TypeError、stdout 落空，拼出
-  # `"roster": ,` 非法 JSON——roles 逐项 str() 归一（同上游 agent_roster.py:118），
+  # `"roster": ,` 非法 JSON——roles 逐项 str() 归一（同 agent/agent_roster.py:116），
   # 且任何异常/缺 python3 一律只吐 null，保证调用方拼出的 JSON 恒合法。
   local roster="" ids out
   [[ -f "$HERMES_ROOT/agent-roster.yaml" ]] && roster="$HERMES_ROOT/agent-roster.yaml"
@@ -1763,7 +1804,7 @@ install_skills() { # <profile-dir>：全 profile 同构技能副本（"其他内
 # sset 每次写 state.env 后同步刷 $HERMES_ROOT/run-progress.json 供 studio 驾驶舱读
 # （文件契约：harness 单写、产品只读；缺文件=无推演在跑，产品侧隐藏 widget）。
 MX_STEP_ORDER="smoke appinit people ba reqgate room dispatch register analysis triage anexec review archgate close plan devimpl defect testpass ready release uat workmgr audit retro ide report"
-# lite 轮执行段（提速方案① L1：devimpl→report 九步；run-progress total 用此口径，G4 2026-10-10）
+# lite 轮执行段（提速方案① L1：devimpl→report 十一步；run-progress total 用此口径，G4 2026-10-10）
 MX_LITE_STEP_ORDER="devimpl defect testpass ready release uat workmgr audit retro ide report"
 
 RUN_ID="${RUN_ID:-}"
@@ -1998,11 +2039,16 @@ EOF
 gh_clone_url() { echo "https://x-access-token:$(gh_token)@github.com/$GH_REPO.git"; }
 
 # ── matrix 适配器自愈（2026-09-26 实锤场景）────────────────────
-# 症状：runtime 的 pyproject [tool.hermes.extras-platforms].matrix 门=linux-only
-# （pm 构建期漂移产物，runtime 树 dirty 自述）→ macOS 上 pm.extras 判"不支持此平台"
+# 症状：上游 pyproject [tool.hermes.extras-platforms].matrix 门=linux-only
+# → macOS 上 pm/install.py 的 _feature_policy 判"不支持此平台"
 # → matrix 适配器全员降级 → agent 收不到 @mention 全员哑火（V3 两度中止根因）。
+# 门是上游有意的平台政策，不是构建期漂移（2026-12-24 随 v1.1.0 核对更正本注释：基线
+# pyproject.toml 该段注释写明「放宽 [matrix] 门到 win/darwin 是另一项决定」）。
 # 修复两步（幂等）：①运行时 venv 装 plain mautrix+aio 依赖（无 E2EE，避开
 # python-olm 的 darwin 编译坑）②pyproject 门放行 darwin。调用方负责重启 gateway。
+# 第②步只改门、不改依赖标记：matrix 分组各行带 sys_platform == 'linux' 标记，标记由
+# 推演专用补丁 643（_rt 清单，tests/sim-baseline-sync.test.sh 守可贴性）补。只改门，
+# 正规 sync 对该分组仍一行不装；只加标记，pm 仍拒装。①是两者都没走通时的旁路兜底。
 # 2026-09-28 V4-run1 实锤修正：gateway 真跑在 per-home selected venv
 # （$HERMES_ROOT/installs/<id>/environments/<gen>/venv，facts.json 指定），不是
 # agent 安装目录 venv——装错 venv 会"自愈成功"假阳性（import 检查在错误解释器上
@@ -2038,12 +2084,13 @@ matrix_adapter_selfheal() { # → 0=已修复 1=无需修 2=修复失败
     log "matrix 自愈：mautrix 已可导入（${sel_env}），仅补门放行"
   else
     log "matrix 自愈：装 plain mautrix+aio 依赖到 selected venv（darwin 无 E2EE 面）"
+    # 钉版须与上游 matrix extra 同版（单一事实源 vendor/hermes-agent/pyproject.toml；两处 install 同改）
     uv_bin="$(ls "$HERMES_ROOT"/tools/uv-*/uv 2>/dev/null | head -1)"
     if [[ -x "$uv_bin" ]]; then
-      "$uv_bin" pip install --python "$sel_py" 'mautrix==0.21.1' 'aiohttp-socks==0.12.0' \
+      "$uv_bin" pip install --python "$sel_py" 'mautrix==0.21.2' 'aiohttp-socks==0.12.0' \
         'aiohttp==3.14.5' 'aiosqlite==0.22.1' 'asyncpg==0.32.0' 2>&1 | tail -1
     else
-      "$sel_py" -m pip install -q 'mautrix==0.21.1' 'aiohttp-socks==0.12.0' \
+      "$sel_py" -m pip install -q 'mautrix==0.21.2' 'aiohttp-socks==0.12.0' \
         'aiohttp==3.14.5' 'aiosqlite==0.22.1' 'asyncpg==0.32.0' 2>&1 | tail -1
     fi
   fi

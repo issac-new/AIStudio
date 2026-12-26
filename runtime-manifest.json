@@ -69,6 +69,11 @@
       "note": "534: 出站通知守卫接线点（notice 调用经守卫包裹——缺它 534 半残）"
     },
     {
+      "source": "gateway/platforms/api_server.py",
+      "dest": "gateway/platforms/api_server.py",
+      "note": "604 交接检查点写侧接线点（fork 路由给子会话落机械交接指针）——补丁改的是既有文件，覆盖层此前无镜像；纯净源供给靠覆盖层整体替换提供补丁语义，缺镜像即供给中断（规格 2026-12-24-design-sim-plan-program-sync D3，镜像与注入态逐字节一致）"
+    },
+    {
       "source": "gateway/run_busy.py",
       "dest": "gateway/run_busy.py",
       "note": "533: 容量拒绝排队重试泵（_queue_capacity_retry/_capacity_retry_pump）——并发闸拒收不再丢消息；hermes 自更新擦除三次实录（run6/run7），收编正本防再擦"
@@ -152,6 +157,11 @@
       "source": "hermes_cli/kanban_db_connect.py",
       "dest": "hermes_cli/kanban_db_connect.py",
       "note": "C3: 旧库 ALTER TABLE 自动迁移 raci"
+    },
+    {
+      "source": "hermes_cli/kanban_db_context.py",
+      "dest": "hermes_cli/kanban_db_context.py",
+      "note": "604 交接检查点读取段（worker 上下文并入轮换/分叉会话的交接记录）——上游新建文件、补丁 604 的目标之一，覆盖层此前无镜像，纯净源供给时在纯净树上贴不上；与 gateway/platforms/api_server.py 同批补齐（规格 2026-12-24-design-sim-plan-program-sync D3）"
     },
     {
       "source": "hermes_cli/kanban_db_dispatch.py",

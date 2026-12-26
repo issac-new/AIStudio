@@ -170,3 +170,94 @@ describe('合并器结构 bug 修复', () => {
     expect(out.match(/id="part1-top"/g)?.length).toBe(1)
   })
 })
+
+describe('观测信号行三态（规格 2026-12-24 变更·一·9）', () => {
+  // mx-report-gen.py 无主守卫（导入即整轮生成并写盘）：沿用 mechanism-behavior N11 的 ast 先例，
+  // 只取纯函数及其两个助手的定义编译调用，不执行脚本体。
+  const rowsOf = (payloads: unknown[]): string[] => {
+    const py = [
+      'import ast, json, pathlib',
+      `path = pathlib.Path(${JSON.stringify(join(HARNESS, 'mux', 'mx-report-gen.py'))})`,
+      'tree = ast.parse(path.read_text(encoding="utf-8"))',
+      'want = {"obs_signals_row", "_closure_get", "_closure_pct"}',
+      'body = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in want]',
+      'assert {n.name for n in body} == want, "纯函数或其助手定义缺席"',
+      'ns = {}',
+      'exec(compile(ast.Module(body=body, type_ignores=[]), str(path), "exec"), ns)',
+      `for p in json.loads(${JSON.stringify(JSON.stringify(payloads))}):`,
+      '    print(json.dumps(ns["obs_signals_row"](p), ensure_ascii=False))',
+    ].join('\n')
+    return execFileSync('python3', ['-c', py], { encoding: 'utf8' }).trim().split('\n')
+      .map((line) => JSON.parse(line) as string)
+  }
+
+  it('证据状态不是 collected/measured_zero → 读不到并带状态与原因；实测零与正常 → 总数文案', () => {
+    const totals = {
+      sessions: 12, llmCalls: 345, llmErrors: 3, rateLimit429: 2, toolFailureRate: 0.0173,
+      ttftMs: { p50: 812.4, p95: 2210.9 }, cacheHitRate: 0.625,
+    }
+    const [unavailable, notCollected, measuredZero, noEvidence, normal] = rowsOf([
+      // 轨迹目录缺席：聚合层给的是空账，改前画成「会话 0 · LLM 调用 0」
+      { available: false, evidenceStatus: 'not_collected', reasonCode: 'traces_dir_missing', totals: { sessions: 0, llmCalls: 0 } },
+      { available: true, evidenceStatus: 'not_collected', reasonCode: 'traces_unreadable', totals },
+      // 实测零：服务端 available 同为 false（available 只表示有没有行），它是量到的零，照常画数
+      {
+        available: false, evidenceStatus: 'measured_zero', reasonCode: 'empty_window',
+        totals: { sessions: 0, llmCalls: 0, llmErrors: 0, rateLimit429: 0, toolFailureRate: null, ttftMs: { p50: null, p95: null }, cacheHitRate: null },
+      },
+      // 不带证据字段的快照自证不了已采集，不回落成横线总数
+      { available: true, totals },
+      { available: true, evidenceStatus: 'collected', reasonCode: 'ok', totals },
+    ])
+    expect(unavailable).toContain('读不到')
+    expect(unavailable).toBe('读不到（证据状态=not_collected，原因=traces_dir_missing）')
+    expect(notCollected).toContain('读不到')
+    expect(notCollected).toBe('读不到（证据状态=not_collected，原因=traces_unreadable）')
+    expect(measuredZero).not.toContain('读不到')
+    expect(measuredZero).toBe('会话 0 · LLM 调用 0 · 错误 0 · 429 0 · 工具失败率 — · TTFT p95 —ms · 缓存命中 —')
+    expect(noEvidence).toBe('读不到（证据状态=—，原因=—）')
+    expect(normal).not.toContain('读不到')
+    expect(normal).toBe('会话 12 · LLM 调用 345 · 错误 3 · 429 2 · 工具失败率 1.7% · TTFT p95 2210.9ms · 缓存命中 62.5%')
+  })
+
+  it('生成器的证据九观测信号行改调纯函数，不再内联读 totals', () => {
+    const genSrc = readFileSync(join(HARNESS, 'mux', 'mx-report-gen.py'), 'utf8')
+    expect(genSrc).toContain("('观测信号', obs_signals_row(obs),")
+    expect(genSrc).not.toContain("f\"会话 {g(obs, 'totals', 'sessions')}")
+  })
+})
+
+describe('审计查 19 必齐组按轮次号扩（规格 2026-12-24 变更·一·13）', () => {
+  // 必齐组的几行写在大函数体里，取不到独立函数：按首尾标记切出原文，配上轮次号执行，
+  // 看结果集合。断言盯行为不盯字面——改坏必齐清单这里就红。
+  const need19ByRun = (runIds: string[]): Record<string, string[]> => {
+    const py = [
+      'import json, pathlib, textwrap',
+      `src = pathlib.Path(${JSON.stringify(join(HARNESS, 'mux', 'mx-report-audit.py'))}).read_text(encoding="utf-8")`,
+      // 从行首切起：切在行中间会让首行没有缩进，dedent 就缩不掉其余行
+      'start = src.rfind("\\n", 0, src.index("_base19 = {")) + 1',
+      'block = textwrap.dedent(src[start:src.index("_missg19 = sorted(")])',
+      'rows = {}',
+      `for rid in json.loads(${JSON.stringify(JSON.stringify(runIds))}):`,
+      '    ns = {"RUN_ID": rid}',
+      '    exec(block, ns)',
+      '    rows[rid] = sorted(ns["_need19"])',
+      'print(json.dumps(rows))',
+    ].join('\n')
+    return JSON.parse(execFileSync('python3', ['-c', py], { encoding: 'utf8' }).trim()) as Record<string, string[]>
+  }
+
+  it('sim-product 自 20261126 轮起必齐、l034-faces 自 20261203 轮起必齐，历史轮次不回填', () => {
+    const need = need19ByRun(['20261103', '20261117', '20261126', '20261203', '20261224'])
+    expect(need['20261103']).toHaveLength(7)
+    expect(need['20261117']).toHaveLength(17)
+    expect(need['20261117']).not.toContain('sim-product')
+    expect(need['20261117']).not.toContain('l034-faces')
+    expect(need['20261126']).toHaveLength(18)
+    expect(need['20261126']).toContain('sim-product')
+    expect(need['20261126']).not.toContain('l034-faces')
+    expect(need['20261203']).toHaveLength(19)
+    expect(need['20261203']).toEqual(expect.arrayContaining(['sim-product', 'l034-faces']))
+    expect(need['20261224']).toEqual(need['20261203'])
+  })
+})

@@ -134,7 +134,11 @@ ck "⑭ 评测门禁三方同步" "grep -q '评测与运行时指标' '$HERE/mux
 #     chen/fanfan/hu/xiao 全员 write_file 报错被迫 execute_code 绕行，SIM 树 15:52
 #     快照宿主 dirty 态被带入。正本=overlay patches/613 无此行；本检查钉「运行时
 #     树无蛇足行」——手工部署再抄歪即起跑前红，不靠人眼）。
-ck "⑮ 运行时树 write_file 无蛇足参数" "test -f '$SR/hermes-agent-src/tools/file_tools.py' && ! grep -q 'local_config=' '$SR/hermes-agent-src/tools/file_tools.py'" "git -C 宿主与 SIM 两树的 tools/file_tools.py 删 local_config= 实参行（正本=overlay patches/613-agent-action-fusion-then-run.patch 无此行；含语义差异：该行默认 persistent=False，lifecycle 内部默认 True，删行即恢复正本语义）。文件缺席=树未部署/路径漂移，属更严重配置错误，必须红（grep 对缺失文件 rc=2 被 ! 反转为绿是空真放行）"
+#     判据面改指真实写入位（2026-12-24 基面同步批）：上游 v1.0.3 起把 tools/file_tools.py
+#     拆进 tools/builtin/files/ 包（write_file_tool 在其 tool.py），旧判据盯已不存在的
+#     路径，树越新越恒红。rg 退出码 1 才判绿：0=有命中、2=目录缺席或不可读均红——
+#     不用 ! 反转，防 rc=2 被反转成绿的空真放行。
+ck "⑮ 运行时树 write_file 无蛇足参数" "test -d '$SR/hermes-agent-src/tools/builtin/files' && { rg -q 'local_config=' '$SR/hermes-agent-src/tools/builtin/files'; [ \"\$?\" = 1 ]; }" "SIM 树 tools/builtin/files/ 下仍有 local_config= 实参，或该目录缺席——删 local_config= 实参行（正本=补丁 613-agent-action-fusion-then-run.patch 无此行；含语义差异：该行默认 persistent=False，lifecycle 内部默认 True，删行即恢复正本语义）。目录缺席=树未部署或版本早于 v1.0.3，属更严重配置错误，必须红"
 
 # ⑯ 代偿清偿门（V8.29 §2.6.5，用户裁定 2026-10-15：代偿在下一轮推演开跑前必须
 #     根治后合入 AIStudio 产品能力）。机械执法：读当前锚定轮（var/current-state.env
@@ -154,20 +158,23 @@ ck "⑯b 问题单延后清账（上一轮延后桶=0）" "AIPAY_SIM_ROOT='$SR' 
 #     双向同步纪律的真值面落地）。
 ck "⑱ 报告真值三件套（判据源+三侧接线+守门测试）" "python3 -m py_compile '$HERE/mux/report_truth.py' && grep -q 'import report_truth' '$HERE/mux/mx-report-gen.py' && grep -q 'report-truth-findings.json' '$HERE/mux/mx-report-audit.py' && grep -q 'repo_branch_runtag' '$HERE/aipay-scenario.sh' && bash '$HERE/tests/report-truth-anchor.test.sh' >/dev/null 2>&1" "报告真值件缺位：report_truth.py 不可编译/生成器未接判据/审计器未读侧柜/驱动未接闸证轮次检查/守门测试红——按 docs/specs/2026-10-16-run20-report-truth-trio.md 接线后重跑"
 
-# ⑲ 产品 IA 版本（纪律 75：生效 studio dist 必须含日常三组+页脚系统设置、阶段页签、
+# ⑲ 产品 IA 版本（生效 studio dist 必须含日常三组+页脚系统设置、阶段页签、
 #     全流程推演与检索标记，防 V8.44 前旧 dist 上轮——旧 UI 拍出的帧与方案 §2.5 新锚
-#     全部错位。生效面判定与 mx-lib 一致：product-dist 有 server 目录用之，否则回落 upstream dist）。
-ck "⑲ 产品 IA 版本（左栏+阶段页签+全流程推演+检索在生效 dist）" "_d='$SR/product-dist'; [ -d \"\$_d/server\" ] || _d='$HERE/../upstream/hermes-studio/dist'; rg -q --glob '!node_modules/**' --glob '!.git/**' 'stage/setup' \"\$_d\" 2>/dev/null && rg -q --glob '!node_modules/**' --glob '!.git/**' 'ia2.journey' \"\$_d\" 2>/dev/null && rg -q --glob '!node_modules/**' --glob '!.git/**' 'ia-side-nav' \"\$_d\" 2>/dev/null && rg -q --glob '!node_modules/**' --glob '!.git/**' '五步进度' \"\$_d\" 2>/dev/null && rg -q --glob '!node_modules/**' --glob '!.git/**' '全流程推演' \"\$_d\" 2>/dev/null && rg -q --glob '!node_modules/**' --glob '!.git/**' 'global-search-dialog' \"\$_d\" 2>/dev/null" "生效 dist 不含左侧栏/阶段页签/全流程推演/检索标记——是 V8.44 前旧构建：cd overlay && npm run inject && npm run build 后刷新 SIM 快照（mux/mx-setup.sh 供给），再重跑本检查"
+#     全部错位。生效面判定与 mx-lib _mx_upstream_studio 同序：product-dist 有 server 目录用之，
+#     其次仓内 vendor/hermes-studio/dist，最后回落旧兄弟 upstream dist（2026-12-24 补中间一级：
+#     单仓检出的构建产物落 vendor 树，只认旧兄弟会读到升级源缓存里的旧 dist）。
+#     本条原挂「纪律 75」，该号在方案 §4.3 缺号，2026-12-24 起不再挂编号。）
+ck "⑲ 产品 IA 版本（左栏+阶段页签+全流程推演+检索在生效 dist）" "_d='$SR/product-dist'; [ -d \"\$_d/server\" ] || _d='$HERE/../vendor/hermes-studio/dist'; [ -d \"\$_d/server\" ] || _d='$HERE/../upstream/hermes-studio/dist'; rg -q --glob '!node_modules/**' --glob '!.git/**' 'stage/setup' \"\$_d\" 2>/dev/null && rg -q --glob '!node_modules/**' --glob '!.git/**' 'ia2.journey' \"\$_d\" 2>/dev/null && rg -q --glob '!node_modules/**' --glob '!.git/**' 'ia-side-nav' \"\$_d\" 2>/dev/null && rg -q --glob '!node_modules/**' --glob '!.git/**' '五步进度' \"\$_d\" 2>/dev/null && rg -q --glob '!node_modules/**' --glob '!.git/**' '全流程推演' \"\$_d\" 2>/dev/null && rg -q --glob '!node_modules/**' --glob '!.git/**' 'global-search-dialog' \"\$_d\" 2>/dev/null" "生效 dist 不含左侧栏/阶段页签/全流程推演/检索标记——是 V8.44 前旧构建：cd overlay && npm run inject && npm run build 后刷新 SIM 快照（mux/mx-setup.sh 供给），再重跑本检查"
 
 # ⑳ Harness 运行底座编入生效 dist（V8.42）：九层体检/过程质量/恢复判定/执法决策/
 #    运行清单/预算六个新端点必须出现在生效构建里——旧 dist 起跑会让证据面整段缺席，
-#    报告第 9 章「Harness 运行面」无数据可引。判据与⑲同源：product-dist 优先，回落 upstream dist。
-ck "⑳ Harness 运行底座编入生效 dist" "_d='$SR/product-dist'; [ -d \"\$_d/server\" ] || _d='$HERE/../upstream/hermes-studio/dist'; rg -q --glob '!node_modules/**' --glob '!.git/**' 'nine-layers' \"\$_d\" 2>/dev/null && rg -q --glob '!node_modules/**' --glob '!.git/**' 'process-quality' \"\$_d\" 2>/dev/null && rg -q --glob '!node_modules/**' --glob '!.git/**' 'resume-plan' \"\$_d\" 2>/dev/null && rg -q --glob '!node_modules/**' --glob '!.git/**' 'policy-decisions' \"\$_d\" 2>/dev/null && rg -q --glob '!node_modules/**' --glob '!.git/**' 'run-manifests' \"\$_d\" 2>/dev/null && rg -q --glob '!node_modules/**' --glob '!.git/**' 'budget-status' \"\$_d\" 2>/dev/null" "生效 dist 不含 Harness 运行底座端点（nine-layers/process-quality/resume-plan/policy-decisions/run-manifests/budget-status）——是旧构建：cd overlay && npm run inject && npm run build 后刷新 SIM 快照（mux/mx-setup.sh 供给），再重跑本检查"
+#    报告第 9 章「Harness 运行面」无数据可引。判据与⑲同源：product-dist 优先，回落 vendor dist、再旧兄弟 upstream dist。
+ck "⑳ Harness 运行底座编入生效 dist" "_d='$SR/product-dist'; [ -d \"\$_d/server\" ] || _d='$HERE/../vendor/hermes-studio/dist'; [ -d \"\$_d/server\" ] || _d='$HERE/../upstream/hermes-studio/dist'; rg -q --glob '!node_modules/**' --glob '!.git/**' 'nine-layers' \"\$_d\" 2>/dev/null && rg -q --glob '!node_modules/**' --glob '!.git/**' 'process-quality' \"\$_d\" 2>/dev/null && rg -q --glob '!node_modules/**' --glob '!.git/**' 'resume-plan' \"\$_d\" 2>/dev/null && rg -q --glob '!node_modules/**' --glob '!.git/**' 'policy-decisions' \"\$_d\" 2>/dev/null && rg -q --glob '!node_modules/**' --glob '!.git/**' 'run-manifests' \"\$_d\" 2>/dev/null && rg -q --glob '!node_modules/**' --glob '!.git/**' 'budget-status' \"\$_d\" 2>/dev/null" "生效 dist 不含 Harness 运行底座端点（nine-layers/process-quality/resume-plan/policy-decisions/run-manifests/budget-status）——是旧构建：cd overlay && npm run inject && npm run build 后刷新 SIM 快照（mux/mx-setup.sh 供给），再重跑本检查"
 
 # ㉑ IDE 任务工作区端点编入生效 dist（V8.44）：步 18/25 的任务简报依赖
 #     GET /api/ide/task-workspace?task=&board=；旧 dist 会让「任务工作区/任务会话」
 #     两块整段缺席，报告图注与操作路径对不上。判据与⑲同源。
-ck "㉑ IDE 任务工作区端点编入生效 dist" "_d='$SR/product-dist'; [ -d \"\$_d/server\" ] || _d='$HERE/../upstream/hermes-studio/dist'; rg -q --glob '!node_modules/**' --glob '!.git/**' 'task-workspace' \"\$_d\" 2>/dev/null" "生效 dist 不含 /api/ide/task-workspace——是任务工作区批前旧构建：cd overlay && npm run inject && npm run build 后刷新 SIM 快照，再重跑本检查"
+ck "㉑ IDE 任务工作区端点编入生效 dist" "_d='$SR/product-dist'; [ -d \"\$_d/server\" ] || _d='$HERE/../vendor/hermes-studio/dist'; [ -d \"\$_d/server\" ] || _d='$HERE/../upstream/hermes-studio/dist'; rg -q --glob '!node_modules/**' --glob '!.git/**' 'task-workspace' \"\$_d\" 2>/dev/null" "生效 dist 不含 /api/ide/task-workspace——是任务工作区批前旧构建：cd overlay && npm run inject && npm run build 后刷新 SIM 快照，再重跑本检查"
 
 # ㉒ 阶段页签与重定向矩阵在位（V8.44）：六阶段页签化后，旧 /app/gov/* 深链必须
 #     redirect 到阶段页（书签/通知零断链）；页签注册表缺位会让 ?tab= 全部回落默认签。
@@ -186,7 +193,7 @@ ck "㉔ G6 闸键统一（retro_done@步24）" "grep -q \"id: 'G6', key: 'retro_
 
 # ㉕ 治理结果端点编入生效 dist（V8.46）：评审治理/观测信号/告警/改进实验/发布门/UAT
 #    台账六类端点必须在生效构建里——旧 dist 会让证据九整段缺席。
-ck "㉕ 治理结果端点编入生效 dist" "_d='$SR/product-dist'; [ -d \"\$_d/server\" ] || _d='$HERE/../upstream/hermes-studio/dist'; rg -q --glob '!node_modules/**' --glob '!.git/**' 'release-gate' \"\$_d\" 2>/dev/null && rg -q --glob '!node_modules/**' --glob '!.git/**' 'uat-verdict' \"\$_d\" 2>/dev/null && rg -q --glob '!node_modules/**' --glob '!.git/**' 'obs-signals' \"\$_d\" 2>/dev/null && rg -q --glob '!node_modules/**' --glob '!.git/**' 'obs-alerts' \"\$_d\" 2>/dev/null && rg -q --glob '!node_modules/**' --glob '!.git/**' 'reviewgov' \"\$_d\" 2>/dev/null && rg -q --glob '!node_modules/**' --glob '!.git/**' 'workbench' \"\$_d\" 2>/dev/null" "生效 dist 不含治理结果端点：cd overlay && npm run inject && npm run build 后刷新 SIM 快照，再重跑"
+ck "㉕ 治理结果端点编入生效 dist" "_d='$SR/product-dist'; [ -d \"\$_d/server\" ] || _d='$HERE/../vendor/hermes-studio/dist'; [ -d \"\$_d/server\" ] || _d='$HERE/../upstream/hermes-studio/dist'; rg -q --glob '!node_modules/**' --glob '!.git/**' 'release-gate' \"\$_d\" 2>/dev/null && rg -q --glob '!node_modules/**' --glob '!.git/**' 'uat-verdict' \"\$_d\" 2>/dev/null && rg -q --glob '!node_modules/**' --glob '!.git/**' 'obs-signals' \"\$_d\" 2>/dev/null && rg -q --glob '!node_modules/**' --glob '!.git/**' 'obs-alerts' \"\$_d\" 2>/dev/null && rg -q --glob '!node_modules/**' --glob '!.git/**' 'reviewgov' \"\$_d\" 2>/dev/null && rg -q --glob '!node_modules/**' --glob '!.git/**' 'workbench' \"\$_d\" 2>/dev/null" "生效 dist 不含治理结果端点：cd overlay && npm run inject && npm run build 后刷新 SIM 快照，再重跑"
 
 # ㉖ 治理结果快照与证据九接线（V8.46）：采集脚本在位+驱动调用+报告消费+审计查16。
 ck "㉖ 治理结果快照与证据九接线" "bash -n '$HERE/mux/mx-closure-snapshot.sh' && grep -q 'mx-closure-snapshot.sh' '$HERE/aipay-scenario.sh' && grep -q '证据九：治理结果可反查' '$HERE/mux/mx-report-gen.py' && grep -q '查 16：治理结果证据九' '$HERE/mux/mx-report-audit.py'" "治理结果快照件不齐：检查 mx-closure-snapshot.sh/驱动步24/报告生成器/审计器四处"
@@ -220,7 +227,8 @@ ck "㉛ 烧机收据（当前 digest 最新 pass+coverage 达 archgate）" \
 # ㉜ runtime-verify 探针（run26 N10 接线 2026-11-03，fail-soft 不计数）：18b 目标运行时
 #    验证面的可用性预告——微信开发者工具+automator SDK 缺席只黄字告警不阻断开跑
 #    （缺席轮 G3⑦ 前端工程判据走声明态降级；工具在位轮 runtime-proof 产出走 DEV-MP
-#    技能纪律 8 或产品端点 POST /api/hermes/runtime-verify/miniprogram）。
+#    技能纪律 8＝员工 miniprogram-automator 直跑；产品端点 POST /api/hermes/runtime-verify/
+#    miniprogram 仅导演（超管）可用，不是员工通道）。
 _RTV_CLI="/Applications/wechatwebdevtools.app/Contents/MacOS/cli"
 _RTV_HTTP=$(curl -s -m 3 -o /dev/null -w '%{http_code}' http://127.0.0.1:8802/api/hermes/runtime-verify/health 2>/dev/null || true)
 # 端点带鉴权（实测 Unauthorized=面在）：HTTP 401/200 均判「runtime-verify 面在」；

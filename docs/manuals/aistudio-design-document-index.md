@@ -1,7 +1,7 @@
 # AIStudio 设计文档机械索引
 
 面向讲师与文档维护者。本索引按文件名机械覆盖 `docs/superpowers/specs/*.md` 的全部直接根文件，并单列 `archive/*.md`；每个文件名都是可点击的相对链接。设计文档的角色、阅读顺序与冲突处理见[《AIStudio 设计文档导读》](aistudio-design-document-guide.md)。
-- 快照基线：发版分支 `chore/release-v1.0.31-overlay`（主干 `1df9700a1` 并入两条基线同步升级批之后的版本进位）；核实日：2026-12-12；版本线：`1.0.31-overlay`（v1.0.30 发布轮）。
+- 快照基线：分支 `fix/sim-plan-program-sync-1224`（基于主干 `f8251a34e3`，v1.0.37 发版批并入之后）；核实日：2026-12-25；版本线：`1.0.37-overlay`（v1.0.37 发布轮）。
 - 唯一设计正本：`docs/DESIGN.md`（本目录中 `2026-10-23-swarmstudio-integrated-design.md` 仅为旧址指针，不含设计内容）。
 - 根目录不递归 `assets/` 等子目录；`archive/` 单独计数，不重复并入根目录。归档中的 HTML 不在本次 Markdown 覆盖范围。
 **这是动态文件清单，不代表全部现行。** 链接存在不等于文档已批准、机制已实施或能力已验证；未提交新增文件也不等于已经合入。文件名日期只用于分组，同组按文件名排序，不表示评审或合入顺序。现行角色以[《设计文档导航》](../superpowers/specs/2026-10-21-ncwk-unified-product-design.md)与整合正本为准，实际行为以当前代码、配置、测试和真实运行证据为准。需要逐份主旨时查[《附录 A》](../superpowers/specs/2026-10-21-swarmstudio-appendix-a-spec-index.md)；本索引不复制其人工摘要。
@@ -836,7 +836,7 @@
 - [2026-11-30-tests-tmp-cleanup.md](../superpowers/specs/2026-11-30-tests-tmp-cleanup.md)
 - [2026-11-30-whitepaper-motion-html.md](../superpowers/specs/2026-11-30-whitepaper-motion-html.md)
 
-## 2026-12（161 份）
+## 2026-12（162 份）
 
 - [2026-12-02-agent-management-verification-absorption-design.md](../superpowers/specs/2026-12-02-agent-management-verification-absorption-design.md)
 - [2026-12-02-agent-scene-takeover.md](../superpowers/specs/2026-12-02-agent-scene-takeover.md)
@@ -988,6 +988,7 @@
 - [2026-12-23-release-gate-test-timeout-headroom.md](../superpowers/specs/2026-12-23-release-gate-test-timeout-headroom.md)
 - [2026-12-23-release-v1.0.36-overlay.md](../superpowers/specs/2026-12-23-release-v1.0.36-overlay.md)
 - [2026-12-23-taskcard-return-v1036-push.md](../superpowers/specs/2026-12-23-taskcard-return-v1036-push.md)
+- [2026-12-24-design-sim-plan-program-sync.md](../superpowers/specs/2026-12-24-design-sim-plan-program-sync.md)
 - [2026-12-24-taskcard-return-agent-v1100-push.md](../superpowers/specs/2026-12-24-taskcard-return-agent-v1100-push.md)
 - [2026-12-24-taskcard-return-ci-walk-leftovers-push.md](../superpowers/specs/2026-12-24-taskcard-return-ci-walk-leftovers-push.md)
 - [2026-12-24-team-profile-refresh.md](../superpowers/specs/2026-12-24-team-profile-refresh.md)
@@ -1006,8 +1007,8 @@
 - [README.md](../superpowers/specs/archive/README.md)
 ## 维护口径
 新增、删除或移动 spec 后，应重新按文件系统核对本清单及计数，不用附录 A 的滚动人工计数代替盘点。判断某份文档是否仍是现行依据时，回到设计导航、整合正本、对应专题 spec 与实现证据交叉核实；不要由本索引的收录动作推断文档状态。
-- 当前工作树根目录：**974 份 Markdown**（HEAD 全量跟踪；2026-11-13 四批并进——matrix 账号切换×2＋台账点名刷新与 vendor 双升级 1＋台账裁决执行 1；此前多批计数漂移 6 于 2026-11-12 批按文件系统实测对齐）；`archive/` 直接根：**2 份 Markdown**。
-- 根目录分组计数：2026-06 为 29 份；2026-07 为 3 份；2026-08 为 3 份；2026-09 为 51 份；2026-10 为 367 份；2026-11 为 360 份；2026-12 为 161 份；合计 974 份。- 当前工作树根目录：**681 份 Markdown**（HEAD 全量跟踪；2026-11-13 四批并进——matrix 账号切换×2＋台账点名刷新与 vendor 双升级 1＋台账裁决执行 1；此前多批计数漂移 6 于 2026-11-12 批按文件系统实测对齐）；`archive/` 直接根：**2 份 Markdown**。
+- 当前工作树根目录：**975 份 Markdown**（HEAD 全量跟踪；2026-11-13 四批并进——matrix 账号切换×2＋台账点名刷新与 vendor 双升级 1＋台账裁决执行 1；此前多批计数漂移 6 于 2026-11-12 批按文件系统实测对齐）；`archive/` 直接根：**2 份 Markdown**。
+- 根目录分组计数：2026-06 为 29 份；2026-07 为 3 份；2026-08 为 3 份；2026-09 为 51 份；2026-10 为 367 份；2026-11 为 360 份；2026-12 为 162 份；合计 975 份。- 当前工作树根目录：**681 份 Markdown**（HEAD 全量跟踪；2026-11-13 四批并进——matrix 账号切换×2＋台账点名刷新与 vendor 双升级 1＋台账裁决执行 1；此前多批计数漂移 6 于 2026-11-12 批按文件系统实测对齐）；`archive/` 直接根：**2 份 Markdown**。
 - 当前工作树根目录：**882 份 Markdown**（HEAD 全量跟踪；2026-11-13 四批并进——matrix 账号切换×2＋台账点名刷新与 vendor 双升级 1＋台账裁决执行 1；此前多批计数漂移 6 于 2026-11-12 批按文件系统实测对齐）；`archive/` 直接根：**2 份 Markdown**。
 - 根目录分组计数：2026-06 为 29 份；2026-07 为 3 份；2026-08 为 3 份；2026-09 为 51 份；2026-10 为 367 份；2026-11 为 360 份；2026-12 为 69 份；合计 882 份。- 当前工作树根目录：**681 份 Markdown**（HEAD 全量跟踪；2026-11-13 四批并进——matrix 账号切换×2＋台账点名刷新与 vendor 双升级 1＋台账裁决执行 1；此前多批计数漂移 6 于 2026-11-12 批按文件系统实测对齐）；`archive/` 直接根：**2 份 Markdown**。
 - 当前工作树根目录：**881 份 Markdown**（HEAD 全量跟踪；2026-11-13 四批并进——matrix 账号切换×2＋台账点名刷新与 vendor 双升级 1＋台账裁决执行 1；此前多批计数漂移 6 于 2026-11-12 批按文件系统实测对齐）；`archive/` 直接根：**2 份 Markdown**。

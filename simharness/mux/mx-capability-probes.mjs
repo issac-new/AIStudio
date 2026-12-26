@@ -5,7 +5,10 @@
 // 2026-11-26 run32 扩至十八组——sim-product 产品面（场景库/拍摄位/运行监督三只读 REST，路线图 P1/P2/P3 重建端到端载体），
 // 组 17 正例随补丁 793 读面扩列更新，spec 2026-11-26-run32-plan-sync；
 // 2026-12-03 L034 批扩至十九组——l034-faces（sim-launch stop-audit 只读面＋摩擦候选发现可用性语义，
-// dispatch-origin 服务层归单测守门不设探针），spec 2026-12-03-simplan-sync-batch，方案 §5.20）。
+// dispatch-origin 服务层归单测守门不设探针），spec 2026-12-03-simplan-sync-batch，方案 §5.20；
+// 2026-12-24 组 19 停止负例改双令牌：/stop 在平台路由政策登记为仅超管可调，员工令牌拿到的 403 来自
+// 路由守卫、证明不了停止守卫会拒——主负例改用超管令牌（--admin-token），另立员工令牌对照负例，
+// spec 2026-12-24-design-sim-plan-program-sync D7）。
 //
 // 为什么单独一支脚本：新能力（主动性介入治理 / 交接质量 / 验收断言 / 主张回执 / 组件库与多目标 /
 // 探测并发与调度面 / 派单容量准入＋四性四格判据 / 项目状态机与拓扑 / 执行记录 / 环境变量编辑面 /
@@ -16,7 +19,9 @@
 // 用法：node simharness/mux/mx-capability-probes.mjs --base http://127.0.0.1:8802 --out <dir>
 //   --base    服务基址（默认 http://127.0.0.1:8686）
 //   --out     证据输出目录（默认 $SIM_ROOT/runs/current/evidence 或 ./capability-probes）
-//   --token   可选 Bearer token（服务启用鉴权时）
+//   --token   可选 Bearer token（服务启用鉴权时；组 19 对照负例以它为员工令牌）
+//   --admin-token 超管 Bearer token（组 19 停止主负例专用；缺省读 MX_PROBE_ADMIN_TOKEN；
+//              缺席时主负例记失败不跳过，明细带 admin-token-unavailable）
 //   --profile userenv 组探测的 profile 名（缺省 default；SIM 与测试夹具均有该档）
 //   --format  human|json（默认 human；json 模式 stdout 只出结果信封）
 //   --inspect-config 只报告基址/输出/凭据来源，不跑探测
@@ -50,7 +55,7 @@ const requestedFormat = (() => {
 let cli
 try {
   cli = parseArgv(rawArgs, {
-    options: ['--base', '--out', '--token', '--profile'],
+    options: ['--base', '--out', '--token', '--admin-token', '--profile'],
     flags: ['--inspect-config'],
     legacyJson: true,
   })
@@ -61,6 +66,7 @@ const argOf = (name, fallback) => cli.values[name.slice(2)] ?? fallback
 const BASE = argOf('--base', process.env.MX_PROBE_BASE || 'http://127.0.0.1:8686').replace(/\/$/, '')
 const OUT = resolve(argOf('--out', process.env.MX_PROBE_OUT || join(process.cwd(), 'capability-probes')))
 const TOKEN = argOf('--token', process.env.MX_PROBE_TOKEN || '')
+const ADMIN_TOKEN = argOf('--admin-token', process.env.MX_PROBE_ADMIN_TOKEN || '')
 const PROFILE = argOf('--profile', process.env.MX_PROBE_PROFILE || 'default')
 
 if (cli.values['inspect-config']) {
@@ -72,10 +78,10 @@ if (cli.values['inspect-config']) {
   emitResult({
     format: cli.format,
     result: buildResult({
-      summary: { base: BASE, out: OUT, profile: PROFILE, tokenSet: Boolean(TOKEN) },
+      summary: { base: BASE, out: OUT, profile: PROFILE, tokenSet: Boolean(TOKEN), adminTokenSet: Boolean(ADMIN_TOKEN) },
       data: { baseResolution: inspect },
     }),
-    human: () => `base=${BASE} out=${OUT} profile=${PROFILE} token=${TOKEN ? '已设置' : '未设置'}`,
+    human: () => `base=${BASE} out=${OUT} profile=${PROFILE} token=${TOKEN ? '已设置' : '未设置'} admin-token=${ADMIN_TOKEN ? '已设置' : '未设置'}`,
   })
   process.exit(0)
 }
@@ -83,9 +89,14 @@ if (cli.values['inspect-config']) {
 const headers = { 'content-type': 'application/json', ...(TOKEN ? { authorization: `Bearer ${TOKEN}` } : {}) }
 
 async function call(method, path, body) {
+  return callAs(method, path, body, TOKEN)
+}
+
+/** 换令牌发请求（组 19 双令牌负例用）：令牌为空不带 authorization。 */
+async function callAs(method, path, body, token) {
   const res = await fetch(`${BASE}${path}`, {
     method,
-    headers,
+    headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   })
   let json = null
@@ -820,6 +831,17 @@ results.push(await probe('sim-product', '运行监督状态面：ts+state(enable
 }))
 
 // ── 组 19：L034 批两件 HTTP 面新能力（stop-audit／摩擦候选发现；方案 §5.20）──────
+// /stop 在平台路由政策登记为仅超管可调：路由守卫先于处理器拒非超管，文案固定如下。
+const ROUTE_GUARD_SUPER_ADMIN_ERROR = '需要平台超级管理员权限'
+
+/** 令牌缺席的判定放在基座可达之后：不可达让 fetch failed 原样上抛（全量 fetch failed＝退出 2
+ *  的环境态分型不变），可达才以 marker 记失败。缺席时不发写请求——免鉴权部署下它会直达处理器。 */
+async function requireToken(token, marker, hint) {
+  if (token) return
+  await call('GET', '/api/harness/sim-launch/status')
+  expect(false, `${marker}：${hint}`)
+}
+
 results.push(await probe('l034-faces', 'sim-launch status 只读面：enabled/lastStopAudit 字段在位（未启用态如实）', async () => {
   const r = await call('GET', '/api/harness/sim-launch/status')
   expect(r.status === 200, `status=${r.status}`)
@@ -832,12 +854,34 @@ results.push(await probe('l034-faces', 'sim-launch status 只读面：enabled/la
   return { enabled: r.body.enabled, lastStopAudit: r.body.lastStopAudit }
 }))
 
-results.push(await probe('l034-faces', '负例：未启用/无运行时 /stop 必须拒止（403/409，不产生审计旁路）', async () => {
-  const r = await call('POST', '/api/harness/sim-launch/stop', {})
+// 主负例须以超管身份探：拦下超管的只能是停止守卫（未启用 403／无本进程拉起的运行时 409）。
+results.push(await probe('l034-faces', '负例：未启用/无运行时 /stop 必须拒止（超管令牌；403/409，不产生审计旁路）', async () => {
+  await requireToken(ADMIN_TOKEN, 'admin-token-unavailable',
+    '未传 --admin-token（或 MX_PROBE_ADMIN_TOKEN），证明不了停止守卫会拒——记失败，不跳过')
+  // 有本进程拉起且在跑的运行时时，超管的 /stop 会真停——负例不能拿真停当证据，如实记跳过。
+  const pre = await callAs('GET', '/api/harness/sim-launch/status', undefined, ADMIN_TOKEN)
+  if (pre.body?.running === true) {
+    return { skipped: '有在跑的推演运行时，/stop 会真停——负例不触发（拒止语义由守门测试夹具验证，组 9 条件负例先例）' }
+  }
+  const r = await callAs('POST', '/api/harness/sim-launch/stop', {}, ADMIN_TOKEN)
   // 基座 SIM_HARNESS_LAUNCH 未置 1 时固定 403；活体推演无本进程拉起的运行时为 409。
   // 两条拒绝分支都算拒止；5xx 或 200 才是缺陷（停止必须显式拒绝，不可静默成功）。
   expect(r.status === 403 || r.status === 409, `/stop 应拒止（403/409），收到 ${r.status}`)
   expect(r.body?.ok === false, '拒止体应 ok:false')
+  // 路由守卫的文案出现＝拦下请求的不是停止守卫（令牌并非超管），本负例的原意落空。
+  expect(r.body?.error !== ROUTE_GUARD_SUPER_ADMIN_ERROR,
+    `拒止来自路由守卫而非停止守卫（error=${JSON.stringify(r.body?.error ?? null)}）——令牌不是超管，证明不了停止守卫会拒`)
+  return { status: r.status, error: r.body?.error ?? null }
+}))
+
+// 对照负例把「员工不可停」钉在路由守卫上：员工令牌走不到停止守卫。
+results.push(await probe('l034-faces', '负例对照：员工令牌 /stop 必须被路由守卫拒（403＋需要平台超级管理员权限）', async () => {
+  await requireToken(TOKEN, 'token-unavailable', '未传 --token（员工令牌），证明不了员工不可停')
+  const r = await call('POST', '/api/harness/sim-launch/stop', {})
+  expect(r.status === 403, `员工 /stop 应被路由守卫 403，收到 ${r.status}`)
+  expect(r.body?.ok === false, '拒止体应 ok:false')
+  expect(r.body?.error === ROUTE_GUARD_SUPER_ADMIN_ERROR,
+    `错误文案应来自路由守卫，收到 ${JSON.stringify(r.body?.error ?? null)}`)
   return { status: r.status }
 }))
 

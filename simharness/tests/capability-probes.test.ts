@@ -1,9 +1,11 @@
 // 推演期新能力探测脚本的端到端守门（方案 §5.11，2026-11-04 扩组至十三组；同日 W4 扩至十四组；
-// 2026-11-17 run31 扩至十七组——proactive 二轮/always-on/kanban version，spec 2026-11-17-sim-probes-run31）：
+// 2026-11-17 run31 扩至十七组——proactive 二轮/always-on/kanban version，spec 2026-11-17-sim-probes-run31；
+// 2026-11-26 run32 扩至十八组 sim-product、2026-12-03 L034 批扩至十九组 l034-faces；
+// 2026-12-24 组 19 停止负例改双令牌，spec 2026-12-24-design-sim-plan-program-sync D7）：
 // 真起 Koa（handoff + proactivity + 精简 workbench 面 + governance/lifecycle + trust +
 // projectworkflow + execution-records + userenv + userperms + vendor 技能路由 +
-// earned-autonomy/standing-agenda/run-outcome/outbox），跑 mx-capability-probes.mjs，
-// 断言十七组探测全绿且产物落盘。脚本本身是 run 期取证工装（驱动 testpass 步自动调用），
+// earned-autonomy/standing-agenda/run-outcome/outbox + sim-product），跑 mx-capability-probes.mjs，
+// 断言十九组探测全绿且产物落盘。脚本本身是 run 期取证工装（驱动 testpass 步自动调用），
 // 若它坏了，G4 的新能力证据就没人取。
 // vendor 技能路由依赖注入态树（src/custom/skillgov 由 inject 生成）——与仓内其他
 // 跨树测试同前提：worktree 内先 npm run inject。
@@ -16,6 +18,19 @@ import { spawn } from 'node:child_process'
 
 const ROOT = resolve(__dirname, '../..')
 const SCRIPT = join(ROOT, 'simharness/mux/mx-capability-probes.mjs')
+
+/** 双令牌夹具值：只在本测试的 Koa 里按字面比对身份，不是真凭据。 */
+const ADMIN_TOKEN = 'probe-admin-token'
+const STAFF_TOKEN = 'probe-staff-token'
+
+type ProbeReport = {
+  failed: number
+  results: Array<{ group: string; name: string; ok: boolean; detail?: unknown }>
+}
+const readReport = (out: string): ProbeReport =>
+  JSON.parse(readFileSync(join(out, 'capability-probes.json'), 'utf8')) as ProbeReport
+const stopNegative = (report: ProbeReport, who: '超管令牌' | '员工令牌') =>
+  report.results.find((x) => x.group === 'l034-faces' && x.name.includes('/stop') && x.name.includes(who))
 
 /** 异步起子进程：spawnSync 会阻塞事件循环，同进程内的服务就无法应答探测请求。 */
 function runProbe(args: string[]): Promise<{ code: number | null; stderr: string; stdout: string }> {
@@ -61,6 +76,8 @@ function makeKanbanDb(path: string): void {
 let dir: string
 let server: import('node:http').Server | undefined
 let base = ''
+let fakeRunning = false
+let stopHits = 0
 const prevEnv: Record<string, string | undefined> = {}
 
 beforeAll(async () => {
@@ -186,11 +203,34 @@ beforeAll(async () => {
   app.use(bodyParser())
   // 鉴权夹具（2026-11-06，存量红修复）：25c7c8e77 起用户面（userenv 等）走
   // requireProfileParameterAccess——无 ctx.state.user 一律 401。生产装配里该状态
-  // 由上游 requireUserJwt 写入；本测试 Koa 未挂认证链，补同形 principal 夹具
-  // （super_admin 可跨 profile）。判据不放宽：探测全绿要求不变。
+  // 由上游 requireUserJwt 写入；本测试 Koa 未挂认证链，补同形 principal 夹具。
+  // 判据不放宽：探测全绿要求不变。
+  // 2026-12-24 双令牌（spec D7）：/stop 在平台路由政策登记为仅超管可调，两条停止负例
+  // 要按令牌分身份才验得动——员工令牌→admin，其余（超管令牌、无令牌）→super_admin。
+  // 平台主体只有 super_admin / admin 两种角色（custom/platform/contracts/identity.ts）。
   app.use(async (ctx, next) => {
-    ctx.state.user = { id: 1, username: 'probe-admin', role: 'super_admin', status: 'active' }
+    const bearer = /^Bearer (.+)$/.exec(String(ctx.headers.authorization ?? ''))?.[1]
+    ctx.state.user = bearer === STAFF_TOKEN
+      ? { id: 2, username: 'probe-staff', role: 'admin', status: 'active', profiles: ['default'] }
+      : { id: 1, username: 'probe-admin', role: 'super_admin', status: 'active' }
     await next()
+  })
+  // 路由守卫挂生产同一件（routes.ts 以同一政策注册表挂 enforcePlatformRoutePolicy）：
+  // 对照负例的 403 必须出自它，不是夹具手写的应答。范围取承载 sim-launch 的 harnessRoutes。
+  const { enforcePlatformRoutePolicy } = await import('../../custom/server/platform/authz/route-guard')
+  const { platformRoutePolicies } = await import('../../registries/server/platform-route-policy')
+  app.use(enforcePlatformRoutePolicy([harnessRoutes], platformRoutePolicies))
+  // 运行时在跑的夹具（2026-12-24）：生产状态由 sim-launch 模块里的子进程句柄决定，单测起不了
+  // 真运行时——主负例的运行时守卫要用例能验，就在路由之前改写状态应答，并记下停止请求到了几次。
+  // 只在专用用例里打开，其余用例原样走生产路由。
+  app.use(async (ctx, next) => {
+    if (!fakeRunning) return next()
+    if (ctx.method === 'GET' && ctx.path === '/api/harness/sim-launch/status') {
+      ctx.body = { ok: true, enabled: true, running: true, process: { runId: 'probe-run', pid: 4242, startedAt: 0 }, lastStopAudit: null }
+      return
+    }
+    if (ctx.method === 'POST' && ctx.path === '/api/harness/sim-launch/stop') stopHits += 1
+    return next()
   })
   app.use(root.routes())
   server = createServer(app.callback())
@@ -210,7 +250,8 @@ afterAll(() => {
 describe('mx-capability-probes', () => {
   it('十九组探测全绿，产物 capability-probes.json 落盘且计数自洽', async () => {
     const out = join(dir, 'evidence')
-    const r = await runProbe(['--base', base, '--out', out])
+    // 与驱动同形：员工令牌走全体探测，超管令牌只给组 19 停止主负例（spec D7）
+    const r = await runProbe(['--base', base, '--out', out, '--token', STAFF_TOKEN, '--admin-token', ADMIN_TOKEN])
     expect(r.code, `probe 退出码非 0：${r.stderr || r.stdout}`).toBe(0)
     const file = join(out, 'capability-probes.json')
     expect(existsSync(file)).toBe(true)
@@ -278,6 +319,58 @@ describe('mx-capability-probes', () => {
     expect(JSON.stringify(spList?.detail), '夹具 cwd=仓根，场景库必须非空').toContain('"available":true')
     const spMonitor = report.results.find((x) => x.group === 'sim-product' && x.name.includes('运行监督'))
     expect(JSON.stringify(spMonitor?.detail), '监督状态须如实回 disabled（OBS_SIM_ROOT 缺席）').toContain('"enabled":false')
+    // 2026-12-24 组 19 双令牌（spec D7）：主负例以超管令牌证明停止守卫会拒——拒止文案不得是
+    // 路由守卫的；对照负例以员工令牌钉住「员工不可停」。夹具两种令牌都给了，谁都不许走令牌缺席分支。
+    const l034Stops = report.results.filter((x) => x.group === 'l034-faces' && x.name.includes('/stop'))
+    expect(l034Stops.length, 'l034-faces 停止负例应为主、对照两条').toBe(2)
+    const mainStop = stopNegative(report, '超管令牌')
+    const controlStop = stopNegative(report, '员工令牌')
+    for (const n of [mainStop, controlStop]) {
+      expect(n, 'l034-faces 缺停止负例').toBeTruthy()
+      expect(n?.ok, `l034-faces 停止负例未过：${JSON.stringify(n?.detail)}`).toBe(true)
+    }
+    const mainDetail = mainStop?.detail as { status?: number; error?: string }
+    expect([403, 409]).toContain(mainDetail?.status)
+    expect(mainDetail?.error, '主负例须被停止守卫拒，不是路由守卫').not.toBe('需要平台超级管理员权限')
+    expect(controlStop?.detail, '对照负例应如实回 403').toEqual({ status: 403 })
+  })
+
+  it('超管令牌缺席：停止主负例记失败不跳过（admin-token-unavailable），退出 1（spec D7）', async () => {
+    const out = join(dir, 'evidence-no-admin')
+    const r = await runProbe(['--base', base, '--out', out, '--token', STAFF_TOKEN])
+    expect(r.code, `应退出 1，stderr：${r.stderr}`).toBe(1)
+    expect(r.stderr).toContain('admin-token-unavailable')
+    const report = readReport(out)
+    const mainStop = stopNegative(report, '超管令牌')
+    expect(report.results.filter((x) => !x.ok).map((x) => x.name), '只有主负例失败，其余探测不受牵连').toEqual([mainStop?.name])
+    expect(String(mainStop?.detail)).toContain('admin-token-unavailable')
+  })
+
+  it('验收反例：超管令牌位给了员工令牌，主负例拿到路由守卫的 403 即判失败', async () => {
+    const out = join(dir, 'evidence-staff-as-admin')
+    const r = await runProbe(['--base', base, '--out', out, '--token', STAFF_TOKEN, '--admin-token', STAFF_TOKEN])
+    expect(r.code, `员工令牌的 403 不得判主负例通过，stderr：${r.stderr}`).toBe(1)
+    const report = readReport(out)
+    const mainStop = stopNegative(report, '超管令牌')
+    expect(mainStop?.ok).toBe(false)
+    expect(String(mainStop?.detail)).toContain('路由守卫')
+    expect(stopNegative(report, '员工令牌')?.ok, '对照负例不受牵连').toBe(true)
+  })
+
+  it('有在跑的推演运行时：主负例不发停止请求，如实记跳过且不计失败（超管的 /stop 会真停）', async () => {
+    fakeRunning = true
+    stopHits = 0
+    try {
+      const out = join(dir, 'evidence-running')
+      const r = await runProbe(['--base', base, '--out', out, '--token', STAFF_TOKEN, '--admin-token', ADMIN_TOKEN])
+      expect(stopHits, '运行时在跑时不得发停止请求').toBe(0)
+      expect(r.code, `运行时在跑不是能力失效，应退出 0，stderr：${r.stderr}`).toBe(0)
+      const mainStop = stopNegative(readReport(out), '超管令牌')
+      expect(mainStop?.ok, `主负例应记跳过而非失败：${JSON.stringify(mainStop?.detail)}`).toBe(true)
+      expect(JSON.stringify(mainStop?.detail), '须如实写明跳过').toContain('skipped')
+    } finally {
+      fakeRunning = false
+    }
   })
 
   it('服务不可达时仍写产物并退出 2（run27 分型：环境态≠能力失效，不静默不误冻）', async () => {

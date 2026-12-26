@@ -3220,6 +3220,51 @@ def workunit_evidence_html():
             '<p class="stat-note">判据源=evidence/workunit-six-questions.json（驱动经 mx-workunit-lib.sh 写入）'
             ' + /api/autonomygov/six-questions。</p>')
 
+
+def _closure_get(dct, *keys, default='—'):
+    """证据九取值：按键路径下钻，路径中断或值为 None 回落 default（不猜数）。"""
+    cur = dct
+    for k in keys:
+        if not isinstance(cur, dict):
+            return default
+        cur = cur.get(k)
+    return default if cur is None else cur
+
+
+def _closure_pct(v):
+    """证据九比率文本：一位小数百分比；非数值回落「—」。"""
+    try:
+        return f'{float(v) * 100:.1f}%'
+    except Exception:
+        return '—'
+
+
+def obs_signals_row(obs):
+    """观测信号行（证据九第二面）：按证据三态如实呈现，读不到不画零值。
+
+    /api/harness/obs-signals 的 evidenceStatus 不是 collected / measured_zero 时（轨迹目录缺席、
+    窗口未闭合，或不带证据字段的旧快照），totals 只是聚合层的空账——画成 0 等于拿缺席冒充
+    实测（规格 2026-12-24-design-sim-plan-program-sync 变更·一·9）。此时写「读不到」并带证据
+    状态与原因码（缺席写「—」）。measured_zero 是实测为零，服务端此时 available 同为 false，
+    照常输出总数文案；available 只表示有没有行，不参与判定。
+    约束：只依赖 _closure_get / _closure_pct。本文件无主守卫（导入即整轮生成），测试用
+    ast 只取这三个定义编译调用，这里不得引用其他模块级名字。
+    """
+    obs = obs if isinstance(obs, dict) else {}
+    status = obs.get('evidenceStatus')
+    if status not in ('collected', 'measured_zero'):
+        reason = obs.get('reasonCode')
+        return (f"读不到（证据状态={status if status else '—'}，"
+                f"原因={reason if reason else '—'}）")
+    totals = obs.get('totals')
+    totals = totals if isinstance(totals, dict) else {}
+    return (f"会话 {_closure_get(obs, 'totals', 'sessions')} · LLM 调用 {_closure_get(totals, 'llmCalls')} · "
+            f"错误 {_closure_get(totals, 'llmErrors')} · 429 {_closure_get(totals, 'rateLimit429')} · "
+            f"工具失败率 {_closure_pct(totals.get('toolFailureRate'))} · "
+            f"TTFT p95 {_closure_get(totals, 'ttftMs', 'p95')}ms · "
+            f"缓存命中 {_closure_pct(totals.get('cacheHitRate'))}")
+
+
 def closure_evidence_html():
     """治理结果证据（V8.46，2026-10-19）：读 evidence/governance-closure/ 与评测处置链。
 
@@ -3244,19 +3289,12 @@ def closure_evidence_html():
         except Exception:
             return None
 
+    # 取值与比率文本同 obs_signals_row 一源（模块级），两处不得各写一份
     def g(dct, *keys, default='—'):
-        cur = dct
-        for k in keys:
-            if not isinstance(cur, dict):
-                return default
-            cur = cur.get(k)
-        return default if cur is None else cur
+        return _closure_get(dct, *keys, default=default)
 
     def pct(v):
-        try:
-            return f'{float(v) * 100:.1f}%'
-        except Exception:
-            return '—'
+        return _closure_pct(v)
 
     summary = load('summary.json') or {}
     obs = load('obs-signals.json') or {}
@@ -3274,7 +3312,6 @@ def closure_evidence_html():
     for r in uv_recs:
         if isinstance(r, dict) and r.get('verdict') in uv_counts:
             uv_counts[r['verdict']] += 1
-    totals = obs.get('totals') or {}
     counts = wb.get('counts') or {}
     metrics = (load('reviewgov-metrics.json') or {}).get('metrics') or {}
     rg_recs = rg.get('records') or []
@@ -3282,11 +3319,8 @@ def closure_evidence_html():
         ('快照采集', f"端点成功 {summary.get('ok', '—')} · 失败 {summary.get('failedCount', '—')}"
                     + (f"（{('、'.join(failed))}）" if failed else ''),
          'mx-closure-snapshot.sh；失败逐项如实呈现'),
-        ('观测信号', f"会话 {g(obs, 'totals', 'sessions')} · LLM 调用 {g(totals, 'llmCalls')} · "
-                    f"错误 {g(totals, 'llmErrors')} · 429 {g(totals, 'rateLimit429')} · "
-                    f"工具失败率 {pct(totals.get('toolFailureRate'))} · TTFT p95 {g(totals, 'ttftMs', 'p95')}ms · "
-                    f"缓存命中 {pct(totals.get('cacheHitRate'))}",
-         '/api/harness/obs-signals（run-trace v1.1 聚合）'),
+        ('观测信号', obs_signals_row(obs),
+         '/api/harness/obs-signals（run-trace v1.1 聚合）；读不到行带证据状态与原因码，不画零值'),
         ('基线漂移告警', f"告警 {len(alert_rows)} 条（{alert_kinds}）· 基线不足/无数据跳过 {len(skipped_rows)} 项",
          '/api/harness/obs-alerts；四类=成本/延迟/错误率/质量'),
         ('评审治理', f"案例 {g(metrics, 'cases')} · 活跃 {g(metrics, 'active')} · 已合 {g(metrics, 'merged')} · "

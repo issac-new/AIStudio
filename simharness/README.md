@@ -4,7 +4,7 @@
 
 **P4 归档预备态（2026-11-21 P2-P4 收尾批）**：能力面已全部产品化——P1 对账（simrun 监督域三端点＋/app/sim 六面板＋graph-rest 全套）、P2/P3 本批（场景库＋拍摄位注册表 REST 投影，补丁 811）、驱动绑定在案（supervisor `spawnDriver` 直 spawn aipay-scenario.sh，产品端点 start→真实驱动）。**归档执行挂 SIM 重建端到端验证**（实体缺席，验收不可伪）；届时场景/capture-plan 数据随归档迁移，REST 端点按 fail-soft 空态语义继续可用。主驱动脚本按 26 步推进，六道强制关卡（G1 需求冻结到 G6 复盘）不过不放行，全部结论带代码提交号+任务卡号双凭证。
 
-> **运行基面现状（2026-12-03 vendor 升级批同步）**：SIM 实体环境维持 2026-11-18 归档轮拆除态；开跑前由 `mux/mx-setup.sh` 从零重建。推演执行基线随仓内 vendor 基线进位：hermes-agent v1.0.2（750c82d8c6）＋runtime 清单（热修承载在内）。**快照源**：宿主 `~/.hermes/hermes-agent` 已于 2026-12-03 切 v0.23.6 并完成覆盖层收敛（38 补丁零失败重放，spec `2026-12-03-host-upgrade-v0236`）——H-1 已收口；`HERMES_AGENT_SRC_PRISTINE=1 bash mux/mx-setup.sh` 供给路径保留（`git archive` 基线→打补丁→runtime 部署，与注入态等价），宿主与仓内基线一致后仍建议走快照供给、不直连宿主活体树；`=0` 或 unset 回落宿主快照源。程序本体无需版本适配：4d config 盖章走产品自身 `migrate_config` 幂等迁移（版本自适应），agent 供给链 `deploy-agent-runtime --runtime` 独立于宿主安装树（部署冒烟含命令表悬空探针，spec `2026-12-03-deploy-smoke-command-table-probe`）。
+> **运行基面现状（2026-12-24 基面同步批，2026-12-25 订正）**：SIM 实体环境维持 2026-11-18 归档轮拆除态，开跑前由 `mux/mx-setup.sh` 从零重建。推演执行基线随仓内 vendor 基线进位：hermes-agent v1.1.0（064c0c9df2d）、hermes-studio v0.8.48（9c79a08f1）、zcode 4.2.0（82a618d4），热修由 runtime 清单承载。**快照源**：宿主 `~/.hermes/hermes-agent` 已切 v1.1.0，但宿主树的覆盖内容滞后（2026-12-25 只读核对：对照仓内覆盖层模板 72 件，56 件逐字节相同、15 件不同、1 件宿主没有；补丁 803、410 已在位，补丁 604 在 `hermes_cli/kanban_db_context.py` 的读取段仍缺；读数见规格 `2026-12-24-design-sim-plan-program-sync`）。因此当前开跑用纯净源：`HERMES_AGENT_SRC_PRISTINE=1 bash mux/mx-setup.sh`（`git archive` 基线→打补丁→runtime 部署，与注入态等价）；`=0` 或 unset 回落宿主快照源，等宿主覆盖内容追平后再用。**启动阻断**：推演专用补丁 636 与 637 对 v1.1.0 贴不上，`mx-setup` 走到它们会退出，去留待裁决（同一规格挂账 N3）；裁决并处置前环境起不来。上游在 2026-12-25 核对时已再发 hermes-agent v1.1.1 与 hermes-studio v0.8.49，换血另立批次，换血后先跑 `tests/sim-baseline-sync.test.sh`。推演程序已随 v1.1.0 重锚（同一规格「变更·一」）：补丁 643 重生成、Matrix 依赖钉版 0.21.2、覆盖层补 604 的两面镜像并给漂移回灌加覆盖层兜底、`cron.proactive` 在推演环境显式关（`MX_CRON_PROACTIVE=on` 可改回）、派单层缺省进 launchd 环境段、开跑前核验第 ⑮ 条改指 `tools/builtin/files/`。
 
 与产品本体的关系（2026-10-27 融合批）：六闸判读/判词/熔断/UAT/配对/台账阈值/评测判据/治理指标的计算正本在产品治理域（`custom/server/governance/lifecycle|run-metrics`、`custom/server/eval/e2e-verdict`），本目录经 `mux/governance-client.sh` 调用并落证据（fail-closed：服务不可达=空判词/缺件/阻断，不假过）；启动/脚手架自监测/导演串接/截屏/集群视野/报告撰写保留在此。产品源码在本仓根，`vendor/` 是钉版基线，`custom/` 与 `patches/` 是 AIStudio 二次开发。本目录只消费产品、不改动产品，隔离边界由 `tests/isolation-boundary.test.sh` 三断言看守（产品树根按 patches/runtime 在位解析，豁免清单含 `custom/server/simcenter/sim-launch.ts`）。推演方案唯一正本=[《AIStudio 全流程推演方案》](../docs/superpowers/specs/2026-10-05-mux-v8-fullflow-plan.md)，26 步主链、六道关卡、验收标准都在那里，本 README 不重复。
 
@@ -20,7 +20,7 @@
 cd simharness
 bash mux/mx-setup.sh                  # 环境供给：账号/看板/团队/记忆库/中央仓，可反复跑
 bash mux/mx-up.sh                     # 起单 gateway(:8801) + 单 studio(:8802)
-bash mux/mx-prelaunch-check.sh        # 开跑前三十四项核验，全绿才开跑
+bash mux/mx-prelaunch-check.sh        # 开跑前三十七项核验，全绿才开跑
 bash mux/mx-run.sh --run <轮次>       # 26 步一键推演（单入口＝监督器自愈＋驱动一体；勿裸跑 aipay-scenario.sh——熔断退出后无人续跑，run25 实锤 34min 断摆）
 ```
 
@@ -33,7 +33,7 @@ bash mux/mx-run.sh --run <轮次>       # 26 步一键推演（单入口＝监�
 | `aipay-scenario.sh` | 主驱动：26 步逐段推进、关卡判读、凭证核验、回灌打回 |
 | `mux/` | 工具链：环境供给与清理（mx-setup/mx-up/mx-clean）、报告生成与审计（mx-report-gen/mx-report-audit/final-report-merge）、证据采集（r18-collect/r18-frames/capture-ui）、Harness 运行面快照（mx-harness-snapshot.sh）、帧拍摄位注册表（capture-plan.env）、术语词表（glossary.txt） |
 | `materials/` | 需求单（RFD-001 收银台等，含 OCR 样张），换轮换单 |
-| `tests/` | 守门套件：vitest 143 测（run-gates.sh 入口）+ 隔离边界三断言 |
+| `tests/` | 守门套件：vitest 套件（run-gates.sh 入口，例数以实跑读数为准）+ 隔离边界三断言 |
 | `mux/run13-lite-round-plan.md` | lite 回归轮设计正本（夹具三类与边界代价） |
 
 ## Harness 运行面证据（V8.42）

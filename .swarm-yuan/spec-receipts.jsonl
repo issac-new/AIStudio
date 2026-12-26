@@ -978,3 +978,7 @@
 {"at":"2026-12-25T08:18:25Z","spec":"docs/superpowers/specs/2026-12-25-release-v1.0.37-overlay.md","receipt":"f46b49d0de53847589e80c4f91f5742cc4672dc5","commit":"490a3d5146"}
 {"at":"2026-12-25T09:32:37Z","spec":"docs/superpowers/specs/2026-12-25-team-package-exclude-eda.md","receipt":"148b3e72eeb88e5d0f79cbb2f4891020f22734f0","commit":"a480516c48"}
 {"at":"2026-12-25T09:32:39Z","spec":"docs/superpowers/specs/2026-12-25-release-v1.0.37-overlay.md","receipt":"471ec6006d27901cd3f2086ab16a8a7f717e6443","commit":"47765db489"}
+{"at":"2026-12-25T10:14:53Z","spec":"docs/superpowers/specs/2026-12-24-design-sim-plan-program-sync.md","receipt":"b2b4a8e9735c941435d4729db26329c751566db4","commit":"4dc2bdf0fb"}
+{"at":"2026-12-25T10:37:10Z","spec":"docs/superpowers/specs/2026-12-24-design-sim-plan-program-sync.md","receipt":"f72cc3b1d354f7535003bfacd6d6fccf956865d5","commit":"adaf12d5db"}
+{"at":"2026-12-26T00:40:46Z","spec":"docs/superpowers/specs/2026-12-24-design-sim-plan-program-sync.md","receipt":"879f42f9d59552ad8870ba1d8384194e9d8f8e6f","commit":"051dbe55f9"}
+{"at":"2026-12-26T00:57:23Z","spec":"docs/superpowers/specs/2026-12-24-design-sim-plan-program-sync.md","receipt":"ca34b532d793bf118cf5a65906778cb22d62ca6c","commit":"92f323697e"}
