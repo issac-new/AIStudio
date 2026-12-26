@@ -1,40 +1,26 @@
 {
-  "taskId": "manuals-sync-whitepaper-anchors-20261226",
-  "statement": "接管批推送：本批主干相对 origin/main 载五个已合入批次——另一会话的推演方案程序同步批（628a004e72）、hermes-agent v1.1.1 与 ekko-studio v0.8.49 换血批（b1c676e427）、P282 处置与宿主面归属（03b38dc5f9），本会话的旧版发布件重出记录（94331ef1ab）与使用者手册族同步及白皮书出处根治（35aad8021a）；范围写实际变更集（含 vendor 基线与补丁链、patches、team、simharness、runtime、custom、scripts、docs、台账与收据），验收条目取五份规格的验证读数",
+  "taskId": "n39-1821-harness-gates-20261209",
+  "statement": "N39-18/19/20/21 推演守门与推送留痕硬化批——用户 2026-12-09 令「完成未做」：vitest 失败输出可见、降级与缺席放行留痕、入口清配置类 GIT 变量、钉锚夹具显式 master 分支；两守门测试＋五枚变异探针；台账回填并新增 N39-22",
   "scope": [
-    "docs/**",
-    "vendor/**",
-    "patches/**",
-    "team/**",
     "simharness/**",
-    "runtime/**",
-    "custom/**",
-    "scripts/**",
-    "config/**",
-    "registries/**",
-    "skills/**",
+    "custom/__tests__/**",
+    "custom/qgate/**",
     ".swarm-yuan/**",
-    ".qgate/**",
-    ".archived-patches/**",
-    "AGENTS.md",
-    "README.md",
-    "RELEASE-MANIFEST.json",
-    "RELEASE-NOTES.md",
-    "runtime-manifest.json"
+    "docs/**",
+    ".qgate/registers/**"
   ],
   "acceptance": [
-    "When 推送前门禁 QGATE L0 与矩阵推送前档 Then 全过；When 五份规格与合并提交对账 Then 各自验证节的读数与提交说明一致；When 合并后静态不变量 Then 通过（索引 979、收据 997）"
+    "When run-gates.sh 内 vitest 返回非 0 Then 完整输出照常打印且退出码透传",
+    "When 回归矩阵降级或缺席降级放行 Then gate-deny.jsonl 各多一条带退出码的 prepush-bypass",
+    "When 带 GIT_CONFIG_PARAMETERS 进入 run-gates.sh Then 夹具环境已无该变量",
+    "When 苹果版 git 环境跑钉锚测试 Then 3 例通过"
   ],
-  "confirmedBy": "用户 2026-12-26 令接管其它会话的任务并「收尾后推送」",
-  "confirmedAt": "2026-12-26T14:25:57.963Z",
+  "confirmedBy": "用户 2026-12-09 对「完成未做」的指令",
+  "confirmedAt": "2026-12-09T01:51:13.860Z",
   "revisions": [
     {
-      "at": "2026-12-26T14:25:06.224Z",
-      "reason": "推送被 L0.scope-check 拦：范围漏了 .archived-patches/（第一批退役的推演补丁归档目录）与根目录五件（AGENTS.md、README.md、RELEASE-MANIFEST.json、RELEASE-NOTES.md 及换血批与各批随批改动的根文件），补齐为实际变更集"
-    },
-    {
-      "at": "2026-12-26T14:25:57.963Z",
-      "reason": "第二次推送仍被 L0.scope-check 拦：范围还漏了根文件 runtime-manifest.json（第一批为补丁 604 登记两面覆盖层镜像所改），补齐"
+      "at": "2026-12-09T01:51:13.860Z",
+      "reason": "登记文件自身与两道门绑定属随批机械件（N38 批同款）——补 .qgate/registers/** 与 custom/qgate/** 门绑定文件进范围"
     }
   ]
 }
