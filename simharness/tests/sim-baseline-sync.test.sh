@@ -22,13 +22,14 @@ fail() { echo "FAIL: $*"; fails=$((fails + 1)); }
 # ── (a) 推演专用补丁可贴性 ──────────────────────────────────────────────────────
 # 豁免清单：补丁|理由|到期条件。新增条目须在规格挂账清单里有编号。条目只许减：
 # 被豁免的补丁一旦重新贴得上，对应条目必须删除（见下方「失效豁免」检查）。
-SIM_PATCH_WAIVERS=(
-  "636-agent-turn-end-delivery-guard.patch|干完不交卷兜底：对 v1.1.0 上下文失配，新增内容在覆盖层镜像、仓内注入态、纯净基线三处都不在位。mx-setup 走到这里会中断：补丁里的常量名 _git 在源码树别处也有，被判「语义已在位」后在漂移守卫处退出——是启动阻断，不只是缺语义（挂账 N3）|run33 开跑前裁决去留"
-  "637-agent-gateway-continuation-pump.patch|网关续作泵：同上四查全空，mx-setup 在这里直接退出，同样阻断启动；补丁第二段还缺 diff --git 文件头（挂账 N3）|run33 开跑前裁决去留"
-)
+# 2026-12-26 用户裁决挂账 N3 取退役：636、637 两枚退出 _rt 清单并归档，本清单清空。
+# 清单可能为空：系统 bash 是 3.2，set -u 下 "${arr[@]}" 遍历空数组会报 unbound variable，
+# 所以两处遍历都写成 "${arr[@]:-}" 并跳过空元素。
+SIM_PATCH_WAIVERS=()
 waiver_of() { # <补丁名> → 命中则输出「理由|到期条件」并返回 0
   local p="$1" w
-  for w in "${SIM_PATCH_WAIVERS[@]}"; do
+  for w in "${SIM_PATCH_WAIVERS[@]:-}"; do
+    [ -n "$w" ] || continue
     [[ "${w%%|*}" == "$p" ]] && { printf '%s' "${w#*|}"; return 0; }
   done
   return 1
@@ -60,7 +61,8 @@ else
     fi
     fail "(a) $p 对当前基线既不在位也贴不上，且不在豁免清单——推演供给会在这里中断"
   done
-  for w in "${SIM_PATCH_WAIVERS[@]}"; do
+  for w in "${SIM_PATCH_WAIVERS[@]:-}"; do
+    [ -n "$w" ] || continue
     _wp="${w%%|*}"
     _hit=0
     for _u in "${_used[@]:-}"; do [[ "$_u" == "$_wp" ]] && { _hit=1; break; }; done
