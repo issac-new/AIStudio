@@ -158,7 +158,7 @@ const ACTOR = { username: 'qa-lead', role: 'super_admin' }
 describe('扫板：哪些卡算「等授权的看板卡」', () => {
   it('① 停在等授权的卡（派发车道内、最新事件 needs_decision、无批准单）进待办，带板名/卡号/层级/修订号', () => {
     const demo = createBoard('demo')
-    insertTask(demo, { id: 't_wait_1', title: '年度报告汇总', body: 'routed:heavy tier=T2 src=test\n\n# 正文', assignee: 'eda-arch', workspaceKind: 'worktree', workspacePath: '/ws/t_wait_1' })
+    insertTask(demo, { id: 't_wait_1', title: '年度报告汇总', body: 'routed:heavy tier=T2 src=test\n\n# 正文', assignee: 'sample-arch', workspaceKind: 'worktree', workspacePath: '/ws/t_wait_1' })
     insertEvent(demo, 't_wait_1', 'created', T0 + 1)
     needsDecision(demo, 't_wait_1', T0 + 70)
     needsDecision(demo, 't_wait_1', T0 + 135)

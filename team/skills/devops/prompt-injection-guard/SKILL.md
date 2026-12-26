@@ -189,7 +189,7 @@ payment_change 与 §9 A4/A8 同列已识别覆盖缺口（登记不扩网：支
 
 ### 15. 保存时校验≠每次连接校验（2026-12-06 rakazo delta 融合 #7604@399dfcad1，发版批条款）
 
-> 来源：rakazo `399dfcad1`（#7604，v0.20.0 Security 节）提交体成因叙述：Boat API URL 仅在保存时校验，后续调用走裸 fetch 跟随重定向并重新解析域名，校验后仍可达私网；修复为 `publicUrlsOnly`——每次连接前校验目标地址且拒绝重定向。调研报告：`/Volumes/nvme2230/home-lab/aistudio-delta-evidence-20261206/shirudo-rakazo-archify/REPORT.md` §二 表 #4。
+> 来源：rakazo `399dfcad1`（#7604，v0.20.0 Security 节）提交体成因叙述：Boat API URL 仅在保存时校验，后续调用走裸 fetch 跟随重定向并重新解析域名，校验后仍可达私网；修复为 `publicUrlsOnly`——每次连接前校验目标地址且拒绝重定向。调研报告：`/Volumes/YOURVOLUME/home-lab/aistudio-delta-evidence-20261206/shirudo-rakazo-archify/REPORT.md` §二 表 #4。
 
 URL 白名单是**连接时判据**，不是存储时属性：保存时校验过的目标，每次实际连接前仍要重新校验——DNS 可重解析（重绑定）、重定向可改指私网（TOCTOU）。§14 的逐跳 SSRF 检查挂在取页通道，本节补另一半：凡持有「保存过的外部 URL」的出网调用（webhook、API 端点、回调地址）同一适用——连接前重校验解析地址 + 拒绝跟随重定向，不在保存时一次定终身。
 

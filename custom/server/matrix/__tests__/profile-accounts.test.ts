@@ -43,7 +43,7 @@ const FULL = ['MATRIX_HOMESERVER=https://ms.example.org', 'MATRIX_ACCESS_TOKEN=s
 
 describe('isSafeProfileName 白名单', () => {
   it('常规档位名放行（含 a..b——首字符限制下连续点不构成穿越，仅是普通目录名）', () => {
-    for (const name of ['orchestrator', 'pay-orchestrator', 'eda_toolchain', 'worker-coder2', 'a.b', 'a..b']) {
+    for (const name of ['orchestrator', 'pay-orchestrator', 'sample_toolchain', 'worker-coder2', 'a.b', 'a..b']) {
       expect(isSafeProfileName(name), name).toBe(true)
     }
   })

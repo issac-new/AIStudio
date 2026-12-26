@@ -4,11 +4,19 @@
 不随公开包分发；家庭称呼与微信用户标识是个人数据。第一段（2026-12-05）清掉现行 Markdown
 文档里的三类标识，第二段清掉历史件、代码常量与配置数据，守门随之从「只许减」改成零容忍。
 `child-profile.md` 这类「引用名」按 public-repo-release 的口径保留——只要求本体文件不在树中。
+
+团队目录之外的扩面（2026-12-26 主干隐私面清偿批，规格 `2026-12-26-main-privacy-surface-closeout.md`）：
+补丁注释、运行时镜像与周评都在团队目录之外，重出规则此前盖不到。已知私密取值按摘要前缀钉值——
+称呼式昵称盖全树（上游基线之外），本机用户名与外置盘卷名盖团队目录；家庭域标识在团队目录之外
+的可执行与分发面零容忍，只留钉数的残余。项目自己的治理记录如实记着这些事，不扫；上游基线不扫。
 """
 from __future__ import annotations
 
+import hashlib
 import re
 import subprocess
+
+import pytest
 from functools import lru_cache
 from pathlib import Path
 
@@ -33,6 +41,54 @@ PATTERNS = {
 }
 # 文件路径：卡号、缺口编号、私有仓名、家庭域的任何一段都不许出现在入库路径里
 PATH_PATTERN = re.compile(r"t_[0-9a-f]{8}|gap-2026\d{4}-\d{3}|life-workbench|(?i:k12edu)|k12-(?:arts|character|chinese|language|physical|stem)")
+
+
+# ---- 团队目录之外的扩面（2026-12-26）----
+# 已知私密取值只按 sha256 前缀认，本文件不写字面量。钉的是历史上真的漏进过公开发布面的三个值；
+# 换一个新取值这里不认，团队目录内的形状规则（上面 family-role 一项）仍是第一道
+PINNED_DIGESTS = {
+    "称呼式昵称": "03eb48f8",
+    "本机用户名": "df9e5b8b",
+    "外置盘卷名": "47eec1b6",
+}
+# 本机路径形状：/Users/<名>、/Volumes/<名>、Windows 的 Users\<名>
+LOCAL_PATH_SEGMENT = re.compile(r"(?:/Users/|/Volumes/|(?<![A-Za-z])Users\\{1,2})([^/\\\"'`\s)<>,;：]+)")
+# 团队目录之外不扫的面：上游基线，与项目自己的治理记录（规格、收据账本、发布说明与清单里如实记着这些事）
+OUTSIDE_TEAM_SKIP = ("vendor/", "docs/", ".swarm-yuan/", ".qgate/", "evidence/", "RELEASE-NOTES.md", "RELEASE-MANIFEST.json")
+# 家庭域标识在团队目录之外的残余：补丁 828 的板归属匹配常量，换成占位符会改变行为；解法是私有层，待裁决
+FAMILY_DOMAIN_RESIDUAL = {"patches/828-agent-weixin-peer-wait-redelivery.patch": 1}
+
+
+def _tracked_repo() -> list[str]:
+    """全仓入库文件。没有 git 就没有「入库面」可扫，调用方跳过，不空扫成假绿。"""
+    try:
+        out = subprocess.run(
+            ["git", "-C", str(TEAM.parent), "ls-files", "-z"], capture_output=True, check=True,
+        ).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return []
+    return [rel for rel in out.decode("utf-8", "surrogateescape").split("\0") if rel]
+
+
+def _repo_text_files(skip: tuple[str, ...]):
+    """逐个产出不在跳过面里的入库文件文本；二进制、读不出的与本文件跳过。"""
+    me = Path(__file__).resolve()
+    for rel in _tracked_repo():
+        if rel.startswith(skip):
+            continue
+        path = TEAM.parent / rel
+        try:
+            if not path.is_file() or ".git" in path.parts or path == me:
+                continue
+            raw = path.read_bytes()
+        except OSError:
+            continue
+        if b"\0" not in raw:
+            yield rel, raw.decode("utf-8", "replace")
+
+
+def _line_of(text: str, pos: int) -> int:
+    return text.count("\n", 0, pos) + 1
 
 
 def _tracked() -> list[str]:
@@ -110,3 +166,35 @@ def test_detector_catches_every_class_on_content_and_paths():
                   "账户持有人裁决、账户持有人终裁", "爸妈"):
         assert not find_hits(clean), f"误报：{clean}"
         assert not PATH_PATTERN.search(clean), f"路径误报：{clean}"
+
+
+def test_known_private_values_absent_by_digest():
+    # 称呼盖全树（上游基线之外）；本机用户名与卷名盖团队目录——仓里别处的本机路径属治理记录与功能默认值，另案
+    if not _tracked_repo():
+        pytest.skip("没有 git，取不到入库面")
+    nick, user, volume = (PINNED_DIGESTS[key] for key in ("称呼式昵称", "本机用户名", "外置盘卷名"))
+    offenders = []
+    for rel, text in _repo_text_files(("vendor/",)):
+        for match in PATTERNS["family-role"].finditer(text):
+            if hashlib.sha256(match.group(0).encode("utf-8")).hexdigest().startswith(nick):
+                offenders.append(f"{rel}:{_line_of(text, match.start())} 称呼式昵称")
+        if not rel.startswith("team/"):
+            continue
+        for match in LOCAL_PATH_SEGMENT.finditer(text):
+            digest = hashlib.sha256(match.group(1).encode("utf-8")).hexdigest()
+            if digest.startswith(user) or digest.startswith(volume):
+                offenders.append(f"{rel}:{_line_of(text, match.start())} 本机用户名或卷名")
+    assert offenders == [], "公开面出现已知私密取值——\n" + "\n".join(offenders[:10])
+
+
+def test_family_domain_ids_outside_team_only_pinned_residual():
+    if not _tracked_repo():
+        pytest.skip("没有 git，取不到入库面")
+    found = {
+        rel: hits
+        for rel, text in _repo_text_files(("team/", *OUTSIDE_TEAM_SKIP))
+        if (hits := len(PATTERNS["family-domain"].findall(text)))
+    }
+    assert found == FAMILY_DOMAIN_RESIDUAL, (
+        f"团队目录之外的家庭域标识 {found}，应为钉数残余 {FAMILY_DOMAIN_RESIDUAL}；残余消失或变多都先查清再来改钉数"
+    )

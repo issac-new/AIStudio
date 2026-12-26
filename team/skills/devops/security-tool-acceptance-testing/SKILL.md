@@ -126,7 +126,7 @@ threading.Thread(target=server.serve_forever, daemon=True).start()
 ## 配方九：威胁模型条目稳定编号演进记账法（shirudo delta，2026-12-06 增 v1.6.0）
 
 > 来源：hack 团队 resolver 路由回归基准（115 断言全绿）实战提炼；被测对象=关键词/alias 加权打分选主的路由器（派工查询→primary skill）。回归基准脚本与被测器同居 `profiles/_shared/scripts/`，跑一遍即知漂移。
-> 来源：shirudo-dev/shirudo 增量调研必吸收（HEAD f852db19，U4 关闭轮）。上游锚：`Documentation/security/threat-model.rst:33-46` 编号注册表——G/A/ADV/T/R/U 全系编号是提交、issue、页面都可引用的稳定 ID；本轮新增 A16（假设「密码算法未被破译」，7ce92f8e）与 R24/R25（`:2094`/`:2117`）；U4 关闭＝从未决清单摘号且 Residual 行同步改（`R8,R9,U3,U4,U15` → `R8,R9,U3,U15`）。调研报告：`/Volumes/nvme2230/home-lab/aistudio-delta-evidence-20261206/shirudo-rakazo-archify/REPORT.md` §一。
+> 来源：shirudo-dev/shirudo 增量调研必吸收（HEAD f852db19，U4 关闭轮）。上游锚：`Documentation/security/threat-model.rst:33-46` 编号注册表——G/A/ADV/T/R/U 全系编号是提交、issue、页面都可引用的稳定 ID；本轮新增 A16（假设「密码算法未被破译」，7ce92f8e）与 R24/R25（`:2094`/`:2117`）；U4 关闭＝从未决清单摘号且 Residual 行同步改（`R8,R9,U3,U4,U15` → `R8,R9,U3,U15`）。调研报告：`/Volumes/YOURVOLUME/home-lab/aistudio-delta-evidence-20261206/shirudo-rakazo-archify/REPORT.md` §一。
 
 - **基准查询用真实调用方的语言构造**：实际派工查询是中文，基准却纯英文构造 → 中文信号词失效这一整类缺陷全部漏网（实测：alias 提取只认 ASCII 词，中文查询永远失配，英文基准全绿）。先看调用方真实输入形态，再写基准。
 - **回归查询从被测条目的 aliases 字段机械构造**（aliases[:2] 拼接最优）：手写泛查询导致同族条目词表雷同不可分辨（假漂移）；aliases[:3] 反而互相稀释（同族互相抢分增多），[:2] 是实测最优；剩余个别漂移条目补独特 alias 根治，不改基准阈值迁就。

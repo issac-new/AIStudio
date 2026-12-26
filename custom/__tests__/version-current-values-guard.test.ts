@@ -137,6 +137,20 @@ describe('版本当前值语境结构守门（P4）', () => {
     ])
   })
 
+  // 2026-12-26：白皮书第 8 章这句模块版本串此前不在固定句式的覆盖内（资产名规则与头部版本句规则都盯不到正文），本例纳入。
+  it('技术白皮书第 8 章「当前发布模块版本为」句四个值全部等于发布清单（滞后或不符即红）', () => {
+    const rel = 'docs/manuals/aistudio-technical-whitepaper.md'
+    const rule: Rule = { re: /当前发布模块版本为：驾驶舱 `([\w.+-]+)`、agent teams `([\w.+-]+)`、Ycode `([\w.+-]+)`、yuan skill `([\w.+-]+)`。/g, expected: [cockpit, teams, ycode, yuan] }
+    const slots = ['驾驶舱', 'agent teams', 'Ycode', 'yuan skill'] as const
+    // 逐槽位断言排在 guard 之前：guard 只比整体数组、不点名模块；零命中与整体相等由 guard 兜底。
+    for (const hit of scan(rel, [rule]).get(rule)!) {
+      slots.forEach((module, i) => {
+        expect(hit.captured[i], `${rel}:${hit.line} 「当前发布模块版本为」句的${module}版本滞后或不符（句里 ${hit.captured[i]}，载体 ${rule.expected[i]}`).toBe(rule.expected[i])
+      })
+    }
+    guard(rel, [rule])
+  })
+
   it('研发指南「不证明当前 vX」句的技能版本等于载体', () => {
     guard('docs/manuals/aistudio-swarm-yuan-developer-guide.md', [{ re: /不证明当前 (v[\d.]+\.\d+) 自动获得同样数字/g, expected: [yuan] }])
   })
