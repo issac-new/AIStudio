@@ -119,6 +119,24 @@ describe('版本当前值语境结构守门（P4）', () => {
     }])
   })
 
+  // 2026-12-26 手册族同步批（规格 docs/superpowers/specs/2026-12-26-manuals-sync-and-whitepaper-anchors.md
+  // 决策 D4）：四份手册头部版本句此前停在 1.0.30 至 1.0.33 没人发现——资产名规则盯不到头部句子。
+  // 每份只盯头部那一句「当前值语境」，正文历史版本串不进模式，不误伤。
+  it('四份手册头部版本句只认当前整体包版本（滞后即红）', () => {
+    guard('docs/manuals/aistudio-feature-inventory.md', [
+      { re: /版本：AIStudio `([\d.]+-overlay)`/g, expected: [full] },
+    ])
+    guard('docs/manuals/aistudio-operations-reference.md', [
+      { re: /事实基线：整体版本 `([\d.]+-overlay)`/g, expected: [full] },
+    ])
+    guard('docs/manuals/aistudio-training-and-user-guide.md', [
+      { re: /适用版本：AIStudio ([\d.]+-overlay)/g, expected: [full], min: 2 },
+    ])
+    guard('docs/manuals/aistudio-technical-whitepaper.md', [
+      { re: /适用版本\*\*：AIStudio `([\d.]+-overlay)`/g, expected: [full] },
+    ])
+  })
+
   it('研发指南「不证明当前 vX」句的技能版本等于载体', () => {
     guard('docs/manuals/aistudio-swarm-yuan-developer-guide.md', [{ re: /不证明当前 (v[\d.]+\.\d+) 自动获得同样数字/g, expected: [yuan] }])
   })

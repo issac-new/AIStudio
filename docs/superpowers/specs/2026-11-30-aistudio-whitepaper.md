@@ -42,7 +42,7 @@
 - 包含现行版本、关键边界与本批新增的评测前预测、预测核对、人工审批共用记录、运行快照机制；包含组件复用、人机交互、四性矩阵及 AC 追溯、姿态准入、阶段交接键、模型独立性四项现行能力。
 - 相对链接指向真实文件；无占位符；新增文字无 HARD 禁用词；文档检查、结构测试与合并档回归通过。
 
-### 原文覆盖表（202 个二、三级章节）
+### 原文覆盖表（204 个二、三级章节）
 
 逐节登记去向。「第 N 章」表示机制命题进入白皮书正文；点击步骤、完整命令、逐页签清单和培训练习仍按附录 A 指向专项手册。三级小节随所属二级章节归并，不另行删去。
 
@@ -129,6 +129,8 @@
 - `docs/manuals/aistudio-training-and-user-guide.md#3.3 G2 设计评审查什么` → 白皮书第 4 章；随所属二级章节归并；操作细节回专项手册。
 - `docs/manuals/aistudio-training-and-user-guide.md#3.4 第 19 节测试设计怎样写` → 白皮书第 4 章；随所属二级章节归并；操作细节回专项手册。
 - `docs/manuals/aistudio-training-and-user-guide.md#3.5 业务地图能辅助什么` → 白皮书第 4 章；随所属二级章节归并；操作细节回专项手册。
+- `docs/manuals/aistudio-training-and-user-guide.md#3.6 需求要带可验收的度量与验收线` → 白皮书第 4 章；随所属二级章节归并；操作细节回专项手册。
+- `docs/manuals/aistudio-training-and-user-guide.md#3.7 场景进试点前要交开建就绪与两份流程摘要` → 白皮书第 4 章；随所属二级章节归并；操作细节回专项手册。
 - `docs/manuals/aistudio-training-and-user-guide.md#4. 研发团队：怎样建立任务契约、依赖与工作区` → 白皮书第 4 章；本节命题按上述章节重组。
 - `docs/manuals/aistudio-training-and-user-guide.md#4.1 任务卡最小契约` → 白皮书第 4 章；随所属二级章节归并；操作细节回专项手册。
 - `docs/manuals/aistudio-training-and-user-guide.md#4.2 工作区怎样选` → 白皮书第 4 章；随所属二级章节归并；操作细节回专项手册。

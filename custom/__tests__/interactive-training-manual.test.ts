@@ -950,7 +950,8 @@ describe('文档结构检查（2026-11-26 文档刷新批）', () => {
     let checked = 0
     for (const file of sources) {
       const text = readFileSync(file, 'utf8')
-      for (const match of text.matchAll(/aistudio-training-and-user-guide\.md#([^\s)'"<>]+)/g)) {
+      // 捕获边界含反引号：代码围栏（如白皮书的证据出处）里的引用到围栏为止，不吞围栏外的注释
+      for (const match of text.matchAll(/aistudio-training-and-user-guide\.md#([^\s)'"<>`]+)/g)) {
         checked += 1
         if (!manualAnchors.has(decodeURIComponent(match[1]))) dangling.push(`${file.slice(root.length + 1)} → #${match[1]}`)
       }
@@ -1590,10 +1591,11 @@ describe('文档结构检查（2026-11-26 文档刷新批）', () => {
       expect(text, `${file} 缺宿主登记脚本`).toContain('apply-source-patches.sh')
       expect(text, `${file} 缺影子目录说明`).toContain('.runtime-deploy-shadow/')
     }
-    // 应急直写必须是「放行变量」与 --apply 成对出现，并写明 linked worktree 要再加一个变量
+    // 应急直写必须是「放行变量」与 --apply 成对出现，并写明 linked worktree 要再加一个变量；
+    // 2026-12-06 起宿主是认证镜像宿主：运维参考要写明对认证宿主 --apply 一律拒绝，放行变量绕不过
     expect(readDoc('docs/manuals/aistudio-training-and-user-guide.md')).toContain('要设 `RUNTIME_DEPLOY_ALLOW_HOST_WRITE=1` 并加 `--apply`')
     const operations = readDoc('docs/manuals/aistudio-operations-reference.md')
-    expect(operations).toContain('应急直写宿主要设 `RUNTIME_DEPLOY_ALLOW_HOST_WRITE=1`，linked worktree 还要同时设 `RUNTIME_DEPLOY_ALLOW_WORKTREE=1`')
+    expect(operations, '运维参考要写明认证镜像宿主拒直写：对认证宿主 --apply 一律拒绝').toContain('宿主是认证镜像宿主时，部署脚本对它的 `--apply` 一律拒绝')
     expect(operations).toContain('node scripts/deploy-agent-runtime.mjs --export-host-patch --write\nbash ~/.hermes/patches/apply-source-patches.sh')
   })
 
