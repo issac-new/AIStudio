@@ -1,14 +1,14 @@
 {
   "name": "hermes-studio",
   "desktopName": "com.hermeswebui.studio.desktop",
-  "version": "0.8.48",
+  "version": "0.8.49",
   "description": "Ekko Studio desktop app for multi-agent chat, coding, and visual workflows, with bundled local runtimes.",
   "homepage": "https://ekkostudio.xyz",
   "author": {
     "name": "Ekko Studio Contributors",
     "email": "noreply@hermes-studio.local"
   },
-  "license": "BSL-1.1",
+  "license": "MIT",
   "private": true,
   "main": "dist/main/entry.js",
   "scripts": {
@@ -43,7 +43,7 @@
   "dependencies": {
     "dbus-next": "0.10.2",
     "electron-updater": "^6.3.9",
-    "tar": "^7.5.16",
+    "tar": "^8.0.2",
     "ws": "^8.23.4"
   }
 }

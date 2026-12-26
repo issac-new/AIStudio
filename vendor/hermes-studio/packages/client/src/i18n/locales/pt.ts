@@ -7,6 +7,27 @@ import { themeAppearanceMessages } from '../theme-appearance-locales'
 import { socialMessagesPt } from '../social-messages-locales'
 
 export default {
+  codeReview: {
+    title: "Revisar",
+    previous: "Arquivo anterior",
+    next: "Próximo arquivo",
+    viewed: "Visto",
+    fileNote: "Comentar arquivo",
+    partial: "Alterações incompletas. Podem faltar arquivos ou linhas.",
+    oldLine: "Linha anterior {line}",
+    newLine: "Nova linha {line}",
+    noteAt: "Comentar · {location}",
+    placeholder: "Sugerir alteração…",
+    done: "Concluir",
+    comments: "Comentários ({count})",
+    hint: "Clique no número da linha para comentar",
+    insert: "Adicionar ao chat",
+    ask: "Pedir revisão ao agente",
+    wrongSession: "Volte ao chat original e tente novamente.",
+    inserted: "Adicionado ao rascunho. Confira antes de enviar.",
+    feedback: "Confira estes comentários com o código atual. Aplique e valide cada ponto. Explique as sugestões ignoradas.",
+    request: "Revise as alterações relevantes nestes arquivos sem editá-los. Procure erros, regressões e testes ausentes. Ordene os problemas por gravidade, com arquivo, linha e correção sugerida. Indique o que não puder verificar.",
+  },
   starInvitation: {
     title: "Gostaria de dar uma estrela ao Ekko Studio?",
     body: "Se o Studio ajudou você, uma estrela no GitHub ajuda mais pessoas a descobrir o projeto.",
@@ -1322,6 +1343,7 @@ export default {
     inputPlaceholderMobile: 'Digite uma mensagem...',
     removeAttachment: 'Remover anexo {name}',
     dropFilesHint: 'Solte arquivos para anexar',
+    foldersNotAttachable: 'Não é possível anexar pastas: {names}',
     inputHeightResizeHint: 'Arraste para ajustar a altura da caixa de chat e clique duas vezes para redefinir.',
     slashCommandArgs: {
       message: '<mensagem>',
@@ -3675,6 +3697,15 @@ jobTriggered: 'Job acionado',
   },
 
   changelog: {
+    new_0_8_49_1: "Em conversas individuais, revise alterações por arquivo e linha e reúna comentários no rascunho. Comentários não adicionados são apagados ao recarregar. (#4109)",
+    new_0_8_49_2: "A reprodução de vídeo é preservada durante o fluxo e ao salvar; o título permite reproduzir, pausar e tentar novamente. (#4110)",
+    new_0_8_49_3: "Ao soltar pastas, um aviso é exibido e os arquivos juntos são mantidos; arquivos ao redor da entrada também são aceitos. (#4111, #4122)",
+    new_0_8_49_4: "Ctrl+N abre uma nova conversa e preserva o rascunho existente. (#4121)",
+    new_0_8_49_5: "Melhorado o tratamento de turnos Codex concluídos, preservando respostas curtas e exibindo erros reais separadamente. (#4114)",
+    new_0_8_49_6: "A inserção segura do AGY em conversas individuais depende da confirmação do Hook, sem exigir versão específica. (#4115)",
+    new_0_8_49_7: "Novas verificações independentes do Bot não têm prazo total padrão; tarefas existentes e prazos explícitos são mantidos. (#4113)",
+    new_0_8_49_8: "Ekko Studio mudou de BSL 1.1 para MIT; componentes de terceiros mantêm suas licenças. (#4119)",
+    new_0_8_49_9: "A dependência tar do desktop foi atualizada para 8.0.2 com correções de segurança. (#4120)",
     new_0_8_48_1: "Downloads do Hermes Runtime e da interface Web podem continuar após interrupção, repetir após limitação e alternar entre fontes oficiais, exibindo fonte e estado. Fontes personalizadas não alternam automaticamente. (#4105)",
     new_0_8_48_2: "Corrigido o bloqueio da sessão principal quando a entrega de resultados Hermes falhava com o cliente offline. Inícios malsucedidos mantêm o contexto e são repetidos. (#4093)",
     new_0_8_48_3: "O servidor padrão do APIKey agora é ai.api.tm. Configurações antigas são copiadas e migradas na inicialização, preservando chaves e outros provedores. (#4094)",

@@ -155,6 +155,7 @@ describe('realtime voice message alignment', () => {
     options.onReconnectResume({ session_id: sid, ...data, isWorking: true, events: [] })
     await settle()
     expect(chat.messages.at(-1)).not.toBe(previous)
+    expect(chat.messages.at(-1)!.renderKey).toBe(previous.renderKey)
     expect(spoken()).toEqual(['First sentence.'])
     event('message.delta', { delta: ' sentence without punctuation' })
     await settle()
@@ -291,6 +292,7 @@ describe('realtime voice message alignment', () => {
     await settle()
     expect(spoken()).toEqual(['First sentence.', 'Second sentence.'])
 
+    const liveId = chat.messages.at(-1)!.id
     const payload = metadata === 'usage'
       ? { run_usage: { runId: 'test-run', assistantMessageId: 'persisted-id' } }
       : metadata === 'workspace'
@@ -300,6 +302,7 @@ describe('realtime voice message alignment', () => {
     await settle()
     expect(chat.isStreaming).toBe(false)
     expect(chat.messages.at(-1)!.id).toBe('persisted-id')
+    expect(chat.messages.at(-1)!.renderKey).toBe(liveId)
     expect(chat.messages.at(-1)!.isStreaming).toBe(false)
     expect(spoken()).toEqual(['First sentence.', 'Second sentence.', 'Tail without punctuation'])
     expect(played).toHaveBeenCalledTimes(3)
@@ -427,6 +430,13 @@ describe('realtime voice message alignment', () => {
     await settle()
     expect(played).toHaveBeenCalledTimes(2)
     expect(spoken()).toEqual(['First sentence.', 'Tail'])
+  })
+
+  it('shows a failure without speaking the error as a reply when no text arrived', async () => {
+    event('run.failed', { error: 'Connection lost' })
+    await settle()
+    expect(wrapper.text()).toContain('Error: Connection lost')
+    expect(spoken()).toEqual([])
   })
 
   it.each(['run.failed', 'abort.completed'])('does not replay earlier sentences on %s', async (terminal) => {

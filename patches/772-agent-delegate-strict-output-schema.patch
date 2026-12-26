@@ -1,8 +1,8 @@
 diff --git a/agent/subagents/child_run.py b/agent/subagents/child_run.py
-index fc0bca0e..04a8ceb2 100644
+index bb08af841b..bee092486c 100644
 --- a/agent/subagents/child_run.py
 +++ b/agent/subagents/child_run.py
-@@ -797,6 +797,16 @@ def _build_result_entry(
+@@ -842,6 +842,16 @@ def _build_result_entry(
          # for validated output.
          exit_reason = "completed" if result.get("completed", False) else "max_iterations"
          status = "completed" if usable_summary else "failed"
@@ -19,7 +19,7 @@ index fc0bca0e..04a8ceb2 100644
  
      _cost = getattr(child, "session_estimated_cost_usd", 0.0)
      _cost_status = getattr(child, "session_cost_status", None)
-@@ -836,6 +846,11 @@ def _build_result_entry(
+@@ -883,6 +893,11 @@ def _build_result_entry(
          _failure_reason = result.get("failure_reason")
          if isinstance(_failure_reason, str) and _failure_reason:
              entry["failure_reason"] = _failure_reason
@@ -32,10 +32,10 @@ index fc0bca0e..04a8ceb2 100644
          _resets_at = result.get("failure_resets_at")
          if isinstance(_resets_at, (int, float)) and not isinstance(_resets_at, bool):
 diff --git a/agent/subagents/spawn.py b/agent/subagents/spawn.py
-index 7812d649..ee51167f 100644
+index 4411fafe2d..83e567dad9 100644
 --- a/agent/subagents/spawn.py
 +++ b/agent/subagents/spawn.py
-@@ -50,6 +50,7 @@ from agent.subagents.registry import (
+@@ -57,6 +57,7 @@ from agent.subagents.registry import (
  )
  from tools.delegate_tool_tasks import (
      _MAX_TASK_IMAGES, _coerce_task_images, _coerce_task_schemas, _normalize_task_images, _normalize_task_list,
@@ -43,7 +43,7 @@ index 7812d649..ee51167f 100644
  )
  from agent.subagents.resumable import refused_start
  from agent.subagents.tuning import pin_child_service_tier
-@@ -530,6 +531,7 @@ def _build_children(
+@@ -569,6 +570,7 @@ def _build_children(
      top_role: str, max_iterations: int, parent_agent,
      live_deleg_id: Optional[str], live_writers: list, task_images: Optional[list[Optional[list[str]]]] = None,
      rebuild: Optional[list[dict[str, Any]]] = None,
@@ -51,7 +51,7 @@ index 7812d649..ee51167f 100644
  ) -> tuple[list[tuple], Optional[str]]:
      """Build every child on the main thread (construction is not thread-safe), each on its task's route;
      ``(children, None)`` or ``([], error)`` on an explicit-pin preflight failure. ``rebuild`` (action='continue')
-@@ -580,6 +582,39 @@ def _build_children(
+@@ -619,6 +621,39 @@ def _build_children(
                  _ident_ref = getattr(child, "_progress_identity_ref", None)
                  if isinstance(_ident_ref, dict):
                      _ident_ref["delegation_id"] = live_deleg_id
@@ -91,10 +91,10 @@ index 7812d649..ee51167f 100644
          except ValueError as exc:
              # An owner refusal can land mid-batch: the siblings built so far hold reservations.
              _discard_built_children(children, parent_agent)
-@@ -686,6 +721,11 @@ def delegate_task(
-     task_list, err = _normalize_task_list(goal, context, tasks, output_schema, top_role, max_children)
-     if not err:
-         task_schemas, err = _coerce_task_schemas(task_list, output_schema)
+@@ -754,6 +789,11 @@ def _spawn(goal, context, tasks, max_iterations, role, background, output_schema
+     if task_list is None or err:
+         return tool_error(err or "No tasks to delegate.")
+     task_schemas, err = _coerce_task_schemas(task_list, output_schema)
 +    if not err:
 +        # 补丁 771：strict_output_schema 预检（spawn 前）——非布尔或 strict 无 schema
 +        # 即拒绝整个调用，不烧任何子代理。
@@ -103,7 +103,7 @@ index 7812d649..ee51167f 100644
      if not err:
          task_images, err = _coerce_task_images(task_list, images)
      if not err:
-@@ -739,6 +779,7 @@ def delegate_task(
+@@ -806,6 +846,7 @@ def _spawn(goal, context, tasks, max_iterations, role, background, output_schema
      children, err = _build_children(
          task_list, task_schemas, routes, top_role=top_role, max_iterations=default_max_iter, parent_agent=parent_agent,
          live_deleg_id=live_deleg_id, live_writers=live_writers, task_images=task_images,
@@ -113,7 +113,7 @@ index 7812d649..ee51167f 100644
          return tool_error(err)
 diff --git a/tests/tools/test_delegate_strict_output_schema.py b/tests/tools/test_delegate_strict_output_schema.py
 new file mode 100644
-index 00000000..b502531c
+index 0000000000..b502531caf
 --- /dev/null
 +++ b/tests/tools/test_delegate_strict_output_schema.py
 @@ -0,0 +1,188 @@
@@ -306,10 +306,10 @@ index 00000000..b502531c
 +        monkeypatch.setattr(dtt, "_strict_validator_available", lambda: True)
 +        assert _validate_strict_flags([{"goal": "g", "strict_output_schema": True}], [ADDRESS_SCHEMA]) is None
 diff --git a/tools/delegate_task_tool.py b/tools/delegate_task_tool.py
-index c4651719..32cc328d 100644
+index 6a27d0de4f..fa8eca164e 100644
 --- a/tools/delegate_task_tool.py
 +++ b/tools/delegate_task_tool.py
-@@ -160,6 +160,16 @@ DELEGATE_TASK_SCHEMA: dict[str, Any] = {
+@@ -182,6 +182,16 @@ DELEGATE_TASK_SCHEMA: dict[str, Any] = {
                              "schema_valid, plus schema_errors on failure — the child's raw text is still returned "
                              "as summary, never discarded). Keep it forgiving — require only fields you will read.",
                          ),
@@ -327,10 +327,10 @@ index c4651719..32cc328d 100644
                              "array",
                              "Images this child must SEE: local file paths or http(s) URLs — e.g. a "
 diff --git a/tools/delegate_tool_tasks.py b/tools/delegate_tool_tasks.py
-index f57ef569..3d912c52 100644
+index 3fff41000a..c4d22bcd2e 100644
 --- a/tools/delegate_tool_tasks.py
 +++ b/tools/delegate_tool_tasks.py
-@@ -104,6 +104,45 @@ def _normalize_task_list(
+@@ -128,6 +128,45 @@ def _normalize_task_list(
      batch_error = _validate_batch_tasks(task_list) if isinstance(tasks, list) else None
      return (None, batch_error) if batch_error else (task_list, None)
  

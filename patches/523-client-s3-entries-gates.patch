@@ -1,17 +1,17 @@
 diff --git a/packages/client/src/components/hermes/chat/ChatInput.vue b/packages/client/src/components/hermes/chat/ChatInput.vue
-index 6748d48ad..605c08fbb 100644
+index b813cfd4..a35f1c37 100644
 --- a/packages/client/src/components/hermes/chat/ChatInput.vue
 +++ b/packages/client/src/components/hermes/chat/ChatInput.vue
-@@ -20,6 +20,8 @@ import { useI18n } from 'vue-i18n'
- import { useToolTraceVisibility } from '@/composables/useToolTraceVisibility'
+@@ -21,6 +21,8 @@ import { useToolTraceVisibility } from '@/composables/useToolTraceVisibility'
  import { extractClipboardFiles } from '@/utils/clipboard-files'
+ import { readDroppedFiles } from '@/utils/dropped-files'
  import VoiceDialogueControls from './VoiceDialogueControls.vue'
 +// overlay[s3]（补遗⑤）：语音对话默认关（VITE_CUSTOM_VOICE=true 再开）
 +import { features } from '@/custom/features'
  import BundleCreateModal from './BundleCreateModal.vue'
  import { BRIDGE_SESSION_COMMAND_DEFINITIONS } from '@/utils/hermes/bridge-session-commands'
  import { clampChatInputHeight, isMobileChatInputViewport } from '@/utils/chat-input-height'
-@@ -565,7 +567,8 @@ function startResize(e: MouseEvent) {
+@@ -538,7 +540,8 @@ function startResize(e: MouseEvent) {
  }
  
  const inputSettingsOptions = computed<DropdownOption[]>(() => [
@@ -21,7 +21,7 @@ index 6748d48ad..605c08fbb 100644
      label: t('realtimeVoice.mode'),
      key: 'voiceMode',
      disabled: props.draft,
-@@ -573,7 +576,7 @@ const inputSettingsOptions = computed<DropdownOption[]>(() => [
+@@ -546,7 +549,7 @@ const inputSettingsOptions = computed<DropdownOption[]>(() => [
        class: 'settings-voice-mode-icon',
        'aria-hidden': 'true',
      }, '◉'),
@@ -30,7 +30,7 @@ index 6748d48ad..605c08fbb 100644
    {
      label: t('chat.showToolCalls'),
      key: 'toolTrace',
-@@ -1637,6 +1640,7 @@ function openAttachmentPreview(attachment: Attachment) {
+@@ -1612,6 +1615,7 @@ function openAttachmentPreview(attachment: Attachment) {
          </div>
          <div class="input-actions">
            <VoiceDialogueControls
@@ -39,7 +39,7 @@ index 6748d48ad..605c08fbb 100644
              :transcript="voiceInput.transcript.value"
              :error="voiceInput.error.value"
 diff --git a/packages/client/src/router/index.ts b/packages/client/src/router/index.ts
-index 1f161a17b..15f93176d 100644
+index 1f161a17..15f93176 100644
 --- a/packages/client/src/router/index.ts
 +++ b/packages/client/src/router/index.ts
 @@ -1,4 +1,5 @@

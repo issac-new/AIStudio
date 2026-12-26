@@ -54,6 +54,7 @@ import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, provi
 import { useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { copyToClipboard } from "@/utils/clipboard";
+import { readDroppedFiles } from "@/utils/dropped-files";
 import FolderPicker from "./FolderPicker.vue";
 import StarIcon from "@/components/common/StarIcon.vue";
 import SessionTaskIcon from '@/components/common/SessionTaskIcon.vue';
@@ -80,6 +81,7 @@ import PageSidebarNav from "@/components/layout/PageSidebarNav.vue";
 import { getStoredUserId, isStoredSuperAdmin } from "@/api/client";
 import { loadNewChatFormPreferences, saveNewChatFormPreferences } from "@/utils/new-chat-form-preferences";
 import { useDefaultWorkspace } from "@/composables/useDefaultWorkspace";
+import { useNewChatRequest } from "@/composables/useNewChatRequest";
 import { useChatSurfaceReveal } from "@/composables/useChatSurfaceReveal";
 import ModelCascader from "@/components/hermes/models/ModelCascader.vue";
 import { configuredProviderApiMode, canScopedCodingAgentUseProvider, usesServerManagedProviderAuth, hasConfiguredProviderApiKey } from "@/utils/codingAgentProviders";
@@ -290,6 +292,12 @@ function startToolResize(event: PointerEvent) {
   document.body.style.cursor = "col-resize";
 }
 
+function composeReview(sessionId: string, text: string): boolean {
+  if (!chatInputRef.value?.appendReview(sessionId, text)) return false;
+  if (isMobile.value) closeToolPanelOverlay();
+  return true;
+}
+
 function closeToolPanelOverlay(): boolean {
   if (toolPanelStore.workspaceDiff && filesStore.hasUnsavedChanges) {
     message.warning(t("files.unsavedChanges"));
@@ -361,10 +369,12 @@ function handleChatDragLeave(event: DragEvent) {
 function handleChatDrop(event: DragEvent) {
   if (!hasDraggedFiles(event)) return;
   event.preventDefault();
-  const files = Array.from(event.dataTransfer?.files || []);
+  const { files, folders } = readDroppedFiles(event.dataTransfer);
   const target = event.target instanceof Element ? event.target : null;
   resetChatDropState();
-  if (!files.length || target?.closest(".chat-input-area")) return;
+  if (target?.closest(".chat-input-area .input-wrapper")) return;
+  if (folders.length) message.warning(t("chat.foldersNotAttachable", { names: folders.join(", ") }));
+  if (!files.length) return;
   chatInputRef.value?.addFiles?.(files);
 }
 
@@ -2668,6 +2678,14 @@ function handleSessionModelSelect(selection: { model: string; provider: string }
 watch([isEmptySingleChat, () => route.fullPath], ([empty]) => {
   if (empty && !showNewChatPage.value) void openNewChatPage({ preserveSidebar: true });
 }, { immediate: true, flush: "post" });
+
+const { newChatRequested, clearNewChatRequest } = useNewChatRequest();
+watch(newChatRequested, (requested) => {
+  if (!requested) return;
+  clearNewChatRequest();
+  // Keep a message that is already being written on the New Chat page.
+  if (!showNewChatPage.value) void openNewChatPage();
+}, { immediate: true, flush: "post" });
 </script>
 
 <template>
@@ -3394,6 +3412,7 @@ watch([isEmptySingleChat, () => route.fullPath], ([empty]) => {
               <div class="chat-tool-panel-inner">
                 <WorkspaceDiffPreview
                   v-if="toolPanelStore.workspaceDiff"
+                  :compose-review="composeReview"
                   :custom-close="closeToolPanelOverlay"
                 />
                 <SubagentStreamPanel

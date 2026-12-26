@@ -1,5 +1,5 @@
 diff --git a/packages/client/src/components/hermes/chat/ImagePreviewOverlay.vue b/packages/client/src/components/hermes/chat/ImagePreviewOverlay.vue
-index 79c4540a4..a6073b373 100644
+index 79c4540a..a6073b37 100644
 --- a/packages/client/src/components/hermes/chat/ImagePreviewOverlay.vue
 +++ b/packages/client/src/components/hermes/chat/ImagePreviewOverlay.vue
 @@ -1,14 +1,28 @@
@@ -207,7 +207,7 @@ index 79c4540a4..a6073b373 100644
  }
  </style>
 diff --git a/packages/client/src/components/hermes/chat/MessageItem.vue b/packages/client/src/components/hermes/chat/MessageItem.vue
-index 848f7ca85..2ddda0a9a 100644
+index 89ed9c1b..32d76bec 100644
 --- a/packages/client/src/components/hermes/chat/MessageItem.vue
 +++ b/packages/client/src/components/hermes/chat/MessageItem.vue
 @@ -203,7 +203,45 @@ function getContentFileUrl(file: DisplayContentFile): string {
@@ -254,10 +254,10 @@ index 848f7ca85..2ddda0a9a 100644
 +  pdfPreviewUrl.value = url;
 +  pdfPreviewName.value = name;
 +}
- const selectedToolChangeFileId = ref<number | null>(null);
  
  const chatStore = useChatStore();
-@@ -1047,7 +1085,7 @@ onBeforeUnmount(() => {
+ const filesStore = useFilesStore();
+@@ -1056,7 +1094,7 @@ onBeforeUnmount(() => {
                      :src="att.url"
                      :alt="att.name"
                      class="msg-attachment-thumb"
@@ -266,7 +266,7 @@ index 848f7ca85..2ddda0a9a 100644
                    />
                  </template>
                  <template v-else-if="message.role === 'user' && isVideo(att.type, att.name) && att.url">
-@@ -1064,7 +1102,7 @@ onBeforeUnmount(() => {
+@@ -1073,7 +1111,7 @@ onBeforeUnmount(() => {
                    </div>
                  </template>
                  <template v-else>
@@ -275,7 +275,7 @@ index 848f7ca85..2ddda0a9a 100644
                      <svg
                        width="16"
                        height="16"
-@@ -1160,7 +1198,7 @@ onBeforeUnmount(() => {
+@@ -1169,7 +1207,7 @@ onBeforeUnmount(() => {
                          :src="getContentFileUrl(file)"
                          :alt="file.name"
                          class="msg-attachment-thumb"
@@ -284,7 +284,7 @@ index 848f7ca85..2ddda0a9a 100644
                        />
                      </template>
                      <template v-else-if="file.type === 'video'">
-@@ -1178,9 +1216,9 @@ onBeforeUnmount(() => {
+@@ -1187,9 +1225,9 @@ onBeforeUnmount(() => {
                      <template v-else>
                        <div
                          class="msg-attachment-file"
@@ -296,7 +296,7 @@ index 848f7ca85..2ddda0a9a 100644
                        >
                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-@@ -1314,11 +1352,32 @@ onBeforeUnmount(() => {
+@@ -1326,11 +1364,32 @@ onBeforeUnmount(() => {
      </template>
    </div>
    <ImagePreviewOverlay

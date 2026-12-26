@@ -7,6 +7,27 @@ import { themeAppearanceMessages } from '../theme-appearance-locales'
 import { socialMessagesEs } from '../social-messages-locales'
 
 export default {
+  codeReview: {
+    title: "Revisar",
+    previous: "Archivo anterior",
+    next: "Archivo siguiente",
+    viewed: "Visto",
+    fileNote: "Comentar archivo",
+    partial: "Cambios incompletos. Pueden faltar archivos o líneas.",
+    oldLine: "Línea anterior {line}",
+    newLine: "Línea nueva {line}",
+    noteAt: "Comentar · {location}",
+    placeholder: "Sugerir un cambio…",
+    done: "Listo",
+    comments: "Comentarios ({count})",
+    hint: "Pulsa el número de línea para comentar",
+    insert: "Añadir al chat",
+    ask: "Pedir revisión al agente",
+    wrongSession: "Vuelve al chat original e inténtalo de nuevo.",
+    inserted: "Añadido al borrador. Revísalo antes de enviarlo.",
+    feedback: "Contrasta estos comentarios con el código actual. Aplica y verifica cada punto. Explica las sugerencias descartadas.",
+    request: "Revisa los cambios relevantes en estos archivos sin editarlos. Busca errores, regresiones y pruebas que falten. Ordena los hallazgos por gravedad con archivo, línea y solución sugerida. Indica lo que no puedas verificar.",
+  },
   starInvitation: {
     title: "¿Le darías una estrella a Ekko Studio?",
     body: "Si Studio te ha ayudado, una estrella en GitHub ayudará a que más personas descubran el proyecto.",
@@ -1322,6 +1343,7 @@ export default {
     inputPlaceholderMobile: 'Escribe un mensaje...',
     removeAttachment: 'Quitar archivo adjunto {name}',
     dropFilesHint: 'Suelta archivos para adjuntar',
+    foldersNotAttachable: 'No se pueden adjuntar carpetas: {names}',
     inputHeightResizeHint: 'Arrastra para cambiar la altura del cuadro de chat y haz doble clic para restablecerla.',
     slashCommandArgs: {
       message: '<mensaje>',
@@ -3675,6 +3697,15 @@ jobTriggered: 'Job ejecutado',
   },
 
   changelog: {
+    new_0_8_49_1: "En chats individuales se pueden revisar los cambios por archivo y línea y añadir comentarios al borrador. Los comentarios no añadidos se pierden al recargar. (#4109)",
+    new_0_8_49_2: "La reproducción de vídeo se conserva durante el streaming y el guardado; el título permite reproducir, pausar y reintentar. (#4110)",
+    new_0_8_49_3: "Al soltar carpetas se muestra un aviso y se conservan los archivos; también se aceptan archivos alrededor del campo de entrada. (#4111, #4122)",
+    new_0_8_49_4: "Ctrl+N abre un chat nuevo y conserva el borrador existente. (#4121)",
+    new_0_8_49_5: "Mejora el tratamiento de turnos Codex completados, conserva respuestas cortas y muestra errores reales por separado. (#4114)",
+    new_0_8_49_6: "La inserción segura de AGY en chat individual se activa por el intercambio del Hook, sin exigir una versión concreta. (#4115)",
+    new_0_8_49_7: "Las nuevas verificaciones independientes de Bot no tienen límite total predeterminado; se conservan los límites existentes o explícitos. (#4113)",
+    new_0_8_49_8: "Ekko Studio cambió de BSL 1.1 a MIT; los componentes de terceros conservan sus licencias. (#4119)",
+    new_0_8_49_9: "La dependencia tar de escritorio se actualizó a 8.0.2 con correcciones de seguridad. (#4120)",
     new_0_8_48_1: "Las descargas de Hermes Runtime y Web UI permiten reanudar, reintentar ante límites y cambiar entre fuentes oficiales; muestran la fuente y el estado. Las fuentes personalizadas no cambian automáticamente. (#4105)",
     new_0_8_48_2: "Se corrigió el bloqueo de la sesión principal cuando fallaba la entrega de resultados de Hermes con el cliente desconectado. Los inicios fallidos conservan el contexto y se reintentan. (#4093)",
     new_0_8_48_3: "El servidor predeterminado de APIKey pasa a ai.api.tm. La configuración anterior se respalda y migra al iniciar, conservando claves y otros proveedores. (#4094)",

@@ -7,6 +7,27 @@ import { themeAppearanceMessages } from '../theme-appearance-locales'
 import { socialMessagesDe } from '../social-messages-locales'
 
 export default {
+  codeReview: {
+    title: "Prüfen",
+    previous: "Vorherige Datei",
+    next: "Nächste Datei",
+    viewed: "Geprüft",
+    fileNote: "Dateikommentar",
+    partial: "Unvollständige Änderungen. Dateien oder Zeilen können fehlen.",
+    oldLine: "Alte Zeile {line}",
+    newLine: "Neue Zeile {line}",
+    noteAt: "Kommentar zu {location}",
+    placeholder: "Änderung vorschlagen…",
+    done: "Fertig",
+    comments: "Kommentare ({count})",
+    hint: "Zum Kommentieren auf die Zeilennummer klicken",
+    insert: "In Chat einfügen",
+    ask: "Agent prüfen lassen",
+    wrongSession: "Zum ursprünglichen Chat zurückkehren und erneut versuchen.",
+    inserted: "Im Entwurf eingefügt. Vor dem Senden prüfen.",
+    feedback: "Prüfe diese Kommentare anhand des aktuellen Codes. Bearbeite und teste jeden Punkt. Begründe ausgelassene Vorschläge.",
+    request: "Prüfe die relevanten Änderungen dieser Dateien, ohne sie zu bearbeiten. Suche nach Fehlern, Regressionen und fehlenden Tests. Sortiere die Befunde nach Schweregrad und nenne Datei, Zeile und Lösungsvorschlag. Kennzeichne ungeprüfte Punkte.",
+  },
   starInvitation: {
     title: "Möchtest du Ekko Studio einen Stern geben?",
     body: "Wenn Studio dir geholfen hat, kannst du dem Projekt auf GitHub einen Stern geben. So können es mehr Menschen entdecken.",
@@ -1322,6 +1343,7 @@ export default {
     inputPlaceholderMobile: 'Nachricht eingeben...',
     removeAttachment: 'Anhang {name} entfernen',
     dropFilesHint: 'Dateien zum Anhängen ablegen',
+    foldersNotAttachable: 'Ordner können nicht angehängt werden: {names}',
     inputHeightResizeHint: 'Zum Andern der Chat-Eingabehohe ziehen, zum Zurucksetzen doppelklicken.',
     slashCommandArgs: {
       message: '<Nachricht>',
@@ -3675,6 +3697,15 @@ jobTriggered: 'Job ausgelost',
   },
 
   changelog: {
+    new_0_8_49_1: "Änderungen dieser Runde lassen sich im Einzelchat zeilenweise prüfen und Kommentare im Entwurf sammeln. Nicht übernommene Kommentare gehen beim Neuladen verloren. (#4109)",
+    new_0_8_49_2: "Die Videowiedergabe bleibt beim Streamen und Speichern erhalten; der Titel erlaubt Wiedergabe, Pause und erneuten Versuch. (#4110)",
+    new_0_8_49_3: "Beim Ablegen von Ordnern erscheint eine Warnung; mit abgelegte Dateien und Dateien um das Eingabefeld bleiben erhalten. (#4111, #4122)",
+    new_0_8_49_4: "Strg+N öffnet einen neuen Chat und erhält einen vorhandenen Entwurf. (#4121)",
+    new_0_8_49_5: "Abgeschlossene Codex-Runden werden zuverlässiger behandelt; kurze Antworten bleiben erhalten und echte Fehler erscheinen separat. (#4114)",
+    new_0_8_49_6: "Sicheres Einfügen für AGY im Einzelchat wird über den Laufzeit-Hook statt einer festen Version aktiviert. (#4115)",
+    new_0_8_49_7: "Neue unabhängige Bot-Abnahmen haben standardmäßig kein Gesamtzeitlimit; bestehende Aufgaben und explizite Limits bleiben erhalten. (#4113)",
+    new_0_8_49_8: "Ekko Studio wechselte von BSL 1.1 zu MIT; Fremdkomponenten behalten ihre eigenen Lizenzen. (#4119)",
+    new_0_8_49_9: "Die Desktop-Abhängigkeit tar wurde mit Sicherheitskorrekturen auf 8.0.2 aktualisiert. (#4120)",
     new_0_8_48_1: "Downloads von Hermes Runtime und Web UI unterstützen Fortsetzen, Wiederholung bei Begrenzung und Wechsel zwischen offiziellen Quellen. Quelle und Wiederholungsstatus werden angezeigt; eigene Quellen wechseln nicht automatisch. (#4105)",
     new_0_8_48_2: "Ein Fehler bei der Rückgabe von Hermes-Hintergrundaufgaben bei offline geschaltetem Client wurde behoben. Fehlgeschlagene Starts behalten den Kontext und werden erneut versucht. (#4093)",
     new_0_8_48_3: "Der APIKey-Standardserver ist jetzt ai.api.tm. Alte Einstellungen werden beim Start gesichert und migriert; Schlüssel und andere Anbieter bleiben erhalten. (#4094)",
