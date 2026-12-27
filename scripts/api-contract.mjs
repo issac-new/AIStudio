@@ -34,11 +34,15 @@ const HANDWRITTEN_FILE = join(SERVER_ROOT, 'src/bootstrap/http.ts')
 /** 破坏性判定的访问档收紧序：沿此序变严才算破坏（放宽不破坏）。 */
 const ACCESS_ORDER = ['public', 'authenticated', 'profile', 'super-admin']
 /** 消费者扫描根与归类（规格变更 3：web-client / scripts / sim-harness / agent-runtime）。 */
-const CONSUMER_ROOTS = [
+export const CONSUMER_ROOTS = [
   { id: 'web-client', dir: 'custom/client' },
   { id: 'scripts', dir: 'scripts' },
   { id: 'sim-harness', dir: 'simharness' },
-  { id: 'agent-runtime', dir: 'runtime' },
+  // exclude：根下不进消费者扫描的文件（相对根的路径）。只许列上游模块的镜像——它们是接口路径的提供方，
+  // 不是调用方；守门测试要求每一条在上游基线的入库树里有同名文件（2026-12-27，规格
+  // 2026-12-27-release-v1.0.38-overlay）。gateway/platforms/api_server.py 是智能体网关自带的接口服务端，
+  // 随补丁触碰面同步进覆盖层。注意：本扫描按正则扫源码行，注释里带引号的接口路径示例也会被当成字面量计进来。
+  { id: 'agent-runtime', dir: 'runtime', exclude: ['gateway/platforms/api_server.py'] },
 ]
 const CONSUMER_EXTS = new Set(['.ts', '.mts', '.mjs', '.js', '.py', '.vue'])
 /**
@@ -263,6 +267,12 @@ export function inferMethod(lines, index, literalStart = -1, literalEnd = -1) {
   if (cli) return { method: cli[1], resolved: true }
   const verbs = /\.(?:del|remove)\s*\(|\bmethod\s*=\s*['"]?(DELETE|PUT|PATCH|POST)['"]?/.exec(source)
   if (verbs) return { method: verbs[1] ?? 'DELETE', resolved: true }
+  // 方法比较与字面量并列：字面量不包在调用里，而是与同一个条件里的方法比较写在一起（对请求上下文的
+  // method 与 path 各做一次等值比较，测试里的假 fetch 桩常见）。同一行只有一个接口字面量、只出现一种方法
+  // 比较时才认；两个并列分支各带各的方法时不猜（2026-12-27，规格 2026-12-27-release-v1.0.38-overlay）。
+  const literalsOnLine = line.match(/(['"`])\/api\/[^'"`]*\1/g) ?? []
+  const compared = new Set([...line.matchAll(/\bmethod\s*===?\s*['"`](DELETE|PUT|PATCH|POST|GET)['"`]/g)].map((m) => m[1]))
+  if (literalsOnLine.length === 1 && compared.size === 1) return { method: [...compared][0], resolved: true }
   return { method: 'GET', resolved: false }
 }
 
@@ -281,9 +291,12 @@ export function scanConsumers(provKeys, roots = CONSUMER_ROOTS) {
   const consumers = []
   let unresolvedCount = 0
   let unmatchedCount = 0
-  for (const { id, dir } of roots) {
+  for (const { id, dir, exclude = [] } of roots) {
     // roots 的 dir 可为绝对路径（测试注入临时目录）；仓相对路径按 ROOT 解析。
-    const files = listSourceFiles(isAbsolute(dir) ? dir : join(ROOT, dir))
+    const base = isAbsolute(dir) ? dir : join(ROOT, dir)
+    // exclude 是相对根的路径：提供方镜像（上游模块的同步件）不进消费者扫描
+    const skipped = new Set(exclude)
+    const files = listSourceFiles(base).filter((f) => !skipped.has(relative(base, f).split('\\').join('/')))
     const byEndpoint = new Map()
     const unmatched = new Map()
     let unresolved = 0
