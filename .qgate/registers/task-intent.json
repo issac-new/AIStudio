@@ -1,24 +1,26 @@
 {
-  "taskId": "release-followups-20261227",
-  "statement": "发版后跟进批推送——用户 2026-12-27 令「按建议完成」的第二段里要先落进主干的代码侧改动（规格 2026-12-27-post-release-followups.md）：团队守门可被仓外工具按路径单独装载、补丁 828 新增测试里的档位样本名换成中性名、clef 启动脚本与两处代码不再写死本机路径、三份测试样本换中性名、两件运行时镜像回灌、两条满载假红没达到结果时重跑一次并打印现场；连同上一批压在本地主干的归还提交一起带上去",
+  "taskId": "n39-1821-harness-gates-20261209",
+  "statement": "N39-18/19/20/21 推演守门与推送留痕硬化批——用户 2026-12-09 令「完成未做」：vitest 失败输出可见、降级与缺席放行留痕、入口清配置类 GIT 变量、钉锚夹具显式 master 分支；两守门测试＋五枚变异探针；台账回填并新增 N39-22",
   "scope": [
-    ".gitignore",
-    ".qgate/**",
-    ".swarm-yuan/**",
-    "custom/**",
-    "docs/**",
-    "patches/**",
-    "runtime/**",
     "simharness/**",
-    "team/**"
+    "custom/__tests__/**",
+    "custom/qgate/**",
+    ".swarm-yuan/**",
+    "docs/**",
+    ".qgate/registers/**"
   ],
   "acceptance": [
-    "When 在分支尖经回归入口跑合并档回归 Then 16 面全部通过",
-    "When 仓外重出工具按文件路径装载两份守门文件 Then 装载成功且成对与单独运行用例全过",
-    "When 团队测试运行 Then 已知私密取值按摘要零命中、家庭域标识在团队目录之外为零",
-    "When 主检出按补丁序列全量重放 Then 注入状态为 complete",
-    "When 推送完成 Then 远端主干与本地主干相同，推送后任务卡三件按字节归还到在先状态"
+    "When run-gates.sh 内 vitest 返回非 0 Then 完整输出照常打印且退出码透传",
+    "When 回归矩阵降级或缺席降级放行 Then gate-deny.jsonl 各多一条带退出码的 prepush-bypass",
+    "When 带 GIT_CONFIG_PARAMETERS 进入 run-gates.sh Then 夹具环境已无该变量",
+    "When 苹果版 git 环境跑钉锚测试 Then 3 例通过"
   ],
-  "confirmedBy": "用户 2026-12-27 令「按建议完成」；范围与验收条目由执行会话拟定",
-  "confirmedAt": "2026-12-27T02:41:33.796Z"
+  "confirmedBy": "用户 2026-12-09 对「完成未做」的指令",
+  "confirmedAt": "2026-12-09T01:51:13.860Z",
+  "revisions": [
+    {
+      "at": "2026-12-09T01:51:13.860Z",
+      "reason": "登记文件自身与两道门绑定属随批机械件（N38 批同款）——补 .qgate/registers/** 与 custom/qgate/** 门绑定文件进范围"
+    }
+  ]
 }
