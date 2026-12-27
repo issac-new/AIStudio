@@ -54,17 +54,20 @@ const TRAILING_DOTS = /\.+$/
 
 /**
  * 解析 @mention：@word / @word-word / @squad/name（按出现顺序去重）。裸 @ 不匹配。
- * 词中/邮箱形态不当 mention：@ 前一字符是 [A-Za-z0-9._%+-] 时跳过（'a@b.com'、'x@y'）。
+ * 词中/邮箱/路径形态不当 mention：@ 前一字符是 [A-Za-z0-9._%+-/] 时跳过（'a@b.com'、'x@y'、
+ * 'https://host/@name'）。代码块、行内代码、链接地址里的 @ 不触发（2026-12-27 吸收 L063：
+ * 示例代码里写 @zcode 被当成真派单；Multica 按语法树只收链接节点，这里先遮掉同类区域）。
  */
 export function parseMentions(text: string): MentionToken[] {
   const out: MentionToken[] = []
   const seen = new Set<string>()
+  const source = maskNonMentionRegions(text)
   const re = /@squad\/([A-Za-z0-9][A-Za-z0-9._-]*)|@([A-Za-z0-9][A-Za-z0-9._-]*)/g
   let m: RegExpExecArray | null
-  while ((m = re.exec(text)) !== null) {
-    // 邮箱/词中形态过滤：'联系 a@b.com' 的 '@b.com' 不是 mention
-    const prev = m.index > 0 ? text[m.index - 1] : ''
-    if (/[A-Za-z0-9._%+-]/.test(prev)) continue
+  while ((m = re.exec(source)) !== null) {
+    // 邮箱/词中/路径形态过滤：'联系 a@b.com' 的 '@b.com' 不是 mention
+    const prev = m.index > 0 ? source[m.index - 1] : ''
+    if (/[A-Za-z0-9._%+/-]/.test(prev)) continue
     if (m[1] !== undefined) {
       const target = m[1].replace(TRAILING_DOTS, '')
       const key = `squad/${target}`
@@ -75,6 +78,214 @@ export function parseMentions(text: string): MentionToken[] {
     }
   }
   return out
+}
+
+const MASK = ' '
+
+/**
+ * 遮掉不产生触发的区域：围栏代码块（含引用块里的）、缩进代码块、行内代码、链接地址、自动链接、
+ * 裸网址与引用式链接定义的地址。输出与输入等长、换行位置不变，所以遮完再跑正则时
+ * 「@ 前一个字符」的判断照常成立（被遮区域里的 @ 前面是空格，但区域本身已被清空）。
+ * 引用块里的普通文字（> @name）刻意不遮，保持可触发。
+ */
+export function maskNonMentionRegions(text: string): string {
+  return maskInline(maskBlocks(text))
+}
+
+/** 行首缩进的列数：空格记 1，制表符进到 4 的整数倍。 */
+function indentColumns(line: string): number {
+  let col = 0
+  for (const ch of line) {
+    if (ch === ' ') col += 1
+    else if (ch === '\t') col += 4 - (col % 4)
+    else break
+  }
+  return col
+}
+
+function blank(line: string): string {
+  return MASK.repeat(line.length)
+}
+
+// 列表项起始行：可选缩进、项目符号或序号、空白（或行尾）。
+const LIST_ITEM = /^( *)([-*+]|\d{1,9}[.)])(?:[ \t]+|$)/
+
+/** 列表项内容的起始列（项目符号之后的正文从哪一列开始）；不是列表项返回 -1。 */
+function listContentColumns(line: string): number {
+  const m = LIST_ITEM.exec(line)
+  if (!m) return -1
+  const markerEnd = m[1].length + m[2].length
+  const gap = line.length > markerEnd ? indentColumns(line.slice(markerEnd)) : 1
+  return indentColumns(m[1]) + m[2].length + Math.max(gap, 1)
+}
+
+/** 块级：围栏代码块与缩进代码块整行遮掉。 */
+function maskBlocks(text: string): string {
+  const lines = text.split('\n')
+  const out: string[] = []
+  let fence: { ch: string; len: number; quoted: boolean } | null = null
+  let codeMin = 4
+  let indented = false
+  // 缩进代码块不能打断段落：只在文档开头或空行之后才能开始
+  let afterBlank = true
+  // 最近一个列表项的内容起始列（不在列表里为 -1）。列表项里的段落空行之后，正文相对项目符号
+  // 再缩进四格才是代码块——绝对缩进满四格只是列表项的续行或子项，不能当代码遮掉。
+  let listContent = -1
+  for (const line of lines) {
+    const body = line.trimEnd()
+    // 引用块里的围栏：去掉行首的引用标记再判开关；围栏只在同一层（引用块内或引用块外）闭合。
+    // 引用块内没闭合的围栏因此会遮到文末——比通用标记规范保守（规范里引用块在空行处结束），
+    // 宁可少触发一次，不可把代码当成派单。
+    const quoted = body.replace(/^ {0,3}(?:> ?)+/, '')
+    const inQuote = quoted !== body
+    if (fence) {
+      out.push(blank(line))
+      const close = /^(`{3,}|~{3,})/.exec(quoted)
+      if (close && inQuote === fence.quoted && close[1][0] === fence.ch && close[1].length >= fence.len) fence = null
+      continue
+    }
+    const open = /^(`{3,}|~{3,})(.*)$/.exec(quoted)
+    if (open && !(open[1][0] === '`' && open[2].includes('`'))) {
+      fence = { ch: open[1][0], len: open[1].length, quoted: inQuote }
+      out.push(blank(line))
+      continue
+    }
+    const isBlank = body.length === 0
+    const col = indentColumns(line)
+    let blockStart = afterBlank
+    if (indented) {
+      if (isBlank || col >= codeMin) {
+        out.push(blank(line))
+        continue
+      }
+      // 代码块到这一行结束；代码块不能被惰性续行，这一行是新块的开始
+      indented = false
+      blockStart = true
+    }
+    if (isBlank) {
+      out.push(line)
+      afterBlank = true
+      continue
+    }
+    // 新块回到比列表项内容更靠左：列表到此结束
+    if (blockStart && listContent >= 0 && col < listContent) listContent = -1
+    if (blockStart && col >= 4 && col >= listContent + 4) {
+      codeMin = listContent + 4
+      indented = true
+      out.push(blank(line))
+      continue
+    }
+    const item = listContentColumns(line)
+    if (item >= 0) listContent = item
+    afterBlank = false
+    out.push(line)
+  }
+  return out.join('\n')
+}
+
+/** 行内：等长反引号串包住的代码、自动链接、内联链接与图片的目标地址、裸网址、引用式链接定义的地址。 */
+function maskInline(text: string): string {
+  const chars = text.split('')
+  const n = chars.length
+  const blankRange = (from: number, to: number): void => {
+    for (let i = from; i < to; i++) if (chars[i] !== '\n') chars[i] = MASK
+  }
+  const lineEndAt = (from: number): number => {
+    const k = text.indexOf('\n', from)
+    return k < 0 ? n : k
+  }
+  let i = 0
+  while (i < n) {
+    const ch = chars[i]
+    if (ch === '`') {
+      let j = i
+      while (j < n && chars[j] === '`') j++
+      const len = j - i
+      let close = -1
+      let k = j
+      while (k < n) {
+        if (chars[k] === '\n') {
+          // 行内代码不跨空行：中间隔了空段的两个反引号是各自落单的字面量
+          let q = k + 1
+          while (q < n && chars[q] === ' ') q++
+          if (q >= n || chars[q] === '\n') break
+          k++
+          continue
+        }
+        if (chars[k] === '`') {
+          let m = k
+          while (m < n && chars[m] === '`') m++
+          if (m - k === len) { close = k; break }
+          k = m
+        } else {
+          k++
+        }
+      }
+      // 找不到等长闭合时这串反引号是字面量，不遮
+      if (close < 0) { i = j; continue }
+      blankRange(i, close + len)
+      i = close + len
+      continue
+    }
+    if (ch === '<') {
+      const auto = /^<[A-Za-z][A-Za-z0-9+.-]{1,31}:[^<>\s]*>/.exec(text.slice(i))
+      if (auto) {
+        blankRange(i, i + auto[0].length)
+        i += auto[0].length
+        continue
+      }
+      i++
+      continue
+    }
+    if (ch === 'h') {
+      // 裸网址（含查询串）：网址里的 @ 不是在叫人
+      const url = /^https?:\/\/[^\s<>"'`]+/.exec(text.slice(i))
+      if (url) {
+        blankRange(i, i + url[0].length)
+        i += url[0].length
+        continue
+      }
+      i++
+      continue
+    }
+    if (ch === ']' && chars[i + 1] === '(') {
+      // 目标地址与可选标题：括号最多计两层嵌套，反斜杠转义的括号不计
+      let depth = 0
+      let k = i + 1
+      let end = -1
+      for (; k < n; k++) {
+        const c = chars[k]
+        if (c === '\\') { k++; continue }
+        if (c === '\n') break
+        if (c === '(') depth++
+        else if (c === ')') {
+          depth--
+          if (depth === 0) { end = k; break }
+        }
+      }
+      if (end < 0) { i++; continue }
+      blankRange(i + 2, end)
+      i = end + 1
+      continue
+    }
+    if (ch === ']' && chars[i + 1] === ':') {
+      // 引用式链接定义 [标签]: 地址 "可选标题"。只有标签从行首开始（最多缩进三格）、且冒号之后
+      // 只有地址与可选标题时才算定义。行中的「错误 [EACCES]: @name」「任务 [A-1]: @name」不是定义，
+      // 后面的 @ 照常可触发。
+      // 标签段连右方括号一起取（i 指向右方括号，切片右端要越过去）
+      const lineStart = text.lastIndexOf('\n', i - 1) + 1
+      if (/^ {0,3}\[[^\]\n]*\]$/.test(text.slice(lineStart, i + 1))) {
+        const end = lineEndAt(i + 1)
+        if (/^:\s*\S+(\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*$/.test(text.slice(i + 1, end))) {
+          blankRange(i + 2, end)
+          i = end
+          continue
+        }
+      }
+    }
+    i++
+  }
+  return chars.join('')
 }
 
 export interface DispatchEnginePort {
@@ -558,12 +769,20 @@ export class MentionDispatchService {
       if (plan.squad && undelivered === null) this.recordSquadPlaceholder(plan.squad, params.workspacePath, existing.sessionId)
       // C3：并入送达=既有会话又一次泳道使用（幂等 evidenceId 同会话只记首条，使用痕迹在 detail）
       if (undelivered === null) this.recordLaneSession(params.taskId, existing.sessionId, commandId)
+      if (undelivered !== null) {
+        // 实收才算交付（2026-12-27 吸收 L063）：未送达用既有失败码，任务账本只登记
+        // queued/coalesced/deferred，未送达的文本不得入账成已交付指令。与下方新建会话
+        // 分支的同一状况同码，调用方按失败处理或重发。
+        return emit({
+          ...envelope, reason: 'command_rejected', sessionId: existing.sessionId, commandId,
+          decisionRef: commandId,
+          detail: wrapDetail(`并入活跃 run 但文本未送达（${undelivered}）`),
+        })
+      }
       return emit({
         ...envelope, reason: 'coalesced', sessionId: existing.sessionId, commandId,
         decisionRef: commandId,
-        detail: wrapDetail(undelivered === null
-          ? `并入活跃 run（已投递，追加 ${existing.coalesced.length} 条）`
-          : `并入活跃 run 但文本未送达（${undelivered}）`),
+        detail: wrapDetail(`并入活跃 run（已投递，追加 ${existing.coalesced.length} 条）`),
       })
     }
     if (existing) {

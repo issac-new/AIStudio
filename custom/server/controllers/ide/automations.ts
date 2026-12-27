@@ -14,6 +14,7 @@
  * 派发：engine-controller 的 MentionDispatchService 单例（pending 槽/围栏/台账全继承）。
  */
 import Router from '@koa/router'
+import type { Context } from 'koa'
 import { homedir } from 'os'
 import { join, resolve } from 'path'
 import { AutomationEngine, type AutomationDispatchPort } from '../../automations/automation-engine'
@@ -88,9 +89,28 @@ automationsRouter.post('/rules', async (ctx) => {
   ctx.body = { ok: true, rule: res.rule, source: ruleSummary(res.rule) }
 })
 
-automationsRouter.patch('/rules/:id', (ctx) => {
+/** X1 归属闸（与 POST /rules 同一道）：被拒时已写 403。PATCH/DELETE 按规则建时登记的
+ *  workspacePath 判，不信请求体；events 按事件体 workspacePath 判——此前这三条写路由不过闸，
+ *  能改删别的工作区的规则（promptTemplate 最长 2000 字，会注入未来派发的智能体任务），
+ *  或对任意绝对路径注入事件直接触发派单（2026-12-27 吸收 L063）。
+ *  这道闸的判据是「工作区是否登记给当前用户」，登记面本身可由登录用户自绑（吸收总账 P363），
+ *  所以它挡的是越过工作区边线的改删与投递，不等于规则对同账号下的其他会话保密。 */
+async function ruleAccessDenied(ctx: Context, workspacePath: string): Promise<boolean> {
+  const { workspaceAccessDenied } = await import('../../zcode/engine-controller')
+  return workspaceAccessDenied(ctx, workspacePath)
+}
+
+automationsRouter.patch('/rules/:id', async (ctx) => {
   const engine = getAutomationEngine()
-  const updated = engine.updateRule(String(ctx.params?.id ?? ''), (ctx.request?.body ?? {}) as Record<string, never>)
+  const id = String(ctx.params?.id ?? '')
+  const existing = engine.listRules().find((r) => r.id === id)
+  if (!existing) {
+    fail(ctx, 404, 'rule_not_found', { extra: { detail: 'rule_not_found' } })
+    return
+  }
+  if (await ruleAccessDenied(ctx, existing.workspacePath)) return
+  // 过闸期间规则可能已被并发删除：更新落空时按未找到回，不回 200 加空规则
+  const updated = engine.updateRule(id, (ctx.request?.body ?? {}) as Record<string, never>)
   if (!updated) {
     fail(ctx, 404, 'rule_not_found', { extra: { detail: 'rule_not_found' } })
     return
@@ -98,9 +118,16 @@ automationsRouter.patch('/rules/:id', (ctx) => {
   ctx.body = { ok: true, rule: updated }
 })
 
-automationsRouter.delete('/rules/:id', (ctx) => {
+automationsRouter.delete('/rules/:id', async (ctx) => {
   const engine = getAutomationEngine()
-  if (!engine.removeRule(String(ctx.params?.id ?? ''))) {
+  const id = String(ctx.params?.id ?? '')
+  const existing = engine.listRules().find((r) => r.id === id)
+  if (!existing) {
+    fail(ctx, 404, 'rule_not_found', { extra: { detail: 'rule_not_found' } })
+    return
+  }
+  if (await ruleAccessDenied(ctx, existing.workspacePath)) return
+  if (!engine.removeRule(id)) {
     fail(ctx, 404, 'rule_not_found', { extra: { detail: 'rule_not_found' } })
     return
   }
@@ -108,7 +135,7 @@ automationsRouter.delete('/rules/:id', (ctx) => {
 })
 
 /** 事件摄入统一入口。事件体经 matchEvent 前的最小结构校验（type/workspacePath 必填）。 */
-automationsRouter.post('/events', (ctx) => {
+automationsRouter.post('/events', async (ctx) => {
   const engine = getAutomationEngine()
   const body = ctx.request?.body as { type?: string; workspacePath?: string } | undefined
   const type = body?.type
@@ -118,6 +145,7 @@ automationsRouter.post('/events', (ctx) => {
     fail(ctx, 400, '事件须含 type（file/kanban/git/webhook）与绝对 workspacePath', { extra: { detail: '事件须含 type（file/kanban/git/webhook）与绝对 workspacePath' } })
     return
   }
+  if (await ruleAccessDenied(ctx, workspacePath)) return
   const event = body as unknown as AutomationEvent
   const res = engine.ingestEvent(event)
   ctx.body = { ok: true, ...res }

@@ -1006,6 +1006,7 @@
 - [2026-12-26-p282-host-handoff.md](../superpowers/specs/2026-12-26-p282-host-handoff.md)
 - [2026-12-26-taskcard-borrow-return-manuals-push.md](../superpowers/specs/2026-12-26-taskcard-borrow-return-manuals-push.md)
 - [2026-12-26-vendor-upgrade-agent-v1101-studio-v0849.md](../superpowers/specs/2026-12-26-vendor-upgrade-agent-v1101-studio-v0849.md)
+- [2026-12-27-agent-workbenches-metr-msft-absorption.md](../superpowers/specs/2026-12-27-agent-workbenches-metr-msft-absorption.md)
 - [2026-12-27-post-release-followups.md](../superpowers/specs/2026-12-27-post-release-followups.md)
 - [2026-12-27-taskcard-borrow-return-absorb-l063-push.md](../superpowers/specs/2026-12-27-taskcard-borrow-return-absorb-l063-push.md)
 - [2026-12-27-taskcard-borrow-return-followups-push.md](../superpowers/specs/2026-12-27-taskcard-borrow-return-followups-push.md)

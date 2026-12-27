@@ -63,7 +63,8 @@ export function setAuthEnabledProbeForTests(fn: (() => Promise<boolean>) | null)
   testAuthEnabled = fn
 }
 
-async function isAuthEnabled(): Promise<boolean> {
+/** 鉴权状态探测：本控制器登录校验用；导出供同进程其余控制器复用（收件箱的身份绑定）。 */
+export async function isAuthEnabled(): Promise<boolean> {
   if (testAuthEnabled) return testAuthEnabled()
   try {
     // 字面量 require 供构建期打包；开发态由 lib/upstream 先按解析序取当前检出的树，字面量排其后（见该模块头注）。

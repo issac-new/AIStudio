@@ -1043,3 +1043,71 @@ describe('Palantir 架构吸收批 HTTP', () => {
     expect(bad.body.proposal.editClass ?? null).toBeNull()
   })
 })
+
+// L063 留出集预算（2026-12-27 吸收，METR 调研 M11）：带基线的一次调用占两格，须先整单预检。
+// 坏样本：只剩一格时，候选那一格先被扣掉，再因基线没额度报错——额度白扣。
+describe('L063 留出集预算', () => {
+  let setId = ''
+  let attemptCount = () => 0
+  async function freshHeldout() {
+    process.env.HELDOUT_STORE = join(dir, `heldout-${Math.random().toString(36).slice(2)}`)
+    const heldout = await import('../../../heldout/held-out-store')
+    heldout._useStoreDirForTests(process.env.HELDOUT_STORE)
+    const hs = heldout.createSet({ name: '额度', items: [{ prompt: 'q1', expected: 'a1' }, { prompt: 'q2', expected: 'a2' }] }, 'reviewer')
+    if (!hs.ok) throw new Error(JSON.stringify(hs))
+    setId = heldout.listSets()[0].id
+    attemptCount = () => heldout.listSets()[0].attemptCount
+  }
+  const draftProposal = async (): Promise<string> => {
+    const created = await post('/api/harness/workbench/proposals', {
+      title: 't', hypothesis: 'h', surfaceKey: 'memory', evidenceRefs: ['task:t1'], variants: [{ label: 'a', content: 'A' }],
+    })
+    expect(created.status).toBe(200)
+    return created.body.proposal.id
+  }
+  const attach = async (actor: string, withBaseline: boolean) => post(`/api/harness/workbench/proposals/${await draftProposal()}/heldout`, {
+    setId, actor,
+    answers: [{ index: 0, answer: 'a1' }, { index: 1, answer: 'a1' }],
+    ...(withBaseline ? { baselineAnswers: [{ index: 0, answer: 'a1' }, { index: 1, answer: 'wrong' }] } : {}),
+  })
+
+  it('带基线的一次占两格：只剩一格时整单拒绝、一格不扣；不带基线仍可用掉最后一格', async () => {
+    try {
+      await freshHeldout()
+      const first = await attach('alice', true)
+      expect(first.status).toBe(200)
+      expect(first.body.proposal.heldout.passRate).toBe(0.5)
+      expect(first.body.proposal.heldoutBaselinePassRate).toBe(0.5)
+      expect(attemptCount()).toBe(2)
+
+      // 只剩 1 格：带基线要 2 格 → 整单拒绝，额度仍是 2
+      const short = await attach('alice', true)
+      expect(short.status).toBe(400)
+      expect(short.body.error).toContain('占两格')
+      expect(short.body.error).toContain('本次未扣额度')
+      expect(attemptCount()).toBe(2)
+
+      const plain = await attach('alice', false)
+      expect(plain.status).toBe(200)
+      expect(attemptCount()).toBe(3)
+
+      const exhausted = await attach('alice', false)
+      expect(exhausted.status).toBe(400)
+      expect(exhausted.body.error).toContain('尝试上限')
+      expect(attemptCount()).toBe(3)
+    } finally {
+      delete process.env.HELDOUT_STORE
+    }
+  })
+
+  it('不带基线的调用不受预检影响：余量够就照常计入', async () => {
+    try {
+      await freshHeldout()
+      for (let i = 0; i < 3; i++) expect((await attach('bob', false)).status).toBe(200)
+      expect(attemptCount()).toBe(3)
+      expect((await attach('bob', false)).status).toBe(400)
+    } finally {
+      delete process.env.HELDOUT_STORE
+    }
+  })
+})

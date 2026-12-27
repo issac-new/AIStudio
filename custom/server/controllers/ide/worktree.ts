@@ -19,7 +19,7 @@
  *    （WorktreeManager 内部 execFile 固定参数数组）。
  */
 import Router from '@koa/router'
-import { WorktreeManager } from '../../loop/engine/worktree-manager'
+import { WorktreeManager, type WorktreeEnsureResult } from '../../loop/engine/worktree-manager'
 import { execFile } from 'child_process'
 import { createHash } from 'crypto'
 import { promisify } from 'util'
@@ -114,17 +114,21 @@ ideWorktreeRouter.post('/api/ide/worktree/create', async (ctx) => {
     return
   }
   const id = worktreeIdFor(sessionId)
+  // 复用原因带回给界面：上一轮的改动还在（dirty）、处于中途状态（paused）等，界面据此提示
+  let reusedReason: WorktreeEnsureResult['reusedReason']
   try {
     // repoRoot 显式锚定:建/绑/回收同落 repo/.loop/worktrees(修 create 落
     // cwd 与 bind 取 repo 的路径分叉;Windows 打包态 cwd 只读时尤为致命)。
-    // bind 失败时回滚刚建的 worktree——否则孤儿目录占 MAX_WORKTREES=20 名额。
+    // bind 失败时只回滚本次新建的 worktree——否则孤儿目录占 MAX_WORKTREES=20 名额。
+    // 已有的脏树会被复用而不是抹掉（2026-12-27 吸收 L063），复用的树不能因绑定失败被删。
     await withCreateLock(id, async () => {
-      await manager.create({ id: `task/${id.replace(/^wt-/, '')}` } as never, { repoRoot: repo })
+      const ensured = await manager.ensureAt(id, { repoRoot: repo })
+      reusedReason = ensured.reused ? (ensured.reusedReason ?? 'dirty') : undefined
       const wtPath = resolve(repo, '.loop/worktrees', id)
       try {
         await bindSessionWorkspace(ctx, sessionId, wtPath)
       } catch {
-        await manager.remove(id, { repoRoot: repo }).catch(() => { /* 回滚尽力而为 */ })
+        if (!ensured.reused) await manager.remove(id, { repoRoot: repo }).catch(() => { /* 回滚尽力而为 */ })
         throw new Error('bind workspace failed')
       }
     })
@@ -135,7 +139,10 @@ ideWorktreeRouter.post('/api/ide/worktree/create', async (ctx) => {
     }
     return
   }
-  ctx.body = { ok: true, worktreeId: id, path: resolve(repo, '.loop/worktrees', id) }
+  ctx.body = {
+    ok: true, worktreeId: id, path: resolve(repo, '.loop/worktrees', id),
+    reused: reusedReason !== undefined, ...(reusedReason ? { reusedReason } : {}),
+  }
 })
 
 ideWorktreeRouter.post('/api/ide/worktree/remove', async (ctx) => {
