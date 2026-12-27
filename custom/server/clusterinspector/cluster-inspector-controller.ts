@@ -181,7 +181,8 @@ function deliveryBranchIntelProvider(): (() => Promise<Array<{ branch: string; l
  *  每 60s 巡检一拍（bash+import 合计 <2s，轻量；真 spawn 冒烟留给开跑面 mxp_worker_smoke）。 */
 function spawnHealthProbe(): { ok: boolean; detail: string } {
   const { execFileSync } = require('node:child_process') as typeof import('node:child_process')
-  const agentRoot = '/Users/cuishi/.hermes/hermes-agent'
+  // 宿主 agent 根目录按家目录解析（lib/paths 的单一实现），不写死本机路径
+  const agentRoot = require('node:path').join(hermesHomeDefault(), 'hermes-agent')
   for (const cand of ['.venv', 'venv.py311', 'venv']) {
     const py = require('node:path').join(agentRoot, cand, 'bin', 'python')
     try {

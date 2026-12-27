@@ -155,11 +155,11 @@ describe('PART1 五段式骨架（数字实测槽+语境 TODO）', () => {
 
 describe('2026-10-11 同步轮：宿主脱敏+产品成效系列版面（§5.4.3/§5.4.4）', () => {
   it('maskEnvPaths：家目录/外置卷 → 占位形；正常文本不动', () => {
-    expect(maskEnvPaths('留存 /Users/cuishi/x/a.md 与 /Volumes/nvme2230/y/b.txt')).toBe('留存 [宿主家目录]/x/a.md 与 [宿主卷]/y/b.txt')
+    expect(maskEnvPaths('留存 /Users/sampleuser/x/a.md 与 /Volumes/samplevolume/y/b.txt')).toBe('留存 [宿主家目录]/x/a.md 与 [宿主卷]/y/b.txt')
     expect(maskEnvPaths('PO20261011 已支付')).toBe('PO20261011 已支付')
   })
   it('qgateBlock/govEvidenceBlocks 透传时自动脱敏', () => {
-    expect(qgateBlock('/Users/cuishi/log.txt 内容')).not.toContain('/Users/')
+    expect(qgateBlock('/Users/sampleuser/log.txt 内容')).not.toContain('/Users/')
     expect(govEvidenceBlocks([{ label: 'L', raw: '/Volumes/nvme/out.txt' }])).not.toContain('/Volumes/')
   })
   it('productOutcomeShots：四列网格容器+短图注', () => {
@@ -169,7 +169,7 @@ describe('2026-10-11 同步轮：宿主脱敏+产品成效系列版面（§5.4.3
     expect(html).toContain('>cashier-p1-order（未标注）</figcaption>') // 无 label 回退=文件名+未标注（A11 点名对象）
   })
   it('checkEnvMasking：泄漏即违例（A9 等价）', () => {
-    expect(checkEnvMasking('<p>/Users/cuishi/a</p>').ok).toBe(false)
+    expect(checkEnvMasking('<p>/Users/sampleuser/a</p>').ok).toBe(false)
     expect(checkEnvMasking('<p>干净</p>').ok).toBe(true)
   })
   it('checkProductOutcomeGrid：成效帧在位须四列网格+图注', () => {

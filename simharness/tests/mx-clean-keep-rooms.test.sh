@@ -65,11 +65,21 @@ run_clean() {
 }
 delete_count() { grep -c -- " -X DELETE " "$FAKE_CURL_LOG"; }
 deleted() { grep -qF -- "/_synapse/admin/v2/rooms/$1?access_token=" "$FAKE_CURL_LOG"; }  # $1=房间号
+# 满载瞬态下清场脚本可能中途被击杀（2026-12-27 合并档回归实录：③ 第一个名单变体既没发 DELETE 也没有汇总行，
+# 单跑全绿）：没跑到结尾就原样重跑一次，各段断言不变；重跑仍未跑到结尾由断言照常判 FAIL
+run_clean_steady() {  # 参数同 run_clean
+  run_clean "$@"
+  if ! grep -q "完成。后续" "$TMP/out/last.txt"; then
+    echo "  清场未跑到结尾（并发负载瞬态）——原样重跑一次；首跑现场尾部："
+    printf '%s\n' "$(tail -5 "$TMP/out/last.txt")" | sed 's/^/    /'
+    run_clean "$@"
+  fi
+}
 ABSENT="$TMP/absent-profiles.yaml"   # 不存在的登记表：只剩名称规则与显式名单两路
 
 # ── ① 名称规则：hermes-home 不删，其余照删 ──
 R_HOME='!home-1:matrix.test'; R_A='!sim-a:matrix.test'; R_B='!sim-b:matrix.test'
-run_clean apply "{\"rooms\":[{\"room_id\":\"$R_A\",\"name\":\"sprint-a\"},{\"room_id\":\"$R_HOME\",\"name\":\"hermes-home\"},{\"room_id\":\"$R_B\",\"name\":null}]}" \
+run_clean_steady apply "{\"rooms\":[{\"room_id\":\"$R_A\",\"name\":\"sprint-a\"},{\"room_id\":\"$R_HOME\",\"name\":\"hermes-home\"},{\"room_id\":\"$R_B\",\"name\":null}]}" \
   MX_CLEAN_HOST_PROFILES="$ABSENT"
 deleted "$R_HOME" && fail "① 名称 hermes-home 的房间被发了 DELETE"
 deleted "$R_A" && deleted "$R_B" || fail "① 名单外的推演房间没有照删"
@@ -81,7 +91,7 @@ echo "① 名称规则生效 ✓"
 # ── ② 登记表规则：关掉名称规则，登记表里的主房间仍保留 ──
 R_HOST='!host-room:matrix.test'; R_C='!sim-c:matrix.test'
 printf "profiles:\n  orchestrator:\n    model: m\n    env_extra:\n      MATRIX_HOME_ROOM: '!host-room:matrix.test'   # 主房间\n      MATRIX_HOME_ROOM_THREAD_ID: ''\n  worker:\n    model: m\n" > "$TMP/host-profiles.yaml"
-run_clean apply "{\"rooms\":[{\"room_id\":\"$R_HOST\",\"name\":\"ops-room\"},{\"room_id\":\"$R_C\",\"name\":\"hermes-home\"}]}" \
+run_clean_steady apply "{\"rooms\":[{\"room_id\":\"$R_HOST\",\"name\":\"ops-room\"},{\"room_id\":\"$R_C\",\"name\":\"hermes-home\"}]}" \
   MX_CLEAN_HOST_PROFILES="$TMP/host-profiles.yaml" MX_CLEAN_KEEP_ROOM_NAMES=""
 deleted "$R_HOST" && fail "② 登记表 MATRIX_HOME_ROOM 指向的房间被发了 DELETE"
 deleted "$R_C" || fail "② 名称规则已关，名为 hermes-home 的推演房间应照删（证明保护来自登记表）"
@@ -92,7 +102,7 @@ echo "② 登记表规则生效 ✓"
 R_X='!x:matrix.test'; R_Y='!y:matrix.test'; R_Z='!z:matrix.test'
 THREE="{\"rooms\":[{\"room_id\":\"$R_X\",\"name\":\"x-room\"},{\"room_id\":\"$R_Y\",\"name\":\"\"},{\"room_id\":\"$R_Z\",\"name\":\"z-room\"}]}"
 for list in "!x:matrix.test,!y:matrix.test" "!x:matrix.test !y:matrix.test"; do
-  run_clean apply "$THREE" MX_CLEAN_HOST_PROFILES="$ABSENT" MX_CLEAN_KEEP_ROOM_NAMES="" MX_CLEAN_KEEP_ROOMS="$list"
+  run_clean_steady apply "$THREE" MX_CLEAN_HOST_PROFILES="$ABSENT" MX_CLEAN_KEEP_ROOM_NAMES="" MX_CLEAN_KEEP_ROOMS="$list"
   deleted "$R_X" && fail "③ 显式名单里的 ${R_X} 被发了 DELETE（名单：${list}）"
   deleted "$R_Y" && fail "③ 显式名单里的 ${R_Y} 被发了 DELETE（名单：${list}）"
   deleted "$R_Z" || fail "③ 名单外的 ${R_Z} 没有照删（名单：${list}）"
@@ -102,7 +112,7 @@ echo "③ 显式名单生效 ✓"
 
 # ── ④ 不扩大化：三路都不命中的房间照删 ──
 R_N1='!n1:matrix.test'; R_N2='!n2:matrix.test'; R_N3='!n3:matrix.test'
-run_clean apply "{\"rooms\":[{\"room_id\":\"$R_N1\",\"name\":\"hermes-home-2\"},{\"room_id\":\"$R_N2\",\"name\":\"sim hermes-home\"},{\"room_id\":\"$R_N3\",\"name\":\"\"}]}" \
+run_clean_steady apply "{\"rooms\":[{\"room_id\":\"$R_N1\",\"name\":\"hermes-home-2\"},{\"room_id\":\"$R_N2\",\"name\":\"sim hermes-home\"},{\"room_id\":\"$R_N3\",\"name\":\"\"}]}" \
   MX_CLEAN_HOST_PROFILES="$ABSENT"
 [ "$(delete_count)" = 3 ] || fail "④ 名字只是相近的房间应照删，DELETE 次数应为 3，实得 $(delete_count)"
 grep -q "保留 0 间" "$TMP/out/last.txt" || fail "④ 汇总行没有报保留 0 间"
@@ -116,7 +126,7 @@ echo "⑤ dry-run 语义不变 ✓"
 
 # ── ⑥ 登记表损坏不致清场失败 ──
 printf 'profiles: [unclosed\n' > "$TMP/broken-profiles.yaml"
-run_clean apply "{\"rooms\":[{\"room_id\":\"$R_HOME\",\"name\":\"hermes-home\"},{\"room_id\":\"$R_A\",\"name\":\"sprint-a\"}]}" \
+run_clean_steady apply "{\"rooms\":[{\"room_id\":\"$R_HOME\",\"name\":\"hermes-home\"},{\"room_id\":\"$R_A\",\"name\":\"sprint-a\"}]}" \
   MX_CLEAN_HOST_PROFILES="$TMP/broken-profiles.yaml"
 [ "$?" = 0 ] || fail "⑥ 登记表损坏时清场脚本退出码非 0"
 deleted "$R_HOME" && fail "⑥ 登记表损坏时名称规则应兜底保护 hermes-home"

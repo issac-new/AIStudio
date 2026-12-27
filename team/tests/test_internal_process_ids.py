@@ -55,8 +55,10 @@ PINNED_DIGESTS = {
 LOCAL_PATH_SEGMENT = re.compile(r"(?:/Users/|/Volumes/|(?<![A-Za-z])Users\\{1,2})([^/\\\"'`\s)<>,;：]+)")
 # 团队目录之外不扫的面：上游基线，与项目自己的治理记录（规格、收据账本、发布说明与清单里如实记着这些事）
 OUTSIDE_TEAM_SKIP = ("vendor/", "docs/", ".swarm-yuan/", ".qgate/", "evidence/", "RELEASE-NOTES.md", "RELEASE-MANIFEST.json")
-# 家庭域标识在团队目录之外的残余：补丁 828 的板归属匹配常量，换成占位符会改变行为；解法是私有层，待裁决
-FAMILY_DOMAIN_RESIDUAL = {"patches/828-agent-weixin-peer-wait-redelivery.patch": 1}
+# 家庭域标识在团队目录之外的残余，按文件钉数。2026-12-27 起为零：补丁 828 新增测试里的档位样本名
+# （adapter_profile 的一个样本值，产品代码不引用）换成了中性的 sample-orchestrator。再出现就是新带进来的；
+# 确属功能常量、换掉会改变行为的，才在这里按文件钉数并写明原因
+FAMILY_DOMAIN_RESIDUAL: dict[str, int] = {}
 
 
 def _tracked_repo() -> list[str]:
