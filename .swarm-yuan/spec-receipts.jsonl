@@ -1000,6 +1000,7 @@
 {"at":"2026-12-27T02:25:40Z","spec":"docs/superpowers/specs/2026-12-27-post-release-followups.md","receipt":"05e23640fabf86e9f9930b51e1802139d80dfabf","commit":"b0f9df55d2"}
 {"at":"2026-12-27T02:39:27Z","spec":"docs/superpowers/specs/2026-12-27-post-release-followups.md","receipt":"a0b4a032c8dd154e6fe04e94c8fbf27a8302f7dd","commit":"f402dd5a49"}
 {"at":"2026-12-27T03:03:35Z","spec":"docs/superpowers/specs/2026-12-27-release-v1.0.38-overlay.md","receipt":"8449ce2e2ef99989888cec625f220a3e253b12ba","commit":"d1f5555ebe"}
+{"at":"2026-12-27T03:07:08Z","spec":"docs/superpowers/specs/2026-12-27-taskcard-borrow-return-release-v1038-push.md","receipt":"9e913c10629a1bacfc876fd635e06ca57cdf0942","commit":"17b3a0ce09"}
 {"at":"2026-12-27T12:28:00Z","spec":"docs/superpowers/specs/2026-12-27-agent-workbenches-metr-msft-absorption.md","receipt":"da30fd5658fada5991ba3d2c71e186f57ee22c2d","commit":"f81bb4b279"}
 {"at":"2026-12-27T16:02:35Z","spec":"docs/superpowers/specs/2026-12-27-formal-contract-receipt-absorption.md","receipt":"359e21e8b8d74b58c32fda40e4d49b6b8593061e","commit":"9d1b3d6cd9"}
 {"at":"2026-12-27T16:03:17Z","spec":"docs/superpowers/specs/2026-10-23-swarmstudio-design-ledger.md","receipt":"24d46e0ca2eae60f5621803712ab3ec9b8275c5c","commit":"fd25b4606c"}
