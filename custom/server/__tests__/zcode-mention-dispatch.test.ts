@@ -118,14 +118,16 @@ describe('派单链（MentionDispatchService）', () => {
     expect(engine.sessions).toBe(2)
   })
 
-  it('coalesced 投递失败：outcome 如实注明未送达，不计入追加条数', async () => {
+  it('coalesced 投递失败：如实报未送达（失败码，不报 coalesced），不计入追加条数', async () => {
     const engine = fakeEngine()
     const svc = new MentionDispatchService({ engine, clientId: 'c' })
     await svc.dispatch({ origin: 'human', workspacePath: '/ws/p', text: '@zcode 任务A' })
     engine.sendStatus = 'rejected'
     engine.sendReasonCode = 'session_busy'
     const second = await svc.dispatch({ origin: 'human', workspacePath: '/ws/p', text: '@zcode 补充B' })
-    expect(second[0].reason).toBe('coalesced')
+    // 2026-12-27 吸收 L063：未送达用既有失败码，任务账本不再把它登记成已交付指令
+    expect(second[0].reason).toBe('command_rejected')
+    expect(second[0].sessionId).toBe('sess-1')
     expect(second[0].detail).toContain('未送达')
     expect(second[0].detail).toContain('reasonCode=session_busy')
     expect(svc.pendingSnapshot()[0]).toMatchObject({ coalescedCount: 0 })

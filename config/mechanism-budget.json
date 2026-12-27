@@ -3,7 +3,7 @@
   "limits": {
     "npmScripts": 56,
     "gates": 47,
-    "patches": 516,
+    "patches": 517,
     "scripts": 83,
     "ledgers": 4,
     "zcodePatches": 21
@@ -761,6 +761,14 @@
       "reason": "持续集成真沙箱用例连红三次的根因：custom/server/sandbox/exec-sandbox.js 是手维护的编译副本，源码 11-16、12-23 两次修改后没跟；测试框架与 ts-node 对不带扩展名的导入先解析 .js，门禁运行器、编排控制器、红队探测及其测试一直跑在旧实现上，12-23 的 --dev-bind 修复没进持续集成（规格 docs/superpowers/specs/2026-12-25-sandbox-cjs-artifact-parity.md）",
       "pairedRemovals": [
         "配对降级＝手维护的编译副本 exec-sandbox.js／.d.ts 从可独立编辑的第二份源码降级为生成物（只许由 build-sandbox-cjs 生成，字节一致性由 custom/__tests__/sandbox-cjs-parity.test.ts 锁）"
+      ]
+    },
+    {
+      "at": "2026-12-27",
+      "delta": "+1 patch（839-studio-run-credential-management-write-deny：回合凭证不得写管理配置，上游鉴权中间件 requireUserJwt 的回合凭证分支与旧式 model_run 令牌分支各加一行判定、一处导入，判定事实源在 custom/server/platform/authz/run-credential-policy.ts）；+0 门 / +0 脚本 / +0 账本 / +0 npm scripts；limits.patches 516→517",
+      "reason": "2026-12-27 多源吸收轮（规格 docs/superpowers/specs/2026-12-27-agent-workbenches-metr-msft-absorption.md，吸收总账 L063，Orca 调研 M14 逐跳核实）：带发起用户 id 的 studio_run_ 回合凭证在上游鉴权中间件里被当作该用户放行非交互端点，托管接口工具自动附带它访问任意已登记路径，聊天运行里的智能体可改全局出网代理并重启网关、覆盖平台凭据、新增 MCP 服务；按角色判的管理员检查拦不住它，本仓侧平台授权守卫的默认拒绝不含上游域，权威拦截点只有鉴权中间件",
+      "pairedRemovals": [
+        "补丁随上游重锚日常增减、不贴死（governance-lint 的 RATCHET_LIMIT_KEYS 不含 patches 与 zcodePatches），无配对退役；839 的退役条件写在它的 series 注释：上游自行按凭证种类拒绝回合凭证写这些管理面时复扫，两处判定与事实源一并退役"
       ]
     }
   ],

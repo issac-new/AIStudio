@@ -133,6 +133,15 @@ export interface ScoreResult {
   attemptsLeft: number
 }
 
+/** 某调用方在某题库上剩余的尝试次数（只读、不记账）；题库不存在返回 null。
+ *  供「一次调用要占多格」的调用方先整单预检：额度不够就整体拒绝，不出现扣了一半才报错。 */
+export function attemptsLeftFor(setId: string, actor: string): number | null {
+  const store = readStore()
+  if (!store.sets.some((s) => s.id === setId)) return null
+  const mine = (store.attempts[setId] ?? []).filter((a) => a.actor === actor)
+  return Math.max(0, MAX_ATTEMPTS_PER_ACTOR - mine.length)
+}
+
 /**
  * 评分（密封）：answers 按 index 对齐；只回聚合（契约 2）；限次（契约 3）。
  * 判定 v1=大小写不敏感精确匹配（expected 全串）；judge 类评分后续接入同口。

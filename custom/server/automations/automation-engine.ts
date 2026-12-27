@@ -39,6 +39,11 @@ export interface TriggerHistoryEntry {
 const HISTORY_MAX = 200
 const GIT_POLL_DEFAULT_MS = 30_000
 
+/** 派发端口回报的「已送达」结果码：已入队、并入活跃运行、进了延迟窗口。
+ *  其余结果码（目标不可用、被拒绝、引擎连不上、没轮到……）都表示这次没送到——
+ *  收口记账只在送达时记已交付，否则会把失败的派发算成送达（2026-12-27 吸收 L063 蓝军复核）。 */
+export const DELIVERED_REASONS: ReadonlySet<string> = new Set(['queued', 'coalesced', 'deferred'])
+
 export interface EngineOptions {
   storePath: string
   historyPath: string
@@ -153,7 +158,13 @@ export class AutomationEngine {
       return // 计时器不重置：首事件起算的固定窗口（尾部合并，不无限延展）
     }
     const timerFn = this.opts.setTimeoutFn ?? ((fn: () => void, ms: number) => setTimeout(fn, ms))
-    const timer = timerFn(() => { void this.flush(rule.id) }, rule.debounceMs)
+    // 计时器回调无人 await：拒绝必须就地接住，否则成为未处理的 Promise 拒绝
+    // （Node 15 起默认直接终止进程）。
+    const timer = timerFn(() => {
+      void this.flush(rule.id).catch((err) => {
+        console.warn(`[automation-engine] 桶 ${rule.id} 冲刷异常（已接住，不终止进程）：${err instanceof Error ? err.message : String(err)}`)
+      })
+    }, rule.debounceMs)
     this.buckets.set(rule.id, { events: [event], timer, armedAt: (this.opts.now ?? Date.now)() })
   }
 
@@ -177,57 +188,83 @@ export class AutomationEngine {
   private async dispatchBucket(ruleId: string, bucket: DebounceBucket): Promise<void> {
     const rule = this.rules.find((r) => r.id === ruleId)
     if (!rule || !rule.enabled) return // 桶期间被删/停用：丢弃（不派发陈意图）
-    const { text, truncated } = renderBriefing(rule, bucket.events)
     const entry: TriggerHistoryEntry = {
       at: (this.opts.now ?? Date.now)(),
       ruleId,
       ruleName: rule.name,
       eventCount: bucket.events.length,
-      truncated,
+      truncated: false,
       reason: 'error',
     }
     try {
+      // 简报渲染也收进异常边界：事件体缺字段之类让渲染抛错时，这一桶按派发异常收口（有历史、有记账），
+      // 而不是让异常穿出去既没派发也没留痕
+      const { text, truncated } = renderBriefing(rule, bucket.events)
+      entry.truncated = truncated
       // 来源维（spec 2026-12-03-dispatch-origin-friction-discovery-impl.md D1）：按规则的事件源声明——
       // webhook 载荷与 git 提交标题是聊天之外任何人可写的文本，file/kanban 事件是仓内结构化事实。
       const outcomes = await this.opts.port.dispatch({ workspacePath: rule.workspacePath, text, origin: originForAutomationSource(rule.source.type) })
       if (outcomes.length === 0) {
         entry.reason = 'no_mention_target'
         // 收口：无派发目标 = 判定无需通知（沉默可审计，不进发件箱）。
-        recordRunOutcome({
+        this.attachWrite('收口记账 silence', () => recordRunOutcome({
           runId: `${ruleId}-${entry.at}`, runKind: 'automation', audience: 'none',
           outcome: 'silence', reasonCode: 'nothing-new',
           refs: [`rule:${ruleId}`, `events:${bucket.events.length}`], at: entry.at,
-        })
+        }))
       } else {
         const first = outcomes[0]
         entry.reason = first.reason
         entry.sessionId = first.sessionId
         entry.commandId = first.commandId
-        // 收口：派发到 agent 会话 = 写发件箱（outbox），证据锚点带 session/command。
-        recordRunOutcome({
-          runId: `${ruleId}-${entry.at}`, runKind: 'automation', audience: 'agent',
-          outcome: 'outbox', reasonCode: 'delivered',
-          refs: [
-            `rule:${ruleId}`,
-            `events:${bucket.events.length}`,
-            ...(entry.sessionId ? [`session:${entry.sessionId}`] : []),
-            ...(entry.commandId ? [`command:${entry.commandId}`] : []),
-          ],
-          ...(entry.sessionId ? { sessionId: entry.sessionId } : {}),
-          at: entry.at,
-        })
+        const anchors = [
+          `rule:${ruleId}`,
+          `events:${bucket.events.length}`,
+          ...(entry.sessionId ? [`session:${entry.sessionId}`] : []),
+          ...(entry.commandId ? [`command:${entry.commandId}`] : []),
+        ]
+        if (DELIVERED_REASONS.has(first.reason)) {
+          // 收口：派发到 agent 会话 = 写发件箱（outbox），证据锚点带 session/command。
+          this.attachWrite('收口记账 outbox', () => recordRunOutcome({
+            runId: `${ruleId}-${entry.at}`, runKind: 'automation', audience: 'agent',
+            outcome: 'outbox', reasonCode: 'delivered',
+            refs: anchors,
+            ...(entry.sessionId ? { sessionId: entry.sessionId } : {}),
+            at: entry.at,
+          }))
+        } else {
+          // 收口：端口回了结果码但没送达（目标不可用、被拒绝、引擎连不上……）——不算交付，
+          // 记未送达并把结果码带进证据锚点，审计时能按结果码统计
+          this.attachWrite('收口记账 undelivered', () => recordRunOutcome({
+            runId: `${ruleId}-${entry.at}`, runKind: 'automation', audience: 'agent',
+            outcome: 'silence', reasonCode: 'error',
+            refs: [...anchors, `outcome:${first.reason}`],
+            ...(entry.sessionId ? { sessionId: entry.sessionId } : {}),
+            at: entry.at,
+          }))
+        }
       }
     } catch (err) {
       entry.reason = 'dispatch_error'
       entry.commandId = err instanceof Error ? err.message.slice(0, 120) : String(err).slice(0, 120)
-      recordRunOutcome({
+      this.attachWrite('收口记账 error', () => recordRunOutcome({
         runId: `${ruleId}-${entry.at}`, runKind: 'automation', audience: 'none',
         outcome: 'silence', reasonCode: 'error',
         refs: [`rule:${ruleId}`, `error:${entry.commandId}`], at: entry.at,
-      })
+      }))
     }
     this.history.push(entry)
-    this.persistHistory()
+    this.attachWrite('历史落盘', () => this.persistHistory())
+  }
+
+  /** 附属写隔离（2026-12-27 吸收 L063）：派发结论一旦判出，收口记账与历史落盘这些
+   *  附属写失败只告警——不改写结论，也不让异常穿出派发主流程（内存历史已保留）。 */
+  private attachWrite(label: string, write: () => void): void {
+    try {
+      write()
+    } catch (err) {
+      console.warn(`[automation-engine] ${label}失败（不阻断派发）：${err instanceof Error ? err.message : String(err)}`)
+    }
   }
 
   /** 测试/停机面：立即冲刷全部在途桶（不等待计时器）。先摘桶再派发——

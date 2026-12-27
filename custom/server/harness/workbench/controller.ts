@@ -30,12 +30,15 @@ type Ctx = {
   request: any
 }
 
-function actorOf(ctx: Ctx, body: Record<string, unknown>): string {
-  const explicit = typeof body.actor === 'string' ? body.actor.trim() : ''
-  if (explicit) return explicit
+/** 调用方身份（2026-12-27 吸收 L063）：已登录时只认登录身份——请求体里的 actor 不能覆盖，
+ *  否则换一个字符串就能重置每人的留出集尝试额度，或把操作记到别人名下。
+ *  未启用登录的单用户部署没有登录身份，才退回请求体的 actor，再退回 operator。 */
+export function actorOf(ctx: Ctx, body: Record<string, unknown>): string {
   const user = (ctx.state as { user?: Record<string, unknown> } | undefined)?.user
   const fromUser = user && (typeof user.username === 'string' ? user.username : typeof user.name === 'string' ? user.name : '')
-  return fromUser || 'operator'
+  if (fromUser) return fromUser
+  const explicit = typeof body.actor === 'string' ? body.actor.trim() : ''
+  return explicit || 'operator'
 }
 
 function fail(ctx: Context, e: unknown): void {

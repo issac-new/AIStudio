@@ -903,8 +903,20 @@ export async function attachHeldout(
     baselineAnswers?: Array<{ index: number; answer: string }>
   },
 ): Promise<ProposalView> {
-  const { scoreSet } = await import('../../heldout/held-out-store')
+  const { scoreSet, attemptsLeftFor, MAX_ATTEMPTS_PER_ACTOR } = await import('../../heldout/held-out-store')
   const scorer = input.actor?.trim() || `workbench:${id}`
+  const baselineAnswers = Array.isArray(input.baselineAnswers) ? input.baselineAnswers : []
+  const withBaseline = baselineAnswers.length > 0
+  // 带基线的一次调用占两格（候选答案与基线答案各计一次评分）。此前先扣候选那一格、再因基线
+  // 没额度而报错：额度白扣一格（2026-12-27 吸收 L063，METR 调研 M11）。现在先整单预检——
+  // 余量不够两格就整体拒绝，一格不扣。预检与两次评分之间没有 await，单进程内不会被插队。
+  const slotsNeeded = withBaseline ? 2 : 1
+  const left = attemptsLeftFor(input.setId, scorer)
+  if (left !== null && left < slotsNeeded) {
+    throw new ServiceError(400, left === 0
+      ? `尝试上限（每调用方 ${MAX_ATTEMPTS_PER_ACTOR} 次，防探测；账目见 listSets.attemptCount）`
+      : `留出集尝试额度不足：带基线的一次占两格，当前只剩 ${left} 格——本次未扣额度；可去掉基线答案，或换题库`)
+  }
   const r = scoreSet(input.setId, input.answers, scorer)
   if (!r.ok) {
     const problems = (r as { ok: false; problems: string[] }).problems
@@ -912,8 +924,8 @@ export async function attachHeldout(
   }
   // 2026-11-26 Palantir 架构吸收轮：基线答案走同一个调用方身份，占用同一份额度（不扩大防探测限额）
   let heldoutBaselinePassRate: number | null = null
-  if (Array.isArray(input.baselineAnswers) && input.baselineAnswers.length > 0) {
-    const rb = scoreSet(input.setId, input.baselineAnswers, scorer)
+  if (withBaseline) {
+    const rb = scoreSet(input.setId, baselineAnswers, scorer)
     if (!rb.ok) {
       const problems = (rb as { ok: false; problems: string[] }).problems
       throw new ServiceError(400, `基线答案未计入：${problems.join('；')}`)

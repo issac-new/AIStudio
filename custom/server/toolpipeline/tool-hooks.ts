@@ -4,8 +4,8 @@
 // ekko registry 瀑布（patch 565/566：preExecute 在权限后、postExecute 在结果
 // 回填前）+ manager 注入（两处 createRuntime）。钩子链现状（2026-10-08 H3 v1 起）：
 // auditHook（观测）→ toolresultguard（结果围栏，默认关）→ enforce-gate（执法门，
-// HERMES_TOOL_ENFORCE=1 才生效）。审计面 fail-open 永不阻断；执法面显式开启后
-// 可拦（deny 语义见 enforce-gate.ts 三级策略链），未开启时零行为变化。
+// 默认生效，HERMES_TOOL_ENFORCE=0 才关——2026-11-05 权限最小化批起，见 enforce-gate.ts 总闸说明）。
+// 审计面 fail-open 永不阻断；执法门默认开启，deny 语义见 enforce-gate.ts 三级策略链；显式关闭时零行为变化。
 //
 // 2026-10-16 安全轮 M6（预警先行版）：审计账补身份字段 + 按天轮转 + 失败计数。
 // 背景：安全检查 E1 判「部分符合」——原账本无会话与身份标识（无法回答"谁调的
