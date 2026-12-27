@@ -12,13 +12,15 @@ Clef 决策模型 MLX 4bit 家族本地 SystemOne 服务。本目录 = 机器本
 
 - 判定接口：`POST /v1/systemone`（兼容 TypeSafe Jev/SystemOne 协议；choice/score/noul 三原语）
 - 运行方式：`clef_mlx.py serve`（**必须**——LM Studio / mlx_lm.generate 只加载骨干输出乱码，
-  joint_head 决策头只有它认）；LM Studio 只当下载器（模型目录在 nvme2230 的 lm-studio-model）
+  joint_head 决策头只有它认）；LM Studio 只当下载器（模型目录是本机配置里 CLEF_MODEL_BASE 指向的 lm-studio-model）
 - Laya 退役记录：服务已停、plist/脚本归档于 `~/.hermes/backup/laya-retired-20261006/`、
   venv 1.2G 与 HF 缓存重复副本 5.8G 已删（合计腾 7G）
 
 ## 使用
 
 ```bash
+# 首次使用：在同目录建 .local.env（不入库）写两行 CLEF_MODEL_BASE=<模型库目录>、CLEF_PYTHON=<解释器>；
+# 也可以直接用这两个环境变量传入。两处都没有时脚本明确报错
 # 启动主力 flash（默认；自检分片是否下完）——自仓根执行
 bash runtime/clef/start-clef.sh
 # 启动 27B 备件（异步低频场景才用）

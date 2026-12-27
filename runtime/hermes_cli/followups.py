@@ -77,7 +77,8 @@ def _meta_key(followup_id: str) -> str:
 def _get_session_db() -> Optional[Any]:
     """与 goals/loops 共用同一 SessionDB 连接（冷启动 bootstrap 不在 watcher 线程跑）。"""
     try:
-        from hermes_cli.goals import _get_session_db as _goals_db
+        # 上游 v1.0.3 把 goals.py 拆成 hermes_cli/goals/ 包：私有入口 _get_session_db 只在 manager 模块里，包名不再导出。
+        from hermes_cli.goals.manager import _get_session_db as _goals_db
     except Exception as exc:  # pragma: no cover - defensive
         logger.debug("Followups: SessionDB bootstrap failed (%s)", exc)
         return None
@@ -107,6 +108,10 @@ def _save(state: FollowupState) -> bool:
     if db is None:
         return False
     try:
+        # 持久化路线裁决（热修回植 2026-11-21）：_get_session_db 返回 Persistence 句柄
+        # （goals._acquire_session_db → open_persistence），仅转发 PersistenceStore 注解面
+        # （state_meta 等）；宿主热修变体 db.set_meta/db.list_meta_prefix 是 SessionDB 包装
+        # API，不在该句柄上存在（AttributeError），故取 state_meta 直达路线。
         db.state_meta.set(_meta_key(state.id), state.to_json())
         return True
     except Exception as exc:  # pragma: no cover - defensive

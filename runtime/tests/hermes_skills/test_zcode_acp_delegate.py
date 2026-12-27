@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import importlib.util
 import os
+
+import pytest
 from pathlib import Path
 
 # 739：宿主布局(<home>/hermes-agent/hermes-skills/...)与仓内布局(<仓根>/runtime/hermes-skills/...)
@@ -19,6 +21,8 @@ _SCRIPT = next((
     for p in [Path(__file__).resolve().parents[2], Path(__file__).resolve().parents[4] / "runtime"]
     if (p / "hermes-skills" / "coding-delegate" / "scripts" / "zcode-acp-delegate.py").exists()
 ), None)
+
+pytestmark = pytest.mark.skipif(_SCRIPT is None, reason="overlay 技能脚本缺席：宿主布局与仓内 runtime/ 下都没有 coding-delegate")
 
 
 def _load():

@@ -76,6 +76,8 @@ vendor/**/*.tsbuildinfo
 # CUA 控制态与接管审计（运行时生成，不入库）
 runtime/ide-cua-control.json
 runtime/ide-cua-control.jsonl
+# clef 启动脚本的本机配置（模型库位置与解释器路径，按机器各自配置；不入库）
+runtime/clef/.local.env
 # 运行态台账退出 git（2026-11-12 设计复盘 P0-2）：这些文件由钩子/脚本每次运行追加，
 # 入库会把「工具调用」变成提交并制造并行会话合并冲突。语义决策仍在 decisions/收据。
 /.swarm-yuan/gate-audit.jsonl

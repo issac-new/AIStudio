@@ -1,15 +1,35 @@
 """公开包不分发的对象：技能与团队。分发副本里不得出现其本体与登记条目，发布技能的文档必须点名并带核对规则。"""
 from __future__ import annotations
 
+import importlib
+import importlib.util
 import re
 import subprocess
 from pathlib import Path
 
 import pytest
 
-from test_internal_process_ids import OUTSIDE_TEAM_SKIP, _repo_text_files, _tracked_repo
-
 REPO = Path(__file__).resolve().parents[2]
+
+
+def _sibling_ids():
+    """跳过面与全仓读取助手取自同目录的 test_internal_process_ids（单一事实源）。
+    被别的脚本按路径单独装载本文件时（仓外的重出工具就是这样），同目录不在模块搜索路径上，按文件路径再装载一次。"""
+    try:
+        return importlib.import_module("test_internal_process_ids")
+    except ModuleNotFoundError:
+        spec = importlib.util.spec_from_file_location(
+            "test_internal_process_ids", str(Path(__file__).with_name("test_internal_process_ids.py")))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
+
+_IDS = _sibling_ids()
+OUTSIDE_TEAM_SKIP = _IDS.OUTSIDE_TEAM_SKIP
+_repo_text_files = _IDS._repo_text_files
+_tracked_repo = _IDS._tracked_repo
+
 TEAM = REPO / "team"
 RELEASE_SKILL = TEAM / "skills" / "devops" / "public-repo-release" / "SKILL.md"
 RELEASE_PATTERNS = RELEASE_SKILL.parent / "references" / "secret-scan-patterns.md"

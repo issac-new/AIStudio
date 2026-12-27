@@ -62,6 +62,15 @@ refixture() {
 # ── ① 未落 report_done：integration 保留、feat 照删、记单 ──
 mk_state ""
 run_clean
+# 满载瞬态下 mx-clean 可能中途被击杀（2026-12-15、2026-12-27 两轮合并档回归实录：feat 未删且未记单，单跑全绿）：
+# 首跑 feat 仍在或未记单时重建夹具原样重跑一次，守卫语义不变；重跑仍败才 FAIL 并附 mx-clean 现场
+if git -C "$CEN" ls-remote --heads origin 'feat/*' 2>/dev/null | grep -q . \
+   || ! grep -q "integration-retention-guard" "$SIM/var/retention-guard.log" 2>/dev/null; then
+  echo "① 首跑未达成（feat 未删或未记单，并发负载瞬态）——重建夹具重跑一次"
+  refixture
+  mk_state ""
+  run_clean
+fi
 if git -C "$CEN" ls-remote --heads origin 'integration/*' 2>/dev/null | grep -q .; then
   echo "① 守卫生效：integration 分支保留 ✓"
 else
@@ -69,6 +78,7 @@ else
 fi
 if git -C "$CEN" ls-remote --heads origin 'feat/*' 2>/dev/null | grep -q .; then
   fail "① feat 分支应照删（守卫只保 integration）"
+  printf '  mx-clean rc=%s，现场尾部：\n' "${CLEAN_RC}"; printf '%s\n' "$CLEAN_OUT" | tail -15 | sed 's/^/  /'
 else
   echo "① feat 分支照删 ✓"
 fi

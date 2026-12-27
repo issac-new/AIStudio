@@ -671,7 +671,7 @@ index 8ec3e33a65c..d213185cd25 100644
 +        ("bot", "boom"), ("k12", PEER_WAIT)]
 diff --git a/tests/gateway/test_delivery_ledger_peer_wait.py b/tests/gateway/test_delivery_ledger_peer_wait.py
 new file mode 100644
-index 00000000000..af6e1715412
+index 00000000000..f9c29c8f809
 --- /dev/null
 +++ b/tests/gateway/test_delivery_ledger_peer_wait.py
 @@ -0,0 +1,410 @@
@@ -713,7 +713,7 @@ index 00000000000..af6e1715412
 +PLATFORM = "telegram"
 +PEER = "peer-1@im.wechat"
 +OTHER_PEER = "peer-2@im.wechat"
-+PROFILE = "k12edu-orchestrator"
++PROFILE = "sample-orchestrator"
 +PEER_WAIT = ("iLink sendmessage session not ready: ret=-2 errcode=None errmsg=prepare failed"
 +             " — the user must send the bot a message first (or re-pair)")
 +A_DAY = 24 * 3600
