@@ -619,13 +619,133 @@ spf_spec_receipt_hash() {  # stdin=spec 正文 → stdout sha1（空=不可算�
 
 spf_receipt_ledger() { printf '%s' "$1/.swarm-yuan/spec-receipts.jsonl"; }
 
-# 最近一条收据（同 spec 多次绑定以最后一行为准；无账本/无记录=空）。
+# 最近一条收据（同 spec 多次绑定以最后一条有效行为准；无账本/无记录=空）。
+# 账本由不同序列化器写入，紧凑 JSON 与冒号带空白 JSON 混排、键序不固定：
+# 逐行解析顶层 JSON 字段（跳过字符串值与嵌套对象内的同名字样），解码后按字符串 == 精确比较。
+# target 经 ENVIRON 传入避免 awk -v 反斜杠转义；仅用 POSIX/BSD awk 语法（禁 gawk 三参 match/gensub）。
 spf_receipt_lookup() {  # $1=项目根 $2=spec 仓库相对路径
   local _l
   _l="$(spf_receipt_ledger "$1")"
   [[ -f "$_l" ]] || return 0
-  LC_ALL=C awk -v key="\"spec\":\"$2\"" 'index($0, key) { r = $0 } END { if (r != "") print r }' "$_l" \
-    | sed -n 's/.*"receipt":"\([^"]*\)".*/\1/p'
+  TARGET_SPEC="$2" LC_ALL=C awk '
+    function hex_num(s,   i, c, n) {
+      n = 0
+      for (i = 1; i <= length(s); i++) {
+        c = index("0123456789abcdef", tolower(substr(s, i, 1)))
+        if (c == 0) return -1
+        n = n * 16 + c - 1
+      }
+      return n
+    }
+    # 从 s 的 start 位置（双引号）解析字符串字面量，下一字符位置写全局 _spf_pos（未闭合为 0）
+    function json_str(s, start,   i, n, c, e, val, cp) {
+      n = length(s)
+      val = ""
+      for (i = start + 1; i <= n; i++) {
+        c = substr(s, i, 1)
+        if (c == "\"") { _spf_pos = i + 1; return val }
+        if (c == "\\") {
+          i++
+          if (i > n) break
+          e = substr(s, i, 1)
+          if (e == "n") val = val "\n"
+          else if (e == "r") val = val "\r"
+          else if (e == "t") val = val "\t"
+          else if (e == "b") val = val "\b"
+          else if (e == "f") val = val "\f"
+          else if (e == "u" && i + 4 <= n) {
+            cp = hex_num(substr(s, i + 1, 4))
+            if (cp < 0) { val = val "\\u"; continue }
+            i += 4
+            if (cp < 128) val = val sprintf("%c", cp)
+            else if (cp < 2048) val = val sprintf("%c%c", 192 + int(cp / 64), 128 + cp % 64)
+            else val = val sprintf("%c%c%c", 224 + int(cp / 4096), 128 + int(cp / 64) % 64, 128 + cp % 64)
+          } else {
+            val = val e
+          }
+        } else {
+          val = val c
+        }
+      }
+      _spf_pos = 0
+      return val
+    }
+    function skip_ws(s, i,   n, cw) {
+      n = length(s)
+      while (i <= n) {
+        cw = substr(s, i, 1)
+        if (cw != " " && cw != "\t" && cw != "\r" && cw != "\n") break
+        i++
+      }
+      return i
+    }
+    BEGIN {
+      target = ENVIRON["TARGET_SPEC"]
+      # 不含反斜杠/引号的路径若在行内连原样子串都不出现，必不相等，先用 index 快筛避免逐字符解析全表
+      raw_ok = (index(target, "\\") == 0 && index(target, "\"") == 0)
+      lastReceipt = ""
+    }
+    {
+      if (index($0, "\"spec\"") == 0) next
+      if (raw_ok && index($0, target) == 0) next
+      line = $0
+      len = length(line)
+      pos = skip_ws(line, 1)
+      if (substr(line, pos, 1) != "{") next
+      pos++
+      specVal = ""; recVal = ""; hasSpec = 0; hasRec = 0
+      ok = 1
+      while (pos <= len) {
+        pos = skip_ws(line, pos)
+        ch = substr(line, pos, 1)
+        if (ch == "}") { pos++; break }
+        if (ch != "\"") { ok = 0; break }
+        key = json_str(line, pos); pos = _spf_pos
+        if (pos == 0) { ok = 0; break }
+        pos = skip_ws(line, pos)
+        if (substr(line, pos, 1) != ":") { ok = 0; break }
+        pos = skip_ws(line, pos + 1)
+        ch = substr(line, pos, 1)
+        if (ch == "\"") {
+          val = json_str(line, pos); pos = _spf_pos
+          if (pos == 0) { ok = 0; break }
+          if (key == "spec") { specVal = val; hasSpec = 1 }
+          else if (key == "receipt") { recVal = val; hasRec = 1 }
+        } else {
+          # 非字符串值（含嵌套对象/数组）整体跳过，嵌套 "spec" 不充当顶层字段
+          depth = 0
+          while (pos <= len) {
+            ch = substr(line, pos, 1)
+            if (ch == "\"") {
+              json_str(line, pos)
+              if (_spf_pos == 0) { ok = 0; break }
+              pos = _spf_pos
+              continue
+            }
+            if (ch == "{" || ch == "[") { depth++; pos++; continue }
+            if (ch == "}" || ch == "]") {
+              if (depth == 0) break
+              depth--
+              pos++
+              if (depth == 0) break
+              continue
+            }
+            if (ch == "," && depth == 0) break
+            pos++
+          }
+          if (!ok) break
+        }
+        pos = skip_ws(line, pos)
+        ch = substr(line, pos, 1)
+        if (ch == ",") { pos++; continue }
+        if (ch == "}") { pos++; break }
+        ok = 0
+        break
+      }
+      if (ok && hasSpec && hasRec && specVal == target && recVal != "") lastReceipt = recVal
+    }
+    END { if (lastReceipt != "") print lastReceipt }
+  ' "$_l"
   return 0
 }
 

@@ -91,7 +91,7 @@ function normalizeActor(actor: FrictionActor): NormalizedActor {
 // 不做 profiles 命中兜底——那会给 status 非 active 的 actor 放行整库（2026-12-02 审查修复）；
 // middleware 先例回填后也只调 canAccessProfile，无 OR 兜底。
 function profileAllowed(actor: NormalizedActor, profile: string): boolean {
-  if (actor.role === 'super_admin') return true
+  // 超管与普通用户统一走 canAccessProfile：避免绕过 status 检查放行显式 disabled 超管（L064）
   const principal: PlatformPrincipal = {
     id: actor.id,
     username: actor.username,

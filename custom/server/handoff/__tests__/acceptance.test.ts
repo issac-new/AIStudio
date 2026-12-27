@@ -25,6 +25,39 @@ describe('断言语法', () => {
     expect(looksLikePassingTestSummary('no output')).toBe(false)
     expect(looksLikePassingTestSummary(undefined)).toBe(false)
   })
+
+  it('拒 0 passed 假通过：有数字 passed 摘要时至少一个 N>0，不被裸 PASS/SUCCESS 翻盘', () => {
+    // 反例：0 通过（含带失败计数、带裸 PASS/ok/SUCCESS 字样的混淆输出）
+    expect(looksLikePassingTestSummary('0 passed')).toBe(false)
+    expect(looksLikePassingTestSummary('0 passed, 5 failed')).toBe(false)
+    expect(looksLikePassingTestSummary('Tests  0 passed (0)')).toBe(false)
+    expect(looksLikePassingTestSummary('0 passed\nPASS src/a.test.ts')).toBe(false)
+    expect(looksLikePassingTestSummary('0 passed, 5 failed\nSUCCESS')).toBe(false)
+    expect(looksLikePassingTestSummary('0 passed\nok  \tgithub.com/x/y\t0.2s')).toBe(false)
+    // 正例：至少一个 passed 计数 > 0（多个摘要、大小写、vitest 跳过混合）
+    expect(looksLikePassingTestSummary('3 passed, 0 failed')).toBe(true)
+    expect(looksLikePassingTestSummary('0 passed, 3 passed')).toBe(true)
+    expect(looksLikePassingTestSummary('Tests  1 passed | 2 skipped (3)')).toBe(true)
+    expect(looksLikePassingTestSummary('5 PASSED')).toBe(true)
+    // 向后兼容：无数字摘要时保留原非数字分支
+    expect(looksLikePassingTestSummary('PASS src/a.test.ts')).toBe(true)
+    expect(looksLikePassingTestSummary('ok  \tgithub.com/x/y\t0.2s')).toBe(true)
+    expect(looksLikePassingTestSummary('SUCCESS')).toBe(true)
+  })
+
+  it('test_passed 接线拒 0 passed（即便退出码为 0）', () => {
+    const zeroPass = checkAcceptance(['test_passed: npx vitest run'], {
+      commands: [{ command: 'npx vitest run', exitCode: 0, stdoutTail: 'Tests  0 passed (0)' }],
+    })
+    expect(zeroPass.allHold).toBe(false)
+    expect(zeroPass.leaves[0]).toMatchObject({ checked: true, holds: false })
+    expect(zeroPass.leaves[0].detail).toContain('摘要未命中')
+
+    const allFail = checkAcceptance(['test_passed: npx vitest run'], {
+      commands: [{ command: 'npx vitest run', exitCode: 1, stdoutTail: 'Tests  0 passed, 5 failed' }],
+    })
+    expect(allFail.allHold).toBe(false)
+  })
 })
 
 describe('逐条判定', () => {

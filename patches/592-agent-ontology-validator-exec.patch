@@ -1,16 +1,83 @@
 diff --git a/hermes_cli/kanban_gates.py b/hermes_cli/kanban_gates.py
-index c6a60d49..2321ff3f 100644
+index c6a60d4..caf86a5 100644
 --- a/hermes_cli/kanban_gates.py
 +++ b/hermes_cli/kanban_gates.py
-@@ -141,12 +141,74 @@ def _eval_gates(
+@@ -6,14 +6,17 @@ absorption table #4, first batch #8). routa enforces per-column automation
+ gates server-side on task PATCH; this module ports the four knobs onto the
+ hermes kanban state machine:
+ 
+-- ``requiredHumanApproval``: the card's own text (title + body) must carry an
+-  explicit ``APPROVED`` verdict (routa semantics: the ruling lives in the task
+-  text — approval is a human artifact, not a UI toggle).
++- ``requiredHumanApproval``: the card's own text (title + body) must carry a
++  non-negated ``APPROVED`` verdict (word-boundary match; ``NOT APPROVED`` /
++  ``NOT_APPROVED`` / ``DISAPPROVED`` / ``未APPROVED`` do not count; routa semantics:
++  the ruling lives in the task text — approval is a human artifact, not a UI toggle).
+ - ``requiredChecklist``: every ``- [ ]`` checkbox in the body must be checked
+   (``- [x]``); a body with no checklist at all also fails (nothing was verified).
+-- ``validatorCommand``: the transition's evidence text (result/summary where
+-  the transition carries one) must contain the configured command, proving the
+-  named verification actually ran.
++- ``validatorCommand``: literal-evidence gate — the transition's evidence text
++  (result/summary where the transition carries one) must contain the configured
++  command string. It proves only that the command text is cited in evidence, NOT
++  that execution passed; pair with ``validatorExec`` or ``verification=independent``
++  when execution proof is required.
+ - ``gateMode``: ``blocking`` refuses the transition (reason code below),
+   ``warning`` records a ``gate_warning`` event and lets it through.
+ 
+@@ -44,6 +47,17 @@ GATE_REASONS = ("approval_required", "checklist_incomplete", "validator_failed")
+ APPROVAL_MARKER = "APPROVED"
+ _CHECKBOX_UNCHECKED = re.compile(r"^\s*[-*]\s+\[ \]", re.MULTILINE)
+ _CHECKBOX_ANY = re.compile(r"^\s*[-*]\s+\[[ xX]\]", re.MULTILINE)
++# 词边界（下划线/字母紧邻不算独立判定词）+ 紧邻否定前缀排除（NOT APPROVED / 未APPROVED 等）
++_APPROVAL_RE = re.compile(r"(?<![A-Za-z_])APPROVED(?![A-Za-z_])", re.IGNORECASE)
++_APPROVAL_NEGATION_RE = re.compile(r"(?:\bNOT\b|\bNOT_|[不未])\s*[_\s]*$", re.IGNORECASE)
++
++
++def _has_human_approval(text: str) -> bool:
++    """存在至少一处非否定的 APPROVED 判定（排除紧邻否定与 UNAPPROVED 等词内子串）。"""
++    for m in _APPROVAL_RE.finditer(text or ""):
++        if not _APPROVAL_NEGATION_RE.search(text[:m.start()]):
++            return True
++    return False
+ 
+ 
+ class GateBlockedError(RuntimeError):
+@@ -102,10 +116,10 @@ def evaluate_gates(
+     results: list[dict[str, Any]] = []
+     text = f"{title}\n{body or ''}"
+     if gates.get("requiredHumanApproval"):
+-        ok = APPROVAL_MARKER in text
++        ok = _has_human_approval(text)
+         results.append({"gate": "requiredHumanApproval", "ok": ok,
+                         **({} if ok else {"reason": "approval_required",
+-                                           "detail": f"task text lacks {APPROVAL_MARKER} verdict"})})
++                                           "detail": f"task text lacks non-negated {APPROVAL_MARKER} verdict"})})
+     if gates.get("requiredChecklist"):
+         unchecked = bool(_CHECKBOX_UNCHECKED.search(body or ""))
+         any_box = bool(_CHECKBOX_ANY.search(body or ""))
+@@ -118,7 +132,8 @@ def evaluate_gates(
+         ok = bool(evidence) and str(validator) in evidence
+         results.append({"gate": "validatorCommand", "ok": ok,
+                         **({} if ok else {"reason": "validator_failed",
+-                                           "detail": f"evidence does not contain {validator!r}"})})
++                                           "detail": (f"evidence does not contain {validator!r} "
++                                                      "(literal-evidence gate only; does not prove execution passed)")})})
+     return results
+ 
+ 
+@@ -141,12 +156,100 @@ def _eval_gates(
          evidence=evidence,
          gates=gates,
      )
 +    # overlay[ontology]（本体轮四阶段路线二）：执行式校验器——validatorExec 真跑
 +    # studio 本体结卡校验（单任务增量摄取+校验，REST 毫秒级），rc!=0 = 数据契约
-+    # 违规。工具缺席（studio 后端未起/超时）= 放行 + detail 注明——工具故障不是
-+    # 数据违规，fail-open 不拦卡。与 validatorCommand（证据字面量门）互补：
-+    # 字面量门约束"结卡证据要写校验结果"，本门保证"校验真的跑过且通过"。
++    # 违规。工具缺席（studio 后端未起/超时）默认 fail-open（放行 + detail 注明，
++    # 由 test_unavailable_validator_fails_open 锁定）；设 KANBAN_GATE_VALIDATOR_FAIL_OPEN=0
++    # 或 KANBAN_GATE_VALIDATOR_STRICT=1 时 fail-closed（ok=False，blocking 拦截、warning 留痕）。
++    # 与 validatorCommand（证据字面量门）互补：字面量门约束"结卡证据要写校验命令"，
++    # 本门保证"校验真的跑过且通过"（工具不可用时是否放行由上述开关决定）。
 +    if gates.get("validatorExec"):
 +        results.append(_run_ontology_validator(conn, task_id))
      payload: dict[str, Any] = {"to": to_status, "mode": mode, "results": results}
@@ -33,13 +100,33 @@ index c6a60d49..2321ff3f 100644
 +        return "main"
 +
 +
++def _validator_fail_open_enabled() -> bool:
++    """validatorExec 工具缺席时是否 fail-open（L064 D6）。
++
++    默认 fail-open（既有运维契约，test_unavailable_validator_fails_open 锁定）；
++    显式设 KANBAN_GATE_VALIDATOR_FAIL_OPEN=0/false/no/off 或 KANBAN_GATE_VALIDATOR_STRICT=1/true/on
++    切为 fail-closed。AI 单次工具命令的临时 env 不应继承到网关常驻进程，但为防误配仅作
++    部署级开关使用（部署者/运维设置）。
++    """
++    import os
++
++    fo = os.environ.get("KANBAN_GATE_VALIDATOR_FAIL_OPEN", "").strip().lower()
++    if fo:
++        return fo not in ("0", "false", "no", "off")
++    strict = os.environ.get("KANBAN_GATE_VALIDATOR_STRICT", "").strip().lower()
++    if strict in ("1", "true", "yes", "on"):
++        return False
++    return True
++
++
 +def _run_ontology_validator(conn: Any, task_id: str) -> dict[str, Any]:
 +    """validatorExec 门执行体：POST studio agent 桥（公开段，限回环）。
 +
 +    走 /api/ontology/agent-bridge/validate-task（cron-bridge 同款公开段通道——
-+    鉴权段端点对 agent 侧无凭据恒 401，只能 fail-open 形同虚设）。token 经
-+    ONTOLOGY_BRIDGE_TOKEN（与 studio 同名 env；studio 侧设了才需要）。fail-open：
-+    连接失败/超时（默认 5s）不判违规——工具缺席放行并留痕。
++    鉴权段端点对 agent 侧无凭据恒 401）。token 经 ONTOLOGY_BRIDGE_TOKEN（与 studio
++    同名 env；studio 侧设了才需要）。连接失败/超时/坏响应（默认 5s）默认 fail-open
++    放行并留痕；显式开关开启 fail-closed 时判 ``ok=False``（reason 复用冻结词表
++    ``validator_failed``，detail 标 ``validator_unavailable``）。
 +    """
 +    import json as _json
 +    import os
@@ -69,9 +156,13 @@ index c6a60d49..2321ff3f 100644
 +        ) or str(body.get("detail", "validator failed"))
 +        return {"gate": "validatorExec", "ok": False,
 +                "reason": "validator_failed", "detail": detail[:300]}
-+    except Exception as exc:  # 工具缺席（后端未起/超时/坏响应）——fail-open 放行
-+        return {"gate": "validatorExec", "ok": True,
-+                "detail": f"ontology validator unavailable (fail-open): {exc}"}
++    except Exception as exc:  # 工具缺席（后端未起/超时/坏响应）：默认 fail-open，显式开关可 fail-closed
++        if _validator_fail_open_enabled():
++            return {"gate": "validatorExec", "ok": True,
++                    "detail": f"ontology validator unavailable (fail-open): {exc}"}
++        return {"gate": "validatorExec", "ok": False,
++                "reason": "validator_failed",
++                "detail": f"validator_unavailable: ontology validator unavailable (fail-closed override): {exc}"[:300]}
 +
 +
  def enforce_column_gates(

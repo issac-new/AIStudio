@@ -118,6 +118,16 @@ describe('requirePlatformSuperAdmin', () => {
 
     expect(next).toHaveBeenCalledTimes(1)
   })
+
+  it('显式 disabled 的 super_admin 返回 403 且不进入后续中间件（L064 相邻路径根治）', async () => {
+    const ctx = contextWith({ id: 1, role: 'super_admin', status: 'disabled' })
+    const next = vi.fn(async () => {})
+
+    await requirePlatformSuperAdmin(ctx, next)
+
+    expect(ctx.status).toBe(403)
+    expect(next).not.toHaveBeenCalled()
+  })
 })
 
 describe('requireProfileParameterAccess', () => {

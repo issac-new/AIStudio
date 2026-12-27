@@ -247,6 +247,20 @@ describe('listAccessibleSessions: profile 源', () => {
       .rejects.toMatchObject({ status: 403, code: 'profile_forbidden' })
   })
 
+  it('status disabled 的 super_admin 同样被拒（403），不享受超管短路（L064 相邻路径根治）', async () => {
+    const root = tempDir('friction-disabled-admin-')
+    const stateDb = join(root, 'worker-coder', 'state.db')
+    mkdirSync(join(root, 'worker-coder'), { recursive: true })
+    makeDb(stateDb, [{ id: 'run-a' }], [
+      { sessionId: 'run-a', role: 'user', content: '问题', timestamp: 1699980000 },
+    ])
+    const disabledAdmin: FrictionActor = { id: 'root', username: 'root', role: 'super_admin', profiles: [], status: 'disabled' }
+    await expect(listAccessibleSessions(disabledAdmin, 'profile', 'worker-coder', { profilesRoot: root, ...WINDOW_OPTS }))
+      .rejects.toMatchObject({ status: 403, code: 'profile_forbidden' })
+    await expect(readSelectedMessages(disabledAdmin, [{ sessionId: 'run-a' }], { source: 'profile', profile: 'worker-coder', profilesRoot: root }))
+      .rejects.toMatchObject({ status: 403, code: 'profile_forbidden' })
+  })
+
   it('profile 缺库返回 available:false', async () => {
     const root = tempDir('friction-profile-missing-')
     mkdirSync(join(root, 'worker-coder'), { recursive: true })

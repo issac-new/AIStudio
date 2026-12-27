@@ -153,6 +153,67 @@ _tg="$(sed -n 's/^FACT_GATES_TOTAL=\([0-9][0-9]*\).*/\1/p' assets/facts.conf | h
   || bad "5c 预算键未修订或真值超预算（真值=${_tg} 预算=${_bg}）"
 grep -q '^FACT_SPEC_WRITE_HOOK_HOSTS=3' assets/facts.conf && ok "5d 写时强拦宿主记账（3）" || bad "5d 宿主记账缺失"
 
+# ===== ⑥ 内容收据查找容错（L064 / A3：紧凑与带空格 JSON 混排、键序与多绑定） =====
+RL="$TMP/receipt-proj"
+mkdir -p "$RL/.swarm-yuan"
+RLJ="$RL/.swarm-yuan/spec-receipts.jsonl"
+cat > "$RLJ" <<'EOF'
+{"at":"t1","spec":"docs/compact.md","receipt":"REC_COMPACT_1"}
+{ "spec": "docs/spaced.md", "receipt": "REC_SPACED_1" }
+{"receipt":"REC_REV_ORDER","spec":"docs/rev-order.md"}
+{"receipt" :	"REC_TAB_COLON", "spec"	:	"docs/tab.md"}
+{"spec":"docs/mixed.md","receipt":"REC_OLD_COMPACT"}
+{ "spec": "docs/mixed.md", "receipt": "REC_NEW_SPACED" }
+{ "receipt": "REC_MIX2_FIRST", "spec": "docs/mixed2.md" }
+{"spec":"docs/mixed2.md","receipt":"REC_MIX2_MID"}
+{ "spec": "docs/mixed2.md", "receipt": "REC_MIX2_LAST" }
+{"spec":"docs/specs/a+b(c)[1].md","receipt":"REC_REGEX_PATH"}
+{"spec":"docs/a.md.bak","receipt":"REC_PREFIX_DECOY"}
+{"meta":{"spec":"docs/nested-only.md","receipt":"REC_NESTED"},"note":"mention spec and receipt keys","spec":"docs/real.md","receipt":"REC_REAL"}
+EOF
+[[ "$(spf_receipt_lookup "$RL" 'docs/compact.md')" == "REC_COMPACT_1" ]] \
+  && ok "6a 紧凑 JSON 收据命中" || bad "6a 紧凑 JSON 收据未命中"
+[[ "$(spf_receipt_lookup "$RL" 'docs/spaced.md')" == "REC_SPACED_1" ]] \
+  && ok "6b 带空格 JSON 收据命中" || bad "6b 带空格 JSON 收据未命中"
+[[ "$(spf_receipt_lookup "$RL" 'docs/rev-order.md')" == "REC_REV_ORDER" ]] \
+  && ok "6c1 receipt 在 spec 前（键序颠倒）命中" || bad "6c1 键序颠倒未命中"
+[[ "$(spf_receipt_lookup "$RL" 'docs/tab.md')" == "REC_TAB_COLON" ]] \
+  && ok "6c2 冒号两侧空白与制表符命中" || bad "6c2 制表符空白未命中"
+[[ "$(spf_receipt_lookup "$RL" 'docs/mixed.md')" == "REC_NEW_SPACED" ]] \
+  && ok "6d 先紧凑后带空格多绑定取最后带空格新收据（不取旧紧凑值）" || bad "6d 混排多绑定取错旧收据: $(spf_receipt_lookup "$RL" 'docs/mixed.md')"
+[[ "$(spf_receipt_lookup "$RL" 'docs/mixed2.md')" == "REC_MIX2_LAST" ]] \
+  && ok "6e 多绑定跨格式取最后一条" || bad "6e 多绑定跨格式未取末条"
+[[ "$(spf_receipt_lookup "$RL" 'docs/specs/a+b(c)[1].md')" == "REC_REGEX_PATH" ]] \
+  && ok "6f1 含正则元字符路径精确命中" || bad "6f1 正则元字符路径未命中"
+[[ -z "$(spf_receipt_lookup "$RL" 'docs/a.md')" ]] \
+  && ok "6f2 相近前缀路径不误配（非子串/非前缀匹配）" || bad "6f2 相近前缀误配"
+[[ "$(spf_receipt_lookup "$RL" 'docs/real.md')" == "REC_REAL" && -z "$(spf_receipt_lookup "$RL" 'docs/nested-only.md')" ]] \
+  && ok "6g 嵌套对象内 spec/receipt 不冒充顶层字段" || bad "6g 嵌套对象键干扰顶层判定"
+[[ -z "$(spf_receipt_lookup "$RL" 'docs/nope.md')" ]] && spf_receipt_lookup "$RL" 'docs/nope.md' >/dev/null \
+  && [[ -z "$(spf_receipt_lookup "$TMP/no-ledger-dir" 'docs/compact.md')" ]] \
+  && ok "6h 无匹配与缺账本均返回空且 rc=0" || bad "6h 空结果或返回码约定破坏"
+
+# 6i spf_receipt_check 对带空格行收据：未改不漂移、改了判 drift 而非漏配静默重绑
+RG="$TMP/receipt-git"
+mkdir -p "$RG/docs/specs" "$RG/.swarm-yuan"
+(
+  cd "$RG" || exit 1
+  git init -q -b main . && git config user.email t@t && git config user.name t
+  printf '# R\n\n## 变更\n初版\n' > docs/specs/r.md
+  git add -A && git commit -qm base
+  git checkout -qb feat
+) >/dev/null 2>&1
+_rh="$(printf '# R\n\n## 变更\n初版\n' | spf_spec_receipt_hash)"
+printf '{ "spec": "docs/specs/r.md", "receipt": "%s" }\n' "$_rh" > "$RG/.swarm-yuan/spec-receipts.jsonl"
+_c_same="$(spf_receipt_check "$RG" docs/specs/r.md worktree)"
+printf '# R\n\n## 变更\n改写\n' > "$RG/docs/specs/r.md"
+_c_mod="$(spf_receipt_check "$RG" docs/specs/r.md worktree)"
+if [[ -z "$_c_same" && "$_c_mod" == "drift:${_rh}" ]]; then
+  ok "6i 带空格行收据下 spf_receipt_check 未改放行、改写判 drift（非误重绑）"
+else
+  bad "6i spf_receipt_check 消费异常: same=[$_c_same] mod=[$_c_mod]"
+fi
+
 if [[ $FAIL -eq 0 ]]; then echo "test-r101-spec-first-universal: PASS"; else echo "test-r101-spec-first-universal: FAIL" >&2; fi
 exit $FAIL
 

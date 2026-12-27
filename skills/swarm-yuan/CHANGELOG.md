@@ -1,5 +1,13 @@
 # Changelog
 
+## [v2.107.12] - 2026-12-27
+吸收轮 L064（形式化验证与契约回执闭环落地，规格 `docs/superpowers/specs/2026-12-27-formal-contract-receipt-absorption.md`，轮档 `docs/research/R165-formal-contract-receipt-absorption.md`）的 swarm-yuan 侧落地。门禁数不变（59），无新增 check_*，`FACT_*` 计数不变。
+- **规格内容收据查找容错（A3，吸收，效力落地）**：`assets/spec-first-lib.sh` 的 `spf_receipt_lookup` 原先只按无空格子串 `"spec":"..."` 匹配，导致紧凑与带空格 JSON 混排账本漏查（真实账本 471 份唯一规格中 291 份查不到），且同一规格先紧凑后带空格时会误取旧紧凑行的过期 receipt。现改为纯 POSIX/BSD awk 逐行解析顶层 JSON 字符串字段（兼容冒号前后空白与 tab、任意键序、`\"`/`\\` 等转义，跳过嵌套对象与字符串值内的同名字样），`target` 经环境变量 `ENVIRON` 传入避免 `awk -v` 反斜杠转义，解码后按字符串 `==` 精确比较并取最后一条有效收据。修后真实账本 471 份唯一规格全部命中且与 `JSON.parse` 最后一行 receipt 100% 一致（不一致 0 份），同步字节副本至本仓 `.swarm-yuan/hooks/spec-first-lib.sh`。
+- **测试守门**：`tests/test-r101-spec-first-universal.sh` 新增第 ⑥ 段收据容错与 `spf_receipt_check` 漂移链路断言（紧凑/带空格/制表符/键序颠倒/多绑定/正则特殊字符/嵌套干扰/临时 git 仓 drift 判定）；本仓 `custom/__tests__/spec-receipt-lookup.test.ts` 锁真实账本全量逐份一致与 L2 两处副本字节一致。
+- **ZCode 插件桥挂载写前防自批门（主会话集成补全，根治「脚本存在但 ZCode 不挂载」）**：`assets/tool-adapters/zcode.sh` 的 `render_tool_zcode_hooks` 原先只在 `zcode-plugin/hooks/hooks.json` 挂 `fail-gate-hook.sh`，未挂 `integrity-guard.sh`（ZCode 的 PreToolUse 硬拦截只认该插件嵌套 `hooks.json`，`hooks.events` 直挂会降级为建议）。现增加探测：源技能布局存在 `integrity-guard.sh`（`ta_hook_path` 解析 `scripts/` 或 `assets/hooks/`）时，以嵌套 schema 与绝对路径追加一条 `Write|Edit|MultiEdit|Bash` 的 PreToolUse command；缺脚本布局（如 lite）不写死命令并打印披露。`tests/test-zcode-adapter.sh` 新增态 8f–8h（双挂载 JSON 结构断言、直接执行生成出的 hook command 跑 ZCode 载荷实测返回 `permissionDecision:"deny"`、缺脚本布局不写死命令）。宿主已安装技能副本需重跑渲染/安装并重启 ZCode 会话后生效。
+- **写前锁定保护面扩充（S5，收缩吸收，由同轮并行子包落地）**：配合 L064 在 `assets/hooks/integrity-guard.sh` 扩充写前只读保护面——默认 deny 覆盖门禁判据配置、评分/题库资产与 `.swarm-yuan/locked-contracts.json` 清单自身，并读取该清单 `lockedPaths` 对 Write/Edit/MultiEdit 及 Bash 变更命令执行 deny（普通业务代码与普通测试不入默认 deny），防编码 agent 自批改题或改判据。
+- **随批版本载体**：`README.md` 版本徽章升至 v2.107.12（汇编卷一经 `build-compendium.sh --regen` 同步），本仓根 `RELEASE-MANIFEST.json` 的 `yuan-skill` 模块版本升至 v2.107.12；`SKILL.md` 无 version 字段、`assets/facts.conf` 与 `assets/facts.generated.conf` 无技能版本字段，均无需改动。门禁数不变，无新增 check_*。
+
 ## [v2.107.11] - 2026-12-25
 R164 运行时刷新轮（台账全量刷新批，规格 2026-12-24-tech-ledger-refresh-agentteams-l061.md；R163 读数两天后）：8 行移动进位，吸收落地 0。门禁数不变，无新增 check_*。
 - **基线升位 8 行**（22 行多通道实核，2026-12-24）：claude-mem **17.20.2**（跨两个 minor：识别出的密钥默认脱敏、提示前做一次常设规则检查、十余种令牌类型脱敏；243 提交）／ocr **1.15.1**（`--max-tools` 由下限改上限）／codex-security **npm-v0.17.0**（破坏性变更：多趟补丁改为应用评分最高的已审补丁，本仓无这条调用）／graphify **0.9.133**（PyPI；多种语言提取器输出有变，AST 缓存 schema 70→71，升级后首次构建全量重抽）／claude-code-host **2.1.358**／codex-host **rust-v0.180.0**（`--effort`；符合条件的工作区写会话默认走自动审批复审）／gstack **v1.114.1.0**（评审强度按不可逆性分档；附注标签钉值取剥皮提交 776333f4c1）／dsh **dsh-v0.3.0-rc.5**。其余 14 行零移动；探针读数里的 8 行字符串假漂移逐行复核后不计。

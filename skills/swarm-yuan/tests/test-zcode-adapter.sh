@@ -122,5 +122,44 @@ import json,sys
 d=json.load(open('$FAKE_CFG'))
 sys.exit(0 if d['plugins']['dirs'].count('$PLUG')==1 else 1)" && ok "态8e 注册幂等（二次渲染不重复）" || bad "态8e 注册重复"
 
+# 态8f L064：存在 integrity-guard.sh 时 zcode-plugin 同时挂载写前防自批门（嵌套 schema、绝对路径、命令可执行 deny）
+cp assets/hooks/integrity-guard.sh "$SKILL/scripts/integrity-guard.sh"
+( export HOME="$FAKE_HOME"; render_tool_zcode_hooks "$SKILL" "$PROJ" ) >/dev/null 2>&1
+if python3 - "$PLUG/hooks/hooks.json" "$SKILL/scripts/integrity-guard.sh" <<'PYEOF'
+import json, os, sys
+d = json.load(open(sys.argv[1]))
+pre = d['hooks']['PreToolUse']
+assert len(pre) == 2, f'expected 2 PreToolUse entries, got {len(pre)}'
+assert pre[1]['matcher'] == 'Write|Edit|MultiEdit|Bash'
+h = pre[1]['hooks'][0]
+assert h['type'] == 'command'
+assert sys.argv[2] in h['command'] and os.path.exists(sys.argv[2])
+PYEOF
+then ok "态8f zcode-plugin 同时挂载 integrity-guard（嵌套形态、指向存在脚本）"; else bad "态8f zcode-plugin 未正确挂载 integrity-guard"; fi
+
+# 用生成的 hooks.json 里的第二条 command 直接执行 ZCode 格式载荷，验证真返回 deny JSON（非只测文件存在）
+CMD2=$(python3 -c "import json; print(json.load(open('$PLUG/hooks/hooks.json'))['hooks']['PreToolUse'][1]['hooks'][0]['command'])")
+OUT2=$(printf '{"cwd":"%s","tool_name":"Write","tool_input":{"file_path":"%s/.qgate/gates/custom-gate.yaml"}}' "$PROJ" "$PROJ" | bash -c "$CMD2")
+if printf '%s' "$OUT2" | python3 -c "import sys,json; d=json.load(sys.stdin); assert d['hookSpecificOutput']['permissionDecision']=='deny'"; then
+  ok "态8g 生成的 zcode hook command 实测拦截锁定门配置（deny JSON）"
+else
+  bad "态8g 生成的 zcode hook command 未返回 deny：$OUT2"
+fi
+
+# 态8h 缺 integrity-guard.sh 的布局（如 lite）不写死命令、仍保持合法 JSON 与 fail-gate 挂载
+SKILL_NO_IG="$TMP/skill-no-ig"
+mkdir -p "$SKILL_NO_IG/scripts"
+printf '#!/usr/bin/env bash\nexit 0\n' > "$SKILL_NO_IG/scripts/fail-gate-hook.sh"
+( export HOME="$FAKE_HOME"; render_tool_zcode_hooks "$SKILL_NO_IG" "$PROJ" ) >/dev/null 2>&1
+if python3 - "$SKILL_NO_IG/zcode-plugin/hooks/hooks.json" <<'PYEOF'
+import json, sys
+d = json.load(open(sys.argv[1]))
+pre = d['hooks']['PreToolUse']
+assert len(pre) == 1
+assert 'integrity-guard' not in json.dumps(pre)
+assert 'fail-gate-hook.sh' in pre[0]['hooks'][0]['command']
+PYEOF
+then ok "态8h 缺 integrity-guard 布局不写死命令、JSON 合法且保留 fail-gate"; else bad "态8h 缺 integrity-guard 布局处理错误"; fi
+
 if [[ $FAIL -eq 0 ]]; then echo "test-zcode-adapter: PASS"; else echo "test-zcode-adapter: FAIL" >&2; fi
 exit $FAIL

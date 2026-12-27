@@ -55,13 +55,22 @@ render_tool_zcode_hooks() {  # <skill_dir> <proj>
   "description": "swarm-yuan spec-first write-time enforcement bridge for ZCode (fail-gate-hook deny via PreToolUse)."
 }
 MJEOF
+  # L064：同时挂载写前防自批门 integrity-guard.sh（锁定契约/门禁判据文件 deny）；
+  # 仅当源技能布局下脚本真实存在时挂载，lite 档等缺脚本布局只挂 fail-gate-hook 并如实披露。
+  local _ig _ig_entry=""
+  _ig="$(ta_hook_path "$skill_dir" integrity-guard.sh)"
+  if [[ -n "$_ig" ]]; then
+    _ig_entry=$(printf ',\n      {"matcher": "Write|Edit|MultiEdit|Bash", "hooks": [{"type": "command", "command": "bash \\"%s\\" 2>/dev/null || true", "timeout": 5}]}' "$_ig")
+  else
+    echo "  · ZCode 插件未挂 integrity-guard：$skill_dir 无 integrity-guard.sh——仅挂 fail-gate-hook，如实披露"
+  fi
   # hooks.json：嵌套形态（实证②）+ 绝对路径（实证④无项目级发现；fail-gate-hook 的
   # conf/判定库三级解析中脚本自位候选独立成立，不依赖 CLAUDE_PLUGIN_ROOT）
   cat > "${plug_dir}/hooks/hooks.json" <<HJEOF
 {
   "hooks": {
     "PreToolUse": [
-      {"matcher": "Write|Edit|MultiEdit|Bash", "hooks": [{"type": "command", "command": "bash \"${_fg}\" 2>/dev/null || true", "timeout": 5}]}
+      {"matcher": "Write|Edit|MultiEdit|Bash", "hooks": [{"type": "command", "command": "bash \"${_fg}\" 2>/dev/null || true", "timeout": 5}]}${_ig_entry}
     ]
   }
 }

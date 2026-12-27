@@ -39,9 +39,12 @@ try:
     print(json.dumps(ti, ensure_ascii=False))
     # transcript_path 用于检测 PUA 是否激活（swarm-yuan 复用：检测 trace.jsonl 是否有决策记录）
     print(d.get("transcript_path", ""))
+    cwd = d.get("cwd", "")
+    print(cwd.replace("\n", " ") if isinstance(cwd, str) else "")
 except Exception:
     print("")
     print("{}")
+    print("")
     print("")
 ' 2>/dev/null)
   _lines=()
@@ -54,11 +57,13 @@ except Exception:
     TOOL_INPUT_JSON="${_lines[1]}"
   fi
   TRANSCRIPT_PATH="${_lines[2]:-}"
+  CWD="${_lines[3]:-}"
 else
   # 降级：grep+sed 提取 tool_name（tool_input 解析不可靠，降级时只做 Bash 命令扫描）
   TOOL_NAME=$(printf '%s' "$HOOK_INPUT" | grep -o '"tool_name":"[^"]*"' 2>/dev/null | head -1 | sed 's/"tool_name":"//;s/"$//' || printf '')
   TOOL_INPUT_JSON="{}"
   TRANSCRIPT_PATH=""
+  CWD=""
 fi
 
 [[ -z "$TOOL_NAME" ]] && exit 0
@@ -77,6 +82,10 @@ hooks/(fail-gate-hook|integrity-guard|spec-first-bridge|failure-detector)\.sh
 assets/precheck\.sh
 scripts/gates-(strict|warn|advisory)\.sh
 hidden_solution|gold_patch|golden_patch|benchmark_answer|answer_key|official_solution
+\.swarm-yuan/locked-contracts\.json
+\.qgate/gates/.*\.ya?ml
+gate-packs/.*/gates/.*\.ya?ml
+\.qgate/registers/task-intent\.json
 '
 # rules.d/*.rules 与 gate-rules.sh（规则自身）入 deny（audit-2026-08-25，DESIGN §5.2"规则自身不被 AI 篡改"）：
 # AI 改规则数据=治理绕过。合法通道不破——--persist 审批沉淀是 `bash scripts/gate-rules.sh ...`
@@ -91,6 +100,72 @@ decisions\.jsonl
 trace\.jsonl
 state\.yaml
 '
+
+# ===== 动态锁定契约清单预解析（人维护 lockedPaths，L064 S5 / D5）=====
+# 清单自身已在 PROTECTED_DENY_PATTERNS 中：AI 不能删改清单自解锁，人不经 AI 工具可直接编辑。
+# AISTUDIO_LOCKED_CONTRACTS_FILE 取自钩子进程自身环境（由宿主启动钩子继承），AI 在单次 Bash
+# 命令里临时设 env 不会传给后续 PreToolUse 钩子进程，不构成命令内自解锁（D5）。
+_LOCKED_PATHS=()
+
+_LOCKED_INVALID=""
+_LOCKED_BASE="$CWD"
+_LOCKED_TARGET_BASE="${CWD:-$(pwd)}"
+_LOCKED_MANIFEST=""
+if [[ -n "${AISTUDIO_LOCKED_CONTRACTS_FILE:-}" ]]; then
+  _LOCKED_MANIFEST="$AISTUDIO_LOCKED_CONTRACTS_FILE"
+elif [[ -n "$CWD" ]]; then
+  _LOCKED_MANIFEST="${CWD%/}/.swarm-yuan/locked-contracts.json"
+fi
+
+if [[ -n "$_LOCKED_MANIFEST" && -f "$_LOCKED_MANIFEST" ]] && command -v python3 >/dev/null 2>&1; then
+  # 启动时一次性解析并规范化为绝对路径列表，后续 Bash token 循环零 JSON 解析开销
+  _LOCKED_PRE=$(python3 - "$_LOCKED_MANIFEST" "$CWD" <<'PYEOF' 2>/dev/null || true
+import json, os, sys
+manifest, cwd = sys.argv[1], sys.argv[2]
+mdir = os.path.dirname(os.path.abspath(manifest))
+# 基准根：清单位于 .swarm-yuan/ 下时取其上级项目根；否则取 cwd（再退清单目录）
+if os.path.basename(mdir) == ".swarm-yuan":
+    base_root = os.path.dirname(mdir)
+elif cwd:
+    base_root = os.path.abspath(cwd)
+else:
+    base_root = mdir
+root_norm = base_root.replace("\\", "/").rstrip("/")
+print("BASE\t" + base_root)
+try:
+    with open(manifest, "r", encoding="utf-8") as f:
+        data = json.load(f)
+except Exception:
+    print("ERR\tlocked-contracts.json 不是合法 JSON（请人工修正）")
+    sys.exit(0)
+lp = data.get("lockedPaths", []) if isinstance(data, dict) else None
+if not isinstance(lp, list) or any(not isinstance(x, str) for x in lp):
+    print("ERR\tlocked-contracts.json 格式非法（lockedPaths 须为字符串数组），请人工修正")
+    sys.exit(0)
+seen = set()
+for raw in lp:
+    entry = raw.strip()
+    if not entry or "\n" in entry or "\t" in entry:
+        continue
+    norm = os.path.normpath(os.path.join(base_root, entry)).replace("\\", "/")
+    # 不把项目根/文件系统根本身锁死；含 .. 的相对条目规范化后必须仍在项目根内
+    if norm in ("", "/", root_norm):
+        continue
+    if not os.path.isabs(entry) and not norm.startswith(root_norm + "/"):
+        continue
+    if norm not in seen:
+        seen.add(norm)
+        print("PATH\t" + norm)
+PYEOF
+)
+  while IFS=$'\t' read -r _ltag _lval; do
+    case "$_ltag" in
+      BASE) _LOCKED_BASE="$_lval" ;;
+      PATH) [[ -n "$_lval" ]] && _LOCKED_PATHS+=("$_lval") ;;
+      ERR) _LOCKED_INVALID="$_lval" ;;
+    esac
+  done <<< "$_LOCKED_PRE"
+fi
 
 # JSON 协议转义（与 fail-gate-hook.sh 同款：引号/反斜杠/控制字符保真）。
 _json_escape() {
@@ -140,6 +215,30 @@ for p in collect(ti):
   fi
 }
 
+# ===== 动态锁定契约匹配（精确文件相等或目录前缀 + "/"，bash 3.2 兼容）=====
+_check_locked_contract() {
+  if [[ -n "$_LOCKED_INVALID" ]]; then
+    echo "advisory|${_LOCKED_INVALID}|${_LOCKED_MANIFEST}"
+    return
+  fi
+  # bash 3.2 在 set -u 下展开空数组 "${arr[@]}" 会报 unbound，必须先判长度
+  [[ ${#_LOCKED_PATHS[@]} -eq 0 ]] && return 0
+  local path="$1" norm
+  norm=$(printf '%s' "$path" | tr '\\' '/')
+  # 与预解析条目同一 os.path.normpath 口径（消除 TMPDIR 尾斜杠造成的 // 及 .. 段），
+  # 仅在 lockedPaths 非空时触发；相对目标路径以钩子工作目录（CWD）为基准。
+  norm=$(python3 -c 'import os, sys
+p, base = sys.argv[1], sys.argv[2]
+print(os.path.normpath(os.path.join(base, p)).replace("\\", "/"))' "$norm" "$_LOCKED_TARGET_BASE" 2>/dev/null || printf '%s' "$norm")
+  local lp
+  for lp in "${_LOCKED_PATHS[@]}"; do
+    if [[ "$norm" == "$lp" || "$norm" == "${lp}/"* ]]; then
+      echo "deny|人维护锁定契约清单锁定（locked-contracts.json lockedPaths，AI 禁改）|$norm"
+      return
+    fi
+  done
+}
+
 # ===== 检查路径是否命中受保护模式 =====
 # 返回: "deny|<reason>|<path>" 或 "advisory|<reason>|<path>" 或空
 _check_path() {
@@ -154,6 +253,12 @@ _check_path() {
       return
     fi
   done <<< "$PROTECTED_DENY_PATTERNS"
+  # 动态锁定契约清单（在 advisory 之前命中并返回）
+  if [[ -n "$_LOCKED_INVALID" || ${#_LOCKED_PATHS[@]} -gt 0 ]]; then
+    local _lk_hit
+    _lk_hit=$(_check_locked_contract "$path")
+    [[ -n "$_lk_hit" ]] && { echo "$_lk_hit"; return; }
+  fi
   # advisory 模式
   while IFS= read -r pat; do
     [[ -z "$pat" ]] && continue
