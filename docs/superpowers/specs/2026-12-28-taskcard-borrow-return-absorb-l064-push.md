@@ -11,6 +11,7 @@
 | 1 | `.qgate/registers/task-intent.json` | 槽位登记本批卡 `absorb-l064-20261228`（范围＝待推送主干相对 `origin/main` 的实际变更集：上一批的归还提交、他在先推送的 `f75b7f471e` 与本批合并），借出前在位的是 2026-12-09 的 `n39-1821-harness-gates-20261209`（状态取自本地主干 `649c6c4ce8`） |
 | 2 | `custom/qgate/gate-packs/l0/gates/scope-check.yaml` 与 `intent-drift.yaml` | `acknowledgedSha256` 同步为 intent 命令打印的值（命令自动重绑） |
 | 3 | 本规格；`docs/manuals/aistudio-design-document-index.md` | 治理借卡与还卡两笔提交；索引重渲 |
+| 4 | `team/shared/research/tech-components-ledger-20261027/tech-components-ledger.md` | 第一轮回归被隐私守门拦下后，Lean 4 行去掉带外置盘卷名的本机路径（经特性分支提交 `ca0390e0d3` 合入） |
 
 ## 决策记录
 
@@ -31,7 +32,9 @@
 - 设计文档索引：`node scripts/maintenance/gen-doc-indexes.mjs --write` 重渲后 `--check` 为 `0 problem(s)`。
 - 分支尖补做的一笔提交 `14e36afce8`（Lean 小试读数与合并前加固）在分支上经吸收总账守门（17 条）、文档单一事实源守门（7 条）与提交钩子通过；规格收据随新内容重绑，账本第 1005 行的哈希与提交内容一致。
 - 登记：`node custom/qgate/dist/cli.js intent` 打印 `sha256: d5c191b05f1367282e1ce001c8cf9a4d82fb7cc49e7e02131354d370f62e54a5`，并自动重绑 `l0/intent-drift.yaml` 与 `l0/scope-check.yaml` 两处；槽位由 `n39-1821-harness-gates-20261209` 换成 `absorb-l064-20261228`，无修订记录。如实留痕：首次登记（哈希 `a0a2bb0f…`）后，执行会话为探测哈希口径敲了一条带 `--revise` 的登记命令并附加 `--help`，该命令不把 `--help` 当帮助处理，实际在卡上追加了一条理由为「noop」的修订记录；发现后重新登记回干净状态，提交的是重新登记后的结果。
-- 合并档回归、推送与归还的读数在对应步骤完成后补记于下。
+- **第一轮合并档回归（待推送提交 `0d618640fc`）**：`npm run regress -- --scope merge` 退出码 1，16 面中 15 面通过、1 面失败。失败面是 `py-team`（279 秒），失败项 `team/tests/test_internal_process_ids.py::test_known_private_values_absent_by_digest`：技术组件台账 Lean 4 行里写了带外置盘卷名的本机绝对路径，团队包是对外分发面，隐私守门按摘要把它拦下。其余 15 面通过，逐面用时：`vitest` 576 秒、`sim-gates` 218 秒（31 文件 389 条）、`build` 74 秒、`typecheck-client` 63 秒、`yuan-registry` 58 秒、`py-runtime` 53 秒、`typecheck-harness` 16 秒、`qgate` 15 秒、`release-check` 7 秒、`dependency-audit` 6 秒、`merge-invariants` 5 秒、`friction-evolution` 5 秒、`catalog-check` 2 秒、`governance-budget` 1 秒、`bundle-budget` 通过。
+- **处置**：在特性分支去掉该路径、改为指向仓内规格（提交 `ca0390e0d3`）。用回归矩阵同一个解释器单跑该测试文件：修复后 4 条全过；把路径放回去的反向探针 1 条转红，证明守门在位。随后以 `--no-ff` 合入待推送分支（合并提交 `ba0d48cd03`）。
+- 第二轮合并档回归在新提交上重跑，读数连同推送与归还读数由推送成功后的归还提交补记。
 
 ## 设计文档影响
 

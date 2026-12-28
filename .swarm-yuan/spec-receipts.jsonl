@@ -1004,3 +1004,4 @@
 {"at":"2026-12-27T16:03:17Z","spec":"docs/superpowers/specs/2026-10-23-swarmstudio-design-ledger.md","receipt":"24d46e0ca2eae60f5621803712ab3ec9b8275c5c","commit":"fd25b4606c"}
 {"at":"2026-12-28T00:30:59Z","spec":"docs/superpowers/specs/2026-12-27-formal-contract-receipt-absorption.md","receipt":"d6dbab0f551928335e1cb464f246ce71340c42aa","commit":"296fe9ac4f"}
 {"at":"2026-12-28T00:36:10Z","spec":"docs/superpowers/specs/2026-12-28-taskcard-borrow-return-absorb-l064-push.md","receipt":"85ea808ba98b6366516776e9a67610dd133a99c4","commit":"ef3963e5e8"}
+{"at":"2026-12-28T00:47:49Z","spec":"docs/superpowers/specs/2026-12-28-taskcard-borrow-return-absorb-l064-push.md","receipt":"ec97d705ad283e328443321fd36a2acc6420f4c6","commit":"ba0d48cd03"}
