@@ -22,7 +22,22 @@ const HERMES_PROBE_TIMEOUT_MS = 60_000
 // 来源（规格 2026-12-25-release-v1.0.37-overlay 复盘第 13 行）：机器 1 分钟负载约 20（10 核）时
 // 探针单次超过 60 秒，随后单独计时 5 秒——高负载下的单次超时是环境瞬时，不是二进制卡死；
 // 真卡死时第二次照样超时，仍然显式失败。
-const probeHermes = () => spawnSync(hermesBin, ['--version'], { timeout: HERMES_PROBE_TIMEOUT_MS })
+//
+// 探针只量「二进制能不能起来」，不量更新服务器通不通（2026-12-27，规格
+// 2026-12-27-release-v1.0.38-overlay）。宿主 hermes --version 走快速路径时会同步做一次更新检查
+//（成功缓存 24 小时、失败缓存 1 小时，没有跳过的开关）：更新源连不上时它卡在自己的网络超时里，
+// 60 秒不够——v1.0.38 发版三轮准出链里两轮栽在这里，同一时段 GitHub 直连时断时续，事后单独计时
+// 2–4 秒；用宿主自己的检查函数实测（缓存冷）：网络路径卡住 10 秒报错、连接被立刻拒绝 0.4 秒。
+// 做法：探针子进程的代理指向一个没人监听的本机端口，它的网络请求当场被拒，更新检查立刻收场。
+// 看板命令路径不做这个检查，真实回归用例照常在正常环境里跑。
+const NO_NETWORK_PROXY = 'http://127.0.0.1:9'
+const PROBE_NO_NETWORK_ENV = {
+  ...process.env,
+  http_proxy: NO_NETWORK_PROXY, https_proxy: NO_NETWORK_PROXY,
+  HTTP_PROXY: NO_NETWORK_PROXY, HTTPS_PROXY: NO_NETWORK_PROXY,
+  ALL_PROXY: NO_NETWORK_PROXY, all_proxy: NO_NETWORK_PROXY,
+}
+const probeHermes = () => spawnSync(hermesBin, ['--version'], { timeout: HERMES_PROBE_TIMEOUT_MS, env: PROBE_NO_NETWORK_ENV })
 const firstProbe = probeHermes()
 const hermesProbe =
   (firstProbe.error as NodeJS.ErrnoException | undefined)?.code === 'ETIMEDOUT' ? probeHermes() : firstProbe

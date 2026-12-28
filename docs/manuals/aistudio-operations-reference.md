@@ -2,7 +2,7 @@
 
 > 面向环境管理员、运维人员和讲师预演。本文回答怎样启动、怎样核对、怎样处置故障，不替代学员的页面操作手册。
 >
-> 事实基线：整体版本 `1.0.37-overlay`，版本事实以 `package.json` 的 version 字段为准；本文内容与引用核实于 2026-12-26（规格 `docs/superpowers/specs/2026-12-26-manuals-sync-and-whitepaper-anchors.md`）。运行基线是 hermes-agent v1.1.1、hermes-studio v0.8.49、Ycode 4.2.0（台账 `vendor/VENDOR.md`）。版本载体见 `package.json` 的 version 字段与 `RELEASE-MANIFEST.json` 的 modules/packaging 节。
+> 事实基线：整体版本 `1.0.38-overlay`，版本事实以 `package.json` 的 version 字段为准；本文内容与引用核实于 2026-12-26（规格 `docs/superpowers/specs/2026-12-26-manuals-sync-and-whitepaper-anchors.md`）。运行基线是 hermes-agent v1.1.1、hermes-studio v0.8.49、Ycode 4.2.0（台账 `vendor/VENDOR.md`）。版本载体见 `package.json` 的 version 字段与 `RELEASE-MANIFEST.json` 的 modules/packaging 节。
 >
 > **验证声明**：本文是对当前源码、配置和守门文档的静态核对。所有命令都是可执行示例，**不代表本手册编写时已启动服务、访问真实账号、调用模型、运行 worker、连接 Matrix 或验证 Windows 实机**。示例输出只说明判读方法，不是本次采集结果。
 
@@ -494,7 +494,7 @@ powershell -ExecutionPolicy Bypass -File install\install-windows.ps1
 1. `aistudio-full-<ver>-src.tar.gz`。
 2. `swarm-yuan-offline-<ver>-everything.zip`，附配套 SHA256SUMS。
 
-GitHub Release 与 ModelScope 都只发布 full 与 yuan everything 两件主资产及配套 SHA256SUMS；四模块源码包和 DMG/zip 构建物不再上传，旧远端资产默认保留。当前整体版本为 1.0.37-overlay，四个模块分别为 cockpit 0.8.49-studio.1、agent-teams v1.1.1-team.1、Ycode 4.2.0、yuan v2.107.12。agent-teams 是仓头值，已发布的 1.0.32-overlay 资产带 v1.0.4-team.1、1.0.30-overlay 资产带 v1.0.0-team.1。`docs/superpowers/specs/2026-11-03-release-asset-policy-twopackage.md:3-15`、`RELEASE-MANIFEST.json` 的 `modules.*.version` 四行与 `packaging.fullPackage`、`releaseBatches` 两节、`RELEASE-NOTES.md` 顶部当前版本小节与「产物分发口径」「版本」两节（按节与字段指位，不用行号）。
+GitHub Release 与 ModelScope 都只发布 full 与 yuan everything 两件主资产及配套 SHA256SUMS；四模块源码包和 DMG/zip 构建物不再上传，旧远端资产默认保留。当前整体版本为 1.0.38-overlay，四个模块分别为 cockpit 0.8.49-studio.1、agent-teams v1.1.1-team.2、Ycode 4.2.0、yuan v2.107.12。agent-teams 是仓头值，已发布的 1.0.32-overlay 资产带 v1.0.4-team.1、1.0.30-overlay 资产带 v1.0.0-team.1。`docs/superpowers/specs/2026-11-03-release-asset-policy-twopackage.md:3-15`、`RELEASE-MANIFEST.json` 的 `modules.*.version` 四行与 `packaging.fullPackage`、`releaseBatches` 两节、`RELEASE-NOTES.md` 顶部当前版本小节与「产物分发口径」「版本」两节（按节与字段指位，不用行号）。
 
 **【只读】发布对账和 dry-run：**
 
@@ -511,13 +511,13 @@ npm run release:packages -- --dry-run
 ```bash
 cd <本仓根目录>
 npm run release:packages
-SWARM_YUAN_OFFLINE_VER=1.0.37-overlay \
+SWARM_YUAN_OFFLINE_VER=1.0.38-overlay \
   bash skills/swarm-yuan/scripts/make-offline-bundle.sh --everything
 cd <本仓根目录>/dist
 shasum -a 256 \
-  release/aistudio-full-1.0.37-overlay-src.tar.gz \
-  swarm-yuan-offline-1.0.37-overlay-everything.zip \
-  > release/SHA256SUMS-v1.0.37-overlay.txt
+  release/aistudio-full-1.0.38-overlay-src.tar.gz \
+  swarm-yuan-offline-1.0.38-overlay-everything.zip \
+  > release/SHA256SUMS-v1.0.38-overlay.txt
 ```
 
 full 默认只打整体包并生成 `dist/release/SHA256SUMS`。发布主链的顺序是：`npm run release:packages` 先跑 `release:check`（手册投影块对账加四模块版本对账），再由 `scripts/make-release-packages.mjs` 执行三道前置，全过才写包——工作树干净闸（vendor 注入态与准出链自写的两份入库账豁免；有未提交改动直接拒绝）、准出回执校验（`.qgate/release-gate.json` 须为 complete 且 commit 等于当前 HEAD，缺席或过期先跑 `npm run release:gate`）、最后内建再跑一遍 `release:gate`。`release:gate`（`scripts/platform/release/release-gate.mjs`）按固定步序执行：qgate 构建 → 全量测试门（`engineering.basic-check`，JUnit 复析，报告含失败即拦）→ 评测门 → 安全审计门 → qgate 健康体检 → 抽查审计 → 发布证据写入 → 能力矩阵核对 → 启用门池逐门 → 服务端与客户端类型双门 → `build:full` → 严格证据报告 → bundle 身份终检（身份文件缺席、过期或与当前树复算不符都不放行）；任一步非 0 即停，回执如实记 failed。全量测试门的超时是 40 分钟；最近一份 JUnit 的用例总时长超过超时一半时，`scripts/__tests__/release-gate-test-timeout.test.ts` 点名重校（v1.0.36 发版轮实测 17 至 22 分钟撞 20 分钟的线后抬到 40 分钟；规格 `docs/superpowers/specs/2026-12-23-release-gate-test-timeout-headroom.md`）。
@@ -532,7 +532,7 @@ full 默认只打整体包并生成 `dist/release/SHA256SUMS`。发布主链的�
 cd <本仓根目录>/dist/release
 shasum -a 256 -c SHA256SUMS
 cd <本仓根目录>/dist
-shasum -a 256 -c release/SHA256SUMS-v1.0.37-overlay.txt
+shasum -a 256 -c release/SHA256SUMS-v1.0.38-overlay.txt
 ```
 
 Windows 用 `Get-FileHash <文件> -Algorithm SHA256` 逐件核对。上传和远端替换属于【外部写】，需要单独发布授权；发布后还要回下载并重新算 hash，不能以本地打包成功代替远端验证。当前发布纪律见 `docs/superpowers/specs/2026-11-08-release-v1.0.14-overlay.md` 的发布纪律节与 `RELEASE-MANIFEST.json` 的 `packaging.note`。

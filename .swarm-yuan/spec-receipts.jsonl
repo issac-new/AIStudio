@@ -999,7 +999,16 @@
 {"at":"2026-12-26T16:23:50Z","spec":"docs/superpowers/specs/2026-12-26-main-privacy-surface-closeout.md","receipt":"a64434be32eb9b7efa3e88b2a8c81b193fd30d81","commit":"e5f9ae20f6"}
 {"at":"2026-12-27T02:25:40Z","spec":"docs/superpowers/specs/2026-12-27-post-release-followups.md","receipt":"05e23640fabf86e9f9930b51e1802139d80dfabf","commit":"b0f9df55d2"}
 {"at":"2026-12-27T02:39:27Z","spec":"docs/superpowers/specs/2026-12-27-post-release-followups.md","receipt":"a0b4a032c8dd154e6fe04e94c8fbf27a8302f7dd","commit":"f402dd5a49"}
+{"at":"2026-12-27T03:03:35Z","spec":"docs/superpowers/specs/2026-12-27-release-v1.0.38-overlay.md","receipt":"8449ce2e2ef99989888cec625f220a3e253b12ba","commit":"d1f5555ebe"}
+{"at":"2026-12-27T03:07:08Z","spec":"docs/superpowers/specs/2026-12-27-taskcard-borrow-return-release-v1038-push.md","receipt":"9e913c10629a1bacfc876fd635e06ca57cdf0942","commit":"17b3a0ce09"}
+{"at":"2026-12-27T03:16:27Z","spec":"docs/superpowers/specs/2026-12-27-release-v1.0.38-overlay.md","receipt":"75010b085a0b3eb0c8cc47ed7a67ddbced373426","commit":"2c002246b5"}
+{"at":"2026-12-27T04:31:41Z","spec":"docs/superpowers/specs/2026-12-27-release-v1.0.38-overlay.md","receipt":"e250f02f575292c6e39b34a019e76624a88a35a9","commit":"f0847452be"}
 {"at":"2026-12-27T12:28:00Z","spec":"docs/superpowers/specs/2026-12-27-agent-workbenches-metr-msft-absorption.md","receipt":"da30fd5658fada5991ba3d2c71e186f57ee22c2d","commit":"f81bb4b279"}
+{"at":"2026-12-27T13:53:56Z","spec":"docs/superpowers/specs/2026-12-27-release-v1.0.38-overlay.md","receipt":"4406ec5ff70d33ded21639255bc0cf4e5d5dbdde","commit":"8831086470"}
+{"at":"2026-12-27T13:57:55Z","spec":"docs/superpowers/specs/2026-12-27-release-v1.0.38-overlay.md","receipt":"d72fb8e83b94f8e3f4c87ff5032c5bdfbf94a40f","commit":"8ad26f6c08"}
+{"at":"2026-12-27T14:18:00Z","spec":"docs/superpowers/specs/2026-12-27-release-v1.0.38-overlay.md","receipt":"f173092cc624dc74eb3002dd7545e7af737fcad8","commit":"26cfa1f32b"}
+{"at":"2026-12-27T14:42:41Z","spec":"docs/superpowers/specs/2026-12-27-release-v1.0.38-overlay.md","receipt":"f819a38ac0863588563508c37a18dd5b92c222d7","commit":"c8c0c895ce"}
+{"at":"2026-12-27T15:04:31Z","spec":"docs/superpowers/specs/2026-12-27-release-v1.0.38-overlay.md","receipt":"3fc4e502c50e29b63ebf052c6ba32b39dd95c53e","commit":"e92636170f"}
 {"at":"2026-12-27T16:02:35Z","spec":"docs/superpowers/specs/2026-12-27-formal-contract-receipt-absorption.md","receipt":"359e21e8b8d74b58c32fda40e4d49b6b8593061e","commit":"9d1b3d6cd9"}
 {"at":"2026-12-27T16:03:17Z","spec":"docs/superpowers/specs/2026-10-23-swarmstudio-design-ledger.md","receipt":"24d46e0ca2eae60f5621803712ab3ec9b8275c5c","commit":"fd25b4606c"}
 {"at":"2026-12-28T00:30:59Z","spec":"docs/superpowers/specs/2026-12-27-formal-contract-receipt-absorption.md","receipt":"d6dbab0f551928335e1cb464f246ce71340c42aa","commit":"296fe9ac4f"}
@@ -1011,4 +1020,6 @@
 {"at":"2026-12-28T03:57:17Z","spec":"docs/superpowers/specs/2026-12-27-l063-pending-absorb-landing.md","receipt":"803ceded28d54e4541a7f3c0517f8a72c5325129","commit":"9d1b3d6cd9"}
 {"at":"2026-12-28T04:33:02Z","spec":"docs/superpowers/specs/2026-12-27-l063-pending-absorb-landing.md","receipt":"6d1cd5c406e6d127c27ea5ecce743b84979435f6","commit":"c2d0373558"}
 {"at":"2026-12-28T04:44:47Z","spec":"docs/superpowers/specs/2026-12-28-taskcard-borrow-return-absorb-l065-push.md","receipt":"c3a13d84bb2e7b190a67799a743ad077d96f7fa6","commit":"f67d753bfb"}
+{"at":"2026-12-28T05:43:33Z","spec":"docs/superpowers/specs/2026-12-27-release-v1.0.38-overlay.md","receipt":"8694aad19893433b4985d1290b9f724dea41e3ee","commit":"a9b39489d8"}
 {"at":"2026-12-28T05:56:46Z","spec":"docs/superpowers/specs/2026-12-28-taskcard-borrow-return-absorb-l065-push.md","receipt":"472bab9756898ce4b2b46952b8c76d0099bbfffc","commit":"32fec036e9"}
+{"at":"2026-12-28T08:05:32Z","spec":"docs/superpowers/specs/2026-12-27-release-v1.0.38-overlay.md","receipt":"e6fc29b51b0df07d8b7a2049039c7e93dbe89f0f","commit":"c6e6ac9b89"}

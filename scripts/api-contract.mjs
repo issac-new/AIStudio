@@ -45,7 +45,7 @@ const CONSUMER_EXTS = new Set(['.ts', '.mts', '.mjs', '.js', '.py', '.vue'])
  *  智能体网关自己的端点清单（runtime/gateway/platforms/api_server.py 的能力表与路由表）随运行时镜像
  *  进入扫描面后，17 条 /api/ 字面量被判成「调用了 Studio 没有的接口」，把两项只许减的读数顶了上去
  *  （吸收总账 P362，2026-12-27）。排除只认「根＋根内相对路径」，别的根下同名文件照扫。 */
-const CONSUMER_EXCLUDES = { 'agent-runtime': new Set(['gateway/platforms/api_server.py']) }
+export const CONSUMER_EXCLUDES = { 'agent-runtime': new Set(['gateway/platforms/api_server.py']) }
 /**
  * 补充登记种子：模块导出里取不到实例的路由器挂载（覆盖账的声明正本；registry.supplements
  * 初建账从这里取，之后随登记走）。mount 键必须与枚举器观察到的 `文件相对仓根#挂载表达式`
@@ -268,6 +268,12 @@ export function inferMethod(lines, index, literalStart = -1, literalEnd = -1) {
   if (cli) return { method: cli[1], resolved: true }
   const verbs = /\.(?:del|remove)\s*\(|\bmethod\s*=\s*['"]?(DELETE|PUT|PATCH|POST)['"]?/.exec(source)
   if (verbs) return { method: verbs[1] ?? 'DELETE', resolved: true }
+  // 方法比较与字面量并列：字面量不包在调用里，而是与同一个条件里的方法比较写在一起（对请求上下文的
+  // method 与 path 各做一次等值比较，测试里的假 fetch 桩常见）。同一行只有一个接口字面量、只出现一种方法
+  // 比较时才认；两个并列分支各带各的方法时不猜（2026-12-27，规格 2026-12-27-release-v1.0.38-overlay）。
+  const literalsOnLine = line.match(/(['`"])\/api\/[^'"`]*\1/g) ?? []
+  const compared = new Set([...line.matchAll(/\bmethod\s*===?\s*['"`](DELETE|PUT|PATCH|POST|GET)['"`]/g)].map((x) => x[1]))
+  if (literalsOnLine.length === 1 && compared.size === 1) return { method: [...compared][0], resolved: true }
   return { method: 'GET', resolved: false }
 }
 

@@ -51,7 +51,7 @@
         "runtime/",
         "vendor/hermes-agent/"
       ],
-      "version": "v1.1.1-team.1",
+      "version": "v1.1.1-team.2",
       "versionCarrier": "team/VERSION",
       "buildCommand": "team/skills/devops/public-repo-release 六步（白名单圈资产→secret 扫描→rsync 发布仓）",
       "artifacts": "公开 git 仓工作树（issac-new/SwarmTeam 归档态）＋本清单源码包 aistudio-agent-teams-<ver>-src.tar.gz",
@@ -309,6 +309,14 @@
         "treeHash": "542011c5d71d746d562ac0d3d000b224d837c70d",
         "createdAt": "2026-12-25",
         "note": "v1.0.37 发布轮实际打包提交 490a3d5146（树 542011c5d7；标签 v1.0.37-overlay 为注解标签显式钉该提交）；准出链三跑三过：探针修复提交 0a7ec7454e 上 27 步全过一遍（14:40–15:02，全量测试门 17.8 分钟），其后的团队档位收口批改变了树，在最终提交上 27 步全过两遍（15:21 准出、15:39 打包内置复跑，全量测试门 15.0 与 15.3 分钟）；打包前全量回归 26 面 26 通过、其后改动涉及的面按轴复跑，并在最终提交上合并档回归 16 面 16 通过（vitest 1430 文件 13001 例）；产物：整体源码包 aistudio-full-1.0.37-overlay-src.tar.gz 381,910,442B（sha256 f6256ced…）、everything 离线档 swarm-yuan-offline-1.0.37-overlay-everything.zip 89,818,001B（sha256 09cbf2ba…）；整体包 70,106 文件与 3 符号链接与打包提交树逐一对上（路径、链接目标、逐文件内容哈希；56 个 .bat/.ps1 按 eol=crlf 属性换行、2 件 LFS 展开为实体）；everything 技能本体 2880 个跟踪文件逐一对上，包内校验清单 3024 条复算一致，版本溯源记 v1.0.37-overlay；三件内嵌源码包按刷新后的钉值现打（gstack 776333f4、superpowers 22f0b463、ecc c05b2d66），上一版预制品被钉值核对拒绝、未复用；团队包里没有 eda 与 k12edu 团队的路径，27 份档位配置显式把 cron.proactive 写成关。承载批次：CI 与全路由走查遗留收口批（规格 2026-12-23-ci-walk-leftovers）＋hermes-agent 基线升级批 v1.0.8→v1.1.0（规格 2026-12-24-vendor-upgrade-agent-v1100）＋团队包回灌批（规格 2026-12-24-team-profile-refresh）＋台账全量刷新与 AgentTeams 差量吸收批（规格 2026-12-24-tech-ledger-refresh-agentteams-l061 与落地规格 2026-12-25-agentteams-delta-landings）＋持续集成三连红根治（规格 2026-12-25-sandbox-cjs-artifact-parity）＋公开团队包去除 eda 团队内容（规格 2026-12-25-team-package-exclude-eda）＋团队档位主动建议定时任务统一写成关（规格 2026-12-25-team-cron-proactive-off）＋发版中途两处修复（探针重试、时间线标签人话）＋版本进位批。ModelScope 与 GitHub 双通道读数随轮补记本条目"
+      },
+      {
+        "id": "v1.0.38-overlay",
+        "tag": "v1.0.38-overlay",
+        "commit": "c6e6ac9b8943d083d02643c9fe4818b97c5571fe",
+        "treeHash": "c51d9602a5e2f0a594c0809406c019634393b8cd",
+        "createdAt": "2026-12-28",
+        "note": "v1.0.38 发布轮实际打包提交 c6e6ac9b89（树 c51d9602a5；标签 v1.0.38-overlay 为注解标签显式钉该提交；12-28 在带吸收轮 L064 的主干上重新变基、重新取读数后打包）；准出链读数：27 步全过两遍（12-28 14:46 准出、15:28 打包内置复跑，回执 commit=c6e6ac9b89；全量测试步分别 34.6 与 22.2 分钟，13,171 例 0 失败）；此前一跑在机器负载 46 下超时判红（测试 0 失败，42.6 分钟撞上 40 分钟上限），等负载回落后重跑；产物：整体源码包 aistudio-full-1.0.38-overlay-src.tar.gz 382,826,922B（sha256 e472abf4）、everything 离线档 swarm-yuan-offline-1.0.38-overlay-everything.zip 89,837,269B（sha256 4971fa41）；整体包 70,288 文件与 3 符号链接与打包提交树逐一对上（路径、链接目标、逐文件内容哈希；56 个文件按 eol=crlf 属性换行、2 件 LFS 展开为实体），树里 70,291 个路径，不符、缺、多都是 0；everything 技能本体 2880 个跟踪文件逐一对上，包内校验清单 3025 条复算一致，版本溯源记 v1.0.38-overlay（source_commit=c6e6ac9b89）；三件内嵌源码包与钉值一致（gstack 776333f4、superpowers 22f0b463、ecc c05b2d66，钉值自上一版未变）。承载批次：设计正本与推演方案程序同步批（规格 2026-12-24-design-sim-plan-program-sync）＋基线换血批（规格 2026-12-26-vendor-upgrade-agent-v1101-studio-v0849）＋旧版发布件重出（规格 2026-12-26-old-release-assets-reissue）＋使用者手册族同步与白皮书出处根治批（规格 2026-12-26-manuals-sync-and-whitepaper-anchors）＋主干隐私面清偿与守门扩面批（规格 2026-12-26-main-privacy-surface-closeout）＋发版后跟进批（规格 2026-12-27-post-release-followups）＋吸收轮 L063（规格 2026-12-27-agent-workbenches-metr-msft-absorption）＋吸收轮 L064（规格 2026-12-27-formal-contract-receipt-absorption，yuan 随之进 v2.107.12）＋发版中途三处修复（接口消费者扫描、可用性探针、补丁 628 头部空行与补丁序列解析断言）＋版本进位批。ModelScope 与 GitHub 双通道读数随轮补记本条目"
       }
   ],
   "packaging": {
@@ -318,8 +326,8 @@
     "depSourcePolicy": "第三方依赖源码随包（用户裁定 2026-10-27）：vendor/ 三树为无法经 pip/npm 安装的上游源码，随所属模块整树入包（git archive 只取跟踪文件，node_modules/dist 等产物天然不入）；可经 pip/npm 在线安装的依赖不随包，安装时解析",
     "fullPackage": {
       "name": "aistudio-full",
-      "version": "1.0.37-overlay",
-      "tag": "v1.0.37-overlay",
+      "version": "1.0.38-overlay",
+      "tag": "v1.0.38-overlay",
       "includes": "全仓跟踪源码（git archive HEAD）＝4 模块＋仓级基建（scripts/config/docs/reports/evidence 等）",
       "note": "整体包可仅凭源码＋pip＋npm 完成本项目安装与测试（vendor 依赖源码随包，registry 依赖在线装）。tag 指向实际打包的 commit，以树对象相同为准（标签所指提交与打包提交的树一致即满足；打标签时显式写出提交号，避免落在其后的合并提交上）；同版本号不得复用于不同内容。"
     },

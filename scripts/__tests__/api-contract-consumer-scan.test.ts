@@ -5,10 +5,11 @@
 // 二、字面量归一：按路径段匹配提供面模式。旧实现做字符串前缀匹配，会把更长的字面量错归到较短的接口上
 //   （推演探针拿不存在的编号调反馈接口，被归到列表接口），由此订正。
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { inferMethod, scanConsumers } from '../api-contract.mjs'
+import { CONSUMER_EXCLUDES, inferMethod, scanConsumers } from '../api-contract.mjs'
 
 const linesOf = (...lines: string[]) => lines
 
@@ -136,6 +137,40 @@ describe('字面量归一：按路径段匹配提供面模式', () => {
       expect(scripts.unmatchedCount).toBe(3)
     } finally {
       rmSync(dir, { recursive: true, force: true })
+    }
+  })
+})
+
+describe('方法比较与字面量并列时认出方法', () => {
+  it('同一行只有一个字面量、一种方法比较：按那个方法记', () => {
+    expect(inferMethod(["if (ctx.method === 'POST' && ctx.path === '/api/harness/sim-launch/stop') stopHits += 1"], 0))
+      .toEqual({ method: 'POST', resolved: true })
+    expect(inferMethod(["if (ctx.method === 'GET' && ctx.path === '/api/harness/sim-launch/status') {"], 0))
+      .toEqual({ method: 'GET', resolved: true })
+    expect(inferMethod(["if method == 'DELETE' and path == '/api/y':"], 0)).toEqual({ method: 'DELETE', resolved: true })
+  })
+
+  it('两个并列分支各带各的方法、或同一行两个字面量：不猜，照旧按未解析记', () => {
+    expect(inferMethod(["if (ctx.method === 'GET' && ctx.path === '/api/a') {} else if (ctx.method === 'POST' && ctx.path === '/api/b') {}"], 0))
+      .toEqual({ method: 'GET', resolved: false })
+    expect(inferMethod(["if (ctx.method === 'POST' && ctx.path === '/api/a') x(ctx.path === '/api/b')"], 0))
+      .toEqual({ method: 'GET', resolved: false })
+  })
+
+  it('赋值不是比较：`opts.method = "POST"` 不当作本行字面量的方法', () => {
+    expect(inferMethod(["opts.method = 'POST'; call('/api/c')"], 0)).toEqual({ method: 'GET', resolved: false })
+  })
+})
+
+describe('消费者扫描排除提供方镜像', () => {
+  it('生产配置里被排除的每一条都是上游模块的镜像（上游基线的入库树里有同名文件），不是覆盖层自己的代码', () => {
+    const excluded = Object.entries(CONSUMER_EXCLUDES).flatMap(([id, paths]) => [...paths].map((path) => ({ id, path })))
+    expect(excluded.length).toBeGreaterThan(0)
+    for (const { id, path } of excluded) {
+      expect(id, '排除只允许用在运行时覆盖层这一根').toBe('agent-runtime')
+      // 看「入库树」而不是看磁盘：注入态会把覆盖层自己的文件也部署进上游目录，磁盘上有同名文件说明不了它是镜像
+      const tracked = spawnSync('git', ['ls-files', '--error-unmatch', `vendor/hermes-agent/${path}`], { cwd: resolve(__dirname, '../..'), encoding: 'utf8' })
+      expect(tracked.status, `${path} 不在上游基线的入库树里，不能按镜像排除`).toBe(0)
     }
   })
 })
