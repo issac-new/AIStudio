@@ -28,6 +28,7 @@ import { listSets as listHeldoutSets } from '../heldout/held-out-store'
 import { resolveLoopBaseDir } from '../loop/paths'
 import { toolEnforceOn } from '../toolpipeline/enforce-gate'
 import { loadManagedSettings } from '../managedsettings/managed-settings'
+import { identityLedgerFileState, listIdentities } from '../agentidentity/agent-identity'
 
 export type NineLayerKey =
   | 'tools'
@@ -122,7 +123,15 @@ export interface NineLayersInputs {
     enforceEnabled: boolean
     approvalRecords: number
     scopedApprovals: boolean
-    identityInEnforcement: boolean
+    /** 身份裁决的接线状态（2026-12-28）：wired=执行门已装配且至少一个身份绑定了运行档案；
+     *  unbound=能力已就位、尚无身份绑定（按身份执法未生效）；error=执行门已装配但身份台账读不到
+     *  （此时执法门对带运行档案的工具调用一律拒绝，与「尚未绑定」相反）；missing-file=执行门已装配、
+     *  台账文件不在而目录还在（按空账处理、按身份执法未生效，执法门有告警留痕）；missing=执行门未装配。 */
+    identityBinding: 'wired' | 'unbound' | 'error' | 'missing-file' | 'missing'
+    /** 绑定了运行档案的身份数。 */
+    identityBoundCount: number
+    /** 身份台账读取失败的原因（采集 fail-soft，失败不炸体检面，但必须如实上报）。 */
+    identityLedgerError?: string
     allowDecisionsAudited: boolean
   }
   observability: {
@@ -203,7 +212,7 @@ export const NINE_LAYER_CHECKS: Record<NineLayerKey, Array<{ key: string; label:
   ],
   permissions: [
     { key: 'enforce', label: '执行层强制（不只靠提示词）', action: '保持 HERMES_TOOL_ENFORCE 显式开启并纳入默认' },
-    { key: 'identity', label: '按发起用户鉴权', action: '把 userId 接进 enforce-gate 裁决，替代只看 profile' },
+    { key: 'identity', label: '按运行档案绑定鉴权', action: '在「Agent 身份与委托链」为身份补全运行档案绑定（填运行的档位名）；绑定后该身份的工具白名单与收到的委托范围才参与裁决' },
     { key: 'scope', label: '审批带范围与期限', action: '审批记录补 scope/expiresAt/source 字段' },
     { key: 'allowAudit', label: '放行决策也可审计', action: 'ladder-pass/mode-pass 写入决策账' },
     { key: 'approvals', label: '审批记录可查询', action: '裁决端点全路径入 approval-log 与 govbus' },
@@ -221,6 +230,15 @@ export const NINE_LAYER_CHECKS: Record<NineLayerKey, Array<{ key: string; label:
     { key: 'heldout', label: '密封集防污染', action: '把 heldout 接入例行评测' },
     { key: 'gate', label: '评测可阻断发布', action: '评测结果接入门禁而非只做看板' },
   ],
+}
+
+/** 身份项的证据文案（四种接线状态各一句；台账读不到时带原因与修复办法）。 */
+function identityEvidence(p: NineLayersInputs['permissions']): string {
+  if (p.identityBinding === 'wired') return `按运行档案绑定裁决：已绑定身份 ${p.identityBoundCount} 个`
+  if (p.identityBinding === 'unbound') return '能力已就位、尚未绑定：执行门已装配，但没有身份绑定运行档案，按身份执法未生效'
+  if (p.identityBinding === 'error') return `身份台账不可读：带运行档案的工具调用现在一律被拒（规则 identity-ledger-unavailable）——${(p.identityLedgerError ?? '').slice(0, 160)}；请修复或恢复 agent-identity 的 identities.json，修复期间可临时设 HERMES_TOOL_ENFORCE_IDENTITY_FAIL_OPEN=1 放行并留痕`
+  if (p.identityBinding === 'missing-file') return '身份台账文件不在而目录还在：按空账处理，按身份执法未生效；若非人为删除请恢复 agent-identity 的 identities.json（执法门对此有告警留痕）'
+  return '执行门未装配，身份白名单与委托范围不参与裁决'
 }
 
 function layerOf(
@@ -328,7 +346,8 @@ export function buildNineLayers(inputs: NineLayersInputs): NineLayersReport {
     ]),
     layerOf('permissions', [
       { key: 'enforce', critical: true, status: p.enforceWired && p.enforceEnabled ? 'yes' : p.enforceWired ? 'partial' : 'no', evidence: `执法门已接线=${p.enforceWired ? '是' : '否'}；显式开启=${p.enforceEnabled ? '是' : '否'}` },
-      { key: 'identity', critical: true, status: p.identityInEnforcement ? 'yes' : 'no', evidence: p.identityInEnforcement ? '按发起用户裁决' : '裁决只看 profile，userId 仅入审计' },
+      // 已接线但没有任何身份绑定运行档案=能力已就位、尚未绑定（与上面 enforce 项「已接线未开启」同为 partial）
+      { key: 'identity', critical: true, status: p.identityBinding === 'wired' ? 'yes' : p.identityBinding === 'unbound' || p.identityBinding === 'missing-file' ? 'partial' : 'no', evidence: identityEvidence(p) },
       { key: 'scope', critical: true, status: p.scopedApprovals ? 'yes' : 'no', evidence: p.scopedApprovals ? '审批带范围/期限' : '审批记录缺 scope/expiresAt/source' },
       { key: 'allowAudit', critical: true, status: p.allowDecisionsAudited ? 'yes' : 'no', evidence: p.allowDecisionsAudited ? '放行决策入账' : 'ladder-pass/mode-pass 放行不落账' },
       { key: 'approvals', status: p.approvalRecords > 0 ? 'yes' : 'unavailable', evidence: p.approvalRecords > 0 ? `审批历史可查 ${p.approvalRecords} 条（环形上限 500）` : '环形账内暂无审批记录，无法评估' },
@@ -489,6 +508,19 @@ export async function collectNineLayersInputs(days = 7): Promise<NineLayersInput
   const contractsWithTimeout = BUILTIN_CONTRACTS.filter((c) => c.timeoutMs > 0).length
   // 总闸读数与执法正身同判据（未设环境变量＝默认开）；此前写 `=== '1'`，执法在生效而这里显示关
   const enforceEnabled = toolEnforceOn(process.env, loadManagedSettings())
+  // 2026-11-05 AI Native T4：文件存在≠接线——执法钩子须被 tool-hooks 装配（挂载点实测）
+  const enforceWired = existsUnder(root, 'custom/server/toolpipeline/enforce-gate.ts')
+    && sourceHas(root, 'custom/server/toolpipeline/tool-hooks.ts', ["from './enforce-gate'"])
+  // 身份层（2026-12-28）：按是否真有身份绑定了运行档案上报，不再只看执法门源码里有没有两个
+  // 字符串——此前纸面 true：代码在，但线上没有任何身份能被取到。台账读不到时采集不炸（fail-soft），
+  // 但要单独上报：此时执法门对带运行档案的工具调用一律拒绝，报成「尚未绑定」会让运维以为只是没生效。
+  let identityBoundCount = 0
+  let identityLedgerError: string | undefined
+  let identityLedgerFileMissing = false
+  try {
+    identityBoundCount = listIdentities().filter((i) => (i.runtimeBindings?.profiles ?? []).length > 0).length
+    identityLedgerFileMissing = identityLedgerFileState() === 'missing-file'
+  } catch (err) { identityLedgerError = err instanceof Error ? err.message : String(err) }
   const policyCount = queryPolicyDecisions({ days, limit: 1 }).total
   const latestApproval = queryApprovalLog(1)[0]
   const scopedApprovals = !!latestApproval && !!latestApproval.scope && !!latestApproval.source
@@ -555,18 +587,15 @@ export async function collectNineLayersInputs(days = 7): Promise<NineLayersInput
       uiOracle: existsUnder(root, 'custom/server/eval/uioracle.ts'),
     },
     permissions: {
-      // 2026-11-05 AI Native T4：文件存在≠接线——执法钩子须被 tool-hooks 装配（挂载点实测）
-      enforceWired: existsUnder(root, 'custom/server/toolpipeline/enforce-gate.ts')
-        && sourceHas(root, 'custom/server/toolpipeline/tool-hooks.ts', ["from './enforce-gate'"]),
+      enforceWired,
       enforceEnabled,
       approvalRecords,
       // P0-2：新记录自动带 scope/expiresAt/source；存量老记录可能缺，按最新一条判定。
       scopedApprovals,
-      // P0-1：userId 已接入执法链——2026-11-05 AI Native T4 改实测：执法门源码
-      // 须同时含 userId 入参与 identityOf 解析钩（纸面 true 曾虚高）。
-      identityInEnforcement: sourceHas(
-        root, 'custom/server/toolpipeline/enforce-gate.ts',
-        ['userId?: string', 'identityOf?:']),
+      // 执行门已装配且至少一个身份绑定了运行档案才算接线；已装配但没人绑定=能力已就位、尚未绑定
+      identityBinding: !enforceWired ? 'missing' : identityLedgerError ? 'error' : identityLedgerFileMissing ? 'missing-file' : identityBoundCount > 0 ? 'wired' : 'unbound',
+      identityBoundCount,
+      identityLedgerError,
       // P0-2：每次执法裁决（含放行）落独立决策账。
       allowDecisionsAudited: policyCount > 0,
     },

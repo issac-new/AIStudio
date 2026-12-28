@@ -112,11 +112,106 @@ describe('AgentIdentitySection（数字员工批一 Task 8）', () => {
     expect(call).toBeTruthy()
     expect(call![1]?.method).toBe('POST')
     const body = JSON.parse(String(call![1]?.body))
-    // 整体替换语义：两个数组一起发（matrixAccounts 未填也要带上，否则误删另一类）
-    expect(body.runtimeBindings).toEqual({ agents: ['worker-coder'], matrixAccounts: [] })
+    // 整体替换语义：三个数组一起发（matrixAccounts、profiles 未填也要带上，否则误删另一类）
+    expect(body.runtimeBindings).toEqual({ agents: ['worker-coder'], matrixAccounts: [], profiles: [] })
     expect(body.toolAllowlist).toEqual(['read_file'])
     expect(body.capabilityBoundary).toEqual({ can: ['跑回归'], cannot: ['改生产'] })
     expect(body.auditRequirement).toEqual({ sampling: 0.5, retentionDays: 14 })
+    w.unmount()
+  })
+
+  // 2026-12-28，规格 2026-12-27-l063-pending-absorb-landing：运行档案绑定是身份裁决生效的开关；
+  // 委托表单可提交结构化清单与到期时间（只写自然语言范围的委托不参与执法）。
+  it('补全编辑把运行档案绑定随 runtimeBindings 发给 update，并预填原值', async () => {
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url === '/api/governance/agent-identity') {
+        return jsonResponse({ ...listBody, identities: [{ ...FULL, runtimeBindings: { profiles: ['p-main'], agents: ['worker'] } }, GAP] })
+      }
+      return jsonResponse({ ok: true })
+    })
+    const { default: C } = await import('../components/AgentIdentitySection.vue')
+    const w = mount(C)
+    await flushPromises()
+
+    await w.find('[data-testid="gov-ai-edit-full-unit"]').trigger('click')
+    expect((w.find('[data-testid="gov-ai-ed-profiles"]').element as HTMLTextAreaElement).value).toBe('p-main')
+    await w.find('[data-testid="gov-ai-ed-profiles"]').setValue('p-main\np-spare')
+    await w.find('[data-testid="gov-ai-ed-do"]').trigger('click')
+    await flushPromises()
+
+    const call = fetchMock.mock.calls.find((c) => String(c[0]) === '/api/governance/agent-identity/aid-001/update')
+    expect(JSON.parse(String(call![1]?.body)).runtimeBindings)
+      .toEqual({ agents: ['worker'], matrixAccounts: [], profiles: ['p-main', 'p-spare'] })
+    w.unmount()
+  })
+
+  it('委托表单把工具清单与到期时间随请求发出；到期按本地时间换成毫秒时间戳', async () => {
+    mockList()
+    const { default: C } = await import('../components/AgentIdentitySection.vue')
+    const w = mount(C)
+    await flushPromises()
+
+    await w.find('[data-testid="gov-ai-dlg-from"]').setValue('aid-001')
+    await w.find('[data-testid="gov-ai-dlg-to"]').setValue('aid-002')
+    await w.find('[data-testid="gov-ai-dlg-scope"]').setValue('代表我跑测试')
+    await w.find('[data-testid="gov-ai-dlg-tools"]').setValue('read_file\n terminal_exec ')
+    await w.find('[data-testid="gov-ai-dlg-expires"]').setValue('2030-01-01T00:00')
+    await w.find('[data-testid="gov-ai-dlg-do"]').trigger('click')
+    await flushPromises()
+
+    const call = fetchMock.mock.calls.find((c) => String(c[0]) === '/api/governance/agent-identity/aid-001/delegate')
+    expect(call).toBeTruthy()
+    expect(call![1]?.method).toBe('POST')
+    expect(JSON.parse(String(call![1]?.body))).toEqual({
+      to: 'aid-002', scope: '代表我跑测试', toolAllowlist: ['read_file', 'terminal_exec'], expiresAt: new Date('2030-01-01T00:00').getTime(),
+    })
+    w.unmount()
+  })
+
+  it('委托表单的清单与到期留空时不发这两个键（只写自然语言范围＝不参与执法）', async () => {
+    mockList()
+    const { default: C } = await import('../components/AgentIdentitySection.vue')
+    const w = mount(C)
+    await flushPromises()
+
+    await w.find('[data-testid="gov-ai-dlg-from"]').setValue('aid-001')
+    await w.find('[data-testid="gov-ai-dlg-to"]').setValue('aid-002')
+    await w.find('[data-testid="gov-ai-dlg-scope"]').setValue('代表我跑测试')
+    await w.find('[data-testid="gov-ai-dlg-do"]').trigger('click')
+    await flushPromises()
+
+    const call = fetchMock.mock.calls.find((c) => String(c[0]) === '/api/governance/agent-identity/aid-001/delegate')
+    const body = JSON.parse(String(call![1]?.body)) as Record<string, unknown>
+    expect(body).toEqual({ to: 'aid-002', scope: '代表我跑测试' })
+    expect(body).not.toHaveProperty('toolAllowlist')
+    expect(body).not.toHaveProperty('expiresAt')
+    w.unmount()
+  })
+
+  it('委托列分别显示授出与收到的条数（约束受托方的是收到的一侧）', async () => {
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url === '/api/governance/agent-identity') {
+        return jsonResponse({
+          ...listBody,
+          identities: [
+            { ...FULL, delegations: [
+              { id: 'did-1', to: 'aid-002', scope: '代为读取', toolAllowlist: ['read_file'], grantedAt: 1, grantedBy: 'a' },
+              // 已到期与已撤销的授出不计数（与收到同口径）
+              { id: 'did-2', to: 'aid-002', scope: '旧委托', grantedAt: 1, grantedBy: 'a', expiresAt: Date.now() - 1000 },
+              { id: 'did-3', to: 'aid-002', scope: '撤销的委托', grantedAt: 1, grantedBy: 'a', revokedAt: Date.now() },
+            ] },
+            GAP,
+          ],
+        })
+      }
+      return jsonResponse({ ok: true })
+    })
+    const { default: C } = await import('../components/AgentIdentitySection.vue')
+    const w = mount(C)
+    await flushPromises()
+
+    expect(w.find('[data-testid="gov-ai-deleg-full-unit"]').text()).toBe('1 授出 · 0 收到')
+    expect(w.find('[data-testid="gov-ai-deleg-gap-unit"]').text()).toBe('0 授出 · 1 收到')
     w.unmount()
   })
 
@@ -131,6 +226,9 @@ describe('AgentIdentitySection（数字员工批一 Task 8）', () => {
     expect(boundary.text()).toContain('工具白名单')
     expect(boundary.text()).toContain('凭证')
     expect(boundary.text()).not.toContain('台账不是鉴权')
+    // 如实：只有绑定了运行档案的身份才参与执法；约束它的是收到的委托范围
+    expect(boundary.text()).toContain('绑定了运行档案的身份')
+    expect(boundary.text()).toContain('收到的委托范围')
     w.unmount()
   })
 })

@@ -10,10 +10,13 @@ const dir = mkdtempSync(join(tmpdir(), 'enf-bridge-'))
 beforeAll(() => {
   process.env.HERMES_ENFORCE_APPROVALS_DIR = dir
   process.env.HERMES_TOOL_ENFORCE = '1'
+  // 身份台账隔离（2026-12-28）：钩子按 profileId 读台账；指向不存在的子目录＝空账，不读开发机真实台账
+  process.env.AGENT_IDENTITY_STORE = join(dir, 'agent-identity')
 })
 afterAll(() => {
   delete process.env.HERMES_ENFORCE_APPROVALS_DIR
   delete process.env.HERMES_TOOL_ENFORCE
+  delete process.env.AGENT_IDENTITY_STORE
   rmSync(dir, { recursive: true, force: true })
 })
 

@@ -254,6 +254,37 @@
       "note": "推送前钩子已直接调用同一命令，此处不重复登记。"
     },
     {
+      "id": "api-contract",
+      "title": "接口契约核对：观察面对账入库登记（端点面、消费者未解析与未匹配只许减）",
+      "scopes": [
+        "prepush",
+        "merge",
+        "full"
+      ],
+      "prepush": "paths",
+      "paths": [
+        "custom/**",
+        "registries/**",
+        "patches/**",
+        "runtime/**",
+        "simharness/**",
+        "scripts/**",
+        "vendor/**"
+      ],
+      "run": {
+        "argv": [
+          "node",
+          "scripts/api-contract.mjs",
+          "observe",
+          "--check"
+        ],
+        "timeoutMs": 300000
+      },
+      "covers": [],
+      "ci": null,
+      "note": "四个接口契约门的 command 步跑的是同一条命令，此前只在人工跑门禁框架时执行；回归矩阵与推送前门都没接，登记停在 2026-12-25、其后新增的调用方没人重新登记（吸收总账 P362，规格 2026-12-27-l063-pending-absorb-landing）。观察核对要读注入态的路由栈，并会写观察文件，所以不登记缓存。"
+    },
+    {
       "id": "sim-gates",
       "title": "推演 harness：shell 门与 vitest",
       "scopes": [

@@ -4,7 +4,7 @@
 //   把 scripts/regression/governance-rsi-walkthrough.mjs 的一条 GET 调用判成 POST，门转红，由此订正。
 // 二、字面量归一：按路径段匹配提供面模式。旧实现做字符串前缀匹配，会把更长的字面量错归到较短的接口上
 //   （推演探针拿不存在的编号调反馈接口，被归到列表接口），由此订正。
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -117,5 +117,25 @@ describe('字面量归一：按路径段匹配提供面模式', () => {
   it('只写到前缀的字面量在唯一命中时归一', () => {
     const c = scan(["call('GET', '/api/kanban/')"])
     expect(c.expected.map((e) => `${e.method} ${e.path}`)).toEqual(['GET /api/kanban/overview'])
+  })
+
+  // 坏样本：智能体网关自己的端点清单随运行时镜像进入扫描面，17 条路由表里的 /api/ 字面量
+  // 被当成「调用了 Studio 没有的接口」，两项只许减的读数被顶上去（吸收总账 P362）。
+  it('提供方的路由表不进消费者扫描：只认「根＋根内相对路径」，别的根下同名文件照扫', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'api-provider-exclude-'))
+    try {
+      mkdirSync(join(dir, 'gateway', 'platforms'), { recursive: true })
+      mkdirSync(join(dir, 'nested', 'gateway', 'platforms'), { recursive: true })
+      writeFileSync(join(dir, 'gateway', 'platforms', 'api_server.py'), '_CAPABILITY_ENDPOINTS = (("sessions", ("GET", "/api/sessions")))\n')
+      writeFileSync(join(dir, 'nested', 'gateway', 'platforms', 'api_server.py'), 'URL = "/api/nested-only"\n')
+      writeFileSync(join(dir, 'tool.py'), 'URL = "/api/sessions"\n')
+      const runtime = scanConsumers(new Set(), [{ id: 'agent-runtime', dir }])
+      expect(runtime.unmatchedCount).toBe(2)
+      expect(runtime.consumers[0].unmatched.map((u) => u.path).sort()).toEqual(['/api/nested-only', '/api/sessions'])
+      const scripts = scanConsumers(new Set(), [{ id: 'scripts', dir }])
+      expect(scripts.unmatchedCount).toBe(3)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 })

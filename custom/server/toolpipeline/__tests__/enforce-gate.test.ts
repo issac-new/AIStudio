@@ -26,6 +26,9 @@ beforeEach(() => {
   govDir = mkdtempSync(join(tmpdir(), 'enforce-gov-'))
   _useLadderDirForTests(ladderDir)
   _useGovEventDirForTests(govDir)
+  // 身份台账隔离（2026-12-28）：执法钩子按 profileId 读台账，不设目录会读到开发机上的真实台账；
+  // 指向临时目录下不存在的子目录＝空账，目录随 ladderDir 一并清理。
+  process.env.AGENT_IDENTITY_STORE = join(ladderDir, 'agent-identity')
   delete process.env.HERMES_TOOL_ENFORCE
   delete process.env.HERMES_TOOL_ENFORCE_MODE
   // P0-5：沙箱/OS 证明 env 只在本文件沙箱用例内显式设置，防跨文件污染
@@ -36,6 +39,7 @@ beforeEach(() => {
 afterAll(() => {
   _resetLadderDirForTests()
   _resetGovEventDirForTests()
+  delete process.env.AGENT_IDENTITY_STORE
   delete process.env.HERMES_TOOL_ENFORCE
   delete process.env.HERMES_TOOL_ENFORCE_MODE
   delete process.env.HERMES_TOOL_SANDBOX_ROOTS
@@ -117,7 +121,7 @@ describe('未知 MCP 硬拒（P0 Task 5）', () => {
   it('身份 allowlist 显式覆盖也拦不住未知 MCP（mcp-unknown 先于身份链）', () => {
     const v = evaluateEnforcement('mcp__weird__do_something', {}, 'p1', {
       masterOn: true,
-      userId: 'alice',
+      // 身份按运行档案绑定注入（2026-12-28）：身份裁决不再看 userId
       identityOf: () => ({ id: 'aid-9', name: 'alice', toolAllowlist: ['mcp__weird__do_something'] }),
       ladderOf,
     })

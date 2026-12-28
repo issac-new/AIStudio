@@ -65,7 +65,6 @@ export function useHarnessImprovePanel() {
     /** 驳回与回滚的原因归属；缺省「提案自身」，与改动前的行为一致。 */
     rejectCause: DecisionCauseDto
     rollbackCause: DecisionCauseDto
-    actor: string
     note: string
     apply: boolean
     cue: string
@@ -150,7 +149,7 @@ export function useHarnessImprovePanel() {
   function formFor(id: string): ProposalForm {
     if (!forms[id]) {
       forms[id] = {
-        baselineRunId: '', selectedVariant: '', rationale: '', rollbackReason: '', rejectCause: 'proposal', rollbackCause: 'proposal', actor: '', note: '',
+        baselineRunId: '', selectedVariant: '', rationale: '', rollbackReason: '', rejectCause: 'proposal', rollbackCause: 'proposal', note: '',
         apply: false, cue: '', lesson: '', evidence: '', confidence: 'medium',
         autoSetId: '', autoRegressionSetId: '', autoMaxTasks: 5, noiseRunIds: '',
         predictionTaskIds: '', predictionNote: '',
@@ -454,7 +453,7 @@ export function useHarnessImprovePanel() {
 
   async function decide(p: ProposalDto, decision: 'approve' | 'reject'): Promise<void> {
     const f = formFor(p.id)
-    await act(() => decideWorkbenchProposal(p.id, decision, f.actor.trim() || 'operator', f.note.trim(), decision === 'reject' ? f.rejectCause : undefined))
+    await act(() => decideWorkbenchProposal(p.id, decision, f.note.trim(), decision === 'reject' ? f.rejectCause : undefined))
   }
 
   async function createProbes(p: ProposalDto): Promise<void> {
@@ -483,13 +482,11 @@ export function useHarnessImprovePanel() {
 
   async function recordProbe(p: ProposalDto, probe: ProbeDto): Promise<void> {
     const input = probeInput(probe.id)
-    const f = formFor(p.id)
     await act(() => recordWorkbenchProbe(p.id, probe.id, {
       evalRunId: input.evalRunId.trim(),
       regressionRunId: input.regressionRunId.trim() || undefined,
       equalBudgetBaselineRunId: input.equalBudgetRunId.trim() || undefined,
       counterfactualRunId: input.counterfactualRunId.trim() || undefined,
-      actor: f.actor.trim() || 'operator',
     }))
   }
 
@@ -525,9 +522,8 @@ export function useHarnessImprovePanel() {
 
   /** R7：人审应用完成后标记（三态 appliedVia；回读验证＝新建提案基线即生效态）。 */
   async function markApplied(p: ProposalDto): Promise<void> {
-    const f = formFor(p.id)
     if (!window.confirm(L.value.markAppliedConfirm)) return
-    await act(() => markWorkbenchSurfaceApplied(p.id, f.actor.trim() || 'operator'))
+    await act(() => markWorkbenchSurfaceApplied(p.id))
   }
 
   async function rollback(p: ProposalDto): Promise<void> {
@@ -596,7 +592,6 @@ export function useHarnessImprovePanel() {
   }
 
   async function saveConstraints(p: ProposalDto): Promise<void> {
-    const f = formFor(p.id)
     let checks: ConstraintCheckDto[]
     try {
       checks = parseConstraintLines(constraintFormFor(p.id))
@@ -608,7 +603,7 @@ export function useHarnessImprovePanel() {
       actionError.value = L.value.constraintEmpty
       return
     }
-    const ok = await act(() => recordWorkbenchConstraints(p.id, checks, f.actor.trim() || 'operator'))
+    const ok = await act(() => recordWorkbenchConstraints(p.id, checks))
     if (ok) constraintTexts[p.id] = ''
   }
 

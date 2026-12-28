@@ -56,6 +56,33 @@ const MAX_LINES = 2000
 const MAX_REFS = 20
 const MAX_REF_LEN = 500
 
+/** 证据锚点里的创建者标记：自动化引擎写收口时带 owner:<用户 id>（规则创建者的用户 id）。
+ *  读面据此对普通登录用户过滤——规则列表按创建者过滤之后，这张账本是同一条触发记录的另一个出口
+ *  （2026-12-28，规格 2026-12-27-l063-pending-absorb-landing）。不带标记的记录（其余来源、引入前的历史）不过滤。 */
+export const RUN_OUTCOME_OWNER_REF_PREFIX = 'owner:'
+
+/** 记录的创建者用户 id；没有创建者锚点返回 null。账本行可能被手工改过，refs 不是数组时按没有锚点处理。 */
+export function runOutcomeOwnerId(record: Pick<RunOutcomeRecord, 'refs'>): string | null {
+  const refs = Array.isArray(record.refs) ? record.refs : []
+  const owner = refs.find((r) => typeof r === 'string' && r.startsWith(RUN_OUTCOME_OWNER_REF_PREFIX))
+  return owner ? owner.slice(RUN_OUTCOME_OWNER_REF_PREFIX.length) : null
+}
+
+/** 调用方视角：userId 为 null 只出现在未启用鉴权的部署（启用鉴权时路由层先 401）。 */
+export interface RunOutcomeViewer {
+  userId: string | null
+  isSuperAdmin: boolean
+}
+
+/** 按调用方过滤：userId 为 null 或超级管理员不过滤；其余只留自己的与不带创建者锚点的记录。 */
+export function visibleRunOutcomes<T extends Pick<RunOutcomeRecord, 'refs'>>(records: T[], viewer: RunOutcomeViewer): T[] {
+  if (!viewer.userId || viewer.isSuperAdmin) return records
+  return records.filter((r) => {
+    const owner = runOutcomeOwnerId(r)
+    return owner === null || owner === viewer.userId
+  })
+}
+
 export function runOutcomeLedgerPath(): string {
   const env = process.env.RUN_OUTCOME_LEDGER_PATH?.trim()
   if (env) return resolve(env)
@@ -197,6 +224,8 @@ export interface RunOutcomeFilter {
   runId?: string
   sinceMs?: number
   limit?: number
+  /** 调用方视角：给了就只返回该调用方可见的记录，且在截取之前过滤（否则普通用户自己的旧记录会被别人的新记录挤出窗口）。 */
+  viewer?: RunOutcomeViewer
 }
 
 /** 读账本：坏行跳过并计数（quarantine 不在读路径做——账本是审计面，先保证读不炸）。 */
@@ -230,6 +259,7 @@ export function readRunOutcomes(filter: RunOutcomeFilter = {}): { records: RunOu
   if (filter.runKind) out = out.filter((r) => r.runKind === filter.runKind)
   if (filter.runId) out = out.filter((r) => r.runId === filter.runId)
   if (typeof filter.sinceMs === 'number' && Number.isFinite(filter.sinceMs)) out = out.filter((r) => r.at >= filter.sinceMs!)
+  if (filter.viewer) out = visibleRunOutcomes(out, filter.viewer)
   const limit = typeof filter.limit === 'number' && Number.isFinite(filter.limit)
     ? Math.max(1, Math.min(Math.floor(filter.limit), 500))
     : 50
@@ -247,26 +277,28 @@ export interface RunOutcomeStats {
   badLines: number
 }
 
-export function runOutcomeStats(sinceMs?: number): RunOutcomeStats {
-  const { records, badLines } = readRunOutcomes({
+/** 统计最多取最近 500 条；给了 viewer 就只统计该调用方可见的记录（与查询面同一道过滤，过滤在截取之前）。 */
+export function runOutcomeStats(sinceMs?: number, viewer?: RunOutcomeViewer): RunOutcomeStats {
+  const { records: visible, badLines } = readRunOutcomes({
     ...(typeof sinceMs === 'number' ? { sinceMs } : {}),
     limit: 500,
+    ...(viewer ? { viewer } : {}),
   })
   const byOutcome: Record<string, number> = {}
   const byReason: Record<string, number> = {}
   const byRunKind: Record<string, number> = {}
-  for (const r of records) {
+  for (const r of visible) {
     byOutcome[r.outcome] = (byOutcome[r.outcome] ?? 0) + 1
     byReason[r.reasonCode] = (byReason[r.reasonCode] ?? 0) + 1
     byRunKind[r.runKind] = (byRunKind[r.runKind] ?? 0) + 1
   }
   return {
-    total: records.length,
+    total: visible.length,
     sinceMs: typeof sinceMs === 'number' && Number.isFinite(sinceMs) ? sinceMs : null,
     byOutcome,
     byReason,
     byRunKind,
-    silenceShare: records.length ? (byOutcome.silence ?? 0) / records.length : null,
+    silenceShare: visible.length ? (byOutcome.silence ?? 0) / visible.length : null,
     badLines,
   }
 }

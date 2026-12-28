@@ -2,10 +2,10 @@
 // P0 Task 5 增：真实路径沙箱（cwd 解析/realpath canonicalize/symlink 逃逸）与沙箱终端证明。
 // P1 Task 1 增：OS 沙箱证明可观测化（osSandboxAttestation/declaredOnly 事件）与
 // 无 context 相对路径观测事件（skippedNoContext 第三返回形态）。
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { dirname, join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   APPROVAL_CLASS_RULES,
   applyApprovalBridge,
@@ -15,10 +15,12 @@ import {
   sandboxNetworkViolation,
   sandboxPathViolation,
   toolAllowedByList,
+  IDENTITY_LEDGER_FAIL_OPEN_ENV,
+  _resetIdentityCacheForTests,
   type IdentityLite,
 } from '../enforce-gate'
 import { queryPolicyDecisions } from '../policy-decisions'
-import { registerIdentity } from '../../agentidentity/agent-identity'
+import { delegate, registerIdentity, revokeDelegation } from '../../agentidentity/agent-identity'
 import { queryGovEvents } from '../../govbus/event-log'
 
 const dirs: string[] = []
@@ -56,7 +58,9 @@ afterEach(() => {
 
 const identity = (allowlist: string[]): IdentityLite => ({ id: 'aid-001', name: 'alice', toolAllowlist: allowlist })
 
-describe('身份工具白名单（P0-1）', () => {
+// 2026-12-28 起（规格 2026-12-27-l063-pending-absorb-landing）：身份按运行档案绑定取（evaluateEnforcement 的第三参
+// profileId 经 identityOf 解析），登录账号的 userId 不再参与；delegationAllowlist 是该身份「收到的」委托并集。
+describe('身份工具白名单（P0-1；按运行档案绑定取身份）', () => {
   it('白名单支持精确与 prefix* 通配', () => {
     expect(toolAllowedByList('read_file', ['read_file'])).toBe(true)
     expect(toolAllowedByList('kanban_create', ['kanban_*'])).toBe(true)
@@ -66,7 +70,6 @@ describe('身份工具白名单（P0-1）', () => {
   it('命中白名单且无阶梯/模式时放行，规则 identity-pass', () => {
     const v = evaluateEnforcement('read_file', {}, 'p1', {
       masterOn: true,
-      userId: 'alice',
       identityOf: () => identity(['read_file']),
     })
     expect(v).toMatchObject({ enforcing: true, allow: true, rule: 'identity-pass' })
@@ -75,31 +78,42 @@ describe('身份工具白名单（P0-1）', () => {
   it('未命中白名单硬拒，规则 identity-tool-denied', () => {
     const v = evaluateEnforcement('terminal_exec', { command: 'rm -rf /' }, 'p1', {
       masterOn: true,
-      userId: 'alice',
       identityOf: () => identity(['read_file']),
     })
     expect(v).toMatchObject({ enforcing: true, allow: false, rule: 'identity-tool-denied' })
     if (v.enforcing && !v.allow) expect(v.error).toContain('terminal_exec')
   })
 
-  it('身份 allowlist 与委托范围同时校验：任一未覆盖即拒绝', () => {
+  it('身份 allowlist 与收到的委托范围同时校验：任一未覆盖即拒绝', () => {
     const dual: IdentityLite = { id: 'aid-1', name: 'alice', toolAllowlist: ['read_file', 'terminal_exec'], delegationAllowlist: ['read_file'] }
-    const run = (tool: string, id: IdentityLite) => evaluateEnforcement(tool, {}, 'p1', { masterOn: true, userId: 'alice', identityOf: () => id })
+    const run = (tool: string, id: IdentityLite) => evaluateEnforcement(tool, {}, 'p1', { masterOn: true, identityOf: () => id })
     expect(run('read_file', dual)).toMatchObject({ enforcing: true, allow: true })
     expect(run('terminal_exec', dual)).toMatchObject({ enforcing: true, allow: false, rule: 'identity-tool-denied' })
-    // 身份白名单为空=未声明，只按委托范围校验
+    // 身份白名单为空=未声明，只按收到的委托范围校验
     const delegOnly: IdentityLite = { id: 'aid-2', name: 'bob', toolAllowlist: [], delegationAllowlist: ['terminal_exec'] }
     expect(run('terminal_exec', delegOnly)).toMatchObject({ enforcing: true, allow: true })
     expect(run('read_file', delegOnly)).toMatchObject({ enforcing: true, allow: false })
   })
 
-  it('无身份记录或空白名单=未声明，不改变既有 no-config 行为', () => {
-    expect(evaluateEnforcement('terminal_exec', {}, 'p1', { masterOn: true, userId: 'ghost' })).toMatchObject({
-      enforcing: false, rule: 'no-config',
-    })
+  it('未绑定档案、解析不到身份、空白名单=未声明，不改变既有 no-config 行为', () => {
+    // 运行没绑档案（没有注入身份解析）
+    expect(evaluateEnforcement('terminal_exec', {}, 'p1', { masterOn: true })).toMatchObject({ enforcing: false, rule: 'no-config' })
+    // 解析钩返回 null（档案没被任何身份绑定）
+    expect(evaluateEnforcement('terminal_exec', {}, 'p1', { masterOn: true, identityOf: () => null })).toMatchObject({ enforcing: false, rule: 'no-config' })
+    // 绑定了但白名单为空
     expect(evaluateEnforcement('terminal_exec', {}, 'p1', {
-      masterOn: true, userId: 'alice', identityOf: () => identity([]),
+      masterOn: true, identityOf: () => identity([]),
     })).toMatchObject({ enforcing: false, rule: 'no-config' })
+  })
+
+  it('裁决核心把运行档案交给解析钩，不把 userId 交给它', () => {
+    const byProfile = (key?: string) => (key === 'p-bound' ? identity(['read_file']) : null)
+    // userId 是别的串、档案绑定了：按身份裁决
+    expect(evaluateEnforcement('read_file', {}, 'p-bound', { masterOn: true, userId: 'someone-else', identityOf: byProfile }))
+      .toMatchObject({ enforcing: true, allow: true, rule: 'identity-pass' })
+    // userId 恰是绑定档案名、档案没绑定：不按身份执法（登录账号 id 与台账的键对不上，不许再按它取）
+    expect(evaluateEnforcement('terminal_exec', {}, 'p-other', { masterOn: true, userId: 'p-bound', identityOf: byProfile }))
+      .toMatchObject({ enforcing: false, rule: 'no-config' })
   })
 })
 
@@ -256,20 +270,230 @@ describe('执法钩子：真实执行上下文透传（P0 Task 5）', () => {
   })
 })
 
-describe('执法钩子：身份与放行决策账（P0-2）', () => {
-  it('放行与拒绝都落独立决策账，可按结果查询', async () => {
-    const reg = registerIdentity({ name: 'alice', kind: 'human', owner: 'ops', toolAllowlist: ['read_file'] }, 'test')
+describe('执法钩子：按运行档案绑定取身份与放行决策账（P0-2；2026-12-28 改按 profileId）', () => {
+  it('身份绑定了档案：该档案的运行按身份裁决，放行与拒绝都落决策账；userId 不再参与解析', async () => {
+    const reg = registerIdentity({
+      name: 'alice', kind: 'agent', owner: 'ops', toolAllowlist: ['read_file'], runtimeBindings: { profiles: ['p-alice'] },
+    }, 'test')
     expect(reg.ok).toBe(true)
     const hook = ekkoEnforceGateHook()
-    await hook.preExecute?.('read_file', { path: '/a' }, { userId: 'alice', sessionId: 's1' })
-    const denied = await hook.preExecute?.('terminal_exec', { command: 'x' }, { userId: 'alice', sessionId: 's1' })
+    await hook.preExecute?.('read_file', { path: '/a' }, { profileId: 'p-alice', sessionId: 's1' })
+    const denied = await hook.preExecute?.('terminal_exec', { command: 'x' }, { profileId: 'p-alice', sessionId: 's1' })
     expect(denied).toMatchObject({ allow: false })
+    // 改前的口径是 userId 等于身份名或编号就取身份；现在 userId 与身份名相同但档案没绑定，不按身份执法
+    const byUserId = await hook.preExecute?.('terminal_exec', { command: 'x' }, { userId: 'alice', profileId: 'p-other', sessionId: 's1' })
+    expect(byUserId).toBeUndefined()
 
     const all = queryPolicyDecisions({ days: 1, sessionId: 's1' })
     expect(all.total).toBe(2)
     expect(all.byOutcome).toEqual({ allow: 1, deny: 1 })
     expect(all.entries.some((e) => e.rule === 'identity-pass' && e.allow)).toBe(true)
     expect(all.entries.some((e) => e.rule === 'identity-tool-denied' && !e.allow)).toBe(true)
+  })
+})
+
+// ── 2026-12-28，规格 2026-12-27-l063-pending-absorb-landing：按档案绑定解析、委托收窄方向、台账不可读 ──
+
+/** 钩子直调：terminal_exec 给最小入参，其余工具空入参。 */
+const call = (ctx: { profileId?: string; userId?: string }, tool = 'terminal_exec', sessionId = 's-bind') =>
+  ekkoEnforceGateHook().preExecute?.(tool, tool === 'terminal_exec' ? { command: 'ls' } : {}, { ...ctx, sessionId })
+const errorOf = (v: unknown): string => (v as { error?: string } | undefined)?.error ?? ''
+
+describe('按运行档案绑定取身份', () => {
+  it('身份存在但没绑定档案：不按身份执法（与改前线上的实际行为一致）', async () => {
+    registerIdentity({ name: 'unbound-unit', kind: 'agent', owner: 'ops', toolAllowlist: ['read_file'] }, 'test')
+    expect(await call({ profileId: 'p1', userId: 'unbound-unit' })).toBeUndefined()
+  })
+
+  it('运行没有档案：不按身份执法', async () => {
+    registerIdentity({ name: 'no-profile-unit', kind: 'agent', owner: 'ops', toolAllowlist: ['read_file'] }, 'test')
+    expect(await call({})).toBeUndefined()
+  })
+
+  it('解析只认绑定的档案名：userId 恰等于档案名、档案名恰等于身份名，都不算绑定', async () => {
+    registerIdentity({ name: 'u-42', kind: 'agent', owner: 'ops', toolAllowlist: ['read_file'], runtimeBindings: { profiles: ['p-bound'] } }, 'test')
+    // 身份名就叫 u-42，但绑定的档案是 p-bound：档案名等于身份名不算绑定
+    expect(await call({ profileId: 'u-42' })).toBeUndefined()
+    // userId 等于它绑定的档案名，但本次运行是别的档案：不算绑定
+    expect(await call({ userId: 'p-bound', profileId: 'p-other' })).toBeUndefined()
+    // 只有运行的档案名对上绑定才算
+    expect(await call({ userId: 'whoever', profileId: 'p-bound' })).toMatchObject({ allow: false })
+  })
+
+  it('读侧防御：落盘文件里两个身份绑到同一档案（绕过写入校验直接改文件），取先登记的那个裁决', async () => {
+    registerIdentity({ name: 'first', kind: 'agent', owner: 'ops', toolAllowlist: ['read_file'], runtimeBindings: { profiles: ['p-dup'] } }, 'test')
+    const file = join(process.env.AGENT_IDENTITY_STORE!, 'identities.json')
+    const store = JSON.parse(readFileSync(file, 'utf8')) as { identities: Array<Record<string, unknown>>; nextSeq: number }
+    const second = { ...store.identities[0], id: 'aid-second', name: 'second', toolAllowlist: ['kanban_create'], runtimeBindings: { profiles: ['p-dup'] } }
+    writeFileSync(file, JSON.stringify({ ...store, identities: [...store.identities, second], nextSeq: store.nextSeq + 1 }))
+    _resetIdentityCacheForTests()
+    // 坏样本（去掉读侧防御时）：后登记的 second 覆盖了先登记的 first，kanban_create 被放行（terminal_exec 另有沙箱门，不用它测身份裁决）
+    // 钩子对外只回 allow 与 error；拒绝文案点名「身份 allowlist」即按先登记的 first 裁决
+    expect(errorOf(await call({ profileId: 'p-dup' }, 'kanban_create', 's-dup-1'))).toContain('身份 allowlist')
+    expect(await call({ profileId: 'p-dup' }, 'read_file', 's-dup-2')).toBeUndefined()
+  })
+
+  it('台账缓存随存储目录失效：换了台账目录不读上一个目录的投影', async () => {
+    const reg = registerIdentity({
+      name: 'cached-unit', kind: 'agent', owner: 'ops', toolAllowlist: ['read_file'], runtimeBindings: { profiles: ['p-shared'] },
+    }, 'test')
+    expect(reg.ok).toBe(true)
+    expect(await call({ profileId: 'p-shared' })).toMatchObject({ allow: false })
+    // 换到一个空账目录：同一档案名、5 秒窗口内，也不得沿用旧目录的身份
+    process.env.AGENT_IDENTITY_STORE = tmp('agent-identity-')
+    expect(await call({ profileId: 'p-shared' })).toBeUndefined()
+  })
+})
+
+describe('委托收窄方向（吸收总账 P284）：受托方按收到的并集收窄，委托方不受自己授出的清单约束', () => {
+  /** 甲乙都绑定档案；乙的白名单比甲宽，便于看出「收窄到委托清单」。 */
+  function seedPair() {
+    const jia = registerIdentity({
+      name: 'jia', kind: 'agent', owner: 'ops', toolAllowlist: ['terminal_exec', 'browser_navigate'], runtimeBindings: { profiles: ['p-jia'] },
+    }, 't')
+    const yi = registerIdentity({
+      name: 'yi', kind: 'agent', owner: 'ops', toolAllowlist: ['read_file', 'terminal_exec', 'browser_navigate'], runtimeBindings: { profiles: ['p-yi'] },
+    }, 't')
+    if (!jia.ok || !yi.ok) {
+      throw new Error(`夹具登记失败：${[...(jia.ok ? [] : jia.problems), ...(yi.ok ? [] : yi.problems)].join('；')}`)
+    }
+    return { jia: jia.identity.id, yi: yi.identity.id }
+  }
+  const grantRead = (from: string, to: string, extra: { expiresAt?: number } = {}) =>
+    delegate(from, { to, scope: '代为读取', toolAllowlist: ['read_file'], ...extra }, 't') as { ok: true; delegation: { id: string } }
+
+  it('甲委托乙（清单 read_file）：乙清单内放行、清单外拒绝，拒绝文案点名收到的委托范围', async () => {
+    const { jia, yi } = seedPair()
+    grantRead(jia, yi)
+    expect(await call({ profileId: 'p-yi' }, 'read_file', 's-deleg')).toBeUndefined()
+    const denied = await call({ profileId: 'p-yi' }, 'terminal_exec', 's-deleg')
+    expect(denied).toMatchObject({ allow: false })
+    expect(errorOf(denied)).toContain('收到的委托范围')
+    // 乙自身白名单外的工具照旧拒（点名的是身份 allowlist）
+    const outside = await call({ profileId: 'p-yi' }, 'write_file', 's-deleg')
+    expect(outside).toMatchObject({ allow: false })
+    expect(errorOf(outside)).toContain('身份 allowlist')
+  })
+
+  it('甲授出后自己不受该委托限制（改前甲会被自己授出的清单限住）', async () => {
+    const { jia, yi } = seedPair()
+    grantRead(jia, yi)
+    expect(await call({ profileId: 'p-jia' }, 'terminal_exec', 's-deleg')).toBeUndefined()
+    expect(await call({ profileId: 'p-jia' }, 'browser_navigate', 's-deleg')).toBeUndefined()
+  })
+
+  it('只写自然语言范围的委托不参与裁决', async () => {
+    const { jia, yi } = seedPair()
+    delegate(jia, { to: yi, scope: '只有文字' }, 't')
+    expect(await call({ profileId: 'p-yi' }, 'terminal_exec', 's-deleg')).toBeUndefined()
+  })
+
+  it('到期后乙回到自身白名单', async () => {
+    const { jia, yi } = seedPair()
+    grantRead(jia, yi, { expiresAt: Date.now() + 60_000 })
+    expect(await call({ profileId: 'p-yi' }, 'terminal_exec', 's-deleg')).toMatchObject({ allow: false })
+    // 钩子按 Date.now() 判过期；前跳一分钟同时让 5 秒缓存失效，读到的是新时刻
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 61_000)
+    try {
+      expect(await call({ profileId: 'p-yi' }, 'terminal_exec', 's-deleg')).toBeUndefined()
+    } finally { clock.mockRestore() }
+  })
+
+  it('委托方撤销后乙回到自身白名单（台账缓存最多延迟 5 秒，这里直接重置缓存读新账）', async () => {
+    const { jia, yi } = seedPair()
+    const d = grantRead(jia, yi)
+    expect(await call({ profileId: 'p-yi' }, 'terminal_exec', 's-deleg')).toMatchObject({ allow: false })
+    expect(revokeDelegation(jia, d.delegation.id, 't').ok).toBe(true)
+    _resetIdentityCacheForTests()
+    expect(await call({ profileId: 'p-yi' }, 'terminal_exec', 's-deleg')).toBeUndefined()
+  })
+
+  it('转委托只取一跳：丙没收到甲授给乙的清单，不受它约束', async () => {
+    const { jia, yi } = seedPair()
+    const bing = registerIdentity({
+      name: 'bing', kind: 'agent', owner: 'ops', toolAllowlist: ['read_file', 'terminal_exec'], runtimeBindings: { profiles: ['p-bing'] },
+    }, 't')
+    if (!bing.ok) throw new Error('夹具登记失败：bing')
+    grantRead(jia, yi)
+    expect(await call({ profileId: 'p-bing' }, 'terminal_exec', 's-deleg')).toBeUndefined()
+    // 乙把同一清单转授给丙：丙才被收窄
+    grantRead(yi, bing.identity.id)
+    _resetIdentityCacheForTests()
+    expect(await call({ profileId: 'p-bing' }, 'terminal_exec', 's-deleg')).toMatchObject({ allow: false })
+  })
+})
+
+describe('身份台账不可读默认拒（identity-ledger-unavailable）', () => {
+  const ledgerFile = () => join(process.env.AGENT_IDENTITY_STORE!, 'identities.json')
+  const breakLedger = () => writeFileSync(ledgerFile(), '{ broken !!!')
+
+  afterEach(() => {
+    delete process.env[IDENTITY_LEDGER_FAIL_OPEN_ENV]
+    delete process.env.HERMES_TOOL_ENFORCE_STRICT
+  })
+
+  it('台账文件损坏且带档案的运行：默认拒，落决策账与拒绝事件', async () => {
+    breakLedger()
+    const v = await call({ profileId: 'p-any' }, 'read_file', 's-ledger')
+    expect(v).toMatchObject({ allow: false })
+    expect(errorOf(v)).toContain('身份台账不可读')
+    expect(errorOf(v)).toContain(IDENTITY_LEDGER_FAIL_OPEN_ENV)
+    expect(queryPolicyDecisions({ days: 1, sessionId: 's-ledger' }).entries.find((e) => e.rule === 'identity-ledger-unavailable'))
+      .toMatchObject({ allow: false, enforcing: true })
+    await new Promise((r) => setTimeout(r, 25)) // govbus 异步 fire-and-forget
+    expect(queryGovEvents({ domain: 'security', minSeverity: 'high' })[0]?.type).toBe('tool.denied_identity-ledger-unavailable')
+  })
+
+  it('逃生门开启：放行，但 stderr 警告 + 放行决策账 + govbus 事件（可查）', async () => {
+    breakLedger()
+    process.env[IDENTITY_LEDGER_FAIL_OPEN_ENV] = '1'
+    const stderr = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      expect(await call({ profileId: 'p-any' }, 'read_file', 's-escape')).toBeUndefined()
+      expect(stderr.mock.calls.some((c) => String(c[0]).includes(IDENTITY_LEDGER_FAIL_OPEN_ENV))).toBe(true)
+      expect(queryPolicyDecisions({ days: 1, sessionId: 's-escape' }).entries.find((e) => e.rule === 'identity-ledger-unavailable'))
+        .toMatchObject({ allow: true, enforcing: true, reason: 'identity-ledger-fail-open' })
+      await new Promise((r) => setTimeout(r, 25))
+      expect(queryGovEvents({ domain: 'security', minSeverity: 'warn' }).some((e) => e.type === 'tool.identity-ledger-fail-open')).toBe(true)
+    } finally { stderr.mockRestore() }
+  })
+
+  it('strict 姿态开启时逃生门不生效（更严者优先）', async () => {
+    breakLedger()
+    process.env[IDENTITY_LEDGER_FAIL_OPEN_ENV] = '1'
+    process.env.HERMES_TOOL_ENFORCE_STRICT = '1'
+    const v = await call({ profileId: 'p-any' }, 'read_file', 's-strict')
+    expect(v).toMatchObject({ allow: false })
+    expect(errorOf(v)).toContain('身份台账不可读')
+  })
+
+  it('目录在而台账文件不在：按空账不拒，但必须有信号（stderr 一行加 govbus 告警）', async () => {
+    // 坏样本（修之前）：受约束的身份只要删掉 identities.json，5 秒后约束静默消失，任何地方都查不到
+    _resetIdentityCacheForTests()
+    expect(existsSync(dirname(ledgerFile())), '默认存储目录在').toBe(true)
+    expect(existsSync(ledgerFile()), '台账文件不在').toBe(false)
+    const stderr = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      expect(await call({ profileId: 'default' }, 'terminal_exec', 's-missing-file')).toBeUndefined()
+      expect(stderr.mock.calls.some((c) => String(c[0]).includes('identities.json 不在而目录还在'))).toBe(true)
+      await new Promise((r) => setTimeout(r, 25)) // govbus 异步 fire-and-forget
+      expect(queryGovEvents({ domain: 'security', minSeverity: 'warn' }).some((e) => e.type === 'tool.identity-ledger-missing-file')).toBe(true)
+    } finally { stderr.mockRestore() }
+  })
+
+  it('全新安装（台账目录根本不存在）走空账：不拒', async () => {
+    process.env.AGENT_IDENTITY_STORE = join(tmp('no-ledger-parent-'), 'agent-identity') // 不存在的子目录
+    expect(await call({ profileId: 'default' }, 'terminal_exec', 's-fresh')).toBeUndefined()
+  })
+
+  it('台账在但没有任何身份（空账）：不拒', async () => {
+    writeFileSync(ledgerFile(), JSON.stringify({ identities: [], nextSeq: 1, nextDelegationSeq: 1 }))
+    expect(await call({ profileId: 'default' }, 'terminal_exec', 's-empty')).toBeUndefined()
+  })
+
+  it('运行没有档案时不读台账：台账损坏也不拒', async () => {
+    breakLedger()
+    expect(await call({}, 'terminal_exec', 's-noprofile')).toBeUndefined()
   })
 })
 

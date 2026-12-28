@@ -653,8 +653,8 @@ flowchart TD
 |---|---|---|
 | 目标测试 | `npx vitest run <path>` | 本次改动的直接行为与边界 |
 | 根测试 | `npm test` | `custom/` 与 `scripts/` 的测试，不等于全仓全部验证面 |
-| 合并前回归 | `npm run regress -- --scope merge` | 当前回归矩阵登记的 16 个测试面 |
-| 发版前回归 | `npm run regress -- --scope full` | 当前回归矩阵登记的 26 个测试面 |
+| 合并前回归 | `npm run regress -- --scope merge` | 当前回归矩阵登记的 17 个测试面 |
+| 发版前回归 | `npm run regress -- --scope full` | 当前回归矩阵登记的 27 个测试面 |
 | 实物走查 | 浏览器、接口、日志、文件、进程 | 真实环境中的可见行为与副作用 |
 | 变异探针 | 故意改坏实现或文档后重跑断言 | 测试是否真的能抓住缺陷 |
 

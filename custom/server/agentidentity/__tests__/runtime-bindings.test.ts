@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
   _useStoreDirForTests, getIdentity, listIdentities, normalizeRuntimeBindings, registerIdentity, updateIdentity,
+  type RuntimeBindings,
 } from '../agent-identity'
 
 /** 五要素齐备夹具（沿用 roster-gaps.test.ts）；kind 是 registerIdentity 的必填入参。 */
@@ -37,10 +38,13 @@ describe('normalizeRuntimeBindings：纯函数', () => {
     if (!bad.ok) expect(bad.problems.join()).toContain('matrixAccounts')
   })
 
-  it('未知键（如拼错的 agent）→ 拒绝并点名，不静默忽略', () => {
+  it('未知键（如拼错的 agent）→ 拒绝并点名，不静默忽略；文案列出全部合法键', () => {
     const bad = normalizeRuntimeBindings({ agent: ['zcode'] })
     expect(bad.ok).toBe(false)
-    if (!bad.ok) expect(bad.problems.join()).toContain('agent')
+    if (!bad.ok) {
+      expect(bad.problems.join()).toContain('agent')
+      expect(bad.problems.join()).toContain('agents、matrixAccounts、profiles')
+    }
   })
 
   it('空数组或全空白不保留；两个数组都空 → 空绑定（调用方据此剔除该键）', () => {
@@ -67,7 +71,7 @@ describe('运行时绑定：注册与更新的唯一性', () => {
   })
 
   /** 登记一个夹具身份并返回其 id（登记失败即中止用例）。 */
-  function registerOk(name: string, runtimeBindings?: { agents?: string[]; matrixAccounts?: string[] }): string {
+  function registerOk(name: string, runtimeBindings?: RuntimeBindings): string {
     const r = registerIdentity({ ...FULL, name, ...(runtimeBindings ? { runtimeBindings } : {}) }, 'alice')
     if (!r.ok) throw new Error(`夹具登记失败：${name}（${r.problems.join('；')}）`)
     return r.identity.id
@@ -163,5 +167,63 @@ describe('运行时绑定：注册与更新的唯一性', () => {
     expect(r.ok).toBe(false)
     if (r.ok) return
     expect(r.problems).toEqual([`运行时目标已被身份 ${u1}（u1）绑定：@a-agent:sv`])
+  })
+})
+
+// 运行档案绑定（2026-12-28，规格 2026-12-27-l063-pending-absorb-landing）：执法门按运行的 profileId 对它取身份，
+// 所以一个档案只能被一个身份绑定，否则判不出该按谁的白名单裁决。
+describe('运行档案绑定（runtimeBindings.profiles）', () => {
+  let dir = ''
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'agentidentity-profiles-'))
+    _useStoreDirForTests(dir)
+  })
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true })
+    delete process.env.AGENT_IDENTITY_STORE
+    delete process.env.AGENT_IDENTITY_NO_EVENTS
+  })
+
+  function registerOk(name: string, runtimeBindings?: RuntimeBindings): string {
+    const r = registerIdentity({ ...FULL, name, ...(runtimeBindings ? { runtimeBindings } : {}) }, 'alice')
+    if (!r.ok) throw new Error(`夹具登记失败：${name}（${r.problems.join('；')}）`)
+    return r.identity.id
+  }
+
+  it('规范化：去空白、去重；三个数组都空则不落键', () => {
+    expect(normalizeRuntimeBindings({ profiles: [' p-main ', 'p-main', ''] })).toEqual({ ok: true, bindings: { profiles: ['p-main'] } })
+    expect(normalizeRuntimeBindings({ profiles: ['  '] })).toEqual({ ok: true, bindings: {} })
+    const bare = registerOk('u0', { profiles: [] })
+    expect(getIdentity(bare)).not.toHaveProperty('runtimeBindings')
+  })
+
+  it('同一运行档案被两个身份绑定 → 第二个被拒并点名冲突，且不落盘', () => {
+    const u1 = registerOk('u1', { profiles: ['p-main'] })
+    const r = registerIdentity({ ...FULL, name: 'u2', runtimeBindings: { profiles: ['p-main'] } }, 'alice')
+    expect(r.ok).toBe(false)
+    if (r.ok) return
+    expect(r.problems).toEqual([`运行时目标已被身份 ${u1}（u1）绑定：p-main`])
+    expect(listIdentities().map((i) => i.name)).toEqual(['u1'])
+    // 更新改绑到已被占用的档案同样被拒，原绑定不变
+    const u3 = registerOk('u3', { profiles: ['p-spare'] })
+    const taken = updateIdentity(u3, { runtimeBindings: { profiles: ['p-main'] } }, 'alice')
+    expect(taken.ok).toBe(false)
+    expect(getIdentity(u3)?.runtimeBindings).toEqual({ profiles: ['p-spare'] })
+    // 改绑到自己已占的档案是幂等更新
+    expect(updateIdentity(u1, { runtimeBindings: { profiles: ['p-main'] } }, 'alice').ok).toBe(true)
+  })
+
+  it('三套目标各比各的：派单目标名与运行档案名同名不算冲突', () => {
+    registerOk('u1', { agents: ['zcode'] })
+    expect(registerIdentity({ ...FULL, name: 'u2', runtimeBindings: { profiles: ['zcode'] } }, 'alice').ok).toBe(true)
+  })
+
+  it('整体替换：更新不带 profiles 即解绑并释放档案；不传 runtimeBindings 则保留', () => {
+    const id = registerOk('u1', { profiles: ['p-main'], agents: ['zcode'] })
+    expect(updateIdentity(id, { owner: 'bob' }, 'alice').ok).toBe(true)
+    expect(getIdentity(id)?.runtimeBindings).toEqual({ profiles: ['p-main'], agents: ['zcode'] })
+    expect(updateIdentity(id, { runtimeBindings: { agents: ['zcode'] } }, 'alice').ok).toBe(true)
+    expect(getIdentity(id)?.runtimeBindings).toEqual({ agents: ['zcode'] })
+    expect(registerIdentity({ ...FULL, name: 'u2', runtimeBindings: { profiles: ['p-main'] } }, 'alice').ok).toBe(true)
   })
 })

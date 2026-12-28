@@ -1008,3 +1008,5 @@
 {"at":"2026-12-28T02:22:58Z","spec":"docs/superpowers/specs/2026-12-28-taskcard-borrow-return-absorb-l064-push.md","receipt":"9389631f74633d9fb3919554a88ff0c5bb9de34f","commit":"d8fdff01de"}
 {"at":"2026-12-28T03:15:05Z","spec":"docs/superpowers/specs/2026-12-28-taskcard-borrow-return-absorb-l064-push.md","receipt":"ab20ac0bbbdc1d7047b7c62ab7b3c9f1af721774","commit":"add8f57a32"}
 {"at":"2026-12-28T03:15:05Z","spec":"docs/superpowers/specs/2026-12-27-taskcard-borrow-return-absorb-l063-push.md","receipt":"e79d5f1c6ce1298dfb99a2185b6a909e21e4df9f","commit":"add8f57a32"}
+{"at":"2026-12-28T03:57:17Z","spec":"docs/superpowers/specs/2026-12-27-l063-pending-absorb-landing.md","receipt":"803ceded28d54e4541a7f3c0517f8a72c5325129","commit":"9d1b3d6cd9"}
+{"at":"2026-12-28T04:33:02Z","spec":"docs/superpowers/specs/2026-12-27-l063-pending-absorb-landing.md","receipt":"6d1cd5c406e6d127c27ea5ecce743b84979435f6","commit":"c2d0373558"}

@@ -12,12 +12,12 @@ import { existsSync, mkdirSync, readFileSync, renameSync, watch, writeFileSync, 
 import { dirname } from 'path'
 import { spawn } from 'child_process'
 import {
-  matchEvent, renderBriefing, validateRuleInput,
-  type AutomationEvent, type AutomationRule, type RuleValidationErrors,
+  creatorOfIdentity, matchEvent, renderBriefing, validateRuleInput,
+  type AutomationEvent, type AutomationRule, type AutomationRuleCreator, type RuleValidationErrors,
 } from './automation-rules'
 import { atomicWriteJson } from '../lib/fs-store'
 // Always-on Agents 吸收 P1（2026-11-16）：automation 桶派发 = 一次后台 Run，收口三态入账。
-import { recordRunOutcome } from '../notify/run-outcome'
+import { RUN_OUTCOME_OWNER_REF_PREFIX, recordRunOutcome } from '../notify/run-outcome'
 import { originForAutomationSource, type DispatchOrigin } from '../zcode/dispatch-origin'
 
 export interface AutomationDispatchPort {
@@ -43,6 +43,10 @@ const GIT_POLL_DEFAULT_MS = 30_000
  *  其余结果码（目标不可用、被拒绝、引擎连不上、没轮到……）都表示这次没送到——
  *  收口记账只在送达时记已交付，否则会把失败的派发算成送达（2026-12-27 吸收 L063 蓝军复核）。 */
 export const DELIVERED_REASONS: ReadonlySet<string> = new Set(['queued', 'coalesced', 'deferred'])
+
+/** 收口账本里的创建者锚点：规则有创建者时带 owner:<用户 id>，收口三态的读面据此对普通登录用户过滤
+ *  （2026-12-28，规格 2026-12-27-l063-pending-absorb-landing）。落盘无创建者的历史规则不带，读面不过滤。 */
+const ownerRefs = (rule: AutomationRule): string[] => (rule.createdById ? [`${RUN_OUTCOME_OWNER_REF_PREFIX}${rule.createdById}`] : [])
 
 export interface EngineOptions {
   storePath: string
@@ -105,15 +109,34 @@ export class AutomationEngine {
   listRules(): AutomationRule[] { return [...this.rules] }
   listHistory(): TriggerHistoryEntry[] { return [...this.history].reverse() }
 
-  addRule(input: unknown): { rule: AutomationRule } | { errors: RuleValidationErrors } {
+  /**
+   * 建规则。creator 是创建者的唯一来源（控制器取登录身份后传入）：validateRuleInput 按字段
+   * 白名单建规则，input 里自报的 createdBy/createdById 不会带上规则。creator 缺席（无登录
+   * 身份的部署、或引擎级直接调用）则不记创建者——不伪造。
+   */
+  addRule(
+    input: unknown, creator?: AutomationRuleCreator | null,
+  ): { rule: AutomationRule } | { errors: RuleValidationErrors } | { conflict: string } {
     const res = validateRuleInput(input)
     if ('errors' in res) return res
-    this.rules = [...this.rules, res.rule]
+    // 规则号唯一。validateRuleInput 接受请求体自报的 id：同号并存时闸门按 find 判到第一条、删除却按 id
+    // 全删，判的对象与删的对象对不上，两条规则还共用一个去抖桶（后者永不派发）。撞号回冲突，由路由回 409。
+    if (this.rules.some((r) => r.id === res.rule.id)) {
+      return { conflict: `规则号已存在：${res.rule.id}（规则号唯一；要换内容请改原规则，或删了重建）` }
+    }
+    // 创建者过同一道归一（automation-rules creatorOfIdentity）：落盘键与比对键同源，空身份不落字段。
+    const owner = creatorOfIdentity(creator)
+    const rule: AutomationRule = owner
+      ? { ...res.rule, createdBy: owner.username, createdById: owner.id }
+      : res.rule
+    this.rules = [...this.rules, rule]
     this.persistRules()
     this.syncSources()
-    return { rule: res.rule }
+    return { rule }
   }
 
+  /** patch 只认 name/enabled/promptTemplate/debounceMs 四项，其余字段（含创建者）按原规则保留：
+   *  规则归属建后不可移，改创建者只能删了重建。 */
   updateRule(id: string, patch: Partial<Pick<AutomationRule, 'name' | 'enabled' | 'promptTemplate' | 'debounceMs'>>): AutomationRule | null {
     const idx = this.rules.findIndex((r) => r.id === id)
     if (idx < 0) return null
@@ -210,7 +233,7 @@ export class AutomationEngine {
         this.attachWrite('收口记账 silence', () => recordRunOutcome({
           runId: `${ruleId}-${entry.at}`, runKind: 'automation', audience: 'none',
           outcome: 'silence', reasonCode: 'nothing-new',
-          refs: [`rule:${ruleId}`, `events:${bucket.events.length}`], at: entry.at,
+          refs: [`rule:${ruleId}`, `events:${bucket.events.length}`, ...ownerRefs(rule)], at: entry.at,
         }))
       } else {
         const first = outcomes[0]
@@ -220,6 +243,7 @@ export class AutomationEngine {
         const anchors = [
           `rule:${ruleId}`,
           `events:${bucket.events.length}`,
+          ...ownerRefs(rule),
           ...(entry.sessionId ? [`session:${entry.sessionId}`] : []),
           ...(entry.commandId ? [`command:${entry.commandId}`] : []),
         ]
@@ -250,7 +274,7 @@ export class AutomationEngine {
       this.attachWrite('收口记账 error', () => recordRunOutcome({
         runId: `${ruleId}-${entry.at}`, runKind: 'automation', audience: 'none',
         outcome: 'silence', reasonCode: 'error',
-        refs: [`rule:${ruleId}`, `error:${entry.commandId}`], at: entry.at,
+        refs: [`rule:${ruleId}`, `error:${entry.commandId}`, ...ownerRefs(rule)], at: entry.at,
       }))
     }
     this.history.push(entry)

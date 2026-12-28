@@ -541,6 +541,10 @@ describe('RSI 二批：反事实/等预算输入、约束录入、垫脚石档�
       equalBudgetBaselineRunId: 'run-eq',
       counterfactualRunId: 'run-cf',
     }))
+    // 这个 input 被接口层原样序列化成请求体，面板不得往里塞 actor（2026-12-27 吸收 L063 余项）。
+    // 坏样本（改动前）＝{ evalRunId: '', regressionRunId: undefined, …, actor: 'operator' }，登录后被服务端静默忽略。
+    const sent = api.recordWorkbenchProbe.mock.calls[0][2] as Record<string, unknown>
+    expect(Object.prototype.hasOwnProperty.call(sent, 'actor')).toBe(false)
   })
 
   it('约束录入：合法行解析为 checks 并调端点；非法状态行被前端拦下且不调端点', async () => {
@@ -554,9 +558,9 @@ describe('RSI 二批：反事实/等预算输入、约束录入、垫脚石档�
     expect(btn).toBeTruthy()
     await btn!.trigger('click')
     await flushPromises()
+    // 只传提案 id 与 checks，操作者由服务端按登录身份归因；坏样本（改动前）＝第三个实参 'operator'
     expect(api.recordWorkbenchConstraints).toHaveBeenCalledWith('hw-001',
-      [{ id: 'c1', statement: '拒答率不下降', status: 'pass', evidenceRef: 'run-reg' }],
-      'operator')
+      [{ id: 'c1', statement: '拒答率不下降', status: 'pass', evidenceRef: 'run-reg' }])
     api.recordWorkbenchConstraints.mockClear()
     await input.setValue('c2 | 权限边界不扩大 | maybe')
     await btn!.trigger('click')
@@ -664,7 +668,8 @@ describe('R7 建议产物导出与已应用标记', () => {
     window.confirm = () => true
     await markBtn.trigger('click')
     await flushPromises()
-    expect(api.markWorkbenchSurfaceApplied).toHaveBeenCalledWith('hw-001', 'operator')
+    // 只传提案 id；坏样本（改动前）＝('hw-001', 'operator')
+    expect(api.markWorkbenchSurfaceApplied).toHaveBeenCalledWith('hw-001')
   })
 })
 
@@ -755,7 +760,8 @@ describe('Palantir 架构吸收批（2026-11-26）：审阅结论、逐题对比
     await select.setValue('external')
     await w.findAll('button').filter((b) => b.text() === '驳回')[0].trigger('click')
     await flushPromises()
-    expect(api.decideWorkbenchProposal).toHaveBeenLastCalledWith('hw-001', 'reject', 'operator', '', 'external')
+    // 实参依次是提案 id、裁决、备注、原因；坏样本（改动前）＝('hw-001', 'reject', 'operator', '', 'external')
+    expect(api.decideWorkbenchProposal).toHaveBeenLastCalledWith('hw-001', 'reject', '', 'external')
 
     const again = clone()
     again.proposals[0].status = 'submitted'
@@ -765,7 +771,7 @@ describe('Palantir 架构吸收批（2026-11-26）：审阅结论、逐题对比
     await flushPromises()
     await w2.findAll('button').filter((b) => b.text() === '批准')[0].trigger('click')
     await flushPromises()
-    expect(api.decideWorkbenchProposal).toHaveBeenLastCalledWith('hw-001', 'approve', 'operator', '', undefined)
+    expect(api.decideWorkbenchProposal).toHaveBeenLastCalledWith('hw-001', 'approve', '', undefined)
     w.unmount()
     w2.unmount()
   })
@@ -1025,6 +1031,34 @@ describe('提案深链定位（route.query.proposal）', () => {
     await w.find('[data-testid="hi-refresh"]').trigger('click')
     await flushPromises()
     expect(note(w).exists()).toBe(true)
+    w.unmount()
+  })
+})
+
+// 2026-12-27 吸收 L063 余项（P340）：服务端 actorOf 已登录时只认登录身份，表单里填的操作者被静默忽略，
+// 面板不再收集、不再发送。坏样本（改动前）＝待裁决行第一个输入框是
+// <input v-model="formFor(p.id).actor" placeholder="操作人">，四个写接口把它的值（空则 'operator'）发给服务端。
+describe('改进面板不再收集操作者（归因只靠登录身份）', () => {
+  beforeEach(() => {
+    routerState.query = {}
+  })
+
+  it('待裁决行只有备注框这一个输入框，没有操作人输入框', async () => {
+    const data = JSON.parse(JSON.stringify(overview))
+    data.proposals[0].status = 'submitted'
+    api.fetchWorkbenchOverview.mockResolvedValue(data)
+    const w = mount(HarnessImprovePanel)
+    await flushPromises()
+    const noteInput = w.find('input[placeholder="备注"]')
+    expect(noteInput.exists()).toBe(true)
+    // 备注框所在行即待裁决行；数 input 而不数占位文案，换语言时断言仍成立
+    const row = noteInput.element.parentElement as HTMLElement
+    expect(row.querySelectorAll('input')).toHaveLength(1)
+    expect(w.find('input[placeholder="操作人"]').exists()).toBe(false)
+    expect(row.textContent).not.toContain('操作人')
+    // 行上的裁决控件不受影响
+    expect(row.textContent).toContain('批准')
+    expect(row.textContent).toContain('驳回')
     w.unmount()
   })
 })

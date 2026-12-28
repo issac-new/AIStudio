@@ -97,6 +97,23 @@ describe('矩阵自身合法', () => {
     }
   })
 
+  // 坏样本：接口契约核对此前只在人工跑门禁框架时执行，回归矩阵与推送前门都没接；登记停在 2026-12-25，
+  // 其后主干上新增的调用方没人重新登记（吸收总账 P362，规格 2026-12-27-l063-pending-absorb-landing）。
+  it('api-contract 轴已登记：合并档每次跑，推送前档按路径触发，不登记缓存', async () => {
+    const { loadMatrix } = await mod()
+    const axis = loadMatrix(ROOT).axes.find((a: any) => a.id === 'api-contract')
+    expect(axis, 'api-contract 轴未登记到 config/regression-matrix.json').toBeTruthy()
+    expect(axis.run.argv).toEqual(['node', 'scripts/api-contract.mjs', 'observe', '--check'])
+    expect(axis.scopes).toEqual(['prepush', 'merge', 'full'])
+    expect(axis.prepush).toBe('paths')
+    // 端点面来自 custom、patches 与 vendor 基线，消费方字面量来自 custom、scripts、simharness、runtime，
+    // 登记本身在 registries：这六处任一变更都会让观察面动
+    for (const p of ['custom/**', 'registries/**', 'patches/**', 'runtime/**', 'simharness/**', 'scripts/**', 'vendor/**']) {
+      expect(axis.paths, `paths 缺 ${p}`).toContain(p)
+    }
+    expect(axis.cache, '观察核对会写观察文件、读注入态路由栈，不得登记缓存').not.toBe(true)
+  })
+
   it('非测试面的检查项至少归属一个人工或自动关口', async () => {
     const { loadMatrix } = await mod()
     const matrix = loadMatrix(ROOT)
@@ -163,8 +180,18 @@ describe('测试面选择', () => {
     const always = matrix.axes.filter((a: any) => a.prepush === 'always').map((a: any) => a.id)
     const ycode = ['yc-typecheck', 'yc-test-eng', 'yc-db-schema', 'yc-lint', 'yc-cli-build']
     expect(ids(selectAxes(matrix, { scope: 'prepush', changed: ['zcode-patches/012-android-jdk-major-check.patch'] }))).toEqual([...always, ...ycode])
-    // 执行顺序即矩阵登记顺序（qgate 登记在 always 面之前）。
-    expect(ids(selectAxes(matrix, { scope: 'prepush', changed: ['zcode-patches/series', 'custom/qgate/src/x.ts'] }))).toEqual(['qgate', ...always, ...ycode])
+    // 执行顺序即矩阵登记顺序（qgate 登记在 always 面之前）；接口契约面按路径触发，登记在 sim-gates 之前，
+    // 所以 custom/** 命中时它排在 governance-budget 与 sim-gates 之间。
+    const contractAt = always.indexOf('sim-gates')
+    expect(ids(selectAxes(matrix, { scope: 'prepush', changed: ['zcode-patches/series', 'custom/qgate/src/x.ts'] }))).toEqual([
+      'qgate',
+      ...always.slice(0, contractAt),
+      'api-contract',
+      ...always.slice(contractAt),
+      ...ycode,
+    ])
+    // 只动 zcode 补丁目录不触发接口契约核对。
+    expect(ids(selectAxes(matrix, { scope: 'prepush', changed: ['zcode-patches/series'] }))).not.toContain('api-contract')
     expect(ids(selectAxes(matrix, { scope: 'prepush', changed: ['skills/swarm-yuan/assets/precheck.sh'] }))).toEqual([...always, 'yuan-registry'])
   })
 

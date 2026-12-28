@@ -83,7 +83,7 @@ interface CardView {
   collabLevel?: number | null
   readiness?: ReadinessView[]
 }
-interface Identity { id: string; name: string; kind: string; owner: string; runtimeBindings?: { agents?: string[]; matrixAccounts?: string[] } }
+interface Identity { id: string; name: string; kind: string; owner: string; runtimeBindings?: { agents?: string[]; matrixAccounts?: string[]; profiles?: string[] } }
 interface Person { id: string; name: string; active: boolean; emails: string[] }
 type Row = Identity & { view?: CardView }
 
@@ -190,11 +190,11 @@ function readinessStateLabel(state: 'yes' | 'no' | 'unknown'): string {
   return state === 'yes' ? T.value.readinessYes : state === 'no' ? T.value.readinessNo : T.value.readinessUnknown
 }
 
-// 绑定目标列：runtimeBindings 两个数组拼接展示
+// 绑定目标列：runtimeBindings 三个数组拼接展示（profiles＝运行档案绑定，2026-12-28 起身份按它参与工具裁决）
 function bindingsOf(r: Row): string {
   const b = r.runtimeBindings
   if (!b) return '—'
-  const all = [...(b.agents ?? []), ...(b.matrixAccounts ?? [])]
+  const all = [...(b.agents ?? []), ...(b.matrixAccounts ?? []), ...(b.profiles ?? [])]
   return all.length ? all.join('、') : '—'
 }
 

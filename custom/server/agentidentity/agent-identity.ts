@@ -9,6 +9,8 @@
 // 定位（诚实边界）：这是**台账层**——登记/委托/撤销/审计四动作落 JSON
 // 存储并进 approval-log 同款 append-only 事件流；**不接线鉴权**（现有
 // 网关/JWT 鉴权面不动），凭证状态只是记录不是 enforcement。接线属后续轮。
+// 例外：工具白名单与收到的委托范围经执法门在工具调用前裁决，且只对绑定了
+// 运行档案（runtimeBindings.profiles）的身份生效（2026-12-28）。
 import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from 'fs'
 import { join } from 'path'
 import { atomicWriteJson } from '../lib/fs-store'
@@ -68,12 +70,17 @@ export interface AuditRequirement {
   note?: string
 }
 
-/** 运行时绑定（2026-11-24 数字员工批一）：执行单元显式绑定的派单目标。
+/** 运行时绑定（2026-11-24 数字员工批一）：执行单元显式绑定的运行时目标。
  *  agents=派单目标名（@提及用的名字），matrixAccounts=Matrix 账号全形。
- *  缺省=未绑定，不受派单门约束（存量身份不回填，见规格 D1/D11）；两个数组都空时整个键不落。 */
+ *  profiles=运行档案名（2026-12-28，规格 2026-12-27-l063-pending-absorb-landing）：执法门按
+ *  运行上下文的 profileId 对它取身份——只有绑定了档案的身份，工具调用才按它的工具白名单与
+ *  收到的委托范围裁决；没绑定的身份不参与身份裁决（登录账号的 userId 与台账的键对不上，
+ *  此前按 userId 取身份在线上取不到任何人）。
+ *  缺省=未绑定，不受派单门约束（存量身份不回填，见规格 D1/D11）；三个数组都空时整个键不落。 */
 export interface RuntimeBindings {
   agents?: string[]
   matrixAccounts?: string[]
+  profiles?: string[]
 }
 
 export interface AgentIdentity {
@@ -123,6 +130,13 @@ function storePath(): string {
 
 function eventLogPath(): string {
   return join(storeDir(), 'events.jsonl')
+}
+
+/** 台账文件的状态。首装时目录都不在；目录在而文件不在，是首装之外的情形（文件被删、卷没挂上、只建了目录）——
+ *  读侧仍按空账处理（不牵连只读面），但调用方要能据此留信号：受约束的身份只要删掉文件，约束就会消失。 */
+export function identityLedgerFileState(): 'absent-dir' | 'missing-file' | 'present' {
+  if (existsSync(storePath())) return 'present'
+  return existsSync(storeDir()) ? 'missing-file' : 'absent-dir'
 }
 
 interface StoreShape { identities: AgentIdentity[]; nextSeq: number; nextDelegationSeq: number }
@@ -177,7 +191,7 @@ export function validateIdentityInput(input: Partial<AgentIdentity> & { name?: u
   return problems
 }
 
-const BINDING_KEYS = ['agents', 'matrixAccounts'] as const
+const BINDING_KEYS = ['agents', 'matrixAccounts', 'profiles'] as const
 
 /** 运行时绑定的字段规范化：去空白、去重，空数组不保留。未传=未声明（空绑定）；
  *  非对象、字段不是数组或元素非字符串一律拒绝——畸形值落账会让派单门按错位的目标匹配。 */
@@ -186,7 +200,7 @@ export function normalizeRuntimeBindings(
 ): { ok: true; bindings: RuntimeBindings } | { ok: false; problems: string[] } {
   if (raw === undefined) return { ok: true, bindings: {} }
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
-    return { ok: false, problems: ['runtimeBindings 须为对象（{ agents?, matrixAccounts? }）'] }
+    return { ok: false, problems: ['runtimeBindings 须为对象（{ agents?, matrixAccounts?, profiles? }）'] }
   }
   const problems: string[] = []
   const bindings: RuntimeBindings = {}
@@ -194,7 +208,7 @@ export function normalizeRuntimeBindings(
   // 拼错被当成未绑定会让操作者误以为已生效，门实际不拦。
   for (const key of Object.keys(raw)) {
     if (!(BINDING_KEYS as readonly string[]).includes(key)) {
-      problems.push(`runtimeBindings 含未知键：${key}（合法键：agents、matrixAccounts）`)
+      problems.push(`runtimeBindings 含未知键：${key}（合法键：${BINDING_KEYS.join('、')}）`)
     }
   }
   for (const key of BINDING_KEYS) {
@@ -215,7 +229,8 @@ export function normalizeRuntimeBindings(
 }
 
 /** 绑定唯一性：同一数组内一个目标只能被一个身份绑定——派单门按目标反查身份，重复即无法
- *  确定信谁。两个数组各比各的：派单目标名与 Matrix 账号全形是两套目标，门按目标种类分别查找。
+ *  确定信谁；执法门同样按运行档案名反查身份，一个档案绑到两个身份就判不出该按谁的白名单裁决。
+ *  各数组各比各的：派单目标名、Matrix 账号全形、运行档案名是三套目标，门按目标种类分别查找。
  *  自身不计，改绑到自己已占的目标是幂等更新。 */
 function bindingConflicts(identities: AgentIdentity[], selfId: string | undefined, bindings: RuntimeBindings): string[] {
   const problems: string[] = []
@@ -444,6 +459,23 @@ export function revokeCredential(id: string, label: string, actor: string): { ok
   return { ok: true, identity: { ...identity } }
 }
 
+/**
+ * 委托清单的校验问题，没有问题返回空数组。结构化清单须落在受托方自身的工具白名单内（2026-12-28，
+ * 规格 2026-12-27-l063-pending-absorb-landing）：执法取交集，清单里有受托方白名单不覆盖的工具时，
+ * 交集为空会把受托方在委托有效期内锁死。受托方未声明白名单时无从比较（执法只按委托范围），不校验。
+ */
+function delegationAllowlistProblems(toolAllowlist: string[] | undefined, target: AgentIdentity): string[] {
+  if (toolAllowlist === undefined) return []
+  if (!Array.isArray(toolAllowlist) || toolAllowlist.some((t) => typeof t !== 'string' || !t.trim())) {
+    return ['toolAllowlist 须为非空字符串数组']
+  }
+  if (toolAllowlist.length === 0 || target.toolAllowlist.length === 0) return []
+  const outside = toolAllowlist.map((t) => t.trim()).filter((t) => !patternWithinAllowlist(t, target.toolAllowlist))
+  return outside.length
+    ? [`委托清单超出受托方 ${target.name}（${target.id}）自身的工具白名单：${outside.join('、')}——交集为空会把受托方锁死；先调宽受托方白名单，或把委托清单收窄到其内`]
+    : []
+}
+
 export function delegate(
   id: string,
   input: { to: string; scope: string; expiresAt?: number; toolAllowlist?: string[] },
@@ -459,9 +491,8 @@ export function delegate(
   if (!target) {
     return { ok: false, problems: [`委托目标身份不存在：${input.to}（先登记再委托）`] }
   }
-  if (input.toolAllowlist !== undefined && (!Array.isArray(input.toolAllowlist) || input.toolAllowlist.some((t) => typeof t !== 'string' || !t.trim()))) {
-    return { ok: false, problems: ['toolAllowlist 须为非空字符串数组'] }
-  }
+  const allowlistProblems = delegationAllowlistProblems(input.toolAllowlist, target)
+  if (allowlistProblems.length) return { ok: false, problems: allowlistProblems }
   const delegation: DelegationRecord = {
     id: `did-${String(store.nextDelegationSeq).padStart(3, '0')}`,
     from: identity.id,
@@ -495,9 +526,9 @@ export function revokeDelegation(id: string, delegationId: string, actor: string
 }
 
 /**
- * 活跃委托的结构化工具白名单并集（2026-10-18）。执法时必须与身份自身
- * allowlist **同时**满足（交集语义）——委托只能收窄，不能扩大身份权限；
- * 身份自身 allowlist 为空时（未声明）只按委托范围校验。
+ * 出向委托（该身份授出的）的结构化工具白名单并集（2026-10-18）。只供审计与台账查询：
+ * 执法不读它——委托记录存在委托方名下，按它裁决会把委托方用自己授出的清单限住、受托方却
+ * 不受约束（吸收总账 P284）。执法与读模型取受托方范围一律用 incomingDelegationToolAllowlists。
  * 自然语言 scope 不参与机读裁决（无法可靠解析）。
  */
 export function activeDelegationToolAllowlist(identity: AgentIdentity, now = Date.now()): string[] {
@@ -507,6 +538,50 @@ export function activeDelegationToolAllowlist(identity: AgentIdentity, now = Dat
   const set = new Set<string>()
   for (const d of active) for (const t of d.toolAllowlist ?? []) set.add(t)
   return [...set]
+}
+
+/**
+ * 入向委托的工具白名单并集，按受托方 id 归集（2026-12-28，规格 2026-12-27-l063-pending-absorb-landing）。
+ * 委托记录存在委托方名下（delegate() 只写授出方），受托方的范围须按 to 反查：执法门口径是
+ * 「调用者的范围＝自身 allowlist ∩ 它收到的活跃结构化委托并集」，委托方授出后不受自己授出的
+ * 清单约束。只取一跳（转委托只看直接授给它的那条）；过期与已撤销剔除；只写自然语言 scope
+ * 的不参与；历史行的 to 可能存身份名，按 id 优先、名字其次解析。
+ */
+export function incomingDelegationToolAllowlists(identities: AgentIdentity[], now = Date.now()): Map<string, string[]> {
+  const byId = new Map(identities.map((i) => [i.id, i]))
+  const byName = new Map(identities.map((i) => [i.name, i]))
+  const incoming = new Map<string, Set<string>>()
+  for (const grantor of identities) {
+    for (const d of grantor.delegations) {
+      if (d.revokedAt) continue
+      if (d.expiresAt !== undefined && d.expiresAt <= now) continue
+      if (!Array.isArray(d.toolAllowlist) || d.toolAllowlist.length === 0) continue
+      const target = byId.get(d.to) ?? byName.get(d.to)
+      if (!target) continue
+      const set = incoming.get(target.id) ?? new Set<string>()
+      for (const t of d.toolAllowlist) set.add(t)
+      incoming.set(target.id, set)
+    }
+  }
+  return new Map([...incoming].map(([id, set]) => [id, [...set]]))
+}
+
+/** 清单项是否落在白名单内：精确名须被白名单的精确项或 `前缀*` 通配项放行；通配项须有同前缀
+ *  或更宽的通配项覆盖（精确名盖不住一个通配）。精确名分支与执法门 toolAllowedByList 同口径，
+ *  由守门测试锁定。 */
+function patternWithinAllowlist(pattern: string, allowlist: string[]): boolean {
+  if (!pattern) return false
+  if (pattern.endsWith('*')) {
+    const prefix = pattern.slice(0, -1)
+    return allowlist.some((raw) => {
+      const candidate = String(raw ?? '').trim()
+      return candidate.endsWith('*') && prefix.startsWith(candidate.slice(0, -1))
+    })
+  }
+  return allowlist.some((raw) => {
+    const candidate = String(raw ?? '').trim()
+    return candidate.endsWith('*') ? pattern.startsWith(candidate.slice(0, -1)) : candidate === pattern
+  })
 }
 
 /** 委托链查询：身份 X 当前有效（未撤销未过期）的委托出边 + 可达路径（环检测）。 */

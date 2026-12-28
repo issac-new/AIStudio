@@ -15,12 +15,15 @@ let ladderDir: string
 beforeEach(() => {
   ladderDir = mkdtempSync(join(tmpdir(), 'wf-ladder-'))
   _useLadderDirForTests(ladderDir)
+  // 身份台账隔离（2026-12-28）：钩子按 profileId 读台账；指向不存在的子目录＝空账，随 ladderDir 清理
+  process.env.AGENT_IDENTITY_STORE = join(ladderDir, 'agent-identity')
   delete process.env.HERMES_TOOL_ENFORCE
   delete process.env.HERMES_TOOL_ENFORCE_MODE
 })
 
 afterAll(() => {
   _resetLadderDirForTests()
+  delete process.env.AGENT_IDENTITY_STORE
   rmSync(ladderDir, { recursive: true, force: true })
 })
 

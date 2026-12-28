@@ -100,7 +100,6 @@ export interface ImproveCopy {
   submit: string
   approve: string
   reject: string
-  actor: string
   note: string
   probes: string
   createProbes: string
@@ -445,7 +444,6 @@ export const improveMessages: Record<'zh' | 'en', ImproveCopy> = {
     submit: '提交',
     approve: '批准',
     reject: '驳回',
-    actor: '操作人',
     note: '备注',
     probes: '探测',
     createProbes: '为全部候选建探测',
@@ -788,7 +786,6 @@ export const improveMessages: Record<'zh' | 'en', ImproveCopy> = {
     submit: 'Submit',
     approve: 'Approve',
     reject: 'Reject',
-    actor: 'Actor',
     note: 'Note',
     probes: 'Probes',
     createProbes: 'Create probes for all candidates',

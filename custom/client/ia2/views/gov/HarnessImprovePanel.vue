@@ -462,7 +462,6 @@ const {
               </div>
 
               <div v-if="p.status === 'submitted'" class="hi__row">
-                <input v-model="formFor(p.id).actor" :placeholder="L.actor" />
                 <input v-model="formFor(p.id).note" :placeholder="L.note" />
                 <button type="button" class="hi__btn hi__btn--primary" @click="decide(p, 'approve')">{{ L.approve }}</button>
                 <select
