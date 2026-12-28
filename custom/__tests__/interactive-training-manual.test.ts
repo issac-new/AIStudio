@@ -1432,7 +1432,7 @@ describe('文档结构检查（2026-11-26 文档刷新批）', () => {
     const markers: Record<string, string> = {
       270: 'hi-proposal-prediction', 316: 'hi-flips', 317: 'hi-clusters', 318: 'hi-prediction',
       367: 'reviewConfidenceLabel', 369: 'hi-review-confidence', 448: 'hi-prediction-form', 450: 'hi-prediction-ids',
-      469: 'rejectCause', 547: 'rollbackCause', 690: 'rollbackCause', 805: 'hi-exp-evaluator',
+      468: 'rejectCause', 546: 'rollbackCause', 689: 'rollbackCause', 804: 'hi-exp-evaluator',
     }
     const cited = new Set(anchor![1]!.split(',').flatMap((part) => {
       const [lo, hi] = part.split('-').map(Number)

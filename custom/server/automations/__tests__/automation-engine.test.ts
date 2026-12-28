@@ -1,10 +1,12 @@
 // A2 守门：automations 状态引擎——去抖合并/派发端口/历史落档/规则生命周期/事件源挂载。
 // 定时器全注入（不落真 timer）；dispatch 端口 mock（不碰 mention 总线）。
 import { describe, it, expect, beforeEach } from 'vitest'
-import { mkdtempSync, rmSync, existsSync, readFileSync } from 'fs'
+import { mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { AutomationEngine, parseGitLog, type AutomationDispatchPort } from '../automation-engine'
+import type { AutomationRule } from '../automation-rules'
+import { readRunOutcomes, runOutcomeOwnerId } from '../../notify/run-outcome'
 
 const dir = mkdtempSync(join(tmpdir(), 'automations-'))
 // Always-on P1：桶派发会写 Run 收口账本——钉临时路径，不落真实 web-ui 根。
@@ -161,6 +163,92 @@ describe('A2 引擎：规则生命周期与持久化', () => {
     const persisted = JSON.parse(readFileSync(histPath, 'utf8')) as unknown[]
     expect(persisted.length).toBeLessThanOrEqual(200)
     expect(engine.listHistory()[0].ruleId).toBe(rule2.id)
+  })
+
+  it('创建者只从 addRule 第二参落盘（id 与用户名都记）；请求体自报的创建者无效；无创建者不落字段', () => {
+    const { engine } = newEngine()
+    const { storePath, historyPath } = (engine as unknown as { opts: { storePath: string; historyPath: string } }).opts
+    const body = { name: 'r', workspacePath: '/w', source: { type: 'kanban', board: 'b' }, promptTemplate: 'x' }
+    // 请求体伪造创建者，第二参缺席：不落创建者字段
+    const noCreator = engine.addRule({ ...body, createdBy: 'root', createdById: '1' }) as { rule: AutomationRule }
+    expect(noCreator.rule).not.toHaveProperty('createdBy')
+    expect(noCreator.rule).not.toHaveProperty('createdById')
+    // 同一份请求体伪造，第二参给登录身份：落的是登录身份
+    const owned = engine.addRule({ ...body, createdBy: 'root', createdById: '1' }, { id: '7', username: 'alice' }) as { rule: AutomationRule }
+    expect(owned.rule).toMatchObject({ createdBy: 'alice', createdById: '7' })
+    // 第二参两样皆空（归一后无身份）：同样不落字段，不写空串
+    const emptyCreator = engine.addRule(body, { id: '', username: '' }) as { rule: AutomationRule }
+    expect(emptyCreator.rule).not.toHaveProperty('createdBy')
+
+    const persisted = JSON.parse(readFileSync(storePath, 'utf8')) as Array<Record<string, unknown>>
+    expect(persisted.map((r) => [r.name, r.createdBy, r.createdById])).toEqual([
+      ['r', undefined, undefined],
+      ['r', 'alice', '7'],
+      ['r', undefined, undefined],
+    ])
+    // 重新装载：创建者随落盘内容保留
+    const reloaded = new AutomationEngine({ storePath, historyPath, port })
+    expect(reloaded.listRules().map((r) => [r.createdBy, r.createdById])).toEqual([
+      [undefined, undefined], ['alice', '7'], [undefined, undefined],
+    ])
+  })
+
+  it('updateRule 不动创建者：PATCH 体里的 createdBy/createdById 被忽略，其余四项照常改', () => {
+    const { engine } = newEngine()
+    const body = { name: 'r', workspacePath: '/w', source: { type: 'kanban', board: 'b' }, promptTemplate: 'x' }
+    const { rule } = engine.addRule(body, { id: '7', username: 'alice' }) as { rule: AutomationRule }
+    const updated = engine.updateRule(rule.id, { enabled: false, ...({ createdBy: 'mallory', createdById: '9' } as never) })
+    expect(updated).toMatchObject({ enabled: false, createdBy: 'alice', createdById: '7' })
+  })
+
+  it('规则号唯一：自报的 id 撞上在册规则时回冲突，不落盘、在册的那条不动；删了之后同号可重建', () => {
+    const { engine } = newEngine()
+    const body = { name: 'r', workspacePath: '/w', source: { type: 'kanban' as const, board: 'b' }, promptTemplate: 'x' }
+    const first = engine.addRule({ ...body, id: 'dup-1' }, { id: '7', username: 'alice' }) as { rule: AutomationRule }
+    // 坏样本（修之前）：同号并存建得出来——闸门按 find 判到第一条、删除却按 id 全删，两条还共用一个去抖桶
+    const clash = engine.addRule({ ...body, id: 'dup-1', name: '撞号', promptTemplate: '篡改' }, { id: '9', username: 'bob' })
+    expect(clash).toHaveProperty('conflict')
+    expect(clash).not.toHaveProperty('rule')
+    expect(engine.listRules()).toHaveLength(1)
+    expect(engine.listRules()[0]).toMatchObject({ id: 'dup-1', name: 'r', promptTemplate: 'x', createdById: '7' })
+    // 随机号的两次创建互不相干：冲突判的是 id 相等，不是名字
+    expect(engine.addRule(body)).toHaveProperty('rule')
+    // 删了之后同号可重建（闸门里「过闸期间被删并以同一规则号重建」的那种情形）
+    expect(engine.removeRule(first.rule.id)).toBe(true)
+    const rebuilt = engine.addRule({ ...body, id: 'dup-1' }) as { rule: AutomationRule }
+    expect(rebuilt.rule.id).toBe('dup-1')
+  })
+
+  it('收口账本带规则创建者锚点 owner:<用户 id>：有创建者的规则带，落盘无创建者的历史规则不带', async () => {
+    const { engine } = newEngine()
+    engine.addRule({ name: 'owned', workspacePath: '/w', source: { type: 'kanban', board: 'b' }, promptTemplate: 'x' }, { id: 7, username: 'alice' })
+    engine.addRule({ name: 'legacy', workspacePath: '/w', source: { type: 'kanban', board: 'b' }, promptTemplate: 'x' })
+    engine.ingestEvent({ type: 'kanban', workspacePath: '/w', board: 'b', taskId: 't1', from: 'todo', to: 'doing' })
+    await engine.flushAllForTests()
+    await settle()
+    const ruleIdOf = (name: string) => engine.listRules().find((r) => r.name === name)!.id
+    const ownerIdOf = (ruleId: string) => {
+      const record = readRunOutcomes().records.find((r) => r.refs.includes(`rule:${ruleId}`))
+      expect(record, `规则 ${ruleId} 没有收口记录`).toBeDefined()
+      return runOutcomeOwnerId(record!)
+    }
+    // 坏样本（修之前）：每条收口记录都读不出创建者，收口三态读面对所有人全量返回
+    expect(ownerIdOf(ruleIdOf('owned'))).toBe('7')
+    expect(ownerIdOf(ruleIdOf('legacy'))).toBeNull()
+  })
+
+  it('落盘时没有创建者字段的历史规则：重新装载后原样在册、磁盘内容不被补写（无从知道是谁建的，不猜）', () => {
+    const storePath = join(dir, `legacy-${Math.random().toString(36).slice(2)}.json`)
+    const legacyRows = [{
+      id: 'legacy-1', name: '旧规则', enabled: true, workspacePath: '/w', source: { type: 'kanban', board: 'b' },
+      debounceMs: 2000, agent: 'zcode', promptTemplate: 'x', createdAt: '2026-09-29T00:00:00Z',
+    }]
+    writeFileSync(storePath, JSON.stringify(legacyRows))
+    const engine = new AutomationEngine({ storePath, historyPath: join(dir, `legacy-h-${Math.random().toString(36).slice(2)}.json`), port })
+    expect(engine.listRules()).toHaveLength(1)
+    expect(engine.listRules()[0]).not.toHaveProperty('createdBy')
+    expect(engine.listRules()[0]).not.toHaveProperty('createdById')
+    expect(JSON.parse(readFileSync(storePath, 'utf8'))).toEqual(legacyRows)
   })
 })
 

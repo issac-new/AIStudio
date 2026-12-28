@@ -602,9 +602,9 @@ export function calibrateWorkbenchNoise(id: string, runIds: string[]): Promise<{
   })
 }
 
-/** AI 起草器（RRSI proposer 受治理形态）：按面起草一个 draft 提案。 */
+/** AI 起草器（RRSI proposer 受治理形态）：按面起草一个 draft 提案。入参不带 actor，起草人由服务端按登录身份记。 */
 export function suggestWorkbenchProposal(input: {
-  surfaceKey: SurfaceKey; targetPath?: string; profile?: string; domain?: string; actor?: string
+  surfaceKey: SurfaceKey; targetPath?: string; profile?: string; domain?: string
 }): Promise<{ ok: boolean; proposal: ProposalDto }> {
   return request('/api/harness/workbench/proposals/suggest', { method: 'POST', body: JSON.stringify(input) })
 }
@@ -628,11 +628,13 @@ export function submitWorkbenchProposal(
   return request(`/api/harness/workbench/proposals/${encodeURIComponent(id)}/submit`, { method: 'POST', body: JSON.stringify(body) })
 }
 
+// 操作者归因（2026-12-27 吸收 L063 余项）：裁决、探测录入、约束检查、已应用标记四个写接口都不随请求体发 actor。
+// 服务端 custom/server/harness/workbench/controller.ts 的 actorOf 已登录时只认登录身份，表单里填的操作者会被静默忽略。
 export function decideWorkbenchProposal(
-  id: string, decision: 'approve' | 'reject', actor: string, note = '', cause?: DecisionCauseDto | null,
+  id: string, decision: 'approve' | 'reject', note = '', cause?: DecisionCauseDto | null,
 ): Promise<{ ok: boolean; proposal: ProposalDto }> {
   return request(`/api/harness/workbench/proposals/${encodeURIComponent(id)}/decide`, {
-    method: 'POST', body: JSON.stringify({ decision, actor, note, ...(cause ? { cause } : {}) }),
+    method: 'POST', body: JSON.stringify({ decision, note, ...(cause ? { cause } : {}) }),
   })
 }
 
@@ -665,7 +667,7 @@ export function fetchAutoProbeStatus(id: string): Promise<{ ok: boolean; running
 
 export function recordWorkbenchProbe(
   id: string, probeId: string,
-  input: { evalRunId: string; regressionRunId?: string; equalBudgetBaselineRunId?: string; counterfactualRunId?: string; note?: string; actor?: string },
+  input: { evalRunId: string; regressionRunId?: string; equalBudgetBaselineRunId?: string; counterfactualRunId?: string; note?: string },
 ): Promise<{ ok: boolean; proposal: ProposalDto }> {
   return request(`/api/harness/workbench/proposals/${encodeURIComponent(id)}/probes/${encodeURIComponent(probeId)}/record`, {
     method: 'POST', body: JSON.stringify(input),
@@ -680,7 +682,7 @@ export interface ConstraintCheckDto {
   detail?: string
 }
 
-/** 一次约束检查记录（对齐服务端 ConstraintRecord）；actor 必填，便于审计。 */
+/** 一次约束检查记录（对齐服务端 ConstraintRecord）；actor 由服务端按登录身份填写，客户端不传。 */
 export interface ConstraintRecordDto {
   checks: ConstraintCheckDto[]
   actor: string
@@ -691,11 +693,10 @@ export interface ConstraintRecordDto {
 export function recordWorkbenchConstraints(
   id: string,
   checks: ConstraintCheckDto[],
-  actor: string,
   note?: string,
 ): Promise<{ ok: boolean; proposal: ProposalDto }> {
   return request(`/api/harness/workbench/proposals/${encodeURIComponent(id)}/constraints`, {
-    method: 'POST', body: JSON.stringify({ checks, actor, note }),
+    method: 'POST', body: JSON.stringify({ checks, note }),
   })
 }
 
@@ -707,10 +708,9 @@ export function fetchWorkbenchSurfaceArtifacts(
 
 export function markWorkbenchSurfaceApplied(
   id: string,
-  actor: string,
 ): Promise<{ ok: boolean; proposal: ProposalDto }> {
   return request(`/api/harness/workbench/proposals/${encodeURIComponent(id)}/surface-applied`, {
-    method: 'POST', body: JSON.stringify({ actor }),
+    method: 'POST', body: '{}',
   })
 }
 

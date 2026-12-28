@@ -21,6 +21,9 @@ afterEach(() => {
   delete process.env.EVAL_STORE
   delete process.env.HELDOUT_STORE
   delete process.env.TOOL_EXEC_AUDIT_DIR
+  // 身份台账（2026-12-28 起采集函数读它）：不读开发机上的真实台账
+  delete process.env.AGENT_IDENTITY_STORE
+  delete process.env.AGENT_IDENTITY_NO_EVENTS
 })
 
 const allGood: NineLayersInputs = {
@@ -31,7 +34,7 @@ const allGood: NineLayersInputs = {
   context: { rootAgentsMd: true, rootAgentsMdLines: 80, moduleAgentsMd: 2, specFiles: 100 },
   sandbox: { permissionMatrix: true, workspaceGuard: true, pathAllowlist: true, networkAllowlist: true, secretRedaction: true, declaredTimeouts: 30, teardown: true },
   verification: { gatePacks: 15, typecheckScript: true, evalSets: 2, releaseGate: true, uiOracle: true },
-  permissions: { enforceWired: true, enforceEnabled: true, approvalRecords: 20, scopedApprovals: true, identityInEnforcement: true, allowDecisionsAudited: true },
+  permissions: { enforceWired: true, enforceEnabled: true, approvalRecords: 20, scopedApprovals: true, identityBinding: 'wired', identityBoundCount: 2, allowDecisionsAudited: true },
   observability: { auditEntries: 120, postEntries: 60, postsWithDuration: 60, traceFiles: 10, runManifest: true, runManifestCount: 3, costPerRun: true },
   evals: { fixedSets: 2, evalRuns: 10, heldoutQuestions: 20, coveredDimensions: 7, gateIntegrated: true },
 }
@@ -44,7 +47,7 @@ const allMissing: NineLayersInputs = {
   context: { rootAgentsMd: false, rootAgentsMdLines: null, moduleAgentsMd: 0, specFiles: 0 },
   sandbox: { permissionMatrix: false, workspaceGuard: false, pathAllowlist: false, networkAllowlist: false, secretRedaction: false, declaredTimeouts: 0, teardown: false },
   verification: { gatePacks: 0, typecheckScript: false, evalSets: 0, releaseGate: false, uiOracle: false },
-  permissions: { enforceWired: false, enforceEnabled: false, approvalRecords: 0, scopedApprovals: false, identityInEnforcement: false, allowDecisionsAudited: false },
+  permissions: { enforceWired: false, enforceEnabled: false, approvalRecords: 0, scopedApprovals: false, identityBinding: 'missing', identityBoundCount: 0, allowDecisionsAudited: false },
   observability: { auditEntries: 0, postEntries: 0, postsWithDuration: 0, traceFiles: 0, runManifest: false, costPerRun: false },
   evals: { fixedSets: 0, evalRuns: 0, heldoutQuestions: 0, coveredDimensions: 0, gateIntegrated: false },
 }
@@ -80,15 +83,38 @@ describe('buildNineLayers', () => {
     expect(half.layers.find((l) => l.key === 'verification')!.checks.find((c) => c.key === 'external')?.status).toBe('partial')
   })
 
-  it('权限层未接发起用户身份时不给 covered，并给出对应差距', () => {
+  it('权限层身份项三态：已绑定才 yes；能力就位但没人绑定是 partial 并写明未生效；未装配是 no', () => {
+    const checkOf = (identityBinding: 'wired' | 'unbound' | 'missing') => buildNineLayers({
+      ...allGood,
+      permissions: { ...allGood.permissions, identityBinding, identityBoundCount: identityBinding === 'wired' ? 1 : 0 },
+    }).layers.find((l) => l.key === 'permissions')!.checks.find((c) => c.key === 'identity')!
+
+    const wired = checkOf('wired')
+    expect(wired.status).toBe('yes')
+    expect(wired.evidence).toBe('按运行档案绑定裁决：已绑定身份 1 个')
+
+    // 2026-12-28 之前只看执法门源码里有没有两个字符串：没有任何身份能被取到也报已接线（纸面 true）
+    const unbound = checkOf('unbound')
+    expect(unbound.status).toBe('partial')
+    expect(unbound.evidence).toContain('能力已就位、尚未绑定')
+    expect(unbound.evidence).toContain('按身份执法未生效')
+
+    const missing = checkOf('missing')
+    expect(missing.status).toBe('no')
+    expect(missing.evidence).toContain('执行门未装配')
+  })
+
+  it('权限层没人绑定档案时：身份项拿半分并进差距与整改动作；层总分仍达标（与「已接线未开启」同口径）', () => {
     const r = buildNineLayers({
       ...allGood,
-      permissions: { ...allGood.permissions, identityInEnforcement: false },
+      permissions: { ...allGood.permissions, identityBinding: 'unbound', identityBoundCount: 0 },
     })
     const perms = r.layers.find((l) => l.key === 'permissions')!
-    expect(perms.status).not.toBe('covered')
-    expect(perms.gaps.join('\n')).toContain('按发起用户鉴权')
-    expect(perms.actions.join('\n')).toContain('enforce-gate')
+    // 五项里四项满分、身份项半分＝90：层状态按分数阈值给，未绑定靠检查项与差距说明可见
+    expect(perms.score).toBe(90)
+    expect(perms.checks.find((c) => c.key === 'identity')).toMatchObject({ status: 'partial', critical: true })
+    expect(perms.gaps.join('\n')).toContain('按运行档案绑定鉴权：能力已就位、尚未绑定')
+    expect(perms.actions.join('\n')).toContain('运行档案绑定')
   })
 
   it('入口超 100 行时渐进披露降为 partial', () => {
@@ -208,6 +234,7 @@ describe('collectNineLayersInputs', () => {
     process.env.EVAL_STORE = join(dir, 'eval')
     process.env.HELDOUT_STORE = join(dir, 'heldout')
     process.env.TOOL_EXEC_AUDIT_DIR = join(dir, 'audit')
+    process.env.AGENT_IDENTITY_STORE = join(dir, 'agent-identity') // 不存在的子目录＝空账
 
     const inputs = await collectNineLayersInputs(7)
     const report = buildNineLayers(inputs)
@@ -220,17 +247,72 @@ describe('collectNineLayersInputs', () => {
 
   // 执法总闸读数须与执法正身同判据（D1 2026-11-05：未设环境变量＝默认开，显式 0 才关）。
   // 2026-11-28 之前采集函数写 `=== '1'`：执法在生效，体检却显示「显式开启=否」。
-  const isolatedInputs = async (): Promise<NineLayersInputs> => {
+  const isolatedInputs = async (identityStore?: string, opts: { realOverlayRoot?: boolean } = {}): Promise<NineLayersInputs> => {
     const dir = mkdtempSync(join(tmpdir(), 'nine-layers-'))
     cleanups.push(dir)
-    process.env.OVERLAY_ROOT = dir
+    // 要看「执法门已装配」的用例不能把仓根指到空目录：留空则从当前目录向上找到真实仓
+    if (opts.realOverlayRoot) delete process.env.OVERLAY_ROOT
+    else process.env.OVERLAY_ROOT = dir
     process.env.HERMES_LOOP_DIR = join(dir, 'loop')
     process.env.HERMES_APPROVALS_LOG_FILE = join(dir, 'approvals.json')
     process.env.EVAL_STORE = join(dir, 'eval')
     process.env.HELDOUT_STORE = join(dir, 'heldout')
     process.env.TOOL_EXEC_AUDIT_DIR = join(dir, 'audit')
+    // 身份台账隔离：缺省指向不存在的子目录（空账）；要带绑定的用例显式传目录
+    process.env.AGENT_IDENTITY_STORE = identityStore ?? join(dir, 'agent-identity')
     return collectNineLayersInputs(7)
   }
+
+  // 身份层接线（2026-12-28）：按是否真有身份绑定了运行档案上报，不再只看执法门源码里有没有两个字符串。
+  it('采集身份层：执法门已装配但没有任何身份绑定运行档案时报「能力已就位、尚未绑定」', async () => {
+    const inputs = await isolatedInputs(undefined, { realOverlayRoot: true })
+    expect(inputs.permissions.enforceWired).toBe(true)
+    expect(inputs.permissions.identityBinding).toBe('unbound')
+    expect(inputs.permissions.identityBoundCount).toBe(0)
+    const check = buildNineLayers(inputs).layers.find((l) => l.key === 'permissions')!.checks.find((c) => c.key === 'identity')!
+    expect(check.status).toBe('partial')
+    expect(check.evidence).toContain('能力已就位、尚未绑定')
+  })
+
+  it('采集身份层：台账文件不在而目录还在时报「按空账处理」并点明可能被删；台账读不到（损坏）时报一律被拒，不报成「尚未绑定」', async () => {
+    const { writeFileSync, mkdirSync } = await import('node:fs')
+    // 目录在、文件不在
+    const emptyDir = mkdtempSync(join(tmpdir(), 'nine-identity-missing-'))
+    cleanups.push(emptyDir)
+    const missing = await isolatedInputs(emptyDir, { realOverlayRoot: true })
+    expect(missing.permissions.identityBinding).toBe('missing-file')
+    const missingCheck = buildNineLayers(missing).layers.find((l) => l.key === 'permissions')!.checks.find((c) => c.key === 'identity')!
+    expect(missingCheck.status).toBe('partial')
+    expect(missingCheck.evidence).toContain('身份台账文件不在而目录还在')
+
+    // 坏样本（修之前）：台账损坏时采集把错误吞成 0 个绑定，体检报「能力已就位、尚未绑定」；实际执法门此时一律拒绝
+    const brokenDir = mkdtempSync(join(tmpdir(), 'nine-identity-broken-'))
+    cleanups.push(brokenDir)
+    mkdirSync(join(brokenDir, 'agent-identity'))
+    writeFileSync(join(brokenDir, 'agent-identity', 'identities.json'), '{ not json')
+    const broken = await isolatedInputs(join(brokenDir, 'agent-identity'), { realOverlayRoot: true })
+    expect(broken.permissions.identityBinding).toBe('error')
+    const brokenCheck = buildNineLayers(broken).layers.find((l) => l.key === 'permissions')!.checks.find((c) => c.key === 'identity')!
+    expect(brokenCheck.status).toBe('no')
+    expect(brokenCheck.evidence).toContain('身份台账不可读')
+    expect(brokenCheck.evidence).not.toContain('尚未绑定')
+  })
+
+  it('采集身份层：有身份绑定运行档案时报已接线并给出数量', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'nine-identity-'))
+    cleanups.push(dir)
+    const store = join(dir, 'agent-identity')
+    const { _useStoreDirForTests, registerIdentity } = await import('../../agentidentity/agent-identity')
+    _useStoreDirForTests(store)
+    const reg = registerIdentity({ name: 'bound-unit', kind: 'agent', owner: 'ops', toolAllowlist: ['read_file'], runtimeBindings: { profiles: ['p-main'] } }, 't')
+    expect(reg.ok).toBe(true)
+    const inputs = await isolatedInputs(store, { realOverlayRoot: true })
+    expect(inputs.permissions.identityBinding).toBe('wired')
+    expect(inputs.permissions.identityBoundCount).toBe(1)
+    const check = buildNineLayers(inputs).layers.find((l) => l.key === 'permissions')!.checks.find((c) => c.key === 'identity')!
+    expect(check.status).toBe('yes')
+    expect(check.evidence).toBe('按运行档案绑定裁决：已绑定身份 1 个')
+  })
 
   it('采集执法总闸：未设置环境变量时读到「开」', async () => {
     _pinManagedSettingsForTests(null)

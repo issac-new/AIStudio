@@ -1481,19 +1481,21 @@
 #      须在 297/298 之后（同改 router/index.ts；守卫里的 studio.start 分支自此不再触达）。
 #      退役条件：上游把登录默认落点做成可配置、且本仓配置为 /app 时复扫。基线 v0.8.48。
 838-studio-client-start-page-landing-app.patch
-# 839（2026-12-27 吸收 L063，Orca 调研 M14 逐跳核实，规格 2026-12-27-agent-workbenches-metr-msft-absorption）：回合凭证不得写管理配置。
+# 839（2026-12-27 吸收 L063，Orca 调研 M14 逐跳核实，规格 2026-12-27-agent-workbenches-metr-msft-absorption；
+#      接续轮 L065 改为默认拒绝，规格 2026-12-27-l063-pending-absorb-landing，吸收总账 P283）：回合凭证的写面默认拒绝。
 #      背景：带发起用户 id 的 studio_run_ 回合凭证在 requireUserJwt 里被当作该用户放行非交互端点（继承其角色，含超级管理员），
 #      通用接口工具 ekko_studio_api_request 自动附带它访问任意已登记 /api/ 路径。PUT /api/hermes/config 的 proxy 分支在分区白名单
 #      之前就把出网代理写进 profile 的 .env 并默认重启网关；credentials/providers 的写、MCP 服务增删、技能导入同样没有凭证种类检查。
 #      做法：requireUserJwt 的回合凭证分支与 purpose=model_run 的旧式令牌分支各加一行判定，事实源在
 #      custom/server/platform/authz/run-credential-policy.ts（import 经 packages/server/src/custom 符号链接解析）。
-#      清单范围（以事实源为准，路径比较不区分大小写——@koa/router 默认对路径大小写不敏感）：
-#      运行配置与凭据 /api/hermes/config、/api/hermes/model-context、/api/studio/models/api-keys、
-#      /api/social-messages/credentials、/api/social-messages/weixin/credentials、/api/studio/tts/settings、
-#      /api/studio/stt/settings、/api/ide/engine-models；MCP 与技能 /api/hermes/mcp、/api/mcp-config、
-#      /api/ekko/mcp、/api/hermes/skills、/api/ekko/skills、/api/hermes/plugins；档位与环境变量
-#      /api/hermes/profiles、/api/userenv/profiles、/api/hermes/runtime-versions；账号与配对 /api/auth、
-#      /api/app-connections/authorization-codes。
+#      口径（以事实源为准）：写方法（POST、PUT、PATCH、DELETE）默认拒绝，读方法不收紧；只有放行清单里的地址可写，
+#      按原样精确相等比较、不做前缀匹配（不转小写、不认尾斜杠）：路由对路径大小写不敏感、尾斜杠算同一地址，而上游对
+#      四个本轮交互地址的归属检查按原样精确比较路径，放行变体等于跳过归属检查，所以变体一律拒绝；方法名转大写后判。
+#      放行清单（十一项，都是托管工具集直接调用、控制器按本轮上下文或发起用户绑定归属的地址）：
+#      交互 /api/studio/clarifications/request、/api/studio/task-plans/update、/api/studio/session-tasks/list、
+#      /api/studio/session-tasks/update；界面卡片 /api/studio/surfaces/request、/api/studio/surfaces/create、
+#      /api/studio/surfaces/update、/api/studio/surfaces/inspect、/api/studio/surfaces/close；设备 /api/desktop/device-sessions；
+#      浏览器回退 /api/studio/desktop-browser/request。
 #      须在 757 之后（同改 auth.ts；放在链尾，上下文取全部补丁落位后的文件）。
-#      退役条件：上游自行按凭证种类拒绝回合凭证写这些管理面时复扫，两处判定与事实源一并退役。基线 v0.8.49。
+#      退役条件：上游自行按凭证种类把回合凭证的写面收成默认拒绝时复扫，两处判定与事实源一并退役。基线 v0.8.49。
 839-studio-run-credential-management-write-deny.patch

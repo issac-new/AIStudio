@@ -1,7 +1,8 @@
-// A2 守门：automations 纯核——规则校验/事件匹配/简报渲染（防注入边界重点）。
+// A2 守门：automations 纯核——规则校验/创建者归属判定/事件匹配/简报渲染（防注入边界重点）。
 import { describe, it, expect } from 'vitest'
 import {
   validateRuleInput, matchEvent, matchPathPattern, renderBriefing,
+  canManageRule, canSeeRule, creatorOfIdentity, seesAllRules, viewerOfIdentity,
   type AutomationRule, type AutomationEvent,
 } from '../automation-rules'
 
@@ -38,6 +39,76 @@ describe('A2 规则校验', () => {
     expect('rule' in winBackslash).toBe(true)
     const winForward = validateRuleInput({ name: 'w2', workspacePath: 'D:/work/proj', source: { type: 'git' }, promptTemplate: 'go' })
     expect('rule' in winForward).toBe(true)
+  })
+
+  it('validateRuleInput 是字段白名单：请求体自报的 createdBy/createdById 到不了规则上', () => {
+    const res = validateRuleInput({
+      name: 'x', workspacePath: '/w', source: { type: 'git' }, promptTemplate: 'go',
+      createdBy: 'root', createdById: '1',
+    })
+    expect('rule' in res).toBe(true)
+    if ('rule' in res) {
+      expect(res.rule).not.toHaveProperty('createdBy')
+      expect(res.rule).not.toHaveProperty('createdById')
+    }
+  })
+})
+
+// 创建者（2026-12-28 吸收 L063 后续：谁创建的归谁管）。工作区归属闸的判据是「工作区是否登记给
+// 当前用户」，登记面可由登录用户自绑（吸收总账 P363），所以规则自身记创建者，改删与列表按它判。
+describe('A2 规则创建者与归属判定', () => {
+  const own: AutomationRule = { ...baseRule, id: 'own', createdBy: 'alice', createdById: '7' }
+  const legacy: AutomationRule = { ...baseRule, id: 'legacy' }
+
+  it('登录身份归一：数值 id 与字符串 id 归一为同一键；缺一方以另一方补位；都取不到返回 null', () => {
+    expect(creatorOfIdentity({ id: 7, username: 'alice', role: 'admin' })).toEqual({ id: '7', username: 'alice' })
+    expect(creatorOfIdentity({ id: '7', username: 'alice' })).toEqual({ id: '7', username: 'alice' })
+    // 首尾空白不参与比对
+    expect(creatorOfIdentity({ id: ' 7 ', username: ' alice ' })).toEqual({ id: '7', username: 'alice' })
+    // 缺用户名：id 补位（落盘键与比对键同源，仍认得出自己的规则）
+    expect(creatorOfIdentity({ id: 7 })).toEqual({ id: '7', username: '7' })
+    // 缺 id：用户名补位（requireAuthenticatedActor 同款回退）
+    expect(creatorOfIdentity({ username: 'alice' })).toEqual({ id: 'alice', username: 'alice' })
+    // 两样都取不到：不伪造创建者
+    expect(creatorOfIdentity({ role: 'admin' })).toBeNull()
+    expect(creatorOfIdentity({ id: null, username: '   ' })).toBeNull()
+    expect(creatorOfIdentity(undefined)).toBeNull()
+    expect(creatorOfIdentity(null)).toBeNull()
+    expect(creatorOfIdentity('alice')).toBeNull()
+  })
+
+  it('viewerOfIdentity：超级管理员按角色判；无登录身份＝userId 为 null 且不受约束', () => {
+    expect(viewerOfIdentity({ id: 7, username: 'alice', role: 'admin' })).toEqual({ userId: '7', isSuperAdmin: false })
+    expect(seesAllRules(viewerOfIdentity({ id: 7, username: 'alice', role: 'admin' }))).toBe(false)
+    expect(seesAllRules(viewerOfIdentity({ id: 1, username: 'root', role: 'super_admin' }))).toBe(true)
+    expect(viewerOfIdentity(undefined)).toEqual({ userId: null, isSuperAdmin: false })
+    expect(seesAllRules(viewerOfIdentity(undefined))).toBe(true)
+  })
+
+  it('改删判定：创建者本人放行；他人拒绝；按 id 比不按用户名比；超级管理员放行', () => {
+    expect(canManageRule(own, { userId: '7', isSuperAdmin: false })).toBe(true)
+    expect(canManageRule(own, { userId: '9', isSuperAdmin: false })).toBe(false)
+    // 另一个恰好也叫 alice 的账号（id 不同）：按用户名比会放行，按 id 比必须拒绝——上游用户名可改
+    expect(canManageRule(own, { userId: 'alice', isSuperAdmin: false })).toBe(false)
+    expect(canManageRule(own, { userId: '9', isSuperAdmin: true })).toBe(true)
+  })
+
+  it('历史规则（落盘无创建者字段）与无登录身份的部署：沿用原行为放行', () => {
+    expect(canManageRule(legacy, { userId: '9', isSuperAdmin: false })).toBe(true)
+    // 空串视同没有创建者（不把空串当成一个账号）
+    expect(canManageRule({ ...legacy, createdBy: 'someone', createdById: '' }, { userId: '9', isSuperAdmin: false })).toBe(true)
+    // 无登录身份：即使规则带创建者也放行（只过工作区闸）
+    expect(canManageRule(own, { userId: null, isSuperAdmin: false })).toBe(true)
+  })
+
+  it('列表可见面：普通登录用户只见本人的与历史规则；超级管理员与无登录身份看全部', () => {
+    const theirs: AutomationRule = { ...baseRule, id: 'theirs', createdBy: 'bob', createdById: '9' }
+    const rules = [own, theirs, legacy]
+    const alice = viewerOfIdentity({ id: 7, username: 'alice', role: 'admin' })
+    expect(rules.filter((r) => canSeeRule(r, alice)).map((r) => r.id)).toEqual(['own', 'legacy'])
+    const root = viewerOfIdentity({ id: 1, username: 'root', role: 'super_admin' })
+    expect(rules.filter((r) => canSeeRule(r, root))).toEqual(rules)
+    expect(rules.filter((r) => canSeeRule(r, viewerOfIdentity(undefined)))).toEqual(rules)
   })
 })
 

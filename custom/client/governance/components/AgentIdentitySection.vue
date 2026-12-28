@@ -2,8 +2,10 @@
 <!-- P10 agent 身份与委托链台账（2026-10-04 九源轮）：唯一身份/责任人/工具白名单/
      可撤销凭证/委托链（环检测）/事件流。2026-11-24 数字员工批一：户口五要素
      （能力边界/审计要求）登记与补全、运行时绑定编辑、户口缺口列（判据只在服务端
-     rosterGaps 定义一份，本层按 id 对行显示）。工具白名单与委托白名单已在工具
-     调用前执法；凭证状态与派单门为记录与派单约束。
+     rosterGaps 定义一份，本层按 id 对行显示）。
+     执法口径（2026-12-28，规格 2026-12-27-l063-pending-absorb-landing）：只有绑定了
+     运行档案的身份，工具白名单与它**收到**的委托范围才在工具调用前执法；委托表单可填
+     结构化清单与到期时间（只写自然语言范围的委托不参与执法）。
      数据面 /api/governance/agent-identity*。 -->
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
@@ -16,44 +18,48 @@ const zh = computed(() => String((i18nCtx as { locale?: { value?: string } })?.l
 const T = computed(() => zh.value ? {
   title: 'Agent 身份与委托链', sub: '每个智能体：唯一身份 · 责任人 · 工具白名单 · 可撤销凭证 · 委托链可追溯；户口五要素缺口如实列出',
   colName: '身份', colKind: '类型', colOwner: '责任人', colCreds: '凭证', colDeleg: '委托', colGap: '户口缺口',
-  credActive: (n: number) => `${n} 有效`, credNone: '未登记', delegOut: (n: number) => `${n} 出边`,
+  credActive: (n: number) => `${n} 有效`, credNone: '未登记', delegOut: (n: number) => `${n} 授出`, delegIn: (n: number) => `${n} 收到`,
   gapNone: '齐备',
   refresh: '刷新', register: '登记身份', regName: '身份名', regOwner: '责任人（谁为它负责）', regKind: '类型',
   regAllowlist: '工具白名单（每行一个）', regCan: '能做什么（每行一条）', regCannot: '不做什么（每行一条）',
   regSampling: '审计抽样比例（0–1）', regRetention: '留存天数',
-  delegate: '委托', dlgTo: '目标（身份名或 id）', dlgScope: '范围（如：代表我跑测试）', do: '执行',
+  delegate: '委托', dlgTo: '目标（身份名或 id）', dlgScope: '范围（如：代表我跑测试）',
+  dlgTools: '工具白名单（每行一个；留空＝只写自然语言范围，不参与执法）', dlgExpires: '到期时间（留空＝长期有效）', do: '执行',
   revokeCred: '撤销凭证', revokeDlg: '撤销委托', chain: '委托链', chainEmpty: '无有效委托出边',
   credLabel: '凭证名', addCred: '登记凭证', events: '台账事件（近 50）', empty: '暂无身份登记',
   complete: '补全', edTitle: (name: string) => `补全户口五要素与运行时绑定：${name}`,
   bindAgents: '派单目标绑定（每行一个）', bindMatrix: 'Matrix 账号绑定（每行一个）',
-  bindHint: '绑定为整体替换：两个数组（派单目标与 Matrix 账号）随提交一起发送，留空即解绑——只改一类时另一类也必须带上原值，否则会误删',
+  bindProfiles: '运行档案绑定（每行一个，填运行的档位名）',
+  bindHint: '绑定为整体替换：三个数组（派单目标、Matrix 账号、运行档案）随提交一起发送，留空即解绑——只改一类时另外两类也必须带上原值，否则会误删。运行档案绑定后，该身份的工具白名单与它收到的委托范围才开始在工具调用前执法',
   save: '保存', cancel: '取消',
-  boundary: '边界：工具白名单与委托白名单已在工具调用前执法；凭证状态与生命周期派单门（绑定后）为记录与派单约束，不吊销真实凭证。',
+  boundary: '边界：绑定了运行档案的身份，工具白名单与它收到的委托范围才在工具调用前执法（受托期间两者取交集）；没绑定的身份、凭证状态与生命周期派单门只是记录与派单约束，不吊销真实凭证。',
   fail: '操作失败', kindAgent: 'agent', kindHuman: 'human', kindBot: 'bot', kindService: 'service',
 } : {
   title: 'Agent Identity & Delegation', sub: 'Per agent: unique identity · owner · tool allowlist · revocable credentials · traceable delegation chain; roster gaps listed as-is',
   colName: 'Identity', colKind: 'Kind', colOwner: 'Owner', colCreds: 'Credentials', colDeleg: 'Delegations', colGap: 'Roster gaps',
-  credActive: (n: number) => `${n} active`, credNone: 'none', delegOut: (n: number) => `${n} out`,
+  credActive: (n: number) => `${n} active`, credNone: 'none', delegOut: (n: number) => `${n} granted`, delegIn: (n: number) => `${n} received`,
   gapNone: 'complete',
   refresh: 'Refresh', register: 'Register', regName: 'Name', regOwner: 'Owner (who answers for it)', regKind: 'Kind',
   regAllowlist: 'Tool allowlist (one per line)', regCan: 'Can do (one per line)', regCannot: 'Cannot do (one per line)',
   regSampling: 'Audit sampling (0–1)', regRetention: 'Retention days',
-  delegate: 'Delegate', dlgTo: 'Target (name or id)', dlgScope: 'Scope (e.g. run tests on my behalf)', do: 'Apply',
+  delegate: 'Delegate', dlgTo: 'Target (name or id)', dlgScope: 'Scope (e.g. run tests on my behalf)',
+  dlgTools: 'Tool allowlist (one per line; leave empty for a plain-language scope only, which is not enforced)', dlgExpires: 'Expires (leave empty for no expiry)', do: 'Apply',
   revokeCred: 'Revoke credential', revokeDlg: 'Revoke delegation', chain: 'Delegation chain', chainEmpty: 'No active delegation edges',
   credLabel: 'Credential label', addCred: 'Add credential', events: 'Ledger events (last 50)', empty: 'No identities registered',
   complete: 'Complete', edTitle: (name: string) => `Complete roster & runtime bindings: ${name}`,
   bindAgents: 'Dispatch target bindings (one per line)', bindMatrix: 'Matrix account bindings (one per line)',
-  bindHint: 'Bindings are replaced wholesale: both arrays (dispatch targets and Matrix accounts) are sent together; empty means unbind — when editing only one kind, include the other array\'s current values or they will be removed',
+  bindProfiles: 'Runtime profile bindings (one per line; use the profile name a run uses)',
+  bindHint: 'Bindings are replaced wholesale: all three arrays (dispatch targets, Matrix accounts, runtime profiles) are sent together; empty means unbind — when editing only one kind, include the other arrays\' current values or they will be removed. Only after a runtime profile is bound does the identity\'s tool allowlist, and the delegations it receives, start to be enforced before tool calls',
   save: 'Save', cancel: 'Cancel',
-  boundary: 'Boundary: tool allowlist and delegation allowlist are enforced before tool calls; credential status and the lifecycle dispatch gate (once bound) are records and dispatch constraints — real credentials are not revoked.',
+  boundary: 'Boundary: only identities bound to a runtime profile have their tool allowlist, and the delegations they receive, enforced before tool calls (intersected while a delegation is active); unbound identities, credential status and the lifecycle dispatch gate are records and dispatch constraints only — real credentials are not revoked.',
   fail: 'Operation failed', kindAgent: 'agent', kindHuman: 'human', kindBot: 'bot', kindService: 'service',
 })
 
 interface Cred { kind: string; label: string; status: string }
-interface Deleg { id: string; to: string; scope: string; revokedAt?: number }
+interface Deleg { id: string; to: string; scope: string; toolAllowlist?: string[]; expiresAt?: number; revokedAt?: number }
 interface CapabilityBoundary { can: string[]; cannot: string[] }
 interface AuditRequirement { sampling: number; retentionDays: number; note?: string }
-interface RuntimeBindings { agents?: string[]; matrixAccounts?: string[] }
+interface RuntimeBindings { agents?: string[]; matrixAccounts?: string[]; profiles?: string[] }
 interface Identity {
   id: string; name: string; kind: string; owner: string; toolAllowlist: string[]
   capabilityBoundary?: CapabilityBoundary; auditRequirement?: AuditRequirement
@@ -75,15 +81,16 @@ const chainOf = ref<{ id: string; paths: string[][] } | null>(null)
 const regName = ref(''); const regOwner = ref(''); const regKind = ref('agent')
 const regAllowlist = ref(''); const regCan = ref(''); const regCannot = ref('')
 const regSampling = ref(''); const regRetention = ref('')
-// 委托表单
+// 委托表单：清单留空＝只写自然语言范围（不参与执法）；到期留空＝长期有效
 const dlgFrom = ref(''); const dlgTo = ref(''); const dlgScope = ref('')
+const dlgTools = ref(''); const dlgExpires = ref('')
 // 凭证表单
 const credId = ref(''); const credLabel = ref('')
 // 补全编辑（五要素 + 运行时绑定）
 const editing = ref<{ id: string; name: string } | null>(null)
 const edAllowlist = ref(''); const edCan = ref(''); const edCannot = ref('')
 const edSampling = ref(''); const edRetention = ref('')
-const edAgents = ref(''); const edMatrix = ref('')
+const edAgents = ref(''); const edMatrix = ref(''); const edProfiles = ref('')
 
 async function refresh(): Promise<void> {
   busy.value = true; error.value = ''
@@ -149,18 +156,52 @@ function openEdit(it: Identity): void {
   edRetention.value = it.auditRequirement ? String(it.auditRequirement.retentionDays) : ''
   edAgents.value = (it.runtimeBindings?.agents ?? []).join('\n')
   edMatrix.value = (it.runtimeBindings?.matrixAccounts ?? []).join('\n')
+  edProfiles.value = (it.runtimeBindings?.profiles ?? []).join('\n')
 }
 
 async function submitEdit(): Promise<void> {
   if (!editing.value) return
-  // runtimeBindings 服务端整体替换（不猜合并意图）：两个数组必须一起发，只发一类会误删另一类
+  // runtimeBindings 服务端整体替换（不猜合并意图）：三个数组必须一起发，只发一类会误删另外两类
   const body: Record<string, unknown> = {
     toolAllowlist: lines(edAllowlist.value),
     capabilityBoundary: { can: lines(edCan.value), cannot: lines(edCannot.value) },
     auditRequirement: { sampling: Number(edSampling.value) || 0, retentionDays: Number(edRetention.value) || 0 },
-    runtimeBindings: { agents: lines(edAgents.value), matrixAccounts: lines(edMatrix.value) },
+    runtimeBindings: { agents: lines(edAgents.value), matrixAccounts: lines(edMatrix.value), profiles: lines(edProfiles.value) },
   }
   if (await post(`/api/governance/agent-identity/${editing.value.id}/update`, body)) editing.value = null
+}
+
+/** datetime-local 的值（本地时间）→ 毫秒时间戳；留空或解析不出返回 null（不随请求发出）。 */
+function expiresTs(raw: string): number | null {
+  const v = raw.trim()
+  if (!v) return null
+  const ts = new Date(v).getTime()
+  return Number.isFinite(ts) ? ts : null
+}
+
+async function delegate(): Promise<void> {
+  // 未填的键不随请求发出：服务端对「没给清单」与「空清单」同样按自然语言范围处理，但语义要干净
+  const body: Record<string, unknown> = { to: dlgTo.value, scope: dlgScope.value }
+  const tools = lines(dlgTools.value)
+  if (tools.length) body.toolAllowlist = tools
+  const expiresAt = expiresTs(dlgExpires.value)
+  if (expiresAt !== null) body.expiresAt = expiresAt
+  if (await post(`/api/governance/agent-identity/${dlgFrom.value}/delegate`, body)) {
+    dlgTools.value = ''; dlgExpires.value = ''
+  }
+}
+
+/** 授出与收到都只数活跃的（未撤销、未到期）：两列同口径，过期委托不显示成仍在生效。 */
+function activeDelegations(source: Identity): Deleg[] {
+  const now = Date.now()
+  return source.delegations.filter((d) => !d.revokedAt && (!d.expiresAt || d.expiresAt > now))
+}
+function grantedCount(it: Identity): number { return activeDelegations(it).length }
+/** 某身份当前收到的委托条数（未撤销未过期；历史行的 to 可能存名字）。约束受托方的是这一侧；
+ *  口径与服务端入向并集函数一致（含授给自己的）。 */
+function receivedCount(it: Identity): number {
+  return identities.value
+    .reduce((n, g) => n + activeDelegations(g).filter((d) => d.to === it.id || d.to === it.name).length, 0)
 }
 
 const nameById = computed(() => {
@@ -216,7 +257,7 @@ onMounted(() => void refresh())
               <span v-else class="ai__dim">{{ T.credNone }}</span>
             </td>
             <td>
-              {{ T.delegOut(it.delegations.filter(d => !d.revokedAt).length) }}
+              <span :data-testid="`gov-ai-deleg-${it.name}`">{{ T.delegOut(grantedCount(it)) }} · {{ T.delegIn(receivedCount(it)) }}</span>
               <button v-for="d in it.delegations.filter(d => !d.revokedAt)" :key="d.id"
                 type="button" class="ai__mini" :title="`${T.revokeDlg}：${d.id}`"
                 @click="post(`/api/governance/agent-identity/${it.id}/delegation/${d.id}/revoke`, {})">✕ {{ d.id }}</button>
@@ -254,6 +295,7 @@ onMounted(() => void refresh())
       <div class="ai__form">
         <textarea v-model="edAgents" :placeholder="T.bindAgents" data-testid="gov-ai-ed-agents" rows="2" />
         <textarea v-model="edMatrix" :placeholder="T.bindMatrix" data-testid="gov-ai-ed-matrix" rows="2" />
+        <textarea v-model="edProfiles" :placeholder="T.bindProfiles" data-testid="gov-ai-ed-profiles" rows="2" />
       </div>
       <p class="ai__dim ai__bindhint">{{ T.bindHint }}</p>
       <div class="ai__form">
@@ -281,10 +323,12 @@ onMounted(() => void refresh())
         <button type="button" data-testid="gov-ai-reg-do" @click="register()">{{ T.register }}</button>
       </div>
       <div class="ai__form">
-        <input v-model="dlgFrom" placeholder="aid-001" />
-        <input v-model="dlgTo" :placeholder="T.dlgTo" />
-        <input v-model="dlgScope" :placeholder="T.dlgScope" />
-        <button type="button" data-testid="gov-ai-dlg-do" @click="post(`/api/governance/agent-identity/${dlgFrom}/delegate`, { to: dlgTo, scope: dlgScope })">{{ T.delegate }}</button>
+        <input v-model="dlgFrom" placeholder="aid-001" data-testid="gov-ai-dlg-from" />
+        <input v-model="dlgTo" :placeholder="T.dlgTo" data-testid="gov-ai-dlg-to" />
+        <input v-model="dlgScope" :placeholder="T.dlgScope" data-testid="gov-ai-dlg-scope" />
+        <textarea v-model="dlgTools" :placeholder="T.dlgTools" data-testid="gov-ai-dlg-tools" rows="2" />
+        <input v-model="dlgExpires" type="datetime-local" :placeholder="T.dlgExpires" data-testid="gov-ai-dlg-expires" :title="T.dlgExpires" />
+        <button type="button" data-testid="gov-ai-dlg-do" @click="delegate()">{{ T.delegate }}</button>
       </div>
       <div class="ai__form">
         <input v-model="credId" placeholder="aid-001" />

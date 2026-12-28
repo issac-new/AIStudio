@@ -778,6 +778,8 @@ router.post('/matrix-offboard', async (ctx) => {
 
 // ── P10 agent 身份与委托链台账（2026-10-04 九源轮）──
 // 台账层：登记/委托/撤销/链查询/事件流；不接线鉴权（网关/JWT 面不动）。
+// 工具白名单与收到的委托范围经执法门生效，且只对绑定了运行档案的身份生效
+// （runtimeBindings.profiles，2026-12-28，规格 2026-12-27-l063-pending-absorb-landing）。
 import {
   listIdentities, registerIdentity, updateIdentity, addCredential, revokeCredential,
   delegate, revokeDelegation, activeDelegationChain, listEvents,
@@ -891,6 +893,8 @@ router.post('/agent-identity/:id/credential/revoke', async (ctx) => {
   ctx.body = res
 })
 
+// 委托：toolAllowlist 须落在受托方自身工具白名单内（校验在域层 delegate()）；不合规回 400 并在
+// problems 里点名超出的工具——界面读的就是 problems 这个键（AgentIdentitySection.vue 的 post()）。
 router.post('/agent-identity/:id/delegate', async (ctx) => {
   if (superAdminDenied(ctx)) return  // 写面与 registry/matrix 写端点同闸（24h 审查补）
   const b = (ctx.request.body ?? {}) as Record<string, unknown>

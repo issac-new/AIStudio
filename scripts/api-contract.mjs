@@ -41,6 +41,11 @@ const CONSUMER_ROOTS = [
   { id: 'agent-runtime', dir: 'runtime' },
 ]
 const CONSUMER_EXTS = new Set(['.ts', '.mts', '.mjs', '.js', '.py', '.vue'])
+/** 消费者扫描里不扫的文件（按根内相对路径）：提供方的路由表不是消费方。
+ *  智能体网关自己的端点清单（runtime/gateway/platforms/api_server.py 的能力表与路由表）随运行时镜像
+ *  进入扫描面后，17 条 /api/ 字面量被判成「调用了 Studio 没有的接口」，把两项只许减的读数顶了上去
+ *  （吸收总账 P362，2026-12-27）。排除只认「根＋根内相对路径」，别的根下同名文件照扫。 */
+const CONSUMER_EXCLUDES = { 'agent-runtime': new Set(['gateway/platforms/api_server.py']) }
 /**
  * 补充登记种子：模块导出里取不到实例的路由器挂载（覆盖账的声明正本；registry.supplements
  * 初建账从这里取，之后随登记走）。mount 键必须与枚举器观察到的 `文件相对仓根#挂载表达式`
@@ -283,7 +288,10 @@ export function scanConsumers(provKeys, roots = CONSUMER_ROOTS) {
   let unmatchedCount = 0
   for (const { id, dir } of roots) {
     // roots 的 dir 可为绝对路径（测试注入临时目录）；仓相对路径按 ROOT 解析。
-    const files = listSourceFiles(isAbsolute(dir) ? dir : join(ROOT, dir))
+    const baseDir = isAbsolute(dir) ? dir : join(ROOT, dir)
+    const excluded = CONSUMER_EXCLUDES[id] ?? new Set()
+    const files = listSourceFiles(baseDir)
+      .filter((f) => !excluded.has(relative(baseDir, f).split('\\').join('/')))
     const byEndpoint = new Map()
     const unmatched = new Map()
     let unresolved = 0

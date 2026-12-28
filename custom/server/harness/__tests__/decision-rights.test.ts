@@ -18,6 +18,7 @@ import {
   type DecisionRightsReport,
 } from '../decision-rights'
 import { modeDecision, type PermissionMode, type ToolCategory } from '../../permmodes/permission-modes'
+import { IDENTITY_LEDGER_FAIL_OPEN_ENV } from '../../toolpipeline/enforce-gate'
 import { SESSION_PERMISSION_MODES } from '../../permmodes/session-mode-store'
 import type { AgentIdentity, DelegationRecord } from '../../agentidentity/agent-identity'
 import type { ResponsibilityCard } from '../../agentidentity/responsibility'
@@ -122,7 +123,7 @@ describe('判断权地图：各节取数', () => {
     expect(row(on, 'hard-boundaries', 'hard:sandbox-terminal-unavailable').boundary).toContain('container')
   })
 
-  it('身份白名单：声明了清单的身份逐个成行并带责任人，另加一行总览', () => {
+  it('身份白名单：声明了清单的身份逐个成行并带责任人，另加总览与台账可读性两行；未绑定档案如实标未参与', () => {
     const report = buildDecisionRights(input({
       identities: [
         identity({ id: 'aid-1', name: '记账助手', owner: '张三', toolAllowlist: ['read_file', 'write_file'] }),
@@ -131,10 +132,58 @@ describe('判断权地图：各节取数', () => {
     }))
     const s = section(report, 'identity')
     expect(s.available).toBe(true)
-    expect(s.rows.map((r) => r.id)).toEqual(['identity:aid-1', 'identity:summary'])
-    expect(s.rows[0]).toMatchObject({ subject: '身份白名单 记账助手', decider: 'policy', decision: 'allowlist', owner: '张三', rules: ['identity-tool-denied'] })
-    expect(s.rows[0].boundary).toContain('工具白名单 2 项')
+    expect(s.rows.map((r) => r.id)).toEqual(['identity:aid-1', 'identity:summary', 'identity:ledger'])
+    expect(s.rows[0]).toMatchObject({ subject: '身份白名单 记账助手', decider: 'policy', decision: 'allowlist', owner: '张三', rules: ['identity-tool-denied'], active: false })
+    expect(s.rows[0].boundary).toBe('工具白名单 2 项；未绑定运行档案，本行暂不生效')
     expect(s.rows[1].rules).toEqual(['identity-pass'])
+    expect(s.rows[2]).toMatchObject({
+      subject: '身份台账可读性', decider: 'policy', decision: 'deny', rules: ['identity-ledger-unavailable'],
+      boundary: '台账文件损坏或不可读时默认拒绝工具调用',
+    })
+  })
+
+  it('受托方一行显示收到委托范围；委托方不把自己授出的清单显示成对自己的约束（吸收总账 P284）', () => {
+    const delegation: DelegationRecord = {
+      id: 'did-1', from: 'aid-1', to: 'aid-2', scope: '代为读取', toolAllowlist: ['read_file'], grantedAt: NOW - 1000, grantedBy: '张三',
+    }
+    const report = buildDecisionRights(input({
+      identities: [
+        identity({ id: 'aid-1', name: '委托方', owner: '张三', toolAllowlist: ['read_file', 'write_file'], delegations: [delegation] }),
+        identity({ id: 'aid-2', name: '受托方', owner: '张三', toolAllowlist: ['read_file', 'write_file'] }),
+      ],
+    }))
+    const grantor = row(report, 'identity', 'identity:aid-1')
+    const grantee = row(report, 'identity', 'identity:aid-2')
+    expect(grantor.boundary).toBe('工具白名单 2 项；未绑定运行档案，本行暂不生效')
+    expect(grantor.boundary).not.toContain('委托范围')
+    expect(grantee.boundary).toBe('工具白名单 2 项；收到委托范围 1 项（受托期间与自身白名单取交集）；未绑定运行档案，本行暂不生效')
+  })
+
+  it('绑定运行档案的身份行标参与；逃生门开启时台账可读性行改写为放行并留痕', () => {
+    const bound = buildDecisionRights(input({
+      identities: [identity({ toolAllowlist: ['read_file'], runtimeBindings: { profiles: ['p-main'] } })],
+    }))
+    expect(row(bound, 'identity', 'identity:aid-1')).toMatchObject({ boundary: '工具白名单 1 项', active: true })
+    const escape = buildDecisionRights(input({
+      identities: [identity({ toolAllowlist: ['read_file'] })],
+      env: { [IDENTITY_LEDGER_FAIL_OPEN_ENV]: '1' },
+    }))
+    expect(row(escape, 'identity', 'identity:ledger').boundary).toBe(`台账不可读时放行并留痕（${IDENTITY_LEDGER_FAIL_OPEN_ENV}=1，仅修复期间临时使用）`)
+  })
+
+  it('只写自然语言范围、已撤销、已过期的委托不算收到的委托范围', () => {
+    const base = { id: 'did-1', from: 'aid-1', to: 'aid-2', scope: '代为执行', grantedAt: NOW - 1000, grantedBy: '张三' }
+    const build = (delegations: DelegationRecord[]) => buildDecisionRights(input({
+      identities: [
+        identity({ id: 'aid-1', name: '委托方', owner: '张三', toolAllowlist: ['read_file'], delegations }),
+        identity({ id: 'aid-2', name: '受托方', owner: '张三', toolAllowlist: ['read_file'] }),
+      ],
+    }))
+    const boundaryOf = (report: ReturnType<typeof buildDecisionRights>) => row(report, 'identity', 'identity:aid-2').boundary
+    expect(boundaryOf(build([{ ...base }]))).not.toContain('委托范围') // 只有自然语言范围
+    expect(boundaryOf(build([{ ...base, toolAllowlist: ['read_file'], revokedAt: NOW - 500 }]))).not.toContain('委托范围')
+    expect(boundaryOf(build([{ ...base, toolAllowlist: ['read_file'], expiresAt: NOW - 500 }]))).not.toContain('委托范围')
+    expect(boundaryOf(build([{ ...base, toolAllowlist: ['read_file'] }]))).toContain('收到委托范围 1 项')
   })
 
   it('网络名单：白名单列「只放行」，黑名单列「拒绝」，都没配就不列', () => {
@@ -459,8 +508,11 @@ const EN_SHAPES: Array<[string, Partial<DecisionRightsInput>]> = [
   ['沙箱根配了但没有隔离证明', { env: { HERMES_TOOL_SANDBOX_ROOTS: '/work', HERMES_TOOL_OS_SANDBOX_PROOF: ' ' } }],
   ['沙箱根没配', { env: { HERMES_TOOL_SANDBOX_ROOTS: '', HERMES_TOOL_OS_SANDBOX_PROOF: 'container' } }],
   ['身份声明了白名单', { identities: [asciiIdentity({ toolAllowlist: ['read_file', 'write_file'] })] }],
-  ['身份声明了白名单且带委托范围', { identities: [asciiIdentity({ toolAllowlist: ['read_file'], delegations: [asciiDelegation()] })] }],
-  ['身份只带委托范围', { identities: [asciiIdentity({ delegations: [asciiDelegation()] })] }],
+  // 委托记录存在委托方（eve）名下、to 指向 alice：alice 是受托方，收到委托范围
+  ['身份声明了白名单且收到委托范围', { identities: [asciiIdentity({ id: 'aid-a2', name: 'eve', delegations: [asciiDelegation()] }), asciiIdentity({ toolAllowlist: ['read_file'] })] }],
+  ['身份只收到委托范围', { identities: [asciiIdentity({ id: 'aid-a2', name: 'eve', delegations: [asciiDelegation()] }), asciiIdentity({ toolAllowlist: [] })] }],
+  ['身份已绑定运行档案', { identities: [asciiIdentity({ toolAllowlist: ['read_file'], runtimeBindings: { profiles: ['p-main'] } })] }],
+  ['身份台账逃生门开', { identities: [asciiIdentity({ toolAllowlist: ['read_file'] })], env: { [IDENTITY_LEDGER_FAIL_OPEN_ENV]: '1' } }],
   ['身份没声明', { identities: [asciiIdentity()] }],
   ['网络名单没配', { env: { HERMES_BROWSER_ALLOWLIST: '', HERMES_BROWSER_DENYLIST: ' , ' } }],
   ['网络只配白名单', { env: { HERMES_BROWSER_ALLOWLIST: 'a.com, b.com' } }],
@@ -606,16 +658,17 @@ describe('判断权地图：英文回包', () => {
   it('带数量与名单的句子：英文按数量变形，名单用逗号、分句用分号', () => {
     const one = buildDecisionRights(asciiInput({ identities: [asciiIdentity({ toolAllowlist: ['read_file'] })] }))
     expect(row(one, 'identity', 'identity:summary').decision).toBe('1 identity declares an allowlist')
-    expect(row(one, 'identity', 'identity:aid-a1').boundary).toBe('Tool allowlist of 1 entry')
+    expect(row(one, 'identity', 'identity:aid-a1').boundary).toBe('Tool allowlist of 1 entry; no runtime profile bound, so this row is not in effect')
+    // eve 持有授出记录（to 指向 alice）：alice 收到 2 项，eve 自己不因授出被收窄
     const many = buildDecisionRights(asciiInput({
       identities: [
-        asciiIdentity({ toolAllowlist: ['read_file', 'write_file'], delegations: [asciiDelegation()] }),
-        asciiIdentity({ id: 'aid-a2', name: 'eve', toolAllowlist: ['read_file'], delegations: [asciiDelegation({ toolAllowlist: ['terminal_exec'] })] }),
+        asciiIdentity({ toolAllowlist: ['read_file', 'write_file'] }),
+        asciiIdentity({ id: 'aid-a2', name: 'eve', toolAllowlist: ['read_file'], delegations: [asciiDelegation()] }),
       ],
     }))
     expect(row(many, 'identity', 'identity:summary').decision).toBe('2 identities declare an allowlist')
-    expect(row(many, 'identity', 'identity:aid-a1').boundary).toBe('Tool allowlist of 2 entries, plus a delegated scope of 2 entries (a delegation can only narrow it)')
-    expect(row(many, 'identity', 'identity:aid-a2').boundary).toBe('Tool allowlist of 1 entry, plus a delegated scope of 1 entry (a delegation can only narrow it)')
+    expect(row(many, 'identity', 'identity:aid-a1').boundary).toBe('Tool allowlist of 2 entries; received delegation scope of 2 entries (intersected with the allowlist while the delegation is active); no runtime profile bound, so this row is not in effect')
+    expect(row(many, 'identity', 'identity:aid-a2').boundary).toBe('Tool allowlist of 1 entry; no runtime profile bound, so this row is not in effect')
 
     const policy = buildDecisionRights(asciiInput({ policy: asciiSnapshot() }))
     expect(row(policy, 'tool-policy', 'policy:ask-git-push').boundary).toBe('Tools: git; Categories: exec; Users: u-1; Profiles: dev; Arguments match /git\\s+push/')
@@ -716,7 +769,11 @@ describe('判断权地图：英文回包', () => {
       problems: { master: '总闸读取失败：磁盘不可读' },
     }))
     expect(section(report, 'master')).toMatchObject({ available: false, problem: '总闸读取失败：磁盘不可读' })
-    expect(section(report, 'identity').rows[0]).toMatchObject({ subject: 'Identity allowlist: 记账助手', boundary: 'Tool allowlist of 2 entries', owner: '张三' })
+    expect(section(report, 'identity').rows[0]).toMatchObject({
+      subject: 'Identity allowlist: 记账助手',
+      boundary: 'Tool allowlist of 2 entries; no runtime profile bound, so this row is not in effect',
+      owner: '张三',
+    })
     expect(section(report, 'tool-policy').source).toBe('Deployment-side policy file /tmp/策略.json')
     expect(row(report, 'tool-policy', 'policy:ask-git-push')).toMatchObject({
       subject: '推送先审', owner: '李四', decision: 'require_approval', escalation: 'A retry after approval is allowed (one ticket, one execution)',

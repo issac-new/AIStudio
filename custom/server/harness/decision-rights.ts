@@ -10,13 +10,13 @@
 // 停手条件、路径、别的模块的错误原文）不进表，按录入时的语言原样进回包。
 
 import type { ManagedSettings } from '../managedsettings/managed-settings'
-import { activeDelegationToolAllowlist, type AgentIdentity } from '../agentidentity/agent-identity'
+import { incomingDelegationToolAllowlists, type AgentIdentity } from '../agentidentity/agent-identity'
 import type { PolicySnapshot, ToolPolicyRuleMatch } from '../toolpolicy/tool-policy'
 import type { AutonomyLadderEntry } from '../autonomyladder/autonomy-ladder'
 import { SESSION_PERMISSION_MODES } from '../permmodes/session-mode-store'
 import { modeDecision, type PermissionMode, type ToolCategory } from '../permmodes/permission-modes'
 import { tierFromAl } from '../autonomygov/rules'
-import { APPROVAL_CLASS_RULES } from '../toolpipeline/enforce-gate'
+import { APPROVAL_CLASS_RULES, IDENTITY_LEDGER_FAIL_OPEN_ENV } from '../toolpipeline/enforce-gate'
 import { listLadder } from '../autonomyladder/autonomy-ladder'
 import { listIdentities } from '../agentidentity/agent-identity'
 import { loadManagedSettings } from '../managedsettings/managed-settings'
@@ -104,6 +104,7 @@ export const DECISION_RIGHTS_RULE_IDS: readonly string[] = [
   'sandbox-network',
   'budget-exceeded',
   'budget-policy-unavailable',
+  'identity-ledger-unavailable',
   'policy-error',
   'policy-deny',
   'policy-strict-default',
@@ -187,15 +188,26 @@ const zhText = {
     },
   },
   identity: {
-    source: 'agentidentity 工具白名单与委托；执法门策略链 0',
+    source: 'agentidentity 工具白名单与收到的委托；执法门策略链 0',
     note: '没有身份声明工具白名单（未登记不等于已治理）',
     subject: (name: string) => `身份白名单 ${name}`,
-    boundary: (count: number, delegated: number) => `工具白名单 ${count} 项${delegated ? `，另有委托范围 ${delegated} 项（委托只能收窄）` : ''}`,
-    escalation: '清单外的调用被拒：登记该工具，或由属主调整白名单与委托范围',
+    // 收到的委托范围才约束这个身份；它授出的清单不显示成对自己的约束（吸收总账 P284）
+    boundary: (count: number, received: number, bound: boolean) => [
+      count ? `工具白名单 ${count} 项` : '',
+      received ? `收到委托范围 ${received} 项（受托期间与自身白名单取交集）` : '',
+      bound ? '' : '未绑定运行档案，本行暂不生效',
+    ].filter(Boolean).join('；'),
+    escalation: '清单外的调用被拒：登记该工具，或由属主调整白名单；收到的委托范围由委托方调整或撤销',
     summary: {
       subject: '身份白名单总览',
       decision: (count: number) => `${count} 个身份声明了清单`,
       boundary: '清单内的调用继续走后面的策略、阶梯与权限档',
+    },
+    ledger: {
+      subject: '身份台账可读性',
+      boundaryClosed: '台账文件损坏或不可读时默认拒绝工具调用',
+      boundaryOpen: (envName: string) => `台账不可读时放行并留痕（${envName}=1，仅修复期间临时使用）`,
+      escalation: '修复或恢复 agent-identity 的 identities.json',
     },
   },
   network: {
@@ -374,15 +386,26 @@ const enText: DecisionRightsText = {
     },
   },
   identity: {
-    source: 'agentidentity tool allowlists and delegations; enforcement gate policy chain 0',
+    source: 'agentidentity tool allowlists and received delegations; enforcement gate policy chain 0',
     note: 'No identity declares a tool allowlist (not registered does not mean governed)',
     subject: (name) => `Identity allowlist: ${name}`,
-    boundary: (count, delegated) => `Tool allowlist of ${enCount(count, 'entry', 'entries')}${delegated ? `, plus a delegated scope of ${enCount(delegated, 'entry', 'entries')} (a delegation can only narrow it)` : ''}`,
-    escalation: 'Calls outside the list are denied: register the tool, or have the owner adjust the allowlist and delegated scope',
+    // 半角标点：英文文案守门不许出现中文与全角标点
+    boundary: (count, received, bound) => [
+      count ? `Tool allowlist of ${enCount(count, 'entry', 'entries')}` : '',
+      received ? `received delegation scope of ${enCount(received, 'entry', 'entries')} (intersected with the allowlist while the delegation is active)` : '',
+      bound ? '' : 'no runtime profile bound, so this row is not in effect',
+    ].filter(Boolean).join('; '),
+    escalation: 'Calls outside the list are denied: register the tool, or have the owner adjust the allowlist; a received delegation scope is changed or revoked by its grantor',
     summary: {
       subject: 'Identity allowlist overview',
       decision: (count) => `${enCount(count, 'identity', 'identities')} ${count === 1 ? 'declares' : 'declare'} an allowlist`,
       boundary: 'Calls inside the list continue to the policy, the ladder and the permission mode',
+    },
+    ledger: {
+      subject: 'Identity ledger readability',
+      boundaryClosed: 'Tool calls are denied by default when the ledger file is corrupt or unreadable',
+      boundaryOpen: (envName) => `An unreadable ledger allows calls and leaves a trace (${envName}=1; temporary, only while repairing)`,
+      escalation: 'Repair or restore agent-identity identities.json',
     },
   },
   network: {
@@ -614,19 +637,24 @@ function hardBoundarySection(input: DecisionRightsInput, t: DecisionRightsText):
 function identitySection(input: DecisionRightsInput, t: DecisionRightsText): DecisionRightsSection {
   const base = { id: 'identity', order: 3, source: t.identity.source }
   if (input.problems?.identities) return { ...base, available: false, problem: input.problems.identities, rows: [] }
-  const declared = input.identities.filter((i) => i.toolAllowlist.length > 0 || activeDelegationToolAllowlist(i).length > 0)
+  // 约束一个身份的是它**收到**的委托；授出的清单只约束受托方（吸收总账 P284）
+  const incoming = incomingDelegationToolAllowlists(input.identities, input.now)
+  const declared = input.identities.filter((i) => i.toolAllowlist.length > 0 || (incoming.get(i.id)?.length ?? 0) > 0)
   if (!declared.length) return { ...base, available: false, note: t.identity.note, rows: [] }
   const rows: DecisionRightRow[] = declared.map((i) => {
-    const delegated = activeDelegationToolAllowlist(i).length
+    const received = incoming.get(i.id)?.length ?? 0
+    // 只有绑定了运行档案的身份才参与裁决；没绑定的如实标未参与
+    const bound = (i.runtimeBindings?.profiles ?? []).length > 0
     return {
       id: `identity:${i.id}`,
       subject: t.identity.subject(i.name),
       decider: 'policy',
       decision: 'allowlist',
-      boundary: t.identity.boundary(i.toolAllowlist.length, delegated),
+      boundary: t.identity.boundary(i.toolAllowlist.length, received, bound),
       escalation: t.identity.escalation,
       owner: i.owner,
       rules: ['identity-tool-denied'],
+      active: bound,
     }
   })
   rows.push({
@@ -636,6 +664,17 @@ function identitySection(input: DecisionRightsInput, t: DecisionRightsText): Dec
     decision: t.identity.summary.decision(declared.length),
     boundary: t.identity.summary.boundary,
     rules: ['identity-pass'],
+  })
+  rows.push({
+    id: 'identity:ledger',
+    subject: t.identity.ledger.subject,
+    decider: 'policy',
+    decision: 'deny',
+    boundary: input.env[IDENTITY_LEDGER_FAIL_OPEN_ENV] === '1'
+      ? t.identity.ledger.boundaryOpen(IDENTITY_LEDGER_FAIL_OPEN_ENV)
+      : t.identity.ledger.boundaryClosed,
+    escalation: t.identity.ledger.escalation,
+    rules: ['identity-ledger-unavailable'],
   })
   return { ...base, available: true, rows }
 }

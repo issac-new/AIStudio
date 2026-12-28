@@ -10448,7 +10448,7 @@
     }
   ],
   "consumers": {
-    "unresolvedCount": 238,
+    "unresolvedCount": 240,
     "unmatchedCount": 24,
     "declared": [
       {
@@ -12368,50 +12368,50 @@
         ],
         "unmatched": [
           {
-            "path": "/api/harness/obs-signals（run-trace v1.1 聚合）",
+            "path": "/api/harness/obs-signals（run-trace v1.1 聚合）；读不到行带证据状态与原因码，不画零值",
             "refs": [
-              "simharness/mux/mx-report-gen.py:3289"
+              "simharness/mux/mx-report-gen.py:3323"
             ]
           },
           {
             "path": "/api/harness/obs-alerts；四类=成本/延迟/错误率/质量",
             "refs": [
-              "simharness/mux/mx-report-gen.py:3291"
+              "simharness/mux/mx-report-gen.py:3325"
             ]
           },
           {
             "path": "/api/review/gov/metrics；审批绑定 head commit，Agent 审批不计名额",
             "refs": [
-              "simharness/mux/mx-report-gen.py:3295"
+              "simharness/mux/mx-report-gen.py:3329"
             ]
           },
           {
             "path": "/api/harness/workbench/overview；探测证据只来自 Eval Studio 真实运行",
             "refs": [
-              "simharness/mux/mx-report-gen.py:3300"
+              "simharness/mux/mx-report-gen.py:3334"
             ]
           },
           {
             "path": "/api/harness/handoff",
             "refs": [
-              "simharness/tests/capability-probes.test.ts:166"
+              "simharness/tests/capability-probes.test.ts:183"
             ]
           },
           {
             "path": "/api/harness/workbench",
             "refs": [
-              "simharness/tests/capability-probes.test.ts:167"
+              "simharness/tests/capability-probes.test.ts:184"
             ]
           },
           {
             "path": "/api/harness/trust",
             "refs": [
-              "simharness/tests/capability-probes.test.ts:168"
+              "simharness/tests/capability-probes.test.ts:185"
             ]
           }
         ],
         "readings": {
-          "unresolvedMethods": 13,
+          "unresolvedMethods": 15,
           "unmatchedLiterals": 7,
           "templateLiterals": 19
         }
@@ -12439,5 +12439,5 @@
     "breaking": [],
     "releasedTag": "v1.0.32-overlay"
   },
-  "generatedAt": "2026-12-25T03:06:17.779Z"
+  "generatedAt": "2026-12-27T23:53:59.529Z"
 }

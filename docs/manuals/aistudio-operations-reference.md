@@ -338,8 +338,9 @@ npm run serve
 | `GRAPH_ENGINE` | `legacy`、`shadow`、`on`，未知值回落 legacy；详见第 8 节 | `custom/server/loop/graph/graph-assembly.ts:35-44` |
 | `GRAPH_JUDGE_BASE_URL` / `GRAPH_JUDGE_MODEL` / `GRAPH_JUDGE_PROTOCOL` / `GRAPH_JUDGE_API_KEY` | 会话摩擦分析请模型用的通道。生成端读这四个变量（`GRAPH_JUDGE_PROTOCOL` 只有 `anthropic` 走 messages 协议，其余按 openai）；评审端复用评测的 `EVAL_JUDGE_BASE_URL` 与 `EVAL_JUDGE_MODEL`，两端模型身份相同时评审不成立，分析停在草稿。密钥只进请求头，不进存档、日志和错误体。另有 `FRICTION_MAX_INPUT_CHARS`（默认 20000，上限 60000）与 `FRICTION_MODEL_TIMEOUT_MS`（默认 30000，允许 1000 到 120000）；单次分析的会话数与轮数上限（3 个会话、60 轮）不提供环境变量 | `custom/server/friction/config.ts:1-3,33-57`、`custom/server/friction/review.ts:101-103` |
 | `CHAT_BRIDGE_*` | chat bridge 开关、Matrix 凭据、| 默认不启用 | `custom/server/matrix/chat-bridge.ts:17-22,534-556` |
-| `HERMES_TOOL_ENFORCE` | 默认开：未设或 `=1` 都执法，显式 `=0` 才关闭；托管设置里 `toolEnforceLocked` 锁定后环境变量也改不了。策略文件缺席时回落仓内默认策略包，不是无配置裸放 | `custom/server/toolpipeline/enforce-gate.ts:21-24,285-291` |
-| `HERMES_TOOL_ENFORCE_STRICT` | `=1` 时无任何策略配置或裁决面异常都 fail-closed；默认不开启，异常时 fail-open。已生效的声明式策略或身份白名单不算「无策略」 | `custom/server/toolpipeline/enforce-gate.ts:27-32,471-478,748-755` |
+| `HERMES_TOOL_ENFORCE` | 默认开：未设或 `=1` 都执法，显式 `=0` 才关闭；托管设置里 `toolEnforceLocked` 锁定后环境变量也改不了。策略文件缺席时回落仓内默认策略包，不是无配置裸放 | `custom/server/toolpipeline/enforce-gate.ts:21-25,290-296` |
+| `HERMES_TOOL_ENFORCE_STRICT` | `=1` 时无任何策略配置或裁决面异常都 fail-closed；默认不开启，异常时 fail-open。已生效的声明式策略或身份白名单不算「无策略」 | `custom/server/toolpipeline/enforce-gate.ts:27-32,477-484,830-837` |
+| `HERMES_TOOL_ENFORCE_IDENTITY_FAIL_OPEN` | `=1` 时身份台账不可读放行并留痕；默认不开，台账不可读即拒（规则 `identity-ledger-unavailable`）。只在修复台账期间临时使用，严格模式开启时不生效 | `custom/server/toolpipeline/enforce-gate.ts:679,784-812` |
 | `AISTUDIO_LOCAL_OPERATOR` | 没有登录态的单机部署里的操作人名。设了它，需要人署名的写入口（人工审批、电脑操作的接管与交还、场景准入签署、FDE 内部自评等）才认得操作人；不设又没有登录态时这些入口返回 401（`authenticated_actor_required`） | `custom/server/approval-inbox/human-gate.ts:33-56` |
 | `IDE_CUA_POLICY_FILE` / `IDE_CUA_CONTROL_FILE` / `IDE_CUA_CONTROL_AUDIT` | 电脑操作的会话开关文件、控制态文件与接管审计文件的路径。默认在仓根 `runtime/` 下的 `ide-cua.json`、`ide-cua-control.json`、`ide-cua-control.jsonl`，三个都不入库；开关文件不存在、读不出或坏掉时按“没有会话开启”处理 | `custom/server/cua/policy.ts:32-48,65-67`、`custom/server/cua/control.ts:65-76` |
 | `HUMAN_GATE_DECIDER_ROLES` | 逗号分隔的裁决角色白名单；未配置不校验角色 | `custom/server/approval-inbox/human-gate.ts:354-364` |

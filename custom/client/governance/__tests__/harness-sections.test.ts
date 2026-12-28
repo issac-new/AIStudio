@@ -168,11 +168,11 @@ vi.mock('@/custom/governance/api/harness', () => ({
       ], gaps: ['评测回归门：尚未接入常用 profile'], actions: ['把 L3 eval-regression 纳入常用 profile'] },
       { key: 'permissions', status: 'partial', score: 60, checks: [
         { key: 'enforce', label: '执行层强制', status: 'yes', evidence: '执法门已接线', critical: true },
-        { key: 'identity', label: '按发起用户鉴权', status: 'no', evidence: '裁决只看 profile', critical: true },
+        { key: 'identity', label: '按运行档案绑定鉴权', status: 'no', evidence: '执行门已装配，但没有身份绑定运行档案', critical: true },
         { key: 'scope', label: '审批带范围', status: 'no', evidence: '缺 scope/expiresAt', critical: true },
         { key: 'allowAudit', label: '放行可审计', status: 'no', evidence: '放行不落账', critical: true },
         { key: 'approvals', label: '审批记录', status: 'yes', evidence: '20 条' },
-      ], gaps: ['按发起用户鉴权：裁决只看 profile'], actions: ['把 userId 接进 enforce-gate 裁决'] },
+      ], gaps: ['按运行档案绑定鉴权：没有身份绑定运行档案'], actions: ['在「Agent 身份与委托链」为身份补全运行档案绑定'] },
       { key: 'observability', status: 'covered', score: 80, checks: [
         { key: 'audit', label: '逐工具审计', status: 'yes', evidence: '120 条', critical: true },
         { key: 'duration', label: '耗时', status: 'yes', evidence: '100%' },
@@ -343,8 +343,8 @@ describe('驾驭工程四 Section 挂载渲染', () => {
     }
     expect(w.find('[data-testid="harness-nine-layer-tools"]').classes()).toContain('nl__layer--covered')
     expect(w.find('[data-testid="harness-nine-layer-permissions"]').classes()).toContain('nl__layer--partial')
-    expect(w.find('[data-testid="harness-nine-check-permissions-identity"]').text()).toContain('裁决只看 profile')
-    expect(w.find('[data-testid="harness-nine-layer-permissions"]').text()).toContain('把 userId 接进 enforce-gate 裁决')
+    expect(w.find('[data-testid="harness-nine-check-permissions-identity"]').text()).toContain('没有身份绑定运行档案')
+    expect(w.find('[data-testid="harness-nine-layer-permissions"]').text()).toContain('为身份补全运行档案绑定')
     expect(w.find('[data-testid="harness-nine-summary"]').text()).toContain('4')
     expect(w.find('[data-testid="harness-nine-note"]').text()).toContain('不是认证')
   })

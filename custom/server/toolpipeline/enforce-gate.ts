@@ -21,8 +21,8 @@
  * 总闸（D1 2026-11-05 权限最小化批起）：默认开——HERMES_TOOL_ENFORCE 未设或 =1 即执法，
  * 显式 =0 关闭（逃生门）；managed-settings 的 toolEnforceLocked 可锁死（env 也改不了）。
  * 默认开的底气=策略文件缺席时回落仓内默认策略包（policy-store builtin-default，
- * 红线基线随仓分发），而非无配置裸放。内部任何异常 fail-open；每次拒绝发 govbus
- * security/high 事件留痕。
+ * 红线基线随仓分发），而非无配置裸放。内部异常 fail-open，唯一例外是身份台账不可读
+ * 默认拒（2026-12-28，见 identityOfProfile）；每次拒绝发 govbus security/high 事件留痕。
  *
  * strict 可选姿态（2026-10-21 AGT 吸收轮 F，用户裁定「全做」）：HERMES_TOOL_ENFORCE_STRICT=1
  * 时把失败语义翻转为 fail-closed——无任何策略配置 → 拒（strict-deny）；裁决面内部
@@ -108,6 +108,7 @@ export type EnforceRule =
   | 'mcp-unknown'            // 未知 MCP 工具动词启发式判不出类别（P0-5；不可审批放行）
   | 'budget-exceeded'        // 当日预算耗尽且策略动作为 block（残余项⑤）
   | 'budget-policy-unavailable' // 预算策略文件损坏（2026-12-08 批二：strict 拒；默认模式放行也按此规则记放行决策）
+  | 'identity-ledger-unavailable' // 身份台账不可读（2026-12-28：默认拒；逃生门开时放行也按此规则记放行决策）
 
 /** 策略层透传元数据：决策账/审批单据此回答「当时生效的是哪条策略」。 */
 export interface EnforcePolicyMeta {
@@ -233,7 +234,8 @@ export interface IdentityLite {
   name: string
   /** 身份自身工具白名单（空=未声明）。 */
   toolAllowlist: string[]
-  /** 活跃委托的结构化工具白名单并集（空=无结构化委托）。 */
+  /** 该身份**收到的**活跃结构化委托的工具白名单并集（空=没有收到结构化委托）。
+   *  2026-12-28 起按 to 反查；此前取的是它授出的，方向挂反（吸收总账 P284）。 */
   delegationAllowlist?: string[]
 }
 
@@ -245,9 +247,12 @@ export interface EnforceEnv {
   /** 会话档取值（v4 通道轮）：per-profile 会话权限档，优先于全局档、让位于阶梯。 */
   sessionModeOf?: (profileId?: string) => PermissionMode | null
   ladderOf?: (profileId?: string) => AutonomyLadderEntry | null
-  /** 发起用户（ekko context.userId）；无身份记录时不影响既有裁决。 */
+  /** 发起用户（ekko context.userId）。只供声明式策略按用户匹配；身份裁决不按它取——它是
+   *  登录账号的数字 id 字符串，与身份台账的键（aid-编号或身份名）对不上。 */
   userId?: string
-  identityOf?: (userId?: string) => IdentityLite | null
+  /** 按运行档案取身份（2026-12-28）：入参是本次运行的 profileId，返回绑定了该档案的身份；
+   *  没有档案、没有身份绑定该档案都返回 null（未声明，不按身份执法）。 */
+  identityOf?: (profileId?: string) => IdentityLite | null
   /** 预算已耗尽且策略动作为 block（由钩子在 HERMES_BUDGET_ENFORCE=1 时预计算）。 */
   budgetBlocked?: boolean
   /** 声明式策略快照注入（测试用；缺省读 policy-store，带 1s 缓存）。null=未配置。 */
@@ -362,18 +367,19 @@ export function evaluateEnforcement(
     }
   }
 
-  // 策略链 0（P0-1）：发起用户身份白名单。仅当身份已登记且声明了 allowlist 才执法；
-  // 未登记/空 allowlist=未声明，不改变既有行为（不把“没登记”当“已治理”）。
-  const identity = env.identityOf?.(env.userId) ?? null
+  // 策略链 0（P0-1）：身份白名单。按运行档案绑定取身份（2026-12-28）：只有绑定了本次运行的
+  // 档案的身份才裁决；未绑定、未登记、空 allowlist=未声明，不改变既有行为（不把"没登记"当"已治理"）。
+  // 收到的委托范围与自身 allowlist 同时校验，委托只能收窄、不能扩大身份权限。
+  const identity = env.identityOf?.(profileId) ?? null
   const hasOwnAllowlist = !!identity && identity.toolAllowlist.length > 0
   const hasDelegationAllowlist = !!identity && (identity.delegationAllowlist?.length ?? 0) > 0
   const identityEnforced = hasOwnAllowlist || hasDelegationAllowlist
   if (identity && identityEnforced) {
-    // 双清单同时校验：身份 allowlist 与活跃委托范围都放行才算通过（委托只能收窄）。
+    // 双清单同时校验：身份 allowlist 与收到的活跃委托范围都放行才算通过（委托只能收窄）。
     const ownOk = !hasOwnAllowlist || toolAllowedByList(tool, identity.toolAllowlist)
     const delegatedOk = !hasDelegationAllowlist || toolAllowedByList(tool, identity.delegationAllowlist ?? [])
     if (!ownOk || !delegatedOk) {
-      const missing = !ownOk ? '身份 allowlist' : '活跃委托范围'
+      const missing = !ownOk ? '身份 allowlist' : '收到的委托范围'
       return {
         enforcing: true, allow: false, rule: 'identity-tool-denied',
         error: `身份 ${identity.name}（${identity.id}）的${missing}未覆盖 ${tool}——请登记该工具或由属主调整 allowlist/委托范围`,
@@ -667,30 +673,107 @@ function emitNoContextPathEvent(tool: string, profileId: string | undefined): vo
     .catch(() => { /* fail-soft */ })
 }
 
-/** 身份台账缓存（5s）：工具调用高频，不每次读盘；台账变更最多延迟 5s 生效。
- *  strict 开启时台账不可用按裁决异常处理（抛出→钩子层 fail-closed 拒）。 */
-let identityCache: { at: number; list: IdentityLite[] } | null = null
+/** 逃生门（2026-12-28，规格 2026-12-27-l063-pending-absorb-landing）：身份台账不可读时放行并留痕。
+ *  仅在台账文件损坏、一时修不好又不能让工具调用全部停摆时临时置 1；修好台账后立即撤掉。
+ *  strict 姿态开启时不生效（更严者优先）。台账目录不存在与空账不走这里——那两种是空列表。 */
+export const IDENTITY_LEDGER_FAIL_OPEN_ENV = 'HERMES_TOOL_ENFORCE_IDENTITY_FAIL_OPEN'
 
-async function identityOfUser(userId?: string, strict = false): Promise<IdentityLite | null> {
-  if (!userId) return null
-  if (!identityCache || Date.now() - identityCache.at > 5_000) {
+/** 按运行档案取身份的结果。 */
+export interface IdentityLookup {
+  /** 绑定了本次运行档案的身份；null=没有档案、没有身份绑定该档案，或台账不可读且走了逃生门。 */
+  identity: IdentityLite | null
+  /** 台账不可读且逃生门未开：默认拒的理由。 */
+  ledgerError?: string
+  /** 台账不可读且逃生门放行：留痕用的原因。 */
+  ledgerNote?: string
+}
+
+/** 逃生门放行留痕（govbus security/warn）：台账不可读却放行是运维的显式选择，每次都要可查。
+ *  原因摘要截断——文件系统错误原文可能很长。 */
+function emitIdentityLedgerEvent(tool: string, profileId: string | undefined, detail: string): void {
+  import('../govbus/event-log')
+    .then(({ appendGovEvent }) => {
+      appendGovEvent({
+        domain: 'security',
+        severity: 'warn',
+        type: 'tool.identity-ledger-fail-open',
+        source: 'toolpipeline/enforce-gate',
+        summary: `身份台账不可读但逃生门开启，${profileId ? `profile ${profileId} 的 ` : ''}工具调用 ${tool} 已放行：${detail.slice(0, 200)}——请尽快修复台账并撤掉 ${IDENTITY_LEDGER_FAIL_OPEN_ENV}`,
+        refs: profileId ? { profileId } : {},
+        payload: { tool, detail: detail.slice(0, 200) },
+      })
+    })
+    .catch(() => { /* fail-soft */ })
+}
+
+/** 台账文件不在而目录还在时的告警间隔：每次读台账都会碰到，十分钟一条即可（限频状态随测试钩子清零）。 */
+const IDENTITY_LEDGER_MISSING_FILE_WARN_INTERVAL_MS = 10 * 60 * 1000
+let identityLedgerMissingFileWarnedAt = 0
+
+/** 目录在而台账文件不在：读侧按空账继续，但放行必须有信号——否则受约束的身份只要删掉文件，5 秒后约束就
+ *  静默消失（2026-12-28 独立审查发现）。stderr 一行加 govbus security/warn 一条。要不要改成直接拒绝属产品取舍。 */
+function warnIdentityLedgerFileMissing(): void {
+  const now = Date.now()
+  if (now - identityLedgerMissingFileWarnedAt < IDENTITY_LEDGER_MISSING_FILE_WARN_INTERVAL_MS) return
+  identityLedgerMissingFileWarnedAt = now
+  const detail = '身份台账文件 identities.json 不在而目录还在：按空账处理，按身份执法未生效；若非人为删除请恢复，受约束的身份会因此失去约束'
+  console.error(`[enforce-gate] ${detail}`)
+  import('../govbus/event-log')
+    .then(({ appendGovEvent }) => {
+      appendGovEvent({
+        domain: 'security',
+        severity: 'warn',
+        type: 'tool.identity-ledger-missing-file',
+        source: 'toolpipeline/enforce-gate',
+        summary: detail,
+        refs: {},
+        payload: { detail },
+      })
+    })
+    .catch(() => { /* fail-soft */ })
+}
+
+/** 身份台账缓存（5s）：工具调用高频，不每次读盘；台账变更最多延迟 5s 生效。
+ *  缓存随存储目录失效：测试逐用例换目录，不得读到上一个目录的投影。 */
+let identityCache: { at: number; store: string | undefined; byProfile: Map<string, IdentityLite> } | null = null
+
+/** 测试隔离：清空身份台账缓存（撤销委托、改绑定后要立刻读到新账）。 */
+export function _resetIdentityCacheForTests(): void {
+  identityCache = null
+  identityLedgerMissingFileWarnedAt = 0
+}
+
+/**
+ * 按运行档案绑定取身份（2026-12-28）。没有档案的运行不按身份执法；台账不可读默认拒——
+ * 声明过身份的部署里读不到台账，等于不知道谁被限制，放行是假治理；逃生门开启时放行但带留痕。
+ */
+async function identityOfProfile(profileId: string | undefined, strict = false): Promise<IdentityLookup> {
+  if (!profileId) return { identity: null }
+  if (!identityCache || identityCache.store !== process.env.AGENT_IDENTITY_STORE || Date.now() - identityCache.at > 5_000) {
     try {
-      const { listIdentities, activeDelegationToolAllowlist } = await import('../agentidentity/agent-identity')
-      identityCache = {
-        at: Date.now(),
-        list: listIdentities().map((i) => ({
+      const { listIdentities, incomingDelegationToolAllowlists, identityLedgerFileState } = await import('../agentidentity/agent-identity')
+      const all = listIdentities()
+      if (identityLedgerFileState() === 'missing-file') warnIdentityLedgerFileMissing()
+      const incoming = incomingDelegationToolAllowlists(all)
+      const byProfile = new Map<string, IdentityLite>()
+      for (const i of all) {
+        const lite: IdentityLite = {
           id: i.id,
           name: i.name,
           toolAllowlist: i.toolAllowlist,
-          delegationAllowlist: activeDelegationToolAllowlist(i),
-        })),
+          delegationAllowlist: incoming.get(i.id) ?? [],
+        }
+        // 唯一性由写入侧校验（bindingConflicts）；读侧防御：同档案重复绑定时取先登记的
+        for (const profile of i.runtimeBindings?.profiles ?? []) if (!byProfile.has(profile)) byProfile.set(profile, lite)
       }
-    } catch {
-      if (strict) throw new Error('身份台账不可用（strict 模式按裁决异常处理）')
-      return null // 台账不可用=不按身份执法（fail-open，与既有未配置语义一致）
+      identityCache = { at: Date.now(), store: process.env.AGENT_IDENTITY_STORE, byProfile }
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : String(err)
+      if (!strict && process.env[IDENTITY_LEDGER_FAIL_OPEN_ENV] === '1') return { identity: null, ledgerNote: detail }
+      return { identity: null, ledgerError: detail }
     }
   }
-  return identityCache.list.find((i) => i.id === userId || i.name === userId) ?? null
+  return { identity: identityCache.byProfile.get(profileId) ?? null }
 }
 
 function logPolicyDecision(
@@ -729,7 +812,35 @@ export function ekkoEnforceGateHook(): StructuralToolHook {
       let bridgeFacts: Awaited<ReturnType<typeof approvalBridgeFacts>> | null = null
       const strictOn = process.env.HERMES_TOOL_ENFORCE_STRICT === '1'
       try {
-        const identity = await identityOfUser(context?.userId, strictOn)
+        const lookup = await identityOfProfile(context?.profileId, strictOn)
+        if (lookup.ledgerError) {
+          // 身份台账不可读默认拒（fail-closed，2026-12-28）：读不到台账等于不知道谁被限制。
+          // 台账目录不存在与空账走空列表到不了这里，全新安装不受影响。
+          const deny: Extract<EnforceVerdict, { enforcing: true; allow: false }> = {
+            enforcing: true, allow: false, rule: 'identity-ledger-unavailable',
+            error: `身份台账不可读（默认 fail-closed）：${lookup.ledgerError}——请修复或恢复 agent-identity 的 identities.json；修复期间可临时设 ${IDENTITY_LEDGER_FAIL_OPEN_ENV}=1 放行并留痕`,
+          }
+          logPolicyDecision(name, input, context, deny)
+          emitDenyEvent(name, context?.profileId, deny)
+          return { allow: false as const, error: deny.error }
+        }
+        if (lookup.ledgerNote) {
+          // 逃生门放行也必须有信号：stderr 一行警告 + 放行决策账 + govbus 事件（可查）。
+          console.error(`[enforce-gate] 身份台账不可读，本次放行（逃生门 ${IDENTITY_LEDGER_FAIL_OPEN_ENV}=1）：${lookup.ledgerNote}`)
+          appendPolicyDecision({
+            tool: name,
+            userId: context?.userId,
+            profileId: context?.profileId,
+            sessionId: context?.sessionId,
+            runId: context?.runId,
+            enforcing: true,
+            allow: true,
+            rule: 'identity-ledger-unavailable',
+            risk: riskOfCall(name, input),
+            reason: 'identity-ledger-fail-open',
+          })
+          emitIdentityLedgerEvent(name, context?.profileId, lookup.ledgerNote)
+        }
         let budgetBlocked = false
         let budgetPolicyFileError: string | null = null
         if (process.env.HERMES_BUDGET_ENFORCE === '1') {
@@ -771,7 +882,7 @@ export function ekkoEnforceGateHook(): StructuralToolHook {
         }
         verdict = evaluateEnforcement(name, input, context?.profileId, {
           userId: context?.userId,
-          identityOf: () => identity,
+          identityOf: () => lookup.identity,
           budgetBlocked,
           strictOn,
           // P0-5：透传真实执行上下文（上游 AgentToolContext 已携带，registry 直传到钩子）

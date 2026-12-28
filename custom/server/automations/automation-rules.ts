@@ -3,8 +3,8 @@
 // 吸收自 Manus 2.0 Automations 语义（事件驱动自动化：描述「看住什么、出现什么
 // 就做什么」；docs/2026-09-29-manus2-opencode2-ide-workbench-research.md §A2）：
 // 规则 = 事件源过滤 + 去抖窗口 + 任务简报模板；事件源四类（file/kanban/git/webhook）。
-// 本层纯函数：规则校验 / 事件匹配 / 简报渲染。状态面（去抖计时器、watcher、
-// 派发）在 automation-engine.ts；REST 在 controllers/ide/automations.ts。
+// 本层纯函数：规则校验 / 创建者归属判定 / 事件匹配 / 简报渲染。状态面（去抖计时器、
+// watcher、派发）在 automation-engine.ts；REST 在 controllers/ide/automations.ts。
 //
 // 防注入边界（与 kanban column-dispatch 同一威胁模型）：
 // - agent 限词表（仅 zcode——单机形态引擎族，防额外 mention 注入面）；
@@ -61,6 +61,15 @@ export interface AutomationRule {
   /** 任务简报模板：占位符 {{paths}} {{events}} {{workspace}}。 */
   promptTemplate: string
   createdAt: string
+  /** 创建者用户名（与本仓其余资源的 createdBy 同形），只作展示与审计。来源恒为登录身份
+   *  （automation-engine.addRule 第二参）；validateRuleInput 按字段白名单建规则，请求体里
+   *  自报的创建者字段到不了规则上。 */
+  createdBy?: string
+  /** 创建者用户 id（字符串形态）。改删闸与列表过滤只按它比：上游用户名可改
+   *  （hermes-studio users-store updateUsername），按用户名比会让改名的人失去自己的规则、
+   *  让后来改叫同名的账号认领别人的规则。落盘无此字段＝引入创建者之前建的历史规则，
+   *  创建者未知，无从限起。 */
+  createdById?: string
 }
 
 export type AutomationEvent =
@@ -119,6 +128,8 @@ export function validateRuleInput(input: unknown): { rule: AutomationRule } | { 
 
   if (Object.keys(errors).length > 0) return { errors }
 
+  // 字段白名单：逐字段显式构造，请求体里的 createdBy/createdById（以及其余未列字段）都带不到
+  // 规则上——创建者只由 automation-engine.addRule 的第二参从登录身份写入，请求体自报无效。
   const rule: AutomationRule = {
     id: typeof raw.id === 'string' && raw.id ? raw.id : randomUUID(),
     name,
@@ -139,6 +150,77 @@ export function validateRuleInput(input: unknown): { rule: AutomationRule } | { 
     createdAt: typeof raw.createdAt === 'string' && raw.createdAt ? raw.createdAt : new Date().toISOString(),
   }
   return { rule }
+}
+
+// ── 创建者与调用方可见面（2026-12-28 吸收 L063 后续：谁创建的归谁管）──
+// 工作区归属闸（controllers/ide/automations.ts）的判据是「工作区是否登记给当前用户」，登记面
+// 可由登录用户自绑任意路径（吸收总账 P363），所以规则自身另记创建者，改删与列表按创建者判。
+
+/** 登录身份的最小消费面（ctx.state.user，上游 requireUserJwt 写入；id 数值或字符串）。 */
+export interface AutomationCallerIdentity {
+  id?: unknown
+  username?: unknown
+  role?: unknown
+}
+
+/** 创建者（登录身份归一后的形态；automation-engine.addRule 第二参）。 */
+export interface AutomationRuleCreator {
+  /** 用户 id 的字符串形态：归属判定与列表过滤的唯一比对键。 */
+  id: string
+  /** 创建时的用户名：只作展示与审计。 */
+  username: string
+}
+
+/** 调用方视角（控制器由 ctx.state.user 归一后传入）。 */
+export interface AutomationRuleViewer {
+  /** 登录身份归一后的 id；未启用鉴权的部署（无登录身份）为 null。启用鉴权却没有登录身份的请求
+   *  在路由层已被 401 拦下（zcode/auth-required），到不了这里。 */
+  userId: string | null
+  isSuperAdmin: boolean
+}
+
+/**
+ * 登录身份 → 创建者。只读登录态字段；id 与用户名都取不到返回 null（不伪造创建者）。
+ * 缺一方时以另一方补位（requireAuthenticatedActor 同款回退）：同一账号在落盘与比对两处
+ * 归一结果一致，且 id 的数值与字符串形态（42 与 '42'）归一为同一键。
+ */
+export function creatorOfIdentity(user: AutomationCallerIdentity | null | undefined): AutomationRuleCreator | null {
+  if (!user || typeof user !== 'object') return null
+  const id = user.id === undefined || user.id === null ? '' : String(user.id).trim()
+  const username = typeof user.username === 'string' ? user.username.trim() : ''
+  if (!id && !username) return null
+  return { id: id || username, username: username || id }
+}
+
+/** 登录身份 → 调用方视角。无登录身份只出现在未启用鉴权的单用户部署（启用鉴权时路由层先 401）：
+ *  userId 为 null，各项判定沿用引入创建者之前的行为。超级管理员按角色判（与同一请求路径上
+ *  canUseWorkspace 的放行判据一致）。 */
+export function viewerOfIdentity(user: AutomationCallerIdentity | null | undefined): AutomationRuleViewer {
+  return { userId: creatorOfIdentity(user)?.id ?? null, isSuperAdmin: user?.role === 'super_admin' }
+}
+
+/** 调用方是否不受创建者范围约束（无登录身份或超级管理员）：此时规则与历史按原行为全量返回。 */
+export function seesAllRules(viewer: AutomationRuleViewer): boolean {
+  return !viewer.userId || viewer.isSuperAdmin
+}
+
+/** 规则是否在调用方的创建者范围内。放行两种：不受约束的调用方（无登录身份或超级管理员，
+ *  即原行为）、历史规则（无 createdById，创建者未知，无从限起）；其余只许创建者本人（按 id 比）。 */
+function ruleWithinCreatorScope(rule: Pick<AutomationRule, 'createdById'>, viewer: AutomationRuleViewer): boolean {
+  if (seesAllRules(viewer)) return true
+  const ownerId = typeof rule.createdById === 'string' ? rule.createdById : ''
+  if (!ownerId) return true
+  return ownerId === viewer.userId
+}
+
+/** 改删闸的创建者维度（排在工作区闸之后）。与 canSeeRule 分开命名：读面与写面的口径日后可能分叉。 */
+export function canManageRule(rule: Pick<AutomationRule, 'createdById'>, viewer: AutomationRuleViewer): boolean {
+  return ruleWithinCreatorScope(rule, viewer)
+}
+
+/** 列表过滤（规则；触发历史按可见规则的 id 跟随，见控制器）。 */
+export function canSeeRule(rule: Pick<AutomationRule, 'createdById'>, viewer: AutomationRuleViewer): boolean {
+  return ruleWithinCreatorScope(rule, viewer)
 }
 
 /** 简单通配：* 段内任意（不含 /）、** 跨段任意；其余按字面。空模式=全匹配。 */
