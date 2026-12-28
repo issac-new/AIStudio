@@ -1,34 +1,26 @@
 {
-  "taskId": "release-v1038-overlay-20261227",
-  "statement": "v1.0.38-overlay 发版批——用户 2026-12-27 令「按建议完成」：发 v1.0.38-overlay 把 v1.0.37 之后各批带出去（GitHub 与 ModelScope 双通道）。载体进位（整体包 1.0.38-overlay、agent teams v1.1.1-team.2）、复发账本刷新、准出链、打包、回填、合入推送、注解标签、双通道发布与回验；承载设计正本与推演方案程序同步批、基线换血批及其后续裁决落账、旧版发布件重出、使用者手册族同步与白皮书出处根治批、主干隐私面清偿与守门扩面批、发版后跟进批",
+  "taskId": "n39-1821-harness-gates-20261209",
+  "statement": "N39-18/19/20/21 推演守门与推送留痕硬化批——用户 2026-12-09 令「完成未做」：vitest 失败输出可见、降级与缺席放行留痕、入口清配置类 GIT 变量、钉锚夹具显式 master 分支；两守门测试＋五枚变异探针；台账回填并新增 N39-22",
   "scope": [
-    "team/**",
-    "custom/**",
-    "docs/**",
-    "skills/**",
-    "scripts/**",
     "simharness/**",
-    "registries/**",
-    "config/**",
-    "runtime/**",
-    "patches/**",
+    "custom/__tests__/**",
+    "custom/qgate/**",
     ".swarm-yuan/**",
-    ".qgate/**",
-    ".gitignore",
-    "AGENTS.md",
-    "package.json",
-    "package-lock.json",
-    "RELEASE-NOTES.md",
-    "RELEASE-MANIFEST.json"
+    "docs/**",
+    ".qgate/registers/**"
   ],
   "acceptance": [
-    "When 运行 npm run release:check Then 四模块版本对账与发布批次绑定全部通过",
-    "When 复发账本刷新 Then 13 类各追加一行并随批入库",
-    "When 在最终要发的树上运行准出链 Then 全部步骤通过并留下回执",
-    "When 打包完成 Then 整体源码包与 everything 离线档产出且包内容与打包提交的树逐一对上",
-    "When 推送与发布完成 Then GitHub 主干与注解标签指向打包提交、Release 资产与 ModelScope 三件的哈希与本地一致",
-    "When 旧版 20 件整体源码包再重出 Then 上传后从接口逐件回验且终态核对 0 件不符"
+    "When run-gates.sh 内 vitest 返回非 0 Then 完整输出照常打印且退出码透传",
+    "When 回归矩阵降级或缺席降级放行 Then gate-deny.jsonl 各多一条带退出码的 prepush-bypass",
+    "When 带 GIT_CONFIG_PARAMETERS 进入 run-gates.sh Then 夹具环境已无该变量",
+    "When 苹果版 git 环境跑钉锚测试 Then 3 例通过"
   ],
-  "confirmedBy": "用户 2026-12-27 对「发 v1.0.38-overlay」批「按建议完成」；范围与验收条目由执行会话拟定",
-  "confirmedAt": "2026-12-27T03:04:44.312Z"
+  "confirmedBy": "用户 2026-12-09 对「完成未做」的指令",
+  "confirmedAt": "2026-12-09T01:51:13.860Z",
+  "revisions": [
+    {
+      "at": "2026-12-09T01:51:13.860Z",
+      "reason": "登记文件自身与两道门绑定属随批机械件（N38 批同款）——补 .qgate/registers/** 与 custom/qgate/** 门绑定文件进范围"
+    }
+  ]
 }
