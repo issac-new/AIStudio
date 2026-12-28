@@ -1,26 +1,29 @@
 {
-  "taskId": "n39-1821-harness-gates-20261209",
-  "statement": "N39-18/19/20/21 推演守门与推送留痕硬化批——用户 2026-12-09 令「完成未做」：vitest 失败输出可见、降级与缺席放行留痕、入口清配置类 GIT 变量、钉锚夹具显式 master 分支；两守门测试＋五枚变异探针；台账回填并新增 N39-22",
+  "taskId": "absorb-l064-20261228",
+  "statement": "吸收轮 L064 推送——用户 2026-12-27 令「深入广泛的调研……寻求一种方式显著提升AIStudio、swarm yuan skill及hermes agent teams的协作能力及产出质量，与RSI技术结合使用」、对四步建议回复「按建议完成」、2026-12-28 对交付汇报回复「按建议继续」：形式化验证与契约回执闭环落地（规格 2026-12-27-formal-contract-receipt-absorption），连同上一批压在本地主干的归还提交与他在先推送的 f75b7f471e 一起带上去",
   "scope": [
-    "simharness/**",
-    "custom/__tests__/**",
-    "custom/qgate/**",
+    ".qgate/**",
     ".swarm-yuan/**",
+    "config/**",
+    "custom/**",
     "docs/**",
-    ".qgate/registers/**"
+    "patches/**",
+    "runtime/**",
+    "skills/**",
+    "team/**",
+    "scripts/**",
+    "RELEASE-MANIFEST.json"
   ],
   "acceptance": [
-    "When run-gates.sh 内 vitest 返回非 0 Then 完整输出照常打印且退出码透传",
-    "When 回归矩阵降级或缺席降级放行 Then gate-deny.jsonl 各多一条带退出码的 prepush-bypass",
-    "When 带 GIT_CONFIG_PARAMETERS 进入 run-gates.sh Then 夹具环境已无该变量",
-    "When 苹果版 git 环境跑钉锚测试 Then 3 例通过"
+    "When 进入看板 review 列依次派发 qa 与 approve Then 两步都发出命令且同一步骤 30 分钟内重放仍去重",
+    "When 样本充足的试用期处置组零成功 Then 不判转正（两侧零成功判效果未知，基线有成功判劣化退役）",
+    "When 子租约被撤销或过期 Then 父账上的代管份额结清一次且父子预留不双算",
+    "When 登录身份显式为非 active 的超管访问档案 Then 403",
+    "When 已绑定收据的规格被改写后提交 Then 判漂移拦下且 471 份规格收据全部可查",
+    "When 验收摘要为 0 passed 或审批文本含 NOT APPROVED Then 判不通过",
+    "When 合并档回归在待推送提交上运行 Then 16 面全部通过",
+    "When 推送完成 Then 远端主干包含本批合并提交且推送后任务卡三件按字节归还到在先状态"
   ],
-  "confirmedBy": "用户 2026-12-09 对「完成未做」的指令",
-  "confirmedAt": "2026-12-09T01:51:13.860Z",
-  "revisions": [
-    {
-      "at": "2026-12-09T01:51:13.860Z",
-      "reason": "登记文件自身与两道门绑定属随批机械件（N38 批同款）——补 .qgate/registers/** 与 custom/qgate/** 门绑定文件进范围"
-    }
-  ]
+  "confirmedBy": "用户 2026-12-27「按建议完成」与 2026-12-28「按建议继续」；范围与验收条目由执行会话拟定",
+  "confirmedAt": "2026-12-28T00:35:52.381Z"
 }
