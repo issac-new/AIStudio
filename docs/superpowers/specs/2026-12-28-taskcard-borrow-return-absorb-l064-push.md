@@ -34,7 +34,8 @@
 - 登记：`node custom/qgate/dist/cli.js intent` 打印 `sha256: d5c191b05f1367282e1ce001c8cf9a4d82fb7cc49e7e02131354d370f62e54a5`，并自动重绑 `l0/intent-drift.yaml` 与 `l0/scope-check.yaml` 两处；槽位由 `n39-1821-harness-gates-20261209` 换成 `absorb-l064-20261228`，无修订记录。如实留痕：首次登记（哈希 `a0a2bb0f…`）后，执行会话为探测哈希口径敲了一条带 `--revise` 的登记命令并附加 `--help`，该命令不把 `--help` 当帮助处理，实际在卡上追加了一条理由为「noop」的修订记录；发现后重新登记回干净状态，提交的是重新登记后的结果。
 - **第一轮合并档回归（待推送提交 `0d618640fc`）**：`npm run regress -- --scope merge` 退出码 1，16 面中 15 面通过、1 面失败。失败面是 `py-team`（279 秒），失败项 `team/tests/test_internal_process_ids.py::test_known_private_values_absent_by_digest`：技术组件台账 Lean 4 行里写了带外置盘卷名的本机绝对路径，团队包是对外分发面，隐私守门按摘要把它拦下。其余 15 面通过，逐面用时：`vitest` 576 秒、`sim-gates` 218 秒（31 文件 389 条）、`build` 74 秒、`typecheck-client` 63 秒、`yuan-registry` 58 秒、`py-runtime` 53 秒、`typecheck-harness` 16 秒、`qgate` 15 秒、`release-check` 7 秒、`dependency-audit` 6 秒、`merge-invariants` 5 秒、`friction-evolution` 5 秒、`catalog-check` 2 秒、`governance-budget` 1 秒、`bundle-budget` 通过。
 - **处置**：在特性分支去掉该路径、改为指向仓内规格（提交 `ca0390e0d3`）。用回归矩阵同一个解释器单跑该测试文件：修复后 4 条全过；把路径放回去的反向探针 1 条转红，证明守门在位。随后以 `--no-ff` 合入待推送分支（合并提交 `ba0d48cd03`）。
-- 第二轮合并档回归在新提交上重跑，读数连同推送与归还读数由推送成功后的归还提交补记。
+- **第二轮合并档回归（提交 `d8fdff01de`，代码树与第一轮只差那一行台账）**：同一条命令，退出码 0，**16 面全部通过**。逐面用时：`vitest` 478 秒（Test Files 1,449 通过、5 跳过；Tests **13,151 通过**、14 跳过，跳过项均为仓库既有）、`py-team` 254 秒、`sim-gates` 162 秒（31 文件 389 条）、`build` 58 秒、`typecheck-client` 53 秒、`yuan-registry` 49 秒、`py-runtime` 43 秒、`typecheck-harness` 15 秒、`qgate` 12 秒、`dependency-audit` 6 秒、`release-check` 6 秒、`merge-invariants` 4 秒、`friction-evolution` 4 秒、`catalog-check` 1 秒、`governance-budget` 1 秒、`bundle-budget` 通过；9 面的通过结果正常落盘缓存。
+- 推送与归还的读数由推送成功后的归还提交补记。
 
 ## 设计文档影响
 
