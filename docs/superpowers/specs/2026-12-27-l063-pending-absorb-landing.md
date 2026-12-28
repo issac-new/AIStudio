@@ -86,7 +86,7 @@
 
 **合并档回归第一轮。** 在让号与变基之前的树上跑（2026-12-28 11:32 至 11:47，进入时 1 分钟负载 25.8，运行期间升到 155）：17 面 16 通过，根测试面 `vitest` 退出码 1——1440 个测试文件、13179 条用例全部通过，14 条跳过，另有 1 条未处理错误 `[vitest-worker]: Timeout calling "onTaskUpdate"`（工作进程向主进程汇报超时），属高负载下的运行环境中断，不是用例失败；按失败如实记，不记成通过。让号与变基到远端主干之后重跑一轮，读数见下一段。
 
-**合并档回归第二轮。**【变基后回填】。推送与任务卡借还的读数记在借卡规格 `2026-12-28-taskcard-borrow-return-absorb-l065-push`。
+**合并档回归第二轮。** 在变基后的分支尖 `c2d0373558` 上跑（2026-12-28 12:19 至 12:31，进入时 1 分钟负载 24.5，运行期间升到 135；树里另有变基后重渲的设计文档索引，随补记读数的提交入库）：同一条命令退出码 0，**17 面全部通过**。逐面用时：`vitest` 613 秒（1449 个测试文件通过、5 个跳过；13247 条用例通过、14 条跳过）、`py-team` 345 秒、`sim-gates` 221 秒、`build` 89 秒、`typecheck-client` 63 秒、`yuan-registry` 49 秒、`py-runtime` 45 秒、`api-contract` 21 秒、`qgate` 16 秒、`typecheck-harness` 14 秒、`release-check` 10 秒、`dependency-audit` 7 秒、`friction-evolution` 6 秒、`merge-invariants` 5 秒、`catalog-check` 2 秒、`governance-budget` 1 秒、`bundle-budget` 通过。回归入口另报「9 面的通过结果没有落盘：运行期间树有变化」：构建面在运行期间重写了上游目录下的接口清单文件（`vendor/hermes-studio/docs/openapi.json`，注入态工作文件、不入库），入口据此不落缓存；只影响下次能否复用缓存，不影响本轮读数。推送与任务卡借还的读数记在借卡规格 `2026-12-28-taskcard-borrow-return-absorb-l065-push`。
 
 ## 设计文档影响
 
