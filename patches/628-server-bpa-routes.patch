@@ -1,5 +1,4 @@
 diff --git a/packages/server/src/bootstrap/routes.ts b/packages/server/src/bootstrap/routes.ts
-
 --- a/packages/server/src/bootstrap/routes.ts
 +++ b/packages/server/src/bootstrap/routes.ts
 @@ -151,6 +151,9 @@ import { runtimeVerifyRoutes } from '../custom/runtime-verify/runtime-verify'
