@@ -320,7 +320,13 @@ describe('固定 Quint ITF 夹具恒跑回放（不依赖 Quint 是否安装）'
 
 describe('Quint 现场模拟抽样（tested，非 TLC 证明）', () => {
   it('本机有 Quint CLI 与 rust evaluator 时现场生成轨迹并回放，buggy 副本必抓不变量反例', () => {
-    const cliJs = process.env.QUINT_CLI_JS?.trim() || '/tmp/agent-b-run/qenv/node_modules/@informalsystems/quint/dist/src/cli.js'
+    // 默认取外置盘工具链目录（可重建件不入内置盘）；/tmp 下的旧安装位置只作兼容回退（重启即失）
+    const cliJs = process.env.QUINT_CLI_JS?.trim()
+      ?? [
+        '/Volumes/nvme2230/home-lab/fv-rsi-toolchain/qenv',
+        '/tmp/agent-b-run/qenv',
+      ].map(dir => join(dir, 'node_modules/@informalsystems/quint/dist/src/cli.js')).find(p => existsSync(p))
+      ?? ''
     const quintHome = process.env.QUINT_HOME?.trim() || '/Volumes/nvme2230/home-lab/fv-rsi-toolchain/quint-home'
     const evaluator = join(quintHome, 'rust-evaluator-v0.8.0', 'quint_evaluator')
     if (!existsSync(cliJs) || !existsSync(evaluator)) {
