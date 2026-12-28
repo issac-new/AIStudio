@@ -8,6 +8,11 @@
 //   未劣化（含改善——改善转正不设统计门，保守方向）→ approved（verdict=promoted）；
 //   决断样本不足（处置组或基线任一侧 <minSamples）→ 首次 probation_extended（窗口
 //   延长一次，不结算），二次仍不足 effect_unknown（结算终态，挂人工，不再自动判）。
+// 零成功保守分流（L064 吸收 A2，spec 决策 D3）：样本充足但处置组 success=0 时不落入
+// 「z=null/未显著即转正」——基线也零成功（全败）判 effect_unknown（结算终态，挂人工，
+// status 保持 probation）；基线有成功判 probation_regression 退役（不等 z 显著，
+// 0/5 对 1/5 的 z 仅约 -1.05）。两侧全成功（pooled≥1，z=null）仍按未劣化转正。
+// 判定唯一事实源为 decideProbationOutcome（settleDueProbation 与测试/Z3 对拍共用）。
 // 窗口语义：窗口计数只决定「何时到期可判」（带 taskId 曝光 ≥ windowTasks 触发）；
 // 判读本身用全部可归因数据（延长窗口后旧数据不丢——数据越多检验越稳，且留痕账
 // 有 cap 200 天然有界）。
@@ -46,6 +51,59 @@ export function twoProportionZ(x1: number, n1: number, x0: number, n0: number): 
   const se = Math.sqrt(pooled * (1 - pooled) * (1 / n1 + 1 / n0))
   if (se <= 0) return null
   return (x1 / n1 - x0 / n0) / se
+}
+
+/** 试用期纯判定输入（L064 A2）：IO 与窗口时间戳写回由 settleDueProbation 负责，本函数只做规则判定。 */
+export interface ProbationOutcomeInput {
+  /** 处置组成功数与决断样本数 n1=success+failure。 */
+  success: number
+  n1: number
+  /** 基线成功数与决断样本数 n0；无基线行由 hasBaseline=false 显式表达（对应原 !row?.baseline）。 */
+  baselineSuccess: number
+  n0: number
+  hasBaseline: boolean
+  minSamples: number
+  /** 是否已延长过一次窗口（probation.extendedAt 已落）。 */
+  extended: boolean
+}
+
+/** 试用期纯判定输出。z 在样本充足时给出（合并比例退化返 null），样本不足为 null（不写 stats.z）。 */
+export interface ProbationOutcomeDecision {
+  verdict: ProbationVerdict
+  status: ExpCandidate['status']
+  z: number | null
+  /** 是否落 settledAt（首延 probation_extended 为 false，其余 verdict 均为 true）。 */
+  settled: boolean
+}
+
+/** 试用期晋级判定唯一事实源（settleDueProbation 主循环与测试/Z3 对拍共同调用）。
+ * 规则（spec A2 / 决策 D3）：
+ * - 样本不足（无基线或任一侧 <minSamples）：未延长过 → probation_extended（不结算）；
+ *   已延长过 → effect_unknown（结算终态，status 保持 probation）；
+ * - 样本充足且处置零成功：基线也零成功（全败）→ effect_unknown（status 保持 probation 挂人工）；
+ *   基线有成功 → probation_regression/retired（不等 z 显著）；
+ * - 其余：z 显著劣化 → probation_regression/retired；否则（含全成 pooled=1）→ promoted/approved。 */
+export function decideProbationOutcome(input: ProbationOutcomeInput): ProbationOutcomeDecision {
+  const { success, n1, baselineSuccess, n0, hasBaseline, minSamples, extended } = input
+  if (n1 < minSamples || !hasBaseline || n0 < minSamples) {
+    return extended
+      ? { verdict: 'effect_unknown', status: 'probation', z: null, settled: true }
+      : { verdict: 'probation_extended', status: 'probation', z: null, settled: false }
+  }
+  const z = twoProportionZ(success, n1, baselineSuccess, n0)
+  if (success === 0) {
+    if (baselineSuccess === 0) {
+      // 全败无有效效果证据（或评估环境异常），挂人工不猜数
+      return { verdict: 'effect_unknown', status: 'probation', z, settled: true }
+    }
+    return { verdict: 'probation_regression', status: 'retired', z, settled: true }
+  }
+  const p1 = success / n1
+  const p0 = baselineSuccess / n0
+  if (z !== null && z <= -Z_ALPHA_ONE_SIDED_0_05 && p1 < p0) {
+    return { verdict: 'probation_regression', status: 'retired', z, settled: true }
+  }
+  return { verdict: 'promoted', status: 'approved', z, settled: true }
 }
 
 /** 单条结算结果（观测面：REST/测试断言消费）。 */
@@ -127,47 +185,44 @@ export async function settleDueProbation(opts: {
       ...(row?.baseline ? { baselineTasks: row.baseline.tasks, baselineSuccess: row.baseline.success } : {}),
     }
 
-    let verdict: ProbationVerdict
-    let status: ExpCandidate['status'] = 'probation'
-    let rollback: ProbationSettleResult['rollback']
-    const insufficient = n1 < probation.minSamples
-      || !row?.baseline || baselineTasksDecided < probation.minSamples
-    if (insufficient) {
-      if (!probation.extendedAt) {
-        // 首延：窗口从现在起重计（不结算；再一个窗口仍不足才挂人工）
-        verdict = 'probation_extended'
-        probation.extendedAt = nowIso()
-      } else {
-        verdict = 'effect_unknown'
-        probation.settledAt = nowIso()
-      }
+    const hasBaseline = Boolean(row?.baseline)
+    const x0 = row?.baseline?.success ?? 0
+    // 判定唯一事实源：主循环只负责时间戳/stats 落档与回滚 IO（L064 A2 要求测试与线上同函数）
+    const outcome = decideProbationOutcome({
+      success,
+      n1,
+      baselineSuccess: x0,
+      n0: baselineTasksDecided,
+      hasBaseline,
+      minSamples: probation.minSamples,
+      extended: Boolean(probation.extendedAt),
+    })
+    const verdict = outcome.verdict
+    const status = outcome.status
+    if (!outcome.settled) {
+      // 首延：窗口从现在起重计（不结算；再一个窗口仍不足才挂人工）
+      probation.extendedAt = nowIso()
     } else {
-      const x0 = row!.baseline!.success
-      const p1 = success / n1
-      const p0 = x0 / baselineTasksDecided
-      const z = twoProportionZ(success, n1, x0, baselineTasksDecided)
-      stats.z = z
-      if (z !== null && z <= -Z_ALPHA_ONE_SIDED_0_05 && p1 < p0) {
-        // 显著劣化 → 退役（历史保留：probation/injectedRuns/injectionLog 均不动）
-        verdict = 'probation_regression'
-        status = 'retired'
-        probation.settledAt = nowIso()
-        if (candidate.sourceProposalId && rollbackGateOn) {
-          try {
-            await rollbackFn(candidate.sourceProposalId, `试用期劣化退役（probation_regression）：候选 ${candidate.id} z=${z.toFixed(3)}（${success}/${n1} vs 基线 ${x0}/${baselineTasksDecided}）`)
-            rollback = 'called'
-          } catch (err) {
-            // 回滚失败不撤销退役（数据面自动、文件面显式各自负责；失败可见）
-            console.warn(`[probation] rollbackProposal 失败（退役仍成立，fail-soft）：${err instanceof Error ? err.message : String(err)}`)
-            rollback = 'failed'
-          }
-        } else {
-          rollback = 'skipped'
+      probation.settledAt = nowIso()
+    }
+    if (hasBaseline && n1 >= probation.minSamples && baselineTasksDecided >= probation.minSamples) {
+      stats.z = outcome.z
+    }
+    let rollback: ProbationSettleResult['rollback']
+    if (verdict === 'probation_regression') {
+      // 退役（历史保留：probation/injectedRuns/injectionLog 均不动）；仅 probation_regression 联动回滚
+      if (candidate.sourceProposalId && rollbackGateOn) {
+        try {
+          const zText = outcome.z === null ? 'null' : outcome.z.toFixed(3)
+          await rollbackFn(candidate.sourceProposalId, `试用期劣化退役（probation_regression）：候选 ${candidate.id} z=${zText}（${success}/${n1} vs 基线 ${x0}/${baselineTasksDecided}）`)
+          rollback = 'called'
+        } catch (err) {
+          // 回滚失败不撤销退役（数据面自动、文件面显式各自负责；失败可见）
+          console.warn(`[probation] rollbackProposal 失败（退役仍成立，fail-soft）：${err instanceof Error ? err.message : String(err)}`)
+          rollback = 'failed'
         }
       } else {
-        verdict = 'promoted'
-        status = 'approved'
-        probation.settledAt = nowIso()
+        rollback = 'skipped'
       }
     }
     probation.verdict = verdict

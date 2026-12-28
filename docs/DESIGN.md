@@ -500,6 +500,8 @@ AI 拆模块是可选增强，判定端不可用时回落词表并如实标注�
 团队负责人判定与全局角色分开处理。
 组织关键权限变更需要双人会签。
 紧急通道必须带 `[BREAK-GLASS]` 标记，并保留完整审计记录。
+profile 与超管访问授权对显式非 active 主体先拒（含 `super_admin`；`status` 缺省保留 JWT 未写状态的在役语义）：
+`canAccessProfile`、`requirePlatformSuperAdmin`、摩擦读取 `profileAllowed` 与团队上下文 `canUseTeamKey` 共用同一口径（2026-12-27 吸收轮 L064 修掉超管先于 status 放行的三处残留）。
 Matrix 账号切换是身份面的一部分：共享或培训环境上操作前先核对当前账号，
 因为审批、消息与简报都以切换后的身份留痕。
 
@@ -1082,6 +1084,13 @@ dispatcher 按名册派发，worker 隔离执行，独立验证收口。
 派发并发受运行面上限约束，超过上限的任务排队，不无限 spawn。
 并行宽度按可用工位而不是固定线程数；
 测试分片各自写 testlog，聚合必须幂等。
+
+列流转步骤级幂等契约（2026-12-27 吸收轮 L064，规格 `superpowers/specs/2026-12-27-formal-contract-receipt-absorption.md`）：
+列编排（`runtime/roster/columns.yaml`）同一列可声明多个步骤共用同一 `provider`（如 `review` 列的 `qa` 与 `approve` 均为 `zcode`）。
+去重键与台账匹配以 `(taskId, column, stepId)` 为粒度（内存 `inflight` 键用结构化元组编码防分隔符碰撞，台账 `DispatchLedgerEntry` 带 `stepId`）：
+同一任务同一步骤在 30 分钟窗口内的重放仍被去重，但同列同 provider 的不同步骤绝不互相吞掉；未传 `stepId` 的旧调用方保持原有 `(taskId, kind, column, target)` 口径。
+写前防自批面由 swarm-yuan 既有 PreToolUse 钩子 `integrity-guard.sh` 承担：门禁判据 yaml、任务卡登记文件与 `.swarm-yuan/locked-contracts.json` 锁定清单列入写前 deny（清单自身同禁 AI 改写，人不经 AI 工具维护清单）；
+编排方可在该清单 `lockedPaths` 中登记本任务的锁定测试、题库与评分资产，AI 在 Write/Edit/MultiEdit 或 Bash 变更命令中触碰即拒，普通业务代码与普通测试不进入默认锁定清单。
 长任务按里程碑报进度：开发按节点、测试首个用例即报、报告先出首片。
 卡住先唤醒，再要验证账本，三次不交付建议换人。
 派单器自带卡死告警：连续多拍一张卡也没派出去时写一条告警日志，只报警留痕，不自动重新排队；
@@ -1350,6 +1359,10 @@ agent 互审只审 diff、按类打包、不重复意见，轮次上限为 3，�
 团队级停止条件按派生派单数、返工轮次、连续无进展与显式委派深度判定；
 `TEAM_STOP_ENFORCE=1` 才拒绝派单，默认只带告警。预算租约把预留、结算、撤销分开，
 预算状态按「已花费＋未结算预留」判定；默认无租约时行为不变。
+父子代管守恒口径（2026-12-27 吸收轮 L064）：派生子租约时父账 `reservedUsd` 记录代管份额（子记录 `parentShareUsd`），
+子关闭（撤销或到期惰性结清，级联时后序自底向上）时该份额只结清一次——父 `reservedUsd` 释放未结份额、子实际已花金额转入父 `spentUsd`，
+因此零消费子关闭后父可用额精确恢复到派生前，不发生额度泄漏。已关闭（撤销或过期）租约拒绝新的预留与结算。
+`reservedUsdFor` 汇总时跳过「父仍活跃且在同一用户维度下已代管」的子租约，消除父子预留重复计数。
 模型请求的硬准入尚未接到 Hermes 请求咽喉，当前只做账本与租约语义，
 接入点留待执行内核统一。
 
@@ -1639,7 +1652,11 @@ AI 只起草，门禁和人工批准原样生效。
 （probation，20 任务窗／最少 5 样本），试用期可注入但简报行带「（试用期）」标记——
 不注入就没有效果数据。结算走惰性结算：下一次列派单触发到期检测（幂等有界），
 双比例 z 检验（α=0.05 单侧只测劣化）显著差于同列未注入基线即退役（probation_regression，
-历史保留）；样本不足首次延长一次、二次记 effect_unknown 挂人工，不猜数；无劣化证据即转正。
+历史保留）；样本不足首次延长一次、二次记 effect_unknown 挂人工，不猜数。
+零成功保护（2026-12-27 吸收轮 L064，规格 `superpowers/specs/2026-12-27-formal-contract-receipt-absorption.md`）：
+样本充足但处置组零成功时绝不自动转正——基线同为零成功（合并比例退化 `pooled=0` 使 z 无定义）判 `effect_unknown` 挂人工，
+基线有成功判 `probation_regression` 退役（修掉旧实现 `z=null` 落入转正分支导致全败转正的问题）；
+非零成功且无统计显著劣化证据（含两侧全成）才判 `promoted` 转正。判定集中在纯函数供结算与形式化核对共用。
 注入留痕三路同账：历史经验、双轨（dual）、fewshot 三条注入路都落 injectionLog
 （kind 区分，带 taskId/column），退役候选不再被选中。record 维度归因
 （`GET /api/expcandidates/effects`）按候选聚合注入→任务终态，与同列未注入基线对照，

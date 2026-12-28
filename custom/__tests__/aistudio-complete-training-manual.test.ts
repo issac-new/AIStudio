@@ -79,8 +79,11 @@ describe('AIStudio 15 分钟演示稿契约', () => {
   })
 
   it('关键事实与版本一致，指南核心理念不缺失，边界不隐藏', () => {
-    for (const fact of ['1.0.37-overlay', '0.8.49-studio.1', 'v1.1.1-team.1', '4.2.0', 'v2.107.11']) {
-      expect(html, `版本缺失：${fact}`).toContain(fact)
+    // 版本只认载体不写死（与下方标签断言同口径），避免升版时测试自身残留旧版本号
+    const pkgVer = (JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')) as { version: string }).version
+    const mf = (JSON.parse(readFileSync(resolve(root, 'RELEASE-MANIFEST.json'), 'utf8')) as { modules: Record<string, { version?: string }> }).modules
+    for (const fact of [pkgVer, mf.cockpit?.version, mf['agent-teams']?.version, mf.ycode?.version, mf['yuan-skill']?.version]) {
+      expect(html, `版本缺失：${fact}`).toContain(String(fact))
     }
     // 门禁数不写死：读技能的事实来源文件（2026-11-26 文档刷新批；写死旧值会让数字过期后仍全绿）。
     const factsDeck = readFileSync(resolve(root, 'skills/swarm-yuan/assets/facts.conf'), 'utf8')

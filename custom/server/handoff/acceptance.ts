@@ -91,11 +91,20 @@ export function parseCriterion(raw: string): ParsedCriterion | null {
   return { family, path: rest }
 }
 
-/** 测试摘要判定：退出码 0 且输出里出现过「N passed / PASS / ok / SUCCESS」类摘要。 */
+/**
+ * 测试摘要判定：退出码 0（由调用方核）且输出里出现过通过摘要。
+ * 口径（L064 S4）：有显式 `N passed` 数字摘要时，必须至少一个 `N>0`——
+ * 防 `0 passed, 5 failed` 或 `0 passed` 后跟裸 `PASS` 字样冒充通过；
+ * 无数字摘要时保留原非数字 `PASS/PASSED`、`ok <pkg>`、`SUCCESS` 兼容分支。
+ */
 export function looksLikePassingTestSummary(stdoutTail: string | undefined): boolean {
   const s = String(stdoutTail ?? '')
   if (!s) return false
-  return /\b(\d+)\s+passed\b/i.test(s) || /\bPASS(ED)?\b/.test(s) || /^ok\s+\S+/m.test(s) || /\bSUCCESS\b/.test(s)
+  const passedMatches = [...s.matchAll(/\b(\d+)\s+passed\b/gi)].map((m) => Number(m[1]))
+  if (passedMatches.length > 0) {
+    return passedMatches.some((n) => Number.isFinite(n) && n > 0)
+  }
+  return /\bPASS(ED)?\b/.test(s) || /^ok\s+\S+/m.test(s) || /\bSUCCESS\b/.test(s)
 }
 
 function artifactOf(evidence: AcceptanceEvidence, path: string): ArtifactObservation | null {

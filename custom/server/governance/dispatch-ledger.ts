@@ -28,6 +28,8 @@ export interface DispatchLedgerEntry {
   specialist?: string
   role?: string
   column?: string
+  /** 列编排步骤 id（AutomationStep.id，L064 A1）：区分同列同 provider 的不同步骤，步骤级幂等键 */
+  stepId?: string
   /** DispatchReasonCode（zcode/dispatch-reasons.ts 冻结词表，成功路径 queued/coalesced） */
   reason: string
   commandId?: string
@@ -80,28 +82,52 @@ export function appendDispatchOutcome(entry: Omit<DispatchLedgerEntry, 'ts'> & {
   }
 }
 
+export interface DispatchDedupMatch {
+  taskId: string
+  kind: 'mention' | 'column'
+  column?: string
+  target?: string
+  stepId?: string
+}
+
+/**
+ * 步骤级派发去重纯判定（L064 A1 抽出供列派发、BFS 与 ITF 回放共用）：
+ * - 窗口语义与原 hasRecentDispatch 一致（now - e.ts <= windowMs）；对 entries 全量过滤不 break，
+ *   乱序传入时不会把中间的超窗口条目当成尾部提前截断。
+ * - match.stepId 传入时要求台账行 e.stepId === match.stepId：旧无 stepId 行不吞修复后的明确步骤。
+ * - match.stepId 未传时不检查 stepId，mention 与旧调用方行为保持不变。
+ */
+export function shouldDedupColumnStep(
+  entries: readonly DispatchLedgerEntry[],
+  match: DispatchDedupMatch,
+  windowMs = 30 * 60 * 1000,
+  now: number = Date.now(),
+): boolean {
+  for (const e of entries) {
+    if (now - e.ts > windowMs) continue
+    if (e.taskId !== match.taskId || e.kind !== match.kind) continue
+    if (match.column !== undefined && e.column !== match.column) continue
+    if (match.target !== undefined && e.target !== match.target) continue
+    if (match.stepId !== undefined && e.stepId !== match.stepId) continue
+    return true
+  }
+  return false
+}
+
 /** 派发幂等查询（长会话治理 B4）：窗口内是否已有同键派发。
- *  键 = taskId + kind + column + target（run14 重启环重复副作用教训：重放先查账，
+ *  键 = taskId + kind + column + target（+ 可选 stepId）（run14 重启环重复副作用教训：重放先查账，
  *  30 分钟窗口内的同任务同步骤派单直接跳过）。fail-soft：读失败=不去重（放行）。 */
 export function hasRecentDispatch(
-  match: { taskId: string; kind: 'mention' | 'column'; column?: string; target?: string },
+  match: DispatchDedupMatch,
   windowMs = 30 * 60 * 1000,
   now: number = Date.now(),
 ): boolean {
   try {
     const entries = readDispatchLedger(CAP)
-    for (let i = entries.length - 1; i >= 0; i--) {
-      const e = entries[i]
-      if (now - e.ts > windowMs) break
-      if (e.taskId !== match.taskId || e.kind !== match.kind) continue
-      if (match.column !== undefined && e.column !== match.column) continue
-      if (match.target !== undefined && e.target !== match.target) continue
-      return true
-    }
+    return shouldDedupColumnStep(entries, match, windowMs, now)
   } catch {
     return false
   }
-  return false
 }
 
 function trimIfNeeded(file: string): void {

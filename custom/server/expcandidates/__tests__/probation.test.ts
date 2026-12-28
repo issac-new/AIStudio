@@ -10,7 +10,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createRequire } from 'node:module'
 import {
-  settleDueProbation, twoProportionZ, Z_ALPHA_ONE_SIDED_0_05, PROBATION_SETTLE_BATCH_LIMIT,
+  settleDueProbation, twoProportionZ, decideProbationOutcome,
+  Z_ALPHA_ONE_SIDED_0_05, PROBATION_SETTLE_BATCH_LIMIT,
   type ProbationRollbackFn,
 } from '../probation'
 import { _useStoreDirForTests, curateCandidate, listCandidates, readExpStore, recordInjection, writeExpStore } from '../exp-store'
@@ -108,6 +109,60 @@ describe('twoProportionZ（α=0.05 单侧只测劣化，spec 决策 4）', () =>
     expect(Z_ALPHA_ONE_SIDED_0_05).toBeCloseTo(1.6449, 3)
     expect(twoProportionZ(0, 0, 5, 6)).toBeNull() // 处置组零样本
     expect(twoProportionZ(6, 6, 6, 6)).toBeNull() // 合并比例退化（p̂=1，检验无定义）不猜
+  })
+})
+
+// ---------- decideProbationOutcome 纯函数（A2 / D3） ----------
+
+describe('decideProbationOutcome（L064 A2：零成功保守分流纯函数）', () => {
+  const base = { hasBaseline: true, minSamples: 5, extended: false }
+
+  it('样本不足或无基线：未延长 → probation_extended（settled=false），已延长 → effect_unknown（settled=true）', () => {
+    for (const input of [
+      { success: 4, n1: 4, baselineSuccess: 5, n0: 5 }, // n1 < minSamples
+      { success: 5, n1: 5, baselineSuccess: 4, n0: 4 }, // n0 < minSamples
+      { success: 5, n1: 5, baselineSuccess: 0, n0: 0, hasBaseline: false }, // 原 !row?.baseline 口径
+    ]) {
+      const first = decideProbationOutcome({ ...base, ...input })
+      expect(first).toEqual({ verdict: 'probation_extended', status: 'probation', z: null, settled: false })
+      const second = decideProbationOutcome({ ...base, ...input, extended: true })
+      expect(second).toEqual({ verdict: 'effect_unknown', status: 'probation', z: null, settled: true })
+    }
+  })
+
+  it('全败 0/5 vs 0/5（pooled=0，z=null）→ effect_unknown、status 保持 probation、settled=true', () => {
+    const r = decideProbationOutcome({ ...base, success: 0, n1: 5, baselineSuccess: 0, n0: 5 })
+    expect(r).toEqual({ verdict: 'effect_unknown', status: 'probation', z: null, settled: true })
+    expect(r.status).not.toBe('approved')
+  })
+
+  it('零成功基线有成（含 0/5 vs 1/5 的 z≈-1.05、0/5 vs 2/5 的 z≈-1.58 均未达显著）→ probation_regression/retired', () => {
+    const weak1 = decideProbationOutcome({ ...base, success: 0, n1: 5, baselineSuccess: 1, n0: 5 })
+    expect(weak1.verdict).toBe('probation_regression')
+    expect(weak1.status).toBe('retired')
+    expect(weak1.settled).toBe(true)
+    expect(weak1.z).toBeCloseTo(-1.054, 2)
+    expect(weak1.z!).toBeGreaterThan(-Z_ALPHA_ONE_SIDED_0_05) // 证明不是靠 z 显著分支拦下
+
+    const weak2 = decideProbationOutcome({ ...base, success: 0, n1: 5, baselineSuccess: 2, n0: 5 })
+    expect(weak2).toMatchObject({ verdict: 'probation_regression', status: 'retired', settled: true })
+    expect(weak2.z!).toBeCloseTo(-1.5811, 3)
+    expect(weak2.z!).toBeGreaterThan(-Z_ALPHA_ONE_SIDED_0_05)
+
+    const strong = decideProbationOutcome({ ...base, success: 0, n1: 5, baselineSuccess: 5, n0: 5 })
+    expect(strong).toMatchObject({ verdict: 'probation_regression', status: 'retired', settled: true })
+    expect(strong.z!).toBeCloseTo(-3.1623, 3)
+  })
+
+  it('两侧全成 5/5 vs 5/5（pooled=1，z=null）与非显著 p1<p0 仍 → promoted/approved（防修过头）', () => {
+    expect(decideProbationOutcome({ ...base, success: 5, n1: 5, baselineSuccess: 5, n0: 5 }))
+      .toEqual({ verdict: 'promoted', status: 'approved', z: null, settled: true })
+    const slight = decideProbationOutcome({ ...base, success: 4, n1: 5, baselineSuccess: 5, n0: 5 })
+    expect(slight.verdict).toBe('promoted')
+    expect(slight.status).toBe('approved')
+    expect(slight.z!).toBeGreaterThan(-Z_ALPHA_ONE_SIDED_0_05)
+    expect(decideProbationOutcome({ ...base, success: 1, n1: 6, baselineSuccess: 5, n0: 6 }).verdict)
+      .toBe('probation_regression')
   })
 })
 
@@ -292,6 +347,86 @@ describe('settleDueProbation（验收 2/3：结算三分支/幂等/有界）', (
     expect(settled?.status).toBe('retired')
     expect(settled?.probation?.verdict).toBe('probation_regression')
     delete process.env.HARNESS2_AUTO_ROLLBACK
+  })
+})
+
+// ---------- L064 A2：settleDueProbation 端到端零成功结算（真实 exp-store + 板库 fixture） ----------
+
+describe('settleDueProbation 零成功保守结算（L064 A2 / D3，走真实 exp-store 与板库读路径）', () => {
+  const noopRollback: ProbationRollbackFn = async () => {}
+  it('0/5 vs 0/5 全败 → verdict=effect_unknown、status=probation（非 approved）、落 settledAt、幂等且不触发 rollback', async () => {
+    process.env.HERMES_HOME = home
+    process.env.HARNESS2_AUTO_ROLLBACK = '1'
+    seedBoard({ cancelled: ['T1', 'T2', 'T3', 'T4', 'T5'], baselineCancel: ['B1', 'B2', 'B3', 'B4', 'B5'] })
+    seedStore(
+      [probationCand('exp-001', { sourceProposalId: 'wb-allfail' })],
+      ['T1', 'T2', 'T3', 'T4', 'T5'].map((t) => logRow(t)),
+    )
+    const spy = vi.fn(noopRollback)
+    const results = await settleDueProbation({ rollback: spy })
+    expect(results).toHaveLength(1)
+    expect(results[0].verdict).toBe('effect_unknown')
+    expect(results[0].status).not.toBe('approved')
+    expect(results[0]).toMatchObject({ status: 'probation', verdict: 'effect_unknown' })
+    const c = listCandidates()[0]
+    expect(c.status).toBe('probation')
+    expect(c.probation!.verdict).toBe('effect_unknown')
+    expect(c.probation!.settledAt).toBeTruthy()
+    expect(c.probation!.stats).toMatchObject({ success: 0, failure: 5, baselineTasks: 5, baselineSuccess: 0, z: null })
+    expect(results[0].rollback).toBeUndefined() // effect_unknown 不触发回滚
+    expect(spy).not.toHaveBeenCalled()
+    // 已 settled 挂人工，不再自动结算也不改判
+    expect(await settleDueProbation({ rollback: spy })).toEqual([])
+    expect(listCandidates()[0].status).toBe('probation')
+  })
+
+  it('0/5 vs 1/5（z≈-1.05 未显著但处置零成功）与 0/5 vs 2/5 → probation_regression/retired，门开触发 rollback', async () => {
+    process.env.HERMES_HOME = home
+    process.env.HARNESS2_AUTO_ROLLBACK = '1'
+    // 第一组：0/5 vs 1/5
+    seedBoard({ cancelled: ['T1', 'T2', 'T3', 'T4', 'T5'], baselineDone: ['B1'], baselineCancel: ['B2', 'B3', 'B4', 'B5'] })
+    seedStore(
+      [probationCand('exp-001', { sourceProposalId: 'wb-zero-1' })],
+      ['T1', 'T2', 'T3', 'T4', 'T5'].map((t) => logRow(t)),
+    )
+    const spyA = vi.fn(noopRollback)
+    const rA = await settleDueProbation({ rollback: spyA })
+    expect(rA[0].verdict).toBe('probation_regression')
+    expect(rA[0].status).toBe('retired')
+    expect(rA[0].stats!.z).toBeGreaterThan(-Z_ALPHA_ONE_SIDED_0_05)
+    const cA = listCandidates()[0]
+    expect(cA.status).toBe('retired')
+    expect(cA.probation!.verdict).toBe('probation_regression')
+    expect(cA.probation!.settledAt).toBeTruthy()
+    expect(spyA).toHaveBeenCalledTimes(1)
+    expect(spyA).toHaveBeenCalledWith('wb-zero-1', expect.stringContaining('probation_regression'))
+
+    // 第二组：0/5 vs 2/5（z≈-1.58 未达 -1.6449，旧规则同样误转正）
+    db.exec('DELETE FROM tasks')
+    db.exec('DELETE FROM task_events')
+    seedBoard({ cancelled: ['T1', 'T2', 'T3', 'T4', 'T5'], baselineDone: ['B1', 'B2'], baselineCancel: ['B3', 'B4', 'B5'] })
+    seedStore(
+      [probationCand('exp-002')],
+      ['T1', 'T2', 'T3', 'T4', 'T5'].map((t) => logRow(t, 'exp-002')),
+    )
+    const rB = await settleDueProbation({ rollback: vi.fn(noopRollback) })
+    expect(rB[0]).toMatchObject({ verdict: 'probation_regression', status: 'retired' })
+    expect(rB[0].stats!.z).toBeCloseTo(-1.5811, 3)
+    expect(rB[0].stats!.z!).toBeGreaterThan(-Z_ALPHA_ONE_SIDED_0_05)
+    expect(listCandidates()[0].status).toBe('retired')
+  })
+
+  it('两侧全成 5/5 vs 5/5（pooled=1，z=null）→ promoted/approved 正常转正（防修过头）', async () => {
+    process.env.HERMES_HOME = home
+    seedBoard({ done: ['T1', 'T2', 'T3', 'T4', 'T5'], baselineDone: ['B1', 'B2', 'B3', 'B4', 'B5'] })
+    seedStore([probationCand('exp-001')], ['T1', 'T2', 'T3', 'T4', 'T5'].map((t) => logRow(t)))
+    const results = await settleDueProbation()
+    expect(results[0]).toMatchObject({ candidateId: 'exp-001', verdict: 'promoted', status: 'approved' })
+    const c = listCandidates()[0]
+    expect(c.status).toBe('approved')
+    expect(c.probation!.verdict).toBe('promoted')
+    expect(c.probation!.settledAt).toBeTruthy()
+    expect(c.probation!.stats!.z).toBeNull()
   })
 })
 

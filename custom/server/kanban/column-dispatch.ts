@@ -54,7 +54,7 @@ export interface ColumnDispatchResult {
   /** 先例检索是否注入（乙5）：null=KG 缺席/无先例。 */
   precedents: Array<{ stepId: string; line: string | null }>
   /** 派发幂等去重（长会话治理 B4）：重放/重启环里被跳过的 step——
-   *  30 分钟窗口内同 taskId+column+provider 已派发过即跳（4be3a3b 教训产品化）。 */
+   *  30 分钟窗口内同 taskId+column+stepId 已派发过即跳（L064 A1 收窄到步骤级）。 */
   deduped: Array<{ taskId: string; column: string; stepId: string; provider: string }>
   /** fewshot LLM 重排读数（挂账清偿批二 C2）：null=off/无语境；source=llm|fallback。 */
   rerank: { source: string; reason?: string } | null
@@ -194,6 +194,11 @@ export function stepBrief(trigger: ColumnTransitionTrigger, steps: AutomationSte
   ].join('\n')
 }
 
+/** B4 在途去重键编码（L064 A1）：结构化 JSON 元组替代 "::" 拼接，防 taskId/column 含 "::" 时碰撞。 */
+export function columnInflightKey(taskId: string, column: string, stepId: string): string {
+  return JSON.stringify([taskId, column, stepId])
+}
+
 /**
  * 执行列流转编排：每 step 一条派单到 provider agent（zcode 引擎）；派单返回的
  * outcome 全量收集（P-D(c)：不再 `const [outcome]` 丢弃多余 mention 的结果）。
@@ -312,10 +317,12 @@ export async function dispatchColumnTransition(
       const precedentLine = precedent?.line ?? null
       precedents.push({ stepId: step.id, line: precedentLine })
       // step→agent 派单：provider 已过词表校验才拼进目标 token；简报文本同理。
-      // B4 幂等闸：同 taskId+column+provider 在 30 分钟窗口内（或在途）已派发 → 跳过。
-      const idemKey = params.taskId ? `${params.taskId}::${trigger.column}::${step.provider}` : ''
+      // B4 幂等闸：同 taskId+column+stepId 在 30 分钟窗口内（或在途）已派发 → 跳过；
+      // 同 provider 的不同步骤（如 review 的 qa 与 approve）互不吞（L064 A1）。
+      const stepId = step.id
+      const idemKey = params.taskId ? columnInflightKey(params.taskId, trigger.column, stepId) : ''
       if (idemKey && (inflight.has(idemKey) || hasRecentDispatch(
-        { taskId: params.taskId as string, kind: 'column', column: trigger.column, target: step.provider }))) {
+        { taskId: params.taskId as string, kind: 'column', column: trigger.column, target: step.provider, stepId }))) {
         deduped.push({ taskId: params.taskId as string, column: trigger.column, stepId: step.id, provider: step.provider })
         continue
       }
@@ -331,7 +338,7 @@ export async function dispatchColumnTransition(
       for (const o of stepOutcomes) {
         appendDispatchOutcome({
           kind: 'column', target: step.provider, specialist: step.specialist || undefined,
-          role: step.role || undefined, column: trigger.column, reason: o.reason,
+          role: step.role || undefined, column: trigger.column, stepId, reason: o.reason,
           ...(handoffRuleId ? { handoffRule: handoffRuleId } : {}),
           commandId: o.commandId, sessionId: o.sessionId, workspaceId: o.workspaceId,
           taskId: params.taskId,
