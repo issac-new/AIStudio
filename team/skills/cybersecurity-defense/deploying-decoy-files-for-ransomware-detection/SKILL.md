@@ -53,6 +53,9 @@ mitre_f3:
     name: Indicator Removal
     tactic: stealth
     source: attack
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Deploying Decoy Files for Ransomware Detection

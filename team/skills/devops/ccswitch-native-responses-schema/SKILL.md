@@ -4,6 +4,9 @@ description: Fix Codex-Moonshot 400 schema errors; rebuild cc-switch.
 version: 1.1.0
 author: Hermes Agent (orchestrator)
 platforms: [macos]
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # cc-switch native Responses schema compatibility (Moonshot/Kimi)

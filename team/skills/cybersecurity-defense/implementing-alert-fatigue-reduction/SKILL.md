@@ -31,6 +31,9 @@ mitre_attack:
 - T1685.005
 - T1566
 - T0816
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Implementing Alert Fatigue Reduction
 

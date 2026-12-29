@@ -6,6 +6,7 @@ author: Hermes Agent (ported from owl234/ARL-Next)
 license: GPL-3.0
 metadata:
   hermes:
+    unattended: confirm
     tags: [recon, sensitive-info, js-analysis, cloud-credentials, wih, arl-next, watering-hole, ioc-hunt]
     source: "https://github.com/owl234/ARL-Next/tree/main/backend/app/services/wih"
     ported: "2026-09-08"

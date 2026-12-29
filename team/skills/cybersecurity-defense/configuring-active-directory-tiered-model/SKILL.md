@@ -27,6 +27,9 @@ mitre_attack:
 - T1550.003
 - T1003.001
 - T1021
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Configuring Active Directory Tiered Model
 

@@ -8,6 +8,7 @@ this venv keeps only a client plus the daemon manager.
 """
 
 import json
+import os
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -16,6 +17,9 @@ import pytest
 
 from conftest import SECRETS
 from hindsight_hermes import embedded
+
+# shutil.which finds a launcher by its extension on Windows, so a bare "uvx" is invisible there (#6658).
+_UVX = "uvx.exe" if os.name == "nt" else "uvx"
 
 
 def test_the_probe_requires_only_the_client_and_the_daemon_manager(monkeypatch):
@@ -218,8 +222,8 @@ def test_the_helper_finds_the_uvx_hermes_installed_when_path_has_none(tmp_path, 
     """#5192: a package-manager Hermes keeps uvx under ~/.hermes/tools/uv-*/, off PATH."""
     uv_dir = tmp_path / ".hermes" / "tools" / "uv-0.12.3-darwin-arm64"
     uv_dir.mkdir(parents=True)
-    (uv_dir / "uvx").write_text("#!/bin/sh\n")
-    (uv_dir / "uvx").chmod(0o755)
+    (uv_dir / _UVX).write_text("#!/bin/sh\n")
+    (uv_dir / _UVX).chmod(0o755)
     monkeypatch.setattr(embedded.Path, "home", lambda: tmp_path)
 
     assert embedded._managed_uvx_dir(str(tmp_path / "empty")) == str(uv_dir)
@@ -230,10 +234,44 @@ def test_the_helper_finds_the_uvx_under_the_hermes_install_root(tmp_path, monkey
     """#5580: in the Docker image uv lives under /opt/hermes/tools, beside /opt/hermes/.venv."""
     uv_dir = tmp_path / "opt" / "hermes" / "tools" / "uv-0.12.3-linux-x64"
     uv_dir.mkdir(parents=True)
-    (uv_dir / "uvx").write_text("#!/bin/sh\n")
-    (uv_dir / "uvx").chmod(0o755)
+    (uv_dir / _UVX).write_text("#!/bin/sh\n")
+    (uv_dir / _UVX).chmod(0o755)
     monkeypatch.setattr(embedded.Path, "home", lambda: tmp_path / "data")
     monkeypatch.setattr(sys, "prefix", str(tmp_path / "opt" / "hermes" / ".venv"))
+
+    assert embedded._managed_uvx_dir(str(tmp_path / "empty")) == str(uv_dir)
+
+
+def test_a_new_embed_still_gets_the_managed_uvx_when_path_has_none(monkeypatch):
+    """#6451: a scrubbing embed (>= 0.10.3) used to start the daemon in-process, where its uvx
+    fallback only sees this process's PATH, so a Hermes whose uvx is off PATH never started it."""
+    calls = _fake_embed_module(monkeypatch, running=False, scrubs=True)
+    monkeypatch.setenv("PATH", "/usr/bin")
+    monkeypatch.setattr(embedded, "_managed_uvx_dir", lambda path: "/hermes/tools/uv-0.13.5")
+    recorded = {}
+
+    def _run(cmd, **kwargs):
+        recorded.update(kwargs)
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+    monkeypatch.setattr(embedded.subprocess, "run", _run)
+
+    assert embedded._start_daemon({}, "hermes") == "http://127.0.0.1:54321"
+    assert "ensure_running" not in calls  # the helper child starts it, with the managed uvx on PATH
+    assert recorded["env"]["PATH"].split(os.pathsep) == ["/hermes/tools/uv-0.13.5", "/usr/bin"]
+    assert os.environ["PATH"] == "/usr/bin"  # this process's PATH is left alone
+
+
+def test_the_helper_finds_the_uvx_under_the_hermes_root_hermes_names(tmp_path, monkeypatch):
+    """#6524: HERMES_HOME or Windows' %LOCALAPPDATA%\\hermes, which ~/.hermes never matched."""
+    root = tmp_path / "AppData" / "Local" / "hermes"
+    uv_dir = root / "tools" / "uv-0.13.5-win32-x64"
+    uv_dir.mkdir(parents=True)
+    (uv_dir / _UVX).write_text("#!/bin/sh\n")
+    (uv_dir / _UVX).chmod(0o755)
+    monkeypatch.setattr(embedded.Path, "home", lambda: tmp_path / "home")
+    monkeypatch.setattr(sys, "prefix", str(tmp_path / "elsewhere" / ".venv"))
+    monkeypatch.setitem(sys.modules, "hermes_constants", SimpleNamespace(get_default_hermes_root=lambda: root))
 
     assert embedded._managed_uvx_dir(str(tmp_path / "empty")) == str(uv_dir)
 
@@ -247,6 +285,7 @@ def test_a_keyless_openai_compatible_server_gets_a_placeholder_key():
 
 def test_a_new_embed_is_left_to_scrub_the_env_itself(monkeypatch):
     calls = _fake_embed_module(monkeypatch, scrubs=True)
+    monkeypatch.setattr(embedded, "_managed_uvx_dir", lambda path: None)  # uvx already on PATH
     monkeypatch.setattr(
         embedded.subprocess, "run", lambda *a, **k: pytest.fail("must not spawn a helper when embed scrubs")
     )

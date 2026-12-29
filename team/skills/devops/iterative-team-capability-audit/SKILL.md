@@ -8,6 +8,9 @@ triggers:
   - "确保满足实用主义"
   - "全局一致 定义准确"
   - "逻辑闭环 可操作"
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Iterative Team Capability Audit（多轮迭代检视）

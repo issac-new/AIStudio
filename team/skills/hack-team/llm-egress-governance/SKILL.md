@@ -6,6 +6,7 @@ author: "platform-skill-miner (R2 staged proposal)"
 license: "internal"
 metadata:
   hermes:
+    unattended: ok
     tags: [forensics, governance, llm-egress, relay, base-url, artex]
     source: "T3 §1.5/§4.3; agent/provider.go:79-86,179,181; 事件 xcai.pro; T4 合并报告矩阵#8"
     target_profile: hack-forensics

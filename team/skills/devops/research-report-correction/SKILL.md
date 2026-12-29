@@ -3,6 +3,9 @@ name: research-report-correction
 version: 1.0.0
 description: "调研报告引文/转述修正（recheck CORRECT/FLAG 落改）：回源查证→原位改写→机械验收"
 tags: [research, correction, citations, governance]
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # 调研报告转述修正（research-report-correction）

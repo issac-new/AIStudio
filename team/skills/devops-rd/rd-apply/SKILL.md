@@ -5,6 +5,7 @@ version: 1.0.0
 platforms: [linux, macos]
 metadata:
   hermes:
+    unattended: ok
     tags: [rd, apply, coding, implementation]
     related_skills: [verify-requirement, code-review, rd-validate]
 ---

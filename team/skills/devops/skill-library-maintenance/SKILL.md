@@ -4,6 +4,7 @@ description: "Audit, deduplicate, and repair a multi-profile Hermes skill librar
 version: 1.3.0
 metadata:
   hermes:
+    unattended: interactive
     tags: [skills, maintenance, deduplication, symlinks, cleanup]
     related_skills: [hermes-redundancy-cleanup, harness-entropy-management, github-profile-distribution, hermes-disk-slimming]
 ---
@@ -295,8 +296,16 @@ print(f"All profiles OK: {all_ok and broken_shared == 0}")
 2. **The GitHub distribution repo is the ONLY recovery source** for custom skills
    lost to symlink loops. Clone `issac-new/SwarmTeam` and copy categories back.
 
-3. **hermes-agent/skills/ is the git source repo** — leave it untouched; it's the
-   canonical source for bundled skills, not redundant with shared.
+3. **hermes-agent/skills/ is the git source repo** — never delete or restructure
+   it as redundant with shared; it's the canonical source for bundled skills.
+   Creating a NEW skill inside a symlinked category
+   (`~/.hermes/skills/<cat>/<name>/`) IS the normal placement: it appears
+   instantly in every profile that loads that category (the category symlink is
+   the runtime switch, see pitfall 12) — no sync step needed. Before creating,
+   verify the category resolves to a real dir at the master end
+   (`readlink -f` + existence check), else the new skill is silently invisible.
+   Files added there are untracked in the hermes-agent repo — surface a commit
+   suggestion at close; don't auto-commit.
 
 4. **Profile-specific skills stay as real dirs** — `hermes-themes`, `hack-team/`,
    `[已移除]`, `kanban-worktree-workspace` etc. don't exist in

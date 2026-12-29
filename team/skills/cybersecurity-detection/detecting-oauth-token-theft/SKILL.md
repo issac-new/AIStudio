@@ -62,6 +62,9 @@ mitre_f3:
     name: Browser Session Hijacking
     tactic: positioning
     source: attack
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Detecting OAuth Token Theft

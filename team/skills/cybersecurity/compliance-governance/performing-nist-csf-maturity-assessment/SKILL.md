@@ -24,6 +24,9 @@ mitre_attack:
 - T1078
 - T1530
 - T1685.002
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Performing NIST CSF Maturity Assessment
 

@@ -37,6 +37,9 @@ mitre_attack:
 - T1537
 - T1580
 - T1610
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Detecting Misconfigured Azure Storage

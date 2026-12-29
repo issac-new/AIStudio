@@ -19,6 +19,9 @@ nist_csf:
 - ID.RA-09
 mitre_attack:
 - T1195.001
+metadata:
+  hermes:
+    unattended: confirm
 ---
 # Detecting Dependency Confusion
 

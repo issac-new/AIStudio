@@ -4,6 +4,7 @@ description: "Prompt即模型适配层——Opus 4.7→4.8→5的U型曲线分�
 version: 1.0.0
 metadata:
   hermes:
+    unattended: ok
     tags: [context-engineering, prompt-engineering, model-adapter, governance, fusion]
     related_skills: [agent-harness-best-practices, skill-self-evolution-fusion, loop-engineering-gates, cognition-lattice]
 ---

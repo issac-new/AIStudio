@@ -1,9 +1,10 @@
 ---
 name: article-methodology-fusion
 description: "吸收总规程与文章源融合：四类材料（文章、论文、报告；代码仓；技能包；上游版本差量）乘三类对象（AIStudio、hermes 智能体团队、swarm-yuan）的同源查重、来源鉴伪、五判定、成色、总账与回看，外加文章源 6 步流程。"
-version: 2.1.1
+version: 2.3.0
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, fusion, research, methodology, wechat]
     related_skills: [harness-fusion-patterns, fusion-governance-patterns, wechat-article-research, fusion-landing-audit, research-ledger-reconciliation]
 ---
@@ -14,7 +15,15 @@ metadata:
 
 ## 与 repo 源融合的关键差异
 
-文章源（1-2 万字方法论）**不派子代理深读、不 clone、蓝军评审可降级**——总量在单会话通读能力内，直接建机制清单。派 delegate 深读是给仓库规模准备的，用在文章源上是纯浪费。
+文章源（1-2 万字方法论）**不派子代理深读、不 clone、蓝军评审可降级**——总量在单会话通读能力内，直接建机制清单。派 delegate 深读是给仓库规模准备的，用在文章源上是纯浪费。合集级来源总量超此界时，按下方「合集级轮次」拆两卡派发，不硬塞单会话。
+
+### 合集级轮次（总量超单会话通读能力时拆两卡）
+
+种子文带合集/系列入口、总量明显超单会话通读能力（如 20 篇×万字级）时，拆成两张 kanban 卡，不硬塞单会话：**调研卡**（全量抓取存档 + 逐篇机制清单 + 裁决矩阵；goal_mode，manifest 状态机幂等续跑）→ **融合卡**（parents=[调研卡] 门控，只按矩阵行落地）。三条纪律：
+
+1. 合集清单先落盘到研究正本目录，再建依赖卡；依赖卡 body 引用清单与矩阵的存档路径，不内嵌全量条目——内嵌会被 body 截断，且与磁盘实况漂移。
+2. 两卡 workspace_kind=dir 同指该正本目录：抓取产物与裁决矩阵是融合卡的唯一输入，正本只维护一份，防两卡各落一套存档。
+3. 合集枚举与批量抓取机制（appmsgalbum 端点 / 限速 / manifest 状态机）走 wechat-article-research 的合集通道与「批量爬取工程化」节；派卡 body 只写验收指标（如 N/N 篇 status=ok 且正文 >3KB），不重造抓取配方。
 
 ## 跨对象总规程（三类对象 × 四类材料）
 
@@ -96,6 +105,7 @@ Chrome 的 AppleScript JS 执行默认关闭（View > Developer > Allow JavaScri
 - **「等效」误判「吸收」会造双事实源**：映射前先问「集群里谁已经在干这件事」，有等效物就加引用，不新建机制。
 - **「落地」必须标注成色（QGate 复盘沉淀，2026-09-23 三问裁决升级为集群规则）**：落地有三种成色——**语义落地**（检查项写进 skill/文档）≠ **机制落地**（有机械执行面）≠ **效力落地**（有坏样本证明它能抓住错）。融合收尾时必须显式标注达到哪层（如「语义+机制落地，效力待首次实战/T12-T17」），禁用「已落地」笼统表述。反面实锤：QGate 三轮融合产出 20+ 检查项全部 Wired，直至 Golden Prompts（evals T12-T17）才补上效力验证通道。成色是可升降的实测状态不是终身标签——新工具用「全库真实语料基线首跑」补效力级（恶意 fixtures 全检出 + 真实面误报边界已知 = Exercised），标注写「生效，效力待首次实战」而非永久性「未验证」；扫描器类效力验证配方见 `security-tool-acceptance-testing` 配方五。域级/机制级判定不许连带：判某机制等效时须显式确认不携带相邻子项（判 L0.3 等效≠L0.4 覆盖）；语境 drop 时独立成立的检查项须单独重判（FIBO drop≠L2.3 drop）。详证 `workspace/research/qgate-fusion-20260923/DEEP-PLAN-20260923.md`。
 - **收缩吸收必须写明收缩依据**：不写依据的收缩=擅自砍机制，后续无法审计当初为何只取一半。
+- **多宿主收缩吸收建路由索引技能，不建大技能**：收缩吸收条目分散落进 N 个既有宿主技能后，另建一个索引技能只承载「场景路由表」（症状/任务类型 → 宿主技能+精确节锚），条目正文只在宿主技能维护一份；索引技能写明「只给去向，不抄规则」与防双事实源边界声明——防「一大技能全量复述造双事实源」与「散落多技能无统一入口」两个失败形态。索引技能自身的验收=路由表抽 3 条核对宿主侧节锚真实在位，不验复述内容（复述内容不存在）。
 - **粘贴页的提取正则禁用贪婪边界**：正文用粘贴/SSR 页（含 `js_content` 边界）提正文时，贪婪 `.*` 会越过真实闭合吞进尾部防拷贝 script，且 script 内反引号/正则字面量破坏后续清洗——锚定真实闭合标签（如 `id="js_content"`）收紧边界，再剥 `<script>` 块；**落盘文件含头部元数据行时，正文串 sha ≠ 文件字节 sha**——指纹以落盘文件 `shasum -a 256` 口径为准（可独立复现），事后核对 sha 不符先复核口径再判损坏，禁凭数字不同直接断言存档被改。
 - **跨 profile 落点受限**：目标 skill 在 default profile 时 skill_manage 拒写（整批回滚）——融合落点是 `_shared/` 资产与 research/ 报告（可直接写），经验沉淀回本 skill；要改 default 侧 skill 需用户前台会话或 terminal 直编。 2026-11-02 补：default 主库技能经 orchestrator 符号链接可达时，直接编辑链接指向的实体文件（skill_view 能读=路径合法）；但同技能在其他 profile 可能另有字节相同实体副本（如 cognition-lattice 在 product-researcher/worker-researcher）——改完 canonical 必须 md5 对账并同步全部副本再收口，否则舰队抽查抓双事实源（实证：三副本三文件 md5 归一）。同步前先验两路径是否本就是同一实体：`cp` 报 identical / md5 相同 = 链接或硬链的一份实体，编辑一次全部视图已更新，直接跳过同步；只有真正独立的字节相同副本才需要同步+归一。
 - **共享落点文件可能有并发写入者**：patch 报 modified-since-read 必须先重读实况再改；编号冲突做合并（既有项保留、新项顺延），禁凭旧内容盲改第二次。

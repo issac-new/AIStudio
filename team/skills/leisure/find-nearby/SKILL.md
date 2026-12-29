@@ -4,6 +4,7 @@ description: Find nearby places (restaurants, cafes, bars, pharmacies, etc.) usi
 version: 1.0.0
 metadata:
   hermes:
+    unattended: ok
     tags: [location, maps, nearby, places, restaurants, local]
     related_skills: []
 ---

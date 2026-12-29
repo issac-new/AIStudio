@@ -4,6 +4,7 @@ description: "Use when designing observations or research plans."
 version: 1.1.0
 metadata:
   hermes:
+    unattended: ok
     tags: [information-theory, four-lenses, observability, cost-engineering]
     related_skills: [cybernetics-dual-lens, systems-lens, grounded-citations]
 ---

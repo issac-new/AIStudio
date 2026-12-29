@@ -33,6 +33,9 @@ mitre_attack:
 - T1082
 - T1083
 - T1071
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Hunting for Domain Fronting C2 Traffic

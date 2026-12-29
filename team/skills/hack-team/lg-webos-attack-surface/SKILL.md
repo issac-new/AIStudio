@@ -4,6 +4,7 @@ description: "LG webOS 智能电视本地网攻击面审计——2026 SSD sync-d
 version: 1.0.0
 metadata:
   hermes:
+    unattended: confirm
     tags: [hack-team, iot, webos, lg-tv, preauth-rce, luna, palmservicebridge, pmlogd, detection-baseline]
     related_skills: [pentest-methodology-fusion, stun-c2-detection, fp-check]
 ---

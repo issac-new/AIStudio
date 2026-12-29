@@ -5,6 +5,7 @@ version: 1.0.0
 platforms: [macos, linux]
 metadata:
   hermes:
+    unattended: ok
     tags: [hack-team, tool-research, github, methodology, att&ck, ai-red-team]
     related_skills: [security-tool-github-research, soul-tool-gap-research, security-team-soul-enrichment]
 ---

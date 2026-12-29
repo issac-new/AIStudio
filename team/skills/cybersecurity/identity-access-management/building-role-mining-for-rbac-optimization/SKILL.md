@@ -23,6 +23,9 @@ mitre_attack:
 - T1078
 - T1098
 - T1069
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Building Role Mining for RBAC Optimization

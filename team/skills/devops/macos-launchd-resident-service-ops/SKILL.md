@@ -2,6 +2,9 @@
 name: macos-launchd-resident-service-ops
 description: 停用/恢复 launchd 常驻服务：bootout+disable 防自启，enable+bootstrap 恢复。
 tags: [launchd, macos, ops, resident-service]
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # macOS launchd 常驻服务停用与恢复

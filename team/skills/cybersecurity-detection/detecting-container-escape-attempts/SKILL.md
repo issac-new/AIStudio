@@ -31,6 +31,9 @@ mitre_attack:
 - T1611
 - T1609
 - T1525
+metadata:
+  hermes:
+    unattended: confirm
 ---
 # Detecting Container Escape Attempts
 

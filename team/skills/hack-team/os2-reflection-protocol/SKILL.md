@@ -5,6 +5,7 @@ version: 1.0.0
 metadata:
   source: OpenSecurity 2.0 (tag 2.0, Apache-2.0) 融合 2026-10-17
   hermes:
+    unattended: confirm
     tags: [hack-team, reflection, falsification-probe, direction-lifecycle, fusion]
     related_skills: [os2-analysis-ledger, os2-execution-discipline, pentest-methodology-fusion]
 ---

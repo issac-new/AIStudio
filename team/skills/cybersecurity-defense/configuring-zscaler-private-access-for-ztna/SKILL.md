@@ -30,6 +30,9 @@ mitre_attack:
 - T1021
 - T1219
 - T1190
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Configuring Zscaler Private Access for ZTNA

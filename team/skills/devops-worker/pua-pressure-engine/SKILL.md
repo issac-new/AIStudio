@@ -4,6 +4,7 @@ description: "执行中防线：terminal 命令连续失败时自动升级压力
 version: 1.1.0
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, agent-behavior, pressure-escalation, failure-detection]
     related_skills: [cognition-lattice, loop-engineering-gates, pua-methodology-router, acceptance-tri-state-protocol]
 ---

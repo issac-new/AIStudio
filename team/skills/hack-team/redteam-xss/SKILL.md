@@ -1,6 +1,9 @@
 ---
 name: redteam-xss
 description: "Use when testing for cross-site scripting (reflected/stored/DOM/mXSS/CSP bypass). Ported from VulnClaw redteam-xss-detail-pack; adds detection, graded exploitation, WAF bypass and remediation."
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # XSS 跨站脚本测试（hack-team）

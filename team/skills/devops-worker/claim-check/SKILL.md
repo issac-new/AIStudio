@@ -1,9 +1,10 @@
 ---
 name: claim-check
 description: "汇报语真实性自查：收卡前对照「完成声明动词 × 本 run 工具调用记录」，flag 无对应写操作的完成声明。四层漏斗（词法预筛→机械对照→逐字复验→单轮 nudge），fail-open 不阻塞交付。用于 worker kanban_complete 前 self-check 与 orchestrator 收卡抽查。"
-version: 1.5.0
+version: 1.3.0
 metadata:
   hermes:
+    unattended: ok
     tags: [verification, honesty, kanban, completion-check, openexec-fusion-20261018]
     related_skills: [kanban-worker, worker-completion-independence-verification, mutate-test-acceptance]
 ---

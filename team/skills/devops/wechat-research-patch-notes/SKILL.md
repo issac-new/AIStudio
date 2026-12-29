@@ -4,6 +4,7 @@ description: 微信调研技能实证补丁存档。触发：核对 wechat-artic
 version: 1.0.0
 metadata:
   hermes:
+    unattended: ok
     tags: [research, wechat, patch-notes]
 ---
 

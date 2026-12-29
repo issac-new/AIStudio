@@ -5,6 +5,7 @@ version: 0.1.0
 tags: [soul-design, audit, convergence, fleet, orchestrator]
 metadata:
   hermes:
+    unattended: confirm
     tags: [soul-design, audit, convergence, fleet, orchestrator]
     related_skills: [soul-quality-remediation, soul-framework-propagation, orchestrator-profile-skill-writeback]
 ---

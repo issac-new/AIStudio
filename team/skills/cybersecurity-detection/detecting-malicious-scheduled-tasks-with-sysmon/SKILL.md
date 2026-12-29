@@ -38,6 +38,9 @@ mitre_attack:
 - T1082
 - T1083
 - T1021
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Detecting Malicious Scheduled Tasks with Sysmon
 

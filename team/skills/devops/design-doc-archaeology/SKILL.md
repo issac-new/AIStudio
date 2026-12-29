@@ -4,6 +4,7 @@ description: "终态设计文档工程：会话考古+按域重组+5-lens评审+
 version: 1.0.0
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, documentation, archaeology, review, publication]
     related_skills: [adversarial-review-lens, harness-fusion-patterns, github-profile-distribution]
 ---

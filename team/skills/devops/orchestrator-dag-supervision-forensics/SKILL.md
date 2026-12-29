@@ -1,10 +1,11 @@
 ---
 name: orchestrator-dag-supervision-forensics
 description: "Use when 监督在跑 kanban DAG：板库定位/update窗口取证/停机续接/dispatch输出解析"
-version: 1.4.0
+version: 1.5.0
 platforms: [macos]
 metadata:
   hermes:
+    unattended: ok
     tags: [orchestrator, kanban, supervision, forensics, update-window]
     related_skills: [orchestrator-proxy-closeout-orch, kanban-orchestrator, orchestrator-lessons, operational-status-reporting]
 ---
@@ -81,6 +82,25 @@ worker 会从头重写而非续写，等于废弃已保留的现场。
    「无 running 卡」用 status 集合直接判（COUNT running=0），禁止用心跳差聚合加魔数哨兵
    （COALESCE 兑底值会与停滞阈值相撞，恰在链收口、无卡在跑那一刻触发假 ALERT 抢先 exit，
    完成事件被误报成故障，验收人还得多跑一轮取证才能确认其实是全绿）
+
+## 6. 根卡中途被自动分解成阶段卡：先把「已完成」浇进阶段卡
+
+根卡在跑时被 auto-decomposer 拆成阶段卡，新阶段 worker 是全新会话，不知道根卡
+run 已完成什么——会从头重做昂贵的验证（256G 逐字节 cmp 级别）。分解落库后
+立即给每张阶段卡 comment 浇已完成事实（根卡 run 号 + 已验项清单 + 「先核验
+勿重做」），且要在阶段卡被 dispatcher 拾取前浇进去。阶段卡重验后的结论与根卡
+历史结论冲突时，以更晚的独立验证为准并核对口径差异（实测 vs 理论值），不按
+先来后到裁决。
+
+## 7. 冻结验收线被后续用户裁决架空：重裁留痕，不硬凑也不默赦
+
+卡面冻结的验收判据依赖某个语境前提（如「raw 终将回迁外置」），用户后续裁决
+推翻该前提（如「Docker 永久内置」）后，worker 会因达不到旧线而 block 呈
+A/B/C 选项。处置：先查判据前提是否已被推翻——被推翻则在卡上重裁，四件套
+齐上：引用推翻性裁决做依据、按新语境重估安全边界（对照现存告警线余量）、
+随裁决附守护措施（prune 纪律/水位告警线/衍生地雷另立卡）、注明「用户可推翻」；
+然后 unblock。禁两条歧路：逼 worker 硬凑死线（会诱发破坏性操作凑数），或
+口头放行不留痕（下次审计无据）。
 
 ## Pitfalls
 

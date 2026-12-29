@@ -1,6 +1,9 @@
 ---
 name: hotspot-traffic-guard
 description: Use when diagnosing macOS hotspot traffic and VPN routes.
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 > **机制已停用（2026-10-29 用户裁决）**：hotspot 体系（App 层调度+PF 守卫）整体退役，

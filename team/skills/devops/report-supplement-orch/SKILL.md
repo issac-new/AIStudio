@@ -2,6 +2,9 @@
 name: report-supplement-orch
 description: "Use when 封顶报告收到「补充X内容」：最小增页+附录字母节+文献行尾追加；md末行patch吞行陷阱。"
 tags: [devops, documentation, writing]
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # 封顶报告增量补充（report-supplement-orch）

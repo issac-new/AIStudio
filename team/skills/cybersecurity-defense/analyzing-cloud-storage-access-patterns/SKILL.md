@@ -36,6 +36,9 @@ mitre_attack:
 - T1619
 - T1078.004
 - T1048
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 

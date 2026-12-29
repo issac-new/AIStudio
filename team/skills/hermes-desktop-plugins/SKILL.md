@@ -5,6 +5,7 @@ version: 1.0.1
 platforms: [linux, macos, windows]
 metadata:
   hermes:
+    unattended: ok
     tags: [desktop, plugins, ui, extension]
     category: productivity
     related_skills: []

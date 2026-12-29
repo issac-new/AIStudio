@@ -4,6 +4,7 @@ description: "Orchestrator 实战教训：崩溃恢复/教条审查/patch 生命
 version: 1.8.0
 metadata:
   hermes:
+    unattended: ok
     tags: [orchestrator, crash-recovery, dogma-audit, patch-persistence, fleet-propagation]
     related_skills: [kanban-orchestrator, kanban-crash-recovery, fusion-governance-patterns, soul-framework-propagation]
 ---
@@ -95,6 +96,12 @@ metadata:
 
 **坑 9：CLI create 的 title 是位置参数，不是 `--title` 旗标**；且 CLI 报「unrecognized arguments: --xxx」时位置参数并不在所列报错里——报错只列非预期旗标，别据报错反推位置参数非法。判式：先跑一条最小可建探针卡（仅位置 title + --assignee，即成功）确认通道，归档探针后再带其余旗标重发正式卡——探针成本 1 次调用，换来旗标面与位置参数语义的确定性，远小于在报错上反复猜。同族正解=「create 用 --workspace `dir:<abs_path>` 直接带值形式」（等号/空格分隔符解析不一致），见 `orchestrator-cli-reference`「CLI 创建卡」节。建卡探针与正式卡之间必走 `hermes kanban archive <probe_id>` 清理，防幽灵 ready 卡误导 dispatcher 计数。
 
+**坑 10：工具层 kanban_comment / kanban_create(parents=) 报 "unknown task / unknown parent"，但 kanban_show 同轮读得到该卡（混合库布局的读写路径漂移）**。读路径命中目标板库、写路径命中另一库时，同一卡读成功写拒收；带 parents 的 create 也会因此报父卡不存在。根因不是卡丢、不是板参数漏传——别原地重试工具层。
+正解（CLI 写回退，与坑 5/7 同一模式）：
+- comment：`hermes kanban comment --board <slug> <id> --body-file <body.md>`（--board 在本会话实测可跟在 comment 子命令后；多行/中横线首行 body 一律走 --body-file 落盘再传，勿内联引号）；
+- create：CLI create 无 --board 旗标（放子命令后会 unrecognized），用环境变量钉板 `HERMES_KANBAN_BOARD=<slug> hermes kanban create ... --body-file <body.md>`；
+- parents 被拒时改 **body 前置门**写法（执行面第 1 步=先 kanban_show 父卡确认 done、未 done 则 kanban_block(kind=dependency) 自等），再挂一张一次性 cron 到预期完成点做条件唤醒/解锁兜底——比赌 parents 链解析可靠。
+
 **卡 id 从建卡回执拿到后，complete/comment 报 unknown id = 卡未真正落库，立刻当轮收口，禁继续执行**（2026-10-21 实证）：`kanban_create(triage=True)` 回执给了 id，同 run 内执行到一半 `kanban_complete` 报 unknown id / stale run / already terminal、`kanban_comment` 报 unknown task、`kanban_list` 全表无该 id——四路交叉确认卡未落库（triage 建卡落库异常或中途被清理）。教训：①不猜根因（update 进行中注入步骤挂？triage 清理？），不试图恢复卡——**卡只是留痕载体，实质交付（patch+存档+验收）已落盘，卡丢了不补开不重建**，只在该 run 的最终回复里如实交代「卡 id 从板库消失，complete/comment 均不可达」；②建卡回执≠卡在位——同 run 内后续 kanban_* 调用报 unknown id 时先 `kanban_list` 全表核对该 id（排除 board 参数错），真不在则放弃卡级留痕；③避免此坑的正解=**即建即干且 body 完整的任务直接 `initial_status='running'` 不要 triage**（kanban-orchestrator Pitfalls 已载同条），triage 卡的生命周期多一道 specify 转换，多一道丢卡风险面。
 
 **规则**：
@@ -149,6 +156,8 @@ metadata:
 | 批量写 SOUL 全文而非挂 charter 引用 | 单一事实源 charter，SOUL 只挂一行引用 |
 | patch 只存私有目录不登记回放清单 | 标准位 + SPECS 清单 + 幂等实测 |
 | 发现 worker 崩溃即写恢复包 | 先验证磁盘，完整即直接 complete |
+| 与正在打补丁的 worker 同时改同一棵共享树 | 写前 git status 查活跃写者；有→挂 body 前置门卡排队 + 一次性 cron 唤醒，勿抢写互踩 |
+| 工具层 kanban 写报 unknown task/parent 但读得到卡 | 写操作切 CLI（comment 带 --board + --body-file；create 用 HERMES_KANBAN_BOARD 钉板）；parents 改 body 前置门 |
 | 设计文档数字沿用旧值 | 机械重测，grep 旧值扫残留 |
 | 为“可验证”给所有知识加 comment 仪式 | 无失败基线不新建仪式（Goodhart 诱饵） |
 | 处置意见先于二分 | 先分类（假声称 vs 先于使用），再选动作 |
@@ -212,6 +221,10 @@ metadata:
 **取证入口**：改动消失时 `find <tree> -name '*.bak.*'` 找孪生 + `git reflog -20` 找悬空 commit；两者告诉你改动**去哪了**（被谁 reset / update 冲掉 / 落仓后再 reset）。
 
 **失败即报失败**：落地验证发现 `git diff HEAD` 空，必须显式报告"改动不在磁盘上"并附根因——不把"中间观察到的成功"包装成"已完成"。
+
+**写前查活跃写者——双写时序（与三查互为镜像）**：三查管「我写完别人覆盖我」，本条管「别人正在写我不该抢」。向共享树（hermes-agent 主仓、共享配置面）落 pin/配置类编辑前，先 `git status --porcelain` 看有无 in-flight 修改 + `ps aux` 看有无 worker 在打补丁——**正在应用 release 基线补丁的 worker 会按基线重写同文件，把你的 pin 编辑静默冲回**（实证：pin 改 2.4.1 完成 17 分钟后，补丁流应用 pyproject 基线补丁冲回 2.3.0，外观像「修复卡回退」实为双写时序）。判定两解先走「时序覆盖」：worker 的 done 声明在完成时刻可真、之后被并行流覆盖——定性时序覆盖并挂 body 前置门卡排队（勿立即重改互踩），只有盘上从未写过才定性失实。
+
+**验证**：本会话 pin 重落卡 <card-id> 即按此纪律挂前置门（补丁卡 done 后才动手）+ 一次性 cron 条件唤醒兜底，零抢写。
 
 **验证**：本会话末尾报"已落地"时 `git diff HEAD` 是空，文件实际早已被 plusprimer 的 reset 撤回，且 HEAD 在报告后又换到别的 commit；单一证据点（`hermes --version` 输出）≠ 落地，多源证据三查全过才报成功。
 

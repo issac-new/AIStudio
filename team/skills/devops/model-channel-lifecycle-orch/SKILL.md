@@ -2,6 +2,9 @@
 name: model-channel-lifecycle-orch
 description: "Use when 模型路由变更或通道挂起诊断：lane 契约、接管重写、辅助面计数验证、停滞恢复。"
 tags: [cc-switch, hermes-lane, model-routing, stall-recovery, session-rotation, orchestrator]
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # 模型通道生命周期（orchestrator 本域补充件）

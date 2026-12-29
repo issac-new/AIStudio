@@ -13,6 +13,7 @@ is_broad_knowledge: true
 aliases: [ctf, ctf-orchestration, pwn, 夺旗, writeup]
 metadata:
   hermes:
+    unattended: confirm
     tags: [ctf, orchestration, easy-first, escalation-ladder, stop-loss, writeup, isomorphism-transfer]
     sources:
       - "sapper-v2（github.com/N1nEmAn/sapper-v2，MIT）README §4 Law（easy-first 并行/升级查表/止损）+ §5 Isomorphism transfer——按模式自写，未 vendor 正文，本地正典 repo-sapper-v2.md"

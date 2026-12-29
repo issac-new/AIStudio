@@ -4,6 +4,7 @@ description: "Use when editing design docs across multiple edit passes."
 version: 1.0.0
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, documentation, design-doc, verification]
     related_skills: [design-doc-sync-audit, design-doc-feynman-craft, mermaid-a4-diagram-design]
 ---

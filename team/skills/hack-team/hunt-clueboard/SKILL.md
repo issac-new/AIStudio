@@ -14,6 +14,7 @@ is_broad_knowledge: false
 aliases: [线索板, clueboard, clue-board, 工作记忆, 跨轮记忆, 建板, 写板, 读板, 继续挖]
 metadata:
   hermes:
+    unattended: confirm
     tags: [hunt, clueboard, working-memory, cross-session, ck-fusion]
     source: "融合自 zhaji2333/CkSKILLS (MIT, 2026-11-09)"
     target_profile: hack-exploit

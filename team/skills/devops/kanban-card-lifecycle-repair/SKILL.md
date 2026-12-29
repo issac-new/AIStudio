@@ -4,6 +4,7 @@ description: "Fix stalled kanban cards: ghost skills, parent cycles."
 version: 1.0.0
 metadata:
   hermes:
+    unattended: confirm
     tags: [kanban, dispatcher, orchestration, troubleshooting]
     related_skills: [kanban-orchestrator, kanban-db-guarded-writes]
 ---
@@ -65,6 +66,34 @@ progress. Either wait for the full chain to finish, or — if the root was
 only ever meant to coordinate — write its acceptance criteria as
 coordination outcomes ("child chain created and progressing"), not as
 deliverables it doesn't produce. Don't fight the judge; fix the card contract.
+
+## Wrong-direction parent edges: coordinator root blocked by its own phases
+
+**Symptom**: a coordinator/tracking root card repeatedly lands in triage via
+the repeated-block escalation; before each landing it flips itself
+blocked→ready while phase workers are still running — a second dispatch onto
+a card that already has a live worker becomes possible.
+
+**Mechanism**: phase cards were linked as PARENTS of the root. `parents`
+means "child waits for parent done", so a root gated on its own in-flight
+phases gets re-blocked by every phase event, and the block loop trips the
+escalator. Automatic authorization gates can also flip the root back to
+ready mid-run.
+
+**Fix**: invert the edges — phases become CHILDREN of the root
+(`parents=[root_id]` on each phase card). The scheduler then wakes the root
+when all children complete, which is the intended semantics for a tracking
+card. Running cards reject new parent edges; restructure at creation time,
+not mid-flight.
+
+**Parking note**: triage (reached by repeated-block escalation) is the SAFE
+lot for a tracking card that must not be dispatched — no dispatcher pickup,
+zero double-worker risk. Leave it there, record the disposition in a card
+comment, and close it during the final fan-in; do not fight the escalator.
+
+**Investigation note**: before opening a "two executors racing" case, ask
+the user — the machine owner intervenes manually (cleans disks, quits apps)
+and produces exactly this shadow-executor signature.
 
 ## Related
 

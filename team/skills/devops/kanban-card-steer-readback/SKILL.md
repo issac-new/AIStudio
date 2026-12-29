@@ -6,6 +6,7 @@ metadata:
   author: orchestrator
   license: MIT
   hermes:
+    unattended: confirm
     tags: [kanban, orchestrator, steer, closeout]
     related_skills: [orchestrator-fusion-closeout, orchestrator-dag-supervision-forensics]
 ---

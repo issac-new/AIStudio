@@ -4,6 +4,7 @@ description: "Use when routing ACP work to a provider free window."
 version: 1.0.0
 metadata:
   hermes:
+    unattended: ok
     tags: [acp, provider-routing, free-window, model-priority, cold-start]
 ---
 

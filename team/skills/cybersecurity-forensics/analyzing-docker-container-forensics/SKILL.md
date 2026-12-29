@@ -24,6 +24,9 @@ mitre_attack:
 - T1611
 - T1613
 - T1612
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Analyzing Docker Container Forensics

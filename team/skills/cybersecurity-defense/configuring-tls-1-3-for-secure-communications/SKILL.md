@@ -24,6 +24,9 @@ mitre_attack:
 - T1573.002
 - T1539
 - T1556.004
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Configuring TLS 1.3 for Secure Communications
 

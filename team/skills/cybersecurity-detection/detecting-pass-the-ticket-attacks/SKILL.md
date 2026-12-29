@@ -33,6 +33,9 @@ mitre_attack:
 - T1059
 - T1003
 - T1110
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Detecting Pass-the-Ticket Attacks

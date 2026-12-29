@@ -4,6 +4,7 @@ description: "融合治理模式库：蓝军评审/终态 as-is/源码 patch 固
 version: 1.0.1
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, fusion, review, governance, patch-persistence]
     related_skills: [adversarial-review-lens, design-doc-archaeology, hermes-source-patch-persistence]
 ---

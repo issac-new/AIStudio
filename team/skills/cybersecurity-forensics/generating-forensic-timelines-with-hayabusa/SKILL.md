@@ -19,6 +19,9 @@ nist_csf:
 - RS.AN-03
 mitre_attack:
 - T1059.001
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Generating Forensic Timelines with Hayabusa
 

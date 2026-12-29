@@ -2,6 +2,9 @@
 name: public-repo-release-orch
 description: "增量发布公开仓：shape 归一分类增量+全树复扫+泄露闭环"
 tags: [devops, github, publishing, privacy, release]
+metadata:
+  hermes:
+    unattended: interactive
 ---
 
 # 公开仓增量发布（orchestrator 本域副本）

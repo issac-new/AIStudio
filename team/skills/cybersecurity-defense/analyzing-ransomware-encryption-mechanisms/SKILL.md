@@ -46,6 +46,9 @@ mitre_f3:
     name: Remote Access Tools
     tactic: positioning
     source: attack
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Analyzing Ransomware Encryption Mechanisms

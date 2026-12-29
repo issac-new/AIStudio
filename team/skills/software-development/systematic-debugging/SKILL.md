@@ -1,12 +1,13 @@
 ---
 name: systematic-debugging
 description: "4-phase root cause debugging: understand bugs before fixing."
-version: 1.1.0
+version: 1.2.0
 author: Hermes Agent (adapted from obra/superpowers)
 license: MIT
 platforms: [linux, macos, windows]
 metadata:
   hermes:
+    unattended: ok
     tags: [debugging, troubleshooting, problem-solving, root-cause, investigation]
     related_skills: [test-driven-development, subagent-driven-development]
 ---
@@ -317,6 +318,53 @@ pytest tests/ -q
 This is NOT a failed hypothesis — this is a wrong architecture.
 
 ---
+
+## Evidence Discipline: Four-Round Investigation Protocol (证据纪律与窗口锁定，AgenticOps 2026-12-27)
+
+> 变更记录：v1.1.0 → v1.2.0（2026-12-27，AgenticOps 合集收缩吸收与同源引用落地，卡 <card-id>）。
+
+> Source: Alibaba Cloud Native AgenticOps collection (mids 2247588825, 2247589131), absorbed 2026-12-27 (收缩吸收). Supplements Phase 1-3 without renumbering the Four Phases. Default behavior change: none (read-only investigation discipline).
+
+- **M8825-7 四轮排查协议**：多源指标与日志联合排障时按四轮推进，作为 Phase 1–3 的证据纪律补充（不改上方 Four Phases 编号）。原文锚点：`2247588825` L319-L362、L363-L433。
+  1. 第一轮 明确对象、时间与现象：写清对象 ID/坐标、命名空间、绝对起止时间窗＋时区、业务现象，先检查数据覆盖情况。禁止用随对话推移的「最近一小时」。
+  2. 第二轮 从整体下钻到个体：下钻时标明每个结果是单实例值还是整体聚合值，并给出可比基线。禁止看平均 CPU 不高就排除局部瓶颈、看总量平稳就认定请求结构没变（L351 常见误区）。
+  3. 第三轮 用日志核验原因、用原始指标核验口径：同一时间窗查相关日志，按对象/阶段归纳，核对日志阈值与数据覆盖；区分累计计数与单位时间速率，不用生命周期均值替代异常窗口（L417-L419）。
+  4. 第四轮 输出有条件的建议：按「已确认事实 / 待验证假设 / 缺失数据 / 建议动作」四段写，每条注明依据、前提、影响和验证方式。
+
+- **M9131-7 固定时间窗防漂移**：多轮追问中一旦确定分析窗口，后续所有查询沿用同一绝对起止窗口（`2247589131` L277-L279；`2247588825` L381）。禁止每轮重填「最近半小时/最近一小时」，否则时间范围随对话推进不断前移，前后结论来自不同数据集。确需扩窗或换窗时显式写出新起止时间与旧窗口的关系（如「向前扩 2 小时追溯起点」）。同时写明体验指标口径（均值还是 P99、是否含排队/重试/网络），避免拿组件均值对照用户分位体验。
+
+#### 本节落地成色与默认行为变更（逐条）
+
+| M-id | 语义落地 | 机制落地 | 效力落地 | 默认行为变更 |
+|---|---|---|---|---|
+| M8825-7 | 是 | 未达（纯技能条款/模板，未接自动门禁或脚本） | 待首次实战坏样本检验 | 无 |
+| M9131-7 | 是 | 未达（纯技能条款/模板，未接自动门禁或脚本） | 待首次实战坏样本检验 | 无 |
+
+## Equivalent References from AgenticOps (同源等效印证引用：只加引用，不新建机制)
+
+> 本节仅为外部合集「等效印证」机制的来源对照索引，不新增、不修改任何机制规则。执行正本见「既有正本」列文件与锚点，正文口径以正本为准。成色与边界：既有机制的语义与机制面沿用各正本（本轮未改其条款）；本轮效力未重测；引用锚本轮已落盘并通过 grep 核验。默认行为变更：无。
+
+| M-id | 来源 mid | 机制摘要（裁决矩阵原文） | 既有正本文件（相对 ~/.hermes/） | 既有锚点（正本原文片段） |
+|---|---|---|---|---|
+| M5984-9 | 2247585984 | 证据不足时停下，不勉强给根因 | `profiles/_shared/03-evolution-memory/output-contract.md` | ### 2.5 扩展：证据强度评分上限表 |
+| M6529-3 | 2247586529 | 无映射表不断言归属错误，先摊开分布 | `profiles/_shared/03-evolution-memory/output-contract.md` | ### 2.5 扩展：证据强度评分上限表 |
+| M7796-3 | 2247587796 | 三版本对照+报错按版本归属 | `skills/devops/orchestrator-closeout-verification/SKILL.md` | ## 二、共享仓路径限定 commit 对账 |
+| M7796-6 | 2247587796 | 修复验证看业务事件不看报错消失 | `skills/devops/orchestrator-closeout-verification/SKILL.md` | ## 收口流程（顺序执行） |
+| M8413-5 | 2247588413 | 多源信号时间戳与归属核对后才关联 | `skills/software-development/systematic-debugging/SKILL.md` | ### 4. Gather Evidence in Multi-Component Systems |
+| M8413-6 | 2247588413 | 变更审计回溯（操作审计捞出被低流量掩盖的变更） | `skills/software-development/systematic-debugging/SKILL.md` | ### 3. Check Recent Changes |
+| M8413-7 | 2247588413 | 命名规范类根因不在控制台（在代码/老文档里） | `skills/devops/evidence-labeled-research/SKILL.md` | ## Hard rules |
+| M8489-4 | 2247588489 | 指定绝对时间窗提问 | `skills/devops/orchestrator-dag-supervision-forensics/SKILL.md` | ## 适用判据 |
+| M8825-6 | 2247588825 | 「无记录」vs「未接入」两问题分开（查无数据先查接入面） | `profiles/_shared/03-evolution-memory/output-contract.md` | ### 3.5 证据强度自评（参照 Better Harness 评分上限表） |
+| M9131-6 | 2247589131 | 分析请求五问+缺数据声明 | `profiles/_shared/03-evolution-memory/output-contract.md` | ### 2.1 核心检查项（不可省略） |
+| M9131-8 | 2247589131 | 先核对配置再读记录（希望怎样探测 vs 实际发生什么） | `skills/software-development/systematic-debugging/SKILL.md` | ### 1. Read Error Messages Carefully |
+| M9131-10 | 2247589131 | 查无数据→收窄结论（不能解释成「没问题」） | `profiles/_shared/03-evolution-memory/output-contract.md` | ### 3.5 证据强度自评（参照 Better Harness 评分上限表） |
+| M9131-11 | 2247589131 | Ping 通≠端口可访问（分层探测证据） | `skills/devops/lan-device-discovery/SKILL.md` | ## 步骤 |
+| M9331-9 | 2247589331 | 前后对照验证起效（同 SQL 前后对照，负载差不多才作数） | `skills/software-development/systematic-debugging/SKILL.md` | ### 3. Verify Before Continuing |
+| M9458-2 | 2247589458 | 四挑战表（结论回到原始请求/字段/时间窗复核） | `skills/devops-worker/claim-check/SKILL.md` | ## 执行口径 |
+| M9458-13 | 2247589458 | 非缓存路径验证恢复（不能拿命中路径当依赖已验证） | `skills/devops/security-tool-acceptance-testing/SKILL.md` | ## 配方六：模型判定类检测器验收——clean/flag 双极 eval（2026-11-14 增 v1.3.0） |
+| M9458-16 | 2247589458 | 镜像固定 digest（版本锚不随标签漂移） | `skills/devops/orchestrator-closeout-verification/SKILL.md` | ## 二、共享仓路径限定 commit 对账 |
+| M8898-2 | 2247588898 | 数据没采上来的一定看不到；证据不足如实告知不编根因 | `profiles/_shared/03-evolution-memory/output-contract.md` | ### 2.5 扩展：证据强度评分上限表 |
+| M8898-6 | 2247588898 | 对照组圈定故障范围（不受影响的服务做对照） | `skills/devops/security-tool-acceptance-testing/SKILL.md` | ## 配方六：模型判定类检测器验收——clean/flag 双极 eval（2026-11-14 增 v1.3.0） |
 
 ## Red Flags — STOP and Follow Process
 

@@ -26,6 +26,9 @@ mitre_attack:
 - T1119
 - T1070
 - T1021
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Extracting Windows Event Logs Artifacts

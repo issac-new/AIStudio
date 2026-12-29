@@ -23,6 +23,9 @@ mitre_attack:
 - T1592
 - T1589
 - T1590
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Conducting External Reconnaissance with OSINT
 

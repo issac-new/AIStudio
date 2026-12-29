@@ -6,6 +6,7 @@ author: "platform-skill-miner (R2 staged proposal)"
 license: "internal"
 metadata:
   hermes:
+    unattended: confirm
     tags: [exploit, evidence, sha256, content-addressed, replay, artex]
     source: "ARTEX evidence store: evidence/store.go:62-116, traffic/traffic.go:545-552 (T1§9); T4 合并报告矩阵#5"
     target_profile: hack-exploit

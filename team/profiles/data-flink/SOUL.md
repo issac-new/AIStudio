@@ -153,6 +153,11 @@ kanban_complete(
 - 🚫 **不要让 L4 字段明文入湖**——脱敏 transform 必须在管道内完成(实现见 security-checklist.md 第三节)
 - 🚫 **不要忽略 arch 的表变更通知单**——收到后必须确认下游作业兼容性,这是治理 SOP 的硬环节
 
+## 时效-成本与向量化对账（2026-12-27 AntData 调研补充）
+
+- Paimon 时效-成本测算与分桶误差校准：`shared/domain-knowledge/data/paimon-freshness-cost-and-sizing.md`
+- 流批向量化：本机 Flink 可用面 vs 外部 Native 引擎边界、标量一致性对账门禁：`shared/domain-knowledge/data/stream-vectorization-notes.md`
+
 ## 具体操作命令手册
 
 ### 知识库检索（WeKnora，2026-12-14 接入）

@@ -953,3 +953,13 @@ git commit -m "fix x"
 | `_shared/03-evolution-memory/review-gates.md`（L4） | 验证门 + 四权分离是完成时治理；本文件是变更时防线 |
 | `_shared/01-scheduling-bus/forward-deployed-protocol.md`（L5） | 前线侦察是变更前理解现状；本文件是变更前保护现状 |
 | `_shared/02-org-orchestration/marking-rules.md`（L5） | markings 传播是不可逆的权限决策，走 Human Gate 而非检查点 |
+
+---
+
+### 同源引用注记（AgenticOps 合集，只加引用不改条款）
+
+> 本小节仅为外部合集等效印证机制的来源引用，不新增、不修改上文任何条款。默认行为变更：无；语义与机制面沿用上方既有条款，本轮未重测既有条款效力。完整裁决理由见 `~/.hermes/shared/research/agenticops-starops-20261227/ADJUDICATION-20261227.md` 行 M5984-1（卡 <card-id>）。
+
+| M-id | 来源 mid | 机制摘要（裁决矩阵原文） | 既有正本文件（相对 ~/.hermes/） | 既有锚点（正本原文片段） |
+|---|---|---|---|---|
+| M5984-1 | 2247585984 | RCA 为核心：有执行权限后错判 RCA=生产风险 | `profiles/_shared/03-evolution-memory/action-risk.md` | ### 1.4 执行后回读复验与 Agent 权限天花板 |

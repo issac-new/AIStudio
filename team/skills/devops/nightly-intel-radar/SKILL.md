@@ -4,6 +4,7 @@ version: 1.0.0
 description: "构建/运维定时多源情报雷达管道（fetch→报告→PDF→微信→差距派工闭环）。"
 metadata:
   hermes:
+    unattended: interactive
     tags: [intel, radar, cron, weixin, pdf, rsshub, antibot, pipeline]
     related_skills: [daily-intel-brief, cron-script-wrapper-pattern, web-scraping-antibot, weixin-send-troubleshooting, sogou-wechat-batch-fetch]
 ---

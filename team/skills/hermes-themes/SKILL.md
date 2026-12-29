@@ -5,6 +5,7 @@ version: 1.0.0
 platforms: [linux, macos, windows]
 metadata:
   hermes:
+    unattended: ok
     tags: [theme, skin, appearance, cli, tui, desktop, self-config]
     related_skills: []
 ---

@@ -4,6 +4,7 @@ description: "集群规则有效性审计三线法：机械扫描+命令实测+�
 version: 1.0.0
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, audit, rules, soul, reliability]
     related_skills: [soul-rule-enforceability-audit, harness-entropy-management, open-source-skill-fusion]
 ---

@@ -26,6 +26,9 @@ mitre_attack:
 - T1068
 - T1210
 - T1588.006
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Building Patch Tuesday Response Process
 

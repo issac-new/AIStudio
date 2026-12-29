@@ -4,6 +4,7 @@ description: "审计集群规则可落地性。触发：检查规则有效性、
 version: 1.0.0
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, audit, rules, soul, skills, practicality]
     related_skills: [harness-entropy-management, skill-library-maintenance, soul-rule-enforceability-audit]
 ---

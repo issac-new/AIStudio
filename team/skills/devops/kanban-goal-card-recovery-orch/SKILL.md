@@ -2,6 +2,9 @@
 name: kanban-goal-card-recovery-orch
 description: Use when a goal-mode kanban card dies on iteration budget.
 tags: [kanban, goal-mode, recovery, orchestrator]
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Goal 卡死法归因与恢复（orchestrator 本 profile 副本）

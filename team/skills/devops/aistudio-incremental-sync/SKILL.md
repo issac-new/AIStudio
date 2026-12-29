@@ -1,11 +1,12 @@
 ---
 name: aistudio-incremental-sync
 description: "Use when 判定/执行 hermes 侧变更同步到 AIStudio 公开仓。含覆盖面对照与脱敏口径。"
-version: 1.0.0
+version: 1.1.0
 author: orchestrator
 license: MIT
 metadata:
   hermes:
+    unattended: confirm
     tags: [aistudio, sync, mirror, desensitize, github]
     related_skills: [public-repo-release, fleet-artifact-sync]
 tags: [aistudio, sync, mirror, desensitize, github]
@@ -32,6 +33,8 @@ tags: [aistudio, sync, mirror, desensitize, github]
 1. **列 hermes 侧变更清单**，逐项判镜像面：`find ~/lab/AIStudio/team -name <文件名>`
    （排除 `.claude/worktrees/`——worktree 里的副本不算镜像）。不在镜像面的
    （如 `~/.hermes/bin/` 全局脚本、<nightly-loop-repo> 管线源码——独立仓）直接免动作。
+   profile `config.yaml` 不做整文件增量同步——整文件里混着凭据与密钥形状，行级脱敏
+   盖不住整文件面；配置镜像只归全量重建 scrub 口径。增量默认面＝skills/docs/脚本。
 2. **对比同工件**：镜像 vs live 的 md5 对比前先确认两边是同一形态——镜像常只存
    shim（193B wrapper）而非真脚本（18KB），拿镜像 shim 对比 live 真脚本必误报「过期」；
    先 `head -3` 两边看是不是同一文件，shim 差异若仅为脱敏口径（YOURNAME vs 真名）
@@ -47,10 +50,20 @@ tags: [aistudio, sync, mirror, desensitize, github]
    守门是 `team/tests/test_internal_process_ids.py`，只清存量不改这一步，下轮同步会回潮。
    同步后 `grep -c /Users/<真名>` 归零才继续。
 4. **隔离提交**：AIStudio 工作树常有其他会话的脏态（vendor/ 下游仓文件、trace
-   日志）——只 `git add <自己同步的文件>`，绝不 `git add -A`；commit message 按批
-   （docs(skills)/chore(scripts) 前缀 + 一行说明同步内容与脱敏口径）。
-5. **push + 验证**：`git push origin main` 后取远端新 HEAD 对齐；若遇 non-fast-forward
-   先 fetch 看远端新提交（AIStudio 有分块推送史），不盲 pull。
+   日志、team/ 未提交改动）——只 `git add <自己同步的文件>`，绝不 `git add -A`；
+   commit message 按批（docs(skills)/chore(scripts) 前缀 + 一行说明同步内容与脱敏口径）。
+   主检出 team/ 面有他会话未提交改动时 pre-push 质量门会转红——标准做法是从
+   `origin/main` 建干净 detached worktree 提交推送，全程不碰主检出：
+
+   ```bash
+   git -C ~/lab/AIStudio worktree add --detach <scratch路径> origin/main  # 写入脱敏文件后 add+commit
+   git -C <worktree> push origin HEAD:main                 # 同分支不能挂两个 worktree，必须 detach + HEAD:main
+   git -C ~/lab/AIStudio ls-remote origin refs/heads/main  # 回读比对 sha，不靠 push 输出自证
+   git -C ~/lab/AIStudio worktree remove --force <worktree>
+   ```
+5. **push + 验证**：`git push origin main` 后取远端新 HEAD 对齐；连接类瞬时报错
+   （curl 28 / 443 超时）先原样重试 2-3 次（间隔数十秒）再判出口故障；若遇
+   non-fast-forward 先 fetch 看远端新提交（AIStudio 有分块推送史），不盲 pull。
 
 ## 坑
 

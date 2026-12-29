@@ -11,6 +11,9 @@ routing:
   task_types: [hunt, audit]
 is_broad_knowledge: true
 aliases: [hunt-disciplines, ten-disciplines, src-disciplines, 测试纪律, 快速排查清单, 覆盖度自检]
+metadata:
+  hermes:
+    unattended: interactive
 ---
 
 # src-hunt-disciplines — 十条测试执行纪律（横向 checklist 层）

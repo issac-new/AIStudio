@@ -6,6 +6,7 @@ author: hack-auditor (orchestrator 代收, 卡 <card-id>)
 license: internal
 metadata:
   hermes:
+    unattended: confirm
     tags: [hack-team, multi-agent, orchestration, compaction, error-contract, strix]
     source: "usestrix/strix main@2026-10-23 (Apache-2.0); FUSION-REPORT-20261023.md M1/M2/M7"
     target_profile: hack-team-shared

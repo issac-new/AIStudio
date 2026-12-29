@@ -4,6 +4,9 @@ description: 旧裁决重判编排：分层triage+试点判读+双口径翻案�
 version: 1.0.1
 tags: [orchestrator, readjudication, fusion, audit]
 related_skills: [research-ledger-reconciliation, fusion-landing-audit, article-methodology-fusion]
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # 旧裁决重判编排（readjudication-orch）

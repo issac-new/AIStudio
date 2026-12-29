@@ -2,6 +2,9 @@
 name: run-workspace-recovery
 description: "Use when runtime workspace drift breaks workers."
 tags: [run-workspace, update-drift, dispatcher, crash, orchestrator]
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # 运行时 workspace 漂移恢复

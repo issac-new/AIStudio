@@ -29,6 +29,9 @@ mitre_attack:
 - T1003.001
 - T1620
 - T1564.001
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Analyzing Memory Forensics with LiME and Volatility

@@ -4,6 +4,7 @@ description: 攻击路径图谱——从 recon notes 推导攻击路径，作为
 version: 1.0.0
 metadata:
   hermes:
+    unattended: confirm
     tags: [hack-team, pentest, attack-graph, recon-exploit-handoff, shadow-graph]
     related_skills: [pentest-methodology-fusion, audit-orchestration, delegation-brief-format, orchestrator-kanban-tracing]
 ---

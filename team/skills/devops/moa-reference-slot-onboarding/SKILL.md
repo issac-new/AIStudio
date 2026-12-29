@@ -1,6 +1,9 @@
 ---
 name: moa-reference-slot-onboarding
 description: 给 MoA preset 增加新参考模型/厂商时用：七步接入环+思考参数注入通道决策
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # MoA 参考槽新厂商接入环

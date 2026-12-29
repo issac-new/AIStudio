@@ -27,6 +27,9 @@ mitre_attack:
 - T1572
 - T1571
 - T1041
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Configuring pfSense Firewall Rules
 

@@ -34,6 +34,9 @@ mitre_attack:
 - T1537
 - T1580
 - T0816
+metadata:
+  hermes:
+    unattended: confirm
 ---
 # Implementing AWS Nitro Enclave Security
 

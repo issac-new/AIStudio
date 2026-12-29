@@ -4,6 +4,7 @@ description: "Use when 修复 crashed/gave_up 的 kanban 卡或修复 hermes 源
 version: "1.0.0"
 metadata:
   hermes:
+    unattended: confirm
     tags: [devops, kanban, repair, triage, evidence]
     related_skills: [orchestrator-scheduling-audit, orchestrator-worker-failure-triage, orchestrator-profile-skill-writeback]
 ---

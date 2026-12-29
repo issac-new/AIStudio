@@ -35,6 +35,9 @@ mitre_attack:
 - T1090.002
 - T1105
 - T1055
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Building Red Team C2 Infrastructure with Havoc

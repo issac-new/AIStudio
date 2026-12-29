@@ -7,6 +7,7 @@ license: MIT
 platforms: [linux, macos, windows]
 metadata:
   hermes:
+    unattended: confirm
     tags: [decomposition, vertical-slice, tracer-bullet, expand-contract, kanban, fusion]
     related_skills: [kanban-orchestrator, delegation-brief-format, grilling]
   provenance:

@@ -4,6 +4,7 @@ description: "调研本机skill包并双通道融合(Claude Code vs Hermes)。�
 version: 1.0.0
 metadata:
   hermes:
+    unattended: confirm
     tags: [skill-fusion, local-research, dual-channel, kanban-orchestration]
     related_skills: [open-source-skill-fusion, fusion-implementation-patterns, kanban-orchestrator, claude-code-project-skills]
 ---

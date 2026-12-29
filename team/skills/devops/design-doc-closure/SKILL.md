@@ -4,6 +4,7 @@ description: "Use when closing a multi-pass design-doc review."
 version: 1.0.0
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, documentation, design-doc, verification, git]
     related_skills: [design-doc-structure-standards, doc-runtime-consistency, design-doc-sync-audit, shared-workspace-git-commit]
 ---

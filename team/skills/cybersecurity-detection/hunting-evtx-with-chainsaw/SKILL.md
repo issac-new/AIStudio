@@ -20,6 +20,9 @@ nist_csf:
 - DE.AE-02
 mitre_attack:
 - T1059.001
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Hunting EVTX with Chainsaw
 

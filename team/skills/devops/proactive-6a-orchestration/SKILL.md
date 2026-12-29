@@ -7,6 +7,7 @@ author: Hermes Agent (orchestrator)
 license: MIT
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, orchestration, proactiveness, 6a, interruption, autonomy]
     source: >-
       Proactive AI for Superintelligent Agents 综述融合（UIUC/Google/Stanford 2026）。
@@ -97,12 +98,22 @@ metadata:
 
 第三类泄漏源：会话轮换建议通知（`[session rotation recommended] … consider /new` 追加在回复尾部）。根因=网关长会话轮换默认 report 档（只建议不动手，触限即发）。处置=`hermes config set session_rotation.mode auto --force` 逐 profile 落（auto=触限自动轮换+交接检查点，不再附加建议文本）。
 
+第四类泄漏源：独立通知脚本自带投递腿（绕过网关 display 开关）。补丁对齐/巡检对齐类
+脚本（如 overlay_partial_notify.py）的投递不走进程通知开关——它自己调 weixin_alert_send /
+hermes send 双通道。处置=改脚本内的投递函数本体为本地日志（deliver() 落 log、返回
+local-only），检查与状态机逻辑不动；用脚本自带的演练钩（放同名 drill 标记文件触发一次
+完整链路）当场验证零外发，并核对发送日志（weixin_alert_send.log）无新增条目——
+不等下一个真实事件来临才拿用户当探针。
+
 收尾回顾类泄漏先查 config 开关再考虑改源码——回顾机制照跑、聊天通知独立可关（display 层 `memory_notifications: off`）。
 
 **开关要落全，且逐 profile 显式落键**：枚举所有启用 weixin 通道的 profile 逐一改（grep 各 profile config.yaml 对应段），只改当前 profile 会从其他通道续漏——泄漏按通道治理不按 profile 治理。home 侧（~/.hermes/config.yaml）已有的配置不作为 profile 缺省——profile config 是独立文件，缺键即回落引擎默认（session_rotation 在 home 设了 auto、三个 weixin profile 无此节仍走 report，即此坑实例）；补新顶层键用 `hermes config set <key> <val> --force`（不带 --force 会被 CLI 拒）。
 
 **纠正范围=全部用户面，不是投诉来源那一个通道**：用户对某类消息说「不要发」时，处置自动覆盖所有用户通道——个人类通道与全部 agent team 同规则同日生效，并在跨 team 共享规则单点（全队必读的 rules 文件）落一条同义规则；只修投诉来源通道，下个通道复发就是二次投诉。
 
+**改投递函数必须保住返回值契约**：此类脚本的状态机用投递成功（ok=True）记 notified、
+防每拍重复通知。本地日志化时返回（True, "local-only"）而不是 False——返回 False 会让
+状态机认为投递失败，下一拍重试，日志按脚本拍频无限刷重复行。
 
 **开关改完 ≠ 生效**：通知开关在会话接线时读取，不逐条发送时读取——网关进程启动早于 config 修改时间时，已接线会话仍持旧值继续发。落开关后必核时序（网关进程启动时间 vs config mtime），早于 = 必须重启网关才生效；重启完成前禁向用户宣称「已彻底停止」。
 

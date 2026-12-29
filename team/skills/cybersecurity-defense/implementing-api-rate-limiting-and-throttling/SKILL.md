@@ -32,6 +32,9 @@ mitre_attack:
 - T1552.001
 - T1003
 - T1110
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Implementing API Rate Limiting and Throttling
 

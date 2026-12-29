@@ -7,6 +7,7 @@ license: MIT
 platforms: [linux, macos, windows]
 metadata:
   hermes:
+    unattended: ok
     tags: [security, toxic-flow, lethal-trifecta, prompt-injection, data-exfiltration, agent-scan, threat-model]
     source: "https://invariantlabs.ai/blog/toxic-flow-analysis"
     related_skills: [skillguard, llm-redteam, audit-orchestration]

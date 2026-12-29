@@ -4,6 +4,7 @@ description: "Reference detail for profile-skill audits."
 version: 1.0.0
 metadata:
   hermes:
+    unattended: ok
     tags: [audit, skills, profiles, reference]
     related_skills: [agent-profile-skill-audit]
 ---

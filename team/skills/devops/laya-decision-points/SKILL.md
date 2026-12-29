@@ -6,6 +6,7 @@ author: orchestrator
 license: MIT
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, decisions, laya, classification, gateway, local-ai]
     related_skills: [prompt-injection-guard, cognition-lattice]
 ---

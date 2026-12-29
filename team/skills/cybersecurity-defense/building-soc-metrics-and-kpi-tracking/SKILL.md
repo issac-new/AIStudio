@@ -37,6 +37,9 @@ nist_csf:
 mitre_attack:
 - T1078
 - T1071
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Building SOC Metrics and KPI Tracking
 

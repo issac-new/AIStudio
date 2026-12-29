@@ -33,6 +33,9 @@ mitre_attack:
 - T1414
 - T1417.001
 - T1409
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Analyzing iOS App Security with Objection
 

@@ -55,6 +55,9 @@ mitre_f3:
     name: Convert to Cryptocurrency
     tactic: monetization
     source: f3
+metadata:
+  hermes:
+    unattended: confirm
 ---
 # Detecting Ransomware Precursors in Network Traffic
 

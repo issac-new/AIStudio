@@ -20,6 +20,9 @@ nist_csf:
 mitre_attack:
 - AML.T0020
 - AML.T0018
+metadata:
+  hermes:
+    unattended: confirm
 ---
 # Detecting Data and Model Poisoning
 

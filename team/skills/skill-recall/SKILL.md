@@ -1,6 +1,9 @@
 ---
 name: skill-recall
 description: 归档技能检索与召回——技能清单已收敛治理, 低频技能在归档区, 检索并按需恢复
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # 技能召回 (skill-recall)

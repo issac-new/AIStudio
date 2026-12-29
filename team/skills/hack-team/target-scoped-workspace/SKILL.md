@@ -6,6 +6,7 @@ author: Hermes Agent (inspired by Cybermes)
 license: Apache-2.0
 metadata:
   hermes:
+    unattended: ok
     tags: [workspace, reporting, evidence-management, target-scoped, cybermes]
     source: "https://github.com/Zyrexnn/Cybermes"
 ---

@@ -26,6 +26,9 @@ mitre_attack:
 - T1133
 - T1526
 - T1213
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Detecting Shadow API Endpoints

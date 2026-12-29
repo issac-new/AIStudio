@@ -4,6 +4,7 @@ description: "Use when decomposing tasks or structural changes."
 version: 1.1.0
 metadata:
   hermes:
+    unattended: ok
     tags: [systems-theory, four-lenses, architecture, decomposition]
     related_skills: [cybernetics-dual-lens, information-lens, kanban-orchestrator]
 ---

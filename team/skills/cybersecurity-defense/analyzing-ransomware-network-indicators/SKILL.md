@@ -51,6 +51,9 @@ mitre_f3:
     name: Transfer of funds
     tactic: monetization
     source: f3
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Analyzing Ransomware Network Indicators

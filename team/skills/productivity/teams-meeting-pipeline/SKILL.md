@@ -10,6 +10,7 @@ prerequisites:
   commands: [hermes]
 metadata:
   hermes:
+    unattended: confirm
     tags: [Teams, Microsoft Graph, Meetings, Productivity, Operations]
     # Channel-gated: this pipeline only makes sense on the Teams gateway
     # channel (and in cron jobs, where its scheduled summary/replay work

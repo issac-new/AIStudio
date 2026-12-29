@@ -51,6 +51,9 @@ nist_csf:
 - DE.CM-09
 - RS.CO-02
 - DE.AE-02
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Building Phishing Reporting Button Workflow
 

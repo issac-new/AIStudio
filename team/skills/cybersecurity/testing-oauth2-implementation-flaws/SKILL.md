@@ -28,6 +28,9 @@ mitre_attack:
 - T1552.001
 - T1027
 - T1070
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Testing OAuth2 Implementation Flaws
 

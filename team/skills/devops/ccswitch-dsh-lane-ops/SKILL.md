@@ -6,6 +6,7 @@ author: Hermes Agent
 license: MIT
 metadata:
   hermes:
+    unattended: confirm
     tags: [cc-switch, dsh, deepseek-harness, provider, llm-routing]
 ---
 

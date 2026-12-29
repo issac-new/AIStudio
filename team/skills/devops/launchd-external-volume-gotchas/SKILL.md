@@ -4,6 +4,7 @@ version: 1.0.0
 description: Use when launchd job exits EX_CONFIG 78 on macOS.
 metadata:
   hermes:
+    unattended: ok
     tags: [ops, launchd, macos, devops]
 ---
 

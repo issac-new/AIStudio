@@ -4,6 +4,7 @@ description: Use when 调研开题/检索/证据/三角验证/报告/伦理检�
 version: 1.5.0
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, research, methodology, checklist]
     related_skills: [deep-research-workflow, grounded-citations]
 ---

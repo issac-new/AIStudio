@@ -7,6 +7,7 @@ license: MIT
 platforms: [macos, linux]
 metadata:
   hermes:
+    unattended: ok
     tags: [node, npm, ebadengine, symlink, split-install, dashboard, tui, webui, brew]
     related_skills: [hermes-tui-troubleshooting, hermes-gateway-operations]
 ---

@@ -11,6 +11,7 @@ version: 1.1.0
 platforms: [macos, linux]
 metadata:
   hermes:
+    unattended: confirm
     tags: [soul-design, patch-techniques, protocol-insertion, ontology]
     related_skills:
       - soul-md-privacy-section-patching

@@ -4,6 +4,7 @@ description: "Use when 单卡 worker 反复 exit 78 秒死：profile fallback �
 version: 1.0.0
 metadata:
   hermes:
+    unattended: ok
     tags: [orchestrator, provider, config-drift, kanban, troubleshooting]
     related_skills: [orchestrator-worker-failure-triage, cc-switch-provider-troubleshooting]
 ---

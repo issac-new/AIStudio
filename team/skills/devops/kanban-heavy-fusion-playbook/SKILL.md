@@ -7,6 +7,7 @@ license: MIT
 platforms: [macos, linux]
 metadata:
   hermes:
+    unattended: confirm
     tags: [kanban, fusion, heavy-task, playbook]
     related_skills: [article-methodology-fusion, fusion-landing-audit, kanban-batch-closeout]
 ---

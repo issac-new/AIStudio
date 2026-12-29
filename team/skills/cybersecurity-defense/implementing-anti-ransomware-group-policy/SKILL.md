@@ -54,6 +54,9 @@ mitre_f3:
     name: Convert to Cryptocurrency
     tactic: monetization
     source: f3
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Implementing Anti-Ransomware Group Policy

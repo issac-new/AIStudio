@@ -6,6 +6,7 @@ author: orchestrator
 license: MIT
 metadata:
   hermes:
+    unattended: confirm
     tags: [orchestrator, kanban, gateway, receipts, ghost-card]
     upstream: devops/gateway-notification-disposition (default profile)
 ---

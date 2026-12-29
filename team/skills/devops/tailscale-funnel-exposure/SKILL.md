@@ -2,6 +2,9 @@
 name: tailscale-funnel-exposure
 description: Use when 把本机服务经 Funnel 暴露到公网或切换 Funnel 指向.
 tags: [tailscale, funnel, public-exposure, tunnel, https]
+metadata:
+  hermes:
+    unattended: interactive
 ---
 
 # Tailscale Funnel 公网暴露

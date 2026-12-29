@@ -32,6 +32,9 @@ mitre_attack:
 - T1546.003
 - T1047
 - T1059.001
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Detecting WMI Persistence

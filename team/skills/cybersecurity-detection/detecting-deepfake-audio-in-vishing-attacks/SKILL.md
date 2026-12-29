@@ -75,6 +75,9 @@ mitre_f3:
     name: 'Electronic Funds Transfer: Wire Transfer'
     tactic: monetization
     source: f3
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Detecting Deepfake Audio in Vishing Attacks

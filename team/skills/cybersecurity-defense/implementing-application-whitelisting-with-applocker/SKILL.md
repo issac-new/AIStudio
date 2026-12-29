@@ -30,6 +30,9 @@ mitre_attack:
 - T1059
 - T1036
 - T1027
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Implementing Application Whitelisting with AppLocker
 

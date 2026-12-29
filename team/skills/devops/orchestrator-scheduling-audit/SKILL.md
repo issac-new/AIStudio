@@ -4,6 +4,7 @@ description: "Use when 检查 orchestrator 调度健康或 kanban 卡调度停�
 version: "1.2.0"
 metadata:
   hermes:
+    unattended: confirm
     tags: [devops, kanban, audit, scheduling]
 ---
 

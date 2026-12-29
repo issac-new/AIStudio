@@ -53,6 +53,9 @@ mitre_f3:
     name: 'Account Manipulation: Account Linking'
     tactic: defense-impairment
     source: f3
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Detecting AWS CloudTrail Anomalies
 

@@ -41,6 +41,9 @@ mitre_attack:
 - T1068
 - T1210
 - T1486
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Executing the NIST RMF to an Authorization to Operate (ATO)

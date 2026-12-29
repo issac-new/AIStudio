@@ -34,6 +34,9 @@ mitre_attack:
 - T1568
 - T1583.001
 - T1102
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Analyzing Threat Intelligence Feeds
 

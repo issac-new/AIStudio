@@ -30,6 +30,9 @@ mitre_attack:
 - T1547
 - T1059
 - T1036
+metadata:
+  hermes:
+    unattended: confirm
 ---
 # Hardening Linux Endpoint with CIS Benchmark
 

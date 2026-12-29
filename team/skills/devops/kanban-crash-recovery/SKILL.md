@@ -2,6 +2,9 @@
 name: kanban-crash-recovery
 version: 1.3.0
 description: Use when kanban worker crashes mid-task or retries exhaust.
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Kanban Worker 崩溃恢复（写入已落盘场景）

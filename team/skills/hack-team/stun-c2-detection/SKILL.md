@@ -6,6 +6,7 @@ author: "hack-auditor (<gap-id> / <card-id>)"
 license: MIT
 metadata:
   hermes:
+    unattended: ok
     tags: [stun, c2-detection, cling, clingstun, protocol-masquerading, covert-channel, rfc8489, iot-botnet, realtek-jungle, cve-2021-35394, network-detection, blue-team, detection-baseline]
     related_skills: [adcs-detection-baseline, bola-session-detection, agentic-soc-defense, pentest-methodology-fusion, scope-gate]
 ---

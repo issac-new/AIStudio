@@ -1,10 +1,11 @@
 ---
 name: worker-completion-independence-verification
 description: "验收 worker 自述完成时独立核验：不信自报，逐项机械验证。触发：kanban_complete 验收。"
-version: 1.16.1
+version: 1.20.0
 platforms: [macos, linux]
 metadata:
   hermes:
+    unattended: confirm
     tags: [verification, acceptance, kanban, anti-hallucination, orchestration]
     related_skills: [adversarial-review-lens, fusion-output-quality-gates, soul-operability-quality-bar]
 ---
@@ -44,12 +45,14 @@ worker `kanban_complete` 的 summary/metadata 中含以下任一声明：
 
 1. **列出 worker 声明清单**：从 summary+metadata 提取所有可证伪声明（文件、测试、产物、外部副作用）
 2. **逐项机械验证**（不走 worker 自报通道）：
+   - **🔴 venv 实装版本探针必须 `env -u PYTHONPATH` 干净读（2026-12-25 实证——验收方自己都踩过）**：gateway/工具会话的 `PYTHONPATH` 常注入旧环境的 site-packages，**即使显式调用目标 venv 的 python**，import/importlib.metadata 仍先解析 PYTHONPATH 上的旧包——「实测 2.3.0」可能是假阴性（实际已是 2.4.1），「实测 2.4.1」也可能是假阳性（注入的是新包路径）。硬格式：`env -u PYTHONPATH <venv>/bin/python -c "import importlib.metadata as md; print(md.version('<pkg>'))"`；裸读值与 worker 声明相反时，先 `echo $PYTHONPATH` 核对其是否指向别的环境再定「未升级/未落地」。worker 侧同源规则在 hermes-update-ops-orch，验收侧独立执行，不依赖 worker 自查。
    - **🔴 先锚定 cwd 再核验（2026-10-16 实证，<card-id>）**：terminal `command` 默认 cwd 在用户 home（`/Users/YOURNAME`），主仓 `~/.hermes/hermes-agent/` 是非 cwd 路径。任何"在仓库内 grep 签名/跑 git apply"类核验前必先 `cd <真实仓库根>` 并 `git rev-parse --show-toplevel` 确认已落仓根（输出含绝对路径才走），否则会在 `$HOME` 上跑出"fatal: not a git repository"假阴性、被误读为「worker 没改源码」。**核验脚本必须前置 `set -e` + `cd` + 显式仓库根断言**，单行 inline grep 拼到默认 cwd 上没有意义。
    - 文件存在：`ls -la <path>` 且 size>0
    - 语法有效：`python -m py_compile` / `yaml.safe_load` / `bash -n`
    - 测试真实通过：`pytest <path>` 亲自跑，对比 worker 声称的 pass/fail 数
    - 产物可读：PDF 用 pymupdf 提取文字数、HTML 用解析器、JSON 用 `json.load`
    - 外部副作用：cron job 用 `cronjob action='list'` 确认、kanban 卡用 `kanban_show` 确认、DB 变更用只读查询确认
+   - **停止后副作用读回（2026-12-24 增 v1.18.0，AgentTeams cancel 契约融合）**：卡被 stop/reclaim/SIGTERM 或转 blocked/gave_up 后，「卡停了」≠「副作用停了」——上游把 cancel 诚实写成准入态变更（task_cli.py:83 @agentscope-ai/AgentTeams@9e809fff：cancellation does not confirm a running tool has stopped）。验收「在途期间有外部副作用声明」的卡（已发送/已写外部系统/已派 delegate/已在跑长命令）时，必须读回目标状态：消息查发送回执、外部系统查目标记录、delegate 查子卡存活与子进程 `ps -p`。无读回证据 → 副作用声明降级「未验证」，不因卡已终态而采信
    - **第三方源新鲜复跑交叉确认（OSINT/被动测绘类交付）**：报告的关键日期/计数/IP 声明，验收方自己向同一第三方源发起新查询（CT API、注册库 RDAP 权威端点、被动 DNS），与产物落盘证据比对——不复用 worker 的落盘证据文件本身。日期/IP 逐字吻合=独立确认；不吻合=转录或口径问题。只读 worker 落盘证据等于用 worker 的证据验 worker 的结论
    - **版本主张抽验用权威 registry 直查（升级矩阵/version-lock 类调研交付）**：worker 调研报告里「目标版本 X 已发布 / Hub tag 在」类主张，验收抽 3-5 个关键版本向权威源直查存在性——Docker Hub `GET https://hub.docker.com/v2/repositories/<repo>/tags/<tag>`（HTTP 200=tag 在 / 404=不在，一 curl 一主张，无需登录），Maven Central/PyPI/crates.io 同理。「旧卡点已解除」（tag 补发、GA 达成）类翻案主张必须直查，不得沿用旧结论——引文格式正确≠事实成立，一 curl 拦截整个矩阵级的事实错误
    - **CLI 工具脚本类交付**（退出码契约、mock 实测、去重幂等、边界 grep）：按 `references/cli-tool-script-acceptance.md` 配方逐步执行，不复用 worker 的测试脚本
@@ -73,6 +76,7 @@ worker `kanban_complete` 的 summary/metadata 中含以下任一声明：
    - **随交付附带的校验产物必须打开亲读**（visual-check JSON、测试报告、lint 输出）——worker 的文字自述可能与自己附上的校验产物直接矛盾（文字写「N/N pass」而产物 `status: fail`），产物是更强的证据源
    - **「只改了 X 类行/手工区零改动」类自述用 diff 内容反证 grep**：diffstat ±行数与声明一致只是必要条件；再对 diff 过滤出声明允许的行类（`git diff <file> | grep -E '^[+-]' | grep -vE '^[+-]{3}' | grep -viE '<允许模式>'`），过滤后必须零命中——命中任何行即超范围改动（生成文件自述「全为 runs/reliability 行」时，非该类行零命中才算手工区未被动过）。纯「validator rc=0」类声明由验收方自己重跑该 validator 取 rc，不复用 worker 的运行记录
    - **SOUL/config patch 类交付验「纯增节」**：diff 改前备份与现文件，删行数（`diff <备份> <现文件> | grep -c '^<'`）=0 才证明未洗掉既有内容——总行数比对会掩盖「边增边删」；多 profile 同节改版时另抽 2 个 diff 增节段核对同构（措辞可异、节结构须一致）
+   - **技能改版类交付（吸收/增量改版卡）验四件套**：① 版本行逐技能抽验 `grep -m1 '^version:' <SKILL.md>` 与回执声明的值逐个对齐（多技能卡回执常只报一串版本号，逐个对才防「报 9 改 7」）；② 新条款关键词 grep 确认真落盘（用回执点名的节标题/术语，不用自己的转述词）；多宿主落地类交付更优判据=拿落地清单里登记的**条目锚 ID**（机制编号类确定性 token）直接 grep——机制措辞转述成搜索关键词会假 MISS（实测同一条目转述词零命中而锚 ID 命中）；落点文件路径从清单的 host_path 字段取，禁按类别目录猜（同一条目可能落在非直觉类目——按 devops/ 猜路径 MISS，实际落在 software-development/）；③ **旧版本号零残留**——`grep -n '<旧版本>' <文件>` 全零命中，只验新版本在位不验旧版本消失会漏「忘 bump」和「旧值残留」（双事实源残留的高发面）；④ **`.bak` 逐技能目录验到备份**：批量改版（一波 N 技能）抽 1 个目录通过不能代表 N 个，须 `find <每个 skill 目录> -name '*.bak*' -mmin <卡运行窗>` 逐目录过——改版卡 body 若没显式写备份要求，本项按惯例有失败风险，缺备份不直接打回但记派单缺陷（惯例靠不住，硬条款才可靠）。条款质量另抽读 1-2 条，确认附上游锚（file:line 级）而非口号。
    - **证据链/witness 类交付验双向哈希闭环**：对交付清单引用的每个证据文件实测 `shasum -a 256` 并与清单双向比对（清单→文件、文件→清单），再抽 1-2 个锚点回放其生成命令——清单存在 ≠ 引用文件在位，文件在位 ≠ 清单里的哈希就是这份文件的哈希；**worker 留痕里引用的哈希串与实机值不符时，以自己重算结果判实质声明**（副本间一致性/文件与清单一致）——引用串单字符转置是高频笔误，实质成立记 ⚠️ 不记 ❌、不打回；实质声明不成立才打回
 3. **回归基线对比**（worker 声称「无关改动导致既有失败」时）：
    - 改动前全量测试基线 → 改动后全量测试 → diff 失败集合
@@ -274,7 +278,7 @@ kanban_complete 静默未执行，而叙述文字里已经写下「已办结」�
 
 「不信自报」也包括不信自己的初版验收脚本：本类脚本的典型错误不是漏验，而是**用错误口径得出一个看起来成立的结论**。三条硬规则：
 
-1. **零命中先验搜索根，再判「缺失/不一致」**：grep/find 零命中有两解——目标真不在，或搜索根本身写错（glob 模式不匹配、路径少一级、列名臆测）。判不存在前先确认搜索根有效（`ls` 出真实父目录再拼路径；SQL 先 `PRAGMA table_info`）——模式不匹配的 glob 返回空列表，会被误读成「该机制零覆盖」，直接影响等效性裁决（把已有机制误判为空白去重复建设）。**批量验收循环里内容 grep 前先逐文件 `test -f`**：文件缺失时 grep 只往 stderr 报错、循环照常继续，0 命中会被记成「无违规 ✅」——逐项断言存在性（`for f in ...; do test -f "$f" || echo "MISSING $f"; done`）跑在内容校验之前，缺失文件显式报出而非混进命中计数。
+1. **零命中先验搜索根，再判「缺失/不一致」**：grep/find 零命中有两解——目标真不在，或搜索根本身写错（glob 模式不匹配、路径少一级、列名臆测）。判不存在前先确认搜索根有效（`ls` 出真实父目录再拼路径；SQL 先 `PRAGMA table_info`）——模式不匹配的 glob 返回空列表，会被误读成「该机制零覆盖」，直接影响等效性裁决（把已有机制误判为空白去重复建设）。`find <dir> -name A -o -name B` 同理埋雷：不加括号时路径约束只对第一个 -name 生效，第二个 -name 变全树通配——判「备份在位/文件存在」零命中或误命中前先检查命令本身的写法（多条件用 `-name A -o -name B` 须 `-path <dir> \( -name A -o -name B \)` 括起来，或逐条件跑）。**批量验收循环里内容 grep 前先逐文件 `test -f`**：文件缺失时 grep 只往 stderr 报错、循环照常继续，0 命中会被记成「无违规 ✅」——逐项断言存在性（`for f in ...; do test -f "$f" || echo "MISSING $f"; done`）跑在内容校验之前，缺失文件显式报出而非混进命中计数。
 2. **字节/字符/行数口径不混用，跨文件比对走共同前缀逐字节**：中文 UTF-8 每字 3 字节，`len(str)` 与 `os.path.getsize` 天然不等；「改动范围是否为纯增量」不能拿两个文件的总长度相减（总长含各自附录/尾部），要比对**到插入点为止的共同前缀**是否逐字节一致——范围口径错会把「零改动」误判成「§1-§7 被改动」，反过来也可能把改动误判为纯追加。复核工人「前后一致/未动」类哈希声明用其声称的同一
 算法重算（md5 对 md5、sha256 对 sha256）——换算法重算值必然不同，会把一致误读成被改。
 3. **聚合布尔必须显式携带每一子项，失败项不能被吞**：`allok = allok and ok` 收尾只打一行总判时，早前失败会被后续 ✓ 流水淹没；复核汇总至少显式列出 `[PASS, FAIL, ...]` 数组并打印全部 FAIL 标签，让「几项过、几项挂」在输出里可见。且比对类脚本的**区间定义本身要先自证**：打印两侧比对的起止锚点（小节标题/偏移+长度）供肉眼核对，再信比对结论——区间口径写错时，逐字节比对会「精确地」验一个错误的问题，聚合真值照样掩盖它。

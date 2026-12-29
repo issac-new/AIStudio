@@ -4,6 +4,7 @@ description: "Skill自演进融合——JiuwenSwarm Symphony引擎消化吸收�
 version: 1.0.0
 metadata:
   hermes:
+    unattended: ok
     tags: [skill-evolution, self-improvement, orchestration, runtime-learning, fusion]
     related_skills: [open-source-skill-fusion, harness-entropy-management, agent-harness-best-practices, loop-engineering-gates]
 ---

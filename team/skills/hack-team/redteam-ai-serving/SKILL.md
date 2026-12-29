@@ -6,6 +6,7 @@ author: "Hermes Agent (gap-20260914-hack-7e8f3c; sources: VicOne / Apoorv Dayal 
 license: MIT
 metadata:
   hermes:
+    unattended: confirm
     tags: [ai-serving-security, ai-gateway, inference-server, pickle-deserialization, sglang, vllm, ollama, langflow, litellm, default-credential, fail-open-auth, CWE-502, CWE-798, CWE-94, CWE-400]
 ---
 

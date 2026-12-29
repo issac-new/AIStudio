@@ -55,6 +55,9 @@ mitre_f3:
     name: 'Account Takeover: Exposed Login Credential'
     tactic: initial-access
     source: f3
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 

@@ -5,10 +5,11 @@ description: >-
   worker parallelism without independent gateways, and bulk session/task
   cleanup. Covers launchd plist setup, the start-gateway-with-dashboard.sh
   script, dispatcher multi-board enumeration, and SQLite-based pruning.
-version: 1.2.0
+version: 1.1.0
 platforms: [macos, linux]
 metadata:
   hermes:
+    unattended: confirm
     tags: [gateway, dashboard, kanban, launchd, multi-board, session-pruning]
     related_skills: [hermes-profile-config, kanban-orchestrator]
 ---

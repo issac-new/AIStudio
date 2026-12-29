@@ -5,6 +5,7 @@ version: 1.0.0
 platforms: [linux, macos]
 metadata:
   hermes:
+    unattended: confirm
     tags: [acceptance, verification, kanban, fix-class, review]
     related_skills: [worker-completion-independence-verification, sdlc-review, orchestrator-lessons]
 ---

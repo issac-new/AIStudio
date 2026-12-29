@@ -4,6 +4,7 @@ description: "Translate governance docx sets into cluster mechanisms."
 version: 1.0.0
 metadata:
   hermes:
+    unattended: ok
     tags: [orchestrator, fusion, governance, institutional-docs]
     related_skills: [orchestrator-lessons, harness-fusion-patterns, design-doc-sync-audit]
 ---

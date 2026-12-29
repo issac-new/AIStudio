@@ -31,6 +31,9 @@ nist_csf:
 - RS.MA-02
 - RS.AN-03
 - RC.RP-01
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Collecting Indicators of Compromise

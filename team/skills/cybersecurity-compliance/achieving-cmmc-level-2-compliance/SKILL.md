@@ -41,6 +41,9 @@ mitre_attack:
 - T1041
 - T1048
 - T1567
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Achieving CMMC Level 2 Compliance

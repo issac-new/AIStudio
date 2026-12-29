@@ -7,6 +7,7 @@ license: MIT
 platforms: [macos, linux, windows]
 metadata:
   hermes:
+    unattended: confirm
     tags: [memory, hindsight, curation]
 ---
 

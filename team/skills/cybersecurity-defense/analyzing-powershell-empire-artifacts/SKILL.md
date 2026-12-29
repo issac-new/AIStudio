@@ -39,6 +39,9 @@ mitre_attack:
 - T1003.001
 - T1558.003
 - T1027.010
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Analyzing PowerShell Empire Artifacts

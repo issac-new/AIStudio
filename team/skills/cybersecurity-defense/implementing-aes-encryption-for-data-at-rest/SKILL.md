@@ -23,6 +23,9 @@ mitre_attack:
 - T1573
 - T1553
 - T1486
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Implementing AES Encryption for Data at Rest
 

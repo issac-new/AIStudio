@@ -25,6 +25,9 @@ nist_ai_rmf:
 atlas_techniques:
 - AML.T0051
 - AML.T0054
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Red-Teaming LLMs with garak
 

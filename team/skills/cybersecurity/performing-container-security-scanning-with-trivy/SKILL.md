@@ -33,6 +33,9 @@ mitre_attack:
 - T1609
 - T1525
 - T1195
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Performing Container Security Scanning with Trivy

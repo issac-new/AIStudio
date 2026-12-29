@@ -24,6 +24,9 @@ mitre_attack:
 - T1059.001
 - T1055
 - T1547
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Building Threat Hunt Hypothesis Framework

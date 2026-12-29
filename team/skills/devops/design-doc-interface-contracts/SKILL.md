@@ -4,6 +4,7 @@ description: "Use when bridging design-doc chapters."
 version: 1.0.0
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, design-doc, documentation, architecture]
     related_skills: [design-doc-cross-chapter-bridge, document-writing-craft, design-doc-sync-audit]
 ---

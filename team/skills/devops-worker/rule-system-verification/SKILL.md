@@ -4,6 +4,7 @@ description: "规则系统验收方法论：双态 fixture（violating/compliant
 version: 1.2.0
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, verification, fixture, golden-vector, testing-methodology, swarm-yuan-fusion]
     related_skills: [evaluating-llms-harness, loop-engineering-gates, test-driven-development]
 ---

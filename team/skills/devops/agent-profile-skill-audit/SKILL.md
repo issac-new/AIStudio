@@ -4,6 +4,7 @@ description: "Audit profile skills for domain misplacement."
 version: 1.0.0
 metadata:
   hermes:
+    unattended: ok
     tags: [audit, skills, profiles, multi-agent, misplacement]
     related_skills: [skill-library-maintenance, multi-profile-system-audit, skill-board-scoping, tool-inventory-baseline]
 ---

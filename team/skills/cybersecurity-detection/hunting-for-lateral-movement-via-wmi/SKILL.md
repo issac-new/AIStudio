@@ -26,6 +26,9 @@ mitre_attack:
 - T1082
 - T1083
 - T1021
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Hunting for Lateral Movement via WMI
 

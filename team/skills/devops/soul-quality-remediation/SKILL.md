@@ -4,6 +4,7 @@ description: "Use when SOUL.md 质量排查修订: 剥离过程叙事/黑话/死
 version: "1.0.0"
 metadata:
   hermes:
+    unattended: ok
     tags: [soul-design, audit, quality, fleet, documentation]
     related_skills: [cot-leakage-audit, hermes-agent-teams-capability-audit, agent-soul-patching, kanban-soul-authoring]
 ---

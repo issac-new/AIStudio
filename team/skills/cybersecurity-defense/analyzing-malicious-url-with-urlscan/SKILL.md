@@ -27,6 +27,9 @@ mitre_attack:
 - T1566.002
 - T1204.001
 - T1598.003
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Analyzing Malicious URL with URLScan
 

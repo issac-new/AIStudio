@@ -27,6 +27,9 @@ mitre_attack:
 - T1078.004
 - T1133
 - T1021.007
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Configuring AWS Verified Access for ZTNA

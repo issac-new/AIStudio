@@ -3,6 +3,9 @@ name: hermes-voice-offline-models
 description: "Configure offline Chinese STT/TTS on macOS."
 version: 1.0.0
 category: devops
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Hermes Voice: Offline Chinese Models on macOS

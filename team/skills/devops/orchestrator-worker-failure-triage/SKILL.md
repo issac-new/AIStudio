@@ -4,6 +4,7 @@ description: "Use when kanban worker 秒死/spawn 零拾取/预算耗尽时分�
 version: "1.0.0"
 metadata:
   hermes:
+    unattended: confirm
     tags: [kanban, dispatcher, provider, troubleshooting, orchestrator]
     related_skills: [orchestrator-scheduling-audit, kanban-crash-recovery, cc-switch-provider-troubleshooting, kanban-triage-stall-recovery]
 ---

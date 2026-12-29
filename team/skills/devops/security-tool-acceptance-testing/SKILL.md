@@ -1,8 +1,11 @@
 ---
 name: security-tool-acceptance-testing
-version: 1.6.2
+version: 1.7.0
 description: "Use when 验收安全/检测/路由类工具脚本：fixture+状态机+形状自检+基线首跑+双极eval+路由回归。"
 platforms: [macos, linux]
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # 安全工具移植后验收：回环 fixture + 状态机复测

@@ -5,6 +5,7 @@ version: 1.0.1
 platforms: [macos, linux]
 metadata:
   hermes:
+    unattended: confirm
     tags: [weixin, wechat, ilink, gateway, troubleshooting, send, session-timeout]
     related_skills:
       - weixin-channel-configuration

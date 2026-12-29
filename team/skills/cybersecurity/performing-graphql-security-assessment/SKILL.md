@@ -25,6 +25,9 @@ mitre_attack:
 - T1505.003
 - T1083
 - T1055
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Performing GraphQL Security Assessment

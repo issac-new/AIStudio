@@ -29,6 +29,9 @@ mitre_attack:
 - T1557
 - T1071
 - T1021
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Detecting Lateral Movement with Zeek

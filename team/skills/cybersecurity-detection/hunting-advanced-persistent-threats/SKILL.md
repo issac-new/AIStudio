@@ -40,6 +40,9 @@ mitre_attack:
 - T1593
 - T1589
 - T1005
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Hunting Advanced Persistent Threats
 

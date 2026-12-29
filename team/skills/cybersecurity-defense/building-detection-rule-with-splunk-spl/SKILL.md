@@ -34,6 +34,9 @@ mitre_attack:
 - T1110.003
 - T1053.005
 - T1048
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Building Detection Rules with Splunk SPL

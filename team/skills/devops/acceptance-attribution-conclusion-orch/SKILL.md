@@ -3,6 +3,9 @@ name: acceptance-attribution-conclusion-orch
 version: 1.0.0
 description: "Use when 验收涉卡外装机归因、蓝军全绿但结论存疑、原判断被证伪需修正块。"
 tags: [verification, acceptance, attribution, research, orchestrator]
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # 验收归因与结论层核验（orchestrator delta）

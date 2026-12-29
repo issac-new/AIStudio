@@ -6,6 +6,7 @@ author: Hermes Agent (orchestrator)
 platforms: [macos]
 metadata:
   hermes:
+    unattended: confirm
     tags: [hindsight, daemon, crash-loop, mps, launchd, retry-storm]
     related_skills: [hindsight-model-configuration, hindsight-fleet-operations]
 ---

@@ -7,6 +7,9 @@ triggers:
   - "clearances 丢失 回归"
   - "批量修改 config 后字段消失"
   - "27 profile 配置审计"
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Hermes Profile Config 回归恢复与审计探针

@@ -6,6 +6,7 @@ author: "hack-auditor (<gap-id> / <card-id>)"
 license: MIT
 metadata:
   hermes:
+    unattended: ok
     tags: [adcs, ad-cs, esc1, dcsync, pkinit, certipy, detection, windows-event-log, siem-rules, ai-agent-attack, blue-team, audit-baseline]
     related_skills: [intranet-penetration-sop, attack-path-graph, pentest-methodology-fusion, scope-gate]
 ---

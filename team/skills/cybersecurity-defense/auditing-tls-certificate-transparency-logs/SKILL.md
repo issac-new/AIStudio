@@ -32,6 +32,9 @@ mitre_attack:
 - T1587.003
 - T1593
 - T1566.002
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Auditing TLS Certificate Transparency Logs
 

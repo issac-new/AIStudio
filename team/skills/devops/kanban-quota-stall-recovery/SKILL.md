@@ -4,6 +4,7 @@ description: "Use when kanban worker 卡卡在 provider 配额墙需打捞产出
 version: "1.0.0"
 metadata:
   hermes:
+    unattended: confirm
     tags: [kanban, dispatcher, provider, quota, orchestrator]
 ---
 

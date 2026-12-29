@@ -15,6 +15,9 @@ triggers:
   - "anthropic format providers"
   - "reasoning_effort ultra"
   - "profile env not inheriting"
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Provider & Fallback Chain Management in Multi-Profile Hermes

@@ -6,6 +6,7 @@ author: worker-coder
 license: MIT
 metadata:
   hermes:
+    unattended: confirm
     tags: [hack-team, evidence-gate, governance, long-horizon, anti-hallucination, fusion]
     related_skills: [pentest-methodology-fusion, scope-gate, clef-jev, longhorizon-harness-research, worker-completion-independence-verification]
 ---

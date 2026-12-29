@@ -2,6 +2,9 @@
 name: adversarial-review-closeout
 description: "Use when 蓝军/Checker 审查卡 done 回执：WARNING 逐条验真+三分处置。"
 version: 1.1.0
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # 蓝军/Checker 审查回执的收口

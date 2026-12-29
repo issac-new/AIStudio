@@ -5,6 +5,7 @@ version: 1.1.0
 platforms: [macos, linux]
 metadata:
   hermes:
+    unattended: confirm
     tags: [soul-design, charter, single-source-of-truth, fleet-propagation, cjk-verification]
     related_skills: [soul-framework-propagation, soul-protocol-block-insertion, delegation-brief-format]
 ---

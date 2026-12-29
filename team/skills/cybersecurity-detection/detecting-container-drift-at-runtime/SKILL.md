@@ -27,6 +27,9 @@ mitre_attack:
 - T1611
 - T1609
 - T1525
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Detecting Container Drift at Runtime

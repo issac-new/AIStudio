@@ -2,6 +2,9 @@
 name: kb-platform-deployment
 description: Use when 部署/评测/审计自托管知识库RAG平台(WeKnora/RAGFlow)：POC、落地、使用接线审计
 tags: [docker, rag, weknora, ragflow, knowledge-base]
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # 自托管知识库/RAG 平台部署与评测
@@ -36,9 +39,11 @@ tags: [docker, rag, weknora, ragflow, knowledge-base]
 
 ## 生产运营（导入后日常）
 
+- **登录 401 先查栈再动凭证（2026-12-27 实证）**：401 有两种成因——凭证真失效，或依赖栈宕机（宿主重启后 postgres 容器没起来 / 外置卷挂载失效，认证查库即 401）。判别顺序：`docker ps` 查 postgres 容器 → 容器日志找 `lookup postgres: no such host` → docker exec 探 `/host_mnt/Volumes/<盘>` 可见性；宿主宕机时修容器/挂载（外置卷 case 见 docker-desktop-mount-troubleshooting），勿先动 kb-config.json 凭证。昨晚同步 manifest 的时间戳是「凭证昨天还好」的证据。
+
 - **转正/升级当日登记组件台账**：平台部署转正或版本升级当天，同步登记/更新 `~/.hermes/shared/research/tech-components-ledger-20261027/tech-components-ledger.md` 对应行（版本锚+docker 容器清单）——在役依赖漏登是 2026-11-17 勘误 #12 实证缺陷（WeKnora 上线两周未入账）。
 - 定时增量同步与备份走 hermes cron `no_agent` wrapper（成功输出一行摘要、失败 rc≠0 触发告警）；launchctl 入口被网关 action-gate 拦，改通道后撤除原 plist 防双源重复触发。同步任务要三验齐核：cron 任务在册 + executions 有执行记录 + 导入 manifest mtime 新鲜——manifest 在更新但三处调度器都查无触发器，等于手动散跑在漂移，先收编进 loop。
-- 空间风险判位以实测为准：数据卷/解析临时目录的真实路径先 `docker inspect` mounts、`du volumes/` 实测再判——部署教条（卷应在哪块盘）与实际 bind mount 会漂移，按「应该在的盘」推断满盘风险会误伤（实测 WeKnora 数据卷落内置盘而非外置盘，外置盘满不影响解析写入）。
+- 空间风险判位以实测为准：数据卷/解析临时目录的真实路径先 `docker inspect` mounts、`du volumes/` 实测再判——部署教条（卷应在哪块盘）与实际 bind mount 会漂移，按「应该在的盘」推断满盘风险会误伤（实测 WeKnora 数据卷落内置盘而非外置盘，外置盘满不影响解析写入）。**卷迁移后源盘旧目录不会自删**：compose 配置改了不代表数据已搬走——对每个带数据卷的服务（app 与 postgres 都要）`docker inspect <容器> --format '{{range .Mounts}}{{.Source}} -> {{.Destination}}{{"\n"}}{{end}}'` 确认活挂载指向新路径，再删源盘旧卷目录（残留常是源盘上最大的可回收块，实测清 5.8G 旧卷残留给内置盘水位 +6Gi）；删后 `docker ps` 复核容器健康，别把 config 类小挂载误判为数据卷。
 - 导入/解析监控判据直查 postgres（条数与 distinct file_hash），禁用 API 惰性统计字段（chunk_count 可能恒 0，拿它判收敛会死等）。
 - 使用与接线审计（回答「库有没有人用/书在不在库/同步归谁跑」）→ `references/usage-wiring-audit.md`：server 侧计搜索用量的两个死路、client 侧正路与三处调度器核对。
 - **多库分层（共享/域/私人）**：research-prod=全 fleet 共享；域库=单团队方法论/教材（禁个人信息）；私人库=按注册表逐库隔离。**入库判据=内容性质非来源**：不含任何个人隐私的教辅/教材/公共资料一律归共享或域库（全体团队受益），不因来源是私人渠道（私人网盘/个人购买）而单方面降级到私人库——私人库只收个人档案与观察记录类；版权谨慎不是降级理由（内部备课非对外分发），降级前过用户裁决。fleet 接线=批量给各 profile SOUL 命令手册节注入 kb-search 用法行（python 全文读改写 + grep 计数验收，跳过已有行的 profile）。建库嵌入绑定与多库同步参数 → `references/weknora-runbook.md` 建库与多库运营节。

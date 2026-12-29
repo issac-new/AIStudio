@@ -5,6 +5,9 @@ version: 1.0.0
 author: Hermes Agent
 license: MIT
 platforms: [macos, linux]
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # cc-switch 代理数据统计分析

@@ -30,6 +30,9 @@ mitre_attack:
 - T1542.002
 - T1014
 - T1547.006
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Analyzing Bootkit and Rootkit Samples

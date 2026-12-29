@@ -32,6 +32,9 @@ mitre_attack:
 - T1082
 - T1083
 - T1027
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Hunting for Defense Evasion via Timestomping

@@ -28,6 +28,9 @@ mitre_attack:
 - T1105
 - T1590.005
 - T1588.001
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Building IOC Enrichment Pipeline with OpenCTI
 

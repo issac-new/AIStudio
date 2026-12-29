@@ -12,6 +12,9 @@ triggers:
   - "generate-configs 回退"
   - "served model 验证"
   - "regenerate reverted my edit"
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Fleet-Wide Model/Provider Migration via profiles.yaml

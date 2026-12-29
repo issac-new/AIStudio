@@ -4,6 +4,7 @@ version: 1.0.0
 description: Use when fixing update-induced baseline drift in Hermes.
 metadata:
   hermes:
+    unattended: confirm
     tags: [hermes-update, drift, baseline, compression, self-healing, restabilize]
     related_skills: [update-time-inventory-self-healing, hermes-patch-watchdog, tool-inventory-baseline, skill-library-slimming]
 ---

@@ -25,6 +25,9 @@ mitre_attack:
 - T1190
 - T1059.007
 - T1552.001
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Performing GraphQL Depth Limit Attack

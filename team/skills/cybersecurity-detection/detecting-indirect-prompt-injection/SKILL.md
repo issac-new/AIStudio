@@ -19,6 +19,9 @@ nist_csf:
 - MEASURE-2.7
 mitre_attack:
 - AML.T0051.001
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Detecting Indirect Prompt Injection
 

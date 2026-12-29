@@ -28,6 +28,9 @@ mitre_attack:
 - T1059.007
 - T1552.001
 - T1110
+metadata:
+  hermes:
+    unattended: confirm
 ---
 # Performing GraphQL Introspection Attack
 

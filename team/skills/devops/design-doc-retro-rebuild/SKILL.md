@@ -4,6 +4,7 @@ description: "复盘窗口期变更全量重构设计文档时用：五路盘点
 version: 1.0.0
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, documentation, design-doc, retro]
     related_skills: [design-doc-sync-audit, design-doc-sync-audit-orch]
 ---

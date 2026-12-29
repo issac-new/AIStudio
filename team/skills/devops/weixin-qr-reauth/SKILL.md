@@ -5,6 +5,7 @@ version: 1.0.0
 platforms: [macos, linux]
 metadata:
   hermes:
+    unattended: interactive
     tags: [weixin, wechat, ilink, qrcode, reauth, bind, session-revival]
     related_skills:
       - weixin-send-troubleshooting

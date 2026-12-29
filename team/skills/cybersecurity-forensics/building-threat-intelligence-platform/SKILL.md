@@ -26,6 +26,9 @@ mitre_attack:
 - T1071
 - T1588.001
 - T1591
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Building Threat Intelligence Platform
 

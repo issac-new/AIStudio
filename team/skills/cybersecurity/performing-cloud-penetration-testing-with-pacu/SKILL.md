@@ -25,6 +25,9 @@ mitre_attack:
 - T1537
 - T1580
 - T1068
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Performing Cloud Penetration Testing with Pacu

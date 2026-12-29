@@ -2,6 +2,9 @@
 name: orchestrator-profile-skill-writeback
 description: Use when skill_manage refuses a cross-profile skill write.
 tags: [skills, curator, profile-boundary, orchestrator]
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Orchestrator profile 的 skill 回写边界与落位

@@ -32,6 +32,9 @@ mitre_attack:
 - T1082
 - T1083
 - T1068
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Detecting Privilege Escalation Attempts

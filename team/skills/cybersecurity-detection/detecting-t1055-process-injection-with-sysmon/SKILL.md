@@ -32,6 +32,9 @@ mitre_attack:
 - T1055.002
 - T1055.003
 - T1055.012
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Detecting T1055 Process Injection with Sysmon

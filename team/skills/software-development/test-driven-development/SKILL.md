@@ -7,6 +7,7 @@ license: MIT
 platforms: [linux, macos, windows]
 metadata:
   hermes:
+    unattended: ok
     tags: [testing, tdd, development, quality, red-green-refactor]
     related_skills: [systematic-debugging, subagent-driven-development]
 ---

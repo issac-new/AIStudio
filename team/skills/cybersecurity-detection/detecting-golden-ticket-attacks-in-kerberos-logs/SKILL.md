@@ -26,6 +26,9 @@ mitre_attack:
 - T1082
 - T1083
 - T1003
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Detecting Golden Ticket Attacks in Kerberos Logs

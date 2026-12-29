@@ -53,6 +53,9 @@ mitre_f3:
     name: 'Use Alternate Authentication Material: Application Access Token'
     tactic: initial-access
     source: attack
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Detecting AWS Credential Exposure with TruffleHog

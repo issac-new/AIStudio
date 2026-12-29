@@ -4,6 +4,7 @@ description: "Heavy methodology fusion via kanban vertical slices."
 version: 1.0.0
 metadata:
   hermes:
+    unattended: ok
     tags: [fusion, orchestration, kanban, estimation, calibration]
     related_skills: [article-methodology-fusion, kanban-orchestrator, worker-completion-independence-verification]
 ---

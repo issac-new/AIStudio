@@ -33,6 +33,9 @@ mitre_attack:
 - T1036.005
 - T1014
 - T1005
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Analyzing Windows Amcache Artifacts

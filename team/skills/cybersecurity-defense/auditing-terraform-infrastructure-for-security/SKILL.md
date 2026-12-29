@@ -29,6 +29,9 @@ mitre_attack:
 - T1190
 - T1552.001
 - T1580
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Auditing Terraform Infrastructure for Security

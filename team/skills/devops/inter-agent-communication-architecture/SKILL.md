@@ -5,6 +5,7 @@ version: 1.0.0
 platforms: [linux, macos, windows]
 metadata:
   hermes:
+    unattended: ok
     tags: [a2a, kanban, matrix, gateway, orchestration, multi-agent, architecture]
     related_skills: [multi-agent-orchestration-design, kanban-orchestrator, gateway-platform-management]
 ---

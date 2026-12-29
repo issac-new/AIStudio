@@ -19,6 +19,9 @@ nist_csf:
 - DE.CM-01
 mitre_attack:
 - T1611
+metadata:
+  hermes:
+    unattended: confirm
 ---
 # Detecting Container Runtime Threats with Falco
 

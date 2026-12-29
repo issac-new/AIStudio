@@ -1,12 +1,13 @@
 ---
 name: skill-tuning-production
 description: Use when 写/审 SKILL.md、路由不准或规则修而复发：反例必配、bad case 五步法。
-version: 1.1.0
+version: 1.3.0
 author: orchestrator
 license: MIT
 platforms: [macos, linux]
 metadata:
   hermes:
+    unattended: ok
     tags: [skill-authoring, routing, prompt-engineering, bad-case, skill-fleet]
     related_skills: [skill-creator, failure-mode-playbook, skill-library-maintenance, agent-eval-system-design]
 ---
@@ -160,10 +161,47 @@ hermes 同构映射：`_shared/` 各层文档=L1 基座；各 profile SOUL 的�
 - `name` = 目录名、kebab-case、≤64 字符；description 1-1024 字符、不含 `<>`。
 - 相对链接必须指向存在的文件；`scripts/` 只在「跨用例重复出现 ≥3 次」时抽取，不预建空目录。
 - 门禁工具：`python3 ~/.hermes/bin/skill-anatomy-lint.py --strict`（error 即 rc=1）。
+- **示例命令照写可用门（2026-12-24 增 v1.2.0；来源：addyosmani/agent-skills v0.6.21 #872/#841/#849）**：SKILL.md/文档示例里的命令须按**读者安装后状态**实跑验证，不按作者环境成立即收——上游三例同型：size-limit 缺 preset 直接不可用、depcruise init 默认 warn 致循环导入 exit 0 假绿、`npx migrate-check` 是 npm 保留占位名不可运行。判据：示例命令在干净安装态（读者装完依赖、零额外配置）照写执行 rc=0 且语义生效才算合格；「本机能跑」不算数（作者环境残留预设/配置会掩盖缺步）。与既有面分工：SOUL 命令手册约定与 swarm-yuan 出口门只要求「可直接 copy-paste 执行」，本条补的是验证协议（干净安装态实跑）；与 release-gates-and-safe-rollout 回滚演练门同构（未实跑过的机制按不可用处理），该件管发布决策面不重复落。
+- **校验比对按消费者实际读出的值（2026-12-24 增 v1.2.0 思想注记；来源：addyosmani/agent-skills v0.6.21 #885，scripts/lib/skill-lint.js:231-263 yamlScalarValue）**：校验器与 frozen 验收断言结构化文件（YAML/TOML/JSON frontmatter）的值时，按解析后实际读出的值比较，不按原文文本照写比较——上游把 description 比对从文本照写升级为解析值比较，修掉假阳（转义/尾引号/` #` 注释截断）与假阴（注释截短值漏检）。本侧落法：验收命令写解析读值断言（如 `python3 -c "import yaml; assert yaml.safe_load(open(f))['version']=='X'"`），原文 grep 只作初筛不作终判。思想注记：实现不吸收（宿主特定，本侧校验器自建）。
 
 ### 9.6 迭代循环与反模式
 
 循环：快照旧版 → 用旧版当 baseline → 只改痛点 → 重跑同一批用例 → 人看产物再决定 → 扩测试集。反模式：为少数样例过拟合（「只在 eval-0 上变好」）；堆 MUST/全大写（yellow flag，先解释 why）；只读最终输出不读 transcript（看不到模型在绕路）；改完不扩测试集（下一轮模型升级又靠猜）。
+
+## 10. 场景话术内建验证纪律（AgenticOps 合集收缩吸收，2026-12-27）
+
+> 变更记录：v1.2.0 → v1.3.0（2026-12-27，AgenticOps 合集收缩吸收与同源引用落地，卡 <card-id>）。
+
+- **M7800-4 场景示例三段验证话术检查项**：写技能文档的场景示例时，写操作、配置变更、告警通知、资源创建类示例不能只给「一句话直接全做完」的话术，要内建下面三段验证节奏；纯只读查询类示例直接执行并回读结果即可，不强制套预演段。
+  1. 先给配置不执行，或小样本先试：先让 agent 列出将创建/修改的对象清单与参数供核对（不执行写操作），或先写入少量测试样本验证通路。示例话术里明写「先列出配置清单暂不执行」或「先写几条测试日志」。
+  2. 确认后分段执行：使用者确认坐标与参数无误后再执行；多环节任务按依赖顺序分段推进（如采集上报 → 建库与索引 → 查询 → 告警），不一口气全量提交。
+  3. 各环节分开核验：配置、执行与结果送达分别验证，不靠一条「完成」回执打包宣称成功。
+  - 原文锚点与保真度说明：`2247587800` L164-L166「写入几条测试日志，再查询 ERROR 日志并按 service 统计数量，验证写入和查询结果」；L215「规则配置、执行和通知送达需分别验证」；L248「先验证查询，再发布到 prod-web」。父卡矩阵将本条概括为「先 dry-run、分段验证」，原文未出现英文 `dry-run` 字面词；本处按原文「测试先行/先验证再发布＋分别验证」语义落地。
+  - 对例（呼应 §7 范式 5）：
+    - ✗「在 prod 直接建日志库、索引和告警并启用。」
+    - ✓「先列出将创建的日志库、索引与告警参数供确认，暂不执行；确认后分段创建，先写 3 条测试日志并查询核对字段与统计数，再启用告警并分别回读规则状态、触发记录与通知送达回执。」
+  - 收缩：只落场景示例写作检查项，挂接 §9.5 技能解剖门槛人工审项；未新增自动 lint 规则。
+
+#### 本节落地成色与默认行为变更（逐条）
+
+| M-id | 语义落地 | 机制落地 | 效力落地 | 默认行为变更 |
+|---|---|---|---|---|
+| M7800-4 | 是 | 未达（纯技能条款/模板，未接自动门禁或脚本） | 待首次实战坏样本检验 | 无 |
+
+## 11. 同源等效印证引用索引（只加引用，不新建机制）
+
+> 本节仅为外部合集「等效印证」机制的来源对照索引，不新增、不修改任何机制规则。执行正本见「既有正本」列文件与锚点，正文口径以正本为准。成色与边界：既有机制的语义与机制面沿用各正本（本轮未改其条款）；本轮效力未重测；引用锚本轮已落盘并通过 grep 核验。默认行为变更：无。
+
+| M-id | 来源 mid | 机制摘要（裁决矩阵原文） | 既有正本文件（相对 ~/.hermes/） | 既有锚点（正本原文片段） |
+|---|---|---|---|---|
+| M6896-4 | 2247586896 | 数字员工定制（默认规则+Skill+MCP 组合） | `skills/devops/agent-profile-lifecycle/SKILL.md` | ## Creating a New Profile (Complete Workflow) |
+| M7425-3 | 2247587425 | 语义层四步（事实模型→ContextModel） | `skills/devops/ontology-resource-selection/SKILL.md` | ## 拿资产：registry 用法 |
+| M7800-1 | 2247587800 | 8 技能全生命周期+渐进式上下文披露 | `skills/skill-recall/SKILL.md` | ## 怎么做 |
+| M7800-2 | 2247587800 | 一句话业务目标→多技能流水线 | `skills/devops-worker/pua-methodology-router/SKILL.md` | ## Phase 1：任务类型 → 起始方法论 |
+| M7800-3 | 2247587800 | 浏览器控制技能配合验证 | `skills/software-development/dogfood/SKILL.md` | ### Phase 3: Collect Evidence |
+| M7800-5 | 2247587800 | 凭证多模式+profile 切换 | `skills/devops/agent-profile-lifecycle/SKILL.md` | ### 1. Create via 'hermes profile create' |
+| M7800-7 | 2247587800 | 技能推荐分级（query 必装其余按需） | `skills/devops/skill-library-slimming/SKILL.md` | ## Three structural moves |
+| M9331-1 | 2247589331 | 按岗位分岗的专家模板 | `skills/devops/agent-profile-lifecycle/SKILL.md` | ## Creating a New Profile (Complete Workflow) |
 
 ## Pitfalls
 

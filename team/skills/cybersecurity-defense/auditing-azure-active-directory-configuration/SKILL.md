@@ -29,6 +29,9 @@ mitre_attack:
 - T1556.006
 - T1069.003
 - T1526
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Auditing Azure Active Directory Configuration

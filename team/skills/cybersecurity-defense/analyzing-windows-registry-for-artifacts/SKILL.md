@@ -25,6 +25,9 @@ mitre_attack:
 - T1112
 - T1003.002
 - T1025
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Analyzing Windows Registry for Artifacts

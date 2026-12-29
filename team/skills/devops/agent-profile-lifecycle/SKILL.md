@@ -11,6 +11,7 @@ license: MIT
 platforms: [linux, macos, windows]
 metadata:
   hermes:
+    unattended: interactive
     tags: [hermes, profiles, skills, optimization, lifecycle, multi-agent]
     related_skills: [hermes-profile-config, hermes-agent]
 ---

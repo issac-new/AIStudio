@@ -37,6 +37,9 @@ mitre_attack:
 - T1078
 - T1190
 - T1021
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Deploying Cloudflare Access for Zero Trust

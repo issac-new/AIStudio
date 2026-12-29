@@ -33,6 +33,9 @@ mitre_attack:
 - T1557
 - T1071
 - T1021
+metadata:
+  hermes:
+    unattended: confirm
 ---
 # Detecting Lateral Movement in Network
 

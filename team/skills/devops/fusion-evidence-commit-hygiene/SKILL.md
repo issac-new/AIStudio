@@ -4,6 +4,7 @@ description: "Use when 融合/调研卡证据目录 commit 入库：嵌套仓假
 version: 1.0.0
 metadata:
   hermes:
+    unattended: ok
     tags: [git, evidence, fusion, closeout]
     related_skills: [shared-workspace-git-commit, incremental-repo-research, orchestrator-lessons]
 ---

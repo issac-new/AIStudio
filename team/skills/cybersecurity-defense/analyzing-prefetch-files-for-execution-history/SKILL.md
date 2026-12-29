@@ -24,6 +24,9 @@ mitre_attack:
 - T1003.001
 - T1021.002
 - T1567.002
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Analyzing Prefetch Files for Execution History

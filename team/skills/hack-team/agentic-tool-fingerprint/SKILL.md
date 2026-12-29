@@ -6,6 +6,7 @@ version: "1.8.0"
 license: "internal"
 metadata:
   hermes:
+    unattended: confirm
     tags: [forensics, detection, ioc, fingerprint, agentic, artex]
     source: "T3 §1/§5 R3; cmd/artex/main.go:55-57, selfupdate/github.go:101, web/src/config/app-config.ts:10; T4 合并报告矩阵#10"
     target_profile: hack-forensics

@@ -4,6 +4,7 @@ description: "Use when git 仓需 filter-repo 瘦身重建新链并分块推回�
 version: 1.0.0
 metadata:
   hermes:
+    unattended: confirm
     tags: [git, filter-repo, slim, push, intake-governance]
 ---
 

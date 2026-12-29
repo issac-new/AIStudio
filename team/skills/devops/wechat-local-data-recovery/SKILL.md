@@ -8,6 +8,9 @@ triggers:
   - "微信消息找回"
   - "丢失产物恢复"
   - "msg/file 恢复"
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # WeChat Local Data Recovery（微信 Mac 本地数据恢复）

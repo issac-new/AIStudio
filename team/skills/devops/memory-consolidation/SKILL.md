@@ -6,6 +6,7 @@ author: Hermes Agent
 license: MIT
 metadata:
   hermes:
+    unattended: confirm
     tags: [memory, consolidation, maintenance, hindsight, hermes]
     related_skills: [hermes-agent, agent-profile-lifecycle, hermes-offline-migration]
 ---

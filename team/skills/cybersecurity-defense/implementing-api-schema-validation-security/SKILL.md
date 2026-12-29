@@ -28,6 +28,9 @@ mitre_attack:
 - T1552.001
 - T1055
 - T1059
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Implementing API Schema Validation Security

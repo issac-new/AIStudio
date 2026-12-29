@@ -24,6 +24,9 @@ mitre_attack:
 - T1074.001
 - T1070.004
 - T1083
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Analyzing Disk Image with Autopsy

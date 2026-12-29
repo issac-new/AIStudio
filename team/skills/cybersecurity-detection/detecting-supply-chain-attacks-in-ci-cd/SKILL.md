@@ -35,6 +35,9 @@ mitre_attack:
 - T1195.001
 - T1199
 - T1554
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Detecting Supply Chain Attacks in CI/CD

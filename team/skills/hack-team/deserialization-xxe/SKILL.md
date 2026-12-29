@@ -6,6 +6,7 @@ author: Hermes Agent (ported from zhaji2333/CkSKILLS)
 license: MIT
 metadata:
   hermes:
+    unattended: confirm
     tags: [hack-team, deserialization, xxe, prototype-pollution, gadget-chain, ysoserial, phpggc, rce, web]
     related_skills: [security-auditor, exploit-payload-escalation, file-handling, redteam-ssrf, supply-chain-security, scope-gate, poc-evidence-snapshot, fp-check]
     source: "github.com/zhaji2333/CkSKILLS (.agents/skills/deserialization-xxe/SKILL.md, 100 行, MIT)"

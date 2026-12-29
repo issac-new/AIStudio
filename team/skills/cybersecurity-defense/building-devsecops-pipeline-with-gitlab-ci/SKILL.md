@@ -27,6 +27,9 @@ mitre_attack:
 - T1552.001
 - T1190
 - T1610
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Building DevSecOps Pipeline with GitLab CI

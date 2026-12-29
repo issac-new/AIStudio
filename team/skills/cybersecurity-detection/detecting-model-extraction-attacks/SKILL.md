@@ -19,6 +19,9 @@ nist_csf:
 - MEASURE-2.6
 mitre_attack:
 - AML.T0024
+metadata:
+  hermes:
+    unattended: confirm
 ---
 # Detecting Model Extraction Attacks
 

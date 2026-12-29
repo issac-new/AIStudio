@@ -7,6 +7,7 @@ license: MIT
 platforms: [linux, macos, windows]
 metadata:
   hermes:
+    unattended: ok
     tags: [xAI, Grok, image-to-video, video-generation, media]
 prerequisites:
   commands: [curl]

@@ -1,6 +1,9 @@
 ---
 name: skill-resolver
 description: 确定性 Skill Resolver——无 LLM 参与的纯函数 skill 选型器。触发：410+ skill 库需要自动/可审计地为渗透任务选择 1 主 + ≤2 辅 skill；或需要为 skill 选择提供 provenance 记录。
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Skill Resolver：确定性 Skill 选型器

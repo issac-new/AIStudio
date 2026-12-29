@@ -39,6 +39,9 @@ mitre_attack:
 - T0832
 - T0814
 - T0801
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Detecting Anomalies in Industrial Control Systems

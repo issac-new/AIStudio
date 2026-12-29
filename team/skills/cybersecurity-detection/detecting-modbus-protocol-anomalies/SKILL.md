@@ -40,6 +40,9 @@ mitre_attack:
 - T1059
 - T0816
 - T0836
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Detecting Modbus Protocol Anomalies

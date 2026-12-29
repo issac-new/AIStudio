@@ -3,6 +3,9 @@ name: domain-delta-dispatch-orch
 version: 1.0.0
 description: "Use when 增量调研上游是学术/产业前沿而非仓库 commit，需 delegate_task 扇出子代理时。"
 tags: [research, dispatch, delegate-task, delta, domain-knowledge]
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # 域知识型增量调研扇出（orch 侧速查）

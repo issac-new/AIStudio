@@ -7,6 +7,7 @@ license: MIT
 platforms: [linux, macos, windows]
 metadata:
   hermes:
+    unattended: ok
     tags: [qa, testing, browser, web, dogfood]
     related_skills: []
 ---

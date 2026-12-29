@@ -29,6 +29,9 @@ mitre_attack:
 - T1557
 - T1071
 - T1048
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Detecting DNS Exfiltration with DNS Query Analysis

@@ -2,6 +2,9 @@
 name: headless-chrome-macos
 description: "Use when shelling out to headless Chrome on macOS."
 tags: [chrome, headless, pdf, cdp, macos]
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Headless Chrome on macOS (PDF / CDP invocations)
@@ -34,6 +37,7 @@ SingletonLock triage, retry-once for runtime wedges.
 4. **Pin the binary path** (`/Applications/Google Chrome.app/Contents/MacOS/
    Google Chrome`) via env var — auto-update windows change behavior under
    an unpinned lookup.
+5. **macOS Chrome `--headless=new` FATAL `base/path_service.cc:264 ... path for 1001`（rc=-5）= 确定性故障，重试无用**（本机 2026-12-25 双试同错实测）。此时整组旗标原样切换到 Microsoft Edge 二进制 `/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge`（--headless=new --user-data-dir 隔离 --no-pdf-header-footer --print-to-pdf），实测 rc=0 出片正常。Edge 是本机中文 PDF 渲染的既定回退路径。
 
 ## Triage recipe: headless hangs or wedges
 

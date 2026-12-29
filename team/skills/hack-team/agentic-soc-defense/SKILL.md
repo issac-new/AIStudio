@@ -7,6 +7,7 @@ license: MIT
 platforms: [linux, macos]
 metadata:
   hermes:
+    unattended: ok
     tags: [ai-soc, agentic-defense, guardrails, defense-in-depth, state-machine-orchestration, memory-poisoning, confidence-thresholds, blue-team, llm-security, intel-poisoning]
     related_skills: [llm-redteam, context-injection-testcase-library, skillguard, scope-gate, fp-check, toxic-flow-analysis, audit-orchestration, exposure-priority-engine]
     source: "AI 赋能安全运营：智能体编排架构、运转逻辑与实现机制深度研究报告（微信公众号 AI安全推进计划，https://mp.weixin.qq.com/s/Q0Rg3x9pnUoOXhEA2Y785Q，2026-10 调研归档：~/.hermes/profiles/orchestrator/cache/web/mp.weixin.qq.com-a6f8b49560.md）；v1.2.3 增补 §6 情报面/情报载体两威胁行（源: AI安全推进计划《AI赋能漏洞管理——从漏洞中心到暴露面中心的范式重构》2026-10-17 https://mp.weixin.qq.com/s/GHJscwbVVF-f3rD8H-fTjw 表 8-1 行1/2，回源 2026-12-02）；v1.3.0 增补 §12.2 企业 AI 安全治理审计三件套（源: FreeBuf 513465《企业AI安全管理建设实战：从攻击面认知到落地治理》https://www.freebuf.com/articles/ai-security/513465.html ，<gap-id>，单源综述仅收编三个零命中审计启发式）；v1.4.0 增补 §5.1 HITL 对话框伪造失效模式（LITL）+ §6 MCP 表 FSP/ToolLeak/守卫推翻三行 + §8 验收行（源: FreeBuf 515209 <gap-id>，一手 Checkmarx Zero LITL + OWASP HITL Dialog Forging 页 + arXiv 2509.05755/ISSTA 2026 + CyberArk FSP/ATPA，2026-12-18 web_search 多源核验）"

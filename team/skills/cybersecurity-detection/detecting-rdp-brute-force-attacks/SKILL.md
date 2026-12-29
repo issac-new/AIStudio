@@ -25,6 +25,9 @@ mitre_attack:
 - T1110.001
 - T1110.003
 - T1078
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Detecting RDP Brute Force Attacks
 

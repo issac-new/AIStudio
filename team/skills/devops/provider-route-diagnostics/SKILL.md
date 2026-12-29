@@ -5,6 +5,7 @@ version: 1.0.0
 platforms: [macos, linux, windows]
 metadata:
   hermes:
+    unattended: ok
     tags: [providers, routing, cc-switch, opencode, model-catalog, diagnostics]
 ---
 

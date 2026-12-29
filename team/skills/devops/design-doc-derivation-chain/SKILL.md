@@ -4,6 +4,7 @@ description: "Design doc layer derivation. Use when why-argument missing."
 version: 1.0.0
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, documentation, design-doc, writing]
     related_skills: [design-doc-feynman-craft, as-is-design-doc, document-writing-craft]
 ---

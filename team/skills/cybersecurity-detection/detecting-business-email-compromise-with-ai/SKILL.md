@@ -76,6 +76,9 @@ mitre_f3:
     name: 'Electronic Funds Transfer: Wire Transfer'
     tactic: monetization
     source: f3
+metadata:
+  hermes:
+    unattended: confirm
 ---
 # Detecting Business Email Compromise with AI
 

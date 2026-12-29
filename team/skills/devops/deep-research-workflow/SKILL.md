@@ -12,6 +12,7 @@ version: 1.1.0
 platforms: [macos, linux]
 metadata:
   hermes:
+    unattended: confirm
     tags: [research, github, subagent, delegate-task, evidence]
     related_skills:
       - evidence-based-research

@@ -2,13 +2,13 @@
   "hindsight": {
     "catalog": {
       "name": "hindsight",
-      "pin": "f14cc1eb5624b0374cb4d82768eb2e0b9c21ae24",
+      "pin": "0aca9f80ec87237756c445ac27bf9e5affdc67fe",
       "repo": "https://github.com/vectorize-io/hindsight",
-      "sha": "f14cc1eb5624b0374cb4d82768eb2e0b9c21ae24",
+      "sha": "0aca9f80ec87237756c445ac27bf9e5affdc67fe",
       "tier": "community"
     },
     "pinned": true,
-    "revision": "f14cc1eb5624b0374cb4d82768eb2e0b9c21ae24",
+    "revision": "0aca9f80ec87237756c445ac27bf9e5affdc67fe",
     "source": "https://github.com/vectorize-io/hindsight#hindsight-integrations/hermes"
   },
   "homeassistant": {

@@ -19,6 +19,9 @@ nist_csf:
 - MEASURE-2.7
 mitre_attack:
 - AML.T0024
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Assessing Vector and Embedding Weaknesses
 

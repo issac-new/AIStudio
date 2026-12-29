@@ -13,6 +13,7 @@ version: 1.1.0
 platforms: [macos, linux]
 metadata:
   hermes:
+    unattended: ok
     tags: [scope-discipline, research, cognition, quality, enforcement]
     related_skills:
       - cognition-lattice

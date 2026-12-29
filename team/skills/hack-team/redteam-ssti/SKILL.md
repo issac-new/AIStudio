@@ -6,6 +6,7 @@ author: Hermes Agent (inspired by VulnClaw redteam-ssti-detail-pack)
 license: MIT
 metadata:
   hermes:
+    unattended: confirm
     tags: [ssti, template-injection, jinja2, twig, freemarker, velocity, thymeleaf, django, magento, compromise-assessment]
 ---
 

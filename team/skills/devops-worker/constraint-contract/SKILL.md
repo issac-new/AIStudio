@@ -4,6 +4,7 @@ description: "项目质量底线契约：把「好到能上线」写成 CONSTRAI
 version: 1.0.0
 metadata:
   hermes:
+    unattended: ok
     tags: [devops-worker, quality-floor, constraints, ratchet, diff-guard]
     related_skills: [pua-harness-governance, rule-system-verification, mutate-test-acceptance]
 ---

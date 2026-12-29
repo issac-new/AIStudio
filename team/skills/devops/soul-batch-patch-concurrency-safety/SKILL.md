@@ -5,6 +5,7 @@ version: 1.0.0
 platforms: [macos, linux]
 metadata:
   hermes:
+    unattended: confirm
     tags: [soul-design, patch-techniques, concurrency, verification]
     related_skills: [agent-soul-patching, soul-enrichment-command-manual, soul-enrichment-pipeline]
 ---

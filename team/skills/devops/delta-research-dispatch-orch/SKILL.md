@@ -3,6 +3,9 @@ name: delta-research-dispatch-orch
 version: 1.1.0
 description: "Use when 第二轮基线深调派多线波次调研卡时：拆线/波次核验放行/fan-in/待裁决门控。"
 tags: [research, dispatch, kanban, orchestrator]
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # 多线波次调研管线（orch 侧补 delta）

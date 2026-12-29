@@ -27,6 +27,9 @@ mitre_attack:
 - T1046
 - T1190
 - T1087
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Detecting API Enumeration Attacks

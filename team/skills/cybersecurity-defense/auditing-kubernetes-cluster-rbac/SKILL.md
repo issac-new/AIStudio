@@ -52,6 +52,9 @@ mitre_f3:
     name: Account Access Removal
     tactic: positioning
     source: attack
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Auditing Kubernetes Cluster RBAC

@@ -19,6 +19,9 @@ nist_csf:
 - ID.AM-03
 mitre_attack:
 - T1606.002
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Auditing Entra ID with AADInternals
 

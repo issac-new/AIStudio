@@ -24,6 +24,9 @@ nist_csf:
 mitre_attack:
 - T1190
 - T1059
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Analyzing Ethereum Smart Contract Vulnerabilities

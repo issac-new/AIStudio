@@ -30,6 +30,9 @@ mitre_attack:
 - T1059
 - T1036
 - T1053
+metadata:
+  hermes:
+    unattended: confirm
 ---
 # Detecting Fileless Attacks on Endpoints
 

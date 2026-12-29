@@ -5,6 +5,7 @@ description: "剔除设计文档脚手架：卡号/过程叙事/变更叙事/会
 version: 1.1.0
 metadata:
   hermes:
+    unattended: ok
     tags: [orchestrator, documentation, design-doc, governance]
 ---
 

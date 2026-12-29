@@ -33,6 +33,9 @@ mitre_attack:
 - T1082
 - T1083
 - T1486
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Hunting For Shadow Copy Deletion

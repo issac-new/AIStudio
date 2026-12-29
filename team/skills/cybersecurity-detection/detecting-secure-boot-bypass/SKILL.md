@@ -19,6 +19,9 @@ nist_csf:
 - DE.CM-01
 mitre_attack:
 - T1542.003
+metadata:
+  hermes:
+    unattended: confirm
 ---
 # Detecting Secure Boot Bypass
 

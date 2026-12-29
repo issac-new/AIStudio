@@ -32,6 +32,9 @@ mitre_attack:
 - T1078
 - T1071.001
 - T1572
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Deploying Palo Alto Prisma Access Zero Trust

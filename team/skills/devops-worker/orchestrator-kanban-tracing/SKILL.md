@@ -6,6 +6,7 @@ platforms: [linux, macos]
 environments: [kanban]
 metadata:
   hermes:
+    unattended: confirm
     tags: [kanban, orchestration, routing, audit-trail]
     related_skills: [kanban-orchestrator, kanban-worker]
 ---

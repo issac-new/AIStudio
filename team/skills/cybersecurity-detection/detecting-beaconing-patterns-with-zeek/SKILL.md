@@ -31,6 +31,9 @@ mitre_attack:
 - T1573
 - T1008
 - T1095
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Detecting Beaconing Patterns with Zeek

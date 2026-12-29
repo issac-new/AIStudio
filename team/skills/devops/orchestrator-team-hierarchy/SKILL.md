@@ -7,6 +7,7 @@ license: MIT
 platforms: [macos, linux]
 metadata:
   hermes:
+    unattended: confirm
     tags: [kanban, multi-board, orchestrator, hierarchy, team-orchestrator, gateway, routing]
     related_skills: [multi-board-expansion, orchestrator-board-routing, hermes-gateway-operations, gateway-multi-account-deployment]
 ---

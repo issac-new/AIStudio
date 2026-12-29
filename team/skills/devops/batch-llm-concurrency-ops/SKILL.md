@@ -5,6 +5,7 @@ author: Hermes Agent (orchestrator)
 description: "Shape batch LLM concurrency under upstream rate limits."
 metadata:
   hermes:
+    unattended: ok
     tags: [llm, concurrency, rate-limit, capacity, batch, circuit-breaker]
     related_skills: [cc-switch-failover-ops, cc-switch-stats-analysis, nightly-radar-runbook]
 ---

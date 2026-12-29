@@ -13,6 +13,9 @@ triggers:
   - "slash command widget"
   - "show in tui"
   - "在 tui 显示"
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Customize the Hermes TUI

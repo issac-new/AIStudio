@@ -27,6 +27,9 @@ mitre_attack:
 - T1001.003
 - T1090.004
 - T1102
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Analyzing CobaltStrike Malleable C2 Profiles
 

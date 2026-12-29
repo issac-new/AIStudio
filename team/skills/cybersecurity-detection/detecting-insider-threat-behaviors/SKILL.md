@@ -31,6 +31,9 @@ mitre_attack:
 - T1057
 - T1082
 - T1083
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Detecting Insider Threat Behaviors

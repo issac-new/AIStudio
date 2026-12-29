@@ -4,6 +4,7 @@ description: "Cross-diagram relation alignment: master diagram wins."
 version: 1.0.0
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, documentation, design-doc, diagrams]
 ---
 

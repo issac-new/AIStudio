@@ -4,6 +4,7 @@ description: "审查文档中链式推理泄漏：版本痕迹、看板引用、
 version: 1.0.1
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, documentation, quality, governance, maintenance]
     related_skills: [harness-entropy-management, evidence-based-retro, agent-harness-best-practices]
 ---

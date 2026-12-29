@@ -19,6 +19,9 @@ nist_csf:
 - MANAGE-4.1
 mitre_attack:
 - AML.T0051
+metadata:
+  hermes:
+    unattended: confirm
 ---
 # Continuous LLM Red Teaming with Promptfoo
 

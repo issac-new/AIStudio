@@ -2,6 +2,9 @@
 name: macos-app-sandbox-relocation
 description: "搬迁 macOS 沙盒 App+登录态到外置盘并在恢复后免登录可用。触发：移 App/容器/要免登录。"
 tags: [macos, sandbox, app-relocation, login-state, archive]
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # macOS 沙盒 App 整体搬迁与登录态恢复

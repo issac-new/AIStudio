@@ -31,6 +31,9 @@ mitre_attack:
 - T1078
 - T1190
 - T1059
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Detecting Living Off the Land with LOLBAS

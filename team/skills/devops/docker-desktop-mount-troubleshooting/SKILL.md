@@ -1,9 +1,12 @@
 ---
 name: docker-desktop-mount-troubleshooting
 description: Diagnose Docker Desktop mac bind-mount failures fast
+metadata:
+  hermes:
+    unattended: ok
 ---
 
-Docker Desktop on macOS 的 bind-mount/卷共享故障排查。触发：容器启动报 `error while creating mount source path '/host_mnt/...'`、`mkdir /host_mnt/...: file exists`、`mkdir /host_mnt/...: not a directory`、外置盘重新插拔或重挂载后容器起不来、「path is not shared from the host」。下游症状形态也要认：定时备份类告警（如 STALE_BACKUP「容器未运行」）反复出现而宿主机无明显异常时，先查容器与挂载再修备份链。
+Docker Desktop on macOS 的 bind-mount/卷共享故障排查。触发：容器启动报 `error while creating mount source path '/host_mnt/...'`、`mkdir /host_mnt/...: file exists`、`mkdir /host_mnt/...: not a directory`、外置盘重新插拔或重挂载后容器起不来、「path is not shared from the host」。下游症状形态也要认：定时备份类告警（如 STALE_BACKUP「容器未运行」）反复出现而宿主机无明显异常时，先查容器与挂载再修备份链；自托管服务在宿主重启后报认证失败（401/登录失效）同理——依赖容器（postgres/redis）因 bind-mount 源失效没起来，先 `docker ps` 查容器面再怀疑凭证，别急着换 token 重注册。
 
 ## 第一步：先分流，再动手
 
@@ -49,7 +52,7 @@ docker run --rm --privileged --pid=host alpine nsenter -t 1 -m -u -n -i sh -c \
 - **对照测试**：内置盘路径 `-v /tmp/x:/t alpine ls /t` 成功 + 同一命令换外置卷路径失败 → 故障面锁定在该卷的共享授权，不是 Docker 全局配置。
 - **宿主侧佐证**：`grep VolumeApprove ~/Library/Containers/com.docker.docker/Data/log/host/com.docker.backend.log` 看共享层对该路径的审批是否被拒。
 - **动数据前验完整性**：`docker logs` 尾部确认上次是 SIGTERM 正常落盘、DB 文件大小与 mtime 合理，再谈重建容器。
-- **恢复后补验下游定时任务**：挂载坏期间被跳过的定时任务（备份/同步类）不会补跑——只看「容器已恢复」不算闭环，手动触发一次并核退出码（如 DB 备份脚本手动跑 rc=0、`pg_isready` 通过），下游告警链才真正恢复。
+- **恢复后补验下游定时任务**：挂载坏期间被跳过的定时任务（备份/同步类）不会补跑——只看「容器已恢复」不算闭环，手动触发一次并核退出码（如 DB 备份脚本手动跑 rc=0、`pg_isready` 通过），下游告警链才真正恢复。**恢复终验以原故障操作复现消失为准**：彻底重启后 `docker info` 十秒级就绪、有重启策略的容器批量自起，但应用健康滞后于容器 Up（`health: starting` 需再等约 1 分钟）——先等 healthy 再复测原故障操作（如登录/检索恢复正常）才算收口，`docker ps` Up 不算。
 
 ## 红线
 

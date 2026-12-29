@@ -1,7 +1,7 @@
 ---
 name: kanban-orchestrator
 description: Decomposition playbook + anti-temptation rules for an orchestrator profile routing work through Kanban. The "don't do the work yourself" rule and the basic lifecycle are auto-injected into every kanban worker's system prompt; this skill is the deeper playbook when you're specifically playing the orchestrator role.
-version: 3.3.0
+version: 3.4.0
 platforms: [linux, macos, windows]
 environments: [kanban]
 metadata:
@@ -178,6 +178,17 @@ GE-1 说「软依赖写 body 引用、不建边」，但只写引用会让 worke
 - **恢复侧（关键缺口）**：kanban 不知道这层 prose 依赖——上游 done **不会自动 unblock** 下游，卡永驻 blocked 且无告警。收到上游 done 通知后 orchestrator 必须：① 先验证前置产物真实在场（`test -f` + 语法加载如 `yaml.safe_load`——防上游 done 但产物残缺/空文件的二次撞墙）；② 再 `kanban_unblock(board=..., task_id=...)`。顺序不可倒——先 unblock 后验证会让重派 worker 秒撞缺失再 block 一轮。
 - **何时选软依赖而非 parents 硬边**：下游只需要上游的**一个最终产物文件**、且希望同批并行派发（下游可先做不依赖它的部分）。下游第一步就要上游产物才能开工的，仍用 `parents=[...]` 硬门。
 
+### GE-1c 派发口状态联动闸（2026-12-24 增 v3.4.0，AgentTeams LOOP_STATUSES_BLOCKING_DISPATCH 同构）
+
+> 上游锚：agentscope-ai/AgentTeams @9e809fff constants.py:55-56——loop 处于 waiting_user/blocked/completed 时 ready 节点选择与直派被阻断，预算门与人工门在派发口汇合，堵「loop 已停驻但任务照派」的旁路。
+
+本机映射：dispatcher 只做 promote 门控（parents 全 done 才放行），**不查父链健康**。两类旁路由 orchestrator 自己闸：
+
+1. **手动 dispatch 前扫父链**：跑 `hermes kanban dispatch --max N` 前查 ready 队列各卡的父链状态。父卡 blocked（等人类输入）→ 子卡滞留是临态，**保持门控，不 force、不 unlink**（与 GE-1 运行期巡检同判）；父卡 gave_up → 走 GE-1 处置序（reclaim/reassign → 判不可产出 → unlink），处置完再 dispatch，不直接放行。
+2. **停驻态卡不追加 steer/edit**：卡 blocked/waiting_user 期间对它 edit body/steer，改动只会在重派后堆进 worker 上下文造成旧 spec 复活——先 unblock（新 spec 走 [REJECT:旧 spec] comment 通道）再改向。
+
+验证锚：造「父 blocked + 子 ready」态，确认手动 dispatch 出口径下子卡不被放行（kanban-task-pickup-diagnosis 工具面）。
+
 ### GE-2 barrier 节俭：机械 reduce 不烧 agent 卡
 
 flatten/dedupe/filter 类无跨项判断的 reduce（合并多卡产物、清单归并）用脚本或 Checker 机械执行，agent 卡只留给真正需要判断的节点。与既有规则的分工：Step 2 的 "Only link tasks when one card cannot start until another card's output exists" 管**边的真实性**；本条管**边汇合后第一个节点的类型**——建合成卡前先问「这一步是判断还是搬运」，纯搬运不建 agent 卡。
@@ -313,10 +324,19 @@ Write the body as **explicit acceptance criteria** — the judge is only as good
 
 Two independent budgets govern a goal card, and the one you did not set is the one that fires: `goal_max_turns` (conversation turns, judge loop) and the worker loop's tool-call iteration budget (~90 calls — what actually runs out first on collection-heavy research cards). Split the iteration budget inside the card body (collection vs writing vs buffer) — the common goal-card death is a worker that finishes researching and runs out of calls before writing.
 
+**长卡建卡时必显式设齐 goal_mode + 轮次预算 + max_runtime；漏设后的补救有生效时差。** 未设 goal_mode 的卡走单发默认轮次预算（实测约 2 小时烧完，先于 max_runtime 到点），多阶段长卡（磁盘迁移/云端上传/数小时构建）会在阶段中途被砍，且超时通知可能误报为 wall-clock 超时。漏设后的补救（sanctioned DB 写 goal_max_turns/max_runtime）**只在下次 spawn 时读取**——当前 run 仍按旧预算跑，到点照砍，补救必须配合断点纪律（进度评论落盘 + 重派续接），不要假设改完即安全。
+
 **GE-3 循环收敛三判据（发现/搜索类 goal 卡必配，2026-09-17 增补）**。bug sweep、资产盘点、全量找文章这类「不知道规模多大」的卡靠 judge 循环收敛，body 必须含三判据，缺一则「收敛」不可判定：
 1. **seen 全集去重**：对「见过的一切」去重，不是只对「已确认的」——只对 confirmed 去重时，被否掉的伪发现每轮重新冒出来，循环永不干涸、烧钱重走死路。
 2. **dedupe key 入卡**：判重键必须在 body 里定义死（URL / 归一化标题 / 文件路径等），键不定义则「seen 全集去重」无法机械执行。
 3. **K 轮空转退出 + 硬预算**：连续 K 轮（建议 2）无新增发现即停；`goal_max_turns` 必设（工具层硬限）。
+
+### 人工门交互契约两条（2026-12-24 增 v3.4.0，AgentTeams R2 融合）
+
+> 上游锚：agentscope-ai/AgentTeams @9e809fff taskflow.py:1506-1556——ask_user options ≤10、id/label 非空唯一、`suggested` 必须属于 option id 且仅 advisory；幂等通知 reused:True 路径（:532-563、:1159-1226）：同 kind 重请求复用记录、不重复 ping。
+
+1. **advisory 永不自动执行**：结构化选项（clarify 选项行/4 选 1 模板）里标「建议/★推荐/suggested/默认」的项是参考位不是许可位——收到建议项的 worker/orchestrator 不得直接照做，须决策人拍板或按卡 body 既定默认路径执行。判据：选项含建议类字样 → 执行前必须有 body/comment 明文批准落盘（与 long-session-hygiene 批准推断禁令同族：会话记忆里的「用户好像同意了」不构成批准）。
+2. **重复人工请求幂等**：同卡同 kind（同 reason 族）的 kanban_block/clarify 重发，走 comment 更新原请求（补信息、刷新证据）而非新开通知。orchestrator 侧处置：收到重复 block 先查 task_events 是否已有同 reason open 请求——有则保持 block 路径不变、只补 comment；通知疲劳会训练人类忽略真正的新请求（上游同 kind 重请求复用记录不重复 ping 同因）。
 
 ## Recovering stuck workers
 

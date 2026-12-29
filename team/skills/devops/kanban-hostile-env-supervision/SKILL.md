@@ -5,6 +5,7 @@ version: 1.0.0
 tags: [kanban, supervision, orchestrator, load, crash]
 metadata:
   hermes:
+    unattended: confirm
     tags: [kanban, supervision, orchestrator, load]
 ---
 

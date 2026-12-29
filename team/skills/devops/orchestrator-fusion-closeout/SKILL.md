@@ -4,6 +4,7 @@ version: 1.1.0
 description: "Orchestrator 亲自执行文章源融合时的收口纪律：收卡闭合、新建落点挂接、转述源保真度、等效证据深度。"
 metadata:
   hermes:
+    unattended: confirm
     tags: [orchestrator, fusion, closeout, kanban, evidence]
     related_skills: [article-methodology-fusion, orchestrator-lessons, kanban-orchestrator]
 ---

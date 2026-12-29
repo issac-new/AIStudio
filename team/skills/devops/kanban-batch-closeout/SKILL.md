@@ -4,6 +4,7 @@ description: "Use when 一波派发卡需监督收尾：settle 对账+registry �
 version: 1.0.0
 metadata:
   hermes:
+    unattended: confirm
     tags: [kanban, batch, closeout, gap-register, orchestration]
     related_skills: [worker-completion-independence-verification, orchestrator-worker-failure-triage, kanban-task-pickup-diagnosis]
 ---

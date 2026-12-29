@@ -2,6 +2,9 @@
 name: archive-migration-commit-recovery
 description: "Use when 归档迁移后现仓落后/记录值超实际/commit 查无：回链 merge 找回丢失提交。"
 tags: [git, recovery, archive, merge, orchestrator]
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # 归档迁移丢 commit 的回链 merge 找回

@@ -34,6 +34,9 @@ mitre_attack:
 - T1648
 - T1078.004
 - T1068
+metadata:
+  hermes:
+    unattended: confirm
 ---
 # Detecting Serverless Function Injection
 

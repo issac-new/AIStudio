@@ -6,6 +6,7 @@ author: "platform-skill-miner (R2 staged proposal)"
 license: "internal"
 metadata:
   hermes:
+    unattended: confirm
     tags: [recon, knowledge-model, asset-graph, lineage, artex]
     source: "ARTEX dual-graph: db/schema.sql:41-262 (T1§2); T4 合并报告矩阵#1"
     target_profile: hack-recon
@@ -90,6 +91,52 @@ python3 ~/.hermes/skills/hack-team/asset-topology-graph/scripts/accept_asset_top
 
 - 补充 `attack-path-graph`（attack-path-graph 从 recon notes 推攻击路径，本技能管「资产与推理的存取规范」——一个是推理产物，一个是知识底座）
 - 对接 `target-scoped-workspace`（kb.sqlite 落在 engagement 工作区内，随工作区归档）
+
+## Scanner Output Ingestion（ARTEX B3，2026-12-27 吸收）
+
+> 来源：ARTEX v0.7.0 release notes #214/#215 + `agent/bbot_ingest*.go` 语义
+> （`ARTEX-delta-20261227.md` §5 B3 行）。落点现状核验（2026-12-27 复跑）：
+> 本技能已有双图规范与 kb_* 存取链，无扫描器输出解析件——本节补齐。
+
+### 纪律：模型不读原始输出
+
+扫描器原始输出（nmap XML / nuclei JSONL / httpx JSONL / ffuf JSON）体量大、噪声密度高，**禁止把原始文件直接贴进模型上下文靠 LLM 人肉提资产**。四格式一视同仁，全部走同一条确定性路径：
+
+1. 扫描命令落盘原始输出到 engagement 工作区（如 `recon/<TARGET>/evidence/`）
+2. 跑参考解析脚本 `scripts/asset-ingest.py` → 确定性产出 `<prefix>.assets.jsonl` + `<prefix>.facts.jsonl`，stdout 只有计数摘要
+3. 模型只读两样东西：**计数摘要**（1 行）与**结构化 JSONL**（assets/facts 记录），不读原始输出
+4. 入库沿用既有链路：JSONL 聚合成 findings.json → `kb_ingest.py --findings`（记录形状与本技能 §双图数据模型一致，实测 2026-12-27 聚合 15 assets/8 facts 入库 11 行/8 节点，跨源同名域名被唯一索引归并）
+
+### 四格式解析语义（asset-ingest.py）
+
+| 格式 | 识别方式 | assets 产出 | facts 产出 |
+|---|---|---|---|
+| nmap XML | 根元素 `<nmaprun>`（ET 解析，DOCTYPE 忽略不外取） | host（IP 归一去前导零）+ domain（hostname 小写去尾点）+ service（`ip:port/proto`，含 product/version/tunnel） | 每 host 一条开放端口清单（0 端口也登记，负结果入账）；带 product 的服务另出一条指纹 fact |
+| nuclei JSONL | 行对象含 `template-id`/`matcher-status` | domain/host（URL 解析）+ endpoint（`matched-at`，attrs.templates 归并） | 每条命中一条 fact：模板 id + severity + 名称 + 命中 URL + CVE；`matcher-status=false` 行跳过并计数 |
+| httpx JSONL | 行对象含 `url`+`status_code`（亦接受 JSON 数组） | domain/host + service（`host:port`，含 status_code/title/webserver/technology）+ 行内 `a` 字段的 A 记录入 host | 每条探测一行 fact：URL → HTTP 状态 + 标题 + server |
+| ffuf JSON | 顶层对象含 `results` 数组 | endpoint（唯一 URL，attrs 合并 statuses/lengths/fuzz）+ domain | 每条命中一行 fact：URL + status + length + fuzz 值 |
+
+确定性纪律：
+
+- **同输入必同输出**——assets 按 `(asset_type, value)` 排序、JSON `sort_keys` 落盘、重复资产按唯一键归并 attrs（首见为准，列表类并集）；复跑 diff 为空（2026-12-27 实测）
+- 解析层零网络请求、零攻击性逻辑，仅做已授权扫描输出的本地格式转换
+- 坏行 fail-closed：JSONL 出现不可解析行整体报错 exit=2（含行号），不静默跳过
+- 溯源：fact 带 `evidence_ref`（`文件:行` / `文件:host[ip]:port/proto`），记录带 `attrs.scanner`（如 `nmap 7.95`）；fact.status 恒 `open`——扫描器输出是观察不是结论，核验走 fp-check
+
+### 用法（copy-paste）
+
+```bash
+# 自动识别格式（nmap XML 实例；JSONL 行首无特征时显式 --format nuclei|httpx）
+python3 ~/.hermes/skills/hack-team/asset-topology-graph/scripts/asset-ingest.py \
+    --input recon/target-x/evidence/nmap_full.xml \
+    --out-prefix recon/target-x/ingest/nmap_full
+# → nmap_full.assets.jsonl + nmap_full.facts.jsonl + stdout 计数摘要
+```
+
+### 与既有机制关系
+
+- 上游 #199/#200 bbot ingest 同属「扫描器输出结构化」面（nmap/nuclei/httpx/ffuf 之外的输入源），本机无 bbot 执行面，先落四格式解析
+- 本节管「原始输出 → 结构化记录」；`kb_ingest.py` 管「结构化记录 → kb.sqlite 入库」；职责不重叠
 
 ## staged 状态
 

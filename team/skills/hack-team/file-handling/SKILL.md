@@ -6,6 +6,7 @@ author: Hermes Agent (ported from zhaji2333/CkSKILLS)
 license: MIT
 metadata:
   hermes:
+    unattended: confirm
     tags: [hack-team, file-upload, path-traversal, lfi, rfi, zip-slip, csv-injection, imagemagick, ffmpeg, web]
     related_skills: [exploit-payload-escalation, deserialization-xxe, redteam-ssrf, security-auditor, scope-gate, poc-evidence-snapshot, fp-check]
     source: "github.com/zhaji2333/CkSKILLS (.agents/skills/file-handling/SKILL.md, 119 行, MIT)"

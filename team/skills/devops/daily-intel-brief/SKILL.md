@@ -5,6 +5,7 @@ version: 1.2.0
 platforms: [macos]
 metadata:
   hermes:
+    unattended: confirm
     tags: [wechat, intel, report, pdf, weixin, research]
     related_skills: [sogou-wechat-batch-fetch, personal-<nightly-loop-repo>, weixin-send-troubleshooting, report-data-verification]
 ---

@@ -38,6 +38,9 @@ mitre_attack:
 - T1553.006
 - T1542
 - T1014
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Analyzing UEFI Bootkit Persistence

@@ -2,25 +2,25 @@
   "hindsight": {
     "catalog": {
       "name": "hindsight",
-      "pin": "f14cc1eb5624b0374cb4d82768eb2e0b9c21ae24",
+      "pin": "0aca9f80ec87237756c445ac27bf9e5affdc67fe",
       "repo": "https://github.com/vectorize-io/hindsight",
-      "sha": "f14cc1eb5624b0374cb4d82768eb2e0b9c21ae24",
+      "sha": "0aca9f80ec87237756c445ac27bf9e5affdc67fe",
       "tier": "community"
     },
     "pinned": true,
-    "revision": "f14cc1eb5624b0374cb4d82768eb2e0b9c21ae24",
+    "revision": "0aca9f80ec87237756c445ac27bf9e5affdc67fe",
     "source": "https://github.com/vectorize-io/hindsight#hindsight-integrations/hermes"
   },
   "langfuse": {
     "catalog": {
       "name": "langfuse",
-      "pin": "a42a3b2208a9ea3ab20e9a48b9878ed18a51f9d2",
+      "pin": "94a700a16def7531a5f92044072a291b80978129",
       "repo": "https://github.com/NousResearch/hermes-official-plugins",
-      "sha": "a42a3b2208a9ea3ab20e9a48b9878ed18a51f9d2",
+      "sha": "94a700a16def7531a5f92044072a291b80978129",
       "tier": "official"
     },
     "pinned": true,
-    "revision": "a42a3b2208a9ea3ab20e9a48b9878ed18a51f9d2",
+    "revision": "94a700a16def7531a5f92044072a291b80978129",
     "source": "https://github.com/NousResearch/hermes-official-plugins#langfuse"
   }
 }

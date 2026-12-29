@@ -6,6 +6,7 @@ author: Hermes Agent (orchestrator)
 platforms: [macos, linux]
 metadata:
   hermes:
+    unattended: ok
     tags: [acp, claude-code, codex, provider-selection, delegation]
     related_skills: [acp-bulk-deployment, codex, claude-code, hermes-acp-claude-code]
 ---

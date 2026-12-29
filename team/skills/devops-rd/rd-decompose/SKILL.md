@@ -5,6 +5,7 @@ version: 1.0.0
 platforms: [linux, macos]
 metadata:
   hermes:
+    unattended: confirm
     tags: [rd, decompose, orchestrator, kanban]
     related_skills: [rd-work, rd-analyze, verify-requirement, to-tickets, rd-estimate]
 ---

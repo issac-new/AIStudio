@@ -19,6 +19,9 @@ nist_csf:
 - ID.RA-09
 mitre_attack:
 - T1195.002
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Detecting Typosquatting Packages
 

@@ -14,6 +14,7 @@ is_broad_knowledge: false
 aliases: [未授权, 无鉴权, 零身份, unauth, 路径还原, 接口发现, 隐藏接口, 密钥还原, 取钥, getRsaKey, JSEncrypt, 前端加密当鉴权, 加密证伪, 迁域, 旧域名, NXDOMAIN, 405, 空数组, 响应指纹, 兄弟域, 同IP换Host]
 metadata:
   hermes:
+    unattended: confirm
     tags: [unauth, path-discovery, key-recovery, response-fingerprint, zero-identity, ck-fusion]
     source: "融合自 zhaji2333/CkSKILLS (MIT, 2026-11-09)"
     target_profile: hack-exploit

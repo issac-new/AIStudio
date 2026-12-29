@@ -4,6 +4,7 @@ description: "14种问题解决方法论智能路由。按任务类型自动选�
 version: 1.1.0
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, agent-behavior, methodology, routing]
     related_skills: [pua-pressure-engine, pua-harness-governance]
 ---

@@ -5,6 +5,7 @@ version: 0.3.0
 license: MIT
 metadata:
   hermes:
+    unattended: ok
     tags: [eval, calibration, metrics, reliability]
     derived_from: "jev-skill evals/calibration.py + calibration_metrics.py (MIT, (c) 2026 wuyoscar, rev 9ee07bd)"
 ---

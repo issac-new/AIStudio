@@ -4,6 +4,7 @@ version: 1.1.0
 description: "Use when a doctrine must reach all agent SOULs."
 metadata:
   hermes:
+    unattended: confirm
     tags: [soul-design, single-source, charter, fleet-propagation, doctrine]
     related_skills: [soul-framework-propagation, delegation-brief-format, soul-protocol-block-insertion]
 ---

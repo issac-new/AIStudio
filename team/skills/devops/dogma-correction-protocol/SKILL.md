@@ -4,6 +4,7 @@ description: "Use when auditing or correcting dogmatism in fused assets."
 version: 1.1.0
 metadata:
   hermes:
+    unattended: ok
     tags: [anti-dogma, quality-gates, fusion, audit, blue-team]
     related_skills: [fusion-output-quality-gates, soul-framework-propagation, cot-leakage-audit]
 ---

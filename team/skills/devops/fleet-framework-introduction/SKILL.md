@@ -5,6 +5,7 @@ version: 1.0.0
 platforms: [macos, linux]
 metadata:
   hermes:
+    unattended: confirm
     tags: [soul-design, framework-introduction, methodology, design-doc]
     related_skills: [soul-framework-propagation, design-doc-feynman-craft, cybernetics-dual-lens]
 ---

@@ -41,6 +41,9 @@ mitre_attack:
 - T0831
 - T0814
 - T0832
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Detecting Attacks on SCADA Systems

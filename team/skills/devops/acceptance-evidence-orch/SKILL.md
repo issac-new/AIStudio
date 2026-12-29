@@ -3,6 +3,9 @@ name: acceptance-evidence-orch
 description: "Use when 验收 done 回执、写执行留痕、动共享回归基线：先跑后写、终态对照冻结验收、动基线即复跑、证据出处前置断言。"
 version: 1.1.0
 tags: [verification, acceptance, orchestrator]
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # 验收证据与执行留痕纪律（orchestrator 侧 delta）

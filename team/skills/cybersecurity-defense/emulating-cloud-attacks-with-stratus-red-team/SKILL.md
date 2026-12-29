@@ -20,6 +20,9 @@ nist_csf:
 - DE.CM-01
 mitre_attack:
 - T1078
+metadata:
+  hermes:
+    unattended: confirm
 ---
 # Emulating Cloud Attacks with Stratus Red Team
 

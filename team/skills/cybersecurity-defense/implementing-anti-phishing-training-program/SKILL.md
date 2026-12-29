@@ -53,6 +53,9 @@ mitre_f3:
     name: Impersonate Account Holder
     tactic: initial-access
     source: f3
+metadata:
+  hermes:
+    unattended: interactive
 ---
 # Implementing Anti-Phishing Training Program
 

@@ -1,6 +1,9 @@
 ---
 name: audit-orchestration
 description: 8-Agent 并行安全审计编排。触发：全面安全审计、多 Agent 并行漏洞扫描、审计结果加权评分。参考 claude-cybersecurity 4 阶段（GATHER→ANALYZE→RECOMMEND→EXECUTE）。
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Audit Orchestration — 8-Agent 并行审计编排

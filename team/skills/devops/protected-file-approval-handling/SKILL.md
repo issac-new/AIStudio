@@ -6,6 +6,7 @@ version: 1.0.0
 platforms: [macos, linux]
 metadata:
   hermes:
+    unattended: confirm
     tags: [soul-design, approvals, guardrail, orchestration, kanban-worker]
     related_skills: [agent-soul-patching, kanban-db-guarded-writes, worker-completion-independence-verification]
 ---

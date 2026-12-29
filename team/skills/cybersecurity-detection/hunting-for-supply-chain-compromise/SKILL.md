@@ -32,6 +32,9 @@ mitre_attack:
 - T1082
 - T1083
 - T1195
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Hunting For Supply Chain Compromise

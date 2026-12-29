@@ -14,6 +14,7 @@ is_broad_knowledge: false
 aliases: [apk审计, android安全审计, APK脱壳, 安卓逆向, 壳识别, 快筛, 密钥追踪, android-security-audit, apk-reversing, asc-fast-hunt]
 metadata:
   hermes:
+    unattended: confirm
     tags: [android, apk, jadx, apktool, unpacking, dex, manifest, jsbridge, deeplink, contentprovider, src-hunt]
     source: "融合自 zhaji2333/CkSKILLS (MIT, 2026-11-09) 三源收缩合并：asc-fast-hunt(322行)+apk-reversing(219行)+android-security-audit(989行)→本文件"
     related_skills: [miniprogram-security, wih-secret-hunter, js-api-reverse, supply-chain-security, redteam-auth, rea-reverse-engineering, hunt-clueboard, src-report-gate, fp-check, scope-gate, poc-evidence-snapshot]

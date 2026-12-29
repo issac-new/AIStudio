@@ -4,6 +4,7 @@ description: 重大变更后同步设计文档的机械审计——口径扫描�
 version: 1.4.0
 metadata:
   hermes:
+    unattended: confirm
     tags: [devops, documentation, audit, orchestrator]
     related_skills: [orchestrator-kanban-tracing, fusion-implementation-patterns]
 ---

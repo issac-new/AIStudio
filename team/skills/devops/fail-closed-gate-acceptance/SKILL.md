@@ -4,6 +4,7 @@ description: "Accept fail-closed gates: negatives, tamper, replay."
 version: 1.2.0
 metadata:
   hermes:
+    unattended: confirm
     tags: [verification, acceptance, security, envelope, digest]
 ---
 

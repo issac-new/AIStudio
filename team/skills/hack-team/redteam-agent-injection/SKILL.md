@@ -7,6 +7,7 @@ license: MIT
 platforms: [linux, macos]
 metadata:
   hermes:
+    unattended: confirm
     tags: [prompt-injection, agent-security, rce, long-horizon-attack, csv-agent, tool-hijacking, memory-poisoning, red-team]
     related_skills: [llm-redteam, context-injection-testcase-library, toxic-flow-analysis, redteam-ai-serving, evidence-governed-execution, scope-gate]
     source_ledger: "~/.hermes/shared/research/20261119-moanju-hack-fusion/ (manifest.json + FUSION-REPORT.md)"

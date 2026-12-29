@@ -7,6 +7,9 @@ when_to_use:
   - "历史调研/学习记录盘点"
   - "调研落地状态对账"
   - "查缺补漏"
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # 调研记录全量对账（research-ledger-reconciliation）

@@ -7,6 +7,7 @@ license: MIT
 platforms: [linux, macos, windows]
 metadata:
   hermes:
+    unattended: confirm
     tags: [kanban, review, quality, verification]
     category: devops
     requires_toolsets: [kanban]

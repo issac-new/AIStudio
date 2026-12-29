@@ -25,6 +25,9 @@ mitre_attack:
 - T1071
 - T1105
 - T1041
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Building Threat Intelligence Enrichment in Splunk

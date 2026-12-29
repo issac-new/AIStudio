@@ -6,6 +6,7 @@ author: Hermes Agent (inspired by VulnClaw redteam-ssrf-detail-pack; v1.1.0 æ¡†æ
 license: MIT
 metadata:
   hermes:
+    unattended: confirm
     tags: [ssrf, server-side-request-forgery, cloud-metadata, protocol-smuggling, framework-sinks, imdsv2, flask, django, drf, nextjs, sast-grep]
 ---
 

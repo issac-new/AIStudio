@@ -2,6 +2,9 @@
 name: hermes-skill-installation
 version: 1.3.0
 description: Install skills from hub or taps. Use for tap-add issues.
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Hermes Skill Installation (tap → search → install)

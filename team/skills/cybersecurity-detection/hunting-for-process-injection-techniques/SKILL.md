@@ -33,6 +33,9 @@ mitre_attack:
 - T1082
 - T1083
 - T1055
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Hunting for Process Injection Techniques

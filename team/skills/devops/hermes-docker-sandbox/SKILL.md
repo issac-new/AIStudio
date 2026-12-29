@@ -5,6 +5,9 @@ version: 1.4.0
 author: agent
 tags: [hermes, docker, deployment, claude-code, sandbox, container]
 related_skills: [hermes-agent, claude-code, memory-provider-deployment]
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Hermes Docker Sandbox Deployment

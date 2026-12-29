@@ -5,6 +5,7 @@ version: 1.0.0
 platforms: [linux, macos]
 metadata:
   hermes:
+    unattended: ok
     tags: [rd, routing, orchestrator, workflow]
     related_skills: [verify-prd, verify-requirement, rd-clarify, rd-analyze, rd-decompose, rd-estimate]
 ---
