@@ -99,10 +99,12 @@ describe('③ G5 重入消费＋探测分型接线（aipay-scenario.sh）', () =
   })
 })
 
-describe('④ 补丁 755（readpool fd 计数降频）', () => {
-  it('git apply --check 干净可应用（vendor/hermes-agent cwd）', () => {
-    run(`git apply --check --directory=vendor/hermes-agent ../patches/755-readpool-fd-count-throttle.patch`)
+describe('④ 补丁 755（readpool fd 计数降频）——2026-12-29 换血批退役', () => {
+  it('755 已退役：文件留档但不在 series（上游 v1.1.2 以 0.25s 缓存＋_note_reader_opening 开门计数吸收，spec 2026-12-29-vendor-upgrade-agent-v1112）', () => {
+    expect(existsSync(join(HARNESS, '..', 'patches', '755-readpool-fd-count-throttle.patch'))).toBe(true)
     const series = readFileSync(join(HARNESS, '..', 'patches', 'series'), 'utf8')
-    expect(series).toContain('755-readpool-fd-count-throttle.patch')
+    expect(series).not.toContain('755-readpool-fd-count-throttle.patch')
+    expect(series).not.toContain('419-agent-board-concurrency-gate.patch')
+    expect(series).not.toContain('617-agent-0217-port-adaptations.patch')
   })
 })

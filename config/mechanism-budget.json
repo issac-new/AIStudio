@@ -3,7 +3,7 @@
   "limits": {
     "npmScripts": 56,
     "gates": 47,
-    "patches": 517,
+    "patches": 514,
     "scripts": 83,
     "ledgers": 4,
     "zcodePatches": 22
@@ -771,7 +771,19 @@
         "补丁随上游重锚日常增减、不贴死（governance-lint 的 RATCHET_LIMIT_KEYS 不含 patches 与 zcodePatches），无配对退役；839 的退役条件写在它的 series 注释：上游自行按凭证种类拒绝回合凭证写这些管理面时复扫，两处判定与事实源一并退役"
       ]
     },
-    {"at": "2026-12-27", "delta": "+0 scripts / +0 gates / +0 ledgers / +0 npm scripts / +0 patches；8 条 sunset 第二次到期复核顺延（qgate-health、governance-lint、recurrence-report、merge-invariants、audit-sample、mutation-probe、coverage-changed、gen-doc-indexes：reviewBy 2027-01-05→2027-04-05）", "reason": "吸收轮 L064 到期复核（规格 docs/superpowers/specs/2026-12-27-formal-contract-receipt-absorption.md）。逐条核对 8 项脚本文件均在位、退役条件均未达成，不退役也不下调 limits：qgate-health 仍被 pre-push 钩子（.swarm-yuan/hooks/pre-push:115）、release:preflight 与 release-gate.mjs:174 调用，未并入 status 默认 DEGRADED 输出；governance-lint 被 pre-push、governance.yml:26 与回归矩阵 governance-budget（prepush: always）调用；merge-invariants 被 pre-push、post-merge、governance.yml:28 与回归矩阵调用，远端服务端强制未替代本地拦截（仓规 13 刻意保留）；gen-doc-indexes 被 merge-invariants.mjs:43 在每次推送/合并检查中调用并由 docs-ssot-guard 测试直接校验；audit-sample 仍由 release:preflight 与 release-gate.mjs:175 发版前调用；mutation-probe 由守门 scripts/__tests__/mutation-probe.test.ts 承接且 L043 已扩至 14 例。复核同时如实记录两项欠账不顺延掩盖：recurrence-report 仍缺自动调度点（release-evidence.mjs:25 自陈 N39-4，当前靠发版前手动跑与 ai-native-scorecard/rsi-lifecycle 消费），coverage-changed 虽被 vitest.config.ts:77 声明为改动行 >=70% 门槛且有 scripts/__tests__/coverage-changed.test.ts 守门，但未挂进自动命令链（仅 test:coverage 后手动执行）；两项需在 2027-04-05 前补接自动调度或明确退役，届时凭运行记录再议。", "pairedRemovals": ["配对约束＝本轮未新增任何门/脚本/账本/npm 脚本；8 条 sunset 原位置保留复核义务而非扩张登记册，下次复核前须清偿 N39-4（recurrence-report 自动调度点）并给 coverage-changed 接上自动执行入口或按预算流程退役下调 limits"]}
+    {
+      "at": "2026-12-27",
+      "delta": "+0 scripts / +0 gates / +0 ledgers / +0 npm scripts / +0 patches；8 条 sunset 第二次到期复核顺延（qgate-health、governance-lint、recurrence-report、merge-invariants、audit-sample、mutation-probe、coverage-changed、gen-doc-indexes：reviewBy 2027-01-05→2027-04-05）",
+      "reason": "吸收轮 L064 到期复核（规格 docs/superpowers/specs/2026-12-27-formal-contract-receipt-absorption.md）。逐条核对 8 项脚本文件均在位、退役条件均未达成，不退役也不下调 limits：qgate-health 仍被 pre-push 钩子（.swarm-yuan/hooks/pre-push:115）、release:preflight 与 release-gate.mjs:174 调用，未并入 status 默认 DEGRADED 输出；governance-lint 被 pre-push、governance.yml:26 与回归矩阵 governance-budget（prepush: always）调用；merge-invariants 被 pre-push、post-merge、governance.yml:28 与回归矩阵调用，远端服务端强制未替代本地拦截（仓规 13 刻意保留）；gen-doc-indexes 被 merge-invariants.mjs:43 在每次推送/合并检查中调用并由 docs-ssot-guard 测试直接校验；audit-sample 仍由 release:preflight 与 release-gate.mjs:175 发版前调用；mutation-probe 由守门 scripts/__tests__/mutation-probe.test.ts 承接且 L043 已扩至 14 例。复核同时如实记录两项欠账不顺延掩盖：recurrence-report 仍缺自动调度点（release-evidence.mjs:25 自陈 N39-4，当前靠发版前手动跑与 ai-native-scorecard/rsi-lifecycle 消费），coverage-changed 虽被 vitest.config.ts:77 声明为改动行 >=70% 门槛且有 scripts/__tests__/coverage-changed.test.ts 守门，但未挂进自动命令链（仅 test:coverage 后手动执行）；两项需在 2027-04-05 前补接自动调度或明确退役，届时凭运行记录再议。",
+      "pairedRemovals": [
+        "配对约束＝本轮未新增任何门/脚本/账本/npm 脚本；8 条 sunset 原位置保留复核义务而非扩张登记册，下次复核前须清偿 N39-4（recurrence-report 自动调度点）并给 coverage-changed 接上自动执行入口或按预算流程退役下调 limits"
+      ]
+    },
+    {
+      "at": "2026-12-29",
+      "delta": "-3 patches / +0 gates / +0 scripts / +0 ledgers / +0 npm scripts / +0 zcodePatches",
+      "note": "hermes-agent v1.1.2 换血批退役三枚（419/617/755，上游吸收；spec 2026-12-29-vendor-upgrade-agent-v1112.md）；patches 上限 517→514 随在册数，zcodePatches 维持 22"
+    }
   ],
   "sunset": [
     {

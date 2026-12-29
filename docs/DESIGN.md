@@ -1541,7 +1541,7 @@ Ycode 分叉（`zcode-patches` 009）直接读取用户目录与工作区的 `.c
 `team/shared/research/absorption-ledger.md`；开工先查账，裁决只用五个判定词（吸收、收缩吸收、
 等效印证、记档待定、不吸收），落地必报三档成色（语义、机制、效力），记档待定项带回看日。
 机制预算对门、脚本、账本、npm 脚本与补丁两类要求上限等于在册数：退役机制后同批下调上限，
-上限高于在册数与超限同样算预算失守。补丁两类随上游重锚或让号增减时，同批把上限调到在册数（当前登记与在册数一致：patches 517／517、zcodePatches 21／21，逐次增减的来历在 `config/mechanism-budget.json` 的 `changes` 里）；
+上限高于在册数与超限同样算预算失守。补丁两类随上游重锚或让号增减时，同批把上限调到在册数（当前登记与在册数一致：patches 514／514、zcodePatches 22／22，逐次增减的来历在 `config/mechanism-budget.json` 的 `changes` 里）；
 2026-11-26 起废止「不按此贴死」豁免（先例：patches 562→504，spec 2026-11-26-full-retro-design-revision-batch）。
 
 能力层决策台账只增不改。修正以新决策记录并标注替代关系，不回写历史结论。
