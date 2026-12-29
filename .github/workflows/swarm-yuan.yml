@@ -32,6 +32,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           lfs: true
+          # 同 macOS/Windows 夹具作业：sweep 里的 verifier-all 跑 floor-guard 夹具，
+          # 判定器需要完整历史取基线（浅克隆下如实报「无法判定」，断言落空）
+          fetch-depth: 0
       - name: Install shellcheck
         run: sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck
       - name: Run the same full sweep as local development
