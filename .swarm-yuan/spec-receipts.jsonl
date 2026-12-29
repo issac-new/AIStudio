@@ -1027,3 +1027,4 @@
 {"at":"2026-12-29T00:26:39Z","spec":"docs/superpowers/specs/2026-12-28-identity-ledger-missing-deny.md","receipt":"d135c6ab3eb6795c18028fd311ca6390512490bf","commit":"6be4a6fd52"}
 {"at":"2026-12-29T00:29:48Z","spec":"docs/superpowers/specs/2026-12-29-taskcard-borrow-return-absorb-l066-push.md","receipt":"732164bec8f9836cab72880afbe9aff14010ee73","commit":"d4df99fd3f"}
 {"at":"2026-12-29T05:22:26Z","spec":"docs/superpowers/specs/2026-12-29-sy-ci-red-sweep-windows.md","receipt":"7967794e6d4f39a0756abab142da8b45e4e0e6de","commit":"61c09fbab8"}
+{"at":"2026-12-29T05:25:04Z","spec":"docs/superpowers/specs/2026-12-29-taskcard-borrow-return-sy-ci-fix.md","receipt":"cdfb5da233789011e2ac2c6e5e3fb99658d66e87","commit":"610da1ef8b"}
