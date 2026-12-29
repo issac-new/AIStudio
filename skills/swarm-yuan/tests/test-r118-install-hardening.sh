@@ -133,11 +133,21 @@ PY
 # ① .gitattributes eol 规则 + install.sh 自身 CRLF 检测
 # ============================================================
 echo "[1] .gitattributes 换行规则 + CRLF 自检"
-if grep -qx '\* text=auto' "$BASE/.gitattributes"; then ok "1a * text=auto"; else bad "1a 缺 * text=auto"; fi
+if grep -qx '\* text=auto eol=lf' "$BASE/.gitattributes"; then ok "1a * text=auto eol=lf"; else bad "1a 缺 * text=auto eol=lf（断言文件与夹具样本在 autocrlf 克隆下会变 CRLF）"; fi
 if grep -qx '\*.sh text eol=lf' "$BASE/.gitattributes"; then ok "1b *.sh eol=lf"; else bad "1b 缺 *.sh eol=lf"; fi
 if grep -qx '\*.bat text eol=crlf' "$BASE/.gitattributes"; then ok "1c *.bat eol=crlf"; else bad "1c 缺 *.bat eol=crlf"; fi
 # 8cc5b03 起 LFS 规则收敛为一条宽匹配（vendor-knowledge/**）；旧断言"恰 3 条"未随收敛同步。
 if grep -q '^vendor-knowledge/\*\* filter=lfs' "$BASE/.gitattributes"; then ok "1d 既有 vendor LFS 规则保留"; else bad "1d LFS 规则被破坏"; fi
+# 1f 行为级：让 git 自己按 autocrlf=true 做一遍检出转换（Windows 运行器就是这项配置），断言文件不得带回车。
+# 只在 git 检出里做；安装后的副本没有 .git，规则文本由 1a 的整行断言守住。
+if git -C "$BASE" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  _pre="$(git -C "$BASE" rev-parse --show-prefix)"
+  _p="${_pre}tests/fixtures/express/violating/expected-fail-ids"
+  _cr="$(git -C "$BASE" -c core.autocrlf=true cat-file --filters --path="$_p" "HEAD:$_p" 2>/dev/null | tr -cd '\r' | wc -c | tr -d ' ')"
+  if [[ "$_cr" == 0 ]]; then ok "1f autocrlf 检出下断言文件零回车"; else bad "1f autocrlf 检出下断言文件带回车（${_cr:-取不到} 个）"; fi
+else
+  echo "  · 1f 跳过（非 git 检出）"
+fi
 
 # 混合 CR（bash 可解析的形态）：脚本应显式报 CRLF 错误而非继续执行
 awk 'NR==1 { printf "%s\r\n", $0; next } { print }' "$INSTALL" > "$TMP/install-crlf-mixed.sh"

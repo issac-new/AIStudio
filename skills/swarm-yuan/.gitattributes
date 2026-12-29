@@ -1,5 +1,7 @@
-# Windows 克隆下 Shell 一律 LF，批处理一律 CRLF。
-* text=auto
+# Windows 克隆下文本文件一律 LF，批处理一律 CRLF。
+# 断言文件与夹具样本也靠这一行：只给 *.sh 定 LF 时，autocrlf=true 的克隆会把它们检出成 CRLF，
+# 夹具按行读到的标识符尾巴带一个回车，固定串匹配全部落空（2026-11-23 起 Windows 兼容作业连红的根因）。
+* text=auto eol=lf
 *.sh text eol=lf
 *.bat text eol=crlf
 # 上游运行时镜像与第三方知识资产按字节保真，不做 EOL 规范化。

@@ -228,6 +228,18 @@ jobs:
             fi
           done
           [[ "$fail" -eq 0 ]] || { echo "$fail gate-fixture groups failed（信息性）"; exit 1; }
+      # 夹具步只在退出码异常时打印完整输出；断言落空时真实原因留在运行器上。失败时补一份现场，
+      # 2026-11-23 起的连红就是这样查了六周才定位到检出换行。
+      - name: Windows 夹具失败现场（仅失败时）
+        if: always() && (steps.fixtures_windows.outcome == 'failure' || steps.gate_fixtures_windows.outcome == 'failure')
+        run: |
+          set +e; set +o pipefail
+          uname -a; bash --version | head -1; echo "autocrlf=$(git config core.autocrlf)"; echo "LANG=$LANG"
+          which python3 python jq 2>&1
+          f=tests/fixtures/express/violating/expected-fail-ids
+          git check-attr text eol -- "$f"; od -c "$f" | head -3
+          bash tests/run-framework-fixture.sh express 2>&1 | head -60
+          echo "runner rc=${PIPESTATUS[0]}"
       - name: 信息性步骤台账对账
         if: always()
         env:
