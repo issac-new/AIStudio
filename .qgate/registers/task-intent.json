@@ -1,27 +1,29 @@
 {
-  "taskId": "vendor-agent-v1112-swap-20261229",
-  "statement": "hermes-agent 基线 v1.1.1→v1.1.2 换血批：vendor 整树替换（d8778557d325，窗口 1139 提交/2583 文件）＋agent 线 118 枚补丁整条变基（419/617/755 退役、829 留半、789 错锚订正）＋台账载体进位（VENDOR 行＋头注、RELEASE-MANIFEST vendorBaseline 与 agent-teams v1.1.2-team.1、手册族与演示稿当前值句、预算 patches 514、总账 §二-23、spec 回填读数）＋守门订正（run27 退役语义、段数 992）→ 合并档回归 17 面 17 过 → 借卡推送",
+  "taskId": "release-v1039-overlay-20261229",
+  "statement": "AIStudio v1.0.39-overlay 发版批：三批合入主干（持续集成两处红修复、团队包 team.3 宿主回灌、node-forge 覆盖钉值 1.5.0）＋载体进位（整体源码包 1.0.38→1.0.39-overlay、agent-teams v1.1.1-team.2→team.3、fullPackage 版本与 lock 根版本同步）＋现行语句面清偿与守门口径订正（zcode-patches 覆盖计数按超排行数折算）→ 准出链 → 打包 → 合并档回归 → 双通道发布（ModelScope 优先）→ 读数回填 → 任务卡归还",
   "scope": [
-    "vendor/hermes-agent/**",
-    "patches/**",
-    "vendor/VENDOR.md",
-    "RELEASE-MANIFEST.json",
+    "skills/swarm-yuan/**",
+    ".github/workflows/**",
+    "zcode-patches/**",
     "team/**",
-    "docs/**",
-    "config/**",
-    "scripts/offline-template/**",
-    "custom/**",
-    "simharness/tests/**",
     ".qgate/**",
+    "custom/**",
     ".swarm-yuan/**",
+    "docs/**",
+    "RELEASE-MANIFEST.json",
     "package.json",
-    "package-lock.json"
+    "package-lock.json",
+    "config/**",
+    "vendor/VENDOR.md",
+    "scripts/offline-template/**"
   ],
   "acceptance": [
-    "When 注入会话以 clean 加 inject 全量重放 then RESULT status=complete 且零 FAIL；When 对注入树与变基链顶做 blob 对账 then 除 readpool 裁决面外逐字节一致",
-    "When 跑 verify-release-manifest then 四模块与 vendorBaseline 三方对账零失配",
-    "When 跑 npm run regress -- --scope merge then 17 面 17 通过退出码 0"
+    "When 准出链跑于打包提交 Then 27 步全过",
+    "When 合并档回归跑于合并提交 Then 产品面 16 过且环境面漂移单面复跑过",
+    "When ModelScope 三出三进 Then 公网下载复算一致",
+    "When GitHub Release 三件 Then 接口读数一致",
+    "When 读数回填与归还 Then 规格收据与任务卡字节归还"
   ],
-  "confirmedBy": "用户 2026-12-29 令『继续 并升级hermes agent 到1.1.2』；范围与验收由执行会话按规格 2026-12-29-vendor-upgrade-agent-v1112 拟定",
-  "confirmedAt": "2026-12-29T13:54:32.627Z"
+  "confirmedBy": "用户 2026-12-27 goal 令『发版github及modelscope』与 12-29 令『要做』（带最新 profile 资产）；范围与验收由执行会话拟定",
+  "confirmedAt": "2026-12-29T10:15:33.238Z"
 }
