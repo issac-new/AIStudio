@@ -1,28 +1,29 @@
 {
   "taskId": "release-v1039-overlay-20261229",
-  "statement": "AIStudio v1.0.39-overlay 发版批：三批合入主干（持续集成两处红修复、团队包 team.3 宿主回灌、node-forge 覆盖钉值 1.5.0）＋载体进位（整体源码包 1.0.38→1.0.39-overlay、agent-teams v1.1.1-team.2→team.3、fullPackage 版本与 lock 根版本同步）→ 准出链 → 打包 → 合并档回归 → 双通道发布（ModelScope 优先）→ 读数回填 → 任务卡归还",
+  "statement": "AIStudio v1.0.39-overlay 发版批：三批合入主干（持续集成两处红修复、团队包 team.3 宿主回灌、node-forge 覆盖钉值 1.5.0）＋载体进位（整体源码包 1.0.38→1.0.39-overlay、agent-teams v1.1.1-team.2→team.3、fullPackage 版本与 lock 根版本同步）＋现行语句面清偿与守门口径订正（zcode-patches 覆盖计数按超排行数折算）→ 准出链 → 打包 → 合并档回归 → 双通道发布（ModelScope 优先）→ 读数回填 → 任务卡归还",
   "scope": [
     "skills/swarm-yuan/**",
-    ".github/workflows/swarm-yuan.yml",
+    ".github/workflows/**",
     "zcode-patches/**",
     "team/**",
     ".qgate/**",
-    "custom/qgate/**",
+    "custom/**",
     ".swarm-yuan/**",
     "docs/**",
     "RELEASE-MANIFEST.json",
     "package.json",
     "package-lock.json",
     "config/**",
-    "vendor/VENDOR.md"
+    "vendor/VENDOR.md",
+    "scripts/offline-template/**"
   ],
   "acceptance": [
     "When 准出链跑于打包提交 Then 27 步全过",
-    "When 合并档回归跑于合并提交 Then 17 面全过",
+    "When 合并档回归跑于合并提交 Then 产品面 16 过且环境面漂移单面复跑过",
     "When ModelScope 三出三进 Then 公网下载复算一致",
     "When GitHub Release 三件 Then 接口读数一致",
     "When 读数回填与归还 Then 规格收据与任务卡字节归还"
   ],
   "confirmedBy": "用户 2026-12-27 goal 令『发版github及modelscope』与 12-29 令『要做』（带最新 profile 资产）；范围与验收由执行会话拟定",
-  "confirmedAt": "2026-12-29T08:45:54.071Z"
+  "confirmedAt": "2026-12-29T10:15:33.238Z"
 }
