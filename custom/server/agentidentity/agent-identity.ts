@@ -132,11 +132,33 @@ function eventLogPath(): string {
   return join(storeDir(), 'events.jsonl')
 }
 
-/** 台账文件的状态。首装时目录都不在；目录在而文件不在，是首装之外的情形（文件被删、卷没挂上、只建了目录）——
- *  读侧仍按空账处理（不牵连只读面），但调用方要能据此留信号：受约束的身份只要删掉文件，约束就会消失。 */
+/** 台账文件的状态。首装时目录都不在；目录在而文件不在，是首装之外的情形（文件被删、卷没挂上、只建了目录、
+ *  只用过同目录的人员册与裁决记录）。读侧一律按空账处理（不牵连只读面）；执法门据 identityLedgerProfileBoundEver
+ *  与进程内痕迹决定是按空账放行还是按不可读默认拒（2026-12-28，规格 2026-12-28-identity-ledger-missing-deny）。 */
 export function identityLedgerFileState(): 'absent-dir' | 'missing-file' | 'present' {
   if (existsSync(storePath())) return 'present'
   return existsSync(storeDir()) ? 'missing-file' : 'absent-dir'
+}
+
+/** 「绑定过运行档案」的落盘标记：台账目录里的一行时间戳，首次出现绑定运行档案的身份时写，此后不清
+ *  （解绑了也留着——绑定过的部署丢了台账，按不可读处理）。执法门据它区分「丢了有约束的账」与「从没约束可丢」。
+ *  不拿事件流当痕迹：事件流记的是登记与委托，本机默认台账就是「登记了十几个身份、一个都没绑定」的形态，
+ *  拿它当痕迹会让这种部署丢文件时全拒，而实际没有任何约束可丢（2026-12-28 独立审查 A4）。 */
+function profileBindingMarkerPath(): string {
+  return join(storeDir(), 'profile-binding.ever')
+}
+
+export function identityLedgerProfileBoundEver(): boolean {
+  return existsSync(profileBindingMarkerPath())
+}
+
+/** 落标记。已存在或写不了（只读介质）都不抛——写不了时只剩进程内痕迹那一层。 */
+export function markIdentityProfileBoundEver(): void {
+  try {
+    if (identityLedgerProfileBoundEver()) return
+    mkdirSync(storeDir(), { recursive: true })
+    writeFileSync(profileBindingMarkerPath(), `${new Date().toISOString()}\n`, { flag: 'wx' })
+  } catch { /* 已存在或写不了：fail-soft */ }
 }
 
 interface StoreShape { identities: AgentIdentity[]; nextSeq: number; nextDelegationSeq: number }
@@ -164,6 +186,8 @@ function writeStore(store: StoreShape): void {
   mkdirSync(storeDir(), { recursive: true })
   const file = storePath()
   atomicWriteJson(file, store)
+  // 落盘痕迹跟着写操作走：账里只要有一个身份绑定了运行档案，就留下标记（登记了但没绑定的不算）
+  if (store.identities.some((i) => (i.runtimeBindings?.profiles ?? []).length > 0)) markIdentityProfileBoundEver()
 }
 
 function appendEvent(event: Omit<IdentityEvent, 'ts'> & { ts?: number }): void {

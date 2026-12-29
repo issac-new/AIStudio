@@ -17,6 +17,7 @@ import {
   toolAllowedByList,
   IDENTITY_LEDGER_FAIL_OPEN_ENV,
   _resetIdentityCacheForTests,
+  _resetIdentityLedgerSeenForTests,
   type IdentityLite,
 } from '../enforce-gate'
 import { queryPolicyDecisions } from '../policy-decisions'
@@ -467,8 +468,9 @@ describe('身份台账不可读默认拒（identity-ledger-unavailable）', () =
     expect(errorOf(v)).toContain('身份台账不可读')
   })
 
-  it('目录在而台账文件不在：按空账不拒，但必须有信号（stderr 一行加 govbus 告警）', async () => {
-    // 坏样本（修之前）：受约束的身份只要删掉 identities.json，5 秒后约束静默消失，任何地方都查不到
+  it('目录在而台账文件不在、没有绑定痕迹（从没绑定过运行档案）：按空账不拒，但必须有信号（stderr 一行加 govbus 告警）', async () => {
+    // 坏样本（L065 修之前）：受约束的身份只要删掉 identities.json，5 秒后约束静默消失，任何地方都查不到。
+    // 本条守的是另一半：没有绑定痕迹的目录不能被 L066 的收紧误伤（下面的用例守有痕迹即拒）。
     _resetIdentityCacheForTests()
     expect(existsSync(dirname(ledgerFile())), '默认存储目录在').toBe(true)
     expect(existsSync(ledgerFile()), '台账文件不在').toBe(false)
@@ -494,6 +496,193 @@ describe('身份台账不可读默认拒（identity-ledger-unavailable）', () =
   it('运行没有档案时不读台账：台账损坏也不拒', async () => {
     breakLedger()
     expect(await call({}, 'terminal_exec', 's-noprofile')).toBeUndefined()
+  })
+
+  // ── 2026-12-28，规格 2026-12-28-identity-ledger-missing-deny（吸收总账 P373）：文件不在而绑定过运行档案，按不可读处理 ──
+  // 落盘痕迹=台账目录里的 profile-binding.ever（首次出现绑定时写）；事件流不是判据——它记的是登记与委托。
+  const eventsFile = () => join(process.env.AGENT_IDENTITY_STORE!, 'events.jsonl')
+  const markerFile = () => join(process.env.AGENT_IDENTITY_STORE!, 'profile-binding.ever')
+  const registerBound = (profile: string): void => {
+    const reg = registerIdentity({
+      name: `bound-${profile}`, kind: 'agent', owner: 'ops', toolAllowlist: ['read_file'], runtimeBindings: { profiles: [profile] },
+    }, 'test')
+    expect(reg.ok).toBe(true)
+  }
+
+  it('绑定过运行档案后台账文件被删（落盘痕迹：绑定标记还在）：默认拒并落决策账；逃生门开启则放行并留痕', async () => {
+    // 坏样本（修之前）：删掉 identities.json 后带档案的工具调用照常放行，身份规则一条决策都不落
+    registerBound('p-ev')
+    expect(existsSync(markerFile()), '出现绑定运行档案的身份会落绑定标记').toBe(true)
+    rmSync(ledgerFile())
+    _resetIdentityCacheForTests()
+    _resetIdentityLedgerSeenForTests() // 相当于服务端刚启动：进程内还没有痕迹，只剩落盘痕迹
+    expect(existsSync(dirname(ledgerFile())), '目录还在').toBe(true)
+    const v = await call({ profileId: 'p-ev' }, 'read_file', 's-ev-deny')
+    expect(v).toMatchObject({ allow: false })
+    expect(errorOf(v)).toContain('identities.json 不在而目录还在')
+    expect(errorOf(v)).toContain('绑定过运行档案')
+    expect(queryPolicyDecisions({ days: 1, sessionId: 's-ev-deny' }).entries.find((e) => e.rule === 'identity-ledger-unavailable'))
+      .toMatchObject({ allow: false, enforcing: true })
+
+    process.env[IDENTITY_LEDGER_FAIL_OPEN_ENV] = '1'
+    const stderr = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      expect(await call({ profileId: 'p-ev' }, 'read_file', 's-ev-escape')).toBeUndefined()
+      expect(queryPolicyDecisions({ days: 1, sessionId: 's-ev-escape' }).entries.find((e) => e.rule === 'identity-ledger-unavailable'))
+        .toMatchObject({ allow: true, enforcing: true, reason: 'identity-ledger-fail-open' })
+      await new Promise((r) => setTimeout(r, 25)) // govbus 异步 fire-and-forget
+      expect(queryGovEvents({ domain: 'security', minSeverity: 'warn' }).some((e) => e.type === 'tool.identity-ledger-fail-open')).toBe(true)
+    } finally { stderr.mockRestore() }
+  })
+
+  it('登记过身份但从没绑定运行档案的部署：服务重启后台账文件被删不拒（事件流在也不算绑定痕迹），按空账并告警（独立审查 A4）', async () => {
+    // 本机默认台账就是这个形态：十几个身份、带白名单、一个都没绑定档案。没有约束可丢，丢了文件不该让工具调用全停。
+    const reg = registerIdentity({ name: 'never-bound', kind: 'agent', owner: 'ops', toolAllowlist: ['read_file'] }, 'test')
+    expect(reg.ok).toBe(true)
+    expect(existsSync(eventsFile()), '登记身份会写事件流').toBe(true)
+    expect(existsSync(markerFile()), '没绑定档案就不落绑定标记').toBe(false)
+    rmSync(ledgerFile())
+    _resetIdentityCacheForTests()
+    _resetIdentityLedgerSeenForTests() // 相当于服务重启：进程内没有痕迹
+    const stderr = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      expect(await call({ profileId: 'p-any' }, 'terminal_exec', 's-unbound-fresh')).toBeUndefined()
+      expect(stderr.mock.calls.some((c) => String(c[0]).includes('identities.json 不在而目录还在'))).toBe(true)
+      expect(queryPolicyDecisions({ days: 1, sessionId: 's-unbound-fresh' }).entries.some((e) => e.rule === 'identity-ledger-unavailable')).toBe(false)
+    } finally { stderr.mockRestore() }
+  })
+
+  it('本批之前就绑定过档案的台账没有标记：读到一次有绑定的账就补上标记，此后服务重启丢了文件照样拒', async () => {
+    registerBound('p-old')
+    rmSync(markerFile()) // 模拟升级前就存在的台账：绑定过，但没有标记
+    expect(existsSync(markerFile())).toBe(false)
+    _resetIdentityCacheForTests()
+    expect(await call({ profileId: 'p-old' }, 'read_file', 's-old-1')).toBeUndefined() // 读一次：读到有绑定的账
+    expect(existsSync(markerFile()), '读到有绑定的账后补上标记').toBe(true)
+    rmSync(ledgerFile())
+    _resetIdentityCacheForTests()
+    _resetIdentityLedgerSeenForTests() // 相当于服务重启：进程内痕迹清零，只剩补上的标记
+    const v = await call({ profileId: 'p-old' }, 'terminal_exec', 's-old-2')
+    expect(v).toMatchObject({ allow: false })
+    expect(errorOf(v)).toContain('identities.json 不在而目录还在')
+  })
+
+  it('本进程读到过绑定后台账文件被删：拒（落盘标记也写不出来时靠进程内痕迹）', async () => {
+    registerBound('p-mem')
+    _resetIdentityCacheForTests()
+    expect(await call({ profileId: 'p-mem' }, 'read_file', 's-mem-1')).toBeUndefined() // 读一次，进程内留下痕迹
+    rmSync(markerFile()) // 只读介质上落不了标记：此刻只剩进程内痕迹这一层
+    expect(existsSync(markerFile()), '标记不在').toBe(false)
+    rmSync(ledgerFile())
+    _resetIdentityCacheForTests() // 缓存清零、痕迹保留
+    const v = await call({ profileId: 'p-mem' }, 'terminal_exec', 's-mem-2')
+    expect(v).toMatchObject({ allow: false })
+    expect(errorOf(v)).toContain('identities.json 不在而目录还在')
+  })
+
+  it('本进程读到过绑定后整个台账目录消失（卷没挂上）：同样拒', async () => {
+    registerBound('p-vol')
+    _resetIdentityCacheForTests()
+    expect(await call({ profileId: 'p-vol' }, 'read_file', 's-vol-1')).toBeUndefined()
+    rmSync(process.env.AGENT_IDENTITY_STORE!, { recursive: true, force: true })
+    _resetIdentityCacheForTests()
+    const v = await call({ profileId: 'p-vol' }, 'terminal_exec', 's-vol-2')
+    expect(v).toMatchObject({ allow: false })
+    expect(errorOf(v)).toContain('台账目录不在')
+  })
+
+  it('进程内痕迹按台账目录记：换到另一个没登记过身份的目录，不受前一个目录的痕迹影响', async () => {
+    registerBound('p-sw')
+    _resetIdentityCacheForTests()
+    expect(await call({ profileId: 'p-sw' }, 'read_file', 's-sw-1')).toBeUndefined() // 第一个目录留下痕迹
+    const other = tmp('agent-identity-other-') // 第二个目录：在、空的
+    process.env.AGENT_IDENTITY_STORE = other
+    expect(await call({ profileId: 'p-sw' }, 'read_file', 's-sw-2')).toBeUndefined()
+    expect(queryPolicyDecisions({ days: 1, sessionId: 's-sw-2' }).entries.some((e) => e.rule === 'identity-ledger-unavailable')).toBe(false)
+  })
+
+  it('进程内痕迹只记绑定运行档案的身份：没绑定的身份读过之后文件被删，不拒（没有约束可丢）', async () => {
+    const reg = registerIdentity({ name: 'unbound', kind: 'agent', owner: 'ops', toolAllowlist: ['read_file'] }, 'test')
+    expect(reg.ok).toBe(true)
+    _resetIdentityCacheForTests()
+    expect(await call({ profileId: 'p-none' }, 'read_file', 's-unbound-1')).toBeUndefined()
+    expect(existsSync(markerFile()), '读过没绑定的账也不落标记').toBe(false)
+    rmSync(ledgerFile())
+    _resetIdentityCacheForTests()
+    expect(await call({ profileId: 'p-none' }, 'terminal_exec', 's-unbound-2')).toBeUndefined()
+  })
+
+  it('总闸显式关闭（HERMES_TOOL_ENFORCE=0）：台账不可读的拒绝也不判——文件缺失有痕迹、文件损坏两种都放行且不落拒绝决策（独立审查 A5）', async () => {
+    registerBound('p-off')
+    rmSync(ledgerFile())
+    _resetIdentityCacheForTests()
+    _resetIdentityLedgerSeenForTests()
+    process.env.HERMES_TOOL_ENFORCE = '0'
+    expect(await call({ profileId: 'p-off' }, 'terminal_exec', 's-master-off-1')).toBeUndefined()
+    writeFileSync(ledgerFile(), '{ broken !!!')
+    _resetIdentityCacheForTests()
+    expect(await call({ profileId: 'p-off' }, 'terminal_exec', 's-master-off-2')).toBeUndefined()
+    for (const sessionId of ['s-master-off-1', 's-master-off-2']) {
+      expect(queryPolicyDecisions({ days: 1, sessionId }).entries.some((e) => e.rule === 'identity-ledger-unavailable')).toBe(false)
+    }
+  })
+
+  it('部署侧把总闸锁定为开时，环境变量设 0 关不掉：台账不可读照样拒', async () => {
+    const { _pinManagedSettingsForTests, _unpinManagedSettingsForTests } = await import('../../managedsettings/managed-settings')
+    registerBound('p-locked')
+    rmSync(ledgerFile())
+    _resetIdentityCacheForTests()
+    _resetIdentityLedgerSeenForTests()
+    process.env.HERMES_TOOL_ENFORCE = '0'
+    _pinManagedSettingsForTests({ version: 1, toolEnforceLocked: true, toolEnforce: 1 })
+    try {
+      const v = await call({ profileId: 'p-locked' }, 'terminal_exec', 's-locked')
+      expect(v).toMatchObject({ allow: false })
+      expect(errorOf(v)).toContain('身份台账不可读')
+    } finally { _unpinManagedSettingsForTests() }
+  })
+
+  it('读完台账到核对状态之间文件被删：按「不在」处理（有痕迹即拒），不把刚读到的账缓存起来（独立审查 B2）', async () => {
+    const ledgerModule = await import('../../agentidentity/agent-identity')
+    const originalListIdentities = ledgerModule.listIdentities
+    registerBound('p-race')
+    _resetIdentityCacheForTests()
+    _resetIdentityLedgerSeenForTests()
+    // 读账的真实结果照常返回，返回之后文件才消失——核对状态时已经不在
+    const readThenDelete = vi.spyOn(ledgerModule, 'listIdentities').mockImplementationOnce(() => {
+      const all = originalListIdentities()
+      rmSync(ledgerFile())
+      return all
+    })
+    try {
+      const v = await call({ profileId: 'p-race' }, 'read_file', 's-race')
+      expect(v).toMatchObject({ allow: false })
+      expect(errorOf(v)).toContain('identities.json 不在而目录还在')
+    } finally { readThenDelete.mockRestore() }
+  })
+
+  it('严格姿态下逃生门对文件缺失同样不生效', async () => {
+    registerBound('p-strict2')
+    rmSync(ledgerFile())
+    _resetIdentityCacheForTests()
+    _resetIdentityLedgerSeenForTests()
+    process.env[IDENTITY_LEDGER_FAIL_OPEN_ENV] = '1'
+    process.env.HERMES_TOOL_ENFORCE_STRICT = '1'
+    const v = await call({ profileId: 'p-strict2' }, 'read_file', 's-strict2')
+    expect(v).toMatchObject({ allow: false })
+    expect(errorOf(v)).toContain('身份台账不可读')
+  })
+
+  it('只用过人员册、从没绑定过运行档案的目录（目录在，身份文件与绑定标记都不在）：不误伤，按空账并有告警', async () => {
+    _resetIdentityCacheForTests()
+    _resetIdentityLedgerSeenForTests()
+    writeFileSync(join(process.env.AGENT_IDENTITY_STORE!, 'people.json'), JSON.stringify({ people: [] }))
+    const stderr = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      expect(await call({ profileId: 'default' }, 'terminal_exec', 's-people')).toBeUndefined()
+      expect(stderr.mock.calls.some((c) => String(c[0]).includes('没有绑定过运行档案的痕迹'))).toBe(true)
+      expect(queryPolicyDecisions({ days: 1, sessionId: 's-people' }).entries.some((e) => e.rule === 'identity-ledger-unavailable')).toBe(false)
+    } finally { stderr.mockRestore() }
   })
 })
 

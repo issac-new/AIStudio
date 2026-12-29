@@ -674,8 +674,10 @@ function emitNoContextPathEvent(tool: string, profileId: string | undefined): vo
 }
 
 /** 逃生门（2026-12-28，规格 2026-12-27-l063-pending-absorb-landing）：身份台账不可读时放行并留痕。
- *  仅在台账文件损坏、一时修不好又不能让工具调用全部停摆时临时置 1；修好台账后立即撤掉。
- *  strict 姿态开启时不生效（更严者优先）。台账目录不存在与空账不走这里——那两种是空列表。 */
+ *  不可读指台账文件损坏，或台账文件不在而绑定过运行档案（2026-12-28，规格 2026-12-28-identity-ledger-missing-deny）。
+ *  仅在一时修不好、又不能让工具调用全部停摆时临时置 1；修好台账后立即撤掉。
+ *  strict 姿态开启时不生效（更严者优先）。从没绑定过档案的部署不走这里——目录不在、空账、
+ *  目录在而没有绑定痕迹，都是空列表。总闸（HERMES_TOOL_ENFORCE=0）关掉时整段不判，见执法钩子。 */
 export const IDENTITY_LEDGER_FAIL_OPEN_ENV = 'HERMES_TOOL_ENFORCE_IDENTITY_FAIL_OPEN'
 
 /** 按运行档案取身份的结果。 */
@@ -706,17 +708,17 @@ function emitIdentityLedgerEvent(tool: string, profileId: string | undefined, de
     .catch(() => { /* fail-soft */ })
 }
 
-/** 台账文件不在而目录还在时的告警间隔：每次读台账都会碰到，十分钟一条即可（限频状态随测试钩子清零）。 */
+/** 台账文件不在、且没有绑定痕迹时的告警间隔：每次读台账都会碰到，十分钟一条即可（限频状态随测试钩子清零）。 */
 const IDENTITY_LEDGER_MISSING_FILE_WARN_INTERVAL_MS = 10 * 60 * 1000
 let identityLedgerMissingFileWarnedAt = 0
 
-/** 目录在而台账文件不在：读侧按空账继续，但放行必须有信号——否则受约束的身份只要删掉文件，5 秒后约束就
- *  静默消失（2026-12-28 独立审查发现）。stderr 一行加 govbus security/warn 一条。要不要改成直接拒绝属产品取舍。 */
+/** 台账文件不在、没有绑定痕迹（落盘标记与本进程读到的绑定都没有）：按空账继续，但放行必须有信号。有痕迹的情形
+ *  不走到这里——那种按台账不可读默认拒（见 identityOfProfile）。stderr 一行加 govbus security/warn 一条。 */
 function warnIdentityLedgerFileMissing(): void {
   const now = Date.now()
   if (now - identityLedgerMissingFileWarnedAt < IDENTITY_LEDGER_MISSING_FILE_WARN_INTERVAL_MS) return
   identityLedgerMissingFileWarnedAt = now
-  const detail = '身份台账文件 identities.json 不在而目录还在：按空账处理，按身份执法未生效；若非人为删除请恢复，受约束的身份会因此失去约束'
+  const detail = '身份台账文件 identities.json 不在而目录还在，且没有绑定过运行档案的痕迹：按空账处理，按身份执法未生效；若非人为删除请恢复'
   console.error(`[enforce-gate] ${detail}`)
   import('../govbus/event-log')
     .then(({ appendGovEvent }) => {
@@ -737,24 +739,47 @@ function warnIdentityLedgerFileMissing(): void {
  *  缓存随存储目录失效：测试逐用例换目录，不得读到上一个目录的投影。 */
 let identityCache: { at: number; store: string | undefined; byProfile: Map<string, IdentityLite> } | null = null
 
-/** 测试隔离：清空身份台账缓存（撤销委托、改绑定后要立刻读到新账）。 */
+/** 测试隔离：清空身份台账缓存（撤销委托、改绑定后要立刻读到新账）。进程内痕迹另清，见下。 */
 export function _resetIdentityCacheForTests(): void {
   identityCache = null
   identityLedgerMissingFileWarnedAt = 0
 }
 
+/** 进程内痕迹（2026-12-28，规格 2026-12-28-identity-ledger-missing-deny）：本进程成功读到过「绑定了运行档案的身份」
+ *  的台账目录。文件乃至整个目录之后不见时，据此按台账不可读处理（卷没挂上、文件被删都算）。按台账目录记，
+ *  测试逐用例换目录不受影响；进程重启即清零，此后只剩落盘标记这一层（目录整个不在时标记也随目录消失，这是已知残余）。 */
+const identityLedgerSeenStores = new Set<string>()
+const identityStoreKey = (): string => process.env.AGENT_IDENTITY_STORE ?? ''
+
+/** 测试隔离：清空进程内痕迹。与缓存分开清——有的用例要在缓存清零后仍保留痕迹。 */
+export function _resetIdentityLedgerSeenForTests(): void {
+  identityLedgerSeenStores.clear()
+}
+
 /**
  * 按运行档案绑定取身份（2026-12-28）。没有档案的运行不按身份执法；台账不可读默认拒——
  * 声明过身份的部署里读不到台账，等于不知道谁被限制，放行是假治理；逃生门开启时放行但带留痕。
+ * 台账文件不在而绑定过运行档案（落盘标记在，或本进程读到过绑定运行档案的身份）同样算不可读；
+ * 没有绑定痕迹才是「没有约束可丢」，按空账继续。缓存有效期内（5s）按上一次读到的绑定裁决。
  */
 async function identityOfProfile(profileId: string | undefined, strict = false): Promise<IdentityLookup> {
   if (!profileId) return { identity: null }
   if (!identityCache || identityCache.store !== process.env.AGENT_IDENTITY_STORE || Date.now() - identityCache.at > 5_000) {
     try {
-      const { listIdentities, incomingDelegationToolAllowlists, identityLedgerFileState } = await import('../agentidentity/agent-identity')
-      const all = listIdentities()
-      if (identityLedgerFileState() === 'missing-file') warnIdentityLedgerFileMissing()
-      const incoming = incomingDelegationToolAllowlists(all)
+      const ledger = await import('../agentidentity/agent-identity')
+      const storeKey = identityStoreKey()
+      // 先读文件、后核状态：读完到核对之间文件被删，下面按「不在」处理，不把残缺的账缓存起来
+      const all = ledger.listIdentities()
+      const state = ledger.identityLedgerFileState()
+      if (state !== 'present' && (ledger.identityLedgerProfileBoundEver() || identityLedgerSeenStores.has(storeKey))) {
+        const detail = state === 'missing-file'
+          ? '身份台账文件 identities.json 不在而目录还在，台账绑定过运行档案（落盘标记在，或本进程读到过绑定）'
+          : '身份台账目录不在，但本进程读到过绑定运行档案的身份（卷未挂载或目录被删）'
+        if (!strict && process.env[IDENTITY_LEDGER_FAIL_OPEN_ENV] === '1') return { identity: null, ledgerNote: detail }
+        return { identity: null, ledgerError: detail }
+      }
+      if (state === 'missing-file') warnIdentityLedgerFileMissing()
+      const incoming = ledger.incomingDelegationToolAllowlists(all)
       const byProfile = new Map<string, IdentityLite>()
       for (const i of all) {
         const lite: IdentityLite = {
@@ -767,6 +792,11 @@ async function identityOfProfile(profileId: string | undefined, strict = false):
         for (const profile of i.runtimeBindings?.profiles ?? []) if (!byProfile.has(profile)) byProfile.set(profile, lite)
       }
       identityCache = { at: Date.now(), store: process.env.AGENT_IDENTITY_STORE, byProfile }
+      if (byProfile.size > 0) {
+        identityLedgerSeenStores.add(storeKey)
+        // 补落盘标记：本批之前就绑定了档案的部署没有标记，读到一次有绑定的账就补上
+        ledger.markIdentityProfileBoundEver()
+      }
     } catch (err) {
       const detail = err instanceof Error ? err.message : String(err)
       if (!strict && process.env[IDENTITY_LEDGER_FAIL_OPEN_ENV] === '1') return { identity: null, ledgerNote: detail }
@@ -811,11 +841,14 @@ export function ekkoEnforceGateHook(): StructuralToolHook {
       let verdict: EnforceVerdict
       let bridgeFacts: Awaited<ReturnType<typeof approvalBridgeFacts>> | null = null
       const strictOn = process.env.HERMES_TOOL_ENFORCE_STRICT === '1'
+      // 总闸关了就整段不判，台账不可读的拒绝也在内（2026-12-28 独立审查 A5）：总闸是运维显式关闭执法的开关，
+      // 手册约定「显式 =0 才关闭」，关了还拒会让事故处置时第一步就落空。托管设置锁定时按锁定的值判，环境变量 =0 改不掉。
+      const masterOn = masterSwitchOn()
       try {
-        const lookup = await identityOfProfile(context?.profileId, strictOn)
+        const lookup: IdentityLookup = masterOn ? await identityOfProfile(context?.profileId, strictOn) : { identity: null }
         if (lookup.ledgerError) {
           // 身份台账不可读默认拒（fail-closed，2026-12-28）：读不到台账等于不知道谁被限制。
-          // 台账目录不存在与空账走空列表到不了这里，全新安装不受影响。
+          // 从没绑定过档案的部署走空列表到不了这里（目录不在、空账、没有绑定痕迹的文件缺失），全新安装不受影响。
           const deny: Extract<EnforceVerdict, { enforcing: true; allow: false }> = {
             enforcing: true, allow: false, rule: 'identity-ledger-unavailable',
             error: `身份台账不可读（默认 fail-closed）：${lookup.ledgerError}——请修复或恢复 agent-identity 的 identities.json；修复期间可临时设 ${IDENTITY_LEDGER_FAIL_OPEN_ENV}=1 放行并留痕`,
@@ -881,6 +914,7 @@ export function ekkoEnforceGateHook(): StructuralToolHook {
           })
         }
         verdict = evaluateEnforcement(name, input, context?.profileId, {
+          masterOn,
           userId: context?.userId,
           identityOf: () => lookup.identity,
           budgetBlocked,

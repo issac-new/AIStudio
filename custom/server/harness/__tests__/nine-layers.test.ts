@@ -298,6 +298,31 @@ describe('collectNineLayersInputs', () => {
     expect(brokenCheck.evidence).not.toContain('尚未绑定')
   })
 
+  it('采集身份层：台账文件不在而绑定标记还在时报一律被拒，不报成「按空账处理」；只有事件流、没绑定过的目录仍报「按空账处理」（2026-12-28 规格 2026-12-28-identity-ledger-missing-deny）', async () => {
+    const { writeFileSync, mkdirSync } = await import('node:fs')
+    // 坏样本（修之前）：绑定过档案、台账文件被删的目录，体检报「按空账处理、按身份执法未生效」；执法门现在对它默认拒绝
+    const boundDir = mkdtempSync(join(tmpdir(), 'nine-identity-bound-'))
+    cleanups.push(boundDir)
+    mkdirSync(join(boundDir, 'agent-identity'))
+    writeFileSync(join(boundDir, 'agent-identity', 'profile-binding.ever'), '2026-12-28T00:00:00.000Z\n')
+    const bound = await isolatedInputs(join(boundDir, 'agent-identity'), { realOverlayRoot: true })
+    expect(bound.permissions.identityBinding).toBe('error')
+    const boundCheck = buildNineLayers(bound).layers.find((l) => l.key === 'permissions')!.checks.find((c) => c.key === 'identity')!
+    expect(boundCheck.status).toBe('no')
+    expect(boundCheck.evidence).toContain('绑定过运行档案')
+    expect(boundCheck.evidence).not.toContain('按空账处理')
+
+    // 事件流不是判据：登记过身份、从没绑定档案的部署丢文件，体检如实报「按空账处理」（执法门同样不拒）
+    const usedDir = mkdtempSync(join(tmpdir(), 'nine-identity-used-'))
+    cleanups.push(usedDir)
+    mkdirSync(join(usedDir, 'agent-identity'))
+    writeFileSync(join(usedDir, 'agent-identity', 'events.jsonl'), '{"ts":1,"type":"identity.created"}\n')
+    const used = await isolatedInputs(join(usedDir, 'agent-identity'), { realOverlayRoot: true })
+    expect(used.permissions.identityBinding).toBe('missing-file')
+    const usedCheck = buildNineLayers(used).layers.find((l) => l.key === 'permissions')!.checks.find((c) => c.key === 'identity')!
+    expect(usedCheck.evidence).toContain('按空账处理')
+  })
+
   it('采集身份层：有身份绑定运行档案时报已接线并给出数量', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'nine-identity-'))
     cleanups.push(dir)
