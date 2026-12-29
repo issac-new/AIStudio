@@ -11,7 +11,7 @@
 | # | 文件 | 改什么 |
 |---|---|---|
 | 1 | `.qgate/registers/task-intent.json` | 槽位登记本批卡 `zcode-nodeforge-20261229`（范围六族，两次修订后含 docs/** 与 RELEASE-MANIFEST.json）；借出前远端主干在位的是持续集成修复批会话的 `sy-ci-red-sweep-windows-20261229`（该批尚未推送，本地主干尚未到它的归还） |
-| 2 | `custom/qgate/gate-packs/l0/gates/scope-check.yaml` 与 `intent-drift.yaml` | `acknowledgedSha256` 同步为 intent 命令打印的值 `f8c7eba7…`（范围两次修订后：docs/** 与 RELEASE-MANIFEST.json 都入族）（命令自动重绑） |
+| 2 | `custom/qgate/gate-packs/l0/gates/scope-check.yaml` 与 `intent-drift.yaml` | `acknowledgedSha256` 同步为 intent 命令打印的值 `05446b5e…`（范围三次修订后：docs/**、RELEASE-MANIFEST.json、config/mechanism-budget.json 都入族）（命令自动重绑） |
 | 3 | 本规格；`docs/manuals/aistudio-design-document-index.md` | 借卡提交与索引重渲 |
 
 ## 决策记录

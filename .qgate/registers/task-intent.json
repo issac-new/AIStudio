@@ -1,21 +1,22 @@
 {
   "taskId": "zcode-nodeforge-20261229",
-  "statement": "Ycode 生产依赖 node-forge 覆盖钉值 1.4.4→1.5.0（新增 zcode-patch 023，锁文件段重解析），依赖漏洞审计面转绿，两种引擎形态构建与 ACP 冒烟通过，部署位随构建更新；发布清单 ycode 活跃补丁数进位 22；随批带借还规格",
+  "statement": "Ycode 生产依赖 node-forge 覆盖钉值 1.4.4→1.5.0（新增 zcode-patch 023，锁文件段重解析），依赖漏洞审计面转绿，两种引擎形态构建与 ACP 冒烟通过，部署位随构建更新；发布清单补丁计数与机制预算 zcodePatches 上限同批进位；随批带借还规格",
   "scope": [
     "zcode-patches/**",
     "docs/**",
     ".qgate/registers/**",
     "custom/qgate/gate-packs/l0/gates/**",
     ".swarm-yuan/spec-receipts.jsonl",
-    "RELEASE-MANIFEST.json"
+    "RELEASE-MANIFEST.json",
+    "config/mechanism-budget.json"
   ],
   "acceptance": [
     "When 023 号补丁在净基线+前序 22 枚上应用 Then 全链通过且注入 status=complete",
     "When 重跑依赖漏洞审计面 Then 状态 pass 拦截 0",
     "When 分叉 CLI 与服务端包两种形态构建 Then 全部成功且部署位戳记一致",
     "When ACP 桥隔离冒烟 Then initialize 与 session/new 都返回结果",
-    "When 合不变量复跑 Then release-manifest 对账全绿"
+    "When 合不变量与治理预算检查复跑 Then 全绿"
   ],
   "confirmedBy": "用户 2026-12-29 令『b，续做』与『要做』；范围与验收由执行会话拟定",
-  "confirmedAt": "2026-12-29T07:24:27.120Z"
+  "confirmedAt": "2026-12-29T07:45:36.536Z"
 }
