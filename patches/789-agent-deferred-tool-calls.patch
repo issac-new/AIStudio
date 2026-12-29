@@ -658,10 +658,19 @@ index 0000000000..281451f3cb
 +def deferred_marker(deferred_id: str) -> str:
 +    return f"{DEFERRED_MARKER_PREFIX}{deferred_id}]"
 diff --git a/agent/turn_tool_round.py b/agent/turn_tool_round.py
-index 6bd2413..368db10 100644
+index 6bd241308d..5954321f77 100644
 --- a/agent/turn_tool_round.py
 +++ b/agent/turn_tool_round.py
-@@ -47,6 +47,30 @@ class ToolRoundVerdict:
+@@ -27,6 +27,8 @@ _HOUSEKEEPING_TOOLS = frozenset({"memory", "todo_list", "skill_manage", "session
+ _LINE_IS_REPLY_TOOLS = _HOUSEKEEPING_TOOLS | {"setup_beat"}
+ 
+ 
++
++
+ @dataclass
+ class ToolRoundVerdict:
+     """``action``: ``"continue"`` (tools ran, next API call), ``"break"`` (turn ends:
+@@ -47,6 +49,28 @@ class ToolRoundVerdict:
      result: Optional[dict[str, Any]] = None
  
  
@@ -687,8 +696,22 @@ index 6bd2413..368db10 100644
 +    return None
 +
 +
-+
-+
  def _maybe_prepare_tool_batch(agent: Any, messages: Any, turn_compaction_guard: Any) -> None:
      """Start prepare-ahead unless this turn's convergence guard has paused elective compaction."""
      if not turn_compaction_guard.paused:
+@@ -197,6 +221,15 @@ def run_tool_round(
+ 
+     finish_tool_round(agent)
+ 
++    # Always-on Agents P6（2026-11-16）：有工具被批准超时挂起 → 结束本轮（Run 收口），
++    # 不占用线程等用户；答复由 gateway watcher 以新事件唤醒。
++    _deferred_id = _detect_deferred_tool_call(messages)
++    if _deferred_id:
++        agent._deferred_tool_call = _deferred_id
++        _turn_exit_reason = "deferred_tool_call"
++        final_response = "⏸ 已挂起等待用户批准；用户答复后本会话会继续。"
++        return _verdict("break")
++
+     if getattr(agent, "_incremental_persistence_failed", False):
+         # Tool result (or its dispatch record) could not be made canonical: never send the in-memory
+         # result to the model or project later events from this turn. Explain here: an empty reply over
