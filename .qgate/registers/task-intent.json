@@ -1,21 +1,20 @@
 {
-  "taskId": "absorb-l066-20261229",
-  "statement": "吸收轮 L066：身份台账文件缺失时执法门默认拒（绑定过运行档案才拒），总闸关闭时不判，九层体检同步；随批带上压在本地主干的上一批任务卡归还提交",
+  "taskId": "zcode-nodeforge-20261229",
+  "statement": "Ycode 生产依赖 node-forge 覆盖钉值 1.4.4→1.5.0（新增 zcode-patch 023，锁文件段重解析），依赖漏洞审计面转绿，两种引擎形态构建与 ACP 冒烟通过，部署位随构建更新",
   "scope": [
+    "zcode-patches/**",
+    "docs/superpowers/specs/2026-12-29-zcode-nodeforge-override.md",
+    "docs/manuals/aistudio-design-document-index.md",
     ".qgate/registers/**",
-    ".swarm-yuan/spec-receipts.jsonl",
-    "custom/qgate/**",
-    "custom/server/**",
-    "docs/**",
-    "team/shared/research/absorption-ledger.md"
+    "custom/qgate/gate-packs/l0/gates/**",
+    ".swarm-yuan/spec-receipts.jsonl"
   ],
   "acceptance": [
-    "When 台账文件不在而绑定过运行档案 Then 带档案的工具调用默认拒绝并落决策账，逃生门开启时放行并留痕",
-    "When 登记过身份但从没绑定档案的部署丢了台账文件 Then 不拒、按空账处理并告警",
-    "When 总闸显式关闭 Then 台账不可读的拒绝也不判，部署侧锁定时环境变量关不掉",
-    "When 九层体检遇到有绑定标记的文件缺失 Then 报读不到而不报按空账处理",
-    "When 变异探针逐项改坏实现 Then 对应测试转红"
+    "When 023 号补丁在净基线+前序 22 枚上应用 Then 全链通过且注入 status=complete",
+    "When 重跑依赖漏洞审计面 Then 状态 pass 拦截 0",
+    "When 分叉 CLI 与服务端包两种形态构建 Then 全部成功且部署位戳记一致",
+    "When ACP 桥隔离冒烟 Then initialize 与 session/new 都返回结果"
   ],
-  "confirmedBy": "用户 2026-12-28 令按建议裁决与继续；范围与验收由执行会话拟定",
-  "confirmedAt": "2026-12-29T00:28:22.921Z"
+  "confirmedBy": "用户 2026-12-29 令『b，续做』与『要做』；范围与验收由执行会话拟定",
+  "confirmedAt": "2026-12-29T07:18:15.611Z"
 }
