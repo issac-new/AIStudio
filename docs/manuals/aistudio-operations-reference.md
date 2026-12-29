@@ -339,8 +339,8 @@ npm run serve
 | `GRAPH_JUDGE_BASE_URL` / `GRAPH_JUDGE_MODEL` / `GRAPH_JUDGE_PROTOCOL` / `GRAPH_JUDGE_API_KEY` | 会话摩擦分析请模型用的通道。生成端读这四个变量（`GRAPH_JUDGE_PROTOCOL` 只有 `anthropic` 走 messages 协议，其余按 openai）；评审端复用评测的 `EVAL_JUDGE_BASE_URL` 与 `EVAL_JUDGE_MODEL`，两端模型身份相同时评审不成立，分析停在草稿。密钥只进请求头，不进存档、日志和错误体。另有 `FRICTION_MAX_INPUT_CHARS`（默认 20000，上限 60000）与 `FRICTION_MODEL_TIMEOUT_MS`（默认 30000，允许 1000 到 120000）；单次分析的会话数与轮数上限（3 个会话、60 轮）不提供环境变量 | `custom/server/friction/config.ts:1-3,33-57`、`custom/server/friction/review.ts:101-103` |
 | `CHAT_BRIDGE_*` | chat bridge 开关、Matrix 凭据、| 默认不启用 | `custom/server/matrix/chat-bridge.ts:17-22,534-556` |
 | `HERMES_TOOL_ENFORCE` | 默认开：未设或 `=1` 都执法，显式 `=0` 才关闭；托管设置里 `toolEnforceLocked` 锁定后环境变量也改不了。策略文件缺席时回落仓内默认策略包，不是无配置裸放 | `custom/server/toolpipeline/enforce-gate.ts:21-25,290-296` |
-| `HERMES_TOOL_ENFORCE_STRICT` | `=1` 时无任何策略配置或裁决面异常都 fail-closed；默认不开启，异常时 fail-open。已生效的声明式策略或身份白名单不算「无策略」 | `custom/server/toolpipeline/enforce-gate.ts:27-32,477-484,830-837` |
-| `HERMES_TOOL_ENFORCE_IDENTITY_FAIL_OPEN` | `=1` 时身份台账不可读放行并留痕；默认不开，台账不可读即拒（规则 `identity-ledger-unavailable`）。只在修复台账期间临时使用，严格模式开启时不生效 | `custom/server/toolpipeline/enforce-gate.ts:679,784-812` |
+| `HERMES_TOOL_ENFORCE_STRICT` | `=1` 时无任何策略配置或裁决面异常都 fail-closed；默认不开启，异常时 fail-open。已生效的声明式策略或身份白名单不算「无策略」 | `custom/server/toolpipeline/enforce-gate.ts:27-32,478-485,930-937` |
+| `HERMES_TOOL_ENFORCE_IDENTITY_FAIL_OPEN` | `=1` 时身份台账不可读放行并留痕；默认不开，台账不可读即拒（规则 `identity-ledger-unavailable`）。不可读包括台账文件损坏，也包括台账文件不在而绑定过运行档案（同目录的绑定标记 `profile-binding.ever` 在，或服务端进程读到过绑定运行档案的身份）；登记过身份但从没绑定档案的部署丢了文件不算，按空账处理、不拒只告警。总闸 `HERMES_TOOL_ENFORCE=0` 关闭时整段不判（含这条拒绝），部署侧锁定时环境变量关不掉。只在修复台账期间临时使用，严格模式开启时不生效 | `custom/server/toolpipeline/enforce-gate.ts:676-681,759-802,843-876` |
 | `AISTUDIO_LOCAL_OPERATOR` | 没有登录态的单机部署里的操作人名。设了它，需要人署名的写入口（人工审批、电脑操作的接管与交还、场景准入签署、FDE 内部自评等）才认得操作人；不设又没有登录态时这些入口返回 401（`authenticated_actor_required`） | `custom/server/approval-inbox/human-gate.ts:33-56` |
 | `IDE_CUA_POLICY_FILE` / `IDE_CUA_CONTROL_FILE` / `IDE_CUA_CONTROL_AUDIT` | 电脑操作的会话开关文件、控制态文件与接管审计文件的路径。默认在仓根 `runtime/` 下的 `ide-cua.json`、`ide-cua-control.json`、`ide-cua-control.jsonl`，三个都不入库；开关文件不存在、读不出或坏掉时按“没有会话开启”处理 | `custom/server/cua/policy.ts:32-48,65-67`、`custom/server/cua/control.ts:65-76` |
 | `HUMAN_GATE_DECIDER_ROLES` | 逗号分隔的裁决角色白名单；未配置不校验角色 | `custom/server/approval-inbox/human-gate.ts:354-364` |
@@ -441,7 +441,7 @@ CHAT_BRIDGE_ROOMS='!matrix-room:server=<Studio 群聊 roomId>'
 
 - 后端缺省全网卡绑定，单机必须显式收紧。`vendor/hermes-studio/packages/server/src/modules/studio/public/config.ts` 的 `getListenHost`。
 - 团队模板使用本机终端 `terminal.backend: local`，不是 Docker 隔离；`approvals.mode: off`，同时 kanban dispatcher 默认开启。`team/config.yaml:57-61,408-417,429-441`。
-- Studio 工具执法默认开：`HERMES_TOOL_ENFORCE` 未设或 `=1` 都执法，`=0` 才关。非 strict 时无任何策略配置则不执法、裁决异常 fail-open；strict 才在无配置或异常时拒绝。`custom/server/toolpipeline/enforce-gate.ts:21-32,471-478,748-755`。
+- Studio 工具执法默认开：`HERMES_TOOL_ENFORCE` 未设或 `=1` 都执法，`=0` 才关。非 strict 时无任何策略配置则不执法、裁决异常 fail-open；strict 才在无配置或异常时拒绝。`custom/server/toolpipeline/enforce-gate.ts:21-32,311-312,478-485,930-937`。
 - HumanGate 的裁决角色白名单与严格异人都要显式配置，默认自批记录为 delegated。`custom/server/approval-inbox/human-gate.ts:354-373`。
 - 治理姿态端点读实际值，不猜期望。它把显式 off 标为 bare、未声明或读不出标为 partial；管理员可写 expectations 文件后再比较，但没有 expectations 时不生成“已达标”结论。`custom/server/governance/posture.ts:9-17,60-74,145-233`。
 - 服务端写路由默认拒绝：自写域的写面没有在授权清单登记一律 403；登记表把每个写面逐条标为公开、profile 档或 super-admin 档，真实枚举测试守着清单与路由一致。改动写路由必须同步登记，不能靠代码里“加了路由”就生效。`registries/server/platform-route-policy.ts` 的头注与登记条目、`RELEASE-NOTES.md` 的 v1.0.31 节「批判式复盘批二」。
@@ -457,7 +457,7 @@ qgate 只有 `executor.sandbox` 为真才进入该路径，结果是 INCONCLUSIV
 - 读模型缺源用 `available:false`、`null` 或明确错误，不造空成功。写操作和命令失败必须非 2xx；读模型降级可以是 200 + `ok:false`。`custom/server/AGENTS.md:11-17`。
 - SIM 专用根缺失是 503，日常观察缺源是 `available:false`。`custom/server/simcenter/simcenter-controller.ts:136-138`、`custom/server/simcenter/shared.ts:14-17`、`custom/server/simcenter/observer-routes.ts:183-188`。
 - orchestrator 模型评估失败是 `unavailable`，不是 `ignore` 或 `accept`，且不因超时自动重发。`custom/server/orchestrator/evaluator.ts:116-164`。
-- 工具执法默认与 strict 的失败语义不同；OS sandbox 则始终不可用不裸跑。不要把所有内部异常都笼统写成 fail-closed。`custom/server/toolpipeline/enforce-gate.ts:748-755`、`custom/server/sandbox/exec-sandbox.ts:106-117`。
+- 工具执法默认与 strict 的失败语义不同；OS sandbox 则始终不可用不裸跑。不要把所有内部异常都笼统写成 fail-closed。`custom/server/toolpipeline/enforce-gate.ts:930-937`、`custom/server/sandbox/exec-sandbox.ts:106-117`。
 - 电脑操作的控制态文件读不出来（存在但不是合法 JSON、形状不对、条目非法）时，接管与交还都拒绝并返回 409 `control-state-unreadable`，不按“没人控制”放行；只有文件不存在才当作“Agent 控制”。`custom/server/cua/control.ts:89-116`、`custom/server/controllers/ide/native-routes.ts:609-615`。
 
 ## 12. 离线 Windows 与发布产物
@@ -727,7 +727,7 @@ curl --fail --silent --show-error \
 2. 按第 4 节核对 8647、8649、8650、3030 的实际绑定，区分回环与全网卡；Koa 缺省绑定证据见 `vendor/hermes-studio/packages/server/src/modules/studio/public/config.ts` 的 `getListenHost`。
 3. 请求 `/health/ready`，再分别看 `/health` 的 `agent_bridge`、gateway `/health/detailed`、Ycode `online`，不用单一 ready 代替端到端健康。判读依据见 `vendor/hermes-studio/packages/server/src/bootstrap/http.ts` 的 `registerReadinessRoute`、`vendor/hermes-agent/gateway/platforms/api_server.py` 的 `_handle_health_detailed`、`custom/server/zcode/engine-controller.ts:144-153`。
 4. 检查 `GOVERNANCE_REPO`、`OBS_SIM_ROOT`、`HERMES_HOME`、`HERMES_WEB_UI_HOME` 是否都属于培训环境；自动回落规则见 `scripts/serve-server.mjs:61-119`。
-5. 检查 `HERMES_TOOL_ENFORCE`、strict、HumanGate 两键、`SIM_HARNESS_LAUNCH` 和 chat bridge 开关的实际值，不把配置文件存在当成进程已加载。依据见 `custom/server/toolpipeline/enforce-gate.ts:285-291,471-478,748-755`、`custom/server/approval-inbox/human-gate.ts:317-336`、`custom/server/simcenter/sim-launch.ts:47-59`、`custom/server/matrix/chat-bridge.ts:534-556`。
+5. 检查 `HERMES_TOOL_ENFORCE`、strict、HumanGate 两键、`SIM_HARNESS_LAUNCH` 和 chat bridge 开关的实际值，不把配置文件存在当成进程已加载。依据见 `custom/server/toolpipeline/enforce-gate.ts:288-298,478-485,930-937`、`custom/server/approval-inbox/human-gate.ts:317-336`、`custom/server/simcenter/sim-launch.ts:47-59`、`custom/server/matrix/chat-bridge.ts:534-556`。
 6. 运行 `runtime:doctor`、runtime dry-run、`release:check`，把 WARN、kept 和覆盖缺口分别记录。runtime dry-run 不带参数时只写检出内影子目录，这时不出现 kept；要看宿主上哪些文件与模板不同，用 3.2 节带 `RUNTIME_DEPLOY_ALLOW_HOST_WRITE=1` 的只读形式。命令语义见 `scripts/runtime/runtime-doctor.mjs:1-12`、`scripts/deploy-agent-runtime.mjs:1-18`、`scripts/verify-release-manifest.mjs:1-8`。
 7. 只记录状态码、布尔值、路径和非敏感计数，不记录 token、密码或完整用户清单；身份与审计纪律见 `custom/server/AGENTS.md:18-19`。
 

@@ -28,7 +28,7 @@ import { listSets as listHeldoutSets } from '../heldout/held-out-store'
 import { resolveLoopBaseDir } from '../loop/paths'
 import { toolEnforceOn } from '../toolpipeline/enforce-gate'
 import { loadManagedSettings } from '../managedsettings/managed-settings'
-import { identityLedgerFileState, listIdentities } from '../agentidentity/agent-identity'
+import { identityLedgerFileState, identityLedgerProfileBoundEver, listIdentities } from '../agentidentity/agent-identity'
 
 export type NineLayerKey =
   | 'tools'
@@ -125,8 +125,9 @@ export interface NineLayersInputs {
     scopedApprovals: boolean
     /** 身份裁决的接线状态（2026-12-28）：wired=执行门已装配且至少一个身份绑定了运行档案；
      *  unbound=能力已就位、尚无身份绑定（按身份执法未生效）；error=执行门已装配但身份台账读不到
-     *  （此时执法门对带运行档案的工具调用一律拒绝，与「尚未绑定」相反）；missing-file=执行门已装配、
-     *  台账文件不在而目录还在（按空账处理、按身份执法未生效，执法门有告警留痕）；missing=执行门未装配。 */
+     *  （此时执法门对带运行档案的工具调用默认拒绝，与「尚未绑定」相反）；missing-file=执行门已装配、
+     *  台账文件不在而目录还在、且没有绑定过运行档案的落盘痕迹（执法门按空账处理并告警；文件不在而有落盘痕迹的
+     *  情形并入 error——执法门同样默认拒绝，2026-12-28）；missing=执行门未装配。 */
     identityBinding: 'wired' | 'unbound' | 'error' | 'missing-file' | 'missing'
     /** 绑定了运行档案的身份数。 */
     identityBoundCount: number
@@ -236,8 +237,8 @@ export const NINE_LAYER_CHECKS: Record<NineLayerKey, Array<{ key: string; label:
 function identityEvidence(p: NineLayersInputs['permissions']): string {
   if (p.identityBinding === 'wired') return `按运行档案绑定裁决：已绑定身份 ${p.identityBoundCount} 个`
   if (p.identityBinding === 'unbound') return '能力已就位、尚未绑定：执行门已装配，但没有身份绑定运行档案，按身份执法未生效'
-  if (p.identityBinding === 'error') return `身份台账不可读：带运行档案的工具调用现在一律被拒（规则 identity-ledger-unavailable）——${(p.identityLedgerError ?? '').slice(0, 160)}；请修复或恢复 agent-identity 的 identities.json，修复期间可临时设 HERMES_TOOL_ENFORCE_IDENTITY_FAIL_OPEN=1 放行并留痕`
-  if (p.identityBinding === 'missing-file') return '身份台账文件不在而目录还在：按空账处理，按身份执法未生效；若非人为删除请恢复 agent-identity 的 identities.json（执法门对此有告警留痕）'
+  if (p.identityBinding === 'error') return `身份台账不可读：带运行档案的工具调用默认被拒（规则 identity-ledger-unavailable）——${(p.identityLedgerError ?? '').slice(0, 160)}；请修复或恢复 agent-identity 的 identities.json，修复期间可临时设 HERMES_TOOL_ENFORCE_IDENTITY_FAIL_OPEN=1 放行并留痕`
+  if (p.identityBinding === 'missing-file') return '身份台账文件不在而目录还在、没有绑定过运行档案的落盘痕迹：执法门按空账处理并告警（本进程若读到过绑定运行档案的身份，则按不可读一律拒绝）；若非人为删除请恢复 agent-identity 的 identities.json'
   return '执行门未装配，身份白名单与委托范围不参与裁决'
 }
 
@@ -520,6 +521,11 @@ export async function collectNineLayersInputs(days = 7): Promise<NineLayersInput
   try {
     identityBoundCount = listIdentities().filter((i) => (i.runtimeBindings?.profiles ?? []).length > 0).length
     identityLedgerFileMissing = identityLedgerFileState() === 'missing-file'
+    // 文件不在而有绑定过运行档案的落盘标记：执法门按不可读一律拒绝，体检同样报成读不到，
+    // 不报成「按空账处理」（2026-12-28，规格 2026-12-28-identity-ledger-missing-deny）。进程内痕迹这里看不到。
+    if (identityLedgerFileMissing && identityLedgerProfileBoundEver()) {
+      identityLedgerError = '身份台账文件 identities.json 不在而目录还在，台账绑定过运行档案（落盘标记在）'
+    }
   } catch (err) { identityLedgerError = err instanceof Error ? err.message : String(err) }
   const policyCount = queryPolicyDecisions({ days, limit: 1 }).total
   const latestApproval = queryApprovalLog(1)[0]
