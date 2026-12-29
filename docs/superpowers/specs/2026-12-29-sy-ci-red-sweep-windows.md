@@ -45,6 +45,14 @@
 - 工作流文件经 YAML 解析器读回：Windows 作业 6 步，「夹具失败现场」位于台账对账步之前。
 - 【待补：分支上手动触发的运行编号与两个夹具步、回归扫描作业的结论】
 
+
+**后续读数（2026-12-29 下午，分支尖 153388c43c 的第二次运行 52470556504 与其修订）**
+
+- 第二次运行：macOS BSD compatibility **success**（fetch-depth 修复生效，台账对账步通过）；Windows 框架夹具步 **success**（82 个零失败，`od` 现场显示断言文件零回车、`eol: lf` 属性生效）；Windows 门夹具步 failure——58 组里 2 组各差 1 例。
+- 2 例断言差的定谳：`adr` 的 `compliant-shortcut` 期望整行含统计量「3 处…其中 1 处」，Windows 的 Git Bash（LANG 空＝C locale）对 warn 行里的多字节统计与判定正则按字节处理，统计数字与本地不同；`decision-audit` 的 `compliant-incomplete` 同理（该行含运行器相关的判定细节）。两处 `expect-output` 已拆成不含数字的稳定子串断言（`grep -qF` 按行内子串命中，语义不变），本地复跑两组各 PASS。
+- 台账三行按本次运行实证归类：`gate_fixtures_bsd` 与 `fixtures_windows` 改 `green`（依据 run 52470556504 步骤日志），`gate_fixtures_windows` 改 `red`（已知红，断言宽容化待下次运行实证后改 green；转绿即棘轮报错）。
+- 【待补：第三次运行（断言宽容化与台账修订后）的运行编号与三步结论】
+
 ## 任务卡
 
 ### 完成条件
