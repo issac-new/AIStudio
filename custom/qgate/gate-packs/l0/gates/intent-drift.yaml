@@ -32,7 +32,7 @@ spec:
         # require:false（2026-11-18 机制缺陷修复）：任务完成后注销 task-intent 卡属正常收口，
         # require:true 会让「注销后任何推送都 FAIL」——卡缺席时本门跳过（scope-check 独立判面不变）。
         require: false
-        acknowledgedSha256: "05446b5e7f02ba27e1c1741bd2fef94d351eafa27d1f386d10e7494915937da9"
+        acknowledgedSha256: "c55ece5cad712a7625054224bfbeb6bb88239c1e6961bdf7d795e774bfc67335"
       evidenceType: intent-drift-result
   evidence:
     required:

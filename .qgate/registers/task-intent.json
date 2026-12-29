@@ -1,22 +1,28 @@
 {
-  "taskId": "zcode-nodeforge-20261229",
-  "statement": "Ycode 生产依赖 node-forge 覆盖钉值 1.4.4→1.5.0（新增 zcode-patch 023，锁文件段重解析），依赖漏洞审计面转绿，两种引擎形态构建与 ACP 冒烟通过，部署位随构建更新；发布清单补丁计数与机制预算 zcodePatches 上限同批进位；随批带借还规格",
+  "taskId": "release-v1039-overlay-20261229",
+  "statement": "AIStudio v1.0.39-overlay 发版批：三批合入主干（持续集成两处红修复、团队包 team.3 宿主回灌、node-forge 覆盖钉值 1.5.0）＋载体进位（整体源码包 1.0.38→1.0.39-overlay、agent-teams v1.1.1-team.2→team.3、fullPackage 版本与 lock 根版本同步）→ 准出链 → 打包 → 合并档回归 → 双通道发布（ModelScope 优先）→ 读数回填 → 任务卡归还",
   "scope": [
+    "skills/swarm-yuan/**",
+    ".github/workflows/swarm-yuan.yml",
     "zcode-patches/**",
+    "team/**",
+    ".qgate/**",
+    "custom/qgate/**",
+    ".swarm-yuan/**",
     "docs/**",
-    ".qgate/registers/**",
-    "custom/qgate/gate-packs/l0/gates/**",
-    ".swarm-yuan/spec-receipts.jsonl",
     "RELEASE-MANIFEST.json",
-    "config/mechanism-budget.json"
+    "package.json",
+    "package-lock.json",
+    "config/**",
+    "vendor/VENDOR.md"
   ],
   "acceptance": [
-    "When 023 号补丁在净基线+前序 22 枚上应用 Then 全链通过且注入 status=complete",
-    "When 重跑依赖漏洞审计面 Then 状态 pass 拦截 0",
-    "When 分叉 CLI 与服务端包两种形态构建 Then 全部成功且部署位戳记一致",
-    "When ACP 桥隔离冒烟 Then initialize 与 session/new 都返回结果",
-    "When 合不变量与治理预算检查复跑 Then 全绿"
+    "When 准出链跑于打包提交 Then 27 步全过",
+    "When 合并档回归跑于合并提交 Then 17 面全过",
+    "When ModelScope 三出三进 Then 公网下载复算一致",
+    "When GitHub Release 三件 Then 接口读数一致",
+    "When 读数回填与归还 Then 规格收据与任务卡字节归还"
   ],
-  "confirmedBy": "用户 2026-12-29 令『b，续做』与『要做』；范围与验收由执行会话拟定",
-  "confirmedAt": "2026-12-29T07:45:36.536Z"
+  "confirmedBy": "用户 2026-12-27 goal 令『发版github及modelscope』与 12-29 令『要做』（带最新 profile 资产）；范围与验收由执行会话拟定",
+  "confirmedAt": "2026-12-29T08:45:54.071Z"
 }
