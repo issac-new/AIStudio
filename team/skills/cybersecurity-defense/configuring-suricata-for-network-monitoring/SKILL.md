@@ -27,6 +27,9 @@ mitre_attack:
 - T1572
 - T1048
 - T1573.001
+metadata:
+  hermes:
+    unattended: confirm
 ---
 # Configuring Suricata for Network Monitoring
 

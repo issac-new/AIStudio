@@ -4,6 +4,7 @@ description: 验证 Laya 影子分类数据是否在真实积累。
 tags: [devops, laya, shadow, verify, orchestrator]
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, laya, shadow, verify, orchestrator]
 ---
 

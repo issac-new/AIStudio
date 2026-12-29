@@ -2,6 +2,9 @@
 name: moa-run-verification
 version: 1.1.0
 description: "验收 MoA 运行与槽位失败判性：槽位级判据、401/429/超时三分处置"
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # MoA 运行验收与槽位失败判性

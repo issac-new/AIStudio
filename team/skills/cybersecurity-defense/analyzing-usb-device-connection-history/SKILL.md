@@ -25,6 +25,9 @@ mitre_attack:
 - T1091
 - T1005
 - T1074.001
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Analyzing USB Device Connection History

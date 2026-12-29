@@ -29,6 +29,9 @@ mitre_attack:
 - T1567.002
 - T1537
 - T1119
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Detecting S3 Data Exfiltration Attempts

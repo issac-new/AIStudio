@@ -2,6 +2,9 @@
 name: orchestrator-kanban-tracing-orch
 description: Use when 留痕卡被 dispatcher 拾取后补写/收卡被拒——orchestrator 侧交接纪律。
 tags: [kanban, orchestration, audit-trail]
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Orchestrator Kanban Tracing — orchestrator 侧增量

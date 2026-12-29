@@ -5,6 +5,7 @@ version: 1.0.0
 platforms: [macos, linux]
 metadata:
   hermes:
+    unattended: confirm
     tags: [kanban, multi-board, isolation, dispatcher, security, board-json]
     related_skills: [orchestrator-board-routing, kanban-task-pickup-diagnosis, hermes-source-patch-persistence]
 ---

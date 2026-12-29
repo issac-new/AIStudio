@@ -5,6 +5,7 @@ version: 1.5.0
 platforms: [macos, linux]
 metadata:
   hermes:
+    unattended: confirm
     tags: [rd, validate, reconciliation, acceptance, kanban]
     related_skills: [worker-completion-independence-verification, code-review, rd-apply, verify-requirement]
 ---

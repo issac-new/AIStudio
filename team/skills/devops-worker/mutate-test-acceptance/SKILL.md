@@ -4,6 +4,7 @@ description: "变异测试验收：mutmut 改坏源码跑测试，量化断言�
 version: 1.0.0
 metadata:
   hermes:
+    unattended: ok
     tags: [testing, mutation-testing, mutmut, test-quality, verification, wx-fusion-20261016]
     related_skills: [rule-system-verification, test-driven-development, defect-fix-acceptance]
 ---

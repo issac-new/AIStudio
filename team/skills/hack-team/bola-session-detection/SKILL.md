@@ -6,6 +6,7 @@ author: "platform-skill-miner (R2 staged proposal)"
 license: "internal"
 metadata:
   hermes:
+    unattended: ok
     tags: [forensics, detection, bola, idor, session-baseline, artex]
     source: "T3 §5 R1; T2 §4.2; cybersecguru.md:42; T4 合并报告矩阵#9（P0）"
     target_profile: hack-forensics

@@ -19,6 +19,9 @@ nist_csf:
 - MANAGE-2.2
 mitre_attack:
 - AML.T0010
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Auditing MCP Servers for Tool Poisoning
 

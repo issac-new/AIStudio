@@ -4,6 +4,7 @@ description: Use when 派发 aiteam/pay/data 三域任务。三域域网关已�
 version: 1.0.0
 metadata:
   hermes:
+    unattended: confirm
     tags: [domain-dispatch, aiteam, pay, data, orchestrator-merge]
     related_skills:
       - devops/kanban-orchestrator

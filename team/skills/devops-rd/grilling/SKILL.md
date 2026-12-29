@@ -7,6 +7,7 @@ license: MIT
 platforms: [linux, macos, windows]
 metadata:
   hermes:
+    unattended: confirm
     tags: [requirements, clarification, elicitation, interview, design-tree, fusion]
     related_skills: [rd-clarify, delegation-brief-format, kanban-orchestrator]
   provenance:

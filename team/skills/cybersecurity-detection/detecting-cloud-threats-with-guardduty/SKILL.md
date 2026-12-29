@@ -29,6 +29,9 @@ mitre_attack:
 - T1537
 - T1580
 - T1071
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Detecting Cloud Threats with GuardDuty

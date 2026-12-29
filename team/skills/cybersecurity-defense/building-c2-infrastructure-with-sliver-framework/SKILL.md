@@ -33,6 +33,9 @@ mitre_attack:
 - T1090.002
 - T1105
 - T1572
+metadata:
+  hermes:
+    unattended: confirm
 ---
 # Building C2 Infrastructure with Sliver Framework
 

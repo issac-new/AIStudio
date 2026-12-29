@@ -30,6 +30,9 @@ mitre_attack:
 - T1135
 - T1025
 - T1070.004
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Analyzing Windows Shellbag Artifacts

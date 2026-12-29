@@ -3,6 +3,9 @@ name: update-skill-library-repair
 description: "Use when hermes update empties skill dirs or counts drop."
 version: 1.0.0
 platforms: [macos, linux]
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Skills Library Repair (post-update)

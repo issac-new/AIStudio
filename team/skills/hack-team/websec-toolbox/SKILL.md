@@ -1,6 +1,9 @@
 ---
 name: websec-toolbox
 description: "Websec tool matrix with usage: scan/recon/redteam."
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # WebSec Toolbox（Web安全工具库 蒸馏）

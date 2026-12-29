@@ -4,6 +4,7 @@ description: "Agent 信任模式落地：fencing 净化、staged 双重复验、
 version: 1.0.0
 metadata:
   hermes:
+    unattended: confirm
     tags: [devops, security, harness, evals, safety]
     related_skills: [prompt-injection-guard, agent-harness-best-practices, codex-guardian-review]
 ---

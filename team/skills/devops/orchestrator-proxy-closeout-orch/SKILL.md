@@ -5,6 +5,7 @@ version: 1.0.0
 platforms: [macos]
 metadata:
   hermes:
+    unattended: confirm
     tags: [orchestrator, kanban, closeout, rate-limit, acceptance]
     related_skills: [orchestrator-proxy-closeout, worker-completion-independence-verification]
 ---

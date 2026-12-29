@@ -6,6 +6,7 @@ author: orchestrator
 license: MIT
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, research, agent-behavior, architecture, reference]
     related_skills: [deepseek-harness-research, open-source-skill-fusion-v2, pua-harness-governance, adversarial-review-lens]
 ---

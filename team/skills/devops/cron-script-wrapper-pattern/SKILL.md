@@ -11,6 +11,9 @@ triggers:
   - "cron script symlink 被拦截"
   - "ccswitch peak toggle"
   - "scheduled script with arguments"
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Cron Script Wrapper Pattern

@@ -11,6 +11,7 @@ version: 1.0.0
 platforms: [macos, linux]
 metadata:
   hermes:
+    unattended: confirm
     tags: [soul-design, hack-team, tool-integration, patch-techniques]
     related_skills: [soul-tool-gap-research, security-team-soul-enrichment]
 ---

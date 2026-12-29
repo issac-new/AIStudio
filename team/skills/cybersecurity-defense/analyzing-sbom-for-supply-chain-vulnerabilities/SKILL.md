@@ -42,6 +42,9 @@ mitre_attack:
 - T1195.002
 - T1554
 - T1190
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Analyzing SBOM for Supply Chain Vulnerabilities

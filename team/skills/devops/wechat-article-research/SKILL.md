@@ -6,6 +6,7 @@ version: 1.4.1
 platforms: [macos, linux]
 metadata:
   hermes:
+    unattended: ok
     tags: [research, wechat, content-extraction, analysis]
     related_skills: [wechat-article-extractor, evidence-based-research]
 ---
@@ -135,6 +136,8 @@ When the user names a WeChat account (e.g. `readsemi`) and wants the **whole acc
 - 真浏览器百度（`www.baidu.com/s?wd=`）比 curl 版多挖出工商实体（爱企查/企查查）、百度百科词条、B 站视频线索——curl 版百度只回 2.6KB 空壳。
 
 公众号运营方常同步运营同名网站（模安局→moanju.org）。**发现公众号调研任务先花一次 curl 探站点**，命中则整条微信/搜狗反爬栈全绕开：
+
+**技术社区同号账号主页通道（2026-12-27 蚂蚁数据AntData 实证）**：官方/团队类公众号普遍同步运营墨天轮与 CSDN 账号——`modb.pro/u/<uid>` 用户主页即全量文章列表（本例 98 篇，零反爬），`blog.csdn.net/<id>` 同号博文含全文。用法：web_search 直接查「<账号名> 个人主页」（两条结果通常同屏命中墨天轮+CSDN）→ 用户主页枚举文章 URL → 文章页 curl 直抓正文，整条链无微信域墙、无搜狗依赖。优先级：**站点 sitemap > 同号社区主页 > 搜狗**，社区主页是「无同名独立站点但有技术社区存在」形态下的首选枚举层。
 
 1. **站点探测**：`curl -s <猜的域名>/sitemap.xml`（200 且是 sitemapindex 即命中）；域名从转述文内链/文末落款/搜狗摘要线索找。
 2. **全量枚举权威 = 子 sitemap**（如 `/sitemap-0.xml`）：一次拿全 post URL（模安局 310 篇）。陷阱：列表页与归档页常是 JS 渲染（curl 只见壳），`?page=` 分页多数无效——**勿在列表页上耗**，直接 sitemap。

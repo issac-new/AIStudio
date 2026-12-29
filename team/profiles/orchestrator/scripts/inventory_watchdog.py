@@ -123,6 +123,72 @@ def broken_links() -> list:
 
 problems = []
 
+# ---- 2026-12-27 profile-layer pure-stub self-heal state (<card-id>) --------
+# Board source identical to EXPECTED's; loaded once. Heal caps: mass seeding
+# waves go through the same reversible archive path, but a runaway seeder
+# must not move unbounded dirs in one night — leftovers stay flagged for a human.
+import shutil as _p_shutil
+import time as _p_time
+
+_BOARDS = _load_boards()
+_PROF_HEAL_CAP = 400          # total per run
+_PROF_HEAL_PER_PROFILE = 25   # blast-radius guard per profile
+_prof_heal_total = 0
+_prof_heal_per_profile: dict = {}
+
+
+def _prof_stub_heal(prof: str, catdir) -> bool:
+    """Archive a profile-layer pure-DESCRIPTION stub (no SKILL.md anywhere).
+
+    Off-board category  -> move to ~/.hermes/skills-archive/<prof>/_stub-
+    quarantine-<date>/ (MANIFEST with recall command; nothing but a seeded
+    DESCRIPTION.md is moved). Boarded category  -> same archive, then replace
+    with a category-level symlink to the shared farm (canonical healthy
+    shape; count_skills follows symlinks so the expected-count check stays
+    green). Returns True when healed (caller skips DIRCOPIES flagging).
+    """
+    global _prof_heal_total
+    if _prof_heal_total >= _PROF_HEAL_CAP:
+        return False
+    if _prof_heal_per_profile.get(prof, 0) >= _PROF_HEAL_PER_PROFILE:
+        return False
+    board = _BOARDS.get(prof)
+    if board is None:
+        return False  # unscoped profile: rule 2 already flags UNSCOPED
+    cat = catdir.name
+    boarded = cat in board
+    stamp = _p_time.strftime("%Y%m%d")
+    qroot = HERMES / "skills-archive" / prof / ("_stub-quarantine-" + stamp)
+    try:
+        qroot.mkdir(parents=True, exist_ok=True)
+        dest = qroot / cat
+        _n = 2
+        while dest.exists():
+            dest = qroot / f"{cat}-{_n}"
+            _n += 1
+        _p_shutil.move(str(catdir), str(dest))
+        action = "archived off-board stub"
+        if boarded and (SHARED / cat).is_dir():
+            catdir.symlink_to(SHARED / cat)
+            action = "replaced boarded stub with category symlink"
+        (qroot / f"MANIFEST-{dest.name}.md").write_text(
+            f"# {prof}/{cat} profile 空壳自愈归档（{_p_time.strftime('%Y-%m-%d %H:%M:%S')}）\n\n"
+            f"- 原路径: {catdir}\n"
+            f"- 判定: profile 层纯 DESCRIPTION 空壳（树内无 SKILL.md）\n"
+            f"- 处置: {action}\n"
+            f"- 成因: 同步波（update/gateway/PM fail-open 播种）物化真目录\n"
+            f"- 召回: rm {catdir} 2>/dev/null; mv {dest} {catdir}\n",
+            encoding="utf-8",
+        )
+    except OSError:
+        return False  # heal failed: fall through to normal flagging
+    _prof_heal_total += 1
+    _prof_heal_per_profile[prof] = _prof_heal_per_profile.get(prof, 0) + 1
+    print(f"self-heal: {prof}/{cat} {action} -> {dest}")
+    return True
+
+# ---------------------------------------------------------------------------
+
 # 1. per-profile drift
 for prof, expected in EXPECTED.items():
     if not (PROFILES / prof).exists():
@@ -131,6 +197,14 @@ for prof, expected in EXPECTED.items():
     if not sd.exists():
         problems.append(f"MISSING skills dir: {prof}")
         continue
+    # 1a. 先自愈 profile 层纯空壳再计数——boarded 空壳置换 symlink 后
+    # count_skills(followlinks) 才能在本轮计入共享技能，避免「修好的当夜
+    # 仍报 DRIFT」的顺序病（self-heal 失败自动落回下方正常判据）。
+    for e in list(sd.iterdir()):
+        if (e.is_dir() and not e.is_symlink()
+                and not e.name.startswith(".")
+                and not any(e.rglob("SKILL.md"))):
+            _prof_stub_heal(prof, e)
     actual = count_skills(sd)
     lo, hi = max(HARD_MIN, int(expected * (1 - TOLERANCE))), min(HARD_MAX, int(expected * (1 + TOLERANCE)))
     if not (lo <= actual <= hi):

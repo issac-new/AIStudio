@@ -4,6 +4,7 @@ description: "Audit Hermes fleet profiles, skills, models, clearances."
 version: "1.0.0"
 metadata:
   hermes:
+    unattended: ok
     tags: [audit, capabilities, profiles, skills, inventory]
     related_skills: [cluster-integrity-audit, skill-library-maintenance, agent-profile-lifecycle]
 ---

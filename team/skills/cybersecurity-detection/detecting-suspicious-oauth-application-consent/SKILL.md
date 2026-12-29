@@ -26,6 +26,9 @@ mitre_attack:
 - T1550.001
 - T1098.001
 - T1566.002
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Detecting Suspicious OAuth Application Consent

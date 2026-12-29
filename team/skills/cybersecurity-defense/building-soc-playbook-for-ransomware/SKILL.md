@@ -59,6 +59,9 @@ nist_csf:
 - DE.AE-02
 - RS.MA-01
 - DE.AE-06
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Building SOC Playbook for Ransomware
 

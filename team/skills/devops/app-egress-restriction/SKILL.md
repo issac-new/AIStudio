@@ -3,6 +3,9 @@ name: app-egress-restriction
 description: Use when restricting app egress to a whitelist (config+PF).
 version: 1
 author: orchestrator
+metadata:
+  hermes:
+    unattended: confirm
 ---
 # macOS 应用出站限制（应用配置 + PF 白名单两层）
 

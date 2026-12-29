@@ -19,6 +19,9 @@ nist_csf:
 - DE.CM-01
 mitre_attack:
 - T1550.001
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Hunting SaaS SSO Token Abuse
 

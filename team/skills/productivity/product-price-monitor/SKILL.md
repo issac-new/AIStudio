@@ -7,6 +7,7 @@ license: MIT
 platforms: [linux, macos, windows]
 metadata:
   hermes:
+    unattended: ok
     tags: [Prices, Availability, Shopping, Travel, Alerts]
     related_skills: [maps]
 ---

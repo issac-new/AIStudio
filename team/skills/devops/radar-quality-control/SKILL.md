@@ -4,6 +4,7 @@ description: "Use when 雷达报告被批样子货/扩源/邮件无摘要：先�
 version: 1.2.0
 metadata:
   hermes:
+    unattended: ok
     tags: [radar, intel, quality, rss, llm-input]
 ---
 

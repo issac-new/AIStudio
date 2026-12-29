@@ -6,6 +6,7 @@ author: Hermes Agent (orchestrator)
 platforms: [macos, linux]
 metadata:
   hermes:
+    unattended: confirm
     tags: [cc-switch, failover, rate-limit, circuit-breaker, claude, bigmodel, 429, 503]
     related_skills: [cc-switch-provider-troubleshooting, cc-switch-proxy-monitoring, acp-provider-selection]
 ---

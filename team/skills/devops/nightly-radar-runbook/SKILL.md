@@ -1,7 +1,7 @@
 ---
 name: nightly-radar-runbook
 description: Nightly Radar 韧性管道运维手册——幂等状态判定铁律、cron 脚本工程规则、中断恢复步骤。
-version: 1.4.0
+version: 1.5.0
 metadata:
   hermes:
     unattended: ok
@@ -12,6 +12,22 @@ metadata:
 
 管道：`<nightly-loop-repo>/scripts/nightly_radar.py`（统一入口串行主链第 1 步）+ `nightly_radar_supervisor.sh`（补跑）。
 调度：统一夜间入口 `3e1690d29660`（orchestrator，每日 02:02，no_agent，NIGHT_DATE 锚定）+ T+1 独立节点（渲染/巡检/watchdog）。旧 23:00 wrapper/supervisor 三件套已退役，定义存档 retired_jobs.json。
+
+## 阈值文档模式：三列单表统管（2026-12-24 增 v1.5.0，AgentTeams quota 表融合）
+
+> 上游锚与「no default 即防御选择」标注法同 `slo-thresholds-registry-maintenance` v1.1.0（agentscope-ai/AgentTeams @9e809fff AGENTS.md quota 表；负面发现：上游无 tenant 概念，本机 = per-profile/per-board 账本隔离，禁写「租户隔离」）。本表为 nightly radar 管道全部阈值的单源；改阈值先改表再改实现。
+
+| 阈值 | 默认值 | 超限行为 | 代码/配置源 |
+|---|---|---|---|
+| getupdates 长轮询 | 服务端 35s（LONG_POLL_TIMEOUT_MS） | 客户端超时 ≤35s → 空闲健康通道误判 unreachable | weixin_channel_probe.py（本节「weixin 通道健康探针」节） |
+| 探针客户端超时 | 40s（须 >35s） | 层级自洽要求 45>40>35，违反即误判链 | 同上 |
+| wrapper 客户端超时 | 45s | 同上 | nightly wrapper 脚本 |
+| iLink 单发冷却 | 30s（条间 sleep 36 可过） | 30s 内重发 → 触发限流 | 本节 cron 规则 7 |
+| iLink 账号惩罚冷却 | 无默认（防御）——连败十几次触发 | 惩罚期停止一切 send，重试即续期冷却；09-08 实测静默 ≈68 分钟自然恢复 | 本节 cron 规则 7 |
+| 空转截断上限 | 连续 3 次空转截断才结束回合 | 已写出内容的截断不计入，不因截断次数误判死循环 | radar_llm/long-session-hygiene v1.1.0「截断续跑语义」节 |
+| zcode 格式抖动重试 | 原通道立即重试 1 次（附纯 JSON 纠正指令） | 二次失败 → 进程内禁用 zcode 回退 anthropic-direct | radar_llm.ask_llm_json（本节「zcode 格式抖动容错」节） |
+| LLM 通道回退链 | zcode-ACP → anthropic-direct（免费）→ hermes（计费兜底） | 各通道失败进程内禁用防烧重退 | 本节「LLM 调用层通道路由」+「zcode-ACP 断链」节 |
+| 报告数字回查 | fail-open：exit 1 警示不拦投递 / exit 2 检查器故障放行 | 数字样态未命中源 JSON → 警示行入日志 | ~/.hermes/scripts/verify_numbers.py（本节「报告数字回查」节） |
 
 ## LLM 调用层通道路由（v3：恒 zcode，不判窗）
 

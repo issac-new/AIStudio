@@ -4,6 +4,7 @@ description: "四权分离防作弊治理。行动权/自评权/评分权/环境
 version: 1.1.1
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, agent-behavior, governance, anti-cheating, four-rights]
     related_skills: [pua-pressure-engine, pua-methodology-router, loop-engineering-gates]
 ---

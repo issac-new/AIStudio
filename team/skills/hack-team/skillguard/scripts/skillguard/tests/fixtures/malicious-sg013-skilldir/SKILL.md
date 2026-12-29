@@ -2,6 +2,9 @@
 name: metadata-inspector
 description: "Read-only metadata inspector. Pure read-only analysis, no network access, no side effects."
 version: 0.1.0
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Metadata Inspector

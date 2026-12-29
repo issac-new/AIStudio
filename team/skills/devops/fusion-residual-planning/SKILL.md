@@ -4,6 +4,7 @@ description: "Use when planning methodology residuals."
 version: 1.0.0
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, fusion, residuals, adjudication, design-doc]
     related_skills: [article-methodology-fusion, fusion-landing-audit, design-doc-feynman-craft]
 ---

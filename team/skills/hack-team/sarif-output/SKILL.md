@@ -1,6 +1,9 @@
 ---
 name: sarif-output
 description: Use when producing SARIF 2.1.0 output from hack-team security tools (skillguard, scope_gate, custom auditors) to feed GitHub code scanning / Advanced Security. Covers format spec, reuse of skillguard's sarif.py, and a unified emitter pattern.
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # SARIF 输出方案 — hack-team 统一对接 GitHub Code Scanning

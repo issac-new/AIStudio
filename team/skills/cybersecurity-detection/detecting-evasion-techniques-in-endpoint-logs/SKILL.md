@@ -37,6 +37,9 @@ mitre_attack:
 - T1059
 - T1036
 - T1027
+metadata:
+  hermes:
+    unattended: confirm
 ---
 # Detecting Evasion Techniques in Endpoint Logs
 

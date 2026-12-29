@@ -29,6 +29,9 @@ mitre_attack:
 - T1538
 - T1556.009
 - T1580
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Analyzing Azure Activity Logs for Threats

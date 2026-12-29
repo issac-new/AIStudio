@@ -4,6 +4,7 @@ description: "Use when 融合裁决落地与复盘审计——原子粒度对账
 version: 1.0.0
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, fusion, adjudication, documentation]
     related_skills: [article-methodology-fusion, as-is-design-doc, dogma-audit]
 ---

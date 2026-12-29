@@ -35,6 +35,9 @@ mitre_attack:
 - T1140
 - T1497
 - T1070
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Detecting Process Injection Techniques

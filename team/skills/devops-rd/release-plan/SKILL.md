@@ -5,6 +5,7 @@ version: 1.2.0
 platforms: [linux, macos]
 metadata:
   hermes:
+    unattended: confirm
     tags: [ops, release, quality-gate, rollback, observability]
     related_skills: [code-review, verify-requirement, action-risk]
 ---

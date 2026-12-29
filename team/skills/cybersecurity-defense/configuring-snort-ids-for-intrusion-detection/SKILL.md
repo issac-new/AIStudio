@@ -27,6 +27,9 @@ mitre_attack:
 - T1572
 - T1210
 - T1048
+metadata:
+  hermes:
+    unattended: confirm
 ---
 # Configuring Snort IDS for Intrusion Detection
 

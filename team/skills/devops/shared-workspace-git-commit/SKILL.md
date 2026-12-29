@@ -4,6 +4,7 @@ description: Use when committing deliverables to the shared git repo.
 version: 1.2.0
 metadata:
   hermes:
+    unattended: confirm
     tags: [devops, git, workspace, orchestrator]
     related_skills: [design-doc-sync-audit, open-source-skill-fusion-v2]
 ---

@@ -4,6 +4,7 @@ description: "融合产物按执行职责归位到 devops(编排)或devops-worke
 version: 1.0.0
 metadata:
   hermes:
+    unattended: ok
     tags: [skills, placement, distribution, fusion, multi-profile]
     related_skills: [skill-board-scoping, local-skill-fusion-routing, skill-library-maintenance]
 ---

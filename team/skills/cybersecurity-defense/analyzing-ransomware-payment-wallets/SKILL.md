@@ -54,6 +54,9 @@ mitre_f3:
     name: Structuring
     tactic: stealth
     source: f3
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Analyzing Ransomware Payment Wallets

@@ -1,6 +1,9 @@
 ---
 name: personal-ai-consent-gate
 description: Use when 个人/家庭AI服务加协议同意门或改版：儿童单独同意+服务端双勾+留痕链
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # 个人 AI 服务同意门（协议起草/改版/工程落地）

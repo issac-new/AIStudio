@@ -27,6 +27,9 @@ mitre_attack:
 - T1078.004
 - T1548.005
 - T1484
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Detecting AWS IAM Privilege Escalation

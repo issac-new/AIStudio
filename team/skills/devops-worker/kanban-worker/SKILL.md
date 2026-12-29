@@ -1,11 +1,12 @@
 ---
 name: kanban-worker
 description: Pitfalls, examples, and edge cases for Hermes Kanban workers. The lifecycle itself is auto-injected into every worker's system prompt as KANBAN_GUIDANCE (from agent/prompt_builder.py); this skill is what you load when you want deeper detail on specific scenarios.
-version: 2.0.0
+version: 2.1.0
 platforms: [linux, macos, windows]
 environments: [kanban]
 metadata:
   hermes:
+    unattended: confirm
     tags: [kanban, multi-agent, collaboration, workflow, pitfalls]
     related_skills: [kanban-orchestrator]
 ---
@@ -147,6 +148,14 @@ kanban_complete(
 
 If a `kanban_create` call fails (exception, tool_error), the card was NOT created — do not include a phantom id for it. Retry the create, or omit the id and mention the failure in your summary. The prose-scan pass also catches `t_<hex>` references in your free-form summary that don't resolve; these don't block the completion but show up as advisory warnings on the task in the dashboard.
 
+## Stop ≠ side effects stopped（停止≠副作用已停，2026-12-24 增 v2.0.1）
+
+> 上游锚：agentscope-ai/AgentTeams @9e809fff task_cli.py:83——cancel 的语义明写 cancelling this exact task、**cancellation does not confirm a running tool has stopped**。停止是**准入态变更**，不保证在途副作用已停（上游把这条诚实写成已知边界）。
+
+- 你的卡被 reclaim/SIGTERM/转 blocked 时，任何已在飞的外部副作用（已发出的消息、已提交的外部写、已派生的 delegate、已在跑的长命令）**不会因卡停而自动中止**。如需对副作用做收尾声明，必须读回目标状态拿证据（发送回执/目标系统记录/子进程 `ps -p` 存活），不写「应该已经停了」。
+- 反过来，你作为 respawn 的 worker：前一 run 的在途副作用状态不可凭记忆声明，从目标系统重新读回再写进 summary。
+- 验收侧配套：`worker-completion-independence-verification` §2 已加「停止后副作用读回」核验项（v1.18.0）——orchestrator 对在途副作用声明强制读回，自述「已完成外部动作」无回执证据按「未验证」降级。
+
 ## Block reasons that get answered fast
 
 Bad: `"stuck"` — the human has no context.
@@ -185,6 +194,40 @@ You can configure the gateway to receive cross-profile Kanban task notifications
 - `notification_sources: ['*']` accepts subscriptions from all profiles.
 - `notification_sources: ['default', 'zilor-ppt']` or `"default,zilor-ppt"` restricts subscriptions to specified profiles.
 - Omitting the key keeps the default behavior (profile isolation).
+
+## 收尾清理清单式验收（Cleanup verification checklist，M9458-14 收缩吸收，2026-12-27）
+
+> 变更记录：v2.0.1 → v2.1.0（2026-12-27，AgenticOps 合集收缩吸收与同源引用落地，卡 <card-id>）。
+
+> 来源：阿里云云原生 AgenticOps 合集种子文（mid 2247589458），2026-12-27 收缩吸收。默认行为变更：无。
+
+- **M9458-14 绑定本轮标识的逐项清理回读清单**：清理 worktree、临时/scratch 目录、测试容器或临时进程时走下面四步（源文 `2247589458` L1509-L1527 实验资源销毁流程，收缩为集群本地对象）：
+  1. 先保全证据再清理：先确认报告、验收 JSON 与必要日志已复制到持久工作区或作为 kanban 附件上传，再进入删除步骤。
+  2. 绑定本轮 RUN/task_id/run_id 圈定清单：只列本轮显式创建且写入清单的对象（具体 worktree 路径、容器名、PID＋启动时间），不凭名字相似批量匹配删除其他轮次或其他会话的资源（L1518）。共享资源（共享基础镜像、共享数据卷、他人分支）不纳入本轮清单；kanban 卡 thread 与本地会话记录单独管理，不与文件系统删除混为一张清单（L1527）。
+  3. 先展示清单、确认后执行：先跑只读命令展示待删对象（`git worktree list`、`docker ps -a --filter ...`、`ls`），按风险与授权规则取得确认后再执行删除。
+  4. 逐项回读到 deleted_verified 等价终态：命令退出码 0 不等于逐项销毁完成（L1520）。逐项用独立读回命令确认目标确已不存在且依赖已释放（`git worktree list` 与目录存在性双重核对、容器 inspect 返回不存在等），登记结果表：`对象 | 类型 | 核验命令与输出摘要 | 状态（deleted_verified / pending）| 未完成原因`。遇到依赖未释放、权限不足或对象仍可查时如实记 `pending` 并继续处理；清单内本轮对象全部为 `deleted_verified` 后才可声明清理完成。删除数据源前先按需保存复查所需证据（L1525 同类逻辑）。
+  - 收缩：只保留四原则与本地四类对象，不引入云主机、网络或云权限对象。
+
+#### 本节落地成色与默认行为变更（逐条）
+
+| M-id | 语义落地 | 机制落地 | 效力落地 | 默认行为变更 |
+|---|---|---|---|---|
+| M9458-14 | 是 | 未达（纯技能条款/模板，未接自动门禁或脚本） | 待首次实战坏样本检验 | 无 |
+
+## 同源等效印证引用索引（只加引用，不新建机制）
+
+> 本节仅为外部合集「等效印证」机制的来源对照索引，不新增、不修改任何机制规则。执行正本见「既有正本」列文件与锚点，正文口径以正本为准。成色与边界：既有机制的语义与机制面沿用各正本（本轮未改其条款）；本轮效力未重测；引用锚本轮已落盘并通过 grep 核验。默认行为变更：无。
+
+| M-id | 来源 mid | 机制摘要（裁决矩阵原文） | 既有正本文件（相对 ~/.hermes/） | 既有锚点（正本原文片段） |
+|---|---|---|---|---|
+| M7746-3 | 2247587746 | 问答上下文延续+能力多入口复用 | `skills/devops-worker/kanban-worker/SKILL.md` | ## Good summary + metadata shapes |
+| M8112-7 | 2247588112 | 会话上下文复用（同一会话衔接多轮任务） | `skills/devops-worker/kanban-worker/SKILL.md` | ## Good summary + metadata shapes |
+| M8489-9 | 2247588489 | 值班交接从巡检记录继续查（不重拼现场） | `skills/devops-worker/kanban-worker/SKILL.md` | ## Good summary + metadata shapes |
+| M9131-5 | 2247589131 | 页面上下文带入分析 | `skills/devops-worker/kanban-worker/SKILL.md` | ## Good summary + metadata shapes |
+| M9331-2 | 2247589331 | 上岗准备前置检查（先确认范围/依赖，缺什么直说） | `skills/devops-worker/kanban-worker/SKILL.md` | ## Workspace handling |
+| M9331-3 | 2247589331 | 读取面逐项核对+「未接入/无数据」分开列 | `profiles/_shared/03-evolution-memory/action-risk.md` | ### 1.4 执行后回读复验与 Agent 权限天花板 |
+| M9331-7 | 2247589331 | 恢复证据销账（挂清单直到拿到恢复证据） | `skills/devops/gateway-notification-disposition/SKILL.md` | ## 判性程序（回执三查） |
+| M9331-12 | 2247589331 | 值班交接逐项复查（恢复的关、没好的留待办） | `skills/devops-worker/kanban-worker/SKILL.md` | ## Heartbeats worth sending |
 
 ## Do NOT
 

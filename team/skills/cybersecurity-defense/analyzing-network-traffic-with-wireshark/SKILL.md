@@ -26,6 +26,9 @@ mitre_attack:
 - T1071
 - T1557
 - T1046
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Analyzing Network Traffic with Wireshark
 

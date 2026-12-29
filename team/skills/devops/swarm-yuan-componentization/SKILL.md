@@ -3,6 +3,9 @@ name: swarm-yuan-componentization
 description: "Use when turning a repo into a swarm-yuan skill, 5 gates."
 version: "0.1.0"
 trigger: "组件化工程 / 存量项目重构 / swarm-yuan 技能生产"
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Swarm-Yuan Componentization — 机制执行层核心技能

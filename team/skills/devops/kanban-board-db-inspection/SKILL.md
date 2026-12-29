@@ -4,6 +4,7 @@ description: 写脚本直读 kanban 板库做巡检/审计时用：immutable 单
 version: 1.3.0
 metadata:
   hermes:
+    unattended: ok
     tags: [kanban, sqlite, inspection, audit, patrol]
 ---
 

@@ -4,6 +4,7 @@ description: 写任何调 LLM 的脚本/管道前必查：统一走 cc-switch，
 version: 1.0.0
 metadata:
   hermes:
+    unattended: ok
     tags: [llm-routing, cc-switch, redline, orchestrator]
 ---
 

@@ -35,6 +35,9 @@ mitre_attack:
 - T1140
 - T1497
 - T1003
+metadata:
+  hermes:
+    unattended: confirm
 ---
 # Extracting Config from Agent Tesla RAT
 

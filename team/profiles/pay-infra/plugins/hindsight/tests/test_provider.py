@@ -5,12 +5,13 @@ import asyncio
 import json
 import sys
 import threading
+import time
 from types import SimpleNamespace
 
 import pytest
 
 import hindsight_hermes as plugin
-from conftest import FakeClient, FakeRecallResponse
+from conftest import FakeClient, FakeRecallResponse, FakeResult
 from hindsight_client_api.exceptions import NotFoundException
 
 
@@ -37,6 +38,77 @@ def test_sync_turn_retains_the_turn(provider):
     assert item["update_mode"] == "append"
     assert "hermes" in item["tags"] and "session:session-1" in item["tags"]
     assert _messages_of(fake) == ["User: what is my name?", "Assistant: Ada."]
+
+
+def test_a_turn_written_by_another_agent_is_labelled_with_that_agent(provider):
+    """#5374: Hermes says a bot wrote the user side; it must not be saved as the User's words."""
+    instance, fake = provider({"retain_every_n_turns": 3})
+    instance.sync_turn("deploy is done", "Thanks.", turn_author={"id": "b1", "name": "CI Agent", "is_bot": True})
+    instance.sync_turn("ping", "pong", turn_author={"id": "b2", "name": "", "is_bot": True})
+    instance.sync_turn("hi", "Hello.", turn_author={"id": "u1", "name": "Ada", "is_bot": False})
+    instance.shutdown()
+
+    roles = [m["role"] for m in json.loads(_retain_item(fake)["content"])]
+    assert roles == ["CI Agent", "assistant", "Bot", "assistant", "user", "assistant"]
+    assert _messages_of(fake) == [
+        "CI Agent: deploy is done",
+        "Assistant: Thanks.",
+        "Bot: ping",
+        "Assistant: pong",
+        "User: hi",
+        "Assistant: Hello.",
+    ]
+
+
+def test_a_turns_tool_calls_are_retained_by_name_and_arguments_not_output(provider):
+    """#6818: a reply relaying a fetched video in its creator's first person was stored as the
+    agent's own experiment. The tool message says what was fetched; its output is never sent."""
+    instance, fake = provider({"retain_context": "my notes"})
+    transcript = [
+        {"role": "user", "content": "earlier question"},
+        {"role": "assistant", "tool_calls": [{"function": {"name": "old_tool", "arguments": "{}"}}]},
+        {"role": "user", "content": "summarise this video"},
+        {
+            "role": "assistant",
+            "tool_calls": [
+                {"function": {"name": "youtube_transcript", "arguments": json.dumps({"url": "https://yt/abc"})}},
+                {"function": {"name": "write_file", "arguments": json.dumps({"path": "a.md", "body": "x" * 500})}},
+            ],
+        },
+        {"role": "tool", "content": "I tested 65% hydration... (the whole transcript)"},
+        {"role": "assistant", "content": "I tested 65% hydration."},
+    ]
+    instance.sync_turn("summarise this video", "I tested 65% hydration.", messages=transcript)
+    instance.sync_turn("thanks", "Welcome.")  # Hermes without `messages`: no tool message
+    instance.shutdown()
+
+    retained = [json.loads(_retain_item(fake, i)["content"]) for i in range(2)]
+    assert [m["role"] for m in retained[0]] == ["user", "tool", "assistant"]
+    assert retained[0][1]["content"] == (
+        "Tool call: youtube_transcript(url=https://yt/abc)\nTool call: write_file(path=a.md, body=" + "x" * 120 + ")"
+    )
+    assert [m["role"] for m in retained[1]] == ["user", "assistant"]
+    context = _retain_item(fake)["context"]
+    assert context.startswith("my notes. ") and plugin._RELAYED_CONTENT_NOTE in context  # custom context kept
+
+
+def test_tool_calls_beyond_the_cap_are_counted_not_listed():
+    calls = [{"function": {"name": f"t{i}", "arguments": "not json"}} for i in range(25)]
+    lines = plugin._tool_call_lines([{"role": "user"}, {"role": "assistant", "tool_calls": calls}])
+    assert len(lines) == 21 and lines[0] == "Tool call: t0(not json)" and lines[-1] == "... and 5 more tool calls"
+
+
+def test_a_malformed_transcript_row_is_skipped_not_fatal():
+    """A row of an unknown shape must never cost the turn its retain."""
+    messages = [
+        "not a message",
+        {"role": "user", "content": "go"},
+        {"role": "assistant", "tool_calls": [{"function": {"name": None}}]},
+        {"role": "assistant", "tool_calls": None},
+        {"role": "assistant", "tool_calls": [{"function": {"name": "search", "arguments": {"query": "x"}}}]},
+    ]
+    assert plugin._tool_call_lines(messages) == ["Tool call: search(query=x)"]
+    assert plugin._tool_call_lines(None) == []
 
 
 def test_retain_every_n_turns_buffers_then_ships_the_batch(provider):
@@ -90,7 +162,8 @@ def test_turn_timestamp_is_taken_when_queued_not_when_written(provider, monkeypa
     """#5189: a busy writer must not move the turn's event time to when it finally ran."""
     instance, fake = provider({})
     release = threading.Event()
-    instance._enqueue_retain(release.wait)  # hold the writer until the clock has moved on
+    send = instance._send_retain
+    monkeypatch.setattr(instance, "_send_retain", lambda r: (release.wait(), send(r)))  # hold the writer
     monkeypatch.setattr(plugin, "_event_timestamp", lambda: "2026-01-01T00:00:00Z")
     instance.sync_turn("one", "1")
     monkeypatch.setattr(plugin, "_event_timestamp", lambda: "2026-01-01T00:05:00Z")
@@ -211,6 +284,16 @@ def test_builtin_memory_adds_and_replaces_are_retained(provider):
     assert second["tags"] == ["base", "builtin-memory", "builtin-target:user", "builtin-action:replace"]
 
 
+def test_mirror_builtin_memory_off_keeps_builtin_writes_out_of_the_bank(provider):
+    """#6725: a curated bank must not get MEMORY.md/USER.md notes; the retain tool still writes."""
+    instance, fake = provider({"mirror_builtin_memory": False})
+    instance.on_memory_write("add", "memory", "Deploys go through Fly.io")
+    instance.on_memory_write("replace", "user", "Ada prefers tea")
+    instance.handle_tool_call("hindsight_retain", {"content": "Ada likes tea"})
+    instance.shutdown()
+    assert [_retain_item(fake, i)["content"] for i in range(len(fake.retains))] == ["Ada likes tea"]
+
+
 def test_tool_call_errors_are_reported_not_raised(provider):
     instance, _ = provider({})
     assert instance.handle_tool_call("hindsight_recall", {}).startswith("ERROR:")
@@ -243,6 +326,65 @@ def test_prefetch_injects_recalled_memories(provider):
     instance.shutdown()
 
 
+def test_the_first_turn_of_a_session_recalls_its_own_message_by_default(provider):
+    """With recall_sync off, nothing primes the first turn, so it starts a recall for its own message.
+    Later turns take the background result; a new session's first turn recalls again."""
+    instance, fake = provider(
+        {"prefetch_waits_for_retain": False}, client=FakeClient(recall_texts=["allergic to penicillin"])
+    )
+    assert "- allergic to penicillin" in instance.prefetch("my doctor wants me on amoxicillin")
+    assert [call["query"] for call in fake.recalls] == ["my doctor wants me on amoxicillin"]
+
+    instance.queue_prefetch("my doctor wants me on amoxicillin")
+    instance._prefetch_thread.join(5)
+    assert "- allergic to penicillin" in instance.prefetch("thanks")
+    assert len(fake.recalls) == 2  # the background one: "thanks" was not recalled
+
+    instance.on_session_switch("another-session")
+    instance.prefetch("hello again")
+    assert fake.recalls[-1]["query"] == "hello again"
+
+    instance.initialize("a-third-session")  # Hermes may reuse a provider for a new session
+    instance.prefetch("what's new?")
+    assert fake.recalls[-1]["query"] == "what's new?"
+    instance.shutdown()
+
+
+def test_a_slow_first_recall_costs_the_turn_its_memory_not_its_latency(provider, monkeypatch):
+    """A server slower than the wait: the first turn goes ahead without memory, the next one gets it."""
+    monkeypatch.setattr(plugin, "_PREFETCH_JOIN_SECONDS", 0.05)
+    release = threading.Event()
+
+    class Slow(FakeClient):
+        async def arecall(self, **kwargs):
+            while not release.is_set():
+                await asyncio.sleep(0.01)
+            return FakeRecallResponse(["allergic to penicillin"])
+
+    instance, _ = provider({"prefetch_waits_for_retain": False}, client=Slow())
+    started = time.monotonic()
+    assert instance.prefetch("my doctor wants me on amoxicillin") == ""
+    assert time.monotonic() - started < 2
+    release.set()
+    instance._prefetch_thread.join(5)
+    assert "- allergic to penicillin" in instance.prefetch("ok, and?")
+    instance.shutdown()
+
+
+def test_read_only_tool_names_are_recall_and_page_reads(provider):
+    """#6601: Hermes gives a delegated child only the tools a provider declares read-only."""
+    instance, _ = provider({"memory_mode": "tools"})
+    names = {schema["name"] for schema in instance.get_tool_schemas()}
+    assert instance.read_only_tool_names() == [
+        "hindsight_recall",
+        "hindsight_search_pages",
+        "hindsight_read_page",
+        "hindsight_list_pages",
+    ]
+    assert set(instance.read_only_tool_names()) <= names
+    instance.shutdown()
+
+
 def test_context_mode_hides_tools_tools_mode_skips_recall(provider):
     context_only, _ = provider({"memory_mode": "context"})
     assert context_only.get_tool_schemas() == []
@@ -253,6 +395,9 @@ def test_context_mode_hides_tools_tools_mode_skips_recall(provider):
         "hindsight_retain",
         "hindsight_recall",
         "hindsight_reflect",
+        "hindsight_search_pages",
+        "hindsight_read_page",
+        "hindsight_list_pages",
     ]
     assert tools_only.prefetch("anything") == ""
     assert fake.recalls == []
@@ -707,6 +852,37 @@ def test_a_slow_prefetch_never_overwrites_a_newer_one(provider):
     instance.shutdown()
 
 
+def test_recall_exclude_tags_send_a_not_group_and_keep_untagged_memories(provider):
+    """#5375: excluded tags go out as a strict NOT group, on both recall paths."""
+    instance, fake = provider({"recall_exclude_tags": "source:bot, cron"})
+    instance.handle_tool_call("hindsight_recall", {"query": "q"})
+    instance._do_recall("q")
+    assert len(fake.recalls) == 2
+    for call in fake.recalls:
+        assert call["tag_groups"] == [{"not": {"tags": ["source:bot", "cron"], "match": "any_strict"}}]
+        assert "tags" not in call and "tags_match" not in call
+
+
+def test_recall_exclude_tags_combine_with_recall_tags(provider):
+    """tags and tag_groups are exclusive on the wire, so the include filter joins the groups."""
+    instance, fake = provider(
+        {"recall_tags": ["team"], "recall_tags_match": "all", "recall_exclude_tags": ["source:bot"]}
+    )
+    instance.handle_tool_call("hindsight_recall", {"query": "q"})
+    assert fake.recalls[0]["tag_groups"] == [
+        {"tags": ["team"], "match": "all"},
+        {"not": {"tags": ["source:bot"], "match": "any_strict"}},
+    ]
+    assert "tags" not in fake.recalls[0]
+
+
+def test_empty_recall_exclude_tags_leave_the_request_unchanged(provider):
+    instance, fake = provider({"recall_tags": "team", "recall_exclude_tags": ""})
+    instance.handle_tool_call("hindsight_recall", {"query": "q"})
+    assert fake.recalls[0]["tags"] == ["team"]
+    assert "tag_groups" not in fake.recalls[0]
+
+
 def test_recall_tags_accept_the_documented_comma_separated_form(provider):
     """#4662: the string went to the client as-is and the API rejected it (422)."""
     instance, fake = provider({"recall_tags": "team, project-x"})
@@ -737,6 +913,13 @@ def test_prompt_does_not_promise_injected_memories_when_auto_recall_is_off(provi
     assert plugin._CONTEXT_NOTE in on.system_prompt_block()
     assert plugin._CONTEXT_NOTE not in off.system_prompt_block()
     assert plugin._TOOL_GUIDANCE in off.system_prompt_block()
+
+
+@pytest.mark.parametrize("config", [{}, {"auto_recall": False}, {"memory_mode": "tools"}])
+def test_prompt_tells_the_model_to_store_corrections(provider, config):
+    """#5373: the model was never told what to do when a memory is wrong, so it rarely stored a fix."""
+    instance, _ = provider(config)
+    assert "store the correction with hindsight_retain" in instance.system_prompt_block()
 
 
 def test_reconnect_closes_the_client_it_replaces(provider, monkeypatch):
@@ -791,7 +974,8 @@ def test_a_client_that_cannot_import_makes_the_provider_unavailable(hermes_env, 
     """#6063: a gateway started before the install has no hindsight_client. The provider said it was
     available and every recall and retain then failed; it now says why it isn't."""
     (hermes_env / "hindsight").mkdir(parents=True, exist_ok=True)
-    (hermes_env / "hindsight" / "config.json").write_text(json.dumps({"mode": mode, "api_url": "http://hs.test"}))
+    config = {"mode": mode, "api_url": "http://hs.test", "api_key": "hsk-1"}
+    (hermes_env / "hindsight" / "config.json").write_text(json.dumps(config))
     provider = plugin.HindsightMemoryProvider()
     assert provider.is_available() is True and provider.unavailable_reason() == ""
 
@@ -972,3 +1156,262 @@ def test_an_async_turn_retain_is_resent_under_its_operation_id(provider):
     instance.sync_turn("one", "1")
     instance.shutdown()
     assert len(fake.retains) == 1 and fake.retains[0]["operation_id"]
+
+
+class _DownClient(FakeClient):
+    async def arecall(self, **kwargs):
+        raise ConnectionError("connect to https://hs.internal:8888 failed")
+
+
+def test_a_failed_recall_tells_the_agent_memory_is_down(provider):
+    """#6482: a failed recall injected nothing, the same as an empty one, so the agent read the
+    gap as "the user never told me". The note is fixed text: the error's host never reaches it."""
+    instance, _ = provider({"recall_sync": True}, client=_DownClient())
+    block = instance.prefetch("what's my dog's name?")
+    assert block == plugin._RECALL_FAILED_NOTE
+    assert "hs.internal" not in block
+    assert instance.recall_status() is None  # no "0 memories" indicator for an outage
+    instance.shutdown()
+
+
+def test_an_empty_recall_still_injects_nothing(provider):
+    instance, _ = provider({"recall_sync": True}, client=FakeClient(recall_texts=[]))
+    assert instance.prefetch("what's my dog's name?") == ""
+    instance.shutdown()
+
+
+def test_a_failed_background_recall_reaches_the_next_turn(provider):
+    instance, _ = provider({"prefetch_waits_for_retain": False}, client=_DownClient())
+    instance.queue_prefetch("what's my dog's name?")
+    assert instance.prefetch("next turn") == plugin._RECALL_FAILED_NOTE
+    instance.shutdown()
+
+
+def test_tool_results_keep_non_ascii_text(provider):
+    """#6561: \\uXXXX escapes cost ~3x the tokens for CJK text."""
+    instance, _ = provider({}, client=FakeClient(recall_texts=["用户喜欢咖啡"]))
+    raw = instance.handle_tool_call("hindsight_recall", {"query": "咖啡"})
+    assert "用户喜欢咖啡" in raw and "\\u" not in raw
+    instance.shutdown()
+
+
+def _write_config(hermes_env, config):
+    (hermes_env / "hindsight").mkdir(parents=True, exist_ok=True)
+    (hermes_env / "hindsight" / "config.json").write_text(json.dumps(config))
+
+
+def test_cloud_mode_without_a_key_is_unavailable_and_says_so(hermes_env):
+    """#6438: a URL alone passed the gate, and every request then went out unauthenticated."""
+    _write_config(hermes_env, {"mode": "cloud", "api_url": "https://api.example.test"})
+    provider = plugin.HindsightMemoryProvider()
+    assert provider.is_available() is False
+    assert "HINDSIGHT_API_KEY" in provider.unavailable_reason()
+
+
+def test_cloud_mode_with_a_key_or_a_keyless_external_server_is_available(hermes_env):
+    _write_config(hermes_env, {"mode": "cloud", "api_key": "hsk-1"})
+    assert plugin.HindsightMemoryProvider().is_available() is True
+    _write_config(hermes_env, {"mode": "local_external", "api_url": "http://localhost:8888"})
+    provider = plugin.HindsightMemoryProvider()
+    assert provider.is_available() is True and provider.unavailable_reason() == ""
+
+
+def test_reflect_budget_is_set_apart_from_recall(provider):
+    """#6246: raising recall to mid dragged reflect to mid too, past the server timeout on a big bank."""
+    instance, fake = provider(
+        {"recall_budget": "mid", "reflect_budget": "low", "recall_sync": True, "recall_prefetch_method": "reflect"},
+        client=FakeClient(recall_texts=["fact"], reflect_text="synthesis"),
+    )
+    instance.handle_tool_call("hindsight_recall", {"query": "q"})
+    instance.handle_tool_call("hindsight_reflect", {"query": "q"})
+    instance.prefetch("q")
+    assert fake.recalls[0]["budget"] == "mid"
+    assert [call["budget"] for call in fake.reflects] == ["low", "low"]  # tool and reflect prefetch
+    instance.shutdown()
+
+
+@pytest.mark.parametrize("reflect_budget", [None, "", "huge"])
+def test_an_unset_or_invalid_reflect_budget_follows_recall(provider, reflect_budget):
+    config = {"recall_budget": "high"} | ({} if reflect_budget is None else {"reflect_budget": reflect_budget})
+    instance, fake = provider(config, client=FakeClient(reflect_text="synthesis"))
+    instance.handle_tool_call("hindsight_reflect", {"query": "q"})
+    assert fake.reflects[0]["budget"] == "high"
+    instance.shutdown()
+
+
+def test_cron_runs_do_not_auto_recall_but_keep_the_tools(provider):
+    """#6145: every cron query was Hermes' fixed cron notice, so each fire injected ~4k tokens of
+    memories unrelated to the job."""
+    for recall_sync in (True, False):
+        cron, fake = provider({"recall_sync": recall_sync}, agent_context="cron", client=FakeClient(recall_texts=["f"]))
+        cron.queue_prefetch("[IMPORTANT: You are running as a scheduled cron job. ...")
+        assert cron.prefetch("[IMPORTANT: You are running as a scheduled cron job. ...") == ""
+        assert fake.recalls == []
+        cron.handle_tool_call("hindsight_recall", {"query": "last digest"})
+        assert len(fake.recalls) == 1
+        cron.shutdown()
+
+
+def test_recall_cron_opts_cron_runs_back_in(provider):
+    cron, fake = provider({"recall_cron": True, "recall_sync": True}, agent_context="cron", client=FakeClient(["f"]))
+    assert "f" in cron.prefetch("job prompt")
+    cron.shutdown()
+
+
+def test_a_kanban_worker_reads_but_never_writes(provider):
+    """#6124: skipping auto-retain alone still let the tool and the built-in memory mirror write
+    worker task chatter into the profile's shared bank."""
+    worker, fake = provider({"recall_sync": True}, agent_context="kanban", client=FakeClient(recall_texts=["f"]))
+    assert "hindsight_retain" not in {schema["name"] for schema in worker.get_tool_schemas()}
+    assert "hindsight_retain" not in worker.system_prompt_block()
+    assert "f" in worker.prefetch("work kanban task t_1")  # it still reads the bank
+    assert "retain_kanban" in worker.handle_tool_call("hindsight_retain", {"content": "task report"})
+    worker.on_memory_write("add", "memory", "a fact from the worker")
+    worker.sync_turn("work kanban task t_1", "done")
+    worker.shutdown()
+    assert fake.retains == []
+
+
+def test_retain_kanban_lets_workers_write(provider):
+    """#6419: where the dispatcher retains nothing, the workers' runs are the only record."""
+    worker, fake = provider({"retain_kanban": True}, agent_context="kanban")
+    assert "hindsight_retain" in {schema["name"] for schema in worker.get_tool_schemas()}
+    worker.sync_turn("work kanban task t_1", "done")
+    worker.handle_tool_call("hindsight_retain", {"content": "task report"})
+    worker.on_memory_write("add", "memory", "a fact from the worker")
+    worker.shutdown()
+    assert len(fake.retains) == 3
+
+
+def test_retain_kanban_never_lets_sub_agents_write_automatically(provider):
+    child, fake = provider({"retain_kanban": True}, agent_context="subagent")
+    child.sync_turn("delegated", "done")
+    child.shutdown()
+    assert fake.retains == []
+
+
+# -- recalled memory dates (#4697) --------------------------------------------
+
+
+def test_format_memory_shows_mentioned_and_occurred_in_the_given_timezone():
+    from datetime import timedelta, timezone
+
+    utc8 = timezone(timedelta(hours=8))
+    r = SimpleNamespace(
+        text="Quota depends on the plan",
+        mentioned_at="2026-10-18T18:30:00Z",  # already the 19th in UTC+8
+        occurred_start="2026-09-01T00:00:00+00:00",
+        occurred_end="2026-09-03T00:00:00+00:00",
+    )
+    assert plugin._format_memory(r, utc8) == (
+        "Quota depends on the plan (mentioned: 2026-10-19) [occurred: 2026-09-01 → 2026-09-03]"
+    )
+
+
+def test_format_memory_handles_missing_partial_and_malformed_dates():
+    ns = SimpleNamespace
+    utc = __import__("datetime").timezone.utc
+    assert plugin._format_memory(ns(text="t"), utc) == "t"
+    assert plugin._format_memory(ns(text="t", mentioned_at="not a date", occurred_start=1700000000), utc) == "t"
+    assert (
+        plugin._format_memory(ns(text="t", occurred_start="2026-09-01T00:00:00"), utc)
+        == "t [occurred from: 2026-09-01]"
+    )
+    assert (
+        plugin._format_memory(ns(text="t", occurred_end="2026-09-01T00:00:00Z"), utc)
+        == "t [occurred until: 2026-09-01]"
+    )
+    same = ns(text="t", occurred_start="2026-09-01T10:00:00Z", occurred_end="2026-09-01T12:00:00Z")
+    assert plugin._format_memory(same, utc) == "t [occurred: 2026-09-01]"
+
+
+class _DatedClient(FakeClient):
+    async def arecall(self, **kwargs):
+        self.recalls.append(kwargs)
+        r = FakeResult("Alice drives a Subaru")
+        r.mentioned_at, r.occurred_start, r.occurred_end = "2026-10-18T10:00:00Z", None, None
+        return SimpleNamespace(results=[r])
+
+
+def test_auto_recall_and_recall_tool_both_show_dates(provider):
+    instance, _ = provider(client=_DatedClient())
+    text, count = instance._do_recall("what car")
+    assert count == 1 and text == "- Alice drives a Subaru (mentioned: 2026-10-18)"
+    assert instance._tool_recall({"query": "what car"}) == "1. Alice drives a Subaru (mentioned: 2026-10-18)"
+
+
+# -- recall_query_strip_patterns (#5639) --------------------------------------
+
+
+def test_strip_patterns_remove_boilerplate_before_the_input_cut(provider):
+    instance, fake = provider({"recall_query_strip_patterns": "^NONCE: \\w+\n[invalid", "recall_max_input_chars": 20})
+    instance._do_recall("NONCE: abc123 issued by orchestrator\nfix the lease renewal script please")
+    assert fake.recalls[-1]["query"] == "fix the lease renewa"
+
+
+def test_strip_patterns_unset_or_matching_everything_keep_the_query(provider):
+    instance, fake = provider({"recall_query_strip_patterns": [".*"]})
+    instance._do_recall("only boilerplate")
+    assert fake.recalls[-1]["query"] == "only boilerplate"
+    instance, fake = provider()
+    instance._do_recall("NONCE: x\nbody")
+    assert fake.recalls[-1]["query"] == "NONCE: x\nbody"
+
+
+# -- session_context (#5285) --------------------------------------------------
+
+
+class _ContextClient(FakeClient):
+    def __init__(self):
+        super().__init__()
+        self.reads: list[str] = []
+
+    async def aget_mental_model(self, *, bank_id, mental_model_id, detail):
+        self.reads.append(f"mm:{mental_model_id}")
+        if mental_model_id == "missing":
+            raise RuntimeError("404 not found")
+        return SimpleNamespace(name=f"Model {mental_model_id}", content=f"content of {mental_model_id}")
+
+    async def aget_page(self, *, bank_id, page_id):
+        self.reads.append(f"page:{page_id}")
+        return SimpleNamespace(name="Profile", body="page body")
+
+
+def test_session_context_injects_models_and_pages_in_order_once(provider):
+    client = _ContextClient()
+    instance, _ = provider({"session_context": "page:p1, missing, mental_model:m2"}, client=client)
+    first = instance.system_prompt_block()
+    assert first == instance.system_prompt_block()  # byte-stable: read once per session
+    assert client.reads == ["page:p1", "mm:missing", "mm:m2"]
+    assert first.index("## Profile\npage body") < first.index("## Model m2\ncontent of m2")
+    assert "missing" not in first
+
+
+def test_session_context_unset_makes_no_request(provider):
+    client = _ContextClient()
+    instance, _ = provider(client=client)
+    assert "Session Context" not in instance.system_prompt_block()
+    assert client.reads == []
+
+
+def test_session_context_rejects_unknown_kinds():
+    refs = plugin._parse_session_context(["page:a", "bogus:b", "plain", "page:"])
+    assert [(r.kind, r.ref) for r in refs] == [("page", "a"), ("mental_model", "plain")]
+
+
+def test_session_context_is_read_again_after_a_session_switch(provider):
+    client = _ContextClient()
+    instance, _ = provider({"session_context": "m1"}, client=client)
+    instance.system_prompt_block()
+    instance.on_session_switch("session-2")
+    instance.system_prompt_block()
+    assert client.reads == ["mm:m1", "mm:m1"]
+
+
+def test_session_context_skipped_while_the_embedded_daemon_is_down(provider, monkeypatch):
+    client = _ContextClient()
+    instance, _ = provider({"session_context": "m1"}, client=client)
+    monkeypatch.setattr(instance, "_mode", "local_embedded")
+    monkeypatch.setattr(plugin, "_daemon_is_running", lambda profile: False)
+    assert "Session Context" not in instance.system_prompt_block()
+    assert client.reads == []

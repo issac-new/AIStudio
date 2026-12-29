@@ -2,6 +2,9 @@
 name: cold-archive-before-delete
 description: "先冷归档外置盘并SHA256复验,VERIFIED后才删源。触发:清盘/归档迁移/淘汰大目录。"
 tags: [archive, disk-cleanup, verify, cold-storage]
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # 冷归档再删除（cold-archive-before-delete）
@@ -12,6 +15,7 @@ tags: [archive, disk-cleanup, verify, cold-storage]
 - 本机铁律：删除先存档；冷存档区 = `/Volumes/YOURVOLUME/lab/archive/<日期-主题>/`；归档完成以 SHA256 实测复验一致为准
 - 已有外部权威副本的除外（如已发布 GitHub 且远端覆盖全部本地提交的仓、外置盘备份镜像已写入的备份集）可直删——但「镜像在位」须逐文件 SHA256 实测对账，不得据镜像机制推断（镜像脚本可能某次静默失败）：`shasum -a 256 <local> <external> | awk '{print $1}' | uniq -c` 恰好输出一行且计数=2 才算一致；一致即删本机副本，免二次 rsync
 - 本机常备纪律：YOURVOLUME 只作冷归档，项目主工作副本一律内置盘；外置盘重挂成功后立即把仍在外置盘当工作目录的项目迁回内置（重挂/迁移流程详见 skill `html-animated-deck-orch` §10）
+- 整盘格盘/换文件系统（清盘重置）前的云备份与之后的全量恢复：完整配方见本 skill `references/full-disk-cloud-roundtrip.md`
 - 已有外部权威副本的除外（如已发布 GitHub 且远端覆盖全部本地提交的仓）可直删
 
 ## Procedure
@@ -77,7 +81,17 @@ bash scripts/archive-verify.sh <name> <src_dir>
 - 源目录含 Unix socket（sim-mux 类运行时产物）时 rsync 报 `mkstempsock: Invalid argument`、rc=23 属预期；socket 非 `-type f` 不进哈希清单，文件级 SHA256 清单 diff 仍是有效验收门（2026-10-17 ncwk-sim-mux 72 万文件实测）
 - 大目录（数十万文件）清单哈希是大头：全量 SHA256 两遍（源+目标）远慢于 rsync 本身，23G 源可达小时级——用 background+notify 完成通知驱动，禁轮询；期间不动源目录
 - 比对前清单必须 sort：`find` 顺序在 rsync 前后天然漂移，未排序 diff 假报 MISMATCH（同批 5 块全中）；修复=清单生成加 `sort -z`，已产出的未排序清单可用 `sort` 后 diff 补验收
+- 全量跑前先用同一命令在小子集演练一遍：rsync 各构建支持的旗标不同，不兼容旗标整跑才发现=白烧数小时；小目录 30 秒演练既验旗标又验目标盘可写
+- 用户明确排除项（「不用备份，到时重下」）的恢复清单是删源前置门：逐项记名称/版本/来源 repo/激活状态，落归档目录与持久 workspace 双份——清单没落盘不得进入删源步骤
+- 「已备在云端」按抽样实测不按声明：抽样回拉 10-20 个文件（覆盖大小两端）对校验值，全对才跳过该目录的上传；对不上或抽不全则该目录仍进备份清单
+- **活数据打包 = 静默截断包**：tar 前先停写入者，打包机剩余容量必须大于源大小；打包完先 `cat part-* | tar -t` 全量验读 + 卷数×单卷上限对账源大小，验过才上传。先传后验的截断包返工 = 删云端目录整批重传
+- **目录上的「已迁内置」marker 是声明不是事实**：`ls`+`du` 实测内置目标在位才算已迁，marker 在、实物不在 = 事实孤本，必须入备份清单；整盘点名逐顶层目录过，禁留「既不在备份单也不在排除单」的灰色项
+- **格盘/卸载前先 quit Docker Desktop**：容器占用卷会拒绝卸载；数据卷经 `docker inspect` 的 Mounts.Source 枚举入备份清单，防容器静默丢卷
+- **敏感件剔除后明文直传是默认口径（用户裁决）**：剔除清单拦密码/密钥/token，其余明文传用户自己的云账号，不为等加密密码停管线
+- **用户预授权不可逆步骤时，人工门换成 fail-closed 机械门**：云端在位核验 + 台账连续性全过才动盘，任一不过停手告警——「不再问我」豁免的是人工确认，不是核验本身
 
 ## Related
 
 - `macos-disk-cleanup`（default profile）Step 4 的归档类目录应路由到本 skill 执行
+- `longrunning-chain-ops`：整盘 round-trip 的无人值守链纪律（单实例锁/幂等门/阶段门日志）
+- `macos-volume-migration`（default profile）：卷间迁移完整程序

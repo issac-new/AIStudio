@@ -5,6 +5,7 @@ version: 1.0.0
 metadata:
   source: OpenSecurity 2.0 (tag 2.0, Apache-2.0) 融合 2026-10-17
   hermes:
+    unattended: confirm
     tags: [hack-team, ledger, conclusion-triple, fresh-eyes, anti-axiom, fusion]
     related_skills: [os2-reflection-protocol, os2-execution-discipline, pentest-methodology-fusion]
 ---

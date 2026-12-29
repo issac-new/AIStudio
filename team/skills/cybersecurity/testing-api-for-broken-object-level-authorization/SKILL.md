@@ -25,6 +25,9 @@ mitre_attack:
 - T1552.001
 - T1027
 - T1070
+metadata:
+  hermes:
+    unattended: confirm
 ---
 # Testing API for Broken Object Level Authorization
 

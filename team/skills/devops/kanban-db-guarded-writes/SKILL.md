@@ -1,9 +1,10 @@
 ---
 name: kanban-db-guarded-writes
 description: "Fix rejected kanban writes via the sanctioned DB API."
-version: 1.1.0
+version: 1.2.0
 metadata:
   hermes:
+    unattended: confirm
     tags: [kanban, sqlite, guardrail, dispatcher, repair]
     related_skills: [kanban-triage-stall-recovery, kanban-crash-recovery, kanban-task-pickup-diagnosis]
 ---
@@ -60,6 +61,7 @@ conn.close()
 
 - **promote 卡死的 triage 不要用 promote_task 或 kanban_unblock**——两者都拒收 triage，白费调用；唯一正规出口是 `specify_triage_task`（triage→todo 一步完成，随后 recompute_ready 自动把无 parent 卡翻到 ready，并落 `specified` 审计事件）。
 - **orchestrator 自建的路由/分解卡在 triage 会卡死全部子卡**——卡创建者填的是 orchestrator 自己，在 TUI 会话中没有任何 dispatcher 会来拾取它，于是它永远停在 triage，子任务因 parent 未完成全部停在 todo。此时 `kanban_unblock`（只收 blocked）、`kanban_block`（只收 running/ready）、`kanban_complete`（对非 running 的已存在卡可能报 unknown id）三条工具路都走不通。恢复步骤：① `specify_triage_task(conn, tid, author="orchestrator")` 把父卡从 triage 出口到 todo→ready；② 对每个子卡 `promote_task(conn, tid, actor="orchestrator", force=True)` 强制提升（子卡报 unsatisfied parent 是预期，force 即过）；③ 裸 `sqlite3 SELECT` 回读验证每张卡状态。注意：只 force 那些无依赖或依赖已完成的子卡——绝不要 force 一个仍被 parent 门控的综合/集成卡（见 kanban-orchestrator 的对应 pitfall）。
+- **重试不是重放，是带重新验证的新尝试（2026-12-24 增 v1.2.0，AgentTeams R3 CAS 纪律融合）**——guarded 写入遇拒绝/冲突重试时，每次尝试前必须重新读当前状态（裸 sqlite3 SELECT 即可）再决定写什么；被拒后旧 payload 与预期版本一起作废，禁止原样重发。更硬一条：重试前重查目标是否已转终态/取消态——绝不把写入 rebase 到已取消的决定之上（上游铁律「Never rebase a submission onto that decision after a 409」，sync.py @agentscope-ai/AgentTeams@9e809fff，delta 窗 +192/-24 最大加固线；每次 CAS 尝试重查原 assignment 防 rebase 到取消态）。本机对应：`complete_task(force=True)` 前先核卡仍 running 且旧 worker 已死，避免对已终态卡重放写触发 guard。
 - **tasks 表无 `updated_at` 列**——UPDATE 带它必报 `no such column` 且写入未生效，易误判为已修复。
 - **每个连接独立认证**——connect() 之后自己另开 `sqlite3.connect()` 的新连接照样被拦；一个脚本里统一用同一个认证连接。
 - **写脚本走文件再执行，不内联**——多行 Python 内联 terminal 会被命令护栏拦截且不区分内容正当性。

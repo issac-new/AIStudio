@@ -32,6 +32,9 @@ mitre_attack:
 - T1082
 - T1083
 - T1055
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Detecting Process Hollowing Technique

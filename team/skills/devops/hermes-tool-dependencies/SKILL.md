@@ -178,6 +178,9 @@ load-bearing line; do not delete it.
   target venv's site-packages means the dep was never installed there. Shared
   conda/base envs add a second layer (distribution nspkg pins locking old
   protobuf etc.); a dedicated venv per heavyweight tool is the only clean channel.
+  The same masking bites version/metadata READS: a venv version probe run under
+  injected PYTHONPATH resolves the stale dep and reports the old version — an
+  upgrade then reads as not-landed. Probe with `env -u PYTHONPATH` too.
 - **A clean venv can still resolve unpinned upstream deps to broken versions —
   pin from the call-site signature, not version guessing.** When a freshly
   installed tool fails on import, check the resolved version of the failing

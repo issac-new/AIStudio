@@ -6,6 +6,7 @@ author: Hermes Agent (inspired by Cybermes business-logic skills)
 license: Apache-2.0
 metadata:
   hermes:
+    unattended: confirm
     tags: [business-logic, idor, bola, race-condition, price-tampering, workflow-bypass]
     source: "https://github.com/Zyrexnn/Cybermes/tree/main/skills"
 ---

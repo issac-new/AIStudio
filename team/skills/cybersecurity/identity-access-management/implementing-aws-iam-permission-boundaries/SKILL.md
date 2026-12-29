@@ -25,6 +25,9 @@ mitre_attack:
 - T1556
 - T1098
 - T1078.004
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Implementing AWS IAM Permission Boundaries

@@ -5,6 +5,7 @@ description: "委托融合卡收尾后 orchestrator 侧设计文档对账：双�
 version: 1.1.0
 metadata:
   hermes:
+    unattended: ok
     tags: [orchestrator, documentation, docsync, fusion]
 ---
 

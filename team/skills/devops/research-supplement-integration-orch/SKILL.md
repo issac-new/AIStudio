@@ -2,6 +2,9 @@
 name: research-supplement-integration-orch
 description: Use when 报告交付后用户追加调研素材：判性/归档/通读/批次笔记/定向融入/分段 lint 六步。
 tags: [research, supplement, report-patch, orchestrator]
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # 补充批次融合（报告交付后用户追加素材）— orchestrator 侧程序

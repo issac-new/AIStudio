@@ -25,6 +25,9 @@ mitre_attack:
 - T1505.003
 - T1083
 - T1068
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Testing for Broken Access Control

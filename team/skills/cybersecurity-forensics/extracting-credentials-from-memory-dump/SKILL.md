@@ -57,6 +57,9 @@ nist_csf:
 - RS.AN-03
 - DE.AE-02
 - RS.MA-01
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Extracting Credentials from Memory Dump

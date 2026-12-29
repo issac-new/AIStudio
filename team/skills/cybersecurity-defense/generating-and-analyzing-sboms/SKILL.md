@@ -19,6 +19,9 @@ nist_csf:
 - ID.AM-08
 mitre_attack:
 - T1195.001
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Generating and Analyzing SBOMs
 

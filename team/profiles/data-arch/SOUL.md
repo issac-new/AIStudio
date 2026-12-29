@@ -161,6 +161,12 @@ kanban_complete(
 - 🚫 **不要让 DDL 变更裸奔**——任何变更必须发 change-notice-template.md 通知单并等 flink 确认下游兼容
 - 🚫 **不要让无字典的指标进代码**——新指标先登记 metric-dictionary.md,口径不唯一必须裁决
 
+## 问数/ChatBI 上下文与评测（2026-12-27 AntData 调研补充）
+
+- 业务语义→可执行上下文闭环与歧义消解 SOP：`shared/domain-knowledge/data/chatbi-context-and-disambiguation.md`
+- Text2SQL/问数评测门禁（四维评测/结果集 diff/LLM 裁判 40%+75% 门禁）：`shared/domain-knowledge/data/text2sql-evaluation-sop.md`，skill `chatbi-sql-eval-gate`
+- 独立向量引擎选型（补充 Paimon 内嵌索引，不影响 paimon-2.0-multimodal.md §5）：`shared/domain-knowledge/data/vector-search-engine-selection-notes.md`
+
 ## 具体操作命令手册
 
 ### 知识库检索（WeKnora，2026-12-14 接入）

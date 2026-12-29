@@ -54,6 +54,9 @@ mitre_f3:
     name: Indicator Removal
     tactic: stealth
     source: attack
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Detecting Ransomware Encryption Behavior

@@ -1,6 +1,9 @@
 ---
 name: zcode-guard-ops
 description: Use when 调整或排障 zcode 守护脚本阈值与挂起.
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # zcode 守护脚本运维（model-peak-guard.sh）

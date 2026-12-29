@@ -5,6 +5,7 @@ version: 1.0.0
 platforms: [linux, macos]
 metadata:
   hermes:
+    unattended: ok
     tags: [rd, analyze, research, knowledge]
     related_skills: [verify-prd, rd-clarify, rd-decompose]
 ---

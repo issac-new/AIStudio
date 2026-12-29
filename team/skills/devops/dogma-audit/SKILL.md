@@ -4,6 +4,7 @@ description: "Use when auditing fusion outputs for dogmatism."
 version: 1.0.0
 metadata:
   hermes:
+    unattended: ok
     tags: [dogma-audit, fusion-quality, blue-team, four-symptoms]
     related_skills: [fusion-output-quality-gates, design-doc-feynman-craft, cot-leakage-audit]
 ---

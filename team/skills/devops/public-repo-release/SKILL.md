@@ -4,6 +4,7 @@ description: "Safe public GitHub release of local agent team assets"
 version: 1.3.0
 metadata:
   hermes:
+    unattended: confirm
     tags: [devops, github, publishing, privacy, release]
     related_skills: [shared-workspace-git-commit, github]
 ---

@@ -2,6 +2,9 @@
 name: hermes-moa-configuration
 version: 1.5.0
 description: "Configure Hermes MoA. Use for /moa or multi-model teams."
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Hermes MoA Configuration

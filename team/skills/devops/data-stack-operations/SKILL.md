@@ -1,9 +1,10 @@
 ---
 name: data-stack-operations
 description: "Use for data 栈(Flink/Paimon/Fluss/MinIO)运维与排障。"
-version: 1.5.0
+version: 1.6.0
 metadata:
   hermes:
+    unattended: confirm
     tags: [data, docker, flink, paimon, fluss, minio, ops]
     related_skills: [scale-adaptive-routing, hermes-docker-sandbox]
 ---
@@ -144,6 +145,33 @@ pipeline sink 路径因 connector 内嵌 Paimon SDK 2.0.0 与栈内 2.1.0 双份
     常驻小容器（60s 循环重申+daemon 重启自愈，VM sysctl 重启即重置）；BE 启动脚本的 swap 检查
     在 LinuxVM 结构性不可过（VM 自带 swap）→ `SKIP_CHECK_ULIMIT=true` + 书面风险确认
     （max_map_count 由 setter 守护、nofile 起来后单独补验）
+20. **sql-client.sh -f 语句失败仍 EXIT=0——成败判定必须解析输出文本**（2026-12-26 灰度门重建
+    <card-id> 实测）：语句抛 SqlValidatorException 后进程照常退出 0，按退出码判过=假绿。
+    正解：grep 输出 `[ERROR]`/`Could not execute`/`SqlValidatorException`/`ValidationException`。
+    连带两个解析事实：①TABLEAU 结果框顶边线会粘连上一 echo 行尾（非独立行），按「行尾 +-+ 边界」
+    判定；框内表头与数据行之间还有一条中间分隔边线——按边线切段，段0=表头段1=数据。
+    ②无 `USE CATALOG` 的独立会话里两段名 `db.table` 首段被解析成 catalog 名
+    （Object '<db>' not found）——跨文件读回一律三段名 `catalog.db.table`（坑 6/10 的跨文件变体）。
+    正本实现：`~/lab/data-stack/regression/fluss/fluss_regression.py`（灰度门重建版）
+
+21. **宿主维护窗与观察窗并发=试点消失案（2026-12-26 <card-id> 全程实测）**：
+    P0 迁移 Docker.raw 外置→用户侧维护迁回→观察窗目录被删，三重操作同窗叠加。处置纪律：
+    ①「daemon 全新 0 镜像」先查 `settings-store.json DataFolder` 是否被改指+数据目录是否新建，
+    别急着 rebuild——raw 完好时改回 DataFolder 重启即全量回归（本次 21 镜像/24 容器全回，
+    停机容器 /tmp 数据可用 run_pilot.sh collect 只读抢救）；②Docker Desktop 的
+    `.文件名.随机串` 隐藏大文件=rsync 传输中的部分文件，`rm -rf` 目标目录前先 pgrep rsync
+    确认无在途维护拷贝（本次误杀用户侧 rsync 25% 进度，已上报）；③容器化观察窗的代码树
+    每次 start 都 docker cp 进容器=免费的容器侧全量备份，宿主持久树被删时可从停机容器
+    docker cp 还原；④watchdog 等 launchd 引用脚本树，树删后每 30min exit 127 空转，
+    处置后 bootout，重开窗前再 bootstrap
+
+22. **POC 镜像重建三坑+配方找回（2026-12-27 <card-id> run-5 实测）**：flink-agents 0.4.0 试点镜像（flink-agents-poc:0.4.0）随外置 raw 丢失后重建——
+    ①原 Dockerfile 丢失时从**会话存档找回逐字配方**：profile `sessions/request_dump_*.json` 内嵌当年 heredoc 全文（构建命令在 `logs/process-results/proc_*.json`），不要盲写；
+    ②fallback no-deps 分支缺 apache-flink 声明依赖（ruamel.yaml 首爆于 flink-conf 解析）；
+    ③**apache-beam 必装**：pyflink 1.20 `get_execution_environment()` 即 import `pyflink.fn_execution.beam`（startup_loopback_server），0.3.0 时代「beam unused」注释不适用 env boot 路径；pin 从 apache-flink sdist PKG-INFO 实取（beam>=2.43,<2.49 / pyarrow>=5,<21），不凭记忆；
+    ④flink-python bootstrap fork 字面量 `python` → `/usr/local/bin/python` 符号链接 venv 解释器；
+    ⑤PyPI 直连慢（50kB/s）时注入镜像通道（ENV PIP_INDEX_URL=清华）仅动传输不动 pin，重建后 `pip freeze` 对表验收；
+    ⑥重建镜像必须先跑 test-degrade 冒烟（零 token 验降级链行为等价）再上正式段。
 
 ## 镜像拉取通道
 
@@ -170,6 +198,68 @@ pipeline sink 路径因 connector 内嵌 Paimon SDK 2.0.0 与栈内 2.1.0 双份
 - SR connector 官方另有 `flink-connector-starrocks-2.x` 独立制品线（Flink 2.0-2.3，
   官方 README 支持矩阵）——生态组件的 2.x 支持以官方 README/maven/Docker Hub tags
   三源实证，不凭 connector 版本串后缀（`_flink-1.20`）断言无 2.x 变体
+
+## 指标与统计口径纪律（跨源核对通用节，AgenticOps 合集 2026-12-27）
+
+> 变更记录：v1.5.0 → v1.6.0（2026-12-27，AgenticOps 合集收缩吸收与同源引用落地，卡 <card-id>）。
+
+> 来源：阿里云云原生 AgenticOps 合集（2026-12-27 融合，mid 2247588825 / 2247589458）。
+> 适用面说明：本节按裁决矩阵指定落在本技能，但口径校准、窗口边界与计数器三口径同样服务集群 sqlite/成本/任务统计脚本与跨源引用。本节只管统计读数与口径规则；Flink/Paimon 组件操作仍按上文坑清单与版本锁定文件执行。相关连接：`kanban-board-db-inspection`、`llm-usage-cost-audit`、`operational-status-reporting`。默认行为变更：无（只读判读规范）。
+
+### 口径校准四件套（M9458-1）
+
+- **M9458-1 口径校准四件套**：跨数据源或跨团队比较数字前，先核对一致四项再分析（原文 `2247589458` L53-L58）：
+  1. 统计对象：分清入口外部请求、每个环节收到的调用、内部子步骤数与单次采样。一个外部任务经过 3 个内部模块各记 1 次是 3 次内部操作，不能相加成「3 个外部任务」（参考 `2247589458` L1393 同类口径说明）。
+  2. 分子分母：错误率、命中率等比值的分子与分母必须来自同一对象范围、同一端点/任务类别、同一窗口。不把健康检查、控制接口或另一层组件的计数混进分母（L874）。
+  3. 时间边界：写清起止时刻与时区，窗口开闭区间一致；需要保留的小数秒/毫秒边界不截断；精确窗口与按整秒边界取的窗口分开记。
+  4. 原始单位：比较前统一原始单位（微秒/毫秒/纳秒、字节/KiB/token）。集群常见坑：epoch 秒（10 位）与 epoch 毫秒（13 位）混比、浮点秒与整秒 `CAST` 截断混用。
+  - 收缩：只取四项核对清单与集群通用例。
+
+#### 本节落地成色与默认行为变更（逐条）
+
+| M-id | 语义落地 | 机制落地 | 效力落地 | 默认行为变更 |
+|---|---|---|---|---|
+| M9458-1 | 是 | 未达（纯技能条款/模板，未接自动门禁或脚本） | 待首次实战坏样本检验 | 无 |
+
+### 窗口边界纪律（M9458-9）
+
+- **M9458-9 窗口边界与归一纪律**（原文 `2247589458` L632-L648、L716）：
+  1. 次数比不等于速率比：两个窗口长度不同时直接比总次数会得出虚假放大倍数。源文例子：不同时长窗口得出 236 与 6 的计数，236/6 只是次数比而非速率放大倍数（L716）。必须先按各自精确窗口秒数归一成速率（次/秒）再比。
+  2. 窗口归一：比较两侧要么用等长窗口，要么统一换算到同一速率单位并在表头注明单位。
+  3. 边界与窗口外数据单列：窗口外样本、按整秒边界取整造成的临界差异单独列示或注明，不静默并入或丢弃；前后两轮对比保持同一窗口边界口径，避免「声明行数与实况行数不一致」类口径漂移（见 `article-methodology-fusion` 计数重数教训）。多轮分析锁同一窗口的要求见 `systematic-debugging` 证据纪律节，此处不重复。
+  - 收缩：只取上述三条窗口纪律。
+
+#### 本节落地成色与默认行为变更（逐条）
+
+| M-id | 语义落地 | 机制落地 | 效力落地 | 默认行为变更 |
+|---|---|---|---|---|
+| M9458-9 | 是 | 未达（纯技能条款/模板，未接自动门禁或脚本） | 待首次实战坏样本检验 | 无 |
+
+### 三种计数口径与重置处理（M8825-8 / M9458-10）
+
+- **M8825-8 累计/窗口增量/速率三口径区分**：读任何计数指标先标明它是哪一种（原文 `2247588825` L419）：①累计计数（自启动以来累计值，当前读数本身不代表最近发生了什么）；②窗口内增量（窗口终点减起点的净新增次数）；③单位时间速率（窗口增量÷窗口秒数）。两个禁用：禁止把累计计数当每分钟次数；禁止用生命周期平均值（累计值÷进程运行时长）替代异常窗口分析。集群实例：cc-switch 累计 token 数、容器网络累计字节、任务累计重试次数。
+
+- **M9458-10 累计计数器增量算法与重置处理**：计算窗口增量遵守三条（`2247589458` L1393、L646）：①在**同一标签序列、明确时间边界**内取 `end - start` 算增量，速率 = 增量 ÷ 精确窗口秒数；禁止用两个窗口的均值相减冒充新增量，也不把采样周期当事件周期。②**重置处理**：发现当前值小于起点值、进程重启或启动时间变化时，不得跨重置点硬减出负数；按重置点分段计算正增量再累加，或在 SQL/查询中使用支持 reset 校正的增量函数。③标签序列在窗口内变化（如新实例标签替换旧标签）时先按相同标签分组后再汇总，不把不同标签序列直接相减。
+  - 本小节三条计数项分工：M8825-8 管口径辨认与两个禁用，M9458-10 管增量公式与重置算法，互不替代。
+
+#### 本节落地成色与默认行为变更（逐条）
+
+| M-id | 语义落地 | 机制落地 | 效力落地 | 默认行为变更 |
+|---|---|---|---|---|
+| M8825-8 | 是 | 未达（纯技能条款/模板，未接自动门禁或脚本） | 待首次实战坏样本检验 | 无 |
+| M9458-10 | 是 | 未达（纯技能条款/模板，未接自动门禁或脚本） | 待首次实战坏样本检验 | 无 |
+
+## 同源等效印证引用（只加引用，不新建机制）
+
+> 本节仅为外部合集「等效印证」机制的来源对照索引，不新增、不修改任何机制规则。执行正本见「既有正本」列文件与锚点，正文口径以正本为准。成色与边界：既有机制的语义与机制面沿用各正本（本轮未改其条款）；本轮效力未重测；引用锚本轮已落盘并通过 grep 核验。默认行为变更：无。
+
+| M-id | 来源 mid | 机制摘要（裁决矩阵原文） | 既有正本文件（相对 ~/.hermes/） | 既有锚点（正本原文片段） |
+|---|---|---|---|---|
+| M8825-2 | 2247588825 | 接入后四项检查（实例可寻/指标更新/日志在/字段对应） | `skills/devops/radar-quality-control/SKILL.md` | ## 扩源流程（探针先行 + 三关 + 两复查） |
+| M8825-5 | 2247588825 | 从排查问题反推接入范围（不全量接入） | `skills/devops/radar-quality-control/SKILL.md` | ## 扩源流程（探针先行 + 三关 + 两复查） |
+| M9131-2 | 2247589131 | 成功判定显式化（200≠正确；断言规则明列） | `skills/devops/radar-quality-control/SKILL.md` | ## 原料红线（always-on） |
+| M9458-17 | 2247589458 | 数据链路四项验证（请求发生/链路可关联/数据存在/口径正确） | `skills/devops/radar-quality-control/SKILL.md` | ## 数字回查红线（报告投递前警示） |
+| M8898-1 | 2247588898 | 访问排障痛点四条+四挑战（缺一类数据少一片答案） | `skills/devops/data-stack-operations/SKILL.md` | ### 口径校准四件套（M9458-1） |
 
 ## references
 

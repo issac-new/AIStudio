@@ -4,6 +4,7 @@ version: 1.2.0
 description: "Use when 用户令完成/清零全部 kanban 阻塞卡：两库盘全量→逐张定性三分→工具层与板库差异处置。"
 metadata:
   hermes:
+    unattended: confirm
     tags: [kanban, orchestrator, blocked, disposition]
 ---
 

@@ -6,6 +6,7 @@ author: Hermes Agent (inspired by VulnClaw redteam-auth-detail-pack)
 license: MIT
 metadata:
   hermes:
+    unattended: ok
     tags: [authentication, authorization, jwt, oauth, mfa-bypass, session-security]
 ---
 

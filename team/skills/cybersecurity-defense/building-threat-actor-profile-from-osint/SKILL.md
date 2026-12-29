@@ -27,6 +27,9 @@ mitre_attack:
 - T1589
 - T1593
 - T1590
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Building Threat Actor Profile from OSINT
 

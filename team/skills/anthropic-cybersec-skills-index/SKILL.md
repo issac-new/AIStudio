@@ -9,6 +9,9 @@ domain: cybersecurity
 version: '1.0'
 author: hack-auditor (fused from mukul975/Anthropic-Cybersecurity-Skills)
 license: Apache-2.0
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Anthropic Cybersecurity Skills Index (571 new skills)

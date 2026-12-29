@@ -27,6 +27,9 @@ mitre_attack:
 - T1557
 - T1071
 - T1595
+metadata:
+  hermes:
+    unattended: confirm
 ---
 # Detecting Port Scanning with Fail2ban
 

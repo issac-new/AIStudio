@@ -35,6 +35,9 @@ mitre_attack:
 - T1195.002
 - T1608.001
 - T1554
+metadata:
+  hermes:
+    unattended: confirm
 ---
 > ⚠️ **DEPRECATED**: This skill is superseded by `detecting-typosquatting-packages` 
 > which covers npm + PyPI + crates.io with additional tools (typomania, OSSGadget, pypi-scan).

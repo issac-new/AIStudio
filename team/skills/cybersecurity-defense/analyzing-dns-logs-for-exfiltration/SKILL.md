@@ -33,6 +33,9 @@ mitre_attack:
 - T1048.003
 - T1071.004
 - T1567
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Analyzing DNS Logs for Exfiltration
 

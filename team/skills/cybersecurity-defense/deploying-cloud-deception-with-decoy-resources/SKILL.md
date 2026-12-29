@@ -39,6 +39,9 @@ mitre_attack:
 - T1580
 - T1530
 - T1619
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Deploying Cloud Deception with Decoy Resources

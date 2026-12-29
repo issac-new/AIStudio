@@ -26,6 +26,9 @@ mitre_attack:
 - T1070.004
 - T1005
 - T1006
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Analyzing Slack Space and File System Artifacts

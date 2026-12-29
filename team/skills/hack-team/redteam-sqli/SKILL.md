@@ -1,6 +1,9 @@
 ---
 name: redteam-sqli
 description: "Use when testing for SQL injection (UNION/blind/error/stacked/second-order/OOB). Ported from VulnClaw redteam-sqli-detail-pack; adds detection, graded exploitation, WAF bypass and remediation."
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # SQL 注入测试（hack-team）

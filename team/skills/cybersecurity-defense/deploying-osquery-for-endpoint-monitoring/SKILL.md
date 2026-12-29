@@ -30,6 +30,9 @@ nist_csf:
 - PR.PS-02
 - DE.CM-01
 - PR.IR-01
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Deploying Osquery for Endpoint Monitoring
 

@@ -4,6 +4,7 @@ version: 1.0.0
 description: "Use when 源码树补丁标记消失/unknown id 复现：先三态定性再动手。"
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, source-tree, patch-lifecycle, orchestrator]
 ---
 

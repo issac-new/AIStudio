@@ -4,6 +4,7 @@ description: "写/整改设计文档时讲清「什么是什么」：正面陈�
 version: 1.3.0
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, documentation, design-doc, writing]
     related_skills: [as-is-design-doc, document-writing-craft]
 ---

@@ -6,6 +6,7 @@ author: "platform-skill-miner (R2 staged proposal)"
 license: "internal"
 metadata:
   hermes:
+    unattended: ok
     tags: [auditor, failover, circuit-breaker, llmpool, reference-impl, artex]
     source: "ARTEX llmpool/pool.go:82-208 (T1§7); T4 合并报告矩阵#4; 对照夜间 ZCode 单通道定时切换"
     target_profile: hack-auditor

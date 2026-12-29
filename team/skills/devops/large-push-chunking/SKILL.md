@@ -2,6 +2,9 @@
 name: large-push-chunking
 description: "Use when git push 大历史超时(408/hung up)：测真实字节后按拓扑分块推."
 tags: [git, push, github, recovery]
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # 大体积分叉史的远端 push：分块推程序

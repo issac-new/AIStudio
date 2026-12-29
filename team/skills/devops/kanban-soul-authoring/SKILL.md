@@ -13,6 +13,7 @@ version: 1.0.0
 platforms: [macos, linux]
 metadata:
   hermes:
+    unattended: ok
     tags: [soul-design, kanban, templates, profile-setup]
     related_skills: [agent-profile-lifecycle, soul-enrichment-pipeline, agent-soul-patching]
 ---

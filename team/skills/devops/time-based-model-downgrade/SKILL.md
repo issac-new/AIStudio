@@ -12,6 +12,9 @@ triggers:
   - "cron model rotation"
   - "add kimi key"
   - "rotate api key pool"
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Time-Based Model Downgrade via Cron + Bulk Profile Switch

@@ -1,7 +1,10 @@
 ---
 name: matrix-cross-machine-collab
-version: 1.0.0
+version: 1.1.0
 description: "Use for Matrix cross-machine agent collab + loop prevention."
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Matrix 跨机协作与防死循环
@@ -77,6 +80,16 @@ description: "Use for Matrix cross-machine agent collab + loop prevention."
 6. **回收**：对端交付后**验证产出**（证伪主义，不信任自述），`kanban_complete`。
 
 **纪律**：先建看板子卡再发房间消息——看板是事实源，房间只是通讯面。建群失败（对端拒邀请/homeserver 不可达）→ `kanban_block(kind="transient")`，重试不超过 2 次。
+
+## 重试 CAS 纪律（2026-12-24 增 v1.1.0，AgentTeams R3 融合）
+
+> 上游锚：agentscope-ai/AgentTeams @9e809fff sync.py CAS/ETag 冲突纪律——「A repair is never a first push」；409 后 body 与 ETag 一起丢弃；每次 CAS 尝试都重查原 assignment 防 rebase 到取消态。
+
+跨机协作的建群/发消息/同步失败重试时，每次尝试都是**带重新验证的新尝试**，不是重放：
+
+1. 重试前重读世界状态（房间成员列表/对端在线/消息时间线）——上次 payload 与乐观预期一并作废，禁止原样重发；
+2. 绝不把重试 rebase 到已取消/已解散的对象上：对端已退群/任务已取消 → 旧 payload 不重发，重新构造新动作；
+3. 与六层防线第 6 层熔断配合：建群重试 ≤2 次（上节既有纪律）是次数界，本条是每次尝试的验证界，两界同时生效。
 
 ## 源码改动持久化（防 hermes update 冲掉）
 

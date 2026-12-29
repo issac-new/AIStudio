@@ -12,13 +12,19 @@ This repository distributes a multi-agent team configuration for Hermes Agent. E
 
 ### Version
 
-Current: **v1.1.1-team.2** (content update 2026-12-27: privacy close-out on the reissue rules, three new distribution guards; base stays hermes-agent v1.1.1; spec `docs/superpowers/specs/2026-12-26-main-privacy-surface-closeout.md`; what changed is listed right below).
+Current: **v1.1.1-team.3** (content update 2026-12-29: host-installed profiles refreshed into the public package — 770 skill files, 11 profile files, 4 shared files updated, 14 new host files taken in, per-profile third-party plugin mirrors refreshed; the inventory-watchdog stub self-heal and the retired WeChat alert legs are carried with family-context lines and the withheld team's board names excluded; spec `docs/superpowers/specs/2026-12-29-team-profile-refresh-team3.md`; what changed is listed right below). Previous: **v1.1.1-team.2** (content update 2026-12-27: privacy close-out on the reissue rules, three new distribution guards; base stays hermes-agent v1.1.1; spec `docs/superpowers/specs/2026-12-26-main-privacy-surface-closeout.md`; what changed is listed right below).
 
 Previous: **v1.1.1-team.1** (base upgrade 2026-12-26: hermes-agent v1.1.0 → v1.1.1, ekko-studio v0.8.48 → v0.8.49; never shipped in a release; spec `docs/superpowers/specs/2026-12-26-vendor-upgrade-agent-v1101-studio-v0849.md`; what changed is listed right below)
 
 Earlier: **v1.1.0-team.2** (content update 2026-12-25: host-installed profiles refreshed into the public package, ledger re-measure, absorption-ledger L061, proactive cron suggestions turned off; base stays hermes-agent v1.1.0; spec `docs/superpowers/specs/2026-12-24-team-profile-refresh.md`; what changed is listed right below). Previous line: v1.1.0-team.1 (base upgrade 2026-12-24: hermes-agent v1.0.8 → v1.1.0, so the extension counter restarts at 1; spec `docs/superpowers/specs/2026-12-24-vendor-upgrade-agent-v1100.md`). Earlier line: v1.0.8-team.3 (content update 2026-12-23: tech-components ledger full re-measure, absorption-ledger L059 and P260–P264 rows, requirements pins and the host-safe-update contract test; previous content update 2026-12-21: absorption-ledger P252 closeout row; base stays hermes-agent v1.0.8 from the 2026-12-17 upgrade that restarted the extension counter at 1; full 3-segment base tracks vendor/VENDOR.md, `-team.N` is our extension release count; truth source: [VERSION](VERSION)). Earlier line: v1.0.4-team.1.
 
-### What changed in v1.1.1-team.2 (2026-12-27)
+### What changed in v1.1.1-team.3 (2026-12-29)
+
+Content update on the same base (hermes-agent v1.1.1): host changes since the 2026-12-27 refresh are carried into the public package (spec `docs/superpowers/specs/2026-12-29-team-profile-refresh-team3.md`).
+
+- **Skills and profiles track the host.** 770 skill files, 11 profile files and 4 shared files updated; 14 new host files taken in (the four `archify` scripts, an asset-topology ingest script, a network gate script, six security knowledge entries, cold-archive and gate-watchdog references, a ledger-count verifier); per-profile third-party plugin mirrors refreshed to the host's current copies (497 updated, 109 added, 27 metadata files).
+- **Two December host evolutions in ops scripts; secrets and family context stay out.** Profile ops scripts gain the stub-skill self-heal pass (capped at 400 per run, 25 per profile); the retired WeChat alert legs now read "kept for reference, no longer sends". Twelve host lines with family context or the withheld team's board names are not carried; the domain registry and capability graph are skipped whole (their new rows are that team's entries).
+- **Two public-package rewrite lines are pinned.** In the incremental-sync and weixin-send-troubleshooting skills, lines rewritten to the public wording are kept instead of being overwritten by the host original.
 
 Content update on the same base (hermes-agent v1.1.1); specs `docs/superpowers/specs/2026-12-26-main-privacy-surface-closeout.md` and `docs/superpowers/specs/2026-12-27-post-release-followups.md`.
 

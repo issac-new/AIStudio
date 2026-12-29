@@ -1,7 +1,7 @@
 {
   "catalog_name": "langfuse",
   "repo": "https://github.com/NousResearch/hermes-official-plugins",
-  "sha": "a42a3b2208a9ea3ab20e9a48b9878ed18a51f9d2",
+  "sha": "94a700a16def7531a5f92044072a291b80978129",
   "tier": "official",
-  "installed_at": "2026-12-14T17:20:20Z"
+  "installed_at": "2026-12-29T05:05:10Z"
 }

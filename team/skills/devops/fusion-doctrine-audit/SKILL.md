@@ -5,6 +5,7 @@ version: 1.0.0
 platforms: [macos, linux]
 metadata:
   hermes:
+    unattended: ok
     tags: [fusion, dogma-audit, quality-gates, evidence-discipline]
     related_skills: [fusion-output-quality-gates, fleet-framework-introduction, shared-charter-propagation, worker-completion-independence-verification]
 ---

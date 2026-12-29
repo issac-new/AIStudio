@@ -7,6 +7,7 @@ license: MIT
 platforms: [linux, macos, windows, termux]
 metadata:
   hermes:
+    unattended: ok
     tags: [api.apikey.fan, custom-provider, image-generation, image-editing, media]
 prerequisites:
   commands: [curl]

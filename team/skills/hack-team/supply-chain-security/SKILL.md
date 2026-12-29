@@ -4,6 +4,9 @@ description: "供应链安全整合方案与能力路由。触发：SBOM 生成/
 version: 1.1.1
 author: hack-team (supply-chain integration)
 tags: [supply-chain, sbom, sca, dependency-confusion, typosquatting, incident-response]
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Supply Chain Security — 整合方案与能力路由

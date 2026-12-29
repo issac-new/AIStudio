@@ -32,6 +32,9 @@ mitre_attack:
 - T1082
 - T1083
 - T1003
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Hunting for T1098 Account Manipulation
 

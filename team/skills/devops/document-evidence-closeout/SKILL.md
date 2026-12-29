@@ -4,6 +4,7 @@ description: Use when closing multi-pass doc edits with runtime evidence.
 version: 1.0.0
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, documentation, verification, orchestrator]
     related_skills: [design-doc-sync-audit, doc-runtime-consistency]
 ---

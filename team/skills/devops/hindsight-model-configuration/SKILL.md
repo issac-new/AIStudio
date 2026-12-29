@@ -7,6 +7,7 @@ license: MIT
 platforms: [macos, linux]
 metadata:
   hermes:
+    unattended: confirm
     tags: [hindsight, memory, model-routing, local-models, cc-switch]
 ---
 

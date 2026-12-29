@@ -10,6 +10,29 @@ metadata:
 
 # Unified Nightly Loop Operations
 
+## v4.13 inventory-drift+<private-domain>-inventory 三夜连败定案（2026-12-27，卡 <card-id>）
+
+- **12-24 15:01 同步波 = 新一轮播种源**：gateway 重启窗内一波 fleet 同步把 7 个 bundled 类目
+  （apple/social-media/web/note-taking/creative/email/media）以「纯 DESCRIPTION 空壳真目录」
+  物化到 ~48 个 profile（birth/mtime 同秒指纹）。 boarded 与 off-board 都有；shared 层
+  note-taking 仍每夜重播（rule 4 每夜自愈归档，quarantine 目录三连实锤），但 profile 层
+  空壳 rule 4 管不到（它只扫 SHARED.iterdir()）→ DIRCOPIES 夜夜 51 issues。
+- **修法 = watchdog 规则 1a（profile 层空壳自愈，inventory_watchdog.py 单活副本）**：
+  计数与判旗之前先扫 profile 层纯空壳（树内无 SKILL.md）——off-board → 归档
+  `~/.hermes/skills-archive/<prof>/_stub-quarantine-<date>/`（MANIFEST 可召回）；
+  boarded → 归档后置换类目级 symlink 到 shared 农场（健康形状，count_skills followlinks
+  当轮计数即对齐——必须先自愈后计数，否则 boarded 壳修好的当夜仍报 DRIFT，顺序病实测踩过）。
+  含真实 SKILL.md 的目录=真漂移，继续 DIRCOPIES。上限：总量 400/profile 25；board 未知的
+  profile 不动（rule 2 UNSCOPED 已覆盖）。实测 fleet 清 272 个全 off-board，rc0。
+- **<private-domain> 包装器 rc 语义同步修**：base rc==0 时 <private-domain> 名字的输出行只作 info（self-heal
+  行含 profile 名，旧过滤逻辑会误判 drift rc1）；base rc 是唯一直漂判据（problems 必非零）。
+- **fixture 双极性口径**：HOME=$FX 覆盖跑真脚本（注意 /usr/bin/python3 的 yaml 在 user
+  site-packages，HOME 覆盖必须带 PYTHONPATH=/Users/<u>/Library/Python/3.9/lib/python/site-packages，
+  否则 boards 空载全 UNSCOPED 假绿）；A off-board 壳归档 / B boarded 壳换 symlink 且计数对齐 /
+  C 含 SKILL.md 的真副本仍报 DIRCOPIES / 重跑幂等静默。
+- **快照回填**：两步 rc1→rc0 + backfill 注记，NIGHT_DATE 重渲 deliver ok=True，
+  unified-loop 黄灯只剩 graph-shape:rc1（另案：data 板 <card-id> 串行无理由，非本卡范围）。
+
 ## v4.12 inventory-drift 四夜连败定案（2026-12-24，卡 <card-id>）
 
 - **fence 有 fail-open 后门**：`_current_profile_name()` 只认 `profiles/` 下的 HERMES_HOME；
@@ -70,7 +93,6 @@ metadata:
 - **render visual-check Runtime.evaluate 15s 超时**：白天机器有载时的瞬态，直接重试一次
   render 即过（12-20 实证首跑超时回滚、二跑 rc0 visual=pass）。
 - 当日补跑判色终态更新实例：两步 rc1→rc0 + backfill 注记入快照，重渲染 red0/yellow2/green11，
-  剩余黄如实指向另案（llm-waste S3 hindsight 预算，单个 bank 超过 800 条）。
 
 ## v4.9 四步连环黄灯根治（2026-12-16，用户令「修复近期夜间loop graph 任务问题，解决预览报告中存在的问题」）
 

@@ -5,6 +5,7 @@ version: 1.0.0
 platforms: [macos, linux]
 metadata:
   hermes:
+    unattended: confirm
     tags: [soul-design, patch-techniques, framework-propagation, context-to-execution, cross-profile]
     related_skills: [agent-soul-patching, soul-md-privacy-section-patching, [已移除]]
 ---

@@ -4,6 +4,7 @@ description: "上下文六层模型：规则放哪层的元决策框架（System
 version: 1.0.0
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, context-engineering, profile-design, skill-authoring, swarm-yuan-fusion]
     related_skills: [kernel-context-budget, hermes-agent-skill-authoring, harness-entropy-management]
 ---

@@ -27,6 +27,9 @@ mitre_attack:
 - T1082
 - T1083
 - T1547
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Hunting for DNS-based Persistence

@@ -39,6 +39,9 @@ mitre_attack:
 - T1082
 - T1083
 - T1048
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Hunting for Data Exfiltration Indicators

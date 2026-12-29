@@ -3,6 +3,9 @@ name: wechat-research-patch-notes-orch
 description: 核对微信调研主技能过期步骤且 orchestrator 侧需暂存实证补丁时用。
 version: 1.0.0
 tags: [research, wechat, patch-notes]
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # WeChat Research Patch Notes (orchestrator 暂存)

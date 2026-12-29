@@ -37,6 +37,9 @@ mitre_attack:
 - T1537
 - T1580
 - T1003
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Implementing AWS Macie for Data Classification

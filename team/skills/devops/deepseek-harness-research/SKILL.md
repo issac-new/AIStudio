@@ -4,6 +4,7 @@ description: "DeepSeek Harness 调研存档：Cordis 理论、七层管线、Sea
 version: 1.0.0
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, research, agent-behavior, architecture, reference]
     related_skills: [agent-harness-best-practices, pua-harness-governance, cot-leakage-audit]
 ---

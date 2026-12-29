@@ -33,6 +33,9 @@ mitre_attack:
 - T1557
 - T1071
 - T1095
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Detecting Command and Control Over DNS

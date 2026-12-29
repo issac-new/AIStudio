@@ -31,6 +31,9 @@ mitre_attack:
 - T1059
 - T1055
 - T0816
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Detecting Modbus Command Injection Attacks

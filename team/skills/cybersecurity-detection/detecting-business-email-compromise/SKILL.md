@@ -71,6 +71,9 @@ mitre_f3:
     name: Delete Relevant Emails
     tactic: stealth
     source: f3
+metadata:
+  hermes:
+    unattended: confirm
 ---
 # Detecting Business Email Compromise
 

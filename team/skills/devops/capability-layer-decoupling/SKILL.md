@@ -4,6 +4,7 @@ description: Use when 共享能力层文件含具体孩子锚定需解耦迁移�
 version: 1.0.0
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, [已移除], multi-tenant, refactoring]
 ---
 

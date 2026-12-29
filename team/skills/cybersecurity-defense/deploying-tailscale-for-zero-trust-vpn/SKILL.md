@@ -28,6 +28,9 @@ mitre_attack:
 - T1078
 - T1021
 - T1572
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Deploying Tailscale for Zero Trust VPN

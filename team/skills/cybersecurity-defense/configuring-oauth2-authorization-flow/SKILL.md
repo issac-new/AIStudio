@@ -50,6 +50,9 @@ mitre_f3:
     name: Steal Web Session Cookie
     tactic: positioning
     source: attack
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Configuring OAuth 2.0 Authorization Flow
 

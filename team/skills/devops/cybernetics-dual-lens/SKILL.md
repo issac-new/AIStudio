@@ -4,6 +4,7 @@ description: Use when designing watchdogs, gates, or rejection policies.
 version: 1.6.0
 metadata:
   hermes:
+    unattended: ok
     tags: [cybernetics, control-system, governance, design-lens]
     related_skills: [failure-mode-playbook, cognition-lattice, kanban-orchestrator]
 ---

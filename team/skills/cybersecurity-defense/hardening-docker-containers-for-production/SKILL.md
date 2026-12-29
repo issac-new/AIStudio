@@ -25,6 +25,9 @@ mitre_attack:
 - T1609
 - T1525
 - T1068
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Hardening Docker Containers for Production
 

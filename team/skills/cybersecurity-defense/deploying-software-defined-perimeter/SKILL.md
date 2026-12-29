@@ -25,6 +25,9 @@ mitre_attack:
 - T1021
 - T1046
 - T1190
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Deploying Software-Defined Perimeter

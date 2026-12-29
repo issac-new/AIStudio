@@ -27,6 +27,9 @@ mitre_attack:
 - T1557.002
 - T1021
 - T1018
+metadata:
+  hermes:
+    unattended: confirm
 ---
 # Configuring Network Segmentation with VLANs
 

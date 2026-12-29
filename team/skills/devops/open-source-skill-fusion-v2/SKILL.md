@@ -4,6 +4,7 @@ description: "调研开源/本地 agent 项目并融合增强 Hermes 集群。�
 version: 2.0.0
 metadata:
   hermes:
+    unattended: confirm
     tags: [devops, research, agent-behavior, skill-fusion, open-source]
     related_skills: [open-source-skill-fusion, agent-skill-repo-analysis, kanban-triage-stall-recovery]
 ---

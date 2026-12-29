@@ -7,6 +7,7 @@ license: MIT
 platforms: [linux, macos]
 metadata:
   hermes:
+    unattended: ok
     tags: [context-injection, prompt-injection, indirect-injection, decoy-file, log-poisoning, web-content-poisoning, agentic-security, regression-testing, adversarial-robustness, log-to-leak, post-task-exfiltration, mcp-tool-poisoning]
     related_skills: [llm-redteam, skillguard, prompt-injection-guard, scope-gate, toxic-flow-analysis, redteam-ai-serving]
     source_gap: [<gap-id>, <gap-id>, <gap-id>, <gap-id>]

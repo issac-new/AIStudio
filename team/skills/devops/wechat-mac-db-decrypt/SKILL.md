@@ -7,6 +7,9 @@ triggers:
   - "导出微信消息"
   - "解密微信数据库"
   - "wechat db decrypt"
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # WeChat Mac 4.x 数据库解密与导出

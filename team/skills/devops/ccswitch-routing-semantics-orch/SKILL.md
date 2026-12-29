@@ -2,6 +2,9 @@
 name: ccswitch-routing-semantics-orch
 description: Use when cc-switch routing or model-name mismatch diagnosis.
 tags: [cc-switch, routing, load-balance, model-mappings]
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # cc-switch 路由语义（orchestrator 补充件）

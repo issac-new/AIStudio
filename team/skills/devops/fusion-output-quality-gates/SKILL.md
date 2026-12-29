@@ -4,6 +4,7 @@ description: "融合产出的质量门禁：API 验证、环境检测、伪函�
 version: 1.0.0
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, quality, fusion, governance, blue-team]
     related_skills: [cot-leakage-audit, pua-harness-governance, open-source-skill-fusion-v2]
 ---

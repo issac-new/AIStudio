@@ -5,6 +5,7 @@ version: 1.1.0
 license: MIT
 metadata:
   hermes:
+    unattended: ok
     tags: [decision, clef, jev, adjudication, triage, guard]
     transport: local-clef
     merged_from: "jev-skill skills/jev{,-act,-documents,-eval,-triage} (MIT, (c) 2026 wuyoscar)"

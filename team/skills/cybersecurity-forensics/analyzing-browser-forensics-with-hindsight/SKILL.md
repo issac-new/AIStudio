@@ -29,6 +29,9 @@ mitre_attack:
 - T1539
 - T1555.003
 - T1185
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Analyzing Browser Forensics with Hindsight

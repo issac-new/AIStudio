@@ -5,6 +5,7 @@ version: 1.0.0
 platforms: [macos]
 metadata:
   hermes:
+    unattended: confirm
     tags: [weixin, multiplex, gateway, bank-aliases, profile-boundary]
     related_skills:
       - weixin-channel-configuration

@@ -31,6 +31,9 @@ mitre_attack:
 - T1059
 - T1595
 - T1592
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Implementing Attack Surface Management

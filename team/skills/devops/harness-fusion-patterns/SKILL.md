@@ -4,6 +4,7 @@ description: "调研吸收外部Harness(BetterHarness等)优化Hermes时的机�
 version: 1.6.0
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, research, agent-behavior, fusion, harness, governance]
     related_skills: [open-source-skill-fusion, codex-harness-patterns]
 ---

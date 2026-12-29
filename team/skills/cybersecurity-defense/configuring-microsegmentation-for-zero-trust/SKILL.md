@@ -25,6 +25,9 @@ mitre_attack:
 - T1570
 - T1046
 - T1018
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Configuring Microsegmentation for Zero Trust

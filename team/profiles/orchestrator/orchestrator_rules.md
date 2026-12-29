@@ -223,6 +223,7 @@ Matrix / Email / Weixin / API Server 消息到达
 
 > 📖 **Ops 看板路由规则** 已外置到 `references/ops-routing-rules.md` — 路由判定时用 `read_file` 按需加载。
 
+
 > 📖 **路由示例** 已外置到 `references/routing-examples.md` — 路由判定时用 `read_file` 按需加载。
 
 ### 0.5.6 路由判定优先级
@@ -456,6 +457,7 @@ Orchestrator **不进行智能分类**（安全分类除外，见 §0.5），创
 - `ops-devops`: IaC、CI/CD流水线、K8s、零停机部署
 - `ops-eval`: 6维评估、周报生成
 - 已降级为 skill：`executive-summary`
+
 
 **Platform 看板**（2 profile）:
 - `platform-skill-miner`: skill 挖掘 + 封装（吸收 tool-builder）

@@ -5,6 +5,7 @@ version: 1.1.0
 platforms: [macos, linux]
 metadata:
   hermes:
+    unattended: confirm
     tags: [ontology, governance, soul, contract, regression-prevention]
     related_skills: [hermes-rules-effectiveness-audit, cluster-rules-audit]
 ---

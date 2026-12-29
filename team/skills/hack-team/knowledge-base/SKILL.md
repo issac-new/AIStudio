@@ -13,6 +13,7 @@ is_broad_knowledge: true
 aliases: [kb, 知识库, fact-graph, 分层事实图, field-journal, 经验写回, 同族迁移, isomorphism-transfer]
 metadata:
   hermes:
+    unattended: confirm
     tags: [knowledge-base, fact-graph, field-journal, write-back, isomorphism-transfer, layered-index]
     sources:
       - "sapper-v2（github.com/N1nEmAn/sapper-v2，MIT）README §2 History 三层 + §5 Isomorphism transfer——按模式自写，未 vendor 正文"

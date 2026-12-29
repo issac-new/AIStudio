@@ -28,7 +28,28 @@
 |---|---|---|
 | `cli` | 目标工具自带 `mcp add` 类命令 | shell 出去执行，继承它自己的合并/校验规则（claude/codex/kimi 等） |
 | `json` | 配置文件路径与 schema 均已确证 | 深合并单条 entry，永不 clobber 文件其余部分（cursor/copilot/cline 等 10 种） |
-| `manual` | 路径或格式无法权威确证（pi/hermes/vibe） | **拒绝写猜测路径，只打印可粘贴片段** |
+| `manual` | 路径或格式无法权威确证（pi/vibe 等无 add 族命令者） | **拒绝写猜测路径，只打印可粘贴片段** |
+
+> hermes 不属 manual 档：官方 `hermes mcp add/get/test/remove` 命令族可用（见 §3.1 实测配方）。
+
+## §3.1 hermes MCP 挂载配方（cli 档实测）
+
+给 profile 挂 stdio MCP server 一律走官方命令族，禁手编 `config.yaml`：
+
+```bash
+hermes mcp add <name> --command /abs/path/server.py --env KEY=value --args <server-args>
+# 探针通过后停在「Enable all tools? [Y/n/select]」，喂 Y 即全量启用
+hermes config set mcp_servers.<name>.sampling.enabled false  # 不需要 sampling 的 server 显式关（默认开）
+hermes mcp test <name>  # 终验；开着的会话自动 reconcile，无需重启
+```
+
+- **`--env` 必须放在 `--args` 之前**：`--args` 是贪婪参数，吞掉其后全部 token，env 键值对会静默混进 args 列表，server 靠默认值「跑通」更难察觉。装坏条目的修复路径 = `hermes mcp remove` 后按正确顺序重装。
+- **从代码驱动 `mcp add` 必须喂 stdin**：探针成功后停在交互确认上，stdin 无数据即静默挂死且零输出。喂 `'Y\n'`；排查挂死先 `stdin=DEVNULL` 重跑一次，让 EOF 把交互提示顶出来（出现「Cancelled」即定位卡点）。
+- **回读验证不手编**：装完只读解析配置核对 entry 形状（command/args/env/enabled/sampling），改键只用 `hermes config set`。
+- **冷启预算**：探针 connect_timeout 默认 30s；重型 venv 冷启可耗 ~20s，接近上限的 server 在 entry 加 `connect_timeout` 键。
+- **trust 键**：本机自审封装器不写（默认 full trust）；外部来源 server 需收窄权限时才显式写。
+
+## §4 host 契约单一源（P5）
 
 **裁决理由**：第三档是精髓——把「写坏用户配置」这一整类风险结构化排除。规划函数纯函数化便于单测，executor 分离。Hermes 侧对应：多 profile 配置写入、跨工具集成脚本。
 

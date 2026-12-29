@@ -30,6 +30,9 @@ mitre_attack:
 - T1110.003
 - T1003.006
 - T1552.006
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Deploying Active Directory Honeytokens

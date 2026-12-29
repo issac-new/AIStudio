@@ -6,6 +6,7 @@ author: orchestrator
 license: internal
 metadata:
   hermes:
+    unattended: ok
     tags: [action-gate, pyyaml, venv, fail-closed, incident]
 ---
 

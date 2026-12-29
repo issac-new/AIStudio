@@ -34,6 +34,9 @@ mitre_attack:
 - T1587.001
 - T1583.001
 - T1588.002
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Correlating Threat Campaigns
 

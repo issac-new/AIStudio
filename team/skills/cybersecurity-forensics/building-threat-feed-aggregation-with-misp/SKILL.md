@@ -26,6 +26,9 @@ mitre_attack:
 - T1071
 - T1105
 - T1588.001
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Building Threat Feed Aggregation with MISP
 

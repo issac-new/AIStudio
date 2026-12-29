@@ -11,6 +11,9 @@ routing:
   task_types: [recon, research]
 is_broad_knowledge: true
 aliases: [re_index, awesome-reverse-engineered, reverse-engineered, reverse-ecosystem-index, ecosystem-index]
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Reverse Ecosystem Index — 逆向生态索引（search-first 第一跳）

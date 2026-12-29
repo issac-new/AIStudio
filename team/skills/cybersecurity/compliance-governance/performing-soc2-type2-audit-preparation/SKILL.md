@@ -25,6 +25,9 @@ mitre_attack:
 - T1059
 - T1071
 - T1095
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Performing SOC 2 Type II Audit Preparation

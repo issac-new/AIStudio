@@ -2,6 +2,9 @@
 name: hermes-source-patch-persistence
 version: 2.0.0
 description: "Carry Hermes source changes as host patches through the certified-image pipeline: where to edit, how to register, what to verify, and what to check first when a feature goes missing."
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Hermes 源码改动怎样才不会被 update 冲掉
@@ -103,7 +106,7 @@ python3 ~/.hermes/patches/overlay.py verify
 
 | 结论行的形态 | 退出码 | 含义 | 下一步 |
 |---|---|---|---|
-| `OVERLAY PASS` | 0 | 树与清单一致 | 覆盖层没有丢东西。查配置层，或者清单本身有错 |
+| `OVERLAY PASS` | 0 | 树与清单一致 | 覆盖层没有丢东西。查配置层，或者清单本身有错；**症状是“行为变了”而非“文件没了”时，按换底后语义漂移处理：直接调被改函数断言行为，别只信逐字节一致** |
 | `OVERLAY FAIL`，原因行含 `drifted`、`missing`、`foreign`、`head-mismatch` | 1 | 树被别的写手动过 | 看门狗 5 分钟内会还原并复验；到 `~/.hermes/cache/overlay-drift-archive/index.jsonl` 按路径查被覆盖的内容和时间 |
 | `OVERLAY PARTIAL`，原因行是 `skipped patch …` | 2 | 有补丁在当前发行版上套不上 | 按"补丁套不上了怎么办"重导出 |
 | `SKIP checkout busy` | 3 | 更新正占着检出树 | 等更新结束，窗口内不下结论 |
@@ -132,6 +135,9 @@ python3 ~/.hermes/patches/overlay.py verify
 
 - 跑更新用 `hermes update --yes`，输出重定向到文件（`hermes update --yes > /tmp/update.log 2>&1`），不要接管道。外层进程一退出，更新器收到 SIGPIPE 会半途死亡，留下标记和半截状态。交互式运行会停在"是否还原本地改动"的提示上等人回答。
 - 验收看回执：`outcome=success`，且 `post_update.sha` 等于目标版本的提交；然后跑一次 `overlay.py verify`。
+- **更新可能以保护性回滚收尾，这不是失败。** 更新末段健康检查超时会把本地补丁栈整体 git stash、回退到干净的新底跑（补丁零丢失：源文件在树外独立存活，stash 有暂存副本），此时 fleet 处于“新底无补丁态”、看门狗下一拍会重建认证镜像自愈。判读：回执 outcome 非 success 或 verify 显示新底未认证时，先查 `~/.hermes/logs/update_receipts/` 回执和看门狗日志定性，不要以“补丁丢了”下结论。
+- **版本跳跃后重跑门禁类补丁的行为探针。** 补丁在新底上 verify 通过只保证文本贴合；若上游重构过锚点代码，补丁可能开始读不同的键或走不同的分支——典型实害：围栏补丁换底后开始读板配置里的另一个名单键，昨天放行的对象今天被 fail-closed 全量拒。对 fence/审批/写护栏这类门禁补丁，换底后逐个直接调被改函数断言真值，不要凭“昨天还好用”放行。
+- **动手重派生补丁前先看门狗是否在自愈。** verify 已认证（或正处 PARTIAL→重建中）且看门狗日志（`~/.hermes/logs/apply-source-patches.log`、`tui-patch-watchdog.log`）最新一拍是 restore/heal 活动时，说明自愈正在进行或刚完成——人工重跑管线或重派生补丁会与看门狗抢写、白费预算。先读看门狗最近活动，确认无在途自愈再动手；急的话也可以等一个看门狗周期（5 分钟）拿认证结论。
 - 带版本升级的更新结束时，树先是更新器自己储藏恢复的状态。下一拍看门狗（5 分钟内）才把它换成新发行版的认证镜像，并重启一次网关。这段时间里不要以树为准下结论。
 - 判断"是不是真在更新"，看 `~/.hermes/logs/update_receipts/` 里的回执和更新标记里的 pid 字段。不要用 `pgrep -f "hermes update"`：每个 hermes 进程的命令行里都带这串字。
 

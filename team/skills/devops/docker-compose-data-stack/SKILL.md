@@ -4,6 +4,7 @@ version: 1.1.0
 description: "实时数仓 Docker 栈(Flink/MinIO)部署排障. 触发: 数据栈运维."
 metadata:
   hermes:
+    unattended: confirm
     tags: [devops, docker, flink, data-stack, arm64, minio]
     related_skills: [design-doc-sync-audit, multi-board-team-deployment]
 ---

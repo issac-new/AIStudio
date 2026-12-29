@@ -19,6 +19,9 @@ nist_csf:
 - DE.CM-01
 mitre_attack:
 - T1556
+metadata:
+  hermes:
+    unattended: interactive
 ---
 # Deploying Honeytokens and Canarytokens
 

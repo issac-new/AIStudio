@@ -1,11 +1,12 @@
 ---
 name: prompt-injection-guard
 description: "Scan prompt/tool input for injection before executing it; sanitize third-party content before it enters model context (detect + neutralize two-way)."
-version: 1.7.0
+version: 1.5.0
 author: Hermes 融合工作队 (OpenHuman G4), platform-skill-miner
 license: MIT
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, security, prompt-injection, scanning, deterministic]
     related_skills: [codex-guardian-review, adversarial-review-lens]
 ---
@@ -13,7 +14,7 @@ metadata:
 # 确定性 Prompt Injection 扫描网（prompt-injection-guard）
 
 > 来源机制：OpenHuman `security/prompt_injection/detector.rs:525`（检测半边），Hermes 本地化适配；anthropics/commerce-agents `commerce_common/fencing.py`（净化半边），2026-09-04 融合。
-> 融合日期：2026-08-26 ｜ 更新：2026-09-04（v1.2：新增 §0 净化半边 sanitize_text.py + pi_scan --sanitize 双向模式）｜ 2026-10-06（v1.3：§9 攻击面 A1-A8 审计标签，源自 Jev 安全围栏设计文档融合，仅审计分流不改判定）｜ 2026-10-28（v1.4：§10 反 padding 逃逸三关 + content_scan 八分类映射，源自 OpenExecutive content_scan #612@f0ae974 delta 融合，<card-id>）｜ 2026-12-03（v1.5：§11 读后放行判据 + §12 自写句排除（自回声抑制），源自 OpenExecutive delta 融合 #1121@7395ea55/#1126@ea73f51e/#1117@e9594ec7，<card-id>）｜ 2026-12-06（v1.6：§13 短读不占检查预算 + §14 read_web_page 按页开过同一道门，源自 OpenExecutive delta 融合 #1212@2e9d33fe/#1161@a9031ce6，N1'' 融合批条款）｜ 2026-12-06（v1.7：§15 保存 URL 连接时重校验，源自 rakazo delta 融合 #7604@399dfcad1，发版批条款）
+> 融合日期：2026-08-26 ｜ 更新：2026-09-04（v1.2：新增 §0 净化半边 sanitize_text.py + pi_scan --sanitize 双向模式）｜ 2026-10-06（v1.3：§9 攻击面 A1-A8 审计标签，源自 Jev 安全围栏设计文档融合，仅审计分流不改判定）｜ 2026-10-28（v1.4：§10 反 padding 逃逸三关 + content_scan 八分类映射，源自 OpenExecutive content_scan #612@f0ae974 delta 融合，<card-id>）｜ 2026-12-03（v1.5：§11 读后放行判据 + §12 自写句排除（自回声抑制），源自 OpenExecutive delta 融合 #1121@7395ea55/#1126@ea73f51e/#1117@e9594ec7，<card-id>）
 
 ## When to Use
 

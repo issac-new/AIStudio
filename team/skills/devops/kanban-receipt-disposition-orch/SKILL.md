@@ -2,6 +2,9 @@
 name: kanban-receipt-disposition-orch
 description: "Use when 处置 kanban 崩溃/放弃回执噪音、代跑决定性实验、给重绑 worker 挂收口导航。"
 tags: [kanban, dispatcher, receipt, supervision, closeout]
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # 回执噪音处置与代跑收口（orch 侧增量）

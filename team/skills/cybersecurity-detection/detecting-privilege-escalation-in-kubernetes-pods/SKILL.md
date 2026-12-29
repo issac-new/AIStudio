@@ -31,6 +31,9 @@ mitre_attack:
 - T1609
 - T1525
 - T1068
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Detecting Privilege Escalation in Kubernetes Pods

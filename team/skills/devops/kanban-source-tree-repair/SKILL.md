@@ -2,6 +2,9 @@
 name: kanban-source-tree-repair
 description: "Use when kanban transitions fail from missing modules."
 tags: [kanban, dispatcher, crash, update-drift, orchestrator, hermes-source]
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Kanban 卡收尾被源码树故障阻塞时的修复

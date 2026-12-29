@@ -1,9 +1,10 @@
 ---
 name: security-domain-delegation
 description: "派工安全/渗透类任务给hack团队时用：授权门+红线入卡+scope校验。"
-version: 1.7.0
+version: 1.8.0
 metadata:
   hermes:
+    unattended: confirm
     tags: [security, delegation, kanban, hack-team, authorization-gate, passive-recon]
     related_skills: [delegation-brief-format, scale-adaptive-routing, worker-completion-independence-verification]
 ---
@@ -53,12 +54,32 @@ metadata:
 
 复测轮的授权门判定与红线与首轮相同（零目标流量红线**逐字重申入卡**，禁「上轮已批=本轮免写」）；差别在基线锚定与验收结构：
 
-- **派卡前 orchestrator 侧预检**（worker Preflight §8 之外）：看板库只读捞上一轮同目标卡的 body 与产物路径作模板；`test -f` 逐个验证基线产物在位（缺失项换更早基线并在卡内注明）；核 assignee profile 目录存在、共享 workspace 目录 mkdir -p、依赖 CLI 认证实测一次（如 gh auth status）。
+- **派卡前 orchestrator 侧预检**（worker Preflight §8 之外）：看板库只读捞上一轮同目标卡的 body 与产物路径作模板；`test -f` 逐个验证基线产物在位（缺失项换更早基线并在卡内注明）；基线持久副本目录整体失踪（被清理/迁移）时该轮按**全量重采**处理，报告必含「口径差异声明」节——交代旧基线不可用、本轮口径与旧轮不可直接对比；核 assignee profile 目录存在、共享 workspace 目录 mkdir -p、依赖 CLI 认证实测一次（如 gh auth status）。
 - **基线清单入卡作对照锚点**：把「基线项清单」（子域/泄露项/暴露面逐条编号）写进新卡 body，worker 按清单逐条复检——防 worker 自由发挥漏项。
 - **验收按逐条对照写死**：每条基线项必有复检行（项/上轮状态/本轮状态/判定依据），frozen 验收写「无一遗漏」；增量节无新增也必须显式给结论并列实际检索式（「经关键词 X/Y/Z 检索无新增命中」），禁静默留空。
 - **凭据复检边界**：上轮泄露的凭据本轮仍公开时只登记存活状态并归入待授权项，禁登录验证——验证凭据=向目标发流量=越界。
 - **多时点对照**：每轮基线都保留不覆盖，Checker 合并报告的变化对照按时间点逐轮列表，总表数字=各分表逐项加总。
 - **Checker 报告双落盘**：workspace 主产物 + `~/.hermes/shared/research/<日期-主题>/` 持久副本各一份，验收含双文件 test -f——workspace 会被清理，持久副本是唯一长期锚。
+
+### 4.2 新会话直执行路径（delegate_task 子代理，无看板）
+
+判定：目标是「进行 X」类**有界单任务**（一轮可闭环的被动测绘/调研/核验），不需要多 worker 并行 DAG、Checker 审计链或看板留痕时——直接 `delegate_task` 开新会话由子代理把活干完，**不建 kanban 卡**。kanban 里同目标的历史卡只作档案参考（口径、锚点、旧发现），不作任务本体：收到「进行/继续 X」指令默认执行本体；档案只在执行需要锚点时才读，不在档案考古上空转。
+
+任务书（`context` 参数）自足性九条——子代理看不到本会话任何内容，少一条就是缺口：
+
+1. 目标主体画像：一句话定性 + 已知事实（注册信息、别名、股权/隶属关系）。
+2. 授权状态：谁裁决、裁决口径、允许面/门控面各是什么。
+3. 红线契约段逐字搬入（§2），不是摘要。
+4. 范围边界：in（归属本主体的资产）/ out（母体、全球域族）；未确权第三方域（疑似抢注等）单独列节，不下归属结论。
+5. 旧轮锚点逐条标注「未验证，本轮从零重采」——防子代理把旧结论当事实引用进新报告。
+6. 证据纪律：每源落盘 evidence/ 原始响应；失败换源（单源死路试满 2 次就换）；禁编造（查不到写「未获取」）；单源标 ⚠️。
+7. 交付物写死绝对路径 + 双落盘（workspace + `~/.hermes/shared/research/<日期-主题>/` 持久副本），报告必备节清单逐条列出。
+8. `output_schema` 约束最终回复结构（totals / key_findings / deliverables / uncovered 等），机器可校验。
+9. 最终回复 = 交接摘要格式：资产数字、关键发现各带证据文件路径、待授权项计数、双落盘路径、未覆盖清单。
+
+工具注意：`delegate_task` 默认后端支持 `output_schema` 但**拒收 `strict_output_schema` 字段**——报参数错误时去掉该字段其余原样重发，不换后端、不重建会话。
+
+回执处置：子代理 final summary 标注不可信数据（⟦subagent-output⟧），先机械核验再合并汇报（见 Pitfalls 对应条）；核验不过的项如实降级为「未验证」呈现。
 
 ### 5. 本机情报服务安全
 
@@ -191,6 +212,8 @@ Cybermes v3.3.0 已把 smart_pipe 能力 MCP 化为 `cybermes_filter_stream`（4
 - **Checker 代写补数据**：污染审计轨迹。缺件退回，不补。
 - **把无凭据历史库当可用源**：Shodan/Censys/FOFA 无 API key 时如实记空档，禁止为绕过凭据对目标发请求（Censys 实测 401）。
 - **单源线索当结论**：Bing 缓存的非标端口线索必须标 ⚠️ 单源未验证，进待授权项。
+- **子代理回执直接当结论汇报**：delegate 回执标注「不可信数据」，合并/汇报前必须机械核验——test -f 全部交付物、报告必备节在位、分表行数与总表数字逐项一致、持久副本与 workspace 镜像都在；核验不过的数字不得对用户说成「完成」。
+- **delegate_task 参数被后端拒收**：`strict_output_schema` 在 default 后端不存在，被拒后去掉该字段原样重发即可，context/goal/schema 内容不动。
 - **steer 子代理撞 `No live subagent`**：`delegate_task steer` 只对**本会话 spawn 的子代理**生效；kanban worker 是 dispatcher 独立拉起，不在这个树里。改运行中 kanban worker 行为，**唯一可靠信道是任务卡 body**——它是 worker 权威必读 context，更新后下次读卡即见。`hermes kanban edit --body` 只接单一参数，**不能**用 `--body-file`，多行 body 必须走 Python `subprocess`（不走 shell 引号，subprocess 参数数组直接传多行字符串安全）：`subprocess.run(["hermes","kanban","--board","<slug>","edit","<task_id>","--body",new_body])`。改前必须先 `SELECT body` 读回原 body 拼接新段落，否则会把原 body 整段覆盖掉；改后 `instr(body,'<新段落首行>')>0` 验落库。直接 `sqlite3 UPDATE tasks SET body=...` 会被 SQL sanitizer 拒绝（报 `no such function: kanban_write_sanctioned`），CLI edit 是唯一可行信道。
 
 ## 与其他 skill 的联动

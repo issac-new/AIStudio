@@ -2,6 +2,9 @@
 name: macos-launchd-resident-service-ops-orch
 description: Use when 网关会话启停 launchd 服务被守卫拦或恢复被巡检看守的服务：判定粒度与修复件纪律。
 tags: [launchd, macos, ops, resident-service, gateway-guard]
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # macOS launchd 常驻服务启停 — orchestrator 侧实测增量

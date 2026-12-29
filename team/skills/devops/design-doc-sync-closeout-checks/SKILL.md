@@ -4,6 +4,7 @@ version: 1.0.0
 description: "设计文档同步收尾三查：行内双写精确计数/gap节日期序列/跨仓commit互链。"
 metadata:
   hermes:
+    unattended: ok
     tags: [orchestrator, documentation, docsync, verification]
     related_skills: [design-doc-sync-audit, design-doc-sync-audit-orch, doc-runtime-consistency]
 ---

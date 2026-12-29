@@ -4,6 +4,7 @@ description: "Use when Paimon 多模态类型 Flink SQL 写法/验证报 ParseEx
 version: 1.0.0
 metadata:
   hermes:
+    unattended: ok
     tags: [paimon, flink, sql, vector, blob, data-evolution]
     related_skills: [docker-compose-data-stack, data-stack-operations]
 ---

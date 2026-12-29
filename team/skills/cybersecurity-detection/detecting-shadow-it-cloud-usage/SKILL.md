@@ -26,6 +26,9 @@ mitre_attack:
 - T1526
 - T1078.004
 - T1213
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Detecting Shadow IT Cloud Usage

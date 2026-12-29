@@ -19,6 +19,9 @@ nist_csf:
 - DE.CM-01
 mitre_attack:
 - T1059
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Fleet Hunting with Velociraptor
 

@@ -14,6 +14,7 @@ is_broad_knowledge: false
 aliases: [js-reverse, js加密参数, 签名逆向, sign参数, 前端加密, api-security, graphql-security, 路由穷举, 路由表穷举]
 metadata:
   hermes:
+    unattended: confirm
     tags: [web, js-reverse, crypto-params, api-security, graphql, idor, anonymous-access, artex, wave2]
     source: "模式参考 S3 reverse-skill (github.com/zhaoxuya520/reverse-skill) skills/js-reverse + skills/api-security——按模式自写，禁 vendor 正文（FUSION-DOSSIER 2026-11-01 §五/§七）；ARTEX 三条来自同档案 §二.8"
     target_profile: hack-exploit

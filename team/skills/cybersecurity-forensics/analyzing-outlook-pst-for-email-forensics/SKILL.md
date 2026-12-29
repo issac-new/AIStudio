@@ -33,6 +33,9 @@ mitre_attack:
 - T1114.001
 - T1564.008
 - T1070.008
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Analyzing Outlook PST for Email Forensics

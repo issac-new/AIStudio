@@ -28,6 +28,9 @@ mitre_attack:
 - T1547.009
 - T1204.002
 - T1059.001
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Analyzing LNK File and Jump List Artifacts

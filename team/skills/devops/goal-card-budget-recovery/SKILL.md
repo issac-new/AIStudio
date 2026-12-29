@@ -1,9 +1,10 @@
 ---
 name: goal-card-budget-recovery
 description: "Use when a goal-mode kanban card dies on iteration budget."
-version: 1.0.0
+version: 1.1.0
 metadata:
   hermes:
+    unattended: confirm
     tags: [kanban, goal-mode, iteration-budget, recovery, re-dispatch]
     related_skills: [kanban-orchestrator, kanban-crash-recovery, research-subagent-orchestration, deep-research-workflow]
 ---
@@ -58,6 +59,19 @@ SELECT outcome, error FROM task_runs WHERE task_id='<id>' ORDER BY started_at DE
 3. **状态收敛矩阵 ΔP/ΔB/ΔE**：参数增量 ΔP × 业务收敛 ΔB × 环境噪声 ΔE 三维交叉——错误信息从「缺少 user_id」演变为「凭证不足」= 前向演进（合法自愈），**决不能拦截**；三零 = 空转，立即止损。
 
 数据源现成：kanban 卡 update 留痕 / session events 的 tool 调用序列。恢复决策映射：真死锁 → 本 skill 恢复包；前向演进 → 加预算续跑，不是恢复包问题。真实代价锚点：4 个 LangChain Agent A2A 互问死循环 11 天烧 $47,000（无循环检测/无成本熔断/无人工检查点三条全缺，出处见同号《12 类故障》mid 2247484791）。
+
+## 门哲学：flag / park / fail-loud，never truncate（2026-12-24 增 v1.1.0，AgentTeams Guardrails 融合）
+
+> 上游锚：agentscope-ai/AgentTeams @9e809fff quota 体系——防御门从不以「静默改变工作结果」的方式生效：超预算仅置 over_budget flag 不截断在途（flow.py:107-109、1282）；token 账只记不封顶（flow.py:85-92 注释明写 never blocks）；loop 停驻态阻断派发（constants.py:55-56 LOOP_STATUSES_BLOCKING_DISPATCH）。delta 窗 53c 实战检验，非纸面宣示。
+
+预算耗尽处置拆两个口，杀点只落在派发口：
+
+1. **在途收尾口——flag 不杀**：worker 预算烧尽但尚有已声明未执行的收尾动作（kanban_complete/kanban_comment/最后一行 LOG 落盘）时，允许其跑完再终态；禁止「到点即杀」把已落盘九成成果拦在 complete 之前。
+2. **下轮派发口——硬闸**：收尾已完成后，杀/重派决策全在本 skill 恢复包注入这个口执行（勿重复 X + 绝对路径清单 + 编号收尾清单），不在执行中途截断。
+
+判据：处置任何预算耗尽卡先问「在途是否还有已声明未执行的收尾动作」——有 → 等收尾；无 → 恢复包重派。等待原因写进 comment，防下一轮把「等收尾」误读成「卡死重派」造成重复劳动。
+
+负面发现口径（同批调研定案）：上游 quota 无 tenant 概念（`grep -ril tenant plugins/teamharness/mcp/` 零命中），隔离粒度 = Matrix 房间/project 命名空间；映射本机 = per-profile/per-board 账本隔离（kanban 每 profile 独立 state.db，天然满足）——**禁止在任何落点写「租户隔离」**。
 
 ## 相关
 

@@ -25,6 +25,9 @@ mitre_attack:
 - T1005
 - T1025
 - T1074.001
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Analyzing Windows LNK Files for Artifacts

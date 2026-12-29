@@ -2,6 +2,9 @@
 name: scanned-document-ocr
 version: 1.0.0
 description: Use when a scanned or image-only PDF needs deep reading.
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Scanned Document OCR（扫描书/文档 → 可读语料）

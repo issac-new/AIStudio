@@ -4,6 +4,7 @@ description: "Bridge design-doc chapters with explicit interface objects."
 version: 1.0.0
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, design-doc, documentation, architecture]
     related_skills: [design-doc-structure-standards, as-is-design-doc, design-doc-diagram-consistency]
 ---

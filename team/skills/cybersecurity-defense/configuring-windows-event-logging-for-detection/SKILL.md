@@ -30,6 +30,9 @@ mitre_attack:
 - T1053.005
 - T1047
 - T1543.003
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Configuring Windows Event Logging for Detection
 

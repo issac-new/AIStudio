@@ -27,6 +27,9 @@ mitre_attack:
 - T1014
 - T1547.006
 - T1564.001
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Analyzing Linux Kernel Rootkits

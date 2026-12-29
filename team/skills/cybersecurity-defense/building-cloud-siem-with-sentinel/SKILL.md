@@ -37,6 +37,9 @@ mitre_attack:
 - T1485
 - T1530
 - T1021.007
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Building Cloud SIEM with Sentinel

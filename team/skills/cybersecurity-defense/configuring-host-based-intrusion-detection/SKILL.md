@@ -31,6 +31,9 @@ mitre_attack:
 - T1547
 - T1070
 - T1055
+metadata:
+  hermes:
+    unattended: confirm
 ---
 # Configuring Host-Based Intrusion Detection
 

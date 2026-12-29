@@ -7,6 +7,7 @@ license: MIT
 platforms: [macos]
 metadata:
   hermes:
+    unattended: ok
     tags: [iMessage, SMS, messaging, macOS, Apple]
 prerequisites:
   commands: [imsg]

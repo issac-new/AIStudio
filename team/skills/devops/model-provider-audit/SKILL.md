@@ -2,6 +2,9 @@
 name: model-provider-audit
 version: 1.1.0
 description: Audit if a model/provider was ever configured across tools.
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Model/Provider Configuration Audit

@@ -5,6 +5,7 @@ version: 1.0.0
 platforms: [macos, linux]
 metadata:
   hermes:
+    unattended: ok
     tags: [skill-fusion, fde, field-to-skill, kanban, capability-compounding]
     related_skills: [open-source-skill-fusion, kanban-triage-stall-recovery, skill-library-maintenance, harness-entropy-management]
 ---

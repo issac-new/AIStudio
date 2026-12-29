@@ -25,6 +25,9 @@ mitre_attack:
 - T1059
 - T1078
 - T1021
+metadata:
+  hermes:
+    unattended: confirm
 ---
 # Performing Red Team Operations with Covenant C2
 

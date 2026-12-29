@@ -7,6 +7,7 @@ license: MIT
 platforms: [linux, macos, windows]
 metadata:
   hermes:
+    unattended: ok
     tags: [security, skill-scanner, supply-chain, prompt-injection, data-exfiltration, OWASP]
     source: "https://github.com/obielin/skillguard"
     vendored: true

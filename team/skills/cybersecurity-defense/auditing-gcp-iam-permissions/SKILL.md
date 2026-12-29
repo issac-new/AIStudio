@@ -28,6 +28,9 @@ mitre_attack:
 - T1528
 - T1548.005
 - T1580
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Auditing GCP IAM Permissions

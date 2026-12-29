@@ -4,6 +4,7 @@ description: "Use when T2/T3 卡 ready 零拾取：登记 HumanGate 授权放行
 version: 1.6.0
 metadata:
   hermes:
+    unattended: confirm
     tags: [kanban, human-gate, decision-tier, dispatch, orchestrator]
 ---
 

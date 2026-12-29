@@ -6,6 +6,7 @@ author: Hermes Agent
 license: MIT
 metadata:
   hermes:
+    unattended: ok
     tags: [security, tf04, skill-injection, persistence, mitigation, approval-gap]
     related_skills: [toxic-flow-analysis, skillguard]
 ---

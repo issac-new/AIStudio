@@ -4,6 +4,7 @@ description: Use when 深度调研存量主题。综述定位矩阵是硬验收�
 version: 1.0.0
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, research, methodology, fusion]
 ---
 

@@ -18,6 +18,9 @@ nist_csf:
 - PR.PS-01
 mitre_attack:
 - T1610
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Benchmarking Kubernetes with kube-bench
 

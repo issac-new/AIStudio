@@ -2,6 +2,9 @@
 name: weixin-complaint-triage
 description: "WeChat 'reply failed' complaint: triage by errors.log first."
 tags: [weixin, wechat, gateway, triage, errors-log, reply-generation]
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Weixin 投诉分诊：先分层，再动手

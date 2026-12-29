@@ -14,6 +14,9 @@ triggers:
   - "127.0.0.1:15721"
   - "litellm proxy hermes"
   - "proxy 管理所有 provider"
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Unify Hermes Model Providers Behind a Single Local Proxy

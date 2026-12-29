@@ -186,7 +186,7 @@ def test_provider_sync_turn_retains_to_all_write_banks():
 
     # Drain queue
     job = provider._retain_queue.get_nowait()
-    job()
+    provider._send_retain(job)
 
     assert retained_banks == ["b1", "b2"]
     assert provider._pending_retain_ops == {("b1", "op-b1"), ("b2", "op-b2")}
@@ -257,7 +257,7 @@ def test_sync_turn_never_retains_to_recall_only_banks():
     provider._register_atexit = MagicMock()
 
     provider.sync_turn("User message", "Assistant reply", session_id="s1")
-    provider._retain_queue.get_nowait()()
+    provider._send_retain(provider._retain_queue.get_nowait())
 
     assert retained_banks == ["primary", "shared"]
 
@@ -335,7 +335,7 @@ def test_turn_retain_continues_past_a_failing_extra_bank(caplog):
 
     provider.sync_turn("User message", "Assistant reply", session_id="s1")
     with caplog.at_level(logging.WARNING):
-        provider._retain_queue.get_nowait()()
+        provider._send_retain(provider._retain_queue.get_nowait())
 
     assert written == ["primary", "broken", "shared"]
     assert "skipping bank broken" in caplog.text
@@ -347,7 +347,7 @@ def test_turn_retain_raises_when_the_primary_fails_before_touching_extra_banks()
 
     provider.sync_turn("User message", "Assistant reply", session_id="s1")
     with pytest.raises(RuntimeError, match="primary unavailable"):
-        provider._retain_queue.get_nowait()()
+        provider._send_retain(provider._retain_queue.get_nowait())
     assert written == ["primary"]
 
 
@@ -611,6 +611,41 @@ def test_builtin_memory_writes_reach_every_write_bank():
     written = _fake_retain(provider, failing=set())
 
     provider.on_memory_write("add", "memory", "Deploys go through Fly.io")
-    provider._retain_queue.get_nowait()()
+    provider._send_retain(provider._retain_queue.get_nowait())
 
     assert written == ["primary", "shared"]
+
+
+def _recalled_max_tokens(cfg: dict) -> dict:
+    provider = _provider_with(cfg)
+    provider._apply_recall_settings(cfg)
+    seen = {}
+
+    class _Client:
+        async def arecall(self, bank_id, **kwargs):
+            seen[bank_id] = kwargs["max_tokens"]
+            return SimpleNamespace(results=[])
+
+    provider._run_hindsight_operation = lambda op: asyncio.run(op(_Client()))
+    provider._recall("query")
+    return seen
+
+
+def test_every_bank_gets_the_full_token_budget_by_default():
+    cfg = {"bank_id": "primary", "recall_additional_banks": ["a", "b"], "recall_max_tokens": 900}
+    assert _recalled_max_tokens(cfg) == {"primary": 900, "a": 900, "b": 900}
+
+
+def test_split_mode_divides_the_token_budget_across_the_banks():
+    cfg = {
+        "bank_id": "primary",
+        "recall_additional_banks": ["a", "b"],
+        "recall_max_tokens": 900,
+        "recall_max_tokens_mode": "split",
+    }
+    assert _recalled_max_tokens(cfg) == {"primary": 300, "a": 300, "b": 300}
+
+
+def test_split_mode_with_one_bank_keeps_the_whole_budget():
+    cfg = {"bank_id": "primary", "recall_max_tokens": 900, "recall_max_tokens_mode": "split"}
+    assert _recalled_max_tokens(cfg) == {"primary": 900}

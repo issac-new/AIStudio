@@ -27,6 +27,9 @@ mitre_attack:
 - T1583.001
 - T1105
 - T1566.002
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Building IOC Defanging and Sharing Pipeline
 

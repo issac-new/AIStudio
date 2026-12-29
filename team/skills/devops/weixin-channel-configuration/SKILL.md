@@ -5,6 +5,7 @@ version: 1.0.0
 platforms: [macos]
 metadata:
   hermes:
+    unattended: confirm
     tags: [gateway, weixin, wechat, ilink, multiplex, profile-env, troubleshooting]
     related_skills:
       - gateway-platform-management

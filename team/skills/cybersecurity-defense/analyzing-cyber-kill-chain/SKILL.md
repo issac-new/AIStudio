@@ -32,6 +32,9 @@ mitre_attack:
 - T1547.001
 - T1071.001
 - T1486
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Analyzing Cyber Kill Chain
 

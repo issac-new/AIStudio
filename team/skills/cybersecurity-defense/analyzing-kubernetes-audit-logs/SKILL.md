@@ -29,6 +29,9 @@ mitre_attack:
 - T1613
 - T1078
 - T1552.007
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Analyzing Kubernetes Audit Logs

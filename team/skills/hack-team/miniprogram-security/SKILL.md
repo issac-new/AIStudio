@@ -14,6 +14,7 @@ is_broad_knowledge: false
 aliases: [小程序安全, 微信小程序, wxapkg, 小程序越权, 云函数未授权, miniapp-security, weapp, 小程序支付篡改]
 metadata:
   hermes:
+    unattended: interactive
     tags: [miniprogram, weixin, wxapkg, wxcloud, openid, payment-tamper, rich-text-xss, src-hunt]
     source: "融合自 zhaji2333/CkSKILLS (MIT, 2026-11-09) .agents/skills/miniprogram-security/SKILL.md（198 行）全文直搬"
     related_skills: [android-apk-hunt, wih-secret-hunter, js-api-reverse, redteam-auth, redteam-xss, business-logic-vulnerabilities, llm-redteam, hunt-clueboard, src-report-gate, scope-gate]

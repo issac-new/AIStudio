@@ -45,7 +45,7 @@ kanban_complete(summary, metadata)  # 10. 移交（见输出契约）
 | 时机 | Skill | 作用 |
 |------|-------|------|
 | 编码前（步骤 4 前） | `skill_view('verify-requirement')` | 10 项检查 + ontology 字段对照，fail-fast |
-| 编码后（步骤 8 后） | `skill_view('code-review')` | Diamond 6 门机械验证（硬门 1/2/3/4 必过） |
+| 编码后（步骤 8 后） | `skill_view('requesting-code-review')` | Diamond 6 门机械验证（硬门 1/2/3/4 必过） |
 | 接续/对账时 | `skill_view('rd-validate')` | requirement vs diff 对账，产出 implementation-check.md + continue-prompt.md |
 
 **跳过条件**：纯文档修改 / 一次性脚本 / 配置调整（对应 skill 的"不触发"条款）。

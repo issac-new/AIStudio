@@ -4,6 +4,7 @@ description: "Use when auditing installed CLI tools or package drift."
 version: 1.0.0
 metadata:
   hermes:
+    unattended: ok
     tags: [tools, inventory, brew, npm, entropy, baseline]
     related_skills: [skill-board-scoping, harness-entropy-management, hermes-disk-slimming, macos-security-tool-install]
 ---

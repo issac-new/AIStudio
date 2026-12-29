@@ -5,6 +5,7 @@ version: 1.1.0
 platforms: [linux, macos]
 metadata:
   hermes:
+    unattended: ok
     tags: [coding, requirement, verify, fail-fast, quality-gate]
     related_skills: [verify-prd, code-review, release-plan, worker-completion-independence-verification]
 ---

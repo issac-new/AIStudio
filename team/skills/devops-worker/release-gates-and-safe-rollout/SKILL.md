@@ -6,6 +6,7 @@ author: Hermes Agent (Google SRE Workbook / DORA distilled)
 platforms: [linux, macos]
 metadata:
   hermes:
+    unattended: ok
     tags: [deployment, sre, canary, error-budget, fail-closed, worker-deployer]
     related_skills: [kanban-handoff-contract]
 ---

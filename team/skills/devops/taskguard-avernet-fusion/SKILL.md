@@ -5,6 +5,7 @@ version: 1.0.0
 platforms: [macos]
 metadata:
   hermes:
+    unattended: confirm
     tags: [devops, workflow-engine, avernet, mcp, skill-fusion]
     related_skills: [open-source-skill-fusion-v2, native-mcp, orchestrator-cli-reference]
 ---

@@ -10,6 +10,9 @@ triggers:
   - "profile .env empty keys"
 version: 1.0.0
 platforms: [macos, linux]
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Hermes Env-Perspective Diagnostics

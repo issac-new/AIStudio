@@ -28,6 +28,9 @@ mitre_attack:
 - T1021.007
 - T1098.003
 - T1528
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Detecting Azure Lateral Movement

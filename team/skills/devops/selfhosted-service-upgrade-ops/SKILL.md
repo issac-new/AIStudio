@@ -6,6 +6,7 @@ author: Hermes Agent (orchestrator)
 platforms: [macos]
 metadata:
   hermes:
+    unattended: ok
     tags: [upgrade, docker-compose, ghcr, version-audit, backup-rollback, selfhosted]
     related_skills: [hindsight-daemon-orch, tool-inventory-baseline, macos-launchd-resident-service-ops]
 ---

@@ -6,6 +6,9 @@ author: Hermes Agent
 license: MIT
 platforms: [macos, linux]
 tags: [cc-switch, tui, widgets, provider, usage, volcengine, kimi, bigmodel, deepseek]
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # cc-switch Integration

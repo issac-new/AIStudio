@@ -145,6 +145,29 @@ hermes kanban --board <board> assign <tid> <集合内profile>
 
 **预防**：跨板建卡用外部 profile 前，先跑判别二看集合；跨板协作的正解是子卡 body 引用父卡 ID + context_from 注入（不写 parents、不用外部 assignee），不是把 swarm profile 派进领域板。若目标 profile 确需参与，让该板网关 profile 自己领卡再委托。
 
+## 更新后围栏语义漂移分支（昨日能 spawn、今日 skipped_nonspawnable）
+
+update/换底后补丁重新贴合新发行版，围栏类补丁的锚点代码若被上游重构过，补丁可能开始读**另一个名单键**——board.json 一个字没改，昨天一直在 spawn 的 assignee 今天被 fail-closed 全量拒掉（特征：同一板 ready 队列整排 skipped_nonspawnable、网关日志聚合行里该桶计数持续上涨、非单卡个案）。判别与探测：
+
+```bash
+# 直读围栏名单实体（执法源）——两个键都要看
+cat ~/.hermes/kanban/boards/<board>/board.json     # profiles（围栏合同键）+ profile_scope（板域键）
+
+# 用 serving venv 的 python 直接探门（确定性，比翻事件流快）
+~/.hermes/installs/<install>/environments/<env>/venv/bin/python -B -c "
+import sys; sys.path.insert(0,'$HOME/.hermes/hermes-agent')
+from hermes_cli import kanban_db_dispatch as d
+from hermes_cli.profiles import normalize_profile_name
+print(d._profile_exists_fn('<board>')('<assignee>'))"   # True=门过 / False=被围栏拒
+
+# 兜底特征日志：fail-closed 配置门（kanban.dispatch_profiles）读不出 → 本家拒领全部卡
+grep -a 'dispatch_profiles cannot be resolved\|claims no cards' ~/.hermes/logs/gateway.log
+```
+
+**探测铁律：探 hermes_cli 内部谓词必须用 environments/*/venv/bin/python（serving venv），不要用裸 tools python**——裸解释器缺 ruamel 等依赖，import hermes_cli 即 ModuleNotFoundError，会诱导你误判成“环境坏了”去修 pm（白费一轮）。
+
+修法回到上一节「修复二选一」：该岗本属此板 → 往 board.json 加显式 `profiles` 授权（备份先行）；借调岗 → 改派。曾发生过的误判路径：先怀疑 pm 环境失步（`pm install` 全绿排除）、再怀疑补丁离线（其实看门狗已自愈）——**三层排查序：pm 环境 → 补丁/overlay 状态 → 板级围栏探门**，前两层的排除各一条命令、要快要廉价，把预算留给第三层的确定性探测。
+
 ## 板调度线程停摆分诊（宿主资源耗尽后的第五维）
 
 前四维全排除（落点对/状态对/watcher 在/assignee 在围栏，卡上也零 `skipped_nonspawnable` 与 `needs_decision` 事件）仍数小时零拾取时，查第五维：**该板的调度线程本身停了**。宿主盘满等资源耗尽时段，板级 dispatch 线程会卡死停摆——卡全对、队列没人管。
@@ -156,6 +179,14 @@ grep "dispatcher \[<board>\]" ~/.hermes/logs/*.log | tail -5
 ```
 
 **反直觉点**：全局 `skipped_nonspawnable` 拒绝计数在涨 ≠ 本板卡被拒——拒绝诊断事件落在**被拒卡的** task_events 上。本卡零拒绝事件、而拒绝计数上涨，说明涨的是别的板的老卡；勿把别板拒因安到本板头上，也不要据此去改本板围栏。
+
+**盘满的确定性信号链（比 spawned 行消失更早暴露，按序查）**：
+1. `df -h /System/Volumes/Data` ≥98% 可用空间见底
+2. 任意日志 grep `OperationalError: disk I/O error`（sqlite 先写失败）
+3. 每条 hermes CLI 命令挂横幅 `running with the previous dependencies after N failed syncs`（pm sync 连败）
+4. gateway.log 出现 `spawn refusals by reason={'skipped_nonspawnable': N}` / `dispatcher stuck: ready queue non-empty ... 0 workers spawned`
+
+任一命中即按盘满定性。此刻 unblock/重派/抬 `--failure-limit` 全部无效——spawn 要建会话库，盘满建不了；只有清盘到恢复线以下才解。
 
 **处置 = 等资源恢复自愈，勿动卡**：资源恢复（盘清到恢复线以下）后下一 tick 调度自愈、spawned 行重现，期间 unblock/重派全部无效且烧预算。恢复确认 = spawned 行时间戳重新前进 + ready 卡数十秒内翻 running。若资源已恢复仍长时间无 spawned 行，才升级到网关进程重启。
 

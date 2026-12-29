@@ -7,6 +7,7 @@ license: MIT
 platforms: [linux, macos, windows]
 metadata:
   hermes:
+    unattended: ok
     tags: [mcp, integration, design-contract, skill-staging, token-engineering, configuration]
     related_skills: [hermes-agent, claude-code, codex, ui-craft]
     source: "OpenDesign agent 集成层 + design-systems 数据层融合 (<card-id>)；源报告 research/opendesign-20261010/research/r2-design-systems-analysis.md 与 r3-agent-interface-analysis.md"
@@ -27,7 +28,7 @@ metadata:
 1. **MCP 薄代理分层** — MCP server 只做校验+转发，业务状态全在后台 daemon；凭据类字段在 MCP 层显式拒绝。MCP 层随时可重建而不背业务状态。→ references/integration-patterns.md §1
 2. **粘贴式 token 契约 + 四层模型** — agent 把 `:root` 整块粘贴进单一 `<style>`，没有运行时级联，所以「必填但有 fallback」是声明纪律不是可选优化；配三禁令 prompt 句。→ references/token-contract.md
 3. **技能实体拷贝 staging** — 每 run 把技能目录 dereference 拷入工作区，防 staged 树被 agent 编辑污染源；拷贝目录带源路径 hash 后缀。→ references/integration-patterns.md §2
-4. **配置写入三档策略** — cli（用目标工具自己的 add 命令）/ json（深合并已知 schema）/ **manual（未确证格式一律拒绝写猜测路径，只打印可粘贴片段）**。把「写坏用户配置」风险结构化排除。→ references/integration-patterns.md §3
+4. **配置写入三档策略** — cli（用目标工具自己的 add 命令）/ json（深合并已知 schema）/ **manual（未确证格式一律拒绝写猜测路径，只打印可粘贴片段）**。把「写坏用户配置」风险结构化排除。hermes 属 cli 档（官方 mcp add 族，实测配方与坑见 references/integration-patterns.md §3.1）→ references/integration-patterns.md §3
 5. **host 契约单一源** — 产品代码消费的宿主契约（协议常量/标记/格式）单一文件定义、多路径消费、改一条路须点名全部路径逐一回答变更是否到达。反例：OD 双 prompt 实现，修复单侧花了两个 PR 近两倍体量。→ references/integration-patterns.md §4
 6. **工具描述 token 工程** — 工具描述单职责短句；公共 fallback 语义上收写一次，省 ~150 token/会话。→ references/integration-patterns.md §5
 7. **词表防腐**（schema-as-TS + 双镜像 parity guard + C 层白名单 + ≥2 使用者晋升） — 防词表无序生长，同时留扩展阀。→ references/token-contract.md §5

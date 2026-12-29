@@ -6,6 +6,7 @@ author: Hermes Agent (orchestrator)
 platforms: [macos, linux]
 metadata:
   hermes:
+    unattended: confirm
     tags: [hindsight, fleet, audit, bank, multi-profile, daemon, cc-switch]
     related_skills: [hindsight-backend-model-config, cc-switch-provider-troubleshooting, hindsight-bank-strategy]
 ---

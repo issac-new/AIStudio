@@ -24,6 +24,9 @@ mitre_attack:
 - T1078
 - T1071
 - T1041
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Building SOC Escalation Matrix

@@ -35,6 +35,9 @@ mitre_attack:
 - T1588.001
 - T1590.005
 - T1596
+metadata:
+  hermes:
+    unattended: confirm
 ---
 # Automating IOC Enrichment
 

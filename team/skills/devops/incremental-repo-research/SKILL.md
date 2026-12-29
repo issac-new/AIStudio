@@ -4,6 +4,7 @@ description: "Use when 重复调研既往已融合的仓库：recall先行/基�
 version: 1.1.0
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, research, open-source, delta-research, gap-verification]
     related_skills: [open-source-architecture-research, open-source-skill-fusion-v2, orchestrator-profile-skill-writeback]
 ---

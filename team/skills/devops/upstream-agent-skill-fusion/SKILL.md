@@ -1,9 +1,10 @@
 ---
 name: upstream-agent-skill-fusion
 description: "融合上游 agent 工具/skill 进 Hermes：调研→裁剪安装→hermes 化→Exercised 验收。"
-version: 1.2.0
+version: 1.3.0
 metadata:
   hermes:
+    unattended: confirm
     source: archify 融合（2026-09-01）实战蒸馏；REAP 融合补强（fleet 拓扑/Resolver 注册/yaml 对账）
     tags: [devops, skill-fusion, open-source, integration]
     related_skills: [open-source-architecture-research, deep-research-workflow]
@@ -82,6 +83,16 @@ hack 看板派单前跑确定性 Resolver（`_shared/scripts/resolver_cli.py`，
 
 ### 5. PyYAML 整文件重写 profile config 后必做键集对账
 融合常需给 profile config.yaml 加段（如 MCP 注册）——`yaml.safe_dump` 整文件重写会静默洗掉注释与非常规字段且不报错。写后用**未触碰的兄弟 profile config** 对比 top-level key 集合，lost/gained 必须为空才放行；不对账发现不了，发现时已是下游故障。
+
+### 6. Python 工具/MCP 包的隔离安装与发布产物同源核验
+
+第三方 Python 工具/MCP server **禁止装进 Hermes 托管 venv 或 Homebrew 全局 Python**（依赖解析会污染主 agent 运行时）：
+
+- **独立 venv**：`uv venv --python /opt/homebrew/bin/python3.12 ~/.hermes/tools/<name>-<ver>/venv`（Homebrew Python 的 `python -m venv` 可能因 ensurepip 退出 1，换 `uv venv` 直接绕过；无需强求重建 `.pth`）。
+- **lock 当约束而非全量清单**：上游 lock 若含 torch/docling/CUDA 等重型传递依赖，核心安装用 `uv pip install -c requirements-lock.txt <wheel> pytest pytest-asyncio`，**禁 `-r` 全量安装**；浏览器/解析 extras（如 `[browser-capture]`）按需追加；测试收集若报缺 `setuptools` 等构建期包，从同一 lock 的 pin 版本补装。最后 `uv pip check` 并记录 venv 磁盘占用。
+- **浏览器按需最小装**：只需无头渲染时优先 `python -m playwright install chromium-headless-shell`（比完整 Chrome for Testing 省数百 MB）。注意上游 pytest 若用 `Path(pw.chromium.executable_path).exists()` 自检浏览器，查的是完整 Chrome 主二进制——只装 headless shell 时测试会 SKIP 但 `render="always"` 实际能跑通，判浏览器可用性以真跑 `render="always"` 冒烟为准，别为消 skip 盲目下完整 Chrome。
+- **发布产物与源码同源核验后再写 file:line**：先从 GitHub Release API 的 asset `digest` 核对 wheel SHA256，再比对 wheel 内 `.py`/数据文件与对应 tag tarball 解压文件的 SHA256（全量或按引用文件逐一 diff）——确认二者同源后，引用 tarball 的行号才代表发布包行为。若 wheel 比 git HEAD 旧，报告头同时写明 tag、commit SHA 与 wheel SHA256。
+- **Exercised 验收走干净环境**：每次运行加 `env -u PYTHONPATH -u VIRTUAL_ENV` 并显式指定工具私有状态目录环境变量（指向持久层，不落 `/tmp` 或 scratch）；MCP 验收必须真跑 stdio `initialize` + `list_tools` + 至少一个正反业务 `call_tool`，不能只看 console script 存在或 `--help` 能跑。
 
 ## Reference Files
 

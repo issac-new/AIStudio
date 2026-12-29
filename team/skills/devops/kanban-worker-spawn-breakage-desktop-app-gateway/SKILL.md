@@ -2,6 +2,9 @@
 name: kanban-worker-spawn-breakage-desktop-app-gateway
 description: Use when 桌面App网关 spawn 全炸 ModuleNotFoundError：.pth 类级修复.
 tags: [kanban, dispatcher, crash, desktop-app, hermes-update-drift]
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # 分类 4b：桌面 App 重生网关 spawn 断链

@@ -27,6 +27,9 @@ mitre_attack:
 - T1090.004
 - T1105
 - T1027
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Analyzing Cobalt Strike Beacon Configuration
 

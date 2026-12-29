@@ -7,6 +7,9 @@ description: >
   a task needs to inspect, query, or extend the semantica KG, or check
   semantica MCP tool availability/health.
 version: 1.4.0
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # semantica-runtime

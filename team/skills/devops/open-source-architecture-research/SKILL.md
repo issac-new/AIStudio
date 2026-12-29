@@ -1,9 +1,10 @@
 ---
 name: open-source-architecture-research
 description: "代码型开源仓库源码级调研。clone→分层映射→定向深读→file:line 引用。"
-version: 1.1.0
+version: 1.2.0
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, research, open-source, architecture, evidence]
     related_skills: [open-source-skill-fusion, deep-research-workflow, evidence-based-research]
 ---
@@ -75,6 +76,11 @@ agent 面向型工具（CLI/MCP 给 coding agent 用）追加三类高信号目�
 挑战 gap 分析公允性（是否夸大缺失/贬低已有能力）。FAIL 项修正后再交付。
 delegate 带 output_schema 强制结构化回执：references_checked[{claim,result,spot_evidence}]、gap_fairness、verdict。
 
+**多路后台子代理汇合纪律**：后台 `delegate_task` 的结果只在主会话**结束当前轮之后**才投递进对话。
+派出多路后台子代理后，先做不依赖它们的本机独立工作（如自己跑运行时基准、正反复核命令、读关键源码行号核对），
+做完直接结束本轮并输出一行进度状态接收投递。**禁止循环读取 `live/<deleg_id>/task-N.log` 或子代理报告路径
+轮询等待**——报告文件尚未落盘或正在写入时会读出空字节/半截 JSON，把「还没投递」误判成「子代理零产出」。
+
 ### 5. 行号引用必须 grep 定位后写入；蓝军回执写进报告头
 
 从 `sed -n '500,780p'` 这类区间 dump 里看到的代码，写报告时容易把「区间内的相对印象」当成精确行号（实例：harness2 调研中 retain 引用写成 708-710，grep 实际在 701，被蓝军抓出）。纪律：报告中每一处 file:line 引用，写入前先用 `grep -n "<符号>" <file>` 确认真实行号；从 read_file（自带 1-indexed 行号）读到的可直接引用。能力契约表述以源码强制检查为准（实例：「四字段缺一不入库」实为三字段强制、confidence 可选——all() 检查列表里没有的字段不能写成强制）。蓝军回执（PASS/FAIL 明细 + 修正记录）写进报告头部一行，交付物自带审计链。
@@ -95,6 +101,21 @@ README 是产品介绍；确定性实现藏在 prompt 模板、policy 文件、�
 
 ### 4. 报告完成 ≠ 融合执行
 用户纪律"调研先行"：调研报告交付→验收→才谈融合执行。报告里给融合候选+优先级即可，不擅自执行。
+
+### 5. 工具数量以真实入口 `list_tools` 为准，能力面还要查元分发层
+
+带多个 server 入口的仓库（如 compact MCP / full MCP / supertool / 本地文件工具 server / 静态 arsenal 目录并存）：
+
+- 先读 `pyproject.toml` 的 `[project.scripts]` 列全所有入口脚本，再对每个入口及其模式 flag（如 `--compact`/`--full`）
+  真实起 stdio MCP 跑 `initialize` + `list_tools`，记录工具数、工具名与 `inputSchema` JSON 总字节。
+- **禁止跨文件 grep `@mcp.tool` 装饰器个数或把静态目录数组相加**当运行时工具数——不同入口是互斥的，
+  静态目录还可能是 `list_tools` 之外的分发项，混算会报出一个任何真实 MCP 会话都见不到的数字。
+- `list_tools` 数量少 ≠ 能力面小：必须查元分发工具（`run_tool`/`find_tools`/registry）能否调到未列出的 specialist，
+  并检查工具是否带 `annotations`（`readOnlyHint`/`destructiveHint`）——很多自研 FastMCP server 返回的 `annotations`
+  全为 `None`，Hermes 客户端无法据此自动放行只读调用或拦截写/危险调用。
+- 宣传契约要在测试树和真机用例双向验证：凡 README 写「自动分页/自动验证/严格模式/断点恢复」，去 `tests/` 找
+  对应断言，再自跑三类反例（选择器 0 匹配、必填字段缺失、预算截断部分返回）确认退出码/状态字段/`isError`
+  的真实组合——传输层成功（`isError=False` / HTTP 200）常与业务层无结果同时出现。
 
 ## Reference Files
 

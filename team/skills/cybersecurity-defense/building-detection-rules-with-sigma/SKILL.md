@@ -38,6 +38,9 @@ mitre_attack:
 - T1055
 - T1053.005
 - T1547.001
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Building Detection Rules with Sigma
 

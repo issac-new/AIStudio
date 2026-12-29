@@ -5,6 +5,7 @@ version: 1.0.0
 platforms: [macos, linux]
 metadata:
   hermes:
+    unattended: confirm
     tags: [weixin, wechat, multi-account, delivery, push, ilink]
     related_skills:
       - weixin-send-troubleshooting

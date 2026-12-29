@@ -7,6 +7,7 @@ license: MIT
 platforms: [macos]
 metadata:
   hermes:
+    unattended: ok
     tags: [FindMy, AirTag, location, tracking, macOS, Apple]
 ---
 

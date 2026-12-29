@@ -11,6 +11,7 @@ version: 2.0.0
 platforms: [macos, linux, windows]
 metadata:
   hermes:
+    unattended: confirm
     tags: [api-server, cherry-studio, model-routes, openai-compatible, gateway, swarmstudio]
     related_skills: [swarmstudio-gateway-management, hermes-gateway-operations]
 ---

@@ -31,6 +31,9 @@ mitre_attack:
 - T1059.001
 - T1055
 - T1547.001
+metadata:
+  hermes:
+    unattended: confirm
 ---
 # Configuring Windows Defender Advanced Settings
 

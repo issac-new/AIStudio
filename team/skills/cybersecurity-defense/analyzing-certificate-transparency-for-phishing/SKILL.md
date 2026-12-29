@@ -57,6 +57,9 @@ mitre_f3:
     name: Phishing
     tactic: initial-access
     source: attack
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Analyzing Certificate Transparency for Phishing
 

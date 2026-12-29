@@ -1,7 +1,7 @@
 ---
 name: feynman-systems-autopsy
 description: "费曼式系统根因审视：重建检验找假懂层→5段解剖法→根治卡F分层派工。触发：审视系统/根因解剖/机制存在但不生效。"
-version: 1.0.0
+version: 1.0.1
 metadata:
   hermes:
     unattended: confirm
@@ -71,3 +71,20 @@ metadata:
 ## References
 
 - 实战产物样本：research/feynman-autopsy-2026/（5 解剖文档 + 总报告 + 规则依赖图 + f6-merge-mapping-v1.md 归并映射表）
+
+## 同源等效印证引用（AgenticOps 合集，只加引用不新建机制）
+
+> 变更记录：v1.0.0 → v1.0.1（2026-12-27，AgenticOps 合集收缩吸收与同源引用落地，卡 <card-id>）。
+
+> 本节仅为外部合集「等效印证」机制的来源对照索引，不新增、不修改任何机制规则。执行正本见「既有正本」列文件与锚点，正文口径以正本为准。成色与边界：既有机制的语义与机制面沿用各正本（本轮未改其条款）；本轮效力未重测；引用锚本轮已落盘并通过 grep 核验。默认行为变更：无。
+
+| M-id | 来源 mid | 机制摘要（裁决矩阵原文） | 既有正本文件（相对 ~/.hermes/） | 既有锚点（正本原文片段） |
+|---|---|---|---|---|
+| M6344-3 | 2247586344 | 同症不同因：结论落到「哪条命令、从哪来、怎么处理」 | `skills/devops/feynman-systems-autopsy/SKILL.md` | ## 解剖卡设计（每项假懂层一卡，5 段结构） |
+| M7746-7 | 2247587746 | 工具调用成功≠问题解决（业务恢复才算闭环） | `skills/devops-worker/claim-check/SKILL.md` | ## 四层漏斗（语义复述自上游 claim_check.py） |
+| M8112-5 | 2247588112 | 执行成功≠业务成功的边界声明组 | `skills/devops-worker/claim-check/SKILL.md` | ## 第 5 层：消息动词族与「挂卡不等于已发出」（2026-11-29 增 v1.3.0，上游 #964@9bb7b4f7） |
+| M9131-13 | 2247589131 | 配置状态≠实际证据（抓包开着≠拿到包） | `skills/devops-worker/claim-check/SKILL.md` | ## 四层漏斗（语义复述自上游 claim_check.py） |
+| M9458-3 | 2247589458 | 三方分工（采集产生事实/Agent 组织查询/人把关联变判断） | `skills/devops-worker/pua-harness-governance/SKILL.md` | ## 四权分离拓扑 |
+| M9458-6 | 2247589458 | 可观测行为≠机制存在（本窗口未见≠配置不存在） | `profiles/_shared/03-evolution-memory/output-contract.md` | ### 2.5 扩展：证据强度评分上限表 |
+| M9458-15 | 2247589458 | 命令成功≠现象出现（探针/查询/答复三方互核） | `skills/devops/worker-completion-independence-verification/SKILL.md` | ### H. 「自述通过」≠「校验产物通过」——自附校验产物优先于文字自述 |
+| M9458-19 | 2247589458 | 完成检查边界（传输完整≠结论正确） | `skills/devops-worker/claim-check/SKILL.md` | ## 第 5 层：消息动词族与「挂卡不等于已发出」（2026-11-29 增 v1.3.0，上游 #964@9bb7b4f7） |

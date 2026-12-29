@@ -4,6 +4,7 @@ description: "Verify delivery claims against mechanism fields first."
 version: 1.0.0
 metadata:
   hermes:
+    unattended: ok
     tags: [delivery, cron, weixin, capability-claims, verification, silent-degradation]
 ---
 

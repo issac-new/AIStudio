@@ -5,6 +5,7 @@ version: 1.0.0
 platforms: [macos, linux]
 metadata:
   hermes:
+    unattended: ok
     tags: [image-generation, chinese-api, bailian, dashscope, aliyun, volcengine, wanx, qwen-image]
     related_skills: [apikey-image-gen]
 ---

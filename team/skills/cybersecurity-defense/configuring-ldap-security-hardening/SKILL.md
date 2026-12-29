@@ -48,6 +48,9 @@ mitre_f3:
     name: Adversary-in-the-Middle
     tactic: positioning
     source: attack
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Configuring LDAP Security Hardening
 

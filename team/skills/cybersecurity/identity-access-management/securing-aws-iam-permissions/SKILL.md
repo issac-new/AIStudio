@@ -50,6 +50,9 @@ mitre_f3:
     name: 'Account Manipulation: Change Account Details'
     tactic: positioning
     source: f3
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Securing AWS IAM Permissions

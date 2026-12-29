@@ -29,6 +29,9 @@ mitre_attack:
 - T1557
 - T1071
 - T1595
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Detecting Network Scanning with IDS Signatures

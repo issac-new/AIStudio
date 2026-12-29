@@ -29,6 +29,9 @@ mitre_attack:
 - T1571
 - T1008
 - T1095
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Analyzing Command-and-Control Communication

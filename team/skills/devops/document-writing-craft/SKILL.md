@@ -5,6 +5,9 @@ author: hermes-cluster
 license: internal
 description: "Use when 写党政机关公文/15法定文种/9事务文书、生成或校核GB/T9704国标红头docx、文档去AI味/受控写作/审校校对、或需挂载AI协作输出规范。单技能三层：技艺层(主旨/取舍/STE100受控语言linter)+领域层(文种选择/行文规则/审校清单)+版式层(字体矩阵/OM标签/om2docx转换器)，附AI协作标准手册与语言规范挂载资产，零外部技能依赖。"
 tags: [writing, gongwen, documentation, typesetting, controlled-language]
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # 公文与受控写作全家桶（document-writing-craft）

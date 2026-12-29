@@ -50,6 +50,9 @@ mitre_attack:
 - T1082
 - T1083
 - T1069
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Detecting NTLM Relay with Event Correlation

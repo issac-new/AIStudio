@@ -5,6 +5,7 @@ version: 1.3.0
 platforms: [macos]
 metadata:
   hermes:
+    unattended: confirm
     tags: [cleanup, disk-space, maintenance, macos, docker]
     related_skills: [hermes-disk-slimming, hermes-redundancy-cleanup]
 ---
@@ -72,6 +73,24 @@ Number every finding so the user can reply with a short verdict list ("A; 1 执�
 ## Step 4 — Execute by Category
 
 ### Docker (often the single biggest win)
+
+**"Where do my container volumes live?" — host `du` alone can't answer it.**
+Bind mounts live at their host path (du-able, may sit on any disk); named
+volumes and image layers live inside Docker.raw. Classify every container
+first, then bucket the findings:
+
+```bash
+docker ps --format '{{.Names}}' | while read c; do
+  echo "=== $c"
+  docker inspect "$c" --format '{{range .Mounts}}{{if eq .Type "bind"}}{{.Source}}{{"\n"}}{{else}}[named-volume] {{.Name}}{{"\n"}}{{end}}{{end}}'
+done
+docker system df   # images + Local Volumes = the Docker.raw footprint
+```
+
+Present as three buckets: bind mounts (du the host paths per disk), named
+volumes (inside Docker.raw wherever the VM disk lives — moving them means
+docker volume backup/restore or a compose change), images (reclaimable per
+the tree below).
 
 **Decision tree — always ask user which mode:**
 
@@ -161,6 +180,7 @@ shasum -a 256 <src> $DEST/<file>       # single files: SHA256 must match
   self-describing once the source is gone.
 - **Live-service data needs stop-first ordering**: stop the daemon (`brew services stop <x>` + `pkill -f <x>`) before migrating its data dir, and record the restore command in the manifest. An active single-file sqlite (mtime updating, `-shm`/`-wal` siblings present) is NEVER a migration candidate — migrate only mtime-gated side artifacts, never the live db.
 - **Huge trees: replace `diff -rq` with dual count+bytes verification.** At 50k+ files a byte-level diff runs minutes; `find <src> -type f | wc -l` plus a byte-sum (`stat -f %z`) comparing source vs copy is seconds-fast — any mismatch keeps the source.
+- **Cloud-retention delete gate (local copies after ingest/sync).** When the authoritative copy is netdisk/cloud rather than a local archive volume, pass three gates before deleting local copies: ① ingest really complete — postgres completed count + a retrieval spot test (upload-submitted ≠ parsed; wait for the parse queue to drain); ② cloud really holds the full set — list the cloud directory under the CORRECT account first (the CLI's login account may differ from the user's phone account; verify identity before claiming "cloud has it"); ③ append an end-state note to the index/manifest (what was deleted, when, where the source lives, how to re-fetch) so future sessions don't chase the cleaned dir as a loss. Docs with inherent parse failures are still deletable — the cloud copy remains for re-download and retry. Record `df` before and after.
 
 ### Home-directory Hygiene (tier 🟢/🟡)
 
@@ -231,8 +251,11 @@ that was at 97% reclaims 40-65G and lands at 80-85%.
 
 - **`df -h /` lies on APFS.** Always check `/System/Volumes/Data` and
   `diskutil apfs list`. The root `/` volume is a read-only sealant.
-- **Docker.raw sparse size.** `ls -lh` shows virtual (up to 256G); `du -hd 0`
-  shows actual. Don't panic at the big number.
+- **Docker.raw sparse size — and it hides named volumes.** `ls -lh` shows
+  virtual (up to 256G); `du -hd 0` shows actual. Named volumes (hindsight
+  memory DB, per-app DBs) and all images live inside Docker.raw, invisible
+  to host-path `du` — a host filesystem sweep undercounts Docker's real
+  footprint by that whole amount.
 - **`uv cache clean` and `brew cleanup --prune=all` are slow.** They rebuild
   dependency graphs. Use direct `rm` of cache subdirs for instant reclaim.
 - **MAS apps can't be deleted non-interactively.** `_MASReceipt` = root-owned.
@@ -288,6 +311,10 @@ that was at 97% reclaims 40-65G and lands at 80-85%.
   alone can fail with `Bad request` — moving the plist is the reliable pause.
 - **Hysteresis thresholds: free to the RELEASE line, not the trigger line.** Services that lock under disk pressure release at a lower threshold than they trip (data-stack write lock: reject >95%, release ≤93%); when follow-on work will consume space (queued image pulls), budget gate-time availability, not current. Check the external archive volume's free space too — the migration target can be near-full itself.
 - **Near-ENOSPC ordering: delete-only reclaims first, migrations second.** At avail <5G, reversible delete-only reclaims (regenerable caches, re-pullable images) land in seconds; archive-then-delete migrations are safe (read-local, write-external) but slow — start them after the first relief lands.
+- **`sqlite disk I/O error` anywhere = check `df -h` FIRST.** At ≥95% full, every sqlite-backed store (kanban DBs, session DBs, env-sync state) fails with misleading I/O errors; the repair is free space, not sqlite tooling. Three "corrupt" DBs in a row point at the disk, not the files.
+- **Close the cleanup ledger: freed bytes must ≈ deleted bytes.** If df doesn't grow — or keeps shrinking — after confirmed deletes, a background automation loop is re-allocating the reclaimed space; failed-delete is the wrong hypothesis. Hermes-specific churn loop: a periodic CLI-tick watchdog plus a fail-synced shared install makes every CLI invocation re-run env-prepare and mint a fresh env (~250MB each) — killing child processes never holds, the parent loop respawns them. Fuse at the mechanism: set the Hermes update marker (the gateway's own update_paused drain; short-circuits env-prepare for ALL CLI callers), GC the orphaned envs with the package manager, verify `sqlite3 quick_check` ok, then lift the marker and resume dispatch.
+- **Deletion candidate lists go stale — verify every item live at execution time.** `docker ps -a --filter ancestor=<image>` per item before removing: an entry audited "stopped" hours earlier can be running again; `docker images | grep -i <name>` before declaring an image absent (org-qualified variants like `element-hq/synapse` don't match the bare name).
+- **Relocating Docker.raw off-box: APFS target only, container data stays on the system disk.** Docker.raw is sparse — HFS+ materializes it to full nominal size (256G nominal = 256G real; budget the target disk by nominal size, not du); APFS preserves sparseness. Before moving the VM disk, convert named volumes holding production data to bind mounts on the system disk — the VM disk is replaceable, user data must survive external-disk failure (standing user rule). Verify the moved raw by checksum, never by size: a sparse-file copy that fails mid-flight can corrupt interior extents while the total byte count still matches.
 
 ## Related Skills
 

@@ -32,6 +32,9 @@ mitre_attack:
 - T1592
 - T1593
 - T1589
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Generating Threat Intelligence Reports
 

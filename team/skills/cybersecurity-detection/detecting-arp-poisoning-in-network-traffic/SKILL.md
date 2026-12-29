@@ -27,6 +27,9 @@ mitre_attack:
 - T1557
 - T1040
 - T1200
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Detecting ARP Poisoning in Network Traffic

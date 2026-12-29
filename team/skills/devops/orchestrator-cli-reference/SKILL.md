@@ -3,6 +3,9 @@ name: orchestrator-cli-reference
 description: "Use when orchestrator needs kanban/markings/routing cmds."
 version: "1.2"
 trigger: "orchestrator 需要命令速查"
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Orchestrator CLI Reference — 命令速查手册

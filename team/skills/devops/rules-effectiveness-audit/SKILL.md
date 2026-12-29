@@ -4,6 +4,7 @@ description: "规则有效性机械审计：扫失效命令/悬空引用/不可�
 version: 1.1.0
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, audit, rules, skills, pragmatism]
     related_skills: [harness-entropy-management, open-source-skill-fusion-v2]
 ---

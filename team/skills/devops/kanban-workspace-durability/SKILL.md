@@ -6,6 +6,7 @@ platforms: [macos, linux]
 environments: [kanban]
 metadata:
   hermes:
+    unattended: ok
     tags: [kanban, workspace, durability, orchestration]
     related_skills: [orchestrator-kanban-tracing, delegation-brief-format, rd-process-export]
 ---

@@ -6,6 +6,7 @@ author: Hermes Agent (vendored from Zyrexnn/Cybermes)
 license: Apache-2.0
 metadata:
   hermes:
+    unattended: ok
     tags: [security-tools, smart-pipe, secret-scan, knowledge-search, report-aggregator, go-native]
     source: "https://github.com/Zyrexnn/Cybermes"
     vendored: true

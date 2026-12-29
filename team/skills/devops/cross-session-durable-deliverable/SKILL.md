@@ -6,6 +6,7 @@ platforms: [macos]
 tags: [deliverable, persistence, kanban, wechat, research]
 metadata:
   hermes:
+    unattended: confirm
     tags: [deliverable, persistence, kanban, wechat, research]
     related_skills: [wechat-article-research, kanban-worker-spawn-breakage-desktop-app-gateway, delegation-brief-format]
 ---

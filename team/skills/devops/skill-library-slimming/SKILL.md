@@ -4,6 +4,7 @@ version: 1.1.0
 description: "Slim bloated skill libraries via team-scoped link boards."
 metadata:
   hermes:
+    unattended: ok
     tags: [skills, maintenance, slimming, context-tax, symlinks, link-boards]
     related_skills: [skill-library-maintenance, hermes-redundancy-cleanup, token-optimization, harness-entropy-management]
 ---

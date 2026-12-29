@@ -59,6 +59,9 @@ mitre_f3:
     name: 'Brute Force: Password Cracking'
     tactic: initial-access
     source: attack
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Detecting Credential Dumping Techniques

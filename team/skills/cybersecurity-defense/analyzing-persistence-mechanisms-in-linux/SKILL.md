@@ -33,6 +33,9 @@ nist_csf:
 - DE.AE-02
 - DE.AE-07
 - ID.RA-05
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Analyzing Persistence Mechanisms in Linux

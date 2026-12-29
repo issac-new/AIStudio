@@ -26,6 +26,9 @@ mitre_attack:
 - T1040
 - T1557
 - T1071
+metadata:
+  hermes:
+    unattended: confirm
 ---
 # Detecting Network Anomalies with Zeek
 

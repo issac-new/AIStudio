@@ -6,6 +6,7 @@ author: Hermes Agent (orchestrator)
 platforms: [macos, linux]
 metadata:
   hermes:
+    unattended: ok
     tags: [tauri, electron, mirror, bypass, gfw, blocked-fetch, dns-poisoning, jsdelivr, desktop-app]
     related_skills: [cc-switch-monitoring, cc-switch-provider-troubleshooting]
 ---

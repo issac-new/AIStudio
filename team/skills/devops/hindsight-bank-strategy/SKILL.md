@@ -12,6 +12,7 @@ author: Hermes Agent
 license: MIT
 metadata:
   hermes:
+    unattended: ok
     tags: [hindsight, memory, multi-agent, bank-strategy, isolation]
     related_skills: [agent-profile-lifecycle, memory-consolidation, hermes-worker-lifecycle]
 ---

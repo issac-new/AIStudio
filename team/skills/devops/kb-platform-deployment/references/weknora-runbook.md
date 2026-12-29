@@ -6,6 +6,7 @@
 
 - 注册 `POST /api/v1/auth/register` {email,password} → tenant id；登录 `POST /api/v1/auth/login` → `data.token`。
 - 凭据落共享持久层配置文件（endpoint/email/password/kb_id），不入 git。
+- **401 先分流依赖面再怀疑凭证**：注册/公开端点存活而登录或检索 401 = 后端依赖（postgres/redis）不可用，先 `docker ps` 查容器面（宿主重启后半瘫常因 bind-mount 丢失，见 `docker-desktop-mount-troubleshooting`），依赖恢复后原凭证即可用；禁在依赖未恢复时反复换凭证/重注册——只造新租户噪声。
 
 ## 模型注册（CreateModelRequest 真实形状）
 
@@ -22,7 +23,7 @@
 - **建库必须带 `embedding_model_id`**：body 形如 `{"name":..., "embedding_model_id":"<现役id>", "language":"Chinese", "permission":"private"}`——裸建库（无该字段）之后所有文件解析必败，knowledge 级报 "model ID cannot be empty"。
 - **建库前核配置里的嵌入 id 是现役的**：脚本常量/kb-config 里的 model_id 可能指向早已删除的模型。先查模型注册表与 Ollama 拿 active id 再建库；症状链「解析全败 + model not found」= 配置陈旧，不是平台故障。
 - **事后补绑是死路**：PUT 改 KB 绑定改不动已上传 knowledge 的模型（knowledge 在上传时从建库配置一次性继承），触发重解析也锁死。确定性路径 = 修好配置 → 删库 → 按正确参数重建 → 清该库 manifest → 重新导入。别在 PUT/重解析循环上烧时间。
-- **多库增量同步**：kb-import.py `--dir <path>`（指定目录）`--kb <id>`（指定库）`--exclude <glob>`；manifest 按库分文件（`~/.hermes/shared/manifest-<kb8>.json`），多库互不污染、单库可独立重灌。裸 `--sync` 仍走主 manifest。
+- **多库增量同步**：kb-import.py `--dir <path>`（指定目录，逗号分隔多个）`--kb <id>`（指定库）`--exclude <regex>`（对**绝对路径**做正则匹配，非 glob）；manifest 按库分文件（`~/.hermes/shared/manifest-<kb8>.json`），多库互不污染、单库可独立重灌。裸 `--sync` 仍走主 manifest。
 - **重建库后必核 `kb_id` 引用面**：删库重建会生成新 UUID，`_kb-meta.json`、SOUL 检索命令与 cron 参数若仍指旧 ID，同步与检索会静默失联。以 postgres `knowledge_bases` 现役 ID 为准全链替换并实测一次检索。
 - **`--sync` 只增不删，移除文件须显式调删除 API**：本地把文件移出同步目录不会从 WeKnora 删除。清理误传/越界文件必须两步：①调 `DELETE /api/v1/knowledge/{knowledge_id}`（单数 `knowledge`；复数 `/knowledges/{id}` 返回 404）提交异步删除；②从 `manifest-<kb8>.json` 移除该文件的绝对路径键。删除异步执行（`parse_status='deleting'`），以 postgres 中该行消失为终验。
 
@@ -35,7 +36,8 @@
   - **单发测试一发定类**：手工单发同一文件。200 = 瞬态拒绝（解析队列满员/限流窗口；特征：连发全拒、单发能进、按目录聚集、间歇恢复）→ 节流收割循环：每发 sleep 0.3-0.5s，按「缺失集重算 → 批量传 → 等解析消化」多轮直到缺失清零。
   - 单发仍 409 = 真重复：判重键 = FileName+Size+FileHash 三元组，目录间内容拷贝必然拒，放弃不重试。
 - **同名改内容重传 = 新旧并存**：判重键含 FileHash，同文件名内容一变就不再判重，重传会成为第二份同名文档——旧版仍参与检索并污染排序（OCR 清洗/勘误后重灌必踩）。更新流程三步：按文件名查 postgres 拿旧 knowledge id → `DELETE /api/v1/knowledge/{id}` + 清 manifest 键 → 重传新版。
-- 上传成功 ≠ 解析成功：解析走异步队列，大 PDF 分钟级。运行版可能无 API 级批量 reparse 入口；补解析靠重传同文件。**批量导入后的检索验收要看队列收敛**：轮询 `SELECT parse_status, count(*) FROM knowledges WHERE knowledge_base_id='<kb>' GROUP BY parse_status` 到 pending 清零（或收敛）再跑盲测——刚上传的文档检索不到是队列滞后，不是检索故障；completed 长期停滞先查容器负载与长文档嵌入，别急着判卡死。
+- 上传成功 ≠ 解析成功：解析走异步队列，大 PDF 分钟级。运行版可能无 API 级批量 reparse 入口；补解析靠重传同文件。**批量导入后的检索验收要看队列收敛**：轮询 `SELECT parse_status, count(*) FROM knowledges WHERE knowledge_base_id='<kb>' GROUP BY parse_status` 到 pending 清零（或收敛）再跑盲测——刚上传的文档检索不到是队列滞后，不是检索故障；completed 长期停滞先查容器负载与长文档嵌入，别急着判卡死。轻量等价口径：不开 SQL，直接轮询 kb-search 锚点查询（新语料特征词/文件名命中即收敛）。
+- **精确导入集用真实路径 + `--exclude`，禁暂存副本**：manifest 按绝对路径记账，同一内容拷进暂存目录再导会成两份索引；暂存目录若在 watch 目录（如 shared/research）下，夜间同步还会把副本再导一遍。要「只导某批」（如调研语料按去重组表取代表集）时在原始目录上同步：从调研报告的去重表（D 组、k=ok 序号）每组保留最小 k，其余文件路径拼 `--exclude` 正则，连同报告/日志等非语料工件一并排除——排除口径与报告一致且机械可复核。
 - **索引摘要 ≠ 全文语料**：审计域库覆盖面时，按类别统计实际正文文档数与字节量，并抽查索引 `.md` 引用的报告路径是否已入库且路径未漂移——只入索引会让检索命中书目而取不到正文。
 - **批量教材/图书预处理**：分片 PDF（`*.pdf.001/.002`）先在 scratch 按序合并再提取或上传；提取后字符数过低（扫描版无文本层）单列待 OCR 清单，勿传空文本。EPUB 拆出的章节碎文件按 spine 顺序聚合成「一册一个 Markdown」再导入，避免数百个碎文件稀释检索粒度；入库前压缩多余空行（`\n{4,}` → `\n\n\n`）。OCR 文本入库前按段清洗：压缩 CJK 字符间的孤立空格；中文 <8 字或乱码字符占比 >0.18 的段丢弃——乱码段以假语义污染向量排序，会让查询命中乱码而非目标手册；剔除盗版电子书 promo 行（「注册论坛/电子书制作」类）；每册开头做主题关键词命中检查，命中≈0 先人工确认（可能是英文原版或 OCR 源错书）再入库。
 - **failed 批量重试 = SQL 重置而非重传**：格式类偶发失败（如复杂版式 PDF 的 PDFium 解析失败）先试 `UPDATE knowledges SET parse_status='pending', error_message=NULL WHERE knowledge_base_id='<kb>' AND parse_status='failed'`——平台 worker 会重新消费，比删记录+重传便宜（不动文件、不动 manifest），20 秒内即可见 pending→completed 转化；重置后仍 failed 的才走 SQL 删行。重置后 3-5 分钟内核转化：有 pending→completed 流动则通道有效；**零消费说明该批失败类不受 worker 重消费**（解析消息在上传时投递，改状态不重新投递）——直接删行+重传收口，勿反复重置空耗。重置被正常消费（pending→processing→failed 回原态）且失败集与首轮完全一致 = 固有失败终态实证：瞬时故障会在重置轮翻绿，重试轮就是瞬态/固有的判别器，一轮定生死——登记收档、停止重置，别开第二轮。处置前先 `SELECT left(error_message,60), count(*) … GROUP BY 1` 定失败主因分布，按因分流（格式坏→重置重试、超限→预分流、孤儿索引→删行）。

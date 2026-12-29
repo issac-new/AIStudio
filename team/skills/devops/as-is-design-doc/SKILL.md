@@ -4,6 +4,7 @@ description: "维护纯现状(as-is)设计文档。触发：撰写/重构终态�
 version: 1.2.0
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, documentation, architecture, governance]
     related_skills: [harness-fusion-patterns, harness-entropy-management]
 ---

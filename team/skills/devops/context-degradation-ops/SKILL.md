@@ -2,6 +2,9 @@
 name: context-degradation-ops
 description: Use when 长会话退化/上下文压缩机制/压缩模型治理类调研与完善方案
 tags: [hermes, context, compression, long-session, runtime]
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # 长会话退化与上下文压缩（运行时机制速查）

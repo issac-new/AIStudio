@@ -19,6 +19,9 @@ nist_csf:
 - RS.AN-03
 mitre_attack:
 - T1070
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Building Super Timelines with Plaso
 

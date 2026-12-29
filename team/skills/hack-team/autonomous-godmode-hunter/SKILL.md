@@ -6,6 +6,7 @@ author: Hermes Agent (inspired by Cybermes)
 license: Apache-2.0
 metadata:
   hermes:
+    unattended: ok
     tags: [autonomous-hunting, bug-bounty, full-pipeline, recon-to-report, cybermes]
     source: "https://github.com/Zyrexnn/Cybermes/blob/main/skills/autonomous-godmode-hunter/SKILL.md"
 ---

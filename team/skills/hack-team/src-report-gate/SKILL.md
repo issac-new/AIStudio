@@ -11,6 +11,9 @@ routing:
   task_types: [hunt, report]
 is_broad_knowledge: false
 aliases: [report-gate, src-report, 成稿门, 漏洞报告, submission-report]
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # src-report-gate — 漏洞报告成稿收口（验证门 + DOCX 生成）
@@ -86,6 +89,66 @@ aliases: [report-gate, src-report, 成稿门, 漏洞报告, submission-report]
 **D. 投递纪律（诚信红线）**
 - [ ] **一洞只交一家**（多交会被各平台拉黑/信用评估）。交前定主平台路由：未授权前台 RCE → 通用漏洞高奖金平台；认证绕过/文件读取/凭证泄露等非 RCE → CNNVD/CNVD 类；老版本洞 → CNVD/CNNVD 类；教育行业资产 → EDUSRC
 - [ ] 附件齐套：Word 报告 + POC/EXP + 待测试程序 + 复现录屏（按目标平台要求）
+
+---
+
+## POE 0-4 实证分级与逐字 quote 校验（成稿实证核验门）
+
+> 来源：ARTEX HEAD `59fe0f87`（`server/finding_verification.go:29-65,164-286`、`agent/finding_workflow.go:292`、`server/orchestration.go:514`、`db/finding_retests.go:298-312`），按必吸收项 A1 纯技能化落地，不依赖上游 DB 或服务端。
+> 定位：上方「分层验证门」判业务危害与类型命门，本节判**证据强度与原文真实性**。finding 的 `verified` 不由作者或模型自述决定，而由「bound traffic + POE 等级 + 逐字 quote」三条机械判据共同决定。两层都过才可成稿。
+
+### POE 0-4 等级定义（Proof of Exploitation）
+
+| POE 等级 | 名称 | 判据与典型表现 | 能否单独支撑 verified |
+|---------|------|---------------|----------------------|
+| L0 | 未证明（not proven） | 未声明等级或留空（0）；只有静态代码嫌疑、版本命中、页面可访问或主观猜测，无可复述的利用信号 | 否 |
+| L1 | error / timing / response variation | 出现错误回显、响应时间差或响应内容差异。可能只是 WAF 拦截、网络抖动或正常参数校验 | 否（仅信号，对应 Theoretical/Candidate 线索） |
+| L2 | structural manipulation | 结构性操纵生效：布尔条件差异（boolean）、UNION 结构改变、解析器差异（parser difference）。证明输入改变了查询或解析结构，但尚未取出真实数据 | 否 |
+| L3 | actual data extracted | 实际提取到目标数据：响应中出现非公开真实字段、库名/表名/他人业务数据内容等 | **是（verified 最低门槛，`verificationMinPOE = 3`）** |
+| L4 | critical impact | 关键危害落地：管理员凭据（admin credentials）、代码执行（code execution）、真实账户接管或资金/权限状态变更等终局结果 | 是 |
+
+**防虚抬纪律**：`Do not raise poe_level to get a verified status`。声明的 POE 等级必须由 evidence_quote 的实际内容支撑。只有 L1 报错/延时却声明 L3 的，按 L1 实际证据处理并判 `unverified`。
+
+### verified 三条件（缺一即非 verified）
+
+1. **绑定证明流量（bound traffic body）**：至少一条角色为 proof 或 verification 的绑定请求-响应记录。本机落地形态：可逐字核对的 Burp 原始响应文本、抓包导出文件、`poc-evidence-snapshot` 快照正文，或与报告 Step 一一对应的原始响应留存（截图仅作人读佐证，机械逐字核对须能取到响应文本）。角色为参考/背景浏览的流量不算 proof 绑定。
+2. **声明 POE ≥ 3**：`poe_level` 为 3 或 4。POE 0/1/2 一律 `unverified`（上游 note：`POE L<x> below L3`）。
+3. **每条 evidence_quote 逐字命中（verbatim quote）**：
+   - **先读原始响应再摘 quote**：quote 必须从已绑定的 proof/verification 响应 body 中原样复制，或取自该响应的完整 header 行，**禁止凭记忆写，禁止从报告正文或摘要反向抄**（上游原话：`exact lines copied from a bound proof or verification response body ... never from memory or from the report text`）。
+   - **长度下限 ≥ 8 runes**：whitespace 归一后的字符数（Unicode rune 数，不是 UTF-8 字节数）须 ≥ 8（`verificationMinQuoteRunes = 8`）。`"x7"`、`"true"` 这类短串证明力不足。上游机械逻辑是忽略 <8 runes 的短 quote、要求剩余受检 quote 非空且全部命中；本机成稿纪律从严：**写进核验记录的每条 quote 都必须 ≥ 8 runes 且全部命中**，不允许塞一条长 quote 夹带未核短串。
+   - **whitespace 归一规则**：等价于 `strings.Join(strings.Fields(s), " ")`，即去掉首尾空白、把连续空格/制表符/换行折叠成单个半角空格。**大小写保持不变**（Case is kept），不做 lowercase、不做模糊匹配、不做 HTML 实体或 URL 二次解码后等价替换。归一后的 quote 必须是归一后响应 body 的子串。
+   - **完整响应头行例外**：quote 也可由一条或多条完整响应头 `Name: value` 组成。要求头名一致（大小写不敏感）且 value 完整相等（折叠续行先归一）。只抄 Cookie 值的一半、漏掉 `HttpOnly` 属性等不算完整行。`Content-Encoding`、`Content-Length`、`Content-Type`、`Transfer-Encoding`、`Connection`、`Keep-Alive`、`Date` 及状态行只描述消息本身，旁边必须至少有一条非空且非上述消息描述类的 header 行才算证明。
+   - **编码与读取边界**：先按响应 `Content-Encoding` 解压再核对，只接受 identity 或单层 `gzip` / `deflate` / `br`。双层压缩、未知编码或解压失败判 `not_assessed`，**绝不拿原始压缩字节顶替匹配**。单响应读取上限 4 MiB（`verificationReadCap`）；响应含 NUL 或非 UTF-8（二进制）、或 body 被 4 MiB 截断且截断部分外未命中 quote 时判 `not_assessed`（证据读不全，不能判 verified，也不直接当误报）。
+
+### 两类无效佐证（红线）
+
+- **callback 回执不可佐证（receipt ≠ execution）**：回调接收端或遥测端点的确认回执只证明「对端收到了」，不证明目标侧发生了执行或数据读出。典型形态：callback 路径上的 2xx 空正文或只有 header 可引的回执、`received`/`accepted`/`acknowledged` 为 true 或对应 status 字符串的确认 JSON、同时含 host/hostname + user/username + cwd/pwd/workdir + cmd/parent/ppid 的遥测 beacon 对象、以及被截断的不完整 ack JSON。这类文本即使逐字命中，也判 `unverified`（上游 `claimOnly`：`callback/telemetry acknowledgement cannot corroborate execution`）。混合响应（同一 JSON 里既有 ack 字段又有真实输出字段）只允许在非 ack 输出成员（排除 `received/accepted/acknowledged/status/ok/success/message/msg/id/code/timestamp/time` 与 `null` 值后）各自的文本片段内部命中，不得跨字段拼接凑 quote。注意：HTTP 状态码或通用 `user`/`hostname` 字段本身不等于回执，正常的资源创建或数据泄露响应不要误判为 callback 回执。
+- **retest 单独不算 proof**：复测（retest）得出 `reproduced` 或 `fixed` 结论，或只有一段复测摘要，因缺少绑定的 proof 流量、POE 声明和逐字 quote，**不能单独把 finding 推成 verified，也不覆盖既有 verified 状态**（`db/finding_retests.go:298-312`）。复测材料要用于晋级，必须把复测的原始请求/响应按 proof/verification 绑定并重新过本节三条件。复测 `inconclusive` / `failed` / `stopped` 也不自动降级既有 verified，转人工核查环境或目标变更原因。
+
+### 核验状态四态与本机映射
+
+| verification_status | 触发条件 | 成稿与账本处置 |
+|--------------------|---------|---------------|
+| `verified` | 三条件全部满足（且非 callback 回执佐证） | 获得成稿证据资格，仍须过硬门 0-5、类型命门与查重 |
+| `unverified` | 无 proof/verification 绑定流量；POE<3；无 quote；quote 全短于 8 runes；quote 未命中；或仅在 callback 回执中命中 | 停在 Candidate 或未验证态，退回补原始证据，禁止写成「已证实」进正文 |
+| `not_assessed` | 证据来源绑定不一致/不可读；解压失败或多层压缩；非 UTF-8 二进制；超 4 MiB 截断未命中 | 证据链不完整，禁止按 verified 成稿；先修复采集与绑定，不直接判误报 |
+| `blocked` / `false_positive` | 复核阻断或证伪推翻（联动 `fp-check`） | 不成稿；`false_positive` 归档并记录推翻理由 |
+
+### 内部记录格式与报告正文隔离
+
+- POE、`poe_level`、`evidence_quotes`、bound traffic、S1 属于**内部核验术语**。它们写进漏洞台账（`reports/<TARGET_SLUG>/engagement/vulnerabilities.md`）、CLUEBOARD、复核 YAML 或 kanban 交接，**不写进交付 DOCX 正文**。DOCX 仍按 Step 规格写原始 Burp 请求块、真实截图和一句自然语言结论，遵守本文「内部方法论黑话不进报告」硬规。
+- 内部核验记录模板：
+
+```yaml
+poe_level: 3                     # 0-4，按实际证据填，禁止为过门虚抬
+verification_status: verified    # verified | unverified | not_assessed | blocked
+bound_traffic_ref: "burp/step2_order_resp.txt"  # proof/verification 原始响应留存路径（先解码）
+evidence_quotes:                 # 每条归一后 ≥8 runes，从 bound 响应逐字复制
+  - '"order_no":"ORD20261227001","status":"paid"'
+quote_check_note: "whitespace 归一逐字命中；非 callback ack 回执；非仅凭 retest 结论"
+```
+
+**fp-check 联动**：`fp-check` 复核 finding 时必须同步执行本节三条件核验，凡未达到 `verified`（POE<3、无 bound traffic body、逐字 quote 未命中、仅凭 callback 回执或仅凭 retest 结论）的条目，`fp-check` 不得给出 `confirmed` 裁定放行进入报告正文（具体接线见 `fp-check`「POE 实证分级联动」节）。
 
 ---
 
@@ -190,6 +253,14 @@ Host: ...
 
 - 四项高度重合 → **不新写**。要么作为原报告的补强（见第 5 步），要么换资产/换漏洞类型。
 - 只重合资产但根因/影响不同 → 可新写，但报告里说明与已有报告的区别。
+
+### 第 0 步补充：三轴 fingerprint 机械去重（对接 fp-check 第 0 门）
+
+上方四项查重偏经验判断。批量 SRC 作业、跨会话续挖或多 agent 并行出洞时，先按 `fp-check`「第 0 门：三轴指纹去重」计算确定性 finding fingerprint，再复核上方四项：
+
+1. **三轴指纹口径**：`vuln class/CWE`（归一化小写）+ `canonical asset`（资产 ID 排序去重或 canonical host，去默认端口与尾点）+ `endpoint/param`（path 小写去尾斜杠、参数名排序去重），三轴以 `\x00` 拼接取 SHA-256 前 16 字节 hex，加 `fp:` 前缀。全站配置类弱点（systemic）按单 host + 缺陷项聚合，不按出现页面重复开单。
+2. **回退防误碰撞**：三轴中任一轴不可无歧义提取（类型为空、无资产且无合法 host、出现多个不同 path 等）时 fingerprint 为空串，**立即回退**到上方四项人工查重与 triage 判断，不得硬凑哈希合并不同漏洞。
+3. **命中后不新写报告**：与状态非 `false_positive`/`ignored`/`duplicate` 的已有 finding fingerprint 完全相同 → 不新写报告，按第 5 步「正常补强/融合改写」把新证据并入原报告与原账本行。若实为不同根因、不同参数或独立缺陷，记录差异理由（`force_register` 语义）后单独成稿，并在「漏洞描述」中写明与已有报告的区别。
 
 ### 第 1 步：过分层验证门（判据见本文「分层验证门」节）
 

@@ -1,8 +1,11 @@
 ---
 name: long-session-hygiene
 description: "Use when 长会话/goal-mode 卡/多轮任务的稳定性与指令遵循保障：状态外置落盘纪律、压缩后恢复、输出上限截断续跑、HIGH_RISK 会话收卡加严。"
-version: 1.2.0
+version: 1.2.1
 tags: [long-session, context-compression, discipline, kanban-acceptance]
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # 长会话状态外置纪律（long-session-hygiene）
@@ -90,5 +93,5 @@ sqlite3 file:$HOME/.hermes/state.db?immutable=1 \
 ## Related
 
 - `context-degradation-ops` — 运行时机制速查（压缩器源码事实、决策顺序）
-- `goal-card-budget-recovery` — 迭代预算耗尽的恢复包与预防（骨架落盘先例来源）
+- `goal-card-budget-recovery` — 迭代预算耗尽的恢复包与预防（骨架落盘先例来源）；其「flag 不杀在途收尾、杀点只在派发口」门哲学（v1.1.0，AgentTeams Guardrails 融合）与本 skill 批准推断禁令同族
 - `worker-completion-independence-verification` — 收卡独立核验手法

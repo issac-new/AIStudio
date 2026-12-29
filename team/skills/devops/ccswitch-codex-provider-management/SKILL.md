@@ -8,6 +8,9 @@ triggers:
   - codex queue alignment
   - add codex provider ccswitch
   - codex model_mappings
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # ccswitch Codex Provider Management

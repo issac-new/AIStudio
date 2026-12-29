@@ -19,6 +19,9 @@ nist_csf:
 - DE.CM-01
 mitre_attack:
 - T1542.003
+metadata:
+  hermes:
+    unattended: confirm
 ---
 # Hunting Bootkits in the EFI System Partition
 

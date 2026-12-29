@@ -4,6 +4,7 @@ description: "Use when cron 僵尸裁决、门禁基线漂移对账；default �
 version: 0.1.0
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, cron, maintenance, drift]
     related_skills: [cron-job-management, nightly-loop-ops]
 ---

@@ -32,6 +32,9 @@ mitre_attack:
 - T0831
 - T0809
 - T0807
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Detecting Stuxnet-Style Attacks

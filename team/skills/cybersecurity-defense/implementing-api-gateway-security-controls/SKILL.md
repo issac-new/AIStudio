@@ -32,6 +32,9 @@ mitre_attack:
 - T1552.001
 - T1078.004
 - T1530
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Implementing API Gateway Security Controls
 

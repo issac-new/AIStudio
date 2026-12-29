@@ -28,6 +28,9 @@ mitre_attack:
 - T1059
 - T1048
 - T1041
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Detecting Insider Threat with UEBA

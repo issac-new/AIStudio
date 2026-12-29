@@ -7,6 +7,7 @@ license: MIT
 platforms: [linux, macos]
 metadata:
   hermes:
+    unattended: ok
     tags: [skill-supply-chain, behavioral-integrity-verification, path-governance, admission-gate, prompt-injection-defense, soc, agent-security]
     related_skills: [skillguard, agentic-soc-defense, supply-chain-security, toxic-flow-analysis, context-injection-testcase-library, redteam-agent-injection]
     source_ledger: "~/.hermes/shared/research/20261119-moanju-hack-fusion/ (manifest.json + FUSION-REPORT.md)"

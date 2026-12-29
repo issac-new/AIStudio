@@ -7,6 +7,7 @@ engines:
   hermes: "^0.22"
 metadata:
   hermes:
+    unattended: ok
     tags: [skills, market, index, discovery, cjk-search, trust-gate, engines]
     upstream: "dsh v0.2.1-rc.2 plugin-market: packages/boot/plugin-market/src/index.ts:1,27,92 + search.ts + apps/plugin-market-generator README"
     related_skills: [skill-library-maintenance, skill-library-slimming, skill-board-scoping, hermes-skill-installation]

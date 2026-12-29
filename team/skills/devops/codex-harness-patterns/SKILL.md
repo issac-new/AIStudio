@@ -1,9 +1,10 @@
 ---
 name: codex-harness-patterns
 description: "Codex harness 模式知识库：Guardian二审/Goals完成审计/审批前缀黑名单，融合映射 Hermes"
-version: 1.0.0
+version: 1.1.0
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, research, agent-behavior, approval, fusion, codex]
     related_skills: [open-source-skill-fusion, prompt-rule-enforcement]
 ---
@@ -48,6 +49,14 @@ metadata:
 Hermes 已有证伪主义+complete/clean/aligned 验收门（G3 降格为增强已落地）。
 **不移植**：Seatbelt/landlock 沙箱（Docker 隔离已覆盖）、app-server JSON-RPC、
 Bazel、crate 拆分纪律、awaiter/fragment marker/memories 遥测（P3/P4 观察）。
+
+## 版本轴机制判读（2026-12-24 吸收 C1/C2；源 research/20261224-harness-cc-codex-baseline/REPORT.md §4）
+
+| 项 | 上游锚 | 机制 | 本侧判读 |
+|----|--------|------|---------|
+| C1 | codex v0.180.0 | workspace-write 会话默认自动 **approval review**（尊重显式选择与托管策略）；exec/review 新增 `--effort` 等 | 执行面与审批面分层：沙箱内自动放行 ≠ 免审批。对应 Hermes HumanGate 审批面 + fleet-approval-automation 三层审批面（通道自动化、审批独立记账）。操作面注记见 codex skill Key Flags |
+| C2a | codex v0.179.0 (#67933) | 重试沙箱命令且**去掉沙箱限制时须单独审批** | 权限降级/绕过尝试不沿用前次批准，fail-closed 取向——审批-沙箱联动：改沙箱档位=重新过审批 |
+| C2b | codex v0.179.0 (#68036) | **符号链接访问目录时保持只读沙箱限制** | 穿透路径不改变沙箱档位——沙箱按解析目标定级；与 banned-command-prefixes 的 host_executable 防路径混淆同精神 |
 
 ## 融合工作流教训（本方法论属于 open-source-skill-fusion，其 default 副本无法从
 orchestrator 侧 patch，暂记于此，待 curator 合并）

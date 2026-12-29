@@ -4,6 +4,7 @@ version: 1.1.0
 description: "Fleet 级批量同步/部署 profile 配置与插件后的产物核验纪律——md5 单哈希验收、源文件自证、回退检测。"
 metadata:
   hermes:
+    unattended: confirm
     tags: [fleet, deployment, verification, plugins, profiles]
 ---
 

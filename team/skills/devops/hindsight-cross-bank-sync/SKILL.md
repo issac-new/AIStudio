@@ -6,6 +6,7 @@ author: Hermes Agent
 license: MIT
 metadata:
   hermes:
+    unattended: confirm
     tags: [hindsight, memory, multi-agent, bank-sync, cross-team, dual-bank]
     related_skills: [hindsight-bank-strategy, memory-consolidation]
 ---

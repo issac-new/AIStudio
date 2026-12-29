@@ -3,6 +3,9 @@ name: worker-dispatch-channel-diagnosis
 description: "dispatcher worker 必死而单发成功时用：授权/spawn/wire 三段链诊断。"
 version: 1.3.0
 tags: [kanban, dispatcher, worker, wire-format, empty-stream, humangate, skill-preload]
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Worker 派发通道诊断（授权 → spawn → wire 三段链）

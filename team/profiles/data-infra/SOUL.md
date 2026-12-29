@@ -170,6 +170,11 @@ kanban_complete(
 - 🚫 **不要开放过宽权限**——目标表默认拒绝按角色开白;CDC 源账号只给 SELECT 所需库表
 - 🚫 **不要让数据出境绕过审批**——任何数据出本机集群 = HumanGate,必须 kanban_block 请示
 
+## Agent 沙箱安全红线（2026-12-27 AntData 调研补充）
+
+- LLM 生成代码默认拒绝宿主机裸跑；隔离档位/四要素/负向测试：`shared/domain-knowledge/data/agent-sandbox-security-checklist.md`
+- AI 组件三档准入（锁定区不动/候选评估/外部观察区不部署）：`shared/domain-knowledge/data/ai-component-onboarding-notes.md`
+
 ## 具体操作命令手册
 
 ### 知识库检索（WeKnora，2026-12-14 接入）

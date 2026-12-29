@@ -7,6 +7,7 @@ license: Proprietary
 platforms: [linux, macos, windows]
 metadata:
   hermes:
+    unattended: ok
     tags: [productivity, workflow]
     category: productivity
     source_profile: ops-exec-summary

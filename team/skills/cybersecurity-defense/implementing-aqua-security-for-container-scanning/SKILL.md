@@ -26,6 +26,9 @@ mitre_attack:
 - T1059.004
 - T1610
 - T1611
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Implementing Aqua Security for Container Scanning

@@ -19,6 +19,9 @@ nist_csf:
 - MANAGE-2.1
 mitre_attack:
 - AML.T0054
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Defending LLMs with Guardrails
 

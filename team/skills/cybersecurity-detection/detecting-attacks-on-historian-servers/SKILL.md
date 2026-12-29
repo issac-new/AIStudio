@@ -31,6 +31,9 @@ mitre_attack:
 - T0888
 - T0846
 - T0859
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Detecting Attacks on Historian Servers

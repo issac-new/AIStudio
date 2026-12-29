@@ -2,6 +2,9 @@
 name: cloud-speech-provider-selection
 version: 1.0.0
 description: "Use when evaluating cloud speech APIs for Hermes voice."
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Cloud Speech Provider Selection (TTS / ASR / Realtime Voice)

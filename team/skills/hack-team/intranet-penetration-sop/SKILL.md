@@ -6,6 +6,7 @@ author: "Hermes Agent (<gap-id>)"
 license: MIT
 metadata:
   hermes:
+    unattended: confirm
     tags: [intranet-penetration, llm-service-probe, ollama, vllm, litellm, model-theft, prompt-extraction, lateral-movement, recon, exploit]
     related_skills: [redteam-ai-serving, pentest-methodology-fusion, scope-gate]
 ---

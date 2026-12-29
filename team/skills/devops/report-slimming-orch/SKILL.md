@@ -2,6 +2,9 @@
 name: report-slimming-orch
 description: "Use when 报告被限页数/判流水账/要求瘦身概括：换机制轴重组+证据迁附录+全量重写+机械验页数。"
 tags: [devops, documentation, writing]
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # 报告篇幅封顶压缩（report-slimming-orch）

@@ -4,6 +4,7 @@ description: "TUI/CLI 直执行多 commit 工作线收口：只读独立验收+�
 version: 1.0.0
 metadata:
   hermes:
+    unattended: ok
     tags: [orchestrator, closeout, acceptance, shared-git]
     related_skills: [worker-completion-independence-verification, shared-workspace-git-commit]
 ---

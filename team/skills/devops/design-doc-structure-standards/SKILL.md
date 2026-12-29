@@ -4,6 +4,7 @@ description: "Design doc structure fixes: sections, outline, views."
 version: 1.1.0
 metadata:
   hermes:
+    unattended: ok
     tags: [devops, documentation, design-doc, writing, diagrams]
     related_skills: [as-is-design-doc, document-writing-craft, design-doc-sync-audit]
 ---

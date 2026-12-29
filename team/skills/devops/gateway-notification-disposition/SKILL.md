@@ -4,6 +4,7 @@ description: "网关看板回执（done/blocked）判性处置：先核时间线
 version: 1.1.0
 metadata:
   hermes:
+    unattended: confirm
     tags: [orchestrator, kanban, gateway, receipts]
     related_skills: [worker-completion-independence-verification, orchestrator-lessons]
 ---
@@ -38,6 +39,7 @@ metadata:
 | worker done 回执，卡确 done 但自己未验过 | 新事件 | 走独立验收（不信自报，见 worker-completion-independence-verification） |
 | blocked 回执，阻塞因已消除 | 状态滞后 | 核实后 unblock/重派，禁只转述「等拾取」 |
 | 回执内容与自己写入的 summary/metadata 一致 | 同源回执 | 零动作 |
+| crashed/gave_up 回执 | worker 死 ≠ 工作丢 | 先查 workspace 断点规程（PROGRESS.md / *.ok 的 mtime 与崩溃时刻对齐）；产物已落盘 = 零重做，续派或代收口按盘上断点接管；产物不在盘才走重派恢复包流程 |
 
 ## 边界
 

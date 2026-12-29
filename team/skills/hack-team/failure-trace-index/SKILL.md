@@ -6,6 +6,7 @@ author: "platform-skill-miner (R2 staged proposal)"
 license: "internal"
 metadata:
   hermes:
+    unattended: ok
     tags: [recon, knowledge-model, failure-ledger, cross-card, artex]
     source: "ARTEX search_all_worker_traces: agent/tools.go:1871,1983, tools_insert.go:669-678 (T1§5); T4 合并报告矩阵#2"
     target_profile: hack-recon

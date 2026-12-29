@@ -31,6 +31,9 @@ mitre_attack:
 - T1070
 - T1548.003
 - T1543.002
+metadata:
+  hermes:
+    unattended: ok
 ---
 
 # Analyzing Linux Audit Logs for Intrusion

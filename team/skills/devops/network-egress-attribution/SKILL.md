@@ -6,6 +6,7 @@ author: orchestrator
 license: internal
 metadata:
   hermes:
+    unattended: ok
     tags: [macos, networking, vpn, traffic, attribution]
     related_skills: [hotspot-traffic-guard, tailscale-funnel-exposure]
 ---

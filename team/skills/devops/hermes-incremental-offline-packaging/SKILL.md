@@ -4,6 +4,7 @@ description: "生成自上次导出以来的增量离线更新包并上传 Model
 version: 1.0.0
 metadata:
   hermes:
+    unattended: confirm
     tags: [offline, packaging, modelscope, incremental, powershell, verification]
     related_skills: [modelscope-offline-distribution, github-profile-distribution, hermes-offline-migration, fusion-skill-placement]
 ---

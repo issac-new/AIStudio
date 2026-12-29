@@ -31,6 +31,9 @@ mitre_attack:
 - T1021
 - T1071.001
 - T1041
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Correlating Security Events in QRadar
 

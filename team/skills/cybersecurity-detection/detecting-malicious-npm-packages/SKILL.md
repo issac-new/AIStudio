@@ -19,6 +19,9 @@ nist_csf:
 - DE.CM-09
 mitre_attack:
 - T1195.002
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Detecting Malicious npm Packages
 

@@ -30,6 +30,9 @@ mitre_attack:
 - T1082
 - T1083
 - T1071
+metadata:
+  hermes:
+    unattended: confirm
 ---
 
 # Hunting for Cobalt Strike Beacons

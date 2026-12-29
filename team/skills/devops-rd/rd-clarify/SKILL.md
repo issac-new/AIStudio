@@ -5,6 +5,7 @@ version: 1.3.0
 platforms: [linux, macos]
 metadata:
   hermes:
+    unattended: confirm
     tags: [rd, clarify, research, requirement, socratic]
     related_skills: [verify-prd, rd-work, rd-analyze, grilling]
 ---

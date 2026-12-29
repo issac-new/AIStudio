@@ -30,6 +30,9 @@ mitre_attack:
 - T1547
 - T1059
 - T1036
+metadata:
+  hermes:
+    unattended: ok
 ---
 # Hardening Windows Endpoint with CIS Benchmark
 

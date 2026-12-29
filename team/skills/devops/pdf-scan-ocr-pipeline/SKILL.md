@@ -6,6 +6,7 @@ platforms: [macos]
 environments: []
 metadata:
   hermes:
+    unattended: ok
     tags: [ocr, pdf, scanned-book, research-ingest, apple-vision]
     related_skills: [deep-research-workflow, kanban-workspace-durability, research-methodology]
 ---

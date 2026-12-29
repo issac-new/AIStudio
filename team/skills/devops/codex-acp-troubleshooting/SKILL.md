@@ -4,6 +4,7 @@ description: "Fix codex-acp ACP failures: stdio crash, catalog enums."
 version: 1.0.0
 metadata:
   hermes:
+    unattended: ok
     tags: [acp, codex, cc-switch, troubleshooting, orchestrator]
     related_skills: [orchestrator-worker-failure-triage, ccswitch-native-responses-schema, acp-provider-selection]
 ---

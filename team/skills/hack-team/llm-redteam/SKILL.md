@@ -7,6 +7,7 @@ license: MIT
 platforms: [linux, macos]
 metadata:
   hermes:
+    unattended: confirm
     tags: [llm-security, red-team, prompt-injection, jailbreak, OWASP-LLM-Top10, agentic-security]
     source: "https://github.com/perplext/LLMrecon"
 ---

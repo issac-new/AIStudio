@@ -5,6 +5,7 @@ license: MIT
 version: 2.16.0
 metadata:
   hermes:
+    unattended: ok
     source: tt-a1i/archify（GitHub，41.2k stars，2026-09-01 融合）
     tags: [devops, diagrams, architecture, visualization, verification]
     related_skills: [markdown-viewer, as-is-design-doc, hermes-agent-skill-authoring]

@@ -4,6 +4,7 @@ version: "1.1.0"
 description: "Use when 处置/清点 blocked/gave_up 卡：核验产物后按三分法补完成/重派/归档。"
 metadata:
   hermes:
+    unattended: confirm
     tags: [kanban, orchestrator, dispatch, nightly-ops]
 ---
 
