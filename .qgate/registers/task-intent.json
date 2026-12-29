@@ -1,21 +1,22 @@
 {
-  "taskId": "sy-ci-red-sweep-windows-20261229",
-  "statement": "技能本体持续集成两处红修复：回归扫描作业的可移植性词法规则误伤新加的测试夹具（命令字符串改运行时拼接，被测命令不变）；Windows 完整作业的夹具因运行器 autocrlf=true 检出成回车换行而全部失败、且 2026-11-22 被误登记成须绿（技能目录文本文件检出改强制 LF、换行规则加行为级断言、工作流加失败现场步、台账两行按真实运行结果改写）",
+  "taskId": "zcode-nodeforge-20261229",
+  "statement": "Ycode 生产依赖 node-forge 覆盖钉值 1.4.4→1.5.0（新增 zcode-patch 023，锁文件段重解析），依赖漏洞审计面转绿，两种引擎形态构建与 ACP 冒烟通过，部署位随构建更新；发布清单补丁计数与机制预算 zcodePatches 上限同批进位；随批带借还规格",
   "scope": [
-    "skills/swarm-yuan/**",
-    ".github/workflows/swarm-yuan.yml",
+    "zcode-patches/**",
     "docs/**",
-    ".swarm-yuan/spec-receipts.jsonl",
     ".qgate/registers/**",
-    "custom/qgate/gate-packs/l0/gates/**"
+    "custom/qgate/gate-packs/l0/gates/**",
+    ".swarm-yuan/spec-receipts.jsonl",
+    "RELEASE-MANIFEST.json",
+    "config/mechanism-budget.json"
   ],
   "acceptance": [
-    "When 运行 test-integrity-guard.sh Then 49 条全过且自检可移植性一节零违规",
-    "When 把属性文件换回原文 Then 换行规则测试的 1f 报断言文件带回车",
-    "When 按运行器配置（autocrlf=true）在真实版本库里检出并跑全部夹具 Then 框架夹具与门夹具组 0 失败",
-    "When 在分支上手动触发 swarm-yuan 工作流 Then 回归扫描作业与 Windows 完整作业都成功、台账对账步通过",
-    "When 合入主干并推送 Then 任务卡按字节归还到在先状态"
+    "When 023 号补丁在净基线+前序 22 枚上应用 Then 全链通过且注入 status=complete",
+    "When 重跑依赖漏洞审计面 Then 状态 pass 拦截 0",
+    "When 分叉 CLI 与服务端包两种形态构建 Then 全部成功且部署位戳记一致",
+    "When ACP 桥隔离冒烟 Then initialize 与 session/new 都返回结果",
+    "When 合不变量与治理预算检查复跑 Then 全绿"
   ],
-  "confirmedBy": "用户 2026-12-29 批「b，续做」；范围与验收由执行会话拟定",
-  "confirmedAt": "2026-12-29T05:23:57.693Z"
+  "confirmedBy": "用户 2026-12-29 令『b，续做』与『要做』；范围与验收由执行会话拟定",
+  "confirmedAt": "2026-12-29T07:45:36.536Z"
 }
