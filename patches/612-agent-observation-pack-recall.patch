@@ -1,6 +1,6 @@
 diff --git a/tests/tools/test_observation_pack_recall.py b/tests/tools/test_observation_pack_recall.py
 new file mode 100644
-index 00000000..a2fa7ad9
+index 0000000000..a2fa7ad9b1
 --- /dev/null
 +++ b/tests/tools/test_observation_pack_recall.py
 @@ -0,0 +1,132 @@
@@ -138,7 +138,7 @@ index 00000000..a2fa7ad9
 +        assert record_efficiency_event("deep", nested={"a": {"b": {"c": {"d": {"e": "x"}}}}}) is True
 diff --git a/tools/efficiency_ledger.py b/tools/efficiency_ledger.py
 new file mode 100644
-index 00000000..078dde69
+index 0000000000..078dde69d8
 --- /dev/null
 +++ b/tools/efficiency_ledger.py
 @@ -0,0 +1,79 @@
@@ -223,7 +223,7 @@ index 00000000..078dde69
 +        return False
 diff --git a/tools/obs_recall_tool.py b/tools/obs_recall_tool.py
 new file mode 100644
-index 00000000..5b8761f0
+index 0000000000..5b8761f057
 --- /dev/null
 +++ b/tools/obs_recall_tool.py
 @@ -0,0 +1,148 @@
@@ -376,20 +376,20 @@ index 00000000..5b8761f0
 +registry.register(name="obs_recall", toolset="file", schema=OBS_RECALL_SCHEMA,
 +                  handler=_handle_obs_recall, emoji="🗃️", max_result_size_chars=100_000)
 diff --git a/tools/results.py b/tools/results.py
-index e259d5a5..e5841178 100644
+index c69a14f5de..96a63aef47 100644
 --- a/tools/results.py
 +++ b/tools/results.py
-@@ -251,6 +251,9 @@ def truncate_head_tail(text: str, max_chars: int, *, label: str = "OUTPUT") -> s
+@@ -254,6 +254,9 @@ def truncate_head_tail(text: str, max_chars: int, *, label: str = "OUTPUT") -> s
  
  PERSISTED_OUTPUT_TAG = "<persisted-output>"
  PERSISTED_OUTPUT_CLOSING_TAG = "</persisted-output>"
 +# ObservationPack tail excerpt (SoL-Pi: head+tail beats head-only — diagnostics live at
 +# the end of logs). 512 chars ≈ 128-170 tokens, paid once per archived result.
 +DEFAULT_TAIL_EXCERPT_CHARS = 512
+ _LINK_HEAD_BYTES = 16_384
  STORAGE_DIR = os.path.join(tempfile.gettempdir(), "hermes-results")
  _ARCHIVE_SUBDIRS = (SPILLOVER_SUBDIR, PRUNED_SUBDIR)
- # Fallback spillover age only (unreadable config); the real default is the session
-@@ -766,6 +769,19 @@ def generate_preview(content: str, max_chars: int = DEFAULT_PREVIEW_SIZE_CHARS)
+@@ -878,6 +881,19 @@ def generate_preview(content: str, max_chars: int = DEFAULT_PREVIEW_SIZE_CHARS)
      return content[:last_nl + 1 if last_nl > max_chars // 2 else max_chars], True
  
  
@@ -409,7 +409,7 @@ index e259d5a5..e5841178 100644
  class _Pageable(NamedTuple):
      """A spill file laid out as ``lead + text + trail``; only ``text`` is the result's own text."""
  
-@@ -1015,22 +1031,31 @@ def _write_to_sandbox(content: str, remote_path: str, env) -> bool:
+@@ -1210,22 +1226,31 @@ def _write_to_sandbox(content: str, remote_path: str, env) -> bool:
  
  
  def _build_persisted_message(preview: str, has_more: bool, original_size: int,
@@ -446,8 +446,8 @@ index e259d5a5..e5841178 100644
          + f"\n{PERSISTED_OUTPUT_CLOSING_TAG}")
  
  
-@@ -1062,11 +1087,19 @@ def maybe_persist_tool_result(content: str, tool_name: str, tool_use_id: str, en
-     filename = _safe_result_filename(tool_use_id)
+@@ -1257,11 +1282,19 @@ def maybe_persist_tool_result(content: str, tool_name: str, tool_use_id: str, en
+     filename = _content_named(_safe_result_filename(tool_use_id), persisted_content)
      preview, has_more = _head_tail_preview(page, config.preview_size) or generate_preview(
          page.preview_lead + persisted_content, max_chars=config.preview_size)
 +    tail = generate_tail_excerpt(persisted_content)

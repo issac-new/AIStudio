@@ -1,5 +1,5 @@
 diff --git a/gateway/delivery_ledger.py b/gateway/delivery_ledger.py
-index dcd770f3cba..192f3bda46d 100644
+index dcd770f3cb..192f3bda46 100644
 --- a/gateway/delivery_ledger.py
 +++ b/gateway/delivery_ledger.py
 @@ -24,7 +24,7 @@ from typing import Any, Dict, List, Optional
@@ -62,7 +62,7 @@ index dcd770f3cba..192f3bda46d 100644
      """Sessions whose turn already has a saved reply that is not delivered yet.
  
 diff --git a/gateway/platforms/base_delivery_ledger.py b/gateway/platforms/base_delivery_ledger.py
-index 3a6cc074348..050d4ff6177 100644
+index 3a6cc07434..050d4ff617 100644
 --- a/gateway/platforms/base_delivery_ledger.py
 +++ b/gateway/platforms/base_delivery_ledger.py
 @@ -133,14 +133,21 @@ async def finalize_final_obligation(adapter: Any, obligation_id: str, result: An
@@ -92,7 +92,7 @@ index 3a6cc074348..050d4ff6177 100644
                  adapter.gateway_runner, "_redeliver_failed_obligations_for_platform", None)
              live = adapter._final_delivery_adapter(event.source)
 diff --git a/gateway/run_inbound.py b/gateway/run_inbound.py
-index a208d3033f6..5d2e8f4580a 100644
+index 22e9194058..8a5a2293cb 100644
 --- a/gateway/run_inbound.py
 +++ b/gateway/run_inbound.py
 @@ -1371,9 +1371,31 @@ class GatewayInboundMixin(
@@ -128,10 +128,10 @@ index a208d3033f6..5d2e8f4580a 100644
          _admitted = await self._hm_admit_event(event)
          if _admitted is None:
 diff --git a/gateway/run_startup.py b/gateway/run_startup.py
-index 4008904067e..227c7978900 100644
+index 938de963e1..99eae820f3 100644
 --- a/gateway/run_startup.py
 +++ b/gateway/run_startup.py
-@@ -677,7 +677,7 @@ class GatewayStartupMixin:
+@@ -680,7 +680,7 @@ class GatewayStartupMixin:
          # No early return on an empty claim: the boot sweep may have ADOPTED flood-refused rows that are
          # not due yet, and those still need their timer armed below.
          try:
@@ -140,7 +140,7 @@ index 4008904067e..227c7978900 100644
          except Exception:
              logger.debug("delivery ledger import failed", exc_info=True)
              return 0
-@@ -719,7 +719,14 @@ class GatewayStartupMixin:
+@@ -722,7 +722,14 @@ class GatewayStartupMixin:
                      await self._release_runtime_claim_quiet(
                          row["obligation_id"], "failed to refund unsent relay obligation %s", error=error)
                  else:
@@ -156,7 +156,7 @@ index 4008904067e..227c7978900 100644
          # Whatever is still waiting on a flood penalty or a retry backoff (adopted at boot, skipped as not
          # yet due, refused again just now) gets a timer, so no rejected reply waits for the next restart.
          with _log_suppressed(logging.DEBUG, "arming flood redelivery timers failed", exc_info=True):
-@@ -776,6 +783,113 @@ class GatewayStartupMixin:
+@@ -779,6 +786,113 @@ class GatewayStartupMixin:
                  row["obligation_id"], row.get("last_error") or "send_path_degraded") for row in owned])
              raise
  
@@ -271,7 +271,7 @@ index 4008904067e..227c7978900 100644
          from gateway.run_restored_delivery import resume_pending_candidates
          return resume_pending_candidates(self, platform)
 diff --git a/persistence/authority/coordination.py b/persistence/authority/coordination.py
-index a27b1be332b..b73fb8b2650 100644
+index f6c2375ee9..f1c2a35819 100644
 --- a/persistence/authority/coordination.py
 +++ b/persistence/authority/coordination.py
 @@ -46,6 +46,7 @@ __all__ = [
@@ -291,7 +291,7 @@ index a27b1be332b..b73fb8b2650 100644
      "turn_lease_holder_pid",
  ]
  
-@@ -130,6 +133,9 @@ OBLIGATION_RECONNECTED_MARKER = ("♻️ Recovered reply — the messaging platf
+@@ -131,6 +134,9 @@ OBLIGATION_RECONNECTED_MARKER = ("♻️ Recovered reply — the messaging platf
  #: The marker a claimed flood-refused row carries.
  OBLIGATION_FLOOD_MARKER = ("♻️ Recovered reply — the messaging platform's rate limit refused the original, so part of "
                             "it may already have arrived above:\n\n")
@@ -301,7 +301,7 @@ index a27b1be332b..b73fb8b2650 100644
  
  _FLOOD_ERROR_PREFIX = "flood_control:"
  _FLOOD_RETRY_DEFAULT_SECONDS = 60.0
-@@ -162,6 +168,17 @@ def is_flood_error(error: Any) -> bool:
+@@ -163,6 +169,17 @@ def is_flood_error(error: Any) -> bool:
      return text.startswith(_FLOOD_ERROR_PREFIX) or _raw_flood_wait(text) is not None
  
  
@@ -319,7 +319,7 @@ index a27b1be332b..b73fb8b2650 100644
  def _flood_wait_seconds(error: Any) -> float:
      text = str(error or "").strip().lower()
      wait = _FLOOD_RETRY_DEFAULT_SECONDS
-@@ -433,7 +450,7 @@ class FinishedDelegationRow:
+@@ -434,7 +451,7 @@ class FinishedDelegationRow:
  
  @dataclass(frozen=True, slots=True)
  class ClaimedObligation:
@@ -328,7 +328,7 @@ index a27b1be332b..b73fb8b2650 100644
  
      obligation_id: str
      session_key: str
-@@ -449,6 +466,7 @@ class ClaimedObligation:
+@@ -450,6 +467,7 @@ class ClaimedObligation:
      last_error: Optional[str] = None
      adopted: bool = False
      not_before: Optional[float] = None
@@ -336,7 +336,7 @@ index a27b1be332b..b73fb8b2650 100644
      routing_metadata: Optional[str] = None
  
  
-@@ -656,6 +674,14 @@ class CoordinationRepository(SubagentLedger, Protocol):
+@@ -657,6 +675,14 @@ class CoordinationRepository(SubagentLedger, Protocol):
          """``owner.started_at`` None returns () without store access; one write over ``due`` in order, each row re-checked unchanged (state, platform, profile, exact owner, ``updated_at``, ``last_error``, ``attempts``), exhausted abandoned, not yet due skipped, else claimed with the reconnect (or flood) marker."""
          ...
  
@@ -352,7 +352,7 @@ index a27b1be332b..b73fb8b2650 100644
  
      def get_compression_lock_holder(self, *, session_id: SessionId) -> Optional[str]:
 diff --git a/persistence/sqlite/gateway/_delivery_ledger.py b/persistence/sqlite/gateway/_delivery_ledger.py
-index af0a3fc625c..11d636964dc 100644
+index af0a3fc625..11d636964d 100644
 --- a/persistence/sqlite/gateway/_delivery_ledger.py
 +++ b/persistence/sqlite/gateway/_delivery_ledger.py
 @@ -13,9 +13,10 @@ from collections.abc import Sequence
@@ -474,7 +474,7 @@ index af0a3fc625c..11d636964dc 100644
      def list_owned_failed_obligations(self, *, owner: OwnerStamp) -> tuple[FailedObligationRow, ...]:
          pid, started = owner.pid, owner.started_at
 diff --git a/tests/contracts/_reference/authority/coordination_obligations.py b/tests/contracts/_reference/authority/coordination_obligations.py
-index 889b5830d1b..2b0936db53c 100644
+index 889b5830d1..2b0936db53 100644
 --- a/tests/contracts/_reference/authority/coordination_obligations.py
 +++ b/tests/contracts/_reference/authority/coordination_obligations.py
 @@ -13,6 +13,7 @@ from persistence.authority.coordination import (
@@ -573,7 +573,7 @@ index 889b5830d1b..2b0936db53c 100644
  
      def list_owned_failed_obligations(self, *, owner: OwnerStamp) -> tuple[FailedObligationRow, ...]:
 diff --git a/tests/contracts/authority/test_delivery_ledger_contract.py b/tests/contracts/authority/test_delivery_ledger_contract.py
-index 8ec3e33a65c..d213185cd25 100644
+index 8ec3e33a65..d213185cd2 100644
 --- a/tests/contracts/authority/test_delivery_ledger_contract.py
 +++ b/tests/contracts/authority/test_delivery_ledger_contract.py
 @@ -9,6 +9,8 @@ import pytest
@@ -671,7 +671,7 @@ index 8ec3e33a65c..d213185cd25 100644
 +        ("bot", "boom"), ("k12", PEER_WAIT)]
 diff --git a/tests/gateway/test_delivery_ledger_peer_wait.py b/tests/gateway/test_delivery_ledger_peer_wait.py
 new file mode 100644
-index 00000000000..f9c29c8f809
+index 0000000000..f9c29c8f80
 --- /dev/null
 +++ b/tests/gateway/test_delivery_ledger_peer_wait.py
 @@ -0,0 +1,410 @@
@@ -1086,7 +1086,7 @@ index 00000000000..f9c29c8f809
 +        adapter.gateway_runner._schedule_flood_redelivery.assert_not_called()
 +        assert _row("ob-1") == {"state": "failed", "attempts": 0, "last_error": PEER_WAIT, "owner_pid": os.getpid()}
 diff --git a/tests/persistence_sqlite/authority/test_coordination_obligations.py b/tests/persistence_sqlite/authority/test_coordination_obligations.py
-index b42b6ad8be6..f12a8597c3f 100644
+index b42b6ad8be..f12a8597c3 100644
 --- a/tests/persistence_sqlite/authority/test_coordination_obligations.py
 +++ b/tests/persistence_sqlite/authority/test_coordination_obligations.py
 @@ -119,6 +119,7 @@ LEDGER_WRITES: dict[str, Callable[[Any], Any]] = {

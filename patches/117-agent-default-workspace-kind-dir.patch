@@ -1,5 +1,5 @@
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index 0f326adf..78928836 100644
+index 96169735cb..078e64729f 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
 @@ -786,7 +786,7 @@ CREATE TABLE IF NOT EXISTS tasks (
@@ -36,10 +36,10 @@ index 0f326adf..78928836 100644
              # allow_nested: graph builders compose create_task under one outer
              # commit so the dispatcher never sees a half-built graph.
 diff --git a/plugins/kanban/dashboard/plugin_api.py b/plugins/kanban/dashboard/plugin_api.py
-index 615660c5..50f6fe8f 100644
+index 21ad63c419..da828a6785 100644
 --- a/plugins/kanban/dashboard/plugin_api.py
 +++ b/plugins/kanban/dashboard/plugin_api.py
-@@ -462,7 +462,7 @@ class CreateTaskBody(BaseModel):
+@@ -493,7 +493,7 @@ class CreateTaskBody(BaseModel):
      assignee: Optional[str] = None
      tenant: Optional[str] = None
      priority: int = 0

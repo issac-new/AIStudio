@@ -1,5 +1,5 @@
 diff --git a/hermes_cli/cron.py b/hermes_cli/cron.py
-index f5de9224..674f102e 100644
+index f5de9224ac..674f102e40 100644
 --- a/hermes_cli/cron.py
 +++ b/hermes_cli/cron.py
 @@ -832,7 +832,8 @@ _JOB_ARG_FIELDS = (("name", "name"), ("deliver", "deliver"), ("failure_deliver",
@@ -13,7 +13,7 @@ index f5de9224..674f102e 100644
  
  def _job_api_kwargs(args) -> dict[str, Any]:
 diff --git a/hermes_cli/subcommands/cron.py b/hermes_cli/subcommands/cron.py
-index cfbbeb9c..5d8c97f6 100644
+index cfbbeb9c8e..5d8c97f6e9 100644
 --- a/hermes_cli/subcommands/cron.py
 +++ b/hermes_cli/subcommands/cron.py
 @@ -104,6 +104,9 @@ def build_cron_parser(subparsers, *, cmd_cron: Callable) -> None:

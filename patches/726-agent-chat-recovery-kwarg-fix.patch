@@ -1,8 +1,8 @@
 diff --git a/gateway/run_turn_runner.py b/gateway/run_turn_runner.py
-index b7bfeac9..238dc979 100644
+index 6a55acc9db..74501fd790 100644
 --- a/gateway/run_turn_runner.py
 +++ b/gateway/run_turn_runner.py
-@@ -1305,6 +1305,10 @@ class TurnRunner(GatewayTurnProgressMixin, GatewaySessionAgentMixin):
+@@ -1381,6 +1381,10 @@ class TurnRunner(GatewayTurnProgressMixin, GatewaySessionAgentMixin):
                      _rec_kwargs = {k: v for k, v in kwargs.items()
                                     if not str(k).startswith("persist_") and k not in ("prelude", "moa_config")}
                      _rec_kwargs.pop("title_user_message", None)

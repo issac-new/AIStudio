@@ -1,5 +1,5 @@
 diff --git a/agent/runaway_guard.py b/agent/runaway_guard.py
-index a711992b..c240c82a 100644
+index a711992b41..c240c82aa5 100644
 --- a/agent/runaway_guard.py
 +++ b/agent/runaway_guard.py
 @@ -36,6 +36,10 @@ RUNAWAY_SIGNALS = (
@@ -70,7 +70,7 @@ index a711992b..c240c82a 100644
          """同工具内同一结果连续重复；跨工具的"结果不变"归 unchanged_progress_repeat。"""
          n = 0
 diff --git a/tests/agent/test_runaway_guard.py b/tests/agent/test_runaway_guard.py
-index 73b5332f..07c5d912 100644
+index 73b5332fb6..07c5d912a5 100644
 --- a/tests/agent/test_runaway_guard.py
 +++ b/tests/agent/test_runaway_guard.py
 @@ -37,9 +37,11 @@ def _feed(guard, steps):

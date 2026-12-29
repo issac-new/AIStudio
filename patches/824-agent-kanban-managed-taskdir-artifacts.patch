@@ -1,5 +1,5 @@
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index ad22a430..587561c2 100644
+index 888a0008cd..55b3dc3bc7 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
 @@ -1447,7 +1447,7 @@ def _normalize_required_capabilities(tags: Optional[Iterable[str]]) -> Optional[
@@ -11,7 +11,7 @@ index ad22a430..587561c2 100644
      branch_name: Optional[str] = None, tenant: Optional[str] = None, priority: int = 0,
      parents: Iterable[str] = (), triage: bool = False, idempotency_key: Optional[str] = None,
      max_runtime_seconds: Optional[int] = None, skills: Optional[Iterable[str]] = None,
-@@ -3710,12 +3710,37 @@ def _stage_completion_artifacts(
+@@ -3706,12 +3706,37 @@ def _stage_completion_artifacts(
      re-raises."""
      _persist_scratch_completion_artifacts(conn, task_id, metadata)
      staged = [Path(stored_path) for stored_path in metadata.pop("_staged_artifacts", [])]
@@ -50,7 +50,7 @@ index ad22a430..587561c2 100644
          # The caller's rollback cleanup cannot see these: its ``staged_copies``
          # is only assigned on a normal return. Deleting here is idempotent with
 diff --git a/tests/tools/test_kanban_tools.py b/tests/tools/test_kanban_tools.py
-index 494e4cbd..5dab2d99 100644
+index 494e4cbd6e..5dab2d9969 100644
 --- a/tests/tools/test_kanban_tools.py
 +++ b/tests/tools/test_kanban_tools.py
 @@ -263,6 +263,44 @@ def test_complete_reports_registered_attachments(worker_env):

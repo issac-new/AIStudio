@@ -1,5 +1,5 @@
 diff --git a/approval/gate.py b/approval/gate.py
-index 5982539150b..f8ad974edef 100644
+index 450ad82aa4..d1cb6e214b 100644
 --- a/approval/gate.py
 +++ b/approval/gate.py
 @@ -1451,6 +1451,22 @@ def _smart_gate(spec: _GateSpec, command: str, description: str, pattern_key: st
@@ -26,10 +26,10 @@ index 5982539150b..f8ad974edef 100644
          return {"approved": True, "message": None, "smart_approved": True, "description": description}, False
      if verdict != "deny":
 diff --git a/gateway/run.py b/gateway/run.py
-index 989cd44d174..4482e4645ee 100644
+index 317b26aec3..32dd83d8a6 100644
 --- a/gateway/run.py
 +++ b/gateway/run.py
-@@ -1509,8 +1509,25 @@ def _multiplex_profile_homes(config: object) -> list[tuple[str, Path]]:
+@@ -1507,8 +1507,25 @@ def _multiplex_profile_homes(config: object) -> list[tuple[str, Path]]:
      reserved = getattr(config, "_runtime_profile_homes", None)
      if reserved is not None:
          return list(reserved)
@@ -57,7 +57,7 @@ index 989cd44d174..4482e4645ee 100644
  
  
  def _cron_tick_profile_homes(config: object) -> list[tuple[str, Path]]:
-@@ -1586,8 +1603,14 @@ def _handoff_watch_scopes(runner: object) -> list:
+@@ -1584,8 +1601,14 @@ def _handoff_watch_scopes(runner: object) -> list:
      try:
          config = getattr(runner, "config", None)
          if config is not None and getattr(config, "multiplex_profiles", False):
@@ -74,7 +74,7 @@ index 989cd44d174..4482e4645ee 100644
                  scopes.append((name, home))
      except Exception:
 diff --git a/hermes_cli/followups.py b/hermes_cli/followups.py
-index ff717a7630f..3195bd1983d 100644
+index ff717a7630..3195bd1983 100644
 --- a/hermes_cli/followups.py
 +++ b/hermes_cli/followups.py
 @@ -108,6 +108,10 @@ def _save(state: FollowupState) -> bool:
@@ -89,7 +89,7 @@ index ff717a7630f..3195bd1983d 100644
          return True
      except Exception as exc:  # pragma: no cover - defensive
 diff --git a/tools/calls.py b/tools/calls.py
-index 2585a0aed6b..1b6300afb11 100644
+index 5640ea082c..5953c6b3b2 100644
 --- a/tools/calls.py
 +++ b/tools/calls.py
 @@ -285,6 +285,27 @@ def _pre_dispatch_guards(function_name: str, function_args: dict[str, Any], skip

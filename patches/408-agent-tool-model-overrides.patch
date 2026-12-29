@@ -1,8 +1,8 @@
 diff --git a/agent/agent_init.py b/agent/agent_init.py
-index 500708a6..2ddea9f5 100644
+index 6ae9ae7307..ebfa9cdb03 100644
 --- a/agent/agent_init.py
 +++ b/agent/agent_init.py
-@@ -992,6 +992,12 @@ def _load_tools(agent, enabled_toolsets, disabled_toolsets):
+@@ -984,6 +984,12 @@ def _load_tools(agent, enabled_toolsets, disabled_toolsets):
      agent._tool_snapshot_selection = tool_selection_key(enabled_toolsets, disabled_toolsets)  # tools[] freeze gate
      agent.tools = agent_tool_surface(agent, tool_schemas.get_tool_definitions(
          enabled_toolsets=enabled_toolsets, disabled_toolsets=disabled_toolsets, quiet_mode=agent.quiet_mode) or [])
@@ -17,7 +17,7 @@ index 500708a6..2ddea9f5 100644
      # expose kanban_show interactively, and children/cron runs inherit the env var, without
 diff --git a/agent/tool_model_overrides.py b/agent/tool_model_overrides.py
 new file mode 100644
-index 00000000..3b490812
+index 0000000000..3b490812ac
 --- /dev/null
 +++ b/agent/tool_model_overrides.py
 @@ -0,0 +1,132 @@
@@ -155,7 +155,7 @@ index 00000000..3b490812
 +    return out
 diff --git a/tests/agent/test_tool_model_overrides.py b/tests/agent/test_tool_model_overrides.py
 new file mode 100644
-index 00000000..def582ea
+index 0000000000..def582ea10
 --- /dev/null
 +++ b/tests/agent/test_tool_model_overrides.py
 @@ -0,0 +1,97 @@

@@ -1,8 +1,18 @@
 diff --git a/hermes_cli/kanban_db_dispatch.py b/hermes_cli/kanban_db_dispatch.py
-index 39b29777..81de6fda 100644
+index 5d0375addb..b865bd04f0 100644
 --- a/hermes_cli/kanban_db_dispatch.py
 +++ b/hermes_cli/kanban_db_dispatch.py
-@@ -123,6 +123,12 @@ class DispatchResult:
+@@ -112,12 +112,22 @@ class DispatchResult:
+     """overlay[478] ``(running, cap)`` when _tick_spawn_budget refused the whole
+     tick on a concurrency cap (max_spawn or max_in_progress): busy, not stuck.
+     Telemetry gap fixed 2026-09-28 — describe_suppression previously invisible."""
++    budget_capped: Optional[tuple[int, int]] = None
++    """overlay[478] ``(running, cap)`` when _tick_spawn_budget refused the whole
++    tick on a concurrency cap (max_spawn or max_in_progress): busy, not stuck.
++    Telemetry gap fixed 2026-09-28 — describe_suppression previously invisible."""
+     memory_pressure: Optional[str] = None
+     """Memory pressure that restricted this tick: ``"critical"`` (no new
+     workers), ``"elevated"`` (at most one), ``None`` (no restriction).
      Reclaim/promotion bookkeeping still ran; deferred tasks stay queued."""
  
  
@@ -15,7 +25,19 @@ index 39b29777..81de6fda 100644
  def describe_suppression(results: Iterable[Optional[DispatchResult]]) -> str:
      """One line naming why the tick(s) held ready work back, or ``""``.
  
-@@ -1999,6 +2005,29 @@ def _dispatch_lane_task(
+@@ -144,6 +154,11 @@ def describe_suppression(results: Iterable[Optional[DispatchResult]]) -> str:
+             counts[f"concurrency_capped({r}/{c})"] = counts.get(f"concurrency_capped({r}/{c})", 0) + 1
+         if res.skipped_per_profile_capped:
+             counts["per_profile_capped"] = counts.get("per_profile_capped", 0) + len(res.skipped_per_profile_capped)
++        if res.budget_capped:
++            r, c = res.budget_capped
++            counts[f"concurrency_capped({r}/{c})"] = counts.get(f"concurrency_capped({r}/{c})", 0) + 1
++        if res.skipped_per_profile_capped:
++            counts["per_profile_capped"] = counts.get("per_profile_capped", 0) + len(res.skipped_per_profile_capped)
+         if res.memory_pressure:
+             pressure = res.memory_pressure
+     parts = [f"{k}={v}" for k, v in sorted(counts.items())]
+@@ -1998,6 +2013,29 @@ def _dispatch_lane_task(
          if not dry_run:
              with _kb.write_txn(conn):
                  _kb._append_event(conn, task_id, "respawn_guarded", {"reason": guard_reason})

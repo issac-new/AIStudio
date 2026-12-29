@@ -1,5 +1,5 @@
 diff --git a/hermes_cli/kanban.py b/hermes_cli/kanban.py
-index 1779c40b..e7f0bf7e 100644
+index 1779c40b08..e7f0bf7eec 100644
 --- a/hermes_cli/kanban.py
 +++ b/hermes_cli/kanban.py
 @@ -782,6 +782,33 @@ def _rows_by_task(conn, table: str, ids: list[str]) -> dict[str, list]:
@@ -37,7 +37,7 @@ index 1779c40b..e7f0bf7e 100644
      """PR-4（V8.29 治理轮）：看板写路径启动自检——UDF 注册/守卫触发器/裸连接拒绝
      三面探测，任一失败非零退出（供启动 fail-fast 与 prelaunch 消费）。"""
 diff --git a/hermes_cli/kanban_parser.py b/hermes_cli/kanban_parser.py
-index ed6e3f8e..300d8496 100644
+index ed6e3f8e1d..300d849671 100644
 --- a/hermes_cli/kanban_parser.py
 +++ b/hermes_cli/kanban_parser.py
 @@ -289,6 +289,10 @@ _SPECS = [
@@ -53,7 +53,7 @@ index ed6e3f8e..300d8496 100644
      _cmd("diagnostics", [
 diff --git a/hermes_cli/kanban_sleeping.py b/hermes_cli/kanban_sleeping.py
 new file mode 100644
-index 00000000..38c7a0c4
+index 0000000000..38c7a0c404
 --- /dev/null
 +++ b/hermes_cli/kanban_sleeping.py
 @@ -0,0 +1,74 @@

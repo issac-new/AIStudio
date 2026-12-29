@@ -1,5 +1,5 @@
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index b959f052..ac5464a7 100644
+index 714dd2eccb..f5566cc240 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
 @@ -15,6 +15,7 @@ locks). Schema: tasks, task_links, task_comments, task_events, task_runs, attach
@@ -42,20 +42,19 @@ index b959f052..ac5464a7 100644
  def _has_sticky_block(conn: sqlite3.Connection, task_id: str) -> bool:
      """True when the newest ``blocked``/``unblocked``/``gave_up`` event says the
      block must wait for an operator: an explicit ``kanban_block`` (#28712), or a
-@@ -2344,12 +2370,13 @@ def _claim_and_open_run(
-         INSERT INTO task_runs (
-             task_id, profile, step_key, status,
-             claim_lock, claim_expires, max_runtime_seconds,
--            started_at
--        ) VALUES (?, ?, ?, 'running', ?, ?, ?, ?)
-+            metadata, started_at
-+        ) VALUES (?, ?, ?, 'running', ?, ?, ?, ?, ?)
-         """,
-         (
-             task_id, trow["assignee"] if trow else None, trow["current_step_key"] if trow else None,
--            lock, expires, trow["max_runtime_seconds"] if trow else None, now,
-+            lock, expires, trow["max_runtime_seconds"] if trow else None,
-+            _json_or_null({"input_manifest": _run_input_manifest(conn, task_id)}), now,
-         ),
+@@ -2340,10 +2366,12 @@ def _claim_and_open_run(
+         "FROM tasks WHERE id = ?", (task_id,),
+     ).fetchone()
+     run_cur = conn.execute(
+-        "INSERT INTO task_runs (task_id, profile, step_key, status, claim_lock, claim_expires, "
+-        "max_runtime_seconds, started_at) VALUES (?, ?, ?, 'running', ?, ?, ?, ?)",
++        "INSERT INTO task_runs (task_id, profile, step_key, status, "
++        "claim_lock, claim_expires, max_runtime_seconds, metadata, started_at) "
++        "VALUES (?, ?, ?, 'running', ?, ?, ?, ?, ?)",
+         (task_id, trow["assignee"] if trow else None, trow["current_step_key"] if trow else None,
+-         lock, expires, trow["max_runtime_seconds"] if trow else None, now),
++         lock, expires, trow["max_runtime_seconds"] if trow else None,
++         _json_or_null({"input_manifest": _run_input_manifest(conn, task_id)}), now),
      )
      run_id = run_cur.lastrowid
+     conn.execute("UPDATE tasks SET current_run_id = ? WHERE id = ?", (run_id, task_id))

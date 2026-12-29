@@ -1,16 +1,16 @@
 diff --git a/gateway/run.py b/gateway/run.py
-index 5b4bfbf9..4731cdad 100644
+index 0ed6807c2e..aff43ff731 100644
 --- a/gateway/run.py
 +++ b/gateway/run.py
-@@ -1987,6 +1987,7 @@ from gateway.run_notifications import GatewayNotificationsMixin
+@@ -1956,6 +1956,7 @@ from gateway.run_notifications import GatewayNotificationsMixin
  from gateway.run_inbound import GatewayInboundMixin
  from gateway.run_inbound_media import observed_media_text
  from gateway.run_goals import GatewayGoalsMixin
 +from gateway.run_followups import GatewayFollowupsMixin
  from gateway.run_agent_cache import GatewayAgentCacheMixin
+ from gateway.run_mcp_startup import _discover_gateway_mcp_tools
  from gateway.run_profile_reconcile import GatewayProfileReconcileMixin
- from gateway.run_plugin_rewire import GatewayPluginRewireMixin
-@@ -3075,7 +3076,7 @@ class GatewayRunner(
+@@ -3043,7 +3044,7 @@ class GatewayRunner(
      GatewayAuthorizationMixin, GatewayKanbanWatchersMixin, GatewaySlashCommandsMixin,
      GatewayVoiceMixin, GatewayAdapterLifecycleMixin, GatewayTopicThreadsMixin, GatewayTurnMixin,
      GatewayShutdownMixin, GatewayBusySessionMixin, GatewayConfigLoadersMixin, GatewayStartupMixin,
@@ -21,7 +21,7 @@ index 5b4bfbf9..4731cdad 100644
  
 diff --git a/gateway/run_followups.py b/gateway/run_followups.py
 new file mode 100644
-index 00000000..c0d2ec6e
+index 0000000000..c0d2ec6e81
 --- /dev/null
 +++ b/gateway/run_followups.py
 @@ -0,0 +1,123 @@
@@ -149,10 +149,10 @@ index 00000000..c0d2ec6e
 +            with suppress(Exception):
 +                await self._run_in_executor_with_context(release_followup, claimed.id, str(exc))
 diff --git a/gateway/run_idle_gates.py b/gateway/run_idle_gates.py
-index 67254ef5..ceb928c8 100644
+index 6695cf96f2..7501ab8e04 100644
 --- a/gateway/run_idle_gates.py
 +++ b/gateway/run_idle_gates.py
-@@ -67,6 +67,12 @@ def profile_has_active_loop(profile_home: Path) -> bool:
+@@ -81,6 +81,12 @@ def profile_has_active_loop(profile_home: Path) -> bool:
      return _gate(profile_home, store_has_active_loop)
  
  
@@ -166,7 +166,7 @@ index 67254ef5..ceb928c8 100644
      return _gate(profile_home, lambda store: store.coordination.has_pending_handoffs())
  
 diff --git a/gateway/run_startup.py b/gateway/run_startup.py
-index c4afff57..57126765 100644
+index 16967856ee..33d386bba6 100644
 --- a/gateway/run_startup.py
 +++ b/gateway/run_startup.py
 @@ -1630,7 +1630,8 @@ class GatewayStartupMixin:
@@ -181,7 +181,7 @@ index c4afff57..57126765 100644
      _status_reporter: Optional[StatusReporter] = None
 diff --git a/hermes_cli/followups.py b/hermes_cli/followups.py
 new file mode 100644
-index 00000000..ff717a76
+index 0000000000..ff717a7630
 --- /dev/null
 +++ b/hermes_cli/followups.py
 @@ -0,0 +1,274 @@
@@ -461,7 +461,7 @@ index 00000000..ff717a76
 +    return False
 diff --git a/tests/hermes_cli/test_followups.py b/tests/hermes_cli/test_followups.py
 new file mode 100644
-index 00000000..dedb31e8
+index 0000000000..dedb31e89d
 --- /dev/null
 +++ b/tests/hermes_cli/test_followups.py
 @@ -0,0 +1,114 @@
@@ -581,7 +581,7 @@ index 00000000..dedb31e8
 +        assert list_followups("s")[0].status == "cancelled"
 diff --git a/tests/tools/test_followup_tool.py b/tests/tools/test_followup_tool.py
 new file mode 100644
-index 00000000..373f149d
+index 0000000000..373f149d1a
 --- /dev/null
 +++ b/tests/tools/test_followup_tool.py
 @@ -0,0 +1,84 @@
@@ -671,7 +671,7 @@ index 00000000..373f149d
 +        assert out["success"] is False
 diff --git a/tools/followup_tool.py b/tools/followup_tool.py
 new file mode 100644
-index 00000000..a6ba2c00
+index 0000000000..a6ba2c006a
 --- /dev/null
 +++ b/tools/followup_tool.py
 @@ -0,0 +1,149 @@
@@ -825,7 +825,7 @@ index 00000000..a6ba2c00
 +    emoji="⏳",
 +)
 diff --git a/tools/toolsets.py b/tools/toolsets.py
-index 8cde5193..920bc521 100644
+index 5c81aec193..a8ecc22e97 100644
 --- a/tools/toolsets.py
 +++ b/tools/toolsets.py
 @@ -45,6 +45,7 @@ _HERMES_CORE_TOOLS = [

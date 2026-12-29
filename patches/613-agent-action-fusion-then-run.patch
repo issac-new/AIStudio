@@ -1,6 +1,6 @@
 diff --git a/tests/tools/test_action_fusion_then_run.py b/tests/tools/test_action_fusion_then_run.py
 new file mode 100644
-index 00000000..18588ac1
+index 0000000000..18588ac1ba
 --- /dev/null
 +++ b/tests/tools/test_action_fusion_then_run.py
 @@ -0,0 +1,134 @@
@@ -139,11 +139,11 @@ index 00000000..18588ac1
 +        outcomes = {e.get("outcome") for e in events if e["kind"] == "action_fusion"}
 +        assert {"skipped_guard", "ran"} <= outcomes
 diff --git a/tools/builtin/files/tool.py b/tools/builtin/files/tool.py
-index d94edac5..ef6acd6c 100644
+index 2e96443cfa..e96309ba6d 100644
 --- a/tools/builtin/files/tool.py
 +++ b/tools/builtin/files/tool.py
-@@ -1003,14 +1003,87 @@ def _whole_file_rewrite_hint(task_id: str, resolved: str | None, new_content: st
-     )
+@@ -1047,6 +1047,74 @@ _REWRITE_HINT_MIN_UNCHANGED = 0.80
+ _REWRITE_HINT_MAX_CHARS = 400_000
  
  
 +# --- Action Fusion (SoL-Pi) ------------------------------------------------
@@ -214,24 +214,25 @@ index d94edac5..ef6acd6c 100644
 +            "duration_s": duration}
 +
 +
+ def _whole_file_rewrite_hint(task_id: str, resolved: str | None, new_content: str) -> str | None:
+     """Return a hint when ``new_content`` mostly re-sends what is already at ``resolved``.
+ 
+@@ -1083,9 +1151,13 @@ def _whole_file_rewrite_hint(task_id: str, resolved: str | None, new_content: st
+ 
  def write_file_tool(path: str, content: str, task_id: str = "default",
                      cross_profile: bool = False,
 -                    session_id: str | None = None) -> str:
-+                    session_id: str | None = None,
-+                    then_run: str | None = None) -> str:
++                    session_id: str | None = None, then_run: str | None = None) -> str:
      """Write content to a file.
  
-     ``cross_profile`` bypasses the sandbox-mirror lost-write guards only
-     (unadvertised in the schema; the mirror rejection error teaches it — the
-     cross-PROFILE guard it was named for no longer exists).
-+
 +    ``then_run`` (Action Fusion, SoL-Pi): optional validation command executed in
 +    the same tool call right after a successful write — the edit+verify round
 +    trip collapses from two model decisions into one.
-     """
-     # write_file checks the binary-document guard before the mirror guard.
-     err = (_check_sensitive_path(path, task_id)
-@@ -1069,6 +1142,11 @@ def write_file_tool(path: str, content: str, task_id: str = "default",
++
+     ``cross_profile`` bypasses the sandbox-mirror lost-write guards only
+     (unadvertised in the schema; the mirror rejection error teaches it — the
+     cross-PROFILE guard it was named for no longer exists).
+@@ -1148,6 +1220,11 @@ def write_file_tool(path: str, content: str, task_id: str = "default",
                          {_resolved: getattr(result, "_content_sha256", None)} if _resolved else None
                      ),
                  )
@@ -243,7 +244,7 @@ index d94edac5..ef6acd6c 100644
          return json.dumps(result_dict, ensure_ascii=False)
      except Exception as e:
          if _is_expected_write_exception(e):
-@@ -1110,13 +1188,14 @@ def _collect_v4a_header_paths(patch: str) -> tuple[list[str], list[str], list[st
+@@ -1189,13 +1266,14 @@ def _collect_v4a_header_paths(patch: str) -> tuple[list[str], list[str], list[st
  def patch_tool(mode: str | None = None, path: str | None = None, old_string: str | None = None,
                 new_string: str | None = None, replace_all: bool = False, patch: str | None = None,
                 task_id: str = "default", cross_profile: bool = False,
@@ -260,7 +261,7 @@ index d94edac5..ef6acd6c 100644
      """
      shape = patch_shape({"mode": mode, "path": path, "old_string": old_string, "patch": patch})
      if shape is None:
-@@ -1189,6 +1268,13 @@ def patch_tool(mode: str | None = None, path: str | None = None, old_string: str
+@@ -1271,6 +1349,13 @@ def patch_tool(mode: str | None = None, path: str | None = None, old_string: str
                      already_recorded=_recorded,
                  )
                  _reset_patch_failures(task_id, [_r for _r in _path_to_resolved.values() if _r])
@@ -274,7 +275,7 @@ index d94edac5..ef6acd6c 100644
          # old_string-not-found hint. Failure escalation is tracked for
          # find-and-replace only (V4A misses are rare); the generic hint is suppressed when
          # patch_replace already attached a richer "Did you mean?" snippet.
-@@ -1396,6 +1482,7 @@ WRITE_FILE_SCHEMA = {
+@@ -1481,6 +1566,7 @@ WRITE_FILE_SCHEMA = {
          "properties": {
              "path": {"type": "string", "description": "Path to the file to write (will be created if it doesn't exist, overwritten if it does)"},
              "content": {"type": "string", "description": "Complete content to write to the file"},
@@ -282,7 +283,7 @@ index d94edac5..ef6acd6c 100644
              # NOTE: the handler still accepts `cross_profile` (bool) — it now
              # bypasses only the #32049 sandbox-mirror lost-write guards, whose
              # rejection error teaches it. Unadvertised: the cross-PROFILE
-@@ -1441,6 +1528,7 @@ PATCH_SCHEMA: dict[str, Any] = {
+@@ -1526,6 +1612,7 @@ PATCH_SCHEMA: dict[str, Any] = {
                  "description": "Replace all occurrences instead of requiring a unique match",
                  "default": False,
              },
@@ -290,7 +291,7 @@ index d94edac5..ef6acd6c 100644
              # NOTE: handler still accepts `cross_profile` — see write_file's
              # NOTE (mirror-guard bypass only; unadvertised by design).
              # NOTE: handler still accepts `patch` (V4A) from ANY model — the
-@@ -1547,6 +1635,7 @@ def _handle_write_file(args, **kw):
+@@ -1632,6 +1719,7 @@ def _handle_write_file(args, **kw):
          path=args["path"], content=args["content"], task_id=tid,
          cross_profile=bool(args.get("cross_profile", False)),
          session_id=kw.get("session_id"),
@@ -298,7 +299,7 @@ index d94edac5..ef6acd6c 100644
      ))
  
  
-@@ -1569,6 +1658,7 @@ def _handle_patch(args, **kw):
+@@ -1654,6 +1742,7 @@ def _handle_patch(args, **kw):
          replace_all=args.get("replace_all", False), patch=args.get("patch"), task_id=tid,
          cross_profile=bool(args.get("cross_profile", False)),
          session_id=kw.get("session_id"),

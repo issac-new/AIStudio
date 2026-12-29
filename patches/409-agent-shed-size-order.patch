@@ -1,8 +1,26 @@
+diff --git a/agent/compaction/stubs.py b/agent/compaction/stubs.py
+index 2436459f0c..f25306fdc6 100644
+--- a/agent/compaction/stubs.py
++++ b/agent/compaction/stubs.py
+@@ -616,8 +616,13 @@ class ProactivePruneMixin:
+         if 0 < boundary < len(messages) and messages[boundary].get("role") == "tool":
+             boundary = self._align_boundary_backward(messages, boundary)
+         protect_tail = len(messages) - boundary
++        # 超溢量即目标（"装下即停"）：只回收越线部分+余量，多留完整工具结果。
++        # （v1.1.2 布局适配：阈值属性名 proactive_prune_tokens，_cc() 惰性取 _CHARS_PER_TOKEN。）
++        overage_tokens = max(0, int(current_tokens or 0) - self.proactive_prune_tokens) if self.proactive_prune_tokens > 0 else 0
++        shed_target = int(overage_tokens * _cc()._CHARS_PER_TOKEN * 1.2) if overage_tokens > 0 else None
+         pruned_msgs, pruned_count = self._prune_old_tool_results(
+             messages, protect_tail_count=protect_tail, protect_tail_tokens=None, min_prune_chars=self.proactive_prune_min_result_chars,
++            shed_target_chars=shed_target,
+         )
+         kept = _keep_running_turn(messages, pruned_msgs, turn_start)
+         if kept is None:
 diff --git a/agent/context_compressor.py b/agent/context_compressor.py
-index 74ac0aec..766af971 100644
+index d28d8ae88b..47fac41275 100644
 --- a/agent/context_compressor.py
 +++ b/agent/context_compressor.py
-@@ -2969,9 +2969,42 @@ class ContextCompressor(
+@@ -1259,9 +1259,42 @@ class ContextCompressor(
              ceiling = min(ceiling, int(ctx * TAIL_MAX_CONTEXT_FRACTION))
          return max(ceiling, token_budget)
  
@@ -45,7 +63,7 @@ index 74ac0aec..766af971 100644
      ) -> tuple[list[dict[str, Any]], int]:
          """Project old tool-result bodies to bounded summaries without rewriting tool-call arguments.
          Returns ``(messages, count)``; token budget (when given) takes priority over the
-@@ -2997,10 +3030,9 @@ class ContextCompressor(
+@@ -1287,10 +1320,9 @@ class ContextCompressor(
          # _render_tool_call_for_summary(). An unread round too big to spare can straddle the boundary: its
          # rows before it keep the same head/tail excerpt the pressure pass gives the rest (#137105).
          unread = _pending_tool_round(result)
@@ -59,26 +77,9 @@ index 74ac0aec..766af971 100644
          )
          # Pass 3: retire image payloads inside the protected tail; re-sent embeds otherwise make
          # compression look ineffective and trip anti-thrash. Newest frames stay live.
-diff --git a/agent/context_compressor_prune.py b/agent/context_compressor_prune.py
-index e433875f..aa89c162 100644
---- a/agent/context_compressor_prune.py
-+++ b/agent/context_compressor_prune.py
-@@ -314,8 +314,12 @@ class ProactivePruneMixin:
-         if 0 < boundary < len(messages) and messages[boundary].get("role") == "tool":
-             boundary = self._align_boundary_backward(messages, boundary)
-         protect_tail = len(messages) - boundary
-+        # 超溢量即目标（"装下即停"）：只回收越线部分+余量，多留完整工具结果。
-+        overage_tokens = max(0, int(current_tokens or 0) - self.threshold_tokens) if self.threshold_tokens > 0 else 0
-+        shed_target = int(overage_tokens * _cc()._CHARS_PER_TOKEN * 1.2) if overage_tokens > 0 else None
-         pruned_msgs, pruned_count = self._prune_old_tool_results(
-             messages, protect_tail_count=protect_tail, protect_tail_tokens=None, min_prune_chars=self.proactive_prune_min_result_chars,
-+            shed_target_chars=shed_target,
-         )
-         kept = _keep_running_turn(messages, pruned_msgs, turn_start)
-         if kept is None:
 diff --git a/tests/agent/test_shed_size_order.py b/tests/agent/test_shed_size_order.py
 new file mode 100644
-index 00000000..1d2849c0
+index 0000000000..1d2849c054
 --- /dev/null
 +++ b/tests/agent/test_shed_size_order.py
 @@ -0,0 +1,74 @@

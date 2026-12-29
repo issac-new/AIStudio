@@ -1,5 +1,5 @@
 diff --git a/hermes_cli/acceptance_report.py b/hermes_cli/acceptance_report.py
-index 7c0a80c6..627cef6f 100644
+index 7c0a80c6db..627cef6f3f 100644
 --- a/hermes_cli/acceptance_report.py
 +++ b/hermes_cli/acceptance_report.py
 @@ -15,15 +15,22 @@
@@ -150,7 +150,7 @@ index 7c0a80c6..627cef6f 100644
  
      if blockers:
 diff --git a/tools/kanban_tools_schemas.py b/tools/kanban_tools_schemas.py
-index 12c20b21..38cd3027 100644
+index 12c20b2132..38cd30276e 100644
 --- a/tools/kanban_tools_schemas.py
 +++ b/tools/kanban_tools_schemas.py
 @@ -139,14 +139,21 @@ KANBAN_COMPLETE_SCHEMA = _schema(

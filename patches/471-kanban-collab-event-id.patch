@@ -1,5 +1,5 @@
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index e71b03d4..0c13e426 100644
+index 89e3272287..9c8dccfa30 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
 @@ -1873,9 +1873,15 @@ def _insert_comment(

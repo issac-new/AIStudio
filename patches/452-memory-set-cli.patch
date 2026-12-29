@@ -1,5 +1,5 @@
 diff --git a/hermes_cli/main_agent_cmds.py b/hermes_cli/main_agent_cmds.py
-index b870144e..a8954759 100644
+index b870144e60..a895475993 100644
 --- a/hermes_cli/main_agent_cmds.py
 +++ b/hermes_cli/main_agent_cmds.py
 @@ -57,12 +57,63 @@ def _cmd_memory_reset(args):
@@ -67,7 +67,7 @@ index b870144e..a8954759 100644
          from hermes_cli.memory_setup import memory_command
          memory_command(args)
 diff --git a/hermes_cli/subcommands/memory.py b/hermes_cli/subcommands/memory.py
-index fbcac737..470b7f4c 100644
+index fbcac737f0..470b7f4cac 100644
 --- a/hermes_cli/subcommands/memory.py
 +++ b/hermes_cli/subcommands/memory.py
 @@ -30,4 +30,17 @@ def build_memory_parser(subparsers, *, cmd_memory: Callable) -> None:

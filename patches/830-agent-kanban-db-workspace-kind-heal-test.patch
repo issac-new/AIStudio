@@ -1,8 +1,8 @@
 diff --git a/tests/hermes_cli/test_kanban_db.py b/tests/hermes_cli/test_kanban_db.py
-index 45d880ba..e3ba3260 100644
+index a1661d280a..7f94f7f49c 100644
 --- a/tests/hermes_cli/test_kanban_db.py
 +++ b/tests/hermes_cli/test_kanban_db.py
-@@ -1544,12 +1544,17 @@ def test_connect_heals_reduced_tasks_schema_seeded_by_external_harness(kanban_ho
+@@ -1524,12 +1524,17 @@ def test_connect_heals_reduced_tasks_schema_seeded_by_external_harness(kanban_ho
      try:
          cols = {r["name"] for r in conn.execute("PRAGMA table_info(tasks)")}
          assert healed <= cols

@@ -1,8 +1,8 @@
 diff --git a/agent/conversation_loop.py b/agent/conversation_loop.py
-index 34f15d3fe0c..e98887bdd00 100644
+index 81a93a8963..bff193a1aa 100644
 --- a/agent/conversation_loop.py
 +++ b/agent/conversation_loop.py
-@@ -1918,6 +1918,13 @@ def run_conversation(
+@@ -1927,6 +1927,13 @@ def run_conversation(
          finally:
              from agent.turn_usage import flush_pending_moa_usage
              flush_pending_moa_usage(agent)

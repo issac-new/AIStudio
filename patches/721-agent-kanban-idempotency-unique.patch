@@ -1,5 +1,5 @@
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index b40f3df8..51c3b8f3 100644
+index 6b53cdcb5b..c56cfbfc64 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
 @@ -1392,9 +1392,9 @@ def create_task(
@@ -43,7 +43,7 @@ index b40f3df8..51c3b8f3 100644
  
  def _board_meta_for(board: Optional[str]) -> dict:
 diff --git a/hermes_cli/kanban_db_connect.py b/hermes_cli/kanban_db_connect.py
-index f9802e00..cd460a3d 100644
+index da9c759203..3be255da48 100644
 --- a/hermes_cli/kanban_db_connect.py
 +++ b/hermes_cli/kanban_db_connect.py
 @@ -9,6 +9,7 @@ from __future__ import annotations

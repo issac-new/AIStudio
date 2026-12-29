@@ -1,5 +1,5 @@
 diff --git a/hermes_cli/profiles.py b/hermes_cli/profiles.py
-index 9061aea1..fb58f7e8 100644
+index d9c2372b02..450cd7dd79 100644
 --- a/hermes_cli/profiles.py
 +++ b/hermes_cli/profiles.py
 @@ -1332,6 +1332,78 @@ def _bootstrap_profile_dir(profile_dir: Path, source_dir: Optional[Path],

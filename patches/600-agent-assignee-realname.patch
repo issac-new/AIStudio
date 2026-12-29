@@ -1,5 +1,5 @@
 diff --git a/tests/tools/test_kanban_tools.py b/tests/tools/test_kanban_tools.py
-index 7b01f4ef..d80a8f1a 100644
+index 7b01f4efc6..d80a8f1aaf 100644
 --- a/tests/tools/test_kanban_tools.py
 +++ b/tests/tools/test_kanban_tools.py
 @@ -1535,7 +1535,7 @@ def test_child_filed_by_another_profile_keeps_parent_project_only_in_its_workspa
@@ -12,10 +12,10 @@ index 7b01f4ef..d80a8f1a 100644
      with kbc.connect_closing() as conn:
          child = kb.get_task(conn, payload["task_id"])
 diff --git a/tools/kanban_tools.py b/tools/kanban_tools.py
-index 62486c90..034fef95 100644
+index 8cbd55c59e..9162eac91a 100644
 --- a/tools/kanban_tools.py
 +++ b/tools/kanban_tools.py
-@@ -1131,6 +1131,14 @@ def _handle_create(args: dict, **kw) -> str:
+@@ -1137,6 +1137,14 @@ def _handle_create(args: dict, **kw) -> str:
      assignee = args.get("assignee")
      _check(assignee, "assignee is required — name the profile that should execute this "
                       "task (the dispatcher will only spawn tasks with an assignee)")

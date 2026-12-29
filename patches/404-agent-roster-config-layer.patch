@@ -1,6 +1,6 @@
 diff --git a/agent/agent_roster.py b/agent/agent_roster.py
 new file mode 100644
-index 00000000..7b484145
+index 0000000000..7b484145eb
 --- /dev/null
 +++ b/agent/agent_roster.py
 @@ -0,0 +1,151 @@
@@ -156,7 +156,7 @@ index 00000000..7b484145
 +    global _cached
 +    _cached = None
 diff --git a/hermes_cli/profiles.py b/hermes_cli/profiles.py
-index fb58f7e8..c68253ac 100644
+index 450cd7dd79..8a52d7102f 100644
 --- a/hermes_cli/profiles.py
 +++ b/hermes_cli/profiles.py
 @@ -1374,7 +1374,7 @@ def _ensure_run_trace_enabled_in_config(profile_dir: Path) -> None:
@@ -179,7 +179,7 @@ index fb58f7e8..c68253ac 100644
  
 diff --git a/tests/agent/test_agent_roster.py b/tests/agent/test_agent_roster.py
 new file mode 100644
-index 00000000..9834a92f
+index 0000000000..9834a92f5b
 --- /dev/null
 +++ b/tests/agent/test_agent_roster.py
 @@ -0,0 +1,93 @@

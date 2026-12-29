@@ -1,8 +1,8 @@
 diff --git a/tools/kanban_tools.py b/tools/kanban_tools.py
-index 0f56c94e..f2a4db53 100644
+index dccec2b9df..c9272e1347 100644
 --- a/tools/kanban_tools.py
 +++ b/tools/kanban_tools.py
-@@ -75,14 +75,23 @@ def _normalize_decision_board(board: str) -> str:
+@@ -76,14 +76,23 @@ def _normalize_decision_board(board: str) -> str:
      return board.strip().lower() or "default"
  
  

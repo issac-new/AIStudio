@@ -1,5 +1,5 @@
 diff --git a/gateway/kanban_watchers_dispatcher.py b/gateway/kanban_watchers_dispatcher.py
-index 79bbc40f..0afaa5fc 100644
+index 79bbc40ff4..0afaa5fc63 100644
 --- a/gateway/kanban_watchers_dispatcher.py
 +++ b/gateway/kanban_watchers_dispatcher.py
 @@ -316,7 +316,11 @@ class _KanbanDispatcher:
@@ -45,7 +45,7 @@ index 79bbc40f..0afaa5fc 100644
      }
 diff --git a/tests/gateway/test_dispatcher_health_decision.py b/tests/gateway/test_dispatcher_health_decision.py
 new file mode 100644
-index 00000000..f97f023d
+index 0000000000..f97f023d24
 --- /dev/null
 +++ b/tests/gateway/test_dispatcher_health_decision.py
 @@ -0,0 +1,32 @@
@@ -82,7 +82,7 @@ index 00000000..f97f023d
 +    assert health._HEALTH["waiting_decisions"] == 0
 +    assert health._HEALTH["last_spawn_ts"] > 0
 diff --git a/tests/tools/test_kanban_tools.py b/tests/tools/test_kanban_tools.py
-index 5dab2d99..373d6dc2 100644
+index 5dab2d9969..373d6dc287 100644
 --- a/tests/tools/test_kanban_tools.py
 +++ b/tests/tools/test_kanban_tools.py
 @@ -1617,3 +1617,12 @@ class TestDefaultTaskId:
@@ -99,10 +99,10 @@ index 5dab2d99..373d6dc2 100644
 +    monkeypatch.setenv("HERMES_HOME", str(tmp_path / "profiles" / "orchestrator"))
 +    assert human_gate_store_path() == tmp_path / "approvals" / "human-gate.json"
 diff --git a/tools/kanban_tools.py b/tools/kanban_tools.py
-index f2a4db53..70119d50 100644
+index c9272e1347..08439f3cb2 100644
 --- a/tools/kanban_tools.py
 +++ b/tools/kanban_tools.py
-@@ -44,9 +44,12 @@ def human_gate_store_path() -> Path:
+@@ -45,9 +45,12 @@ def human_gate_store_path() -> Path:
      override = os.environ.get("HUMAN_GATE_STORE", "").strip()
      if override:
          return Path(override).expanduser().resolve()
