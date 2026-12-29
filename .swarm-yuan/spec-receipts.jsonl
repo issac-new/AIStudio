@@ -1026,3 +1026,9 @@
 {"at":"2026-12-29T00:15:21Z","spec":"docs/superpowers/specs/2026-12-28-identity-ledger-missing-deny.md","receipt":"6484723e512a040eba251c9ee89c3023c76d292b","commit":"c64a5c1752"}
 {"at":"2026-12-29T00:26:39Z","spec":"docs/superpowers/specs/2026-12-28-identity-ledger-missing-deny.md","receipt":"d135c6ab3eb6795c18028fd311ca6390512490bf","commit":"6be4a6fd52"}
 {"at":"2026-12-29T00:29:48Z","spec":"docs/superpowers/specs/2026-12-29-taskcard-borrow-return-absorb-l066-push.md","receipt":"732164bec8f9836cab72880afbe9aff14010ee73","commit":"d4df99fd3f"}
+{"at":"2026-12-29T05:22:26Z","spec":"docs/superpowers/specs/2026-12-29-sy-ci-red-sweep-windows.md","receipt":"7967794e6d4f39a0756abab142da8b45e4e0e6de","commit":"61c09fbab8"}
+{"at":"2026-12-29T05:25:04Z","spec":"docs/superpowers/specs/2026-12-29-taskcard-borrow-return-sy-ci-fix.md","receipt":"cdfb5da233789011e2ac2c6e5e3fb99658d66e87","commit":"610da1ef8b"}
+{"at":"2026-12-29T05:33:13Z","spec":"docs/superpowers/specs/2026-12-29-sy-ci-red-sweep-windows.md","receipt":"f30e6509d3a407f744f586b3be6f8bfbf8d58268","commit":"58aa58326c"}
+{"at":"2026-12-29T07:43:14Z","spec":"docs/superpowers/specs/2026-12-29-sy-ci-red-sweep-windows.md","receipt":"dee30e5b5bb7d0e6d7a21eee63b4e15beec9499f","commit":"153388c43c"}
+{"at":"2026-12-29T08:16:58Z","spec":"docs/superpowers/specs/2026-12-29-sy-ci-red-sweep-windows.md","receipt":"bb7c1edad947a941888d2f4b1e47fde217426322","commit":"71d12609cc"}
+{"at":"2026-12-29T08:40:47Z","spec":"docs/superpowers/specs/2026-12-29-sy-ci-red-sweep-windows.md","receipt":"6b9d4af73f10873e26da05865f56ebb82c10de14","commit":"cda9533db2"}

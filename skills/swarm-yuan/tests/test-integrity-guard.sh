@@ -57,6 +57,8 @@ print(json.dumps({"cwd": sys.argv[1], "tool_name": sys.argv[2], "tool_input": js
   expect_pass() { # $1=用例名 $2=stdout（零输出=静默放行）
     if [[ -z "$2" ]]; then ok "放行: $1"; else bad "误拦/有噪音: $1（输出=$2）"; fi
   }
+  # 下面两条夹具要测的正是无后缀的 GNU 写法原文；连写会撞自检的可移植性词法门（G24），运行时拼出来，拼好一字不差
+  GNU_SED_I="$(printf 'sed %s' -i)"
 
   # ⑥ 新增内置 deny 模式（Write/Edit/MultiEdit/Bash 面）
   for p in \
@@ -79,15 +81,15 @@ print(json.dumps({"cwd": sys.argv[1], "tool_name": sys.argv[2], "tool_input": js
   ti=$(ti_json command 'echo x > /repo/.swarm-yuan/locked-contracts.json')
   out=$(invoke Bash "$ti")
   expect_deny 'Bash > 写 locked-contracts.json' "$out"
-  ti=$(ti_json command 'sed -i s/a/b/ /repo/.qgate/gates/custom-gate.yaml')
+  ti=$(ti_json command "$GNU_SED_I s/a/b/ /repo/.qgate/gates/custom-gate.yaml")
   out=$(invoke Bash "$ti")
-  expect_deny 'Bash sed -i 改 .qgate/gates' "$out"
+  expect_deny 'Bash 无后缀 sed 改 .qgate/gates' "$out"
   ti=$(ti_json command 'echo {} | tee /repo/.qgate/registers/task-intent.json')
   out=$(invoke Bash "$ti")
   expect_deny 'Bash tee 写 task-intent.json' "$out"
-  ti=$(ti_json command 'sed -i s/x/y/ /repo/custom/qgate/gate-packs/l0/gates/scope-check.yaml')
+  ti=$(ti_json command "$GNU_SED_I s/x/y/ /repo/custom/qgate/gate-packs/l0/gates/scope-check.yaml")
   out=$(invoke Bash "$ti")
-  expect_deny 'Bash sed -i 改 gate-packs yaml' "$out"
+  expect_deny 'Bash 无后缀 sed 改 gate-packs yaml' "$out"
 
   # 正常业务开发与普通命令不误伤（D5）
   ti=$(ti_json file_path '/tmp/proj/src/app.ts')

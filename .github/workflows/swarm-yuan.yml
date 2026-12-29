@@ -32,6 +32,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           lfs: true
+          # 同 macOS/Windows 夹具作业：sweep 里的 verifier-all 跑 floor-guard 夹具，
+          # 判定器需要完整历史取基线（浅克隆下如实报「无法判定」，断言落空）
+          fetch-depth: 0
       - name: Install shellcheck
         run: sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck
       - name: Run the same full sweep as local development
@@ -110,6 +113,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           lfs: true
+          # 降标守卫的判定器取基线走 origin/main → main → HEAD~1；浅克隆（默认 depth=1）里
+          # 三个候选都不存在，守卫如实报「无法判定」，floor-guard 夹具的 expect-output 断言落空
+          #（2026-12-29 macOS 作业实录）。给夹具作业检出完整历史。
+          fetch-depth: 0
       - name: bash -n with Bash 3.2
         run: |
           bash --version | head -1
@@ -192,6 +199,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           lfs: true
+          # 同 macOS 作业：降标守卫判定器需要 origin/main 或至少 HEAD~1 可解析
+          fetch-depth: 0
       - name: bash -n on Windows
         run: |
           fail=0
@@ -228,6 +237,18 @@ jobs:
             fi
           done
           [[ "$fail" -eq 0 ]] || { echo "$fail gate-fixture groups failed（信息性）"; exit 1; }
+      # 夹具步只在退出码异常时打印完整输出；断言落空时真实原因留在运行器上。失败时补一份现场，
+      # 2026-11-23 起的连红就是这样查了六周才定位到检出换行。
+      - name: Windows 夹具失败现场（仅失败时）
+        if: always() && (steps.fixtures_windows.outcome == 'failure' || steps.gate_fixtures_windows.outcome == 'failure')
+        run: |
+          set +e; set +o pipefail
+          uname -a; bash --version | head -1; echo "autocrlf=$(git config core.autocrlf)"; echo "LANG=$LANG"
+          which python3 python jq 2>&1
+          f=tests/fixtures/express/violating/expected-fail-ids
+          git check-attr text eol -- "$f"; od -c "$f" | head -3
+          bash tests/run-framework-fixture.sh express 2>&1 | head -60
+          echo "runner rc=${PIPESTATUS[0]}"
       - name: 信息性步骤台账对账
         if: always()
         env:

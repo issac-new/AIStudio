@@ -1,21 +1,21 @@
 {
-  "taskId": "absorb-l066-20261229",
-  "statement": "吸收轮 L066：身份台账文件缺失时执法门默认拒（绑定过运行档案才拒），总闸关闭时不判，九层体检同步；随批带上压在本地主干的上一批任务卡归还提交",
+  "taskId": "sy-ci-red-sweep-windows-20261229",
+  "statement": "技能本体持续集成两处红修复：回归扫描作业的可移植性词法规则误伤新加的测试夹具（命令字符串改运行时拼接，被测命令不变）；Windows 完整作业的夹具因运行器 autocrlf=true 检出成回车换行而全部失败、且 2026-11-22 被误登记成须绿（技能目录文本文件检出改强制 LF、换行规则加行为级断言、工作流加失败现场步、台账两行按真实运行结果改写）",
   "scope": [
-    ".qgate/registers/**",
-    ".swarm-yuan/spec-receipts.jsonl",
-    "custom/qgate/**",
-    "custom/server/**",
+    "skills/swarm-yuan/**",
+    ".github/workflows/swarm-yuan.yml",
     "docs/**",
-    "team/shared/research/absorption-ledger.md"
+    ".swarm-yuan/spec-receipts.jsonl",
+    ".qgate/registers/**",
+    "custom/qgate/gate-packs/l0/gates/**"
   ],
   "acceptance": [
-    "When 台账文件不在而绑定过运行档案 Then 带档案的工具调用默认拒绝并落决策账，逃生门开启时放行并留痕",
-    "When 登记过身份但从没绑定档案的部署丢了台账文件 Then 不拒、按空账处理并告警",
-    "When 总闸显式关闭 Then 台账不可读的拒绝也不判，部署侧锁定时环境变量关不掉",
-    "When 九层体检遇到有绑定标记的文件缺失 Then 报读不到而不报按空账处理",
-    "When 变异探针逐项改坏实现 Then 对应测试转红"
+    "When 运行 test-integrity-guard.sh Then 49 条全过且自检可移植性一节零违规",
+    "When 把属性文件换回原文 Then 换行规则测试的 1f 报断言文件带回车",
+    "When 按运行器配置（autocrlf=true）在真实版本库里检出并跑全部夹具 Then 框架夹具与门夹具组 0 失败",
+    "When 在分支上手动触发 swarm-yuan 工作流 Then 回归扫描作业与 Windows 完整作业都成功、台账对账步通过",
+    "When 合入主干并推送 Then 任务卡按字节归还到在先状态"
   ],
-  "confirmedBy": "用户 2026-12-28 令按建议裁决与继续；范围与验收由执行会话拟定",
-  "confirmedAt": "2026-12-29T00:28:22.921Z"
+  "confirmedBy": "用户 2026-12-29 批「b，续做」；范围与验收由执行会话拟定",
+  "confirmedAt": "2026-12-29T05:23:57.693Z"
 }
