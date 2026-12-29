@@ -1,8 +1,8 @@
 diff --git a/agent/tool_executor.py b/agent/tool_executor.py
-index e6c4a9d2..7cfde64b 100644
+index d9f1845d47..4c65b4de62 100644
 --- a/agent/tool_executor.py
 +++ b/agent/tool_executor.py
-@@ -1188,7 +1188,20 @@ def _commit_tool_result(
+@@ -1213,7 +1213,20 @@ def _commit_tool_result(
      _status_suffix = " (error)" if is_error else ""
      agent._touch_activity(f"tool completed: {function_name} ({tool_duration:.1f}s){_status_suffix}")
  
@@ -26,7 +26,7 @@ index e6c4a9d2..7cfde64b 100644
      if not blocked:  # which checkouts the conversation works in (the composer's branch list)
 diff --git a/tests/tools/test_evidence_reducer.py b/tests/tools/test_evidence_reducer.py
 new file mode 100644
-index 00000000..17149b12
+index 0000000000..17149b1257
 --- /dev/null
 +++ b/tests/tools/test_evidence_reducer.py
 @@ -0,0 +1,150 @@
@@ -182,7 +182,7 @@ index 00000000..17149b12
 +        assert "my_runner" in cfg.target_tools and "terminal" not in cfg.target_tools
 diff --git a/tools/evidence_reducer.py b/tools/evidence_reducer.py
 new file mode 100644
-index 00000000..c160f328
+index 0000000000..c160f328ce
 --- /dev/null
 +++ b/tools/evidence_reducer.py
 @@ -0,0 +1,228 @@

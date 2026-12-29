@@ -1,5 +1,5 @@
 diff --git a/agent/tool_executor.py b/agent/tool_executor.py
-index bbf796ffd00..5d171a03e5c 100644
+index 43ff328297..4306ed1f37 100644
 --- a/agent/tool_executor.py
 +++ b/agent/tool_executor.py
 @@ -212,6 +212,51 @@ def _resolve_concurrent_tool_timeout() -> float | None:
@@ -152,7 +152,7 @@ index bbf796ffd00..5d171a03e5c 100644
          run_segment(agent, segment_message, messages, effective_task_id, api_call_count, finalize=False)
 diff --git a/tests/agent/test_tool_fail_cascade.py b/tests/agent/test_tool_fail_cascade.py
 new file mode 100644
-index 00000000000..d37ca91f56c
+index 0000000000..d37ca91f56
 --- /dev/null
 +++ b/tests/agent/test_tool_fail_cascade.py
 @@ -0,0 +1,247 @@

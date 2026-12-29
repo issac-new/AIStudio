@@ -700,8 +700,6 @@
 # 重构而断裂——历史上靠树中手工应用残留隐性生效（run19 即此态）。2026-10-14 阿里轮
 # inject 解阻时暴露，按累积基线再生（全量态 A→B/B→C 快照差分）并移至序列尾部；
 # 编号不变（台账/纪律引用防悬空）。再生后位置=全量态之后，上下文即再生基线。
-419-agent-board-concurrency-gate.patch
-617-agent-0217-port-adaptations.patch
 # [628] 流程架构工作台路由挂载（2026-10-14 BPA 调研轮）：企业级流程架构方法论
 # 产品化——APQC PCF L1-L6 分级清单 + OES/POS 流程地图 + 治理八规则硬约束体检 +
 # PEMM 成熟度自评。/api/bpa architecture/node/config/validate/seed/maturity。
@@ -1173,7 +1171,6 @@
 #      21:12 新进程仅 1h16m，均大上下文回合高频读期）。fd 压力是慢变量，30s 采样不损
 #      语义（staleness 代价仍=至多天花板数量的多开，原注释语义不变；EMFILE fail-closed
 #      路径不在降频面）。
-755-readpool-fd-count-throttle.patch
 # 752（2026-11-05 平台重写 P0 Task 2，spec 2026-11-05-platform-rewrite-design）：
 # 757（2026-11-05 平台重写 P0 Task 2，spec 2026-11-05-platform-rewrite-design；原拟 751→752→755 连续让号，主干 readpool 批再占 755 后终让 757）：
 # Matrix 新身份 disabled＋零 profiles＋不签 JWT/不存 session；同 MXID 跨 origin 409；

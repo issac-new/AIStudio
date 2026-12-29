@@ -1,79 +1,6 @@
-diff --git a/agent/context_compressor.py b/agent/context_compressor.py
-index 05943005a4..2ba0a8f250 100644
---- a/agent/context_compressor.py
-+++ b/agent/context_compressor.py
-@@ -1872,7 +1872,13 @@ work, describe the reverse signal accurately and DO NOT carry forward the
- cancelled task.
- Example: "User asked to stop the prior task — earlier work is cancelled."
- If no outstanding task exists, write "None."]""",
--        "goal": "[What the user is trying to accomplish overall]",
-+        "goal": (
-+            "[What the user is actually trying to accomplish. Distinguish TRUE INTENT from the "
-+            "literal ask: when the underlying goal differs from the surface request (the user asks "
-+            "to delete a file but the real goal is safely freeing disk space), record both — the "
-+            "literal ask, then 'actual intent: ...'. The successor context acts on the intent, not "
-+            "just the words.]"
-+        ),
-         "constraints": (
-             "[User preferences, coding style, constraints, important decisions. Any security or safety constraint "
-             "the user stated (files/data to avoid, operations that must not be performed, credential-handling rules) "
-@@ -3223,6 +3229,12 @@ None recoverable from deterministic fallback.
- ## Resolved Questions
- None recoverable from deterministic fallback.
- 
-+## Open Questions & Unknowns
-+None recoverable from deterministic fallback — verify current state before assuming.
-+
-+## Forward Plan
-+Unknown from deterministic fallback. Derive next steps from the latest user message and current repository/session state.
-+
- ## Relevant Files
- {_bullets(anchors["relevant_files"], limit=12)}
- 
-@@ -3502,7 +3514,10 @@ Summary generation was unavailable, so this is a best-effort deterministic fallb
-             + _language_and_provenance_rule + EPISTEMIC_STANCE_RULE +
-             "NEVER include API keys, tokens, passwords, secrets, credentials, or connection strings in the "
-             "summary — replace any that appear with [REDACTED]. Note that credentials were present, but do "
--            "not preserve their values."
-+            "not preserve their values. "
-+            "Honesty marking: any claim that was never actually verified during the compacted turns "
-+            "(assumed, inferred, or hoped-for) must be tagged [UNVERIFIED] inline at first mention; never "
-+            "present an assumption as an observed fact. "
-         )
-         # Lean mode folds the session log into this SAME single request (one aux call).
-         _session_log_section = ""
-@@ -3516,7 +3531,7 @@ Summary generation was unavailable, so this is a best-effort deterministic fallb
- 
- You are updating a context compaction summary. A previous compaction produced the summary below. New conversation turns have occurred since then and need to be incorporated.
- 
--Update the summary using this exact structure. PRESERVE all existing information that is still relevant. ADD new completed actions to the numbered list (continue numbering). Move items from "In Progress" to "Completed Actions" when done. Move answered questions to "Resolved Questions". Update "Active State" to reflect current state. Remove information only if it is clearly obsolete. CRITICAL: Update "{HISTORICAL_TASK_HEADING}" to reflect the user's most recent unfulfilled input — this includes any question, decision request, or discussion turn that the assistant has not yet answered. Only write "None" if the last exchange was fully resolved.
-+Update the summary using this exact structure. PRESERVE all existing information that is still relevant. ADD new completed actions to the numbered list (continue numbering). Move items from "In Progress" to "Completed Actions" when done. Move answered questions to "Resolved Questions". Move unknowns that got established out of "Open Questions & Unknowns"; add newly surfaced ones. Rewrite "Forward Plan" to the current intended next steps — do not carry a stale plan forward. Update "Active State" to reflect current state. Remove information only if it is clearly obsolete. CRITICAL: Update "{HISTORICAL_TASK_HEADING}" to reflect the user's most recent unfulfilled input — this includes any question, decision request, or discussion turn that the assistant has not yet answered. Only write "None" if the last exchange was fully resolved.
- 
- {_template_sections}"""
-             source_material = f"""PREVIOUS SUMMARY:
-@@ -3603,6 +3618,19 @@ the user's correction and record what changed as a result.]
- ## Resolved Questions
- {_section["resolved_questions"]}
- 
-+## Open Questions & Unknowns
-+[Known unknowns as of the end of the compacted region — things the work depends on that
-+were never established: unverified assumptions, unconfirmed hypotheses, environment facts
-+never checked, third-party behavior never observed. Distinguish from "Blocked" (known
-+failures): this section is for what was never tested. Write "None" only if everything
-+material was actually verified.]
-+
-+## Forward Plan
-+[The intended next steps in order — what the successor context should do first, second,
-+third, plus any deliberately deferred work. Short ordered list, imperative voice. This is
-+a handoff plan, not a promise: the latest user message after the summary always overrides
-+it. If the compacted region ended mid-task, the current step comes first.]
-+
- ## Relevant Files
- [Files read, modified, or created — with brief note on each]
- 
 diff --git a/tests/agent/test_compact_handoff_six_segments.py b/tests/agent/test_compact_handoff_six_segments.py
 new file mode 100644
-index 0000000000..5c7e606d1b
+index 0000000000..f51a08e653
 --- /dev/null
 +++ b/tests/agent/test_compact_handoff_six_segments.py
 @@ -0,0 +1,100 @@
@@ -146,14 +73,14 @@ index 0000000000..5c7e606d1b
 +        assert "overrides" in t
 +
 +    def test_goal_instruction_carries_true_intent(self):
-+        import agent.context_compressor as cc
-+        src = open(cc.__file__, encoding="utf-8").read()
++        import agent.compaction.summary as summary_mod
++        src = open(summary_mod.__file__, encoding="utf-8").read()
 +        assert "TRUE INTENT" in src
 +        assert "actual intent:" in src
 +
 +    def test_honesty_marking_rule_in_preamble(self):
-+        import agent.context_compressor as cc
-+        src = open(cc.__file__, encoding="utf-8").read()
++        import agent.compaction.summary as summary_mod
++        src = open(summary_mod.__file__, encoding="utf-8").read()
 +        assert "Honesty marking" in src
 +        assert "[UNVERIFIED]" in src
 +
@@ -172,8 +99,81 @@ index 0000000000..5c7e606d1b
 +        assert "## Forward Plan" in src
 +
 +    def test_iterative_update_rules_cover_new_sections(self):
-+        import agent.context_compressor as cc
-+        src = open(cc.__file__, encoding="utf-8").read()
++        import agent.compaction.summary as summary_mod
++        src = open(summary_mod.__file__, encoding="utf-8").read()
 +        # 迭代更新指令须覆盖两新段（避免更新轮丢段）。
 +        assert 'Move unknowns that got established out of "Open Questions & Unknowns"' in src
 +        assert 'Rewrite "Forward Plan" to the current intended next steps' in src
+diff --git a/agent/compaction/summary.py b/agent/compaction/summary.py
+index 3a17a891cd..1ec2e9d661 100644
+--- a/agent/compaction/summary.py
++++ b/agent/compaction/summary.py
+@@ -193,7 +193,13 @@ work, describe the reverse signal accurately and DO NOT carry forward the
+ cancelled task.
+ Example: "User asked to stop the prior task — earlier work is cancelled."
+ If no outstanding task exists, write "None."]""",
+-        "goal": "[What the user is trying to accomplish overall]",
++        "goal": (
++            "[What the user is actually trying to accomplish. Distinguish TRUE INTENT from the "
++            "literal ask: when the underlying goal differs from the surface request (the user asks "
++            "to delete a file but the real goal is safely freeing disk space), record both — the "
++            "literal ask, then 'actual intent: ...'. The successor context acts on the intent, not "
++            "just the words.]"
++        ),
+         "constraints": (
+             "[User preferences, coding style, constraints, important decisions. Any security or safety constraint "
+             "the user stated (files/data to avoid, operations that must not be performed, credential-handling rules) "
+@@ -967,6 +973,12 @@ None recoverable from deterministic fallback.
+ ## Resolved Questions
+ None recoverable from deterministic fallback.
+ 
++## Open Questions & Unknowns
++None recoverable from deterministic fallback — verify current state before assuming.
++
++## Forward Plan
++Unknown from deterministic fallback. Derive next steps from the latest user message and current repository/session state.
++
+ ## Relevant Files
+ {_bullets(anchors["relevant_files"], limit=12)}
+ 
+@@ -1268,7 +1280,10 @@ Summary generation was unavailable, so this is a best-effort deterministic fallb
+             + _language_and_provenance_rule + EPISTEMIC_STANCE_RULE +
+             "NEVER include API keys, tokens, passwords, secrets, credentials, or connection strings in the "
+             "summary — replace any that appear with [REDACTED]. Note that credentials were present, but do "
+-            "not preserve their values."
++            "not preserve their values. "
++            "Honesty marking: any claim that was never actually verified during the compacted turns "
++            "(assumed, inferred, or hoped-for) must be tagged [UNVERIFIED] inline at first mention; never "
++            "present an assumption as an observed fact. "
+         )
+         # Lean mode folds the session log into this SAME single request (one aux call).
+         _session_log_section = ""
+@@ -1282,7 +1297,7 @@ Summary generation was unavailable, so this is a best-effort deterministic fallb
+ 
+ You are updating a context compaction summary. A previous compaction produced the summary below. New conversation turns have occurred since then and need to be incorporated.
+ 
+-Update the summary using this exact structure. PRESERVE all existing information that is still relevant. ADD new completed actions to the numbered list (continue numbering). Move items from "In Progress" to "Completed Actions" when done. Move answered questions to "Resolved Questions". Update "Active State" to reflect current state. Remove information only if it is clearly obsolete. CRITICAL: Update "{HISTORICAL_TASK_HEADING}" to reflect the user's most recent unfulfilled input — this includes any question, decision request, or discussion turn that the assistant has not yet answered. Only write "None" if the last exchange was fully resolved.
++Update the summary using this exact structure. PRESERVE all existing information that is still relevant. ADD new completed actions to the numbered list (continue numbering). Move items from "In Progress" to "Completed Actions" when done. Move answered questions to "Resolved Questions". Update "Active State" to reflect current state. Remove information only if it is clearly obsolete. CRITICAL: Update "{HISTORICAL_TASK_HEADING}" to reflect the user's most recent unfulfilled input — this includes any question, decision request, or discussion turn that the assistant has not yet answered. Only write "None" if the last exchange was fully resolved. Move unknowns that got established out of "Open Questions & Unknowns". Rewrite "Forward Plan" to the current intended next steps.
+ 
+ {_template_sections}"""
+             source_material = f"""PREVIOUS SUMMARY:
+@@ -1369,6 +1384,19 @@ the user's correction and record what changed as a result.]
+ ## Resolved Questions
+ {_section["resolved_questions"]}
+ 
++## Open Questions & Unknowns
++[Known unknowns as of the end of the compacted region — things the work depends on that
++were never established: unverified assumptions, unconfirmed hypotheses, environment facts
++never checked, third-party behavior never observed. Distinguish from "Blocked" (known
++failures): this section is for what was never tested. Write "None" only if everything
++material was actually verified.]
++
++## Forward Plan
++[The intended next steps in order — what the successor context should do first, second,
++third, plus any deliberately deferred work. Short ordered list, imperative voice. This is
++a handoff plan, not a promise: the latest user message after the summary always overrides
++it. If the compacted region ended mid-task, the current step comes first.]
++
+ ## Relevant Files
+ [Files read, modified, or created — with brief note on each]
+ 

@@ -1,5 +1,5 @@
 diff --git a/hermes_cli/kanban.py b/hermes_cli/kanban.py
-index 2088c41e048..ef5b91ac446 100644
+index 2088c41e04..ef5b91ac44 100644
 --- a/hermes_cli/kanban.py
 +++ b/hermes_cli/kanban.py
 @@ -9,6 +9,7 @@ from __future__ import annotations
@@ -73,7 +73,7 @@ index 2088c41e048..ef5b91ac446 100644
              creator_task_id=(os.environ.get("HERMES_KANBAN_TASK")
                               if is_dispatcher_owned_worker_context() else None),
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index a5b0e207701..e34f5864b4f 100644
+index a9b9a60d63..89e3272287 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
 @@ -483,6 +483,28 @@ def get_current_board() -> str:
@@ -219,7 +219,7 @@ index a5b0e207701..e34f5864b4f 100644
      try:
          return add_attachment(
              conn, task_id, filename=dest_path.name, stored_path=str(dest_path.resolve()),
-@@ -2655,68 +2710,77 @@ def complete_task(
+@@ -2650,68 +2705,77 @@ def complete_task(
      acceptance = prepare_acceptance(conn, task_id, expected_run_id, metadata)
      if acceptance is False:
          return False
@@ -358,7 +358,7 @@ index a5b0e207701..e34f5864b4f 100644
      _flag_phantom_prose_refs(conn, task_id, run_id, summary, result, verified_cards)
      # Success wipes the breaker counter (history stays on the event log).
      _clear_failure_counter(conn, task_id)
-@@ -2798,14 +2862,24 @@ def _stage_completion_artifacts(
+@@ -2793,14 +2857,24 @@ def _stage_completion_artifacts(
  ) -> list[Path]:
      """Copy scratch artifacts to the attachments dir and record each as an
      attachment row; returns the copies so the caller can discard them if its
@@ -389,7 +389,7 @@ index a5b0e207701..e34f5864b4f 100644
      return staged
  
  
-@@ -2945,11 +3019,25 @@ def _persist_scratch_completion_artifacts(
+@@ -2940,11 +3014,25 @@ def _persist_scratch_completion_artifacts(
          problem = None
          if not src.is_file():
              problem = f"declared scratch artifact is unavailable or not a regular file: {artifact}"
@@ -421,7 +421,7 @@ index a5b0e207701..e34f5864b4f 100644
              _discard_copies()
              raise ArtifactPreservationError(problem)
 diff --git a/hermes_cli/kanban_db_boards.py b/hermes_cli/kanban_db_boards.py
-index ac5b6e1c09c..22f2b652de7 100644
+index ac5b6e1c09..22f2b652de 100644
 --- a/hermes_cli/kanban_db_boards.py
 +++ b/hermes_cli/kanban_db_boards.py
 @@ -100,9 +100,7 @@ def write_board_metadata(
@@ -436,7 +436,7 @@ index ac5b6e1c09c..22f2b652de7 100644
      return meta
  
 diff --git a/hermes_cli/kanban_db_connect.py b/hermes_cli/kanban_db_connect.py
-index 3da95d714ed..f157cba893c 100644
+index 3da95d714e..f157cba893 100644
 --- a/hermes_cli/kanban_db_connect.py
 +++ b/hermes_cli/kanban_db_connect.py
 @@ -895,6 +895,8 @@ _LATER_TASK_COLUMNS = (
@@ -449,7 +449,7 @@ index 3da95d714ed..f157cba893c 100644
      # ``kanban.failure_limit`` config, then ``DEFAULT_FAILURE_LIMIT``.
      ("max_retries", "max_retries INTEGER"),
 diff --git a/hermes_cli/kanban_output.py b/hermes_cli/kanban_output.py
-index 046e6308e5f..cde6986755d 100644
+index 046e6308e5..cde6986755 100644
 --- a/hermes_cli/kanban_output.py
 +++ b/hermes_cli/kanban_output.py
 @@ -19,6 +19,7 @@ _TASK_DICT_FIELDS = (
@@ -461,7 +461,7 @@ index 046e6308e5f..cde6986755d 100644
      "scheduled_until",
  )
 diff --git a/hermes_cli/kanban_parser.py b/hermes_cli/kanban_parser.py
-index 4a0b7eb0f51..cae878f2b4a 100644
+index 4a0b7eb0f5..cae878f2b4 100644
 --- a/hermes_cli/kanban_parser.py
 +++ b/hermes_cli/kanban_parser.py
 @@ -213,6 +213,8 @@ _SPECS = [
@@ -474,7 +474,7 @@ index 4a0b7eb0f51..cae878f2b4a 100644
               help="local-only (default), OWNER/REPO for publication, or exact GitHub PR URL; required CI gates done."),
          _arg("--goal", action="store_true", dest="goal_mode",
 diff --git a/plugins/platforms/matrix/tools.py b/plugins/platforms/matrix/tools.py
-index 458a388a5b8..84d6d1d3002 100644
+index 458a388a5b..84d6d1d300 100644
 --- a/plugins/platforms/matrix/tools.py
 +++ b/plugins/platforms/matrix/tools.py
 @@ -27,6 +27,7 @@ logger = logging.getLogger(__name__)
@@ -552,7 +552,7 @@ index 458a388a5b8..84d6d1d3002 100644
          [],
          "📋",
 diff --git a/tests/hermes_cli/test_kanban_cli.py b/tests/hermes_cli/test_kanban_cli.py
-index 5cb1d21f9ca..1e6615431d0 100644
+index 5cb1d21f9c..1e6615431d 100644
 --- a/tests/hermes_cli/test_kanban_cli.py
 +++ b/tests/hermes_cli/test_kanban_cli.py
 @@ -321,3 +321,27 @@ def test_schedule_bogus_until_exits_nonzero(kanban_home, capsys):
@@ -584,7 +584,7 @@ index 5cb1d21f9ca..1e6615431d0 100644
 +    assert kc._parse_duration("1d") == 86400
 +    assert kc._parse_duration("45") == 45
 diff --git a/tests/hermes_cli/test_kanban_db.py b/tests/hermes_cli/test_kanban_db.py
-index cf90a4dfcb0..a1661d280ad 100644
+index cf90a4dfcb..a1661d280a 100644
 --- a/tests/hermes_cli/test_kanban_db.py
 +++ b/tests/hermes_cli/test_kanban_db.py
 @@ -2002,3 +2002,98 @@ def test_archive_non_running_task_does_not_attempt_termination(kanban_home):
@@ -687,7 +687,7 @@ index cf90a4dfcb0..a1661d280ad 100644
 +        assert kb.get_task(conn, t).status == "running"
 +        assert not attachment_dir.exists() or not any(attachment_dir.iterdir())
 diff --git a/tools/kanban_tools.py b/tools/kanban_tools.py
-index 4eb5b2835d8..8cbd55c59e7 100644
+index 4eb5b2835d..8cbd55c59e 100644
 --- a/tools/kanban_tools.py
 +++ b/tools/kanban_tools.py
 @@ -1189,6 +1189,7 @@ def _handle_create(args: dict, **kw) -> str:
@@ -699,7 +699,7 @@ index 4eb5b2835d8..8cbd55c59e7 100644
              created_by=_persisted_identity(), session_id=session_id)
          landed = _fields(kb.get_task(conn, new_tid), _CREATED_FIELDS)
 diff --git a/tools/kanban_tools_schemas.py b/tools/kanban_tools_schemas.py
-index 74b613bd620..8e4ce6734b0 100644
+index 74b613bd62..8e4ce6734b 100644
 --- a/tools/kanban_tools_schemas.py
 +++ b/tools/kanban_tools_schemas.py
 @@ -503,6 +503,11 @@ KANBAN_CREATE_SCHEMA = _schema(

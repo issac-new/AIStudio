@@ -1,5 +1,5 @@
 diff --git a/agent/lsp/client.py b/agent/lsp/client.py
-index 85521b95..724a89db 100644
+index 85521b95cf..724a89db52 100644
 --- a/agent/lsp/client.py
 +++ b/agent/lsp/client.py
 @@ -526,6 +526,14 @@ class LSPClient:
@@ -18,7 +18,7 @@ index 85521b95..724a89db 100644
          self._require_open(method)
          try:
 diff --git a/agent/lsp/manager.py b/agent/lsp/manager.py
-index 48df1ead..5acd5c81 100644
+index 48df1ead5a..5acd5c81f7 100644
 --- a/agent/lsp/manager.py
 +++ b/agent/lsp/manager.py
 @@ -22,7 +22,7 @@ from dataclasses import dataclass
@@ -266,10 +266,10 @@ index 48df1ead..5acd5c81 100644
                         srv: Optional[ServerDef] = None) -> Optional[LSPClient]:
          """Mark the file's ``(server_id, root)`` pair broken after an outer timeout/error, drop its
 diff --git a/agent/tool_executor.py b/agent/tool_executor.py
-index fc7f2877..ede679bf 100644
+index 4306ed1f37..d2228e9ec1 100644
 --- a/agent/tool_executor.py
 +++ b/agent/tool_executor.py
-@@ -1948,7 +1948,7 @@ def execute_tool_calls_sequential(agent, assistant_message, messages: list, effe
+@@ -1963,7 +1963,7 @@ def execute_tool_calls_sequential(agent, assistant_message, messages: list, effe
              if not _append_skipped_tool_results(
                  agent, messages, remaining, effective_task_id,
                  content=_CASCADE_SKIP_CONTENT,
@@ -278,7 +278,7 @@ index fc7f2877..ede679bf 100644
                  flush_stage="cascade-cancelled tool result",
              ):
                  return
-@@ -2054,7 +2054,7 @@ def execute_tool_calls_segmented(agent, assistant_message, messages: list, effec
+@@ -2067,7 +2067,7 @@ def execute_tool_calls_segmented(agent, assistant_message, messages: list, effec
              if not _append_skipped_tool_results(
                  agent, messages, remaining, effective_task_id,
                  content=_CASCADE_SKIP_CONTENT,
@@ -289,7 +289,7 @@ index fc7f2877..ede679bf 100644
                  return
 diff --git a/tests/tools/test_lsp_tool.py b/tests/tools/test_lsp_tool.py
 new file mode 100644
-index 00000000..0113b3bd
+index 0000000000..0113b3bd02
 --- /dev/null
 +++ b/tests/tools/test_lsp_tool.py
 @@ -0,0 +1,296 @@
@@ -591,7 +591,7 @@ index 00000000..0113b3bd
 +        assert "lsp" in flat or coding == "lsp"
 diff --git a/tools/lsp_tool.py b/tools/lsp_tool.py
 new file mode 100644
-index 00000000..b2faf166
+index 0000000000..b2faf16653
 --- /dev/null
 +++ b/tools/lsp_tool.py
 @@ -0,0 +1,257 @@
@@ -853,7 +853,7 @@ index 00000000..b2faf166
 +    emoji="🧭",
 +)
 diff --git a/tools/toolsets.py b/tools/toolsets.py
-index 25a1efed..817e8444 100644
+index d7feba1c78..06d59ff9e0 100644
 --- a/tools/toolsets.py
 +++ b/tools/toolsets.py
 @@ -33,7 +33,7 @@ logger = logging.getLogger(__name__)

@@ -1,5 +1,5 @@
 diff --git a/persistence/sqlite/_state/readpool.py b/persistence/sqlite/_state/readpool.py
-index eafab314..85a98303 100644
+index f4c790a..fae2d34 100644
 --- a/persistence/sqlite/_state/readpool.py
 +++ b/persistence/sqlite/_state/readpool.py
 @@ -32,7 +32,11 @@ logger = logging.getLogger("hermes_state")
@@ -15,23 +15,3 @@ index eafab314..85a98303 100644
  
  # Bounded wait for an in-flight pooled reader to return a connection before degrading to the
  # locked writer connection: short enough not to wedge under NFS/stalled readers, long enough
-@@ -41,13 +45,17 @@ _READ_POOL_MAX = 8
- _READ_POOL_WAIT_S = 0.5
- 
- # Ceiling ALIVE in this PROCESS across every state.db (a multiplexed gateway
--# opens one per profile); three profiles' worth, then readers degrade likewise.
-+# opens one per profile); originally three profiles' worth, then readers degrade
-+# likewise. 2026-12-02: raised to 64 for the 48-profile multiplex gateway —
-+# permits map 1:1 to pooled read descriptors, and 64 fds is noise against the
-+# process soft limit; the EMFILE guard stays effective via the descriptor-
-+# headroom gate below, which yields regardless of permit count.
- # _READ_POOL_MAX bounds one file. A multiplexed gateway serves N profiles from one process and each profile
- # has its OWN state.db, so a per-file ceiling still lets the descriptor cost grow with the profile count —
- # the same shape as the per-instance bug, one level out (#98573). Past it, readers on the (N+1)th file
- # degrade to their writer connection instead of opening descriptors, which is the same trade _READ_POOL_MAX
- # makes and for the same reason: a slow read path is recoverable, a process-wide EMFILE is not.
--_READ_POOL_PROCESS_MAX = 24
-+_READ_POOL_PROCESS_MAX = 64
- 
- # Warn past this many store holders on one file in one process (diagnostic:
- # writer connections cannot be rationed the way read connections can).

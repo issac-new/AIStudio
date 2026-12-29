@@ -1,5 +1,5 @@
 diff --git a/approval/gate.py b/approval/gate.py
-index 44e312c345c..5982539150b 100644
+index 791a76eb88..450ad82aa4 100644
 --- a/approval/gate.py
 +++ b/approval/gate.py
 @@ -18,6 +18,7 @@ import logging
@@ -10,7 +10,7 @@ index 44e312c345c..5982539150b 100644
  from typing import Any, Callable, Iterable, Optional
  
  from utils import env_var_enabled, is_truthy_value
-@@ -87,6 +88,17 @@ _permanent_approved_by_home: dict[str, set] = {}
+@@ -87,6 +88,17 @@ _permanent_approved_by_home: dict[str, set] = per_home({}, _lock)
  _denial_tally: dict[str, int] = {}
  _DENIAL_TALLY_MAX_SESSIONS = 256
  
@@ -368,7 +368,7 @@ index 44e312c345c..5982539150b 100644
          # health: allow PLC0415 -- moved as-is from check_all_command_guards; the batch module reaches back into approval.gate
          from agent.terminal_approval_batch import consume_prepared_guard
 diff --git a/tools/approval_ledger.py b/tools/approval_ledger.py
-index 406913325f5..aa04f388738 100644
+index 406913325f..aa04f38873 100644
 --- a/tools/approval_ledger.py
 +++ b/tools/approval_ledger.py
 @@ -87,6 +87,24 @@ def record_approval_decision(
@@ -397,7 +397,7 @@ index 406913325f5..aa04f388738 100644
              "recordType": record_type,
              "tool": str(tool),
 diff --git a/tools/deferred_calls.py b/tools/deferred_calls.py
-index 281451f3cbf..695e4ef38d1 100644
+index 281451f3cb..695e4ef38d 100644
 --- a/tools/deferred_calls.py
 +++ b/tools/deferred_calls.py
 @@ -80,10 +80,15 @@ def record_deferred(
@@ -430,7 +430,7 @@ index 281451f3cbf..695e4ef38d1 100644
      if len(records) > MAX_RECORDS:
 diff --git a/tools/outcome_policy.py b/tools/outcome_policy.py
 new file mode 100644
-index 00000000000..a149241895c
+index 0000000000..a149241895
 --- /dev/null
 +++ b/tools/outcome_policy.py
 @@ -0,0 +1,429 @@

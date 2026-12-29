@@ -1,5 +1,5 @@
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index ef4ecab0..559efab2 100644
+index 7d7207db1b..58d07c17c8 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
 @@ -1143,6 +1143,14 @@ CREATE TABLE IF NOT EXISTS tasks (
@@ -18,7 +18,7 @@ index ef4ecab0..559efab2 100644
      -- SCHEDULED_UNTIL marker; the dispatcher tick wakes due parks. NULL =
      -- event-park, woken only by unblock.
 diff --git a/hermes_cli/kanban_db_connect.py b/hermes_cli/kanban_db_connect.py
-index 55275323..1336034a 100644
+index c59dc7039e..3df8577edb 100644
 --- a/hermes_cli/kanban_db_connect.py
 +++ b/hermes_cli/kanban_db_connect.py
 @@ -941,6 +941,11 @@ _LATER_TASK_COLUMNS = (
@@ -34,7 +34,7 @@ index 55275323..1336034a 100644
      ("scheduled_until", "scheduled_until INTEGER"),
  )
 diff --git a/hermes_cli/kanban_db_graph.py b/hermes_cli/kanban_db_graph.py
-index e3a1f306..fc6c4576 100644
+index e3a1f306c4..fc6c4576d1 100644
 --- a/hermes_cli/kanban_db_graph.py
 +++ b/hermes_cli/kanban_db_graph.py
 @@ -115,7 +115,7 @@ def decompose_triage_task(

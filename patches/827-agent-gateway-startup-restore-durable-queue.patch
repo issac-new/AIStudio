@@ -1,8 +1,8 @@
 diff --git a/gateway/run_runtime_init.py b/gateway/run_runtime_init.py
-index 2e05752b..f08a9aa9 100644
+index fd330fa2bc..ff6c93b1d3 100644
 --- a/gateway/run_runtime_init.py
 +++ b/gateway/run_runtime_init.py
-@@ -110,6 +110,14 @@ class GatewayRuntimeInitMixin:
+@@ -111,6 +111,14 @@ class GatewayRuntimeInitMixin:
          # queue instead of competing with the synthetic resume turns; drained after all resume tasks end.
          self._startup_restore_in_progress = False
          self._startup_restore_queue: List[MessageEvent] = []
@@ -18,7 +18,7 @@ index 2e05752b..f08a9aa9 100644
          # Set by start_gateway() only for an explicit ``--replace`` launch; scoped to each adapter's
          # cold-start connect and removed before any reconnect can run.
 diff --git a/gateway/run_startup.py b/gateway/run_startup.py
-index e47399b7..773b9610 100644
+index 20b007838b..938de963e1 100644
 --- a/gateway/run_startup.py
 +++ b/gateway/run_startup.py
 @@ -10,9 +10,12 @@ from __future__ import annotations
@@ -214,7 +214,7 @@ index e47399b7..773b9610 100644
  
 diff --git a/tests/gateway/test_startup_restore_durable_queue.py b/tests/gateway/test_startup_restore_durable_queue.py
 new file mode 100644
-index 00000000..6137a0bf
+index 0000000000..6137a0bfa2
 --- /dev/null
 +++ b/tests/gateway/test_startup_restore_durable_queue.py
 @@ -0,0 +1,94 @@

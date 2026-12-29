@@ -1,8 +1,8 @@
 diff --git a/tools/kanban_tools.py b/tools/kanban_tools.py
-index 56aa394a..0f56c94e 100644
+index 16c11ed22d..dccec2b9df 100644
 --- a/tools/kanban_tools.py
 +++ b/tools/kanban_tools.py
-@@ -1388,7 +1388,7 @@ def _handle_create(args: dict, **kw) -> str:
+@@ -1394,7 +1394,7 @@ def _handle_create(args: dict, **kw) -> str:
          raise ValueError(
              "workspace_kind='dir' requires workspace_path — an unpathed dir card "
              "can never spawn a worker. Pass workspace_path, or omit workspace_kind "
@@ -11,7 +11,7 @@ index 56aa394a..0f56c94e 100644
          )
      # See #67567. ``project=""`` is an explicit "no project" (no ``or`` collapse, #106342).
      project_id = args["project"] if "project" in args else args.get("project_id")
-@@ -1426,7 +1426,18 @@ def _handle_create(args: dict, **kw) -> str:
+@@ -1432,7 +1432,18 @@ def _handle_create(args: dict, **kw) -> str:
              assignee=str(assignee),
              parents=tuple(parents), tenant=args.get("tenant") or os.environ.get("HERMES_TENANT"),
              priority=_opt_int(args.get("priority"), 0),
@@ -32,7 +32,7 @@ index 56aa394a..0f56c94e 100644
              # Board-project inheritance must read the board this call opened, not the
              # session's current board.
 diff --git a/tools/kanban_tools_schemas.py b/tools/kanban_tools_schemas.py
-index 56e3bd14..aec027a7 100644
+index 56e3bd142e..aec027a7aa 100644
 --- a/tools/kanban_tools_schemas.py
 +++ b/tools/kanban_tools_schemas.py
 @@ -469,9 +469,16 @@ KANBAN_CREATE_SCHEMA = _schema(

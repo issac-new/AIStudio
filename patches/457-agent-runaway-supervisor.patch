@@ -1,6 +1,6 @@
 diff --git a/agent/runaway_supervisor.py b/agent/runaway_supervisor.py
 new file mode 100644
-index 00000000..f355dbe8
+index 0000000000..f355dbe8ef
 --- /dev/null
 +++ b/agent/runaway_supervisor.py
 @@ -0,0 +1,72 @@
@@ -78,7 +78,7 @@ index 00000000..f355dbe8
 +        self._attempts = 0
 diff --git a/tests/agent/test_runaway_supervisor.py b/tests/agent/test_runaway_supervisor.py
 new file mode 100644
-index 00000000..6f25a51c
+index 0000000000..6f25a51c60
 --- /dev/null
 +++ b/tests/agent/test_runaway_supervisor.py
 @@ -0,0 +1,47 @@

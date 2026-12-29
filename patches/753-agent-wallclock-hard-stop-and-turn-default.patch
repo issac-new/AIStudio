@@ -1,8 +1,8 @@
 diff --git a/agent/conversation_loop.py b/agent/conversation_loop.py
-index e6fba2f858..863a6f924f 100644
+index bff193a1aa..f16833bfdf 100644
 --- a/agent/conversation_loop.py
 +++ b/agent/conversation_loop.py
-@@ -133,6 +133,18 @@ def _review_input_budget_exhausted(agent: Any) -> bool:
+@@ -135,6 +135,18 @@ def _review_input_budget_exhausted(agent: Any) -> bool:
      return isinstance(used, int) and not isinstance(used, bool) and used >= budget
  
  
@@ -21,7 +21,7 @@ index e6fba2f858..863a6f924f 100644
  def _maybe_inject_run_budget_wrapup(agent: Any, messages: list[dict[str, Any]]) -> bool:
      """Inject the one-time wall-clock wrap-up notice when past 80% of budget.
  
-@@ -1743,6 +1755,20 @@ def _run_conversation_turn(
+@@ -1748,6 +1760,20 @@ def _run_conversation_turn(
      if _prelude_action == "return":
          return _prelude_result
      while _prelude_action != "break" and allows_another_model_call(agent, s.api_call_count):
@@ -60,7 +60,7 @@ index 7711bc243d..21bf036fe5 100644
  """
  
 diff --git a/agent/subagents/config.py b/agent/subagents/config.py
-index 9001f1b84b..86d27943e3 100644
+index 9c5b1d9375..07e0b9f428 100644
 --- a/agent/subagents/config.py
 +++ b/agent/subagents/config.py
 @@ -7,7 +7,7 @@ from contextlib import contextmanager
@@ -88,10 +88,10 @@ index 9001f1b84b..86d27943e3 100644
  def _get_oneshot_max_children() -> int:
      """delegation.oneshot_max_children (total children per finite one-shot session; 0 = unlimited)."""
 diff --git a/cli.py b/cli.py
-index 4743cb5032..e8b911f1ad 100644
+index d5222787c9..aa4b137afd 100644
 --- a/cli.py
 +++ b/cli.py
-@@ -1783,7 +1783,7 @@ def main(
+@@ -1785,7 +1785,7 @@ def main(
          reasoning: Reasoning effort for this run (none|minimal|low|medium|high|xhigh|max|ultra). Overrides agent.reasoning_effort.
          api_key: API key for authentication
          base_url: Base URL for the API
@@ -114,10 +114,10 @@ index fa14fc093b..087f706ff1 100644
          "Optional wall-clock budget in seconds for each conversation run. "
          "At 80%% elapsed the agent gets a one-time wrap-up notice, and "
 diff --git a/hermes_cli/config.py b/hermes_cli/config.py
-index 01102370b7..25076c0fd4 100644
+index 37dc399291..4c801a5b2c 100644
 --- a/hermes_cli/config.py
 +++ b/hermes_cli/config.py
-@@ -1538,12 +1538,19 @@ def _canonicalize_config(config: dict[str, Any]) -> dict[str, Any]:
+@@ -1484,12 +1484,19 @@ def _canonicalize_config(config: dict[str, Any]) -> dict[str, Any]:
  # the iteration budget without an "unlimited" special case, and is unreachable in practice.
  TURN_LIMIT_UNLIMITED = sys.maxsize
  
@@ -139,7 +139,7 @@ index 01102370b7..25076c0fd4 100644
      # bool is a subclass of int; reject explicitly so True/False don't become 1/0.
      if raw is None or isinstance(raw, bool):
 diff --git a/hermes_cli/config_defaults.py b/hermes_cli/config_defaults.py
-index bbfde59e0e..8b9fd47ee1 100644
+index ad5be47dcb..005d6a125e 100644
 --- a/hermes_cli/config_defaults.py
 +++ b/hermes_cli/config_defaults.py
 @@ -57,8 +57,9 @@ DEFAULT_CONFIG: dict[str, Any] = {
@@ -155,10 +155,10 @@ index bbfde59e0e..8b9fd47ee1 100644
          # Optional one-time model-visible checkpoint warning before a finite turn cap is exhausted.
          # null = off; set a ratio strictly between 0 and 1 (for example, 0.75).
 diff --git a/run_agent.py b/run_agent.py
-index 3d1b9be1b1..60098295d1 100644
+index dd691abc68..83dcf0b324 100644
 --- a/run_agent.py
 +++ b/run_agent.py
-@@ -240,7 +240,7 @@ class AIAgent(
+@@ -248,7 +248,7 @@ class AIAgent(
          base_url: str | None = None, api_key: str | None = None, provider: str | None = None, api_mode: str | None = None,
          acp_command: str | None = None, acp_args: list[str] | None = None, command: str | None = None, args: list[str] | None = None,
          model: str = "",

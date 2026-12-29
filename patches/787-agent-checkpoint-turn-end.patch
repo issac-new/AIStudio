@@ -1,5 +1,5 @@
 diff --git a/agent/session_checkpoint.py b/agent/session_checkpoint.py
-index 032f5080..8b51cec0 100644
+index 032f50801c..8b51cec073 100644
 --- a/agent/session_checkpoint.py
 +++ b/agent/session_checkpoint.py
 @@ -25,6 +25,7 @@ from __future__ import annotations
@@ -74,10 +74,10 @@ index 032f5080..8b51cec0 100644
      if memory_root is not None:
          return Path(memory_root) / "checkpoints"
 diff --git a/agent/turn_finalizer.py b/agent/turn_finalizer.py
-index c317a2bb..916f3f29 100644
+index 7dd3620e61..7bc08d6b24 100644
 --- a/agent/turn_finalizer.py
 +++ b/agent/turn_finalizer.py
-@@ -189,9 +189,11 @@ def _resolve_budget_fallback(
+@@ -197,9 +197,11 @@ def _resolve_budget_fallback(
      # dispatcher-owned worker owns the task: an in-process delegate_task child or cron run
      # inherits ``HERMES_KANBAN_TASK`` via os.environ but exhausting ITS budget must not
      # close the parent's run and release its claim (#112817).
@@ -91,7 +91,7 @@ index c317a2bb..916f3f29 100644
      )
      # If running as a kanban worker, signal the dispatcher that the worker could not complete (rather than
      # treating it as a protocol violation). This applies whether the user-facing fallback came from the
-@@ -220,6 +222,21 @@ def _resolve_budget_fallback(
+@@ -228,6 +230,21 @@ def _resolve_budget_fallback(
              )
          except Exception:  # noqa: BLE001
              logger.debug("session-checkpoint: budget-exhausted write skipped", exc_info=True)
@@ -115,7 +115,7 @@ index c317a2bb..916f3f29 100644
  
 diff --git a/tests/agent/test_session_checkpoint_turn_end.py b/tests/agent/test_session_checkpoint_turn_end.py
 new file mode 100644
-index 00000000..f3bd7e6d
+index 0000000000..f3bd7e6d42
 --- /dev/null
 +++ b/tests/agent/test_session_checkpoint_turn_end.py
 @@ -0,0 +1,76 @@

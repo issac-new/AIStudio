@@ -1,8 +1,8 @@
 diff --git a/tests/hermes_cli/test_plugin_manifest_v2.py b/tests/hermes_cli/test_plugin_manifest_v2.py
-index 1cd59bfa..d182e97e 100644
+index 2a6a72e268..c2fa8bc230 100644
 --- a/tests/hermes_cli/test_plugin_manifest_v2.py
 +++ b/tests/hermes_cli/test_plugin_manifest_v2.py
-@@ -417,6 +417,12 @@ class TestRequiresHermes:
+@@ -415,6 +415,12 @@ class TestRequiresHermes:
          from hermes_cli.plugins_manifest import version_satisfies
          assert version_satisfies(spec, current) is expected
  

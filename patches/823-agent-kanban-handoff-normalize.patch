@@ -1,8 +1,8 @@
 diff --git a/agent/prompt_builder.py b/agent/prompt_builder.py
-index 3d28473b..d9e31922 100644
+index 49df6aeeff..ebeaee4823 100644
 --- a/agent/prompt_builder.py
 +++ b/agent/prompt_builder.py
-@@ -288,7 +288,10 @@ KANBAN_GUIDANCE = (
+@@ -332,7 +332,10 @@ KANBAN_GUIDANCE = (
      "paywalled source, peer output you need first), call `kanban_block(reason=\"...\")` and stop. Don't guess. The "
      "user will unblock with context and the dispatcher will respawn you.\n"
      "5. **Finish with the review model encoded by the task graph.** Always include the structured handoff (`summary`, "
@@ -15,10 +15,10 @@ index 3d28473b..d9e31922 100644
      "action. When any pre-created review, QA, or release child depends on your task, call `kanban_complete`: your "
      "implementation phase is done, and completion is what releases those children. Never sticky-block that parent for "
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index 7d695384..ad22a430 100644
+index 84368b6bdf..888a0008cd 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
-@@ -3505,6 +3505,12 @@ def complete_task(
+@@ -3501,6 +3501,12 @@ def complete_task(
      metadata = _merge_completion_prose_artifacts(
          conn, task_id, metadata, summary=summary, result=result,
      )
@@ -31,7 +31,7 @@ index 7d695384..ad22a430 100644
      handoff_summary = summary if summary is not None else result
      # 批二：等级满足结果随完成留痕（standard 缺省不落——零噪音）。
      _ver_row = conn.execute("SELECT verification FROM tasks WHERE id = ?", (task_id,)).fetchone()
-@@ -3810,6 +3816,52 @@ def _merge_completion_prose_artifacts(
+@@ -3806,6 +3812,52 @@ def _merge_completion_prose_artifacts(
      return updated
  
  
@@ -86,7 +86,7 @@ index 7d695384..ad22a430 100644
  ) -> None:
 diff --git a/tests/hermes_cli/test_handoff_normalize.py b/tests/hermes_cli/test_handoff_normalize.py
 new file mode 100644
-index 00000000..ecb2d099
+index 0000000000..ecb2d099e4
 --- /dev/null
 +++ b/tests/hermes_cli/test_handoff_normalize.py
 @@ -0,0 +1,154 @@
@@ -245,7 +245,7 @@ index 00000000..ecb2d099
 +    finally:
 +        conn.close()
 diff --git a/tests/tools/test_kanban_tools.py b/tests/tools/test_kanban_tools.py
-index d80a8f1a..494e4cbd 100644
+index d80a8f1aaf..494e4cbd6e 100644
 --- a/tests/tools/test_kanban_tools.py
 +++ b/tests/tools/test_kanban_tools.py
 @@ -193,7 +193,12 @@ def test_complete_happy_path(worker_env):
@@ -275,7 +275,7 @@ index d80a8f1a..494e4cbd 100644
          # have promoted it — complete_task runs recompute internally).
          child = kb.get_task(conn, child_out["task_id"])
 diff --git a/tools/kanban_tools_schemas.py b/tools/kanban_tools_schemas.py
-index aec027a7..12c20b21 100644
+index aec027a7aa..12c20b2132 100644
 --- a/tools/kanban_tools_schemas.py
 +++ b/tools/kanban_tools_schemas.py
 @@ -97,8 +97,12 @@ KANBAN_COMPLETE_SCHEMA = _schema(

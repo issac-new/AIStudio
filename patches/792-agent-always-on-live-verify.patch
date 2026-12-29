@@ -1,5 +1,5 @@
 diff --git a/agent/memory_dreaming.py b/agent/memory_dreaming.py
-index 6067f8cc..bbefcc06 100644
+index 6067f8cc99..bbefcc064e 100644
 --- a/agent/memory_dreaming.py
 +++ b/agent/memory_dreaming.py
 @@ -15,6 +15,7 @@
@@ -47,7 +47,7 @@ index 6067f8cc..bbefcc06 100644
              # 空结果同样退避：服务端报错经信封解包后也落在这里
              _mark_failed(db, at)
 diff --git a/gateway/run_deferred.py b/gateway/run_deferred.py
-index c7ec3441..45fafaaa 100644
+index c7ec344198..45fafaaa94 100644
 --- a/gateway/run_deferred.py
 +++ b/gateway/run_deferred.py
 @@ -32,49 +32,52 @@ class GatewayDeferredApprovalMixin:
@@ -140,7 +140,7 @@ index c7ec3441..45fafaaa 100644
          """向记录的原会话注入答复事件（无路由/无 adapter 时只告警一次）。"""
 diff --git a/tests/agent/test_memory_dreaming_live.py b/tests/agent/test_memory_dreaming_live.py
 new file mode 100644
-index 00000000..0a3c7a31
+index 0000000000..0a3c7a313b
 --- /dev/null
 +++ b/tests/agent/test_memory_dreaming_live.py
 @@ -0,0 +1,135 @@
@@ -281,7 +281,7 @@ index 00000000..0a3c7a31
 +        goals._DB_CACHE.clear()
 diff --git a/tests/gateway/test_deferred_watcher_wiring.py b/tests/gateway/test_deferred_watcher_wiring.py
 new file mode 100644
-index 00000000..bb6f13d5
+index 0000000000..bb6f13d51a
 --- /dev/null
 +++ b/tests/gateway/test_deferred_watcher_wiring.py
 @@ -0,0 +1,181 @@
@@ -468,7 +468,7 @@ index 00000000..bb6f13d5
 +            run(harness._deferred_scan_one("p1", warned_no_route=set()))  # 不抛
 diff --git a/tests/gateway/test_followup_watcher_wiring.py b/tests/gateway/test_followup_watcher_wiring.py
 new file mode 100644
-index 00000000..1ef6a16d
+index 0000000000..1ef6a16d5b
 --- /dev/null
 +++ b/tests/gateway/test_followup_watcher_wiring.py
 @@ -0,0 +1,181 @@

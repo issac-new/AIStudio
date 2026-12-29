@@ -1,8 +1,8 @@
 diff --git a/tools/schemas.py b/tools/schemas.py
-index e91c576e..ed0846cd 100644
+index 1c0d5bb7cf..ce8db4b44c 100644
 --- a/tools/schemas.py
 +++ b/tools/schemas.py
-@@ -20,7 +20,8 @@ from tools import context as tool_context, schema_sanitizer
+@@ -22,7 +22,8 @@ from tools import context as tool_context, schema_sanitizer
  from tools.registry import (
      CHECK_FN_CACHE_BYPASS, check_fn_cache_epoch, check_fn_cache_scope, check_fn_verdict_window, discover_builtin_tools,
      registry)
@@ -12,7 +12,7 @@ index e91c576e..ed0846cd 100644
  
  logger = logging.getLogger(__name__)
  
-@@ -171,6 +172,7 @@ def _tool_defs_cache_key(
+@@ -172,6 +173,7 @@ def _tool_defs_cache_key(
          bool(os.environ.get("HERMES_KANBAN_TASK")), bool(skip_tool_search_assembly),
          _is_delegated_child_context(), _is_dispatcher_owned_worker(), profile_scope, check_fn_cache_epoch(),
          hosted_scope() is not None,
@@ -21,10 +21,10 @@ index e91c576e..ed0846cd 100644
  
  
 diff --git a/tools/toolsets.py b/tools/toolsets.py
-index 817e8444..3286efa7 100644
+index 06d59ff9e0..7efc7e07f5 100644
 --- a/tools/toolsets.py
 +++ b/tools/toolsets.py
-@@ -645,6 +645,30 @@ def _apply_toolset_selection(tools: set, names: list[str], quiet_mode: bool, *,
+@@ -669,6 +669,30 @@ def _apply_toolset_selection(tools: set, names: list[str], quiet_mode: bool, *,
              print(f"{icon} {label} '{name}': {', '.join(resolved) if resolved else 'no tools'}")
  
  
@@ -55,7 +55,7 @@ index 817e8444..3286efa7 100644
  def _select_tool_names(enabled_toolsets: Optional[list[str]], disabled_toolsets: Optional[list[str]], quiet_mode: bool) -> set:
      """Tool names requested by the toolset selection (before check_fn filtering)."""
      tools: set = set()
-@@ -666,6 +690,14 @@ def _select_tool_names(enabled_toolsets: Optional[list[str]], disabled_toolsets:
+@@ -690,6 +714,14 @@ def _select_tool_names(enabled_toolsets: Optional[list[str]], disabled_toolsets:
      # disabled toolset are strictly stripped out. See issue #17309.
      if disabled_toolsets:
          _apply_toolset_selection(tools, disabled_toolsets, quiet_mode, disable=True)

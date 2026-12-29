@@ -1,5 +1,5 @@
 diff --git a/hermes_cli/kanban.py b/hermes_cli/kanban.py
-index d034af13..b6a2eb1b 100644
+index d034af13a6..b6a2eb1b51 100644
 --- a/hermes_cli/kanban.py
 +++ b/hermes_cli/kanban.py
 @@ -393,6 +393,7 @@ def _cmd_create(args: argparse.Namespace) -> int:
@@ -20,7 +20,7 @@ index d034af13..b6a2eb1b 100644
          _prov = f" (provider: {task.provider_override})" if task.provider_override else ""
          field("model", f"{task.model_override}{_prov}")
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index 559efab2..c577bef4 100644
+index 58d07c17c8..a7020a6711 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
 @@ -852,6 +852,9 @@ class Task:
@@ -154,7 +154,7 @@ index 559efab2..c577bef4 100644
                          "model_override": model_override,
                          "provider_override": provider_override,
 diff --git a/hermes_cli/kanban_db_connect.py b/hermes_cli/kanban_db_connect.py
-index 1336034a..d6e4d8f4 100644
+index 3df8577edb..508f7497b7 100644
 --- a/hermes_cli/kanban_db_connect.py
 +++ b/hermes_cli/kanban_db_connect.py
 @@ -946,6 +946,11 @@ _LATER_TASK_COLUMNS = (
@@ -170,7 +170,7 @@ index 1336034a..d6e4d8f4 100644
      ("scheduled_until", "scheduled_until INTEGER"),
  )
 diff --git a/hermes_cli/kanban_output.py b/hermes_cli/kanban_output.py
-index 7e4a1213..1b1e6548 100644
+index 7e4a1213e6..1b1e654884 100644
 --- a/hermes_cli/kanban_output.py
 +++ b/hermes_cli/kanban_output.py
 @@ -25,6 +25,8 @@ _TASK_DICT_FIELDS = (
@@ -191,7 +191,7 @@ index 7e4a1213..1b1e6548 100644
 +    d["required_capabilities"] = list(t.required_capabilities) if t.required_capabilities is not None else None
      return d
 diff --git a/hermes_cli/kanban_parser.py b/hermes_cli/kanban_parser.py
-index e1c94568..ff244e74 100644
+index e1c9456891..ff244e7489 100644
 --- a/hermes_cli/kanban_parser.py
 +++ b/hermes_cli/kanban_parser.py
 @@ -200,6 +200,12 @@ _SPECS = [

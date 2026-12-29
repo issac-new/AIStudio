@@ -1,5 +1,5 @@
 diff --git a/hermes_cli/kanban_output.py b/hermes_cli/kanban_output.py
-index cde69867..7e4a1213 100644
+index cde6986755..7e4a1213e6 100644
 --- a/hermes_cli/kanban_output.py
 +++ b/hermes_cli/kanban_output.py
 @@ -22,6 +22,9 @@ _TASK_DICT_FIELDS = (

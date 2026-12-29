@@ -1,11 +1,12 @@
 diff --git a/agent/subagents/batch.py b/agent/subagents/batch.py
-index 41f613ee76..27067e2ef0 100644
+index 6a22898ca0..04e928ed12 100644
 --- a/agent/subagents/batch.py
 +++ b/agent/subagents/batch.py
-@@ -351,6 +351,43 @@ def _run_children_parallel(batch: _Batch, results: list, *, honor_parent_interru
+@@ -249,7 +249,44 @@ def _run_children_parallel(batch: _Batch, results: list, *, honor_parent_interru
                  _release_unstarted_child(batch.parent_agent, _child_by_index.get(idx), "Parent agent interrupted before this task started")
      results.sort(key=lambda r: r["task_index"])  # match input order
  
+-def _execute_and_aggregate(batch: _Batch, *, honor_parent_interrupt: bool = True) -> dict:
 +# ── 子代理结果来源标头（claude-code 2.1.277 概念吸收，矩阵 §3.7 P0）──
 +# 父模型看到的每个子代理 summary 由代码侧包上不可伪造的来源标记；子文本内的
 +# 同款标记被中性化，子代理无法伪装成 system/user/其他来源。标记只此一处生成。
@@ -43,19 +44,23 @@ index 41f613ee76..27067e2ef0 100644
 +    return payload
 +
 +
- def _execute_and_aggregate(batch: _Batch, *, honor_parent_interrupt: bool = True, withdrawn: tuple = ()) -> dict:
++def _execute_and_aggregate(batch: _Batch, *, honor_parent_interrupt: bool = True, withdrawn: tuple = ()) -> dict:
      """Run the batch's built children, join, finalize (hooks + cost rollup), return the combined dict. Shared by the
      sync path and the background runner; a background runner receives a per-group unit (a subset of the call's
-@@ -415,7 +452,7 @@ def _execute_and_aggregate(batch: _Batch, *, honor_parent_interrupt: bool = True
-     trigger = batch.waves.trigger_for(batch.unit_key) if batch.waves is not None else None
-     if trigger is not None:
-         combined["fail_fast"] = trigger
+     children) so each group JOINS only on itself. Live transcripts are finalized but retained as the full-fidelity
+@@ -303,7 +340,10 @@ def _execute_and_aggregate(batch: _Batch, *, honor_parent_interrupt: bool = True
+         combined["live_transcripts"] = unit_paths
+     if batch.group is not None:
+         combined["group"] = batch.group
 -    return combined
++    trigger = batch.waves.trigger_for(batch.unit_key) if batch.waves is not None else None
++    if trigger is not None:
++        combined["fail_fast"] = trigger
 +    return mark_entry_summaries(combined)
  
- def _never_started_unit(batch: _Batch, why: str, status: str = "error") -> dict:
-     """A detached unit handed out whose runner never ran: its children get the unstarted teardown, and each task a
-@@ -916,7 +953,7 @@ def _run_batch(batch: _Batch, background: bool) -> str:
+ def _never_started_unit(batch: _Batch, why: str) -> dict:
+     """A detached unit handed out whose runner never ran (its worker was cancelled first): its children get the
+@@ -762,7 +802,7 @@ def _run_batch(batch: _Batch, background: bool) -> str:
      try:
          if batch.detached_only or (background and not session_joins_delegation(batch.parent_agent)):
              return _dispatch_background(batch)
@@ -65,10 +70,10 @@ index 41f613ee76..27067e2ef0 100644
          _release_unlaunched_children(batch)
          raise
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index c6798ff11a..a5b0e20770 100644
+index 2f9e1aa6a8..a9b9a60d63 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
-@@ -3882,6 +3882,30 @@ def build_worker_context(conn: sqlite3.Connection, task_id: str, *, compact: boo
+@@ -3877,6 +3877,30 @@ def build_worker_context(conn: sqlite3.Connection, task_id: str, *, compact: boo
      return render_worker_context(conn, task, compact=compact)
  
  

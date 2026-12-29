@@ -1,5 +1,5 @@
 diff --git a/hermes_cli/skills_hub.py b/hermes_cli/skills_hub.py
-index 230bf52a5ac..803c9391073 100644
+index 960044f25f..740798dd4c 100644
 --- a/hermes_cli/skills_hub.py
 +++ b/hermes_cli/skills_hub.py
 @@ -304,7 +304,18 @@ def _resolve_short_name(name: str, sources, console: Console, attempt: Optional[
@@ -58,7 +58,7 @@ index 230bf52a5ac..803c9391073 100644
          return None, "failed", False
 diff --git a/tests/tools/test_skills_hub_uri.py b/tests/tools/test_skills_hub_uri.py
 new file mode 100644
-index 00000000000..3521923ad30
+index 0000000000..3521923ad3
 --- /dev/null
 +++ b/tests/tools/test_skills_hub_uri.py
 @@ -0,0 +1,73 @@
@@ -137,7 +137,7 @@ index 00000000000..3521923ad30
 +    assert parse_skill_uri("official/Foo Bar") == ("official", "official/Foo Bar")
 diff --git a/tools/skills_hub_uri.py b/tools/skills_hub_uri.py
 new file mode 100644
-index 00000000000..033080c13b1
+index 0000000000..033080c13b
 --- /dev/null
 +++ b/tools/skills_hub_uri.py
 @@ -0,0 +1,68 @@

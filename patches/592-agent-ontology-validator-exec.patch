@@ -1,5 +1,5 @@
 diff --git a/hermes_cli/kanban_gates.py b/hermes_cli/kanban_gates.py
-index c6a60d4..caf86a5 100644
+index c6a60d49ab..caf86a5f00 100644
 --- a/hermes_cli/kanban_gates.py
 +++ b/hermes_cli/kanban_gates.py
 @@ -6,14 +6,17 @@ absorption table #4, first batch #8). routa enforces per-column automation
@@ -169,7 +169,7 @@ index c6a60d4..caf86a5 100644
      conn: Any, task_id: str, to_status: str, *, evidence: Optional[str] = None,
      actor: Optional[str] = None, record: bool = True,
 diff --git a/tests/hermes_cli/test_kanban_gates.py b/tests/hermes_cli/test_kanban_gates.py
-index 1825c92b..fe1f3d47 100644
+index 1825c92b74..fe1f3d4713 100644
 --- a/tests/hermes_cli/test_kanban_gates.py
 +++ b/tests/hermes_cli/test_kanban_gates.py
 @@ -274,3 +274,83 @@ class TestTransitionAtomicity:

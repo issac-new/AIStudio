@@ -1,5 +1,5 @@
 diff --git a/hermes_cli/kanban.py b/hermes_cli/kanban.py
-index a3806f25..d034af13 100644
+index a3806f25b0..d034af13a6 100644
 --- a/hermes_cli/kanban.py
 +++ b/hermes_cli/kanban.py
 @@ -387,6 +387,7 @@ def _cmd_create(args: argparse.Namespace) -> int:
@@ -33,7 +33,7 @@ index a3806f25..d034af13 100644
  
  
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index 72e44b7f..1ad272b6 100644
+index 9c9bdfe7f1..9d26ffc34e 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
 @@ -805,6 +805,9 @@ class Task:
@@ -172,7 +172,7 @@ index 72e44b7f..1ad272b6 100644
      )
  
  
-@@ -2842,6 +2890,27 @@ class ArtifactPreservationError(RuntimeError):
+@@ -2838,6 +2886,27 @@ class ArtifactPreservationError(RuntimeError):
      """Raised when a declared scratch deliverable cannot be preserved."""
  
  
@@ -200,7 +200,7 @@ index 72e44b7f..1ad272b6 100644
  class LiveClaimError(ValueError):
      """``complete_task`` refused: the task is ``running`` under a live claim and
      the caller neither owns its run (``expected_run_id``) nor passed ``force``.
-@@ -2948,12 +3017,107 @@ def _gate_completion_contract(
+@@ -2944,12 +3013,107 @@ def _gate_completion_contract(
      return validated
  
  
@@ -308,7 +308,7 @@ index 72e44b7f..1ad272b6 100644
  ) -> bool:
      """``running|ready|blocked|review -> done``; records ``result``.
  
-@@ -2995,7 +3159,24 @@ def complete_task(
+@@ -2991,7 +3155,24 @@ def complete_task(
          conn, task_id, metadata, summary=summary, result=result,
      )
      handoff_summary = summary if summary is not None else result
@@ -333,7 +333,7 @@ index 72e44b7f..1ad272b6 100644
      if acceptance is False:
          return False
      # Staged copies live outside the txn: a rollback after staging must not
-@@ -3011,10 +3192,16 @@ def complete_task(
+@@ -3007,10 +3188,16 @@ def complete_task(
              if acceptance is not None and not record_acceptance(conn, task_id, acceptance):
                  return False
              trow = conn.execute(
@@ -351,7 +351,7 @@ index 72e44b7f..1ad272b6 100644
              # Refuse to close a LIVE worker's run without proof of ownership
              # (expected_run_id) or an explicit human override (force=True); see
              # _claim_is_live for what "live" means.
-@@ -3034,6 +3221,9 @@ def complete_task(
+@@ -3030,6 +3217,9 @@ def complete_task(
                         AND status IN ('running', 'ready', 'blocked', 'review')
                      """
              params: tuple = (result, now, task_id)
@@ -361,7 +361,7 @@ index 72e44b7f..1ad272b6 100644
              if expected_run_id is not None:
                  sql += " AND current_run_id = ?"
                  params = (*params, int(expected_run_id))
-@@ -3485,6 +3675,7 @@ def edit_task(
+@@ -3481,6 +3671,7 @@ def edit_task(
  def block_task(
      conn: sqlite3.Connection, task_id: str, *, reason: Optional[str] = None,
      kind: Optional[str] = None, expected_run_id: Optional[int] = None,
@@ -369,7 +369,7 @@ index 72e44b7f..1ad272b6 100644
  ) -> bool:
      """``running``/``ready`` -> ``blocked`` (or ``todo`` / ``triage``, see
      :func:`_route_block`). ``kind='dependency'`` with no incomplete parent is
-@@ -3504,8 +3695,13 @@ def block_task(
+@@ -3500,8 +3691,13 @@ def block_task(
          raise ValueError(f"block kind must be one of {sorted(VALID_BLOCK_KINDS)} or None")
      with write_txn(conn):
          cur_row = conn.execute(
@@ -385,7 +385,7 @@ index 72e44b7f..1ad272b6 100644
              return False
          # The breaker (``_record_task_failure``) parks cards ``blocked`` with no
 diff --git a/hermes_cli/kanban_db_connect.py b/hermes_cli/kanban_db_connect.py
-index a0a1410a..55275323 100644
+index 56466dbd72..c59dc7039e 100644
 --- a/hermes_cli/kanban_db_connect.py
 +++ b/hermes_cli/kanban_db_connect.py
 @@ -14,6 +14,7 @@ import os
@@ -489,7 +489,7 @@ index a0a1410a..55275323 100644
          _check_file_length_invariant(conn)
  
 diff --git a/hermes_cli/kanban_parser.py b/hermes_cli/kanban_parser.py
-index 52d2d6ed..e1c94568 100644
+index 52d2d6ed62..e1c9456891 100644
 --- a/hermes_cli/kanban_parser.py
 +++ b/hermes_cli/kanban_parser.py
 @@ -181,6 +181,10 @@ _SPECS = [
@@ -525,7 +525,7 @@ index 52d2d6ed..e1c94568 100644
          _TASK_ID,
 diff --git a/tests/hermes_cli/test_kanban_verification_levels.py b/tests/hermes_cli/test_kanban_verification_levels.py
 new file mode 100644
-index 00000000..ca58494d
+index 0000000000..ca58494d4c
 --- /dev/null
 +++ b/tests/hermes_cli/test_kanban_verification_levels.py
 @@ -0,0 +1,206 @@
@@ -737,7 +737,7 @@ index 00000000..ca58494d
 +            kb.create_task(conn, title="bad", assignee="w", verification="ultra")
 diff --git a/tests/hermes_cli/test_kanban_versioned_writes.py b/tests/hermes_cli/test_kanban_versioned_writes.py
 new file mode 100644
-index 00000000..be014799
+index 0000000000..be01479904
 --- /dev/null
 +++ b/tests/hermes_cli/test_kanban_versioned_writes.py
 @@ -0,0 +1,163 @@
@@ -905,10 +905,10 @@ index 00000000..be014799
 +        assert t.version == 0
 +        assert t.verification == "strict:pr"
 diff --git a/tools/kanban_tools.py b/tools/kanban_tools.py
-index 7dd86d02..69b24973 100644
+index 5f11dcde1d..cd3a2563d9 100644
 --- a/tools/kanban_tools.py
 +++ b/tools/kanban_tools.py
-@@ -973,7 +973,8 @@ def _handle_complete(args: dict, **kw) -> str:
+@@ -979,7 +979,8 @@ def _handle_complete(args: dict, **kw) -> str:
                  created_cards=created_cards, expected_run_id=_worker_run_id(tid),
                  receipt=args.get("receipt"),
                  workspace=os.environ.get("HERMES_KANBAN_WORKSPACE")
@@ -918,7 +918,7 @@ index 7dd86d02..69b24973 100644
          except kb.ArtifactPreservationError as artifact_err:
              # Structured rejection — surface the phantom ids so the worker can retry with a corrected list
              # or drop the field. Audit event already landed in the DB. The task itself was NOT mutated (the
-@@ -1008,6 +1009,16 @@ def _handle_complete(args: dict, **kw) -> str:
+@@ -1014,6 +1015,16 @@ def _handle_complete(args: dict, **kw) -> str:
                  f"kanban_complete blocked: {empty_err}. Your task is still in-flight (no state "
                  f"change). Retry kanban_complete with a non-empty summary or result describing "
                  f"what was done.")
@@ -935,7 +935,7 @@ index 7dd86d02..69b24973 100644
          task = kb.get_task(conn, tid)
          if not ok:
              # complete_task reports every refusal as bare False; a reopened or
-@@ -1058,7 +1069,13 @@ def _handle_block(args: dict, **kw) -> str:
+@@ -1064,7 +1075,13 @@ def _handle_block(args: dict, **kw) -> str:
                 f"{sorted(_GOAL_MODE_BLOCK_ALLOWED_KINDS)} (got {kind!r}). If the task is actually "
                 f"finished or cannot proceed for another reason, call kanban_complete instead — "
                 f"the completion judge will evaluate it.")
@@ -950,7 +950,7 @@ index 7dd86d02..69b24973 100644
          _check(ok, f"could not block {tid} (unknown id or not in running/ready)")
          landed_kind = kb.get_task(conn, tid).block_kind
          extra: dict = {"block_kind": landed_kind}
-@@ -1402,6 +1419,7 @@ def _handle_create(args: dict, **kw) -> str:
+@@ -1408,6 +1425,7 @@ def _handle_create(args: dict, **kw) -> str:
              completion_contract=args.get("completion_contract"),
              raci=(args.get("raci") if isinstance(args.get("raci"), dict) else None),
              initial_status=str(args.get("initial_status") or "running"),
@@ -959,7 +959,7 @@ index 7dd86d02..69b24973 100644
          landed = _fields(kb.get_task(conn, new_tid), _CREATED_FIELDS)
          wait = [e for e in kb.list_events(conn, new_tid) if e.kind == "dependency_wait"]
 diff --git a/tools/kanban_tools_schemas.py b/tools/kanban_tools_schemas.py
-index a296dfce..965f773f 100644
+index a296dfce21..965f773fd5 100644
 --- a/tools/kanban_tools_schemas.py
 +++ b/tools/kanban_tools_schemas.py
 @@ -110,6 +110,12 @@ KANBAN_COMPLETE_SCHEMA = _schema(

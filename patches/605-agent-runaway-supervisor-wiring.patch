@@ -1,5 +1,5 @@
 diff --git a/agent/runaway_guard.py b/agent/runaway_guard.py
-index 8f16bd8e..a711992b 100644
+index 8f16bd8eee..a711992b41 100644
 --- a/agent/runaway_guard.py
 +++ b/agent/runaway_guard.py
 @@ -296,6 +296,13 @@ def _report_signal(agent: Any, signal: RunawaySignal,
@@ -17,7 +17,7 @@ index 8f16bd8e..a711992b 100644
  
  def _text_content(message: Any) -> str:
 diff --git a/agent/runaway_supervisor.py b/agent/runaway_supervisor.py
-index f355dbe8..fa7aa634 100644
+index f355dbe8ef..fa7aa63458 100644
 --- a/agent/runaway_supervisor.py
 +++ b/agent/runaway_supervisor.py
 @@ -16,7 +16,7 @@ from __future__ import annotations
@@ -100,7 +100,7 @@ index f355dbe8..fa7aa634 100644
 +    except Exception:  # noqa: BLE001
 +        return None
 diff --git a/tests/agent/test_runaway_supervisor.py b/tests/agent/test_runaway_supervisor.py
-index 6f25a51c..c4988215 100644
+index 6f25a51c60..c498821531 100644
 --- a/tests/agent/test_runaway_supervisor.py
 +++ b/tests/agent/test_runaway_supervisor.py
 @@ -3,6 +3,8 @@

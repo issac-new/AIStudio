@@ -1,6 +1,6 @@
 diff --git a/tests/tools/test_memory_consolidate.py b/tests/tools/test_memory_consolidate.py
 new file mode 100644
-index 00000000..c27de53a
+index 0000000000..c27de53afd
 --- /dev/null
 +++ b/tests/tools/test_memory_consolidate.py
 @@ -0,0 +1,124 @@
@@ -130,7 +130,7 @@ index 00000000..c27de53a
 +        assert "consolidate" in unknown.get("error", "")
 diff --git a/tools/memory_consolidate.py b/tools/memory_consolidate.py
 new file mode 100644
-index 00000000..998f67b2
+index 0000000000..998f67b2be
 --- /dev/null
 +++ b/tools/memory_consolidate.py
 @@ -0,0 +1,175 @@
@@ -310,10 +310,10 @@ index 00000000..998f67b2
 +#     --prompt "调用 memory 工具 action=consolidate 做周期沉淀，然后报告 merged/pruned 数字"
 +# （cron 会话内模型可调 memory 工具；规则式 distill 本身无模型调用，prompt 只做报告壳。）
 diff --git a/tools/memory_tool.py b/tools/memory_tool.py
-index 41d5398d..f94fe8a4 100644
+index 51d85fea26..c86d1f1a00 100644
 --- a/tools/memory_tool.py
 +++ b/tools/memory_tool.py
-@@ -281,10 +281,12 @@ def _memory_tool(action, target, content, old_text, new_text, operations, store)
+@@ -282,10 +282,12 @@ def _memory_tool(action, target, content, old_text, new_text, operations, store)
      # 索引坏只影响本查询，见 tools/memory_index.py 头注释）。
      if action == "search":
          return _memory_search(store, target, content)
@@ -327,7 +327,7 @@ index 41d5398d..f94fe8a4 100644
      invalid = (_validate_single_op(store, action, target, content, old_text)
                 or _background_delete_gate(store, action, None, target, content, old_text)
                 or _apply_write_gate(store, action, target, content, old_text))
-@@ -314,6 +316,35 @@ def _memory_search(store: "MemoryStore", target: str, query: Optional[str]) -> t
+@@ -315,6 +317,35 @@ def _memory_search(store: "MemoryStore", target: str, query: Optional[str]) -> t
          idx.close()
  
  

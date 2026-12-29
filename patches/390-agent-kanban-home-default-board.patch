@@ -1,5 +1,5 @@
 diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
-index 78928836..2065538c 100644
+index 078e64729f..2bf2e72208 100644
 --- a/hermes_cli/kanban_db.py
 +++ b/hermes_cli/kanban_db.py
 @@ -420,10 +420,28 @@ def current_board_path() -> Path:

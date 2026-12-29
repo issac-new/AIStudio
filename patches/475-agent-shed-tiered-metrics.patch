@@ -1,18 +1,19 @@
 diff --git a/agent/context_compressor.py b/agent/context_compressor.py
-index 766af971..62d4bb58 100644
+index 47fac41275..38e72ced77 100644
 --- a/agent/context_compressor.py
 +++ b/agent/context_compressor.py
-@@ -705,6 +705,9 @@ def _is_protected_skill_row(tool_name: str, tool_args: str, protected_skills: Op
- # user answer is never re-summarized away on a later prune pass.
- _PRUNE_MIN_CHARS = 200
+@@ -242,6 +242,10 @@ _SMALL_CTX_THRESHOLD_PERCENT = 0.75
+ # "do not respond" framing. Prompt text is byte-pinned — restructure code around it only.
  
-+
+ 
 +# 分级牺牲表 tier 0（可再生——重跑即得，先牺牲）：只读类工具名前缀。
++# （嵌套函数经全局查名，常量须在模块级——类作用域不在嵌套函数的查名链上。）
 +_SACRIFICE_REGEN_TOOLS: tuple[str, ...] = ("read", "grep", "glob", "ls", "find", "search")
- # Ghost-skill defense: the ONE canonical prune marker; emit sites and presence
- # checks must use the same string so they cannot drift.
- # Ghost-skill defense (#32106): when compaction reduces an old ``skill_view`` result to a 1-line metadata
-@@ -1936,7 +1939,10 @@ class ContextCompressor(
++
+ class ContextCompressor(
+     SummaryGenerationMixin,
+     HandoffAndInflightMixin,
+@@ -249,7 +253,10 @@ class ContextCompressor(
      ProactivePruneMixin, CompactionWindowMixin, DurableStateMixin, ContextEngine,
  ):
      """Default context engine: prune tool results, protect head/tail, summarize the middle
@@ -24,7 +25,7 @@ index 766af971..62d4bb58 100644
  
      @property
      def name(self) -> str:
-@@ -2984,10 +2990,17 @@ class ContextCompressor(
+@@ -1274,10 +1281,17 @@ class ContextCompressor(
              c = result[i].get("content", "")
              return len(c) if isinstance(c, str) else _content_length_for_budget(c)
  
@@ -43,7 +44,7 @@ index 766af971..62d4bb58 100644
          )
          reclaimed = 0
          demoted = 0
-@@ -2999,6 +3012,13 @@ class ContextCompressor(
+@@ -1289,6 +1303,13 @@ class ContextCompressor(
                      result, i, call_id_to_tool, min_prune_chars, protected_skills):
                  demoted += 1
                  reclaimed += max(0, before - _content_len(i))
@@ -58,7 +59,7 @@ index 766af971..62d4bb58 100644
  
      def _prune_old_tool_results(
 diff --git a/tests/agent/test_shed_size_order.py b/tests/agent/test_shed_size_order.py
-index 1d2849c0..c2bfbc7a 100644
+index 1d2849c054..c2bfbc7a15 100644
 --- a/tests/agent/test_shed_size_order.py
 +++ b/tests/agent/test_shed_size_order.py
 @@ -72,3 +72,42 @@ class TestSizeOrderShed:

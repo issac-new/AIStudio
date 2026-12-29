@@ -1,8 +1,8 @@
 diff --git a/gateway/run_busy.py b/gateway/run_busy.py
-index 4f3a3eaf..529096b2 100644
+index 51377620a3..dfde13dbed 100644
 --- a/gateway/run_busy.py
 +++ b/gateway/run_busy.py
-@@ -591,6 +591,84 @@ class GatewayBusySessionMixin:
+@@ -593,6 +593,84 @@ class GatewayBusySessionMixin:
          from hermes_cli.active_sessions import active_session_limit_message
          return active_session_limit_message(active_count, max_sessions)
  
@@ -88,10 +88,10 @@ index 4f3a3eaf..529096b2 100644
          self, session_key: str, source: SessionSource
      ) -> tuple[Any, Optional[str]]:
 diff --git a/gateway/run_inbound.py b/gateway/run_inbound.py
-index 2fe83d48..6aa8262f 100644
+index 93e54b0ab3..22e9194058 100644
 --- a/gateway/run_inbound.py
 +++ b/gateway/run_inbound.py
-@@ -1429,7 +1429,21 @@ class GatewayInboundMixin(
+@@ -1435,7 +1435,21 @@ class GatewayInboundMixin(
          # passes the "already running" guard and spins up a duplicate agent for the same session.
          _active_session_lease, _limit_message = self._claim_active_session_slot(_quick_key, source)
          if _limit_message is not None:
@@ -115,7 +115,7 @@ index 2fe83d48..6aa8262f 100644
  
          event, source, is_internal = self._hm_rescue_orphaned_fifo(event, source, is_internal, _quick_key)
 diff --git a/tests/gateway/test_max_concurrent_sessions.py b/tests/gateway/test_max_concurrent_sessions.py
-index c5d33834..6ec3010c 100644
+index c5d3383475..6ec3010c5c 100644
 --- a/tests/gateway/test_max_concurrent_sessions.py
 +++ b/tests/gateway/test_max_concurrent_sessions.py
 @@ -93,7 +93,11 @@ def _silence_global_gateway_hooks(monkeypatch):
