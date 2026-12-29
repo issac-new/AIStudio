@@ -247,3 +247,4 @@
 #      已内置为 lib/helpers/proxyFromEnv.js），读环境变量代理的行为不变。
 #      生效条件、验证面与退役条件同 013/014/016/021；上游刷新锁文件后复扫，通告已清则连同前序依赖类补丁一并收编或退役。
 022-deps-security-overrides-20261223.patch
+023-deps-security-overrides-20261229.patch
