@@ -1,13 +1,13 @@
 {
   "taskId": "zcode-nodeforge-20261229",
-  "statement": "Ycode 生产依赖 node-forge 覆盖钉值 1.4.4→1.5.0（新增 zcode-patch 023，锁文件段重解析），依赖漏洞审计面转绿，两种引擎形态构建与 ACP 冒烟通过，部署位随构建更新",
+  "statement": "Ycode 生产依赖 node-forge 覆盖钉值 1.4.4→1.5.0（新增 zcode-patch 023，锁文件段重解析），依赖漏洞审计面转绿，两种引擎形态构建与 ACP 冒烟通过，部署位随构建更新；随批带借还规格",
   "scope": [
     "zcode-patches/**",
-    "docs/superpowers/specs/2026-12-29-zcode-nodeforge-override.md",
-    "docs/manuals/aistudio-design-document-index.md",
+    "docs/**",
     ".qgate/registers/**",
     "custom/qgate/gate-packs/l0/gates/**",
-    ".swarm-yuan/spec-receipts.jsonl"
+    ".swarm-yuan/spec-receipts.jsonl",
+    "docs/manuals/aistudio-design-document-index.md"
   ],
   "acceptance": [
     "When 023 号补丁在净基线+前序 22 枚上应用 Then 全链通过且注入 status=complete",
@@ -16,5 +16,5 @@
     "When ACP 桥隔离冒烟 Then initialize 与 session/new 都返回结果"
   ],
   "confirmedBy": "用户 2026-12-29 令『b，续做』与『要做』；范围与验收由执行会话拟定",
-  "confirmedAt": "2026-12-29T07:18:15.611Z"
+  "confirmedAt": "2026-12-29T07:21:09.367Z"
 }
