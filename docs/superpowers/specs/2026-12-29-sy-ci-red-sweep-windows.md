@@ -53,6 +53,10 @@
 - 台账三行按本次运行实证归类：`gate_fixtures_bsd` 与 `fixtures_windows` 改 `green`（依据 run 52470556504 步骤日志），`gate_fixtures_windows` 改 `red`（已知红，断言宽容化待下次运行实证后改 green；转绿即棘轮报错）。
 - 【待补：第三次运行（断言宽容化与台账修订后）的运行编号与三步结论】
 
+
+**sweep 作业补修（2026-12-29 16:12，提交 71d12609cc）**：第三次运行 52476325627 里 Windows 作业 7 步全 success（框架 82 零失败、门夹具全过、台账对账通过＝宽容化与三行新归类实证），macOS success；唯一剩红是 Ubuntu 的 Full regression sweep——verifier 的 floor-guard 组差一例，同一浅克隆根因（sweep 作业自己的 checkout 没加 fetch-depth）。已补，第四次运行 52480006616（分支尖 71d12609cc）做最终实证。
+- 【待补：第四次运行的总结论与四作业结论】
+
 ## 任务卡
 
 ### 完成条件
