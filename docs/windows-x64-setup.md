@@ -4,7 +4,7 @@
 
 | 组件 | 当前版本 |
 |---|---|
-| AIStudio 整体 | 1.0.39-overlay |
+| AIStudio 整体 | 1.0.40-overlay |
 | agent teams | v1.1.2-team.1 |
 | hermes-agent 上游底座 | 1.1.2 |
 | yuan | v2.107.12 |
