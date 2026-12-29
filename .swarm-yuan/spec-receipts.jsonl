@@ -1024,3 +1024,4 @@
 {"at":"2026-12-28T05:56:46Z","spec":"docs/superpowers/specs/2026-12-28-taskcard-borrow-return-absorb-l065-push.md","receipt":"472bab9756898ce4b2b46952b8c76d0099bbfffc","commit":"32fec036e9"}
 {"at":"2026-12-28T08:05:32Z","spec":"docs/superpowers/specs/2026-12-27-release-v1.0.38-overlay.md","receipt":"e6fc29b51b0df07d8b7a2049039c7e93dbe89f0f","commit":"c6e6ac9b89"}
 {"at":"2026-12-29T00:15:21Z","spec":"docs/superpowers/specs/2026-12-28-identity-ledger-missing-deny.md","receipt":"6484723e512a040eba251c9ee89c3023c76d292b","commit":"c64a5c1752"}
+{"at":"2026-12-29T00:26:39Z","spec":"docs/superpowers/specs/2026-12-28-identity-ledger-missing-deny.md","receipt":"d135c6ab3eb6795c18028fd311ca6390512490bf","commit":"6be4a6fd52"}
