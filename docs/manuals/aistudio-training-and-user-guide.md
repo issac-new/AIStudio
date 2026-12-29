@@ -2,7 +2,7 @@
 
 本手册面向产品需求分析、项目管理、研发、测试、运维监控、安全合规及审计内控六支团队。它帮助每支团队完成各自可检查的工作交付，并让需求、代码、测试、发布、运行和审计证据能够跨团队对账。它不讲“怎样把所有按钮点一遍”，只讲各团队怎样对结果负责。
 
-- 适用版本：AIStudio 1.0.38-overlay。
+- 适用版本：AIStudio 1.0.39-overlay。
 - 读者：产品需求分析团队、项目管理团队、研发团队、测试团队、运维监控团队、安全合规及审计内控团队。
 - 使用形态：浏览器 Web 版；桌面端差异不展开。
 - 核实日期：2026-12-26。各章按三类依据核实：流程、页面与运维各章对照当前源码和设计正本 `../DESIGN.md`；新补的能力逐条对照吸收总账 `../../team/shared/research/absorption-ledger.md`、发布说明 `../../RELEASE-NOTES.md` 和界面文案字典，界面上的名称以文案字典为准；第 16 章的推演读数取自 run28 至 run31 的复盘规格与运行证据，没有重跑推演。
@@ -1024,12 +1024,12 @@ standard/demo 的 `director-proxy` 是代偿，不计真人批准。审批历史
 
 发布后执行观察、复验和必要的回滚。记录异常、责任人和问题回流，不能只上传资产就写“发布完成”。
 
-当前 1.0.38-overlay 发布资产按长期政策只有：
+当前 1.0.39-overlay 发布资产按长期政策只有：
 
-1. `aistudio-full-1.0.38-overlay-src.tar.gz`。
-2. `swarm-yuan-offline-1.0.38-overlay-everything.zip`，版本前不带 `v`。
+1. `aistudio-full-1.0.39-overlay-src.tar.gz`。
+2. `swarm-yuan-offline-1.0.39-overlay-everything.zip`，版本前不带 `v`。
 
-两件主资产配套 `SHA256SUMS-v1.0.38-overlay.txt`。everything 采用 R134，仍需要 pip/npm 镜像安装可源装依赖，不等于完全断网自足。
+两件主资产配套 `SHA256SUMS-v1.0.39-overlay.txt`。everything 采用 R134，仍需要 pip/npm 镜像安装可源装依赖，不等于完全断网自足。
 
 **本章通过判据**：发布决策有真实裁决者与证据，实际发布有回执，观察与回滚责任明确。
 

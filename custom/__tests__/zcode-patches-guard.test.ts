@@ -101,6 +101,7 @@ describe('zcode-patches 受管机制（R2 守门）', () => {
     const OVERRIDDEN_BY_LATER_DEPS_PATCH = new Set([
       'dompurify@3', 'node-forge@1', 'tar@7', 'protobufjs@7', 'vite@7', 'vite@8', 'fast-xml-parser@5', '@ai-sdk/provider-utils@4',
       'axios@1', 'http-cache-semantics@4', 'hono@4', 'shadcn>postcss-selector-parser',
+      'node-forge@1', // 023（2026-12-29）：node-forge@1 三次覆盖（013→1.4.3、016→1.4.4、023→1.5.0；Set 去重后 12 个被覆盖选择器、覆盖行数 77−52×1−12=13，与 effective 64 的差=12）
     ])
     let total = 0
     if (!existsSync(resolve(ZCODE_ROOT, 'package.json'))) return // zcode 树不存在时跳过（未克隆环境）
@@ -132,7 +133,11 @@ describe('zcode-patches 受管机制（R2 守门）', () => {
     }
     const overridden = [...writtenBy].filter(([, n]) => n > 1).map(([s]) => s).sort()
     expect(overridden, '被后序依赖类补丁覆盖的选择器清单变了：新覆盖一个要在 OVERRIDDEN_BY_LATER_DEPS_PATCH 点名').toEqual([...OVERRIDDEN_BY_LATER_DEPS_PATCH].sort())
-    expect(effective.size, '去重后的覆盖项数').toBe(total - OVERRIDDEN_BY_LATER_DEPS_PATCH.size)
+    const overriddenLines = [...writtenBy].filter(([s, n]) => n > 1).reduce((acc, [, n]) => acc + n, 0)
+    // 去重后的覆盖项数 = 不同选择器个数；选择器总加行数 − 各被覆盖选择器的（次数−1）= 选择器个数。
+    // node-forge@1 写了 3 次（013/016/023），其余被覆盖选择器各 2 次，故 total − Σ(次数−1) = 64。
+    const excessLines = [...writtenBy].filter(([, n]) => n > 1).reduce((acc, [, n]) => acc + (n - 1), 0)
+    expect(effective.size, '去重后的覆盖项数').toBe(total - excessLines)
     for (const [selector, { version, patch }] of effective) {
       const inManifest = manifest.includes(`${JSON.stringify(selector)}: ${JSON.stringify(version)}`)
       // 锁文件顶部 overrides 段按 YAML 单引号记选择器
