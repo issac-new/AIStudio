@@ -1041,3 +1041,4 @@
 {"at":"2026-12-29T10:34:41Z","spec":"docs/superpowers/specs/2026-12-29-release-v1.0.39-overlay.md","receipt":"34862e58d80407bf064a058b62eaff99bd9b0d27","commit":"3c2fa9872a"}
 {"at":"2026-12-29T11:47:21Z","spec":"docs/superpowers/specs/2026-12-29-release-v1.0.39-overlay.md","receipt":"2e988baf6a650e498a5cdf45970a7887492dbf04","commit":"627584855c"}
 {"at":"2026-12-29T13:15:07Z","spec":"docs/superpowers/specs/2026-12-29-vendor-upgrade-agent-v1112.md","receipt":"4737ad242491b6b16a37ccfd1b00abf487da9316","commit":"6b12e519d8"}
+{"at":"2026-12-29T13:16:52Z","spec":"docs/superpowers/specs/2026-12-29-vendor-upgrade-agent-v1112.md","receipt":"803ef4ea9ecfcd194417a7fe8d24323363309cc0","commit":"2b6be77a2c"}
