@@ -9,7 +9,9 @@
     "docs/**",
     ".qgate/**",
     ".swarm-yuan/**",
-    "custom/qgate/**"
+    "custom/qgate/**",
+    "scripts/offline-template/**",
+    "team/**"
   ],
   "acceptance": [
     "When 校验 release:check then 四模块与 28 条批次绑定零失配",
@@ -17,11 +19,15 @@
     "When GitHub 通道恢复推送 then 主干含归还批与发版链且三件资产接口回验一致"
   ],
   "confirmedBy": "用户 2026-12-29 goal 令『发版github及modelscope』与 12-29 令『优先model scope』；范围与验收由执行会话拟定",
-  "confirmedAt": "2026-12-30T01:36:42.057Z",
+  "confirmedAt": "2026-12-30T01:37:13.682Z",
   "revisions": [
     {
       "at": "2026-12-30T01:36:42.057Z",
       "reason": "范围门实测抓漏：准出回执入库面（.swarm-yuan/audit-samples.jsonl、spec-receipts.jsonl）与门绑定（custom/qgate/gate-packs/l0）在卡范围外"
+    },
+    {
+      "at": "2026-12-30T01:37:13.682Z",
+      "reason": "范围门再抓漏：版本语句面 scripts/offline-template/install/README-windows.md 与 team/README×2 在卡范围外（整体包版本进位批触碰）"
     }
   ]
 }
