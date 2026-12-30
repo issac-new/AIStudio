@@ -1,24 +1,29 @@
 {
-  "taskId": "host-v112-truth-fix-20261230",
-  "statement": "宿主事实订正批：八处载体（VENDOR 头注、换血/发版规格、总账、设计正本、team README×2、version.json）把「宿主仍 v1.1.1」订正为实测事实（宿主已手动升 v1.1.2＝d8778557d32；覆盖层补丁未在宿主：readpool=8、来源标记 0）",
+  "taskId": "release-v1039-overlay-20261229",
+  "statement": "AIStudio v1.0.39-overlay 发版批：三批合入主干（持续集成两处红修复、团队包 team.3 宿主回灌、node-forge 覆盖钉值 1.5.0）＋载体进位（整体源码包 1.0.38→1.0.39-overlay、agent-teams v1.1.1-team.2→team.3、fullPackage 版本与 lock 根版本同步）＋现行语句面清偿与守门口径订正（zcode-patches 覆盖计数按超排行数折算）→ 准出链 → 打包 → 合并档回归 → 双通道发布（ModelScope 优先）→ 读数回填 → 任务卡归还",
   "scope": [
-    "vendor/VENDOR.md",
-    "docs/**",
+    "skills/swarm-yuan/**",
+    ".github/workflows/**",
+    "zcode-patches/**",
     "team/**",
     ".qgate/**",
+    "custom/**",
     ".swarm-yuan/**",
-    "custom/qgate/**"
+    "docs/**",
+    "RELEASE-MANIFEST.json",
+    "package.json",
+    "package-lock.json",
+    "config/**",
+    "vendor/VENDOR.md",
+    "scripts/offline-template/**"
   ],
   "acceptance": [
-    "When 实测宿主 git HEAD then 等于 d8778557d325",
-    "When 检索现行值语句 then 不再有「宿主仍 v1.1.1」（历史轮记录保留）"
+    "When 准出链跑于打包提交 Then 27 步全过",
+    "When 合并档回归跑于合并提交 Then 产品面 16 过且环境面漂移单面复跑过",
+    "When ModelScope 三出三进 Then 公网下载复算一致",
+    "When GitHub Release 三件 Then 接口读数一致",
+    "When 读数回填与归还 Then 规格收据与任务卡字节归还"
   ],
-  "confirmedBy": "用户 2026-12-30 指正『宿主已经手动升级过了呀』；订正内容由执行会话实测拟定",
-  "confirmedAt": "2026-12-30T05:06:49.940Z",
-  "revisions": [
-    {
-      "at": "2026-12-30T05:06:49.940Z",
-      "reason": "范围门抓漏：卡登记与绑定自身（.qgate、.swarm-yuan、custom/qgate）在卡范围外"
-    }
-  ]
+  "confirmedBy": "用户 2026-12-27 goal 令『发版github及modelscope』与 12-29 令『要做』（带最新 profile 资产）；范围与验收由执行会话拟定",
+  "confirmedAt": "2026-12-29T10:15:33.238Z"
 }
