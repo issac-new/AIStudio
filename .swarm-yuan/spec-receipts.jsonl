@@ -1046,3 +1046,5 @@
 {"at":"2026-12-29T13:54:49Z","spec":"docs/superpowers/specs/2026-12-29-v1112-swap-card-borrow-push.md","receipt":"416e5679d930b6e7217e98dd3c0d2c342488eec7","commit":"af0f37a835"}
 {"at":"2026-12-30T01:35:55Z","spec":"docs/superpowers/specs/2026-12-30-release-v1.0.40-overlay.md","receipt":"32a63726deb1685e034fc51babeaf9876bd539d6","commit":"580d2c0b36"}
 {"at":"2026-12-30T04:47:43Z","spec":"docs/superpowers/specs/2026-12-30-release-v1.0.40-overlay.md","receipt":"77cba112f373aedd2ea05756ed6c32cf82aeb83b","commit":"45616b01f5"}
+{"at":"2026-12-30T05:06:03Z","spec":"docs/superpowers/specs/2026-12-29-vendor-upgrade-agent-v1112.md","receipt":"9697d509ea29790936a1041448bf9e3f925b0024","commit":"1725ddb560"}
+{"at":"2026-12-30T05:06:04Z","spec":"docs/superpowers/specs/2026-12-30-release-v1.0.40-overlay.md","receipt":"7d816bfbfe5019887270dba43c29619a0c72bd23","commit":"1725ddb560"}
