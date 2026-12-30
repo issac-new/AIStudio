@@ -1,13 +1,15 @@
 {
   "taskId": "release-v1040-overlay-20261230",
-  "statement": "v1.0.40-overlay 发版批：整体源码包版本进位与批次身份绑定、RELEASE-NOTES 置顶节、发版规格、标签 v1.0.40-overlay 钉打包提交 580d2c0b368a；ModelScope 已先发（0083e18 公网复算一致），GitHub 推送＋标签＋Release 三件随后",
+  "statement": "v1.0.40-overlay 发版批：整体源码包版本进位与批次身份绑定、RELEASE-NOTES 置顶节、发版规格、标签 v1.0.40-overlay 钉打包提交 580d2c0b368a；准出回执入库；ModelScope 已先发（0083e18 公网复算一致），GitHub 推送＋标签＋Release 三件随后",
   "scope": [
     "package.json",
     "package-lock.json",
     "RELEASE-MANIFEST.json",
     "RELEASE-NOTES.md",
     "docs/**",
-    ".qgate/**"
+    ".qgate/**",
+    ".swarm-yuan/**",
+    "custom/qgate/**"
   ],
   "acceptance": [
     "When 校验 release:check then 四模块与 28 条批次绑定零失配",
@@ -15,5 +17,11 @@
     "When GitHub 通道恢复推送 then 主干含归还批与发版链且三件资产接口回验一致"
   ],
   "confirmedBy": "用户 2026-12-29 goal 令『发版github及modelscope』与 12-29 令『优先model scope』；范围与验收由执行会话拟定",
-  "confirmedAt": "2026-12-30T01:35:56.531Z"
+  "confirmedAt": "2026-12-30T01:36:42.057Z",
+  "revisions": [
+    {
+      "at": "2026-12-30T01:36:42.057Z",
+      "reason": "范围门实测抓漏：准出回执入库面（.swarm-yuan/audit-samples.jsonl、spec-receipts.jsonl）与门绑定（custom/qgate/gate-packs/l0）在卡范围外"
+    }
+  ]
 }
