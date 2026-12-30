@@ -4,12 +4,21 @@
   "scope": [
     "vendor/VENDOR.md",
     "docs/**",
-    "team/**"
+    "team/**",
+    ".qgate/**",
+    ".swarm-yuan/**",
+    "custom/qgate/**"
   ],
   "acceptance": [
     "When 实测宿主 git HEAD then 等于 d8778557d325",
     "When 检索现行值语句 then 不再有「宿主仍 v1.1.1」（历史轮记录保留）"
   ],
   "confirmedBy": "用户 2026-12-30 指正『宿主已经手动升级过了呀』；订正内容由执行会话实测拟定",
-  "confirmedAt": "2026-12-30T05:06:15.836Z"
+  "confirmedAt": "2026-12-30T05:06:49.940Z",
+  "revisions": [
+    {
+      "at": "2026-12-30T05:06:49.940Z",
+      "reason": "范围门抓漏：卡登记与绑定自身（.qgate、.swarm-yuan、custom/qgate）在卡范围外"
+    }
+  ]
 }
