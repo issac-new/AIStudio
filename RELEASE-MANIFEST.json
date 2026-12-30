@@ -317,6 +317,14 @@
       "treeHash": "c51d9602a5e2f0a594c0809406c019634393b8cd",
       "createdAt": "2026-12-28",
       "note": "v1.0.38 发布轮实际打包提交 c6e6ac9b89（树 c51d9602a5；标签 v1.0.38-overlay 为注解标签显式钉该提交；12-28 在带吸收轮 L064 的主干上重新变基、重新取读数后打包）；准出链读数：27 步全过两遍（12-28 14:46 准出、15:28 打包内置复跑，回执 commit=c6e6ac9b89；全量测试步分别 34.6 与 22.2 分钟，13,171 例 0 失败）；此前一跑在机器负载 46 下超时判红（测试 0 失败，42.6 分钟撞上 40 分钟上限），等负载回落后重跑；产物：整体源码包 aistudio-full-1.0.38-overlay-src.tar.gz 382,826,922B（sha256 e472abf4）、everything 离线档 swarm-yuan-offline-1.0.38-overlay-everything.zip 89,837,269B（sha256 4971fa41）；整体包 70,288 文件与 3 符号链接与打包提交树逐一对上（路径、链接目标、逐文件内容哈希；56 个文件按 eol=crlf 属性换行、2 件 LFS 展开为实体），树里 70,291 个路径，不符、缺、多都是 0；everything 技能本体 2880 个跟踪文件逐一对上，包内校验清单 3025 条复算一致，版本溯源记 v1.0.38-overlay（source_commit=c6e6ac9b89）；三件内嵌源码包与钉值一致（gstack 776333f4、superpowers 22f0b463、ecc c05b2d66，钉值自上一版未变）。承载批次：设计正本与推演方案程序同步批（规格 2026-12-24-design-sim-plan-program-sync）＋基线换血批（规格 2026-12-26-vendor-upgrade-agent-v1101-studio-v0849）＋旧版发布件重出（规格 2026-12-26-old-release-assets-reissue）＋使用者手册族同步与白皮书出处根治批（规格 2026-12-26-manuals-sync-and-whitepaper-anchors）＋主干隐私面清偿与守门扩面批（规格 2026-12-26-main-privacy-surface-closeout）＋发版后跟进批（规格 2026-12-27-post-release-followups）＋吸收轮 L063（规格 2026-12-27-agent-workbenches-metr-msft-absorption）＋吸收轮 L064（规格 2026-12-27-formal-contract-receipt-absorption，yuan 随之进 v2.107.12）＋发版中途三处修复（接口消费者扫描、可用性探针、补丁 628 头部空行与补丁序列解析断言）＋版本进位批。双通道读数：ModelScope master 1a9545a→e983052（三出三进，先发），公网下载复算逐件一致；GitHub main d8e1195972→c64a5c1752（合并提交，推送前回归 6 面 6 通过），注解标签与主干原子推送，Release 三资产经接口核对大小与 sha256 逐件相等"
+    },
+    {
+      "id": "v1.0.40-overlay",
+      "tag": "v1.0.40-overlay",
+      "commit": "580d2c0b368aa582c77eddb6b1b303e01c8c5a26",
+      "treeHash": "5e192c6a8e1efd2b34ddfa668a49609d79c892e1",
+      "createdAt": "2026-12-30",
+      "note": "v1.0.40 发布轮实际打包提交 580d2c0b36（树 5e192c6a8e；标签 v1.0.40-overlay 为注解标签显式钉该提交）；本批内容＝hermes-agent 基线 v1.1.1→v1.1.2 换血（118 枚补丁整条变基、419/617/755 退役）＋team v1.1.2-team.1＋整体源码包 1.0.40-overlay；合并档回归 17 面 17 通过（/tmp/mt-regress-v1112-r3.log）；准出链 27 步全过（回执 commit=580d2c0b36，其中 engineering.basic-check 曾因机器 VPN 隧道 DNS 死锁挂 30 秒超时登记 waiver-834aac61，DNS 修复（SFM 系统级断开）后复跑全绿换取纯 PASS 回执）；ModelScope 先发 master 0083e18 公网复算两件逐件一致"
     }
   ],
   "packaging": {

@@ -1,3 +1,13 @@
+# v1.0.40-overlay（2026-12-30）
+
+本版承载 hermes-agent 基线 v1.1.1→v1.1.2 换血批（规格 `2026-12-29-vendor-upgrade-agent-v1112.md`）。
+
+- **基线换血**：vendor/hermes-agent 整树替换到 v1.1.2（剥皮提交 `d8778557d325`，窗口 1139 提交（11 合并）/2583 文件 +144,361/−38,416；入库子树 `61ffd07a37b`＝`v1.1.2^{tree}`）。
+- **补丁链整条变基**：agent 线 121 枚逐枚重放，118 枚重锚入册；419/617/755 三枚退役（上游吸收：755 fd 计数节流由上游 0.25s 缓存＋`_note_reader_opening` 开门计数实现、829 的进程读池上限由 RLIMIT 定容取代、`_READ_POOL_MAX=16` 保留）；789 变基错锚订正（`@dataclass` 归还 ToolRoundVerdict，py-runtime 收集崩定谳）；变基链树竞态期三处未解冲突标记判垃圾拒收；注入树与链顶 8/9 抽查逐字节一致。
+- **台账与载体**：VENDOR.md 行进位＋头注；team 包 v1.1.2-team.1（扩展序归 1，快照内容未回灌——宿主仍 v1.1.1，追平部署另轮）；手册族与演示稿当前值语句进位；机制预算 patches 514；总账 §二-23。
+- **守门**：run27 改退役语义（755 出册＋419/617 负断言）；补丁段数守门 992；预算上限随在册。
+- **发布读数**：合并档回归 17 面 17 通过；准出链 27 步全过（回执 commit=580d2c0b36）；ModelScope master 0083e18 先发、公网复算两件逐件一致；GitHub Release 三件（整体源码包 385,453,799 字节＋everything 离线档 89,837,998 字节＋SHA256SUMS 校验件）。
+
 # v1.0.38-overlay（2026-12-28）
 
 本版承载设计正本与推演方案程序同步批（规格 `2026-12-24-design-sim-plan-program-sync.md`）、基线换血批（规格 `2026-12-26-vendor-upgrade-agent-v1101-studio-v0849.md`）与它的后续裁决落账（规格 `2026-12-26-p282-host-handoff.md`）、旧版发布件重出（规格 `2026-12-26-old-release-assets-reissue.md`）、使用者手册族同步与白皮书出处根治批（规格 `2026-12-26-manuals-sync-and-whitepaper-anchors.md`）、主干隐私面清偿与守门扩面批（规格 `2026-12-26-main-privacy-surface-closeout.md`）、发版后跟进批（规格 `2026-12-27-post-release-followups.md`）、吸收轮 L063（规格 `2026-12-27-agent-workbenches-metr-msft-absorption.md`）与吸收轮 L064（规格 `2026-12-27-formal-contract-receipt-absorption.md`）。发布规格 `2026-12-27-release-v1.0.38-overlay.md`。
